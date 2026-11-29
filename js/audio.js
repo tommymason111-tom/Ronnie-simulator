@@ -26,14 +26,18 @@ let _pv = 1;                   // this sound's own little pitch wobble (the same
 
 // back from the background on an iPhone: its audio is 'suspended' or 'interrupted' and stays silent until something
 // resumes it, and a resume only works from a tap. So: try as soon as the page is back, and again on the next touch
-let wakeHooked = false;
+let wakeHooked = false, silentLoop = null;
 function hookWake() { if (wakeHooked) return; wakeHooked = true;
-  const wake = () => { try { if (ctx && ctx.state !== 'running' && ctx.state !== 'closed') ctx.resume(); } catch (e) {} };
-  document.addEventListener('visibilitychange', () => { if (!document.hidden) wake(); });
+  // every tap until the sound is really going: start it (a browser only lets sound start from a tap), resume it, and
+  // (iPhone) get the silent loop playing, which also failed if the first try wasn't in a tap: that was the silent first load
+  const wake = (e) => { try { if (!ctx) { if (e && e.type !== 'pageshow' && e.type !== 'visibilitychange') initAudio(); return; } if (ctx.state !== 'running' && ctx.state !== 'closed') ctx.resume(); if (silentLoop && silentLoop.paused) silentLoop.play().catch(() => {}); } catch (e) {} };
+  document.addEventListener('visibilitychange', () => { if (!document.hidden) wake({ type: 'visibilitychange' }); });
+  window.addEventListener('pageshow', wake);
   for (const ev of ['pointerdown', 'touchend', 'keydown']) window.addEventListener(ev, wake, { capture: true, passive: true }); }
 // everything muffled (0 none .. 1 as if underwater): near death in Search & Destroy, your ears ringing
 let muffleF = null;
 export function setMuffle(k) { if (!muffleF || !ctx) return; k = Math.max(0, Math.min(1, +k || 0)); muffleF.frequency.setTargetAtTime(20000 * Math.pow(500 / 20000, k), ctx.currentTime, 0.08); }
+if (typeof window !== 'undefined') hookWake();      // from page load: the very first tap anywhere starts the sound
 export function initAudio() {
   hookWake();
   if (ctx) { if (ctx.state === 'suspended') ctx.resume(); return; }
@@ -59,13 +63,14 @@ export function initAudio() {
 // iPhone/iPad: Web Audio is muted by the silent switch unless an <audio> element
 // is playing, so play a tiny silent loop alongside it.
 function unlockIOS() {
+  if (silentLoop) { silentLoop.play().catch(() => {}); return; }
   try {
     const n = 800, b = new Uint8Array(44 + n); const v = new DataView(b.buffer);
     const w = (o, s) => { for (let i = 0; i < s.length; i++) b[o + i] = s.charCodeAt(i); };
     w(0, 'RIFF'); v.setUint32(4, 36 + n, true); w(8, 'WAVEfmt '); v.setUint32(16, 16, true); v.setUint16(20, 1, true); v.setUint16(22, 1, true);
     v.setUint32(24, 8000, true); v.setUint32(28, 8000, true); v.setUint16(32, 1, true); v.setUint16(34, 8, true); w(36, 'data'); v.setUint32(40, n, true); b.fill(128, 44);
     let bin = ''; for (const x of b) bin += String.fromCharCode(x);
-    const a = new Audio('data:audio/wav;base64,' + btoa(bin)); a.loop = true; a.volume = 0.01; a.setAttribute('playsinline', ''); a.play().catch(() => {});
+    const a = silentLoop = new Audio('data:audio/wav;base64,' + btoa(bin)); a.loop = true; a.volume = 0.01; a.setAttribute('playsinline', ''); a.play().catch(() => {});
   } catch (e) {}
 }
 

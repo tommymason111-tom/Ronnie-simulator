@@ -13,8 +13,8 @@ export default async function () {
     await p.goto('http://game.local/index.html'); await sleep(3500);
     const r = await p.evaluate(() => { const el = document.getElementById('last-close'); if (!el) return null; const d = el.querySelector('.lc-dot').getBoundingClientRect(), more = el.querySelector('.lc-more');
       const t = document.querySelector('#logo .l2'), tr = t ? t.getBoundingClientRect() : null;
-      return { text: el.textContent, html: el.innerHTML, dot: el.querySelector('.lc-dot').textContent, folded: more.hidden, on: d.width > 0 && d.top >= 0 && d.right <= innerWidth, corner: d.width <= 36 && d.right > innerWidth - 30 && d.top < 140, clearTitle: !tr || d.left >= tr.right - 2 || d.top >= tr.bottom || d.bottom <= tr.top }; });
-    C.ok(r && r.dot === '2' && r.folded, `the note isn't a small folded circle counting the problems: ${JSON.stringify(r)}`);
+      return { text: el.textContent, html: el.innerHTML, dot: el.querySelector('.lc-n').textContent, warn: /⚠/.test(el.querySelector('.lc-dot').textContent), folded: more.hidden, on: d.width > 0 && d.top >= 0 && d.right <= innerWidth, corner: d.width <= 40 && d.right > innerWidth - 30 && d.top < 140, clearTitle: !tr || d.left >= tr.right - 2 || d.top >= tr.bottom || d.bottom <= tr.top }; });
+    C.ok(r && r.dot === '2' && r.warn && r.folded, `the note isn't a small folded circle counting the problems: ${JSON.stringify(r)}`);
     C.ok(r && r.on && r.corner, `the circle isn't in the top right: ${JSON.stringify(r)}`);
     C.ok(r && r.clearTitle, `the circle covers the title: ${JSON.stringify(r)}`);
     C.ok(r && /PHONE CLOSED THE GAME/.test(r.text) && /new game: snd/.test(r.text) && /4 fake players/.test(r.text) && /900MB/.test(r.text), `the details don't say the phone closed the game: ${JSON.stringify(r)}`);
