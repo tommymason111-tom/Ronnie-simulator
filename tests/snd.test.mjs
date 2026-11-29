@@ -77,7 +77,7 @@ const TO_END = () => { const s = T.s(); for (let r = 0; r < 40 && s.phase !== 'o
 // (in the page) what's showing at the match end: the end screen, its buttons, the live HUD (should all be gone)
 const END_SEEN = () => { const vis = (sel) => { const e = document.querySelector(sel); if (!e) return false; const r = e.getBoundingClientRect(), cs = getComputedStyle(e); return cs.display !== 'none' && cs.visibility !== 'hidden' && r.width > 0 && r.height > 0; };
   const inside = (sel) => { const e = document.querySelector(sel); if (!e) return false; const r = e.getBoundingClientRect(); return r.left >= 0 && r.top >= 0 && r.right <= innerWidth + 0.5 && r.bottom <= innerHeight + 0.5; };
-  return { end: vis('#sd-end'), endIn: inside('#sd-end'), rows: document.querySelectorAll('#sd-end tr.R, #sd-end tr.B').length, again: vis('#sd-end .again'), leave: vis('#sd-end .leave'), leaveTxt: (document.querySelector('#sd-end .leave') || {}).textContent, againIn: inside('#sd-end .again'), leaveIn: inside('#sd-end .leave'),
+  const er = (document.querySelector('#sd-end') || document.body).getBoundingClientRect(); return { endR: [er.left, er.top, er.right, er.bottom].map(Math.round), end: vis('#sd-end'), endIn: inside('#sd-end'), rows: document.querySelectorAll('#sd-end tr.R, #sd-end tr.B').length, again: vis('#sd-end .again'), leave: vis('#sd-end .leave'), leaveTxt: (document.querySelector('#sd-end .leave') || {}).textContent, againIn: inside('#sd-end .again'), leaveIn: inside('#sd-end .leave'),
     hud: ['#sd-top', '#sd-ui', '#sd-feed', '#sd-cross', '#sd-pop', '#sd-splash', '#sd-board', '#sd-prog'].filter(vis), over: vis('#over'), F: T.s().F.size, gameover: document.body.classList.contains('gameover') }; };
 export default async function () {
   const C = checker('snd'), b = await launch();
@@ -595,9 +595,10 @@ async function pc(b, C) {
   try {
     await sleep(600); const t = await textProblems(p, '#sd-pick'), bt = await btnProblems(p, '#sd-pick');
     C.ok(!t.length, `pc: the shop's text: ${JSON.stringify(t.slice(0, 3))}`); C.ok(!bt.length, `pc: the shop's buttons: ${JSON.stringify(bt.slice(0, 3))}`);
-    await p.keyboard.press('Digit2'); await ev(p, () => T.step(0.1));
+    const dg = await ev(p, () => { const o = [...document.querySelectorAll('#sd-pick .card')].map(c => c.dataset.g); return o.indexOf('beans') + 1; });      // (its number in the shop's order)
+    await p.keyboard.press('Digit' + dg); await ev(p, () => T.step(0.1));
     const k = await ev(p, () => ({ gun: T.s().my.gun, open: T.s().pickOpen }));
-    C.ok(k.gun === 'beans' && k.open, `pc: 2 in the shop didn't buy the bean shotgun: ${JSON.stringify(k)}`);
+    C.ok(k.gun === 'beans' && k.open, `pc: ${dg} in the shop didn't take the bean shotgun: ${JSON.stringify(k)}`);
     await p.keyboard.press('KeyB'); await ev(p, () => { const s = T.s(); s.botsFrozen = true; s.H.ends = s.clock; T.step(0.3); T.rich(); s.loadGun('monstor'); s.my.drawEnd = 0; });
     // R reloads, F fires, a held mouse button fires, Q swaps, X flicks the fire mode, T inspects, TAB the scoreboard, the right button aims, E held plants
     await ev(p, () => { T.s().my.mag = 5; }); await p.keyboard.press('KeyR'); const r1 = await ev(p, () => !!T.s().my.reloadEnd); await ev(p, () => T.step(2.5));
@@ -638,7 +639,7 @@ async function quest(b, C) {
       RS.renderer.render = () => {}; for (let i = 0; i < 200 && s.phase !== 'buy'; i++) await frames(1);
       await frames(2); out.panel = !!(s.panel.open && s.panel.cur && s.panel.cur.sdPick); out.dom = document.getElementById('sd-pick').classList.contains('on');
       // the controller points at the bean shotgun's card (second on the top row) and pulls the trigger
-      s.panel.input('move', 190, 150); s.panel.input('down', 190, 150); await frames(3); out.gun = s.my.gun; out.closed = !s.panel.open;
+      s.panel.input('move', 310, 150); s.panel.input('down', 310, 150); await frames(3); out.gun = s.my.gun; out.closed = !s.panel.open;
       s.botsFrozen = true; s.H.ends = s.clock; await frames(3); out.phase = s.phase;
       const c = window.xrd && window.xrd.controllers && window.xrd.controllers.right, lc = window.xrd && window.xrd.controllers && window.xrd.controllers.left; out.hasCtl = !!(c && c.updateButtonValue);
       out.vrGun = !!(s.vrGun && s.vrGun.parent && s.vrGun.visible); out.gunOnCtl = !!(s.vrGun && s.vrGun.parent && s.vrGun.parent.type !== 'Scene');
@@ -710,13 +711,15 @@ async function mp(C) {
     await ev(G, () => { const s = T.s(); s.closePicker(); });
     const target = await ev(H, (gid) => { const s = T.s(), gt = s.F.get(gid).team, e = [...s.F.values()].find(f => f.bot && f.team !== gt && f.alive), q = s.posOf(gid, new RS.THREE.Vector3()), nav = RS.room.nav;
       let c = null; for (let a = 0; a < 6.3 && !c; a += 0.3) { const k = nav.nearestFree(q.x + Math.cos(a) * 3.5, q.z + Math.sin(a) * 3.5), cc = nav.center(k); if (Math.hypot(cc.x - q.x, cc.y - q.z) > 2 && s.canSee(new RS.THREE.Vector3(q.x, 1.5, q.z), new RS.THREE.Vector3(cc.x, s.floor(cc.x, cc.y) + 1.1, cc.y))) c = cc; }
-      if (!c) c = nav.center(nav.nearestFree(q.x + 3, q.z)); const b = s.bots.get(e.id); b.x = c.x; b.z = c.y; return { id: e.id, x: c.x, z: c.y }; }, ids.guest);
+      if (!c) c = nav.center(nav.nearestFree(q.x + 3, q.z)); const b = s.bots.get(e.id); b.x = c.x; b.z = c.y; for (const [id, ob] of s.bots) if (id !== e.id && Math.abs(ob.x) < 100) ob.x += 200;      /* (the other bots out of the way: a shot stops at whoever's first in line) */ return { id: e.id, x: c.x, z: c.y }; }, ids.guest);
     await G.waitForFunction((t) => { const bp = T.s().botPose.get(t.id); return bp && Math.hypot(bp.x - t.x, bp.z - t.z) < 0.3; }, target, { timeout: 30000 }).catch(() => C.ok(false, 'mp: the bot\'s move never reached the guest'));
     await ev(H, () => { const s = T.s(); s._shots = 0; const rs = s.remoteShot.bind(s); s.remoteShot = (id, m) => { if (id !== s.me && !s.F.get(id).bot) s._shots++; rs(id, m); }; });
     const hit = await until(G, (t) => { const s = T.s(); if (T.s().F.get(t.id).hp < 150) return true; for (let i = 0; i < 3; i++) { const h = s.headOf(t.id, new RS.THREE.Vector3()); T.aim(h.x, h.y - 0.5, h.z); s.my.nextShot = 0; s.my.drawEnd = 0; s.fire(); } return false; }, target, { timeout: 30000, every: 800 });
     const hitH = await H.waitForFunction((id) => T.s().F.get(id).hp < 150, target.id, { timeout: 30000 }).then(() => true, () => false);
     const hpH = await ev(H, (id) => T.s().F.get(id).hp, target.id); await sleep(1500); const hpG = await ev(G, (id) => T.s().F.get(id).hp, target.id);
-    C.ok(hit && hitH && hpH === hpG, `mp: the guest's shots on the bot: host sees ${hpH}, guest sees ${hpG}`);
+    const gtr = hit && hitH ? '' : await ev(G, (t) => { const s = T.s(), h = s.headOf(t.id, new RS.THREE.Vector3()), P = RS.player.head, d = new RS.THREE.Vector3(h.x - P.x, h.y - 0.5 - P.y, h.z - P.z), L = d.length(); d.normalize(); const tr = s.trace(P.clone(), d, L + 2, s.curG()); return JSON.stringify({ L: +L.toFixed(1), hit: tr.hit && (tr.hit.id || 'mate'), gun: s.my.gun, alive: s.mine().alive, ph: s.phase, see: s.canSee(P.clone(), h) }); }, target);
+    const htr = hit && hitH ? '' : await ev(H, ([gid, bid]) => { const s = T.s(), Th = RS.THREE, a = s.headOf(gid, new Th.Vector3()), b = s.posOf(bid, new Th.Vector3()), L = s.load(gid); return JSON.stringify({ a: a && a.toArray().map(v => +v.toFixed(2)), b: b && b.toArray().map(v => +v.toFixed(2)), see: a && b && s.canSee(a, b.clone().add({ x: 0, y: 1.1, z: 0 })), load: L, ph: s.phase, gAlive: s.F.get(gid).alive, teams: [s.F.get(gid).team, s.F.get(bid).team] }); }, [ids.guest, target.id]);
+    C.ok(hit && hitH && hpH === hpG, `mp: the guest's shots on the bot: host sees ${hpH}, guest sees ${hpG} ${gtr} host: ${htr}`);
     C.ok((await ev(H, () => T.s()._shots)) >= 1, 'mp: the host never saw the guest\'s shots: ' + await ev(G, () => { const s = T.s(); return JSON.stringify({ alive: s.mine().alive, ph: s.phase, mag: s.my.mag, sprint: RS.player.sprint, pick: s.pickOpen }); }));
     // ---- coming back mid-match: the host's state (everyone, their health, their kills) reaches the guest whole (sdState: its
     // fighters field mustn't be called "f", the relay's own sender field)
@@ -738,7 +741,8 @@ async function mp(C) {
     await ev(H, (at) => T.s().hostDrop('baguette', at[0] + 0.3, at[1]), dropAt);
     const grabbed = await until(G, (at) => { const s = T.s(); if (s.my.slots.P && s.my.slots.P.g === 'baguette') return true; T.stand(at[0] + 0.3, at[1]); s.grabT = 0; s.startAct(); s.endAct(); return false; }, dropAt, { timeout: 40000, every: 700 });
     const grabH = await H.waitForFunction((id) => T.s().F.get(id).load.P === 'baguette', ids.guest, { timeout: 30000 }).then(() => true, () => false);
-    C.ok(grabbed && grabH, `mp: the guest taking the baguette off the floor (guest ${!!grabbed}, host ${grabH})`);
+    const gi = grabbed && grabH ? '' : await ev(H, (gid) => { const s = T.s(); return JSON.stringify({ ph: s.phase, alive: s.F.get(gid).alive, drops: [...s.H.drops.values()].map(d => d.g), load: s.load(gid) }); }, ids.guest);
+    C.ok(grabbed && grabH, `mp: the guest taking the baguette off the floor (guest ${!!grabbed}, host ${grabH}) ${gi}`);
     // ---- the attacker plants, the defender defuses, both games see it
     const attP = ids.teams[ids.me] === ids.att ? H : G, defP = attP === H ? G : H, attId = attP === H ? ids.me : ids.guest;
     await ev(H, (id) => T.s().hostBomb({ st: 'carried', id }), attId);
