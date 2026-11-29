@@ -19,6 +19,7 @@ Every update bumps the version (`2.23.x` from the merge on).
 ## Rules from the owner
 
 - Don't lower visual quality to fix performance. Find a smarter fix.
+- **Keep the middle of the screen clear:** on a phone held upright, nothing on the HUD may cover the middle 30–40% of the screen (roughly x 30–70%, y 30–70%). Check this whenever you make or test a screen.
 - Never commit copyrighted songs or audio files. Music is added by players on their own devices (`js/music.js`). All sound effects are synthesised in `js/audio.js`.
 - The squad characters are real friends of the owner. Keep the jokes in the style already in the game.
 - **Developer mode:** settings cog → DEVELOPER MODE.
