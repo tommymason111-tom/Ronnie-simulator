@@ -1803,7 +1803,11 @@ body.mpon #vc-list.any { display: flex; }
     for (const d of list.children) { const v = lv.get(d.dataset.v === 'me' ? 'me' : d.dataset.v) || 0; d.classList.toggle('talk', v > 0); } };
 }
   // the host started a new game (changed the mode, or restarted): everyone starts it, back at the start of the map
-  net.on.restart = (m) => { if (net.host || !m.mode) return; newGame(m.mode, warm ? 'GO!' : 'NEW GAME'); };
+  net.on.restart = (m) => { if (net.host || !m.mode || !MODES[m.mode]) return;
+    // (still on the PLAY screen, as a slow first load leaves a guest: the game is started once, by PLAY, straight into this
+    // mode. Starting it here as well built it twice, then PLAY put the guest back in a warm-up the others had left)
+    if (!gameBegun) { SEL.mode = m.mode; window.__pendingWarm = null; window.__setupWarm = false; return; }
+    newGame(m.mode, warm ? 'GO!' : 'NEW GAME'); };
   net.on.warm = (m, p) => { if (net.host || !p || !p.host || typeof m.mode !== 'string' || !MODES[m.mode]) return; if (!gameBegun) { window.__pendingWarm = m.mode; return; } if (!warm && director.running) enterWarm(m.mode); else if (warm) warm.mode = m.mode; warmUI.draw(); };      // (still loading: remembered for when the game starts)
   setInterval(() => { if (warm && net.host && net.connected) net.send({ t: 'warm', mode: warm.mode }); }, 1500);      // (on a timer, not the game's frames: it keeps going while the host's page is in the background)
   if (net.connected) chip();
@@ -1814,7 +1818,7 @@ weather.attachNet(net);      // (in a room the host's weather and time are every
 // who's close enough to hear the squad talk (character.js only lets people chat near a player): you, and when you're
 // running the game for a room, everyone in it too (their games show the lines you send them)
 Character.hearers = () => { const a = [player.head]; if (net.connected && mp.host) for (const p of net.players.values()) if (p.avatar && !p.avatar.gone) a.push(p.avatar.pos); return a; };
-director.startRemote = (id) => { if (!net.host && director.mode && (PAUSE_MODES[id] || id === 'imposter')) newGame(id, 'NEW GAME'); };
+director.startRemote = (id) => { if (!net.host && gameBegun && director.mode && (PAUSE_MODES[id] || id === 'imposter')) newGame(id, 'NEW GAME'); };      // (not before PLAY: 'restart' / 'warm' say what PLAY starts, once; this only catches a game up after)
 // power-ups turn up in the eating games (not Run the Pub, the Sweep or Imposter)
 powerups = new PowerUps({ scene, room, items, player, sfx, words, net, mp, eatWhole: (it) => hooverEat(it),
   enabled: () => director.running && !G.over && !paused && !['runpub', 'sweep', 'imposter', 'prophunt', 'snd'].includes(director.mode) && roomNum('powerups') > 0,

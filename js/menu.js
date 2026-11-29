@@ -779,13 +779,14 @@ if (typeof CanvasRenderingContext2D !== 'undefined' && !CanvasRenderingContext2D
   if (!quick && !q.get('lobby')) { const get = (k) => { try { return JSON.parse(localStorage.getItem(k) || 'null'); } catch (e) { return null; } };
     const fresh = (o) => o && o.at && Date.now() - o.at < 15 * 60000, kill = get('rs_lastkill'), err = get('rs_lasterr'), clean = (t) => String(t || '').replace(/[<>&]/g, '').slice(0, 160);
     if (fresh(kill) || fresh(err)) { const box = document.createElement('div'); box.id = 'last-close';
-      box.style.cssText = 'margin:8px auto 0;max-width:340px;padding:8px 32px 8px 10px;border-radius:12px;background:#ffd400;color:#111;font:700 11px/1.35 Arial,sans-serif;text-align:left;position:relative;pointer-events:auto';
+      // a small note in the top right, under the settings cog (it was a big box in the middle of the title screen)
+      box.style.cssText = 'position:absolute;top:calc(max(12px, env(safe-area-inset-top)) + 52px);right:max(10px, env(safe-area-inset-right));z-index:6;width:min(190px, 48vw);max-height:40vh;overflow:auto;box-sizing:border-box;padding:6px 26px 6px 8px;border-radius:10px;background:#ffd400;color:#111;font:700 10px/1.3 Arial,sans-serif;text-align:left;overflow-wrap:anywhere;box-shadow:0 2px 8px rgba(0,0,0,.4);pointer-events:auto';
       const lines = [];
       if (fresh(kill)) lines.push(`<b>⚠ YOUR PHONE CLOSED THE GAME</b><br>while: ${clean(kill.st) || 'unknown'}${kill.p ? ' · ' + clean(kill.p) : ''}${kill.md ? ' · ' + clean(kill.md) : ''}${kill.fk ? ' · ' + (+kill.fk) + ' fake players' : ''}${kill.mem ? ' · ' + (+kill.mem) + 'MB' : ''} · v${clean(kill.v)}`);
       if (fresh(err)) lines.push(`<b>⚠ LAST ERROR</b> (${clean(err.k)}${err.md ? ' · ' + clean(err.md) : ''}): ${clean(err.m)}${err.s ? ' · ' + clean(err.s) : ''}`);
-      box.innerHTML = lines.join('<br>') + '<button type="button" aria-label="Close" style="position:absolute;right:4px;top:4px;width:26px;height:26px;border:0;border-radius:50%;background:#111;color:#fff;font:900 12px Arial">✕</button>';
+      box.innerHTML = lines.join('<br>') + '<button type="button" aria-label="Close" style="position:absolute;right:2px;top:2px;width:24px;height:24px;border:0;border-radius:50%;background:#111;color:#fff;font:900 11px Arial">✕</button>';
       box.querySelector('button').addEventListener('click', () => { box.remove(); try { localStorage.removeItem('rs_lastkill'); localStorage.removeItem('rs_lasterr'); } catch (e) {} });
-      const rb = $('#rejoin-btn'); if (rb && rb.parentNode) rb.parentNode.insertBefore(box, rb.nextSibling); } }
+      const ts = $('#cog'); if (ts && ts.parentNode) ts.parentNode.insertBefore(box, ts.nextSibling); } }
 
   // ---------------------------------------------------------------- HOW: tabs (opens on your device's tab)
   const pickTab = (id) => {

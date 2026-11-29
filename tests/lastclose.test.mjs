@@ -11,10 +11,11 @@ export default async function () {
       localStorage.setItem('rs_lastkill', JSON.stringify({ at: now - 60000, st: 'new game: snd', p: 'pub', md: 'roam', fk: 4, mem: 900, v: '9.9.9' }));
       localStorage.setItem('rs_lasterr', JSON.stringify({ at: now - 30000, k: 'error', m: 'boom <b>x</b>', s: 'snd.js:10', p: 'pub', md: 'snd', v: '9.9.9' })); } catch (e) {} });
     await p.goto('http://game.local/index.html'); await sleep(3500);
-    const r = await p.evaluate(() => { const el = document.getElementById('last-close'); if (!el) return null; const rc = el.getBoundingClientRect(); return { text: el.textContent, html: el.innerHTML, on: rc.width > 0 && rc.top >= 0 && rc.bottom <= innerHeight && rc.right <= innerWidth }; });
+    const r = await p.evaluate(() => { const el = document.getElementById('last-close'); if (!el) return null; const rc = el.getBoundingClientRect(); return { text: el.textContent, html: el.innerHTML, on: rc.width > 0 && rc.top >= 0 && rc.bottom <= innerHeight && rc.right <= innerWidth, corner: rc.width <= 200 && rc.right > innerWidth - 30 && rc.top < 120 && rc.left > innerWidth * 0.45 && rc.bottom < innerHeight * 0.45, fs: parseFloat(getComputedStyle(el).fontSize), x: el.querySelector('button').getBoundingClientRect().width }; });
     C.ok(r && /PHONE CLOSED THE GAME/.test(r.text) && /new game: snd/.test(r.text) && /4 fake players/.test(r.text) && /900MB/.test(r.text), `the title screen doesn't say the phone closed the game: ${JSON.stringify(r)}`);
     C.ok(r && /LAST ERROR/.test(r.text) && /boom/.test(r.text) && !/<b>x/.test(r.html), `the last error isn't shown (or isn't cleaned): ${JSON.stringify(r)}`);
     C.ok(r && r.on, `the note isn't on screen on an upright phone: ${JSON.stringify(r)}`);
+    C.ok(r && r.corner && r.fs >= 10 && r.x >= 22, `the note isn't a small readable notification in the top right (it was a big box mid-screen): ${JSON.stringify(r)}`);
     await p.evaluate(() => document.querySelector('#last-close button').click());
     const gone = await p.evaluate(() => !document.getElementById('last-close') && !localStorage.getItem('rs_lastkill') && !localStorage.getItem('rs_lasterr'));
     C.ok(gone, '✕ didn\'t clear the note');

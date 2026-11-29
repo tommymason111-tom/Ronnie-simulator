@@ -58,12 +58,13 @@ const inPoly = (poly, x, z) => { let c = false; for (let i = 0, j = poly.length 
 const inside = (x, z) => INSIDE.some(p => inPoly(p, x, z));
 // the raised seating area (top left of the pub floor), and the two steps up into it
 const RAISE = 0.2;
+const BRIDGES = [5.4, -6.4];                                                        // the garden's two footbridges (their left edge, 1.6m wide, in the garden's mirrored x)
 const RAISED = [[195, 605], [355, 605], [355, 685], [455, 785], [455, 965], [195, 965]].map(([x, y]) => [X(x), Z(y)]);
 export function pubFloorAt(x, z) {
   if (inPoly(RAISED, x, z)) return RAISE;
   if (x > X(300) && x < X(370) && z > Z(965) && z < Z(965) + 0.32) return RAISE / 2;    // the step
   const mx = GX0 + GX1 - x;                                                              // (the garden is built mirrored)
-  if (mx > 5.4 && mx < 7.0 && z > 19.4 + DW && z < 22.9 + DW) return 0.2 * Math.sin(Math.PI * (z - 19.4 - DW) / 3.5);   // the bridge over the stream
+  if (BRIDGES.some(b => mx > b && mx < b + 1.6) && z > 19.4 + DW && z < 22.9 + DW) return 0.2 * Math.sin(Math.PI * (z - 19.4 - DW) / 3.5);   // the bridges over the stream
   if (mx > 7.6 && mx < GX1 && z > 22.6 + DW && z < GZ1 - 2 + DW) return 0.3;                      // the raised deck along the river
   if (mx > 7.3 && mx < 7.6 && z > 22.6 + DW && z < GZ1 - 2 + DW) return 0.15;                    // its step
   return 0;
@@ -1420,7 +1421,7 @@ export function buildPub(scene) {
     flr(GX0, GZ, GX1, 19.4 + DW, DECK, 0.6);
     const railX = (x0, x1, z, h = 1.0) => { R(x0, z - 0.04, x1, z + 0.04, 0.07, h, FENCE); R(x0, z - 0.03, x1, z + 0.03, 0.06, 0.15, FENCE); for (let x = x0; x <= x1 + 1e-3; x += 0.12) k.box(0.05, h - 0.12, 0.025, x, (h + 0.12) / 2, z, FENCE); for (let x = x0; x <= x1 + 1e-3; x += 1.8) k.box(0.1, h + 0.08, 0.1, x, (h + 0.08) / 2, z, DKW); blk(x0, z - 0.06, x1, z + 0.06, h); };
     const railZ = (x, z0, z1, h = 1.0, y0 = 0) => { R(x - 0.04, z0, x + 0.04, z1, 0.07, h + y0, FENCE); for (let z = z0; z <= z1 + 1e-3; z += 0.12) k.box(0.025, h - 0.12, 0.05, x, (h + 0.12) / 2 + y0, z, FENCE); for (let z = z0; z <= z1 + 1e-3; z += 1.8) k.box(0.1, h + 0.08 + y0, 0.1, x, (h + 0.08 + y0) / 2, z, DKW); blk(x - 0.06, z0, x + 0.06, z1, h + y0); };
-    railX(GX0, 5.4, 19.4); railX(7.0, GX1, 19.4); railZ(GX0, GZ, 19.28);
+    railX(GX0, -6.4, 19.4); railX(-4.8, 5.4, 19.4); railX(7.0, GX1, 19.4); railZ(GX0, GZ, 19.28);
     // picnic bench: top of five planks, two seats, A-frame legs, cross braces (local x along the table)
     const UMB = canvasTex(128, 256, (g, w, h) => { g.fillStyle = '#f2c81a'; g.fillRect(0, 0, w, h); g.fillStyle = 'rgba(255,255,255,0.18)'; for (let x = 0; x < w; x += 32) g.fillRect(x, 0, 4, h); g.fillStyle = '#7a1a2a'; g.font = '900 54px Georgia, serif'; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText('B', w / 2, h * 0.38); g.font = '900 20px Georgia, serif'; g.save(); g.translate(w / 2, h * 0.68); g.rotate(-Math.PI / 2); g.fillText('BULMERS', 0, 0); g.restore(); });
     const umbM = new THREE.MeshLambertMaterial({ map: UMB }); umbM.userData.sway = 0.1;      // (weather.js: parasols flap in the wind)
@@ -1486,7 +1487,7 @@ export function buildPub(scene) {
     const hedge = (x0, z0, x1, z1, h = 1.3) => leafyHedge(k, x0, z0, x1, z1, h);
     const lattice = (x0, x1, z) => { R(x0, z - 0.03, x1, z + 0.03, 0.45, 0.225, FENCE); for (let x = x0; x < x1; x += 0.15) for (const sd of [1, -1]) k.box(0.02, 0.62, 0.012, x + 0.075, 0.27, z + sd * 0.02, 0x4a3a30, { rot: [0, 0, sd * 0.78] }); };
     const lampPost = (x, z, y0 = 0) => { k.cyl(0.04, 0.06, 2.6, x, 1.3 + y0, z, 0x111111, 8); k.cyl(0.12, 0.12, 0.1, x, 0.05 + y0, z, 0x111111, 10); for (const sd of [-1, 1]) { k.box(0.4, 0.03, 0.03, x + sd * 0.2, 2.55 + y0, z, 0x111111); k.cyl(0.07, 0.1, 0.18, x + sd * 0.38, 2.42 + y0, z, 0x1a1a1a, 8); k.lamp(x + sd * 0.38, 2.36 + y0, z, 0xfff0d0, 0.05); } blk(x - 0.08, z - 0.08, x + 0.08, z + 0.08, 2.7); };
-    for (const x of [-8.6, -6.6, -1.6, 0.4, 2.4, 4.4]) bench(x, 18.95, Math.PI / 2, 0, x === 0.4 ? true : false);   // longways, out from the building: a clear walkway in front of them (none in front of the door)
+    for (const x of [-8.6, -3.6, -1.6, 0.4, 2.4, 4.4]) bench(x, 18.95, Math.PI / 2, 0, x === 0.4 ? true : false);   // longways, out from the building: a clear walkway in front of them (none in front of the door)
     for (const [x, c] of []) { R(x - 0.3, 19.68, x + 0.3, 20.28, 0.42, 0.21, c, { collide: true, block: true }); R(x - 0.3, 19.68, x + 0.3, 20.28, 0.05, 0.445, 0xffffff); }
     { const px = 8.85, pz = 19.3; roundT(px, pz); const pm = new THREE.MeshLambertMaterial({ color: 0xc8189a }); MM.compose(V3.set(px, 2.05, pz), QQ.identity(), S1); k.instance(openG, pm, MM.clone()); MM.compose(V3.set(px, 0, pz), QQ.identity(), S1); k.instance(poleG, poleM, MM.clone()); }
     lampPost(7.4, 19.0);
@@ -1495,20 +1496,20 @@ export function buildPub(scene) {
     for (const z of [19.95, 22.05]) R(GX0, z - 0.06, GX1 + 7, z + 0.06, 0.25, -0.12, 0x3a3a34);   // the stream's sides
     { const wt = canvasTex(256, 128, (g, w, h) => { const gr = g.createLinearGradient(0, 0, 0, h); gr.addColorStop(0, '#5ab83a'); gr.addColorStop(1, '#3a9a2a'); g.fillStyle = gr; g.fillRect(0, 0, w, h); for (let i = 0; i < 300; i++) { g.fillStyle = `rgba(${Math.random() < 0.5 ? '200,240,140' : '30,90,20'},0.25)`; g.beginPath(); g.ellipse(Math.random() * w, Math.random() * h, 2 + Math.random() * 6, 1 + Math.random() * 2, 0, 0, 7); g.fill(); } }); wt.wrapS = wt.wrapT = THREE.RepeatWrapping; wt.repeat.set(10, 1);
       const m = new THREE.Mesh(new THREE.PlaneGeometry(GX1 - GX0 + 7, 1.7), waterMaterial({ deep: 0x1e3a12, shallow: 0x5a8a28, flow: 0.18, scale: 0.9 })); m.rotation.x = -Math.PI / 2; m.position.set((GX0 + GX1 + 7) / 2, -0.12, 21.0); scene.add(m); }
-    for (const z of [20.12, 21.88]) { R(GX0, z - 0.1, GX1 + 7, z + 0.1, 0.22, -0.02, 0x3a2a20); for (let x = GX0 + 0.5; x < GX1 + 7; x += 1.6) k.cyl(0.07, 0.08, 0.5, x, 0.1, z + (z < 21 ? -0.05 : 0.05), 0x1a1a1a, 8); }
-    blk(GX0, 19.5, 5.4, 22.8, 1.0); blk(7.0, 19.5, GX1, 22.8, 1.0);
-    for (let i = 0; i < 18; i++) { const x = GX0 + 0.6 + i * 1.15 + ((i * 7) % 3) * 0.2, z = i % 2 ? 20.25 : 21.75; if (x > 5.0 && x < 7.4) continue; for (let j = 0; j < 7; j++) k.box(0.02, 0.6 + ((i + j) % 3) * 0.2, 0.05, x + (j - 3) * 0.04, 0.3, z, 0x6a9a3a, { rot: [((j * 3) % 5 - 2) * 0.1, j, ((j * 7) % 5 - 2) * 0.12] }); }
+    for (const z of [20.12, 21.88]) { R(GX0, z - 0.1, GX1 + 7, z + 0.1, 0.22, -0.02, 0x3a2a20); for (let x = GX0 + 0.5; x < GX1 + 7; x += 1.6) if (!BRIDGES.some(b => x > b - 0.1 && x < b + 1.7)) k.cyl(0.07, 0.08, 0.5, x, 0.1, z + (z < 21 ? -0.05 : 0.05), 0x1a1a1a, 8); }
+    blk(GX0, 19.5, -6.4, 22.8, 1.0); blk(-4.8, 19.5, 5.4, 22.8, 1.0); blk(7.0, 19.5, GX1, 22.8, 1.0);
+    for (let i = 0; i < 18; i++) { const x = GX0 + 0.6 + i * 1.15 + ((i * 7) % 3) * 0.2, z = i % 2 ? 20.25 : 21.75; if (BRIDGES.some(b => x > b - 0.4 && x < b + 2.0)) continue; for (let j = 0; j < 7; j++) k.box(0.02, 0.6 + ((i + j) % 3) * 0.2, 0.05, x + (j - 3) * 0.04, 0.3, z, 0x6a9a3a, { rot: [((j * 3) % 5 - 2) * 0.1, j, ((j * 7) % 5 - 2) * 0.12] }); }
     // the bridge: a timber deck arching over the water, railings either side, a low lattice gate post at each end
-    { const bx0 = 5.4, bx1 = 7.0, bz0 = 19.4, bz1 = 22.9, N = 14;
+    for (const bx0 of BRIDGES) { const bx1 = bx0 + 1.6, bz0 = 19.4, bz1 = 22.9, N = 14;
       for (let i = 0; i < N; i++) { const z = bz0 + (i + 0.5) * (bz1 - bz0) / N, y = 0.2 * Math.sin(Math.PI * (z - bz0) / (bz1 - bz0)); k.box(bx1 - bx0, 0.06, (bz1 - bz0) / N - 0.02, (bx0 + bx1) / 2, y + 0.0, z, i % 2 ? 0x5a4636 : 0x4e3e30); }
-      for (let i = 0; i < 6; i++) k.box(0.1, 0.4, 0.1, i % 2 ? bx1 - 0.1 : bx0 + 0.1, -0.15, 20.1 + Math.floor(i / 2) * 0.9, DKW);
+      for (let i = 0; i < 6; i++) k.box(0.1, 0.4, 0.1, i % 2 ? bx1 - 0.1 : bx0 + 0.1, -0.24, 20.1 + Math.floor(i / 2) * 0.9, DKW);      // (the piles, under the deck)
       for (const x of [bx0 + 0.05, bx1 - 0.05]) { for (let i = 0; i <= N; i++) { const z = bz0 + i * (bz1 - bz0) / N, y = 0.2 * Math.sin(Math.PI * (z - bz0) / (bz1 - bz0)); k.box(0.04, 0.95, 0.04, x, y + 0.48, z, i % 4 ? FENCE : DKW); }
         for (let i = 0; i < N; i++) { const za = bz0 + i * (bz1 - bz0) / N, zb = za + (bz1 - bz0) / N, ya = 0.2 * Math.sin(Math.PI * (za - bz0) / (bz1 - bz0)), yb = 0.2 * Math.sin(Math.PI * (zb - bz0) / (bz1 - bz0)); for (const h of [0.5, 1.0]) k.box(0.07, 0.06, Math.hypot(zb - za, yb - ya) + 0.01, x, (ya + yb) / 2 + h, (za + zb) / 2, DKW, { rot: [-Math.atan2(yb - ya, zb - za), 0, 0] }); }
         blk(x - 0.05, bz0, x + 0.05, bz1, 1.1); }
       k.colliders.push({ min: new THREE.Vector3(bx0, -0.2, bz0), max: new THREE.Vector3(bx1, 0.2, bz1) });
     }
     // ---- the garden's near side: lattice under hedges, a gap for the bridge
-    lattice(GX0, 5.3, 23.0); lattice(7.1, 7.6, 23.0); hedge(GX0, 23.0, 5.3, 23.7, 1.25); hedge(7.1, 23.0, 7.6, 23.7, 1.25);
+    lattice(GX0, -6.5, 23.0); lattice(-4.7, 5.3, 23.0); lattice(7.1, 7.6, 23.0); hedge(GX0, 23.0, -6.5, 23.7, 1.25); hedge(-4.7, 23.0, 5.3, 23.7, 1.25); hedge(7.1, 23.0, 7.6, 23.7, 1.25);
     // ---- the patio: block paving, rows of picnic benches, the outdoor bar in the middle
     flr(GX0, 22.9, 7.6, GZ1, PAVE, 0.9, 0.005);
     railZ(GX0, 22.9, GZ1); hedge(GX0 + 0.08, 27.0, GX0 + 0.8, GZ1 - 0.1, 1.6);
@@ -1523,7 +1524,7 @@ export function buildPub(scene) {
     // (the patio's furniture, from here to the planters, is kept as its own piece: the Boss Fight in the beer garden stacks
     // it all away for a clear arena, and puts it back after. See patioMark / room.patio below)
     const patioMark = { p: k.parts.length, c: k.colliders.length, b: k.blockers.length, s: k.spawns.length, inst: new Map([...(k.inst || new Map())].map(([key, v]) => [key, v.list.length])) };
-    for (const x of [-6.2, -3.4, -0.6, 2.2]) bench(x, 24.8, 0, 0, x === -3.4 ? true : false);
+    for (const x of [-3.4, -0.6, 2.2]) bench(x, 24.8, 0, 0, x === -3.4 ? true : false);
     for (const x of [-6.6, -3.6]) bench(x, 27.4, 0, 0, false);
     for (const z of [29.6, 32.4, 35.2]) bench(-7.6, z, Math.PI / 2, 0, z === 32.4 ? false : null);
     for (const [x, z, u] of [[4.6, 27.0, false], [4.6, 29.8, true], [4.6, 32.6, false], [4.6, 35.4, false]]) bench(x, z, 0, 0, u);
