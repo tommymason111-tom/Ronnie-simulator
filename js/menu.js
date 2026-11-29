@@ -242,17 +242,17 @@ if (typeof CanvasRenderingContext2D !== 'undefined' && !CanvasRenderingContext2D
   // (developer mode's own map: never on the normal place picker)
   const ALLPLACES = PLACES.concat([{ id: 'grid', ico: '⬜', name: 'THE TEST GRID', desc: 'Developer mode: an empty white and grey room.', bg: 'linear-gradient(160deg,#e9ebee,#a9aeb6)', props: [] }]);
   const MODES = [
-    { id: 'everyone', ico: '👥', name: 'THE WHOLE SQUAD', desc: 'The main game. Everyone is here, taking turns to attack you while you eat. A countdown shows the next one.', stars: 3, who: 'Everyone' },
-    { id: 'sweep', ico: '🛒', name: 'SUPERMARKET SWEEP', desc: '90 seconds and a trolley in Lidl. Grab the most calories you can. Oliver and Aidan W are on security (Aidan W is slow: knee).', stars: 2, who: 'Oliver, Aidan W', place: 'shop' },
-    { id: 'bbq', ico: '🍖', name: "IAN'S BARBECUE", desc: "Round Lewis's house. Ian WILL make you eat a healthy burger. Pinch his proper ones, get big, fight back.", stars: 2, who: 'Ian, Lewis + the lads', place: 'garden' },
-    { id: 'date', ico: '💜', name: 'DATE NIGHT', tag: '📖 STORY MODE', desc: "📖 STORY MODE. One night, one table, one girlfriend watching every bite. Ronnie's on a diet at La Grande Portion: get through the night film by film, eating only when Chloe looks away. Three catches and it's salad.", stars: 2, who: 'Chloe + the lads', place: 'restaurant' },
-    { id: 'eatoff', ico: '⏱️', name: 'EAT-OFF', desc: '60 seconds. Eat everything. On your own, or pass-and-play: who eats more?', stars: 1, who: '1 or 2 players' },
-    { id: 'runpub', ico: '🍺', name: 'RUN THE PUB', desc: 'Work behind the bar at the Oysterfleet with Aidan, Connor and Chloe (Lewis is on the restaurant, Ben\'s in the kitchen). Serve the punters the right drinks, break up fights, catch runaway kids. Six-minute shift.', stars: 3, who: 'The staff, the locals, whoever turns up', place: 'pub' },
-    { id: 'imposter', ico: '🔪', name: 'IMPOSTER', desc: 'Multiplayer only. Among Us at the Oysterfleet: the faithful do jobs round the pub while the imposter picks them off one by one. Find a body? REPORT it. Ring the LAST ORDERS bell for a meeting, then vote them out of the pub.', stars: 3, who: '3+ players', mp: true },
-    { id: 'boss', ico: '👹', name: 'BOSS FIGHT', desc: 'A GIANT one of the lads drops out of the sky. Eat to power up, throw food to bring them down. Three phases, a new boss every time. On your own or everyone together.', stars: 3, who: 'Noah, Lewis, Chloe, Tommy (in turn)' },      // (BOSS FIGHT: boss.js)
-    { id: 'prophunt', ico: '🎭', name: 'PROP HUNT', desc: 'Multiplayer only. Hide and seek where the hiders turn into things: a keg, a bin, a gnome. Seekers check anything that looks off, but the wrong thing costs them health. Taunt for points. Teams swap every round.', stars: 3, who: '2-12 players', mp: true },      // (PROP HUNT)
-    { id: 'snd', ico: '💣', name: 'SEARCH & DESTROY', desc: 'Multiplayer only. Two teams, one bomb, no respawns. Pick any gun you like every round (two of each type, free), find ammo and perks round the map, and plant or defuse THE VINDALOO. Full teams every time: the squad fill any empty seats as bots.', stars: 3, who: '1-12 players, the squad fill empty seats as bots', mp: true },      // (SEARCH AND DESTROY: snd.js)
-    { id: 'roam', ico: '🚶', name: 'FREE ROAM', desc: 'Have a look round and explore. Everyone is here, but nobody attacks you. No timer.', stars: 0, who: 'Everyone (no attacks)' },
+    { id: 'everyone', ico: '👥', name: 'THE WHOLE SQUAD', line: 'Eat while the lads attack', desc: 'The main game. Everyone is here, taking turns to attack you while you eat. A countdown shows the next one.', stars: 3, who: 'Everyone' },
+    { id: 'sweep', ico: '🛒', name: 'SUPERMARKET SWEEP', line: '90 seconds, one trolley', desc: '90 seconds and a trolley in Lidl. Grab the most calories you can. Oliver and Aidan W are on security (Aidan W is slow: knee).', stars: 2, who: 'Oliver, Aidan W', place: 'shop' },
+    { id: 'bbq', ico: '🍖', name: "IAN'S BARBECUE", line: "Dodge Ian's healthy burgers", desc: "Round Lewis's house. Ian WILL make you eat a healthy burger. Pinch his proper ones, get big, fight back.", stars: 2, who: 'Ian, Lewis + the lads', place: 'garden' },
+    { id: 'date', ico: '💜', name: 'DATE NIGHT', tag: '📖 STORY MODE', line: "Eat when she's not looking", desc: "📖 STORY MODE. One night, one table, one girlfriend watching every bite. Ronnie's on a diet at La Grande Portion: get through the night film by film, eating only when Chloe looks away. Three catches and it's salad.", stars: 2, who: 'Chloe + the lads', place: 'restaurant' },
+    { id: 'eatoff', ico: '⏱️', name: 'EAT-OFF', line: '60 seconds. Eat everything', desc: '60 seconds. Eat everything. On your own, or pass-and-play: who eats more?', stars: 1, who: '1 or 2 players' },
+    { id: 'runpub', ico: '🍺', name: 'RUN THE PUB', line: 'Serve the punters, stop the fights', desc: 'Work behind the bar at the Oysterfleet with Aidan, Connor and Chloe (Lewis is on the restaurant, Ben\'s in the kitchen). Serve the punters the right drinks, break up fights, catch runaway kids. Six-minute shift.', stars: 3, who: 'The staff, the locals, whoever turns up', place: 'pub' },
+    { id: 'imposter', ico: '🔪', name: 'IMPOSTER', line: 'Do your jobs. Trust nobody', n: '3-12', desc: 'Multiplayer only. Among Us at the Oysterfleet: the faithful do jobs round the pub while the imposter picks them off one by one. Find a body? REPORT it. Ring the LAST ORDERS bell for a meeting, then vote them out of the pub.', stars: 3, who: '3+ players', mp: true },
+    { id: 'boss', ico: '👹', name: 'BOSS FIGHT', line: 'Bring down a giant mate', desc: 'A GIANT one of the lads drops out of the sky. Eat to power up, throw food to bring them down. Three phases, a new boss every time. On your own or everyone together.', stars: 3, who: 'Noah, Lewis, Chloe, Tommy (in turn)' },      // (BOSS FIGHT: boss.js)
+    { id: 'prophunt', ico: '🎭', name: 'PROP HUNT', line: 'Hide as a keg, a bin, a gnome', n: '2-12', desc: 'Multiplayer only. Hide and seek where the hiders turn into things: a keg, a bin, a gnome. Seekers check anything that looks off, but the wrong thing costs them health. Taunt for points. Teams swap every round.', stars: 3, who: '2-12 players', mp: true },      // (PROP HUNT)
+    { id: 'snd', ico: '💣', name: 'SEARCH & DESTROY', line: 'Plant or defuse THE VINDALOO', n: '1-12', desc: 'Multiplayer only. Two teams, one bomb, no respawns. Pick any gun you like every round (two of each type, free), find ammo and perks round the map, and plant or defuse THE VINDALOO. Full teams every time: the squad fill any empty seats as bots.', stars: 3, who: '1-12 players, the squad fill empty seats as bots', mp: true },      // (SEARCH AND DESTROY: snd.js)
+    { id: 'roam', ico: '🚶', name: 'FREE ROAM', line: 'Look round. Nobody attacks', desc: 'Have a look round and explore. Everyone is here, but nobody attacks you. No timer.', stars: 0, who: 'Everyone (no attacks)' },
   ];
   // each place has its own games: Lidl is Supermarket Sweep, Lewis's is Ian's barbecue,
   // La Grande Portion is date night; the pub and the bedroom have the squad and the eat-off
@@ -492,13 +492,16 @@ if (typeof CanvasRenderingContext2D !== 'undefined' && !CanvasRenderingContext2D
       : m.id === 'eatoff' ? `<div class="pp">${[1, 2].map(n => `<button data-pp="${n}" class="${cardOf(mode) === 'eatoff' && (mode === 'chonkoff2' || mode === 'chonkoffr') === (n === 2) ? 'on' : ''}">${n === 1 ? (mpOn() ? '👥 EVERYONE' : '👤 1 PLAYER') : mpOn() ? '🏅 RANKED' : '👥 2 PLAYERS'}</button>`).join('')}</div>`
       : m.id === 'imposter' ? `<div class="pp">${[1, 2].map(n => `<button data-pp="${n}" class="${cardOf(mode) === 'imposter' && (mode === 'imposter2') === (n === 2) ? 'on' : ''}">${n === 1 ? '🔪 1 IMPOSTER' : '🔪🔪 2 IMPOSTERS'}</button>`).join('')}</div>`
       : m.id === 'roam' ? `<div class="pp">${[1, 2].map(n => `<button data-pp="${n}" class="${cardOf(mode) === 'roam' && (mode === 'roam0') === (n === 2) ? 'on' : ''}">${n === 1 ? '👥 WITH THE SQUAD' : '🧍 JUST YOU'}</button>`).join('')}</div>` : '';
-    grid.innerHTML = MODES.filter(m => ok(m, place)).map((m, i) => {
+    const chips = (m) => (m.tag ? `<i class="story">${m.tag}</i>` : '') + (m.mp ? '<i class="mp">🌐 ONLINE</i>' : '') + (m.n ? `<i>👤 ${m.n}</i>` : '') + (m.stars ? `<i>${'🌶️'.repeat(m.stars)}</i>` : '<i>😌 CHILL</i>');
+    const shown = MODES.filter(m => ok(m, place)), groups = [['🍔 SOLO OR TOGETHER', shown.filter(m => !m.mp)], ['🎉 PARTY GAMES · ONLINE', shown.filter(m => m.mp)]].filter(g => g[1].length);
+    let i = 0;
+    grid.innerHTML = groups.map(([title, ms]) => (groups.length > 1 ? `<h3 class="mgroup">${title}</h3>` : '') + ms.map((m) => {
       const sel = m.id === cardOf(mode);
-      return `<div class="flip${sel ? ' sel' : ''}" data-id="${m.id}" style="animation-delay:${i * 0.05}s">
-        <div class="face front"><span class="ico">${m.ico}</span><b>${m.name}</b>${pp(m) || `<small${m.tag ? ' class="story"' : ''}>${m.tag || 'tap for details'}</small>`}</div>
+      return `<div class="flip${sel ? ' sel' : ''}" data-id="${m.id}" style="animation-delay:${i++ * 0.05}s">
+        <div class="face front">${sel ? '<span class="picked">✓</span>' : ''}<span class="ico">${m.ico}</span><b>${m.name}</b><small>${m.line}</small>${pp(m)}<div class="chips">${chips(m)}</div></div>
         <div class="face back"><b>${m.name}</b><p>${m.desc}</p><div class="meta"><span>${'🌶️'.repeat(m.stars)}</span><span>👤 ${m.who}</span></div>${pp(m)}<div class="pickit">${sel ? '✓ PICKED' : 'TAP TO PICK'}</div></div>
       </div>`;
-    }).join('');
+    }).join('')).join('');
   }
   grid.addEventListener('click', (e) => {
     const c = e.target.closest('.flip'); if (!c) return;

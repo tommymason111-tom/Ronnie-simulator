@@ -1244,8 +1244,11 @@ const PLACE_GAMES = { pub: ['everyone', 'runpub1', 'runpub', 'runpub3', 'imposte
 const modeTitle = () => { const m = director.fullMode; return (PAUSE_MODES[m] && PAUSE_MODES[m][1]) || (m === 'classic' ? 'CLASSIC' : m === 'intervention' ? 'THE SQUAD' : (m || '').toUpperCase()); };
 function showPauseModes() {
   const list = document.getElementById('pause-mode-list'), cur = director.fullMode, guest = !!(net.connected && !net.host);
-  list.innerHTML = (PLACE_GAMES[room.placeId] || PLACE_GAMES.bedroom).filter(id => net.connected || !PAUSE_MODES[id] || !/^(imposter|prophunt|snd)/.test(id)).map(id => { const [ico, name, desc] = PAUSE_MODES[id];
-    return `<button class="alt mode-opt${id === cur ? ' cur' : ''}" data-id="${id}">${ico} ${name}<small>${id === cur ? (guest ? 'Playing now' : 'Playing now · tap to restart') : guest ? 'Ask the host for this one' : desc}</small></button>`; }).join('');
+  const ids = (PLACE_GAMES[room.placeId] || PLACE_GAMES.bedroom).filter(id => net.connected || !PAUSE_MODES[id] || !/^(imposter|prophunt|snd)/.test(id)), party = (id) => /^(imposter|prophunt|snd)/.test(id);
+  const card = (id) => { const [ico, full, desc] = PAUSE_MODES[id], [name, sub] = full.split(' · ');      // (the same cards as the title menu's picker: big emoji, name, the night/players as a chip)
+    return `<button class="alt mode-opt${id === cur ? ' cur' : ''}" data-id="${id}">${id === cur ? '<em>▶ PLAYING</em>' : ''}<span class="ico">${ico}</span><b>${name}</b>${sub ? `<i>${sub}</i>` : ''}<small>${id === cur ? (guest ? 'Playing now' : 'Tap to restart') : guest ? 'Ask the host for this one' : desc}</small></button>`; };
+  const groups = [['🍔 SOLO OR TOGETHER', ids.filter(id => !party(id))], ['🎉 PARTY GAMES · ONLINE', ids.filter(party)]].filter(g => g[1].length);
+  list.innerHTML = groups.map(([t, g]) => (groups.length > 1 ? `<h3 class="mgroup">${t}</h3>` : '') + g.map(card).join('')).join('');
   list.querySelectorAll('.mode-opt').forEach(b => b.addEventListener('click', () => {
     const id = b.dataset.id;
     if (guest) { const n = performance.now(); if (n - (G.askModeAt || -1e9) < 8000) { showBanner('ALREADY ASKED', 'the host decides'); return; } G.askModeAt = n; mp.chat(`🎲 Can we play ${PAUSE_MODES[id] ? PAUSE_MODES[id][1] : id}?`); pauseEl.classList.remove('show-modes'); setPaused(false); showBanner('ASKED THE HOST', 'for ' + (PAUSE_MODES[id] ? PAUSE_MODES[id][1] : id)); return; }
