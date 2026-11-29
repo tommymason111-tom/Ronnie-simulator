@@ -147,6 +147,7 @@ export class Character {
   }
 
   say(bankOrText, priority = null) {
+    if (globalThis.RS_HUSH) return false;      // (the warm-up before a game: nobody talks but the narrator)
     const isBank = !!(this.banks[bankOrText] || (this.cfg.globalBanks && BANKS[bankOrText]) || modeBank(this.cfg.id, globalThis.RS_MODE, bankOrText));
     const pri = priority ?? (isBank && BANKS[bankOrText] ? BANKS[bankOrText].pri : 3);
     if (Character.sayGate && !Character.sayGate(this)) return false;      /* a mode can quiet the background (Date Night: only Chloe and whoever's in the film talk) */

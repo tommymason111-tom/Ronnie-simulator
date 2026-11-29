@@ -321,6 +321,7 @@ export class SearchDestroy {
     if (!isFinite(d) || d <= 0 || d > max) return;
     const a = this.headOf(from, new THREE.Vector3()), b = this.posOf(v, new THREE.Vector3()); if (!a || !b) return; if (this.hd(a, b) > G.range + 5) return;
     if (v3ok(m.p) && Math.hypot(m.p[0] - b.x, m.p[2] - b.z) > 4) return;      // (they weren't anywhere near there)
+    { const vh = this.headOf(v, new THREE.Vector3()), vc = b.clone().add({ x: 0, y: 1.1, z: 0 }); if (!this.canSee(a, vc) && !(vh && this.canSee(a, vh))) return; }      // (a wall between them: no shot gets through a wall)
     const q = H.hits[from] || (H.hits[from] = []), t = this.clock; while (q.length && t - q[0] > 1) q.shift(); if (q.length > Math.ceil(1 / G.rate) + 3) return; q.push(t);
     this.hostDamage(v, from, d, z, a, G);
   }
@@ -720,6 +721,7 @@ export class SearchDestroy {
     for (let n = 0; n < G.pellets; n++) if (Math.random() < pHit) { const r = Math.random(), zz = r < 0.12 ? 1 : r < 0.32 ? 2 : 0; dmg += G.dmg * Math.max(0.25, falloff(G, dist)) * (zz === 1 ? G.hs : zz === 2 ? G.limb : 1); if (z < 0 || zz === 1) z = zz; }
     const from = new THREE.Vector3(b.x - Math.sin(b.yaw) * 0.45 + Math.cos(b.yaw) * 0.18, this.floor(b.x, b.z) + 1.35, b.z - Math.cos(b.yaw) * 0.45 - Math.sin(b.yaw) * 0.18);
     const aim = q.clone().add({ x: 0, y: z === 1 ? 0 : z === 2 ? -1.1 : -0.35, z: 0 }); if (!dmg) aim.add({ x: (Math.random() - 0.5) * 1.6, y: (Math.random() - 0.3) * 1.2, z: (Math.random() - 0.5) * 1.6 });
+    if (dmg && !this.canSee(from, aim)) dmg = 0;      // (a wall in the way: it stops the shot)
     { const dd = aim.clone().sub(from), L = dd.length(), gi = this.glassOn(from, dd.divideScalar(L), L); if (gi >= 0) { dmg = 0; this.send('sdGlass', { i: gi }); } }      // (a window in the way: the glass takes it, and breaks)
     const end = dmg ? aim : from.clone().add(aim.sub(from).normalize().multiplyScalar(this.wallT(new THREE.Ray(from, aim.clone().normalize()), G.range)));
     if (G.proj) { const v = end.clone().sub(from), L = Math.max(0.1, v.length()), tt = L / G.proj.speed; v.divideScalar(tt); v.y += 0.5 * G.proj.grav * tt;      // (aimed so it arrives where it was going)
@@ -809,7 +811,7 @@ export class SearchDestroy {
     if (xr) this.vrInput(P, me); else { this.drawHud(me); }
     // (the box at the top left goes while the shop's open, while you're scoped in and at the end; back after)
     if (g.banner && (this.my.scoped || this.pickOpen)) g.banner.visible = false;      // (and the big banner in front of you)
-    if (P.wrist && P.flatMode && !xr) { const hide = this.pickOpen || this.my.scoped || this.phase === 'over'; if (hide && P.wrist.visible) { P.wrist.visible = false; this.wristHid = true; } else if (!hide && this.wristHid) { P.wrist.visible = true; this.wristHid = false; } }
+    if (P.wrist && P.flatMode && !xr) { const hide = true;      /* (no top-left box in Search & Destroy on a screen: health is the bar at the bottom) */ if (hide && P.wrist.visible) { P.wrist.visible = false; this.wristHid = true; } else if (!hide && this.wristHid) { P.wrist.visible = true; this.wristHid = false; } }
     this.countdown();
     this.laser.visible = xr && alive && this.phase === 'live';
     if (this.laser.visible) { const src = this.vrGun && this.vrGun.parent ? this.vrGun : ((P.hands || []).find(h => h.source && h.handedness === 'right' && h.ctrl) || {}).ctrl; if (src) { src.updateMatrixWorld(true); src.getWorldPosition(this.laser.position); src.getWorldQuaternion(this.laser.quaternion); } else this.laser.visible = false; }

@@ -359,6 +359,10 @@ function sdBomb(g, x, y, k = 1) {      // THE VINDALOO: a bundle of dynamite wit
   for (const [c, dx] of [['#ff3b3b', -20], ['#2a6df4', 0], ['#ffd400', 20]]) { g.strokeStyle = c; g.lineWidth = 3; g.beginPath(); g.moveTo(dx, -4); g.quadraticCurveTo(dx + 12, 6, dx + 4, 18); g.stroke(); }
   g.restore();
 }
+// a real-looking gun, side on, in gunmetal and black (FOOD WEAPONS off): long guns get a stock, pistols don't
+function sdGunReal(g, x, y, w, kd) { const k = w / 200, long = !/PISTOL|BURST|REVOLVER/.test(kd); g.save(); g.translate(x - w / 2, y - 22 * k); g.scale(k, k);
+  g.fillStyle = '#34373c'; rr(g, long ? 50 : 70, 10, long ? 90 : 100, 24, 4); g.fill(); g.fillStyle = '#26282c'; rr(g, long ? 0 : 20, 16, long ? 60 : 56, 9, 3); g.fill();
+  g.fillStyle = '#1b1c1f'; rr(g, long ? 120 : 140, 28, 18, 34, 4); g.fill(); if (long) { rr(g, 140, 12, 58, 18, 4); g.fill(); rr(g, 92, 32, 16, 30, 3); g.fill(); } g.restore(); }
 function sdGun(g, id, x, y, w) {      // a gun, side on, in its own colours (a simple version of the pick screen's)
   const cols = { ketchup: ['#d32f2f', '#2b2c30', '#f4f4f0'], beans: ['#ff7a1a', '#18191b', '#8a5a2e'], sausage: ['#9a5a3a', '#2e4a2e', '#ffd21a'], cheese: ['#ffc107', '#1a1a1c', '#ff9800'], monstor: ['#141416', '#7cff3a', '#26282c'], gravy: ['#5a5e66', '#f4f2ea', '#6d3b1f'], brown: ['#5a2a14', '#24252a', '#e8d9a8'], mustard: ['#ffc400', '#8a5a2e', '#d32f2f'], baguette: ['#d9a35b', '#141416', '#c9ced4'], flamer: ['#d32f2f', '#2b2c30', '#ff9f1c'], scotch: ['#c98a3c', '#3a3d42', '#ffd400'], xbow: ['#7a5230', '#1e1f22', '#ffd54a'] }[id] || ['#888', '#333', '#ccc'];
   const k = w / 200; g.save(); g.translate(x - w / 2, y - 30 * k); g.scale(k, k);
@@ -385,7 +389,7 @@ function searchDestroy(g, W, H, page, device) {
   if (page === 'arsenal') {      // the twelve guns
     bg(g, W, H, '#14202e', '#0a0f18'); const A = [['ketchup', '🍅', 'PISTOL'], ['brown', '🟫', 'BURST'], ['mustard', '🌭', 'REVOLVER'], ['cheese', '🧀', 'SMG'], ['beans', '🫘', 'SHOTGUN'], ['monstor', '🥫', 'RIFLE'], ['baguette', '🥖', 'MARKSMAN'], ['sausage', '🌭', 'SNIPER'], ['gravy', '🍗', 'GATLING'], ['flamer', '🌶️', 'FLAMER'], ['scotch', '🥚', 'LAUNCHER'], ['xbow', '🍟', 'CROSSBOW']];
     A.forEach(([id, ic, kd], i) => { const cx = W * (0.135 + (i % 4) * 0.243), cy = 84 + Math.floor(i / 4) * 90, bw = W * 0.23; g.fillStyle = 'rgba(255,255,255,0.07)'; rr(g, cx - bw / 2, cy - 38, bw, 80, 12); g.fill();
-      sdGun(g, id, cx + 8, cy - 6, bw * 0.72); emoji(g, ic, cx - bw / 2 + 18, cy - 18, 20); g.fillStyle = '#ffd400'; g.font = `900 13px ${FONT}`; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText(kd, cx, cy + 30); });
+      const food = (() => { try { return localStorage.getItem('rs_foodguns') === '1'; } catch (e) { return false; } })(); if (food) { sdGun(g, id, cx + 8, cy - 6, bw * 0.72); emoji(g, ic, cx - bw / 2 + 18, cy - 18, 20); } else sdGunReal(g, cx, cy - 6, bw * 0.8, kd); g.fillStyle = '#ffd400'; g.font = `900 13px ${FONT}`; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText(kd, cx, cy + 30); });
     label(g, '🔫 TWELVE GUNS · 🎯 HEADS HURT MOST · 🪟 WINDOWS SMASH', W / 2, 22, { size: 13 }); return;
   }
   if (page === 'shoot') {

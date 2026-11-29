@@ -12,7 +12,7 @@ import * as THREE from 'three';
 import { sfx } from './audio.js';
 import { track } from './awards.js';
 import { SQUAD } from './squad.js';
-import { GUN, GUNS, FREE_GUN, falloff, newGun, gunModel, handGeos, beanShellGeo, pliersGeo, bombGeo, flashGeo, flashTexture, projGeo } from './sndkit.js';
+import { GUN, GUNS, FREE_GUN, falloff, newGun, gunModel, foodGuns, handGeos, beanShellGeo, pliersGeo, bombGeo, flashGeo, flashTexture, projGeo } from './sndkit.js';
 import { vcLambert, vcPhong } from './geo.js';
 
 const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
@@ -297,7 +297,7 @@ export const GUNSYS = {
     const P = this.g.player, t = this.clock, alive = !!(me && me.alive && this.inRound()), G = this.curG(), my = this.my;
     const scoped = G.scope && my.adsK > 0.85, acting = !!my.act;
     const flatOn = alive && !xr && P.flatMode && !!P.camera && !this.pickOpen;
-    if (flatOn && (!this.vm || this.vm.userData.gun !== my.gun || this.vm.userData.team !== (me && me.team))) this.buildVM(me);
+    if (flatOn && (!this.vm || this.vm.userData.gun !== my.gun || this.vm.userData.food !== foodGuns() || this.vm.userData.team !== (me && me.team))) this.buildVM(me);
     if (this.vm) { this.vm.visible = flatOn; if (flatOn) this.poseVM(dt, G, scoped, acting); }
     this.vGun = this.vm ? this.vm.userData.g : null; if (this.vGun) this.vGun.visible = flatOn && !scoped && !acting;
     const grip = P.flatGrip; if (grip) { if (flatOn && grip.visible) { grip.visible = false; this.gripHid = true; } else if (!flatOn && this.gripHid) { grip.visible = true; this.gripHid = false; } }
@@ -322,7 +322,7 @@ export const GUNSYS = {
     if (!bombG) bombG = bombGeo(); if (!pliers) pliers = pliersGeo();
     const actG = new THREE.Group(), bomb = new THREE.Mesh(bombG, vcLambert), pl = new THREE.Mesh(pliers, vcPhong), aH = new THREE.Mesh(hg.r, vcLambert); actG.add(bomb); actG.add(pl); actG.add(aH); actG.visible = false;
     vm.add(g); vm.add(actG); vm.traverse(o => { o.frustumCulled = false; o.renderOrder = 5; });
-    vm.userData = { gun: this.my.gun, team: me ? me.team : null, g, rH, lH, lHold, shell, flash: fl, actG, bomb, pl, aH, sway: new THREE.Vector2(), swayV: new THREE.Vector2(), bob: 0, kick: 0 };
+    vm.userData = { gun: this.my.gun, food: foodGuns(), team: me ? me.team : null, g, rH, lH, lHold, shell, flash: fl, actG, bomb, pl, aH, sway: new THREE.Vector2(), swayV: new THREE.Vector2(), bob: 0, kick: 0 };
     P.camera.add(vm); this.vm = vm;
   },
   mkFlash() { if (!flashMat) { flashMat = new THREE.MeshBasicMaterial({ map: flashTexture(), transparent: true, depthWrite: false, side: THREE.DoubleSide, blending: THREE.AdditiveBlending, color: 0xffd890 }); fGeo = flashGeo(); }
@@ -363,7 +363,18 @@ export const GUNSYS = {
     // its side) and the aimed one (the sight on your eye line)
     const hx = V.hx ?? (por ? 0.07 : 0.12), hy = V.hy ?? (por ? -0.15 : -0.13), hz = (V.hz ?? (por ? -0.2 : -0.2)) - Math.max(0, M.rear) * sc, hry = V.ry ?? 0.1;
     // (aimed, the gun's tipped up a touch round its sight, so the stock drops away under your chin)
-    const arx = V.arx ?? (G.scope ? 0.1 : 0), so = _w.copy(M.sight).multiplyScalar(sc).applyEuler(_e.set(arx, 0, 0)), ax = -so.x, ay = -so.y, az = -(G.scope ? 0.3 : V.az ?? 0.1) - so.z;
+    const arx = V.arx ?? (G.scope ? 0.1 : 0), so = _w.copy(M.sight).multiplyScalar(sc).applyEuler(_e.set(arx, 0, 0)), ax = -so.x, az = -(G.scope ? 0.3 : V.az ?? 0.1) - so.z;
+    // (aimed, nothing of the gun is ever in the middle of the view: it sits just low enough that the top of every part
+    // in line with your eye (rear sight, front post, the sight's housing) is under the crosshair, so you see the target
+    // over the sights. Worked out once per gun from its own shape)
+    const dk = my.gun + '|' + sc + '|' + arx; if (U.dropKey !== dk) { U.dropKey = dk; let need = -Infinity; const e = new THREE.Euler(arx, 0, 0), w = new THREE.Vector3(), y0 = -so.y;
+      for (const m of Object.values(g.userData.parts || {})) { const pa = m && m.geometry && m.geometry.attributes.position; if (!pa || !pa.array) continue;
+        const I = m.geometry.index, n = I ? I.count : pa.count, tv = [0, 0, 0, 0, 0, 0, 0, 0, 0];      // (each triangle: one that reaches across the middle counts, even if no corner's in it)
+        for (let t = 0; t + 2 < n; t += 3) { let x0 = Infinity, x1 = -Infinity, ok = true;
+          for (let k = 0; k < 3; k++) { const i = I ? I.getX(t + k) : t + k; w.set(pa.getX(i) + m.position.x, pa.getY(i) + m.position.y, pa.getZ(i) + m.position.z).multiplyScalar(sc).applyEuler(e); const D = -(az + w.z); if (D < Math.max(0.03, cam.near)) { ok = false; break; } const sx = (ax + w.x) / D; x0 = Math.min(x0, sx); x1 = Math.max(x1, sx); tv[k * 3] = w.y; tv[k * 3 + 1] = D; }
+          if (!ok || x0 > 0.06 || x1 < -0.06) continue; for (let k = 0; k < 3; k++) need = Math.max(need, y0 + tv[k * 3] + 0.03 * tv[k * 3 + 1]); } }
+      U.drop = Math.max(0, need); }
+    const ay = -so.y - (G.scope ? 0 : U.drop || 0);
     // sway: the gun lags behind as you look round, then catches up; it breathes; it bobs as you walk
     const yaw = P.flatYaw, pitch = P.flatPitch, dy = this.vmYaw == null ? 0 : yaw - this.vmYaw, dp = this.vmPitch == null ? 0 : pitch - this.vmPitch; this.vmYaw = yaw; this.vmPitch = pitch;
     const sw = U.sway, sv = U.swayV, lag = 1 - k * 0.8; sv.x += (-clamp(dy, -0.2, 0.2) * 0.6 * lag - sw.x * 90 * dt) ; sv.y += (-clamp(dp, -0.2, 0.2) * 0.6 * lag - sw.y * 90 * dt); sv.multiplyScalar(Math.max(0, 1 - dt * 14)); sw.addScaledVector(sv, Math.min(1, dt * 30));
@@ -418,7 +429,7 @@ export const GUNSYS = {
       let q = null; if (f.bot) { const bp = this.host && this.bots && this.bots.get(id) ? this.bots.get(id) : this.botPose.get(id); if (bp) { _e.set(bp.pitch || 0, bp.yaw, 0, 'YXZ'); q = _q.setFromEuler(_e); } }
       else { const np = this.net.players.get(id); if (np && np.pose && Array.isArray(np.pose.q)) q = _q.set(...np.pose.q); }
       if (!q || !this.headOf(id, h)) continue;
-      let gm = this.rGuns.get(id); if (gm && gm.userData.gun !== f.gun) { this.grp.remove(gm); gm = null; } if (!gm) { gm = newGun(GUN[f.gun] ? f.gun : FREE_GUN); this.grp.add(gm); this.rGuns.set(id, gm); }
+      let gm = this.rGuns.get(id); if (gm && (gm.userData.gun !== f.gun || gm.userData.food !== foodGuns())) { this.grp.remove(gm); gm = null; } if (!gm) { gm = newGun(GUN[f.gun] ? f.gun : FREE_GUN); this.grp.add(gm); this.rGuns.set(id, gm); }
       // crouched (a player who's crouching, a bot planting or defusing): the hips down and the knees bent (gait.js);
       // sprinting (a player on SPRINT, a bot on the move that hasn't fired for a bit): the gun down across the body
       const pv = this.prevH || (this.prevH = new Map()), p0 = pv.get(id), spd = p0 && dt > 0 ? Math.hypot(h.x - p0[0], h.z - p0[1]) / dt : 0; pv.set(id, [h.x, h.z]);

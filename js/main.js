@@ -808,10 +808,10 @@ function warmStart() {
   startForAll(mode); showBanner('GO!', PAUSE_MODES[mode] ? PAUSE_MODES[mode][1] : mode.toUpperCase()); sfx('whistle_ref', null, 1); }
 const warmUI = (() => {
   const st = document.createElement('style'); st.textContent = `
-#warm-bar { position: fixed; left: 50%; top: calc(max(10px, env(safe-area-inset-top)) + 40px); transform: translateX(-50%); z-index: 21; display: none; flex-direction: column; align-items: center; gap: 6px; pointer-events: none; max-width: calc(100vw - 24px); text-align: center; }
+#warm-bar { position: fixed; left: max(10px, env(safe-area-inset-left)); top: calc(max(10px, env(safe-area-inset-top)) + 48px); z-index: 21; display: none; flex-direction: column; align-items: flex-start; gap: 5px; pointer-events: none; max-width: min(260px, 66vw); text-align: left; }      /* (a corner, not across the screen) */
 body.flat #warm-bar.on { display: flex; } body.gameover #warm-bar, body.paused #warm-bar { display: none !important; }
 #warm-bar .wl { font: 900 12px Arial, sans-serif; letter-spacing: 1px; color: #ffd400; background: rgba(10,14,40,0.88); border: 2px solid rgba(255,212,0,0.7); border-radius: 12px; padding: 5px 12px; box-shadow: 0 4px 14px rgba(0,0,0,0.45); }
-#warm-bar button { pointer-events: auto; font: 900 18px "Arial Black", Arial, sans-serif; padding: 12px 26px; border-radius: 16px; border: 3px solid #111; background: #39ff14; color: #111; box-shadow: 0 5px 0 #1d8a0a, 0 0 22px rgba(57,255,20,0.55); animation: wbpulse 1s ease-in-out infinite alternate; cursor: pointer; }
+#warm-bar button { pointer-events: auto; font: 900 15px "Arial Black", Arial, sans-serif; padding: 8px 18px; border-radius: 16px; border: 3px solid #111; background: #39ff14; color: #111; box-shadow: 0 5px 0 #1d8a0a, 0 0 22px rgba(57,255,20,0.55); animation: wbpulse 1s ease-in-out infinite alternate; cursor: pointer; }
 #warm-bar button:active { transform: translateY(3px); box-shadow: 0 2px 0 #1d8a0a; }
 @keyframes wbpulse { to { box-shadow: 0 5px 0 #1d8a0a, 0 0 34px rgba(57,255,20,0.9); } }
 #warm-bar .ww { font: 800 13px Arial, sans-serif; color: #fff; background: rgba(0,0,0,0.6); border-radius: 12px; padding: 7px 14px; }`;
@@ -1063,6 +1063,7 @@ body.flat.mpon #chat-log { display: flex; }
     for (const id of ['menu-btn', 'chat-btn', 'vc-bar']) { const el = $(id); if (el) el.dataset.rowed = compact ? '1' : ''; }
     let rightBottom = ry === null ? 0 : ry;
     const drop = (el) => { let r = R(el); for (let k = 0; k < 8 && r; k++) { const hit = placed.find(p => over(r, p)); if (!hit) break; el.style.top = (hit.bottom + gap) + 'px'; r = R(el); } return r; };
+    let chipLeftB = 0;
     // THE ROOM CHIP (👥 5 · CODE 👑): top centre, level with PAUSE / CHAT / VOICE. An upright phone has no room in the
     // middle (the top-left box and the buttons meet there), so it goes just under the buttons, in their corner
     { const chip = $('mp-chip'), cr0 = R(chip), pop = $('roster-pop');
@@ -1070,8 +1071,9 @@ body.flat.mpon #chat-log { display: flex; }
         const mb = R($('menu-btn')), rowT = mb ? mb.top : Math.max(10, safeT()), rowH = mb ? mb.height : cr0.height, upright = compact && !side && innerHeight > innerWidth;
         if (!upright) { let cx = Math.round(innerWidth / 2 - cr0.width / 2); if (m && cx < m.right + gap) cx = Math.round(m.right + gap); if (cx + cr0.width > rightLeft - gap) cx = Math.round(rightLeft - gap - cr0.width);
           put(chip, cx, Math.round(rowT + (rowH - cr0.height) / 2)); }
+        else if (!m) put(chip, Math.round(Math.max(10, safeL())), Math.round(rowT + (rowH - cr0.height) / 2));      // (no top-left box: the room code takes that corner)
         else put(chip, Math.round(innerWidth - Math.max(10, safeR()) - cr0.width), Math.round(rightBottom));
-        let cr = drop(chip); if (cr) { placed.push(cr); if (upright) rightBottom = Math.max(rightBottom, cr.bottom + gap); if (pop && R(pop)) put(pop, Math.max(6, Math.min(cr.left, innerWidth - R(pop).width - 6)), cr.bottom + 4); } }
+        let cr = drop(chip); if (cr) { placed.push(cr); if (upright && m) rightBottom = Math.max(rightBottom, cr.bottom + gap); if (upright && !m) chipLeftB = cr.bottom + gap; if (pop && R(pop)) put(pop, Math.max(6, Math.min(cr.left, innerWidth - R(pop).width - 6)), cr.bottom + 4); } }
       else if (chip) { unput(chip); if (pop) unput(pop); } }
     // the Boss Fight's health bar: along the top, under the corner's buttons on a phone (they're a row now: it gets the width)
     const bh = $('boss-hud'); let bhr = null;
@@ -1079,7 +1081,8 @@ body.flat.mpon #chat-log { display: flex; }
       if (bhr) { const hit = placed.find(p => over(bhr, p)); if (hit) { bh.style.top = (Math.max(...placed.filter(p => over(bhr, p)).map(p => p.bottom)) + gap) + 'px'; bhr = R(bh); } placed.push(bhr); } }      // (under the corner's buttons only if it would sit on them: on its side a phone has the width for both)
     // then the left column, under the Eat Meter: a game's own panel (Imposter's jobs, Prop Hunt's feed, Run the Pub's
     // events), the room chip, the chat lines. Anything that would land on something already there steps down below it
-    let y = m ? m.bottom + gap : Math.max(10, safeT()); const x = m ? Math.max(6, m.left) : Math.max(10, safeL());
+    for (const id of ['sd-top', 'sd-left']) { const r = R($(id)); if (r) placed.push(r); }      // (Search & Destroy's score bar and notes: they place themselves, and nothing goes on them)
+    let y = Math.max(m ? m.bottom + gap : Math.max(10, safeT()), chipLeftB); const x = m ? Math.max(6, m.left) : Math.max(10, safeL());
     if (bhr && bhr.left < x + 200) y = Math.max(y, bhr.bottom + gap);      // (nothing on the left goes up under the boss's bar)
     // RUN THE PUB on an upright phone: TO DO (left) and ORDERS (right) side by side under the box, short versions of both
     // (body.rp-tight), and never further down than 36% of the screen: the middle stays clear for the game and its banners
@@ -1091,7 +1094,8 @@ body.flat.mpon #chat-log { display: flex; }
     else for (const el of [rpO, rpE]) if (el && el.dataset.tight) { el.dataset.tight = ''; el.style.width = ''; el.style.maxHeight = ''; el.style.overflow = ''; if (el === rpO) { el.style.width = 'min(230px,52vw)'; unput(el); el.style.right = 'max(10px,env(safe-area-inset-right))'; el.style.top = '62px'; } }
     for (const id of ['imp-tasks', 'ph-feed', 'rp-events']) { const el = $(id); if (!el) continue; if (id === 'rp-events' && (tight || R($('rp-orders')))) continue;      /* (Run the Pub's TO DO: placed by layout on an upright phone (beside ORDERS), otherwise by pubjobs.js (under ORDERS). Both moving it, it jumped between the two: the flicker) */ if (!narrow || side) { unput(el); continue; } /* (on its side, a phone's left edge is the joystick's: these keep their own place) */ if (!R(el)) continue; put(el, x, y); const r = drop(el); if (r) { y = r.bottom + gap; placed.push(r); } }
     // (a mode's small map, minimap.js: under the box; on a phone on its side there's no room above SPRINT there, so it goes beside the box, the box's height)
-    { const el = $('mm-mini'); if (el && R(el)) { el.style.width = el.style.height = ''; put(el, x, y); let r2 = R(el); const ctl = ['btn-sprint', 'btn-emote', 'btn-crouch', 'knob'].map(i => R($(i))).filter(Boolean);
+    { const el = $('mm-mini'), upr = compact && !side && innerHeight > innerWidth; if (el && R(el) && upr) { el.style.width = el.style.height = '96px'; put(el, Math.round(innerWidth - Math.max(10, safeR()) - 96), Math.round(rightBottom + 2)); const r2 = R(el); if (r2) { placed.push(r2); rightBottom = r2.bottom + gap; } }      // (an upright phone: top right, under the corner's buttons)
+      else if (el && R(el)) { el.style.width = el.style.height = ''; put(el, x, y); let r2 = R(el); const ctl = ['btn-sprint', 'btn-emote', 'btn-crouch', 'knob'].map(i => R($(i))).filter(Boolean);
       if (r2 && m && ctl.some(c => over(r2, c))) { const sz = Math.round(Math.max(64, Math.min(r2.width, m.bottom - m.top))); el.style.width = el.style.height = sz + 'px'; put(el, Math.round(m.right + gap), Math.round(m.top)); r2 = R(el); if (r2) placed.push(r2); }
       else if (r2) { y = r2.bottom + gap; placed.push(r2); } } }
     if (net.connected) { log.style.left = x + 'px'; log.style.top = y + 'px'; let lr = log.children.length ? drop(log) : null;
@@ -1109,7 +1113,7 @@ body.flat.mpon #chat-log { display: flex; }
     const lane = (el) => { if (!el) return; if (el.dataset.top0 === undefined) el.dataset.top0 = el.style.top; el.style.top = el.dataset.top0; let r = R(el); if (!r) return;
       if (r.top < mid) { el.style.top = mid + 'px'; r = R(el); }
       r = drop(el) || r; mid = r.bottom + gap; placed.push(r); };
-    for (const id of ['warm-bar', 'ph-top', 'sd-top', 'sd-feed', 'nextAttack', 'imp-alert', 'hint', 'dev-tag']) lane($(id));      // (SEARCH AND DESTROY: its score bar, then its kill feed under it)
+    for (const id of ['warm-bar', 'ph-top', 'nextAttack', 'imp-alert', 'hint', 'dev-tag']) lane($(id));      // (SEARCH AND DESTROY: its score bar, then its kill feed under it)
   };
   window.__layoutHud = layout;
   setInterval(() => { try { if (player.flatMode && !document.hidden && document.body.classList.contains('flat')) layout(); } catch (e) {} }, 300);      // (as well as from the game loop: some modes' loops don't come by here every frame)
@@ -1593,6 +1597,9 @@ function frame(simDt) {
   // (the top-left box's mode bits, the clock and the like: redrawn when they change)
   if ((G.hxT = (G.hxT || 0) - dt) <= 0) { G.hxT = 0.25; const k = JSON.stringify(hudExtras()); if (k !== G.hxK) { G.hxK = k; G.wristDirty = true; } }
   if (warm && (warm.sayT -= dt) <= 0) { warm.sayT = 1; warmUI.draw(); }
+  // the warm-up: no top-left box (no FREE ROAM over it), and nobody but the narrator talks
+  if (!!warm !== !!globalThis.RS_HUSH) { globalThis.RS_HUSH = !!warm; if (!warm && player.wrist && player.flatMode) player.wrist.visible = true; }
+  if (warm && player.wrist && player.flatMode && player.wrist.visible) player.wrist.visible = false;
   // (the Boss Fight has its own big health bar: the top-left box would only say the same again, so it's not shown)
   if (player.wrist && player.flatMode && !G.over) { const hide = !!(director.boss || director.prophunt);
     if (hide) { if (player.wrist.visible) { player.wrist.visible = false; G.meterHid = true; } } else if (G.meterHid) { player.wrist.visible = true; G.meterHid = false; } }

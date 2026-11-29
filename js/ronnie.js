@@ -51,7 +51,7 @@ function busyNearby() { return othersTalking(['ronnie_me']); }      // (someone'
 
 // say a line of this kind (if it's time). o.force: skip the waits (tests, the developer); o.p: the chance it's said
 function say(key, o = {}) {
-  if (!RS || !meRonnie()) return false;
+  if (!RS || !meRonnie() || globalThis.RS_HUSH) return false;
   const base = key.replace(/\.\d+$/, '');
   if (!L[key]) return false;
   if (!o.force) {
@@ -107,6 +107,7 @@ function place() {
     if (r.bottom < 0 || r.top > H || r.right < 0 || r.left > W) return; const c = getComputedStyle(e); if (c.display === 'none' || c.visibility === 'hidden' || +c.opacity < 0.05) return; obs.push(r); };
   for (const e of document.body.children) if (e.tagName !== 'CANVAS' && e.tagName !== 'SCRIPT' && e.tagName !== 'STYLE') add(e);
   for (const e of document.querySelectorAll('button, [id]')) if (e.tagName !== 'CANVAS' && e.tagName !== 'STYLE' && e.tagName !== 'SCRIPT') { const c = e.closest('body > *'); if (c && seen.has(c) && obs.length && c.getBoundingClientRect().width < W * 0.95) continue; add(e); }
+  if (H > W) obs.push({ left: W * 0.3, right: W * 0.7, top: H * 0.3, bottom: H * 0.7 });      // (an upright phone: the middle of the screen is kept clear)
   const safeB = 10; let y = H - h - safeB - 8, ok = false;
   for (; y > H * 0.3; y -= 8) { const a = { left: x0 - 4, right: x0 + w + 4, top: y - 4, bottom: y + h + 4 }; if (!obs.some(r => r.left < a.right && r.right > a.left && r.top < a.bottom && r.bottom > a.top)) { ok = true; break; } }
   el.style.top = Math.round(y) + 'px'; if (!ok) el.style.visibility = 'hidden';

@@ -263,6 +263,30 @@ async function guns(b, C) {
       const gm = s.rGuns.get(e.id), pitch = () => { const v = new RS.THREE.Vector3(0, 0, -1).applyQuaternion(gm.quaternion); return +v.y.toFixed(2); }; out.aim = pitch();
       for (let i = 0; i < 20; i++) { b.x += 0.15; T.step(1 / 30); } out.run = pitch(); return out; });
     C.ok(cs.ck > 0.8 && cs.drop > 0.15 && cs.run < cs.aim - 0.4, `guns: other players' crouch (lower) and sprint (gun down) poses: ${JSON.stringify(cs)}`);
+    // aimed down the sights, every gun: nothing of it (or the hands) in the middle of the view, so the target shows
+    const sights = await ev(p, (ids) => { const s = T.s(), Th = RS.THREE, cam = RS.player.camera, rc = new Th.Raycaster(), bad = []; s.mine().alive = true;
+      for (const g of ids) { s.loadGun(g); s.my.drawEnd = 0; s.my.ads = true; T.step(0.7); if (!s.vm) { bad.push([g, 'no view model']); continue; } s.vm.updateMatrixWorld(true); cam.updateMatrixWorld(true);
+        let hits = 0, first = ''; for (const x of [-0.04, 0, 0.04]) for (const y of [-0.03, 0, 0.04]) { rc.setFromCamera(new Th.Vector2(x, y), cam); const hs = rc.intersectObject(s.vm, true).filter(h => { if (h.distance > 3 || h.distance < cam.near) return false; for (let o = h.object; o; o = o.parent) { if (!o.visible) return false; if (o === s.vm) return true; } return true; }); if (hs.length) { hits++; first = first || hs[0].object.name + '@' + hs[0].distance.toFixed(3) + ' y' + hs[0].point.clone().applyMatrix4(cam.matrixWorldInverse).y.toFixed(3); } }
+        if (hits) bad.push([g, hits, +(s.my.adsK || 0).toFixed(2), first, +(s.vm.userData.drop || 0).toFixed(3)]); s.my.ads = false; T.step(0.4); }
+      return bad; }, GUN_IDS);
+    C.ok(!sights.length, `guns: aimed in, the gun covers the middle of the view: ${JSON.stringify(sights)}`);
+    // real guns by default; FOOD WEAPONS (settings) swaps names, shop pictures and models, and builds no shaders
+    const fw = await ev(p, async () => { const K = await import('./js/sndkit.js'), s = T.s(), R = RS.renderer, out = {}, nm = () => { const ph = s.phase; s.closePicker(); s.phase = 'buy'; s.openPicker(); const n = document.querySelector('#sd-pick .card[data-g="ketchup"] .nm').textContent; s.closePicker(); s.phase = ph; return n; };
+      const ph0 = s.phase; K.setFoodGuns(false); out.real = [K.GUN.ketchup.name, K.GUN.scotch.name, nm()]; const m0 = K.gunModel('ketchup'); const p0 = R.info.programs.length;
+      K.setFoodGuns(true); out.food = [K.GUN.ketchup.name, K.GUN.scotch.name, nm()]; const m1 = K.gunModel('ketchup'); s.loadGun('cheese'); s.my.drawEnd = 0; T.step(0.3); out.vmFood = s.vm && s.vm.userData.food;
+      K.setFoodGuns(false); T.step(0.3); out.vmReal = s.vm && s.vm.userData.food === false; out.models = m0 !== m1; out.progs = R.info.programs.length - p0; s.phase = ph0; return out; });
+    C.ok(fw.real[0] === '9MM PISTOL' && fw.real[1] === 'GRENADE LAUNCHER' && /9MM PISTOL/.test(fw.real[2]) && /KETCHUP/.test(fw.food[0]) && /SCOTCH/.test(fw.food[1]) && /KETCHUP/.test(fw.food[2]) && fw.models && fw.vmFood && fw.vmReal && fw.progs === 0,
+      `guns: real guns by default, FOOD WEAPONS switching names, shop and models with no new shaders: ${JSON.stringify(fw)}`);
+    // nobody shoots through a wall: a bot's shots at me, and a hit someone claims (the host's check)
+    const wb = await ev(p, () => { const s = T.s(), Th = RS.THREE, me = s.mine(); me.alive = true; s.botsFrozen = true; const e = T.target(6); if (!e) return { err: 'no bot' }; const b = s.bots.get(e.id), f = s.F.get(e.id);
+      const BG = s.curG(); const P = RS.player.head, q = new Th.Vector3(P.x, P.y, P.z), dist = Math.hypot(b.x - P.x, b.z - P.z);
+      b.yaw = Math.atan2(-(P.x - b.x), -(P.z - b.z)); b.skill = 1; b.target = s.me;
+      const shots = () => { me.hp = 150; me.ar = 0; me.alive = true; for (let i = 0; i < 40; i++) { b.mag = 30; s.botFire(b, f, BG, q.clone(), dist); } T.step(0.1); return 150 - me.hp; };
+      const claim = () => { me.hp = 150; me.ar = 0; me.alive = true; s.H.hits = {}; const L = s.load(e.id); L.P = BG.id; s.hostHit(e.id, { v: s.me, d: 10, g: BG.id, z: 0 }); T.step(0.1); return 150 - me.hp; };
+      const open = { bot: shots(), claim: claim() }; const mid = new Th.Vector3((b.x + P.x) / 2, 1, (b.z + P.z) / 2);
+      s.extraWalls = [new Th.Box3(new Th.Vector3(mid.x - 0.4, -1, mid.z - 0.4), new Th.Vector3(mid.x + 0.4, 4, mid.z + 0.4))]; s.grid = null;
+      const walled = { bot: shots(), claim: claim() }; s.extraWalls = []; s.grid = null; me.hp = 150; return { open, walled }; });
+    C.ok(wb.open && wb.open.bot > 0 && wb.open.claim > 0 && wb.walled.bot === 0 && wb.walled.claim === 0, `guns: shots through a wall (a bot's, or a hit the host was told about): ${JSON.stringify(wb)}`);
     // the scotch egg's splash: hurts in the open, not through a wall
     const egg = await ev(p, () => { const s = T.s(), Th = RS.THREE; s.mine().alive = true; s.loadGun('scotch'); const G = s.curG(), e = T.target(6); if (!e) return { err: 'no bot' };
       const h = s.headOf(e.id, new Th.Vector3()), P = RS.player.head, dir = new Th.Vector3(P.x - h.x, 0, P.z - h.z).normalize(), at = new Th.Vector3(h.x + dir.x * 1.8, s.floor(h.x, h.z) + 0.3, h.z + dir.z * 1.8);
@@ -378,13 +402,13 @@ async function solo(b, C) {
       s.my.mag = 0; s.my.nextShot = 0; s.fire(); T.step(0.3); const auto = !!s.my.reloadEnd; T.step(2.5);
       s.my.mag = 0; s.my.reserve = 0; s.my.reloadEnd = 0; s.my.rl = null; s.my.nextShot = 0; s.fire(); T.step(0.1); const none = { reloading: !!s.my.reloadEnd, need: document.querySelector('#sd-ui .reload').className, pop: document.getElementById('sd-pop').textContent };
       // the ammo box: a tap flicks the fire mode
-      s.my.reserve = 50; s.my.mag = 30; T.press('#sd-ammo'); T.step(0.1); const mode2 = s.fireMode();
-      return { ...a, auto, none, mode2 }; });
+      s.my.reserve = 50; s.my.mag = 30; const cur0 = s.my.cur; T.press('#sd-ammo'); T.step(0.6); const swapped = s.my.cur !== cur0; T.press('#sd-ammo'); T.step(0.6); s.cycleMode(); const mode2 = s.fireMode();
+      return { ...a, auto, none, mode2, swapped }; });
     C.ok(rl.started && rl.len > 2.1 && rl.len < 2.5 && rl.mag === 30 && rl.reserve === 17, `solo: RELOAD (2.3s) didn't refill 7 -> 30 from 40 spare: ${JSON.stringify(rl)}`);
-    C.ok(/30\s*\/\s*17/.test(rl.hud) && /AUTO/.test(rl.mode), `solo: the ammo HUD says "${rl.hud}" (${rl.mode}) not 30 / 17, AUTO`);
+    C.ok(/30\s*\/\s*17/.test(rl.hud) && rl.mode === 'RIFLE', `solo: the ammo HUD says "${rl.hud}" (${rl.mode}) not 30 / 17, RIFLE (just the type)`);
     C.ok(rl.auto, 'solo: firing an empty gun didn\'t start a reload');
     C.ok(!rl.none.reloading && /CLICK|AMMO/.test(rl.none.pop), `solo: an empty gun with nothing spare: ${JSON.stringify(rl.none)}`);
-    C.ok(rl.mode2 === 'burst', `solo: tapping the ammo box didn't flick to burst: ${rl.mode2}`);
+    C.ok(rl.swapped && rl.mode2 === 'burst', `solo: tapping the ammo box didn't swap guns (no SWAP button now), or the fire mode didn't flick to burst: ${JSON.stringify([rl.swapped, rl.mode2])}`);
     // ---- every pick-up, laid in front of me
     const pk = await ev(p, () => { const s = T.s(), me = s.mine(), out = {}, P = RS.player; for (const q of s.pk) { q.on = false; q.back = 0; }      // (the map's own pick-ups out of the way: one by the spot I'm testing on was taken too)
       const lay = (k) => { const at = T.ahead(2.5), q = { k, x: at[0], z: at[1], y: s.floor(at[0], at[1]), on: true, back: 0 }; s.pk.push(q); return s.pk.length - 1; };
@@ -472,8 +496,8 @@ async function solo(b, C) {
     const t = await textProblems(q), bt = await btnProblems(q, '#sd-ui');
     C.ok(!t.length, `phone: text on text in the game: ${JSON.stringify(t.slice(0, 3))}`); C.ok(!bt.length, `phone: the game's buttons: ${JSON.stringify(bt.slice(0, 3))}`);
     const big = await ev(q, () => { const r = (s) => document.querySelector(s).getBoundingClientRect(); return { fire: r('#sd-ui .fire').width, reload: r('#sd-ui .reload').width, stick: r('#stick').right, rl: r('#sd-ui .reload').left, swap: !document.querySelector('#sd-ui .swap').hidden, aim: !document.querySelector('#sd-ui .aim').hidden, take: document.querySelector('#sd-ui .act').textContent }; });
-    C.ok(big.fire >= 96 && big.reload >= 66 && big.rl > big.stick, `phone: FIRE and RELOAD too small or over the joystick: ${JSON.stringify(big)}`);
-    C.ok(big.swap && big.aim && /TAKE/.test(big.take), `phone: SWAP, AIM and TAKE (a gun on the floor) aren't all there: ${JSON.stringify(big)}`);
+    C.ok(big.fire >= 80 && big.reload >= 54 && big.rl > big.stick, `phone: FIRE and RELOAD too small or over the joystick: ${JSON.stringify(big)}`);
+    C.ok(!big.swap && big.aim && /TAKE/.test(big.take), `phone: no SWAP button (the ammo box swaps), AIM and TAKE (a gun on the floor) aren't all there: ${JSON.stringify(big)}`);
     if (process.env.SHOTS) { await q.screenshot({ path: process.env.SHOTS + '/snd-hud-phone.png' }); }
     const dd = await ev(q, () => { const s = T.s(), e = T.enemies()[0]; s.hostDamage('me', e.id, 30, 0); s.hostKill('me', e.id, true); T.step(0.5); return { cam: !!s.deathCam && !!s.viewCam(), rec: document.getElementById('sd-splash').textContent }; });
     C.ok(dd.cam && /THEY DID/.test(dd.rec) && /THEY'RE ON/.test(dd.rec), `phone: going down didn't show who got me (the recap and a look at them): ${JSON.stringify(dd)}`);

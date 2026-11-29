@@ -8,6 +8,7 @@
 import * as THREE from 'three';
 import { part, merge, vcLambert, vcPhong, box, cyl, sph } from './geo.js';
 import { itemParts } from './foods.js';
+import { REAL, REAL_BUILD, grenadeParts } from './sndreal.js';
 
 // ------------------------------------------------------------------ the guns
 // everyone's health: 150 (a fight's several hits: a rifle takes six to the body, or three to the head; a sniper two
@@ -298,10 +299,22 @@ const GUN_BUILD = {
     return { ...g, muzzle: [0, 0.068, -0.3], eject: [0.02, 0.05, -0.1], sight: [0, 0.1, 0.03], fore: [0, -0.01, -0.25], magAt: [0, 0.068, -0.2], magDir: [0.3, 1, 0], actK: 'none', actLen: 0, shell: true, len: 0.8 }; },
 };
 const gunCache = {};
+// FOOD WEAPONS (settings, off by default): the food guns. Off, they're real-looking guns with plain names. Only how
+// they look and what they're called: the stats, sounds and everything sent over the network are the same either way
+let fgNow = null; export const foodGuns = () => { if (fgNow === null) { try { fgNow = localStorage.getItem('rs_foodguns') === '1'; } catch (e) { fgNow = false; } } return fgNow; };
+let styleNow = null;
+export function applyGunStyle() {
+  const food = foodGuns(); if (food === styleNow) return food; styleNow = food;
+  for (const G of GUNS) { if (!G.food) G.food = { name: G.name, icon: G.icon, line: G.line, tr: G.tr, splat: G.splat }; const R = REAL[G.id];
+    if (food || !R) Object.assign(G, G.food); else Object.assign(G, { name: R.name, icon: R.icon, line: R.line, tr: 0xffe08a, splat: 0x2b2b2b }); }
+  return food;
+}
+export function setFoodGuns(on) { fgNow = !!on; try { localStorage.setItem('rs_foodguns', on ? '1' : '0'); } catch (e) {} applyGunStyle(); try { window.dispatchEvent(new Event('rs-foodguns')); } catch (e) {} }
+applyGunStyle();
 const mg = (ps) => ps.length ? merge(ps) : null;
 // one gun's model: geometries for its parts and where things are on it (built once each)
 export function gunModel(id) {
-  if (gunCache[id]) return gunCache[id]; const f = GUN_BUILD[id] || GUN_BUILD.ketchup, d = f();
+  const food = applyGunStyle(), ck = (food ? 'f:' : 'r:') + id; if (gunCache[ck]) return gunCache[ck]; const f = GUN_BUILD[id] || GUN_BUILD.ketchup, d0 = f(), d = food || !REAL_BUILD[id] ? d0 : { ...d0, ...REAL_BUILD[id](d0) }; if (d !== d0) { if (!d.mag.length && d0.mag.length) B(d.mag, 0.02, 0.03, 0.05, 0xb22222, d0.magAt[0], d0.magAt[1], d0.magAt[2]); if (!d.act.length && d0.act.length) B(d.act, 0.012, 0.012, 0.03, 0x26282c, 0, (d0.sight || [0, 0.05])[1] - 0.03, 0.02); }      // (a part the reload moves that the real one hadn't got: a plain one)
   // (finishing touches on every gun: the pins through the receiver either side of the ejection port, a steel crown at
   // the muzzle, a sling loop under the back; part of the same merged body, so no extra draws)
   if (d.eject && d.muzzle && d.body) { const [ex, ey, ez] = d.eject, w = Math.max(0.012, Math.abs(ex)) * 2 + 0.004, [mx, my, mz] = d.muzzle, ZR = [0, 0, Math.PI / 2];
@@ -310,7 +323,7 @@ export function gunModel(id) {
     if (d.len > 0.4) T(d.body, 0.008, 0.0018, 0x2a2c30, 0, ey - 0.06, ez + 0.12, [0, Math.PI / 2, 0]); }
   const geos = { body: mg(d.body), mag: mg(d.mag), act: mg(d.act), spin: mg(d.spin) }; geos.body.computeBoundingBox();
   const V = (a) => a ? new THREE.Vector3(...a) : null, bb = geos.body.boundingBox;
-  return (gunCache[id] = { geos, muzzle: V(d.muzzle), eject: V(d.eject), sight: V(d.sight), fore: V(d.fore), magAt: V(d.magAt), magDir: V(d.magDir).normalize(), act: d.actK, actLen: d.actLen, actAt: V(d.actAt), cylAt: V(d.cylAt), spinAt: V(d.spinAt),
+  return (gunCache[ck] = { geos, muzzle: V(d.muzzle), eject: V(d.eject), sight: V(d.sight), fore: V(d.fore), magAt: V(d.magAt), magDir: V(d.magDir).normalize(), act: d.actK, actLen: d.actLen, actAt: V(d.actAt), cylAt: V(d.cylAt), spinAt: V(d.spinAt),
     hideMag: !!d.hideMag, shell: !!d.shell, len: d.len, rear: bb.max.z, front: bb.min.z });
 }
 // a gun as a thing in the world: a Group of its parts (named body, mag, act, spin) so it can be taken apart.
@@ -324,18 +337,32 @@ export function newGun(id) {
   if (spin && m.spinAt) spin.position.copy(m.spinAt);
   const piv = act && (m.act === 'cyl' ? m.cylAt : m.act === 'bolt' ? m.actAt : null); if (piv) { act.geometry = m.pivGeo || (m.pivGeo = act.geometry.clone().translate(-piv.x, -piv.y, -piv.z)); act.position.copy(piv); }
   if (mag && m.hideMag) mag.visible = false;
-  g.userData = { gun: id, muzzle: m.muzzle, eject: m.eject, sight: m.sight, fore: m.fore, model: m, parts: { body: g.getObjectByName('body'), mag, act, spin }, rest: { mag: mag ? mag.position.clone() : null, act: act ? act.position.clone() : null } };
+  g.userData = { gun: id, food: foodGuns(), muzzle: m.muzzle, eject: m.eject, sight: m.sight, fore: m.fore, model: m, parts: { body: g.getObjectByName('body'), mag, act, spin }, rest: { mag: mag ? mag.position.clone() : null, act: act ? act.position.clone() : null } };
   return g;
+}
+// the shop's picture of a real gun: its own model, side on (every triangle, nearest last, lit from above)
+function modelArt(g, id, x, y, w, h) {
+  const M = gunModel(id), tris = [], v = [new THREE.Vector3(), new THREE.Vector3(), new THREE.Vector3()], n = new THREE.Vector3(), e1 = new THREE.Vector3(), e2 = new THREE.Vector3();
+  for (const [geo, off] of [[M.geos.body, null], [M.geos.mag, null], [M.geos.act, null], [M.geos.spin, M.spinAt]]) { if (!geo) continue; const P = geo.attributes.position, Cc = geo.attributes.color, I = geo.index; if (!P || !P.array) continue;
+    const cnt = I ? I.count : P.count; for (let t = 0; t < cnt; t += 3) { let r = 0, gg = 0, b = 0; for (let k = 0; k < 3; k++) { const i = I ? I.getX(t + k) : t + k; v[k].set(P.getX(i), P.getY(i), P.getZ(i)); if (off) v[k].add(off); if (Cc) { r += Cc.getX(i); gg += Cc.getY(i); b += Cc.getZ(i); } }
+      n.crossVectors(e1.subVectors(v[1], v[0]), e2.subVectors(v[2], v[0])).normalize(); const L = 0.5 + 0.5 * Math.max(0, n.y * 0.7 + Math.abs(n.x) * 0.5), c = (q) => Math.round(255 * Math.min(1, Math.pow(Math.max(0, q / 3), 1 / 2.2) * L));
+      tris.push([(v[0].x + v[1].x + v[2].x) / 3, v[0].z, -v[0].y, v[1].z, -v[1].y, v[2].z, -v[2].y, `rgb(${c(r)},${c(gg)},${c(b)})`]); } }
+  if (!tris.length) return; let u0 = 1e9, u1 = -1e9, w0 = 1e9, w1 = -1e9; for (const t of tris) for (let k = 1; k < 7; k += 2) { u0 = Math.min(u0, t[k]); u1 = Math.max(u1, t[k]); w0 = Math.min(w0, t[k + 1]); w1 = Math.max(w1, t[k + 1]); }
+  const sc = Math.min((w - 8) / (u1 - u0), (h - 6) / (w1 - w0)), ox = x + (w - (u1 - u0) * sc) / 2 - u0 * sc, oy = y + (h - (w1 - w0) * sc) / 2 - w0 * sc;
+  tris.sort((a, b) => a[0] - b[0]); g.save(); g.lineWidth = 0.6; g.lineJoin = 'round';
+  for (const t of tris) { g.fillStyle = g.strokeStyle = t[7]; g.beginPath(); g.moveTo(ox + t[1] * sc, oy + t[2] * sc); g.lineTo(ox + t[3] * sc, oy + t[4] * sc); g.lineTo(ox + t[5] * sc, oy + t[6] * sc); g.closePath(); g.fill(); g.stroke(); }
+  g.restore();
 }
 // a shotgun shell for the one-at-a-time reload (a little tin of beans)
 let shellGeo = null;
 export function beanShellGeo() { if (shellGeo) return shellGeo; const p = []; C(p, 0.011, 0.011, 0.03, 0xff7a1a, 0, 0, 0, X, 10); C(p, 0.0112, 0.0112, 0.008, 0x1e4ea8, 0, 0, 0, X, 10); for (const z of [-0.015, 0.015]) C(p, 0.012, 0.012, 0.003, 0xc0c4c8, 0, 0, z, X, 10); return (shellGeo = merge(p)); }
 // the things the launcher and the crossbow fire: a scotch egg (breadcrumbs outside), a chip on a fork
 let projG = {};
-export function projGeo(kind) { if (projG[kind]) return projG[kind]; const p = [];
+export function projGeo(kind) { const pk = kind + (foodGuns() ? 'f' : 'r'); if (projG[pk]) return projG[pk]; const p = [];
   if (kind === 'bolt') { C(p, 0.009, 0.009, 0.2, 0xffd54f, 0, 0, 0, X, 6); for (const sd of [-1, 0, 1]) C(p, 0.0015, 0.0015, 0.04, 0xa0a4aa, sd * 0.004, 0, -0.11, X, 4); }
+  else if (!foodGuns()) grenadeParts(p);
   else { S(p, 0.055, 0x9a5a2a, 0, 0, 0, [1, 1, 1.25]); for (let i = 0; i < 10; i++) S(p, 0.01, 0xc8823a, Math.cos(i * 2.4) * 0.048, Math.sin(i * 1.7) * 0.04, Math.sin(i * 2.9) * 0.05); }
-  return (projG[kind] = merge(p)); }
+  return (projG[pk] = merge(p)); }
 // an empty: a little brass tube (tinted per gun: instanced)
 export function casingGeo() { return cyl(0.006, 0.006, 0.022, 7).rotateX(Math.PI / 2); }
 
@@ -515,6 +542,7 @@ function mergeGeos(gs) { const pos = [], uv = [], idx = []; let o = 0; for (cons
 // a side view of each gun drawn in its own colours, fitted into the box (x, y, w, h)
 const rr = (g, x, y, w, h, r) => { g.beginPath(); g.moveTo(x + r, y); g.arcTo(x + w, y, x + w, y + h, r); g.arcTo(x + w, y + h, x, y + h, r); g.arcTo(x, y + h, x, y, r); g.arcTo(x, y, x + w, y, r); g.closePath(); };
 export function drawGunArt(g, id, x, y, w, h) {
+  if (!foodGuns()) return modelArt(g, id, x, y, w, h);
   g.save(); g.translate(x, y); const k = Math.min(w / 300, h / 110); g.translate((w - 300 * k) / 2, (h - 110 * k) / 2); g.scale(k, k);
   const R = (c, X0, Y0, W, H, r = 4) => { g.fillStyle = c; rr(g, X0, Y0, W, H, Math.min(r, W / 2, H / 2)); g.fill(); };
   const O = (c, cx, cy, rx, ry, a = 0) => { g.fillStyle = c; g.beginPath(); g.ellipse(cx, cy, rx, ry, a, 0, Math.PI * 2); g.fill(); };

@@ -6,6 +6,16 @@ import fs from 'fs';
 import { launch, newPage, sleep, checker } from './lib/game.mjs';
 import { startRoomHost } from './lib/roomhost.mjs';
 const CHECK = fs.readFileSync(new URL('./lib/textcheck.js', import.meta.url), 'utf8'), SHOTS = process.env.SHOTS || '';
+// THE MIDDLE OF AN UPRIGHT PHONE stays clear (the owner's rule): nothing of the HUD in the box 30-70% across and down.
+// World markers (A/B, the bomb, name tags), the crosshair and its hit marks, and whole-screen tints don't count
+const CENTRE = () => { const W = innerWidth, H = innerHeight, bx = [W * 0.3, H * 0.3, W * 0.7, H * 0.7], out = [];
+  const skip = '#sd-cross, #sd-dir, #sd-adot, #sd-marks, #sd-scope, #sd-flash, #sd-vig, #sd-dead, #__shotimg, #ph-cross, canvas';
+  for (const el of document.body.querySelectorAll('*')) { if (el.closest(skip) || !el.checkVisibility || !el.checkVisibility({ opacityProperty: true, visibilityProperty: true })) continue;
+    const r = el.getBoundingClientRect(); if (r.width < 2 || r.height < 2 || r.width * r.height > 0.8 * W * H) continue;
+    if (!(r.left < bx[2] && r.right > bx[0] && r.top < bx[3] && r.bottom > bx[1])) continue;
+    const cs = getComputedStyle(el), text = [...el.childNodes].some(n => n.nodeType === 3 && n.textContent.trim()), paint = text || /IMG|BUTTON|SVG|INPUT/.test(el.tagName) || cs.backgroundImage !== 'none' || !/rgba\(0, 0, 0, 0\)|transparent/.test(cs.backgroundColor) || parseFloat(cs.borderTopWidth) > 0;
+    if (paint) out.push((el.id ? '#' + el.id : el.tagName.toLowerCase() + '.' + String(el.className).split(' ')[0]) + ' ' + [r.left, r.top, r.right, r.bottom].map(Math.round).join(',')); }
+  return out.slice(0, 6); };
 const LIST = (process.env.MODES || 'garden/boss,pub/everyone,pub/runpub,pub/imposter,shop/snd').split(',');
 const VIEWS = (process.env.VIEWS || '390x844,844x390').split(',').map(v => v.split('x').map(Number));
 export default async function () {
@@ -42,12 +52,15 @@ export default async function () {
         C.ok(!onBtns.length, `${W}x${H} ${mode}: panels over the touch buttons: ${onBtns.join(', ')}`);
         // THE MAP (minimap.js): the small one in the left column, clear of the corner's buttons and the touch buttons;
         // the big one opened from it: its title, key and CLOSE on the screen with nothing on top of each other
+        if (W < H && (mode === 'snd' || mode === 'prophunt' || process.env.WARM)) { const c0 = await ev(CENTRE); C.ok(!c0.length, `${W}x${H} ${mode}${process.env.WARM ? ' (warm-up)' : ''}: the middle of the screen isn't clear: ${c0.join(' | ')}`); }
         if (mode === 'snd') {
+          if (W < H) { const shopC = await ev(() => { const s = RS.director.snd; if (s.phase === 'buy' && !s.pickOpen) s.openPicker(); return s.pickOpen; }); await sleep(400); if (shopC) { const c1 = await ev(CENTRE); C.ok(!c1.length, `${W}x${H} snd: the shop covers the middle of the screen: ${c1.join(' | ')}`); } }
           // (into the round: the shop shut and the clock run on to LIVE)
           await p.waitForFunction(() => { const s = RS.director.snd; return s && s.phase !== 'wait'; }, null, { timeout: 60000 }).catch(() => {});
           await ev(() => { const s = RS.director.snd; s.closePicker(); if (s.H && s.phase === 'buy') s.H.ends = s.clock; });
           await p.waitForFunction(() => RS.director.snd.phase === 'live', null, { timeout: 60000 }).catch(() => {}); await ev(() => RS.director.snd.closePicker()); await sleep(1500); await ev(() => window.__layoutHud && window.__layoutHud()); await sleep(400);
           if (SHOTS) await p.screenshot({ path: `${SHOTS}/hud_live_${W}.png` }).catch(() => {});
+          if (W < H) { const c2 = await ev(CENTRE); C.ok(!c2.length, `${W}x${H} snd live: the middle of the screen isn't clear: ${c2.join(' | ')}`); }
           { await ev(CHECK); const pr = (await ev(() => window.__textCheck())).filter(o => o.kind === 'text on text' || o.kind === 'off the side of the screen'); for (const o of pr) C.ok(false, `${W}x${H} snd live: ${o.kind}: ${o.text} × ${o.by || ''} (${o.where})`); }
           const mm = await ev(() => { const box = (q) => { const e = document.querySelector(q); if (!e || getComputedStyle(e).display === 'none' || getComputedStyle(e).visibility === 'hidden') return null; const r = e.getBoundingClientRect(); return r.width ? r : null; };
             const hit = (a, b) => a && b && a.left < b.right && a.right > b.left && a.top < b.bottom && a.bottom > b.top, m = box('#mm-mini');
