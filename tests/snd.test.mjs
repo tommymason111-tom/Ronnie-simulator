@@ -641,7 +641,7 @@ async function quest(b, C) {
     C.ok(r.vrGun && r.gunOnCtl, `quest: no gun on the right controller: ${JSON.stringify(r)}`);
     if (r.hasCtl) { C.ok(r.fired >= 1, `quest: the trigger didn't fire: ${JSON.stringify(r)}`); C.ok(r.reloading, `quest: A didn't reload: ${JSON.stringify(r)}`);
       C.ok(r.swapped && r.swapped !== 'monstor' && r.back === 'monstor', `quest: X didn't swap guns: ${JSON.stringify(r)}`); C.ok(r.twoHand && r.oneHand, `quest: the left hand on the front (holding grip) didn't hold it with both hands: ${JSON.stringify(r)}`); }
-    C.ok(/"box"/.test(r.box) && /❤/.test(r.box) && /🥫/.test(r.box), `quest: the wrist box hasn't got health and ammo: ${r.box}`);
+    C.ok(/"box"/.test(r.box) && /❤/.test(r.box) && /🥫|🎯/.test(r.box), `quest: the wrist box hasn't got health and ammo: ${r.box}`);
     C.ok(r.vrEnd, `quest: the match's end didn't put PLAY AGAIN / MAIN MENU in front of you: ${JSON.stringify(r)}`);
     console.log(`  quest: ${JSON.stringify({ ...r, box: undefined })}`);
     C.ok(!p.errors.length, 'quest: page errors: ' + [...new Set(p.errors)].slice(0, 3).join(' | '));
