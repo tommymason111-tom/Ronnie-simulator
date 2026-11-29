@@ -796,7 +796,7 @@ body.imposter.flat #imp-tasks { display: block; } #imp-tasks.imp { border-color:
         lines.forEach((l, i) => { const y = v + (i - (lines.length - 1) / 2) * f * 1.08; x.strokeText(l, u, y); x.fillText(l, u, y); const w = x.measureText(l).width; nameBoxes.push([u - w / 2, y - f / 2, u + w / 2, y + f / 2]); }); };
     const room = (x0, x1, z0, z1, col, name, sz) => poly([[x0, z0], [x1, z0], [x1, z1], [x0, z1]], col, name, sz);
     // the beer garden: paving, the stream with its bridge, the deck, the octagonal bar in the middle
-    room(-10, 10.68, 16.08, 42.4, '#8e8a84', ''); room(-10, 10.68, 16.08, 20.3, '#4a3a30', 'DECK', 13); room(-10, 10.68, 20.5, 23.0, '#7fc4e8', ''); room(-6.2, -5.0, 20.3, 23.2, '#6a4a30', '');
+    room(-10, 10.68, 16.08, 42.4, '#8e8a84', ''); room(-10, 10.68, 16.08, 20.3, '#4a3a30', 'DECK', 13); room(-10, 10.68, 20.5, 23.0, '#7fc4e8', ''); room(-6.2, -5.0, 20.3, 23.2, '#6a4a30', ''); room(5.6, 6.8, 20.3, 23.2, '#6a4a30', '');
     { const cx = 1.87, cz = 32.3, r = 3.0, pts = []; for (let i = 0; i < 8; i++) { const a = (i + 0.5) * Math.PI / 4; pts.push([cx + Math.cos(a) * r, cz + Math.sin(a) * r]); } poly(pts, '#3a2a22', 'GARDEN BAR', 13); }
     { const [u, v] = P(0, 39.5); txt(x, '🌳 BEER GARDEN', u, v, 17, '#fff'); nameBoxes.push([u - 75, v - 10, u + 75, v + 10]); }
     // the car park out the front: the tarmac, the bays, Lewis's car
