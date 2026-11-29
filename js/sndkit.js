@@ -30,7 +30,7 @@ export const GUNS = [
   { id: 'ketchup', type: 'PISTOL', name: 'KETCHUP BLASTER', icon: '🍅', kind: 'PISTOL', slot: 'S', cost: 0, kill: 300, col: '#e53935', tr: 0xff3030, splat: 0xc62828,
     dmg: 26, pellets: 1, fall: [12, 36, 0.6], rate: 0.16, modes: ['semi'], mag: 12, reserve: 48, reload: 1.4, rtype: 'mag',
     spread: 0.014, ads: 0.0045, bloom: 0.012, bloomMax: 0.04, kick: 0.014, kickY: 0.006, range: 45, hs: 2.8, limb: 0.75, pen: 1, move: 1.08, adsMove: 0.8, zoom: 0.85, draw: 0.35, sfx: 'sd_pistol', line: 'Squirty. Reliable. Free. Gets everywhere.' },
-  { id: 'brown', type: 'PISTOL', name: 'BROWN SAUCE BURST', icon: '🟫', kind: 'MACHINE PISTOL', slot: 'S', cost: 400, kill: 300, col: '#8d4b26', tr: 0xb5652e, splat: 0x5a2a14,
+  { id: 'brown', type: 'SMG', name: 'BROWN SAUCE BURST', icon: '🟫', kind: 'MACHINE PISTOL', slot: 'P', cost: 400, kill: 300, col: '#8d4b26', tr: 0xb5652e, splat: 0x5a2a14,
     dmg: 19, pellets: 1, fall: [10, 30, 0.55], rate: 0.065, burst: 3, burstGap: 0.3, modes: ['burst', 'semi'], mag: 18, reserve: 54, reload: 1.6, rtype: 'mag',
     spread: 0.02, ads: 0.008, bloom: 0.008, bloomMax: 0.05, kick: 0.011, kickY: 0.008, range: 38, hs: 2.4, limb: 0.75, pen: 0, move: 1.08, adsMove: 0.8, zoom: 0.85, draw: 0.35, sfx: 'sd_mpistol', line: 'Three squirts a pull. Goes on everything.' },
   { id: 'mustard', type: 'PISTOL', name: 'MUSTARD MAGNUM', icon: '🌭', kind: 'REVOLVER', slot: 'S', cost: 700, kill: 300, col: '#ffc400', tr: 0xffd21a, splat: 0xe0a800,
@@ -39,7 +39,7 @@ export const GUNS = [
   { id: 'cheese', type: 'SMG', name: 'SQUIRTY CHEESE SMG', icon: '🧀', kind: 'SMG', slot: 'P', cost: 1200, kill: 600, col: '#ffc107', tr: 0xffd84a, splat: 0xffb300,
     dmg: 17, pellets: 1, fall: [8, 26, 0.55], rate: 0.068, modes: ['auto', 'semi'], mag: 30, reserve: 120, reload: 1.9, rtype: 'mag', pat: PAT_SMG,
     spread: 0.03, ads: 0.014, bloom: 0.005, bloomMax: 0.045, kick: 0.008, kickY: 0.006, range: 30, hs: 2.1, limb: 0.8, pen: 0, move: 1.04, adsMove: 0.85, zoom: 0.8, draw: 0.4, sfx: 'sd_smg', line: 'Processed cheese at 900 rounds a minute.' },
-  { id: 'beans', type: 'SHOTGUN', name: 'BAKED BEAN SHOTGUN', icon: '🫘', kind: 'SHOTGUN', slot: 'P', cost: 1100, kill: 600, col: '#ff7a1a', tr: 0xff8a2a, splat: 0xd9541e,
+  { id: 'beans', type: 'CLOSE RANGE', name: 'BAKED BEAN SHOTGUN', icon: '🫘', kind: 'SHOTGUN', slot: 'P', cost: 1100, kill: 600, col: '#ff7a1a', tr: 0xff8a2a, splat: 0xd9541e,
     dmg: 14, pellets: 9, fall: [4, 15, 0.25], rate: 0.85, cycle: 0.55, modes: ['pump'], mag: 6, reserve: 24, reload: 0.45, rtype: 'shell',
     spread: 0.085, ads: 0.065, bloom: 0, bloomMax: 0, kick: 0.06, kickY: 0.015, range: 18, hs: 1.6, limb: 0.8, pen: 0, move: 0.92, adsMove: 0.8, zoom: 0.85, draw: 0.5, sfx: 'sd_shotgun', line: 'Nine beans a pop, loaded one tin at a time.' },
   { id: 'monstor', type: 'RIFLE', name: 'MONSTOR AR', icon: '🥫', kind: 'RIFLE', slot: 'P', cost: 2500, kill: 300, col: '#7cff3a', tr: 0x9cff6a, splat: 0x5fd12a,
@@ -56,24 +56,28 @@ export const GUNS = [
     spread: 0.045, ads: 0.022, bloom: 0.003, bloomMax: 0.04, kick: 0.006, kickY: 0.006, range: 45, hs: 1.9, limb: 0.8, pen: 2, move: 0.74, adsMove: 0.5, zoom: 0.8, draw: 0.9, sfx: 'sd_lmg', line: 'Sunday dinner at 900 rounds a minute. Heavy.' },
   // the three odd ones: a scotch egg launcher (it lobs them; they go off where they land, round corners no), a hot sauce
   // flamer (a short spray that keeps hurting), a chip fork crossbow (a slow chip on an arc that sticks in things)
-  { id: 'scotch', type: 'LAUNCHER', name: 'SCOTCH EGG LAUNCHER', icon: '🥚', kind: 'LAUNCHER', slot: 'P', cost: 3800, kill: 300, col: '#c87a2a', tr: 0xffb060, splat: 0x8a5a2e,
+  { id: 'scotch', type: 'HEAVY', name: 'SCOTCH EGG LAUNCHER', icon: '🥚', kind: 'LAUNCHER', slot: 'P', cost: 3800, kill: 300, col: '#c87a2a', tr: 0xffb060, splat: 0x8a5a2e,
     dmg: 60, pellets: 1, fall: [60, 61, 1], rate: 0.85, modes: ['semi'], mag: 4, reserve: 8, reload: 3.0, rtype: 'cyl',
     proj: { speed: 20, grav: 9.8, splash: 3.8, sdmg: 95, size: 0.055 },
     spread: 0.03, ads: 0.01, bloom: 0, bloomMax: 0, kick: 0.07, kickY: 0.01, range: 60, hs: 1, limb: 1, pen: 0, move: 0.82, adsMove: 0.6, zoom: 0.8, draw: 0.8, sfx: 'sd_egg', line: 'Lobs a scotch egg. It goes off where it lands.' },
-  { id: 'flamer', type: 'HEAVY', name: 'HOT SAUCE FLAMER', icon: '🌶️', kind: 'FLAMER', slot: 'P', cost: 2800, kill: 300, col: '#e53935', tr: 0xff6a1a, splat: 0xb71c1c,
+  { id: 'flamer', type: 'CLOSE RANGE', name: 'HOT SAUCE FLAMER', icon: '🌶️', kind: 'FLAMER', slot: 'P', cost: 2800, kill: 300, col: '#e53935', tr: 0xff6a1a, splat: 0xb71c1c,
     dmg: 8, pellets: 1, fall: [3, 9, 0.4], rate: 0.08, modes: ['auto'], mag: 60, reserve: 120, reload: 2.8, rtype: 'mag', flame: true,
     spread: 0.11, ads: 0.08, bloom: 0, bloomMax: 0, kick: 0.002, kickY: 0.002, range: 9, hs: 1.3, limb: 1, pen: 0, move: 0.85, adsMove: 0.7, zoom: 0.9, draw: 0.7, sfx: 'sd_flame', line: 'Extra extra hot. Very close range only.' },
-  { id: 'xbow', type: 'CROSSBOW', name: 'CHIP FORK CROSSBOW', icon: '🍟', kind: 'CROSSBOW', slot: 'P', cost: 3000, kill: 300, col: '#ffd54f', tr: 0xffe082, splat: 0xd4a017,
+  { id: 'xbow', type: 'SNIPER', name: 'CHIP FORK CROSSBOW', icon: '🍟', kind: 'CROSSBOW', slot: 'P', cost: 3000, kill: 300, col: '#ffd54f', tr: 0xffe082, splat: 0xd4a017,
     dmg: 80, pellets: 1, fall: [80, 81, 1], rate: 1.0, modes: ['semi'], mag: 1, reserve: 14, reload: 1.3, rtype: 'shell',
     proj: { speed: 60, grav: 4, size: 0.02, bolt: true },
     spread: 0.04, ads: 0.0015, bloom: 0, bloomMax: 0, kick: 0.03, kickY: 0.005, range: 90, hs: 2.2, limb: 0.8, pen: 0, move: 0.9, adsMove: 0.6, zoom: 0.5, draw: 0.6, sfx: 'sd_xbow', line: 'Fires a chip on a fork. Silent, slow, deadly.' },
 ];
 // (no prototype: a name off the network like 'constructor' is never mistaken for a gun)
 export const GUN = Object.assign(Object.create(null), Object.fromEntries(GUNS.map((g, i) => [g.id, Object.assign(g, { i })])));
+for (const G of GUNS) G.cost = 0;      // (every gun's free: pick any of them, every round)
 export const PRIMARIES = GUNS.filter(g => g.slot === 'P'), SIDEARMS = GUNS.filter(g => g.slot === 'S');
 export const FREE_GUN = 'ketchup';
 // damage left at a distance (1 close up, tailing off to fall[2])
-export const falloff = (G, d) => { const [a, b, k] = G.fall || [G.range * 0.5, G.range, 0.5]; return d <= a ? 1 : d >= b ? k : 1 - (1 - k) * (d - a) / (b - a); };
+// how far each type of gun really works: past it, the damage drops right off (only a sniper's good across the map)
+export const EFF_RANGE = { PISTOL: 25, SMG: 30, 'CLOSE RANGE': 12, RIFLE: 45, HEAVY: 35, SNIPER: Infinity };
+export const effRange = (G) => EFF_RANGE[G.type] ?? 40;
+export const falloff = (G, d) => { const [a, b, k] = G.fall || [G.range * 0.5, G.range, 0.5], base = d <= a ? 1 : d >= b ? k : 1 - (1 - k) * (d - a) / (b - a), R = effRange(G); return d <= R ? base : base * Math.max(0.04, 1 - (d - R) / (R * 0.5)); };
 // the most a hit can do (the host's sanity check): every pellet in the head with the hot sauce perk
 export const maxHit = (G) => Math.max(G.dmg * G.pellets * Math.max(G.hs, 1), G.proj && G.proj.sdmg ? G.dmg + G.proj.sdmg : 0) * 1.5 + 1;
 export const money = (n) => '£' + Math.round(n).toLocaleString('en-GB');

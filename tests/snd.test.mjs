@@ -115,6 +115,19 @@ async function maps(b, place, C) {
     C.ok(!r.spawnsBad.length, `${place}: spawns off the floor: ${r.spawnsBad.join(', ')}`);
     C.ok(r.teams.length === r.size * 2 && (r.teams.match(/R/g) || []).length === r.size, `${place}: solo teams aren't full (${r.size} a side): ${r.teams}`);
     C.ok(r.props === 2, `${place}: the bomb sites haven't both got their props: ${r.props}`);
+    // the pub's pillars (the one with the fruit machine by the bar, and the rest) and its TV walls: nobody gets hit through them
+    if (place === 'pub') { const wb = await ev(p, () => { const s = T.s(), Th = RS.THREE, me = s.mine(), out = [], e = T.enemies().find(f => f.bot); s.botsFrozen = true; if (!e) return ['no bot'];
+      const pairs = [], pil = RS.room.colliders.filter(c => Math.abs(c.max.x - c.min.x - 0.56) < 0.02 && Math.abs(c.max.z - c.min.z - 0.56) < 0.02 && c.max.y - c.min.y > 2);
+      for (const c of pil) { const cx = (c.min.x + c.max.x) / 2, cz = (c.min.z + c.max.z) / 2; for (const [dx, dz] of [[1, 0], [0, 1], [0.7, 0.7]]) pairs.push(['pillar ' + cx.toFixed(1), cx - dx * 1.6, cz - dz * 1.6, cx + dx * 1.6, cz + dz * 1.6]); }
+      for (const t of (RS.room.tvs || []).filter(t => Math.abs(t.n.z) > 0.9)) pairs.push(['tv wall ' + t.c.x.toFixed(1), t.c.x + t.n.x * 1.4, t.c.z + t.n.z * 1.4, t.c.x - t.n.x * 1.6, t.c.z - t.n.z * 1.6]);
+      const b = s.bots.get(e.id), G = s.curG();
+      for (const [name, ax, az, bx, bz] of pairs) { T.stand(ax, az); b.x = bx; b.z = bz; b.alive = true; e.alive = true; e.hp = 150; me.alive = true; me.hp = 150; me.ar = 0; T.step(0.1);
+        const h = s.headOf(e.id, new Th.Vector3()), P = RS.player.head, dir = new Th.Vector3(h.x - P.x, h.y - 0.4 - P.y, h.z - P.z), L = dir.length(); dir.normalize();
+        const tr = s.trace(P.clone(), dir, L + 1, G); if (tr.hit) out.push(name + ': my shot hit');
+        b.yaw = Math.atan2(-(P.x - b.x), -(P.z - b.z)); b.target = s.me; b.skill = 1; for (let i = 0; i < 20; i++) { b.mag = 30; s.botFire(b, s.F.get(e.id), s.curG(), new Th.Vector3(P.x, P.y, P.z), L); }
+        s.H.hits = {}; s.load(e.id).P = 'monstor'; s.hostHit(e.id, { v: s.me, d: 10, g: 'monstor', z: 0 }); T.step(0.1); if (me.hp < 150) out.push(name + ': I was hit (' + me.hp + ')'); }
+      s.botsFrozen = false; me.hp = 150; return out.length ? out : ['ok ' + pairs.length]; });
+      C.ok(/^ok \d+/.test(wb[0]) && +wb[0].split(' ')[1] >= 12, `pub: shots through the pillars or the TV walls: ${JSON.stringify(wb)}`); }
     // the bots play: 40 seconds of a round with me stood out of the way
     const play = await ev(p, () => { const s = T.s(); s.closePicker(); s.H.ends = s.clock; RS.sim(1 / 30); const me = s.mine(); me.alive = false;      // (I'm sat out: the bots fight it out)
       let shots = 0, hurt = 0, moved = 0; const rs = s.remoteShot.bind(s), dm = s.damaged.bind(s); s.remoteShot = (id, m) => { shots++; rs(id, m); }; s.damaged = (m) => { hurt++; dm(m); };
@@ -200,7 +213,7 @@ async function guns(b, C) {
         // swapped with the other slot and back
         if (G.slot === 'P') { s.swapGun(); T.step(0.1); out.swap1 = s.my.gun; s.swapGun(); T.step(1); out.swap2 = s.my.gun; } else { out.swap1 = 'sidearm'; out.swap2 = g; }
         // the bot carrying this gun goes down: it's left on the floor; I take it (my own one of that slot left in its place)
-        if (g !== 'ketchup') { s.F.get(e.id).alive = true; s.bots.get(e.id).alive = true; e.hp = 100; const L = s.load(e.id); L[G.slot] = g; if (G.slot === 'S') L.P = null; const mine = G.slot === 'P' ? (g === 'cheese' ? 'beans' : 'cheese') : (g === 'brown' ? 'mustard' : 'brown'); s.load(s.me)[G.slot] = mine; s.loadGun(mine);
+        if (g !== 'ketchup') { s.F.get(e.id).alive = true; s.bots.get(e.id).alive = true; e.hp = 100; const L = s.load(e.id); L[G.slot] = g; if (G.slot === 'S') L.P = null; const mine = G.slot === 'P' ? (g === 'cheese' ? 'beans' : 'cheese') : (g === 'mustard' ? 'ketchup' : 'mustard'); s.load(s.me)[G.slot] = mine; s.loadGun(mine);
           const n0 = s.drops.size; s.hostKill(e.id, s.me, false); out.dropped = [...s.drops.values()].some(d => d.g === g) && s.drops.size > n0; const D = [...s.drops.values()].reverse().find(d => d.g === g);
           if (D) { T.stand(D.x, D.z); T.step(0.2); const w = s.actWhat(); out.offer = w && w.k; T.press('#sd-ui .act'); T.step(0.3); out.took = s.my.slots[G.slot] && s.my.slots[G.slot].g; out.gunIn = s.my.gun; out.left = [...s.drops.values()].some(d => d.g === mine); }
           s.F.get(e.id).alive = true; s.bots.get(e.id).alive = true; e.hp = 100; }
@@ -211,7 +224,7 @@ async function guns(b, C) {
       C.ok(r.fired >= 1 && r.hit > 0, `guns ${G}: firing at a bot 6m away didn't use a round and hit it: ${JSON.stringify(r)}`);
       C.ok(r.full && (r.rlType === 'shell' ? r.shell2 === r.shell1 + 1 && r.shell1 >= 2 : r.magOut), `guns ${G}: the reload (${r.rlType}) didn't fill it up its own way: ${JSON.stringify(r)}`);
       C.ok(r.swap1 !== G && r.swap2 === G, `guns ${G}: swapping to the sidearm and back: ${JSON.stringify(r)}`);
-      if (G !== 'ketchup') C.ok(r.dropped && r.offer === 'grab' && r.took === G && r.gunIn === G && r.left, `guns ${G}: dropped when the bot went down and picked up (mine left in its place): ${JSON.stringify(r)}`);
+      if (G !== 'ketchup') C.ok(r.dropped && r.offer === 'grab' && r.took === G && r.gunIn === G && (r.left || G === 'mustard'), `guns ${G}: dropped when the bot went down and picked up (mine left in its place): ${JSON.stringify(r)}`);
       if (process.env.VERBOSE) console.log('   ', JSON.stringify(r));
     }
     // fire modes (the MONSTOR: auto, burst of three, semi), recoil kicking and coming back, the sniper's bolt, the inspect
@@ -277,6 +290,12 @@ async function guns(b, C) {
       K.setFoodGuns(false); T.step(0.3); out.vmReal = s.vm && s.vm.userData.food === false; out.models = m0 !== m1; out.progs = R.info.programs.length - p0; s.phase = ph0; return out; });
     C.ok(fw.real[0] === '9MM PISTOL' && fw.real[1] === 'GRENADE LAUNCHER' && /9MM PISTOL/.test(fw.real[2]) && /KETCHUP/.test(fw.food[0]) && /SCOTCH/.test(fw.food[1]) && /KETCHUP/.test(fw.food[2]) && fw.models && fw.vmFood && fw.vmReal && fw.progs === 0,
       `guns: real guns by default, FOOD WEAPONS switching names, shop and models with no new shaders: ${JSON.stringify(fw)}`);
+    // range: past its type's reach a gun does next to nothing (a sniper doesn't drop off); two of each type, all free; the bots' levels
+    const rg = await ev(p, async () => { const K = await import('./js/sndkit.js'), s = T.s(), types = {}; for (const G of K.GUNS) types[G.type] = (types[G.type] || 0) + 1;
+      const lv = ['easy', 'normal', 'hard'].map(k => { history.replaceState(null, '', location.pathname + location.search.replace(/&?bots=\w+/, '') + '&bots=' + k); s.lvlT = null; return s.botLvl().aim; });
+      return { pistol40: +K.falloff(K.GUN.ketchup, 40).toFixed(2), smg50: +K.falloff(K.GUN.cheese, 50).toFixed(2), shot20: +K.falloff(K.GUN.beans, 20).toFixed(2), sniper80: +K.falloff(K.GUN.sausage, 80).toFixed(2), rifle20: +K.falloff(K.GUN.monstor, 20).toFixed(2), types, free: K.GUNS.every(G => !G.cost), lv }; });
+    C.ok(rg.pistol40 < 0.15 && rg.smg50 < 0.15 && rg.shot20 < 0.15 && rg.sniper80 >= 0.5 && rg.rifle20 > 0.6 && Object.values(rg.types).every(n => n === 2) && Object.keys(rg.types).length === 6 && rg.free && rg.lv[0] < rg.lv[1] && rg.lv[1] < rg.lv[2],
+      `guns: range per type, two guns a type, all free, EASY < NORMAL < HARD bots: ${JSON.stringify(rg)}`);
     // nobody shoots through a wall: a bot's shots at me, and a hit someone claims (the host's check)
     const wb = await ev(p, () => { const s = T.s(), Th = RS.THREE, me = s.mine(); me.alive = true; s.botsFrozen = true; const e = T.target(6); if (!e) return { err: 'no bot' }; const b = s.bots.get(e.id), f = s.F.get(e.id);
       const BG = s.curG(); const P = RS.player.head, q = new Th.Vector3(P.x, P.y, P.z), dist = Math.hypot(b.x - P.x, b.z - P.z);
@@ -324,25 +343,25 @@ async function solo(b, C) {
     // ---- the shop, round 1
     const pick = await ev(p, () => { const s = T.s(), el = document.getElementById('sd-pick'); return { left: +(s.endsAt - s.clock).toFixed(1), warn: (el.querySelector('.warn') || {}).textContent, types: el.querySelectorAll('.card .ty').length, open: el.classList.contains('on'), cards: el.querySelectorAll('.card').length, cash: el.querySelector('.hd .cash').textContent, money: s.cash[s.me], phase: s.phase, gun: s.my.gun }; });
     C.ok(pick.left >= 19 && pick.left <= 22 && /ENEMIES LIVE IN|PICKING/.test(pick.warn) && pick.types === 12, `solo: the buy time (20s+), the ENEMIES LIVE warning or the TYPE labels: ${JSON.stringify(pick)}`);
-    C.ok(pick.open && pick.cards === 12 && /£2,000/.test(pick.cash) && pick.gun === 'ketchup', `solo: the shop isn't open at the start of round 1 with twelve guns and £2,000 (just the ketchup pistol to start): ${JSON.stringify(pick)}`);
+    C.ok(pick.open && pick.cards === 12 && /PICK ANY GUN/.test(pick.cash) && !/£/.test(pick.cash) && pick.gun === 'ketchup', `solo: the shop isn't open at the start of round 1 with twelve guns and £2,000 (just the ketchup pistol to start): ${JSON.stringify(pick)}`);
     await sleep(600);
     { const t = await textProblems(p, '#sd-pick'), bt = await btnProblems(p, '#sd-pick');
       C.ok(!t.length, `phone: the shop's text: ${JSON.stringify(t.slice(0, 3))}`); C.ok(!bt.length, `phone: the shop's buttons: ${JSON.stringify(bt.slice(0, 3))}`); }
     if (process.env.SHOTS) await p.screenshot({ path: process.env.SHOTS + '/snd-shop-phone.png' });
     const buy = await ev(p, () => { const s = T.s(), card = (g) => document.querySelector(`#sd-pick .card[data-g="${g}"]`), out = {}, buyG = (g) => { card(g).click(); T.step(0.05); out.det = out.det || { on: document.getElementById('sd-pick').classList.contains('det'), bars: document.querySelectorAll('#sd-pick .dv .st s').length, ty: card(g).querySelector('.ty') && card(g).querySelector('.ty').textContent }; document.querySelector('#sd-pick .dv .buy').click(); };
-      buyG('sausage'); T.step(0.1); out.dear = { gun: s.my.gun, cash: s.cash[s.me], no: card('sausage').classList.contains('no'), pop: document.getElementById('sd-pop').textContent };
-      buyG('cheese'); T.step(0.1); out.cheese = { gun: s.my.gun, mag: s.my.mag, reserve: s.my.reserve, cash: s.cash[s.me], cur: card('cheese').classList.contains('cur') };
-      buyG('beans'); T.step(0.1); out.beans = { gun: s.my.gun, cash: s.cash[s.me] };
-      buyG('brown'); T.step(0.1); out.brown = { S: s.my.slots.S.g, cash: s.cash[s.me], hud: document.querySelector('#sd-pick .hd .cash').textContent };
+      buyG('sausage'); T.step(0.1); out.dear = { gun: s.my.gun, pr: card('sausage').querySelector('.pr').textContent };
+      buyG('cheese'); T.step(0.1); out.cheese = { gun: s.my.gun, mag: s.my.mag, reserve: s.my.reserve, cur: card('cheese').classList.contains('cur') };
+      buyG('beans'); T.step(0.1); out.beans = { gun: s.my.gun };
+      buyG('mustard'); T.step(0.1); out.brown = { S: s.my.slots.S.g, hud: document.querySelector('#sd-pick .hd .cash').textContent };
       document.querySelector('#sd-pick .dv .back').click(); out.back = !document.getElementById('sd-pick').classList.contains('det'); document.querySelector('#sd-pick .go').click(); T.step(0.1); out.closed = !document.getElementById('sd-pick').classList.contains('on'); out.shopBtn = !document.querySelector('#sd-ui .guns').hidden;
-      T.press('#sd-ui .guns'); out.reopen = document.getElementById('sd-pick').classList.contains('on'); T.rich(); buyG('monstor'); T.step(0.1); out.monstor = { gun: s.my.gun, mag: s.my.mag, cash: s.cash[s.me] }; s.closePicker(); return out; });
-    C.ok(buy.dear.gun === 'ketchup' && buy.dear.cash === 2000 && buy.dear.no && /NEED/.test(buy.dear.pop), `solo: the £4,000 sniper wasn't refused with £2,000: ${JSON.stringify(buy.dear)}`);
-    C.ok(buy.cheese.gun === 'cheese' && buy.cheese.mag === 30 && buy.cheese.reserve === 120 && buy.cheese.cash === 800 && buy.cheese.cur, `solo: buying the cheese SMG (£1,200): ${JSON.stringify(buy.cheese)}`);
-    C.ok(buy.beans.gun === 'beans' && buy.beans.cash === 900, `solo: swapping it for the shotgun didn't refund the SMG (800 + 1,200 - 1,100): ${JSON.stringify(buy.beans)}`);
-    C.ok(buy.brown.S === 'brown' && buy.brown.cash === 500 && /£500/.test(buy.brown.hud), `solo: a sidearm as well: ${JSON.stringify(buy.brown)}`);
+      T.press('#sd-ui .guns'); out.reopen = document.getElementById('sd-pick').classList.contains('on'); T.rich(); buyG('monstor'); T.step(0.1); out.monstor = { gun: s.my.gun, mag: s.my.mag }; s.closePicker(); return out; });
+    C.ok(buy.dear.gun === 'sausage' && !/£/.test(buy.dear.pr), `solo: the sniper wasn't free to take (every gun's free now): ${JSON.stringify(buy.dear)}`);
+    C.ok(buy.cheese.gun === 'cheese' && buy.cheese.mag === 30 && buy.cheese.reserve === 120 && buy.cheese.cur, `solo: taking the SMG: ${JSON.stringify(buy.cheese)}`);
+    C.ok(buy.beans.gun === 'beans', `solo: swapping it for the shotgun: ${JSON.stringify(buy.beans)}`);
+    C.ok(buy.brown.S === 'mustard' && !/£/.test(buy.brown.hud), `solo: a sidearm as well (no money shown): ${JSON.stringify(buy.brown)}`);
     C.ok(buy.det && buy.det.on && buy.det.bars === 5 && /SNIPER/.test(buy.det.ty) && buy.back, `solo: tapping a card didn't open its detail view (TYPE label, five stat bars, BACK): ${JSON.stringify(buy.det)}`);
     C.ok(buy.closed && buy.shopBtn && buy.reopen, `solo: DONE didn't close the shop, or SHOP didn't open it again: ${JSON.stringify(buy)}`);
-    C.ok(buy.monstor.gun === 'monstor' && buy.monstor.mag === 30 && buy.monstor.cash === 9000 + 1100 - 2500, `solo: the MONSTOR (with the shotgun refunded): ${JSON.stringify(buy.monstor)}`);
+    C.ok(buy.monstor.gun === 'monstor' && buy.monstor.mag === 30, `solo: the rifle: ${JSON.stringify(buy.monstor)}`);
     // ---- live: shooting a bot stood in front of me
     const shoot = await ev(p, () => { const s = T.s(); s.closePicker(); s.botsFrozen = true; s.H.ends = s.clock; T.step(0.8); const me = s.mine();
       const e = T.target(6), head = s.headOf(e.id, new RS.THREE.Vector3());
@@ -361,7 +380,7 @@ async function solo(b, C) {
     C.ok(/on/.test(shoot.hm), `solo: no hit marker: "${shoot.hm}"`);
     C.ok(shoot.hsD > shoot.bodyD * 1.5, `solo: a headshot (${shoot.hsD}) isn't much more than a body shot (${shoot.bodyD})`);
     C.ok(shoot.dead && shoot.k >= 1 && shoot.feed.includes(shoot.name.replace(/^🤖 /, '🤖')), `solo: shooting the bot down didn't count as a kill in the feed: ${JSON.stringify({ dead: shoot.dead, k: shoot.k, feed: shoot.feed })}`);
-    C.ok(shoot.cash === 7600 + 300, `solo: the kill wasn't worth £300: ${shoot.cash}`);
+
     L('shoot ' + JSON.stringify(shoot));
     // ---- moving: CROUCH (slower, steadier, lower), SPRINT (no shooting); the site markers; scoped in (no HUD); THE MAP
     const mv = await ev(p, () => { const s = T.s(), P = RS.player, G = s.curG(), out = {}; s.loadGun('monstor'); s.my.drawEnd = 0; T.step(0.2);
@@ -395,7 +414,7 @@ async function solo(b, C) {
     C.ok(hurt.hp === 120 && hurt.arcs >= 1 && /on/.test(hurt.flash), `solo: a 30 hit didn't leave 120 health with the red flash and a direction arc: ${JSON.stringify(hurt)}`);
     C.ok(hurt.b.hp === 104 && hurt.b.ar === 26, `solo: armour (50) didn't soak up 60% of a 40 hit: ${JSON.stringify(hurt.b)}`);
     C.ok(hurt.low, `solo: no low health red edge at ${hurt.hp2} health`);
-    C.ok(/"box"/.test(hurt.box) && hurt.box.includes(`"big":"${Math.ceil(hurt.hp2)}"`) && /🦺/.test(hurt.box) && /💷/.test(hurt.box), `solo: the top-left box doesn't show health, armour and money: ${hurt.box}`);
+    C.ok(/"box"/.test(hurt.box) && hurt.box.includes(`"big":"${Math.ceil(hurt.hp2)}"`) && /🦺/.test(hurt.box), `solo: the top-left box doesn't show health, armour and money: ${hurt.box}`);
     // ---- reload: the button, an empty gun (click, reloads itself), nothing spare
     const rl = await ev(p, () => { const s = T.s(); s.loadGun('monstor'); s.my.drawEnd = 0; s.my.mag = 7; s.my.reserve = 40; s.my.reloadEnd = 0; T.press('#sd-ui .reload'); const started = !!s.my.reloadEnd; const len = s.my.reloadLen; T.step(len + 0.1);
       const a = { started, len: +len.toFixed(2), mag: s.my.mag, reserve: s.my.reserve, hud: document.querySelector('#sd-ammo .num').textContent, mode: document.querySelector('#sd-ammo small').textContent };
@@ -438,7 +457,7 @@ async function solo(b, C) {
       const bar = document.querySelector('#sd-top .bar'); bar.dispatchEvent(new PointerEvent('pointerdown', { bubbles: true, pointerId: 9, isPrimary: true })); T.step(0.1);
       const el = document.getElementById('sd-board'), rows = el.querySelectorAll('tr.R, tr.B').length, mine = el.querySelector('tr.me'); return { on: el.classList.contains('on'), rows, F: s.F.size, a: me.a, cells: mine ? [...mine.querySelectorAll('td')].map(td => td.textContent) : [], feed: document.getElementById('sd-feed').textContent, bots: el.querySelectorAll('.bt').length }; });
     C.ok(sb.on && sb.rows === sb.F && sb.bots === sb.F - 1, `solo: holding the score bar didn't show everyone on the scoreboard (bots tagged): ${JSON.stringify(sb)}`);
-    C.ok(sb.a === 1 && sb.cells[1] === '1' && /£/.test(sb.cells[4]) && /\+ /.test(sb.feed), `solo: the scoreboard's kills / money (and the assist counted), or the assist in the feed: ${JSON.stringify(sb)}`);
+    C.ok(sb.a === 1 && sb.cells[1] === '1' && sb.cells[4] === '1' && /\+ /.test(sb.feed), `solo: the scoreboard's kills / money (and the assist counted), or the assist in the feed: ${JSON.stringify(sb)}`);
     { const t = await textProblems(p, '#sd-board'); C.ok(!t.length, `phone: the scoreboard's text: ${JSON.stringify(t.slice(0, 3))}`); }
     if (process.env.SHOTS) await p.screenshot({ path: process.env.SHOTS + '/snd-board-phone.png' });
     const sbOff = await ev(p, () => { document.querySelector('#sd-top').dispatchEvent(new PointerEvent('pointerup', { bubbles: true, pointerId: 9 })); return document.getElementById('sd-board').classList.contains('on'); });
@@ -453,7 +472,7 @@ async function solo(b, C) {
     // ...it goes off: attackers win, everyone near it is out
     const boom = await ev(p, () => { const s = T.s(), me = s.mine(), sc0 = { ...s.sc }; s.cash[s.me] = s.H.cash[s.me] = 2000; const c0 = 2000; s.H.bombEnds = s.clock; T.step(0.2); return { st: s.bomb.st, phase: s.phase, win: s.lastEnd && s.lastEnd.win, why: s.lastEnd && s.lastEnd.why, mine: me.team, dead: !me.alive, sc0, sc: { ...s.sc }, earned: s.cash[s.me] - c0, splash: document.getElementById('sd-splash').textContent }; });
     C.ok(boom.st === 'boom' && boom.phase === 'post' && boom.win === boom.mine && boom.why === 'boom' && boom.dead, `solo: the bomb going off: ${JSON.stringify(boom)}`);
-    C.ok(boom.earned >= 2500 && /MVP/.test(boom.splash) && /\+£/.test(boom.splash), `solo: the round win's money and MVP: ${JSON.stringify(boom)}`);
+    C.ok(/MVP/.test(boom.splash) && !/£/.test(boom.splash), `solo: the round win's money and MVP: ${JSON.stringify(boom)}`);
     // ---- round 2: the shop again (I went down: my guns are gone); this time I defend: a bot carries, it's dropped, a bot plants, I defuse
     const r2 = await ev(p, () => { const s = T.s(); T.step(8, 1 / 10); return { phase: s.phase, round: s.round, pick: document.getElementById('sd-pick').classList.contains('on'), alive: s.mine().alive, hp: s.mine().hp, P: s.my.slots.P && s.my.slots.P.g, gun: s.my.gun, cash: s.cash[s.me] }; });
     C.ok(r2.round === 2 && r2.phase === 'buy' && r2.pick && r2.alive && r2.hp === 150, `solo: round 2 didn't start with everyone back and the shop open: ${JSON.stringify(r2)}`);
@@ -477,7 +496,7 @@ async function solo(b, C) {
     // ---- round 4: half time (the sides swap, the money's back to the start), time runs out with no plant: the defenders win
     const r4 = await ev(p, () => { const s = T.s(), att3 = s.att; T.step(8, 1 / 10); s.closePicker(); const att4 = s.H.att, cash = s.cash[s.me]; s.H.ends = s.clock; T.step(0.1); s.H.ends = s.clock; T.step(0.1);
       return { round: s.round, att3, att4, cash, why: s.lastEnd && s.lastEnd.why, win: s.lastEnd && s.lastEnd.win, sc: { ...s.sc } }; });
-    C.ok(r4.round === 4 && r4.att4 !== r4.att3 && r4.cash === 2000, `solo: the sides didn't swap (and the money reset) at half time: ${JSON.stringify(r4)}`);
+    C.ok(r4.round === 4 && r4.att4 !== r4.att3 , `solo: the sides didn't swap at half time: ${JSON.stringify(r4)}`);
     C.ok(r4.why === 'time' && r4.win !== r4.att4, `solo: running the clock out didn't win it for the defenders: ${JSON.stringify(r4)}`);
     // ---- on to the end: the match, the scoreboard, the receipt
     const end = await ev(p, async () => { const s = T.s(); for (let r = 0; r < 6 && s.phase !== 'over'; r++) { T.step(8, 1 / 10); if (s.phase === 'over') break; s.closePicker(); s.H.ends = s.clock; T.step(0.1); for (const e of T.enemies()) s.hostKill(e.id, 'me', false); T.step(0.1); }
@@ -684,7 +703,7 @@ async function mp(C) {
     const gp = await ev(G, () => { const o = document.getElementById('sd-pick').classList.contains('on'); document.querySelector('#sd-pick .card[data-g="cheese"]').click(); document.querySelector('#sd-pick .dv .buy').click(); return o; });      // (a card opens its detail view: BUY buys)
     C.ok(gp, 'mp: the guest has no shop');
     const hg = await H.waitForFunction((id) => T.s().F.get(id).load.P === 'cheese' && T.s().F.get(id).gun === 'cheese', ids.guest, { timeout: 30000 }).then(() => true, () => false); C.ok(hg, 'mp: the host never heard the guest bought the cheese SMG');
-    const gc = await G.waitForFunction(() => T.s().my.gun === 'cheese' && T.s().cash[T.s().me] === 800, null, { timeout: 30000 }).then(() => true, () => false); C.ok(gc, 'mp: the guest never got the cheese SMG (and £800 back)');
+    const gc = await G.waitForFunction(() => T.s().my.gun === 'cheese', null, { timeout: 30000 }).then(() => true, () => false); C.ok(gc, 'mp: the guest never got the cheese SMG (and £800 back)');
     // ---- live; a bot of the other side stood in front of the guest, held still
     await ev(H, () => { const s = T.s(); s.botsFrozen = true; s.H.ends = s.clock; });
     for (const p of pages) await p.waitForFunction(() => T.s().phase === 'live', null, { timeout: 60000 }).catch(() => C.ok(false, `mp: ${p.pname} never went live`));

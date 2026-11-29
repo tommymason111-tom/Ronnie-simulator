@@ -796,7 +796,7 @@ function startOnce() { if (gameBegun && director.running) return; gameBegun = tr
 let warm = null;
 const inRoom = () => !!(window.ronnieMP && window.ronnieMP.role);
 function needsWarm(m) { let skip = false; try { skip = sessionStorage.getItem('rs_nowarm') === '1'; } catch (e) {}
-  if (!inRoom() || /^(roam|imposter|prophunt)/.test(m) || window.__devMode || skip) return false;
+  if (!inRoom() || /^(roam|imposter|prophunt|snd)/.test(m) || window.__devMode || skip) return false;
   // (a guest joining a game that's already going: the host said whether it's still the warm-up; from the lobby, everyone's in it together)
   if (window.ronnieMP.role === 'join' && window.__setupWarm === false && !window.__pendingWarm) return false;
   return true; }      // (rs_nowarm: the test pages that test the modes themselves)
@@ -805,7 +805,7 @@ function enterWarm(mode) {
   showBanner(renderer.xr.isPresenting && net.host ? 'WARM-UP · MENU BUTTON → START' : 'WARM-UP', (PAUSE_MODES[mode] ? PAUSE_MODES[mode][1] : mode.toUpperCase()) + ' NEXT'); warmUI.draw(); }
 function warmStart() {
   if (!warm || !net.host) return; const mode = warm.mode; warm = null; warmUI.draw();
-  startForAll(mode); showBanner('GO!', PAUSE_MODES[mode] ? PAUSE_MODES[mode][1] : mode.toUpperCase()); sfx('whistle_ref', null, 1); }
+  startForAll(mode); sfx('whistle_ref', null, 1); }      // (no GO! card: the game puts everyone where they start straight away)
 const warmUI = (() => {
   const st = document.createElement('style'); st.textContent = `
 #warm-bar { position: fixed; left: max(10px, env(safe-area-inset-left)); top: calc(max(10px, env(safe-area-inset-top)) + 48px); z-index: 21; display: none; flex-direction: column; align-items: flex-start; gap: 5px; pointer-events: none; max-width: min(260px, 66vw); text-align: left; }      /* (a corner, not across the screen) */
@@ -1094,7 +1094,8 @@ body.flat.mpon #chat-log { display: flex; }
     else for (const el of [rpO, rpE]) if (el && el.dataset.tight) { el.dataset.tight = ''; el.style.width = ''; el.style.maxHeight = ''; el.style.overflow = ''; if (el === rpO) { el.style.width = 'min(230px,52vw)'; unput(el); el.style.right = 'max(10px,env(safe-area-inset-right))'; el.style.top = '62px'; } }
     for (const id of ['imp-tasks', 'ph-feed', 'rp-events']) { const el = $(id); if (!el) continue; if (id === 'rp-events' && (tight || R($('rp-orders')))) continue;      /* (Run the Pub's TO DO: placed by layout on an upright phone (beside ORDERS), otherwise by pubjobs.js (under ORDERS). Both moving it, it jumped between the two: the flicker) */ if (!narrow || side) { unput(el); continue; } /* (on its side, a phone's left edge is the joystick's: these keep their own place) */ if (!R(el)) continue; put(el, x, y); const r = drop(el); if (r) { y = r.bottom + gap; placed.push(r); } }
     // (a mode's small map, minimap.js: under the box; on a phone on its side there's no room above SPRINT there, so it goes beside the box, the box's height)
-    { const el = $('mm-mini'), upr = true; if (el && R(el) && upr) { el.style.width = el.style.height = '96px'; put(el, Math.round(innerWidth - Math.max(10, safeR()) - 96), Math.round(rightBottom + 2)); const r2 = R(el); if (r2) { placed.push(r2); rightBottom = r2.bottom + gap; } }      // (top right, under the corner's buttons)
+    { const el = $('mm-mini'), upr = true; if (el && R(el) && upr) { el.style.width = el.style.height = '96px'; put(el, Math.round(innerWidth - Math.max(10, safeR()) - 96), Math.round(rightBottom + 2)); const r2 = R(el); if (r2) { placed.push(r2); rightBottom = r2.bottom + gap; }
+        { const fd = $('sd-feed'); if (fd && R(fd)) { fd.style.top = Math.round(rightBottom) + 'px'; fd.style.right = Math.max(12, safeR() + 4) + 'px'; fd.style.left = 'auto'; } } }      // (top right, under the corner's buttons; Search & Destroy's kill feed under the map)
       else if (el && R(el)) { el.style.width = el.style.height = ''; put(el, x, y); let r2 = R(el); const ctl = ['btn-sprint', 'btn-emote', 'btn-crouch', 'knob'].map(i => R($(i))).filter(Boolean);
       if (r2 && m && ctl.some(c => over(r2, c))) { const sz = Math.round(Math.max(64, Math.min(r2.width, m.bottom - m.top))); el.style.width = el.style.height = sz + 'px'; put(el, Math.round(m.right + gap), Math.round(m.top)); r2 = R(el); if (r2) placed.push(r2); }
       else if (r2) { y = r2.bottom + gap; placed.push(r2); } } }

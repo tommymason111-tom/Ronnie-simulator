@@ -25,10 +25,10 @@ import * as THREE from 'three';
 import { sfx, setMuffle } from './audio.js';
 import { Panel } from './impgames.js';
 import { track } from './awards.js';
-import { roomNum } from './roomopts.js';
+import { roomNum, inRoom, optNum } from './roomopts.js';
 import { SQUAD } from './squad.js';
 import { vcLambert } from './geo.js';
-import { HP, GUNS, GUN, PRIMARIES, FREE_GUN, PICKS, PICK_KINDS, MAPS, pickModel, plinthGeo, bombGeo, bombLightGeo, bombFace, BOMB_FACE, pliersGeo, siteTexture, signTexture, siteProps, boardTexture, newGun, falloff, maxHit, money } from './sndkit.js';
+import { HP, GUNS, GUN, PRIMARIES, SIDEARMS, effRange, FREE_GUN, PICKS, PICK_KINDS, MAPS, pickModel, plinthGeo, bombGeo, bombLightGeo, bombFace, BOMB_FACE, pliersGeo, siteTexture, signTexture, siteProps, boardTexture, newGun, falloff, maxHit, money } from './sndkit.js';
 import { UI } from './sndui.js';
 import { GUNSYS } from './sndguns.js';
 import { FX } from './sndfx.js';
@@ -40,6 +40,7 @@ export const SD = {
   CASH0: 2000, CASH_MAX: 9000, WIN_CASH: 2500, LOSE_CASH: 1400, LOSE_STEP: 500, OBJ_CASH: 300, DROPS: 14,
 };
 const _tg = new THREE.Vector3();
+const BOT_LVL = { easy: { aim: 0.55, react: 1.8, spread: 1.6, range: 0.7 }, normal: { aim: 0.78, react: 1.3, spread: 1.2, range: 0.85 }, hard: { aim: 1.05, react: 0.8, spread: 0.9, range: 1 } };
 export const TEAMS = { R: { name: 'THE GREASY SPOONS', short: 'GREASY SPOONS', col: '#ff5a3d', hex: 0xff5a3d, ico: '🍳' }, B: { name: 'THE SALAD DODGERS', short: 'SALAD DODGERS', col: '#3da5ff', hex: 0x3da5ff, ico: '🥗' } };
 // the squad's lines when they get someone (bots), in the style of the rest of the game
 const KILL_LINES = Object.assign(Object.create(null), {
@@ -257,11 +258,12 @@ export class SearchDestroy {
   }
   // a bot in the shop: it keeps a primary it lived with; otherwise one of the dearer ones it can afford (or a better
   // pistol if it's skint)
+  // how good the bots are: the host's room option (S&D BOTS), or ?bots= on your own. NORMAL's easier than they were
+  botLvl() { if (this.lvlT === Math.floor(this.clock)) return this.lvl; this.lvlT = Math.floor(this.clock); const k = inRoom() ? ({ 0: 'easy', 1: 'normal', 2: 'hard' })[optNum('bots')] : new URLSearchParams(location.search).get('bots'); return (this.lvl = BOT_LVL[k] || BOT_LVL.normal); }
   botBuy(id) {
-    const H = this.H, L = this.load(id); let c = H.cash[id] ?? SD.CASH0;
-    if (!L.P) { const can = PRIMARIES.filter(G => G.cost <= c).sort((a, b) => b.cost - a.cost).slice(0, 3); if (can.length && (c > 2400 || Math.random() < 0.75)) { const G = can[Math.floor(Math.random() * can.length)]; L.P = G.id; c -= G.cost; } }
-    if (L.S === FREE_GUN && c >= 900 && Math.random() < 0.5) { const G = Math.random() < 0.5 ? GUN.mustard : GUN.brown; L.S = G.id; c -= G.cost; }
-    H.cash[id] = c;
+    const L = this.load(id);      // (every gun's free: whatever they fancy)
+    if (!L.P) L.P = PRIMARIES[Math.floor(Math.random() * PRIMARIES.length)].id;
+    if (L.S === FREE_GUN && Math.random() < 0.5) L.S = SIDEARMS[Math.floor(Math.random() * SIDEARMS.length)].id;
   }
   // the pick-ups: along the routes between the spawns and the sites, by each site, and a few dotted about elsewhere
   hostLayPicks() {
@@ -622,7 +624,7 @@ export class SearchDestroy {
   refundFor(slot) { const b = this.boughtNow && this.boughtNow[slot], L = (this.mine() || {}).load || {}; return b && L[slot] === b.g ? b.cost : 0; }
   dmgAt(id, d) { return falloff(GUN[id] || GUN[FREE_GUN], d); }
   setGun(id, g) { const f = this.F.get(id); if (!f || !gunOk(g)) return; if (f.load && f.load.P !== g && f.load.S !== g && g !== FREE_GUN) return; f.gun = g; f.picked = true; }
-  updateSpeed() { const P = this.g.player, G = this.curG(); P.speedMul = G.move * (this.perk('speed') ? 1.3 : 1) * (this.my.adsK > 0.5 ? G.adsMove : 1) * (this.my.crouch ? 0.5 : 1) * (this.my.act ? 0 : 1); }
+  updateSpeed() { const P = this.g.player, G = this.curG(); P.speedMul = G.move * (P.sprint ? 1.3 : 1) * (this.perk('speed') ? 1.3 : 1) * (this.my.adsK > 0.5 ? G.adsMove : 1) * (this.my.crouch ? 0.5 : 1) * (this.my.act ? 0 : 1); }
   perk(k) { return (this.my.perks[k] || 0) > this.clock; }
   // someone else's shot: the tracer and the bang from where they were, and where it landed
   remoteShot(id, m) {
@@ -692,11 +694,11 @@ export class SearchDestroy {
       const G = GUN[b.gun] || GUN.monstor, head = new THREE.Vector3(b.x, this.floor(b.x, b.z) + 1.62, b.z);
       if (b.reloadT && t >= b.reloadT) { const n = Math.min(G.mag - b.mag, b.reserve); b.mag += n; b.reserve -= n; b.reloadT = 0; }
       // look for someone to shoot: the closest enemy it can see, in front of it (or whoever's just shot it)
-      if ((b.think -= dt) <= 0) { b.think = 0.18 + Math.random() * 0.1; let best = null, bd = SD.SPOT_R; const q = new THREE.Vector3();
+      if ((b.think -= dt) <= 0) { b.think = 0.18 + Math.random() * 0.1; let best = null, bd = Math.min(SD.SPOT_R, effRange(G) * 1.1) * this.botLvl().range; const q = new THREE.Vector3();
         for (const [oid, o] of this.F) { if (!o.alive || o.team === f.team || !this.headOf(oid, q)) continue; const d = head.distanceTo(q); if (d > bd) continue;
           const ang = Math.abs(((Math.atan2(-(q.x - b.x), -(q.z - b.z)) - b.yaw + Math.PI * 3) % (Math.PI * 2)) - Math.PI); if (ang > 1.25 && b.lastHurt !== oid) continue;
           if (!this.canSee(head, q)) continue; best = oid; bd = d; }
-        if (best !== b.target) { b.target = best; b.seeT = t + (0.35 + Math.random() * 0.45) / b.skill; } }
+        if (best !== b.target) { b.target = best; b.seeT = t + (0.35 + Math.random() * 0.45) * this.botLvl().react / b.skill; } }
       let moving = false;
       if (b.target) { const q = this.headOf(b.target, new THREE.Vector3()), T = this.F.get(b.target); if (!q || !T || !T.alive) { b.target = null; } else {
         const want = Math.atan2(-(q.x - b.x), -(q.z - b.z)); let dy = want - b.yaw; while (dy > Math.PI) dy -= Math.PI * 2; while (dy < -Math.PI) dy += Math.PI * 2; b.yaw += dy * Math.min(1, dt * 9);
@@ -704,7 +706,7 @@ export class SearchDestroy {
         // a little side-step while it fights (not the sniper)
         if (G.id !== 'sausage' && dist > 3) { const sx = Math.cos(b.yaw) * b.strafe, sz = -Math.sin(b.yaw) * b.strafe, nx = b.x + sx * dt * 1.2, nz = b.z + sz * dt * 1.2, k = nav.idx(nx, nz); if (k >= 0 && nav.free[k]) { b.x = nx; b.z = nz; moving = true; } else b.strafe *= -1; if (Math.random() < dt * 0.6) b.strafe *= -1; }
         if (b.mag <= 0) { if (!b.reloadT && b.reserve > 0) { b.reloadT = t + G.reload * (G.rtype === 'shell' ? G.mag * 0.6 : 1); f.rlT = t; this.net.send({ t: 'sdAct', k: 'reload', on: 1, id }); } }
-        else if (t >= b.seeT && t >= b.nextShot && !b.reloadT && Math.abs(dy) < 0.25 && dist < G.range + 4) this.botFire(b, f, G, q, dist); } }
+        else if (t >= b.seeT && t >= b.nextShot && !b.reloadT && Math.abs(dy) < 0.25 && dist < Math.min(G.range + 4, effRange(G) * 1.15)) this.botFire(b, f, G, q, dist); } }
       if (!b.target) {
         if (b.mag < G.mag * 0.35 && !b.reloadT && b.reserve > 0) { b.reloadT = t + G.reload * (G.rtype === 'shell' ? (G.mag - b.mag) * 0.6 : 1); f.rlT = t; this.net.send({ t: 'sdAct', k: 'reload', on: 1, id }); }
         moving = this.botMove(b, f, G, dt, nav) || moving;
@@ -717,7 +719,7 @@ export class SearchDestroy {
   botFire(b, f, G, q, dist) {
     const t = this.clock, auto = G.modes[0] === 'auto' || G.modes[0] === 'burst'; b.mag--; b.nextShot = t + G.rate * (auto ? 1.15 : 1.6 + Math.random() * 0.6) + (G.cycle || 0) * 0.4; b.shotAt = t;
     const T = this.F.get(b.target), moving = T && T.id === this.me ? (this.g.player.flatMove && Math.hypot(this.g.player.flatMove.x, this.g.player.flatMove.z) > 0.2) : true;
-    let dmg = 0, z = -1; const pHit = clamp((0.82 - (dist / G.range) * 0.42 - G.spread * 3 - (moving ? 0.12 : 0)) * b.skill, 0.1, 0.85);
+    let dmg = 0, z = -1; const pHit = clamp((0.82 - (dist / Math.min(G.range, effRange(G) * 1.2)) * 0.5 - G.spread * 3 * this.botLvl().spread - (moving ? 0.12 : 0)) * b.skill * this.botLvl().aim, 0.05, 0.85);
     for (let n = 0; n < G.pellets; n++) if (Math.random() < pHit) { const r = Math.random(), zz = r < 0.12 ? 1 : r < 0.32 ? 2 : 0; dmg += G.dmg * Math.max(0.25, falloff(G, dist)) * (zz === 1 ? G.hs : zz === 2 ? G.limb : 1); if (z < 0 || zz === 1) z = zz; }
     const from = new THREE.Vector3(b.x - Math.sin(b.yaw) * 0.45 + Math.cos(b.yaw) * 0.18, this.floor(b.x, b.z) + 1.35, b.z - Math.cos(b.yaw) * 0.45 - Math.sin(b.yaw) * 0.18);
     const aim = q.clone().add({ x: 0, y: z === 1 ? 0 : z === 2 ? -1.1 : -0.35, z: 0 }); if (!dmg) aim.add({ x: (Math.random() - 0.5) * 1.6, y: (Math.random() - 0.3) * 1.2, z: (Math.random() - 0.5) * 1.6 });

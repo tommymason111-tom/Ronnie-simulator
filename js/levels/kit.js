@@ -15,6 +15,7 @@ export class Kit {
     this.parts = [];
     this.colliders = [];             // surfaces food can land on / bounce off
     this.blockers = [];              // solid footprints (people walk round them)
+    this.shotWalls = [];             // tall walls built at an angle (no collision box of their own), in small upright boxes: what stops a shot (Search & Destroy)
     this.spawns = [];                // where food appears
     this.seats = [];                 // every seat someone can sit on: { x, z, yaw (the way a sitter faces), h (seat top above the floor) }
     this.geoCache = new Map();
@@ -26,6 +27,8 @@ export class Kit {
     if (!rot || (!rot[0] && !rot[1] && !rot[2])) (this.boxRec = this.boxRec || []).push({ g, color, off: [0, 0, 0], min: [x - w / 2, y - h / 2, z - d / 2], max: [x + w / 2, y + h / 2, z + d / 2] });
     if (collide) this.colliders.push({ min: new THREE.Vector3(x - w / 2, y - h / 2, z - d / 2), max: new THREE.Vector3(x + w / 2, y + h / 2, z + d / 2) });
     if (block) this.blockers.push({ x0: x - w / 2, x1: x + w / 2, z0: z - d / 2, z1: z + d / 2, y1: y + h / 2 });
+    if (rot && !rot[0] && !rot[2] && rot[1] && h > 1.4 && Math.min(w, d) < 0.6) { const L = Math.max(w, d), c = Math.cos(rot[1]), sn = Math.sin(rot[1]), along = w >= d ? [c, -sn] : [sn, c], n = Math.max(1, Math.ceil(L / 0.25)), t = Math.min(w, d) / 2 + 0.06;
+      for (let i = 0; i < n; i++) { const k2 = (i + 0.5) / n - 0.5, px = x + along[0] * L * k2, pz = z + along[1] * L * k2, r = L / n / 2 + t; this.shotWalls.push({ min: new THREE.Vector3(px - r, y - h / 2, pz - r), max: new THREE.Vector3(px + r, y + h / 2, pz + r) }); } }
   }
   // The bare faces of the room's walls: every tall plain wall box (of these colours) gives its two faces, minus
   // the bits already covered by something tall against them (cladding, shelving, another wall), and only the
@@ -289,7 +292,7 @@ export class Kit {
     const lights = this.lights || [];
     const room = {
       name, big: true,
-      colliders: this.colliders, blockers: this.blockers, spawns: this.spawns, bounds: this.bounds, seats: this.seats,
+      colliders: this.colliders, shotWalls: this.shotWalls, blockers: this.blockers, spawns: this.spawns, bounds: this.bounds, seats: this.seats,
       hemi, sun: dl, start, board, startFood,
       update(dt) {          // flickering lights (fires, candles)
         this.t = (this.t || 0) + dt;

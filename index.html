@@ -226,7 +226,8 @@
     #btn-eat, #btn-throw { animation: tbin .28s cubic-bezier(.2,1.6,.4,1); } @keyframes tbin { from { transform: scale(0.4); opacity: 0; } }
     body.ui-throwbig #btn-throw { width: 96px; height: 96px; font-size: 17px; right: max(24px, env(safe-area-inset-right)); bottom: max(40px, env(safe-area-inset-bottom)); }
     body.ui-throwbig #btn-eat { width: 76px; height: 76px; font-size: 15px; right: max(132px, calc(env(safe-area-inset-right) + 108px)); bottom: max(22px, env(safe-area-inset-bottom)); }
-    #btn-sprint { left: max(36px, calc(env(safe-area-inset-left) + 20px)); bottom: max(200px, calc(env(safe-area-inset-bottom) + 180px)); width: 92px; height: 44px; border-radius: 22px; background: rgba(255,255,255,0.85); font-size: 13px; }
+    #stick { transform: scale(0.72); transform-origin: left bottom; }      /* (smaller on screen; SPRINT and EMOTE sit on an arc round it, above-right) */
+    #btn-sprint { left: calc(max(24px, env(safe-area-inset-left)) + 42px); bottom: calc(max(28px, env(safe-area-inset-bottom)) + 105px); width: 66px; height: 30px; border-radius: 15px; font-size: 10px !important; padding: 0; background: rgba(255,255,255,0.85); font-size: 13px; }
     #bagreveal { position: fixed; inset: 0; display: none; align-items: center; justify-content: center; pointer-events: none; z-index: 60; }
     #bagreveal.show { display: flex; }
     #bagreveal .bagbox { text-align: center; animation: bagIn 0.45s cubic-bezier(.2,1.6,.4,1) both; }

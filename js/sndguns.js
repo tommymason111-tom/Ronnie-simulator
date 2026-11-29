@@ -272,6 +272,7 @@ export const GUNSYS = {
   gunTick(dt, alive) {
     const G = this.curG(), t = this.clock, my = this.my, P = this.g.player;
     if (!alive && my.crouch) { my.crouch = false; this.updateSpeed(); }
+    if (!!P.sprint !== !!this.sprintWas) { this.sprintWas = !!P.sprint; this.updateSpeed(); }      // (sprint's extra speed on and off)
     // (everyone else sees you crouch and sprint: told when it changes)
     { const st = (my.crouch ? 1 : 0) | (alive && P.sprint ? 2 : 0), was = this.stSent || 0; if (st !== was && this.inRound()) { this.stSent = st; if ((st ^ was) & 1) this.net.send({ t: 'sdAct', k: 'crouch', on: st & 1 }); if ((st ^ was) & 2) this.net.send({ t: 'sdAct', k: 'sprint', on: st & 2 ? 1 : 0 }); } }
     my.crouchK = (my.crouchK || 0) + ((my.crouch ? 1 : 0) - (my.crouchK || 0)) * Math.min(1, dt * 10); if (P.flatMode && !this.g.renderer.xr.isPresenting && (my.crouchK > 0.001 || this.camLifted)) { P.camLift = -0.5 * my.crouchK; this.camLifted = my.crouchK > 0.001; }

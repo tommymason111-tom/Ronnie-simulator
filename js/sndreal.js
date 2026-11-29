@@ -15,7 +15,7 @@ const PB = 0x1b1c1f, GM = 0x34373c, DK = 0x26282c, ST = 0x9aa0a8, SV = 0xc6cbd2,
 // the names, a picture word and a one-line note: what the shop, the feed and HOW TO PLAY say
 export const REAL = {
   ketchup: { name: '9MM PISTOL', icon: '🔫', line: 'The free one. Light, quick, does the job' },
-  brown: { name: 'BURST PISTOL', icon: '🔫', line: 'Three rounds a pull' },
+  brown: { name: 'MACHINE PISTOL', icon: '⚡', line: 'Three rounds a pull, small and quick' },
   mustard: { name: 'REVOLVER', icon: '🔫', line: 'Six big rounds, one at a time. Hits like a truck' },
   cheese: { name: 'SMG', icon: '⚡', line: 'Sprays fast up close, wanders at range' },
   beans: { name: 'PUMP SHOTGUN', icon: '💥', line: 'Point blank, it\'s a room-clearer. One shell at a time' },
