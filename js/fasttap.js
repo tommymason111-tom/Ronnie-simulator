@@ -20,6 +20,7 @@
     if (!under || !d.b.contains(under) || !d.b.isConnected || d.b.disabled) return;
     quiet = { b: d.b, x: e.clientX, y: e.clientY, until: performance.now() + 700 };
     try { d.b.click(); } catch (err) { console.warn('tap', err); }
+    if (quiet) quiet.until = performance.now() + 700;      // (counted from after the click: a confirm() it opened held the page, and the phone's late click came after the old 0.7s and asked again)
   }, true);
   addEventListener('pointercancel', () => { down = null; }, true);
   // the phone's own click, arriving after: already done, so it's swallowed (a click made by the code above, or by the
