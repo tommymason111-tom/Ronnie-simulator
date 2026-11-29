@@ -45,8 +45,8 @@
   "tag": ""
  },
  {
-  "h": "1htytwx",
-  "t": "Buy time. Spend that dinner money.",
+  "h": "1lvee1g",
+  "t": "Gear up. Pick your guns.",
   "tag": ""
  },
  {
@@ -55,13 +55,13 @@
   "tag": ""
  },
  {
-  "h": "1lz1d88",
-  "t": "The vindaloo has been planted.",
+  "h": "1e0zid0",
+  "t": "The bomb has been planted.",
   "tag": ""
  },
  {
-  "h": "mvim4m",
-  "t": "The vindaloo has been defused.",
+  "h": "1mev07u",
+  "t": "The bomb has been defused.",
   "tag": ""
  },
  {
@@ -117,6 +117,11 @@
  {
   "h": "1sxnnb3",
   "t": "She saw. Of course she saw.",
+  "tag": ""
+ },
+ {
+  "h": "19of8sq",
+  "t": "Stage direction.",
   "tag": ""
  },
  {
@@ -450,11 +455,6 @@
   "tag": "[excited]"
  },
  {
-  "h": "1rt0y1q",
-  "t": "Go!",
-  "tag": "[excited]"
- },
- {
   "h": "f5lcuf",
   "t": "You're the host now",
   "tag": "[excited]"
@@ -477,6 +477,11 @@
  {
   "h": "1m3adt4",
   "t": "Caught by Oliver!",
+  "tag": "[excited]"
+ },
+ {
+  "h": "3f608g",
+  "t": "Flashbang! You can't see a thing",
   "tag": "[excited]"
  },
  {
@@ -587,6 +592,11 @@
  {
   "h": "ais72",
   "t": "He'll be back tomorrow",
+  "tag": "[excited]"
+ },
+ {
+  "h": "9d3u8o",
+  "t": "Search & destroy. Plant it. Defuse it. No respawns",
   "tag": "[excited]"
  },
  {
@@ -712,11 +722,6 @@
  {
   "h": "1e2mw4x",
   "t": "Prop hunt. Hide as anything. Find them all",
-  "tag": "[excited]"
- },
- {
-  "h": "1c0p41v",
-  "t": "Search & destroy. Plant it. Defuse it. Don't get sausaged",
   "tag": "[excited]"
  }
 ]

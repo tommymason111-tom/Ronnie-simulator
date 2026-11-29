@@ -824,7 +824,7 @@
     /* a menu open: none of the game's own buttons or panels show through it (they used to: Prop Hunt's START, the touch
        controls, chat and voice...). opacity as well as visibility: a child that sets its own visibility can't come back */
     html body.paused :is(#touch, #menu-btn, #chat-btn, #chat-log, #chat-box, #vc-bar, #vc-list, #vc-err, #roster-pop, #mp-chip, #rp-orders, #rp-events, #rp-jobpop, #rp-note, #snackscore,
-      #ph-ui, #ph-feed, #ph-card, #ph-count, #ph-cross, #imp-ui, #imp-tasks, #imp-map, #imp-sabm, #emote-wheel, .hud-top) { visibility: hidden !important; opacity: 0 !important; pointer-events: none !important; }
+      #ph-ui, #ph-feed, #ph-card, #ph-count, #ph-cross, #imp-ui, #imp-tasks, #imp-map, #imp-sabm, #emote-wheel, .hud-top, #sd-ui, #sd-pick, #sd-splash, #sd-pop, #sd-multi, #sd-count, #sd-board, #sd-note, #sd-feed, #sd-marks, #sd-top, #sd-hp, #sd-ammo, #sd-left) { visibility: hidden !important; opacity: 0 !important; pointer-events: none !important; }
     /* the title screen's settings: the page behind it (PLAY, the cog, the leaderboard button...) steps out of sight */
     html body .screen:has(> #settings:not([hidden])) > :not(#settings), html body #start:has(#settings:not([hidden])) :is(#cog, #lb-open, .dots) { visibility: hidden !important; }
     /* the end-of-game buttons come up from the bottom, one then the next */

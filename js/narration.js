@@ -61,10 +61,10 @@ export const NARRATION = {
   'imposter.ejected': ['The vote is in.'],
   'prophunt.hide': ['Hiders, hide. Seekers, count.'],
   'prophunt.seek': ['Ready or not. Here they come.'],
-  'snd.buy': ['Buy time. Spend that dinner money.'],
+  'snd.buy': ['Gear up. Pick your guns.'],
   'snd.go': ['Go, go, go.'],
-  'snd.planted': ['The vindaloo has been planted.'],
-  'snd.defused': ['The vindaloo has been defused.'],
+  'snd.planted': ['The bomb has been planted.'],
+  'snd.defused': ['The bomb has been defused.'],
   // a few dry asides, after the squad's attacks land (not every time)
   'attack.trip': ['Tommy had been saving that ball for years.'],
   'attack.tackle': ['Noah apologised. He did not mean it.'],
