@@ -258,8 +258,8 @@ export class SearchDestroy {
   }
   // a bot in the shop: it keeps a primary it lived with; otherwise one of the dearer ones it can afford (or a better
   // pistol if it's skint)
-  // how good the bots are: the host's room option (S&D BOTS), or ?bots= on your own. NORMAL's easier than they were
-  botLvl() { if (this.lvlT === Math.floor(this.clock)) return this.lvl; this.lvlT = Math.floor(this.clock); const k = inRoom() ? ({ 0: 'easy', 1: 'normal', 2: 'hard' })[optNum('bots')] : new URLSearchParams(location.search).get('bots'); return (this.lvl = BOT_LVL[k] || BOT_LVL.normal); }
+  // how good the bots are: the host's room option (BOT DIFFICULTY, shared with Prop Hunt), or ?bots= on your own. NORMAL's easier than they were
+  botLvl() { if (this.lvlT === Math.floor(this.clock)) return this.lvl; this.lvlT = Math.floor(this.clock); const k = inRoom() ? ({ 0: 'easy', 1: 'normal', 2: 'hard' })[optNum('botDiff')] : new URLSearchParams(location.search).get('bots'); return (this.lvl = BOT_LVL[k] || BOT_LVL.normal); }
   botBuy(id) {
     const L = this.load(id);      // (every gun's free: whatever they fancy)
     if (!L.P) L.P = PRIMARIES[Math.floor(Math.random() * PRIMARIES.length)].id;

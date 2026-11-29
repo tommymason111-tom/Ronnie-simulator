@@ -1,7 +1,7 @@
 // PROP HUNT with real games in one room through the real menus and room server, on each of its three maps (the pub,
 // Lidl, Lewis's). The host changes the game to Prop Hunt and everyone follows; the host presses START. Then:
 //   - the teams are dealt the same on every game (one seeker for up to four players, the rest hide), the seeker is
-//     blindfolded and held while the hiders hide
+//     at the practice range (stood at the firing line) while the hiders hide
 //   - hiders are dealt props by a fruit machine reel (no picking) and one SWAPs (2 a round, its badge counts down): every other
 //     game draws the prop where they are, and the hider's character is gone from every other game
 //   - a wrong guess (checking one of the real things) costs the seeker 10 health, on the host's game and the seeker's
@@ -72,7 +72,7 @@ async function onePlace(place, WHO) {
     const seekers = info.map((x, i) => x.role === 'seeker' ? i : -1).filter(i => i >= 0), hiders = info.map((x, i) => x.role === 'hider' ? i : -1).filter(i => i >= 0);
     C.ok(seekers.length === (WHO.length <= 4 ? 1 : 2) && hiders.length === WHO.length - seekers.length, `wrong teams: ${seekers.length} seekers, ${hiders.length} hiders`);
     C.ok(info.every(x => x.decoys >= 20) && info.every(x => x.decoys === info[0].decoys), 'the decoys aren\'t laid out the same on every game: ' + info.map(x => x.decoys).join(','));
-    for (const i of seekers) C.ok(await pages[i].waitForFunction(() => RS.director.prophunt.blindOn, null, { timeout: 30000 }).then(() => true, () => false), `${pages[i].pname} (seeking) isn't blindfolded while the hiders hide`);
+    for (const i of seekers) C.ok(await pages[i].waitForFunction(() => RS.director.prophunt.inRange, null, { timeout: 30000 }).then(() => true, () => false), `${pages[i].pname} (seeking) isn't at the practice range while the hiders hide`);
     if (!seekers.length || !hiders.length) return C.fails;
     const S = pages[seekers[0]], sId = info[seekers[0]].id, round1Seeker = sId;
     // the seeker can't walk while blindfolded
@@ -118,7 +118,7 @@ async function onePlace(place, WHO) {
     // the seekers are let go (the host's clock jumped on)
     await ev(H, () => { RS.director.prophunt.H.ends = performance.now() / 1000; });
     for (const p of pages) await p.waitForFunction(() => RS.director.prophunt.phase === 'seek', null, { timeout: 45000 }).catch(() => C.ok(false, `${p.pname} never got to the seeking`));
-    C.ok(!(await ev(S, () => RS.director.prophunt.blindOn)), 'the seeker is still blindfolded after the hide');
+    C.ok(!(await ev(S, () => RS.director.prophunt.inRange)), 'the seeker is still at the range after the hide');
     // a taunt: everyone hears it, and it scores
     const tot0 = await ev(H, (id) => RS.director.prophunt.H.tot[id] || 0, h0);
     await ev(H0, () => { const m = RS.director.prophunt; m.tauntCD = 0; m.doTaunt(); }); await sleep(1500);
