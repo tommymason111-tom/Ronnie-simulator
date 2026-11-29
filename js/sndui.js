@@ -106,7 +106,8 @@ body.sd-team-R #sd-top .bar { border-color: #ff5a3d; } body.sd-team-B #sd-top .b
 #sd-scope .v { height: calc(var(--r) * 2); width: 2px; margin: calc(var(--r) * -1) 0 0 -1px; background: linear-gradient(#000 0 30%, rgba(0,0,0,0.85) 30% 47%, transparent 47% 53%, rgba(0,0,0,0.85) 53% 70%, #000 70%); }
 #sd-scope .md { width: 5px; height: 5px; margin: -2.5px 0 0 -2.5px; border-radius: 50%; background: #000; } #sd-scope .dt { width: 4px; height: 4px; margin: -2px 0 0 -2px; border-radius: 50%; background: #ff2020; box-shadow: 0 0 4px #f00; }
 #sd-scope .tk { width: 1px; height: 1px; } #sd-scope .tk b { position: absolute; background: #000; } #sd-scope .rd { left: auto; right: 8px; top: auto; bottom: 46%; font: 900 11px monospace; color: rgba(255,255,255,0.75); }
-#sd-adot { position: fixed; left: 50%; top: 50%; width: 6px; height: 6px; margin: -3px 0 0 -3px; border-radius: 50%; background: #39ff14; box-shadow: 0 0 0 1px #000, 0 0 4px #39ff14; z-index: 41; pointer-events: none; display: none; } #sd-adot.on { display: block; }
+#sd-adot { position: fixed; left: 50%; top: 50%; width: 46px; height: 46px; margin: -23px 0 0 -23px; border-radius: 50%; border: 2px solid rgba(255,59,59,0.9); box-shadow: 0 0 0 1px rgba(0,0,0,0.6), inset 0 0 0 1px rgba(0,0,0,0.5); background: rgba(120,200,255,0.06); z-index: 41; pointer-events: none; display: none; box-sizing: border-box; }
+#sd-adot::after { content: ''; position: absolute; left: 50%; top: 50%; width: 4px; height: 4px; margin: -2px 0 0 -2px; border-radius: 50%; background: #ff2020; box-shadow: 0 0 4px #ff2020; } #sd-adot.on { display: block; }      /* (aimed: a see-through sight, a thin ring and a red dot; the gun itself drops right down) */
 body.sd-scoped #sd-top, body.sd-scoped #sd-feed, body.sd-scoped #sd-ammo, body.sd-scoped #sd-ui .swap, body.sd-scoped #sd-ui .reload, body.sd-scoped #sd-ui .act, body.sd-scoped #sd-ui .guns, body.sd-scoped #sd-pop, body.sd-scoped #sd-multi, body.sd-scoped #sd-dir, body.sd-scoped .hud-top, body.sd-scoped #chat-log, body.sd-scoped #mp-chip, body.sd-scoped #btn-sprint, body.sd-scoped #btn-emote, body.sd-scoped #btn-crouch, body.sd-scoped #sd-mapb, body.sd-scoped #sd-mini, body.sd-scoped #sd-marks, body.sd-scoped #banner, body.sd-scoped .banner, body.sd-scoped #hint, body.sd-scoped #nextAttack, body.sd-scoped #net-stats { visibility: hidden !important; }
 body.sd-scoped #sd-ui .fire, body.sd-scoped #sd-ui .aim, body.sd-scoped #touch, body.sd-scoped #stick, body.sd-scoped #menu-btn, body.sd-scoped #chat-btn, body.sd-scoped #vc-bar { opacity: 0.28 !important; }
 #sd-pick { position: fixed; inset: 0; z-index: 60; display: none; pointer-events: none; font-family: "Arial Black", Arial, sans-serif; color: #fff; }
@@ -392,7 +393,7 @@ export const UI = {
     // scoped in: nothing but the scope and the world (on a phone, FIRE, AIM to come out and the stick stay, faded right down)
     document.body.classList.toggle('sd-scoped', alive && !!this.my.scoped);
     // aimed in with no scope: the crosshair goes (the sights are the aim); a small dot for guns with iron sights
-    this.adotEl.classList.toggle('on', alive && !this.my.scoped && this.my.adsK > 0.9 && !this.pickOpen && !['monstor', 'baguette'].includes(G.id));
+    this.adotEl.classList.toggle('on', alive && !this.my.scoped && this.my.adsK > 0.9 && !this.pickOpen);
     this.vigEl.classList.toggle('on', alive && me.hp < 50); this.vigEl.classList.toggle('crit', alive && me.hp < 25); this.deadEl.classList.toggle('on', !!(me && !me.alive && this.inRound()));
     { const tm = me ? me.team : null; document.body.classList.toggle('sd-team-R', tm === 'R'); document.body.classList.toggle('sd-team-B', tm === 'B'); }
     this.marks(me, alive);

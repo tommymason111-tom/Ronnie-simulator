@@ -367,12 +367,12 @@ export const GUNSYS = {
     // (aimed, nothing of the gun is ever in the middle of the view: it sits just low enough that the top of every part
     // in line with your eye (rear sight, front post, the sight's housing) is under the crosshair, so you see the target
     // over the sights. Worked out once per gun from its own shape)
-    const dk = my.gun + '|' + sc + '|' + arx; if (U.dropKey !== dk) { U.dropKey = dk; let need = -Infinity; const e = new THREE.Euler(arx, 0, 0), w = new THREE.Vector3(), y0 = -so.y;
+    const tz = Math.tan(THREE.MathUtils.degToRad((this.fov0 || cam.fov) * (1 + (G.zoom - 1))) / 2), dk = my.gun + '|' + sc + '|' + arx + '|' + tz.toFixed(3); if (U.dropKey !== dk) { U.dropKey = dk; let need = -Infinity; const e = new THREE.Euler(arx, 0, 0), w = new THREE.Vector3(), y0 = -so.y;
       for (const m of Object.values(g.userData.parts || {})) { const pa = m && m.geometry && m.geometry.attributes.position; if (!pa || !pa.array) continue;
         const I = m.geometry.index, n = I ? I.count : pa.count, tv = [0, 0, 0, 0, 0, 0, 0, 0, 0];      // (each triangle: one that reaches across the middle counts, even if no corner's in it)
         for (let t = 0; t + 2 < n; t += 3) { let x0 = Infinity, x1 = -Infinity, ok = true;
           for (let k = 0; k < 3; k++) { const i = I ? I.getX(t + k) : t + k; w.set(pa.getX(i) + m.position.x, pa.getY(i) + m.position.y, pa.getZ(i) + m.position.z).multiplyScalar(sc).applyEuler(e); const D = -(az + w.z); if (D < Math.max(0.03, cam.near)) { ok = false; break; } const sx = (ax + w.x) / D; x0 = Math.min(x0, sx); x1 = Math.max(x1, sx); tv[k * 3] = w.y; tv[k * 3 + 1] = D; }
-          if (!ok || x0 > 0.06 || x1 < -0.06) continue; for (let k = 0; k < 3; k++) need = Math.max(need, y0 + tv[k * 3] + 0.03 * tv[k * 3 + 1]); } }
+          if (!ok) continue; for (let k = 0; k < 3; k++) need = Math.max(need, y0 + tv[k * 3] + 0.5 * tz * tv[k * 3 + 1]); } }      // (all of it in the bottom quarter of the view: its top under half-way down the lower half)
       U.drop = Math.max(0, need); }
     const ay = -so.y - (G.scope ? 0 : U.drop || 0);
     // sway: the gun lags behind as you look round, then catches up; it breathes; it bobs as you walk
