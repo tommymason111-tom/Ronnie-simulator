@@ -460,7 +460,7 @@ export class PropHunt {
   }
   // the seekers are let loose
   released(quiet) {
-    const me = this.mine(); this.blind(false);
+    const me = this.mine(); this.blind(false); if (this.inRange) this.range(false);      // (back from the range the moment it's GO, not on the next frame)
     if (me && me.role === 'hider' && !me.kind && !quiet) this.toast('YOU DIDN\'T PICK! YOU\'RE A RANDOM THING NOW');
     if (quiet) return; sfx('whistle_ref', null, 1); setTimeout(() => sfx('whistle_ref', null, 0.8), 380);
     this.splash(me && me.role === 'seeker' ? '#ff9f1c' : '#39ff14', me && me.role === 'seeker' ? '<p>READY OR NOT...</p><h1>GO GET \'EM!</h1><p>🔫 Shoot anything that looks off. Hiders have ❤ 100: each hit takes 25. Shooting the real thing costs you ❤</p>' : '<p>READY OR NOT...</p><h1>HERE THEY COME!</h1><p>Stay still. Lock in. Taunt for points.</p>', 2200);
@@ -527,7 +527,7 @@ export class PropHunt {
     const me = this.mine(); if (!me || me.role !== 'hider' || me.found || !this.playing()) return;
     if (this.reelOn) return; if (me.locked) { this.toast('UNLOCK FIRST TO SWAP'); return; }
     if ((this.swapsLeft ?? 0) <= 0) { this.toast('NO SWAPS LEFT'); sfx('error', null, 0.5); return; }
-    this.swapsLeft--; this.spinReel(false);
+    this.swapsLeft--; { const sn = this.B && this.B.swap.querySelector('.sw-n'); if (sn) sn.textContent = this.swapsLeft; } this.spinReel(false);      // (the badge straight away, not on the next frame)
   }
   spinReel(first) {
     const me = this.mine(); if (!me || me.role !== 'hider' || me.found || !this.playing() || this.reelOn) return;
