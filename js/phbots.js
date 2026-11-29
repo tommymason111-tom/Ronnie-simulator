@@ -12,10 +12,15 @@
 // who's left. The developer test room's fake players count as people.
 import * as THREE from 'three';
 import { SQUAD } from './squad.js';
+import { roomNum } from './roomopts.js';
 
 export const FILL = 6;
 const WALK = 1.9, RUN = 3.1, SEE = 13;
 const rnd = (a, b) => a + Math.random() * (b - a);
+// BOT DIFFICULTY (the room's option, roomopts.js): EASY / NORMAL / HARD. Seekers: how often a shot misses, how long
+// between looks, how often a shot's wasted on one of the real things. Hiders: how often they hide by one of the same thing
+export const SKILL = [{ miss: 0.42, gap: 1.7, waste: 0.45, bySame: 0.45 }, { miss: 0.22, gap: 1, waste: 0.3, bySame: 1 }, { miss: 0.07, gap: 0.6, waste: 0.12, bySame: 1 }];
+const skill = () => SKILL[Math.max(0, Math.min(2, roomNum('botDiff') | 0))];
 const shuffle = (a) => { for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; } return a; };
 const _e = new THREE.Euler(), _q = new THREE.Quaternion();
 
@@ -23,6 +28,7 @@ export class PhBots {
   constructor(ph) { this.ph = ph; this.st = new Map(); this.pose = new Map(); this.puppets = new Map(); this.sendT = 0; this.list = []; this.n = 0; }
   get on() { return !(typeof window !== 'undefined' && window.__phNoBots); }      // (a test of Prop Hunt with people only)
   isBot(id) { const p = this.ph.players.get(String(id)); return !!(p && p.bot); }
+  skill() { return skill(); }
   // the host: bots to make the room up to six, kept from round to round, made way for as people come
   fill(humans) {
     if (!this.on) { this.list = []; return []; }
@@ -90,6 +96,7 @@ export class PhBots {
     // a seeker sniffing about close by: now and then, nerve goes and they move off to somewhere else like it
     if (t >= b.moveAt) { b.moveAt = t + 2; const me = new THREE.Vector3(b.x, 0, b.z), q = new THREE.Vector3();
       const close = ph.seekers().some(s => !s.gone && ph.posOf(s.id, q) && ph.hd(q, me) < 3.5);
+      if (close && !ph.H.flashed.has(b.id) && Math.random() < 0.5) ph.hostFlash(b.id, [b.x, ph.floor(b.x, b.z) + 0.6, b.z]);      // (a seeker right on top of them: FLASHBANG)
       if (close && t - (ph.H.seekStart || 0) > 8 && Math.random() < 0.1) { this.unlock(b); b.spot = this.hideSpot(p.kind, b, true); b.path = []; } }
   }
   // shot: unlocked, and off at a run somewhere a few metres away; then hide again
@@ -103,7 +110,7 @@ export class PhBots {
     const ph = this.ph, nav = ph.g.room.nav, from = near || b, taken = [...this.st.values()].filter(o => o !== b && o.spot).map(o => o.spot);
     // (the nearer ones more likely, a bit of chance in it; moving off: one at least a few metres from here)
     const dist = (d) => Math.hypot(d.x - from.x, d.z - from.z);
-    const same = ph.decoys.filter(d => d.k === kind && !taken.some(s => Math.hypot(s.x - d.x, s.z - d.z) < 1.2) && (!far || (dist(d) > 3 && dist(d) < 25))).map(d => ({ d, sc: dist(d) * rnd(0.5, 1.5) })).sort((a, c) => a.sc - c.sc).map(o => o.d);
+    const same = Math.random() > skill().bySame ? [] : ph.decoys.filter(d => d.k === kind && !taken.some(s => Math.hypot(s.x - d.x, s.z - d.z) < 1.2) && (!far || (dist(d) > 3 && dist(d) < 25))).map(d => ({ d, sc: dist(d) * rnd(0.5, 1.5) })).sort((a, c) => a.sc - c.sc).map(o => o.d);
     for (const d of same.slice(0, 6)) { if (!nav) return { x: d.x + 0.7, z: d.z, yaw: d.yaw || 0 };
       const R = this.reachable();
       for (let k = 0; k < 8; k++) { const a = k * Math.PI / 4 + rnd(0, 0.5), x = d.x + Math.cos(a) * 0.75, z = d.z + Math.sin(a) * 0.75, c = nav.idx(x, z); if (c >= 0 && R.has(c)) return { x, z, yaw: (d.e ? d.e.rot[1] : d.yaw) || 0 }; } }
@@ -111,24 +118,24 @@ export class PhBots {
     return { x: b.x, z: b.z, yaw: b.yaw };
   }
   seeker(b, p, t, nav, dt) {
-    const ph = this.ph, H = ph.H; if (ph.phase !== 'seek' || p.gone) return; if ((H.outUntil[p.id] || 0) > t) return;
+    const ph = this.ph, H = ph.H; if (ph.phase !== 'seek' || p.gone) return; if ((H.outUntil[p.id] || 0) > t || t < (b.dazedUntil || 0)) return;      // (knackered, or a flashbang's gone off in its face)
     // chasing one it's hit: where they are now; otherwise wandering the map on real paths
     if (b.chase) { const T = ph.players.get(b.chase), q = new THREE.Vector3(); if (!T || T.found || !ph.posOf(b.chase, q) || t > b.chaseUntil) b.chase = null; else if (!b.path.length || t >= b.wanderAt) { b.wanderAt = t + 1; this.goTo(b, q.x, q.z, nav); } }
     if (!b.chase && (!b.path.length || t >= b.wanderAt)) { b.wanderAt = t + rnd(6, 12); const d = ph.decoys.length ? ph.decoys[Math.floor(Math.random() * ph.decoys.length)] : null;
       if (d) this.goTo(b, d.x + rnd(-2, 2), d.z + rnd(-2, 2), nav); else if (nav) { const c = Math.floor(Math.random() * nav.free.length); if (nav.free[c]) { const v = nav.center(c); this.goTo(b, v.x, v.y, nav); } } }
     this.walk(b, dt, b.chase ? WALK * 1.25 : WALK);
-    if (t < b.nextShot) return; b.nextShot = t + rnd(1.1, 2.4);
+    const S = skill(); if (t < b.nextShot) return; b.nextShot = t + rnd(1.1, 2.4) * S.gap;
     // what's in sight: the hiders' props and the real things, nearest first; something that moved or made a noise looks off
     const eye = new THREE.Vector3(b.x, ph.floor(b.x, b.z) + 1.5, b.z), opts = [];
     for (const [id, pr] of ph.props) { const T = ph.players.get(id); if (!T || T.found || T.role !== 'hider' || pr.gone || !pr.kind) continue; const d = ph.hd(eye, pr.pos); if (d > SEE) continue;
       let w = 0.28 + (d < 6 ? 0.2 : 0) + ((pr.speed || 0) > 0.25 ? 0.45 : 0) + (t - (T.tauntAt || -99) < 6 ? 0.35 : 0) + (id === b.chase ? 0.5 : 0); opts.push({ h: id, x: pr.pos.x, y: pr.pos.y + ph.K[pr.kind].h / 2, z: pr.pos.z, d, w }); }
     // (and now and then one of the real things, a wasted shot: one look at one of them a go, not a chance at every one in sight)
-    if (ph.decoys.length && Math.random() < 0.3) { const i = Math.floor(Math.random() * ph.decoys.length), dd = ph.decoys[i], d = ph.hd(eye, dd); if (d < SEE * 0.7) opts.push({ i, x: dd.x, y: (dd.e ? dd.e.pos.y : dd.y) + ph.K[dd.k].h / 2, z: dd.z, d, w: 0.35 }); }
+    if (ph.decoys.length && Math.random() < S.waste) { const i = Math.floor(Math.random() * ph.decoys.length), dd = ph.decoys[i], d = ph.hd(eye, dd); if (d < SEE * 0.7) opts.push({ i, x: dd.x, y: (dd.e ? dd.e.pos.y : dd.y) + ph.K[dd.k].h / 2, z: dd.z, d, w: 0.35 }); }
     const seen = opts.filter(o => { const dir = new THREE.Vector3(o.x - eye.x, o.y - eye.y, o.z - eye.z), L = dir.length(); return L > 0.3 && !ph.walled(new THREE.Ray(eye, dir.normalize()), L - 0.3); });
     let pick = null; for (const o of shuffle(seen)) if (Math.random() < o.w) { pick = o; break; }
     if (!pick) return;
     b.yaw = Math.atan2(-(pick.x - b.x), -(pick.z - b.z));
-    const miss = pick.h && Math.random() < 0.22, end = new THREE.Vector3(pick.x + (miss ? rnd(-0.9, 0.9) : 0), pick.y + (miss ? rnd(0.3, 0.8) : 0), pick.z + (miss ? rnd(-0.9, 0.9) : 0));
+    const miss = pick.h && Math.random() < S.miss, end = new THREE.Vector3(pick.x + (miss ? rnd(-0.9, 0.9) : 0), pick.y + (miss ? rnd(0.3, 0.8) : 0), pick.z + (miss ? rnd(-0.9, 0.9) : 0));
     const a = eye.clone().add({ x: 0, y: -0.25, z: 0 }), r2 = (v) => [Math.round(v.x * 100) / 100, Math.round(v.y * 100) / 100, Math.round(v.z * 100) / 100];
     ph.net.send({ t: 'phShot', id: b.id, a: r2(a), b: r2(end), h: miss ? 0 : 1 }); ph.shotFx(a, end, !miss, false); ph.gunKick[b.id] = 1;
     if (miss) return;

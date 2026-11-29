@@ -5,13 +5,13 @@
 // real games: startBot(url, code, { name, char, net }) -> { stop(), sent }.
 import WebSocket from 'ws';
 
-export function startBot(url, code, { name, char = 'ethan', net = '' } = {}) {
+export function startBot(url, code, { name, char = 'ethan', net = '', log = false } = {}) {
   const pid = Array.from({ length: 10 }, () => 'abcdefghjkmnpqrstuvwxyz23456789'[Math.floor(Math.random() * 31)]).join('');
   const ws = new WebSocket(`${url}${net ? '/net/' + net : ''}/room/${code}?name=${encodeURIComponent(name)}&pid=${pid}`);
-  const st = { sent: 0, got: 0, anchor: null, id: null };
+  const st = { sent: 0, got: 0, anchor: null, id: null, log: log ? [] : null };      // (log: every message it's sent, for a test to look at)
   let t0 = Date.now(), last = '', lastAt = 0, moved = false, timer = null, ang = null, prevT = 0, look = 0;
   const seed = [...name].reduce((a, c) => a + c.charCodeAt(0), 0), R = (k) => Math.sin(seed * 12.9898 + k * 78.233) * 0.5 + 0.5;
-  ws.on('message', (d) => { st.got++; let m; try { m = JSON.parse(d.toString()); } catch (e) { return; }
+  ws.on('message', (d) => { st.got++; let m; try { m = JSON.parse(d.toString()); } catch (e) { return; } if (st.log) st.log.push(m);
     if (m.t === 'welcome') st.id = m.id;
     if (m.t === 'p' && !st.anchor && Array.isArray(m.h)) st.anchor = { x: m.h[0], z: m.h[2] }; });      // (it walks about near the first player it sees)
   ws.on('open', () => {

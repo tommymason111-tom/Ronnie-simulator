@@ -7,6 +7,7 @@ export const OPT_DEFS = [
   { k: 'powerups', ico: '⚡', name: 'POWER-UPS', vals: [['off', 'OFF', 0], ['on', 'ON', 1]], def: 'on' },
   { k: 'food', ico: '🍔', name: 'FOOD ABOUT', vals: [['less', 'LESS', 0.5], ['normal', 'NORMAL', 1], ['loads', 'LOADS', 1.6]], def: 'normal' },
   { k: 'pvp', ico: '👊', name: 'PUNCH EACH OTHER', vals: [['off', 'OFF', 0], ['on', 'ON', 1]], def: 'on' },
+  { k: 'botDiff', ico: '🤖', name: 'BOT DIFFICULTY', vals: [['easy', 'EASY', 0], ['normal', 'NORMAL', 1], ['hard', 'HARD', 2]], def: 'normal' },
   { k: 'max', ico: '👥', name: 'MAX PLAYERS', vals: [['4', '4', 4], ['6', '6', 6], ['8', '8', 8], ['12', '12', 12]], def: '12' },
   // Imposter's own (Among Us style lobby settings)
   { k: 'kcd', ico: '🔪', name: 'IMPOSTER: KILL COOLDOWN', vals: [['20', '20s', 20], ['30', '30s', 30], ['45', '45s', 45]], def: '30', imp: true },

@@ -634,6 +634,9 @@ const SOUNDS = {
   ph_unlock(d, t) { click(d, t, 1200, 0.6); tone(d, t + 0.02, 'sine', 210, 340, 0.08, 0.3, 0.002); },
   ph_count(d, t) { tone(d, t, 'sine', 880, 880, 0.12, 0.35, 0.003); tone(d, t, 'triangle', 1760, 1760, 0.08, 0.1, 0.003); },
   ph_shot(d, t) { noise(d, t, 0.09, 'lowpass', 3200, 0.8, 0.75, 0.001); tone(d, t, 'square', 1250, 140, 0.16, 0.32, 0.001); tone(d, t, 'sine', 160, 45, 0.18, 0.55, 0.001); click(d, t, 4200, 0.4); },
+  // the practice range: a steel plate rung by a toy bullet; a hider's flashbang: a crack, then the ears ring
+  ph_ping(d, t) { noise(d, t, 0.03, 'highpass', 5200, 1, 0.45, 0.001); [1318, 1975, 3135].forEach((fq, i) => bell(d, t + i * 0.004, fq, 0.55 - i * 0.12, 0.3)); },
+  ph_bang(d, t) { noise(d, t, 0.5, 'lowpass', 5200, 0.7, 1, 0.001); tone(d, t, 'sine', 110, 38, 0.45, 0.8, 0.002); tone(d, t + 0.12, 'sine', 3950, 3900, 1.4, 0.16, 0.08); },
   ph_hit(d, t) { tone(d, t, 'triangle', 620, 980, 0.07, 0.4, 0.002); tone(d, t + 0.07, 'triangle', 980, 420, 0.16, 0.38, 0.002); noise(d, t, 0.05, 'bandpass', 2600, 4, 0.35, 0.001); },
   ph_check(d, t) { const f = noise(d, t, 0.16, 'bandpass', 700, 3, 0.4, 0.004); f.frequency.exponentialRampToValueAtTime(3200, t + 0.16); bell(d, t + 0.1, 2400, 0.18, 0.2); },
   // ---- SEARCH AND DESTROY (snd.js): each gun's own shot, reloading, hits, the bomb, pick-ups, rounds
@@ -1085,6 +1088,8 @@ export function shout(text, { rate = 1, pitch = 1, volume = 0.8 } = {}) {
   try { if (!window.speechSynthesis || npcMute) return; const u = new SpeechSynthesisUtterance(text); u.rate = rate; u.pitch = pitch; u.volume = volume; window.speechSynthesis.speak(u); } catch (e) {}
 }
 
+// a flashbang's deafening: everything drops almost to nothing and comes back over a few seconds
+export function deafen(secs) { if (!ctx || !master || !(secs > 0)) return; const g = master.gain, t = ctx.currentTime; g.cancelScheduledValues(t); g.setValueAtTime(0.06, t); g.linearRampToValueAtTime(0.8 * MIX.master, t + secs); }
 // mute / unmute everything (pause menu)
 export function setMuted(on) {
   if (!ctx || !master) return;

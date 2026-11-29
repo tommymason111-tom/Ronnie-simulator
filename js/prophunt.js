@@ -18,7 +18,7 @@
 // The HOST's game is the referee (teams, the clock, checks, points); hiders tell everyone which prop they are, where
 // they've locked and when they taunt; everyone's game draws it.
 import * as THREE from 'three';
-import { sfx } from './audio.js';
+import { sfx, deafen } from './audio.js';
 import { Panel, rr, txt } from './impgames.js';
 import { part, merge, vcLambert, box, cyl, sph } from './geo.js';
 import { itemParts } from './foods.js';
@@ -29,7 +29,8 @@ import { MapView } from './minimap.js';
 import { PhBots, FILL } from './phbots.js';
 
 export const PH = {
-  MIN: 2, HIDE_T: 40, SEEK_BASE: 150, SEEK_PER: 15, SEEK_MAX: 240, END_T: 10, HP: 100, MISS: 10, HEAL: 20, SHOOT_R: 22, SHOOT_CD: 0.4, DMG: 25, REGEN_DELAY: 6, REGEN: 6, RUN_T: 3, RUN_MUL: 1.6,
+  FLASH_R: 9, RANGE_Y: -60,
+  MIN: 2, HIDE_T: 40, SEEK_BASE: 150, SEEK_PER: 15, SEEK_MAX: 240, END_T: 5, JUMP_V: 4.6, HP: 100, MISS: 10, HEAL: 20, SHOOT_R: 22, SHOOT_CD: 0.4, DMG: 25, REGEN_DELAY: 6, REGEN: 6, RUN_T: 3, RUN_MUL: 1.6,
   OUT_T: 10, OUT_HP: 60, TAUNT_CD: 8, QUIET_T: 45, PICK_R: 3.2, SWAP_CD: 2, BRAVE_R: 6,
   PTS: { find: 100, survive: 100, perSec: 1, taunt: 10, brave: 25, quiet: -15, out: -25, sweep: 50 },
 };
@@ -157,7 +158,7 @@ export class PropHunt {
     this.handlers = {};
     const on = (k, f) => { this.handlers[k] = f; this.net.on[k] = (m, p) => { try { f(m, p); } catch (e) { console.error('prophunt', k, e); } }; };
     on('phChk', (m, p) => { if (this.host && p) this.hostIn('phChk', m, p.id); });
-    for (const k of ['phLobby', 'phRound', 'phGo', 'phClock', 'phFound', 'phHit', 'phHp', 'phMiss', 'phOut', 'phBack', 'phPts', 'phAuto', 'phEnd', 'phOver', 'phState']) on(k, (m, p) => { if (!this.host && (!m.to || m.to === this.me) && (!p || p.id === this.net.hostId)) this.apply(k, m); });
+    for (const k of ['phLobby', 'phRound', 'phGo', 'phClock', 'phFound', 'phHit', 'phHp', 'phMiss', 'phOut', 'phBack', 'phPts', 'phAuto', 'phEnd', 'phOver', 'phState', 'phBang']) on(k, (m, p) => { if (!this.host && (!m.to || m.to === this.me) && (!p || p.id === this.net.hostId)) this.apply(k, m); });
     // (a hider's own news: which prop, locked or not, a taunt. Straight from them to everyone)
     on('phProp', (m, p) => { if (!p) return; const id = m.id != null && p.id === this.net.hostId ? m.id : p.id; this.setKind(id, m.k); });
     // (a bot's lock, taunt and shots come from the host with its id)
@@ -170,6 +171,7 @@ export class PropHunt {
       this.shotFx(a, b, !!m.h, false); this.gunKick[sid] = 1; sfx('ph_shot', a, 0.75); });
     on('phTaunt', (m, p) => { if (!p) return; const id = who(m, p); if (this.taunted(id, m.i, false) && this.host) this.hostTaunt(id); });
     on('phHello', (m, p) => { if (this.host && p) this.hostHello(p.id); });
+    on('phFlash', (m, p) => { if (this.host && p) this.hostIn('phFlash', m, p.id); });
     this.leaveWas = this.net.on.leave; this.net.on.leave = (m) => { this.leaveWas && this.leaveWas(m); if (this.host) this.hostLeft(m.id); };
     this.lobbyT = 0; this.respawn();
     if (!this.host) this.net.send({ t: 'phHello' });
@@ -296,7 +298,7 @@ export class PropHunt {
     const order = shuffle(list).sort((a, b) => (H.sought[a.id] || 0) - (H.sought[b.id] || 0) || (H.lastSought[a.id] || 0) - (H.lastSought[b.id] || 0));
     const seek = order.slice(0, nS).map(p => p.id), hide = list.map(p => p.id).filter(id => !seek.includes(id));
     for (const id of seek) { H.sought[id] = (H.sought[id] || 0) + 1; H.lastSought[id] = H.r; H.hp[id] = PH.HP; }
-    H.rp = {}; H.hhp = {}; H.hitAt = {}; H.found = new Set(); H.lastTaunt = {}; H.outUntil = {}; H.seekStart = 0; H.foundAt = {};
+    H.rp = {}; H.hhp = {}; H.hitAt = {}; H.flashed = new Set(); H.found = new Set(); H.lastTaunt = {}; H.outUntil = {}; H.seekStart = 0; H.foundAt = {};
     const st = Math.min(PH.SEEK_MAX, PH.SEEK_BASE + PH.SEEK_PER * hide.length);
     this.roundMsg = { r: H.r, of: H.of, seek, hide, list, ht: PH.HIDE_T, st, lay: this.hostLayout(), tot: H.tot };
     H.ends = now() + PH.HIDE_T; H.seekT = st; H.clockT = 2;
@@ -306,10 +308,11 @@ export class PropHunt {
   hostHello(id) {
     if (!this.H || this.phase === 'waiting') { this.net.send({ t: 'phLobby', n: this.roster().length }); return; }
     const kinds = {}, locks = {}, found = [], hp = {};
-    for (const p of this.players.values()) { if (p.kind) kinds[p.id] = p.kind; if (p.locked && p.lp) locks[p.id] = [p.lp[0], p.lp[1], p.ly || 0]; if (p.found) found.push(p.id); if (p.role === 'seeker') hp[p.id] = this.H.hp[p.id] ?? PH.HP; else if (p.role === 'hider' && this.H.hhp && this.H.hhp[p.id] != null) hp[p.id] = Math.round(this.H.hhp[p.id]); }
+    for (const p of this.players.values()) { if (p.kind) kinds[p.id] = p.kind; if (p.locked && p.lp) locks[p.id] = [p.lp[0], p.lp[1], p.ly || 0, p.lh || 0]; if (p.found) found.push(p.id); if (p.role === 'seeker') hp[p.id] = this.H.hp[p.id] ?? PH.HP; else if (p.role === 'hider' && this.H.hhp && this.H.hhp[p.id] != null) hp[p.id] = Math.round(this.H.hhp[p.id]); }
     this.net.send({ t: 'phState', to: id, round: this.roundMsg, ph: this.phase, left: Math.max(0, (this.phase === 'roundend' ? this.H.nextAt : this.H.ends) - now()), kinds, locks, found, hp, tot: this.H.tot, last: this.lastEnd || null, over: this.overMsg || null });
   }
   hostIn(k, m, from) {
+    if (k === 'phFlash') return this.hostFlash(from, m.p);
     const H = this.H; if (!H || k !== 'phChk') return; const P = this.players.get(from);
     if (this.phase !== 'seek' || !P || P.role !== 'seeker' || P.gone || (H.outUntil[from] || 0) > now() || now() - (H.chkAt[from] || 0) < PH.SHOOT_CD * 0.7) return;
     H.chkAt[from] = now(); const sp = this.posOf(from, new THREE.Vector3()); if (!sp) return;
@@ -328,6 +331,31 @@ export class PropHunt {
     if (v.startsWith('d:')) { const i = Number(v.slice(2)), d = this.decoys[i]; if (!Number.isInteger(i) || !d || this.hd(sp, d) > PH.SHOOT_R + 1.6) return;
       this.stat(from).wrong++; H.hp[from] = Math.max(0, (H.hp[from] ?? PH.HP) - PH.MISS); this.send('phMiss', { by: from, hp: H.hp[from], d: i });
       if (H.hp[from] <= 0) { H.outUntil[from] = now() + PH.OUT_T; this.send('phOut', { id: from, secs: PH.OUT_T }); this.addPts(from, PH.PTS.out, 'KNACKERED'); } }
+  }
+  // FLASHBANG (a hider's one a round): the host checks it's theirs to throw and where they are, tells everyone, and dazes its own
+  // bot seekers; each person's game works out how badly it caught them (flashAt)
+  hostFlash(from, p) {
+    const H = this.H, P = this.players.get(String(from)), ok = Array.isArray(p) && p.length === 3 && p.every(n => typeof n === 'number' && isFinite(n));
+    if (!H || !ok || !P || P.role !== 'hider' || P.found || P.gone || this.phase !== 'seek' || !H.flashed || H.flashed.has(P.id)) return;
+    const at = this.posOf(P.id, new THREE.Vector3()); if (!at || this.hd(at, { x: p[0], z: p[2] }) > 3) return;
+    H.flashed.add(P.id); this.send('phBang', { id: P.id, p: p.map(v => Math.round(v * 100) / 100) });
+    for (const s of this.seekers()) { if (!s.bot) continue; const b = this.bots.st.get(s.id), q = this.posOf(s.id, new THREE.Vector3()); if (!b || !q) continue; const k = this.flashAt(p, q.add({ x: 0, y: 1.5, z: 0 })); if (k > 0) { b.dazedUntil = now() + 1 + 2.5 * k; b.path = []; } }
+  }
+  // how badly a flashbang at p catches an eye at e: 0 (too far, or a wall in the way) to 1 (in your face)
+  flashAt(p, e) { const a = new THREE.Vector3(...p), d = a.distanceTo(e); if (d > PH.FLASH_R) return 0; if (d > 0.3 && this.walled(new THREE.Ray(a, e.clone().sub(a).normalize()), d - 0.2)) return 0; return Math.max(0.35, 1 - d / PH.FLASH_R); }
+  doFlash() {
+    const me = this.mine(); if (!me || me.role !== 'hider' || me.found || this.phase !== 'seek') return;
+    if (this.flashUsed) { this.toast('NO FLASHBANG LEFT THIS ROUND'); return; } this.flashUsed = true;
+    const pr = this.props.get(this.me), at = pr ? pr.pos : this.g.player.head; this.ask('phFlash', { p: [at.x, this.floor(at.x, at.z) + 0.6, at.z] });
+  }
+  bang(m) {
+    const p = Array.isArray(m.p) ? m.p : null; if (!p) return; const at = new THREE.Vector3(...p); sfx('ph_bang', at, 1.3); this.burst(at, [0xffffff, 0xfff6c0, 0xffffff], 34, 4); this.puff(at, 12);
+    if (m.id === this.me) this.flashUsed = true;
+    this.feed(`💥 <b>${esc(this.nameOf(m.id))}</b> THREW A FLASHBANG`);
+    const me = this.mine(); if (!me || me.role !== 'seeker' || me.found) return;
+    const k = this.flashAt(p, this.g.camera.getWorldPosition(new THREE.Vector3())); if (k <= 0) return; const secs = 1 + 2.5 * k;
+    this.whiteUntil = now() + secs; this.whiteSecs = secs; deafen(secs);
+    if (this.g.renderer.xr.isPresenting) this.g.showBanner('💥 FLASHBANG!', 'YOU CAN\'T SEE A THING');
   }
   addPts(id, d, why) { const H = this.H; if (!H || !d) return; H.tot[id] = (H.tot[id] || 0) + d; H.rp[id] = (H.rp[id] || 0) + d; this.send('phPts', { id, d, why: String(why).slice(0, 40) }); }
   // a taunt reached the host: points (more if a seeker's close: BRAVE), and the quiet clock starts again
@@ -349,7 +377,7 @@ export class PropHunt {
     if (win === 'seekers') for (const s of this.seekers()) this.addPts(s.id, PH.PTS.sweep, 'FOUND THEM ALL');
     const last = H.r >= H.of; H.nextAt = now() + PH.END_T;
     this.lastEnd = { win, why, r: H.r, of: H.of, rp: H.rp, tot: H.tot, alive, last, stats: H.stats };
-    this.send('phEnd', { ...this.lastEnd });
+    this.send('phEnd', { ...this.lastEnd }); if (last) this.hostOver();      // (the last round: straight to the results, no countdown to sit through)
   }
   hostOver() {
     const H = this.H, list = [...new Set([...this.roster().map(p => p.id), ...Object.keys(H.tot || {})])], aw = [];
@@ -361,7 +389,7 @@ export class PropHunt {
   // someone's dropped out: 20 seconds to come back, then they're out of the round
   hostLeft(id) { const p = this.players.get(id); if (!p || p.gone) return; clearTimeout(p.awayT); p.awayT = setTimeout(() => { if (!this.net.players.has(id) && this.host) { p.gone = true; this.hostCheckEnd(); } }, 20000); }
   becomeHost() {
-    if (this.host) return; this.host = true; const list = this.roster(), H = this.H = { r: this.round, of: this.of, tot: { ...this.tot }, stats: this.stats || {}, sought: {}, lastSought: {}, hp: {}, chkAt: {}, outUntil: {}, lastTaunt: {}, rp: {}, found: new Set(), foundAt: {} };
+    if (this.host) return; this.host = true; const list = this.roster(), H = this.H = { r: this.round, of: this.of, tot: { ...this.tot }, stats: this.stats || {}, sought: {}, lastSought: {}, hp: {}, chkAt: {}, outUntil: {}, lastTaunt: {}, rp: {}, found: new Set(), foundAt: {}, flashed: new Set() };
     H.hhp = {}; H.hitAt = {}; for (const p of this.players.values()) { if (p.role === 'hider' && p.hp != null && p.hp < PH.HP) H.hhp[p.id] = p.hp; if (p.role === 'seeker') { H.sought[p.id] = 1; H.hp[p.id] = p.hp ?? PH.HP; } if (p.found) H.found.add(p.id); }
     H.ends = this.endsAt; H.nextAt = this.endsAt; H.seekT = this.seekT || PH.SEEK_BASE; H.seekStart = this.phase === 'seek' ? this.endsAt - H.seekT : 0; H.clockT = 0;
     if (this.lastRound) this.roundMsg = this.lastRound;
@@ -384,7 +412,7 @@ export class PropHunt {
       for (const id in H.outUntil) if (H.outUntil[id] && t >= H.outUntil[id]) { H.outUntil[id] = 0; H.hp[id] = PH.OUT_HP; this.send('phBack', { id, hp: PH.OUT_HP }); }
       for (const p of this.left()) if (t - (H.lastTaunt[p.id] || t) > PH.QUIET_T) { H.lastTaunt[p.id] = t; const i = Math.floor(Math.random() * TAUNTS.length); this.send('phAuto', { id: p.id, i }); this.addPts(p.id, PH.PTS.quiet, 'TOO QUIET!'); }
       this.hostCheckEnd(); }
-    if (this.phase === 'roundend' && t >= H.nextAt) { if (this.lastEnd && this.lastEnd.last) this.hostOver(); else this.hostRound(); return; }
+    if (this.phase === 'roundend' && t >= H.nextAt) { if (!(this.lastEnd && this.lastEnd.last)) this.hostRound(); return; }
     if ((H.clockT -= dt) <= 0 && this.playing()) { H.clockT = 2; this.send('phClock', { ph: this.phase, left: Math.max(0, H.ends - t) }); }
   }
 
@@ -404,9 +432,10 @@ export class PropHunt {
     if (k === 'phAuto') { const p = this.players.get(m.id); if (!p) return; this.taunted(m.id, m.i, true); if (m.id === this.me) { this.toast('TOO QUIET! AUTO-TAUNT −15'); this.lastTaunt = now(); } return; }
     if (k === 'phEnd') return this.roundOver(m);
     if (k === 'phOver') return this.gameOver(m);
+    if (k === 'phBang') return this.bang(m);
     if (k === 'phState') { if (m.round) this.startRound(m.round, true); const P = (id) => this.players.get(id);
       if (m.kinds && typeof m.kinds === 'object') for (const id in m.kinds) this.setKind(id, m.kinds[id], true);
-      if (m.locks && typeof m.locks === 'object') for (const id in m.locks) { const l = m.locks[id]; if (Array.isArray(l)) this.setLock(id, { on: 1, p: [l[0], l[1]], y: l[2] }, true); }
+      if (m.locks && typeof m.locks === 'object') for (const id in m.locks) { const l = m.locks[id]; if (Array.isArray(l)) this.setLock(id, { on: 1, p: [l[0], l[1]], y: l[2], h: l[3] }, true); }
       if (Array.isArray(m.found)) for (const id of m.found) { const p = P(id); if (p) { p.found = true; this.dropProp(id); } }
       if (m.hp && typeof m.hp === 'object') for (const id in m.hp) { const p = P(id); if (p) p.hp = Number(m.hp[id]); }
       if (m.tot && typeof m.tot === 'object') this.tot = { ...m.tot };
@@ -425,7 +454,7 @@ export class PropHunt {
     this.layDecoys(m.lay); this.phase = 'hide'; this.endsAt = now() + (Number(m.ht) || PH.HIDE_T); this.lastTaunt = now(); this.tauntCD = 0; this.swapAt = 0; this.spect = null; this.countBeep = -1;
     this.g.player.ghost = false;
     if (!late) { this.respawn(); this.showRole(); }
-    this.swapsLeft = 2; this.reelOn = false; clearTimeout(this.dealT);
+    this.swapsLeft = 2; this.flashUsed = false; this.reelOn = false; clearTimeout(this.dealT);
     { const me = this.mine(); if (me && me.role === 'hider' && !me.kind) this.dealT = setTimeout(() => this.spinReel(true), late ? 300 : 3300); }
     this.syncPuppets(); this.feed(`🔔 ROUND ${this.round} OF ${this.of}`);
   }
@@ -505,7 +534,7 @@ export class PropHunt {
     const pool = this.kinds.filter(k => k !== me.kind); if (!pool.length) return;
     const pick = pool[Math.floor(Math.random() * pool.length)], done = () => { this.reelOn = false; this.swapAt = 0; this.become(pick); };
     // (a headset: straight there, with the banner saying what you are)
-    if (this.g.renderer.xr.isPresenting || !this.g.player.flatMode) { done(); return; }
+    if (!first || this.g.renderer.xr.isPresenting || !this.g.player.flatMode) { done(); return; }      // (a SWAP: there and then, no reel (the owner's call); a headset: always)
     this.reelOn = true; const el = this.reelEl || (this.reelEl = (() => { const d = document.createElement('div'); d.id = 'ph-reel'; document.body.appendChild(d); return d; })());
     const strip = []; for (let i = 0; i < 16; i++) strip.push(this.kinds[Math.floor(Math.random() * this.kinds.length)]); strip.push(pick, this.kinds[Math.floor(Math.random() * this.kinds.length)]);
     const H = 78, land = strip.length - 2;      // (each row is H px; the window shows three, the middle one is yours)
@@ -529,21 +558,21 @@ export class PropHunt {
     const p = this.players.get(String(id)); if (!p || p.role !== 'hider' || p.found || !this.K[k] || !this.inRound()) return;
     const was = p.kind; p.kind = k; const pr = this.ensureProp(p.id); if (!pr) return;
     if (!quiet) { pr.pop = 0.001; this.puff(pr.pos, 8); this.burst(pr.pos.clone().add({ x: 0, y: this.K[k].h * 0.6, z: 0 }), [0xffffff, 0xffd400, 0xff9ff3], 18, 1.8); sfx('ph_poof', pr.pos, 1); }
-    if (id === this.me && !quiet) this.pop((was ? 'NOW ' : 'YOU\'RE ') + this.K[k].name + '!', '#ffd400');
+    if (id === this.me && !quiet) { if (was) this.feed(`✨ YOU'RE NOW ${esc(this.K[k].name)}`); else this.pop('YOU\'RE ' + this.K[k].name + '!', '#ffd400'); }      // (a swap: a note in the corner, the middle kept clear)
     this.syncPuppets();
   }
   toggleLock() {
     const me = this.mine(); if (!me || me.role !== 'hider' || me.found || !me.kind || !this.playing()) { if (me && me.role === 'hider' && !me.kind) this.toast('PICK A PROP FIRST'); return; }
     if (me.locked) { this.lockOff(); return; }
     const pr = this.props.get(this.me); const x = pr ? pr.pos.x : this.g.player.head.x, z = pr ? pr.pos.z : this.g.player.head.z, y = pr ? pr.yaw : 0;
-    const m = { on: 1, p: [Math.round(x * 100) / 100, Math.round(z * 100) / 100], y: Math.round(y * 100) / 100 }; this.net.send({ t: 'phLock', ...m }); this.setLock(this.me, m);
+    const m = { on: 1, p: [Math.round(x * 100) / 100, Math.round(z * 100) / 100], y: Math.round(y * 100) / 100, h: Math.round((this.jumpY || 0) * 100) / 100 }; this.net.send({ t: 'phLock', ...m }); this.setLock(this.me, m);
     sfx('ph_lock', null, 0.8); this.lockFx(true);
   }
   lockOff(quiet) { const me = this.mine(); if (!me || !me.locked) return; me.locked = false; me.lp = null; this.net.send({ t: 'phLock', on: 0 }); if (!quiet) { sfx('ph_unlock', null, 0.7); this.lockFx(false); } }
   setLock(id, m, quiet) {
     const p = this.players.get(String(id)); if (!p || p.role !== 'hider' || p.found) return;
     p.locked = !!m.on; const ok = Array.isArray(m.p) && m.p.length === 2 && m.p.every(n => typeof n === 'number' && isFinite(n) && Math.abs(n) < 1e4);
-    p.lp = p.locked && ok ? [m.p[0], m.p[1]] : null; p.ly = typeof m.y === 'number' && isFinite(m.y) ? m.y : 0; if (p.locked && !p.lp) p.locked = false;
+    p.lp = p.locked && ok ? [m.p[0], m.p[1]] : null; p.ly = typeof m.y === 'number' && isFinite(m.y) ? m.y : 0; p.lh = p.locked && typeof m.h === 'number' && isFinite(m.h) ? Math.max(0, Math.min(3, m.h)) : 0; if (p.locked && !p.lp) p.locked = false;
     if (quiet) return;
   }
   doTaunt() {
@@ -585,7 +614,7 @@ export class PropHunt {
   syncPuppets() {
     const round = this.inRound();
     for (const r of [...this.roster(), ...[...this.players.values()].filter(p => p.bot)]) { const av = this.avatar(r.id); if (!av) continue; const p = this.players.get(r.id);
-      av.impHidden = !!(round && (!p || p.role === 'spec' || (p.role === 'hider' && (p.kind || p.found)))); av.impBody = false; av.impRed = false; }
+      av.impHidden = !!(round && (!p || p.role === 'spec' || (p.role === 'hider' && (p.kind || p.found)) || (p.role === 'seeker' && this.phase === 'hide'))); av.impBody = false; av.impRed = false; }      // (seekers are off at the range in the hide)
   }
   respawn() {
     const room = this.g.room, s = room.start || { x: 0, z: 0, yaw: 0 }, list = this.roster(), i = Math.max(0, list.findIndex(p => p.id === this.me)), a = (i / Math.max(1, list.length)) * Math.PI * 2;
@@ -594,6 +623,49 @@ export class PropHunt {
     this.teleport(x, z, s.yaw);
   }
   teleport(x, z, yaw) { this.pinAt = null; const P = this.g.player, cam = P.camera.getWorldPosition(new THREE.Vector3()); P.rig.position.x += x - cam.x; P.rig.position.z += z - cam.z; P.head.x = x; P.head.z = z; if (yaw !== undefined && P.flatMode) P.flatYaw = yaw - P.rig.rotation.y; }
+  // ------------------------------------------------------------------ THE PRACTICE RANGE: where the seekers wait while the hiders hide
+  // A shooting range of its own, built under the map (well clear of everything: nothing of the hiders to see), themed on the
+  // place. Pop-up targets made of the map's own props, shot with the toy gun: a ping, a point, down and up again somewhere
+  // else. At the end of the hide the seekers go back to the start. (Bot seekers wait there out of sight.)
+  range(on) {
+    const P = this.g.player; this.inRange = on;
+    if (on) { const R = this.rangeGrp || this.buildRange(); R.visible = true; this.rangeScore = 0; this.rangeShots = 0; this.teleport(R.userData.x, R.userData.z + 5.2, 0); P.rig.position.y = PH.RANGE_Y + (P.floorY || 0); if (P.flatMode) { P.flatYaw = -P.rig.rotation.y; P.flatPitch = -0.05; } for (const tg of R.userData.targets) this.popTarget(tg, Math.random() * 1.2); }
+    else { if (this.rangeGrp) this.rangeGrp.visible = false; P.rig.position.y = P.floorY || 0; this.respawn(); if (this.rangeShots) this.feed(`🎯 PRACTICE: ${this.rangeScore} HIT${this.rangeScore === 1 ? '' : 'S'} OUT OF ${this.rangeShots}`); }
+    this.clockEl.classList.toggle('on', on);
+  }
+  buildRange() {
+    const s = this.g.room.start || { x: 0, z: 0 }, x0 = s.x, z0 = s.z, Y = PH.RANGE_Y, R = new THREE.Group(); R.name = 'ph range'; R.userData = { x: x0, z: z0, targets: [] };
+    const ps = [], W = 7, L = 14, H = 3.2, wall = 0x8a6a4a, ground = { pub: 0x4a4a46, shop: 0x55575c, garden: 0x4f7a3a }[this.place] || 0x555555;
+    B(ps, W, 0.1, L, ground, x0, Y - 0.05, z0); B(ps, W, 0.1, L, 0x2a2a30, x0, Y + H, z0);      // floor, roof
+    for (const sx of [-1, 1]) B(ps, 0.2, H, L, wall, x0 + sx * W / 2, Y + H / 2, z0); B(ps, W, H, 0.2, wall, x0, Y + H / 2, z0 - L / 2); B(ps, W, H, 0.2, wall, x0, Y + H / 2, z0 + L / 2);
+    B(ps, W - 0.4, 1.0, 0.25, 0x3a2a1a, x0, Y + 0.5, z0 + 4.4); B(ps, W - 0.4, 0.06, 0.6, 0x6a4a2a, x0, Y + 1.02, z0 + 4.5);      // the counter at the firing line
+    for (let i = -2; i <= 2; i++) B(ps, 0.05, 0.02, 9, 0xffd400, x0 + i * 1.3, Y + 0.01, z0 - 0.5);      // lane lines
+    for (const [m, mat] of one(ps)) R.add(new THREE.Mesh(m, mat));
+    for (let i = 0; i < 6; i++) { const k = this.kinds[i % this.kinds.length], K = this.K[k], tg = new THREE.Group(), body = new THREE.Group(); for (const [geo, mat] of K.parts) body.add(new THREE.Mesh(geo, mat)); body.scale.setScalar(K.s); body.position.y = K.y0; tg.add(body); tg.userData = { k, up: 0, at: 0, x: 0, z: 0 }; R.add(tg); R.userData.targets.push(tg); }
+    const cv = document.createElement('canvas'); cv.width = 512; cv.height = 128; const c = cv.getContext('2d'); c.fillStyle = '#1b1208'; rr(c, 4, 4, 504, 120, 18); c.fill(); c.lineWidth = 6; c.strokeStyle = '#ffd400'; rr(c, 4, 4, 504, 120, 18); c.stroke();
+    txt(c, { pub: 'THE OYSTERFLEET BACK YARD RANGE', shop: "LIDL'S CAR-PARK RANGE", garden: "LEWIS'S BOTTOM-OF-THE-GARDEN RANGE" }[this.place] || 'PRACTICE RANGE', 256, 50, 30, '#ffd400', 'center', 480); txt(c, '🎯 SHOOT THE TARGETS · THE HIDERS ARE HIDING...', 256, 94, 20, '#fff', 'center', 480);
+    const tex = new THREE.CanvasTexture(cv); tex.colorSpace = THREE.SRGBColorSpace; const sign = new THREE.Sprite(new THREE.SpriteMaterial({ map: tex, transparent: true })); sign.scale.set(4, 1, 1); sign.position.set(x0, Y + 2.5, z0 - L / 2 + 0.3); R.add(sign);
+    this.g.scene.add(R); this.rangeGrp = R; return R;
+  }
+  popTarget(tg, wait) { const u = tg.userData, i = this.rangeGrp.userData.targets.indexOf(tg), R = this.rangeGrp.userData; u.x = R.x + (i - 2.5) * 1.1 + (Math.random() - 0.5) * 0.4; u.z = R.z - 1.5 - Math.random() * 4; u.up = 0; u.down = false; u.at = now() + wait; tg.position.set(u.x, PH.RANGE_Y, u.z); tg.rotation.set(-Math.PI / 2, 0, 0); }
+  rangeUpdate(dt) {
+    const t = now(); for (const tg of this.rangeGrp.userData.targets) { const u = tg.userData; if (u.down) { u.up = Math.max(0, u.up - dt * 5); if (u.up <= 0) this.popTarget(tg, 0.6 + Math.random() * 1.4); } else if (t >= u.at && u.up < 1) u.up = Math.min(1, u.up + dt * 4); tg.rotation.x = -Math.PI / 2 * (1 - u.up); }
+    const left = Math.max(0, Math.ceil(this.endsAt - t)), key = left + '|' + this.rangeScore; if (key !== this.clockKey) { this.clockKey = key; this.clockEl.innerHTML = `<small>🎯 PRACTICE RANGE</small><b>${left}s</b><small>${this.rangeScore} HIT${this.rangeScore === 1 ? '' : 'S'}</small>`; }
+    // (top right, under the corner's buttons and the map)
+    const below = ['mm-mini', 'menu-btn', 'vc-bar', 'chat-btn'].map(id => document.getElementById(id)).filter(e => e && e.offsetParent).map(e => e.getBoundingClientRect().bottom); this.clockEl.style.top = Math.round(Math.max(10, ...below) + 8) + 'px';
+  }
+  rangeShot(ray) {
+    const P = this.g.player; let best = null; for (const tg of this.rangeGrp.userData.targets) { const u = tg.userData; if (u.up < 0.8 || u.down) continue; const K = this.K[u.k], c = new THREE.Vector3(u.x, PH.RANGE_Y + K.h / 2, u.z), along = c.clone().sub(ray.origin).dot(ray.direction); if (along > 0 && ray.distanceSqToPoint(c) < Math.pow(Math.max(0.3, K.hitR), 2) && (!best || along < best.t)) best = { tg, c, t: along }; }
+    const end = best ? best.c : ray.origin.clone().addScaledVector(ray.direction, 12); this.shotFx(this.muzzle(ray), end, !!best, true); this.gunKick[this.me] = 1; sfx('ph_shot', null, 0.85); for (const h of P.hands || []) if (h.handedness === 'right') h.pulse && h.pulse(0.7, 70);
+    this.rangeShots++; if (!best) return false; best.tg.userData.down = true; this.rangeScore++; sfx('ph_ping', best.c, 1); this.burst(best.c, [0xffd400, 0xffffff], 12, 1.6); return true;
+  }
+  doJump() { const me = this.mine(); if (!me || me.role !== 'hider' || me.found || !this.playing() || me.locked || (this.jumpY || 0) > 0.01) return; this.jumpV = PH.JUMP_V; this.jumpY = 0.001; }
+  jumpUpdate(dt, me) {
+    const P = this.g.player, held = !!(me && me.locked && me.role === 'hider' && !me.found); if (!this.jumpY && !this.jumpV) return;
+    if (!me || me.role !== 'hider' || me.found || !this.inRound()) { this.jumpY = 0; this.jumpV = 0; }
+    else if (!held) { this.jumpV -= 9.8 * dt; this.jumpY = Math.max(0, this.jumpY + this.jumpV * dt); if (!this.jumpY) this.jumpV = 0; }      // (locked: frozen up there)
+    P.rig.position.y = (P.floorY || 0) + (this.jumpY || 0);
+  }
   // pinned where you are (a seeker with the blindfold on, a hider locked in, a knackered seeker): walking does nothing
   pin(on) {
     const P = this.g.player; if (!on) { this.pinAt = null; return; } if (!this.pinAt) this.pinAt = { x: P.head.x, z: P.head.z };
@@ -603,10 +675,11 @@ export class PropHunt {
 
   // ------------------------------------------------------------------ seekers: check
   doCheck(ray) {
-    const me = this.mine(); if (!me || me.role !== 'seeker' || this.phase !== 'seek' || this.panel.open) return;
+    const me = this.mine(); if (!me || me.role !== 'seeker' || (this.phase !== 'seek' && !this.inRange) || this.panel.open) return;
     if (me.out > now()) { this.toast('YOU\'RE KNACKERED. HAVE A SIT DOWN'); return; } if (now() < (this.chkCD || 0)) return; this.chkCD = now() + PH.SHOOT_CD;
     if (!ray) ray = this.aimRay(); if (!ray) return;
-    const hit = this.pick(ray, { maxD: PH.SHOOT_R }), P = this.g.player;
+    if (this.inRange) return this.rangeShot(ray);
+    const hit = this.pick(ray, { maxD: PH.SHOOT_R * (this.aiming ? 1.3 : 1) }), P = this.g.player;
     const end = hit ? new THREE.Vector3(hit.x, hit.y, hit.z) : ray.origin.clone().addScaledVector(ray.direction, this.wallT(ray, PH.SHOOT_R));
     const from = this.muzzle(ray), r2 = (v) => [Math.round(v.x * 100) / 100, Math.round(v.y * 100) / 100, Math.round(v.z * 100) / 100];
     this.shotFx(from, end, !!hit, true); this.gunKick[this.me] = 1; sfx('ph_shot', null, 0.85); for (const h of P.hands || []) if (h.handedness === 'right') h.pulse && h.pulse(0.7, 70);
@@ -769,7 +842,7 @@ body.prophunt.flat #ph-ui { display: flex; } #ph-ui .row { display: flex; gap: 1
 #ph-reel.done .rl-line { background: rgba(57,255,20,0.25); border-color: #1d8a0a; animation: rlwin .45s ease-out 2; } #ph-reel.done .rl-got { animation: rlgot .4s cubic-bezier(.2,1.6,.4,1); } @keyframes rlwin { 50% { background: rgba(57,255,20,0.55); } } @keyframes rlgot { from { transform: scale(0.4); opacity: 0; } }
 @media (max-height: 520px) { #ph-reel .rl-box { transform: scale(0.78); } }
 #ph-ui .props { background: #7b2ff7; } #ph-ui .lock { background: #2a6df4; } #ph-ui .lock.on { background: #ff9f1c; animation: phlock 1.2s infinite; } #ph-ui .taunt { background: #e91e63; overflow: hidden; } #ph-ui .become { background: #00b16a; width: 92px; height: 92px; animation: phpulse 0.9s infinite alternate; }
-#ph-ui .check { background: #ff5722; width: 104px; height: 104px; } #ph-ui .watch { background: #37474f; } #ph-ui .start { background: #2e7d32; width: 120px; height: 120px; font-size: 15px; animation: phpulse 0.9s infinite alternate; }
+#ph-ui .check { background: #ff5722; width: 104px; height: 104px; } #ph-ui .aim { background: #455a64; } #ph-ui .aim.on { background: #ffd400; color: #111; text-shadow: none; } #ph-ui .jump { background: #1e88e5; } #ph-ui .flash { background: #f5f5f5; color: #111; text-shadow: none; } #ph-ui .watch { background: #37474f; } #ph-ui .start { background: #2e7d32; width: 120px; height: 120px; font-size: 15px; animation: phpulse 0.9s infinite alternate; }
 #ph-ui .taunt .cdv { position: absolute; inset: 0; border-radius: 50%; background: conic-gradient(rgba(0,0,0,0.62) var(--k, 0%), transparent 0); pointer-events: none; } #ph-ui .taunt .num { position: absolute; font: 900 26px "Arial Black"; }
 #ph-quiet { width: 78px; height: 8px; border-radius: 4px; background: rgba(0,0,0,0.5); border: 2px solid #fff; overflow: hidden; } #ph-quiet u { display: block; height: 100%; width: 0; background: linear-gradient(90deg, #39ff14, #ffd400, #ff3b3b); }
 @keyframes phpulse { from { box-shadow: 0 4px 0 rgba(0,0,0,0.4), 0 0 0 0 rgba(255,255,255,0.6); } to { box-shadow: 0 4px 0 rgba(0,0,0,0.4), 0 0 0 10px rgba(255,255,255,0); } }
@@ -801,6 +874,9 @@ body.prophunt.flat #ph-top { display: flex; }
 #ph-blind b { font-size: clamp(70px, 22vw, 160px); color: #ffd400; line-height: 1; } #ph-blind p { font-size: clamp(14px, 3.6vw, 22px); margin: 8px 18px; } #ph-blind small { font: 700 13px Arial; color: #aaa; }
 #ph-count { position: fixed; left: 50%; top: 20%; transform: translate(-50%, -50%); z-index: 65; font: 900 clamp(90px, 28vw, 200px) "Arial Black"; color: #ffd400; text-shadow: 0 8px 0 rgba(0,0,0,0.5); pointer-events: none; display: none; }
 #ph-count.on { display: block; animation: phcount 1s ease-out forwards; } @keyframes phcount { from { transform: translate(-50%, -50%) scale(1.8); opacity: 0; } 30% { opacity: 1; } 75% { opacity: 0.9; } to { transform: translate(-50%, -50%) scale(0.9); opacity: 0; } }
+#ph-rangeclock { position: fixed; right: max(10px, env(safe-area-inset-right)); top: 64px; z-index: 45; display: none; flex-direction: column; align-items: center; min-width: 96px; padding: 6px 12px; border-radius: 14px; background: rgba(10,12,30,0.86); border: 2px solid #ffd400; color: #fff; font: 900 12px Arial; pointer-events: none; }
+body.prophunt.flat #ph-rangeclock.on { display: flex; } #ph-rangeclock b { font: 900 28px "Arial Black", Arial; color: #ffd400; line-height: 1.05; } #ph-rangeclock small { font: 800 11px Arial; color: #c9d3ff; }
+#ph-white { position: fixed; inset: 0; z-index: 63; background: #fff; opacity: 0; pointer-events: none; }
 #ph-feed { position: fixed; left: max(10px, env(safe-area-inset-left)); top: max(64px, calc(env(safe-area-inset-top) + 58px)); z-index: 44; display: none; flex-direction: column; gap: 4px; pointer-events: none; width: min(300px, 42vw); }
 body.prophunt.flat #ph-feed { display: flex; } #ph-feed div { background: rgba(10,12,30,0.82); border-left: 4px solid #ffd400; border-radius: 8px; padding: 4px 8px; color: #fff; font: 700 12px Arial; animation: phfeed .35s ease-out; } #ph-feed div.old { opacity: 0; transition: opacity 1s; }
 @keyframes phfeed { from { transform: translateX(-30px); opacity: 0; } }
@@ -818,12 +894,14 @@ body.prophunt.flat #ph-feed { display: flex; } #ph-feed div { background: rgba(1
     document.head.appendChild(st); this.style = st;
     const ui = document.createElement('div'); ui.id = 'ph-ui';
     ui.innerHTML = `<div class="row"><button class="watch" hidden><b>👀</b>WATCH<i>V</i></button><button class="swap" hidden><b>🎰</b>SWAP<i>Q</i><span class="sw-n">2</span></button></div>
-<div class="row"><button class="lock" hidden><b>🔓</b>LOCK<i>L</i></button><div style="display:flex;flex-direction:column;gap:4px;align-items:center"><div id="ph-quiet" hidden><u></u></div><button class="taunt" hidden><span class="cdv"></span><b>📯</b>TAUNT<span class="num"></span><i>T</i></button></div></div>
-<div class="row"><button class="become" hidden><b>✨</b>BECOME<i>E</i></button><button class="check" hidden><b>🔫</b>SHOOT<i>F</i></button><button class="start" hidden><b>▶</b>START<i>E</i></button></div>`;
+<div class="row"><button class="lock" hidden><b>🔓</b>LOCK<i>L</i></button><div style="display:flex;flex-direction:column;gap:4px;align-items:center"><div id="ph-quiet" hidden><u></u></div><button class="taunt" hidden><span class="cdv"></span><b>📯</b>TAUNT<span class="num"></span><i>T</i></button></div><button class="flash" hidden><b>💥</b>FLASH<i>G</i></button></div>
+<div class="row"><button class="become" hidden><b>✨</b>BECOME<i>E</i></button><button class="aim" hidden><b>🎯</b>AIM<i>R</i></button><button class="check" hidden><b>🔫</b>SHOOT<i>F</i></button><button class="jump" hidden><b>⤴️</b>JUMP<i>␣</i></button><button class="start" hidden><b>▶</b>START<i>E</i></button></div>`;
     document.body.appendChild(ui); this.ui = ui; document.body.classList.add('prophunt');
-    const Q = (c) => ui.querySelector('.' + c); this.B = { watch: Q('watch'), swap: Q('swap'), lock: Q('lock'), taunt: Q('taunt'), become: Q('become'), check: Q('check'), start: Q('start') }; this.quietEl = ui.querySelector('#ph-quiet');
+    this.clockEl = document.createElement('div'); this.clockEl.id = 'ph-rangeclock'; document.body.appendChild(this.clockEl);
+    this.whiteEl = document.createElement('div'); this.whiteEl.id = 'ph-white'; document.body.appendChild(this.whiteEl);
+    const Q = (c) => ui.querySelector('.' + c); this.B = { watch: Q('watch'), swap: Q('swap'), lock: Q('lock'), taunt: Q('taunt'), become: Q('become'), check: Q('check'), start: Q('start'), flash: Q('flash'), aim: Q('aim'), jump: Q('jump') }; this.quietEl = ui.querySelector('#ph-quiet');
     const tap = (el, f) => el.addEventListener('pointerdown', (e) => { e.stopPropagation(); e.preventDefault(); f(); });
-    tap(this.B.watch, () => this.doWatch()); tap(this.B.swap, () => this.doSwap()); tap(this.B.lock, () => this.toggleLock()); tap(this.B.taunt, () => this.doTaunt());
+    tap(this.B.watch, () => this.doWatch()); tap(this.B.swap, () => this.doSwap()); tap(this.B.lock, () => this.toggleLock()); tap(this.B.taunt, () => this.doTaunt()); tap(this.B.flash, () => this.doFlash()); tap(this.B.aim, () => { this.aiming = !this.aiming; }); tap(this.B.jump, () => this.doJump());
      tap(this.B.check, () => this.doCheck()); tap(this.B.start, () => this.doStart());
     const el = (id, tag = 'div') => { const d = document.createElement(tag); d.id = id; document.body.appendChild(d); return d; };
     this.topEl = el('ph-top'); this.hpEl = el('ph-hp'); this.crossEl = el('ph-cross'); this.cardEl = el('ph-card'); this.splashEl = el('ph-splash'); this.blindEl = el('ph-blind'); this.countEl = el('ph-count');
@@ -831,7 +909,7 @@ body.prophunt.flat #ph-feed { display: flex; } #ph-feed div { background: rgba(1
     // keys on a computer: E become / start, Q props, L lock, T taunt, F check, V watch
     this.onKey = (e) => { if (e.repeat || /input|textarea/i.test(e.target.tagName) || this.panel.open) return; const k = e.key.toLowerCase(), me = this.mine();
       if (k === 'e') { if (this.phase === 'waiting' || this.phase === 'over') this.doStart(); else if (me && me.role === 'seeker') this.doCheck(); }
-      else if (k === 'q') this.doSwap(); else if (k === 'l') this.toggleLock(); else if (k === 't') this.doTaunt(); else if (k === 'f') this.doCheck(); else if (k === 'v') this.doWatch(); else return; e.stopPropagation(); e.preventDefault(); };
+      else if (k === 'q') this.doSwap(); else if (k === 'l') this.toggleLock(); else if (k === 't') this.doTaunt(); else if (k === 'g') this.doFlash(); else if (k === ' ' && me && me.role === 'hider') this.doJump(); else if (k === 'r' && me && me.role === 'seeker') this.aiming = !this.aiming; else if (k === 'f') this.doCheck(); else if (k === 'v') this.doWatch(); else return; e.stopPropagation(); e.preventDefault(); };
     window.addEventListener('keydown', this.onKey, true);
   }
   buildWorldBits() {
@@ -841,6 +919,7 @@ body.prophunt.flat #ph-feed { display: flex; } #ph-feed div { background: rgba(1
     this.zapLine = new THREE.Line(new THREE.BufferGeometry().setFromPoints([new THREE.Vector3(), new THREE.Vector3(0, 0, -1)]), new THREE.LineBasicMaterial({ color: 0xffe066, transparent: true, opacity: 0 })); this.zapLine.frustumCulled = false; this.grp.add(this.zapLine);
     // VR: a seeker's pointer, and the blindfold (a black ball round your head)
     this.laser = new THREE.Line(new THREE.BufferGeometry().setFromPoints([new THREE.Vector3(), new THREE.Vector3(0, 0, -6)]), new THREE.LineBasicMaterial({ color: 0xff7043, transparent: true, opacity: 0.7 })); this.laser.visible = false; this.laser.frustumCulled = false; this.grp.add(this.laser);
+    this.whiteBall = new THREE.Mesh(new THREE.SphereGeometry(0.4, 16, 10), new THREE.MeshBasicMaterial({ color: 0xffffff, side: THREE.BackSide, transparent: true, opacity: 1, depthTest: false, depthWrite: false })); this.whiteBall.renderOrder = 61; this.whiteBall.visible = false; this.grp.add(this.whiteBall);
     this.blindBall = new THREE.Mesh(new THREE.SphereGeometry(0.4, 16, 10), new THREE.MeshBasicMaterial({ color: 0x050505, side: THREE.BackSide, transparent: true, opacity: 0.985, depthTest: false, depthWrite: false })); this.blindBall.renderOrder = 60; this.blindBall.visible = false; this.grp.add(this.blindBall);
   }
   doStart() { if (this.phase !== 'waiting' && this.phase !== 'over') return; if (!this.host) { this.toast('THE HOST STARTS THE GAME'); return; } if (this.lobbyCount() < PH.MIN) { this.toast(`NEED ${PH.MIN}+ PLAYERS TO START`); return; } this.panel.close(true); sfx('ph_airhorn', null, 0.8); this.hostStart(); }
@@ -928,14 +1007,17 @@ body.prophunt.flat #ph-feed { display: flex; } #ph-feed div { background: rgba(1
     const hider = !!(me && me.role === 'hider' && !me.found), seeker = !!(me && me.role === 'seeker'), ghost = !!(me && (me.found || me.role === 'spec') && this.inRound());
     document.body.classList.toggle('ph-hider', hider && this.inRound());
     // the seekers: blindfolded and held at the start while the hiders hide; knackered: sat down
-    const blindNow = seeker && this.phase === 'hide'; if (blindNow !== !!this.blindOn) this.blind(blindNow);
-    if (this.blindOn && xr) this.blindBall.position.copy(P.head);
+    // the seekers wait out the hide at the PRACTICE RANGE (a place of its own, under the map: nothing of the hiders to see)
+    const rangeNow = seeker && !me.found && this.phase === 'hide'; if (rangeNow !== !!this.inRange) this.range(rangeNow); if (this.inRange) this.rangeUpdate(dt, xr); else this.jumpUpdate(dt, me);
+    const blindNow = false;
+    // a flashbang caught: white, fading
+    { const w = Math.max(0, (this.whiteUntil || 0) - t), k = w > 0 ? Math.min(1, w / Math.max(0.5, (this.whiteSecs || 1) * 0.6)) : 0; if (this.whiteK !== k) { this.whiteK = k; this.whiteEl.style.opacity = String(k); this.whiteBall.visible = k > 0 && xr; this.whiteBall.material.opacity = k; } if (k > 0 && xr) this.whiteBall.position.copy(P.head); }
     const locked = hider && me.locked && this.playing(), out = seeker && me.out > t;
-    this.pin(blindNow || locked || out || this.phase === 'roundend');
+    this.pin(blindNow || this.inRange || locked || out || this.phase === 'roundend');
     if (seeker && me.out && me.out <= t && this.flashEl.className === 'out') this.flashEl.className = '';
     P.ghost = !!(me && me.found && this.inRound()); this.ghostEl.classList.toggle('on', ghost);
     // the countdown: the last five seconds of the hide, big numbers for everyone
-    if (this.phase === 'hide') { const left = Math.ceil(this.endsAt - t); if (left <= 5 && left >= 1 && left !== this.countBeep) { this.countBeep = left; sfx('ph_count', null, 0.8); if (!this.blindOn) { this.countEl.textContent = left; this.countEl.className = ''; void this.countEl.offsetWidth; this.countEl.className = 'on'; } } }
+    if (this.phase === 'hide') { const left = Math.ceil(this.endsAt - t); if (left <= 5 && left >= 1 && left !== this.countBeep) { this.countBeep = left; sfx('ph_count', null, 0.8); if (!this.blindOn && !this.inRange) { this.countEl.textContent = left; this.countEl.className = ''; void this.countEl.offsetWidth; this.countEl.className = 'on'; } } }
     if (this.blindOn) { const left = Math.max(0, Math.ceil(this.endsAt - t)); if (this.blindN !== left) { this.blindN = left; const jokes = ['NO PEEKING', 'EYES SHUT', 'HANDS OVER YOUR EYES', 'WE CAN SEE YOU PEEKING', 'COUNT PROPERLY', 'ONE ELEPHANT, TWO ELEPHANT...'];
       this.blindEl.innerHTML = `<div class="eyes">🙈</div><b>${left}</b><p>${jokes[Math.floor(left / 7) % jokes.length]}</p><small>${esc((this.net.name || 'YOU').toUpperCase())}, YOU'RE SEEKING · ${this.hiders().length === 1 ? '1 HIDER IS TURNING INTO SOMETHING' : this.hiders().length + ' HIDERS ARE TURNING INTO THINGS'}...</small>`; } }
     // props: everyone's where they are
@@ -951,6 +1033,9 @@ body.prophunt.flat #ph-feed { display: flex; } #ph-feed div { background: rgba(1
     // decoys being checked wobble
     for (const d of this.decoys) if (d.wob > 0) { d.wob += dt; const k = d.wob > 0.6 ? 0 : Math.sin(d.wob * 40) * 0.12 * (1 - d.wob / 0.6); this.decoyMatrix(d, k); if (d.wob > 0.6) d.wob = 0; }
     this.guns(dt, me, seeker, xr);
+    // AIM: the view closes in (a phone or computer; never in a headset)
+    { const cam = this.g.camera, want = !!(this.aiming && seeker && !xr && (this.phase === 'seek' || this.inRange)); if (!want && this.aiming && !seeker) this.aiming = false;
+      if (want && this.fov0 == null) { this.fov0 = cam.fov; cam.fov = this.fov0 * 0.62; cam.updateProjectionMatrix(); } else if (!want && this.fov0 != null) { cam.fov = this.fov0; this.fov0 = null; cam.updateProjectionMatrix(); } }
     if (this.runUntil && (t >= this.runUntil || !hider || !this.playing())) { this.runUntil = 0; P.speedMul = 1; }
     this.mapTick(me, seeker, xr);
     if (xr) this.vrInput(P, me); else { this.drawHud(me, hider, seeker, ghost); if (P.wrist && P.flatMode) P.wrist.visible = false; }
@@ -973,13 +1058,14 @@ body.prophunt.flat #ph-feed { display: flex; } #ph-feed div { background: rgba(1
   // where a hider's prop goes: on the floor under them, turned the way they look (locked: where they locked it)
   placeProp(pr, p, dt) {
     const P = this.g.player; let x, z, yaw;
-    if (p.locked && p.lp) { x = p.lp[0]; z = p.lp[1]; yaw = p.ly || 0; }
-    else if (p.id === this.me) { x = P.head.x; z = P.head.z; yaw = Math.atan2(-P.fwd.x, -P.fwd.z); }
+    let lift = 0;
+    if (p.locked && p.lp) { x = p.lp[0]; z = p.lp[1]; yaw = p.ly || 0; lift = p.lh || 0; }
+    else if (p.id === this.me) { x = P.head.x; z = P.head.z; yaw = Math.atan2(-P.fwd.x, -P.fwd.z); lift = this.jumpY || 0; }
     else if (p.bot) { const v = this.bots.posOf(p.id, _v); if (!v) return; x = v.x; z = v.z; yaw = this.bots.yawOf(p.id); }
-    else { const np = this.net.players.get(p.id); if (!np || !np.pose || !Array.isArray(np.pose.h)) return; x = np.pose.h[0]; z = np.pose.h[2]; yaw = Array.isArray(np.pose.q) ? yawOfQ(_q.set(...np.pose.q)) : pr.yaw; }
+    else { const np = this.net.players.get(p.id); if (!np || !np.pose || !Array.isArray(np.pose.h)) return; x = np.pose.h[0]; z = np.pose.h[2]; yaw = Array.isArray(np.pose.q) ? yawOfQ(_q.set(...np.pose.q)) : pr.yaw; lift = Math.max(0, np.pose.h[1] - this.floor(x, z) - 1.62 * (np.pose.s || 1)); }      // (in the air: a jump)
     if (!isFinite(x) || !isFinite(z) || !isFinite(yaw)) return;
     const k = 1 - Math.exp(-dt * (p.id === this.me ? 30 : 12)), was = pr.pos.clone(); if (Math.hypot(pr.pos.x - x, pr.pos.z - z) > 3) pr.pos.set(x, 0, z); else { pr.pos.x += (x - pr.pos.x) * k; pr.pos.z += (z - pr.pos.z) * k; }
-    pr.pos.y = this.floor(pr.pos.x, pr.pos.z); let dy = yaw - pr.yaw; while (dy > Math.PI) dy -= Math.PI * 2; while (dy < -Math.PI) dy += Math.PI * 2; pr.yaw += dy * Math.min(1, k * 1.3);
+    pr.pos.y = this.floor(pr.pos.x, pr.pos.z) + lift; let dy = yaw - pr.yaw; while (dy > Math.PI) dy -= Math.PI * 2; while (dy < -Math.PI) dy += Math.PI * 2; pr.yaw += dy * Math.min(1, k * 1.3);
     pr.speed = pr.speed === undefined ? 0 : pr.speed + (Math.hypot(pr.pos.x - was.x, pr.pos.z - was.z) / Math.max(dt, 1e-3) - pr.speed) * Math.min(1, dt * 8);
   }
   animProp(pr, dt, id) {
@@ -1009,7 +1095,8 @@ body.prophunt.flat #ph-feed { display: flex; } #ph-feed div { background: rgba(1
     B.start.hidden = !(lobby && this.host && this.phase === 'waiting'); B.start.classList.toggle('off', this.lobbyCount() < PH.MIN);
     B.swap.hidden = !(hider && play); if (hider && play) { const n = this.swapsLeft ?? 0; B.swap.classList.toggle('off', n <= 0 || !!this.reelOn); const sn = B.swap.querySelector('.sw-n'); if (sn.textContent !== String(n)) { sn.textContent = n; sn.classList.remove('pop'); void sn.offsetWidth; sn.classList.add('pop'); } sn.classList.toggle('zero', n <= 0); } B.lock.hidden = !(hider && play); B.taunt.hidden = !(hider && play); this.quietEl.hidden = !(hider && this.phase === 'seek');
     B.become.hidden = true;      // (no picking what you are any more: you're dealt one, and can SWAP it twice)
-    B.check.hidden = !(seeker && this.phase === 'seek'); B.watch.hidden = !(ghost && this.phase === 'seek');
+    B.flash.hidden = !(hider && this.phase === 'seek'); B.flash.classList.toggle('off', !!this.flashUsed); B.flash.childNodes[1].textContent = this.flashUsed ? 'USED' : 'FLASH';
+    B.check.hidden = !(seeker && (this.phase === 'seek' || this.inRange)); B.aim.hidden = B.check.hidden; B.aim.classList.toggle('on', !!this.aiming); B.jump.hidden = !(hider && play); B.jump.classList.toggle('off', !!(me && me.locked)); B.watch.hidden = !(ghost && this.phase === 'seek');
     if (hider && play) { B.lock.classList.toggle('on', !!me.locked); B.lock.classList.toggle('off', !me.kind); B.lock.querySelector('b').textContent = me.locked ? '🔒' : '🔓'; B.lock.childNodes[1].textContent = me.locked ? 'LOCKED' : 'LOCK';
       const cd = Math.max(0, (this.tauntCD || 0) - t); B.taunt.style.setProperty('--k', Math.round(cd / PH.TAUNT_CD * 100) + '%'); B.taunt.querySelector('.num').textContent = cd > 0 ? Math.ceil(cd) : ''; B.taunt.classList.toggle('off', !me.kind);
       const q = Math.min(1, (t - (this.lastTaunt || t)) / PH.QUIET_T); this.quietEl.firstChild.style.width = (q * 100) + '%'; }
@@ -1033,13 +1120,13 @@ body.prophunt.flat #ph-feed { display: flex; } #ph-feed div { background: rgba(1
   vrInput(P, me) {
     const pad = (hand) => { const h = (P.hands || []).find(h => h.source && h.handedness === hand); return h && h.source.gamepad; }, R = pad('right'), L = pad('left');
     const press = (key, gp, i) => { const on = !!(gp && gp.buttons[i] && gp.buttons[i].pressed), was = this.btnWas[key]; this.btnWas[key] = on; return on && !was; };
-    const a = press('a', R, 4), b = press('b', R, 5), x = press('x', L, 4), y = press('y', L, 5), trig = press('trig', R, 0);
+    const a = press('a', R, 4), b = press('b', R, 5), x = press('x', L, 4), y = press('y', L, 5), trig = press('trig', R, 0), lt = press('lt', L, 0);
     if (this.panel.open) return;
     if (this.phase === 'waiting' && a) return this.doStart();
     if (!me || !this.playing()) return;
     if (me.role === 'seeker') { if (trig || a) this.doCheck(); return; }
     if (me.found || me.role === 'spec') { if (a) this.doWatch(); return; }
-    if (a || y) this.doSwap(); if (b) this.toggleLock(); if (x) this.doTaunt();
+    if (a || y) this.doSwap(); if (b) this.toggleLock(); if (x) this.doTaunt(); if (lt) this.doFlash(); if (press('lg', L, 1)) this.doJump();      // (the left trigger: FLASHBANG; the left grip: JUMP)
   }
   // VR: your wrist shows the round (main.js passes the wrist's picture here)
   drawWrist(g, w, h) {
@@ -1077,11 +1164,11 @@ body.prophunt.flat #ph-feed { display: flex; } #ph-feed div { background: rgba(1
   dispose() {
     if (this.map) { this.map.dispose(); this.map = null; }
     clearTimeout(this.dealT); clearTimeout(this.reelT1); clearTimeout(this.reelT2); if (this.reelEl) { this.reelEl.remove(); this.reelEl = null; }
-    const g = this.g; this.blind(false); this.panel.close(true); this.panel.wrap.remove(); g.scene.remove(this.panel.mesh, this.panel.dot); g.scene.remove(this.grp);
+    const g = this.g; this.blind(false); if (this.fov0 != null) { g.camera.fov = this.fov0; g.camera.updateProjectionMatrix(); } if (this.jumpY) g.player.rig.position.y = g.player.floorY || 0; if (this.inRange) g.player.rig.position.y = g.player.floorY || 0; if (this.rangeGrp) g.scene.remove(this.rangeGrp); this.panel.close(true); this.panel.wrap.remove(); g.scene.remove(this.panel.mesh, this.panel.dot); g.scene.remove(this.grp);
     for (const id of [...this.props.keys()]) this.dropProp(id); this.bots.dispose();
     if (this.vGun) this.vGun.parent && this.vGun.parent.remove(this.vGun); if (this.vrGun && this.vrGun.parent) this.vrGun.parent.remove(this.vrGun); if (g.player.flatGrip && this.gunHidGrip) g.player.flatGrip.visible = true;
     for (const [id] of this.rGuns) { const np = this.net.players.get(id); if (np && np.avatar) np.avatar.gunArm = false; } this.rGuns.clear();
-    for (const el of [this.hpEl, this.ui, this.style, this.topEl, this.crossEl, this.cardEl, this.splashEl, this.blindEl, this.countEl, this.feedEl, this.popEl, this.foundEl, this.flashEl, this.ghostEl, this.lockEl]) el && el.remove();
+    for (const el of [this.hpEl, this.ui, this.style, this.topEl, this.crossEl, this.cardEl, this.splashEl, this.blindEl, this.countEl, this.feedEl, this.popEl, this.foundEl, this.flashEl, this.ghostEl, this.lockEl, this.clockEl, this.whiteEl]) el && el.remove();
     document.body.classList.remove('prophunt', 'ph-hider'); if (this.runUntil) { this.runUntil = 0; g.player.speedMul = 1; } window.removeEventListener('keydown', this.onKey, true);
     for (const k in this.handlers) delete this.net.on[k]; this.net.on.leave = this.leaveWas;
     const mp = g.mp; mp.noPunch = false; mp.chatGate = null; mp.chatRecvGate = null; mp.emoteGate = null; g.player.noGrab = false; g.player.ghost = false;
