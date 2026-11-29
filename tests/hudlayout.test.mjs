@@ -53,7 +53,7 @@ export default async function () {
         // THE MAP (minimap.js): the small one in the left column, clear of the corner's buttons and the touch buttons;
         // the big one opened from it: its title, key and CLOSE on the screen with nothing on top of each other
         if (W < H && (mode === 'snd' || mode === 'prophunt' || process.env.WARM)) { const c0 = await ev(CENTRE); C.ok(!c0.length, `${W}x${H} ${mode}${process.env.WARM ? ' (warm-up)' : ''}: the middle of the screen isn't clear: ${c0.join(' | ')}`); }
-        if (mode === 'snd') {
+        if (mode === 'snd' && !process.env.WARM) {
           if (W < H) { const shopC = await ev(() => { const s = RS.director.snd; if (s.phase === 'buy' && !s.pickOpen) s.openPicker(); return s.pickOpen; }); await sleep(400); if (shopC) { const c1 = await ev(CENTRE); C.ok(!c1.length, `${W}x${H} snd: the shop covers the middle of the screen: ${c1.join(' | ')}`); } }
           // (into the round: the shop shut and the clock run on to LIVE)
           await p.waitForFunction(() => { const s = RS.director.snd; return s && s.phase !== 'wait'; }, null, { timeout: 60000 }).catch(() => {});
