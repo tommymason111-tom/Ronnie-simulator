@@ -147,8 +147,9 @@ export default async function () {
         // AUTO (this browser's detected tier), a 60Hz screen: 58fps is fine, 40fps steps down once, then waits 10s
         Q.setChoice('auto'); Q.setHz(60); Q.resetWatch();
         const t0 = Q.state.tier; out.start = t0;
+        const kinds = () => { for (let i = 0; i < 40; i++) Q.frame(1 / 30); return JSON.stringify(Q.chars().map(c => c.levels.map(l => l.kind))); }; out.geo0 = kinds();
         out.ok58 = run(8, 17.2).tier; out.slow = run(4, 25).tier; out.drops1 = Q.state.drops; out.toast = Q.state.toast;
-        out.cooling = run(6, 25).tier; out.drops2 = Q.state.drops; out.after = run(10, 25).tier; out.drops3 = Q.state.drops;
+        out.cooling = run(6, 25).tier; out.drops2 = Q.state.drops; out.after = run(10, 25).tier; out.drops3 = Q.state.drops; out.geo2 = kinds();
         // busy (paused, a cut scene, the receipt): never
         Q.setChoice('auto'); Q.resetWatch(); const d0 = Q.state.drops; run(20, 30, true); out.busyDrops = Q.state.drops - d0;
         // a 72Hz screen / the Quest: 60fps is too slow there
@@ -162,6 +163,7 @@ export default async function () {
       c.ok(w.slow === order[i0 + 1] && w.drops1 === 1 && /lowered to/i.test(w.toast), `slow frames on AUTO step down one (${w.start} -> ${w.slow}, ${w.drops1}, "${w.toast}")`);
       c.ok(w.cooling === w.slow && w.drops2 === 1, `no second step within 10s (${w.cooling}, ${w.drops2})`);
       c.ok(w.drops3 === 2 && w.after === order[i0 + 2], `still slow after 10s: one more step (${w.after}, ${w.drops3})`);
+      c.ok(w.geo0 === w.geo2 && w.geo0 !== '[]', `AUTO's step down kept everyone's model detail (only resolution and shadows drop): ${w.geo0} -> ${w.geo2}`);
       c.ok(w.busyDrops === 0, `never while busy (${w.busyDrops})`);
       c.ok(w.q72 === 1, `on a 72Hz screen 60fps steps down (${w.q72})`);
       c.ok(w.manual === 'high' && w.manualDrops === 0, `a manual choice is never changed (${w.manual}, ${w.manualDrops})`);

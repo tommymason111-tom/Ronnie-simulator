@@ -100,8 +100,10 @@ export default async function () {
 async function maps(b, place, C) {
   const p = await soloGame(b, { place, width: 640, height: 400, mobile: false });
   try {
-    const r = await ev(p, () => {
-      const s = T.s(), nav = RS.room.nav, M = s.M, out = { bad: [], paths: {} };
+    const r = await ev(p, async () => {
+      const s = T.s(), nav = RS.room.nav, M = s.M, out = { bad: [], paths: {} }, cp = await import('./js/levels/carpark.js');
+      { const sp = s.roundMsg.sp[s.me], h = RS.player.head; out.atStart = Math.hypot(h.x - sp[0], h.z - sp[1]) < 1.5 ? true : [+h.x.toFixed(2), +h.z.toFixed(2), sp]; }      // (me at my spot, not the level's own start: the pub door)
+      if (RS.room.placeId === 'pub') out.attOut = s.roundMsg.list.filter(e => e[3] === s.att).map(e => s.roundMsg.sp[e[0]]).filter(v => !cp.inCarPark(v[0], v[1]) || RS.room.indoors(v[0], v[1]));
       const free = (x, z) => { const k = nav.nearestFree(x, z), c = nav.center(k); return Math.hypot(c.x - x, c.y - z) < 0.5; };
       for (const k of ['att', 'def', 'A', 'B']) if (!free(M[k][0], M[k][1])) out.bad.push(k + ' is off the floor');
       for (const a of ['att', 'def']) for (const L of ['A', 'B']) { const pa = nav.path(M[a][0], M[a][1], M[L][0], M[L][1]); out.paths[a + L] = !!pa; }
@@ -112,6 +114,8 @@ async function maps(b, place, C) {
     C.ok(!r.bad.length, `${place}: ${r.bad.join(', ')}`);
     C.ok(Object.values(r.paths).every(Boolean), `${place}: no path between a spawn and a site: ${JSON.stringify(r.paths)}`);
     C.ok(r.pk >= 10 && r.pkBad === 0 && r.kinds >= 6, `${place}: pick-ups: ${r.pk} laid, ${r.pkBad} off the floor or out of reach, ${r.kinds} kinds`);
+    C.ok(r.atStart === true, `${place}: I didn't start at my team's spot: ${JSON.stringify(r.atStart)}`);
+    if (place === 'pub') C.ok(r.attOut && !r.attOut.length, `pub: attackers not out in the car park: ${JSON.stringify(r.attOut)}`);
     C.ok(!r.spawnsBad.length, `${place}: spawns off the floor: ${r.spawnsBad.join(', ')}`);
     C.ok(r.teams.length === r.size * 2 && (r.teams.match(/R/g) || []).length === r.size, `${place}: solo teams aren't full (${r.size} a side): ${r.teams}`);
     C.ok(r.props === 2, `${place}: the bomb sites haven't both got their props: ${r.props}`);
@@ -348,13 +352,23 @@ async function solo(b, C) {
     { const t = await textProblems(p, '#sd-pick'), bt = await btnProblems(p, '#sd-pick');
       C.ok(!t.length, `phone: the shop's text: ${JSON.stringify(t.slice(0, 3))}`); C.ok(!bt.length, `phone: the shop's buttons: ${JSON.stringify(bt.slice(0, 3))}`); }
     if (process.env.SHOTS) await p.screenshot({ path: process.env.SHOTS + '/snd-shop-phone.png' });
-    const buy = await ev(p, () => { const s = T.s(), card = (g) => document.querySelector(`#sd-pick .card[data-g="${g}"]`), out = {}, buyG = (g) => { card(g).click(); T.step(0.05); out.det = out.det || { on: document.getElementById('sd-pick').classList.contains('det'), bars: document.querySelectorAll('#sd-pick .dv .st s').length, ty: card(g).querySelector('.ty') && card(g).querySelector('.ty').textContent }; document.querySelector('#sd-pick .dv .buy').click(); };
+    const buy = await ev(p, () => { const s = T.s(), el = document.getElementById('sd-pick'), card = (g) => { if (!s.pickOpen) s.openPicker(); return document.querySelector(`#sd-pick .card[data-g="${g}"]`); }, out = { shut: [] }, buyG = (g) => { card(g).click(); T.step(0.05); out.det = out.det || { on: el.classList.contains('det'), bars: document.querySelectorAll('#sd-pick .dv .st s').length, ty: card(g).querySelector('.ty') && card(g).querySelector('.ty').textContent };
+        // (the turning gun: drawn inside its own box, the box under the top card, never over it)
+        if (!out.pv) { const Th = RS.THREE, v = el.querySelector('.view').getBoundingClientRect(), hd = el.querySelector('.hd').getBoundingClientRect(), cam = s.g.camera, cv = RS.renderer.domElement.getBoundingClientRect(); cam.updateMatrixWorld(true); const bx = new Th.Box3().setFromObject(s.pv.gun); let x0 = 1e9, y0 = 1e9, x1 = -1e9, y1 = -1e9;
+          for (let k = 0; k < 8; k++) { const q = new Th.Vector3(k & 1 ? bx.max.x : bx.min.x, k & 2 ? bx.max.y : bx.min.y, k & 4 ? bx.max.z : bx.min.z).project(cam), sx = cv.left + (q.x + 1) / 2 * cv.width, sy = cv.top + (1 - q.y) / 2 * cv.height; x0 = Math.min(x0, sx); x1 = Math.max(x1, sx); y0 = Math.min(y0, sy); y1 = Math.max(y1, sy); }
+          out.pv = { gun: [x0, y0, x1, y1].map(Math.round), view: [v.left, v.top, v.right, v.bottom].map(Math.round), hdBottom: Math.round(hd.bottom), inside: x0 >= v.left - 2 && x1 <= v.right + 2 && y0 >= v.top - 2 && y1 <= v.bottom + 2, clear: v.top >= hd.bottom - 1 && v.height > 40, seen: s.pv.g.visible }; }
+        document.querySelector('#sd-pick .dv .buy').click(); out.shut.push(!el.classList.contains('on') && !s.pickOpen); out.pop = out.pop || document.getElementById('sd-pop').textContent; };
       buyG('sausage'); T.step(0.1); out.dear = { gun: s.my.gun, pr: card('sausage').querySelector('.pr').textContent };
       buyG('cheese'); T.step(0.1); out.cheese = { gun: s.my.gun, mag: s.my.mag, reserve: s.my.reserve, cur: card('cheese').classList.contains('cur') };
       buyG('beans'); T.step(0.1); out.beans = { gun: s.my.gun };
-      buyG('mustard'); T.step(0.1); out.brown = { S: s.my.slots.S.g, hud: document.querySelector('#sd-pick .hd .cash').textContent };
-      document.querySelector('#sd-pick .dv .back').click(); out.back = !document.getElementById('sd-pick').classList.contains('det'); document.querySelector('#sd-pick .go').click(); T.step(0.1); out.closed = !document.getElementById('sd-pick').classList.contains('on'); out.shopBtn = !document.querySelector('#sd-ui .guns').hidden;
-      T.press('#sd-ui .guns'); out.reopen = document.getElementById('sd-pick').classList.contains('on'); T.rich(); buyG('monstor'); T.step(0.1); out.monstor = { gun: s.my.gun, mag: s.my.mag }; s.closePicker(); return out; });
+      buyG('mustard'); T.step(0.1); card('mustard'); out.brown = { S: s.my.slots.S.g, hud: document.querySelector('#sd-pick .hd .cash').textContent };
+      card('mustard').click(); document.querySelector('#sd-pick .dv .back').click(); out.back = !el.classList.contains('det'); document.querySelector('#sd-pick .go').click(); T.step(0.1); out.closed = !el.classList.contains('on'); out.shopBtn = !document.querySelector('#sd-ui .guns').hidden;
+      T.press('#sd-ui .guns'); out.reopen = el.classList.contains('on'); T.rich(); buyG('monstor'); T.step(0.1); out.monstor = { gun: s.my.gun, mag: s.my.mag }; s.closePicker(); return out; });
+    { const sp = await ev(p, () => { const P = RS.player, b = document.getElementById('btn-sprint'); P.sprint = true; T.step(0.05); const on = b.textContent; P.sprint = false; T.step(0.05); return [on, b.textContent]; });
+      C.ok(/SPRINTING/.test(sp[0]) && !/SPRINTING/.test(sp[1]), `solo: the SPRINT button doesn't follow the player's sprint: ${JSON.stringify(sp)}`); }
+    C.ok(buy.shut.length === 5 && buy.shut.every(Boolean), `solo: TAKE IT / EQUIP didn't close the whole shop: ${JSON.stringify(buy.shut)}`);
+    C.ok(buy.pv && buy.pv.seen && buy.pv.inside && buy.pv.clear, `solo: the turning gun isn't inside its own box under the top card: ${JSON.stringify(buy.pv)}`);
+    C.ok(!/£/.test(buy.pop || ''), `solo: the gun's pop still shows a price: ${buy.pop}`);
     C.ok(buy.dear.gun === 'sausage' && !/£/.test(buy.dear.pr), `solo: the sniper wasn't free to take (every gun's free now): ${JSON.stringify(buy.dear)}`);
     C.ok(buy.cheese.gun === 'cheese' && buy.cheese.mag === 30 && buy.cheese.reserve === 120 && buy.cheese.cur, `solo: taking the SMG: ${JSON.stringify(buy.cheese)}`);
     C.ok(buy.beans.gun === 'beans', `solo: swapping it for the shotgun: ${JSON.stringify(buy.beans)}`);
@@ -474,7 +488,8 @@ async function solo(b, C) {
     C.ok(boom.st === 'boom' && boom.phase === 'post' && boom.win === boom.mine && boom.why === 'boom' && boom.dead, `solo: the bomb going off: ${JSON.stringify(boom)}`);
     C.ok(/MVP/.test(boom.splash) && !/£/.test(boom.splash), `solo: the round win's money and MVP: ${JSON.stringify(boom)}`);
     // ---- round 2: the shop again (I went down: my guns are gone); this time I defend: a bot carries, it's dropped, a bot plants, I defuse
-    const r2 = await ev(p, () => { const s = T.s(); T.step(8, 1 / 10); return { phase: s.phase, round: s.round, pick: document.getElementById('sd-pick').classList.contains('on'), alive: s.mine().alive, hp: s.mine().hp, P: s.my.slots.P && s.my.slots.P.g, gun: s.my.gun, cash: s.cash[s.me] }; });
+    const r2 = await ev(p, () => { const s = T.s(); RS.player.sprint = true; T.step(0.1); const sprBefore = document.getElementById('btn-sprint').textContent; T.step(8, 1 / 10); return { sprBefore, spr: RS.player.sprint, sprBtn: document.getElementById('btn-sprint').textContent, phase: s.phase, round: s.round, pick: document.getElementById('sd-pick').classList.contains('on'), alive: s.mine().alive, hp: s.mine().hp, P: s.my.slots.P && s.my.slots.P.g, gun: s.my.gun, cash: s.cash[s.me] }; });
+    C.ok(/SPRINTING/.test(r2.sprBefore) && !r2.spr && !/SPRINTING/.test(r2.sprBtn), `solo: a sprint carried into the next round (player or SPRINT button): ${JSON.stringify([r2.sprBefore, r2.spr, r2.sprBtn])}`);
     C.ok(r2.round === 2 && r2.phase === 'buy' && r2.pick && r2.alive && r2.hp === 150, `solo: round 2 didn't start with everyone back and the shop open: ${JSON.stringify(r2)}`);
     C.ok(!r2.P && r2.gun === 'ketchup', `solo: going down didn't lose me my guns: ${JSON.stringify(r2)}`);
     if (process.env.SHOTS) await p.screenshot({ path: process.env.SHOTS + '/snd-shop2-phone.png' });

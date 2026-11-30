@@ -482,7 +482,7 @@ export class SearchDestroy {
     if (m.no) { sfx('sd_nocash', null, 0.8); this.toast('NOT ENOUGH DINNER MONEY'); return; }
     const was = { P: this.my.slots.P && this.my.slots.P.g, S: this.my.slots.S && this.my.slots.S.g };
     if (m.k === 'P' || m.k === 'S') { const G = GUN[m.k === 'P' ? P : S]; if (G) { this.giveGun(G.id, G.mag, Math.ceil(G.reserve / 2)); sfx('sd_grab', null, 0.9); this.pop(`${G.icon} PICKED UP THE ${G.name}`, G.col); } }
-    else { this.setLoadout(P, S); const nw = P && P !== was.P ? P : S !== was.S ? S : null; if (nw) { const G = GUN[nw]; this.switchTo(G.slot, true); this.my.drawEnd = this.clock + G.draw; sfx('sd_buy', null, 0.9); this.pop(`${G.icon} ${G.name} · ${money(G.cost)}`, G.col); (this.boughtNow || (this.boughtNow = {}))[G.slot] = { g: G.id, cost: G.cost }; track('sdBuys'); try { if (G.slot === 'P') localStorage.setItem('rs_sd_gun', G.id); } catch (e) {} } }
+    else { this.setLoadout(P, S); const nw = P && P !== was.P ? P : S !== was.S ? S : null; if (nw) { const G = GUN[nw]; this.switchTo(G.slot, true); this.my.drawEnd = this.clock + G.draw; sfx('sd_buy', null, 0.9); this.pop(`${G.icon} ${G.name}${G.cost ? ' · ' + money(G.cost) : ''}`, G.col); (this.boughtNow || (this.boughtNow = {}))[G.slot] = { g: G.id, cost: G.cost }; track('sdBuys'); try { if (G.slot === 'P') localStorage.setItem('rs_sd_gun', G.id); } catch (e) {} } }
     F.gun = this.my.gun; this.net.send({ t: 'sdGun', g: this.my.gun }); this.shopRefresh && this.shopRefresh();
   }
   // a gun on the floor, or gone from it
@@ -515,15 +515,19 @@ export class SearchDestroy {
     // (last round's dead get up)
     for (const [id] of this.F) { const av = this.avatar(id); if (av && av.down > 1e5) av.down = 0.001; }
     // me: back to my spawn with what I'm carrying (full), my perks gone
-    const me = this.mine(); this.my.perks = {}; this.my.ads = false; this.my.adsK = 0; this.cancelReload(); this.my.firing = false; this.my.picked = false; this.my.act = null; this.my.burst = 0; this.my.cyc = null; this.my.crouch = false; this.g.player.ghost = false; this.spect = null;
+    const me = this.mine(); this.my.perks = {}; this.my.ads = false; this.my.adsK = 0; this.cancelReload(); this.my.firing = false; this.my.picked = false; this.my.act = null; this.my.burst = 0; this.my.cyc = null; this.my.crouch = false; this.g.player.ghost = false; this.g.player.sprint = false; this.spect = null;
     if (me) { const sp = m.sp && Array.isArray(m.sp[this.me]) ? m.sp[this.me] : null; if (sp && finite(...sp)) this.respawnAt(sp[0], sp[1], sp[2]); this.setLoadout(me.load.P, me.load.S, true); me.gun = this.my.gun; if (!late) this.openPicker(); this.net.send({ t: 'sdGun', g: this.my.gun });
-      if (!this.introShown) { this.introShown = true; this.g.showBanner('SEARCH & DESTROY', 'PLANT IT. DEFUSE IT. NO RESPAWNS'); }
+      if (!this.introShown) { this.introShown = true; if (this.pickOpen) this.introDue = true; else this.introBanner(); }      // (not under the shop: when it closes, sndui.js)
       if (me.moved && !late) this.toast(`🔁 TEAMS EVENED UP: YOU'RE ON ${TEAMS[me.team].short} NOW`); }
     if (m.sp && typeof m.sp === 'object') for (const [id, f] of this.F) if (f.bot && Array.isArray(m.sp[id]) && finite(...m.sp[id])) { const s = m.sp[id], bp = this.botPose.get(id) || {}; Object.assign(bp, { x: s[0], z: s[1], tx: s[0], tz: s[1], yaw: s[2], tyaw: s[2], pitch: 0, fl: 0 }); this.botPose.set(id, bp); }
     this.updateSpeed(); this.lowSnd = 0;
     if (!late) this.roundSplash(m);
     this.feed(`🔔 ROUND ${this.round} · FIRST TO ${this.win}`);
   }
+  // where I start this round: the round's own spot for me if it's begun (the same as everyone else's game has me), else my team's
+  toStart() { const sp = this.roundMsg && this.roundMsg.sp && this.roundMsg.sp[this.me], me = this.mine();
+    if (Array.isArray(sp) && finite(...sp)) this.respawnAt(sp[0], sp[1], sp[2]); else { const b = this.M[me && me.team !== this.att ? 'def' : 'att']; this.respawnAt(b[0], b[1]); } }
+  introBanner() { this.introDue = false; this.g.showBanner('SEARCH & DESTROY', 'PLANT IT. DEFUSE IT. NO RESPAWNS'); }
   goLive() {
     this.closePicker(); const me = this.mine(), att = me && me.team === this.att;
     sfx('sd_go', null, 1); this.splash(att ? '#ff9f1c' : '#4fc3ff', att ? `<p>${this.bomb.id === this.me ? '💣 YOU\'VE GOT THE VINDALOO' : 'ATTACK'}</p><h1>GO GO GO!</h1><p>${this.bomb.id === this.me ? 'Get it to site A or B and hold PLANT' : 'Get the Vindaloo planted at A or B'}</p>` : '<p>DEFEND</p><h1>HOLD THEM OFF!</h1><p>Guard A and B. If it\'s planted: DEFUSE it</p>', 1800);

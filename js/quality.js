@@ -51,6 +51,9 @@ const S = {
 };
 const autoTier = () => S.dropped || DETECTED;
 const want = () => (S.choice === 'auto' ? autoTier() : S.choice);
+// the people's models: AUTO's own step down never makes them lighter (the owner's rule: no faceted faces to save frames;
+// the step down takes the resolution, shadows and casters instead). A tier picked by hand changes them as it always did.
+const geoTier = () => (S.choice === 'auto' && S.dropped ? DETECTED : S.live);
 S.live = S.build = want();
 export const quality = {
   get tier() { return S.live; }, get buildTier() { return S.build; }, get choice() { return S.choice; }, detected: DETECTED,
@@ -79,7 +82,7 @@ const RAGS = new Set(), TIMES = { sub: 0, dec: 0, detail: 0 };
 export function charGeo(rag, geo) {
   const q = rag.qlod = { base: geo, sub: null, dec: new Map(), levels: null, cur: 0, tier: null };
   if (S.build === 'ultra') { const t0 = performance.now(); try { q.sub = subdividePN(geo); } catch (e) { console.warn('quality: smoothing', e); } TIMES.sub += performance.now() - t0; }
-  setLevels(rag, S.live);
+  setLevels(rag, geoTier());
   RAGS.add(rag);
   return q.levels[0].geo;
 }
@@ -105,7 +108,7 @@ function updateLods(camPos) {
   for (const rag of RAGS) {
     const q = rag.qlod;
     if (!rag.group.parent || !q) { RAGS.delete(rag); if (q) for (const g of [q.base, q.sub, ...q.dec.values()]) if (g) { g.userData.keep = false; g.dispose(); } continue; }      // (gone: let its shapes go)
-    if (q.tier !== S.live && !q.pending) continue;
+    if (q.tier !== geoTier() && !q.pending) continue;
     if (!rag.mesh || q.levels.length < 2) continue;
     const pb = rag.parts && rag.parts.pelvis && rag.parts.pelvis.body; if (!pb) continue;
     const d = Math.hypot(pb.position.x - camPos.x, pb.position.y - camPos.y, pb.position.z - camPos.z) / Math.max(0.6, (rag.height || 1.75) / 1.75);
@@ -118,7 +121,7 @@ function updateLods(camPos) {
 // a tier change mid-game: each person's levels remade, one person at a time (a lighter model takes a few ms to make)
 let relevel = [];
 function queueRelevel() { relevel = [...RAGS]; }
-function relevelStep() { const rag = relevel.shift(); if (rag && rag.qlod && rag.group.parent) setLevels(rag, S.live); }
+function relevelStep() { const rag = relevel.shift(); if (rag && rag.qlod && rag.group.parent && rag.qlod.tier !== geoTier()) setLevels(rag, geoTier()); }
 
 // ULTRA: every triangle split in four, the new corners lifted onto the curved surface the corners' normals describe
 // (curved "PN" triangles), so outlines, heads, hands and fingers are rounder. Everything else on a new corner is the
