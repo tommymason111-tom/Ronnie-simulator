@@ -64,8 +64,8 @@ export default async function () {
           { await ev(CHECK); const pr = (await ev(() => window.__textCheck())).filter(o => o.kind === 'text on text' || o.kind === 'off the side of the screen'); for (const o of pr) C.ok(false, `${W}x${H} snd live: ${o.kind}: ${o.text} × ${o.by || ''} (${o.where})`); }
           const mm = await ev(() => { const box = (q) => { const e = document.querySelector(q); if (!e || getComputedStyle(e).display === 'none' || getComputedStyle(e).visibility === 'hidden') return null; const r = e.getBoundingClientRect(); return r.width ? r : null; };
             const hit = (a, b) => a && b && a.left < b.right && a.right > b.left && a.top < b.bottom && a.bottom > b.top, m = box('#mm-mini');
-            return { on: !!m, hits: ['#menu-btn', '#chat-btn', '#vc-bar', '#mp-chip', '#btn-sprint', '#btn-emote', '#btn-crouch', '#knob', '#sd-top', '#sd-ui .fire', '#sd-ui .aim', '#chat-log'].filter(q => hit(m, box(q))) }; });
-          C.ok(mm.on && !mm.hits.length, `${W}x${H} snd: the small map isn't showing, or sits on: ${mm.hits.join(', ')}`);
+            const sd = RS.director.snd, me = sd && sd.mine(); return { why: sd ? { alive: me && me.alive, ph: sd.phase, pick: sd.pickOpen, scoped: sd.my.scoped, inRound: sd.inRound() } : null, on: !!m, hits: ['#menu-btn', '#chat-btn', '#vc-bar', '#mp-chip', '#btn-sprint', '#btn-emote', '#btn-crouch', '#knob', '#sd-top', '#sd-ui .fire', '#sd-ui .aim', '#chat-log'].filter(q => hit(m, box(q))) }; });
+          C.ok(mm.on && !mm.hits.length, `${W}x${H} snd: the small map isn't showing, or sits on: ${mm.hits.join(', ')} ${JSON.stringify(mm.why)}`);
           await ev(() => document.getElementById('mm-mini').click()); await sleep(600);
           await ev(CHECK); const mp2 = (await ev(() => window.__textCheck(document.getElementById('mm-full')))).filter(o => o.kind === 'text on text' || o.kind === 'off the side of the screen' || o.kind === 'cut off');
           await ev(fs.readFileSync(new URL('./lib/btncheck.js', import.meta.url), 'utf8')); const bt = await ev(() => window.__btnCheck('#mm-full'));

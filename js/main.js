@@ -716,7 +716,9 @@ function updateZoom() {
 }
 // in multiplayer the stages are named after who you're playing as (Snacky Lewis, Chunky Chloe...)
 function stageNameOf(i) { let on = false; try { on = net.connected; } catch (e) {} const base = STAGES[i].name, c = on && net.char && net.char !== 'ronnie' ? (net.char === 'tommy' ? 'Tommy' : (SQUAD_MP[net.char] && SQUAD_MP[net.char].name)) : null; return c ? base.replace('Ronnie', c) : base; }
+let sprintShown = null;
 function updateTouchUI() {
+  if (sprintShown !== !!player.sprint) { sprintShown = !!player.sprint; touch.setSprint(sprintShown); }      // (the button follows the player, whoever stopped the sprint)
   const held = player.flatHolder?.held;
   const gun = held && held.def.gun && director.runpub && director.runpub.bar;
   touch.setEatLabel(gun ? (director.runpub.bar.gunFlavour ? 'FANTA ⇄' : 'COKE ⇄') : held && held.def.drink ? 'DRINK' : 'EAT', gun || (!!held && !held.empty && !held.def.prop));
@@ -746,11 +748,12 @@ function newGame(id, why) {
   // (only the games this place has: Run the Pub needs the pub's bar and seats, the sweep needs Lidl. A game from anywhere
   // else (another player's restart message, a stray call) starts this place's own first game instead of crashing)
   { const ok = PLACE_GAMES[room.placeId]; if (ok && !ok.includes(id)) { console.warn('not a game for ' + room.placeId + ': ' + id); id = ok[0]; } }
+  player.sprint = false;      // (a new game starts at a walk: updateTouchUI puts the SPRINT button right)
   if (G.over) { G.over = false; player.menuLock = false; player.noTurn = false; document.body.classList.remove('gameover'); pauseEl.classList.remove('show-end'); if (player.flatMode) touch.show(true); if (player.wrist) player.wrist.visible = true;
     const rc = director.receipt; if (rc && rc.parent === camera) { camera.remove(rc); rc.visible = false; } }
   setPaused(false); attackFx.removeAll(); SEL.mode = id; if (warm) { warm = null; warmUI.draw(); }
   const tag = document.getElementById('ready-tag'); if (tag && PAUSE_MODES[id]) tag.textContent = tag.textContent.replace(/·.*$/, '· ' + PAUSE_MODES[id][1]);
-  director.start(id); mpAfterStart(); rewarm(); if (director.imposter) director.imposter.needSpawn = 2; else respawnPlayer();
+  director.start(id); mpAfterStart(); rewarm(); if (director.imposter) director.imposter.needSpawn = 2; else { respawnPlayer(); if (director.snd) director.snd.toStart(); }      // (S&D: back to my team's start, never the pub door)
   setTimeout(() => { try { sweep(scene); } catch (e) {} }, 1500);      // (Imposter puts everyone round the bell)
   if (why) showBanner(why, (PAUSE_MODES[id] ? PAUSE_MODES[id][1] : id.toUpperCase()));
 }

@@ -238,7 +238,7 @@ export function buildExterior(k, scene, { blk }) {
       const m = new THREE.Mesh(g, new THREE.MeshLambertMaterial({ map: t, side: THREE.DoubleSide })); const [x, z] = P(0, DP + 0.14); m.position.set(x, 0, z); m.rotation.y = out; scene.add(m); }
     // you walk round it and through it, not into its walls
     const wallBlk = (s0, d0b, s1, d1b) => { for (let f = 0; f <= 1.0001; f += 0.1) { const [x, z] = P(s0 + (s1 - s0) * f, d0b + (d1b - d0b) * f); blk(x - 0.13, z - 0.13, x + 0.13, z + 0.13, 2.4); } };
-    wallBlk(-SW, 0.05, -SW, DP); wallBlk(SW, 0.05, SW, DP); wallBlk(-SW, DP - 0.09, -0.55, DP - 0.09); wallBlk(0.55, DP - 0.09, SW, DP - 0.09);
+    wallBlk(-SW, 0.05, -SW, DP); wallBlk(SW, 0.05, SW, DP); wallBlk(-SW, DP - 0.09, -0.68, DP - 0.09); wallBlk(0.68, DP - 0.09, SW, DP - 0.09);      // (the doorway clear of them: the bots path through it)
     // the maroon A-board out on the pavement, to the left of the porch
     { const [x, z] = P(-SW - 1.05, 1.0), ab = canvasTex(256, 384, (g, w, h) => { g.fillStyle = '#7a1a2e'; g.fillRect(0, 0, w, h); g.strokeStyle = '#f4f0e6'; g.lineWidth = 8; g.strokeRect(10, 10, w - 20, h - 20);
         oLogo(g, w / 2, 90, 40); g.fillStyle = '#f4f0e6'; g.textAlign = 'center'; g.font = '400 34px "Trebuchet MS", Arial'; g.fillText('Hotel & Pub', w / 2, 172); g.font = '700 22px Arial'; ['FOOD SERVED DAILY', '12 – 9PM', '', 'SUNDAY ROASTS', 'RONNIE: ONE (1) EACH'].forEach((s, i) => g.fillText(s, w / 2, 222 + i * 30)); });

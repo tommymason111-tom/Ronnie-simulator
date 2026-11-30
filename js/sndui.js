@@ -112,11 +112,11 @@ body.sd-scoped #sd-ui .fire, body.sd-scoped #sd-ui .aim, body.sd-scoped #touch, 
 #sd-pick { position: fixed; inset: 0; z-index: 60; display: none; pointer-events: none; font-family: "Arial Black", Arial, sans-serif; color: #fff; }
 #sd-pick.on { display: block; } #sd-pick > div { position: absolute; left: max(8px, env(safe-area-inset-left)); right: max(8px, env(safe-area-inset-right)); box-sizing: border-box; pointer-events: auto; touch-action: none; background: linear-gradient(rgba(40,20,70,0.95), rgba(10,8,24,0.96)); border: 3px solid #ffd400; border-radius: 16px; animation: sdin .2s ease-out; }
 @keyframes sdin { from { opacity: 0; transform: translateY(8px); } }
-#sd-pick .hd { top: calc(max(10px, env(safe-area-inset-top)) + 48px); max-height: calc(30vh - max(10px, env(safe-area-inset-top)) - 52px); padding: 5px 10px 6px; text-align: center; overflow: hidden; display: flex; flex-direction: column; gap: 3px; }
-#sd-pick .hd h2 { margin: 0; font-size: 14px; color: #ffd400; } #sd-pick .hd .cash { color: #39ff14; font-size: 14px; }
-#sd-pick .warn { padding: 2px 6px; border-radius: 8px; background: rgba(255,59,59,0.22); border: 2px solid #ff3b3b; color: #ffd400; font-size: 10px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; } #sd-pick .warn.hot { background: #c62828; color: #fff; animation: sdblink .5s infinite alternate; }
-#sd-pick .tbar { height: 4px; border-radius: 3px; background: rgba(255,255,255,0.15); overflow: hidden; flex: none; } #sd-pick .tbar u { display: block; height: 100%; background: linear-gradient(90deg, #39ff14, #ffd400, #ff3b3b); width: 100%; }
-#sd-pick .view { display: none; flex: 1 1 auto; min-height: 60px; border-radius: 12px; border: 2px solid #ffd400; position: relative; } #sd-pick.det .view { display: block; } #sd-pick.det .hd h2 { display: none; }
+#sd-pick .hd { top: calc(max(10px, env(safe-area-inset-top)) + 48px); height: 44px; padding: 3px 10px 4px; text-align: center; overflow: hidden; display: flex; flex-direction: column; gap: 2px; border-width: 2px; border-radius: 12px; }
+#sd-pick .hd h2 { margin: 0; font-size: 12px; line-height: 16px; color: #ffd400; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; } #sd-pick .hd .cash { color: #39ff14; }
+#sd-pick .warn { padding: 0 6px; line-height: 13px; border-radius: 6px; background: rgba(255,59,59,0.22); color: #ffd400; font-size: 10px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; } #sd-pick .warn.hot { background: #c62828; color: #fff; animation: sdblink .5s infinite alternate; }
+#sd-pick .tbar { height: 3px; border-radius: 3px; background: rgba(255,255,255,0.15); overflow: hidden; flex: none; } #sd-pick .tbar u { display: block; height: 100%; background: linear-gradient(90deg, #39ff14, #ffd400, #ff3b3b); width: 100%; }
+#sd-pick > .view { display: none; top: calc(max(10px, env(safe-area-inset-top)) + 98px); height: min(130px, 16vh); background: none; border: 2px solid #ffd400; border-radius: 12px; pointer-events: none; animation: none; } #sd-pick.det > .view { display: block; }      /* (see-through: the game draws the turning gun in it) */
 #sd-pick .view b { position: absolute; left: 6px; top: 4px; font-size: 10px; color: #111; background: #ffd400; border-radius: 6px; padding: 1px 6px; z-index: 1; }
 #sd-pick .bt { bottom: max(8px, env(safe-area-inset-bottom)); max-height: calc(30vh - max(8px, env(safe-area-inset-bottom)) - 4px); padding: 8px; display: flex; flex-direction: column; gap: 6px; overflow: hidden; }
 #sd-pick .lb { font-size: 11px; color: #ffd400; letter-spacing: 1px; text-align: center; }
@@ -134,7 +134,7 @@ body.sd-scoped #sd-ui .fire, body.sd-scoped #sd-ui .aim, body.sd-scoped #touch, 
 #sd-pick .dv { flex-direction: column; align-items: center; gap: 4px; } #sd-pick .dv h3 { margin: 0; font-size: 14px; text-align: center; } #sd-pick .dv p { margin: 0; font-size: 10px; color: #c3cad6; text-align: center; } #sd-pick .dv .ln { display: none; }
 #sd-pick .dv .st { width: min(520px, 100%); display: grid; grid-template-columns: 76px 1fr 50px; gap: 2px 6px; align-items: center; font-size: 9px; } #sd-pick .dv .st s { display: block; height: 7px; border-radius: 4px; background: rgba(255,255,255,0.15); overflow: hidden; text-decoration: none; } #sd-pick .dv .st s u { display: block; height: 100%; } #sd-pick .dv .st em { font-style: normal; color: #c3cad6; text-align: right; }
 #sd-pick .dv .bt2 { display: flex; gap: 10px; } #sd-pick .dv .bt2 button { padding: 7px 16px; border-radius: 16px; border: 3px solid #fff; font: 900 13px "Arial Black", Arial, sans-serif; color: #fff; cursor: pointer; } #sd-pick .dv .buy { background: #2e7d32; } #sd-pick .dv .buy.no { background: #555; } #sd-pick .dv .back { background: #455a64; }
-@media (min-aspect-ratio: 1/1) { #sd-pick .hd { right: auto; width: min(340px, 44vw); max-height: calc(100vh - 70px); } #sd-pick.det .hd { max-height: 55vh; } #sd-pick .bt { left: auto; width: min(520px, 52vw); max-height: calc(100vh - 70px); top: calc(max(10px, env(safe-area-inset-top)) + 48px); bottom: auto; } }
+@media (min-aspect-ratio: 1/1) { #sd-pick .hd, #sd-pick > .view { right: auto; width: min(340px, 44vw); } #sd-pick > .view { height: min(150px, calc(100vh - 170px)); } #sd-pick .bt { left: auto; width: min(520px, 52vw); max-height: calc(100vh - 70px); top: calc(max(10px, env(safe-area-inset-top)) + 48px); bottom: auto; } }
 @media (max-height: 520px) and (min-aspect-ratio: 1/1) { #sd-ui { --F: 74px; --S: 50px; --R: 70px; } #sd-top .tm { font-size: 14px; } }
 #sd-board { position: fixed; left: 50%; top: 50%; transform: translate(-50%, -50%); z-index: 58; display: none; width: min(640px, calc(100vw - 16px)); max-height: calc(100vh - 16px); overflow: hidden; box-sizing: border-box; padding: 8px 10px 10px; border-radius: 18px; background: rgba(8,10,22,0.93); border: 3px solid #fff; color: #fff; font-family: "Arial Black", Arial, sans-serif; pointer-events: none; box-shadow: 0 10px 40px rgba(0,0,0,0.6); }
 #sd-board.on { display: block; animation: sdbin .15s ease-out; } @keyframes sdbin { from { opacity: 0; transform: translate(-50%, -50%) scale(1.04); } } #sd-board .hd { display: flex; align-items: center; justify-content: center; gap: 10px; font-size: 22px; } #sd-board .hd .R { color: #ff8a70; } #sd-board .hd .B { color: #7cc4ff; } #sd-board .hd small { font-size: 10px; color: #c3cad6; display: block; text-align: center; }
@@ -156,6 +156,7 @@ body.sd-over.flat #sd-end { display: flex; animation: sdein .3s ease-out; } @key
 #sd-board .tt { font-size: 11px; padding: 3px 4px; margin-top: 4px; border-radius: 8px; text-align: left; } #sd-board .tt.R { background: rgba(255,90,61,0.3); } #sd-board .tt.B { background: rgba(61,165,255,0.3); }
 `;
 
+const _pc = new THREE.Vector3(), _pa = new THREE.Vector3(), _pb = new THREE.Vector3();
 export const UI = {
   buildUI() {
     const st = document.createElement('style'); st.id = 'sd-style'; st.textContent = CSS; document.head.appendChild(st); this.style = st;
@@ -230,7 +231,7 @@ export const UI = {
     // a card each: the picture, its TYPE, the name small, the price
     const card = (G) => `<button class="card" data-g="${G.id}" style="border-color:${G.col}66"><span class="tick">✅</span><canvas width="300" height="110"></canvas><span class="ty">${G.type}</span><span class="nm">${G.icon} ${esc(G.name)}</span><span class="pr">${G.cost ? money(G.cost) : 'FREE'}</span></button>`;
     const TYPES = [...new Set(SHOP_ORDER.map(G => G.type))], tile = (t) => { const gs = SHOP_ORDER.filter(G => G.type === t); return `<button class="tile" data-t="${t}" type="button"><b>${gs[0].icon}</b><span>${t}</span><small>${gs.length} GUN${gs.length > 1 ? 'S' : ''}</small></button>`; };
-    el.innerHTML = `<div class="hd"><h2>🛒 ROUND ${this.round} · THE SHOP</h2><div class="cash"></div><div class="warn"></div><div class="tbar"><u></u></div><div class="view"><b></b></div></div>
+    el.innerHTML = `<div class="hd"><h2>🛒 ROUND ${this.round} · <span class="cash"></span></h2><div class="warn"></div><div class="tbar"><u></u></div></div><div class="view"><b></b></div>
 <div class="bt"><div class="types">${TYPES.map(tile).join('')}</div><div class="list"><div class="lb"></div><div class="grid">${SHOP_ORDER.map(card).join('')}</div><div class="row2"><button class="tb" type="button">◀ TYPES</button></div></div>
 <div class="dv"><h3></h3><p class="kd"></p><div class="st"></div><p class="ln"></p><div class="bt2"><button class="back" type="button">◀ BACK</button><button class="buy" type="button">BUY</button></div></div><button class="go" type="button">✓ DONE</button></div>`;
     el.className = 'on st-types';
@@ -240,12 +241,12 @@ export const UI = {
     el.querySelectorAll('.card').forEach(b => b.addEventListener('click', (e) => { e.stopPropagation(); this.showDetail(b.dataset.g); }));
     el.querySelector('.go').addEventListener('click', (e) => { e.stopPropagation(); this.my.picked = true; sfx('tap', null, 0.5); this.closePicker(); });
     el.querySelector('.dv .back').addEventListener('click', (e) => { e.stopPropagation(); this.showDetail(null); });
-    el.querySelector('.dv .buy').addEventListener('click', (e) => { e.stopPropagation(); const id = this.detailG; if (!id) return; this.pickGun(id); setTimeout(() => this.detailG === id && this.shopRefresh(), 60); });
+    el.querySelector('.dv .buy').addEventListener('click', (e) => { e.stopPropagation(); const id = this.detailG; if (!id) return; this.pickGun(id); this.my.picked = true; this.closePicker(); });      // (taken or equipped: the whole shop shuts, SHOP opens it again)
     clearInterval(this.pickTimer); this.shopRefresh();
     const bar = el.querySelector('.tbar u'), warn = el.querySelector('.warn'), T = Math.max(1, this.endsAt - this.clock);
     // (the warning: when the round goes live: everyone can move, and shoot you, menu or no menu)
     const tick = () => { if (!this.pickOpen) { clearInterval(this.pickTimer); return; } const left = this.endsAt - this.clock; bar.style.width = Math.max(0, Math.min(100, left / T * 100)) + '%';
-      const sec = Math.max(0, Math.ceil(left)), txt2 = this.phase === 'wait' ? '⚠ PICKING TEAMS…' : `⚠ ENEMIES LIVE IN 0:${String(sec).padStart(2, '0')} · THEN YOU CAN BE SHOT`; if (warn.textContent !== txt2) warn.textContent = txt2; warn.classList.toggle('hot', this.phase === 'buy' && left < 6);
+      const sec = Math.max(0, Math.ceil(left)), txt2 = this.phase === 'wait' ? '⚠ PICKING TEAMS…' : `⚠ ENEMIES LIVE IN 0:${String(sec).padStart(2, '0')}`; if (warn.textContent !== txt2) warn.textContent = txt2; warn.classList.toggle('hot', this.phase === 'buy' && left < 6);
       if (this.phase !== 'buy' && this.phase !== 'wait') this.closePicker(); };
     tick(); this.pickTimer = setInterval(tick, 120);
   },
@@ -268,28 +269,35 @@ export const UI = {
   // with the window in the screen (nothing new to build: the same materials as the guns in your hands)
   preview(id) {
     const cam = this.g.camera; if (!id) { if (this.pv) { this.pv.g.visible = false; } return; }
-    if (!this.pv) { const g = new THREE.Group(), bg = new THREE.Mesh(new THREE.PlaneGeometry(1, 1), new THREE.MeshBasicMaterial({ color: 0x14102a, depthTest: false })); bg.renderOrder = 13; g.add(bg); g.traverse(o => { o.frustumCulled = false; }); cam.add(g); this.pv = { g, bg, gun: null, id: null, spin: 0 }; }
-    const pv = this.pv; if (pv.id !== id) { if (pv.gun) pv.g.remove(pv.gun); pv.gun = newGun(id); pv.gun.traverse(o => { o.frustumCulled = false; o.renderOrder = 14; }); pv.g.add(pv.gun); pv.id = id; pv.spin = 0; }
+    if (!this.pv) { const g = new THREE.Group(), bg = new THREE.Mesh(new THREE.PlaneGeometry(1, 1), new THREE.MeshBasicMaterial({ color: 0x5a6680 })); bg.renderOrder = 13; /* (depth tested: so it writes depth, and the sky drawn after it can't cover it) */ g.add(bg); g.traverse(o => { o.frustumCulled = false; }); cam.add(g); this.pv = { g, bg, gun: null, id: null, spin: 0 }; }
+    const pv = this.pv; if (pv.id !== id) { if (pv.gun) pv.g.remove(pv.gun); const gun = newGun(id), box = new THREE.Box3().setFromObject(gun), c = box.getCenter(new THREE.Vector3()); pv.size = box.getSize(new THREE.Vector3());
+      gun.position.sub(c); pv.gun = new THREE.Group(); pv.gun.add(gun); pv.gun.traverse(o => { o.frustumCulled = false; o.renderOrder = 14; }); pv.g.add(pv.gun); pv.id = id; pv.spin = 0; }      // (turned about its middle)
     pv.g.visible = true; this.previewTick(0);
   },
   previewTick(dt) {
     const pv = this.pv; if (!pv || !pv.g.visible) return; const view = this.pickOpen && this.detailG && this.pickEl.querySelector('.view'); if (!view) { pv.g.visible = false; return; }
-    const r = view.getBoundingClientRect(), cv = this.g.renderer.domElement.getBoundingClientRect(), cam = this.g.camera, d = 0.5, th = Math.tan(THREE.MathUtils.degToRad(cam.fov) / 2), H = 2 * d * th, W = H * cam.aspect;
-    const cx = ((r.left + r.width / 2 - cv.left) / cv.width - 0.5) * W, cy = -((r.top + r.height / 2 - cv.top) / cv.height - 0.5) * H, w = r.width / cv.width * W, h = r.height / cv.height * H;
-    pv.g.position.set(cx, cy, -d); pv.g.rotation.set(0, 0, 0); pv.bg.scale.set(w, h, 1); pv.bg.position.set(0, 0, -0.26);
-    const M = pv.gun.userData.model, L = Math.max(0.2, M.rear - M.front), sc = Math.min(w * 0.8, h * 1.9) / L; pv.spin += dt * 0.7;
-    pv.gun.scale.setScalar(sc); pv.gun.rotation.set(0.25, pv.spin + Math.PI / 2, 0); const mid = (M.rear + M.front) / 2 * sc; pv.gun.position.set(-Math.cos(pv.spin + Math.PI / 2) * 0 - Math.sin(pv.spin + Math.PI / 2) * mid, -0.02 * sc, -0.12 - Math.cos(pv.spin + Math.PI / 2) * mid);
+    // the box's middle and corners as rays out of the camera (through its real projection, whatever its zoom), at 1m deep
+    const r = view.getBoundingClientRect(), cv = this.g.renderer.domElement.getBoundingClientRect(), cam = this.g.camera, pi = cam.projectionMatrixInverse;
+    const ray = (x, y, out) => { out.set((x - cv.left) / cv.width * 2 - 1, 1 - (y - cv.top) / cv.height * 2, 0.5).applyMatrix4(pi); return out.multiplyScalar(-1 / out.z); };
+    const c = ray(r.left + r.width / 2, r.top + r.height / 2, _pc), a = ray(r.left, r.top, _pa), b = ray(r.right, r.bottom, _pb), w1 = b.x - a.x, h1 = a.y - b.y;
+    // (it fits the box whichever way it's turned: its longest side across at most 70% of the width, its height in 80% of the box's,
+    // and short enough for its depth that its near end, turned at you, never swells past the box)
+    const D = 0.6, z = pv.size, L = Math.max(z.x, z.y, z.z, 0.05), sc = Math.min(w1 * D * 0.7 / L, h1 * D * 0.8 / Math.max(z.y + L * 0.25, 0.02), D * 0.5 / L); pv.spin += dt * 0.7;
+    pv.g.position.set(0, 0, 0); pv.g.rotation.set(0, 0, 0);
+    pv.gun.scale.setScalar(sc); pv.gun.rotation.set(0.25, pv.spin + Math.PI / 2, 0); pv.gun.position.copy(c).multiplyScalar(D);
+    const Db = D + L * sc * 0.6 + 0.02; pv.bg.position.copy(c).multiplyScalar(Db); pv.bg.scale.set(w1 * Db * 0.98, h1 * Db * 0.97, 1);
   },
   // the cards: what you've got ticked, what you can't afford greyed, your money; the detail view's button
   shopRefresh() {
     if (!this.pickOpen) return; const el = this.pickEl, me = this.mine(), L = (me && me.load) || {}, c = this.cash[this.me] ?? 0;
-    const h = el.querySelector('.hd .cash'); if (h) h.textContent = '🔫 PICK ANY GUN · THEY\'RE ALL YOURS';
+    const h = el.querySelector('.hd .cash'); if (h) h.textContent = 'PICK ANY GUN · ALL FREE';
     el.querySelectorAll('.card').forEach(b => { const G = GUN[b.dataset.g], cur = L[G.slot] === G.id, b2 = b.querySelector('.pr'); b.classList.toggle('cur', cur); b.classList.toggle('no', !cur && G.cost > c + this.refundFor(G.slot)); b.style.borderColor = cur ? '' : G.col + '66'; b2.textContent = cur ? '✓ IN YOUR HANDS' : ''; });
     el.querySelectorAll('.tile').forEach(b => b.classList.toggle('cur', !!(L.P && GUN[L.P] && GUN[L.P].type === b.dataset.t) || !!(L.S && GUN[L.S] && GUN[L.S].type === b.dataset.t && L.S !== FREE_GUN)));
     const bb = el.querySelector('.dv .buy'); if (bb && this.detailG) { const G = GUN[this.detailG], cur = L[G.slot] === G.id, ok = G.cost <= c + this.refundFor(G.slot); bb.textContent = cur ? (this.my.cur === G.slot ? '✓ EQUIPPED' : 'EQUIP') : 'TAKE IT'; bb.classList.toggle('no', !cur && !ok); }
   },
   closePicker() {
-    document.body.classList.remove('sd-picking'); if (this.pickOpen) { this.pickOpen = false; this.pickEl.className = ''; this.pickEl.innerHTML = ''; this.shopT = null; this.g.player.menuLock = false; clearInterval(this.pickTimer); this.detailG = null; this.preview(null); }
+    document.body.classList.remove('sd-picking'); if (this.pickOpen) { this.pickOpen = false; this.pickEl.className = ''; this.pickEl.innerHTML = ''; this.shopT = null; this.g.player.menuLock = false; clearInterval(this.pickTimer); this.detailG = null; this.preview(null);
+      if (this.introDue) setTimeout(() => !this.disposed && this.introDue && this.introBanner(), this.phase === 'live' ? 1900 : 0); }      // (the intro waits for the shop, and the GO GO GO! splash)
     if (this.panel.open && this.panel.cur && this.panel.cur.sdPick) this.panel.close(true);
   },
   // the same shop on the headset's panel (the right controller points, the trigger buys)
