@@ -27,11 +27,12 @@ import { pottedPlant } from './levels/outdoor.js';
 import { FONT } from './textures.js';
 import { MapView } from './minimap.js';
 import { PhBots, FILL } from './phbots.js';
+import { TASKS } from './imposter.js';
 
 export const PH = {
   FLASH_R: 9, RANGE_Y: -60,
   MIN: 2, HIDE_T: 40, SEEK_BASE: 150, SEEK_PER: 15, SEEK_MAX: 240, END_T: 5, JUMP_V: 4.6, HP: 100, MISS: 10, HEAL: 20, SHOOT_R: 22, SHOOT_CD: 0.4, DMG: 25, REGEN_DELAY: 6, REGEN: 6, RUN_T: 3, RUN_MUL: 1.6,
-  OUT_T: 10, OUT_HP: 60, TAUNT_CD: 8, QUIET_T: 45, PICK_R: 3.2, SWAP_CD: 2, BRAVE_R: 6,
+  OUT_T: 10, OUT_HP: 60, TAUNT_CD: 8, QUIET_T: 45, CLUE_T: 45, CLUE_EVERY: 25, CLUE_GLOW: 1.5, PICK_R: 3.2, SWAP_CD: 2, BRAVE_R: 6,
   PTS: { find: 100, survive: 100, perSec: 1, taunt: 10, brave: 25, quiet: -15, out: -25, sweep: 50 },
 };
 // the taunts: a sound everyone hears from where you are, and a word over you
@@ -158,7 +159,7 @@ export class PropHunt {
     this.handlers = {};
     const on = (k, f) => { this.handlers[k] = f; this.net.on[k] = (m, p) => { try { f(m, p); } catch (e) { console.error('prophunt', k, e); } }; };
     on('phChk', (m, p) => { if (this.host && p) this.hostIn('phChk', m, p.id); });
-    for (const k of ['phLobby', 'phRound', 'phGo', 'phClock', 'phFound', 'phHit', 'phHp', 'phMiss', 'phOut', 'phBack', 'phPts', 'phAuto', 'phEnd', 'phOver', 'phState', 'phBang']) on(k, (m, p) => { if (!this.host && (!m.to || m.to === this.me) && (!p || p.id === this.net.hostId)) this.apply(k, m); });
+    for (const k of ['phLobby', 'phRound', 'phGo', 'phClock', 'phFound', 'phHit', 'phHp', 'phMiss', 'phOut', 'phBack', 'phPts', 'phAuto', 'phEnd', 'phOver', 'phState', 'phBang', 'phClue']) on(k, (m, p) => { if (!this.host && (!m.to || m.to === this.me) && (!p || p.id === this.net.hostId)) this.apply(k, m); });
     // (a hider's own news: which prop, locked or not, a taunt. Straight from them to everyone)
     on('phProp', (m, p) => { if (!p) return; const id = m.id != null && p.id === this.net.hostId ? m.id : p.id; this.setKind(id, m.k); });
     // (a bot's lock, taunt and shots come from the host with its id)
@@ -320,7 +321,7 @@ export class PropHunt {
     if (v.startsWith('h:')) { const id = v.slice(2), T = this.players.get(id), tp = T && this.posOf(id, new THREE.Vector3());
       const lp = T && T.locked && T.lp ? new THREE.Vector3(T.lp[0], 0, T.lp[1]) : null, q = lp || tp;
       if (T && T.role === 'hider' && !T.found && !T.gone && q && this.hd(sp, q) < PH.SHOOT_R + 1.6 && (!at || this.hd(at, q) < 1.8)) {
-        const hh = H.hhp || (H.hhp = {}), ha = H.hitAt || (H.hitAt = {}); hh[id] = Math.max(0, (hh[id] ?? PH.HP) - PH.DMG); ha[id] = now();
+        const hh = H.hhp || (H.hhp = {}), ha = H.hitAt || (H.hitAt = {}); hh[id] = Math.max(0, (hh[id] ?? PH.HP) - PH.DMG); ha[id] = now(); H.quiet = H.clueN = 0;      // (a hit or a find: the clues start again from the top)
         if (hh[id] > 0) { this.send('phHit', { v: id, by: from, hp: Math.round(hh[id]), p: [q.x, (at ? at.y : 0.5), q.z] }); if (T.bot) this.bots.hit(id); return; }
         H.found.add(id); const secs = Math.max(0, now() - H.seekStart); this.stat(id).hidden += secs; this.stat(from).finds++;
         H.hp[from] = Math.min(PH.HP, (H.hp[from] || PH.HP) + PH.HEAL);
@@ -365,6 +366,21 @@ export class PropHunt {
     if (this.phase !== 'seek') return; const at = this.posOf(from, new THREE.Vector3()); let brave = false;
     if (at) for (const s of this.seekers()) { const q = this.posOf(s.id, new THREE.Vector3()); if (q && this.hd(q, at) < PH.BRAVE_R) brave = true; }
     this.addPts(from, brave ? PH.PTS.brave : PH.PTS.taunt, brave ? 'BRAVE TAUNT!' : 'TAUNT');
+  }
+  hostClue() {
+    const H = this.H, left = this.left(), q = new THREE.Vector3(); H.clueN = (H.clueN || 0) + 1; if (!left.length) return;
+    const seek = this.seekers().filter(s => !s.gone).map(s => this.posOf(s.id, new THREE.Vector3())).filter(Boolean); let best = null, bd = Infinity;
+    for (const p of left) { if (!this.posOf(p.id, q)) continue; const d = Math.min(1e6, ...seek.map(s => this.hd(s, q))); if (d < bd) { bd = d; best = { id: p.id, x: q.x, z: q.z }; } }
+    if (!best) return; const lv = Math.min(3, H.clueN), m = { id: best.id, lv }; H.clue = { x: best.x, z: best.z, t: now() };      // (the bot seekers head for it)
+    if (lv >= 2) m.a = this.areaAt(best.x, best.z); if (lv >= 3) m.g = left[Math.floor(Math.random() * left.length)].id;
+    this.send('phClue', m);
+  }
+  // where on the map a spot is: the pub's own room names (Imposter's jobs), else a side of the map (north up, as on THE MAP)
+  areaAt(x, z) {
+    if (this.place === 'pub') { let best = null, bd = 49; for (const t of TASKS) { const d = (t.at[0] - x) ** 2 + (t.at[1] - z) ** 2; if (d < bd) { bd = d; best = t.room; } } if (best) return best; }
+    const B = this.g.room.bounds; if (!B) return 'SOMEWHERE ROUND HERE'; const u = (x - B.x0) / (B.x1 - B.x0), v = (z - B.z0) / (B.z1 - B.z0);
+    const ns = v < 0.34 ? 'NORTH' : v > 0.66 ? 'SOUTH' : '', ew = u < 0.34 ? 'WEST' : u > 0.66 ? 'EAST' : '';
+    return ns && ew ? `THE ${ns}-${ew} CORNER` : ns || ew ? `THE ${ns || ew} SIDE` : 'THE MIDDLE';
   }
   hostCheckEnd() {
     if (this.phase !== 'seek') return;
@@ -411,6 +427,8 @@ export class PropHunt {
           if (tick || H.hhp[p.id] >= PH.HP) this.send('phHp', { id: p.id, hp: Math.round(H.hhp[p.id]) }); } }
       for (const id in H.outUntil) if (H.outUntil[id] && t >= H.outUntil[id]) { H.outUntil[id] = 0; H.hp[id] = PH.OUT_HP; this.send('phBack', { id, hp: PH.OUT_HP }); }
       for (const p of this.left()) if (t - (H.lastTaunt[p.id] || t) > PH.QUIET_T) { H.lastTaunt[p.id] = t; const i = Math.floor(Math.random() * TAUNTS.length); this.send('phAuto', { id: p.id, i }); this.addPts(p.id, PH.PTS.quiet, 'TOO QUIET!'); }
+      // nobody found or hit for a while: the seekers get a clue (a noise, then the area, then a sparkle), again every CLUE_EVERY
+      H.quiet = (H.quiet || 0) + dt; if (H.quiet >= Math.min(PH.CLUE_T, H.seekT * 0.3) + (H.clueN || 0) * PH.CLUE_EVERY) this.hostClue();
       this.hostCheckEnd(); }
     if (this.phase === 'roundend' && t >= H.nextAt) { if (!(this.lastEnd && this.lastEnd.last)) this.hostRound(); return; }
     if ((H.clockT -= dt) <= 0 && this.playing()) { H.clockT = 2; this.send('phClock', { ph: this.phase, left: Math.max(0, H.ends - t) }); }
@@ -433,6 +451,7 @@ export class PropHunt {
     if (k === 'phEnd') return this.roundOver(m);
     if (k === 'phOver') return this.gameOver(m);
     if (k === 'phBang') return this.bang(m);
+    if (k === 'phClue') return this.clue(m);
     if (k === 'phState') { if (m.round) this.startRound(m.round, true); const P = (id) => this.players.get(id);
       if (m.kinds && typeof m.kinds === 'object') for (const id in m.kinds) this.setKind(id, m.kinds[id], true);
       if (m.locks && typeof m.locks === 'object') for (const id in m.locks) { const l = m.locks[id]; if (Array.isArray(l)) this.setLock(id, { on: 1, p: [l[0], l[1]], y: l[2], h: l[3] }, true); }
@@ -478,6 +497,18 @@ export class PropHunt {
       if (this.g.renderer.xr.isPresenting) this.g.showBanner('FOUND BY ' + this.nameOf(m.by).toUpperCase(), 'YOU\'RE A GHOST'); }
     if (m.by === this.me) { this.pop('FOUND ' + this.nameOf(m.v).toUpperCase() + '! +❤', '#39ff14'); if (this.g.renderer.xr.isPresenting) this.g.showBanner('FOUND!', this.nameOf(m.v).toUpperCase()); }
     this.syncPuppets();
+  }
+  // a clue for the seekers (the hiders are told to move): 1 the prop's noise, 2 the area in the feed, 3 a sparkle over one
+  clue(m) {
+    const me = this.mine(), lv = Number(m.lv) || 1, spot = (id) => { const pr = this.props.get(id); return pr ? pr.pos.clone() : this.posOf(id, new THREE.Vector3()); };
+    if (!me || this.phase !== 'seek' || !this.players.get(m.id)) return;
+    if (me.role === 'hider') { if (!me.found) { this.feed('⚠ THE SEEKERS GOT A CLUE'); this.lastClue = { hider: true, lv, t: now() }; } return; }
+    if (me.role !== 'seeker') return; const at = spot(m.id), c = this.lastClue = { lv, t: now(), sound: !!at, area: '', glow: '' };
+    if (at) sfx('ph_clue', at.clone().add({ x: 0, y: 0.5, z: 0 }), 1.3);
+    if (lv >= 2 && m.a) { c.area = String(m.a).slice(0, 40); this.feed(`🧭 CLUE: A HIDER'S IN <b>${esc(c.area)}</b>`); } else this.feed('👂 CLUE: LISTEN... SOMETHING SQUEAKED');
+    const g = lv >= 3 && m.g != null && this.players.get(String(m.g)) && spot(String(m.g)); if (!g) return; c.glow = String(m.g);
+    const h = (this.K[this.players.get(c.glow).kind] || { h: 1 }).h; this.burst(g.clone().add({ x: 0, y: h * 0.6, z: 0 }), [0xffffff, 0xffd400, 0x9fe8ff], 26, 1.4);
+    this.g.words && this.g.words.show('✨', g.clone().add({ x: 0, y: h + 0.3, z: 0 }), '#fff6a0', 0.3, PH.CLUE_GLOW);
   }
   // a hider shot but not out yet: their prop jumps, everyone sees the sparks; they get told to MOVE
   shotHit(m) {

@@ -631,6 +631,7 @@ const SOUNDS = {
   ph_airhorn(d, t) { for (const dt of [0, 0.42, 0.84]) for (const fq of [440, 554, 659]) tone(d, t + dt, 'sawtooth', fq, fq * 0.99, dt === 0.84 ? 0.6 : 0.3, 0.12, 0.01); },
   ph_raspberry(d, t) { const o = tone(d, t, 'sawtooth', 95, 62, 0.7, 0.4, 0.02); wobble(o, t, 0.75, 38, 26); noise(d, t, 0.65, 'lowpass', 700, 3, 0.35, 0.02); },
   ph_honk(d, t) { for (const dt of [0, 0.22]) { tone(d, t + dt, 'square', 392, 380, 0.15, 0.2, 0.004); tone(d, t + dt, 'sawtooth', 196, 190, 0.15, 0.16, 0.004); } },
+  ph_clue(d, t) { tone(d, t, 'square', 880, 1320, 0.09, 0.2, 0.004); tone(d, t + 0.13, 'square', 1320, 990, 0.12, 0.2, 0.004); noise(d, t + 0.05, 0.08, 'bandpass', 3000, 4, 0.18, 0.003); },      // (Prop Hunt's clue: a cheeky squeak from the prop)
   ph_cuckoo(d, t) { for (const dt of [0, 0.62]) { tone(d, t + dt, 'sine', 784, 780, 0.2, 0.35, 0.01); tone(d, t + dt + 0.24, 'sine', 622, 618, 0.3, 0.35, 0.01); } },
   ph_oi(d, t) { for (const dt of [0, 0.34]) { tone(d, t + dt, 'sawtooth', 190, 250, 0.22, 0.22, 0.01); tone(d, t + dt, 'sine', 600, 2300, 0.22, 0.16, 0.01); noise(d, t + dt, 0.04, 'bandpass', 1800, 2, 0.15, 0.002); } },
   ph_found(d, t) { [523, 659, 784, 1047, 1319].forEach((fq, i) => bell(d, t + i * 0.07, fq, 0.5, 0.35)); noise(d, t, 0.25, 'highpass', 2500, 0.7, 0.4, 0.002); tone(d, t, 'sine', 180, 60, 0.25, 0.5, 0.002); },

@@ -121,6 +121,7 @@ export class PhBots {
     const ph = this.ph, H = ph.H; if (ph.phase !== 'seek' || p.gone) return; if ((H.outUntil[p.id] || 0) > t || t < (b.dazedUntil || 0)) return;      // (knackered, or a flashbang's gone off in its face)
     // chasing one it's hit: where they are now; otherwise wandering the map on real paths
     if (b.chase) { const T = ph.players.get(b.chase), q = new THREE.Vector3(); if (!T || T.found || !ph.posOf(b.chase, q) || t > b.chaseUntil) b.chase = null; else if (!b.path.length || t >= b.wanderAt) { b.wanderAt = t + 1; this.goTo(b, q.x, q.z, nav); } }
+    const cl = H.clue; if (!b.chase && cl && t - cl.t < 20 && b.clueT !== cl.t) { b.clueT = cl.t; b.wanderAt = t + rnd(8, 12); if (!this.goTo(b, cl.x + rnd(-3, 3), cl.z + rnd(-3, 3), nav)) this.goTo(b, cl.x, cl.z, nav); }      // (a clue: off to that area)
     if (!b.chase && (!b.path.length || t >= b.wanderAt)) { b.wanderAt = t + rnd(6, 12); const d = ph.decoys.length ? ph.decoys[Math.floor(Math.random() * ph.decoys.length)] : null;
       if (d) this.goTo(b, d.x + rnd(-2, 2), d.z + rnd(-2, 2), nav); else if (nav) { const c = Math.floor(Math.random() * nav.free.length); if (nav.free[c]) { const v = nav.center(c); this.goTo(b, v.x, v.y, nav); } } }
     this.walk(b, dt, b.chase ? WALK * 1.25 : WALK);
