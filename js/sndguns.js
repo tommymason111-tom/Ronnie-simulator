@@ -275,7 +275,10 @@ export const GUNSYS = {
     if (!!P.sprint !== !!this.sprintWas) { this.sprintWas = !!P.sprint; this.updateSpeed(); }      // (sprint's extra speed on and off)
     // (everyone else sees you crouch and sprint: told when it changes)
     { const st = (my.crouch ? 1 : 0) | (alive && P.sprint ? 2 : 0), was = this.stSent || 0; if (st !== was && this.inRound()) { this.stSent = st; if ((st ^ was) & 1) this.net.send({ t: 'sdAct', k: 'crouch', on: st & 1 }); if ((st ^ was) & 2) this.net.send({ t: 'sdAct', k: 'sprint', on: st & 2 ? 1 : 0 }); } }
-    my.crouchK = (my.crouchK || 0) + ((my.crouch ? 1 : 0) - (my.crouchK || 0)) * Math.min(1, dt * 10); if (P.flatMode && !this.g.renderer.xr.isPresenting && (my.crouchK > 0.001 || this.camLifted)) { P.camLift = -0.5 * my.crouchK; this.camLifted = my.crouchK > 0.001; }
+    my.crouchK = (my.crouchK || 0) + ((my.crouch ? 1 : 0) - (my.crouchK || 0)) * Math.min(1, dt * 10);
+    my.proneK = (my.proneK || 0) + ((my.act && my.act.k === 'defuse' ? 1 : 0) - (my.proneK || 0)) * Math.min(1, dt * 6);      // (defusing: down on the floor at the laptop)
+    if (P.flatMode && !this.g.renderer.xr.isPresenting && (my.crouchK > 0.001 || my.proneK > 0.001 || this.camLifted)) { P.camLift = -0.5 * my.crouchK * (1 - my.proneK) - 1.18 * my.proneK; this.camLifted = my.crouchK > 0.001 || my.proneK > 0.001; }
+    P.lyingDown = my.proneK > 0.3;
     if (my.reloadEnd) this.reloadTick(); else my.rl = null;
     if (my.autoRl && t >= my.autoRl) { my.autoRl = 0; this.doReload(true); }
     if (my.cyc) { const f = (t - my.cyc.t0) / my.cyc.T; if (f > 0.45 && !my.cyc.ej) { my.cyc.ej = true; sfx(my.cyc.k === 'bolt' ? 'sd_bolt' : 'sd_pump', null, 0.75); this.ejectCasing(G); } if (f >= 1) my.cyc = null; }
@@ -299,7 +302,7 @@ export const GUNSYS = {
     const scoped = G.scope && my.adsK > 0.85, acting = !!my.act;
     const flatOn = alive && !xr && P.flatMode && !!P.camera && !this.pickOpen;
     if (flatOn && (!this.vm || this.vm.userData.gun !== my.gun || this.vm.userData.food !== foodGuns() || this.vm.userData.team !== (me && me.team))) this.buildVM(me);
-    if (this.vm) { this.vm.visible = flatOn; if (flatOn) this.poseVM(dt, G, scoped, acting); }
+    if (this.vm) { this.vm.visible = flatOn && !(my.proneK > 0.3); if (flatOn) this.poseVM(dt, G, scoped, acting); }      // (hidden while you're lying at the laptop)
     this.vGun = this.vm ? this.vm.userData.g : null; if (this.vGun) this.vGun.visible = flatOn && !scoped && !acting;
     const grip = P.flatGrip; if (grip) { if (flatOn && grip.visible) { grip.visible = false; this.gripHid = true; } else if (!flatOn && this.gripHid) { grip.visible = true; this.gripHid = false; } }
     // aimed: the view zooms in (the sniper's scope right in)
@@ -398,8 +401,8 @@ export const GUNSYS = {
     U.lH.rotation.set(pp.hand ? -0.4 : 0, 0, pp.hand ? 0.3 : 0); U.shell.visible = !!pp.shell;
     // the muzzle flash
     const fl = U.flash, fk = (t - (this.flashT ?? -9)) / 0.05; fl.visible = fk >= 0 && fk < 1 && !scoped; if (fl.visible) { fl.position.copy(M.muzzle); fl.rotation.set(0, 0, Math.random() * 6); fl.scale.setScalar((G.pellets > 1 || G.dmg > 45 ? 0.16 : 0.1) * (1.2 - fk * 0.5)); flashMat.color.setHex(G.tr || 0xffd890); }
-    // planting (the bomb in your hands, going down, a finger on the keypad) or defusing (the pliers snipping)
-    const A = U.actG; A.visible = this.vmPut > 0.05; if (A.visible) { const a = my.act || this.lastAct || { k: 'plant', t0: t, T: 1 }; if (my.act) this.lastAct = my.act; const pk = clamp((t - a.t0) / a.T, 0, 1), up = (1 - this.vmPut);
+    // planting (the bomb in your hands, going down, a finger on the keypad); defusing, you're lying at the laptop (snd.js bombTick)
+    const A = U.actG; A.visible = this.vmPut > 0.05 && (my.act || this.lastAct || {}).k !== 'defuse'; if (A.visible) { const a = my.act || this.lastAct || { k: 'plant', t0: t, T: 1 }; if (my.act) this.lastAct = my.act; const pk = clamp((t - a.t0) / a.T, 0, 1), up = (1 - this.vmPut);
       A.position.set(0, -0.26 - up * 0.3, -0.42); A.rotation.set(0.5, 0, 0); A.scale.setScalar(0.9);
       U.bomb.visible = true; U.bomb.position.set(0, a.k === 'plant' ? -0.04 - pk * 0.12 : -0.16, 0); U.bomb.rotation.set(0.15, Math.PI, 0);
       U.pl.visible = a.k === 'defuse'; U.pl.position.set(0.06, 0.02, 0.18); U.pl.rotation.set(-0.9, 0, Math.sin(t * 14) * 0.25);

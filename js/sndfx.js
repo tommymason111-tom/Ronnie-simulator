@@ -1,11 +1,11 @@
 // SEARCH AND DESTROY: the effects (mixed into the game in snd.js). Tracers that fly from the muzzle (the sniper's
 // leaves a trail), muzzle flashes, sauce splats left on the walls and floor where shots land (in each gun's own sauce,
 // through both sides of a wall a shot went through), a puff of bits, the empties spat out of your gun and tinkling on
-// the floor, a splat on the floor under whoever's hit, everyone else's footsteps where they are, and THE VINDALOO going
+// the floor, a splat on the floor under whoever's hit, everyone else's footsteps where they are, and THE BOMB going
 // off. All pooled: a few instanced meshes and a handful of reused ones, made once, so nothing's built mid-round.
 import * as THREE from 'three';
 import { sfx } from './audio.js';
-import { casingGeo, splatTexture, flashGeo, flashTexture, GUN } from './sndkit.js';
+import { casingGeo, splatTexture, flashGeo, flashTexture, GUN, SDW } from './sndkit.js';
 
 const N_BITS = 220, N_MARKS = 120, N_CASES = 48, N_TR = 28, N_FL = 8;
 const _eu = new THREE.Euler(), _m = new THREE.Matrix4(), _q = new THREE.Quaternion(), _q2 = new THREE.Quaternion(), _v = new THREE.Vector3(), _s = new THREE.Vector3(), _z = new THREE.Vector3(0, 0, 1), _c = new THREE.Color();
@@ -69,15 +69,15 @@ export const FX = {
     const v = G.rtype === 'cyl' ? up.clone().multiplyScalar(-0.6).addScaledVector(back, 0.3).add({ x: (Math.random() - 0.5) * 0.4, y: 0, z: (Math.random() - 0.5) * 0.4 }) : right.multiplyScalar(1.3 + Math.random() * 0.6).addScaledVector(up, 1.3 + Math.random() * 0.5).addScaledVector(back, 0.3);
     if (this.cases.length >= N_CASES) this.cases.shift(); this.cases.push({ p, v, r: new THREE.Euler(Math.random() * 3, Math.random() * 3, 0), w: new THREE.Vector3(Math.random() * 20 - 10, Math.random() * 20 - 10, 0), t: 0, life: 4, c: CASE_COL[G.id] || 0xd4a74a, s: G.pellets > 1 ? 1.6 : G.dmg > 45 ? 1.3 : 1, bounced: 0, i });
   },
-  // THE VINDALOO GOES OFF: a fireball of curry, everyone near it is out, the screen shakes
+  // THE BOMB GOES OFF: a fireball, everyone near it is out, the screen shakes
   explode() {
     const B = this.bomb, at = B.p ? new THREE.Vector3(B.p[0], this.floor(B.p[0], B.p[1]) + 0.4, B.p[1]) : null; if (!at || this.boomFx) return; this.boomFx = 1;
     sfx('sd_boom', at, 1.4); this.burst(at, [0xff6d00, 0xffd400, 0xc1440e, 0x8a3a22, 0xffffff], 70, 6);
     for (let i = 0; i < 10; i++) { const a = i / 10 * Math.PI * 2, r = 1 + Math.random() * 3; this.mark(new THREE.Vector3(at.x + Math.cos(a) * r, this.floor(at.x, at.z) + 0.006, at.z + Math.sin(a) * r), new THREE.Vector3(0, 1, 0), i % 2 ? 0xc1440e : 0x8a3a22, 0.8 + Math.random() * 1.2); }
     if (!boomGeo) boomGeo = new THREE.SphereGeometry(1, 20, 14); const ball = new THREE.Mesh(boomGeo, new THREE.MeshBasicMaterial({ color: 0xff8a1a, transparent: true, opacity: 0.85, depthWrite: false })); ball.position.copy(at); ball.userData = { t: 0, life: 0.9, boom: 1 }; this.grp.add(ball); this.shots.push(ball);
-    this.g.words && this.g.words.show('💥 CURRY EVERYWHERE!', at.clone().add({ x: 0, y: 2.2, z: 0 }), '#ff9f1c', 0.5, 2.2);
+    this.g.words && this.g.words.show(SDW.boomFx, at.clone().add({ x: 0, y: 2.2, z: 0 }), '#ff9f1c', 0.5, 2.2);
     const P = this.g.player, d = Math.hypot(P.head.x - at.x, P.head.z - at.z); if (d < 25) { const k = 1 - d / 25; for (const h of P.hands || []) h.pulse && h.pulse(k, 300); if (P.flatMode) this.shake = Math.max(this.shake || 0, k); }
-    this.feed('💥 THE VINDALOO WENT OFF');
+    this.feed(`💥 ${SDW.bomb} WENT OFF`);
   },
   animFx(dt) {
     const t = this.clock;

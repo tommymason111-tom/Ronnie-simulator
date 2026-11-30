@@ -85,7 +85,7 @@ export default async function () {
     if (on('maps')) for (const place of PLACES) await maps(b, place, C);
     if (on('fill')) await fill(b, C);
     if (on('guns')) await guns(b, C);
-    if (on('solo')) await solo(b, C);
+    if (on('solo')) { await helpNoFood(b, C); await solo(b, C); }
     if (on('end')) await ending(b, C);
     if (on('phone2')) await phoneSide(b, C);
     if (on('pc')) await pc(b, C);
@@ -103,10 +103,10 @@ async function maps(b, place, C) {
     const r = await ev(p, async () => {
       const s = T.s(), nav = RS.room.nav, M = s.M, out = { bad: [], paths: {} }, cp = await import('./js/levels/carpark.js');
       { const sp = s.roundMsg.sp[s.me], h = RS.player.head; out.atStart = Math.hypot(h.x - sp[0], h.z - sp[1]) < 1.5 ? true : [+h.x.toFixed(2), +h.z.toFixed(2), sp]; }      // (me at my spot, not the level's own start: the pub door)
-      if (RS.room.placeId === 'pub') out.attOut = s.roundMsg.list.filter(e => e[3] === s.att).map(e => s.roundMsg.sp[e[0]]).filter(v => !cp.inCarPark(v[0], v[1]) || RS.room.indoors(v[0], v[1]));
+      if (RS.room.placeId === 'pub') out.attOut = s.roundMsg.as === 'att2' ? [] : s.roundMsg.list.filter(e => e[3] === s.att).map(e => s.roundMsg.sp[e[0]]).filter(v => !cp.inCarPark(v[0], v[1]) || RS.room.indoors(v[0], v[1]));      // (or the round's at the restaurant: checked below)
       const free = (x, z) => { const k = nav.nearestFree(x, z), c = nav.center(k); return Math.hypot(c.x - x, c.y - z) < 0.5; };
-      for (const k of ['att', 'def', 'A', 'B']) if (!free(M[k][0], M[k][1])) out.bad.push(k + ' is off the floor');
-      for (const a of ['att', 'def']) for (const L of ['A', 'B']) { const pa = nav.path(M[a][0], M[a][1], M[L][0], M[L][1]); out.paths[a + L] = !!pa; }
+      for (const k of ['att', 'att2', 'def', 'A', 'B']) if (M[k] && !free(M[k][0], M[k][1])) out.bad.push(k + ' is off the floor');
+      for (const a of ['att', 'att2', 'def'].filter(k => M[k])) for (const L of ['A', 'B']) { const pa = nav.path(M[a][0], M[a][1], M[L][0], M[L][1]); out.paths[a + L] = !!pa; }
       out.pk = s.pk.length; out.pkBad = s.pk.filter(q => !free(q.x, q.z) || !nav.path(M.att[0], M.att[1], q.x, q.z)).length; out.kinds = [...new Set(s.pk.map(q => q.k))].length;
       out.spawnsBad = Object.entries(s.roundMsg.sp).filter(([, v]) => !free(v[0], v[1])).map(([k]) => k);
       out.teams = [...s.F.values()].map(f => f.team).join(''); out.size = M.team; out.props = s.grp.children.filter(o => /site props/.test(o.name)).length;
@@ -116,6 +116,19 @@ async function maps(b, place, C) {
     C.ok(r.pk >= 10 && r.pkBad === 0 && r.kinds >= 6, `${place}: pick-ups: ${r.pk} laid, ${r.pkBad} off the floor or out of reach, ${r.kinds} kinds`);
     C.ok(r.atStart === true, `${place}: I didn't start at my team's spot: ${JSON.stringify(r.atStart)}`);
     if (place === 'pub') C.ok(r.attOut && !r.attOut.length, `pub: attackers not out in the car park: ${JSON.stringify(r.attOut)}`);
+    // the pub's other attackers' start: the back of the restaurant. A round there (the host's pick): every attacker starts
+    // in the restaurant, nobody on top of anybody, the minimap shows it, and the bots get out of it to the sites
+    if (place === 'pub') { const rs = await ev(p, async () => { const s = T.s(), M = s.M, rest = await import('./js/levels/oysterRestaurant.js'), r0 = Math.random;
+        Math.random = () => 0.1; try { s.hostRound(); } finally { Math.random = r0; } T.step(0.2);
+        const sp = s.roundMsg.sp, att = s.roundMsg.list.filter(e => e[3] === s.att).map(e => sp[e[0]]), all = Object.values(sp), near = [];
+        for (let i = 0; i < all.length; i++) for (let j = i + 1; j < all.length; j++) if (Math.hypot(all[i][0] - all[j][0], all[i][1] - all[j][1]) < 0.7) near.push([all[i], all[j]]);
+        const marks = s.mapMarks().filter(m => m.k === 'spawn').map(m => m.t);
+        s.closePicker(); s.H.ends = s.clock; s.mine().alive = false; let out = 0; for (let k = 0; k < 15; k++) { T.step(1, 1 / 20); out = Math.max(out, [...s.bots.values()].filter(b => s.F.get(b.id).team === s.att && !rest.inRestaurant(b.x, b.z)).length); }
+        return { as: s.roundMsg.as, n: att.length, inRest: att.filter(v => rest.inRestaurant(v[0], v[1])).length, near: near.slice(0, 2), marks, out, name: M.spawnNames.att2 }; });
+      C.ok(rs.as === 'att2' && rs.n >= 5 && rs.inRest === rs.n, `pub: a round at the back of the restaurant didn't start the attackers there: ${JSON.stringify(rs)}`);
+      C.ok(!rs.near.length, `pub: spawns on top of each other: ${JSON.stringify(rs.near)}`);
+      C.ok(rs.marks.includes('THE BACK OF THE RESTAURANT') && rs.name === 'THE BACK OF THE RESTAURANT', `pub: the minimap doesn't show the restaurant spawn: ${JSON.stringify(rs.marks)}`);
+      C.ok(rs.out >= 3, `pub: the attacking bots never got out of the restaurant (${rs.out} out)`); }
     C.ok(!r.spawnsBad.length, `${place}: spawns off the floor: ${r.spawnsBad.join(', ')}`);
     C.ok(r.teams.length === r.size * 2 && (r.teams.match(/R/g) || []).length === r.size, `${place}: solo teams aren't full (${r.size} a side): ${r.teams}`);
     C.ok(r.props === 2, `${place}: the bomb sites haven't both got their props: ${r.props}`);
@@ -339,9 +352,27 @@ async function guns(b, C) {
   await p.context().close();
 }
 
+// ------------------------------------------------------------------ FOOD WEAPONS off (the default): no food in the HOW TO PLAY pages
+const FOOD_RE = 'vindaloo|burger|kebab|curry|sausage|greasy|salad|monstor|sauce|gravy|beans';
+async function helpNoFood(b, C) {
+  const p = await newPage(b, { width: 390, height: 844, mobile: true });
+  try {
+    await p.goto('http://game.local/index.html?go=1&place=pub&mode=snd');
+    await p.waitForFunction(() => window.RS && document.getElementById('ui-howto-btn'), null, { timeout: 180000 });
+    const txt = await ev(p, () => { const out = []; document.getElementById('ui-howto-btn').click(); for (let i = 0; i < 12; i++) { out.push(document.getElementById('uh-title').textContent + ' ' + document.getElementById('uh-lines').textContent); const n = document.getElementById('uh-next'); if (!n || n.hidden) break; n.click(); } return out; });
+    const bad = txt.filter(t => new RegExp(FOOD_RE, 'i').test(t)).map(t => t.slice(0, 90));
+    C.ok(txt.length >= 6 && !bad.length, `solo: food on Search & Destroy's HOW TO PLAY pages (${txt.length} pages): ${JSON.stringify(bad)}`);
+  } catch (e) { C.ok(false, `solo (help pages): ${e.message.slice(0, 300)}`); }
+  await p.context().close();
+}
+
 // ------------------------------------------------------------------ solo, on a phone held upright
 async function solo(b, C) {
   const p = await soloGame(b, { place: 'garden' });
+  // (FOOD WEAPONS off, the default: every bit of the mode's own text written while it plays, kept to look for food in at the end)
+  await ev(p, () => { window.__sdText = []; const keep = (n) => { const e = n.nodeType === 1 ? n : n.parentElement; if (e && e.closest('[id^="sd-"]')) window.__sdText.push(n.textContent); };
+    new MutationObserver(ms => { for (const m of ms) { if (m.type === 'characterData') keep(m.target); else for (const n of m.addedNodes) keep(n); } }).observe(document.body, { subtree: true, childList: true, characterData: true });
+    for (const e of document.querySelectorAll('[id^="sd-"]')) window.__sdText.push(e.textContent); });
   const L = (s) => process.env.VERBOSE && console.log('   ', s);
   try {
     // ---- the shop, round 1
@@ -460,9 +491,9 @@ async function solo(b, C) {
     C.ok(pk.fullFood, 'solo: food was eaten at full health');
     C.ok(pk.armour[0] && pk.armour[1] === 50, `solo: the stab vest: ${JSON.stringify(pk.armour)}`);
     C.ok(pk.reload[0] && pk.reload[1] > 1.0 && pk.reload[1] < 1.3, `solo: FAST HANDS didn't halve the reload: ${JSON.stringify(pk.reload)}`);
-    C.ok(pk.speed[0] && pk.speed[1] === 1.3, `solo: MONSTOR RUSH didn't speed me up 30%: ${JSON.stringify(pk.speed)}`);
+    C.ok(pk.speed[0] && pk.speed[1] === 1.3, `solo: ADRENALINE didn't speed me up 30%: ${JSON.stringify(pk.speed)}`);
     C.ok(pk.dmg && pk.defuse && pk.ammoPerk[0] && pk.ammoPerk[1] === 60 && pk.ammoPerk[2] === 180, `solo: the other perks: ${JSON.stringify({ dmg: pk.dmg, defuse: pk.defuse, ammo: pk.ammoPerk })}`);
-    C.ok(/⏱️ \d+s/.test(pk.chips) && /⚡ \d+s/.test(pk.chips) && /🌶️ \d+s/.test(pk.chips) && /PLIERS/.test(pk.chips), `solo: the perk timers aren't on the HUD: ${pk.chips}`);
+    C.ok(/⏱️ \d+s/.test(pk.chips) && /⚡ \d+s/.test(pk.chips) && /💢 \d+s/.test(pk.chips) && /DEFUSE KIT/.test(pk.chips), `solo: the perk timers aren't on the HUD: ${pk.chips}`);
     C.ok(pk.after === 'ammo,defuse' && pk.speedAfter === 1, `solo: the timed perks didn't wear off (left: ${pk.after}, speed x${pk.speedAfter})`);
     L('pick-ups ' + JSON.stringify(pk));
     // ---- the scoreboard (held on the score bar): everyone, my kill, an assist
@@ -496,10 +527,18 @@ async function solo(b, C) {
     const def = await ev(p, () => { const s = T.s(), me = s.mine(); s.closePicker(); s.H.ends = s.clock; T.step(0.1); s.att = me.team === 'R' ? 'B' : 'R'; s.H.att = s.att;
       // a bot's carrying it: shot down, the bomb drops where it fell
       const car = T.enemies()[0]; s.hostBomb({ st: 'carried', id: car.id }); s.hostKill(car.id, 'me', false); T.step(0.05); const dropped = s.bomb.st;
-      s.hostBomb({ st: 'planted', id: car.id, p: [s.M.B[0], s.M.B[1]], s: 'B', left: 40 }); s.H.bombEnds = s.clock + 40; T.stand(s.M.B[0] + 0.3, s.M.B[1]); T.step(0.2);
-      const label = document.querySelector('#sd-ui .act').textContent, shown = !document.querySelector('#sd-ui .act').hidden; T.press('#sd-ui .act', false); T.step(3); const mid = s.bomb.st; T.step(3.8); T.release('#sd-ui .act');
-      return { dropped, shown, label, mid, st: s.bomb.st, phase: s.phase, win: s.lastEnd && s.lastEnd.win, why: s.lastEnd && s.lastEnd.why, mine: me.team }; });
+      s.hostBomb({ st: 'planted', id: car.id, p: [s.M.B[0], s.M.B[1]], s: 'B', left: 40 }); s.H.bombEnds = s.clock + 40;
+      // a bot on my side defusing first: it lies down at the bomb, a laptop in front of it, then gets back up
+      const mb = T.mates().find(f => f.bot), bb = mb && s.bots.get(mb.id), fy = s.floor(s.M.B[0], s.M.B[1]); let bot = null;
+      if (bb) { s.botsFrozen = true; bb.x = s.M.B[0] - 1.2; bb.z = s.M.B[1]; mb.acting = 'defuse'; T.step(0.8); const av = s.avatar(mb.id), r = av && av.c.rag, gm = s.rGuns.get(mb.id);
+        bot = { prone: !!(av && av.prone), k: av && av.proneK, hips: r && +(r.parts.pelvis.body.position.y - fy).toFixed(2), head: r && +(r.parts.head.body.position.y - fy).toFixed(2), lap: s.laptops.filter(l => l.visible).length, gun: !!(gm && gm.visible) };
+        mb.acting = null; T.step(0.6); bot.up = !!av && !av.prone && !(av.proneK > 0); bb.x -= 3; s.botsFrozen = false; }      // (held still: let go at a planted bomb, it'd start defusing again)
+      T.stand(s.M.B[0] + 0.3, s.M.B[1]); T.step(0.2);
+      const label = document.querySelector('#sd-ui .act').textContent, shown = !document.querySelector('#sd-ui .act').hidden; T.press('#sd-ui .act', false); T.step(3); const mid = s.bomb.st, me2 = { k: +s.my.proneK.toFixed(2), lift: +RS.player.camLift.toFixed(2), lap: s.laptops.filter(l => l.visible).length, vm: !!(s.vm && s.vm.visible) }; T.step(3.8); T.release('#sd-ui .act');
+      T.step(0.5); me2.after = +RS.player.camLift.toFixed(2); return { dropped, shown, label, mid, st: s.bomb.st, phase: s.phase, win: s.lastEnd && s.lastEnd.win, why: s.lastEnd && s.lastEnd.why, mine: me.team, bot, me2 }; });
     C.ok(def.dropped === 'dropped', `solo: the carrier going down didn't drop the bomb: ${def.dropped}`);
+    C.ok(def.bot && def.bot.prone && def.bot.k > 0.9 && def.bot.hips < 0.35 && def.bot.head < 0.7 && def.bot.lap === 1 && !def.bot.gun && def.bot.up, `solo: a bot defusing isn't lying at the bomb with a laptop (and up again after): ${JSON.stringify(def.bot)}`);
+    C.ok(def.me2.k > 0.9 && def.me2.lift < -1 && def.me2.lap >= 1 && !def.me2.vm && def.me2.after > -0.6, `solo: defusing, my view isn't down on the floor at the laptop (or didn't come back up): ${JSON.stringify(def.me2)}`);
     C.ok(def.shown && /DEFUSE/.test(def.label) && def.mid === 'planted' && def.st === 'defused' && def.win === def.mine && def.why === 'defused', `solo: defusing: ${JSON.stringify(def)}`);
     // ---- round 3: a dropped bomb picked up by walking over it (attacking); then the defenders wiped out
     const r3 = await ev(p, () => { const s = T.s(), me = s.mine(); T.step(8, 1 / 10); s.closePicker(); s.att = me.team; s.H.att = me.team; s.H.ends = s.clock; T.step(0.1);
@@ -507,7 +546,7 @@ async function solo(b, C) {
       for (const e of T.enemies()) s.hostKill(e.id, 'me', false); T.step(0.1); return { round: s.round, carry, phase: s.phase, why: s.lastEnd && s.lastEnd.why, win: s.lastEnd && s.lastEnd.win, mine: me.team, att: s.att, multi: document.getElementById('sd-multi').textContent }; });
     C.ok(r3.round === 3 && r3.carry, `solo: walking over the dropped bomb didn't pick it up: ${JSON.stringify(r3)}`);
     C.ok(r3.phase === 'post' && r3.why === 'wiped' && r3.win === r3.mine, `solo: wiping out the defenders didn't win the round: ${JSON.stringify(r3)}`);
-    C.ok(/ALL YOU CAN EAT|QUAD|TRIPLE/.test(r3.multi), `solo: no multi-kill for the wipe: ${JSON.stringify(r3)}`);
+    C.ok(/ACE|QUAD|TRIPLE/.test(r3.multi), `solo: no multi-kill for the wipe: ${JSON.stringify(r3)}`);
     // ---- round 4: half time (the sides swap, the money's back to the start), time runs out with no plant: the defenders win
     const r4 = await ev(p, () => { const s = T.s(), att3 = s.att; T.step(8, 1 / 10); s.closePicker(); const att4 = s.H.att, cash = s.cash[s.me]; s.H.ends = s.clock; T.step(0.1); s.H.ends = s.clock; T.step(0.1);
       return { round: s.round, att3, att4, cash, why: s.lastEnd && s.lastEnd.why, win: s.lastEnd && s.lastEnd.win, sc: { ...s.sc } }; });
@@ -519,6 +558,8 @@ async function solo(b, C) {
     C.ok(end.over === 'over' && Math.max(end.sc.R, end.sc.B) === end.win && end.board, `solo: the match didn't end at ${end.win} rounds with the final scoreboard up: ${JSON.stringify(end)}`);
     C.ok(end.receipt && /SEARCH & DESTROY/.test(end.lines) && /KILLS \/ DEATHS \/ ASSISTS/.test(end.lines) && /ROUND MVPS/.test(end.lines), `solo: no receipt at the end: ${JSON.stringify(end)}`);
     L('end ' + JSON.stringify(end));
+    { const food = await ev(p, (re) => { const r = new RegExp(re, 'i'), all = [...window.__sdText, ...[...document.querySelectorAll('[id^="sd-"]')].map(e => e.textContent)]; return { n: all.length, bad: [...new Set(all.filter(t => r.test(t)).map(t => t.trim().slice(0, 80)))].slice(0, 4) }; }, FOOD_RE);
+      C.ok(food.n > 50 && !food.bad.length, `solo: food in Search & Destroy's text with FOOD WEAPONS off: ${JSON.stringify(food)}`); }
     C.ok(!p.errors.length, 'solo: page errors: ' + [...new Set(p.errors)].slice(0, 3).join(' | '));
   } catch (e) { C.ok(false, `solo: ${e.message.slice(0, 400)}`); }
   await p.context().close();
@@ -758,6 +799,16 @@ async function mp(C) {
     const grabH = await H.waitForFunction((id) => T.s().F.get(id).load.P === 'baguette', ids.guest, { timeout: 30000 }).then(() => true, () => false);
     const gi = grabbed && grabH ? '' : await ev(H, (gid) => { const s = T.s(); return JSON.stringify({ ph: s.phase, alive: s.F.get(gid).alive, drops: [...s.H.drops.values()].map(d => d.g), load: s.load(gid) }); }, ids.guest);
     C.ok(grabbed && grabH, `mp: the guest taking the baguette off the floor (guest ${!!grabbed}, host ${grabH}) ${gi}`);
+    // ---- a bot defusing (the host runs it): lying at the bomb with a laptop on the guest's game too, then back up
+    const botId = await ev(H, () => { const s = T.s(), f = [...s.F.values()].find(f => f.bot && f.alive && f.team !== s.att), b = f && s.bots.get(f.id); if (!b) return null;
+      s.botsFrozen = true; s.hostBomb({ st: 'planted', id: f.id, p: [s.M.B[0], s.M.B[1]], s: 'B', left: 40 }); b.x = s.M.B[0] - 1.2; b.z = s.M.B[1]; f.acting = 'defuse'; s.net.send({ t: 'sdAct', k: 'defuse', on: 1, id: f.id }); return f.id; });
+    if (botId) { const seen = await G.waitForFunction((id) => { const s = T.s(), av = s.avatar(id), r = av && av.c && av.c.rag; if (!av || !av.prone || !(av.proneK > 0.8) || !r || !s.bomb.p) return false; return r.parts.pelvis.body.position.y - s.floor(s.bomb.p[0], s.bomb.p[1]) < 0.35 && s.laptops.some(l => l.visible); }, botId, { timeout: 15000, polling: 100 }).then(() => true, () => false);
+      C.ok(seen, `mp: the guest didn't see a bot lying at the bomb with a laptop while it defused`);
+      await ev(H, (id) => { const s = T.s(); s.F.get(id).acting = null; s.net.send({ t: 'sdAct', k: '', on: 0, id }); }, botId);      // (still held: let go at a planted bomb, it'd defuse again)
+      const up = await G.waitForFunction((id) => { const av = T.s().avatar(id); return av && !av.prone && !(av.proneK > 0); }, botId, { timeout: 10000 }).then(() => true, () => false);
+      C.ok(up, `mp: the bot didn't get back up on the guest's game when it stopped defusing`);
+      await ev(H, () => { T.s().botsFrozen = false; }); }
+    else C.ok(false, 'mp: no defending bot to defuse');
     // ---- the attacker plants, the defender defuses, both games see it
     const attP = ids.teams[ids.me] === ids.att ? H : G, defP = attP === H ? G : H, attId = attP === H ? ids.me : ids.guest;
     await ev(H, (id) => T.s().hostBomb({ st: 'carried', id }), attId);
@@ -767,6 +818,10 @@ async function mp(C) {
     const planted = await defP.waitForFunction(() => T.s().bomb.st === 'planted', null, { timeout: 60000 }).then(() => true, () => false);
     C.ok(planted, `mp: ${attP.pname} held PLANT at A but ${defP.pname} never saw it planted`);
     if (planted) { await ev(defP, () => { const s = T.s(); T.stand(s.bomb.p[0], s.bomb.p[1]); }); await sleep(1200); await ev(defP, () => { T.s().actHeld = true; T.s().startAct(); });
+      // the defuser lies on the floor at the bomb, typing on a laptop: seen on the other game too
+      const defId = attP === H ? ids.guest : ids.me;
+      const prone = await attP.waitForFunction((id) => { const s = T.s(), av = s.avatar(id), r = av && av.c && av.c.rag; if (!av || !av.prone || !(av.proneK > 0.8) || !r) return false; const y = r.parts.pelvis.body.position.y - s.floor(s.bomb.p[0], s.bomb.p[1]); return y < 0.35 && s.laptops.some(l => l.visible && Math.hypot(l.position.x - s.bomb.p[0], l.position.z - s.bomb.p[1]) < 1.2); }, defId, { timeout: 6000, polling: 100 }).then(() => true, () => false);
+      C.ok(prone, `mp: ${attP.pname} didn't see ${defP.pname} lying at the bomb with a laptop while defusing`);
       const defused = await attP.waitForFunction(() => T.s().phase === 'post' && T.s().lastEnd && T.s().lastEnd.why === 'defused', null, { timeout: 60000 }).then(() => true, () => false);
       const sc = []; for (const p of pages) sc.push(await ev(p, () => JSON.stringify(T.s().sc)));
       C.ok(defused && sc[0] === sc[1], `mp: the defuse didn't end the round the same on both: ${defused} ${sc.join(' / ')}`); }

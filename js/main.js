@@ -1244,7 +1244,7 @@ const PAUSE_MODES = {
   imposter2: ['🔪', 'IMPOSTER · 2 IMPOSTERS', 'Multiplayer: two imposters among you (5+ players)'],
   boss: ['👹', 'BOSS FIGHT', 'A giant mate: eat to power up, throw food to bring them down'],      // (BOSS FIGHT)
   prophunt: ['🎭', 'PROP HUNT', 'Multiplayer: hide as a keg, a bin, a gnome... seekers find them'],      // (PROP HUNT)
-  snd: ['💣', 'SEARCH & DESTROY', 'Multiplayer: two teams, one bomb: buy a gun, plant or defuse the Vindaloo'],      // (SEARCH AND DESTROY)
+  snd: ['💣', 'SEARCH & DESTROY', 'Multiplayer: two teams, one bomb: buy a gun, plant or defuse the bomb'],      // (SEARCH AND DESTROY)
 };
 const PLACE_GAMES = { pub: ['everyone', 'runpub1', 'runpub', 'runpub3', 'imposter', 'imposter2', 'boss', 'prophunt', 'snd', 'chonkoff', 'chonkoff2', 'chonkoffr', 'roam', 'roam0'], bedroom: ['everyone', 'chonkoff', 'chonkoff2', 'chonkoffr', 'roam', 'roam0'], shop: ['sweep', 'prophunt', 'snd', 'roam', 'roam0'], garden: ['bbq', 'boss', 'prophunt', 'snd', 'roam', 'roam0'], restaurant: ['date', 'roam', 'roam0'] };
 const modeTitle = () => { const m = director.fullMode; return (PAUSE_MODES[m] && PAUSE_MODES[m][1]) || (m === 'classic' ? 'CLASSIC' : m === 'intervention' ? 'THE SQUAD' : (m || '').toUpperCase()); };
@@ -1646,7 +1646,7 @@ function frame(simDt) {
 // your own emote, on a phone or a computer: the camera swings round in front of you so you can watch your character do
 // it (your own head shows while it does), then back to your eyes when it's done
 const thirdCam = new THREE.PerspectiveCamera(55, 1, 0.05, 200); let ecK = 0, ecHidHand = false, ecLock = null;
-const _avQ = new THREE.Quaternion(), _avE = new THREE.Euler();
+const _avQ = new THREE.Quaternion(), _avE = new THREE.Euler(), _proneQ = new THREE.Quaternion(), _X1 = new THREE.Vector3(1, 0, 0);
 function emoteCam() {
   const sb = selfBody, on = !!(sb && player.flatMode && !renderer.xr.isPresenting && sb.emote && sb.emote.active);
   ecK = on ? Math.min(1, ecK + 0.06) : 0;
@@ -1953,12 +1953,30 @@ class SquadPuppet {
     for (const n in r.pose) r.pose[n].premultiply(q);
     r.bob = -0.8 * kH * k; r.animate(dt); r.sync();
   }
+  // SEARCH AND DESTROY: defusing, flat on the front by the bomb, up on the elbows, typing on a laptop (snd.js sets
+  // prone: { x, z, yaw }, where the hips go and which way they face). Gets down into it and back up when it's cleared
+  proneOut(dt) {
+    const r = this.c.rag, P = this.prone; if (P) this.proneAt = P; const A = this.proneAt; if (!A) { this.proneK = 0; return; }
+    if (this.emote.active) this.emote.stop(); if (r.mode !== 'anim') r.setMode('anim');
+    this.proneK = THREE.MathUtils.clamp((this.proneK || 0) + (P ? dt : -dt) * 2.5, 0, 1); const k = this.proneK * this.proneK * (3 - 2 * this.proneK), kH = r.height / 1.68, t = (this.c.t += dt);
+    for (const n in r.pose) r.pose[n].identity();
+    // (posed stood up facing +z, then the whole body tipped forward onto its front: here +z is the floor, +y is ahead)
+    r.pose.chest.setFromAxisAngle(_X1, -0.45); r.pose.head.setFromAxisAngle(_X1, -0.95);      // (up on the elbows, looking at the screen)
+    for (const [S, sx, ph] of [['L', 1, 0], ['R', -1, Math.PI]]) { const tap = Math.max(0, Math.sin(t * 17 + ph)) * 0.12;
+      r.aim('uArm' + S, sx * 0.3, 0.3, 1); r.aim('lArm' + S, -sx * 0.35, 1, 0.04 + tap); }      // (elbows on the floor, hands on the keys)
+    r.aim('uLegL', 0.1, -1, 0.1); r.aim('lLegL', 0.12, -1, 0.06); r.aim('uLegR', -0.1, -1, 0.1); r.aim('lLegR', -0.12, -1, 0.06);      // (legs out straight behind, toes down)
+    const q = _proneQ.setFromAxisAngle(_X1, Math.PI / 2 * k); for (const n in r.pose) r.pose[n].premultiply(q);
+    r.bob = -0.66 * kH * k; r.root.x = this.pos.x + (A.x - this.pos.x) * k; r.root.z = this.pos.z + (A.z - this.pos.z) * k; r.yaw = A.yaw;
+    if (!P && k <= 0) { this.proneAt = null; this.yaw = A.yaw; }
+    r.animate(dt); r.sync(); this.c.fx.position.set(r.root.x, 0, r.root.z); this.placeTag();
+  }
   update(dt, pose) {
     if (!this.impBody) this.layK = 0;
     if (this.impRed !== this.tagRed) { this.tagRed = this.impRed; this.drawTag(); }
     if (this.impHidden) { if (!this.impOff) { this.impOff = true; this.impVis(false); } return; }
     if (this.impOff) { this.impOff = false; this.impVis(true); }
     if (this.impBody) { this.layOut(dt); this.tag.visible = false; return; }
+    if (this.prone || this.proneK > 0) { this.proneOut(dt); return; }
     pose = this.smoothPose(pose);
     // fatter every stage they go up (seen by everyone)
     { const want = Math.min(1, (pose.st || 0) / (STAGES.length - 1)); this.fatNow = (this.fatNow || 0) + (want - (this.fatNow || 0)) * Math.min(1, dt * 3); this.c.rag.fat = Math.min(1, this.fatNow * 1.3);

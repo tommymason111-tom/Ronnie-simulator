@@ -9,6 +9,8 @@ export function trackMax(k, v) { if (!(stats[k] >= v)) stats[k] = v; }
 resetAwards();
 
 // [icon, title, joke, how notable (0 = doesn't apply, more = funnier to give)]
+// (Search & Destroy with FOOD WEAPONS off, the default: its awards have no food in them)
+const sdFood = () => { try { return localStorage.getItem('rs_foodguns') === '1'; } catch (e) { return false; } };
 const AWARDS = [
   (s) => ['🌀', 'HOOVER OF THE YEAR', `${s.bites} bites. Dyson have been in touch.`, s.bites >= 15 ? s.bites / 15 : 0],
   (s) => ['🔥', 'COMBO KING', `A x${s.combo} combo. Didn't stop to breathe.`, s.combo >= 6 ? s.combo / 5 : 0],
@@ -38,11 +40,11 @@ const AWARDS = [
   // SEARCH AND DESTROY (snd.js)
   (s) => ['💀', 'SHARPSHOOTER', `${s.sdKills} kills. The squad are putting in a complaint.`, s.sdKills >= 3 ? s.sdKills / 3 : 0],
   (s) => ['🎯', 'HEADHUNTER', `${s.sdHs} headshot${s.sdHs > 1 ? 's' : ''}. Right between the eyebrows.`, s.sdHs >= 2 ? s.sdHs / 1.5 : 0],
-  (s) => ['🍛', 'CURRY CHEF', `Planted the Vindaloo ${s.sdPlants} time${s.sdPlants > 1 ? 's' : ''}. Smells incredible.`, s.sdPlants >= 1 ? 1.3 + s.sdPlants * 0.3 : 0],
-  (s) => ['🔧', 'BOMB SQUAD', `Defused ${s.sdDefuses} Vindaloo${s.sdDefuses > 1 ? 's' : ''}. Saved the curry. Sort of.`, s.sdDefuses >= 1 ? 1.4 + s.sdDefuses * 0.3 : 0],
+  (s) => sdFood() ? ['🍛', 'CURRY CHEF', `Planted the Vindaloo ${s.sdPlants} time${s.sdPlants > 1 ? 's' : ''}. Smells incredible.`, s.sdPlants >= 1 ? 1.3 + s.sdPlants * 0.3 : 0] : ['💣', 'DEMOLITION EXPERT', `Planted the bomb ${s.sdPlants} time${s.sdPlants > 1 ? 's' : ''}. Tick tock.`, s.sdPlants >= 1 ? 1.3 + s.sdPlants * 0.3 : 0],
+  (s) => ['🔧', 'BOMB SQUAD', sdFood() ? `Defused ${s.sdDefuses} Vindaloo${s.sdDefuses > 1 ? 's' : ''}. Saved the curry. Sort of.` : `Defused ${s.sdDefuses} bomb${s.sdDefuses > 1 ? 's' : ''} lying on the floor with a laptop. Hacker.`, s.sdDefuses >= 1 ? 1.4 + s.sdDefuses * 0.3 : 0],
   (s) => ['🔫', 'TRIGGER HAPPY', `${s.sdShots} shots fired. Some of them even hit someone.`, s.sdShots >= 150 ? s.sdShots / 150 : 0],
-  (s) => ['🍔', 'SNACK RAIDER', `Grabbed ${s.sdPicks} pick-ups. Ate most of them.`, s.sdPicks >= 5 ? s.sdPicks / 5 : 0],
-  (s) => ['🍽️', 'SECOND HELPINGS', `${s.sdMulti} multi-kill${s.sdMulti > 1 ? 's' : ''}. Never stops at one.`, s.sdMulti >= 1 ? 1.2 + s.sdMulti * 0.3 : 0],
+  (s) => sdFood() ? ['🍔', 'SNACK RAIDER', `Grabbed ${s.sdPicks} pick-ups. Ate most of them.`, s.sdPicks >= 5 ? s.sdPicks / 5 : 0] : ['📦', 'SCAVENGER', `Grabbed ${s.sdPicks} pick-ups. Nothing was nailed down.`, s.sdPicks >= 5 ? s.sdPicks / 5 : 0],
+  (s) => sdFood() ? ['🍽️', 'SECOND HELPINGS', `${s.sdMulti} multi-kill${s.sdMulti > 1 ? 's' : ''}. Never stops at one.`, s.sdMulti >= 1 ? 1.2 + s.sdMulti * 0.3 : 0] : ['🔥', 'ON A ROLL', `${s.sdMulti} multi-kill${s.sdMulti > 1 ? 's' : ''}. Never stops at one.`, s.sdMulti >= 1 ? 1.2 + s.sdMulti * 0.3 : 0],
   (s) => ['⭐', 'MAN OF THE MATCH', `Round MVP ${s.sdMvp} times. Tommy wants an autograph.`, s.sdMvp >= 2 ? 1 + s.sdMvp * 0.2 : 0],
   (s) => ['🛒', 'BIG SPENDER', `Bought ${s.sdBuys} guns. Dinner money? What dinner?`, s.sdBuys >= 4 ? s.sdBuys / 4 : 0],
   (s) => ['😶', 'BIG TALKER', `${s.chats} messages in the chat. Put the phone down and eat.`, s.chats >= 5 ? s.chats / 5 : 0],

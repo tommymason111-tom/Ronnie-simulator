@@ -1,7 +1,7 @@
 // SEARCH AND DESTROY: two teams, one bomb, no second chances. Played at the Oysterfleet ('pub'), in Lidl ('shop') and
 // round Lewis's house ('garden'), on your own (with the squad as bots) or in a room of up to 12.
-//   - THE GREASY SPOONS v THE SALAD DODGERS. One side ATTACKS: they carry THE VINDALOO (a curry pot strapped to six
-//     sausages) and plant it at bomb site A or B. The other side DEFENDS: stop the plant, or defuse it once it's down.
+//   - RED v BLUE (THE GREASY SPOONS v THE SALAD DODGERS with FOOD WEAPONS on). One side ATTACKS: they carry THE BOMB (dynamite and a timer;
+//     THE VINDALOO with food weapons) and plant it at bomb site A or B. The other side DEFENDS: stop the plant, or defuse it once it's down.
 //   - FULL TEAMS: however many people there are (one on their own, a room of 2, 5, 11...), the host fills both sides up
 //     with the squad as bots, to the map's size (five a side in the pub and Lidl, four in Lewis's garden; more if there
 //     are more people than that) and keeps them even. Between rounds bots make way for anyone who's joined and come back
@@ -28,7 +28,7 @@ import { track } from './awards.js';
 import { roomNum, inRoom, optNum } from './roomopts.js';
 import { SQUAD } from './squad.js';
 import { vcLambert } from './geo.js';
-import { HP, GUNS, GUN, PRIMARIES, SIDEARMS, effRange, FREE_GUN, PICKS, PICK_KINDS, MAPS, pickModel, plinthGeo, bombGeo, bombLightGeo, bombFace, BOMB_FACE, pliersGeo, siteTexture, signTexture, siteProps, boardTexture, newGun, falloff, maxHit, money } from './sndkit.js';
+import { HP, GUNS, GUN, PRIMARIES, SIDEARMS, effRange, FREE_GUN, PICKS, PICK_KINDS, MAPS, pickModel, plinthGeo, bombGeo, bombLightGeo, bombFace, BOMB_FACE, siteTexture, signTexture, siteProps, boardTexture, newGun, falloff, maxHit, money, TEAMS, SDW, PERKS, foodGuns, laptopGeo, laptopScreen, LAPTOP_LID } from './sndkit.js';
 import { UI } from './sndui.js';
 import { GUNSYS } from './sndguns.js';
 import { FX } from './sndfx.js';
@@ -39,9 +39,9 @@ export const SD = {
   PICK_R: 1.25, BOMB_R: 1.5, BOOM_R: 8, GRAB_R: 1.4, TEAM_MAX: 6, MAX: 12, SPOT_R: 32, BOT_SPEED: 2.35, ASSIST_D: 30,
   CASH0: 2000, CASH_MAX: 9000, WIN_CASH: 2500, LOSE_CASH: 1400, LOSE_STEP: 500, OBJ_CASH: 300, DROPS: 14,
 };
-const _tg = new THREE.Vector3();
+const _tg = new THREE.Vector3(), _lap = new THREE.Vector3();
 const BOT_LVL = { easy: { aim: 0.55, react: 1.8, spread: 1.6, range: 0.7 }, normal: { aim: 0.78, react: 1.3, spread: 1.2, range: 0.85 }, hard: { aim: 1.05, react: 0.8, spread: 0.9, range: 1 } };
-export const TEAMS = { R: { name: 'THE GREASY SPOONS', short: 'GREASY SPOONS', col: '#ff5a3d', hex: 0xff5a3d, ico: '🍳' }, B: { name: 'THE SALAD DODGERS', short: 'SALAD DODGERS', col: '#3da5ff', hex: 0x3da5ff, ico: '🥗' } };
+export { TEAMS };      // (their names: sndkit.js, food or not)
 // the squad's lines when they get someone (bots), in the style of the rest of the game
 const KILL_LINES = Object.assign(Object.create(null), {
   lewis: 'SIUUU!', noah: 'TACKLED!', aidan: 'JUST THE ONE!', chloe: 'EAT YOUR GREENS!', harry: 'SWIPED LEFT!', oliver: 'THAT\'S GOING ON MY STORY!', dylan: 'DON\'T LOOK BACK IN ANGER!',
@@ -158,11 +158,12 @@ export class SearchDestroy {
     const gt = new THREE.CanvasTexture(gc); gt.colorSpace = THREE.SRGBColorSpace;
     this.glowMesh = new THREE.InstancedMesh(new THREE.CylinderGeometry(0.3, 0.3, 1.1, 16, 1, true).translate(0, 0.55, 0), new THREE.MeshBasicMaterial({ map: gt, transparent: true, depthWrite: false, side: THREE.DoubleSide }), 48);
     this.glowMesh.count = 0; this.glowMesh.frustumCulled = false; this.glowMesh.name = 'sd pick glow'; this.glowMesh.setColorAt(0, new THREE.Color(1, 1, 1)); this.grp.add(this.glowMesh);
-    // THE VINDALOO: the pot and its sausages, the blinking lights, the clock's face, the pliers by it while it's defused
+    // THE BOMB: the dynamite, the blinking lights, the clock's face (a laptop by it for each defuser: bombTick)
     this.bombMesh = new THREE.Group(); this.bombMesh.add(new THREE.Mesh(bombGeo(), vcLambert));
     this.bombLight = new THREE.Mesh(bombLightGeo(), new THREE.MeshBasicMaterial({ color: 0xff2020 })); this.bombMesh.add(this.bombLight);
     this.face = bombFace(); const fm = new THREE.Mesh(new THREE.PlaneGeometry(0.12, 0.045), new THREE.MeshBasicMaterial({ map: this.face.tex })); fm.position.set(BOMB_FACE[0], BOMB_FACE[1], BOMB_FACE[2] + 0.002); fm.rotation.x = -Math.PI / 2 * 0; this.bombMesh.add(fm);
-    this.pliersMesh = new THREE.Mesh(pliersGeo(), vcLambert); this.pliersMesh.visible = false; this.grp.add(this.pliersMesh);
+    // (a laptop for each defuser, lying on the floor at it: made as they're needed, sharing one model and screen)
+    this.lapGeo = laptopGeo(); this.lapScr = new THREE.MeshBasicMaterial({ map: laptopScreen() }); this.laptops = [];
     this.bombMesh.visible = false; this.bombMesh.name = 'sd bomb'; this.grp.add(this.bombMesh);
     this.bombBeam = new THREE.Mesh(new THREE.CylinderGeometry(0.22, 0.22, 5, 16, 1, true).translate(0, 2.5, 0), new THREE.MeshBasicMaterial({ map: this.beamTex(), transparent: true, depthWrite: false, side: THREE.DoubleSide, color: 0xff3b3b })); this.bombBeam.visible = false; this.bombBeam.renderOrder = 3; this.grp.add(this.bombBeam);
     this.bombRing = new THREE.Mesh(new THREE.TorusGeometry(SD.BOMB_R, 0.03, 6, 40).rotateX(Math.PI / 2), new THREE.MeshBasicMaterial({ color: 0xff3b3b })); this.bombRing.visible = false; this.grp.add(this.bombRing);
@@ -192,13 +193,19 @@ export class SearchDestroy {
   clearFood() { const it = this.g.items; if (!it) return; it.minFood = 0; if (it.respawnQueue) it.respawnQueue.length = 0; for (const f of (it.items || []).slice()) if (!f.def.prop) it.remove(f); }
   // ------------------------------------------------------------------ spawns
   // where someone starts: round their team's spot, spread out (the same answer on every game, from the round's list)
+  // where someone starts the round: round their team's spot (the attackers' this round: this.as), spread out so nobody's
+  // on top of anyone else (each mate before them in the list takes the next free spot on the spiral)
   spawnFor(id, list, att) {
-    const f = list.find(e => e[0] === id); if (!f) return null; const team = f[3], mates = list.filter(e => e[3] === team), i = mates.indexOf(f), base = this.M[team === att ? 'att' : 'def'];
-    const a = i * 2.39996, r = i ? 0.6 + 0.42 * Math.sqrt(i) : 0; let x = base[0] + Math.cos(a) * r, z = base[1] + Math.sin(a) * r;
-    const nav = this.g.room.nav; if (nav) { const k = nav.nearestFree(x, z); if (k >= 0) { const c = nav.center(k); x = c.x; z = c.y; } }
+    const f = list.find(e => e[0] === id); if (!f) return null; const team = f[3], mates = list.filter(e => e[3] === team), i = mates.indexOf(f), base = this.M[team === att ? this.attSpot() : 'def'];
+    const nav = this.g.room.nav, used = []; let x = base[0], z = base[1];
+    for (let j = 0, s = 0; j <= i; j++) for (;; s++) { const a = s * 2.39996, r = s ? 0.6 + 0.42 * Math.sqrt(s) : 0; x = base[0] + Math.cos(a) * r; z = base[1] + Math.sin(a) * r;
+      if (nav) { const k = nav.nearestFree(x, z); if (k >= 0) { const c = nav.center(k); x = c.x; z = c.y; } }
+      if (s > 80 || !used.some(u => Math.hypot(u[0] - x, u[1] - z) < 0.75)) { used.push([x, z]); s++; break; } }
     const opp = this.M[team === att ? 'def' : 'att'], yaw = Math.atan2(-(opp[0] - x), -(opp[1] - z));
     return [r2(x), r2(z), r2(yaw)];
   }
+  // the attackers' spot this round: 'att', or the map's other one ('att2': the back of the pub's restaurant), the host's pick
+  attSpot() { return this.as === 'att2' && this.M.att2 ? 'att2' : 'att'; }
   respawnAt(x, z, yaw) { this.pinAt = null; const P = this.g.player, cam = P.camera.getWorldPosition(new THREE.Vector3()); P.rig.position.x += x - cam.x; P.rig.position.z += z - cam.z; P.head.x = x; P.head.z = z; if (yaw !== undefined && P.flatMode) { P.flatYaw = yaw - P.rig.rotation.y; P.flatPitch = -0.05; } }
   // held where you are (the shop at the start of a round, planting, defusing, watching once you're out)
   pin(on) {
@@ -244,13 +251,14 @@ export class SearchDestroy {
     const humans = this.roster(); H.moved = []; this.balance(humans);
     const list = [...humans.map(p => [p.id, String(p.name).slice(0, 20), p.char, H.team[p.id], 0]), ...H.bots.map(b => [b.id, b.name, b.char, H.team[b.id], 1])];
     const attackers = list.filter(e => e[3] === H.att), car = attackers.length ? attackers[Math.floor(Math.random() * attackers.length)][0] : null;
+    this.as = this.M.att2 && Math.random() < 0.5 ? 'att2' : 'att';      // (where the attackers come from: either of their spots, at random)
     const sp = {}; for (const e of list) sp[e[0]] = this.spawnFor(e[0], list, H.att);
     H.picks = this.hostLayPicks(); H.roundStart = this.clock; H.bought = {}; H.dmgBy = {}; H.rs = {}; H.drops = new Map();
     // the bots shop too (survivors keep what they had)
     for (const b of H.bots) this.botBuy(b.id);
     const ld = {}, cash = {}; for (const e of list) { ld[e[0]] = this.loadMsg(e[0]); cash[e[0]] = Math.round(H.cash[e[0]] ?? SD.CASH0); }
     const gn = {}; for (const b of H.bots) { const L = this.load(b.id); gn[b.id] = L.P || L.S; }
-    this.roundMsg = { r: H.r, win: this.win, half: this.half, sc: { ...H.sc }, att: H.att, car, list, pk: H.picks.map(p => [p.k, p.x, p.z]), sp, gn, ld, cash, hist: H.hist.slice(-12), mv: H.moved.slice(0, 6), bt: SD.BUY_T, rt: SD.ROUND_T, sw: H.r === this.half + 1 ? 1 : 0 };
+    this.roundMsg = { r: H.r, win: this.win, half: this.half, sc: { ...H.sc }, att: H.att, car, list, pk: H.picks.map(p => [p.k, p.x, p.z]), sp, as: this.as, gn, ld, cash, hist: H.hist.slice(-12), mv: H.moved.slice(0, 6), bt: SD.BUY_T, rt: SD.ROUND_T, sw: H.r === this.half + 1 ? 1 : 0 };
     H.ends = this.clock + SD.BUY_T; H.clockT = 0; H.hits = {}; H.perks = {}; H.botT = 0;
     this.send('sdRound', { ...this.roundMsg });
     // the bots: back to their spawns, a gun each, a plan
@@ -268,7 +276,7 @@ export class SearchDestroy {
   // the pick-ups: along the routes between the spawns and the sites, by each site, and a few dotted about elsewhere
   hostLayPicks() {
     const nav = this.g.room.nav, out = []; if (!nav) return out; const M = this.M, used = [];
-    let gap = 3.2; const ok = (x, z) => { const k = nav.idx(x, z); if (k < 0 || !nav.free[k]) return false; if (used.some(u => Math.hypot(u[0] - x, u[1] - z) < gap)) return false; for (const s of [M.att, M.def]) if (Math.hypot(s[0] - x, s[1] - z) < 3.5) return false; return true; };
+    let gap = 3.2; const ok = (x, z) => { const k = nav.idx(x, z); if (k < 0 || !nav.free[k]) return false; if (used.some(u => Math.hypot(u[0] - x, u[1] - z) < gap)) return false; for (const s of [M.att, M.att2, M.def].filter(Boolean)) if (Math.hypot(s[0] - x, s[1] - z) < 3.5) return false; return true; };
     const at = (pts, f) => { if (!pts || pts.length < 2) return null; let L = 0; const seg = []; for (let i = 1; i < pts.length; i++) { const d = Math.hypot(pts[i].x - pts[i - 1].x, pts[i].y - pts[i - 1].y); seg.push(d); L += d; } let want = L * f;
       for (let i = 1; i < pts.length; i++) { if (want <= seg[i - 1]) { const k = want / seg[i - 1]; return [pts[i - 1].x + (pts[i].x - pts[i - 1].x) * k, pts[i - 1].y + (pts[i].y - pts[i - 1].y) * k]; } want -= seg[i - 1]; } return [pts[pts.length - 1].x, pts[pts.length - 1].y]; };
     const spots = [];
@@ -385,7 +393,7 @@ export class SearchDestroy {
   hostEnd(win, why) {
     const H = this.H; if (!H || this.phase !== 'live') return; H.sc[win]++; const last = H.sc[win] >= this.win, lose = other(win);
     // the round's MVP, on the winning side: kills, the plant or defuse, damage
-    let mvp = null, best = -1, mw = ''; for (const [id, f] of this.F) if (f.team === win) { const s = H.rs[id] || { k: 0, dmg: 0, ob: 0 }, v = s.k * 3 + (s.ob ? 4 : 0) + s.dmg / 60; if (v > best) { best = v; mvp = id; mw = s.ob === 1 ? 'PLANTED THE VINDALOO' : s.ob === 2 ? 'DEFUSED THE VINDALOO' : s.k ? `${s.k} KILL${s.k > 1 ? 'S' : ''} · ${Math.round(s.dmg)} DAMAGE` : `${Math.round(s.dmg)} DAMAGE`; } }
+    let mvp = null, best = -1, mw = ''; for (const [id, f] of this.F) if (f.team === win) { const s = H.rs[id] || { k: 0, dmg: 0, ob: 0 }, v = s.k * 3 + (s.ob ? 4 : 0) + s.dmg / 60; if (v > best) { best = v; mvp = id; mw = s.ob === 1 ? 'PLANTED ' + SDW.bomb : s.ob === 2 ? 'DEFUSED ' + SDW.bomb : s.k ? `${s.k} KILL${s.k > 1 ? 'S' : ''} · ${Math.round(s.dmg)} DAMAGE` : `${Math.round(s.dmg)} DAMAGE`; } }
     if (mvp) this.stat(mvp).mvp++;
     for (const [id, f] of this.F) if (f.team === win) this.stat(id).w++;
     // the money: the winners more (a bit extra for a plant or defuse round), a losing streak a bit more each time
@@ -398,7 +406,7 @@ export class SearchDestroy {
     const H = this.H, ids = [...this.F.keys()], aw = [];
     const top = (f, min = 1) => { let b = null, bv = min - 1e-9; for (const id of ids) { const v = f(this.stat(id)); if (v > bv) { bv = v; b = id; } } return b ? [b, Math.round(bv)] : null; };
     const a = (ico, name, r, unit) => { if (r) aw.push([ico, name, r[0], r[1] + unit]); };
-    a('💀', 'TOP FRAGGER', top(s => s.k), ' KILLS'); a('🎯', 'HEADHUNTER', top(s => s.hs), ' HEADSHOTS'); a('🤝', 'TEAM PLAYER', top(s => s.as, 2), ' ASSISTS'); a('⭐', 'MOST VALUABLE', top(s => s.mvp, 2), ' MVPS'); a('💣', 'CURRY CHEF', top(s => s.pl), ' PLANTS'); a('🔧', 'BOMB SQUAD', top(s => s.df), ' DEFUSES'); a('🍔', 'SNACK RAIDER', top(s => s.pk, 3), ' PICK-UPS');
+    a('💀', 'TOP FRAGGER', top(s => s.k), ' KILLS'); a('🎯', 'HEADHUNTER', top(s => s.hs), ' HEADSHOTS'); a('🤝', 'TEAM PLAYER', top(s => s.as, 2), ' ASSISTS'); a('⭐', 'MOST VALUABLE', top(s => s.mvp, 2), ' MVPS'); a('💣', foodGuns() ? 'CURRY CHEF' : 'DEMOLITION EXPERT', top(s => s.pl), ' PLANTS'); a('🔧', 'BOMB SQUAD', top(s => s.df), ' DEFUSES'); a(foodGuns() ? '🍔' : '📦', foodGuns() ? 'SNACK RAIDER' : 'SCAVENGER', top(s => s.pk, 3), ' PICK-UPS');
     const st = {}; for (const id of ids) { const s = this.stat(id); st[id] = [s.k, s.d, s.hs, Math.round(s.dmg), s.pl, s.df, s.pk, s.as, s.mvp]; }
     const win = H.sc.R >= this.win ? 'R' : 'B'; this.overMsg = { win, sc: { ...H.sc }, st, aw }; this.send('sdOver', { ...this.overMsg });
   }
@@ -479,7 +487,7 @@ export class SearchDestroy {
     const id = String(m.id), F = this.F.get(id); if (!F) return; const P = gunOk(m.p, 'P'), S = gunOk(m.s, 'S') || FREE_GUN; F.load = { P, S }; if (finite(m.c)) this.cash[id] = clamp(Math.round(m.c), 0, SD.CASH_MAX);
     if (F.bot) { F.gun = P || S; return; }
     if (id !== this.me) return;
-    if (m.no) { sfx('sd_nocash', null, 0.8); this.toast('NOT ENOUGH DINNER MONEY'); return; }
+    if (m.no) { sfx('sd_nocash', null, 0.8); this.toast('NOT ENOUGH MONEY'); return; }
     const was = { P: this.my.slots.P && this.my.slots.P.g, S: this.my.slots.S && this.my.slots.S.g };
     if (m.k === 'P' || m.k === 'S') { const G = GUN[m.k === 'P' ? P : S]; if (G) { this.giveGun(G.id, G.mag, Math.ceil(G.reserve / 2)); sfx('sd_grab', null, 0.9); this.pop(`${G.icon} PICKED UP THE ${G.name}`, G.col); } }
     else { this.setLoadout(P, S); const nw = P && P !== was.P ? P : S !== was.S ? S : null; if (nw) { const G = GUN[nw]; this.switchTo(G.slot, true); this.my.drawEnd = this.clock + G.draw; sfx('sd_buy', null, 0.9); this.pop(`${G.icon} ${G.name}${G.cost ? ' · ' + money(G.cost) : ''}`, G.col); (this.boughtNow || (this.boughtNow = {}))[G.slot] = { g: G.id, cost: G.cost }; track('sdBuys'); try { if (G.slot === 'P') localStorage.setItem('rs_sd_gun', G.id); } catch (e) {} } }
@@ -496,7 +504,7 @@ export class SearchDestroy {
   }
   startRound(m, late) {
     if (!m || !Array.isArray(m.list)) return;
-    this.roundMsg = m; this.panel.close(true); this.closePicker(); this.endAct();
+    this.roundMsg = m; this.as = m.as === 'att2' ? 'att2' : 'att'; this.panel.close(true); this.closePicker(); this.endAct();
     const keep = new Map(this.F); this.F.clear();
     for (const e of m.list.slice(0, 16)) { if (!Array.isArray(e) || e[0] == null) continue; const id = String(e[0]), team = e[3] === 'B' ? 'B' : 'R', was = keep.get(id);
       const gn = m.gn && typeof m.gn === 'object' ? gunOk(m.gn[id]) : null, c = (k) => was ? was[k] || 0 : 0;
@@ -526,11 +534,11 @@ export class SearchDestroy {
   }
   // where I start this round: the round's own spot for me if it's begun (the same as everyone else's game has me), else my team's
   toStart() { const sp = this.roundMsg && this.roundMsg.sp && this.roundMsg.sp[this.me], me = this.mine();
-    if (Array.isArray(sp) && finite(...sp)) this.respawnAt(sp[0], sp[1], sp[2]); else { const b = this.M[me && me.team !== this.att ? 'def' : 'att']; this.respawnAt(b[0], b[1]); } }
+    if (Array.isArray(sp) && finite(...sp)) this.respawnAt(sp[0], sp[1], sp[2]); else { const b = this.M[me && me.team !== this.att ? 'def' : this.attSpot()]; this.respawnAt(b[0], b[1]); } }
   introBanner() { this.introDue = false; this.g.showBanner('SEARCH & DESTROY', 'PLANT IT. DEFUSE IT. NO RESPAWNS'); }
   goLive() {
     this.closePicker(); const me = this.mine(), att = me && me.team === this.att;
-    sfx('sd_go', null, 1); this.splash(att ? '#ff9f1c' : '#4fc3ff', att ? `<p>${this.bomb.id === this.me ? '💣 YOU\'VE GOT THE VINDALOO' : 'ATTACK'}</p><h1>GO GO GO!</h1><p>${this.bomb.id === this.me ? 'Get it to site A or B and hold PLANT' : 'Get the Vindaloo planted at A or B'}</p>` : '<p>DEFEND</p><h1>HOLD THEM OFF!</h1><p>Guard A and B. If it\'s planted: DEFUSE it</p>', 1800);
+    sfx('sd_go', null, 1); this.splash(att ? '#ff9f1c' : '#4fc3ff', att ? `<p>${this.bomb.id === this.me ? '💣 YOU\'VE GOT ' + SDW.bomb : 'ATTACK'}</p><h1>GO GO GO!</h1><p>${this.bomb.id === this.me ? 'Get it to site A or B and hold PLANT' : `Get ${SDW.bomb} planted at A or B`}</p>` : '<p>DEFEND</p><h1>HOLD THEM OFF!</h1><p>Guard A and B. If it\'s planted: DEFUSE it</p>', 1800);
     if (this.g.renderer.xr.isPresenting) this.g.showBanner('GO GO GO!', att ? 'PLANT AT A OR B' : 'DEFEND A AND B');
   }
   // ---- hits and kills
@@ -565,7 +573,7 @@ export class SearchDestroy {
     this.burst(at, [K.col, 0xffffff], 12, 1.4);
     if (by !== this.me) { sfx('sd_pickup', at, 0.6); return; }
     track('sdPicks');
-    if (K.heal) { sfx('sd_heal', null, 1); this.pop(`${K.icon} NOM! +${K.heal} ❤`, '#39ff14'); this.g.crumbs && this.g.crumbs.burst && this.g.crumbs.burst(this.g.player.head.clone().addScaledVector(this.g.player.fwd, 0.3).add({ x: 0, y: -0.15, z: 0 }), [0xc8823a, 0x8a5a2e, 0xf0d090], 10); }
+    if (K.heal) { sfx('sd_heal', null, 1); this.pop(`${K.icon} ${foodGuns() ? 'NOM! ' : ''}+${K.heal} ❤`, '#39ff14'); if (foodGuns()) this.g.crumbs && this.g.crumbs.burst && this.g.crumbs.burst(this.g.player.head.clone().addScaledVector(this.g.player.fwd, 0.3).add({ x: 0, y: -0.15, z: 0 }), [0xc8823a, 0x8a5a2e, 0xf0d090], 10); }
     else if (K.ar) { sfx('sd_armour', null, 1); this.pop(`🦺 +${K.ar} ARMOUR`, '#4fc3ff'); }
     else if (p.k === 'ammo') { this.refill(); sfx('sd_ammo', null, 1); this.pop('📦 AMMO TOPPED UP', '#ffd400'); }
     else if (K.perk) { this.my.perks[K.perk] = K.t ? this.clock + K.t : 1e9; sfx('sd_perk', null, 1); this.pop(`${K.icon} ${K.name}!`, '#ff4fd8');
@@ -577,11 +585,11 @@ export class SearchDestroy {
   bombNews(m, quiet) {
     const st = String(m.st || ''); if (!['carried', 'dropped', 'planted', 'defused', 'boom', 'none'].includes(st)) return;
     const was = this.bomb.st; this.bomb = { st, id: m.id != null ? String(m.id) : null, p: Array.isArray(m.p) && m.p.length === 2 && finite(...m.p) ? [m.p[0], m.p[1]] : (this.bomb.p || null), s: m.s === 'A' || m.s === 'B' ? m.s : this.bomb.s }; this.bombMsg = { ...this.bomb };
-    if (st === 'carried' && this.bomb.id === this.me && was === 'dropped' && !quiet) { sfx('sd_pickup', null, 0.9); this.pop('💣 YOU\'VE GOT THE VINDALOO', '#ff9f1c'); }
-    if (st === 'dropped' && !quiet) { this.feed('💣 THE VINDALOO\'S BEEN DROPPED'); if (this.myTeam() === this.att) this.pop('💣 BOMB DROPPED! PICK IT UP', '#ff9f1c'); }
+    if (st === 'carried' && this.bomb.id === this.me && was === 'dropped' && !quiet) { sfx('sd_pickup', null, 0.9); this.pop('💣 YOU\'VE GOT ' + SDW.bomb, '#ff9f1c'); }
+    if (st === 'dropped' && !quiet) { this.feed(`💣 ${SDW.bomb}'S BEEN DROPPED`); if (this.myTeam() === this.att) this.pop('💣 BOMB DROPPED! PICK IT UP', '#ff9f1c'); }
     if (st === 'planted') { const left = Number(m.left); this.bombAt = this.clock + (isFinite(left) ? left : SD.BOMB_T); this.beepT = 0; const P = this.F.get(this.bomb.id); if (P && !quiet) P.pl = (P.pl || 0) + 1; if (P) P.acting = null;
       if (!quiet) { sfx('sd_planted', null, 1); this.feed(`💣 PLANTED AT <b>${this.bomb.s || '?'}</b> by ${this.esc(this.nameOf(this.bomb.id))}`);
-        const mine = this.myTeam() === this.att; this.splash(mine ? '#ff9f1c' : '#ff3b3b', mine ? `<p>💣 THE VINDALOO IS DOWN AT ${this.bomb.s}</p><h1>DEFEND IT!</h1>` : `<p>💣 THE VINDALOO IS DOWN AT ${this.bomb.s}</p><h1>DEFUSE IT!</h1><p>${SD.BOMB_T} seconds</p>`, 1800);
+        const mine = this.myTeam() === this.att; this.splash(mine ? '#ff9f1c' : '#ff3b3b', mine ? `<p>💣 ${SDW.bomb} IS DOWN AT ${this.bomb.s}</p><h1>DEFEND IT!</h1>` : `<p>💣 ${SDW.bomb} IS DOWN AT ${this.bomb.s}</p><h1>DEFUSE IT!</h1><p>${SD.BOMB_T} seconds</p>`, 1800);
         if (this.g.renderer.xr.isPresenting) this.g.showBanner('BOMB PLANTED AT ' + this.bomb.s, mine ? 'DEFEND IT' : 'DEFUSE IT'); if (this.bomb.id === this.me) track('sdPlants'); } }
     if (st === 'defused' && !quiet) { sfx('sd_defused', null, 1); const D = this.F.get(String(m.by || '')); if (D) { D.df = (D.df || 0) + 1; D.acting = null; } this.feed(`🔧 DEFUSED by <b>${this.esc(this.nameOf(String(m.by || '')))}</b>`); if (String(m.by) === this.me) track('sdDefuses'); }
     if (st === 'boom') this.explode();
@@ -602,7 +610,7 @@ export class SearchDestroy {
     if (m.st && typeof m.st === 'object') this.statsIn = m.st; if (m.sc && typeof m.sc === 'object') this.sc = { R: Number(m.sc.R) || 0, B: Number(m.sc.B) || 0 };
     const win = m.win === 'B' ? 'B' : 'R', me = this.mine(), won = me && me.team === win; sfx(won ? 'sd_win' : 'sd_lose', null, 1);
     if (won) track('sdMatch');
-    this.splash(TEAMS[win].col, `<p>GAME OVER</p><h1>${TEAMS[win].ico} ${TEAMS[win].short} WIN THE MATCH</h1><div class="sc"><b style="color:${TEAMS.R.col}">${this.sc.R}</b> – <b style="color:${TEAMS.B.col}">${this.sc.B}</b></div><p class="sm">${won ? 'GET IN!' : 'UNLUCKY. GO AND GET A KEBAB.'}</p>`, 2600);
+    this.splash(TEAMS[win].col, `<p>GAME OVER</p><h1>${TEAMS[win].ico} ${TEAMS[win].short} WIN THE MATCH</h1><div class="sc"><b style="color:${TEAMS.R.col}">${this.sc.R}</b> – <b style="color:${TEAMS.B.col}">${this.sc.B}</b></div><p class="sm">${won ? 'GET IN!' : (foodGuns() ? 'UNLUCKY. GO AND GET A KEBAB.' : 'UNLUCKY. NEXT TIME.')}</p>`, 2600);
     this.showEnd();      // (the live HUD goes; the final scoreboard and PLAY AGAIN / back to the lobby or menu)
     if (this.g.renderer.xr.isPresenting) this.g.showBanner('GAME OVER', `${TEAMS[win].short} WIN ${this.sc.R}–${this.sc.B}`);
   }
@@ -807,7 +815,7 @@ export class SearchDestroy {
     this.pin(this.phase === 'buy' || !!this.my.act || (me && !me.alive && this.inRound()) || this.phase === 'post');
     if (this.my.act) this.actTick();
     this.gunTick(dt, alive);
-    for (const k in this.my.perks) if (this.my.perks[k] && this.my.perks[k] < t) { delete this.my.perks[k]; this.updateSpeed(); this.pop(`${({ reload: '⏱️', speed: '⚡', dmg: '🌶️' })[k] || ''} PERK WORN OFF`, '#9fb3d9'); }
+    for (const k in this.my.perks) if (this.my.perks[k] && this.my.perks[k] < t) { delete this.my.perks[k]; this.updateSpeed(); this.pop(`${(PERKS[k] || [''])[0]} PERK WORN OFF`, '#9fb3d9'); }
     if ((this.pickT = (this.pickT || 0) - dt) <= 0) { this.pickT = 0.1; this.pickTick(); }
     // the bomb: where it is, and its beeping (faster and faster)
     this.bombTick(dt);
@@ -886,7 +894,7 @@ export class SearchDestroy {
       const part = r.parts[z === 1 ? 'head' : z === 2 ? 'uLegR' : 'chest'] || r.parts.chest, imp = dir.multiplyScalar(z === 1 ? 6 : 5); imp.y = 1.2; const p = part.body.position; r.hit(part, new THREE.Vector3(p.x, p.y, p.z), imp); return true; } catch (e) { return false; }
   }
   // the bomb: on the carrier's back, going down in front of them as they plant, on the floor where it was dropped,
-  // planted and blinking with the seconds on its clock, the pliers at it while it's defused, gone
+  // planted and blinking with the seconds on its clock, a laptop by it while it's defused, gone
   bombTick(dt) {
     const B = this.bomb, m = this.bombMesh, t = this.clock; let show = false;
     const car = B.id ? this.F.get(B.id) : null, planting = B.st === 'carried' && car && car.alive && (B.id === this.me ? !!(this.my.act && this.my.act.k === 'plant') : car.acting === 'plant');
@@ -906,9 +914,23 @@ export class SearchDestroy {
       if ((this.beepT = (this.beepT || 0) - dt) <= 0) { this.beepT = gap; sfx('sd_beep', m.position, left < 5 ? 1 : 0.75); this.bombLight.visible = true; this.blinkT = 0.07; }
       if ((this.blinkT = (this.blinkT || 0) - dt) <= 0) this.bombLight.visible = false; }
     else this.bombLight.visible = planting ? Math.sin(t * 20) > 0 : B.st === 'carried' || B.st === 'dropped' ? Math.sin(t * 4) > 0 : false;
-    // someone else at it with the pliers
-    let def = null; if (B.st === 'planted' && B.p) for (const [id, f] of this.F) if (id !== this.me && f.alive && f.acting === 'defuse') { def = f; break; }
-    this.pliersMesh.visible = !!def; if (def) { this.pliersMesh.position.set(B.p[0] + 0.1, this.floor(B.p[0], B.p[1]) + 0.32, B.p[1] + 0.22); this.pliersMesh.rotation.set(-0.5, 0, Math.sin(t * 14) * 0.3); }
+    // whoever's defusing it (players and bots, you too) lies flat on the floor by it, typing on a laptop: their body
+    // prone (main.js SquadPuppet.proneOut), the laptop between their head and the bomb; your own view drops down to it
+    let n = 0; const xr = this.g.renderer.xr.isPresenting;
+    for (const [id, f] of this.F) { const mine = id === this.me, av = this.avatar(id);
+      const on = B.st === 'planted' && B.p && f.alive && this.inRound() && (mine ? !!(this.my.act && this.my.act.k === 'defuse') && !xr : f.acting === 'defuse');
+      const h = on ? (mine ? this.g.player.head : this.headOf(id, _lap)) : null; if (!h) { if (av) av.prone = null; continue; }
+      let dx = h.x - B.p[0], dz = h.z - B.p[1], d = Math.hypot(dx, dz); if (d < 0.05) { dx = 0; dz = 1; d = 1; } dx /= d; dz /= d;
+      const hd = Math.max(d, 0.75), nav = this.g.room.nav;
+      // (someone else's body: turned round the bomb, if it needs to be, to lie on clear floor, not through a wall or a table)
+      if (!mine && nav) for (const a of [0, 0.5, -0.5, 1, -1, 1.6, -1.6, 2.3, -2.3, 3.1]) { const c = Math.cos(a), sn = Math.sin(a), ux = dx * c - dz * sn, uz = dx * sn + dz * c;
+        if ([0, 0.6, 1.2, 1.7].every(e => { const k = nav.idx(B.p[0] + ux * (hd + e), B.p[1] + uz * (hd + e)); return k >= 0 && nav.free[k]; })) { dx = ux; dz = uz; break; } }
+      const hx = B.p[0] + dx * hd, hz = B.p[1] + dz * hd, yaw = Math.atan2(-dx, -dz), back = mine ? 0.9 : 0.68;      // (your own body a little further back: your eyes are where you were stood)
+      if (av) av.prone = { x: hx + dx * back, z: hz + dz * back, yaw };
+      let L = this.laptops[n]; if (!L) { L = new THREE.Group(); L.add(new THREE.Mesh(this.lapGeo, vcLambert)); const sc = new THREE.Mesh(new THREE.PlaneGeometry(0.31, 0.19), this.lapScr), a = LAPTOP_LID;
+        sc.position.set(0, 0.018 + 0.11 * Math.cos(a) + 0.007 * Math.sin(a), -0.12 - 0.11 * Math.sin(a) + 0.007 * Math.cos(a)); sc.rotation.x = -a; L.add(sc); L.name = 'sd laptop'; this.grp.add(L); this.laptops[n] = L; }
+      n++; L.visible = true; L.position.set(hx - dx * 0.28, this.floor(hx, hz) + 0.005, hz - dz * 0.28); L.rotation.set(0, yaw + Math.PI, 0); }
+    for (let i = n; i < this.laptops.length; i++) this.laptops[i].visible = false;
   }
   // the time between the bomb's beeps: a second when it's just planted, faster and faster to a tenth at the end
   beepGap(left) { const k = clamp(left / SD.BOMB_T, 0, 1); return 0.1 + 0.9 * Math.pow(k, 1.4); }
@@ -965,10 +987,10 @@ export class SearchDestroy {
     const g = this.g; this.disposed = true; try { this.closePicker(); } catch (e) {} this.panel.close(true); if (this.panel.wrap) this.panel.wrap.remove(); if (this.panel.mesh) g.scene.remove(this.panel.mesh); if (this.panel.dot) g.scene.remove(this.panel.dot);
     g.scene.remove(this.grp); for (const [, pu] of this.puppets) { try { pu.dispose && pu.dispose(); } catch (e) {} } this.puppets.clear();
     this.disposeGuns(); this.disposeFx(); setMuffle(0); if (this.wristHid && g.player.wrist && !document.body.classList.contains('gameover')) g.player.wrist.visible = true;
-    for (const [id] of this.F) { const av = id === this.me ? (g.selfBody && g.selfBody()) : (this.net.players.get(id) || {}).avatar; if (av) { av.impHidden = false; av.impBody = false; if (av.tag && id !== this.me) av.tag.visible = true; } }
+    for (const [id] of this.F) { const av = id === this.me ? (g.selfBody && g.selfBody()) : (this.net.players.get(id) || {}).avatar; if (av) { av.impHidden = false; av.impBody = false; av.prone = null; av.proneK = 0; av.proneAt = null; if (av.tag && id !== this.me) av.tag.visible = true; } }
     this.disposeUI();
     for (const k in this.handlers) this.net.on[k] = this.prevOn[k]; this.net.on.leave = this.leaveWas;
-    const mp = g.mp; if (mp) mp.noPunch = false; g.player.noGrab = false; g.player.ghost = false; g.player.speedMul = 1; g.player.camLift = 0;
+    const mp = g.mp; if (mp) mp.noPunch = false; g.player.noGrab = false; g.player.ghost = false; g.player.speedMul = 1; g.player.camLift = 0; g.player.lyingDown = false;
     if (g.player.flatGrip && this.gripHid) g.player.flatGrip.visible = true; if (this.fov0 != null && g.camera) { g.camera.fov = this.fov0; g.camera.updateProjectionMatrix(); }
   }
 }

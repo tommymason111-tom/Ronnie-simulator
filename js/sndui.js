@@ -9,12 +9,10 @@ import { sfx } from './audio.js';
 import { track } from './awards.js';
 import { rr, txt } from './impgames.js';
 import { MapView } from './minimap.js';
-import { HP, GUNS, GUN, PRIMARIES, SIDEARMS, FREE_GUN, gunBars, drawGunArt, PERKS, money, newGun } from './sndkit.js';
+import { HP, GUNS, GUN, PRIMARIES, SIDEARMS, FREE_GUN, gunBars, drawGunArt, PERKS, money, newGun, TEAMS, SDW } from './sndkit.js';
 
-const TEAMS = { R: { short: 'GREASY SPOONS', col: '#ff5a3d', ico: '🍳' }, B: { short: 'SALAD DODGERS', col: '#3da5ff', ico: '🥗' } };
-const VERB = Object.assign(Object.create(null), { ketchup: 'SAUCED', brown: 'BROWN-SAUCED', mustard: 'MUSTARDED', beans: 'BEANED', sausage: 'SAUSAGED', cheese: 'CHEESED', monstor: 'CANNED', baguette: 'BAGUETTED', gravy: 'GRAVIED' });
+// (the teams' names, the kill verbs and the multi-kill calls: sndkit.js, food or not)
 const WHY = Object.assign(Object.create(null), { wiped: '💀', boom: '💥', defused: '🔧', time: '⏱️' });
-const MULTI = ['', '', '🍽️ DOUBLE HELPING!', '🍔 TRIPLE DECKER!', '🧀 QUAD CHEESE!', '🏆 ALL YOU CAN EAT!'];
 const fmt = (s) => { s = Math.max(0, Math.ceil(s)); return Math.floor(s / 60) + ':' + String(s % 60).padStart(2, '0'); };
 const esc = (t) => String(t).replace(/[<>&"]/g, (c) => ({ '<': '&lt;', '>': '&gt;', '&': '&amp;', '"': '&quot;' }[c]));
 const pic = (c) => `./assets/portraits/${esc(String(c || 'ronnie').replace(/[^a-z0-9_]/gi, ''))}.webp`;
@@ -348,7 +346,7 @@ export const UI = {
     const team = (t) => `<div class="tt ${t}"><b>${TEAMS[t].ico} ${TEAMS[t].short}</b><b>${this.sc[t]}</b></div><table class="${t}">${head}${rows[t].map(row).join('')}</table>`;
     const aw = (Array.isArray(m.aw) ? m.aw : []).slice(0, 3).filter(Array.isArray).map(a => `<span>${esc(a[0])} ${esc(a[1])}: ${esc(String(this.nameOf(String(a[2]))).replace(/^🤖 /, ''))}</span>`).join('');
     const lo = win === 'R' ? 'B' : 'R';
-    el.innerHTML = `<div class="hd"><h2 style="color:${TEAMS[win].col}">${TEAMS[win].ico} ${TEAMS[win].short} WIN <span style="white-space:nowrap">${this.sc[win]}–${this.sc[lo]}</span></h2><small>${mt ? (mt === win ? '🏆 YOUR TEAM WON' : 'YOUR TEAM LOST · GO AND GET A KEBAB') : 'FULL TIME'}</small></div>`
+    el.innerHTML = `<div class="hd"><h2 style="color:${TEAMS[win].col}">${TEAMS[win].ico} ${TEAMS[win].short} WIN <span style="white-space:nowrap">${this.sc[win]}–${this.sc[lo]}</span></h2><small>${mt ? (mt === win ? '🏆 YOUR TEAM WON' : 'YOUR TEAM LOST') : 'FULL TIME'}</small></div>`
       + `<div class="bd">${team(win)}${team(lo)}${mt ? `<div class="you">YOU: ${st(0)} KILLS · ${st(1)} DEATHS · ${st(7)} ASSISTS · ${st(3)} DAMAGE</div>` : ''}${aw ? `<div class="aw">${aw}</div>` : ''}</div>`
       + `<div class="bts"><button class="more" type="button">MORE ▾</button>${boss ? `<button class="again" type="button">${room ? '▶ PLAY AGAIN (EVERYONE)' : '▶ PLAY AGAIN'}</button>` : ''}<button class="leave" type="button">${room ? '↩ RETURN TO LOBBY' : '🏠 MAIN MENU'}</button></div>${boss ? '' : '<div class="wait">The host can start the next game</div>'}`;
     el.querySelector('.more').addEventListener('click', (e) => { e.stopPropagation(); const on = el.classList.toggle('more'); e.currentTarget.textContent = on ? 'LESS ▴' : 'MORE ▾'; });
@@ -408,7 +406,7 @@ export const UI = {
     // the crosshair over someone: red on an enemy, blue (and "team-mate") on your own side
     if (alive && (this.xT = (this.xT || 0) - 1) <= 0) { this.xT = 4; const ray = this.aimRay(); let c = ''; if (ray) { const tr = this.trace(ray.origin, ray.direction, 60, G); if (tr.hit) c = tr.hit.mate ? 'mate' : 'foe'; } if (c !== this.xWas) { this.xWas = c; this.crossEl.classList.toggle('mate', c === 'mate'); this.crossEl.classList.toggle('foe', c === 'foe'); } }
     // plant / defuse progress
-    if (this.my.act) { const k = Math.min(1, (t - this.my.act.t0) / this.my.act.T); this.progEl.classList.add('on'); this.progEl.querySelector('.ring').style.setProperty('--k', Math.round(k * 100) + '%'); this.progEl.querySelector('b').textContent = this.my.act.k === 'plant' ? '💣' : '🔧'; this.progEl.querySelector('span').textContent = this.my.act.k === 'plant' ? 'PLANTING THE VINDALOO...' : 'DEFUSING...'; }
+    if (this.my.act) { const k = Math.min(1, (t - this.my.act.t0) / this.my.act.T); this.progEl.classList.add('on'); this.progEl.querySelector('.ring').style.setProperty('--k', Math.round(k * 100) + '%'); this.progEl.querySelector('b').textContent = this.my.act.k === 'plant' ? '💣' : '🔧'; this.progEl.querySelector('span').textContent = this.my.act.k === 'plant' ? 'PLANTING ' + SDW.bomb + '...' : 'DEFUSING...'; }
     else this.progEl.classList.remove('on');
     // the damage direction arcs: turn with you as you look round
     if (this.dmgDirs.length) { const yaw = this.camYaw(); this.dmgDirs = this.dmgDirs.filter(d => { if (t - d.t > 1.3) { d.el.remove(); return false; } d.el.style.transform = `rotate(${(yaw - d.a) * 180 / Math.PI}deg)`; d.el.style.opacity = String(Math.max(0, 1 - (t - d.t) / 1.3)); return true; }); }
@@ -451,14 +449,14 @@ export const UI = {
   // THE MAP (minimap.js): the small one under the top-left box (it turns with you; tap it, or M, for the big one)
   mapTick(me) {
     if (this.map === undefined) { const pl = this.g.room.plan, M = this.M, sn = M.spawnNames || {};
-      this.map = pl ? new MapView(pl, { marks: () => this.mapMarks(), title: '🗺️ SEARCH & DESTROY', key: `${M.names ? 'A: ' + M.names.A + ' · B: ' + M.names.B + ' · ' : ''}▲ YOU · ● YOUR TEAM · A B BOMB SITES · ◌ SPAWNS (${sn.att || 'ATTACK'} / ${sn.def || 'DEFEND'}) · 💣 THE BOMB (when you know where)` }) : null; }
+      this.map = pl ? new MapView(pl, { marks: () => this.mapMarks(), title: '🗺️ SEARCH & DESTROY', key: `${M.names ? 'A: ' + M.names.A + ' · B: ' + M.names.B + ' · ' : ''}▲ YOU · ● YOUR TEAM · A B BOMB SITES · ◌ SPAWNS (${sn.att || 'ATTACK'}${sn.att2 ? ' or ' + sn.att2 : ''} / ${sn.def || 'DEFEND'}) · 💣 THE BOMB (when you know where)` }) : null; }
     if (!this.map) return; const P = this.g.player, xr = this.g.renderer.xr.isPresenting;
     const show = !!me && P.flatMode && !xr && this.inRound() && this.phase !== 'over' && !this.pickOpen && !this.my.scoped && !document.body.classList.contains('gameover');
     this.map.update(show, P.head, this.camYaw());
   },
   mapMarks() {
     const me = this.mine(), mt = me && me.team, out = [], v = new THREE.Vector3(), P = this.g.player, B = this.bomb, M = this.M;
-    for (const [k, t] of [['att', this.att], ['def', this.att === 'R' ? 'B' : 'R']]) if (M[k]) out.push({ k: 'spawn', x: M[k][0], z: M[k][1], col: (TEAMS[t] || {}).col || '#fff', t: (M.spawnNames && M.spawnNames[k]) || '' });
+    for (const [k, t] of [['att', this.att], ['att2', this.att], ['def', this.att === 'R' ? 'B' : 'R']]) if (M[k]) out.push({ k: 'spawn', x: M[k][0], z: M[k][1], col: (TEAMS[t] || {}).col || '#fff', t: (M.spawnNames && M.spawnNames[k]) || '' });
     for (const L of ['A', 'B']) { const S2 = this.sites[L]; if (S2) out.push({ k: 'site', t: L, x: S2.x, z: S2.z, r: S2.r, col: '#ffd400' }); }
     if (B && B.p && (B.st === 'planted' || (B.st === 'dropped' && mt === this.att))) out.push({ k: 'bomb', x: B.p[0], z: B.p[1] });
     for (const [id, f] of this.F) { if (id === this.me || !f.alive || !mt || f.team !== mt) continue; const q = this.posOf(id, v); if (!q) continue; out.push({ k: 'mate', id, x: q.x, z: q.z, col: TEAMS[f.team].col, t: String(f.name).replace(/^🤖 /, '🤖') + (B && B.st === 'carried' && B.id === id ? ' 💣' : ''), yaw: (() => { const qq = this.lookOf(id); if (!qq) return undefined; const d = new THREE.Vector3(0, 0, -1).applyQuaternion(qq); return Math.atan2(-d.x, -d.z); })() }); }
@@ -487,7 +485,7 @@ export const UI = {
   // ---- little messages
   toast(s) { this.pop(s, '#ffd400'); if (this.g.renderer.xr.isPresenting) this.g.showBanner(s, ''); },
   pop(s, col) { const e = this.popEl; if (!e) return; e.textContent = s; e.style.color = col || '#fff'; e.className = ''; void e.offsetWidth; e.className = 'on'; },
-  multiKill(n) { if (n < 2) return; const s = MULTI[Math.min(5, n)]; sfx('sd_multi', null, 0.9); track('sdMulti'); if (this.g.renderer.xr.isPresenting) { this.g.showBanner(s, ''); return; } const e = this.multiEl; if (!e) return; e.textContent = s; e.className = ''; void e.offsetWidth; e.className = 'on'; },
+  multiKill(n) { if (n < 2) return; const s = SDW.multi[Math.min(5, n)]; sfx('sd_multi', null, 0.9); track('sdMulti'); if (this.g.renderer.xr.isPresenting) { this.g.showBanner(s, ''); return; } const e = this.multiEl; if (!e) return; e.textContent = s; e.className = ''; void e.offsetWidth; e.className = 'on'; },
   feed(html, mine) { const d = document.createElement('div'); d.innerHTML = html; if (mine) d.className = 'me'; this.feedEl.prepend(d); const most = innerWidth < 760 || innerHeight < 500 ? 3 : 5; while (this.feedEl.children.length > most) this.feedEl.lastChild.remove(); setTimeout(() => d.classList.add('old'), 6500); setTimeout(() => d.remove(), 7400); },
   feedKill(K, V, ico, hs, as) { const n = (f) => `<span class="${f.team}">${esc(f.name.replace(/^🤖 /, '🤖'))}</span>`; const ass = as && as.length ? ` <small>+ ${as.map(a => esc(a.name.replace(/^🤖 /, ''))).join(', ')}</small>` : '';
     this.feed(K ? `${n(K)}${ass} ${ico}${hs ? '🎯' : ''} ${n(V)}` : `${ico} ${n(V)}`, (K && K.id === this.me) || V.id === this.me || (as || []).some(a => a.id === this.me)); },
@@ -495,12 +493,12 @@ export const UI = {
   roundSplash(m) {
     const me = this.mine(); if (!me) return; const att = me.team === this.att, mates = [...this.F.values()].filter(f => f.team === me.team);
     const sw = m.sw ? '<p class="sm">🔁 HALF TIME: THE SIDES HAVE SWAPPED (AND EVERYONE\'S MONEY\'S BACK TO THE START)</p>' : '';
-    this.splash(att ? '#ff9f1c' : '#4fc3ff', `<p>ROUND ${this.round} · ${TEAMS.R.ico} ${this.sc.R} – ${this.sc.B} ${TEAMS.B.ico}</p><h1>${att ? '💣 YOU ARE ATTACKING' : '🛡️ YOU ARE DEFENDING'}</h1><p>${att ? 'PLANT THE BOMB AT A OR B' : 'STOP THE BOMB: GUARD A AND B'}</p><p>${TEAMS[me.team].ico} ${TEAMS[me.team].short}</p>${sw}<div class="imgs">${mates.slice(0, 6).map(f => `<img src="${pic(f.char)}" alt="">`).join('')}</div>${this.bomb.id === this.me ? '<p>💣 YOU\'RE CARRYING THE VINDALOO</p>' : ''}`, 2600);
+    this.splash(att ? '#ff9f1c' : '#4fc3ff', `<p>ROUND ${this.round} · ${TEAMS.R.ico} ${this.sc.R} – ${this.sc.B} ${TEAMS.B.ico}</p><h1>${att ? '💣 YOU ARE ATTACKING' : '🛡️ YOU ARE DEFENDING'}</h1><p>${att ? 'PLANT THE BOMB AT A OR B' : 'STOP THE BOMB: GUARD A AND B'}</p><p>${TEAMS[me.team].ico} ${TEAMS[me.team].short}</p>${sw}<div class="imgs">${mates.slice(0, 6).map(f => `<img src="${pic(f.char)}" alt="">`).join('')}</div>${this.bomb.id === this.me ? `<p>💣 YOU'RE CARRYING ${SDW.bomb}</p>` : ''}`, 2600);
     sfx('sd_round', null, 1); if (this.g.renderer.xr.isPresenting) this.g.showBanner(`ROUND ${this.round} · ${att ? 'ATTACK' : 'DEFEND'}`, 'Y: THE SHOP');
   },
   // a round over: who won and how, every round so far, the MVP, what you've earned
   roundEndSplash(win, why, mvp, mw, earned, last) {
-    const W = { wiped: win === this.att ? 'THE DEFENDERS ARE ALL OUT' : 'THE ATTACKERS ARE ALL OUT', boom: 'THE VINDALOO WENT OFF', defused: 'THE VINDALOO WAS DEFUSED', time: 'TIME! NO PLANT' }[why] || '';
+    const W = { wiped: win === this.att ? 'THE DEFENDERS ARE ALL OUT' : 'THE ATTACKERS ARE ALL OUT', boom: SDW.bomb + ' WENT OFF', defused: SDW.bomb + ' WAS DEFUSED', time: 'TIME! NO PLANT' }[why] || '';
     this.splash(TEAMS[win].col, `<p>ROUND ${this.round} · ${esc(W)}</p><h1>${TEAMS[win].ico} ${TEAMS[win].short} WIN</h1><div class="sc"><b style="color:${TEAMS.R.col}">${this.sc.R}</b> – <b style="color:${TEAMS.B.col}">${this.sc.B}</b></div><div class="hist">${this.hist.map(e => `<i class="${e[0]}">${WHY[e[1]] || '•'}</i>`).join('')}</div>`
       + (mvp ? `<div class="mvp"><img src="${pic(mvp.char)}" alt=""><div><b>⭐ ROUND MVP: ${nm(mvp)}</b><span>${esc(mw)}</span></div></div>` : '')
        + (last ? '' : this.round === this.half ? '<p class="sm">🔁 HALF TIME NEXT: SIDES SWAP</p>' : ''), 4600);
@@ -520,7 +518,7 @@ export const UI = {
   // Then (a phone or computer) a look at them before you watch your team
   died(K, g, hs, why, ds) {
     this.my.firing = false; this.my.ads = false; this.endAct(); this.cancelReload(); sfx('sd_dead', null, 1);
-    const verb = why === 'boom' ? 'CURRIED' : why === 'left' ? 'OUT' : g ? VERB[g.id] || 'OUT' : 'OUT', who = K && K.id !== this.me ? K.name.replace(/^🤖 /, '') : null;
+    const verb = why === 'boom' ? SDW.boomBy : why === 'left' ? 'OUT' : g ? SDW.verb[g.id] || (g.slot === 'S' ? 'SHOT' : 'GUNNED DOWN') : 'OUT', who = K && K.id !== this.me ? K.name.replace(/^🤖 /, '') : null;
     let rec = ''; if (who) { const gave = this.dmgLog.filter(e => e.by === this.me && e.v === K.id), took = this.dmgLog.filter(e => e.by === K.id && e.v === this.me), sum = (a) => Math.round(a.reduce((s, e) => s + e.d, 0)), zones = (a) => { const z = [0, 0, 0]; a.forEach(e => z[e.z]++); return [z[1] ? `${z[1]} HEAD` : '', z[0] ? `${z[0]} BODY` : '', z[2] ? `${z[2]} LEGS` : ''].filter(Boolean).join(' · ') || '—'; };
       rec = `<div class="rec"><span>THEY DID</span><span>${sum(took)} IN ${took.length} HIT${took.length === 1 ? '' : 'S'} (${zones(took)})</span><span>YOU DID</span><span>${sum(gave)} IN ${gave.length} HIT${gave.length === 1 ? '' : 'S'}</span><span>THEY'RE ON</span><span>${Math.ceil(K.hp)} ❤${K.ar > 0 ? ` · 🦺 ${Math.round(K.ar)}` : ''}</span></div>`; }
     this.splash('#ff5252', `<p>💀 YOU'RE OUT FOR THE ROUND</p><h1>${verb}${who ? ' BY ' + esc(who.toUpperCase()) : '!'}</h1>${K && K.id !== this.me ? `<div class="imgs"><img src="${pic(K.char)}" alt=""></div><p>${g ? g.icon + ' ' + esc(g.name) : ''}${hs ? ' · 🎯 HEADSHOT' : ''}${ds ? ` · ${ds}m` : ''}</p>${rec}` : ''}<p class="sm">You're watching your team now. Back next round.</p>`, 3600);

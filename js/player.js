@@ -857,6 +857,6 @@ export class Player {
     const drop = 0.58 + (R - 0.17) * 0.4;
     this.belly.position.set(cp.x + _v.x * (R * 0.5), Math.max(R, cp.y - drop), cp.z + _v.z * (R * 0.5));
     this.belly.rotation.y = Math.atan2(-_v.x, -_v.z);
-    this.belly.visible = !this.hideBelly;     // (playing as someone else in multiplayer: you see their body instead)
+    this.belly.visible = !this.hideBelly && !this.lyingDown;     // (playing as someone else in multiplayer: you see their body instead; lyingDown: Search & Destroy's defuse)
   }
 }

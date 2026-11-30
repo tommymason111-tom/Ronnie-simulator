@@ -102,15 +102,27 @@ export const PICKS = Object.assign(Object.create(null), {
 });
 export const PICK_KINDS = Object.keys(PICKS);
 export const PERKS = Object.assign(Object.create(null), { reload: ['⏱️', 'FAST HANDS'], speed: ['⚡', 'RUSH'], dmg: ['🌶️', 'HOT SAUCE'], defuse: ['🔧', 'PLIERS'], ammo: ['🎒', 'BOTTOMLESS'] });
+// FOOD WEAPONS off (the default): nothing food anywhere in the mode. The pick-ups' and perks' names, the teams and
+// the words for the bomb, swapped by applyGunStyle (the keys sent over the network stay the same)
+const PICK_REAL = { burger: ['HEALTH KIT', '🩹', '+50 ❤'], kebab: ['TRAUMA KIT', '⛑️', '+100 ❤ (the big heal)'], p_speed: ['ADRENALINE', '⚡'], p_dmg: ['HOLLOW POINTS', '💢'], p_defuse: ['DEFUSE KIT', '🔧'], p_ammo: ['EXTENDED MAGS', '🎒'] };
+const PERK_REAL = { speed: ['⚡', 'ADRENALINE'], dmg: ['💢', 'HOLLOW POINTS'], defuse: ['🔧', 'DEFUSE KIT'], ammo: ['🎒', 'EXT. MAGS'] };
+export const TEAMS = { R: { col: '#ff5a3d', hex: 0xff5a3d }, B: { col: '#3da5ff', hex: 0x3da5ff } };
+const TEAM_NAMES = { food: { R: ['THE GREASY SPOONS', 'GREASY SPOONS', '🍳'], B: ['THE SALAD DODGERS', 'SALAD DODGERS', '🥗'] }, real: { R: ['RED TEAM', 'RED TEAM', '🟥'], B: ['BLUE TEAM', 'BLUE TEAM', '🟦'] } };
+// the words: the bomb's name (THE BOMB / THE VINDALOO), what it does to you, the multi-kill calls, the kill verbs
+export const SDW = {};
+const SDW_FOOD = { bomb: 'THE VINDALOO', boomBy: 'CURRIED', boomFx: '💥 CURRY EVERYWHERE!', multi: ['', '', '🍽️ DOUBLE HELPING!', '🍔 TRIPLE DECKER!', '🧀 QUAD CHEESE!', '🏆 ALL YOU CAN EAT!'],
+  verb: { ketchup: 'SAUCED', brown: 'BROWN-SAUCED', mustard: 'MUSTARDED', beans: 'BEANED', sausage: 'SAUSAGED', cheese: 'CHEESED', monstor: 'CANNED', baguette: 'BAGUETTED', gravy: 'GRAVIED' } };
+const SDW_REAL = { bomb: 'THE BOMB', boomBy: 'BLOWN UP', boomFx: '💥 BOOM!', multi: ['', '', '🔥 DOUBLE KILL!', '💥 TRIPLE KILL!', '☠️ QUAD KILL!', '🏆 ACE!'], verb: { sausage: 'SNIPED', scotch: 'BLOWN UP', flamer: 'TORCHED', xbow: 'BOLTED' } };
 
 // ------------------------------------------------------------------ the maps
 // each map: where each team starts (att: the attackers, def: the defenders), the two bomb sites (x, z, radius) and how
 // many a side it's made for (bots fill the teams up to that), all checked to be on the walkable floor and joined up
 // (tests/snd.test.mjs walks every route)
 export const MAPS = {
-  // the pub: the attackers come from the car park out the front, the defenders from the far end of the beer garden;
-  // the sites are where the pub meets the garden (everything funnels through the passage)
-  pub:    { att: [9.65, -19.55], def: [0.05, 38.05], A: [3.95, 14.05, 2.0], B: [-5.95, 19.15, 2.4], team: 5, names: { A: 'THE PASSAGE', B: 'THE BEER GARDEN' }, spawnNames: { att: 'THE CAR PARK', def: 'THE BOTTOM OF THE GARDEN' } },
+  // the pub: the attackers come from the car park out the front or the back of the restaurant (att2: the host picks one
+  // each round; the two are about as far from the sites), the defenders from the far end of the beer garden; the sites
+  // are where the pub meets the garden (everything funnels through the passage)
+  pub:    { att: [9.65, -19.55], att2: [-28.15, 1.75], def: [0.05, 38.05], A: [3.95, 14.05, 2.0], B: [-5.95, 19.15, 2.4], team: 5, names: { A: 'THE PASSAGE', B: 'THE BEER GARDEN' }, spawnNames: { att: 'THE CAR PARK', att2: 'THE BACK OF THE RESTAURANT', def: 'THE BOTTOM OF THE GARDEN' } },
   // Lidl: the attackers come in the entrance, the defenders from the back of the stock room
   shop:   { att: [12.78, 10.35], def: [4.68, -12.75], A: [-4.02, 0.15, 2.4], B: [-6.12, -10.05, 2.4], team: 5, names: { A: 'THE MIDDLE AISLES', B: 'THE BACK AISLE' }, spawnNames: { att: 'THE ENTRANCE', def: 'THE STOCK ROOM' } },
   // Lewis's: the attackers come out of the living room, the defenders from the summer house at the bottom of the garden
@@ -311,6 +323,10 @@ export function applyGunStyle() {
   const food = foodGuns(); if (food === styleNow) return food; styleNow = food;
   for (const G of GUNS) { if (!G.food) G.food = { name: G.name, icon: G.icon, line: G.line, tr: G.tr, splat: G.splat }; const R = REAL[G.id];
     if (food || !R) Object.assign(G, G.food); else Object.assign(G, { name: R.name, icon: R.icon, line: R.line, tr: 0xffe08a, splat: 0x2b2b2b }); }
+  for (const k in PICK_REAL) { const P = PICKS[k]; if (!P.food) P.food = { name: P.name, icon: P.icon, line: P.line }; const R = PICK_REAL[k]; Object.assign(P, food ? P.food : { name: R[0], icon: R[1], line: R[2] || P.food.line }); }
+  for (const k in PERK_REAL) { const P = PERKS[k]; if (!P.food) P.food = P.slice(); P.splice(0, 2, ...(food ? P.food : PERK_REAL[k])); }
+  for (const t of ['R', 'B']) { const [name, short, ico] = TEAM_NAMES[food ? 'food' : 'real'][t]; Object.assign(TEAMS[t], { name, short, ico }); }
+  for (const k in SDW) delete SDW[k]; Object.assign(SDW, food ? SDW_FOOD : SDW_REAL);
   return food;
 }
 export function setFoodGuns(on) { fgNow = !!on; try { localStorage.setItem('rs_foodguns', on ? '1' : '0'); } catch (e) {} applyGunStyle(); try { window.dispatchEvent(new Event('rs-foodguns')); } catch (e) {} }
@@ -357,9 +373,12 @@ function modelArt(g, id, x, y, w, h) {
   for (const t of tris) { g.fillStyle = g.strokeStyle = t[7]; g.beginPath(); g.moveTo(ox + t[1] * sc, oy + t[2] * sc); g.lineTo(ox + t[3] * sc, oy + t[4] * sc); g.lineTo(ox + t[5] * sc, oy + t[6] * sc); g.closePath(); g.fill(); g.stroke(); }
   g.restore();
 }
-// a shotgun shell for the one-at-a-time reload (a little tin of beans)
-let shellGeo = null;
-export function beanShellGeo() { if (shellGeo) return shellGeo; const p = []; C(p, 0.011, 0.011, 0.03, 0xff7a1a, 0, 0, 0, X, 10); C(p, 0.0112, 0.0112, 0.008, 0x1e4ea8, 0, 0, 0, X, 10); for (const z of [-0.015, 0.015]) C(p, 0.012, 0.012, 0.003, 0xc0c4c8, 0, 0, z, X, 10); return (shellGeo = merge(p)); }
+// a shotgun shell for the one-at-a-time reload (a red hull and its brass base; a little tin of beans with FOOD WEAPONS on)
+const shellGeo = {};
+export function beanShellGeo() { const food = foodGuns(); if (shellGeo[food]) return shellGeo[food]; const p = [];
+  if (food) { C(p, 0.011, 0.011, 0.03, 0xff7a1a, 0, 0, 0, X, 10); C(p, 0.0112, 0.0112, 0.008, 0x1e4ea8, 0, 0, 0, X, 10); for (const z of [-0.015, 0.015]) C(p, 0.012, 0.012, 0.003, 0xc0c4c8, 0, 0, z, X, 10); }
+  else { C(p, 0.0105, 0.0105, 0.03, 0xc62828, 0, 0, -0.004, X, 10); C(p, 0.011, 0.011, 0.01, 0xc9a23a, 0, 0, 0.014, X, 10); C(p, 0.012, 0.012, 0.002, 0xc9a23a, 0, 0, 0.019, X, 10); }
+  return (shellGeo[food] = merge(p)); }
 // the things the launcher and the crossbow fire: a scotch egg (breadcrumbs outside), a chip on a fork
 let projG = {};
 export function projGeo(kind) { const pk = kind + (foodGuns() ? 'f' : 'r'); if (projG[pk]) return projG[pk]; const p = [];
@@ -402,7 +421,14 @@ const PICK_BUILD = {
     B(p, 0.38, 0.2, 0.24, OL, 0, 0.1, 0); B(p, 0.4, 0.04, 0.26, OD, 0, 0.215, 0); B(p, 0.3, 0.035, 0.004, YL, 0, 0.12, 0.121); B(p, 0.3, 0.035, 0.004, YL, 0, 0.12, -0.121);
     for (const s of [-1, 1]) { B(p, 0.03, 0.03, 0.1, SV, s * 0.2, 0.15, 0); for (const z of [-1, 1]) B(p, 0.03, 0.21, 0.03, OD, s * 0.18, 0.105, z * 0.11); }
     for (let i = 0; i < 5; i++) { const x = -0.12 + i * 0.06; C(p, 0.014, 0.014, 0.09, GD, x, 0.28, 0, null, 10); C(p, 0.003, 0.014, 0.03, 0xb87333, x, 0.34, 0, null, 10); } return p; },
-  burger() { return null; }, kebab() { return null; },
+  // (FOOD WEAPONS off) a first-aid kit: a red case with a white cross on every side, its handle and catches; the big one
+  // a fatter green trauma bag. The food versions are the game's own burger and kebab (FOOD_PICK)
+  burger(big) { const p = [], RD = big ? 0x2e7d32 : 0xd32f2f, R2 = big ? 0x1b5e20 : 0x9a1c1c, WH = 0xfafafa, SV = 0xbfc4ca, w = big ? 0.42 : 0.36, h = big ? 0.24 : 0.2, d = big ? 0.24 : 0.16, cy = h / 2 + 0.01, c = Math.min(h, d) * 0.6, t = c * 0.32;
+    B(p, w, h, d, RD, 0, cy, 0); B(p, w + 0.01, 0.02, d + 0.01, R2, 0, h * 0.62, 0);      // the case, its lid line
+    for (const s of [-1, 1]) { B(p, c, t, 0.006, WH, 0, cy, s * d / 2); B(p, t, c, 0.006, WH, 0, cy, s * d / 2); B(p, 0.006, t, c, WH, s * w / 2, cy, 0); B(p, 0.006, c, t, WH, s * w / 2, cy, 0);      // a white cross on every side
+      B(p, 0.03, 0.02, 0.01, SV, s * w * 0.3, h * 0.62, d / 2 + 0.006); B(p, 0.025, 0.05, 0.03, R2, s * 0.07, h + 0.035, 0); }      // the catches, the handle's posts
+    B(p, 0.17, 0.022, 0.03, R2, 0, h + 0.065, 0); for (const s of [-1, 1]) { B(p, c, 0.006, t, WH, s * w * 0.3, h + 0.012, 0); B(p, t, 0.006, c, WH, s * w * 0.3, h + 0.012, 0); } return p; },      // the handle, two crosses on the lid
+  kebab() { return PICK_BUILD.burger(true); },
   armour() { const p = [], NV = 0x26324a, N2 = 0x1b2438, YL = 0xd8ff3a, SV = 0xbfc4ca;
     B(p, 0.32, 0.38, 0.09, NV, 0, 0.26, 0); for (const s of [-1, 1]) B(p, 0.07, 0.12, 0.08, NV, s * 0.11, 0.5, 0);      // the vest, shoulders
     B(p, 0.34, 0.05, 0.1, YL, 0, 0.32, 0); for (const s of [-1, 1]) for (const y of [0.13, 0.21]) B(p, 0.09, 0.07, 0.03, N2, s * 0.08, y, 0.055);      // a hi-vis band, pouches
@@ -426,10 +452,19 @@ const PICK_BUILD = {
     for (let i = 0; i < 6; i++) { const x = -0.08 + i * 0.032; C(p, 0.012, 0.012, 0.1, GD, x, 0.38 + (i % 2) * 0.02, 0, null, 8); C(p, 0.002, 0.012, 0.025, 0xb87333, x, 0.445 + (i % 2) * 0.02, 0, null, 8); } return p; },
 };
 const FOOD_PICK = { burger: ['burger', 2.4], kebab: ['kebab', 2.2] };
+// (FOOD WEAPONS off) the energy can and the hot sauce bottle swapped: an adrenaline pen, a box of hollow points
+const PICK_REAL_BUILD = {
+  p_speed() { const p = [], YL = 0xffd400, BK = 0x1a1a1a, OR = 0xff6d00, GY = 0x9aa0a6;
+    C(p, 0.035, 0.035, 0.26, YL, 0, 0.2, 0, [0, 0, 0.25], 16); C(p, 0.037, 0.037, 0.06, BK, -0.03, 0.31, 0, [0, 0, 0.25], 16); C(p, 0.037, 0.037, 0.03, OR, 0.032, 0.08, 0, [0, 0, 0.25], 16);
+    B(p, 0.004, 0.12, 0.05, BK, 0.012, 0.2, 0.036, [0, 0, 0.25]); C(p, 0.005, 0.005, 0.05, GY, 0.045, 0.04, 0, [0, 0, 0.25], 6); return p; },
+  p_dmg() { const p = [], GN = 0x37474f, RD = 0xc62828, BR = 0xd4a017, CU = 0xb87333;
+    B(p, 0.28, 0.12, 0.18, GN, 0, 0.07, 0); B(p, 0.29, 0.02, 0.19, RD, 0, 0.1, 0); B(p, 0.16, 0.05, 0.004, 0xeeeeee, 0, 0.07, 0.092);
+    for (let i = 0; i < 6; i++) for (let j = 0; j < 2; j++) { const x = -0.09 + i * 0.036, z = -0.03 + j * 0.06; C(p, 0.012, 0.012, 0.06, BR, x, 0.16, z, null, 8); C(p, 0.004, 0.012, 0.02, CU, x, 0.2, z, null, 8); } return p; },
+};
 // a pick-up's model: [geometry, material] pairs and how big to draw it
 export function pickModel(kind) {
-  if (FOOD_PICK[kind]) { const [type, s] = FOOD_PICK[kind]; let parts = null; try { parts = itemParts(type); } catch (e) { parts = null; } if (parts && parts.length) return { parts, s, lift: 0.18 }; }
-  const ps = (PICK_BUILD[kind] || PICK_BUILD.ammo)() || PICK_BUILD.ammo(); return { parts: [[merge(ps), vcLambert]], s: 1, lift: 0.05 };
+  if (FOOD_PICK[kind] && foodGuns()) { const [type, s] = FOOD_PICK[kind]; let parts = null; try { parts = itemParts(type); } catch (e) { parts = null; } if (parts && parts.length) return { parts, s, lift: 0.18 }; }
+  const ps = (!foodGuns() && PICK_REAL_BUILD[kind] || PICK_BUILD[kind] || PICK_BUILD.ammo)() || PICK_BUILD.ammo(); return { parts: [[merge(ps), vcLambert]], s: 1, lift: 0.05 };
 }
 // the little plinth every pick-up sits on: a crate lid on a short stack of pallet boards, hazard stripes round it
 export function plinthGeo() {
@@ -439,9 +474,9 @@ export function plinthGeo() {
   return merge(p);
 }
 
-// ---- THE VINDALOO: a proper bomb. A bundle of red dynamite sticks taped together (black tape, the fuses), a timer box
+// ---- THE BOMB (THE VINDALOO with FOOD WEAPONS on): a proper bomb. A bundle of red dynamite sticks taped together (black tape, the fuses), a timer box
 // strapped on top with its screen (the seconds left: a little picture of its own), a keypad, wires everywhere and two
-// lights that blink (their own bright bit). The curry's only in the name: an orange sticker, "VINDALOO", on the box
+// lights that blink (their own bright bit), a hazard sticker on the box
 export const BOMB_FACE = [0, 0.19, 0.072];
 export function bombGeo() {
   const p = [], RD = 0xc62828, R2 = 0x8e1b1b, BK = 0x141414, TP = 0x262626, GY = 0x5a5e66, CR = 0xf0e0b0, OR = 0xff8f00;
@@ -458,10 +493,10 @@ export function bombGeo() {
 }
 // the box's two lights (drawn bright: their own little basic-material bits)
 export function bombLightGeo() { const p = []; S(p, 0.012, 0xff2020, 0.06, 0.195, 0.05); S(p, 0.012, 0xff2020, -0.06, 0.195, 0.05); return merge(p); }
-// the timer's screen: the seconds left (redrawn each second), with VINDALOO above it
+// the timer's screen: the seconds left (redrawn each second), ARMED above it (VINDALOO with FOOD WEAPONS on)
 export function bombFace() {
   const cv = document.createElement('canvas'); cv.width = 128; cv.height = 64; const t = new THREE.CanvasTexture(cv); t.colorSpace = THREE.SRGBColorSpace; t.userData.live = true;
-  const draw = (s) => { const g = cv.getContext('2d'); g.fillStyle = '#1a0000'; g.fillRect(0, 0, 128, 64); g.fillStyle = '#ff8f00'; g.font = '900 11px monospace'; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText('VINDALOO', 64, 8);
+  const draw = (s) => { const g = cv.getContext('2d'); g.fillStyle = '#1a0000'; g.fillRect(0, 0, 128, 64); g.fillStyle = '#ff8f00'; g.font = '900 11px monospace'; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText(foodGuns() ? 'VINDALOO' : 'ARMED', 64, 8);
     g.fillStyle = 'rgba(255,40,40,0.18)'; g.font = '900 40px monospace'; g.fillText('88:88', 64, 38);
     g.fillStyle = '#ff3030'; g.shadowColor = '#ff0000'; g.shadowBlur = 8; g.fillText(s, 64, 38); g.shadowBlur = 0; t.needsUpdate = true; };
   draw('--:--'); return { tex: t, draw };
@@ -471,6 +506,25 @@ export function pliersGeo() {
   const p = [], RD = 0xd32f2f, MT = 0x9aa0a6;
   for (const s of [-1, 1]) { B(p, 0.016, 0.1, 0.014, RD, s * 0.012, -0.06, 0, [0, 0, s * 0.18]); B(p, 0.01, 0.06, 0.01, MT, -s * 0.004, 0.02, 0, [0, 0, -s * 0.12]); }
   C(p, 0.01, 0.01, 0.018, 0x333333, 0, -0.01, 0, X, 10); return merge(p);
+}
+
+// a laptop for defusing (the defuser lies on the floor typing on it): the base, its keys and trackpad, the lid open past
+// upright, hinged at the back. The user's at +z. Its screen is its own little picture (laptop() in snd.js)
+export const LAPTOP_LID = 0.3;
+export function laptopGeo() {
+  const p = [], BK = 0x2a2d33, GY = 0x4a4f58, KY = 0x15171a, a = LAPTOP_LID;
+  B(p, 0.34, 0.018, 0.24, BK, 0, 0.009, 0); B(p, 0.3, 0.004, 0.11, KY, 0, 0.019, -0.035); B(p, 0.09, 0.002, 0.055, GY, 0, 0.019, 0.07);
+  for (let r = 0; r < 4; r++) for (let c = 0; c < 12; c++) B(p, 0.019, 0.004, 0.019, GY, -0.13 + c * 0.0236, 0.021, -0.075 + r * 0.025);
+  B(p, 0.34, 0.22, 0.012, BK, 0, 0.018 + 0.11 * Math.cos(a), -0.12 - 0.11 * Math.sin(a), [-a, 0, 0]);
+  return merge(p);
+}
+export function laptopScreen() {
+  const cv = document.createElement('canvas'); cv.width = 256; cv.height = 160; const g = cv.getContext('2d');
+  g.fillStyle = '#04120a'; g.fillRect(0, 0, 256, 160); g.font = '700 13px monospace'; g.textBaseline = 'top';
+  const L = ['> DEFUSE.EXE', '> BYPASS TIMER...', '> WIRE 1: OK', '> WIRE 2: OK', '> WIRE 3: ....'];
+  L.forEach((s, i) => { g.fillStyle = i === 4 ? '#ffd400' : '#39ff14'; g.fillText(s, 10, 10 + i * 20); });
+  g.strokeStyle = '#39ff14'; g.lineWidth = 2; g.strokeRect(10, 122, 236, 22); g.fillStyle = '#39ff14'; g.fillRect(14, 126, 150, 14);
+  const t = new THREE.CanvasTexture(cv); t.colorSpace = THREE.SRGBColorSpace; t.userData.live = true; return t;
 }
 
 // ---- the bomb sites: a big letter painted on the floor in a hazard ring (one picture each), with props round it
@@ -493,7 +547,7 @@ export function signTexture(letter, col) {
   g.fillStyle = '#fff'; g.font = '900 54px "Arial Black", Arial, sans-serif'; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText('💣 ' + letter, 128, 68);
   const t = new THREE.CanvasTexture(cv); t.colorSpace = THREE.SRGBColorSpace; return t;
 }
-// round a site: traffic cones, hazard tape between posts, a stack of crates of curry tins and a sandwich board, all
+// round a site: traffic cones, hazard tape between posts, a stack of crates of tins and a sandwich board, all
 // in one merged mesh. at: [[x, y, z, yaw, kind]...] (kind: cone, post, crate, board), tape: [[x0, z0, x1, z1, y]...]
 export function siteProps(at, tape) {
   const p = [], OR = 0xff6d00, WH = 0xf4f4f0, YL = 0xffd400, BK = 0x151515, WD = 0x9a6a3a, W2 = 0x7a4e26, CU = 0xc1440e, SV = 0xb0b4ba;
@@ -518,7 +572,7 @@ export function boardTexture(letter, name) {
   g.fillStyle = '#ffd400'; g.fillRect(0, 0, 256, 384); g.fillStyle = '#111'; for (let i = 0; i < 12; i++) { g.beginPath(); g.moveTo(i * 44 - 40, 0); g.lineTo(i * 44 - 18, 0); g.lineTo(i * 44 - 40, 22); g.lineTo(i * 44 - 62, 22); g.fill(); g.beginPath(); g.moveTo(i * 44 - 40, 362); g.lineTo(i * 44 - 18, 362); g.lineTo(i * 44 - 40, 384); g.lineTo(i * 44 - 62, 384); g.fill(); }
   g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillStyle = '#c62828'; g.font = '900 150px "Arial Black", Arial, sans-serif'; g.fillText(letter, 128, 150);
   g.fillStyle = '#111'; g.font = '900 28px "Arial Black", Arial, sans-serif'; g.fillText('BOMB SITE', 128, 46); g.font = '900 19px "Arial Black", Arial, sans-serif'; g.fillText(String(name || '').slice(0, 18), 128, 252);
-  g.font = '900 15px "Arial Black", Arial, sans-serif'; g.fillText('⚠ NO CURRY', 128, 296); g.fillText('BEYOND THIS POINT ⚠', 128, 320);
+  g.font = '900 15px "Arial Black", Arial, sans-serif'; g.fillText(foodGuns() ? '⚠ NO CURRY' : '⚠ NO ENTRY', 128, 296); g.fillText('BEYOND THIS POINT ⚠', 128, 320);
   const t = new THREE.CanvasTexture(cv); t.colorSpace = THREE.SRGBColorSpace; return t;
 }
 
