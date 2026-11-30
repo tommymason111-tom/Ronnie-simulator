@@ -919,9 +919,12 @@ function warmUpload() {
     if (!document.body.classList.contains('ready') || window.__glLost) return; ticks++;      // (nothing's let go of while the 3D context is lost: its objects belong to the old one)
     try {
       if (ticks === 1) window.__ls && window.__ls('food');
-      if (ticks === 1 && !renderer.xr.isPresenting) { warmUpload(); warmShaders(renderer, scene, camera).then(r => { window.__shaderWarm = r; }).catch(e => console.warn('shaders', e)); }      // (every shader built now, in the background: shaderwarm.js)
+      if (ticks === 1 && !renderer.xr.isPresenting) warmUpload();
+      // (every shader built a beat later, in the background (shaderwarm.js): not in the same moment as every picture and
+      // shape going to the chip, with their spare copies still held. Both at once was the peak an iPhone closed the page at)
+      if (ticks === 2 && !renderer.xr.isPresenting) warmShaders(renderer, scene, camera).then(r => { window.__shaderWarm = r; }).catch(e => console.warn('shaders', e));
       if (!released && ticks > 2) { if (!releaseLevelGeometry(levelMeshes, 150)) released = true; }
-      if (ticks > 2) { releaseTextures(renderer, scene); releaseLevelCanvases(renderer); }
+      { releaseTextures(renderer, scene); releaseLevelCanvases(renderer); }      // (from the first beat: what warmUpload just sent lets go of its spare copy now)
       sweep(scene);
     } catch (e) { console.warn('memory', e); }
   }, 2000); }
