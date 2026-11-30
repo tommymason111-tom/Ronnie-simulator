@@ -41,7 +41,7 @@ export default async function () {
         const rnd = Math.random; Math.random = () => 0.01;
         try {
           // bites of favourite foods (spaced out past the chit-chat gap)
-          for (const t of ['burger', 'pizza', 'doughnut', 'kebab', 'pint', 'can']) { const it = RS.items.spawn(t, RS.player.head.clone().addScaledVector(RS.player.fwd, 0.4)); if (it) RS.bite(it); sim(9); }
+          for (const t of ['burger', 'pizza', 'doughnut', 'kebab', 'pint', 'can']) { const it = RS.items.spawn(t, RS.player.head.clone().addScaledVector(RS.player.fwd, 0.4)); for (let i = 0; i < 40 && R.debug().busy; i++) await new Promise(r => setTimeout(r, 100)); if (it) RS.bite(it); sim(9); }      // (a clip still loading holds the chit-chat: wait for it in real time)
           // a stage
           RS.addChonk(30); sim(2);
           // every attacker's attack landing
@@ -49,13 +49,13 @@ export default async function () {
           // a power-up, idle chatter
           RS.powerups.give('hoover'); sim(2);
         } finally { Math.random = rnd; }
-        for (let i = 0; i < 18; i++) { sim(5); await new Promise(r => setTimeout(r, 400)); }      // (in steps, letting the page's timers run: voices finish)
+        for (let i = 0; i < 18 || i < 40 && !R.said.some(x => x.key === 'idle'); i++) { sim(5);      /* (a slow page: other clips still loading hold the chatter) */ await new Promise(r => setTimeout(r, 400)); }      // (in steps, letting the page's timers run: voices finish)
         out.keys = R.said.map(x => x.key); out.texts = R.said.map(x => x.text);
         // no line twice in a row, even asked for over and over
         const seq = []; for (let i = 0; i < 30; i++) { R.say('bite'); seq.push(R.state.lastLine); RS.sim(0.1, 0.1); }
         out.rep = seq.filter((x, i) => i && x === seq[i - 1]).length; out.distinct = new Set(seq).size;
         // the caption: shown and on the screen
-        R.say('hit.beer'); await new Promise(res => setTimeout(res, 1600)); RS.sim(0.4, 1 / 30); const c = R.caption(); if (!c) return { ...out, keys: out.keys, texts: out.texts, cap: null, capRect: [], capOver: [], text: [] }; const el = document.getElementById('ron-cap'), cr = el.getBoundingClientRect(), cs = getComputedStyle(el);
+        R.say('hit.beer'); for (let i = 0; i < 45 && !R.caption(); i++) await new Promise(res => setTimeout(res, 100));      /* (the caption waits for the clip: up to 3s, voices.js maxWait) */ RS.sim(0.4, 1 / 30); const c = R.caption(); if (!c) return { ...out, keys: out.keys, texts: out.texts, cap: null, capRect: [], capOver: [], text: [] }; const el = document.getElementById('ron-cap'), cr = el.getBoundingClientRect(), cs = getComputedStyle(el);
         out.cap = c && c.text; out.capOn = el.classList.contains('on') && cs.visibility !== 'hidden'; out.capRect = [cr.left, cr.top, cr.right, cr.bottom].map(Math.round);
         out.capOver = [...document.querySelectorAll('button, #knob')].filter(e => { const r = e.getBoundingClientRect(); if (r.width < 2 || !e.offsetParent && getComputedStyle(e).position !== 'fixed') return false; const s = getComputedStyle(e); if (s.visibility === 'hidden' || s.display === 'none') return false; return r.left < cr.right && r.right > cr.left && r.top < cr.bottom && r.bottom > cr.top; }).map(e => e.id || e.textContent.trim().slice(0, 12));
         out.text = window.__textCheck().filter(x => /ron-cap/.test(JSON.stringify(x)));
@@ -95,6 +95,7 @@ export default async function () {
       await startGame(p, { place: 'restaurant', mode: 'date' });
       await p.waitForFunction(() => RS.director.date && RS.director.date.state === 'play', null, { timeout: 60000 }).catch(() => {});
       const r = await p.evaluate(async () => { const R = RS.ronnie, dn = RS.director.date, w = (t) => new Promise(res => setTimeout(res, t)); const out = {};
+        if (dn.scene) dn.endScene(true); dn.nextT = 1e9;      // (no film on and none due: a slow page is otherwise mid-film, waiting on its mini-game)
         dn.look = false; R.state.lastT = -99; const rnd = Math.random; Math.random = () => 0.01; R.ate({ type: 'burger', def: { chonk: 10 } }); Math.random = rnd; out.sneak = R.said.slice(-1)[0];
         await w(600); out.capSneak = R.caption() && R.caption().text;
         R.state.lastT = -99; dn.cool = 0; dn.busted('table');
@@ -126,9 +127,9 @@ export default async function () {
       await p.evaluate(() => { const r = document.querySelector('.screen[data-s="intro"].on #intro-ready'); if (r) r.click(); RS.renderer.xr.setFramebufferScaleFactor(0.12); document.getElementById('enter-vr').click(); });
       await p.waitForFunction(() => RS.renderer.xr.isPresenting, null, { timeout: 180000 });
       await sleep(1500);
-      const r = await p.evaluate(async () => { RS.ronnie.say('power.hoover'); await new Promise(res => setTimeout(res, 1500)); const s = RS.ronnie.vrCaption(); let inView = false;
+      const r = await p.evaluate(async () => { RS.ronnie.say('power.hoover'); for (let i = 0; i < 45 && !RS.ronnie.vrCaption(); i++) await new Promise(res => setTimeout(res, 100)); const s = RS.ronnie.vrCaption();      /* (shown when the clip starts: up to 3s) */ let inView = false;
         if (s) { const w = s.getWorldPosition(new RS.THREE.Vector3()); const cam = RS.renderer.xr.getCamera(); const loc = cam.worldToLocal(w.clone()); inView = loc.z < -0.5 && Math.abs(loc.x) < 0.5 && loc.y < 0 && loc.y > -0.6; }
-        return { shown: !!s, inView, dom: document.getElementById('ron-cap').classList.contains('on') }; });
+        return { shown: !!s, inView, dom: !!document.querySelector('#ron-cap.on') }; });
       console.log('  quest: ' + JSON.stringify(r));
       C.ok(r.shown && r.inView && !r.dom, `the headset caption: ${JSON.stringify(r)}`);
       C.ok(!p.errors.length, 'quest page errors: ' + p.errors.slice(0, 3).join(' | '));
