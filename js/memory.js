@@ -42,13 +42,24 @@ export function sweep(scene, extra) {
   return n;
 }
 
+// a shape whose copy is let go of (nothing can read it back, so nothing sees the change): its normals and colours sent to
+// the chip as 16-bit numbers instead of 32-bit ones (the level's colours and normals are a third of its ~125MB of shapes
+// on the chip; 16 bits is finer than the screen can show either: the picture's identical)
+function compact(g) {
+  for (const [k, T, lo] of [['normal', Int16Array, -1], ['color', Uint16Array, 0]]) { const a = g.attributes[k];
+    if (!a || a.isInterleavedBufferAttribute || !(a.array instanceof Float32Array) || a.itemSize !== 3) continue;
+    const s = a.array, max = T === Int16Array ? 32767 : 65535; let ok = true; for (let i = 0; i < s.length; i++) if (!(s[i] >= lo && s[i] <= 1)) { ok = false; break; }
+    if (!ok) continue;      // (a colour over 1, a normal that isn't one: kept as it is)
+    const d = new T(s.length); for (let i = 0; i < s.length; i++) d[i] = Math.round(s[i] * max);
+    const na = new THREE.BufferAttribute(d, 3, true); na.name = a.name; g.setAttribute(k, na); }
+}
 // throw away the ordinary-memory copy of the level's shapes, once they're on the graphics chip
 export function releaseLevelGeometry(meshes, max = 120) {
   // (a few at a time: each is sent to the chip once more, and its spare copy goes the moment that's done)
   let n = 0, bytes = 0;
   for (const o of meshes) { if (n >= max) break; const g = o.geometry; if (!g || KEEP.has(g) || (g.userData && g.userData.keepCPU) || o.isSkinnedMesh || (g.morphAttributes && Object.keys(g.morphAttributes).length)) continue;
     if (!g.boundingSphere) g.computeBoundingSphere(); if (!g.boundingBox) g.computeBoundingBox();      // (worked out first: they need the shape)
-    KEEP.add(g); g.__cpuFreed = true; o.userData.cpuFreed = true; n++;
+    KEEP.add(g); g.__cpuFreed = true; o.userData.cpuFreed = true; n++; compact(g);
     for (const a of [...Object.values(g.attributes), g.index]) if (a && a.array && a.onUpload) { bytes += a.array.byteLength; a.onUpload(function () { this.array = null; }); a.needsUpdate = true; } }
   return n;
 }
