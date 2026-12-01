@@ -508,6 +508,7 @@ export class Director {
     const vs = who.mpTarget && who.mpTarget.id ? who.mpTarget.name : (this.mp && this.mp.on ? (this.mp.net.name || 'the host') : null);
     if (this.mp && this.mp.on && this.mp.host) this.mp.net.send({ t: 'announce', who: who.id, key, target: vs, targetId: who.mpTarget && who.mpTarget.id });
     const tid = who.mpTarget && who.mpTarget.id; this.showAnnounce(who, key, tid ? vs : (this.mp && this.mp.on ? 'YOU' : null));
+    if (!tid) this.faceAttacker(who);
     // (everyone else sees a target over the head of whoever's getting it)
     if (tid && fx && fx.markTarget) fx.markTarget(() => { const pl = this.mp.net.players.get(tid); return pl && pl.avatar && pl.avatar.headPos ? pl.avatar.headPos() : null; }, who.name || who.id, (SQUAD[who.id] && SQUAD[who.id].color) || '#ff1744', ANNOUNCE_T + 5);
     sfx('attack_in', null, 0.7);
@@ -515,6 +516,12 @@ export class Director {
     // the attack WILL happen once the pop-up has been up for ANNOUNCE_T seconds. Noah's
     // tackle and Tommy's trip land when they reach you, with this as a backstop.
     this.pending = { who, key, t: ANNOUNCE_T + (key === 'tackle' || key === 'trip' ? 4 : 0), wait: 0 };
+  }
+  // an attack on YOU starts: one quick eased turn of the flat view to their head (never in VR, never in Date Night's
+  // films); your next look drag takes over (main.js onLook)
+  faceAttacker(who) {
+    const P = this.g.player; if (!P || !P.flatMode || P.renderer?.xr.isPresenting || this.date || !who || !who.headPos) return;
+    const v = new THREE.Vector3(), h = who.headPos(v); P.faceToward(h.x, h.z, 0.3, h.y); P.faceGoal.of = () => !who.disposed && who.rag && who.headPos(v);
   }
   // the attack card (on everyone's screen in multiplayer: "LEWIS IS ATTACKING JAKE")
   showAnnounce(who, key, vsName = null) {

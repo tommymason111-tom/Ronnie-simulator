@@ -19,7 +19,7 @@ import { playClip, fadeOut, poseAt } from './punteranims.js';
 const _v = new THREE.Vector3(), _v2 = new THREE.Vector3(), _q = new THREE.Quaternion(), _m = new THREE.Matrix4(), _lq = new THREE.Quaternion(), _lx = new THREE.Vector3(1, 0, 0);
 // how long each signature move lasts (seconds)
 const ANNOUNCE_T = 2;   // how long the attack pop-up shows before the attack lands
-const SIGN_T = { knee: 1.6, beer: 1.9, dating: 5.5, pepsi: 1.6, jig: 6.5, yeet: 1.6, siu: 3.2, rod: 5.0, bbq: 1.8, diet: 1.8, flash: 1.3, oasis: 6.5, nutmeg: 1.3, turkey: 20.2 };
+const SIGN_T = { knee: 1.6, beer: 1.9, dating: 5.5, pepsi: 1.6, jig: 6.5, yeet: 1.6, siu: 3.2, rod: 5.0, bbq: 1.8, diet: 1.8, flash: 1.3, oasis: 6.5, nutmeg: 1.3, turkey: 6.4 };      // (turkey: TURKEY_LEN in cutscenes.js, plus a moment)
 const OASIS_LINES = ['♪ Today is gonna be the day... that you put down the pie ♪', '♪ And all the roads we have to walk... lead to the chippy ♪', '♪ Don\'t look back in anger, Ronnie... look back at the buffet ♪', '♪ You\'re gonna be the one that eats me... ♪', '♪ Some might say... you\'ve had enough ♪', '♪ Cast no shadow... you cast a BIG shadow, Ron ♪', 'Right, B-side next. No, don\'t move. DON\'T MOVE.'];
 const UP = new THREE.Vector3(0, 1, 0);
 
@@ -829,7 +829,7 @@ export class SquadMember extends Character {
     this.approach = { knee: 0, tackle: 0, rod: 2.4, bbq: 2.2, flash: 1.8, dating: 1.0, oasis: 1.4, turkey: 1.0 }[this.attack] ?? (this.id === 'noah' ? 0 : 0.9);
     this.announceNow = this.approach === 0 && this.attack !== 'tackle';      // (no walk-up, e.g. Aidan W's knee from where he sits: the pop-up and the attack straight away. It used to wait for a walk-up that never came, so it never happened)
     if (this.attack === 'bbq') { this.passes = 4; }
-    else if (['rod', 'oasis', 'turkey'].includes(this.attack)) { /* the attack is the whole move */ }
+    else if (['rod', 'oasis', 'turkey', 'dating'].includes(this.attack)) { /* the attack is the whole move (Harry's dating history: no feeding you after) */ }
     else ({
       chloe: () => { this.salads = 3; },
       lewis: () => { this.goToStation(); },
@@ -992,16 +992,14 @@ export class SquadMember extends Character {
     // there, telling you all about it): no long walk over for them either
     if (!this.blinked && (this.attack === 'tackle' || this.attack === 'knee')) { this.blinked = true; this.blinkTo(ctx.head, ctx.fwd, this.attack === 'tackle' ? 5 : 1.2); }
     if (this.announceNow) { this.announceNow = false; this.stateT = 0; this.arriveT = 0.35;
-      g.g && g.g.player && g.g.player.faceToward && g.g.player.faceToward(this.pos.x, this.pos.z, 0.45);
       this.announceT = ANNOUNCE_T; g.announce && g.announce(this, this.attack); }
     if (this.approach) {
       // they appear right in front of whoever they're attacking (no walking over: quicker, and nothing to get stuck on)
       if (!this.blinked) { this.blinked = true; this.blinkTo(ctx.head, ctx.fwd, this.approach); }
       // (if there was nowhere clear to appear: run over along a proper path round the furniture, then square up)
-      const d = this.chaseTo(ctx.head.x, ctx.head.z, dt, 3.3, this.approach);
+      const d = this.chaseTo(ctx.head.x, ctx.head.z, dt, 5.2, this.approach);      // (a sprint from far off, a jog as they get close: chaseTo slows them as they arrive)
       if (d > this.approach && this.stateT < 14) { if (Math.random() < dt * 0.25 && this.speakT <= 0) this.say(['RONNIE!', 'Oi! Ron!', 'Don\'t you move!', 'Stay there, Ronnie!', 'Right, you!'][Math.floor(Math.random() * 5)], 3); return; }
       this.chase = null; this.approach = 0; this.stateT = 0; this.arriveT = 0.35;
-      g.g && g.g.player && g.g.player.faceToward && g.g.player.faceToward(this.pos.x, this.pos.z, 0.45);   // he turns round to face them
       this.announceT = ANNOUNCE_T;                         // the pop-up first...
       g.announce && g.announce(this, this.attack);
       if (this.attack === 'bbq') this.startAttackProps();  // (Ian gets the barbecue going while you read it)
@@ -1044,7 +1042,7 @@ export class SquadMember extends Character {
       return;
     }
     // attacks that are the whole move
-    if (this.attack === 'rod' || this.attack === 'oasis' || this.attack === 'turkey') { this.endAttackProps(); done(); return; }
+    if (this.attack === 'rod' || this.attack === 'oasis' || this.attack === 'turkey' || this.attack === 'dating') { this.endAttackProps(); done(); return; }
     if (this.attack === 'bbq') {                          // throws the barbecue food at Ronnie, then packs up
       this.turnTo(Math.atan2(ctx.head.x - this.pos.x, ctx.head.z - this.pos.z), dt, 5);
       this.signPose(this.t, ctx);
