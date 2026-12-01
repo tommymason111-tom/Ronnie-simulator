@@ -34,7 +34,7 @@ import { EMOTES, CHAR_EMOTES, EmotePlayer, emoteInfo } from './emotes.js';
 import { mergeMaterialGroups, atlasSigns } from './perf.js';
 import { warmShaders, learnShaders } from './shaderwarm.js';
 import { track, trackMax } from './awards.js';
-import { roomNum } from './roomopts.js';
+import { roomNum, setOpts } from './roomopts.js';
 import { VoiceChat } from './voicechat.js';
 import { sweep, releaseLevelGeometry, releaseTextures, noteLevelTextures, releaseLevelCanvases } from './memory.js';
 import { Music } from './music.js';
@@ -1248,20 +1248,24 @@ const PAUSE_MODES = {
 };
 const PLACE_GAMES = { pub: ['everyone', 'runpub1', 'runpub', 'runpub3', 'imposter', 'imposter2', 'boss', 'prophunt', 'snd', 'chonkoff', 'chonkoff2', 'chonkoffr', 'roam', 'roam0'], bedroom: ['everyone', 'chonkoff', 'chonkoff2', 'chonkoffr', 'roam', 'roam0'], shop: ['sweep', 'prophunt', 'snd', 'roam', 'roam0'], garden: ['bbq', 'boss', 'prophunt', 'snd', 'roam', 'roam0'], restaurant: ['date', 'roam', 'roam0'] };
 const modeTitle = () => { const m = director.fullMode; return (PAUSE_MODES[m] && PAUSE_MODES[m][1]) || (m === 'classic' ? 'CLASSIC' : m === 'intervention' ? 'THE SQUAD' : (m || '').toUpperCase()); };
+// GAME MODE (pause menu): the title menu's game picker (menu.js makePicker): one card a game, tap it for STEP 2 (its
+// choices: the night, the players, the bots) and START. A guest's START asks the host for it instead
+let pausePick = null, pauseSel = null;
 function showPauseModes() {
-  const list = document.getElementById('pause-mode-list'), cur = director.fullMode, guest = !!(net.connected && !net.host);
-  const ids = (PLACE_GAMES[room.placeId] || PLACE_GAMES.bedroom).filter(id => net.connected || !PAUSE_MODES[id] || !/^(imposter|prophunt|snd)/.test(id)), party = (id) => /^(imposter|prophunt|snd)/.test(id);
-  const card = (id) => { const [ico, full, desc] = PAUSE_MODES[id], [name, sub] = full.split(' · ');      // (the same cards as the title menu's picker: big emoji, name, the night/players as a chip)
-    return `<button class="alt mode-opt${id === cur ? ' cur' : ''}" data-id="${id}">${id === cur ? '<em>▶ PLAYING</em>' : ''}<span class="ico">${ico}</span><b>${name}</b>${sub ? `<i>${sub}</i>` : ''}<small>${id === cur ? (guest ? 'Playing now' : 'Tap to restart') : guest ? 'Ask the host for this one' : desc}</small></button>`; };
-  const groups = [['🍔 SOLO OR TOGETHER', ids.filter(id => !party(id))], ['🎉 PARTY GAMES · ONLINE', ids.filter(party)]].filter(g => g[1].length);
-  list.innerHTML = groups.map(([t, g]) => (groups.length > 1 ? `<h3 class="mgroup">${t}</h3>` : '') + g.map(card).join('')).join('');
-  list.querySelectorAll('.mode-opt').forEach(b => b.addEventListener('click', () => {
-    const id = b.dataset.id;
-    if (guest) { const n = performance.now(); if (n - (G.askModeAt || -1e9) < 8000) { showBanner('ALREADY ASKED', 'the host decides'); return; } G.askModeAt = n; mp.chat(`🎲 Can we play ${PAUSE_MODES[id] ? PAUSE_MODES[id][1] : id}?`); pauseEl.classList.remove('show-modes'); setPaused(false); showBanner('ASKED THE HOST', 'for ' + (PAUSE_MODES[id] ? PAUSE_MODES[id][1] : id)); return; }
-    SEL.mode = id;
-    try { const st = JSON.parse(localStorage.getItem('rs_menu') || '{}'); st.mode = id; localStorage.setItem('rs_menu', JSON.stringify(st)); } catch (e) {}
-    initAudio(); hostNewGame(id);
-  }));
+  const guest = () => !!(net.connected && !net.host), nm = (id) => (PAUSE_MODES[id] ? PAUSE_MODES[id][1] : String(id).toUpperCase());
+  if (!pausePick && window.__modePick) pausePick = window.__modePick.make(document.getElementById('pause-mode-list'), {
+    room: () => !!net.connected, place: () => room.placeId, playing: () => director.fullMode, getMode: () => pauseSel, setMode: (id) => { pauseSel = id; },
+    canBots: () => !!(net.connected && net.host), bots: () => (window.__roomOpts ? window.__roomOpts.botDiff : 'normal'),
+    setBots: (v) => { if (!net.connected || !net.host) return; setOpts({ botDiff: v }); net.send({ t: 'ropts', o: { ...window.__roomOpts }, lock: window.ronnieMP && window.ronnieMP.locked ? 1 : 0 }); },
+    goLabel: (id) => guest() ? '🙋 ASK THE HOST FOR ' + nm(id) : (id === director.fullMode ? '🔄 RESTART ' : '▶ PLAY ') + nm(id),
+    go: (id) => {
+      if (guest()) { const n = performance.now(); if (n - (G.askModeAt || -1e9) < 8000) { showBanner('ALREADY ASKED', 'the host decides'); return; } G.askModeAt = n; mp.chat(`🎲 Can we play ${nm(id)}?`); pauseEl.classList.remove('show-modes'); setPaused(false); showBanner('ASKED THE HOST', 'for ' + nm(id)); return; }
+      SEL.mode = id;
+      try { const st = JSON.parse(localStorage.getItem('rs_menu') || '{}'); st.mode = id; localStorage.setItem('rs_menu', JSON.stringify(st)); } catch (e) {}
+      initAudio(); hostNewGame(id);
+    } });
+  pauseSel = director.fullMode;
+  if (pausePick) { pausePick.close(); pausePick.render(); }
   pauseEl.classList.add('show-modes');
 }
 document.getElementById('pause-mode').addEventListener('click', showPauseModes);
