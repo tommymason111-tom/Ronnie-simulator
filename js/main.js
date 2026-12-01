@@ -2215,7 +2215,7 @@ class SquadPuppet {
 // until they're clear or fade out quickly, then the speech bubbles, nearest first, which rise over whatever's in the way
 // or wait out of sight until there's room. (The snack word, the +N and the combo used to land on each other, words ran
 // into the eat meter, and the attack card came up over everyone's speech.)
-const _nv = new THREE.Vector3(), _np = new THREE.Vector3(), _ncp = new THREE.Vector3(), _nr = new THREE.Vector3();
+const _nv = new THREE.Vector3(), _np = new THREE.Vector3(), _ncp = new THREE.Vector3(), _nr = new THREE.Vector3(), _nside = new THREE.Vector3();
 function noteBox(o, w, h) {      // a sprite / small plane facing the camera: its box on the screen (null: off the screen)
   o.getWorldPosition(_np); _nv.copy(_np).project(camera); if (_nv.z > 1) return null;
   const W = innerWidth, H = innerHeight, d = Math.max(0.05, _ncp.distanceTo(_np)), ppm = H / (2 * Math.tan(camera.fov * Math.PI / 360) * d), cx = (_nv.x + 1) / 2 * W, cy = (1 - _nv.y) / 2 * H;
@@ -2249,12 +2249,19 @@ function arbitrateNotes() {
     // (all of it on the screen: one at the edge slides in sideways, so its words aren't cut off)
     { const m = 8, wd = r.x1 - r.x0; let dx = 0; if (wd > W - 2 * m) dx = W / 2 - (r.x0 + r.x1) / 2; else if (r.x0 < m) dx = m - r.x0; else if (r.x1 > W - m) dx = (W - m) - r.x1;
       if (dx) { s.userData.side.copy(right).multiplyScalar(dx / r.ppm); s.userData.place && s.userData.place(_ncp); r = noteBox(s, s.scale.x * 0.9, s.scale.y * 0.85); if (!r) continue; } }
-    // (no room above at full size, e.g. between the middle and the eat meter: a smaller bubble, then smaller again)
-    const avoid = midBox ? [...placed, midBox] : placed, lift0 = s.userData.lift; let clear = false;
-    for (const shrink of midBox ? [1, 0.8, 0.64, 0.5] : [1]) {
-      s.userData.shrink = shrink; s.userData.lift = lift0; s.userData.place && s.userData.place(_ncp); r = noteBox(s, s.scale.x * 0.9, s.scale.y * 0.85); if (!r) break;
-      for (let k = 0; k < 5; k++) { let up = 0; for (const q of avoid) if (noteHit(r, q)) up = Math.max(up, r.y1 - q.y0 + 6); if (!up) break; s.userData.lift += Math.min(0.8, up / r.ppm); s.userData.place && s.userData.place(_ncp); r = noteBox(s, s.scale.x * 0.9, s.scale.y * 0.85); if (!r) break; }
-      clear = !!r && r.y0 >= 0 && !avoid.some(q => noteHit(r, q)); if (clear) break; }
+    // (no room above at full size, e.g. between the middle and the eat meter: a smaller bubble, then smaller again; still
+    // no room up there (a room's chip, the chat), a small one beside the middle, on the side they're standing)
+    const avoid = midBox ? [...placed, midBox] : placed, lift0 = s.userData.lift; _nside.copy(s.userData.side);
+    const fit = (shrink, aside) => {
+      s.userData.shrink = shrink; s.userData.lift = lift0; s.userData.side.copy(_nside); s.userData.place && s.userData.place(_ncp); r = noteBox(s, s.scale.x * 0.9, s.scale.y * 0.85); if (!r) return false;
+      if (aside) { const left = r.x0 + r.x1 < W, dx = left ? midBox.x0 - 6 - r.x1 : midBox.x1 + 6 - r.x0;
+        if (left ? dx < 0 : dx > 0) { s.userData.side.addScaledVector(right, dx / r.ppm); s.userData.place && s.userData.place(_ncp); r = noteBox(s, s.scale.x * 0.9, s.scale.y * 0.85); if (!r) return false; }
+        if (r.x0 < 0 || r.x1 > W) return false; }
+      for (let k = 0; k < 5; k++) { let up = 0; for (const q of avoid) if (noteHit(r, q)) up = Math.max(up, r.y1 - q.y0 + 6); if (!up) break; s.userData.lift += Math.min(0.8, up / r.ppm); s.userData.place && s.userData.place(_ncp); r = noteBox(s, s.scale.x * 0.9, s.scale.y * 0.85); if (!r) return false; }
+      return r.y0 >= 0 && !avoid.some(q => noteHit(r, q)); };
+    let clear = false;
+    for (const sh of midBox ? [1, 0.8, 0.64, 0.5] : [1]) if ((clear = fit(sh, false))) break;
+    if (!clear && midBox) for (const sh of [0.64, 0.5, 0.4]) if ((clear = fit(sh, true))) break;
     s.material.opacity = clear ? 1 : 0; if (clear) placed.push(r); }
 }
 // (tests: where every notification on the screen is, in pixels: the 3D ones (the banner, the attack card, floating words,
