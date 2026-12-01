@@ -17,7 +17,7 @@ const got = (c, k, n = 1) => { const v = stats[k] || 0; if (v < (c.base[k] || 0)
 const held = () => { const P = RS().player; return [P.flatHolder && P.flatHolder.held, ...(P.hands || []).map(h => h.held)].find(Boolean) || null; };
 const V = (x, z) => new THREE.Vector3(x, 0, z);
 const nearestFood = () => { const P = RS().player; let best = null, bd = 1e9;
-  for (const it of RS().items.items) { if (it.dead || it.heldBy || it.def.prop || !it.pos) continue; const d = it.pos.distanceToSquared(P.head); if (d < bd) { bd = d; best = it; } }
+  for (const it of RS().items.items) { if (it.dead || it.heldBy || it.def.prop || it.def.veg || it.def.poop || !it.pos) continue;      /* (food you can eat: never point at the broccoli) */ const d = it.pos.distanceToSquared(P.head); if (d < bd) { bd = d; best = it; } }
   return best ? V(best.pos.x, best.pos.z) : null; };
 
 // one step: say [phone, computer, headset], done(c) when it's been done; when(c): only now (Prop Hunt's roles, S&D's side)

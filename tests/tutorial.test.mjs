@@ -14,11 +14,11 @@ const SHOTS = process.env.SHOTS ? (process.env.SHOTS === '1' ? 'shots/tut' : pro
 
 // (runs in the page) the bots: one function per mode's step, doing the thing (or, for the room-only modes' state, setting it)
 function installBots() {
-  const near = (pred) => { const P = RS.player; return RS.items.items.filter(i => !i.dead && !i.heldBy && !i.def.prop && pred(i)).sort((a, b) => a.pos.distanceTo(P.head) - b.pos.distanceTo(P.head))[0]; };
+  const near = (pred) => { const P = RS.player; return RS.items.items.filter(i => !i.dead && !i.heldBy && !i.def.prop && !i.def.veg && !i.def.poop && pred(i)).sort((a, b) => a.pos.distanceTo(P.head) - b.pos.distanceTo(P.head))[0]; };
   const held = () => RS.player.flatHolder.held;
   const move = () => { RS.player.rig.position.x += 0.3; };      // (a walk, not a jump: jumps don't count)
   const grab = () => { const it = held() || near(i => !i.def.drink) || near(() => true); if (it && !held()) RS.player.flatGrab(it); };
-  const eat = () => { const it = held(); if (it) RS.bite(it); else grab(); };
+  const eat = () => { const it = held(); if (it && (it.def.veg || it.def.poop || it.def.prop)) { RS.player.flatThrow(2); grab(); } else if (it) RS.bite(it); else grab(); };
   const thr = () => { if (!held()) grab(); else RS.player.flatThrow(6); };
   window.__tutBots = {
     everyone: [move, grab, eat, thr, () => {}],      // (the attack: a real one comes)
@@ -95,7 +95,7 @@ export default async function () {
         __coach.update(0.1); const n = __coach.steps ? __coach.steps.length : 0;
         for (const bot of F.bots) { const s0 = __coach.ok.size; for (let i = 0; i < 40 && __coach.ok.size === s0 && --left > 0; i++) { bot(F.o); __coach.update(0.1); }      // (no game frames: the stand-in has none of the mode's insides)
  out.push(__coach.ok.size); for (let i = 0; i < 12; i++) __coach.update(0.1); }
-        const res = { n, out, done: __coach.done, saved: localStorage.getItem('rs_tut_' + __coach.m) }; d[F.key] = null; d.mode = m0; return res; }, m);
+        const h = RS.player.flatHolder.held, res = { n, out, done: __coach.done, saved: localStorage.getItem('rs_tut_' + __coach.m), held: h && h.type, canEat: RS.player.canEat }; d[F.key] = null; d.mode = m0; return res; }, m);
       C.ok(r.done && r.saved === '1', `${m}: the coach didn't get to the end ${JSON.stringify(r)}`);
       if (r.done) console.log(`  ${m}: ${r.n} steps done (stand-in)`);
     }
