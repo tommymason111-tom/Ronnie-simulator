@@ -911,10 +911,13 @@ export class Director {
     this.roamActs = this.roamActs.filter(a => !a.temp || a.who);           // (one-off spots go once nobody's using them)
     for (const c of this.cast) {
       if (!c.roamAct || c.down) continue;
-      if (c.roamGoing && c.state === 'idle') { if (!c.backTo(c.roamAct.x, c.roamAct.z, c.roamAct.yaw, c.roamAct.pose === 'sit')) continue; this.settleAct(c); }      // (knocked over on the way: up, and on they walk)
+      const sits = c.roamAct.pose === 'sit' || c.roamAct.pose === 'lounge';
+      if (c.roamGoing && c.state === 'idle') { if (!c.backTo(c.roamAct.x, c.roamAct.z, c.roamAct.yaw, sits)) continue; this.settleAct(c); }      // (knocked over on the way: up, and on they walk)
       if (c.roamGoing || c.state !== 'idle') continue;
       // knocked out of their seat? back into it
-      if ((c.seated || c.goingBack) && Math.hypot(c.pos.x - c.roamAct.x, c.pos.z - c.roamAct.z) > 0.3) { c.goingBack = true; if (!c.backTo(c.roamAct.x, c.roamAct.z, c.roamAct.yaw, c.roamAct.pose === 'sit')) continue; c.goingBack = false; this.settleAct(c); }
+      // (measured at their feet, where they were put: the hips of someone sat back in a deep sofa or lying on a lounger are
+      // well off the spot, and measuring those sent them 'back' to it every frame, up and down for ever)
+      if ((c.seated || c.goingBack) && Math.hypot(c.rag.root.x - c.roamAct.x, c.rag.root.z - c.roamAct.z) > 0.3) { c.goingBack = true; if (!c.backTo(c.roamAct.x, c.roamAct.z, c.roamAct.yaw, sits)) continue; c.goingBack = false; this.settleAct(c); }
       if (c.chatWith && c.chatWith.chatWith === c) { const o = c.chatWith; c.faceYaw = Math.atan2(o.pos.x - c.pos.x, o.pos.z - c.pos.z); c.activity = 'chat';
         if ((c.chatTalkT = (c.chatTalkT || 3 + Math.random() * 4) - dt) <= 0) { c.chatTalkT = 5 + Math.random() * 6; if (o.speakT <= 0 && Math.hypot(c.pos.x - this.g.player.head.x, c.pos.z - this.g.player.head.z) < 9) c.say('chatter', 1); } }
       if (c.stayPut) continue;          // (the knee)
