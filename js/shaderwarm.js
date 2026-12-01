@@ -10,7 +10,7 @@
 // Nothing here changes how anything looks.
 import * as THREE from 'three';
 
-const KEY = 'rs_shader_sigs', MAX_LEARNT = 80;
+const KEY = 'rs_shader_sigs', MAX_LEARNT = 80, BATCH = 4;
 // first letter: the material (L Lambert, B Basic, P Phong, S sprite, K line); then m: picture, v: vertex colours,
 // d: two-sided, b: inside-out (back side), t: see-through, i: instanced (c: per-instance colour), a: alpha test,
 // f0: not in the haze. (Each of these is a different program to the graphics chip)
@@ -66,7 +66,18 @@ export async function warmShaders(renderer, scene, camera) {
   // (renderer.compile starts every program building; with the browser's parallel shader building that doesn't wait for
   // them. Then they're waited for here, gently. Not three.js's compileAsync: its own waiting threw, outside anyone's
   // reach, if a material it was waiting on was let go of meanwhile, e.g. starting a new game straight away)
-  try { renderer.compile(scene, camera); } catch (e) { console.warn('shader warm-up', e); }
+  // A few at a time (BATCH), with a breath between: on a first visit nothing's built yet, and all of them in one go
+  // (~45 programs in one long task, or all building side by side) is a big moment for a phone's graphics on top of the
+  // level going up (an iPhone closed the page loading a first Search & Destroy: tests/shaderburst.test.mjs).
+  // One of each material on each kind of thing: the same programs renderer.compile(scene) made, just spread out
+  const one = new Map(); scene.traverse(o => { if (!(o.isMesh || o.isPoints || o.isLine || o.isSprite) || !o.material) return;
+    const k = [].concat(o.material).map(m => m && m.id).join(',') + (o.isInstancedMesh ? 'i' : '') + (o.instanceColor ? 'c' : '') + (o.isSkinnedMesh ? 's' : '') + (o.isBatchedMesh ? 'b' : '') + (o.morphTargetInfluences ? 'm' : '') + (o.receiveShadow ? 'r' : '');
+    if (!one.has(k)) one.set(k, o); });
+  let made = 0;
+  for (const o of one.values()) { const n = renderer.info.programs.length;
+    try { renderer.compile(o, camera, scene); } catch (e) { console.warn('shader warm-up', e); }
+    made += renderer.info.programs.length - n;
+    if (made >= BATCH) { made = 0; await waitReady(renderer); await new Promise(r => setTimeout(r, 16)); } }
   await waitReady(renderer);
   // sunny places draw shadows too, with their own programs: one hidden 1-pixel frame with everything in it builds them
   if (renderer.shadowMap.enabled && !renderer.xr.isPresenting) {
