@@ -229,7 +229,7 @@ items.onSpawn = () => sfx('spawn', null, 0.15);
 player.onGrab = (it) => {
   // Supermarket Sweep: straight into the trolley
   if (director.running && director.mode === 'sweep' && !it.incoming && !it.def.prop) { const h = it.heldBy; if (h) h.held = null; it.heldBy = null; director.sweepGrab(it); return; }
-  sfx('pickup', it.pos, 0.3);
+  sfx('pickup', it.pos, 0.3); juice.pop(it.pos, 'pickup', [0xffffff, 0xffe066, 0xfff4c0], 10, false);      // (a little sparkle as it comes into your hand)
   if (it.def.bag && !it.opened) openBag(it);
   if (it.incoming) {
     words.show('CAUGHT!', it.pos.clone().add(new THREE.Vector3(0, 0.15, 0)), '#7cff6a', 0.22);

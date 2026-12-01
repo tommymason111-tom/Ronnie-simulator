@@ -40,10 +40,10 @@ export const juice = {
     if (haptics.shake) g.player.shake(k); note('shake', why);
   },
   // a gain: gold (or the given colours) sparks out of the spot, and the meter kicks
-  pop(at, why, colors = [0xffd400, 0xffffff, 0xffb300], n = 16) {
+  pop(at, why, colors = [0xffd400, 0xffffff, 0xffb300], n = 16, kick = true) {
     if (!g) return;
     if (at && g.crumbs) g.crumbs.burst(at, colors, n, 1.3);
-    g.player.wristKick && g.player.wristKick(0.22);
+    if (kick && g.player.wristKick) g.player.wristKick(0.22);
     if (vr()) pulse(0.3, 30);
     note('pop', why);
   },

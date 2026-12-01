@@ -20,6 +20,8 @@ export default async function () {
       const sim = (s) => RS.sim(s, 1 / 30), since = (n) => J.log.slice(n).map(e => e.k + ':' + e.why), mark = () => J.log.length;
       const food = (t) => { const it = RS.items.spawn(t || 'burger', P.head.clone().addScaledVector(P.fwd, 0.5)); it.spawnScale = 1; return it; };
       sim(1); RS.director.timeLeft = 55; RS.renderer.render(RS.scene, P.camera); const p00 = RS.renderer.info.programs.length;
+      // picking something up: a sparkle
+      let m0 = mark(); P.flatGrab(food('burger')); out.pickup = since(m0); P.flatDrop();
       // bites charging: 9 quick bites
       let m = mark(); for (let i = 0; i < 9; i++) { RS.bite(food('doughnut')); sim(0.2); } out.charge = since(m);
       // growing a size
@@ -34,7 +36,7 @@ export default async function () {
       // a squad attack landing, and up again after a knock-down
       const who = RS.cast.find(c => c.id === 'ian') || RS.cast[1] || RS.cast[0];
       m = mark(); RS.director.stun(who, 'diet'); out.attack = since(m); sim(7);
-      m = mark(); RS.director.stun(RS.cast[0], 'trip'); sim(6); out.knock = since(m); out.bounced = (P.bounceT || 0) >= 0;
+      m = mark(); RS.director.stun(RS.cast[0], 'trip'); sim(6); out.knock = since(m);
       // a power-up: the reel spins, lands on its own; a second one stopped with a tap; then it wears off
       const pu = RS.powerups; m = mark();
       let o = pu.place('double', P.head.clone().addScaledVector(P.fwd, 5), 'ta'); pu.take(o); out.reelShown = !document.getElementById('pu-reel').hidden; out.activeEarly = !!pu.active.double;
@@ -66,6 +68,7 @@ export default async function () {
     await p.screenshot({ path: (process.env.SHOT_DIR || '/tmp') + '/juice-phone.png' }).catch(() => {});
     console.log('  ' + JSON.stringify(r).slice(0, 1500));
     const has = (list, re) => (list || []).some(x => re.test(x));
+    C.ok(has(r.pickup, /pop:pickup/), `picking food up didn't sparkle: ${JSON.stringify(r.pickup)}`);
     C.ok(has(r.charge, /pop:gold/) && has(r.charge, /pop:fire/) && has(r.charge, /shake:fire/), `bites didn't charge gold then fire (pop, burst, kick): ${JSON.stringify(r.charge)}`);
     C.ok(r.grew && has(r.stage, /slow:stageup/) && has(r.stage, /flash:stageup/) && has(r.stage, /pop:meter/) && has(r.stage, /shake:slam/), `growing a size isn't a big moment: ${JSON.stringify(r.stage)}`);
     C.ok(has(r.throwHit, /stop:throwhit/) && has(r.throwHit, /pop:throwhit/), `a throw connecting had no hit-stop or pop: ${JSON.stringify(r.throwHit)}`);

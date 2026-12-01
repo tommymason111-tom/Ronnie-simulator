@@ -413,12 +413,13 @@ function wrapperGeo() {          // a scrunched-up ball of greaseproof paper wit
   const s = new THREE.IcosahedronGeometry(0.026, 2), p = s.attributes.position, v = new THREE.Vector3();
   for (let i = 0; i < p.count; i++) { v.fromBufferAttribute(p, i); const k = 1 + 0.22 * Math.sin(v.x * 260 + v.y * 170) * Math.cos(v.z * 210 - v.x * 90); v.multiplyScalar(k); p.setXYZ(i, v.x, v.y * 0.85, v.z); }
   s.computeVertexNormals(); const g = part(s, 0xf4efe2), c = g.attributes.color, q = g.attributes.position, red = new THREE.Color(0xd32f2f);
-  for (let i = 0; i < q.count; i++) if (Math.sin(q.getX(i) * 300) * Math.sin(q.getZ(i) * 260) > 0.55) c.setXYZ(i, red.r, red.g, red.b);
+  for (let i = 0; i < q.count; i++) if (Math.sin((q.getY(i) + q.getX(i) * 0.4) * 380) > 0.55) c.setXYZ(i, red.r, red.g, red.b);      // (red stripes, crumpled)
   return merge([g]);
 }
-function crustGeo() {            // the crust end of a slice: a curved, toasted bar with a little cheese still on it
-  const t = new THREE.TorusGeometry(0.09, 0.011, 8, 16, 0.9); t.rotateX(Math.PI / 2); t.rotateY(Math.PI / 2 - 0.45); t.translate(-0.09, 0, 0);
-  return merge([part(t, 0xc9852f), part(box(0.05, 0.004, 0.018), 0xf2b233, [0.0, 0.006, -0.008])]);
+function crustGeo() {            // the crust end of a slice: a curved, toasted bar with a strip of cheese and a bit of sauce still on it
+  const g = merge([part(cyl(0.012, 0.012, 0.13, 12), 0xc9852f, [0, 0, 0], [0, 0, Math.PI / 2]), part(box(0.115, 0.004, 0.02), 0xf2b233, [0, 0.003, -0.016]), part(box(0.05, 0.002, 0.008), 0xb3261e, [0.01, 0.0055, -0.02])]);
+  const p = g.attributes.position; for (let i = 0; i < p.count; i++) p.setZ(i, p.getZ(i) + 2.6 * p.getX(i) ** 2);      // (bent, as the edge of a round pizza is)
+  g.computeBoundingSphere(); return g;      // (a gentle bend: the normals as they were still look right)
 }
 function boneGeo() {             // a chicken bone: a shaft with a knuckle at each end, a scrap of skin
   const p = [part(cyl(0.006, 0.007, 0.07, 10), 0xf3ead6, [0, 0, 0], [0, 0, Math.PI / 2])];
@@ -705,13 +706,13 @@ export class ItemManager {
       const o = it.obj; if (it.dead || !o.parent) continue;
       let vis = true; for (let q = o; q; q = q.parent) if (!q.visible) { vis = false; break; } if (!vis) continue;
       for (const c of o.children) {
-        if (!c.visible) continue;      // (a shape hidden for a moment: a fresh Guinness while its stand-in settles, barstations.js)
+        if (!c.visible && !c.userData.bv) continue;      // (a shape hidden for a moment: a fresh Guinness while its stand-in settles, barstations.js. bv: hidden by this batching last time, not by anyone: without it every plain shape (drinks, bakery, leftovers) vanished after its first frame)
         let m = null;
         if (c.isLOD) { c.autoUpdate = false; const lv = c.levels; c.getWorldPosition(_bp); const d = _bp.distanceTo(cam) / zoom; let pick = lv[0].object;
           for (const l of lv) { if (d >= l.distance) pick = l.object; } for (const l of lv) l.object.visible = false; m = pick; }
         else if (c.isMesh && !c.isInstancedMesh) m = c;
         if (!m || m.material !== vcLambert || !m.geometry) { if (c.isLOD && m) m.visible = true; continue; }      // (any other kind of material: drawn as it was)
-        m.visible = false; m.updateWorldMatrix(true, false);
+        m.visible = false; m.userData.bv = true; m.updateWorldMatrix(true, false);
         let b = B.get(m.geometry); if (!b) B.set(m.geometry, b = { im: null, n: 0, cap: 0 });
         if (b.n >= b.cap) this.growBatch(b, m.geometry, Math.max(8, b.cap * 2));
         b.im.setMatrixAt(b.n++, m.matrixWorld);
