@@ -145,16 +145,10 @@ export class SearchDestroy {
       const decal = new THREE.Mesh(new THREE.PlaneGeometry(r * 2, r * 2), new THREE.MeshBasicMaterial({ map: siteTexture(L), transparent: true, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -2 }));
       decal.rotation.x = -Math.PI / 2; decal.position.set(x, y, z); decal.renderOrder = 2; decal.name = 'sd site ' + L; this.grp.add(decal);
       this.sites[L] = { L, x, z, r, decal }; }
-    // the pick-ups: one instanced mesh per kind (per piece), the plinths they sit on, a ring and a soft glow over each
+    // the pick-ups: one instanced mesh per kind (per piece) and the plinths they sit on (no floor rings or light columns: the owner's call)
     this.pkMesh = {}; const shadows = !!room.shadows;
     for (const k of PICK_KINDS) { const m = pickModel(k); this.pkMesh[k] = { s: m.s, lift: m.lift, meshes: m.parts.map(([geo, mat]) => { const im = new THREE.InstancedMesh(geo, mat, 8); im.count = 0; im.castShadow = shadows; im.frustumCulled = false; im.name = 'sd pick ' + k; this.grp.add(im); return im; }) }; }
-    this.ringMesh = new THREE.InstancedMesh(new THREE.TorusGeometry(0.34, 0.025, 6, 28).rotateX(Math.PI / 2), new THREE.MeshBasicMaterial({ color: 0xffffff }), 48); this.ringMesh.count = 0; this.ringMesh.frustumCulled = false; this.ringMesh.name = 'sd pick rings';
-    this.ringMesh.setColorAt(0, new THREE.Color(1, 1, 1)); this.grp.add(this.ringMesh);
     this.plinthMesh = new THREE.InstancedMesh(plinthGeo(), vcLambert, 48); this.plinthMesh.count = 0; this.plinthMesh.frustumCulled = false; this.plinthMesh.receiveShadow = shadows; this.plinthMesh.name = 'sd pick plinths'; this.grp.add(this.plinthMesh);
-    const gc = document.createElement('canvas'); gc.width = 4; gc.height = 64; const gg = gc.getContext('2d'), gr = gg.createLinearGradient(0, 0, 0, 64); gr.addColorStop(0, 'rgba(255,255,255,0)'); gr.addColorStop(1, 'rgba(255,255,255,0.5)'); gg.fillStyle = gr; gg.fillRect(0, 0, 4, 64);
-    const gt = new THREE.CanvasTexture(gc); gt.colorSpace = THREE.SRGBColorSpace;
-    this.glowMesh = new THREE.InstancedMesh(new THREE.CylinderGeometry(0.3, 0.3, 1.1, 16, 1, true).translate(0, 0.55, 0), new THREE.MeshBasicMaterial({ map: gt, transparent: true, depthWrite: false, side: THREE.DoubleSide }), 48);
-    this.glowMesh.count = 0; this.glowMesh.frustumCulled = false; this.glowMesh.name = 'sd pick glow'; this.glowMesh.setColorAt(0, new THREE.Color(1, 1, 1)); this.grp.add(this.glowMesh);
     // THE BOMB: the dynamite, the blinking lights, the clock's face (a laptop by it for each defuser: bombTick)
     this.bombMesh = new THREE.Group(); this.bombMesh.add(new THREE.Mesh(bombGeo(), vcLambert));
     this.bombLight = new THREE.Mesh(bombLightGeo(), new THREE.MeshBasicMaterial({ color: 0xff2020 })); this.bombMesh.add(this.bombLight);
@@ -175,17 +169,15 @@ export class SearchDestroy {
     this.drawPicks(0);
   }
   drawPicks(t) {
-    const n = {}; for (const k in this.pkMesh) n[k] = 0; let ri = 0; const col = new THREE.Color();
+    const n = {}; for (const k in this.pkMesh) n[k] = 0; let ri = 0;
     for (let i = 0; i < this.pk.length; i++) { const p = this.pk[i], M = this.pkMesh[p.k]; if (!M) continue;
       // (the plinth stays when it's been taken, so you know one comes back there)
-      if (ri < 48) { _m4.compose(_v.set(p.x, p.y, p.z), _q.identity(), _w.setScalar(1)); this.plinthMesh.setMatrixAt(ri, _m4);
-        const on = p.on ? 1 : 0.12; _m4.compose(_v.set(p.x, p.y + 0.1, p.z), _q.identity(), _w.set(1, (p.on ? 1 + Math.sin(t * 3 + i) * 0.1 : 0.25), 1)); this.glowMesh.setMatrixAt(ri, _m4); this.glowMesh.setColorAt(ri, col.setHex(PICKS[p.k].col).multiplyScalar(on));
-        _m4.compose(_v.set(p.x, p.y + 0.1, p.z), _q.identity(), _w.setScalar(p.on ? 1 + Math.sin(t * 4 + i) * 0.06 : 0.85)); this.ringMesh.setMatrixAt(ri, _m4); this.ringMesh.setColorAt(ri, col.setHex(p.on ? PICKS[p.k].col : 0x555555)); ri++; }
+      if (ri < 48) { _m4.compose(_v.set(p.x, p.y, p.z), _q.identity(), _w.setScalar(1)); this.plinthMesh.setMatrixAt(ri, _m4); ri++; }
       if (!p.on || n[p.k] >= 8) continue;
       const bob = Math.sin(t * 2.4 + i) * 0.05, s = M.s * (p.pop ? Math.min(1, p.pop) : 1);
       _e.set(0, t * 1.3 + i, 0); _q.setFromEuler(_e); _m4.compose(_v.set(p.x, p.y + 0.38 + M.lift + bob, p.z), _q, _w.setScalar(s * 1.15)); for (const im of M.meshes) im.setMatrixAt(n[p.k], _m4); n[p.k]++; }
     for (const k in this.pkMesh) for (const im of this.pkMesh[k].meshes) { im.count = n[k]; im.instanceMatrix.needsUpdate = true; }
-    for (const im of [this.ringMesh, this.plinthMesh, this.glowMesh]) { im.count = ri; im.instanceMatrix.needsUpdate = true; if (im.instanceColor) im.instanceColor.needsUpdate = true; }
+    this.plinthMesh.count = ri; this.plinthMesh.instanceMatrix.needsUpdate = true;
   }
   clearFood() { const it = this.g.items; if (!it) return; it.minFood = 0; if (it.respawnQueue) it.respawnQueue.length = 0; for (const f of (it.items || []).slice()) if (!f.def.prop) it.remove(f); }
   // ------------------------------------------------------------------ spawns
@@ -824,6 +816,7 @@ export class SearchDestroy {
     for (const p of this.pk) if (p.pop) { p.pop += dt * 3; if (p.pop >= 1) p.pop = 0; }
     this.drawPicks(t); this.animFx(dt); this.projTick(dt); this.previewTick(dt); if ((this.stepT = (this.stepT || 0) - dt) <= 0) { this.stepT = 0.1; this.stepsTick(); }
     if (xr) this.vrInput(P, me); else { this.drawHud(me); }
+    this.screenTick(xr);
     // (the box at the top left goes while the shop's open, while you're scoped in and at the end; back after)
     if (g.banner && (this.my.scoped || this.pickOpen)) g.banner.visible = false;      // (and the big banner in front of you)
     if (P.wrist && P.flatMode && !xr) { const hide = true;      /* (no top-left box in Search & Destroy on a screen: health is the bar at the bottom) */ if (hide && P.wrist.visible) { P.wrist.visible = false; this.wristHid = true; } else if (!hide && this.wristHid) { P.wrist.visible = true; this.wristHid = false; } }

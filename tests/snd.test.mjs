@@ -32,7 +32,7 @@ import { launch, newPage, startGame, sleep, checker } from './lib/game.mjs';
 import { startRoomHost } from './lib/roomhost.mjs';
 
 const TXT = fs.readFileSync(new URL('./lib/textcheck.js', import.meta.url), 'utf8'), BTN = fs.readFileSync(new URL('./lib/btncheck.js', import.meta.url), 'utf8');
-const ONLY = (process.env.SND_ONLY || 'maps,fill,guns,solo,end,phone2,pc,quest,mp,fakes').split(','), PLACES = (process.env.PLACES || 'pub,shop,garden').split(',');
+const ONLY = (process.env.SND_ONLY || 'maps,fill,guns,solo,end,phone2,pc,ipad,quest,mp,fakes').split(','), PLACES = (process.env.PLACES || 'pub,shop,garden').split(',');
 const on = (k) => ONLY.includes(k);
 const GUN_IDS = ['ketchup', 'brown', 'mustard', 'cheese', 'beans', 'monstor', 'baguette', 'sausage', 'gravy', 'scotch', 'flamer', 'xbow'];
 
@@ -90,6 +90,7 @@ export default async function () {
     if (on('end')) await ending(b, C);
     if (on('phone2')) await phoneSide(b, C);
     if (on('pc')) await pc(b, C);
+    if (on('ipad')) for (const sz of (process.env.IPADS || '390x844,1180x820,820x1180').split(',')) await ipad(b, C, ...sz.split('x').map(Number));
     if (on('quest')) await quest(b, C);
   } finally { await b.close(); }
   if (on('mp')) await mp(C);
@@ -730,6 +731,42 @@ async function pc(b, C) {
     if (process.env.SHOTS) await p.screenshot({ path: process.env.SHOTS + '/snd-pc.png' });
     C.ok(!p.errors.length, 'pc: page errors: ' + [...new Set(p.errors)].slice(0, 3).join(' | '));
   } catch (e) { C.ok(false, `pc: ${e.message.slice(0, 300)}`); }
+  await p.context().close();
+}
+
+// ------------------------------------------------------------------ the screens, on a phone held upright and an iPad either way up (touch)
+// An iPad gets the computer's layout: the shop, the round's start and end all inside the screen, PAUSE in view. Everywhere:
+// one screen at a time (the scoreboard shuts the shop), the dark tint behind a screen, no pick-up rings or light columns,
+// and the round's end screen up every frame from the round's end until you're back at your spawn, counting down
+async function ipad(b, C, width, height) {
+  const tag = `${width}x${height}`, tab = width > 700, p = await soloGame(b, { place: 'pub', width, height, mobile: true }), dir = process.env.SHOTS;
+  const IN = () => { const r = (sel) => { const e = document.querySelector(sel); if (!e || getComputedStyle(e).display === 'none') return null; const q = e.getBoundingClientRect(); return q.width ? [q.left, q.top, q.right, q.bottom].map(Math.round) : null; };
+    const ok = (q) => !!q && q[0] >= 0 && q[1] >= 0 && q[2] <= innerWidth + 0.5 && q[3] <= innerHeight + 0.5;
+    const sp = document.getElementById('sd-splash'), cut = sp.scrollHeight > sp.clientHeight + 2;      // (a card taller than its box: clipped or scrolling)
+    return { splash: r('#sd-splash'), splashIn: ok(r('#sd-splash')), cut, hd: ok(r('#sd-pick .hd')), bt: ok(r('#sd-pick .bt')), btR: r('#sd-pick .bt'), pause: ok(r('#menu-btn')), tint: document.body.classList.contains('sd-menu') && getComputedStyle(document.getElementById('sd-tint')).display !== 'none' }; };
+  try {
+    await ev(p, `window.IN = ${IN};`); await ev(p, () => { const s = T.s(); T.step(0.3); s.roundSplash(s.roundMsg); }); await sleep(900);      // (the round's start again: its own clock may have run out while the page loaded)
+    const a = await ev(p, () => ({ ...IN(), open: T.s().pickOpen, rings: RS.scene.getObjectByName('sd pick rings') || RS.scene.getObjectByName('sd pick glow') ? 1 : 0, picks: T.s().pk.length }));
+    C.ok(a.rings === 0 && a.picks > 0, `${tag}: the pick-ups still have floor rings or light columns: ${JSON.stringify(a)}`);
+    C.ok(a.open && a.tint && a.pause, `${tag}: the shop's not open with the tint behind it and PAUSE in view: ${JSON.stringify(a)}`);
+    if (tab) { C.ok(a.hd && a.bt && a.splashIn && !a.cut, `${tag}: the shop or the round's start isn't all inside the screen: ${JSON.stringify(a)}`);
+      C.ok(a.btR && a.btR[2] - a.btR[0] < width * 0.7, `${tag}: an iPad's shop isn't the computer's (beside the game, not the whole screen): ${JSON.stringify(a.btR)}`); }
+    if (dir) await p.screenshot({ path: `${dir}/snd-ipad-${tag}-shop.png`, timeout: 120000 }).catch(() => {});
+    // one screen at a time: the scoreboard shuts the shop
+    const one = await ev(p, () => { const s = T.s(); s.showBoard(true); const r = { board: s.boardOn, shop: s.pickOpen, tint: document.body.classList.contains('sd-menu') }; T.step(0.1); r.tint = document.body.classList.contains('sd-menu'); s.showBoard(false); T.step(0.1); r.after = document.body.classList.contains('sd-menu'); return r; });
+    C.ok(one.board && !one.shop && one.tint && !one.after, `${tag}: the scoreboard didn't shut the shop (or the tint didn't follow): ${JSON.stringify(one)}`);
+    // the round's end: on screen every frame until the next round's shop, the count down showing
+    const re = await ev(p, () => { const s = T.s(); s.botsFrozen = true; s.H.ends = s.clock; T.step(0.5); s.hostEnd(s.att, 'wiped'); const out = { frames: 0, gaps: [], nx: 0, board: null };
+      for (let i = 0; i < 400 && s.phase === 'post'; i++) { RS.sim(1 / 30); out.frames++; const sp = document.getElementById('sd-splash'), up = sp.classList.contains('on') && s.scr === 'end';
+        if (!up && !s.pickOpen && s.phase === 'post') out.gaps.push(i); if (/NEXT ROUND IN \d/.test(sp.textContent)) out.nx++;
+        if (i === 60) { s.showBoard(true); RS.sim(1 / 30); out.board = !sp.classList.contains('on'); s.showBoard(false); } }
+      out.phase = s.phase; out.shop = s.pickOpen; out.endGone = !document.getElementById('sd-splash').classList.contains('scr') || !document.getElementById('sd-splash').classList.contains('on') || s.scr !== 'end'; return out; });
+    C.ok(re.frames > 60 && !re.gaps.length && re.nx >= re.frames - 2 && re.phase === 'buy' && re.shop && re.endGone && re.board, `${tag}: the round's end screen wasn't up every frame to the next round (with NEXT ROUND IN), or didn't make way: ${JSON.stringify({ ...re, gaps: re.gaps.slice(0, 5) })}`);
+    if (tab) { await ev(p, () => { const s = T.s(); s.closePicker(); s.H.ends = s.clock; T.step(0.5); s.hostEnd(s.att, 'wiped'); T.step(0.3); }); await sleep(500); const e = await ev(p, () => IN());
+      C.ok(e.splashIn && !e.cut && e.pause && e.tint, `${tag}: the round's end isn't all inside the screen: ${JSON.stringify(e)}`); const t = await textProblems(p, '#sd-splash'); C.ok(!t.length, `${tag}: the round's end text: ${JSON.stringify(t.slice(0, 2))}`);
+      if (dir) await p.screenshot({ path: `${dir}/snd-ipad-${tag}-end.png`, timeout: 120000 }).catch(() => {}); }
+    C.ok(!p.errors.length, `${tag}: page errors: ` + [...new Set(p.errors)].slice(0, 3).join(' | '));
+  } catch (e) { C.ok(false, `${tag}: ${e.message.slice(0, 300)}`); }
   await p.context().close();
 }
 

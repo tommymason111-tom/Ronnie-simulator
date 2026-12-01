@@ -470,9 +470,8 @@ export function pickModel(kind) {
 }
 // the little plinth every pick-up sits on: a crate lid on a short stack of pallet boards, hazard stripes round it
 export function plinthGeo() {
-  const p = [], WD = 0x9a6a3a, W2 = 0x7a4e26, YL = 0xffd400, BK = 0x1a1a1a;
+  const p = [], WD = 0x9a6a3a, W2 = 0x7a4e26;      // (plain wood: no yellow hazard ring round it)
   C(p, 0.3, 0.33, 0.05, W2, 0, 0.025, 0, null, 8); C(p, 0.27, 0.3, 0.04, WD, 0, 0.07, 0, null, 8);
-  for (let i = 0; i < 8; i++) { const a = i / 8 * Math.PI * 2 + Math.PI / 8; B(p, 0.11, 0.022, 0.012, i % 2 ? BK : YL, Math.cos(a) * 0.31, 0.03, Math.sin(a) * 0.31, [0, -a + Math.PI / 2, 0]); }
   return merge(p);
 }
 
