@@ -117,7 +117,7 @@ export function buildRestaurant(k, scene, { chairsAt = [], tables = [] } = {}) {
   const PLANK = plankTex(), RUG = rugTex('#2a1a1e', '#4a2a30', '#8a6a3a'), RUG2 = rugTex('#1e2230', '#343a50', '#8a7a4a');
   const CREAM_PAPER = paperTex('#efe5cf', 'rgba(255,255,255,0.25)', false), DAMASK = paperTex('#7f8763', '#6b7352', true);
   const WTILE = tileTex('#f6f6f3', '#efefec', '#c9c9c4', 32), KTILE = tileTex('#ffffff', '#f2f2f2', '#c0c0c0', 32), QUARRY = tileTex('#a04a32', '#94442e', '#6a2e1e', 48);
-  const RW = 0xf1e6cf, BRASS = 0xc9a24a, DARK = 0x3a2214, HONEY = [0xc98a48, 0xd29452, 0xc28244], CLOTH = 0xf7f6f0, SILVER = 0xc8ccd0, AMBER = 0xd2862a;
+  const RW = 0xf1e6cf, BRASS = 0xc9a24a, DARK = 0x3a2214, HONEY = [0xc98a48, 0xd29452, 0xc28244], CLOTH = 0xebe7dc, SILVER = 0xc8ccd0, AMBER = 0xd2862a;
 
   // ---------------------------------------------------------------- floors
   const polyFloor = (poly, tex, y, rep) => {          // a floor cut exactly to a room's outline
@@ -266,7 +266,7 @@ export function buildRestaurant(k, scene, { chairsAt = [], tables = [] } = {}) {
   const clothTable = (x, z, w, d, ry, perSide, ends = false) => {
     curT = { x, z, seats: [] }; tables.push(curT);
     L(new THREE.BoxGeometry(w, 0.03, d), CLOTH, x, z, ry, 0, TY - 0.015, 0);
-    for (const sd of [-1, 1]) { L(new THREE.BoxGeometry(w + 0.02, 0.3, 0.006), 0xf1f0ea, x, z, ry, 0, TY - 0.15, sd * (d / 2 + 0.005)); L(new THREE.BoxGeometry(0.006, 0.3, d + 0.02), 0xf1f0ea, x, z, ry, sd * (w / 2 + 0.005), TY - 0.15, 0); }
+    for (const sd of [-1, 1]) { L(new THREE.BoxGeometry(w + 0.02, 0.3, 0.006), 0xe2ded2, x, z, ry, 0, TY - 0.15, sd * (d / 2 + 0.005)); L(new THREE.BoxGeometry(0.006, 0.3, d + 0.02), 0xe2ded2, x, z, ry, sd * (w / 2 + 0.005), TY - 0.15, 0); }
     for (const sx of [-1, 1]) for (const sz of [-1, 1]) { L(new THREE.BoxGeometry(0.05, 0.3, 0.05), 0xf6f5ef, x, z, ry, sx * (w / 2 + 0.01), TY - 0.16, sz * (d / 2 + 0.01), 0, 0, Math.PI / 4); L(new THREE.BoxGeometry(0.055, 0.47, 0.055), 0x4a2a16, x, z, ry, sx * (w / 2 - 0.1), 0.235, sz * (d / 2 - 0.1)); }   // corner folds, legs
     k.colliders.push({ min: new THREE.Vector3(x - Math.max(w, d) / 2, TY - 0.05, z - Math.max(w, d) / 2), max: new THREE.Vector3(x + Math.max(w, d) / 2, TY, z + Math.max(w, d) / 2) });
     const c = Math.abs(Math.cos(ry)), s = Math.abs(Math.sin(ry)), hx = c * w / 2 + s * d / 2, hz = s * w / 2 + c * d / 2;
@@ -288,7 +288,7 @@ export function buildRestaurant(k, scene, { chairsAt = [], tables = [] } = {}) {
   };
   const roundTable = (x, z, r, n) => {
     curT = { x, z, seats: [] }; tables.push(curT);
-    P(new THREE.CylinderGeometry(r, r, 0.03, 40), CLOTH, [x, TY - 0.015, z]); P(new THREE.CylinderGeometry(r + 0.008, r + 0.06, 0.34, 40, 1, true), 0xf1f0ea, [x, TY - 0.17, z]);
+    P(new THREE.CylinderGeometry(r, r, 0.03, 40), CLOTH, [x, TY - 0.015, z]); P(new THREE.CylinderGeometry(r + 0.008, r + 0.06, 0.34, 40, 1, true), 0xe2ded2, [x, TY - 0.17, z]);
     P(new THREE.CylinderGeometry(0.06, 0.08, TY - 0.34, 12), 0x4a2a16, [x, (TY - 0.34) / 2, z]); P(new THREE.CylinderGeometry(0.32, 0.36, 0.04, 20), 0x4a2a16, [x, 0.02, z]);
     k.colliders.push({ min: new THREE.Vector3(x - r * 0.75, TY - 0.05, z - r * 0.75), max: new THREE.Vector3(x + r * 0.75, TY, z + r * 0.75) });
     k.blockers.push({ x0: x - r, x1: x + r, z0: z - r, z1: z + r, y1: TY });

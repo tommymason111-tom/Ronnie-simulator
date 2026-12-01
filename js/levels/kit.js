@@ -214,12 +214,19 @@ export class Kit {
     this.blockers.push({ x0: x - 0.18, x1: x + 0.18, z0: z - 0.18, z1: z + 0.18, y1: 0.78 });
   }
   // a warm glowing lamp (no real light: just an emissive shade); batched in finish()
-  lamp(x, y, z, color = 0xffd9a0, size = 0.18, halo = true) {
-    if (halo) this.halo(x, y, z, Math.min(1.6, size * 7 + 0.12), color);
+  // fit 'down': a recessed ceiling downlight (a trim ring round a flat glowing lens, not a ball stuck on the ceiling)
+  lamp(x, y, z, color = 0xffd9a0, size = 0.18, halo = true, fit = null) {
+    if (halo) this.halo(x, fit === 'down' ? y - 0.03 : y, z, Math.min(1.6, size * 7 + 0.12), color);
     this.lamps = this.lamps || new Map();
     if (!this.lamps.has(color)) this.lamps.set(color, []);
-    this.lamps.get(color).push([x, y, z, size]);
+    if (fit === 'down') {
+      this.cyl(size * 2.0, size * 1.9, 0.022, x, y - 0.006, z, 0xdcdcd6, 14);         // the white trim ring
+      this.cyl(size * 1.35, size * 1.35, 0.02, x, y - 0.012, z, 0x8a8a86, 10);        // the dark reflector step inside it
+      this.lamps.get(color).push([x, y - 0.024, z, size * 1.2, 0.18]);                 // the lens: a flat disc
+    } else this.lamps.get(color).push([x, y, z, size]);
   }
+  // soft contact darkening on the floor (under tables, round counters): baked ambient occlusion, one draw for the level
+  shade(x, y, z, size, k = 1) { (this.shades = this.shades || new GlowBatch(true, 0.5, 1.4, true)).add(x, y + 0.003, z, size, new THREE.Color(k, k, k)); }
   // a soft glow round a light (billboard), and a warm pool of light on a surface
   halo(x, y, z, size, color = 0xffd9a0) { (this.halos = this.halos || new GlowBatch(false, 0.55, 2.4)).add(x, y, z, size, color); }
   pool(x, y, z, size, color = 0xffc070) { (this.pools = this.pools || new GlowBatch(true, 0.42, 1.6)).add(x, y + 0.004, z, size, color); }
@@ -254,11 +261,11 @@ export class Kit {
   flushInstances() {
     const m4 = new THREE.Matrix4(), q = new THREE.Quaternion(), v = new THREE.Vector3(), sc = new THREE.Vector3();
     const geo = new THREE.SphereGeometry(1, 12, 8);
-    for (const [color, list] of this.lamps || []) {
-      const im = new THREE.InstancedMesh(geo, new THREE.MeshBasicMaterial({ color }), list.length);
-      list.forEach(([x, y, z, s], i) => im.setMatrixAt(i, m4.compose(v.set(x, y, z), q.identity(), sc.setScalar(s))));
-      im.instanceMatrix.needsUpdate = true; this.scene.add(im);
-    }
+    // every bulb in the level, whatever its colour, in one draw (a colour per bulb)
+    const all = []; for (const [color, list] of this.lamps || []) for (const l of list) all.push([color, l]);
+    if (all.length) { const im = new THREE.InstancedMesh(geo, new THREE.MeshBasicMaterial(), all.length), col = new THREE.Color();
+      all.forEach(([color, [x, y, z, s, fy = 1]], i) => { im.setMatrixAt(i, m4.compose(v.set(x, y, z), q.identity(), sc.set(s, s * fy, s))); im.setColorAt(i, col.set(color)); });
+      im.instanceMatrix.needsUpdate = true; im.name = 'bulbs'; this.scene.add(im); }
     for (const { geo: g, mat, list } of (this.inst || new Map()).values()) {
       const im = new THREE.InstancedMesh(g, mat, list.length);
       list.forEach((m, i) => im.setMatrixAt(i, m));
@@ -278,13 +285,23 @@ export class Kit {
     this.mergeTexBoxes();
     this.zfixed = this.separateCoplanar();
     for (const r of this.boxRec || []) r.g = null;      // (only needed to fix the flicker above; kept the shapes alive)
+    // contact shadows on the floor under the low furniture people walk round (tables, sofas, counters, bins)
+    for (const b of this.blockers) { const w = b.x1 - b.x0, d = b.z1 - b.z0, h = b.y1 ?? 2;
+      if (h < 0.35 || h > 1.25 || w > 2.4 || d > 2.4 || w < 0.25 || d < 0.25 || Math.max(w, d) > Math.min(w, d) * 2.6) continue;
+      this.shade((b.x0 + b.x1) / 2, 0, (b.z0 + b.z1) / 2, Math.max(w, d) * 1.45 + 0.25, 0.75); }
+    if (this.shades) this.shades.build(this.scene);
     if (this.pools) this.pools.build(this.scene);
     if (this.halos) this.halos.build(this.scene);
     // merge the furniture in 12m patches (not one mesh for the whole level), so patches out of view aren't drawn
     const cells = new Map(), c = new THREE.Vector3();
     for (const p of this.parts) { p.computeBoundingBox(); p.boundingBox.getCenter(c); const w = this.splitX != null && c.x < this.splitX, cs = w ? 6 : 12, key = (w ? 'W' : '') + Math.floor(c.x / cs) + ',' + Math.floor(c.z / cs); (cells.get(key) || cells.set(key, []).get(key)).push(p); }
+    bakeAO(this.parts, this.boxRec || []);
     for (const list of cells.values()) this.scene.add(new THREE.Mesh(merge(list), vcLambert));
-    this.parts = []; cells.clear();      // (merged: the separate pieces would otherwise sit in memory for the whole game)
+    this.parts = []; cells.clear();
+    // see-through leaf cards (outdoor.js foliage): one mesh for the whole level (one draw: they're all cheap cut-outs)
+    for (const [mat, list] of this.cards || []) { if (!list.length) continue;
+      { const m = new THREE.Mesh(merge(list), mat); m.customDepthMaterial = mat.userData.depth; m.castShadow = true; m.receiveShadow = true; m.userData.foliage = true; if (mat.userData.tick) m.onBeforeRender = mat.userData.tick; this.scene.add(m); } }
+    this.cards = null;      // (merged: the separate pieces would otherwise sit in memory for the whole game)
     const hemi = new THREE.HemisphereLight(sky, ground, hemiI);
     this.scene.add(hemi);
     this.scene.add(new THREE.AmbientLight(0xfff0dc, ambient));     // big rooms need a little fill everywhere
@@ -432,4 +449,43 @@ function streetViewTex0(seed, day) {
     g.fillStyle = '#222'; g.fillRect(80, h * 0.3, 6, h * 0.5);
     if (!day) { const gl = g.createRadialGradient(83, h * 0.3, 2, 83, h * 0.3, 90); gl.addColorStop(0, 'rgba(255,210,120,0.9)'); gl.addColorStop(1, 'rgba(255,210,120,0)'); g.fillStyle = gl; g.fillRect(0, 0, 200, h); }
   });
+}
+
+// BAKED AMBIENT OCCLUSION: corners, the bottoms of walls and counters, the undersides of tables and the insides of
+// shelves darkened in the furniture's own vertex colours, once, while the level is built (no texture, no shader, nothing
+// per frame). Each corner of every piece looks out over its face a few ways; whatever solid box (or the ground) those
+// looks run into darkens it a little.
+const AO_DIRS = (() => { const d = []; for (let i = 0; i < 6; i++) { const a = i / 6 * Math.PI * 2; d.push([Math.cos(a) * 0.82, 0.57, Math.sin(a) * 0.82]); } d.push([0, 1, 0]); return d; })();
+export function bakeAO(parts, boxes, { reach = 0.32, strength = 0.55, floor = 0 } = {}) {
+  if (!boxes.length) return;
+  const G = 1, grid = new Map(), key = (x, z) => x * 73856093 ^ z * 19349663;
+  const BX = new Float32Array(boxes.length * 6); boxes.forEach((b, i) => { BX.set(b.min, i * 6); BX.set(b.max, i * 6 + 3); });
+  boxes.forEach((b, i) => { if (b.max[0] - b.min[0] > 40 || b.max[2] - b.min[2] > 40) return;
+    for (let x = Math.floor((b.min[0] - reach) / G); x <= Math.floor((b.max[0] + reach) / G); x++) for (let z = Math.floor((b.min[2] - reach) / G); z <= Math.floor((b.max[2] + reach) / G); z++) {
+      const k = key(x, z); let l = grid.get(k); if (!l) grid.set(k, l = []); l.push(i); } });
+  const solid = (x, y, z, l) => { if (y < floor - 0.002) return true; for (let j = 0; j < l.length; j++) { const o = l[j] * 6;
+    if (x > BX[o] && x < BX[o + 3] && y > BX[o + 1] && y < BX[o + 4] && z > BX[o + 2] && z < BX[o + 5]) return true; } return false; };
+  const t1 = [0, 0, 0], t2 = [0, 0, 0], NONE = [];
+  for (const g of parts) {
+    const P = g.attributes.position, N = g.attributes.normal, C = g.attributes.color; if (!P || !N || !C) continue;
+    if (!g.boundingSphere) g.computeBoundingSphere(); if (g.boundingSphere.radius < 0.06) continue;      // (a bottle cap, a fork: too small to see it)
+    const pa = P.array, na = N.array, ca = C.array;
+    for (let i = 0; i < P.count; i++) {
+      const px = pa[i * 3], py = pa[i * 3 + 1], pz = pa[i * 3 + 2], nx = na[i * 3], ny = na[i * 3 + 1], nz = na[i * 3 + 2];
+      const l = grid.get(key(Math.floor(px / G), Math.floor(pz / G))) || NONE; if (!l.length && py > reach + floor) continue;
+      // a frame round the normal: the looks fan out over the face
+      if (Math.abs(ny) < 0.9) { t1[0] = -nz; t1[1] = 0; t1[2] = nx; } else { t1[0] = 1; t1[1] = 0; t1[2] = 0; }
+      let m = Math.hypot(t1[0], t1[1], t1[2]) || 1; t1[0] /= m; t1[1] /= m; t1[2] /= m;
+      t2[0] = ny * t1[2] - nz * t1[1]; t2[1] = nz * t1[0] - nx * t1[2]; t2[2] = nx * t1[1] - ny * t1[0];
+      let hit = 0;
+      for (const [a, b, c] of AO_DIRS) {
+        const dx = t1[0] * a + nx * b + t2[0] * c, dy = t1[1] * a + ny * b + t2[1] * c, dz = t1[2] * a + nz * b + t2[2] * c;
+        const ox = px + nx * 0.015, oy = py + ny * 0.015, oz = pz + nz * 0.015;
+        if (solid(ox + dx * reach * 0.45, oy + dy * reach * 0.45, oz + dz * reach * 0.45, l) || solid(ox + dx * reach, oy + dy * reach, oz + dz * reach, l)) hit++;
+      }
+      if (!hit) continue;
+      const k = 1 - strength * Math.pow(hit / AO_DIRS.length, 0.75);
+      ca[i * 3] *= k; ca[i * 3 + 1] *= k; ca[i * 3 + 2] *= k;
+    }
+  }
 }

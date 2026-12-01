@@ -25,6 +25,7 @@ const _skyV = new THREE.Vector3();
 import { part, sph, cyl } from '../geo.js';
 import { photoSlot } from '../portraits.js';
 import { tngTex } from './kit.js'; import { castsShadow } from '../perf.js';
+import { leafyBall } from './outdoor.js';
 
 export const BBQ_SPOT = { x: -4.8, z: 0.35 };        // the grill (Ian stands behind it, his back to the house)
 export const IAN_SPOT = { x: -4.8, z: 1.2 };
@@ -160,6 +161,7 @@ export function buildGarden(scene) {
       g.computeBoundingBox(); const bb = g.boundingBox, cz = (bb.min.z + bb.max.z) / 2;
       if (inSmooth(i)) shiftGeo(g, Gs(cz) - cz); else if (stretchy(bb)) warpGeo(g); else shiftGeo(g, F(cz) - cz);
     });
+    for (const list of (k.cards || new Map()).values()) for (const g of list) { g.computeBoundingBox(); const cz = (g.boundingBox.min.z + g.boundingBox.max.z) / 2; shiftGeo(g, F(cz) - cz); }
     for (const o of scene.children.slice(sceneStart)) {
       if (!o.isMesh && !o.isSprite) continue;
       if (o === ground) continue;
@@ -929,7 +931,7 @@ export function buildGarden(scene) {
   const FLOWERS = [0xff4f7b, 0xffd400, 0xffffff, 0x9a4aff, 0xff7a1a, 0xff2a2a, 0x4a8aff, 0xffa0d0];
   const LEAF = [0x3f8a2e, 0x4a9a34, 0x356a26, 0x5aa83a];
   const bloom = (x, z, h) => { k.cyl(0.006, 0.006, h, x, h / 2, z, 0x3f7a2e, 4); const c = FLOWERS[Math.floor(rnd() * FLOWERS.length)]; k.parts.push(part(sph(0.035 + rnd() * 0.02, 6, 4), c, [x, h + 0.01, z], [0, 0, 0], [1, 0.55, 1])); k.parts.push(part(sph(0.012, 4, 3), 0xffe066, [x, h + 0.03, z])); };
-  const bush = (x, z, r) => { for (let i = 0; i < 3; i++) k.parts.push(part(sph(r * (0.7 + rnd() * 0.4), 7, 5), LEAF[Math.floor(rnd() * 4)], [x + (rnd() - 0.5) * r, r * 0.7 + rnd() * r * 0.3, z + (rnd() - 0.5) * r])); };
+  const bush = (x, z, r) => leafyBall(k, x, r * 0.85, z, r * 1.05, { n: 16, r: r * 0.42 });      // (leaf cards round a dark core: outdoor.js)
   const bed = (x0, z0, x1, z1, n) => {
     R(x0, z0, x1, z1, 0.06, 0.03, 0x4a3020);                                          // dark soil
     for (let i = 0; i < n; i++) { const x = x0 + 0.08 + rnd() * (x1 - x0 - 0.16), z = z0 + 0.08 + rnd() * (z1 - z0 - 0.16); if (i % 4 === 0) bush(x, z, 0.16 + rnd() * 0.12); else bloom(x, z, 0.25 + rnd() * 0.4); }

@@ -636,7 +636,7 @@ export function buildPub(scene) {
   };
   for (const b of [bar1, bar4]) for (let s2 = 0.6; s2 < b.L; s2 += 1.3) { const [x, z] = b.at(s2, 0.2); globe(x, z); }
   { const [x, z] = bar2.at(bar2.L / 2, 0.2); globe(x, z); }
-  for (let z = Z(640); z < Z(920); z += 1.1) k.lamp(X(800), CY - 0.02, z, 0xfffbe8, 0.035);
+  for (let z = Z(640); z < Z(920); z += 1.1) k.lamp(X(800), CY - 0.02, z, 0xfffbe8, 0.035, true, 'down');
   // the cream bulkhead over the raised area's edge
   k.texBox(X(455) - X(195), 0.45, 0.3, (X(195) + X(455)) / 2, H - 0.225, Z(965), TNG, { tile: 0.6 }); k.box(X(455) - X(195) + 0.02, 0.1, 0.32, (X(195) + X(455)) / 2, H - 0.5, Z(965), DARKWOOD);
   k.label("TIP JAR: RONNIE'S PASTY FUND", 0.4, 0.2, [X(695) - 0.05, 0.85, Z(770)], [0, -Math.PI / 2, 0], { bg: '#fff', fg: '#111', size: 40 });
@@ -1114,7 +1114,7 @@ export function buildPub(scene) {
     }
     // lights: two glass globes over the counter, downlights, a wall lamp by the door
     for (const z of [-13.3, -12.0]) { const x = 2.75; k.cyl(0.004, 0.004, 0.6, x, H - 0.3, z, 0x222222, 4); k.cyl(0.03, 0.045, 0.06, x, H - 0.63, z, 0xb87333, 10); for (let i = 0; i < 6; i++) { const r = new THREE.TorusGeometry(0.11, 0.004, 4, 16); r.rotateY(i / 6 * Math.PI); k.parts.push(part(r, 0xf0e6c8, [x, H - 0.77, z])); } k.lamp(x, H - 0.77, z, 0xffe2a8, 0.1); k.pool(x, 1.15, z, 0.9, 0xffc070); }
-    for (const [x, z] of [[X(660), Z(520)], [X(740), Z(560)], [X(760), Z(420)]]) { k.lamp(x, H - 0.01, z, 0xfffbe8, 0.04); k.pool(x, 0, z, 1.8, 0xfff0d0); }
+    for (const [x, z] of [[X(660), Z(520)], [X(740), Z(560)], [X(760), Z(420)]]) { k.lamp(x, H - 0.01, z, 0xfffbe8, 0.04, true, 'down'); k.pool(x, 0, z, 1.8, 0xfff0d0); }
   }
   // the beer garden door at the end of the passage
   { const xc = (X(722) + X(793)) / 2;
@@ -1249,7 +1249,7 @@ export function buildPub(scene) {
   clad(X(195) + 0.08, Z(610), X(195) + 0.1, Z(960), BRICK, H - RAISE, 0.9, RAISE);
   for (const [za, zb] of [[Z(1035), Z(1090)], [Z(1145), Z(1305)]]) R(X(195) + 0.06, za, X(195) + 0.12, zb, 0.06, 0.95, DARKWOOD);   // dado rail (not across the restaurant doorway)
   // ceiling spotlights everywhere (in the rooms), iron chandeliers, red wall lights
-  for (let x = B.x0 + 1; x < B.x1; x += 2) for (let z = B.z0 + 1; z < GZ; z += 2) if (inside(x, z) && !inRestaurant(x, z) && z < GZ) k.lamp(x, H - 0.01, z, 0xfffbe8, 0.035);
+  for (let x = B.x0 + 1; x < B.x1; x += 2) for (let z = B.z0 + 1; z < GZ; z += 2) if (inside(x, z) && !inRestaurant(x, z) && z < GZ) k.lamp(x, H - 0.01, z, 0xfffbe8, 0.035, true, 'down');
   // antler chandeliers (black antlers, little black drum shades), as in the photo
   const antler = (x, z, y0 = 0) => {
     const y = H - 0.62 + y0, BLK = 0x1c1612;
@@ -1416,7 +1416,7 @@ export function buildPub(scene) {
     k.lamp(2.6, 2.3, GZ + 0.2, 0xfff0d0, 0.06); k.lamp(5.0, 2.3, GZ + 0.2, 0xfff0d0, 0.06);
     // (everything from here on is laid out the other way round, then mirrored so the river is on the right as you walk out)
     const mark = { p: k.parts.length, c: k.colliders.length, b: k.blockers.length, s: k.spawns.length, l: (k.lights || []).length, o: scene.children.length, r: (k.boxRec || []).length,
-      lamps: new Map([...(k.lamps || new Map())].map(([c, l]) => [c, l.length])), halos: k.halos ? k.halos.list.length : 0, pools: k.pools ? k.pools.list.length : 0, inst: new Map([...(k.inst || new Map())].map(([key, v]) => [key, v.list.length])) };
+      lamps: new Map([...(k.lamps || new Map())].map(([c, l]) => [c, l.length])), halos: k.halos ? k.halos.list.length : 0, pools: k.pools ? k.pools.list.length : 0, cd: leafCards(k).length, inst: new Map([...(k.inst || new Map())].map(([key, v]) => [key, v.list.length])) };
     // ---- the deck along the back of the pub, its railing, picnic benches and the colourful cube seats
     flr(GX0, GZ, GX1, 19.4 + DW, DECK, 0.6);
     const railX = (x0, x1, z, h = 1.0) => { R(x0, z - 0.04, x1, z + 0.04, 0.07, h, FENCE); R(x0, z - 0.03, x1, z + 0.03, 0.06, 0.15, FENCE); for (let x = x0; x <= x1 + 1e-3; x += 0.12) k.box(0.05, h - 0.12, 0.025, x, (h + 0.12) / 2, z, FENCE); for (let x = x0; x <= x1 + 1e-3; x += 1.8) k.box(0.1, h + 0.08, 0.1, x, (h + 0.08) / 2, z, DKW); blk(x0, z - 0.06, x1, z + 0.06, h); };
@@ -1523,7 +1523,7 @@ export function buildPub(scene) {
     // benches in rows like the photo (umbrellas furled, a few open), barrels for standing
     // (the patio's furniture, from here to the planters, is kept as its own piece: the Boss Fight in the beer garden stacks
     // it all away for a clear arena, and puts it back after. See patioMark / room.patio below)
-    const patioMark = { p: k.parts.length, c: k.colliders.length, b: k.blockers.length, s: k.spawns.length, inst: new Map([...(k.inst || new Map())].map(([key, v]) => [key, v.list.length])) };
+    const patioMark = { cd: leafCards(k).length, p: k.parts.length, c: k.colliders.length, b: k.blockers.length, s: k.spawns.length, inst: new Map([...(k.inst || new Map())].map(([key, v]) => [key, v.list.length])) };
     for (const x of [-3.4, -0.6, 2.2]) bench(x, 24.8, 0, 0, x === -3.4 ? true : false);
     for (const x of [-6.6, -3.6]) bench(x, 27.4, 0, 0, false);
     for (const z of [29.6, 32.4, 35.2]) bench(-7.6, z, Math.PI / 2, 0, z === 32.4 ? false : null);
@@ -1531,7 +1531,7 @@ export function buildPub(scene) {
     for (const x of [-6.0, -3.0, 0.0, 3.0]) roundT(x, 38.6, 0, x === 0 ? true : false);
     barrel(-5.4, 30.9); barrel(2.6, 26.9); barrel(2.8, 37.0); barrel(-5.6, 35.6);
     for (const [x, z] of [[1.6, 26.9], [-4.6, 37.0]]) { R(x - 0.45, z - 0.3, x + 0.45, z + 0.3, 0.5, 0.25, 0x5a3a20, { block: true }); for (const dx of [-0.25, 0.0, 0.25]) leafyBall(k, x + dx, 0.68, z, 0.24, { n: 26, r: 0.07 }); for (let i = 0; i < 14; i++) k.parts.push(part(new THREE.SphereGeometry(0.035, 6, 4), [0xc8202a, 0xffd400, 0xf4f4f4, 0xe0508a][i % 4], [x - 0.38 + (i % 7) * 0.12, 0.82 + (i % 3) * 0.05, z - 0.18 + Math.floor(i / 7) * 0.3])); }   // planters, full of flowers
-    patioMark.end = { p: k.parts.length, c: k.colliders.length, b: k.blockers.length, s: k.spawns.length, inst: new Map([...(k.inst || new Map())].map(([key, v]) => [key, v.list.length])) };
+    patioMark.end = { cd: leafCards(k).length, p: k.parts.length, c: k.colliders.length, b: k.blockers.length, s: k.spawns.length, inst: new Map([...(k.inst || new Map())].map(([key, v]) => [key, v.list.length])) };
     // ---- the outdoor bar: an octagon on a low platform, posts, a panelled counter with taps, a shingle roof
     { const gx = -1.2, gz = 31.4, RR = 3.2, top = 2.65, ang = (i) => i / 8 * Math.PI * 2 + Math.PI / 8;
       const plat = new THREE.CylinderGeometry(RR + 0.25, RR + 0.3, 0.15, 8); plat.rotateY(Math.PI / 8); k.parts.push(part(plat, 0x4a3a30, [gx, 0.075, gz]));
@@ -1667,7 +1667,7 @@ export function buildPub(scene) {
     const gm = new THREE.Mesh(new THREE.PlaneGeometry(240, 240), new THREE.MeshLambertMaterial({ map: gt })); gm.rotation.x = -Math.PI / 2; gm.position.set(0, -0.33, 30); scene.add(gm); }   // the land all round
   const room = k.finish({
     name: 'The Oysterfleet',
-    sky: 0xffe2c0, ground: 0x6a4a3a, hemiI: 1.55, sun: 0xfff0d8, sunI: 0.45, sunPos: [-6, 10, 5], ambient: 0.32,
+    sky: 0xffe2c0, ground: 0x5e4032, hemiI: 1.4, sun: 0xffe8c8, sunI: 0.6, sunPos: [-6, 10, 5], ambient: 0.26,
     start: { x: 4.45, z: -12.95, yaw: 2.6 },     // on the mat inside the front doors, facing into the pub          // in reception, facing the desk
     board: { x: X(195) + 0.11, y: 1.45, z: Z(1062), ry: Math.PI / 2 },
     startFood: ['can', 'burger', 'pizza', 'doughnut', 'can', 'burger', 'pizza', 'doughnut', 'burger', 'pizza', 'can', 'doughnut', 'burger', 'pizza', 'doughnut', 'can', 'burger', 'pizza'],
@@ -2022,10 +2022,13 @@ function buildLake(k, scene) {
 // THE PATIO'S FURNITURE as its own piece (the picnic benches, round tables, their parasols, the barrels and planters
 // round the outdoor bar): one mesh, its own parasols, and a note of its blocks, table tops and food spots, so a mode
 // can clear the patio (the Boss Fight's beer-garden arena) and put it all back afterwards
+const leafCards = (k) => (k.cards && [...k.cards.values()][0]) || [];      // (outdoor.js's leaf cards, merged at the end like k.parts)
 function takePatio(k, scene, m) {
   const e = m.end, parts = k.parts.splice(m.p, e.p - m.p);
   const mesh = new THREE.Mesh(merge(parts), vcLambert); mesh.name = 'patio furniture'; scene.add(mesh);
   const inst = [];
+  { const lc = leafCards(k), cards = lc.splice(m.cd, e.cd - m.cd), mat = k.cards && [...k.cards.keys()][0];      // (the planters' leaves go with them)
+    if (cards.length) { const lm = new THREE.Mesh(merge(cards), mat); lm.customDepthMaterial = mat.userData.depth; lm.castShadow = lm.receiveShadow = true; lm.onBeforeRender = mat.userData.tick; lm.name = 'patio leaves'; scene.add(lm); inst.push(lm); } }
   for (const [key, v] of k.inst || []) { const a = m.inst.get(key) || 0, b = e.inst.get(key) ?? v.list.length; if (b <= a) continue;
     const list = v.list.splice(a, b - a), im = new THREE.InstancedMesh(v.geo, v.mat, list.length); list.forEach((mm, i) => im.setMatrixAt(i, mm));
     im.instanceMatrix.needsUpdate = true; im.renderOrder = 2; im.name = 'patio parasols'; scene.add(im); inst.push(im); }
@@ -2057,6 +2060,7 @@ function patioControl(room, P) {
 function shiftGarden(k, scene, mark, zc, dz) {
   const T = new THREE.Matrix4().makeTranslation(0, 0, dz), c = new THREE.Vector3();
   for (let i = mark.p; i < k.parts.length; i++) { const g = k.parts[i]; g.computeBoundingBox(); g.boundingBox.getCenter(c); if (c.z > zc) { g.applyMatrix4(T); g.computeBoundingBox(); g.computeBoundingSphere(); } }
+  { const lc = leafCards(k); for (let i = mark.cd; i < lc.length; i++) { const g = lc[i]; g.computeBoundingBox(); g.boundingBox.getCenter(c); if (c.z > zc) g.applyMatrix4(T); } }
   for (const o of scene.children.slice(mark.o)) if (o.position.z > zc) o.position.z += dz;
   for (let i = mark.c; i < k.colliders.length; i++) { const cc = k.colliders[i]; if ((cc.min.z + cc.max.z) / 2 > zc) { cc.min.z += dz; cc.max.z += dz; } }
   for (let i = mark.b; i < k.blockers.length; i++) { const b = k.blockers[i]; if ((b.z0 + b.z1) / 2 > zc) { b.z0 += dz; b.z1 += dz; } }
@@ -2073,6 +2077,7 @@ function mirrorGarden(k, scene, mark, c2) {
   for (let i = mark.p; i < k.parts.length; i++) { const g = k.parts[i]; g.applyMatrix4(M);
     for (const name in g.attributes) { const a = g.attributes[name], n = a.itemSize; for (let t = 0; t + 2 < a.count; t += 3) for (let c = 0; c < n; c++) { const v1 = a.array[(t + 1) * n + c]; a.array[(t + 1) * n + c] = a.array[(t + 2) * n + c]; a.array[(t + 2) * n + c] = v1; } a.needsUpdate = true; }
     g.computeBoundingBox(); g.computeBoundingSphere(); }
+  { const lc = leafCards(k); for (let i = mark.cd; i < lc.length; i++) lc[i].applyMatrix4(M); }      // (two-sided: no need to turn the triangles round)
   for (const o of scene.children.slice(mark.o)) { o.position.x = c2 - o.position.x; o.rotation.y = -o.rotation.y; o.rotation.z = -o.rotation.z; o.scale.x *= -1; }
   for (let i = mark.c; i < k.colliders.length; i++) { const c = k.colliders[i], a = c.min.x; c.min.x = c2 - c.max.x; c.max.x = c2 - a; }
   for (let i = mark.b; i < k.blockers.length; i++) { const b = k.blockers[i], a = b.x0; b.x0 = c2 - b.x1; b.x1 = c2 - a; }
