@@ -527,53 +527,16 @@ export function laptopScreen() {
   const t = new THREE.CanvasTexture(cv); t.colorSpace = THREE.SRGBColorSpace; t.userData.live = true; return t;
 }
 
-// ---- the bomb sites: a big letter painted on the floor in a hazard ring (one picture each), with props round it
-export function siteTexture(letter, name) {
+// ---- the bomb sites: a red circle on the floor, a warning sign in it with the site's letter (one picture each)
+export function siteTexture(letter) {
   const cv = document.createElement('canvas'); cv.width = cv.height = 512; const g = cv.getContext('2d'), c = 256;
-  g.clearRect(0, 0, 512, 512);
-  // the hazard ring: yellow and black stripes round the edge, then a worn red floor with a grid of tread plates
-  for (let i = 0; i < 36; i++) { g.beginPath(); g.moveTo(c, c); g.arc(c, c, 250, i / 36 * Math.PI * 2, (i + 1) / 36 * Math.PI * 2); g.closePath(); g.fillStyle = i % 2 ? '#111' : '#ffd400'; g.fill(); }
-  g.beginPath(); g.arc(c, c, 222, 0, Math.PI * 2); g.fillStyle = 'rgba(200,20,20,0.55)'; g.fill();
-  g.save(); g.beginPath(); g.arc(c, c, 222, 0, Math.PI * 2); g.clip(); g.strokeStyle = 'rgba(0,0,0,0.18)'; g.lineWidth = 3; for (let x = -240; x <= 240; x += 40) { g.beginPath(); g.moveTo(c + x, 0); g.lineTo(c + x, 512); g.stroke(); g.beginPath(); g.moveTo(0, c + x); g.lineTo(512, c + x); g.stroke(); }
-  for (let i = 0; i < 40; i++) { g.fillStyle = `rgba(${i % 3 ? '120,40,10' : '255,200,120'},${0.08 + (i % 5) * 0.02})`; g.beginPath(); g.ellipse(c + Math.sin(i * 7.3) * 200, c + Math.cos(i * 5.1) * 200, 6 + (i % 7) * 4, 3 + (i % 4) * 3, i, 0, 7); g.fill(); } g.restore();      // (curry stains)
-  g.beginPath(); g.arc(c, c, 222, 0, Math.PI * 2); g.lineWidth = 8; g.strokeStyle = '#fff'; g.stroke();
-  g.fillStyle = '#fff'; g.font = '900 300px "Arial Black", Arial, sans-serif'; g.textAlign = 'center'; g.textBaseline = 'middle'; g.lineWidth = 14; g.strokeStyle = 'rgba(0,0,0,0.6)'; g.strokeText(letter, c, c + 14); g.fillText(letter, c, c + 14);
-  g.font = '900 30px "Arial Black", Arial, sans-serif'; g.fillStyle = '#ffd400'; g.fillText('BOMB SITE', c, 96); g.fillText(String(name || '').slice(0, 18), c, 428);
+  g.beginPath(); g.arc(c, c, 236, 0, Math.PI * 2); g.fillStyle = 'rgba(220,24,24,0.22)'; g.fill(); g.lineWidth = 22; g.strokeStyle = '#e01b1b'; g.stroke();
+  // the warning sign: a yellow triangle edged in black, the ! in it; the letter under it
+  const tri = (s, col) => { g.beginPath(); g.moveTo(c, 188 - s); g.lineTo(c + 112 + s, 380 + s * 0.55); g.lineTo(c - 112 - s, 380 + s * 0.55); g.closePath(); g.fillStyle = col; g.fill(); };
+  g.lineJoin = 'round'; tri(18, '#111'); tri(0, '#ffd400');
+  g.fillStyle = '#111'; g.textAlign = 'center'; g.textBaseline = 'middle'; g.font = '900 120px "Arial Black", Arial, sans-serif'; g.fillText('!', c, 312);
+  g.font = '900 120px "Arial Black", Arial, sans-serif'; g.lineWidth = 12; g.strokeStyle = 'rgba(0,0,0,0.65)'; g.strokeText(letter, c, 112); g.fillStyle = '#fff'; g.fillText(letter, c, 112);
   const t = new THREE.CanvasTexture(cv); t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 4; return t;
-}
-export function signTexture(letter, col) {
-  const cv = document.createElement('canvas'); cv.width = 256; cv.height = 128; const g = cv.getContext('2d');
-  g.fillStyle = 'rgba(10,12,24,0.82)'; g.beginPath(); g.roundRect ? g.roundRect(8, 8, 240, 112, 28) : g.rect(8, 8, 240, 112); g.fill(); g.lineWidth = 8; g.strokeStyle = col; g.stroke();
-  g.fillStyle = '#fff'; g.font = '900 54px "Arial Black", Arial, sans-serif'; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText('💣 ' + letter, 128, 68);
-  const t = new THREE.CanvasTexture(cv); t.colorSpace = THREE.SRGBColorSpace; return t;
-}
-// round a site: traffic cones, hazard tape between posts, a stack of crates of tins and a sandwich board, all
-// in one merged mesh. at: [[x, y, z, yaw, kind]...] (kind: cone, post, crate, board), tape: [[x0, z0, x1, z1, y]...]
-export function siteProps(at, tape) {
-  const p = [], OR = 0xff6d00, WH = 0xf4f4f0, YL = 0xffd400, BK = 0x151515, WD = 0x9a6a3a, W2 = 0x7a4e26, CU = 0xc1440e, SV = 0xb0b4ba;
-  for (const [x, y, z, yaw, k] of at) {
-    const r = [0, yaw, 0];
-    if (k === 'cone') { C(p, 0.13, 0.14, 0.03, BK, x, y + 0.015, z, r, 4); C(p, 0.02, 0.1, 0.4, OR, x, y + 0.22, z, r, 12); C(p, 0.05, 0.068, 0.06, WH, x, y + 0.24, z, r, 12); }
-    else if (k === 'post') { C(p, 0.12, 0.13, 0.05, BK, x, y + 0.025, z, r, 10); C(p, 0.022, 0.022, 0.9, YL, x, y + 0.5, z, r, 8); for (let i = 0; i < 3; i++) C(p, 0.023, 0.023, 0.08, BK, x, y + 0.25 + i * 0.25, z, r, 8); S(p, 0.03, YL, x, y + 0.96, z); }
-    else if (k === 'crate') { const cy = Math.cos(yaw), sy = Math.sin(yaw), at2 = (dx, dz) => [x + dx * cy + dz * sy, z - dx * sy + dz * cy];
-      for (const [dx, dy, dz] of [[0, 0, 0], [0.48, 0, 0.05], [0.22, 0.4, 0.02]]) { const [px, pz] = at2(dx, dz), yy = y + dy;
-        B(p, 0.44, 0.38, 0.4, WD, px, yy + 0.19, pz, r); for (const h of [0.06, 0.32]) B(p, 0.45, 0.04, 0.41, W2, px, yy + h, pz, r);
-        B(p, 0.3, 0.12, 0.005, YL, px + sy * 0.203, yy + 0.2, pz + cy * 0.203, r); for (let i = 0; i < 3; i++) { const ox = (i - 1) * 0.09; C(p, 0.03, 0.03, 0.06, i % 2 ? CU : SV, px + cy * ox + sy * 0.18, yy + 0.42, pz - sy * ox + cy * 0.18, null, 10); } } }
-    else if (k === 'board') { const cy = Math.cos(yaw), sy = Math.sin(yaw);
-      for (const s of [-1, 1]) { B(p, 0.62, 0.9, 0.025, BK, x + sy * s * 0.12, y + 0.46, z + cy * s * 0.12, [s * 0.22, yaw, 0]); B(p, 0.56, 0.8, 0.028, YL, x + sy * s * 0.125, y + 0.47, z + cy * s * 0.125, [s * 0.22, yaw, 0]); } }
-  }
-  for (const [x0, z0, x1, z1, y] of tape || []) { const L = Math.hypot(x1 - x0, z1 - z0), n = Math.max(1, Math.round(L / 0.2)), yaw = Math.atan2(x1 - x0, z1 - z0);
-    for (let i = 0; i < n; i++) { const k0 = (i + 0.5) / n; B(p, 0.004, 0.06, L / n, i % 2 ? BK : YL, x0 + (x1 - x0) * k0, y - Math.sin(k0 * Math.PI) * 0.06, z0 + (z1 - z0) * k0, [0, yaw, 0]); } }
-  return p.length ? merge(p) : null;
-}
-// the sandwich board's poster: the site's letter and a warning
-export function boardTexture(letter, name) {
-  const cv = document.createElement('canvas'); cv.width = 256; cv.height = 384; const g = cv.getContext('2d');
-  g.fillStyle = '#ffd400'; g.fillRect(0, 0, 256, 384); g.fillStyle = '#111'; for (let i = 0; i < 12; i++) { g.beginPath(); g.moveTo(i * 44 - 40, 0); g.lineTo(i * 44 - 18, 0); g.lineTo(i * 44 - 40, 22); g.lineTo(i * 44 - 62, 22); g.fill(); g.beginPath(); g.moveTo(i * 44 - 40, 362); g.lineTo(i * 44 - 18, 362); g.lineTo(i * 44 - 40, 384); g.lineTo(i * 44 - 62, 384); g.fill(); }
-  g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillStyle = '#c62828'; g.font = '900 150px "Arial Black", Arial, sans-serif'; g.fillText(letter, 128, 150);
-  g.fillStyle = '#111'; g.font = '900 28px "Arial Black", Arial, sans-serif'; g.fillText('BOMB SITE', 128, 46); g.font = '900 19px "Arial Black", Arial, sans-serif'; g.fillText(String(name || '').slice(0, 18), 128, 252);
-  g.font = '900 15px "Arial Black", Arial, sans-serif'; g.fillText(foodGuns() ? '⚠ NO CURRY' : '⚠ NO ENTRY', 128, 296); g.fillText('BEYOND THIS POINT ⚠', 128, 320);
-  const t = new THREE.CanvasTexture(cv); t.colorSpace = THREE.SRGBColorSpace; return t;
 }
 
 // ---- the effects' pictures: a splat (sauce on the walls, tinted per gun) and a muzzle flash

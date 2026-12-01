@@ -26,7 +26,7 @@
 //     the defender defuses (both games see it and the score), the next round's shop, the bots drawn on the guest, the
 //     match end and the guest's own receipt
 //   - fakes: the developer test room's fake players fill seats (bots make up the rest), buy guns, walk, shoot, plant
-// SND_ONLY=maps,fill,guns,solo,phone2,pc,quest,mp,fakes (default all), PLACES=pub,shop,garden (for maps)
+// SND_ONLY=maps,fill,guns,solo,teams,phone2,pc,quest,mp,fakes (default all; teams: just the phone's PICKING TEAMS / shop / spectate / site / bang, also in solo), PLACES=pub,shop,garden (for maps)
 import fs from 'fs';
 import { launch, newPage, startGame, sleep, checker } from './lib/game.mjs';
 import { startRoomHost } from './lib/roomhost.mjs';
@@ -85,6 +85,7 @@ export default async function () {
     if (on('maps')) for (const place of PLACES) await maps(b, place, C);
     if (on('fill')) await fill(b, C);
     if (on('guns')) await guns(b, C);
+    if (on('solo') || on('teams')) await teamPick(b, C);
     if (on('solo')) { await helpNoFood(b, C); await solo(b, C); }
     if (on('end')) await ending(b, C);
     if (on('phone2')) await phoneSide(b, C);
@@ -367,6 +368,57 @@ async function helpNoFood(b, C) {
 }
 
 // ------------------------------------------------------------------ solo, on a phone held upright
+// ------------------------------------------------------------------ on a phone held upright: PICKING TEAMS, the whole-screen shop, the spectator's orbit, the plain site, THE BANG
+async function teamPick(b, C) {
+  const p = await newPage(b, { width: 390, height: 844, mobile: true }), shot = (n) => process.env.SHOTS ? p.screenshot({ path: `${process.env.SHOTS}/snd2-${n}.png`, timeout: 90000 }).catch(e => console.log('   shot ' + n + ': ' + e.message.slice(0, 80))) : null;
+  // every frame from the page's start: is the game showing (no load screen, no PICKING TEAMS), and where am I
+  await p.addInitScript(() => { window.__tp = []; const f = () => { try { const s = window.RS && RS.director && RS.director.snd; if (s && RS.player && window.__tp.length < 4000) window.__tp.push({ vis: !document.querySelector('#loadscreen.on:not(.fade)') && !document.querySelector('#sd-teams.on'), x: RS.player.head.x, z: RS.player.head.z, r: s.round }); } catch (e) {} requestAnimationFrame(f); }; requestAnimationFrame(f); });
+  try {
+    await startGame(p, { place: 'garden', mode: 'snd' }); await ev(p, HELP);
+    await p.waitForFunction(() => window.__tp.filter(e => e.r >= 1).length >= 3, null, { timeout: 120000 }).catch(() => {});
+    const tp = await ev(p, () => { const s = T.s(), sp = s.roundMsg && s.roundMsg.sp && s.roundMsg.sp[s.me], f = window.__tp, first = f.findIndex(e => e.r >= 1);
+      return { sp, n: f.length, hidden0: f.filter(e => e.r === 0).length, shownEarly: f.filter(e => e.r === 0 && e.vis).length, off: sp ? f.slice(first, first + 3).filter(e => e.vis && Math.hypot(e.x - sp[0], e.z - sp[1]) > 0.6).map(e => [e.x, e.z].map(v => +v.toFixed(2))) : null, gone: !document.querySelector('#sd-teams.on') }; });
+    C.ok(tp.sp && tp.hidden0 > 0 && tp.shownEarly === 0 && tp.off && !tp.off.length && tp.gone, `phone: a frame of the game showed before the teams were picked, or off my spawn after: ${JSON.stringify(tp)}`);
+    await ev(p, () => { RS.renderer.setAnimationLoop(null); const s = T.s(); s.closePicker(); s.covering = true; s.coverTick(false); }); await sleep(300);
+    { const t = await textProblems(p, '#sd-teams'); C.ok(!t.length, `phone: PICKING TEAMS' text: ${JSON.stringify(t.slice(0, 3))}`); } await shot('teampick');
+    await ev(p, () => T.s().coverOff());
+    // ---- the shop: the whole screen, PAUSE over it (on screen, nothing on top of it)
+    const fit = async (what) => { await sleep(350); const r = await ev(p, () => { const W = innerWidth, H = innerHeight, bt = document.querySelector('#sd-pick .bt').getBoundingClientRect(), hd = document.querySelector('#sd-pick .hd').getBoundingClientRect(), pb = document.getElementById('menu-btn'), pr = pb.getBoundingClientRect(), u = document.elementFromPoint(pr.left + pr.width / 2, pr.top + pr.height / 2);
+      return { big: bt.bottom - hd.top > H * 0.8 && bt.width > W * 0.9, bt: [bt.left, bt.top, bt.right, bt.bottom].map(Math.round), pause: getComputedStyle(pb).display !== 'none' && pr.width > 10 && pr.left >= 0 && pr.top >= 0 && pr.right <= W && pr.bottom <= H && (u === pb || pb.contains(u)), over: u && (u.id || u.className) }; });
+      const bt = await btnProblems(p, '#sd-pick'), t = await textProblems(p, '#sd-pick');
+      C.ok(r.big && r.pause, `phone: the shop (${what}) doesn't fill the screen, or PAUSE isn't on top of it: ${JSON.stringify(r)}`); C.ok(!bt.length && !t.length, `phone: the shop (${what}): ${JSON.stringify([...bt, ...t].slice(0, 3))}`); };
+    await ev(p, () => { const s = T.s(); if (!s.pickOpen) s.openPicker(); }); await fit('types'); await shot('shop');
+    await ev(p, () => document.querySelector('#sd-pick .tile').click()); await fit('a type'); await shot('shop-list');
+    await ev(p, () => { T.s().closePicker(); });
+    // ---- the site: one picture on the floor (a red circle, a warning sign, the letter), nothing round it
+    const site = await ev(p, () => { const s = T.s(), A = s.sites.A, img = A.decal.material.map.image.getContext('2d'), px = (x, y) => [...img.getImageData(x, y, 1, 1).data];
+      const kids = s.grp.children.filter(o => Math.hypot(o.position.x - A.x, o.position.z - A.z) < A.r + 1.5 && /site|beacon/.test(o.name) || /sd site props/.test(o.name)).map(o => o.name);
+      return { keys: Object.keys(A).sort().join(','), kids, ring: px(256, 20), sign: px(200, 365), mid: px(256, 112) }; });
+    const red = (c) => c[0] > 180 && c[1] < 80 && c[2] < 80 && c[3] > 200, yel = (c) => c[0] > 200 && c[1] > 170 && c[2] < 80;
+    C.ok(site.keys === 'L,decal,r,x,z' && site.kids.length === 1 && red(site.ring) && yel(site.sign) && site.mid[0] > 200 && site.mid[1] > 200, `the bomb site isn't just a red circle with a warning sign and its letter: ${JSON.stringify(site)}`);
+    await ev(p, () => { const s = T.s(), A = s.sites.A; s.closePicker(); s.botsFrozen = true; s.H.ends = s.clock; T.step(0.5); T.clearPops(); T.step(0.1); const Th = RS.THREE, y = s.floor(A.x, A.z), cam = window.__shotCam = new Th.PerspectiveCamera(60, innerWidth / innerHeight, 0.05, 200); window.__view = (R, H) => { const c = new Th.Vector3(A.x, y + 0.6, A.z); for (let i = 0; i < 16; i++) { const a = i / 16 * Math.PI * 2, q = new Th.Vector3(A.x + Math.sin(a) * R, y + H, A.z + Math.cos(a) * R); if (s.canSee(q, c) && s.canSee(q, c.clone().add({ x: 0, y: 2, z: 0 }))) { cam.position.copy(q); break; } } cam.lookAt(A.x, y + H * 0.25, A.z); cam.updateMatrixWorld(); }; cam.fov = 80; cam.near = 2.4; cam.position.set(A.x, y + 3.6, A.z + 0.01); cam.lookAt(A.x, y, A.z); cam.updateProjectionMatrix(); cam.updateMatrixWorld(); RS.renderer.render(RS.scene, cam); }); await sleep(200); await shot('zone');
+    // ---- out of the round: the camera goes round whoever I'm watching (Imposter's WATCH orbit), always looking at them
+    const orb = await ev(p, () => { const s = T.s(), P = RS.player, Th = RS.THREE, mate = T.mates()[0], foe = T.enemies()[0]; if (!mate || !foe) return { none: true };
+      s.hostKill(s.me, foe.id, false); T.step(3.2); if (s.spect !== mate.id) { s.spect = null; while (s.spect !== mate.id && s.F.get(mate.id).alive) { s.doWatch(true); if (!s.spect) break; } }
+      const look = () => { const cam = s.viewCam(), h = s.headOf(s.spect, new Th.Vector3()).add({ x: 0, y: -0.3, z: 0 }), f = new Th.Vector3(0, 0, -1).applyQuaternion(cam.quaternion), to = h.clone().sub(cam.position).normalize(); RS.renderer.render(RS.scene, cam); return { p: cam.position.clone(), ang: +(f.angleTo(to) * 57.3).toFixed(1), d: +cam.position.distanceTo(h).toFixed(2) }; };
+      const a = look(); P.flatYaw += 1.4; P.flatPitch -= 0.4; for (let i = 0; i < 8; i++) { RS.sim(1 / 30); s.viewCam(); } const b2 = look();
+      window.__orb = () => { P.flatYaw += 1.4; P.flatPitch -= 0.4; for (let i = 0; i < 8; i++) { RS.sim(1 / 30); s.viewCam(); } return look(); };
+      return { spect: s.spect, mate: mate.id, a: a.ang, b: b2.ang, da: a.d, db: b2.d, moved: +a.p.distanceTo(b2.p).toFixed(2) }; });
+    C.ok(!orb.none && orb.spect === orb.mate && orb.moved > 1 && orb.a < 3 && orb.b < 3 && orb.db > 0.25, `phone: watching a team-mate, the camera doesn't go round them while it looks at them: ${JSON.stringify(orb)}`);
+    await sleep(200); await shot('spectate1'); await ev(p, () => window.__orb()); await sleep(200); await shot('spectate2');
+    // ---- THE BANG: no new shaders, everything back as it was after
+    await ev(p, () => { const s = T.s(), A = s.sites.A, R = RS.renderer, X = s.boom; s.spect = null; Object.assign(s.F.get(s.me), { alive: true, hp: 150 }); s.phase = 'live'; T.stand(A.x, A.z + 14); T.aim(A.x, s.floor(A.x, A.z) + 2, A.z); T.clearPops(); RS.sim(1 / 30); const cam = window.__shotCam; cam.fov = 60; cam.near = 0.05; cam.updateProjectionMatrix(); window.__view(11, 2.2); cam.lookAt(A.x, s.floor(A.x, A.z) + 2, A.z); cam.updateMatrixWorld(); R.render(RS.scene, cam);
+      window.__bang = { pr0: R.info.programs.length, li0: X.light && X.light.intensity, frames: [] }; s.bomb = { st: 'planted', p: [A.x, A.z] }; s.boomFx = 0; s.explode(); });
+    for (const [i, tt] of [0.05, 0.35, 1.0].entries()) { await ev(p, (tt) => { const s = T.s(), X = s.boom, L = X.light; while (X.t >= 0 && X.t < tt) RS.sim(1 / 30); RS.renderer.render(RS.scene, window.__shotCam);
+      window.__bang.frames.push({ t: +X.t.toFixed(2), vis: ['flash', 'core', 'ball', 'ring'].filter(k => X[k].visible), smoke: X.smoke.filter(m => m.visible).length, li: L && +(L.intensity / window.__bang.li0).toFixed(2) }); }, tt); await sleep(200); await shot('boom' + (i + 1)); }
+    const boom = await ev(p, () => { const s = T.s(), X = s.boom, L = X.light, R = RS.renderer, B = window.__bang; for (let i = 0; i < 200 && X.t >= 0; i++) RS.sim(1 / 30); R.render(RS.scene, window.__shotCam);
+      return { frames: B.frames, done: X.t < 0, back: !L || Math.abs(L.intensity - B.li0) < 1e-6, newProgs: R.info.programs.length - B.pr0, light: !!L }; });
+    C.ok(boom.newProgs === 0, `THE BANG built ${boom.newProgs} new shader(s)`);
+    C.ok(boom.frames[0].vis.length >= 3 && boom.frames[1].smoke > 4 && boom.done && boom.back && (!boom.light || boom.frames[0].li > 1.2), `THE BANG (flash, fireball, ring, smoke, the light) didn't run and settle: ${JSON.stringify(boom)}`);
+    C.ok(!p.errors.length, 'phone (teams, shop, spectate, site, bang): page errors: ' + [...new Set(p.errors)].slice(0, 3).join(' | '));
+  } catch (e) { C.ok(false, `phone (teams, shop, spectate, site, bang): ${e.message.slice(0, 300)}`); }
+  await p.context().close();
+}
 async function solo(b, C) {
   const p = await soloGame(b, { place: 'garden' });
   // (FOOD WEAPONS off, the default: every bit of the mode's own text written while it plays, kept to look for food in at the end)
@@ -708,6 +760,12 @@ async function quest(b, C) {
         // the left hand on the front of the gun, holding grip: aimed with both hands
         s.my.drawEnd = 0; await frames(2); const L = (RS.player.hands || []).find(h => h.handedness === 'left' && h.ctrl); if (L && s.vrGun) { s.vrGun.updateMatrixWorld(true); const fore = s.vrGun.localToWorld(s.vrGun.userData.model.fore.clone()), lp = L.ctrl.parent.worldToLocal(fore); lc.position.set(lp.x, lp.y, lp.z); lc.updateButtonValue('squeeze', 1); await frames(6); out.twoHand = !!s.twoHand; lc.updateButtonValue('squeeze', 0); await frames(3); out.oneHand = !s.twoHand; } }
       out.box = JSON.stringify(RS.hudExtras()); out.laser = s.laser.visible;
+      // PICKING TEAMS in the headset: a dark room round your head, not the page's screen
+      s.covering = true; await frames(2); out.cover = s.coverVR.visible && !document.querySelector('#sd-teams.on'); s.coverOff(); await frames(1); out.coverOff = !s.coverVR.visible;
+      // out of the round: stood 2.3m from who you're watching, facing them; the right stick steps you round them
+      { const Th = RS.THREE, P = RS.player, mate = T.mates()[0], foe = T.enemies()[0]; if (mate && foe && c && c.updateAxes) { s.botsFrozen = true; s.hostKill(s.me, foe.id, false); s.spect = mate.id; await frames(4);
+          const at = () => { const q = s.posOf(mate.id, new Th.Vector3()), f = P.camera.getWorldDirection(new Th.Vector3()).setY(0).normalize(), to = q.clone().sub(P.head).setY(0); return { d: +to.length().toFixed(2), ang: +(f.angleTo(to.normalize()) * 57.3).toFixed(1), a: s.orbVR && +s.orbVR.a.toFixed(2) }; };
+          const o1 = at(); c.updateAxes('thumbstick', 1, 0); await frames(3); c.updateAxes('thumbstick', 0, 0); await frames(3); const o2 = at(); out.orbit = { o1, o2 }; } }
       // the match's end in the headset: the pause menu's PLAY AGAIN / MAIN MENU in front of you
       for (let r = 0; r < 40 && s.phase !== 'over'; r++) { if (s.phase === 'buy') s.H.ends = s.clock; else if (s.phase === 'live') s.hostEnd(s.att, 'wiped'); else if (s.phase === 'post') s.H.nextAt = s.clock; await frames(2); }
       s.overAt = s.clock - 10; for (let i = 0; i < 60 && !document.body.classList.contains('gameover'); i++) await frames(1); await frames(3); out.vrEnd = document.getElementById('pause').classList.contains('show-end') && document.getElementById('end-leave').offsetParent !== null;
@@ -718,6 +776,8 @@ async function quest(b, C) {
     if (r.hasCtl) { C.ok(r.fired >= 1, `quest: the trigger didn't fire: ${JSON.stringify(r)}`); C.ok(r.reloading, `quest: A didn't reload: ${JSON.stringify(r)}`);
       C.ok(r.swapped && r.swapped !== 'monstor' && r.back === 'monstor', `quest: X didn't swap guns: ${JSON.stringify(r)}`); C.ok(r.twoHand && r.oneHand, `quest: the left hand on the front (holding grip) didn't hold it with both hands: ${JSON.stringify(r)}`); }
     C.ok(/"box"/.test(r.box) && /❤/.test(r.box) && /🥫|🎯/.test(r.box), `quest: the wrist box hasn't got health and ammo: ${r.box}`);
+    C.ok(r.cover && r.coverOff, `quest: PICKING TEAMS isn't round your head in the headset: ${JSON.stringify(r)}`);
+    if (r.orbit) { const { o1, o2 } = r.orbit; C.ok(Math.abs(o1.d - 2.3) < 0.4 && Math.abs(o2.d - 2.3) < 0.4 && o1.ang < 12 && o2.ang < 12 && Math.abs(Math.abs(o2.a - o1.a) - 0.52) < 0.05, `quest: watching, you're not stood round them facing them, or the stick didn't step you round: ${JSON.stringify(r.orbit)}`); }
     C.ok(r.vrEnd, `quest: the match's end didn't put PLAY AGAIN / MAIN MENU in front of you: ${JSON.stringify(r)}`);
     console.log(`  quest: ${JSON.stringify({ ...r, box: undefined })}`);
     C.ok(!p.errors.length, 'quest: page errors: ' + [...new Set(p.errors)].slice(0, 3).join(' | '));

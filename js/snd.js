@@ -28,7 +28,8 @@ import { track } from './awards.js';
 import { roomNum, inRoom, optNum } from './roomopts.js';
 import { SQUAD } from './squad.js';
 import { vcLambert } from './geo.js';
-import { HP, GUNS, GUN, PRIMARIES, SIDEARMS, effRange, FREE_GUN, PICKS, PICK_KINDS, MAPS, pickModel, plinthGeo, bombGeo, bombLightGeo, bombFace, BOMB_FACE, siteTexture, signTexture, siteProps, boardTexture, newGun, falloff, maxHit, money, TEAMS, SDW, PERKS, foodGuns, laptopGeo, laptopScreen, LAPTOP_LID } from './sndkit.js';
+import { orbitEye } from './imposter.js';
+import { HP, GUNS, GUN, PRIMARIES, SIDEARMS, effRange, FREE_GUN, PICKS, PICK_KINDS, MAPS, pickModel, plinthGeo, bombGeo, bombLightGeo, bombFace, BOMB_FACE, siteTexture, newGun, falloff, maxHit, money, TEAMS, SDW, PERKS, foodGuns, laptopGeo, laptopScreen, LAPTOP_LID } from './sndkit.js';
 import { UI } from './sndui.js';
 import { GUNSYS } from './sndguns.js';
 import { FX } from './sndfx.js';
@@ -130,24 +131,13 @@ export class SearchDestroy {
 
   // ------------------------------------------------------------------ the world: bomb sites, pick-ups, the bomb
   buildWorld() {
-    const room = this.g.room, nav = room.nav;
+    const room = this.g.room;
     this.sites = {};
+    // each site: just a red circle on the floor with a warning sign and its letter in it (one picture each)
     for (const L of ['A', 'B']) { const [x, z, r] = this.M[L], y = this.floor(x, z) + 0.025;
-      const tex = siteTexture(L, this.M.names[L]), decal = new THREE.Mesh(new THREE.PlaneGeometry(r * 2, r * 2), new THREE.MeshBasicMaterial({ map: tex, transparent: true, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -2 }));
+      const decal = new THREE.Mesh(new THREE.PlaneGeometry(r * 2, r * 2), new THREE.MeshBasicMaterial({ map: siteTexture(L), transparent: true, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -2 }));
       decal.rotation.x = -Math.PI / 2; decal.position.set(x, y, z); decal.renderOrder = 2; decal.name = 'sd site ' + L; this.grp.add(decal);
-      const sign = new THREE.Sprite(new THREE.SpriteMaterial({ map: signTexture(L, '#ffd400'), transparent: true, depthWrite: false })); sign.scale.set(0.9, 0.45, 1); sign.position.set(x, y + 2.35, z); sign.renderOrder = 3; this.grp.add(sign);
-      sign.scale.set(1.6, 0.8, 1); sign.position.y = y + 3.3;
-      const beam = new THREE.Mesh(new THREE.CylinderGeometry(0.35, 0.35, 7, 20, 1, true).translate(0, 3.5, 0), new THREE.MeshBasicMaterial({ map: this.beamTex(), transparent: true, depthWrite: false, side: THREE.DoubleSide, color: 0xffd400 })); beam.position.set(x, y, z); beam.renderOrder = 3; beam.name = 'sd beacon ' + L; this.grp.add(beam);
-      const ring = new THREE.Mesh(new THREE.TorusGeometry(r, 0.045, 6, 64).rotateX(Math.PI / 2), new THREE.MeshBasicMaterial({ color: 0xffd400 })); ring.position.set(x, y + 0.02, z); this.grp.add(ring);
-      this.sites[L] = { L, x, z, r, decal, sign, beam, ring };
-      // round the edge: cones, posts with hazard tape between them, a sandwich board telling you where you are
-      if (nav) { const at = [], tape = [], ring = r + 0.35, free = (px, pz) => { const k = nav.idx(px, pz); return k >= 0 && !!nav.free[k]; }; let post = null, boardDone = false;
-        for (let i = 0; i < 16; i++) { const a = i / 16 * Math.PI * 2, px = x + Math.cos(a) * ring, pz = z + Math.sin(a) * ring; if (!free(px, pz)) { post = null; continue; } const py = this.floor(px, pz);
-          if (!boardDone && i % 4 === 2) { at.push([px, py, pz, -a + Math.PI / 2, 'board'], [px + Math.cos(a) * 0.55, py, pz + Math.sin(a) * 0.55, -a, 'crate']); boardDone = [px, py, pz, a]; post = null; continue; }
-          if (i % 2) { at.push([px, py, pz, a, 'cone']); post = null; } else { at.push([px, py, pz, 0, 'post']); if (post) tape.push([post[0], post[1], px, pz, py + 0.85]); post = [px, pz]; } }
-        const geo = siteProps(at, tape); if (geo) { const m = new THREE.Mesh(geo, vcLambert); m.name = 'sd site props ' + L; m.castShadow = !!room.shadows; this.grp.add(m); }
-        if (boardDone) { const [px, py, pz, a] = boardDone, tx = boardTexture(L, this.M.names[L]); for (const s of [-1, 1]) { const pm = new THREE.Mesh(new THREE.PlaneGeometry(0.5, 0.72), new THREE.MeshLambertMaterial({ map: tx }));
-          const yaw = -a + Math.PI / 2, cy = Math.cos(yaw), sy = Math.sin(yaw); pm.position.set(px + sy * s * 0.14, py + 0.47, pz + cy * s * 0.14); pm.rotation.set(0, yaw + (s > 0 ? 0 : Math.PI), 0, 'YXZ'); pm.rotateX(-0.22); this.grp.add(pm); } } } }
+      this.sites[L] = { L, x, z, r, decal }; }
     // the pick-ups: one instanced mesh per kind (per piece), the plinths they sit on, a ring and a soft glow over each
     this.pkMesh = {}; const shadows = !!room.shadows;
     for (const k of PICK_KINDS) { const m = pickModel(k); this.pkMesh[k] = { s: m.s, lift: m.lift, meshes: m.parts.map(([geo, mat]) => { const im = new THREE.InstancedMesh(geo, mat, 8); im.count = 0; im.castShadow = shadows; im.frustumCulled = false; im.name = 'sd pick ' + k; this.grp.add(im); return im; }) }; }
@@ -530,7 +520,7 @@ export class SearchDestroy {
     if (m.sp && typeof m.sp === 'object') for (const [id, f] of this.F) if (f.bot && Array.isArray(m.sp[id]) && finite(...m.sp[id])) { const s = m.sp[id], bp = this.botPose.get(id) || {}; Object.assign(bp, { x: s[0], z: s[1], tx: s[0], tz: s[1], yaw: s[2], tyaw: s[2], pitch: 0, fl: 0 }); this.botPose.set(id, bp); }
     this.updateSpeed(); this.lowSnd = 0;
     if (!late) this.roundSplash(m);
-    this.feed(`🔔 ROUND ${this.round} · FIRST TO ${this.win}`);
+    this.feed(`🔔 ROUND ${this.round} · FIRST TO ${this.win}`); this.coverOff();      // (placed at my team's spot: the PICKING TEAMS screen can go)
   }
   // where I start this round: the round's own spot for me if it's begun (the same as everyone else's game has me), else my team's
   toStart() { const sp = this.roundMsg && this.roundMsg.sp && this.roundMsg.sp[this.me], me = this.mine();
@@ -805,6 +795,7 @@ export class SearchDestroy {
   update(dt) {
     dt = Math.min(dt, 0.1); this.clock += dt; const g = this.g, P = g.player, xr = g.renderer.xr.isPresenting, t = this.clock, me = this.mine();
     if (this.host) this.hostUpdate(dt);
+    this.coverTick(xr);
     // (the match is over: the final scoreboard is the end screen on a phone or computer, so the receipt card behind it goes)
     if (this.phase === 'over' && !g.renderer.xr.isPresenting && g.director && g.director.receipt && g.director.receipt.visible) g.director.receipt.visible = false;
     else if (this.phase === 'wait' && (this.helloT -= dt) <= 0) { this.helloT = 3; this.net.send({ t: 'sdHello' }); }
@@ -831,7 +822,7 @@ export class SearchDestroy {
     this.laser.visible = xr && alive && this.phase === 'live';
     if (this.laser.visible) { const src = this.vrGun && this.vrGun.parent ? this.vrGun : ((P.hands || []).find(h => h.source && h.handedness === 'right' && h.ctrl) || {}).ctrl; if (src) { src.updateMatrixWorld(true); src.getWorldPosition(this.laser.position); src.getWorldQuaternion(this.laser.quaternion); } else this.laser.visible = false; }
     // out of the round in VR: you're moved to stand by whoever you're watching
-    if (me && !me.alive && this.inRound() && xr && this.spect) { const q = this.posOf(this.spect, new THREE.Vector3()); if (q && this.hd(q, P.head) > 3) this.respawnAt(q.x - 1.5, q.z); }
+    if (me && !me.alive && this.inRound() && xr && this.spect) this.vrOrbit(P); else if (this.orbVR) { this.orbVR = null; P.noTurn = false; }
     if (this.deathCam && this.clock - this.deathCam.t0 >= 2.8) { this.deathCam = null; if (!this.spect) this.doWatch(true); }      // (the look at who got you's over: watching your team)
     if (me && !me.alive && this.inRound() && !this.spect && !this.deathCam && (this.watchT = (this.watchT || 0) - dt) <= 0) { this.watchT = 1; this.doWatch(true); }
     // near death the world goes muffled, your ears ringing
@@ -954,6 +945,15 @@ export class SearchDestroy {
     const w = this.actWhat(); if (bDown && w && w.k === 'grab') this.startAct();
     this.actHeld = bHeld; if (bHeld && !this.my.act && w && w.k !== 'grab') this.startAct(); if (!bHeld && this.my.act) this.endAct();
   }
+  // out of the round in a headset: you stand 2.3m from whoever you're watching, facing them, and the right stick steps you
+  // round them (Imposter's WATCH orbit, in the snap turn's 30° steps so nobody's sick); a new player: you start where you are
+  vrOrbit(P) {
+    const q = this.posOf(this.spect, new THREE.Vector3()); if (!q) return; const R = (P.hands || []).find(h => h.source && h.handedness === 'right'), gp = R && R.source.gamepad, ax = gp ? (gp.axes.length >= 4 ? gp.axes[2] : gp.axes[0]) || 0 : 0;
+    let o = this.orbVR; P.noTurn = true; const dir = P.camera.getWorldDirection(_w), face = Math.atan2(-dir.x, -dir.z);
+    if (!o || o.id !== this.spect) { o = this.orbVR = { id: this.spect, a: Math.atan2(P.head.x - q.x, P.head.z - q.z), ready: true }; P.rotateAroundHead(o.a - face); }
+    if (o.ready && Math.abs(ax) > 0.7) { o.ready = false; const st = -Math.sign(ax) * Math.PI / 6; o.a += st; P.rotateAroundHead(st); } else if (Math.abs(ax) < 0.3) o.ready = true;
+    const e = orbitEye(o.a, 0, q, 2.3, 0); if (Math.hypot(e.x - P.head.x, e.z - P.head.z) > 0.25) this.respawnAt(e.x, e.z);
+  }
   doWatch(quiet) {
     const mt = this.myTeam(), live = [...this.F.values()].filter(f => f.id !== this.me && f.alive && (!mt || f.team === mt)), pool = live.length ? live : [...this.F.values()].filter(f => f.id !== this.me && f.alive);
     this.deathCam = null; if (!pool.length) { this.spect = null; return; } const i = pool.findIndex(f => f.id === this.spect); this.spect = pool[(i + 1) % pool.length].id; if (!quiet) this.toast('WATCHING ' + this.nameOf(this.spect).replace(/^🤖 /, ''));
@@ -968,14 +968,17 @@ export class SearchDestroy {
         cam.aspect = g.camera.aspect; cam.fov = 60 - 22 * k; cam.updateProjectionMatrix(); cam.updateMatrixWorld(); this.viewCamNow = cam; return cam; } }
     else if (dc) { this.deathCam = null; if (!this.spect) this.doWatch(true); }
     if (!this.spect) { this.viewCamNow = null; return null; }
-    // watching a team-mate: close behind their head over their right shoulder, looking where they look (or VIEW: through their eyes)
+    // watching a team-mate: Imposter's WATCH orbit round them (your look turns the camera round them: drag, the mouse; it starts
+    // behind them, looking their way), kept out of the walls; or VIEW: through their eyes
     const h = this.headOf(this.spect, new THREE.Vector3()), q = this.lookOf(this.spect); if (!h || !q) return null;
-    const fwd = new THREE.Vector3(0, 0, -1).applyQuaternion(q), right = new THREE.Vector3(1, 0, 0).applyQuaternion(q), fp = this.specFP;
-    const want = fp ? h.clone().addScaledVector(fwd, 0.22).add({ x: 0, y: 0.02, z: 0 }) : h.clone().addScaledVector(fwd, -0.95).addScaledVector(right, 0.32).add({ x: 0, y: 0.16, z: 0 });
-    if (!fp) { const r = new THREE.Ray(h.clone().add({ x: 0, y: 0.1, z: 0 }), want.clone().sub(h).normalize()), L0 = want.distanceTo(h), d = Math.max(0.3, Math.min(L0, this.wallT(r, L0) - 0.15)); want.copy(r.origin).addScaledVector(r.direction, d); }
-    if (!this.camWas || this.camWas.distanceTo(want) > 3 || this.specWas !== this.spect) this.camWas = want.clone(); else this.camWas.lerp(want, 0.45); this.specWas = this.spect;
-    const qs = this.camQ || (this.camQ = q.clone()); qs.slerp(q, 0.35);
-    cam.position.copy(this.camWas); cam.quaternion.copy(qs); cam.aspect = g.camera.aspect; cam.fov = 68; cam.updateProjectionMatrix(); cam.updateMatrixWorld(); this.viewCamNow = cam; return cam;
+    const fwd = new THREE.Vector3(0, 0, -1).applyQuaternion(q), fp = this.specFP, piv = h.clone().add({ x: 0, y: -0.3, z: 0 }); let want;
+    if (fp) want = h.clone().addScaledVector(fwd, 0.22).add({ x: 0, y: 0.02, z: 0 });
+    else { if (this.specWas !== this.spect || this.orbWas !== this.spect) { this.orbWas = this.spect; P.flatYaw = Math.atan2(-fwd.x, -fwd.z) - P.rig.rotation.y; P.flatPitch = -0.3; }
+      P.flatPitch = clamp(P.flatPitch, -1.25, 0.3); want = orbitEye(P.flatYaw + P.rig.rotation.y, P.flatPitch, piv, 2.3, this.floor(h.x, h.z) + 0.35);
+      const r = new THREE.Ray(piv.clone(), want.clone().sub(piv).normalize()), L0 = want.distanceTo(piv), d = Math.max(0.3, Math.min(L0, this.wallT(r, L0) - 0.15)); want.copy(r.origin).addScaledVector(r.direction, d); }
+    if (!this.camWas || this.camWas.distanceTo(want) > 3 || this.specWas !== this.spect) this.camWas = want.clone(); else this.camWas.lerp(want, 0.6); this.specWas = this.spect;
+    if (fp) { const qs = this.camQ || (this.camQ = q.clone()); qs.slerp(q, 0.35); cam.position.copy(this.camWas); cam.quaternion.copy(qs); } else { this.camQ = null; cam.position.copy(this.camWas); cam.lookAt(piv); }
+    cam.aspect = g.camera.aspect; cam.fov = 68; cam.updateProjectionMatrix(); cam.updateMatrixWorld(); this.viewCamNow = cam; return cam;
   }
   // which way someone's looking (a bot's turn and tilt; a player's head)
   lookOf(id) { const f = this.F.get(id); if (!f) return null; if (f.bot) { const b = this.host && this.bots && this.bots.get(id) ? this.bots.get(id) : this.botPose.get(id); if (!b) return null; _e.set(b.pitch || 0, b.yaw, 0, 'YXZ'); return new THREE.Quaternion().setFromEuler(_e); }
@@ -990,7 +993,7 @@ export class SearchDestroy {
     for (const [id] of this.F) { const av = id === this.me ? (g.selfBody && g.selfBody()) : (this.net.players.get(id) || {}).avatar; if (av) { av.impHidden = false; av.impBody = false; av.prone = null; av.proneK = 0; av.proneAt = null; if (av.tag && id !== this.me) av.tag.visible = true; } }
     this.disposeUI();
     for (const k in this.handlers) this.net.on[k] = this.prevOn[k]; this.net.on.leave = this.leaveWas;
-    const mp = g.mp; if (mp) mp.noPunch = false; g.player.noGrab = false; g.player.ghost = false; g.player.speedMul = 1; g.player.camLift = 0; g.player.lyingDown = false;
+    const mp = g.mp; if (mp) mp.noPunch = false; g.player.noGrab = false; g.player.ghost = false; g.player.speedMul = 1; g.player.camLift = 0; g.player.lyingDown = false; g.player.noTurn = false;
     if (g.player.flatGrip && this.gripHid) g.player.flatGrip.visible = true; if (this.fov0 != null && g.camera) { g.camera.fov = this.fov0; g.camera.updateProjectionMatrix(); }
   }
 }

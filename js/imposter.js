@@ -128,6 +128,11 @@ const portraits = {};
 const portrait = (c) => { const id = c || 'ronnie'; if (!portraits[id]) { const im = new Image(); im.src = `./assets/portraits/${id}.webp`; portraits[id] = im; } return portraits[id]; };
 
 const _kx = new THREE.Vector3(1, 0, 0);      // (the knife's blade points along its +x)
+// the WATCH orbit (Imposter's ghost, Search & Destroy's spectator): the eye D from the pivot, on the far side from where
+// the look (yaw, pitch) points, so the pivot's always dead ahead; never lower than minY
+export function orbitEye(yaw, pitch, piv, D, minY, out = new THREE.Vector3()) {
+  const c = Math.cos(pitch); return out.set(piv.x + Math.sin(yaw) * c * D, Math.max(minY, piv.y - Math.sin(pitch) * D), piv.z + Math.cos(yaw) * c * D);
+}
 export class Imposter {
   // g: { scene, room, player, net, mp, words, renderer, camera, items, tommy, avatarOf(id), selfBody(), charName(c), showBanner, restart(), leave() }
   constructor(g, nImp) {
@@ -887,9 +892,8 @@ body.imposter.flat #imp-tasks { display: block; } #imp-tasks.imp { border-color:
       if (q && this.alive(this.spect) && P.flatMode) {
         if (this.spectWas !== this.spect) { this.spectWas = this.spect; const qq = pl && pl.pose && pl.pose.q ? new THREE.Quaternion(...pl.pose.q) : null, f = qq ? new THREE.Vector3(0, 0, -1).applyQuaternion(qq).setY(0).normalize() : new THREE.Vector3(0, 0, -1); P.flatYaw = Math.atan2(-f.x, -f.z) - P.rig.rotation.y; P.flatPitch = -0.3; }
         P.flatPitch = THREE.MathUtils.clamp(P.flatPitch, -1.25, 0.3);
-        const yw = P.flatYaw + P.rig.rotation.y, pt = P.flatPitch, fx = -Math.sin(yw) * Math.cos(pt), fy = Math.sin(pt), fz = -Math.cos(yw) * Math.cos(pt), D = 2.3, piv = { x: q.x, y: q.y - 0.3, z: q.z };
-        const ex = piv.x - fx * D, ez = piv.z - fz * D, base = P.rig.position.y, ey = Math.max(base + 0.35, piv.y - fy * D);
-        this.teleport(ex, ez); P.camLift = ey - (base + 1.6);
+        const base = P.rig.position.y, e = orbitEye(P.flatYaw + P.rig.rotation.y, P.flatPitch, { x: q.x, y: q.y - 0.3, z: q.z }, 2.3, base + 0.35);
+        this.teleport(e.x, e.z); P.camLift = e.y - (base + 1.6);
       } else { this.spect = null; } }
     if (!this.spect && (this.spectWas || P.camLift)) { this.spectWas = null; P.camLift = 0; }
     // markers: my jobs still to do; the fixes when something's sabotaged
