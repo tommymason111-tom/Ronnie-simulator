@@ -108,7 +108,7 @@ function place() {
   const add = (e) => { if (!e || seen.has(e) || e === el || el.contains(e) || e.contains(el)) return; seen.add(e); const r = e.getBoundingClientRect(); if (r.width < 2 || r.height < 2 || (r.width > W * 0.95 && r.height > H * 0.85)) return;
     if (r.bottom < 0 || r.top > H || r.right < 0 || r.left > W) return; const c = getComputedStyle(e); if (c.display === 'none' || c.visibility === 'hidden' || +c.opacity < 0.05) return; obs.push(r); };
   for (const e of document.body.children) if (e.tagName !== 'CANVAS' && e.tagName !== 'SCRIPT' && e.tagName !== 'STYLE') add(e);
-  for (const e of document.querySelectorAll('button, [id]')) if (e.tagName !== 'CANVAS' && e.tagName !== 'STYLE' && e.tagName !== 'SCRIPT') { const c = e.closest('body > *'); if (c && seen.has(c) && obs.length && c.getBoundingClientRect().width < W * 0.95) continue; add(e); }
+  for (const e of document.querySelectorAll('button, [id], .bi-plate')) if (e.tagName !== 'CANVAS' && e.tagName !== 'STYLE' && e.tagName !== 'SCRIPT') { const c = e.closest('body > *'); if (c && seen.has(c) && obs.length && c.getBoundingClientRect().width < W * 0.95) continue; add(e); }
   if (H > W) obs.push({ left: W * 0.3, right: W * 0.7, top: H * 0.3, bottom: H * 0.7 });      // (an upright phone: the middle of the screen is kept clear)
   const safeB = 10; let y = H - h - safeB - 8, ok = false;
   for (; y > H * 0.3; y -= 8) { const a = { left: x0 - 4, right: x0 + w + 4, top: y - 4, bottom: y + h + 4 }; if (!obs.some(r => r.left < a.right && r.right > a.left && r.top < a.bottom && r.bottom > a.top)) { ok = true; break; } }
