@@ -174,6 +174,7 @@ export function buildGarden(scene) {
     for (const list of [k.colliders]) for (const c of list) { const cz = (c.min.z + c.max.z) / 2; if (crosses(c.min.z, c.max.z) && c.max.z - c.min.z > 1) { c.min.z = F(c.min.z); c.max.z = F(c.max.z); } else { const d = F(cz) - cz; c.min.z += d; c.max.z += d; } }
     for (const b of k.blockers) { const cz = (b.z0 + b.z1) / 2; if (crosses(b.z0, b.z1) && b.z1 - b.z0 > 1) { b.z0 = F(b.z0); b.z1 = F(b.z1); } else { const d = F(cz) - cz; b.z0 += d; b.z1 += d; } }
     for (const p of k.spawns) p.z = F(p.z);
+    for (const f of k.foliage || []) { const cz = (f[1] + f[3]) / 2, d = F(cz) - cz; f[1] += d; f[3] += d; }
     for (const s of k.seats || []) s.z = F(s.z);
     for (const L of k.lights || []) L.l.position.z = F(L.l.position.z);
     for (const [col, list] of k.lamps || []) for (const l of list) l[2] = col === 0xfff8e0 ? Gs(l[2]) : F(l[2]);    // (the solar lights follow the stones)
@@ -621,7 +622,7 @@ export function buildGarden(scene) {
   }
   R(5.4, 1.2, 6.1, 1.7, 0.45, 0.225, 0x1e5aa8, { collide: true, block: true }); R(5.38, 1.18, 6.12, 1.72, 0.06, 0.48, WHITE);
   k.spawns.push(new THREE.Vector3(5.6, 0.6, 1.45), new THREE.Vector3(5.9, 0.6, 1.45));
-  for (const x of [-6.1, -2.3, -0.4, 1.5]) { k.cyl(0.22, 0.16, 0.42, x, 0.21, 1.72, 0xb05a32, 12); leafyCone(k, x, 0.42, 1.72, 0.34, 0.62); }   // (clipped cones of leaf cards)
+  for (const x of [-6.1, -2.3, -0.4, 1.5]) { k.cyl(0.22, 0.16, 0.42, x, 0.21, 1.6, 0xb05a32, 12); leafyCone(k, x, 0.42, 1.6, 0.26, 0.66); }   // (clear of the house wall)   // (clipped cones of leaf cards)
 
   // ======================================================== THE GARAGE + OUTDOOR TOILET (x 2.1..6.5, z -5.6..-0.3), the little green shed behind
   const GX0 = 2.1, GX1 = B.x1, GZ0 = -5.6, GZ1 = -0.3, GH = 2.5;
