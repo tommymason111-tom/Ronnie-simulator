@@ -427,8 +427,17 @@ if (typeof CanvasRenderingContext2D !== 'undefined' && !CanvasRenderingContext2D
   const rain = $('#rain'), FOOD = ['🍔', '🍕', '🍩', '🌭', '🍟', '🥤', '🍗', '🌮', '🍰', '🥦'];
   let caught = 0, best = 0; try { best = +localStorage.getItem('rs_snackbest') || 0; } catch (e) {}
   const drawScore = () => {};
+  // the words on the title (the tagline, the devices line) have no card behind them: the falling food fades out as it
+  // passes over them, so it never sits on the text
+  let maskKey = '';
+  const maskRain = () => { const bands = [...document.querySelectorAll('#start .tagline')].filter(e => e.offsetParent).map(e => e.getBoundingClientRect()).filter(r => r.height > 2).map(r => [Math.round(r.top - 10), Math.round(r.bottom + 10)]).sort((a, b) => a[0] - b[0]);
+    const key = bands.join(';'); if (key === maskKey) return; maskKey = key;
+    const st = ['#000 0px']; for (const [a, b] of bands) st.push(`#000 ${a - 14}px`, `transparent ${a}px`, `transparent ${b}px`, `#000 ${b + 14}px`);
+    const m = bands.length ? `linear-gradient(to bottom, ${st.join(', ')})` : 'none'; rain.style.maskImage = m; rain.style.webkitMaskImage = m; };
+  addEventListener('resize', () => { maskKey = ''; maskRain(); });
   function drop() {
     if (start.classList.contains('gone')) return;
+    maskRain();
     const s = document.createElement('span'), f = FOOD[Math.floor(Math.random() * FOOD.length)];
     s.textContent = f; s.style.left = (4 + Math.random() * 88) + '%';
     const dur = 5 + Math.random() * 5; s.style.animationDuration = dur + 's';

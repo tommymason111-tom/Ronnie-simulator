@@ -122,6 +122,7 @@ export class Gait {
   // where the player is looking from (Character.update keeps it): a long way off, a body skips the second placing of its
   // legs each frame (a planted foot may shift by one frame's step there, never building up: not visible that far away)
   static eye = null;
+  static onLand = null;      // (x, y, z, how fast: 1 a jog, 2 a sprint) a foot landing at a run
   constructor(c) {
     this.c = c; const r = this.r = c.rag; r.legIK = this;
     this.ph = 0.05; this.frame = -1; this.lastT = null; this.reset = true; this.hard = true;
@@ -289,6 +290,8 @@ export class Gait {
   }
   land(ft) {
     ft.stance = true; ft.w = 0; ft.px = ft.tx; ft.pz = ft.tz; ft.py = ft.ty; ft.pyaw = ft.tyaw;
+    // (a running foot near you kicks up a little dust: main.js's puffs)
+    const e = Gait.eye; if (Gait.onLand && this.run > 0.45 && e && Math.abs(ft.px - e.x) + Math.abs(ft.pz - e.z) < 16) Gait.onLand(ft.px, this.floorAt(ft.px, ft.pz), ft.pz, this.run + this.spr);
     this.thudV -= (0.05 + 0.3 * this.heavy) * Math.min(1.5, this.vb * 0.6) * this.kH;
   }
   // where the foot in the air will land: under where the hip will be at mid-stance
@@ -343,7 +346,7 @@ export class Gait {
   }
   upper(walking) {
     const r = this.r, c = this.c, P = r.pose, run = this.run, spr = this.spr, mw = this.moveW, h = this.heavy;
-    if (mw < 0.002 && !walking) { this.curlTo(0); return; }
+    if (mw < 0.002 && !walking) { this.curlTo(0.3); return; }      // (standing: fingers softly curled, never a flat board)
     const ph = this.ph, cyc = Math.cos(TAU * ph);
     // the chest: turns against the pelvis, leans with speed (a big lean at a sprint) and into a speed-up, banks into turns
     const thor = mix3(6, 10, 14, run, spr) * D * cyc * mw;
@@ -368,7 +371,7 @@ export class Gait {
       else { _q2.copy(P['uArm' + S]); r.aim('uArm' + S, u0, u1, u2); P['uArm' + S].copy(_q2.slerp(P['uArm' + S], W)); _q2.copy(P['lArm' + S]); r.aim('lArm' + S, _v.x, _v.y, _v.z); P['lArm' + S].copy(_q2.slerp(P['lArm' + S], W)); }
     }
     // hands: relaxed walking, a loose fist running
-    this.curlTo((0.2 + 0.32 * run) * mw);
+    this.curlTo(0.3 + (0.32 * run - 0.1) * mw);
     // the head stays level and looks where it's going (it's posed on its own, not carried by the chest)
     if (walking) { const he = this.he || (this.he = { yaw: 0, pitch: 0 }), h0 = c.headExtra && c.headExtra !== he ? c.headExtra : null;
       const y = -thor * 0.25, pt = -0.02 + 0.1 * spr * mw + 0.03 * run * mw;

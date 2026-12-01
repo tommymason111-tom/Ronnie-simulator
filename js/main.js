@@ -6,7 +6,8 @@ import { buildRoom } from './room.js';
 import { buildGrid } from './levels/grid.js';
 import { ItemManager } from './foods.js';
 import { Character } from './character.js';
-import { Crumbs, Words, Tint } from './fx.js';
+import { Crumbs, Words, Tint, Puffs } from './fx.js';
+import { Gait } from './gait.js';
 import { Player } from './player.js';
 import { Tommy } from './tommy.js';
 import { stageLine } from './dialogue.js';
@@ -136,6 +137,8 @@ const cast = [tommy];          // Tommy + whichever squad members the mode bring
 player.cast = cast;
 player.room = room;
 const crumbs = new Crumbs(scene);
+const puffs = new Puffs(scene);      // (dust, hit puffs and sparkles: one pooled draw, fx.js)
+{ const _fp = new THREE.Vector3(); Gait.onLand = (x, y, z, k) => puffs.emit('dust', _fp.set(x, y + 0.03, z), k > 1.4 ? 3 : 2); }
 const words = new Words(scene); words.camera = camera;      // (so words can keep out of each other's way on the screen)
 // someone appearing in front of you for an attack: a puff where they were, a puff where they land, a zap
 Character.onBlink = (from, to) => { try { const W = ['#ffffff', '#d8e4ff', '#b8ffb0', '#ffd400']; crumbs.burst(from.clone().setY(1.0), W, 26, 1.4); crumbs.burst(to.clone().setY(1.0), W, 34, 1.6); sfx('blink', to, 0.7);
@@ -144,7 +147,7 @@ for (const gm of room.games || []) gm.words = words;
 const attackFx = new AttackFX(scene, camera, player);
 const tint = new Tint(camera);
 const foodDetail = new FoodDetail(scene);
-juice.init({ camera, player, renderer, crumbs, words, fx: attackFx, solo: () => { try { return !mp.on && player.flatMode; } catch (e) { return false; } } });
+juice.init({ camera, player, renderer, crumbs, puffs, words, fx: attackFx, solo: () => { try { return !mp.on && player.flatMode; } catch (e) { return false; } } });
 
 // ---------------- game state ----------------
 setAmbience(SEL.place, () => player.head);   // starts as soon as sound is allowed (first tap)
@@ -225,6 +228,7 @@ items.onLand = (it, speed) => {
   items.onLand = (it, speed) => { _land(it, speed);
     if (speed > 3.2) { const at = it.pos.clone(); at.y = Math.max(0.02, at.y - it.radius * 0.8);
       crumbs.burst(at, it.def.drink || it.def.vessel || it.def.prop ? [0xd9d4c8, 0xbdb6a6, 0xeeeae0] : [0xc89850, 0xa8783a, 0xe0c080, 0xd9d4c8], Math.min(14, Math.round(speed * 2)), 0.5 + speed * 0.08);
+      puffs.emit(speed > 6 ? 'hit' : 'dust', at, Math.min(8, 2 + Math.round(speed * 0.8)));
       if ((it.def.mass || 0) >= 1 && it.pos.distanceTo(player.head) < 3) player.shake(Math.min(0.8, speed / 8)); } }; }
 items.onSpawn = () => sfx('spawn', null, 0.15);
 player.onGrab = (it) => {
@@ -608,7 +612,7 @@ function vegAndHits(dt) {
         const res = who.hitBy(part, it.pos, _a, veg); track('hits'); if (who === tommy) track('tommy');
         hitSfx('splat', it.pos, res === 'ko' ? 1 : 0.6);
         // it connects: a beat of hit-stop, a splash of sauce, a ding (yours), a pop
-        juice.stop(res === 'ko' ? 80 : 60, 'throwhit'); sfx('throw_ding', null, 0.6); crumbs.burst(it.pos, veg ? [0x7cff6a, 0x2e7d32, 0xffffff] : SAUCE, 28, 2.2); juice.pop(null, 'throwhit');
+        juice.stop(res === 'ko' ? 80 : 60, 'throwhit'); sfx('throw_ding', null, 0.6); crumbs.burst(it.pos, veg ? [0x7cff6a, 0x2e7d32, 0xffffff] : SAUCE, 28, 2.2); puffs.emit('hit', it.pos, 7); juice.pop(null, 'throwhit');
         if (res === 'ko') words.show(veg ? 'RETURN TO SENDER!' : ['SPLAT!', 'WALLOP!', 'POW!'][Math.floor(Math.random() * 3)], it.pos.clone().add({ x: 0, y: 0.3, z: 0 }), veg ? '#7cff6a' : '#ff5a36', 0.25, 1.3);
         else words.show('SPLAT!', it.pos.clone().add({ x: 0, y: 0.2, z: 0 }), '#ff9a36', 0.16, 0.9);
         it.vel.multiplyScalar(-0.25);
@@ -1612,6 +1616,7 @@ function frame(simDt) {
   tint.update(dt);
 
   crumbs.update(dt);
+  puffs.update(dt);
   words.update(dt);
   room.update(dt);
   weather.update(dt, camera);      // weather and the time of day (weather.js)
@@ -2222,7 +2227,7 @@ function meshBox(m) { const b = new THREE.Box3().setFromObject(m, true); if (b.i
 const noteHit = (a, b, m = 4) => a.x0 < b.x1 + m && a.x1 > b.x0 - m && a.y0 < b.y1 + m && a.y1 > b.y0 - m;
 const NOTE_DOM = ['nextAttack', 'hint', 'imp-alert', 'ph-top', 'ph-pop', 'pu', 'pu-hud', 'warm-bar', 'boss-hud', 'rp-jobpop', 'rp-note', 'rp-orders', 'rp-events', 'imp-tasks', 'ph-feed', 'mp-chip', 'chat-log'];
 function arbitrateNotes() {
-  if (!player.flatMode || renderer.xr.isPresenting) { for (const c of cast) if (c.bubble && c.bubble.material.opacity === 0) c.bubble.material.opacity = 1; return; }
+  if (!player.flatMode || renderer.xr.isPresenting) { for (const c of cast) if (c.bubble) { c.bubble.userData.shrink = 1; if (c.bubble.material.opacity === 0) c.bubble.material.opacity = 1; } return; }
   camera.updateMatrixWorld(); camera.getWorldPosition(_ncp);
   const placed = [], card = attackFx.card && attackFx.card.visible && attackFx.card.parent && attackFx.card.parent.visible;
   if (card) { if (banner.visible) { banner.visible = false; bannerT = 0; } const h = document.getElementById('hint'); if (h && h.classList.contains('on')) h.classList.remove('on');
@@ -2237,13 +2242,19 @@ function arbitrateNotes() {
     placed.push(r); }
   // the speech bubbles, nearest first: up over what's in the way; still in the way, they wait out of sight this frame
   const bub = cast.filter(c => c.bubble && c.bubble.visible).sort((a, b) => _ncp.distanceToSquared(a.bubble.position) - _ncp.distanceToSquared(b.bubble.position));
-  const right = _nr.setFromMatrixColumn(camera.matrixWorld, 0).setY(0).normalize(), W = innerWidth;
-  for (const c of bub) { const s = c.bubble; s.userData.lift = 0; (s.userData.side || (s.userData.side = new THREE.Vector3())).set(0, 0, 0); s.userData.place && s.userData.place(_ncp); let r = noteBox(s, s.scale.x * 0.9, s.scale.y * 0.85); if (!r) continue;
+  const right = _nr.setFromMatrixColumn(camera.matrixWorld, 0).setY(0).normalize(), W = innerWidth, H = innerHeight;
+  // (an upright phone: the middle of the screen stays clear (the owner's rule), so a bubble there rises above it)
+  const midBox = H > W ? { x0: W * 0.3, x1: W * 0.7, y0: H * 0.3, y1: H * 0.7 } : null;
+  for (const c of bub) { const s = c.bubble; s.userData.lift = 0; s.userData.shrink = 1; (s.userData.side || (s.userData.side = new THREE.Vector3())).set(0, 0, 0); s.userData.place && s.userData.place(_ncp); let r = noteBox(s, s.scale.x * 0.9, s.scale.y * 0.85); if (!r) continue;
     // (all of it on the screen: one at the edge slides in sideways, so its words aren't cut off)
     { const m = 8, wd = r.x1 - r.x0; let dx = 0; if (wd > W - 2 * m) dx = W / 2 - (r.x0 + r.x1) / 2; else if (r.x0 < m) dx = m - r.x0; else if (r.x1 > W - m) dx = (W - m) - r.x1;
       if (dx) { s.userData.side.copy(right).multiplyScalar(dx / r.ppm); s.userData.place && s.userData.place(_ncp); r = noteBox(s, s.scale.x * 0.9, s.scale.y * 0.85); if (!r) continue; } }
-    for (let k = 0; k < 4; k++) { let up = 0; for (const q of placed) if (noteHit(r, q)) up = Math.max(up, r.y1 - q.y0 + 6); if (!up) break; s.userData.lift += Math.min(0.8, up / r.ppm); s.userData.place && s.userData.place(_ncp); r = noteBox(s, s.scale.x * 0.9, s.scale.y * 0.85); if (!r) break; }
-    const clear = r && r.y0 >= 0 && !placed.some(q => noteHit(r, q));
+    // (no room above at full size, e.g. between the middle and the eat meter: a smaller bubble, then smaller again)
+    const avoid = midBox ? [...placed, midBox] : placed, lift0 = s.userData.lift; let clear = false;
+    for (const shrink of midBox ? [1, 0.8, 0.64, 0.5] : [1]) {
+      s.userData.shrink = shrink; s.userData.lift = lift0; s.userData.place && s.userData.place(_ncp); r = noteBox(s, s.scale.x * 0.9, s.scale.y * 0.85); if (!r) break;
+      for (let k = 0; k < 5; k++) { let up = 0; for (const q of avoid) if (noteHit(r, q)) up = Math.max(up, r.y1 - q.y0 + 6); if (!up) break; s.userData.lift += Math.min(0.8, up / r.ppm); s.userData.place && s.userData.place(_ncp); r = noteBox(s, s.scale.x * 0.9, s.scale.y * 0.85); if (!r) break; }
+      clear = !!r && r.y0 >= 0 && !avoid.some(q => noteHit(r, q)); if (clear) break; }
     s.material.opacity = clear ? 1 : 0; if (clear) placed.push(r); }
 }
 // (tests: where every notification on the screen is, in pixels: the 3D ones (the banner, the attack card, floating words,
@@ -2266,7 +2277,7 @@ function noteRects() {
   for (const id of ['nextAttack', 'hint', 'imp-alert', 'ph-top', 'ph-pop', 'pu', 'pu-hud', 'warm-bar', 'boss-hud', 'rp-jobpop', 'rp-note']) { const e = document.getElementById(id); if (!e || !e.offsetParent) continue; const c = getComputedStyle(e); if (c.visibility === 'hidden' || +c.opacity < 0.2) continue; const r = e.getBoundingClientRect(); if (r.width > 2 && r.height > 2) out.push({ k: '#' + id, x0: r.left, y0: r.top, x1: r.right, y1: r.bottom }); }
   return out.filter(r => r.x1 > 0 && r.x0 < W && r.y1 > 0 && r.y0 < H);
 }
-window.RS = { juice, crumbs, foodDetail, biteStats, notes: () => noteRects(), bite: (it) => { G.lastBite = -99; bite(it, null); }, showBanner: (a, b) => showBanner(a, b), attackFx, words, warm: () => warm && warm.mode, warmStart: () => warmStart(), hudExtras: () => hudExtras(), emoteCamAt: () => { const c = emoteCam(); return c ? c.position.toArray() : null; }, selfBody: () => selfBody, onFrame: [], vrPanels: () => ({ pause: vrPause.panel, dev: vrDev.menu.panel }), resetSelfBody: () => { if (selfBody) { selfBody.dispose(); selfBody = null; } }, emoteCamSpot, newGame: (m) => newGame(m), time: () => time, room, roomSpawns: () => room.spawns, floorAt: room.floorAt, powerups, net, mp, music, tvs, THREE, G, player, items, tommy, cast, director, addChonk, scene, renderer, physics, startFlat, shot: () => { renderer.render(scene, emoteCam() || camera); return renderer.domElement.toDataURL('image/jpeg', 0.8); }, sim: (secs, step = 1 / 30) => { for (let t = 0; t < secs; t += step) frame(step); } };   // (sim: run the game without drawing, for tests)
+window.RS = { juice, crumbs, puffs, foodDetail, biteStats, notes: () => noteRects(), bite: (it) => { G.lastBite = -99; bite(it, null); }, showBanner: (a, b) => showBanner(a, b), attackFx, words, warm: () => warm && warm.mode, warmStart: () => warmStart(), hudExtras: () => hudExtras(), emoteCamAt: () => { const c = emoteCam(); return c ? c.position.toArray() : null; }, selfBody: () => selfBody, onFrame: [], vrPanels: () => ({ pause: vrPause.panel, dev: vrDev.menu.panel }), resetSelfBody: () => { if (selfBody) { selfBody.dispose(); selfBody = null; } }, emoteCamSpot, newGame: (m) => newGame(m), time: () => time, room, roomSpawns: () => room.spawns, floorAt: room.floorAt, powerups, net, mp, music, tvs, THREE, G, player, items, tommy, cast, director, addChonk, scene, renderer, physics, startFlat, shot: () => { renderer.render(scene, emoteCam() || camera); return renderer.domElement.toDataURL('image/jpeg', 0.8); }, sim: (secs, step = 1 / 30) => { for (let t = 0; t < secs; t += step) frame(step); } };   // (sim: run the game without drawing, for tests)
 window.RS.ronnie = startRonnie(window.RS); window.RS.narrator = startNarrator(window.RS);      // (the player, Ronnie, says his own lines: ronnie.js)
 // developer mode (Settings cog -> DEVELOPER MODE): the test bench comes up once you press PLAY. (Only for this visit:
 // starting the page again goes back to normal)

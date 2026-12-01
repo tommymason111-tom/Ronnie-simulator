@@ -13,13 +13,13 @@ import { haptics, pulse } from './haptics.js';
 
 let g = null, flashMesh = null, flashA = 0, flashRate = 4, stopT = 0, slowT = 0, slowK = 1, wasKnocked = false;
 const flashMat = new THREE.MeshBasicMaterial({ color: 0xffffff, transparent: true, opacity: 0, side: THREE.BackSide, depthTest: false, depthWrite: false });
-const rolls = {};
+const rolls = {}, _jc = new THREE.Vector3();
 const vr = () => !!(g && g.renderer && g.renderer.xr.isPresenting);
 const note = (k, why) => { const L = juice.log; L.push({ k, why: why || '', t: performance.now() }); if (L.length > 200) L.shift(); };
 
 export const juice = {
   log: [],
-  // main.js: { camera, player, renderer, crumbs, words, fx (attackfx), solo() }
+  // main.js: { camera, player, renderer, crumbs, puffs, words, fx (attackfx), solo() }
   init(o) {
     g = o;
     flashMesh = new THREE.Mesh(new THREE.SphereGeometry(0.2, 12, 8), flashMat);
@@ -43,6 +43,7 @@ export const juice = {
   pop(at, why, colors = [0xffd400, 0xffffff, 0xffb300], n = 16, kick = true) {
     if (!g) return;
     if (at && g.crumbs) g.crumbs.burst(at, colors, n, 1.3);
+    if (at && g.puffs && g.camera.getWorldPosition(_jc).distanceTo(at) > 0.7) g.puffs.emit('spark', at, Math.max(3, n >> 2));      // (not right in your face: the meter, your hand)
     if (kick && g.player.wristKick) g.player.wristKick(0.22);
     if (vr()) pulse(0.3, 30);
     note('pop', why);
