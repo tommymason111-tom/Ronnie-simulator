@@ -71,7 +71,7 @@ export function modesFor(place) {
 const ATTACKS = {
   tommy:  [{ key: 'trip', icon: '🟤', title: 'TOMMY HAS ATTACKED YOU WITH HIS FINAL BALL', sub: 'DOWN FOR 2.5 SECONDS' }],
   noah:   [{ key: 'tackle', icon: '🏉', title: 'TACKLED BY NOAH!', sub: 'FLOORED!', sfx: 'tackle' }],
-  aidan:  [{ key: 'beer', icon: '🍺', title: 'AIDAN FORCES YOU TO HAVE ONE MORE BEER!', sub: 'DIZZY!', sfx: 'glass' }],
+  aidan:  [{ key: 'beer', icon: '🍺', title: 'AIDAN O FORCES YOU TO HAVE ONE MORE BEER!', sub: 'DIZZY!', sfx: 'glass' }],
   harry:  [{ key: 'dating', icon: '💘', title: 'HARRY DISTRACTS YOU WITH HIS DATING HISTORY', sub: 'STUCK LISTENING!', sfx: 'kiss' }],
   ethan:  [{ key: 'pepsi', icon: '🥤', title: 'ETHAN HITS YOU WITH A PEPSI MAX ATTACK!', sub: 'FIZZED! NO EATING!', sfx: 'psst' }],
   connor: [{ key: 'jig', icon: '☘️', title: 'CONNOR GIVES YOU AN IRISH JIG ATTACK!', sub: 'DANCE, RONNIE!', sfx: 'clap' }],
