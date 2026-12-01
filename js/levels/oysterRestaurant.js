@@ -106,7 +106,7 @@ export function buildRestaurant(k, scene, { chairsAt = [], tables = [] } = {}) {
   const G = (geo, x, y, z, ry = 0, rx = 0) => { let g = geo.index ? geo.toNonIndexed() : geo; g.deleteAttribute('uv'); g.rotateX(rx); g.rotateY(ry); g.translate(x, y, z); glass.push(g); };
   const wineGlassGeo = () => new THREE.LatheGeometry([[0, 0], [0.034, 0], [0.034, 0.003], [0.004, 0.008], [0.004, 0.09], [0.022, 0.105], [0.038, 0.14], [0.036, 0.185], [0.033, 0.19]].map(([a, b]) => new THREE.Vector2(a, b)), 10);
   const tumblerGeo = () => new THREE.LatheGeometry([[0, 0], [0.03, 0], [0.034, 0.1], [0.032, 0.1]].map(([a, b]) => new THREE.Vector2(a, b)), 10);
-  const texMat = (tex) => { k.texMats = k.texMats || new Map(); if (!k.texMats.has(tex.uuid)) { tex.wrapS = tex.wrapT = THREE.RepeatWrapping; k.texMats.set(tex.uuid, new THREE.MeshLambertMaterial({ map: tex })); } return k.texMats.get(tex.uuid); };
+  const texMat = (tex) => { k.texMats = k.texMats || new Map(); if (!k.texMats.has('r' + tex.uuid)) { tex.wrapS = tex.wrapT = THREE.RepeatWrapping; k.texMats.set('r' + tex.uuid, new THREE.MeshLambertMaterial({ map: tex })); } return k.texMats.get('r' + tex.uuid); };
   const texRot = (w, h, d, x, y, z, ry, tex, tile) => {
     const g = new THREE.BoxGeometry(w, h, d), uv = g.attributes.uv, dims = [[d, h], [d, h], [w, d], [w, d], [w, h], [w, h]];
     for (let f = 0; f < 6; f++) for (let i = 0; i < 4; i++) { const q = f * 4 + i; uv.setXY(q, uv.getX(q) * dims[f][0] / tile, uv.getY(q) * dims[f][1] / tile); }

@@ -31,7 +31,8 @@ const inside = (x, z) => INSIDE.some(p => inPoly(p, x, z));
 export function buildSupermarket(scene) {
   const sceneStart = scene.children.length;
   const k = new Kit(scene, { x0: -11, x1: 14.4, z0: -14.7, z1: 14.7, y1: H });
-  const WALL = 0xf4f4f2, BLUE = 0x1e4ea8, YEL = 0xffd400, RED = 0xe53935, SHELF = 0xc6c9cd, LEDGE = 0xdadcdf, BLACK = 0x26282c, STEEL = 0xa8aeb6, CHROME = 0xd8dce0, WHITE = 0xfafafa;
+  k.bakeIn = () => true;      // (baked light from the strip lights: all of it is indoors)
+  const WALL = 0xe2dfd8, BLUE = 0x1e4ea8, YEL = 0xffd400, RED = 0xe53935, SHELF = 0xc6c9cd, LEDGE = 0xdadcdf, BLACK = 0x26282c, STEEL = 0xa8aeb6, CHROME = 0xd8dce0, WHITE = 0xfafafa;
   const R = (x0, z0, x1, z1, h, y, color, opts) => k.box(Math.abs(x1 - x0), h, Math.abs(z1 - z0), (x0 + x1) / 2, y ?? h / 2, (z0 + z1) / 2, color, opts);
   const cartons = [];      // (cardboard boxes: their solid box as usual, drawn printed from the shop's atlas: see shopAtlas)
   const carton = (...a) => { R(...a); k.parts.pop(); cartons.push({ r: k.boxRec[k.boxRec.length - 1], col: a[6] }); };
@@ -119,6 +120,8 @@ export function buildSupermarket(scene) {
   for (let x = -9.5; x <= 2.5; x += 3) k.box(0.2, 0.05, 28.6, x, H - 0.04, 0, 0xffffff);
   for (let x = 4.5; x <= 10.5; x += 3) k.box(0.2, 0.05, 5.0, x, H - 0.04, 11.9, 0xffffff);
   for (let x = -9.5; x <= 2.5; x += 3) for (let z = -12; z <= 13; z += 5) k.pool(x, 0, z, 3.2, 0xf4f8ff);
+  k.bakeLamps = []; for (let x = -9.5; x <= 2.5; x += 3) for (let z = -13.5; z <= 13.5; z += 2.25) k.bakeLamps.push([widenX(x), H - 0.06, z, 0.4, 5]);   // (the strip lights, for the baked light falloff)
+  for (let x = 4.5; x <= 10.5; x += 3) for (const z of [10, 12, 14]) k.bakeLamps.push([widenX(x), H - 0.06, z, 0.4, 5]);
   for (const [x, z] of [[5.5, 11], [8.5, 11.5], [12.7, 11.8]]) k.pool(x, 0, z, 3, 0xf4f8ff);
   R(-10.92, -14.6, -10.9, 14.6, 0.25, 2.9, BLUE); R(-10.92, -14.6, -10.9, 14.6, 0.08, 2.72, YEL);
   R(-10.9, 14.6, 10.9, 14.62, 0.25, 3.1, BLUE); R(-10.9, 14.6, 10.9, 14.62, 0.08, 2.92, YEL);
@@ -581,7 +584,7 @@ export function buildSupermarket(scene) {
     start: { x: 12.9, z: 10.25, yaw: Math.PI / 2 },       // in the foyer by the flowers, facing the way in
     board: { x: widenX(-10.89), y: 1.6, z: -4.6, ry: Math.PI / 2 },
     startFood: ['can', 'burger', 'pizza', 'doughnut', 'doughnut', 'doughnut', 'burger', 'pizza', 'can', 'doughnut', 'burger', 'pizza', 'doughnut', 'can', 'burger', 'pizza', 'doughnut', 'can'],
-    spotCount: 36,
+    spotCount: 36, skirt: { color: 0x7c7f82 },
   });
   room.dormant = dorm;
   for (const o of scene.children.slice(sceneStart)) if (o.isMesh || o.isInstancedMesh) { o.updateMatrix(); o.updateMatrixWorld(true); o.matrixAutoUpdate = false; }   // (static: no per-frame matrix work)
@@ -795,5 +798,5 @@ function shopAtlas(k, scene, cartons, WALL) {
     new THREE.MeshLambertMaterial({ map: tex, vertexColors: true, transparent: true, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -4 })];
   sets.forEach((st, i) => { if (!st.p.length) return; const g = new THREE.BufferGeometry();
     g.setAttribute('position', new THREE.Float32BufferAttribute(st.p, 3)); g.setAttribute('normal', new THREE.Float32BufferAttribute(st.n, 3)); g.setAttribute('uv', new THREE.Float32BufferAttribute(st.uv, 2)); g.setAttribute('color', new THREE.Float32BufferAttribute(st.c, 3));
-    const m = new THREE.Mesh(g, mats[i]); m.name = i ? 'shop decals' : 'shop atlas'; m.receiveShadow = !i; m.renderOrder = i ? 2 : 0; scene.add(m); });
+    const m = new THREE.Mesh(g, mats[i]); m.name = i ? 'shop decals' : 'shop atlas'; m.receiveShadow = !i; m.renderOrder = i ? 2 : 0; scene.add(m); (k.bakeMeshes = k.bakeMeshes || []).push(m); });
 }

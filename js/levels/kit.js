@@ -22,13 +22,21 @@ export class Kit {
   }
   // a coloured box; collide = food can sit on it, block = people/Ronnie can't walk through
   box(w, h, d, x, y, z, color, { collide = false, block = false, rot = null } = {}) {
-    const g = part(box(w, h, d), color, [x, y, z], rot || [0, 0, 0]);
+    const S = (!rot || (!rot[0] && !rot[1] && !rot[2])) && this.segs(w, h, d, x, z);
+    const g = part(S ? new THREE.BoxGeometry(w, h, d, ...S) : box(w, h, d), color, [x, y, z], rot || [0, 0, 0]);
     this.parts.push(g);
     if (!rot || (!rot[0] && !rot[1] && !rot[2])) (this.boxRec = this.boxRec || []).push({ g, color, off: [0, 0, 0], min: [x - w / 2, y - h / 2, z - d / 2], max: [x + w / 2, y + h / 2, z + d / 2] });
     if (collide) this.colliders.push({ min: new THREE.Vector3(x - w / 2, y - h / 2, z - d / 2), max: new THREE.Vector3(x + w / 2, y + h / 2, z + d / 2) });
     if (block) this.blockers.push({ x0: x - w / 2, x1: x + w / 2, z0: z - d / 2, z1: z + d / 2, y1: y + h / 2 });
     if (rot && !rot[0] && !rot[2] && rot[1] && h > 1.4 && Math.min(w, d) < 0.6) { const L = Math.max(w, d), c = Math.cos(rot[1]), sn = Math.sin(rot[1]), along = w >= d ? [c, -sn] : [sn, c], n = Math.max(1, Math.ceil(L / 0.25)), t = Math.min(w, d) / 2 + 0.06;
       for (let i = 0; i < n; i++) { const k2 = (i + 0.5) / n - 0.5, px = x + along[0] * L * k2, pz = z + along[1] * L * k2, r = L / n / 2 + t; this.shotWalls.push({ min: new THREE.Vector3(px - r, y - h / 2, pz - r), max: new THREE.Vector3(px + r, y + h / 2, pz + r) }); } }
+  }
+  // BAKED LIGHT (a level sets k.bakeIn(x, z): where the room's lamps light it): big boxes, walls and floors in there are
+  // cut into ~0.9m squares so finish() can brighten each corner near the lamps and darken it away from them
+  segs(w, h, d, x, z) {
+    if (!this.bakeIn || [w, h, d].filter(v => v > 0.9).length < 2) return null;
+    if (![[0, 0], [w / 2 + 0.2, 0], [-w / 2 - 0.2, 0], [0, d / 2 + 0.2], [0, -d / 2 - 0.2]].some(([a, b]) => this.bakeIn(x + a, z + b))) return null;
+    return [w, h, d].map(v => Math.min(14, Math.max(1, Math.ceil(v / 0.9))));
   }
   // The bare faces of the room's walls: every tall plain wall box (of these colours) gives its two faces, minus
   // the bits already covered by something tall against them (cladding, shelving, another wall), and only the
@@ -78,7 +86,7 @@ export class Kit {
       const geos = list.map(m => m.geometry.clone().applyMatrix4(m.matrixWorld));
       const g = mergeGeometries(geos, false); if (!g) continue;
       geos.forEach(x => x.dispose());
-      const merged = new THREE.Mesh(g, list[0].material); this.scene.add(merged);
+      const merged = new THREE.Mesh(g, list[0].material); this.scene.add(merged); this.texMeshes.push(merged);
       for (const m of list) { this.scene.remove(m); m.geometry.dispose(); }
     }
     this.texMeshes = (this.texMeshes || []).filter(m => m.parent);      // (forget the ones merged away)
@@ -119,11 +127,12 @@ export class Kit {
   texBox(w, h, d, x, y, z, tex, { tile = 1, collide = false, block = false, color = 0xffffff } = {}) {
     const key = tex.uuid;
     this.texMats = this.texMats || new Map();
-    if (!this.texMats.has(key)) { tex.wrapS = tex.wrapT = THREE.RepeatWrapping; this.texMats.set(key, new THREE.MeshLambertMaterial({ map: tex, color })); }
-    const g = new THREE.BoxGeometry(w, h, d);
+    if (!this.texMats.has(key)) { tex.wrapS = tex.wrapT = THREE.RepeatWrapping; this.texMats.set(key, new THREE.MeshLambertMaterial({ map: tex, color, vertexColors: !!this.bakeIn })); }
+    const S = this.segs(w, h, d, x, z), g = new THREE.BoxGeometry(w, h, d, ...(S || []));
     // scale UVs per face so the pattern keeps its real-world size
-    const uv = g.attributes.uv, dims = [[d, h], [d, h], [w, d], [w, d], [w, h], [w, h]];
-    for (let f = 0; f < 6; f++) for (let i = 0; i < 4; i++) { const k = f * 4 + i; uv.setXY(k, uv.getX(k) * dims[f][0] / tile, uv.getY(k) * dims[f][1] / tile); }
+    const uv = g.attributes.uv, nr = g.attributes.normal;
+    for (let i = 0; i < uv.count; i++) { const ax = Math.abs(nr.getX(i)) > 0.5 ? [d, h] : Math.abs(nr.getY(i)) > 0.5 ? [w, d] : [w, h]; uv.setXY(i, uv.getX(i) * ax[0] / tile, uv.getY(i) * ax[1] / tile); }
+    if (this.bakeIn) g.setAttribute('color', new THREE.Float32BufferAttribute(new Float32Array(g.attributes.position.count * 3).fill(1), 3));
     const m = new THREE.Mesh(g, this.texMats.get(key));
     m.position.set(x, y, z); this.scene.add(m); (this.texMeshes = this.texMeshes || []).push(m);
     (this.boxRec = this.boxRec || []).push({ g: m, min: [x - w / 2, y - h / 2, z - d / 2], max: [x + w / 2, y + h / 2, z + d / 2] });
@@ -137,10 +146,12 @@ export class Kit {
     this.box(w, h, d, (x0 + x1) / 2, h / 2, (z0 + z1) / 2, color, { collide: true, block: true });
   }
   floor(x0, z0, x1, z1, tex, y = 0.002, repeat = 1) {
-    const g = new THREE.PlaneGeometry(x1 - x0, z1 - z0);
+    const S = this.segs(x1 - x0, 1, z1 - z0, (x0 + x1) / 2, (z0 + z1) / 2), g = new THREE.PlaneGeometry(x1 - x0, z1 - z0, ...(S ? [S[0], S[2]] : []));
+    if (S) { g.setAttribute('color', new THREE.Float32BufferAttribute(new Float32Array(g.attributes.position.count * 3).fill(1), 3)); }
     const t = tex.clone(); t.needsUpdate = true; t.wrapS = t.wrapT = THREE.RepeatWrapping; t.repeat.set((x1 - x0) / repeat, (z1 - z0) / repeat);
     this.floorN = (this.floorN || 0) + 1;
-    const m = new THREE.Mesh(g, new THREE.MeshLambertMaterial({ map: t, polygonOffset: true, polygonOffsetFactor: -1, polygonOffsetUnits: -2 }));   // (overlapping floors sit at different heights; a big offset here drew floors over the bottoms of walls)
+    const m = new THREE.Mesh(g, new THREE.MeshLambertMaterial({ map: t, vertexColors: !!S, polygonOffset: true, polygonOffsetFactor: -1, polygonOffsetUnits: -2 }));
+    if (S) (this.bakeMeshes = this.bakeMeshes || []).push(m);   // (overlapping floors sit at different heights; a big offset here drew floors over the bottoms of walls)
     m.rotation.x = -Math.PI / 2; m.position.set((x0 + x1) / 2, y, (z0 + z1) / 2);
     this.scene.add(m);
     return m;
@@ -228,7 +239,7 @@ export class Kit {
   // soft contact darkening on the floor (under tables, round counters): baked ambient occlusion, one draw for the level
   shade(x, y, z, size, k = 1) { (this.shades = this.shades || new GlowBatch(true, 0.5, 1.4, true)).add(x, y + 0.003, z, size, new THREE.Color(k, k, k)); }
   // a soft glow round a light (billboard), and a warm pool of light on a surface
-  halo(x, y, z, size, color = 0xffd9a0) { (this.halos = this.halos || new GlowBatch(false, 0.55, 2.4)).add(x, y, z, size, color); }
+  halo(x, y, z, size, color = 0xffd9a0) { (this.halos = this.halos || new GlowBatch(false, 0.42, 3.0)).add(x, y, z, size * 1.25, color); }   // (wide and soft: a glow, not a white disc)
   pool(x, y, z, size, color = 0xffc070) { (this.pools = this.pools || new GlowBatch(true, 0.42, 1.6)).add(x, y + 0.004, z, size, color); }
   // a real (per-pixel) light: use sparingly, a handful per level
   light(x, y, z, color = 0xffb060, intensity = 4, distance = 7, flicker = 0) {
@@ -264,7 +275,7 @@ export class Kit {
     // every bulb in the level, whatever its colour, in one draw (a colour per bulb)
     const all = []; for (const [color, list] of this.lamps || []) for (const l of list) all.push([color, l]);
     if (all.length) { const im = new THREE.InstancedMesh(geo, new THREE.MeshBasicMaterial(), all.length), col = new THREE.Color();
-      all.forEach(([color, [x, y, z, s, fy = 1]], i) => { im.setMatrixAt(i, m4.compose(v.set(x, y, z), q.identity(), sc.set(s, s * fy, s))); im.setColorAt(i, col.set(color)); });
+      all.forEach(([color, [x, y, z, s, fy = 1]], i) => { im.setMatrixAt(i, m4.compose(v.set(x, y, z), q.identity(), sc.set(s, s * fy, s))); im.setColorAt(i, col.set(color).multiplyScalar(0.82)); });   // (a touch under white: the bulb reads as a lit shade, the halo carries the glow)
       im.instanceMatrix.needsUpdate = true; im.name = 'bulbs'; this.scene.add(im); }
     for (const { geo: g, mat, list } of (this.inst || new Map()).values()) {
       const im = new THREE.InstancedMesh(g, mat, list.length);
@@ -280,7 +291,12 @@ export class Kit {
     this.box(t, h, b.z1 - b.z0, b.x0 + t / 2, h / 2, (b.z0 + b.z1) / 2, color);
     this.box(t, h, b.z1 - b.z0, b.x1 - t / 2, h / 2, (b.z0 + b.z1) / 2, color);
   }
-  finish({ sky = 0xffe6c4, ground = 0x5a3a22, hemiI = 1.6, sun = 0xffe0b0, sunI = 1.6, sunPos = [5, 9, 4], start, board, startFood, spotCount = 30, name, ambient = 0.55 } = {}) {
+  finish({ sky = 0xffe6c4, ground = 0x5a3a22, hemiI = 1.6, sun = 0xffe0b0, sunI = 1.6, sunPos = [5, 9, 4], start, board, startFood, spotCount = 30, name, ambient = 0.55, skirt = null } = {}) {
+    // skirting boards along the foot of every bare wall (skirt: { color, inside }): a board and a small bevelled lip on top
+    if (skirt) for (const f of this.wallFaces({ colors: { has: () => true }, minH: 2.2, inside: skirt.inside || (() => true) })) {
+      const L = f.a1 - f.a0, m = (f.a0 + f.a1) / 2;
+      for (const [h, t, y] of [[0.1, 0.016, 0.05], [0.014, 0.009, 0.107]]) { const c = f.c + f.dir * t / 2; if (f.axis === 'x') this.box(t, h, L, c, y, m, skirt.color); else this.box(L, h, t, m, y, c, skirt.color); }
+    }
     this.flushInstances();
     this.mergeTexBoxes();
     this.zfixed = this.separateCoplanar();
@@ -296,6 +312,11 @@ export class Kit {
     const cells = new Map(), c = new THREE.Vector3();
     for (const p of this.parts) { p.computeBoundingBox(); p.boundingBox.getCenter(c); const w = this.splitX != null && c.x < this.splitX, cs = w ? 6 : 12, key = (w ? 'W' : '') + Math.floor(c.x / cs) + ',' + Math.floor(c.z / cs); (cells.get(key) || cells.set(key, []).get(key)).push(p); }
     bakeAO(this.parts, this.boxRec || []);
+    if (this.bakeIn) { const L = [];
+      for (const [, list] of this.lamps || []) for (const [x, y, z, sz, fy] of list) L.push([x, y, z, fy ? 0.5 : THREE.MathUtils.clamp(sz * 8, 0.35, 1.2), 4.5]);
+      L.push(...(this.bakeLamps || []));
+      for (const { l } of this.lights || []) L.push([l.position.x, l.position.y, l.position.z, THREE.MathUtils.clamp(l.intensity / 4, 0.4, 1.5), Math.max(4.5, l.distance * 0.8)]);
+      bakeLight(this.parts.map(g => ({ g })).concat((this.texMeshes || []).concat(this.bakeMeshes || []).filter(m => m.parent && m.geometry.attributes.color).map(m => (m.updateMatrixWorld(true), { g: m.geometry, M: m.matrixWorld }))), L, this.bakeIn); }
     for (const list of cells.values()) this.scene.add(new THREE.Mesh(merge(list), vcLambert));
     this.parts = []; cells.clear();
     // see-through leaf cards (outdoor.js foliage): one mesh for the whole level (one draw: they're all cheap cut-outs)
@@ -488,4 +509,33 @@ export function bakeAO(parts, boxes, { reach = 0.32, strength = 0.55, floor = 0 
       ca[i * 3] *= k; ca[i * 3 + 1] *= k; ca[i * 3 + 2] *= k;
     }
   }
+}
+
+// BAKED LIGHT FALLOFF: the room's lamps (and real lights) brighten the corners of walls, floors and furniture near them
+// and the rest falls off into shade, in the vertex colours, once while the level is built (no textures, nothing per frame).
+// items: [{ g: geometry with position/normal/color, M: its world matrix (none: already in the world) }]; lamps: [x, y, z, weight, reach]
+export function bakeLight(items, lamps, inside, { base = 0.62, gain = 0.85, cap = 1.0 } = {}) {
+  if (!lamps.length) return;
+  const p = new THREE.Vector3(), n = new THREE.Vector3(), NM = new THREE.Matrix3(), Ls = [];
+  let sum = 0, cnt = 0;
+  for (const { g, M } of items) {
+    const P = g.attributes.position, N = g.attributes.normal, C = g.attributes.color; if (!P || !N || !C) { Ls.push(null); continue; }
+    if (M) NM.getNormalMatrix(M);
+    const LA = new Float32Array(P.count).fill(-1); Ls.push(LA);
+    for (let i = 0; i < P.count; i++) {
+      p.fromBufferAttribute(P, i); n.fromBufferAttribute(N, i); if (M) { p.applyMatrix4(M); n.applyMatrix3(NM).normalize(); }
+      if (!inside(p.x, p.z)) continue;
+      let L = 0;
+      for (const [x, y, z, w, R] of lamps) { const dx = x - p.x, dz = z - p.z; if (dx > R || dx < -R || dz > R || dz < -R) continue;
+        const dy = y - p.y, d = Math.sqrt(dx * dx + dy * dy + dz * dz); if (d >= R) continue;
+        const f = 1 - d / R, face = (dx * n.x + dy * n.y + dz * n.z) / (d || 1);
+        L += w * f * f * (0.3 + 0.7 * Math.max(0, face)); }
+      LA[i] = base + gain * Math.min(L, cap); sum += LA[i]; cnt++;
+    }
+  }
+  // (light moved about, not added: the room keeps its overall brightness, so only the falloff shows)
+  const norm = cnt ? cnt / sum : 1;
+  items.forEach(({ g }, j) => { const LA = Ls[j]; if (!LA) return; const C = g.attributes.color;
+    for (let i = 0; i < LA.length; i++) if (LA[i] >= 0) { const k = Math.min(1.4, LA[i] * norm); C.setXYZ(i, C.getX(i) * k, C.getY(i) * k, C.getZ(i) * k); }
+    C.needsUpdate = true; });
 }
