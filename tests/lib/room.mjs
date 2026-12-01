@@ -26,14 +26,14 @@ export async function joinRoom(p, code, name, char) {
   await p.waitForFunction(() => window.ronnieMP && ronnieMP.net && ronnieMP.net.status === 'on' && document.querySelector('.screen.on[data-s="room"]'), null, { timeout: 30000, polling: 300 });
 }
 export const readyUp = (p, on = true) => ev(p, (on) => { if (!!ronnieMP.ready !== on) document.querySelector('#room-ready').click(); }, on);
-const SUB = { chonkoff: ['eatoff', 1], chonkoffr: ['eatoff', 2], imposter: ['imposter', 1], imposter2: ['imposter', 2], runpub1: ['runpub', 1], runpub: ['runpub', 2], runpub3: ['runpub', 3], roam: ['roam', 1], roam0: ['roam', 2] };
+const SUB = { chonkoff: 'eatoff', chonkoffr: 'eatoff', imposter: 'imposter', imposter2: 'imposter', runpub1: 'runpub', runpub: 'runpub', runpub3: 'runpub', roam: 'roam', roam0: 'roam' };      // (a game's variant: a choice in its STEP 2)
 // the host: CHOOSE THE GAME -> place -> mode -> (the ready screen); press START with go = true
 export async function pickGame(H, place, mode, go = true) {
   await ev(H, () => document.querySelector('#room-go').click()); await sleep(300);
   await ev(H, (pl) => { document.querySelector(`.scene[data-id="${pl}"]`).click(); document.querySelector('.screen[data-s="place"] .bigbtn').click(); }, place); await sleep(400);
-  const [card, pp] = SUB[mode] || [mode, 0];
-  if (pp) await ev(H, ([c, n]) => document.querySelector(`.flip[data-id="${c}"] .front [data-pp="${n}"]`).click(), [card, pp]);
-  else for (let k = 0; k < 4 && !(await ev(H, (m) => { const f = document.querySelector(`.flip[data-id="${m}"]`); return f && f.classList.contains('sel'); }, card)); k++) { await ev(H, (m) => document.querySelector(`.flip[data-id="${m}"]`).click(), card); await sleep(300); }
+  const card = SUB[mode] || mode;
+  for (let k = 0; k < 4 && !(await ev(H, (m) => { const f = document.querySelector(`.flip[data-id="${m}"]`); return f && f.classList.contains('sel'); }, card)); k++) { await ev(H, (m) => document.querySelector(`.flip[data-id="${m}"]`).click(), card); await sleep(300); }
+  if (SUB[mode]) await ev(H, (m) => document.querySelector(`#mode-grid .mp-step [data-v="${m}"]`).click(), mode);
   await sleep(300);
   await ev(H, () => document.querySelector('.screen[data-s="mode"] .bigbtn').click()); await sleep(400);
   if (go) await ev(H, () => document.getElementById('go').click());

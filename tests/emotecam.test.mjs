@@ -16,7 +16,7 @@ export default async function () {
     await cl('#mp-host2'); await H.waitForFunction(() => window.ronnieMP && ronnieMP.net && ronnieMP.net.status === 'on', null, { timeout: 30000 });
     await cl('#room-go'); await sleep(400); await ev(() => document.querySelector('.scene[data-id="garden"]').click()); await sleep(300);
     await ev(() => document.querySelector('.screen[data-s="place"] .bigbtn').click()); await sleep(500);
-    await ev(() => { const f = document.querySelector('.flip[data-id="roam"]'); f && f.click(); const solo = [...document.querySelectorAll('.flip[data-id="roam"] [data-pp]')].find(b => /NOBODY|JUST|ALONE|EMPTY/i.test(b.textContent)); solo && solo.click(); document.querySelector('.screen[data-s="mode"] .bigbtn').click(); }); await sleep(500); await cl('#go');
+    await ev(() => { const f = document.querySelector('.flip[data-id="roam"]'); f && f.click(); const solo = document.querySelector('#mode-grid .mp-step [data-v="roam0"]'); solo && solo.click(); document.querySelector('.screen[data-s="mode"] .bigbtn').click(); }); await sleep(500); await cl('#go');
     await H.waitForFunction(() => window.RS && document.body.classList.contains('ready'), null, { timeout: 180000 });
     await ev(() => document.getElementById('play-flat').click()); await sleep(2000);
     await H.waitForFunction(() => !!RS.selfBody(), null, { timeout: 20000 }).catch(() => {});

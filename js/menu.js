@@ -377,6 +377,7 @@ if (typeof CanvasRenderingContext2D !== 'undefined' && !CanvasRenderingContext2D
     $('.dots').classList.toggle('hide', !['place', 'mode', 'ready'].includes(id));
     if (id === 'mode') drawModes();
     if (id === 'ready') { drawReady(); goGate(); }
+    if (id === 'place' || id === 'mode') artKick();      // (the picked card's picture moves again)
     blip(520, 0.06);
   }
   start.addEventListener('click', (e) => {
@@ -440,89 +441,136 @@ if (typeof CanvasRenderingContext2D !== 'undefined' && !CanvasRenderingContext2D
   setInterval(drop, 900);
   function pop(x, y, txt, color) { const p = document.createElement('b'); p.className = 'popword'; p.textContent = txt; p.style.left = x + 'px'; p.style.top = y + 'px'; p.style.color = color; document.body.appendChild(p); setTimeout(() => p.remove(), 900); }
 
-  // ---------------------------------------------------------------- PLACE: a swipeable carousel of little scenes
+  // ---------------------------------------------------------------- the pictures on the place and game cards (howto.js draws them)
+  // A picked card's picture moves gently; a tapped one plays its burst. One loop for them all, only while they're on screen
+  // (a picture that's finished its burst bumps data-v, so the headset's panel takes a fresh picture of the page)
+  const ARTS = new Set(); let artRaf = 0, artLast = 0;
+  const artDraw = (a, now) => { let p = 0; if (a.tap) { p = (now - a.tap) / 1100; if (p >= 1) { a.tap = 0; p = 0; a.cv.dataset.v = (+a.cv.dataset.v || 0) + 1; } }
+    if (window.__howto && window.__howto.drawArt) window.__howto.drawArt(a.cv, a.kind, a.id, { t: now / 1000 + a.seed, k: a.tap ? Math.sin(p * Math.PI) : 0, p, sel: a.sel(), v: a.v && a.v() }); };
+  function artLoop(now) { artRaf = 0; if (now - artLast < 32) { artRaf = requestAnimationFrame(artLoop); return; } artLast = now; let live = false;
+    for (const a of ARTS) { if (!a.cv.isConnected) { ARTS.delete(a); continue; } if (!(a.tap || a.sel()) || !a.cv.getClientRects().length || a.cv.closest('.screen:not(.on), #start.gone')) continue; live = true; artDraw(a, now); }
+    if (live) artRaf = requestAnimationFrame(artLoop); }
+  const artKick = () => { if (!artRaf) artRaf = requestAnimationFrame(artLoop); };
+  const artAdd = (cv, kind, id, sel, v) => { const a = cv.__art = { cv, kind, id, sel, v, tap: 0, seed: (ARTS.size * 2.3) % 9 }; ARTS.add(a); artDraw(a, performance.now()); };
+  const artTap = (cv) => { const a = cv && cv.__art; if (a) { a.tap = performance.now(); artKick(); } };
+  const artRedraw = (cv) => { const a = cv && cv.__art; if (a) artDraw(a, performance.now()); };
+
+  // ---------------------------------------------------------------- PLACE: a card for each place, its picture drawn
   const track = $('#place-track');
-  track.innerHTML = PLACES.map(p => `
-    <div class="scene" data-id="${p.id}" style="background:${p.bg}">
-      <div class="props" aria-hidden="true">${p.props.map((e, i) => `<span style="--i:${i}">${e}</span>`).join('')}</div>
-      <div class="big">${p.ico}</div>
-      <h3>${p.name}</h3><p>${p.desc}</p>
-      <div class="tick">✓ PICKED</div>
-      <div class="soloonly">👤 SINGLE PLAYER ONLY</div>
-    </div>`).join('');
-  let pi = Math.max(0, PLACES.findIndex(p => p.id === place)); const devGrid = place === 'grid';      // (developer mode's test grid: not on the carousel, so it's kept as it is)
-  // the bedroom is just for one player: in multiplayer it's greyed out and skipped
+  const PLACE_AC = { pub: '#ffd400', garden: '#8bc34a', shop: '#4fc3ff', restaurant: '#ff4fa3', bedroom: '#c77dff' };
+  track.innerHTML = PLACES.map(p => `<div class="scene" role="button" tabindex="0" data-id="${p.id}" style="--ac:${PLACE_AC[p.id]}"><canvas width="480" height="300" aria-hidden="true"></canvas><span class="tick">✓ HERE</span><b>${p.ico} ${p.name}</b><div class="soloonly">👤 SOLO ONLY</div></div>`).join('');
+  let pi = Math.max(0, PLACES.findIndex(p => p.id === place)); const devGrid = place === 'grid';      // (developer mode's test grid: not on the list, so it's kept as it is)
+  for (const el of track.children) artAdd(el.firstElementChild, 'place', el.dataset.id, () => el.classList.contains('cur'));
+  // the bedroom and the restaurant are just for one player: in multiplayer they're greyed out and skipped
   const SOLO_ONLY = ['bedroom', 'restaurant'], isMulti = () => !!(window.ronnieMP && window.ronnieMP.role);
   const okPlace = (i) => !(isMulti() && SOLO_ONLY.includes(PLACES[i].id));
   function drawPlace() {
     if (!okPlace(pi)) pi = PLACES.findIndex((p, i) => okPlace(i));
     place = devGrid ? 'grid' : PLACES[pi].id;
-    $$('.scene', track).forEach((el, i) => el.classList.toggle('solo', !okPlace(i)));
-    $$('.scene', track).forEach((el, i) => { el.classList.toggle('cur', i === pi); el.setAttribute('aria-hidden', i === pi ? 'false' : 'true'); el.style.transform = `translateX(${(i - pi) * 104}%) scale(${i === pi ? 1 : 0.86}) rotate(${(i - pi) * 3}deg)`; el.style.opacity = Math.abs(i - pi) > 1 ? 0 : i === pi ? 1 : 0.5; });
-    $$('#place-dots i').forEach((d, i) => d.classList.toggle('on', i === pi));
+    [...track.children].forEach((el, i) => { const on = i === pi && !devGrid, was = el.classList.contains('cur'); el.classList.toggle('solo', !okPlace(i)); el.classList.toggle('cur', on); el.setAttribute('aria-pressed', on ? 'true' : 'false'); if (was !== on) artRedraw(el.firstElementChild); });
+    const p = ALLPLACES.find(x => x.id === place); $('#place-info').innerHTML = `<b>${p.ico} ${p.name}</b><span>${p.desc}</span>`;
     if (!gameChoices(place).includes(mode)) mode = gameChoices(place)[0];
+    artKick();
   }
   const stepPlace = (d) => { do { pi = (pi + d + PLACES.length) % PLACES.length; } while (!okPlace(pi)); drawPlace(); blip(440 + pi * 60, 0.05); };
-  $('#place-prev').addEventListener('click', () => stepPlace(-1));
-  $('#place-next').addEventListener('click', () => stepPlace(1));
-  $('#place-dots').innerHTML = PLACES.map(() => '<i></i>').join('');
-  $$('#place-dots i').forEach((d, i) => d.addEventListener('click', () => { pi = i; drawPlace(); blip(500, 0.05); }));
-  let swiped = 0;
-  track.addEventListener('click', (e) => { if (performance.now() - swiped < 400) return;     // (that was the end of a swipe, not a tap)
-    const s = e.target.closest('.scene'); if (!s) return; const i = PLACES.findIndex(p => p.id === s.dataset.id); if (!okPlace(i)) { blip(200, 0.08, 'square', 0.06); return; } if (i !== pi) { pi = i; drawPlace(); blip(500, 0.05); } else { s.classList.remove('wiggle'); void s.offsetWidth; s.classList.add('wiggle'); blip(700, 0.06); } });
-  // swipe: the cards follow your finger (or mouse), let go past a quarter of a card (or flick) to change place
-  let sx = null, st = 0, drag = 0, pid = null;
-  const follow = (dx) => { const wPx = track.getBoundingClientRect().width || 300;
-    $$('.scene', track).forEach((el, i) => { const k = (i - pi) + dx / (wPx * 0.84); el.style.transition = 'none'; el.style.transform = `translateX(${k * 104}%) scale(${1 - Math.min(1, Math.abs(k)) * 0.14}) rotate(${k * 3}deg)`; el.style.opacity = Math.max(0, 1 - Math.abs(k) * 0.5); }); };
-  const release = (dx) => { $$('.scene', track).forEach(el => { el.style.transition = ''; }); const wPx = track.getBoundingClientRect().width || 300, fast = Math.abs(dx) / Math.max(1, performance.now() - st) > 0.45;
-    if (Math.abs(dx) > wPx * 0.25 || (fast && Math.abs(dx) > 25)) { swiped = performance.now(); stepPlace(dx < 0 ? 1 : -1); } else drawPlace(); };
-  track.addEventListener('pointerdown', (e) => { sx = e.clientX; st = performance.now(); drag = 0; pid = e.pointerId; });
-  track.addEventListener('pointermove', (e) => {
-    if (sx !== null && e.pointerId === pid) { drag = e.clientX - sx; if (Math.abs(drag) > 8) { try { track.setPointerCapture(pid); } catch (er) {} follow(drag); return; } }
-    if (e.pointerType !== 'mouse' || sx !== null) return;
-    const cur = $('.scene.cur', track); if (!cur) return; const r = cur.getBoundingClientRect();          // a gentle 3D tilt that follows the mouse
-    const tx = ((e.clientY - r.top) / r.height - 0.5) * -10, ty = ((e.clientX - r.left) / r.width - 0.5) * 12;
-    cur.style.transform = `perspective(700px) rotateX(${tx}deg) rotateY(${ty}deg) scale(1.02)`;
-  });
-  const end = (e) => { if (sx === null || e.pointerId !== pid) return; const dx = e.clientX - sx; sx = null; if (Math.abs(dx) > 8) { release(dx); swiped = performance.now(); } };
-  track.addEventListener('pointerup', end);
-  track.addEventListener('pointercancel', () => { if (sx === null) return; sx = null; release(drag); });
-  track.addEventListener('pointerleave', (e) => { if (sx === null && e.pointerType === 'mouse') drawPlace(); });
+  track.addEventListener('click', (e) => { const s = e.target.closest('.scene'); if (!s) return; const i = PLACES.findIndex(p => p.id === s.dataset.id);
+    if (!okPlace(i)) { s.classList.remove('nope'); void s.offsetWidth; s.classList.add('nope'); blip(200, 0.08, 'square', 0.06); return; }
+    if (i !== pi) { pi = i; drawPlace(); blip(500 + i * 60, 0.06); } else blip(700, 0.06);
+    artTap(s.firstElementChild); });
+  track.addEventListener('keydown', (e) => { if ((e.key === 'Enter' || e.key === ' ') && e.target.closest('.scene')) { e.preventDefault(); e.target.closest('.scene').click(); } });
   drawPlace();
 
-  // ---------------------------------------------------------------- MODE: flip cards
-  const grid = $('#mode-grid');
-  function drawModes() {
-    if ((cardOf(mode) === 'imposter' || mode === 'prophunt') && !mpOn()) mode = 'everyone';
-    const pp = (m) => m.id === 'runpub' ? `<div class="pp pp3">${['runpub1', 'runpub', 'runpub3'].map((id, n) => `<button data-pp="${n + 1}" class="${mode === id || (n === 1 && cardOf(mode) !== 'runpub') ? 'on' : ''}">${RP_DIFF[id][0]} ${RP_DIFF[id][1]}</button>`).join('')}</div>`
-      : m.id === 'eatoff' ? `<div class="pp">${[1, 2].map(n => `<button data-pp="${n}" class="${cardOf(mode) === 'eatoff' && (mode === 'chonkoff2' || mode === 'chonkoffr') === (n === 2) ? 'on' : ''}">${n === 1 ? (mpOn() ? '👥 EVERYONE' : '👤 1 PLAYER') : mpOn() ? '🏅 RANKED' : '👥 2 PLAYERS'}</button>`).join('')}</div>`
-      : m.id === 'imposter' ? `<div class="pp">${[1, 2].map(n => `<button data-pp="${n}" class="${cardOf(mode) === 'imposter' && (mode === 'imposter2') === (n === 2) ? 'on' : ''}">${n === 1 ? '🔪 1 IMPOSTER' : '🔪🔪 2 IMPOSTERS'}</button>`).join('')}</div>`
-      : m.id === 'roam' ? `<div class="pp">${[1, 2].map(n => `<button data-pp="${n}" class="${cardOf(mode) === 'roam' && (mode === 'roam0') === (n === 2) ? 'on' : ''}">${n === 1 ? '👥 WITH THE SQUAD' : '🧍 JUST YOU'}</button>`).join('')}</div>` : '';
-    const chips = (m) => (m.tag ? `<i class="story">${m.tag}</i>` : '') + (m.mp ? '<i class="mp">🌐 ONLINE</i>' : '') + (m.n ? `<i>👤 ${m.n}</i>` : '') + (m.stars ? `<i>${'🌶️'.repeat(m.stars)}</i>` : '<i>😌 CHILL</i>');
-    const shown = MODES.filter(m => ok(m, place)), groups = [['🍔 SOLO OR TOGETHER', shown.filter(m => !m.mp)], ['🎉 PARTY GAMES · ONLINE', shown.filter(m => m.mp)]].filter(g => g[1].length);
-    let i = 0;
-    grid.innerHTML = groups.map(([title, ms]) => (groups.length > 1 ? `<h3 class="mgroup">${title}</h3>` : '') + ms.map((m) => {
-      const sel = m.id === cardOf(mode);
-      return `<div class="flip${sel ? ' sel' : ''}" data-id="${m.id}" style="animation-delay:${i++ * 0.05}s">
-        <div class="face front">${sel ? '<span class="picked">✓</span>' : ''}<span class="ico">${m.ico}</span><b>${m.name}</b><small>${m.line}</small>${pp(m)}<div class="chips">${chips(m)}</div></div>
-        <div class="face back"><b>${m.name}</b><p>${m.desc}</p><div class="meta"><span>${'🌶️'.repeat(m.stars)}</span><span>👤 ${m.who}</span></div>${pp(m)}<div class="pickit">${sel ? '✓ PICKED' : 'TAP TO PICK'}</div></div>
-      </div>`;
-    }).join('')).join('');
-  }
-  grid.addEventListener('click', (e) => {
-    const c = e.target.closest('.flip'); if (!c) return;
-    const m = MODES.find(m => m.id === c.dataset.id);
-    const ppb = e.target.closest('[data-pp]');
-    if (ppb) {                 // 1 or 2 players: picks the eat-off straight away
-      const was = c.classList.contains('flipped');
-      if (c.dataset.id === 'runpub') { mode = ['runpub1', 'runpub', 'runpub3'][+ppb.dataset.pp - 1]; blip(780 + 110 * +ppb.dataset.pp, 0.08); drawModes(); const nc = $('.flip[data-id="runpub"]', grid); nc.classList.add('chosen'); if (was) nc.classList.add('flipped'); return; }      // (how busy the night is)
-      const imp = c.dataset.id === 'imposter', ro = c.dataset.id === 'roam'; mode = imp ? (ppb.dataset.pp === '2' ? 'imposter2' : 'imposter') : ro ? (ppb.dataset.pp === '2' ? 'roam0' : 'roam') : ppb.dataset.pp === '2' ? (mpOn() ? 'chonkoffr' : 'chonkoff2') : 'chonkoff'; blip(ppb.dataset.pp === '2' ? 990 : 880, 0.08); drawModes();
-      const nc = $(`.flip[data-id="${imp ? 'imposter' : ro ? 'roam' : 'eatoff'}"]`, grid); nc.classList.add('chosen'); if (was) nc.classList.add('flipped');
-      return;
+  // ---------------------------------------------------------------- THE GAME PICKER: one card a game (its variants grouped
+  // under it). Tap a card and it's picked; STEP 2 opens under its row: what it is, and its choices as big buttons (how busy
+  // the pub is, how many players, the bots). The title menu and the pause menu's GAME MODE both use it, the headset's
+  // panel too (it's the same page). Picking only changes classes and text in place: the cards are built once for a place
+  // and never rebuilt by a tap (every card used to vanish and come back, a flash, each time one was picked)
+  const VARIANTS = {
+    runpub: () => ({ q: '🍺 HOW BUSY IS IT?', o: [['runpub1', '🌙', 'QUIET NIGHT', 'Easy: a few regulars'], ['runpub', '🍺', 'FRIDAY NIGHT', 'The normal shift'], ['runpub3', '🔥', 'CUP FINAL', 'Hard: rammed, big tips']] }),
+    eatoff: (room) => room ? { q: '🏅 FOR FUN OR RANKED?', o: [['chonkoff', '👥', 'EVERYONE', 'Just for fun'], ['chonkoffr', '🏅', 'RANKED', 'Your rating goes up or down']] }
+      : { q: '👥 HOW MANY PLAYERS?', o: [['chonkoff', '👤', '1 PLAYER', 'Beat your best'], ['chonkoff2', '👥', '2 PLAYERS', 'Pass the phone']] },
+    imposter: () => ({ q: '🔪 HOW MANY IMPOSTERS?', o: [['imposter', '🔪', '1 IMPOSTER', '3+ players'], ['imposter2', '🔪', '2 IMPOSTERS', '5+ players']] }),
+    roam: () => ({ q: "👀 WHO'S ABOUT?", o: [['roam', '👥', 'WITH THE SQUAD', 'Nobody attacks'], ['roam0', '🧍', 'JUST YOU', 'No NPCs at all']] }),
+  };
+  const BOT_MODES = ['prophunt', 'snd'], BOT_LV = [['easy', '🙂', 'EASY', 'They miss a lot'], ['normal', '😐', 'NORMAL', 'A fair fight'], ['hard', '😈', 'HARD', 'Proper sweaty']];
+  const MODE_AC = { everyone: '#ffd400', runpub: '#ffb050', sweep: '#4fc3ff', bbq: '#8bc34a', date: '#ff4fa3', eatoff: '#c77dff', imposter: '#ff3b3b', boss: '#ff8a3d', prophunt: '#39ff14', snd: '#ff5a3d', roam: '#ffcf7a' };
+  const defVar = (cid) => ({ eatoff: 'chonkoff' })[cid] || cid;
+  const cardsFor = (pl, room) => (PLACE_MODES[pl] || PLACE_MODES.pub).map(id => MODES.find(m => m.id === id)).filter(m => m && (!m.mp || room));
+  // cfg: room(), place(), playing() (the game on now, or null), getMode(), setMode(id), canBots(), bots(), setBots(v),
+  // and for the pause menu go(id) and goLabel(id) (STEP 2's START button)
+  function makePicker(root, cfg) {
+    let key = '', open = null; const last = {};
+    root.classList.add('mpick'); root.innerHTML = '';
+    const step = document.createElement('div'); step.className = 'mp-step'; step.hidden = true;
+    const cards = () => [...root.querySelectorAll('.flip')], card = (cid) => root.querySelector(`.flip[data-id="${cid}"]`);
+    const varOf = (cid) => cardOf(cfg.getMode()) === cid ? cfg.getMode() : last[cid] || defVar(cid);
+    const optRow = (q, opts, cur, attr, dis) => `<div class="mp-row"><div class="mp-q">${q}</div><div class="mp-opts n${opts.length}">${opts.map(([v, ico, nm, hint]) => `<button type="button" ${attr}="${v}" class="${v === cur ? 'on' : ''}"${dis ? ' disabled' : ''}><b>${ico}</b><span>${nm}</span><small>${hint}</small></button>`).join('')}</div></div>`;
+    const chipOf = (cid) => { const V = VARIANTS[cid] && VARIANTS[cid](cfg.room()), o = V && V.o.find(x => x[0] === varOf(cid)); const b = BOT_MODES.includes(cid) && cfg.room() ? BOT_LV.find(x => x[0] === cfg.bots()) : null;
+      return [o ? `${o[1]} ${o[2]}` : '', b ? `🤖 ${b[2]}` : ''].filter(Boolean).join(' · '); };
+    function build() {
+      const room = cfg.room(), ms = cardsFor(cfg.place(), room), groups = [['🍔 SOLO OR TOGETHER', ms.filter(m => !m.mp)], ['🎉 PARTY GAMES · ONLINE', ms.filter(m => m.mp)]].filter(g => g[1].length);
+      const chips = (m) => (m.tag ? `<i class="story">${m.tag}</i>` : '') + (m.mp ? '<i class="mp">🌐 ONLINE</i>' : '') + (m.n ? `<i>👤 ${m.n}</i>` : '') + (m.stars ? `<i>${'🌶️'.repeat(m.stars)}</i>` : '<i>😌 CHILL</i>');
+      root.innerHTML = groups.map(([title, list]) => (groups.length > 1 ? `<h3 class="mgroup">${title}</h3>` : '') + list.map(m => `<div class="flip" role="button" tabindex="0" data-id="${m.id}" style="--ac:${MODE_AC[m.id] || '#ffd400'}">
+          <canvas width="480" height="300" aria-hidden="true"></canvas><span class="tick">✓ PICKED</span><em class="now">▶ PLAYING</em>
+          <b>${m.name}</b><small>${m.line}</small><i class="mc-var"></i><div class="chips">${chips(m)}</div></div>`).join('')).join('');
+      for (const c of cards()) artAdd(c.firstElementChild, 'mode', c.dataset.id, () => c.classList.contains('sel'), () => varOf(c.dataset.id));
+      open = null; step.hidden = true; root.classList.remove('step2');
     }
-    if (!c.classList.contains('flipped')) { $$('.flip.flipped', grid).forEach(f => f !== c && f.classList.remove('flipped')); c.classList.add('flipped'); blip(600, 0.05); return; }
-    mode = m.id === 'runpub' ? (cardOf(mode) === 'runpub' ? mode : 'runpub') : m.id === 'eatoff' ? (mode === 'chonkoff2' || mode === 'chonkoffr' ? mode : 'chonkoff') : m.id === 'imposter' ? (mode === 'imposter2' ? 'imposter2' : 'imposter') : m.id === 'roam' ? (mode === 'roam0' ? 'roam0' : 'roam') : m.id; blip(880, 0.08); drawModes(); $(`.flip[data-id="${m.id}"]`, grid).classList.add('flipped', 'chosen');
-  });
+    function sync() {
+      const cur = cardOf(cfg.getMode()), now = cardOf(cfg.playing() || '');
+      for (const c of cards()) { const id = c.dataset.id, on = id === cur, was = c.classList.contains('sel'); c.classList.toggle('sel', on); c.setAttribute('aria-pressed', on ? 'true' : 'false'); c.classList.toggle('now', id === now);
+        const t = chipOf(id), vi = c.querySelector('.mc-var'); if (vi.textContent !== t) vi.textContent = t; vi.hidden = !t; if (was !== on) artRedraw(c.firstElementChild); }
+      if (open) { for (const b of step.querySelectorAll('[data-v]')) b.classList.toggle('on', b.dataset.v === cfg.getMode()); for (const b of step.querySelectorAll('[data-bot]')) b.classList.toggle('on', b.dataset.bot === cfg.bots());
+        const g = step.querySelector('.mp-go'); if (g && cfg.goLabel) g.textContent = cfg.goLabel(cfg.getMode());
+        const d = step.querySelector('.mp-desc'), dt = modeInfo(cfg.getMode()).desc; if (d.textContent !== dt) d.textContent = dt; }
+      artKick();
+    }
+    function openStep(cid) {
+      const c = card(cid); if (!c) return; open = cid; const m = MODES.find(x => x.id === cid), room = cfg.room(), V = VARIANTS[cid] && VARIANTS[cid](room);
+      const info = modeInfo(cfg.getMode());
+      step.innerHTML = `<div class="mp-shead"><span class="mp-n">STEP 2 · ${m.name}</span><button type="button" class="mp-x" aria-label="Close">✕</button></div><p class="mp-desc">${info.desc}</p>`
+        + (V ? optRow(V.q, V.o, cfg.getMode(), 'data-v') : '')
+        + (BOT_MODES.includes(cid) && room ? optRow('🤖 BOT DIFFICULTY', BOT_LV, cfg.bots(), 'data-bot', !cfg.canBots()) : '')
+        + (cfg.goLabel ? `<button type="button" class="mp-go">${cfg.goLabel(cfg.getMode())}</button>` : '');
+      // (under the picked card's row: after the last card on the same line)
+      let after = c; for (let n = c.nextElementSibling; n && n.classList.contains('flip') && Math.abs(n.offsetTop - c.offsetTop) < 4; n = n.nextElementSibling) after = n;
+      if (after.nextElementSibling !== step) after.after(step);
+      step.style.setProperty('--ac', MODE_AC[cid] || '#ffd400'); step.style.setProperty('--x', `${((c.offsetLeft + c.offsetWidth / 2) / Math.max(1, root.clientWidth) * 100).toFixed(1)}%`);
+      step.hidden = false; root.classList.add('step2'); step.classList.remove('in'); void step.offsetWidth; step.classList.add('in');
+      setTimeout(() => { try { step.scrollIntoView({ block: 'nearest', behavior: 'smooth' }); } catch (e) {} }, 60);
+    }
+    function closeStep() { open = null; step.hidden = true; root.classList.remove('step2'); }
+    function pick(cid, c) {
+      const v = varOf(cid); last[cid] = v; cfg.setMode(v); sync(); artTap(c.firstElementChild); blip(780, 0.07);
+      if (open !== cid) openStep(cid); else step.querySelector('.mp-go') && step.querySelector('.mp-go').focus({ preventScroll: true });
+    }
+    root.addEventListener('click', (e) => {
+      if (step.contains(e.target)) {
+        if (e.target.closest('.mp-x')) { closeStep(); blip(520, 0.05); return; }
+        if (e.target.closest('.mp-go')) { cfg.go && cfg.go(cfg.getMode()); return; }
+        const b = e.target.closest('button'); if (!b || b.disabled) return;
+        if (b.dataset.v) { last[open] = b.dataset.v; cfg.setMode(b.dataset.v); blip(700 + 120 * [...b.parentNode.children].indexOf(b), 0.07); const c = card(open); if (c) artTap(c.firstElementChild); }
+        else if (b.dataset.bot) { cfg.setBots(b.dataset.bot); blip(640 + 110 * BOT_LV.findIndex(x => x[0] === b.dataset.bot), 0.07); }
+        sync(); return;
+      }
+      const c = e.target.closest('.flip'); if (c && root.contains(c)) pick(c.dataset.id, c);
+    });
+    root.addEventListener('keydown', (e) => { const c = e.target.closest('.flip'); if (c && (e.key === 'Enter' || e.key === ' ')) { e.preventDefault(); pick(c.dataset.id, c); } });
+    return {
+      render() { const k = [cfg.place(), cfg.room(), cfg.playing() || ''].join('|'); if (k !== key) { key = k; build(); } sync(); },
+      close: closeStep, get open() { return open; }, root,
+    };
+  }
+  window.__modePick = { make: makePicker, cardOf, cardsFor, VARIANTS };
+
+  // ---------------------------------------------------------------- MODE: the title menu's game picker
+  const menuPick = makePicker($('#mode-grid'), { room: mpOn, place: () => place, playing: () => null, getMode: () => mode, setMode: (id) => { mode = id; },
+    canBots: () => !!(mp.net && mp.net.host), bots: () => (mp.RO ? mp.RO.roomOpts.botDiff : 'normal'),
+    setBots: (v) => { if (!mp.RO || !mp.net || !mp.net.host) return; mp.RO.setOpts({ botDiff: v }); mp.net.send({ t: 'ropts', o: { ...mp.RO.roomOpts }, lock: mp.locked ? 1 : 0 }); } });
+  function drawModes() {
+    const ids = cardsFor(place, mpOn()).map(m => m.id); if (!ids.includes(cardOf(mode))) mode = defVar(ids[0]);
+    menuPick.render();
+  }
 
   // ---------------------------------------------------------------- READY: summary and the countdown
   function drawReady() {
