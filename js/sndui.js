@@ -9,12 +9,13 @@ import { sfx } from './audio.js';
 import { track } from './awards.js';
 import { rr, txt } from './impgames.js';
 import { MapView } from './minimap.js';
-import { HP, GUNS, GUN, PRIMARIES, SIDEARMS, FREE_GUN, gunBars, drawGunArt, PERKS, money, newGun, TEAMS, SDW } from './sndkit.js';
+import { HP, GUNS, GUN, PRIMARIES, SIDEARMS, FREE_GUN, gunBars, drawGunArt, foodGuns, PERKS, money, newGun, TEAMS, SDW } from './sndkit.js';
 
 // (the teams' names, the kill verbs and the multi-kill calls: sndkit.js, food or not)
 const WHY = Object.assign(Object.create(null), { wiped: '💀', boom: '💥', defused: '🔧', time: '⏱️' });
 const fmt = (s) => { s = Math.max(0, Math.ceil(s)); return Math.floor(s / 60) + ':' + String(s % 60).padStart(2, '0'); };
 const esc = (t) => String(t).replace(/[<>&"]/g, (c) => ({ '<': '&lt;', '>': '&gt;', '&': '&amp;', '"': '&quot;' }[c]));
+const CARD_ART = new Map();      // (the shop cards' gun pictures, by look and gun)
 const pic = (c) => `./assets/portraits/${esc(String(c || 'ronnie').replace(/[^a-z0-9_]/gi, ''))}.webp`;
 const nm = (f) => esc(String(f.name || '').replace(/^🤖 /, ''));
 const SHOP_ORDER = [...PRIMARIES, ...SIDEARMS];
@@ -235,7 +236,10 @@ export const UI = {
     el.className = 'on st-types';
     el.querySelectorAll('.tile').forEach(b => b.addEventListener('click', (e) => { e.stopPropagation(); this.shopType(b.dataset.t); }));
     el.querySelector('.tb').addEventListener('click', (e) => { e.stopPropagation(); this.shopType(null); });
-    el.querySelectorAll('.card canvas').forEach((c) => { const g = c.getContext('2d'); drawGunArt(g, c.closest('.card').dataset.g, 6, 4, 288, 102); });
+    // (each card's picture drawn once and its canvas put back in the new card every round: twelve new canvases, each
+    // with its own drawing context, every time the shop opened was a freeze between rounds on a phone)
+    el.querySelectorAll('.card canvas').forEach((c) => { const k = (foodGuns() ? 'f' : 'r') + c.closest('.card').dataset.g; let a = CARD_ART.get(k);
+      if (!a) { a = c; drawGunArt(c.getContext('2d'), c.closest('.card').dataset.g, 6, 4, 288, 102); CARD_ART.set(k, a); } else c.replaceWith(a); });
     el.querySelectorAll('.card').forEach(b => b.addEventListener('click', (e) => { e.stopPropagation(); this.showDetail(b.dataset.g); }));
     el.querySelector('.go').addEventListener('click', (e) => { e.stopPropagation(); this.my.picked = true; sfx('tap', null, 0.5); this.closePicker(); });
     el.querySelector('.dv .back').addEventListener('click', (e) => { e.stopPropagation(); this.showDetail(null); });

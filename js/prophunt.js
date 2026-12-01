@@ -222,8 +222,10 @@ export class PropHunt {
   // the host's game lays the decoys out (fresh each round): spots by a wall or a counter, spread about, none at the start
   hostLayout() {
     const room = this.g.room, nav = room.nav, out = []; if (!nav) return out;
-    const cells = [], st = room.start || { x: 0, z: 0 };
-    for (let k = 0; k < nav.free.length; k++) { if (!nav.free[k]) continue; const i = k % nav.nx, j = Math.floor(k / nav.nx); let edge = false;
+    const st = room.start || { x: 0, z: 0 };
+    // (the spots by a wall never change on a map: looked for once, not every round, when going over the whole map froze the round's start)
+    const cells = this.edgeCells || (this.edgeCells = []);
+    if (!cells.length) for (let k = 0; k < nav.free.length; k++) { if (!nav.free[k]) continue; const i = k % nav.nx, j = Math.floor(k / nav.nx); let edge = false;
       for (let dj = -1; dj <= 1 && !edge; dj++) for (let di = -1; di <= 1; di++) { const ii = i + di, jj = j + dj; if (ii < 0 || jj < 0 || ii >= nav.nx || jj >= nav.nz || !nav.free[jj * nav.nx + ii]) { edge = true; break; } }
       if (!edge) continue; const c = nav.center(k); if (Math.hypot(c.x - st.x, c.y - st.z) < 2.5) continue; cells.push(c); }
     const area = nav.free.reduce((a, b) => a + b, 0) * nav.cell * nav.cell, per = Math.max(3, Math.min(CAP - 2, Math.round(area / 110))), taken = [];
