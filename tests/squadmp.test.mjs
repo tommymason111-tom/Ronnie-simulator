@@ -51,7 +51,7 @@ export default async function () {
     await ev(G, () => { document.getElementById('menu-btn').click(); }); await sleep(300);
     const gm = await ev(G, () => { const b = document.getElementById('pause-mode'); return !!(b && b.offsetParent); });
     C.ok(gm, 'the guest has no GAME MODE button');
-    await ev(G, () => { document.getElementById('pause-mode').click(); const o = [...document.querySelectorAll('#pause-mode-list .mode-opt')].find(b => !b.classList.contains('cur')); o && o.click(); }); await sleep(2500);
+    await ev(G, () => { document.getElementById('pause-mode').click(); const o = [...document.querySelectorAll('#pause-mode-list .flip')].find(b => !b.classList.contains('now')); o && o.click(); const g = document.querySelector('#pause-mode-list .mp-go'); g && g.click(); }); await sleep(2500);
     const got2 = await ev(H, () => [...document.querySelectorAll('#chat-log *, #chat-box *')].map(e => e.textContent).join(' | '));
     C.ok(/Can we play/i.test(got2), `the host never heard the guest ask for a game: ${got2.slice(0, 200)}`);
     // the host's phone goes to another app for a moment: hosting goes to BETH while they're away, and comes back

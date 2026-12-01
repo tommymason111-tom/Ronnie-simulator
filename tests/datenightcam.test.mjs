@@ -119,16 +119,16 @@ export default async function () {
       await p.evaluate(() => document.querySelector('#pick-solo').click()); await sleep(500);
       await p.evaluate(() => { document.querySelector('.scene[data-id="restaurant"]').click(); document.querySelector('.screen[data-s="place"] .bigbtn').click(); }); await sleep(800);
       await p.evaluate(fs.readFileSync(new URL('./lib/textcheck.js', import.meta.url), 'utf8'));
-      const front = await p.evaluate(() => { const f = document.querySelector('.flip[data-id="date"]'); return f && f.querySelector('.front').textContent; });
+      const front = await p.evaluate(() => { const f = document.querySelector('.flip[data-id="date"]'); return f && f.textContent; });
       C.ok(/STORY MODE/.test(front || ''), `the Date Night card doesn't say STORY MODE: ${front}`);
-      const probs = async (when) => { const pr = (await p.evaluate(() => window.__textCheck())).filter(o => /flip|mode/.test(o.where || '') || /STORY|Ronnie's on a diet|DATE NIGHT/.test(o.text || ''));
+      const probs = async (when) => { const pr = (await p.evaluate(() => window.__textCheck())).filter(o => /flip|mode|mp-/.test(o.where || '') || /STORY|Ronnie's on a diet|DATE NIGHT/.test(o.text || ''));
         C.ok(!pr.length, `menu (${when}): ${pr.slice(0, 3).map(o => `${o.kind}: "${o.text}" (${o.where})`).join('; ')}`); };
       await probs('the card');
       await p.evaluate(() => document.querySelector('.flip[data-id="date"]').click()); await sleep(900);
-      const back = await p.evaluate(() => { const f = document.querySelector('.flip[data-id="date"]'), r = f.getBoundingClientRect(), bk = f.querySelector('.back'), q = bk.getBoundingClientRect(); return { text: bk.textContent, flipped: f.classList.contains('flipped'), r: [r.left, r.right], over: bk.scrollHeight > bk.clientHeight + 2, W: innerWidth }; });
-      C.ok(/STORY MODE/.test(back.text) && /film by film/.test(back.text), `the Date Night card's back doesn't read as a story: ${back.text}`);
+      const back = await p.evaluate(() => { const bk = document.querySelector('#mode-grid .mp-step'), r = bk.getBoundingClientRect(); return { text: bk.textContent, r: [r.left, r.right], over: bk.scrollWidth > bk.clientWidth + 2, W: innerWidth }; });
+      C.ok(/STORY MODE/.test(back.text) && /film by film/.test(back.text), `the Date Night card's STEP 2 doesn't read as a story: ${back.text}`);
       C.ok(back.r[0] >= 0 && back.r[1] <= back.W + 1 && !back.over, `the Date Night card doesn't fit the phone: ${JSON.stringify(back)}`);
-      await probs('flipped');
+      await probs('step 2');
       C.ok(!p.errors.length, 'menu: page errors: ' + [...new Set(p.errors)].slice(0, 4).join(' | '));
       await p.context().close();
     }
