@@ -372,7 +372,7 @@ export class MPSync {
     const P = this.player; sfx('splat', P.head, 1);
     this.words.show(m.veg ? 'BLEURGH!' : 'SPLAT!', P.head.clone().addScaledVector(P.fwd, 0.6), m.veg ? '#7cff6a' : '#ff9a36', 0.14, 1);
     P.rig.position.x += (m.v[0] || 0) * 0.03; P.rig.position.z += (m.v[1] || 0) * 0.03;
-    juice.flash(m.veg ? 0x5ad45a : 0xff8a1e, 0.4, 0.35, 'hitby'); juice.shake(0.45, 'hitby');      // (it hit YOU: a splat of colour over the view, a jolt)
+    juice.flash(m.veg ? 0x5ad45a : 0xff8a1e, 0.45, 0.5, 'hitby'); juice.shake(0.45, 'hitby');      // (it hit YOU: a splat of colour over the view, a jolt)
   }
   // VR: a fast swing into someone's head or body; phone: a tap on them (see main.js) — you can't grab or throw players
   punches() {
@@ -399,7 +399,7 @@ export class MPSync {
     if (m.target && m.target !== this.net.id) { this.knockAvatar(this.net.players.get(m.target), v, m.s || 3, m.at && new THREE.Vector3(...m.at)); return; }
     const P = this.player, s = m.s || 3, d = { x: m.v[0] || 0, z: m.v[1] || 0 };
     sfx('punch', P.head, 1); track('ouch'); this.words.show('OOF!', P.head.clone().addScaledVector(P.fwd, 0.5), '#ff5a36', 0.16, 1);
-    if (s > 3.2) juice.knock('punched'); else { juice.flash(0xff3030, 0.35, 0.3, 'punched'); juice.shake(0.6, 'punched'); }
+    if (s > 3.2) juice.knock('punched'); else { juice.flash(0xff3030, 0.45, 0.5, 'punched'); juice.shake(0.6, 'punched'); }
     if (s > 3.2 && P.knockDown) P.knockDown(d, 2.4);
     else { const l = Math.hypot(d.x, d.z) || 1; P.rig.position.x += d.x / l * 0.25; P.rig.position.z += d.z / l * 0.25; P.effect && P.effect('dizzy', 1.2); }
   }

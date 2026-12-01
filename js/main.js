@@ -512,11 +512,11 @@ function stageUp() {
   player.setBelly(st.belly);
   setPitchScale(1 / Math.pow(st.scale, 0.8));
   sfx('bwoomp', null, 1); sfx('stageup', null, 1);      // (its own sound: the fanfare is a game starting)
-  player.wristKick(0.6); G.meterFlash = 1;
+  player.wristKick(0.45); G.meterFlash = 1;
   showBanner(`STAGE ${G.stage + 1}`, stageNameOf(G.stage).toUpperCase()); bannerSlam = true;      // (the name slams in: below)
   // the big moment: a beat of slow-mo, the belly bounces (squash and stretch), the meter bursts, a golden blink
   juice.slow(0.5, 0.3, 'stageup'); player.bellyVel = (player.bellyVel || 0) + 3; juice.flash(0xffe066, 0.3, 0.5, 'stageup');
-  if (player.wrist) juice.pop(player.wrist.getWorldPosition(new THREE.Vector3()), 'meter', [0xffd400, 0x39ff14, 0xffffff], 40);
+  if (player.wrist) juice.pop(player.wrist.getWorldPosition(new THREE.Vector3()), 'meter', [0xffd400, 0x39ff14, 0xffffff], 40, false);
   player.hands.forEach(h => h.pulse(1, 300));
   tommy.say(stageLine(G.stage + 1), 5);      // (dialogue.js: in Run the Pub it's about the stock he's drunk)
 }
@@ -1624,7 +1624,7 @@ function frame(simDt) {
 }
   G.wristT -= dt;
   if (director.running && director.mode !== 'classic' && Math.floor(director.timeLeft) !== G.lastHudSec) { G.lastHudSec = Math.floor(director.timeLeft); G.wristDirty = true;
-    if (G.lastHudSec < 5 && director.timeLeft > 0) juice.flash(0xff3030, 0.1, 0.35, 'tick'); }      // (the last five seconds: a red blink each one, with the sound off too)
+    if (G.lastHudSec < 5 && director.timeLeft > 0) juice.flash(0xff3030, 0.2, 0.45, 'tick'); }      // (the last five seconds: a red blink each one, with the sound off too)
   // the last 30 seconds: the music and the sounds speed up (audio.js setRush), the clock pulses (hudExtras)
   { const rush = director.running && director.mode !== 'classic' && director.timeLeft > 0 && director.timeLeft <= 30; if (rush !== !!G.rush) { G.rush = rush; setRush(rush ? 1.08 : 1); try { music.el.playbackRate = rush ? 1.08 : 1; } catch (e) {} } }
   // the counters roll up to their new values (the Chonk, Run the Pub's takings), ticking as they go

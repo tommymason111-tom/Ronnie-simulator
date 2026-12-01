@@ -59,7 +59,7 @@ export const juice = {
   // a squad attack lands: knocked silly (stars round your head, a red blink, a jolt), then bounced back up
   knock(why) {
     if (!g) return;
-    this.flash(0xff3030, 0.4, 0.35, why); this.shake(0.7, why);
+    this.flash(0xff3030, 0.45, 0.5, why); this.shake(0.7, why);
     try { g.fx && g.fx.dizzyStars(1.3); } catch (e) {}
     note('stars', why);
   },
