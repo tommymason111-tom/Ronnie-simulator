@@ -16,6 +16,7 @@ import { emoteInfo } from './emotes.js';
 import { voiceLine } from './voices.js';
 import { track } from './awards.js';
 import { roomNum } from './roomopts.js';
+import { juice } from './juice.js';
 
 const TYPES = Object.keys(FOODS);
 const SNAP_HZ = 20;             // (the host's word on everything, 20 times a second: only what's changed, the whole lot once a second)
@@ -223,7 +224,7 @@ export class MPSync {
       if (!full && it.remoteOwner) continue;      // (someone else has it: they're telling everyone where it is)
       it.netSent = true;
       const r = it.obj.quaternion, s = it.obj.scale.x;
-      its.push([it.nid, TYPES.indexOf(it.type), it.variant || 0, q3(it.pos.x), q3(it.pos.y), q3(it.pos.z), q2(r.x), q2(r.y), q2(r.z), q2(r.w), q2(s), it.empty ? 1 : 0, it.heldBy ? (it.heldBy.remote || 'h') : 0]);
+      its.push([it.nid, TYPES.indexOf(it.type), it.variant || 0, q3(it.pos.x), q3(it.pos.y), q3(it.pos.z), q2(r.x), q2(r.y), q2(r.z), q2(r.w), q2(s), it.empty ? 1 : 0, it.heldBy ? (it.heldBy.remote || 'h') : 0, it.bitesLeft]);      // (bites left: everyone sees the bites out of it)
     }
     this.net.send({ t: 'snap', c: chars, i: its, full: full ? 1 : 0 });
     if ((this.dirT -= 1 / SNAP_HZ) <= 0) { this.dirT = 0.5; const d = this.director; this.net.send({ t: 'dir', mode: d.fullMode || d.mode, left: d.timeLeft, hud: d.hud(), running: d.running }); }
@@ -241,7 +242,7 @@ export class MPSync {
   }
   on_throw(m) { if (!this.host) return; const it = this.byNid.get(m.nid); this.remoteHolds.delete(m.nid); if (!it) return;
     it.heldBy = null; it.resting = false; it.pos.set(...m.p); it.prev.copy(it.pos); it.vel.set(...m.v); it.thrownByPlayer = true; it.thrower = m.f; it.spin.set(Math.random() * 10, Math.random() * 10, Math.random() * 10); it.netSent = false; }
-  on_bite(m) { if (!this.host) return; const it = this.byNid.get(m.nid); if (it) { it.bitesLeft = m.left; it.empty = !!m.empty; it.netSent = false; } }
+  on_bite(m) { if (!this.host) return; const it = this.byNid.get(m.nid); if (it && typeof m.left === 'number' && m.left < it.bitesLeft) { it.setBites(m.left); it.obj.scale.setScalar(it.eatScale); } if (it) { it.empty = !!m.empty; it.netSent = false; } }
   on_gone(m) { if (!this.host) return; const it = this.byNid.get(m.nid); if (it && !it.dead) { it.dropNoTell = true; this.items.remove(it); } }
   on_wake(m) { if (!this.host || !this.room.dormant) return; const e = this.room.dormant.entries[m.i]; if (e && !e.woken) this.room.dormant.wake(this.items, e); }
 
@@ -310,10 +311,11 @@ export class MPSync {
     // the food
     const listed = new Set();
     for (const r of m.i) {
-      const [nid, ti, v, x, y, z, qx, qy, qz, qw, s, empty, held] = r; listed.add(nid);
+      const [nid, ti, v, x, y, z, qx, qy, qz, qw, s, empty, held, bl] = r; listed.add(nid);
       if (this.dead.has(nid)) continue;
       let it = this.byNid.get(nid);
       if (!it || it.dead) { this.mirroring = true; try { it = this.items.spawn(TYPES[ti], new THREE.Vector3(x, y, z), null, v); } finally { this.mirroring = false; } it.netMirror = true; it.nid = nid; this.byNid.set(nid, it); it.obj.quaternion.set(qx, qy, qz, qw); it.resting = true; it.spawnScale = 1; }
+      if (typeof bl === 'number' && bl < it.bitesLeft) it.setBites(bl);      // (someone's had a bite: only ever fewer, so a late snapshot never puts one back)
       if (this.heldLocally(it) || it.ownedHere || (it.ownerId && performance.now() - (it.ownSeen || 0) < 600)) continue;      // (mine, or someone else's who's telling us where it is)
       it.netT = { p: new THREE.Vector3(x, y, z), q: new THREE.Quaternion(qx, qy, qz, qw), s };
       it.empty = !!empty; it.netHeldBy = held;
@@ -370,6 +372,7 @@ export class MPSync {
     const P = this.player; sfx('splat', P.head, 1);
     this.words.show(m.veg ? 'BLEURGH!' : 'SPLAT!', P.head.clone().addScaledVector(P.fwd, 0.6), m.veg ? '#7cff6a' : '#ff9a36', 0.14, 1);
     P.rig.position.x += (m.v[0] || 0) * 0.03; P.rig.position.z += (m.v[1] || 0) * 0.03;
+    juice.flash(m.veg ? 0x5ad45a : 0xff8a1e, 0.45, 0.5, 'hitby'); juice.shake(0.45, 'hitby');      // (it hit YOU: a splat of colour over the view, a jolt)
   }
   // VR: a fast swing into someone's head or body; phone: a tap on them (see main.js) — you can't grab or throw players
   punches() {
@@ -396,6 +399,7 @@ export class MPSync {
     if (m.target && m.target !== this.net.id) { this.knockAvatar(this.net.players.get(m.target), v, m.s || 3, m.at && new THREE.Vector3(...m.at)); return; }
     const P = this.player, s = m.s || 3, d = { x: m.v[0] || 0, z: m.v[1] || 0 };
     sfx('punch', P.head, 1); track('ouch'); this.words.show('OOF!', P.head.clone().addScaledVector(P.fwd, 0.5), '#ff5a36', 0.16, 1);
+    if (s > 3.2) juice.knock('punched'); else { juice.flash(0xff3030, 0.45, 0.5, 'punched'); juice.shake(0.6, 'punched'); }
     if (s > 3.2 && P.knockDown) P.knockDown(d, 2.4);
     else { const l = Math.hypot(d.x, d.z) || 1; P.rig.position.x += d.x / l * 0.25; P.rig.position.z += d.z / l * 0.25; P.effect && P.effect('dizzy', 1.2); }
   }

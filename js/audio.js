@@ -75,6 +75,8 @@ function unlockIOS() {
 }
 
 export function setPitchScale(s) { pitchScale = s; }
+// the last 30 seconds of a game: every sound a touch higher and quicker (main.js; 1 = normal)
+let rushK = 1; export function setRush(k) { rushK = k || 1; }
 // HUSH: while a full-screen cut scene plays on your own (Ben's trip to Turkey), the world behind it goes quiet: nobody
 // talking, no footsteps, no background noise, the speakers' song turned right down. Sounds with no place in the world
 // (the cut scene's own: the plane taking off) still play
@@ -614,6 +616,8 @@ const SOUNDS = {
   boss_warn(d, t) { for (let i = 0; i < 2; i++) tone(d, t + i * 0.16, 'square', 660, 660, 0.1, 0.18, 0.003); tone(d, t + 0.32, 'square', 440, 440, 0.18, 0.18, 0.003); },      // a move's coming: a short warning blip
   boss_throw(d, t) { tone(d, t, 'sawtooth', 140, 90, 0.35, 0.18, 0.05); const n = noise(d, t + 0.15, 0.45, 'bandpass', 500, 2, 0.8, 0.05); n.frequency.exponentialRampToValueAtTime(150, t + 0.6); },      // a giant heave and something huge flying
   boss_food_land(d, t) { noise(d, t, 0.45, 'lowpass', 900, 0.8, 0.9, 0.003); tone(d, t, 'sine', 80, 40, 0.35, 0.8, 0.003); for (let i = 0; i < 6; i++) noise(d, t + 0.08 + Math.random() * 0.3, 0.05, 'bandpass', 1200 + Math.random() * 1500, 3, 0.25, 0.002); },      // giant food landing: a huge squelch with bits spraying
+  throw_ding(d, t) { bell(d, t, 2349, 0.3, 0.32); bell(d, t + 0.045, 3520, 0.22, 0.2); noise(d, t, 0.05, 'bandpass', 1800, 2, 0.25, 0.001); },      // your throw connects: a bright two-note ding over the splat
+  combo_fire(d, t) { const f = noise(d, t, 0.32, 'bandpass', 500, 3, 0.55, 0.01); f.frequency.exponentialRampToValueAtTime(4200, t + 0.3); tone(d, t, 'sawtooth', 220, 880, 0.3, 0.16, 0.01); tone(d, t + 0.28, 'square', 1175, 1175, 0.07, 0.14, 0.002); tone(d, t + 0.34, 'square', 1568, 1568, 0.12, 0.14, 0.002); },      // the bites hit FIRE: a rising whoosh and a two-note blast
   crit(d, t) { tone(d, t, 'square', 880, 1760, 0.08, 0.2, 0.002); bell(d, t + 0.06, 2637, 0.5, 0.25); noise(d, t, 0.08, 'highpass', 4000, 0.7, 0.4, 0.001); },      // a critical hit (head, weak spot): a bright crack and a ting
   blocked(d, t) { tone(d, t, 'triangle', 300, 300, 0.25, 0.3, 0.002); tone(d, t, 'triangle', 452, 452, 0.25, 0.2, 0.002); click(d, t, 2200, 0.4); },      // bouncing off the boss's shield: a hollow clonk
   heart_up(d, t) { [784, 988, 1319].forEach((f, i) => tone(d, t + i * 0.07, 'sine', f, f * 1.01, 0.22, 0.22, 0.004)); },      // a heart back: a quick sweet rising arpeggio
@@ -760,7 +764,7 @@ export function sfx(name, pos = null, vol = 1) {
   if (!SOUNDS[name]) return;
   // (a busy moment can fire dozens at once: the same sound more than 6 times in a quarter second is just noise)
   const now = ctx.currentTime, h = (_recent[name] = (_recent[name] || []).filter(x => now - x < 0.25)); if (h.length >= 6) return; h.push(now);
-  const t = now + 0.005, o = out(pos, vol); _endT = t; _pv = NOVARY.has(name) ? 1 : 0.92 + Math.random() * 0.16;
+  const t = now + 0.005, o = out(pos, vol); _endT = t; _pv = (NOVARY.has(name) ? 1 : 0.92 + Math.random() * 0.16) * rushK;
   try { SOUNDS[name](o, t); } finally { _pv = 1; release(o); }
 }
 const _recent = {};
@@ -769,7 +773,7 @@ const _recent = {};
 export const SOUND_NAMES = Object.keys(SOUNDS);
 export const hasSound = (name) => !!(SOUNDS[name] || SOUNDS[ALIAS[name]]);
 export const SOUND_GROUPS = [
-  ['GAME & STINGS', ['combo', 'stageup', 'meterpop', 'countdown', 'go', 'gamestart', 'timeup', 'award', 'drumroll', 'victory', 'loadwhoosh', 'airhorn', 'whistle_ref', 'fanfare', 'sadviolin', 'trumpet', 'bwoomp', 'powerup', 'powerdown']],
+  ['GAME & STINGS', ['combo', 'combo_fire', 'throw_ding', 'stageup', 'meterpop', 'countdown', 'go', 'gamestart', 'timeup', 'award', 'drumroll', 'victory', 'loadwhoosh', 'airhorn', 'whistle_ref', 'fanfare', 'sadviolin', 'trumpet', 'bwoomp', 'powerup', 'powerdown']],
   ['BOSS FIGHT', ['slam', 'roar', 'rumble', 'boss_win', 'defeat', 'boss_step', 'boss_stagger', 'boss_hitme', 'boss_charge', 'boss_summon', 'fight_bell', 'boss_warn', 'boss_throw', 'boss_food_land', 'crit', 'blocked', 'heart_up']],
   ['SEARCH & DESTROY', ['sd_pistol', 'sd_shotgun', 'sd_sniper', 'sd_smg', 'sd_rifle', 'sd_lmg', 'sd_spinup', 'sd_empty', 'sd_reload', 'sd_rack', 'sd_scope', 'sd_hitmark', 'sd_headshot', 'sd_kill', 'sd_hurt', 'sd_dead', 'sd_down', 'sd_heal', 'sd_armour', 'sd_ammo', 'sd_perk', 'sd_pickup', 'sd_planting', 'sd_defusing', 'sd_planted', 'sd_defused', 'sd_beep', 'sd_boom', 'sd_go', 'sd_round', 'sd_win', 'sd_lose', 'sd_heartbeat', 'sd_mpistol', 'sd_magnum', 'sd_dmr', 'sd_magout', 'sd_magin', 'sd_shell', 'sd_pump', 'sd_bolt', 'sd_swap', 'sd_mode', 'sd_buy', 'sd_nocash', 'sd_grab', 'sd_tick', 'sd_multi', 'sd_mvp', 'sd_impact', 'sd_casing', 'sd_step', 'sd_glass', 'sd_egg', 'sd_eggboom', 'sd_flame', 'sd_xbow', 'sd_thunk', 'sd_rl_ketchup', 'sd_rl_brown', 'sd_rl_mustard', 'sd_rl_cheese', 'sd_rl_beans', 'sd_rl_monstor', 'sd_rl_baguette', 'sd_rl_sausage', 'sd_rl_gravy', 'sd_rl_scotch', 'sd_rl_flamer', 'sd_rl_xbow', 'sd_dry_ketchup', 'sd_dry_brown', 'sd_dry_mustard', 'sd_dry_cheese', 'sd_dry_beans', 'sd_dry_monstor', 'sd_dry_baguette', 'sd_dry_sausage', 'sd_dry_gravy', 'sd_dry_scotch', 'sd_dry_flamer', 'sd_dry_xbow']],
   ['LOBBY & CHAT', ['ready', 'join', 'leave', 'kick', 'mic_on', 'mic_off', 'tap', 'toggle', 'notify', 'error', 'tick', 'beep']],
@@ -822,7 +826,7 @@ export function startLocoMusic(seconds) {
   duckAmbience(true);
   musicGain.gain.cancelScheduledValues(ctx.currentTime);
   musicGain.gain.setValueAtTime(0.5, ctx.currentTime);
-  const beat = 0.18;
+  const beat = 0.18 / rushK;
   let t = ctx.currentTime + 0.05;
   const end = t + seconds;
   const schedule = () => {

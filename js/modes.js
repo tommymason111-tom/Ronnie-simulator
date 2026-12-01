@@ -30,6 +30,7 @@ import { devicePid } from './net.js';
 import { DateNight } from './datenight.js';      // (DATE NIGHT: the films and their games)
 import { ronnie } from './ronnie.js';      // (Ronnie's own lines)
 import { narrator } from './narrator.js';      // (the narrator reads the attack cards out)
+import { juice } from './juice.js';
 const _glowP = new THREE.Vector3();
 
 export const MODES = {
@@ -543,6 +544,7 @@ export class Director {
     this.lastHit = { who, key, t: now };
     if (who.ball) { who.ball = null; if (who.ballMesh) who.ballMesh.visible = false; }      // (Tommy's ball, still on its way: it's done its job)
     sfx(A.sfx || 'thud', null, 1); track('ouch');
+    if (key !== 'bbq') juice.knock('attack:' + key);      // (it lands: stars, a red blink, a jolt; juice.js. Ian's barbecue lands later, as food)
     const tint = (color, t, op = 0.3) => { G.fxTint = color; G.fxTintT = t; G.fxTintOp = op; };
     const away = { x: P.head.x - who.pos.x, z: P.head.z - who.pos.z };
     const P3 = (x, y, z) => new THREE.Vector3(x, y, z);

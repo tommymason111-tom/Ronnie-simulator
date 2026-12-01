@@ -8,6 +8,7 @@ import * as THREE from 'three';
 import { track } from './awards.js';
 import { ronnie } from './ronnie.js';
 import { narrator } from './narrator.js';
+import { juice } from './juice.js';
 
 // what the narrator says for one (tools/narrator_lines.mjs makes the same text)
 export const narratorPower = (P) => P.name.charAt(0) + P.name.slice(1).toLowerCase() + '! ' + P.line.charAt(0) + P.line.slice(1).toLowerCase();
@@ -55,7 +56,7 @@ export class PowerUps {
   }
   get mpOn() { return this.mp && this.mp.on; }
   // everything off (a new game)
-  reset() { for (const o of this.orbs) this.scene.remove(o.obj); this.orbs = []; this.active = {}; this.endSuck(); this.nextT = 18; if (this.player) this.player.puSpeed = 1; if (this.vortex) this.vortex.visible = false; this.drawHud(); }
+  reset() { this.reelEnd(false); for (const o of this.orbs) this.scene.remove(o.obj); this.orbs = []; this.active = {}; this.endSuck(); this.nextT = 18; if (this.player) this.player.puSpeed = 1; if (this.vortex) this.vortex.visible = false; this.drawHud(); }
   mul() { return this.active.double > 0 ? 2 : 1; }
 
   // ---------------- orbs ----------------
@@ -75,9 +76,43 @@ export class PowerUps {
   drop(o, poof) { this.scene.remove(o.obj); this.orbs.splice(this.orbs.indexOf(o), 1); }
 
   take(o) {
-    const P = POWERUPS[o.k]; if (!o.dev) { this.drop(o); if (this.mpOn) this.net.send({ t: 'pug', id: o.id }); }
+    if (!o.dev) { this.drop(o); if (this.mpOn) this.net.send({ t: 'pug', id: o.id }); }
+    // THE REEL: the orb's gone, and a fruit-machine reel spins through the power-ups before it lands on yours (tap it to
+    // stop it early). Developer mode's give() lands straight away
+    if (o.dev) { this.land(o); return; }
+    this.reelEnd(true); this.reel = { o, t: 0, next: 0, i: Math.floor(Math.random() * KINDS.length), gap: 0.055 }; this.reelEl().hidden = false;
+    this.sfx('powerup', null, 0.6); juice.pop(null, 'reel');
+  }
+  // the reel at the top of the screen (a phone or a computer: tap it to stop); in a headset its icon pops up in front of you
+  reelEl() {
+    if (this.rEl) return this.rEl;
+    const e = this.rEl = document.createElement('div'); e.id = 'pu-reel'; e.hidden = true;
+    Object.assign(e.style, { position: 'fixed', top: '96px', left: '50%', transform: 'translateX(-50%)', zIndex: 41, display: 'flex', alignItems: 'center', gap: '8px', padding: '6px 14px 6px 8px', background: 'rgba(0,0,0,.78)', border: '3px solid #ffd400', borderRadius: '16px', color: '#fff', fontFamily: 'Arial, sans-serif', fontWeight: 900, fontSize: '14px', pointerEvents: 'auto', touchAction: 'none', boxShadow: '0 0 18px rgba(255,212,0,.6)' });
+    e.innerHTML = '<b style="display:inline-block;width:44px;height:44px;line-height:44px;text-align:center;font-size:30px;background:#222;border-radius:10px;overflow:hidden"></b><span></span>';
+    e.addEventListener('pointerdown', (ev) => { ev.preventDefault(); ev.stopPropagation(); this.reelStop(); });
+    document.body.appendChild(e); return e;
+  }
+  reelShow(k, done) {
+    const P = POWERUPS[k], e = this.reelEl(); e.firstChild.textContent = P.icon; e.style.borderColor = P.css; e.lastChild.textContent = done ? P.name + '!' : 'TAP TO STOP'; e.lastChild.style.color = done ? P.css : '#ccc';
+    e.firstChild.style.transform = 'scale(' + (done ? 1.25 : 1) + ')';
+    if (juice.vr) this.words.show(P.icon, this.player.head.clone().addScaledVector(this.player.fwd, 0.8).add({ x: 0, y: 0.2, z: 0 }), P.css, 0.1, 0.25, 'reel');
+  }
+  reelStop() { const r = this.reel; if (r && !r.landing) { r.landing = true; r.next = 0; r.gap = 0.3; } }
+  reelStep(dt) {
+    const r = this.reel; if (!r) return; r.t += dt; r.next -= dt;
+    if (r.done) { if (r.t > r.done) this.reelEnd(false); return; }
+    if (r.next > 0) return;
+    if (r.landing || r.t > 1.4) { r.done = r.t + 0.9; this.reelShow(r.o.k, true); this.sfx('reel_stop', null, 0.8); this.land(r.o); return; }
+    r.i = (r.i + 1) % KINDS.length; if (KINDS[r.i] === r.o.k && r.t > 1.1) r.i = (r.i + 1) % KINDS.length;      // (never lands early by chance)
+    this.reelShow(KINDS[r.i], false); this.sfx('tick', null, 0.3); r.gap *= 1.16; r.next = r.gap;
+  }
+  // (land: whatever's still spinning lands now, so a second orb never loses the first)
+  reelEnd(land) { const r = this.reel; if (!r) return; this.reel = null; if (land && !r.done) this.land(r.o); if (this.rEl) this.rEl.hidden = true; }
+  land(o) {
+    const P = POWERUPS[o.k];
     this.sfx('powerup', null, 1); if (!o.dev) track('powers');
     const at = this.player.head.clone().addScaledVector(this.player.fwd, 0.8 * this.player.scale);
+    juice.pop(at, 'powerup', [POWERUPS[o.k].col, 0xffffff, 0xffd400], 26);
     this.words.show(`${P.icon} ${P.name}!`, at.clone().add({ x: 0, y: 0.12, z: 0 }), P.css, 0.13 * this.player.scale, 1.6);
     setTimeout(() => this.words.show(P.line, at, '#ffffff', 0.08 * this.player.scale, 1.2), 450);
     this.player.hands && this.player.hands.forEach(h => h.pulse && h.pulse(0.8, 160));
@@ -149,7 +184,10 @@ export class PowerUps {
       if (o.age > 45) { this.drop(o); continue; }
       if (Math.hypot(head.x - g.position.x, head.z - g.position.z) < reach && head.y > g.position.y - 1.6) this.take(o);
     }
-    for (const k in this.active) { this.active[k] -= dt; if (this.active[k] <= 0) { delete this.active[k]; if (k === 'hoover') this.endSuck(); this.sfx('powerdown', null, 0.5); } }
+    this.reelStep(dt);
+    for (const k in this.active) { this.active[k] -= dt; if (this.active[k] <= 0) { delete this.active[k]; if (k === 'hoover') this.endSuck(); this.sfx('powerdown', null, 0.5);
+      // (it's worn off: say so, with a dull blink, so it reads with the sound off)
+      this.words.show(`${POWERUPS[k].name} OVER`, P.head.clone().addScaledVector(P.fwd, 0.8 * P.scale).add({ x: 0, y: 0.1, z: 0 }), '#9e9e9e', 0.09 * P.scale, 1.2); juice.flash(0x607d8b, 0.18, 0.4, 'powerdown'); } }
     if (this.active.hoover > 0) this.hoover(dt); else if (this.vortex) this.vortex.visible = false;
     this.pull(dt);
     P.puSpeed = this.active.speed > 0 ? 1.8 : 1;
