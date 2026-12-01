@@ -11,7 +11,7 @@ import { Player } from './player.js';
 import { Tommy } from './tommy.js';
 import { stageLine } from './dialogue.js';
 import { AttackFX } from './attackfx.js';
-import { initAudio, sfx, setListener, setPitchScale, startLocoMusic, stopLocoMusic, setAmbience, setMuted, setHush } from './audio.js';
+import { initAudio, sfx, setListener, setPitchScale, startLocoMusic, stopLocoMusic, setAmbience, setMuted, setHush, setRush } from './audio.js';
 import { voiceLine } from './voices.js';
 import { startRonnie } from './ronnie.js';      // (Ronnie's own lines, in his voice)
 import { startNarrator, narrator } from './narrator.js';      // (the narrator: the game's own voice)
@@ -29,7 +29,8 @@ import { buildGarden } from './levels/garden.js';
 import { buildPlan, MapView } from './minimap.js';
 import { Net, newCode } from './net.js';
 import { MPSync } from './mpsync.js';
-import { foodGlow, warmFood } from './foods.js';
+import { foodGlow, warmFood, LEFTOVER, biteStats } from './foods.js';
+import { FoodDetail } from './fooddetail.js';      // (steam off hot food, condensation on cold drinks)
 import { EMOTES, CHAR_EMOTES, EmotePlayer, emoteInfo } from './emotes.js';
 import { mergeMaterialGroups, atlasSigns } from './perf.js';
 import { warmShaders, learnShaders } from './shaderwarm.js';
@@ -41,6 +42,7 @@ import { Music } from './music.js';
 import { PowerUps } from './powerups.js';
 import { buildMix, MIX_CSS } from './mixui.js';
 import { haptics } from './haptics.js';
+import { juice } from './juice.js';      // (flashes, shakes, pops, hit-stop: every moment reads with the sound off)
 import { Imposter } from './imposter.js';
 import { BossFight } from './boss.js';      // (BOSS FIGHT)
 import { PropHunt } from './prophunt.js';
@@ -140,6 +142,8 @@ Character.onBlink = (from, to) => { try { const W = ['#ffffff', '#d8e4ff', '#b8f
 for (const gm of room.games || []) gm.words = words;
 const attackFx = new AttackFX(scene, camera, player);
 const tint = new Tint(camera);
+const foodDetail = new FoodDetail(scene);
+juice.init({ camera, player, renderer, crumbs, words, fx: attackFx, solo: () => { try { return !mp.on && player.flatMode; } catch (e) { return false; } } });
 
 // ---------------- game state ----------------
 setAmbience(SEL.place, () => player.head);   // starts as soon as sound is allowed (first tap)
@@ -300,17 +304,24 @@ const CRUMB_COLORS = {
   croissant: [0xd99a3a, 0xf0c878, 0xb8742a], baguette: [0xc98a3c, 0xf6efe0], muffin: [0x5a2e14, 0x2a140a, 0xf2f0ea], painchoc: [0xd99a3a, 0x3a1a0a], swirl: [0xd99a3a, 0x7a4018, 0xffffff], icedbun: [0xf0c878, 0xfff8f0, 0xd32f2f], pretzel: [0x8a4a1a, 0xffffff],
 };
 const _a = new THREE.Vector3(), _b = new THREE.Vector3(), _c = new THREE.Vector3(), _q = new THREE.Quaternion();
+const SAUCE = [0xd32f2f, 0xb71c1c, 0xffc107, 0xffffff];      // (a thrown food's splash: ketchup, mustard, mayo)
 
 // ---------------- eat meter feedback: every bite punches the meter, a "+N" floats up from your mouth, quick bites in
 // a row build a COMBO (its own rising sound, a badge with a draining timer on the meter, bigger and brighter the
 // higher it goes), and the bar slides up to its new level instead of jumping
 const COMBO_GAP = 2.4, COMBO_TIERS = [[2, '#39ff14', 'COMBO'], [4, '#00e5ff', 'NICE'], [7, '#ffd400', 'GREEDY'], [11, '#ff9a1f', 'UNSTOPPABLE'], [16, '#ff3b8b', 'BOTTOMLESS'], [25, '#c77dff', 'LEGENDARY']];
+const CHARGE_GOLD = 4, CHARGE_FIRE = 8, CHARGE_COL = ['#ffffff', '#ffb300', '#ff4500'], CHARGE_SPARK = [null, [0xffd400, 0xffb300, 0xffffff], [0xff4500, 0xffb300, 0xffe066, 0xff1f00]];
 function comboTier(n) { let t = null; for (const x of COMBO_TIERS) if (n >= x[0]) t = x; return t; }
 function eatFeedback(amount) {
   G.combo = time - (G.comboAt ?? -99) < COMBO_GAP ? (G.combo || 0) + 1 : 1; G.comboAt = time; G.bestCombo = Math.max(G.bestCombo || 0, G.combo);
   player.wristKick(0.16 + Math.min(0.14, G.combo * 0.012));
   const up = _b.copy(player.mouth).addScaledVector(player.fwd, 0.35 * player.scale).add({ x: 0.06 * player.scale, y: 0.09 * player.scale, z: 0 });
-  words.show('+' + Math.max(1, Math.round(amount)), up, '#39ff14', 0.07 * player.scale, 0.9, 'eatN');
+  // (the bites charge up: white, then gold, then FIRE; reaching fire bursts and kicks)
+  const charge = G.combo >= CHARGE_FIRE ? 2 : G.combo >= CHARGE_GOLD ? 1 : 0;
+  words.show('+' + Math.max(1, Math.round(amount)), up, CHARGE_COL[charge], (0.07 + charge * 0.012) * player.scale, 0.9, 'eatN');
+  if (charge) crumbs.burst(up, CHARGE_SPARK[charge], 6 + charge * 6, 0.9);
+  if (G.combo === CHARGE_FIRE) { juice.pop(up, 'fire', CHARGE_SPARK[2], 30); juice.shake(0.3, 'fire'); sfx('crit', null, 0.7); }
+  else if (G.combo === CHARGE_GOLD) juice.pop(up, 'gold', CHARGE_SPARK[1], 14);
   const tier = comboTier(G.combo);
   if (tier) { sfx('combo', null, 0.5 + Math.min(0.5, G.combo * 0.04));
     if (G.combo === tier[0] || G.combo % 5 === 0) words.show(`x${G.combo} ${tier[2]}!`, _c.copy(player.head).addScaledVector(player.fwd, 0.9 * player.scale).add({ x: 0, y: 0.18 * player.scale, z: 0 }), tier[1], (0.11 + Math.min(0.08, G.combo * 0.004)) * player.scale, 1.1, 'combo'); }
@@ -330,10 +341,10 @@ function bite(it, hand) {
     return;
   }
   const fx = _a.copy(player.mouth).addScaledVector(player.fwd, 0.12 * player.scale);
-  if (it.def.prop) { words.show(it.def.dart ? 'THAT\'S A DART, RON' : it.def.mag ? 'THAT\'S A MAGAZINE, RON' : it.def.bag ? 'THAT\'S A BAG, RON' : 'THAT\'S A BAT, RON', _b.copy(player.head).addScaledVector(player.fwd, 0.7 * player.scale), '#ff5252', 0.08 * player.scale, 1); return; }
+  if (it.def.prop) { words.show(it.def.leftover ? 'THAT\'S RUBBISH, RON' : it.def.dart ? 'THAT\'S A DART, RON' : it.def.mag ? 'THAT\'S A MAGAZINE, RON' : it.def.bag ? 'THAT\'S A BAG, RON' : 'THAT\'S A BAT, RON', _b.copy(player.head).addScaledVector(player.fwd, 0.7 * player.scale), '#ff5252', 0.08 * player.scale, 1); return; }
   if (it.def.veg) { gag(it); return; }
   if (it.def.poop) { poopOver(it); return; }
-  it.bitesLeft--;
+  it.setBites(it.bitesLeft - 1);      // (a real bite out of it: foods.js)
   if (it.nid && mp.on && !mp.host && it.bitesLeft > 0) net.send({ t: 'bite', nid: it.nid, left: it.bitesLeft });
   sfx(SNACK_SFX[it.type] || 'chomp', fx, 1);
   crumbs.burst(fx, CRUMB_COLORS[it.type] || CRUMB_COLORS.burger, 26, 1.5, player.fwd);     // (anything without its own crumbs gets burger crumbs: never nothing)
@@ -348,16 +359,24 @@ function bite(it, hand) {
   if (it.bitesLeft <= 0) {
     setTimeout(() => sfx('gulp', null, 1), 220);
     for (const h of player.hands) if (h.held === it) h.held = null; if (player.flatHolder && player.flatHolder.held === it) player.flatHolder.held = null;      // (all gone: empty hand)
-    items.remove(it);
+    items.remove(it); dropLeftover(it);
     if (!it.foodPass && !it.fromClutter && !room.big) items.queueRespawn(it.type);     // (big places top themselves up, away from everyone)
     G.eaten++;
     director.onFinished(it);
     if (time - G.lastEatLine > 7 && Math.random() < 0.6) { G.lastEatLine = time; setTimeout(() => tommy.say('eat'), 700); }
   } else {
-    it.obj.scale.setScalar(0.55 + 0.45 * it.eatFraction);
+    it.obj.scale.setScalar(it.eatScale);
   }
 }
 
+// the last bite: what's left drops from your mouth (a wrapper, the crust, the bone, the empty box): throwable, and it lies
+// on the floor a while (foods.js LEFTOVER)
+function dropLeftover(it) {
+  const t = LEFTOVER[it.type]; if (!t || director.runpub) return;
+  const at = _a.copy(player.mouth).addScaledVector(player.fwd, 0.22 * player.scale).add({ x: 0, y: -0.08 * player.scale, z: 0 });
+  const lo = items.spawn(t, at.clone(), _b.copy(player.fwd).multiplyScalar(0.7).add({ x: (Math.random() - 0.5) * 0.4, y: 0.6, z: 0 }));
+  if (lo) { lo.temp = true; lo.fromClutter = true; lo.spin.set(Math.random() * 6, Math.random() * 6, Math.random() * 6); }
+}
 function chonkMul() { return (G.locoT > 0 ? TUNING.locoMultiplier : 1) * (G.stoutT > 0 ? 2 : 1) * (powerups ? powerups.mul() : 1); }
 
 // HOOVER MODE: a bit of food sucked into the mouth, all of it in one go
@@ -444,6 +463,7 @@ function drinkUpdate(it, hand, dt) {
   const before = it.chug;
   it.chug += dt;
   if (Math.floor(before / 0.3) !== Math.floor(it.chug / 0.3)) { sfx('slurp', null, 0.9); hand && hand.pulse(0.4, 40); }
+  it.setLevel(Math.floor(it.chug / TUNING.chugTime * 4));      // (a glass's level goes down as you drink it)
   if (it.chug >= TUNING.chugTime) finishDrink(it);
 }
 
@@ -492,8 +512,11 @@ function stageUp() {
   player.setBelly(st.belly);
   setPitchScale(1 / Math.pow(st.scale, 0.8));
   sfx('bwoomp', null, 1); sfx('stageup', null, 1);      // (its own sound: the fanfare is a game starting)
-  player.wristKick(0.45); G.meterFlash = 1;
-  showBanner(`STAGE ${G.stage + 1}`, stageNameOf(G.stage).toUpperCase());
+  player.wristKick(0.6); G.meterFlash = 1;
+  showBanner(`STAGE ${G.stage + 1}`, stageNameOf(G.stage).toUpperCase()); bannerSlam = true;      // (the name slams in: below)
+  // the big moment: a beat of slow-mo, the belly bounces (squash and stretch), the meter bursts, a golden blink
+  juice.slow(0.5, 0.3, 'stageup'); player.bellyVel = (player.bellyVel || 0) + 3; juice.flash(0xffe066, 0.3, 0.5, 'stageup');
+  if (player.wrist) juice.pop(player.wrist.getWorldPosition(new THREE.Vector3()), 'meter', [0xffd400, 0x39ff14, 0xffffff], 40);
   player.hands.forEach(h => h.pulse(1, 300));
   tommy.say(stageLine(G.stage + 1), 5);      // (dialogue.js: in Run the Pub it's about the stock he's drunk)
 }
@@ -503,7 +526,7 @@ const bannerCanvas = document.createElement('canvas'); bannerCanvas.width = 1024
 const bannerTex = new THREE.CanvasTexture(bannerCanvas); bannerTex.colorSpace = THREE.SRGBColorSpace;
 const banner = new THREE.Sprite(new THREE.SpriteMaterial({ map: bannerTex, transparent: true, depthTest: false, depthWrite: false }));
 banner.renderOrder = 15; banner.visible = false; scene.add(banner);
-let bannerT = 0;
+let bannerT = 0, bannerSlam = false;
 function showBanner(top, big) {
   const g = bannerCanvas.getContext('2d'), w = 1024, h = 384;
   g.clearRect(0, 0, w, h);
@@ -512,7 +535,7 @@ function showBanner(top, big) {
     g.fillStyle = 'rgba(0,10,2,0.85)'; g.fillRect(40, 30, w - 80, 300); g.strokeStyle = '#39ff14'; g.lineWidth = 6; g.strokeRect(40, 30, w - 80, 300);
     g.font = '900 64px "Courier New", monospace'; g.fillStyle = '#39ff14'; g.fillText('>_ DEVELOPER MODE', w / 2, 120); g.font = '900 40px "Courier New", monospace'; g.fillStyle = '#b8ffb0'; g.fillText('SYSTEM ONLINE · TAP  >_ DEV', w / 2, 230); g.shadowBlur = 0;
     bannerTex.needsUpdate = true; bannerT = 3.2; banner.visible = true; return; }
-  if (!/^STAGE \d/.test(top)) narrator.banner(top, big);      // (the narrator reads it out, if it has a clip: narrator.js. Not a stage: Ronnie and Tommy have that covered)
+  bannerSlam = false; if (!/^STAGE \d/.test(top)) narrator.banner(top, big);      // (the narrator reads it out, if it has a clip: narrator.js. Not a stage: Ronnie and Tommy have that covered)
   g.textAlign = 'center'; g.textBaseline = 'middle'; g.lineJoin = 'round';
   // (each line is shrunk to fit; a long one that would get too small goes over two lines instead of running off the edge)
   const fit = (text, max, min, room) => { let f = max; g.font = `900 ${f}px ${FONT}`; while (g.measureText(text).width > room && f > min) { f -= 2; g.font = `900 ${f}px ${FONT}`; } return g.measureText(text).width <= room ? f : 0; };
@@ -582,6 +605,8 @@ function vegAndHits(dt) {
         _a.copy(it.vel).multiplyScalar(mass * 6);        // cartoon physics: food hits 6x harder than real life
         const res = who.hitBy(part, it.pos, _a, veg); track('hits'); if (who === tommy) track('tommy');
         hitSfx('splat', it.pos, res === 'ko' ? 1 : 0.6);
+        // it connects: a beat of hit-stop, a splash of sauce, a ding (yours), a pop
+        juice.stop(res === 'ko' ? 80 : 60, 'throwhit'); sfx('ding', null, 0.5); crumbs.burst(it.pos, veg ? [0x7cff6a, 0x2e7d32, 0xffffff] : SAUCE, 28, 2.2); juice.pop(null, 'throwhit');
         if (res === 'ko') words.show(veg ? 'RETURN TO SENDER!' : ['SPLAT!', 'WALLOP!', 'POW!'][Math.floor(Math.random() * 3)], it.pos.clone().add({ x: 0, y: 0.3, z: 0 }), veg ? '#7cff6a' : '#ff5a36', 0.25, 1.3);
         else words.show('SPLAT!', it.pos.clone().add({ x: 0, y: 0.2, z: 0 }), '#ff9a36', 0.16, 0.9);
         it.vel.multiplyScalar(-0.25);
@@ -766,7 +791,7 @@ function hudExtras() {
   if (warm) return { chips: [{ t: net.host ? '▶ YOU START IT' : '⏳ WAITING FOR THE HOST', c: net.host ? '#39ff14' : '#ffd400', pulse: true }, { t: `👥 ${net.players.size + 1}`, c: '#9fd8ff' }] };
   const d = director; if (d.snd && !window.__devMode && !window.__devPending) return d.snd.hudExtras();      // (SEARCH AND DESTROY: health, armour, ammo, perks with their timers; a guest's too)
   if (window.__devMode || window.__devPending || !d.running || (d.remote && !d.bbqm) || d.imposter || d.prophunt || d.runpub) return null;      // (IAN'S BARBECUE: a guest's box too, from the host's word)
-  const t = Math.max(0, d.timeLeft || 0), clock = `${Math.floor(t / 60)}:${String(Math.floor(t % 60)).padStart(2, '0')}`, m = d.mode, low = t > 0 && t < 15;
+  const t = Math.max(0, d.timeLeft || 0), clock = `${Math.floor(t / 60)}:${String(Math.floor(t % 60)).padStart(2, '0')}`, m = d.mode, low = t > 0 && t <= 30;      // (the last 30 seconds: red, pulsing)
   const T = () => ({ t: '⏱ ' + clock, c: low ? '#ff5252' : '#ffffff', pulse: low });
   if (m === 'bbq' && d.bbqm) return d.bbqm.hudExtras(T);
   const kcal = (n) => Math.round(n).toLocaleString('en-GB');
@@ -1466,7 +1491,8 @@ function frame(simDt) {
   if (renderer.xr.isPresenting && simDt == null) { vrMenuButtons(); vrEmote.update(); vrDev.update(1 / 60); }
   if (paused && simDt == null && net.connected) { if (renderer.xr.isPresenting) { vrPause.open(); vrPause.update(1 / 60); } }
   else if (paused && simDt == null) { clock.getDelta(); if (renderer.xr.isPresenting) { vrPause.open(); vrPause.update(1 / 60); } renderer.render(scene, camera); return; }    // frozen until RESUME
-  const dt = simDt ?? Math.min(clock.getDelta(), 0.05);
+  const rawDt = simDt ?? Math.min(clock.getDelta(), 0.05), dt = juice.scale(rawDt);      // (hit-stop and slow-mo: juice.js)
+  juice.update(rawDt);
   try { selfBodyUpdate(dt); } catch (e) { if (!selfBodyErrs++) { window.__crash && window.__crash('frame', e, { where: 'self body' }); console.warn('self body', e); } }      // (with the real frame time: a fixed 1/60 made your own body's emotes run slow and its physics bodies run away)
   time += dt;
   for (const f of (window.RS && window.RS.onFrame) || []) try { f(dt); } catch (e) { console.warn('onFrame', e); }      // (developer mode's test bench)
@@ -1531,7 +1557,7 @@ function frame(simDt) {
   setHush(held);
   if (held) { attackFx.update(dt); if (player.flatMode) { updateTouchUI(); touch.busy(true); } G.fpsFrames++; G.fpsT += dt; if (G.fpsT >= 1) { G.fps = Math.round(G.fpsFrames / G.fpsT); G.fpsFrames = 0; G.fpsT = 0; }
     if (simDt == null) renderer.render(scene, camera); return; }
-  items.update(dt);
+  items.update(dt); foodDetail.update(dt, items.items, player.head);
   vegAndHits(dt);
   if (xr) slaps();
   physics.step(dt);
@@ -1580,7 +1606,9 @@ function frame(simDt) {
   if (bannerT > 0) {
     bannerT -= dt;
     const k = 2.6 - bannerT;
-    const pop = k < 0.25 ? k / 0.25 * 1.15 : 1.15 - Math.min(0.15, (k - 0.25));
+    let pop = k < 0.25 ? k / 0.25 * 1.15 : 1.15 - Math.min(0.15, (k - 0.25));
+    if (bannerSlam) { pop = k < 0.14 ? 2.3 - k / 0.14 * 1.3 : 1 + 0.1 * Math.exp(-(k - 0.14) * 9) * Math.cos((k - 0.14) * 30);      // (a stage name SLAMS in: huge, down hard, a wobble)
+      if (k >= 0.14 && !banner.slammed) { banner.slammed = true; juice.shake(0.6, 'slam'); } if (k < 0.14) banner.slammed = false; }
     let bs = renderer.xr.isPresenting ? 0.6 : 1;        // (headset: smaller, so it's all in the middle of your view)
     if (!renderer.xr.isPresenting) { const D = 1.3, seen = 2 * D * Math.tan(THREE.MathUtils.degToRad(camera.fov) / 2) * camera.aspect; bs = Math.min(1, seen * 0.94 / (1.2 * 1.15)); }      // (a portrait phone: shrunk to fit across the screen, never off its edges)
     banner.scale.set(1.2 * pop * player.scale * bs, 0.45 * pop * player.scale * bs, 1);
@@ -1595,7 +1623,13 @@ function frame(simDt) {
   if (G.fpsT >= 1) { G.fps = Math.round(G.fpsFrames / G.fpsT); G.fpsFrames = 0; G.fpsT = 0; G.wristDirty = true;
 }
   G.wristT -= dt;
-  if (director.running && director.mode !== 'classic' && Math.floor(director.timeLeft) !== G.lastHudSec) { G.lastHudSec = Math.floor(director.timeLeft); G.wristDirty = true; }
+  if (director.running && director.mode !== 'classic' && Math.floor(director.timeLeft) !== G.lastHudSec) { G.lastHudSec = Math.floor(director.timeLeft); G.wristDirty = true;
+    if (G.lastHudSec < 5 && director.timeLeft > 0) juice.flash(0xff3030, 0.1, 0.35, 'tick'); }      // (the last five seconds: a red blink each one, with the sound off too)
+  // the last 30 seconds: the music and the sounds speed up (audio.js setRush), the clock pulses (hudExtras)
+  { const rush = director.running && director.mode !== 'classic' && director.timeLeft > 0 && director.timeLeft <= 30; if (rush !== !!G.rush) { G.rush = rush; setRush(rush ? 1.08 : 1); try { music.el.playbackRate = rush ? 1.08 : 1; } catch (e) {} } }
+  // the counters roll up to their new values (the Chonk, Run the Pub's takings), ticking as they go
+  { const tick = () => sfx('tick', null, 0.07); G.chonkShown = juice.roll('chonk', G.chonk, dt, tick); if (director.runpub) G.moneyShown = juice.roll('money', director.runpub.money, dt, tick);
+    if (juice.rolling('chonk', G.chonk) || (director.runpub && juice.rolling('money', director.runpub.money))) { G.wristDirty = true; if (G.wristT > 1 / 30) G.wristT = 1 / 30; } }
   { const hl = director.hud(); if (hl !== G.lastHudLine) { G.lastHudLine = hl; G.wristDirty = true; } if ((director.imposter || director.prophunt || director.snd) && (G.impHudT = (G.impHudT || 0) - dt) <= 0) { G.impHudT = 0.25; G.wristDirty = true; } }   // e.g. the attack countdown ticking
   // (the meter's moving parts: the bar sliding to its level, the combo timer draining, the flash, the near-full glow:
   // redrawn quicker while any of them is moving)
@@ -1619,10 +1653,10 @@ function frame(simDt) {
     const cur = STAGES[G.stage].chonk, next = max ? cur : STAGES[G.stage + 1].chonk;
     const tierNow = G.combo >= 2 && time - G.comboAt < COMBO_GAP ? comboTier(G.combo) : null;
     player.drawWrist({
-      stage: G.stage, stages: STAGES.length, name: stageNameOf(G.stage), chonk: G.chonk, next, max,
+      stage: G.stage, stages: STAGES.length, name: stageNameOf(G.stage), chonk: G.chonkShown ?? G.chonk, next, max,
       fill: G.fillShown ?? (max ? 1 : (G.chonk - cur) / (next - cur)), loco: G.locoT, combo: tierNow ? { n: G.combo, col: tierNow[1], word: tierNow[2], left: 1 - (time - G.comboAt) / COMBO_GAP } : null, flash: G.meterFlash || 0, glow: !max && (G.chonk - cur) / (next - cur) > 0.85 ? 0.5 + 0.5 * Math.sin(time * 9) : 0, stout: G.stoutT, eaten: G.eaten, swats: G.swats, fps: G.fps,
       modeLine: (window.__devMode || window.__devPending) ? 'TEST BENCH · NO RANDOM ATTACKS' : director.hud(), title: (window.__devMode || window.__devPending) ? 'DEVELOPER MODE' : warm ? 'WARM-UP · ' + (PAUSE_MODES[warm.mode] ? PAUSE_MODES[warm.mode][1] : warm.mode.toUpperCase()) + ' NEXT' : modeTitle(), dev: !!(window.__devMode || window.__devPending),
-      pub: director.runpub ? director.runpub.hudState(director.timeLeft) : null,
+      pub: director.runpub ? { ...director.runpub.hudState(director.timeLeft), money: G.moneyShown ?? director.runpub.money } : null,
       imp: director.imposter ? director.imposter.hudState() : null,
       custom: director.prophunt ? (g2, w, h) => director.prophunt.drawWrist(g2, w, h) : null,      // (PROP HUNT draws its own wrist)
       extras: hudExtras(),      // (what this mode shows under the meter, or a box of its own: SWEEP, BOSS FIGHT)
@@ -2216,7 +2250,7 @@ function noteRects() {
   for (const id of ['nextAttack', 'hint', 'imp-alert', 'ph-top', 'ph-pop', 'pu', 'pu-hud', 'warm-bar', 'boss-hud', 'rp-jobpop', 'rp-note']) { const e = document.getElementById(id); if (!e || !e.offsetParent) continue; const c = getComputedStyle(e); if (c.visibility === 'hidden' || +c.opacity < 0.2) continue; const r = e.getBoundingClientRect(); if (r.width > 2 && r.height > 2) out.push({ k: '#' + id, x0: r.left, y0: r.top, x1: r.right, y1: r.bottom }); }
   return out.filter(r => r.x1 > 0 && r.x0 < W && r.y1 > 0 && r.y0 < H);
 }
-window.RS = { notes: () => noteRects(), bite: (it) => { G.lastBite = -99; bite(it, null); }, showBanner: (a, b) => showBanner(a, b), attackFx, words, warm: () => warm && warm.mode, warmStart: () => warmStart(), hudExtras: () => hudExtras(), emoteCamAt: () => { const c = emoteCam(); return c ? c.position.toArray() : null; }, selfBody: () => selfBody, onFrame: [], vrPanels: () => ({ pause: vrPause.panel, dev: vrDev.menu.panel }), resetSelfBody: () => { if (selfBody) { selfBody.dispose(); selfBody = null; } }, emoteCamSpot, newGame: (m) => newGame(m), time: () => time, room, roomSpawns: () => room.spawns, floorAt: room.floorAt, powerups, net, mp, music, tvs, THREE, G, player, items, tommy, cast, director, addChonk, scene, renderer, physics, startFlat, shot: () => { renderer.render(scene, emoteCam() || camera); return renderer.domElement.toDataURL('image/jpeg', 0.8); }, sim: (secs, step = 1 / 30) => { for (let t = 0; t < secs; t += step) frame(step); } };   // (sim: run the game without drawing, for tests)
+window.RS = { juice, crumbs, foodDetail, biteStats, notes: () => noteRects(), bite: (it) => { G.lastBite = -99; bite(it, null); }, showBanner: (a, b) => showBanner(a, b), attackFx, words, warm: () => warm && warm.mode, warmStart: () => warmStart(), hudExtras: () => hudExtras(), emoteCamAt: () => { const c = emoteCam(); return c ? c.position.toArray() : null; }, selfBody: () => selfBody, onFrame: [], vrPanels: () => ({ pause: vrPause.panel, dev: vrDev.menu.panel }), resetSelfBody: () => { if (selfBody) { selfBody.dispose(); selfBody = null; } }, emoteCamSpot, newGame: (m) => newGame(m), time: () => time, room, roomSpawns: () => room.spawns, floorAt: room.floorAt, powerups, net, mp, music, tvs, THREE, G, player, items, tommy, cast, director, addChonk, scene, renderer, physics, startFlat, shot: () => { renderer.render(scene, emoteCam() || camera); return renderer.domElement.toDataURL('image/jpeg', 0.8); }, sim: (secs, step = 1 / 30) => { for (let t = 0; t < secs; t += step) frame(step); } };   // (sim: run the game without drawing, for tests)
 window.RS.ronnie = startRonnie(window.RS); window.RS.narrator = startNarrator(window.RS);      // (the player, Ronnie, says his own lines: ronnie.js)
 // developer mode (Settings cog -> DEVELOPER MODE): the test bench comes up once you press PLAY. (Only for this visit:
 // starting the page again goes back to normal)

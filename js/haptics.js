@@ -44,3 +44,5 @@ export function hapticFor(name, pos) {
   if (on) buzz(p[0], p[1]);
 }
 export const HAPTIC_SOUNDS = Object.keys(P);
+// a buzz of its own (juice.js: the headset's stand-in for a screen shake): strength 0..1, ms long
+export function pulse(strength, ms) { buzz([Math.round(ms)], strength); }

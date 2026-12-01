@@ -3,7 +3,7 @@
 import * as THREE from 'three';
 import { canvasTex, FONT } from './textures.js';
 
-const MAX_CRUMBS = 160;
+const MAX_CRUMBS = 400;      // (crumbs that land stay on the floor a while: the oldest are reused first)
 
 export class Crumbs {
   constructor(scene) {
@@ -15,6 +15,7 @@ export class Crumbs {
     this.v = new Float32Array(MAX_CRUMBS * 3);
     this.life = new Float32Array(MAX_CRUMBS);
     this.size = new Float32Array(MAX_CRUMBS);
+    this.rest = new Uint8Array(MAX_CRUMBS);      // (landed: lying on the floor)
     this.next = 0;
     this.active = 0;
     this._m = new THREE.Matrix4(); this._c = new THREE.Color();
@@ -32,30 +33,35 @@ export class Crumbs {
       if (dir) { vx += dir.x * 1.5; vy += dir.y * 1.5; vz += dir.z * 1.5; }
       const s = speed * (0.4 + Math.random() * 0.8);
       this.v[i * 3] = vx * s; this.v[i * 3 + 1] = vy * s; this.v[i * 3 + 2] = vz * s;
-      this.life[i] = 0.9 + Math.random() * 0.8;
+      this.life[i] = 0.9 + Math.random() * 0.8; this.rest[i] = 0;
       this.size[i] = 0.5 + Math.random() * 1.2;
       this.mesh.setColorAt(i, this._c.set(colors[k % colors.length]));
     }
     this.mesh.instanceColor.needsUpdate = true;
-    this.active = 2.0;
+    this.active = Math.max(this.active, 2.0);
   }
 
   update(dt) {
     if (this.active <= 0) return;
     this.active -= dt;
-    const m = this._m;
+    const m = this._m; let dirty = false;
     for (let i = 0; i < MAX_CRUMBS; i++) {
       if (this.life[i] <= 0) continue;
       this.life[i] -= dt;
       const j = i * 3;
-      this.v[j + 1] -= 9.8 * dt;
-      this.p[j] += this.v[j] * dt; this.p[j + 1] += this.v[j + 1] * dt; this.p[j + 2] += this.v[j + 2] * dt;
-      if (this.p[j + 1] < 0.006) { this.p[j + 1] = 0.006; this.v[j + 1] *= -0.25; this.v[j] *= 0.5; this.v[j + 2] *= 0.5; }
-      const s = this.life[i] > 0 ? this.size[i] * Math.min(1, this.life[i] * 3) : 0;
-      m.makeScale(s, s, s); m.setPosition(this.p[j], this.p[j + 1], this.p[j + 2]);
-      this.mesh.setMatrixAt(i, m);
+      if (this.rest[i] && this.life[i] > 1) continue;      // (lying still on the floor: nothing to redraw until it goes)
+      if (!this.rest[i]) {
+        this.v[j + 1] -= 9.8 * dt;
+        this.p[j] += this.v[j] * dt; this.p[j + 1] += this.v[j + 1] * dt; this.p[j + 2] += this.v[j + 2] * dt;
+        if (this.p[j + 1] < 0.006) { this.p[j + 1] = 0.006; this.v[j + 1] *= -0.25; this.v[j] *= 0.5; this.v[j + 2] *= 0.5;
+          // (settled on the floor: it stays there for a while, then shrinks away)
+          if (Math.abs(this.v[j + 1]) < 0.35) { this.rest[i] = 1; this.p[j + 1] = 0.004; this.life[i] = 12 + Math.random() * 10; this.active = Math.max(this.active, this.life[i]); } }
+      }
+      const s = this.life[i] > 0 ? this.size[i] * Math.min(1, this.life[i] * (this.rest[i] ? 1 : 3)) : 0;
+      m.makeScale(s, this.rest[i] ? s * 0.5 : s, s); m.setPosition(this.p[j], this.p[j + 1], this.p[j + 2]);
+      this.mesh.setMatrixAt(i, m); dirty = true;
     }
-    this.mesh.instanceMatrix.needsUpdate = true;
+    if (dirty) this.mesh.instanceMatrix.needsUpdate = true;
   }
 }
 

@@ -408,6 +408,100 @@ function chairGeo(v) {
   return (chairGeos[v] = merge(p));
 }
 
+// LEFTOVERS: what's left after the last bite (real size: props aren't made bigger)
+function wrapperGeo() {          // a scrunched-up ball of greaseproof paper with a bit of red print
+  const s = new THREE.IcosahedronGeometry(0.026, 2), p = s.attributes.position, v = new THREE.Vector3();
+  for (let i = 0; i < p.count; i++) { v.fromBufferAttribute(p, i); const k = 1 + 0.22 * Math.sin(v.x * 260 + v.y * 170) * Math.cos(v.z * 210 - v.x * 90); v.multiplyScalar(k); p.setXYZ(i, v.x, v.y * 0.85, v.z); }
+  s.computeVertexNormals(); const g = part(s, 0xf4efe2), c = g.attributes.color, q = g.attributes.position, red = new THREE.Color(0xd32f2f);
+  for (let i = 0; i < q.count; i++) if (Math.sin(q.getX(i) * 300) * Math.sin(q.getZ(i) * 260) > 0.55) c.setXYZ(i, red.r, red.g, red.b);
+  return merge([g]);
+}
+function crustGeo() {            // the crust end of a slice: a curved, toasted bar with a little cheese still on it
+  const t = new THREE.TorusGeometry(0.09, 0.011, 8, 16, 0.9); t.rotateX(Math.PI / 2); t.rotateY(Math.PI / 2 - 0.45); t.translate(-0.09, 0, 0);
+  return merge([part(t, 0xc9852f), part(box(0.05, 0.004, 0.018), 0xf2b233, [0.0, 0.006, -0.008])]);
+}
+function boneGeo() {             // a chicken bone: a shaft with a knuckle at each end, a scrap of skin
+  const p = [part(cyl(0.006, 0.007, 0.07, 10), 0xf3ead6, [0, 0, 0], [0, 0, Math.PI / 2])];
+  for (const x of [-0.037, 0.037]) { p.push(part(sph(0.009, 10, 8), 0xece0c6, [x, 0, 0.005])); p.push(part(sph(0.009, 10, 8), 0xece0c6, [x, 0, -0.005])); }
+  p.push(part(sph(0.012, 8, 6), 0xb8662a, [0.012, 0.002, 0], [0, 0, 0], [1.4, 0.7, 0.9]));
+  return merge(p);
+}
+function chipboxGeo() {          // an empty chip carton, a bit squashed, a stray chip left in it
+  const p = [part(box(0.07, 0.004, 0.05), 0xc62828, [0, -0.03, 0])];
+  for (const [x, z, w, d] of [[0, 0.025, 0.07, 0.004], [0, -0.025, 0.07, 0.004], [0.035, 0, 0.004, 0.05], [-0.035, 0, 0.004, 0.05]]) p.push(part(box(w, 0.06, d), 0xd32f2f, [x, 0, z], [x ? 0 : (z > 0 ? -0.12 : 0.12), 0, x ? (x > 0 ? 0.12 : -0.12) : 0]));
+  p.push(part(box(0.06, 0.012, 0.012), 0xf2c14e, [0.003, -0.022, 0.006], [0, 0.4, 0.1]));
+  return merge(p);
+}
+// which leftover each food leaves (anything else is gone in one)
+export const LEFTOVER = { burger: 'wrapper', hotdog: 'wrapper', kebab: 'wrapper', burrito: 'wrapper', taco: 'wrapper', baconbap: 'wrapper', sausageroll: 'wrapper', pasty: 'wrapper', choc: 'wrapper', crisps: 'wrapper', cupcake: 'wrapper',
+  pizza: 'crust', chicken: 'bone', fries: 'chipbox', nuggets: 'chipbox', onionrings: 'chipbox' };
+
+// ---------- BITES ----------
+// Each bite takes a real bite out of the food: a curved notch with teeth marks along its edge, deeper with every bite and
+// cut through every layer, so a burger shows its bun, patty, cheese and salad, a pizza loses its tip, a doughnut's ring
+// gets a gap, a hot dog gets shorter. The cut surface is a touch paler (the inside). Every stage of every shape is worked
+// out once (in quiet moments with the rest of the food: warmFood) and kept; a bite in play only swaps which shape is
+// drawn (same vertex-coloured material: nothing new for the graphics chip to build).
+// (from: which way the bitten end points; otherwise the longer way across, and anything tall is bitten from the top)
+const BITE_FROM = { pizza: [0, 0, -1], icecream: [0, 1, 0], cupcake: [0, 1, 0], fries: [0, 1, 0], nuggets: [0, 1, 0], onionrings: [0, 1, 0], burrito: [1, 0, 0], chicken: [1, 0, 0] };
+export const biteable = (def) => !!def && def.bites >= 2 && !def.drink && !def.prop && !def.veg && !def.poop;
+const biteCache = new WeakMap();      // shape -> its bitten stages (by bites taken)
+export const biteStats = { built: 0 };
+const _bv = new THREE.Vector3(), _bn = new THREE.Vector3(), INSIDE = new THREE.Color(0xf6e3bd), _bcol = new THREE.Color();
+function biteCut(geo, type, frac) {
+  const g = geo.clone(), pos = g.attributes.position, nor = g.attributes.normal, col = g.attributes.color;
+  if (geo.index) g.setIndex(geo.index);      // (the triangles are the same: shared, only the points move)
+  if (!geo.boundingBox) geo.computeBoundingBox();
+  const cen = geo.boundingBox.getCenter(new THREE.Vector3()), size = geo.boundingBox.getSize(new THREE.Vector3());
+  const d = BITE_FROM[type] ? new THREE.Vector3(...BITE_FROM[type]) : size.y > 1.3 * Math.max(size.x, size.z) ? new THREE.Vector3(0, 1, 0) : size.x >= size.z ? new THREE.Vector3(1, 0, 0) : new THREE.Vector3(0, 0, 1);
+  const A = Math.abs(d.y) > 0.5 ? new THREE.Vector3(1, 0, 0) : new THREE.Vector3(0, 1, 0), b = new THREE.Vector3().crossVectors(A, d).normalize();
+  let lo = Infinity, hi = -Infinity, half = 0;
+  for (let i = 0; i < pos.count; i++) { _bv.fromBufferAttribute(pos, i).sub(cen); const a = _bv.dot(d), p = Math.abs(_bv.dot(b)); if (a < lo) lo = a; if (a > hi) hi = a; if (p > half) half = p; }
+  // the mouth: a circle a bit wider than the food, its deepest point frac of the way in; teeth marks scallop its edge
+  const R = half * 1.15 + 1e-4, c = hi - (hi - lo) * frac * 0.85 + R, T = R * 0.06;
+  for (let i = 0; i < pos.count; i++) {
+    _bv.fromBufferAttribute(pos, i).sub(cen); const a = _bv.dot(d) - c, p = _bv.dot(b); if (Math.abs(p) >= R) continue;
+    const arc = -Math.sqrt(R * R - p * p) + T * Math.abs(Math.sin(p / R * Math.PI * 2.5));
+    if (a <= arc) continue;
+    _bv.addScaledVector(d, arc - a).add(cen); pos.setXYZ(i, _bv.x, _bv.y, _bv.z);
+    if (nor) { _bn.copy(d).multiplyScalar(-arc).addScaledVector(b, -p).normalize(); nor.setXYZ(i, _bn.x, _bn.y, _bn.z); }
+    if (col) { _bcol.setRGB(col.getX(i), col.getY(i), col.getZ(i)).lerp(INSIDE, 0.3); col.setXYZ(i, _bcol.r, _bcol.g, _bcol.b); }
+  }
+  g.computeBoundingSphere(); g.computeBoundingBox(); biteStats.built++;
+  return g;
+}
+// the shape with this many bites taken out of it (0: the whole thing)
+export function biteGeo(type, geo, taken, bites) {
+  if (taken <= 0 || taken >= bites) return geo;
+  let a = biteCache.get(geo); if (!a) biteCache.set(geo, a = []);
+  return a[taken] || (a[taken] = biteCut(geo, type, taken / bites));
+}
+// DRINKS GOING DOWN: a glass of wine or a soft drink's level drops as you drink it (the liquid's top comes down inside the
+// glass; the ice comes down with it). Four stages, made once, like the bites
+const LIQUID = { wine: { body: [0x7a0a24, 0xf2e2a0] }, soft: { body: [0x3a1a0a, 0xff8a00], float: [0xf0faff] } };
+export const levelable = (type) => !!LIQUID[type];
+const levelCache = new WeakMap();
+function levelCut(geo, type, k) {
+  const L = LIQUID[type], g = geo.clone(), pos = g.attributes.position, col = g.attributes.color; if (!col) return g; if (geo.index) g.setIndex(geo.index);
+  const near = (i, list) => list && list.some(h => { _bcol.set(h); return Math.abs(col.getX(i) - _bcol.r) + Math.abs(col.getY(i) - _bcol.g) + Math.abs(col.getZ(i) - _bcol.b) < 0.004; });
+  const body = [], flt = []; for (let i = 0; i < pos.count; i++) { if (near(i, L.body)) body.push(i); else if (near(i, L.float)) flt.push(i); }
+  if (!body.length) return g;
+  // the liquid's own shape: its widest at each height, so a lowered top stays inside the glass
+  const prof = new Map(); let y0 = Infinity, y1 = -Infinity;
+  for (const i of body) { const y = pos.getY(i), r = Math.hypot(pos.getX(i), pos.getZ(i)), ky = Math.round(y * 1e4); prof.set(ky, Math.max(prof.get(ky) || 0, r)); y0 = Math.min(y0, y); y1 = Math.max(y1, y); }
+  const ys = [...prof.keys()].sort((a, b) => a - b).map(k => [k / 1e4, prof.get(k)]);
+  const rAt = (y) => { for (let j = 1; j < ys.length; j++) if (y <= ys[j][0]) { const [ya, ra] = ys[j - 1], [yb, rb] = ys[j]; return ra + (rb - ra) * (y - ya) / Math.max(1e-6, yb - ya); } return ys[ys.length - 1][1]; };
+  if (k >= 4) { for (const i of body.concat(flt)) pos.setXYZ(i, 0, y0, 0); g.computeBoundingSphere(); return g; }      // (all gone)
+  const top = y0 + (y1 - y0) * (1 - k / 4), rTop = rAt(top);
+  for (const i of body) { const y = pos.getY(i); if (y <= top) continue; const x = pos.getX(i), z = pos.getZ(i), r = Math.hypot(x, z), s = r > rTop && r > 0 ? rTop / r : 1; pos.setXYZ(i, x * s, top, z * s); }
+  for (const i of flt) pos.setY(i, pos.getY(i) - (y1 - top));
+  g.computeBoundingSphere(); return g;
+}
+export function levelGeo(type, geo, k) {
+  if (k <= 0) return geo; let a = levelCache.get(geo); if (!a) levelCache.set(geo, a = []);
+  return a[k] || (a[k] = levelCut(geo, type, Math.min(4, k)));
+}
+
 const geoCache = {};
 function meshFor(type, v = 0) {
   if (type === 'can') return canMeshes();
@@ -422,6 +516,7 @@ function meshFor(type, v = 0) {
   if (type === 'cup') { if (!geoCache.cup) geoCache.cup = cupGeo(-1); return new THREE.Mesh(geoCache.cup, vcLambert); }
   if (!geoCache[type]) geoCache[type] = { burger: burgerGeo, pizza: pizzaGeo, doughnut: doughnutGeo, broccoli: broccoliGeo, carrot: carrotGeo, celery: celeryGeo, sprout: sproutGeo, pint: pintGeoLow, shake: shakeGeo, poop: poopGeo,
     hotdog: hotdogGeo, fries: friesGeo, kebab: kebabGeo, chicken: chickenGeo, taco: tacoGeo, crisps: crispsGeo, choc: chocGeo, cookie: cookieGeo, icecream: icecreamGeo, sausageroll: sausageRollGeo,
+    wrapper: wrapperGeo, crust: crustGeo, bone: boneGeo, chipbox: chipboxGeo,
     croissant: croissantGeo, baguette: baguetteGeo, muffin: muffinGeo, painchoc: painchocGeo, swirl: swirlGeo, icedbun: icedbunGeo, pretzel: pretzelGeo,
     apple: appleGeo, pear: pearGeo, orange: orangeGeo, banana: bananaGeo, tomato: tomatoGeo, cucumber: cucumberGeo, pepper: pepperGeo, cauliflower: cauliflowerGeo, dart: dartGeo, beer: beerGeo, glass: glassGeo, cider: ciderGeo, sodagun: sodagunGeo, ...lowNew }[type]();
   return new THREE.Mesh(geoCache[type], vcLambert);
@@ -481,8 +576,15 @@ function solidOnly(geo, name) {
 let warmList = null;
 export function warmFood() {
   if (!warmList) warmList = Object.keys(FOODS);
-  while (warmList.length) { const type = warmList.shift(); try { sizedMesh(type, 0); return true; } catch (e) {} }
+  while (warmList.length) { const type = warmList.shift(); try { warmStages(type, sizedMesh(type, 0)); return true; } catch (e) {} }
   return false;
+}
+// every bitten stage (and drink level) of a food's shapes, made now rather than on the bite
+export function warmStages(type, m) {
+  const def = FOODS[type]; if (!biteable(def) && !levelable(type)) return;
+  m.traverse(o => { if (!o.isMesh || o.material !== vcLambert || !o.geometry) return;
+    if (biteable(def)) for (let k = 1; k < def.bites; k++) biteGeo(type, o.geometry, k, def.bites);
+    else for (let k = 1; k <= 4; k++) levelGeo(type, o.geometry, k); });
 }
 export const HI_NEAR = 3.2;      // (metres: closer than this you see the detailed fast food)
 const sizedMesh = (type, v) => {
@@ -504,6 +606,14 @@ const HALO_MAT = (() => { const c = document.createElement('canvas'); c.width = 
     gl_Position = projectionMatrix * mvPosition;`); };
   m.customProgramCacheKey = () => 'halo-billboard';
   return m; })();
+// more camera-facing squares drawn the same way as the glow (one program for both: nothing new to build): fooddetail.js's steam
+export function billboardLayer(scene, map, opacity, max, blending = THREE.NormalBlending) {
+  const m = new THREE.MeshBasicMaterial({ map, transparent: true, depthWrite: false, blending, opacity });
+  m.onBeforeCompile = HALO_MAT.onBeforeCompile; m.customProgramCacheKey = HALO_MAT.customProgramCacheKey;
+  const im = new THREE.InstancedMesh(new THREE.PlaneGeometry(1, 1), m, max);
+  im.count = 0; im.frustumCulled = false; im.renderOrder = 2; im.instanceMatrix.setUsage(THREE.DynamicDrawUsage); im.raycast = () => {};
+  scene.add(im); return im;
+}
 export const foodGlow = (t) => { HALO_MAT.opacity = 0.34 + Math.sin(t * 2.6) * 0.12; };
 const _bc = new THREE.Vector3(), _bp = new THREE.Vector3();
 const HALO_MAX = 2048, _hm = new THREE.Matrix4(), _hp = new THREE.Vector3(), _hq = new THREE.Quaternion(), _hs = new THREE.Vector3();
@@ -518,7 +628,7 @@ export class Item {
     this.def = FOODS[type];
     this.variant = v;
     this.obj = new THREE.Group();
-    this.obj.add(sizedMesh(type, v));
+    this.obj.add(sizedMesh(type, v)); this.findShapes();
     this.radius = this.def.radius * bigFor(this.def);
     // food you can pick up glows a little (a soft warm halo round it, gently pulsing) so it stands out
     if (bigFor(this.def) !== 1) this.halo = { visible: true, size: this.radius * 7 };      // (drawn by the manager's halo layer)
@@ -534,8 +644,19 @@ export class Item {
     if (k === this.sizeK) return; const m = this.obj.children[0], b = bigFor(this.def);
     if (m) m.scale.setScalar(b * k); this.radius = this.def.radius * b * k; if (this.halo) this.halo.size = this.radius * 7; this.sizeK = k;
   }
+  // (the meshes whose shape changes as it's eaten or drunk, with their whole shapes)
+  findShapes() { const out = []; if (biteable(this.def) || levelable(this.type)) this.obj.traverse(o => { if (o.isMesh && o.material === vcLambert && o.geometry) out.push([o, o.geometry]); }); this.shapes = out; this.level = 0; }
+  // bites left: the shape with that many bites out of it (multiplayer: the host's snapshot carries it, so everyone sees it)
+  setBites(n) {
+    n = Math.max(0, Math.min(this.def.bites, n | 0)); this.bitesLeft = n; const taken = this.def.bites - n;
+    if (biteable(this.def)) for (const [m, base] of this.shapes) m.geometry = biteGeo(this.type, base, taken, this.def.bites);
+  }
+  // a drink's level: 0 full .. 4 empty
+  setLevel(k) { k = Math.max(0, Math.min(4, k | 0)); if (k === this.level || !levelable(this.type)) return; this.level = k; for (const [m, base] of this.shapes) m.geometry = levelGeo(this.type, base, k); }
+  // how big it's drawn as it's eaten (a bitten shape only shrinks a little: the bite shows what's gone)
+  get eatScale() { const f = this.eatFraction; return biteable(this.def) ? 0.8 + 0.2 * f : 0.55 + 0.45 * f; }
   reset() {
-    this.bitesLeft = this.def.bites;
+    this.setBites(this.def.bites); this.setLevel(0);
     this.heldBy = null;
     this.resting = false;
     this.dead = false;
@@ -556,7 +677,7 @@ export class Item {
     this.vel.set(0, 0, 0); this.spin.set(0, 0, 0);
     this.obj.visible = true;
   }
-  setVariant(v) { if (this.variant === v) return; this.variant = v; const s = this.obj.scale.x; this.obj.clear(); this.obj.add(sizedMesh(this.type, v)); this.obj.scale.setScalar(s); if (this.sizeK !== 1) { const k = this.sizeK; this.sizeK = 1; this.setSize(k); } }
+  setVariant(v) { if (this.variant === v) return; this.variant = v; const s = this.obj.scale.x, lv = this.level; this.obj.clear(); this.obj.add(sizedMesh(this.type, v)); this.findShapes(); this.setBites(this.bitesLeft); this.setLevel(lv); this.obj.scale.setScalar(s); if (this.sizeK !== 1) { const k = this.sizeK; this.sizeK = 1; this.setSize(k); } }
   get pos() { return this.obj.position; }
   get eatFraction() { return this.bitesLeft / this.def.bites; }
 }
@@ -689,7 +810,7 @@ export class ItemManager {
 
   update(dt) { this.update1(dt); this.updateHalos(); }
   update1(dt) {
-    if (this.clientMode) { for (const it of this.items) { it.age += dt; if (it.spawnScale < 1) { it.spawnScale = Math.min(1, it.spawnScale + dt * 4); } if (it.obj.scale.x < 0.05 && !it.heldBy) it.obj.scale.setScalar(Math.max(0.05, it.spawnScale) * (0.55 + 0.45 * it.eatFraction)); if (it.netMirror && !it.heldBy) it.prev.copy(it.pos); else if (!it.netMirror) {} } this.items.filter(it => !it.netMirror && !it.heldBy).forEach(() => {}); }
+    if (this.clientMode) { for (const it of this.items) { it.age += dt; if (it.spawnScale < 1) { it.spawnScale = Math.min(1, it.spawnScale + dt * 4); } if (it.obj.scale.x < 0.05 && !it.heldBy) it.obj.scale.setScalar(Math.max(0.05, it.spawnScale) * it.eatScale); if (it.netMirror && !it.heldBy) it.prev.copy(it.pos); else if (!it.netMirror) {} } this.items.filter(it => !it.netMirror && !it.heldBy).forEach(() => {}); }
     // big places never run dry: top up with random junk food every so often
     if (!this.clientMode && this.minFood && (this.topUpT = (this.topUpT || 0) - dt) <= 0) {
       this.topUpT = this.topUpEvery || 1.0;
@@ -715,13 +836,13 @@ export class ItemManager {
       if (it.sqA) squashStep(it, dt);
       if (it.settleTo) { if (it.heldBy || !it.resting) it.settleTo = null; else { const r = it.obj.rotation, k = Math.min(1, dt * 16); r.x += (it.settleTo[0] - r.x) * k; r.z += (it.settleTo[1] - r.z) * k;
         if (Math.abs(it.settleTo[0] - r.x) + Math.abs(it.settleTo[1] - r.z) < 0.002) { r.x = it.settleTo[0]; r.z = it.settleTo[1]; it.settleTo = null; it.netSent = false; } } }      // (multiplayer: send where it ended up)
-      if (it.spawnScale < 1) { it.spawnScale = Math.min(1, it.spawnScale + dt * 4); it.obj.scale.setScalar(easeOutBack(it.spawnScale) * (0.55 + 0.45 * it.eatFraction)); }
-      else if (it.obj.scale.x < 0.05 && !it.heldBy) it.obj.scale.setScalar(0.55 + 0.45 * it.eatFraction);      // (put out full-size straight away, e.g. the glasses behind the bar: they were left tiny, so invisible)
+      if (it.spawnScale < 1) { it.spawnScale = Math.min(1, it.spawnScale + dt * 4); it.obj.scale.setScalar(easeOutBack(it.spawnScale) * it.eatScale); }
+      else if (it.obj.scale.x < 0.05 && !it.heldBy) it.obj.scale.setScalar(it.eatScale);      // (put out full-size straight away, e.g. the glasses behind the bar: they were left tiny, so invisible)
       if (it.heldBy) { it.resting = false; it.restTime = 0; continue; }
       if ((it.netMirror && !it.ownedHere) || it.remoteOwner) continue;      // (multiplayer: whoever owns it moves it: the host, or whoever grabbed it last)
       if (it.resting) {
         it.restTime += dt;
-        if ((it.def.veg || it.empty || it.temp) && it.restTime > 6 && !it.shelf) this.remove(it);
+        if ((it.def.veg || it.empty || it.temp) && it.restTime > (it.def.leftover ? 25 : 6) && !it.shelf) this.remove(it);      // (leftovers lie about a while)
         continue;
       }
       // integrate
@@ -802,7 +923,7 @@ export function squashOn(it, impact) {
   const a = Math.min(1, impact / 5) * f.squash; if (a > (it.sqA || 0) * Math.exp(-7 * (it.sqT || 0))) { it.sqA = a; it.sqT = 0; }
 }
 function squashStep(it, dt) {
-  const base = 0.55 + 0.45 * it.eatFraction;
+  const base = it.eatScale;
   if (it.heldBy || it.spawnScale < 1) { it.sqA = 0; it.obj.scale.setScalar(it.spawnScale < 1 ? it.obj.scale.x : base); return; }
   it.sqT += dt; const k = it.sqA * Math.exp(-7 * it.sqT) * Math.cos(26 * it.sqT);
   if (it.sqT > 0.7) { it.sqA = 0; it.obj.scale.setScalar(base); return; }

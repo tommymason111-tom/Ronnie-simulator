@@ -75,6 +75,8 @@ function unlockIOS() {
 }
 
 export function setPitchScale(s) { pitchScale = s; }
+// the last 30 seconds of a game: every sound a touch higher and quicker (main.js; 1 = normal)
+let rushK = 1; export function setRush(k) { rushK = k || 1; }
 // HUSH: while a full-screen cut scene plays on your own (Ben's trip to Turkey), the world behind it goes quiet: nobody
 // talking, no footsteps, no background noise, the speakers' song turned right down. Sounds with no place in the world
 // (the cut scene's own: the plane taking off) still play
@@ -757,7 +759,7 @@ export function sfx(name, pos = null, vol = 1) {
   if (!SOUNDS[name]) return;
   // (a busy moment can fire dozens at once: the same sound more than 6 times in a quarter second is just noise)
   const now = ctx.currentTime, h = (_recent[name] = (_recent[name] || []).filter(x => now - x < 0.25)); if (h.length >= 6) return; h.push(now);
-  const t = now + 0.005, o = out(pos, vol); _endT = t; _pv = NOVARY.has(name) ? 1 : 0.92 + Math.random() * 0.16;
+  const t = now + 0.005, o = out(pos, vol); _endT = t; _pv = (NOVARY.has(name) ? 1 : 0.92 + Math.random() * 0.16) * rushK;
   try { SOUNDS[name](o, t); } finally { _pv = 1; release(o); }
 }
 const _recent = {};
@@ -819,7 +821,7 @@ export function startLocoMusic(seconds) {
   duckAmbience(true);
   musicGain.gain.cancelScheduledValues(ctx.currentTime);
   musicGain.gain.setValueAtTime(0.5, ctx.currentTime);
-  const beat = 0.18;
+  const beat = 0.18 / rushK;
   let t = ctx.currentTime + 0.05;
   const end = t + seconds;
   const schedule = () => {

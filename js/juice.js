@@ -1,0 +1,82 @@
+// JUICE: every hit, pickup, death and gain reads with the sound off. One place for the moments' feel:
+//   flash  - things done to YOU: the whole view tints for a blink (a sphere round your head, so it works in the headset too)
+//   shake  - big impacts: the flat view jolts (player.shake). NEVER in VR (comfort): the controllers rumble instead
+//   pop    - gains: gold sparks off the moment and the meter kicks
+//   stop   - hit-stop: the world slows to a crawl for ~60ms when your throw connects (phone/computer, on your own only:
+//            in VR real hand speeds would be divided by a tiny step, and in a room the clock is the host's)
+//   slow   - a short slow-mo beat (growing a size)
+//   stars  - cartoon stars round your head (a squad attack landing), then a quick bounce back up (bounce)
+//   roll   - a counter that rolls up to its new value, ticking as it goes
+// Everything it does is logged in juice.log (the tests read it, with the sound muted).
+import * as THREE from 'three';
+import { haptics, pulse } from './haptics.js';
+
+let g = null, flashMesh = null, flashA = 0, flashRate = 4, stopT = 0, slowT = 0, slowK = 1, wasKnocked = false;
+const flashMat = new THREE.MeshBasicMaterial({ color: 0xffffff, transparent: true, opacity: 0, side: THREE.BackSide, depthTest: false, depthWrite: false });
+const rolls = {};
+const vr = () => !!(g && g.renderer && g.renderer.xr.isPresenting);
+const note = (k, why) => { const L = juice.log; L.push({ k, why: why || '', t: performance.now() }); if (L.length > 200) L.shift(); };
+
+export const juice = {
+  log: [],
+  // main.js: { camera, player, renderer, crumbs, words, fx (attackfx), solo() }
+  init(o) {
+    g = o;
+    flashMesh = new THREE.Mesh(new THREE.SphereGeometry(0.2, 12, 8), flashMat);
+    flashMesh.renderOrder = 21; flashMesh.frustumCulled = false; flashMesh.visible = false; flashMesh.raycast = () => {};
+    o.camera.add(flashMesh);
+  },
+  get flashA() { return flashA; },
+  get vr() { return vr(); },
+  // a blink of colour over the whole view: k how strong (0..1), dur how long it takes to go. Softer in the headset
+  flash(color, k = 0.35, dur = 0.25, why) {
+    if (!g) return; k = vr() ? Math.min(0.22, k * 0.6) : k;
+    flashMat.color.set(color); flashA = Math.max(flashA, k); flashRate = flashA / Math.max(0.05, dur); note('flash', why);
+  },
+  // a jolt: the flat view shakes; in a headset a rumble instead (never a moving view you didn't make)
+  shake(k, why) {
+    if (!g) return;
+    if (vr()) { pulse(Math.min(1, 0.4 + k), 40 + k * 120); note('haptic', why); return; }
+    if (haptics.shake) g.player.shake(k); note('shake', why);
+  },
+  // a gain: gold (or the given colours) sparks out of the spot, and the meter kicks
+  pop(at, why, colors = [0xffd400, 0xffffff, 0xffb300], n = 16) {
+    if (!g) return;
+    if (at && g.crumbs) g.crumbs.burst(at, colors, n, 1.3);
+    g.player.wristKick && g.player.wristKick(0.22);
+    if (vr()) pulse(0.3, 30);
+    note('pop', why);
+  },
+  // hit-stop / slow-mo (see the top)
+  stop(ms = 60, why) { if (!g || vr() || !g.solo()) return; stopT = Math.max(stopT, ms / 1000); note('stop', why); },
+  slow(secs, k, why) { if (!g || vr() || !g.solo()) return; slowT = Math.max(slowT, secs); slowK = k; note('slow', why); },
+  // the frame's step, after any hit-stop or slow-mo (real time keeps going: these run off the unscaled dt)
+  scale(dt) {
+    if (stopT > 0) { stopT -= dt; return dt * 0.06; }
+    if (slowT > 0) { slowT -= dt; return dt * slowK; }
+    return dt;
+  },
+  // a squad attack lands: knocked silly (stars round your head, a red blink, a jolt), then bounced back up
+  knock(why) {
+    if (!g) return;
+    this.flash(0xff3030, 0.4, 0.35, why); this.shake(0.7, why);
+    try { g.fx && g.fx.dizzyStars(1.3); } catch (e) {}
+    note('stars', why);
+  },
+  // a counter rolling to its new value: a quick climb, a tick for each step (with the sound on), never lagging far
+  roll(key, target, dt, onTick) {
+    let r = rolls[key]; if (!r || target < r.v || !isFinite(r.v)) r = rolls[key] = { v: target, last: Math.floor(target) };
+    if (r.v < target) { r.v = Math.min(target, r.v + Math.max((target - r.v) * dt * 8, dt * 6)); const f = Math.floor(r.v); if (f !== r.last) { r.last = f; onTick && onTick(); } }
+    return r.v;
+  },
+  rolling(key, target) { const r = rolls[key]; return !!r && r.v < target - 1e-3; },
+  update(dt) {
+    if (!g) return;
+    if (flashA > 0) { flashA = Math.max(0, flashA - flashRate * dt); flashMat.opacity = flashA; }
+    flashMesh.visible = flashA > 0.002;
+    // back on your feet after a knock-down: a quick bounce (the flat view; in the headset a buzz and a green blink)
+    const P = g.player, kn = !!P.knock;
+    if (wasKnocked && !kn) { if (vr()) { pulse(0.5, 60); this.flash(0x7cff6a, 0.15, 0.3, 'up'); } else P.bounceT = 0.45; note('bounce', 'up'); }
+    wasKnocked = kn;
+  },
+};

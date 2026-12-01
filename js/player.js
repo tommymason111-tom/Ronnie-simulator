@@ -561,6 +561,8 @@ export class Player {
     if (this.shakeA > 0.002) { this.shakeT = (this.shakeT || 0) + dt; const a = this.shakeA, t = this.shakeT * 38;
       this.camera.position.x += a * 0.035 * Math.sin(t); this.camera.position.y += a * 0.025 * Math.sin(t * 1.37 + 1); this.camera.rotation.z += a * 0.02 * Math.sin(t * 0.9 + 2);
       this.shakeA *= Math.exp(-dt * 9); } else this.shakeA = 0;
+    // back up after a knock-down: a quick springy bounce of the view (juice.js; flat only, like the shake)
+    if (this.bounceT > 0) { this.bounceT -= dt; const u = 1 - this.bounceT / 0.45; if (haptics.shake) this.camera.position.y += 0.06 * Math.sin(u * Math.PI * 2.5) * (1 - u); }
     if (this.zoomLean > 0.001) { const f = new THREE.Vector3(0, 0, -1).applyEuler(this.camera.rotation); this.camera.position.addScaledVector(f, this.zoomLean); }
     const mx = this.flatMove.x, mz = this.flatMove.z, moving = Math.abs(mx) > 0.05 || Math.abs(mz) > 0.05;
     this.viewBob(dt, moving ? TUNING.moveSpeed * 0.9 * Math.min(1, Math.hypot(mx, mz)) * (this.speedMul || 1) * (this.puSpeed || 1) * (this.sprint ? 2.1 : 1) / (this.scale || 1) : 0);
@@ -849,7 +851,8 @@ export class Player {
     this.bellyNow += this.bellyVel * dt;
     const b = Math.max(0.5, this.bellyNow);
     const R = 0.17 * Math.pow(b, 0.75);
-    this.bellyBall.scale.setScalar(R);
+    const q = Math.max(-0.22, Math.min(0.22, this.bellyVel * 0.035));      // (squash and stretch as it bounces: wide and flat, then tall)
+    this.bellyBall.scale.set(R * (1 + q), R * (1 - q * 1.5), R * (1 + q));
     // in rig space, under the head, following head yaw only
     const cp = this.camera.position, cq = this.camera.quaternion;
     _v.set(0, 0, -1).applyQuaternion(cq); _v.y = 0;

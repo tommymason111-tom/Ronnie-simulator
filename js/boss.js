@@ -23,6 +23,7 @@ import { Character } from './character.js';
 import { Item } from './foods.js';
 import { FOODS, STAGES, pickJunk } from './config.js';
 import { sfx, bossMusic } from './audio.js';
+import { juice } from './juice.js';
 import { FONT, roundRect } from './textures.js';
 const BOSS_FOOD = 2;      // (the food in the BOSS FIGHT: twice the usual size, so it reads as ammo for a giant, and it's easy to see, grab and hit with)
 
@@ -658,7 +659,7 @@ export class BossFight {
     this.hearts = Math.max(0, this.hearts - dmg); this.iframe = IFRAMES; this.stats.kd++;
     P.dropAll(); P.knockDown({ x: P.head.x - from.x, z: P.head.z - from.z }, lie);
     g.G.fxTint = 0xff2020; g.G.fxTintT = 0.6; g.G.fxTintOp = 0.35;
-    sfx('boss_hitme', null, 1);
+    sfx('boss_hitme', null, 1); juice.shake(0.9, 'boss');
     g.words.show(this.hearts > 0 ? `OOF! -${dmg} ❤` : 'KNOCKED OUT!', P.head.clone().addScaledVector(P.fwd, 0.7 * P.scale), '#ff5252', 0.12 * P.scale, 1.3);
     for (const h of P.hands || []) h.pulse && h.pulse(1, 220);
     if (Math.random() < 0.5) this.say('hitYou');
@@ -745,6 +746,7 @@ export class BossFight {
     if (!dmg) { this.numbers.show('BLOCKED', '', at, '#c9d3ff', 0.4); sfx('blocked', at, 0.6); return; }
     this.numbers.show('-' + dmg, w === 2 ? 'WEAK SPOT!' : w === 1 ? 'HEADSHOT!' : '', at, w === 2 ? '#ff4fd8' : w === 1 ? '#ff5a36' : mine ? '#ffd400' : '#ffffff', w ? 0.7 : 0.5);
     sfx('splat', at, 1); if (w) sfx('crit', at, 0.8);
+    if (mine) { juice.stop(w ? 90 : 60, 'bosshit'); sfx('ding', null, 0.5); this.g.crumbs.burst(at, [0xd32f2f, 0xffc107, 0xffffff], 20, 2.4); }      // (your throw connects: hit-stop, a sauce splash, a ding)
     this.flashT = w ? 0.22 : 0.14; this.flashW = w;
     if (this.c) { const dir = _v.set(this.x - at.x, 0, this.z - at.z); this.c.flinch(dir, w ? 1 : 0.6); }
     this.hudHit = 0.2;
