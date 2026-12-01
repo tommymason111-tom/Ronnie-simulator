@@ -13,11 +13,11 @@ import * as THREE from 'three';
 const KEY = 'rs_shader_sigs', MAX_LEARNT = 80;
 // first letter: the material (L Lambert, B Basic, P Phong, S sprite, K line); then m: picture, v: vertex colours,
 // d: two-sided, b: inside-out (back side), t: see-through, i: instanced (c: per-instance colour), a: alpha test,
-// f0: not in the haze. (Each of these is a different program to the graphics chip)
+// f0: not in the haze, n: no tone mapping. (Each of these is a different program to the graphics chip)
 const SIGS = [
   'Lvs',      // (s: skinned. Run the Pub's punters: their bodies are drawn in their own vertex colours, and they only turn up once the night's started)
   'L', 'Lm', 'Lv', 'Lvd', 'Ld', 'Lmd', 'Li', 'Lmi', 'Lvi', 'Lic', 'Lma', 'Lt', 'Lmt', 'Lvt', 'Ldt', 'Lmdt',
-  'B', 'Bm', 'Bv', 'Bd', 'Bmd', 'Bi', 'Bmi', 'Bic', 'Bma', 'Bf0', 'Bmf0', 'Bt', 'Bmt', 'Bdt', 'Bmdt', 'Bbt', 'Bmbt', 'Bvt', 'Bmtf0', 'Btf0', 'Bmtic', 'Bmdtic',
+  'B', 'Bm', 'Bv', 'Bd', 'Bmd', 'Bi', 'Bmi', 'Bic', 'Bma', 'Bf0', 'Bmf0', 'Bt', 'Bmt', 'Bmtn', 'Bdt', 'Bmdt', 'Bbt', 'Bmbt', 'Bvt', 'Bmtf0', 'Btf0', 'Bmtic', 'Bmdtic',
   'P', 'Pm', 'Pv', 'Pd', 'Pt', 'Pmt',
   'Sm', 'Smf0', 'S',
   'K', 'Kt',
@@ -25,13 +25,13 @@ const SIGS = [
 const sigOf = (o, m) => {
   const t = m.isMeshLambertMaterial ? 'L' : m.isMeshBasicMaterial ? 'B' : m.isMeshPhongMaterial ? 'P' : m.isSpriteMaterial ? 'S' : m.isLineBasicMaterial ? 'K' : null;
   if (!t || m.onBeforeCompile !== THREE.Material.prototype.onBeforeCompile || o.isSkinnedMesh || o.morphTargetInfluences) return null;     // (custom and skinned ones are warmed by being in the level)
-  return t + (m.map ? 'm' : '') + (m.vertexColors ? 'v' : '') + (m.side === THREE.DoubleSide ? 'd' : '') + (m.side === THREE.BackSide ? 'b' : '') + (m.transparent && t !== 'S' ? 't' : '') + (o.isInstancedMesh ? 'i' : '') + (o.isInstancedMesh && o.instanceColor ? 'c' : '') + (m.alphaTest > 0 ? 'a' : '') + (m.fog === false ? 'f0' : '');
+  return t + (m.map ? 'm' : '') + (m.vertexColors ? 'v' : '') + (m.side === THREE.DoubleSide ? 'd' : '') + (m.side === THREE.BackSide ? 'b' : '') + (m.transparent && t !== 'S' ? 't' : '') + (o.isInstancedMesh ? 'i' : '') + (o.isInstancedMesh && o.instanceColor ? 'c' : '') + (m.alphaTest > 0 ? 'a' : '') + (m.fog === false ? 'f0' : '') + (m.toneMapped === false ? 'n' : '');
 };
 let tex = null;
 function probe(sig) {
   const t = sig[0], has = (c) => sig.slice(1).includes(c), f0 = sig.includes('f0');
   if (!tex) { const c = document.createElement('canvas'); c.width = c.height = 4; tex = new THREE.CanvasTexture(c); tex.colorSpace = THREE.SRGBColorSpace; tex.userData.keep = true; }
-  const o = { side: has('d') ? THREE.DoubleSide : has('b') ? THREE.BackSide : THREE.FrontSide, vertexColors: has('v'), alphaTest: has('a') ? 0.5 : 0, transparent: has('t') }; if (has('m')) o.map = tex; if (f0) o.fog = false;
+  const o = { side: has('d') ? THREE.DoubleSide : has('b') ? THREE.BackSide : THREE.FrontSide, vertexColors: has('v'), alphaTest: has('a') ? 0.5 : 0, transparent: has('t'), toneMapped: !has('n') }; if (has('m')) o.map = tex; if (f0) o.fog = false;
   let obj, mat;
   if (t === 'S') { mat = new THREE.SpriteMaterial({ map: has('m') ? tex : null, fog: !f0 }); obj = new THREE.Sprite(mat); }
   else if (t === 'K') { mat = new THREE.LineBasicMaterial({ transparent: has('t') }); obj = new THREE.LineSegments(new THREE.BufferGeometry().setFromPoints([new THREE.Vector3(), new THREE.Vector3(0, 0.01, 0)]), mat); }
