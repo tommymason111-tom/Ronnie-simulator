@@ -38,7 +38,7 @@ export default async function () {
         try {
           await p.goto('http://game.local/index.html?x=1', { timeout: 120000, waitUntil: 'domcontentloaded' });
           await p.waitForFunction(() => window.__menuShow, null, { timeout: 60000 }); await sleep(1500);
-          for (const s of ['title', 'how', 'squad', 'players', 'mpname', 'mp', 'place', 'mode', 'ready', 'intro']) {
+          for (const s of ['title', 'how', 'squad', 'players', 'mpname', 'mp', 'place', 'mode', 'ready']) {
             await p.evaluate((s) => window.__menuShow(s), s); await sleep(700);
             if (await p.evaluate((s) => !!document.querySelector(`.screen.on[data-s="${s}"]`), s)) await check(p, `${sz} menu "${s}"`, `.screen.on[data-s="${s}"]`);
           }
@@ -95,7 +95,7 @@ export default async function () {
           await p.evaluate(() => { document.querySelector('.scene[data-id="pub"]').click(); document.querySelector('.screen[data-s="place"] .bigbtn').click(); }); await sleep(600);
           await p.evaluate(() => { const f = document.querySelector('.flip[data-id="everyone"]'); f && f.click(); document.querySelector('.screen[data-s="mode"] .bigbtn').click(); }); await sleep(600);
           await p.evaluate(() => document.getElementById('go').click());
-          await p.waitForFunction(() => { const r = document.querySelector('.screen[data-s="intro"].on #intro-ready'); if (r) r.click(); const st = document.getElementById('start'), inGame = window.RS && document.body.classList.contains('ready') && st && st.classList.contains('gone');
+          await p.waitForFunction(() => { const st = document.getElementById('start'), inGame = window.RS && document.body.classList.contains('ready') && st && st.classList.contains('gone');
             if (inGame) { const bt = document.querySelector('#play-flat'); if (bt && bt.offsetParent) bt.click(); } return inGame && !RS.player.menuLock && RS.director.running; }, null, { timeout: 240000, polling: 700 });
           const lsGone = await p.waitForFunction(() => !document.querySelector('#loadscreen.on'), null, { timeout: 120000 }).then(() => true, () => false);
           C.ok(lsGone, `${sz} room: the loading screen never went`); await sleep(2500);
@@ -122,7 +122,7 @@ export default async function () {
           await check(p, `${sz} room: end of the game`, '#over');
           // PROP HUNT (the owner's report: its START button showed over the pause menu)
           await p.evaluate(() => RS.newGame('prophunt'));
-          await p.waitForFunction(() => { for (const id of ['#intro-ready', '#ui-intro-ready', '.howto-ready']) { const r = document.querySelector(id); if (r && r.offsetParent) r.click(); } return window.RS && RS.director.prophunt && !RS.player.menuLock; }, null, { timeout: 120000, polling: 500 }).catch(() => {});
+          await p.waitForFunction(() => { return window.RS && RS.director.prophunt && !RS.player.menuLock; }, null, { timeout: 120000, polling: 500 }).catch(() => {});
           await sleep(2500);
           C.ok(await p.evaluate(() => [...document.querySelectorAll('#ph-ui button')].some(e => !e.hidden && e.offsetParent)), `${sz} prop hunt: none of its buttons were showing to begin with`);
           await p.evaluate(() => document.getElementById('menu-btn').click()); await sleep(700);

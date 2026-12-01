@@ -29,7 +29,7 @@ export default async function () {
     await ev(() => { const f = document.querySelector('.flip[data-id="roam"]'); f && f.click(); document.querySelector('.screen[data-s="mode"] .bigbtn').click(); }); await sleep(500);
     C.ok(await ev(() => !document.getElementById('go').classList.contains('wait')), 'START is still locked with every fake player ready');
     await ev(() => document.getElementById('go').click());
-    await p.waitForFunction(() => { const r = document.querySelector('.screen[data-s="intro"].on #intro-ready'); if (r) r.click(); const st = document.getElementById('start'), inGame = window.RS && document.body.classList.contains('ready') && st && st.classList.contains('gone');
+    await p.waitForFunction(() => { const st = document.getElementById('start'), inGame = window.RS && document.body.classList.contains('ready') && st && st.classList.contains('gone');
       if (inGame) { const bt = document.querySelector('#play-flat'); if (bt && bt.offsetParent) bt.click(); } return inGame && !RS.player.menuLock; }, null, { timeout: 240000, polling: 700 });
     await ev(() => { RS.renderer.__render = RS.renderer.render; RS.renderer.render = () => {}; });      // (no pictures needed: keeps the test machine quick)
     // they walk about (their Ronnies move)
@@ -43,7 +43,7 @@ export default async function () {
     const allReady = await p.waitForFunction(() => { const g = document.querySelector('#rc-card .rc-go'); return g && !g.disabled; }, null, { timeout: 30000 }).then(() => true, () => false);
     C.ok(allReady, 'the fake players never readied up on the ready card: ' + await ev(() => (document.querySelector('#rc-card .rc-sum') || {}).textContent));
     await ev(() => document.querySelector('#rc-card .rc-go') && document.querySelector('#rc-card .rc-go').click());
-    await p.waitForFunction(() => { for (const id of ['#intro-ready', '#ui-intro-ready', '.howto-ready']) { const r = document.querySelector(id); if (r && r.offsetParent) r.click(); } return window.RS && RS.director.prophunt; }, null, { timeout: 120000, polling: 500 });
+    await p.waitForFunction(() => { return window.RS && RS.director.prophunt; }, null, { timeout: 120000, polling: 500 });
     await sleep(2500);
     // PROP HUNT: start; the hiding bots become things and lock in
     await ev(() => RS.director.prophunt.doStart());
@@ -55,7 +55,7 @@ export default async function () {
     console.log(`  prop hunt: ${ph.hiders.length} fake hiders (${hidOk} props, ${lockOk} locked), ${ph.seekers} fake seekers`);
     // IMPOSTER: the crew walk to their jobs and do them
     await ev(() => RS.newGame('imposter'));
-    await p.waitForFunction(() => { for (const id of ['#intro-ready', '#ui-intro-ready', '.howto-ready']) { const r = document.querySelector(id); if (r && r.offsetParent) r.click(); } return window.RS && RS.director.imposter; }, null, { timeout: 120000, polling: 500 });
+    await p.waitForFunction(() => { return window.RS && RS.director.imposter; }, null, { timeout: 120000, polling: 500 });
     await sleep(2500);
     if (N + 1 >= 3) { await ev(() => RS.director.imposter.hostDeal());
       const jobs = await p.waitForFunction(() => { const m = RS.director.imposter; return m && m.bar && m.bar.done > 0; }, null, { timeout: 300000, polling: 1000 }).then(() => true, () => false);

@@ -17,7 +17,7 @@ async function quest(b, C) {
     await p.goto('http://game.local/index.html?go=1&place=garden&mode=bbq');
     await p.waitForFunction(() => window.RS && document.body.classList.contains('ready'), null, { timeout: 180000 });
     await p.waitForFunction(() => !document.querySelector('#loadscreen.on'), null, { timeout: 120000 }).catch(() => {});
-    await p.evaluate(() => { const r = document.querySelector('.screen[data-s="intro"].on #intro-ready'); if (r) r.click(); RS.renderer.xr.setFramebufferScaleFactor(0.12); window.__f = 0; RS.onFrame.push(() => { window.__f++; }); document.getElementById('enter-vr').click(); });
+    await p.evaluate(() => { RS.renderer.xr.setFramebufferScaleFactor(0.12); window.__f = 0; RS.onFrame.push(() => { window.__f++; }); document.getElementById('enter-vr').click(); });
     await p.waitForFunction(() => RS.renderer.xr.isPresenting && RS.director.bbqm, null, { timeout: 60000 });
     await sleep(2500);
     const r = await p.evaluate(async () => { const m = RS.director.bbqm, out = {}, wait = (t) => new Promise(res => setTimeout(res, t)), frames = async (n) => { const f0 = window.__f; for (let i = 0; i < 400 && window.__f < f0 + n; i++) await wait(25); };      // (software-drawn VR frames are slow: wait for real ones)

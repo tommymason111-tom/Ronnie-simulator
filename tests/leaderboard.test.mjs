@@ -64,7 +64,7 @@ export default async function () {
     await ev(H, () => { const c = document.querySelector('.flip[data-id="eatoff"]'); c.click(); document.querySelector('#mode-grid .mp-step [data-v="chonkoffr"]').click(); }); await sleep(300);
     const picked = await ev(H, () => document.querySelector('#mode-grid .mp-step [data-v="chonkoffr"]').textContent);
     await ev(H, () => document.querySelector('.screen[data-s="mode"] .bigbtn').click()); await sleep(500); await readyUp([G]); await cl(H, '#go');
-    for (const q of [H, G]) { await q.waitForFunction(() => document.querySelector('.screen[data-s="intro"].on') || document.body.classList.contains('ready'), null, { timeout: 180000 }); await ev(q, () => { const r = document.querySelector('#intro-ready'); if (r && r.offsetParent) r.click(); }); }
+    for (const q of [H, G]) { await q.waitForFunction(() => document.body.classList.contains('ready'), null, { timeout: 180000 }); }
     for (const q of [H, G]) { await q.waitForFunction(() => window.RS && document.body.classList.contains('ready'), null, { timeout: 180000 }); await ev(q, () => document.getElementById('play-flat').click()); }
     await sleep(2500);
     const modes = await Promise.all([H, G].map(q => ev(q, () => RS.director.mode)));

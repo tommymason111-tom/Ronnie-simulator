@@ -25,14 +25,13 @@ export default async function () {
     await ev(H, () => { const f = () => document.querySelector('.flip[data-id="roam"]'); f() && f().click(); }); await sleep(300);      // (everyone in first, then the host changes the game to Imposter below)
     await ev(H, () => document.querySelector('.screen[data-s="mode"] .bigbtn').click()); await sleep(500); await readyUp(pages); await cl(H, '#go');
     // (each game, host first: through the how-to-play page, PLAY, and into the pub; the others follow the host in)
-    const tapIn = (p) => p.waitForFunction(() => { const r = document.querySelector('.screen[data-s="intro"].on #intro-ready'); if (r) r.click();
-      const st = document.getElementById('start'), inGame = window.RS && document.body.classList.contains('ready') && st && st.classList.contains('gone');
+    const tapIn = (p) => p.waitForFunction(() => {       const st = document.getElementById('start'), inGame = window.RS && document.body.classList.contains('ready') && st && st.classList.contains('gone');
       if (inGame) { const b = document.querySelector('#play-flat'); if (b && b.offsetParent) b.click(); }
       return inGame && !RS.player.menuLock; }, null, { timeout: 300000, polling: 700 });
     for (const p of pages) await tapIn(p).catch(async () => { throw new Error(p.pname + ' never got into the game: ' + JSON.stringify(await ev(p, () => ({ screen: (document.querySelector('.screen.on') || {}).dataset?.s, mode: window.RS && RS.director.mode })))); });
     // (the host changes the game to Imposter: everyone's game follows, as when a real host changes mode)
     if (!(await ev(H, () => !!RS.director.imposter))) await ev(H, () => RS.newGame('imposter'));
-    for (const p of pages) await p.waitForFunction(() => { for (const id of ['#intro-ready', '#ui-intro-ready', '.howto-ready']) { const r = document.querySelector(id); if (r && r.offsetParent) r.click(); } return window.RS && document.body.classList.contains('ready') && RS.director.imposter; }, null, { timeout: 240000, polling: 700 }).catch(async () => { throw new Error(p.pname + ' not in Imposter: ' + JSON.stringify(await ev(p, () => ({ mode: RS.director.mode, full: RS.director.fullMode, imp: !!RS.director.imposter, running: RS.director.running }))) + ' errors: ' + p.errors.slice(0, 3).join(' | ')); });
+    for (const p of pages) await p.waitForFunction(() => { return window.RS && document.body.classList.contains('ready') && RS.director.imposter; }, null, { timeout: 240000, polling: 700 }).catch(async () => { throw new Error(p.pname + ' not in Imposter: ' + JSON.stringify(await ev(p, () => ({ mode: RS.director.mode, full: RS.director.fullMode, imp: !!RS.director.imposter, running: RS.director.running }))) + ' errors: ' + p.errors.slice(0, 3).join(' | ')); });
     for (const p of pages) await ev(p, () => { RS.renderer.__render = RS.renderer.render; RS.renderer.render = () => {}; });
     await sleep(6000);      // (everyone's in the pub, models loading)
     // the host rings the bell: roles dealt; the intro; play

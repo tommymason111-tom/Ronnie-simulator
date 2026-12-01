@@ -740,7 +740,7 @@ async function quest(b, C) {
     await p.goto('http://game.local/index.html?go=1&place=garden&mode=snd');
     await p.waitForFunction(() => window.RS && document.body.classList.contains('ready'), null, { timeout: 180000 });
     await p.waitForFunction(() => !document.querySelector('#loadscreen.on'), null, { timeout: 120000 }).catch(() => {});
-    await ev(p, () => { const r = document.querySelector('.screen[data-s="intro"].on #intro-ready'); if (r) r.click(); RS.renderer.xr.setFramebufferScaleFactor(0.12); window.__f = 0; RS.onFrame.push(() => { window.__f++; }); document.getElementById('enter-vr').click(); });
+    await ev(p, () => { RS.renderer.xr.setFramebufferScaleFactor(0.12); window.__f = 0; RS.onFrame.push(() => { window.__f++; }); document.getElementById('enter-vr').click(); });
     await p.waitForFunction(() => RS.renderer.xr.isPresenting && RS.director.snd, null, { timeout: 60000 });
     await ev(p, HELP); await ev(p, () => { T.s().startT = 0; });
     const r = await ev(p, async () => { const s = T.s(), out = {}, wait = (t) => new Promise(res => setTimeout(res, t)), frames = async (n) => { const f0 = window.__f; for (let i = 0; i < 400 && window.__f < f0 + n; i++) await wait(25); };
@@ -802,10 +802,10 @@ async function mp(C) {
     await ev(H, () => { const f = () => document.querySelector('.flip[data-id="roam"]'); f() && f().click(); }); await sleep(300);
     await ev(H, () => document.querySelector('.screen[data-s="mode"] .bigbtn').click()); await sleep(500);
     await ev(G, () => { const m = window.ronnieMP; if (m && m.role === 'join' && !m.ready) document.querySelector('#room-ready').click(); }); await sleep(1500); await cl(H, '#go');
-    for (const p of pages) await p.waitForFunction(() => { const r = document.querySelector('.screen[data-s="intro"].on #intro-ready'); if (r) r.click(); const st = document.getElementById('start'), inGame = window.RS && document.body.classList.contains('ready') && st && st.classList.contains('gone');
+    for (const p of pages) await p.waitForFunction(() => { const st = document.getElementById('start'), inGame = window.RS && document.body.classList.contains('ready') && st && st.classList.contains('gone');
       if (inGame) { const bt = document.querySelector('#play-flat'); if (bt && bt.offsetParent) bt.click(); } return inGame && !RS.player.menuLock; }, null, { timeout: 300000, polling: 700 });
     await ev(H, () => RS.newGame('snd'));
-    for (const p of pages) await p.waitForFunction(() => { for (const id of ['#intro-ready', '#ui-intro-ready', '.howto-ready']) { const r = document.querySelector(id); if (r && r.offsetParent) r.click(); } return window.RS && RS.director.snd; }, null, { timeout: 240000, polling: 700 });
+    for (const p of pages) await p.waitForFunction(() => { return window.RS && RS.director.snd; }, null, { timeout: 240000, polling: 700 });
     for (const p of pages) { await ev(p, HELP); await ev(p, () => { RS.renderer.__render = RS.renderer.render; RS.renderer.render = () => {}; }); }
     await ev(H, () => { T.s().startT = 0; });
     for (const p of pages) await p.waitForFunction(() => T.s().phase === 'buy', null, { timeout: 90000 }).catch(() => C.ok(false, `mp: ${p.pname} never got to the shop`));
@@ -930,7 +930,7 @@ async function fakes(C) {
     await ev(p, () => { document.querySelector('.scene[data-id="garden"]').click(); document.querySelector('.screen[data-s="place"] .bigbtn').click(); }); await sleep(500);
     await ev(p, () => { const f = document.querySelector('.flip[data-id="roam"]'); f && f.click(); document.querySelector('.screen[data-s="mode"] .bigbtn').click(); }); await sleep(500);
     await ev(p, () => document.getElementById('go').click());
-    await p.waitForFunction(() => { const r = document.querySelector('.screen[data-s="intro"].on #intro-ready'); if (r) r.click(); const st = document.getElementById('start'), inGame = window.RS && document.body.classList.contains('ready') && st && st.classList.contains('gone');
+    await p.waitForFunction(() => { const st = document.getElementById('start'), inGame = window.RS && document.body.classList.contains('ready') && st && st.classList.contains('gone');
       if (inGame) { const bt = document.querySelector('#play-flat'); if (bt && bt.offsetParent) bt.click(); } return inGame && !RS.player.menuLock; }, null, { timeout: 240000, polling: 700 });
     await ev(p, () => { RS.renderer.__render = RS.renderer.render; RS.renderer.render = () => {}; });
     await ev(p, () => RS.newGame('snd')); await p.waitForFunction(() => RS.director.snd, null, { timeout: 60000 }); await ev(p, HELP);

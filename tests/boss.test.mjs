@@ -213,8 +213,7 @@ async function multiplayer(C, b) {
     await ev(H, () => document.querySelector('.screen[data-s="place"] .bigbtn').click()); await sleep(500);
     await ev(H, () => { const f = () => document.querySelector('.flip[data-id="roam"]'); f() && f().click(); }); await sleep(300);
     await ev(H, () => document.querySelector('.screen[data-s="mode"] .bigbtn').click()); await sleep(500); await readyUp(pages); await cl(H, '#go');
-    const tapIn = (p) => p.waitForFunction(() => { const r = document.querySelector('.screen[data-s="intro"].on #intro-ready'); if (r) r.click();
-      const st = document.getElementById('start'), inGame = window.RS && document.body.classList.contains('ready') && st && st.classList.contains('gone');
+    const tapIn = (p) => p.waitForFunction(() => {       const st = document.getElementById('start'), inGame = window.RS && document.body.classList.contains('ready') && st && st.classList.contains('gone');
       if (inGame) { const bb = document.querySelector('#play-flat'); if (bb && bb.offsetParent) bb.click(); }
       return inGame && !RS.player.menuLock; }, null, { timeout: 300000, polling: 700 });
     for (const p of pages) await tapIn(p);

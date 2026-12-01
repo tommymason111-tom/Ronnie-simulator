@@ -22,7 +22,7 @@ export default async function () {
     await ev(H, () => document.querySelector('.screen[data-s="place"] .bigbtn').click()); await sleep(500);
     await ev(H, () => { const f = () => document.querySelector('.flip[data-id="everyone"]'); f().click(); f().click(); }); await sleep(300);
     await ev(H, () => document.querySelector('.screen[data-s="mode"] .bigbtn').click()); await sleep(500); await readyUp([G]); await cl(H, '#go');
-    for (const p of [H, G]) { await p.waitForFunction(() => document.querySelector('.screen[data-s="intro"].on') || document.body.classList.contains('ready'), null, { timeout: 120000 }); await ev(p, () => { const r = document.querySelector('.screen[data-s="intro"].on #intro-ready'); if (r) r.click(); }); }
+    for (const p of [H, G]) { await p.waitForFunction(() => document.body.classList.contains('ready'), null, { timeout: 120000 }); }
     for (const p of [H, G]) { await p.waitForFunction(() => window.RS && document.body.classList.contains('ready'), null, { timeout: 180000 }); await ev(p, () => document.getElementById('play-flat').click()); }
     // play: both run their games (no drawing) and walk about; the guest grabs and throws food, punches, chats, emotes
     for (const [k, p] of [H, G].entries()) await ev(p, (k) => { RS.renderer.setAnimationLoop(null); let t = 0; window.__run = setInterval(() => { t += 0.05; RS.player.flatMove.x = Math.sin(t * 0.7 + k) * 0.5; RS.player.flatMove.z = Math.cos(t * 0.5 + k) * 0.5; RS.sim(0.05, 0.05); }, 50); }, k);

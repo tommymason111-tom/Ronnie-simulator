@@ -323,6 +323,7 @@ if (typeof CanvasRenderingContext2D !== 'undefined' && !CanvasRenderingContext2D
     // FOOD WEAPONS: Search & Destroy's guns as food (off: real-looking guns). Just how they look on this device
     { const fb = $('#set-food'), on = () => { try { return localStorage.getItem('rs_foodguns') === '1'; } catch (e) { return false; } }, lab = () => { fb.textContent = `🍔 FOOD WEAPONS: ${on() ? 'ON' : 'OFF'}`; fb.classList.toggle('on', on()); };
       if (fb) { lab(); fb.addEventListener('click', () => { const v = !on(); import('./sndkit.js').then(K => { K.setFoodGuns(v); lab(); }).catch(() => { try { localStorage.setItem('rs_foodguns', v ? '1' : '0'); } catch (e) {} lab(); }); }); } }
+    { const tb = $('#set-tut'); if (tb) tb.addEventListener('click', () => { try { for (const k of Object.keys(localStorage)) if (k.startsWith('rs_tut_')) localStorage.removeItem(k); } catch (e) {} dispatchEvent(new Event('rs-tut-reset')); tb.textContent = '✓ TUTORIALS RESET'; blip(660, 0.06); setTimeout(() => { tb.textContent = '🎓 REPLAY TUTORIALS'; }, 1600); }); }      // (the coach, tutorial.js, plays each mode's again)
     $('#set-mixbtn').addEventListener('click', async () => { const el = $('#set-mix'); el.hidden = !el.hidden; if (el.hidden) return;
       const m = await import('./mixui.js'); if (!document.getElementById('mixcss')) { const st = document.createElement('style'); st.id = 'mixcss'; st.textContent = m.MIX_CSS; document.head.appendChild(st); } m.buildMix(el); });
     $('#set-dev').addEventListener('click', () => { if (locked()) return showLocked(); $('#dev-code').hidden = false; $('#dev-msg').textContent = ''; const i = $('#dev-pin'); i.value = ''; setTimeout(() => i.focus(), 50); });
@@ -962,9 +963,10 @@ if (typeof CanvasRenderingContext2D !== 'undefined' && !CanvasRenderingContext2D
       $('#ui-howto-btn').classList.toggle('fresh', !seen);      // (a game you've never played: the HOW TO PLAY button stands out)
       if (DEV) devCard();
     };
-    // ---- before it starts: a few pages on how THIS game works (arrows between them, then I'M READY)
-    const intro = (then, inUi) => {
-      const P = inUi ? '#uh-' : '#intro-';      // (on the menu's own page, or inside the panel over the level)
+    // ---- HOW TO PLAY: a few pages on how THIS game works, on the panel over the level (reference only: the game itself
+    // teaches as you play, tutorial.js's coach)
+    const intro = (then, inUi = true) => {
+      const P = '#uh-';
       const vr = !!(window.ronnieHero && window.ronnieHero.inVR) || (inUi && document.body.classList.contains('vr-capable')), pc = !vr && !touchy;
       const C = vr ? { move: '🕹️ Left stick to walk (click it in to sprint), right stick to turn', grab: '✊ Grip or trigger to grab, with either hand (you can hold two things)', eat: '😋 Bring food up to your mouth to take a bite', throw: '🎯 Swing and let go to throw', slap: '✋ Swing your hand into someone to slap them', pause: '☰ Menu button to pause' }
         : pc ? { move: '⌨️ W A S D to walk, click and drag to look round', grab: '👆 Click food to pick it up', eat: '😋 E to eat (or drink)', throw: '🎯 Space or F to throw', slap: '✋ Click anyone nearby to slap them', pause: '⏸ Esc to pause' }
@@ -1053,7 +1055,7 @@ if (typeof CanvasRenderingContext2D !== 'undefined' && !CanvasRenderingContext2D
       $(P + 'prev').onclick = () => { if (i > 0) { i--; draw(); blip(520, 0.05); } };
       $(P + 'next').onclick = () => { if (i < pages.length - 1) { i++; draw(); blip(620, 0.05); } };
       $(P + 'ready').onclick = () => { $(P + 'ready').onclick = null; then(); };
-      draw(); if (inUi) document.getElementById('ui').classList.add('howto'); else show('intro');
+      draw(); document.getElementById('ui').classList.add('howto');
     };
     // (the how-to-play pages aren't in the way any more: they're a button on the panel over the level)
     window.__menuIntro = (then) => then();
@@ -1098,7 +1100,6 @@ if (typeof CanvasRenderingContext2D !== 'undefined' && !CanvasRenderingContext2D
     if (start.classList.contains('gone')) return;
     if (current === 'place' && e.key === 'ArrowRight') stepPlace(1);
     if (current === 'place' && e.key === 'ArrowLeft') stepPlace(-1);
-    if (e.key === 'Enter') { const nxt = { title: 'place', place: 'mode', mode: 'ready' }[current]; if (nxt) show(nxt); else if (current === 'ready') $('#go').click(); else if (current === 'intro') ($('#intro-next').hidden ? $('#intro-ready') : $('#intro-next')).click(); }
-    if (current === 'intro' && e.key === 'ArrowRight') $('#intro-next').click(); if (current === 'intro' && e.key === 'ArrowLeft') $('#intro-prev').click();
+    if (e.key === 'Enter') { const nxt = { title: 'place', place: 'mode', mode: 'ready' }[current]; if (nxt) show(nxt); else if (current === 'ready') $('#go').click(); }
   });
 })();

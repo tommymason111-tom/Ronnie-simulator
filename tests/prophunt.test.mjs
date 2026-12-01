@@ -40,15 +40,14 @@ async function onePlace(place, WHO) {
     await ev(H, () => document.querySelector('.screen[data-s="place"] .bigbtn').click()); await sleep(500);
     await ev(H, () => { const f = () => document.querySelector('.flip[data-id="roam"]'); f() && f().click(); }); await sleep(300);
     await ev(H, () => document.querySelector('.screen[data-s="mode"] .bigbtn').click()); await sleep(500); await readyUp(pages); await cl(H, '#go');
-    const tapIn = (p) => p.waitForFunction(() => { const r = document.querySelector('.screen[data-s="intro"].on #intro-ready'); if (r) r.click();
-      const st = document.getElementById('start'), inGame = window.RS && document.body.classList.contains('ready') && st && st.classList.contains('gone');
+    const tapIn = (p) => p.waitForFunction(() => {       const st = document.getElementById('start'), inGame = window.RS && document.body.classList.contains('ready') && st && st.classList.contains('gone');
       if (inGame) { const bt = document.querySelector('#play-flat'); if (bt && bt.offsetParent) bt.click(); }
       return inGame && !RS.player.menuLock; }, null, { timeout: 300000, polling: 700 });
     for (const p of pages) await tapIn(p).catch(async () => { throw new Error(p.pname + ' never got into the game: ' + JSON.stringify(await ev(p, () => ({ screen: (document.querySelector('.screen.on') || {}).dataset?.s, mode: window.RS && RS.director.mode })))); });
     log('everyone in');
     // the host changes the game to Prop Hunt: everyone's game follows
     await ev(H, () => RS.newGame('prophunt'));
-    for (const p of pages) await p.waitForFunction(() => { for (const id of ['#intro-ready', '#ui-intro-ready', '.howto-ready']) { const r = document.querySelector(id); if (r && r.offsetParent) r.click(); } return window.RS && document.body.classList.contains('ready') && RS.director.prophunt; }, null, { timeout: 240000, polling: 700 })
+    for (const p of pages) await p.waitForFunction(() => { return window.RS && document.body.classList.contains('ready') && RS.director.prophunt; }, null, { timeout: 240000, polling: 700 })
       .catch(async () => { throw new Error(p.pname + ' not in Prop Hunt: ' + JSON.stringify(await ev(p, () => ({ mode: RS.director.mode, ph: !!RS.director.prophunt }))) + ' errors: ' + p.errors.slice(0, 3).join(' | ')); });
     for (const p of pages) await ev(p, () => { RS.renderer.__render = RS.renderer.render; RS.renderer.render = () => {}; });
     await sleep(5000);

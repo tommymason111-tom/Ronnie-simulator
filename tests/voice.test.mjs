@@ -90,7 +90,7 @@ export default async function () {
     await H.waitForFunction(() => window.ronnieMP && ronnieMP.net && ronnieMP.net.status === 'on', null, { timeout: 60000 });
     const hid = await H.evaluate(() => ronnieMP.net.id);
     await A.evaluate((to) => { __net.send({ t: 'hi', to, name: 'ALFIE', char: 'chloe' }); __net.send({ t: 'setup', to, place: 'pub', mode: 'roam' }); }, hid);
-    await H.waitForFunction(() => document.querySelector('.screen[data-s="intro"].on') || document.body.classList.contains('ready'), null, { timeout: 180000 }); await H.evaluate(() => { const r = document.querySelector('#intro-ready'); if (r && r.offsetParent) r.click(); });
+    await H.waitForFunction(() => document.body.classList.contains('ready'), null, { timeout: 180000 });
     await H.waitForFunction(() => window.RS && document.body.classList.contains('ready'), null, { timeout: 180000 }); await H.evaluate(() => document.getElementById('play-flat').click());
     await A.evaluate(() => __pose([2, 0, -6])); await sleep(4000);
     const g0 = await H.evaluate(() => ({ bar: getComputedStyle(document.getElementById('vc-bar')).display, on: __voice.on, voicesGain: null }));
