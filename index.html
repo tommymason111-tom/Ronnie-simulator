@@ -456,6 +456,7 @@
     @keyframes nope { 20%, 60% { transform: translateX(-8px); } 40%, 80% { transform: translateX(8px); } }
     @property --spin { syntax: '<angle>'; inherits: false; initial-value: 0deg; }
     @keyframes pkspin { to { --spin: 360deg; } }
+    #place-track, #place-info, #mode-grid { flex-shrink: 0; }      /* (never squashed under the sticky NEXT: the page scrolls instead) */
     #place-track, .mpick { position: relative; display: grid; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: 14px 12px; width: 100%; max-width: 760px; margin: 0 auto 12px; }
     .mpick .mgroup { grid-column: 1 / -1; display: flex; align-items: center; gap: 10px; margin: 4px 2px -4px; font: 900 14px "Arial Black", Arial, sans-serif; color: #ffd400; letter-spacing: 1px; text-shadow: 0 2px 0 #111; text-align: left; }
     .mpick .mgroup::after { content: ""; flex: 1; height: 2px; border-radius: 2px; background: linear-gradient(90deg, rgba(255,212,0,0.7), rgba(255,212,0,0)); }
