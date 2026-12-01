@@ -10,7 +10,7 @@ const P = {      // [vibration pattern (ms on/off/on...), VR strength 0..1]
   coin: [[10, 20, 10], 0.3], jackpot: [[30, 40, 30, 40, 60], 0.8], ding: [[14], 0.25], fixed: [[20, 30, 20], 0.4], vote: [[18], 0.3], error: [[50, 50, 50], 0.5],
   alarm: [[100, 60, 100], 0.9], emergency: [[120, 60, 120], 1], tap: [[6], 0.12], toggle: [[8], 0.15], notify: [[12], 0.2], swipe: [[8], 0.15],
   // the game: a combo, growing a size, the meter, the lobby, your mic, a held drink, a ball off your head, winning
-  combo: [[8], 0.2], stageup: [[30, 40, 30, 40, 80], 0.8], meterpop: [[10], 0.15], ready: [[15], 0.25], mic_on: [[8], 0.15], mic_off: [[8, 30, 8], 0.15],
+  combo: [[8], 0.2], combo_fire: [[25, 20, 45], 0.55], throw_ding: [[12, 15, 12], 0.45], stageup: [[30, 40, 30, 40, 80], 0.8], meterpop: [[10], 0.15], ready: [[15], 0.25], mic_on: [[8], 0.15], mic_off: [[8, 30, 8], 0.15],
   slosh: [[6], 0.1], bonk: [[30, 20, 15], 0.6], tackle: [[70, 30, 40], 1], victory: [[30, 40, 30, 40, 80], 0.8],
   // the imposter jobs: each one feels like what you're doing
   ratchet: [[8], 0.2], gas_hiss: [[30], 0.3], card_beep: [[10], 0.2], receipt: [[10, 20, 10, 20, 10], 0.25], plug_in: [[18], 0.35], coins: [[8, 15, 8], 0.2], reel_stop: [[16], 0.3],

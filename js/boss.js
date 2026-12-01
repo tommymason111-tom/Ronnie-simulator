@@ -746,7 +746,7 @@ export class BossFight {
     if (!dmg) { this.numbers.show('BLOCKED', '', at, '#c9d3ff', 0.4); sfx('blocked', at, 0.6); return; }
     this.numbers.show('-' + dmg, w === 2 ? 'WEAK SPOT!' : w === 1 ? 'HEADSHOT!' : '', at, w === 2 ? '#ff4fd8' : w === 1 ? '#ff5a36' : mine ? '#ffd400' : '#ffffff', w ? 0.7 : 0.5);
     sfx('splat', at, 1); if (w) sfx('crit', at, 0.8);
-    if (mine) { juice.stop(w ? 90 : 60, 'bosshit'); sfx('ding', null, 0.5); this.g.crumbs.burst(at, [0xd32f2f, 0xffc107, 0xffffff], 20, 2.4); }      // (your throw connects: hit-stop, a sauce splash, a ding)
+    if (mine) { juice.stop(w ? 90 : 60, 'bosshit'); sfx('throw_ding', null, 0.6); this.g.crumbs.burst(at, [0xd32f2f, 0xffc107, 0xffffff], 20, 2.4); }      // (your throw connects: hit-stop, a sauce splash, a ding)
     this.flashT = w ? 0.22 : 0.14; this.flashW = w;
     if (this.c) { const dir = _v.set(this.x - at.x, 0, this.z - at.z); this.c.flinch(dir, w ? 1 : 0.6); }
     this.hudHit = 0.2;

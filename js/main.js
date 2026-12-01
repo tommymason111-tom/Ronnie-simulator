@@ -320,7 +320,7 @@ function eatFeedback(amount) {
   const charge = G.combo >= CHARGE_FIRE ? 2 : G.combo >= CHARGE_GOLD ? 1 : 0;
   words.show('+' + Math.max(1, Math.round(amount)), up, CHARGE_COL[charge], (0.07 + charge * 0.012) * player.scale, 0.9, 'eatN');
   if (charge) crumbs.burst(up, CHARGE_SPARK[charge], 6 + charge * 6, 0.9);
-  if (G.combo === CHARGE_FIRE) { juice.pop(up, 'fire', CHARGE_SPARK[2], 30); juice.shake(0.3, 'fire'); sfx('crit', null, 0.7); }
+  if (G.combo === CHARGE_FIRE) { juice.pop(up, 'fire', CHARGE_SPARK[2], 30); juice.shake(0.3, 'fire'); sfx('combo_fire', null, 0.8); }
   else if (G.combo === CHARGE_GOLD) juice.pop(up, 'gold', CHARGE_SPARK[1], 14);
   const tier = comboTier(G.combo);
   if (tier) { sfx('combo', null, 0.5 + Math.min(0.5, G.combo * 0.04));
@@ -606,7 +606,7 @@ function vegAndHits(dt) {
         const res = who.hitBy(part, it.pos, _a, veg); track('hits'); if (who === tommy) track('tommy');
         hitSfx('splat', it.pos, res === 'ko' ? 1 : 0.6);
         // it connects: a beat of hit-stop, a splash of sauce, a ding (yours), a pop
-        juice.stop(res === 'ko' ? 80 : 60, 'throwhit'); sfx('ding', null, 0.5); crumbs.burst(it.pos, veg ? [0x7cff6a, 0x2e7d32, 0xffffff] : SAUCE, 28, 2.2); juice.pop(null, 'throwhit');
+        juice.stop(res === 'ko' ? 80 : 60, 'throwhit'); sfx('throw_ding', null, 0.6); crumbs.burst(it.pos, veg ? [0x7cff6a, 0x2e7d32, 0xffffff] : SAUCE, 28, 2.2); juice.pop(null, 'throwhit');
         if (res === 'ko') words.show(veg ? 'RETURN TO SENDER!' : ['SPLAT!', 'WALLOP!', 'POW!'][Math.floor(Math.random() * 3)], it.pos.clone().add({ x: 0, y: 0.3, z: 0 }), veg ? '#7cff6a' : '#ff5a36', 0.25, 1.3);
         else words.show('SPLAT!', it.pos.clone().add({ x: 0, y: 0.2, z: 0 }), '#ff9a36', 0.16, 0.9);
         it.vel.multiplyScalar(-0.25);
