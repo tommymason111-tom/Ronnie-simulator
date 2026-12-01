@@ -10,6 +10,16 @@ import { startRoomHost } from './lib/roomhost.mjs';
 const watch = () => { const g = document.getElementById(window.__pickRoot || 'mode-grid'); window.__cards = [...g.querySelectorAll('.flip')]; window.__gone = 0;
   window.__mo && window.__mo.disconnect(); window.__mo = new MutationObserver(ms => { for (const m of ms) for (const n of m.removedNodes) if (n.nodeType === 1 && (n.matches('.flip') || n.querySelector('.flip'))) window.__gone++; }); window.__mo.observe(g, { childList: true, subtree: true }); return window.__cards.length; };
 const same = () => { const g = document.getElementById(window.__pickRoot || 'mode-grid'), now = [...g.querySelectorAll('.flip')]; return { same: now.length === window.__cards.length && now.every((c, i) => c === window.__cards[i]), gone: window.__gone }; };
+// STEP 2 inside the screen at a phone's and a tablet's sizes (a tablet's STEP 2 ran off the right edge, its HARD half off)
+const fits = async (p, C, id, what) => { for (const [width, height] of [[390, 844], [820, 1180], [1180, 820]]) {
+  await p.setViewportSize({ width, height }); await sleep(300);
+  await p.evaluate((id) => { const c = document.querySelector(`#mode-grid .flip[data-id="${id}"]`); if (!c.classList.contains('sel') || !document.querySelector('#mode-grid .mp-step:not([hidden])')) c.click(); }, id); await sleep(500);
+  const r = await p.evaluate(() => { const s = document.querySelector('#mode-grid .mp-step'), q = s.getBoundingClientRect(), out = [...s.querySelectorAll('*')].filter(e => { const b = e.getBoundingClientRect(); return b.width && (b.left < -1 || b.right > innerWidth + 1); });
+    return { l: Math.round(q.left), r: Math.round(q.right), vw: innerWidth, wide: s.scrollWidth > s.clientWidth + 1, out: out.map(e => e.textContent.slice(0, 20)).slice(0, 3) }; });
+  C.ok(r.l >= 0 && r.r <= r.vw && !r.wide && !r.out.length, `${what} ${width}x${height}: STEP 2 isn't inside the screen: ${JSON.stringify(r)}`);
+} await p.setViewportSize({ width: 390, height: 844 }); await sleep(300); };
+// the cards carry the picture, the name, the line and (a party game) its players: STEP 2's choices, ONLINE and the chillies aren't on them
+const bare = (p) => p.evaluate(() => [...document.querySelectorAll('#mode-grid .flip')].filter(c => /🌶|ONLINE|CHILL|\d IMPOSTERS?|FRIDAY NIGHT|QUIET NIGHT|CUP FINAL|WITH THE SQUAD|JUST YOU|EVERYONE|RANKED|\d PLAYERS?\b|NORMAL|EASY|HARD|STORY MODE/.test(c.textContent.replace(c.querySelector('b').textContent, ''))).map(c => c.dataset.id + ': ' + c.textContent.trim().slice(0, 60)));
 const inked = (sel) => [...document.querySelectorAll(sel)].map(c => { const d = c.getContext('2d').getImageData(0, 0, c.width, c.height).data, s = new Set(); for (let i = 0; i < d.length; i += 4 * 53) s.add((d[i] >> 4) + ',' + (d[i + 1] >> 4) + ',' + (d[i + 2] >> 4)); return s.size; });
 
 export default async function () {
@@ -24,6 +34,7 @@ export default async function () {
       await p.evaluate(() => { document.querySelector('.scene[data-id="pub"]').click(); document.querySelector('.screen[data-s="place"] .bigbtn').click(); }); await sleep(700);
       const ids = await p.evaluate(() => [...document.querySelectorAll('#mode-grid .flip')].map(c => c.dataset.id));
       C.ok(ids.includes('runpub') && ids.includes('eatoff') && ids.includes('roam') && new Set(ids).size === ids.length, `one card a game: ${ids}`);
+      C.ok(!(await bare(p)).length, `cards still carry chips that belong in STEP 2: ${await bare(p)}`);
       const md = await p.evaluate(inked, '#mode-grid canvas'); C.ok(md.every(n => n > 20), `the game cards' pictures aren't drawn: ${md}`);
       const n = await p.evaluate(watch);
       await p.evaluate(() => document.querySelector('.flip[data-id="runpub"]').click()); await sleep(400);
@@ -34,8 +45,11 @@ export default async function () {
       const eo = await p.evaluate(() => [...document.querySelectorAll('#mode-grid .mp-step [data-v]')].map(b => b.dataset.v));
       C.ok(eo.join() === 'chonkoff,chonkoff2', `the eat-off's players (on your own): ${eo}`);
       await p.evaluate(() => document.querySelector('#mode-grid [data-v="chonkoff2"]').click()); await sleep(300);
-      const chip = await p.evaluate(() => [document.querySelector('.flip[data-id="runpub"] .mc-var').textContent, document.querySelector('.flip[data-id="eatoff"] .mc-var').textContent]);
-      C.ok(/CUP FINAL/.test(chip[0]) && /2 PLAYERS/.test(chip[1]), `the cards don't show what's been chosen: ${chip}`);
+      const eo2 = await p.evaluate(() => document.querySelector('#mode-grid [data-v="chonkoff2"]').classList.contains('on'));
+      await p.evaluate(() => document.querySelector('.flip[data-id="runpub"]').click()); await sleep(300);
+      const rp = await p.evaluate(() => document.querySelector('#mode-grid [data-v="runpub3"]').classList.contains('on'));
+      C.ok(eo2 && rp, `STEP 2 doesn't remember what's been chosen: ${eo2} ${rp}`);
+      await fits(p, C, 'runpub', 'title menu');
       const s1 = await p.evaluate(same); C.ok(n > 3 && s1.same && !s1.gone, `picking rebuilt the cards (a flash): ${JSON.stringify(s1)}`);
       // (in the middle of a tap: every card still there, none faded)
       await p.evaluate(() => document.querySelector('.flip[data-id="everyone"]').click());
@@ -88,8 +102,10 @@ export default async function () {
         C.ok(bots.join() === 'easy,normal,hard', `${id}: STEP 2 doesn't ask the bots' difficulty: ${bots}`);
       }
       await p.evaluate(() => document.querySelector('#mode-grid [data-bot="hard"]').click()); await sleep(300);
-      const bd = await p.evaluate(() => [window.ronnieMP.RO.roomOpts.botDiff, document.querySelector('.flip[data-id="snd"] .mc-var').textContent, document.querySelector('.flip[data-id="prophunt"] .mc-var').textContent]);
-      C.ok(bd[0] === 'hard' && /HARD/.test(bd[1]) && /HARD/.test(bd[2]), `picking HARD bots didn't set the room's option: ${bd}`);
+      const bd = await p.evaluate(() => [window.ronnieMP.RO.roomOpts.botDiff, document.querySelector('#mode-grid [data-bot="hard"]').classList.contains('on')]);
+      C.ok(bd[0] === 'hard' && bd[1], `picking HARD bots didn't set the room's option: ${bd}`);
+      C.ok(!(await bare(p)).length, `a room's cards still carry chips that belong in STEP 2: ${await bare(p)}`);
+      await fits(p, C, 'snd', 'room');
       await p.evaluate(() => document.querySelector('.flip[data-id="eatoff"]').click()); await sleep(300);
       const eo = await p.evaluate(() => [...document.querySelectorAll('#mode-grid .mp-step [data-v]')].map(b => b.dataset.v));
       C.ok(eo.join() === 'chonkoff,chonkoffr', `the eat-off's choices in a room: ${eo}`);

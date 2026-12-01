@@ -509,21 +509,17 @@ if (typeof CanvasRenderingContext2D !== 'undefined' && !CanvasRenderingContext2D
     const cards = () => [...root.querySelectorAll('.flip')], card = (cid) => root.querySelector(`.flip[data-id="${cid}"]`);
     const varOf = (cid) => cardOf(cfg.getMode()) === cid ? cfg.getMode() : last[cid] || defVar(cid);
     const optRow = (q, opts, cur, attr, dis) => `<div class="mp-row"><div class="mp-q">${q}</div><div class="mp-opts n${opts.length}">${opts.map(([v, ico, nm, hint]) => `<button type="button" ${attr}="${v}" class="${v === cur ? 'on' : ''}"${dis ? ' disabled' : ''}><b>${ico}</b><span>${nm}</span><small>${hint}</small></button>`).join('')}</div></div>`;
-    const chipOf = (cid) => { const V = VARIANTS[cid] && VARIANTS[cid](cfg.room()), o = V && V.o.find(x => x[0] === varOf(cid)); const b = BOT_MODES.includes(cid) && cfg.room() ? BOT_LV.find(x => x[0] === cfg.bots()) : null;
-      return [o ? `${o[1]} ${o[2]}` : '', b ? `🤖 ${b[2]}` : ''].filter(Boolean).join(' · '); };
     function build() {
       const room = cfg.room(), ms = cardsFor(cfg.place(), room), groups = [['🍔 SOLO OR TOGETHER', ms.filter(m => !m.mp)], ['🎉 PARTY GAMES · ONLINE', ms.filter(m => m.mp)]].filter(g => g[1].length);
-      const chips = (m) => (m.tag ? `<i class="story">${m.tag}</i>` : '') + (m.mp ? '<i class="mp">🌐 ONLINE</i>' : '') + (m.n ? `<i>👤 ${m.n}</i>` : '') + (m.stars ? `<i>${'🌶️'.repeat(m.stars)}</i>` : '<i>😌 CHILL</i>');
       root.innerHTML = groups.map(([title, list]) => (groups.length > 1 ? `<h3 class="mgroup">${title}</h3>` : '') + list.map(m => `<div class="flip" role="button" tabindex="0" data-id="${m.id}" style="--ac:${MODE_AC[m.id] || '#ffd400'}">
           <canvas width="480" height="300" aria-hidden="true"></canvas><span class="tick">✓ PICKED</span><em class="now">▶ PLAYING</em>
-          <b>${m.name}</b><small>${m.line}</small><i class="mc-var"></i><div class="chips">${chips(m)}</div></div>`).join('')).join('');
+          <b>${m.name}</b><small>${m.line}</small>${m.n ? `<i class="mc-n">👤 ${m.n} players</i>` : ''}</div>`).join('')).join('');
       for (const c of cards()) artAdd(c.firstElementChild, 'mode', c.dataset.id, () => c.classList.contains('sel'), () => varOf(c.dataset.id));
       open = null; step.hidden = true; root.classList.remove('step2');
     }
     function sync() {
       const cur = cardOf(cfg.getMode()), now = cardOf(cfg.playing() || '');
-      for (const c of cards()) { const id = c.dataset.id, on = id === cur, was = c.classList.contains('sel'); c.classList.toggle('sel', on); c.setAttribute('aria-pressed', on ? 'true' : 'false'); c.classList.toggle('now', id === now);
-        const t = chipOf(id), vi = c.querySelector('.mc-var'); if (vi.textContent !== t) vi.textContent = t; vi.hidden = !t; if (was !== on) artRedraw(c.firstElementChild); }
+      for (const c of cards()) { const id = c.dataset.id, on = id === cur, was = c.classList.contains('sel'); c.classList.toggle('sel', on); c.setAttribute('aria-pressed', on ? 'true' : 'false'); c.classList.toggle('now', id === now); if (was !== on) artRedraw(c.firstElementChild); }
       if (open) { for (const b of step.querySelectorAll('[data-v]')) b.classList.toggle('on', b.dataset.v === cfg.getMode()); for (const b of step.querySelectorAll('[data-bot]')) b.classList.toggle('on', b.dataset.bot === cfg.bots());
         const g = step.querySelector('.mp-go'); if (g && cfg.goLabel) g.textContent = cfg.goLabel(cfg.getMode());
         const d = step.querySelector('.mp-desc'), dt = modeInfo(cfg.getMode()).desc; if (d.textContent !== dt) d.textContent = dt; }
