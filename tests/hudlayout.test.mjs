@@ -17,7 +17,7 @@ const CENTRE = () => { const W = innerWidth, H = innerHeight, bx = [W * 0.3, H *
     const cs = getComputedStyle(el), text = [...el.childNodes].some(n => n.nodeType === 3 && n.textContent.trim()), paint = text || /IMG|BUTTON|SVG|INPUT/.test(el.tagName) || cs.backgroundImage !== 'none' || !/rgba\(0, 0, 0, 0\)|transparent/.test(cs.backgroundColor) || parseFloat(cs.borderTopWidth) > 0;
     if (paint) out.push((el.id ? '#' + el.id : el.tagName.toLowerCase() + '.' + String(el.className).split(' ')[0]) + ' ' + [r.left, r.top, r.right, r.bottom].map(Math.round).join(',')); }
   return out.slice(0, 6); };
-const LIST = (process.env.MODES || 'garden/boss,pub/everyone,pub/runpub,pub/imposter,shop/snd').split(',');
+const LIST = (process.env.MODES || 'garden/boss,pub/everyone,pub/runpub,pub/imposter,shop/snd,pub/chonkoffr').split(',');
 const VIEWS = (process.env.VIEWS || '390x844,844x390').split(',').map(v => v.split('x').map(Number));
 export default async function () {
   const C = checker('hudlayout'), host = await startRoomHost(), b = await launch();
