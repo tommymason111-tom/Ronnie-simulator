@@ -119,11 +119,22 @@ async function onePlace(place, WHO) {
         out[id] = { kind: pr && pr.kind, at: pr ? +Math.hypot(pr.pos.x - (id === m.me ? RS.player.head.x : np.pose.h[0]), pr.pos.z - (id === m.me ? RS.player.head.z : np.pose.h[2])).toFixed(2) : null, hidden: id === m.me ? true : !!(av && av.impHidden && !(av.c.rag.group && av.c.rag.group.visible)) }; } return out; }, kinds);
       for (const id in kinds) C.ok(v[id].kind === kinds[id] && v[id].at != null && v[id].at < 0.6 && v[id].hidden, `${p.pname} doesn't see ${id} as a ${kinds[id]} where they are (or still sees the person): ${JSON.stringify(v[id])}`); }
     log('hiders are props: ' + JSON.stringify(kinds));
+    // the range's count is in the top chip: on no button, not on the map, clear of the middle (a phone upright, a tablet)
+    await ev(H, () => { RS.director.prophunt.H.ends = performance.now() / 1000 + 300; });      // (the hide held open while it's looked at)
+    for (const [w, h] of [[390, 844], [1180, 820]]) { await S.setViewportSize({ width: w, height: h }); await sleep(900);
+      const lay = await ev(S, () => { const m = RS.director.prophunt; m.hudT = 0; m.drawHud(m.mine(), false, true, false); const R = (id) => { const e = document.getElementById(id); if (!e || getComputedStyle(e).display === 'none' || getComputedStyle(e).visibility === 'hidden') return null; const r = e.getBoundingClientRect(); return r.width ? r : null; };      /* (fixed boxes have no offsetParent) */
+        const top = R('ph-top'), hits = ['menu-btn', 'pause-btn', 'chat-btn', 'vc-btn', 'mm-mini'].map(id => [id, R(id)]).filter(([, r]) => r && top && r.left < top.right - 1 && r.right > top.left + 1 && r.top < top.bottom - 1 && r.bottom > top.top + 1).map(([id]) => id);
+        const mid = top && top.right > innerWidth * 0.3 && top.left < innerWidth * 0.7 && top.bottom > innerHeight * 0.3 && top.top < innerHeight * 0.7;
+        return { text: top ? document.getElementById('ph-top').textContent : null, hits, mid, old: !!document.getElementById('ph-rangeclock') }; });
+      C.ok(lay.text && /PRACTICE/.test(lay.text) && !lay.hits.length && !lay.mid && !lay.old, `${w}x${h}: the range's count isn't in the top chip clear of the buttons, the map and the middle: ${JSON.stringify(lay)}`); }
+    await S.setViewportSize({ width: 480, height: 360 });
     // (SHOTS=dir: the range and its crosshair on a phone held upright)
     if (process.env.SHOTS) { const fs = await import("fs"); fs.mkdirSync(process.env.SHOTS, { recursive: true }); await ev(H, () => { RS.director.prophunt.H.ends = performance.now() / 1000 + 300; }); await S.setViewportSize({ width: 390, height: 844 }); await sleep(600);
       for (const [nm, x, z, yaw, pitch] of [['range-back', 0, 7, 0, -0.08], ['range-lane', -3, 1.5, -0.35, 0.05]]) {
         await ev(S, ([x, z, yaw, pitch]) => { const P = RS.player, m = RS.director.prophunt; m.teleport(m.rangeGrp.userData.x + x, m.rangeGrp.userData.z + z); P.flatYaw = -P.rig.rotation.y + yaw; P.flatPitch = pitch; const R = RS.renderer; R.render = R.__render; }, [x, z, yaw, pitch]);
         await sleep(700); await S.screenshot({ path: `${process.env.SHOTS}/${place}-${nm}.png`, timeout: 120000 }).catch(e => console.log("  (no picture: " + e.message.split("\n")[0] + ")")); await ev(S, () => { RS.renderer.render = () => {}; }); }
+      await S.setViewportSize({ width: 1180, height: 820 }); await ev(S, () => { const R = RS.renderer; R.render = R.__render; }); await sleep(900);
+      await S.screenshot({ path: `${process.env.SHOTS}/${place}-range-1180.png`, timeout: 120000 }).catch(e => console.log("  (no picture: " + e.message.split("\n")[0] + ")")); await ev(S, () => { RS.renderer.render = () => {}; });
       await S.setViewportSize({ width: 480, height: 360 }); }
     // a lock, seen by everyone
     const H0 = pages[hiders[0]], h0 = info[hiders[0]].id;

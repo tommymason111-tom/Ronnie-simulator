@@ -667,7 +667,6 @@ export class PropHunt {
     if (on) { const R = this.rangeGrp || this.buildRange(); R.visible = true; this.rangeScore = 0; this.rangeShots = 0; this.rangeT = 0; P.land(); P.zone = R.userData.zone; P.floorY = 0;
       this.teleport(R.userData.x, R.userData.z + 7, 0); P.rig.position.y = PH.RANGE_Y; if (P.flatMode) { P.flatYaw = -P.rig.rotation.y; P.flatPitch = -0.05; } for (const tg of R.userData.targets) this.popTarget(tg, Math.random() * 1.2); }
     else { if (this.rangeGrp) this.rangeGrp.visible = false; P.land(); P.zone = null; P.rig.position.y = P.floorY || 0; this.respawn(); if (this.rangeShots) this.feed(`🎯 PRACTICE: ${this.rangeScore} HIT${this.rangeScore === 1 ? '' : 'S'} OUT OF ${this.rangeShots}`); }
-    this.clockEl.classList.toggle('on', on);
   }
   buildRange() {
     const s = this.g.room.start || { x: 0, z: 0 }, x0 = s.x, z0 = s.z, Y = PH.RANGE_Y, R = new THREE.Group(); R.name = 'ph range';
@@ -751,9 +750,6 @@ export class PropHunt {
       if (u.down) { u.up = Math.max(0, u.up - dt * 5); if (u.up <= 0) { this.popTarget(tg, 0.6 + Math.random() * 1.4); continue; } }
       else if (T >= u.at && u.up < 1) u.up = Math.min(1, u.up + dt * 4); else if (T > u.until && u.type === 'pop') u.down = true;      // (a pop-up doesn't wait for ever: down, and up somewhere else)
       this.placeTarget(tg); }
-    const left = Math.max(0, Math.ceil(this.endsAt - now())), key = left + '|' + this.rangeScore; if (key !== this.clockKey) { this.clockKey = key; this.clockEl.innerHTML = `<small>🎯 PRACTICE RANGE</small><b>${left}s</b><small>${this.rangeScore} HIT${this.rangeScore === 1 ? '' : 'S'}</small>`; }
-    // (top right, under the corner's buttons and the map)
-    const below = ['mm-mini', 'menu-btn', 'vc-bar', 'chat-btn'].map(id => document.getElementById(id)).filter(e => e && e.offsetParent).map(e => e.getBoundingClientRect().bottom); this.clockEl.style.top = Math.round(Math.max(10, ...below) + 8) + 'px';
   }
   // the nearest standing target along a ray: { tg, c, t }
   rangeAim(ray) { let best = null; for (const tg of this.rangeGrp.userData.targets) { const u = tg.userData; if (u.up < 0.8 || u.down) continue; const along = _v.copy(u.c).sub(ray.origin).dot(ray.direction); if (along > 0 && ray.distanceSqToPoint(u.c) < u.r * u.r && (!best || along < best.t)) best = { tg, c: u.c.clone(), t: along }; } return best; }
@@ -984,8 +980,6 @@ body.prophunt.flat #ph-top { display: flex; }
 #ph-blind b { font-size: clamp(70px, 22vw, 160px); color: #ffd400; line-height: 1; } #ph-blind p { font-size: clamp(14px, 3.6vw, 22px); margin: 8px 18px; } #ph-blind small { font: 700 13px Arial; color: #aaa; }
 #ph-count { position: fixed; left: 50%; top: 20%; transform: translate(-50%, -50%); z-index: 65; font: 900 clamp(90px, 28vw, 200px) "Arial Black"; color: #ffd400; text-shadow: 0 8px 0 rgba(0,0,0,0.5); pointer-events: none; display: none; }
 #ph-count.on { display: block; animation: phcount 1s ease-out forwards; } @keyframes phcount { from { transform: translate(-50%, -50%) scale(1.8); opacity: 0; } 30% { opacity: 1; } 75% { opacity: 0.9; } to { transform: translate(-50%, -50%) scale(0.9); opacity: 0; } }
-#ph-rangeclock { position: fixed; right: max(10px, env(safe-area-inset-right)); top: 64px; z-index: 45; display: none; flex-direction: column; align-items: center; min-width: 96px; padding: 6px 12px; border-radius: 14px; background: rgba(10,12,30,0.86); border: 2px solid #ffd400; color: #fff; font: 900 12px Arial; pointer-events: none; }
-body.prophunt.flat #ph-rangeclock.on { display: flex; } #ph-rangeclock b { font: 900 28px "Arial Black", Arial; color: #ffd400; line-height: 1.05; } #ph-rangeclock small { font: 800 11px Arial; color: #c9d3ff; }
 #ph-white { position: fixed; inset: 0; z-index: 63; background: #fff; opacity: 0; pointer-events: none; }
 #ph-feed { position: fixed; left: max(10px, env(safe-area-inset-left)); top: max(64px, calc(env(safe-area-inset-top) + 58px)); z-index: 44; display: none; flex-direction: column; gap: 4px; pointer-events: none; width: min(300px, 42vw); }
 body.prophunt.flat #ph-feed { display: flex; } #ph-feed div { background: rgba(10,12,30,0.82); border-left: 4px solid #ffd400; border-radius: 8px; padding: 4px 8px; color: #fff; font: 700 12px Arial; animation: phfeed .35s ease-out; } #ph-feed div.old { opacity: 0; transition: opacity 1s; }
@@ -1007,7 +1001,6 @@ body.prophunt.flat #ph-feed { display: flex; } #ph-feed div { background: rgba(1
 <div class="row"><button class="lock" hidden><b>🔓</b>LOCK<i>L</i></button><div style="display:flex;flex-direction:column;gap:4px;align-items:center"><div id="ph-quiet" hidden><u></u></div><button class="taunt" hidden><span class="cdv"></span><b>📯</b>TAUNT<span class="num"></span><i>T</i></button></div><button class="flash" hidden><b>💥</b>FLASH<i>G</i></button></div>
 <div class="row"><button class="become" hidden><b>✨</b>BECOME<i>E</i></button><button class="aim" hidden><b>🎯</b>AIM<i>R</i></button><button class="check" hidden><b>🔫</b>SHOOT<i>F</i></button><button class="jump" hidden><b>⤴️</b>JUMP<i>␣</i></button><button class="start" hidden><b>▶</b>START<i>E</i></button></div>`;
     document.body.appendChild(ui); this.ui = ui; document.body.classList.add('prophunt');
-    this.clockEl = document.createElement('div'); this.clockEl.id = 'ph-rangeclock'; document.body.appendChild(this.clockEl);
     this.whiteEl = document.createElement('div'); this.whiteEl.id = 'ph-white'; document.body.appendChild(this.whiteEl);
     const Q = (c) => ui.querySelector('.' + c); this.B = { watch: Q('watch'), swap: Q('swap'), lock: Q('lock'), taunt: Q('taunt'), become: Q('become'), check: Q('check'), start: Q('start'), flash: Q('flash'), aim: Q('aim'), jump: Q('jump') }; this.quietEl = ui.querySelector('#ph-quiet');
     const tap = (el, f) => el.addEventListener('pointerdown', (e) => { e.stopPropagation(); e.preventDefault(); f(); });
@@ -1219,7 +1212,7 @@ body.prophunt.flat #ph-feed { display: flex; } #ph-feed div { background: rgba(1
     else if (this.phase === 'over') h = '<div class="clock"><small>PROP HUNT</small><b style="font-size:16px">GAME OVER</b></div>';
     else { const left = Math.max(0, this.endsAt - t), lab = this.phase === 'hide' ? 'HIDING' : this.phase === 'seek' ? 'SEEKING' : 'ROUND OVER';
       h = `<div class="clock${this.phase === 'seek' && left < 30 ? ' hurry' : ''}"><small>R${this.round}/${this.of} · ${lab}</small><b>${fmt(left)}</b></div>`;
-      if (me) h += `<span class="role ${me.found ? 'ghost' : me.role}">${me.found ? '👻 FOUND · SPECTATING' : me.role === 'seeker' ? '🔍 SEEKER' : me.role === 'hider' ? (me.kind ? `🙈 ${esc(this.K[me.kind].name)}${me.locked ? ' 🔒' : ''}` : '🙈 HIDER · PICK A PROP!') : '👀 WATCHING'}</span>`;
+      if (me) h += `<span class="role ${me.found ? 'ghost' : me.role}">${me.found ? '👻 FOUND · SPECTATING' : me.role === 'seeker' ? (this.inRange ? `🎯 PRACTICE · ${this.rangeScore} HIT${this.rangeScore === 1 ? '' : 'S'}` : '🔍 SEEKER') : me.role === 'hider' ? (me.kind ? `🙈 ${esc(this.K[me.kind].name)}${me.locked ? ' 🔒' : ''}` : '🙈 HIDER · PICK A PROP!') : '👀 WATCHING'}</span>`;
       const hs = this.hiders(); h += `<div class="left"><span>🙈 ${this.left().length}/${hs.length} LEFT</span>${hs.map(p => `<img class="${p.found || p.gone ? 'gone' : ''}" src="./assets/portraits/${esc(p.char || 'ronnie')}.webp">`).join('')}</div>`;
       if (hider) { const hp = Math.max(0, Math.round(me.hp ?? PH.HP)), run = this.runUntil > t; hh = `<div class="hp hid"><u style="width:${hp}%"></u><span>${run ? '🏃 RUN! ' : ''}❤ ${hp}</span></div>`; }
       if (seeker) { const hp = Math.max(0, me.hp ?? PH.HP); hh = `<div class="hp"><u style="width:${hp}%"></u><span>${me.out > t ? '😵 KNACKERED ' + Math.ceil(me.out - t) + 's' : '❤ ' + hp}</span></div>`; } }
@@ -1245,7 +1238,7 @@ body.prophunt.flat #ph-feed { display: flex; } #ph-feed div { background: rgba(1
     g.fillStyle = '#0d1020'; rr(g, 4, 4, w - 8, h - 8, 40); g.fill(); g.lineWidth = 8; g.strokeStyle = col; rr(g, 4, 4, w - 8, h - 8, 40); g.stroke(); g.textBaseline = 'middle';
     const W = (s, x, y, size, c, al = 'left') => { g.textAlign = al; g.fillStyle = c; let f = size; do { g.font = `900 ${f}px ${FONT}`; f -= 2; } while (g.measureText(s).width > w - 60 && f > 12); g.fillText(s, x, y); };
     if (this.phase === 'waiting' || this.phase === 'over' || !me) { W('🎭 PROP HUNT', 30, 50, 34, '#ffd400'); const n = this.lobbyCount(); W(this.phase === 'over' ? 'GAME OVER' : n < PH.MIN ? `WAITING FOR PLAYERS (${n})` : this.host ? `${n} PLAYERS · PRESS A TO START` : `${n} PLAYERS · THE HOST STARTS`, 30, 120, 26, '#fff'); return; }
-    W(me.found ? '👻 FOUND' : me.role === 'seeker' ? '🔍 SEEKER' : me.role === 'hider' ? '🙈 HIDER' : '👀 WATCHING', 30, 42, 32, col);
+    W(me.found ? '👻 FOUND' : me.role === 'seeker' ? (this.inRange ? `🎯 PRACTICE · ${this.rangeScore} HIT${this.rangeScore === 1 ? '' : 'S'}` : '🔍 SEEKER') : me.role === 'hider' ? '🙈 HIDER' : '👀 WATCHING', 30, 42, 32, col);
     W(`R${this.round}/${this.of} ${this.phase === 'hide' ? 'HIDE' : this.phase === 'seek' ? 'SEEK' : 'END'} ${fmt(this.endsAt - t)}`, w - 28, 42, 30, this.phase === 'seek' && this.endsAt - t < 30 ? '#ff6b6b' : '#fff', 'right');
     W(`🙈 ${this.left().length}/${this.hiders().length} HIDERS LEFT`, 30, 96, 28, '#c9d3ff');
     if (me.role === 'seeker') { const hp = Math.max(0, me.hp ?? PH.HP); g.fillStyle = '#333'; rr(g, 30, 130, w - 60, 40, 20); g.fill(); g.fillStyle = '#ff3b3b'; if (hp > 0) { rr(g, 30, 130, (w - 60) * hp / 100, 40, 20); g.fill(); } W(me.out > t ? `😵 KNACKERED ${Math.ceil(me.out - t)}s` : `❤ ${hp}`, w / 2, 151, 26, '#fff', 'center'); W('🔫 TRIGGER: SHOOT', 30, 200, 22, '#ffd400'); }
@@ -1279,7 +1272,7 @@ body.prophunt.flat #ph-feed { display: flex; } #ph-feed div { background: rgba(1
     for (const id of [...this.props.keys()]) this.dropProp(id); this.bots.dispose();
     if (this.vGun) this.vGun.parent && this.vGun.parent.remove(this.vGun); if (this.vrGun && this.vrGun.parent) this.vrGun.parent.remove(this.vrGun); if (g.player.flatGrip && this.gunHidGrip) g.player.flatGrip.visible = true;
     for (const [id] of this.rGuns) { const np = this.net.players.get(id); if (np && np.avatar) np.avatar.gunArm = false; } this.rGuns.clear();
-    for (const el of [this.hpEl, this.ui, this.style, this.topEl, this.crossEl, this.cardEl, this.splashEl, this.blindEl, this.countEl, this.feedEl, this.popEl, this.foundEl, this.flashEl, this.ghostEl, this.lockEl, this.clockEl, this.whiteEl]) el && el.remove();
+    for (const el of [this.hpEl, this.ui, this.style, this.topEl, this.crossEl, this.cardEl, this.splashEl, this.blindEl, this.countEl, this.feedEl, this.popEl, this.foundEl, this.flashEl, this.ghostEl, this.lockEl, this.whiteEl]) el && el.remove();
     document.body.classList.remove('prophunt', 'ph-hider'); if (this.runUntil) { this.runUntil = 0; g.player.speedMul = 1; } window.removeEventListener('keydown', this.onKey, true);
     for (const k in this.handlers) delete this.net.on[k]; this.net.on.leave = this.leaveWas;
     const mp = g.mp; mp.noPunch = false; mp.chatGate = null; mp.chatRecvGate = null; mp.emoteGate = null; g.player.noGrab = false; g.player.ghost = false;
