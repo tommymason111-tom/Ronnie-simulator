@@ -1033,7 +1033,7 @@ export class BossFight {
   }
   startIntro() {
     const g = this.g, P = g.player, d = this.def;
-    this.inIntro = true; this.introT = 0; this.aimed = false;
+    this.inIntro = true; this.introT = 0;
     P.effect('frozen', 6.2); P.effect('noEat', 6.2);
     const flat = P.flatMode && !g.renderer.xr.isPresenting;
     this.cine = flat ? { t: 0 } : null;
@@ -1051,7 +1051,6 @@ export class BossFight {
     const g = this.g, P = g.player, d = this.def; this.introT += dt;
     const t = this.introT;
     if (t > 2.1 && !this.platedOn) { this.platedOn = true; if (this.introEl.classList.contains('on')) this.introEl.classList.add('plate'); else if (g.fx) g.fx.showCard({ name: d.name, top: '⚠ BOSS FIGHT ⚠', title: d.name + ': ' + d.title, sub: d.tag.toUpperCase(), icon: d.icon, color: d.color }); sfx('roar', null, 1); }
-    if (t > 5.0 && !this.aimed) { this.aimed = true; this.aimView(); }      // (before the film hands back: it eases into this view)
     if (t > 5.6 && !this.introOff) { this.introOff = true; this.introEl.classList.remove('plate', 'bars'); if (g.fx) g.fx.hideCard(); }
     if (t > 6.2) {
       this.inIntro = false; this.cine = null; this.introEl.className = ''; document.body.classList.remove('boss-cine');
@@ -1061,14 +1060,6 @@ export class BossFight {
       sfx('fight_bell', null, 1);
     }
     if (this.cine) this.cine.t = t;
-  }
-  // your own view as the fight starts (phone / computer): at the boss's chest and head, not the sky or a giant shin
-  aimView() {
-    const P = this.g.player; if (!P.flatMode || this.g.renderer.xr.isPresenting || !this.c) return;
-    const at = this.drawn(this.c.rag.pos('chest', new THREE.Vector3())).lerp(this.drawn(this.c.rag.pos('head', _v2)), 0.4);
-    at.y -= this.dropY || 0;      // (where it'll stand once it has landed)
-    P.rig.updateMatrixWorld(true); const eye = P.camera.getWorldPosition(_v3), dx = at.x - eye.x, dz = at.z - eye.z;
-    P.faceGoal = null; P.flatYaw = Math.atan2(-dx, -dz) - P.rig.rotation.y; P.flatPitch = clamp(Math.atan2(at.y - eye.y, Math.hypot(dx, dz)), -0.1, 0.55);
   }
   // the film's camera (phone / computer): main.js draws through it while the entrance plays
   cineCam() {
