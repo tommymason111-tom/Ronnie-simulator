@@ -84,32 +84,74 @@ export function waterMaterial({ deep = 0x1e3a3a, shallow = 0x4a7a72, flow = 0.05
 }
 export function updateOutdoor(t) { for (const m of waters) m.uniforms.uTime.value = t; }
 
-// ---- foliage: a solid core with a skin of overlapping leaf clumps in mixed greens
+// ---- foliage: a dark core with a skin of see-through leaf cards (painted leaf clusters, two-sided) in mixed greens.
+// Every card in every level comes from ONE small picture (four leaf clusters, painted pale so each card's colour tints
+// it), all drawn in one material that sways a little in the wind (Kit.finish merges them into a few meshes)
 const GREENS = [0x2e5a1e, 0x3a6a24, 0x4a7a2c, 0x56883a, 0x3e7030, 0x6a9a42, 0x2a4e1c];
 let seed = 1; const rnd = () => (seed = (seed * 16807) % 2147483647) / 2147483647;
 const shade = (c, k) => new THREE.Color(c).multiplyScalar(k).getHex();
-function clump(k, x, y, z, r, greens = GREENS) {
-  const g = new THREE.IcosahedronGeometry(r, 0); g.scale(1 + rnd() * 0.4, 0.75 + rnd() * 0.4, 1 + rnd() * 0.4); g.rotateY(rnd() * 6); g.rotateX((rnd() - 0.5) * 0.8);
-  k.parts.push(part(g, shade(greens[Math.floor(rnd() * greens.length)], 0.85 + rnd() * 0.3), [x, y, z]));
+let LEAF_MAT = null;
+const WIND = { value: 0 };
+function leafMat() {
+  if (LEAF_MAT) return LEAF_MAT;
+  const c = document.createElement('canvas'); c.width = c.height = 256; const g = c.getContext('2d');
+  let s0 = 77; const r = () => (s0 = (s0 * 16807) % 2147483647) / 2147483647;
+  for (let cell = 0; cell < 4; cell++) {
+    const ox = (cell % 2) * 128, oy = Math.floor(cell / 2) * 128, broad = cell < 2;
+    for (let i = 0; i < (broad ? 95 : 140); i++) {
+      const a = r() * 6.283, rr = Math.sqrt(r()) * 50, cx = ox + 64 + Math.cos(a) * rr, cy = oy + 64 + Math.sin(a) * rr * 0.9;
+      const len = broad ? 11 + r() * 9 : 8 + r() * 6, wid = broad ? 5 + r() * 4 : 2.5 + r() * 2, v = 150 + Math.floor(r() * 105), ang = a + (r() - 0.5) * 1.8;
+      g.save(); g.translate(cx, cy); g.rotate(ang); g.fillStyle = `rgb(${v - 10},${v},${v - 30})`;
+      g.beginPath(); g.moveTo(0, 0); g.quadraticCurveTo(wid, len * 0.45, 0, len); g.quadraticCurveTo(-wid, len * 0.45, 0, 0); g.fill();
+      g.strokeStyle = 'rgba(40,60,20,0.35)'; g.lineWidth = 0.8; g.beginPath(); g.moveTo(0, 1); g.lineTo(0, len - 1); g.stroke(); g.restore();
+    }
+  }
+  const tex = new THREE.CanvasTexture(c); tex.colorSpace = THREE.SRGBColorSpace; tex.anisotropy = 4;
+  const m = new THREE.MeshLambertMaterial({ map: tex, alphaTest: 0.5, vertexColors: true, side: THREE.DoubleSide });
+  m.userData.depth = new THREE.MeshDepthMaterial({ depthPacking: THREE.RGBADepthPacking, map: tex, alphaTest: 0.5 });
+  // wind: the tops of the cards drift a few centimetres (the same program for every card, built while the level loads)
+  m.onBeforeCompile = (sh) => { sh.uniforms.uWind = WIND; sh.vertexShader = 'uniform float uWind;\n' + sh.vertexShader.replace('#include <begin_vertex>', `#include <begin_vertex>
+    { float top = fract(uv.y * 2.0); float ph = uWind * 1.7 + position.x * 0.8 + position.z * 0.6; transformed.xz += vec2(sin(ph), cos(ph * 0.8)) * 0.025 * top; }`); };
+  m.customProgramCacheKey = () => 'leafcards';
+  m.userData.tick = () => { WIND.value = performance.now() / 1000; };
+  return (LEAF_MAT = m);
+}
+const _cq = new THREE.Quaternion(), _ce = new THREE.Euler(), _cv = new THREE.Vector3(), _cn = new THREE.Vector3(), _cm = new THREE.Matrix4();
+// one leaf card at (x,y,z), size s, facing a random way, lit as if its normal were n (out of the crown, a bit up)
+function card(k, x, y, z, s, col, nx, ny, nz) {
+  const cell = Math.floor(rnd() * 4), u0 = (cell % 2) * 0.5, v0 = Math.floor(cell / 2) * 0.5;
+  const g = new THREE.PlaneGeometry(s, s); g.deleteAttribute('normal');
+  _cm.compose(_cv.set(x, y, z), _cq.setFromEuler(_ce.set((rnd() - 0.5) * 1.2, rnd() * 6.283, (rnd() - 0.5) * 1.2)), _cn.set(1, 1, 1)); g.applyMatrix4(_cm);
+  const uv = g.attributes.uv; for (let i = 0; i < uv.count; i++) uv.setXY(i, u0 + uv.getX(i) * 0.5, v0 + uv.getY(i) * 0.5);
+  const n = g.attributes.position.count, N = new Float32Array(n * 3), C = new Float32Array(n * 3), cc = new THREE.Color(col);
+  _cn.set(nx, ny + 0.45, nz).normalize(); for (let i = 0; i < n; i++) { N.set([_cn.x, _cn.y, _cn.z], i * 3); C.set([cc.r, cc.g, cc.b], i * 3); }
+  g.setAttribute('normal', new THREE.BufferAttribute(N, 3)); g.setAttribute('color', new THREE.BufferAttribute(C, 3));
+  const m = leafMat(); k.cards = k.cards || new Map(); (k.cards.get(m) || k.cards.set(m, []).get(m)).push(g);
+}
+function clump(k, x, y, z, r, greens = GREENS, cx = x, cy = y - 1, cz = z) {
+  const col = shade(greens[Math.floor(rnd() * greens.length)], 1.35 + rnd() * 0.4);      // (the picture's leaves are pale and gappy: a brighter tint gives the old clumps' green)
+  const dx = x - cx, dy = y - cy, dz = z - cz, l = Math.hypot(dx, dy, dz) || 1;
+  card(k, x, y, z, r * 2.7, col, dx / l, dy / l, dz / l);
+  card(k, x + (rnd() - 0.5) * r * 0.5, y + (rnd() - 0.5) * r * 0.4, z + (rnd() - 0.5) * r * 0.5, r * 2.3, shade(col, 0.9), dx / l, dy / l, dz / l);
 }
 // a clipped hedge: box x0..x1, z0..z1, up to height h (base hidden by its own skirt of leaves)
 export function leafyHedge(k, x0, z0, x1, z1, h, opts = {}) {
-  const step = opts.step || 0.22, r = opts.r || 0.15, core = opts.core ?? 0x24461a;
+  const step = opts.step || 0.22, r = opts.r || 0.15, core = opts.core ?? 0x2c5420;
   k.box(x1 - x0 - 0.12, h - 0.1, z1 - z0 - 0.12, (x0 + x1) / 2, (h - 0.1) / 2, (z0 + z1) / 2, core);
-  const J = () => (rnd() - 0.5) * step * 0.7;
-  for (let x = x0 + step / 2; x < x1; x += step) for (let z = z0 + step / 2; z < z1; z += step) clump(k, x + J(), h - 0.05 + rnd() * 0.08, z + J(), r * (0.8 + rnd() * 0.5));    // the top
-  for (let y = 0.12; y < h - 0.05; y += step * 0.9) {
-    for (let x = x0 + step / 2; x < x1; x += step) for (const z of [z0 + 0.03, z1 - 0.03]) clump(k, x + J(), y + J(), z + J() * 0.3, r * (0.8 + rnd() * 0.5));
-    for (let z = z0 + step / 2; z < z1; z += step) for (const x of [x0 + 0.03, x1 - 0.03]) clump(k, x + J() * 0.3, y + J(), z + J(), r * (0.8 + rnd() * 0.5));
+  const J = () => (rnd() - 0.5) * step * 0.7, mx = (x0 + x1) / 2, mz = (z0 + z1) / 2, S = 1.0;
+  for (let x = x0 + step * S / 2; x < x1; x += step * S) for (let z = z0 + step * S / 2; z < z1; z += step * S) clump(k, x + J(), h - 0.05 + rnd() * 0.08, z + J(), r * (0.8 + rnd() * 0.5), GREENS, x, -5, z);    // the top
+  for (let y = 0.12; y < h - 0.05; y += step * 0.9 * S) {
+    for (let x = x0 + step * S / 2; x < x1; x += step * S) for (const z of [z0 + 0.03, z1 - 0.03]) clump(k, x + J(), y + J(), z + J() * 0.3, r * (0.8 + rnd() * 0.5), GREENS, x, y - 0.3, mz);
+    for (let z = z0 + step * S / 2; z < z1; z += step * S) for (const x of [x0 + 0.03, x1 - 0.03]) clump(k, x + J() * 0.3, y + J(), z + J(), r * (0.8 + rnd() * 0.5), GREENS, mx, y - 0.3, z);
   }
   k.blockers.push({ x0, x1, z0, z1, y1: h });
 }
-// a round bush / tree crown: a ball of clumps
+// a round bush / tree crown: a ball of leaf cards round a dark core
 export function leafyBall(k, x, y, z, R, opts = {}) {
-  const n = opts.n || Math.round(R > 1.2 ? 34 * R * R + 12 : 60 * R * R + 12), r = opts.r || Math.max(0.12, R > 1.2 ? R * 0.27 : R * 0.22);   // (big crowns: fewer, larger clumps)
-  k.parts.push(part(new THREE.IcosahedronGeometry(R * 0.82, 1), shade(GREENS[0], 0.8), [x, y, z]));
-  for (let i = 0; i < n; i++) { const u = rnd() * 2 - 1, a = rnd() * Math.PI * 2, s = Math.sqrt(1 - u * u), rr = R * (0.85 + rnd() * 0.2);
-    clump(k, x + Math.cos(a) * s * rr, y + u * rr * 0.85, z + Math.sin(a) * s * rr, r * (0.7 + rnd() * 0.6)); }
+  const n = Math.round((opts.n || Math.round(R > 1.2 ? 34 * R * R + 12 : 60 * R * R + 12)) * 0.75), r = opts.r || Math.max(0.12, R > 1.2 ? R * 0.27 : R * 0.22);   // (big crowns: fewer, larger clumps)
+  k.parts.push(part(new THREE.IcosahedronGeometry(R * 0.78, 1), shade(GREENS[0], 0.75), [x, y, z]));
+  for (let i = 0; i < n; i++) { const u = rnd() * 2 - 1, a = rnd() * Math.PI * 2, s = Math.sqrt(1 - u * u), rr = R * (0.82 + rnd() * 0.22);
+    clump(k, x + Math.cos(a) * s * rr, y + u * rr * 0.85, z + Math.sin(a) * s * rr, r * (0.7 + rnd() * 0.6), GREENS, x, y, z); }
 }
 
 // ---- a full potted plant (a kentia-palm / fern sort: arching fronds thick with leaflets) in a pot with soil

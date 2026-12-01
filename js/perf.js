@@ -46,6 +46,24 @@ export function mergeMaterialGroups(root) {
   return saved;
 }
 
+// WHAT CASTS A SUN SHADOW: everything solid, except what can't make one you'd see. Each caster is drawn again into the
+// sun's shadow map every frame. A thing under SHADOW_TINY metres from its middle to its edge (a bottle cap, a fork, a label: its shadow is
+// a texel or two, blurred away by the soft edge), anything see-through or never drawn is left out.
+export const SHADOW_TINY = 0.05;
+const _ws = new THREE.Vector3();
+export function castsShadow(o) {
+  if (!o.isMesh || o.isSkinnedMesh) return false;      // (hidden things aren't asked: they may be shown later)
+  const m = o.material; if (!Array.isArray(m) && (m.transparent || !m.visible)) return false;
+  if (Array.isArray(m) && m.every(x => !x.visible)) return false;
+  const g = o.geometry; if (!g.boundingSphere) g.computeBoundingSphere();
+  o.updateWorldMatrix(true, false); o.matrixWorld.decompose(_p, _q, _ws);
+  let k = Math.max(_ws.x, _ws.y, _ws.z);
+  if (o.isInstancedMesh) { const a = o.instanceMatrix.array; let s = 0;      // (a batch of copies: its biggest copy)
+    for (let i = 0; i < o.count; i++) for (let c = 0; c < 3; c++) s = Math.max(s, Math.hypot(a[i * 16 + c * 4], a[i * 16 + c * 4 + 1], a[i * 16 + c * 4 + 2]));
+    k *= s; }
+  return g.boundingSphere.radius * k >= SHADOW_TINY;
+}
+
 // MANY SPRITES, ONE DRAW: a layer of camera-facing squares sharing one picture, each with its own place, size and tint,
 // drawn together (a separate sprite each was a separate draw: e.g. the glow on every bit of food in Lidl). Looks the
 // same as sprites: the same picture, tint, see-through-ness, blending and haze. Fill it each frame with begin/push/end.
