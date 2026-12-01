@@ -9,11 +9,16 @@ import { launch, newPage, startGame, sleep, checker, ROOT } from './lib/game.mjs
 const [B_ALL, B_TEX, B_BUF] = (process.env.GPU_BUDGET_MB || '375,270,115').split(',').map(Number);
 const METER = fs.readFileSync(ROOT + '/tests/lib/glmem.js', 'utf8');
 const PHONE = { width: 390, height: 844, mobile: true };
+// (measured as the iPhone it's about: Playwright's phone keeps a desktop Chrome name, so the game picked the computer's
+// pictures (full-size surface detail on everyone: ~4MB more a character, ~40MB with a full S&D room) and the peak
+// swung 300-380MB on how many bots happened to have been drawn yet)
+const IPHONE = 'Mozilla/5.0 (iPhone; CPU iPhone OS 18_0 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/18.0 Mobile/15E148 Safari/604.1';
+const asIphone = (p) => p.addInitScript((ua) => { Object.defineProperty(Navigator.prototype, 'userAgent', { get: () => ua }); }, IPHONE);
 
 export default async function () {
   const C = checker('gpumem'), b = await launch(), MB = (n) => (n / 1e6).toFixed(0);
   try {
-    { const p = await newPage(b, PHONE); await p.addInitScript({ content: METER });
+    { const p = await newPage(b, PHONE); await asIphone(p); await p.addInitScript({ content: METER });
       await startGame(p, { place: 'pub', mode: 'snd' }); await sleep(9000);      // (past the warm-up beats: uploads, shaders, releases)
       const r = await p.evaluate(() => ({ M: window.__glmem, mem: RS.renderer.info.memory, mode: RS.director.fullMode }));
       const at = `(peak ${MB(r.M.peak)}MB at "${r.M.peakAt}": textures ${MB(r.M.peakTex)}MB, buffers ${MB(r.M.peakBuf)}MB; three: ${JSON.stringify(r.mem)})`;
