@@ -87,7 +87,8 @@ export class MPSync {
     if (this.selfBody && this.selfBody()) this.selfBody().doEmote(id);
     const P = this.player; this.words.show(e.icon + ' ' + e.name, P.head.clone().addScaledVector(P.fwd, 1.1).add({ x: 0, y: -0.1, z: 0 }), '#ff4fa3', 0.1, 1.6);
   }
-  on_emote(m, p) { const e = emoteInfo(m.e); if (!e || !p || !p.avatar || p.avatar.impHidden) return;      // (someone who isn't there: hidden in a game mode)
+  on_emote(m, p) { if (m.x) { const E = p && p.avatar && p.avatar.emote; if (E && E.active) E.stop(); return; }      // (they walked off mid-emote: it stops)
+    const e = emoteInfo(m.e); if (!e || !p || !p.avatar || p.avatar.impHidden) return;      // (someone who isn't there: hidden in a game mode)
     if (p.avatar.doEmote) p.avatar.doEmote(m.e); else this.words.show(e.icon, p.avatar.headPos().add({ x: 0, y: 0.45, z: 0 }), '#ffd400', 0.3, e.dur); }
   // someone's switched character mid-game: their old body goes, the new one turns up with their next move
   setChar(c) { if (!this.net.connected) return; this.net.char = c; this.net.send({ t: 'char', c }); }

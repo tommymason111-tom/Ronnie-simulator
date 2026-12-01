@@ -24,13 +24,13 @@ export default async function () {
     // ---- as a seeker: the range
     for (let k = 0; k < 4 && (await S(() => RS.director.prophunt.mine().role)) !== 'seeker'; k++) await nextRound();
     const r = await S(() => { const ph = RS.director.prophunt, P = RS.player, R = ph.rangeGrp, q = (id) => { const e = document.getElementById(id), rc = e && e.getBoundingClientRect(); if (!rc || !rc.width) return 'missing'; const u = document.elementFromPoint(rc.x + rc.width / 2, rc.y + rc.height / 2); return u && (u === e || e.contains(u)) ? 'ok' : 'covered by ' + (u && (u.id || u.className)); };
-      const clk = document.getElementById('ph-rangeclock').getBoundingClientRect();
-      return { phase: ph.phase, role: ph.mine().role, inRange: !!ph.inRange, y: P.head.y, vis: !!(R && R.visible), kids: R ? R.children.length : 0, props: [...ph.props.values()].map(p => p.pos.y), btns: ['menu-btn', 'chat-btn', 'vc-btn'].map(q), clock: [clk.left / innerWidth, clk.top / innerHeight, clk.width], mid: clk.right > innerWidth * 0.3 && clk.left < innerWidth * 0.7 && clk.bottom > innerHeight * 0.3 && clk.top < innerHeight * 0.7 }; });
+      const clk = document.getElementById('ph-top').getBoundingClientRect(), chip = document.getElementById('ph-top').textContent;
+      return { phase: ph.phase, role: ph.mine().role, inRange: !!ph.inRange, y: P.head.y, vis: !!(R && R.visible), kids: R ? R.children.length : 0, props: [...ph.props.values()].map(p => p.pos.y), btns: ['menu-btn', 'chat-btn', 'vc-btn'].map(q), clock: [clk.left / innerWidth, clk.top / innerHeight, clk.width], chip, mid: clk.right > innerWidth * 0.3 && clk.left < innerWidth * 0.7 && clk.bottom > innerHeight * 0.3 && clk.top < innerHeight * 0.7 }; });
     C.ok(r.phase === 'hide' && r.role === 'seeker' && r.inRange && r.y < -50 && r.vis && r.kids > 6, `the seeker isn't at the practice range during the hide: ${JSON.stringify(r)}`);
     C.ok(r.props.every(y => y > -10), `a hider's prop is down at the range: ${r.props}`);
     C.ok(r.btns.every(x => x === 'ok'), `PAUSE / CHAT / VOICE not on show in the hide countdown: ${r.btns}`);
-    C.ok(r.clock[2] > 20 && r.clock[0] > 0.5 && r.clock[1] < 0.3 && !r.mid, `the range clock isn't top right: ${JSON.stringify(r.clock)}`);
-    const hit = await S(() => { const ph = RS.director.prophunt, T = RS.THREE, P = RS.player, tg = ph.rangeGrp.userData.targets[0]; tg.userData.up = 1; tg.userData.down = false; const K = ph.K[tg.userData.k], c = new T.Vector3(tg.userData.x, ph.constructor.name ? -60 + K.h / 2 : 0, tg.userData.z), o = P.camera.getWorldPosition(new T.Vector3());
+    C.ok(r.clock[2] > 20 && r.clock[1] < 0.3 && !r.mid && /PRACTICE/.test(r.chip), `the range's count isn't in the top chip, clear of the middle: ${JSON.stringify(r.clock)} ${r.chip}`);
+    const hit = await S(() => { const ph = RS.director.prophunt, T = RS.THREE, P = RS.player, tg = ph.rangeGrp.userData.targets[0]; tg.userData.up = 1; tg.userData.down = false; ph.placeTarget(tg); const c = tg.userData.c.clone(), o = P.camera.getWorldPosition(new T.Vector3());
       return { hit: ph.rangeShot(new T.Ray(o, c.sub(o).normalize())), score: ph.rangeScore }; });
     C.ok(hit.hit && hit.score === 1, `shooting a range target didn't score: ${JSON.stringify(hit)}`);
     await S(() => { RS.director.prophunt.H.ends = performance.now() / 1000; }); await sleep(2000);

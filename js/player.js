@@ -17,6 +17,7 @@ import { GROUP } from './physics.js';
 import { holdTransform } from './hold.js';
 import { CADENCE, DUTY, ev as gaitEv } from './gait.js';
 import { haptics } from './haptics.js';
+const STEP = 0.25;      // (the highest ledge you walk straight up onto)
 
 const HIST = 6;
 const _m = new THREE.Matrix4(), _s = new THREE.Vector3(), _v = new THREE.Vector3(), _v2 = new THREE.Vector3(), _q = new THREE.Quaternion(), _qi = new THREE.Quaternion();
@@ -265,6 +266,7 @@ export class Player {
       if (mv) this.flatMove = mv;
     }
     if (this.knock) this.updateKnock(dt);
+    this.airStep(dt);
     this.updateEffects(dt, t);
     this.placeHeld();
     this.updateWristParent(xr); this.wristFx(dt);
@@ -468,25 +470,43 @@ export class Player {
     this.rig.updateMatrixWorld(true);
     this.camera.getWorldPosition(_v);
     if (this.zoomLean > 0.001) { const f = new THREE.Vector3(0, 0, -1).applyQuaternion(this.camera.getWorldQuaternion(new THREE.Quaternion())); _v.addScaledVector(f, -this.zoomLean); }   // (ignore the darts lean-in)
-    const m = 0.2, B = this.room ? this.room.bounds : { x0: -ROOM.w / 2, x1: ROOM.w / 2, z0: -ROOM.d / 2, z1: ROOM.d / 2 };
+    const room = this.zone || this.room;      // (zone: a place of its own, e.g. Prop Hunt's practice range under the map)
+    const m = 0.2, B = room ? room.bounds : { x0: -ROOM.w / 2, x1: ROOM.w / 2, z0: -ROOM.d / 2, z1: ROOM.d / 2 };
     let cx = THREE.MathUtils.clamp(_v.x, B.x0 + m, B.x1 - m), cz = THREE.MathUtils.clamp(_v.z, B.z0 + m, B.z1 - m);
     const r = 0.22, sx = cx, sz = cz;
     // (a ghost (Imposter, once you're dead) floats straight through walls and furniture, anywhere in the map)
     if (this.ghost) { this.rig.position.x += cx - _v.x; this.rig.position.z += cz - _v.z; return; }
+    // standing on things: your feet (floor + how high you've jumped) over a box's top, or within a step of it: it's floor, not a wall
+    const feet = (this.floorY || 0) + (this.airY || 0), under = (b) => (b.y1 ?? 1) < 1.6 && (b.y1 ?? 1) <= feet + STEP;
     const push = (list) => { for (const b of list) {
       if (!this.flatMode && !((b.y1 ?? 1) > 1.6)) continue;   // in VR only walls stop you (you can lean over tables)
+      if (under(b)) continue;
       const nx = THREE.MathUtils.clamp(cx, b.x0, b.x1), nz = THREE.MathUtils.clamp(cz, b.z0, b.z1);
       const dx = cx - nx, dz = cz - nz, d = Math.hypot(dx, dz);
       if (d < r) { if (d < 1e-4) { cz = b.z1 + r; } else { cx = nx + dx / d * r; cz = nz + dz / d * r; } if (Math.abs(cx - sx) > NEAR_SAFE || Math.abs(cz - sz) > NEAR_SAFE) far = true; }
     } };
     let far = false;
-    if (this.room) { push(nearBlockers(this.room, sx, sz));      // (only the furniture near you: perf.js; the whole lot if you were ever pushed further than that covers)
-      if (far) { cx = sx; cz = sz; push(this.room.blockers || []); } }
+    if (room) { push(nearBlockers(room, sx, sz));      // (only the furniture near you: perf.js; the whole lot if you were ever pushed further than that covers)
+      if (far) { cx = sx; cz = sz; push(room.blockers || []); } }
     this.rig.position.x += cx - _v.x; this.rig.position.z += cz - _v.z;
-    // raised floors (the Oysterfleet's top-left seating area): step up and down smoothly
-    const fy = this.room?.floorAt ? this.room.floorAt(cx, cz) : 0, f0 = this.floorY || 0, f1 = Math.abs(fy - f0) < 0.005 ? fy : f0 + (fy - f0) * 0.25;
+    // raised floors (the Oysterfleet's top-left seating area): step up and down smoothly. The top of a table, a crate or a
+    // low step you're over counts too; off its edge (more than a step down) you fall
+    let fy = room?.floorAt ? room.floorAt(cx, cz) : 0;
+    if (room) for (const b of nearBlockers(room, cx, cz)) if (under(b) && cx > b.x0 - 0.05 && cx < b.x1 + 0.05 && cz > b.z0 - 0.05 && cz < b.z1 + 0.05) fy = Math.max(fy, b.y1 ?? 1);
+    const f0 = this.floorY || 0;
+    if (this.airY > 0 || fy < f0 - STEP) { this.floorY = fy; const a = feet - fy; if (a > 0) this.airY = a; else { this.rig.position.y -= a; this.airY = 0; this.vy = 0; } return; }      // (in the air: your feet stay where they are)
+    const f1 = Math.abs(fy - f0) < 0.005 ? fy : f0 + (fy - f0) * 0.25;
     if (f1 !== f0) { this.rig.position.y += f1 - f0; this.floorY = f1; }
   }
+  // a jump (Prop Hunt's hiders): up at v m/s; gravity brings you down onto the floor or whatever's under you
+  jump(v) { if ((this.airY || 0) > 0.01) return false; this.vy = v; this.airY = 0.001; this.rig.position.y += 0.001; return true; }
+  airStep(dt) {
+    if (!this.airY && !this.vy) return; const a0 = this.airY || 0;
+    if (!this.airHold) { this.vy = (this.vy || 0) - 9.8 * dt; this.airY = Math.max(0, a0 + this.vy * dt); if (!this.airY) this.vy = 0; }      // (airHold: Prop Hunt's lock, frozen up there)
+    this.rig.position.y += this.airY - a0;
+  }
+  // back on the ground at once (a teleport, a new game)
+  land() { if (this.airY) this.rig.position.y -= this.airY; this.airY = 0; this.vy = 0; this.airHold = false; }
 
   // ---------------- phone / tablet / desktop (no headset) ----------------
   enterFlat() {

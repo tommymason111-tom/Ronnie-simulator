@@ -42,6 +42,18 @@ export default async function () {
       C.ok(r.turned <= 3, `you turned ${r.turned}° during the emote (you should stay facing where you were)`);
       C.ok(r.back, 'the camera didn\'t come back to your eyes after the emote');
     }
+    // walking off mid-emote stops it (and tells everyone); a nudge doesn't
+    const wk = await ev(() => { const P = RS.player, sb = RS.selfBody(), sent = [], was = RS.net.send.bind(RS.net); RS.net.send = (m) => { if (m && m.t === 'emote') sent.push(m); return was(m); };
+      const go = () => { RS.mp.emoteCool = 0; RS.mp.emote('griddy'); RS.sim(0.3, 1 / 30); return sb.emote.active; };
+      const out = {};
+      out.started = go(); P.rig.position.x += 0.3; P.flatMove = { x: 0, z: -1 }; RS.sim(0.2, 1 / 30); P.flatMove = { x: 0, z: 0 }; RS.sim(0.3, 1 / 30); out.nudge = sb.emote.active;
+      sb.emote.stop(); RS.sim(0.2, 1 / 30); go(); P.flatMove = { x: 0, z: -1 }; RS.sim(0.7, 1 / 30); P.flatMove = { x: 0, z: 0 }; out.walked = sb.emote.active; RS.sim(0.3, 1 / 30); out.stillOff = sb.emote.active;
+      go(); P.rig.position.z += 1; RS.sim(0.2, 1 / 30); out.shoved = sb.emote.active;
+      out.told = sent.filter(m => m.x).length; RS.net.send = was; return out; });
+    console.log('  walk off: ' + JSON.stringify(wk));
+    C.ok(wk.started && wk.nudge, `a small nudge stopped the emote: ${JSON.stringify(wk)}`);
+    C.ok(!wk.walked && !wk.stillOff && !wk.shoved, `walking off (stick or a metre away) didn't stop the emote: ${JSON.stringify(wk)}`);
+    C.ok(wk.told >= 2, `walking off an emote wasn't sent to everyone (${wk.told} stop messages)`);
     C.ok(!H.errors.length, 'page errors: ' + [...new Set(H.errors)].slice(0, 3).join(' | '));
   } finally { await b.close(); await host.close(); }
   return C.fails;
