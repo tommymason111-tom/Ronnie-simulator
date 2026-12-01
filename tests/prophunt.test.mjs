@@ -87,12 +87,6 @@ async function onePlace(place, WHO) {
     C.ok(rg.n >= 8 && rg.types === 'pop,slide,swing' && rg.sizes >= 2 && rg.moved >= 4, `the range's targets don't move about (sliding, swinging, popping up, different sizes): ${JSON.stringify(rg)}`);
     C.ok(rg.cross, 'no crosshair for the seeker at the range');
     for (const i of hiders) C.ok(!(await ev(pages[i], () => document.getElementById('ph-cross').classList.contains('on'))), `${pages[i].pname} (hiding) has the seeker's crosshair`);
-    // (SHOTS=dir: the range and its crosshair on a phone held upright)
-    if (process.env.SHOTS) { const fs = await import("fs"); fs.mkdirSync(process.env.SHOTS, { recursive: true }); await ev(H, () => { RS.director.prophunt.H.ends = performance.now() / 1000 + 300; }); await S.setViewportSize({ width: 390, height: 844 }); await sleep(600);
-      for (const [nm, x, z, yaw, pitch] of [['range-back', 0, 7, 0, -0.08], ['range-lane', -3, 1.5, -0.35, 0.05]]) {
-        await ev(S, ([x, z, yaw, pitch]) => { const P = RS.player, m = RS.director.prophunt; m.teleport(m.rangeGrp.userData.x + x, m.rangeGrp.userData.z + z); P.flatYaw = -P.rig.rotation.y + yaw; P.flatPitch = pitch; const R = RS.renderer; R.render = R.__render; }, [x, z, yaw, pitch]);
-        await sleep(700); await S.screenshot({ path: `${process.env.SHOTS}/${place}-${nm}.png`, timeout: 120000 }).catch(e => console.log("  (no picture: " + e.message.split("\n")[0] + ")")); await ev(S, () => { RS.renderer.render = () => {}; }); }
-      await S.setViewportSize({ width: 480, height: 360 }); }
     // a real prop (a decoy), far from the hiders, with a clear spot two metres from it to stand and look at it from
     const findDecoy = (p) => ev(p, () => { const m = RS.director.prophunt, T = RS.THREE, far = (d) => [...m.props.values()].every(pr => Math.hypot(pr.pos.x - d.x, pr.pos.z - d.z) > 3) && Math.hypot(RS.player.head.x - d.x, RS.player.head.z - d.z) < 40;
       for (const [i, d] of m.decoys.entries()) { if (d.e || !far(d)) continue; const K = m.K[d.k], c = new T.Vector3(d.x, d.y + K.h / 2, d.z);
@@ -125,6 +119,12 @@ async function onePlace(place, WHO) {
         out[id] = { kind: pr && pr.kind, at: pr ? +Math.hypot(pr.pos.x - (id === m.me ? RS.player.head.x : np.pose.h[0]), pr.pos.z - (id === m.me ? RS.player.head.z : np.pose.h[2])).toFixed(2) : null, hidden: id === m.me ? true : !!(av && av.impHidden && !(av.c.rag.group && av.c.rag.group.visible)) }; } return out; }, kinds);
       for (const id in kinds) C.ok(v[id].kind === kinds[id] && v[id].at != null && v[id].at < 0.6 && v[id].hidden, `${p.pname} doesn't see ${id} as a ${kinds[id]} where they are (or still sees the person): ${JSON.stringify(v[id])}`); }
     log('hiders are props: ' + JSON.stringify(kinds));
+    // (SHOTS=dir: the range and its crosshair on a phone held upright)
+    if (process.env.SHOTS) { const fs = await import("fs"); fs.mkdirSync(process.env.SHOTS, { recursive: true }); await ev(H, () => { RS.director.prophunt.H.ends = performance.now() / 1000 + 300; }); await S.setViewportSize({ width: 390, height: 844 }); await sleep(600);
+      for (const [nm, x, z, yaw, pitch] of [['range-back', 0, 7, 0, -0.08], ['range-lane', -3, 1.5, -0.35, 0.05]]) {
+        await ev(S, ([x, z, yaw, pitch]) => { const P = RS.player, m = RS.director.prophunt; m.teleport(m.rangeGrp.userData.x + x, m.rangeGrp.userData.z + z); P.flatYaw = -P.rig.rotation.y + yaw; P.flatPitch = pitch; const R = RS.renderer; R.render = R.__render; }, [x, z, yaw, pitch]);
+        await sleep(700); await S.screenshot({ path: `${process.env.SHOTS}/${place}-${nm}.png`, timeout: 120000 }).catch(e => console.log("  (no picture: " + e.message.split("\n")[0] + ")")); await ev(S, () => { RS.renderer.render = () => {}; }); }
+      await S.setViewportSize({ width: 480, height: 360 }); }
     // a lock, seen by everyone
     const H0 = pages[hiders[0]], h0 = info[hiders[0]].id;
     await ev(H0, () => RS.director.prophunt.toggleLock());
