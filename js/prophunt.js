@@ -30,7 +30,7 @@ import { PhBots, FILL } from './phbots.js';
 import { TASKS } from './imposter.js';
 
 export const PH = {
-  FLASH_R: 9, RANGE_Y: -60,
+  FLASH_R: 9, RANGE_Y: -60, DECOYS: 6,
   MIN: 2, HIDE_T: 40, SEEK_BASE: 150, SEEK_PER: 15, SEEK_MAX: 240, END_T: 5, JUMP_V: 4.6, HP: 100, MISS: 10, HEAL: 20, SHOOT_R: 22, SHOOT_CD: 0.4, DMG: 25, REGEN_DELAY: 6, REGEN: 6, RUN_T: 3, RUN_MUL: 1.6,
   OUT_T: 10, OUT_HP: 60, TAUNT_CD: 8, QUIET_T: 45, CLUE_T: 45, CLUE_EVERY: 25, CLUE_GLOW: 1.5, PICK_R: 3.2, SWAP_CD: 2, BRAVE_R: 6,
   PTS: { find: 100, survive: 100, perSec: 1, taunt: 10, brave: 25, quiet: -15, out: -25, sweep: 50 },
@@ -228,11 +228,11 @@ export class PropHunt {
     if (!cells.length) for (let k = 0; k < nav.free.length; k++) { if (!nav.free[k]) continue; const i = k % nav.nx, j = Math.floor(k / nav.nx); let edge = false;
       for (let dj = -1; dj <= 1 && !edge; dj++) for (let di = -1; di <= 1; di++) { const ii = i + di, jj = j + dj; if (ii < 0 || jj < 0 || ii >= nav.nx || jj >= nav.nz || !nav.free[jj * nav.nx + ii]) { edge = true; break; } }
       if (!edge) continue; const c = nav.center(k); if (Math.hypot(c.x - st.x, c.y - st.z) < 2.5) continue; cells.push(c); }
-    const area = nav.free.reduce((a, b) => a + b, 0) * nav.cell * nav.cell, per = Math.max(3, Math.min(CAP - 2, Math.round(area / 110))), taken = [];
-    for (const id of this.kinds) { if (this.dormKind[id]) continue; let n = 0;      // (the pub's own chairs, Lidl's own bags: those are already about)
-      for (let tries = 0; tries < 400 && n < per && cells.length; tries++) { const c = cells[Math.floor(Math.random() * cells.length)];
-        if (taken.some(t => Math.hypot(t.x - c.x, t.y - c.y) < 1.1)) continue; taken.push(c); n++;
-        out.push(this.kinds.indexOf(id), Math.round(c.x * 100) / 100, Math.round(c.y * 100) / 100, Math.round(Math.random() * 628) / 100); } }
+    // only a few extra (PH.DECOYS): the map's mostly its own things. One each of a few props, spread well apart
+    const ids = shuffle(this.kinds.filter(id => !this.dormKind[id])), taken = [];      // (the pub's own chairs, Lidl's own bags: those are already about)
+    for (let n = 0, tries = 0; n < PH.DECOYS && tries < 600 && cells.length && ids.length; tries++) { const c = cells[Math.floor(Math.random() * cells.length)];
+      if (taken.some(t => Math.hypot(t.x - c.x, t.y - c.y) < 4)) continue; taken.push(c);
+      out.push(this.kinds.indexOf(ids[n % ids.length]), Math.round(c.x * 100) / 100, Math.round(c.y * 100) / 100, Math.round(Math.random() * 628) / 100); n++; }
     return out;
   }
   // everyone: put the decoys where the host's game said (a flat list: prop, x, z, turn; four numbers each)
@@ -598,7 +598,7 @@ export class PropHunt {
     const me = this.mine(); if (!me || me.role !== 'hider' || me.found || !me.kind || !this.playing()) { if (me && me.role === 'hider' && !me.kind) this.toast('PICK A PROP FIRST'); return; }
     if (me.locked) { this.lockOff(); return; }
     const pr = this.props.get(this.me); const x = pr ? pr.pos.x : this.g.player.head.x, z = pr ? pr.pos.z : this.g.player.head.z, y = pr ? pr.yaw : 0;
-    const m = { on: 1, p: [Math.round(x * 100) / 100, Math.round(z * 100) / 100], y: Math.round(y * 100) / 100, h: Math.round((this.jumpY || 0) * 100) / 100 }; this.net.send({ t: 'phLock', ...m }); this.setLock(this.me, m);
+    const m = { on: 1, p: [Math.round(x * 100) / 100, Math.round(z * 100) / 100], y: Math.round(y * 100) / 100, h: Math.round(this.myLift() * 100) / 100 }; this.net.send({ t: 'phLock', ...m }); this.setLock(this.me, m);
     sfx('ph_lock', null, 0.8); this.lockFx(true);
   }
   lockOff(quiet) { const me = this.mine(); if (!me || !me.locked) return; me.locked = false; me.lp = null; this.net.send({ t: 'phLock', on: 0 }); if (!quiet) { sfx('ph_unlock', null, 0.7); this.lockFx(false); } }
@@ -657,48 +657,125 @@ export class PropHunt {
   }
   teleport(x, z, yaw) { this.pinAt = null; const P = this.g.player, cam = P.camera.getWorldPosition(new THREE.Vector3()); P.rig.position.x += x - cam.x; P.rig.position.z += z - cam.z; P.head.x = x; P.head.z = z; if (yaw !== undefined && P.flatMode) P.flatYaw = yaw - P.rig.rotation.y; }
   // ------------------------------------------------------------------ THE PRACTICE RANGE: where the seekers wait while the hiders hide
-  // A shooting range of its own, built under the map (well clear of everything: nothing of the hiders to see), themed on the
-  // place. Pop-up targets made of the map's own props, shot with the toy gun: a ping, a point, down and up again somewhere
-  // else. At the end of the hide the seekers go back to the start. (Bot seekers wait there out of sight.)
+  // A shooting gallery of its own, built under the map (well clear of everything: nothing of the hiders to see), themed on
+  // the place: five lanes behind a counter, hay bales at the back, signs, kegs and bunting, all one merged mesh. The
+  // targets are the map's own props (a pool of ten, never rebuilt): some pop up, some slide along rails, some swing from
+  // the gantry, big and small, slow and quick. Shot: a ping, a point, down and back again somewhere else. Seekers walk
+  // about in it (its own walls: player.zone). At the end of the hide they go back to the start. (Bot seekers wait out of sight.)
   range(on) {
     const P = this.g.player; this.inRange = on;
-    if (on) { const R = this.rangeGrp || this.buildRange(); R.visible = true; this.rangeScore = 0; this.rangeShots = 0; this.teleport(R.userData.x, R.userData.z + 5.2, 0); P.rig.position.y = PH.RANGE_Y + (P.floorY || 0); if (P.flatMode) { P.flatYaw = -P.rig.rotation.y; P.flatPitch = -0.05; } for (const tg of R.userData.targets) this.popTarget(tg, Math.random() * 1.2); }
-    else { if (this.rangeGrp) this.rangeGrp.visible = false; P.rig.position.y = P.floorY || 0; this.respawn(); if (this.rangeShots) this.feed(`🎯 PRACTICE: ${this.rangeScore} HIT${this.rangeScore === 1 ? '' : 'S'} OUT OF ${this.rangeShots}`); }
+    if (on) { const R = this.rangeGrp || this.buildRange(); R.visible = true; this.rangeScore = 0; this.rangeShots = 0; this.rangeT = 0; P.land(); P.zone = R.userData.zone; P.floorY = 0;
+      this.teleport(R.userData.x, R.userData.z + 7, 0); P.rig.position.y = PH.RANGE_Y; if (P.flatMode) { P.flatYaw = -P.rig.rotation.y; P.flatPitch = -0.05; } for (const tg of R.userData.targets) this.popTarget(tg, Math.random() * 1.2); }
+    else { if (this.rangeGrp) this.rangeGrp.visible = false; P.land(); P.zone = null; P.rig.position.y = P.floorY || 0; this.respawn(); if (this.rangeShots) this.feed(`🎯 PRACTICE: ${this.rangeScore} HIT${this.rangeScore === 1 ? '' : 'S'} OUT OF ${this.rangeShots}`); }
     this.clockEl.classList.toggle('on', on);
   }
   buildRange() {
-    const s = this.g.room.start || { x: 0, z: 0 }, x0 = s.x, z0 = s.z, Y = PH.RANGE_Y, R = new THREE.Group(); R.name = 'ph range'; R.userData = { x: x0, z: z0, targets: [] };
-    const ps = [], W = 7, L = 14, H = 3.2, wall = 0x8a6a4a, ground = { pub: 0x4a4a46, shop: 0x55575c, garden: 0x4f7a3a }[this.place] || 0x555555;
-    B(ps, W, 0.1, L, ground, x0, Y - 0.05, z0); B(ps, W, 0.1, L, 0x2a2a30, x0, Y + H, z0);      // floor, roof
-    for (const sx of [-1, 1]) B(ps, 0.2, H, L, wall, x0 + sx * W / 2, Y + H / 2, z0); B(ps, W, H, 0.2, wall, x0, Y + H / 2, z0 - L / 2); B(ps, W, H, 0.2, wall, x0, Y + H / 2, z0 + L / 2);
-    B(ps, W - 0.4, 1.0, 0.25, 0x3a2a1a, x0, Y + 0.5, z0 + 4.4); B(ps, W - 0.4, 0.06, 0.6, 0x6a4a2a, x0, Y + 1.02, z0 + 4.5);      // the counter at the firing line
-    for (let i = -2; i <= 2; i++) B(ps, 0.05, 0.02, 9, 0xffd400, x0 + i * 1.3, Y + 0.01, z0 - 0.5);      // lane lines
+    const s = this.g.room.start || { x: 0, z: 0 }, x0 = s.x, z0 = s.z, Y = PH.RANGE_Y, R = new THREE.Group(); R.name = 'ph range';
+    const W = 12, Z0 = -14, Z1 = 10, H = 4, ps = [], blk = [], wood = 0x8a6a4a, dark = 0x4a3020, ground = { pub: 0x4a4a46, shop: 0x55575c, garden: 0x4f7a3a }[this.place] || 0x555555;
+    const b = (w, h, d, col, x, y, z, r) => B(ps, w, h, d, col, x0 + x, Y + y, z0 + z, r), c = (rt, rb, h, col, x, y, z, r, seg) => C(ps, rt, rb, h, col, x0 + x, Y + y, z0 + z, r, seg);
+    const solid = (xa, xb, za, zb, y1) => blk.push({ x0: x0 + xa, x1: x0 + xb, z0: z0 + za, z1: z0 + zb, y1 });
+    const L = Z1 - Z0, zm = (Z0 + Z1) / 2;
+    // the room: floor, ceiling, walls (panelled below a brass dado rail), beams, lamps
+    b(W, 0.1, L, ground, 0, -0.05, zm); b(W, 0.1, L, 0x2a2a30, 0, H, zm);
+    for (const sx of [-1, 1]) { b(0.2, H, L, wood, sx * W / 2, H / 2, zm); b(0.06, 1.1, L, dark, sx * (W / 2 - 0.12), 0.55, zm); b(0.08, 0.08, L, 0xc9a34a, sx * (W / 2 - 0.14), 1.12, zm); }
+    b(W, H, 0.2, wood, 0, H / 2, Z0); b(W, H, 0.2, wood, 0, H / 2, Z1);
+    for (let z = Z0 + 2; z < Z1; z += 3) { b(W, 0.22, 0.25, dark, 0, H - 0.14, z); b(0.5, 0.08, 0.5, 0xfff2b0, 0, H - 0.3, z); b(0.04, 0.2, 0.04, 0x222222, 0, H - 0.2, z); }
+    // the lanes: lines on the floor, distance marks
+    for (let i = -5; i <= 5; i += 2) b(0.06, 0.02, 15.5, 0xffd400, i, 0.01, -5);
+    for (const z of [-4, -8, -12]) b(W - 0.4, 0.02, 0.06, 0xffffff, 0, 0.012, z);
+    // the counter (the firing line), booths between the lanes, pints and the foam darts on it
+    b(9, 1.0, 0.5, 0x3a2a1a, 0, 0.5, 3.5); b(9.2, 0.06, 0.7, 0x6a4a2a, 0, 1.03, 3.55); b(9, 0.12, 0.04, 0xc9a34a, 0, 0.85, 3.24); solid(-4.6, 4.6, 3.2, 3.9, 1.06);
+    for (const x of [-3, -1, 1, 3]) b(0.08, 1.4, 0.7, dark, x, 1.75, 3.55);
+    for (const x of [-4.2, -2.3, 0.4, 2.1, 3.7]) { c(0.04, 0.035, 0.15, 0xd9921c, x, 1.14, 3.6, null, 10); c(0.042, 0.042, 0.03, 0xfff4dc, x, 1.225, 3.6, null, 10); }
+    for (const x of [-1.6, 1.5]) { b(0.36, 0.14, 0.24, 0x8b5a2b, x, 1.13, 3.65); for (let k = 0; k < 5; k++) c(0.03, 0.03, 0.02, 0xff7a00, x - 0.12 + k * 0.06, 1.21, 3.65, [Math.PI / 2, 0, 0], 8); }
+    // stools behind it, kegs and crates by the back wall, a chalkboard and a dartboard
+    for (const x of [-4, -2, 0, 2, 4]) { c(0.19, 0.18, 0.07, 0x7a1f24, x, 0.77, 4.6, null, 14); c(0.03, 0.03, 0.74, 0xc0c4c8, x, 0.37, 4.6, null, 8); c(0.16, 0.16, 0.03, 0xc0c4c8, x, 0.02, 4.6, null, 12); }
+    for (const [x, z] of [[-5.2, 9], [-4.6, 9.2], [-5.2, 8.4]]) { c(0.2, 0.2, 0.56, 0xb8bcc2, x, 0.28, z, null, 16); c(0.205, 0.205, 0.03, 0x9aa0a6, x, 0.55, z, null, 16); }
+    solid(-5.8, -4.3, 7.9, 9.8, 0.6);
+    for (const [x, y] of [[5, 0.25], [5, 0.75], [4.4, 0.25]]) { b(0.5, 0.5, 0.5, 0xa0703c, x, y, 9.2); b(0.52, 0.06, 0.52, 0x7a5028, x, y + 0.18, 9.2); }
+    solid(4.05, 5.6, 8.85, 9.8, 1.0);
+    b(0.05, 1.2, 1.8, 0x1d2a22, W / 2 - 0.14, 1.9, 6.5); b(0.06, 1.3, 1.9, 0x6a4a2a, W / 2 - 0.12, 1.9, 6.5);
+    c(0.32, 0.32, 0.05, 0x111111, -W / 2 + 0.15, 1.75, 6.5, [0, 0, Math.PI / 2], 20); c(0.25, 0.25, 0.055, 0x2e7d32, -W / 2 + 0.16, 1.75, 6.5, [0, 0, Math.PI / 2], 20); c(0.12, 0.12, 0.06, 0xc62828, -W / 2 + 0.17, 1.75, 6.5, [0, 0, Math.PI / 2], 16);
+    // the back: a wall of hay bales and sandbags to stop the foam darts
+    for (let r = 0; r < 3; r++) for (let x = -5.4 + (r % 2) * 0.6; x < 5.6; x += 1.2) b(1.15, 0.55, 0.6, r === 1 ? 0xd8b24a : 0xc9a03a, x, 0.28 + r * 0.56, Z0 + 0.6);
+    for (let x = -5.6; x < 5.8; x += 0.7) b(0.66, 0.26, 0.4, 0x9c8a5a, x, 0.13, Z0 + 1.15);
+    solid(-6, 6, Z0, Z0 + 1.4, 1.8);
+    // the gantry the swingers hang from, and the rails the sliders run on
+    b(W - 0.4, 0.18, 0.18, 0x37474f, 0, 3.1, -8); for (const x of [-5.6, 5.6]) b(0.16, 3.1, 0.16, 0x37474f, x, 1.55, -8);
+    b(W - 0.6, 0.06, 0.1, 0x9aa0a6, 0, 0.03, -6); b(W - 0.6, 0.06, 0.1, 0x9aa0a6, 0, 0.03, -10.5);
+    // bunting along both walls
+    for (const sx of [-1, 1]) for (let z = Z0 + 1, n = 0; z < Z1 - 0.5; z += 0.55, n++) b(0.02, 0.26, 0.26, [0xe53935, 0xffffff, 0x1e88e5, 0xffd400][n % 4], sx * (W / 2 - 0.16), 3.3, z, [Math.PI / 4, 0, 0]);
+    const ropeGeo = part(box(0.03, 1, 0.03), 0x9aa0a6, [0, -0.5, 0]);
     for (const [m, mat] of one(ps)) R.add(new THREE.Mesh(m, mat));
-    for (let i = 0; i < 6; i++) { const k = this.kinds[i % this.kinds.length], K = this.K[k], tg = new THREE.Group(), body = new THREE.Group(); for (const [geo, mat] of K.parts) body.add(new THREE.Mesh(geo, mat)); body.scale.setScalar(K.s); body.position.y = K.y0; tg.add(body); tg.userData = { k, up: 0, at: 0, x: 0, z: 0 }; R.add(tg); R.userData.targets.push(tg); }
-    const cv = document.createElement('canvas'); cv.width = 512; cv.height = 128; const c = cv.getContext('2d'); c.fillStyle = '#1b1208'; rr(c, 4, 4, 504, 120, 18); c.fill(); c.lineWidth = 6; c.strokeStyle = '#ffd400'; rr(c, 4, 4, 504, 120, 18); c.stroke();
-    txt(c, { pub: 'THE OYSTERFLEET BACK YARD RANGE', shop: "LIDL'S CAR-PARK RANGE", garden: "LEWIS'S BOTTOM-OF-THE-GARDEN RANGE" }[this.place] || 'PRACTICE RANGE', 256, 50, 30, '#ffd400', 'center', 480); txt(c, '🎯 SHOOT THE TARGETS · THE HIDERS ARE HIDING...', 256, 94, 20, '#fff', 'center', 480);
-    const tex = new THREE.CanvasTexture(cv); tex.colorSpace = THREE.SRGBColorSpace; const sign = new THREE.Sprite(new THREE.SpriteMaterial({ map: tex, transparent: true })); sign.scale.set(4, 1, 1); sign.position.set(x0, Y + 2.5, z0 - L / 2 + 0.3); R.add(sign);
+    // the signs: one canvas (the name over the back, the lane numbers, four of the landlord's rules), sprites cut from it
+    const cv = document.createElement('canvas'); cv.width = 512; cv.height = 768; const g = cv.getContext('2d'), row = (i, bg, edge) => { g.fillStyle = bg; rr(g, 4, i * 128 + 4, 504, 120, 18); g.fill(); g.lineWidth = 6; g.strokeStyle = edge; rr(g, 4, i * 128 + 4, 504, 120, 18); g.stroke(); };
+    row(0, '#1b1208', '#ffd400'); txt(g, { pub: 'THE OYSTERFLEET SHOOTING GALLERY', shop: "LIDL'S CAR-PARK SHOOTING GALLERY", garden: "LEWIS'S BOTTOM-OF-THE-GARDEN GALLERY" }[this.place] || 'SHOOTING GALLERY', 256, 50, 28, '#ffd400', 'center', 480); txt(g, '🎯 SHOOT THE TARGETS · THE HIDERS ARE HIDING...', 256, 96, 20, '#fff', 'center', 480);
+    for (let i = 0; i < 5; i++) { g.fillStyle = '#ffd400'; g.beginPath(); g.arc(52 + i * 102, 192, 26, 0, 7); g.fill(); txt(g, String(i + 1), 52 + i * 102, 203, 32, '#1b1208', 'center', 60); }
+    const rules = [['NO SHOOTING THE LANDLORD', 'HE KNOWS WHERE YOU LIVE'], ['LOSER BUYS THE ROUND', 'NO EXCEPTIONS, CARL'], ['LANE 3 IS HAUNTED', 'DON\'T ASK'], ['FOAM DARTS ONLY', 'THE KEBAB IS NOT A TARGET']];
+    rules.forEach(([a1, a2], i) => { row(i + 2, ['#7a1f24', '#1d3a6b', '#2e3b1f', '#4a2a5a'][i], '#fff'); txt(g, a1, 256, (i + 2) * 128 + 56, 34, '#fff', 'center', 480); txt(g, a2, 256, (i + 2) * 128 + 98, 22, '#ffd400', 'center', 480); });
+    const tex = new THREE.CanvasTexture(cv); tex.colorSpace = THREE.SRGBColorSpace;
+    const sign = (i, w, h, x, y, z) => { const t = tex.clone(); t.repeat.set(1, 1 / 6); t.offset.set(0, 1 - (i + 1) / 6); t.needsUpdate = true; const sp = new THREE.Sprite(new THREE.SpriteMaterial({ map: t, transparent: true })); sp.scale.set(w, h, 1); sp.position.set(x0 + x, Y + y, z0 + z); R.add(sp); };
+    sign(0, 6, 1.5, 0, 2.9, Z0 + 0.3); sign(1, 10, 2.5, 0, 0.75, -2.6); sign(2, 2.4, 0.6, -W / 2 + 0.3, 2.4, 0); sign(3, 2.4, 0.6, W / 2 - 0.3, 2.4, -1); sign(4, 2.4, 0.6, -W / 2 + 0.3, 2.4, -7); sign(5, 2.4, 0.6, W / 2 - 0.3, 2.4, 2.5);
+    // the targets: ten, pooled. Four pop up, three slide along the rails, three swing from the gantry
+    const kinds = shuffle(this.kinds), types = ['pop', 'pop', 'pop', 'pop', 'slide', 'slide', 'slide', 'swing', 'swing', 'swing'];
+    R.userData = { x: x0, z: z0, targets: [], zone: { bounds: { x0: x0 - W / 2 + 0.1, x1: x0 + W / 2 - 0.1, z0: z0 + Z0 + 0.1, z1: z0 + Z1 - 0.1 }, blockers: blk, floorAt: () => 0 } };
+    types.forEach((type, i) => { const k = kinds[i % kinds.length], K = this.K[k], tg = new THREE.Group(), hold = new THREE.Group(), body = new THREE.Group();
+      for (const [geo, mat] of K.parts) body.add(new THREE.Mesh(geo, mat)); hold.add(body); tg.add(hold);
+      const rope = type === 'swing' ? new THREE.Mesh(ropeGeo, vcLambert) : null; if (rope) tg.add(rope);
+      tg.userData = { k, K, type, slot: i, hold, body, rope, up: 0, down: false, at: 0, c: new THREE.Vector3() }; R.add(tg); R.userData.targets.push(tg); });
     this.g.scene.add(R); this.rangeGrp = R; return R;
   }
-  popTarget(tg, wait) { const u = tg.userData, i = this.rangeGrp.userData.targets.indexOf(tg), R = this.rangeGrp.userData; u.x = R.x + (i - 2.5) * 1.1 + (Math.random() - 0.5) * 0.4; u.z = R.z - 1.5 - Math.random() * 4; u.up = 0; u.down = false; u.at = now() + wait; tg.position.set(u.x, PH.RANGE_Y, u.z); tg.rotation.set(-Math.PI / 2, 0, 0); }
+  // a target (back) up: where it goes, how big, how quick; a new go each time it's shot
+  popTarget(tg, wait) {
+    const u = tg.userData, R = this.rangeGrp.userData, pick = (a) => a[Math.floor(Math.random() * a.length)], T = this.rangeT || 0, lane = Math.floor(Math.random() * 5) - 2;
+    u.size = pick([0.6, 0.8, 1, 1, 1.25, 1.5]); u.speed = 0.5 + Math.random() * 1.8; u.ph = Math.random() * 6.3; u.up = 0; u.down = false; u.at = T + wait; u.until = u.at + 3 + Math.random() * 4;
+    if (u.type === 'pop') { u.x = R.x + lane * 2 + (Math.random() - 0.5) * 0.8; u.z = R.z - 3.5 - Math.random() * 8.5; u.y = 0; }
+    else if (u.type === 'slide') { u.z = R.z + (u.slot % 2 ? -10.5 : -6); u.x = R.x; u.y = 0; u.amp = 3.5 + Math.random() * 1.5; }
+    else { u.size = Math.min(u.size, 1); u.x = R.x + lane * 2.2; u.z = R.z - 8; u.y = 3.0; u.len = 0.8 + Math.random() * 0.7; u.amp = 0.35 + Math.random() * 0.4; }
+    u.r = Math.max(0.25, u.K.hitR * u.size);
+    u.body.scale.setScalar(u.K.s * u.size); u.body.position.y = u.K.y0 * u.size; u.hold.position.y = u.type === 'swing' ? -u.len - u.K.h * u.size : 0;
+    if (u.rope) u.rope.scale.y = u.len; tg.position.set(u.x, PH.RANGE_Y + u.y, u.z); tg.rotation.set(0, 0, 0); this.placeTarget(tg);
+  }
+  // where a target is now (slid along, swung out, popped up or down), and its middle for the shots
+  placeTarget(tg) {
+    const u = tg.userData, T = this.rangeT || 0;
+    if (u.type === 'slide') tg.position.x = u.x + Math.sin(T * u.speed + u.ph) * u.amp;
+    if (u.type === 'pop' && u.speed > 1.6) tg.position.x = u.x + Math.sin(T * 2.5 + u.ph) * 0.4;      // (a quick one shuffles about too)
+    if (u.type === 'swing') { tg.rotation.z = Math.sin(T * u.speed * 1.6 + u.ph) * u.amp; u.hold.scale.setScalar(Math.max(0.001, u.up)); }
+    else u.hold.rotation.x = -Math.PI / 2 * (1 - u.up);
+    tg.updateMatrixWorld(true); u.hold.localToWorld(u.c.set(0, u.K.h * u.size / 2, 0));
+  }
   rangeUpdate(dt) {
-    const t = now(); for (const tg of this.rangeGrp.userData.targets) { const u = tg.userData; if (u.down) { u.up = Math.max(0, u.up - dt * 5); if (u.up <= 0) this.popTarget(tg, 0.6 + Math.random() * 1.4); } else if (t >= u.at && u.up < 1) u.up = Math.min(1, u.up + dt * 4); tg.rotation.x = -Math.PI / 2 * (1 - u.up); }
-    const left = Math.max(0, Math.ceil(this.endsAt - t)), key = left + '|' + this.rangeScore; if (key !== this.clockKey) { this.clockKey = key; this.clockEl.innerHTML = `<small>🎯 PRACTICE RANGE</small><b>${left}s</b><small>${this.rangeScore} HIT${this.rangeScore === 1 ? '' : 'S'}</small>`; }
+    const T = this.rangeT = (this.rangeT || 0) + dt;
+    for (const tg of this.rangeGrp.userData.targets) { const u = tg.userData;
+      if (u.down) { u.up = Math.max(0, u.up - dt * 5); if (u.up <= 0) { this.popTarget(tg, 0.6 + Math.random() * 1.4); continue; } }
+      else if (T >= u.at && u.up < 1) u.up = Math.min(1, u.up + dt * 4); else if (T > u.until && u.type === 'pop') u.down = true;      // (a pop-up doesn't wait for ever: down, and up somewhere else)
+      this.placeTarget(tg); }
+    const left = Math.max(0, Math.ceil(this.endsAt - now())), key = left + '|' + this.rangeScore; if (key !== this.clockKey) { this.clockKey = key; this.clockEl.innerHTML = `<small>🎯 PRACTICE RANGE</small><b>${left}s</b><small>${this.rangeScore} HIT${this.rangeScore === 1 ? '' : 'S'}</small>`; }
     // (top right, under the corner's buttons and the map)
     const below = ['mm-mini', 'menu-btn', 'vc-bar', 'chat-btn'].map(id => document.getElementById(id)).filter(e => e && e.offsetParent).map(e => e.getBoundingClientRect().bottom); this.clockEl.style.top = Math.round(Math.max(10, ...below) + 8) + 'px';
   }
+  // the nearest standing target along a ray: { tg, c, t }
+  rangeAim(ray) { let best = null; for (const tg of this.rangeGrp.userData.targets) { const u = tg.userData; if (u.up < 0.8 || u.down) continue; const along = _v.copy(u.c).sub(ray.origin).dot(ray.direction); if (along > 0 && ray.distanceSqToPoint(u.c) < u.r * u.r && (!best || along < best.t)) best = { tg, c: u.c.clone(), t: along }; } return best; }
+  // VR: a small ring along the gun's aim, out where the shot would land (gold over something to shoot)
+  reticle(on) {
+    if (!on) { if (this.ret) this.ret.visible = false; return; }
+    if (!this.ret) { const cv = document.createElement('canvas'); cv.width = cv.height = 64; const c = cv.getContext('2d'); c.strokeStyle = '#fff'; c.lineWidth = 6; c.beginPath(); c.arc(32, 32, 24, 0, 7); c.stroke(); c.fillStyle = '#fff'; c.beginPath(); c.arc(32, 32, 5, 0, 7); c.fill();
+      const tex = new THREE.CanvasTexture(cv); tex.colorSpace = THREE.SRGBColorSpace; this.ret = new THREE.Sprite(new THREE.SpriteMaterial({ map: tex, transparent: true, depthTest: false })); this.ret.renderOrder = 20; this.ret.name = 'ph reticle'; this.grp.add(this.ret); }
+    const r = this.aimRay(); if (!r) { this.ret.visible = false; return; } const d = Math.max(0.6, Math.min(PH.SHOOT_R, this.aimD || 8));
+    this.ret.position.copy(r.origin).addScaledVector(r.direction, d); this.ret.scale.setScalar(0.035 * d); this.ret.material.color.set(this.hot ? 0xffd400 : 0xffffff); this.ret.visible = true;
+  }
   rangeShot(ray) {
-    const P = this.g.player; let best = null; for (const tg of this.rangeGrp.userData.targets) { const u = tg.userData; if (u.up < 0.8 || u.down) continue; const K = this.K[u.k], c = new THREE.Vector3(u.x, PH.RANGE_Y + K.h / 2, u.z), along = c.clone().sub(ray.origin).dot(ray.direction); if (along > 0 && ray.distanceSqToPoint(c) < Math.pow(Math.max(0.3, K.hitR), 2) && (!best || along < best.t)) best = { tg, c, t: along }; }
-    const end = best ? best.c : ray.origin.clone().addScaledVector(ray.direction, 12); this.shotFx(this.muzzle(ray), end, !!best, true); this.gunKick[this.me] = 1; sfx('ph_shot', null, 0.85); for (const h of P.hands || []) if (h.handedness === 'right') h.pulse && h.pulse(0.7, 70);
+    const P = this.g.player, best = this.rangeAim(ray);
+    const end = best ? best.c : ray.origin.clone().addScaledVector(ray.direction, 14); this.shotFx(this.muzzle(ray), end, !!best, true); this.gunKick[this.me] = 1; sfx('ph_shot', null, 0.85); for (const h of P.hands || []) if (h.handedness === 'right') h.pulse && h.pulse(0.7, 70);
     this.rangeShots++; if (!best) return false; best.tg.userData.down = true; this.rangeScore++; sfx('ph_ping', best.c, 1); this.burst(best.c, [0xffd400, 0xffffff], 12, 1.6); return true;
   }
-  doJump() { const me = this.mine(); if (!me || me.role !== 'hider' || me.found || !this.playing() || me.locked || (this.jumpY || 0) > 0.01) return; this.jumpV = PH.JUMP_V; this.jumpY = 0.001; }
-  jumpUpdate(dt, me) {
-    const P = this.g.player, held = !!(me && me.locked && me.role === 'hider' && !me.found); if (!this.jumpY && !this.jumpV) return;
-    if (!me || me.role !== 'hider' || me.found || !this.inRound()) { this.jumpY = 0; this.jumpV = 0; }
-    else if (!held) { this.jumpV -= 9.8 * dt; this.jumpY = Math.max(0, this.jumpY + this.jumpV * dt); if (!this.jumpY) this.jumpV = 0; }      // (locked: frozen up there)
-    P.rig.position.y = (P.floorY || 0) + (this.jumpY || 0);
-  }
+  // the jump itself is the player's (player.js: it lands on tables, crates, the bar if you reach it)
+  doJump() { const me = this.mine(); if (!me || me.role !== 'hider' || me.found || !this.playing() || me.locked) return; this.g.player.jump(PH.JUMP_V); }
+  get jumpY() { return this.g.player.airY || 0; }
+  // how high your feet are off the map's floor: in the air, or stood on top of something
+  myLift() { const P = this.g.player; return Math.max(0, (P.floorY || 0) + (P.airY || 0) - this.floor(P.head.x, P.head.z)); }
+  jumpUpdate(dt, me) { this.g.player.airHold = !!(me && me.locked && me.role === 'hider' && !me.found && this.inRound()); }      // (locked: frozen up there)
   // pinned where you are (a seeker with the blindfold on, a hider locked in, a knackered seeker): walking does nothing
   pin(on) {
     const P = this.g.player; if (!on) { this.pinAt = null; return; } if (!this.pinAt) this.pinAt = { x: P.head.x, z: P.head.z };
@@ -1046,7 +1123,7 @@ body.prophunt.flat #ph-feed { display: flex; } #ph-feed div { background: rgba(1
     // a flashbang caught: white, fading
     { const w = Math.max(0, (this.whiteUntil || 0) - t), k = w > 0 ? Math.min(1, w / Math.max(0.5, (this.whiteSecs || 1) * 0.6)) : 0; if (this.whiteK !== k) { this.whiteK = k; this.whiteEl.style.opacity = String(k); this.whiteBall.visible = k > 0 && xr; this.whiteBall.material.opacity = k; } if (k > 0 && xr) this.whiteBall.position.copy(P.head); }
     const locked = hider && me.locked && this.playing(), out = seeker && me.out > t;
-    this.pin(blindNow || this.inRange || locked || out || this.phase === 'roundend');
+    this.pin(blindNow || locked || out || this.phase === 'roundend');
     if (seeker && me.out && me.out <= t && this.flashEl.className === 'out') this.flashEl.className = '';
     P.ghost = !!(me && me.found && this.inRound()); this.ghostEl.classList.toggle('on', ghost);
     // the countdown: the last five seconds of the hide, big numbers for everyone
@@ -1059,7 +1136,8 @@ body.prophunt.flat #ph-feed { display: flex; } #ph-feed div { background: rgba(1
     // a hider looking at a prop: it glows and its card comes up; a seeker's crosshair warms up over something checkable
     if ((this.aimT = (this.aimT || 0) - dt) <= 0) { this.aimT = 0.08; this.aimed = null; this.hot = null;
       /* (hiders are dealt their prop now: nothing to aim at) */
-      if (seeker && this.phase === 'seek' && !this.panel.open && !out) { const r = this.aimRay(); if (r) { const h = this.pick(r, { maxD: PH.SHOOT_R + 1 }); this.hot = h || null; } } }
+      if (seeker && (this.phase === 'seek' || this.inRange) && !this.panel.open && !out) { const r = this.aimRay(); if (r) { const h = this.inRange ? this.rangeAim(r) : this.pick(r, { maxD: PH.SHOOT_R + 1 }); this.hot = h || null; this.aimD = h ? h.t : this.inRange ? 12 : this.wallT(r, PH.SHOOT_R); } } }
+    this.reticle(xr && seeker && (this.phase === 'seek' || this.inRange) && !this.panel.open && !out && !this.blindOn);
     this.highlight(this.aimed);
     this.animFx(dt);
     if (this.syncT === undefined || (this.syncT -= dt) <= 0) { this.syncT = 0.3; this.syncPuppets(); }
@@ -1093,7 +1171,7 @@ body.prophunt.flat #ph-feed { display: flex; } #ph-feed div { background: rgba(1
     const P = this.g.player; let x, z, yaw;
     let lift = 0;
     if (p.locked && p.lp) { x = p.lp[0]; z = p.lp[1]; yaw = p.ly || 0; lift = p.lh || 0; }
-    else if (p.id === this.me) { x = P.head.x; z = P.head.z; yaw = Math.atan2(-P.fwd.x, -P.fwd.z); lift = this.jumpY || 0; }
+    else if (p.id === this.me) { x = P.head.x; z = P.head.z; yaw = Math.atan2(-P.fwd.x, -P.fwd.z); lift = this.myLift(); }
     else if (p.bot) { const v = this.bots.posOf(p.id, _v); if (!v) return; x = v.x; z = v.z; yaw = this.bots.yawOf(p.id); }
     else { const np = this.net.players.get(p.id); if (!np || !np.pose || !Array.isArray(np.pose.h)) return; x = np.pose.h[0]; z = np.pose.h[2]; yaw = Array.isArray(np.pose.q) ? yawOfQ(_q.set(...np.pose.q)) : pr.yaw; lift = Math.max(0, np.pose.h[1] - this.floor(x, z) - 1.62 * (np.pose.s || 1)); }      // (in the air: a jump)
     if (!isFinite(x) || !isFinite(z) || !isFinite(yaw)) return;
@@ -1134,7 +1212,7 @@ body.prophunt.flat #ph-feed { display: flex; } #ph-feed div { background: rgba(1
       const cd = Math.max(0, (this.tauntCD || 0) - t); B.taunt.style.setProperty('--k', Math.round(cd / PH.TAUNT_CD * 100) + '%'); B.taunt.querySelector('.num').textContent = cd > 0 ? Math.ceil(cd) : ''; B.taunt.classList.toggle('off', !me.kind);
       const q = Math.min(1, (t - (this.lastTaunt || t)) / PH.QUIET_T); this.quietEl.firstChild.style.width = (q * 100) + '%'; }
     if (seeker) B.check.classList.toggle('off', me.out > t);
-    this.crossEl.classList.toggle('on', seeker && this.phase === 'seek'); this.crossEl.classList.toggle('hot', !!(this.hot || this.aimed));
+    this.crossEl.classList.toggle('on', seeker && !(me.out > t) && (this.phase === 'seek' || !!this.inRange)); /* (the toy gun's crosshair: seekers only, the range too) */ this.crossEl.classList.toggle('hot', !!(this.hot || this.aimed));
     if ((this.hudT = (this.hudT || 0) - 1) > 0) return; this.hudT = 6;
     let h = '', hh = '';
     if (this.phase === 'waiting') { const n = this.lobbyCount(), nb = n - this.roster().length, ns = nb > 0 ? `${n - nb} + ${nb} 🤖` : `${n} PLAYERS`; h = `<div class="clock"><small>PROP HUNT</small><b style="font-size:15px;min-width:0">${n < PH.MIN ? `WAITING FOR PLAYERS (${n}/${PH.MIN})` : this.host ? `${ns} · PRESS START` : `${ns} · HOST STARTS`}</b></div>`; }
@@ -1197,7 +1275,7 @@ body.prophunt.flat #ph-feed { display: flex; } #ph-feed div { background: rgba(1
   dispose() {
     if (this.map) { this.map.dispose(); this.map = null; }
     clearTimeout(this.dealT); clearTimeout(this.reelT1); clearTimeout(this.reelT2); if (this.reelEl) { this.reelEl.remove(); this.reelEl = null; }
-    const g = this.g; this.blind(false); if (this.fov0 != null) { g.camera.fov = this.fov0; g.camera.updateProjectionMatrix(); } if (this.jumpY) g.player.rig.position.y = g.player.floorY || 0; if (this.inRange) g.player.rig.position.y = g.player.floorY || 0; if (this.rangeGrp) g.scene.remove(this.rangeGrp); this.panel.close(true); this.panel.wrap.remove(); g.scene.remove(this.panel.mesh, this.panel.dot); g.scene.remove(this.grp);
+    const g = this.g; this.blind(false); if (this.fov0 != null) { g.camera.fov = this.fov0; g.camera.updateProjectionMatrix(); } g.player.land(); if (this.inRange) { g.player.zone = null; g.player.rig.position.y = g.player.floorY || 0; } if (this.rangeGrp) g.scene.remove(this.rangeGrp); this.panel.close(true); this.panel.wrap.remove(); g.scene.remove(this.panel.mesh, this.panel.dot); g.scene.remove(this.grp);
     for (const id of [...this.props.keys()]) this.dropProp(id); this.bots.dispose();
     if (this.vGun) this.vGun.parent && this.vGun.parent.remove(this.vGun); if (this.vrGun && this.vrGun.parent) this.vrGun.parent.remove(this.vrGun); if (g.player.flatGrip && this.gunHidGrip) g.player.flatGrip.visible = true;
     for (const [id] of this.rGuns) { const np = this.net.players.get(id); if (np && np.avatar) np.avatar.gunArm = false; } this.rGuns.clear();

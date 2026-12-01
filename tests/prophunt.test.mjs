@@ -65,18 +65,34 @@ async function onePlace(place, WHO) {
     await ev(H, () => document.querySelector('#ph-ui .start').dispatchEvent(new PointerEvent('pointerdown', { bubbles: true })));
     for (const p of pages) await p.waitForFunction(() => RS.director.prophunt.phase === 'hide', null, { timeout: 30000 }).catch(() => C.ok(false, `${p.pname} never got to the hiding`));
     await sleep(1200);
-    const I = (p) => ev(p, () => { const m = RS.director.prophunt, me = m.mine(); return { id: m.me, role: me && me.role, roles: [...m.players.values()].map(p => p.id + ':' + p.role).sort().join(','), blind: !!m.blindOn, decoys: m.decoys.length, round: m.round }; });
+    const I = (p) => ev(p, () => { const m = RS.director.prophunt, me = m.mine(); return { id: m.me, role: me && me.role, roles: [...m.players.values()].map(p => p.id + ':' + p.role).sort().join(','), blind: !!m.blindOn, decoys: m.decoys.length, laid: m.decoys.filter(d => !d.e).length, round: m.round }; });
     let info = []; for (const p of pages) info.push(await I(p));
     C.ok(info.every(x => x.roles === info[0].roles), 'the teams aren\'t the same on every game: ' + JSON.stringify(info.map(x => x.roles)));
     const seekers = info.map((x, i) => x.role === 'seeker' ? i : -1).filter(i => i >= 0), hiders = info.map((x, i) => x.role === 'hider' ? i : -1).filter(i => i >= 0);
     C.ok(seekers.length === (WHO.length <= 4 ? 1 : 2) && hiders.length === WHO.length - seekers.length, `wrong teams: ${seekers.length} seekers, ${hiders.length} hiders`);
-    C.ok(info.every(x => x.decoys >= 20) && info.every(x => x.decoys === info[0].decoys), 'the decoys aren\'t laid out the same on every game: ' + info.map(x => x.decoys).join(','));
+    C.ok(info.every(x => x.decoys === info[0].decoys && x.laid === info[0].laid), 'the decoys aren\'t laid out the same on every game: ' + info.map(x => x.decoys).join(','));
+    C.ok(info.every(x => x.laid >= 1 && x.laid <= 6), 'only a few extra things should be put about the map (1 to 6): ' + info.map(x => x.laid).join(','));
     for (const i of seekers) C.ok(await pages[i].waitForFunction(() => RS.director.prophunt.inRange, null, { timeout: 30000 }).then(() => true, () => false), `${pages[i].pname} (seeking) isn't at the practice range while the hiders hide`);
     if (!seekers.length || !hiders.length) return C.fails;
     const S = pages[seekers[0]], sId = info[seekers[0]].id, round1Seeker = sId;
-    // the seeker can't walk while blindfolded
-    const moved = await ev(S, async () => { const P = RS.player, x0 = P.head.x, z0 = P.head.z; P.flatMove = { x: 0, z: -1 }; await new Promise(r => setTimeout(r, 1200)); P.flatMove = { x: 0, z: 0 }; return Math.hypot(P.head.x - x0, P.head.z - z0); });
-    C.ok(moved < 0.2, `the blindfolded seeker walked ${moved.toFixed(2)}m`);
+    // the practice range: the seeker walks about in it (its own walls keep them in), has the crosshair, and the targets move;
+    // the hiders have no crosshair
+    const rg = await ev(S, () => { const m = RS.director.prophunt, P = RS.player, R = m.rangeGrp.userData, x0 = P.head.x, z0 = P.head.z, tg = R.targets, pos = () => tg.map(t => t.userData.c.clone());
+      P.flatYaw = -P.rig.rotation.y; P.flatMove = { x: 0, z: -1 }; RS.sim(1.2, 1 / 30); P.flatMove = { x: 1, z: 0 }; RS.sim(3, 1 / 30); P.flatMove = { x: 0, z: 0 };
+      const z = R.zone.bounds, inB = P.head.x > z.x0 - 0.05 && P.head.x < z.x1 + 0.05 && P.head.z > z.z0 - 0.05 && P.head.z < z.z1 + 0.05;
+      const a = pos(); RS.sim(1, 1 / 30); const b = pos(), moved = tg.filter((t, i) => t.userData.type !== 'pop' && a[i].distanceTo(b[i]) > 0.05).length;
+      m.hudT = 0; m.drawHud(m.mine(), false, true, false);
+      return { walked: +Math.hypot(P.head.x - x0, P.head.z - z0).toFixed(2), inB, y: +(P.head.y + 60).toFixed(2), n: tg.length, types: [...new Set(tg.map(t => t.userData.type))].sort().join(','), sizes: new Set(tg.map(t => t.userData.size)).size, moved, cross: document.getElementById('ph-cross').classList.contains('on') }; });
+    C.ok(rg.walked > 1 && rg.inB && rg.y > 1.2 && rg.y < 2, `the seeker can't walk about the practice range (or got out of it): ${JSON.stringify(rg)}`);
+    C.ok(rg.n >= 8 && rg.types === 'pop,slide,swing' && rg.sizes >= 2 && rg.moved >= 4, `the range's targets don't move about (sliding, swinging, popping up, different sizes): ${JSON.stringify(rg)}`);
+    C.ok(rg.cross, 'no crosshair for the seeker at the range');
+    for (const i of hiders) C.ok(!(await ev(pages[i], () => document.getElementById('ph-cross').classList.contains('on'))), `${pages[i].pname} (hiding) has the seeker's crosshair`);
+    // (SHOTS=dir: the range and its crosshair on a phone held upright)
+    if (process.env.SHOTS) { const fs = await import("fs"); fs.mkdirSync(process.env.SHOTS, { recursive: true }); await ev(H, () => { RS.director.prophunt.H.ends = performance.now() / 1000 + 300; }); await S.setViewportSize({ width: 390, height: 844 }); await sleep(600);
+      for (const [nm, x, z, yaw, pitch] of [['range-back', 0, 7, 0, -0.08], ['range-lane', -3, 1.5, -0.35, 0.05]]) {
+        await ev(S, ([x, z, yaw, pitch]) => { const P = RS.player, m = RS.director.prophunt; m.teleport(m.rangeGrp.userData.x + x, m.rangeGrp.userData.z + z); P.flatYaw = -P.rig.rotation.y + yaw; P.flatPitch = pitch; const R = RS.renderer; R.render = R.__render; }, [x, z, yaw, pitch]);
+        await sleep(700); await S.screenshot({ path: `${process.env.SHOTS}/${place}-${nm}.png`, timeout: 120000 }).catch(e => console.log("  (no picture: " + e.message.split("\n")[0] + ")")); await ev(S, () => { RS.renderer.render = () => {}; }); }
+      await S.setViewportSize({ width: 480, height: 360 }); }
     // a real prop (a decoy), far from the hiders, with a clear spot two metres from it to stand and look at it from
     const findDecoy = (p) => ev(p, () => { const m = RS.director.prophunt, T = RS.THREE, far = (d) => [...m.props.values()].every(pr => Math.hypot(pr.pos.x - d.x, pr.pos.z - d.z) > 3) && Math.hypot(RS.player.head.x - d.x, RS.player.head.z - d.z) < 40;
       for (const [i, d] of m.decoys.entries()) { if (d.e || !far(d)) continue; const K = m.K[d.k], c = new T.Vector3(d.x, d.y + K.h / 2, d.z);

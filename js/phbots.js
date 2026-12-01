@@ -104,7 +104,7 @@ export class PhBots {
     let to = null; for (let k = 0; k < 12 && !to; k++) { const a = Math.random() * 6.28, r = rnd(5, 9), x = b.x + Math.cos(a) * r, z = b.z + Math.sin(a) * r, c = nav && nav.nearestFree(x, z); if (c >= 0 && c != null) { const v = nav.center(c); to = { x: v.x, z: v.y }; } }
     b.run = to || { x: b.x, z: b.z }; b.path = []; b.runUntil = this.ph.now() + 3; b.spot = this.hideSpot(p.kind, b, true, b.run); }
   unlock(b) { const p = this.ph.players.get(b.id); if (!p || !p.locked) return; this.ph.net.send({ t: 'phLock', id: b.id, on: 0 }); this.ph.setLock(b.id, { on: 0 }); }
-  dealProp(p) { const ph = this.ph, pool = ph.kinds.filter(k => k !== p.kind); if (!pool.length) return; const k = pool[Math.floor(Math.random() * pool.length)]; ph.net.send({ t: 'phProp', id: p.id, k }); ph.setKind(p.id, k); }
+  dealProp(p) { const ph = this.ph, have = new Set(ph.decoys.map(d => d.k)), all = ph.kinds.filter(k => k !== p.kind), real = all.filter(k => have.has(k)), pool = real.length ? real : all; /* (a bot plays a thing the map has a real one of, to hide beside) */ if (!pool.length) return; const k = pool[Math.floor(Math.random() * pool.length)]; ph.net.send({ t: 'phProp', id: p.id, k }); ph.setKind(p.id, k); }
   // somewhere to hide as this kind of thing: beside one of the real ones (not one another bot's by), else by a wall
   hideSpot(kind, b, far, near) {
     const ph = this.ph, nav = ph.g.room.nav, from = near || b, taken = [...this.st.values()].filter(o => o !== b && o.spot).map(o => o.spot);

@@ -1447,6 +1447,7 @@ function selfBodyUpdate(dt) {
   const q = camera.getWorldQuaternion(new THREE.Quaternion()), side = (k) => player.hands.find(h => h.handedness === k && h.tracked);
   const R0 = side('right'), L0 = side('left'), rh = player.flatMode ? player.flatAnchorPos() : (R0 ? R0.palm : player.head), lh = player.flatMode ? player.head : (L0 ? L0.palm : player.head);
   const live = { h: [player.head.x, player.head.y, player.head.z], q: [q.x, q.y, q.z, q.w], rh: [rh.x, rh.y, rh.z], l: [lh.x, lh.y, lh.z], flat: player.flatMode ? 1 : 0, st: G.stage };
+  emoteWalkOff(dt);
   const vr = renderer.xr.isPresenting && !player.flatMode, emo = !!(selfBody.emote && selfBody.emote.active);
   vrEmoteView(vr && emo, live);
   selfBody.update(dt, player.vrEmoteHold ? { ...player.vrEmoteHold, st: G.stage } : live);
@@ -1457,6 +1458,16 @@ function selfBodyUpdate(dt) {
   for (const n of ['uArmL', 'lArmL', 'uArmR', 'lArmR']) r.partHide[n] = hideArms;
   if (!r.handHide) return;
   if (hideArms) { r.handHide.lArmL = r.handHide.lArmR = true; selfBody.armsHid = true; } else if (selfBody.armsHid) { r.handHide.lArmL = r.handHide.lArmR = false; selfBody.armsHid = false; }
+}
+// walking off mid-emote stops it, there and then, on everyone's game: 0.6m from where it started (phone / computer), or
+// 0.4s of real stick (a headset's held still while you watch it from out front). A nudge doesn't
+function emoteWalkOff(dt) {
+  const sb = selfBody, E = sb && sb.emote; if (!E || !E.active) { if (sb) sb.emo0 = null; return; }
+  const o = sb.emo0 || (sb.emo0 = { x: player.head.x, z: player.head.z, held: 0 }); let st = 0;
+  if (player.flatMode) st = player.flatMove ? Math.hypot(player.flatMove.x, player.flatMove.z) : 0;
+  else for (const h of player.hands) { const gp = h.handedness === 'left' && h.source && h.source.gamepad; if (gp) st = Math.hypot(gp.axes.length >= 4 ? gp.axes[2] : gp.axes[0] || 0, gp.axes.length >= 4 ? gp.axes[3] : gp.axes[1] || 0); }
+  o.held = st > 0.5 ? o.held + dt : 0;
+  if (o.held > 0.4 || (player.flatMode && Math.hypot(player.head.x - o.x, player.head.z - o.z) > 0.6)) { E.stop(); sb.emo0 = null; net.send({ t: 'emote', x: 1 }); }
 }
 // VR: your own emote, watched from out front. When it starts, your body stays where it was (and that's where everyone
 // else sees you), and you're stood a couple of metres in front of it, facing it, until it's over; then you're back in it
