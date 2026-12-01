@@ -45,6 +45,15 @@ export default async function () {
         const info = await ev(() => ({ meter: !!(RS.player.wrist && RS.player.wrist.visible), warm: RS.warm && RS.warm() }));
         console.log(`  ${W}x${H} ${mode}: top-left box ${info.meter} ${probs.length ? '\n    ' + probs.map(o => `${o.kind}: ${o.text} × ${o.by || ''} | ${o.where}`).join('\n    ') : 'no overlaps'}`);
         for (const o of probs) C.ok(false, `${W}x${H} ${mode}: ${o.kind}: ${o.text} × ${o.by || ''} (${o.where})`);
+        // SPEECH BUBBLES keep out of the middle of an upright phone too: someone right in front of you says a long line
+        if (W < H) { const sb = await ev(async () => { const P = RS.player, c = RS.cast.find(c => c.bubble && c.rag && c.rag.mesh && c.rag.group.visible && !c.benched && !c.netDriven && !c.down && c.showLine); if (!c) return null;
+          const e = P.head, f = P.fwd; c.rag.placeAt(e.x + f.x * 2.2, e.z + f.z * 2.2, Math.atan2(-f.x, -f.z)); c.showLine('Ronnie, put the pie down. PUT. IT. DOWN. I am not asking twice, big man.', 5, 0);
+          await new Promise(r => setTimeout(r, 800)); const W = innerWidth, H = innerHeight, all = RS.notes().filter(n => n.k.startsWith('speech'));
+          const bp = c.bubble.position.clone().project(RS.player.camera); return { id: c.id, st: c.state, op: c.bubble.material.opacity, vis: c.bubble.visible, bp: [bp.x, bp.y, bp.z].map(v => +v.toFixed(2)), cp: c.pos && [c.pos.x, c.pos.z].map(v => +v.toFixed(1)), eye: [e.x, e.z].map(v => +v.toFixed(1)), n: all.length, mid: all.filter(n => n.x0 < W * 0.7 && n.x1 > W * 0.3 && n.y0 < H * 0.7 && n.y1 > H * 0.3).map(n => n.k + ' ' + [n.x0, n.y0, n.x1, n.y1].map(Math.round).join(',')) }; });
+          if (SHOTS) await p.screenshot({ path: `${SHOTS}/hud_speech_${mode}_${W}.png` }).catch(() => {});
+          console.log(`  ${W}x${H} ${mode}: speech bubbles showing ${sb ? sb.n : '-'}, in the middle ${sb ? sb.mid.length : '-'}`);
+          C.ok(!sb || !sb.mid.length, `${W}x${H} ${mode}: a speech bubble covers the middle of the screen: ${sb && sb.mid.join(' | ')}`);
+          C.ok(!sb || sb.n > 0, `${W}x${H} ${mode}: the speech bubble didn't show anywhere (it should move or shrink, not vanish): ${JSON.stringify(sb)}`); }
         // nothing over the touch buttons (the chat lines used to land on SPRINT with a phone on its side), and the
         // Boss Fight shows no EMOTE button or room chip on a phone
         const onBtns = await ev(() => { const box = (id) => { const e = document.getElementById(id); if (!e || !e.offsetParent || getComputedStyle(e).visibility === 'hidden') return null; const r = e.getBoundingClientRect(); return r.width ? r : null; };

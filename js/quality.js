@@ -339,7 +339,8 @@ export function attach(o) {
   makeDetail(o.renderer);
   if (!(o.room && o.room.shadows)) makeBlobs(o.scene);      // (every tier: one instanced draw, so nobody floats indoors)
   try { makeEnv(o.renderer, o.scene); } catch (e) { console.warn('quality: env', e); }
-  if (GRADE) { o.renderer.toneMapping = THREE.CustomToneMapping; vignette(); }
+  fitShadows(o.renderer);
+  o.renderer.toneMapping = THREE.CustomToneMapping; vignette();
   applyLive(true);
   try { window.__quality = API; } catch (e) {}
 }
@@ -362,6 +363,35 @@ function updateCasters(camPos) {
     const pb = rag.parts && rag.parts.pelvis && rag.parts.pelvis.body; if (!pb) continue;
     const on = lim === Infinity || Math.hypot(pb.position.x - camPos.x, pb.position.z - camPos.z) < lim;
     if (m.castShadow !== on) rag.group.traverse(o => { if (o.isSkinnedMesh || (o.isMesh && o.parent && o.parent.isBone)) o.castShadow = on; }); }
+}
+// A COMPUTER OR A HEADSET, A SUNNY PLACE: the sun's shadow map covers only what the view can see (its frustum, out to
+// SHADOW_FIT_FAR, inside the level's own box), not the whole garden, so the same map is sharper (often twice over) where
+// you look. Snapped to whole texels (and the size in steps) so the edges don't crawl as you turn. Never on a phone.
+const FIT_SHADOW = !PHONE || /OculusBrowser|\bQuest\b|Pacific|PicoBrowser|Wolvic/i.test(UA), SHADOW_FIT_FAR = 45;
+const _lc = new THREE.OrthographicCamera(), _lm = new THREE.Matrix4(), _fc = new THREE.Vector3(), _fn = new THREE.Vector3(), _ft = new THREE.Vector3();
+// (fitted as the shadow map is drawn, to the camera it's drawn for: the player's, a film shot's, both eyes in a headset)
+function fitShadows(renderer) {
+  const sm = renderer.shadowMap; if (!FIT_SHADOW || sm.__fit) return; sm.__fit = true;
+  const draw = sm.render;
+  sm.render = function (lights, scene, camera) { try { if (R && camera) fitShadow(camera, _fp.setFromMatrixPosition(camera.matrixWorld)); } catch (e) {} return draw.call(this, lights, scene, camera); };
+}
+const _fp = new THREE.Vector3();
+function fitShadow(cam, camPos) {
+  const sun = R.room && R.room.shadows && R.room.sun; if (!sun || !sun.castShadow || !sun.shadow) return;
+  const sc = sun.shadow.camera, b0 = sun.userData.sh0 || (sun.userData.sh0 = { l: sc.left, r: sc.right, t: sc.top, b: sc.bottom });
+  sun.updateMatrixWorld(); sun.target.updateMatrixWorld();
+  _lc.position.setFromMatrixPosition(sun.matrixWorld); _ft.setFromMatrixPosition(sun.target.matrixWorld); _lc.lookAt(_ft); _lc.updateMatrixWorld(); _lm.copy(_lc.matrixWorld).invert();
+  let x0 = Infinity, x1 = -Infinity, y0 = Infinity, y1 = -Infinity;
+  for (let i = 0; i < 4; i++) { const nx = i & 1 ? 1 : -1, ny = i & 2 ? 1 : -1;
+    _fn.set(nx, ny, -1).unproject(cam); _fc.set(nx, ny, 1).unproject(cam);
+    const d = _fc.distanceTo(camPos); if (d > SHADOW_FIT_FAR) _fc.sub(camPos).multiplyScalar(SHADOW_FIT_FAR / d).add(camPos);
+    for (const p of [_fn, _fc]) { p.applyMatrix4(_lm); x0 = Math.min(x0, p.x); x1 = Math.max(x1, p.x); y0 = Math.min(y0, p.y); y1 = Math.max(y1, p.y); } }
+  const m = 1.5, W0 = b0.r - b0.l, H0 = b0.t - b0.b, step = W0 / 16, tex = sun.shadow.mapSize.x || 1024;
+  x0 = Math.max(b0.l, x0 - m); x1 = Math.min(b0.r, x1 + m); y0 = Math.max(b0.b, y0 - m); y1 = Math.min(b0.t, y1 + m);
+  let l = b0.l, r = b0.r, b = b0.b, t = b0.t;
+  if (x1 > x0) { const w = Math.min(W0, Math.ceil((x1 - x0) / step) * step), tx = w / tex; l = Math.max(b0.l, Math.min(b0.r - w, Math.floor(x0 / tx) * tx)); r = l + w; }
+  if (y1 > y0) { const h = Math.min(H0, Math.ceil((y1 - y0) / step) * step), ty = h / tex; b = Math.max(b0.b, Math.min(b0.t - h, Math.floor(y0 / ty) * ty)); t = b + h; }
+  if (sc.left !== l || sc.right !== r || sc.bottom !== b || sc.top !== t) { sc.left = l; sc.right = r; sc.bottom = b; sc.top = t; sc.updateProjectionMatrix(); }
 }
 // indoors (no sun), every tier: a soft contact shadow on the floor under everyone, all of them in one draw
 let BLOB = null; const BLOB_N = 32;
@@ -416,11 +446,10 @@ function shine(m) {
   else if (m.isMeshPhongMaterial && m.shininess >= 50) { m.envMap = ENV.cube; m.combine = THREE.MixOperation; m.reflectivity = 0.22; m.needsUpdate = true; }
 }
 
-// ================================================================= THE GRADE (computers and headsets; phones keep the look)
+// ================================================================= THE GRADE (every device: phones, computers, headsets)
 // No extra pass and no extra picture: the same ACES curve as before with a little colour and contrast after it, in every
-// material's own tone mapping (so the headset's two eyes get it exactly as they did ACES). The vignette is a CSS layer on
-// a computer's screen (free; never drawn into the headset).
-const GRADE = !(PHONE && !/OculusBrowser|\bQuest\b|Pacific|PicoBrowser|Wolvic/i.test(UA));
+// material's own tone mapping (so the headset's two eyes get it exactly as they did ACES; a phone pays a few maths ops a
+// pixel, no texture, no target). The vignette is a CSS layer on a flat screen (free; never drawn into the headset).
 THREE.ShaderChunk.tonemapping_pars_fragment = THREE.ShaderChunk.tonemapping_pars_fragment.replace('vec3 CustomToneMapping( vec3 color ) { return color; }', `vec3 CustomToneMapping( vec3 color ) {
   vec3 c = ACESFilmicToneMapping( color );
   float l = dot( c, vec3( 0.2126, 0.7152, 0.0722 ) );
@@ -430,7 +459,7 @@ THREE.ShaderChunk.tonemapping_pars_fragment = THREE.ShaderChunk.tonemapping_pars
   return g * g;
 }`);
 function vignette() {
-  if (typeof document === 'undefined' || PHONE || document.getElementById('grade-vignette')) return;
+  if (typeof document === 'undefined' || document.getElementById('grade-vignette')) return;
   const v = document.createElement('div'); v.id = 'grade-vignette'; v.setAttribute('aria-hidden', 'true');
   v.style.cssText = 'position:fixed;inset:0;pointer-events:none;z-index:0;background:radial-gradient(ellipse 75% 70% at 50% 50%,rgba(0,0,0,0) 60%,rgba(0,0,0,0.26) 100%)';
   const app = document.getElementById('app'); if (app) app.appendChild(v);
@@ -523,6 +552,7 @@ const API = {
   // every character's triangles (the level showing now, and each level)
   chars() { return [...RAGS].filter(r => r.qlod && r.mesh).map(r => ({ id: r.qlodId || '', tris: r.mesh.geometry.index.count / 3, levels: r.qlod.levels.map(l => ({ kind: l.kind, far: l.far, tris: l.geo.index.count / 3 })), cur: r.qlod.cur, base: r.qlod.base.index.count / 3 })); },
   detail: () => (DETAIL.value ? DETAIL.value.image.width || DETAIL.rt.width : 0),
-  blobs: () => !!(BLOB && BLOB.visible), env: () => !!ENV, grade: GRADE,
+  blobs: () => !!(BLOB && BLOB.visible), env: () => !!ENV, grade: true,
+  shadowBox: () => { const sun = R && R.room && R.room.sun, c = sun && sun.shadow && sun.shadow.camera; return c ? { l: c.left, r: c.right, b: c.bottom, t: c.top, full: sun.userData.sh0 || null } : null; },
 };
 try { if (typeof window !== 'undefined') window.__quality = API; } catch (e) {}

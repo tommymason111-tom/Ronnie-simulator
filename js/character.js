@@ -57,7 +57,7 @@ export class Character {
     // sized for the distance it's seen from as it's drawn (full size from ~2m out), and sits lower over their head
     { const bub = this.bubble, cp = new THREE.Vector3(); bub.userData.head = new THREE.Vector3();
       // (sized for how far away it is; lifted by main.js's notification referee if something's in the way: userData.lift)
-      bub.userData.place = (camPos) => { const hd = bub.userData.head, k = Math.min(1, Math.max(0.35, hd.distanceTo(camPos) * 0.46)) * (bub.userData.away ? 0.6 : 1);
+      bub.userData.place = (camPos) => { const hd = bub.userData.head, k = Math.min(1, Math.max(0.35, hd.distanceTo(camPos) * 0.46)) * (bub.userData.away ? 0.6 : 1) * (bub.userData.shrink || 1);
         bub.scale.set(1.2 * k, 0.6 * k, 1); bub.position.set(hd.x, hd.y + 0.12 + 0.43 * k + (bub.userData.lift || 0), hd.z); if (bub.userData.side) bub.position.add(bub.userData.side); if (bub.userData.away) bub.position.add(bub.userData.away); bub.updateMatrixWorld(); };
       // (a headset, someone close (Date Night's date across the table): a smaller bubble off to the side of their head, so
       // it never sits on their face or the middle of your view)
@@ -308,7 +308,7 @@ export class Character {
   // softens), arms hanging and swaying with it, and every so often a little fidget of their own.
   setIdlePose(t) {
     const r = this.rag, ph = this.idPhase ?? (this.idPhase = ((this.id || 'x').charCodeAt(0) * 0.37) % 6.28);
-    const breathe = Math.sin(t * 1.55 + ph) * 0.016, sway = Math.sin(t * 0.7 + ph) * 0.025;
+    const br = Math.sin(t * 1.55 + ph), breathe = br * 0.026, sway = Math.sin(t * 0.7 + ph) * 0.025 + br * 0.012;      // (each breath lifts the chest and eases the arms out a touch)
     const w = Math.sin(t * 0.33 + ph) , shift = Math.sign(w) * Math.min(1, Math.abs(w) * 2.2);     // which leg the weight's on (-1..1), held, then swapped
     // (relaxed: hanging just clear of the hips, round a belly on a heavy body (gait.js heavy), elbows a touch bent forward)
     const out = 0.12 + 0.42 * (this.gait ? this.gait.heavy : 0);
@@ -504,8 +504,12 @@ export class Character {
     if (!this.down) {
       const rel = this.lookOverride != null ? this.lookOverride : THREE.MathUtils.clamp(wrapAngle(toPlayerYaw - r.yaw), -0.8, 0.8);
       const hx = this.headExtra || { yaw: 0, pitch: 0 };
-      this.headYaw = (this.headYaw || 0) + (rel + hx.yaw - (this.headYaw || 0)) * Math.min(1, dt * 5);
-      this.headPitch = (this.headPitch || 0) + ((hx.pitch || 0) - (this.headPitch || 0)) * Math.min(1, dt * 6);
+      // (alive: up or down to your eyes when you're near (fading out by ~12m), and a slow wander of the gaze on top)
+      const near = THREE.MathUtils.clamp(1 - (this.distToPlayer - 5) / 7, 0, 1), ph = this.idPhase || 0;
+      const eyeP = this.lookOverride != null || !near ? 0 : THREE.MathUtils.clamp(Math.atan2(this.headPos(_v2).y - playerHead.y, Math.max(0.6, this.distToPlayer)), -0.35, 0.4) * near;
+      const wanY = (Math.sin(this.t * 0.37 + ph) + Math.sin(this.t * 0.91 + ph * 2) * 0.5) * 0.045, wanP = Math.sin(this.t * 0.53 + ph * 3) * 0.03;
+      this.headYaw = (this.headYaw || 0) + (rel + hx.yaw + wanY - (this.headYaw || 0)) * Math.min(1, dt * 5);
+      this.headPitch = (this.headPitch || 0) + ((hx.pitch || 0) + eyeP + wanP - (this.headPitch || 0)) * Math.min(1, dt * 6);
       r.pose.head.setFromAxisAngle(_v.set(0, 1, 0), this.headYaw).multiply(_q.setFromAxisAngle(_v.set(1, 0, 0), this.headPitch));
       this.headRoll = (this.headRoll || 0) + ((hx.roll || 0) - (this.headRoll || 0)) * Math.min(1, dt * 6);
       if (Math.abs(this.headRoll) > 1e-3) r.pose.head.multiply(_q.setFromAxisAngle(_v.set(0, 0, 1), this.headRoll));      // (a head tilt: singing, laughing, an argument)

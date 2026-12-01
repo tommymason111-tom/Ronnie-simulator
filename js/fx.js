@@ -2,6 +2,7 @@
 // full-view colour tint (Mango Loco orange / veg-gag green).
 import * as THREE from 'three';
 import { canvasTex, FONT } from './textures.js';
+import { SpriteLayer } from './perf.js';
 
 const MAX_CRUMBS = 400;      // (crumbs that land stay on the floor a while: the oldest are reused first)
 
@@ -64,6 +65,61 @@ export class Crumbs {
     if (dirty) this.mesh.instanceMatrix.needsUpdate = true;
   }
 }
+
+// PUFFS: soft little clouds and sparkles (dust off a hard landing or a running foot, a puff where food hits someone or
+// a bite goes in, a sparkle on a pick-up). One pooled layer of camera-facing squares (perf.js SpriteLayer): one draw for
+// all of them, built with the level (main.js), so no new shader mid-game. They come and go by size (the layer shares one
+// see-through-ness): a quick swell, a drift, then shrinking away.
+//   kind: [colours, size (m), grows to (x size), life (s), speed out, rise, drag, gravity, twinkle]
+const PUFF_KINDS = {
+  dust: [[0xb9ad98, 0xa39782, 0xcfc4b0], 0.09, 2.4, 0.75, 0.55, 0.28, 3.5, 0, 0],
+  smoke: [[0xf2eee6, 0xe2ddd2, 0xffffff], 0.045, 2.2, 0.55, 0.35, 0.45, 3, 0, 0],
+  hit: [[0xffffff, 0xfff1d0, 0xf5e6c8], 0.08, 2.6, 0.45, 1.3, 0.25, 5, 0, 0],
+  spark: [[0xffd400, 0xffffff, 0xfff1a0], 0.04, 0.6, 0.5, 1.5, 0.6, 2.2, 3, 1],
+};
+const PUFF_MAX = 160;
+export class Puffs {
+  constructor(scene) {
+    const tex = canvasTex(64, 64, (g) => {      // (a soft lumpy cloud: three overlapping soft circles)
+      for (const [x, y, r] of [[32, 34, 24], [22, 28, 15], [42, 27, 14]]) { const gr = g.createRadialGradient(x, y, 0, x, y, r);
+        gr.addColorStop(0, 'rgba(255,255,255,0.85)'); gr.addColorStop(0.55, 'rgba(255,255,255,0.45)'); gr.addColorStop(1, 'rgba(255,255,255,0)'); g.fillStyle = gr; g.fillRect(0, 0, 64, 64); }
+    }, { mips: false });
+    tex.userData.keep = true;
+    this.L = new SpriteLayer(scene, { map: tex, max: PUFF_MAX, renderOrder: 3 });
+    this.L.mesh.name = 'puffs';
+    this.P = Array.from({ length: PUFF_MAX }, () => ({ t: 1, life: 0, k: null, x: 0, y: 0, z: 0, vx: 0, vy: 0, vz: 0, s: 0, c: 0, ph: 0 }));
+    this.next = 0; this.live = 0; this.count = 0;
+  }
+  // a few of `kind` at `at` (dir: thrown that way a little)
+  emit(kind, at, n = 5, dir = null) {
+    const K = PUFF_KINDS[kind]; if (!K || !at) return;
+    for (let i = 0; i < n; i++) {
+      const p = this.P[this.next]; this.next = (this.next + 1) % PUFF_MAX;
+      const a = Math.random() * Math.PI * 2, sp = K[4] * (0.5 + Math.random() * 0.7);
+      p.k = K; p.t = 0; p.life = K[3] * (0.7 + Math.random() * 0.6); p.s = K[1] * (0.7 + Math.random() * 0.6); p.c = K[0][i % K[0].length]; p.ph = Math.random() * 6.28;
+      p.x = at.x + (Math.random() - 0.5) * K[1]; p.y = at.y + Math.random() * K[1] * 0.5; p.z = at.z + (Math.random() - 0.5) * K[1];
+      p.vx = Math.cos(a) * sp; p.vz = Math.sin(a) * sp; p.vy = K[5] * (0.6 + Math.random() * 0.8) + (kind === 'spark' ? (Math.random() - 0.3) * sp : 0);
+      if (dir) { p.vx += dir.x * 0.6; p.vy += dir.y * 0.6; p.vz += dir.z * 0.6; }
+    }
+    this.live = Math.max(this.live, 1.2); this.count += n;
+  }
+  update(dt) {
+    if (this.live <= 0) { if (this.L.n) this.L.clear(); return; }
+    this.live -= dt; const L = this.L; L.begin();
+    for (const p of this.P) {
+      if (p.t >= p.life) continue;
+      p.t += dt; if (p.t >= p.life) continue;
+      const K = p.k, u = p.t / p.life, dr = Math.exp(-K[6] * dt);
+      p.vx *= dr; p.vz *= dr; p.vy = p.vy * dr - K[7] * dt;
+      p.x += p.vx * dt; p.y += p.vy * dt; p.z += p.vz * dt;
+      let s = p.s * (1 + (K[2] - 1) * (1 - (1 - u) * (1 - u))) * Math.min(1, u * 10) * (1 - u * u);
+      if (K[8]) s *= 0.65 + 0.35 * Math.sin(p.t * 38 + p.ph);
+      _pv.set(p.x, p.y, p.z); L.push(_pv, s, p.c);
+    }
+    L.end();
+  }
+}
+const _pv = new THREE.Vector3();
 
 // Comic-book words that pop up and float away: CHOMP! THWACK! SPLAT!
 const wordTexCache = new Map();
