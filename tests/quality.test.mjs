@@ -115,7 +115,7 @@ export default async function () {
       if (place === 'garden') c.ok(r.shadowMap === { ultra: 4096, high: 2048, medium: 1024, low: 512 }[q], `${tag}: sun shadow map ${r.shadowMap}`);
       c.ok((r.detail > 0) === (q === 'ultra'), `${tag}: the skin & cloth detail atlas only on ULTRA (${r.detail})`);
       if (q === 'ultra') c.ok(r.detail === 2048 || r.detail === 4096, `${tag}: detail atlas ${r.detail}`);
-      c.ok(r.blobs === (q === 'ultra' && place !== 'garden'), `${tag}: contact shadows only on ULTRA where there's no sun (${r.blobs})`);
+      c.ok(r.blobs === (place !== 'garden'), `${tag}: contact shadows on every tier where there's no sun (${r.blobs})`);
       console.log(`  quality ${tag}: ${Math.round(tris[tag])} tris/char (base ${Math.round(baseAvg)}), lod ${JSON.stringify(r.lod)}, shadow ${r.shadowMap}, pr ${r.pr}, detail ${r.detail}, draws ${r.draws}`);
       await p.context().close();
     }

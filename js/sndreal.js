@@ -3,14 +3,18 @@
 // fitted to the same points as its food twin (grip at the origin, the muzzle, the sight, the front hand, the magazine,
 // the moving part), so every reload, pump, bolt and spin lines up the same and the stats and sounds don't change.
 import * as THREE from 'three';
+import { RoundedBoxGeometry } from 'three/addons/geometries/RoundedBoxGeometry.js';
 import { part, box, cyl, sph } from './geo.js';
 
-const B = (ps, w, h, d, c, x, y, z, r, s) => ps.push(part(box(w, h, d), c, [x, y, z], r || [0, 0, 0], s || [1, 1, 1]));
+// (every block bigger than a pin gets bevelled edges: they catch the light, so a slide or a receiver reads as machined
+// metal or moulded polymer instead of a flat black box. Built once per gun: gunModel's cache)
+const bev = (w, h, d) => { const m = Math.min(w, h, d); return m >= 0.008 ? new RoundedBoxGeometry(w, h, d, 1, m * 0.24) : box(w, h, d); };
+const B = (ps, w, h, d, c, x, y, z, r, s) => ps.push(part(bev(w, h, d), c, [x, y, z], r || [0, 0, 0], s || [1, 1, 1]));
 const C = (ps, rt, rb, h, c, x, y, z, r, seg = 14) => ps.push(part(cyl(rt, rb, h, seg), c, [x, y, z], r || [0, 0, 0]));
 const S = (ps, rad, c, x, y, z, scl) => ps.push(part(sph(rad, 10, 7), c, [x, y, z], [0, 0, 0], scl || [1, 1, 1]));
 const T = (ps, R, tube, c, x, y, z, r, arc = Math.PI * 2) => ps.push(part(new THREE.TorusGeometry(R, tube, 6, 18, arc), c, [x, y, z], r || [0, 0, 0]));
 const X = [Math.PI / 2, 0, 0], YZ = [0, Math.PI / 2, 0], ZX = [0, 0, Math.PI / 2];
-const PB = 0x1b1c1f, GM = 0x34373c, DK = 0x26282c, ST = 0x9aa0a8, SV = 0xc6cbd2, TAN = 0x8b7a55, WD = 0x5a3a22, OD = 0x4b5320, RD = 0xd32f2f, GL = 0x7fd4ff;
+const PB = 0x1e1f22, GM = 0x4d535c, DK = 0x2b2e33, ST = 0x9aa0a8, SV = 0xc6cbd2, TAN = 0x8b7a55, WD = 0x5a3a22, OD = 0x4b5320, RD = 0xd32f2f, GL = 0x7fd4ff;
 
 // the names, a picture word and a one-line note: what the shop, the feed and HOW TO PLAY say
 export const REAL = {

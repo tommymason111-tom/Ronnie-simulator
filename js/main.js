@@ -525,6 +525,7 @@ function stageUp() {
 // ---------------- stage-up banner ----------------
 const bannerCanvas = document.createElement('canvas'); bannerCanvas.width = 1024; bannerCanvas.height = 384;
 const bannerTex = new THREE.CanvasTexture(bannerCanvas); bannerTex.colorSpace = THREE.SRGBColorSpace;
+const _bnUp = new THREE.Vector3();
 const banner = new THREE.Sprite(new THREE.SpriteMaterial({ map: bannerTex, transparent: true, depthTest: false, depthWrite: false }));
 banner.renderOrder = 15; banner.visible = false; scene.add(banner);
 let bannerT = 0, bannerSlam = false;
@@ -1627,6 +1628,7 @@ function frame(simDt) {
     if (!renderer.xr.isPresenting) { const D = 1.3, seen = 2 * D * Math.tan(THREE.MathUtils.degToRad(camera.fov) / 2) * camera.aspect; bs = Math.min(1, seen * 0.94 / (1.2 * 1.15)); }      // (a portrait phone: shrunk to fit across the screen, never off its edges)
     banner.scale.set(1.2 * pop * player.scale * bs, 0.45 * pop * player.scale * bs, 1);
     banner.position.copy(player.head).addScaledVector(player.fwd, 1.3 * player.scale);
+    if (!renderer.xr.isPresenting && camera.aspect < 1) banner.position.addScaledVector(_bnUp.setFromMatrixColumn(camera.matrixWorld, 1).normalize(), 0.25 * 2.6 * player.scale * Math.tan(THREE.MathUtils.degToRad(camera.fov) / 2));      // (an upright phone: up to a quarter of the way down the screen, so its middle stays clear)
     banner.material.opacity = bannerT < 0.4 ? bannerT / 0.4 : 1;
     if (bannerT <= 0) banner.visible = false;
   }
