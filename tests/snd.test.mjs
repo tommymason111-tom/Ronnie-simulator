@@ -110,7 +110,7 @@ async function maps(b, place, C) {
       for (const a of ['att', 'att2', 'def'].filter(k => M[k])) for (const L of ['A', 'B']) { const pa = nav.path(M[a][0], M[a][1], M[L][0], M[L][1]); out.paths[a + L] = !!pa; }
       out.pk = s.pk.length; out.pkBad = s.pk.filter(q => !free(q.x, q.z) || !nav.path(M.att[0], M.att[1], q.x, q.z)).length; out.kinds = [...new Set(s.pk.map(q => q.k))].length;
       out.spawnsBad = Object.entries(s.roundMsg.sp).filter(([, v]) => !free(v[0], v[1])).map(([k]) => k);
-      out.teams = [...s.F.values()].map(f => f.team).join(''); out.size = M.team; out.props = s.grp.children.filter(o => /site props/.test(o.name)).length;
+      out.teams = [...s.F.values()].map(f => f.team).join(''); out.size = M.team; out.props = s.grp.children.filter(o => /site props|beacon/.test(o.name)).length; out.decals = s.grp.children.filter(o => /^sd site [AB]$/.test(o.name)).length;
       return out; });
     C.ok(!r.bad.length, `${place}: ${r.bad.join(', ')}`);
     C.ok(Object.values(r.paths).every(Boolean), `${place}: no path between a spawn and a site: ${JSON.stringify(r.paths)}`);
@@ -132,7 +132,7 @@ async function maps(b, place, C) {
       C.ok(rs.out >= 3, `pub: the attacking bots never got out of the restaurant (${rs.out} out)`); }
     C.ok(!r.spawnsBad.length, `${place}: spawns off the floor: ${r.spawnsBad.join(', ')}`);
     C.ok(r.teams.length === r.size * 2 && (r.teams.match(/R/g) || []).length === r.size, `${place}: solo teams aren't full (${r.size} a side): ${r.teams}`);
-    C.ok(r.props === 2, `${place}: the bomb sites haven't both got their props: ${r.props}`);
+    C.ok(r.props === 0 && r.decals === 2, `${place}: the bomb sites aren't just their two floor circles (no props, no beacons): ${r.props} props, ${r.decals} circles`);
     // the pub's pillars (the one with the fruit machine by the bar, and the rest) and its TV walls: nobody gets hit through them
     if (place === 'pub') { const wb = await ev(p, () => { const s = T.s(), Th = RS.THREE, me = s.mine(), out = [], e = T.enemies().find(f => f.bot); s.botsFrozen = true; if (!e) return ['no bot'];
       const pairs = [], pil = RS.room.colliders.filter(c => Math.abs(c.max.x - c.min.x - 0.56) < 0.02 && Math.abs(c.max.z - c.min.z - 0.56) < 0.02 && c.max.y - c.min.y > 2);
