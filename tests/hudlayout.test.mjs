@@ -7,9 +7,10 @@ import { launch, newPage, sleep, checker } from './lib/game.mjs';
 import { startRoomHost } from './lib/roomhost.mjs';
 const CHECK = fs.readFileSync(new URL('./lib/textcheck.js', import.meta.url), 'utf8'), SHOTS = process.env.SHOTS || '';
 // THE MIDDLE OF AN UPRIGHT PHONE stays clear (the owner's rule): nothing of the HUD in the box 30-70% across and down.
+// (Search & Destroy's PICKING TEAMS screen and its shop are whole screens, not HUD: the owner asked for them to be)
 // World markers (A/B, the bomb, name tags), the crosshair and its hit marks, and whole-screen tints don't count
 const CENTRE = () => { const W = innerWidth, H = innerHeight, bx = [W * 0.3, H * 0.3, W * 0.7, H * 0.7], out = [];
-  const skip = '#sd-cross, #sd-dir, #sd-adot, #sd-marks, #sd-scope, #sd-flash, #sd-vig, #sd-dead, #__shotimg, #ph-cross, canvas';
+  const skip = '#sd-teams, #sd-cross, #sd-dir, #sd-adot, #sd-marks, #sd-scope, #sd-flash, #sd-vig, #sd-dead, #__shotimg, #ph-cross, canvas';
   for (const el of document.body.querySelectorAll('*')) { if (el.closest(skip) || !el.checkVisibility || !el.checkVisibility({ opacityProperty: true, visibilityProperty: true })) continue;
     const r = el.getBoundingClientRect(); if (r.width < 2 || r.height < 2 || r.width * r.height > 0.8 * W * H) continue;
     if (!(r.left < bx[2] && r.right > bx[0] && r.top < bx[3] && r.bottom > bx[1])) continue;
@@ -54,7 +55,7 @@ export default async function () {
         // the big one opened from it: its title, key and CLOSE on the screen with nothing on top of each other
         if (W < H && (mode === 'snd' || mode === 'prophunt' || process.env.WARM)) { const c0 = await ev(CENTRE); C.ok(!c0.length, `${W}x${H} ${mode}${process.env.WARM ? ' (warm-up)' : ''}: the middle of the screen isn't clear: ${c0.join(' | ')}`); }
         if (mode === 'snd' && !process.env.WARM) {
-          if (W < H) { const shopC = await ev(() => { const s = RS.director.snd; if (s.phase === 'buy' && !s.pickOpen) s.openPicker(); return s.pickOpen; }); await sleep(400); if (shopC) { const c1 = await ev(CENTRE); C.ok(!c1.length, `${W}x${H} snd: the shop covers the middle of the screen: ${c1.join(' | ')}`); } }
+          if (W < H) { const shopC = await ev(() => { const s = RS.director.snd; if (s.phase === 'buy' && !s.pickOpen) s.openPicker(); return s.pickOpen; }); await sleep(400); if (shopC) { const pz = await ev(() => { const b = document.getElementById('menu-btn'), r = b.getBoundingClientRect(), u = document.elementFromPoint(r.left + r.width / 2, r.top + r.height / 2); return r.width > 10 && (u === b || b.contains(u)); }); C.ok(pz, `${W}x${H} snd: PAUSE isn't on top of the shop`); } }      // (the shop may fill the screen now: the owner's call)
           // (into the round: the shop shut and the clock run on to LIVE)
           await p.waitForFunction(() => { const s = RS.director.snd; return s && s.phase !== 'wait'; }, null, { timeout: 60000 }).catch(() => {});
           await ev(() => { const s = RS.director.snd; s.closePicker(); if (s.H && s.phase === 'buy') s.H.ends = s.clock; });
