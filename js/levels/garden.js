@@ -24,7 +24,7 @@ import { Sky } from 'three/addons/objects/Sky.js';
 const _skyV = new THREE.Vector3();
 import { part, sph, cyl } from '../geo.js';
 import { photoSlot } from '../portraits.js';
-import { tngTex } from './kit.js';
+import { tngTex } from './kit.js'; import { castsShadow } from '../perf.js';
 
 export const BBQ_SPOT = { x: -4.8, z: 0.35 };        // the grill (Ian stands behind it, his back to the house)
 export const IAN_SPOT = { x: -4.8, z: 1.2 };
@@ -1091,7 +1091,7 @@ export function buildGarden(scene) {
   sun.target.position.set(0, 0, -4); scene.add(sun.target); sun.position.set(8, 16, -9);
   Object.assign(sun.shadow.camera, { left: -19, right: 19, top: 19, bottom: -19, near: 2, far: 55 }); sun.shadow.camera.updateProjectionMatrix();
   sun.shadow.mapSize.set(2048, 2048); sun.shadow.bias = -0.0004; sun.shadow.normalBias = 0.03; sun.shadow.radius = 3;
-  scene.traverse(o => { if (o.isMesh && o !== sky && o !== ground) { o.castShadow = !o.material.transparent; o.receiveShadow = true; } });
+  scene.traverse(o => { if (o.isMesh && o !== sky && o !== ground) { o.castShadow = castsShadow(o); o.receiveShadow = true; } });      // (not the tiny bits: perf.js)
   ground.receiveShadow = true;
   scene.fog = new THREE.Fog(0xcfe0ee, 22, 40);                                   // summer haze, fading the far edge into the sky
   // the sun itself, glowing in the sky

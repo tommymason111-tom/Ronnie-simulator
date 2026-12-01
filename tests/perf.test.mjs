@@ -8,10 +8,14 @@
 //   - growing a size doesn't stop the game: every belly look is made beforehand
 //   - characters out of view aren't drawn (every pixel in view the same)
 //   - no shader is built in the middle of play (each was a stutter): they're all built while the level loads
+//   - a sunny place: the tiny bits (bottle caps, cutlery, solar lights) aren't drawn into the sun's shadow map (no shadow you could see)
 import { launch, newPage, startGame, checker } from './lib/game.mjs';
 
-// draw calls from the start spot, all four ways (well under what it was: pub 862, Lidl 1701 before)
-const BUDGET = { pub: 560, shop: 800, restaurant: 220, garden: 400, bedroom: 120 };
+// draw calls from the start spot, all four ways (well under what it was: pub 862, Lidl 1701 before; 444 / 739 / 99 / 191 / 59 now)
+const BUDGET = { pub: 490, shop: 790, restaurant: 130, garden: 230, bedroom: 80 };
+// the sun's shadow map in a sunny place: [shadow casters, shadow-map draws from the start spot] (169 casters before the tiny
+// bits stopped casting, 138 / 139 now; the one tiny caster left is the table-tennis ball)
+const CASTERS = { garden: [145, 150] };
 const MODES = { pub: 'everyone', shop: 'sweep', restaurant: 'date', garden: 'bbq', bedroom: 'everyone' };
 
 export default async function () {
@@ -28,6 +32,12 @@ export default async function () {
           const cam = new T.PerspectiveCamera(70, 900 / 560, 0.05, 40); let worst = 0;
           for (const yaw of [0, Math.PI / 2, Math.PI, -Math.PI / 2]) { cam.position.set(st.x, 1.6, st.z); cam.rotation.set(-0.1, yaw, 0, 'YXZ'); cam.updateMatrixWorld(); R.info.reset(); R.render(RS.scene, cam); worst = Math.max(worst, R.info.render.calls); }
           out.calls = worst;
+          // a sunny place: what's drawn into the sun's shadow map (none of the tiny bits: perf.js castsShadow)
+          const P = await import('./js/perf.js'), ws = new T.Vector3(); out.casters = 0; out.tiny = [];
+          if (RS.room.shadows) { RS.scene.traverse(o => { if (!o.isMesh || !o.castShadow || o.isSkinnedMesh || (o.parent && o.parent.isBone)) return; out.casters++;
+              const g = o.geometry; if (o.isInstancedMesh || !g.boundingSphere) return; o.getWorldScale(ws); if (g.boundingSphere.radius * Math.max(ws.x, ws.y, ws.z) < P.SHADOW_TINY) out.tiny.push(o.name || o.parent.name || '?'); });
+            const cam2 = new T.PerspectiveCamera(70, 900 / 560, 0.05, 40); cam2.position.set(st.x, 1.6, st.z); cam2.updateMatrixWorld();
+            R.info.autoReset = false; R.info.reset(); R.render(RS.scene, cam2); const all = R.info.render.calls; R.info.autoReset = true; R.render(RS.scene, cam2); out.shadowDraws = all - R.info.render.calls; }
           // the glow round food: one draw for all of it, no sprite per item
           out.haloSprites = 0; for (const it of RS.items.items) it.obj.traverse(o => { if (o.isSprite) out.haloSprites++; });
           out.haloLayers = RS.scene.children.filter(o => o.name === 'food halos').length;
@@ -91,6 +101,9 @@ export default async function () {
         const belly = await p.evaluate(() => { const c = RS.player.bellyModel.cache; let n = 0; for (let s = 0; s <= 5; s++) if (c[s] && c[s].skin && c[s].tee) n++; return n; });
         console.log(`  ${place}: ${r.calls} draws (budget ${BUDGET[place]}), ${r.signSheets} sign sheets (${r.signsLeft} single signs left), ${r.pairs} physics pairs, ${r.glowing} glowing food in ${r.haloLayers} draw, belly looks ready ${belly}/6, ${sh.built} shaders built in play (${sh.warm.programs} warmed in ${sh.warm.ms}ms)`);
         C.ok(r.calls <= BUDGET[place], `${place}: ${r.calls} draw calls (budget ${BUDGET[place]})`);
+        if (CASTERS[place]) { console.log(`  ${place}: ${r.casters} sun shadow casters (budget ${CASTERS[place][0]}), ${r.shadowDraws} shadow-map draws (budget ${CASTERS[place][1]}), tiny: ${r.tiny.join(', ') || 'none'}`);
+          C.ok(r.casters <= CASTERS[place][0] && r.shadowDraws <= CASTERS[place][1], `${place}: ${r.casters} shadow casters, ${r.shadowDraws} shadow-map draws (budget ${CASTERS[place].join(', ')})`);
+          C.ok(r.tiny.length <= 1, `${place}: tiny things cast sun shadows (an extra draw each for a shadow nobody sees): ${r.tiny.join(', ')}`); }
         C.ok(r.haloSprites === 0 && r.haloLayers === 1, `${place}: food glow isn't one layer (${r.haloSprites} sprites, ${r.haloLayers} layers)`);
         C.ok(r.signsLeft <= 2, `${place}: ${r.signsLeft} signs weren't packed onto sheets`);
         C.ok(r.stillPairs === 0, `${place}: ${r.stillPairs} physics pairs where nothing can move are still being tested`);
