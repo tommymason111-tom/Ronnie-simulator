@@ -109,7 +109,7 @@ async function multiplayer(b, C) {
     await ev(H, () => document.querySelector('.screen[data-s="place"] .bigbtn').click()); await sleep(500);
     await ev(H, () => { const f = () => document.querySelector('.flip[data-id="everyone"]'); f().click(); f().click(); }); await sleep(300);
     await ev(H, () => document.querySelector('.screen[data-s="mode"] .bigbtn').click()); await sleep(500); await readyUp([G]); await cl(H, '#go');
-    for (const p of [H, G]) { await p.waitForFunction(() => document.querySelector('.screen[data-s="intro"].on') || document.body.classList.contains('ready'), null, { timeout: 300000 }); await ev(p, () => { const r = document.querySelector('.screen[data-s="intro"].on #intro-ready'); if (r) r.click(); }); }
+    for (const p of [H, G]) { await p.waitForFunction(() => document.body.classList.contains('ready'), null, { timeout: 300000 }); }
     for (const p of [H, G]) { await p.waitForFunction(() => window.RS && window.__weather && document.body.classList.contains('ready'), null, { timeout: 300000 }); await ev(p, () => document.getElementById('play-flat').click()); }
     for (const p of [H, G]) await ev(p, () => { RS.renderer.setAnimationLoop(null); window.__run = setInterval(() => { try { RS.sim(0.1, 0.05); } catch (e) {} }, 100); });
     await sleep(3000);

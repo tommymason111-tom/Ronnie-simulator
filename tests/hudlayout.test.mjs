@@ -22,7 +22,7 @@ export default async function () {
   const C = checker('hudlayout'), host = await startRoomHost(), b = await launch();
   try {
     for (const [W, H] of VIEWS) for (const pm of LIST) { const [place, mode] = pm.split('/');
-      const p = await newPage(b, { width: W, height: H, mobile: true, warm: !!process.env.WARM });
+      const p = await newPage(b, { width: W, height: H, mobile: true, warm: !!process.env.WARM, tut: !process.env.NOTUT });      // (the coach's hint too: it has to fit in with the rest)
       try {
         await p.addInitScript(() => { try { sessionStorage.setItem('rs_devmp_ok', '1'); } catch (e) {} });
         await p.goto(`http://game.local/index.html?devmp=2&relay=${encodeURIComponent(host.url)}`, { timeout: 240000 });
@@ -33,7 +33,7 @@ export default async function () {
         for (let k = 0; k < 4 && !(await ev((m) => { const f = document.querySelector(`.flip[data-id="${m}"]`); return !f || f.classList.contains('sel'); }, mode)); k++) { await ev((m) => document.querySelector(`.flip[data-id="${m}"]`).click(), mode); await sleep(350); }
         await ev(() => { const n = document.querySelector('.screen.on[data-s="mode"] .bigbtn'); n && n.click(); }); await sleep(600);
         await ev(() => document.getElementById('go').click());
-        await p.waitForFunction(() => { const r = document.querySelector('.screen[data-s="intro"].on #intro-ready'); if (r) r.click(); const st = document.getElementById('start'), g = window.RS && document.body.classList.contains('ready') && st && st.classList.contains('gone'); if (g) { const bt = document.querySelector('#play-flat'); if (bt && bt.offsetParent) bt.click(); } return g && !RS.player.menuLock; }, null, { timeout: 240000, polling: 700 });
+        await p.waitForFunction(() => { const st = document.getElementById('start'), g = window.RS && document.body.classList.contains('ready') && st && st.classList.contains('gone'); if (g) { const bt = document.querySelector('#play-flat'); if (bt && bt.offsetParent) bt.click(); } return g && !RS.player.menuLock; }, null, { timeout: 240000, polling: 700 });
         if (mode === 'boss') await p.waitForFunction(() => document.querySelector('#boss-hud.on') && !document.body.classList.contains('boss-cine'), null, { timeout: 120000 }).catch(() => {});
         await sleep(+(process.env.WAITS || 6000));
         // a chat line or two, so the log shows

@@ -45,6 +45,7 @@ import { Imposter } from './imposter.js';
 import { BossFight } from './boss.js';      // (BOSS FIGHT)
 import { PropHunt } from './prophunt.js';
 import { SearchDestroy } from './snd.js';      // (SEARCH AND DESTROY)
+import './tutorial.js';      // (THE COACH: the in-play tutorial, the first time you play each mode)
 import { createReadyCheck } from './readycheck.js';      // (READY CHECK before a room's new game)      // (PROP HUNT)
 import { TVs } from './tv.js';
 import { SquadMember as SquadMemberMP, SQUAD as SQUAD_MP } from './squad.js';
@@ -1120,7 +1121,16 @@ body.flat.mpon #chat-log { display: flex; }
     const lane = (el) => { if (!el) return; if (el.dataset.top0 === undefined) el.dataset.top0 = el.style.top; el.style.top = el.dataset.top0; let r = R(el); if (!r) return;
       if (r.top < mid) { el.style.top = mid + 'px'; r = R(el); }
       r = drop(el) || r; mid = r.bottom + gap; placed.push(r); };
-    for (const id of ['warm-bar', 'ph-top', 'nextAttack', 'imp-alert', 'hint', 'dev-tag']) lane($(id));      // (SEARCH AND DESTROY: its score bar, then its kill feed under it)
+    for (const id of ['warm-bar', 'ph-top', 'nextAttack', 'imp-alert', 'hint', 'dev-tag']) lane($(id));
+    // THE COACH's hint (tutorial.js): along the bottom just above the touch buttons, narrower beside a tall one (S&D's
+    // ammo) if it has to be; if it'd still reach into the middle of the screen (y 30-70%), under the banners at the top
+    { const tu = $('tut'); let r = R(tu); if (r) { const ctl = ['btn-sprint', 'btn-emote', 'btn-crouch', 'btn-eat', 'btn-throw', 'knob', 'sd-ammo'].map(i => R($(i))).filter(Boolean), x0 = Math.max(10, safeL());
+      const fit = (w) => { tu.style.width = w ? w + 'px' : ''; tu.style.left = x0 + 'px'; tu.style.transform = 'none'; tu.style.bottom = 'auto'; const q = tu.getBoundingClientRect(), on = ctl.filter(c => c.left < q.right && c.right > q.left);
+        return { on, top: Math.min(innerHeight - 12, ...on.map(c => c.top)) - gap - q.height }; };
+      let f = fit(0); const tall = f.on.filter(c => c.top - gap - r.height < innerHeight * 0.7);
+      if (f.top < innerHeight * 0.7 && tall.length) { const w = Math.min(...tall.map(c => c.left)) - gap - x0; if (w >= 220) f = fit(w); }
+      if (f.top < innerHeight * 0.7) { fit(0); tu.style.top = Math.round(mid) + 'px'; } else tu.style.top = Math.round(f.top) + 'px';
+      r = drop(tu); if (r) placed.push(r); } }
   };
   window.__layoutHud = layout;
   setInterval(() => { try { if (player.flatMode && !document.hidden && document.body.classList.contains('flat')) layout(); } catch (e) {} }, 300);      // (as well as from the game loop: some modes' loops don't come by here every frame)

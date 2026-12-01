@@ -49,7 +49,7 @@ export default async function () {
     await ev(H, () => document.querySelector('.screen[data-s="place"] .bigbtn').click()); await sleep(500);
     await ev(H, () => { const f = () => document.querySelector('.flip[data-id="roam"]'); f() && f().click(); }); await sleep(300);
     await ev(H, () => document.querySelector('.screen[data-s="mode"] .bigbtn').click()); await sleep(500); await readyUp(pages); await cl(H, '#go');
-    for (const p of pages) { await p.waitForFunction(() => document.querySelector('.screen[data-s="intro"].on') || document.body.classList.contains('ready'), null, { timeout: 150000 * Math.max(1, pages.length / 4) }).catch(async (e) => { throw new Error(p.pname + ' never started: ' + (await states()).join(' | ')); }); await ev(p, () => { const r = document.querySelector('.screen[data-s="intro"].on #intro-ready'); if (r) r.click(); }); }
+    for (const p of pages) { await p.waitForFunction(() => document.body.classList.contains('ready'), null, { timeout: 150000 * Math.max(1, pages.length / 4) }).catch(async (e) => { throw new Error(p.pname + ' never started: ' + (await states()).join(' | ')); }); }
     for (const p of pages) await p.waitForFunction(() => window.RS && document.body.classList.contains('ready'), null, { timeout: 200000 * Math.max(1, pages.length / 4) });
     if (await ev(H, () => RS.director.mode !== 'roam')) await ev(H, () => RS.newGame('roam0'));
     // into the game: headsets into VR (the second on hand tracking), phones play flat. Nothing is drawn (four software-

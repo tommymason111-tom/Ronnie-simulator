@@ -168,7 +168,7 @@ export default async function () {
       await p.goto('http://game.local/index.html?go=1&place=restaurant&mode=date');
       await p.waitForFunction(() => window.RS && document.body.classList.contains('ready'), null, { timeout: 180000 });
       await p.waitForFunction(() => !document.querySelector('#loadscreen.on'), null, { timeout: 120000 }).catch(() => {});
-      await p.evaluate(() => { const r = document.querySelector('.screen[data-s="intro"].on #intro-ready'); if (r) r.click(); RS.renderer.xr.setFramebufferScaleFactor(0.2); });
+      await p.evaluate(() => { RS.renderer.xr.setFramebufferScaleFactor(0.2); });
       await p.click('#enter-vr').catch(() => {});
       const inVR = await p.waitForFunction(() => RS.renderer.xr.isPresenting, null, { timeout: 40000 }).then(() => true).catch(() => false);
       C.ok(inVR, 'Quest: never got into VR');

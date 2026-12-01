@@ -14,7 +14,7 @@ export default async function () {
     const reloaded = await (async () => { for (let k = 0; k < 40; k++) { await sleep(1000); const v = await p.evaluate(() => /[?&]v=9\.9\.9/.test(location.search)).catch(() => false); if (v) return true; } return false; })();
     let dev = false;
     for (let k = 0; k < 120 && !dev; k++) { await sleep(1000);
-      dev = await p.evaluate(() => { if (!window.RS || !document.body.classList.contains('ready')) return false; const r = document.querySelector('.screen[data-s="intro"].on #intro-ready'); if (r) r.click(); const bt = document.getElementById('play-flat'); if (bt && bt.offsetParent) bt.click(); return !!window.__devMode; }).catch(() => false); }
+      dev = await p.evaluate(() => { if (!window.RS || !document.body.classList.contains('ready')) return false; const bt = document.getElementById('play-flat'); if (bt && bt.offsetParent) bt.click(); return !!window.__devMode; }).catch(() => false); }
     C.ok(reloaded, "the update check didn't reload the page (the test's set-up)");
     C.ok(dev, 'after the update reload, PLAY started an ordinary game, not developer mode');
     // the title screen ends it

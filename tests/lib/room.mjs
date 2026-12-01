@@ -39,7 +39,7 @@ export async function pickGame(H, place, mode, go = true) {
   if (go) await ev(H, () => document.getElementById('go').click());
 }
 // through the intro and PLAY into the running game
-export const tapIn = (p, timeout = 240000) => p.waitForFunction(() => { const r = document.querySelector('.screen[data-s="intro"].on #intro-ready'); if (r) r.click(); const st = document.getElementById('start'), g = window.RS && document.body.classList.contains('ready') && st && st.classList.contains('gone');
+export const tapIn = (p, timeout = 240000) => p.waitForFunction(() => { const st = document.getElementById('start'), g = window.RS && document.body.classList.contains('ready') && st && st.classList.contains('gone');
   if (g) { const bt = document.querySelector('#play-flat'); if (bt && bt.offsetParent) bt.click(); } return g && RS.director && RS.director.running; }, null, { timeout, polling: 700 });
 // a game that isn't on screen still runs (the test browser holds back a page's frames when it isn't the front one)
 export const freeRun = (p) => ev(p, () => { if (window.__freeRun) return; window.__freeRun = setInterval(() => { try { if (!RS.__noFree) RS.sim(0.1, 1 / 30); } catch (e) {} }, 100); RS.renderer.setAnimationLoop(null); });

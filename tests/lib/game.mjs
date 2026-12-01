@@ -15,13 +15,15 @@ export async function launch({ args = [] } = {}) {
   return chromium.launch({ args: ['--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--enable-precise-memory-info', '--disable-features=BlockInsecurePrivateNetworkRequests,PrivateNetworkAccessSendPreflights,LocalNetworkAccessChecks', '--no-proxy-server', ...args] });
 }
 // a page on http://game.local/ serving the repo; every crash report the game sends lands in page.crashes
-export async function newPage(browser, { width = 900, height = 560, mobile = false, xr = false, warm = false } = {}) {
+export async function newPage(browser, { width = 900, height = 560, mobile = false, xr = false, warm = false, tut = false } = {}) {
   const ctx = await browser.newContext({ viewport: { width, height }, isMobile: mobile, hasTouch: mobile });
   const page = await ctx.newPage(); page.errors = []; page.crashes = [];
   await ctx.routeWebSocket(/workers\.dev/, ws => ws.close());      // (nor its room server: a test's game always uses the local one)
   // (a room's games normally open with a WARM-UP until the host presses START: the tests of the modes themselves skip
   // it, so they start straight into the mode as before; warmup.test.mjs tests the warm-up, with { warm: true })
   if (!warm) await page.addInitScript(() => { try { sessionStorage.setItem('rs_nowarm', '1'); } catch (e) {} });
+  // (and the coach's in-play tutorial, tutorial.js: tutorial.test.mjs has it, with { tut: true })
+  if (!tut) await page.addInitScript(() => { try { sessionStorage.setItem('rs_notut', '1'); } catch (e) {} });
   page.on('pageerror', e => page.errors.push('pageerror: ' + e.message));
   page.on('console', m => { const t = m.text(); if (m.type() === 'error' && !/Failed to load resource|net::ERR|WebSocket connection|Navigated away from page/.test(t)) page.errors.push('console: ' + t.slice(0, 300)); });
   await page.route('**/*', async (r) => {
@@ -51,7 +53,7 @@ export async function startGame(page, { place = 'pub', mode = 'roam', dev = fals
   catch (e) { const st = await page.evaluate(() => JSON.stringify({ url: location.href, rs: !!window.RS, ready: document.body.classList.contains('ready'), body: document.body.className, load: (document.querySelector('#loadscreen') || {}).className, lsText: ((document.querySelector('#loadscreen') || {}).textContent || '').replace(/\s+/g, ' ').slice(0, 160), screen: (document.querySelector('#start .screen.on') || {}).dataset })).catch(x => 'no page: ' + x.message);
     throw new Error(`game never got ready (${place}/${mode}): ${st} errors: ${page.errors.slice(0, 3).join(' | ')}`); }
   await page.waitForFunction(() => !document.querySelector('#loadscreen.on'), null, { timeout: 120000 }).catch(() => {});
-  await page.evaluate(() => { const r = document.querySelector('.screen[data-s="intro"].on #intro-ready'); if (r) r.click(); const b = document.getElementById('play-flat'); if (b) b.click(); });
+  await page.evaluate(() => { const b = document.getElementById('play-flat'); if (b) b.click(); });
   await page.waitForTimeout(1500);
 }
 export const sleep = (t) => new Promise(r => setTimeout(r, t));

@@ -107,6 +107,7 @@
     "./js/tipjar.js": "./js/tipjar.js?v=2.31.59",
     "./js/tommy.js": "./js/tommy.js?v=2.31.59",
     "./js/touch.js": "./js/touch.js?v=2.31.59",
+    "./js/tutorial.js": "./js/tutorial.js?v=2.31.59",
     "./js/tv.js": "./js/tv.js?v=2.31.59",
     "./js/vendor/html2canvas.min.js": "./js/vendor/html2canvas.min.js?v=2.31.59",
     "./js/voicechat.js": "./js/voicechat.js?v=2.31.59",
@@ -630,18 +631,7 @@
     #char-grid { position: relative; display: grid; grid-template-columns: repeat(auto-fill, minmax(112px, 1fr)); gap: 10px; max-width: 760px; margin: 0 auto 12px; }
     #char-grid { margin-bottom: 96px; flex-shrink: 0; }   /* (never squashed: the page scrolls instead) */   /* (room to scroll the last row up past the NEXT button) */
     #char-grid .mate { min-width: 0; }
-    #intro-pic { display: block; width: min(100%, 520px); aspect-ratio: 640 / 340; height: auto; margin: 4px auto 12px; border-radius: 18px; box-shadow: 0 8px 0 rgba(0,0,0,0.35), 0 0 0 4px #ffd400; animation: ipop .35s ease-out; }
-    #intro-lines .sub:nth-child(odd) { background: rgba(40,52,160,0.95); }
-    [data-s="intro"] h2 { font-size: 34px; letter-spacing: 1px; }
     @keyframes ipop { from { transform: scale(0.6); opacity: 0; } }
-    #intro-lines { max-width: 460px; margin: 0 auto; }
-    [data-s="intro"] > * { position: relative; z-index: 3; }
-    #intro-lines .sub { font-size: 16px; color: #fff; background: rgba(28,36,130,0.92); border: 2px solid rgba(255,255,255,0.25); border-radius: 14px; padding: 10px 14px; margin: 0 0 8px; text-align: left; line-height: 1.3; }
-    .intro-nav { display: flex; align-items: center; justify-content: space-between; gap: 10px; max-width: 460px; margin: 14px auto 12px; }
-    .intro-nav button { font: 900 15px "Arial Black", Arial, sans-serif; color: #fff; background: #4a3aa8; border: 3px solid #fff; border-radius: 14px; padding: 10px 16px; cursor: pointer; }
-    .intro-nav button[hidden] { visibility: hidden; display: block; }
-    #intro-dots { display: flex; gap: 7px; } #intro-dots i { width: 10px; height: 10px; border-radius: 50%; background: rgba(255,255,255,0.3); } #intro-dots i.on { background: #ffd400; }
-    #intro-ready:not(.last) { opacity: 0.75; transform: scale(0.92); }
     .namebox { position: relative; margin: 18px 0 10px; width: min(420px, 100%); }
     #mp-myname { width: 100%; box-sizing: border-box; font: 900 30px "Arial Black", Arial, sans-serif; text-align: center; letter-spacing: 2px; text-transform: uppercase; padding: 16px 14px; border-radius: 18px; border: 4px solid #ffd400; background: #fff; color: #111; outline: none; }
     #mp-myname:focus { box-shadow: 0 0 0 4px rgba(255,212,0,0.35), 0 0 24px #ffd400; }
@@ -917,6 +907,7 @@
           <button class="midbtn" id="set-mixbtn">🎚️ SOUND &amp; FEEL</button>
           <div id="set-mix" hidden></div>
           <button class="midbtn" id="set-food">🍔 FOOD WEAPONS: OFF</button>
+          <button class="midbtn" id="set-tut">🎓 REPLAY TUTORIALS</button>
           <button class="midbtn" id="set-dev">🛠️ DEVELOPER MODE</button>
           <div id="dev-code" hidden><input id="dev-pin" type="password" inputmode="text" autocapitalize="characters" autocorrect="off" spellcheck="false" maxlength="5" autocomplete="off" placeholder="CODE"><button id="dev-go">ENTER</button></div>
           <div id="dev-maps" hidden></div>
@@ -1074,14 +1065,6 @@
     </section>
 
     <!-- HOW THIS GAME WORKS: a few pages before you start (arrows, then I'M READY) -->
-    <section class="screen" data-s="intro">
-      <h2 id="intro-title"></h2>
-      <p class="sub" id="intro-step"></p>
-      <canvas id="intro-pic" class="howpic" width="640" height="340"></canvas>
-      <div id="intro-lines"></div>
-      <div class="intro-nav"><button id="intro-prev">◀ BACK</button><div id="intro-dots"></div><button id="intro-next">NEXT ▶</button></div>
-      <button id="intro-ready" class="bigbtn stick">I'M READY ➜</button>
-    </section>
 
     <!-- SQUAD -->
     <section class="screen" data-s="squad">
@@ -1150,6 +1133,7 @@
         <button class="alt tile" id="pause-voice">🎙️ VOICE CHAT: OFF</button>
         <button class="alt tile" id="pause-receipt" style="display:none">🧾 LAST RECEIPT</button>
         <button class="alt tile" id="pause-settings">⚙️ SETTINGS</button>
+        <button class="alt tile" id="pause-tut" style="display:none">⏭️ SKIP TUTORIAL</button>
       </div>
       <button class="alt quit" id="pause-quit">🏠 MAIN MENU</button>
     </div>

@@ -124,7 +124,7 @@ export default async function () {
       await p.goto('http://game.local/index.html?go=1&place=pub&mode=roam');
       await p.waitForFunction(() => window.RS && document.body.classList.contains('ready'), null, { timeout: 180000 });
       await p.waitForFunction(() => !document.querySelector('#loadscreen.on'), null, { timeout: 120000 }).catch(() => {});
-      await p.evaluate(() => { const r = document.querySelector('.screen[data-s="intro"].on #intro-ready'); if (r) r.click(); RS.renderer.xr.setFramebufferScaleFactor(0.12); document.getElementById('enter-vr').click(); });
+      await p.evaluate(() => { RS.renderer.xr.setFramebufferScaleFactor(0.12); document.getElementById('enter-vr').click(); });
       await p.waitForFunction(() => RS.renderer.xr.isPresenting, null, { timeout: 180000 });
       await sleep(1500);
       const r = await p.evaluate(async () => { RS.ronnie.say('power.hoover'); for (let i = 0; i < 45 && !RS.ronnie.vrCaption(); i++) await new Promise(res => setTimeout(res, 100)); const s = RS.ronnie.vrCaption();      /* (shown when the clip starts: up to 3s) */ let inView = false;

@@ -107,7 +107,7 @@ export default async function () {
     const open = await ev(H, () => document.querySelector('#go').textContent);
     C.ok(/START/.test(open), `START didn't unlock when everyone was ready: ${open}`);
     await cl(H, '#go');
-    for (const p of [H, G]) { await p.waitForFunction(() => document.querySelector('.screen[data-s="intro"].on') || document.body.classList.contains('ready'), null, { timeout: 120000 }); await ev(p, () => { const r = document.querySelector('#intro-ready'); if (r && r.offsetParent) r.click(); }); }
+    for (const p of [H, G]) { await p.waitForFunction(() => document.body.classList.contains('ready'), null, { timeout: 120000 }); }
     for (const p of [H, G]) { await p.waitForFunction(() => window.RS && document.body.classList.contains('ready'), null, { timeout: 180000 }); await ev(p, () => document.getElementById('play-flat').click()); }
     await sleep(3000);
     await ev(H, () => { RS.renderer.setAnimationLoop(null); RS.director.nextAttackT = 0.5; RS.sim(3, 1 / 30); });
@@ -134,8 +134,8 @@ export default async function () {
     // a mate joining while the game's already going (or coming back to the room): they're pulled straight into it, not
     // left on "waiting for the host" (the host's word on what's on used to arrive before their game was listening)
     await ev(X, (c) => { document.querySelector('#mp-code2').value = c; document.querySelector('#mp-join2').click(); }, code);
-    await X.waitForFunction(() => document.querySelector('.screen[data-s="intro"].on') || document.body.classList.contains('ready'), null, { timeout: 60000 }).catch(() => {});
-    await ev(X, () => { const r = document.querySelector('#intro-ready'); if (r && r.offsetParent) r.click(); });
+    await X.waitForFunction(() => document.body.classList.contains('ready'), null, { timeout: 60000 }).catch(() => {});
+   
     const late = await X.waitForFunction(() => window.RS && document.body.classList.contains('ready'), null, { timeout: 180000 }).then(() => true).catch(() => false);
     if (late) { await ev(X, () => document.getElementById('play-flat').click()); await sleep(1500); }
     const lateMode = late ? await ev(X, () => RS.director.mode) : await ev(X, () => document.querySelector('#room-msg') && document.querySelector('#room-msg').textContent);

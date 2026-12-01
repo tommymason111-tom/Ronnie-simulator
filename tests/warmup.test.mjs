@@ -32,7 +32,7 @@ export default async function () {
     C.ok(await ev(H, () => document.querySelector('.flip[data-id="boss"]').classList.contains('sel')), 'couldn\'t pick the Boss Fight card');
     await ev(H, () => document.querySelector('.screen[data-s="mode"] .bigbtn').click()); await sleep(500);
     await ev(H, () => document.getElementById('go').click());
-    const tapIn = (p) => p.waitForFunction(() => { const r = document.querySelector('.screen[data-s="intro"].on #intro-ready'); if (r) r.click(); const st = document.getElementById('start'), g = window.RS && document.body.classList.contains('ready') && st && st.classList.contains('gone');
+    const tapIn = (p) => p.waitForFunction(() => { const st = document.getElementById('start'), g = window.RS && document.body.classList.contains('ready') && st && st.classList.contains('gone');
       if (g) { const bt = document.querySelector('#play-flat'); if (bt && bt.offsetParent) bt.click(); } return g && !RS.player.menuLock; }, null, { timeout: 240000, polling: 700 });
     for (const p of [H, J]) await tapIn(p);
     await sleep(2500);

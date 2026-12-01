@@ -68,7 +68,7 @@ export default async function () {
       const p = await newPage(b, { width: 390, height: 844, mobile: true }); watchTTS(p);
       await p.goto(`http://game.local/index.html?lobby=${code}&relay=${encodeURIComponent(host.url)}`, { timeout: 120000, waitUntil: 'domcontentloaded' });
       await p.waitForFunction(() => window.ronnieMP && ronnieMP.net && ronnieMP.net.status === 'on', null, { timeout: 60000 });
-      await p.waitForFunction(() => document.querySelector('.screen[data-s="intro"].on') || document.body.classList.contains('ready'), null, { timeout: 180000 }); await p.evaluate(() => { const r = document.querySelector('#intro-ready'); if (r && r.offsetParent) r.click(); });
+      await p.waitForFunction(() => document.body.classList.contains('ready'), null, { timeout: 180000 });
       await p.waitForFunction(() => window.RS && document.body.classList.contains('ready'), null, { timeout: 180000 }); await p.evaluate(() => document.getElementById('play-flat').click()); await sleep(1500);
       const pose = { t: 'p', c: 'tommy', h: [1, 1.62, -2], q: [0, 0, 0, 1], l: [1, 1.62, -2], rh: [1.2, 1.4, -2.3], s: 1, st: 0, flat: 1 };
       for (let i = 0; i < 10; i++) { ws.send(JSON.stringify({ ...pose, ts: 1e6 + i * 100 })); await sleep(100); }
@@ -86,7 +86,7 @@ export default async function () {
       await p.goto('http://game.local/index.html?go=1&place=pub&mode=roam');
       await p.waitForFunction(() => window.RS && document.body.classList.contains('ready'), null, { timeout: 180000 });
       await p.waitForFunction(() => !document.querySelector('#loadscreen.on'), null, { timeout: 120000 }).catch(() => {});
-      await p.evaluate(() => { const r = document.querySelector('.screen[data-s="intro"].on #intro-ready'); if (r) r.click(); RS.renderer.xr.setFramebufferScaleFactor(0.12); document.getElementById('enter-vr').click(); });
+      await p.evaluate(() => { RS.renderer.xr.setFramebufferScaleFactor(0.12); document.getElementById('enter-vr').click(); });
       await p.waitForFunction(() => RS.renderer.xr.isPresenting, null, { timeout: 180000 }); await sleep(1500);
       const a = await p.evaluate(async () => { const A = await import('./js/audio.js'); A.initAudio(); try { await A.audioCtx().resume(); } catch (e) {} const V = await import('./js/voices.js'), n0 = V.PLAYED.length; RS.director.showAnnounce({ id: 'aidan', name: 'Aidan' }, 'beer');
         for (let i = 0; i < 150 && !V.PLAYED.slice(n0).some(x => x.who === 'narrator'); i++) await new Promise(r => setTimeout(r, 100)); return V.PLAYED.slice(n0).map(x => x.who); });
