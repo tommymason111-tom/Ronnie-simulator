@@ -750,7 +750,7 @@ async function ipad(b, C, width, height) {
     C.ok(a.rings === 0 && a.picks > 0, `${tag}: the pick-ups still have floor rings or light columns: ${JSON.stringify(a)}`);
     C.ok(a.open && a.tint && a.pause, `${tag}: the shop's not open with the tint behind it and PAUSE in view: ${JSON.stringify(a)}`);
     if (tab) { C.ok(a.hd && a.bt && a.splashIn && !a.cut, `${tag}: the shop or the round's start isn't all inside the screen: ${JSON.stringify(a)}`);
-      C.ok(a.btR && a.btR[2] - a.btR[0] < width * 0.7, `${tag}: an iPad's shop isn't the computer's (beside the game, not the whole screen): ${JSON.stringify(a.btR)}`); }
+      C.ok(a.btR && a.btR[2] - a.btR[0] < width * 0.7 && a.btR[3] - a.btR[1] < height * 0.6, `${tag}: an iPad's shop isn't the computer's (beside the game, as tall as what's in it): ${JSON.stringify(a.btR)}`); }
     if (dir) await p.screenshot({ path: `${dir}/snd-ipad-${tag}-shop.png`, timeout: 120000 }).catch(() => {});
     // one screen at a time: the scoreboard shuts the shop
     const one = await ev(p, () => { const s = T.s(); s.showBoard(true); const r = { board: s.boardOn, shop: s.pickOpen, tint: document.body.classList.contains('sd-menu') }; T.step(0.1); r.tint = document.body.classList.contains('sd-menu'); s.showBoard(false); T.step(0.1); r.after = document.body.classList.contains('sd-menu'); return r; });
