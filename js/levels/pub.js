@@ -19,7 +19,7 @@ import { part, merge, vcLambert, cyl as CYL } from '../geo.js';
 import { RoundedBoxGeometry } from 'three/addons/geometries/RoundedBoxGeometry.js';
 import { streetViewTex } from './kit.js';
 import { Dormant } from './dormant.js';
-import { skyDome, waterMaterial, updateOutdoor, leafyHedge, leafyBall, pottedPlant, figTree, terrace, HAZE } from './outdoor.js';
+import { skyDome, waterMaterial, updateOutdoor, leafyHedge, leafyBall, pottedPlant, figTree, terrace, HAZE, grassTufts } from './outdoor.js';
 import { REST, REST_BOUNDS, REST_H, inRestaurant, inNewArea, buildRestaurant } from './oysterRestaurant.js';
 import { buildCarPark, inCarPark } from './carpark.js';
 import { buildExterior, photoBrickTex } from './oysterExterior.js';
@@ -73,6 +73,7 @@ export function pubFloorAt(x, z) {
 export function buildPub(scene) {
   const sceneStart = scene.children.length; let patio = null;
   const k = new Kit(scene, { ...B, y1: REST_H });                      // (the restaurant's dining room is the tallest room)
+  k.bakeIn = (x, z) => (z < GZ - 0.02 && inside(x, z)) || inNewArea(x, z) || Math.hypot(x + 1.2, z - 31.4) < 3.7;   // (baked lamp light: the rooms, and under the garden bar's roof)
   const WALL = 0xeee6d6, PLASTER = 0xf2ecdf, DARKWOOD = 0x3a2416, WOOD = 0x4a2c18, REDLEATHER = 0x7a1f2a, BRASS = 0xc9a24a, CREAM = 0xe8dcc0, LIGHTWOOD = 0xc89a5a;
   const STEEL = 0xb8bcc2, DSTEEL = 0x8a9098, WHITE = 0xf8f8f6, PORCELAIN = 0xfbfbfb;
   const BRICK = oldBrickTex(), BOOKS = booksWallTex(), TNG = tngTex(), OAK = oakPanelTex();
@@ -138,7 +139,7 @@ export function buildPub(scene) {
   const underRoof = (x, z) => inPoly(PUB_ROOF, x, z) || LOW.some(n => inPoly(REST[n], x, z)) || (KITCHEN_W.length > 2 && inPoly(KITCHEN_W, x, z));
   { const shapes = [PUB_ROOF, ...LOW.map(n => REST[n]), ...(KITCHEN_W.length > 2 ? [KITCHEN_W] : [])].map(P => new THREE.Shape(P.map(([x, z]) => new THREE.Vector2(x, z))));   // ceiling (the building only: sky over the garden;
     const g = mergeGeometries(shapes.map(sh => { const q = new THREE.ShapeGeometry(sh); q.deleteAttribute('uv'); return q; }), false); g.rotateX(Math.PI / 2);
-    const m = new THREE.Mesh(g, new THREE.MeshLambertMaterial({ color: 0xf7f3ea, emissive: 0xbdb5a2 })); m.position.y = H; scene.add(m);
+    const m = new THREE.Mesh(g, new THREE.MeshLambertMaterial({ color: 0xf2ede2, emissive: 0x968e7e })); m.position.y = H; scene.add(m);
     // and a solid ceiling at 3m everywhere but the dining room, so thrown food bounces off it
     const inMain = (x, z) => { let c = false; const P = REST.main; for (let i = 0, j = P.length - 1; i < P.length; j = i++) { const [xi, zi] = P[i], [xj, zj] = P[j]; if ((zi > z) !== (zj > z) && x < (xj - xi) * (z - zi) / (zj - zi) + xi) c = !c; } return c; };
     for (let z = B.z0; z < GZ; z += 1) { let a0 = null; for (let x = B.x0; x <= X(1045) + 1; x += 1) { const solid = x < X(1045) && underRoof(x + 0.5, z + 0.5) && !inMain(x + 0.5, z + 0.5) && !inMain(x, z) && !inMain(x + 1, z + 1) && !inMain(x + 1, z) && !inMain(x, z + 1);
@@ -1396,7 +1397,8 @@ export function buildPub(scene) {
     const brickO = oldBrickTex();
     // upstairs: weatherboard right along the back of the building
     const CX0 = X(195), CX1 = X(715);
-    k.texBox(CX0 - B.x0, 3.9, 0.2, (B.x0 + CX0) / 2, H + 1.95, GZ, weather, { tile: 1.2 }); k.texBox(GX1 - CX1, 3.9, 0.2, (CX1 + GX1) / 2, H + 1.95, GZ, weather, { tile: 1.2 });
+    const WX0 = CX0 - 0.1;      // the building's back-left corner: the corridor's outside wall (the restaurant is a lower building further left and forward)
+    k.texBox(GX1 - CX1, 3.9, 0.2, (CX1 + GX1) / 2, H + 1.95, GZ, weather, { tile: 1.2 });
     k.texBox(CX1 - CX0, 3.9, 0.2, (CX0 + CX1) / 2, H + 1.95, GZ, weather, { tile: 1.2 });   // (the conservatory is part of the building: the upstairs runs straight over it)
     // cladding with the conservatory's window openings left clear
     const cladHoles = (x0, x1, y0, y1, d, z, tex, tile) => { let a = x0;
@@ -1405,13 +1407,19 @@ export function buildPub(scene) {
         if (hy0 > y0) k.texBox(o1 - o0, hy0 - y0, d, (o0 + o1) / 2, (y0 + hy0) / 2, z, tex, { tile }); k.texBox(o1 - o0, y1 - hy1, d, (o0 + o1) / 2, (hy1 + y1) / 2, z, tex, { tile }); a = o1; }
       if (x1 > a) k.texBox(x1 - a, y1 - y0, d, (a + x1) / 2, (y0 + y1) / 2, z, tex, { tile }); };
     cladHoles(-6, 2.93, 0, H, 0.03, GZ + 0.095, weather, 1.2); k.texBox(GX1 - 4.63, H, 0.03, (GX1 + 4.63) / 2, H / 2, GZ + 0.095, weather, { tile: 1.2 });
-    cladHoles(B.x0, -6, 0, H, 0.06, GZ + 0.11, brickO, 0.9); k.texBox(CX0 - B.x0, 3.9, 0.06, (B.x0 + CX0) / 2, H + 1.95, GZ + 0.11, brickO, { tile: 0.9 });   // the brick wing on the left
-    for (const x of [-12, -8.5, -3.5, 0, 6, 9.2]) { const wz = 0; k.box(0.9, 1.0, 0.06, x, H + 1.7, GZ + wz + 0.13, 0xf4f4f0); k.box(0.78, 0.88, 0.02, x, H + 1.7, GZ + wz + 0.165, 0x5a6a78); k.box(0.04, 0.88, 0.03, x, H + 1.7, GZ + wz + 0.17, 0xf4f4f0); k.box(0.78, 0.04, 0.03, x, H + 1.95, GZ + wz + 0.17, 0xf4f4f0); }   // upstairs sash windows
+    cladHoles(WX0 - 0.06, -6, 0, H, 0.06, GZ + 0.11, brickO, 0.9);   // the brick wing on the left
+    k.texBox(0.06, H, GZ + 0.14 - Z(1190), WX0 - 0.03, H / 2, (GZ + 0.14 + Z(1190)) / 2, brickO, { tile: 0.9 });   // ...round its end, down the side to the restaurant
+    // the upstairs' end wall and gable (weatherboard), under the end of the roof
+    k.texBox(0.1, 3.9, 3.43, WX0 + 0.05, H + 1.95, GZ - 1.615, weather, { tile: 1.2 });
+    { const g = new THREE.BufferGeometry(), y0 = H + 3.9, zs = [GZ + 0.13, GZ - 3.33, GZ - 3.33], ys = [y0, y0 + 2.4, y0];
+      g.setAttribute('position', new THREE.Float32BufferAttribute([0, 1, 2].flatMap(i => [WX0 - 0.002, ys[i], zs[i]]), 3)); g.setAttribute('uv', new THREE.Float32BufferAttribute([0, 1, 2].flatMap(i => [zs[i] / 1.2, ys[i] / 1.2]), 2)); g.computeVertexNormals();
+      const gm2 = new THREE.Mesh(g, new THREE.MeshLambertMaterial({ map: weather, side: THREE.DoubleSide })); scene.add(gm2); }
+    for (const x of [-8.5, -3.5, 0, 6, 9.2]) { const wz = 0; k.box(0.9, 1.0, 0.06, x, H + 1.7, GZ + wz + 0.13, 0xf4f4f0); k.box(0.78, 0.88, 0.02, x, H + 1.7, GZ + wz + 0.165, 0x5a6a78); k.box(0.04, 0.88, 0.03, x, H + 1.7, GZ + wz + 0.17, 0xf4f4f0); k.box(0.78, 0.04, 0.03, x, H + 1.95, GZ + wz + 0.17, 0xf4f4f0); }   // upstairs sash windows
     const goth = canvasTex(256, 256, (g, w, h) => { g.fillStyle = '#3a4a56'; g.fillRect(0, 0, w, h); g.strokeStyle = '#f4f4f0'; g.lineWidth = 10; g.strokeRect(5, 5, w - 10, h - 10); g.lineWidth = 6; for (const x of [w / 3, 2 * w / 3]) { g.beginPath(); g.moveTo(x, h); g.lineTo(x, h * 0.42); g.stroke(); } g.beginPath(); g.moveTo(0, h * 0.42); g.lineTo(w, h * 0.42); g.stroke(); for (const cx of [w / 6, w / 2, 5 * w / 6]) { g.beginPath(); g.moveTo(cx - w / 6, h * 0.42); g.quadraticCurveTo(cx - w / 6, h * 0.1, cx, h * 0.04); g.quadraticCurveTo(cx + w / 6, h * 0.1, cx + w / 6, h * 0.42); g.stroke(); } });
-    k.box(GX1 - B.x0, 0.1, 0.3, (B.x0 + GX1) / 2, H + 0.05, GZ + 0.2, 0xf4f4f0);                                   // white fascia between the floors
+    k.box(GX1 - WX0 + 0.1, 0.1, 0.3, (WX0 - 0.1 + GX1) / 2, H + 0.05, GZ + 0.2, 0xf4f4f0); k.box(0.3, 0.1, 3.6, WX0 - 0.05, H + 0.05, GZ - 1.6, 0xf4f4f0);   // white fascia between the floors (and round the end)
     { const rf = new THREE.PlaneGeometry(GX1 - B.x0 + 0.6, 4.2), tiles = canvasTex(256, 256, (g, w, h) => { g.fillStyle = '#7a3a2a'; g.fillRect(0, 0, w, h); for (let y = 0; y < h; y += 16) for (let x = (y / 16 % 2) * 12; x < w; x += 24) { g.fillStyle = ['#8a4a32', '#6a3222', '#9a5238'][(x + y) % 3]; g.fillRect(x + 1, y + 1, 22, 14); } }); tiles.wrapS = tiles.wrapT = THREE.RepeatWrapping; tiles.repeat.set(16, 4);
       const m = new THREE.Mesh(rf, new THREE.MeshLambertMaterial({ map: tiles, side: THREE.DoubleSide })); m.rotation.x = -Math.PI / 2 + 0.6;
-      for (const [x0, x1, z] of [[B.x0 - 0.3, CX0, GZ], [CX1, GX1 + 0.3, GZ], [CX0 - 0.1, CX1 + 0.1, GZ]]) { const r = m.clone(); r.geometry = new THREE.PlaneGeometry(x1 - x0, 4.2); r.position.set((x0 + x1) / 2, H + 3.9 + 1.2, z - 1.6); scene.add(r); } }
+      for (const [x0, x1, z] of [[WX0 - 0.3, CX0, GZ], [CX1, GX1 + 0.3, GZ], [CX0 - 0.1, CX1 + 0.1, GZ]]) { const r = m.clone(); r.geometry = new THREE.PlaneGeometry(x1 - x0, 4.2); r.position.set((x0 + x1) / 2, H + 3.9 + 1.2, z - 1.6); scene.add(r); } }
     k.box(1.9, 0.08, 1.0, (2.93 + 4.63) / 2, 2.55, GZ + 0.55, 0x1a1a1a); for (const sd of [-1, 1]) k.box(0.05, 0.05, 1.0, (2.93 + 4.63) / 2 + sd * 0.9, 2.45, GZ + 0.55, 0x1a1a1a, { rot: [0.5, 0, 0] });   // a canopy over the door
     k.lamp(2.6, 2.3, GZ + 0.2, 0xfff0d0, 0.06); k.lamp(5.0, 2.3, GZ + 0.2, 0xfff0d0, 0.06);
     // (everything from here on is laid out the other way round, then mirrored so the river is on the right as you walk out)
@@ -1484,7 +1492,7 @@ export function buildPub(scene) {
       if (umb !== null) parasol(x, z, y0, umb);
     };
     const barrel = (x, z) => { const g = new THREE.LatheGeometry([[0, 0], [0.26, 0], [0.31, 0.25], [0.32, 0.45], [0.31, 0.65], [0.26, 0.9], [0, 0.9]].map(([a, b]) => new THREE.Vector2(a, b)), 14); k.parts.push(part(g, 0x6a4024, [x, 0, z])); for (const y of [0.1, 0.32, 0.58, 0.8]) put(CYL(0.315, 0.315, 0.035, 14), 0x2a2a2a, x, z, 0, 0, y, 0); put(CYL(0.36, 0.36, 0.04, 14), 0x5a3a20, x, z, 0, 0, 0.92, 0); k.colliders.push({ min: new THREE.Vector3(x - 0.3, 0.88, z - 0.3), max: new THREE.Vector3(x + 0.3, 0.94, z + 0.3) }); blk(x - 0.33, z - 0.33, x + 0.33, z + 0.33, 0.94); k.spawns.push(new THREE.Vector3(x, 1.0, z)); };
-    const hedge = (x0, z0, x1, z1, h = 1.3) => leafyHedge(k, x0, z0, x1, z1, h);
+    const hedge = (x0, z0, x1, z1, h = 1.3) => leafyHedge(k, x0, z0, x1, z1, h, { step: 0.3, r: 0.2, core: 0x467438, clean: true });   // (fewer, bigger, evener cards: a clipped hedge, not noise)
     const lattice = (x0, x1, z) => { R(x0, z - 0.03, x1, z + 0.03, 0.45, 0.225, FENCE); for (let x = x0; x < x1; x += 0.15) for (const sd of [1, -1]) k.box(0.02, 0.62, 0.012, x + 0.075, 0.27, z + sd * 0.02, 0x4a3a30, { rot: [0, 0, sd * 0.78] }); };
     const lampPost = (x, z, y0 = 0) => { k.cyl(0.04, 0.06, 2.6, x, 1.3 + y0, z, 0x111111, 8); k.cyl(0.12, 0.12, 0.1, x, 0.05 + y0, z, 0x111111, 10); for (const sd of [-1, 1]) { k.box(0.4, 0.03, 0.03, x + sd * 0.2, 2.55 + y0, z, 0x111111); k.cyl(0.07, 0.1, 0.18, x + sd * 0.38, 2.42 + y0, z, 0x1a1a1a, 8); k.lamp(x + sd * 0.38, 2.36 + y0, z, 0xfff0d0, 0.05); } blk(x - 0.08, z - 0.08, x + 0.08, z + 0.08, 2.7); };
     for (const x of [-8.6, -3.6, -1.6, 0.4, 2.4, 4.4]) bench(x, 18.95, Math.PI / 2, 0, x === 0.4 ? true : false);   // longways, out from the building: a clear walkway in front of them (none in front of the door)
@@ -1535,7 +1543,7 @@ export function buildPub(scene) {
     // ---- the outdoor bar: an octagon on a low platform, posts, a panelled counter with taps, a shingle roof
     { const gx = -1.2, gz = 31.4, RR = 3.2, top = 2.65, ang = (i) => i / 8 * Math.PI * 2 + Math.PI / 8;
       const plat = new THREE.CylinderGeometry(RR + 0.25, RR + 0.3, 0.15, 8); plat.rotateY(Math.PI / 8); k.parts.push(part(plat, 0x4a3a30, [gx, 0.075, gz]));
-      for (let i = 0; i < 8; i++) { const a = ang(i), px = gx + Math.cos(a) * RR, pz = gz + Math.sin(a) * RR; k.box(0.18, top, 0.18, px, top / 2, pz, 0x2a1e18, { block: true }); }
+      for (let i = 0; i < 8; i++) { const a = ang(i), px = gx + Math.cos(a) * RR, pz = gz + Math.sin(a) * RR; k.box(0.18, top, 0.18, px, top / 2, pz, 0x6a4a32, { block: true }); }
       for (let i = 0; i < 8; i++) {
         const a0 = ang(i), a1 = ang(i + 1), x0 = gx + Math.cos(a0) * RR, z0 = gz + Math.sin(a0) * RR, x1 = gx + Math.cos(a1) * RR, z1 = gz + Math.sin(a1) * RR, mx = (x0 + x1) / 2, mz = (z0 + z1) / 2, L = Math.hypot(x1 - x0, z1 - z0), ry = Math.atan2(-(z1 - z0), x1 - x0);
         if (i === 0) {   // the open side, facing the river: a balustrade either side of the gap, steps
@@ -1545,7 +1553,7 @@ export function buildPub(scene) {
           k.box(L, 0.07, 0.1, mx, 1.05, mz, 0xb8885a, { rot: [0, ry, 0] }); for (let t = 0.1; t < 0.95; t += 0.08) k.box(0.04, 0.9, 0.04, x0 + (x1 - x0) * t, 0.6, z0 + (z1 - z0) * t, 0xb8885a);
           for (let t = 0; t <= 1; t += 0.1) { const px = x0 + (x1 - x0) * t, pz = z0 + (z1 - z0) * t; blk(px - 0.1, pz - 0.1, px + 0.1, pz + 0.1, 1.1); } continue; }
         // counter: panelled front, a dark top, shutters rolled up overhead
-        k.box(L, 1.05, 0.12, mx, 0.6, mz, 0x3a2a20, { rot: [0, ry, 0] }); for (let t = 0.17; t < 0.95; t += 0.33) k.box(L * 0.26, 0.7, 0.02, x0 + (x1 - x0) * t + Math.cos(a0 + Math.PI / 8) * 0.07, 0.6, z0 + (z1 - z0) * t + Math.sin(a0 + Math.PI / 8) * 0.07, 0x4a3628, { rot: [0, ry, 0] });
+        k.box(L, 1.05, 0.12, mx, 0.6, mz, 0x5a3e2a, { rot: [0, ry, 0] }); for (let t = 0.17; t < 0.95; t += 0.33) k.box(L * 0.26, 0.7, 0.02, x0 + (x1 - x0) * t + Math.cos(a0 + Math.PI / 8) * 0.07, 0.6, z0 + (z1 - z0) * t + Math.sin(a0 + Math.PI / 8) * 0.07, 0x7a5638, { rot: [0, ry, 0] });
         const ix = mx - Math.cos((a0 + a1) / 2) * 0.25, iz = mz - Math.sin((a0 + a1) / 2) * 0.25;
         k.box(L, 0.05, 0.55, ix + Math.cos((a0 + a1) / 2) * 0.05, 1.15, iz + Math.sin((a0 + a1) / 2) * 0.05, 0x2a1a10, { rot: [0, ry, 0] });
         k.box(L - 0.1, 0.25, 0.08, mx, top - 0.18, mz, 0x2a1e18, { rot: [0, ry, 0] });
@@ -1561,7 +1569,13 @@ export function buildPub(scene) {
       const sh = canvasTex(256, 256, (g, w, h) => { g.fillStyle = '#4a4440'; g.fillRect(0, 0, w, h); for (let y = 0; y < h; y += 14) for (let x = (y / 14 % 2) * 10; x < w; x += 20) { g.fillStyle = ['#3e3834', '#56504a', '#4a443e', '#3a3632'][(x * 3 + y) % 4]; g.fillRect(x + 1, y + 1, 18, 12); g.fillStyle = 'rgba(0,0,0,0.35)'; g.fillRect(x, y + 12, 20, 2); } }); sh.wrapS = sh.wrapT = THREE.RepeatWrapping; sh.repeat.set(6, 3);
       const roof = new THREE.ConeGeometry(RR + 0.75, 2.3, 8, 1, false); roof.rotateY(Math.PI / 8);
       const rm = new THREE.Mesh(roof, new THREE.MeshLambertMaterial({ map: sh, side: THREE.DoubleSide })); rm.position.set(gx, top + 1.15, gz); scene.add(rm);
-      const ring = new THREE.CylinderGeometry(RR + 0.1, RR + 0.1, 0.18, 8, 1, true); ring.rotateY(Math.PI / 8); k.parts.push(part(ring, 0x2a1e18, [gx, top - 0.05, gz]));
+      const ring = new THREE.CylinderGeometry(RR + 0.1, RR + 0.1, 0.18, 8, 1, true); ring.rotateY(Math.PI / 8); k.parts.push(part(ring, 0x5a4030, [gx, top - 0.05, gz]));
+      // the boarded ceiling under the shingles (pale pine, facing down: lit by the bar's own lamps, never a black hole)
+      { const cg = new THREE.ConeGeometry(RR + 0.7, 2.2, 8, 4, true); cg.rotateY(Math.PI / 8); const ug = part(cg, 0xd8b07a, [gx, top + 1.1, gz]), up = ug.attributes.position.array, un = ug.attributes.normal.array;
+        for (let i = 0; i < up.length; i += 9) for (let j = 0; j < 3; j++) { const t = up[i + 3 + j]; up[i + 3 + j] = up[i + 6 + j]; up[i + 6 + j] = t; const tn = un[i + 3 + j]; un[i + 3 + j] = un[i + 6 + j]; un[i + 6 + j] = tn; }
+        for (let i = 0; i < un.length; i++) un[i] = -un[i];
+        { const uc = ug.attributes.color.array; for (let i = 0; i < uc.length; i++) uc[i] *= 2.3; }   // (fill: the lamps' light bouncing round under the roof; a down-facing face only sees the dark ground otherwise)
+        k.parts.push(ug); k.pool(gx, 0.16, gz, 6.5, 0xffd8a0); (k.bakeLamps = k.bakeLamps || []).push([gx, top - 0.4, gz, 1.6, 4.6]); }
       k.cyl(0.05, 0.12, 0.4, gx, top + 2.45, gz, 0x5a5048, 8);
       k.light(gx, 2.3, gz, 0xffd8a0, 2.5, 6);
     }
@@ -1664,7 +1678,8 @@ export function buildPub(scene) {
   scene.fog = new THREE.Fog(HAZE.clone(), 1e4, 2e4);                 // haze outdoors only (set as you go out: see onBeforeRender)
   { const gt = canvasTex(256, 256, (g, w, h) => { g.fillStyle = '#5e8a3a'; g.fillRect(0, 0, w, h); for (let i = 0; i < 2200; i++) { g.fillStyle = ['#4e7a30', '#6e9a44', '#557f34', '#7aa04c', '#486e2c'][i % 5]; g.fillRect(Math.random() * w, Math.random() * h, 2, 3 + Math.random() * 3); } });
     gt.wrapS = gt.wrapT = THREE.RepeatWrapping; gt.repeat.set(80, 80);
-    const gm = new THREE.Mesh(new THREE.PlaneGeometry(240, 240), new THREE.MeshLambertMaterial({ map: gt })); gm.rotation.x = -Math.PI / 2; gm.position.set(0, -0.33, 30); scene.add(gm); }   // the land all round
+    const gm = new THREE.Mesh(new THREE.PlaneGeometry(240, 240), new THREE.MeshLambertMaterial({ map: gt })); gm.rotation.x = -Math.PI / 2; gm.position.set(0, -0.33, 30); scene.add(gm);
+    backLand(k, scene, gt); }   // the land all round
   const room = k.finish({
     name: 'The Oysterfleet',
     sky: 0xffe2c0, ground: 0x5e4032, hemiI: 1.4, sun: 0xffe8c8, sunI: 0.6, sunPos: [-6, 10, 5], ambient: 0.26,
@@ -2151,4 +2166,35 @@ function barSnacks(k, R, W, zs, zt, zr) {
     for (const dz of [0.035, 0.07]) { const g = new THREE.CylinderGeometry(0.013, 0.013, 0.014, 12); g.rotateZ(Math.PI / 2); k.parts.push(part(g, 0x222222, [rx - 0.008, TOP + 0.03, zr + dz])); }
     { const g = new THREE.TorusGeometry(0.06, 0.007, 6, 16, Math.PI); g.rotateY(Math.PI / 2); k.parts.push(part(g, 0x222222, [x, TOP + 0.13, zr])); }
     { const g = new THREE.CylinderGeometry(0.003, 0.004, 0.32, 6); g.translate(0, 0.16, 0); g.rotateX(-0.45); k.parts.push(part(g, 0xc8ccd0, [x + 0.03, TOP + 0.13, zr - 0.08])); k.parts.push(part(new THREE.SphereGeometry(0.006, 6, 4), 0xc8ccd0, [x + 0.03, TOP + 0.13 + 0.32 * Math.cos(0.45), zr - 0.08 - 0.32 * Math.sin(0.45)])); } }
+}
+
+// Behind the restaurant and down the side of the pub: open land at the pub's own ground level (the "land all round" is
+// lower), from the restaurant's back walls to the deck, the end of the stream and the lake, a grass bank sloping down
+// under the lake's muddy shore. Shrubs along the walls, a hedge along the deck's open side, a couple of trees, long grass.
+// Nobody walks here (it's outside the rooms: solid on the plan), so the hedge is the visible edge of the deck.
+function backLand(k, scene, gt) {
+  const X0 = REST_BOUNDS.x0, X1 = GX0 + 0.05, Z0 = 2.5, Z1 = 34, NX = 40, NZ = 42;
+  const lakeR = (x, z) => Math.hypot((x + 34) / 23, (z - 39) / 22);       // (buildLake's shore, without its wobble)
+  const inStream = (x, z) => x > GX0 - 7.15 && z > 20.8 && z < 23.2;      // (the stream's channel past the deck: shifted 1m by the wider deck)
+  const ht = (x, z, edge) => { if (edge) return -0.33; if (inStream(x, z)) return -0.35; if (x > -12.25 && z > 17.4) return -0.06;   // (under the reedy bank strip)
+    const r = lakeR(x, z); return r < 1 ? -0.45 : r < 1.12 ? -0.45 + 0.44 * (r - 1) / 0.12 : -0.01; };
+  const g = new THREE.PlaneGeometry(1, 1, NX, NZ), P = g.attributes.position, U = g.attributes.uv;
+  for (let i = 0; i < P.count; i++) { const ix = i % (NX + 1), iz = Math.floor(i / (NX + 1)), x = X0 + (X1 - X0) * ix / NX, z = Z0 + (Z1 - Z0) * iz / NZ;
+    P.setXYZ(i, x, ht(x, z, ix === 0 || iz === NZ), z); U.setXY(i, x / 240, z / 240); }
+  g.computeVertexNormals();
+  const m = new THREE.Mesh(g, new THREE.MeshLambertMaterial({ map: gt })); m.name = 'back land'; m.receiveShadow = true; scene.add(m);
+  let sd = 7; const r = () => (sd = (sd * 16807) % 2147483647) / 2147483647;
+  const restIn = (x, z) => Object.values(REST).some(P2 => inPoly(P2, x, z));
+  // shrubs along the restaurant's back walls and down the side of the pub, kept under the windows
+  const along = (x0, z0, x1, z1, nx, nz) => { const L = Math.hypot(x1 - x0, z1 - z0); for (let t = 0.4; t < L - 0.4; t += 0.9 + r() * 1.1) { const R = 0.3 + r() * 0.25, x = x0 + (x1 - x0) * t / L + nx * (R + 0.2), z = z0 + (z1 - z0) * t / L + nz * (R + 0.2); if (!restIn(x, z)) leafyBall(k, x, R * 0.8, z, R, { n: 18, r: R * 0.4 }); } };
+  along(-17.6, 10.24, -27.38, 10.24, 0, 1); along(-14.4, 5.16, -17.6, 10.24, 0.85, 0.53); along(-27.38, 10.24, -29.2, 6.74, -0.89, 0.46); along(-29.2, 3.24, -39.0, 3.24, 0, 1);
+  along(X(195) - 0.1, 5.4, X(195) - 0.1, GZ - 0.3, -1, 0);
+  // the deck's open side: a clipped hedge (the edge you can see is the edge you can't walk past)
+  leafyHedge(k, GX0 - 0.75, GZ + 0.25, GX0 - 0.05, 20.35, 1.15, { step: 0.3, r: 0.2, core: 0x467438, clean: true });
+  // the stream ends in a sleeper wall, with bushes over it
+  k.box(0.14, 0.32, 2.3, GX0 - 7.1, -0.12, 22.0, 0x3a2a20); leafyBall(k, GX0 - 7.6, 0.45, 21.2, 0.55, { n: 22, r: 0.2 }); leafyBall(k, GX0 - 7.5, 0.4, 23.6, 0.5, { n: 20, r: 0.18 });
+  // trees
+  for (const [x, z, R] of [[-21.5, 14.5, 2.0], [-33.5, 9.0, 2.3], [-13.2, 13.2, 1.5]]) { k.cyl(0.16, 0.24, 3.0, x, 1.5, z, 0x5a4030, 8); leafyBall(k, x, 3.6, z, R); leafyBall(k, x + R * 0.4, 3.2, z - R * 0.3, R * 0.6); }
+  // long grass over it (never in the water or under the restaurant)
+  grassTufts(k, X0 + 1, Z0, X1 - 0.8, 26, 520, { y: -0.01, col: 0x6a9a3a, keep: (x, z) => !restIn(x, z) && !inStream(x, z) && lakeR(x, z) > 1.14 && !(x > -12.25 && z > 17.4) && !(x > X(195) - 0.3 && z < GZ) });
 }

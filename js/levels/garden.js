@@ -25,7 +25,7 @@ const _skyV = new THREE.Vector3();
 import { part, sph, cyl } from '../geo.js';
 import { photoSlot } from '../portraits.js';
 import { tngTex } from './kit.js'; import { castsShadow } from '../perf.js';
-import { leafyBall } from './outdoor.js';
+import { leafyBall, leafyCone, grassTufts } from './outdoor.js';
 
 export const BBQ_SPOT = { x: -4.8, z: 0.35 };        // the grill (Ian stands behind it, his back to the house)
 export const IAN_SPOT = { x: -4.8, z: 1.2 };
@@ -124,7 +124,8 @@ export function buildGarden(scene) {
   k.floor(1.0, -4.3, 2.1, 0.55, CONCRETE, 0.0062, 2.4);             // the path down the side of the garage
   // stepping stones from the patio to the cabin door
   let sm = mark();
-  for (const [x, z, r] of [[0.45, -3.45, 0.24], [0.05, -4.4, 0.22], [-0.85, -4.5, 0.2], [-0.6, -5.4, 0.23], [-1.2, -6.0, 0.2], [-0.3, -7.55, 0.24], [0.75, -8.3, 0.22], [1.0, -9.3, 0.23], [1.9, -9.8, 0.21], [1.6, -10.5, 0.22]]) {
+  const STONES = [[0.45, -3.45, 0.24], [0.05, -4.4, 0.22], [-0.85, -4.5, 0.2], [-0.6, -5.4, 0.23], [-1.2, -6.0, 0.2], [-0.3, -7.55, 0.24], [0.75, -8.3, 0.22], [1.0, -9.3, 0.23], [1.9, -9.8, 0.21], [1.6, -10.5, 0.22]];
+  for (const [x, z, r] of STONES) {
     k.cyl(r, r + 0.02, 0.05, x, 0.025, z, [0xb8b4aa, 0xa8a49a, 0xc4c0b6][Math.floor(rnd() * 3)], 12);
   }  smooth.push([sm, mark()]);
 
@@ -574,9 +575,9 @@ export function buildGarden(scene) {
   // ---- the potted garden by the back door (pots everywhere: terracotta, green and blue glazed), a purple chair, a black plastic chair
   { const POT = [0xb8603a, 0xa8552f, 0x8fb070, 0x3a6a9a, 0xc87a4a, 0xd0c8b8], LEAF = [0x3f8a2e, 0x4a9a34, 0x356a26, 0x5aa83a];
     const pot = (x, z, s, col) => { k.cyl(0.16 * s, 0.11 * s, 0.26 * s, x, 0.13 * s, z, col, 12); k.cyl(0.17 * s, 0.17 * s, 0.03 * s, x, 0.26 * s, z, col, 12);
-      const kind = rnd(); if (kind < 0.45) { for (let i = 0; i < 5; i++) k.parts.push(part(sph(0.09 * s, 6, 4), LEAF[i % 4], [x + (rnd() - 0.5) * 0.14 * s, 0.32 * s + rnd() * 0.12 * s, z + (rnd() - 0.5) * 0.14 * s])); for (let i = 0; i < 6; i++) k.parts.push(part(sph(0.03 * s, 4, 3), [0xff6a3a, 0xff3a6a, 0xffffff, 0xb05aff, 0xffb03a][Math.floor(rnd() * 5)], [x + (rnd() - 0.5) * 0.2 * s, 0.4 * s + rnd() * 0.1 * s, z + (rnd() - 0.5) * 0.2 * s])); }
+      const kind = rnd(); if (kind < 0.45) { leafyBall(k, x, 0.38 * s, z, 0.13 * s, { n: 14, r: 0.055 * s }); for (let i = 0; i < 6; i++) k.parts.push(part(sph(0.03 * s, 4, 3), [0xff6a3a, 0xff3a6a, 0xffffff, 0xb05aff, 0xffb03a][Math.floor(rnd() * 5)], [x + (rnd() - 0.5) * 0.2 * s, 0.4 * s + rnd() * 0.1 * s, z + (rnd() - 0.5) * 0.2 * s])); }
       else if (kind < 0.75) { for (let i = 0; i < 9; i++) k.box(0.025 * s, 0.4 * s, 0.006, x, 0.45 * s, z, LEAF[i % 4], { rot: [(rnd() - 0.5) * 0.9, rnd() * 3, (rnd() - 0.5) * 0.9] }); }   // spiky
-      else { k.cyl(0.012 * s, 0.015 * s, 0.6 * s, x, 0.55 * s, z, 0x5a3a20, 5); for (let i = 0; i < 4; i++) k.parts.push(part(sph(0.13 * s, 6, 4), LEAF[i % 4], [x + (rnd() - 0.5) * 0.2 * s, 0.85 * s + rnd() * 0.25 * s, z + (rnd() - 0.5) * 0.2 * s])); } };   // a little shrub
+      else { k.cyl(0.012 * s, 0.015 * s, 0.6 * s, x, 0.55 * s, z, 0x5a3a20, 5); leafyBall(k, x, 0.95 * s, z, 0.19 * s, { n: 22, r: 0.07 * s }); } };   // a little shrub (a ball of leaf cards on a stem)
     for (const [x, z, sc] of [[-0.35, 1.0, 1.1], [-0.65, 0.7, 0.8], [-0.3, 0.45, 1.3], [-0.85, 1.2, 0.9], [-1.05, 0.55, 0.7], [1.3, 1.0, 1.0], [1.55, 0.6, 0.8], [1.35, 0.35, 1.2], [1.75, 1.2, 0.7],
                              [-1.6, 1.5, 0.8], [-2.0, 1.55, 1.0], [-2.4, 1.5, 0.7], [-2.75, 1.55, 0.9], [-3.2, 1.0, 1.0], [-3.5, 0.6, 0.8], [-3.0, 0.3, 1.2], [-2.6, 0.1, 0.7], [-6.2, 1.4, 1.0], [-6.25, 0.6, 1.2], [-5.9, -0.2, 0.9]])
       pot(x, z, sc, POT[Math.floor(rnd() * POT.length)]);
@@ -620,7 +621,7 @@ export function buildGarden(scene) {
   }
   R(5.4, 1.2, 6.1, 1.7, 0.45, 0.225, 0x1e5aa8, { collide: true, block: true }); R(5.38, 1.18, 6.12, 1.72, 0.06, 0.48, WHITE);
   k.spawns.push(new THREE.Vector3(5.6, 0.6, 1.45), new THREE.Vector3(5.9, 0.6, 1.45));
-  for (const x of [-6.1, -2.3, -0.4, 1.5]) { k.cyl(0.22, 0.16, 0.42, x, 0.21, 1.72, 0xb05a32, 12); k.cyl(0.05, 0.36, 0.55, x, 0.7, 1.72, 0x3f8a2e, 10); }
+  for (const x of [-6.1, -2.3, -0.4, 1.5]) { k.cyl(0.22, 0.16, 0.42, x, 0.21, 1.72, 0xb05a32, 12); leafyCone(k, x, 0.42, 1.72, 0.34, 0.62); }   // (clipped cones of leaf cards)
 
   // ======================================================== THE GARAGE + OUTDOOR TOILET (x 2.1..6.5, z -5.6..-0.3), the little green shed behind
   const GX0 = 2.1, GX1 = B.x1, GZ0 = -5.6, GZ1 = -0.3, GH = 2.5;
@@ -1078,6 +1079,8 @@ export function buildGarden(scene) {
   // borders) stretch; the stepping stones, solar lights and daisies spread out evenly along the lawn.
   stretchGarden();
   plantsAndWillow();
+  // tufts of longer grass over the lawn: round the edges, the furniture and the fence feet, never on the stepping stones
+  grassTufts(k, B.x0 + 0.1, F(-11) + 0.1, B.x1 - 0.1, 0.45, 420, { y: 0.002, col: 0x86b04a, keep: (x, z) => !(x > 2.0 && z > F(-8.4)) && !STONES.some(([sx, sz, r]) => Math.hypot(x - sx, z - F(sz)) < r + 0.12) && Math.abs(z - F(-6.6)) > 0.1 && !k.blockers.some(b => x > b.x0 - 0.1 && x < b.x1 + 0.1 && z > b.z0 - 0.1 && z < b.z1 + 0.1) });
   clutter.build(scene, F);
   const room = k.finish({
     name: "Lewis's House",
