@@ -562,7 +562,15 @@ function mergeGeos(gs) { const pos = [], uv = [], idx = []; let o = 0; for (cons
 // ------------------------------------------------------------------ the guns' pictures (the shop, the VR panel)
 // a side view of each gun drawn in its own colours, fitted into the box (x, y, w, h)
 const rr = (g, x, y, w, h, r) => { g.beginPath(); g.moveTo(x + r, y); g.arcTo(x + w, y, x + w, y + h, r); g.arcTo(x + w, y + h, x, y + h, r); g.arcTo(x, y + h, x, y, r); g.arcTo(x, y, x + w, y, r); g.closePath(); };
+// (each picture is drawn once per look and size, then copied: drawing every triangle of twelve guns took ~50ms on a
+// computer, so the shop opening each round froze a phone, and the headset's shop panel redraws it every frame)
+const ART = new Map(), ART_PAD = 24;
 export function drawGunArt(g, id, x, y, w, h) {
+  const key = `${foodGuns() ? 'f' : 'r'}|${id}|${w}x${h}`; let c = ART.get(key);
+  if (!c) { c = document.createElement('canvas'); c.width = Math.ceil(w) + 2 * ART_PAD; c.height = Math.ceil(h) + 2 * ART_PAD; paintGunArt(c.getContext('2d'), id, ART_PAD, ART_PAD, w, h); ART.set(key, c); }
+  g.drawImage(c, x - ART_PAD, y - ART_PAD);      // (a margin round it: some food pictures reach a little past their box, as they always did)
+}
+function paintGunArt(g, id, x, y, w, h) {
   if (!foodGuns()) return modelArt(g, id, x, y, w, h);
   g.save(); g.translate(x, y); const k = Math.min(w / 300, h / 110); g.translate((w - 300 * k) / 2, (h - 110 * k) / 2); g.scale(k, k);
   const R = (c, X0, Y0, W, H, r = 4) => { g.fillStyle = c; rr(g, X0, Y0, W, H, Math.min(r, W / 2, H / 2)); g.fill(); };

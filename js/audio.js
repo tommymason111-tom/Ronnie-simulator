@@ -22,7 +22,7 @@ export function chatBus() { return ctx && BUS.chat ? { ctx, out: BUS.chat } : nu
 let noiseBuf = null;
 let musicGain = null;
 let pitchScale = 1;
-let _pv = 1;                   // this sound's own little pitch wobble (the same sound twice in a row never sounds identical)            // eating sounds get deeper as Ronnie grows
+let _pv = 1;                   // this sound's own pitch wobble, 0.92-1.08 (the same sound twice in a row never sounds identical)            // eating sounds get deeper as Ronnie grows
 
 // back from the background on an iPhone: its audio is 'suspended' or 'interrupted' and stays silent until something
 // resumes it, and a resume only works from a tap. So: try as soon as the page is back, and again on the next touch
@@ -760,7 +760,7 @@ export function sfx(name, pos = null, vol = 1) {
   if (!SOUNDS[name]) return;
   // (a busy moment can fire dozens at once: the same sound more than 6 times in a quarter second is just noise)
   const now = ctx.currentTime, h = (_recent[name] = (_recent[name] || []).filter(x => now - x < 0.25)); if (h.length >= 6) return; h.push(now);
-  const t = now + 0.005, o = out(pos, vol); _endT = t; _pv = NOVARY.has(name) ? 1 : 0.94 + Math.random() * 0.12;
+  const t = now + 0.005, o = out(pos, vol); _endT = t; _pv = NOVARY.has(name) ? 1 : 0.92 + Math.random() * 0.16;
   try { SOUNDS[name](o, t); } finally { _pv = 1; release(o); }
 }
 const _recent = {};

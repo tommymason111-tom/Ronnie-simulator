@@ -55,6 +55,13 @@ const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
 const finite = (...v) => v.every(n => typeof n === 'number' && isFinite(n));
 const v3ok = (v) => Array.isArray(v) && v.length === 3 && v.every(n => typeof n === 'number' && isFinite(n) && Math.abs(n) < 1e4);
 const other = (t) => t === 'R' ? 'B' : 'R';
+// every cell that can be walked to from a spot (side to side only: nav.path never cuts a corner, so it's the same set)
+function reachable(nav, p) {
+  const out = new Uint8Array(nav.free.length), s = nav.nearestFree(p[0], p[1]); if (s < 0) return out; const q = [s]; out[s] = 1;
+  while (q.length) { const k = q.pop(), i = k % nav.nx, j = (k - i) / nav.nx;
+    for (const [m, ok] of [[k - 1, i > 0], [k + 1, i < nav.nx - 1], [k - nav.nx, j > 0], [k + nav.nx, j < nav.nz - 1]]) if (ok && nav.free[m] && !out[m]) { out[m] = 1; q.push(m); } }
+  return out;
+}
 const gunOk = (g, slot) => typeof g === 'string' && GUN[g] && (!slot || GUN[g].slot === slot) ? g : null;
 export const winTarget = () => { const k = roomNum('len'); return k < 0.8 ? 3 : k > 1.2 ? 6 : 4; };
 const _v = new THREE.Vector3(), _w = new THREE.Vector3(), _q = new THREE.Quaternion(), _e = new THREE.Euler(), _m4 = new THREE.Matrix4(), _hit = new THREE.Vector3();
@@ -270,12 +277,14 @@ export class SearchDestroy {
     const at = (pts, f) => { if (!pts || pts.length < 2) return null; let L = 0; const seg = []; for (let i = 1; i < pts.length; i++) { const d = Math.hypot(pts[i].x - pts[i - 1].x, pts[i].y - pts[i - 1].y); seg.push(d); L += d; } let want = L * f;
       for (let i = 1; i < pts.length; i++) { if (want <= seg[i - 1]) { const k = want / seg[i - 1]; return [pts[i - 1].x + (pts[i].x - pts[i - 1].x) * k, pts[i - 1].y + (pts[i].y - pts[i - 1].y) * k]; } want -= seg[i - 1]; } return [pts[pts.length - 1].x, pts[pts.length - 1].y]; };
     const spots = [];
-    for (const s of [M.att, M.def]) for (const L of ['A', 'B']) { const pa = nav.path(s[0], s[1], M[L][0], M[L][1]); for (const f of [0.35, 0.65]) { const p = at(pa, f); if (p) spots.push(p); } }
+    // (the routes and what can be walked to from the attackers' spot never change on a map: found once, not every round)
+    const R = this.lpRoutes || (this.lpRoutes = { paths: [M.att, M.def].flatMap(s => ['A', 'B'].map(L => nav.path(s[0], s[1], M[L][0], M[L][1]))), reach: reachable(nav, M.att) });
+    for (const pa of R.paths) for (const f of [0.35, 0.65]) { const p = at(pa, f); if (p) spots.push(p); }
     for (const L of ['A', 'B']) for (const a of [0.6, 2.7, 4.6]) spots.push([M[L][0] + Math.cos(a) * (M[L][2] + 1.6), M[L][1] + Math.sin(a) * (M[L][2] + 1.6)]);
     for (let tries = 0; tries < 60 && spots.length < 26; tries++) { const s = [M.att, M.def, M.A, M.B][tries % 4]; spots.push([s[0] + (Math.random() - 0.5) * 16, s[1] + (Math.random() - 0.5) * 16]); }
     const keep = [];      // (a small map, Lewis's garden: closer together so there are still plenty)
     for (const g2 of [3.2, 2.2]) { gap = g2; for (const [x0, z0] of spots) { let x = x0, z = z0; const k = nav.nearestFree(x, z); if (k < 0) continue; const c = nav.center(k); x = c.x; z = c.y;
-      if (!ok(x, z) || (this.g.room.nav.path(M.att[0], M.att[1], x, z) === null)) continue; used.push([x, z]); keep.push([r2(x), r2(z)]); if (keep.length >= 18) break; } if (keep.length >= 12) break;
+      if (!ok(x, z) || !R.reach[k]) continue; used.push([x, z]); keep.push([r2(x), r2(z)]); if (keep.length >= 18) break; } if (keep.length >= 12) break;
       for (let tries = 0; tries < 40; tries++) { const s0 = [M.att, M.def, M.A, M.B][tries % 4]; spots.push([s0[0] + (Math.random() - 0.5) * 12, s0[1] + (Math.random() - 0.5) * 12]); } }
     // what goes where: ammo and food the most, two armour, a perk of each kind
     const kinds = ['ammo', 'burger', 'armour', 'p_reload', 'p_speed', 'p_dmg', 'p_defuse', 'p_ammo', 'kebab', 'ammo', 'burger', 'ammo', 'armour', 'burger', 'p_speed', 'ammo', 'p_dmg', 'kebab'];      // (every kind once before any twice)
