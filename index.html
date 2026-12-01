@@ -215,6 +215,8 @@
     #touch { display: none; position: fixed; inset: 0; pointer-events: none; user-select: none; -webkit-user-select: none; }
     #touch.on { display: block; }
     #touch.on.busy { display: none; }   /* buttons hide while an attack plays */
+    /* a computer with only a mouse and keys: no stick or touch buttons (the keys do it; the emote wheel and hints stay) */
+    @media (hover: hover) and (pointer: fine) and (not (any-pointer: coarse)) { html body #touch :is(#stick, #btn-eat, #btn-throw, #btn-sprint, #btn-zoom, #btn-emote) { display: none !important; } }
     #stick { position: absolute; left: max(24px, env(safe-area-inset-left)); bottom: max(28px, env(safe-area-inset-bottom)); width: 130px; height: 130px; border-radius: 50%;
       background: rgba(255,255,255,0.14); border: 3px solid rgba(255,255,255,0.45); pointer-events: auto; touch-action: none; }
     #knob { position: absolute; left: 37px; top: 37px; width: 56px; height: 56px; border-radius: 50%; background: rgba(255,255,255,0.85); box-shadow: 0 2px 8px rgba(0,0,0,0.4); }
@@ -457,6 +459,7 @@
     @property --spin { syntax: '<angle>'; inherits: false; initial-value: 0deg; }
     @keyframes pkspin { to { --spin: 360deg; } }
     #place-track, #place-info, #mode-grid { flex-shrink: 0; }      /* (never squashed under the sticky NEXT: the page scrolls instead) */
+    .screen[data-s="mode"] > .stick { margin-top: 30px; }      /* (scrolled to the end, NEXT sits below the last card, not on its bottom edge) */
     #place-track, .mpick { position: relative; display: grid; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: 14px 12px; width: 100%; max-width: 760px; margin: 0 auto 12px; }
     .mpick .mgroup { grid-column: 1 / -1; display: flex; align-items: center; gap: 10px; margin: 4px 2px -4px; font: 900 14px "Arial Black", Arial, sans-serif; color: #ffd400; letter-spacing: 1px; text-shadow: 0 2px 0 #111; text-align: left; }
     .mpick .mgroup::after { content: ""; flex: 1; height: 2px; border-radius: 2px; background: linear-gradient(90deg, rgba(255,212,0,0.7), rgba(255,212,0,0)); }

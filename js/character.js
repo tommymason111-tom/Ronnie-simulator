@@ -57,9 +57,12 @@ export class Character {
     // sized for the distance it's seen from as it's drawn (full size from ~2m out), and sits lower over their head
     { const bub = this.bubble, cp = new THREE.Vector3(); bub.userData.head = new THREE.Vector3();
       // (sized for how far away it is; lifted by main.js's notification referee if something's in the way: userData.lift)
-      bub.userData.place = (camPos) => { const hd = bub.userData.head, k = Math.min(1, Math.max(0.35, hd.distanceTo(camPos) * 0.46));
-        bub.scale.set(1.2 * k, 0.6 * k, 1); bub.position.set(hd.x, hd.y + 0.12 + 0.43 * k + (bub.userData.lift || 0), hd.z); if (bub.userData.side) bub.position.add(bub.userData.side); bub.updateMatrixWorld(); };
-      bub.onBeforeRender = (r, sc, cam) => { cam.getWorldPosition(cp); bub.userData.place(cp); }; }
+      bub.userData.place = (camPos) => { const hd = bub.userData.head, k = Math.min(1, Math.max(0.35, hd.distanceTo(camPos) * 0.46)) * (bub.userData.away ? 0.6 : 1);
+        bub.scale.set(1.2 * k, 0.6 * k, 1); bub.position.set(hd.x, hd.y + 0.12 + 0.43 * k + (bub.userData.lift || 0), hd.z); if (bub.userData.side) bub.position.add(bub.userData.side); if (bub.userData.away) bub.position.add(bub.userData.away); bub.updateMatrixWorld(); };
+      // (a headset, someone close (Date Night's date across the table): a smaller bubble off to the side of their head, so
+      // it never sits on their face or the middle of your view)
+      bub.onBeforeRender = (r, sc, cam) => { cam.getWorldPosition(cp); const u = bub.userData, near = r.xr.isPresenting && u.head.distanceTo(cp) < 2.6;
+        u.away = near ? (u.away || new THREE.Vector3()).setFromMatrixColumn(cam.matrixWorld, 0).setY(0).normalize().multiplyScalar(0.5) : null; u.place(cp); }; }
     this.bubble.visible = false;
     scene.add(this.bubble);
 
@@ -307,8 +310,10 @@ export class Character {
     const r = this.rag, ph = this.idPhase ?? (this.idPhase = ((this.id || 'x').charCodeAt(0) * 0.37) % 6.28);
     const breathe = Math.sin(t * 1.55 + ph) * 0.016, sway = Math.sin(t * 0.7 + ph) * 0.025;
     const w = Math.sin(t * 0.33 + ph) , shift = Math.sign(w) * Math.min(1, Math.abs(w) * 2.2);     // which leg the weight's on (-1..1), held, then swapped
-    r.aim('uArmL', 0.1 + shift * 0.02, -1, 0.02 + sway); r.aim('lArmL', 0.05, -1, 0.16 + sway * 0.6);
-    r.aim('uArmR', -0.1 + shift * 0.02, -1, 0.02 - sway); r.aim('lArmR', -0.05, -1, 0.16 - sway * 0.6);
+    // (relaxed: hanging just clear of the hips, round a belly on a heavy body (gait.js heavy), elbows a touch bent forward)
+    const out = 0.12 + 0.42 * (this.gait ? this.gait.heavy : 0);
+    r.aim('uArmL', out + shift * 0.02, -1, 0.04 + sway); r.aim('lArmL', out * 0.6, -1, 0.26 + sway * 0.6);
+    r.aim('uArmR', -out + shift * 0.02, -1, 0.04 - sway); r.aim('lArmR', -out * 0.6, -1, 0.26 - sway * 0.6);
     _q.setFromAxisAngle(_v.set(0, 0, 1), shift * 0.035); r.pose.chest.setFromAxisAngle(_v.set(1, 0, 0), breathe).premultiply(_q);
     // the legs and hips (gait.js): feet planted where they stand, the hip dropping on the relaxed side and the weight over
     // the other foot; still moving (slowing to a stop, being shoved, turning round) they step, and the arms and trunk ease
@@ -347,8 +352,11 @@ export class Character {
   // talking with their hands: both hands go, palms out on the big words, a nod or a head tilt now and then
   talkPose(t) {
     const g = Math.sin(t * 5), g2 = Math.sin(t * 3.7 + 1), beat = Math.max(0, Math.sin(t * 2.3));
-    this.rag.aim('uArmL', 0.5 + g2 * 0.1, -0.55, 0.45); this.rag.aim('lArmL', 0.25 + beat * 0.3, 0.15 + g * 0.25, 1);
-    if (Math.sin(t * 0.9) > -0.2) { this.rag.aim('uArmR', -0.45 - g * 0.08, -0.6, 0.4); this.rag.aim('lArmR', -0.3 - beat * 0.25, 0.1 + g2 * 0.25, 1); }
+    // (upper arms close in by the sides, elbows bent: the hands work at the belly, palms opening out on the beats, not
+    // held out stiff at the shoulder)
+    const out = 0.24 + 0.35 * (this.gait ? this.gait.heavy : 0);
+    this.rag.aim('uArmL', out + g2 * 0.06, -0.9, 0.28); this.rag.aim('lArmL', 0.18 + out * 0.5 + beat * 0.3, -0.12 + g * 0.18, 1);
+    if (Math.sin(t * 0.9) > -0.2) { this.rag.aim('uArmR', -out - g * 0.05, -0.92, 0.26); this.rag.aim('lArmR', -0.2 - out * 0.5 - beat * 0.25, -0.15 + g2 * 0.18, 1); }
     this.rag.pose.chest.premultiply(_q.setFromAxisAngle(_v.set(0, 1, 0), g2 * 0.06));
     this.headExtra = { yaw: Math.sin(t * 1.3) * 0.12, pitch: Math.sin(t * 6.1) * 0.05 + beat * 0.05 };
   }

@@ -348,9 +348,11 @@ export function gunModel(id) {
 }
 // a gun as a thing in the world: a Group of its parts (named body, mag, act, spin) so it can be taken apart.
 // Shiny (the Phong vertex-colour material the game already has)
+// (a tighter, brighter highlight than the shared vcPhong: the same program, so no new shader)
+const GUN_MAT = new THREE.MeshPhongMaterial({ vertexColors: true, shininess: 70, specular: 0x5a5e66 });
 export function newGun(id) {
   const m = gunModel(id), g = new THREE.Group(); g.name = 'gun ' + id;
-  const add = (k, geo) => { if (!geo) return null; const ms = new THREE.Mesh(geo, vcPhong); ms.name = k; g.add(ms); return ms; };
+  const add = (k, geo) => { if (!geo) return null; const ms = new THREE.Mesh(geo, GUN_MAT); ms.name = k; g.add(ms); return ms; };
   add('body', m.geos.body);
   // (the parts that turn are built round their own middle so they turn on the spot)
   const mag = add('mag', m.geos.mag), act = add('act', m.geos.act), spin = add('spin', m.geos.spin);

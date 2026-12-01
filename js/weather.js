@@ -270,11 +270,11 @@ const SKY_FS = `uniform vec3 uSun, uMoon, uZen, uHor, uFogCol, uSunCol, uCloudLi
       vec2 uv = d.xz / (max(h, 0.0) + 0.14) * 1.25 + uDrift;
       float n = fbm(uv * 0.55 + 3.7), n2 = fbm(uv * 1.7 + 11.0 - uDrift * 0.4);
       float shape = n * 0.72 + n2 * 0.38;
-      float cov = smoothstep(1.02 - uCover * 1.05, 1.18 - uCover * 0.85, shape) * smoothstep(-0.02, 0.12, h);
+      float cov = smoothstep(1.02 - uCover * 1.05, 1.18 - uCover * 0.85, shape) * smoothstep(0.03, 0.22, h);      // (faded out low down, where the layer's squashed flat: no smears along the horizon)
       cov = max(cov, smoothstep(0.75, 1.0, uCover) * 0.92 * smoothstep(-0.02, 0.08, h));      // (overcast: a sheet)
       float thick = smoothstep(0.35, 0.95, shape * (0.7 + uCover * 0.5));
       vec3 cc = mix(uCloudLit, uCloudDark, thick);
-      cc += uSunCol * pow(sd, 5.0) * (1.0 - thick) * 0.9;                // edges lit by a low sun
+      cc += uSunCol * pow(sd, 5.0) * (1.0 - thick) * 0.6;                // edges lit by a low sun
       cc += vec3(0.75, 0.8, 1.0) * uFlash * (0.6 + 0.6 * n2);            // lightning inside the clouds
       add = mix(add, cc, cov); keep *= 1.0 - cov;
     }
@@ -645,7 +645,7 @@ export function setupWeather({ renderer, scene, room, camera, place }) {
     if (skyRefs.dome && skyRefs.dome.uniforms.uSun) skyRefs.dome.uniforms.uSun.value.copy(sunDir);
     if (skyRefs.sky) { skyRefs.sky.material.uniforms.sunPosition.value.copy(sunDir); skyRefs.sky.material.uniforms.turbidity.value = 2.2 + cloud * 6 + P.heat * 4; }
     if (skyRefs.sunSprite) { skyRefs.sunSprite.position.copy(sunDir).multiplyScalar(28); skyRefs.sunSprite.material.opacity = smooth(-0.04, 0.04, el) * (1 - cloud * 0.95); skyRefs.sunSprite.material.color.setRGB(1, lerp(0.96, 0.7, golden), lerp(0.88, 0.5, golden)); }
-    if (skyRefs.clouds) skyRefs.clouds.material.color.setRGB(lerp(0.12, 1, twi) * (1 - dark * 0.4), lerp(0.13, 1, twi) * (1 - dark * 0.4) * lerp(1, 0.82, golden), lerp(0.2, 1, twi) * (1 - dark * 0.35) * lerp(1, 0.7, golden));
+    if (skyRefs.clouds) skyRefs.clouds.material.color.setRGB(lerp(0.12, 1, twi) * (1 - dark * 0.4), lerp(0.13, 1, twi) * (1 - dark * 0.4) * lerp(1, 0.9, golden), lerp(0.2, 1, twi) * (1 - dark * 0.35) * lerp(1, 0.8, golden));      // (warmed by a low sun, never pink)
 
     // ---- the sky layer
     if (skyMesh) {
@@ -656,7 +656,7 @@ export function setupWeather({ renderer, scene, room, camera, place }) {
       if (P.heat > 0.01) { const hk = P.heat * day; zz = mixc(zen, v3(0.1, 0.3, 0.82), hk); hh = mixc(hor, v3(1.0, 0.88, 0.66), hk); SU.uRepl.value = Math.max(SU.uRepl.value, hk * 0.4); }      // (a heatwave: a deep blue sky going hazy gold at the edges)
       SU.uSun.value.copy(sunDir); SU.uMoon.value.copy(moonDir); SU.uZen.value.setRGB(zz.r, zz.g, zz.b); SU.uHor.value.setRGB(hh.r, hh.g, hh.b);
       SU.uSunCol.value.setRGB(1.0, 0.55, 0.26).multiplyScalar(golden * clearSky * (1 - own * 0.5) * 0.9);
-      const lit = mulc(mixc(v3(0.95, 0.96, 0.98), v3(1.0, 0.78, 0.6), golden), lerp(0.035, 1, twi) * (1 - dark * 0.55));
+      const lit = mulc(mixc(v3(0.95, 0.96, 0.98), v3(1.0, 0.86, 0.72), golden), lerp(0.035, 1, twi) * (1 - dark * 0.55));
       const shade = mulc(v3(0.62, 0.65, 0.7), lerp(0.02, 1, twi) * (1 - dark * 0.75));
       SU.uCloudLit.value.setRGB(lit.r, lit.g, lit.b); SU.uCloudDark.value.setRGB(shade.r, shade.g, shade.b);
       SU.uCover.value = cloud; SU.uFog.value = clamp01(fogK * 0.95 + P.heat * 0.06); SU.uFogCol.value.setRGB(fogCol.r, fogCol.g, fogCol.b); SU.uFlash.value = acc.flash;

@@ -812,7 +812,7 @@ export class Player {
     if (mode === 'flat' && parent) {   // pin to the top-left corner of the screen, whatever its shape
       const d = 0.3, hh = d * Math.tan(THREE.MathUtils.degToRad(this.camera.fov / 2)), hw = hh * this.camera.aspect;
       const sc = Math.min(1.25, hw * (this.camera.aspect < 1 ? 1.12 : 0.9) / 0.1);     // (a phone held upright: a bit bigger, easier to read)
-      this.wrist.position.set(-hw + 0.05 * sc + 0.008, hh - 0.0375 * sc - 0.024, -d);
+      this.wrist.position.set(-hw + 0.05 * sc + 0.008, hh - 0.0375 * sc - 0.024 - (this.hudTop || 0) / Math.max(1, innerHeight) * 2 * hh, -d);      // (hudTop: Date Night's film bar, in pixels)
       this.wrist.scale.setScalar(sc); this.wristBase = sc;
     }
     if (parent === this.wristParent) return;
@@ -837,6 +837,8 @@ export class Player {
     this.bellyBall = this.bellyModel.group;
     this.belly.add(this.bellyBall);
     this.rig.add(this.belly);
+    // (it's a first-person stand-in, not a body: only your own eyes draw it, never a film, replay or other camera)
+    for (const m of [this.bellyModel.skin, this.bellyModel.tee]) m.layers.set(3); this.camera.layers.enable(3);
     this.bellyTarget = 1; this.bellyNow = 1; this.bellyVel = 0;
   }
 

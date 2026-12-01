@@ -3,7 +3,7 @@
 //
 //   ULTRA  (computers)      the characters smoothed (each triangle split in four, curved to the surface), a 4096 x 4096
 //                           skin and cloth detail atlas made on the graphics chip at load (pores, weave), sharper texture
-//                           filtering, a 4096 sun shadow map, soft contact shadows under everyone indoors, a finer picture
+//                           filtering, a 4096 sun shadow map, a finer picture
 //   HIGH   (iPhone/iPad,    exactly the game as it was before tiers: same models, same textures (1024 skins on a phone),
 //           Android)        same shadows, same picture
 //   MEDIUM (Meta Quest)     lighter models (fewer triangles near, far fewer further off: switched by distance), 1024
@@ -21,6 +21,7 @@
 // in VR), the owner's 72 on fast screens, and on a 60Hz screen (most phones and laptops, which can never show more than
 // 60) it only steps down when it falls clearly under 60. One step down at a time, at most every 10s, never back up mid-game.
 import * as THREE from 'three';
+import { RoomEnvironment } from 'three/addons/environments/RoomEnvironment.js';
 
 export const TIERS = ['ultra', 'high', 'medium', 'low'];
 const NAMES = { auto: 'AUTO', ultra: 'ULTRA', high: 'HIGH', medium: 'MEDIUM', low: 'LOW' };
@@ -63,7 +64,7 @@ export const quality = {
 // skin: biggest character picture side; normal: biggest surface-detail picture side; geo: the levels of detail, near to
 // far ('sub' = smoothed, 'base' = the model as it is, a number = that share of its triangles), with where each ends (m)
 const SPEC = {
-  ultra: { skin: 4096, normal: 1e9, aniso: 16, pr: [1.25, 2], shadow: 4096, casters: Infinity, geo: [['sub', 4.5], ['base', Infinity]], blob: true, aa: true, xrScale: 1 },
+  ultra: { skin: 4096, normal: 1e9, aniso: 16, pr: [1.25, 2], shadow: 4096, casters: Infinity, geo: [['sub', 4.5], ['base', Infinity]], aa: true, xrScale: 1 },
   high: { skin: PHONE ? 1024 : 4096, normal: PHONE ? 512 : 1e9, aniso: 4, pr: [0, 1.75], shadow: 2048, casters: Infinity, geo: [['base', Infinity]], aa: true, xrScale: 1 },
   medium: { skin: 1024, normal: 512, aniso: 4, pr: [0, 1.25], shadow: 1024, casters: 9, geo: [[0.6, 5], [0.28, Infinity]], aa: true, xrScale: 1 },
   low: { skin: 512, normal: 256, aniso: 2, pr: [0, 1], shadow: 512, casters: 4, geo: [[0.3, 3.5], [0.14, Infinity]], aa: false, xrScale: 0.85 },
@@ -336,7 +337,9 @@ let R = null;      // { renderer, scene, camera, room }
 export function attach(o) {
   R = o; S.t0 = now(); S.grace = 8;
   makeDetail(o.renderer);
-  if (S.build === 'ultra' && !(o.room && o.room.shadows)) makeBlobs(o.scene);
+  if (!(o.room && o.room.shadows)) makeBlobs(o.scene);      // (every tier: one instanced draw, so nobody floats indoors)
+  try { makeEnv(o.renderer, o.scene); } catch (e) { console.warn('quality: env', e); }
+  if (GRADE) { o.renderer.toneMapping = THREE.CustomToneMapping; vignette(); }
   applyLive(true);
   try { window.__quality = API; } catch (e) {}
 }
@@ -348,7 +351,6 @@ function applyLive(first) {
   if (sun && sun.shadow) { const want = Math.min(sp.shadow, r.capabilities.maxTextureSize || 4096);
     if (sun.shadow.mapSize.x !== want) { sun.shadow.mapSize.set(want, want); if (sun.shadow.map) { sun.shadow.map.dispose(); sun.shadow.map = null; } } }
   DET_STR.value = DETAIL.value && S.live === 'ultra' ? 1 : 0;
-  if (BLOB) BLOB.visible = S.live === 'ultra';
   if (!first) queueRelevel();
 }
 // MEDIUM / LOW: only people near you cast a shadow (the sun's shadow map is drawn again every frame: each body in it is
@@ -361,7 +363,7 @@ function updateCasters(camPos) {
     const on = lim === Infinity || Math.hypot(pb.position.x - camPos.x, pb.position.z - camPos.z) < lim;
     if (m.castShadow !== on) rag.group.traverse(o => { if (o.isSkinnedMesh || (o.isMesh && o.parent && o.parent.isBone)) o.castShadow = on; }); }
 }
-// ULTRA indoors (no sun): a soft contact shadow on the floor under everyone, all of them in one draw
+// indoors (no sun), every tier: a soft contact shadow on the floor under everyone, all of them in one draw
 let BLOB = null; const BLOB_N = 32;
 function makeBlobs(scene) {
   const c = document.createElement('canvas'); c.width = c.height = 128; const g = c.getContext('2d'), gr = g.createRadialGradient(64, 64, 0, 64, 64, 64);
@@ -385,6 +387,53 @@ function updateBlobs() {
     _bm.compose(_bp.set(x, y + 0.006, z), _bq.identity(), _bs.set(s * 0.95, 1, s * 0.95)); BLOB.setMatrixAt(i++, _bm); }
   _bm.makeTranslation(0, -1000, 0); for (let j = i; j < BLOB_N; j++) BLOB.setMatrixAt(j, _bm);
   BLOB.instanceMatrix.needsUpdate = true;
+}
+
+// ================================================================= REFLECTIONS (every tier: built once, ~0.3MB)
+// One small room-light environment (three's RoomEnvironment drawn into a 64px cube, blurred once by PMREM). The
+// Standard materials (metal tabs, bottles) get the blurred one; the level's shiny Phong (steel, chrome) and see-through
+// glass get a faint sheen of the cube. The Lambert look everywhere else is left as it is (no env on it).
+let ENV = null;
+function makeEnv(renderer, scene) {
+  if (!ENV) {
+    const cube = new THREE.WebGLCubeRenderTarget(64, { type: THREE.UnsignedByteType }); cube.texture.userData.keep = true;
+    const room = new RoomEnvironment(), cam = new THREE.CubeCamera(0.1, 100, cube);
+    cam.update(renderer, room);
+    const pm = new THREE.PMREMGenerator(renderer), rt = pm.fromCubemap(cube.texture); pm.dispose(); rt.texture.userData.keep = true;
+    room.traverse(o => { if (o.geometry) o.geometry.dispose(); if (o.material) o.material.dispose(); });
+    ENV = { cube: cube.texture, pmrem: rt.texture };
+  }
+  scene.environment = ENV.pmrem; scene.environmentIntensity = 0.35;      // (a gentle fill for any Standard material: rough ones barely change)
+  const seen = new Set();
+  scene.traverse(o => { if (!o.isMesh || o.isSkinnedMesh) return; for (const m of [].concat(o.material)) if (m && !seen.has(m)) { seen.add(m); shine(m); } });
+}
+function shine(m) {
+  if (m.envMap) return;
+  if (m.isMeshStandardMaterial) { if (m.metalness > 0.3 || m.roughness < 0.35) { m.envMap = ENV.pmrem; m.envMapIntensity = m.metalness > 0.3 ? 1.1 : 0.8; m.needsUpdate = true; } return; }
+  if (!(m.isMeshPhongMaterial || m.isMeshLambertMaterial) || m.map || m.vertexColors) return;
+  const c = m.color, glass = m.transparent && m.opacity <= 0.5 && Math.min(c.r, c.g, c.b) > 0.5;
+  if (glass) { m.envMap = ENV.cube; m.combine = THREE.AddOperation; m.reflectivity = 0.9; m.needsUpdate = true; }
+  else if (m.isMeshPhongMaterial && m.shininess >= 50) { m.envMap = ENV.cube; m.combine = THREE.MixOperation; m.reflectivity = 0.22; m.needsUpdate = true; }
+}
+
+// ================================================================= THE GRADE (computers and headsets; phones keep the look)
+// No extra pass and no extra picture: the same ACES curve as before with a little colour and contrast after it, in every
+// material's own tone mapping (so the headset's two eyes get it exactly as they did ACES). The vignette is a CSS layer on
+// a computer's screen (free; never drawn into the headset).
+const GRADE = !(PHONE && !/OculusBrowser|\bQuest\b|Pacific|PicoBrowser|Wolvic/i.test(UA));
+THREE.ShaderChunk.tonemapping_pars_fragment = THREE.ShaderChunk.tonemapping_pars_fragment.replace('vec3 CustomToneMapping( vec3 color ) { return color; }', `vec3 CustomToneMapping( vec3 color ) {
+  vec3 c = ACESFilmicToneMapping( color );
+  float l = dot( c, vec3( 0.2126, 0.7152, 0.0722 ) );
+  c = max( mix( vec3( l ), c, 1.1 ), 0.0 );
+  c *= mix( vec3( 0.96, 0.99, 1.05 ), vec3( 1.04, 1.0, 0.95 ), smoothstep( 0.02, 0.5, l ) );
+  vec3 g = sqrt( saturate( c ) ); g = mix( g, g * g * ( 3.0 - 2.0 * g ), 0.22 );
+  return g * g;
+}`);
+function vignette() {
+  if (typeof document === 'undefined' || PHONE || document.getElementById('grade-vignette')) return;
+  const v = document.createElement('div'); v.id = 'grade-vignette'; v.setAttribute('aria-hidden', 'true');
+  v.style.cssText = 'position:fixed;inset:0;pointer-events:none;z-index:0;background:radial-gradient(ellipse 75% 70% at 50% 50%,rgba(0,0,0,0) 60%,rgba(0,0,0,0.26) 100%)';
+  const app = document.getElementById('app'); if (app) app.appendChild(v);
 }
 
 // ================================================================= THE FRAME-RATE WATCH
@@ -474,6 +523,6 @@ const API = {
   // every character's triangles (the level showing now, and each level)
   chars() { return [...RAGS].filter(r => r.qlod && r.mesh).map(r => ({ id: r.qlodId || '', tris: r.mesh.geometry.index.count / 3, levels: r.qlod.levels.map(l => ({ kind: l.kind, far: l.far, tris: l.geo.index.count / 3 })), cur: r.qlod.cur, base: r.qlod.base.index.count / 3 })); },
   detail: () => (DETAIL.value ? DETAIL.value.image.width || DETAIL.rt.width : 0),
-  blobs: () => !!(BLOB && BLOB.visible),
+  blobs: () => !!(BLOB && BLOB.visible), env: () => !!ENV, grade: GRADE,
 };
 try { if (typeof window !== 'undefined') window.__quality = API; } catch (e) {}

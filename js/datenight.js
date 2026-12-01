@@ -231,7 +231,7 @@ class DateUI {
   }
   get touchy() { try { return matchMedia('(pointer: coarse)').matches; } catch (e) { return false; } }
   show(on, block) { this.el.classList.toggle('on', on); this.el.classList.toggle('block', !!block); this.keys = on && !!block; }
-  bars(on) { this.el.classList.toggle('bars', on); }
+  bars(on) { this.el.classList.toggle('bars', on); if (this.P) this.P.hudTop = on ? this.el.querySelector('.dn-bar.t').offsetHeight : 0; }      // (the top-left box steps down under the top bar)
   slate(s) { if (this.q.slate.textContent !== s) this.q.slate.textContent = s; }
   caption(name, color, text) {
     const k = name + '|' + text; if (this.capK === k) return; this.capK = k; const c = this.q.cap; c.innerHTML = '';
