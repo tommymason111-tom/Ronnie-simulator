@@ -2299,6 +2299,6 @@ window.RS = { juice, crumbs, puffs, foodDetail, biteStats, notes: () => noteRect
 window.RS.ronnie = startRonnie(window.RS); window.RS.narrator = startNarrator(window.RS);      // (the player, Ronnie, says his own lines: ronnie.js)
 // developer mode (Settings cog -> DEVELOPER MODE): the test bench comes up once you press PLAY. (Only for this visit:
 // starting the page again goes back to normal)
-{ let dev = false; try { dev = sessionStorage.getItem('rs_dev') === '1' && localStorage.getItem('rs_dev_locked') !== '1'; } catch (e) {}      /* (kept: an update reloading this page mid-game used to drop you into a normal free roam; the title screen clears it) */ window.__devPending = dev;
+{ let dev = false; try { dev = sessionStorage.getItem('rs_dev') === '1'; } catch (e) {}      /* (kept: an update reloading this page mid-game used to drop you into a normal free roam; the title screen clears it) */ window.__devPending = dev;
   if (dev) { let on = false; const go = () => { if (on) return; on = true; import('./devmode.js').then(m => m.startDev(window.RS)).catch(e => console.warn('dev', e)); };
     for (const id of ['play-flat', 'enter-vr']) { const b = document.getElementById(id); if (b) b.addEventListener('click', () => setTimeout(go, 400)); } } }

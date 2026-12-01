@@ -319,10 +319,8 @@ if (typeof CanvasRenderingContext2D !== 'undefined' && !CanvasRenderingContext2D
   $('#set-close').addEventListener('click', () => { $('#settings').hidden = true; });
   $('#set-x').addEventListener('click', () => { $('#settings').hidden = true; });
   $('#settings').addEventListener('click', (e) => { if (e.target.id === 'settings') $('#settings').hidden = true; });      // (a tap outside the box closes it too)
-  // developer mode is behind a code. Get it wrong once and it's locked on this device for good
-  { const LOCK = 'rs_dev_locked', locked = () => { try { return localStorage.getItem(LOCK) === '1'; } catch (e) { return false; } };
-    const showLocked = () => { const b = $('#set-dev'); b.classList.add('locked'); b.disabled = true; b.textContent = '🔒 DEVELOPER MODE LOCKED'; $('#dev-code').hidden = true; };
-    if (locked()) showLocked();
+  // developer mode is behind a code. A wrong guess just says so: never locked out (devices locked by the old rule are freed)
+  { try { localStorage.removeItem('rs_dev_locked'); } catch (e) {}
     // SOUND & FEEL: the mix and the buzz (mixui.js)
     // FOOD WEAPONS: Search & Destroy's guns as food (off: real-looking guns). Just how they look on this device
     { const fb = $('#set-food'), on = () => { try { return localStorage.getItem('rs_foodguns') === '1'; } catch (e) { return false; } }, lab = () => { fb.textContent = `🍔 FOOD WEAPONS: ${on() ? 'ON' : 'OFF'}`; fb.classList.toggle('on', on()); };
@@ -330,10 +328,10 @@ if (typeof CanvasRenderingContext2D !== 'undefined' && !CanvasRenderingContext2D
     { const tb = $('#set-tut'); if (tb) tb.addEventListener('click', () => { try { for (const k of Object.keys(localStorage)) if (k.startsWith('rs_tut_')) localStorage.removeItem(k); } catch (e) {} dispatchEvent(new Event('rs-tut-reset')); tb.textContent = '✓ TUTORIALS RESET'; blip(660, 0.06); setTimeout(() => { tb.textContent = '🎓 REPLAY TUTORIALS'; }, 1600); }); }      // (the coach, tutorial.js, plays each mode's again)
     $('#set-mixbtn').addEventListener('click', async () => { const el = $('#set-mix'); el.hidden = !el.hidden; if (el.hidden) return;
       const m = await import('./mixui.js'); if (!document.getElementById('mixcss')) { const st = document.createElement('style'); st.id = 'mixcss'; st.textContent = m.MIX_CSS; document.head.appendChild(st); } m.buildMix(el); });
-    $('#set-dev').addEventListener('click', () => { if (locked()) return showLocked(); $('#dev-code').hidden = false; $('#dev-msg').textContent = ''; const i = $('#dev-pin'); i.value = ''; setTimeout(() => i.focus(), 50); });
-    const tryCode = () => { if (locked()) return showLocked(); const v = $('#dev-pin').value.trim(); if (!v) return;
+    $('#set-dev').addEventListener('click', () => { $('#dev-code').hidden = false; $('#dev-msg').textContent = ''; const i = $('#dev-pin'); i.value = ''; setTimeout(() => i.focus(), 50); });
+    const tryCode = () => { const v = $('#dev-pin').value.trim(); if (!v) return;
       if (v.toUpperCase() === 'FATTY') { $('#dev-code').hidden = true; $('#dev-maps').hidden = false; $('#dev-msg').textContent = ''; blip(880, 0.06); try { $('#dev-pin').blur(); setTimeout(() => $('#dev-maps').scrollIntoView({ behavior: 'smooth', block: 'center' }), 60); } catch (e) {} return; }
-      try { localStorage.setItem(LOCK, '1'); } catch (e) {} showLocked(); $('#dev-msg').textContent = 'WRONG CODE. DEVELOPER MODE IS NOW LOCKED.'; };
+      $('#dev-msg').textContent = 'WRONG CODE. TRY AGAIN.'; $('#dev-pin').value = ''; };
     // ...then which map to test on (the Oysterfleet, any of the others, or the empty test grid)
     $('#dev-maps').innerHTML = '<div class="dv-maps-h">&gt;_ CHOOSE A MAP</div>' + [['grid', '⬜', 'TEST GRID'], ['pub', '🍺', 'OYSTERFLEET'], ['garden', '🏡', "LEWIS'S HOUSE"], ['shop', '🛒', 'LIDL'], ['restaurant', '🕯️', 'LA GRANDE PORTION'], ['bedroom', '🛏️', 'BEDROOM']]
       .map(([id, ic, nm]) => `<button data-map="${id}"><b>${ic}</b>${nm}</button>`).join('');
@@ -818,7 +816,7 @@ if (typeof CanvasRenderingContext2D !== 'undefined' && !CanvasRenderingContext2D
     if (b.dataset.f === 'x') { f.stop(); window.__fakes = null; try { sessionStorage.removeItem('rs_fakes'); } catch (er) {} drawFakes(); return; }
     f.set(f.bots.length + (+b.dataset.f)); saveFakes(); drawFakes(); blip(700, 0.04); });
   // (the dev panel's MULTIPLAYER TEST: host a new room and fill it)
-  { let req = null, ok = false; try { req = JSON.parse(sessionStorage.getItem('rs_devmp_req') || 'null'); ok = sessionStorage.getItem('rs_devmp_ok') === '1' && localStorage.getItem('rs_dev_locked') !== '1'; } catch (e) {}
+  { let req = null, ok = false; try { req = JSON.parse(sessionStorage.getItem('rs_devmp_req') || 'null'); ok = sessionStorage.getItem('rs_devmp_ok') === '1'; } catch (e) {}
     // (asked for in the address, or in this tab's storage in the last two minutes: the address can be lost on the way,
     // by an update reload or an old copy of the page, and you'd just have landed on the title screen)
     const n = Math.min(11, +(q.get('devmp') || 0) || (req && Date.now() - req.t < 120000 ? +req.n || 0 : 0));
@@ -952,7 +950,7 @@ if (typeof CanvasRenderingContext2D !== 'undefined' && !CanvasRenderingContext2D
       snd:      { ac: '#ff9f1c', ac2: '#7a2e00', ink: '#fff', chips: [['🛒', 'Buy guns'], ['💣', 'Plant or defuse'], ['🤖', 'Bots fill teams']] },      // (SEARCH AND DESTROY)
     };
     // developer mode (the code was right): its own start card, a hacker's terminal, instead of the game's
-    const DEV = (() => { try { return sessionStorage.getItem('rs_dev') === '1' && localStorage.getItem('rs_dev_locked') !== '1'; } catch (e) { return false; } })();
+    const DEV = (() => { try { return sessionStorage.getItem('rs_dev') === '1'; } catch (e) { return false; } })();
     const devCard = () => { const ui = document.getElementById('ui'); if (!ui) return; document.body.classList.add('devmode');
       $('#ui-place').textContent = '>_ ' + $('#ui-place').textContent.replace(/^>_ /, '').replace(/^\S+\s+/, ''); $('#ui-ico').textContent = '💻'; $('#ui-mode').innerHTML = '<span class="dv-glitch" data-t="DEVELOPER MODE">DEVELOPER MODE</span><span class="dv-cur">█</span>';
       $('#ui-chips').innerHTML = [['🎭', 'EMOTES'], ['💥', 'ATTACKS'], ['🔪', 'IMPOSTER JOBS'], ['🛡️', 'NO RANDOM ATTACKS']].map(([e, t]) => `<span><i>${e}</i>${t}</span>`).join('');
