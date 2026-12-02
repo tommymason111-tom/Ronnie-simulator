@@ -746,61 +746,120 @@ const MODE_ART = {
 function windowLit(g, x, y, w, h, on = 1, frame = '#f2efe6') { g.fillStyle = frame; g.fillRect(x - 2, y - 2, w + 4, h + 4); const gr = g.createLinearGradient(0, y, 0, y + h); gr.addColorStop(0, `rgba(255,${200 + 30 * on | 0},110,1)`); gr.addColorStop(1, `rgba(255,${150 + 30 * on | 0},70,1)`); g.fillStyle = gr; g.fillRect(x, y, w, h); g.fillStyle = frame; g.fillRect(x + w / 2 - 1, y, 2, h); g.fillRect(x, y + h / 2 - 1, w, 2); }
 function car(g, x, y, col, s = 1) { g.save(); g.translate(x, y); g.scale(s, s); g.fillStyle = col; rr(g, -34, -14, 68, 16, 6); g.fill(); g.beginPath(); g.moveTo(-20, -14); g.lineTo(-12, -26); g.lineTo(14, -26); g.lineTo(22, -14); g.fill(); g.fillStyle = '#bfe3ff'; g.beginPath(); g.moveTo(-16, -15); g.lineTo(-10, -23); g.lineTo(0, -23); g.lineTo(0, -15); g.fill(); g.beginPath(); g.moveTo(3, -15); g.lineTo(3, -23); g.lineTo(12, -23); g.lineTo(18, -15); g.fill(); g.fillStyle = '#111'; for (const d of [-20, 20]) { g.beginPath(); g.arc(d, 2, 6, 0, 7); g.fill(); } g.fillStyle = '#ffe680'; g.fillRect(30, -10, 4, 4); g.restore(); }
 const PLACE_ART = {
+  // THE OYSTERFLEET from its car park: black weatherboarding over a brick ground floor, orange tiled roofs, the gold lettering
+  // on the boards, the little maroon "O Hotel & Pub" porch with flower barrels, the long wing to the right with its row of
+  // white windows, and the maroon sign out by the road
   pub(g, W, H, { t, k, p }) {
-    sky(g, W, H, ['#2a2a6a', '#ff7a5a', '#ffc27a']); for (let i = 0; i < 6; i++) spark(g, 20 + i * 52, 10 + (i % 3) * 8, 1.5, 'rgba(255,255,255,0.8)');
-    // the building: cream upstairs, dark green downstairs, a tiled roof and a chimney
-    g.fillStyle = '#5a2e24'; g.beginPath(); g.moveTo(34, 62); g.lineTo(70, 28); g.lineTo(250, 28); g.lineTo(286, 62); g.fill(); g.fillStyle = 'rgba(0,0,0,0.2)'; for (let y = 34; y < 62; y += 6) g.fillRect(40, y, 240, 1.5);
-    g.fillStyle = '#7a3a2a'; g.fillRect(222, 8, 18, 26); g.fillStyle = 'rgba(220,220,220,0.5)'; for (let i = 0; i < 3; i++) { const u = (t * 0.3 + i / 3) % 1; g.beginPath(); g.arc(231 + u * 14, 4 - u * 18, 4 + u * 6, 0, 7); g.fill(); }
-    g.fillStyle = '#efe6cf'; g.fillRect(40, 62, 240, 44); g.fillStyle = '#1f4a2e'; g.fillRect(40, 106, 240, 58);
-    for (const x of [58, 104, 196, 242]) windowLit(g, x, 70, 22, 26, 0.6 + 0.4 * Math.sin(t * 2 + x));
-    g.fillStyle = '#123220'; g.fillRect(40, 104, 240, 16); g.fillStyle = '#d4af37'; g.font = `900 11px ${FONT}`; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText('THE OYSTERFLEET', 160, 112);
-    for (const x of [52, 214]) { windowLit(g, x, 124, 52, 30, 0.7 + k * 0.3, '#d4af37'); g.fillStyle = 'rgba(40,20,10,0.6)'; for (let i = 0; i < 3; i++) { g.beginPath(); g.arc(x + 10 + i * 16, 146 + wob(t + i + x, 2, 1.5), 5, 0, 7); g.fill(); g.fillRect(x + 5 + i * 16, 148, 10, 8); } }
-    g.fillStyle = '#3a1a10'; g.fillRect(146, 122, 28, 42); g.fillStyle = '#ffd27a'; g.fillRect(150, 126, 20, 14); g.fillStyle = '#d4af37'; g.beginPath(); g.arc(169, 146, 1.6, 0, 7); g.fill();
-    for (const x of [44, 118, 202, 276]) { g.fillStyle = '#3a2a1a'; g.fillRect(x - 1, 100, 2, 6); g.fillStyle = '#5a3a1e'; g.beginPath(); g.arc(x, 108, 7, 0, Math.PI); g.fill(); for (let i = 0; i < 6; i++) { g.fillStyle = ['#ff4fa3', '#fff', '#ffd400', '#e53935'][i % 4]; g.beginPath(); g.arc(x - 6 + i * 2.4, 106 + (i % 2) * 2, 2, 0, 7); g.fill(); } }
-    // the hanging sign, an oyster on it, swinging
-    g.strokeStyle = '#222'; g.lineWidth = 2; g.beginPath(); g.moveTo(280, 74); g.lineTo(304, 74); g.stroke(); g.save(); g.translate(300, 74); g.rotate(wob(t, 1.5, 0.06) + k * Math.sin(p * 18) * 0.35); g.fillStyle = '#1f4a2e'; rr(g, -12, 4, 24, 28, 3); g.fill(); g.strokeStyle = '#d4af37'; g.lineWidth = 1.5; g.stroke();
-    g.fillStyle = '#e8e0d0'; g.beginPath(); g.ellipse(0, 18, 8, 6, 0, 0, 7); g.fill(); g.fillStyle = '#fff'; g.beginPath(); g.arc(1, 18, 2.2, 0, 7); g.fill(); g.restore();
-    // the car park out the front
-    g.fillStyle = '#4a4e56'; g.fillRect(0, 164, W, 36); g.strokeStyle = '#f2f2f2'; g.lineWidth = 2; for (let i = 0; i < 8; i++) { g.beginPath(); g.moveTo(i * 44 + 6, 200); g.lineTo(i * 44 + 16, 168); g.stroke(); }
-    car(g, 70, 190, '#c62828'); car(g, 250, 192, '#1565c0', 0.9);
-    g.fillStyle = '#8a5a2e'; g.fillRect(118, 172, 50, 5); g.fillRect(122, 177, 4, 10); g.fillRect(160, 177, 4, 10);
-    if (k > 0.1) { pint(g, 160, 100 - p * 30, 22); shout(g, 'CHEERS!', 160, 56 - p * 20, 18, '#ffd400'); }
+    sky(g, W, H, ['#4f8fe0', '#9fcaf5', '#dcecfb']); cloud(g, ((t * 5) % 400) - 60, 22, 22); cloud(g, ((t * 3 + 230) % 400) - 60, 14, 15);
+    const tiles = (x0, y0, x1, y1) => { g.save(); g.clip(); g.strokeStyle = 'rgba(120,40,10,0.35)'; g.lineWidth = 1; for (let y = y0 + 4; y < y1; y += 4) { g.beginPath(); g.moveTo(x0, y); g.lineTo(x1, y); g.stroke(); } g.restore(); };      // (inside the roof just filled)
+    const boards = (x, y, w, h) => { g.fillStyle = '#1d2024'; g.fillRect(x, y, w, h); g.fillStyle = 'rgba(255,255,255,0.07)'; for (let yy = y + 3; yy < y + h; yy += 4) g.fillRect(x, yy, w, 1); };
+    const brick = (x, y, w, h) => { g.fillStyle = '#c98a5a'; g.fillRect(x, y, w, h); g.fillStyle = 'rgba(90,40,20,0.22)'; for (let yy = y + 3; yy < y + h; yy += 4) { g.fillRect(x, yy, w, 0.8); for (let xx = x + ((yy - y) / 4 % 2) * 4; xx < x + w; xx += 8) g.fillRect(xx, yy - 3, 0.8, 3); } };
+    const win = (x, y, w, h) => { g.fillStyle = '#f4f4f0'; g.fillRect(x - 1.5, y - 1.5, w + 3, h + 3); g.fillStyle = '#8fb3cf'; g.fillRect(x, y, w, h); g.fillStyle = 'rgba(255,255,255,0.45)'; g.fillRect(x, y, w, h * 0.35); g.fillStyle = '#f4f4f0'; g.fillRect(x + w / 2 - 0.7, y, 1.4, h); };
+    // the long wing on the right: a low orange roof, black boards, a row of white windows, the brick underneath
+    g.fillStyle = '#d0643a'; g.beginPath(); g.moveTo(186, 76); g.lineTo(196, 62); g.lineTo(W, 62); g.lineTo(W, 76); g.fill(); tiles(186, 62, W, 76);
+    boards(188, 76, W - 188, 34); for (let x = 196; x < W; x += 24) win(x, 81, 18, 14); brick(188, 110, W - 188, 34); g.fillStyle = '#e8e2d6'; g.fillRect(186, 108, W - 186, 3);
+    // the main block: a big gable on the left, a taller one behind in the middle
+    g.fillStyle = '#c85c34'; g.beginPath(); g.moveTo(108, 52); g.lineTo(150, 14); g.lineTo(192, 52); g.fill(); tiles(118, 18, 182, 52);
+    boards(118, 46, 72, 98); g.fillStyle = '#f4f4f0'; g.beginPath(); g.moveTo(112, 50); g.lineTo(150, 16); g.lineTo(188, 50); g.lineWidth = 2; g.strokeStyle = '#f4f4f0'; g.stroke();
+    win(140, 34, 20, 12); win(166, 62, 18, 14);
+    g.fillStyle = '#d4683e'; g.beginPath(); g.moveTo(8, 62); g.lineTo(40, 30); g.lineTo(108, 30); g.lineTo(128, 62); g.fill(); tiles(14, 32, 126, 62);
+    for (const x of [44, 70]) { g.fillStyle = '#1d2024'; g.fillRect(x - 2, 36, 20, 18); g.fillStyle = '#d4683e'; g.beginPath(); g.moveTo(x - 4, 38); g.lineTo(x + 8, 30); g.lineTo(x + 20, 38); g.fill(); win(x + 1, 41, 14, 10); }
+    boards(12, 62, 116, 46); g.strokeStyle = '#f4f4f0'; g.lineWidth = 2; g.beginPath(); g.moveTo(8, 63); g.lineTo(128, 63); g.stroke();
+    win(20, 72, 14, 18);
+    // the gold lettering on the boards
+    g.fillStyle = '#e0b860'; g.textAlign = 'center'; g.textBaseline = 'middle'; g.font = `900 8.5px ${FONT}`; g.fillText('OYSTERFLEET', 76, 74); g.font = `900 5.5px ${FONT}`; g.fillText('HOTEL', 76, 83); g.fillText('PUB & RESTAURANT', 76, 91);
+    brick(12, 108, 176, 36); g.fillStyle = '#e8e2d6'; g.fillRect(10, 106, 180, 3);
+    for (const x of [22, 160]) { g.fillStyle = '#2a2a2e'; g.fillRect(x, 116, 14, 24); g.fillStyle = 'rgba(160,200,230,0.5)'; g.fillRect(x + 2, 118, 10, 9); }
+    g.fillStyle = '#1e3d8a'; g.beginPath(); g.arc(48, 122, 4, 0, 7); g.fill(); g.strokeStyle = '#fff'; g.lineWidth = 0.8; g.stroke();      // (the blue plaque)
+    // the porch: a little tiled gable, the maroon "O Hotel & Pub" panel, dark doors, leaded windows each side
+    brick(76, 118, 68, 26); g.fillStyle = '#3a2416'; g.fillRect(98, 120, 24, 24); g.fillStyle = '#5a3a24'; g.fillRect(100, 122, 9, 22); g.fillRect(111, 122, 9, 22);
+    for (const x of [82, 128]) { g.fillStyle = '#1a2a4a'; rr(g, x, 122, 11, 12, 5); g.fill(); g.strokeStyle = '#d8d8e0'; g.lineWidth = 0.6; g.beginPath(); g.moveTo(x + 5.5, 122); g.lineTo(x + 5.5, 134); g.moveTo(x, 128); g.lineTo(x + 11, 128); g.stroke(); }
+    g.fillStyle = '#c85c34'; g.beginPath(); g.moveTo(70, 120); g.lineTo(110, 92); g.lineTo(150, 120); g.fill(); tiles(76, 96, 144, 120);
+    g.fillStyle = '#8a1430'; g.beginPath(); g.moveTo(84, 120); g.lineTo(110, 100); g.lineTo(136, 120); g.fill(); g.strokeStyle = '#f2ece2'; g.lineWidth = 1.5; g.beginPath(); g.moveTo(70, 120); g.lineTo(110, 92); g.lineTo(150, 120); g.stroke();
+    const glow = 0.85 + 0.15 * Math.sin(t * 2) + k * 0.3; g.fillStyle = `rgba(255,255,255,${Math.min(1, glow)})`; g.font = `italic 900 10px Georgia, serif`; g.fillText('O', 110, 109); g.font = `900 4.6px ${FONT}`; g.fillText('Hotel & Pub', 110, 116.5);
+    // flower barrels by the door, the flowers nodding
+    for (const x of [90, 132]) { g.fillStyle = '#6a4224'; rr(g, x - 7, 140, 14, 12, 3); g.fill(); g.fillStyle = '#3a2412'; g.fillRect(x - 7, 143, 14, 1.2); g.fillRect(x - 7, 148, 14, 1.2);
+      g.fillStyle = '#3e7a2a'; g.beginPath(); g.arc(x, 139, 7, Math.PI, 0); g.fill(); for (let i = 0; i < 7; i++) { g.fillStyle = ['#ff5fa8', '#e83e8c', '#fff'][i % 3]; g.beginPath(); g.arc(x - 6 + i * 2 + wob(t + i, 2, 0.6), 135 + (i % 2) * 2, 1.8, 0, 7); g.fill(); } }
+    // the car park, its yellow lines, a car; the red lamp post
+    g.fillStyle = '#9a9a96'; g.fillRect(0, 144, W, 10); g.fillStyle = '#55585e'; g.fillRect(0, 152, W, 48); g.strokeStyle = '#f2d23a'; g.lineWidth = 2; g.setLineDash([7, 5]); g.beginPath(); g.moveTo(0, 158); g.lineTo(W, 158); g.stroke(); g.setLineDash([]);
+    g.strokeStyle = 'rgba(255,255,255,0.75)'; g.lineWidth = 1.5; for (const x of [10, 70, 130]) { g.beginPath(); g.moveTo(x, 200); g.lineTo(x + 12, 166); g.stroke(); }
+    car(g, 46, 190, '#1c1f26'); g.fillStyle = '#c8202a'; g.fillRect(222, 96, 2.5, 58); g.fillStyle = '#222'; g.fillRect(219, 92, 9, 5);
+    // the roadside sign: maroon board, gold words, on black posts behind a hedge
+    g.fillStyle = '#1a1a1a'; g.fillRect(258, 96, 4, 64); g.fillRect(304, 96, 4, 64); g.fillStyle = '#1a1a1a'; rr(g, 252, 92, 62, 42, 3); g.fill(); g.fillStyle = '#7a1022'; rr(g, 255, 95, 56, 36, 2); g.fill();
+    g.strokeStyle = '#c9a24a'; g.lineWidth = 0.8; g.strokeRect(257.5, 97.5, 51, 31); g.fillStyle = '#e8c66a'; g.font = `italic 900 9px Georgia, serif`; g.fillText('Oysterfleet', 283, 107); g.font = `900 5px ${FONT}`; g.fillText('HOTEL PUB &', 283, 116); g.fillText('RESTAURANT', 283, 123);
+    g.fillStyle = '#3c7a2e'; for (let i = 0; i < 7; i++) { g.beginPath(); g.arc(240 + i * 12, 158 + (i % 2) * 2, 9, 0, 7); g.fill(); } g.fillStyle = '#7a2a3e'; g.beginPath(); g.arc(296, 160, 7, 0, 7); g.fill();
+    if (k > 0.1) { pint(g, 160, 120 - p * 34, 22); shout(g, 'CHEERS!', 160, 70 - p * 20, 18, '#ffd400'); }
   },
+  // LEWIS'S HOUSE from the front: the right-hand white end-of-terrace, a brown roof with two chimneys, white windows, the flat
+  // porch canopy, the white door with its fanlight and hanging baskets, the lawn, the red lattice-topped fence, the garage
   garden(g, W, H, { t, k, p }) {
-    sky(g, W, H, ['#4aa8f0', '#bfe6ff']); g.fillStyle = '#ffd84a'; g.beginPath(); g.arc(286, 26, 14, 0, 7); g.fill(); cloud(g, ((t * 7) % 380) - 60, 20, 18);
-    // the back of Lewis's house: brick, patio doors, a window up top
-    g.fillStyle = '#a5523a'; g.fillRect(14, 30, 150, 110); g.fillStyle = 'rgba(0,0,0,0.12)'; for (let y = 34; y < 140; y += 7) for (let x = 14 + (y / 7 % 2) * 7; x < 164; x += 14) g.fillRect(x, y, 13, 1.2);
-    g.fillStyle = '#4a2a22'; g.beginPath(); g.moveTo(6, 32); g.lineTo(89, 4); g.lineTo(172, 32); g.fill();
-    for (const x of [34, 112]) { g.fillStyle = '#fff'; g.fillRect(x - 2, 42, 30, 26); g.fillStyle = '#9fd4ff'; g.fillRect(x, 44, 26, 22); g.fillStyle = '#fff'; g.fillRect(x + 12, 44, 2, 22); }
-    g.fillStyle = '#fff'; g.fillRect(50, 82, 66, 58); g.fillStyle = '#9fd4ff'; g.fillRect(53, 85, 29, 55); g.fillRect(85, 85, 29, 55); g.fillStyle = 'rgba(255,255,255,0.5)'; g.beginPath(); g.moveTo(56, 136); g.lineTo(76, 88); g.lineTo(80, 88); g.lineTo(60, 136); g.fill();
-    g.fillStyle = '#c2b8a8'; g.fillRect(0, 140, 180, 14); g.fillStyle = 'rgba(0,0,0,0.1)'; for (let x = 0; x < 180; x += 20) g.fillRect(x, 140, 1.5, 14);
-    g.fillStyle = '#b07a46'; g.fillRect(164, 70, 156, 70); g.fillStyle = 'rgba(0,0,0,0.15)'; for (let x = 164; x < W; x += 13) g.fillRect(x, 70, 2, 70);
-    g.fillStyle = '#5aa036'; g.fillRect(0, 154, W, 46); g.fillRect(164, 140, 156, 14); g.fillStyle = 'rgba(255,255,255,0.1)'; for (let i = 0; i < 4; i++) g.fillRect(0, 158 + i * 11, W, 5);
-    // a barbecue smoking, a football, sunflowers
-    for (let i = 0; i < 4; i++) { const u = (t * 0.35 + i / 4) % 1; g.fillStyle = `rgba(240,240,240,${0.5 * (1 - u)})`; g.beginPath(); g.arc(216 + Math.sin(u * 6) * 5, 120 - u * 70, 5 + u * 10, 0, 7); g.fill(); }
-    g.strokeStyle = '#222'; g.lineWidth = 2.5; g.beginPath(); g.moveTo(208, 140); g.lineTo(202, 162); g.moveTo(224, 140); g.lineTo(230, 162); g.stroke(); g.fillStyle = '#1a1a1a'; g.beginPath(); g.arc(216, 128, 16, 0, Math.PI); g.fill(); g.fillStyle = '#ff6a1a'; g.beginPath(); g.ellipse(216, 128, 15, 3.5, 0, 0, 7); g.fill();
-    const bh = k > 0.05 ? Math.abs(Math.sin(p * Math.PI * 3)) * 50 * (1 - p) : Math.abs(Math.sin(t * 2.5)) * 4, bx = 268, by = 182 - bh; g.fillStyle = 'rgba(0,0,0,0.2)'; g.beginPath(); g.ellipse(bx, 190, 9, 2.5, 0, 0, 7); g.fill();
-    g.fillStyle = '#fff'; g.beginPath(); g.arc(bx, by, 9, 0, 7); g.fill(); g.fillStyle = '#111'; g.save(); g.translate(bx, by); g.rotate(t * 2 + p * 9); for (let i = 0; i < 5; i++) { g.rotate(Math.PI * 0.4); g.beginPath(); g.arc(6, 0, 2.4, 0, 7); g.fill(); } g.beginPath(); g.arc(0, 0, 3, 0, 7); g.fill(); g.restore();
-    for (const x of [176, 300]) { g.strokeStyle = '#3d7a1e'; g.lineWidth = 2.5; g.beginPath(); g.moveTo(x, 154); g.lineTo(x, 96); g.stroke(); g.fillStyle = '#ffcf1a'; for (let i = 0; i < 10; i++) { g.beginPath(); g.ellipse(x + Math.cos(i * 0.63 + t * 0.6) * 8, 92 + Math.sin(i * 0.63 + t * 0.6) * 8, 4.5, 2.2, i * 0.63 + t * 0.6, 0, 7); g.fill(); } g.fillStyle = '#6b3a12'; g.beginPath(); g.arc(x, 92, 4.5, 0, 7); g.fill(); }
-    g.fillStyle = '#ff7043'; rr(g, 60, 170, 46, 12, 6); g.fill(); g.fillStyle = '#fff'; g.fillRect(66, 172, 34, 2);
+    sky(g, W, H, ['#4f86d8', '#9cc6ef', '#e6eef8']); cloud(g, ((t * 6) % 400) - 60, 26, 20); cloud(g, ((t * 4 + 210) % 400) - 60, 16, 14);
+    const win = (x, y, w, h) => { g.fillStyle = '#ffffff'; g.fillRect(x - 2, y - 2, w + 4, h + 4); g.fillStyle = '#9ab7cc'; g.fillRect(x, y, w, h); g.fillStyle = '#f2efe8'; g.fillRect(x + 1, y + 1, w * 0.3, h - 2); g.fillRect(x + w * 0.7 - 1, y + 1, w * 0.3, h - 2); g.fillStyle = '#ffffff'; g.fillRect(x + w / 2 - 0.8, y, 1.6, h); g.fillRect(x, y + h * 0.3, w, 1.4); };
+    // the neighbours' brick end on the far left
+    g.fillStyle = '#a8553c'; g.fillRect(0, 70, 22, 88); g.fillStyle = 'rgba(0,0,0,0.12)'; for (let y = 74; y < 158; y += 5) g.fillRect(0, y, 22, 1); g.fillStyle = '#5a3a2e'; g.beginPath(); g.moveTo(0, 60); g.lineTo(26, 60); g.lineTo(26, 70); g.lineTo(0, 70); g.fill();
+    // the roof and its two chimneys (smoke drifting off one)
+    for (let i = 0; i < 3; i++) { const u = (t * 0.25 + i / 3) % 1; g.fillStyle = `rgba(235,235,240,${0.45 * (1 - u)})`; g.beginPath(); g.arc(188 + u * 16, 16 - u * 14, 3 + u * 6, 0, 7); g.fill(); }
+    g.fillStyle = '#9a4a30'; g.fillRect(60, 22, 12, 22); g.fillRect(182, 18, 12, 24); g.fillStyle = '#6a3020'; g.fillRect(58, 20, 16, 4); g.fillRect(180, 16, 16, 4);
+    g.fillStyle = '#6e4a36'; g.beginPath(); g.moveTo(16, 70); g.lineTo(52, 36); g.lineTo(224, 36); g.lineTo(256, 70); g.fill(); g.save(); g.clip(); g.fillStyle = 'rgba(0,0,0,0.13)'; for (let y = 40; y < 70; y += 4) g.fillRect(16, y, 240, 1.2); g.restore();
+    // the white walls: the house on the left, Lewis's on the right, a drainpipe between
+    g.fillStyle = '#f3f2ee'; g.fillRect(22, 68, 230, 92); g.fillStyle = '#e2e0da'; g.fillRect(232, 68, 20, 92); g.fillStyle = '#cfcac0'; g.fillRect(132, 68, 2.5, 92);
+    win(36, 80, 26, 18); win(92, 80, 18, 18); win(150, 80, 24, 18); win(206, 80, 14, 18);
+    win(36, 122, 26, 24); win(92, 122, 30, 24);
+    // the flat porch canopy over both doors
+    g.fillStyle = '#7a6a5a'; g.fillRect(66, 112, 150, 4); g.fillStyle = '#5a4a3c'; g.fillRect(66, 116, 150, 1.5);
+    // Lewis's white door, its fanlight, a hanging basket each side (they sway)
+    const open = k > 0.05 ? Math.sin(p * Math.PI) : 0;
+    g.fillStyle = '#e8e4dc'; g.fillRect(174, 118, 22, 42); g.fillStyle = '#3a3026'; g.fillRect(176, 126, 18, 34);
+    g.fillStyle = '#ffffff'; g.fillRect(176, 126, 18 * (1 - open * 0.8), 34); g.strokeStyle = '#d8d4cc'; g.lineWidth = 1; g.strokeRect(176, 126, 18 * (1 - open * 0.8), 34);
+    g.fillStyle = '#ffffff'; g.beginPath(); g.arc(185, 126, 8, Math.PI, 0); g.fill(); g.fillStyle = '#9ab7cc'; g.beginPath(); g.arc(185, 126, 6, Math.PI, 0); g.fill(); g.strokeStyle = '#fff'; g.lineWidth = 0.8; for (let i = 1; i < 4; i++) { const a = Math.PI + i * Math.PI / 4; g.beginPath(); g.moveTo(185, 126); g.lineTo(185 + Math.cos(a) * 6, 126 + Math.sin(a) * 6); g.stroke(); }
+    g.fillStyle = '#c8a050'; g.beginPath(); g.arc(191, 144, 1, 0, 7); g.fill();
+    for (const x of [166, 204]) { const sw = wob(t + x, 1.6, 1.2); g.strokeStyle = '#333'; g.lineWidth = 0.7; g.beginPath(); g.moveTo(x, 117); g.lineTo(x + sw, 124); g.stroke();
+      g.fillStyle = '#3e7a2a'; g.beginPath(); g.arc(x + sw, 127, 5, 0, Math.PI); g.fill(); g.beginPath(); g.arc(x + sw, 126, 4.5, Math.PI, 0); g.fill(); for (let i = 0; i < 5; i++) { g.fillStyle = ['#ff8a3d', '#ffd84a', '#ff5fa8'][i % 3]; g.beginPath(); g.arc(x + sw - 4 + i * 2, 124 + (i % 2) * 3, 1.4, 0, 7); g.fill(); } }
+    // the bin store and the side fence, the garage on the right, the paving
+    g.fillStyle = '#ffffff'; g.fillRect(252, 112, 14, 48); g.fillStyle = '#7a5a3e'; g.fillRect(266, 104, 14, 56); g.fillStyle = 'rgba(0,0,0,0.18)'; for (let x = 268; x < 280; x += 3) g.fillRect(x, 104, 0.8, 56);
+    g.fillStyle = '#9a5038'; g.fillRect(282, 92, 40, 70); g.fillStyle = 'rgba(0,0,0,0.12)'; for (let y = 96; y < 162; y += 4) g.fillRect(282, y, 40, 1); g.fillStyle = '#7a3a28'; g.fillRect(280, 88, 42, 5);
+    g.fillStyle = '#b8a48a'; g.beginPath(); g.moveTo(262, 160); g.lineTo(W, 160); g.lineTo(W, H); g.lineTo(262, H); g.fill(); g.strokeStyle = 'rgba(0,0,0,0.12)'; g.lineWidth = 0.8; for (let y = 166; y < H; y += 6) { g.beginPath(); g.moveTo(264 + (y - 160) * 0.3, y); g.lineTo(W, y); g.stroke(); }
+    // the lawn, the path to the door
+    g.fillStyle = '#5c9a3a'; g.fillRect(0, 158, 266, 42); g.fillStyle = 'rgba(255,255,255,0.08)'; for (let i = 0; i < 4; i++) g.fillRect(0, 162 + i * 9, 268, 4);
+    g.fillStyle = '#b0a898'; g.beginPath(); g.moveTo(176, 160); g.lineTo(196, 160); g.lineTo(226, 182); g.lineTo(200, 182); g.fill();
+    // a football on the lawn (it's kicked when you tap)
+    const bh = k > 0.05 ? Math.abs(Math.sin(p * Math.PI * 3)) * 36 * (1 - p) : Math.abs(Math.sin(t * 2.5)) * 3, bx = 120 + (k > 0.05 ? p * 40 : 0), by = 168 - bh;
+    g.fillStyle = '#fff'; g.beginPath(); g.arc(bx, by, 5, 0, 7); g.fill(); g.fillStyle = '#111'; g.beginPath(); g.arc(bx, by, 1.6, 0, 7); g.fill();
+    // the red lattice-topped fence along the front
+    g.fillStyle = '#8a3a2a'; g.fillRect(0, 178, 232, 22); g.strokeStyle = 'rgba(0,0,0,0.25)'; g.lineWidth = 0.8; for (let x = 0; x < 232; x += 4) { g.beginPath(); g.moveTo(x, 186); g.lineTo(x, 200); g.stroke(); }
+    g.save(); g.beginPath(); g.rect(0, 176, 232, 12); g.clip(); g.strokeStyle = '#b05a44'; g.lineWidth = 1.1; for (let x = -10; x < 240; x += 6) { g.beginPath(); g.moveTo(x, 186); g.lineTo(x + 8, 178); g.moveTo(x, 178); g.lineTo(x + 8, 186); g.stroke(); } g.restore();
+    g.fillStyle = '#6a2a1e'; g.fillRect(0, 176, 232, 2.5); g.fillRect(0, 185.5, 232, 1.5); for (const x of [0, 76, 152, 228]) { g.fillStyle = '#d8d4cc'; g.fillRect(x, 174, 5, 26); }
+    if (k > 0.2) shout(g, 'ALRIGHT!', 186, 96, 16, '#ffd400');
   },
+  // LIDL: the white-grey clad box with its flat canopy, the glass corner front, the logo on its pylons, the car park
   shop(g, W, H, { t, k, p }) {
-    sky(g, W, H, ['#8fc8ff', '#d8eeff']); cloud(g, ((t * 6 + 100) % 380) - 60, 18, 16);
-    g.fillStyle = '#e6e8ec'; g.fillRect(10, 40, 300, 110); g.fillStyle = '#1e4ea8'; g.fillRect(10, 30, 300, 26); g.fillStyle = '#ffd400'; g.fillRect(10, 56, 300, 4);
-    // the sign: a blue square, a yellow ring, the name
-    g.fillStyle = '#1e4ea8'; rr(g, 136, 6, 48, 48, 4); g.fill(); g.strokeStyle = '#fff'; g.lineWidth = 2; g.stroke(); g.fillStyle = '#ffd400'; g.beginPath(); g.arc(160, 30, 19, 0, 7); g.fill(); g.strokeStyle = '#e53935'; g.lineWidth = 2.5; g.beginPath(); g.arc(160, 30, 17, 0, 7); g.stroke();
-    g.fillStyle = '#1e4ea8'; g.font = `900 12px ${FONT}`; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText('LIDL', 160, 31);
-    // the glass front: shelves inside, the sliding doors
-    g.fillStyle = '#bcdcf0'; g.fillRect(20, 66, 280, 82); const pc = ['#e53935', '#43a047', '#fb8c00', '#1e88e5', '#8e24aa', '#fdd835'];
-    for (let r = 0; r < 3; r++) for (let i = 0; i < 24; i++) { if (i > 9 && i < 14) continue; g.fillStyle = pc[(i + r * 2) % 6]; g.globalAlpha = 0.55; g.fillRect(24 + i * 11.5, 78 + r * 20, 9, 10); } g.globalAlpha = 1;
-    g.fillStyle = 'rgba(255,255,255,0.35)'; for (let x = 20; x < 300; x += 46) { g.beginPath(); g.moveTo(x, 148); g.lineTo(x + 20, 66); g.lineTo(x + 28, 66); g.lineTo(x + 8, 148); g.fill(); }
-    const open = k > 0.05 ? Math.sin(p * Math.PI) * 18 : 0; g.fillStyle = 'rgba(120,170,200,0.75)'; g.fillRect(140 - open, 92, 20, 56); g.fillRect(160 + open, 92, 20, 56); g.strokeStyle = '#6a7a8a'; g.lineWidth = 2; g.strokeRect(140 - open, 92, 20, 56); g.strokeRect(160 + open, 92, 20, 56);
-    g.strokeStyle = '#888'; g.lineWidth = 2; for (let x = 10; x <= 310; x += 60) { g.beginPath(); g.moveTo(x, 40); g.lineTo(x, 150); g.stroke(); }
-    // the car park and a trolley rolling off
-    g.fillStyle = '#55595f'; g.fillRect(0, 150, W, 50); g.strokeStyle = '#f2f2f2'; g.lineWidth = 2; for (let i = 0; i < 8; i++) { g.beginPath(); g.moveTo(i * 44 + 10, 200); g.lineTo(i * 44 + 20, 156); g.stroke(); }
-    car(g, 64, 186, '#2e7d32'); g.fillStyle = '#c62828'; g.fillRect(242, 140, 50, 10); for (let i = 0; i < 4; i++) { g.strokeStyle = '#9aa2ac'; g.lineWidth = 1.5; g.strokeRect(246 + i * 10, 130, 14, 12); }
-    const tx = 210 + (k > 0.05 ? p * 70 : wob(t, 1, 3)); g.strokeStyle = '#8a929c'; g.lineWidth = 1.8; g.beginPath(); g.moveTo(tx, 172); g.lineTo(tx + 24, 172); g.lineTo(tx + 20, 186); g.lineTo(tx + 4, 186); g.closePath(); g.stroke(); g.beginPath(); g.moveTo(tx, 172); g.lineTo(tx - 6, 166); g.stroke(); g.fillStyle = '#222'; for (const d of [6, 20]) { g.beginPath(); g.arc(tx + d, 190, 2.5, 0, 7); g.fill(); }
-    g.fillStyle = '#39ff14'; rr(g, tx + 4, 164, 6, 9, 1); g.fill(); g.fillStyle = '#d9a35a'; g.beginPath(); g.ellipse(tx + 16, 169, 6, 3, 0, 0, 7); g.fill();
+    sky(g, W, H, ['#2f7fe0', '#7cb8f2', '#cfe6fb']); cloud(g, ((t * 6 + 40) % 400) - 60, 30, 24); cloud(g, ((t * 4 + 240) % 400) - 60, 18, 16);
+    g.fillStyle = '#3c6e3a'; for (let i = 0; i < 6; i++) { g.beginPath(); g.arc(8 + i * 14, 98 + (i % 2) * 3, 10, 0, 7); g.fill(); g.beginPath(); g.arc(300 + (i % 3) * 10, 96 + (i % 2) * 3, 9, 0, 7); g.fill(); }
+    // the box: grey cladding panels, a flat roof, the canopy over the front
+    g.fillStyle = '#d6d9de'; g.beginPath(); g.moveTo(30, 76); g.lineTo(196, 66); g.lineTo(306, 74); g.lineTo(306, 150); g.lineTo(30, 150); g.fill();
+    g.strokeStyle = 'rgba(80,90,105,0.25)'; g.lineWidth = 0.8; for (let y = 86; y < 150; y += 12) { g.beginPath(); g.moveTo(30, y); g.lineTo(306, y); g.stroke(); } for (let x = 52; x < 306; x += 26) { g.beginPath(); g.moveTo(x, 70); g.lineTo(x, 150); g.stroke(); }
+    g.fillStyle = '#eef0f3'; g.fillRect(30, 76, 166, 5); g.fillStyle = '#c4c8ce'; g.beginPath(); g.moveTo(150, 82); g.lineTo(312, 82); g.lineTo(312, 92); g.lineTo(150, 92); g.fill(); g.fillStyle = '#9aa0a8'; g.fillRect(150, 92, 162, 2);
+    // the glass front, its mullions, people inside; the sliding doors (they open when you tap)
+    const gl = g.createLinearGradient(0, 94, 0, 150); gl.addColorStop(0, '#3a4a5c'); gl.addColorStop(1, '#22303e'); g.fillStyle = gl; g.fillRect(156, 94, 150, 56);
+    g.fillStyle = 'rgba(255,240,200,0.25)'; g.fillRect(156, 94, 150, 10); for (let i = 0; i < 5; i++) { g.fillStyle = ['#c62828', '#1e88e5', '#fdd835', '#43a047', '#8e24aa'][i]; g.fillRect(170 + i * 26 + wob(t + i, 0.8, 4), 120, 6, 18); g.fillStyle = '#e0b89a'; g.beginPath(); g.arc(173 + i * 26 + wob(t + i, 0.8, 4), 116, 3, 0, 7); g.fill(); }
+    g.fillStyle = '#c4c8ce'; for (let x = 156; x <= 306; x += 15) g.fillRect(x - 1, 94, 2, 56);
+    const open = k > 0.05 ? Math.sin(p * Math.PI) * 10 : 0; g.fillStyle = 'rgba(150,190,220,0.55)'; g.fillRect(216 - open, 112, 15, 38); g.fillRect(231 + open, 112, 15, 38); g.strokeStyle = '#9aa0a8'; g.lineWidth = 1.2; g.strokeRect(216 - open, 112, 15, 38); g.strokeRect(231 + open, 112, 15, 38);
+    g.fillStyle = '#2a2a2a'; g.fillRect(98, 116, 22, 8); g.fillStyle = '#1e4ea8'; g.fillRect(132, 112, 10, 10); g.fillStyle = '#ffd400'; g.beginPath(); g.arc(137, 117, 4, 0, 7); g.fill();
+    // the logo on its pylons: a blue square, the yellow circle with a red ring, LIDL in blue
+    const logo = (x, y, s) => { g.fillStyle = '#9aa0a8'; g.fillRect(x - 1.5, y + s / 2, 3, 30); g.fillStyle = '#1e4ea8'; g.fillRect(x - s / 2, y - s / 2, s, s); g.strokeStyle = '#fff'; g.lineWidth = 1.2; g.strokeRect(x - s / 2, y - s / 2, s, s);
+      g.fillStyle = '#ffd400'; g.beginPath(); g.arc(x, y, s * 0.4, 0, 7); g.fill(); g.strokeStyle = '#e53935'; g.lineWidth = s * 0.05; g.beginPath(); g.arc(x, y, s * 0.36, 0, 7); g.stroke();
+      g.fillStyle = '#1e4ea8'; g.font = `900 ${s * 0.26}px ${FONT}`; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText('LIDL', x, y + s * 0.02); g.fillStyle = '#e53935'; g.fillRect(x - s * 0.1, y - s * 0.13, s * 0.03, s * 0.03); };
+    logo(118, 48 + wob(t, 1, 0.3), 28); logo(250, 48, 26);
+    // the trolley bay and its railings
+    // the car park: dark tarmac, a yellow hatched bay, white lines, cars, a lamp post
+    g.fillStyle = '#4a4e55'; g.fillRect(0, 150, W, 50); g.fillStyle = '#5a5e66'; g.fillRect(0, 150, W, 6);
+    g.strokeStyle = '#8a929c'; g.lineWidth = 1.2; for (let x = 130; x < 300; x += 9) { g.beginPath(); g.moveTo(x, 146); g.lineTo(x, 158); g.stroke(); } g.beginPath(); g.moveTo(130, 148); g.lineTo(300, 148); g.stroke();
+    g.strokeStyle = '#f2d23a'; g.lineWidth = 1.6; g.beginPath(); g.moveTo(60, 200); g.lineTo(100, 166); g.lineTo(190, 166); g.lineTo(170, 200); g.stroke(); for (let i = 0; i < 6; i++) { g.beginPath(); g.moveTo(104 + i * 14, 166); g.lineTo(92 + i * 14, 178); g.stroke(); }
+    g.strokeStyle = 'rgba(255,255,255,0.8)'; g.lineWidth = 1.5; for (const x of [210, 250, 290]) { g.beginPath(); g.moveTo(x, 200); g.lineTo(x - 14, 166); g.stroke(); }
+    car(g, 36, 190, '#b8bcc4'); car(g, 286, 188, '#f2f2f2', 0.85); g.fillStyle = '#7a8088'; g.fillRect(14, 60, 2.5, 120); g.fillRect(10, 58, 12, 3);
+    // a trolley rolling off (further when you tap)
+    const tx = 214 + (k > 0.05 ? p * 60 : wob(t, 1, 3)); g.strokeStyle = '#8a929c'; g.lineWidth = 1.6; g.beginPath(); g.moveTo(tx, 172); g.lineTo(tx + 22, 172); g.lineTo(tx + 18, 184); g.lineTo(tx + 4, 184); g.closePath(); g.stroke(); g.beginPath(); g.moveTo(tx, 172); g.lineTo(tx - 6, 166); g.stroke();
+    g.fillStyle = '#222'; for (const d of [6, 18]) { g.beginPath(); g.arc(tx + d, 188, 2.2, 0, 7); g.fill(); } g.fillStyle = '#39ff14'; rr(g, tx + 4, 164, 6, 9, 1); g.fill(); g.fillStyle = '#d9a35a'; g.beginPath(); g.ellipse(tx + 15, 169, 6, 3, 0, 0, 7); g.fill();
   },
   restaurant(g, W, H, { t, k, p }) {
     sky(g, W, H, ['#0a0f30', '#1e1a50']); g.fillStyle = '#fff6c8'; g.beginPath(); g.arc(282, 22, 11, 0, 7); g.fill(); g.fillStyle = '#0e1238'; g.beginPath(); g.arc(287, 19, 9, 0, 7); g.fill();
@@ -809,7 +868,7 @@ const PLACE_ART = {
     g.fillStyle = '#d8c8a8'; g.fillRect(14, 40, 292, 8);
     // the red awning and the name
     g.fillStyle = '#8a0f1e'; g.fillRect(40, 58, 240, 16); for (let i = 0; i < 12; i++) { g.fillStyle = i % 2 ? '#8a0f1e' : '#b0182c'; g.beginPath(); g.moveTo(40 + i * 20, 74); g.lineTo(60 + i * 20, 74); g.arc(50 + i * 20, 74, 10, 0, Math.PI); g.fill(); }
-    g.fillStyle = '#f5e6b0'; g.font = `900 11px ${FONT}`; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText('LA GRANDE PORTION', 160, 66);
+    g.fillStyle = '#e8c66a'; g.font = 'italic 900 12px Georgia, serif'; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText('La Grande Portion', 160, 66);
     for (const x of [44, 104, 196, 256]) { g.fillStyle = '#c9a24a'; rr(g, x - 2, 92, 24, 46, 12); g.fill(); const gr = g.createLinearGradient(0, 94, 0, 138); gr.addColorStop(0, '#ffcf7a'); gr.addColorStop(1, '#ff8a3d'); g.fillStyle = gr; rr(g, x, 94, 20, 42, 10); g.fill(); g.fillStyle = '#fff6c8'; g.beginPath(); g.ellipse(x + 10, 124, 2, 3.5 + Math.sin(t * 12 + x) * 0.6, 0, 0, 7); g.fill(); }
     g.fillStyle = '#3a0a10'; rr(g, 142, 96, 36, 70, 18); g.fill(); g.fillStyle = '#ffcf7a'; rr(g, 146, 100, 28, 30, 14); g.fill(); g.fillStyle = '#d4af37'; g.beginPath(); g.arc(170, 134, 1.6, 0, 7); g.fill();
     for (const x of [124, 196]) { g.fillStyle = '#6a3a1e'; g.fillRect(x - 7, 152, 14, 14); g.fillStyle = '#2e6b2e'; g.beginPath(); g.moveTo(x, 104); g.lineTo(x + 10, 152); g.lineTo(x - 10, 152); g.fill(); g.fillStyle = 'rgba(255,255,255,0.2)'; g.beginPath(); g.moveTo(x, 106); g.lineTo(x - 4, 150); g.lineTo(x - 9, 150); g.fill(); }

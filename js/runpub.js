@@ -17,6 +17,22 @@ import { giveStyle, setClip, clearClip } from './punteranims.js';
 const DOOR = { x: 4.45, z: -12.95 };
 const STAFF_SPOTS = { aidan: [3.45, -8.0, -Math.PI / 2], connor: [3.45, -4.9, -Math.PI / 2], chloe: [4.1, -2.7, -Math.PI / 2], ben: [-13.2, -7.4, -Math.PI / 2] };
 const RONNIE_SPOT = { x: 3.6, z: -6.45 };
+// where a player starts the shift: behind the bar facing the punters, player i of up to 12 (the row along the counter
+// first, by the GUINNESS tap; never on Aidan, Connor or Chloe, never in the counters), the rest further back along the
+// staff side. Used for every start: solo, a room, the warm-up, a restart (respawnPlayer in main.js)
+export function barStart(room, i = 0) {
+  const out = [], nav = room.nav, blk = (room.blockers || []).filter(b => (b.y1 ?? 1) > 0.3);
+  for (const x of [3.65, 4.35, 5.05]) for (let z = -7.9; z <= -1.5; z += 0.7) {
+    if (Object.values(STAFF_SPOTS).some(s => Math.hypot(s[0] - x, s[1] - z) < 0.7)) continue;
+    if (nav) { const k = nav.idx(x, z); if (k < 0 || !nav.free[k]) continue; }
+    if (blk.some(b => x > b.x0 - 0.25 && x < b.x1 + 0.25 && z > b.z0 - 0.25 && z < b.z1 + 0.25)) continue;
+    out.push({ x, z, yaw: Math.PI / 2, d: Math.hypot(x - RONNIE_SPOT.x, z - RONNIE_SPOT.z) + (x - 3.65) * 1.5 });
+  }
+  out.sort((a, b) => a.d - b.d);
+  return out.length ? out[i % out.length] : { x: RONNIE_SPOT.x, z: RONNIE_SPOT.z, yaw: Math.PI / 2 };
+}
+// how many are already in when the shift starts (punters, not counting trouble): a few, busy, rammed
+const CROWD0 = { 1: 3, 2: 10, 3: 16 };
 // what people order: where it comes from (the station), what counts, and what it costs
 const ORDERS = {
   guinness: { name: 'GUINNESS', icon: '🍺', guin: true, price: 5.8, booze: true, lines: ['Pint of the black stuff.', 'A GUINNESS, please. Let it settle.', 'Stout, landlord. Proper pour.'], ok: (it) => it.type === 'pint', from: 'glasses', make: 'tap', vessel: 'glass', how: 'pint glass → hold it under the GUINNESS tap' },
@@ -160,8 +176,7 @@ export class RunPub {
     }
     // Tommy's a regular, at the bar
     const tb = (room.barSpots || [])[3]; if (tb && g.tommy) { g.tommy.rag.placeAt(tb.x, tb.z, tb.yaw); g.tommy.faceYaw = tb.yaw; g.tommy.attacks = false; g.tommy.directed = false; this.barTaken.set(tb, g.tommy); }
-    // Ronnie behind the bar, facing the punters
-    const P = g.player; P.rig.position.set(RONNIE_SPOT.x, 0, RONNIE_SPOT.z); P.rig.rotation.y = Math.PI / 2; if (P.flatMode) { P.flatYaw = 0; P.flatPitch = -0.18; }
+    // (you're put behind the bar by respawnPlayer in main.js: barStart)
     // it's a shift, not a feed: no food about, only the drinks, glasses, mugs and cups for the punters
     const its = g.items; its.drinksOnly = true; its.minFood = 0; its.respawnQueue.length = 0;
     for (const it of its.items.slice()) if (!it.dead && !it.def.drink && !it.def.prop) its.remove(it);
@@ -169,7 +184,24 @@ export class RunPub {
     this.tipJar = new TipJar(this);
     this.buildOrdersUI();
     this.jobs = new PubJobs(this);
+    this.fill();
     g.showBanner('RUN THE PUB', this.diff.name + ' · SERVE THE PUNTERS');
+  }
+  // the pub's already going when you start: that night's crowd sat at the tables, propped up at the bar and stood
+  // about, part-way through their evening; their first orders come spread over the first minute or so, not all at once
+  fill() {
+    const np = this.np(), n = (CROWD0[this.d.rpDiff] || CROWD0[2]) + (this.d.rpDiff > 1 ? 2 * (np - 1) : 0);
+    this.crowd0 = n;
+    if (n >= 8) this.arriveFamily(true);
+    for (let k = 0; this.punters.length < n && k < 60; k++) { if (Math.random() < 0.65) this.arrive('old', undefined, true); else this.arrive('lad', undefined, true); }
+    const thirsty = this.punters.filter(c => c.rp.kind !== 'kid').sort(() => Math.random() - 0.5), span = 20 + 3 * n;
+    thirsty.forEach((c, j) => { c.rp.thirst = 2 + span * j / thirsty.length + Math.random() * 2; });
+  }
+  // put someone straight at their place (no walking in), mid-evening: been here a while, maybe a pint in already
+  placeNow(c) {
+    const rp = c.rp, h = rp.home; c.rag.placeAt(h.x, h.z, h.yaw); rp.t = Math.random() * 60;
+    if (rp.maxDrinks > 1 && Math.random() < 0.6) { rp.drinks = 1; c.prop = makeProp('pint', c.rag.height / 1.68); this.g.scene.add(c.prop); (this.added || (this.added = [])).push(c.prop); }
+    this.settleHome(c);
   }
 
   // how many of you are running the pub (multiplayer: busier, less patient punters, more going on)
@@ -233,7 +265,7 @@ export class RunPub {
     }
     this.bar.update(dt); this.guide(); this.drawOrders(dt);
     // new punters: fill up to 6 early on, then keep it busy (up to 10)
-    const np = this.np(), elapsed = 360 - (this.d.timeLeft || 0), cap = Math.min(10 + 4 * (np - 1), 4 + Math.floor(elapsed / 30) + 2 * (np - 1));
+    const np = this.np(), elapsed = 360 - (this.d.timeLeft || 0), cap = Math.max(this.crowd0 || 0, Math.min(10 + 4 * (np - 1), 4 + Math.floor(elapsed / 30) + 2 * (np - 1)));      // (never emptier than it opened)
     if ((this.spawnT -= dt) <= 0) {
       this.spawnT = (5 + Math.random() * 7) / Math.pow(np, 0.7) * this.diff.spawn;
       const n = this.punters.filter(p => p.rp.kind !== 'hool').length;
@@ -255,20 +287,23 @@ export class RunPub {
     this.rating = THREE.MathUtils.clamp(this.rating, 0, 5);
   }
 
-  arrive(kind, extra) {
-    const c = this.add(kind, extra), home = this.pickHome(c, kind);
+  arrive(kind, extra, now) {
+    const c = this.add(kind, extra), home = this.pickHome(c, kind, now);
     c.rp.home = home; c.rp.thirst = 4 + Math.random() * 14;
+    if (now) { this.placeNow(c); return c; }
     c.rp.enterT = 1.2 + Math.random() * 0.8; setClip(c, Math.random() < 0.3 ? 's_wave_hi' : 's_enter');      // (in through the door: a look round the place first, or a wave to someone they know)
     if (Math.random() < 0.5) setTimeout(() => c.say('greet', 2), 800);
     return c;
   }
-  pickHome(c, kind) {
-    if (kind === 'old' && Math.random() < 0.45) { const b = this.freeBarSpot(DOOR); if (b) { this.barTaken.set(b, c); return { x: b.x, z: b.z, yaw: b.yaw, bar: b }; } }
+  pickHome(c, kind, now) {
+    if (kind === 'old' && Math.random() < (now ? 0.35 : 0.45)) { const b = this.freeBarSpot(DOOR); if (b) { this.barTaken.set(b, c); return { x: b.x, z: b.z, yaw: b.yaw, bar: b }; } }
     const seat = this.freeSeat(([x, z]) => x > -9.6 && z < 7.8 && z > -8.8);          // a table in the pub
     if (seat) { this.seatTaken.add(seat); c.rp.seat = seat; return { x: seat[0], z: seat[1], yaw: seat[2] + Math.PI, seat: true }; }
-    const s = this.g.room.tommySpots[Math.floor(Math.random() * this.g.room.tommySpots.length)]; return { x: s.x, z: s.y, yaw: Math.random() * 6.28 };
+    // stood about: (already in) somewhere in the pub nobody else is stood
+    const all = this.g.room.tommySpots, free = now ? all.filter(s => s.x > -9.6 && s.x < 2 && s.y < 7.8 && s.y > -8.8 && !this.punters.some(p => p !== c && p.rp.home && Math.hypot(p.rp.home.x - s.x, p.rp.home.z - s.y) < 0.9)) : all;
+    const s = R(free.length ? free : all); return { x: s.x, z: s.y, yaw: Math.random() * 6.28 };
   }
-  arriveFamily() {
+  arriveFamily(now) {
     // a table in the restaurant with enough chairs round it
     const chairs = (this.g.room.chairsAt || []).filter(s => s[0] < -14.5 && !this.seatTaken.has(s));
     if (!chairs.length) return this.arrive('old');
@@ -276,8 +311,9 @@ export class RunPub {
     const kinds = ['dad', 'mum', 'kid', 'kid'].slice(0, Math.max(2, group.length));
     const fam = [];
     kinds.forEach((k, i) => { const seat = group[i % group.length]; const c = this.add(k); c.rp.phase = 'queue'; this.seatTaken.add(seat); c.rp.seat = seat; c.rp.home = { x: seat[0], z: seat[1], yaw: seat[2] + Math.PI, seat: true }; c.rp.thirst = k === 'kid' ? 1e9 : 12 + Math.random() * 20; c.rp.family = fam; fam.push(c);
+      if (now) { this.placeNow(c); return; }
       setTimeout(() => { if (!c.disposed) { c.rp.phase = 'enter'; c.goTo(c.rp.home.x, c.rp.home.z, k === 'kid' ? 1.5 : 1.2); } }, 300 + i * 700); });
-    fam[0] && setTimeout(() => fam[0].say('greet', 3), 500);
+    if (!now) fam[0] && setTimeout(() => fam[0].say('greet', 3), 500);
   }
   arriveLads() { const a = this.arrive('lad'); setTimeout(() => this.arrive('lad'), 900); return a; }
 

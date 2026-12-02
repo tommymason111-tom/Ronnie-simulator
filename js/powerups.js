@@ -110,7 +110,7 @@ export class PowerUps {
   reelEnd(land) { const r = this.reel; if (!r) return; this.reel = null; if (land && !r.done) this.land(r.o); if (this.rEl) this.rEl.hidden = true; }
   land(o) {
     const P = POWERUPS[o.k];
-    this.sfx('powerup', null, 1); if (!o.dev) track('powers');
+    this.sfx('powerup', null, 1, 'pu_' + o.k); if (!o.dev) track('powers');
     const at = this.player.head.clone().addScaledVector(this.player.fwd, 0.8 * this.player.scale);
     juice.pop(at, 'powerup', [POWERUPS[o.k].col, 0xffffff, 0xffd400], 26);
     this.words.show(`${P.icon} ${P.name}!`, at.clone().add({ x: 0, y: 0.12, z: 0 }), P.css, 0.13 * this.player.scale, 1.6);

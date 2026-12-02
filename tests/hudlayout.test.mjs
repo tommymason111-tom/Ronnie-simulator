@@ -17,7 +17,7 @@ const CENTRE = () => { const W = innerWidth, H = innerHeight, bx = [W * 0.3, H *
     const cs = getComputedStyle(el), text = [...el.childNodes].some(n => n.nodeType === 3 && n.textContent.trim()), paint = text || /IMG|BUTTON|SVG|INPUT/.test(el.tagName) || cs.backgroundImage !== 'none' || !/rgba\(0, 0, 0, 0\)|transparent/.test(cs.backgroundColor) || parseFloat(cs.borderTopWidth) > 0;
     if (paint) out.push((el.id ? '#' + el.id : el.tagName.toLowerCase() + '.' + String(el.className).split(' ')[0]) + ' ' + [r.left, r.top, r.right, r.bottom].map(Math.round).join(',')); }
   return out.slice(0, 6); };
-const LIST = (process.env.MODES || 'garden/boss,pub/everyone,pub/runpub,pub/imposter,shop/snd').split(',');
+const LIST = (process.env.MODES || 'garden/boss,pub/everyone,pub/runpub,pub/imposter,shop/snd,pub/chonkoffr').split(',');
 const VIEWS = (process.env.VIEWS || '390x844,844x390').split(',').map(v => v.split('x').map(Number));
 export default async function () {
   const C = checker('hudlayout'), host = await startRoomHost(), b = await launch();
@@ -35,6 +35,7 @@ export default async function () {
         await ev(() => { const n = document.querySelector('.screen.on[data-s="mode"] .bigbtn'); n && n.click(); }); await sleep(600);
         await ev(() => document.getElementById('go').click());
         await p.waitForFunction(() => { const st = document.getElementById('start'), g = window.RS && document.body.classList.contains('ready') && st && st.classList.contains('gone'); if (g) { const bt = document.querySelector('#play-flat'); if (bt && bt.offsetParent) bt.click(); } return g && !RS.player.menuLock; }, null, { timeout: 240000, polling: 700 });
+        if (/^chonkoff/.test(mode)) await ev((m) => RS.newGame(m), mode);      // (the eat-off's variants are behind its card's STEP 2: straight into the ranked one)
         if (mode === 'boss') await p.waitForFunction(() => document.querySelector('#boss-hud.on') && !document.body.classList.contains('boss-cine'), null, { timeout: 120000 }).catch(() => {});
         await sleep(+(process.env.WAITS || 6000));
         // a chat line or two, so the log shows

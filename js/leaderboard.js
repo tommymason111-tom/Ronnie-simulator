@@ -38,7 +38,7 @@ export function openBoards(first = 'eatoff') {
 #lb-modal .row .nm { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; } #lb-modal .row .sc { color: #39ff14; font-weight: 900; }
 #lb-modal .msg { text-align: center; color: #c9d3ff; font: 700 14px Arial, sans-serif; padding: 24px 10px; } #lb-modal .you { text-align: center; color: #39ff14; font: 800 13px Arial, sans-serif; padding: 4px; min-height: 1.2em; }
 #lb-modal .close { margin: 8px 10px 12px; font: 900 16px "Arial Black", Arial, sans-serif; padding: 12px; border-radius: 14px; border: 3px solid #fff; background: #2a3db0; color: #fff; cursor: pointer; }
-</style><div class="box"><h2>🏆 LEADERBOARDS</h2><div class="tabs">${Object.entries(LB_NAMES).map(([k, [i, n]]) => `<button type="button" data-b="${k}">${i} ${n}</button>`).join('')}</div><div class="list"></div><div class="you"></div><button class="close" type="button">CLOSE</button></div>`;
+</style><div class="box"><h2><span data-ic="trophy"></span>LEADERBOARDS</h2><div class="tabs">${Object.entries(LB_NAMES).map(([k, [, n]]) => `<button type="button" data-b="${k}">${n}</button>`).join('')}</div><div class="list"></div><div class="you"></div><button class="close" type="button">CLOSE</button></div>`;
   document.body.appendChild(el);
   const list = el.querySelector('.list'), you = el.querySelector('.you'), esc = (t) => String(t).replace(/[<>&"]/g, '');
   const show = async (b) => {
@@ -46,7 +46,7 @@ export function openBoards(first = 'eatoff') {
     const d = await getBoard(b); if (!el.isConnected || el.querySelector('.tabs .on').dataset.b !== b) return;
     if (!d) { list.innerHTML = '<div class="msg">The leaderboards aren\'t switched on yet (or you\'re offline). Your scores still count on this device.</div>'; return; }
     if (!d.top.length) { list.innerHTML = `<div class="msg">Nobody's on this one yet. Be the first!</div>`; return; }
-    list.innerHTML = d.top.map((r, i) => `<div class="row${r.me ? ' me' : ''}" style="animation-delay:${i * 0.03}s"><span class="rk">${r.rank <= 3 ? ['🥇', '🥈', '🥉'][r.rank - 1] : r.rank}</span><img src="./assets/portraits/${esc(r.c || 'ronnie')}.webp" alt="" onerror="this.style.visibility='hidden'"><span class="nm">${esc(r.n)}${b === 'ranked' && r.g ? ` <small style="color:#9fb0ff">${r.w}W · ${r.g} played</small>` : ''}</span><span class="sc">${UNIT[b](r.s)}</span></div>`).join('');
+    list.innerHTML = d.top.map((r, i) => `<div class="row${r.me ? ' me' : ''}" style="animation-delay:${i * 0.03}s"><span class="rk${r.rank <= 3 ? ' m' + r.rank : ''}">${r.rank}</span><img src="./assets/portraits/${esc(r.c || 'ronnie')}.webp" alt="" onerror="this.style.visibility='hidden'"><span class="nm">${esc(r.n)}${b === 'ranked' && r.g ? ` <small style="color:#9fb0ff">${r.w}W · ${r.g} played</small>` : ''}</span><span class="sc">${UNIT[b](r.s)}</span></div>`).join('');
     you.textContent = d.me ? `YOU: #${d.me.rank} of ${d.n} · ${UNIT[b](d.me.s)}` : 'Play it to get on the board!';
   };
   el.querySelector('.tabs').addEventListener('click', (e) => { const t = e.target.closest('[data-b]'); if (t) show(t.dataset.b); });
