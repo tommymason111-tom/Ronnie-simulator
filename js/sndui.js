@@ -348,7 +348,7 @@ export const UI = {
     const s = { sdPick: true, hover: -1 }, cell = (i) => ({ x: 10 + (i % 4) * 124, y: 96 + Math.floor(i / 4) * 136, w: 118, h: 128 });
     s.draw = (g) => { const bg = g.createLinearGradient(0, 0, 0, 512); bg.addColorStop(0, '#2a1458'); bg.addColorStop(1, '#0c0818'); g.fillStyle = bg; rr(g, 4, 4, 504, 504, 30); g.fill(); g.lineWidth = 8; g.strokeStyle = '#ffd400'; rr(g, 4, 4, 504, 504, 30); g.stroke();
       const me = this.mine(), L = (me && me.load) || {}, c = this.cash[this.me] ?? 0;
-      txt(g, `🛒 ROUND ${this.round} · THE SHOP`, 256, 30, 24, '#ffd400'); txt(g, 'PICK ANY GUN', 256, 58, 20, '#39ff14'); const left = Math.max(0, this.endsAt - this.clock); txt(g, `${Math.ceil(left)}s · TRIGGER TO BUY · B TO CLOSE`, 256, 82, 13, '#c3cad6');
+      txt(g, `ROUND ${this.round} · THE SHOP`, 256, 30, 24, '#ffd400'); txt(g, 'PICK ANY GUN', 256, 58, 20, '#39ff14'); const left = Math.max(0, this.endsAt - this.clock); txt(g, `${Math.ceil(left)}s · TRIGGER TO BUY · B TO CLOSE`, 256, 82, 13, '#c3cad6');
       SHOP_ORDER.forEach((G, i) => { const b = cell(i), cur = L[G.slot] === G.id, hov = s.hover === i, no = !cur && G.cost > c; g.globalAlpha = no ? 0.5 : 1;
         g.fillStyle = cur ? 'rgba(57,255,20,0.22)' : hov ? 'rgba(255,255,255,0.16)' : 'rgba(255,255,255,0.07)'; rr(g, b.x, b.y, b.w, b.h, 14); g.fill(); g.lineWidth = cur || hov ? 4 : 2; g.strokeStyle = cur ? '#39ff14' : hov ? '#ffd400' : G.col; rr(g, b.x, b.y, b.w, b.h, 14); g.stroke();
         drawGunArt(g, G.id, b.x + 6, b.y + 4, b.w - 12, 44); txt(g, G.type, b.x + b.w / 2, b.y + 60, 11, '#ffd400', 'center', b.w - 8); txt(g, `${G.icon} ${G.name}`, b.x + b.w / 2, b.y + 80, 10, '#fff', 'center', b.w - 8);

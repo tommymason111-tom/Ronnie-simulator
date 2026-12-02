@@ -1069,16 +1069,16 @@ body.prophunt.flat #ph-feed { display: flex; } #ph-feed div { background: rgba(1
     const t0 = performance.now();      // (the rows come in on the clock, not the frame count: a slow phone still gets them all)
     return { draw: (g) => { const t = (performance.now() - t0) / 1000, left = Math.max(0, Math.ceil(this.endsAt - now()));
         roundCard(g, { r: m.r, of: m.of, seekersWin: m.win === 'seekers', why: m.why, footer: m.last ? `FINAL SCORES IN ${left}s...` : `TEAMS SWAP · NEXT ROUND IN ${left}s`,
-          rows: ids.map(id => { const p = this.players.get(id), role = p ? p.role : 'spec'; return { name: this.nameOf(id).toUpperCase(), img: portrait(p ? p.char : 'ronnie'), role: role === 'hider' && !alive.has(id) ? 'ghost' : role, round: (m.rp && m.rp[id]) || 0, total: m.tot[id] || 0, me: id === this.me }; }) }, t); },
+          rows: ids.map(id => { const p = this.players.get(id), role = p ? p.role : 'spec'; return { name: this.nameOf(id).replace(/^🤖 /, '').toUpperCase(), img: portrait(p ? p.char : 'ronnie'), role: role === 'hider' && !alive.has(id) ? 'ghost' : role, round: (m.rp && m.rp[id]) || 0, total: m.tot[id] || 0, me: id === this.me }; }) }, t); },
       down: () => {}, update: () => {} };
   }
   // the end of the game: the podium, everyone's points, the awards
   resultsScreen(m) {
     const ranked = this.ranked(), playB = { x: 40, y: 438, w: 200, h: 54 }, lobbyB = { x: 272, y: 438, w: 200, h: 54 };
     const t0 = performance.now();
-    const aw = (Array.isArray(m.aw) ? m.aw.slice(0, 4) : []).filter(Array.isArray).map(a => [String(a[1] || ''), this.nameOf(a[2]).toUpperCase(), String(a[3] || '')]);
+    const aw = (Array.isArray(m.aw) ? m.aw.slice(0, 4) : []).filter(Array.isArray).map(a => [String(a[1] || ''), this.nameOf(a[2]).replace(/^🤖 /, '').toUpperCase(), String(a[3] || '')]);
     return { draw: (g) => { const t = (performance.now() - t0) / 1000;
-        finalCard(g, { ranked: ranked.map(r => ({ name: r.name.toUpperCase(), img: portrait(r.char), pts: r.pts, me: r.id === this.me })), aw, host: this.host, playB, lobbyB }, t); },
+        finalCard(g, { ranked: ranked.map(r => ({ name: String(r.name).replace(/^🤖 /, '').toUpperCase(), img: portrait(r.char), pts: r.pts, me: r.id === this.me })), aw, host: this.host, playB, lobbyB }, t); },
       down: (x, y) => { const In = (b) => x > b.x && x < b.x + b.w && y > b.y && y < b.y + b.h; if (this.host && In(playB)) { this.panel.close(true); this.doStart(); } else if (In(lobbyB)) this.g.leave && this.g.leave(); }, update: () => {} };
   }
 

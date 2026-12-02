@@ -22,10 +22,10 @@ export default async function () {
   if (SHOTS) fs.mkdirSync(SHOTS, { recursive: true });
   const settle = (p) => p.waitForFunction(() => document.getAnimations().every(a => a.playState !== 'running' || (a.effect && a.effect.getTiming && a.effect.getTiming().iterations === Infinity)), null, { timeout: 5000, polling: 150 }).catch(() => {});
   // one screen at every size: { root: what's on it (DOM), box: the mode's box (its frame), canvas: a canvas it's drawn on, buttons }
-  const look = async (p, tag, o) => {
+  const look = async (p, tag, o0) => { const { redraw, ...o } = o0;
     for (const [w, h, sz] of SIZES) {
       await p.setViewportSize({ width: w, height: h }); await sleep(500); await settle(p);
-      if (o.redraw) await p.evaluate(o.redraw).catch(() => {});
+      if (redraw) await p.evaluate(redraw).catch(() => {});
       const r = await p.evaluate(async ({ root, box, canvas, buttons }) => {
         const out = { frame: [], text: [], btn: [], emoji: 0, words: '' };
         const R = root && document.querySelector(root), B = box && document.querySelector(box), cv = typeof canvas === 'string' ? document.querySelector(canvas) : null;
@@ -43,7 +43,7 @@ export default async function () {
       C.ok(!r.text.length, `${sz} ${tag}: text cut off: ${r.text.slice(0, 3).map(x => `"${x.text}" ${x.kind}${x.by ? ' by "' + x.by + '"' : ''}`).join(' | ')}`);
       C.ok(!r.btn.length, `${sz} ${tag}: buttons: ${r.btn.slice(0, 3).map(x => `${x.what} ${x.why}`).join(' | ')}`);
       C.ok(r.emoji <= EMOJI_MAX, `${sz} ${tag}: ${r.emoji} emoji (at most ${EMOJI_MAX}): ${r.words.slice(0, 120)}`);
-      if (SHOTS) await p.screenshot({ path: path.join(SHOTS, `${sz}-${tag.replace(/[^a-z0-9]+/gi, '-').toLowerCase()}.png`) });
+      if (SHOTS) await p.screenshot({ path: path.join(SHOTS, `${sz}-${tag.replace(/[^a-z0-9]+/gi, '-').toLowerCase()}.png`), timeout: 120000 }).catch(e => console.log('  (no picture: ' + e.message.slice(0, 60) + ')'));
       console.log(`  ${sz} ${tag}: frame ${r.frame.length} text ${r.text.length} buttons ${r.btn.length} emoji ${r.emoji}`);
     }
   };
