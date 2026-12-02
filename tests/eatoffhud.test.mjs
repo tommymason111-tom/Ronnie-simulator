@@ -12,7 +12,7 @@ const ONLY = (process.env.EO_ONLY || 'hud,quest,receipt').split(','), SIZES = (p
 const VIEW = { portrait: { width: 390, height: 844, mobile: true }, landscape: { width: 844, height: 390, mobile: true }, pc: { width: 1280, height: 720 } };
 // (in the page) the receipt: shown, held on the camera, its middle on the screen; the end screen's buttons up
 const RC = () => { const D = RS.director, rc = D.receipt, cam = RS.player.camera; rc.updateMatrixWorld(true); const v = rc.getWorldPosition(new RS.THREE.Vector3()).project(cam), ov = document.getElementById('over');
-  return { over: !!RS.G.over, vis: rc.visible, onCam: rc.parent === cam, x: +v.x.toFixed(2), y: +v.y.toFixed(2), z: +v.z.toFixed(2), btns: !!(ov && ov.checkVisibility()), ok: !!RS.G.over && rc.visible && rc.parent === cam && Math.abs(v.x) < 1 && Math.abs(v.y) < 1 && v.z > -1 && v.z < 1 && !!(ov && ov.checkVisibility()) }; };
+  return { over: !!RS.G.over, vis: rc.visible, onCam: rc.parent === cam, x: +v.x.toFixed(2), y: +v.y.toFixed(2), z: +v.z.toFixed(2), btns: !!(ov && ov.checkVisibility()), ok: !!RS.G.over && rc.visible && rc.parent === cam && Math.abs(v.x) < 1 && Math.abs(v.y) < 1 && v.z > -1 && v.z < 1 && (!!(ov && ov.checkVisibility()) || D.mode === 'snd') }; };      // (S&D's buttons are its own match-end screen's: snd.test.mjs)
 const shot = async (p, name) => { if (!SHOTS) return; fs.mkdirSync(SHOTS, { recursive: true }); await p.evaluate(() => RS.renderer.render(RS.scene, RS.player.camera)); await p.screenshot({ path: `${SHOTS}/${name}.png`, timeout: 90000 }).catch(e => console.log('  (no shot ' + name + ': ' + e.message.split('\n')[0] + ')')); };
 
 export default async function () {

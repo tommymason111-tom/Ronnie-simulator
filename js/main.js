@@ -1694,9 +1694,9 @@ function frame(simDt) {
   if (!!warm !== !!globalThis.RS_HUSH) { globalThis.RS_HUSH = !!warm; if (!warm && player.wrist && player.flatMode) player.wrist.visible = true; }
   if (warm && player.wrist && player.flatMode && player.wrist.visible) player.wrist.visible = false;
   // (the Boss Fight has its own big health bar: the top-left box would only say the same again, so it's not shown)
-  if (player.wrist && player.flatMode && !G.over) { const hide = !!(director.boss || director.prophunt || (/^chonkoff/.test(director.mode) && !warm && !window.__devMode && !window.__devPending));      // (THE EAT-OFF: its own clock and counters instead, eatoffhud.js)
+  if (player.wrist && player.flatMode && !G.over) { const hide = !!(director.boss || director.prophunt || (/^chonkoff/.test(director.mode) && !warm));      // (THE EAT-OFF: its own clock and counters instead, eatoffhud.js)
     if (hide) { if (player.wrist.visible) { player.wrist.visible = false; G.meterHid = true; } } else if (G.meterHid) { player.wrist.visible = true; G.meterHid = false; } }
-  { const d = director, eo = /^chonkoff/.test(d.mode) && player.flatMode && !renderer.xr.isPresenting && !warm && !window.__devMode && !window.__devPending, vs = eo ? eatOffVs() : null, tier = G.combo >= 2 && time - G.comboAt < COMBO_GAP ? comboTier(G.combo) : null;
+  { const d = director, eo = /^chonkoff/.test(d.mode) && player.flatMode && !renderer.xr.isPresenting && !warm,      /* (developer mode's test rooms too: the owner tries it there) */ vs = eo ? eatOffVs() : null, tier = G.combo >= 2 && time - G.comboAt < COMBO_GAP ? comboTier(G.combo) : null;
     eoHud.update(dt, { on: eo, running: d.running && d.timeLeft > 0, t: d.timeLeft || 0, total: (MODES[d.mode] && MODES[d.mode].time) || 60, eaten: G.eaten, kcal: (d.stats && d.stats.kcal) || 0, type: d.lastAte, combo: tier ? G.combo : 0, comboCol: tier && tier[1],
       stage: `${d.mode === 'chonkoff2' && d.player2 ? 'PLAYER ' + d.player2.stage + ' · ' : ''}SIZE ${G.stage + 1} · ${stageNameOf(G.stage).toUpperCase()}`, me: vs && vs.me, them: vs ? vs.them : null, themName: vs && vs.name }); }
   if (G.wristDirty && G.wristT <= 0) {
