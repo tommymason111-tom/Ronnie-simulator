@@ -637,16 +637,21 @@ export class Player {
   }
 
   // Turn Ronnie round to face someone (an attacker): a quick eased turn of the whole view, in VR or on a phone
-  faceToward(x, z, dur = 0.45) { this.faceGoal = { x, z, t: 0, dur }; }
+  // (y: a point to look at, e.g. the attacker's head: flat view only, the pitch eases to it too)
+  faceToward(x, z, dur = 0.45, y = null) { this.faceGoal = { x, z, y, t: 0, dur }; }
   updateFace(dt) {
     const f = this.faceGoal; if (!f) return;
-    f.t += dt;
+    f.t += dt; if (f.of) { const h = f.of(); if (h) { f.x = h.x; f.y = h.y; f.z = h.z; } }      // (a moving target: the attacker's head, wherever they've just appeared)
     this.rig.updateMatrixWorld(true); this.camera.getWorldPosition(_v); this.camera.getWorldDirection(_v2);
     const want = Math.atan2(-(f.x - _v.x), -(f.z - _v.z)), have = Math.atan2(-_v2.x, -_v2.z);
     let d = want - have; while (d > Math.PI) d -= Math.PI * 2; while (d < -Math.PI) d += Math.PI * 2;
     const step = d * Math.min(1, dt * 9 / Math.max(0.2, f.dur));
-    if (this.flatMode) { this.flatYaw += step; this.flatPitch += (-0.12 - this.flatPitch) * Math.min(1, dt * 6); } else this.rotateAroundHead(step);
-    if (Math.abs(d) < 0.02 || f.t > f.dur + 0.6) this.faceGoal = null;
+    let dp = 0;
+    if (this.flatMode) { this.flatYaw += step;
+      const pw = f.y == null ? -0.12 : Math.max(-1.2, Math.min(1.2, Math.atan2(f.y - _v.y, Math.hypot(f.x - _v.x, f.z - _v.z))));
+      dp = f.y == null ? 0 : pw - this.flatPitch;
+      this.flatPitch += (pw - this.flatPitch) * Math.min(1, dt * (f.y == null ? 6 : 9 / Math.max(0.2, f.dur))); } else this.rotateAroundHead(step);
+    if ((Math.abs(d) < 0.02 && Math.abs(dp) < 0.02) || f.t > f.dur + 0.6) this.faceGoal = null;
   }
 
   rotateAroundHead(angle) {

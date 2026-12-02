@@ -68,7 +68,7 @@ const RELATED = {
   whistle: { why: 'a wolf whistle', in: ['modes.js', 'emotes.js'] },
   shutter: { why: 'a camera', in: ['modes.js', 'emotes.js', 'dngames.js'] },
   chomp: { why: 'eating', in: ['main.js', 'ronnieHero.js', 'emotes.js', 'mixui.js', 'datenight.js', 'dngames.js'] },
-  crunch: { why: 'eating', in: ['main.js', 'emotes.js'] }, munch: { why: 'eating', in: ['main.js'] },
+  crunch: { why: 'eating (and PLAY on the title screen: a big crunchy bite)', in: ['main.js', 'emotes.js', 'menu.js'] }, munch: { why: 'eating', in: ['main.js'] },
   gulp: { why: 'swallowing', in: ['main.js', 'ronnieHero.js', 'modes.js', 'emotes.js', 'bbqmode.js', 'dngames.js'] },
   slurp: { why: 'drinking', in: ['main.js', 'emotes.js'] },
   pop: { why: 'a pop: a mouthful finished, a bubble popped', in: ['main.js', 'modes.js', 'emotes.js'] },

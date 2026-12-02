@@ -15,6 +15,7 @@ import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import { clone as skelClone } from 'three/addons/utils/SkeletonUtils.js';
 import { FINGERS, BENDS } from './hands.js';
 import { pintModel, setPintLevel, pintRadius, PINT } from './pint.js';
+import { loadSfx } from './audio.js';
 
 export const EMOTES = [
   { id: 'finger', name: 'MIDDLE FINGER', icon: '🖕', dur: 3.4 },
@@ -118,7 +119,7 @@ export class EmotePlayer {
     this.c = c; this.scene = scene; this.onWord = onWord; this.id = null; this.t = 0; this.w = 0; this.props = {}; this.lastBeat = -1;
   }
   get active() { return !!this.id; }
-  start(id) { const e = emoteInfo(id); if (!e) return; if (this.id) this.stop(); this.id = id; this.dur = e.dur; this.t = 0; this.lastBeat = -1; this.marks = {}; this.tblAt = null; }
+  start(id) { const e = emoteInfo(id); if (!e) return; if (this.id) this.stop(); this.id = id; loadSfx('em_' + id); this.dur = e.dur; this.t = 0; this.lastBeat = -1; this.marks = {}; this.tblAt = null; }
   stop() { this.id = null; this.hide(); this.clearProps(); this.unstretch(); if (this.undo) { for (const f of this.undo) try { f(); } catch (e) {} this.undo = null; } }
   onStop(f) { (this.undo || (this.undo = [])).push(f); }
   hide() { this.hideHands(); const r = this.c.rag; if (r.handHide) r.handHide.lArmL = r.handHide.lArmR = false; if (r.handPose) for (const k in r.handPose) { r.handPose[k].curl = 0; r.handPose[k].mid = 0; r.handPose[k].q.identity(); } }
@@ -127,7 +128,7 @@ export class EmotePlayer {
   unstretch() { const r = this.c.rag; r.stretchS = null; r.applyScale && r.applyScale(); }
   // once per emote: fire a word / sound at a moment
   at(t, when, key, fn) { if (t >= when && !this.marks[key]) { this.marks[key] = true; fn(); } }
-  say(txt, where, snd) { this.onWord && this.onWord(txt, where || this.c.headPos(new THREE.Vector3()).add({ x: 0, y: 0.25, z: 0 }), snd); }
+  say(txt, where, snd) { this.onWord && this.onWord(txt, where || this.c.headPos(new THREE.Vector3()).add({ x: 0, y: 0.25, z: 0 }), snd, snd && `em_${this.id}_${snd}`); }      // (the 4th: this emote's own recording of that sound, audio.js)
   // a point in the character's own frame (x to their left, y up from the floor, z ahead), in the world
   L(x, y, z, out = new THREE.Vector3()) { const r = this.c.rag, k = r.height / 1.68, s = Math.sin(r.yaw), c = Math.cos(r.yaw); return out.set(r.root.x + (x * c + z * s) * k, y * k, r.root.z + (-x * s + z * c) * k); }
   get kH() { return this.c.rag.height / 1.68; }
@@ -1064,7 +1065,8 @@ export class EmotePlayer {
   // ---- ALFIE: the nutmeg: a ball at his feet, step-overs, then through the legs
   topbins(t) {
     // TOP BINS: a touch, a step back, the strike... it bends into the top corner, the net bulges, and the knee slide
-    const r = this.c.rag, P = r.pose, kH = this.kH, strike = ramp(t, 0.9, 1.15), slide = ramp(t, 2.2, 2.6), turn = 1 - ramp(t, 1.9, 2.3);
+    const r = this.c.rag, P = r.pose, kH = this.kH, strike = ramp(t, 0.9, 1.15), slide = ramp(t, 2.2, 2.6), turn = ramp(t, 0, 0.35) * (1 - ramp(t, 1.9, 2.3));
+    const FACE = -2.356, fa = FACE * turn, fs = Math.sin(fa), fc = Math.cos(fa), rot = (x, z) => [x * fc + z * fs, -x * fs + z * fc];      // (he turns to face the goal and strikes it in front of him, then wheels round to slide at you)
     if (slide < 0.1) { const back = ramp(t, 0.4, 0.9) * (1 - strike);
       r.aim('uLegR', -0.1, -Math.cos(-0.6 * back + 1.1 * strike), Math.sin(-0.6 * back + 1.1 * strike)); r.aim('lLegR', -0.08, -Math.cos(-1.0 * back + 0.9 * strike), Math.sin(-1.0 * back + 0.9 * strike)); r.aim('uLegL', 0.12, -1, 0.1); r.aim('lLegL', 0.1, -1, 0);
       for (const [S, sx] of [['L', 1], ['R', -1]]) this.standArms(S, sx, [0.7, -0.2, sx > 0 ? 0.3 : -0.3], [0.7, -0.1, 0.2]); P.chest.setFromAxisAngle(X, 0.2 - 0.25 * strike); P.head.setFromAxisAngle(X, 0.3 - 0.4 * strike); }
@@ -1075,12 +1077,12 @@ export class EmotePlayer {
       const net = new THREE.Mesh(new THREE.BoxGeometry(W, Hh, D, 16, 8, 6), new THREE.MeshBasicMaterial({ color: 0xffffff, wireframe: true, transparent: true, opacity: 0.45 })); net.position.set(0, Hh / 2, D / 2); net.name = 'net'; g.add(net); return g; });
     this.L(-3.4, 0, -3.4, goal.position); goal.rotation.y = r.yaw - Math.PI * 0.75; goal.scale.setScalar(kH);
     const ball = this.prop('fball', () => { const b = new THREE.Mesh(new THREE.IcosahedronGeometry(0.11, 1), new THREE.MeshLambertMaterial({ color: 0xffffff, flatShading: true })); const s = new THREE.Mesh(new THREE.IcosahedronGeometry(0.112, 0), new THREE.MeshBasicMaterial({ color: 0x111111, wireframe: true })); b.add(s); return b; });
-    const k = clamp01((t - 1.1) / 0.75), from = this.L(0.3, 0.11, 0.25), to = this.L(-4.5, 1.42, -2.6);
+    const k = clamp01((t - 1.1) / 0.75), fr = rot(0.3, 0.25), from = this.L(fr[0], 0.11, fr[1]), to = this.L(-4.5, 1.42, -2.6);
     if (t < 1.1) ball.position.copy(from); else { ball.position.copy(from).lerp(to, k); ball.position.add(this.L(Math.sin(k * Math.PI) * 0.6, 0, Math.sin(k * Math.PI) * 0.6).sub(this.L(0, 0, 0))); ball.position.y += Math.sin(k * Math.PI) * 0.5; }
     ball.rotation.x += 0.3 * (t > 1.1 && k < 1 ? 1 : 0); ball.rotation.y += 0.25 * (t > 1.1 && k < 1 ? 1 : 0);
     const net = goal.getObjectByName('net'); net.scale.z = 1 + (k >= 1 ? Math.max(0, 0.35 - (t - 1.85) * 0.5) : 0);
     this.at(t, 1.0, 'a', () => this.say('', null, 'thwack')); this.at(t, 1.85, 'b', () => this.say('⚽ TOP BINS!!', null, 'cheer')); this.at(t, 2.4, 'c', () => this.say('*KNEE SLIIIDE*', null, 'whoosh')); this.at(t, 3.6, 'd', () => this.say('PUSKÁS. CALL ME.'));
-    return { hand: { L: 'open', R: 'open' }, bob: -slide * 0.42 * kH, spin: 0.9 * turn };
+    return { hand: { L: 'open', R: 'open' }, bob: -slide * 0.42 * kH, spin: fa };
   }
   // ---- CONNOR: an Irish jig: arms dead straight down, feet flying
   jig(t) { const r = this.c.rag, P = r.pose, kH = this.kH, b = t * 7, s1 = Math.sin(b), s2 = Math.sin(b * 2);

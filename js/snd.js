@@ -22,7 +22,7 @@
 // Everyone sends their own shots (seen and heard by all) and their hits, buys and grabs (checked by the host). The
 // screens, the HUD and the scoreboard are in sndui.js, the effects in sndfx.js, the models in sndkit.js.
 import * as THREE from 'three';
-import { sfx, setMuffle } from './audio.js';
+import { sfx, setMuffle, loadSfx } from './audio.js';
 import { Panel } from './impgames.js';
 import { track } from './awards.js';
 import { roomNum, inRoom, optNum } from './roomopts.js';
@@ -70,7 +70,7 @@ export class SearchDestroy {
   // g: { scene, room, player, net, mp, words, renderer, camera, items, selfBody(), showBanner, makePuppet(p), director, crumbs }
   constructor(g) {
     this.g = g; this.net = g.net; this.online = !!g.net.connected; this.me = (this.online && g.net.id) || 'me'; this.host = !this.online || !!g.net.host;
-    this.place = MAPS[g.room.placeId] ? g.room.placeId : 'pub'; this.M = MAPS[this.place];
+    this.place = MAPS[g.room.placeId] ? g.room.placeId : 'pub'; this.M = MAPS[this.place]; loadSfx('guns');      // (the recorded guns, bomb and footsteps: only fetched here, audio.js)
     this.clock = 0; this.phase = 'wait'; this.F = new Map(); this.round = 0; this.win = winTarget(); this.half = this.win - 1; this.sc = { R: 0, B: 0 }; this.att = 'R';
     this.pk = []; this.bomb = { st: 'none' }; this.puppets = new Map(); this.rGuns = new Map(); this.kick = {}; this.botPose = new Map(); this.endsAt = 0; this.bombAt = 0;
     this.cash = {}; this.drops = new Map(); this.hist = []; this.dmgLog = [];
@@ -642,7 +642,7 @@ export class SearchDestroy {
   remoteAct(id, m) {
     const f = this.F.get(id); if (!f) return; const at = this.headOf(id, new THREE.Vector3()); if (!at) return;
     if (m.k === 'crouch' || m.k === 'sprint') { f[m.k === 'crouch' ? 'cr' : 'sp'] = !!m.on; return; }
-    if (m.k === 'reload' && m.on) { sfx('sd_reload', at, 0.6); f.rlT = this.clock; }
+    if (m.k === 'reload' && m.on) { sfx('sd_reload', at, 0.6, 'sd_rl_' + f.gun); f.rlT = this.clock; }
     if ((m.k === 'plant' || m.k === 'defuse') && m.on) { sfx(m.k === 'plant' ? 'sd_planting' : 'sd_defusing', at, 0.9); f.actT = this.clock; f.acting = m.k; }
     if (!m.on && m.k !== 'reload') f.acting = null;
   }

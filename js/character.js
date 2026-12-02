@@ -169,9 +169,9 @@ export class Character {
     // a real voice (voices.js): the bubble comes up the moment the sound starts. Otherwise, the bubble and the babble now
     // (a line with a *stage direction*: they say their words, the narrator says what they did, one after the other)
     if (lineParts(text).has) { this.voicePending = true;
-      sayWithDirections(text, (spoken, after) => { if (this.disposed) return; if (!voiceLine(this.id, spoken, this.headPos(_v), { key: 'npc_' + this.id, onStart: (dur) => { this.showLine(text, pri, dur); if (after) after(dur); } })) { this.showLine(text, pri, 0); babble(this.headPos(_v), Math.min(14, 4 + Math.floor(spoken.length / 8)), this.cfg.voicePitch || 1); if (after) after(0); } });
+      sayWithDirections(text, (spoken, after) => { if (this.disposed) return; if (!voiceLine(this.id, spoken, this.headPos(_v), { key: 'npc_' + this.id, pri, onCut: () => { this.bubble.visible = false; this.speakT = 0; }, onStart: (dur) => { this.showLine(text, pri, dur); if (after) after(dur); } })) { this.showLine(text, pri, 0); babble(this.headPos(_v), Math.min(14, 4 + Math.floor(spoken.length / 8)), this.cfg.voicePitch || 1); if (after) after(0); } });
       return true; }
-    if (voiceLine(this.id, text, this.headPos(_v), { key: 'npc_' + this.id, onStart: (dur) => this.showLine(text, pri, dur) })) { this.voicePending = true; return true; }
+    if (voiceLine(this.id, text, this.headPos(_v), { key: 'npc_' + this.id, pri, onCut: () => { this.bubble.visible = false; this.speakT = 0; }, onStart: (dur) => this.showLine(text, pri, dur) })) { this.voicePending = true; return true; }
     this.showLine(text, pri, 0);
     babble(this.headPos(_v), Math.min(14, 4 + Math.floor(text.length / 8)), this.cfg.voicePitch || 1);
     return true;

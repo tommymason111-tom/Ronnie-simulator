@@ -114,6 +114,7 @@ export class Bar {
     this.updateSurges(dt);
     const P = this.g.player, held = this.held();
     // filling at the tap / the coffee machine: hold the right glass there (VR), or it's being done for you (phone tap)
+    if (this.autoFill && this.autoFill.it.heldBy) { this.autoFill.it.filling = null; this.autoFill = null; }      // (picked up mid-pour: it's yours, not pinned under the spout)
     for (const s of [this.st.tap, this.st.coffee]) {
       const af = this.autoFill && this.autoFill.st === s && !this.autoFill.it.dead ? this.autoFill.it : null;
       const it = af || held.find(i => i.type === s.fill.from && i.pos.distanceTo(s.at) < 0.13);
@@ -191,6 +192,9 @@ export class Bar {
     if (held && held.type === 'sodagun') { const cup = this.g.items.items.find(i => !i.dead && i.type === 'cup' && near(i.pos, 0.09)); if (cup) { this.autoCup = cup; return true; } }
     if (held && held.type === 'cup' && atGun) { this.quickSoda(held); return true; }                                   // a cup: the gun fills it
     for (const s of [this.st.tap, this.st.coffee]) if (near(s.at, 0.22) || near(s.at.clone().add(V(0, 0.15, 0)), 0.18)) {
+      // (not holding the glass / mug it needs, and there's a drink standing under it (poured, pouring, or put there):
+      // the tap is a pick-up, not this station's hint. It used to say "grab a pint glass first" and you couldn't pick the pint up)
+      if (!(held && held.type === s.fill.from) && this.g.items.items.some(i => !i.dead && !i.heldBy && i.pos.distanceTo(s.at) < 0.2 && near(i.pos, i.radius + 0.07))) return false;
       if (held && held.type === s.fill.from) { P.flatDrop(); held.heldBy = null; held.pos.copy(s.at).add(V(0, -0.06, 0)); held.prev.copy(held.pos); held.obj.position.copy(held.pos); held.vel && held.vel.set(0, 0, 0); held.resting = true; held.shelf = true; this.autoFill = { st: s, it: held }; return true; }
       this.g.hint(held ? `That needs ${s.fill.from === 'glass' ? 'a pint glass' : 'a mug'}` : `Grab ${s.fill.from === 'glass' ? 'a pint glass' : 'a mug'} first, then tap here`); return true; }
     return false;

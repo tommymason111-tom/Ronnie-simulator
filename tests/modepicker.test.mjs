@@ -1,6 +1,6 @@
 // THE GAME PICKER (menu.js makePicker), on an upright phone: one card a game with its variants grouped under it (Run the
-// Pub's nights, the eat-off's players, Imposter's imposters, Free Roam's who's about), STEP 2 opening with those as
-// choices, and picking never rebuilding the cards (every card used to vanish and come back, a flash, on each pick: now the
+// Pub's nights, the eat-off's players, Imposter's imposters, Free Roam's who's about), in a swipe carousel (it snaps to a
+// card, the card it stops on is picked, the dots follow) with those choices in the panel above NEXT, and picking never rebuilding the cards (every card used to vanish and come back, a flash, on each pick: now the
 // other cards are the very same nodes after picking, and none is ever taken out). The same picker is the pause menu's
 // GAME MODE, whose START plays the variant chosen. In a room, Prop Hunt's and Search & Destroy's STEP 2 asks the bots'
 // difficulty, and it's the room's option the game uses. Every place card and game card has its drawn picture.
@@ -36,10 +36,29 @@ export default async function () {
       C.ok(ids.includes('runpub') && ids.includes('eatoff') && ids.includes('roam') && new Set(ids).size === ids.length, `one card a game: ${ids}`);
       C.ok(!(await bare(p)).length, `cards still carry chips that belong in STEP 2: ${await bare(p)}`);
       const md = await p.evaluate(inked, '#mode-grid canvas'); C.ok(md.every(n => n > 20), `the game cards' pictures aren't drawn: ${md}`);
+      // the place and game screens fit an upright phone: no scrolling, no card or choice under NEXT
+      const fitsPhone = async (scr) => p.evaluate((scr) => { const sc = document.querySelector(`.screen[data-s="${scr}"]`), nx = sc.querySelector('.stick').getBoundingClientRect();
+        const under = [...sc.querySelectorAll('.car-track > *, .car-dots, #place-info, .mp-step, .mp-step button')].filter(e => { const r = e.getBoundingClientRect(); return r.width && r.bottom > nx.top + 1 && r.top < nx.bottom; }).map(e => e.className || e.id);
+        return { scroll: sc.scrollHeight > sc.clientHeight + 1, under, next: [Math.round(nx.top), Math.round(nx.bottom)], h: innerHeight }; }, scr);
+      for (const id of ['runpub', 'eatoff', 'everyone']) { await p.evaluate((id) => document.querySelector(`.flip[data-id="${id}"]`).click(), id); await sleep(500);
+        const f = await fitsPhone('mode'); C.ok(!f.scroll && !f.under.length && f.next[1] <= f.h, `the game picker (${id}) doesn't fit above NEXT on a phone: ${JSON.stringify(f)}`); }
+      // the carousel: a swipe that stops between cards snaps to one, that card is picked, the dots follow
+      const sw = await p.evaluate(async () => { const tr = document.querySelector('#mode-grid .car-track'), cs = [...tr.querySelectorAll('.flip')], c2 = cs[2]; tr.dispatchEvent(new Event('pointerdown'));      // (a finger on it)
+        tr.scrollTo({ left: c2.offsetLeft - (tr.clientWidth - c2.offsetWidth) / 2 - c2.offsetWidth * 0.3, behavior: 'auto' }); await new Promise(r => setTimeout(r, 900));
+        const mid = tr.scrollLeft + tr.clientWidth / 2, at = cs.findIndex(c => Math.abs(c.offsetLeft + c.offsetWidth / 2 - mid) < 4), dot = [...document.querySelectorAll('#mode-grid .car-dots i')].findIndex(d => d.classList.contains('on'));
+        return { at, dot, sel: cs.findIndex(c => c.classList.contains('sel')), n: cs.length, dots: document.querySelectorAll('#mode-grid .car-dots i').length }; });
+      C.ok(sw.at === 2 && sw.sel === 2 && sw.dot === 2 && sw.dots === sw.n, `the game carousel didn't snap to a card / pick it / move the dots: ${JSON.stringify(sw)}`);
+      await p.evaluate(() => window.__menuShow('place')); await sleep(700);
+      { const f = await fitsPhone('place'); C.ok(!f.scroll && !f.under.length, `the place picker doesn't fit above NEXT on a phone: ${JSON.stringify(f)}`); }
+      const ps = await p.evaluate(async () => { const tr = document.getElementById('place-track'), c = tr.querySelector('.scene[data-id="shop"]'); tr.dispatchEvent(new Event('pointerdown'));
+        tr.scrollTo({ left: c.offsetLeft - (tr.clientWidth - c.offsetWidth) / 2 + 40, behavior: 'auto' }); await new Promise(r => setTimeout(r, 900));
+        return { cur: (tr.querySelector('.scene.cur') || {}).dataset.id, dot: [...document.querySelectorAll('.screen[data-s="place"] .car-dots i')].findIndex(d => d.classList.contains('on')), info: document.getElementById('place-info').textContent }; });
+      C.ok(ps.cur === 'shop' && ps.dot === 2 && /LIDL/.test(ps.info), `the place carousel didn't pick the place it stopped on: ${JSON.stringify(ps)}`);
+      await p.evaluate(() => { document.querySelector('.scene[data-id="pub"]').click(); document.querySelector('.screen[data-s="place"] .bigbtn').click(); }); await sleep(700);
       const n = await p.evaluate(watch);
       await p.evaluate(() => document.querySelector('.flip[data-id="runpub"]').click()); await sleep(400);
-      const st = await p.evaluate(() => { const s = document.querySelector('#mode-grid .mp-step'); return { open: !!s && !s.hidden, sel: document.querySelector('.flip.sel').dataset.id, nights: [...s.querySelectorAll('[data-v]')].map(b => b.dataset.v), close: !!s.querySelector('.mp-x') && s.querySelector('.mp-x').getBoundingClientRect().width > 20 }; });
-      C.ok(st.open && st.sel === 'runpub' && st.nights.join() === 'runpub1,runpub,runpub3' && st.close, `Run the Pub's STEP 2 (its nights, a close): ${JSON.stringify(st)}`);
+      const st = await p.evaluate(() => { const s = document.querySelector('#mode-grid .mp-step'); return { open: !!s && !s.hidden, sel: document.querySelector('.flip.sel').dataset.id, nights: [...s.querySelectorAll('[data-v]')].map(b => b.dataset.v) }; });
+      C.ok(st.open && st.sel === 'runpub' && st.nights.join() === 'runpub1,runpub,runpub3', `Run the Pub's choices (its nights): ${JSON.stringify(st)}`);
       await p.evaluate(() => document.querySelector('#mode-grid [data-v="runpub3"]').click()); await sleep(300);
       await p.evaluate(() => document.querySelector('.flip[data-id="eatoff"]').click()); await sleep(300);
       const eo = await p.evaluate(() => [...document.querySelectorAll('#mode-grid .mp-step [data-v]')].map(b => b.dataset.v));
@@ -53,7 +72,7 @@ export default async function () {
       const s1 = await p.evaluate(same); C.ok(n > 3 && s1.same && !s1.gone, `picking rebuilt the cards (a flash): ${JSON.stringify(s1)}`);
       // (in the middle of a tap: every card still there, none faded)
       await p.evaluate(() => document.querySelector('.flip[data-id="everyone"]').click());
-      const mid = await p.evaluate(() => [...document.querySelectorAll('#mode-grid .flip')].filter(c => c.getClientRects().length && +getComputedStyle(c).opacity > 0.9).length);
+      const mid = await p.evaluate(() => [...document.querySelectorAll('#mode-grid .flip')].filter(c => c.getClientRects().length && +getComputedStyle(c).opacity > 0.3).length);      // (the neighbours are dimmed in the carousel, never gone)
       C.ok(mid === n, `cards disappeared while one was picked: ${mid} of ${n} showing`);
       await p.evaluate(() => document.querySelector('.flip[data-id="eatoff"]').click()); await sleep(300);
       await p.evaluate(() => document.querySelector('.screen[data-s="mode"] .bigbtn').click()); await sleep(700);
@@ -78,11 +97,11 @@ export default async function () {
       const s1 = await p.evaluate(same); C.ok(s1.same && !s1.gone, `the pause menu's picker rebuilt its cards: ${JSON.stringify(s1)}`);
       C.ok(await p.evaluate(() => document.getElementById('pause').classList.contains('show-modes')), 'picking a card started a game straight away (STEP 2 first)');
       // the headset's panel (vrdom.js) is a picture of this same page: it draws, and pointing at a card or a choice taps it
-      const vr = await p.evaluate(async () => { const { DomPanel } = await import('./js/vrdom.js'), box = document.getElementById('pause-modes'), P = new DomPanel(RS.scene, {}); P.show(() => box); await P.shoot(); P.compose();
+      const vr = await p.evaluate(async () => { const { DomPanel } = await import('./js/vrdom.js'), box = document.getElementById('pause-modes'), P = new DomPanel(RS.scene, {}); document.getElementById('pause').classList.add('in-vr'); P.show(() => box);      /* (as in the headset: the carousel's arrows show) */ await P.shoot(); P.compose();
         const at = (el) => { el.scrollIntoView({ block: "center" }); const r = el.getBoundingClientRect(); const t = P.target({ x: r.left + r.width / 2, y: r.top + r.height / 2 }); return t && (t.closest('.flip') || t.closest('button')); };
-        const card = at(document.querySelector('#pause-mode-list .flip[data-id="runpub"]')), ch = at(document.querySelector('#pause-mode-list [data-v="chonkoff"]'));
-        const out = { w: P.cv.width, h: P.cv.height, card: card && card.dataset.id, choice: ch && ch.dataset.v }; P.dispose(); return out; });
-      C.ok(vr.w > 100 && vr.h > 100 && vr.card === 'runpub' && vr.choice === 'chonkoff', `the headset's panel of GAME MODE: ${JSON.stringify(vr)}`);
+        const card = at(document.querySelector('#pause-mode-list .flip.sel')), ch = at(document.querySelector('#pause-mode-list [data-v="chonkoff"]')), arr = at(document.querySelector('#pause-mode-list .car-arr[data-d="1"]'));
+        const out = { w: P.cv.width, h: P.cv.height, card: card && card.dataset.id, choice: ch && ch.dataset.v, arrow: !!(arr && arr.matches('.car-arr')) }; P.dispose(); document.getElementById('pause').classList.remove('in-vr'); return out; });
+      C.ok(vr.w > 100 && vr.h > 100 && vr.card === 'eatoff' && vr.choice === 'chonkoff' && vr.arrow, `the headset's panel of GAME MODE: ${JSON.stringify(vr)}`);
       await p.evaluate(() => document.querySelector('#pause-mode-list .mp-go').click());
       const ok = await p.waitForFunction(() => RS.director.fullMode === 'chonkoff2', null, { timeout: 30000 }).then(() => true, () => false);
       C.ok(ok, `START didn't play the 2-player eat-off: ${await p.evaluate(() => RS.director.fullMode)}`);

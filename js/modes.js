@@ -12,7 +12,7 @@ import * as THREE from 'three';
 import { SquadMember, SQUAD } from './squad.js';
 import { DINER_TABLES } from './levels/restaurant.js';
 import { canvasTex, fitText, roundRect, FONT } from './textures.js';
-import { sfx, playTune, shout } from './audio.js';
+import { sfx, playTune, shout, loadSfx } from './audio.js';
 import { Item } from './foods.js';
 import { pintInHand, setPintLevel } from './pint.js';
 // Aidan's pint at your lips: its rim just under the middle of your view, the glass tipped up away to the right
@@ -30,6 +30,7 @@ import { devicePid } from './net.js';
 import { DateNight } from './datenight.js';      // (DATE NIGHT: the films and their games)
 import { ronnie } from './ronnie.js';      // (Ronnie's own lines)
 import { narrator } from './narrator.js';      // (the narrator reads the attack cards out)
+import { attackBy, ATTACK } from './voices.js';      // (an attack's lines cut in over anyone talking)
 import { juice } from './juice.js';
 const _glowP = new THREE.Vector3();
 
@@ -71,7 +72,7 @@ export function modesFor(place) {
 const ATTACKS = {
   tommy:  [{ key: 'trip', icon: '🟤', title: 'TOMMY HAS ATTACKED YOU WITH HIS FINAL BALL', sub: 'DOWN FOR 2.5 SECONDS' }],
   noah:   [{ key: 'tackle', icon: '🏉', title: 'TACKLED BY NOAH!', sub: 'FLOORED!', sfx: 'tackle' }],
-  aidan:  [{ key: 'beer', icon: '🍺', title: 'AIDAN FORCES YOU TO HAVE ONE MORE BEER!', sub: 'DIZZY!', sfx: 'glass' }],
+  aidan:  [{ key: 'beer', icon: '🍺', title: 'AIDAN O FORCES YOU TO HAVE ONE MORE BEER!', sub: 'DIZZY!', sfx: 'glass' }],
   harry:  [{ key: 'dating', icon: '💘', title: 'HARRY DISTRACTS YOU WITH HIS DATING HISTORY', sub: 'STUCK LISTENING!', sfx: 'kiss' }],
   ethan:  [{ key: 'pepsi', icon: '🥤', title: 'ETHAN HITS YOU WITH A PEPSI MAX ATTACK!', sub: 'FIZZED! NO EATING!', sfx: 'psst' }],
   connor: [{ key: 'jig', icon: '☘️', title: 'CONNOR GIVES YOU AN IRISH JIG ATTACK!', sub: 'DANCE, RONNIE!', sfx: 'clap' }],
@@ -86,8 +87,9 @@ const ATTACKS = {
   ben:    [{ key: 'turkey', icon: '✈️', title: 'BEN TAKES YOU TO TURKEY!', sub: 'TO GET YOUR HAIRLINE DONE' }],
 };
 const ANNOUNCE_T = 2;
-// Supermarket Sweep: what each thing's worth in calories (the score is the trolley's total kcal)
-const KCAL = { can: 160, burger: 550, pizza: 290, doughnut: 260, hotdog: 330, fries: 420, kebab: 900, chicken: 380, taco: 230, crisps: 180, choc: 250, cookie: 210, icecream: 270, sausageroll: 330, pint: 210, shake: 320, beer: 150, croissant: 230, baguette: 650, muffin: 420, painchoc: 280, swirl: 340, icedbun: 300, pretzel: 290 };
+// what each thing's worth in calories: the Supermarket Sweep's score (the trolley's total), the eat-off's calorie counter
+export const kcalOf = (it) => KCAL[it.type] ?? Math.round((it.def.chonk || 0) * 25);
+export const KCAL = { nuggets: 430, pasty: 480, onionrings: 380, burrito: 600, waffle: 310, pancakes: 520, churros: 360, cupcake: 300, baconbap: 450, spirit: 230, can: 160, burger: 550, pizza: 290, doughnut: 260, hotdog: 330, fries: 420, kebab: 900, chicken: 380, taco: 230, crisps: 180, choc: 250, cookie: 210, icecream: 270, sausageroll: 330, pint: 210, shake: 320, beer: 150, croissant: 230, baguette: 650, muffin: 420, painchoc: 280, swirl: 340, icedbun: 300, pretzel: 290 };
 const kc = (n) => Math.round(n).toLocaleString('en-GB') + ' kcal';
 const TROLLEY_PARTS = 12;
 // a shopping trolley (the basket is open on top so you can see what's in it)
@@ -200,6 +202,7 @@ export class Director {
     const g = this.g, m = MODES[id];
     if (!m) return;
     if (id === 'chonkoffr') this.rankedWire();
+    this.rkLive = null; this.lastAte = null;
     resetAwards(); this.awardsFor = null; this.awardShown = null; this.awardsStamped = false;      // (the end-of-game awards count this game only)
     if (this.imposter) { this.imposter.dispose(); this.imposter = null; }
     if (this.boss) { this.boss.dispose(); this.boss = null; }      // (BOSS FIGHT: boss.js)
@@ -209,8 +212,8 @@ export class Director {
     if (this.date) { this.date.dispose(); this.date = null; }      // (DATE NIGHT: datenight.js)
     this.hideTommy(false);
     this.mode = id; globalThis.RS_MODE = id; this.running = true; this.used.clear(); this.pending = null; this.lastHit = null;
-    this.timeLeft = m.time > 0 && id !== 'imposter' && id !== 'chonkoffr' ? Math.round(m.time * roomNum('len')) : m.time;      // (a room's GAME LENGTH: short, normal, long)
-    this.stats = { chonk: 0, veg: 0, swats: 0, popped: 0, roasted: 0, caught: 0, thrown: 0, attempts: 0, fails: [] };
+    this.timeLeft = m.time > 0 && id !== 'imposter' && !/^chonkoff/.test(id) ? Math.round(m.time * roomNum('len')) : m.time;      // (a room's GAME LENGTH: short, normal, long; the eat-off is always 60 seconds)
+    this.stats = { kcal: 0, chonk: 0, veg: 0, swats: 0, popped: 0, roasted: 0, caught: 0, thrown: 0, attempts: 0, fails: [] };
     this.meter = 0; this.nextIntervener = 0; this.waveT = 2.5; this.spawned = 0;
     this.guilt = null;
     this.receipt.visible = false;
@@ -351,6 +354,7 @@ export class Director {
       const best = +(safeGet('rs_best_chonkoff') || 0);
       const score = Math.round(st.chonk);
       if (this.mode === 'chonkoffr' && this.mp && this.mp.on) setTimeout(() => this.rankedEnd(score), 0);      // (everyone's scores in, the ratings, the placings)
+      lines.push(['FOOD EATEN', g.G.eaten || 0]); lines.push(['CALORIES', kc(st.kcal || 0)]);
       if (score > best) { safeSet('rs_best_chonkoff', score); lines.push(['NEW RECORD!', score]); }
       else lines.push(['BEST EVER', best]);
       if (this.mode === 'chonkoff2') {
@@ -390,6 +394,7 @@ export class Director {
   // ------------------------------------------------------------------ per frame
   update(dt, ctx) {
     if (this.mode === 'chonkoffr' && this.mp && this.mp.net && this.rkWired !== this.mp.net) this.rankedWire();      // (guests answer the host's "what did you score?")
+    if (this.mode === 'chonkoffr' && this.running && this.mp && this.mp.on && (this.rkLT = (this.rkLT || 0) - dt) <= 0) { this.rkLT = 1; this.mp.net.send({ t: 'rkL', s: Math.round(this.stats.chonk) }); }      // (everyone's score as it goes, once a second: the eat-off's YOU vs THE LEADER)
     const g = this.g;
     if (this.imposter) { this.imposter.update(dt); return; }
     if (this.boss) { this.boss.update(dt, ctx); this.updateBubbles(dt, ctx); if (this.receipt.visible) { this.receiptT -= dt; if (this.receiptT <= 0) this.receipt.visible = false; } return; }      // (BOSS FIGHT: boss.js)
@@ -467,7 +472,7 @@ export class Director {
     if (this.mode === 'date') this.dateEat();
     ronnie.ate(item);      // (Ronnie says something about it now and then: ronnie.js)
     if (this.bbqm) this.bbqm.onAte(item);
-    this.stats.chonk += Math.max(0, chonk);
+    this.stats.chonk += Math.max(0, chonk); this.stats.kcal += kcalOf(item) * Math.max(0, chonk) / (item.def.chonk || 1); this.lastAte = item.type;      // (the eat-off's calorie counter: a bite is its share of the food's calories, power-ups multiply them too)
     if (this.mode === 'intervention') { this.meter = Math.min(1, this.meter + Math.max(0, chonk) / 30); this.nextAttackT -= Math.max(0, chonk) / 6; }   // the more you eat, the sooner they intervene
     for (const c of this.cast) c.onRonnieAte && c.onRonnieAte(item);
   }
@@ -508,19 +513,26 @@ export class Director {
     const vs = who.mpTarget && who.mpTarget.id ? who.mpTarget.name : (this.mp && this.mp.on ? (this.mp.net.name || 'the host') : null);
     if (this.mp && this.mp.on && this.mp.host) this.mp.net.send({ t: 'announce', who: who.id, key, target: vs, targetId: who.mpTarget && who.mpTarget.id });
     const tid = who.mpTarget && who.mpTarget.id; this.showAnnounce(who, key, tid ? vs : (this.mp && this.mp.on ? 'YOU' : null));
+    if (!tid) this.faceAttacker(who);
     // (everyone else sees a target over the head of whoever's getting it)
     if (tid && fx && fx.markTarget) fx.markTarget(() => { const pl = this.mp.net.players.get(tid); return pl && pl.avatar && pl.avatar.headPos ? pl.avatar.headPos() : null; }, who.name || who.id, (SQUAD[who.id] && SQUAD[who.id].color) || '#ff1744', ANNOUNCE_T + 5);
-    sfx('attack_in', null, 0.7);
+    sfx('attack_in', null, 0.7); loadSfx('atk_' + key);      // (this attack's own recorded hit, in before it lands: audio.js)
     this.markUsed(who, key);
     // the attack WILL happen once the pop-up has been up for ANNOUNCE_T seconds. Noah's
     // tackle and Tommy's trip land when they reach you, with this as a backstop.
     this.pending = { who, key, t: ANNOUNCE_T + (key === 'tackle' || key === 'trip' ? 4 : 0), wait: 0 };
   }
+  // an attack on YOU starts: one quick eased turn of the flat view to their head (never in VR, never in Date Night's
+  // films); your next look drag takes over (main.js onLook)
+  faceAttacker(who) {
+    const P = this.g.player; if (!P || !P.flatMode || P.renderer?.xr.isPresenting || this.date || !who || !who.headPos) return;
+    const v = new THREE.Vector3(), h = who.headPos(v); P.faceToward(h.x, h.z, 0.3, h.y); P.faceGoal.of = () => !who.disposed && who.rag && who.headPos(v);
+  }
   // the attack card (on everyone's screen in multiplayer: "LEWIS IS ATTACKING JAKE")
   showAnnounce(who, key, vsName = null) {
     const g = this.g, fx = g.fx;
     const A = Object.values(ATTACKS).flat().find(a => a.key === key); if (!A) return;
-    narrator.say(A.title.replace(/!+$/, '') + '!');
+    attackBy('npc_' + who.id, ANNOUNCE_T + 8); narrator.say(A.title.replace(/!+$/, '') + '!', { now: true, pri: ATTACK });
     if (fx) fx.showCard({ key, vs: vsName, name: who.name || who.id, title: A.title, sub: A.sub, icon: A.icon, style: A.style, color: A.style === 'portugal' ? '#da291c' : (SQUAD[who.id] && SQUAD[who.id].color) || '#1f4fbf' });
     else g.showBanner(A.title, A.sub);
     if (this.remote) { sfx('attack_in', null, 0.7); setTimeout(() => fx && fx.hideCard(), (ANNOUNCE_T + 0.3) * 1000); }
@@ -543,7 +555,7 @@ export class Director {
     if (fx) fx.hideCard();
     this.lastHit = { who, key, t: now };
     if (who.ball) { who.ball = null; if (who.ballMesh) who.ballMesh.visible = false; }      // (Tommy's ball, still on its way: it's done its job)
-    sfx(A.sfx || 'thud', null, 1); track('ouch');
+    sfx(A.sfx || 'thud', null, 1, 'atk_' + A.key); track('ouch');
     if (key !== 'bbq') juice.knock('attack:' + key);      // (it lands: stars, a red blink, a jolt; juice.js. Ian's barbecue lands later, as food)
     const tint = (color, t, op = 0.3) => { G.fxTint = color; G.fxTintT = t; G.fxTintOp = op; };
     const away = { x: P.head.x - who.pos.x, z: P.head.z - who.pos.z };
@@ -911,10 +923,13 @@ export class Director {
     this.roamActs = this.roamActs.filter(a => !a.temp || a.who);           // (one-off spots go once nobody's using them)
     for (const c of this.cast) {
       if (!c.roamAct || c.down) continue;
-      if (c.roamGoing && c.state === 'idle') { if (!c.backTo(c.roamAct.x, c.roamAct.z, c.roamAct.yaw, c.roamAct.pose === 'sit')) continue; this.settleAct(c); }      // (knocked over on the way: up, and on they walk)
+      const sits = c.roamAct.pose === 'sit' || c.roamAct.pose === 'lounge';
+      if (c.roamGoing && c.state === 'idle') { if (!c.backTo(c.roamAct.x, c.roamAct.z, c.roamAct.yaw, sits)) continue; this.settleAct(c); }      // (knocked over on the way: up, and on they walk)
       if (c.roamGoing || c.state !== 'idle') continue;
       // knocked out of their seat? back into it
-      if ((c.seated || c.goingBack) && Math.hypot(c.pos.x - c.roamAct.x, c.pos.z - c.roamAct.z) > 0.3) { c.goingBack = true; if (!c.backTo(c.roamAct.x, c.roamAct.z, c.roamAct.yaw, c.roamAct.pose === 'sit')) continue; c.goingBack = false; this.settleAct(c); }
+      // (measured at their feet, where they were put: the hips of someone sat back in a deep sofa or lying on a lounger are
+      // well off the spot, and measuring those sent them 'back' to it every frame, up and down for ever)
+      if ((c.seated || c.goingBack) && Math.hypot(c.rag.root.x - c.roamAct.x, c.rag.root.z - c.roamAct.z) > 0.3) { c.goingBack = true; if (!c.backTo(c.roamAct.x, c.roamAct.z, c.roamAct.yaw, sits)) continue; c.goingBack = false; this.settleAct(c); }
       if (c.chatWith && c.chatWith.chatWith === c) { const o = c.chatWith; c.faceYaw = Math.atan2(o.pos.x - c.pos.x, o.pos.z - c.pos.z); c.activity = 'chat';
         if ((c.chatTalkT = (c.chatTalkT || 3 + Math.random() * 4) - dt) <= 0) { c.chatTalkT = 5 + Math.random() * 6; if (o.speakT <= 0 && Math.hypot(c.pos.x - this.g.player.head.x, c.pos.z - this.g.player.head.z) < 9) c.say('chatter', 1); } }
       if (c.stayPut) continue;          // (the knee)
@@ -1111,10 +1126,11 @@ export class Director {
     this.rtex.needsUpdate = true;
     // hold it up in front of Ronnie
     const p = this.g.player;
-    this.receipt.position.copy(p.head).addScaledVector(_v.set(p.fwd.x, 0, p.fwd.z).normalize(), 1.1 * p.scale);
+    if (this.receipt.parent !== this.g.scene) { this.g.placeReceipt && this.g.placeReceipt(); }      // (on the end screen it's held on the camera (main.js gameOver): a redraw (the awards stamping on, the online rank, the ranked placings) placed it in world space as the camera's child, out of sight a moment after the end: the receipt that flashed and went)
+    else { this.receipt.position.copy(p.head).addScaledVector(_v.set(p.fwd.x, 0, p.fwd.z).normalize(), 1.1 * p.scale);
     this.receipt.position.y = p.head.y - 0.12 * p.scale;
     this.receipt.scale.setScalar(0.8 * p.scale);
-    this.receipt.lookAt(p.head.x, this.receipt.position.y, p.head.z);
+    this.receipt.lookAt(p.head.x, this.receipt.position.y, p.head.z); }
     this.receipt.visible = true;
     this.receiptT = 25;
     this.lastLines = lines;
@@ -1125,6 +1141,7 @@ export class Director {
   rankedWire() {
     const net = this.mp && this.mp.net; if (!net || this.rkWired === net) return; this.rkWired = net;
     net.on.rkask = (m, p) => { if (p && p.host) net.send({ t: 'rk', to: p.id, s: Math.round(this.stats.chonk), pid: devicePid(), n: net.name || 'Ronnie', c: net.char || 'ronnie' }); };
+    net.on.rkL = (m, p) => { if (p && Number.isFinite(+m.s)) (this.rkLive || (this.rkLive = new Map())).set(p.id, { n: String(p.name || 'Player').slice(0, 16), s: Math.max(0, Math.min(1e6, Math.round(+m.s))) }); };
     net.on.rk = (m, p) => { if (this.rkRows && p && Number.isFinite(+m.s)) this.rkRows.set(p.id, { pid: String(m.pid || ''), n: String(m.n || 'Player').slice(0, 16), c: String(m.c || 'ronnie').slice(0, 12), s: Math.max(0, Math.round(+m.s)) }); };
     net.on.rkres = (m, p) => { if (p && p.host && Array.isArray(m.rows)) this.showRanked(m.rows.slice(0, 12)); };
   }
