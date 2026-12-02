@@ -84,7 +84,7 @@ export function skinOf(gltf, old) {
   if (out.map) out.map.userData.thumb = out.thumb;
   return (gltf.__skin = out);
 }
-export const preloadModels = (urls) => Promise.allSettled(urls.map(fetchModel));
+export const preloadModels = (urls, each) => { let n = 0; return Promise.allSettled(urls.map(u => { const p = fetchModel(u); if (each) p.then(() => each(++n, urls.length), () => each(++n, urls.length)); return p; })); };      // (each: one more arrived, for the loading screen's pint)
 const legSide = (d) => d.name.includes('Leg') ? (d.name.endsWith('L') ? 1 : -1) : 0;
 
 // Bind pose (T-pose), measured from Tommy's model: metres, faces +Z, his left is +X.

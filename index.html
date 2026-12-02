@@ -390,49 +390,52 @@
     @keyframes pulse { 50% { transform: scale(1.06); } }
     .midbtn { font: 900 16px "Arial Black", Arial, sans-serif; padding: 12px 22px; border-radius: 16px; border: 3px solid #fff; background: rgba(28,44,140,0.94); color: #fff; cursor: pointer; min-width: 220px; }
     .playbtn { font-size: clamp(34px, 9vw, 46px); padding: 20px 0; width: min(420px, 88vw); border-radius: 24px; }
-    /* LOADING: the place's own colours, a conveyor of food going into a chomping mouth, the steps ticking off and a
-       funny tip every few seconds. Everything moves with transform/opacity only, so it keeps animating while the level is
-       being built (the page is busy then, but those run on their own) */
-    #loadscreen { --ac: #ffd400; --ac2: #ff8a00; position: fixed; inset: 0; z-index: 60; display: none; flex-direction: column; align-items: center; justify-content: center; gap: 12px; background: #0b1020; opacity: 0; transition: opacity .3s; overflow: hidden; padding: 16px; box-sizing: border-box; }
+    /* LOADING: a drawing of the place you're going to (js/loadart.js: a small 2D canvas, Ronnie waddling past it), the
+       place's colours and this mode's card, a pint that fills with the real loading, the steps ticking off and a funny tip
+       every few seconds. Ronnie and the pint move with transform only, so they keep going while the level is built (the
+       page is busy then and the drawing waits, but those run on their own) */
+    #loadscreen { --ac: #ffd400; --ac2: #ff8a00; position: fixed; inset: 0; z-index: 60; display: none; flex-direction: column; align-items: center; justify-content: center; gap: 10px; background: #0b1020; opacity: 0; transition: opacity .3s; overflow: hidden; padding: 16px; box-sizing: border-box; }
     #loadscreen.on { display: flex; opacity: 1; } #loadscreen.fade { opacity: 0; pointer-events: none; }      /* (fading away: taps go through to the game) */
     #loadscreen .lsbg { position: absolute; inset: 0; background: var(--lsbg, radial-gradient(circle at 50% 40%, #2a4ad8, #0b1020 75%)); }
     #loadscreen .lsbg::after { content: ''; position: absolute; inset: 0; background: radial-gradient(circle at 50% 42%, rgba(8,10,30,0.35), rgba(8,10,30,0.9) 78%); }
-    #loadscreen .lsrays { position: absolute; left: 50%; top: 40%; width: 220vmax; height: 220vmax; margin: -110vmax 0 0 -110vmax; background: repeating-conic-gradient(from 0deg, rgba(255,255,255,0.07) 0 10deg, transparent 10deg 20deg); animation: lsspin 24s linear infinite; will-change: transform; pointer-events: none; }
-    @keyframes lsspin { to { transform: rotate(360deg); } }
-    #loadscreen .lsfall { position: absolute; inset: 0; pointer-events: none; }
-    #loadscreen .lsfall span { position: absolute; top: -12vh; font-size: 30px; opacity: 0.32; animation: lsfall 7s linear infinite; will-change: transform; }
-    @keyframes lsfall { from { transform: translateY(0) rotate(0); } to { transform: translateY(125vh) rotate(540deg); } }
-    #loadscreen > :not(.lsbg):not(.lsrays):not(.lsfall) { position: relative; }
-    #loadscreen .lscard { display: flex; flex-direction: column; align-items: center; gap: 6px; padding: 14px 22px 16px; border-radius: 22px; background: rgba(10,14,40,0.72); border: 3px solid var(--ac); box-shadow: 0 0 0 4px rgba(0,0,0,0.35), 0 10px 30px rgba(0,0,0,0.5), 0 0 26px color-mix(in srgb, var(--ac) 45%, transparent); max-width: min(420px, 92vw); animation: lspop .45s cubic-bezier(.2,1.6,.4,1) both; }
-    @keyframes lspop { from { transform: scale(0.6) rotate(-4deg); opacity: 0; } to { transform: none; opacity: 1; } }
-    #loadscreen .lsb { font-size: 64px; line-height: 1; animation: lsbounce .6s ease-in-out infinite alternate; will-change: transform; }
-    @keyframes lsbounce { from { transform: translateY(0) rotate(-8deg) scale(1); } to { transform: translateY(-14px) rotate(8deg) scale(1.08); } }
-    #loadscreen .lst { font: 900 clamp(30px, 9vw, 50px) Impact, "Arial Black", sans-serif; color: var(--ac); text-shadow: 3px 3px 0 var(--ac2), 6px 6px 0 rgba(0,0,0,0.55); letter-spacing: 2px; }
-    #loadscreen .lsp { font: 900 16px "Arial Black", Arial, sans-serif; color: #fff; text-align: center; overflow-wrap: anywhere; }
+    #loadscreen > :not(.lsbg) { position: relative; }
+    #loadscreen .lscard { order: -2; display: flex; flex-direction: column; align-items: center; gap: 4px; max-width: min(520px, 92vw); }
+    #loadscreen .lst { font: 900 clamp(28px, 8vw, 46px) Impact, "Arial Black", sans-serif; color: var(--ac); text-shadow: 3px 3px 0 var(--ac2), 6px 6px 0 rgba(0,0,0,0.55); letter-spacing: 2px; line-height: 1; }
+    #loadscreen .lsp { font: 900 15px "Arial Black", Arial, sans-serif; color: #fff; text-align: center; overflow-wrap: anywhere; }
     #loadscreen .lschips { display: flex; flex-wrap: wrap; justify-content: center; gap: 6px; }
     #loadscreen .lschips b { font: 800 12px Arial, sans-serif; color: #111; background: var(--ac); padding: 4px 9px; border-radius: 999px; white-space: nowrap; }
-    #loadscreen .lsmunch { display: flex; align-items: center; height: 64px; width: min(300px, 80vw); }
-    #loadscreen .lsbelt { position: relative; flex: 1; height: 100%; overflow: hidden; -webkit-mask-image: linear-gradient(90deg, transparent, #000 25%); mask-image: linear-gradient(90deg, transparent, #000 25%); }
-    #loadscreen .lsbelt span { position: absolute; right: 0; top: 14px; font-size: 32px; opacity: 0; animation: lsbelt 2.4s linear infinite; will-change: transform, opacity; }
-    @keyframes lsbelt { 0% { transform: translateX(-230px) scale(1); opacity: 1; } 80% { transform: translateX(-12px) scale(1); opacity: 1; } 100% { transform: translateX(14px) scale(0.2); opacity: 0; } }
-    #loadscreen .lsmouth { font-size: 56px; animation: lschomp .3s ease-in-out infinite alternate; will-change: transform; }
-    @keyframes lschomp { from { transform: scaleY(1) rotate(-4deg); } to { transform: scaleY(0.72) scaleX(1.1) rotate(4deg); } }
-    #loadscreen .lsbar { width: min(300px, 80vw); height: 14px; border-radius: 8px; background: rgba(255,255,255,0.15); overflow: hidden; border: 2px solid rgba(255,255,255,0.25); }
-    #loadscreen .lsbar i { display: block; height: 100%; width: 100%; transform-origin: left; transform: scaleX(0.06); transition: transform .5s cubic-bezier(.3,1.3,.5,1); background: linear-gradient(90deg, var(--ac2), var(--ac)); border-radius: 6px; will-change: transform; }
+    #loadscreen .lsart { order: -1; width: min(92vw, 600px, calc((100vh - 330px) * 1.5)); aspect-ratio: 3 / 2; flex: none; border-radius: 18px; overflow: hidden; background: #0b1020; border: 3px solid var(--ac); box-shadow: 0 0 0 4px rgba(0,0,0,0.35), 0 10px 30px rgba(0,0,0,0.5), 0 0 26px color-mix(in srgb, var(--ac) 45%, transparent); animation: lspop .45s cubic-bezier(.2,1.6,.4,1) both; }
+    @keyframes lspop { from { transform: scale(0.6) rotate(-4deg); opacity: 0; } to { transform: none; opacity: 1; } }
+    #loadscreen .lsart > canvas { display: block; width: 100%; height: 100%; }
+    #loadscreen .lsron { position: absolute; left: 0; bottom: 5%; width: 100%; height: 0; animation: lswalk 12s linear infinite; will-change: transform; pointer-events: none; }
+    #loadscreen .lsron canvas { position: absolute; left: 0; bottom: 0; width: 9%; aspect-ratio: 32 / 44; transform-origin: 50% 100%; animation: lswaddle .38s ease-in-out infinite alternate; will-change: transform; }
+    @keyframes lswalk { from { transform: translateX(-12%); } to { transform: translateX(104%); } }
+    @keyframes lswaddle { from { transform: rotate(-7deg); } to { transform: translateY(-5%) rotate(7deg); } }
+    /* the pint: lying on its side, filling up, bubbles rising, a head of foam on the front */
+    #loadscreen .lsbar { position: relative; width: min(340px, 84vw); height: 26px; flex: none; border-radius: 13px; overflow: hidden; background: rgba(255,255,255,0.12); border: 3px solid rgba(255,255,255,0.9); box-shadow: 0 3px 0 rgba(0,0,0,0.45), 0 0 18px color-mix(in srgb, var(--ac) 35%, transparent); }
+    #loadscreen .lsbar::after { content: ''; position: absolute; left: 10px; right: 10px; top: 3px; height: 4px; border-radius: 2px; background: rgba(255,255,255,0.35); }
+    #loadscreen .lsbar i { position: absolute; inset: 0; transform: translateX(-98%); background: linear-gradient(180deg, #ffd65a, #ec9a12 55%, #b8620a); will-change: transform; }
+    #loadscreen .lsbar i::after { content: ''; position: absolute; right: -2px; top: -3px; bottom: -3px; width: 12px; border-radius: 6px; background: #fff6df; box-shadow: -2px 0 0 rgba(0,0,0,0.12); }
+    #loadscreen .lsbar i b { position: absolute; left: 0; right: 0; top: 0; height: 52px; background-image: radial-gradient(circle, rgba(255,255,255,0.75) 1.4px, transparent 2px), radial-gradient(circle, rgba(255,255,255,0.5) 1px, transparent 1.6px); background-size: 22px 13px, 31px 26px; background-position: 0 0, 11px 6px; animation: lsbub 1.4s linear infinite; will-change: transform; }
+    @keyframes lsbub { to { transform: translateY(-26px); } }
     #loadscreen .lssteps { display: flex; gap: 6px; flex-wrap: wrap; justify-content: center; margin: 0; padding: 0; list-style: none; max-width: 92vw; }
     #loadscreen .lssteps li { font: 800 11px Arial, sans-serif; color: rgba(255,255,255,0.5); padding: 4px 8px; border-radius: 8px; background: rgba(0,0,0,0.35); border: 2px solid transparent; transition: color .2s, border-color .2s, transform .2s; }
     #loadscreen .lssteps li.now { color: #fff; border-color: var(--ac); transform: scale(1.08); }
     #loadscreen .lssteps li.done { color: #39ff14; } #loadscreen .lssteps li.done::after { content: ' ✓'; }
     #loadscreen .lsh { font: 700 14px Arial, sans-serif; color: #e8ecff; max-width: min(340px, 90vw); min-height: 3.6em; text-align: center; transition: opacity .3s, transform .3s; }
     #loadscreen .lsh.out { opacity: 0; transform: translateY(6px); }
-    @media (max-height: 540px) {
-      #loadscreen { gap: 6px; padding: 8px 16px; }
-      #loadscreen .lscard { flex-direction: row; flex-wrap: wrap; justify-content: center; align-items: center; padding: 8px 14px; gap: 4px 12px; max-width: min(640px, 92vw); }
-      #loadscreen .lsb { font-size: 38px; } #loadscreen .lst { font-size: 30px; } #loadscreen .lsp { font-size: 14px; }
-      #loadscreen .lsmunch { height: 42px; } #loadscreen .lsbelt span { font-size: 24px; top: 8px; } #loadscreen .lsmouth { font-size: 36px; }
-      #loadscreen .lsh { min-height: 2.4em; font-size: 13px; }
+    /* a phone on its side: the picture on the left, the rest beside it */
+    @media (max-height: 540px) and (orientation: landscape) {
+      #loadscreen { display: none; flex-direction: row; flex-wrap: wrap; align-content: center; gap: 6px 16px; padding: 8px 16px; }
+      #loadscreen.on { display: flex; }
+      #loadscreen .lsart { order: -1; width: min(52vw, calc((100vh - 24px) * 1.5)); }
+      #loadscreen .lsside { display: flex; flex-direction: column; align-items: center; gap: 6px; width: min(40vw, 360px); }
+      #loadscreen .lst { font-size: 28px; } #loadscreen .lsp { font-size: 13px; } #loadscreen .lsbar { width: 100%; }
+      #loadscreen .lsh { min-height: 2.4em; font-size: 13px; max-width: 100%; }
     }
-    #loadscreen.no3d .lsmunch, #loadscreen.no3d .lsbar, #loadscreen.no3d .lssteps, #loadscreen.no3d .lschips { display: none; }
+    #loadscreen .lsside { display: contents; }
+    @media (max-height: 540px) and (orientation: landscape) { #loadscreen .lsside { display: flex; } }
+    #loadscreen.no3d .lsart, #loadscreen.no3d .lsbar, #loadscreen.no3d .lssteps, #loadscreen.no3d .lschips { display: none; }
     #go.pressed { transform: scale(0.92); filter: brightness(1.2); transition: transform .12s; }
     #boot { position: fixed; inset: 0; z-index: 50; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 18px; background: radial-gradient(circle at 50% 40%, #2a4ad8, #0b1020 75%); transition: opacity .35s; }
     #boot.done { opacity: 0; pointer-events: none; }
@@ -888,12 +891,12 @@
   <div id="app"></div>
   <!-- shown from the moment you press LET'S EAT until the level's built and the squad are in -->
   <div id="bagreveal"></div>
-  <div id="loadscreen"><div class="lsbg"></div><div class="lsrays"></div><div class="lsfall" aria-hidden="true"></div>
-    <div class="lscard"><div class="lsb" id="ls-ico">🍔</div><div class="lst">LOADING</div><div class="lsp" id="ls-place"></div><div class="lschips" id="ls-chips"></div></div>
-    <div class="lsmunch" aria-hidden="true"><div class="lsbelt"></div><div class="lsmouth">😮</div></div>
-    <div class="lsbar"><i id="ls-fill"></i></div>
+  <div id="loadscreen"><div class="lsbg"></div>
+    <div class="lsart"><canvas id="ls-art" width="1" height="1" aria-hidden="true"></canvas><div class="lsron" aria-hidden="true"><canvas id="ls-ron" width="1" height="1"></canvas></div></div>
+    <div class="lsside"><div class="lscard"><div class="lst">LOADING</div><div class="lsp" id="ls-place"></div><div class="lschips" id="ls-chips"></div></div>
+    <div class="lsbar" role="progressbar" aria-label="Loading"><i id="ls-fill"><b></b></i></div>
     <ol class="lssteps" id="ls-steps"><li data-k="squad">🧍 THE SQUAD</li><li data-k="place">🏠 THE PLACE</li><li data-k="food">🍔 THE FOOD</li><li data-k="go">✨ GO!</li></ol>
-    <div class="lsh" id="ls-hint" role="status"></div></div>
+    <div class="lsh" id="ls-hint" role="status"></div></div></div>
   <div id="start">
     <div id="rain"></div>
     <!-- loading: the menu only shows once 3D Ronnie is ready, so he's there from the first frame -->
@@ -1278,6 +1281,7 @@
   </script>
   <script src="./js/fasttap.js?v=2.31.65"></script>
   <script src="./js/howto.js?v=2.31.65"></script>
+  <script src="./js/loadart.js?v=2.31.65"></script>
   <script src="./js/menu.js?v=2.31.65"></script>
   <script type="module">
     // the 3D Ronnie on the title screen (falls back to the drawing if it can't load)

@@ -227,8 +227,11 @@ window.__ls = (k) => {
   const ls = document.getElementById('loadscreen'); if (!ls) return;
   const order = ['squad', 'place', 'food', 'go'], i = order.indexOf(k); if (i < 0) return;
   ls.querySelectorAll('#ls-steps li').forEach((li, j) => { li.classList.toggle('done', j < i || k === 'go'); li.classList.toggle('now', j === i && k !== 'go'); });
-  const f = document.getElementById('ls-fill'); if (f) f.style.transform = `scaleX(${k === 'go' ? 1 : (0.12 + 0.88 * (i + 0.45) / order.length).toFixed(3)})`;
-  ls.dataset.step = k;
+  ls.dataset.step = k; const A = window.LoadArt; if (!A) return;
+  // (the pint: THE PLACE is built in one go, as long as it took last time on this device; GO is the game ready, full)
+  if (k === 'place') { let s = 6; try { s = +localStorage.getItem('rs_lsbuild') || 6; } catch (e) {} A.bar.step(0.4, 0.88, s * 1.15); window.__lsPlaceAt = performance.now(); }
+  else if (k === 'go') { A.bar.done(); setTimeout(() => { if (!ls.classList.contains('on') || ls.dataset.step === 'go') A.stop(); }, 700); }
+  else if (k === 'squad') A.bar.step(0.04, 0.12, 5);
 };
 
 // RONNIE SIMULATOR — the start screen: a few animated screens you tap through.
@@ -904,20 +907,19 @@ if (typeof CanvasRenderingContext2D !== 'undefined' && !CanvasRenderingContext2D
       if (window.ronnieHero && window.ronnieHero.inVR) setTimeout(finish, 60);
       else { requestAnimationFrame(() => requestAnimationFrame(() => setTimeout(finish, 60))); setTimeout(finish, 700); }
     };
-    // ---- LOADING: the place's colours, this mode's card, food going into a mouth, the steps, a tip every few seconds
+    // ---- LOADING: a drawing of the place, its colours, this mode's card, the pint filling, the steps, a tip every few seconds
     const showLoading = (ls, place, mode) => {
       const p = ALLPLACES.find(p => p.id === place) || ALLPLACES[0], m = modeInfo(mode), card = CARDS[mode] || CARDS[cardOf(mode)] || CARDS.everyone;
       ls.style.setProperty('--ac', card.ac); ls.style.setProperty('--ac2', card.ac2); if (p.bg) ls.style.setProperty('--lsbg', p.bg);
-      $('#ls-ico').textContent = m.ico || p.ico; $('#ls-place').textContent = `${p.ico} ${p.name} · ${m.name}`;
+      $('#ls-place').textContent = `${p.ico} ${p.name} · ${m.name}`;
       $('#ls-chips').innerHTML = (card.chips || []).map(([i, t]) => `<b>${i} ${t}</b>`).join('');
-      const FOOD = ['🍔', '🍕', '🌭', '🍟', '🍩', '🌮', '🍗', '🥙', '🧁', '🍪', '🥐', '🍺'];
-      ls.querySelector('.lsbelt').innerHTML = FOOD.slice(0, 6).map((f, i) => `<span style="animation-delay:${(-i * 0.4).toFixed(1)}s">${f}</span>`).join('');
-      ls.querySelector('.lsfall').innerHTML = Array.from({ length: 14 }, (_, i) => `<span style="left:${(i * 7.3 + (i % 3) * 2) % 100}%;animation-delay:${(-i * 0.53).toFixed(2)}s;animation-duration:${(6 + (i % 5)).toFixed(0)}s">${FOOD[i % FOOD.length]}</span>`).join('');
       const tips = loadTips(mode); let ti = Math.floor(Math.random() * tips.length);
       const hint = $('#ls-hint'); hint.textContent = tips[ti]; hint.classList.remove('out');
       clearInterval(ls._tips); ls._tips = setInterval(() => { if (!ls.classList.contains('on') || ls.classList.contains('no3d')) { clearInterval(ls._tips); return; }
         hint.classList.add('out'); setTimeout(() => { if (ls.classList.contains('no3d')) return; ti = (ti + 1) % tips.length; hint.textContent = tips[ti]; hint.classList.remove('out'); }, 300); }, 3200);
-      ls.classList.remove('no3d', 'fade'); window.__ls('squad'); ls.classList.add('on');
+      ls.classList.remove('no3d', 'fade'); ls.classList.add('on');
+      if (window.LoadArt) { try { LoadArt.start($('#ls-art'), place, mode); LoadArt.bar.reset(); } catch (e) { console.warn('loading picture', e); } }      // (the place you're going to, drawn: loadart.js)
+      window.__ls('squad');
     };
     const TIPS = {
       all: ['Tip: tap 🏃 SPRINT to go faster', 'Tip: grab food and press EAT', 'Tip: THROW food at Tommy. He deserves it.', 'Tip: in VR, click the left stick to sprint',
