@@ -22,6 +22,8 @@ import { REST } from './levels/oysterRestaurant.js';
 import { CARPARK } from './levels/carpark.js';
 import { roomNum } from './roomopts.js';
 import { ImpReplay } from './impreplay.js';
+import { caseFile, lineUp } from './impscreens.js';      // (the vote and the end card: the case file look)
+import { svg } from './menuart.js';
 import { EjectFilm, FILM_T } from './impeject.js';
 
 // (the host's room options set some of these at the start of each game: roomopts.js)
@@ -295,7 +297,7 @@ export class Imposter {
     if (k === 'imBar') { this.bar.done = m.done; const p = this.players.get(m.who); if (p) p.done.add(m.task); if (m.who === this.me && TASK[m.task]) this.burst(V(...TASK[m.task].at).setY(1.3), [0xffd400, 0x39ff14, 0xffffff], 26); return; }
     if (k === 'imMeet') { this.replay && this.replay.event(m.body ? 'report' : 'meeting', { by: m.by }); this.startMeeting(m); return; }
     if (k === 'imVoted') { if (this.meeting) this.meeting.voted.add(m.who); sfx('vote', null, 0.6); return; }
-    if (k === 'imRes') { this.showResult(m); return; }
+    if (k === 'imRes') { if (this.voteLog && this.voteLog.game !== this.impList) this.voteLog = null; (this.voteLog || (this.voteLog = { game: this.impList, list: [] })).list.push(...(Array.isArray(m.votes) ? m.votes : [])); this.showResult(m); return; }
     if (k === 'imRound') { this.endMeeting(); return; }
     if (k === 'imSabOn') { this.replay && this.replay.event('sab', { k: m.k }); this.sab = { k: m.k, until: m.dur ? now() + m.dur : 0, fixed: {} }; this.sabCD = IMP.SAB_CD; this.sabAlert(true); return; }
     if (k === 'imFixed') { if (this.sab) this.sab.fixed[m.part] = true; sfx('fixed', null, 0.7); return; }
@@ -631,8 +633,8 @@ body.imposter.flat #imp-tasks { display: block; } #imp-tasks.imp { border-color:
   showRole() {
     const me = this.mine(), imps = [...this.players.values()].filter(p => p.imp && p.realImp);
     const sp = this.splash, n = this.nImpsNow;
-    if (me && me.imp) { sp.style.color = '#ff3b3b'; sp.innerHTML = `<p>SHHHHH!</p><h1>IMPOSTER</h1><p>Kill the faithful without getting caught. Look busy.</p><div class="imgs">${imps.map(p => `<img src="./assets/portraits/${p.char || 'ronnie'}.webp" title="${p.name}">`).join('')}</div><p>${imps.length > 1 ? 'Your fellow imposter: ' + imps.filter(p => p.id !== this.me).map(p => p.name).join(', ') : ''}</p>`; sfx('sinister', null, 0.8); }
-    else { sp.style.color = '#4fc3ff'; sp.innerHTML = `<p>YOU ARE</p><h1>THE FAITHFUL</h1><p>There ${n > 1 ? 'are' : 'is'} <b style="color:#ff3b3b">${n} IMPOSTER${n > 1 ? 'S' : ''}</b> among us</p><p>Do your jobs round the pub. Report bodies. Vote them out.</p>`; sfx('crewmate', null, 0.8); }
+    if (me && me.imp) { sp.style.color = '#b3121a'; sp.innerHTML = `<i class="mt-tape a" aria-hidden="true"><span>${'CRIME SCENE · DO NOT CROSS · '.repeat(12)}</span></i><div class="card"><div class="tab">CASE FILE · TOP SECRET</div><p class="k">SHHHHH! YOU ARE THE</p><h1>${svg('knife')}IMPOSTER</h1><p>Kill the faithful without getting caught. Look busy.</p><div class="imgs">${imps.map(p => `<img src="./assets/portraits/${p.char || 'ronnie'}.webp" title="${p.name}">`).join('')}</div>${imps.length > 1 ? '<p>Your fellow imposter: <b>' + imps.filter(p => p.id !== this.me).map(p => p.name).join(', ') + '</b></p>' : ''}</div><i class="mt-tape b" aria-hidden="true"><span>${'POLICE LINE · DO NOT CROSS · '.repeat(12)}</span></i>`; sfx('sinister', null, 0.8); }
+    else { sp.style.color = '#1e4ea8'; sp.innerHTML = `<i class="mt-tape a" aria-hidden="true"><span>${'CRIME SCENE · DO NOT CROSS · '.repeat(12)}</span></i><div class="card"><div class="tab">CASE FILE · WITNESS</div><p class="k">YOU ARE</p><h1>THE FAITHFUL</h1><p>There ${n > 1 ? 'are' : 'is'} <b>${n} IMPOSTER${n > 1 ? 'S' : ''}</b> among us</p><p>Do your jobs round the pub. Report bodies. Vote them out.</p></div><i class="mt-tape b" aria-hidden="true"><span>${'POLICE LINE · DO NOT CROSS · '.repeat(12)}</span></i>`; sfx('crewmate', null, 0.8); }
     sp.classList.add('on'); clearTimeout(this.splashT); this.splashT = setTimeout(() => sp.classList.remove('on'), 4800);
     if (this.g.renderer.xr.isPresenting) this.g.showBanner(me && me.imp ? 'SHHH! YOU ARE' : 'YOU ARE', me && me.imp ? 'THE IMPOSTER' : 'THE FAITHFUL');
   }
@@ -656,7 +658,8 @@ body.imposter.flat #imp-tasks { display: block; } #imp-tasks.imp { border-color:
     const s = SEATS[(m.seats && m.seats[this.me]) ?? 0]; this.teleport(s[0], s[1], Math.atan2(CENTRE.x - s[0], CENTRE.z - s[1]) + Math.PI);
     for (let i = 0; i < 3; i++) setTimeout(() => sfx('emergency', null, 1), i * 260); sfx('alarm', null, 0.6);
     const sp = this.splash; sp.style.color = m.body ? '#ffab40' : '#ffd400';
-    sp.innerHTML = m.body ? `<h1>📢 BODY REPORTED</h1><p><b>${this.nameOf(m.by).toUpperCase()}</b> found <b>${this.nameOf(m.body).toUpperCase()}</b></p>` : `<h1>🔔 LAST ORDERS!</h1><p><b>${this.nameOf(m.by).toUpperCase()}</b> called an EMERGENCY MEETING</p>`;
+    sp.style.color = m.body ? '#b3121a' : '#8a5a00';
+    sp.innerHTML = m.body ? `<i class="mt-tape a" aria-hidden="true"><span>${'CRIME SCENE · DO NOT CROSS · '.repeat(12)}</span></i><div class="card"><div class="tab">CASE FILE · NEW EVIDENCE</div><h1>${svg('horn')}BODY REPORTED</h1><p><b>${this.nameOf(m.by).toUpperCase()}</b> found <b>${this.nameOf(m.body).toUpperCase()}</b></p></div><i class="mt-tape b" aria-hidden="true"><span>${'POLICE LINE · DO NOT CROSS · '.repeat(12)}</span></i>` : `<div class="card"><div class="tab">THE OYSTERFLEET · THE BELL</div><h1>${svg('bell')}LAST ORDERS!</h1><p><b>${this.nameOf(m.by).toUpperCase()}</b> called an EMERGENCY MEETING</p></div>`;
     sp.classList.add('on'); clearTimeout(this.splashT); this.splashT = setTimeout(() => { sp.classList.remove('on'); if (this.phase === 'meeting') this.panel.show(this.voteScreen(), { canClose: false }); }, 2600);
     if (this.g.renderer.xr.isPresenting) this.g.showBanner(m.body ? 'BODY REPORTED' : 'LAST ORDERS!', 'MEETING');
   }
@@ -667,28 +670,10 @@ body.imposter.flat #imp-tasks { display: block; } #imp-tasks.imp { border-color:
     const skipB = { x: 22, y: 452, w: 150, h: 46 }, okB = { x: 330, y: 452, w: 160, h: 46 };
     return {
       draw: (g) => {
-        g.fillStyle = '#0f1430'; rr(g, 4, 4, 504, 504, 30); g.fill(); g.lineWidth = 8; g.strokeStyle = '#ffd400'; rr(g, 4, 4, 504, 504, 30); g.stroke();
-        const left = Math.max(0, Math.ceil(M.end - now()));
-        txt(g, M.res ? 'THE VOTES ARE IN' : 'WHO IS THE IMPOSTER?', 256, 36, 30, '#ffd400');
-        txt(g, M.body ? `${this.nameOf(M.by)} found ${this.nameOf(M.body)}'s body` : `${this.nameOf(M.by)} rang the LAST ORDERS bell`, 180, 70, 17, '#ffab40', 'center', 330);
-        txt(g, `⏱ ${left}s`, 450, 70, 24, left < 15 ? '#ff5252' : '#fff');
         const tally = new Map(); if (M.res) for (const [, v] of M.res.votes) tally.set(v, (tally.get(v) || 0) + 1);
-        list.forEach((p, i) => { const b = card(i); if (b.y > 400) return; const sel = M.pick === p.id, mine = M.myVote === p.id;
-          g.fillStyle = !p.alive ? '#2a2a33' : sel ? '#2f5bd8' : mine ? '#1b5e20' : '#e9ecf5'; rr(g, b.x, b.y, b.w, b.h, 12); g.fill();
-          if (this.amImp() && p.realImp && p.imp) { g.lineWidth = 4; g.strokeStyle = '#ff3b3b'; rr(g, b.x, b.y, b.w, b.h, 12); g.stroke(); }
-          const im = portrait(p.char); g.save(); g.beginPath(); g.arc(b.x + 30, b.y + 28, 22, 0, 7); g.clip(); if (im.complete && im.naturalWidth) g.drawImage(im, b.x + 8, b.y + 6, 44, 44); else { g.fillStyle = '#888'; g.fillRect(b.x + 8, b.y + 6, 44, 44); } g.restore();
-          txt(g, p.name.toUpperCase() + (p.id === this.me ? ' (YOU)' : ''), b.x + 62, b.y + 28, 18, !p.alive ? '#777' : sel || mine ? '#fff' : '#111', 'left', 140);
-          if (!p.alive) { g.strokeStyle = '#ff3b3b'; g.lineWidth = 5; g.beginPath(); g.moveTo(b.x + 12, b.y + 10); g.lineTo(b.x + 48, b.y + 46); g.moveTo(b.x + 48, b.y + 10); g.lineTo(b.x + 12, b.y + 46); g.stroke(); }
-          if (M.voted.has(p.id) && !M.res) txt(g, '✓', b.x + b.w - 18, b.y + 28, 24, '#39ff14');
-          if (M.res) { const n = tally.get(p.id) || 0; if (n) txt(g, `${n} 🗳`, b.x + b.w - 28, b.y + 28, 18, '#ff5252'); }
-        });
-        if (M.res) { txt(g, `SKIPPED: ${tally.get('skip') || 0}`, 256, 476, 22, '#ccc'); return; }
-        const canVote = me && me.alive && !M.myVote;
-        if (!me || !me.alive) txt(g, '👻 GHOSTS CAN\'T VOTE', 256, 476, 22, '#cfe0ff');
-        else if (M.myVote) txt(g, M.myVote === 'skip' ? 'YOU SKIPPED · WAITING FOR THE OTHERS' : `YOU VOTED ${this.nameOf(M.myVote).toUpperCase()} · WAITING`, 256, 476, 18, '#9cff9c');
-        else { g.fillStyle = '#555c7a'; rr(g, skipB.x, skipB.y, skipB.w, skipB.h, 12); g.fill(); txt(g, 'SKIP VOTE', skipB.x + skipB.w / 2, skipB.y + 24, 20);
-          g.fillStyle = M.pick ? '#2e7d32' : '#3a3f55'; rr(g, okB.x, okB.y, okB.w, okB.h, 12); g.fill(); txt(g, M.pick ? `VOTE ${this.nameOf(M.pick).toUpperCase()}` : 'PICK SOMEONE', okB.x + okB.w / 2, okB.y + 24, 18, '#fff', 'center', 150); }
-        void canVote;
+        lineUp(g, { res: M.res, left: Math.max(0, Math.ceil(M.end - now())), sub: M.body ? `${this.nameOf(M.by).toUpperCase()} FOUND ${this.nameOf(M.body).toUpperCase()}'S BODY` : `${this.nameOf(M.by).toUpperCase()} RANG THE LAST ORDERS BELL`,
+          list: list.map(p => ({ id: p.id, name: p.name.toUpperCase(), img: portrait(p.char), alive: p.alive, me: p.id === this.me, sel: M.pick === p.id, mine: M.myVote === p.id, voted: M.voted.has(p.id), votes: tally.get(p.id) || 0, team: this.amImp() && p.realImp && p.imp })),
+          skipped: tally.get('skip') || 0, ghost: !me || !me.alive, myVote: M.myVote, myName: M.myVote && M.myVote !== 'skip' ? this.nameOf(M.myVote).toUpperCase() : '', pick: M.pick, pickName: M.pick ? this.nameOf(M.pick).toUpperCase() : '', skipB, okB, card }, now());
       },
       down: (x, y) => {
         if (M.res || !me || !me.alive || M.myVote) return; const In = (b) => x > b.x && x < b.x + b.w && y > b.y && y < b.y + b.h;
@@ -736,17 +721,14 @@ body.imposter.flat #imp-tasks { display: block; } #imp-tasks.imp { border-color:
     const imps = (this.impList || []).map(id => this.players.get(id)).filter(Boolean), me = this.mine(), mine = me && (m.side === 'imposter' ? this.impList.includes(this.me) : !this.impList.includes(this.me));
     sfx(mine ? 'victory' : 'sadviolin', null, 1);
     const playB = { x: 40, y: 430, w: 200, h: 56 }, lobbyB = { x: 272, y: 430, w: 200, h: 56 };
-    this.panel.show({ draw: (g) => {
-      g.fillStyle = m.side === 'imposter' ? '#2a0508' : '#04142e'; rr(g, 4, 4, 504, 504, 30); g.fill(); g.lineWidth = 8; g.strokeStyle = m.side === 'imposter' ? '#ff3b3b' : '#4fc3ff'; rr(g, 4, 4, 504, 504, 30); g.stroke();
-      txt(g, mine ? 'VICTORY' : 'DEFEAT', 256, 48, 44, mine ? '#ffd400' : '#9e9e9e');
-      txt(g, m.side === 'imposter' ? 'THE IMPOSTERS WIN' : 'THE FAITHFUL WIN', 256, 100, 34, m.side === 'imposter' ? '#ff5252' : '#4fc3ff');
-      txt(g, m.why, 256, 140, 17, '#fff');
-      txt(g, `THE IMPOSTER${imps.length > 1 ? 'S WERE' : ' WAS'}:`, 256, 184, 20, '#ffab40');
-      imps.forEach((p, i) => { const x = 256 + (i - (imps.length - 1) / 2) * 170, im = portrait(p.char); g.save(); g.beginPath(); g.arc(x, 268, 56, 0, 7); g.clip(); if (im.complete && im.naturalWidth) g.drawImage(im, x - 56, 212, 112, 112); g.restore(); g.lineWidth = 6; g.strokeStyle = '#ff3b3b'; g.beginPath(); g.arc(x, 268, 56, 0, 7); g.stroke(); txt(g, p.name.toUpperCase(), x, 346, 20, '#fff', 'center', 160); });
-      txt(g, `JOBS DONE: ${this.bar.done}/${this.bar.total}`, 256, 390, 18, '#ccc');
-      if (this.host) { g.fillStyle = '#2e7d32'; rr(g, playB.x, playB.y, playB.w, playB.h, 14); g.fill(); txt(g, '▶ PLAY AGAIN', playB.x + playB.w / 2, playB.y + 29, 22); }
-      else txt(g, 'THE HOST CAN PLAY AGAIN', 140, 458, 15, '#aaa', 'center', 220);
-      g.fillStyle = '#37474f'; rr(g, lobbyB.x, lobbyB.y, lobbyB.w, lobbyB.h, 14); g.fill(); txt(g, '↩ LOBBY', lobbyB.x + lobbyB.w / 2, lobbyB.y + 29, 22);
+    // the case file: every suspect's role, what happened to them, what they did (kills, jobs, the votes that threw them out), the MVP
+    const all = [...this.players.values()], votes = new Map(); for (const [, v] of (this.voteLog && this.voteLog.game === this.impList ? this.voteLog.list : [])) votes.set(v, (votes.get(v) || 0) + 1);
+    const rows = all.map(p => ({ id: p.id, name: p.name.toUpperCase(), img: portrait(p.char), imp: (this.impList || []).includes(p.id), alive: p.alive && !p.left, left: p.left, killedBy: p.killedBy ? this.nameOf(p.killedBy).toUpperCase() : '',
+      kills: all.filter(q => q.killedBy === p.id).length, jobs: p.done ? p.done.size : 0, votes: votes.get(p.id) || 0, me: p.id === this.me })).sort((a, b) => (b.imp - a.imp) || (b.alive - a.alive));
+    const win = rows.filter(r => r.imp === (m.side === 'imposter')), best = win.sort((a, b) => (m.side === 'imposter' ? b.kills - a.kills : b.jobs - a.jobs) || (b.alive - a.alive))[0];
+    const mvp = best ? { name: best.name, img: best.img, what: m.side === 'imposter' ? `${best.kills} KILL${best.kills === 1 ? '' : 'S'}` : `${best.jobs} JOB${best.jobs === 1 ? '' : 'S'}` } : null;
+    const card = { mine, side: m.side, why: m.why, imps: imps.map(p => ({ name: p.name.toUpperCase(), img: portrait(p.char) })), rows, jobs: this.bar, mvp, host: this.host, playB, lobbyB }, t0 = now();
+    this.panel.show({ draw: (g) => { card.host = this.host; caseFile(g, card, now() - t0);
     }, down: (x, y) => { const In = (b) => x > b.x && x < b.x + b.w && y > b.y && y < b.y + b.h; if (this.host && In(playB)) { this.panel.close(true); this.g.restart(); } else if (In(lobbyB)) this.g.leave(); } }, { canClose: false });
   }
   // ------------------------------------------------------------------ the map (phone / computer)

@@ -29,6 +29,8 @@ import { FONT } from './textures.js';
 import { MapView } from './minimap.js';
 import { PhBots, FILL } from './phbots.js';
 import { TASKS } from './imposter.js';
+import { gallery, roundCard, finalCard } from './phscreens.js';      // (the round's and the game's scores: the shooting gallery look)
+import { svg, ribbon } from './menuart.js';
 
 export const PH = {
   FLASH_R: 9, RANGE_Y: -60, DECOYS: 6,
@@ -485,7 +487,7 @@ export class PropHunt {
     const me = this.mine(); this.blind(false); if (this.inRange) this.range(false);      // (back from the range the moment it's GO, not on the next frame)
     if (me && me.role === 'hider' && !me.kind && !quiet) this.toast('YOU DIDN\'T PICK! YOU\'RE A RANDOM THING NOW');
     if (quiet) return; sfx('whistle_ref', null, 1); setTimeout(() => sfx('whistle_ref', null, 0.8), 380);
-    this.splash(me && me.role === 'seeker' ? '#ff9f1c' : '#39ff14', me && me.role === 'seeker' ? '<p>READY OR NOT...</p><h1>GO GET \'EM!</h1><p>🔫 Shoot anything that looks off. Hiders have ❤ 100: each hit takes 25. Shooting the real thing costs you ❤</p>' : '<p>READY OR NOT...</p><h1>HERE THEY COME!</h1><p>Stay still. Lock in. Taunt for points.</p>', 2200);
+    this.splash(me && me.role === 'seeker' ? '#ff9f1c' : '#39ff14', me && me.role === 'seeker' ? `<p>READY OR NOT...</p><h1>GO GET 'EM!</h1><p>${svg('target')} Shoot anything that looks off. Hiders have 100 health: each hit takes 25. Shooting the real thing costs you health</p>` : '<p>READY OR NOT...</p><h1>HERE THEY COME!</h1><p>Stay still. Lock in. Taunt for points.</p>', 2200);
     if (this.g.renderer.xr.isPresenting) this.g.showBanner('READY OR NOT', me && me.role === 'seeker' ? 'GO GET \'EM!' : 'HERE THEY COME!');
   }
   found(m) {
@@ -496,7 +498,7 @@ export class PropHunt {
     const kn = m.k && this.K[m.k] ? this.K[m.k].name : 'SOMETHING';
     this.feed(`🔍 <b>${esc(this.nameOf(m.by))}</b> FOUND <b>${esc(this.nameOf(m.v))}</b> (${esc(kn)})`);
     this.foundToast(vic, S, kn);
-    if (m.v === this.me) { this.lockOff(true); this.closePicker(); this.g.player.ghost = true; this.splash('#ff5252', `<p>🔍 BUSTED!</p><h1>YOU'VE BEEN FOUND</h1><div class="imgs"><img src="./assets/portraits/${esc(S ? S.char : 'ronnie')}.webp"></div><p>by <b>${esc(this.nameOf(m.by).toUpperCase())}</b>. You were ${esc(kn.toLowerCase())}.</p><p class="sm">You're a ghost now 👻 Float about and WATCH the others.</p>`, 4200); sfx('sadviolin', null, 0.8);
+    if (m.v === this.me) { this.lockOff(true); this.closePicker(); this.g.player.ghost = true; this.splash('#ff5252', `<p>BUSTED!</p><h1>${svg('eye')} YOU'VE BEEN FOUND</h1><div class="imgs"><img src="./assets/portraits/${esc(S ? S.char : 'ronnie')}.webp"></div><p>by <b>${esc(this.nameOf(m.by).toUpperCase())}</b>. You were ${esc(kn.toLowerCase())}.</p><p class="sm">${svg('ghost')} You're a ghost now. Float about and WATCH the others.</p>`, 4200); sfx('sadviolin', null, 0.8);
       if (this.g.renderer.xr.isPresenting) this.g.showBanner('FOUND BY ' + this.nameOf(m.by).toUpperCase(), 'YOU\'RE A GHOST'); }
     if (m.by === this.me) { this.pop('FOUND ' + this.nameOf(m.v).toUpperCase() + '! +❤', '#39ff14'); if (this.g.renderer.xr.isPresenting) this.g.showBanner('FOUND!', this.nameOf(m.v).toUpperCase()); }
     this.syncPuppets();
@@ -533,7 +535,7 @@ export class PropHunt {
     this.flashEl.className = 'hurt'; void this.flashEl.offsetWidth; this.flashEl.className = 'hurt on'; this.topEl.classList.remove('shake'); void this.topEl.offsetWidth; this.topEl.classList.add('shake');
     const P = this.g.player; for (const h of P.hands || []) h.pulse && h.pulse(0.6, 120);
   }
-  knackered() { this.flashEl.className = 'out'; this.splash('#ff9f1c', '<p>😵 YOU SHOT ONE BIN TOO MANY</p><h1>KNACKERED!</h1><p>Have a sit down for 10 seconds</p>', 3000); sfx('sadviolin', null, 0.7); if (this.g.renderer.xr.isPresenting) this.g.showBanner('KNACKERED!', 'BACK IN 10s'); }
+  knackered() { this.flashEl.className = 'out'; this.splash('#ff9f1c', '<p>YOU SHOT ONE BIN TOO MANY</p><h1>KNACKERED!</h1><p>Have a sit down for 10 seconds</p>', 3000); sfx('sadviolin', null, 0.7); if (this.g.renderer.xr.isPresenting) this.g.showBanner('KNACKERED!', 'BACK IN 10s'); }
   roundOver(m) {
     if (!m || typeof m !== 'object') return; const obj = (o) => o && typeof o === 'object' && !Array.isArray(o) ? o : {};
     m = { ...m, tot: obj(m.tot), rp: obj(m.rp), stats: obj(m.stats), alive: Array.isArray(m.alive) ? m.alive.map(String) : [], r: Number(m.r) || this.round, of: Number(m.of) || this.of }; this.phase = 'roundend'; this.lastEndMsg = m; this.endsAt = now() + PH.END_T; this.blind(false); this.lockOff(true); this.closePicker();
@@ -1035,8 +1037,8 @@ body.prophunt.flat #ph-feed { display: flex; } #ph-feed div { background: rgba(1
   lockFx(on) { const e = this.lockEl; e.textContent = on ? '🔒' : '🔓'; e.className = ''; void e.offsetWidth; e.className = 'on'; }
   showRole() {
     const me = this.mine(); if (!me) return; const hiders = this.hiders(), seekers = this.seekers(), imgs = (l) => l.map(p => `<img src="./assets/portraits/${esc(p.char || 'ronnie')}.webp" title="${esc(p.name)}">`).join('');
-    if (me.role === 'seeker') { this.splash('#ff9f1c', `<p>ROUND ${this.round} OF ${this.of} · YOU'RE</p><h1>SEEKING 🔫</h1><p>${hiders.length} hider${hiders.length === 1 ? '' : 's'} turning into stuff. Count to ${PH.HIDE_T}, no peeking.</p><div class="imgs">${imgs(seekers)}</div>`, 3600); sfx('ph_seekrole', null, 0.8); }
-    else if (me.role === 'hider') { this.splash('#39ff14', `<p>ROUND ${this.round} OF ${this.of} · YOU'RE</p><h1>HIDING 🙈</h1><p>You're about to be dealt something to turn into (2 SWAPS if you don't fancy it). LOCK in. Taunt for points. The seekers have guns. Get shot? RUN: you get a burst of speed, and you heal if they lose you.</p><p class="sm">${seekers.map(p => esc(p.name)).join(' & ')} ${seekers.length > 1 ? 'are' : 'is'} counting to ${PH.HIDE_T}...</p><div class="imgs">${imgs(seekers)}</div>`, 3600); sfx('ph_hiderole', null, 0.8); }
+    if (me.role === 'seeker') { this.splash('#ff9f1c', `<p>ROUND ${this.round} OF ${this.of} · YOU'RE</p><h1>${svg('target')} SEEKING</h1><p>${hiders.length} hider${hiders.length === 1 ? '' : 's'} turning into stuff. Count to ${PH.HIDE_T}, no peeking.</p><div class="imgs">${imgs(seekers)}</div>`, 3600); sfx('ph_seekrole', null, 0.8); }
+    else if (me.role === 'hider') { this.splash('#39ff14', `<p>ROUND ${this.round} OF ${this.of} · YOU'RE</p><h1>${svg('hide')} HIDING</h1><p>You're about to be dealt something to turn into (2 SWAPS if you don't fancy it). LOCK in. Taunt for points. The seekers have guns. Get shot? RUN: you get a burst of speed, and you heal if they lose you.</p><p class="sm">${seekers.map(p => esc(p.name)).join(' & ')} ${seekers.length > 1 ? 'are' : 'is'} counting to ${PH.HIDE_T}...</p><div class="imgs">${imgs(seekers)}</div>`, 3600); sfx('ph_hiderole', null, 0.8); }
     else this.splash('#9fb3d9', '<h1>SIT THIS ONE OUT</h1><p>You\'ll be in next round. Watch the fun.</p>', 3000);
     if (this.g.renderer.xr.isPresenting) this.g.showBanner(`ROUND ${this.round} · YOU'RE`, me.role === 'seeker' ? 'SEEKING' : me.role === 'hider' ? 'HIDING' : 'WATCHING');
   }
@@ -1049,9 +1051,9 @@ body.prophunt.flat #ph-feed { display: flex; } #ph-feed div { background: rgba(1
   closePicker() { if (this.panel.open && this.panel.cur && this.panel.cur.picker) this.panel.close(true); }
   pickerScreen() {
     const ks = this.kinds, cols = 4, cw = 112, ch = 100, x0 = (512 - cols * cw) / 2, y0 = 96, cell = (i) => ({ x: x0 + (i % cols) * cw + 4, y: y0 + Math.floor(i / cols) * ch + 4, w: cw - 8, h: ch - 8 });
-    const s = { picker: true, title: '🎭 PICK A PROP', hover: -1 };
-    s.draw = (g, t) => { const me = this.mine(); const bg = g.createLinearGradient(0, 0, 0, 512); bg.addColorStop(0, '#2a1458'); bg.addColorStop(1, '#120a2a'); g.fillStyle = bg; rr(g, 4, 4, 504, 504, 30); g.fill(); g.lineWidth = 8; g.strokeStyle = '#b388ff'; rr(g, 4, 4, 504, 504, 30); g.stroke();
-      txt(g, '🎭 PICK A PROP', 256, 38, 32, '#fff'); txt(g, 'The real ones are all over the place. Be one of them.', 256, 72, 15, '#d1c4e9');
+    const s = { picker: true, title: 'PICK A PROP', hover: -1 };
+    s.draw = (g, t) => { const me = this.mine(); gallery(g, t || 0);
+      ribbon(g, 'PICK A PROP', 256, 54, 240, { col: '#d62828', size: 22, h: 38 }); txt(g, 'The real ones are all over the place. Be one of them.', 256, 86, 14, '#fff3dc');
       ks.forEach((id, i) => { const K = this.K[id], b = cell(i), cur = me && me.kind === id, hov = s.hover === i; g.fillStyle = cur ? '#00b16a' : hov ? '#5e35b1' : '#3a2470'; rr(g, b.x, b.y, b.w, b.h, 14); g.fill();
         if (cur || hov) { g.lineWidth = 4; g.strokeStyle = cur ? '#b9ffd9' : '#ffd400'; rr(g, b.x, b.y, b.w, b.h, 14); g.stroke(); }
         g.font = `${hov ? 44 : 40}px serif`; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText(K.icon, b.x + b.w / 2, b.y + 36 + (hov ? Math.sin(t * 8) * 3 : 0));
@@ -1066,38 +1068,18 @@ body.prophunt.flat #ph-feed { display: flex; } #ph-feed div { background: rgba(1
   summaryScreen(m) {
     const ids = [...new Set([...Object.keys(m.tot || {}), ...this.players.keys()])].sort((a, b) => (m.tot[b] || 0) - (m.tot[a] || 0)).slice(0, 12), alive = new Set(m.alive || []);
     const t0 = performance.now();      // (the rows come in on the clock, not the frame count: a slow phone still gets them all)
-    return { draw: (g) => { const t = (performance.now() - t0) / 1000, sk = m.win === 'seekers'; g.fillStyle = sk ? '#2a1206' : '#06240f'; rr(g, 4, 4, 504, 504, 30); g.fill(); g.lineWidth = 8; g.strokeStyle = sk ? '#ff9f1c' : '#39ff14'; rr(g, 4, 4, 504, 504, 30); g.stroke();
-        txt(g, `ROUND ${m.r} OF ${m.of}`, 256, 34, 18, '#ccc'); txt(g, sk ? '🔍 THE SEEKERS WIN' : '🙈 THE HIDERS WIN', 256, 66, 32 + Math.sin(t * 5) * 1.5, sk ? '#ffb74d' : '#69f0ae'); txt(g, String(m.why || ''), 256, 98, 15, '#fff');
-        txt(g, 'PLAYER', 40, 128, 13, '#999', 'left'); txt(g, 'ROUND', 380, 128, 13, '#999', 'center'); txt(g, 'TOTAL', 460, 128, 13, '#999', 'center');
-        const rowH = Math.min(30, 300 / Math.max(1, ids.length)); ids.forEach((id, i) => { const y = 150 + i * rowH, p = this.players.get(id), role = p ? p.role : 'spec', k = Math.min(1, t * 2 - i * 0.1); if (k <= 0) return; g.globalAlpha = k;
-          if (id === this.me) { g.fillStyle = 'rgba(255,212,0,0.18)'; rr(g, 24, y - rowH / 2 + 1, 464, rowH - 2, 8); g.fill(); }
-          const im = portrait(p ? p.char : 'ronnie'), r = rowH / 2 - 3; g.save(); g.beginPath(); g.arc(46, y, r, 0, 7); g.clip(); if (im.complete && im.naturalWidth) g.drawImage(im, 46 - r, y - r, r * 2, r * 2); else { g.fillStyle = '#555'; g.fill(); } g.restore();
-          txt(g, `${role === 'seeker' ? '🔍' : alive.has(id) ? '🙈' : role === 'hider' ? '👻' : '·'} ${this.nameOf(id).toUpperCase()}`, 70, y, Math.min(17, rowH * 0.6), '#fff', 'left', 260);
-          const rp = (m.rp && m.rp[id]) || 0; txt(g, (rp > 0 ? '+' : '') + rp, 380, y, Math.min(18, rowH * 0.62), rp > 0 ? '#39ff14' : rp < 0 ? '#ff5252' : '#aaa'); txt(g, String(m.tot[id] || 0), 460, y, Math.min(18, rowH * 0.62), '#ffd400'); g.globalAlpha = 1; });
-        const left = Math.max(0, Math.ceil(this.endsAt - now())); txt(g, m.last ? `FINAL SCORES IN ${left}s...` : `TEAMS SWAP · NEXT ROUND IN ${left}s`, 256, 476, 17, '#fff'); },
+    return { draw: (g) => { const t = (performance.now() - t0) / 1000, left = Math.max(0, Math.ceil(this.endsAt - now()));
+        roundCard(g, { r: m.r, of: m.of, seekersWin: m.win === 'seekers', why: m.why, footer: m.last ? `FINAL SCORES IN ${left}s...` : `TEAMS SWAP · NEXT ROUND IN ${left}s`,
+          rows: ids.map(id => { const p = this.players.get(id), role = p ? p.role : 'spec'; return { name: this.nameOf(id).replace(/^🤖 /, '').toUpperCase(), img: portrait(p ? p.char : 'ronnie'), role: role === 'hider' && !alive.has(id) ? 'ghost' : role, round: (m.rp && m.rp[id]) || 0, total: m.tot[id] || 0, me: id === this.me }; }) }, t); },
       down: () => {}, update: () => {} };
   }
   // the end of the game: the podium, everyone's points, the awards
   resultsScreen(m) {
     const ranked = this.ranked(), playB = { x: 40, y: 438, w: 200, h: 54 }, lobbyB = { x: 272, y: 438, w: 200, h: 54 };
     const t0 = performance.now();
+    const aw = (Array.isArray(m.aw) ? m.aw.slice(0, 4) : []).filter(Array.isArray).map(a => [String(a[1] || ''), this.nameOf(a[2]).replace(/^🤖 /, '').toUpperCase(), String(a[3] || '')]);
     return { draw: (g) => { const t = (performance.now() - t0) / 1000;
-        const bg = g.createLinearGradient(0, 0, 0, 512); bg.addColorStop(0, '#1a1f4a'); bg.addColorStop(1, '#0a0d22'); g.fillStyle = bg; rr(g, 4, 4, 504, 504, 30); g.fill(); g.lineWidth = 8; g.strokeStyle = '#ffd400'; rr(g, 4, 4, 504, 504, 30); g.stroke();
-        txt(g, '🏆 PROP HUNT: FINAL SCORES', 256, 34, 26, '#ffd400');
-        // the podium: 2nd, 1st, 3rd
-        const pod = [[1, 136, 70, '#c0c0c0'], [0, 256, 96, '#ffd400'], [2, 376, 52, '#cd7f32']];
-        for (const [i, x, hgt, col] of pod) { const r = ranked[i]; if (!r) continue; const k = Math.min(1, Math.max(0, t * 1.6 - (2 - i) * 0.3)), base = 262, hh = hgt * k;
-          g.fillStyle = col; rr(g, x - 52, base - hh, 104, hh, 8); g.fill(); txt(g, String(i + 1), x, base - hh / 2, 30, '#222');
-          if (k > 0.5) { const im = portrait(r.char), cy = base - hh - 52 + (i === 0 ? Math.sin(t * 4) * 3 : 0); g.save(); g.beginPath(); g.arc(x, cy, 30, 0, 7); g.clip(); if (im.complete && im.naturalWidth) g.drawImage(im, x - 30, cy - 30, 60, 60); else { g.fillStyle = '#555'; g.fill(); } g.restore();
-            g.lineWidth = 4; g.strokeStyle = col; g.beginPath(); g.arc(x, cy, 30, 0, 7); g.stroke(); if (i === 0) txt(g, '👑', x, cy - 40, 26, '#ffd400'); txt(g, r.name.toUpperCase(), x, base - hh - 11, 13, '#fff', 'center', 110); txt(g, r.pts + ' PTS', x, base + 14, 14, col); } }
-        // everyone else, and the awards
-        const rest = ranked.slice(3, 9); rest.forEach((r, i) => txt(g, `${i + 4}. ${r.name.toUpperCase()}  ${r.pts}`, i % 2 ? 380 : 136, 292 + Math.floor(i / 2) * 17, 13, r.id === this.me ? '#ffd400' : '#ccc', 'center', 220));
-        // (the awards: two lines each, the award over who won it)
-        const aw = Array.isArray(m.aw) ? m.aw.slice(0, 4) : []; aw.forEach((a, i) => { const y = 360 + Math.floor(i / 2) * 44, x = i % 2 ? 380 : 136; if (!Array.isArray(a)) return;
-          g.fillStyle = 'rgba(255,255,255,0.08)'; rr(g, x - 116, y - 20, 232, 40, 10); g.fill(); txt(g, `${a[0]} ${a[1]}`, x, y - 8, 13, '#ffd400', 'center', 220); txt(g, `${this.nameOf(a[2]).toUpperCase()} · ${a[3]}`, x, y + 9, 12, '#fff', 'center', 220); });
-        if (this.host) { g.fillStyle = '#2e7d32'; rr(g, playB.x, playB.y, playB.w, playB.h, 14); g.fill(); txt(g, '▶ PLAY AGAIN', playB.x + playB.w / 2, playB.y + 28, 22); }
-        else txt(g, 'THE HOST CAN PLAY AGAIN', 140, 465, 14, '#aaa', 'center', 220);
-        g.fillStyle = '#37474f'; rr(g, lobbyB.x, lobbyB.y, lobbyB.w, lobbyB.h, 14); g.fill(); txt(g, '↩ LOBBY', lobbyB.x + lobbyB.w / 2, lobbyB.y + 28, 22); },
+        finalCard(g, { ranked: ranked.map(r => ({ name: String(r.name).replace(/^🤖 /, '').toUpperCase(), img: portrait(r.char), pts: r.pts, me: r.id === this.me })), aw, host: this.host, playB, lobbyB }, t); },
       down: (x, y) => { const In = (b) => x > b.x && x < b.x + b.w && y > b.y && y < b.y + b.h; if (this.host && In(playB)) { this.panel.close(true); this.doStart(); } else if (In(lobbyB)) this.g.leave && this.g.leave(); }, update: () => {} };
   }
 

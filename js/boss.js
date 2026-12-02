@@ -224,6 +224,15 @@ body.compact-ui.ui-boss #chat-log > :nth-last-child(n+3) { display: none; }
 #boss-over.lose h1 { color: #ff4d4d; } #boss-over h2 { margin: 4px 0; font-size: clamp(15px, 4.2vw, 26px); text-shadow: 0 3px 0 #000; }
 #boss-over p { margin: 8px auto 0; max-width: 560px; font: italic 700 clamp(13px, 3.6vw, 18px) Arial, sans-serif; text-shadow: 0 2px 0 #000; }
 @keyframes bofade { from { opacity: 0; } } @keyframes bopop { from { opacity: 0; transform: scale(0.3) rotate(-10deg); } }
+#boss-over .bo-lines { position: absolute; left: 50%; top: 45%; width: 240vmax; height: 240vmax; margin: -120vmax; background: repeating-conic-gradient(rgba(255,255,255,0.09) 0 2deg, transparent 2deg 9deg); animation: bospin 14s linear infinite, bofade .5s both; pointer-events: none; }
+#boss-over.lose .bo-lines { background: repeating-conic-gradient(rgba(255,60,60,0.08) 0 2deg, transparent 2deg 9deg); } @keyframes bospin { to { transform: rotate(360deg); } }
+#boss-over .bo-k { display: inline-block; margin-bottom: 6px; padding: 2px 18px; font-size: clamp(20px, 6vw, 40px); letter-spacing: 4px; color: #111; background: #ffd400; transform: skewX(-12deg); box-shadow: 5px 5px 0 #111; }
+#boss-over.lose .bo-k { background: #ff4d4d; color: #fff; }
+#boss-over h1 { display: inline-block; padding: 2px 22px 8px; background: linear-gradient(180deg, rgba(0,0,0,0.6), rgba(0,0,0,0.25)); transform: skewX(-8deg); }
+#boss-over h2 { color: #ffd400; } #boss-over.lose h2 { color: #ffb3a8; }
+#boss-over .bo-st { display: flex; justify-content: center; gap: 8px; margin: 10px auto 0; flex-wrap: wrap; animation: bopop .5s cubic-bezier(.2,1.6,.4,1) both .45s; }
+#boss-over .bo-st span { display: flex; flex-direction: column; align-items: center; min-width: 76px; padding: 4px 12px 6px; background: rgba(0,0,0,0.7); border-bottom: 4px solid #ffd400; transform: skewX(-10deg); font-size: clamp(16px, 4.6vw, 24px); }
+#boss-over .bo-st small { font: 900 10px Arial, sans-serif; letter-spacing: 2px; color: #ffd400; } #boss-over.lose .bo-st span { border-color: #ff4d4d; }
 #boss-intro { position: fixed; inset: 0; z-index: 43; display: none; pointer-events: none; font-family: "Arial Black", Arial, sans-serif; color: #fff; overflow: hidden; }
 #boss-intro.on { display: block; } #boss-intro .bi-bar { position: absolute; left: 0; right: 0; height: 11vh; background: #000; transition: transform .45s ease-out; }
 #boss-intro .bi-bar.t { top: 0; transform: translateY(-100%); } #boss-intro .bi-bar.b { bottom: 0; transform: translateY(100%); }
@@ -231,7 +240,9 @@ body.compact-ui.ui-boss #chat-log > :nth-last-child(n+3) { display: none; }
 #boss-intro .bi-plate { position: absolute; left: 0; bottom: calc(11vh + 4vh); display: flex; align-items: center; gap: 14px; padding: 12px 26px 12px 18px; background: linear-gradient(90deg, var(--bc, #c62828) 70%, transparent); transform: translateX(-110%); transition: transform .5s cubic-bezier(.2,1.3,.4,1); max-width: 92vw; box-sizing: border-box; }
 #boss-intro.plate .bi-plate { transform: none; }
 #boss-intro .bi-plate img { width: min(18vw, 84px); height: min(18vw, 84px); border-radius: 50%; border: 5px solid #ffd400; object-fit: cover; flex: none; background: #222; }
-#boss-intro .bi-k { font-size: clamp(11px, 2.6vw, 15px); letter-spacing: 3px; color: #ffd400; }
+#boss-intro .bi-k { display: flex; align-items: center; gap: 8px; font-size: clamp(11px, 2.6vw, 15px); letter-spacing: 3px; color: #ffd400; }
+#boss-intro .bi-vs { font-style: normal; font-size: 1.35em; letter-spacing: 1px; padding: 0 8px; color: #111; background: #ffd400; transform: skewX(-12deg); box-shadow: 3px 3px 0 #111; }
+#boss-intro .bi-plate { background: repeating-linear-gradient(-60deg, rgba(255,255,255,0.07) 0 6px, transparent 6px 14px), linear-gradient(90deg, var(--bc, #c62828) 70%, transparent); border-top: 3px solid #ffd400; border-bottom: 3px solid #111; }
 #boss-intro .bi-n { font-size: clamp(36px, 11vw, 78px); line-height: 1.08; margin: 2px 0; -webkit-text-stroke: 2px #111; text-shadow: 0 5px 0 #111; }
 #boss-intro .bi-t { font-size: clamp(14px, 4vw, 24px); letter-spacing: 2px; text-shadow: 0 3px 0 #111; }
 #boss-intro .bi-q { position: absolute; left: 50%; top: calc(11vh + 3vh); transform: translateX(-50%); width: min(88vw, 640px); text-align: center; font: italic 700 clamp(14px, 3.8vw, 22px) Arial, sans-serif; text-shadow: 0 2px 0 #000, 0 0 12px #000; opacity: 0; transition: opacity .4s; }
@@ -783,7 +794,9 @@ export class BossFight {
     this.result = { won, why, time: this.t };
     const el = this.overEl, d = this.def;
     el.className = 'on ' + (won ? 'win' : 'lose');
-    el.innerHTML = `<div class="bo-bg"></div><div class="bo-box"><img class="bo-face" src="${portrait(this.id)}" onerror="this.style.visibility='hidden'"><h1>${won ? 'BOSS DEFEATED!' : 'YOU GOT BATTERED'}</h1><h2>${esc(d.name)} · ${esc(d.title)}</h2><p>“${esc((won ? d.say.lose : d.say.win)[0])}”</p></div>`;
+    const secs = Math.max(0, Math.round(this.t)), hpLeft = Math.max(0, Math.round(100 * this.hp / Math.max(1, this.mx)));
+    el.innerHTML = `<div class="bo-bg"></div><div class="bo-lines"></div><div class="bo-box"><div class="bo-k">${won ? 'K.O.!' : 'GAME OVER'}</div><img class="bo-face" src="${portrait(this.id)}" onerror="this.style.visibility='hidden'"><h1>${won ? 'BOSS DEFEATED!' : 'YOU GOT BATTERED'}</h1><h2>${esc(d.name)} · ${esc(d.title)}</h2>`
+      + `<div class="bo-st"><span><small>TIME</small>${Math.floor(secs / 60)}:${String(secs % 60).padStart(2, '0')}</span><span><small>PHASE</small>${this.ph}/3</span><span><small>BOSS HEALTH</small>${hpLeft}%</span></div><p>“${esc((won ? d.say.lose : d.say.win)[0])}”</p></div>`;
     sfx(won ? 'boss_win' : 'defeat', null, 1); if (won) setTimeout(() => sfx('cheer', null, 0.8), 400);
     if (won) for (let i = 0; i < 8; i++) setTimeout(() => { if (!this.c || this.disposed) return; const at = this.drawn(this.c.rag.pos('chest', new THREE.Vector3())); g.crumbs.burst(at.add({ x: (Math.random() - 0.5) * 3, y: 1 + Math.random() * 2, z: (Math.random() - 0.5) * 3 }), [0xffd400, 0xff4fa3, 0x39ff14, 0x3fa3ff, 0xffffff], 40, 3.5); }, i * 220);
     if (g.renderer.xr.isPresenting && g.fx) g.fx.showCard({ name: d.name, top: 'BOSS FIGHT · ' + d.name, title: won ? 'BOSS DEFEATED!' : 'YOU GOT BATTERED', sub: d.title, icon: won ? '🏆' : d.icon, color: won ? '#c08a00' : d.color });
@@ -1039,7 +1052,7 @@ export class BossFight {
     this.cine = flat ? { t: 0 } : null;
     if (flat) {
       const el = this.introEl; el.style.setProperty('--bc', d.color);
-      el.innerHTML = `<div class="bi-bar t"></div><div class="bi-bar b"></div><div class="bi-q">“${esc(d.say.intro[0])}”</div><div class="bi-plate"><img src="${portrait(this.id)}" onerror="this.style.visibility='hidden'"><div><div class="bi-k">⚠ BOSS FIGHT ⚠</div><div class="bi-n">${esc(d.name)}</div><div class="bi-t">${esc(d.title)}</div></div></div>`;
+      el.innerHTML = `<div class="bi-bar t"></div><div class="bi-bar b"></div><div class="bi-q">“${esc(d.say.intro[0])}”</div><div class="bi-plate"><img src="${portrait(this.id)}" onerror="this.style.visibility='hidden'"><div><div class="bi-k"><i class="bi-vs">VS</i>BOSS FIGHT</div><div class="bi-n">${esc(d.name)}</div><div class="bi-t">${esc(d.title)}</div></div></div>`;
       el.className = 'on'; void el.offsetWidth; el.classList.add('bars'); document.body.classList.add('boss-cine');
       if (P.flatGrip) { this.hidGrip = P.flatGrip.visible; P.flatGrip.visible = false; }
       if (P.wrist) { this.hidWrist = P.wrist.visible; P.wrist.visible = false; }
