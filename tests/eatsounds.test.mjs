@@ -98,12 +98,18 @@ export default async function () {
       for (const G of GUNS) { window.__smpLog = []; const a = A.sfx(G.sfx, null, 0.2); await wait(60); const b2 = A.sfx(G.sfx, null, 0.2); await wait(60); A.sfx('sd_rl_' + G.id, null, 0.2); A.sfx('sd_dry_' + G.id, null, 0.2); await wait(60);
         o.guns[G.id] = { log: window.__smpLog.slice(), sfx: G.sfx, rtype: G.rtype, node: !!(a && b2 && a.stop) }; }
       window.__smpLog = []; A.sfx('sd_shell', null, 0.2, 'sd_shell_beans'); A.sfx('sd_pump', null, 0.2, 'sd_pump_beans'); A.sfx('sd_bolt', null, 0.2, 'sd_bolt_sausage'); A.sfx('sd_step', null, 0.2, 'step_wood'); A.sfx('ph_shot', null, 0.2); o.bits = window.__smpLog.slice();
+      // an emote's own prop, an attack's own hit; and a recording nobody asked for is fetched the first time it's played
+      A.loadSfx('em_pepsi', 'atk_tackle'); for (let i = 0; i < 100 && !(A.sfxReady('em_pepsi_crunch') && A.sfxReady('atk_tackle')); i++) await wait(100);
+      window.__smpLog = []; A.sfx('crunch', null, 0.2, 'em_pepsi_crunch'); A.sfx('tackle', null, 0.2, 'atk_tackle'); o.own = window.__smpLog.slice();
+      window.__smpLog = []; A.sfx('hit_wood', null, 0.2); o.first = window.__smpLog.slice(); for (let i = 0; i < 100 && !A.sfxReady('hit_wood'); i++) await wait(100); A.sfx('hit_wood', null, 0.2); o.second = window.__smpLog.slice();
       return o;
     }, man);
+    C.ok(rec.own[0] === 'em_pepsi_crunch_1' && rec.own[1] === 'atk_tackle_1', `an emote's or an attack's own recording isn't played: ${rec.own}`);
+    C.ok(!rec.first.length && rec.second[0] && rec.second[0].startsWith('hit_wood_'), `a recording isn't fetched the first time its sound is played: ${rec.first} / ${rec.second}`);
     C.ok(rec.state === 'running', `the sound never started in the test page: ${rec.state}`);
     C.ok(!rec.unready.length, `recordings never loaded: ${rec.unready.slice(0, 6)}`);
     for (const [t, r] of Object.entries(rec.foods)) {
-      if (t === 'cookie') { C.ok(r.smp[0] === '' && r.syn[0] === 'crunch', `a cookie whose recording is missing doesn't fall back to the synthesised crunch: ${JSON.stringify(r)}`); continue; }
+      if (t === 'cookie') { C.ok(!r.smp[0].startsWith('bite_') && r.syn[0] === 'crunch', `a cookie whose recording is missing doesn't fall back to the plain crunch: ${JSON.stringify(r)}`); continue; }
       C.ok(r.smp.length && r.smp.every(x => x.startsWith(`bite_${t}_`)), `${t}'s bite isn't its own recording: ${JSON.stringify(r)}`);
       if (r.smp.length > 1 && man['bite_' + t] && man['bite_' + t].n > 1) C.ok(r.smp[0] !== r.smp[1], `${t}: the same recording twice running (${r.smp})`);
     }
@@ -119,6 +125,7 @@ export default async function () {
     console.log(`  ${Object.keys(man).length} recorded sounds, ${listed.size} files; ${Object.keys(rec.foods).length} foods and ${Object.keys(rec.guns).length} guns played as themselves`);
     C.ok(!p.errors.length, 'page errors: ' + [...new Set(p.errors)].slice(0, 3).join(' | '));
     // ---- the recordings never arrive (a dead connection): the game still starts, and bites are the synthesised ones
+    await p.close();      // (two games at once on a busy machine: the second never loaded)
     const q = await newPage(b, { width: 390, height: 844, mobile: true });
     await q.route('**/assets/sfx/**', () => {});      // (never answered)
     const t0 = Date.now(); await startGame(q, { place: 'pub', mode: 'roam' });

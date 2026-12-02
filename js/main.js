@@ -12,7 +12,7 @@ import { Player } from './player.js';
 import { Tommy } from './tommy.js';
 import { stageLine } from './dialogue.js';
 import { AttackFX } from './attackfx.js';
-import { initAudio, sfx, setListener, setPitchScale, startLocoMusic, stopLocoMusic, setAmbience, setMuted, setHush, setRush } from './audio.js';
+import { initAudio, sfx, loadSfx, setListener, setPitchScale, startLocoMusic, stopLocoMusic, setAmbience, setMuted, setHush, setRush } from './audio.js';
 import { voiceLine } from './voices.js';
 import { startRonnie } from './ronnie.js';      // (Ronnie's own lines, in his voice)
 import { startNarrator, narrator } from './narrator.js';      // (the narrator: the game's own voice)
@@ -1916,7 +1916,7 @@ weather.attachNet(net);      // (in a room the host's weather and time are every
 Character.hearers = () => { const a = [player.head]; if (net.connected && mp.host) for (const p of net.players.values()) if (p.avatar && !p.avatar.gone) a.push(p.avatar.pos); return a; };
 director.startRemote = (id) => { if (!net.host && gameBegun && director.mode && (PAUSE_MODES[id] || id === 'imposter')) newGame(id, 'NEW GAME'); };      // (not before PLAY: 'restart' / 'warm' say what PLAY starts, once; this only catches a game up after)
 // power-ups turn up in the eating games (not Run the Pub, the Sweep or Imposter)
-powerups = new PowerUps({ scene, room, items, player, sfx, words, net, mp, eatWhole: (it) => hooverEat(it),
+loadSfx('power'); powerups = new PowerUps({ scene, room, items, player, sfx, words, net, mp, eatWhole: (it) => hooverEat(it),
   enabled: () => director.running && !G.over && !paused && !['runpub', 'sweep', 'imposter', 'prophunt', 'snd'].includes(director.mode) && roomNum('powerups') > 0,
   noSpawn: () => director.mode === 'date' });      // (DATE NIGHT: sat at the table all night, no power-ups turn up)
 mp.selfBody = () => selfBody;      // (your emotes play on your own body too)
@@ -1958,7 +1958,7 @@ class SquadPuppet {
     this.c.rag.constrain = null;      // (a real player: where they are is where they are. Pushing them out of the tables made them jump about as they walked past)
     if (p.self) {               // your own body (seen from inside it): no head in the way, no name tag, no bumping into it
       this.tag.visible = false; this.c.rag.hideHead = true; for (const pt of this.c.rag.list) { pt.body.collisionResponse = false; } }
-    this.emote = new EmotePlayer(this.c, scene, (txt, at, snd) => { if (snd) sfx(snd, this.c.headPos(new THREE.Vector3()), 0.8); if (!txt || !at) return;
+    this.emote = new EmotePlayer(this.c, scene, (txt, at, snd, sid) => { if (snd) sfx(snd, this.c.headPos(new THREE.Vector3()), 0.8, sid); if (!txt || !at) return;
       // a voiced character (Tommy, Ronnie) reads out his emote's words: they pop up as his clip starts (voices.js waits for anyone already talking; one key per word, so a later word never replaces an earlier one)
       const p = at.clone().add({ x: 0, y: this.p.self ? 0.15 : 0.38, z: 0 }), show = () => words.show(txt, p, '#ffd400', 0.22, 0.8);
       if (!voiceLine(this.p.char, txt, this.p.self ? null : this.c.headPos(new THREE.Vector3()), { key: 'em_' + (this.p.id || this.p.name) + '_' + txt, pri: 3, onStart: show })) show(); }); }      // (above the name tag, never on it)
