@@ -1,7 +1,7 @@
 // RONNIE SIMULATOR — Phase 1 (WebXR / three.js, runs in the Meta Quest 3 browser,
 // and on phones / tablets / computers with on-screen controls).
 import * as THREE from 'three';
-import { STAGES, FOODS, TUNING, JUNK_TYPES, pickJunk } from './config.js';
+import { STAGES, FOODS, TUNING, JUNK_TYPES, pickJunk, heightOf, widthOf } from './config.js';
 import { buildRoom } from './room.js';
 import { buildGrid } from './levels/grid.js';
 import { ItemManager } from './foods.js';
@@ -53,6 +53,7 @@ import './tutorial.js';      // (THE COACH: the in-play tutorial, the first time
 import { svg as iconSvg, theme as modeTheme } from './menuart.js';      // (the modes' own screens: drawn icons, each mode's look)
 import { createReadyCheck } from './readycheck.js';      // (READY CHECK before a room's new game)      // (PROP HUNT)
 import { TVs } from './tv.js';
+import { TVShows } from './tvshows.js';
 import { SquadMember as SquadMemberMP, SQUAD as SQUAD_MP } from './squad.js';
 import { EatOffHud } from './eatoffhud.js';      // (THE EAT-OFF's countdown and counters, in place of the top-left box)
 import * as quality from './quality.js';      // (QUALITY TIERS: the device's tier, the settings' QUALITY, the frame-rate watch)
@@ -60,7 +61,7 @@ import { setupWeather } from './weather.js';      // (weather and the time of da
 
 // start downloading everyone's 3D model now, while the menu is still up
 const MEDIA_ON = false;      // the DJ booth / music and the TVs (off for now)
-const MODEL_LOAD = preloadModels(['./assets/tommy.glb', ...Object.values(SQUAD).filter(d => !d.playerOnly).map(d => d.model).filter(Boolean)]);   // (Ronnie's body only loads if someone plays as him)
+const MODEL_LOAD = preloadModels(['./assets/squad/tommy.glb', ...Object.values(SQUAD).filter(d => !d.playerOnly).map(d => d.model).filter(Boolean)]);   // (Ronnie's body only loads if someone plays as him)
 // wait for the start screen: where are we playing, and what mode?
 const SEL = await (window.ronnieMenu || Promise.resolve({ place: 'pub', mode: 'everyone' }));
 // ...and make sure everyone's actually arrived before the game starts (so nobody's invisible)
@@ -109,6 +110,7 @@ camera.position.set(0, 1.6, 0);
 
 const BUILD = { bedroom: buildRoom, pub: buildPub, shop: buildSupermarket, restaurant: buildRestaurant, garden: buildGarden, grid: buildGrid };
 const room = (BUILD[SEL.place] || buildRoom)(scene);
+const tvShows = new TVShows(scene, room);      // (the tellies show programmes: before the signs are packed, so their screens stay their own)
 atlasSigns(scene); mergeMaterialGroups(scene);      // (fewer draws, same picture: see perf.js)
 const learnShader = learnShaders(renderer, scene);
 const levelMeshes = []; scene.traverse(o => { if (o.isMesh) levelMeshes.push(o); });      // (the level itself: see memory.js)
@@ -995,7 +997,7 @@ const director = new Director({
   showBanner: (a, b) => showBanner(a, b),
   onGameOver: (lines) => gameOver(lines), placeReceipt: () => placeReceipt(),
   // IMPOSTER (multiplayer): the whole game lives in imposter.js
-  makeImposter: (n) => new Imposter({ scene, room, player, net, mp, words, renderer, camera, items, tommy, selfBody: () => selfBody, showBanner: (a, b) => showBanner(a, b),
+  makeImposter: (n) => new Imposter({ scene, room, player, net, mp, words, renderer, camera, items, tommy, weather, selfBody: () => selfBody, showBanner: (a, b) => showBanner(a, b),
     restart: () => hostNewGame(director.fullMode), leave: () => leaveGame() }, n),
   // BOSS FIGHT: the whole fight lives in boss.js
   makeBoss: () => new BossFight({ scene, room, physics, player, items, words, crumbs, G, cast, director, net, mp, camera, renderer, fx: attackFx, hint: (t) => touch.hint(t), showBanner: (a, b) => showBanner(a, b) }),
@@ -1632,6 +1634,7 @@ function frame(simDt) {
   }
   director.update(dt, ctx);
   try { powerups && powerups.update(dt, time); } catch (e) { window.__crash && window.__crash('frame', e, { where: 'powerups' }); console.error('powerups', e); }
+  tvShows.update(dt, camera);
   attackFx.update(dt);
   if (player.flatMode) { updateTouchUI(); touch.busy(!!(attackFx.cut && !attackFx.cut.overlay)); }
 
@@ -1731,8 +1734,8 @@ function frame(simDt) {
   if (cineC) { const cp = cineC.position, groups = [selfBody && selfBody.c && selfBody.c.rag.group, ...[...net.players.values()].map(q => q.avatar && q.avatar.c && q.avatar.c.rag.group), ...cast.filter(c => c !== director.boss.c && c.rag).map(c => c.rag.group)];
     for (const gr of groups) { if (!gr || !gr.visible) continue; const near = gr === (selfBody && selfBody.c && selfBody.c.rag.group) || (() => { const w = gr.getWorldPosition(new THREE.Vector3()); return Math.hypot(w.x - cp.x, w.z - cp.z) < 1.5; })(); if (near) { gr.visible = false; cineHid.push(gr); } } }
   const dateC = simDt == null && director.date ? director.date.cineCam() : null;      // (DATE NIGHT's film shots, on a phone or a computer: datenight.js)
-  try { quality.frame(simDt, !!(paused || G.over || loadShown || cineC || dateC || attackFx.inCutscene || attackFx.cut || (director.imposter && director.imposter.replay)), camera); } catch (e) { console.warn('quality', e); }      // (levels of detail, and AUTO's frame-rate watch)
-  if (simDt == null) renderer.render(scene, cineC || dateC || (director.prophunt && director.prophunt.viewCam()) || (director.snd && director.snd.viewCam()) || (director.imposter && director.imposter.replay && director.imposter.replay.cam) || (window.__devCam && window.__devCam()) || emoteCam() || camera);      /* (__devCam: developer mode MODELS camera) */      // (Imposter's replay, the BOSS FIGHT entrance and a PROP HUNT hider's view of their prop have their own cameras)
+  try { quality.frame(simDt, !!(paused || G.over || loadShown || cineC || dateC || attackFx.inCutscene || attackFx.cut || (director.imposter && (director.imposter.replay || director.imposter.film))), camera); } catch (e) { console.warn('quality', e); }      // (levels of detail, and AUTO's frame-rate watch)
+  if (simDt == null) renderer.render(scene, cineC || dateC || (director.prophunt && director.prophunt.viewCam()) || (director.snd && director.snd.viewCam()) || (director.imposter && ((director.imposter.replay && director.imposter.replay.cam) || (director.imposter.film && director.imposter.film.cam))) || (window.__devCam && window.__devCam()) || emoteCam() || camera);      /* (__devCam: developer mode MODELS camera) */      // (Imposter's replay, the BOSS FIGHT entrance and a PROP HUNT hider's view of their prop have their own cameras)
   for (const gr of cineHid) gr.visible = true;
   learnShader();      // (a shader built during play: remember its kind, so next time it's built up front)
 }
@@ -2035,7 +2038,7 @@ class SquadPuppet {
     return { ...B, h: cr(P0.h, A.h, B.h, P3.h), rh: cr(P0.rh, A.rh, B.rh, P3.rh), l: cr(P0.l, A.l, B.l, P3.l), q: [q.x, q.y, q.z, q.w], fcv, rl };
   }
   // Imposter: a body (flat out where they were killed), hidden (a ghost, or down a trapdoor), or an imposter's mate (red tag)
-  impVis(v) { const r = this.c.rag; if (r.group) r.group.visible = v; if (this.c.fx) this.c.fx.visible = v; if (this.c.prop) this.c.prop.visible = v && !this.emote.active; this.tag.visible = v && !this.p.self; if (!v) { if (this.chatS) this.chatS.visible = false; this.emote.active && this.emote.stop && this.emote.stop(); } }
+  impVis(v) { const r = this.c.rag; if (r.group) r.group.visible = v; if (this.c.fx) this.c.fx.visible = v; if (this.c.prop) this.c.prop.visible = v && !this.emote.active; this.tag.visible = v && !this.p.self && !this.noTag; if (!v) { if (this.chatS) this.chatS.visible = false; this.emote.active && this.emote.stop && this.emote.stop(); } }
   // Imposter: a body, laid out on its back like the chalk outline at a crime scene: one arm up by the head, the other
   // down by the side, the legs apart, the head lolled to one side. It drops into it (no flailing ragdoll)
   layOut(dt) {
@@ -2077,9 +2080,9 @@ class SquadPuppet {
     pose = this.smoothPose(pose);
     // fatter every stage they go up (seen by everyone)
     { const want = Math.min(1, (pose.st || 0) / (STAGES.length - 1)); this.fatNow = (this.fatNow || 0) + (want - (this.fatNow || 0)) * Math.min(1, dt * 3); this.c.rag.fat = Math.min(1, this.fatNow * 1.3);
-      // ...and drawn bigger: as tall as they've grown (their head is up there) and wider still, up to nearly twice as wide
+      // ...and drawn bigger: a little taller (their head is up there: heightOf) and much wider (widthOf, 3x at the top)
       const sNow = this.sNow = (this.sNow || 1) + ((pose.s || 1) - (this.sNow || 1)) * Math.min(1, dt * 3), f = this.fatNow;
-      this.c.rag.bulk = (sNow > 1.001 || f > 0.001) ? { h: sNow, w: sNow * (1 + 0.55 * f) } : null; }
+      this.c.rag.bulk = (sNow > 1.001 || f > 0.001) ? { h: heightOf(sNow), w: widthOf(sNow, f) } : null; }
     // (a last touch of smoothing on the body: light on a steady connection (it's all lag there), more on a jittery one)
     const J0 = this.jit, kr = J0 ? 25 + 35 * THREE.MathUtils.clamp(1 - (J0.dev - 30) / 60, 0, 1) : 25;
     const c = this.c, r = c.rag, k = this.first || this.p.self ? 1 : Math.min(1, dt * kr);      // (your own body: exactly where you are. Smoothed like everyone else's it trailed behind you, and walking backwards you saw it out in front)
@@ -2232,7 +2235,8 @@ class SquadPuppet {
     this.chatT.needsUpdate = true; this.chatS.scale.set(0.9, 0.9 * 200 / 512, 1); this.chatS.visible = true; this.chatUntil = performance.now() + Math.max(2500 + text.length * 70, dur * 1000 + 600);
   }
   placeTag() { if (this.chatS) { const on = performance.now() < this.chatUntil; this.chatS.visible = on; if (on) { const h = this.c.rag.drawn(this.c.headPos(new THREE.Vector3())); this.chatS.position.set(h.x, h.y + (this.p.self ? 0.4 : 0.6), h.z); } }
-    if (this.p.self) return; if (this.p.name !== this.tagName) this.c.name = this.p.name || this.c.name;
+    if (this.p.self) return; if (this.noTag || this.noTagWas) { this.tag.visible = !this.noTag; this.noTagWas = this.noTag; }      // (noTag: Imposter has no names over anyone)
+    if (this.p.name !== this.tagName) this.c.name = this.p.name || this.c.name;
     const now = performance.now(); if (!(now < this.tagCheck)) { this.tagCheck = now + 400; const age = now - (this.p.at || now); this.tagNet = age < 600 ? 3 : age < 1600 ? 2 : 1; if (this.tagState() !== this.tagKey) this.drawTag(); }
     const h = this.c.rag.drawn(this.c.headPos(new THREE.Vector3())), d = h.distanceTo(player.head), k = THREE.MathUtils.clamp(d / 5, 1, 2.4);      // (further away, a bit bigger, so you can still read it)
     this.tag.scale.set(0.56 * k, 0.168 * k, 1); this.tag.position.set(h.x, h.y + 0.34 + 0.084 * k, h.z); this.tag.material.opacity = d > 30 ? Math.max(0, 1 - (d - 30) / 10) : 1; }
@@ -2326,7 +2330,7 @@ function noteRects() {
   for (const id of ['nextAttack', 'hint', 'imp-alert', 'ph-top', 'ph-pop', 'pu', 'pu-hud', 'warm-bar', 'boss-hud', 'rp-jobpop', 'rp-note']) { const e = document.getElementById(id); if (!e || !e.offsetParent) continue; const c = getComputedStyle(e); if (c.visibility === 'hidden' || +c.opacity < 0.2) continue; const r = e.getBoundingClientRect(); if (r.width > 2 && r.height > 2) out.push({ k: '#' + id, x0: r.left, y0: r.top, x1: r.right, y1: r.bottom }); }
   return out.filter(r => r.x1 > 0 && r.x0 < W && r.y1 > 0 && r.y0 < H);
 }
-window.RS = { juice, crumbs, puffs, foodDetail, biteStats, notes: () => noteRects(), bite: (it) => { G.lastBite = -99; bite(it, null); }, drink: (it, dt) => drinkUpdate(it, null, dt), showBanner: (a, b) => showBanner(a, b), attackFx, words, warm: () => warm && warm.mode, warmStart: () => warmStart(), hudExtras: () => hudExtras(), emoteCamAt: () => { const c = emoteCam(); return c ? c.position.toArray() : null; }, selfBody: () => selfBody, onFrame: [], vrPanels: () => ({ pause: vrPause.panel, dev: vrDev.menu.panel }), resetSelfBody: () => { if (selfBody) { selfBody.dispose(); selfBody = null; } }, emoteCamSpot, newGame: (m) => newGame(m), time: () => time, room, roomSpawns: () => room.spawns, floorAt: room.floorAt, powerups, net, mp, music, tvs, THREE, G, player, items, tommy, cast, director, addChonk, scene, renderer, physics, startFlat, shot: () => { renderer.render(scene, emoteCam() || camera); return renderer.domElement.toDataURL('image/jpeg', 0.8); }, sim: (secs, step = 1 / 30) => { for (let t = 0; t < secs; t += step) frame(step); } };   // (sim: run the game without drawing, for tests)
+window.RS = { juice, crumbs, puffs, foodDetail, biteStats, notes: () => noteRects(), bite: (it) => { G.lastBite = -99; bite(it, null); }, drink: (it, dt) => drinkUpdate(it, null, dt), showBanner: (a, b) => showBanner(a, b), attackFx, words, warm: () => warm && warm.mode, warmStart: () => warmStart(), hudExtras: () => hudExtras(), emoteCamAt: () => { const c = emoteCam(); return c ? c.position.toArray() : null; }, selfBody: () => selfBody, onFrame: [], vrPanels: () => ({ pause: vrPause.panel, dev: vrDev.menu.panel }), resetSelfBody: () => { if (selfBody) { selfBody.dispose(); selfBody = null; } }, emoteCamSpot, newGame: (m) => newGame(m), time: () => time, room, roomSpawns: () => room.spawns, floorAt: room.floorAt, powerups, net, mp, music, tvs, tvShows, THREE, G, player, items, tommy, cast, director, addChonk, scene, renderer, physics, startFlat, shot: () => { renderer.render(scene, emoteCam() || camera); return renderer.domElement.toDataURL('image/jpeg', 0.8); }, sim: (secs, step = 1 / 30) => { for (let t = 0; t < secs; t += step) frame(step); } };   // (sim: run the game without drawing, for tests)
 window.RS.ronnie = startRonnie(window.RS); window.RS.narrator = startNarrator(window.RS);      // (the player, Ronnie, says his own lines: ronnie.js)
 // developer mode (Settings cog -> DEVELOPER MODE): the test bench comes up once you press PLAY. (Only for this visit:
 // starting the page again goes back to normal)

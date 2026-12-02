@@ -1,6 +1,6 @@
 // DEVELOPER MODE'S 👤 MODELS page (devmode.js): every character at the game's 10 sizes, on the test grid.
 //   - an upright phone, by finger: the page opens, every character (Ronnie, Tommy, the squad, the punters) at sizes 1,
-//     5 and 10, each body bigger than the last (wider and taller), ALL SIZES (ten in a row, growing left to right),
+//     5 and 10, each body bigger than the last (much wider, only a little taller: config.js heightOf), ALL SIZES (ten in a row, growing left to right),
 //     ALL CHARACTERS (everyone at one size), IDLE / WALK / RUN / an EMOTE, the camera and back, CLEAR (nothing left in
 //     the scene, the punters' made-up people gone); every button on the screen and nothing covered; no page errors
 //   - the Quest: the same page in the headset's dev menu, a line-up, the camera turns you to face them
@@ -33,11 +33,17 @@ export default async function () {
         const ch = await p.evaluate(() => window.__devModels.M.ch);
         if (!ONLY || ONLY.includes(ch)) { const m = [];
           for (const n of [1, 5, 10]) { await tap(`[data-msn="${n}"]`); await settle(); const s = await p.evaluate(SIZES); if (s.length !== 1 || !s[0].ready || s[0].n !== n) bad.push(`${ch} size ${n}: ${JSON.stringify(s)}`); else m.push(s[0]); }
-          if (m.length === 3 && !(m[1].w > m[0].w * 1.05 && m[2].w > m[1].w * 1.05 && m[2].h > m[0].h * 1.2)) bad.push(`${ch} doesn't grow: ${m.map(x => `${x.w.toFixed(2)}x${x.h.toFixed(2)}`).join(' -> ')}`);
+          if (m.length === 3 && !(m[1].w > m[0].w * 1.05 && m[2].w > m[1].w * 1.05 && m[2].w > m[0].w * 1.8 && m[2].h > m[0].h * 1.02 && m[2].h < m[0].h * 1.12)) bad.push(`${ch} doesn't grow wide (and only a little taller: door frames): ${m.map(x => `${x.w.toFixed(2)}x${x.h.toFixed(2)}`).join(' -> ')}`);
           if (ch === 'ronnie' && m.length === 3) console.log(`  ronnie: ${m.map(x => `${x.w.toFixed(2)} wide x ${x.h.toFixed(2)} tall`).join(' -> ')}`); }
         await tap('[data-mstep="1"]');
       }
       C.ok(!bad.length, 'sizes: ' + bad.slice(0, 6).join(' | '));
+      // Tommy is his scan from the Boxing Day quiz (assets/squad/tommy.glb: 22,000 triangles, arms up, fitted to 1.68m)
+      const tom = await p.evaluate(async () => { const { MODEL_URL } = await import('./js/tommy.js'), { fetchModel } = await import('./js/ragdoll.js'); if (!MODEL_URL) return { url: null };
+        const g = await fetchModel(MODEL_URL); let tris = 0; g.scene.traverse(o => { if (o.isMesh) tris += o.geometry.index.count / 3; });
+        const pa = RS.tommy.rag.mesh.geometry.attributes.position; let top = 0, bot = 9; for (let i = 0; i < pa.count; i++) { bot = Math.min(bot, pa.getY(i)); if (Math.abs(pa.getX(i)) < 0.1) top = Math.max(top, pa.getY(i)); } return { url: MODEL_URL, tris, h: top - bot }; });      /* (h: the top of his head: his hands are up above it in the scan) */
+      console.log(`  tommy: ${JSON.stringify(tom)}`);
+      C.ok(tom.url === './assets/squad/tommy.glb' && tom.tris === 22000 && Math.abs(tom.h - 1.68) < 0.05, `Tommy isn't his Boxing Day scan: ${JSON.stringify(tom)}`);
       C.ok(await p.evaluate(() => window.__devModels.M.ch === 'ronnie'), 'stepping all the way round should come back to Ronnie');
       // ALL SIZES: ten of them, growing from one end to the other
       await tap('[data-mview="sizes"]'); await settle();

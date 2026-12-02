@@ -16,7 +16,7 @@ import { Panel, makeGame } from './impgames.js';
 import { SQUAD } from './squad.js';
 import { POWERUPS } from './powerups.js';
 import { SOUND_NAMES, SOUND_GROUPS, sfx, initAudio } from './audio.js';
-import { STAGES } from './config.js';
+import { STAGES, heightOf, widthOf } from './config.js';
 import { makePunter } from './runpub.js';
 
 const KIND_ICON = { hold: '🍺', crank: '⚙️', swipe: '💳', wires: '🔌', collect: '🧺', plunge: '🪠', order: '📖', scrub: '🧽', code: '🔢', dial: '⏲️', switches: '💡', reels: '🍒', catch: '🧻', temp: '🍟', sort: '🍽️', whack: '🍺', simon: '🕒', place: '🍴', light: '🕯️', stacker: '🍹', sweep: '🧹', pipes: '🚧', coupler: '🛢️', raise: '⛱️', wine: '🍷', fold: '🧻', bulbs: '💡', grill: '🍔', water: '🌸', net: '🥫' };
@@ -128,23 +128,23 @@ export function startDev(RS) {
     const av = RS.net.makeAvatar({ id: 'model_' + ch + '_' + n, name: mName(ch).replace('PUNTER: ', '') + ' · SIZE ' + n, char }); if (!av) return null;
     av.fatNow = Math.min(1, st / (STAGES.length - 1)); av.sNow = STAGES[st].scale;      // (straight to that size: a player's body eases into it)
     const fy = RS.floorAt ? RS.floorAt(x, z) || 0 : 0, ring = new THREE.Group(); ring.add(new THREE.Mesh(ringGeo, ringMat)); const tk = new THREE.Mesh(tickGeo, ringMat); tk.position.set(0, 0.006, -0.5); ring.add(tk);
-    ring.position.set(x, fy + 0.008, z); ring.scale.setScalar(STAGES[st].scale * (1 + 0.55 * av.fatNow) * 0.95); RS.scene.add(ring);
+    ring.position.set(x, fy + 0.008, z); ring.scale.setScalar(widthOf(STAGES[st].scale, av.fatNow) * 0.95); RS.scene.add(ring);
     const f = { av, ch, char, n, st, x, z, fy, yaw, ring, a: 0 }; M.figs.push(f); return f; };
   const mPose = (f, dt) => {
-    const s = STAGES[f.st].scale, r = 0.85 * s; let x = f.x, z = f.z, yaw;
+    const s = STAGES[f.st].scale, hs = heightOf(s), r = 0.85 * s; let x = f.x, z = f.z, yaw;
     if (M.anim === 'walk' || M.anim === 'run') { const v = M.anim === 'run' ? 3.1 : 1.25; f.a += dt * v / r; x = f.x + Math.cos(f.a) * r; z = f.z + Math.sin(f.a) * r; yaw = Math.atan2(-Math.sin(f.a), Math.cos(f.a)); }      // (round the turntable at walking or running pace)
     else { f.yaw += dt * 0.5; yaw = f.yaw; }      // (standing on the turntable as it turns)
     f.ring.rotation.y = yaw;
     const q = new THREE.Quaternion().setFromEuler(new THREE.Euler(0, yaw - Math.PI, 0, 'YXZ')), fw = new THREE.Vector3(Math.sin(yaw), 0, Math.cos(yaw)), side = new THREE.Vector3(Math.cos(yaw), 0, -Math.sin(yaw));
     const l = new THREE.Vector3(x, 0, z).addScaledVector(side, 0.25 * s).addScaledVector(fw, 0.1), rh = new THREE.Vector3(x, 0, z).addScaledVector(side, -0.25 * s).addScaledVector(fw, 0.15);
-    return { t: 'p', c: f.char, h: [x, f.fy + 1.62 * s, z], q: [q.x, q.y, q.z, q.w], l: [l.x, f.fy + 1.0 * s, l.z], rh: [rh.x, f.fy + 1.05 * s, rh.z], s, st: f.st, flat: 1 }; };
+    return { t: 'p', c: f.char, h: [x, f.fy + 1.62 * hs, z], q: [q.x, q.y, q.z, q.w], l: [l.x, f.fy + 1.0 * hs, l.z], rh: [rh.x, f.fy + 1.05 * hs, rh.z], s, st: f.st, flat: 1 }; };
   // what's on show: 'one' (the character at the size), 'sizes' (them at 1 to 10), 'all' (everyone at the size)
   const mShow = (view) => {
     mDrop(); if (pup) { try { pup.dispose(); } catch (e) {} pup = null; pupChar = null; queue = []; }
     M.view = view; if (!view) return;
     const fw = new THREE.Vector3(P.fwd.x, 0, P.fwd.z).normalize(), right = new THREE.Vector3(-fw.z, 0, fw.x), face = Math.atan2(-fw.x, -fw.z);      // (facing you)
     const list = view === 'one' ? [[M.ch, M.size]] : view === 'sizes' ? STAGES.map((_, i) => [M.ch, i + 1]) : mChars.map(c => [c, M.size]);
-    const w = list.map(([, n]) => 1.05 * STAGES[n - 1].scale * (1 + 0.55 * (n - 1) / (STAGES.length - 1)) + 0.3);
+    const w = list.map(([, n]) => 1.05 * widthOf(STAGES[n - 1].scale, (n - 1) / (STAGES.length - 1)) + 0.3);
     // in rows of up to 13m (everyone at the biggest size is wider than most rooms): each row behind the last, staggered
     const rows = []; let cur = [], cw = 0; list.forEach((x, i) => { if (cur.length && cw + w[i] > 13) { rows.push(cur); cur = []; cw = 0; } cur.push(i); cw += w[i]; }); if (cur.length) rows.push(cur);
     const gap = Math.max(...w) * 1.15, dist = view === 'one' ? 2.6 : 3.4;
@@ -161,7 +161,7 @@ export function startDev(RS) {
   const camBack = () => { if (M.cam === 'vr' && M.back) P.rig.rotation.y = M.back.yaw; M.back = null; M.cam = null; window.__devCam = null; };
   // (out in front and above them, far enough back to get them all in, never out of the level: in close, it widens)
   const camStep = (dt) => { const c = M.cam; if (!c || c === 'vr' || !M.center) return; M.camT += dt; c.aspect = innerWidth / innerHeight;
-    const big = M.figs.reduce((m, f) => Math.max(m, STAGES[f.st].scale), 1), fy = M.figs.length ? M.figs[0].fy : 0, V = THREE.MathUtils;
+    const big = M.figs.reduce((m, f) => Math.max(m, heightOf(STAGES[f.st].scale)), 1), fy = M.figs.length ? M.figs[0].fy : 0, V = THREE.MathUtils;
     const fitW = (M.span / 2 + 0.6) / Math.tan(Math.atan(Math.tan(V.degToRad(30)) * c.aspect)), want = Math.max(3.2 * big, fitW + M.depth / 2);
     const a = Math.sin(M.camT * 0.25) * 0.3, dir = M.fw.clone().multiplyScalar(-1).applyAxisAngle(new THREE.Vector3(0, 1, 0), a);
     const b = RS.room && RS.room.bounds; let d = want;

@@ -16,6 +16,11 @@ export const STAGES = [            // ten stages: the top one takes the food the
   { name: 'Mega Ronnie',      chonk: 340, scale: 1.63, belly: 2.85 },
   { name: 'Ronnie XXXL',      chonk: 400, scale: 1.75, belly: 3.00 },
 ];
+// a stage's `scale` is how BIG he is (reach, eating, throwing...), not how tall: bigger means wider and fatter, only a
+// little taller, so the top stage (about +7.5%: a few cm more clearance under the 1.98m pub door frames than +9% gave) still walks under every 2.0m+ door frame
+export const heightOf = (s) => 1 + ((s || 1) - 1) * 0.10;
+// how wide a body is drawn at size s, fat f (0..1): grows a lot more than the height (3x at the top stage)
+export const widthOf = (s, f) => (s || 1) * (1 + 0.75 * (f || 0));
 
 export const FOODS = {
   burger:   { label: 'Burger',      chonk: 15, bites: 3, radius: 0.06, mass: 0.5 },
