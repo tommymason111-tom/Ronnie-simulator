@@ -704,7 +704,7 @@ body.imposter.flat #imp-tasks { display: block; } #imp-tasks.imp { border-color:
     // thrown out of the pub: a film everyone watches together (impeject.js), its cast made now while the votes show
     if (this.film) this.film.stop(); let film = null; try { film = this.film = new EjectFilm(this, m, { reveal: IMP.EJECTS }); } catch (e) { console.warn('eject film', e); }
     setTimeout(() => { if (this.phase !== 'eject' || this.film !== film || !film) return; try { film.start(); } catch (e) { console.warn('eject film', e); film.stop(); } }, 2600);
-    if (m.ej) { const p = this.players.get(m.ej); if (p) { p.alive = false; p.realImp = m.wasImp; if (m.ej === this.me) setTimeout(() => this.iDied(null, 'ejected'), (2.6 + FILM_T) * 1000); } }
+    if (m.ej) { const p = this.players.get(m.ej); if (p) { p.alive = false; p.realImp = m.wasImp; if (m.ej === this.me) { if (film) film.onEnd = () => this.iDied(null, 'ejected'); else setTimeout(() => this.iDied(null, 'ejected'), (2.6 + FILM_T) * 1000); } } }      // (you're a ghost once you've seen yourself thrown out)
   }
   endMeeting() {
     if (this.film) this.film.stop();
@@ -862,7 +862,7 @@ body.imposter.flat #imp-tasks { display: block; } #imp-tasks.imp { border-color:
   update(dt) {
     const g = this.g, P = g.player, xr = g.renderer.xr.isPresenting;
     if (this.replay) { if (this.phase === 'play') this.replay.record(dt); this.replay.update(dt); }
-    if (this.film) this.film.update(dt);
+    if (this.film) try { this.film.update(dt); } catch (e) { console.warn('eject film', e); this.film && this.film.stop(); }      // (a broken film never holds up the game)
     if (this.needSpawn > 0 && --this.needSpawn === 0) this.respawnRing();          // (a frame in: everyone starts round the bell)
     if (this.host) this.hostUpdate(dt);
     if ((this.foodT = (this.foodT || 0) - dt) <= 0) { this.foodT = 1; this.clearFood(); }
