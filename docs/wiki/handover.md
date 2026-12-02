@@ -14,6 +14,9 @@ After them: a fresh AAA review round 4.
 
 - Oysterfleet front (2026-12-04): flip only the front to match the photos: lettering left of the porch; the long first-floor glazed walkway on the RIGHT of the entrance, leading to a separate hotel building on the right (the hotel part of the Oysterfleet). Inside layout, colliders, spawns and job stations stay as they are. See decisions.md.
 
+- Ronnie's voice (2026-12-04): remake ALL of Ronnie's clips (assets/voices/ronnie, ~285 incl. the 9 held emote lines) with the owner's pick: eleven_multilingual_v2, stability 0.6, similarity_boost 1.0, style 0.0, speaker boost on, no audio tags (see decisions.md). tools/voices.py needs a per-character setting for this and a way to regenerate existing clips (same text hashes). This spends ElevenLabs credits (~285 short clips). Then tests/ronnie and tests/narrator.
+- Oysterfleet outside (2026-12-04): make it look like one real building, not random shapes (massing, roofs meeting, matching eaves, walls joining, regular windows) following the photos, with the front flipped as above and the hotel building added on the right, linked by the glazed walkway. js/levels/oysterExterior.js, carpark.js. One agent for both outside items.
+
 ## Small follow-ups (2026-12-04)
 - Imposter end card: the paperclip overlaps "THE IMPOSTER WAS:". The thrown-out film is dark and a parked car can hide the body.
 - tests/hudlayout: S&D ammo text over the site markers (also on older code). tests/buttons: the Prop Hunt check fails (also on older code). tests/fakeplayers: the last step (an update reload) lands on the title — check against older code.
