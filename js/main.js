@@ -12,7 +12,7 @@ import { Player } from './player.js';
 import { Tommy } from './tommy.js';
 import { stageLine } from './dialogue.js';
 import { AttackFX } from './attackfx.js';
-import { initAudio, sfx, setListener, setPitchScale, startLocoMusic, stopLocoMusic, setAmbience, setMuted, setHush, setRush } from './audio.js';
+import { initAudio, sfx, loadSfx, setListener, setPitchScale, startLocoMusic, stopLocoMusic, setAmbience, setMuted, setHush, setRush } from './audio.js';
 import { voiceLine } from './voices.js';
 import { startRonnie } from './ronnie.js';      // (Ronnie's own lines, in his voice)
 import { startNarrator, narrator } from './narrator.js';      // (the narrator: the game's own voice)
@@ -53,6 +53,7 @@ import './tutorial.js';      // (THE COACH: the in-play tutorial, the first time
 import { createReadyCheck } from './readycheck.js';      // (READY CHECK before a room's new game)      // (PROP HUNT)
 import { TVs } from './tv.js';
 import { SquadMember as SquadMemberMP, SQUAD as SQUAD_MP } from './squad.js';
+import { EatOffHud } from './eatoffhud.js';      // (THE EAT-OFF's countdown and counters, in place of the top-left box)
 import * as quality from './quality.js';      // (QUALITY TIERS: the device's tier, the settings' QUALITY, the frame-rate watch)
 import { setupWeather } from './weather.js';      // (weather and the time of day; importing it also readies every shader for it)
 
@@ -352,7 +353,7 @@ function bite(it, hand) {
   if (it.def.poop) { poopOver(it); return; }
   it.setBites(it.bitesLeft - 1);      // (a real bite out of it: foods.js)
   if (it.nid && mp.on && !mp.host && it.bitesLeft > 0) net.send({ t: 'bite', nid: it.nid, left: it.bitesLeft });
-  sfx(SNACK_SFX[it.type] || 'chomp', fx, 1);
+  sfx(SNACK_SFX[it.type] || 'chomp', fx, 1, 'bite_' + it.type);
   crumbs.burst(fx, CRUMB_COLORS[it.type] || CRUMB_COLORS.burger, 26, 1.5, player.fwd);     // (anything without its own crumbs gets burger crumbs: never nothing)
   const w = SNACK_WORD[it.type] || SNACK_WORD.burger;      // (every food says something, even ones without their own words: a missing one stopped the game)
   words.show(w[Math.floor(Math.random() * w.length)], _b.copy(player.head).addScaledVector(player.fwd, 0.7 * player.scale).add({ x: 0, y: 0.05, z: 0 }), '#ffd400', 0.12 * player.scale, 1.0, 'eat');
@@ -391,7 +392,7 @@ function hooverEat(it) {
   const amount = it.def.chonk * chonkMul();
   addChonk(amount); director.onAte(it, amount);
   const fx = _a.copy(player.mouth).addScaledVector(player.fwd, 0.12 * player.scale);
-  sfx(SNACK_SFX[it.type] || 'chomp', fx, 0.8); sfx('pop', fx, 0.5);
+  sfx(SNACK_SFX[it.type] || 'chomp', fx, 0.8, 'bite_' + it.type); sfx('pop', fx, 0.5);
   crumbs.burst(fx, CRUMB_COLORS[it.type] || CRUMB_COLORS.burger, 18, 1.4, player.fwd);
   words.show('SHLUUURP!', _b.copy(player.head).addScaledVector(player.fwd, 0.7 * player.scale).add({ x: (Math.random() - 0.5) * 0.3, y: 0.1, z: 0 }), '#00e5ff', 0.09 * player.scale, 0.7);
   for (const h of player.hands) if (h.held === it) h.held = null; if (player.flatHolder && player.flatHolder.held === it) player.flatHolder.held = null;
@@ -405,7 +406,7 @@ function eatWhole(it) {
   const amount = it.def.chonk * 1.5 * chonkMul();
   addChonk(amount); director.onAte(it, amount); director.onCaught();
   const fx = _a.copy(player.mouth).addScaledVector(player.fwd, 0.12 * player.scale);
-  sfx('chomp', fx, 1); setTimeout(() => sfx('gulp', null, 1), 200);
+  sfx('chomp', fx, 1, 'bite_' + it.type); setTimeout(() => sfx('gulp', null, 1), 200);
   crumbs.burst(fx, CRUMB_COLORS[it.type] || CRUMB_COLORS.burger, 30, 1.7, player.fwd);
   words.show('IN THE MOUTH! x1.5', _b.copy(player.head).addScaledVector(player.fwd, 0.75 * player.scale).add({ x: 0, y: 0.08, z: 0 }), '#ffd400', 0.13 * player.scale, 1.3);
   player.hands.forEach(h => h.pulse(0.8, 90));
@@ -419,7 +420,7 @@ function poopOver(it) {
   if (G.poopT > 0) return;
   items.remove(it);
   G.poopT = 4.5;
-  sfx('bleurgh', null, 1);
+  if (sfx('crunch', null, 0.9, 'bite_' + it.type)) setTimeout(() => sfx('bleurgh', null, 1), 300); else sfx('bleurgh', null, 1);      // (its own recorded bite first, when there is one)
   player.hands.forEach(h => h.pulse(1, 400));
   showBanner("NOOO, DON'T EAT THAT!", 'GAME OVER');
   setTimeout(() => tommy.say('RONNIE! THAT WAS FROM THE TOILET! Game over. GAME OVER.', 5), 700);
@@ -436,7 +437,7 @@ function gag(veg) {
   items.remove(veg);
   G.gagT = TUNING.gagTime;
   addChonk(veg.def.chonk || FOODS.broccoli.chonk);
-  sfx('bleurgh', null, 1);
+  if (sfx('crunch', null, 0.9, 'bite_' + veg.type)) setTimeout(() => sfx('bleurgh', null, 1), 300); else sfx('bleurgh', null, 1);      // (its own recorded bite first, when there is one)
   crumbs.burst(_a.copy(player.mouth).addScaledVector(player.fwd, 0.1), CRUMB_COLORS[veg.type] || CRUMB_COLORS.broccoli, 30, 1.8, player.fwd);
   words.show('BLEURGH!', _b.copy(player.head).addScaledVector(player.fwd, 0.8 * player.scale), '#7cff6a', 0.15 * player.scale, 1.4);
   player.hands.forEach(h => h.pulse(1, 200));
@@ -464,11 +465,12 @@ function drinkUpdate(it, hand, dt) {
   const tilt = THREE.MathUtils.radToDeg(Math.acos(THREE.MathUtils.clamp(_a.y, -1, 1)));
   const near = mouthGap(it) < (TUNING.mouthRadius + 0.03) * player.scale;
   if (!near) return;
-  if (!it.opened) { it.opened = true; if (it.type === 'can' || it.def.beer || it.type === 'cider') sfx('psst', it.pos, 1); hand && hand.pulse(0.6, 120); }
+  if (!it.opened) { it.opened = true; if (it.type === 'can' || it.def.beer || it.type === 'cider') sfx('psst', it.pos, 1, 'open_' + it.type); else if (it.def.spirit) sfx('pop', it.pos, 0.6, 'open_spirit');      // (the ring pull, the cap, the cork: each its own recording)
+    hand && hand.pulse(0.6, 120); }
   if (tilt < TUNING.chugTiltDeg) return;
   const before = it.chug;
   it.chug += dt;
-  if (Math.floor(before / 0.3) !== Math.floor(it.chug / 0.3)) { sfx(it.def.shake || it.type === 'soft' ? 'slurp' : 'glug', null, 0.9);      // (a straw slurps; a can, a glass, a bottle glugs)
+  if (Math.floor(before / 0.3) !== Math.floor(it.chug / 0.3)) { sfx(it.def.shake || it.type === 'soft' ? 'slurp' : 'glug', null, 0.9, 'drink_' + it.type);      // (a straw slurps; a can, a glass, a bottle glugs)
     hand && hand.pulse(0.4, 40); }
   it.setLevel(Math.floor(it.chug / TUNING.chugTime * 4));      // (a glass's level goes down as you drink it)
   if (it.chug >= TUNING.chugTime) finishDrink(it);
@@ -811,10 +813,18 @@ function hudExtras() {
   if (m === 'sweep' && d.sweep) return { box: { col: '#ffd400', label: '🛒 IN YOUR TROLLEY', big: kcal(d.sweep.total), unit: 'kcal', sub: `${d.sweep.items} ITEM${d.sweep.items === 1 ? '' : 'S'}`, bar: { k: t / (MODES.sweep.time || 90), col: low ? '#ff5252' : '#39ff14', text: clock + ' LEFT' } } };
   if (m === 'everyone') { if (!player.flatMode) { const ac = d.attackClock(); return { chips: [{ t: '⚠ ' + ac, c: /PROGRESS|ANY SECOND/.test(ac) ? '#ff5252' : '#ffd400', pulse: /PROGRESS/.test(ac) }] }; } return { chips: [{ t: `🍔 ${G.eaten} EATEN`, c: '#ffd400' }, { t: `👋 ${G.swats} SWATS`, c: '#9fd8ff' }] }; }      // (a phone or computer has the red NEXT ATTACK bar at the top; a headset's wrist shows it here)
   if (m === 'date' && d.date) { const c = Math.min(3, d.date.catches || 0); return { chips: [T(), { t: '💔'.repeat(c) + '🤍'.repeat(3 - c), c: '#fff' }, d.date.look ? { t: '👀 LOOKING!', c: '#ff5252', pulse: true } : { t: '😋 EAT NOW!', c: '#39ff14' }] }; }
-  if (/^chonkoff/.test(m)) return { chips: [T(), { t: `🍔 ${G.eaten} EATEN`, c: '#ffd400' }] };
+  if (/^chonkoff/.test(m)) { const vs = eatOffVs();      // (a phone or computer has the eat-off's own HUD instead (eatoffhud.js): this is the headset's wrist)
+    return { box: { col: t <= 10 ? '#ff3b3b' : t <= 30 ? '#ffb020' : '#39ff14', label: `⏱ EAT-OFF · ${stageNameOf(G.stage).toUpperCase()}`, big: String(Math.ceil(t)), unit: 'SECONDS', bar: { k: t / (MODES[m].time || 60), col: t <= 10 ? '#ff3b3b' : t <= 30 ? '#ffb020' : '#39ff14' },
+      chips: [{ t: `🍔 ${G.eaten}`, c: '#ffd400' }, { t: `🔥 ${kcal((d.stats && d.stats.kcal) || 0)} kcal`, c: '#ff7a2f' }, ...(vs ? [{ t: `${vs.me >= vs.them ? '👑 ' : ''}YOU ${vs.me} · ${vs.them}`, c: vs.me >= vs.them ? '#39ff14' : '#ff6b6b' }] : [])] } }; }
   if (m === 'roam') return { chips: [{ t: `🍔 ${G.eaten} EATEN`, c: '#ffd400' }] };      // (free roam: nothing to count down; the mode's name over the box says the rest)
   return null;
 }
+// THE EAT-OFF: the score to beat while you eat (PLAYER 1's, for player two; the leader's, in a ranked room), or null
+function eatOffVs() { const d = director, me = Math.round((d.stats && d.stats.chonk) || 0);
+  if (d.mode === 'chonkoff2' && d.player2 && d.player2.stage === 2) return { me, them: d.player2.p1 || 0, name: 'PLAYER 1' };
+  if (d.mode === 'chonkoffr' && d.rkLive && d.rkLive.size) { let b = null; for (const r of d.rkLive.values()) if (!b || r.s > b.s) b = r; return { me, them: b.s, name: b.n.toUpperCase() }; }
+  return null; }
+const eoHud = new EatOffHud();
 function hostNewGame(id) { if (window.__rc && net.connected && net.host && net.players.size) { setPaused(false); window.__rc.begin(id); return; } startForAll(id); }
 function startForAll(id) { warm = null; newGame(id); if (net.connected && net.host) net.send({ t: 'restart', mode: id }); warmUI.draw(); }
 function startFlat() {
@@ -981,7 +991,7 @@ function resetRonnie() {
 const director = new Director({
   scene, room, physics, player, items, words, G, tommy, cast, onThrow, addChonk, resetRonnie, fx: attackFx, crumbs,
   showBanner: (a, b) => showBanner(a, b),
-  onGameOver: (lines) => gameOver(lines),
+  onGameOver: (lines) => gameOver(lines), placeReceipt: () => placeReceipt(),
   // IMPOSTER (multiplayer): the whole game lives in imposter.js
   makeImposter: (n) => new Imposter({ scene, room, player, net, mp, words, renderer, camera, items, tommy, selfBody: () => selfBody, showBanner: (a, b) => showBanner(a, b),
     restart: () => hostNewGame(director.fullMode), leave: () => leaveGame() }, n),
@@ -1116,6 +1126,13 @@ body.flat.mpon #chat-log { display: flex; }
         else put(chip, Math.round(innerWidth - Math.max(10, safeR()) - cr0.width), Math.round(rightBottom));
         let cr = drop(chip); if (cr) { placed.push(cr); if (upright && m) rightBottom = Math.max(rightBottom, cr.bottom + gap); if (upright && !m) chipLeftB = cr.bottom + gap; if (pop && R(pop)) put(pop, Math.max(6, Math.min(cr.left, innerWidth - R(pop).width - 6)), cr.bottom + 4); } }
       else if (chip) { unput(chip); if (pop) unput(pop); } }
+    // THE EAT-OFF's clock and counters (eatoffhud.js): top centre; beside anything it would sit on (the room chip on a
+    // phone on its side), else under it. The middle's lanes then go below it
+    { const eo = $('eo-hud'); let er = R(eo);
+      if (er) { const w = er.width, x0 = Math.max(10, safeL()), xMax = rightLeft - gap - w; let x = Math.round(Math.min(Math.max(innerWidth / 2 - w / 2, x0), Math.max(x0, xMax)));
+        put(eo, x, Math.round(Math.max(8, safeT()))); er = R(eo); const hit = placed.find(p => over(er, p));
+        if (hit && hit.left - gap - w >= x0) { put(eo, Math.round(hit.left - gap - w), Math.round(Math.max(8, safeT()))); er = R(eo); }
+        if (placed.find(p => over(er, p))) er = drop(eo); if (er) placed.push(er); } }
     // the Boss Fight's health bar: along the top, under the corner's buttons on a phone (they're a row now: it gets the width)
     const bh = $('boss-hud'); let bhr = null;
     if (bh) { if (bh.dataset.top0 === undefined) bh.dataset.top0 = bh.style.top || ''; bh.style.top = bh.dataset.top0; bhr = R(bh);
@@ -1681,8 +1698,11 @@ function frame(simDt) {
   if (!!warm !== !!globalThis.RS_HUSH) { globalThis.RS_HUSH = !!warm; if (!warm && player.wrist && player.flatMode) player.wrist.visible = true; }
   if (warm && player.wrist && player.flatMode && player.wrist.visible) player.wrist.visible = false;
   // (the Boss Fight has its own big health bar: the top-left box would only say the same again, so it's not shown)
-  if (player.wrist && player.flatMode && !G.over) { const hide = !!(director.boss || director.prophunt);
+  if (player.wrist && player.flatMode && !G.over) { const hide = !!(director.boss || director.prophunt || (/^chonkoff/.test(director.mode) && !warm));      // (THE EAT-OFF: its own clock and counters instead, eatoffhud.js)
     if (hide) { if (player.wrist.visible) { player.wrist.visible = false; G.meterHid = true; } } else if (G.meterHid) { player.wrist.visible = true; G.meterHid = false; } }
+  { const d = director, eo = /^chonkoff/.test(d.mode) && player.flatMode && !renderer.xr.isPresenting && !warm,      /* (developer mode's test rooms too: the owner tries it there) */ vs = eo ? eatOffVs() : null, tier = G.combo >= 2 && time - G.comboAt < COMBO_GAP ? comboTier(G.combo) : null;
+    eoHud.update(dt, { on: eo, running: d.running && d.timeLeft > 0, t: d.timeLeft || 0, total: (MODES[d.mode] && MODES[d.mode].time) || 60, eaten: G.eaten, kcal: (d.stats && d.stats.kcal) || 0, type: d.lastAte, combo: tier ? G.combo : 0, comboCol: tier && tier[1],
+      stage: `${d.mode === 'chonkoff2' && d.player2 ? 'PLAYER ' + d.player2.stage + ' · ' : ''}SIZE ${G.stage + 1} · ${stageNameOf(G.stage).toUpperCase()}`, me: vs && vs.me, them: vs ? vs.them : null, themName: vs && vs.name }); }
   if (G.wristDirty && G.wristT <= 0) {
     G.wristDirty = false; G.wristT = 0.1;
     const max = G.stage === STAGES.length - 1;
@@ -1900,7 +1920,7 @@ weather.attachNet(net);      // (in a room the host's weather and time are every
 Character.hearers = () => { const a = [player.head]; if (net.connected && mp.host) for (const p of net.players.values()) if (p.avatar && !p.avatar.gone) a.push(p.avatar.pos); return a; };
 director.startRemote = (id) => { if (!net.host && gameBegun && director.mode && (PAUSE_MODES[id] || id === 'imposter')) newGame(id, 'NEW GAME'); };      // (not before PLAY: 'restart' / 'warm' say what PLAY starts, once; this only catches a game up after)
 // power-ups turn up in the eating games (not Run the Pub, the Sweep or Imposter)
-powerups = new PowerUps({ scene, room, items, player, sfx, words, net, mp, eatWhole: (it) => hooverEat(it),
+loadSfx('power'); powerups = new PowerUps({ scene, room, items, player, sfx, words, net, mp, eatWhole: (it) => hooverEat(it),
   enabled: () => director.running && !G.over && !paused && !['runpub', 'sweep', 'imposter', 'prophunt', 'snd'].includes(director.mode) && roomNum('powerups') > 0,
   noSpawn: () => director.mode === 'date' });      // (DATE NIGHT: sat at the table all night, no power-ups turn up)
 mp.selfBody = () => selfBody;      // (your emotes play on your own body too)
@@ -1942,7 +1962,7 @@ class SquadPuppet {
     this.c.rag.constrain = null;      // (a real player: where they are is where they are. Pushing them out of the tables made them jump about as they walked past)
     if (p.self) {               // your own body (seen from inside it): no head in the way, no name tag, no bumping into it
       this.tag.visible = false; this.c.rag.hideHead = true; for (const pt of this.c.rag.list) { pt.body.collisionResponse = false; } }
-    this.emote = new EmotePlayer(this.c, scene, (txt, at, snd) => { if (snd) sfx(snd, this.c.headPos(new THREE.Vector3()), 0.8); if (!txt || !at) return;
+    this.emote = new EmotePlayer(this.c, scene, (txt, at, snd, sid) => { if (snd) sfx(snd, this.c.headPos(new THREE.Vector3()), 0.8, sid); if (!txt || !at) return;
       // a voiced character (Tommy, Ronnie) reads out his emote's words: they pop up as his clip starts (voices.js waits for anyone already talking; one key per word, so a later word never replaces an earlier one)
       const p = at.clone().add({ x: 0, y: this.p.self ? 0.15 : 0.38, z: 0 }), show = () => words.show(txt, p, '#ffd400', 0.22, 0.8);
       if (!voiceLine(this.p.char, txt, this.p.self ? null : this.c.headPos(new THREE.Vector3()), { key: 'em_' + (this.p.id || this.p.name) + '_' + txt, pri: 3, onStart: show })) show(); }); }      // (above the name tag, never on it)
