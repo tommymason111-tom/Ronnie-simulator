@@ -33,7 +33,7 @@ The game opens on a start screen (Ronnie chomping a burger while food rains down
 | Place | Size | What's there |
 |---|---|---|
 | **Ronnie's Bedroom** | 5 × 4.5 m | The original room: bed, desk, snack station, MONSTOR cans everywhere. |
-| **The Oysterfleet** | 27 × 22 m | Built from the floor plan: pub floor with booths, long tables and fireplace, the bar with stools, taps and a lit back-bar, kitchen, toilets, gambling room with poker table and "THE CHIP MACHINE"s. Big screens show the football. 14 joke signs from the design doc. |
+| **The Oysterfleet** | 27 × 22 m | Built from the floor plan: pub floor with booths, long tables and fireplace, the bar with stools, taps and a lit back-bar, kitchen, toilets, gambling room with poker table and "THE CHIP MACHINE"s. The tellies are on: 50 made-up programmes (the football, the news, game shows, adverts) that change channel by themselves (`js/tvshows.js`). 14 joke signs from the design doc. |
 | **Liddle-Price** | 30 × 22 m | Six aisles, the infamous middle aisle, bakery, a wall of glowing MONSTOR fridges, checkouts and self-checkouts. |
 | **La Grande Portion** | 24 × 18 m | Candlelit restaurant for Date Night: 12 diners' tables, dessert trolley, buffet counter, chandeliers. |
 
