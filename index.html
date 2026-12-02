@@ -529,7 +529,7 @@
        upright phone the whole screen fits: nothing scrolls, nothing sits under NEXT (menu.js sizes the card to the height left) */
     @keyframes popin { from { transform: scale(0.3); opacity: 0; } }
     @keyframes nope { 20%, 60% { transform: translateX(-8px); } 40%, 80% { transform: translateX(8px); } }
-    .screen:is([data-s="place"], [data-s="mode"]) { overflow: hidden; padding-bottom: calc(max(12px, env(safe-area-inset-bottom)) + 22px); }      /* (the step dots under NEXT) */
+    .screen:is([data-s="place"], [data-s="mode"]) { overflow: hidden; padding-bottom: max(12px, env(safe-area-inset-bottom)); }
     .screen:is([data-s="place"], [data-s="mode"]) > .stick { position: relative; bottom: auto; flex: none; margin-top: 12px; }
     #mode-grid { flex: 1 1 0; min-height: 0; display: flex; flex-direction: column; width: 100%; max-width: 900px; }
     .car { --cw: 290px; position: relative; flex: 1 1 0; min-height: 0; width: calc(100% + 32px); margin: 0 -16px; max-width: 932px; display: flex; }      /* (edge to edge on a phone: the neighbours peek in from the screen's sides) */
