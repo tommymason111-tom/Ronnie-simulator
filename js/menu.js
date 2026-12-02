@@ -398,7 +398,7 @@ if (typeof CanvasRenderingContext2D !== 'undefined' && !CanvasRenderingContext2D
     current = id; start.scrollTop = 0;
     if (window.ronnieHero) { if (id === 'title') window.ronnieHero.resume(); else window.ronnieHero.pause(); }   // only draw him when he's on screen
     $$('.dots i').forEach((d, i) => d.classList.toggle('on', ['place', 'mode', 'ready'].indexOf(id) === i));
-    $('.dots').classList.toggle('hide', !['place', 'mode', 'ready'].includes(id));
+    $('.dots').classList.toggle('hide', id !== 'ready');   // (not on the pickers: the carousel has its own dots)
     if (id === 'mode') drawModes();
     if (id === 'ready') { drawReady(); goGate(); }
     if (id === 'place' || id === 'mode') artKick();      // (the picked card's picture moves again)
@@ -467,7 +467,7 @@ if (typeof CanvasRenderingContext2D !== 'undefined' && !CanvasRenderingContext2D
   // the words on the title (the tagline, the devices line) have no card behind them: the falling food fades out as it
   // passes over them, so it never sits on the text
   let maskKey = '';
-  const maskRain = () => { const bands = [...document.querySelectorAll('#start .tagline, #devrow')].filter(e => e.offsetParent).map(e => e.getBoundingClientRect()).filter(r => r.height > 2).map(r => [Math.round(r.top - 10), Math.round(r.bottom + 10)]).sort((a, b) => a[0] - b[0]);
+  const maskRain = () => { const bands = [...document.querySelectorAll('#start .tagline, #devrow, #start .screen.on :is(h2, .sub)')].filter(e => e.offsetParent).map(e => e.getBoundingClientRect()).filter(r => r.height > 2).map(r => [Math.round(r.top - 10), Math.round(r.bottom + 10)]).sort((a, b) => a[0] - b[0]);
     const key = bands.join(';'); if (key === maskKey) return; maskKey = key;
     const st = ['#000 0px']; for (const [a, b] of bands) st.push(`#000 ${a - 14}px`, `transparent ${a}px`, `transparent ${b}px`, `#000 ${b + 14}px`);
     const m = bands.length ? `linear-gradient(to bottom, ${st.join(', ')})` : 'none'; rain.style.maskImage = m; rain.style.webkitMaskImage = m; };
@@ -529,7 +529,7 @@ if (typeof CanvasRenderingContext2D !== 'undefined' && !CanvasRenderingContext2D
       e.preventDefault(); step(e.key === 'ArrowLeft' ? -1 : 1); });
     // the card's width: the height left over, a 16:10 picture plus its words (and never so wide the neighbours can't peek)
     const fit = () => { const c = cards()[0]; if (!c || !wrap.clientHeight) return; const cv = c.querySelector('canvas'), txt = c.offsetHeight - (cv ? cv.offsetHeight : 0);
-      const w = Math.round(Math.max(150, Math.min(track.clientWidth * 0.78, 620, (wrap.clientHeight - txt - 16) * 1.6 + 10)));
+      const w = Math.round(Math.max(150, Math.min(track.clientWidth * 0.88, 620, (wrap.clientHeight - txt - 16) * 1.6 + 10)));
       if (w !== parseInt(wrap.style.getPropertyValue('--cw'))) wrap.style.setProperty('--cw', w + 'px');
       // (the pictures drawn at the card's real size on this screen: sharp on a phone, never more than it shows)
       const pw = Math.round(Math.min(1280, (w - 12) * Math.min(window.devicePixelRatio || 1, 2.5)));
