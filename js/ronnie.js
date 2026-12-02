@@ -13,7 +13,7 @@
 //     Prop Hunt (a voice from a hiding place would give you away).
 //   - The voice goes through the voices volume, so voice chat's NPC mute and the settings' VOICES slider apply.
 import { RONNIE_LINES as L, ALL_RONNIE_LINES } from './ronnielines.js';
-import { voiceLine, lineHash, cleanLine, othersTalking } from './voices.js';
+import { voiceLine, lineHash, cleanLine, othersTalking, ATTACK } from './voices.js';
 import { narrator } from './narrator.js';
 
 const FOOD_KEY = { pint: 'eat.pint', beer: 'eat.beer', cider: 'eat.beer', can: 'eat.can', croissant: 'eat.pastry', painchoc: 'eat.pastry', swirl: 'eat.pastry', muffin: 'eat.pastry', icedbun: 'eat.pastry', pretzel: 'eat.pastry', baguette: 'eat.pastry', wine: 'eat.wine', spirit: 'eat.wine', coffee: 'eat.coffee' };
@@ -76,7 +76,7 @@ function say(key, o = {}) {
 function speak(text, key) {
   const dn = D() && D().date;
   if (dn && dn.state !== 'play' && dn.state !== 'over' && dn.ron && !dn.ron.disposed && dn.live) { try { dn.live(dn.ron, text, 0); } catch (e) {} return; }
-  if (!voiceLine('ronnie', text, null, { key: 'ronnie_me', onStart: (dur) => caption(text, dur) })) caption(text, 0);
+  if (!voiceLine('ronnie', text, null, { key: 'ronnie_me', pri: key.startsWith('hit.') ? ATTACK : 2, onStart: (dur) => caption(text, dur), onCut: () => { if (cap) cap.until = S.t; } })) caption(text, 0);
 }
 
 // ---------------------------------------------------------------- the caption

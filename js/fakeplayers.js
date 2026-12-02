@@ -17,7 +17,7 @@ import { SQUAD } from './squad.js';
 import { TASKS, IMP } from './imposter.js';
 import { MAPS as SD_MAPS, GUNS as SD_GUNS } from './sndkit.js';
 
-const NAMES = ['LEWIS', 'CHLOE', 'ETHAN', 'HARRY', 'AIDAN', 'NOAH', 'OLIVER', 'DYLAN', 'CONNOR', 'ALFIE', 'BEN', 'IAN'];
+const NAMES = ['LEWIS', 'CHLOE', 'ETHAN', 'HARRY', 'AIDAN O', 'NOAH', 'OLIVER', 'DYLAN', 'CONNOR', 'ALFIE', 'BEN', 'IAN'];
 const rnd = (a, b) => a + Math.random() * (b - a), pick = (l) => l[Math.floor(Math.random() * l.length)];
 const r3 = (v) => Math.round(v * 1000) / 1000, r2 = (v) => Math.round(v * 100) / 100;
 
