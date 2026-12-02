@@ -330,9 +330,9 @@ if (typeof CanvasRenderingContext2D !== 'undefined' && !CanvasRenderingContext2D
   { try { localStorage.removeItem('rs_dev_locked'); } catch (e) {}
     // SOUND & FEEL: the mix and the buzz (mixui.js)
     // FOOD WEAPONS: Search & Destroy's guns as food (off: real-looking guns). Just how they look on this device
-    { const fb = $('#set-food'), on = () => { try { return localStorage.getItem('rs_foodguns') === '1'; } catch (e) { return false; } }, lab = () => { fb.textContent = `🍔 FOOD WEAPONS: ${on() ? 'ON' : 'OFF'}`; fb.classList.toggle('on', on()); };
+    { const fb = $('#set-food'), on = () => { try { return localStorage.getItem('rs_foodguns') === '1'; } catch (e) { return false; } }, lab = () => { fb.textContent = `FOOD WEAPONS: ${on() ? 'ON' : 'OFF'}`; fb.classList.toggle('on', on()); };
       if (fb) { lab(); fb.addEventListener('click', () => { const v = !on(); import('./sndkit.js').then(K => { K.setFoodGuns(v); lab(); }).catch(() => { try { localStorage.setItem('rs_foodguns', v ? '1' : '0'); } catch (e) {} lab(); }); }); } }
-    { const tb = $('#set-tut'); if (tb) tb.addEventListener('click', () => { try { for (const k of Object.keys(localStorage)) if (k.startsWith('rs_tut_')) localStorage.removeItem(k); } catch (e) {} dispatchEvent(new Event('rs-tut-reset')); tb.textContent = '✓ TUTORIALS RESET'; blip(660, 0.06); setTimeout(() => { tb.textContent = '🎓 REPLAY TUTORIALS'; }, 1600); }); }      // (the coach, tutorial.js, plays each mode's again)
+    { const tb = $('#set-tut'); if (tb) tb.addEventListener('click', () => { try { for (const k of Object.keys(localStorage)) if (k.startsWith('rs_tut_')) localStorage.removeItem(k); } catch (e) {} dispatchEvent(new Event('rs-tut-reset')); tb.textContent = 'TUTORIALS RESET'; tb.dataset.ic = 'check'; blip(660, 0.06); setTimeout(() => { tb.textContent = '🎓 REPLAY TUTORIALS'; }, 1600); }); }      // (the coach, tutorial.js, plays each mode's again)
     $('#set-mixbtn').addEventListener('click', async () => { const el = $('#set-mix'); el.hidden = !el.hidden; if (el.hidden) return;
       const m = await import('./mixui.js'); if (!document.getElementById('mixcss')) { const st = document.createElement('style'); st.id = 'mixcss'; st.textContent = m.MIX_CSS; document.head.appendChild(st); } m.buildMix(el); });
     $('#set-dev').addEventListener('click', () => { $('#dev-code').hidden = false; $('#dev-msg').textContent = ''; const i = $('#dev-pin'); i.value = ''; setTimeout(() => i.focus(), 50); });
@@ -492,106 +492,140 @@ if (typeof CanvasRenderingContext2D !== 'undefined' && !CanvasRenderingContext2D
   const artTap = (cv) => { const a = cv && cv.__art; if (a) { a.tap = performance.now(); artKick(); } };
   const artRedraw = (cv) => { const a = cv && cv.__art; if (a) artDraw(a, performance.now()); };
 
+  // ---------------------------------------------------------------- THE CAROUSEL (the place and game pickers): one big card at a
+  // time, swiped sideways with snap scrolling, the neighbours peeking in at the sides; the dots under it follow the swipe, arrows
+  // beside it on a tablet or a computer (and in the headset), the keyboard's arrows on a computer. settle(card) is called when a
+  // swipe comes to rest on a card. The card is as big as the height left allows, so the whole screen fits above NEXT
+  function carousel(track, settle) {
+    const wrap = document.createElement('div'); wrap.className = 'car'; track.before(wrap); wrap.append(track); track.classList.add('car-track');
+    wrap.insertAdjacentHTML('beforeend', '<button type="button" class="car-arr" data-d="-1" aria-label="Previous" data-ic="back"></button><button type="button" class="car-arr" data-d="1" aria-label="Next" data-ic="next"></button>');
+    const dots = document.createElement('div'); dots.className = 'car-dots'; wrap.after(dots);
+    const cards = () => [...track.children].filter(c => c.getClientRects().length);
+    const at = () => { const mid = track.scrollLeft + track.clientWidth / 2; let bi = 0, bd = 1e9; cards().forEach((c, i) => { const d = Math.abs(c.offsetLeft + c.offsetWidth / 2 - mid); if (d < bd) { bd = d; bi = i; } }); return bi; };
+    const drawDots = () => { const n = cards().length, i = at(); if (dots.childElementCount !== n) dots.innerHTML = '<i></i>'.repeat(n); [...dots.children].forEach((d, j) => d.classList.toggle('on', j === i)); };
+    const go = (c, smooth = true) => { if (!c || !track.clientWidth) return; const x = c.offsetLeft - (track.clientWidth - c.offsetWidth) / 2;
+      if (Math.abs(track.scrollLeft - x) > 1) track.scrollTo({ left: x, behavior: smooth ? 'smooth' : 'auto' }); drawDots(); };
+    const step = (d) => { const cs = cards(); go(cs[Math.max(0, Math.min(cs.length - 1, at() + d))]); blip(600 + d * 40, 0.04); };
+    let tm = 0;
+    track.addEventListener('scroll', () => { drawDots(); clearTimeout(tm); tm = setTimeout(() => settle(cards()[at()]), 140); }, { passive: true });
+    wrap.addEventListener('click', (e) => { const a = e.target.closest('.car-arr'); if (a) step(+a.dataset.d); });
+    dots.addEventListener('click', (e) => { const i = [...dots.children].indexOf(e.target); if (i >= 0) go(cards()[i]); });
+    addEventListener('keydown', (e) => { if ((e.key !== 'ArrowLeft' && e.key !== 'ArrowRight') || !wrap.getClientRects().length || wrap.closest('.screen:not(.on), #start.gone, #pause:not(.on)') || /INPUT|TEXTAREA/.test(e.target.tagName || '')) return;
+      e.preventDefault(); step(e.key === 'ArrowLeft' ? -1 : 1); });
+    // the card's width: the height left over, a 16:10 picture plus its words (and never so wide the neighbours can't peek)
+    const fit = () => { const c = cards()[0]; if (!c || !wrap.clientHeight) return; const cv = c.querySelector('canvas'), txt = c.offsetHeight - (cv ? cv.offsetHeight : 0);
+      const w = Math.round(Math.max(150, Math.min(track.clientWidth * 0.78, 620, (wrap.clientHeight - txt - 16) * 1.6 + 10)));
+      if (w !== parseInt(wrap.style.getPropertyValue('--cw'))) wrap.style.setProperty('--cw', w + 'px');
+      // (the pictures drawn at the card's real size on this screen: sharp on a phone, never more than it shows)
+      const pw = Math.round(Math.min(1280, (w - 12) * Math.min(window.devicePixelRatio || 1, 2.5)));
+      for (const cv of track.querySelectorAll('canvas')) if (Math.abs(cv.width - pw) > 8) { cv.width = pw; cv.height = Math.round(pw / 1.6); artRedraw(cv); } };
+    // (re-centred only when the card or the track changed size: the panel under it growing must not undo a swipe)
+    let lastKey = '';
+    const refit = () => { fit(); const k = track.clientWidth + ':' + wrap.style.getPropertyValue('--cw'); if (k !== lastKey) { lastKey = k; go(track.querySelector('.cur, .sel'), false); } };
+    if (window.ResizeObserver) new ResizeObserver(refit).observe(wrap); else addEventListener('resize', refit);
+    return { go, refit, dots: drawDots };
+  }
+
   // ---------------------------------------------------------------- PLACE: a card for each place, its picture drawn
   const track = $('#place-track');
-  const PLACE_AC = { pub: '#ffd400', garden: '#8bc34a', shop: '#4fc3ff', restaurant: '#ff4fa3', bedroom: '#c77dff' };
-  track.innerHTML = PLACES.map(p => `<div class="scene" role="button" tabindex="0" data-id="${p.id}" style="--ac:${PLACE_AC[p.id]}"><canvas width="480" height="300" aria-hidden="true"></canvas><span class="tick">✓ HERE</span><b>${p.ico} ${p.name}</b><div class="soloonly">👤 SOLO ONLY</div></div>`).join('');
+  const PLACE_AC = { pub: '#f0b440', garden: '#8bc34a', shop: '#4fc3ff', restaurant: '#ff4fa3', bedroom: '#c77dff' };
+  track.innerHTML = PLACES.map(p => `<div class="scene" role="button" tabindex="0" data-id="${p.id}" style="--ac:${PLACE_AC[p.id]}"><canvas width="480" height="300" aria-hidden="true"></canvas><span class="tick ink" data-ic="check">HERE</span><b>${p.name}</b><div class="soloonly" data-ic="solo">SOLO ONLY</div></div>`).join('');
   let pi = Math.max(0, PLACES.findIndex(p => p.id === place)); const devGrid = place === 'grid';      // (developer mode's test grid: not on the list, so it's kept as it is)
   for (const el of track.children) artAdd(el.firstElementChild, 'place', el.dataset.id, () => el.classList.contains('cur'));
-  // the bedroom and the restaurant are just for one player: in multiplayer they're greyed out and skipped
+  // the bedroom and the restaurant are just for one player: in multiplayer they're greyed out (swiping onto one goes back)
   const SOLO_ONLY = ['bedroom', 'restaurant'], isMulti = () => !!(window.ronnieMP && window.ronnieMP.role);
   const okPlace = (i) => !(isMulti() && SOLO_ONLY.includes(PLACES[i].id));
-  function drawPlace() {
+  function drawPlace(swiped) {
     if (!okPlace(pi)) pi = PLACES.findIndex((p, i) => okPlace(i));
     place = devGrid ? 'grid' : PLACES[pi].id;
     [...track.children].forEach((el, i) => { const on = i === pi && !devGrid, was = el.classList.contains('cur'); el.classList.toggle('solo', !okPlace(i)); el.classList.toggle('cur', on); el.setAttribute('aria-pressed', on ? 'true' : 'false'); if (was !== on) artRedraw(el.firstElementChild); });
-    const p = ALLPLACES.find(x => x.id === place); $('#place-info').innerHTML = `<b>${p.ico} ${p.name}</b><span>${p.desc}</span>`;
+    const p = ALLPLACES.find(x => x.id === place); $('#place-info').innerHTML = `<b>${p.name}</b><span>${p.desc}</span>`;
     if (!gameChoices(place).includes(mode)) mode = gameChoices(place)[0];
+    if (!swiped) placeCar.go(track.children[pi]);      // (a swipe has already snapped there)
     artKick();
   }
-  const stepPlace = (d) => { do { pi = (pi + d + PLACES.length) % PLACES.length; } while (!okPlace(pi)); drawPlace(); blip(440 + pi * 60, 0.05); };
+  const placeCar = carousel(track, (s) => { if (!s || devGrid) return; const i = PLACES.findIndex(p => p.id === s.dataset.id);
+    if (!okPlace(i)) { s.classList.remove('nope'); void s.offsetWidth; s.classList.add('nope'); blip(200, 0.08, 'square', 0.06); placeCar.go(track.children[pi]); return; }
+    if (i !== pi) { pi = i; drawPlace(true); blip(500 + i * 60, 0.06); } });
   track.addEventListener('click', (e) => { const s = e.target.closest('.scene'); if (!s) return; const i = PLACES.findIndex(p => p.id === s.dataset.id);
     if (!okPlace(i)) { s.classList.remove('nope'); void s.offsetWidth; s.classList.add('nope'); blip(200, 0.08, 'square', 0.06); return; }
     if (i !== pi) { pi = i; drawPlace(); blip(500 + i * 60, 0.06); } else blip(700, 0.06);
     artTap(s.firstElementChild); });
+  const stepPlace = (d) => { do { pi = (pi + d + PLACES.length) % PLACES.length; } while (!okPlace(pi)); drawPlace(); blip(440 + pi * 60, 0.05); };      // (the headset's floating menu)
   track.addEventListener('keydown', (e) => { if ((e.key === 'Enter' || e.key === ' ') && e.target.closest('.scene')) { e.preventDefault(); e.target.closest('.scene').click(); } });
   drawPlace();
 
   // ---------------------------------------------------------------- THE GAME PICKER: one card a game (its variants grouped
-  // under it). Tap a card and it's picked; STEP 2 opens under its row: what it is, and its choices as big buttons (how busy
-  // the pub is, how many players, the bots). The title menu and the pause menu's GAME MODE both use it, the headset's
-  // panel too (it's the same page). Picking only changes classes and text in place: the cards are built once for a place
-  // and never rebuilt by a tap (every card used to vanish and come back, a flash, each time one was picked)
+  // under it), in the carousel: the card in the middle is the one picked (swipe to it, tap it, or the arrows). Its choices
+  // (how busy the pub is, how many players, the bots) sit in a panel at the bottom, just above NEXT. The title menu and the
+  // pause menu's GAME MODE both use it, the headset's panel too (it's the same page). Picking only changes classes and the
+  // panel's words in place: the cards are built once for a place and never rebuilt by a pick (every card used to vanish
+  // and come back, a flash, each time one was picked)
   const VARIANTS = {
-    runpub: () => ({ q: '🍺 HOW BUSY IS IT?', o: [['runpub1', '🌙', 'QUIET NIGHT', 'Easy: a few regulars'], ['runpub', '🍺', 'FRIDAY NIGHT', 'The normal shift'], ['runpub3', '🔥', 'CUP FINAL', 'Hard: rammed, big tips']] }),
-    eatoff: (room) => room ? { q: '🏅 FOR FUN OR RANKED?', o: [['chonkoff', '👥', 'EVERYONE', 'Just for fun'], ['chonkoffr', '🏅', 'RANKED', 'Your rating goes up or down']] }
-      : { q: '👥 HOW MANY PLAYERS?', o: [['chonkoff', '👤', '1 PLAYER', 'Beat your best'], ['chonkoff2', '👥', '2 PLAYERS', 'Pass the phone']] },
-    imposter: () => ({ q: '🔪 HOW MANY IMPOSTERS?', o: [['imposter', '🔪', '1 IMPOSTER', '3+ players'], ['imposter2', '🔪', '2 IMPOSTERS', '5+ players']] }),
-    roam: () => ({ q: "👀 WHO'S ABOUT?", o: [['roam', '👥', 'WITH THE SQUAD', 'Nobody attacks'], ['roam0', '🧍', 'JUST YOU', 'No NPCs at all']] }),
+    runpub: () => ({ q: 'HOW BUSY IS IT?', o: [['runpub1', 'moon', 'QUIET NIGHT', 'Easy: a few regulars'], ['runpub', 'pint', 'FRIDAY NIGHT', 'The normal shift'], ['runpub3', 'flame', 'CUP FINAL', 'Hard: rammed, big tips']] }),
+    eatoff: (room) => room ? { q: 'FOR FUN OR RANKED?', o: [['chonkoff', 'multi', 'EVERYONE', 'Just for fun'], ['chonkoffr', 'medal', 'RANKED', 'Your rating goes up or down']] }
+      : { q: 'HOW MANY PLAYERS?', o: [['chonkoff', 'solo', '1 PLAYER', 'Beat your best'], ['chonkoff2', 'multi', '2 PLAYERS', 'Pass the phone']] },
+    imposter: () => ({ q: 'HOW MANY IMPOSTERS?', o: [['imposter', 'knife', '1 IMPOSTER', '3+ players'], ['imposter2', 'knife', '2 IMPOSTERS', '5+ players']] }),
+    roam: () => ({ q: "WHO'S ABOUT?", o: [['roam', 'multi', 'WITH THE SQUAD', 'Nobody attacks'], ['roam0', 'solo', 'JUST YOU', 'No NPCs at all']] }),
   };
-  const BOT_MODES = ['prophunt', 'snd'], BOT_LV = [['easy', '🙂', 'EASY', 'They miss a lot'], ['normal', '😐', 'NORMAL', 'A fair fight'], ['hard', '😈', 'HARD', 'Proper sweaty']];
-  const MODE_AC = { everyone: '#ffd400', runpub: '#ffb050', sweep: '#4fc3ff', bbq: '#8bc34a', date: '#ff4fa3', eatoff: '#c77dff', imposter: '#ff3b3b', boss: '#ff8a3d', prophunt: '#39ff14', snd: '#ff5a3d', roam: '#ffcf7a' };
+  const BOT_MODES = ['prophunt', 'snd'], BOT_LV = [['easy', 'easy', 'EASY', 'They miss a lot'], ['normal', 'normal', 'NORMAL', 'A fair fight'], ['hard', 'hard', 'HARD', 'Proper sweaty']];
+  const MODE_AC = { everyone: '#f0b440', runpub: '#ffb050', sweep: '#4fc3ff', bbq: '#8bc34a', date: '#ff4fa3', eatoff: '#c77dff', imposter: '#ff3b3b', boss: '#ff8a3d', prophunt: '#39ff14', snd: '#ff5a3d', roam: '#ffcf7a' };
   const defVar = (cid) => ({ eatoff: 'chonkoff' })[cid] || cid;
   const cardsFor = (pl, room) => (PLACE_MODES[pl] || PLACE_MODES.pub).map(id => MODES.find(m => m.id === id)).filter(m => m && (!m.mp || room));
   // cfg: room(), place(), playing() (the game on now, or null), getMode(), setMode(id), canBots(), bots(), setBots(v),
-  // and for the pause menu go(id) and goLabel(id) (STEP 2's START button)
+  // and for the pause menu go(id) and goLabel(id) (the panel's START button)
   function makePicker(root, cfg) {
     let key = '', open = null; const last = {};
-    root.classList.add('mpick'); root.innerHTML = '';
-    const step = document.createElement('div'); step.className = 'mp-step'; step.hidden = true;
-    const cards = () => [...root.querySelectorAll('.flip')], card = (cid) => root.querySelector(`.flip[data-id="${cid}"]`);
+    root.classList.add('mpick'); root.innerHTML = '<div class="mp-cards"></div>';
+    const deck = root.firstElementChild, car = carousel(deck, (c) => { if (c && !c.classList.contains('sel')) pick(c.dataset.id, c, true); });
+    const step = document.createElement('div'); step.className = 'mp-step'; step.hidden = true; root.append(step);
+    const cards = () => [...deck.querySelectorAll('.flip')], card = (cid) => deck.querySelector(`.flip[data-id="${cid}"]`);
     const varOf = (cid) => cardOf(cfg.getMode()) === cid ? cfg.getMode() : last[cid] || defVar(cid);
-    const optRow = (q, opts, cur, attr, dis) => `<div class="mp-row"><div class="mp-q">${q}</div><div class="mp-opts n${opts.length}">${opts.map(([v, ico, nm, hint]) => `<button type="button" ${attr}="${v}" class="${v === cur ? 'on' : ''}"${dis ? ' disabled' : ''}><b>${ico}</b><span>${nm}</span><small>${hint}</small></button>`).join('')}</div></div>`;
+    const optRow = (q, opts, cur, attr, dis) => `<div class="mp-row"><div class="mp-q">${q}</div><div class="mp-opts n${opts.length}">${opts.map(([v, ico, nm, hint]) => `<button type="button" ${attr}="${v}" class="${v === cur ? 'on' : ''}"${dis ? ' disabled' : ''}><b data-ic="${ico}"></b><span>${nm}</span><small>${hint}</small></button>`).join('')}</div></div>`;
     function build() {
-      const room = cfg.room(), ms = cardsFor(cfg.place(), room), groups = [['🍔 SOLO OR TOGETHER', ms.filter(m => !m.mp)], ['🎉 PARTY GAMES · ONLINE', ms.filter(m => m.mp)]].filter(g => g[1].length);
-      root.innerHTML = groups.map(([title, list]) => (groups.length > 1 ? `<h3 class="mgroup">${title}</h3>` : '') + list.map(m => `<div class="flip" role="button" tabindex="0" data-id="${m.id}" style="--ac:${MODE_AC[m.id] || '#ffd400'}">
-          <canvas width="480" height="300" aria-hidden="true"></canvas><span class="tick">✓ PICKED</span><em class="now">▶ PLAYING</em>
-          <b>${m.name}</b><small>${m.line}</small>${m.n ? `<i class="mc-n">👤 ${m.n} players</i>` : ''}</div>`).join('')).join('');
+      const room = cfg.room(), ms = cardsFor(cfg.place(), room);
+      deck.innerHTML = ms.map(m => `<div class="flip" role="button" tabindex="0" data-id="${m.id}" style="--ac:${MODE_AC[m.id] || '#f0b440'}">
+          <canvas width="480" height="300" aria-hidden="true"></canvas><span class="tick ink" data-ic="check">PICKED</span><em class="now" data-ic="play">PLAYING</em>
+          <b>${m.name}</b><small>${m.line}</small>${m.n ? `<i class="mc-n" data-ic="multi">${m.n} players</i>` : ''}</div>`).join('');
       for (const c of cards()) artAdd(c.firstElementChild, 'mode', c.dataset.id, () => c.classList.contains('sel'), () => varOf(c.dataset.id));
-      open = null; step.hidden = true; root.classList.remove('step2');
+      open = null; step.hidden = true;
     }
     function sync() {
       const cur = cardOf(cfg.getMode()), now = cardOf(cfg.playing() || '');
       for (const c of cards()) { const id = c.dataset.id, on = id === cur, was = c.classList.contains('sel'); c.classList.toggle('sel', on); c.setAttribute('aria-pressed', on ? 'true' : 'false'); c.classList.toggle('now', id === now); if (was !== on) artRedraw(c.firstElementChild); }
+      if (open !== cur && card(cur)) openStep(cur);
       if (open) { for (const b of step.querySelectorAll('[data-v]')) b.classList.toggle('on', b.dataset.v === cfg.getMode()); for (const b of step.querySelectorAll('[data-bot]')) b.classList.toggle('on', b.dataset.bot === cfg.bots());
-        const g = step.querySelector('.mp-go'); if (g && cfg.goLabel) g.textContent = cfg.goLabel(cfg.getMode());
+        const g = step.querySelector('.mp-go'); if (g && cfg.goLabel) { g.textContent = cfg.goLabel(cfg.getMode()); g.dataset.ic = cfg.getMode() === cfg.playing() ? 'restart' : 'play'; }
         const d = step.querySelector('.mp-desc'), dt = modeInfo(cfg.getMode()).desc; if (d.textContent !== dt) d.textContent = dt; }
-      artKick();
+      car.dots(); artKick();
     }
+    // the panel: what the game is, and its choices as big buttons (only its words change when another card's picked)
     function openStep(cid) {
-      const c = card(cid); if (!c) return; open = cid; const m = MODES.find(x => x.id === cid), room = cfg.room(), V = VARIANTS[cid] && VARIANTS[cid](room);
-      const info = modeInfo(cfg.getMode());
-      step.innerHTML = `<div class="mp-shead"><span class="mp-n">STEP 2 · ${m.name}</span><button type="button" class="mp-x" aria-label="Close">✕</button></div><p class="mp-desc">${info.desc}</p>`
+      open = cid; const room = cfg.room(), V = VARIANTS[cid] && VARIANTS[cid](room);
+      step.innerHTML = `<p class="mp-desc">${modeInfo(cfg.getMode()).desc}</p>`
         + (V ? optRow(V.q, V.o, cfg.getMode(), 'data-v') : '')
-        + (BOT_MODES.includes(cid) && room ? optRow('🤖 BOT DIFFICULTY', BOT_LV, cfg.bots(), 'data-bot', !cfg.canBots()) : '')
-        + (cfg.goLabel ? `<button type="button" class="mp-go">${cfg.goLabel(cfg.getMode())}</button>` : '');
-      // (under the picked card's row: after the last card on the same line)
-      let after = c; for (let n = c.nextElementSibling; n && n.classList.contains('flip') && Math.abs(n.offsetTop - c.offsetTop) < 4; n = n.nextElementSibling) after = n;
-      if (after.nextElementSibling !== step) after.after(step);
-      step.style.setProperty('--ac', MODE_AC[cid] || '#ffd400'); step.style.setProperty('--x', `${((c.offsetLeft + c.offsetWidth / 2) / Math.max(1, root.clientWidth) * 100).toFixed(1)}%`);
-      step.hidden = false; root.classList.add('step2'); step.classList.remove('in'); void step.offsetWidth; step.classList.add('in');
-      setTimeout(() => { try { step.scrollIntoView({ block: 'nearest', behavior: 'smooth' }); } catch (e) {} }, 60);
+        + (BOT_MODES.includes(cid) && room ? optRow('BOT DIFFICULTY', BOT_LV, cfg.bots(), 'data-bot', !cfg.canBots()) : '')
+        + (cfg.goLabel ? `<button type="button" class="mp-go ink" data-ic="play">${cfg.goLabel(cfg.getMode())}</button>` : '');
+      step.style.setProperty('--ac', MODE_AC[cid] || '#f0b440'); step.hidden = false;
     }
-    function closeStep() { open = null; step.hidden = true; root.classList.remove('step2'); }
-    function pick(cid, c) {
-      const v = varOf(cid); last[cid] = v; cfg.setMode(v); sync(); artTap(c.firstElementChild); blip(780, 0.07);
-      if (open !== cid) openStep(cid); else step.querySelector('.mp-go') && step.querySelector('.mp-go').focus({ preventScroll: true });
+    function pick(cid, c, swiped) {
+      const v = varOf(cid); last[cid] = v; cfg.setMode(v); sync(); blip(780, 0.07);
+      if (!swiped) { car.go(c); artTap(c.firstElementChild); }
     }
     root.addEventListener('click', (e) => {
       if (step.contains(e.target)) {
-        if (e.target.closest('.mp-x')) { closeStep(); blip(520, 0.05); return; }
         if (e.target.closest('.mp-go')) { cfg.go && cfg.go(cfg.getMode()); return; }
         const b = e.target.closest('button'); if (!b || b.disabled) return;
         if (b.dataset.v) { last[open] = b.dataset.v; cfg.setMode(b.dataset.v); blip(700 + 120 * [...b.parentNode.children].indexOf(b), 0.07); const c = card(open); if (c) artTap(c.firstElementChild); }
         else if (b.dataset.bot) { cfg.setBots(b.dataset.bot); blip(640 + 110 * BOT_LV.findIndex(x => x[0] === b.dataset.bot), 0.07); }
         sync(); return;
       }
-      const c = e.target.closest('.flip'); if (c && root.contains(c)) pick(c.dataset.id, c);
+      const c = e.target.closest('.flip'); if (c && deck.contains(c)) pick(c.dataset.id, c);
     });
     root.addEventListener('keydown', (e) => { const c = e.target.closest('.flip'); if (c && (e.key === 'Enter' || e.key === ' ')) { e.preventDefault(); pick(c.dataset.id, c); } });
     return {
-      render() { const k = [cfg.place(), cfg.room(), cfg.playing() || ''].join('|'); if (k !== key) { key = k; build(); } sync(); },
-      close: closeStep, get open() { return open; }, root,
+      render() { const k = [cfg.place(), cfg.room(), cfg.playing() || ''].join('|'); if (k !== key) { key = k; build(); } sync(); car.refit(); },
+      close() {}, get open() { return open; }, root,
     };
   }
   window.__modePick = { make: makePicker, cardOf, cardsFor, VARIANTS };
@@ -608,8 +642,9 @@ if (typeof CanvasRenderingContext2D !== 'undefined' && !CanvasRenderingContext2D
   // ---------------------------------------------------------------- READY: summary and the countdown
   function drawReady() {
     const p = ALLPLACES.find(x => x.id === place), m = modeInfo(mode);
-    $('#ready-place').innerHTML = `<span class="lbl">📍 PLACE</span><span>${p.ico}</span><b>${p.name}</b>`;
-    $('#ready-mode').innerHTML = `<span class="lbl">🎮 GAME MODE</span><span>${m.ico}</span><b>${m.name}</b>`;
+    $('#ready-place').innerHTML = `<canvas width="480" height="300" aria-hidden="true"></canvas><span class="lbl" data-ic="pin">PLACE</span><b>${p.name}</b>`;
+    $('#ready-mode').innerHTML = `<canvas width="480" height="300" aria-hidden="true"></canvas><span class="lbl" data-ic="game">GAME MODE</span><b>${m.name}</b>`;
+    if (window.__howto && window.__howto.drawArt) { window.__howto.drawArt($('#ready-place canvas'), 'place', place, { t: 1 }); window.__howto.drawArt($('#ready-mode canvas'), 'mode', cardOf(mode), { t: 1, v: mode }); }
     $('#ready-desc').textContent = m.desc;
   }
 
@@ -680,7 +715,7 @@ if (typeof CanvasRenderingContext2D !== 'undefined' && !CanvasRenderingContext2D
     const host = amHost();
     const waiting = host ? [...mp.net.players.values()].filter(p => !p.ready) : [];
     g.classList.toggle('wait', waiting.length > 0);
-    g.textContent = !host ? "LET'S EAT ➜" : waiting.length ? `⏳ WAITING FOR ${waiting.length} TO READY UP` : '▶ START FOR EVERYONE';
+    g.textContent = !host ? "LET'S EAT ➜" : waiting.length ? `WAITING FOR ${waiting.length} TO READY UP` : 'START FOR EVERYONE ➜';
     if (w) w.textContent = waiting.length ? 'Not ready yet: ' + waiting.map(p => p.name || 'someone').join(', ') + '. They tap I\'M READY in the room.' : '';
     return waiting.length > 0;
   }
@@ -694,18 +729,18 @@ if (typeof CanvasRenderingContext2D !== 'undefined' && !CanvasRenderingContext2D
     const seen = mp.seenCards || (mp.seenCards = new Set()), key = (p) => p.me ? 'me' : String(p.id);
     const html = ps.map(p => { const c = CHARS.find(x => x.id === p.char) || CHARS[0];
       return `<div class="rp${p.ready ? ' isready' : ''}${seen.has(key(p)) ? ' seen' : ''}" style="--c:${c.c}" data-pid="${p.me ? '' : esc(p.id || '')}">${p.ready ? '<span class="rdy">✓</span>' : ''}${!p.me && boss0 ? `<button class="kick" data-kick="${esc(p.id || '')}" aria-label="Remove ${esc(p.name || 'player')}">✕</button>` : ''}${c.img ? `<img src="./assets/portraits/${c.img}.webp" alt="">` : '<div class="em">🍔</div>'}<b>${esc(p.name || '...')}</b><small>as ${c.n}</small>${p.host ? '<span class="tag">HOST</span>' : ''}${p.me ? '<span class="tag" style="background:#39ff14">YOU</span>' : ''}</div>`; }).join('')
-      + Array.from({ length: Math.max(0, Math.min(mp.net.max || 12, mp.RO ? mp.RO.optNum('max') : 12) - ps.length) }, () => '<div class="rp empty"><div class="em">➕</div><small>free space</small></div>').join('');      // (all twelve places shown, not six then more as people came in)
+      + Array.from({ length: Math.max(0, Math.min(mp.net.max || 12, mp.RO ? mp.RO.optNum('max') : 12) - ps.length) }, () => '<div class="rp empty"><div class="em" data-ic="plus"></div><small>free space</small></div>').join('');      // (all twelve places shown, not six then more as people came in)
     // (only redrawn when something's changed, and only someone new pops in: redrawing restarted every card's pop-in, so they flickered out on each message)
     const pe = $('#room-players'); if (pe._html !== html) { pe._html = html; pe.innerHTML = html; } ps.forEach(p => seen.add(key(p)));
     const RO = mp.RO, max = RO ? Math.min(mp.net.max || 12, RO.optNum('max')) : (mp.net.max || 12), nReady = ps.filter(p => p.ready || p.host).length;      // (the host starts the game, so they count as ready)
-    $('#room-count').textContent = `${ps.length} / ${max} PLAYERS · ${nReady} READY${mp.locked ? ' · 🔒 LOCKED' : ''}`;
+    $('#room-count').textContent = `${ps.length} / ${max} PLAYERS · ${nReady} READY${mp.locked ? ' · LOCKED' : ''}`;
     $('#room-count').classList.toggle('notall', nReady < ps.length);
     // who's ready and who isn't (the button at the top opens it): the ones holding everyone up first
     const isR = (p) => !!(p.ready || p.host), order = [...ps].sort((a, b) => (isR(a) ? 1 : 0) - (isR(b) ? 1 : 0));
     $('#room-who-list').innerHTML = order.map(p => { const c = CHARS.find(x => x.id === p.char) || CHARS[0]; return `<div class="rw ${isR(p) ? 'ok' : 'no'}"><img src="./assets/portraits/${c.img || 'ronnie'}.webp" alt="">${esc(p.name || 'Someone')}${p.me ? ' (YOU)' : ''}${p.host ? ' 👑' : ''}<span class="st">${p.host ? '👑 STARTS IT' : p.ready ? '✓ READY' : '⏳ NOT READY'}</span></div>`; }).join('');
     goGate();
     drawRoomOpts(boss0);
-    const rb = $('#room-ready'); rb.style.display = boss0 ? 'none' : ''; rb.classList.toggle('on', !!mp.ready); rb.textContent = mp.ready ? '✅ READY! (TAP TO UNDO)' : '✋ I\'M READY';      // (the host doesn't ready up: they press START)
+    const rb = $('#room-ready'); rb.style.display = boss0 ? 'none' : ''; rb.classList.toggle('on', !!mp.ready); rb.textContent = mp.ready ? 'READY! (TAP TO UNDO)' : 'I\'M READY'; rb.dataset.ic = mp.ready ? 'ready' : 'hand';      // (the host doesn't ready up: they press START)
     const boss = boss0;
     $('#room-go').style.display = boss ? '' : 'none';
     $('#room-msg').textContent = boss ? (ps.length > 1 ? (nReady >= ps.length ? 'Everyone\'s ready! Choose the game, then START.' : `Waiting for ${ps.length - nReady} to ready up. You can choose the game now: START unlocks when everyone's ready.`) : 'Invite your mates (or tell them the code). Start when everyone\'s in.') : 'Waiting for the host to choose the game…';
@@ -751,7 +786,7 @@ if (typeof CanvasRenderingContext2D !== 'undefined' && !CanvasRenderingContext2D
   $('#mp-host2').addEventListener('click', async () => {
     const { newCode } = await import('./net.js'); const code = newCode();
     mpStatus('Setting up your room…');
-    try { await mpConnect(code); mp.role = 'host'; $('#mp-code-chip').textContent = `👥 ROOM ${code}`; mpStatus(''); show('room'); lobby();
+    try { await mpConnect(code); mp.role = 'host'; $('#mp-code-chip').textContent = `ROOM ${code}`; mpStatus(''); show('room'); lobby();
     } catch (e) { mpStatus("Couldn't connect. Check your internet and try again."); }
   });
   $('#room-go').addEventListener('click', () => { drawPlace(); show('place'); });
@@ -770,8 +805,8 @@ if (typeof CanvasRenderingContext2D !== 'undefined' && !CanvasRenderingContext2D
   // the host's room options (everyone else sees them, greyed)
   const drawRoomOpts = (boss) => { const el = $('#room-opts'), RO = mp.RO, ob = $('#room-opts-btn'); if (!el || !RO) return;
     ob.hidden = !boss; if (!boss) { if (el.classList.contains('open')) closeSheets(); el.innerHTML = ''; return; }      // (only the host sees the room's options)
-    el.innerHTML = `<div class="sh-head"><b>⚙️ ROOM OPTIONS</b><button type="button" class="sh-close" data-close="opts">✕ CLOSE</button></div>` + RO.OPT_DEFS.map(d => `${d.imp && d.k === RO.OPT_DEFS.find(x => x.imp).k ? '<h5>🔪 FOR IMPOSTER</h5>' : ''}<div class="ro"><span>${d.ico} ${d.imp ? d.name.replace('IMPOSTER: ', '') : d.name}</span><div class="seg">${d.vals.map(v => `<button type="button" data-ok="${d.k}" data-ov="${v[0]}" class="${RO.roomOpts[d.k] === v[0] ? 'on' : ''}"${boss ? '' : ' disabled'}>${v[1]}</button>`).join('')}</div></div>`).join('')
-      + (boss ? `<button type="button" class="lock${mp.locked ? ' on' : ''}" data-lock="1">${mp.locked ? '🔒 ROOM LOCKED: NOBODY ELSE CAN JOIN' : '🔓 ROOM OPEN: TAP TO LOCK IT'}</button>` : '') + `<p class="note">Options count in this room's games. Playing on your own is always the normal game.</p>`; };
+    el.innerHTML = `<div class="sh-head"><b data-ic="gear">ROOM OPTIONS</b><button type="button" class="sh-close" data-close="opts" data-ic="close">CLOSE</button></div>` + RO.OPT_DEFS.map(d => `${d.imp && d.k === RO.OPT_DEFS.find(x => x.imp).k ? '<h5>🔪 FOR IMPOSTER</h5>' : ''}<div class="ro"><span>${d.ico} ${d.imp ? d.name.replace('IMPOSTER: ', '') : d.name}</span><div class="seg">${d.vals.map(v => `<button type="button" data-ok="${d.k}" data-ov="${v[0]}" class="${RO.roomOpts[d.k] === v[0] ? 'on' : ''}"${boss ? '' : ' disabled'}>${v[1]}</button>`).join('')}</div></div>`).join('')
+      + (boss ? `<button type="button" class="lock${mp.locked ? ' on' : ''}" data-lock="1">${mp.locked ? 'ROOM LOCKED: NOBODY ELSE CAN JOIN' : 'ROOM OPEN: TAP TO LOCK IT'}</button>` : '') + `<p class="note">Options count in this room's games. Playing on your own is always the normal game.</p>`; };
   const sheets = () => [[$('#room-opts-btn'), $('#room-opts')], [$('#room-chat-btn'), $('#room-chat')], [$('#room-count'), $('#room-who')]];
   const toggle = (btn, el, on) => { on = on === undefined ? !el.classList.contains('open') : on;
     for (const [b2, e2] of sheets()) if (e2 !== el && e2.classList.contains('open')) { e2.classList.remove('open'); b2.setAttribute('aria-expanded', 'false'); }      // (one at a time)
@@ -813,7 +848,7 @@ if (typeof CanvasRenderingContext2D !== 'undefined' && !CanvasRenderingContext2D
   const rejoin = async (code) => {
     // (whoever was the host is still the host: the room hands "host" on to someone else while their page reloads)
     let was = false; try { was = sessionStorage.getItem('rs_was_host') === '1'; } catch (e) {}
-    try { const w = await mpConnect(code), net = mp.net; mp.role = w.host ? 'host' : 'join'; $('#mp-code-chip').textContent = `👥 ROOM ${code}`; show('room'); lobby();
+    try { const w = await mpConnect(code), net = mp.net; mp.role = w.host ? 'host' : 'join'; $('#mp-code-chip').textContent = `ROOM ${code}`; show('room'); lobby();
       // (hosting went to someone else while this page reloaded: ask for it back, for a little while, until whoever has it is
       // in the lobby to hand it over. Never just acting as the host: two hosts in one room each started their own game)
       if (was && !w.host) { let n = 0; const ask = () => { if (mp.net !== net || net.host || window.__setupSeen || ++n > 40) return; net.send({ t: 'hostBack' }); setTimeout(ask, 3000); }; ask(); }
@@ -850,7 +885,7 @@ if (typeof CanvasRenderingContext2D !== 'undefined' && !CanvasRenderingContext2D
       if (!($('#mp-myname').value || '').trim() && !myName) $('#mp-myname').value = 'DEV';
       show('mp'); mpStatus(`🤖 Setting up a test room with ${n} fake player${n === 1 ? '' : 's'}…`);
       try { const { newCode } = await import('./net.js'); const code = newCode();
-        await mpConnect(code); mp.role = 'host'; $('#mp-code-chip').textContent = `👥 ROOM ${code}`; mpStatus(''); show('room'); lobby();
+        await mpConnect(code); mp.role = 'host'; $('#mp-code-chip').textContent = `ROOM ${code}`; mpStatus(''); show('room'); lobby();
         try { sessionStorage.removeItem('rs_devmp_req'); history.replaceState(null, '', location.pathname); } catch (e) {}
         try { sessionStorage.removeItem('rs_fakes'); } catch (e) {} await startFakes(code, n);
       } catch (e) { console.warn('test room', e); try { window.__crash && window.__crash('caught', e, { where: 'dev test room' }); } catch (er) {}
@@ -1132,11 +1167,9 @@ if (typeof CanvasRenderingContext2D !== 'undefined' && !CanvasRenderingContext2D
   const back = () => { location.href = location.pathname; };   // back to the title screen
   document.getElementById('back-menu').addEventListener('click', back);
   document.getElementById('ui-change').addEventListener('click', () => { location.href = location.pathname + '?pick=mode'; });
-  // keyboard: arrows on the place screen, Enter to go on
+  // keyboard: Enter to go on (the arrows step the carousels: carousel())
   document.addEventListener('keydown', (e) => {
     if (start.classList.contains('gone')) return;
-    if (current === 'place' && e.key === 'ArrowRight') stepPlace(1);
-    if (current === 'place' && e.key === 'ArrowLeft') stepPlace(-1);
     if (e.key === 'Enter') { const nxt = { title: 'place', place: 'mode', mode: 'ready' }[current]; if (nxt) show(nxt); else if (current === 'ready') $('#go').click(); }
   });
 })();

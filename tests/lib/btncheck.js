@@ -11,7 +11,7 @@ window.__btnCheck = async function (scope) {
   const frame = () => new Promise(r => requestAnimationFrame(() => r()));
   for (const el of els) {
     if (el.closest('[aria-hidden="true"]') || el.disabled && el.dataset.allowDisabled) continue;
-    try { el.scrollIntoView({ block: 'center', inline: 'nearest' }); } catch (e) {} await frame();
+    try { el.scrollIntoView({ block: 'center', inline: el.closest('.car-track') ? 'center' : 'nearest' }); } catch (e) {} await frame();      // (a card in a snapping carousel: swiped to the middle, as a finger would; 'nearest' just snaps back)
     if (!shown(el)) continue;      // (scrolling a carousel hid it: it isn't on this page)
     const r = el.getBoundingClientRect(); const big = r.height > H * 0.8 || r.width > W;      // (a whole card: its middle is what counts)
     if (!big && (r.top < -1 || r.bottom > H + 1 || r.left < -1 || r.right > W + 1)) { out.push({ what: name(el), why: `off the screen [${[r.left, r.top, r.right, r.bottom].map(Math.round)}] of ${W}x${H}` }); continue; }

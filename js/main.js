@@ -1255,7 +1255,7 @@ const statsEl = document.createElement('div'); statsEl.id = 'net-stats';
 statsEl.style.cssText = 'position:fixed;left:50%;transform:translateX(-50%);bottom:max(6px,env(safe-area-inset-bottom));z-index:60;pointer-events:none;background:rgba(0,0,0,0.72);color:#fff;font:700 12px/1.2 ui-monospace,Menlo,monospace;padding:4px 10px;border-radius:10px;border:1px solid rgba(255,255,255,0.35);display:none;white-space:nowrap';
 document.body.appendChild(statsEl);
 let showStats = false; try { showStats = localStorage.getItem('rs_stats') === '1'; } catch (e) {}
-const statsBtn = () => { const b = document.getElementById('pause-stats'); if (b) b.textContent = showStats ? '📶 FPS / PING: ON' : '📶 FPS / PING: OFF'; statsEl.style.display = showStats ? 'block' : 'none'; };
+const statsBtn = () => { const b = document.getElementById('pause-stats'); if (b) b.textContent = showStats ? 'FPS / PING: ON' : 'FPS / PING: OFF'; statsEl.style.display = showStats ? 'block' : 'none'; };
 document.getElementById('pause-stats')?.addEventListener('click', () => { showStats = !showStats; try { localStorage.setItem('rs_stats', showStats ? '1' : '0'); } catch (e) {} statsBtn(); });
 statsBtn();
 setInterval(() => { if (!showStats) return; const n = (window.ronnieMP && window.ronnieMP.net) || null, on = n && n.connected;
@@ -1272,7 +1272,7 @@ document.getElementById('pause-mix-back').addEventListener('click', () => { paus
 // the buzz: VR controllers' rumble while in the headset, and where your head is (only your own sounds buzz)
 haptics.hookShake((k) => player.shake(k));
 haptics.hook((strength, ms) => { if (!renderer.xr.isPresenting) return false; for (const h of player.hands) if (h.source && h.pulse) h.pulse(strength, Math.max(20, ms)); return true; }, () => player.head);
-document.getElementById('pause-sound').addEventListener('click', (e) => { soundOff = !soundOff; e.currentTarget.textContent = soundOff ? '🔇 SOUND: OFF' : '🔊 SOUND: ON'; });
+document.getElementById('pause-sound').addEventListener('click', (e) => { soundOff = !soundOff; e.currentTarget.textContent = soundOff ? 'SOUND: OFF' : 'SOUND: ON'; e.currentTarget.dataset.ic = soundOff ? 'mute' : 'sound'; });
 document.getElementById('pause-quit').addEventListener('click', () => {
   if (net.connected && !renderer.xr.isPresenting && !window.confirm('Leave the game? You\'ll drop out of the room.')) return;     // (multiplayer: no leaving by accident)
   location.href = location.pathname; });
@@ -1306,8 +1306,8 @@ const PAUSE_MODES = {
 };
 const PLACE_GAMES = { pub: ['everyone', 'runpub1', 'runpub', 'runpub3', 'imposter', 'imposter2', 'boss', 'prophunt', 'snd', 'chonkoff', 'chonkoff2', 'chonkoffr', 'roam', 'roam0'], bedroom: ['everyone', 'chonkoff', 'chonkoff2', 'chonkoffr', 'roam', 'roam0'], shop: ['sweep', 'prophunt', 'snd', 'roam', 'roam0'], garden: ['bbq', 'boss', 'prophunt', 'snd', 'roam', 'roam0'], restaurant: ['date', 'roam', 'roam0'] };
 const modeTitle = () => { const m = director.fullMode; return (PAUSE_MODES[m] && PAUSE_MODES[m][1]) || (m === 'classic' ? 'CLASSIC' : m === 'intervention' ? 'THE SQUAD' : (m || '').toUpperCase()); };
-// GAME MODE (pause menu): the title menu's game picker (menu.js makePicker): one card a game, tap it for STEP 2 (its
-// choices: the night, the players, the bots) and START. A guest's START asks the host for it instead
+// GAME MODE (pause menu): the title menu's game picker (menu.js makePicker): one card a game in a carousel, its choices
+// (the night, the players, the bots) and START in the panel under it. A guest's START asks the host for it instead
 let pausePick = null, pauseSel = null;
 function showPauseModes() {
   const guest = () => !!(net.connected && !net.host), nm = (id) => (PAUSE_MODES[id] ? PAUSE_MODES[id][1] : String(id).toUpperCase());
@@ -1315,7 +1315,7 @@ function showPauseModes() {
     room: () => !!net.connected, place: () => room.placeId, playing: () => director.fullMode, getMode: () => pauseSel, setMode: (id) => { pauseSel = id; },
     canBots: () => !!(net.connected && net.host), bots: () => (window.__roomOpts ? window.__roomOpts.botDiff : 'normal'),
     setBots: (v) => { if (!net.connected || !net.host) return; setOpts({ botDiff: v }); net.send({ t: 'ropts', o: { ...window.__roomOpts }, lock: window.ronnieMP && window.ronnieMP.locked ? 1 : 0 }); },
-    goLabel: (id) => guest() ? '🙋 ASK THE HOST FOR ' + nm(id) : (id === director.fullMode ? '🔄 RESTART ' : '▶ PLAY ') + nm(id),
+    goLabel: (id) => guest() ? 'ASK THE HOST FOR ' + nm(id) : (id === director.fullMode ? 'RESTART ' : 'PLAY ') + nm(id),
     go: (id) => {
       if (guest()) { const n = performance.now(); if (n - (G.askModeAt || -1e9) < 8000) { showBanner('ALREADY ASKED', 'the host decides'); return; } G.askModeAt = n; mp.chat(`🎲 Can we play ${nm(id)}?`); pauseEl.classList.remove('show-modes'); setPaused(false); showBanner('ASKED THE HOST', 'for ' + nm(id)); return; }
       SEL.mode = id;
@@ -1889,7 +1889,7 @@ body.mpon #vc-list.any { display: flex; }
     if (voice.err) { err.textContent = '🎙️ ' + voice.err; err.style.display = 'block'; clearTimeout(err._t); err._t = setTimeout(() => { err.style.display = 'none'; voice.err = ''; }, 4500); } };
   const pv = document.getElementById('pause-voice');
   if (pv) pv.addEventListener('click', () => btn.click());      // (the pause menu has it too: that's the way in from VR)
-  voice.onChange = () => { draw(); if (pv) pv.textContent = voice.on ? (voice.muted ? '🎙️ VOICE CHAT: ON (MUTED)' : '🎙️ VOICE CHAT: ON · TAP TO LEAVE') : '🎙️ VOICE CHAT: OFF · TAP TO JOIN'; };
+  voice.onChange = () => { draw(); if (pv) pv.textContent = voice.on ? (voice.muted ? 'VOICE CHAT: ON (MUTED)' : 'VOICE CHAT: ON · TAP TO LEAVE') : 'VOICE CHAT: OFF · TAP TO JOIN'; };
   voice.onChange();
   btn.addEventListener('click', async () => { if (voice.on) { voice.stop(); sfx('mic_off', null, 0.6); } else { draw(); if (await voice.start()) sfx('mic_on', null, 0.6); } draw(); });
   mute.addEventListener('click', () => { voice.setMuted(!voice.muted); });
