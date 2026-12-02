@@ -78,7 +78,7 @@ export function buildCarPark(k, scene, { brick }) {
   leafyHedge(k, 0.6, -23.8, 7.0, -22.0, 1.4); leafyHedge(k, 16.75, -23.6, 17.5, -7.2, 1.7);
   const tree = (x, z, h = 4.5, r = 1.5) => { k.cyl(0.13, 0.18, h, x, h / 2, z, 0x4a3524, 10); for (let i = 0; i < 6; i++) { const a = i * 1.05; leafyBall(k, x + Math.cos(a) * r * 0.45, h + Math.sin(i * 2.1) * 0.3, z + Math.sin(a) * r * 0.45, r * 0.62, { n: 30, r: 0.16 }); } leafyBall(k, x, h + 0.55, z, r * 0.7, { n: 30, r: 0.16 }); blk(x - 0.25, z - 0.25, x + 0.25, z + 0.25, 3); };
   tree(-2.5, -20.5); tree(-8.5, -21.0, 5.0, 1.8); tree(3.0, -23.0, 4.2, 1.3); tree(-13.5, -19.5, 4.8, 1.6);
-  leafyHedge(k, -16.4, -16.4, 0.3, -15.6, 1.1);
+  leafyHedge(k, -16.4, -16.9, 0.3, -16.25, 1.1);      // (in front of the building, not through the men's toilets' front wall)
 
   // ---------------------------------------------------------------- lamp posts (lit), bins, the barrier and ticket post
   const lamp = (x, z, ry = 0) => { k.cyl(0.07, 0.1, 5.2, x, 2.6, z, 0x3a3e44, 10); k.cyl(0.16, 0.18, 0.5, x, 0.25, z, 0x3a3e44, 10);

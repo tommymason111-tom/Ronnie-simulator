@@ -89,6 +89,35 @@ export default async function () {
       C.ok(!p.errors.length, `${place}: page errors ${p.errors.slice(0, 2).join(' | ')}`);
       await p.close();
     }
+    // STAYING SAT (Lewis's house, free roam): someone put on each sun lounger, chair, sofa seat and stool by the roam
+    // director stays there for 10s: their hips don't wander and they never stand up (the loungers' and the deep seats'
+    // hips are well off the spot, and measuring the hips sent them 'back' to it every frame: glitching on and off)
+    if (PLACES.includes('garden')) {
+      const p = await newPage(b, { width: 390, height: 844, mobile: true });
+      await startGame(p, { place: 'garden', mode: 'roam' }); await sleep(500);
+      const r = await p.evaluate(() => {
+        RS.renderer.setAnimationLoop(null);
+        const d = RS.director, room = RS.room, T = RS.THREE, squad = RS.cast.filter(c => c !== RS.tommy && c.rag && c.def), c = squad[0], out = [];
+        const spots = [...(room.activities || []).filter(a => a.pose === 'sit' || a.pose === 'lounge'), ...(room.seats || []).map(s => ({ x: s.x, z: s.z, yaw: s.yaw, pose: 'sit', seat: true }))];
+        const uniq = []; for (const a of spots) if (!uniq.some(u => Math.hypot(u.x - a.x, u.z - a.z) < 0.1)) uniq.push({ ...a });
+        RS.player.rig.position.set(room.bounds.x1 - 0.5, 0, room.bounds.z1 - 0.5);
+        RS.cast.forEach((o, i) => { if (o === c || !o.rag) return; o.roamAct = null; o.active = false; o.stayPut = true; o.attacks = false; o.update = () => {}; o.rag.placeAt(-60 - i * 2, -60, 0); });
+        for (const a of uniq) {
+          c.state = 'idle'; c.glide = null; c.path = null; c.goingBack = false; c.backTries = 0;
+          d.roamActs = [a]; d.takeAct(c, a, true); c.roamT = 1e9;
+          for (let f = 0; f < 30; f++) RS.sim(1 / 30);
+          const p0 = c.pos.clone(); let drift = 0, up = 0;
+          for (let f = 0; f < 300; f++) { RS.sim(1 / 30); drift = Math.max(drift, Math.hypot(c.pos.x - p0.x, c.pos.z - p0.z)); if (!c.seated || c.state !== 'idle') up++; }
+          if (drift > 0.08 || up) out.push(`${a.pose} at (${a.x.toFixed(2)}, ${a.z.toFixed(2)}): hips moved ${(drift * 100).toFixed(0)}cm, up out of it ${up} of 300 frames`);
+        }
+        return { n: uniq.length, out };
+      });
+      console.log(`  garden: ${r.n} seats and loungers sat in for 10s, ${r.out.length} glitching`);
+      C.ok(r.n > 10, `garden: only ${r.n} seats to sit in`);
+      C.ok(!r.out.length, `garden: sitters glitching out of their seats: ${r.out.slice(0, 6).join(' | ')}`);
+      C.ok(!p.errors.length, `garden (staying sat): page errors ${p.errors.slice(0, 2).join(' | ')}`);
+      await p.close();
+    }
   } finally { await b.close(); }
   return C.fails;
 }

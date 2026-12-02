@@ -1067,6 +1067,9 @@ export function playBuffer(buf, pos = null, vol = 1, key = null, bus = 'voices')
 // a line playing turned right down for a few seconds (the narrator, while someone in the game says something)
 export function duckVoice(key, secs) { const s = VPLAY.get(key); if (!s || !s._g || !ctx) return; const t = ctx.currentTime, g = s._g.gain; g.cancelScheduledValues(t); g.setTargetAtTime(s._v * 0.2, t, 0.06); g.setTargetAtTime(s._v, t + Math.max(0.2, secs), 0.25); }
 export const voicePlaying = (key) => VPLAY.has(key);
+// a line faded out quickly and stopped (someone's cut off: an attack's line cuts in, voices.js)
+export function fadeVoice(key, secs = 0.15) { const s = VPLAY.get(key); if (!s) return; VPLAY.delete(key);
+  try { const t = ctx.currentTime, g = s._g.gain; g.cancelScheduledValues(t); g.setValueAtTime(g.value, t); g.linearRampToValueAtTime(0, t + secs); s.stop(t + secs + 0.02); } catch (e) { try { s.stop(); } catch (e2) {} } }
 export function stopVoice(key) { const s = VPLAY.get(key); if (s) { try { s.stop(); } catch (e) {} VPLAY.delete(key); } }
 
 // ---- BOSS FIGHT music (boss.js): an original driving loop (drums, a pulsing bass, a minor-key riff), faster each phase

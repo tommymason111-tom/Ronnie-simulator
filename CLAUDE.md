@@ -23,7 +23,7 @@ Every update bumps the version (`2.23.x` from the merge on).
 - Never commit copyrighted songs or audio files. Music is added by players on their own devices (`js/music.js`). All sound effects are synthesised in `js/audio.js`.
 - The squad characters are real friends of the owner. Keep the jokes in the style already in the game.
 - **Developer mode:** settings cog → DEVELOPER MODE.
-  - The code is `FATTY` (not case-sensitive). A wrong code locks it on that device (`localStorage rs_dev_locked`).
+  - The code is `FATTY` (not case-sensitive). A wrong code just says so (never a lock-out).
   - It's free roam with no random attacks. The dev panel (`js/devmode.js`) triggers emotes, attacks, Imposter jobs, cameras and power-ups.
   - It has a map picker, including a blank test grid (`js/levels/grid.js`).
   - Its 👥 MULTIPLAYER page opens a test room (`?devmp=N` or `sessionStorage rs_devmp_req`, allowed by `sessionStorage rs_devmp_ok`): you host a real room and N fake players (1 to 11, `js/fakeplayers.js`) join it. They ready up, walk the map on real paths and play along (Prop Hunt, Imposter, Boss Fight, the ready card). They come back after each game (`sessionStorage rs_fakes`); the lobby's green bar adds or removes them. `tests/fakeplayers.test.mjs` (`FAKES=`).
