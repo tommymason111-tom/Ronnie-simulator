@@ -19,6 +19,7 @@ import { DartGame, dartboardTex, chalkCanvas } from '../darts.js';
 import { PingPong } from '../pingpong.js';
 import { Clutter } from './clutter.js';
 import { buildGarage } from './garage.js';
+import { buildLewisFront } from './lewisFront.js';
 import { sofa, unitFronts, tv, stairRunner, fenceTex, wheelieBin } from './furniture.js';
 import { Sky } from 'three/addons/objects/Sky.js';
 const _skyV = new THREE.Vector3();
@@ -26,6 +27,7 @@ import { part, sph, cyl } from '../geo.js';
 import { photoSlot } from '../portraits.js';
 import { tngTex } from './kit.js'; import { castsShadow } from '../perf.js';
 import { leafyBall, leafyCone, grassTufts } from './outdoor.js';
+import { wheelbarrow, lawnmower, wateringCan, lounger, birdBath, gnome, football, gardenTools, hoseReel, potSoil, spikyPlant } from './gardenprops.js';
 
 export const BBQ_SPOT = { x: -4.8, z: 0.35 };        // the grill (Ian stands behind it, his back to the house)
 export const IAN_SPOT = { x: -4.8, z: 1.2 };
@@ -174,6 +176,7 @@ export function buildGarden(scene) {
     for (const list of [k.colliders]) for (const c of list) { const cz = (c.min.z + c.max.z) / 2; if (crosses(c.min.z, c.max.z) && c.max.z - c.min.z > 1) { c.min.z = F(c.min.z); c.max.z = F(c.max.z); } else { const d = F(cz) - cz; c.min.z += d; c.max.z += d; } }
     for (const b of k.blockers) { const cz = (b.z0 + b.z1) / 2; if (crosses(b.z0, b.z1) && b.z1 - b.z0 > 1) { b.z0 = F(b.z0); b.z1 = F(b.z1); } else { const d = F(cz) - cz; b.z0 += d; b.z1 += d; } }
     for (const p of k.spawns) p.z = F(p.z);
+    for (const f of k.foliage || []) { const cz = (f[1] + f[3]) / 2, d = F(cz) - cz; f[1] += d; f[3] += d; }
     for (const s of k.seats || []) s.z = F(s.z);
     for (const L of k.lights || []) L.l.position.z = F(L.l.position.z);
     for (const [col, list] of k.lamps || []) for (const l of list) l[2] = col === 0xfff8e0 ? Gs(l[2]) : F(l[2]);    // (the solar lights follow the stones)
@@ -284,8 +287,7 @@ export function buildGarden(scene) {
   glaze('x', HZ1, -5.6, -3.4, 0.9, 2.15); glaze('z', HX0, 8.5, 10, 1.0, 2.1);
   // upstairs: a double window with top openers (left, over the dining room) and a single one (over the kitchen), net curtains behind
   for (const [a, b, y0, y1] of [[-4.9, -2.7, 3.3, 4.5], [2.2, 3.1, 3.4, 4.4]]) { const g = new THREE.Mesh(new THREE.PlaneGeometry(b - a, y1 - y0), new THREE.MeshLambertMaterial({ map: laceTex(), color: 0xf0f0ea })); g.position.set((a + b) / 2, (y0 + y1) / 2, HZ0 + 0.06); g.rotation.y = Math.PI; scene.add(g); glaze('x', HZ0 - 0.02, a, b, y0, y1); k.box(b - a, 0.05, 0.08, (a + b) / 2, y1 - 0.3, HZ0 - 0.02, WHITE); }
-  R(1.6, HZ1 - 0.06, 2.6, HZ1 + 0.06, 2.05, 1.025, 0x1e3a6a); k.cyl(0.03, 0.03, 0.06, 2.45, 1.0, HZ1 - 0.09, 0xd4af37, 8);   // front door (shut)
-  k.label('47', 0.2, 0.12, [2.1, 1.8, HZ1 - 0.065], [0, Math.PI, 0], { bg: '#1e3a6a', fg: '#d4af37', border: null, size: 60 });
+  R(1.6, HZ1 - 0.06, 2.6, HZ1 + 0.06, 2.05, 1.025, 0xf4f4f0); k.cyl(0.03, 0.03, 0.06, 2.45, 1.0, HZ1 - 0.09, 0xd4af37, 8);   // front door (shut, white uPVC like the photo)
   // ceiling + roof
   const ceil = new THREE.Mesh(new THREE.PlaneGeometry(HX1 - HX0, HZ1 - HZ0), new THREE.MeshBasicMaterial({ color: 0xe6e2da }));
   ceil.rotation.x = Math.PI / 2; ceil.position.set((HX0 + HX1) / 2, CEIL, (HZ0 + HZ1) / 2); scene.add(ceil);
@@ -298,6 +300,7 @@ export function buildGarden(scene) {
     const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); g.setAttribute('uv', new THREE.Float32BufferAttribute(uv, 2)); g.computeVertexNormals();
     const rt = roofTex(); rt.wrapS = rt.wrapT = THREE.RepeatWrapping;
     const roof = new THREE.Mesh(g, new THREE.MeshLambertMaterial({ map: rt, side: THREE.DoubleSide })); scene.add(roof);
+    buildLewisFront(k, scene, { HX1, HZ1, TOP, roofMat: roof.material, roofEnd: { za, zb, y0, R2, xa, hip } });      // the front and the street (lewisFront.js)
     k.box(xb - xa, 0.02, 0.36, (xa + xb) / 2, y0 - 0.01, za + 0.18, 0x2a2420); k.box(0.36, 0.02, zb - za, xb - 0.18, y0 - 0.01, mz, 0x2a2420);   // soffits
     k.box(xb - xa, 0.18, 0.04, (xa + xb) / 2, y0 - 0.09, za, 0x2a2420); k.box(0.04, 0.18, zb - za, xb, y0 - 0.09, mz, 0x2a2420);           // fascias
     k.box(xb - xa - hip * 2, 0.08, 0.1, (xa + xb) / 2, y0 + R2 + 0.02, mz, 0x6a4a3a);                                                    // ridge tiles
@@ -574,9 +577,9 @@ export function buildGarden(scene) {
     k.spawns.push(new THREE.Vector3(bx + L / 2 + 0.17, cy + 0.02, bz)); }
   // ---- the potted garden by the back door (pots everywhere: terracotta, green and blue glazed), a purple chair, a black plastic chair
   { const POT = [0xb8603a, 0xa8552f, 0x8fb070, 0x3a6a9a, 0xc87a4a, 0xd0c8b8], LEAF = [0x3f8a2e, 0x4a9a34, 0x356a26, 0x5aa83a];
-    const pot = (x, z, s, col) => { k.cyl(0.16 * s, 0.11 * s, 0.26 * s, x, 0.13 * s, z, col, 12); k.cyl(0.17 * s, 0.17 * s, 0.03 * s, x, 0.26 * s, z, col, 12);
+    const pot = (x, z, s, col) => { k.cyl(0.16 * s, 0.11 * s, 0.26 * s, x, 0.13 * s, z, col, 12); k.cyl(0.17 * s, 0.17 * s, 0.03 * s, x, 0.26 * s, z, col, 12); potSoil(k, x, 0.25 * s, z, 0.145 * s);
       const kind = rnd(); if (kind < 0.45) { leafyBall(k, x, 0.38 * s, z, 0.13 * s, { n: 14, r: 0.055 * s }); for (let i = 0; i < 6; i++) k.parts.push(part(sph(0.03 * s, 4, 3), [0xff6a3a, 0xff3a6a, 0xffffff, 0xb05aff, 0xffb03a][Math.floor(rnd() * 5)], [x + (rnd() - 0.5) * 0.2 * s, 0.4 * s + rnd() * 0.1 * s, z + (rnd() - 0.5) * 0.2 * s])); }
-      else if (kind < 0.75) { for (let i = 0; i < 9; i++) k.box(0.025 * s, 0.4 * s, 0.006, x, 0.45 * s, z, LEAF[i % 4], { rot: [(rnd() - 0.5) * 0.9, rnd() * 3, (rnd() - 0.5) * 0.9] }); }   // spiky
+      else if (kind < 0.75) { spikyPlant(k, x, 0.25 * s, z, s, LEAF); rnd(); }   // spiky
       else { k.cyl(0.012 * s, 0.015 * s, 0.6 * s, x, 0.55 * s, z, 0x5a3a20, 5); leafyBall(k, x, 0.95 * s, z, 0.19 * s, { n: 22, r: 0.07 * s }); } };   // a little shrub (a ball of leaf cards on a stem)
     for (const [x, z, sc] of [[-0.35, 1.0, 1.1], [-0.65, 0.7, 0.8], [-0.3, 0.45, 1.3], [-0.85, 1.2, 0.9], [-1.05, 0.55, 0.7], [1.3, 1.0, 1.0], [1.55, 0.6, 0.8], [1.35, 0.35, 1.2], [1.75, 1.2, 0.7],
                              [-1.6, 1.5, 0.8], [-2.0, 1.55, 1.0], [-2.4, 1.5, 0.7], [-2.75, 1.55, 0.9], [-3.2, 1.0, 1.0], [-3.5, 0.6, 0.8], [-3.0, 0.3, 1.2], [-2.6, 0.1, 0.7], [-6.2, 1.4, 1.0], [-6.25, 0.6, 1.2], [-5.9, -0.2, 0.9]])
@@ -589,7 +592,7 @@ export function buildGarden(scene) {
       k.blockers.push({ x0: cx - 0.3, x1: cx + 0.3, z0: cz - 0.3, z1: cz + 0.3, y1: 0.9 }); }   // a black plastic garden chair
     // by the garage path: pallets against the wall, a hose reel, a traffic cone, a green plastic chair, bin bags
     for (let i = 0; i < 2; i++) { for (let j = 0; j < 5; j++) k.box(0.025, 1.0, 0.1, 1.95 - i * 0.12, 0.5, -2.6 + j * 0.2, 0xa8865a, { rot: [0, 0, 0.12] }); k.box(0.05, 0.08, 1.0, 1.92 - i * 0.12, 0.15, -2.2, 0x9a7a4a, { rot: [0, 0, 0.12] }); k.box(0.05, 0.08, 1.0, 1.82 - i * 0.12, 0.85, -2.2, 0x9a7a4a, { rot: [0, 0, 0.12] }); }
-    k.cyl(0.2, 0.2, 0.06, 1.55, 0.35, -1.6, 0x2e7d32, 14); k.cyl(0.07, 0.07, 0.3, 1.55, 0.35, -1.6, 0x1b5e20, 10); for (let i = 0; i < 6; i++) k.cyl(0.21 - i * 0.012, 0.21 - i * 0.012, 0.015, 1.55, 0.25 + i * 0.03, -1.6, 0x3a8a3a, 14);
+    hoseReel(k, 1.55, 0.22, -1.6);
     k.cyl(0.02, 0.15, 0.5, 1.5, 0.25, -0.9, 0xff5a1a, 12); for (const y of [0.22, 0.35]) k.cyl(0.11 - (y - 0.2) * 0.25, 0.12 - (y - 0.2) * 0.25, 0.05, 1.5, y, -0.9, 0xffffff, 12); k.box(0.32, 0.03, 0.32, 1.5, 0.015, -0.9, 0x111111);   // traffic cone
     // buckets stacked and lined up against the wall, to the left of the garage door
     const bucket = (x, z, col, y = 0, tip = 0) => { k.parts.push(part(new THREE.CylinderGeometry(0.15, 0.12, 0.3, 14, 1, true), col, [x, y + 0.15, z], [0, 0, tip])); k.cyl(0.12, 0.12, 0.01, x, y + 0.005, z, col, 14); k.cyl(0.155, 0.155, 0.02, x, y + 0.3, z, col, 14);
@@ -621,7 +624,7 @@ export function buildGarden(scene) {
   }
   R(5.4, 1.2, 6.1, 1.7, 0.45, 0.225, 0x1e5aa8, { collide: true, block: true }); R(5.38, 1.18, 6.12, 1.72, 0.06, 0.48, WHITE);
   k.spawns.push(new THREE.Vector3(5.6, 0.6, 1.45), new THREE.Vector3(5.9, 0.6, 1.45));
-  for (const x of [-6.1, -2.3, -0.4, 1.5]) { k.cyl(0.22, 0.16, 0.42, x, 0.21, 1.72, 0xb05a32, 12); leafyCone(k, x, 0.42, 1.72, 0.34, 0.62); }   // (clipped cones of leaf cards)
+  for (const x of [-6.1, -2.3, -0.4, 1.5]) { k.cyl(0.22, 0.16, 0.42, x, 0.21, 1.6, 0xb05a32, 12); potSoil(k, x, 0.41, 1.6, 0.2); leafyCone(k, x, 0.42, 1.6, 0.26, 0.66); }   // (clear of the house wall)   // (clipped cones of leaf cards)
 
   // ======================================================== THE GARAGE + OUTDOOR TOILET (x 2.1..6.5, z -5.6..-0.3), the little green shed behind
   const GX0 = 2.1, GX1 = B.x1, GZ0 = -5.6, GZ1 = -0.3, GH = 2.5;
@@ -668,10 +671,7 @@ export function buildGarden(scene) {
     for (const z of [-5.5, -2.9, -0.8]) { k.box(0.02, 0.07, 0.22, GX0 - 0.115, 0.17, z, 0x6a6a66); for (let i = 0; i < 4; i++) k.box(0.005, 0.04, 0.03, GX0 - 0.127, 0.17, z - 0.075 + i * 0.05, 0x222222); }
     k.box(0.06, 0.08, 0.08, GX0 - 0.14, 0.55, -2.25, 0x9a9a9a); k.box(0.03, 0.03, 0.1, GX0 - 0.17, 0.6, -2.25, 0x3a8a3a); k.cyl(0.012, 0.012, 0.08, GX0 - 0.19, 0.5, -2.25, 0x9a9a9a, 6);
     // garden tools leant against the wall: a spade, a fork, a rake, a broom
-    const lean = (z, col, head, headCol) => { k.box(0.03, 1.3, 0.03, GX0 - 0.25, 0.68, z, col, { rot: [0, 0, -0.18] }); head(z, headCol); };
-    lean(-5.75, 0x6a4a2a, (z, c) => k.box(0.03, 0.26, 0.2, GX0 - 0.36, 0.13, z, c), 0x8a9098);                                                  // spade
-    lean(-5.55, 0x6a4a2a, (z, c) => { for (let i = 0; i < 4; i++) k.box(0.015, 0.26, 0.012, GX0 - 0.36, 0.13, z - 0.06 + i * 0.04, c); }, 0x8a9098);   // fork
-    lean(-5.3, 0x5a3a20, (z, c) => { k.box(0.03, 0.03, 0.4, GX0 - 0.37, 0.04, z, c); for (let i = 0; i < 10; i++) k.box(0.008, 0.06, 0.008, GX0 - 0.37, 0.02, z - 0.18 + i * 0.04, c); }, 0x3a3a3a);   // rake
+    gardenTools(k, GX0, [-5.75, -5.55, -5.3]);
     // hanging baskets of trailing plants on brackets either side of the door
     for (const z of [-5.75, -2.8]) { k.box(0.35, 0.02, 0.02, GX0 - 0.27, 1.9, z, 0x1a1a1a); k.cyl(0.003, 0.003, 0.25, GX0 - 0.42, 1.76, z, 0x333333, 4);
       k.parts.push(part(new THREE.SphereGeometry(0.15, 10, 6, 0, Math.PI * 2, Math.PI / 2, Math.PI / 2), 0x5a3a20, [GX0 - 0.42, 1.62, z]));
@@ -750,10 +750,7 @@ export function buildGarden(scene) {
     k.cyl(0.003, 0.003, 0.3, 4.2, GH - 0.16, -1.35, 0x111111, 4); k.lamp(4.2, GH - 0.34, -1.35, 0xffd890, 0.035);   // bare bulb
   }
   // the wheelbarrow behind the garage
-  { const wx = 4.7, wz = -9.3;
-    k.box(0.75, 0.32, 1.0, wx, 0.55, wz, 0x2e7d32, { block: true }); k.box(0.65, 0.04, 0.9, wx, 0.7, wz, 0x5a3a20);
-    k.cyl(0.2, 0.2, 0.08, wx, 0.2, wz - 0.65, 0x1a1a1a, 12);
-    for (const s of [-1, 1]) { k.box(0.04, 0.04, 1.2, wx + s * 0.3, 0.55, wz + 0.5, 0x3a3a3a, { rot: [-0.25, 0, 0] }); k.box(0.04, 0.4, 0.04, wx + s * 0.28, 0.2, wz + 0.25, 0x3a3a3a); } }
+  wheelbarrow(k, 4.7, -9.1);      // (clear of the lawn's stretch line at -10)
 
   // ======================================================== THE CABIN (x -4.5..5, z -16.2..-11)
   const CX0 = -4.5, CX1 = 5.0, CZ0 = -16.2, CZ1 = -11, CH = 2.4, PART = -0.7;
@@ -993,21 +990,13 @@ export function buildGarden(scene) {
   // sun loungers with towels, on the lawn
   for (const [x, col] of [[-4.6, 0x1e88e5], [-3.5, 0xff7043]]) {
     const z = -4.7;
-    R(x - 0.33, z - 0.95, x + 0.33, z + 0.95, 0.06, 0.32, WHITE, { block: true, collide: true });
-    k.box(0.62, 0.06, 0.7, x, 0.58, z - 0.82, WHITE, { rot: [0.9, 0, 0] });
-    for (const dz of [-0.85, 0.85]) for (const dx of [-0.28, 0.28]) k.box(0.04, 0.3, 0.04, x + dx, 0.15, z + dz, 0xdddddd);
-    for (let i = 0; i < 6; i++) R(x - 0.3, z - 0.6 + i * 0.25, x + 0.3, z - 0.48 + i * 0.25, 0.02, 0.36, i % 2 ? col : 0xffffff);
+    lounger(k, x, z, col);
     k.spawns.push(new THREE.Vector3(x, 0.45, z + 0.3));
   }
   k.cyl(0.033, 0.033, 0.12, -4.05, 0.06, -4.2, 0xd32f2f, 8);                                                 // a can between them
   k.box(0.28, 0.02, 0.4, -4.05, 0.01, -5.4, 0xfff176, { rot: [0, 0.3, 0] });                                // a magazine
   // bird bath + a gnome + a football
-  k.cyl(0.08, 0.12, 0.75, -2.3, 0.375, -9.0, 0xc8c2b4, 10, { block: true }); k.cyl(0.32, 0.22, 0.1, -2.3, 0.8, -9.0, 0xc8c2b4, 14); k.cyl(0.28, 0.28, 0.02, -2.3, 0.84, -9.0, 0x7ac8f0, 14);
-  k.parts.push(part(sph(0.04, 6, 4), 0x6a4a3a, [-2.12, 0.9, -9.0]), part(sph(0.025, 5, 4), 0x6a4a3a, [-2.08, 0.94, -9.0]));      // a little bird
-  k.cyl(0.07, 0.09, 0.2, -5.95, 0.1, -7.7, 0x1e5aa8, 8); k.parts.push(part(sph(0.07, 6, 5), 0xf0c8a0, [-5.95, 0.26, -7.7]), part(sph(0.05, 6, 4), 0xffffff, [-5.95, 0.21, -7.64], [0, 0, 0], [1, 1.3, 0.7]));
-  k.cyl(0.0, 0.08, 0.22, -5.95, 0.4, -7.7, 0xd32f2f, 8);                                                     // gnome
-  k.parts.push(part(sph(0.11, 10, 8), 0xffffff, [-3.9, 0.11, -9.9]));
-  for (let i = 0; i < 5; i++) k.parts.push(part(sph(0.035, 4, 3), 0x111111, [-3.9 + Math.cos(i * 1.26) * 0.09, 0.11 + Math.sin(i * 2.1) * 0.06, -9.9 + Math.sin(i * 1.26) * 0.09]));
+  birdBath(k, -2.3, -9.0); gnome(k, -5.95, -7.7, Math.PI / 2); football(k, -3.9, -9.86);
   // daisies and clover all over the lawn
   sm = mark();
   for (let i = 0; i < 260; i++) {
@@ -1059,9 +1048,7 @@ export function buildGarden(scene) {
     for (let i = 0; i < 14; i++) { const a = rnd() * 6.28, r = 0.3 + rnd() * 0.25; k.cyl(0.0, 0.04, 0.12 + rnd() * 0.18, ix + Math.sin(a) * r, 0.08, iz + Math.cos(a) * r, LEAF[i % 4], 5); }   // long grass round its feet
   }
   // a lawnmower and a watering can by the garage
-  k.box(0.5, 0.25, 0.6, 2.6, 0.2, -9.0, 0xd32f2f, { block: true }); for (const [dx, dz] of [[-0.24, -0.25], [0.24, -0.25], [-0.24, 0.25], [0.24, 0.25]]) k.cyl(0.08, 0.08, 0.04, 2.6 + dx, 0.08, -9.0 + dz, 0x111111, 10);
-  k.box(0.04, 0.04, 0.9, 2.6, 0.55, -8.6, 0x333333, { rot: [0.7, 0, 0] });
-  k.cyl(0.11, 0.12, 0.25, 1.85, 0.125, -8.0, 0x2e7d32, 10); k.box(0.03, 0.03, 0.3, 1.85, 0.22, -8.2, 0x2e7d32, { rot: [0.6, 0, 0] });
+  lawnmower(k, 2.6, -9.2); wateringCan(k, 1.85, -8.0);
   // a few butterflies (animated in room.update)
   const flutter = [];
   { const wingG = new THREE.PlaneGeometry(0.05, 0.04); wingG.translate(0.025, 0, 0);

@@ -120,7 +120,7 @@ export default async function () {
       await p.evaluate(() => { document.querySelector('.scene[data-id="restaurant"]').click(); document.querySelector('.screen[data-s="place"] .bigbtn').click(); }); await sleep(800);
       await p.evaluate(fs.readFileSync(new URL('./lib/textcheck.js', import.meta.url), 'utf8'));
       const front = await p.evaluate(() => { const f = document.querySelector('.flip[data-id="date"]'); return f && f.textContent; });
-      C.ok(/STORY MODE/.test(front || ''), `the Date Night card doesn't say STORY MODE: ${front}`);
+      C.ok(front, 'no Date Night card on the menu');      // (STORY MODE left the card in 2.31.64: the owner wanted the cards decluttered)
       const probs = async (when) => { const pr = (await p.evaluate(() => window.__textCheck())).filter(o => /flip|mode|mp-/.test(o.where || '') || /STORY|Ronnie's on a diet|DATE NIGHT/.test(o.text || ''));
         C.ok(!pr.length, `menu (${when}): ${pr.slice(0, 3).map(o => `${o.kind}: "${o.text}" (${o.where})`).join('; ')}`); };
       await probs('the card');

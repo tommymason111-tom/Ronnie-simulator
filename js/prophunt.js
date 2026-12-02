@@ -18,7 +18,7 @@
 // The HOST's game is the referee (teams, the clock, checks, points); hiders tell everyone which prop they are, where
 // they've locked and when they taunt; everyone's game draws it.
 import * as THREE from 'three';
-import { sfx, deafen } from './audio.js';
+import { sfx, deafen, loadSfx } from './audio.js';
 import { Panel, rr, txt } from './impgames.js';
 import { part, merge, vcLambert, box, cyl, sph } from './geo.js';
 import { itemParts } from './foods.js';
@@ -145,7 +145,7 @@ export class PropHunt {
   // g: { scene, room, player, net, mp, words, renderer, camera, items, selfBody(), showBanner, leave() }
   constructor(g) {
     this.g = g; this.net = g.net; this.me = g.net.id; this.host = !!g.net.host; this.place = MAP_KINDS[g.room.placeId] ? g.room.placeId : 'pub';
-    this.phase = 'waiting'; this.players = new Map(); this.tot = {}; this.stats = {}; this.round = 0; this.of = 0; this.endsAt = 0; this.btnWas = {}; this.H = null;
+    loadSfx('toygun'); this.phase = 'waiting'; this.players = new Map(); this.tot = {}; this.stats = {}; this.round = 0; this.of = 0; this.endsAt = 0; this.btnWas = {}; this.H = null;
     this.grp = new THREE.Group(); this.grp.name = 'prop hunt'; g.scene.add(this.grp);
     this.panel = new Panel({ scene: g.scene, player: g.player, renderer: g.renderer });
     this.buildKinds(); this.buildDecoyMeshes(); this.buildUI(); this.buildWorldBits(); this.walled(new THREE.Ray(), 0);

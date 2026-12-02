@@ -22,7 +22,7 @@ import { Tommy } from './tommy.js';
 import { Character } from './character.js';
 import { Item } from './foods.js';
 import { FOODS, STAGES, pickJunk } from './config.js';
-import { sfx, bossMusic } from './audio.js';
+import { sfx, bossMusic, loadSfx } from './audio.js';
 import { juice } from './juice.js';
 import { FONT, roundRect } from './textures.js';
 const BOSS_FOOD = 2;      // (the food in the BOSS FIGHT: twice the usual size, so it reads as ammo for a giant, and it's easy to see, grab and hit with)
@@ -257,7 +257,7 @@ const portrait = (id) => `./assets/portraits/${id}.webp`;
 export class BossFight {
   // g: { scene, room, physics, player, items, words, crumbs, G, cast, director, net, mp, camera, renderer, fx, hint, showBanner }
   constructor(g, pick = null) {
-    this.g = g; css();
+    this.g = g; css(); loadSfx('boss');
     // the arena: the host picks one of the place's (the joiners are told it with the boss: see onState)
     this.setArena(this.host ? pickArena(g.room.placeId) : (PLACE_ARENAS[g.room.placeId] || ['garden'])[0]);
     this.fightN = (Date.now() % 100000);

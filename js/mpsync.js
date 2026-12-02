@@ -330,7 +330,7 @@ export class MPSync {
   on_woke(m) { const D = this.room.dormant; if (!D) return; const e = D.entries[m.i]; if (e && !e.woken) { e.woken = true; for (const im of e.group.meshes) { im.setMatrixAt(e.index, new THREE.Matrix4().makeScale(0, 0, 0)); im.instanceMatrix.needsUpdate = true; } } }
   // the game's over: the host's receipt, with YOUR score on it (it carried the host's own EAT SCORE, size and records)
   on_end(m) { if (this.host) return; this.director.running = false;
-    const own = Array.isArray(m.lines) ? m.lines.filter(l => Array.isArray(l) && !/^(NEW RECORD!|BEST EVER)$/.test(l[0])).map(l => l[0] === 'EAT SCORE' ? ['EAT SCORE', Math.round(this.G.chonk || 0)] : l[0] === 'FINAL SIZE' && this.director.g.stageName ? ['FINAL SIZE', this.director.g.stageName()] : l) : m.lines;
+    const own = Array.isArray(m.lines) ? m.lines.filter(l => Array.isArray(l) && !/^(NEW RECORD!|BEST EVER)$/.test(l[0])).map(l => l[0] === 'EAT SCORE' ? ['EAT SCORE', Math.round(this.G.chonk || 0)] : l[0] === 'FOOD EATEN' ? ['FOOD EATEN', this.G.eaten || 0] : l[0] === 'CALORIES' ? ['CALORIES', Math.round((this.director.stats && this.director.stats.kcal) || 0).toLocaleString('en-GB') + ' kcal'] : l[0] === 'FINAL SIZE' && this.director.g.stageName ? ['FINAL SIZE', this.director.g.stageName()] : l) : m.lines;
     m = { ...m, lines: own };
     this.director.showReceipt && this.director.showReceipt(m.lines); this.director.receiptT = 1e9; this.director.g.onGameOver && this.director.g.onGameOver(m.lines); }
 
@@ -364,6 +364,7 @@ export class MPSync {
   on_stun(m) { const c = this.cast.find(x => x.id === m.who) || this.tommy; this.director.stun(c, m.key, true); }
   on_announce(m) { if (this.host) return; const who = this.cast.find(x => x.id === m.who) || { id: m.who, name: (SQUAD[m.who] || {}).name || m.who }, mine = m.targetId && m.targetId === this.net.id;
     this.director.showAnnounce && this.director.showAnnounce(who, m.key, mine ? 'YOU' : m.target);
+    if (mine) this.director.faceAttacker && this.director.faceAttacker(who);
     // (someone else is getting it: a target over their head. No targetId: it's the host)
     if (!mine && this.fx && this.fx.markTarget) { const pl = () => m.targetId ? this.net.players.get(m.targetId) : [...this.net.players.values()].find(p => p.host); this.fx.markTarget(() => { const p = pl(); return p && p.avatar && p.avatar.headPos ? p.avatar.headPos() : null; }, who.name || m.who, (SQUAD[m.who] && SQUAD[m.who].color) || '#ff1744', 7); } }
   on_coming(m) { if (this.host) return; const c = this.cast.find(x => x.id === m.who); if (!c) return; const mine = m.target === this.net.id; this.fx && this.fx.coming(c, mine ? null : m.name); }

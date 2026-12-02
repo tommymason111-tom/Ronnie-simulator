@@ -254,18 +254,20 @@ export const GUNSYS = {
     if (G.rtype === 'shell') { const n = Math.min(cap - this.my.mag, this.my.reserve); this.my.rl = { k: 'shell', t0: this.clock, pre: 0.35 * mul, per: G.reload * mul, n, done: 0 }; this.my.rl.T = this.my.rl.pre + n * this.my.rl.per + 0.3 * mul; }
     else this.my.rl = { k: G.rtype, t0: this.clock, T: G.reload * mul, ev: 0 };
     this.my.reloadEnd = this.clock + this.my.rl.T; this.my.reloadLen = this.my.rl.T; this.net.send({ t: 'sdAct', k: 'reload', on: 1 }); this.updateSpeed();
-    sfx(`sd_rl_${G.id}`, null, 0.85); track('sdReloads');
+    // (the gun's own recorded reload runs the length of the reload, twice as fast with FAST HANDS; it stands in for the
+    // staged clicks below, except a shotgun's, which goes in shell by shell)
+    const snd = sfx(`sd_rl_${G.id}`, null, 0.85); if (snd) { snd.playbackRate.value /= mul; this.my.rl.snd = snd; } track('sdReloads');
   },
-  cancelReload() { if (!this.my.rl && !this.my.reloadEnd) return; this.my.rl = null; this.my.reloadEnd = 0; this.updateSpeed(); },
+  cancelReload() { if (!this.my.rl && !this.my.reloadEnd) return; if (this.my.rl && this.my.rl.snd) try { this.my.rl.snd.stop(); } catch (e) {} this.my.rl = null; this.my.reloadEnd = 0; this.updateSpeed(); },
   reloadTick() {
     const rl = this.my.rl; if (!rl) { this.my.reloadEnd = 0; return; } const G = this.curG(), t = this.clock, f = (t - rl.t0) / rl.T, cap = this.cap(G);
     if (rl.k === 'shell') {      // (one tin at a time: each one counts as it goes in; fire to stop)
-      while (rl.done < rl.n && t >= rl.t0 + rl.pre + (rl.done + 0.75) * rl.per) { if (this.my.reserve <= 0 || this.my.mag >= cap) { rl.n = rl.done; break; } this.my.mag++; this.my.reserve--; rl.done++; sfx('sd_shell', null, 0.75); }
-      if (t >= rl.t0 + rl.pre + rl.n * rl.per && !rl.pumped) { rl.pumped = true; sfx('sd_pump', null, 0.8); }
+      while (rl.done < rl.n && t >= rl.t0 + rl.pre + (rl.done + 0.75) * rl.per) { if (this.my.reserve <= 0 || this.my.mag >= cap) { rl.n = rl.done; break; } this.my.mag++; this.my.reserve--; rl.done++; sfx('sd_shell', null, 0.75, 'sd_shell_' + G.id); }
+      if (t >= rl.t0 + rl.pre + rl.n * rl.per && !rl.pumped) { rl.pumped = true; sfx('sd_pump', null, 0.8, 'sd_pump_' + G.id); }
       if (t >= rl.t0 + rl.T) { this.my.rl = null; this.my.reloadEnd = 0; this.updateSpeed(); } return; }
     // (the others: the sounds as the magazine comes out, goes in, and the gun's racked; the rounds go in at the end)
-    if (rl.ev < 1 && f >= (rl.k === 'cyl' ? 0.2 : 0.62)) { rl.ev = 1; sfx('sd_magin', null, 0.8); if (rl.k === 'cyl' && G.id === 'mustard') for (let i = 0; i < 6; i++) this.ejectCasing(G, i); }
-    if (rl.ev < 2 && f >= (rl.k === 'cyl' ? 0.7 : 0.84) && rl.k !== 'box') { rl.ev = 2; sfx(rl.k === 'bolt' ? 'sd_bolt' : 'sd_rack', null, 0.8); }
+    if (rl.ev < 1 && f >= (rl.k === 'cyl' ? 0.2 : 0.62)) { rl.ev = 1; if (!rl.snd) sfx('sd_magin', null, 0.8); if (rl.k === 'cyl' && G.id === 'mustard') for (let i = 0; i < 6; i++) this.ejectCasing(G, i); }
+    if (rl.ev < 2 && f >= (rl.k === 'cyl' ? 0.7 : 0.84) && rl.k !== 'box') { rl.ev = 2; if (!rl.snd) sfx(rl.k === 'bolt' ? 'sd_bolt' : 'sd_rack', null, 0.8); }
     if (t >= this.my.reloadEnd) { const n = Math.min(cap - this.my.mag, this.my.reserve); this.my.mag += n; this.my.reserve -= n; this.my.rl = null; this.my.reloadEnd = 0; this.updateSpeed(); }
   },
   // ------------------------------------------------------------------ every frame: the trigger held, the gun settling
@@ -281,7 +283,7 @@ export const GUNSYS = {
     P.lyingDown = my.proneK > 0.3;
     if (my.reloadEnd) this.reloadTick(); else my.rl = null;
     if (my.autoRl && t >= my.autoRl) { my.autoRl = 0; this.doReload(true); }
-    if (my.cyc) { const f = (t - my.cyc.t0) / my.cyc.T; if (f > 0.45 && !my.cyc.ej) { my.cyc.ej = true; sfx(my.cyc.k === 'bolt' ? 'sd_bolt' : 'sd_pump', null, 0.75); this.ejectCasing(G); } if (f >= 1) my.cyc = null; }
+    if (my.cyc) { const f = (t - my.cyc.t0) / my.cyc.T; if (f > 0.45 && !my.cyc.ej) { my.cyc.ej = true; sfx(my.cyc.k === 'bolt' ? 'sd_bolt' : 'sd_pump', null, 0.75, (my.cyc.k === 'bolt' ? 'sd_bolt_' : 'sd_pump_') + G.id); this.ejectCasing(G); } if (f >= 1) my.cyc = null; }
     // the gatling winds up while the trigger's held
     if (G.spin) { const was = my.spin; my.spin = my.firing && alive ? Math.min(G.spin, my.spin + dt) : Math.max(0, my.spin - dt * 2); if (my.firing && was === 0 && my.spin > 0) sfx('sd_spinup', null, 0.7); }
     if (alive && this.phase === 'live') { const mode = this.fireMode(); if (my.burst > 0) this.burstTick(); else if (my.firing && mode === 'auto' && !my.reloadEnd && t >= my.drawEnd) this.shootOnce(); }

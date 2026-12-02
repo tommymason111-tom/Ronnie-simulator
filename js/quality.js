@@ -514,7 +514,7 @@ export function setChoice(c) {
 }
 const needsReload = () => S.live !== S.build && (S.live === 'ultra' || S.build === 'ultra' || spec(S.live).skin !== spec(S.build).skin);
 const ORDER = ['auto', 'ultra', 'high', 'medium', 'low'];
-const label = () => `✨ QUALITY: ${S.choice === 'auto' ? 'AUTO · ' + NAMES[S.live] : NAMES[S.choice]}`;
+const label = () => `QUALITY: ${S.choice === 'auto' ? 'AUTO · ' + NAMES[S.live] : NAMES[S.choice]}`;
 function refreshUI() {
   if (typeof document === 'undefined') return;
   for (const id of ['set-quality', 'pause-quality']) { const b = document.getElementById(id); if (b) b.textContent = label(); }

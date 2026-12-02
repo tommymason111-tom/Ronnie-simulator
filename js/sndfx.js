@@ -139,7 +139,8 @@ export const FX = {
     for (const [id, f] of this.F) { if (id === this.me || !f.alive || !this.headOf(id, h)) continue; const was = this.stepAt.get(id); if (!was) { this.stepAt.set(id, { x: h.x, z: h.z, acc: 0 }); continue; }
       const d = Math.hypot(h.x - was.x, h.z - was.z); was.x = h.x; was.z = h.z; if (d > 2) continue; was.acc += d;      // (a jump across the map isn't walking)
       const run = d > 0.42;      // (running: 4m a second and more: heard further off, louder)
-      if (was.acc > (run ? 1.8 : 1.45)) { was.acc = 0; const far = Math.hypot(h.x - P.x, h.z - P.z); if (far < (run ? 30 : 22)) sfx('sd_step', h.set(h.x, this.floor(h.x, h.z) + 0.05, h.z), (run ? 0.95 : 0.55) * (1 - far / (run ? 34 : 26))); } }
+      if (was.acc > (run ? 1.8 : 1.45)) { was.acc = 0; const far = Math.hypot(h.x - P.x, h.z - P.z); if (far < (run ? 30 : 22)) { const R = this.g.room, ind = R.indoors && R.indoors(h.x, h.z);      // (what's underfoot: the pub's boards, Lidl's vinyl, the car parks, the grass out the back)
+        sfx('sd_step', h.set(h.x, this.floor(h.x, h.z) + 0.05, h.z), (run ? 0.95 : 0.55) * (1 - far / (run ? 34 : 26)), ind ? (this.place === 'shop' ? 'step_tile' : 'step_wood') : this.place === 'shop' || (this.place === 'pub' && h.z < 14) ? 'step_tarmac' : 'step_grass'); } } }
   },
   disposeFx() { const X = this.boom; if (X && X.light && X.lit && Math.abs(X.light.intensity - X.lit.set) < 1e-6) X.light.intensity = X.lit.base; },
 };
