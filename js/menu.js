@@ -990,7 +990,7 @@ if (typeof CanvasRenderingContext2D !== 'undefined' && !CanvasRenderingContext2D
       clearInterval(ls._tips); ls._tips = setInterval(() => { if (!ls.classList.contains('on') || ls.classList.contains('no3d')) { clearInterval(ls._tips); return; }
         hint.classList.add('out'); setTimeout(() => { if (ls.classList.contains('no3d')) return; ti = (ti + 1) % tips.length; hint.textContent = tips[ti]; hint.classList.remove('out'); }, 300); }, 3200);
       ls.classList.remove('no3d', 'fade'); ls.classList.add('on');
-      if (window.LoadArt) { try { LoadArt.start($('#ls-art'), place, mode); LoadArt.bar.reset(); } catch (e) { console.warn('loading picture', e); } }      // (the place you're going to, drawn: loadart.js)
+      if (window.LoadArt) { try { window.LoadArt.start($('#ls-art'), place, mode); window.LoadArt.bar.reset(); } catch (e) { console.warn('loading picture', e); } }      // (the place you're going to, drawn: loadart.js)
       window.__ls('squad');
     };
     const TIPS = {
