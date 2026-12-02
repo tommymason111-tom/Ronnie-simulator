@@ -36,6 +36,7 @@ Every update bumps the version (`2.23.x` from the merge on).
 
 ## Working cheaply (the owner's rule: use as few tokens as possible)
 
+- **Work as chief of staff** (`.claude/skills/chief-of-staff`, the owner's choice): this session talks to the owner and delegates the work to fresh agents briefed with pointers (files, commits, wiki pages), not retyped context. Its memory is `docs/wiki/` (index.md first; dated claims; update it when a decision, correction or recurring problem turns up).
 - **At most 3 agents at once**, one per area of the game. Queue the rest. More than that starves the test machine (crashed tests, reruns) and burns the usage limit.
 - **Group requests by area** into one agent's brief; send a follow-up to the agent already in that area instead of starting a new one.
 - **Agents:** read only the lines you need (grep first); run browser tests one at a time, in the foreground, piped through `tail -15`; report once, at the end, in under 12 lines. Don't stop to wait on background work.
