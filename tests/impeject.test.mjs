@@ -18,8 +18,10 @@ export default async function () {
     const SHOT = () => { const f = RS.director.imposter.film; if (!f || !f.cam) return null; RS.renderer.render(RS.scene, f.cam); const gl = RS.renderer.domElement, c = document.createElement('canvas'); c.width = innerWidth; c.height = innerHeight;
       const g = c.getContext('2d'); g.drawImage(gl, 0, 0, c.width, c.height); g.fillStyle = '#000'; g.fillRect(0, 0, c.width, c.height * 0.11); g.fillRect(0, c.height * 0.89, c.width, c.height * 0.11);
       const cv = document.querySelector('#imp-film canvas'), r = cv && cv.getBoundingClientRect(); if (r && r.width) g.drawImage(cv, r.left, r.top, r.width, r.height); return c.toDataURL('image/png'); };
+    const watch = (p) => p.on('console', (m) => { if (/eject film/.test(m.text())) p.evaluate((t) => { (window.__ejw = window.__ejw || []).push(t.slice(0, 200)); }, m.text()).catch(() => {}); });
     const H = await newPage(b, { width: 390, height: 844, mobile: true }), Q = await newPage(b, { width: 640, height: 400, xr: true });
     for (const p of [H, Q]) { await p.goto('http://game.local/index.html?relay=' + encodeURIComponent(host.url), { timeout: 240000 }); await p.waitForFunction(() => !!(document.querySelector('.playbtn') && window.ronnieMenu), null, { timeout: 120000 }); await sleep(500); }
+    watch(H); watch(Q);
     const code = await hostRoom(H, 'HOSTY', 'lewis'); await joinRoom(Q, code, 'QUESTY', 'chloe');
     for (const [i, n] of ['BOTA', 'BOTB'].entries()) { const bt = startBot(host.url, code, { name: n, char: ['harry', 'ethan'][i] }); bots.push(bt); await sleep(1200); bt.send({ t: 'ready', r: 1 }); }
     await H.waitForFunction(() => ronnieMP.net.players.size === 3, null, { timeout: 30000 });
@@ -58,7 +60,7 @@ export default async function () {
       await ev(H, (r) => { const m = RS.director.imposter, alive = [...m.players.values()].filter(q => q.alive && !q.left && q.id !== r.ej && q.realImp).length; m.H.votes = null; m.H.resumeT = 10.7; m.send('imRes', { votes: [], ...r, impsLeft: alive }); }, res);
       // both games: the film starts after the vote result, plays, and ends
       await H.waitForFunction(() => RS.__noFree, null, { timeout: 30000 }).catch(() => {}); await ev(H, () => { for (let n = 0; n < 12; n++) RS.sim(1 / 30, 1 / 30); });
-      for (const p of [H, Q]) await p.waitForFunction(() => { const f = RS.director.imposter.film; return f && f.t > 0.3; }, null, { timeout: 20000 }).catch(() => C.ok(false, `${kind}: the film didn't start on the ${p === H ? 'phone' : 'Quest'}`));
+      for (const p of [H, Q]) await p.waitForFunction(() => { const f = RS.director.imposter.film; return f && f.t > 0.3; }, null, { timeout: 90000 })      /* (a software-drawn headset is slow to film its screen) */.catch(async () => C.ok(false, `${kind}: the film didn't start on the ${p === H ? 'phone' : 'Quest'}: ` + JSON.stringify(await ev(p, () => { const m = RS.director.imposter, f = m.film; return { phase: m.phase, film: !!f, t: f && f.t, res: !!(m.meeting && m.meeting.res), warn: window.__ejw || [] }; }).catch(e => String(e)))));
       const words = async (p) => ev(p, () => { const f = RS.director.imposter.film; return f ? f.lines.join(' | ') + ' | ' + f.left + ' | ' + f.quip : ''; });
       for (const p of [H, Q]) { const w = await words(p); C.ok(want.test(w) && want0.test(w), `${kind}: wrong words on the ${p === H ? 'phone' : 'Quest'}: ${w}`); }
       const flat = await ev(H, () => { const f = RS.director.imposter.film; let inScene = false; if (f) for (let o = f.set.grp; o; o = o.parent) if (o === RS.scene) inScene = true; return { cam: !!(f && f.cam), over: !!document.getElementById('imp-film'), set: inScene && f.set.grp.visible }; }), vr = await ev(Q, () => { const m = RS.director.imposter; return { cam: !!(m.film && m.film.cam), panel: m.panel.mesh.visible, xr: RS.renderer.xr.isPresenting, cur: !!m.panel.cur, me: m.me, alive: !!(m.mine() && m.mine().alive), fv: m.film && m.film.vr }; });
