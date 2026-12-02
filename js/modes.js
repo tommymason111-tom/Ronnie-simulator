@@ -12,7 +12,7 @@ import * as THREE from 'three';
 import { SquadMember, SQUAD } from './squad.js';
 import { DINER_TABLES } from './levels/restaurant.js';
 import { canvasTex, fitText, roundRect, FONT } from './textures.js';
-import { sfx, playTune, shout } from './audio.js';
+import { sfx, playTune, shout, loadSfx } from './audio.js';
 import { Item } from './foods.js';
 import { pintInHand, setPintLevel } from './pint.js';
 // Aidan's pint at your lips: its rim just under the middle of your view, the glass tipped up away to the right
@@ -512,7 +512,7 @@ export class Director {
     if (!tid) this.faceAttacker(who);
     // (everyone else sees a target over the head of whoever's getting it)
     if (tid && fx && fx.markTarget) fx.markTarget(() => { const pl = this.mp.net.players.get(tid); return pl && pl.avatar && pl.avatar.headPos ? pl.avatar.headPos() : null; }, who.name || who.id, (SQUAD[who.id] && SQUAD[who.id].color) || '#ff1744', ANNOUNCE_T + 5);
-    sfx('attack_in', null, 0.7);
+    sfx('attack_in', null, 0.7); loadSfx('atk_' + key);      // (this attack's own recorded hit, in before it lands: audio.js)
     this.markUsed(who, key);
     // the attack WILL happen once the pop-up has been up for ANNOUNCE_T seconds. Noah's
     // tackle and Tommy's trip land when they reach you, with this as a backstop.
@@ -551,7 +551,7 @@ export class Director {
     if (fx) fx.hideCard();
     this.lastHit = { who, key, t: now };
     if (who.ball) { who.ball = null; if (who.ballMesh) who.ballMesh.visible = false; }      // (Tommy's ball, still on its way: it's done its job)
-    sfx(A.sfx || 'thud', null, 1); track('ouch');
+    sfx(A.sfx || 'thud', null, 1, 'atk_' + A.key); track('ouch');
     if (key !== 'bbq') juice.knock('attack:' + key);      // (it lands: stars, a red blink, a jolt; juice.js. Ian's barbecue lands later, as food)
     const tint = (color, t, op = 0.3) => { G.fxTint = color; G.fxTintT = t; G.fxTintOp = op; };
     const away = { x: P.head.x - who.pos.x, z: P.head.z - who.pos.z };

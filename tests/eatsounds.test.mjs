@@ -103,7 +103,7 @@ export default async function () {
     C.ok(rec.state === 'running', `the sound never started in the test page: ${rec.state}`);
     C.ok(!rec.unready.length, `recordings never loaded: ${rec.unready.slice(0, 6)}`);
     for (const [t, r] of Object.entries(rec.foods)) {
-      if (t === 'cookie') { C.ok(r.smp[0] === '' && r.syn[0] === 'crunch', `a cookie whose recording is missing doesn't fall back to the synthesised crunch: ${JSON.stringify(r)}`); continue; }
+      if (t === 'cookie') { C.ok(!r.smp[0].startsWith('bite_') && r.syn[0] === 'crunch', `a cookie whose recording is missing doesn't fall back to the plain crunch: ${JSON.stringify(r)}`); continue; }
       C.ok(r.smp.length && r.smp.every(x => x.startsWith(`bite_${t}_`)), `${t}'s bite isn't its own recording: ${JSON.stringify(r)}`);
       if (r.smp.length > 1 && man['bite_' + t] && man['bite_' + t].n > 1) C.ok(r.smp[0] !== r.smp[1], `${t}: the same recording twice running (${r.smp})`);
     }

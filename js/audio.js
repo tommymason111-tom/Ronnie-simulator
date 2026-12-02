@@ -817,6 +817,8 @@ export function sfx(name, pos = null, vol = 1, id = null) {
   try { hapticFor(name, pos); } catch (e) {}      // (a buzz too, if it's yours: haptics.js)
   if (!ctx || ctx.state !== 'running') return;
   if (hush && pos) return;      // (the world's gone quiet: a cut scene's on)
+  // (a recording nobody asked for ahead of time is fetched the first time its sound is played: synthesised this once)
+  if (smpMan) { const w = smpMan[id] ? id : smpMan[name] ? name : null; if (w && !SMP[w]) loadSfx(w); }
   const key = SMP[id] ? id : name, S = SMP[key], k = S ? smpPick(S) : -1;
   if (k < 0 && !SOUNDS[name]) return;
   // (a busy moment can fire dozens at once: the same sound more than 6 times in a quarter second is just noise)
