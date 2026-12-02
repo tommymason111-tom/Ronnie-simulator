@@ -505,11 +505,13 @@ if (typeof CanvasRenderingContext2D !== 'undefined' && !CanvasRenderingContext2D
     const cards = () => [...track.children].filter(c => c.getClientRects().length);
     const at = () => { const mid = track.scrollLeft + track.clientWidth / 2; let bi = 0, bd = 1e9; cards().forEach((c, i) => { const d = Math.abs(c.offsetLeft + c.offsetWidth / 2 - mid); if (d < bd) { bd = d; bi = i; } }); return bi; };
     const drawDots = () => { const n = cards().length, i = at(); if (dots.childElementCount !== n) dots.innerHTML = '<i></i>'.repeat(n); [...dots.children].forEach((d, j) => d.classList.toggle('on', j === i)); };
+    let aim = null;      // (a card we're scrolling to ourselves: the cards passed on the way aren't picked)
     const go = (c, smooth = true) => { if (!c || !track.clientWidth) return; const x = c.offsetLeft - (track.clientWidth - c.offsetWidth) / 2;
-      if (Math.abs(track.scrollLeft - x) > 1) track.scrollTo({ left: x, behavior: smooth ? 'smooth' : 'auto' }); drawDots(); };
+      if (Math.abs(track.scrollLeft - x) > 1) aim = c, track.scrollTo({ left: x, behavior: smooth ? 'smooth' : 'auto' }); drawDots(); };
     const step = (d) => { const cs = cards(); go(cs[Math.max(0, Math.min(cs.length - 1, at() + d))]); blip(600 + d * 40, 0.04); };
     let tm = 0;
-    track.addEventListener('scroll', () => { drawDots(); clearTimeout(tm); tm = setTimeout(() => settle(cards()[at()]), 140); }, { passive: true });
+    track.addEventListener('scroll', () => { drawDots(); clearTimeout(tm); tm = setTimeout(() => { const c = cards()[at()]; if (aim && c !== aim) return; aim = null; settle(c); }, 140); }, { passive: true });
+    for (const ev of ['pointerdown', 'wheel', 'touchstart']) track.addEventListener(ev, () => { aim = null; }, { passive: true });      // (a finger takes over)
     wrap.addEventListener('click', (e) => { const a = e.target.closest('.car-arr'); if (a) step(+a.dataset.d); });
     dots.addEventListener('click', (e) => { const i = [...dots.children].indexOf(e.target); if (i >= 0) go(cards()[i]); });
     addEventListener('keydown', (e) => { if ((e.key !== 'ArrowLeft' && e.key !== 'ArrowRight') || !wrap.getClientRects().length || wrap.closest('.screen:not(.on), #start.gone, #pause:not(.on)') || /INPUT|TEXTAREA/.test(e.target.tagName || '')) return;

@@ -43,14 +43,14 @@ export default async function () {
       for (const id of ['runpub', 'eatoff', 'everyone']) { await p.evaluate((id) => document.querySelector(`.flip[data-id="${id}"]`).click(), id); await sleep(500);
         const f = await fitsPhone('mode'); C.ok(!f.scroll && !f.under.length && f.next[1] <= f.h, `the game picker (${id}) doesn't fit above NEXT on a phone: ${JSON.stringify(f)}`); }
       // the carousel: a swipe that stops between cards snaps to one, that card is picked, the dots follow
-      const sw = await p.evaluate(async () => { const tr = document.querySelector('#mode-grid .car-track'), cs = [...tr.querySelectorAll('.flip')], c2 = cs[2];
+      const sw = await p.evaluate(async () => { const tr = document.querySelector('#mode-grid .car-track'), cs = [...tr.querySelectorAll('.flip')], c2 = cs[2]; tr.dispatchEvent(new Event('pointerdown'));      // (a finger on it)
         tr.scrollTo({ left: c2.offsetLeft - (tr.clientWidth - c2.offsetWidth) / 2 - c2.offsetWidth * 0.3, behavior: 'auto' }); await new Promise(r => setTimeout(r, 900));
         const mid = tr.scrollLeft + tr.clientWidth / 2, at = cs.findIndex(c => Math.abs(c.offsetLeft + c.offsetWidth / 2 - mid) < 4), dot = [...document.querySelectorAll('#mode-grid .car-dots i')].findIndex(d => d.classList.contains('on'));
         return { at, dot, sel: cs.findIndex(c => c.classList.contains('sel')), n: cs.length, dots: document.querySelectorAll('#mode-grid .car-dots i').length }; });
       C.ok(sw.at === 2 && sw.sel === 2 && sw.dot === 2 && sw.dots === sw.n, `the game carousel didn't snap to a card / pick it / move the dots: ${JSON.stringify(sw)}`);
       await p.evaluate(() => window.__menuShow('place')); await sleep(700);
       { const f = await fitsPhone('place'); C.ok(!f.scroll && !f.under.length, `the place picker doesn't fit above NEXT on a phone: ${JSON.stringify(f)}`); }
-      const ps = await p.evaluate(async () => { const tr = document.getElementById('place-track'), c = tr.querySelector('.scene[data-id="shop"]');
+      const ps = await p.evaluate(async () => { const tr = document.getElementById('place-track'), c = tr.querySelector('.scene[data-id="shop"]'); tr.dispatchEvent(new Event('pointerdown'));
         tr.scrollTo({ left: c.offsetLeft - (tr.clientWidth - c.offsetWidth) / 2 + 40, behavior: 'auto' }); await new Promise(r => setTimeout(r, 900));
         return { cur: (tr.querySelector('.scene.cur') || {}).dataset.id, dot: [...document.querySelectorAll('.screen[data-s="place"] .car-dots i')].findIndex(d => d.classList.contains('on')), info: document.getElementById('place-info').textContent }; });
       C.ok(ps.cur === 'shop' && ps.dot === 2 && /LIDL/.test(ps.info), `the place carousel didn't pick the place it stopped on: ${JSON.stringify(ps)}`);
