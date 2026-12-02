@@ -6,6 +6,9 @@ The map of the code. Don't read it all: search it for the file or feature you ne
 - `js/levels/pub.js`: the Oysterfleet pub (kitchen, bar, conservatory, garden).
 - `js/levels/oysterRestaurant.js`: the restaurant.
 - `js/levels/carpark.js`: the car park out the front.
+- `js/levels/oysterExterior.js`: the pub's outside from the photos (brick, black boarding, tiled roofs, dormers, the porch, the glazed link); `carpark.js` has the roadside sign, planters and the red lamp.
+- `js/levels/lidlExterior.js`: Lidl's outside and car park (seen through the real-glass front windows of `supermarket.js`; nothing collides out there).
+- `js/levels/lewisFront.js`: the front of Lewis's house and the street (seen out of the living room window; no number or street name).
 - `js/imposter.js`: Imposter mode (Among Us style). A ghost's WATCH orbits the player watched: the look turns the camera round them (`player.camLift` raises it). It has the `TASKS` list (id, room, `at` spot, `kit` model position, game `kind`), the job station models (`station()`), the map, the security cameras (`CAMS`, `makeCamFeeds`), sabotages and vents.
 - `js/impgames.js`: one mini-game per job kind (`GAMES`), detailed canvas art (`ART`), and the `Panel` that shows them on phone or in VR. A game is `{ title, down, move, up, update, draw, done }` on a 512×512 canvas. A screen can set `quit = true` to close itself, or `bigClose` for a labelled close button.
 - `js/squad.js`, `js/tommy.js`, `js/character.js`, `js/emotes.js`, `js/modes.js`: characters, attacks and emotes.
