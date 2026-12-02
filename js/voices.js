@@ -9,7 +9,7 @@
 // exact moment the sound starts. A newer line from the same speaker cancels an older one still getting ready, so you
 // never hear the last bubble's line under the new one.
 // Characters without a voice here are left as they were.
-import { audioCtx, decodeClip, playBuffer, duckVoice, voicePlaying } from './audio.js';
+import { audioCtx, decodeClip, playBuffer, duckVoice, voicePlaying, fadeVoice } from './audio.js';
 
 // which characters have a real voice (their clips: tools/voices.py). 'narrator' is the game's own voice (narrator.js)
 export const VOICED = new Set(['tommy', 'ronnie', 'narrator']);
@@ -65,13 +65,42 @@ const ENDS = new Map();
 export function othersTalking(but = ['narrator']) { const now = performance.now(); for (const k of pending.keys()) if (!but.includes(k)) return true; for (const [k, e] of ENDS) if (!but.includes(k) && e > now) return true; return false; }
 export const PLAYED = [];      // (the last few lines played: who, id, when. For the tests)
 export function hasClip(who, text) { const c = cleanLine(text); return !!(c && has(who, lineHash(c))); }
-export function voiceLine(who, text, pos, { key = who, vol = 1, onStart = () => {}, maxWait = 3000 } = {}) {      // (3s: a line's first clip has to download and decode; at 1.2s Ronnie's opening Date Night line was dropped)
+// ONE VOICE AT A TIME: a line that's ready while someone else is talking waits in a short queue, so nobody (and no one
+// person, under a different key) talks over anyone. The narrator never starts over anyone; a character who starts over
+// the narrator turns it down (duckVoice). pri: 0-1 idle chatter (dropped if someone's talking), 2-3 a normal line (waits
+// up to 2.5s, else shown silently), 4+ attacks and Date Night's story (waits up to 12s: not lost). A newer line from the
+// same key replaces one still waiting.
+// AN ATTACK CUTS IN (pri 6+: the attacker's lines while attackBy() is on, the narrator's attack card, Ronnie's reaction):
+// whoever's talking is faded out (their bubble closed: onCut), idle chatter waiting is dropped, and nothing cuts it.
+export const ATTACK = 6;
+const Q = [], CUR = new Map(); let pumpT = null, narT = 0, atk = { key: null, until: 0 };
+export function attackBy(key, secs) { atk = { key, until: performance.now() + secs * 1000 }; }
+function cutIn() { const now = performance.now();
+  for (const [k, c] of CUR) if (c.pri < ATTACK && voicePlaying(k)) { fadeVoice(k, 0.15); ENDS.set(k, now); c.rec.cut = now; try { c.onCut(); } catch (e) {} }
+  for (const q of [...Q]) if (q.pri <= 2) { Q.splice(Q.indexOf(q), 1); pending.delete(q.key); q.onStart(0); } }
+// (a character waits for the narrator only if it was already waiting when the narrator began: one who starts later turns it down)
+const blocked = (q) => { const now = performance.now(); for (const [k, e] of ENDS) if (e > now && voicePlaying(k) && (q.who === 'narrator' || k !== 'narrator' || q.t0 < narT || CUR.get(k).pri >= ATTACK)) return true; return false; };
+function pump() {
+  pumpT = null; const now = performance.now();
+  Q.sort((a, b) => b.pri - a.pri || a.t0 - b.t0);
+  for (const q of [...Q]) {
+    const out = () => Q.splice(Q.indexOf(q), 1);
+    if (pending.get(q.key) !== q.tok) out();      // (replaced by their newer line, or cancelled)
+    else if (!blocked(q)) { out(); q.play(); }
+    else if (now > q.t0 + (q.pri >= 4 ? 12000 : q.pri <= 1 ? 0 : 2500)) { out(); pending.delete(q.key); q.onStart(0); }      // (too late to make sense: shown silently)
+  }
+  if (Q.length) pumpT = setTimeout(pump, 60);
+}
+export function voiceLine(who, text, pos, { key = who, vol = 1, pri = 2, onStart = () => {}, onCut = () => {}, maxWait = 3000 } = {}) {      // (3s: a line's first clip has to download and decode; at 1.2s Ronnie's opening Date Night line was dropped)
   if (!who || !VOICED.has(who) || !text) return false;
   const clean = cleanLine(text); if (!clean) return false;
   const ctx = audioCtx(); if (!ctx || ctx.state !== 'running') return false;      // (no sound yet: just show it)
   const h = lineHash(clean); if (loaded && !has(who, h)) return false;      // (no clip: shown, not spoken)
-  const tok = {}; pending.set(key, tok);
-  const go = (buf) => { if (pending.get(key) !== tok) return; pending.delete(key); const nar = who === 'narrator', dur = buf ? playBuffer(buf, pos, vol, key, nar ? 'narrator' : 'voices') : 0; if (buf && !nar && voicePlaying('narrator')) duckVoice('narrator', dur);      /* (the narrator never talks over anyone: turned down while they speak) */ if (buf) { ENDS.set(key, performance.now() + dur * 1000); PLAYED.push({ who, h, t: performance.now(), dur }); if (PLAYED.length > 50) PLAYED.shift(); } onStart(dur); };
+  const tok = {}, t0 = performance.now(); pending.set(key, tok);
+  if (atk.until > t0) { if (key === atk.key) pri = Math.max(pri, ATTACK); else if (pri <= 2) pri = 0; }      // (during an attack: the attacker cuts in, chatter waits for nobody)
+  const play = (buf) => { pending.delete(key); const nar = who === 'narrator', dur = buf ? playBuffer(buf, pos, vol, key, nar ? 'narrator' : 'voices') : 0; if (buf && !nar && voicePlaying('narrator')) duckVoice('narrator', dur);      /* (the narrator never talks over anyone: turned down while they speak) */ if (buf) { if (nar) narT = performance.now(); const rec = { who, key, h, t: performance.now(), dur, pri }; ENDS.set(key, rec.t + dur * 1000); CUR.set(key, { pri, onCut, rec }); PLAYED.push(rec); if (PLAYED.length > 50) PLAYED.shift(); } onStart(dur); };
+  const go = (buf) => { if (pending.get(key) !== tok) return; if (!buf) return play(null);
+    if (pri >= ATTACK) cutIn(); Q.push({ who, key, tok, pri, t0, onStart, play: () => play(buf) }); clearTimeout(pumpT); pump(); };
   const timer = setTimeout(() => go(null), maxWait);
   getBuffer(who, clean).then(buf => { clearTimeout(timer); go(buf); });
   return true;

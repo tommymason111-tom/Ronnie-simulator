@@ -172,6 +172,17 @@ export function buildExterior(k, scene, { blk }) {
   // the ground floor at the front: frosted toilet windows in white frames
   for (const x of [-8.6, -6.4]) win(x, -16.08 - 0.12, 0, -1, 2.0, 0.75, 0.6, 2, true);
   for (const x of [-3.2, -1.6]) win(x, -15.12 - 0.12, 0, -1, 2.0, 0.75, 0.6, 2, true);
+  // gabled dormers up the left wing's front slope, and three little attic windows in its end gable (like the photos)
+  for (const x of [-7.75, -2.55]) { TB('board', 1.5, 1.4, 2.4, x, 6.55, -13.1); roof(x - 0.75, x + 0.75, -14.3, -11.9, 7.25, 'z', 45, 0.14); win(x, -14.3 - 0.02, 0, -1, 6.72, 0.85, 0.72); }
+  for (const z of [-13.2, -12.0, -10.8]) win(-10.2 - 0.02, z, -1, 0, 6.3, 0.5, 0.7, 1);
+  // the glazed link on the right: a first floor of black boarding and a long row of windows under its own tiled roof,
+  // carried over the side passage on brick piers (outside the car park wall, so nothing to walk into)
+  { const x0 = 10.68, x1 = 16.4, z0 = -6.9, z1 = -4.6;
+    TB('board', x1 - x0, 2.05, z1 - z0, (x0 + x1) / 2, 3.95, (z0 + z1) / 2); roof(x0, x1, z0, z1, 4.98, 'x', 30, 0.28);
+    B(x1 - x0, 0.1, z1 - z0, (x0 + x1) / 2, 2.9, (z0 + z1) / 2, 0x1c1c1c); B(x1 - x0 + 0.04, 0.12, 0.05, (x0 + x1) / 2, 3.0, z0 - 0.02, 0xe8e4dc);
+    TB('brick', 0.45, 2.85, z1 - z0, x1 - 0.22, 1.43, (z0 + z1) / 2);
+    for (let x = x0 + 0.75; x < x1 - 0.5; x += 1.3) win(x, z0 - 0.02, 0, -1, 4.15, 1.18, 1.0, 2);
+    B(1.1, 0.4, 0.04, 12.4, 2.6, z0 - 0.04, 0xe8e8e4); }      // (the little white sign board under it)
 
   // ---------------------------------------------------------------- downpipes, the name, the plaque
   const pipe = (x, z, yTop) => { const g = new THREE.CylinderGeometry(0.04, 0.04, yTop, 8); g.translate(x, yTop / 2, z); col(g, BLACK);
@@ -215,6 +226,9 @@ export function buildExterior(k, scene, { blk }) {
     for (const s of [-(SW + 0.5) / 2, (SW + 0.5) / 2]) { pb(SW - 0.55, 0.16, 0.2, s, 1.06, DP + 0.08, 0x2a2a2a); const [x, z] = P(s, DP + 0.08); flowers(x, 1.2, z, 16, 0.045);
       for (let i = 0; i < 5; i++) { const [tx, tz] = P(s - 0.2 + i * 0.1, DP + 0.2); const g = new THREE.CylinderGeometry(0.012, 0.008, 0.25 + rnd() * 0.15, 4); g.translate(tx, 0.95, tz); col(g, 0x3f8a32); } }
     for (const s of [-SW - 0.25, SW + 0.25]) { const [x, z] = P(s, DP + 0.05); B(0.04, 0.04, 0.4, x, 2.25, z, BLACK, ry); const bk = new THREE.SphereGeometry(0.18, 12, 6, 0, Math.PI * 2, Math.PI / 2, Math.PI / 2); bk.translate(x, 1.92, z); col(bk, 0x2a1a10); flowers(x, 1.98, z, 22, 0.05); }
+    // half-barrel planters of pink flowers either side of the door, out on the pavement
+    for (const s of [-SW - 0.42, SW + 0.42]) { const [x, z] = P(s, DP + 0.35); k.cyl(0.3, 0.25, 0.55, x, 0.28, z, 0x5a3a22, 14); for (const y of [0.1, 0.46]) k.cyl(0.305, 0.3, 0.04, x, y, z, 0x2a2a2a, 14);
+      flowers(x, 0.62, z, 18, 0.07); blk(x - 0.3, z - 0.3, x + 0.3, z + 0.3, 0.6); }
     // the doors: pinned back open against the sides (inside the porch)
     pb(0.05, 2.05, 0.46, -0.47, 1.06, DP - 0.36, 0x5a3418); pb(0.05, 2.05, 0.46, 0.47, 1.06, DP - 0.36, 0x5a3418);
     for (const s of [-0.44, 0.44]) { pb(0.02, 0.5, 0.3, s, 1.6, DP - 0.36, 0x8ea6ba); pb(0.03, 0.03, 0.12, s * 0.98, 1.05, DP - 0.5, 0xc9a24a); }

@@ -44,7 +44,7 @@ export default async function () {
       o = pu.place('speed', P.head.clone().addScaledVector(P.fwd, 5), 'tb'); pu.take(o); sim(0.1); document.getElementById('pu-reel').dispatchEvent(new PointerEvent('pointerdown', { bubbles: true })); sim(0.5); out.tapStopped = !!pu.active.speed;
       m = mark(); pu.active.double = 0.01; pu.active.speed = 0.01; sim(0.3); out.powerEnd = since(m);
       // the last 30 seconds: the clock pulses, the last five blink
-      RS.director.timeLeft = 29; sim(0.3); const hx = RS.hudExtras(); out.clock = hx && hx.chips ? hx.chips.find(x => /⏱/.test(x.t)) : null;
+      RS.director.timeLeft = 29; sim(0.3); const hx = RS.hudExtras(); const ec = document.getElementById('eo-clock'); out.clock = { mid: !!(ec && ec.classList.contains('mid')), col: hx && hx.box && hx.box.col };      // (the eat-off's own clock, eatoffhud.js: amber in the last 30, red in the last 10; the headset's wrist box too)
       m = mark(); RS.director.timeLeft = 4.95; sim(1.2); out.lastFive = since(m); RS.director.timeLeft = 50;
       // bites out of the food: stages made once, swapped in play; a leftover after the last
       const draw = () => { RS.renderer.render(RS.scene, P.camera); };
@@ -79,7 +79,7 @@ export default async function () {
     C.ok(r.reelShown && !r.activeEarly && r.landed && has(r.power, /pop:powerup/), `the power-up reel didn't spin then land with a pop: ${JSON.stringify({ shown: r.reelShown, early: r.activeEarly, landed: r.landed, log: r.power })}`);
     C.ok(r.tapStopped, 'tapping the reel didn\'t stop it early');
     C.ok(has(r.powerEnd, /flash:powerdown/), `a power-up wearing off didn't show: ${JSON.stringify(r.powerEnd)}`);
-    C.ok(r.clock && r.clock.pulse && /ff5252/i.test(r.clock.c), `the clock isn't red and pulsing in the last 30 seconds: ${JSON.stringify(r.clock)}`);
+    C.ok(r.clock && r.clock.mid && /ffb020/i.test(r.clock.col), `the eat-off's clock doesn't turn amber in the last 30 seconds: ${JSON.stringify(r.clock)}`);
     C.ok(has(r.lastFive, /flash:tick/), `the last five seconds don't blink: ${JSON.stringify(r.lastFive)}`);
     C.ok(r.bitten, 'a bite didn\'t change the food\'s shape');
     C.ok(r.leftover, 'the last bite of a burger left no wrapper');

@@ -1,10 +1,23 @@
 // the game's version (bump this with each release)
-var GAME_VERSION = '2.31.65';
+var GAME_VERSION = '2.31.78';
 // when each update came out (UK time)
-var GAME_WHEN = {'2.31.65': '2026-12-02T22:00', '2.31.64': '2026-12-02T18:00', '2.31.63': '2026-12-02T16:00', '2.31.62': '2026-12-02T14:00', '2.31.61': '2026-12-02T10:00', '2.31.60': '2026-12-02T02:00', '2.31.59': '2026-12-01T20:00', '2.31.58': '2026-12-01T16:00', '2.31.57': '2026-12-01T13:00', '2.31.56': '2026-11-30T05:00', '2.31.55': '2026-11-30T03:00', '2.31.54': '2026-11-30T02:00', '2.31.53': '2026-11-30T01:00', '2.31.52': '2026-11-30T00:00', '2.31.51': '2026-11-29T23:00', '2.31.50': '2026-11-29T20:00', '2.31.49': '2026-11-29T18:00', '2.31.48': '2026-11-25T10:00', '2.31.47': '2026-11-25T08:00', '2.31.46': '2026-11-25T03:00', '2.31.45': '2026-11-25T02:00', '2.31.44': '2026-11-25T01:00', '2.31.43': '2026-11-25T00:30', '2.31.42': '2026-11-24T23:00', '2.31.41': '2026-11-24T21:30', '2.31.40': '2026-11-24T19:30', '2.31.39': '2026-11-24T11:30', '2.31.38': '2026-11-26T21:00', '2.31.37': '2026-11-26T11:00', '2.31.36': '2026-11-26T10:00', '2.31.35': '2026-11-26T07:00', '2.31.34': '2026-11-26T04:00', '2.31.33': '2026-11-26T01:00', '2.31.32': '2026-11-25T23:30', '2.31.31': '2026-11-25T22:00', '2.31.30': '2026-11-25T21:00', '2.31.29': '2026-11-25T19:00', '2.31.28': '2026-11-25T17:30', '2.31.27': '2026-11-25T16:30', '2.31.26': '2026-11-25T16:00', '2.31.25': '2026-11-25T10:00', '2.31.24': '2026-11-24T21:00', '2.31.23': '2026-11-24T18:00', '2.31.22': '2026-11-24T14:00', '2.31.21': '2026-11-24T10:00', '2.31.20': '2026-11-23T22:00', '2.31.19': '2026-11-23T19:00', '2.31.18': '2026-11-23T17:00', '2.31.17': '2026-11-23T15:00', '2.31.16': '2026-11-23T13:30', '2.31.15': '2026-11-23T12:00', '2.31.14': '2026-11-23T10:30', '2.31.13': '2026-11-23T09:00', '2.31.12': '2026-11-23T05:30', '2.31.11': '2026-11-23T04:30', '2.31.10': '2026-11-23T03:00', '2.31.9': '2026-11-23T01:30', '2.31.8': '2026-11-23T00:30', '2.31.7': '2026-11-22T22:30', '2.31.6': '2026-11-22T21:30', '2.31.5': '2026-11-22T20:30', '2.31.4': '2026-11-22T19:30', '2.31.3': '2026-11-22T18:30', '2.31.2': '2026-11-22T17:00', '2.31.1': '2026-11-22T15:00', '2.31.0': '2026-11-22T13:00', '2.30.1': '2026-11-22T10:00', '2.30.0': '2026-11-22T08:00', '2.29.2': '2026-11-22T05:00', '2.29.1': '2026-11-22T03:00', '2.29.0': '2026-11-22T01:00', '2.28.2': '2026-11-21T21:00', '2.28.1': '2026-11-21T20:00', '2.28.0': '2026-11-21T19:00', '2.27.11': '2026-11-21T17:00', '2.27.10': '2026-11-21T16:00', '2.27.9': '2026-11-21T14:30', '2.27.8': '2026-11-21T14:00', '2.27.7': '2026-11-21T12:00', '2.27.6': '2026-11-20T21:00', '2.27.5': '2026-11-20T17:30', '2.27.4': '2026-11-20T16:00', '2.27.3': '2026-11-20T12:00', '2.27.2': '2026-11-20T09:00', '2.27.1': '2026-11-20T03:00', '2.27.0': '2026-11-20T01:00', '2.26.2': '2026-11-19T23:00', '2.26.1': '2026-11-19T22:30', '2.26.0': '2026-11-19T22:00', '2.25.1': '2026-11-19T21:30', '2.25.0': '2026-11-19T21:00', '2.24.9': '2026-11-19T18:00', '2.24.8': '2026-11-19T17:00', '2.24.7': '2026-11-19T16:00', '2.24.6': '2026-11-19T14:00', '2.24.5': '2026-11-19T12:00', '2.24.4': '2026-11-19T04:00', '2.24.3': '2026-11-19T03:00', '2.24.2': '2026-11-19T02:00', '2.24.1': '2026-11-19T01:00', '2.24.0': '2026-11-19T00:00', '2.23.9': '2026-11-18T23:00', '2.23.8': '2026-11-18T22:00', '2.23.7': '2026-11-18T21:00', '2.23.6': '2026-11-18T20:00', '2.23.5': '2026-11-18T19:00', '2.23.4': '2026-11-18T17:00', '2.23.3': '2026-11-18T16:00', '2.23.2': '2026-11-18T15:00', '2.23.1': '2026-11-18T14:00', '2.23.0': '2026-11-18T10:00', '2.22.33': '2026-11-18T01:00', '2.22.32': '2026-11-18T00:00', '2.22.31': '2026-11-17T23:00', '2.22.30': '2026-11-17T22:00', '2.22.29': '2026-11-17T21:00', '2.22.28': '2026-11-17T20:00', '2.22.27': '2026-11-17T19:00', '2.22.26': '2026-11-17T18:00', '2.22.25': '2026-11-17T17:00', '2.22.24': '2026-11-17T16:00', '2.22.23': '2026-11-17T14:00', '2.22.17': '2026-11-17T02:30', '2.22.16': '2026-11-17T00:30', '2.22.15': '2026-11-16T22:00', '2.22.14': '2026-11-16T20:30', '2.22.13': '2026-11-16T19:30', '2.22.12': '2026-11-16T18:00', '2.22.11': '2026-11-16T16:20', '2.22.10': '2026-11-16T15:40', '2.22.9': '2026-11-16T15:00', '2.22.8': '2026-11-16T13:40', '2.22.7': '2026-11-16T12:30', '2.22.6': '2026-11-16T09:30', '2.22.5': '2026-11-16T07:15', '2.22.4': '2026-11-16T03:45', '2.22.3': '2026-11-16T03:00', '2.17.0': '2026-11-15T23:59', '2.16.1': '2026-11-15T23:55', '2.16.0': '2026-11-15T23:30', '2.15.0': '2026-11-15T21:30', '2.14.0': '2026-11-15T20:24', '2.13.0': '2026-11-15T19:42', '2.12.0': '2026-11-15T19:05', '2.11.0': '2026-11-15T17:55', '2.10.0': '2026-11-15T17:10', '1.4.0': '2026-11-14T18:10', '1.5.0': '2026-11-14T19:04', '1.5.1': '2026-11-14T19:28', '1.5.2': '2026-11-14T19:32', '1.5.3': '2026-11-14T19:36', '1.5.4': '2026-11-14T19:46', '1.5.5': '2026-11-14T19:59', '1.5.6': '2026-11-14T21:33', '1.5.7': '2026-11-14T21:42', '1.5.8': '2026-11-14T22:20', '1.5.9': '2026-11-14T23:17', '1.6.0': '2026-11-15T08:50', '1.6.1': '2026-11-15T08:56', '1.6.2': '2026-11-15T08:57', '1.6.3': '2026-11-15T09:04', '1.6.4': '2026-11-15T09:06', '1.6.5': '2026-11-15T09:08', '1.6.6': '2026-11-15T09:10', '1.7.0': '2026-11-15T09:44', '1.7.1': '2026-11-15T09:50', '1.7.2': '2026-11-15T09:53', '1.7.3': '2026-11-15T10:00', '1.7.4': '2026-11-15T10:02', '1.8.0': '2026-11-15T11:15', '1.8.1': '2026-11-15T11:33', '1.8.2': '2026-11-15T11:39', '1.8.3': '2026-11-15T11:43', '1.8.4': '2026-11-15T11:47', '1.8.5': '2026-11-15T11:52', '1.8.6': '2026-11-15T11:53', '1.9.0': '2026-11-15T12:24', '1.9.1': '2026-11-15T12:25', '2.0.0': '2026-11-15T13:53', '2.0.1': '2026-11-15T14:11', '2.0.2': '2026-11-15T14:15', '2.1.0': '2026-11-15T14:21', '2.2.0': '2026-11-15T14:33', '2.9.0': '2026-11-15T16:54', '2.8.0': '2026-11-15T16:45', '2.7.0': '2026-11-15T16:34', '2.6.3': '2026-11-15T16:15', '2.6.2': '2026-11-15T16:15', '2.6.1': '2026-11-15T16:00', '2.6.0': '2026-11-15T15:54', '2.5.3': '2026-11-15T15:48', '2.5.2': '2026-11-15T15:46', '2.5.1': '2026-11-15T15:43', '2.5.0': '2026-11-15T15:42', '2.4.4': '2026-11-15T15:17', '2.4.3': '2026-11-15T15:15', '2.4.2': '2026-11-15T15:13', '2.4.1': '2026-11-15T15:10', '2.4.0': '2026-11-15T15:04', '2.3.0': '2026-11-15T14:44'};
+var GAME_WHEN = {'2.31.78': '2026-12-03T23:00', '2.31.77': '2026-12-03T21:00', '2.31.76': '2026-12-03T19:00', '2.31.75': '2026-12-03T17:00', '2.31.74': '2026-12-03T15:00', '2.31.73': '2026-12-03T13:00', '2.31.72': '2026-12-03T11:00', '2.31.71': '2026-12-03T09:00', '2.31.70': '2026-12-03T07:00', '2.31.69': '2026-12-03T05:00', '2.31.68': '2026-12-03T04:00', '2.31.67': '2026-12-03T02:00', '2.31.66': '2026-12-02T23:30', '2.31.65': '2026-12-02T22:00', '2.31.64': '2026-12-02T18:00', '2.31.63': '2026-12-02T16:00', '2.31.62': '2026-12-02T14:00', '2.31.61': '2026-12-02T10:00', '2.31.60': '2026-12-02T02:00', '2.31.59': '2026-12-01T20:00', '2.31.58': '2026-12-01T16:00', '2.31.57': '2026-12-01T13:00', '2.31.56': '2026-11-30T05:00', '2.31.55': '2026-11-30T03:00', '2.31.54': '2026-11-30T02:00', '2.31.53': '2026-11-30T01:00', '2.31.52': '2026-11-30T00:00', '2.31.51': '2026-11-29T23:00', '2.31.50': '2026-11-29T20:00', '2.31.49': '2026-11-29T18:00', '2.31.48': '2026-11-25T10:00', '2.31.47': '2026-11-25T08:00', '2.31.46': '2026-11-25T03:00', '2.31.45': '2026-11-25T02:00', '2.31.44': '2026-11-25T01:00', '2.31.43': '2026-11-25T00:30', '2.31.42': '2026-11-24T23:00', '2.31.41': '2026-11-24T21:30', '2.31.40': '2026-11-24T19:30', '2.31.39': '2026-11-24T11:30', '2.31.38': '2026-11-26T21:00', '2.31.37': '2026-11-26T11:00', '2.31.36': '2026-11-26T10:00', '2.31.35': '2026-11-26T07:00', '2.31.34': '2026-11-26T04:00', '2.31.33': '2026-11-26T01:00', '2.31.32': '2026-11-25T23:30', '2.31.31': '2026-11-25T22:00', '2.31.30': '2026-11-25T21:00', '2.31.29': '2026-11-25T19:00', '2.31.28': '2026-11-25T17:30', '2.31.27': '2026-11-25T16:30', '2.31.26': '2026-11-25T16:00', '2.31.25': '2026-11-25T10:00', '2.31.24': '2026-11-24T21:00', '2.31.23': '2026-11-24T18:00', '2.31.22': '2026-11-24T14:00', '2.31.21': '2026-11-24T10:00', '2.31.20': '2026-11-23T22:00', '2.31.19': '2026-11-23T19:00', '2.31.18': '2026-11-23T17:00', '2.31.17': '2026-11-23T15:00', '2.31.16': '2026-11-23T13:30', '2.31.15': '2026-11-23T12:00', '2.31.14': '2026-11-23T10:30', '2.31.13': '2026-11-23T09:00', '2.31.12': '2026-11-23T05:30', '2.31.11': '2026-11-23T04:30', '2.31.10': '2026-11-23T03:00', '2.31.9': '2026-11-23T01:30', '2.31.8': '2026-11-23T00:30', '2.31.7': '2026-11-22T22:30', '2.31.6': '2026-11-22T21:30', '2.31.5': '2026-11-22T20:30', '2.31.4': '2026-11-22T19:30', '2.31.3': '2026-11-22T18:30', '2.31.2': '2026-11-22T17:00', '2.31.1': '2026-11-22T15:00', '2.31.0': '2026-11-22T13:00', '2.30.1': '2026-11-22T10:00', '2.30.0': '2026-11-22T08:00', '2.29.2': '2026-11-22T05:00', '2.29.1': '2026-11-22T03:00', '2.29.0': '2026-11-22T01:00', '2.28.2': '2026-11-21T21:00', '2.28.1': '2026-11-21T20:00', '2.28.0': '2026-11-21T19:00', '2.27.11': '2026-11-21T17:00', '2.27.10': '2026-11-21T16:00', '2.27.9': '2026-11-21T14:30', '2.27.8': '2026-11-21T14:00', '2.27.7': '2026-11-21T12:00', '2.27.6': '2026-11-20T21:00', '2.27.5': '2026-11-20T17:30', '2.27.4': '2026-11-20T16:00', '2.27.3': '2026-11-20T12:00', '2.27.2': '2026-11-20T09:00', '2.27.1': '2026-11-20T03:00', '2.27.0': '2026-11-20T01:00', '2.26.2': '2026-11-19T23:00', '2.26.1': '2026-11-19T22:30', '2.26.0': '2026-11-19T22:00', '2.25.1': '2026-11-19T21:30', '2.25.0': '2026-11-19T21:00', '2.24.9': '2026-11-19T18:00', '2.24.8': '2026-11-19T17:00', '2.24.7': '2026-11-19T16:00', '2.24.6': '2026-11-19T14:00', '2.24.5': '2026-11-19T12:00', '2.24.4': '2026-11-19T04:00', '2.24.3': '2026-11-19T03:00', '2.24.2': '2026-11-19T02:00', '2.24.1': '2026-11-19T01:00', '2.24.0': '2026-11-19T00:00', '2.23.9': '2026-11-18T23:00', '2.23.8': '2026-11-18T22:00', '2.23.7': '2026-11-18T21:00', '2.23.6': '2026-11-18T20:00', '2.23.5': '2026-11-18T19:00', '2.23.4': '2026-11-18T17:00', '2.23.3': '2026-11-18T16:00', '2.23.2': '2026-11-18T15:00', '2.23.1': '2026-11-18T14:00', '2.23.0': '2026-11-18T10:00', '2.22.33': '2026-11-18T01:00', '2.22.32': '2026-11-18T00:00', '2.22.31': '2026-11-17T23:00', '2.22.30': '2026-11-17T22:00', '2.22.29': '2026-11-17T21:00', '2.22.28': '2026-11-17T20:00', '2.22.27': '2026-11-17T19:00', '2.22.26': '2026-11-17T18:00', '2.22.25': '2026-11-17T17:00', '2.22.24': '2026-11-17T16:00', '2.22.23': '2026-11-17T14:00', '2.22.17': '2026-11-17T02:30', '2.22.16': '2026-11-17T00:30', '2.22.15': '2026-11-16T22:00', '2.22.14': '2026-11-16T20:30', '2.22.13': '2026-11-16T19:30', '2.22.12': '2026-11-16T18:00', '2.22.11': '2026-11-16T16:20', '2.22.10': '2026-11-16T15:40', '2.22.9': '2026-11-16T15:00', '2.22.8': '2026-11-16T13:40', '2.22.7': '2026-11-16T12:30', '2.22.6': '2026-11-16T09:30', '2.22.5': '2026-11-16T07:15', '2.22.4': '2026-11-16T03:45', '2.22.3': '2026-11-16T03:00', '2.17.0': '2026-11-15T23:59', '2.16.1': '2026-11-15T23:55', '2.16.0': '2026-11-15T23:30', '2.15.0': '2026-11-15T21:30', '2.14.0': '2026-11-15T20:24', '2.13.0': '2026-11-15T19:42', '2.12.0': '2026-11-15T19:05', '2.11.0': '2026-11-15T17:55', '2.10.0': '2026-11-15T17:10', '1.4.0': '2026-11-14T18:10', '1.5.0': '2026-11-14T19:04', '1.5.1': '2026-11-14T19:28', '1.5.2': '2026-11-14T19:32', '1.5.3': '2026-11-14T19:36', '1.5.4': '2026-11-14T19:46', '1.5.5': '2026-11-14T19:59', '1.5.6': '2026-11-14T21:33', '1.5.7': '2026-11-14T21:42', '1.5.8': '2026-11-14T22:20', '1.5.9': '2026-11-14T23:17', '1.6.0': '2026-11-15T08:50', '1.6.1': '2026-11-15T08:56', '1.6.2': '2026-11-15T08:57', '1.6.3': '2026-11-15T09:04', '1.6.4': '2026-11-15T09:06', '1.6.5': '2026-11-15T09:08', '1.6.6': '2026-11-15T09:10', '1.7.0': '2026-11-15T09:44', '1.7.1': '2026-11-15T09:50', '1.7.2': '2026-11-15T09:53', '1.7.3': '2026-11-15T10:00', '1.7.4': '2026-11-15T10:02', '1.8.0': '2026-11-15T11:15', '1.8.1': '2026-11-15T11:33', '1.8.2': '2026-11-15T11:39', '1.8.3': '2026-11-15T11:43', '1.8.4': '2026-11-15T11:47', '1.8.5': '2026-11-15T11:52', '1.8.6': '2026-11-15T11:53', '1.9.0': '2026-11-15T12:24', '1.9.1': '2026-11-15T12:25', '2.0.0': '2026-11-15T13:53', '2.0.1': '2026-11-15T14:11', '2.0.2': '2026-11-15T14:15', '2.1.0': '2026-11-15T14:21', '2.2.0': '2026-11-15T14:33', '2.9.0': '2026-11-15T16:54', '2.8.0': '2026-11-15T16:45', '2.7.0': '2026-11-15T16:34', '2.6.3': '2026-11-15T16:15', '2.6.2': '2026-11-15T16:15', '2.6.1': '2026-11-15T16:00', '2.6.0': '2026-11-15T15:54', '2.5.3': '2026-11-15T15:48', '2.5.2': '2026-11-15T15:46', '2.5.1': '2026-11-15T15:43', '2.5.0': '2026-11-15T15:42', '2.4.4': '2026-11-15T15:17', '2.4.3': '2026-11-15T15:15', '2.4.2': '2026-11-15T15:13', '2.4.1': '2026-11-15T15:10', '2.4.0': '2026-11-15T15:04', '2.3.0': '2026-11-15T14:44'};
 
 // what's new (newest first) — shown under the settings cog
 var GAME_UPDATES = [
+  ['2.31.78', ["🍔 Getting bigger makes you much WIDER, not much taller: no more head through the door frames at size 10"]],
+  ['2.31.77', ["📺 The tellies work: 50 programmes (football, the news, game shows, adverts) flicking between channels on their own"]],
+  ['2.31.76', ["🧍 Tommy is his real 3D scan now, the same one as the Boxing Day quiz"]],
+  ['2.31.75', ["🏨 The Oysterfleet's front rebuilt from real photos: the glass link, dormers, flower barrels, the red lamp and the big maroon sign by the road", "🛒 Lidl has a proper outside now: glass front, canopy, logo signs and a car park", "🏡 Lewis's house front, from the real thing"]],
+  ['2.31.74', ["🧭 Every menu in the new navy, brass and cream with sleek icons", "👆 Pick your place and game by swiping big picture cards, with the choices (night, players, difficulty) just above NEXT: no more scrolling", "🏠 The Oysterfleet, Lidl and Lewis's house pictures redrawn from the real places"]],
+  ['2.31.73', ["🍺 Run the Pub: you start behind the bar every night, and the pub's already busy when you open (rammed at the cup final)", "🥃 You can pick a glass up from under the Guinness tap (or a mug from the coffee machine) on a phone again"]],
+  ['2.31.72', ["⏱️ The eat-off: a big 60-second countdown at the top, food and calorie counters that roll up as you eat, and your score against theirs", "🧾 The end-of-game receipt stays on screen now in every mode (it used to flash and vanish), and Supermarket Sweep has one too", "🔊 Recorded sounds for every emote, mini-game, attack, power-up, punch and throw"]],
+  ['2.31.71', ["🔊 Real recorded sounds: every food has its own bite, every drink its own glug, every gun its own shot and reload (the shotgun loads shell by shell, the sniper works its bolt), footsteps on every floor"]],
+  ['2.31.70', ["🍔 Proper eating sounds: crunching, chewing, glugging, slurping, a can cracking open, a gulp and an ahh, matched to what you're eating or drinking"]],
+  ['2.31.69', ["🌌 The home screen keeps its blue, now a deeper navy (with brass and cream)"]],
+  ['2.31.68', ["🍺 A new home screen: Saloon Bar colours (oxblood, brass and cream), the logo drops in and gets a bite taken out of it, a juicy PLAY button, sleek new icons, your device lit up (and ENTER VR when you can), a jingle, and the whole screen used"]],
+  ['2.31.67', ["🗣️ Nobody talks over anybody any more: one voice at a time, and an attack always gets the first word", "🥦 Tommy says his emote lines out loud (and dozens more of his lines now have his real voice)", "👀 When someone attacks you, you turn to look at them, and they sprint over if they're far away", "💘 Harry swipes YES on everyone, faster and faster, and doesn't start feeding you after", "✈️ Ben's Turkey trip is half as long and much easier to follow", "🏡 Lewis's garden: a proper wheelbarrow, mower, tools, gnome, bird bath and more", "🛋️ No more glitching off the sunbeds and chairs at Lewis's"]],
+  ['2.31.66', ["🌿 No more bushes growing through the gents' wall (or anywhere else indoors)", "⚽ Alfie's TOP BINS goes in the goal in front of him, not behind", "🍺 Aidan is now Aidan O, so you can tell him from Aidan W"]],
   ['2.31.65', ["🎯 Prop Hunt: crosshair, a big new practice range with moving targets, fewer random objects, jump up onto tables", "💃 Emotes stop when you start moving", "💣 Search & Destroy on iPad: proper layout, round end stays up with a countdown to the next round, no more pick-up rings", "🌳 Better looking pub, garden and Lidl, and the back of the Oysterfleet finished properly", "🎨 Better colour on phones, speech bubbles kept out of the middle", "🛠️ A wrong developer code never locks you out"]],
   ['2.31.64', ["🎮 Game picker: cleaner cards, just the picture and name (the choices are in STEP 2), bigger pictures, fits iPads"]],
   ['2.31.63', ["📶 Search & Destroy: the FPS / PING box no longer sits on your health bar"]],
@@ -327,9 +340,9 @@ if (typeof CanvasRenderingContext2D !== 'undefined' && !CanvasRenderingContext2D
   { try { localStorage.removeItem('rs_dev_locked'); } catch (e) {}
     // SOUND & FEEL: the mix and the buzz (mixui.js)
     // FOOD WEAPONS: Search & Destroy's guns as food (off: real-looking guns). Just how they look on this device
-    { const fb = $('#set-food'), on = () => { try { return localStorage.getItem('rs_foodguns') === '1'; } catch (e) { return false; } }, lab = () => { fb.textContent = `🍔 FOOD WEAPONS: ${on() ? 'ON' : 'OFF'}`; fb.classList.toggle('on', on()); };
+    { const fb = $('#set-food'), on = () => { try { return localStorage.getItem('rs_foodguns') === '1'; } catch (e) { return false; } }, lab = () => { fb.textContent = `FOOD WEAPONS: ${on() ? 'ON' : 'OFF'}`; fb.classList.toggle('on', on()); };
       if (fb) { lab(); fb.addEventListener('click', () => { const v = !on(); import('./sndkit.js').then(K => { K.setFoodGuns(v); lab(); }).catch(() => { try { localStorage.setItem('rs_foodguns', v ? '1' : '0'); } catch (e) {} lab(); }); }); } }
-    { const tb = $('#set-tut'); if (tb) tb.addEventListener('click', () => { try { for (const k of Object.keys(localStorage)) if (k.startsWith('rs_tut_')) localStorage.removeItem(k); } catch (e) {} dispatchEvent(new Event('rs-tut-reset')); tb.textContent = '✓ TUTORIALS RESET'; blip(660, 0.06); setTimeout(() => { tb.textContent = '🎓 REPLAY TUTORIALS'; }, 1600); }); }      // (the coach, tutorial.js, plays each mode's again)
+    { const tb = $('#set-tut'); if (tb) tb.addEventListener('click', () => { try { for (const k of Object.keys(localStorage)) if (k.startsWith('rs_tut_')) localStorage.removeItem(k); } catch (e) {} dispatchEvent(new Event('rs-tut-reset')); tb.textContent = 'TUTORIALS RESET'; tb.dataset.ic = 'check'; blip(660, 0.06); setTimeout(() => { tb.textContent = '🎓 REPLAY TUTORIALS'; }, 1600); }); }      // (the coach, tutorial.js, plays each mode's again)
     $('#set-mixbtn').addEventListener('click', async () => { const el = $('#set-mix'); el.hidden = !el.hidden; if (el.hidden) return;
       const m = await import('./mixui.js'); if (!document.getElementById('mixcss')) { const st = document.createElement('style'); st.id = 'mixcss'; st.textContent = m.MIX_CSS; document.head.appendChild(st); } m.buildMix(el); });
     $('#set-dev').addEventListener('click', () => { $('#dev-code').hidden = false; $('#dev-msg').textContent = ''; const i = $('#dev-pin'); i.value = ''; setTimeout(() => i.focus(), 50); });
@@ -387,14 +400,27 @@ if (typeof CanvasRenderingContext2D !== 'undefined' && !CanvasRenderingContext2D
     if (id === 'ready') { drawReady(); goGate(); }
     if (id === 'place' || id === 'mode') artKick();      // (the picked card's picture moves again)
     blip(520, 0.06);
+    start.classList.toggle('t-title', id === 'title'); titleTune();
   }
+  // THE TITLE'S TUNE (audio.js titleMusic): from the first tap (a browser only lets sound start from one), only while the
+  // title screen's showing, never in a headset
+  let tuneOK = false;
+  const titleTune = () => { if (!tuneOK) return; const on = current === 'title' && !start.classList.contains('gone') && !document.body.classList.contains('hero-vr');
+    import('./audio.js').then(A => { if (on) A.initAudio(); A.titleMusic(on); }).catch(() => {}); };
+  for (const ev of ['pointerup', 'keydown']) addEventListener(ev, () => { if (!tuneOK) { tuneOK = true; titleTune(); } }, { passive: true });
+  window.__titleTune = titleTune;
+  // PLAY: squashes under your thumb, with a crunch and a buzz (the game's own sound and haptics: audio.js sfx)
+  { const pb = $('.playbtn'), up = () => setTimeout(() => pb.classList.remove('press'), 90);
+    pb.addEventListener('pointerdown', () => { pb.classList.add('press');
+      import('./audio.js').then(A => { A.initAudio(); const c = A.audioCtx(); if (c && c.state !== 'running') c.resume().then(() => A.sfx('crunch', null, 0.9)).catch(() => {}); else A.sfx('crunch', null, 0.9); }).catch(() => {}); });
+    for (const ev of ['pointerup', 'pointercancel', 'pointerleave']) pb.addEventListener(ev, up); }
   start.addEventListener('click', (e) => {
     const b = e.target.closest('[data-go]'); if (!b) return;
     show(b.dataset.go, b.dataset.back ? -1 : 1);
   });
 
   // ---------------------------------------------------------------- TITLE: bouncing letters, Ronnie, catch-the-food
-  $$('.bounce').forEach(el => { el.innerHTML = [...el.textContent].map((ch, i) => ch === ' ' ? ' ' : `<span style="animation-delay:${i * 0.07}s">${ch}</span>`).join(''); });
+  $$('.bounce').forEach(el => { el.innerHTML = [...el.textContent].map((ch, i) => ch === ' ' ? ' ' : `<span style="--d:${i * 0.07}s">${ch}</span>`).join(''); });
   const hero = $('#hero'), say = $('#ronnie-says');
   let sayT = 0;
   const ronnieSay = () => {
@@ -407,7 +433,11 @@ if (typeof CanvasRenderingContext2D !== 'undefined' && !CanvasRenderingContext2D
   window.ronnieSay = ronnieSay;
   // the loading screen goes once 3D Ronnie is ready (or after 12s, or straight away when skipping the menu)
   const boot = $('#boot');
-  window.bootDone = () => { if (boot && !boot.classList.contains('done')) { boot.classList.add('done'); setTimeout(() => boot.remove(), 400); } };
+  window.bootDone = () => { if (boot && !boot.classList.contains('done')) { boot.classList.add('done'); setTimeout(() => boot.remove(), 400); logoIn(); } };
+  // the logo drops in with a bounce, then a bite comes out of the O (crumbs and a chomp); then a wobble and a shine now and then (CSS)
+  const logoIn = () => { const lg = $('#logo'); if (!lg || lg.classList.contains('in')) return; lg.classList.add('in');
+    setTimeout(() => { lg.classList.add('bit'); if (current !== 'title' || start.classList.contains('gone')) return; chompSfx();
+      if (!(window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches)) crumbs(lg.querySelector('.l1 span:nth-child(2)'), 0.8, 0.25); }, 1150); };
   setTimeout(window.bootDone, 12000);
   // the 3D Ronnie never turned up (no WebGL, three.js didn't load)? show the drawing instead
   setTimeout(() => { const hb = $('.herobox'); if (hb && !hb.classList.contains('three')) hb.classList.add('nothree'); }, 15000);
@@ -417,11 +447,11 @@ if (typeof CanvasRenderingContext2D !== 'undefined' && !CanvasRenderingContext2D
     hero.classList.remove('gobble'); void hero.getBoundingClientRect(); hero.classList.add('gobble');
     chompSfx(); crumbs(hero); ronnieSay();
   });
-  function crumbs(el) {
+  function crumbs(el, fx = 0.55, fy = 0.62) {
     const r = el.getBoundingClientRect();
     for (let i = 0; i < 10; i++) {
       const c = document.createElement('i'); c.className = 'crumb';
-      c.style.left = (r.left + r.width * 0.55) + 'px'; c.style.top = (r.top + r.height * 0.62) + 'px';
+      c.style.left = (r.left + r.width * fx) + 'px'; c.style.top = (r.top + r.height * fy) + 'px';
       c.style.setProperty('--dx', (Math.random() * 160 - 80) + 'px'); c.style.setProperty('--dy', (Math.random() * -120 - 20) + 'px');
       c.style.background = ['#e0a04a', '#5a2e14', '#4caf3c', '#ffc21a'][i % 4];
       document.body.appendChild(c); setTimeout(() => c.remove(), 700);
@@ -434,7 +464,7 @@ if (typeof CanvasRenderingContext2D !== 'undefined' && !CanvasRenderingContext2D
   // the words on the title (the tagline, the devices line) have no card behind them: the falling food fades out as it
   // passes over them, so it never sits on the text
   let maskKey = '';
-  const maskRain = () => { const bands = [...document.querySelectorAll('#start .tagline')].filter(e => e.offsetParent).map(e => e.getBoundingClientRect()).filter(r => r.height > 2).map(r => [Math.round(r.top - 10), Math.round(r.bottom + 10)]).sort((a, b) => a[0] - b[0]);
+  const maskRain = () => { const bands = [...document.querySelectorAll('#start .tagline, #devrow')].filter(e => e.offsetParent).map(e => e.getBoundingClientRect()).filter(r => r.height > 2).map(r => [Math.round(r.top - 10), Math.round(r.bottom + 10)]).sort((a, b) => a[0] - b[0]);
     const key = bands.join(';'); if (key === maskKey) return; maskKey = key;
     const st = ['#000 0px']; for (const [a, b] of bands) st.push(`#000 ${a - 14}px`, `transparent ${a}px`, `transparent ${b}px`, `#000 ${b + 14}px`);
     const m = bands.length ? `linear-gradient(to bottom, ${st.join(', ')})` : 'none'; rain.style.maskImage = m; rain.style.webkitMaskImage = m; };
@@ -472,106 +502,142 @@ if (typeof CanvasRenderingContext2D !== 'undefined' && !CanvasRenderingContext2D
   const artTap = (cv) => { const a = cv && cv.__art; if (a) { a.tap = performance.now(); artKick(); } };
   const artRedraw = (cv) => { const a = cv && cv.__art; if (a) artDraw(a, performance.now()); };
 
+  // ---------------------------------------------------------------- THE CAROUSEL (the place and game pickers): one big card at a
+  // time, swiped sideways with snap scrolling, the neighbours peeking in at the sides; the dots under it follow the swipe, arrows
+  // beside it on a tablet or a computer (and in the headset), the keyboard's arrows on a computer. settle(card) is called when a
+  // swipe comes to rest on a card. The card is as big as the height left allows, so the whole screen fits above NEXT
+  function carousel(track, settle) {
+    const wrap = document.createElement('div'); wrap.className = 'car'; track.before(wrap); wrap.append(track); track.classList.add('car-track');
+    wrap.insertAdjacentHTML('beforeend', '<button type="button" class="car-arr" data-d="-1" aria-label="Previous" data-ic="back"></button><button type="button" class="car-arr" data-d="1" aria-label="Next" data-ic="next"></button>');
+    const dots = document.createElement('div'); dots.className = 'car-dots'; wrap.after(dots);
+    const cards = () => [...track.children].filter(c => c.getClientRects().length);
+    const at = () => { const mid = track.scrollLeft + track.clientWidth / 2; let bi = 0, bd = 1e9; cards().forEach((c, i) => { const d = Math.abs(c.offsetLeft + c.offsetWidth / 2 - mid); if (d < bd) { bd = d; bi = i; } }); return bi; };
+    const drawDots = () => { const n = cards().length, i = at(); if (dots.childElementCount !== n) dots.innerHTML = '<i></i>'.repeat(n); [...dots.children].forEach((d, j) => d.classList.toggle('on', j === i)); };
+    let aim = null;      // (a card we're scrolling to ourselves: the cards passed on the way aren't picked)
+    const go = (c, smooth = true) => { if (!c || !track.clientWidth) return; const x = c.offsetLeft - (track.clientWidth - c.offsetWidth) / 2;
+      if (Math.abs(track.scrollLeft - x) > 1) aim = c, track.scrollTo({ left: x, behavior: smooth ? 'smooth' : 'auto' }); drawDots(); };
+    const step = (d) => { const cs = cards(); go(cs[Math.max(0, Math.min(cs.length - 1, at() + d))]); blip(600 + d * 40, 0.04); };
+    let tm = 0;
+    track.addEventListener('scroll', () => { drawDots(); clearTimeout(tm); tm = setTimeout(() => { const c = cards()[at()]; if (aim && c !== aim) return; aim = null; settle(c); }, 140); }, { passive: true });
+    for (const ev of ['pointerdown', 'wheel', 'touchstart']) track.addEventListener(ev, () => { aim = null; }, { passive: true });      // (a finger takes over)
+    wrap.addEventListener('click', (e) => { const a = e.target.closest('.car-arr'); if (a) step(+a.dataset.d); });
+    dots.addEventListener('click', (e) => { const i = [...dots.children].indexOf(e.target); if (i >= 0) go(cards()[i]); });
+    addEventListener('keydown', (e) => { if ((e.key !== 'ArrowLeft' && e.key !== 'ArrowRight') || !wrap.getClientRects().length || wrap.closest('.screen:not(.on), #start.gone, #pause:not(.on)') || /INPUT|TEXTAREA/.test(e.target.tagName || '')) return;
+      e.preventDefault(); step(e.key === 'ArrowLeft' ? -1 : 1); });
+    // the card's width: the height left over, a 16:10 picture plus its words (and never so wide the neighbours can't peek)
+    const fit = () => { const c = cards()[0]; if (!c || !wrap.clientHeight) return; const cv = c.querySelector('canvas'), txt = c.offsetHeight - (cv ? cv.offsetHeight : 0);
+      const w = Math.round(Math.max(150, Math.min(track.clientWidth * 0.78, 620, (wrap.clientHeight - txt - 16) * 1.6 + 10)));
+      if (w !== parseInt(wrap.style.getPropertyValue('--cw'))) wrap.style.setProperty('--cw', w + 'px');
+      // (the pictures drawn at the card's real size on this screen: sharp on a phone, never more than it shows)
+      const pw = Math.round(Math.min(1280, (w - 12) * Math.min(window.devicePixelRatio || 1, 2.5)));
+      for (const cv of track.querySelectorAll('canvas')) if (Math.abs(cv.width - pw) > 8) { cv.width = pw; cv.height = Math.round(pw / 1.6); artRedraw(cv); } };
+    // (re-centred only when the card or the track changed size: the panel under it growing must not undo a swipe)
+    let lastKey = '';
+    const refit = () => { fit(); const k = track.clientWidth + ':' + wrap.style.getPropertyValue('--cw'); if (k !== lastKey) { lastKey = k; go(track.querySelector('.cur, .sel'), false); } };
+    if (window.ResizeObserver) new ResizeObserver(refit).observe(wrap); else addEventListener('resize', refit);
+    return { go, refit, dots: drawDots };
+  }
+
   // ---------------------------------------------------------------- PLACE: a card for each place, its picture drawn
   const track = $('#place-track');
-  const PLACE_AC = { pub: '#ffd400', garden: '#8bc34a', shop: '#4fc3ff', restaurant: '#ff4fa3', bedroom: '#c77dff' };
-  track.innerHTML = PLACES.map(p => `<div class="scene" role="button" tabindex="0" data-id="${p.id}" style="--ac:${PLACE_AC[p.id]}"><canvas width="480" height="300" aria-hidden="true"></canvas><span class="tick">✓ HERE</span><b>${p.ico} ${p.name}</b><div class="soloonly">👤 SOLO ONLY</div></div>`).join('');
+  const PLACE_AC = { pub: '#f0b440', garden: '#8bc34a', shop: '#4fc3ff', restaurant: '#ff4fa3', bedroom: '#c77dff' };
+  track.innerHTML = PLACES.map(p => `<div class="scene" role="button" tabindex="0" data-id="${p.id}" style="--ac:${PLACE_AC[p.id]}"><canvas width="480" height="300" aria-hidden="true"></canvas><span class="tick ink" data-ic="check">HERE</span><b>${p.name}</b><div class="soloonly" data-ic="solo">SOLO ONLY</div></div>`).join('');
   let pi = Math.max(0, PLACES.findIndex(p => p.id === place)); const devGrid = place === 'grid';      // (developer mode's test grid: not on the list, so it's kept as it is)
   for (const el of track.children) artAdd(el.firstElementChild, 'place', el.dataset.id, () => el.classList.contains('cur'));
-  // the bedroom and the restaurant are just for one player: in multiplayer they're greyed out and skipped
+  // the bedroom and the restaurant are just for one player: in multiplayer they're greyed out (swiping onto one goes back)
   const SOLO_ONLY = ['bedroom', 'restaurant'], isMulti = () => !!(window.ronnieMP && window.ronnieMP.role);
   const okPlace = (i) => !(isMulti() && SOLO_ONLY.includes(PLACES[i].id));
-  function drawPlace() {
+  function drawPlace(swiped) {
     if (!okPlace(pi)) pi = PLACES.findIndex((p, i) => okPlace(i));
     place = devGrid ? 'grid' : PLACES[pi].id;
     [...track.children].forEach((el, i) => { const on = i === pi && !devGrid, was = el.classList.contains('cur'); el.classList.toggle('solo', !okPlace(i)); el.classList.toggle('cur', on); el.setAttribute('aria-pressed', on ? 'true' : 'false'); if (was !== on) artRedraw(el.firstElementChild); });
-    const p = ALLPLACES.find(x => x.id === place); $('#place-info').innerHTML = `<b>${p.ico} ${p.name}</b><span>${p.desc}</span>`;
+    const p = ALLPLACES.find(x => x.id === place); $('#place-info').innerHTML = `<b>${p.name}</b><span>${p.desc}</span>`;
     if (!gameChoices(place).includes(mode)) mode = gameChoices(place)[0];
+    if (!swiped) placeCar.go(track.children[pi]);      // (a swipe has already snapped there)
     artKick();
   }
-  const stepPlace = (d) => { do { pi = (pi + d + PLACES.length) % PLACES.length; } while (!okPlace(pi)); drawPlace(); blip(440 + pi * 60, 0.05); };
+  const placeCar = carousel(track, (s) => { if (!s || devGrid) return; const i = PLACES.findIndex(p => p.id === s.dataset.id);
+    if (!okPlace(i)) { s.classList.remove('nope'); void s.offsetWidth; s.classList.add('nope'); blip(200, 0.08, 'square', 0.06); placeCar.go(track.children[pi]); return; }
+    if (i !== pi) { pi = i; drawPlace(true); blip(500 + i * 60, 0.06); } });
   track.addEventListener('click', (e) => { const s = e.target.closest('.scene'); if (!s) return; const i = PLACES.findIndex(p => p.id === s.dataset.id);
     if (!okPlace(i)) { s.classList.remove('nope'); void s.offsetWidth; s.classList.add('nope'); blip(200, 0.08, 'square', 0.06); return; }
     if (i !== pi) { pi = i; drawPlace(); blip(500 + i * 60, 0.06); } else blip(700, 0.06);
     artTap(s.firstElementChild); });
+  const stepPlace = (d) => { do { pi = (pi + d + PLACES.length) % PLACES.length; } while (!okPlace(pi)); drawPlace(); blip(440 + pi * 60, 0.05); };      // (the headset's floating menu)
   track.addEventListener('keydown', (e) => { if ((e.key === 'Enter' || e.key === ' ') && e.target.closest('.scene')) { e.preventDefault(); e.target.closest('.scene').click(); } });
   drawPlace();
 
   // ---------------------------------------------------------------- THE GAME PICKER: one card a game (its variants grouped
-  // under it). Tap a card and it's picked; STEP 2 opens under its row: what it is, and its choices as big buttons (how busy
-  // the pub is, how many players, the bots). The title menu and the pause menu's GAME MODE both use it, the headset's
-  // panel too (it's the same page). Picking only changes classes and text in place: the cards are built once for a place
-  // and never rebuilt by a tap (every card used to vanish and come back, a flash, each time one was picked)
+  // under it), in the carousel: the card in the middle is the one picked (swipe to it, tap it, or the arrows). Its choices
+  // (how busy the pub is, how many players, the bots) sit in a panel at the bottom, just above NEXT. The title menu and the
+  // pause menu's GAME MODE both use it, the headset's panel too (it's the same page). Picking only changes classes and the
+  // panel's words in place: the cards are built once for a place and never rebuilt by a pick (every card used to vanish
+  // and come back, a flash, each time one was picked)
   const VARIANTS = {
-    runpub: () => ({ q: '🍺 HOW BUSY IS IT?', o: [['runpub1', '🌙', 'QUIET NIGHT', 'Easy: a few regulars'], ['runpub', '🍺', 'FRIDAY NIGHT', 'The normal shift'], ['runpub3', '🔥', 'CUP FINAL', 'Hard: rammed, big tips']] }),
-    eatoff: (room) => room ? { q: '🏅 FOR FUN OR RANKED?', o: [['chonkoff', '👥', 'EVERYONE', 'Just for fun'], ['chonkoffr', '🏅', 'RANKED', 'Your rating goes up or down']] }
-      : { q: '👥 HOW MANY PLAYERS?', o: [['chonkoff', '👤', '1 PLAYER', 'Beat your best'], ['chonkoff2', '👥', '2 PLAYERS', 'Pass the phone']] },
-    imposter: () => ({ q: '🔪 HOW MANY IMPOSTERS?', o: [['imposter', '🔪', '1 IMPOSTER', '3+ players'], ['imposter2', '🔪', '2 IMPOSTERS', '5+ players']] }),
-    roam: () => ({ q: "👀 WHO'S ABOUT?", o: [['roam', '👥', 'WITH THE SQUAD', 'Nobody attacks'], ['roam0', '🧍', 'JUST YOU', 'No NPCs at all']] }),
+    runpub: () => ({ q: 'HOW BUSY IS IT?', o: [['runpub1', 'moon', 'QUIET NIGHT', 'Easy: a few regulars'], ['runpub', 'pint', 'FRIDAY NIGHT', 'The normal shift'], ['runpub3', 'flame', 'CUP FINAL', 'Hard: rammed, big tips']] }),
+    eatoff: (room) => room ? { q: 'FOR FUN OR RANKED?', o: [['chonkoff', 'multi', 'EVERYONE', 'Just for fun'], ['chonkoffr', 'medal', 'RANKED', 'Your rating goes up or down']] }
+      : { q: 'HOW MANY PLAYERS?', o: [['chonkoff', 'solo', '1 PLAYER', 'Beat your best'], ['chonkoff2', 'multi', '2 PLAYERS', 'Pass the phone']] },
+    imposter: () => ({ q: 'HOW MANY IMPOSTERS?', o: [['imposter', 'knife', '1 IMPOSTER', '3+ players'], ['imposter2', 'knife', '2 IMPOSTERS', '5+ players']] }),
+    roam: () => ({ q: "WHO'S ABOUT?", o: [['roam', 'multi', 'WITH THE SQUAD', 'Nobody attacks'], ['roam0', 'solo', 'JUST YOU', 'No NPCs at all']] }),
   };
-  const BOT_MODES = ['prophunt', 'snd'], BOT_LV = [['easy', '🙂', 'EASY', 'They miss a lot'], ['normal', '😐', 'NORMAL', 'A fair fight'], ['hard', '😈', 'HARD', 'Proper sweaty']];
-  const MODE_AC = { everyone: '#ffd400', runpub: '#ffb050', sweep: '#4fc3ff', bbq: '#8bc34a', date: '#ff4fa3', eatoff: '#c77dff', imposter: '#ff3b3b', boss: '#ff8a3d', prophunt: '#39ff14', snd: '#ff5a3d', roam: '#ffcf7a' };
+  const BOT_MODES = ['prophunt', 'snd'], BOT_LV = [['easy', 'easy', 'EASY', 'They miss a lot'], ['normal', 'normal', 'NORMAL', 'A fair fight'], ['hard', 'hard', 'HARD', 'Proper sweaty']];
+  const MODE_AC = { everyone: '#f0b440', runpub: '#ffb050', sweep: '#4fc3ff', bbq: '#8bc34a', date: '#ff4fa3', eatoff: '#c77dff', imposter: '#ff3b3b', boss: '#ff8a3d', prophunt: '#39ff14', snd: '#ff5a3d', roam: '#ffcf7a' };
   const defVar = (cid) => ({ eatoff: 'chonkoff' })[cid] || cid;
   const cardsFor = (pl, room) => (PLACE_MODES[pl] || PLACE_MODES.pub).map(id => MODES.find(m => m.id === id)).filter(m => m && (!m.mp || room));
   // cfg: room(), place(), playing() (the game on now, or null), getMode(), setMode(id), canBots(), bots(), setBots(v),
-  // and for the pause menu go(id) and goLabel(id) (STEP 2's START button)
+  // and for the pause menu go(id) and goLabel(id) (the panel's START button)
   function makePicker(root, cfg) {
     let key = '', open = null; const last = {};
-    root.classList.add('mpick'); root.innerHTML = '';
-    const step = document.createElement('div'); step.className = 'mp-step'; step.hidden = true;
-    const cards = () => [...root.querySelectorAll('.flip')], card = (cid) => root.querySelector(`.flip[data-id="${cid}"]`);
+    root.classList.add('mpick'); root.innerHTML = '<div class="mp-cards"></div>';
+    const deck = root.firstElementChild, car = carousel(deck, (c) => { if (c && !c.classList.contains('sel')) pick(c.dataset.id, c, true); });
+    const step = document.createElement('div'); step.className = 'mp-step'; step.hidden = true; root.append(step);
+    const cards = () => [...deck.querySelectorAll('.flip')], card = (cid) => deck.querySelector(`.flip[data-id="${cid}"]`);
     const varOf = (cid) => cardOf(cfg.getMode()) === cid ? cfg.getMode() : last[cid] || defVar(cid);
-    const optRow = (q, opts, cur, attr, dis) => `<div class="mp-row"><div class="mp-q">${q}</div><div class="mp-opts n${opts.length}">${opts.map(([v, ico, nm, hint]) => `<button type="button" ${attr}="${v}" class="${v === cur ? 'on' : ''}"${dis ? ' disabled' : ''}><b>${ico}</b><span>${nm}</span><small>${hint}</small></button>`).join('')}</div></div>`;
+    const optRow = (q, opts, cur, attr, dis) => `<div class="mp-row"><div class="mp-q">${q}</div><div class="mp-opts n${opts.length}">${opts.map(([v, ico, nm, hint]) => `<button type="button" ${attr}="${v}" class="${v === cur ? 'on' : ''}"${dis ? ' disabled' : ''}><b data-ic="${ico}"></b><span>${nm}</span><small>${hint}</small></button>`).join('')}</div></div>`;
     function build() {
-      const room = cfg.room(), ms = cardsFor(cfg.place(), room), groups = [['🍔 SOLO OR TOGETHER', ms.filter(m => !m.mp)], ['🎉 PARTY GAMES · ONLINE', ms.filter(m => m.mp)]].filter(g => g[1].length);
-      root.innerHTML = groups.map(([title, list]) => (groups.length > 1 ? `<h3 class="mgroup">${title}</h3>` : '') + list.map(m => `<div class="flip" role="button" tabindex="0" data-id="${m.id}" style="--ac:${MODE_AC[m.id] || '#ffd400'}">
-          <canvas width="480" height="300" aria-hidden="true"></canvas><span class="tick">✓ PICKED</span><em class="now">▶ PLAYING</em>
-          <b>${m.name}</b><small>${m.line}</small>${m.n ? `<i class="mc-n">👤 ${m.n} players</i>` : ''}</div>`).join('')).join('');
+      const room = cfg.room(), ms = cardsFor(cfg.place(), room);
+      deck.innerHTML = ms.map(m => `<div class="flip" role="button" tabindex="0" data-id="${m.id}" style="--ac:${MODE_AC[m.id] || '#f0b440'}">
+          <canvas width="480" height="300" aria-hidden="true"></canvas><span class="tick ink" data-ic="check">PICKED</span><em class="now" data-ic="play">PLAYING</em>
+          <b>${m.name}</b><small>${m.line}</small>${m.n ? `<i class="mc-n" data-ic="multi">${m.n} players</i>` : ''}</div>`).join('');
       for (const c of cards()) artAdd(c.firstElementChild, 'mode', c.dataset.id, () => c.classList.contains('sel'), () => varOf(c.dataset.id));
-      open = null; step.hidden = true; root.classList.remove('step2');
+      open = null; step.hidden = true;
     }
     function sync() {
       const cur = cardOf(cfg.getMode()), now = cardOf(cfg.playing() || '');
       for (const c of cards()) { const id = c.dataset.id, on = id === cur, was = c.classList.contains('sel'); c.classList.toggle('sel', on); c.setAttribute('aria-pressed', on ? 'true' : 'false'); c.classList.toggle('now', id === now); if (was !== on) artRedraw(c.firstElementChild); }
+      if (open !== cur && card(cur)) openStep(cur);
       if (open) { for (const b of step.querySelectorAll('[data-v]')) b.classList.toggle('on', b.dataset.v === cfg.getMode()); for (const b of step.querySelectorAll('[data-bot]')) b.classList.toggle('on', b.dataset.bot === cfg.bots());
-        const g = step.querySelector('.mp-go'); if (g && cfg.goLabel) g.textContent = cfg.goLabel(cfg.getMode());
+        const g = step.querySelector('.mp-go'); if (g && cfg.goLabel) { g.textContent = cfg.goLabel(cfg.getMode()); g.dataset.ic = cfg.getMode() === cfg.playing() ? 'restart' : 'play'; }
         const d = step.querySelector('.mp-desc'), dt = modeInfo(cfg.getMode()).desc; if (d.textContent !== dt) d.textContent = dt; }
-      artKick();
+      car.dots(); artKick();
     }
+    // the panel: what the game is, and its choices as big buttons (only its words change when another card's picked)
     function openStep(cid) {
-      const c = card(cid); if (!c) return; open = cid; const m = MODES.find(x => x.id === cid), room = cfg.room(), V = VARIANTS[cid] && VARIANTS[cid](room);
-      const info = modeInfo(cfg.getMode());
-      step.innerHTML = `<div class="mp-shead"><span class="mp-n">STEP 2 · ${m.name}</span><button type="button" class="mp-x" aria-label="Close">✕</button></div><p class="mp-desc">${info.desc}</p>`
+      open = cid; const room = cfg.room(), V = VARIANTS[cid] && VARIANTS[cid](room);
+      step.innerHTML = `<p class="mp-desc">${modeInfo(cfg.getMode()).desc}</p>`
         + (V ? optRow(V.q, V.o, cfg.getMode(), 'data-v') : '')
-        + (BOT_MODES.includes(cid) && room ? optRow('🤖 BOT DIFFICULTY', BOT_LV, cfg.bots(), 'data-bot', !cfg.canBots()) : '')
-        + (cfg.goLabel ? `<button type="button" class="mp-go">${cfg.goLabel(cfg.getMode())}</button>` : '');
-      // (under the picked card's row: after the last card on the same line)
-      let after = c; for (let n = c.nextElementSibling; n && n.classList.contains('flip') && Math.abs(n.offsetTop - c.offsetTop) < 4; n = n.nextElementSibling) after = n;
-      if (after.nextElementSibling !== step) after.after(step);
-      step.style.setProperty('--ac', MODE_AC[cid] || '#ffd400'); step.style.setProperty('--x', `${((c.offsetLeft + c.offsetWidth / 2) / Math.max(1, root.clientWidth) * 100).toFixed(1)}%`);
-      step.hidden = false; root.classList.add('step2'); step.classList.remove('in'); void step.offsetWidth; step.classList.add('in');
-      setTimeout(() => { try { step.scrollIntoView({ block: 'nearest', behavior: 'smooth' }); } catch (e) {} }, 60);
+        + (BOT_MODES.includes(cid) && room ? optRow('BOT DIFFICULTY', BOT_LV, cfg.bots(), 'data-bot', !cfg.canBots()) : '')
+        + (cfg.goLabel ? `<button type="button" class="mp-go ink" data-ic="play">${cfg.goLabel(cfg.getMode())}</button>` : '');
+      step.style.setProperty('--ac', MODE_AC[cid] || '#f0b440'); step.hidden = false;
     }
-    function closeStep() { open = null; step.hidden = true; root.classList.remove('step2'); }
-    function pick(cid, c) {
-      const v = varOf(cid); last[cid] = v; cfg.setMode(v); sync(); artTap(c.firstElementChild); blip(780, 0.07);
-      if (open !== cid) openStep(cid); else step.querySelector('.mp-go') && step.querySelector('.mp-go').focus({ preventScroll: true });
+    function pick(cid, c, swiped) {
+      const v = varOf(cid); last[cid] = v; cfg.setMode(v); sync(); blip(780, 0.07);
+      if (!swiped) { car.go(c); artTap(c.firstElementChild); }
     }
     root.addEventListener('click', (e) => {
       if (step.contains(e.target)) {
-        if (e.target.closest('.mp-x')) { closeStep(); blip(520, 0.05); return; }
         if (e.target.closest('.mp-go')) { cfg.go && cfg.go(cfg.getMode()); return; }
         const b = e.target.closest('button'); if (!b || b.disabled) return;
         if (b.dataset.v) { last[open] = b.dataset.v; cfg.setMode(b.dataset.v); blip(700 + 120 * [...b.parentNode.children].indexOf(b), 0.07); const c = card(open); if (c) artTap(c.firstElementChild); }
         else if (b.dataset.bot) { cfg.setBots(b.dataset.bot); blip(640 + 110 * BOT_LV.findIndex(x => x[0] === b.dataset.bot), 0.07); }
         sync(); return;
       }
-      const c = e.target.closest('.flip'); if (c && root.contains(c)) pick(c.dataset.id, c);
+      const c = e.target.closest('.flip'); if (c && deck.contains(c)) pick(c.dataset.id, c);
     });
     root.addEventListener('keydown', (e) => { const c = e.target.closest('.flip'); if (c && (e.key === 'Enter' || e.key === ' ')) { e.preventDefault(); pick(c.dataset.id, c); } });
     return {
-      render() { const k = [cfg.place(), cfg.room(), cfg.playing() || ''].join('|'); if (k !== key) { key = k; build(); } sync(); },
-      close: closeStep, get open() { return open; }, root,
+      render() { const k = [cfg.place(), cfg.room(), cfg.playing() || ''].join('|'); if (k !== key) { key = k; build(); } sync(); car.refit(); },
+      close() {}, get open() { return open; }, root,
     };
   }
   window.__modePick = { make: makePicker, cardOf, cardsFor, VARIANTS };
@@ -588,8 +654,9 @@ if (typeof CanvasRenderingContext2D !== 'undefined' && !CanvasRenderingContext2D
   // ---------------------------------------------------------------- READY: summary and the countdown
   function drawReady() {
     const p = ALLPLACES.find(x => x.id === place), m = modeInfo(mode);
-    $('#ready-place').innerHTML = `<span class="lbl">📍 PLACE</span><span>${p.ico}</span><b>${p.name}</b>`;
-    $('#ready-mode').innerHTML = `<span class="lbl">🎮 GAME MODE</span><span>${m.ico}</span><b>${m.name}</b>`;
+    $('#ready-place').innerHTML = `<canvas width="480" height="300" aria-hidden="true"></canvas><span class="lbl" data-ic="pin">PLACE</span><b>${p.name}</b>`;
+    $('#ready-mode').innerHTML = `<canvas width="480" height="300" aria-hidden="true"></canvas><span class="lbl" data-ic="game">GAME MODE</span><b>${m.name}</b>`;
+    if (window.__howto && window.__howto.drawArt) { window.__howto.drawArt($('#ready-place canvas'), 'place', place, { t: 1 }); window.__howto.drawArt($('#ready-mode canvas'), 'mode', cardOf(mode), { t: 1, v: mode }); }
     $('#ready-desc').textContent = m.desc;
   }
 
@@ -660,7 +727,7 @@ if (typeof CanvasRenderingContext2D !== 'undefined' && !CanvasRenderingContext2D
     const host = amHost();
     const waiting = host ? [...mp.net.players.values()].filter(p => !p.ready) : [];
     g.classList.toggle('wait', waiting.length > 0);
-    g.textContent = !host ? "LET'S EAT ➜" : waiting.length ? `⏳ WAITING FOR ${waiting.length} TO READY UP` : '▶ START FOR EVERYONE';
+    g.textContent = !host ? "LET'S EAT ➜" : waiting.length ? `WAITING FOR ${waiting.length} TO READY UP` : 'START FOR EVERYONE ➜';
     if (w) w.textContent = waiting.length ? 'Not ready yet: ' + waiting.map(p => p.name || 'someone').join(', ') + '. They tap I\'M READY in the room.' : '';
     return waiting.length > 0;
   }
@@ -674,18 +741,18 @@ if (typeof CanvasRenderingContext2D !== 'undefined' && !CanvasRenderingContext2D
     const seen = mp.seenCards || (mp.seenCards = new Set()), key = (p) => p.me ? 'me' : String(p.id);
     const html = ps.map(p => { const c = CHARS.find(x => x.id === p.char) || CHARS[0];
       return `<div class="rp${p.ready ? ' isready' : ''}${seen.has(key(p)) ? ' seen' : ''}" style="--c:${c.c}" data-pid="${p.me ? '' : esc(p.id || '')}">${p.ready ? '<span class="rdy">✓</span>' : ''}${!p.me && boss0 ? `<button class="kick" data-kick="${esc(p.id || '')}" aria-label="Remove ${esc(p.name || 'player')}">✕</button>` : ''}${c.img ? `<img src="./assets/portraits/${c.img}.webp" alt="">` : '<div class="em">🍔</div>'}<b>${esc(p.name || '...')}</b><small>as ${c.n}</small>${p.host ? '<span class="tag">HOST</span>' : ''}${p.me ? '<span class="tag" style="background:#39ff14">YOU</span>' : ''}</div>`; }).join('')
-      + Array.from({ length: Math.max(0, Math.min(mp.net.max || 12, mp.RO ? mp.RO.optNum('max') : 12) - ps.length) }, () => '<div class="rp empty"><div class="em">➕</div><small>free space</small></div>').join('');      // (all twelve places shown, not six then more as people came in)
+      + Array.from({ length: Math.max(0, Math.min(mp.net.max || 12, mp.RO ? mp.RO.optNum('max') : 12) - ps.length) }, () => '<div class="rp empty"><div class="em" data-ic="plus"></div><small>free space</small></div>').join('');      // (all twelve places shown, not six then more as people came in)
     // (only redrawn when something's changed, and only someone new pops in: redrawing restarted every card's pop-in, so they flickered out on each message)
     const pe = $('#room-players'); if (pe._html !== html) { pe._html = html; pe.innerHTML = html; } ps.forEach(p => seen.add(key(p)));
     const RO = mp.RO, max = RO ? Math.min(mp.net.max || 12, RO.optNum('max')) : (mp.net.max || 12), nReady = ps.filter(p => p.ready || p.host).length;      // (the host starts the game, so they count as ready)
-    $('#room-count').textContent = `${ps.length} / ${max} PLAYERS · ${nReady} READY${mp.locked ? ' · 🔒 LOCKED' : ''}`;
+    $('#room-count').textContent = `${ps.length} / ${max} PLAYERS · ${nReady} READY${mp.locked ? ' · LOCKED' : ''}`;
     $('#room-count').classList.toggle('notall', nReady < ps.length);
     // who's ready and who isn't (the button at the top opens it): the ones holding everyone up first
     const isR = (p) => !!(p.ready || p.host), order = [...ps].sort((a, b) => (isR(a) ? 1 : 0) - (isR(b) ? 1 : 0));
     $('#room-who-list').innerHTML = order.map(p => { const c = CHARS.find(x => x.id === p.char) || CHARS[0]; return `<div class="rw ${isR(p) ? 'ok' : 'no'}"><img src="./assets/portraits/${c.img || 'ronnie'}.webp" alt="">${esc(p.name || 'Someone')}${p.me ? ' (YOU)' : ''}${p.host ? ' 👑' : ''}<span class="st">${p.host ? '👑 STARTS IT' : p.ready ? '✓ READY' : '⏳ NOT READY'}</span></div>`; }).join('');
     goGate();
     drawRoomOpts(boss0);
-    const rb = $('#room-ready'); rb.style.display = boss0 ? 'none' : ''; rb.classList.toggle('on', !!mp.ready); rb.textContent = mp.ready ? '✅ READY! (TAP TO UNDO)' : '✋ I\'M READY';      // (the host doesn't ready up: they press START)
+    const rb = $('#room-ready'); rb.style.display = boss0 ? 'none' : ''; rb.classList.toggle('on', !!mp.ready); rb.textContent = mp.ready ? 'READY! (TAP TO UNDO)' : 'I\'M READY'; rb.dataset.ic = mp.ready ? 'ready' : 'hand';      // (the host doesn't ready up: they press START)
     const boss = boss0;
     $('#room-go').style.display = boss ? '' : 'none';
     $('#room-msg').textContent = boss ? (ps.length > 1 ? (nReady >= ps.length ? 'Everyone\'s ready! Choose the game, then START.' : `Waiting for ${ps.length - nReady} to ready up. You can choose the game now: START unlocks when everyone's ready.`) : 'Invite your mates (or tell them the code). Start when everyone\'s in.') : 'Waiting for the host to choose the game…';
@@ -731,7 +798,7 @@ if (typeof CanvasRenderingContext2D !== 'undefined' && !CanvasRenderingContext2D
   $('#mp-host2').addEventListener('click', async () => {
     const { newCode } = await import('./net.js'); const code = newCode();
     mpStatus('Setting up your room…');
-    try { await mpConnect(code); mp.role = 'host'; $('#mp-code-chip').textContent = `👥 ROOM ${code}`; mpStatus(''); show('room'); lobby();
+    try { await mpConnect(code); mp.role = 'host'; $('#mp-code-chip').textContent = `ROOM ${code}`; mpStatus(''); show('room'); lobby();
     } catch (e) { mpStatus("Couldn't connect. Check your internet and try again."); }
   });
   $('#room-go').addEventListener('click', () => { drawPlace(); show('place'); });
@@ -750,8 +817,8 @@ if (typeof CanvasRenderingContext2D !== 'undefined' && !CanvasRenderingContext2D
   // the host's room options (everyone else sees them, greyed)
   const drawRoomOpts = (boss) => { const el = $('#room-opts'), RO = mp.RO, ob = $('#room-opts-btn'); if (!el || !RO) return;
     ob.hidden = !boss; if (!boss) { if (el.classList.contains('open')) closeSheets(); el.innerHTML = ''; return; }      // (only the host sees the room's options)
-    el.innerHTML = `<div class="sh-head"><b>⚙️ ROOM OPTIONS</b><button type="button" class="sh-close" data-close="opts">✕ CLOSE</button></div>` + RO.OPT_DEFS.map(d => `${d.imp && d.k === RO.OPT_DEFS.find(x => x.imp).k ? '<h5>🔪 FOR IMPOSTER</h5>' : ''}<div class="ro"><span>${d.ico} ${d.imp ? d.name.replace('IMPOSTER: ', '') : d.name}</span><div class="seg">${d.vals.map(v => `<button type="button" data-ok="${d.k}" data-ov="${v[0]}" class="${RO.roomOpts[d.k] === v[0] ? 'on' : ''}"${boss ? '' : ' disabled'}>${v[1]}</button>`).join('')}</div></div>`).join('')
-      + (boss ? `<button type="button" class="lock${mp.locked ? ' on' : ''}" data-lock="1">${mp.locked ? '🔒 ROOM LOCKED: NOBODY ELSE CAN JOIN' : '🔓 ROOM OPEN: TAP TO LOCK IT'}</button>` : '') + `<p class="note">Options count in this room's games. Playing on your own is always the normal game.</p>`; };
+    el.innerHTML = `<div class="sh-head"><b data-ic="gear">ROOM OPTIONS</b><button type="button" class="sh-close" data-close="opts" data-ic="close">CLOSE</button></div>` + RO.OPT_DEFS.map(d => `${d.imp && d.k === RO.OPT_DEFS.find(x => x.imp).k ? '<h5>🔪 FOR IMPOSTER</h5>' : ''}<div class="ro"><span>${d.ico} ${d.imp ? d.name.replace('IMPOSTER: ', '') : d.name}</span><div class="seg">${d.vals.map(v => `<button type="button" data-ok="${d.k}" data-ov="${v[0]}" class="${RO.roomOpts[d.k] === v[0] ? 'on' : ''}"${boss ? '' : ' disabled'}>${v[1]}</button>`).join('')}</div></div>`).join('')
+      + (boss ? `<button type="button" class="lock${mp.locked ? ' on' : ''}" data-lock="1">${mp.locked ? 'ROOM LOCKED: NOBODY ELSE CAN JOIN' : 'ROOM OPEN: TAP TO LOCK IT'}</button>` : '') + `<p class="note">Options count in this room's games. Playing on your own is always the normal game.</p>`; };
   const sheets = () => [[$('#room-opts-btn'), $('#room-opts')], [$('#room-chat-btn'), $('#room-chat')], [$('#room-count'), $('#room-who')]];
   const toggle = (btn, el, on) => { on = on === undefined ? !el.classList.contains('open') : on;
     for (const [b2, e2] of sheets()) if (e2 !== el && e2.classList.contains('open')) { e2.classList.remove('open'); b2.setAttribute('aria-expanded', 'false'); }      // (one at a time)
@@ -793,7 +860,7 @@ if (typeof CanvasRenderingContext2D !== 'undefined' && !CanvasRenderingContext2D
   const rejoin = async (code) => {
     // (whoever was the host is still the host: the room hands "host" on to someone else while their page reloads)
     let was = false; try { was = sessionStorage.getItem('rs_was_host') === '1'; } catch (e) {}
-    try { const w = await mpConnect(code), net = mp.net; mp.role = w.host ? 'host' : 'join'; $('#mp-code-chip').textContent = `👥 ROOM ${code}`; show('room'); lobby();
+    try { const w = await mpConnect(code), net = mp.net; mp.role = w.host ? 'host' : 'join'; $('#mp-code-chip').textContent = `ROOM ${code}`; show('room'); lobby();
       // (hosting went to someone else while this page reloaded: ask for it back, for a little while, until whoever has it is
       // in the lobby to hand it over. Never just acting as the host: two hosts in one room each started their own game)
       if (was && !w.host) { let n = 0; const ask = () => { if (mp.net !== net || net.host || window.__setupSeen || ++n > 40) return; net.send({ t: 'hostBack' }); setTimeout(ask, 3000); }; ask(); }
@@ -830,7 +897,7 @@ if (typeof CanvasRenderingContext2D !== 'undefined' && !CanvasRenderingContext2D
       if (!($('#mp-myname').value || '').trim() && !myName) $('#mp-myname').value = 'DEV';
       show('mp'); mpStatus(`🤖 Setting up a test room with ${n} fake player${n === 1 ? '' : 's'}…`);
       try { const { newCode } = await import('./net.js'); const code = newCode();
-        await mpConnect(code); mp.role = 'host'; $('#mp-code-chip').textContent = `👥 ROOM ${code}`; mpStatus(''); show('room'); lobby();
+        await mpConnect(code); mp.role = 'host'; $('#mp-code-chip').textContent = `ROOM ${code}`; mpStatus(''); show('room'); lobby();
         try { sessionStorage.removeItem('rs_devmp_req'); history.replaceState(null, '', location.pathname); } catch (e) {}
         try { sessionStorage.removeItem('rs_fakes'); } catch (e) {} await startFakes(code, n);
       } catch (e) { console.warn('test room', e); try { window.__crash && window.__crash('caught', e, { where: 'dev test room' }); } catch (er) {}
@@ -853,7 +920,7 @@ if (typeof CanvasRenderingContext2D !== 'undefined' && !CanvasRenderingContext2D
     const fresh = (o) => o && o.at && Date.now() - o.at < 15 * 60000, kill = get('rs_lastkill'), err = get('rs_lasterr'), clean = (t) => String(t || '').replace(/[<>&]/g, '').slice(0, 160);
     if (fresh(kill) || fresh(err)) { const box = document.createElement('div'); box.id = 'last-close';
       // a small yellow ⚠️ circle (a red count in its corner) under the settings cog (clear of the title); tap it for the details, ✕ or the circle again folds them away, CLEAR gets rid of it
-      box.style.cssText = 'position:absolute;top:calc(max(12px, env(safe-area-inset-top)) + 56px);right:max(14px, env(safe-area-inset-right));z-index:6;pointer-events:auto';
+      box.style.cssText = 'position:absolute;top:calc(max(12px, env(safe-area-inset-top)) + 5px);right:calc(max(12px, env(safe-area-inset-right)) + 110px);z-index:6;pointer-events:auto';
       const lines = [];
       if (fresh(kill)) lines.push(`<b>⚠ YOUR PHONE CLOSED THE GAME</b><br>while: ${clean(kill.st) || 'unknown'}${kill.p ? ' · ' + clean(kill.p) : ''}${kill.md ? ' · ' + clean(kill.md) : ''}${kill.fk ? ' · ' + (+kill.fk) + ' fake players' : ''}${kill.mem ? ' · ' + (+kill.mem) + 'MB' : ''} · v${clean(kill.v)}`);
       if (fresh(err)) lines.push(`<b>⚠ LAST ERROR</b> (${clean(err.k)}${err.md ? ' · ' + clean(err.md) : ''}): ${clean(err.m)}${err.s ? ' · ' + clean(err.s) : ''}`);
@@ -875,6 +942,10 @@ if (typeof CanvasRenderingContext2D !== 'undefined' && !CanvasRenderingContext2D
   $$('.tabs button').forEach(b => b.addEventListener('click', () => { pickTab(b.dataset.p); blip(560, 0.05); }));
   const touchy = (window.matchMedia && matchMedia('(pointer: coarse)').matches) || 'ontouchstart' in window;
   pickTab(touchy ? 'flat' : 'pc');
+  // the title's devices row: the one you're on lights up (a headset's ENTER VR button is shown by index.html once Ronnie's loaded)
+  const devOn = (d) => $$('#devrow .dev').forEach(x => x.classList.toggle('on', x.dataset.d === d));
+  devOn(touchy ? 'touch' : 'pc');
+  try { if (navigator.xr && navigator.xr.isSessionSupported) navigator.xr.isSessionSupported('immersive-vr').then(v => { if (v) devOn('vr'); }).catch(() => {}); } catch (e) {}
   try { if (navigator.xr && navigator.xr.isSessionSupported) navigator.xr.isSessionSupported('immersive-vr').then(v => { if (v) pickTab('vr'); }).catch(() => {}); } catch (e) {}
 
   // ---------------------------------------------------------------- start the game
@@ -882,6 +953,7 @@ if (typeof CanvasRenderingContext2D !== 'undefined' && !CanvasRenderingContext2D
     let going = false;
     const go = (instant) => {
       if (going) return; going = true;
+      import('./audio.js').then(A => A.titleMusic(false)).catch(() => {});
       if (window.ronnieHero && window.ronnieHero.inVR && window.ronnieHero.handOff) window.ronnieHero.handOff();   // (in the headset: the game carries on in the same VR session)
       try { if (place !== 'grid') localStorage.setItem('rs_menu', JSON.stringify({ place, mode })); } catch (e) {}
       if (window.ronnieMP && window.ronnieMP.role && window.ronnieMP.net && window.ronnieMP.net.host) window.ronnieMP.net.send({ t: 'setup', place, mode });   // everyone waiting in the lobby comes too
@@ -1090,6 +1162,7 @@ if (typeof CanvasRenderingContext2D !== 'undefined' && !CanvasRenderingContext2D
       tvr.addEventListener('click', () => {
         const h = window.ronnieHero;
         if (!h || !h.enterVR) { tvr.textContent = 'LOADING RONNIE…'; return; }
+        import('./audio.js').then(A => A.titleMusic(false)).catch(() => {});      // (no title tune in the headset)
         h.enterVR().catch(err => { tvr.textContent = 'VR FAILED: ' + err.message; });
       });
     }
@@ -1105,11 +1178,9 @@ if (typeof CanvasRenderingContext2D !== 'undefined' && !CanvasRenderingContext2D
   const back = () => { location.href = location.pathname; };   // back to the title screen
   document.getElementById('back-menu').addEventListener('click', back);
   document.getElementById('ui-change').addEventListener('click', () => { location.href = location.pathname + '?pick=mode'; });
-  // keyboard: arrows on the place screen, Enter to go on
+  // keyboard: Enter to go on (the arrows step the carousels: carousel())
   document.addEventListener('keydown', (e) => {
     if (start.classList.contains('gone')) return;
-    if (current === 'place' && e.key === 'ArrowRight') stepPlace(1);
-    if (current === 'place' && e.key === 'ArrowLeft') stepPlace(-1);
     if (e.key === 'Enter') { const nxt = { title: 'place', place: 'mode', mode: 'ready' }[current]; if (nxt) show(nxt); else if (current === 'ready') $('#go').click(); }
   });
 })();

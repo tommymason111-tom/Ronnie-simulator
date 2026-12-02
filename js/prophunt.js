@@ -18,7 +18,8 @@
 // The HOST's game is the referee (teams, the clock, checks, points); hiders tell everyone which prop they are, where
 // they've locked and when they taunt; everyone's game draws it.
 import * as THREE from 'three';
-import { sfx, deafen } from './audio.js';
+import { heightOf } from './config.js';
+import { sfx, deafen, loadSfx } from './audio.js';
 import { Panel, rr, txt } from './impgames.js';
 import { part, merge, vcLambert, box, cyl, sph } from './geo.js';
 import { itemParts } from './foods.js';
@@ -143,7 +144,7 @@ export class PropHunt {
   // g: { scene, room, player, net, mp, words, renderer, camera, items, selfBody(), showBanner, leave() }
   constructor(g) {
     this.g = g; this.net = g.net; this.me = g.net.id; this.host = !!g.net.host; this.place = MAP_KINDS[g.room.placeId] ? g.room.placeId : 'pub';
-    this.phase = 'waiting'; this.players = new Map(); this.tot = {}; this.stats = {}; this.round = 0; this.of = 0; this.endsAt = 0; this.btnWas = {}; this.H = null;
+    loadSfx('toygun'); this.phase = 'waiting'; this.players = new Map(); this.tot = {}; this.stats = {}; this.round = 0; this.of = 0; this.endsAt = 0; this.btnWas = {}; this.H = null;
     this.grp = new THREE.Group(); this.grp.name = 'prop hunt'; g.scene.add(this.grp);
     this.panel = new Panel({ scene: g.scene, player: g.player, renderer: g.renderer });
     this.buildKinds(); this.buildDecoyMeshes(); this.buildUI(); this.buildWorldBits(); this.walled(new THREE.Ray(), 0);
@@ -1166,7 +1167,7 @@ body.prophunt.flat #ph-feed { display: flex; } #ph-feed div { background: rgba(1
     if (p.locked && p.lp) { x = p.lp[0]; z = p.lp[1]; yaw = p.ly || 0; lift = p.lh || 0; }
     else if (p.id === this.me) { x = P.head.x; z = P.head.z; yaw = Math.atan2(-P.fwd.x, -P.fwd.z); lift = this.myLift(); }
     else if (p.bot) { const v = this.bots.posOf(p.id, _v); if (!v) return; x = v.x; z = v.z; yaw = this.bots.yawOf(p.id); }
-    else { const np = this.net.players.get(p.id); if (!np || !np.pose || !Array.isArray(np.pose.h)) return; x = np.pose.h[0]; z = np.pose.h[2]; yaw = Array.isArray(np.pose.q) ? yawOfQ(_q.set(...np.pose.q)) : pr.yaw; lift = Math.max(0, np.pose.h[1] - this.floor(x, z) - 1.62 * (np.pose.s || 1)); }      // (in the air: a jump)
+    else { const np = this.net.players.get(p.id); if (!np || !np.pose || !Array.isArray(np.pose.h)) return; x = np.pose.h[0]; z = np.pose.h[2]; yaw = Array.isArray(np.pose.q) ? yawOfQ(_q.set(...np.pose.q)) : pr.yaw; lift = Math.max(0, np.pose.h[1] - this.floor(x, z) - 1.62 * heightOf(np.pose.s)); }      // (in the air: a jump)
     if (!isFinite(x) || !isFinite(z) || !isFinite(yaw)) return;
     const k = 1 - Math.exp(-dt * (p.id === this.me ? 30 : 12)), was = pr.pos.clone(); if (Math.hypot(pr.pos.x - x, pr.pos.z - z) > 3) pr.pos.set(x, 0, z); else { pr.pos.x += (x - pr.pos.x) * k; pr.pos.z += (z - pr.pos.z) * k; }
     pr.pos.y = this.floor(pr.pos.x, pr.pos.z) + lift; let dy = yaw - pr.yaw; while (dy > Math.PI) dy -= Math.PI * 2; while (dy < -Math.PI) dy += Math.PI * 2; pr.yaw += dy * Math.min(1, k * 1.3);

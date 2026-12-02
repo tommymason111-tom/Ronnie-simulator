@@ -10,7 +10,7 @@ import { nearBlockers, NEAR_SAFE } from './perf.js';
 import { Belly } from './belly.js';
 import * as CANNON from 'cannon-es';
 import { XRHandModelFactory } from 'three/addons/webxr/XRHandModelFactory.js';
-import { TUNING, ROOM } from './config.js';
+import { TUNING, ROOM, heightOf } from './config.js';
 import { FONT, roundRect } from './textures.js';
 import { ControllerHand, skinTrackedHand } from './hands.js';
 import { GROUP } from './physics.js';
@@ -473,7 +473,7 @@ export class Player {
     const room = this.zone || this.room;      // (zone: a place of its own, e.g. Prop Hunt's practice range under the map)
     const m = 0.2, B = room ? room.bounds : { x0: -ROOM.w / 2, x1: ROOM.w / 2, z0: -ROOM.d / 2, z1: ROOM.d / 2 };
     let cx = THREE.MathUtils.clamp(_v.x, B.x0 + m, B.x1 - m), cz = THREE.MathUtils.clamp(_v.z, B.z0 + m, B.z1 - m);
-    const r = 0.22, sx = cx, sz = cz;
+    const r = 0.22 + 0.04 * Math.min(1, Math.max(0, ((this.scale || 1) - 1) / 0.75)), sx = cx, sz = cz;      // (wider as you grow, but capped well under the narrowest door: you squeeze through, never get stuck)
     // (a ghost (Imposter, once you're dead) floats straight through walls and furniture, anywhere in the map)
     if (this.ghost) { this.rig.position.x += cx - _v.x; this.rig.position.z += cz - _v.z; return; }
     // standing on things: your feet (floor + how high you've jumped) over a box's top, or within a step of it: it's floor, not a wall
@@ -637,16 +637,21 @@ export class Player {
   }
 
   // Turn Ronnie round to face someone (an attacker): a quick eased turn of the whole view, in VR or on a phone
-  faceToward(x, z, dur = 0.45) { this.faceGoal = { x, z, t: 0, dur }; }
+  // (y: a point to look at, e.g. the attacker's head: flat view only, the pitch eases to it too)
+  faceToward(x, z, dur = 0.45, y = null) { this.faceGoal = { x, z, y, t: 0, dur }; }
   updateFace(dt) {
     const f = this.faceGoal; if (!f) return;
-    f.t += dt;
+    f.t += dt; if (f.of) { const h = f.of(); if (h) { f.x = h.x; f.y = h.y; f.z = h.z; } }      // (a moving target: the attacker's head, wherever they've just appeared)
     this.rig.updateMatrixWorld(true); this.camera.getWorldPosition(_v); this.camera.getWorldDirection(_v2);
     const want = Math.atan2(-(f.x - _v.x), -(f.z - _v.z)), have = Math.atan2(-_v2.x, -_v2.z);
     let d = want - have; while (d > Math.PI) d -= Math.PI * 2; while (d < -Math.PI) d += Math.PI * 2;
     const step = d * Math.min(1, dt * 9 / Math.max(0.2, f.dur));
-    if (this.flatMode) { this.flatYaw += step; this.flatPitch += (-0.12 - this.flatPitch) * Math.min(1, dt * 6); } else this.rotateAroundHead(step);
-    if (Math.abs(d) < 0.02 || f.t > f.dur + 0.6) this.faceGoal = null;
+    let dp = 0;
+    if (this.flatMode) { this.flatYaw += step;
+      const pw = f.y == null ? -0.12 : Math.max(-1.2, Math.min(1.2, Math.atan2(f.y - _v.y, Math.hypot(f.x - _v.x, f.z - _v.z))));
+      dp = f.y == null ? 0 : pw - this.flatPitch;
+      this.flatPitch += (pw - this.flatPitch) * Math.min(1, dt * (f.y == null ? 6 : 9 / Math.max(0.2, f.dur))); } else this.rotateAroundHead(step);
+    if ((Math.abs(d) < 0.02 && Math.abs(dp) < 0.02) || f.t > f.dur + 0.6) this.faceGoal = null;
   }
 
   rotateAroundHead(angle) {
@@ -659,13 +664,14 @@ export class Player {
     this.rig.position.x += _v.x - _v2.x; this.rig.position.z += _v.z - _v2.z;
   }
 
-  // Scale Ronnie while keeping his head where it is horizontally.
+  // Scale Ronnie while keeping his head where it is horizontally. Only a little taller (heightOf: your view, your hands,
+  // the headset's height); the belly grows out instead (updateBelly)
   setScale(s) {
     this.resetHandHistory();
     this.rig.updateMatrixWorld(true);
     this.camera.getWorldPosition(_v);
     this.scale = s;
-    this.rig.scale.setScalar(s);
+    this.rig.scale.setScalar(heightOf(s));
     this.rig.updateMatrixWorld(true);
     this.camera.getWorldPosition(_v2);
     this.rig.position.x += _v.x - _v2.x; this.rig.position.z += _v.z - _v2.z;
@@ -874,13 +880,14 @@ export class Player {
     const b = Math.max(0.5, this.bellyNow);
     const R = 0.17 * Math.pow(b, 0.75);
     const q = Math.max(-0.22, Math.min(0.22, this.bellyVel * 0.035));      // (squash and stretch as it bounces: wide and flat, then tall)
-    this.bellyBall.scale.set(R * (1 + q), R * (1 - q * 1.5), R * (1 + q));
+    const W = (this.scale || 1) / heightOf(this.scale);      // (the rig grows only a little taller: the belly makes up the rest, out the front and sides)
+    this.bellyBall.scale.set(R * W * (1 + q), R * (1 - q * 1.5), R * W * (1 + q));
     // in rig space, under the head, following head yaw only
     const cp = this.camera.position, cq = this.camera.quaternion;
     _v.set(0, 0, -1).applyQuaternion(cq); _v.y = 0;
     if (_v.lengthSq() < 1e-4) _v.set(0, 0, -1); _v.normalize();
     const drop = 0.58 + (R - 0.17) * 0.4;
-    this.belly.position.set(cp.x + _v.x * (R * 0.5), Math.max(R, cp.y - drop), cp.z + _v.z * (R * 0.5));
+    this.belly.position.set(cp.x + _v.x * (R * W * 0.5), Math.max(R, cp.y - drop), cp.z + _v.z * (R * W * 0.5));
     this.belly.rotation.y = Math.atan2(-_v.x, -_v.z);
     this.belly.visible = !this.hideBelly && !this.lyingDown;     // (playing as someone else in multiplayer: you see their body instead; lyingDown: Search & Destroy's defuse)
   }

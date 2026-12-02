@@ -1,4 +1,4 @@
-// BEN'S TRIP TO TURKEY (the full-screen cut scene): it plays for TURKEY_LEN (12s, it dragged at 20), and on your own
+// BEN'S TRIP TO TURKEY (the full-screen cut scene): it plays for TURKEY_LEN (6s: it dragged at 20, then 12), and on your own
 // the world behind it stops dead: nobody moves or talks, nothing's thrown, the clock waits, nothing's heard. In a room
 // (multiplayer) the others carry on, so the world keeps going there.
 import { launch, newPage, startGame, checker } from './lib/game.mjs';
@@ -40,7 +40,7 @@ export default async function () {
       if (r.noBen) { C.ok(false, `${tag}: Ben isn't in THE WHOLE SQUAD: ${r.noBen}`); await p.context().close(); continue; }
       if (r.never) { C.ok(false, `${tag}: Ben's Turkey cut scene never started (launch ${r.ok}, Ben ${r.state})`); await p.context().close(); continue; }
       console.log(`  ${tag}: played ${r.len.toFixed(1)}s, people moved ${r.moved.toFixed(2)}m, food moved ${r.itemMoved.toFixed(2)}m, ${r.linesDuring} lines, clock ${r.clock.toFixed(1)}s, moved after ${r.after.toFixed(2)}m`);
-      C.ok(r.TURKEY_LEN <= 12.5 && Math.abs(r.len - r.TURKEY_LEN) < 1.5, `${tag}: the cut scene played ${r.len.toFixed(1)}s (should be ${r.TURKEY_LEN}s)`);
+      C.ok(r.TURKEY_LEN <= 6.5 && Math.abs(r.len - r.TURKEY_LEN) < 1.5, `${tag}: the cut scene played ${r.len.toFixed(1)}s (should be ${r.TURKEY_LEN}s)`);
       if (!multi) {
         C.ok(r.moved < 0.01, `${tag}: people walked about behind the cut scene (${r.moved.toFixed(2)}m)`);
         C.ok(r.itemMoved < 0.01, `${tag}: things moved behind the cut scene (${r.itemMoved.toFixed(2)}m)`);

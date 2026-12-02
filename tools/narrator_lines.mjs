@@ -37,7 +37,7 @@ export function ordinary(t) {
   const letters = t.replace(/[^A-Za-z]/g, ''); if (!letters || letters.replace(/[^A-Z]/g, '').length / letters.length < 0.7) return t;
   let o = t.toLowerCase().replace(/(^|[.!?]\s+)([a-z])/g, (m, a, b) => a + b.toUpperCase()).replace(/\bi\b/g, 'I').replace(/\b([ab])\b(?= or| and|$|[.!?])/g, (m) => m.toUpperCase());
   for (const n of NAMES) o = o.replace(new RegExp('\\b' + n.toLowerCase() + '\\b', 'g'), n);
-  o = o.replace(/\bAidan w\b/g, 'Aidan W').replace(/\b2p\b/g, '2P');
+  o = o.replace(/\bAidan w\b/g, 'Aidan W').replace(/\bAidan o\b/g, 'Aidan Oh').replace(/\b2p\b/g, '2P');
   return o; }
 
 export function narratorLines() {

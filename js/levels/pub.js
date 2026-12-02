@@ -1424,7 +1424,7 @@ export function buildPub(scene) {
     k.lamp(2.6, 2.3, GZ + 0.2, 0xfff0d0, 0.06); k.lamp(5.0, 2.3, GZ + 0.2, 0xfff0d0, 0.06);
     // (everything from here on is laid out the other way round, then mirrored so the river is on the right as you walk out)
     const mark = { p: k.parts.length, c: k.colliders.length, b: k.blockers.length, s: k.spawns.length, l: (k.lights || []).length, o: scene.children.length, r: (k.boxRec || []).length,
-      lamps: new Map([...(k.lamps || new Map())].map(([c, l]) => [c, l.length])), halos: k.halos ? k.halos.list.length : 0, pools: k.pools ? k.pools.list.length : 0, cd: leafCards(k).length, inst: new Map([...(k.inst || new Map())].map(([key, v]) => [key, v.list.length])) };
+      fo: (k.foliage || []).length, lamps: new Map([...(k.lamps || new Map())].map(([c, l]) => [c, l.length])), halos: k.halos ? k.halos.list.length : 0, pools: k.pools ? k.pools.list.length : 0, cd: leafCards(k).length, inst: new Map([...(k.inst || new Map())].map(([key, v]) => [key, v.list.length])) };
     // ---- the deck along the back of the pub, its railing, picnic benches and the colourful cube seats
     flr(GX0, GZ, GX1, 19.4 + DW, DECK, 0.6);
     const railX = (x0, x1, z, h = 1.0) => { R(x0, z - 0.04, x1, z + 0.04, 0.07, h, FENCE); R(x0, z - 0.03, x1, z + 0.03, 0.06, 0.15, FENCE); for (let x = x0; x <= x1 + 1e-3; x += 0.12) k.box(0.05, h - 0.12, 0.025, x, (h + 0.12) / 2, z, FENCE); for (let x = x0; x <= x1 + 1e-3; x += 1.8) k.box(0.1, h + 0.08, 0.1, x, (h + 0.08) / 2, z, DKW); blk(x0, z - 0.06, x1, z + 0.06, h); };
@@ -2081,6 +2081,7 @@ function shiftGarden(k, scene, mark, zc, dz) {
   for (let i = mark.b; i < k.blockers.length; i++) { const b = k.blockers[i]; if ((b.z0 + b.z1) / 2 > zc) { b.z0 += dz; b.z1 += dz; } }
   for (let i = mark.r; i < (k.boxRec || []).length; i++) { const r = k.boxRec[i]; if ((r.min[2] + r.max[2]) / 2 > zc) { r.min[2] += dz; r.max[2] += dz; } }
   for (let i = mark.s; i < k.spawns.length; i++) if (k.spawns[i].z > zc) k.spawns[i].z += dz;
+  for (const f of (k.foliage || []).slice(mark.fo)) if ((f[1] + f[3]) / 2 > zc) { f[1] += dz; f[3] += dz; }
   for (let i = mark.l; i < (k.lights || []).length; i++) { const p = k.lights[i].l.position; if (p.z > zc) p.z += dz; }
   for (const [col, l] of k.lamps || []) for (let i = mark.lamps.get(col) || 0; i < l.length; i++) if (l[i][2] > zc) l[i][2] += dz;
   if (k.halos) for (let i = mark.halos; i < k.halos.list.length; i++) if (k.halos.list[i][2] > zc) k.halos.list[i][2] += dz;
@@ -2098,6 +2099,7 @@ function mirrorGarden(k, scene, mark, c2) {
   for (let i = mark.b; i < k.blockers.length; i++) { const b = k.blockers[i], a = b.x0; b.x0 = c2 - b.x1; b.x1 = c2 - a; }
   for (let i = mark.r; i < (k.boxRec || []).length; i++) { const r = k.boxRec[i], a = r.min[0]; r.min[0] = c2 - r.max[0]; r.max[0] = c2 - a; }
   for (let i = mark.s; i < k.spawns.length; i++) k.spawns[i].x = c2 - k.spawns[i].x;
+  for (const f of (k.foliage || []).slice(mark.fo)) { const a = f[0]; f[0] = c2 - f[2]; f[2] = c2 - a; }
   for (let i = mark.l; i < (k.lights || []).length; i++) k.lights[i].l.position.x = c2 - k.lights[i].l.position.x;
   for (const [c, l] of k.lamps || []) for (let i = mark.lamps.get(c) || 0; i < l.length; i++) l[i][0] = c2 - l[i][0];
   if (k.halos) for (let i = mark.halos; i < k.halos.list.length; i++) k.halos.list[i][0] = c2 - k.halos.list[i][0];
@@ -2186,7 +2188,7 @@ function backLand(k, scene, gt) {
   let sd = 7; const r = () => (sd = (sd * 16807) % 2147483647) / 2147483647;
   const restIn = (x, z) => Object.values(REST).some(P2 => inPoly(P2, x, z));
   // shrubs along the restaurant's back walls and down the side of the pub, kept under the windows
-  const along = (x0, z0, x1, z1, nx, nz) => { const L = Math.hypot(x1 - x0, z1 - z0); for (let t = 0.4; t < L - 0.4; t += 0.9 + r() * 1.1) { const R = 0.3 + r() * 0.25, x = x0 + (x1 - x0) * t / L + nx * (R + 0.2), z = z0 + (z1 - z0) * t / L + nz * (R + 0.2); if (!restIn(x, z)) leafyBall(k, x, R * 0.8, z, R, { n: 18, r: R * 0.4 }); } };
+  const along = (x0, z0, x1, z1, nx, nz) => { const L = Math.hypot(x1 - x0, z1 - z0); for (let t = 0.4; t < L - 0.4; t += 0.9 + r() * 1.1) { const R = 0.3 + r() * 0.25, x = x0 + (x1 - x0) * t / L + nx * (R + 0.5), z = z0 + (z1 - z0) * t / L + nz * (R + 0.5); const e = R + 0.2; if (![[-e, -e], [e, -e], [-e, e], [e, e], [0, 0]].some(([a, b]) => restIn(x + a, z + b) || (z + b < GZ && inside(x + a, z + b)))) leafyBall(k, x, R * 0.8, z, R, { n: 18, r: R * 0.4 }); } };   // (never through a wall: tests/foliagewalls)
   along(-17.6, 10.24, -27.38, 10.24, 0, 1); along(-14.4, 5.16, -17.6, 10.24, 0.85, 0.53); along(-27.38, 10.24, -29.2, 6.74, -0.89, 0.46); along(-29.2, 3.24, -39.0, 3.24, 0, 1);
   along(X(195) - 0.1, 5.4, X(195) - 0.1, GZ - 0.3, -1, 0);
   // the deck's open side: a clipped hedge (the edge you can see is the edge you can't walk past)
