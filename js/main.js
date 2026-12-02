@@ -21,6 +21,7 @@ import { FONT } from './textures.js';
 import { createPhysics } from './physics.js';
 import { setupTouch } from './touch.js';
 import { Director, MODES } from './modes.js';
+import { barStart } from './runpub.js';
 import { buildPub } from './levels/pub.js';
 import { buildSupermarket } from './levels/supermarket.js';
 import { buildRestaurant } from './levels/restaurant.js';
@@ -771,8 +772,10 @@ function respawnPlayer() {
   const s = room.start, ids = [net.id, ...net.players.keys()].filter(Boolean).sort(), i = net.connected ? Math.max(0, ids.indexOf(net.id)) : 0;
   const a = s.yaw + Math.PI / 2, off = (i % 2 ? 1 : -1) * Math.ceil(i / 2) * 0.75, spot = room.nav && room.nav.spread ? room.nav.spread(s.x, s.z, s.yaw, Math.max(12, i + 1), 0.75, room.indoors ? ((x, z) => room.indoors(x, z) === room.indoors(s.x, s.z)) : null)[i] : null;      // (walkable spots round the start: nav.js)
   player.flatDrop && player.flatDrop(); for (const h of player.hands) if (h.held) { h.held.heldBy = null; h.held = null; }
-  if (spot) player.rig.position.set(spot.x, 0, spot.y); else player.rig.position.set(s.x + Math.sin(a) * off, 0, s.z + Math.cos(a) * off); player.rig.rotation.y = s.yaw;
-  if (player.flatMode) { player.flatYaw = 0; player.flatPitch = -0.22; }
+  // RUN THE PUB (and its warm-up): every one of you starts behind the bar, facing the punters (runpub.js barStart)
+  const bar = room.placeId === 'pub' && /^runpub/.test(warm ? warm.mode : director.mode) ? barStart(room, i) : null;
+  if (bar) player.rig.position.set(bar.x, 0, bar.z); else if (spot) player.rig.position.set(spot.x, 0, spot.y); else player.rig.position.set(s.x + Math.sin(a) * off, 0, s.z + Math.cos(a) * off); player.rig.rotation.y = bar ? bar.yaw : s.yaw;
+  if (player.flatMode) { player.flatYaw = 0; player.flatPitch = bar ? -0.04 : -0.22; }      // (behind the bar: level, out over the room and its crowd)
   player.resetHandHistory && player.resetHandHistory();
 }
 // a new game, for this player: off the end screen / pause menu, the mode started fresh, back at the start
@@ -834,7 +837,7 @@ function startFlat() {
 // the game starts once: pressing PLAY again, or going into VR after starting flat, must never restart it (an Imposter
 // game already dealt would drop the host back to the lobby, still being asked to ring the bell)
 let gameBegun = false;
-function startOnce() { if (gameBegun && director.running) return; gameBegun = true; const m = window.__pendingWarm && MODES[window.__pendingWarm] ? window.__pendingWarm : chosenMode(); window.__pendingWarm = null; if (needsWarm(m)) { enterWarm(m); return; } director.start(m); mpAfterStart(); rewarm(); }
+function startOnce() { if (gameBegun && director.running) return; gameBegun = true; const m = window.__pendingWarm && MODES[window.__pendingWarm] ? window.__pendingWarm : chosenMode(); window.__pendingWarm = null; if (needsWarm(m)) { enterWarm(m); return; } director.start(m); mpAfterStart(); rewarm(); if (director.mode === 'runpub') respawnPlayer(); }
 // THE WARM-UP (multiplayer): everyone arrives in the map first and can walk about (free roam: no clock, no attacks, no
 // boss yet) until the host presses START on their screen; then the game begins for everyone together. Imposter and Prop
 // Hunt have their own START already, and free roam needs none. The host tells late arrivals with 'warm'.
@@ -1802,7 +1805,8 @@ net.char = net.char || (window.ronnieMP && window.ronnieMP.char().id) || 'ronnie
   const roomDoor = (m) => { const R = window.ronnieMP || {}; if (!net.host || !R.role || !window.__roomOpts) return true;
     if ((R.locked && !m.back) || net.players.size + 1 > Math.min(net.max || 12, roomNum('max'))) { net.send({ t: 'kick', to: m.id, why: R.locked && !m.back ? 'locked' : 'full' }); return false; }
     net.send({ t: 'ropts', to: m.id, o: { ...window.__roomOpts }, lock: R.locked ? 1 : 0 }); return true; };
-  net.on.join = (m) => { chip(); if (m.quiet) { net.send({ t: 'hi', to: m.id, name: net.name, char: net.char }); return; } if (!roomDoor(m)) return; if (net.host && !G.over) net.send({ t: 'setup', to: m.id, warm: warm ? 1 : 0, place: room.placeId, mode: (warm && warm.mode) || director.fullMode || director.mode || SEL.mode }); window.__rc && window.__rc.joined(m.id); words.show((m.name || 'A mate') + ' JOINED!', player.head.clone().addScaledVector(player.fwd, 1.2), '#ffd400', 0.12, 1.6); };
+  // (sentDefs cleared: someone new needs the looks of everyone already about, e.g. Run the Pub's crowd, sent again)
+  net.on.join = (m) => { chip(); mp.sentDefs.clear(); if (m.quiet) { net.send({ t: 'hi', to: m.id, name: net.name, char: net.char }); return; } if (!roomDoor(m)) return; if (net.host && !G.over) net.send({ t: 'setup', to: m.id, warm: warm ? 1 : 0, place: room.placeId, mode: (warm && warm.mode) || director.fullMode || director.mode || SEL.mode }); window.__rc && window.__rc.joined(m.id); words.show((m.name || 'A mate') + ' JOINED!', player.head.clone().addScaledVector(player.fwd, 1.2), '#ffd400', 0.12, 1.6); };
   // someone waiting in the room asking what's on (they missed the start, or came back to the lobby): the host tells them
   // (not once the game's over: they'd load into a finished game on their own. They keep asking, and come in to the next one)
   net.on.whatgame = (m, p) => { if (net.host && p && p.id && !G.over) net.send({ t: 'setup', to: p.id, place: room.placeId, mode: (warm && warm.mode) || director.fullMode || director.mode || SEL.mode, warm: warm ? 1 : 0 }); };
