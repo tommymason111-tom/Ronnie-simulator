@@ -8,6 +8,7 @@ import { batMesh } from './pingpong.js';
 import { HI } from './foodmodels.js';
 import { roomNum } from './roomopts.js';
 import { pintGeo, pintGeoLow } from './pint.js';
+import { loadSfx } from './audio.js';
 
 // ---------- geometry ----------
 function burgerGeo() {
@@ -739,6 +740,7 @@ export class ItemManager {
 
   spawn(type, pos, vel = null, v = null) {
     if (this.drinksOnly && FOODS[type] && !FOODS[type].drink && !FOODS[type].prop) type = 'beer';      // (Run the Pub: anything that would turn up is a drink)
+    loadSfx('bite_' + type, 'drink_' + type, 'open_' + type);      // (its own recorded bites or glugs: fetched the first time one of them turns up, audio.js)
     const pool = this.pool[type] || (this.pool[type] = []);
     const it = pool.pop() || new Item(type, v ?? 0);
     if (v !== null && v !== undefined) it.setVariant(v);

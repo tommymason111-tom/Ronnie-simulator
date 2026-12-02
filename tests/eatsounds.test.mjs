@@ -2,9 +2,14 @@
 // one chews, the last bite is swallowed; a can cracks open, glugs while you drink and ends in a gulp and an "ahh"; a
 // shake through a straw slurps. Each of those sounds renders offline through the speakers' compressor: not silent, not
 // clipping, short. WAV_DIR=<dir> also writes each one out as a .wav to listen to.
+// RECORDED SOUNDS (assets/sfx, tools/sfx.py, the sample player in audio.js): every manifest entry's files are there and
+// no two are the same file; each food's bite plays that food's own recording, never the same one twice running; a
+// drink opens and glugs as itself; each gun's shot and reload are its own; a recording that can't be fetched falls
+// back to the synthesised sound; and the game starts just the same with the recordings never arriving.
 import fs from 'fs';
 import path from 'path';
-import { launch, newPage, startGame, checker, sleep } from './lib/game.mjs';
+import crypto from 'crypto';
+import { launch, newPage, startGame, checker, sleep, ROOT } from './lib/game.mjs';
 
 const KINDS = { crunch: 'crunch', chew: 'chomp', munch: 'munch', squish: 'squish', drink: 'glug', slurp: 'slurp', can: 'psst', gulp: 'gulp', ahh: 'ahh' };
 
@@ -18,8 +23,19 @@ function wav(file, data, rate) {
 
 export default async function () {
   const C = checker('eatsounds'), b = await launch();
+  // ---- the recordings on disk match the manifest and the lines they were made from
+  const DIR = path.join(ROOT, 'assets/sfx'), man = JSON.parse(fs.readFileSync(path.join(DIR, 'manifest.json'), 'utf8')), lines = JSON.parse(fs.readFileSync(path.join(ROOT, 'tools/sfx_lines.json'), 'utf8'));
+  const listed = new Set(), sums = new Map();
+  for (const [id, e] of Object.entries(man)) for (let k = 1; k <= e.n; k++) { const f = `${id}_${k}.mp3`; listed.add(f);
+    if (!fs.existsSync(path.join(DIR, f))) { C.ok(false, `the manifest lists ${f}, which isn't there`); continue; }
+    const buf = fs.readFileSync(path.join(DIR, f)), h = crypto.createHash('md5').update(buf).digest('hex'); C.ok(buf.length > 1000, `${f} is only ${buf.length} bytes`);
+    C.ok(!sums.has(h), `${f} is the same file as ${sums.get(h)}`); sums.set(h, f); }
+  for (const f of fs.readdirSync(DIR)) if (f.endsWith('.mp3')) C.ok(listed.has(f), `${f} isn't in the manifest (python3 tools/sfx.py --manifest)`);
+  for (const l of lines) C.ok(man[l.id] && man[l.id].n === (l.variants || 1) && man[l.id].grp === l.grp, `${l.id}: tools/sfx_lines.json wants ${l.variants || 1} in "${l.grp}", the manifest has ${JSON.stringify(man[l.id])}`);
+  C.ok(Object.keys(man).length === lines.length, 'the manifest has sounds that aren\'t in tools/sfx_lines.json');
   try {
     const p = await newPage(b, { width: 390, height: 844, mobile: true });
+    await p.route('**/assets/sfx/bite_cookie_*', r => r.abort());      // (a recording that never arrives: the synthesised bite instead)
     await startGame(p, { place: 'pub', mode: 'roam' });
     await p.click('#play-flat').catch(() => {});
     // ---- the right sound for what's eaten
@@ -61,7 +77,56 @@ export default async function () {
       if (process.env.WAV_DIR) { fs.mkdirSync(process.env.WAV_DIR, { recursive: true }); wav(path.join(process.env.WAV_DIR, kind + '.wav'), f.data, 22050); }
     }
     console.log('  ' + Object.entries(KINDS).map(([k, n]) => `${k} ${r[n].dur.toFixed(2)}s pk ${r[n].pk.toFixed(2)}`).join(', '));
+    // ---- the recordings: each food bites as itself, a different recording each time
+    const rec = await p.evaluate(async (man) => {
+      const A = await import('./js/audio.js'), { FOODS } = await import('./js/config.js'), P = RS.player, wait = (ms) => new Promise(r => setTimeout(r, ms));
+      A.initAudio(); await A.audioCtx().resume(); const o = { state: A.audioCtx().state, foods: {}, late: [] };
+      const food = (t) => { const it = RS.items.spawn(t, P.head.clone().addScaledVector(P.fwd, 0.5)); it.spawnScale = 1; return it; };
+      const eats = Object.keys(FOODS).filter(t => !FOODS[t].prop && !FOODS[t].veg && !FOODS[t].poop && !FOODS[t].drink), its = {};
+      for (const t of [...eats, 'carrot', 'can', 'spirit']) its[t] = food(t);      // (seeing one is what fetches its recordings)
+      A.loadSfx('guns', 'toygun');
+      const need = Object.keys(man).filter(id => man[id].grp === 'food' ? id.replace(/^[a-z]+_/, '') in its : ['eat', 'guns', 'toygun'].includes(man[id].grp));
+      for (let i = 0; i < 400 && !need.every(A.sfxReady); i++) await wait(100);
+      o.unready = need.filter(id => !A.sfxReady(id));
+      for (const t of eats) { const it = its[t], r = o.foods[t] = { smp: [], syn: [] };
+        for (let i = 0; i < 2 && !it.dead && it.bitesLeft > 0; i++) { window.__smpLog = []; window.__sfxLog = []; RS.bite(it); r.smp.push(window.__smpLog[0] || ''); r.syn.push(window.__sfxLog[0] || ''); await wait(70); } }
+      await wait(400); window.__smpLog = []; RS.bite(its.carrot); o.carrot = window.__smpLog.slice(); await wait(450); o.carrotLate = window.__smpLog.slice();
+      window.__smpLog = []; const can = its.can; can.obj.position.copy(P.mouth); can.obj.quaternion.setFromAxisAngle(new RS.THREE.Vector3(1, 0, 0), 2.2); can.obj.updateMatrixWorld(true);
+      for (let i = 0; i < 60 && !can.empty; i++) { RS.drink(can, 0.1); await wait(20); } await wait(600); o.can = window.__smpLog.slice();
+      // each gun: its own shot, its own reload (a pump shotgun goes in shell by shell, then the pump)
+      const { GUNS } = await import('./js/sndkit.js'); o.guns = {};
+      for (const G of GUNS) { window.__smpLog = []; const a = A.sfx(G.sfx, null, 0.2); await wait(60); const b2 = A.sfx(G.sfx, null, 0.2); await wait(60); A.sfx('sd_rl_' + G.id, null, 0.2); A.sfx('sd_dry_' + G.id, null, 0.2); await wait(60);
+        o.guns[G.id] = { log: window.__smpLog.slice(), sfx: G.sfx, rtype: G.rtype, node: !!(a && b2 && a.stop) }; }
+      window.__smpLog = []; A.sfx('sd_shell', null, 0.2, 'sd_shell_beans'); A.sfx('sd_pump', null, 0.2, 'sd_pump_beans'); A.sfx('sd_bolt', null, 0.2, 'sd_bolt_sausage'); A.sfx('sd_step', null, 0.2, 'step_wood'); A.sfx('ph_shot', null, 0.2); o.bits = window.__smpLog.slice();
+      return o;
+    }, man);
+    C.ok(rec.state === 'running', `the sound never started in the test page: ${rec.state}`);
+    C.ok(!rec.unready.length, `recordings never loaded: ${rec.unready.slice(0, 6)}`);
+    for (const [t, r] of Object.entries(rec.foods)) {
+      if (t === 'cookie') { C.ok(r.smp[0] === '' && r.syn[0] === 'crunch', `a cookie whose recording is missing doesn't fall back to the synthesised crunch: ${JSON.stringify(r)}`); continue; }
+      C.ok(r.smp.length && r.smp.every(x => x.startsWith(`bite_${t}_`)), `${t}'s bite isn't its own recording: ${JSON.stringify(r)}`);
+      if (r.smp.length > 1 && man['bite_' + t] && man['bite_' + t].n > 1) C.ok(r.smp[0] !== r.smp[1], `${t}: the same recording twice running (${r.smp})`);
+    }
+    C.ok(rec.carrot[0] === 'bite_carrot_1' && rec.carrotLate.some(x => x.startsWith('bleurgh_')), `a carrot isn't its own bite then the gag: ${rec.carrot} / ${rec.carrotLate}`);
+    C.ok(rec.can[0] && rec.can[0].startsWith('open_can_') && rec.can.filter(x => x.startsWith('drink_can_')).length >= 3 && rec.can.some(x => x.startsWith('gulp_')) && rec.can.some(x => x.startsWith('ahh_')), `a can isn't its own crack, glugs, gulp and ahh: ${rec.can}`);
+    C.ok(rec.can.every((x, i) => i === 0 || x !== rec.can[i - 1]), `the same recording twice running while drinking: ${rec.can}`);
+    for (const [id, g] of Object.entries(rec.guns)) {
+      C.ok(g.node && g.log[0] && g.log[0].startsWith(g.sfx + '_') && g.log[1] && g.log[1].startsWith(g.sfx + '_') && g.log[0] !== g.log[1], `${id}'s shot isn't its own recording, a different one each time: ${g.log}`);
+      C.ok(g.log.some(x => x.startsWith(`sd_rl_${id}_`)), `${id} has no reload of its own: ${g.log}`);
+      C.ok(g.log.some(x => x.startsWith(`sd_dry_${id}_`)), `${id} has no dry fire of its own: ${g.log}`);
+    }
+    C.ok(['sd_shell_beans_', 'sd_pump_beans_', 'sd_bolt_sausage_', 'step_wood_'].every(k => rec.bits.some(x => x.startsWith(k))) && rec.bits.some(x => x.startsWith('ph_shot_')), `the shotgun's shells and pump, or the toy gun, aren't recordings: ${rec.bits}`);
+    console.log(`  ${Object.keys(man).length} recorded sounds, ${listed.size} files; ${Object.keys(rec.foods).length} foods and ${Object.keys(rec.guns).length} guns played as themselves`);
     C.ok(!p.errors.length, 'page errors: ' + [...new Set(p.errors)].slice(0, 3).join(' | '));
+    // ---- the recordings never arrive (a dead connection): the game still starts, and bites are the synthesised ones
+    const q = await newPage(b, { width: 390, height: 844, mobile: true });
+    await q.route('**/assets/sfx/**', () => {});      // (never answered)
+    const t0 = Date.now(); await startGame(q, { place: 'pub', mode: 'roam' });
+    const dead = await q.evaluate(async () => { const A = await import('./js/audio.js'); A.initAudio(); await A.audioCtx().resume(); window.__smpLog = []; window.__sfxLog = [];
+      const it = RS.items.spawn('crisps', RS.player.head.clone()); RS.bite(it); return { smp: window.__smpLog.slice(), syn: window.__sfxLog.slice() }; });
+    C.ok(!dead.smp.length && dead.syn[0] === 'crunch', `with no recordings a bite isn't the synthesised one: ${JSON.stringify(dead)}`);
+    console.log(`  no recordings: ready and playing in ${((Date.now() - t0) / 1000).toFixed(1)}s`);
+    C.ok(!q.errors.length, 'page errors (no recordings): ' + [...new Set(q.errors)].slice(0, 3).join(' | '));
   } finally { await b.close(); }
   return C.fails;
 }

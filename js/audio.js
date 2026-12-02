@@ -59,6 +59,7 @@ export function initAudio() {
   if (ctx.state === 'suspended') ctx.resume();
   unlockIOS();
   startAmbience();
+  smpPump(true);
 }
 // iPhone/iPad: Web Audio is muted by the silent switch unless an <audio> element
 // is playing, so play a tiny silent loop alongside it.
@@ -785,16 +786,48 @@ function chew(d, t, { bite = 0, n = 2, gap = 0.15, wet = 0.5, low = 0, bread = 0
 }
 let _comboN = 0, _comboT = -9;      // (the combo run: how far up it's climbed, and when the last one was)
 
-export function sfx(name, pos = null, vol = 1) {
+// ---- RECORDED SOUNDS (assets/sfx/<id>_<n>.mp3, made by tools/sfx.py and listed in assets/sfx/manifest.json): a sound
+// that has recordings plays one of them (a different one from last time) in place of the synthesised sound; until
+// they're fetched and decoded, or if they're missing, the synthesised one plays. Nothing waits for them. A mode asks
+// for what it needs with loadSfx (a group's name or a sound's id), so a phone only downloads those
+// shortcut: recordings are never dropped again once decoded (mono, ~180 KB a second); unload by group if a session's
+// total ever gets near 60 MB
+// (SMP_GAIN: a recording peaks near full scale; this sits it level with the synthesised sounds. A line's own `gain` in
+// tools/sfx_lines.json goes on top: gunshots, the bomb)
+const SMP = {}, smpWant = new Set(['eat']), smpQ = [], SMP_GAIN = 0.5; let smpMan = null, smpBusy = 0;
+export function loadSfx(...names) { let fresh = false; for (const n of names) if (!smpWant.has(n)) { smpWant.add(n); fresh = true; } if (fresh) smpPump(true); }
+export const sfxReady = (id) => !!(SMP[id] && SMP[id].left === 0);      // (the tests: every recording of it is in, or failed)
+function smpPump(scan) {
+  if (smpMan === null) { smpMan = false; fetch('./assets/sfx/manifest.json').then(r => r.ok ? r.json() : {}).catch(() => ({})).then(m => { smpMan = m; smpPump(true); }); }
+  if (!smpMan || !ctx) return;
+  if (scan) for (const id in smpMan) { const e = smpMan[id]; if (SMP[id] || !(smpWant.has(id) || smpWant.has(e.grp))) continue;
+    SMP[id] = { g: e.g || 1, grp: e.grp, bufs: [], last: -1, left: e.n }; for (let k = 0; k < e.n; k++) smpQ.push([id, k]); }
+  while (smpBusy < 3 && smpQ.length) { const [id, k] = smpQ.shift(); smpBusy++;
+    fetch(`./assets/sfx/${id}_${k + 1}.mp3`).then(r => r.ok ? r.arrayBuffer() : Promise.reject()).then(decodeClip).then(b => { if (b) SMP[id].bufs[k] = b; }).catch(() => {})
+      .then(() => { SMP[id].left--; smpBusy--; smpPump(); }); }
+}
+// which recording this time: any that's in, but not the one played last
+function smpPick(S) { let n = 0, pick = -1; for (let i = 0; i < S.bufs.length; i++) if (S.bufs[i] && i !== S.last && Math.random() * ++n < 1) pick = i; return pick < 0 ? (S.bufs[S.last] ? S.last : -1) : (S.last = pick); }
+
+// `id`: the exact thing making the sound (a food's bite, a gun's shell), when one name covers several: its recording
+// is played if there is one, the name's own sound if not. Returns the recording's source node when one's playing
+export function sfx(name, pos = null, vol = 1, id = null) {
   if (!SOUNDS[name]) name = ALIAS[name] || name;
   if (window.__sfxLog) window.__sfxLog.push(name);      // (tests: what was played, even with no sound on)
   try { hapticFor(name, pos); } catch (e) {}      // (a buzz too, if it's yours: haptics.js)
   if (!ctx || ctx.state !== 'running') return;
   if (hush && pos) return;      // (the world's gone quiet: a cut scene's on)
-  if (!SOUNDS[name]) return;
+  const key = SMP[id] ? id : name, S = SMP[key], k = S ? smpPick(S) : -1;
+  if (k < 0 && !SOUNDS[name]) return;
   // (a busy moment can fire dozens at once: the same sound more than 6 times in a quarter second is just noise)
   const now = ctx.currentTime, h = (_recent[name] = (_recent[name] || []).filter(x => now - x < 0.25)); if (h.length >= 6) return; h.push(now);
   const t = now + 0.005, o = out(pos, vol); _endT = t; _pv = (NOVARY.has(name) ? 1 : 0.92 + Math.random() * 0.16) * rushK;
+  if (k >= 0) {      // (eating gets deeper as Ronnie grows, like the synthesised bites, but only half as far: it's a real mouth)
+    const src = ctx.createBufferSource(), rate = _pv * (S.grp === 'food' || S.grp === 'eat' ? Math.sqrt(pitchScale) : 1); _pv = 1;
+    src.buffer = S.bufs[k]; src.playbackRate.value = rate; o.gain.value = vol * S.g * SMP_GAIN; src.connect(o); src.start(t);
+    _endT = t + src.buffer.duration / rate; release(o); if (window.__smpLog) window.__smpLog.push(`${key}_${k + 1}`);
+    return src;
+  }
   try { SOUNDS[name](o, t); } finally { _pv = 1; release(o); }
 }
 const _recent = {};
