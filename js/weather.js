@@ -745,7 +745,7 @@ export function setupWeather({ renderer, scene, room, camera, place }) {
 #pause .wx-now { font: 700 13px Arial, sans-serif; color: #c9d3ff; margin: 2px 0 4px; }
 #pause .wx-note { font: 700 12px Arial, sans-serif; color: #ffb3d4; margin-top: 8px; }`;
     document.head.appendChild(st);
-    const btn = document.createElement('button'); btn.className = 'alt'; btn.id = 'pause-wx'; btn.textContent = '🌦️ WEATHER & TIME';
+    const btn = document.createElement('button'); btn.className = 'alt'; btn.id = 'pause-wx'; btn.textContent = 'WEATHER & TIME'; btn.dataset.ic = 'weather';
     const grid = box0.querySelector('.pgrid'); btn.classList.add('tile'); if (grid) grid.insertBefore(btn, document.getElementById('pause-settings')); else box0.appendChild(btn);      // (a tile in the pause menu's grid)
     const box = document.createElement('div'); box.className = 'box wxbox'; box.id = 'pause-wxbox';
     box.innerHTML = `<h2>🌦️ WEATHER</h2><p class="wx-now" id="wx-now"></p><h4>THE WEATHER</h4><div class="wx-grid" id="wx-w"></div><h4>THE TIME</h4><div class="wx-grid" id="wx-t"></div><p class="wx-note" id="wx-note"></p><button class="resume" id="wx-back">⬅ BACK</button>`;
