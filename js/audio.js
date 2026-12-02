@@ -1050,6 +1050,41 @@ export function playTune(kind, seconds) {
   sched();
 }
 
+// ---- the title screen's tune: an original little pub knees-up (honky-tonk piano, oom-pah tuba, a brushed snare), 12 bars
+// at 120bpm = a 24s loop, quiet, on the music slider. menu.js starts it after the first tap and stops it off the title
+// semitones from C4 for each bar's chord (C C F C | G F C G | Am F G C) and the tune, [semitone, beats] a note (null: rest)
+const T_CH = [0, 0, 5, 0, 7, 5, 0, 7, 9, 5, 7, 0];
+const T_TUNE = [[[7, 1], [4, .5], [7, .5], [12, 1], [7, 1]], [[9, .5], [7, .5], [4, 1], [0, 2]], [[5, 1], [9, .5], [12, .5], [9, 1], [5, 1]], [[4, 1], [7, 1], [4, 2]],
+  [[2, 1], [7, .5], [11, .5], [14, 1], [11, 1]], [[9, 1], [12, .5], [9, .5], [5, 2]], [[7, 1], [4, .5], [7, .5], [12, 1], [16, 1]], [[14, 1.5], [12, .5], [11, 2]],
+  [[9, 1], [12, .5], [9, .5], [16, 1], [12, 1]], [[9, 1], [5, 1], [9, 1], [12, 1]], [[11, .5], [12, .5], [14, 1], [7, 1], [11, 1]], [[12, 1.5], [7, .5], [12, 1], [null, 1]]];
+let titleTimer = null, titleOut = null, titleWant = false;
+export function titleMusic(on) {
+  titleWant = !!on;
+  if (!on) { clearTimeout(titleTimer); titleTimer = null; if (titleOut && ctx) { const g = titleOut; g.gain.setTargetAtTime(0, ctx.currentTime, 0.2); setTimeout(() => g.disconnect(), 1500); } titleOut = null; return; }
+  if (titleTimer || !ctx || !BUS.music) return;
+  if (ctx.state !== 'running') { ctx.resume().then(() => { if (titleWant) titleMusic(true); }).catch(() => {}); return; }
+  const g = titleOut = ctx.createGain(); g.gain.setValueAtTime(0, ctx.currentTime); g.gain.linearRampToValueAtTime(0.3, ctx.currentTime + 2); g.connect(BUS.music);
+  const hz = (s) => 261.63 * Math.pow(2, s / 12), B = 0.5;      // (a beat: half a second)
+  let t = ctx.currentTime + 0.1, beat = 0;
+  const sched = () => {
+    if (t < ctx.currentTime) t = ctx.currentTime + 0.05;      // (back from a hidden tab: carry on, don't play the missed bit all at once)
+    while (t < ctx.currentTime + 0.8) {
+      const bar = Math.floor(beat / 4) % 12, bb = beat % 4, root = T_CH[bar], minor = bar === 8;
+      // oom (tuba: the root, then the fifth) on 1 and 3, pah (a piano chord) on 2 and 4, a soft brush every half beat
+      if (bb % 2 === 0) tone(g, t, 'triangle', hz(root - 24 + (bb === 2 ? 7 : 0)), hz(root - 24 + (bb === 2 ? 7 : 0)) * 0.98, B * 0.55, 0.22, 0.01);
+      else for (const iv of [0, minor ? 3 : 4, 7]) tone(g, t, 'triangle', hz(root + iv - 12), hz(root + iv - 12), B * 0.3, 0.035, 0.004);
+      noise(g, t, 0.05, 'highpass', 6000, 0.7, bb % 2 ? 0.05 : 0.025, 0.003); noise(g, t + B / 2, 0.03, 'highpass', 7000, 0.7, 0.018, 0.002);
+      // the tune: two slightly out-of-tune pianos (that's the honky-tonk) for the notes starting in this beat
+      let at = 0; for (const [s, len] of T_TUNE[bar]) { if (at >= bb && at < bb + 1 && s !== null) { const f = hz(s + 12), tt = t + (at - bb) * B, d = Math.max(0.12, len * B * 0.8);
+        tone(g, tt, 'triangle', f, f, d, 0.07, 0.005); tone(g, tt, 'triangle', f * 1.006, f * 1.006, d * 0.7, 0.04, 0.005); tone(g, tt, 'sine', f * 2, f * 2, 0.08, 0.02, 0.002); } at += len; }
+      t += B; beat++;
+    }
+    titleTimer = setTimeout(sched, 300);
+  };
+  sched();
+}
+export const titlePlaying = () => !!titleTimer;      // (the tests)
+
 // ---- real voice clips (ElevenLabs lines, see voices.js): decoded, then played from where the speaker stands, one
 // line at a time per speaker (`key`)
 const VPLAY = new Map();
