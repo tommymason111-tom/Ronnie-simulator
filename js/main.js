@@ -52,6 +52,7 @@ import './tutorial.js';      // (THE COACH: the in-play tutorial, the first time
 import { createReadyCheck } from './readycheck.js';      // (READY CHECK before a room's new game)      // (PROP HUNT)
 import { TVs } from './tv.js';
 import { SquadMember as SquadMemberMP, SQUAD as SQUAD_MP } from './squad.js';
+import { EatOffHud } from './eatoffhud.js';      // (THE EAT-OFF's countdown and counters, in place of the top-left box)
 import * as quality from './quality.js';      // (QUALITY TIERS: the device's tier, the settings' QUALITY, the frame-rate watch)
 import { setupWeather } from './weather.js';      // (weather and the time of day; importing it also readies every shader for it)
 
@@ -809,10 +810,18 @@ function hudExtras() {
   if (m === 'sweep' && d.sweep) return { box: { col: '#ffd400', label: '🛒 IN YOUR TROLLEY', big: kcal(d.sweep.total), unit: 'kcal', sub: `${d.sweep.items} ITEM${d.sweep.items === 1 ? '' : 'S'}`, bar: { k: t / (MODES.sweep.time || 90), col: low ? '#ff5252' : '#39ff14', text: clock + ' LEFT' } } };
   if (m === 'everyone') { if (!player.flatMode) { const ac = d.attackClock(); return { chips: [{ t: '⚠ ' + ac, c: /PROGRESS|ANY SECOND/.test(ac) ? '#ff5252' : '#ffd400', pulse: /PROGRESS/.test(ac) }] }; } return { chips: [{ t: `🍔 ${G.eaten} EATEN`, c: '#ffd400' }, { t: `👋 ${G.swats} SWATS`, c: '#9fd8ff' }] }; }      // (a phone or computer has the red NEXT ATTACK bar at the top; a headset's wrist shows it here)
   if (m === 'date' && d.date) { const c = Math.min(3, d.date.catches || 0); return { chips: [T(), { t: '💔'.repeat(c) + '🤍'.repeat(3 - c), c: '#fff' }, d.date.look ? { t: '👀 LOOKING!', c: '#ff5252', pulse: true } : { t: '😋 EAT NOW!', c: '#39ff14' }] }; }
-  if (/^chonkoff/.test(m)) return { chips: [T(), { t: `🍔 ${G.eaten} EATEN`, c: '#ffd400' }] };
+  if (/^chonkoff/.test(m)) { const vs = eatOffVs();      // (a phone or computer has the eat-off's own HUD instead (eatoffhud.js): this is the headset's wrist)
+    return { box: { col: t <= 10 ? '#ff3b3b' : t <= 30 ? '#ffb020' : '#39ff14', label: `⏱ EAT-OFF · ${stageNameOf(G.stage).toUpperCase()}`, big: String(Math.ceil(t)), unit: 'SECONDS', bar: { k: t / (MODES[m].time || 60), col: t <= 10 ? '#ff3b3b' : t <= 30 ? '#ffb020' : '#39ff14' },
+      chips: [{ t: `🍔 ${G.eaten}`, c: '#ffd400' }, { t: `🔥 ${kcal((d.stats && d.stats.kcal) || 0)} kcal`, c: '#ff7a2f' }, ...(vs ? [{ t: `${vs.me >= vs.them ? '👑 ' : ''}YOU ${vs.me} · ${vs.them}`, c: vs.me >= vs.them ? '#39ff14' : '#ff6b6b' }] : [])] } }; }
   if (m === 'roam') return { chips: [{ t: `🍔 ${G.eaten} EATEN`, c: '#ffd400' }] };      // (free roam: nothing to count down; the mode's name over the box says the rest)
   return null;
 }
+// THE EAT-OFF: the score to beat while you eat (PLAYER 1's, for player two; the leader's, in a ranked room), or null
+function eatOffVs() { const d = director, me = Math.round((d.stats && d.stats.chonk) || 0);
+  if (d.mode === 'chonkoff2' && d.player2 && d.player2.stage === 2) return { me, them: d.player2.p1 || 0, name: 'PLAYER 1' };
+  if (d.mode === 'chonkoffr' && d.rkLive && d.rkLive.size) { let b = null; for (const r of d.rkLive.values()) if (!b || r.s > b.s) b = r; return { me, them: b.s, name: b.n.toUpperCase() }; }
+  return null; }
+const eoHud = new EatOffHud();
 function hostNewGame(id) { if (window.__rc && net.connected && net.host && net.players.size) { setPaused(false); window.__rc.begin(id); return; } startForAll(id); }
 function startForAll(id) { warm = null; newGame(id); if (net.connected && net.host) net.send({ t: 'restart', mode: id }); warmUI.draw(); }
 function startFlat() {
@@ -979,7 +988,7 @@ function resetRonnie() {
 const director = new Director({
   scene, room, physics, player, items, words, G, tommy, cast, onThrow, addChonk, resetRonnie, fx: attackFx, crumbs,
   showBanner: (a, b) => showBanner(a, b),
-  onGameOver: (lines) => gameOver(lines),
+  onGameOver: (lines) => gameOver(lines), placeReceipt: () => placeReceipt(),
   // IMPOSTER (multiplayer): the whole game lives in imposter.js
   makeImposter: (n) => new Imposter({ scene, room, player, net, mp, words, renderer, camera, items, tommy, selfBody: () => selfBody, showBanner: (a, b) => showBanner(a, b),
     restart: () => hostNewGame(director.fullMode), leave: () => leaveGame() }, n),
@@ -1114,6 +1123,13 @@ body.flat.mpon #chat-log { display: flex; }
         else put(chip, Math.round(innerWidth - Math.max(10, safeR()) - cr0.width), Math.round(rightBottom));
         let cr = drop(chip); if (cr) { placed.push(cr); if (upright && m) rightBottom = Math.max(rightBottom, cr.bottom + gap); if (upright && !m) chipLeftB = cr.bottom + gap; if (pop && R(pop)) put(pop, Math.max(6, Math.min(cr.left, innerWidth - R(pop).width - 6)), cr.bottom + 4); } }
       else if (chip) { unput(chip); if (pop) unput(pop); } }
+    // THE EAT-OFF's clock and counters (eatoffhud.js): top centre; beside anything it would sit on (the room chip on a
+    // phone on its side), else under it. The middle's lanes then go below it
+    { const eo = $('eo-hud'); let er = R(eo);
+      if (er) { const w = er.width, x0 = Math.max(10, safeL()), xMax = rightLeft - gap - w; let x = Math.round(Math.min(Math.max(innerWidth / 2 - w / 2, x0), Math.max(x0, xMax)));
+        put(eo, x, Math.round(Math.max(8, safeT()))); er = R(eo); const hit = placed.find(p => over(er, p));
+        if (hit && hit.left - gap - w >= x0) { put(eo, Math.round(hit.left - gap - w), Math.round(Math.max(8, safeT()))); er = R(eo); }
+        if (placed.find(p => over(er, p))) er = drop(eo); if (er) placed.push(er); } }
     // the Boss Fight's health bar: along the top, under the corner's buttons on a phone (they're a row now: it gets the width)
     const bh = $('boss-hud'); let bhr = null;
     if (bh) { if (bh.dataset.top0 === undefined) bh.dataset.top0 = bh.style.top || ''; bh.style.top = bh.dataset.top0; bhr = R(bh);
@@ -1679,8 +1695,11 @@ function frame(simDt) {
   if (!!warm !== !!globalThis.RS_HUSH) { globalThis.RS_HUSH = !!warm; if (!warm && player.wrist && player.flatMode) player.wrist.visible = true; }
   if (warm && player.wrist && player.flatMode && player.wrist.visible) player.wrist.visible = false;
   // (the Boss Fight has its own big health bar: the top-left box would only say the same again, so it's not shown)
-  if (player.wrist && player.flatMode && !G.over) { const hide = !!(director.boss || director.prophunt);
+  if (player.wrist && player.flatMode && !G.over) { const hide = !!(director.boss || director.prophunt || (/^chonkoff/.test(director.mode) && !warm));      // (THE EAT-OFF: its own clock and counters instead, eatoffhud.js)
     if (hide) { if (player.wrist.visible) { player.wrist.visible = false; G.meterHid = true; } } else if (G.meterHid) { player.wrist.visible = true; G.meterHid = false; } }
+  { const d = director, eo = /^chonkoff/.test(d.mode) && player.flatMode && !renderer.xr.isPresenting && !warm,      /* (developer mode's test rooms too: the owner tries it there) */ vs = eo ? eatOffVs() : null, tier = G.combo >= 2 && time - G.comboAt < COMBO_GAP ? comboTier(G.combo) : null;
+    eoHud.update(dt, { on: eo, running: d.running && d.timeLeft > 0, t: d.timeLeft || 0, total: (MODES[d.mode] && MODES[d.mode].time) || 60, eaten: G.eaten, kcal: (d.stats && d.stats.kcal) || 0, type: d.lastAte, combo: tier ? G.combo : 0, comboCol: tier && tier[1],
+      stage: `${d.mode === 'chonkoff2' && d.player2 ? 'PLAYER ' + d.player2.stage + ' · ' : ''}SIZE ${G.stage + 1} · ${stageNameOf(G.stage).toUpperCase()}`, me: vs && vs.me, them: vs ? vs.them : null, themName: vs && vs.name }); }
   if (G.wristDirty && G.wristT <= 0) {
     G.wristDirty = false; G.wristT = 0.1;
     const max = G.stage === STAGES.length - 1;
