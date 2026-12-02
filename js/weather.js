@@ -588,7 +588,8 @@ export function setupWeather({ renderer, scene, room, camera, place }) {
     if (acc.thunderAt > 0 && S.t >= acc.thunderAt) { acc.thunderAt = -1; try { thunder(acc.thunderD, acc.inside, 1); } catch (e) {} }
 
     // where the sun and moon are
-    skyDir(S.tod, 5, PL.south || [0, 1], sunDir); skyDir((S.tod + 0.5) % 1, 12, PL.south || [0, 1], moonDir);
+    const tod = S.hold ?? S.tod;      // (hold: a cutscene's own time of day, here only: Imposter's throw-out is always at night)
+    skyDir(tod, 5, PL.south || [0, 1], sunDir); skyDir((tod + 0.5) % 1, 12, PL.south || [0, 1], moonDir);
     const el = sunDir.y, day = smooth(-0.1, 0.2, el), twi = smooth(-0.26, 0.04, el), golden = smooth(0.34, 0.03, el) * smooth(-0.12, 0.0, el), night = 1 - twi;
     const cloud = P.cloud, dark = P.dark, fogK = clamp01(P.fog + P.rain * 0.12 + P.snow * 0.2), moonUp = smooth(-0.02, 0.15, moonDir.y);
     const clearSky = 1 - cloud * 0.92;
@@ -773,7 +774,7 @@ export function setupWeather({ renderer, scene, room, camera, place }) {
 
   const api = { WEATHERS, TIMES, update, attachNet, setWeather, setTime, snap, state: S, params: P, acc, map, U, sky: skyMesh, parts,
     set(w, t, opts = {}) { if (w) { S.want = w; if (WEATHERS[w]) S.type = w; } if (t != null) { if (typeof t === 'number') { S.time = 'fixed'; S.tod = ((t % 1) + 1) % 1; } else if (TIMES[t]) S.time = t; } if (opts.snap !== false) snap(); drawUI(); },
-    clock: clockText, get type() { return S.type; }, get tod() { return S.tod; } };
+    clock: clockText, get type() { return S.type; }, get tod() { return S.tod; }, hold(t) { S.hold = t; } };
   window.__weather = api;
   return api;
 }

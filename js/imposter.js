@@ -22,6 +22,7 @@ import { REST } from './levels/oysterRestaurant.js';
 import { CARPARK } from './levels/carpark.js';
 import { roomNum } from './roomopts.js';
 import { ImpReplay } from './impreplay.js';
+import { EjectFilm, FILM_T } from './impeject.js';
 
 // (the host's room options set some of these at the start of each game: roomopts.js)
 export function impOpts() { IMP.KILL_CD = roomNum('kcd'); IMP.TASKS_EACH = roomNum('jobs'); IMP.MEET_T = roomNum('meet'); IMP.EMERGS = roomNum('emerg'); IMP.EJECTS = !!roomNum('ejects'); }
@@ -238,7 +239,7 @@ export class Imposter {
     const skip = tally.get('skip') || 0, ej = top && !tie && best > skip ? top : null, wasImp = !!(ej && this.players.get(ej).realImp);
     const impsLeft = [...this.players.values()].filter(p => p.realImp && p.alive && p.id !== ej && !p.left).length;
     this.send('imRes', { votes: [...H.votes.entries()], ej, wasImp, tie: !ej && (tie || (best > 0 && best === skip)), impsLeft });
-    H.votes = null; H.resumeT = 7.5;
+    H.votes = null; H.resumeT = 2.6 + FILM_T + 0.5;      // (the result, then the film: impeject.js)
   }
   hostCheck() {
     if (this.phase === 'over' || !this.H) return;
@@ -503,7 +504,9 @@ export class Imposter {
   // every player's character in the right state: alive (normal), a body (flat on the floor), a ghost (gone, unless
   // you're a ghost too), down a trapdoor (gone)
   syncPuppets() {
-    const meDead = !(this.mine() && this.mine().alive);
+    const meDead = !(this.mine() && this.mine().alive), noTag = this.phase !== 'waiting';
+    // no name tags over anyone while it's on (the owner's call: you go by their faces); back in the lobby
+    for (const np of this.net.players.values()) if (np.avatar) np.avatar.noTag = noTag;
     for (const p of this.players.values()) {
       const av = this.avatar(p.id); if (!av) continue;
       const body = this.bodies.find(b => b.id === p.id && !b.cleared);
@@ -517,7 +520,7 @@ export class Imposter {
     // ghosts see ghosts
     for (const p of this.players.values()) {
       const gp = this.ghostPups && this.ghostPups.get(p.id), want = meDead && !p.alive && p.id !== this.me && !(gp && gp.c && gp.c.rag && gp.c.rag.mesh); let s = this.ghostTags.get(p.id);      // (the 👻 floats there until their ghost is ready)
-      if (want && !s) { const cv = document.createElement('canvas'); cv.width = 256; cv.height = 256; const x = cv.getContext('2d'); x.font = '150px serif'; x.textAlign = 'center'; x.textBaseline = 'middle'; x.globalAlpha = 0.8; x.fillText('👻', 128, 110); x.globalAlpha = 1; txt(x, p.name.toUpperCase(), 128, 220, 34, '#cfe0ff');
+      if (want && !s) { const cv = document.createElement('canvas'); cv.width = 256; cv.height = 256; const x = cv.getContext('2d'); x.font = '150px serif'; x.textAlign = 'center'; x.textBaseline = 'middle'; x.globalAlpha = 0.8; x.fillText('👻', 128, 110); x.globalAlpha = 1;      // (no name: no names over anyone in Imposter)
         const t = new THREE.CanvasTexture(cv); t.colorSpace = THREE.SRGBColorSpace; s = new THREE.Sprite(new THREE.SpriteMaterial({ map: t, transparent: true, opacity: 0.75, depthWrite: false })); s.scale.setScalar(0.6); this.grp.add(s); this.ghostTags.set(p.id, s); }
       if (s) s.visible = want;
     }
@@ -698,26 +701,13 @@ body.imposter.flat #imp-tasks { display: block; } #imp-tasks.imp { border-color:
   showResult(m) {
     const M = this.meeting; if (!M) return; M.res = m; this.phase = 'eject';
     if (!this.panel.open) this.panel.show(this.voteScreen(), { canClose: false });
-    setTimeout(() => { if (this.phase !== 'eject') return; this.panel.show(this.ejectScreen(m), { canClose: false }); sfx(m.ej ? 'eject' : 'aww', null, 0.8); }, 2600);
-    if (m.ej) { const p = this.players.get(m.ej); if (p) { p.alive = false; p.realImp = m.wasImp; if (m.ej === this.me) setTimeout(() => this.iDied(null, 'ejected'), 7000); } }
-  }
-  // thrown out of the pub: the night street outside, them flying out of the door, spinning off into the distance
-  ejectScreen(m) {
-    const p = m.ej && this.players.get(m.ej), t0 = now(), name = p ? p.name.toUpperCase() : '';
-    const l1 = p ? `${name} WAS THROWN OUT OF THE PUB.` : m.tie ? 'IT\'S A TIE. NOBODY WAS THROWN OUT.' : 'NOBODY WAS THROWN OUT. (SKIPPED)';
-    const l2 = p ? (!IMP.EJECTS ? `${name} WAS EJECTED.` : m.wasImp ? `${name} WAS THE IMPOSTER.` : `${name} WAS NOT THE IMPOSTER.`) : '', l3 = IMP.EJECTS ? `${m.impsLeft} IMPOSTER${m.impsLeft === 1 ? '' : 'S'} REMAIN${m.impsLeft === 1 ? 'S' : ''}` : 'NOBODY KNOWS IF THEY WERE...';      // (the room's SAY WHO WAS THE IMPOSTER: OFF keeps it secret)
-    return { draw: (g) => { const t = now() - t0;
-      const sky = g.createLinearGradient(0, 0, 0, 512); sky.addColorStop(0, '#05071a'); sky.addColorStop(1, '#1a1440'); g.fillStyle = sky; rr(g, 4, 4, 504, 504, 30); g.fill();
-      for (let i = 0; i < 60; i++) { g.fillStyle = `rgba(255,255,255,${0.3 + (i % 5) * 0.12})`; g.fillRect((i * 97 + t * 30 * (1 + i % 3)) % 512, (i * 53) % 300, 2, 2); }
-      g.fillStyle = '#3a2214'; g.fillRect(0, 300, 120, 212); g.fillStyle = '#ffcf6a'; g.fillRect(30, 340, 70, 130); txt(g, 'THE OYSTERFLEET', 60, 320, 13, '#d4af37', 'center', 110);
-      g.fillStyle = '#222'; g.fillRect(0, 470, 512, 42);
-      if (p) { const k = Math.min(1, t / 3.2), x = 70 + k * 520, y = 400 - Math.sin(k * Math.PI) * 220, im = portrait(p.char);
-        g.save(); g.translate(x, y); g.rotate(t * 7); g.beginPath(); g.arc(0, 0, 46, 0, 7); g.clip(); if (im.complete && im.naturalWidth) g.drawImage(im, -46, -46, 92, 92); else { g.fillStyle = '#5b6cff'; g.fillRect(-46, -46, 92, 92); } g.restore(); }
-      const typed = (s, at) => s.slice(0, Math.max(0, Math.floor((t - at) * 22)));
-      txt(g, typed(l1, 0.6), 256, 110, 24, '#fff'); if (l2) txt(g, typed(l2, 2.4), 256, 160, 24, !IMP.EJECTS ? '#ffffff' : m.wasImp ? '#ff5252' : '#4fc3ff'); txt(g, typed(l3, 3.6), 256, 210, 20, '#ffd400');
-    } };
+    // thrown out of the pub: a film everyone watches together (impeject.js), its cast made now while the votes show
+    if (this.film) this.film.stop(); let film = null; try { film = this.film = new EjectFilm(this, m, { reveal: IMP.EJECTS }); } catch (e) { console.warn('eject film', e); }
+    setTimeout(() => { if (this.phase !== 'eject' || this.film !== film || !film) return; try { film.start(); } catch (e) { console.warn('eject film', e); film.stop(); } }, 2600);
+    if (m.ej) { const p = this.players.get(m.ej); if (p) { p.alive = false; p.realImp = m.wasImp; if (m.ej === this.me) setTimeout(() => this.iDied(null, 'ejected'), (2.6 + FILM_T) * 1000); } }
   }
   endMeeting() {
+    if (this.film) this.film.stop();
     this.panel.close(true); this.meeting = null; this.phase = 'play'; document.body.classList.remove('imp-meeting');
     for (const b of this.bodies) { b.cleared = true; this.dropBody(b); } this.syncPuppets();
     this.killCD = IMP.KILL_CD; this.emergCD = IMP.EMERG_CD; this.sabCD = Math.max(this.sabCD, 10);
@@ -739,6 +729,7 @@ body.imposter.flat #imp-tasks { display: block; } #imp-tasks.imp { border-color:
     function f2(r, k) { if (r.__expo0 === undefined) r.__expo0 = r.toneMappingExposure; r.toneMappingExposure = r.__expo0 * k; }
   }
   win(m) {
+    if (this.film) this.film.stop();
     this.phase = 'over'; this.panel.close(true); this.setVent(null); this.sabEl.classList.remove('on'); this.alertEl.classList.remove('on'); this.phase = 'over'; this.setFog();
     // first the game's best moment, played back (impreplay.js); then the result
     if (!this.replayDone && this.replay) { this.replayDone = true; if (this.replay.play(() => this.win(m))) return; }
@@ -871,6 +862,7 @@ body.imposter.flat #imp-tasks { display: block; } #imp-tasks.imp { border-color:
   update(dt) {
     const g = this.g, P = g.player, xr = g.renderer.xr.isPresenting;
     if (this.replay) { if (this.phase === 'play') this.replay.record(dt); this.replay.update(dt); }
+    if (this.film) this.film.update(dt);
     if (this.needSpawn > 0 && --this.needSpawn === 0) this.respawnRing();          // (a frame in: everyone starts round the bell)
     if (this.host) this.hostUpdate(dt);
     if ((this.foodT = (this.foodT || 0) - dt) <= 0) { this.foodT = 1; this.clearFood(); }
@@ -1005,7 +997,7 @@ body.imposter.flat #imp-tasks { display: block; } #imp-tasks.imp { border-color:
     const G = this.ghostPups || (this.ghostPups = new Map());
     for (const p of this.players.values()) {
       const want = meDead && !p.alive && !p.left && p.id !== this.me, np = this.net.players.get(p.id); let gp = G.get(p.id);
-      if (want && !gp && np && np.pose && this.net.makeAvatar) { gp = this.net.makeAvatar(np); if (!gp) continue; G.set(p.id, gp);
+      if (want && !gp && np && np.pose && this.net.makeAvatar) { gp = this.net.makeAvatar(np); if (!gp) continue; G.set(p.id, gp); gp.noTag = true;
         for (const pt of gp.c.rag.list) pt.body.collisionResponse = false; }      // (nothing bumps into a ghost)
       if (!want && gp) { gp.dispose(); G.delete(p.id); continue; }
       if (!gp) continue;
@@ -1042,6 +1034,7 @@ body.imposter.flat #imp-tasks { display: block; } #imp-tasks.imp { border-color:
     } catch (e) { console.warn('ghost warm-up', e); }
   }
   dispose() {
+    if (this.film) this.film.stop();
     document.body.classList.remove('imp-meeting');
     for (const gp of (this.ghostPups || new Map()).values()) gp.dispose(); this.ghostPups = null; if (this.ghostEl) { this.ghostEl.remove(); this.ghostEl = null; } this.g.player.ghost = false; this.g.player.camLift = 0;
     this.dim(false); if (this.camsGame) { this.camsGame.dispose(); this.camsGame = null; }
@@ -1052,5 +1045,6 @@ body.imposter.flat #imp-tasks { display: block; } #imp-tasks.imp { border-color:
     const mp = this.g.mp; mp.noPunch = false; mp.chatGate = null; mp.chatRecvGate = null; this.g.player.noGrab = false;
     this.g.scene.fog = this.fog0 || null; this.g.scene.userData.fogLock = false; this.g.player.menuLock = false;
     for (const p of this.players.values()) { const av = this.avatar(p.id); if (av) { av.impBody = av.impHidden = av.impRed = false; av.impLaid = false; } }
+    for (const np of this.net.players.values()) if (np.avatar) np.avatar.noTag = false;      // (name tags back)
   }
 }

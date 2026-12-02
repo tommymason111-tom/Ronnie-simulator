@@ -272,7 +272,7 @@ class RemoteRonnie {
       const end = sh.clone().add(tip.clone().sub(sh).normalize().multiplyScalar(L));
       a.position.copy(sh); a.lookAt(end); a.scale.set(s, s, L); hand.position.copy(end); hand.quaternion.copy(a.quaternion); hand.scale.set(s, 0.7 * s, 1.3 * s);
     });
-    this.tag.position.set(this.pos.x, this.pos.y + 0.32 * s, this.pos.z);
+    this.tag.position.set(this.pos.x, this.pos.y + 0.32 * s, this.pos.z); this.tag.visible = !this.noTag;
     // knocked over: the whole body topples away from the punch (pivoting at the feet), lies there, then gets back up
     if (this.downT > 0) { this.downT -= dt; const t = 2.4 - this.downT, a = t < 0.35 ? (t / 0.35) * (Math.PI / 2) : this.downT < 0.6 ? Math.max(0, this.downT / 0.6) * (Math.PI / 2) : Math.PI / 2;
       const foot = new THREE.Vector3(this.pos.x, floor, this.pos.z), Q = new THREE.Quaternion().setFromAxisAngle(this.downAxis, a);
