@@ -4,6 +4,7 @@
 // head and shoulders, a body that fills out as he eats, arms reaching to where his hands are, legs that walk when he
 // moves, and a name tag. The host is whoever started the room; joiners are sent to the same place and game.
 import * as THREE from 'three';
+import { heightOf } from './config.js';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 
 export const RELAY = 'wss://ronnie-mp12.ronnie-sim.workers.dev';      // (the 12-player room server; the old 6-player one is ronnie-mp)
@@ -254,10 +255,10 @@ class RemoteRonnie {
     const fwd = new THREE.Vector3(0, 0, -1).applyQuaternion(this.q); const yaw = Math.atan2(fwd.x, fwd.z);
     let dy = yaw - this.yaw; while (dy > Math.PI) dy -= 2 * Math.PI; while (dy < -Math.PI) dy += 2 * Math.PI; this.yaw += dy * Math.min(1, dt * 6);
     const s = p.s || 1, fat = 1 + (p.st || 0) * 0.28;
-    this.headG.position.copy(this.pos); this.headG.quaternion.copy(this.q); this.headG.scale.setScalar(s);
+    this.headG.position.copy(this.pos); this.headG.quaternion.copy(this.q); this.headG.scale.setScalar(heightOf(s));
     // the body hangs under the head, facing where he's facing; fatter as he goes up the stages
-    const floor = this.pos.y - 1.6 * s;
-    this.body.position.set(this.pos.x, this.pos.y - 0.68 * s, this.pos.z); this.body.rotation.y = this.yaw; this.body.scale.setScalar(s);
+    const hs = heightOf(s), floor = this.pos.y - 1.6 * hs;      // (bigger is wider, barely taller)
+    this.body.position.set(this.pos.x, this.pos.y - 0.68 * hs, this.pos.z); this.body.rotation.y = this.yaw; this.body.scale.set(s, hs, s);
     this.belly.scale.set(fat * 1.05, 1, fat * 1.25); this.belly.position.set(0, -0.08, 0.04 * fat);
     this.hips.position.y = -0.38; this.hips.scale.set(fat * 0.95, 1, fat);
     const moved = Math.hypot(this.pos.x - prev.x, this.pos.z - prev.z) / Math.max(dt, 1e-3);
@@ -265,9 +266,9 @@ class RemoteRonnie {
     this.legs.forEach((g, i) => { g.position.set((i ? 0.1 : -0.1) * fat, -0.45, 0); g.rotation.x = i ? sw : -sw; });
     // arms from the shoulders to the hands
     this.arms.forEach(({ a, hand }, i) => {
-      const sh = new THREE.Vector3((i ? -0.2 : 0.2) * fat * s, -0.3 * s, 0).applyAxisAngle(new THREE.Vector3(0, 1, 0), this.yaw).add(this.pos);
+      const sh = new THREE.Vector3((i ? -0.2 : 0.2) * fat * s, -0.3 * hs, 0).applyAxisAngle(new THREE.Vector3(0, 1, 0), this.yaw).add(this.pos);
       let tip = i ? this.rh : this.lh;
-      if (p.flat && i === 1) tip = sh.clone().add(new THREE.Vector3(0, -0.6 * s, 0.05 * s).applyAxisAngle(new THREE.Vector3(0, 1, 0), this.yaw));   // phone players: the spare arm hangs down
+      if (p.flat && i === 1) tip = sh.clone().add(new THREE.Vector3(0, -0.6 * hs, 0.05 * s).applyAxisAngle(new THREE.Vector3(0, 1, 0), this.yaw));   // phone players: the spare arm hangs down
       const d = tip.distanceTo(sh), L = Math.min(d, 0.75 * s);
       const end = sh.clone().add(tip.clone().sub(sh).normalize().multiplyScalar(L));
       a.position.copy(sh); a.lookAt(end); a.scale.set(s, s, L); hand.position.copy(end); hand.quaternion.copy(a.quaternion); hand.scale.set(s, 0.7 * s, 1.3 * s);

@@ -1,7 +1,7 @@
 // RONNIE SIMULATOR — Phase 1 (WebXR / three.js, runs in the Meta Quest 3 browser,
 // and on phones / tablets / computers with on-screen controls).
 import * as THREE from 'three';
-import { STAGES, FOODS, TUNING, JUNK_TYPES, pickJunk } from './config.js';
+import { STAGES, FOODS, TUNING, JUNK_TYPES, pickJunk, heightOf, widthOf } from './config.js';
 import { buildRoom } from './room.js';
 import { buildGrid } from './levels/grid.js';
 import { ItemManager } from './foods.js';
@@ -2046,9 +2046,9 @@ class SquadPuppet {
     pose = this.smoothPose(pose);
     // fatter every stage they go up (seen by everyone)
     { const want = Math.min(1, (pose.st || 0) / (STAGES.length - 1)); this.fatNow = (this.fatNow || 0) + (want - (this.fatNow || 0)) * Math.min(1, dt * 3); this.c.rag.fat = Math.min(1, this.fatNow * 1.3);
-      // ...and drawn bigger: as tall as they've grown (their head is up there) and wider still, up to nearly twice as wide
+      // ...and drawn bigger: a little taller (their head is up there: heightOf) and much wider (widthOf, 3x at the top)
       const sNow = this.sNow = (this.sNow || 1) + ((pose.s || 1) - (this.sNow || 1)) * Math.min(1, dt * 3), f = this.fatNow;
-      this.c.rag.bulk = (sNow > 1.001 || f > 0.001) ? { h: sNow, w: sNow * (1 + 0.55 * f) } : null; }
+      this.c.rag.bulk = (sNow > 1.001 || f > 0.001) ? { h: heightOf(sNow), w: widthOf(sNow, f) } : null; }
     // (a last touch of smoothing on the body: light on a steady connection (it's all lag there), more on a jittery one)
     const J0 = this.jit, kr = J0 ? 25 + 35 * THREE.MathUtils.clamp(1 - (J0.dev - 30) / 60, 0, 1) : 25;
     const c = this.c, r = c.rag, k = this.first || this.p.self ? 1 : Math.min(1, dt * kr);      // (your own body: exactly where you are. Smoothed like everyone else's it trailed behind you, and walking backwards you saw it out in front)
