@@ -355,6 +355,7 @@ export class Ragdoll {
     // the eye openings are cut out with a smooth mask (stored in the model's occlusion slot; packed into the picture's alpha)
     if (old.aoMap) { mat.alphaMap = skin.alphaMap; mat.alphaTest = 0.5; mat.side = THREE.DoubleSide; }   // double-sided: steep views into a socket never see through his head
     mat.map && (mat.map.anisotropy = 4);
+    if (this.softShoulders) mat.side = THREE.DoubleSide;      // (an arms-up scan's shoulder folds over as the arm comes down: its inside shows, not a hole)
     // emote paint: dye the hair (dark texels on the top of the head), turn the skin orange, put a navy coat on (clothes
     // between the knees and the neck), all from the model's own texture. Heights are bind-pose fractions of the model.
     geo.computeBoundingBox(); const bb = geo.boundingBox, hgt = bb.max.y - bb.min.y;
@@ -438,6 +439,16 @@ export class Ragdoll {
         if (shJ && this.defs[k].name.startsWith('uArm') && _v.y > this.defs[k].a.y - 0.01 * kH && Math.abs(_v.x) < Math.abs(this.defs[k].a.x) + 0.02 * kH) w *= 0.15;
         w *= Math.max(0, 1 - _v.distanceTo(joint) / ((shJ ? 0.2 : 0.09) * kH));
         if (w > 0.02) { slotK[ns] = k; slotW[ns] = w; ns++; }
+      }
+      // (arms-up scan, over the top of the shoulder: the arm turns a long way down, and skin half on the chest and half on the
+      // arm ends up halfway between, standing out as a fin. So up there it goes over from chest to arm across a short band
+      // just inside the shoulder joint, by how far out it is: the shoulder folds over like a real one)
+      if (this.softShoulders && (this.defs[best].name.startsWith('uArm') || best === chestIdx)) {
+        const side = _v.x >= 0 ? 'L' : 'R', ka = this.defs.findIndex(d => d.name === 'uArm' + side), sj = this.defs[ka].a, ax = Math.abs(_v.x), sx = Math.abs(sj.x);
+        if (_v.y > sj.y - 0.02 * kH && ax > sx - 0.07 * kH && ax < sx + 0.12 * kH && _v.y < neckY + 0.06 * kH) {
+          const wa = THREE.MathUtils.smoothstep(ax, sx - 0.02 * kH, sx + 0.035 * kH);
+          ns = 0; if (wa > 0.01) { slotK[ns] = ka; slotW[ns] = wa; ns++; } if (wa < 0.99) { slotK[ns] = chestIdx; slotW[ns] = 1 - wa; ns++; }
+        }
       }
       // the head is rigid: everything above the jaw follows the head bone 100%
       // (so the face moves exactly with the eyes, which are attached to that bone);
