@@ -64,7 +64,8 @@ export class EatOffHud {
   }
   reset() { this.shownK = 0; this.eaten = 0; this.kcalT = 0; this.secN = null; this.go = false; this.timed = false; this.comboN = 0; this.stageS = ''; this.vsK = ''; this.wasOn = false; }
   say(word, cls) { const r = this.el.getBoundingClientRect(); if (r.height) this.call.style.top = Math.round(r.bottom + 6) + 'px';      // (just under the HUD: never on its counters, never down in the middle)
-    if (cls === 'time') { this.call.textContent = word; this.call.className = ''; void this.call.offsetWidth; this.call.className = cls; }      // (GO! is the clock's own: the mode's opening banner is under the HUD then) this.clock.classList.add('call'); this.sec.textContent = word; this.callT = cls === 'go' ? 0.8 : 1.4; }
+    if (cls === 'time') { this.call.textContent = word; this.call.className = ''; void this.call.offsetWidth; this.call.className = cls; }      // (GO! is the clock's own: the mode's opening banner is under the HUD then)
+    this.clock.classList.add('call'); this.sec.textContent = word; this.callT = cls === 'go' ? 0.8 : 1.4; }
   // the food's icon flies from the EAT button up the screen's side (never across its middle) into the counter
   fly(type, to) {
     const eat = document.getElementById('btn-eat'), er = eat && eat.offsetParent !== null ? eat.getBoundingClientRect() : null, tr = to.getBoundingClientRect();
