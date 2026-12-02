@@ -13,6 +13,7 @@ import { sfx } from './audio.js';
 import { pintModel, setPintSurge } from './pint.js';
 
 const V = (x, y, z) => new THREE.Vector3(x, y, z), _inv = new THREE.Matrix4();
+const under = (p, at) => Math.hypot(p.x - at.x, p.z - at.z) < 0.12 && p.y - at.y > -0.2 && p.y - at.y < 0.08;      // (held under the spout: drip tray up to the spout)
 function sign(text, sub, col = '#ffd400') {
   const c = document.createElement('canvas'); c.width = 320; c.height = sub ? 120 : 84; const g = c.getContext('2d');
   g.fillStyle = 'rgba(10,14,30,0.85)'; g.beginPath(); g.roundRect(4, 4, 312, c.height - 8, 20); g.fill(); g.lineWidth = 5; g.strokeStyle = col; g.stroke();
@@ -106,6 +107,8 @@ export class Bar {
     if (h) { if (h.isFlat) { P.flatHolder.held = n; n.heldBy = P.flatHolder; } else { h.held = n; n.heldBy = h; } } else { n.resting = true; n.shelf = true; }
     it.heldBy = null; items.remove(it); return n;
   }
+  // (a glass held under the spout: anywhere from the drip tray up to the spout, not just a 13cm ball round one point.
+  // A headset hand holds the glass's middle about 10cm under its grip, so the pour kept stopping and starting and never finished)
   held() { const P = this.g.player; return [...(P.hands || []).filter(h => h.tracked).map(h => h.held), P.flatHolder && P.flatHolder.held].filter(it => it && !it.dead); }
 
   // ------------------------------------------------------------------ every frame
@@ -117,7 +120,7 @@ export class Bar {
     if (this.autoFill && this.autoFill.it.heldBy) { this.autoFill.it.filling = null; this.autoFill = null; }      // (picked up mid-pour: it's yours, not pinned under the spout)
     for (const s of [this.st.tap, this.st.coffee]) {
       const af = this.autoFill && this.autoFill.st === s && !this.autoFill.it.dead ? this.autoFill.it : null;
-      const it = af || held.find(i => i.type === s.fill.from && i.pos.distanceTo(s.at) < 0.13);
+      const it = af || held.find(i => i.type === s.fill.from && under(i.pos, s.at));
       let f = this.fill.get(s.key) || 0;
       // what's being filled stands right under the spout where you can see it, the drink rising in it
       const fx = s.fx || (s.fx = this.fillFx(s)); fx.visible = !!it;

@@ -193,7 +193,7 @@ export class RunPub {
     const np = this.np(), n = (CROWD0[this.d.rpDiff] || CROWD0[2]) + (this.d.rpDiff > 1 ? 2 * (np - 1) : 0);
     this.crowd0 = n;
     if (n >= 8) this.arriveFamily(true);
-    for (let k = 0; this.punters.length < n && k < 60; k++) { if (Math.random() < 0.65) this.arrive('old', null, true); else this.arrive('lad', null, true); }
+    for (let k = 0; this.punters.length < n && k < 60; k++) { if (Math.random() < 0.65) this.arrive('old', undefined, true); else this.arrive('lad', undefined, true); }
     const thirsty = this.punters.filter(c => c.rp.kind !== 'kid').sort(() => Math.random() - 0.5), span = 20 + 3 * n;
     thirsty.forEach((c, j) => { c.rp.thirst = 2 + span * j / thirsty.length + Math.random() * 2; });
   }
