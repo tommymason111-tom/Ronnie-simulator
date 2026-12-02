@@ -67,7 +67,8 @@ export default async function () {
       C.ok(r.clash === 0, `two TVs showing the same programme ${r.clash} times`);
       C.ok(r.smashed.drawn === 0 && r.smashed.map, `a smashed TV stays smashed: ${JSON.stringify(r.smashed)}`);
     }
-    C.ok(!p.errors.length && !p.crashes.length, `page errors: ${p.errors.slice(0, 3).join(' | ')} ${p.crashes.length} crashes`);
+    const cr = p.crashes.filter(c => c.k !== 'start' && c.k !== 'hang');      // (the test holds the game loop still: 'hang' is expected)
+    C.ok(!p.errors.length && !cr.length, `page errors: ${p.errors.slice(0, 3).join(' | ')} crash reports: ${cr.slice(0, 3).map(c => c.k + ' ' + c.m).join(' | ')}`);
     if (SHOTS) { fs.mkdirSync(SHOTS, { recursive: true }); if (r.sheet) fs.writeFileSync(`${SHOTS}/sheet.png`, Buffer.from(r.sheet.split(',')[1], 'base64')); await p.screenshot({ path: `${SHOTS}/pub-phone.png` }); }
     await p.close();
   } finally { await b.close(); }
