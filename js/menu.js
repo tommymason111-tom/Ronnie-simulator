@@ -386,14 +386,27 @@ if (typeof CanvasRenderingContext2D !== 'undefined' && !CanvasRenderingContext2D
     if (id === 'ready') { drawReady(); goGate(); }
     if (id === 'place' || id === 'mode') artKick();      // (the picked card's picture moves again)
     blip(520, 0.06);
+    start.classList.toggle('t-title', id === 'title'); titleTune();
   }
+  // THE TITLE'S TUNE (audio.js titleMusic): from the first tap (a browser only lets sound start from one), only while the
+  // title screen's showing, never in a headset
+  let tuneOK = false;
+  const titleTune = () => { if (!tuneOK) return; const on = current === 'title' && !start.classList.contains('gone') && !document.body.classList.contains('hero-vr');
+    import('./audio.js').then(A => { if (on) A.initAudio(); A.titleMusic(on); }).catch(() => {}); };
+  for (const ev of ['pointerup', 'keydown']) addEventListener(ev, () => { if (!tuneOK) { tuneOK = true; titleTune(); } }, { passive: true });
+  window.__titleTune = titleTune;
+  // PLAY: squashes under your thumb, with a crunch and a buzz (the game's own sound and haptics: audio.js sfx)
+  { const pb = $('.playbtn'), up = () => setTimeout(() => pb.classList.remove('press'), 90);
+    pb.addEventListener('pointerdown', () => { pb.classList.add('press');
+      import('./audio.js').then(A => { A.initAudio(); const c = A.audioCtx(); if (c && c.state !== 'running') c.resume().then(() => A.sfx('crunch', null, 0.9)).catch(() => {}); else A.sfx('crunch', null, 0.9); }).catch(() => {}); });
+    for (const ev of ['pointerup', 'pointercancel', 'pointerleave']) pb.addEventListener(ev, up); }
   start.addEventListener('click', (e) => {
     const b = e.target.closest('[data-go]'); if (!b) return;
     show(b.dataset.go, b.dataset.back ? -1 : 1);
   });
 
   // ---------------------------------------------------------------- TITLE: bouncing letters, Ronnie, catch-the-food
-  $$('.bounce').forEach(el => { el.innerHTML = [...el.textContent].map((ch, i) => ch === ' ' ? ' ' : `<span style="animation-delay:${i * 0.07}s">${ch}</span>`).join(''); });
+  $$('.bounce').forEach(el => { el.innerHTML = [...el.textContent].map((ch, i) => ch === ' ' ? ' ' : `<span style="--d:${i * 0.07}s">${ch}</span>`).join(''); });
   const hero = $('#hero'), say = $('#ronnie-says');
   let sayT = 0;
   const ronnieSay = () => {
@@ -406,7 +419,11 @@ if (typeof CanvasRenderingContext2D !== 'undefined' && !CanvasRenderingContext2D
   window.ronnieSay = ronnieSay;
   // the loading screen goes once 3D Ronnie is ready (or after 12s, or straight away when skipping the menu)
   const boot = $('#boot');
-  window.bootDone = () => { if (boot && !boot.classList.contains('done')) { boot.classList.add('done'); setTimeout(() => boot.remove(), 400); } };
+  window.bootDone = () => { if (boot && !boot.classList.contains('done')) { boot.classList.add('done'); setTimeout(() => boot.remove(), 400); logoIn(); } };
+  // the logo drops in with a bounce, then a bite comes out of the O (crumbs and a chomp); then a wobble and a shine now and then (CSS)
+  const logoIn = () => { const lg = $('#logo'); if (!lg || lg.classList.contains('in')) return; lg.classList.add('in');
+    setTimeout(() => { lg.classList.add('bit'); if (current !== 'title' || start.classList.contains('gone')) return; chompSfx();
+      if (!(window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches)) crumbs(lg.querySelector('.l1 span:nth-child(2)'), 0.8, 0.25); }, 1150); };
   setTimeout(window.bootDone, 12000);
   // the 3D Ronnie never turned up (no WebGL, three.js didn't load)? show the drawing instead
   setTimeout(() => { const hb = $('.herobox'); if (hb && !hb.classList.contains('three')) hb.classList.add('nothree'); }, 15000);
@@ -416,11 +433,11 @@ if (typeof CanvasRenderingContext2D !== 'undefined' && !CanvasRenderingContext2D
     hero.classList.remove('gobble'); void hero.getBoundingClientRect(); hero.classList.add('gobble');
     chompSfx(); crumbs(hero); ronnieSay();
   });
-  function crumbs(el) {
+  function crumbs(el, fx = 0.55, fy = 0.62) {
     const r = el.getBoundingClientRect();
     for (let i = 0; i < 10; i++) {
       const c = document.createElement('i'); c.className = 'crumb';
-      c.style.left = (r.left + r.width * 0.55) + 'px'; c.style.top = (r.top + r.height * 0.62) + 'px';
+      c.style.left = (r.left + r.width * fx) + 'px'; c.style.top = (r.top + r.height * fy) + 'px';
       c.style.setProperty('--dx', (Math.random() * 160 - 80) + 'px'); c.style.setProperty('--dy', (Math.random() * -120 - 20) + 'px');
       c.style.background = ['#e0a04a', '#5a2e14', '#4caf3c', '#ffc21a'][i % 4];
       document.body.appendChild(c); setTimeout(() => c.remove(), 700);
@@ -433,7 +450,7 @@ if (typeof CanvasRenderingContext2D !== 'undefined' && !CanvasRenderingContext2D
   // the words on the title (the tagline, the devices line) have no card behind them: the falling food fades out as it
   // passes over them, so it never sits on the text
   let maskKey = '';
-  const maskRain = () => { const bands = [...document.querySelectorAll('#start .tagline')].filter(e => e.offsetParent).map(e => e.getBoundingClientRect()).filter(r => r.height > 2).map(r => [Math.round(r.top - 10), Math.round(r.bottom + 10)]).sort((a, b) => a[0] - b[0]);
+  const maskRain = () => { const bands = [...document.querySelectorAll('#start .tagline, #devrow')].filter(e => e.offsetParent).map(e => e.getBoundingClientRect()).filter(r => r.height > 2).map(r => [Math.round(r.top - 10), Math.round(r.bottom + 10)]).sort((a, b) => a[0] - b[0]);
     const key = bands.join(';'); if (key === maskKey) return; maskKey = key;
     const st = ['#000 0px']; for (const [a, b] of bands) st.push(`#000 ${a - 14}px`, `transparent ${a}px`, `transparent ${b}px`, `#000 ${b + 14}px`);
     const m = bands.length ? `linear-gradient(to bottom, ${st.join(', ')})` : 'none'; rain.style.maskImage = m; rain.style.webkitMaskImage = m; };
@@ -852,7 +869,7 @@ if (typeof CanvasRenderingContext2D !== 'undefined' && !CanvasRenderingContext2D
     const fresh = (o) => o && o.at && Date.now() - o.at < 15 * 60000, kill = get('rs_lastkill'), err = get('rs_lasterr'), clean = (t) => String(t || '').replace(/[<>&]/g, '').slice(0, 160);
     if (fresh(kill) || fresh(err)) { const box = document.createElement('div'); box.id = 'last-close';
       // a small yellow ⚠️ circle (a red count in its corner) under the settings cog (clear of the title); tap it for the details, ✕ or the circle again folds them away, CLEAR gets rid of it
-      box.style.cssText = 'position:absolute;top:calc(max(12px, env(safe-area-inset-top)) + 56px);right:max(14px, env(safe-area-inset-right));z-index:6;pointer-events:auto';
+      box.style.cssText = 'position:absolute;top:calc(max(12px, env(safe-area-inset-top)) + 5px);right:calc(max(12px, env(safe-area-inset-right)) + 110px);z-index:6;pointer-events:auto';
       const lines = [];
       if (fresh(kill)) lines.push(`<b>⚠ YOUR PHONE CLOSED THE GAME</b><br>while: ${clean(kill.st) || 'unknown'}${kill.p ? ' · ' + clean(kill.p) : ''}${kill.md ? ' · ' + clean(kill.md) : ''}${kill.fk ? ' · ' + (+kill.fk) + ' fake players' : ''}${kill.mem ? ' · ' + (+kill.mem) + 'MB' : ''} · v${clean(kill.v)}`);
       if (fresh(err)) lines.push(`<b>⚠ LAST ERROR</b> (${clean(err.k)}${err.md ? ' · ' + clean(err.md) : ''}): ${clean(err.m)}${err.s ? ' · ' + clean(err.s) : ''}`);
@@ -874,6 +891,10 @@ if (typeof CanvasRenderingContext2D !== 'undefined' && !CanvasRenderingContext2D
   $$('.tabs button').forEach(b => b.addEventListener('click', () => { pickTab(b.dataset.p); blip(560, 0.05); }));
   const touchy = (window.matchMedia && matchMedia('(pointer: coarse)').matches) || 'ontouchstart' in window;
   pickTab(touchy ? 'flat' : 'pc');
+  // the title's devices row: the one you're on lights up (a headset's ENTER VR button is shown by index.html once Ronnie's loaded)
+  const devOn = (d) => $$('#devrow .dev').forEach(x => x.classList.toggle('on', x.dataset.d === d));
+  devOn(touchy ? 'touch' : 'pc');
+  try { if (navigator.xr && navigator.xr.isSessionSupported) navigator.xr.isSessionSupported('immersive-vr').then(v => { if (v) devOn('vr'); }).catch(() => {}); } catch (e) {}
   try { if (navigator.xr && navigator.xr.isSessionSupported) navigator.xr.isSessionSupported('immersive-vr').then(v => { if (v) pickTab('vr'); }).catch(() => {}); } catch (e) {}
 
   // ---------------------------------------------------------------- start the game
@@ -881,6 +902,7 @@ if (typeof CanvasRenderingContext2D !== 'undefined' && !CanvasRenderingContext2D
     let going = false;
     const go = (instant) => {
       if (going) return; going = true;
+      import('./audio.js').then(A => A.titleMusic(false)).catch(() => {});
       if (window.ronnieHero && window.ronnieHero.inVR && window.ronnieHero.handOff) window.ronnieHero.handOff();   // (in the headset: the game carries on in the same VR session)
       try { if (place !== 'grid') localStorage.setItem('rs_menu', JSON.stringify({ place, mode })); } catch (e) {}
       if (window.ronnieMP && window.ronnieMP.role && window.ronnieMP.net && window.ronnieMP.net.host) window.ronnieMP.net.send({ t: 'setup', place, mode });   // everyone waiting in the lobby comes too
@@ -1090,6 +1112,7 @@ if (typeof CanvasRenderingContext2D !== 'undefined' && !CanvasRenderingContext2D
       tvr.addEventListener('click', () => {
         const h = window.ronnieHero;
         if (!h || !h.enterVR) { tvr.textContent = 'LOADING RONNIE…'; return; }
+        import('./audio.js').then(A => A.titleMusic(false)).catch(() => {});      // (no title tune in the headset)
         h.enterVR().catch(err => { tvr.textContent = 'VR FAILED: ' + err.message; });
       });
     }
