@@ -9,6 +9,9 @@ AAA review round 3 scored 4.6/10 (effects 3.0, post 3.7, materials 4.6, lighting
 - `worktree-agent-a71aa50718bc4fdff`: attack card out of the phone's middle 30–70% (attackfx.js); fuller receipt (awards stats); VR wrist HUD inset; bigger speech text; camera not clipping into the boss; livelier bodies. Was waiting on hudlayout.
 After them: a fresh AAA review round 4.
 
+## New request (2026-12-04)
+- Loading screens: much cleaner, with less text. Only: LOADING, the map name and the game mode name, plus the place's animated art and the pint bar (js/loadart.js, the #loadscreen markup in index.html). Drop the chips (Buy guns / Plant or defuse / ...), the step row (THE SQUAD / THE PLACE / THE FOOD / GO!) and the long tips. Add one funny random line at the bottom, Minecraft-splash-style (a different short joke each load, in the game's style about Ronnie and the squad; keep the existing tips as part of the pool only if they're short and funny). Phone 390x844 first; nothing in the middle 30–70% except the art; VR panel too; tests/loadscreen.
+
 ## Small follow-ups (2026-12-04)
 - Imposter end card: the paperclip overlaps "THE IMPOSTER WAS:". The thrown-out film is dark and a parked car can hide the body.
 - tests/hudlayout: S&D ammo text over the site markers (also on older code). tests/buttons: the Prop Hunt check fails (also on older code). tests/fakeplayers: the last step (an update reload) lands on the title — check against older code.
