@@ -775,7 +775,7 @@ function respawnPlayer() {
   // RUN THE PUB (and its warm-up): every one of you starts behind the bar, facing the punters (runpub.js barStart)
   const bar = room.placeId === 'pub' && /^runpub/.test(warm ? warm.mode : director.mode) ? barStart(room, i) : null;
   if (bar) player.rig.position.set(bar.x, 0, bar.z); else if (spot) player.rig.position.set(spot.x, 0, spot.y); else player.rig.position.set(s.x + Math.sin(a) * off, 0, s.z + Math.cos(a) * off); player.rig.rotation.y = bar ? bar.yaw : s.yaw;
-  if (player.flatMode) { player.flatYaw = 0; player.flatPitch = -0.22; }
+  if (player.flatMode) { player.flatYaw = 0; player.flatPitch = bar ? -0.04 : -0.22; }      // (behind the bar: level, out over the room and its crowd)
   player.resetHandHistory && player.resetHandHistory();
 }
 // a new game, for this player: off the end screen / pause menu, the mode started fresh, back at the start
