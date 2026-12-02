@@ -4,7 +4,7 @@
 //  - camera props: things held right in front of your face (Aidan's pint being
 //    tipped into you, Harry's dating app, Chloe's salad bowl)
 //  - floating music notes, fizz spray, flash bursts
-//  - Ben's cut scene: a trip to Turkey for a new hairline (7 seconds)
+//  - Ben's cut scene: a trip to Turkey for a new hairline (TURKEY_LEN, 6 seconds)
 // Everything is attached to the camera, so it works in the headset and on a phone.
 import * as THREE from 'three';
 import { FONT, roundRect } from './textures.js';
