@@ -9,7 +9,7 @@
 // SHOTS=dir saves screenshots there.
 import { launch, newPage, startGame, sleep, checker } from './lib/game.mjs';
 import fs from 'fs'; import path from 'path';
-const SHOTS = process.env.SHOTS || null, CAP = 1.1;
+const SHOTS = process.env.SHOTS || null, CAP = 1.1; let LOWEST = 2;
 const shot = async (p, name, cam) => { if (!SHOTS) return; await p.evaluate((dev) => RS.renderer.render(RS.scene, (dev && window.__devCam && window.__devCam()) || RS.player.camera), !!cam); fs.mkdirSync(SHOTS, { recursive: true }); await p.screenshot({ path: path.join(SHOTS, name), timeout: 180000 }).catch(() => {}); };
 const grow = (p, st) => p.evaluate((st) => { const { G } = RS; if (st > G.stage) RS.addChonk(9999); RS.sim(3, 1 / 30); return { stage: G.stage, s: RS.player.scale }; }, st);
 // (in the page) how high your eyes are off the floor
@@ -21,20 +21,23 @@ export default async function () {
     { const p = await newPage(b, { width: 390, height: 844, mobile: true });
       await startGame(p, { place: 'pub', mode: 'roam', dev: true });
       await p.evaluate(() => RS.renderer.setAnimationLoop(null));
-      // the doors: every lintel over a gap in a wall (a thin box over head height, with floor you can stand on both sides)
+      // the doors: a frame over head height (looked for straight up from the floor: the level's boxes are merged), with floor
+      // you can stand on either side of it and open space over that floor
       const doors = await p.evaluate(() => {
-        const T = RS.THREE, room = RS.room, out = [], bb = new T.Box3(), s = new T.Vector3(), c = new T.Vector3();
-        const free = (x, z) => !(room.blockers || []).some(b => x > b.x0 - 0.3 && x < b.x1 + 0.3 && z > b.z0 - 0.3 && z < b.z1 + 0.3 && (b.y1 ?? 1) > 0.3);
-        RS.scene.traverse(o => { if (!o.isMesh || !o.visible) return; bb.setFromObject(o); bb.getSize(s); bb.getCenter(c);
-          const thinX = s.x < 0.3 && s.z > 0.7 && s.z < 2.5, thinZ = s.z < 0.3 && s.x > 0.7 && s.x < 2.5; if (!thinX && !thinZ) return;
-          const fy = (room.floorAt && room.floorAt(c.x, c.z)) || 0, low = bb.min.y - fy; if (low < 1.9 || low > 2.6 || bb.max.y - fy < 2.6) return;      // (from the frame's head up to the ceiling)
-          const n = thinX ? [1, 0] : [0, 1], a = [c.x - n[0] * 1.1, c.z - n[1] * 1.1], z = [c.x + n[0] * 1.1, c.z + n[1] * 1.1];
-          if (!free(...a) || !free(...z) || !free(c.x, c.z)) return;
-          if (out.some(d => Math.hypot(d.c[0] - c.x, d.c[1] - c.z) < 0.5)) return;
-          out.push({ c: [c.x, c.z], a, z, low, w: Math.max(s.x, s.z) }); });
+        const T = RS.THREE, room = RS.room, B = room.bounds, out = [], rc = new T.Raycaster(), up = new T.Vector3(0, 1, 0), o = new T.Vector3();
+        const meshes = []; RS.scene.traverse(m => { const g = m.geometry; if (m.isMesh && m.visible && !m.isSkinnedMesh && g.attributes.position && g.attributes.position.array && (!g.index || g.index.array)) meshes.push(m); });      // (some drawn-only meshes let go of their arrays)
+        const fl = (x, z) => (room.floorAt && room.floorAt(x, z)) || 0;
+        const free = (x, z) => !(room.blockers || []).some(b => x > b.x0 - 0.3 && x < b.x1 + 0.3 && z > b.z0 - 0.3 && z < b.z1 + 0.3 && (b.y1 ?? 1) > fl(x, z) + 0.3);
+        const over = (x, z) => { const f = fl(x, z); rc.set(o.set(x, f + 1.85, z), up); rc.far = 1.2; const h = rc.intersectObjects(meshes, false)[0]; return h ? h.point.y - f : 9; };
+        for (let x = B.x0 + 0.5; x < B.x1 - 0.5; x += 0.25) for (let z = B.z0 + 0.5; z < B.z1 - 0.5; z += 0.25) {
+          if (!free(x, z)) continue; const low = over(x, z); if (low > 2.6) continue;
+          for (const n of [[1, 0], [0, 1]]) { const a = [x - n[0] * 1.1, z - n[1] * 1.1], b = [x + n[0] * 1.1, z + n[1] * 1.1];
+            if (!free(...a) || !free(...b) || over(...a) <= 2.6 || over(...b) <= 2.6) continue;
+            if (out.some(d => Math.hypot(d.c[0] - x, d.c[1] - z) < 1)) continue;
+            out.push({ c: [x, z], a, z: b, low }); } }
         return out; });
       const lowest = Math.min(...doors.map(d => d.low));
-      console.log(`  ${doors.length} doors in the pub, the lowest frame ${lowest.toFixed(2)}m, the narrowest ${Math.min(...doors.map(d => d.w)).toFixed(2)}m`);
+      console.log(`  ${doors.length} doors in the pub, the lowest frame ${lowest.toFixed(2)}m`);
       C.ok(doors.length >= 4 && lowest > 1.9, `doors not found: ${doors.length}, lowest ${lowest}`);
       // walk from one side to the other (the left stick, straight at it); true if you get there
       const through = (d, from, to) => p.evaluate(([from, to]) => { const P = RS.player; P.rig.updateMatrixWorld(true); const v = new RS.THREE.Vector3(); P.camera.getWorldPosition(v);
@@ -55,16 +58,23 @@ export default async function () {
       C.ok(!stuck.length, 'stage 10 gets stuck in doors stage 1 walks through: ' + stuck.join(' | '));
       C.ok(can1.flat().filter(Boolean).length >= doors.length, `stage 1 can't walk through the doors either: ${JSON.stringify(can1)}`);
       // by the garden's back door, looking through it
-      if (SHOTS) { const d = doors.reduce((m, d) => d.c[1] > m.c[1] ? d : m); await p.evaluate(([d]) => { const P = RS.player, v = new RS.THREE.Vector3(); P.camera.getWorldPosition(v); P.rig.position.x += d.a[0] - v.x; P.rig.position.z += d.a[1] - v.z; P.flatYaw = Math.atan2(-(d.z[0] - d.a[0]), -(d.z[1] - d.a[1])) - P.rig.rotation.y; P.flatPitch = 0.05; RS.sim(0.5, 1 / 30); }, [d]); await shot(p, 'stage10-door.png'); }
+      if (SHOTS) { await p.evaluate(() => { const pn = document.getElementById('dev-panel'); if (pn && pn.classList.contains('on')) document.getElementById('dev-btn').click(); }); const d = doors.reduce((m, d) => d.c[1] > m.c[1] ? d : m); await p.evaluate(([d]) => { const P = RS.player, v = new RS.THREE.Vector3(); P.camera.getWorldPosition(v); P.rig.position.x += d.a[0] - v.x; P.rig.position.z += d.a[1] - v.z; P.flatYaw = Math.atan2(-(d.z[0] - d.a[0]), -(d.z[1] - d.a[1])) - P.rig.rotation.y; P.flatPitch = 0.05; RS.sim(0.5, 1 / 30); }, [d]); await shot(p, 'stage10-door.png'); }
+      C.ok(!p.errors.length, 'phone page errors: ' + [...new Set(p.errors)].slice(0, 3).join(' | '));
+      LOWEST = lowest; await p.context().close(); }
+
+    // ---- dev MODELS on the test grid: ALL SIZES, Ronnie 1 to 10
+    { const p = await newPage(b, { width: 390, height: 844, mobile: true });
+      await startGame(p, { place: 'grid', mode: 'roam', dev: true });
+      await p.evaluate(() => RS.renderer.setAnimationLoop(null));
       // dev MODELS: ALL SIZES, Ronnie 1 to 10
       await p.evaluate(() => { const pn = document.getElementById('dev-panel'); if (!pn.classList.contains('on')) document.getElementById('dev-btn').click(); pn.querySelector('[data-tab="models"]').click(); pn.querySelector('[data-mview="sizes"]').click(); });
       const row = await p.evaluate(async () => { for (let i = 0; i < 200; i++) { if (window.__devModels.M.figs.every(f => f.av.c.rag.mesh)) break; await new Promise(r => setTimeout(r, 50)); } RS.sim(0.5, 1 / 30);
         return window.__devModels.M.figs.map(f => { const b = new RS.THREE.Box3(), t = new RS.THREE.Box3(); f.av.c.rag.group.updateMatrixWorld(true); f.av.c.rag.group.traverseVisible(o => { if ((o.isMesh || o.isSkinnedMesh) && !o.isSprite) { t.makeEmpty(); t.expandByObject(o, true); b.union(t); } }); const s = b.getSize(new RS.THREE.Vector3()); return { w: Math.max(s.x, s.z), h: s.y }; }); });
       console.log(`  line-up: ${row.map(r => `${r.w.toFixed(2)}x${r.h.toFixed(2)}`).join(' ')}`);
-      C.ok(row.length === 10 && row[9].h < row[0].h * CAP && row[9].h < lowest, `size 10 too tall: ${row[9] && row[9].h.toFixed(2)} (size 1 ${row[0] && row[0].h.toFixed(2)})`);
+      C.ok(row.length === 10 && row[9].h < row[0].h * CAP && row[9].h < LOWEST, `size 10 too tall: ${row[9] && row[9].h.toFixed(2)} (size 1 ${row[0] && row[0].h.toFixed(2)})`);
       C.ok(row.length === 10 && row[9].w > row[0].w * 2, `size 10 not wide enough: ${row[9] && row[9].w.toFixed(2)} (size 1 ${row[0] && row[0].w.toFixed(2)})`);
       if (SHOTS) { await p.evaluate(() => { document.querySelector('#dev-panel [data-mcam="1"]').click(); RS.sim(0.3, 1 / 30); document.getElementById('dev-btn').click(); }); await sleep(500); await shot(p, 'lineup-sizes.png', true); }
-      C.ok(!p.errors.length, 'phone page errors: ' + [...new Set(p.errors)].slice(0, 3).join(' | '));
+      C.ok(!p.errors.length, 'grid page errors: ' + [...new Set(p.errors)].slice(0, 3).join(' | '));
       await p.context().close(); }
 
     // ---- the Quest: your view at stage 10
