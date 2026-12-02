@@ -351,7 +351,7 @@ function bite(it, hand) {
   if (it.def.poop) { poopOver(it); return; }
   it.setBites(it.bitesLeft - 1);      // (a real bite out of it: foods.js)
   if (it.nid && mp.on && !mp.host && it.bitesLeft > 0) net.send({ t: 'bite', nid: it.nid, left: it.bitesLeft });
-  sfx(SNACK_SFX[it.type] || 'chomp', fx, 1);
+  sfx(SNACK_SFX[it.type] || 'chomp', fx, 1, 'bite_' + it.type);
   crumbs.burst(fx, CRUMB_COLORS[it.type] || CRUMB_COLORS.burger, 26, 1.5, player.fwd);     // (anything without its own crumbs gets burger crumbs: never nothing)
   const w = SNACK_WORD[it.type] || SNACK_WORD.burger;      // (every food says something, even ones without their own words: a missing one stopped the game)
   words.show(w[Math.floor(Math.random() * w.length)], _b.copy(player.head).addScaledVector(player.fwd, 0.7 * player.scale).add({ x: 0, y: 0.05, z: 0 }), '#ffd400', 0.12 * player.scale, 1.0, 'eat');
@@ -390,7 +390,7 @@ function hooverEat(it) {
   const amount = it.def.chonk * chonkMul();
   addChonk(amount); director.onAte(it, amount);
   const fx = _a.copy(player.mouth).addScaledVector(player.fwd, 0.12 * player.scale);
-  sfx(SNACK_SFX[it.type] || 'chomp', fx, 0.8); sfx('pop', fx, 0.5);
+  sfx(SNACK_SFX[it.type] || 'chomp', fx, 0.8, 'bite_' + it.type); sfx('pop', fx, 0.5);
   crumbs.burst(fx, CRUMB_COLORS[it.type] || CRUMB_COLORS.burger, 18, 1.4, player.fwd);
   words.show('SHLUUURP!', _b.copy(player.head).addScaledVector(player.fwd, 0.7 * player.scale).add({ x: (Math.random() - 0.5) * 0.3, y: 0.1, z: 0 }), '#00e5ff', 0.09 * player.scale, 0.7);
   for (const h of player.hands) if (h.held === it) h.held = null; if (player.flatHolder && player.flatHolder.held === it) player.flatHolder.held = null;
@@ -404,7 +404,7 @@ function eatWhole(it) {
   const amount = it.def.chonk * 1.5 * chonkMul();
   addChonk(amount); director.onAte(it, amount); director.onCaught();
   const fx = _a.copy(player.mouth).addScaledVector(player.fwd, 0.12 * player.scale);
-  sfx('chomp', fx, 1); setTimeout(() => sfx('gulp', null, 1), 200);
+  sfx('chomp', fx, 1, 'bite_' + it.type); setTimeout(() => sfx('gulp', null, 1), 200);
   crumbs.burst(fx, CRUMB_COLORS[it.type] || CRUMB_COLORS.burger, 30, 1.7, player.fwd);
   words.show('IN THE MOUTH! x1.5', _b.copy(player.head).addScaledVector(player.fwd, 0.75 * player.scale).add({ x: 0, y: 0.08, z: 0 }), '#ffd400', 0.13 * player.scale, 1.3);
   player.hands.forEach(h => h.pulse(0.8, 90));
@@ -418,7 +418,7 @@ function poopOver(it) {
   if (G.poopT > 0) return;
   items.remove(it);
   G.poopT = 4.5;
-  sfx('bleurgh', null, 1);
+  if (sfx('crunch', null, 0.9, 'bite_' + it.type)) setTimeout(() => sfx('bleurgh', null, 1), 300); else sfx('bleurgh', null, 1);      // (its own recorded bite first, when there is one)
   player.hands.forEach(h => h.pulse(1, 400));
   showBanner("NOOO, DON'T EAT THAT!", 'GAME OVER');
   setTimeout(() => tommy.say('RONNIE! THAT WAS FROM THE TOILET! Game over. GAME OVER.', 5), 700);
@@ -435,7 +435,7 @@ function gag(veg) {
   items.remove(veg);
   G.gagT = TUNING.gagTime;
   addChonk(veg.def.chonk || FOODS.broccoli.chonk);
-  sfx('bleurgh', null, 1);
+  if (sfx('crunch', null, 0.9, 'bite_' + veg.type)) setTimeout(() => sfx('bleurgh', null, 1), 300); else sfx('bleurgh', null, 1);      // (its own recorded bite first, when there is one)
   crumbs.burst(_a.copy(player.mouth).addScaledVector(player.fwd, 0.1), CRUMB_COLORS[veg.type] || CRUMB_COLORS.broccoli, 30, 1.8, player.fwd);
   words.show('BLEURGH!', _b.copy(player.head).addScaledVector(player.fwd, 0.8 * player.scale), '#7cff6a', 0.15 * player.scale, 1.4);
   player.hands.forEach(h => h.pulse(1, 200));
@@ -463,11 +463,12 @@ function drinkUpdate(it, hand, dt) {
   const tilt = THREE.MathUtils.radToDeg(Math.acos(THREE.MathUtils.clamp(_a.y, -1, 1)));
   const near = mouthGap(it) < (TUNING.mouthRadius + 0.03) * player.scale;
   if (!near) return;
-  if (!it.opened) { it.opened = true; if (it.type === 'can' || it.def.beer || it.type === 'cider') sfx('psst', it.pos, 1); hand && hand.pulse(0.6, 120); }
+  if (!it.opened) { it.opened = true; if (it.type === 'can' || it.def.beer || it.type === 'cider') sfx('psst', it.pos, 1, 'open_' + it.type); else if (it.def.spirit) sfx('pop', it.pos, 0.6, 'open_spirit');      // (the ring pull, the cap, the cork: each its own recording)
+    hand && hand.pulse(0.6, 120); }
   if (tilt < TUNING.chugTiltDeg) return;
   const before = it.chug;
   it.chug += dt;
-  if (Math.floor(before / 0.3) !== Math.floor(it.chug / 0.3)) { sfx(it.def.shake || it.type === 'soft' ? 'slurp' : 'glug', null, 0.9);      // (a straw slurps; a can, a glass, a bottle glugs)
+  if (Math.floor(before / 0.3) !== Math.floor(it.chug / 0.3)) { sfx(it.def.shake || it.type === 'soft' ? 'slurp' : 'glug', null, 0.9, 'drink_' + it.type);      // (a straw slurps; a can, a glass, a bottle glugs)
     hand && hand.pulse(0.4, 40); }
   it.setLevel(Math.floor(it.chug / TUNING.chugTime * 4));      // (a glass's level goes down as you drink it)
   if (it.chug >= TUNING.chugTime) finishDrink(it);
