@@ -5,7 +5,9 @@
   python3 tools/voices.py tommy "Tommy"                  make every line in tools/voice_lines/tommy.json that isn't made yet,
                                                           in the ElevenLabs voice called "Tommy"
   python3 tools/voices.py tommy "Tommy" --only 3          just the first 3 (to listen before doing them all)
-  python3 tools/voices.py tommy "Tommy" --force           make every line again (after changing the voice on ElevenLabs)
+  python3 tools/voices.py tommy "Tommy" --regen           make every line again (after changing the voice or its settings; --force is the same);
+                                                          add --since-hours 6 to resume one that stopped part-way (keeps clips made in the last 6 hours)
+  python3 tools/voices.py ronnie 6hLYX7R7lTtuJ7L9vGxw      ronnie always uses CHARS['ronnie'] below (multilingual v2, no tags)
   ... --emphasis                                          use ElevenLabs v3 with a delivery tag per line (more acted: the
                                                           best model for these lines; a line's own "tag" in the lines file
                                                           wins, "" for none)
@@ -15,7 +17,8 @@ The lines file is written by the game (lineHash/cleanLine in voices.js, so the i
 Clips go to assets/voices/<char>/<id>.mp3 and are listed in assets/voices/manifest.json.
 The API key comes from ELEVENLABS_API_KEY (or, in a Claude cloud session, the environment adds it on the way out).
 """
-import json, os, ssl, sys, urllib.request, urllib.error
+import json, os, ssl, sys, threading, time, urllib.request, urllib.error
+from concurrent.futures import ThreadPoolExecutor
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 API = 'https://api.elevenlabs.io'
@@ -38,6 +41,9 @@ def delivery(text):
     if '?' in text: return '[teasing] '
     return '[sarcastic] '
 
+# a character with settings here is always made with them (no --emphasis, no audio tags): Ronnie's is the owner's pick (decisions.md 2026-12-04)
+CHARS = {'ronnie': {'model_id': 'eleven_multilingual_v2', 'voice_settings': {'stability': 0.6, 'similarity_boost': 1.0, 'style': 0.0, 'use_speaker_boost': True}}}
+
 def voices():
     return json.loads(call('/v2/voices?page_size=100')).get('voices', [])
 
@@ -53,24 +59,39 @@ def main():
     lines = json.load(open(os.path.join(ROOT, 'tools/voice_lines', char + '.json')))
     out = os.path.join(ROOT, 'assets/voices', char); os.makedirs(out, exist_ok=True)
     manp = os.path.join(ROOT, 'assets/voices/manifest.json'); man = json.load(open(manp)) if os.path.exists(manp) else {}
-    have = set() if '--force' in a else set(man.get(char, {}).get('lines', []))      # (--force: make them all again, e.g. after the voice was changed on ElevenLabs)
+    regen = '--force' in a or '--regen' in a
+    have = set() if regen else set(man.get(char, {}).get('lines', []))      # (--regen: make them all again, e.g. after the voice or its settings changed)
+    if regen and '--since-hours' in a:      # (resume a --regen that stopped part-way: keep the clips made in the last N hours)
+        cut = time.time() - 3600 * float(a[a.index('--since-hours') + 1])
+        have = {l['h'] for l in lines if os.path.exists(os.path.join(out, l['h'] + '.mp3')) and os.path.getmtime(os.path.join(out, l['h'] + '.mp3')) > cut}
     todo = [l for l in lines if l['h'] not in have or not os.path.exists(os.path.join(out, l['h'] + '.mp3'))]
     if only is not None: todo = todo[:only]
-    if '--force' in a: man.setdefault(char, {})['v'] = man.get(char, {}).get('v', 1) + 1      # (a new version: players' browsers fetch the new clips, not their saved old ones)
-    print(f'{char}: voice {name} ({vid}), {len(todo)} to make, {sum(len(l["t"]) for l in todo)} characters')
-    for i, l in enumerate(todo):
-        try:
-            if '--emphasis' in a:      # (ElevenLabs v3 with a delivery tag per line: more acted, stresses CAPITALS)
-                tag = (l['tag'] + ' ' if l['tag'] else '') if 'tag' in l else delivery(l['t'])
-                body = {'text': tag + l['t'], 'model_id': 'eleven_v3', 'voice_settings': {'stability': 0.5, 'similarity_boost': 0.8}}
-            else:                      # (the original: multilingual v2)
-                body = {'text': l['t'], 'model_id': 'eleven_multilingual_v2', 'voice_settings': {'stability': 0.45, 'similarity_boost': 0.8, 'style': 0.3, 'use_speaker_boost': True}}
-            mp3 = call(f'/v1/text-to-speech/{vid}?output_format=mp3_44100_64', body, accept='audio/mpeg')
-        except urllib.error.HTTPError as e:
-            print('  FAILED', l['h'], e.code, e.read()[:200]); break
-        open(os.path.join(out, l['h'] + '.mp3'), 'wb').write(mp3); have.add(l['h'])
-        print(f'  {i + 1}/{len(todo)} {l["h"]} {len(mp3) // 1024} KB  {l.get("tag", "")} {l["t"][:60]}')
-        man[char] = {'voice': name, 'v': man.get(char, {}).get('v', 1), 'lines': sorted(have)}; json.dump(man, open(manp, 'w'), indent=1)
+    if regen and '--since-hours' not in a: man.setdefault(char, {})['v'] = man.get(char, {}).get('v', 1) + 1      # (a new version: players' browsers fetch the new clips, not their saved old ones)
+    cfg = CHARS.get(char)
+    print(f'{char}: voice {name} ({vid}), {len(todo)} to make, {sum(len(l["t"]) for l in todo)} characters, {cfg["model_id"] if cfg else "eleven_v3 (--emphasis)" if "--emphasis" in a else "multilingual v2 (old)"}')
+    lock = threading.Lock(); st = {'n': 0, 'failed': 0}
+    def make(l):
+        if cfg: body = {'text': l['t'], **cfg}      # (this character's own settings: no audio tags)
+        elif '--emphasis' in a:      # (ElevenLabs v3 with a delivery tag per line: more acted, stresses CAPITALS)
+            tag = (l['tag'] + ' ' if l['tag'] else '') if 'tag' in l else delivery(l['t'])
+            body = {'text': tag + l['t'], 'model_id': 'eleven_v3', 'voice_settings': {'stability': 0.5, 'similarity_boost': 0.8}}
+        else:                      # (the original: multilingual v2)
+            body = {'text': l['t'], 'model_id': 'eleven_multilingual_v2', 'voice_settings': {'stability': 0.45, 'similarity_boost': 0.8, 'style': 0.3, 'use_speaker_boost': True}}
+        mp3 = None
+        for tries in range(6):      # (retry on 429 / 5xx / network blips, waiting longer each time)
+            try: mp3 = call(f'/v1/text-to-speech/{vid}?output_format=mp3_44100_64', body, accept='audio/mpeg'); break
+            except urllib.error.HTTPError as e:
+                msg = e.read()[:200]
+                if e.code != 429 and e.code < 500 or b'quota' in msg.lower(): print('  FAILED', l['h'], e.code, msg); break
+                time.sleep(2 * (tries + 1) ** 2)
+            except Exception as e: print('  retry', l['h'], e); time.sleep(2 * (tries + 1))
+        with lock:
+            if not mp3 or len(mp3) < 1000: st['failed'] += 1; return
+            open(os.path.join(out, l['h'] + '.mp3'), 'wb').write(mp3); have.add(l['h']); st['n'] += 1
+            print(f'  {st["n"]}/{len(todo)} {l["h"]} {len(mp3) // 1024} KB {l["t"][:60]}', flush=True)
+            man[char] = {'voice': name, 'v': man.get(char, {}).get('v', 1), 'lines': sorted(have)}; json.dump(man, open(manp, 'w'), indent=1)
+    with ThreadPoolExecutor(3) as ex: list(ex.map(make, todo))      # (three at a time: gentle on the account)
+    print(f'{char}: made {st["n"]}, failed {st["failed"]}')
 
 if __name__ == '__main__':
     main()

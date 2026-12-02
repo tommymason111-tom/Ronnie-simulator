@@ -75,7 +75,7 @@ export const spoken = (t) => { const n = new Function(src('js/narration.js').rep
 if (process.argv[1] && fileURLToPath(import.meta.url) === path.resolve(process.argv[1])) {
   const { lineHash, cleanLine } = gameHashers(), out = [], seen = new Set();
   const emoteSaid = (l) => /\*/.test(l) ? null : cleanLine(l);      // (an emote's word is looked up as shown: main.js voiceLine(txt); a *direction* one is just shown)
-  for (const [l, k] of ronnieLines(true)) { const c = k === 'emote' ? emoteSaid(l) : cleanLine(spoken(l)); if (!c || !/[A-Za-z]/.test(c)) continue; const h = lineHash(c); if (seen.has(h)) continue; seen.add(h); out.push({ h, t: c, tag: tagFor(k, c) }); }
+  for (const [l, k] of ronnieLines(true)) { const c = k === 'emote' ? emoteSaid(l) : cleanLine(spoken(l)); if (!c || !/[A-Za-z]/.test(c)) continue; const h = lineHash(c); if (seen.has(h)) continue; seen.add(h); out.push({ h, t: c }); }      // (Ronnie: no audio tags, see tools/voices.py CHARS)
   fs.writeFileSync(path.join(ROOT, 'tools/voice_lines/ronnie.json'), JSON.stringify(out, null, 1) + '\n');
   // Tommy's lines file is written by hand: his emotes' words are added to it here when they're missing
   const tp = path.join(ROOT, 'tools/voice_lines/tommy.json'), tl = JSON.parse(fs.readFileSync(tp, 'utf8')), th = new Set(tl.map(l => l.h)); let added = 0;
