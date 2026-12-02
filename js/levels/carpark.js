@@ -32,9 +32,14 @@ export function buildCarPark(k, scene, { brick }) {
   // (the land round about sits a little low: a solid bed under the tarmac and the road so there's no step to see)
   const bed = (x0, z0, x1, z1, col = 0x3a3c40) => B(x1 - x0, 0.36, z1 - z0, (x0 + x1) / 2, -0.18, (z0 + z1) / 2, col);
   bed(0.4, -23.95, 16.6, -14.1); bed(5.6, -14.2, 16.6, -6.9); bed(-16.6, -24.1, 0.5, -14.4, 0x4e6a30); bed(16.5, -32.6, 30, 18, 0x4e6a30); bed(-60, -33, 60, -23.9, 0x35373b);
-  k.floor(0.45, -21.7, 16.55, -14.12, TARMAC, 0.004, 3); k.floor(7.15, -23.95, 16.55, -21.65, TARMAC, 0.004, 3); k.floor(5.6, -14.2, 16.55, -6.9, TARMAC, 0.004, 3);
+  k.floor(0.45, -21.7, 16.55, -14.12, TARMAC, 0.004, 3);  k.floor(5.6, -14.2, 16.55, -6.9, TARMAC, 0.004, 3);
   // the pavement along the pub's front and round to the door: stone flags, a kerb on the car park side
-  k.floor(0.36, -15.15, 5.7, -14.12, FLAGS, 0.008, 0.6); k.floor(5.6, -14.25, 6.25, -8.88, FLAGS, 0.008, 0.6);
+  // (block paving, like the photo: red-brown pavers in herringbone, a darker border)
+  const BLOCKS = canvasTex(256, 256, (g, w, h) => { g.fillStyle = '#5a4a40'; g.fillRect(0, 0, w, h); const u = 32, cols = ['#9a6a52', '#8a5c46', '#a8765c', '#7e5442', '#96705e', '#b08068'];
+    for (let i = -2; i < 10; i++) for (let j = -2; j < 10; j++) { const x = (i - j) * u, y = (i + j) * u / 2;
+      for (const [rx, ry, rw, rh] of [[x, y, 2 * u, u], [x + u, y + u, u, 2 * u]]) { g.fillStyle = cols[Math.floor(Math.random() * cols.length)]; const X = ((rx % w) + w) % w, Y = ((ry % h) + h) % h;
+        for (const ox of [0, -w]) for (const oy of [0, -h]) g.fillRect(X + ox + 2, Y + oy + 2, rw - 4, rh - 4); } } });
+  k.floor(0.36, -15.15, 5.7, -14.12, BLOCKS, 0.008, 1.6); k.floor(5.6, -14.25, 6.25, -8.88, BLOCKS, 0.008, 1.6); k.floor(7.25, -23.9, 16.5, -21.75, BLOCKS, 0.006, 1.6);
   { const tri = new THREE.Shape([[0.36, -12.24], [2.28, -14.16], [0.36, -14.16]].map(([x, z]) => new THREE.Vector2(x, -z))); const g = new THREE.ShapeGeometry(tri); g.rotateX(-Math.PI / 2); g.translate(0, 0.008, 0); P(g, 0x9d978d); }
   { const tri = new THREE.Shape([[3.72, -8.88], [5.64, -11.28], [5.64, -8.88]].map(([x, z]) => new THREE.Vector2(x, -z))); const g = new THREE.ShapeGeometry(tri); g.rotateX(-Math.PI / 2); g.translate(0, 0.008, 0); P(g, 0x9d978d); }
   B(5.3, 0.04, 0.14, 3.05, 0.02, -15.17, 0x8a8680); B(0.14, 0.04, 5.4, 6.25, 0.02, -11.55, 0x8a8680);
@@ -77,14 +82,14 @@ export function buildCarPark(k, scene, { brick }) {
   wall(0.5, -21.75, 7.2, -21.75); wall(7.2, -21.75, 7.2, -23.85); wall(16.55, -23.85, 16.55, -6.95); wall(10.68, -6.92, 16.55, -6.92); wall(0.42, -21.75, 0.42, -15.2);
   leafyHedge(k, 0.6, -23.8, 7.0, -22.0, 1.4); leafyHedge(k, 16.75, -23.6, 17.5, -7.2, 1.7);
   const tree = (x, z, h = 4.5, r = 1.5) => { k.cyl(0.13, 0.18, h, x, h / 2, z, 0x4a3524, 10); for (let i = 0; i < 6; i++) { const a = i * 1.05; leafyBall(k, x + Math.cos(a) * r * 0.45, h + Math.sin(i * 2.1) * 0.3, z + Math.sin(a) * r * 0.45, r * 0.62, { n: 30, r: 0.16 }); } leafyBall(k, x, h + 0.55, z, r * 0.7, { n: 30, r: 0.16 }); blk(x - 0.25, z - 0.25, x + 0.25, z + 0.25, 3); };
-  tree(-2.5, -20.5); tree(-8.5, -21.0, 5.0, 1.8); tree(3.0, -23.0, 4.2, 1.3); tree(-13.5, -19.5, 4.8, 1.6);
+  tree(-2.5, -20.5); tree(-8.5, -21.0, 5.0, 1.8); tree(-13.5, -19.5, 4.8, 1.6);
   leafyHedge(k, -16.4, -16.9, 0.3, -16.25, 1.1);      // (in front of the building, not through the men's toilets' front wall)
 
   // ---------------------------------------------------------------- lamp posts (lit), bins, the barrier and ticket post
-  const lamp = (x, z, ry = 0) => { k.cyl(0.07, 0.1, 5.2, x, 2.6, z, 0x3a3e44, 10); k.cyl(0.16, 0.18, 0.5, x, 0.25, z, 0x3a3e44, 10);
+  const lamp = (x, z, ry = 0, col = 0x3a3e44) => { k.cyl(0.07, 0.1, 5.2, x, 2.6, z, col, 10); k.cyl(0.16, 0.18, 0.5, x, 0.25, z, col, 10);
     const ax = Math.sin(ry), az = Math.cos(ry); k.box(0.06, 0.06, 0.9, x + ax * 0.45, 5.15, z + az * 0.45, 0x3a3e44, { rot: [0, ry, 0] });
     k.box(0.5, 0.12, 0.28, x + ax * 0.85, 5.08, z + az * 0.85, 0x2a2e34, { rot: [0, ry, 0] }); k.box(0.42, 0.03, 0.22, x + ax * 0.85, 5.01, z + az * 0.85, 0xfff4d0, { rot: [0, ry, 0] }); k.halo(x + ax * 0.85, 4.95, z + az * 0.85, 1.4, 0xfff0c0); blk(x - 0.18, z - 0.18, x + 0.18, z + 0.18, 5); };
-  lamp(10.8, -21.4, Math.PI / 2); lamp(16.1, -14.8, -Math.PI / 2); lamp(11.2, -7.6, 0); lamp(1.0, -16.2, Math.PI);
+  lamp(10.8, -21.4, Math.PI / 2); lamp(16.1, -14.8, -Math.PI / 2); lamp(11.2, -7.6, Math.PI, 0xc8202a);      // (the red one, by the glazed link) lamp(1.0, -16.2, Math.PI);
   // the big commercial bins and the bottle bank, by the side wall
   const euro = (x, z, col, lid = 0x1a1a1a) => { k.box(1.2, 1.15, 0.95, x, 0.68, z, col); k.box(1.24, 0.08, 1.0, x, 1.29, z + 0.03, lid, { rot: [0.12, 0, 0] }); for (const sx of [-0.45, 0.45]) for (const sz of [-0.35, 0.35]) k.cyl(0.07, 0.07, 0.06, x + sx, 0.07, z + sz, 0x111111, 10); k.box(1.0, 0.04, 0.04, x, 1.05, z - 0.49, 0x9a9a9a); blk(x - 0.65, z - 0.5, x + 0.65, z + 0.5, 1.3); };
   euro(15.6, -6.0 - 2.2, 0x2e6b30); euro(14.2, -8.2, 0x2a2a2a);
@@ -99,13 +104,33 @@ export function buildCarPark(k, scene, { brick }) {
   // the signs: the pub's big sign by the road, staff parking, Lewis's reserved board, the disabled bay sign, rules
   const post = (x, z, h = 2.1) => { k.cyl(0.04, 0.04, h, x, h / 2, z, 0x6a6e74, 8); blk(x - 0.1, z - 0.1, x + 0.1, z + 0.1, h); };
   const board = (text, x, z, ry, w, hh, y, o = {}) => k.label(text, w, hh, [x, y, z], [0, ry, 0], { bg: o.bg || '#1b3a2a', fg: o.fg || '#e8c45a', border: o.border === undefined ? '#d4af37' : o.border, size: o.size || 60 });
-  { // the pub sign: two oak posts, a swinging-look board with the name, lit from below
-    for (const dx of [-1.05, 1.05]) { k.box(0.16, 3.6, 0.16, 4.3 + dx, 1.8, -23.2, 0x3a2416); blk(4.3 + dx - 0.12, -23.3, 4.3 + dx + 0.12, -23.1, 3.6); }
-    k.box(2.4, 0.14, 0.2, 4.3, 3.62, -23.2, 0x3a2416);
-    const t = canvasTex(512, 300, (g, w, h) => { g.fillStyle = '#1b3a2a'; g.fillRect(0, 0, w, h); g.strokeStyle = '#d4af37'; g.lineWidth = 12; g.strokeRect(10, 10, w - 20, h - 20);
-      g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillStyle = '#e8c45a'; g.font = 'italic 700 70px Georgia, serif'; g.fillText('The Oysterfleet', w / 2, 110); g.font = '700 30px Georgia, serif'; g.fillText('FREE HOUSE · FOOD SERVED DAILY', w / 2, 180); g.font = '700 26px Arial'; g.fillText('CAR PARK · PATRONS ONLY', w / 2, 236); });
-    for (const [dz, ry] of [[0.045, 0], [-0.045, Math.PI]]) k.label('pubsign', 2.0, 1.17, [4.3, 2.85, -23.2 + dz], [0, ry, 0], { tex: t });
-    k.box(2.06, 1.23, 0.07, 4.3, 2.85, -23.2, 0x3a2416); k.halo(4.3, 2.0, -22.9, 1.2, 0xfff0c0); }
+  { // the pub's big roadside sign (from the photo): two tall dark posts, a capped maroon board with the name in gold,
+    // the white restaurant board, then the black event boards hung under it; shrubs and a low wall round its feet
+    const sx = 4.3, sz = -23.2, DK = 0x1e1a18;
+    for (const dx of [-1.15, 1.15]) { k.box(0.2, 5.0, 0.2, sx + dx, 2.5, sz, DK); k.box(0.26, 0.12, 0.26, sx + dx, 5.06, sz, DK); blk(sx + dx - 0.14, sz - 0.12, sx + dx + 0.14, sz + 0.12, 5); }
+    k.box(2.9, 0.16, 0.26, sx, 4.98, sz, DK); k.box(2.5, 0.08, 0.22, sx, 3.05, sz, DK);
+    const maroon = canvasTex(384, 384, (g, w, h) => { g.fillStyle = '#7a1424'; g.fillRect(0, 0, w, h); g.strokeStyle = '#d4af37'; g.lineWidth = 8; g.strokeRect(12, 12, w - 24, h - 24);
+      g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillStyle = '#e8c45a'; g.font = 'italic 700 46px Georgia, serif'; g.fillText('The', w / 2, 70); g.font = 'italic 700 64px Georgia, serif'; g.fillText('Oysterfleet', w / 2, 130);
+      g.font = 'italic 700 46px Georgia, serif'; g.fillText('Hotel  Pub', w / 2, 215); g.fillText('&', w / 2, 268); g.fillText('Restaurant', w / 2, 322); });
+    for (const [dz, ry] of [[0.07, 0], [-0.07, Math.PI]]) k.label('pubsign', 1.9, 1.85, [sx, 4.0, sz + dz], [0, ry, 0], { tex: maroon });
+    k.box(2.0, 1.95, 0.12, sx, 4.0, sz, DK);
+    const hang = (text, y, hh, o) => { k.box(2.04, hh + 0.08, 0.1, sx, y, sz, DK); for (const [dz, ry] of [[0.055, 0], [-0.055, Math.PI]]) board(text, sx, sz + dz, ry, 1.96, hh, y, o); };
+    hang('The Lighthouse\nRestaurant', 2.62, 0.62, { bg: '#fbfaf6', fg: '#1b3a5a', border: '#8a8a8a', size: 64 });
+    hang('SUNDAY CARVERY\nALL YOU CAN EAT · 12 TIL 4\n(RONNIE — ONE PLATE. WE MEAN IT.)', 1.88, 0.72, { bg: '#121212', fg: '#f4f0e6', border: '#c9a24a', size: 46 });
+    hang('LIVE TONIGHT\nTHE BALTI BOYS', 1.18, 0.6, { bg: '#121212', fg: '#e53935', border: null, size: 64 });
+    k.halo(sx, 3.2, sz - 0.5, 1.4, 0xfff0c0);
+    // the VACANCIES board on its own black posts, along the hedge
+    for (const dx of [-0.5, 0.5]) k.box(0.1, 1.9, 0.1, 6.35 + dx, 0.95, -23.4, DK);
+    for (const [dz, ry] of [[0.04, 0], [-0.04, Math.PI]]) board('THE OYSTERFLEET\nVACANCIES\nCHEF\n(MUST NOT EAT THE STOCK)', 6.35, -23.4 + dz, ry, 0.95, 0.95, 1.35, { bg: '#121212', fg: '#f4f0e6', border: '#c9a24a', size: 44 });
+    // the low walls along the pavement (brick, a black sleeper edge to the bed) and the shrubs under the sign
+    k.texBox(6.6, 0.42, 0.24, 3.85, 0.21, -23.98, brick, { tile: 0.9 }); k.box(6.66, 0.05, 0.3, 3.85, 0.445, -23.98, 0xb8b0a4);
+    k.box(4.2, 0.32, 0.18, -2.2, 0.16, -23.98, 0x1a1a1a); k.box(0.18, 0.32, 1.6, -4.25, 0.16, -23.2, 0x1a1a1a);
+    leafyBall(k, 2.55, 0.55, -22.75, 0.6, { n: 40, r: 0.14 }); leafyBall(k, 6.05, 0.5, -22.65, 0.5, { n: 30, r: 0.13 });
+    leafyBall(k, -1.2, 0.5, -23.1, 0.55, { n: 34, r: 0.13 });
+    // the brick planters along the front with spiky palms (on the verge, off the pavement)
+    for (const [x, z] of [[-0.5, -15.75], [-2.6, -15.75]]) { k.texBox(1.3, 0.55, 0.7, x, 0.275, z, brick, { tile: 0.9 }); k.box(1.36, 0.05, 0.76, x, 0.575, z, 0xb8b0a4); k.box(1.2, 0.02, 0.6, x, 0.56, z, 0x3a2a1c);
+      for (let i = 0; i < 9; i++) { const L = 0.6 + (i % 3) * 0.15, g = new THREE.BoxGeometry(0.05, L, 0.012); g.translate(0, L / 2, 0); g.rotateZ(0.5 + (i % 2) * 0.2); g.rotateY(i * 0.7); g.translate(x, 0.56, z); P(g, i % 2 ? 0x3f7a2e : 0x2e6a26); } }
+  }
   post(6.15, -12.4); board('STAFF PARKING ONLY\nALL OTHERS WILL BE CLAMPED (OR SHOUTED AT BY IAN)', 6.15, -12.4, Math.PI / 2, 1.0, 0.5, 1.85, { bg: '#ffffff', fg: '#c62828', border: '#c62828', size: 46 });
   post(6.15, -10.88); board('RESERVED\nLEWIS\n(STAFF)', 6.15, -10.88, Math.PI / 2, 0.55, 0.55, 1.85, { bg: '#1b3a2a', fg: '#ffffff', border: '#d4af37', size: 64 });
   post(0.75, -21.3); board('♿ DISABLED BADGE HOLDERS ONLY', 0.75, -21.3, Math.PI, 0.55, 0.5, 1.85, { bg: '#1f5fa8', fg: '#fff', border: '#fff', size: 52 });
@@ -149,7 +174,7 @@ export function buildCarPark(k, scene, { brick }) {
 // pillars in the body colour, black trim, wheels with tyres and alloys, lights front and back, number plates (white
 // front, yellow back), mirrors, door handles and shut lines, wipers. Lewis's: the passenger window put through (a hole
 // with jagged edges of glass left in the frame), glass all over the floor and the seat, and a note taped over it
-function car(k, scene, { x, z, ry = 0, col, kind = 'hatch', plate = 'AB12 CDE', smashed = false }, P) {
+export function car(k, scene, { x, z, ry = 0, col, kind = 'hatch', plate = 'AB12 CDE', smashed = false }, P) {
   const M = new THREE.Matrix4().compose(new THREE.Vector3(x, 0, z), new THREE.Quaternion().setFromAxisAngle(new THREE.Vector3(0, 1, 0), ry), new THREE.Vector3(1, 1, 1));
   const L = kind === 'suv' ? 4.5 : kind === 'hatch' ? 3.95 : 4.6, W = kind === 'suv' ? 1.86 : 1.76, ride = kind === 'suv' ? 0.42 : 0.3, bodyH = kind === 'suv' ? 0.78 : 0.62;
   const cabL = kind === 'saloon' ? 2.2 : kind === 'hatch' ? 2.15 : 2.6, cabZ = kind === 'saloon' ? -0.15 : kind === 'hatch' ? -0.35 : -0.45, cabH = kind === 'suv' ? 0.7 : 0.58;

@@ -14,6 +14,7 @@ import * as THREE from 'three';
 import { Stock, priceTex } from './stock.js';
 import { Kit, tileTex, canvasTex, FONT, streetViewTex } from './kit.js';
 import { Dormant } from './dormant.js';
+import { buildLidlExterior } from './lidlExterior.js';
 import { part } from '../geo.js';
 
 const H = 4.0;
@@ -62,7 +63,9 @@ export function buildSupermarket(scene) {
     const m = new THREE.Mesh(g, new THREE.MeshLambertMaterial({ map: t, side: THREE.DoubleSide })); m.position.y = 0.0035; scene.add(m); }
   k.floor(11, 9.0, 14.4, 14.7, tileTex('#7a7a78', '#707070', '#5a5a58', 64), 0.003, 1.0);           // foyer
   R(11.3, 10.0, 13.9, 13.9, 0.012, 0.007, 0x2a2a2a);
-  wallZ(-14.7, -11, 8.5); wallX(-11, -14.7, 14.7); wallZ(14.7, -11, 14.4);
+  wallZ(-14.7, -11, 8.5); wallX(-11, -14.7, 14.7); wallZ(14.7, 11, 14.4);
+  // the front: wall above the windows, glass below (you can see out to the car park; still solid)
+  R(-11 - T2, 14.7 - T2, 11, 14.7 + T2, H - 2.25, (H + 2.25) / 2, WALL); k.colliders.push({ min: new THREE.Vector3(-11 - T2, 0, 14.7 - T2), max: new THREE.Vector3(11, 2.25, 14.7 + T2) }); k.blockers.push({ x0: -11 - T2, x1: 11, z0: 14.7 - T2, z1: 14.7 + T2, y1: 2.25 });
   // the right-hand wall: the stock room behind it (strip-curtain door off the meat aisle), the bake-off room after it
   wallX(3.4, -14.7, -5.3); wallX(3.4, -3.9, G0[1]); R(3.32, -5.3, 3.48, -3.9, H - 2.3, 2.3 + (H - 2.3) / 2, WALL);
   // the STAFF ONLY doorway: steel frame with buffer rails, a rail of overlapping clear PVC strips (slightly swung),
@@ -126,10 +129,9 @@ export function buildSupermarket(scene) {
   R(-10.92, -14.6, -10.9, 14.6, 0.25, 2.9, BLUE); R(-10.92, -14.6, -10.9, 14.6, 0.08, 2.72, YEL);
   R(-10.9, 14.6, 10.9, 14.62, 0.25, 3.1, BLUE); R(-10.9, 14.6, 10.9, 14.62, 0.08, 2.92, YEL);
   // tall windows all along the front: floor to head height, the car park outside
-  { const tex = [carParkTex(0), carParkTex(1), carParkTex(3)];
-    for (let x = -10.6, i = 0; x < 10.6; x += 2.4, i++) {
+  { // (real glass: the car park outside is built in 3D, lidlExterior.js)
+    for (let x = -10.6; x < 10.6; x += 2.4) {
       const w = Math.min(2.3, 10.8 - x - 0.05), cx = x + w / 2;
-      const m = new THREE.Mesh(new THREE.PlaneGeometry(w, 2.15), new THREE.MeshBasicMaterial({ map: tex[i % 3], color: 0xe8e8e8 })); m.position.set(cx, 1.1, 14.61); m.rotation.y = Math.PI; scene.add(m);
       glass(cx, 1.1, 14.59, w, 2.15, Math.PI);
       R(x - 0.04, 14.52, x + 0.04, 14.62, 2.25, 1.12, BLACK);
     }
@@ -575,6 +577,7 @@ export function buildSupermarket(scene) {
     }
   }
   widenAisles(k, scene, sceneStart, stock, dorm);
+  const sky = buildLidlExterior(k, scene, { x0: widenX(-11), logo: logoTex });
   shopAtlas(k, scene, cartons, WALL);
   stock.build(scene);
   dorm.build(scene);
@@ -587,6 +590,7 @@ export function buildSupermarket(scene) {
     spotCount: 36, skirt: { color: 0x7c7f82 },
   });
   room.dormant = dorm;
+  room.skyRefs = { dome: sky.mesh.material };                    // (weather.js: the sun moves round the sky out of the windows)
   for (const o of scene.children.slice(sceneStart)) if (o.isMesh || o.isInstancedMesh) { o.updateMatrix(); o.updateMatrixWorld(true); o.matrixAutoUpdate = false; }   // (static: no per-frame matrix work)
   room.tills = [-3.45, -0.99, 1.53].map(widenX);
   return room;
