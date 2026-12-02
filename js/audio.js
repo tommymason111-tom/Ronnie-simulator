@@ -155,35 +155,51 @@ function tone(dest, t, type, f0, f1, dur, peak, attack = 0.005) {
 }
 
 const SOUNDS = {
-  chomp(d, t) {      // big CHOMP (burger)
+  // ---- eating foley: a real mouth, chosen by what's eaten (main.js SNACK_SFX). Every grain's timing, band and level is
+  // rolled each time (and the whole sound's pitch, _pv), so no two bites are the same; deeper as Ronnie grows (pitchScale)
+  chomp(d, t) { chew(d, t, { bite: 1, n: 3, gap: 0.17, wet: 0.6, mm: 1 }); },             // a big chewy bite (a burger, a kebab, pizza)
+  munch(d, t) { chew(d, t, { bite: 0.55, n: 2, gap: 0.12, wet: 0.25, bread: 1 }); },      // soft bread: a sausage roll, a bap, a pasty
+  squish(d, t) { chew(d, t, { bite: 0.25, n: 2, gap: 0.2, wet: 1, low: 1, mm: 0.7 }); },  // squashy and wet: a doughnut, cake, a muffin
+  crunch(d, t) {     // a crunchy bite: a dry snap, a shower of tiny cracks, two crunchy chews after (crisps, chips, nuggets, biscuits)
+    const p = pitchScale, R = Math.random;
+    noise(d, t, 0.03, 'bandpass', 2400 * p, 0.9, 0.75, 0.001);
+    tone(d, t, 'sine', 150 * p, 70 * p, 0.06, 0.3, 0.002);
+    const burst = (t0, n, lvl, spread) => { let s = t0; for (let i = 0; i < n; i++) { s += 0.004 + R() * spread * (1 + i / n);
+      noise(d, s, 0.006 + R() * 0.018, 'bandpass', (1600 + R() * 4800) * p, 1.2 + R() * 3, lvl * (0.35 + R() * 0.65) * (1 - 0.6 * i / n), 0.0008); } };
+    burst(t + 0.005, 12 + (R() * 6 | 0), 0.6, 0.022);
+    for (let c = 0; c < 2; c++) { const s = t + 0.2 + c * (0.16 + R() * 0.05); tone(d, s, 'sine', 110 * p, 65 * p, 0.05, 0.18, 0.004); burst(s, 6 + (R() * 4 | 0), 0.32 - c * 0.08, 0.016); }
+  },
+  gulp(d, t) {       // a swallow: the throat closing (a wet resonant drop), a little click, a low thump going down
     const p = pitchScale;
-    tone(d, t, 'sine', 160 * p, 50 * p, 0.14, 0.9);
-    noise(d, t, 0.10, 'bandpass', 900 * p, 1.2, 0.8);
-    noise(d, t + 0.07, 0.12, 'lowpass', 1600 * p, 0.7, 0.5);
+    click(d, t, 1100 * p, 0.18);
+    const f = noise(d, t + 0.01, 0.11, 'bandpass', 420 * p, 9, 0.55, 0.012); f.frequency.setValueAtTime(420 * p * _pv, t + 0.01); f.frequency.exponentialRampToValueAtTime(150 * p, t + 0.13);
+    tone(d, t + 0.02, 'sine', 210 * p, 85 * p, 0.1, 0.45, 0.01);
+    tone(d, t + 0.09, 'sine', 80 * p, 42 * p, 0.16, 0.6, 0.008);
   },
-  crunch(d, t) {     // pizza crust crunch
+  slurp(d, t) {      // through a straw: a gurgling suck that rises, bubbles popping in it (a shake, a soft drink)
+    const p = pitchScale, R = Math.random;
+    const f = noise(d, t, 0.32, 'bandpass', 700 * p, 5, 0.42, 0.04); f.frequency.setValueAtTime(700 * p * _pv, t); f.frequency.exponentialRampToValueAtTime(2200 * p, t + 0.34); wobble(f, t, 0.38, 22 + R() * 10, 350);
+    noise(d, t, 0.3, 'highpass', 3500, 0.7, 0.08, 0.05);
+    for (let i = 0; i < 5; i++) { const s = t + 0.04 + i * 0.06 + R() * 0.03, fb = (500 + R() * 600) * p; tone(d, s, 'sine', fb, fb * 1.8, 0.025, 0.14, 0.002); }
+  },
+  glug(d, t) {       // one mouthful going down while you drink: liquid bubbles chirping up, a slosh, the throat taking it
+    const p = pitchScale, R = Math.random;
+    for (let i = 0, n = 2 + (R() * 2 | 0); i < n; i++) { const s = t + i * (0.045 + R() * 0.03), fb = (220 + R() * 180) * p; tone(d, s, 'sine', fb, fb * (1.5 + R() * 0.6), 0.035 + R() * 0.02, 0.32, 0.003); }
+    noise(d, t, 0.12, 'lowpass', 900 * p, 2, 0.18, 0.01);
+    const f = noise(d, t + 0.1, 0.08, 'bandpass', 380 * p, 7, 0.35, 0.01); f.frequency.setValueAtTime(380 * p * _pv, t + 0.1); f.frequency.exponentialRampToValueAtTime(160 * p, t + 0.19);
+    tone(d, t + 0.12, 'sine', 95 * p, 50 * p, 0.1, 0.4, 0.008);
+  },
+  ahh(d, t) {        // the satisfied breath out after a drink: a breathy, falling "aaahh"
     const p = pitchScale;
-    for (let i = 0; i < 4; i++) noise(d, t + i * 0.035, 0.05, 'highpass', 1800 * p, 0.8, 0.6);
-    tone(d, t, 'sine', 130 * p, 60 * p, 0.1, 0.6);
+    bend(filt(filt(d, 'lowpass', 1600 * p, 0.7), 'bandpass', 800 * p, 4), t + 0.02, 'sawtooth', [[0, 165 * p], [0.12, 175 * p], [0.55, 128 * p]], 0.22, 0.05, 0.3);
+    noise(d, t, 0.5, 'bandpass', 1150 * p, 1.5, 0.3, 0.06);
+    noise(d, t + 0.02, 0.45, 'bandpass', 750 * p, 2, 0.18, 0.08);
   },
-  squish(d, t) {     // doughnut squish
-    const p = pitchScale;
-    tone(d, t, 'sine', 320 * p, 90 * p, 0.18, 0.7);
-    noise(d, t, 0.16, 'lowpass', 700 * p, 2, 0.6, 0.02);
-  },
-  gulp(d, t) {       // cartoon GULP with a bass drop
-    const p = pitchScale;
-    tone(d, t, 'sine', 420 * p, 110 * p, 0.16, 0.7, 0.01);
-    tone(d, t + 0.12, 'sine', 90 * p, 38 * p, 0.35, 0.9, 0.01);
-  },
-  slurp(d, t) {      // one chug gulp from the can
-    const p = pitchScale * (0.9 + Math.random() * 0.2);
-    tone(d, t, 'sine', 600 * p, 180 * p, 0.12, 0.55, 0.01);
-    noise(d, t, 0.12, 'bandpass', 500 * p, 3, 0.3, 0.01);
-  },
-  psst(d, t) {       // can crack PSSSSHHHT
-    tone(d, t, 'square', 2400, 1200, 0.02, 0.3);
-    noise(d, t, 0.7, 'highpass', 3500, 0.5, 0.7, 0.01);
+  psst(d, t) {       // a can cracked open: the tab's click, the hiss, then the fizz crackling away
+    const R = Math.random;
+    click(d, t, 3200, 0.7); tone(d, t, 'sine', 1900, 1100, 0.012, 0.25, 0.001);
+    noise(d, t + 0.006, 0.4, 'highpass', 3800, 0.7, 0.55, 0.004);
+    for (let i = 0; i < 22; i++) noise(d, t + 0.05 + R() * 0.7, 0.004 + R() * 0.006, 'bandpass', 4000 + R() * 5000, 2 + R() * 3, 0.06 + R() * 0.1, 0.0005);
   },
   bwoomp(d, t) {     // stage-up inflation
     const o = tone(d, t, 'sine', 55, 240, 0.7, 1.0, 0.05);
@@ -357,7 +373,6 @@ const SOUNDS = {
   hoover(d, t) { const o = tone(d, t, 'sawtooth', 90, 240, 0.8, 0.12, 0.2); wobble(o, t, 1.6, 60, 4); noise(d, t, 1.4, 'bandpass', 1400, 1, 0.5, 0.3); },
   suck(d, t) { const f = noise(d, t, 0.25, 'bandpass', 400, 3, 0.4, 0.05); f.frequency.exponentialRampToValueAtTime(3000, t + 0.25); tone(d, t + 0.2, 'sine', 600, 1500, 0.05, 0.25, 0.002); },
   // ---- eating: more mouths
-  munch(d, t) { const p = pitchScale; for (let i = 0; i < 3; i++) { noise(d, t + i * 0.09, 0.07, 'lowpass', 900 * p, 1.5, 0.55, 0.005); tone(d, t + i * 0.09, 'sine', 140 * p, 80 * p, 0.06, 0.4); } },   // soft bread, a sausage roll
   snap(d, t) { const p = pitchScale; click(d, t, 2800 * p, 0.6); noise(d, t, 0.04, 'highpass', 3000 * p, 1, 0.5, 0.001); tone(d, t + 0.05, 'sine', 180 * p, 90 * p, 0.08, 0.3); },        // chocolate snapping
   lick(d, t) { const p = pitchScale; noise(d, t, 0.18, 'bandpass', 1600 * p, 3, 0.4, 0.04); tone(d, t + 0.05, 'sine', 700 * p, 400 * p, 0.12, 0.25, 0.02); },                              // ice cream
   rustle(d, t) { for (let i = 0; i < 5; i++) noise(d, t + i * 0.03 + Math.random() * 0.02, 0.04, 'highpass', 3500 + Math.random() * 2000, 1, 0.3, 0.002); },                               // a crisp packet
@@ -752,6 +767,21 @@ function bend(d, t, type, pts, peak, attack = 0.02, rel = 0.1) {
   o.frequency.setValueAtTime(pts[0][1] * _pv, t); for (const [dt, f] of pts.slice(1)) o.frequency.linearRampToValueAtTime(f * _pv, t + dt);
   g.gain.setValueAtTime(0.0001, t); g.gain.exponentialRampToValueAtTime(peak, t + attack); g.gain.setValueAtTime(peak, Math.max(t + attack, end - rel)); g.gain.exponentialRampToValueAtTime(0.0001, end);
   o.connect(g); g.connect(d); o.start(t); o.stop(end + 0.05); _endT = Math.max(_endT, end + 0.05); return o;
+}
+// a mouthful being chewed (chomp, munch, squish): an optional bite, then chews in rhythm: soft low mouth noise, a wet
+// resonant squelch sweeping through it, the jaw, little saliva ticks; and a closed-mouth "mm" at the end
+function chew(d, t, { bite = 0, n = 2, gap = 0.15, wet = 0.5, low = 0, bread = 0, mm = 0 }) {
+  const p = pitchScale, R = Math.random;
+  if (bite) { noise(d, t, 0.045, 'bandpass', 1500 * p, 1, 0.55 * bite, 0.002); tone(d, t, 'sine', 140 * p, 55 * p, 0.09, 0.55 * bite, 0.003); }
+  let s = t + (bite ? 0.1 : 0.01);
+  for (let i = 0; i < n; i++, s += gap + R() * 0.04) {
+    const f0 = (low ? 240 : 380) * p * (0.85 + R() * 0.3), f = noise(d, s, 0.08 + R() * 0.05, 'bandpass', f0, 4 + wet * 7, 0.3 + R() * 0.15, 0.018);
+    f.frequency.setValueAtTime(f0 * _pv, s); f.frequency.exponentialRampToValueAtTime(f0 * (low ? 0.5 : 2.2 + R()), s + 0.11);
+    noise(d, s, 0.07, 'lowpass', (bread ? 1400 : 650) * p, 1, bread ? 0.3 : 0.22, 0.012);
+    tone(d, s, 'sine', 95 * p, 60 * p, 0.07, 0.22, 0.01);
+    if (R() < wet) click(d, s + 0.04 + R() * 0.05, (1200 + R() * 1600) * p, 0.1 * wet);
+  }
+  if (mm) { const o = bend(filt(d, 'lowpass', 380 * p, 1), s, 'triangle', [[0, 135 * p], [0.1, 150 * p], [0.28, 125 * p]], 0.22 * mm, 0.04, 0.12); wobble(o, s, 0.3, 6, 4); }
 }
 let _comboN = 0, _comboT = -9;      // (the combo run: how far up it's climbed, and when the last one was)
 
