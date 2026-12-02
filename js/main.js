@@ -648,7 +648,7 @@ const touch = setupTouch({
   onMove: (x, z) => { if (player.flatMode) { player.flatMove.x = x; player.flatMove.z = z; } },
   onLook: (dx, dy) => { if (G.over) return;      // (the game's over: you're looking at your receipt)
     if (!player.flatMode) return;
-    player.flatYaw -= dx; player.flatPitch = THREE.MathUtils.clamp(player.flatPitch - dy, -1.35, 1.35);
+    player.faceGoal = null; player.flatYaw -= dx; player.flatPitch = THREE.MathUtils.clamp(player.flatPitch - dy, -1.35, 1.35);
   },
   onEat: () => { const h = player.flatHolder?.held; if (h && h.def.gun && director.runpub && director.runpub.bar) { director.runpub.bar.toggleFlavour(); return; } if (h) player.flatEat(); },
   onThrow: () => player.flatThrow(),

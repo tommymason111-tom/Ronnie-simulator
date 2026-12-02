@@ -1,5 +1,5 @@
 // Hand-drawn (canvas) cut scenes and full-screen overlays for the squad's attacks.
-//   drawTurkey(g, t)  — Ben takes Ronnie to Turkey for a new hairline (TURKEY_LEN seconds, 8 scenes)
+//   drawTurkey(g, t)  — Ben takes Ronnie to Turkey for a new hairline (TURKEY_LEN seconds, 4 scenes)
 //   drawPepsi(g, t, dur) — the screen fills up with Pepsi Max, fizzes, then drains
 //   drawSiu(g, t, dur)   — Lewis's Portugal "SIUUU" overlay
 // Everything is drawn on a 1024x576 canvas each frame.
@@ -9,8 +9,8 @@ import { FONT } from './textures.js';
 // (tall on a phone held upright) so nothing gets squashed thin
 let W = 1024, H = 576;
 export function setCanvas(w, h) { W = w; H = h; }
-const FILM_LEN = 20.0;             // (the film's own timeline: the scenes below are laid out over this)
-export const TURKEY_LEN = 12.0;   // how long it actually plays for: the film runs at FILM_LEN / TURKEY_LEN speed (it dragged at 20s)
+const FILM_LEN = 6.0;              // (the film's own timeline: the scenes below are laid out over this)
+export const TURKEY_LEN = 6.0;    // how long it actually plays for (it was 20s, then 12: four big, quick beats now)
 
 // ------------------------------------------------------------------ helpers
 const ease = (t) => t < 0 ? 0 : t > 1 ? 1 : t * t * (3 - 2 * t);
@@ -28,7 +28,7 @@ function caption(g, big, small, t0, t) {
   const a = ease((t - t0) / 0.25);
   g.save(); g.globalAlpha = a;
   g.fillStyle = 'rgba(0,0,0,0.62)'; g.fillRect(0, H - 104, W, 104);
-  text(g, big, W / 2, H - 56, 46, '#ffd400', { lw: 8, maxW: W - 60 });
+  text(g, big, W / 2, small ? H - 56 : H - 28, small ? 46 : 72, '#ffd400', { lw: 8, maxW: W - 60 });      // (no second line: one big one)
   if (small) text(g, small, W / 2, H - 18, 26, '#fff', { weight: 700, maxW: W - 60 });
   g.restore();
 }
@@ -134,209 +134,154 @@ function drawFood(g, kind, x, y, s) {
 
 // ------------------------------------------------------------------ the scenes
 const SCENES = [
-  [0.0, 2.8, sceneInvite],
-  [2.8, 5.4, sceneAirport],
-  [5.4, 8.4, sceneCabin],
-  [8.4, 10.9, sceneIstanbul],
-  [10.9, 14.1, sceneClinic],
-  [14.1, 16.1, sceneRecovery],
-  [16.1, 18.6, sceneReveal],
-  [18.6, FILM_LEN, sceneHome],
+  [0.0, 1.4, sceneInvite],
+  [1.4, 2.8, sceneFlight],
+  [2.8, 4.4, sceneClinic],
+  [4.4, FILM_LEN, sceneReveal],
 ];
 export function drawTurkey(g, t) {
   t *= FILM_LEN / TURKEY_LEN;
-  for (const [a, b, fn] of SCENES) if (t < b || fn === sceneHome) {
+  const last = SCENES[SCENES.length - 1][2];
+  for (const [a, b, fn] of SCENES) if (t < b || fn === last) {
     fn(g, t - a, b - a, t);
     // a quick white wipe between scenes
-    const into = t - a; if (into < 0.12 && a > 0) { g.fillStyle = `rgba(255,255,255,${1 - into / 0.12})`; g.fillRect(0, 0, W, H); }
-    // letterbox bars + progress dots
+    const into = t - a; if (into < 0.1 && a > 0) { g.fillStyle = `rgba(255,255,255,${1 - into / 0.1})`; g.fillRect(0, 0, W, H); }
+    // letterbox bar + progress dots
     g.fillStyle = '#000'; g.fillRect(0, 0, W, 18);
-    for (let i = 0; i < SCENES.length; i++) { g.fillStyle = i <= SCENES.findIndex(s => s[2] === fn) ? '#ffd400' : '#555'; g.beginPath(); g.arc(W / 2 - 70 + i * 20, 9, 5, 0, 7); g.fill(); }
+    for (let i = 0; i < SCENES.length; i++) { g.fillStyle = i <= SCENES.findIndex(s => s[2] === fn) ? '#ffd400' : '#555'; g.beginPath(); g.arc(W / 2 - 30 + i * 20, 9, 5, 0, 7); g.fill(); }
     return;
   }
 }
+// a passport (burgundy, gold crest and lettering), held up
+function passport(g, x, y, rot) {
+  g.save(); g.translate(x, y); g.rotate(rot);
+  g.fillStyle = '#5a1028'; rr(g, -40, -56, 84, 112, 8); g.fill(); g.fillStyle = '#7a1f3d'; rr(g, -44, -56, 84, 112, 8); g.fill();
+  g.strokeStyle = '#d4af37'; g.lineWidth = 3; g.beginPath(); g.arc(-2, -4, 18, 0, 7); g.stroke(); g.beginPath(); g.moveTo(-14, -4); g.lineTo(10, -4); g.moveTo(-2, -16); g.lineTo(-2, 8); g.stroke();
+  text(g, 'PASSPORT', -2, -32, 12, '#d4af37', { weight: 800 }); text(g, 'UNITED KINGDOM', -2, 38, 8, '#d4af37', { weight: 700 });
+  g.fillStyle = 'rgba(255,255,255,0.12)'; rr(g, -40, -52, 10, 104, 4); g.fill();
+  g.restore();
+}
+// a little Turkish flag (red, white crescent and star), waving
+function flagTR(g, x, y, w, wave = 0) {
+  const h = w * 2 / 3;
+  g.save(); g.translate(x, y); g.fillStyle = '#e30a17';
+  g.beginPath(); g.moveTo(0, 0); for (let i = 0; i <= 8; i++) g.lineTo(i / 8 * w, Math.sin(wave + i * 0.8) * w * 0.03); for (let i = 8; i >= 0; i--) g.lineTo(i / 8 * w, h + Math.sin(wave + i * 0.8) * w * 0.03); g.fill();
+  g.fillStyle = '#fff'; g.beginPath(); g.arc(w * 0.38, h / 2, h * 0.25, 0, 7); g.fill(); g.fillStyle = '#e30a17'; g.beginPath(); g.arc(w * 0.43, h / 2, h * 0.2, 0, 7); g.fill();
+  g.fillStyle = '#fff'; g.beginPath(); for (let i = 0; i < 10; i++) { const a = -Math.PI / 2 + i * Math.PI / 5, r = i % 2 ? h * 0.05 : h * 0.12; g.lineTo(w * 0.62 + Math.cos(a) * r, h / 2 + Math.sin(a) * r); } g.fill();
+  g.restore();
+}
 
-// 1. In the Oysterfleet: Ronnie mid-burger, Ben bursts in waving two passports
+// 1. In the Oysterfleet: Ronnie mid-burger, Ben barges in with two passports and a flag. One idea: BEN WANTS YOU IN TURKEY
 function sceneInvite(g, t, d) {
   g.fillStyle = grad(g, 0, H, [[0, '#f3ead6'], [1, '#e8d8b8']]); g.fillRect(0, 0, W, H);
-  // back bar with bottles and warm lamps
-  g.fillStyle = '#3a2416'; g.fillRect(0, 60, W, 160);
-  for (let i = 0; i < 40; i++) { g.fillStyle = ['#2e7d32', '#c0392b', '#d4a017', '#6d4c41', '#1565c0'][i % 5]; const bx = 14 + i * 25, bh = 40 + rnd(i) * 30; g.fillRect(bx, 140 - bh, 14, bh); g.fillRect(bx + 4, 140 - bh - 14, 6, 14); }
-  g.fillStyle = '#c8a060'; g.fillRect(0, 140, W, 8); g.fillRect(0, 210, W, 8);
-  for (let i = 0; i < 5; i++) { const lx = 100 + i * 200; g.fillStyle = 'rgba(255,190,90,0.35)'; g.beginPath(); g.arc(lx, 40, 60, 0, 7); g.fill(); g.fillStyle = '#ffb050'; g.beginPath(); g.arc(lx, 40, 16, 0, 7); g.fill(); }
-  g.fillStyle = '#7a4e2a'; g.fillRect(0, 380, W, 200); g.fillStyle = '#4a2a14'; g.fillRect(0, 372, W, 14);                   // the bar
-  text(g, 'THE OYSTERFLEET', 820, 250, 30, '#d4af37', { lw: 6 });
-  const munch = Math.abs(Math.sin(t * 14));
-  ronnie(g, 330, 270, 0.85, { mouth: munch, food: munch > 0.5 ? null : 'burger' });
-  const bx = lerp(1150, 760, ease(t / 0.6));
-  ben(g, bx, 290, 0.85, { wave: t * 12, passports: true, mouth: 0.6 });
-  if (t > 0.5) bubble(g, 560, 70, 'RON. TURKEY. NOW.', { tail: 'right' });
-  if (t > 1.1) bubble(g, 120, 90, '...after this burger?', { tail: 'left' });
-  caption(g, 'BEN HAS A PLAN', 'Friday, 11pm. The Oysterfleet.', 0, t);
+  // the back bar: bottles on two shelves (with a shine down each), warm lamps
+  g.fillStyle = '#3a2416'; g.fillRect(0, 40, W, 190);
+  for (let s = 0; s < 2; s++) for (let i = 0; i < 40; i++) { g.fillStyle = ['#2e7d32', '#c0392b', '#d4a017', '#6d4c41', '#1565c0'][(i + s * 2) % 5]; const bx = 14 + i * 25, by = 130 + s * 80, bh = 34 + rnd(i + s * 40) * 26; g.fillRect(bx, by - bh, 14, bh); g.fillRect(bx + 4, by - bh - 12, 6, 12); g.fillStyle = 'rgba(255,255,255,0.25)'; g.fillRect(bx + 2, by - bh + 4, 3, bh - 8); }
+  g.fillStyle = '#c8a060'; g.fillRect(0, 130, W, 7); g.fillRect(0, 210, W, 7);
+  for (let i = 0; i < 5; i++) { const lx = 100 + i * 200; g.fillStyle = 'rgba(255,190,90,0.3)'; g.beginPath(); g.arc(lx, 30, 60, 0, 7); g.fill(); }
+  g.fillStyle = '#7a4e2a'; g.fillRect(0, 400, W, 200); g.fillStyle = '#4a2a14'; g.fillRect(0, 392, W, 14);
+  // Ronnie, mid-burger, freezing as Ben barges in
+  const munch = t < 0.35 ? Math.abs(Math.sin(t * 14)) : 0.8;
+  ronnie(g, 280, 280, 1.0, { mouth: munch, food: t < 0.35 ? 'burger' : null, eyes: t < 0.35 ? 'open' : 'wide' });
+  // Ben slides in, two passports held right up, a Turkish flag on a stick
+  const bx = lerp(1180, 740, ease(t / 0.3)), bob = Math.sin(t * 16) * 4;
+  g.fillStyle = '#6d4c41'; g.fillRect(bx + 94, 90 + bob, 6, 170); flagTR(g, bx + 100, 90 + bob, 100, t * 8);
+  ben(g, bx, 300 + bob, 1.0, { mouth: 0.6 });
+  passport(g, bx - 230, 270 + bob, -0.2); passport(g, bx - 170, 262 + bob, 0.12);
+  if (t > 0.25) { const k = ease((t - 0.25) / 0.15); g.save(); g.translate(500, 110); g.scale(k * 1.35, k * 1.35); bubble(g, -130, -40, 'RON. TURKEY. NOW.', { tail: 'right' }); g.restore(); }
+  caption(g, 'BEN HAS A PLAN', '', 0, t);
 }
-// 2. Southend Airport: terminal, control tower, the plane races down the runway and takes off
-function sceneAirport(g, t, d) {
-  g.fillStyle = grad(g, 0, H, [[0, '#ff9e6e'], [0.45, '#ffd3a0'], [1, '#ffe9c8']]); g.fillRect(0, 0, W, H);
-  g.fillStyle = 'rgba(255,240,180,0.9)'; g.beginPath(); g.arc(860, 120, 50, 0, 7); g.fill();
-  cloud(g, 120 - t * 30, 90, 0.9, 0.8); cloud(g, 520 - t * 20, 60, 0.7, 0.7);
-  // terminal + tower
-  g.fillStyle = '#c9ced6'; g.fillRect(40, 250, 420, 120); g.fillStyle = '#8fb8d8'; for (let i = 0; i < 9; i++) g.fillRect(60 + i * 44, 280, 30, 40);
-  g.fillStyle = '#1e5aa8'; g.fillRect(40, 240, 420, 24); text(g, 'SOUTHEND AIRPORT', 250, 259, 20, '#fff');
-  g.fillStyle = '#b0b6c0'; g.fillRect(520, 170, 30, 200); g.fillStyle = '#5a6a7a'; g.fillRect(500, 140, 70, 40); g.fillStyle = '#8fd0ff'; g.fillRect(505, 146, 60, 22);
-  g.fillStyle = (Math.floor(t * 4) % 2) ? '#ff2a2a' : '#661010'; g.beginPath(); g.arc(535, 134, 6, 0, 7); g.fill();
-  // runway with lights rushing past
-  g.fillStyle = '#5a5e66'; g.fillRect(0, 370, W, 80); g.fillStyle = '#fff'; for (let x = -100; x < W; x += 120) g.fillRect(x + (t * 900) % 120, 406, 70, 7);
-  for (let x = 0; x < W; x += 60) { g.fillStyle = '#ffe680'; g.beginPath(); g.arc(x + (t * 900) % 60, 372, 3, 0, 7); g.arc(x + (t * 900) % 60, 448, 3, 0, 7); g.fill(); }
-  g.fillStyle = '#5c9a3a'; g.fillRect(0, 450, W, 130);
-  for (let i = 0; i < 30; i++) { g.fillStyle = '#4c8a2a'; g.fillRect((i * 97 + t * 900) % W, 470 + (i % 4) * 20, 26, 5); }
-  // the plane
-  const u = ease(t / d), px = lerp(260, 930, u), lift = Math.max(0, (u - 0.45) / 0.55);
-  bigPlane(g, px, 360 - lift * lift * 260, -lift * 0.32, 1, true);
-  caption(g, 'WHEELS UP', 'Southend → Istanbul. Ronnie has already asked when the food comes round.', 0, t);
+// 2. Off to Istanbul: the plane, big, Ronnie and Ben at the windows, over the domes and minarets at sunset
+function sceneFlight(g, t, d) {
+  g.fillStyle = grad(g, 0, 420, [[0, '#2a1a4a'], [0.5, '#d8507a'], [1, '#ffb070']]); g.fillRect(0, 0, W, 420);
+  g.fillStyle = 'rgba(255,220,140,0.95)'; g.beginPath(); g.arc(800, 360, 80, 0, 7); g.fill();
+  for (let i = 0; i < 30; i++) { g.fillStyle = `rgba(255,255,255,${0.3 + rnd(i) * 0.6})`; g.fillRect(rnd(i + 3) * W, 20 + rnd(i + 7) * 110, 2, 2); }
+  cloud(g, 900 - t * 200, 150, 0.9, 0.5); cloud(g, 300 - t * 260, 110, 0.7, 0.45);
+  // the skyline: the big mosque with its domes and four minarets, a tower on the hill, lit windows
+  g.fillStyle = '#3a1e3a';
+  const dome = (x, y, r) => { g.beginPath(); g.arc(x, y, r, Math.PI, 0); g.fill(); g.fillRect(x - 2, y - r - 22, 4, 22); g.beginPath(); g.arc(x, y - r - 24, 4, 0, 7); g.fill(); };
+  g.fillRect(170, 340, 340, 80); dome(340, 340, 90); dome(230, 352, 46); dome(450, 352, 46); dome(190, 370, 26); dome(490, 370, 26);
+  for (const x of [130, 200, 480, 550]) { g.fillRect(x - 7, 190, 14, 230); g.beginPath(); g.moveTo(x - 10, 190); g.lineTo(x, 140); g.lineTo(x + 10, 190); g.fill(); g.fillRect(x - 12, 240, 24, 6); g.fillRect(x - 12, 290, 24, 6); }
+  g.fillRect(640, 370, 384, 50); g.fillRect(860, 230, 50, 150); g.beginPath(); g.moveTo(850, 230); g.lineTo(885, 170); g.lineTo(920, 230); g.fill();
+  for (let i = 0; i < 14; i++) { g.fillStyle = rnd(i) > 0.4 ? '#ffd27a' : '#3a1e3a'; g.fillRect(660 + i * 26, 385, 8, 10); }
+  g.fillStyle = grad(g, 420, H, [[0, '#a83a6a'], [1, '#1a2a4a']]); g.fillRect(0, 420, W, H - 420);
+  for (let i = 0; i < 20; i++) { g.fillStyle = `rgba(255,210,150,${0.25 + 0.25 * Math.sin(t * 6 + i)})`; g.fillRect(740 + Math.sin(i * 3.1) * 90, 428 + i * 6, 40 + rnd(i) * 40, 2); }
+  // the plane: big, across the middle, a contrail behind
+  const u = t / d, px = lerp(160, 900, u), py = 250 - Math.sin(u * Math.PI) * 30;
+  g.strokeStyle = 'rgba(255,255,255,0.55)'; g.lineWidth = 10; g.lineCap = 'round'; g.beginPath(); g.moveTo(px - 280, py + 10); g.lineTo(-40, py + 30); g.stroke(); g.lineCap = 'butt';
+  bigPlane(g, px, py, -0.04, 1.5, true);
+  text(g, 'İSTANBUL', W / 2, 92, 74, '#ffd400', { lw: 10 });
+  caption(g, 'OFF TO TURKEY', '', 0, t);
 }
 function bigPlane(g, x, y, rot, s, faces = false) {
   g.save(); g.translate(x, y); g.rotate(rot); g.scale(s, s);
   g.fillStyle = 'rgba(0,0,0,0.12)'; g.beginPath(); g.ellipse(0, 40, 170, 10, 0, 0, 7); g.fill();
+  g.fillStyle = '#9aa4ae'; g.beginPath(); g.moveTo(10, -6); g.lineTo(-40, -60); g.lineTo(-14, -60); g.lineTo(50, -8); g.fill();                  // far wing
   g.fillStyle = '#ffffff'; g.beginPath(); g.ellipse(0, 0, 180, 34, 0, 0, 7); g.fill();
-  g.fillStyle = '#e53935'; g.beginPath(); g.moveTo(-140, -10); g.lineTo(-190, -95); g.lineTo(-120, -95); g.lineTo(-90, -14); g.fill();      // tail
+  g.fillStyle = '#e8eef2'; g.beginPath(); g.ellipse(0, 14, 176, 18, 0, 0, Math.PI); g.fill();                                               // belly shade
+  g.fillStyle = '#e53935'; g.beginPath(); g.moveTo(-140, -10); g.lineTo(-190, -95); g.lineTo(-120, -95); g.lineTo(-90, -14); g.fill();      // tail, with the crescent and star on it
+  g.fillStyle = '#fff'; g.beginPath(); g.arc(-150, -60, 14, 0, 7); g.fill(); g.fillStyle = '#e53935'; g.beginPath(); g.arc(-146, -60, 11, 0, 7); g.fill();
+  g.fillStyle = '#fff'; g.beginPath(); for (let i = 0; i < 10; i++) { const a = -Math.PI / 2 + i * Math.PI / 5, r = i % 2 ? 2.5 : 6; g.lineTo(-131 + Math.cos(a) * r, -60 + Math.sin(a) * r); } g.fill();
   g.fillStyle = '#1e5aa8'; g.fillRect(-160, 6, 330, 8);
   g.fillStyle = '#cfd8dc'; g.beginPath(); g.moveTo(-20, 6); g.lineTo(-90, 80); g.lineTo(-50, 80); g.lineTo(40, 10); g.fill();                // wing
-  g.fillStyle = '#9aa4ae'; g.beginPath(); g.ellipse(-40, 46, 26, 12, 0, 0, 7); g.fill();                                                    // engine
+  g.fillStyle = '#9aa4ae'; g.beginPath(); g.ellipse(-40, 46, 26, 12, 0, 0, 7); g.fill(); g.fillStyle = '#555'; g.beginPath(); g.ellipse(-16, 46, 5, 11, 0, 0, 7); g.fill();   // engine
   g.fillStyle = '#26323a'; g.beginPath(); g.ellipse(160, -6, 18, 12, 0.3, 0, 7); g.fill();                                                  // cockpit
-  for (let i = 0; i < 9; i++) { g.fillStyle = '#7ab8e8'; g.beginPath(); g.arc(-110 + i * 26, -8, 7, 0, 7); g.fill(); }
-  if (faces) { g.fillStyle = '#f0c49a'; g.beginPath(); g.arc(24, -8, 7, 0, 7); g.fill(); g.fillStyle = '#e8b896'; g.beginPath(); g.arc(50, -8, 6, 0, 7); g.fill(); }
+  g.strokeStyle = '#cfd8dc'; g.lineWidth = 1.5; g.strokeRect(118, -20, 18, 30);                                                            // the door
+  for (let i = 0; i < 7; i++) { g.fillStyle = '#7ab8e8'; g.beginPath(); g.arc(-110 + i * 18, -8, 6, 0, 7); g.fill(); }
+  if (faces) {     // Ronnie (round, bald, beaming) and Ben (that hairline) in two big windows
+    for (const [wx, sk] of [[40, '#f0c49a'], [86, '#e8b896']]) { g.fillStyle = '#7ab8e8'; g.beginPath(); g.ellipse(wx, -6, 17, 19, 0, 0, 7); g.fill(); g.strokeStyle = '#cfd8dc'; g.lineWidth = 3; g.stroke();
+      g.fillStyle = sk; g.beginPath(); g.arc(wx, -4, sk === '#f0c49a' ? 13 : 11, 0, 7); g.fill(); g.fillStyle = '#111'; g.beginPath(); g.arc(wx - 4, -6, 1.6, 0, 7); g.arc(wx + 4, -6, 1.6, 0, 7); g.fill();
+      g.strokeStyle = '#111'; g.lineWidth = 1.5; g.beginPath(); g.arc(wx, -2, 5, 0.3, Math.PI - 0.3); g.stroke(); }
+    g.fillStyle = '#3a2416'; g.beginPath(); g.ellipse(86, -14, 11, 5, 0, Math.PI, 0); g.fill();
+    g.fillStyle = 'rgba(255,255,255,0.7)'; g.beginPath(); g.ellipse(37, -14, 5, 2, -0.4, 0, 7); g.fill();
+  }
   text(g, 'BEN AIR', 60, 30, 18, '#1e5aa8');
   g.restore();
 }
-// 3. In the cabin: Ronnie empties the trolley, Ben's asleep, the flight map creeps across Europe
-function sceneCabin(g, t, d) {
-  g.fillStyle = '#e8e2d6'; g.fillRect(0, 0, W, H);
-  g.fillStyle = '#d0c8b8'; g.beginPath(); g.moveTo(0, 0); g.quadraticCurveTo(W / 2, 90, W, 0); g.lineTo(W, 60); g.quadraticCurveTo(W / 2, 140, 0, 60); g.fill();   // curved ceiling
-  // windows with clouds racing past
-  for (let i = 0; i < 4; i++) {
-    const wx = 70 + i * 250, wy = 110;
-    g.save(); rr(g, wx, wy, 110, 140, 46); g.clip();
-    g.fillStyle = grad(g, wy, wy + 140, [[0, '#4aa3ff'], [1, '#bfe3ff']]); g.fillRect(wx, wy, 110, 140);
-    for (let k = 0; k < 3; k++) cloud(g, wx + 140 - ((t * 260 + k * 70 + i * 40) % 220), wy + 40 + k * 34, 0.45);
-    g.restore(); g.strokeStyle = '#bdb4a2'; g.lineWidth = 10; rr(g, wx, wy, 110, 140, 46); g.stroke();
-  }
-  // seats
-  g.fillStyle = '#1e3a6a'; for (let i = 0; i < 5; i++) { rr(g, 20 + i * 210, 300, 150, 230, 24); g.fill(); }
-  g.fillStyle = '#2a4a80'; for (let i = 0; i < 5; i++) { rr(g, 30 + i * 210, 290, 130, 40, 14); g.fill(); }
-  // Ben asleep, zzz
-  ben(g, 240, 330, 0.62, { eyes: 'closed' });
-  for (let i = 0; i < 3; i++) { const k = (t * 1.2 + i * 0.33) % 1; text(g, 'z', 300 + k * 60, 210 - k * 80, 24 + i * 6, `rgba(30,60,120,${1 - k})`); }
-  // Ronnie eating everything off the trolley
-  const munch = Math.abs(Math.sin(t * 16));
-  ronnie(g, 560, 340, 0.62, { mouth: munch, eyes: 'wide' });
-  const tx = 800, items = ['burger', 'chicken', 'can', 'kebab', 'burger', 'chicken'], gone = Math.floor(t / d * 7);
-  g.fillStyle = '#b0b6c0'; g.fillRect(tx - 70, 330, 160, 190); g.fillStyle = '#e53935'; g.fillRect(tx - 70, 330, 160, 18);
-  g.fillStyle = '#90969f'; g.fillRect(tx - 70, 420, 160, 6);
-  items.forEach((it, i) => { if (i >= gone) drawFood(g, it, tx - 40 + (i % 3) * 50, 395 + Math.floor(i / 3) * 70, 0.7); });
-  for (let i = 0; i < Math.min(gone, 6); i++) { const k = ((t * 3 + i * 0.3) % 1); drawFood(g, items[i], lerp(tx, 600, k), 360 - Math.sin(k * Math.PI) * 60, 0.5 * (1 - k)); }
-  // the flight map screen
-  g.fillStyle = '#111'; rr(g, 380, 80, 260, 150, 10); g.fill();
-  g.fillStyle = '#0d2a4a'; g.fillRect(390, 90, 240, 130); g.fillStyle = '#3a7a3a'; g.beginPath(); g.ellipse(450, 150, 40, 30, 0, 0, 7); g.ellipse(560, 175, 60, 22, 0, 0, 7); g.fill();
-  const m = t / d; g.setLineDash([6, 5]); g.strokeStyle = '#fff'; g.lineWidth = 3; g.beginPath(); g.moveTo(430, 130); g.lineTo(lerp(430, 590, m), lerp(130, 175, m)); g.stroke(); g.setLineDash([]);
-  text(g, '✈', lerp(430, 590, m), lerp(136, 181, m), 20, '#ffd400');
-  text(g, `${Math.round(lerp(2650, 0, m))} km to go`, 510, 214, 14, '#fff', { weight: 700 });
-  caption(g, 'THE IN-FLIGHT MEAL', `Ronnie has eaten: ${Math.min(gone, 6)} meals, both packets of pretzels, and Ben's.`, 0, t);
-}
-// 4. Istanbul at sunset: domes, minarets, the Bosphorus, boats and gulls; the plane comes in to land
-function sceneIstanbul(g, t, d) {
-  g.fillStyle = grad(g, 0, 380, [[0, '#2a1a4a'], [0.45, '#d8507a'], [1, '#ffb070']]); g.fillRect(0, 0, W, 380);
-  g.fillStyle = 'rgba(255,220,140,0.95)'; g.beginPath(); g.arc(760, 330 + t * 20, 70, 0, 7); g.fill();
-  for (let i = 0; i < 40; i++) { g.fillStyle = `rgba(255,255,255,${0.3 + rnd(i) * 0.6})`; g.fillRect(rnd(i + 3) * W, rnd(i + 7) * 120, 2, 2); }
-  // skyline: big mosque with cascading domes, four minarets, a tower on the hill
-  g.fillStyle = '#3a1e3a';
-  const dome = (x, y, r) => { g.beginPath(); g.arc(x, y, r, Math.PI, 0); g.fill(); g.fillRect(x - 2, y - r - 22, 4, 22); g.beginPath(); g.arc(x, y - r - 24, 4, 0, 7); g.fill(); };
-  g.fillRect(170, 300, 340, 80); dome(340, 300, 90); dome(230, 312, 46); dome(450, 312, 46); dome(190, 330, 26); dome(490, 330, 26); dome(300, 230, 18); dome(380, 230, 18);
-  for (const x of [130, 200, 480, 550]) { g.fillRect(x - 7, 150, 14, 230); g.beginPath(); g.moveTo(x - 10, 150); g.lineTo(x, 100); g.lineTo(x + 10, 150); g.fill(); g.fillRect(x - 12, 200, 24, 6); g.fillRect(x - 12, 250, 24, 6); }
-  g.fillRect(640, 330, 380, 50); g.fillRect(860, 190, 50, 150); g.beginPath(); g.moveTo(850, 190); g.lineTo(885, 130); g.lineTo(920, 190); g.fill();       // Galata-ish tower
-  for (let i = 0; i < 14; i++) { g.fillStyle = (rnd(i) > 0.4) ? '#ffd27a' : '#3a1e3a'; g.fillRect(660 + i * 26, 345, 8, 10); }
-  // the Bosphorus with shimmering reflections and ferries
-  g.fillStyle = grad(g, 380, H, [[0, '#a83a6a'], [1, '#1a2a4a']]); g.fillRect(0, 380, W, H - 380);
-  for (let i = 0; i < 30; i++) { g.fillStyle = `rgba(255,210,150,${0.25 + 0.25 * Math.sin(t * 6 + i)})`; g.fillRect(700 + Math.sin(i * 3.1) * 90, 390 + i * 6, 40 + rnd(i) * 40, 2); }
-  for (const [x0, sp, y] of [[100, 60, 430], [600, -40, 455]]) { const fx = x0 + t * sp; g.fillStyle = '#f2f2f2'; g.fillRect(fx, y, 90, 18); g.fillStyle = '#d32f2f'; g.fillRect(fx + 20, y - 14, 46, 14); g.fillStyle = '#111'; g.fillRect(fx + 34, y - 30, 8, 16); g.fillStyle = 'rgba(255,255,255,0.4)'; g.fillRect(fx - 30, y + 18, 40, 3); }
-  // gulls
-  g.strokeStyle = '#fff'; g.lineWidth = 3;
-  for (let i = 0; i < 6; i++) { const gx = (100 + i * 150 + t * 80) % W, gy = 80 + rnd(i) * 120, f = Math.sin(t * 10 + i) * 8; g.beginPath(); g.moveTo(gx - 14, gy - f); g.quadraticCurveTo(gx - 6, gy - 8, gx, gy); g.quadraticCurveTo(gx + 6, gy - 8, gx + 14, gy - f); g.stroke(); }
-  bigPlane(g, lerp(-120, 640, ease(t / d)), lerp(90, 250, ease(t / d)), 0.12, 0.45, false);
-  text(g, 'İSTANBUL', W / 2, 70, 70, '#ffd400', { lw: 10 });
-  caption(g, 'WELCOME TO TURKEY', 'Ben: "Lovely, isn\'t it Ron?"  Ronnie: "Where\'s the kebab shop?"', 0, t);
-}
-// 5. The clinic: the surgeon marks the hairline and plants the grafts, the counter flies up
+// 3. The clinic, close up: Ronnie's huge forehead, the hairline drawn on, the grafts going in, the counter racing
 function sceneClinic(g, t, d) {
   g.fillStyle = grad(g, 0, H, [[0, '#eaf6fb'], [1, '#cfe6ef']]); g.fillRect(0, 0, W, H);
-  g.fillStyle = '#ffffff'; rr(g, 40, 30, 330, 70, 12); g.fill(); g.strokeStyle = '#1e5aa8'; g.lineWidth = 4; rr(g, 40, 30, 330, 70, 12); g.stroke();
-  text(g, 'HAIR CLINIC', 205, 70, 34, '#1e5aa8'); text(g, "(BEN'S MATE · CASH ONLY)", 205, 92, 15, '#1e5aa8', { weight: 700 });
-  // certificates on the wall, a plant
-  for (let i = 0; i < 3; i++) { g.fillStyle = '#d4af37'; g.fillRect(450 + i * 120, 40, 90, 64); g.fillStyle = '#fffdf2'; g.fillRect(456 + i * 120, 46, 78, 52); g.fillStyle = '#999'; for (let k = 0; k < 4; k++) g.fillRect(464 + i * 120, 56 + k * 10, 60, 3); }
-  g.fillStyle = '#2e7d32'; for (let i = 0; i < 6; i++) { g.beginPath(); g.ellipse(960 + Math.cos(i) * 20, 320 - i * 14, 30, 10, i, 0, 7); g.fill(); } g.fillStyle = '#b07a45'; g.fillRect(935, 330, 50, 60);
-  // the chair
-  g.fillStyle = '#4a5a6a'; rr(g, 260, 260, 340, 250, 30); g.fill(); g.fillStyle = '#5a6a7a'; rr(g, 280, 200, 300, 90, 30); g.fill();
-  // Ronnie in the chair, eyes wide, hairline marked
-  ronnie(g, 430, 250, 0.7, { hair: t / d < 0.25 ? 'marked' : 'marked', eyes: 'wide' });
-  // grafts appearing along the line, one by one
-  const n = Math.floor(ease(t / d) * 60);
-  for (let i = 0; i < n; i++) { const k = i / 60, x = 430 + lerp(-67, 67, k), y = 250 - 0.7 * (62 + Math.sin(k * Math.PI) * 15) - (i % 3) * 5; g.fillStyle = '#4a2a16'; g.fillRect(x - 1.5, y - 6, 3, 8); }
-  // the surgeon (mask, cap, gloves) with the implanter pen moving along the line
-  const sx = 430 + Math.sin(t * 9) * 50;
-  g.save(); g.translate(720, 230);
-  g.fillStyle = '#2a8a8a'; g.beginPath(); g.ellipse(0, 150, 110, 100, 0, Math.PI, 0); g.lineTo(110, 300); g.lineTo(-110, 300); g.fill();
-  g.fillStyle = '#e8b896'; g.beginPath(); g.ellipse(0, 0, 72, 86, 0, 0, 7); g.fill();
-  g.fillStyle = '#2a8a8a'; g.beginPath(); g.ellipse(0, -50, 78, 44, 0, Math.PI, 0); g.fill();
-  g.fillStyle = '#e0f4f4'; rr(g, -56, 10, 112, 60, 18); g.fill();
-  g.fillStyle = '#111'; g.beginPath(); g.arc(-26, -10, 7, 0, 7); g.arc(26, -10, 7, 0, 7); g.fill();
+  for (let i = 0; i < 3; i++) { g.fillStyle = '#d4af37'; g.fillRect(40 + i * 110, 40, 86, 60); g.fillStyle = '#fffdf2'; g.fillRect(46 + i * 110, 46, 74, 48); g.fillStyle = '#999'; for (let k = 0; k < 4; k++) g.fillRect(54 + i * 110, 54 + k * 10, 58, 3); }
+  g.fillStyle = '#4a5a6a'; rr(g, 200, 230, 440, 360, 40); g.fill();                                       // the chair's headrest
+  // Ronnie, close up, eyes wide, the surgeon's purple line across his forehead
+  const k = ease(t / (d * 0.85)), n = Math.floor(k * 40), hx = 420, hy = 330, s = 1.35;
+  ronnie(g, hx, hy, s, { hair: 'marked', eyes: 'wide' });
+  g.fillStyle = 'rgba(140,200,255,0.8)'; g.beginPath(); g.ellipse(hx + 120, hy - 60, 8, 14, 0, 0, 7); g.fill();   // a bead of sweat
+  g.save(); g.translate(hx, hy); g.scale(s, s);
+  const on = (u) => [lerp(lerp(-96, 0, u), lerp(0, 96, u), u), lerp(lerp(-62, -84, u), lerp(-84, -62, u), u)];   // along the drawn line
+  for (let i = 0; i < n; i++) { const [x, y] = on(i / 40); g.strokeStyle = i % 2 ? '#4a2a16' : '#5a3420'; g.lineWidth = 3; g.beginPath(); g.moveTo(x, y); g.lineTo(x + 2, y - 12 - (i % 3) * 3); g.stroke(); }
+  // the implanter pen in a blue-gloved hand, at the next graft
+  const [px, py] = on(Math.min(1, n / 40)), jab = Math.abs(Math.sin(t * 30)) * 6;
+  g.save(); g.translate(px + 4, py - 6 - jab); g.rotate(-0.7);
+  g.fillStyle = '#ccc'; g.fillRect(-2, -4, 4, 18); g.fillStyle = '#e8f0f8'; rr(g, -9, -70, 18, 66, 6); g.fill(); g.fillStyle = '#2a8a8a'; g.fillRect(-9, -40, 18, 8);
+  g.fillStyle = '#5aa8e8'; g.beginPath(); g.ellipse(0, -84, 26, 22, 0, 0, 7); g.fill(); g.fillRect(-18, -150, 36, 70);
+  g.fillStyle = '#4a98d8'; for (let f = 0; f < 3; f++) { rr(g, -22 + f * 14, -70, 12, 26, 6); g.fill(); }
   g.restore();
-  g.strokeStyle = '#2a8a8a'; g.lineWidth = 22; g.lineCap = 'round'; g.beginPath(); g.moveTo(680, 330); g.lineTo(sx + 40, 200); g.stroke(); g.lineCap = 'butt';
-  g.fillStyle = '#7ad0ff'; g.beginPath(); g.arc(sx + 40, 200, 14, 0, 7); g.fill(); g.fillStyle = '#ccc'; g.fillRect(sx + 6, 192, 40, 6);
-  // the graft counter
-  g.fillStyle = '#111'; rr(g, 40, 140, 200, 90, 14); g.fill();
-  text(g, 'GRAFTS', 140, 172, 20, '#7cff6a', { weight: 700 }); text(g, `${Math.round(ease(t / d) * 4000).toLocaleString()}`, 140, 214, 40, '#7cff6a');
-  caption(g, '4,000 GRAFTS', 'Surgeon: "Never seen a forehead this big." Ben: "Do the full line, Mehmet."', 0, t);
+  g.restore();
+  // the graft counter: big, racing up to 4,000
+  g.fillStyle = '#111'; rr(g, 690, 60, 300, 150, 18); g.fill(); g.strokeStyle = '#7cff6a'; g.lineWidth = 3; rr(g, 690, 60, 300, 150, 18); g.stroke();
+  text(g, 'GRAFTS', 840, 100, 26, '#7cff6a', { weight: 800 }); text(g, `${Math.round(k * 4000).toLocaleString('en-GB')}`, 840, 182, 76, '#7cff6a');
+  // Ben, in the corner, thumbs up
+  ben(g, 880, 400, 0.6, { thumbs: true, wave: 0.6, mouth: 0.4 });
+  caption(g, '4,000 GRAFTS', '', 0, t);
 }
-// 6. Recovery: bandaged head on the flight home, a calendar flipping through the days
-function sceneRecovery(g, t, d) {
-  g.fillStyle = grad(g, 0, H, [[0, '#2a3a5a'], [1, '#4a5a7a']]); g.fillRect(0, 0, W, H);
-  for (let i = 0; i < 50; i++) { g.fillStyle = `rgba(255,255,255,${0.2 + rnd(i) * 0.6})`; g.fillRect(rnd(i + 1) * W, rnd(i + 2) * 300, 2, 2); }
-  g.fillStyle = '#e8e0ff'; g.beginPath(); g.arc(860, 110, 46, 0, 7); g.fill(); g.fillStyle = '#2a3a5a'; g.beginPath(); g.arc(880, 100, 40, 0, 7); g.fill();
-  // neck pillow + bandage
-  g.fillStyle = '#ff7043'; g.beginPath(); g.ellipse(330, 380, 150, 46, 0, 0, 7); g.fill();
-  ronnie(g, 330, 270, 0.8, { hair: 'bandage', eyes: 'closed' });
-  // calendar flipping
-  const days = ['DAY 1', 'DAY 3', 'DAY 10', 'DAY 30', 'DAY 90', 'DAY 365'], i = Math.min(days.length - 1, Math.floor(t / d * days.length));
-  g.fillStyle = '#fff'; rr(g, 640, 180, 260, 240, 16); g.fill(); g.fillStyle = '#c62828'; g.fillRect(640, 180, 260, 60);
-  g.fillStyle = '#fff'; g.beginPath(); g.arc(700, 186, 8, 0, 7); g.arc(840, 186, 8, 0, 7); g.fill();
-  text(g, 'RECOVERY', 770, 222, 26, '#fff'); text(g, days[i], 770, 350, 58, '#111');
-  const flip = (t / d * days.length) % 1; if (flip < 0.3) { g.fillStyle = `rgba(255,255,255,${1 - flip / 0.3})`; g.fillRect(640, 240, 260, 180); }
-  caption(g, 'NO TOUCHING, NO HATS, NO PIES', 'Ronnie managed one out of three.', 0, t);
-}
-// 7. The reveal: before / after, the new hair grows in, sparkles everywhere, Ben's thumbs up
+// 4. The reveal: before / after, the new hair grows in, sparkles, and the bill
 function sceneReveal(g, t, d) {
   g.fillStyle = grad(g, 0, H, [[0, '#fff3c4'], [1, '#ffd36a']]); g.fillRect(0, 0, W, H);
   for (let i = 0; i < 16; i++) { g.save(); g.translate(W / 2, H / 2); g.rotate(i / 16 * Math.PI * 2 + t * 0.6); g.fillStyle = 'rgba(255,255,255,0.35)'; g.beginPath(); g.moveTo(0, 0); g.lineTo(700, -40); g.lineTo(700, 40); g.fill(); g.restore(); }
-  // the mirror
-  g.fillStyle = '#d4af37'; rr(g, 520, 40, 420, 420, 40); g.fill(); g.fillStyle = '#cfe8f0'; rr(g, 540, 60, 380, 380, 30); g.fill();
-  g.fillStyle = 'rgba(255,255,255,0.5)'; g.beginPath(); g.moveTo(560, 420); g.lineTo(660, 70); g.lineTo(700, 70); g.lineTo(600, 420); g.fill();
-  const grow = ease((t - 0.2) / 1.0);
-  g.save(); rr(g, 540, 60, 380, 380, 30); g.clip(); ronnie(g, 730, 250, 0.95, { hair: 'new', newHair: grow, blush: true }); g.restore();
-  // the old photo, pinned to the wall
-  g.save(); g.translate(240, 190); g.rotate(-0.12); g.fillStyle = '#fff'; g.fillRect(-120, -130, 240, 270); g.save(); g.beginPath(); g.rect(-105, -115, 210, 210); g.clip(); g.fillStyle = '#bcd'; g.fillRect(-105, -115, 210, 210); ronnie(g, 0, 10, 0.55, { hair: 'bald' }); g.restore();
-  text(g, 'BEFORE', 0, 128, 30, '#c62828'); g.restore();
-  text(g, 'AFTER', 730, 448, 40, '#2e7d32', { lw: 8, stroke: '#fff' });
-  for (let i = 0; i < 12; i++) { const a = t * 2.5 + i * 0.52; sparkle(g, 730 + Math.cos(a) * (200 + (i % 3) * 20), 250 + Math.sin(a * 1.2) * 190, 14 + (i % 3) * 6, a); }
-  ben(g, 110, 420, 0.5, { thumbs: true, wave: 0.6, mouth: 0.5 });
-  if (t > 0.9) bubble(g, 150, 270, 'WE\'RE TWINS NOW, RON', { tail: 'left' });
-  caption(g, 'NEW HAIRLINE!', 'A Premier League hairline. A Sunday League body.', 0, t);
-}
-// 8. Back to the pub
-function sceneHome(g, t, d) {
-  g.fillStyle = '#111'; g.fillRect(0, 0, W, H);
-  g.save(); g.globalAlpha = Math.min(1, t / 0.2);
-  text(g, '...AND BACK TO THE PUB', W / 2, H / 2 - 20, 64, '#ffd400', { lw: 10 });
-  text(g, 'Ben: "You\'re welcome, Ron. That\'ll be four grand."', W / 2, H / 2 + 40, 30, '#fff', { weight: 700, maxW: W - 80 });
-  g.restore();
+  // the mirror, the new him in it
+  g.fillStyle = '#d4af37'; rr(g, 480, 30, 470, 440, 40); g.fill(); g.fillStyle = '#cfe8f0'; rr(g, 500, 50, 430, 400, 30); g.fill();
+  g.fillStyle = 'rgba(255,255,255,0.5)'; g.beginPath(); g.moveTo(520, 430); g.lineTo(630, 60); g.lineTo(670, 60); g.lineTo(560, 430); g.fill();
+  const grow = ease((t - 0.15) / 0.7);
+  g.save(); rr(g, 500, 50, 430, 400, 30); g.clip(); ronnie(g, 715, 260, 1.05, { hair: 'new', newHair: grow, blush: true }); g.restore();
+  // the old photo, pinned up
+  g.save(); g.translate(230, 190); g.rotate(-0.12); g.fillStyle = '#fff'; g.fillRect(-130, -140, 260, 290); g.fillStyle = '#c62828'; g.beginPath(); g.arc(0, -130, 8, 0, 7); g.fill();
+  g.save(); g.beginPath(); g.rect(-115, -122, 230, 222); g.clip(); g.fillStyle = '#bcd'; g.fillRect(-115, -122, 230, 222); ronnie(g, 0, 10, 0.6, { hair: 'bald' }); g.restore();
+  text(g, 'BEFORE', 0, 136, 34, '#c62828'); g.restore();
+  text(g, 'AFTER', 715, 455, 48, '#2e7d32', { lw: 8, stroke: '#fff' });
+  for (let i = 0; i < 12; i++) { const a = t * 2.5 + i * 0.52; sparkle(g, 715 + Math.cos(a) * (220 + (i % 3) * 20), 250 + Math.sin(a * 1.2) * 190, 16 + (i % 3) * 6, a); }
+  if (t > 0.8) bubble(g, 40, 370, 'BEN: THAT\'S FOUR GRAND, RON', { w: 440, tail: 'left' });
+  caption(g, 'NEW HAIRLINE!', '', 0, t);
 }
 
 // ------------------------------------------------------------------ Pepsi Max fills the screen
@@ -421,7 +366,7 @@ export function drawBeer(g, t, dur) {
   g.restore();
 }
 // Harry: his phone shoved in front of you (not the whole screen: you can still see round it), his dating app on it,
-// swiping NOPE through the profiles with his thumb, then his chat: five messages, all "Seen", no replies, unmatched
+// swiping YES on every single profile with his thumb, faster and faster, then his chat: five messages, all "Seen", no replies, unmatched
 const MATCHR = [
   { name: 'STACEY', age: 27, miles: 2, bio: 'No time-wasters. Gym 6 days a week 💪', tags: ['Gym', 'Brunch', 'Ibiza'], skin: '#e8b48a', hair: '#5a3a22', top: '#e84a7a', bg: ['#ffb36b', '#ff6f91'], long: 1, ear: '#ffd400' },
   { name: 'JADE', age: 25, miles: 4, bio: '6ft only. (Harry: 5\'11 and a half)', tags: ['Tall men', 'Wine', 'Travel'], skin: '#f2c9a0', hair: '#e8c070', top: '#2e86de', bg: ['#7ee0ff', '#3a7bd5'], long: 1, ear: '#fff' },
@@ -467,7 +412,9 @@ function matchrFace(g, p, s) {      // a profile photo: background, her, (a dog)
     g.restore();
   }
 }
-function matchrCard(g, p, nope) {
+// which profile his thumb is on at time k, and how far through it (f, 0..1): each swipe quicker than the last
+function swipeAt(k) { let i = 0, per = 0.5; while (k >= per && i < 60) { k -= per; i++; per = Math.max(0.13, per * 0.8); } return { i, f: k / per }; }
+function matchrCard(g, p, yes) {
   g.save(); g.beginPath(); rr(g, -128, -195, 256, 390, 18); g.clip();
   matchrFace(g, p);
   g.fillStyle = 'rgba(255,255,255,0.85)'; for (let i = 0; i < 4; i++) { g.globalAlpha = i ? 0.45 : 1; rr(g, -118 + i * 60, -188, 54, 4, 2); g.fill(); } g.globalAlpha = 1;   // photo dots
@@ -479,9 +426,9 @@ function matchrCard(g, p, nope) {
   text(g, p.bio, -112, 150, 13, '#fff', { align: 'left', weight: 700, maxW: 228 });
   let cx = -112; g.font = `700 12px ${FONT}`;
   for (const t of p.tags) { const w = g.measureText(t).width + 16; g.fillStyle = 'rgba(255,255,255,0.22)'; rr(g, cx, 162, w, 22, 11); g.fill(); text(g, t, cx + w / 2, 178, 12, '#fff', { weight: 700 }); cx += w + 6; }
-  if (nope > 0) {     // the NOPE stamp
-    g.save(); g.globalAlpha = Math.min(1, nope * 2); g.translate(60, -130); g.rotate(0.35);
-    g.strokeStyle = '#ff3b5c'; g.lineWidth = 6; rr(g, -64, -26, 128, 52, 8); g.stroke(); text(g, 'NOPE', 0, 14, 38, '#ff3b5c'); g.restore();
+  if (yes > 0) {     // the YES stamp, slammed on (top left, the way a swipe right reads)
+    g.save(); g.globalAlpha = Math.min(1, yes * 2); g.translate(-58, -120); g.rotate(-0.35); g.scale(1.5 - 0.5 * Math.min(1, yes * 2), 1.5 - 0.5 * Math.min(1, yes * 2));
+    g.strokeStyle = '#2ed47a'; g.lineWidth = 7; rr(g, -66, -28, 132, 56, 8); g.stroke(); text(g, 'YES!', 0, 16, 42, '#2ed47a', { lw: 3 }); g.restore();
   }
   g.restore();
   g.strokeStyle = 'rgba(0,0,0,0.12)'; g.lineWidth = 1; rr(g, -128, -195, 256, 390, 18); g.stroke();
@@ -517,13 +464,15 @@ export function drawDating(g, t, dur) {
     g.beginPath(); g.moveTo(-58, 90); g.bezierCurveTo(-80, 82, -74, 62, -62, 56); g.bezierCurveTo(-62, 66, -56, 70, -54, 70); g.bezierCurveTo(-56, 60, -50, 54, -44, 52); g.bezierCurveTo(-44, 66, -32, 70, -38, 84); g.closePath(); g.fill();
     text(g, 'matchr', 8, 84, 28, '#ff2e63', { weight: 900 });
     g.fillStyle = '#b0b0b8'; g.beginPath(); g.arc(-108, 76, 9, 0, 7); g.fill(); g.beginPath(); g.arc(108, 76, 9, 0, 7); g.fill();
-    // the stack: the next card behind, the current one swiped away by Harry's thumb
-    const per = 0.85, k2 = Math.max(0, t - 0.35), i = Math.min(MATCHR.length - 1, Math.floor(k2 / per)), f = (k2 % per) / per, sw = i === MATCHR.length - 1 && k2 >= per * MATCHR.length ? 1 : f > 0.55 ? (f - 0.55) / 0.45 : 0;
+    // the stack: the next card behind, the current one swiped RIGHT by Harry's thumb, YES, YES, YES, quicker every time
+    const { i, f } = swipeAt(Math.max(0, t - 0.35)), sw = f > 0.45 ? (f - 0.45) / 0.55 : 0;
     g.save(); g.translate(0, 300); g.scale(0.95, 0.95); matchrCard(g, MATCHR[(i + 1) % MATCHR.length], 0); g.restore();
-    g.save(); g.translate(-sw * sw * 380, 300 + sw * 30); g.rotate(-sw * 0.45); matchrCard(g, MATCHR[i], f > 0.3 ? (f - 0.3) / 0.25 : 0); g.restore();
-    // the buttons: rewind, nope (pressed as he swipes), super like, like, boost
-    matchrBtn(g, -104, 528, 18, '#f5b700', '↺', 0); matchrBtn(g, -52, 528, 25, '#ff3b5c', '✕', sw > 0 ? 1 - sw : 0); matchrBtn(g, 0, 528, 18, '#2fa8ff', '★', 0);
-    matchrBtn(g, 52, 528, 25, '#2ed47a', '♥', 0); matchrBtn(g, 104, 528, 18, '#a259ff', '⚡', 0);
+    g.save(); g.translate(sw * sw * 380, 300 + sw * 30); g.rotate(sw * 0.45); matchrCard(g, MATCHR[i % MATCHR.length], f > 0.15 ? (f - 0.15) / 0.3 : 0); g.restore();
+    // how many he's said yes to (top of the stack: going up with every swipe)
+    g.save(); g.translate(0, 112); g.fillStyle = '#2ed47a'; rr(g, -62, -2, 124, 30, 15); g.fill(); text(g, `♥ ${i} YES`, 0, 21, 20, '#fff'); g.restore();
+    // the buttons: rewind, nope, super like, like (pressed as he swipes), boost
+    matchrBtn(g, -104, 528, 18, '#f5b700', '↺', 0); matchrBtn(g, -52, 528, 25, '#ff3b5c', '✕', 0); matchrBtn(g, 0, 528, 18, '#2fa8ff', '★', 0);
+    matchrBtn(g, 52, 528, 25, '#2ed47a', '♥', sw > 0 ? 1 - sw : 0); matchrBtn(g, 104, 528, 18, '#a259ff', '⚡', 0);
     g.fillStyle = '#ddd'; g.fillRect(-136, 556, 272, 1); for (let j = 0; j < 4; j++) { g.fillStyle = j ? '#c0c0c8' : '#ff2e63'; g.beginPath(); g.arc(-96 + j * 64, 572, 7, 0, 7); g.fill(); }
     // the bad news drops in from the top
     const nb = Math.max(0, Math.min(1, (t - 2.2) / 0.25, (3.4 - t) / 0.25));
@@ -549,13 +498,13 @@ export function drawDating(g, t, dur) {
   // glass shine
   const gl = g.createLinearGradient(-140, 0, 140, 600); gl.addColorStop(0, 'rgba(255,255,255,0.10)'); gl.addColorStop(0.35, 'rgba(255,255,255,0)'); g.fillStyle = gl; rr(g, -136, 14, 272, 572, 34); g.fill();
   // Harry's thumb, swiping
-  if (!chat) { const per = 0.85, f = (Math.max(0, t - 0.35) % per) / per, sw = f > 0.55 ? (f - 0.55) / 0.45 : 0, tx = 70 - sw * 200, ty = 470 - Math.sin(sw * Math.PI) * 30;
+  if (!chat) { const { f } = swipeAt(Math.max(0, t - 0.35)), sw = f > 0.45 ? (f - 0.45) / 0.55 : 0, tx = -60 + sw * 200, ty = 470 - Math.sin(sw * Math.PI) * 30;
     g.save(); g.translate(tx + 60, ty + 140); g.rotate(-0.55);
     g.fillStyle = '#e9b48e'; rr(g, -34, -150, 68, 220, 34); g.fill(); g.fillStyle = 'rgba(0,0,0,0.08)'; rr(g, -34, -40, 68, 6, 3); g.fill();
     g.fillStyle = '#f6d6c4'; rr(g, -22, -142, 44, 50, 18); g.fill(); g.strokeStyle = 'rgba(160,100,80,0.5)'; g.lineWidth = 2; rr(g, -22, -142, 44, 50, 18); g.stroke(); g.restore(); }
   g.restore();
   // the caption under it
-  g.font = `900 22px ${FONT}`; const cap = 'HARRY\'S DATING HISTORY: 47 MATCHES · 0 REPLIES', cw = Math.min(W - 40, g.measureText(cap).width + 40);
+  g.font = `900 22px ${FONT}`; const cap = chat ? 'HARRY\'S DATING HISTORY: 47 MATCHES · 0 REPLIES' : 'HARRY SAYS YES TO EVERYONE', cw = Math.min(W - 40, g.measureText(cap).width + 40);
   g.fillStyle = 'rgba(30,0,15,0.7)'; rr(g, W / 2 - cw / 2, H - 46, cw, 36, 18); g.fill(); text(g, cap, W / 2, H - 20, 20, '#fff', { lw: 4, maxW: W - 60 });
   g.restore();
 }
