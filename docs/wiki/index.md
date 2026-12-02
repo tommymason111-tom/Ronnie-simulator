@@ -8,5 +8,8 @@ Dated history, not a description of the present: every claim has a date or a com
 ## Recurring problems
 - [problems.md](problems.md): things that keep going wrong for agents and what fixed them, dated.
 
+## Picking up the work
+- [handover.md](handover.md): what was paused, where it is, and the small follow-ups (2026-12-04).
+
 ## Open questions for the owner
 - [open.md](open.md): waiting on an answer, dated.
