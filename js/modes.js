@@ -11,7 +11,7 @@
 import * as THREE from 'three';
 import { SquadMember, SQUAD } from './squad.js';
 import { DINER_TABLES } from './levels/restaurant.js';
-import { canvasTex, fitText, roundRect, FONT } from './textures.js';
+import { canvasTex, FONT } from './textures.js';
 import { sfx, playTune, shout } from './audio.js';
 import { Item } from './foods.js';
 import { pintInHand, setPintLevel } from './pint.js';
@@ -23,7 +23,7 @@ import { BbqMode } from './bbqmode.js';
 import { pickVeg, pickJunk, FOODS } from './config.js';
 import { RunPub } from './runpub.js';
 import { SpriteLayer } from './perf.js';
-import { resetAwards, pickAwards, track } from './awards.js';
+import { resetAwards, pickAwards, track, drawReceipt } from './awards.js';
 import { roomNum } from './roomopts.js';
 import { submitScore, postRanked } from './leaderboard.js';
 import { devicePid } from './net.js';
@@ -1071,43 +1071,9 @@ export class Director {
     this.g.scene.add(this.receipt);
   }
   showReceipt(lines) {
-    const c = this.rc.getContext('2d'), w = 512, h = 900;
-    c.clearRect(0, 0, w, h);
-    c.fillStyle = '#fbfaf5'; c.fillRect(0, 0, w, h);
-    c.fillStyle = '#ddd'; for (let x = 0; x < w; x += 24) { c.beginPath(); c.moveTo(x, h); c.lineTo(x + 12, h - 14); c.lineTo(x + 24, h); c.fill(); }
-    c.fillStyle = '#111'; c.textAlign = 'center';
-    c.font = `900 40px ${FONT}`; c.fillText('RONNIE SIMULATOR', w / 2, 60);
-    c.font = '20px monospace'; c.fillText('*** OFFICIAL RECEIPT ***', w / 2, 92);
-    c.fillText('------------------------------------', w / 2, 118);
-    // the awards go at the bottom (yours, whoever's lines these are): the score lines get the room above them
+    // (drawn in the mode's own look: awards.js's drawReceipt. The awards go at the bottom: yours, whoever's lines these are)
     const all = this.awardsFor || (this.awardsFor = pickAwards({ stage: this.g.stageNo ? this.g.stageNo() : 0, stageName: this.g.stageName ? this.g.stageName() : '' }));
-    // (a long shift report leaves room for fewer awards: the score always fits, and at least one award does)
-    const AW = 66, linesH = lines.reduce((a, [, v]) => a + (v === '' ? 44 : 34), 0), room = h - 112 - 40 - 150 - linesH;
-    const awards = all.slice(0, Math.max(1, Math.min(all.length, Math.floor(room / AW)))), awTop = h - 112 - 40 - awards.length * AW;
-    let y = 150;
-    c.textAlign = 'left';
-    for (const [k, v] of lines) {
-      if (y > awTop - 8) break;
-      if (v === '') { fitText(c, k, 24, y - 18, w - 48, 44, 20, { color: '#333', font: 'monospace', align: 'left' }); y += 44; continue; }
-      c.font = 'bold 21px monospace'; c.fillStyle = '#111'; const vw = c.measureText(String(v)).width; let fs = 21; while (c.measureText(String(k)).width > w - 64 - vw && fs > 12) { fs--; c.font = `bold ${fs}px monospace`; } c.fillText(String(k), 24, y);      // (the whole label, smaller if it's long)
-      c.font = 'bold 21px monospace'; c.textAlign = 'right'; c.fillText(String(v), w - 24, y); c.textAlign = 'left';
-      y += 34;
-    }
-    // ★ AWARDS ★: each one a stamped box, coming in one after another (stampAwards redraws as they land), straight under the score
-    const awY = Math.min(awTop, y + 4);
-    c.textAlign = 'center'; c.fillStyle = '#111'; c.font = `900 26px ${FONT}`; c.fillText('★ AWARDS ★', w / 2, awY + 26);
-    awards.forEach((a, i) => { const k = this.awardShown == null ? 1 : THREE.MathUtils.clamp(this.awardShown - i, 0, 1); if (k <= 0) return;
-      const y0 = awY + 40 + i * AW, col = ['#c8102e', '#1e4ea8', '#15803d'][i % 3], s = 1 + (1 - k) * 0.9;
-      c.save(); c.translate(w / 2, y0 + AW / 2 - 4); c.rotate((i % 2 ? 0.8 : -0.8) * Math.PI / 180 * (0.5 + k)); c.scale(s, s); c.globalAlpha = Math.min(1, k * 1.6);
-      c.strokeStyle = col; c.lineWidth = 4; roundRect(c, -w / 2 + 22, -AW / 2 + 6, w - 44, AW - 12, 10); c.stroke();
-      c.fillStyle = col; c.textAlign = 'left'; c.font = '30px sans-serif'; c.fillText(a[0], -w / 2 + 32, 10);
-      fitText(c, a[1], -w / 2 + 76, -26, w - 120, 26, 22, { color: col, font: FONT, weight: 900, align: 'left' });
-      fitText(c, a[2], -w / 2 + 76, 0, w - 120, 22, 15, { color: '#333', font: 'monospace', align: 'left' });
-      c.restore(); });
-    c.textAlign = 'center'; c.font = '20px monospace'; c.fillStyle = '#111';
-    c.fillText('------------------------------------', w / 2, h - 96);
-    c.fillText('Thank you for eating with us.', w / 2, h - 66);
-    c.fillText('Tap PLAY AGAIN for another go.', w / 2, h - 40);
+    const awards = { length: drawReceipt(this.rc.getContext('2d'), 512, 900, lines, all, this.awardShown, this.fullMode || this.mode) };
     this.rtex.needsUpdate = true;
     // hold it up in front of Ronnie
     const p = this.g.player;

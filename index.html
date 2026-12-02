@@ -811,7 +811,7 @@
     html body #pause { background: radial-gradient(ellipse at 50% 40%, rgba(16,24,80,0.62), rgba(4,6,24,0.9)); backdrop-filter: blur(7px) saturate(1.2); -webkit-backdrop-filter: blur(7px) saturate(1.2); }
     html body #settings, html body #room-sheet-bg, html body #imp-panel, html body #imp-sabm { backdrop-filter: blur(5px); -webkit-backdrop-filter: blur(5px); }
     html body #imp-panel { background: radial-gradient(ellipse at 50% 45%, rgba(10,16,60,0.45), rgba(0,0,0,0.72)) !important; }
-    html body #imp-panel canvas { box-shadow: 0 0 0 3px rgba(255,212,0,0.85), 0 22px 60px rgba(0,0,0,0.65); }
+    html body #imp-panel canvas { box-shadow: 0 22px 60px rgba(0,0,0,0.65); border-radius: 6.6% !important; }      /* (no ring of its own: every screen on it draws its own edge, in its own colour. A yellow ring round Imposter's red end card was a second frame that didn't match. The corners follow the drawn edge at any size) */
 
     /* ---- in and out ---- */
     /* backdrops and full-screen splashes: fade */
@@ -854,6 +854,105 @@
     /* the leaderboards fade out as they close (leaderboard.js waits for it) */
     html body #lb-modal.bye { opacity: 0; transition: opacity .16s var(--pop-out); pointer-events: none; } html body #lb-modal.bye .box { translate: 0 8px; scale: 0.985; transition: translate .16s, scale .16s; }
     @media (prefers-reduced-motion: reduce) { html body * { animation-duration: .01ms !important; transition-duration: .01ms !important; } }
+
+    /* ===================================================================== MODE THEMES: each game mode's screens wear its own look
+       [data-mt] (menuart.js's theme()) goes on <body> at the end of a game (main.js), on the READY card (the mode it's
+       about to start) and the warm-up bar: imp = the pub after dark as a police case file, ph = the fairground's shooting
+       gallery, sd = army surplus, boss = a fighting game's title card, rp = the pub's chalkboard, bbq = the garden grill,
+       dn = the pictures, eat = a weigh-in poster, sweep = the supermarket, roam = the game's own blue and yellow. Each box
+       has ONE frame (its own edge: nothing else rings it) and drawn icons (.ic, menuart.js's svg()) instead of emoji. */
+    .ic { width: 1.15em; height: 1.15em; display: inline-block; vertical-align: -0.2em; fill: currentColor; flex: none; }
+    :root { --grain: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='140' height='140'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.85' numOctaves='2' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 .25 0 0 0 0 .16 0 0 0 0 .06 0 0 0 .28 0'/%3E%3C/filter%3E%3Crect width='140' height='140' filter='url(%23n)'/%3E%3C/svg%3E"); }
+    [data-mt] { --go-bg: #39ff14; --go-ink: #111; --go-lip: #1d8a0a; --out-bg: #ffd400; --out-ink: #111; --out-lip: #b8860b; --edge: #111; --rad: 18px; --font: "Arial Black", Arial, sans-serif;
+      --card-bg: var(--pop-bg); --card-edge: #ffd400; --card-ink: #fff; --card-head: #ffd400; --card-sub: #c9d3ff; --row-bg: rgba(255,255,255,0.08); --ok: #39ff14; --no: #ff8a3d; }
+    [data-mt="imp"] { --go-bg: #2b6b3a; --go-ink: #f6ecd0; --go-lip: #12301a; --out-bg: #4a3628; --out-ink: #f6ecd0; --out-lip: #1e140c; --edge: #120a05; --rad: 10px;
+      --card-bg: var(--grain), radial-gradient(ellipse at 50% 0%, rgba(255,255,255,0.35), transparent 60%), linear-gradient(172deg, #efdfb6, #d6bb83); --card-edge: #3a2416; --card-ink: #2b1b10; --card-head: #8f1015; --card-sub: #5e4630; --row-bg: rgba(70,40,10,0.09); --ok: #1d7a2c; --no: #a8551a; }
+    [data-mt="ph"] { --go-bg: #d62828; --go-ink: #fff3dc; --go-lip: #6e0b0b; --out-bg: #3a2470; --out-ink: #fff3dc; --out-lip: #1a0f38; --edge: #e9b649; --rad: 16px;
+      --card-bg: repeating-linear-gradient(90deg, #d62828 0 22px, #fff3dc 22px 44px) top / 100% 14px no-repeat, radial-gradient(ellipse at 50% 10%, #4d2c8f, #1a0f3a 72%); --card-edge: #e9b649; --card-ink: #fff3dc; --card-head: #ffd166; --card-sub: #e3cfff; --ok: #69f0ae; --no: #ff9f6b; }
+    [data-mt="sd"] { --go-bg: #5f7a2e; --go-ink: #f1f5dc; --go-lip: #26310f; --out-bg: #2c3138; --out-ink: #f1f5dc; --out-lip: #0b0e11; --edge: #0b0e11; --rad: 6px;
+      --card-bg: repeating-linear-gradient(-45deg, rgba(255,255,255,0.03) 0 7px, transparent 7px 14px), linear-gradient(172deg, #414e2c, #1b2113); --card-edge: #a9bb6c; --card-ink: #eef2dc; --card-head: #ffd400; --card-sub: #bac79a; --ok: #b6e35a; --no: #ffb347; }
+    [data-mt="boss"] { --go-bg: #ffd400; --go-ink: #111; --go-lip: #8a6d00; --out-bg: #c62828; --out-ink: #fff; --out-lip: #5c0a0a; --edge: #111; --rad: 6px;
+      --card-bg: repeating-conic-gradient(from 0deg at 50% 130%, rgba(255,214,0,0.07) 0 3deg, transparent 3deg 9deg), linear-gradient(172deg, #6a0d0d, #1a0303); --card-edge: #ffd400; --card-ink: #fff; --card-head: #ffd400; --card-sub: #ffb3a8; }
+    [data-mt="rp"] { --go-bg: #1f6b33; --go-ink: #fbf3dc; --go-lip: #0b2a13; --out-bg: #5a2e14; --out-ink: #fbf3dc; --out-lip: #2a1408; --edge: #1a0f08; --rad: 14px;
+      --card-bg: radial-gradient(ellipse at 30% 0%, rgba(255,255,255,0.08), transparent 55%), var(--grain), linear-gradient(172deg, #2d3a31, #131a15); --card-edge: #b8873a; --card-ink: #f2efe6; --card-head: #f5d76e; --card-sub: #b9c4b5; }
+    [data-mt="bbq"] { --go-bg: #e2541b; --go-ink: #fff; --go-lip: #7a2608; --out-bg: #3b2a1e; --out-ink: #ffe0b0; --out-lip: #160e08; --edge: #160e08; --rad: 14px;
+      --card-bg: conic-gradient(rgba(214,40,40,0.2) 25%, transparent 0 50%, rgba(214,40,40,0.2) 0 75%, transparent 0) top left / 22px 22px, linear-gradient(172deg, #3d2a1c, #180f09); --card-edge: #ff8a3d; --card-ink: #fff3e6; --card-head: #ffb347; --card-sub: #f0c9a0; }
+    [data-mt="dn"] { --go-bg: #e879f9; --go-ink: #1a0614; --go-lip: #6f2380; --out-bg: #2a0d1f; --out-ink: #f6d8ff; --out-lip: #0b0208; --edge: #0b0208; --rad: 12px;
+      --card-bg: radial-gradient(ellipse at 50% -10%, rgba(232,121,249,0.35), transparent 62%), linear-gradient(172deg, #2a0d1f, #0d0309); --card-edge: #e879f9; --card-ink: #fbeaff; --card-head: #ffd400; --card-sub: #e3b9ef; }
+    [data-mt="eat"] { --go-bg: #ffd400; --go-ink: #111; --go-lip: #8a6d00; --out-bg: #b3121a; --out-ink: #fff; --out-lip: #520509; --edge: #111; --rad: 4px;
+      --card-bg: var(--grain), linear-gradient(172deg, #f4ead2, #dccca4); --card-edge: #111; --card-ink: #1a1a1a; --card-head: #b3121a; --card-sub: #4a3a2a; --row-bg: rgba(0,0,0,0.07); --ok: #1d7a2c; --no: #b3121a; }
+    [data-mt="sweep"] { --go-bg: #ffe600; --go-ink: #00408a; --go-lip: #8a7c00; --out-bg: #00408a; --out-ink: #ffe600; --out-lip: #001f45; --edge: #001f45; --rad: 12px;
+      --card-bg: linear-gradient(172deg, #0a56b0, #00306a); --card-edge: #ffe600; --card-ink: #fff; --card-head: #ffe600; --card-sub: #bcd6ff; }
+    /* ---- the end of a game's buttons (#over): the mode's own, an icon each, big enough for a thumb */
+    html body #over button { display: inline-flex; align-items: center; justify-content: center; gap: .45em; min-height: 54px; font-family: var(--font, "Arial Black", Arial, sans-serif); letter-spacing: .5px; text-shadow: none;
+      border: 3px solid var(--edge, #111); border-radius: var(--rad, 18px); color: var(--go-ink, #111);
+      background: linear-gradient(180deg, rgba(255,255,255,0.28), rgba(255,255,255,0) 48%), var(--grain), var(--go-bg, #39ff14);
+      box-shadow: 0 6px 0 var(--go-lip, #1d8a0a), 0 12px 24px rgba(0,0,0,0.45), inset 0 -3px 0 rgba(0,0,0,0.2); }
+    html body #over #over-leave { color: var(--out-ink, #111); background: linear-gradient(180deg, rgba(255,255,255,0.24), rgba(255,255,255,0) 48%), var(--grain), var(--out-bg, #ffd400); box-shadow: 0 6px 0 var(--out-lip, #b8860b), 0 12px 24px rgba(0,0,0,0.45), inset 0 -3px 0 rgba(0,0,0,0.2); }
+    html body #over button .ic { width: 1.25em; height: 1.25em; }
+    html body[data-mt="boss"] #over button, html body[data-mt="eat"] #over button { transform: skewX(-8deg); } html body[data-mt="boss"] #over button > *, html body[data-mt="eat"] #over button > * { transform: skewX(8deg); }
+    html body[data-mt="imp"] #over button { font-family: "Courier New", Courier, monospace; font-weight: 900; letter-spacing: 1px; }
+    /* ---- the READY card: the next mode's own look, an emblem, everyone's state with a drawn icon, a bar of how many are ready */
+    html body #rc-card[data-mt] { background: var(--card-bg); border-color: var(--card-edge); color: var(--card-ink); border-radius: calc(var(--rad) + 6px); box-shadow: var(--pop-shadow), 0 0 0 1px rgba(0,0,0,0.25); }
+    html body #rc-card[data-mt] h3 { color: var(--card-head); text-shadow: 0 2px 0 rgba(0,0,0,0.25); } html body #rc-card[data-mt] .rc-k { color: var(--card-sub); letter-spacing: 2px; }
+    html body #rc-card[data-mt] .rc-ico { width: 46px; height: 46px; margin: 0 auto 4px; border-radius: 50%; display: grid; place-items: center; background: var(--card-edge); color: #111; box-shadow: inset 0 -3px 0 rgba(0,0,0,0.25), 0 3px 8px rgba(0,0,0,0.35); }
+    html body #rc-card[data-mt] .rc-ico .ic { width: 26px; height: 26px; }
+    html body #rc-card[data-mt] .rc-meter { height: 10px; border-radius: 5px; margin: 0 0 10px; background: rgba(0,0,0,0.25); overflow: hidden; box-shadow: inset 0 1px 2px rgba(0,0,0,0.4); }
+    html body #rc-card[data-mt] .rc-meter i { display: block; height: 100%; background: repeating-linear-gradient(-45deg, rgba(255,255,255,0.25) 0 6px, transparent 6px 12px), var(--ok); transition: width .3s; }
+    html body #rc-card[data-mt] .rc-sum { color: var(--no); } html body #rc-card[data-mt] .rc-sum.all { color: var(--ok); }
+    html body #rc-card[data-mt] .rc-p { background: var(--row-bg); box-shadow: inset 0 0 0 1px rgba(0,0,0,0.12); }
+    html body #rc-card[data-mt] .rc-p .st { display: inline-flex; align-items: center; gap: 4px; } html body #rc-card[data-mt] .rc-p.ok .st { background: var(--ok); color: #fff; } html body #rc-card[data-mt] .rc-p.no .st { background: var(--no); color: #fff; } html body #rc-card[data-mt] .rc-p.hs .st { background: var(--card-head); color: #111; }
+    html body #rc-card[data-mt] button { display: flex; align-items: center; justify-content: center; gap: .45em; border-radius: var(--rad); }
+    html body #rc-card[data-mt] .rc-go, html body #rc-card[data-mt] .rc-ready.on { background: var(--go-bg); color: var(--go-ink); box-shadow: 0 4px 0 var(--go-lip); }
+    html body #rc-card[data-mt] .rc-ready:not(.on) { background: var(--out-bg); color: var(--out-ink); box-shadow: 0 4px 0 var(--out-lip); }
+    html body #rc-card[data-mt] .rc-go:disabled { background: rgba(0,0,0,0.28); color: var(--card-sub); box-shadow: 0 4px 0 rgba(0,0,0,0.3); }
+    html body #rc-card[data-mt] .rc-x { background: transparent; color: var(--card-ink); border: 2px solid currentColor; opacity: .8; }
+    /* ---- the warm-up bar (top left, while everyone wanders): the next mode's colours */
+    html body #warm-bar[data-mt] .wl { display: flex; align-items: center; gap: 6px; color: var(--card-head); background: var(--card-bg); border: 2px solid var(--card-edge); }
+    html body #warm-bar[data-mt] .wl b { font: 900 10px Arial, sans-serif; letter-spacing: 1.5px; padding: 2px 6px; border-radius: 6px; background: var(--card-edge); color: #111; }
+    html body #warm-bar[data-mt] button { display: inline-flex; align-items: center; gap: .4em; background: linear-gradient(180deg, rgba(255,255,255,0.28), rgba(255,255,255,0) 48%), var(--go-bg); color: var(--go-ink); border-color: var(--edge); border-radius: var(--rad); }
+    html body #warm-bar[data-mt] .ww { display: flex; align-items: center; gap: 6px; }
+
+    /* ---- IMPOSTER: the role card, a body reported, the bell: a sheet from the case file under crime-scene tape */
+    html body #imp-splash { background: radial-gradient(ellipse 60% 45% at var(--fx, 50%) 42%, rgba(255,226,160,0.16), transparent 70%), radial-gradient(circle, rgba(6,4,2,0.6), rgba(4,2,1,0.94)); animation: impTorch 5s ease-in-out infinite alternate; }
+    @keyframes impTorch { from { --fx: 40%; } to { --fx: 60%; } }
+    @property --fx { syntax: '<percentage>'; inherits: false; initial-value: 50%; }
+    html body #imp-splash .card { position: relative; width: min(560px, 88vw); box-sizing: border-box; padding: 26px 22px 18px; margin-top: 10px; color: #2b1b10; text-align: center; border-radius: 6px; rotate: -1.2deg;
+      background: var(--grain), radial-gradient(ellipse at 50% 0%, rgba(255,255,255,0.4), transparent 60%), linear-gradient(172deg, #efdfb6, #d6bb83); box-shadow: inset 0 0 40px rgba(110,60,10,0.3), 0 18px 50px rgba(0,0,0,0.7); animation: impCard .45s cubic-bezier(.2,1.3,.4,1) both; }
+    @keyframes impCard { from { opacity: 0; translate: 0 30px; rotate: -5deg; } }
+    html body #imp-splash .card .tab { position: absolute; left: 18px; top: -22px; padding: 4px 14px 6px; border-radius: 8px 8px 0 0; background: #d9c08b; font: 700 12px "Courier New", Courier, monospace; letter-spacing: 1px; color: #3a2416; }
+    html body #imp-splash .card p { color: #2b1b10; font: 700 clamp(14px, 3.6vw, 19px) "Courier New", Courier, monospace; margin: 8px 6px; }
+    html body #imp-splash .card p.k { font-size: clamp(12px, 3vw, 15px); letter-spacing: 3px; color: #5e4630; margin: 0 0 6px; }
+    html body #imp-splash .card h1 { display: inline-flex; align-items: center; gap: .3em; color: inherit; font: 900 clamp(30px, 9vw, 64px) "Arial Black", Arial, sans-serif; letter-spacing: 3px; padding: 4px 18px; margin: 4px 0;
+      border: 5px double currentColor; border-radius: 10px; rotate: -4deg; opacity: .9; text-shadow: none; animation: impStamp .42s cubic-bezier(.3,1.6,.5,1) .18s both; }
+    html body #imp-splash .card h1 .ic { width: .8em; height: .8em; }
+    @keyframes impStamp { from { opacity: 0; scale: 2.2; } }
+    html body #imp-splash .card .imgs { justify-content: center; gap: 18px; margin: 14px 0 6px; } html body #imp-splash .card img { width: 96px; height: 96px; border-radius: 2px; border: 7px solid #f7f4ec; border-bottom-width: 22px; box-shadow: 0 6px 14px rgba(0,0,0,0.45); rotate: -4deg; }
+    html body #imp-splash .card img:nth-child(2) { rotate: 5deg; }
+    html body #imp-splash .card b { color: #8f1015; }
+    html body #imp-splash .mt-tape { position: absolute; left: -10vw; right: -10vw; height: 30px; display: block; overflow: hidden; white-space: nowrap; font: 900 15px/30px "Arial Black", Arial, sans-serif; letter-spacing: 2px; font-style: normal; color: #111;
+      background: #ffd21a; box-shadow: inset 0 3px 0 #111, inset 0 -3px 0 #111, 0 6px 14px rgba(0,0,0,0.5); }
+    html body #imp-splash .mt-tape.a { top: 9vh; rotate: -4deg; } html body #imp-splash .mt-tape.b { bottom: 9vh; rotate: 3deg; }
+    html body #imp-splash .mt-tape span { display: inline-block; animation: impTape 16s linear infinite; } @keyframes impTape { to { translate: -50% 0; } }
+    @media (max-height: 560px) { html body #imp-splash .card { padding: 18px 16px 10px; } html body #imp-splash .card img { width: 64px; height: 64px; border-width: 5px 5px 14px; } html body #imp-splash .mt-tape { display: none; } }
+
+    /* ---- PROP HUNT: every card is the shooting gallery's sign: a striped awning, a gilt frame, bulbs chasing round it */
+    html body #ph-splash > div { padding: 30px 22px 18px; margin: 0 14px; width: min(560px, 88vw); box-sizing: border-box; border-radius: 22px; color: inherit;
+      background: radial-gradient(ellipse at 50% 0%, rgba(255,255,255,0.12), transparent 60%), radial-gradient(ellipse at 50% 120%, #2a1458, #120a2a 70%);
+      box-shadow: inset 0 0 0 6px #e9b649, inset 0 0 0 9px #7a4e12, inset 0 0 30px rgba(0,0,0,0.6), 0 20px 50px rgba(0,0,0,0.7); }
+    html body #ph-splash > div::before { content: ''; position: absolute; left: 0; right: 0; top: -14px; height: 30px; border-radius: 12px 12px 0 0;
+      background: linear-gradient(180deg, rgba(255,255,255,0.25), rgba(0,0,0,0.25)), repeating-linear-gradient(90deg, #d62828 0 22px, #fff3dc 22px 44px); box-shadow: 0 4px 0 rgba(0,0,0,0.35); }
+    html body #ph-splash > div::after { content: ''; position: absolute; inset: 3px; border-radius: 20px; pointer-events: none;
+      background: radial-gradient(circle, #ffe9a8 0 3px, rgba(255,233,168,0.35) 4px, transparent 6px) 0 0 / 24px 24px; -webkit-mask: linear-gradient(#000 0 0) content-box exclude, linear-gradient(#000 0 0); mask: linear-gradient(#000 0 0) content-box exclude, linear-gradient(#000 0 0); padding: 6px; animation: phBulbs .6s steps(2) infinite; }
+    @keyframes phBulbs { 50% { background-position: 12px 12px; } }
+    html body #ph-splash > div h1 { color: #ffd166; -webkit-text-stroke: 2px #3a1a00; text-shadow: 0 5px 0 #7a3a00, 0 0 24px rgba(255,209,102,0.45); display: flex; align-items: center; justify-content: center; gap: .25em; flex-wrap: wrap; }
+    html body #ph-splash > div h1 .ic, html body #ph-splash > div p .ic { color: currentColor; } html body #ph-splash > div p:first-child { display: inline-block; padding: 3px 14px; border-radius: 6px; background: #fff3dc; color: #7a0f0f; font-size: clamp(12px, 3vw, 16px); letter-spacing: 2px; box-shadow: 0 3px 0 rgba(0,0,0,0.35); }
+    html body #ph-splash > div p { color: #fff3dc; } html body #ph-splash img { border-color: #e9b649; box-shadow: 0 4px 0 rgba(0,0,0,0.4); }
+
+    /* ---- SEARCH & DESTROY (sndui.js): the scoreboard, final score and round cards get the army-surplus cloth (stencil
+       stripes, a map grid); a team is a colour chip, not an emoji square */
+    html body :is(#sd-board, #sd-end, #sd-splash > div) { background-image: repeating-linear-gradient(-45deg, rgba(255,255,255,0.03) 0 7px, transparent 7px 14px), linear-gradient(rgba(169,187,108,0.08) 1px, transparent 1px), linear-gradient(90deg, rgba(169,187,108,0.08) 1px, transparent 1px); background-size: auto, 22px 22px, 22px 22px; }
+    .tm { display: inline-block; width: .8em; height: .8em; border-radius: 3px; margin-right: .35em; vertical-align: -0.05em; box-shadow: inset 0 0 0 2px rgba(0,0,0,0.35); } .tm.R { background: #ff5a3d; } .tm.B { background: #3da5ff; }
     #ui { display: none; }
     body.ready #ui { display: block; }
     body.flat #ui { display: none; }

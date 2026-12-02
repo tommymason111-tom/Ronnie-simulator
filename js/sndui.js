@@ -9,10 +9,12 @@ import { sfx } from './audio.js';
 import { track } from './awards.js';
 import { rr, txt } from './impgames.js';
 import { MapView } from './minimap.js';
+import { svg } from './menuart.js';      // (drawn icons on its menus, not emoji)
 import { HP, GUNS, GUN, PRIMARIES, SIDEARMS, FREE_GUN, gunBars, drawGunArt, foodGuns, PERKS, money, newGun, TEAMS, SDW } from './sndkit.js';
 
 // (the teams' names, the kill verbs and the multi-kill calls: sndkit.js, food or not)
-const WHY = Object.assign(Object.create(null), { wiped: '💀', boom: '💥', defused: '🔧', time: '⏱️' });
+const WHY = Object.assign(Object.create(null), { wiped: svg('skull'), boom: svg('bomb'), defused: svg('check'), time: svg('clock') });
+const TM = (t) => `<i class="tm ${t === 'B' ? 'B' : 'R'}"></i>`;      // (a team's colour chip)
 const fmt = (s) => { s = Math.max(0, Math.ceil(s)); return Math.floor(s / 60) + ':' + String(s % 60).padStart(2, '0'); };
 const esc = (t) => String(t).replace(/[<>&"]/g, (c) => ({ '<': '&lt;', '>': '&gt;', '&': '&amp;', '"': '&quot;' }[c]));
 const CARD_ART = new Map();      // (the shop cards' gun pictures, by look and gun)
@@ -123,7 +125,7 @@ body.sd-scoped #sd-ui .fire, body.sd-scoped #sd-ui .aim, body.sd-scoped #touch, 
 #sd-pick .types, #sd-pick .list, #sd-pick .dv { display: none; } #sd-pick.st-types .types { display: grid; } #sd-pick.st-list .list { display: flex; } #sd-pick.det .dv { display: flex; } #sd-pick.det .types, #sd-pick.det .list, #sd-pick.det .go { display: none; }
 #sd-pick .types { grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 6px; }
 #sd-pick .tile { position: relative; display: flex; flex-direction: column; align-items: center; gap: 1px; padding: 6px 2px; border-radius: 12px; border: 2px solid rgba(255,255,255,0.3); background: rgba(255,255,255,0.08); color: #fff; font: inherit; cursor: pointer; min-width: 0; }
-#sd-pick .tile b { font-size: 20px; font-weight: normal; line-height: 1.1; } #sd-pick .tile span { font-size: 10px; letter-spacing: .5px; } #sd-pick .tile small { font-size: 8px; color: #c3cad6; } #sd-pick .tile.cur { border-color: #39ff14; background: rgba(57,255,20,0.18); }
+#sd-pick .tile b { font-size: 20px; font-weight: normal; line-height: 1.1; display: block; width: 100%; } #sd-pick .tile b canvas { display: block; width: 100%; max-width: 110px; height: auto; margin: 0 auto; } #sd-pick .tile span { font-size: 10px; letter-spacing: .5px; } #sd-pick .tile small { font-size: 8px; color: #c3cad6; } #sd-pick .tile.cur { border-color: #39ff14; background: rgba(57,255,20,0.18); }
 #sd-pick .list { flex-direction: column; gap: 6px; } #sd-pick .grid { display: flex; gap: 6px; justify-content: center; } #sd-pick .grid .card[hidden] { display: none; }
 #sd-pick .card { position: relative; display: flex; flex-direction: column; align-items: stretch; gap: 2px; padding: 4px 5px 5px; border-radius: 12px; border: 3px solid rgba(255,255,255,0.25); background: linear-gradient(160deg, rgba(255,255,255,0.1), rgba(255,255,255,0.03)); color: #fff; font: inherit; text-align: left; cursor: pointer; min-width: 0; flex: 0 1 120px; }
 #sd-pick .card:active, #sd-pick .tile:active { transform: scale(0.97); } #sd-pick .card.cur { border-color: #39ff14; background: linear-gradient(160deg, rgba(57,255,20,0.25), rgba(57,255,20,0.06)); } #sd-pick .card.no { filter: grayscale(0.85) brightness(0.7); }
@@ -264,9 +266,9 @@ export const UI = {
     if (this.g.renderer.xr.isPresenting || !this.g.player.flatMode) { if (!this.panel.open || !this.panel.cur.sdPick) this.panel.show(this.pickerScreen(), { canClose: true }); return; }
     this.only('shop'); const el = this.pickEl; this.pickOpen = true; this.g.player.menuLock = true; this.my.ads = false; document.body.classList.add('sd-picking');
     // a card each: the picture, its TYPE, the name small, the price
-    const card = (G) => `<button class="card" data-g="${G.id}" style="border-color:${G.col}66"><span class="tick">✅</span><canvas width="300" height="110"></canvas><span class="ty">${G.type}</span><span class="nm">${G.icon} ${esc(G.name)}</span><span class="pr">${G.cost ? money(G.cost) : 'FREE'}</span></button>`;
-    const TYPES = [...new Set(SHOP_ORDER.map(G => G.type))], tile = (t) => { const gs = SHOP_ORDER.filter(G => G.type === t); return `<button class="tile" data-t="${t}" type="button"><b>${gs[0].icon}</b><span>${t}</span><small>${gs.length} GUN${gs.length > 1 ? 'S' : ''}</small></button>`; };
-    el.innerHTML = `<div class="hd"><h2>🛒 ROUND ${this.round} · <span class="cash"></span></h2><div class="warn"></div><div class="tbar"><u></u></div></div><div class="view"><b></b></div>
+    const card = (G) => `<button class="card" data-g="${G.id}" style="border-color:${G.col}66"><span class="tick">${svg('check')}</span><canvas width="300" height="110"></canvas><span class="ty">${G.type}</span><span class="nm">${esc(G.name)}</span><span class="pr">${G.cost ? money(G.cost) : 'FREE'}</span></button>`;
+    const TYPES = [...new Set(SHOP_ORDER.map(G => G.type))], tile = (t) => { const gs = SHOP_ORDER.filter(G => G.type === t); return `<button class="tile" data-t="${t}" type="button"><b data-art="${gs[0].id}"></b><span>${t}</span><small>${gs.length} GUN${gs.length > 1 ? 'S' : ''}</small></button>`; };
+    el.innerHTML = `<div class="hd"><h2>${svg('cart')} ROUND ${this.round} · <span class="cash"></span></h2><div class="warn"></div><div class="tbar"><u></u></div></div><div class="view"><b></b></div>
 <div class="bt"><div class="types">${TYPES.map(tile).join('')}</div><div class="list"><div class="lb"></div><div class="grid">${SHOP_ORDER.map(card).join('')}</div><div class="row2"><button class="tb" type="button">◀ TYPES</button></div></div>
 <div class="dv"><h3></h3><p class="kd"></p><div class="st"></div><p class="ln"></p><div class="bt2"><button class="back" type="button">◀ BACK</button><button class="buy" type="button">BUY</button></div></div><button class="go" type="button">✓ DONE</button></div>`;
     el.className = 'on st-types';
@@ -276,6 +278,9 @@ export const UI = {
     // with its own drawing context, every time the shop opened was a freeze between rounds on a phone)
     el.querySelectorAll('.card canvas').forEach((c) => { const k = (foodGuns() ? 'f' : 'r') + c.closest('.card').dataset.g; let a = CARD_ART.get(k);
       if (!a) { a = c; drawGunArt(c.getContext('2d'), c.closest('.card').dataset.g, 6, 4, 288, 102); CARD_ART.set(k, a); } else c.replaceWith(a); });
+    // (each type's tile: a small picture of its first gun, drawn once and kept like the cards')
+    el.querySelectorAll('.tile b[data-art]').forEach((b) => { const k = 't' + (foodGuns() ? 'f' : 'r') + b.dataset.art; let a = CARD_ART.get(k);
+      if (!a) { a = document.createElement('canvas'); a.width = 150; a.height = 55; drawGunArt(a.getContext('2d'), b.dataset.art, 3, 2, 144, 51); CARD_ART.set(k, a); } b.appendChild(a); });
     el.querySelectorAll('.card').forEach(b => b.addEventListener('click', (e) => { e.stopPropagation(); this.showDetail(b.dataset.g); }));
     el.querySelector('.go').addEventListener('click', (e) => { e.stopPropagation(); this.my.picked = true; sfx('tap', null, 0.5); this.closePicker(); });
     el.querySelector('.dv .back').addEventListener('click', (e) => { e.stopPropagation(); this.showDetail(null); });
@@ -284,7 +289,7 @@ export const UI = {
     const bar = el.querySelector('.tbar u'), warn = el.querySelector('.warn'), T = Math.max(1, this.endsAt - this.clock);
     // (the warning: when the round goes live: everyone can move, and shoot you, menu or no menu)
     const tick = () => { if (!this.pickOpen) { clearInterval(this.pickTimer); return; } const left = this.endsAt - this.clock; bar.style.width = Math.max(0, Math.min(100, left / T * 100)) + '%';
-      const sec = Math.max(0, Math.ceil(left)), txt2 = this.phase === 'wait' ? '⚠ PICKING TEAMS…' : `⚠ ENEMIES LIVE IN 0:${String(sec).padStart(2, '0')}`; if (warn.textContent !== txt2) warn.textContent = txt2; warn.classList.toggle('hot', this.phase === 'buy' && left < 6);
+      const sec = Math.max(0, Math.ceil(left)), txt2 = this.phase === 'wait' ? 'PICKING TEAMS…' : `ENEMIES LIVE IN 0:${String(sec).padStart(2, '0')}`; if (warn.textContent !== txt2) warn.textContent = txt2; warn.classList.toggle('hot', this.phase === 'buy' && left < 6);
       if (this.phase !== 'buy' && this.phase !== 'wait') this.closePicker(); };
     tick(); this.pickTimer = setInterval(tick, 120);
   },
@@ -368,10 +373,10 @@ export const UI = {
   renderBoard() {
     const el = this.boardEl, mt = this.myTeam(), rows = this.boardRows();
     const row = (f) => { const c = this.cash[f.id], carry = this.bomb.st === 'carried' && this.bomb.id === f.id && (f.team === mt || this.phase === 'over');
-      return `<tr class="${f.team}${f.id === this.me ? ' me' : ''}${f.alive || !this.inRound() ? '' : ' dead'}"><td class="n"><img src="${pic(f.char)}" alt="">${carry ? '💣' : ''}${!f.alive && this.inRound() ? '💀' : ''}${nm(f)}${f.bot ? '<span class="bt">BOT</span>' : ''}</td><td>${f.k || 0}</td><td>${f.d || 0}</td><td>${f.mvp || 0}</td><td>${f.a || 0}</td></tr>`; };
-    const head = '<tr><th style="width:50%">PLAYER</th><th>K</th><th>D</th><th>⭐</th><th style="width:19%">A</th></tr>';
-    const team = (t) => `<div class="tt ${t}">${TEAMS[t].ico} ${TEAMS[t].short} · ${t === this.att ? 'ATTACK' : 'DEFENCE'}</div><table>${head}${rows[t].map(row).join('')}</table>`;
-    el.innerHTML = `<div class="hd"><span class="R">${TEAMS.R.ico} ${this.sc.R}</span><div><small>ROUND ${this.round} · FIRST TO ${this.win}</small>SCOREBOARD</div><span class="B">${this.sc.B} ${TEAMS.B.ico}</span></div><div class="hist">${this.histHtml()}</div>${team(mt === 'B' ? 'B' : 'R')}${team(mt === 'B' ? 'R' : 'B')}`;
+      return `<tr class="${f.team}${f.id === this.me ? ' me' : ''}${f.alive || !this.inRound() ? '' : ' dead'}"><td class="n"><img src="${pic(f.char)}" alt="">${carry ? svg('bomb') : ''}${!f.alive && this.inRound() ? svg('skull') : ''}${nm(f)}${f.bot ? '<span class="bt">BOT</span>' : ''}</td><td>${f.k || 0}</td><td>${f.d || 0}</td><td>${f.mvp || 0}</td><td>${f.a || 0}</td></tr>`; };
+    const head = `<tr><th style="width:50%">PLAYER</th><th>K</th><th>D</th><th>${svg('star')}</th><th style="width:19%">A</th></tr>`;
+    const team = (t) => `<div class="tt ${t}">${TM(t)}${TEAMS[t].short} · ${t === this.att ? 'ATTACK' : 'DEFENCE'}</div><table>${head}${rows[t].map(row).join('')}</table>`;
+    el.innerHTML = `<div class="hd"><span class="R">${TM('R')} ${this.sc.R}</span><div><small>ROUND ${this.round} · FIRST TO ${this.win}</small>SCOREBOARD</div><span class="B">${this.sc.B} ${TM('B')}</span></div><div class="hist">${this.histHtml()}</div>${team(mt === 'B' ? 'B' : 'R')}${team(mt === 'B' ? 'R' : 'B')}`;
   },
   // THE MATCH IS OVER: the live HUD and its prompts go; up comes the final scoreboard (both teams, every round), your
   // own game, the awards, and the way on: PLAY AGAIN (the host in a room: everyone's ready check) and back to the room's
@@ -381,14 +386,14 @@ export const UI = {
     const m = this.overMsg || {}, win = m.win === 'B' ? 'B' : 'R', mt = this.myTeam(), rows = this.boardRows(), room = !!this.net.connected, boss = !room || !!this.net.host;
     const st0 = m.st && Array.isArray(m.st[this.me]) ? m.st[this.me] : [], st = (i) => Number.isFinite(st0[i]) ? st0[i] : 0;
     // (simple and big: the winners, then each team in its colours, best first: name, kills, deaths, MVP stars. MORE adds assists and the bomb)
-    const row = (f) => `<tr class="${f.team}${f.id === this.me ? ' me' : ''}"><td class="n">${f.id === this.me ? '▶ ' : ''}${nm(f)}${f.bot ? '<span class="bt">BOT</span>' : ''}</td><td class="k">${f.k || 0}</td><td>${f.d || 0}</td><td class="x">${f.a || 0}</td><td class="x">${(f.pl || 0) + (f.df || 0)}</td><td>${f.mvp ? '⭐' + f.mvp : ''}</td></tr>`;
-    const head = '<tr><th style="width:52%">PLAYER</th><th>KILLS</th><th>DEATHS</th><th class="x">ASSISTS</th><th class="x">💣</th><th>MVP</th></tr>';
-    const team = (t) => `<div class="tt ${t}"><b>${TEAMS[t].ico} ${TEAMS[t].short}</b><b>${this.sc[t]}</b></div><table class="${t}">${head}${rows[t].map(row).join('')}</table>`;
-    const aw = (Array.isArray(m.aw) ? m.aw : []).slice(0, 3).filter(Array.isArray).map(a => `<span>${esc(a[0])} ${esc(a[1])}: ${esc(String(this.nameOf(String(a[2]))).replace(/^🤖 /, ''))}</span>`).join('');
+    const row = (f) => `<tr class="${f.team}${f.id === this.me ? ' me' : ''}"><td class="n">${f.id === this.me ? '▶ ' : ''}${nm(f)}${f.bot ? '<span class="bt">BOT</span>' : ''}</td><td class="k">${f.k || 0}</td><td>${f.d || 0}</td><td class="x">${f.a || 0}</td><td class="x">${(f.pl || 0) + (f.df || 0)}</td><td>${f.mvp ? svg('star') + f.mvp : ''}</td></tr>`;
+    const head = `<tr><th style="width:52%">PLAYER</th><th>KILLS</th><th>DEATHS</th><th class="x">ASSISTS</th><th class="x">${svg('bomb')}</th><th>MVP</th></tr>`;
+    const team = (t) => `<div class="tt ${t}"><b>${TM(t)}${TEAMS[t].short}</b><b>${this.sc[t]}</b></div><table class="${t}">${head}${rows[t].map(row).join('')}</table>`;
+    const aw = (Array.isArray(m.aw) ? m.aw : []).slice(0, 3).filter(Array.isArray).map(a => `<span>${svg('medal')} ${esc(a[1])}: ${esc(String(this.nameOf(String(a[2]))).replace(/^🤖 /, ''))}</span>`).join('');
     const lo = win === 'R' ? 'B' : 'R';
-    el.innerHTML = `<div class="hd"><h2 style="color:${TEAMS[win].col}">${TEAMS[win].ico} ${TEAMS[win].short} WIN <span style="white-space:nowrap">${this.sc[win]}–${this.sc[lo]}</span></h2><small>${mt ? (mt === win ? '🏆 YOUR TEAM WON' : 'YOUR TEAM LOST') : 'FULL TIME'}</small></div>`
+    el.innerHTML = `<div class="hd"><h2 style="color:${TEAMS[win].col}">${TM(win)}${TEAMS[win].short} WIN <span style="white-space:nowrap">${this.sc[win]}–${this.sc[lo]}</span></h2><small>${mt ? (mt === win ? svg('trophy') + ' YOUR TEAM WON' : 'YOUR TEAM LOST') : 'FULL TIME'}</small></div>`
       + `<div class="bd">${team(win)}${team(lo)}${mt ? `<div class="you">YOU: ${st(0)} KILLS · ${st(1)} DEATHS · ${st(7)} ASSISTS · ${st(3)} DAMAGE</div>` : ''}${aw ? `<div class="aw">${aw}</div>` : ''}</div>`
-      + `<div class="bts"><button class="more" type="button">MORE ▾</button>${boss ? `<button class="again" type="button">${room ? '▶ PLAY AGAIN (EVERYONE)' : '▶ PLAY AGAIN'}</button>` : ''}<button class="leave" type="button">${room ? '↩ RETURN TO LOBBY' : '🏠 MAIN MENU'}</button></div>${boss ? '' : '<div class="wait">The host can start the next game</div>'}`;
+      + `<div class="bts"><button class="more" type="button">MORE ▾</button>${boss ? `<button class="again" type="button">${svg('play')} ${room ? 'PLAY AGAIN (EVERYONE)' : 'PLAY AGAIN'}</button>` : ''}<button class="leave" type="button">${room ? svg('back') + ' RETURN TO LOBBY' : svg('home') + ' MAIN MENU'}</button></div>${boss ? '' : '<div class="wait">The host can start the next game</div>'}`;
     el.querySelector('.more').addEventListener('click', (e) => { e.stopPropagation(); const on = el.classList.toggle('more'); e.currentTarget.textContent = on ? 'LESS ▴' : 'MORE ▾'; });
     const go = (id) => { sfx('tap', null, 0.5); const b = document.getElementById(id); if (b) b.click(); };
     // (PLAY AGAIN in a room opens everyone's READY card: the board steps out of its way, and comes back if it's called off)
@@ -406,11 +411,11 @@ export const UI = {
   boardScreen() {
     const s = { sdBoard: true };
     s.draw = (g) => { g.fillStyle = 'rgba(8,10,22,0.95)'; rr(g, 4, 4, 504, 504, 26); g.fill(); g.lineWidth = 6; g.strokeStyle = '#fff'; rr(g, 4, 4, 504, 504, 26); g.stroke();
-      txt(g, `${TEAMS.R.ico} ${this.sc.R}  –  ${this.sc.B} ${TEAMS.B.ico}`, 256, 32, 26, '#fff'); txt(g, this.phase === 'post' ? `NEXT ROUND IN ${Math.max(1, Math.ceil(this.endsAt - this.clock))}` : `ROUND ${this.round} · FIRST TO ${this.win}`, 256, 58, this.phase === 'post' ? 16 : 13, this.phase === 'post' ? '#ffd400' : '#c3cad6');
+      txt(g, `RED ${this.sc.R}  –  ${this.sc.B} BLUE`, 256, 32, 26, '#fff'); txt(g, this.phase === 'post' ? `NEXT ROUND IN ${Math.max(1, Math.ceil(this.endsAt - this.clock))}` : `ROUND ${this.round} · FIRST TO ${this.win}`, 256, 58, this.phase === 'post' ? 16 : 13, this.phase === 'post' ? '#ffd400' : '#c3cad6');
       const rows = this.boardRows(), mt = this.myTeam(); let y = 82;
-      for (const t of [mt === 'B' ? 'B' : 'R', mt === 'B' ? 'R' : 'B']) { g.fillStyle = TEAMS[t].col; rr(g, 14, y, 484, 22, 8); g.fill(); txt(g, `${TEAMS[t].short}   K   D   A   💣   ⭐`, 256, y + 11, 13, '#fff'); y += 28;
+      for (const t of [mt === 'B' ? 'B' : 'R', mt === 'B' ? 'R' : 'B']) { g.fillStyle = TEAMS[t].col; rr(g, 14, y, 484, 22, 8); g.fill(); txt(g, `${TEAMS[t].short}   K   D   A   PLANTS   MVP`, 256, y + 11, 13, '#fff'); y += 28;
         for (const f of rows[t]) { if (f.id === this.me) { g.fillStyle = 'rgba(255,212,0,0.18)'; g.fillRect(14, y - 2, 484, 24); } g.globalAlpha = f.alive || !this.inRound() ? 1 : 0.5;
-          txt(g, `${f.alive || !this.inRound() ? '' : '💀'}${String(f.name).replace(/^🤖 /, '🤖')}`, 22, y + 10, 14, '#fff', 'left', 230); [f.k, f.d, f.a, (f.pl || 0) + (f.df || 0), f.mvp].forEach((v, j) => txt(g, String(v || 0), 300 + j * 44, y + 10, 14, '#fff'));
+          txt(g, `${f.alive || !this.inRound() ? '' : 'X '}${String(f.name).replace(/^🤖 /, '')}${f.bot ? ' (BOT)' : ''}`, 22, y + 10, 14, '#fff', 'left', 230); [f.k, f.d, f.a, (f.pl || 0) + (f.df || 0), f.mvp].forEach((v, j) => txt(g, String(v || 0), 300 + j * 44, y + 10, 14, '#fff'));
           g.globalAlpha = 1; y += 24; } y += 6; } };
     s.down = () => {}; s.move = () => {}; s.up = () => {}; s.update = () => {};
     return s;
@@ -553,16 +558,16 @@ export const UI = {
   },
   roundSplash(m) {
     const me = this.mine(); if (!me) return; const att = me.team === this.att, mates = [...this.F.values()].filter(f => f.team === me.team);
-    const sw = m.sw ? '<p class="sm">🔁 HALF TIME: THE SIDES HAVE SWAPPED (AND EVERYONE\'S MONEY\'S BACK TO THE START)</p>' : '';
-    this.splash(att ? '#ff9f1c' : '#4fc3ff', `<p>ROUND ${this.round} · ${TEAMS.R.ico} ${this.sc.R} – ${this.sc.B} ${TEAMS.B.ico}</p><h1>${att ? '💣 YOU ARE ATTACKING' : '🛡️ YOU ARE DEFENDING'}</h1><p>${att ? 'PLANT THE BOMB AT A OR B' : 'STOP THE BOMB: GUARD A AND B'}</p><p>${TEAMS[me.team].ico} ${TEAMS[me.team].short}</p>${sw}<div class="imgs">${mates.slice(0, 6).map(f => `<img src="${pic(f.char)}" alt="">`).join('')}</div>${this.bomb.id === this.me ? `<p>💣 YOU'RE CARRYING ${SDW.bomb}</p>` : ''}`, 2600);
+    const sw = m.sw ? '<p class="sm">HALF TIME: THE SIDES HAVE SWAPPED (AND EVERYONE\'S MONEY\'S BACK TO THE START)</p>' : '';
+    this.splash(att ? '#ff9f1c' : '#4fc3ff', `<p>ROUND ${this.round} · ${TM('R')} ${this.sc.R} – ${this.sc.B} ${TM('B')}</p><h1>${att ? svg('bomb') + ' YOU ARE ATTACKING' : svg('target') + ' YOU ARE DEFENDING'}</h1><p>${att ? 'PLANT THE BOMB AT A OR B' : 'STOP THE BOMB: GUARD A AND B'}</p><p>${TM(me.team)}${TEAMS[me.team].short}</p>${sw}<div class="imgs">${mates.slice(0, 6).map(f => `<img src="${pic(f.char)}" alt="">`).join('')}</div>${this.bomb.id === this.me ? `<p>${svg('bomb')} YOU'RE CARRYING ${SDW.bomb}</p>` : ''}`, 2600);
     sfx('sd_round', null, 1); if (this.g.renderer.xr.isPresenting) this.g.showBanner(`ROUND ${this.round} · ${att ? 'ATTACK' : 'DEFEND'}`, 'Y: THE SHOP');
   },
   // a round over: who won and how, every round so far, the MVP, what you've earned
   roundEndSplash(win, why, mvp, mw, earned, last) {
     const W = { wiped: win === this.att ? 'THE DEFENDERS ARE ALL OUT' : 'THE ATTACKERS ARE ALL OUT', boom: SDW.bomb + ' WENT OFF', defused: SDW.bomb + ' WAS DEFUSED', time: 'TIME! NO PLANT' }[why] || '';
-    this.endShown = [TEAMS[win].col, `<p>ROUND ${this.round} · ${esc(W)}</p><h1>${TEAMS[win].ico} ${TEAMS[win].short} WIN</h1><div class="sc"><b style="color:${TEAMS.R.col}">${this.sc.R}</b> – <b style="color:${TEAMS.B.col}">${this.sc.B}</b></div><div class="hist">${this.hist.map(e => `<i class="${e[0]}">${WHY[e[1]] || '•'}</i>`).join('')}</div>`
-      + (mvp ? `<div class="mvp"><img src="${pic(mvp.char)}" alt=""><div><b>⭐ ROUND MVP: ${nm(mvp)}</b><span>${esc(mw)}</span></div></div>` : '')
-       + (last ? '' : this.round === this.half ? '<p class="sm">🔁 HALF TIME NEXT: SIDES SWAP</p>' : '') + `<p class="nx">${last ? 'FULL TIME IN' : 'NEXT ROUND IN'} <b>${Math.max(1, Math.ceil(this.endsAt - this.clock))}</b></p>`];
+    this.endShown = [TEAMS[win].col, `<p>ROUND ${this.round} · ${esc(W)}</p><h1>${TM(win)}${TEAMS[win].short} WIN</h1><div class="sc"><b style="color:${TEAMS.R.col}">${this.sc.R}</b> – <b style="color:${TEAMS.B.col}">${this.sc.B}</b></div><div class="hist">${this.hist.map(e => `<i class="${e[0]}">${WHY[e[1]] || '•'}</i>`).join('')}</div>`
+      + (mvp ? `<div class="mvp"><img src="${pic(mvp.char)}" alt=""><div><b>${svg('star')} ROUND MVP: ${nm(mvp)}</b><span>${esc(mw)}</span></div></div>` : '')
+       + (last ? '' : this.round === this.half ? '<p class="sm">HALF TIME NEXT: SIDES SWAP</p>' : '') + `<p class="nx">${last ? 'FULL TIME IN' : 'NEXT ROUND IN'} <b>${Math.max(1, Math.ceil(this.endsAt - this.clock))}</b></p>`];
     this.splash(...this.endShown, 0, 'end');
     if (mvp && mvp.id === this.me) { sfx('sd_mvp', null, 0.9); track('sdMvp'); }
   },

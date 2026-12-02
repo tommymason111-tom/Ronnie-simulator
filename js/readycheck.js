@@ -3,6 +3,9 @@
 // only works once everyone is. The game carries on behind the card until the host starts it.
 // Messages: the host's 'rcheck' (open the card: k, the check's id, and the mode), a player's 'rready' (r: 1/0),
 // the host's 'rstat' (who's ready), the host's 'rdone' (started or called off: the card goes).
+import { svg, theme } from './menuart.js';
+// (each mode's emblem on its card: menuart.js's drawn icons)
+const EMBLEM = { imp: 'knife', ph: 'target', sd: 'bomb', boss: 'glove', rp: 'pint', bbq: 'grill', dn: 'heart', eat: 'medal', sweep: 'cart', roam: 'play' };
 export function createReadyCheck({ net, start, modeName, inVR, portrait }) {
   let cur = null;      // { k, mode, ready: Set (host only), list (everyone) }
   const css = document.createElement('style'); css.textContent = `
@@ -35,11 +38,13 @@ body.paused #rc-card { display: none !important; }`;
     if (!cur) { el.classList.remove('on'); return; }
     const host = !!net.host, ps = people(), rd = new Set(cur.list || []), isR = (p) => p.host || rd.has(p.id);
     const waiting = ps.filter(p => !isR(p)), mine = rd.has(net.id); shown = ps.map(p => p.id).join();
-    el.innerHTML = `<div class="rc-k">${host ? 'YOU\'RE STARTING' : 'THE HOST IS STARTING'}</div><h3>${esc(modeName(cur.mode))}</h3>
-      <p class="rc-sum${waiting.length ? '' : ' all'}">${waiting.length ? `Waiting for ${waiting.length} to ready up` : 'Everyone\'s ready!'}</p>
-      <div class="rc-list">${ps.sort((a, b) => (isR(a) ? 1 : 0) - (isR(b) ? 1 : 0)).map(p => `<div class="rc-p ${isR(p) ? 'ok' : 'no'}"><img src="${portrait(p.char)}" alt="">${esc(p.name)}${p.me ? ' (YOU)' : ''}<span class="st">${p.host ? '👑 HOST' : isR(p) ? '✓ READY' : '⏳ NOT READY'}</span></div>`).join('')}</div>
-      ${host ? `<button class="rc-go" type="button"${waiting.length ? ' disabled' : ''}>${waiting.length ? `⏳ WAITING FOR ${waiting.length}` : '▶ START'}</button><button class="rc-x" type="button">CANCEL</button>`
-        : `<button class="rc-ready${mine ? ' on' : ''}" type="button">${mine ? '✅ READY! (TAP TO UNDO)' : '✋ I\'M READY'}</button>`}`;
+    const mt = theme(cur.mode); el.dataset.mt = mt;      // (the card wears the next mode's look: index.html's MODE THEMES)
+    el.innerHTML = `<div class="rc-ico">${svg(EMBLEM[mt] || 'play')}</div><div class="rc-k">${host ? 'YOU\'RE STARTING' : 'THE HOST IS STARTING'}</div><h3>${esc(modeName(cur.mode))}</h3>
+      <p class="rc-sum${waiting.length ? '' : ' all'}">${waiting.length ? `Waiting for ${waiting.length} to ready up · ${ps.length - waiting.length} of ${ps.length} ready` : 'Everyone\'s ready!'}</p>
+      <div class="rc-meter"><i style="width:${Math.round(100 * (ps.length - waiting.length) / Math.max(1, ps.length))}%"></i></div>
+      <div class="rc-list">${ps.sort((a, b) => (isR(a) ? 1 : 0) - (isR(b) ? 1 : 0)).map(p => `<div class="rc-p ${p.host ? 'hs ' : ''}${isR(p) ? 'ok' : 'no'}"><img src="${portrait(p.char)}" alt="">${esc(p.name)}${p.me ? ' (YOU)' : ''}<span class="st">${p.host ? svg('crown') + 'HOST' : isR(p) ? svg('check') + 'READY' : svg('wait') + 'NOT READY'}</span></div>`).join('')}</div>
+      ${host ? `<button class="rc-go" type="button"${waiting.length ? ' disabled' : ''}>${waiting.length ? `${svg('wait')} WAITING FOR ${waiting.length}` : `${svg('play')} START`}</button><button class="rc-x" type="button">CANCEL</button>`
+        : `<button class="rc-ready${mine ? ' on' : ''}" type="button">${mine ? `${svg('check')} READY! (TAP TO UNDO)` : `${svg('hand')} I'M READY`}</button>`}`;
     el.classList.add('on');
   };
   el.addEventListener('click', (e) => {

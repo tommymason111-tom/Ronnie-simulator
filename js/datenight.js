@@ -21,6 +21,7 @@
 // a headset keeps your own eyes and gets a small panel in the middle (trigger / grip / A for the buttons).
 // The director (modes.js) makes one of these for mode 'date' and keeps it as director.date.
 import * as THREE from 'three';
+import { svg } from './menuart.js';      // (drawn icons on its cards)
 import { SquadMember } from './squad.js';
 import { Character } from './character.js';
 import { DATE_TABLE, DINER_TABLES } from './levels/restaurant.js';
@@ -162,11 +163,21 @@ const CSS = `
 #dn .dn-ready { position: absolute; left: 12px; right: 12px; top: calc(var(--bt) + 12px); display: none; flex-direction: column; align-items: center; gap: 6px; padding: 14px 12px; border-radius: 18px; background: rgba(20,6,12,0.9); border: 3px solid #e879f9; text-align: center; }
 #dn .dn-ready.on { display: flex; animation: dnReady .35s cubic-bezier(.2,1.4,.4,1); } @keyframes dnReady { from { transform: scale(.7); opacity: 0; } to { transform: none; opacity: 1; } }
 #dn .dn-ready b { font-size: clamp(24px, 7vw, 36px); color: #ffd400; -webkit-text-stroke: 1px #111; text-shadow: 0 3px 0 #111; }
+#dn .dn-ready { background: radial-gradient(ellipse at 50% 0%, rgba(232,121,249,0.3), transparent 65%), linear-gradient(172deg, #3a0f2c, #14040e);
+  border-style: dashed; box-shadow: inset 0 0 0 5px #14040e, inset 0 0 0 7px rgba(232,121,249,0.5), 0 14px 36px rgba(0,0,0,0.6); }
+#dn .dn-ready em { font: 900 11px Arial, sans-serif; font-style: normal; letter-spacing: 3px; color: #1a0614; background: #e879f9; padding: 2px 10px; border-radius: 4px; }
 #dn .dn-ready span { font: 700 clamp(15px, 4.4vw, 20px)/1.25 Arial, sans-serif; color: #fff; }
 body.dn-seated #stick, body.dn-seated #btn-sprint { display: none !important; }
 #dn .dn-title { position: absolute; left: 0; right: 0; top: calc(var(--bt) + 6vh); display: flex; flex-direction: column; align-items: center; gap: 4px; padding: 0 16px; opacity: 0; transform: scale(.7); transition: opacity .3s, transform .35s cubic-bezier(.2,1.4,.4,1); text-align: center; }
 #dn .dn-title.on { opacity: 1; transform: none; }
-#dn .dn-title i { font-style: normal; font-size: clamp(40px, 12vw, 64px); line-height: 1; }
+#dn .dn-title { padding: 14px 16px 16px; margin: 0 auto; left: 50%; right: auto; width: min(560px, calc(100vw - 24px)); box-sizing: border-box; translate: -50% 0;
+  background: linear-gradient(#000 0 0) top / 100% 18px no-repeat, linear-gradient(#000 0 0) bottom / 100% 18px no-repeat, radial-gradient(ellipse at 50% 30%, rgba(232,121,249,0.28), rgba(20,4,12,0.92) 70%);
+  border-radius: 4px; box-shadow: 0 14px 40px rgba(0,0,0,0.6); }
+#dn .dn-title::before, #dn .dn-title::after { content: ''; position: absolute; left: 6px; right: 6px; height: 8px; background: repeating-linear-gradient(90deg, #f6e9f2 0 12px, transparent 12px 24px); border-radius: 2px; opacity: .85; }
+#dn .dn-title::before { top: 5px; } #dn .dn-title::after { bottom: 5px; }
+#dn .dn-title i { font-style: normal; display: grid; place-items: center; width: clamp(48px, 13vw, 64px); height: clamp(48px, 13vw, 64px); margin-top: 8px; border-radius: 50%; background: #ffd400; color: #1a0614; box-shadow: 0 4px 0 #111; }
+#dn .dn-title i .ic { width: 62%; height: 62%; }
+#dn .dn-title b { font-family: Georgia, "Times New Roman", serif; font-weight: 900; letter-spacing: 1px; }
 #dn .dn-title b { font-size: clamp(24px, 7.4vw, 44px); line-height: 1.05; -webkit-text-stroke: 1.5px #111; text-shadow: 0 4px 0 #111; color: #ffd400; }
 #dn .dn-title span { font: italic 700 clamp(13px, 3.8vw, 18px) Arial, sans-serif; text-shadow: 0 2px 0 #111; background: rgba(0,0,0,0.55); padding: 3px 10px; border-radius: 8px; }
 #dn .dn-stamp { position: absolute; left: 0; right: 0; top: 34%; text-align: center; font-size: clamp(34px, 11vw, 70px); -webkit-text-stroke: 2px #111; text-shadow: 0 5px 0 #111; opacity: 0; transform: scale(2) rotate(-8deg); transition: opacity .2s, transform .3s cubic-bezier(.2,1.5,.4,1); }
@@ -242,14 +253,14 @@ class DateUI {
   }
   title(icon, big, small) {
     const t = this.q.title; if (!big) { t.classList.remove('on'); return; }
-    t.children[0].textContent = icon || ''; t.children[1].textContent = big; t.children[2].textContent = small || ''; t.children[2].style.display = small ? '' : 'none';
+    t.children[0].innerHTML = svg('film'); t.children[1].textContent = big;      // (a drawn clapper, not the film's emoji: menuart.js) t.children[2].textContent = small || ''; t.children[2].style.display = small ? '' : 'none';
     t.classList.remove('on'); void t.offsetWidth; t.classList.add('on');
   }
   stamp(s, col) { const st = this.q.stamp; if (!s) { st.classList.remove('on'); return; } st.textContent = s; st.style.color = col || '#ffd400'; st.classList.remove('on'); void st.offsetWidth; st.classList.add('on'); }
   // GET READY: the game's instructions, big, before it starts
   ready(lines) {
     const r = this.q.ready; if (!lines) { r.classList.remove('on'); this.readyL = null; return; }
-    r.innerHTML = '<b>GET READY!</b>'; for (const l of lines) { const d = document.createElement('span'); d.textContent = l; r.appendChild(d); }
+    r.innerHTML = '<em>ADMIT ONE</em><b>GET READY!</b>'; for (const l of lines) { const d = document.createElement('span'); d.textContent = l; r.appendChild(d); }
     r.classList.remove('on'); void r.offsetWidth; r.classList.add('on'); this.readyL = lines;
   }
   // a quick fade to black and back (the game putting you somewhere else: no walking in Date Night)
@@ -772,7 +783,7 @@ export class DateNight {
     if (who && !who.disposed && !who.dnHidden) { this.speaking = true; try { who.say(text, 5); } catch (e) {} this.speaking = false; }
     this.cap = { name, col, text };
   }
-  titleCard(icon, big, small, dur = 3.0) { this.ui.title(icon, big, small); this.titleT = dur; this.titleS = big; this.ui.slate(`🎬 FILM ${this.films} · ${big}`); }
+  titleCard(icon, big, small, dur = 3.0) { this.ui.title(icon, big, small); this.titleT = dur; this.titleS = big; this.ui.slate(`FILM ${this.films} · ${big}`); }
   stamp(s, col, dur = 1.6) { this.ui.stamp(s, col); this.stampS = s; this.stampCol = col; this.stampT = dur; }
   // a mouthful: on the Eat Meter, counted, and seen
   reward(n, at) {

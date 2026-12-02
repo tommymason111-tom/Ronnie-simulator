@@ -49,6 +49,7 @@ import { BossFight } from './boss.js';      // (BOSS FIGHT)
 import { PropHunt } from './prophunt.js';
 import { SearchDestroy } from './snd.js';      // (SEARCH AND DESTROY)
 import './tutorial.js';      // (THE COACH: the in-play tutorial, the first time you play each mode)
+import { svg as iconSvg, theme as modeTheme } from './menuart.js';      // (the modes' own screens: drawn icons, each mode's look)
 import { createReadyCheck } from './readycheck.js';      // (READY CHECK before a room's new game)      // (PROP HUNT)
 import { TVs } from './tv.js';
 import { SquadMember as SquadMemberMP, SQUAD as SQUAD_MP } from './squad.js';
@@ -780,7 +781,7 @@ function newGame(id, why) {
   // else (another player's restart message, a stray call) starts this place's own first game instead of crashing)
   { const ok = PLACE_GAMES[room.placeId]; if (ok && !ok.includes(id)) { console.warn('not a game for ' + room.placeId + ': ' + id); id = ok[0]; } }
   player.sprint = false;      // (a new game starts at a walk: updateTouchUI puts the SPRINT button right)
-  if (G.over) { G.over = false; player.menuLock = false; player.noTurn = false; document.body.classList.remove('gameover'); pauseEl.classList.remove('show-end'); if (player.flatMode) touch.show(true); if (player.wrist) player.wrist.visible = true;
+  if (G.over) { G.over = false; player.menuLock = false; player.noTurn = false; document.body.classList.remove('gameover'); delete document.body.dataset.mt; pauseEl.classList.remove('show-end'); if (player.flatMode) touch.show(true); if (player.wrist) player.wrist.visible = true;
     const rc = director.receipt; if (rc && rc.parent === camera) { camera.remove(rc); rc.visible = false; } }
   setPaused(false); attackFx.removeAll(); SEL.mode = id; if (warm) { warm = null; warmUI.draw(); }
   const tag = document.getElementById('ready-tag'); if (tag && PAUSE_MODES[id]) tag.textContent = tag.textContent.replace(/·.*$/, '· ' + PAUSE_MODES[id][1]);
@@ -859,7 +860,8 @@ body.flat #warm-bar.on { display: flex; } body.gameover #warm-bar, body.paused #
     if (pw) { pw.style.display = on && net.host ? '' : 'none'; if (on) pw.textContent = '▶ START ' + (PAUSE_MODES[warm.mode] ? PAUSE_MODES[warm.mode][1] : warm.mode.toUpperCase()); }
     if (!on) { key = ''; return; }
     const name = PAUSE_MODES[warm.mode] ? PAUSE_MODES[warm.mode][1] : warm.mode.toUpperCase(), n = net.players.size + 1, k = `${net.host}|${name}|${n}|${net.hostName}`; if (k === key) return; key = k;
-    el.innerHTML = `<div class="wl">🚶 WARM-UP · ${n} IN THE GAME · ${esc(name)} NEXT</div>` + (net.host ? `<button type="button">▶ START ${esc(name)}</button>` : `<div class="ww">⏳ Have a wander: ${esc(net.hostName || 'the host')} starts it when everyone's here</div>`); };
+    el.dataset.mt = modeTheme(warm.mode);
+    el.innerHTML = `<div class="wl"><b>WARM-UP</b>${n} IN THE GAME · ${esc(name)} NEXT</div>` + (net.host ? `<button type="button">${iconSvg('play')} START ${esc(name)}</button>` : `<div class="ww">${iconSvg('wait')} Have a wander: ${esc(net.hostName || 'the host')} starts it when everyone's here</div>`); };
   return { draw };
 })();
 
@@ -1177,7 +1179,7 @@ let paused = false;
 let roamMap = null;
 function roamMapTick() {
   if (!(room.plan && director.mode === 'roam')) { if (roamMap) { roamMap.dispose(); roamMap = null; } return; }
-  if (!roamMap) roamMap = new MapView(room.plan, { title: '🗺️ FREE ROAM', key: '▲ YOU · ● EVERYONE ELSE', marks: () => { const out = [];
+  if (!roamMap) roamMap = new MapView(room.plan, { title: 'FREE ROAM', key: '▲ YOU · ● EVERYONE ELSE', marks: () => { const out = [];
     for (const p of net.players.values()) { const h = p.pose && p.pose.h; if (Array.isArray(h) && isFinite(h[0]) && isFinite(h[2])) out.push({ k: 'mate', x: h[0], z: h[2], col: '#3da5ff', t: String(p.name || '').slice(0, 14) }); }
     const d = camera.getWorldDirection(new THREE.Vector3()); out.push({ k: 'me', x: player.head.x, z: player.head.z, col: '#39ff14', yaw: Math.atan2(-d.x, -d.z), t: 'YOU' }); return out; } });
   const d = camera.getWorldDirection(new THREE.Vector3()); roamMap.update(player.flatMode && !renderer.xr.isPresenting && !paused && !document.body.classList.contains('gameover'), player.head, Math.atan2(-d.x, -d.z));
@@ -1190,10 +1192,11 @@ function gameOver(lines) {
   if (paused && !renderer.xr.isPresenting) setPaused(false);      // (a menu left open as the game ends (multiplayer carries on while you're in it): it closes, so the receipt and its buttons aren't under it)
   G.over = true; player.menuLock = true; player.noTurn = true; player.flatMove = { x: 0, z: 0 };
   document.body.classList.add('gameover'); touch.show(false); if (player.wrist) player.wrist.visible = false;
-  const leaveTxt = net.connected ? '↩ RETURN TO LOBBY' : '🏠 MAIN MENU';
-  document.getElementById('over-leave').textContent = leaveTxt; document.getElementById('end-leave').textContent = leaveTxt;
+  const leaveTxt = net.connected ? iconSvg('back') + ' RETURN TO LOBBY' : iconSvg('home') + ' MAIN MENU';
+  document.body.dataset.mt = modeTheme(director.fullMode || director.mode);      // (the buttons wear the mode's look: index.html's MODE THEMES)
+  document.getElementById('over-leave').innerHTML = leaveTxt; document.getElementById('end-leave').innerHTML = leaveTxt;
   // multiplayer: the host can start the same game again for everyone, right from here (nobody goes back to the menu)
-  for (const id of ['over-again', 'end-again']) { const el = document.getElementById(id); el.style.display = !net.connected || net.host ? '' : 'none'; el.textContent = net.connected ? '▶ PLAY AGAIN (EVERYONE)' : '▶ PLAY AGAIN'; }
+  for (const id of ['over-again', 'end-again']) { const el = document.getElementById(id); el.style.display = !net.connected || net.host ? '' : 'none'; el.innerHTML = iconSvg('play') + (net.connected ? ' PLAY AGAIN (EVERYONE)' : ' PLAY AGAIN'); }
   setTimeout(placeReceipt, 30);
   try { sessionStorage.setItem('rs_was_host', net.connected && net.host ? '1' : ''); } catch (e) {}
   const best = (lines || []).find(l => l[1] !== '' && l[1] !== undefined); document.getElementById('end-where').textContent = best ? `${best[0]}: ${best[1]}` : 'Here\'s how you did';

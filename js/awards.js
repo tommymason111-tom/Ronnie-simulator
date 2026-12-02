@@ -2,6 +2,7 @@
 // fit stamped onto the bottom of your receipt. Each player gets their own (in multiplayer too: the receipt's lines are
 // the host's, the awards are yours). Every award needs you to have actually done the thing; nothing fits, you get the
 // participation medal.
+import { theme, rosette, grain, rr as rrect, FONT } from './menuart.js';
 export const stats = {};
 export function resetAwards() { for (const k in stats) delete stats[k]; stats.t0 = performance.now(); }
 export function track(k, n = 1) { stats[k] = (stats[k] || 0) + n; }
@@ -58,3 +59,79 @@ export function pickAwards(extra = {}) {
   return got.length ? got : [MEDAL];
 }
 export const AWARD_COUNT = AWARDS.length;
+
+// ---------------------------------------------------------------- THE RECEIPT (modes.js holds it up at the end of a game)
+// A till roll in the mode's own look (menuart.js's theme()): a printed header (the pub's shift report on a chalkboard
+// band, the eat-off's weigh-in poster, Ian's gingham, Date Night's film strip and the bill, the boss fight's hazard
+// stripes, the supermarket's own stripes, Search & Destroy's camouflage), dotted leaders to every figure, the awards
+// stamped on with a drawn rosette each (no emoji: they're decoration here), a barcode, torn ends. shown: how many
+// awards have landed so far (null = all). Returns how many awards fitted.
+const RC = {
+  roam: { title: 'RONNIE SIMULATOR', sub: '*** OFFICIAL RECEIPT ***', acc: '#1e4ea8', band: 'plain' },
+  rp: { title: 'THE OYSTERFLEET', sub: 'SHIFT REPORT · Z READING', acc: '#1f6b33', band: 'chalk', stain: '#8a5a2a' },
+  eat: { title: 'OFFICIAL WEIGH-IN', sub: 'TALE OF THE TAPE', acc: '#b3121a', band: 'poster' },
+  bbq: { title: 'IAN\'S BARBECUE', sub: 'GRILL REPORT · WELL DONE', acc: '#d9481c', band: 'gingham' },
+  dn: { title: 'DATE NIGHT', sub: 'THE BILL · TABLE FOR TWO', acc: '#a0207e', band: 'film', stain: '#7a1030' },
+  boss: { title: 'BOSS FIGHT', sub: 'OFFICIAL FIGHT RESULT', acc: '#c62828', band: 'hazard' },
+  sweep: { title: 'SUPERMARKET SWEEP', sub: 'THANK YOU FOR SHOPPING', acc: '#00408a', band: 'stripes' },
+  sd: { title: 'AFTER-ACTION REPORT', sub: 'SEARCH & DESTROY', acc: '#4b5d2a', band: 'camo' },
+  imp: { title: 'THE OYSTERFLEET', sub: 'INCIDENT REPORT', acc: '#8f1015', band: 'plain' }, ph: { title: 'PROP HUNT', sub: 'PRIZE TICKET', acc: '#d62828', band: 'stripes' },
+};
+const unEmoji = (s) => String(s).replace(/\p{Extended_Pictographic}|[\u{1F3FB}-\u{1F3FF}]|\uFE0F|\u200D/gu, '').replace(/\s{2,}/g, ' ').trim();
+const STAMP_INK = ['#c8102e', '#1e4ea8', '#15803d'];
+function fitLeft(c, s, x, y, maxW, size, col) { let f = size; c.font = `bold ${f}px monospace`; while (c.measureText(s).width > maxW && f > 11) { f--; c.font = `bold ${f}px monospace`; } c.fillStyle = col; c.fillText(s, x, y); return c.measureText(s).width; }
+function oneLine(g, text, x, y, maxW, size, col, font) { let f = size; g.font = `900 ${f}px ${font}`; while (g.measureText(text).width > maxW && f > 10) { f--; g.font = `900 ${f}px ${font}`; } g.fillStyle = col; g.textAlign = 'left'; g.textBaseline = 'middle'; g.fillText(text, x, y); }
+function band(c, w, T) {
+  const y0 = 16, bh = 104, A = T.acc; let k = 9; const r = () => ((k = (k * 16807) % 2147483647) / 2147483647);
+  c.save(); c.beginPath(); c.rect(14, y0, w - 28, bh); c.clip();
+  if (T.band === 'chalk') { c.fillStyle = '#26302a'; c.fillRect(0, y0, w, bh); grain(c, 0, y0, w, bh, 2.5); c.strokeStyle = '#8a5a2a'; c.lineWidth = 8; c.strokeRect(18, y0 + 4, w - 36, bh - 8); }
+  else if (T.band === 'poster') { c.fillStyle = '#111'; c.fillRect(0, y0, w, bh); c.fillStyle = A; for (let i = -2; i < 14; i++) { c.beginPath(); c.moveTo(i * 48, y0 + bh); c.lineTo(i * 48 + 24, y0 + bh); c.lineTo(i * 48 + 84, y0); c.lineTo(i * 48 + 60, y0); c.fill(); } c.fillStyle = 'rgba(0,0,0,0.55)'; c.fillRect(0, y0 + 18, w, 66); }
+  else if (T.band === 'gingham') { c.fillStyle = '#fff'; c.fillRect(0, y0, w, bh); c.fillStyle = 'rgba(214,40,40,0.45)'; for (let x = 0; x < w; x += 26) c.fillRect(x, y0, 13, bh); for (let y = y0; y < y0 + bh; y += 26) c.fillRect(0, y, w, 13); c.fillStyle = 'rgba(40,20,10,0.78)'; c.fillRect(0, y0 + 20, w, 64); }
+  else if (T.band === 'film') { c.fillStyle = '#120409'; c.fillRect(0, y0, w, bh); c.fillStyle = '#fbf5f8'; for (let x = 18; x < w; x += 28) { c.fillRect(x, y0 + 6, 14, 9); c.fillRect(x, y0 + bh - 15, 14, 9); } }
+  else if (T.band === 'hazard') { c.fillStyle = '#ffd400'; c.fillRect(0, y0, w, bh); c.fillStyle = '#111'; for (let i = -4; i < 20; i++) { c.beginPath(); c.moveTo(i * 36, y0); c.lineTo(i * 36 + 18, y0); c.lineTo(i * 36 + 18 + bh * 0.6, y0 + bh); c.lineTo(i * 36 + bh * 0.6, y0 + bh); c.fill(); } c.fillStyle = A; c.fillRect(0, y0 + 20, w, 64); }
+  else if (T.band === 'stripes') { c.fillStyle = A; c.fillRect(0, y0, w, bh); c.fillStyle = '#ffe600'; c.fillRect(0, y0 + bh - 16, w, 8); c.fillRect(0, y0 + 6, w, 4); }
+  else if (T.band === 'camo') { c.fillStyle = '#4b5d2a'; c.fillRect(0, y0, w, bh); for (let i = 0; i < 26; i++) { c.fillStyle = ['#2f3b1a', '#6b7a3c', '#3a2e1c'][i % 3]; c.beginPath(); c.ellipse(r() * w, y0 + r() * bh, 20 + r() * 30, 10 + r() * 14, r() * 3, 0, 7); c.fill(); } c.fillStyle = 'rgba(0,0,0,0.45)'; c.fillRect(0, y0 + 20, w, 64); }
+  c.restore();
+  const plain = T.band === 'plain'; c.textAlign = 'center'; c.textBaseline = 'alphabetic'; let f = 40; c.font = `900 ${f}px ${FONT}`; while (c.measureText(T.title).width > w - 70 && f > 20) { f -= 2; c.font = `900 ${f}px ${FONT}`; }
+  if (!plain) { c.lineWidth = 6; c.strokeStyle = 'rgba(0,0,0,0.55)'; c.lineJoin = 'round'; c.strokeText(T.title, w / 2, 66); }
+  c.fillStyle = plain ? '#111' : '#fff'; c.fillText(T.title, w / 2, 66);
+  c.font = '20px monospace'; c.fillStyle = plain ? '#111' : T.band === 'chalk' ? '#f5d76e' : T.band === 'stripes' ? '#ffe600' : '#ffd400'; c.fillText(T.sub, w / 2, 96);
+}
+export function drawReceipt(c, w, h, lines, awards, shown, mode) {
+  const T = RC[theme(mode)] || RC.roam, ink = '#161616';
+  c.clearRect(0, 0, w, h);
+  // the paper: torn top and bottom, a soft curl of shade down the sides, thermal-print speckle, a glass's ring on some
+  c.save(); c.beginPath(); c.moveTo(0, 9); for (let x = 0; x <= w; x += 16) c.lineTo(x, x / 16 % 2 ? 0 : 9); c.lineTo(w, h - 9); for (let x = w; x >= 0; x -= 16) c.lineTo(x, x / 16 % 2 ? h : h - 9); c.closePath(); c.clip();
+  c.fillStyle = '#fbfaf5'; c.fillRect(0, 0, w, h); const sd = c.createLinearGradient(0, 0, w, 0); sd.addColorStop(0, 'rgba(120,100,60,0.16)'); sd.addColorStop(0.12, 'rgba(0,0,0,0)'); sd.addColorStop(0.88, 'rgba(0,0,0,0)'); sd.addColorStop(1, 'rgba(120,100,60,0.16)'); c.fillStyle = sd; c.fillRect(0, 0, w, h);
+  grain(c, 0, 0, w, h, 0.8);
+  if (T.stain) { c.strokeStyle = T.stain; c.globalAlpha = 0.16; c.lineWidth = 9; c.beginPath(); c.arc(w - 92, h * 0.42, 62, 0.3, Math.PI * 2 - 0.5); c.stroke(); c.lineWidth = 3; c.beginPath(); c.arc(w - 90, h * 0.42 + 3, 52, 1, Math.PI * 1.7); c.stroke(); c.globalAlpha = 1; }
+  band(c, w, T);
+  const d = new Date(), p2 = (n) => String(n).padStart(2, '0'); c.fillStyle = ink; c.textAlign = 'center'; c.font = '17px monospace'; c.fillText(`TILL 04 · ${p2(d.getHours())}:${p2(d.getMinutes())} · ${d.getDate()}/${d.getMonth() + 1}/${String(d.getFullYear()).slice(2)}`, w / 2, 140);
+  // the lines: each label, a dotted leader, its figure; a heading on its own with a bar of the mode's colour
+  const AW = 66, linesH = lines.reduce((a, [, v]) => a + (v === '' ? 44 : 34), 0), room = h - 112 - 40 - 150 - linesH;
+  const aw = awards.slice(0, Math.max(1, Math.min(awards.length, Math.floor(room / AW)))), awTop = h - 112 - 40 - aw.length * AW;
+  let y = 172; c.textAlign = 'left'; c.textBaseline = 'alphabetic';
+  for (const [k0, v] of lines) { if (y > awTop - 8) break; const k = unEmoji(k0);
+    if (v === '') { c.fillStyle = T.acc; c.fillRect(24, y - 22, 5, 26); fitLeft(c, k, 36, y - 2, w - 64, 20, T.acc); y += 44; continue; }
+    const vs = unEmoji(v); c.font = 'bold 21px monospace'; const vw = c.measureText(vs).width, kw = fitLeft(c, k, 24, y, w - 64 - vw, 21, ink);
+    c.font = 'bold 21px monospace'; c.fillStyle = ink; c.textAlign = 'right'; c.fillText(vs, w - 24, y); c.textAlign = 'left';
+    c.fillStyle = 'rgba(0,0,0,0.35)'; for (let x = 24 + kw + 8; x < w - 24 - vw - 8; x += 7) c.fillRect(x, y - 5, 2, 2);
+    y += 34; }
+  // AWARDS: each one a stamped box with a rosette, landing one after another (modes.js's stampAwards)
+  const awY = Math.min(awTop, y + 4); c.textAlign = 'center'; c.font = `900 26px ${FONT}`; const hw = c.measureText('AWARDS').width; c.fillStyle = ink; c.fillText('AWARDS', w / 2, awY + 26);
+  for (const sx of [-1, 1]) { const x = w / 2 + sx * (hw / 2 + 22); c.fillStyle = T.acc; c.beginPath(); for (let i = 0; i < 10; i++) { const a = -Math.PI / 2 + i * Math.PI / 5, rr = i % 2 ? 5 : 12; c.lineTo(x + Math.cos(a) * rr, awY + 17 + Math.sin(a) * rr); } c.fill(); c.fillRect(sx < 0 ? x - 78 : x + 18, awY + 16, 60, 2); }
+  aw.forEach((a, i) => { const k = shown == null ? 1 : Math.max(0, Math.min(1, shown - i)); if (k <= 0) return;
+    const y0 = awY + 40 + i * AW, col = i === 0 ? T.acc : STAMP_INK.filter(x => x !== T.acc)[(i - 1) % 2], s = 1 + (1 - k) * 0.9;
+    c.save(); c.translate(w / 2, y0 + AW / 2 - 4); c.rotate((i % 2 ? 0.8 : -0.8) * Math.PI / 180 * (0.5 + k)); c.scale(s, s); c.globalAlpha = Math.min(1, k * 1.6);
+    c.strokeStyle = col; c.lineWidth = 4; rrect(c, -w / 2 + 22, -AW / 2 + 6, w - 44, AW - 12, 10); c.stroke(); c.lineWidth = 1.5; rrect(c, -w / 2 + 28, -AW / 2 + 12, w - 56, AW - 24, 6); c.stroke();
+    rosette(c, -w / 2 + 56, -6, 15, col);
+    oneLine(c, unEmoji(a[1]), -w / 2 + 84, -9, w - 128, 19, col, FONT); oneLine(c, unEmoji(a[2]), -w / 2 + 84, 12, w - 128, 14, '#333', 'monospace');
+    c.restore(); });
+  // the foot: a barcode (made from the lines) and the thanks
+  c.textAlign = 'center'; c.textBaseline = 'alphabetic'; c.font = '20px monospace'; c.fillStyle = ink; c.fillText('------------------------------------', w / 2, h - 96);
+  let hs = 7; for (const [k, v] of lines) for (const ch of String(k) + String(v)) hs = (hs * 31 + ch.charCodeAt(0)) >>> 0;
+  for (let x = 130; x < w - 130;) { hs = (hs * 1103515245 + 12345) >>> 0; const bw = 1 + ((hs >> 8) & 3); if ((hs >> 12) & 1) c.fillRect(x, h - 86, bw, 26); x += bw + 1; }
+  c.font = '16px monospace'; c.fillText('Thank you for eating with us.', w / 2, h - 40); c.fillText('Tap PLAY AGAIN for another go.', w / 2, h - 20);
+  c.restore();
+  return aw.length;
+}
