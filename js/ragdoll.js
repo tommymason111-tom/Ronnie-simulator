@@ -20,6 +20,12 @@ const _pmR = new THREE.Matrix4(), _pmT = new THREE.Matrix4();
 const pivotM = (p, q) => _hm3.makeTranslation(p.x, p.y, p.z).multiply(_pmR.makeRotationFromQuaternion(q)).multiply(_pmT.makeTranslation(-p.x, -p.y, -p.z));
 import * as CANNON from 'cannon-es';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
+import { MeshoptDecoder } from 'three/addons/libs/meshopt_decoder.module.js';
+// (Tommy's scan is shipped compressed: meshopt, quantized ints. Every attribute is turned back into plain floats before the skinning works on it)
+function toFloat(geo) { for (const k of Object.keys(geo.attributes)) { const a = geo.attributes[k]; if (a.array instanceof Float32Array && !a.normalized && !a.isInterleavedBufferAttribute) continue;
+    const n = a.count, sz = a.itemSize, out = new Float32Array(n * sz); for (let i = 0; i < n; i++) for (let c = 0; c < sz; c++) out[i * sz + c] = a.getComponent(i, c);
+    geo.setAttribute(k, new THREE.BufferAttribute(out, sz)); }
+  return geo; }
 import { characterGroup, GROUP } from './physics.js';
 import { skinCaps, charGeo, charMat, shellGeo } from './quality.js';      // (QUALITY TIERS: quality.js)
 
@@ -33,7 +39,7 @@ export function fetchModel(url) {
     const p = (async () => {
       let err;
       for (let i = 0; i < 4; i++) {
-        try { const g = await new GLTFLoader().loadAsync(url); g.parser = null; return g; }      // (the loader keeps the whole download and its pieces too: only the model's needed)
+        try { const ld = new GLTFLoader(); ld.setMeshoptDecoder(MeshoptDecoder); const g = await ld.loadAsync(url); g.parser = null; return g; }      // (the loader keeps the whole download and its pieces too: only the model's needed)
         catch (e) { err = e; await new Promise(r => setTimeout(r, 600 * (i + 1))); }
       }
       MODELS.delete(url); throw err;
@@ -158,6 +164,9 @@ export class Ragdoll {
     this.world = physics.world;
     this.defs = partDefs(bodyOpts);
     this.height = bodyOpts.h || 1.68;
+    // (a scan made at any size and stood with its arms up, e.g. Tommy's: fit scales it to h, softShoulders blends the
+    // shoulders over a wide band so they stretch when the arm comes down, smooth = passes of seam smoothing: smoothWeights)
+    this.fitModel = !!bodyOpts.fit; this.softShoulders = !!bodyOpts.softShoulders; this.smooth = bodyOpts.smooth || 0;
     this.parts = {};
     this.list = [];
     this.mode = 'anim';         // 'anim' | 'ragdoll' | 'blend'
@@ -317,8 +326,27 @@ export class Ragdoll {
     let src = null;
     gltf.scene.traverse(o => { if (o.isMesh && !src) src = o; });
     src.updateWorldMatrix(true, false);
-    const geo = src.geometry.clone();
+    const quantN = src.geometry.attributes.normal && !(src.geometry.attributes.normal.array instanceof Float32Array);      // (squashed into a few bits: too rough to light)
+    const geo = toFloat(src.geometry.clone());
+    if (quantN) { const { mergeVertices } = await import('three/addons/utils/BufferGeometryUtils.js'); const keep = geo.attributes.uv; geo.deleteAttribute('normal');
+      // smooth normals across the texture seams (welded by position for the sums, then copied back to every vertex)
+      const welded = mergeVertices(geo.clone().deleteAttribute('uv'), 1e-5); welded.computeVertexNormals();
+      const map = new Map(), wp = welded.attributes.position, wn = welded.attributes.normal, key = (x, y, z) => Math.round(x * 1e5) + ',' + Math.round(y * 1e5) + ',' + Math.round(z * 1e5);
+      for (let i = 0; i < wp.count; i++) map.set(key(wp.getX(i), wp.getY(i), wp.getZ(i)), i);
+      const gp = geo.attributes.position, N = new Float32Array(gp.count * 3);
+      for (let i = 0; i < gp.count; i++) { const j = map.get(key(gp.getX(i), gp.getY(i), gp.getZ(i))); if (j != null) { N[i * 3] = wn.getX(j); N[i * 3 + 1] = wn.getY(j); N[i * 3 + 2] = wn.getZ(j); } else N[i * 3 + 1] = 1; }
+      geo.setAttribute('normal', new THREE.BufferAttribute(N, 3)); if (keep) geo.setAttribute('uv', keep); }
     geo.applyMatrix4(src.matrixWorld);
+    // a model made at any size (Tommy's scan is 1 unit tall): stood on the floor, centred on the torso, scaled to his height
+    // by the top of the HEAD (his hands are up above it in the scan)
+    if (this.fitModel) { geo.computeBoundingBox(); const b0 = geo.boundingBox, pa = geo.attributes.position, mx0 = (b0.min.x + b0.max.x) / 2;
+      let top = -Infinity; const bw = b0.max.y - b0.min.y; for (let i = 0; i < pa.count; i++) if (Math.abs(pa.getX(i) - mx0) < 0.07 * bw) top = Math.max(top, pa.getY(i));
+      const hh = top > b0.min.y ? top - b0.min.y : bw, k0 = this.height / hh;
+      let cx = 0, cn = 0, z0 = Infinity, z1 = -Infinity; for (let i = 0; i < pa.count; i++) { const y = (pa.getY(i) - b0.min.y) / hh, x = pa.getX(i) - mx0;
+        if (y > 0.5 && y < 0.72 && Math.abs(x) < 0.16 * hh) { cx += pa.getX(i); cn++; }
+        if (y > 0.7 && y < 0.79 && Math.abs(x) < 0.08 * hh) { z0 = Math.min(z0, pa.getZ(i)); z1 = Math.max(z1, pa.getZ(i)); } }
+      cx = cn ? cx / cn : mx0; const cz = z1 > z0 ? (z0 + z1) / 2 : (b0.min.z + b0.max.z) / 2;
+      geo.translate(-cx, -b0.min.y, -cz); geo.scale(k0, k0, k0); }
     const old = src.material;
     // a little self-lighting from his own texture softens the low-poly facets under harsh lights
     const skin = skinOf(gltf, old);
@@ -327,6 +355,7 @@ export class Ragdoll {
     // the eye openings are cut out with a smooth mask (stored in the model's occlusion slot; packed into the picture's alpha)
     if (old.aoMap) { mat.alphaMap = skin.alphaMap; mat.alphaTest = 0.5; mat.side = THREE.DoubleSide; }   // double-sided: steep views into a socket never see through his head
     mat.map && (mat.map.anisotropy = 4);
+    if (this.softShoulders) mat.side = THREE.DoubleSide;      // (an arms-up scan's shoulder folds over as the arm comes down: its inside shows, not a hole)
     // emote paint: dye the hair (dark texels on the top of the head), turn the skin orange, put a navy coat on (clothes
     // between the knees and the neck), all from the model's own texture. Heights are bind-pose fractions of the model.
     geo.computeBoundingBox(); const bb = geo.boundingBox, hgt = bb.max.y - bb.min.y;
@@ -403,8 +432,23 @@ export class Ragdoll {
         // only blend near the joint the two bones share (arms hanging against the
         // torso must not be glued to the chest along their whole length)
         const joint = parentIdx[k] === best ? this.defs[k].a : this.defs[best].a;
-        w *= Math.max(0, 1 - _v.distanceTo(joint) / (0.09 * kH));
+        // (a scan made with its arms UP: the shoulder skin stretches a long way when the arm comes down, so arm and chest blend
+        // over a much wider, softer band there; the top of the shoulder, in from the joint, stays with the chest)
+        const shJ = this.softShoulders && ((this.defs[k].name.startsWith('uArm') && this.defs[best].name === 'chest') || (this.defs[best].name.startsWith('uArm') && this.defs[k].name === 'chest'));
+        if (shJ) w = Math.exp(-(ds[k] - ds[best]) / 0.09);
+        if (shJ && this.defs[k].name.startsWith('uArm') && _v.y > this.defs[k].a.y - 0.01 * kH && Math.abs(_v.x) < Math.abs(this.defs[k].a.x) + 0.02 * kH) w *= 0.15;
+        w *= Math.max(0, 1 - _v.distanceTo(joint) / ((shJ ? 0.2 : 0.09) * kH));
         if (w > 0.02) { slotK[ns] = k; slotW[ns] = w; ns++; }
+      }
+      // (arms-up scan, over the top of the shoulder: the arm turns a long way down, and skin half on the chest and half on the
+      // arm ends up halfway between, standing out as a fin. So up there it goes over from chest to arm across a short band
+      // just inside the shoulder joint, by how far out it is: the shoulder folds over like a real one)
+      if (this.softShoulders && (this.defs[best].name.startsWith('uArm') || best === chestIdx)) {
+        const side = _v.x >= 0 ? 'L' : 'R', ka = this.defs.findIndex(d => d.name === 'uArm' + side), sj = this.defs[ka].a, ax = Math.abs(_v.x), sx = Math.abs(sj.x);
+        if (_v.y > sj.y - 0.02 * kH && ax > sx - 0.07 * kH && ax < sx + 0.12 * kH && _v.y < neckY + 0.06 * kH) {
+          const wa = THREE.MathUtils.smoothstep(ax, sx - 0.02 * kH, sx + 0.035 * kH);
+          ns = 0; if (wa > 0.01) { slotK[ns] = ka; slotW[ns] = wa; ns++; } if (wa < 0.99) { slotK[ns] = chestIdx; slotW[ns] = 1 - wa; ns++; }
+        }
       }
       // the head is rigid: everything above the jaw follows the head bone 100%
       // (so the face moves exactly with the eyes, which are attached to that bone);
@@ -495,6 +539,7 @@ export class Ragdoll {
       if (cut) geo.setIndex(keep);
       this.cutTriangles = cut;
     }
+    if (this.smooth && geo.index) this.smoothWeights(geo, skinIndex, skinWeight, this.smooth);
     this.solidifyPieces(geo, skinIndex, skinWeight);
     this.measureHands(geo, skinIndex, skinWeight);
     this.splitHands(geo, skinIndex, skinWeight);
@@ -869,6 +914,28 @@ export class Ragdoll {
   // the forearm's orientation (bind pose = identity)
   partQuat(name, out) { const q = this.parts[name].body.quaternion; return out.set(q.x, q.y, q.z, q.w); }
 
+  // SMOOTHED SEAMS (modelBody.smooth: passes): each vertex's weights averaged with its neighbours' a few times, between
+  // parts that are joined, so a hard seam bends over a band of skin instead of stretching one row of triangles
+  // (the head is left as it is)
+  smoothWeights(geo, skinIndex, skinWeight, passes) {
+    const n = geo.attributes.position.count, idx = geo.index.array, D = this.defs, B = D.length;
+    const nb = Array.from({ length: n }, () => new Set()); for (let f = 0; f < idx.length; f += 3) for (let e = 0; e < 3; e++) { const p = idx[f + e], q = idx[f + (e + 1) % 3]; nb[p].add(q); nb[q].add(p); }
+    const par = D.map(d => d.parent ? D.findIndex(e => e.name === d.parent) : -1), joined = (a, b) => a === b || par[a] === b || par[b] === a;
+    const fixed = (k) => k >= B || D[k].name === 'head';
+    let W = new Float32Array(n * B), W2 = new Float32Array(n * B);
+    for (let v = 0; v < n; v++) for (let j = 0; j < 4; j++) { const k = skinIndex[v * 4 + j], w = skinWeight[v * 4 + j]; if (w > 0 && k < B) W[v * B + k] += w; }
+    const skip = new Uint8Array(n); for (let v = 0; v < n; v++) for (let j = 0; j < 4; j++) if (skinWeight[v * 4 + j] > 0.01 && fixed(skinIndex[v * 4 + j])) skip[v] = 1;
+    for (let it = 0; it < passes; it++) {
+      W2.set(W);
+      for (let v = 0; v < n; v++) { if (skip[v]) continue; let main = 0; for (let k = 1; k < B; k++) if (W[v * B + k] > W[v * B + main]) main = k;
+        const acc = W2.subarray(v * B, v * B + B); for (let k = 0; k < B; k++) acc[k] = W[v * B + k];
+        for (const q of nb[v]) { if (skip[q]) continue; for (let k = 0; k < B; k++) if (W[q * B + k] && joined(k, main)) acc[k] += W[q * B + k]; }
+        let t = 0; for (let k = 0; k < B; k++) t += acc[k]; for (let k = 0; k < B; k++) acc[k] /= t || 1; }
+      const tmp = W; W = W2; W2 = tmp;
+    }
+    for (let v = 0; v < n; v++) { if (skip[v]) continue; const ks = []; for (let k = 0; k < B; k++) if (W[v * B + k] > 0.01) ks.push(k); ks.sort((a, b) => W[v * B + b] - W[v * B + a]); ks.length = Math.min(4, ks.length);
+      let t = 0; for (const k of ks) t += W[v * B + k]; for (let j = 0; j < 4; j++) { const k = ks[j]; skinIndex[v * 4 + j] = k ?? 0; skinWeight[v * 4 + j] = k == null ? 0 : W[v * B + k] / t; } }
+  }
   solidifyPieces(geo, skinIndex, skinWeight) {
     if (!geo.index) return;
     const pos = geo.attributes.position, n = pos.count, idx = geo.index.array;
