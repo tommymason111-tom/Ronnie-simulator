@@ -12,6 +12,8 @@ After them: a fresh AAA review round 4.
 ## New request (2026-12-04)
 - Loading screens: much cleaner, with less text. Only: LOADING, the map name and the game mode name, plus the place's animated art and the pint bar (js/loadart.js, the #loadscreen markup in index.html). Drop the chips (Buy guns / Plant or defuse / ...), the step row (THE SQUAD / THE PLACE / THE FOOD / GO!) and the long tips. Add one funny random line at the bottom, Minecraft-splash-style (a different short joke each load, in the game's style about Ronnie and the squad; keep the existing tips as part of the pool only if they're short and funny). Phone 390x844 first; nothing in the middle 30–70% except the art; VR panel too; tests/loadscreen.
 
+- Oysterfleet front (2026-12-04): flip only the front to match the photos: lettering left of the porch; the long first-floor glazed walkway on the RIGHT of the entrance, leading to a separate hotel building on the right (the hotel part of the Oysterfleet). Inside layout, colliders, spawns and job stations stay as they are. See decisions.md.
+
 ## Small follow-ups (2026-12-04)
 - Imposter end card: the paperclip overlaps "THE IMPOSTER WAS:". The thrown-out film is dark and a parked car can hide the body.
 - tests/hudlayout: S&D ammo text over the site markers (also on older code). tests/buttons: the Prop Hunt check fails (also on older code). tests/fakeplayers: the last step (an update reload) lands on the title — check against older code.
