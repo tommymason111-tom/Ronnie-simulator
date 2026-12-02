@@ -145,19 +145,19 @@ export function leafyHedge(k, x0, z0, x1, z1, h, opts = {}) {
     for (let x = x0 + step * S / 2; x < x1; x += step * S) for (const z of [z0 + 0.03, z1 - 0.03]) clump(k, x + J(), y + J(), z + J() * 0.3, r * (0.8 + rnd() * 0.5), G, x, y - 0.3, mz, jt);
     for (let z = z0 + step * S / 2; z < z1; z += step * S) for (const x of [x0 + 0.03, x1 - 0.03]) clump(k, x + J() * 0.3, y + J(), z + J(), r * (0.8 + rnd() * 0.5), G, mx, y - 0.3, z, jt);
   }
-  k.blockers.push({ x0, x1, z0, z1, y1: h });
+  k.blockers.push({ x0, x1, z0, z1, y1: h }); (k.foliage = k.foliage || []).push([x0, z0, x1, z1]);      // (foliage footprints: tests/foliagewalls checks none pokes through a wall)
 }
 // a round bush / tree crown: a ball of leaf cards round a dark core
 export function leafyBall(k, x, y, z, R, opts = {}) {
   const n = Math.round((opts.n || Math.round(R > 1.2 ? 34 * R * R + 12 : 60 * R * R + 12)) * 0.75), r = opts.r || Math.max(0.12, R > 1.2 ? R * 0.27 : R * 0.22);   // (big crowns: fewer, larger clumps)
-  k.parts.push(part(new THREE.IcosahedronGeometry(R * 0.78, 1), shade(GREENS[0], 0.75), [x, y, z]));
+  k.parts.push(part(new THREE.IcosahedronGeometry(R * 0.78, 1), shade(GREENS[0], 0.75), [x, y, z])); (k.foliage = k.foliage || []).push([x - R, z - R, x + R, z + R]);
   for (let i = 0; i < n; i++) { const u = rnd() * 2 - 1, a = rnd() * Math.PI * 2, s = Math.sqrt(1 - u * u), rr = R * (0.82 + rnd() * 0.22);
     clump(k, x + Math.cos(a) * s * rr, y + u * rr * 0.85, z + Math.sin(a) * s * rr, r * (0.7 + rnd() * 0.6), GREENS, x, y, z); }
 }
 
 // a clipped cone (a topiary in a pot): leaf cards over a cone of radius R, height H, its base at y0
 export function leafyCone(k, x, y0, z, R, H) {
-  k.parts.push(part(new THREE.ConeGeometry(R * 0.8, H * 0.92, 10), shade(GREENS[0], 0.75), [x, y0 + H * 0.46, z]));
+  k.parts.push(part(new THREE.ConeGeometry(R * 0.8, H * 0.92, 10), shade(GREENS[0], 0.75), [x, y0 + H * 0.46, z])); (k.foliage = k.foliage || []).push([x - R, z - R, x + R, z + R]);
   const n = Math.round(70 * R * H + 10), r = Math.max(0.06, R * 0.24);
   for (let i = 0; i < n; i++) { const t = 1 - Math.sqrt(rnd()), a = rnd() * Math.PI * 2, rr = R * (1 - t) * (0.85 + rnd() * 0.2), y = y0 + t * H;
     clump(k, x + Math.cos(a) * rr, y, z + Math.sin(a) * rr, r * (0.7 + rnd() * 0.5), CLEAN, x, y - R * 0.6, z, 0.2); }
