@@ -15,6 +15,7 @@ import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import { clone as skelClone } from 'three/addons/utils/SkeletonUtils.js';
 import { FINGERS, BENDS } from './hands.js';
 import { pintModel, setPintLevel, pintRadius, PINT } from './pint.js';
+import { loadSfx } from './audio.js';
 
 export const EMOTES = [
   { id: 'finger', name: 'MIDDLE FINGER', icon: '🖕', dur: 3.4 },
@@ -118,7 +119,7 @@ export class EmotePlayer {
     this.c = c; this.scene = scene; this.onWord = onWord; this.id = null; this.t = 0; this.w = 0; this.props = {}; this.lastBeat = -1;
   }
   get active() { return !!this.id; }
-  start(id) { const e = emoteInfo(id); if (!e) return; if (this.id) this.stop(); this.id = id; this.dur = e.dur; this.t = 0; this.lastBeat = -1; this.marks = {}; this.tblAt = null; }
+  start(id) { const e = emoteInfo(id); if (!e) return; if (this.id) this.stop(); this.id = id; loadSfx('em_' + id); this.dur = e.dur; this.t = 0; this.lastBeat = -1; this.marks = {}; this.tblAt = null; }
   stop() { this.id = null; this.hide(); this.clearProps(); this.unstretch(); if (this.undo) { for (const f of this.undo) try { f(); } catch (e) {} this.undo = null; } }
   onStop(f) { (this.undo || (this.undo = [])).push(f); }
   hide() { this.hideHands(); const r = this.c.rag; if (r.handHide) r.handHide.lArmL = r.handHide.lArmR = false; if (r.handPose) for (const k in r.handPose) { r.handPose[k].curl = 0; r.handPose[k].mid = 0; r.handPose[k].q.identity(); } }
@@ -127,7 +128,7 @@ export class EmotePlayer {
   unstretch() { const r = this.c.rag; r.stretchS = null; r.applyScale && r.applyScale(); }
   // once per emote: fire a word / sound at a moment
   at(t, when, key, fn) { if (t >= when && !this.marks[key]) { this.marks[key] = true; fn(); } }
-  say(txt, where, snd) { this.onWord && this.onWord(txt, where || this.c.headPos(new THREE.Vector3()).add({ x: 0, y: 0.25, z: 0 }), snd); }
+  say(txt, where, snd) { this.onWord && this.onWord(txt, where || this.c.headPos(new THREE.Vector3()).add({ x: 0, y: 0.25, z: 0 }), snd, snd && `em_${this.id}_${snd}`); }      // (the 4th: this emote's own recording of that sound, audio.js)
   // a point in the character's own frame (x to their left, y up from the floor, z ahead), in the world
   L(x, y, z, out = new THREE.Vector3()) { const r = this.c.rag, k = r.height / 1.68, s = Math.sin(r.yaw), c = Math.cos(r.yaw); return out.set(r.root.x + (x * c + z * s) * k, y * k, r.root.z + (-x * s + z * c) * k); }
   get kH() { return this.c.rag.height / 1.68; }

@@ -65,8 +65,12 @@ def main():
         if '--manifest' in a: print(len(manifest(lines)), 'sounds in the manifest')
         return
     for i, (l, v) in enumerate(todo):
-        try: mp3 = generate(l['prompt'] + ('' if l.get('raw') else TAIL), l['seconds'])
-        except urllib.error.HTTPError as e: print('  FAILED', v, e.code, e.read()[:200]); break
+        mp3 = None
+        for go in range(3):      # (a dropped connection: try again; an answer from the API saying no: stop)
+            try: mp3 = generate(l['prompt'] + ('' if l.get('raw') else TAIL), l['seconds']); break
+            except urllib.error.HTTPError as e: print('  FAILED', v, e.code, e.read()[:200]); break
+            except OSError as e: print('  retrying', v, e)
+        if mp3 is None: break
         with tempfile.NamedTemporaryFile(suffix='.mp3', delete=False) as f: f.write(mp3); raw = f.name
         try: kept = tidy(raw, os.path.join(OUT, v + '.mp3'))
         finally: os.unlink(raw)
