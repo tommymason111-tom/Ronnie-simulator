@@ -470,6 +470,17 @@ export async function startHero(holder, { onTap, onEat, sfx } = {}) {
     world.localToWorld(bubble.position.set(0, 0.98, 0.1)); bubble.userData.t = sec;
   }
 
+  // the loading screen's picture of the place (loadart.js) on a panel in front of you while the level loads in the headset
+  // (the page's own frames are paused in VR, so it's drawn from here, about 15 times a second)
+  let lsPanel = null, lsTex = null, lsT = 0;
+  function showLoadArt() {
+    const c = document.getElementById('ls-art'); if (!c || !window.LoadArt || c.width < 10) return;
+    lsTex = new THREE.CanvasTexture(c); lsTex.colorSpace = THREE.SRGBColorSpace;
+    lsPanel = new THREE.Mesh(new THREE.PlaneGeometry(0.8, 0.5), new THREE.MeshBasicMaterial({ map: lsTex, depthTest: false })); lsPanel.renderOrder = 4; scene.add(lsPanel);
+    const cp = renderer.xr.getCamera(), at = v1.setFromMatrixPosition(cp.matrixWorld), fw = new THREE.Vector3(0, 0, -1).applyQuaternion(cp.quaternion); fw.y = 0; fw.normalize();
+    lsPanel.position.copy(at).addScaledVector(fw, 1.3); lsPanel.position.y = at.y - 0.05; lsPanel.lookAt(at.x, lsPanel.position.y, at.z);
+  }
+
   // ---- the loop ----
   let running = true, last = performance.now();
   function frame(now) {
@@ -485,6 +496,7 @@ export async function startHero(holder, { onTap, onEat, sfx } = {}) {
     if (!eating && !dragging) { idleT -= dt; if (idleT <= 0) { const o = tray[Math.floor(Math.random() * tray.length)]; if (o.userData.pop >= 1 && !o.userData.held) eat(o); else idleT = 0.5; } }
     if (!eating && !dragging && talkT <= 0) jawTarget = 0;
     if (inVR) vrFrame(dt);
+    if (lsPanel && (lsT += dt) > 0.066) { lsT = 0; const c = document.getElementById('ls-art'); if (c && c.width > 10) { window.LoadArt._frame(); lsTex.needsUpdate = true; } else lsPanel.visible = false; }
     if (bubble.userData.t > 0) { bubble.userData.t -= dt; bubble.visible = inVR && bubble.userData.t > 0; if (bubble.visible) { const cp = renderer.xr.getCamera(); bubble.lookAt(v1.setFromMatrixPosition(cp.matrixWorld)); } }
     if (talkT > 0) { talkT -= dt; jawTarget = 0.06 + 0.06 * Math.abs(Math.sin(t * 13)); if (talkT <= 0) jawTarget = 0; }
     updateEat(dt);
@@ -519,7 +531,7 @@ export async function startHero(holder, { onTap, onEat, sfx } = {}) {
     canvas,
     stop() {
       canvas.remove();
-      if (handing && renderer.xr.isPresenting) { panel.visible = false; menu.hide(); say('LOADING…', 30); return; }
+      if (handing && renderer.xr.isPresenting) { panel.visible = false; menu.hide(); say('LOADING…', 30); showLoadArt(); return; }
       running = false; renderer.setAnimationLoop(null); renderer.dispose(); renderer.forceContextLoss && renderer.forceContextLoss();
     },
     pause, resume,
