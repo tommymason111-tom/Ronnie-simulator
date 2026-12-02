@@ -305,12 +305,12 @@
     #settings #set-mixbtn { align-self: center; }
     /* a phone on its side: two columns, the version and the notes on the left, the buttons on the right */
     @media (max-height: 520px) and (min-width: 560px) {
-      #settings .setbox { display: grid; grid-template-columns: minmax(0, 1.25fr) minmax(0, 1fr); grid-template-rows: auto minmax(0, 1fr); column-gap: 18px; width: min(94vw, 760px); max-width: min(94vw, 760px); }
+      #settings .setbox { display: grid; grid-template-columns: minmax(0, 1.25fr) minmax(0, 1fr); grid-template-rows: auto auto; column-gap: 18px; width: min(94vw, 760px); max-width: min(94vw, 760px); }
       #settings .setbox > h3 { grid-column: 1; grid-row: 1; } #settings .set-x { grid-column: 2; grid-row: 1; justify-self: end; margin: -6px -14px 0 0; }
       #settings .set-l { display: flex; flex-direction: column; grid-column: 1; grid-row: 2; min-height: 0; }
       #settings .set-r { display: flex; flex-direction: column; grid-column: 2; grid-row: 2; min-height: 0; }
       #settings .set-r > #set-mixbtn { margin-top: 4px; align-self: stretch; }
-      #settings .set-r > .set-foot { margin: auto 0 0; padding: 8px 0 0; position: static; box-shadow: none; background: none; }
+      #settings .set-r > .set-foot { margin: auto 0 0; padding: 8px 0 0; position: sticky; bottom: -12px; box-shadow: none; background: var(--pop-bot, #1b1f3a); }      /* (the box scrolls when SOUND & FEEL is open: CLOSE stays in view) */
       #settings .set-r #set-close { width: 100%; } }
     @media (max-height: 520px) { #settings .setbox { padding-top: 12px; } #settings h3 { margin-bottom: 4px; } #settings .setrow { padding: 4px 0; } #settings h4 { margin: 6px 0 4px; }
       #settings .setbox > #set-updates { min-height: 40px; } #settings .midbtn { margin-top: 8px; } #settings .set-foot { padding-top: 8px; padding-bottom: 10px; } }
