@@ -476,7 +476,7 @@ export async function startHero(holder, { onTap, onEat, sfx } = {}) {
     if (!running) return;
     const dt = Math.max(0, Math.min(0.05, (now - last) / 1000)); last = now;     // (XR frame times can run on a different clock) t += dt;
     const inVR = renderer.xr.isPresenting;
-    if (!inVR && (renderer.domElement.width !== Math.round(W() * renderer.getPixelRatio()) || fadeU.value.x < -0.5)) {
+    if (!inVR && (renderer.domElement.width !== Math.round(W() * renderer.getPixelRatio()) || renderer.domElement.height !== Math.round(H() * renderer.getPixelRatio()) || fadeU.value.x < -0.5)) {
       renderer.setSize(W(), H(), false); camera.aspect = W() / H(); camera.updateProjectionMatrix();
       const rb = new THREE.Raycaster(); rb.setFromCamera(new THREE.Vector2(0, -1), camera); const hb = new THREE.Vector3();
       if (rb.ray.intersectPlane(new THREE.Plane(new THREE.Vector3(0, 0, 1), -0.1), hb)) fadeU.value.set(hb.y + 0.004, hb.y + 0.055);
