@@ -182,7 +182,7 @@
   // how far one walk cycle carries them (pixels, at ppm), across the screen in the walking view (turned 30 degrees: sin 30 = 0.5): so feet don't slide
   const cycleLen = (who, ppm) => FOLK[who] ? FOLK[who].stride / PX / 100 * ppm * 0.5 : ppm;
   const height = (who) => FOLK[who] ? FOLK[who].H : 1.75;
-  window.InkFolk = { ALL, load, ready, pending: () => WAIT.size, castFor, fixedScene, stand, walk, strip, cycleLen, height, preload: (list) => (list || ALL).forEach(load),
+  window.InkFolk = { ALL, load, ready, pending: () => WAIT.size, castFor, reseed: (n) => { seed = n; for (const k in CASTS) delete CASTS[k]; }, fixedScene, stand, walk, strip, cycleLen, height, preload: (list) => (list || ALL).forEach(load),
     // (tests: one arm alone, and where its joints are; tests/inkarms.test.mjs checks there's never a gap between them)
     _arm: (g, who, side, x, y, k, a, e, dir) => { const U = fr(who, 'upper_' + side), F = fr(who, 'fore_' + side), P = armProfile(who), el = [x + dir * Math.sin(a) * U[6].len * k, y + Math.cos(a) * U[6].len * k];
       arm(g, who, side, x, y, k, a, e, dir); return { sh: [x, y], el, wr: [el[0] + dir * Math.sin(a + e) * F[6].len * k * P.h, el[1] + Math.cos(a + e) * F[6].len * k * P.h] }; } };

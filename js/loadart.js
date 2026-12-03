@@ -147,9 +147,9 @@
     const P = window.__howto && window.__howto.parts, vw = innerWidth, vh = innerHeight, up = vh >= vw, out = OUTSIDE[S.place] || S.place === 'restaurant', sk = S.sky;
     const dark = OUTSIDE[S.place] ? Math.max(sk.night * 0.62, sk.grey * 0.3) : 0, night = OUTSIDE[S.place] || S.place === 'restaurant' ? Math.max(sk.night, S.place === 'restaurant' ? 1 : 0) : 0;
     // ---- where the picture goes: as wide as the phone (a little wider, so it can pan), or as tall as fits on a wide screen
-    const aw = Math.round(Math.min(vw * (up ? 1.25 : 1.42), vh * (up ? 0.52 : 0.84) * 1.6)), ah = Math.round(aw / 1.6);      // (the place fills the screen: little empty sky; on a phone held upright the camera's slow drift shows its whole width)
+    const aw = Math.round(Math.min(vw * (up ? 1 : 1.42), vh * (up ? 0.52 : 0.84) * 1.6)), ah = Math.round(aw / 1.6);      // (the place fills the screen: little empty sky; on a phone held upright, its whole width: the camera stays still, the owner 2026-12-03)
     const gy = up ? Math.round(vh * 0.66) : Math.round(vh - Math.max(54, vh * 0.1)), ay = gy - ah, hz = ay + ah * (HZ[S.place] || 0.75);
-    const pan = aw > vw ? (up ? (aw - vw) / 2 - 1 : Math.min((aw - vw) / 2 - 1, aw * 0.08)) : Math.min(vw * 0.02, 20);      // (how far the camera drifts each way: CSS lscam)
+    const pan = 0;      // (the camera stays still: only the people and things in the scene move, the owner 2026-12-03)
     // (real sizes: each picture's px to a metre at its front edge, from its doors and storeys; people and cars in front of it are
     // that, a little nearer: Ronnie 1.8 m, a car 4.5 m; no plane, 2026-12-03)
     const PXM = { pub: 13, garden: 19, shop: 19, restaurant: 29 }, mpx = aw / W * (PXM[S.place] || 18) * (((window.__howto.PLACE_ZOOM || {})[S.place] || {}).z || 1), fpx = (window.__howto.frontH || (() => 0))(S.place) * aw / W * (((window.__howto.PLACE_ZOOM || {})[S.place] || {}).z || 1),
@@ -205,7 +205,8 @@
     if (P && OUTSIDE[S.place]) {      // (at La Grande Portion, Ronnie and Chloe are in the picture, walking in)
       // (two of the squad, js/inkfolk.js, cast for this place: one with a burger, one with the pints. Their sheets load first:
       // the scene is drawn again when they arrive)
-      const I = window.InkFolk, wa = I ? I.castFor('load/' + S.place, 'burger') : null, wb = I ? I.castFor('load/' + S.place, 'pints') : null;
+      const I = window.InkFolk, wa = I ? I.castFor('place/' + S.place, 'burger') : null, wb = I ? I.castFor('place/' + S.place, 'pints') : null;      // (cast with the picture's own people: nobody twice in one scene, the owner 2026-12-03)
+      window.LoadArt.walkers = [wa, wb];
       walkers: { if (!I || !I.ready(wa) || !I.ready(wb)) { if (I) { I.load(wa); I.load(wb); } break walkers; }
       const ppm = rh / 1.8, ha = I.height(wa) * ppm, hb = I.height(wb) * ppm, RW = Math.round(ha * 0.62), MW = Math.round(hb * 0.62), RH = Math.round(ha * 1.05), MH = Math.round(hb * 1.05);
       let hand = [0, 0];

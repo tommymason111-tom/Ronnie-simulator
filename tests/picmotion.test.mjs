@@ -64,14 +64,23 @@ export default async function () {
         const c = document.createElement('canvas'); c.width = 320; c.height = 200; window.__figLog = []; window.__howto.drawArt(c, 'place', place, { t: 0, still: true }); const still = window.__figLog.slice();
         const frames = []; for (let i = 0; i < 5; i++) { await new Promise(r => setTimeout(r, 230)); window.__figLog = []; LoadArt._frame(); frames.push(window.__figLog); }
         window.__figLog = null; const $ = (s) => document.querySelector('#loadscreen ' + s), anim = (s) => { const e = $(s); return !!e && getComputedStyle(e).animationName !== 'none'; };
+        const casts = []; for (let sd = 1; sd <= 30; sd++) { InkFolk.reseed(sd); window.dispatchEvent(new Event('inkfolk'));      // (cast again and again: a duplicate is luck of the draw)
+          window.__inkLog = []; LoadArt._frame(); casts.push({ sd, pic: window.__inkLog.slice(), walkers: $('.lsron').style.display !== 'none' || LoadArt.walkers ? (LoadArt.walkers || []).slice() : [] }); }
+        window.__inkLog = null; InkFolk.reseed(1); window.dispatchEvent(new Event('inkfolk'));
+        const cam = ['.lsart', '.lsfar', '.lsfore'].filter(anim), art = $('.lsart').getBoundingClientRect();
         const ron = $('.lsron'), shown = ron && ron.style.display !== 'none', car = document.getElementById('ls-car'), pl = $('.lsplane'), r = $('.lsron .fig.r');
         return { still, frames, shown, walk: shown ? anim('.lsron') && anim('.lsron .fig canvas') : true, carShown: $('.lscar').style.display !== 'none', carAnim: anim('.lscar'), plShown: pl.style.display !== 'none', plAnim: anim('.lsplane'),
-          carW: parseFloat(car.style.width), ronH: r ? parseFloat(r.style.height) : 0, plLen: +pl.dataset.len };
+          casts, cam, artIn: art.left >= -1 && art.right <= innerWidth + 1, carW: parseFloat(car.style.width), ronH: r ? parseFloat(r.style.height) : 0, plLen: +pl.dataset.len };
       }, place);
       C.ok(!r.still.length, `${place} loading: people drawn into the still background (frozen): ${r.still.slice(0, 2).join(' | ')}`);
       const f = frozen(r.frames); C.ok(!f.length, `${place} loading: someone doesn't move: ${f.slice(0, 2).join(' | ')}`);
       C.ok(r.walk, `${place} loading: the walkers aren't walking`);
       if (r.carShown) { C.ok(r.carAnim, `${place} loading: the car isn't moving`); if (r.shown) C.ok(r.carW > r.ronH * 1.9, `${place} loading: the car (${r.carW}px) is too short next to Ronnie (${r.ronH}px)`); }
+      // (2026-12-03: "two of the same person": each person once in a scene, the picture's people and the walkers together;
+      // and the camera stays still, the whole building in view: only the people and things in it move)
+      const twice = r.casts.map(c => { const all = [...c.pic, ...(r.shown ? c.walkers : [])]; return { ...c, dup: all.filter((w, i) => all.indexOf(w) !== i) }; }).filter(c => c.dup.length);
+      C.ok(!twice.length, `${place} loading: the same person twice in the scene (${twice.length} casts of 30): ` + twice.slice(0, 2).map(c => `seed ${c.sd}: ${c.dup.join(',')} (picture ${c.pic.join('+')}, walking past ${c.walkers.join('+')})`).join('; '));
+      C.ok(!r.cam.length && r.artIn, `${place} loading: the camera moves (${r.cam.join(', ')}) or the building is cut off at the sides`);
       C.ok(!r.plShown, `${place} loading: the plane is back (the owner, 2026-12-03: no planes, the scene is the building)`);
     }
     C.ok(!p.errors.length, 'page errors: ' + [...new Set(p.errors)].slice(0, 3).join(' | '));
