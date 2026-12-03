@@ -9,6 +9,7 @@ import { Character } from './character.js';
 import { Crumbs, Words, Tint, Puffs, Sauce } from './fx.js';
 import { Gait } from './gait.js';
 import { Player } from './player.js';
+import { face, onFaceLoad } from './faces.js';      // (the eat meter's face: fetched early, redrawn when it lands)
 import { Tommy } from './tommy.js';
 import { stageLine } from './dialogue.js';
 import { AttackFX } from './attackfx.js';
@@ -1740,13 +1741,14 @@ function frame(simDt) {
     eoHud.update(dt, { on: eo, running: d.running && d.timeLeft > 0, t: d.timeLeft || 0, total: (MODES[d.mode] && MODES[d.mode].time) || 60, eaten: G.eaten, kcal: (d.stats && d.stats.kcal) || 0, type: d.lastAte, combo: tier ? G.combo : 0, comboCol: tier && tier[1],
       stage: `${d.mode === 'chonkoff2' && d.player2 ? 'PLAYER ' + d.player2.stage + ' · ' : ''}SIZE ${G.stage + 1} · ${stageNameOf(G.stage).toUpperCase()}`, me: vs && vs.me, them: vs ? vs.them : null, themName: vs && vs.name }); }
   attackArrow();
+  { const fid = meterFace(); if (fid !== G.meterFaceId) { G.meterFaceId = fid; face(fid); G.wristDirty = true; } }      // (the eat meter's face: fetched as soon as you're who you are)
   if (G.wristDirty && G.wristT <= 0) {
     G.wristDirty = false; G.wristT = 0.1;
     const max = G.stage === STAGES.length - 1;
     const cur = STAGES[G.stage].chonk, next = max ? cur : STAGES[G.stage + 1].chonk;
     const tierNow = G.combo >= 2 && time - G.comboAt < COMBO_GAP ? comboTier(G.combo) : null;
     player.drawWrist({
-      stage: G.stage, stages: STAGES.length, name: stageNameOf(G.stage), face: (() => { try { return net.connected && net.char ? net.char : 'ronnie'; } catch (e) { return 'ronnie'; } })(), chonk: G.chonkShown ?? G.chonk, next, max,
+      stage: G.stage, stages: STAGES.length, name: stageNameOf(G.stage), face: meterFace(), chonk: G.chonkShown ?? G.chonk, next, max,
       fill: G.fillShown ?? (max ? 1 : (G.chonk - cur) / (next - cur)), loco: G.locoT, combo: tierNow ? { n: G.combo, col: tierNow[1], word: tierNow[2], left: 1 - (time - G.comboAt) / COMBO_GAP } : null, flash: G.meterFlash || 0, glow: !max && (G.chonk - cur) / (next - cur) > 0.85 ? 0.5 + 0.5 * Math.sin(time * 9) : 0, stout: G.stoutT, eaten: G.eaten, swats: G.swats, fps: G.fps,
       modeLine: (window.__devMode || window.__devPending) ? 'TEST BENCH · NO RANDOM ATTACKS' : director.hud(), title: (window.__devMode || window.__devPending) ? 'DEVELOPER MODE' : warm ? 'WARM-UP · ' + (PAUSE_MODES[warm.mode] ? PAUSE_MODES[warm.mode][1] : warm.mode.toUpperCase()) + ' NEXT' : modeTitle(), dev: !!(window.__devMode || window.__devPending),
       pub: director.runpub ? { ...director.runpub.hudState(director.timeLeft), money: G.moneyShown ?? director.runpub.money } : null,
@@ -1832,6 +1834,8 @@ renderer.setAnimationLoop(() => { if (window.__glLost) return; try { frame(); } 
 // Debug handle for testing in a desktop browser console.
 // ---------------- multiplayer: the room was set up on the menu (SOLO / MULTIPLAYER), this carries it on ----------------
 const net = (window.ronnieMP && window.ronnieMP.net) || new Net();
+function meterFace() { try { return net.connected && net.char ? net.char : 'ronnie'; } catch (e) { return 'ronnie'; } }      // (whose face the eat meter shows)
+onFaceLoad(() => { G.wristDirty = true; });      // (a face picture landed: redraw the meter so it's never left on the placeholder)
 net.char = net.char || (window.ronnieMP && window.ronnieMP.char().id) || 'ronnie';
 { const $ = (id) => document.getElementById(id);
   const chip = () => { const n = net.players.size + 1, re = net.status === 'reconnecting';

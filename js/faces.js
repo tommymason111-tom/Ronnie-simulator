@@ -2,7 +2,10 @@
 // portrait ring so far). A drawn comic-ink headshot dropped in as assets/portraits/ink/<id>.webp is used as soon as
 // it's there (square, the head filling it); until then it's the character's 3D portrait (assets/portraits/<id>.webp,
 // 240x240, the whole upper body), cropped to the head. Nothing else to change when the ink ones arrive.
-const cache = new Map();
+const cache = new Map(), loaded = [];
+// onFaceLoad(fn): fn(id) whenever a face's picture finishes loading (the eat meter redraws, so it never sits on the placeholder)
+export function onFaceLoad(fn) { loaded.push(fn); }
+const told = (id) => { for (const fn of loaded) try { fn(id); } catch (e) {} };
 export const inkURL = (id) => `./assets/portraits/ink/${id}.webp`;
 export const portraitURL = (id) => `./assets/portraits/${id}.webp`;
 const HEAD = [52, 6, 136, 136];      // (where the head is in a 240x240 3D portrait: x, y, w, h)
@@ -12,11 +15,11 @@ export function face(id) {
   id = clean(id); let f = cache.get(id); if (f) return f;
   f = { id, img: null, crop: null, ink: false }; cache.set(id, f);
   const old = () => { if (id !== 'ronnie' && f.tried) return; f.tried = true; const im = new Image();
-    im.onload = () => { if (f.ink) return; f.img = im; const k = (im.naturalWidth || 240) / 240; f.crop = HEAD.map(v => v * k); };
+    im.onload = () => { if (f.ink) return; f.img = im; const k = (im.naturalWidth || 240) / 240; f.crop = HEAD.map(v => v * k); told(id); };
     im.onerror = () => { if (id !== 'ronnie') { const r = face('ronnie'); f.img = r.img; f.crop = r.crop; } };
     im.src = portraitURL(id); };
   const ink = new Image();
-  ink.onload = () => { f.ink = true; f.img = ink; f.crop = null; };
+  ink.onload = () => { f.ink = true; f.img = ink; f.crop = null; told(id); };
   ink.onerror = old;      // (no ink headshot for them yet: the 3D portrait)
   ink.src = inkURL(id);
   return f;

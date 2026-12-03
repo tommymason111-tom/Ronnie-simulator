@@ -9,6 +9,18 @@ export default async function () {
     const p = await newPage(b, { width: 390, height: 844, mobile: true });
     await startGame(p, { place: 'pub', mode: 'roam0' });
     await p.click('#play-flat').catch(() => {});
+    // the face is there from the start: someone else's character shows their face before their first bite (it's fetched
+    // as soon as they're who they are, and the meter redraws when the picture lands)
+    const fc = await p.evaluate(async () => {
+      RS.renderer.setAnimationLoop(null); const n = RS.net; const ws0 = n.ws, send0 = n.send, up0 = n.update; n.send = () => {}; n.update = () => {}; n.ws = { readyState: 1, send() {}, close() {} }; n.char = 'noah';
+      RS.G.fpsT = -1e9;      // (no once-a-second redraw to hide behind: only the face itself may redraw the meter)
+      for (let i = 0; i < 40 && RS.player.faceShown !== 'noah'; i++) { RS.sim(0.2, 1 / 30); await new Promise(r => setTimeout(r, 100)); }
+      RS.G.fpsT = 0; RS.renderer.render(RS.scene, RS.player.camera); RS.sim(1 / 30, 1 / 30);
+      const cv = RS.player.wristCanvas, cr = cv.getBoundingClientRect(), dpr = Math.min(3, devicePixelRatio || 1);
+      const out = { shown: RS.player.faceShown, dom: getComputedStyle(cv).display !== 'none' && cv.isConnected, px: +(cv.width / (parseFloat(cv.style.width) * dpr)).toFixed(3), w: Math.round(cr.width) }; n.ws = ws0; n.send = send0; n.update = up0; n.char = null; RS.sim(0.5, 1 / 30); return out; });
+    C.ok(fc.shown === 'noah', `the eat meter didn't show the character's face before the first bite: ${fc.shown}`);
+    // as sharp as the HTML: on a screen the meter is its own canvas over the game, one canvas pixel per screen pixel
+    C.ok(fc.dom && Math.abs(fc.px - 1) < 0.01 && fc.w > 100, `the eat meter isn't drawn at the screen's own pixels: ${JSON.stringify(fc)}`);
     const r = await p.evaluate(async () => {
       RS.renderer.setAnimationLoop(null); const P = RS.player, G = RS.G, out = {};
       RS.sim(1, 1 / 30); const progs0 = RS.renderer.info.programs.length, base = P.wristBase || P.wrist.scale.x;

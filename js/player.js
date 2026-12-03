@@ -699,6 +699,28 @@ export class Player {
     if (Math.abs(this.wKick) < 1e-4 && Math.abs(this.wKickV) < 1e-3 && Math.abs(this.wWob) < 1e-4) { this.wKick = this.wKickV = this.wWob = 0; }
     this.wrist.scale.setScalar(base * (1 + Math.max(-0.2, this.wKick)));
     this.wrist.rotation.z = (this.wristRotZ || 0) + this.wWob * Math.sin(performance.now() / 45);
+    this.wristDomSync();
+  }
+  // on a screen: the meter's canvas over the game, where the 3D box is; hidden whenever the box isn't drawn (hidden by a
+  // mode, game over, another camera, the menu)
+  wristDomSync() {
+    const flat = this.wristParent === this.camera && !this.renderer?.xr?.isPresenting, m = this.wrist.material;
+    if (flat !== !!this.wristOnDom) { this.wristOnDom = flat; m.colorWrite = !flat; m.map = flat ? this.wristBlank : this.wristTex; if (flat) this.wristDomPlace(this.camera, true); }
+    let vis = flat && performance.now() - (this.wristSeen || -1e9) < 300 && !document.body.classList.contains('gameover');
+    for (let o = this.wrist; vis && o; o = o.parent) if (!o.visible) vis = false;
+    const want = vis ? 'block' : 'none'; if (this.wristCanvas.style.display !== want) this.wristCanvas.style.display = want;
+  }
+  wristDomPlace(cam, force) {
+    const v = this._wv || (this._wv = [new THREE.Vector3(), new THREE.Vector3(), new THREE.Vector3()]), W = innerWidth, H = innerHeight;
+    this.wrist.updateMatrixWorld();
+    const scr = (p, x, y) => { p.set(x, y, 0).applyMatrix4(this.wrist.matrixWorld).project(cam); p.set((p.x + 1) / 2 * W, (1 - p.y) / 2 * H, 0); return p; };
+    const c = scr(v[0], 0, 0), ax = scr(v[1], 0.05, 0).sub(c), ay = scr(v[2], 0, 0.0375).sub(c);
+    const cv = this.wristCanvas, dpr = Math.min(3, window.devicePixelRatio || 1), cw = cv.width / dpr, ch = cv.height / dpr;
+    if (!(cw > 0) || !isFinite(c.x)) return;
+    const sz = `${cw}px`; if (force || cv.style.width !== sz) { cv.style.width = sz; cv.style.height = `${ch}px`; }
+    const sx = 2 * ax.length() / cw, sy = 2 * ay.length() / ch, rot = Math.atan2(ax.y, ax.x);
+    const t = `translate(${(c.x - cw / 2).toFixed(2)}px,${(c.y - ch / 2).toFixed(2)}px) rotate(${rot.toFixed(4)}rad) scale(${sx.toFixed(4)},${sy.toFixed(4)})`;
+    if (cv.style.transform !== t) cv.style.transform = t;
   }
   buildWrist() {
     face('ronnie');      // (the eat meter's face: fetched now, so it's there by the first bite)
@@ -710,6 +732,13 @@ export class Player {
     const mat = new THREE.MeshBasicMaterial({ map: this.wristTex, transparent: true, toneMapped: false });
     this.wrist = new THREE.Mesh(new THREE.PlaneGeometry(0.1, 0.075), mat);
     this.wrist.renderOrder = 5;
+    // on a screen the meter is shown as the canvas itself, laid over the game (wristDomSync): crisp at the screen's own
+    // pixels like the HTML pop-ups, and outside the 3D picture's glow. The 3D box stays (it keeps its place, its kick and
+    // what the HUD's layout measures) but draws nothing there; in a headset it's the real thing
+    this.wristBlank = new THREE.DataTexture(new Uint8Array(4), 1, 1); this.wristBlank.colorSpace = THREE.SRGBColorSpace; this.wristBlank.needsUpdate = true;
+    this.wrist.onBeforeRender = (r, sc, cam) => { this.wristSeen = performance.now(); if (this.wristOnDom && cam === this.camera) this.wristDomPlace(cam); };
+    this.wristCanvas.style.cssText = 'position:fixed;left:0;top:0;pointer-events:none;transform-origin:50% 50%;display:none';
+    this.wristCanvas.className = 'eatmeter'; (document.getElementById('app') || document.body).appendChild(this.wristCanvas);
     this.wristParent = null;
     // in a headset the box sits inset in a watch-like housing on the wrist (a dark bezel with a lit rim and strap ends),
     // not a sticker floating over the arm. Its own child, so it kicks and wobbles with the box; hidden on a screen
@@ -730,16 +759,18 @@ export class Player {
   // the box's sharpness: its canvas is drawn at the size the box shows at (device pixels on a screen, about 1.6x in a
   // headset), on a fresh texture when that changes, so the words are never a small picture stretched up (or squashed)
   wristRes() {
-    if (!this.flatMode || this.renderer?.xr?.isPresenting) return 1.6;
+    if (!this.flatMode || this.renderer?.xr?.isPresenting) return 2;      // (a headset: 1024 x 768, mipmapped, so it's sharp up close and doesn't shimmer at arm's length)
     const cam = this.camera, d = 0.3, hw = d * Math.tan(THREE.MathUtils.degToRad(cam.fov / 2)) * cam.aspect;
     const px = 0.1 * (this.wristBase || 1) / (2 * hw) * innerWidth * Math.min(3, window.devicePixelRatio || 1);
-    return Math.max(0.5, Math.min(2.5, Math.round(px / 512 * 8) / 8));
+    return Math.max(0.5, Math.min(3, px / 512));      // (one canvas pixel per screen pixel)
   }
   drawWrist(state) {
     const k = this.wristRes(), cv = this.wristCanvas;
-    if (Math.abs(cv.width - Math.round(512 * k)) > 1) { cv.width = Math.round(512 * k); cv.height = Math.round(384 * k);
-      const old = this.wristTex; this.wristTex = new THREE.CanvasTexture(cv); this.wristTex.colorSpace = THREE.SRGBColorSpace; this.wristTex.generateMipmaps = false; this.wristTex.minFilter = THREE.LinearFilter;
-      this.wristTex.anisotropy = 4; this.wrist.material.map = this.wristTex; this.wrist.material.needsUpdate = true; if (old) old.dispose(); }
+    const mip = !this.flatMode || !!this.renderer?.xr?.isPresenting;
+    if (Math.abs(cv.width - Math.round(512 * k)) > 1 || mip !== !!this.wristMip) { cv.width = Math.round(512 * k); cv.height = Math.round(384 * k); this.wristMip = mip;
+      const old = this.wristTex; this.wristTex = new THREE.CanvasTexture(cv); this.wristTex.colorSpace = THREE.SRGBColorSpace; this.wristTex.generateMipmaps = mip; this.wristTex.minFilter = mip ? THREE.LinearMipmapLinearFilter : THREE.LinearFilter;
+      this.wristTex.anisotropy = mip ? Math.max(4, this.renderer?.capabilities?.getMaxAnisotropy?.() || 4) : 1; if (!this.wristOnDom) { this.wrist.material.map = this.wristTex; this.wrist.material.needsUpdate = true; } if (old) old.dispose();
+      if (this.wristOnDom) this.wristDomPlace(this.camera, true); }
     const g = cv.getContext('2d'), w = 512, H = 384, h = 320;
     g.setTransform(1, 0, 0, 1, 0, 0); g.clearRect(0, 0, cv.width, cv.height); g.setTransform(k, 0, 0, k, 0, 0);
     g.imageSmoothingQuality = 'high';
@@ -766,14 +797,15 @@ export class Player {
     const ringCol = state.loco > 0 ? '#e0773a' : state.glow ? `rgb(255,${Math.round(190 + 20 * state.glow)},${Math.round(70 + 40 * state.glow)})` : '#f0b440';
     const k2 = Math.max(0, Math.min(1, state.fill)), cx = 104, cy = 104, R = 86, RW = 17;
     g.textBaseline = 'middle'; g.lineJoin = 'round';
-    // the ring: a dark track, a faint full circle, the brass arc (a glow round it when you're nearly the next size)
+    // the ring: a dark track, a faint full circle, the brass arc (brighter when you're nearly the next size; no glow)
     g.beginPath(); g.arc(cx, cy, R, 0, Math.PI * 2); g.lineWidth = RW + 8; g.strokeStyle = 'rgba(6,10,34,0.88)'; g.stroke();
     g.lineWidth = RW; g.strokeStyle = 'rgba(246,231,200,0.22)'; g.stroke();
-    { const bg = g.createRadialGradient(cx, cy - 26, 8, cx, cy, R); bg.addColorStop(0, '#2f47a8'); bg.addColorStop(1, '#0b1236'); g.fillStyle = bg; g.beginPath(); g.arc(cx, cy, R - RW / 2, 0, Math.PI * 2); g.fill(); }
-    if (!drawFace(g, state.face, cx, cy, R - RW / 2 - 2)) { g.font = `900 ${R}px ${FONT}`; g.textAlign = 'center'; g.fillStyle = '#f6e7c8'; g.fillText(window.Icons.CODE.faceHappy, cx, cy + 4); }      // (until the picture's loaded)
-    if (k2 > 0.005) { g.save(); if (state.glow) { g.shadowColor = '#ffd27a'; g.shadowBlur = 8 * state.glow; }
+    g.fillStyle = '#16226a'; g.beginPath(); g.arc(cx, cy, R - RW / 2, 0, Math.PI * 2); g.fill();      // (a flat backing: no glow behind the face)
+    this.faceShown = drawFace(g, state.face, cx, cy, R - RW / 2 - 2) ? state.face : null;      // (whose face the meter last drew; null = the placeholder)
+    if (!this.faceShown) { g.font = `900 ${R}px ${FONT}`; g.textAlign = 'center'; g.fillStyle = '#f6e7c8'; g.fillText(window.Icons.CODE.faceHappy, cx, cy + 4); }      // (until the picture's loaded)
+    if (k2 > 0.005) { g.save();      // (no glow: nearly the next size just brightens the brass)
       g.beginPath(); g.arc(cx, cy, R, -Math.PI / 2, -Math.PI / 2 + Math.PI * 2 * k2); g.lineWidth = RW; g.lineCap = 'round'; g.strokeStyle = ringCol; g.stroke(); g.restore(); }
-    if (state.flash > 0) { g.fillStyle = `rgba(255,236,190,${0.75 * state.flash})`; g.beginPath(); g.arc(cx, cy, R + RW / 2, 0, Math.PI * 2); g.fill(); }      // (a size up: the ring flashes)
+    if (state.flash > 0) { g.beginPath(); g.arc(cx, cy, R, 0, Math.PI * 2); g.lineWidth = RW; g.strokeStyle = `rgba(255,236,190,${0.9 * state.flash})`; g.stroke(); }      // (a size up: the ring flashes, not the face)
     // the size number on the ring's corner
     { const bx = cx + R * 0.72, by = cy + R * 0.72, br = 31; g.beginPath(); g.arc(bx, by, br, 0, Math.PI * 2); g.fillStyle = ringCol; g.fill(); g.lineWidth = 6; g.strokeStyle = '#060a22'; g.stroke();
       g.fillStyle = '#060a22'; g.textAlign = 'center'; g.font = `900 ${state.stage + 1 >= 10 ? 28 : 34}px ${FONT}`; g.fillText(String(state.stage + 1), bx, by + 2); }
