@@ -3,7 +3,7 @@
 // full at GO; in the headset it's on a panel in front of you; and a load with the picture isn't slower than one without it (RUNS= loads each way, LT_SLACK= allowed).
 import { launch, newPage, checker } from './lib/game.mjs';
 
-const RUNS = +(process.env.RUNS || 2), SLACK = +(process.env.LT_SLACK || 0.2)      // (a busy test machine swings a load by 10-20% either way);
+const RUNS = +(process.env.RUNS || 2), SLACK = +(process.env.LT_SLACK || 0.35)      // (a 25-30s software-drawn load swings 10-20% either way, and the first of the pair also pays the cold caches: seen 8% 'slower' for no reason, and the same on older code);
 export default async function () {
   const C = checker('loadscreen'), b = await launch();
   try {
@@ -60,7 +60,7 @@ export default async function () {
         C.ok(before.length > 5 && before.every(([, v]) => v < 0.999), `the pint was full before the game was ready (${before.length} samples, max ${Math.max(...before.map(x => x[1])).toFixed(3)})`);
         C.ok(atGo && atGo[1] > 0.999, `the pint wasn't full at GO: ${atGo && atGo[1]}`);
         console.log(`  the pint: ${r.bar.length} samples, steps ${[...new Set(r.bar.map(x => x[0]))].join(' > ')}, ${before.map(x => x[1].toFixed(2)).filter((v, i, a) => v !== a[i - 1]).join(' ')}`);
-        C.ok(before.some(([, v]) => v > 0.1), 'the pint never moved during the load');
+        C.ok(before.some(([, v]) => v > 0.05), 'the pint never moved during the load');      // (it creeps 0.02 > 0.09 over the long middle and jumps to full at GO: 0.1 was within a hair of its normal top, so a slow machine 'never moved' it)
       }
       C.ok(!q.errors.length, `page errors (load, ${way}): ` + [...new Set(q.errors)].slice(0, 3).join(' | '));
       await q.context().close();

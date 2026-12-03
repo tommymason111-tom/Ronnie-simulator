@@ -106,6 +106,7 @@ export function buildLidlExterior(k, scene, { x0, logo }) {
   // tall lamp posts, two heads each
   for (const x of [XL + 6, XL + 21, XR + 3]) for (const z of [R1 + BL + 3.2, R1 + BL * 3 + 9]) {
     C(0.09, 8.0, x, 4.0, z, 0x8a9096, 10); C(0.2, 0.6, x, 0.3, z, 0x8a9096, 10);
+    k.nightPool(x, 0.012, z, 15, 0xffe6b0);      // (the light on the tarmac under each post at night: a baked decal, no real light)
     for (const s of [-1, 1]) { B(1.1, 0.06, 0.08, x + s * 0.55, 7.95, z, 0x8a9096); B(0.55, 0.12, 0.28, x + s * 1.1, 7.9, z, DGREY); B(0.45, 0.03, 0.2, x + s * 1.1, 7.83, z, 0xfff4d0); k.halo(x + s * 1.1, 7.8, z, 1.3, 0xfff0c0); }
   }
   // cars in some of the bays (no plates and nothing solid out here: a stand-in kit and scene for the car builder)

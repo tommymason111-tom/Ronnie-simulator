@@ -70,3 +70,5 @@ A test returns a list of what went wrong (empty = passed). Helpers are in `lib/`
 - `shaderburst.test.mjs`: a first-visit Search & Destroy pub load on an upright phone, through PLAY: the shader warm-up (`js/shaderwarm.js`) builds its programs a few at a time, never more than `BURST_MAX` (16) made in one go or building side by side (it was ~45 at once)
 - `leaveonce.test.mjs`: MAIN MENU in a room asks "Leave the game?" once on a phone (fasttap.js let the phone's late click through after the confirm box, so it asked twice).
 - `bridges.test.mjs`: the pub garden's two footbridges: nothing sticks up through either deck, floorAt follows the arch, no blockers on them, path finding crosses each from the deck to the patio. `SHOTS=dir`.
+- `lidllamps.test.mjs`: Lidl's car park lamp posts light the tarmac at night (baked additive pools, off by day, no real lights).
+- `sfxreload.test.mjs`: a recorded reload shorter than the reload ends with it (started late, also with FAST HANDS); decoded recordings stay near their cap and an evicted one comes back.

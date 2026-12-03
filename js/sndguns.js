@@ -256,7 +256,8 @@ export const GUNSYS = {
     this.my.reloadEnd = this.clock + this.my.rl.T; this.my.reloadLen = this.my.rl.T; this.net.send({ t: 'sdAct', k: 'reload', on: 1 }); this.updateSpeed();
     // (the gun's own recorded reload runs the length of the reload, twice as fast with FAST HANDS; it stands in for the
     // staged clicks below, except a shotgun's, which goes in shell by shell)
-    const snd = sfx(`sd_rl_${G.id}`, null, 0.85); if (snd) { snd.playbackRate.value /= mul; this.my.rl.snd = snd; } track('sdReloads');
+    // (a recording shorter than the reload is started late so it ends with it; the magazine's coming out clicks in the gap)
+    const snd = sfx(`sd_rl_${G.id}`, null, 0.85, null, { rate: 1 / mul, endIn: G.rtype === 'shell' ? 0 : this.my.rl.T }); if (snd) { this.my.rl.snd = snd; if (snd.startDelay > 0.25) sfx('sd_magout', null, 0.6); } track('sdReloads');
   },
   cancelReload() { if (!this.my.rl && !this.my.reloadEnd) return; if (this.my.rl && this.my.rl.snd) try { this.my.rl.snd.stop(); } catch (e) {} this.my.rl = null; this.my.reloadEnd = 0; this.updateSpeed(); },
   reloadTick() {

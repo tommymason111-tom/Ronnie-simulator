@@ -790,8 +790,7 @@ let _comboN = 0, _comboT = -9;      // (the combo run: how far up it's climbed, 
 // that has recordings plays one of them (a different one from last time) in place of the synthesised sound; until
 // they're fetched and decoded, or if they're missing, the synthesised one plays. Nothing waits for them. A mode asks
 // for what it needs with loadSfx (a group's name or a sound's id), so a phone only downloads those
-// shortcut: recordings are never dropped again once decoded (mono, ~180 KB a second); unload by group if a session's
-// total ever gets near 60 MB
+// (decoded recordings are mono, ~180 KB a second: smpTrim below drops the longest-unused one-off ones past a cap)
 // (SMP_GAIN: a recording peaks near full scale; this sits it level with the synthesised sounds. A line's own `gain` in
 // tools/sfx_lines.json goes on top: gunshots, the bomb)
 const SMP = {}, smpWant = new Set(['eat']), smpQ = [], SMP_GAIN = 0.5; let smpMan = null, smpBusy = 0;
@@ -801,17 +800,29 @@ function smpPump(scan) {
   if (smpMan === null) { smpMan = false; fetch('./assets/sfx/manifest.json').then(r => r.ok ? r.json() : {}).catch(() => ({})).then(m => { smpMan = m; smpPump(true); }); }
   if (!smpMan || !ctx) return;
   if (scan) for (const id in smpMan) { const e = smpMan[id]; if (SMP[id] || !(smpWant.has(id) || smpWant.has(e.grp))) continue;
-    SMP[id] = { g: e.g || 1, grp: e.grp, bufs: [], last: -1, left: e.n }; for (let k = 0; k < e.n; k++) smpQ.push([id, k]); }
+    SMP[id] = { g: e.g || 1, grp: e.grp, bufs: [], last: -1, left: e.n, used: ctx.currentTime }; for (let k = 0; k < e.n; k++) smpQ.push([id, k]); }
   while (smpBusy < 3 && smpQ.length) { const [id, k] = smpQ.shift(); smpBusy++;
     fetch(`./assets/sfx/${id}_${k + 1}.mp3`).then(r => r.ok ? r.arrayBuffer() : Promise.reject()).then(decodeClip).then(b => { if (b) SMP[id].bufs[k] = b; }).catch(() => {})
-      .then(() => { SMP[id].left--; smpBusy--; smpPump(); }); }
+      .then(() => { if (SMP[id]) SMP[id].left--; smpBusy--; smpTrim(); smpPump(); }); }
 }
+// a cap on what stays decoded (SMP_CAP bytes): over it, the recordings played longest ago go, but only ones nobody asked
+// for as a group (a mode's own `loadSfx('guns')` is wanted for the whole game; a one-off sound fetched on first play isn't)
+// and nothing still loading or loaded / played in the last 10s. An evicted sound is synthesised until it's fetched again
+const SMP_CAP = 48 * 1048576, SMP_GRACE = 10, smpBytes = (S) => S.bufs.reduce((n, b) => n + (b ? b.length * b.numberOfChannels * 4 : 0), 0);
+function smpTrim() {
+  let total = 0; const ids = Object.keys(SMP); for (const id of ids) total += smpBytes(SMP[id]); if (total <= SMP_CAP || !ctx) return;
+  const now = ctx.currentTime, victims = ids.filter(id => { const S = SMP[id]; return S.left === 0 && !smpWant.has(S.grp) && now - S.used > SMP_GRACE; }).sort((a, b) => SMP[a].used - SMP[b].used);
+  for (const id of victims) { if (total <= SMP_CAP * 0.8) break; total -= smpBytes(SMP[id]); delete SMP[id]; smpWant.delete(id); }
+}
+export const sfxCount = () => ({ clips: Object.keys(SMP).length, bytes: Object.keys(SMP).reduce((n, id) => n + smpBytes(SMP[id]), 0), cap: SMP_CAP });      // (the tests)
 // which recording this time: any that's in, but not the one played last
-function smpPick(S) { let n = 0, pick = -1; for (let i = 0; i < S.bufs.length; i++) if (S.bufs[i] && i !== S.last && Math.random() * ++n < 1) pick = i; return pick < 0 ? (S.bufs[S.last] ? S.last : -1) : (S.last = pick); }
+function smpPick(S) { let n = 0, pick = -1; S.used = ctx ? ctx.currentTime : 0; for (let i = 0; i < S.bufs.length; i++) if (S.bufs[i] && i !== S.last && Math.random() * ++n < 1) pick = i; return pick < 0 ? (S.bufs[S.last] ? S.last : -1) : (S.last = pick); }
 
 // `id`: the exact thing making the sound (a food's bite, a gun's shell), when one name covers several: its recording
 // is played if there is one, the name's own sound if not. Returns the recording's source node when one's playing
-export function sfx(name, pos = null, vol = 1, id = null) {
+// opts (recordings only): { rate: speed on top, endIn: seconds -- if the clip is shorter than that it's started late so it ENDS then (a reload's recording
+// shorter than the reload would otherwise leave its end silent); the source's startDelay says how late }
+export function sfx(name, pos = null, vol = 1, id = null, opts = null) {
   if (!SOUNDS[name]) name = ALIAS[name] || name;
   if (window.__sfxLog) window.__sfxLog.push(name);      // (tests: what was played, even with no sound on)
   try { hapticFor(name, pos); } catch (e) {}      // (a buzz too, if it's yours: haptics.js)
@@ -826,8 +837,9 @@ export function sfx(name, pos = null, vol = 1, id = null) {
   const t = now + 0.005, o = out(pos, vol); _endT = t; _pv = (NOVARY.has(name) ? 1 : 0.92 + Math.random() * 0.16) * rushK;
   if (k >= 0) {      // (eating gets deeper as Ronnie grows, like the synthesised bites, but only half as far: it's a real mouth)
     const src = ctx.createBufferSource(), rate = _pv * (S.grp === 'food' || S.grp === 'eat' ? Math.sqrt(pitchScale) : 1); _pv = 1;
-    src.buffer = S.bufs[k]; src.playbackRate.value = rate; o.gain.value = vol * S.g * SMP_GAIN; src.connect(o); src.start(t);
-    _endT = t + src.buffer.duration / rate; release(o); if (window.__smpLog) window.__smpLog.push(`${key}_${k + 1}`);
+    const rt = rate * (opts && opts.rate || 1), late = opts && opts.endIn ? Math.max(0, opts.endIn - S.bufs[k].duration / rt) : 0; src.startDelay = late;
+    src.buffer = S.bufs[k]; src.playbackRate.value = rt; o.gain.value = vol * S.g * SMP_GAIN; src.connect(o); src.start(t + late);
+    _endT = t + late + src.buffer.duration / rt; release(o); if (window.__smpLog) window.__smpLog.push(`${key}_${k + 1}`);
     return src;
   }
   try { SOUNDS[name](o, t); } finally { _pv = 1; release(o); }

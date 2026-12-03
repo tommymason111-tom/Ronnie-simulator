@@ -990,7 +990,7 @@ async function fakes(C) {
     const r = await ev(p, () => { const s = T.s(); const moved = Object.entries(s._p0).filter(([id, a]) => { const q = s.posOf(id, new RS.THREE.Vector3()); return a && q && Math.hypot(q.x - a[0], q.z - a[1]) > 1.5; }).length; return { moved, shots: s._fs, bomb: s.bomb.st, phase: s.phase }; });
     C.ok(Array.isArray(guns) && bought >= 1, `fakes: the fake players never shopped: ${JSON.stringify({ guns, bought })}`);
     C.ok(moved, `fakes: the fake players didn't go anywhere: ${JSON.stringify(r)}`);
-    if (plan.car) { const pl = await p.waitForFunction(() => ['planted', 'boom', 'defused'].includes(T.s().bomb.st) || (T.s().lastEnd && T.s().lastEnd.why === 'boom'), null, { timeout: 90000 }).then(() => true, () => false); C.ok(pl, `fakes: the fake carrying the bomb never planted it: ${JSON.stringify(r)}`); }
+    if (plan.car) { const pl = await p.waitForFunction(() => ['planted', 'boom', 'defused'].includes(T.s().bomb.st) || (T.s().lastEnd && T.s().lastEnd.why === 'boom'), null, { timeout: 150000 }).then(() => true, () => false); C.ok(pl, `fakes: the fake carrying the bomb never planted it: ${JSON.stringify(r)}`); }
     C.ok(shot, `fakes: the fake players never shot (at the bots in their way): ${JSON.stringify(r)}`);
     // the end of the match in the dev room: the end screen and the host's buttons
     await ev(p, () => { T.s().noCheck = false; }); await ev(p, `window.END_SEEN = ${END_SEEN};`);

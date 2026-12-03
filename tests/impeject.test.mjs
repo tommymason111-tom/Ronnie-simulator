@@ -49,12 +49,14 @@ export default async function () {
     const imp = ids.find(x => x.imp), inno = ids.find(x => !x.imp && x.id !== me && x.id !== qid);
     C.ok(imp && inno, 'no imposter or no innocent bot: ' + JSON.stringify(ids));
     const programs = (p) => ev(p, () => RS.renderer.info.programs.length), progNames = (p) => ev(p, () => RS.renderer.info.programs.map(q => q.name + ':' + q.cacheKey));
-    const VOTES = [['skip', { ej: null, wasImp: false, tie: false }, /NOBODY GOT THROWN OUT/, /SKIPPED/], ['tie', { ej: null, wasImp: false, tie: true }, /NOBODY GOT THROWN OUT/, /TIE/],
+    const VOTES0 = [['skip', { ej: null, wasImp: false, tie: false }, /NOBODY GOT THROWN OUT/, /SKIPPED/], ['tie', { ej: null, wasImp: false, tie: true }, /NOBODY GOT THROWN OUT/, /TIE/],
       ['not', { ej: inno && inno.id, wasImp: false, tie: false }, /WAS NOT THE IMPOSTER/, /THROWN OUT OF THE OYSTERFLEET/], ['imp', { ej: imp && imp.id, wasImp: true, tie: false }, /WAS THE IMPOSTER/, /THROWN OUT OF THE OYSTERFLEET/]];
+    const VOTES = process.env.ONLY ? VOTES0.filter(v => process.env.ONLY.split(',').includes(v[0])) : VOTES0;      // (ONLY=imp: just the votes you name, to iterate)
     for (const [kind, res, want, want0] of VOTES) {
       await ev(H, () => { const m = RS.director.imposter; m.H.emergCD = 0; m.emergCD = 0; m.H.emerg.set(m.me, 9); m.ask('imM', {}); });
       for (const p of [H, Q]) await p.waitForFunction(() => RS.director.imposter.phase === 'meeting', null, { timeout: 90000 }).catch(() => C.ok(false, kind + ': no meeting'));
       await sleep(3000);
+      const ex0 = await ev(H, () => RS.renderer.toneMappingExposure);
       const pr0 = [await programs(H), await programs(Q)]; const pn0 = await progNames(Q);
       await ev(H, () => { const iv = setInterval(() => { const f = RS.director.imposter.film; if (f && f.t >= 0) { RS.__noFree = true; clearInterval(iv); } }, 10); });      // (the phone's clock held from the film's start: stepped below)
       await ev(H, (r) => { const m = RS.director.imposter, alive = [...m.players.values()].filter(q => q.alive && !q.left && q.id !== r.ej && q.realImp).length; m.H.votes = null; m.H.resumeT = 10.7; m.send('imRes', { votes: [], ...r, impsLeft: alive }); }, res);
@@ -71,11 +73,20 @@ export default async function () {
       await ev(H, () => { RS.__noFree = false; });
       if (kind !== 'skip' && kind !== 'tie') console.log('  landed: ' + await ev(H, () => { const f = RS.director.imposter.film; return f && f.rest ? JSON.stringify(f.rest.toArray().map(v => +v.toFixed(2))) : '-'; }));
       if (dir && kind === 'imp') save('impeject-vr', await ev(Q, () => RS.director.imposter.panel.cv.toDataURL('image/png')));
+      // the long look back (a victim's): lit brighter than the game, and nothing (a parked car) between the lens and the body
+      if (kind === 'not' || kind === 'imp') {
+        const v = await ev(H, () => { const f = RS.director.imposter.film; if (!f || !f.cam || !f.rest) return null; const c = f.cam.position, bl = RS.director.imposter.g.room.blockers || [], aim = f.rest, hit = (x, y, z) => bl.some(b => (b.y1 ?? 2) > y && x > b.x0 && x < b.x1 && z > b.z0 && z < b.z1);
+          let blocked = 0; for (let i = 0; i <= 20; i++) { const k = i / 20; if (hit(c.x + (aim.x - c.x) * k, c.y + (aim.y + 0.4 - c.y) * k, c.z + (aim.z - c.z) * k)) blocked++; }
+          return { blocked, ex: RS.renderer.toneMappingExposure, at: [c.x, c.y, c.z].map(x => +x.toFixed(1)), body: [aim.x, aim.z].map(x => +x.toFixed(1)) }; });
+        C.ok(v && v.blocked === 0, `${kind}: a parked car or wall hides the thrown-out body from the film's camera: ${JSON.stringify(v)}`);
+        C.ok(v && v.ex > ex0 * 1.3, `${kind}: the film is as dark as the game (exposure ${v && v.ex} vs ${ex0})`);
+      }
       C.ok(typed > 30, `${kind}: the verdict wasn't typed out (${typed} letters)`);
       const pr1 = [];      // (counted just before the film ends: a ghost made after it (the one thrown out) isn't the film's)
       for (const p of [H, Q]) { await p.waitForFunction(() => { const f = RS.director.imposter.film; return !f || f.t > 7.2; }, null, { timeout: 60000, polling: 30 }).catch(() => {}); pr1.push(await programs(p)); }
       for (const p of [H, Q]) await p.waitForFunction(() => !RS.director.imposter.film, null, { timeout: 30000 }).catch(() => C.ok(false, kind + ': the film never ended'));
       C.ok(pr1[0] === pr0[0] && pr1[1] === pr0[1], `${kind}: shaders built during the film (phone ${pr0[0]} -> ${pr1[0]}, Quest ${pr0[1]} -> ${pr1[1]}: ${(await progNames(Q)).filter(n => !pn0.includes(n)).map(n => { const a = n.split(','), b = (pn0.find(o => o.split(':')[0] === n.split(':')[0]) || '').split(','); return n.split(':')[0] + ' ' + a.map((x, i) => x !== b[i] ? i + '=' + x + '/' + b[i] : '').filter(Boolean).join(' ').slice(0, 300); }).join(' ; ')})`);
+      C.ok(Math.abs(await ev(H, () => RS.renderer.toneMappingExposure) - ex0) < 1e-6, `${kind}: exposure not put back after the film`);
       if (kind === 'imp') break;
       for (const p of [H, Q]) await p.waitForFunction(() => RS.director.imposter.phase === 'play', null, { timeout: 30000 }).catch(() => C.ok(false, kind + ': never back to play'));
       // the middle of the upright phone: clear again (nothing of the film's left)

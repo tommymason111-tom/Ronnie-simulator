@@ -14,7 +14,7 @@ import { pintGeo } from './pint.js';
 import { rr, txt } from './impgames.js';
 import { FONT } from './textures.js';
 
-export const FILM_T = 7.6;
+export const FILM_T = 7.6, FILM_LIFT = 1.7;
 // the front doors (pub.js: X(775), Z(385) to X(835), Z(425)): along the doorway (U), out to the car park (N)
 const D0 = [4.2, -14.16], D1 = [5.64, -13.2], DL = Math.hypot(D1[0] - D0[0], D1[1] - D0[1]);
 const U = new THREE.Vector3((D1[0] - D0[0]) / DL, 0, (D1[1] - D0[1]) / DL), N = new THREE.Vector3(U.z, 0, -U.x), MID = new THREE.Vector3((D0[0] + D1[0]) / 2, 0, (D0[1] + D1[1]) / 2);
@@ -73,6 +73,7 @@ export class EjectFilm {
     if (this.vr) { this.ui = null; this.imp.panel.show({ draw: (c) => this.drawVR(c) }, { canClose: false }); }
     else { this.imp.panel.close(true); this.ui = makeOverlay(); this.cam = this.cam0; }
     document.body.classList.add('imp-film'); g.player.menuLock = true;
+    { const r = g.renderer; this.expo0 = r.toneMappingExposure; r.toneMappingExposure = this.expo0 * FILM_LIFT; }      // (the car park at night is too dark to see the body: a stop and a bit more light, no new shader)
     sfx('rumble', null, 0.5);
   }
   actors() { return [this.bouncer, this.victim, ...this.look].filter(Boolean); }
@@ -144,10 +145,20 @@ export class EjectFilm {
     const door = at(0, DP, 1.25); let pos, look;
     if (t < T.throw) { const k = ease(t / T.throw); pos = MID.clone().addScaledVector(N, 8.6 - 2.4 * k).addScaledVector(U, 0.5 - 0.3 * k).setY(2.6 - 0.6 * k); look = door; }
     else if (this.victim && t < T.slam + 0.4) { const k = ease((t - T.throw) / 0.8); pos = MID.clone().addScaledVector(N, 7.4 + 0.4 * k).addScaledVector(U, 0.3 - 2.0 * k).setY(2.6 + 0.5 * k); look = door.clone().lerp(focus.clone().setY(0.6), Math.min(1, (t - T.throw) * 2.5)); }
-    else { const k = ease((t - T.slam) / 3.5), f = this.victim ? (this.rest || (this.rest = focus.clone())) : door; pos = (this.victim ? f.clone().addScaledVector(N, 1.4).addScaledVector(U, -2.3) : MID.clone().addScaledVector(N, 6.4).addScaledVector(U, 0.4)).setY(this.victim ? 2.6 - 0.4 * k : 2.3 - 0.3 * k).addScaledVector(N, -0.4 * k);
+    else { const k = ease((t - T.slam) / 3.5), f = this.victim ? (this.rest || (this.rest = focus.clone())) : door; const vw = this.victim ? (this.view || (this.view = this.pickView(f, door))) : null; pos = (this.victim ? f.clone().addScaledVector(N, vw[0]).addScaledVector(U, vw[1]) : MID.clone().addScaledVector(N, 6.4).addScaledVector(U, 0.4)).setY(this.victim ? vw[2] - 0.4 * k : 2.3 - 0.3 * k).addScaledVector(N, -0.4 * k);
       look = (this.victim ? f.clone().lerp(door, 0.45).setY(0.6) : door.clone().setY(0.9)); }
     this.shake *= Math.exp(-dt * 6); const s = this.shake;
     c.position.copy(pos).add({ x: Math.sin(t * 61) * s, y: Math.sin(t * 47 + 1) * s, z: Math.cos(t * 53) * s }); c.lookAt(look);
+  }
+  // where the long look back is filmed from: the first spot (the car park's cars are right there) where nothing of the
+  // level's (a parked car, a wall) stands between the lens and the body
+  pickView(f, door) {
+    const bl = (this.g.room && this.g.room.blockers) || [], aim = f.clone().lerp(door, 0.45).setY(0.6);
+    const hit = (x, y, z) => bl.some(b => (b.y1 ?? 2) + 0.15 > y && x > b.x0 - 0.25 && x < b.x1 + 0.25 && z > b.z0 - 0.25 && z < b.z1 + 0.25);
+    const clear = (p) => { for (let i = 0; i <= 20; i++) { const k = i / 20; if (hit(p.x + (aim.x - p.x) * k, p.y + (aim.y - p.y) * k, p.z + (aim.z - p.z) * k)) return false; } return true; };
+    for (const v of [[1.4, -2.3, 2.6], [0.4, 3.2, 2.4], [-1.2, 3.0, 2.2], [1.0, 4.5, 2.8], [-0.5, -3.4, 2.4], [-2.0, 0.5, 2.3], [0.5, 0, 5.0]]) {
+      const p = f.clone().addScaledVector(N, v[0]).addScaledVector(U, v[1]).setY(v[2]); if (clear(p) && clear(p.addScaledVector(N, -0.4).setY(v[2] - 0.4))) return v; }
+    return [0.5, 0, 5.0];
   }
   // ---------------------------------------------------------------- the verdict: the pub's chalkboard under a neon sign
   drawCard(g, x0, y0, W, H, t) {
@@ -207,6 +218,7 @@ export class EjectFilm {
     for (const av of this.actors()) { try { av.dispose(); } catch (e) {} }
     this.set.grp.visible = false; this.set.swing = 0;
     if (g.weather && g.weather.hold) g.weather.hold(null);
+    if (this.expo0 !== undefined) { g.renderer.toneMappingExposure = this.expo0; this.expo0 = undefined; }
     if (this.ui) this.ui.remove(); document.body.classList.remove('imp-film');
     if (this.vr || imp.panel.mesh.scale.x !== 1) { imp.panel.mesh.scale.setScalar(1); if (imp.panel.cur && imp.panel.cur.draw && this.vr) imp.panel.close(true); }
     if (this.rt) this.rt.dispose(); this.cam = null; g.player.menuLock = !!imp.panel.open;

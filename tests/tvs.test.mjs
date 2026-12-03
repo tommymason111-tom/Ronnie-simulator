@@ -3,7 +3,7 @@
 // the one it just showed, never what another TV is on); a TV out of view isn't redrawn; a smashed TV stays smashed.
 // On an upright phone. SHOTS=dir saves a contact sheet of every programme and an in-game shot.
 import fs from 'fs';
-import { launch, newPage, startGame, checker } from './lib/game.mjs';
+import { launch, newPage, startGame, sleep, checker } from './lib/game.mjs';
 const SHOTS = process.env.SHOTS;
 
 export default async function () {
@@ -61,7 +61,8 @@ export default async function () {
     C.ok(!r.still.length, `programmes that don't move: ${r.still.join(', ')}`);
     C.ok(r.tvs >= 4, `the pub's TVs showing programmes: ${r.tvs}`);
     if (r.moving) {
-      C.ok(r.moving.every(m => m.diff >= 3 && m.uploads >= 20 && m.uploads <= 40), `every TV's picture changes over 3s, ~12 redraws a second: ${JSON.stringify(r.moving)}`);
+      // (diff >= 2: the programmes are picked at random and a few hold one picture for a couple of seconds)
+      C.ok(r.moving.every(m => m.diff >= 2 && m.uploads >= 20 && m.uploads <= 40), `every TV's picture changes over 3s, ~12 redraws a second: ${JSON.stringify(r.moving)}`);
       C.ok(r.hidden.every(n => n === 0), `a TV out of view is never redrawn: ${r.hidden}`);
       C.ok(r.switched, 'a programme that ends cuts (through static) to a different one');
       C.ok(r.clash === 0, `two TVs showing the same programme ${r.clash} times`);
@@ -71,6 +72,31 @@ export default async function () {
     C.ok(!p.errors.length && !cr.length, `page errors: ${p.errors.slice(0, 3).join(' | ')} crash reports: ${cr.slice(0, 3).map(c => c.k + ' ' + c.m).join(' | ')}`);
     if (SHOTS) { fs.mkdirSync(SHOTS, { recursive: true }); if (r.sheet) fs.writeFileSync(`${SHOTS}/sheet.png`, Buffer.from(r.sheet.split(',')[1], 'base64')); await p.screenshot({ path: `${SHOTS}/pub-phone.png` }); }
     await p.close();
+    // the Quest (IWER headset, drawn into VR) in the pub and in Lewis's house (its two tellies): a telly you stand in front
+    // of is redrawn (the headset's own frustum), one behind you isn't
+    for (const place of ['pub', 'garden']) {
+      const q = await newPage(b, { width: 700, height: 500, xr: true });
+      await q.addInitScript(() => { try { sessionStorage.setItem('rs_dev', '1'); } catch (e) {} });
+      await q.goto(`http://game.local/index.html?go=1&place=${place}&mode=roam`);
+      await q.waitForFunction(() => window.RS && document.body.classList.contains('ready'), null, { timeout: 180000 });
+      await q.waitForFunction(() => !document.querySelector('#loadscreen.on'), null, { timeout: 120000 }).catch(() => {});
+      await q.evaluate(() => { RS.renderer.xr.setFramebufferScaleFactor(0.12); document.getElementById('enter-vr').click(); });
+      await q.waitForFunction(() => RS.renderer.xr.isPresenting, null, { timeout: 60000 }); await sleep(1500);
+      const n = await q.evaluate(() => RS.tvShows.tvs.length); C.ok(n >= (place === 'pub' ? 4 : 2), `Quest ${place}: only ${n} TVs showing programmes`);
+      const face = (i, away) => q.evaluate(([i, away]) => { const T = RS.THREE, tv = RS.tvShows.tvs[i], P = RS.player, c = tv.mesh.getWorldPosition(new T.Vector3()), nrm = new T.Vector3(0, 0, 1).applyQuaternion(tv.mesh.getWorldQuaternion(new T.Quaternion()));
+        P.rig.updateMatrixWorld(true); const cam = new T.Vector3(); P.camera.getWorldPosition(cam);
+        P.rig.position.x += c.x + nrm.x * 2 - cam.x; P.rig.position.z += c.z + nrm.z * 2 - cam.z; P.rig.rotation.y = Math.atan2(nrm.x, nrm.z) + (away ? Math.PI : 0);
+        tv.drawT = 0; window.__v0 = tv.tex.version; }, [i, away]);
+      const ups = (i) => q.evaluate((i) => RS.tvShows.tvs[i].tex.version - window.__v0, i);
+      for (let i = 0; i < n; i++) {
+        await face(i, false); await sleep(2500); const seen = await ups(i);
+        await face(i, true); await sleep(1500); const behind = await ups(i);
+        C.ok(seen >= 3, `Quest ${place}: TV ${i} isn't redrawn when you look at it (${seen} uploads)`);
+        C.ok(behind === 0, `Quest ${place}: TV ${i} is redrawn behind you (${behind} uploads)`);
+      }
+      C.ok(!q.errors.length, `Quest ${place} page errors: ${q.errors.slice(0, 3).join(' | ')}`);
+      await q.close();
+    }
   } finally { await b.close(); }
   return C.fails;
 }

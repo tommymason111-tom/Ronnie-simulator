@@ -241,6 +241,8 @@ export class Kit {
   // a soft glow round a light (billboard), and a warm pool of light on a surface
   halo(x, y, z, size, color = 0xffd9a0) { (this.halos = this.halos || new GlowBatch(false, 0.42, 3.0)).add(x, y, z, size * 1.25, color); }   // (wide and soft: a glow, not a white disc)
   pool(x, y, z, size, color = 0xffc070) { (this.pools = this.pools || new GlowBatch(true, 0.42, 1.6)).add(x, y + 0.004, z, size, color); }
+  // a pool that only shows at night (weather.js scales it by the lamp light: nothing by day): under outdoor lamp posts, one draw for all
+  nightPool(x, y, z, size, color = 0xffe2a0) { (this.npools = this.npools || new GlowBatch(true, 0.85, 1.5)).add(x, y + 0.006, z, size, color); }
   // a real (per-pixel) light: use sparingly, a handful per level
   light(x, y, z, color = 0xffb060, intensity = 4, distance = 7, flicker = 0) {
     const l = new THREE.PointLight(color, intensity, distance, 1.6); l.position.set(x, y, z);     // (a 'virtual' light: the pool in finish() lights the nearest few for real)
@@ -307,6 +309,7 @@ export class Kit {
       this.shade((b.x0 + b.x1) / 2, 0, (b.z0 + b.z1) / 2, Math.max(w, d) * 1.45 + 0.25, 0.75); }
     if (this.shades) this.shades.build(this.scene);
     if (this.pools) this.pools.build(this.scene);
+    if (this.npools) { const m = this.npools.build(this.scene); if (m) m.material.userData.night = true; }
     if (this.halos) this.halos.build(this.scene);
     // merge the furniture in 12m patches (not one mesh for the whole level), so patches out of view aren't drawn
     const cells = new Map(), c = new THREE.Vector3();
@@ -359,6 +362,7 @@ export class Kit {
       };
     }
     room.foliage = this.foliage || [];      // (every hedge / bush / tree crown footprint [x0, z0, x1, z1]: tests/foliagewalls)
+    room.npools = this.npools;
     room.kitLights = { lamps: this.lamps, halos: this.halos, lights, windows: this.wxWindows };      // (weather.js: a warm pool under the outdoor lamps at night)
     room.nav = new NavGrid(room);
     room.tommySpots = room.nav.sampleSpots(spotCount);

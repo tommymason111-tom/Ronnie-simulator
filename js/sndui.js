@@ -487,7 +487,11 @@ export const UI = {
     const took = []; list.forEach((m, i) => { const d = el.children[i]; if (!d) return; v.copy(m.p).project(cam); const behind = v.z > 1; let x = (v.x * 0.5 + 0.5) * W, y = (-v.y * 0.5 + 0.5) * H; if (behind) { x = W - x; y = y1; }
       const off = behind || x < x0 || x > x1 || y < y0 || y > y1; if (off) { const cx = W / 2, cy = (y0 + y1) / 2, dx = x - cx, dy = y - cy, k = Math.min((x1 - cx) / Math.max(1e-3, Math.abs(dx)), (y1 - cy) / Math.max(1e-3, Math.abs(dy)), 1); x = cx + dx * k; y = cy + dy * k; }
       const clear = () => { for (let pass = 0; pass < 3; pass++) for (const r of this.marksBtns || []) if (x > r.left - 24 && x < r.right + 24 && y > r.top - 46 && y < r.bottom + 18) y = r.top < H / 2 ? r.bottom + 20 : r.top - 48; };      /* (a marker is ~26px box + its distance underneath: never on a touch button, the top bar or the feed) */
-      clear(); for (let k = 0; k < 4 && took.some(([a, b]) => Math.abs(a - x) < 40 && Math.abs(b - y) < 50); k++) { y += y + 54 > y1 ? -54 : 54; clear(); } took.push([x, y]);      /* (two in one spot: one under the other) */
+      clear(); const hit = (xx, yy) => took.some(([a, b]) => Math.abs(a - xx) < 40 && Math.abs(b - yy) < 50), onBtn = (xx, yy) => (this.marksBtns || []).some(r => xx > r.left - 24 && xx < r.right + 24 && yy > r.top - 46 && yy < r.bottom + 18);
+      if (hit(x, y)) { /* (two in one spot: one under the other, or beside it, on the nearest spot that's clear of both the others and the buttons: moving it clear of a button used to put it back on the other one) */
+        let best = null; for (const [dx, dy] of [[0, 54], [0, -54], [-44, 0], [44, 0], [0, 108], [0, -108], [-44, 54], [-44, -54], [44, 54], [44, -54], [-88, 0], [88, 0]]) { const nx = Math.max(x0, Math.min(x1, x + dx)), ny = Math.max(y0, Math.min(y1, y + dy)); if (!hit(nx, ny) && !onBtn(nx, ny)) { best = [nx, ny]; break; } }
+        if (best) { x = best[0]; y = best[1]; } else for (let k = 0; k < 4 && hit(x, y); k++) { y += y + 54 > y1 ? -54 : 54; clear(); } }
+      took.push([x, y]);
       d.style.left = Math.round(x) + 'px'; d.style.top = Math.round(y) + 'px'; d.classList.toggle('off', off); const ar = d.querySelector('i'); ar.textContent = off ? (Math.abs(x - W / 2) > Math.abs(y - (y0 + y1) / 2) ? (x < W / 2 ? '◀' : '▶') : (y < (y0 + y1) / 2 ? '▲' : '▼')) : '';
       const sp = d.querySelector('span'), txt3 = m.nodist ? '' : Math.round(Math.hypot(m.p.x - my.x, m.p.z - my.z)) + 'm'; if (sp.textContent !== txt3) sp.textContent = txt3; });
   },

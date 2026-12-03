@@ -473,7 +473,7 @@ export function setupWeather({ renderer, scene, room, camera, place }) {
   const sun = room.sun && room.sun.isDirectionalLight ? room.sun : null;
   if (sun) sun.userData.wx = true;      // (Imposter's lights-out leaves this one to us: see dim())
   const sun0 = sun ? { I: sun.intensity, col: sun.color.clone(), pos: sun.position.clone(), tgt: sun.target.position.clone() } : null;
-  const glows = []; scene.traverse(o => { const m = o.material; if (m && m.isShaderMaterial && m.uniforms && m.uniforms.uIntensity && m.uniforms.uPow) glows.push({ m, I: m.uniforms.uIntensity.value, flat: m.uniforms.uFlat && m.uniforms.uFlat.value > 0.5 }); });
+  const glows = []; scene.traverse(o => { const m = o.material; if (m && m.isShaderMaterial && m.uniforms && m.uniforms.uIntensity && m.uniforms.uPow) glows.push({ m, I: m.uniforms.uIntensity.value, flat: m.uniforms.uFlat && m.uniforms.uFlat.value > 0.5, night: !!m.userData.night }); });
   const waters = []; scene.traverse(o => { const m = o.material; if (m && m.isShaderMaterial && m.uniforms && m.uniforms.uDeep && m.uniforms.uSkyH) waters.push(m); });
   const skyRefs = room.skyRefs || {};      // pub: { dome } / garden: { sky, sun sprite, clouds }
   const sunFx = (room.sunFx || []).map(o => ({ o, op: o.material ? o.material.opacity : 1 }));
@@ -638,7 +638,7 @@ export function setupWeather({ renderer, scene, room, camera, place }) {
       if (dim) I *= 0.08;
       sun.intensity = I; sun.color.setRGB(col.r, col.g, col.b);
     }
-    for (const g of glows) g.m.uniforms.uIntensity.value = g.I * (1 + (g.flat ? 0.25 : 0.6) * lampK) * (dim ? 0.25 : 1);
+    for (const g of glows) g.m.uniforms.uIntensity.value = g.I * (g.night ? clamp01(lampK) : 1 + (g.flat ? 0.25 : 0.6) * lampK) * (dim ? 0.25 : 1);
     for (const w of waters) { const u = w.uniforms; u.uSun.value.copy(el > 0 ? sunDir : moonDir); u.uSkyH.value.setRGB(hor.r * 0.9 + fogCol.r * 0.1, hor.g * 0.9 + fogCol.g * 0.1, hor.b * 0.9 + fogCol.b * 0.1); u.uSkyZ.value.setRGB(zen.r, zen.g, zen.b);
       if (u.uGlint) u.uGlint.value = (el > 0 ? 1 : 0.25) * (1 - cloud * 0.85); if (u.uDim) u.uDim.value = Math.max(outCol.r, outCol.g, outCol.b); }
     for (const f of sunFx) if (f.o.material) f.o.material.opacity = f.op * smooth(0.0, 0.25, el) * (1 - cloud * 0.85);      // (sunbeams through a window)
