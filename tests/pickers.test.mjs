@@ -15,6 +15,13 @@ const overlaps = (scr) => { const sc = document.querySelector(`.screen[data-s="$
 // a fingerprint of each card's picture
 const prints = (sel) => [...document.querySelectorAll(sel)].map(c => { const d = c.getContext('2d').getImageData(0, 0, c.width, c.height).data; let h = 0; for (let i = 0; i < d.length; i += 4 * 97) h = (h * 31 + d[i] + d[i + 1] * 3 + d[i + 2] * 7) % 1e9; return h; });
 
+// where each fixed part of a screen sits (the owner: stepping through maps or games must not move the layout)
+const rects = (sels) => sels.map(q => [...document.querySelectorAll(q)].filter(e => e.getClientRects().length).map(e => { const r = e.getBoundingClientRect(); const sc = e.closest('.mp-cards') && e !== e.closest('.mp-cards') ? e.closest('.mp-cards').scrollTop : 0;      // (a scrolled list of cards is the same layout)
+  return [q, Math.round(r.left), Math.round(r.top + sc), Math.round(r.width), Math.round(r.height)]; })).flat();
+const drift = (a, b) => a.length !== b.length ? ['count ' + a.length + '/' + b.length] : a.map((r, i) => r.some((v, k) => k && Math.abs(v - b[i][k]) > 1) ? r[0] + ' ' + r.slice(1) + ' -> ' + b[i].slice(1) : '').filter(Boolean);
+const MAPQ = ['.mp-frame', '.mp-signrow', '.mp-sign', '.mp-ar', '.mp-strip', '#place-info', '.mp-pdesc', '.mp-games', '.mp-games ul', '.screen[data-s="place"] > .stick'];
+const GAMEQ = ['.screen[data-s="mode"] .mp-cards', '.screen[data-s="mode"] .flip', '.screen[data-s="mode"] .mp-step', '.screen[data-s="mode"] .mp-info', '.screen[data-s="mode"] .mp-go', '.screen[data-s="mode"] > .stick'];
+
 export default async function () {
   const C = checker('pickers'), b = await launch();
   try {
@@ -60,15 +67,15 @@ export default async function () {
     // ---- GAME: still pictures until a tap, then only the picked one moves; its panel
     await p.evaluate(() => window.__menuShow('mode')); await sleep(900);
     const a1 = await p.evaluate(prints, '#mode-grid canvas'); await sleep(700); const a2 = await p.evaluate(prints, '#mode-grid canvas');
-    const selIdx = await p.evaluate(() => [...document.querySelectorAll('#mode-grid .flip')].findIndex(c => c.classList.contains('sel')));
+    const selIdx = await p.evaluate(() => [...document.querySelectorAll('.screen[data-s="mode"] .flip')].findIndex(c => c.classList.contains('sel')));
     C.ok(a1.length >= 5 && selIdx >= 0 && a1.every((h, i) => i === selIdx || h === a2[i]), `a game picture that isn't picked moves: ${a1} / ${a2}`);
     C.ok(selIdx >= 0 && a1[selIdx] !== a2[selIdx], `the game that's picked on entry is still (it must move straight away): ${selIdx}`);
     await p.evaluate(() => document.querySelector('.flip[data-id="runpub"]').click()); await sleep(1600);
-    const ids = await p.evaluate(() => [...document.querySelectorAll('#mode-grid .flip')].map(c => c.dataset.id));
+    const ids = await p.evaluate(() => [...document.querySelectorAll('.screen[data-s="mode"] .flip')].map(c => c.dataset.id));
     const b1 = await p.evaluate(prints, '#mode-grid canvas'); await sleep(700); const b2 = await p.evaluate(prints, '#mode-grid canvas');
     const moved = ids.filter((id, i) => b1[i] !== b2[i]);
     C.ok(moved.join() === 'runpub', `only the picked game's picture should move: ${moved}`);
-    const pan = await p.evaluate(() => { const s = document.querySelector('#mode-grid .mp-step'); return { open: !s.hidden, head: s.querySelector('.mp-info b').textContent, who: s.querySelector('.mp-who').textContent, q: (s.querySelector('.mp-q') || {}).textContent, opts: [...s.querySelectorAll('[data-v]')].map(b => b.dataset.v) }; });
+    const pan = await p.evaluate(() => { const s = document.querySelector('.screen[data-s="mode"] .mp-step'); return { open: !s.hidden, head: s.querySelector('.mp-info b').textContent, who: s.querySelector('.mp-who').textContent, q: (s.querySelector('.mp-q') || {}).textContent, opts: [...s.querySelectorAll('[data-v]')].map(b => b.dataset.v) }; });
     C.ok(pan.open && /^RUN THE PUB · FRIDAY NIGHT at THE OYSTERFLEET$/.test(pan.head) && /1–12 players/.test(pan.who) && pan.q === 'HOW BUSY IS IT?' && pan.opts.join() === 'runpub1,runpub,runpub3', `the picked game's panel: ${JSON.stringify(pan)}`);
     const emo = await p.evaluate(() => [...document.querySelectorAll('#mode-grid .flip b, #mode-grid .flip small, #mode-grid .mp-step, #place-info')].map(e => e.textContent).filter(t => /\p{Extended_Pictographic}/u.test(t)));
     C.ok(!emo.length, `emoji left in the pickers' words: ${emo.slice(0, 3)}`);
@@ -80,6 +87,27 @@ export default async function () {
       await p.evaluate(() => window.__menuShow('place')); await sleep(700);
       const bad = await p.evaluate(overlaps, 'place'); C.ok(!bad.length, `${w}x${h} the map picker overlaps: ${bad}`);
       await p.evaluate(() => window.__menuShow('mode')); await sleep(700);
+      // ---- stepping through every map and every game moves nothing (±1px)
+      await p.evaluate(() => window.__menuShow('place')); await sleep(600);
+      await p.evaluate(() => document.querySelector('.mp-th').click()); await sleep(500);
+      let base = await p.evaluate(rects, MAPQ), seen = 0; const mapIds = await p.evaluate(() => [...document.querySelectorAll('.mp-th')].map(t => t.dataset.id));
+      for (const id of mapIds) { await p.evaluate((id) => document.querySelector(`.mp-th[data-id="${id}"]`).click(), id); await sleep(350); seen++;
+        const clip = await p.evaluate(() => { const d = document.querySelector('.mp-pdesc'); return d.scrollHeight - d.clientHeight; }); C.ok(clip <= 1, `${w}x${h} map ${id}: the description is cut off (${clip}px)`);
+        const dr = drift(base, await p.evaluate(rects, MAPQ)); C.ok(!dr.length, `${w}x${h} map ${id}: the layout moved: ${dr.slice(0, 3)}`); }
+      C.ok(seen >= 5, `${w}x${h} stepped ${seen} maps`);
+      await p.evaluate(() => document.querySelector('.mp-th').click()); await sleep(300);
+      await p.evaluate(() => window.__menuShow('mode')); await sleep(600);
+      const gids = await p.evaluate(() => [...document.querySelectorAll('.screen[data-s="mode"] .flip')].map(c => c.dataset.id));
+      await p.evaluate((id) => document.querySelector(`#start .screen[data-s="mode"] .flip[data-id="${id}"]`).click(), gids[0]); await sleep(300);
+      base = await p.evaluate(rects, GAMEQ);
+      for (const id of gids) { await p.evaluate((id) => document.querySelector(`#start .screen[data-s="mode"] .flip[data-id="${id}"]`).click(), id); await sleep(600);
+        let dr = drift(base, await p.evaluate(rects, GAMEQ)); C.ok(!dr.length, `${w}x${h} game ${id}: the layout moved: ${dr.slice(0, 3)}`);
+        const vs = await p.evaluate(() => [...document.querySelectorAll('#start .screen[data-s="mode"] .mp-opts [data-v], #start .screen[data-s="mode"] .mp-opts [data-bot]')].map(b => b.dataset.v ? ['data-v', b.dataset.v] : ['data-bot', b.dataset.bot]));
+        for (const [at, v] of vs) { const sel = `#start .screen[data-s="mode"] [${at}="${v}"]`, got = await p.evaluate((q) => { const e = document.querySelector(q); if (e) e.click(); return !!e; }, sel); await sleep(250);
+          if (!got) { C.ok(false, `${w}x${h} game ${id}: no button ${sel} (now ${await p.evaluate(() => (document.querySelector('#start .screen[data-s="mode"] .flip.sel') || {}).dataset.id)})`); break; }
+          dr = drift(base, await p.evaluate(rects, GAMEQ)); C.ok(!dr.length, `${w}x${h} game ${id}/${v}: the layout moved: ${dr.slice(0, 3)}`); } }
+      await p.evaluate(() => document.querySelector('#start .flip[data-id="runpub"]').click()); await sleep(300);
+      await p.evaluate(() => window.__menuShow('mode')); await sleep(300);
     }
     await p.setViewportSize({ width: 390, height: 844 }); await sleep(400);
     // ---- the headset's panel (vrdom.js, a picture of this same page): pointing at the arrows, the strip and the cards taps them
@@ -96,6 +124,8 @@ export default async function () {
     m = await map(); const shown = await p.evaluate(() => [...document.querySelectorAll('#place-track .scene')].filter(s => s.getClientRects().length && !s.hidden).map(s => s.dataset.id));
     C.ok(/MAP \d OF 3/.test(m.sign) && m.ths === 3 && !shown.some(id => /bedroom|restaurant/.test(id)), `a room's map picker shows solo-only maps: ${JSON.stringify({ m, shown })}`);
     C.ok(m.games.length === 8, `a room's games menu at the pub: ${m.games}`);
+    { await p.evaluate(() => document.querySelector('.mp-th[data-id="pub"]').click()); await sleep(500); const base = await p.evaluate(rects, MAPQ); for (const id of ['garden', 'shop', 'pub']) { await p.evaluate((id) => document.querySelector(`.mp-th[data-id="${id}"]`).click(), id); await sleep(350);
+        const dr = drift(base, await p.evaluate(rects, MAPQ)); C.ok(!dr.length, `a room map ${id}: the layout moved: ${dr.slice(0, 6)} ${JSON.stringify(await p.evaluate(rects, MAPQ))}`); } }
     for (let k = 0; k < 4; k++) await p.evaluate(() => document.querySelector('.mp-ar[data-d="1"]').click());
     await sleep(300); m = await map(); C.ok(/MAP 3 OF 3/.test(m.sign) && !/BEDROOM|PORTION/.test(m.sign), `stepping a room's maps reached a solo-only one: ${m.sign}`);
     C.ok(!p.errors.length, 'page errors: ' + [...new Set(p.errors)].slice(0, 3).join(' | '));

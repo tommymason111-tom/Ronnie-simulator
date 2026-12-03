@@ -590,7 +590,7 @@ if (typeof CanvasRenderingContext2D !== 'undefined' && !CanvasRenderingContext2D
     function fit() { const c = cards()[0], w = c ? c.firstElementChild.clientWidth : 0; if (!w) return;
       const pw = Math.round(Math.min(800, w * Math.min(window.devicePixelRatio || 1, 2))), ph = Math.round(pw * 0.75);
       for (const v of deck.querySelectorAll('canvas')) if (Math.abs(v.width - pw) > 4) { v.width = pw; v.height = ph; artRedraw(v); }
-      more(); }
+      more(); holdStep(); }
     if (window.ResizeObserver) new ResizeObserver(fit).observe(deck); else addEventListener('resize', fit);
     function build() {
       const ms = cardsFor(cfg.place(), cfg.room());
@@ -610,8 +610,18 @@ if (typeof CanvasRenderingContext2D !== 'undefined' && !CanvasRenderingContext2D
       artKick();
     }
     // the panel's words: "<game> at <place>", what it is, and how many it's for
-    function fillInfo() { const m = modeInfo(cfg.getMode()), pl = ALLPLACES.find(x => x.id === cfg.place()), el = step.querySelector('.mp-info'); if (!el) return;
-      const html = `<b>${plain(m.name)} <i>at</i> ${pl ? pl.name : ''}</b><p class="mp-desc">${plain(m.desc)}</p><span class="mp-who">${playersOf(cardOf(cfg.getMode()), cfg.room())}</span>`; if (el.innerHTML !== html) el.innerHTML = html; }
+    const infoHTML = (mid) => { const m = modeInfo(mid), pl = ALLPLACES.find(x => x.id === cfg.place());
+      return `<b>${plain(m.name)} <i>at</i> ${pl ? pl.name : ''}</b><p class="mp-desc">${plain(m.desc)}</p><span class="mp-who">${playersOf(cardOf(mid), cfg.room())}</span>`; };
+    function fillInfo() { const el = step.querySelector('.mp-info'); if (!el) return; const html = infoHTML(cfg.getMode()); if (el.innerHTML !== html) el.innerHTML = html; }
+    // the panel is always as tall as the tallest game's panel here (measured off screen), so picking another game never moves the cards or NEXT
+    function holdStep() {
+      const col = getComputedStyle(root).flexDirection === 'column', w = step.hidden ? Math.min(640, root.clientWidth) : step.offsetWidth; if (!w) return;
+      const room = cfg.room(), ghost = document.createElement('div'); ghost.className = 'mp-step'; ghost.style.cssText = `position:absolute;visibility:hidden;pointer-events:none;left:0;top:0;width:${w}px`; root.append(ghost);
+      let tall = 0, info = 0; for (const c of cards()) { const cid = c.dataset.id, V = VARIANTS[cid] && VARIANTS[cid](room);
+        for (const mid of V ? V.o.map(o => o[0]) : [cid]) { ghost.innerHTML = '<div class="mp-info">' + infoHTML(mid) + '</div>' + (V ? optRow(V.q, V.o, mid, 'data-v') : '')
+          + (BOT_MODES.includes(cid) && room ? optRow('BOT DIFFICULTY', BOT_LV, cfg.bots(), 'data-bot', !cfg.canBots()) : '') + (cfg.goLabel ? `<button type="button" class="mp-go ink" data-ic="play">${cfg.goLabel(mid)}</button>` : '');
+          tall = Math.max(tall, ghost.offsetHeight); info = Math.max(info, ghost.firstElementChild.offsetHeight); } }
+      ghost.remove(); if (info) step.style.setProperty('--infoh', info + 'px'); step.style.minHeight = col && tall ? tall + 'px' : ''; }
     // the panel: the words, then the game's choices as buttons (only its words change when another card's picked)
     function openStep(cid) {
       open = cid; const room = cfg.room(), V = VARIANTS[cid] && VARIANTS[cid](room);
@@ -619,7 +629,7 @@ if (typeof CanvasRenderingContext2D !== 'undefined' && !CanvasRenderingContext2D
         + (V ? optRow(V.q, V.o, cfg.getMode(), 'data-v') : '')
         + (BOT_MODES.includes(cid) && room ? optRow('BOT DIFFICULTY', BOT_LV, cfg.bots(), 'data-bot', !cfg.canBots()) : '')
         + (cfg.goLabel ? `<button type="button" class="mp-go ink" data-ic="play">${cfg.goLabel(cfg.getMode())}</button>` : '');
-      step.hidden = false;
+      step.hidden = false; holdStep();
     }
     function pick(cid, c) {
       const v = varOf(cid); last[cid] = v; woke = true; cfg.setMode(v); sync(); blip(780, 0.07);
@@ -678,6 +688,7 @@ if (typeof CanvasRenderingContext2D !== 'undefined' && !CanvasRenderingContext2D
     [...track.children].forEach((el, i) => { const on = i === pi && !devGrid, was = el.classList.contains('cur'); el.hidden = !okPlace(i); el.classList.toggle('cur', on); el.setAttribute('aria-pressed', on ? 'true' : 'false'); if (was !== on) artRedraw(el.firstElementChild); });
     [...mstrip.children].forEach((b, i) => { b.hidden = !okPlace(i); b.classList.toggle('on', i === pi && !devGrid); });
     const p = ALLPLACES.find(x => x.id === place), vis = shownPl(), ms = cardsFor(place, isMulti());
+    $('#place-info').style.setProperty('--grows', Math.ceil(Math.max(...PLACES.flatMap(q => [cardsFor(q.id, false).length, cardsFor(q.id, true).length])) / 2));      // (the games list is always as tall as the map with the most games: the page never moves)
     msign.innerHTML = `<b>${p.name}</b><small>${devGrid ? 'DEVELOPER MODE' : `MAP ${vis.indexOf(pi) + 1} OF ${vis.length}`}</small>`;
     $('#place-info').innerHTML = `<p class="mp-pdesc">${plain(p.desc)}</p><div class="mp-games"><span class="glab">${ms.length} GAME${ms.length === 1 ? '' : 'S'} AT ${p.name}</span>`
       + `<ul>${ms.map(m => `<li data-id="${m.id}">${SHORT[m.id] || plain(m.name)}<small>${pcount(m.id, isMulti())}</small></li>`).join('')}</ul></div>`;
