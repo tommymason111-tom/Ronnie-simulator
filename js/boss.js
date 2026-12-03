@@ -943,7 +943,6 @@ export class BossFight {
     r.animate(dt); r.sync();
     if (this.host && st !== 'drop') { this.x = r.root.x; this.z = r.root.z; }      // (where it really ended up: round the furniture)
     if (dt > 0) { const k = Math.min(1, dt * 6); this.vx = lerp(this.vx || 0, (this.x - (this.px ?? this.x)) / dt, k); this.vz = lerp(this.vz || 0, (this.z - (this.pz ?? this.z)) / dt, k); this.px = this.x; this.pz = this.z; }
-    if (c.updateEyes) c.updateEyes(dt, this.g.player.head);
     // a sunny place: its shadow on from the moment its model's in (as the place does for everyone, a second later), so the
     // shadow's shader is built in the warm-up that follows the model loading, not the moment it first falls into the sun
     if (!this.shadSet && r.mesh && this.g.room.shadows) { this.shadSet = true; r.group.traverse(o => { if ((o.isSkinnedMesh || (o.isMesh && o.parent && o.parent.isBone)) && !o.userData.shad) { o.castShadow = true; o.userData.shad = true; } }); window.__onModelReady && window.__onModelReady(); }

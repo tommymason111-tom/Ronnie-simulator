@@ -62,7 +62,7 @@ import { setupWeather } from './weather.js';      // (weather and the time of da
 
 // start downloading everyone's 3D model now, while the menu is still up
 const MEDIA_ON = false;      // the DJ booth / music and the TVs (off for now)
-const MODEL_LOAD = preloadModels(['./assets/squad/tommy.glb', ...Object.values(SQUAD).filter(d => !d.playerOnly).map(d => d.model).filter(Boolean)], (k, n) => window.LoadArt && window.LoadArt.bar.step(0.04 + 0.34 * k / n, 0.04 + 0.34 * Math.min(1, (k + 1) / n), 4));   // (Ronnie's body only loads if someone plays as him)
+const MODEL_LOAD = preloadModels(['./assets/tommy.glb', ...Object.values(SQUAD).filter(d => !d.playerOnly).map(d => d.model).filter(Boolean)], (k, n) => window.LoadArt && window.LoadArt.bar.step(0.04 + 0.34 * k / n, 0.04 + 0.34 * Math.min(1, (k + 1) / n), 4));   // (Ronnie's body only loads if someone plays as him)
 // wait for the start screen: where are we playing, and what mode?
 const SEL = await (window.ronnieMenu || Promise.resolve({ place: 'pub', mode: 'everyone' }));
 // ...and make sure everyone's actually arrived before the game starts (so nobody's invisible)

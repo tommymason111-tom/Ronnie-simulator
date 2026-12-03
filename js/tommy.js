@@ -1,5 +1,5 @@
 // TOMMY — Ronnie's best mate, one day older. A physics ragdoll built from his
-// real 3D scan (assets/squad/tommy.glb, the one from the Boxing Day quiz). Roasts you,
+// own 3D model (assets/tommy.glb), eyes baked into it (tools/tommy_eyes.py). Roasts you,
 // throws broccoli "just trying to help", and always gets back up.
 import * as THREE from 'three';
 import { Character } from './character.js';
@@ -9,7 +9,7 @@ import { TUNING, pickVeg } from './config.js';
 import { EmotePlayer, hairyBall } from './emotes.js';
 
 const _v = new THREE.Vector3(), _q = new THREE.Quaternion();
-export const MODEL_URL = './assets/squad/tommy.glb';
+export const MODEL_URL = './assets/tommy.glb';
 const ANNOY_LINES = ['Ronnie. Ronnie. Ronnie. Ronnie. Ronnie. RONNIE.', 'Ron, quick question. Come here. No, closer.', 'Ronnie, your shoelace is undone. Look down. LOOK DOWN.', 'Hey Ron, what\'s that behind you? Don\'t turn round. Do turn round.'];
 const BALL_LINES = ['THE FINAL BALL, RONNIE!', 'Catch, Ron! ...you didn\'t catch it.', 'Have a lie down, Ron! It\'s for your health!', 'BALLED. Absolutely balled.'];
 const TRIP_LINES = ['Have a lie down, Ron! It\'s for your health!', 'TIMBERRRR!', 'Whoops! My foot was just... there.', 'Floor time! The floor\'s got no calories, Ronnie!'];
@@ -18,9 +18,7 @@ export class Tommy extends Character {
   constructor(scene, room, physics) {
     super(scene, room, physics, {
       id: 'tommy', name: 'Tommy', color: '#c9a227', globalBanks: true,
-      // (the scan is 1 unit tall with his arms raised: fit scales it to his height; the joints were marked on a front-on picture
-      // of it, as fractions of his height (shoulder [0.102, 0.842], elbow [0.233, 0.885], fingertip [0.199, 1.036]) times 1.68)
-      body: { h: 1.68, fit: true, smooth: 8, softShoulders: true, bind: { sh: [0.171, 1.415, 0], el: [0.391, 1.487, 0], ha: [0.334, 1.74, 0], hipX: 0.094, hipY: 0.84, kneeY: 0.462, neckY: 1.403, topY: 1.68, headZ: 0, chestW: 0.168, chestD: 0.121, pelvisW: 0.148, arm: 0.05, leg: 0.076 } },
+      body: { h: 1.68 },
       spawn: [room.tommySpots[0].x, room.tommySpots[0].y, Math.PI / 2],
       chatterEvery: 14,
       banks: {

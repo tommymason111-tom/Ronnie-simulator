@@ -362,12 +362,20 @@ export class Ragdoll {
     const paint = this.paint = { uOrange: { value: 0 }, uHair: { value: 0 }, uHairCol: { value: new THREE.Color(0x39ff14) }, uCoat: { value: 0 }, uCoatCol: { value: new THREE.Color(0x14213d) },
       uHairY: { value: bb.max.y - hgt * 0.065 }, uCoatY: { value: new THREE.Vector2(bb.min.y + hgt * 0.3, bb.min.y + hgt * 0.84) } };
     this.paintBB = { min: bb.min.y, h: hgt };
+    // (eyeballs baked into the model, e.g. Tommy's (tools/tommy_eyes.py): their picture is the corner of his texture below
+    // eyeV and left of eyeU, and the skin paint and ULTRA's cloth detail (quality.js) leave it alone)
+    const eye = old.userData || {}; if (eye.eyeV > 0 && eye.eyeU > 0) mat.defines = { RS_EYEV: eye.eyeV.toFixed(5), RS_EYEU: eye.eyeU.toFixed(5) };
     mat.onBeforeCompile = (sh) => {
       Object.assign(sh.uniforms, paint);
       sh.vertexShader = sh.vertexShader.replace('#include <common>', '#include <common>\nvarying float vBindY;').replace('#include <begin_vertex>', '#include <begin_vertex>\nvBindY = position.y;');
       sh.fragmentShader = sh.fragmentShader.replace('#include <common>', '#include <common>\nvarying float vBindY; uniform float uOrange, uHair, uHairY, uCoat; uniform vec3 uHairCol, uCoatCol; uniform vec2 uCoatY;')
         .replace('#include <map_fragment>', `#include <map_fragment>
-        if (uOrange + uHair + uCoat > 0.0) { vec3 c = diffuseColor.rgb; float lum = dot(c, vec3(0.299, 0.587, 0.114));
+        #ifdef RS_EYEV
+        if (uOrange + uHair + uCoat > 0.0 && (vMapUv.y < RS_EYEV || vMapUv.x > RS_EYEU)) {
+        #else
+        if (uOrange + uHair + uCoat > 0.0) {
+        #endif
+        vec3 c = diffuseColor.rgb; float lum = dot(c, vec3(0.299, 0.587, 0.114));
           float skin = smoothstep(0.03, 0.1, c.r - c.b) * step(c.g, c.r) * smoothstep(0.12, 0.25, lum);
           float hair = uHair * smoothstep(uHairY - 0.015, uHairY + 0.015, vBindY) * (1.0 - smoothstep(0.1, 0.22, lum));
           float coat = uCoat * (1.0 - skin) * smoothstep(uCoatY.x - 0.02, uCoatY.x + 0.02, vBindY) * (1.0 - smoothstep(uCoatY.y - 0.02, uCoatY.y + 0.02, vBindY));

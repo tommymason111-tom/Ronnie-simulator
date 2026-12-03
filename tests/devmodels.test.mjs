@@ -38,12 +38,15 @@ export default async function () {
         await tap('[data-mstep="1"]');
       }
       C.ok(!bad.length, 'sizes: ' + bad.slice(0, 6).join(' | '));
-      // Tommy is his scan from the Boxing Day quiz (assets/squad/tommy.glb: 22,000 triangles, arms up, fitted to 1.68m)
+      // Tommy is his own model again (assets/tommy.glb, the one from before the Boxing Day scan), 1.68m, with his eyes part of
+      // it (tools/tommy_eyes.py: 40,492 triangles with them): nothing separate on his head bone, nothing blinking
       const tom = await p.evaluate(async () => { const { MODEL_URL } = await import('./js/tommy.js'), { fetchModel } = await import('./js/ragdoll.js'); if (!MODEL_URL) return { url: null };
         const g = await fetchModel(MODEL_URL); let tris = 0; g.scene.traverse(o => { if (o.isMesh) tris += o.geometry.index.count / 3; });
-        const pa = RS.tommy.rag.mesh.geometry.attributes.position; let top = 0, bot = 9; for (let i = 0; i < pa.count; i++) { bot = Math.min(bot, pa.getY(i)); if (Math.abs(pa.getX(i)) < 0.1) top = Math.max(top, pa.getY(i)); } return { url: MODEL_URL, tris, h: top - bot }; });      /* (h: the top of his head: his hands are up above it in the scan) */
+        const pa = RS.tommy.rag.mesh.geometry.attributes.position; let top = 0, bot = 9; for (let i = 0; i < pa.count; i++) { bot = Math.min(bot, pa.getY(i)); if (Math.abs(pa.getX(i)) < 0.1) top = Math.max(top, pa.getY(i)); } const r = RS.tommy.rag, hb = r.bones[r.list.findIndex(q => q.name === 'head')];
+        return { url: MODEL_URL, tris, h: top - bot, onHead: hb.children.length, eyes: !!RS.tommy.eyes || typeof RS.tommy.updateEyes === 'function', eyeDef: !!(r.mesh.material.defines && r.mesh.material.defines.RS_EYEV) }; });
       console.log(`  tommy: ${JSON.stringify(tom)}`);
-      C.ok(tom.url === './assets/squad/tommy.glb' && tom.tris === 22000 && Math.abs(tom.h - 1.68) < 0.05, `Tommy isn't his Boxing Day scan: ${JSON.stringify(tom)}`);
+      C.ok(tom.url === './assets/tommy.glb' && tom.tris === 40492 && Math.abs(tom.h - 1.68) < 0.05, `Tommy isn't his own model with its eyes: ${JSON.stringify(tom)}`);
+      C.ok(!tom.onHead && !tom.eyes && tom.eyeDef, `Tommy's eyes should be part of his model (nothing on his head bone, no blinking): ${JSON.stringify(tom)}`);
       C.ok(await p.evaluate(() => window.__devModels.M.ch === 'ronnie'), 'stepping all the way round should come back to Ronnie');
       // ALL SIZES: ten of them, growing from one end to the other
       await tap('[data-mview="sizes"]'); await settle();

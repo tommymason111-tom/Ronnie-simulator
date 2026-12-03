@@ -13,7 +13,7 @@ The design doc is `Ronnie simulator prompt.md`. It was written for Unity; this r
 - **Grab, throw and eat.** Grab with the grip or trigger (or pinch with your hands). Bring food to your mouth to take a bite: you get a CHOMP sound, a crumb burst, a comic word and a controller buzz. You can throw anything.
 - **Foods:** burger (3 bites), pizza slice (2), doughnut (2), and a **MONSTOR Mango Loco** can. Bring the can to your mouth and tip it back past 60°: PSSHT, glug glug, then **MANGO LOCO MODE**. For 10 seconds everything is worth ×3 Eat points, the world goes warm orange and a mariachi tune plays.
 - **Eat Meter on your left wrist.** Ronnie grows through 6 stages (Little Ronnie → Snacky → Chunky → Big → Very Big → **Ronnie XL**). Each stage-up plays a BWOOMP, makes you physically bigger (the room shrinks around you), grows your belly (look down) and gets a stage line from Tommy. The wrist also shows the FPS.
-- **Tommy** uses his real 3D scan (`assets/squad/tommy.glb`, the one from the Boxing Day quiz). He greets you, roasts you, reacts to what you eat and drink, wanders around, and has his personal spotlight.
+- **Tommy** uses his own 3D model (`assets/tommy.glb`) with realistic eyes baked into it (`tools/tommy_eyes.py`: part of the model, no blinking). He greets you, roasts you, reacts to what you eat and drink, wanders around, and has his personal spotlight.
 - **Animation and ragdolls (everyone).** Standing, walking, jogging and sprinting are worked out from real gait data: feet planted on the floor where they land (rolling heel to toe on their own ankles), strides and steps a minute matched to the speed, high knees and a kicked-up heel at a sprint, hips bobbing and twisting, arms pumping with the elbows bent, leaning into speed-ups and corners. Bigger people take shorter, wider, bouncier steps with their arms out round the belly. Heads turn smoothly. Light hits play a flinch.
   - **Ragdoll only when it should be:** a knockout, a hard slap or being grabbed switches them to a ragdoll of 11 bodies (neck, spine, shoulders, elbows, hips, knees).
   - **Knocked out:** hard throws, fast slaps or head hits make them a normal limp ragdoll. Elbows and knees are hinges that only bend the right way, every joint has twist limits, and joint friction makes them drop like a heavy body, not jelly. Getting up blends smoothly from where they landed back to standing.
@@ -130,7 +130,7 @@ Pick a mode on the start screen, or change it any time from **GAME MODE** in the
 
 ```
 index.html        page, Enter VR / Play on this screen, import map (three.js r170, cannon-es 0.20 from jsDelivr)
-assets/squad/tommy.glb  Tommy's scan from the Boxing Day quiz: 22k triangles, meshopt-compressed, 1 unit tall with his arms up (scaled and skinned at load: `fit`, `bind` in js/tommy.js)
+assets/tommy.glb  Tommy's model: 32k triangles re-baked from the 2M-triangle original, plus his eyes (8.5k: eyeballs, lids, sockets) and their pictures, baked in by tools/tommy_eyes.py
 assets/squad/     the squad's models (Chloe, Lewis, Harry, Aidan, Noah, Oliver, Dylan), 24k triangles each
 assets/hands/     hand models (WebXR Input Profiles "generic hand", MIT licence)
 js/main.js        game loop: eating, drinking, Eat points, stages, LOCO mode, broccoli, hits, slaps, touch wiring
@@ -141,7 +141,7 @@ js/touch.js       on-screen joystick, buttons, drag-to-look, tap; keyboard for d
 js/physics.js     cannon-es world: room walls, furniture, fixed 90Hz steps
 js/ragdoll.js     ragdoll bodies, hinge/cone joints with limits, muscles, auto-skinning of Tommy's model
 js/character.js   shared character behaviour: speech, walking, poses, throwing, hits, knockouts, grabbing
-js/tommy.js       Tommy: his model, eyes, spotlight, broccoli attacks
+js/tommy.js       Tommy: his model, spotlight, broccoli attacks
 js/squad.js       the squad: looks (built from shapes), lines and interventions
 js/modes.js       game modes, intervention meter, roast bubbles, receipts
 js/prophunt.js    Prop Hunt (multiplayer): props and decoys, the host's referee, HUD, VR wrist and panels

@@ -251,7 +251,11 @@ const DETAIL = { value: null }, DET_STR = { value: 0 };
 const DETAIL_GLSL = `
   float rsDetShade = 1.0;
   #ifdef USE_NORMALMAP_TANGENTSPACE
+  #ifdef RS_EYEV
+  if (uDetStr > 0.0 && (vNormalMapUv.y < RS_EYEV || vNormalMapUv.x > RS_EYEU)) {      // (not on eyeballs baked into the model: ragdoll.js)
+  #else
   if (uDetStr > 0.0) {
+  #endif
     vec4 rsD = texture2D(uDetail, vNormalMapUv);
     vec3 rsC = diffuseColor.rgb; float rsL = dot(rsC, vec3(0.299, 0.587, 0.114));
     float rsSkin = smoothstep(0.03, 0.1, rsC.r - rsC.b) * step(rsC.g, rsC.r) * smoothstep(0.12, 0.25, rsL);
