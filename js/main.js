@@ -896,7 +896,7 @@ body.flat #warm-bar.on { display: flex; } body.gameover #warm-bar, body.paused #
 { let t = null; window.__onModelReady = () => { clearTimeout(t); window.__shaderWarm = null; t = setTimeout(rewarm, 500); }; }
 function rewarm() { window.__shaderWarm = null; setTimeout(() => { if (renderer.xr.isPresenting || window.__glLost) { window.__shaderWarm = { skipped: true }; return; } warmShaders(renderer, scene, camera).then(r => { window.__shaderWarm = r; }).catch(() => {}); }, 300); }
 function chosenMode() { const m = ['classic', 'intervention', 'veggie', 'catch'].includes(SEL.mode) || !SEL.mode ? 'everyone' : SEL.mode; return /^(imposter|prophunt)/.test(m) && !(window.ronnieMP && window.ronnieMP.role) ? 'everyone' : m; }   // old links still work
-{ const pf = document.getElementById('play-flat'); pf.addEventListener('click', startFlat); pf.disabled = false; pf.innerHTML = '<span class="pi">▶</span> PLAY'; }
+{ const pf = document.getElementById('play-flat'); pf.addEventListener('click', startFlat); pf.disabled = false; pf.innerHTML = (window.PlayPoster ? window.PlayPoster.label('play') : 'PLAY'); }
 
 // ---------------- Enter VR ----------------
 const vrBtn = document.getElementById('enter-vr');
@@ -907,8 +907,8 @@ async function setupVR() {
   if (!('xr' in navigator)) { vrBtn.hidden = true; return; }
   const ok = await navigator.xr.isSessionSupported('immersive-vr').catch(() => false);
   if (!ok) { vrBtn.hidden = true; return; }
-  vrBtn.hidden = false; vrBtn.disabled = false; vrBtn.textContent = '🥽 PLAY IN VR'; document.body.classList.add('vr-capable');
-  const pf = document.getElementById('play-flat'); if (pf) pf.innerHTML = '🖥️ PLAY ON SCREEN';
+  vrBtn.hidden = false; vrBtn.disabled = false; vrBtn.innerHTML = (window.PlayPoster ? window.PlayPoster.label('vr') : 'PLAY IN VR'); document.body.classList.add('vr-capable');
+  const pf = document.getElementById('play-flat'); if (pf) pf.innerHTML = (window.PlayPoster ? window.PlayPoster.label('screen') : 'PLAY ON SCREEN');
   let session = null;
   const begin = async (handed) => {
     initAudio();
@@ -916,18 +916,18 @@ async function setupVR() {
     try {
       if (handed) { session = handed; if (window.__menuVRRelease) window.__menuVRRelease(); }     // already in the headset from the menu
       else session = await navigator.xr.requestSession('immersive-vr', { optionalFeatures: ['local-floor', 'bounded-floor', 'hand-tracking', 'layers'] });
-      session.addEventListener('end', () => { session = null; vrBtn.textContent = '🥽 PLAY IN VR'; document.body.classList.remove('in-vr'); camera.position.set(0, 1.6, 0); });
+      session.addEventListener('end', () => { session = null; vrBtn.innerHTML = (window.PlayPoster ? window.PlayPoster.label('vr') : 'PLAY IN VR'); document.body.classList.remove('in-vr'); camera.position.set(0, 1.6, 0); });
       await renderer.xr.setSession(session);
       // a session carried on from the menu already has its controllers: they never "connect" again, so the hands
       // wouldn't show until a controller went to sleep and woke up. Tell the game about them straight away.
       if (session.inputSources && session.inputSources.length) { try { const ev = new Event('inputsourceschange'); ev.added = [...session.inputSources]; ev.removed = []; session.dispatchEvent(ev); } catch (e) { console.warn('controllers', e); } }
       if (player.flatMode) { player.flatDrop(); player.flatMode = false; if (player.flatGrip) player.flatGrip.visible = false; touch.show(false); document.body.classList.remove('flat'); }
-      vrBtn.textContent = 'EXIT VR';
+      vrBtn.innerHTML = (window.PlayPoster ? window.PlayPoster.label('exit') : 'EXIT VR');
       document.body.classList.add('in-vr');
       startOnce();
     } catch (err) {
       status.textContent = 'Could not start VR: ' + err.message;
-      if (handed) { try { handed.end(); } catch (e) {} status.textContent = 'Press 🥽 PLAY IN VR to carry on in the headset.'; }
+      if (handed) { try { handed.end(); } catch (e) {} status.textContent = 'Press PLAY IN VR to carry on in the headset.'; }
       session = null;
     }
   };
