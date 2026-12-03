@@ -41,3 +41,4 @@
 - 2026-12-03: attack direction arrow on the HUD that follows the camera; top-left eat-meter panel crisp and detailed; menu food rain must not stick at the top; speech bubbles exactly above heads; no huge ceiling showing outside a building.
 - 2026-12-03: owner sent photos of Ronnie and Chloe (never committed) for detailed 2D and 3D likenesses for the menus: 5 variations of each, shown before anything goes in the game. Owner OK'd sending the photos to Google Gemini (connected service) for this.
 - 2026-12-03: owner happy with the ambience at 2.31.106 (js/ambience.js LEVEL 0.022, zone crossfades).
+- 2026-12-03: Gemini image models are blocked on the connected key (free tier, limit 0). Owner chose to have Ronnie and Chloe drawn locally instead (SVG/canvas 2D + three.js busts), 5 of each, shown before use.

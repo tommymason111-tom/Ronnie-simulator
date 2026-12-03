@@ -7,3 +7,4 @@
 - 2026-12-03: agent worktrees (isolation: worktree) can start on `main`, which has unrelated history and no game code. Fix: tell agents to branch from origin/claude/ronnie-webxr-quest-x7q4x5 (fetch --depth=50).
 - 2026-12-03: the stop hook flags `.claude/worktrees/` as untracked; it's agents' working copies. Fix: add it to .git/info/exclude (local only).
 - 2026-12-03: an agent's first commit, made on a stale base, silently reverted live files (Aidan's portrait, its test, wiki lines); caught before pushing. Fix: before pushing, check `git diff --stat FETCH_HEAD` lists only your own files.
+- 2026-12-03: the Gemini key the proxy injects is free tier: every image model returns 429 with limit 0. Image generation needs billing on that Google project.
