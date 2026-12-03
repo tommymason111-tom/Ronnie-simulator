@@ -1,6 +1,7 @@
 // THE LOADING SCREEN'S PICTURE AND PINT (js/loadart.js): every place draws (not blank, and not the same as any other
 // place), every mode's touch draws without errors; in a real load the pint only ever goes up, isn't full until GO and is
 // full at GO; in the headset it's on a panel in front of you; and a load with the picture isn't slower than one without it (RUNS= loads each way, LT_SLACK= allowed).
+import { readFileSync } from 'fs';
 import { launch, newPage, checker } from './lib/game.mjs';
 
 const RUNS = +(process.env.RUNS || 2), SLACK = +(process.env.LT_SLACK || 0.35)      // (a 25-30s software-drawn load swings 10-20% either way, and the first of the pair also pays the cold caches: seen 8% 'slower' for no reason, and the same on older code);
@@ -25,6 +26,7 @@ export default async function () {
     const roam = Object.entries(art).filter(([k]) => k.endsWith('/roam'));
     for (const [k, a] of Object.entries(art)) C.ok(a.sd > 12 && a.w > 100, `${k}: the loading picture is blank (${JSON.stringify(a)})`);
     C.ok(new Set(roam.map(([, a]) => a.hash)).size === roam.length, 'two places draw the same loading picture');
+    C.ok(!/bomb/i.test(readFileSync(new URL('../js/loadart.js', import.meta.url), 'utf8').replace(/\/\/.*$/gm, '')), 'the loading picture draws a bomb (the owner does not want one on any loading screen)');
     console.log(`  ${roam.length} places, ${Object.keys(art).length} place/mode pictures drawn`);
     C.ok(!p.errors.length, 'page errors (pictures): ' + [...new Set(p.errors)].slice(0, 3).join(' | '));
     await p.context().close();

@@ -1,7 +1,7 @@
 // THE LOADING SCREEN'S PICTURE AND ITS PINT (loaded before menu.js, a plain script).
 // The place you're going to, on one small 2D canvas (320x200 at most 2x): its picker card's own drawing (howto.js
 // drawArt / PLACE_ART, from the owner's photos), with its windows lighting up one by one as it loads, dusk or night and
-// the weather you picked, and this game's own touch (the curry bomb, the toy gun, the boss...). 30 frames a second at
+// the weather you picked, and this game's own touch (the toy gun, the boss...). 30 frames a second at
 // most, only while the screen is up and the page is showing. Ronnie waddling past is his own little canvas moved by CSS,
 // and the pint is CSS too: both keep moving while the level is being built, when the page itself can't draw anything.
 // THE PINT follows the real loading (LoadArt.step(real, cap, secs) from menu.js and main.js: the models arriving, the
@@ -65,14 +65,7 @@
   // ---------------------------------------------------------------- this game's own touch, in front of the place
   function modeFx(S, t, mode) {
     const m = mode || '';
-    if (m === 'snd') {      // THE BOMB: a round black cartoon bomb, its fuse fizzing, a timer strapped on
-      L([304, 200, 308, 192, 314, 190], '#c8a46a', 2); R(300, 198, 8, 5, '#5a5e66', 1.5); C(304, 214, 14, '#1b1c20', 2);
-      g.fillStyle = 'rgba(255,255,255,0.35)'; g.beginPath(); g.ellipse(298, 207, 3.5, 2, -0.7, 0, 7); g.fill();
-      const f = 1 + Math.sin(t * 20) * 0.3; g.fillStyle = '#ffc400'; g.beginPath(); g.arc(315, 189, 3 * f, 0, 7); g.fill(); g.fillStyle = '#fff6c0'; g.beginPath(); g.arc(315, 189, 1.4 * f, 0, 7); g.fill();
-      RR(294, 211, 20, 8, 1.5, '#111', 1); const s = 40 - Math.floor(t) % 40; T('0:' + String(s).padStart(2, '0'), 304, 215.5, 'bold 6px ui-monospace, Menlo, monospace', '#ff4d4d');
-      if (Math.floor(t * 3) % 2) { C(313, 208, 1.6, '#ff2a2a', 0); g.fillStyle = 'rgba(255,40,40,0.25)'; g.beginPath(); g.arc(313, 208, 5, 0, 7); g.fill(); }
-      T('THE BOMB', 304, 236, '900 6px "Arial Black", Arial', '#ffd400', { stroke: 2 });
-    } else if (m === 'prophunt') {      // a keg with eyes hopping about, and the seeker's toy gun's sights after it
+    if (m === 'prophunt') {      // a keg with eyes hopping about, and the seeker's toy gun's sights after it
       const hop = Math.abs(Math.sin(t * 4)) * 8, x = 70 + Math.sin(t * 0.8) * 24; RR(x - 10, 200 - hop, 20, 24, 4, '#9aa3ad', 2); L([x - 10, 206 - hop, x + 10, 206 - hop], INK, 1.5); L([x - 10, 218 - hop, x + 10, 218 - hop], INK, 1.5);
       C(x - 4, 210 - hop, 3, '#fff', 1); C(x + 4, 210 - hop, 3, '#fff', 1); C(x - 3.5 + Math.sin(t * 3), 210 - hop, 1.3, INK, 0); C(x + 4.5 + Math.sin(t * 3), 210 - hop, 1.3, INK, 0);
       const cx = 70 + Math.sin(t * 0.8 - 0.6) * 40 + Math.sin(t * 2.3) * 14, cy = 200 + Math.cos(t * 1.7) * 10; g.lineWidth = 2; g.strokeStyle = '#ff3b3b'; g.beginPath(); g.arc(cx, cy, 11, 0, 7); g.moveTo(cx - 16, cy); g.lineTo(cx - 5, cy); g.moveTo(cx + 5, cy); g.lineTo(cx + 16, cy); g.moveTo(cx, cy - 16); g.lineTo(cx, cy - 5); g.moveTo(cx, cy + 5); g.lineTo(cx, cy + 16); g.stroke();
@@ -140,7 +133,7 @@
   // rooftops behind, kerbs and hedges in front, panning at different speeds; a plane with a banner, birds, a car, Ronnie
   // and a mate walking past. All drawn once when the screen comes up: after that only CSS moves them)
   const HZ = { pub: 0.76, garden: 0.79, shop: 0.75, restaurant: 0.83, bedroom: 0.7, grid: 0.35 };      // (where the ground starts, down the picture)
-  const BANNER = [[/^snd/, 'MIND THE BOMB'], [/^prophunt/, 'READY OR NOT...'], [/^boss/, 'BOSS FIGHT TONIGHT'], [/^imposter/, 'TRUST NOBODY'], [/^date/, 'TABLE FOR TWO'],
+  const BANNER = [[/^snd/, 'WHO LEFT THE BAG HERE?'], [/^prophunt/, 'READY OR NOT...'], [/^boss/, 'BOSS FIGHT TONIGHT'], [/^imposter/, 'TRUST NOBODY'], [/^date/, 'TABLE FOR TWO'],
     [/^sweep/, 'SUPERMARKET SWEEP'], [/^chonkoff|^eatoff/, '60 SECONDS. EAT.'], [/^runpub/, 'LAST ORDERS AT 11'], [/^bbq/, 'BURGERS NEARLY DONE'], [/^roam/, 'ALL YOU CAN EAT'], [/./, 'ALL YOU CAN EAT']];
   const NIGHTC = [6, 10, 40], mix = (a, b, f) => a.map((v, i) => Math.round(v + (b[i] - v) * f)), rgb = (c) => `rgb(${c[0]},${c[1]},${c[2]})`;
   function avgRow(c, y) { const d = c.getContext('2d').getImageData(0, Math.max(0, Math.min(c.height - 1, y)), c.width, 1).data; let r = 0, gg = 0, b = 0, n = 0;
