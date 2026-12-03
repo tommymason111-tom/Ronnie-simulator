@@ -16,3 +16,4 @@
 - 2026-12-03: picker concept chosen: A, the peek carousel (narrower cards with neighbours peeking in, '2 / 5' counters, ‹ › arrows, dots), from docs/mockups/pickers.html; not the fruit-machine SPIN.
 - 2026-12-03 (later): owner changed the picker pick to B, the card fan (3D coverflow, strip of all options, map then game). The text under the cards is only: '<mode> at <place>', the mode's description, and how many players it's for. Supersedes the A pick above.
 - 2026-12-03: character-select cards get their own colours again, but muted (not bright); the first boot/loading colour must match the menus' navy; every character's face must show (Aidan O's didn't).
+- 2026-12-03: no bright yellow / bright green HOST and YOU badges (owner: 'the horrible yellow and green'; they had come back): badges stay in the menu scheme. Faces must show in the lobby too.
