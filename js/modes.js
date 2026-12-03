@@ -54,7 +54,7 @@ export const MODES = {
   // PROP HUNT (multiplayer: the pub, Lidl, Lewis's): see prophunt.js
   prophunt:     { name: 'PROP HUNT', desc: 'Multiplayer hide and seek. Hiders turn into things, seekers find them.', time: 0, mp: true, hidden: true },
   // SEARCH AND DESTROY (the pub, Lidl, Lewis's; solo with bots or a room): see snd.js
-  snd:          { name: 'SEARCH & DESTROY', desc: 'Two teams, one bomb. Pick a gun each round, plant or defuse the Vindaloo.', time: 0, places: ['pub', 'shop', 'garden'] },
+  snd:          { name: 'SEARCH & DESTROY', desc: 'Two teams, one bomb. Pick a gun each round, plant or defuse the bomb.', time: 0, places: ['pub', 'shop', 'garden'] },
 };
 // which modes each place offers (also used by the start screen)
 export function modesFor(place) {

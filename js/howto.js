@@ -349,14 +349,15 @@ function sdSite(g, x, y, r, L) {      // a bomb site painted on the floor, from 
   g.beginPath(); g.arc(0, 0, r * 0.86, 0, 7); g.fillStyle = 'rgba(200,20,20,0.75)'; g.fill(); g.restore();
   g.fillStyle = '#fff'; g.font = `900 ${Math.round(r * 0.5)}px ${FONT}`; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText(L, x, y + 2);
 }
-function sdBomb(g, x, y, k = 1) {      // THE BOMB: a bundle of dynamite with a timer strapped on, wires, a keypad
+function sdBomb(g, x, y, k = 1, t = 0) {      // THE BOMB: a round black cartoon bomb, a shine, a curly fuse with a spark, a timer strapped on
   g.save(); g.translate(x, y); g.scale(k, k);
-  for (let i = 0; i < 5; i++) { g.fillStyle = i % 2 ? '#8e1b1b' : '#c62828'; rr(g, -50 + i * 20, -6, 18, 40, 6); g.fill(); g.fillStyle = '#f0e0b0'; g.fillRect(-48 + i * 20, 8, 14, 5); }
-  g.fillStyle = '#262626'; g.fillRect(-54, 2, 108, 7); g.fillRect(-54, 24, 108, 7);
-  g.fillStyle = '#141414'; rr(g, -32, -34, 64, 30, 5); g.fill(); g.fillStyle = '#1a0000'; rr(g, -26, -30, 40, 16, 3); g.fill(); g.fillStyle = '#ff2020'; g.font = `900 12px ${FONT}`; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText('0:40', -6, -22);
-  for (let r = 0; r < 2; r++) for (let c = 0; c < 2; c++) { g.fillStyle = '#d0d4da'; g.fillRect(18 + c * 6, -30 + r * 7, 4, 4); }
-  g.fillStyle = '#ff8f00'; g.fillRect(-26, -12, 40, 6); g.fillStyle = '#ff3030'; g.beginPath(); g.arc(26, -30, 3, 0, 7); g.fill();
-  for (const [c, dx] of [['#ff3b3b', -20], ['#2a6df4', 0], ['#ffd400', 20]]) { g.strokeStyle = c; g.lineWidth = 3; g.beginPath(); g.moveTo(dx, -4); g.quadraticCurveTo(dx + 12, 6, dx + 4, 18); g.stroke(); }
+  g.fillStyle = '#5a5e66'; rr(g, -9, -42, 18, 12, 3); g.fill(); g.strokeStyle = '#c8a46a'; g.lineWidth = 3.5; g.lineCap = 'round'; g.beginPath(); g.moveTo(0, -42); g.bezierCurveTo(4, -56, 20, -50, 18, -62); g.stroke();
+  const sp = 1 + Math.sin(t * 18) * 0.25; g.fillStyle = '#ffc400'; g.beginPath(); g.arc(18, -63, 5 * sp, 0, 7); g.fill(); g.fillStyle = '#fff6c0'; g.beginPath(); g.arc(18, -63, 2.4 * sp, 0, 7); g.fill();
+  g.fillStyle = '#1b1c20'; g.beginPath(); g.arc(0, 0, 34, 0, 7); g.fill(); g.strokeStyle = '#0c0c0e'; g.lineWidth = 2.5; g.stroke();
+  g.fillStyle = 'rgba(255,255,255,0.35)'; g.beginPath(); g.ellipse(-14, -16, 8, 5, -0.7, 0, 7); g.fill();
+  g.fillStyle = '#2c2e34'; g.fillRect(-34, -3, 68, 6);
+  g.fillStyle = '#141414'; rr(g, -24, -10, 48, 22, 4); g.fill(); g.fillStyle = '#1a0000'; rr(g, -20, -7, 40, 14, 3); g.fill(); g.fillStyle = '#ff2020'; g.font = `900 11px ${FONT}`; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText('0:40', 0, 0);
+  g.fillStyle = '#ff3030'; g.beginPath(); g.arc(20, -13, 3, 0, 7); g.fill();
   g.restore();
 }
 // a real-looking gun, side on, in gunmetal and black (FOOD WEAPONS off): long guns get a stock, pistols don't
@@ -423,15 +424,28 @@ function searchDestroy(g, W, H, page, device) {
 const SK = ['#f1c7a0', '#e0ac85', '#c98e64', '#8d5a3b'];
 const wob = (t, f = 1, a = 1) => Math.sin(t * f) * a;
 function fig(g, x, y, h, o = {}) {      // a person, standing, feet at (x, y), h tall. Returns where the hands are
-  const { shirt = '#2a6df4', legs = '#2b2f3a', skin = SK[0], hair = '#4a2e1a', fat = 0, la = 0.25, ra = 0.25, mouth = 'smile', dir = 0, style = 'short', shoes = '#151515', back = false, brows = 0, step = 0, apron = null, vest = null, eyes = 1 } = o;
-  const bw = h * (0.26 + fat * 0.3), hr = h * 0.12, hy = y - h * 0.86, sy = y - h * 0.68, hip = y - h * 0.4, L = h * 0.32;
+  const { shirt = '#2a6df4', legs = '#2b2f3a', skin = SK[0], hair = '#4a2e1a', fat = 0, mouth = 'smile', dir = 0, style = 'short', shoes = '#151515', back = false, brows = 0, step = 0, apron = null, vest = null, eyes = 1, walk = null } = o;
+  let { la = 0.25, ra = 0.25 } = o;
+  // walking (walk: the stride's phase, in radians, one step each pi): the two legs swing forward and back in turn (the one
+  // coming through lifts its foot and bends its knee), the hanging arms swing the other way, the body bobs up at mid-stride
+  const W = walk != null, wd = dir || 1, ws = W ? Math.sin(walk) : 0, bob = W ? h * 0.03 * (1 - Math.abs(ws)) : 0;
+  if (W) { if (la < 1) la += wd * ws * 0.5; if (ra < 1) ra += wd * ws * 0.5; }
+  const bw = h * (0.26 + fat * 0.3), hr = h * 0.12, hy = y - h * 0.86 - bob, sy = y - h * 0.68 - bob, hip = y - h * 0.4 - bob, L = h * 0.32;
   g.save(); g.lineCap = 'round'; g.lineJoin = 'round';
   // hair that hangs down behind (long)
   if (style === 'long') { g.fillStyle = hair; g.beginPath(); g.ellipse(x, hy + hr * 0.6, hr * 1.2, hr * 1.7, 0, 0, 7); g.fill(); }
   // legs and shoes
-  const fx = [x - bw * 0.22 + step * h * 0.13, x + bw * 0.22 - step * h * 0.13];
-  g.strokeStyle = legs; g.lineWidth = h * (0.1 + fat * 0.04); g.beginPath(); g.moveTo(x - bw * 0.22, hip); g.lineTo(fx[0], y - h * 0.04); g.moveTo(x + bw * 0.22, hip); g.lineTo(fx[1], y - h * 0.04); g.stroke();
-  g.fillStyle = shoes; for (const f of fx) { g.beginPath(); g.ellipse(f + (dir || 0) * h * 0.03, y - h * 0.025, h * 0.07, h * 0.035, 0, 0, 7); g.fill(); }
+  if (W) {      // (side on: the far leg first, a shade darker, then the near one)
+    for (const i of [1, 0]) { const p = walk + i * Math.PI, f = Math.sin(p), up = Math.max(0, Math.cos(p)) * h * 0.07, hx = x + (i ? 0.08 : -0.08) * bw * wd;
+      const fxx = hx + wd * f * h * 0.15, fy = y - h * 0.04 - up, kx = (hx + fxx) / 2 + wd * up * 1.1, ky = (hip + fy) / 2;
+      g.strokeStyle = legs; g.lineWidth = h * (0.1 + fat * 0.04); g.beginPath(); g.moveTo(hx, hip); g.lineTo(kx, ky); g.lineTo(fxx, fy); g.stroke();
+      g.fillStyle = shoes; g.beginPath(); g.ellipse(fxx + wd * h * 0.03, fy + h * 0.015, h * 0.07, h * 0.035, -wd * up / h * 2, 0, 7); g.fill();
+      if (i) { g.fillStyle = 'rgba(0,0,0,0.22)'; g.beginPath(); g.arc(fxx + wd * h * 0.03, fy + h * 0.015, h * 0.04, 0, 7); g.fill(); g.strokeStyle = 'rgba(0,0,0,0.22)'; g.beginPath(); g.moveTo(hx, hip); g.lineTo(kx, ky); g.lineTo(fxx, fy); g.stroke(); } }
+  } else {
+    const fx = [x - bw * 0.22 + step * h * 0.13, x + bw * 0.22 - step * h * 0.13];
+    g.strokeStyle = legs; g.lineWidth = h * (0.1 + fat * 0.04); g.beginPath(); g.moveTo(x - bw * 0.22, hip); g.lineTo(fx[0], y - h * 0.04); g.moveTo(x + bw * 0.22, hip); g.lineTo(fx[1], y - h * 0.04); g.stroke();
+    g.fillStyle = shoes; for (const f of fx) { g.beginPath(); g.ellipse(f + (dir || 0) * h * 0.03, y - h * 0.025, h * 0.07, h * 0.035, 0, 0, 7); g.fill(); }
+  }
   // body (and the belly)
   g.fillStyle = shirt; rr(g, x - bw / 2, sy, bw, hip - sy + h * 0.06, bw * 0.3); g.fill();
   if (fat) { g.beginPath(); g.ellipse(x + dir * h * 0.03, hip - h * 0.1, bw * 0.58, h * (0.13 + fat * 0.1), 0, 0, 7); g.fill(); g.fillStyle = 'rgba(255,255,255,0.12)'; g.beginPath(); g.ellipse(x - bw * 0.15, hip - h * 0.16, bw * 0.2, h * 0.07, -0.4, 0, 7); g.fill(); }
@@ -770,7 +784,7 @@ const MODE_ART = {
     if (v !== 'roam0') { const a = fig(g, 86, 170, 70, { shirt: '#2e7d32', la: 0.3, ra: 2.3 + wob(t, 2, 0.2), hair: '#c8a050' }); pint(g, a.r[0], a.r[1], 16); const b = fig(g, 140, 172, 72, { shirt: '#c8102e', la: 2.2, ra: 0.3, dir: -1, mouth: 'open' }); pint(g, b.l[0], b.l[1], 16); }
     else { for (let i = 0; i < 3; i++) { const bx = ((t * 30 + i * 70) % 380) - 30, by = 30 + i * 12 + wob(t * 4, 1 + i, 3); g.strokeStyle = '#3a2a2a'; g.lineWidth = 1.6; g.beginPath(); g.moveTo(bx - 6, by - 3 * Math.sin(t * 10 + i)); g.lineTo(bx, by); g.lineTo(bx + 6, by - 3 * Math.sin(t * 10 + i)); g.stroke(); } shout(g, 'ALL YOURS', 100, 104, 15, '#fff'); }
     // Ronnie, strolling
-    const wx = 170 + wob(t, 0.5, 20), wave = k > 0.05; fig(g, wx, 196 + Math.abs(Math.sin(t * 5)) * -2, 96, { ...RONNIE, step: Math.sin(t * 5), la: 0.35 - Math.sin(t * 5) * 0.3, ra: wave ? 2.6 + Math.sin(p * 20) * 0.3 : 0.35 + Math.sin(t * 5) * 0.3, dir: 1 });
+    const wx = 170 + wob(t, 0.5, 20), wave = k > 0.05; fig(g, wx, 196, 96, { ...RONNIE, walk: t * 5, la: 0.35, ra: wave ? 2.6 + Math.sin(p * 20) * 0.3 : 0.35, dir: Math.cos(t * 0.5) >= 0 ? 1 : -1 });
     if (wave) shout(g, 'ALRIGHT LADS!', 196, 64, 15, '#fff');
   },
 };
@@ -952,7 +966,7 @@ const PLACE_LIFE = {
     // two of the lads outside, pints up; Ronnie waddling along to the door with a burger
     const ch = Math.max(0, Math.sin(t * 1.6)); const a = fig(g, 160, 153, 27, { shirt: '#2e7d32', hair: '#c8a050', ra: 1.6 + ch * 1.1, la: 0.3, dir: 1 }); pint(g, a.r[0], a.r[1] + 1, 7);
     const b = fig(g, 176, 153, 27, { shirt: '#ff9800', hair: '#1a1a1a', skin: SK[1], ra: 1.6 + ch * 1.1, la: 0.3, dir: -1, mouth: ch > 0.6 ? 'open' : 'smile' }); pint(g, b.r[0], b.r[1] + 1, 7, '#3a1a0a');
-    const u = (t * 0.07) % 1, rx = 250 - u * 150, rh = fig(g, rx, 153, 31, { ...RONNIE, step: Math.sin(t * 7), la: 0.3 + Math.sin(t * 7) * 0.2, ra: 2.5, dir: -1, mouth: Math.sin(t * 6) > 0 ? 'open' : 'smile' });
+    const u = (t * 0.07) % 1, rx = 250 - u * 150, rh = fig(g, rx, 153, 31, { ...RONNIE, walk: t * 7, la: 0.3, ra: 2.5, dir: -1, mouth: Math.sin(t * 6) > 0 ? 'open' : 'smile' });
     burger(g, rh.r[0] - 1, rh.r[1], 7); steam(g, rh.r[0], rh.r[1] - 4, t, 2, 0.35, 0.5);
   },
   garden(g, W, H, { t }) {
@@ -968,7 +982,7 @@ const PLACE_LIFE = {
   shop(g, W, H, { t }) {
     birds(g, 24, t, 3);
     // a shopper coming out with the bags
-    const u = (t * 0.08) % 1, x = 228 - u * 120, sh = fig(g, x, 152, 24, { shirt: '#8e24aa', hair: '#e0b060', style: 'long', step: Math.sin(t * 7), dir: -1, la: 0.25, ra: 0.25 });
+    const u = (t * 0.08) % 1, x = 228 - u * 120, sh = fig(g, x, 152, 24, { shirt: '#8e24aa', hair: '#e0b060', style: 'long', walk: t * 7, dir: -1, la: 0.25, ra: 0.25 });
     g.fillStyle = '#ffd400'; for (const k2 of ['l', 'r']) { rr(g, sh[k2][0] - 2.5, sh[k2][1], 5, 6, 1); g.fill(); }
     g.fillStyle = '#ffd400'; rr(g, 160, 98, 40, 9, 2); g.fill(); g.fillStyle = flick(t, 4) > 0.5 ? '#e53935' : '#7a2020'; g.font = `900 6.5px ${FONT}`; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText('MIDDLE AISLE', 180, 102.8);
   },

@@ -126,9 +126,9 @@ export const RONNIE_LINES = {
   'prophunt.found': ['Found me? It was the belly, wasn\'t it?'],
   // ---- SEARCH & DESTROY
   'snd.buy': ['I\'ll take the big gun. And a sausage roll.', 'Shopping! Best bit. Can I buy pies?', 'Armour? Got plenty. It\'s called belly.'],
-  'snd.plant': ['The vindaloo is down! Run!', 'Vindaloo\'s planted. Nobody breathe.'],
-  'snd.defuse': ['Vindaloo defused! Pass the yoghurt.'],
-  'snd.kill': ['Got him! Pass the ketchup!', 'Should\'ve had a bigger breakfast, mate.', 'One down! I\'m on fire. Like a vindaloo.'],
+  'snd.plant': ['The bomb is down! Run!', 'Bomb\'s planted. Nobody breathe.'],
+  'snd.defuse': ['Bomb defused! Pass the biscuits.'],
+  'snd.kill': ['Got him! Pass the ketchup!', 'Should\'ve had a bigger breakfast, mate.', 'One down! I\'m on fire. Like a kebab spit.'],
   'snd.die': ['I\'m down! Avenge my lunch!', 'They got me! Tell Chloe I love her. And chips.'],
   // ---- EAT-OFF
   'eatoff.start': ['Eat-off? I was born for this.', 'Sixty seconds? I can do a buffet in thirty.'],

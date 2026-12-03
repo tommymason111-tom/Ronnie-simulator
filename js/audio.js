@@ -693,7 +693,7 @@ const SOUNDS = {
   sd_planted(d, t) { for (let i = 0; i < 3; i++) { tone(d, t + i * 0.3, 'sawtooth', 440, 440, 0.13, 0.18, 0.005); tone(d, t + i * 0.3 + 0.15, 'sawtooth', 560, 560, 0.13, 0.18, 0.005); } },      // THE BOMB HAS BEEN PLANTED: a two-tone alarm
   sd_defused(d, t) { tone(d, t, 'sine', 1200, 200, 0.5, 0.35, 0.005); [523, 659, 784].forEach((f, i) => bell(d, t + 0.5 + i * 0.1, f * 2, 0.4, 0.25)); },      // defused: the bomb powering down, a relieved chime
   sd_beep(d, t) { tone(d, t, 'sine', 2093, 2093, 0.07, 0.4, 0.002); tone(d, t, 'square', 4186, 4186, 0.03, 0.04, 0.001); },      // the bomb's beep (faster and faster)
-  sd_boom(d, t) {      // THE VINDALOO GOES OFF: the crack, the thump in your chest, the roar sinking into a long rumble, bits raining down
+  sd_boom(d, t) {      // THE BOMB GOES OFF: the crack, the thump in your chest, the roar sinking into a long rumble, bits raining down
     noise(d, t, 0.09, 'highpass', 2200, 0.7, 1.1, 0.0005); tone(d, t, 'sine', 110, 22, 1.8, 1.3, 0.002); tone(d, t, 'triangle', 180, 40, 0.45, 0.55, 0.001);
     const r = noise(d, t, 2.2, 'lowpass', 2400, 0.9, 1.0, 0.003); r.frequency.setValueAtTime(r.frequency.value, t); r.frequency.exponentialRampToValueAtTime(Math.max(40, r.frequency.value / 15), t + 2.2);
     noise(d, t + 0.2, 3.4, 'bandpass', 110, 0.8, 0.55, 0.5); for (let i = 0; i < 16; i++) click(d, t + 0.25 + Math.random() * 2.4, 600 + Math.random() * 3000, 0.35 * (1 - i / 20)); },

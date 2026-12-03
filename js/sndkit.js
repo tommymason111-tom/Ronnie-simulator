@@ -1,5 +1,5 @@
 // SEARCH AND DESTROY: the kit. The guns (stats, their 3D models in working parts, the hands that hold them, their
-// pictures for the shop), the pick-ups (ammo, food that heals, armour, the perks), the bomb (THE VINDALOO), the A and B
+// pictures for the shop), the pick-ups (ammo, food that heals, armour, the perks), the bomb (THE BOMB), the A and B
 // site markers and their props, the effects' little pictures, and where everything is on each of the three big maps.
 // The game itself is in snd.js (the gun handling in sndguns.js, the effects in sndfx.js, the screens in sndui.js).
 // Every model is the game's own coloured pieces merged into meshes with vertex colours (the furniture's materials), so
@@ -108,9 +108,9 @@ const PICK_REAL = { burger: ['HEALTH KIT', '🩹', '+50 ❤'], kebab: ['TRAUMA K
 const PERK_REAL = { speed: ['⚡', 'ADRENALINE'], dmg: ['💢', 'HOLLOW POINTS'], defuse: ['🔧', 'DEFUSE KIT'], ammo: ['🎒', 'EXT. MAGS'] };
 export const TEAMS = { R: { col: '#ff5a3d', hex: 0xff5a3d }, B: { col: '#3da5ff', hex: 0x3da5ff } };
 const TEAM_NAMES = { food: { R: ['THE GREASY SPOONS', 'GREASY SPOONS', '🍳'], B: ['THE SALAD DODGERS', 'SALAD DODGERS', '🥗'] }, real: { R: ['RED TEAM', 'RED TEAM', '🟥'], B: ['BLUE TEAM', 'BLUE TEAM', '🟦'] } };
-// the words: the bomb's name (THE BOMB / THE VINDALOO), what it does to you, the multi-kill calls, the kill verbs
+// the words: the bomb's name (THE BOMB), what it does to you, the multi-kill calls, the kill verbs
 export const SDW = {};
-const SDW_FOOD = { bomb: 'THE VINDALOO', boomBy: 'CURRIED', boomFx: '💥 CURRY EVERYWHERE!', multi: ['', '', '🍽️ DOUBLE HELPING!', '🍔 TRIPLE DECKER!', '🧀 QUAD CHEESE!', '🏆 ALL YOU CAN EAT!'],
+const SDW_FOOD = { bomb: 'THE BOMB', boomBy: 'BLOWN UP', boomFx: '💥 BOOM!', multi: ['', '', '🍽️ DOUBLE HELPING!', '🍔 TRIPLE DECKER!', '🧀 QUAD CHEESE!', '🏆 ALL YOU CAN EAT!'],
   verb: { ketchup: 'SAUCED', brown: 'BROWN-SAUCED', mustard: 'MUSTARDED', beans: 'BEANED', sausage: 'SAUSAGED', cheese: 'CHEESED', monstor: 'CANNED', baguette: 'BAGUETTED', gravy: 'GRAVIED' } };
 const SDW_REAL = { bomb: 'THE BOMB', boomBy: 'BLOWN UP', boomFx: '💥 BOOM!', multi: ['', '', '🔥 DOUBLE KILL!', '💥 TRIPLE KILL!', '☠️ QUAD KILL!', '🏆 ACE!'], verb: { sausage: 'SNIPED', scotch: 'BLOWN UP', flamer: 'TORCHED', xbow: 'BOLTED' } };
 
@@ -475,29 +475,27 @@ export function plinthGeo() {
   return merge(p);
 }
 
-// ---- THE BOMB (THE VINDALOO with FOOD WEAPONS on): a proper bomb. A bundle of red dynamite sticks taped together (black tape, the fuses), a timer box
-// strapped on top with its screen (the seconds left: a little picture of its own), a keypad, wires everywhere and two
-// lights that blink (their own bright bit), a hazard sticker on the box
-export const BOMB_FACE = [0, 0.19, 0.072];
+// ---- THE BOMB: a proper cartoon bomb. A round black ball with a shine on it, the metal neck on top with a curly fuse
+// coming out (a glowing spark on its end), a strap round its middle holding a timer box on the front with its screen
+// (the seconds left: a little picture of its own), two lights that blink (their own bright bit)
+export const BOMB_FACE = [0, 0.11, 0.137];
 export function bombGeo() {
-  const p = [], RD = 0xc62828, R2 = 0x8e1b1b, BK = 0x141414, TP = 0x262626, GY = 0x5a5e66, CR = 0xf0e0b0, OR = 0xff8f00;
-  for (let row = 0; row < 2; row++) for (let i = 0; i < 4 - row; i++) { const x = (i - (3 - row) / 2) * 0.062, y = 0.031 + row * 0.054; C(p, 0.03, 0.03, 0.3, RD, x, y, 0, X, 14); for (const z of [-0.15, 0.15]) C(p, 0.031, 0.031, 0.012, R2, x, y, z, X, 14); C(p, 0.003, 0.003, 0.04, CR, x, y, -0.172, X, 5); }      // the sticks, their ends, fuses
-  for (const z of [-0.09, 0.09]) T(p, 0.135, 0.012, TP, 0, 0.06, z, null);      // the tape round them
-  for (let i = 0; i < 4; i++) B(p, 0.01, 0.02, 0.05, CR, (i - 1.5) * 0.062, 0.031, 0.03);      // (the "DANGER" stripes on the sticks)
-  // the timer box strapped on top, its screen frame, a keypad, a sticker
-  B(p, 0.17, 0.07, 0.12, BK, 0, 0.155, 0.01); B(p, 0.13, 0.05, 0.004, GY, 0, 0.19, 0.071); B(p, 0.08, 0.03, 0.04, GY, 0.0, 0.192, -0.02);
-  for (let r = 0; r < 3; r++) for (let c = 0; c < 4; c++) B(p, 0.016, 0.006, 0.014, 0xd0d4da, -0.03 + c * 0.02, 0.193, -0.04 + r * 0.018);
-  B(p, 0.07, 0.03, 0.004, OR, 0, 0.145, 0.071); B(p, 0.004, 0.08, 0.12, GY, 0.087, 0.12, 0.01);
-  // the wires: red, blue and yellow from the box down to the sticks
-  for (const [i, c] of [[0, 0xff3b3b], [1, 0x2a6df4], [2, 0xffd400]]) { const x = -0.07 + i * 0.07; C(p, 0.004, 0.004, 0.09, c, x, 0.12, 0.08, [0.5, 0, 0], 5); T(p, 0.025, 0.004, c, x, 0.09, 0.095, [0, Math.PI / 2, 0], Math.PI); }
+  const p = [], BK = 0x1b1c20, B2 = 0x2c2e34, GY = 0x5a5e66, SH = 0x8a8f99, FZ = 0xc8a46a, OR = 0xff8f00;
+  S(p, 0.11, BK, 0, 0.11, 0); S(p, 0.026, SH, -0.045, 0.165, 0.06, [1, 0.7, 0.5], [0, 0, 0.6]);      // the ball, its shine
+  C(p, 0.032, 0.036, 0.04, GY, 0, 0.222, 0, null, 12); C(p, 0.036, 0.036, 0.008, B2, 0, 0.243, 0, null, 12);      // the neck
+  T(p, 0.035, 0.0055, FZ, 0.035, 0.248, 0, [0, 0, 0], Math.PI * 0.75);      // the curly fuse
+  C(p, 0.0055, 0.0055, 0.03, FZ, 0.03, 0.29, 0, [0, 0, -0.5], 6);
+  T(p, 0.112, 0.008, B2, 0, 0.11, 0, [Math.PI / 2, 0, 0]);      // the strap round its middle
+  // the timer box strapped on the front, its screen frame and the strip under it
+  B(p, 0.16, 0.08, 0.04, BK, 0, 0.11, 0.115); B(p, 0.13, 0.05, 0.004, GY, 0, 0.11, 0.136); B(p, 0.07, 0.012, 0.004, OR, 0, 0.074, 0.136);
   return merge(p);
 }
 // the box's two lights (drawn bright: their own little basic-material bits)
-export function bombLightGeo() { const p = []; S(p, 0.012, 0xff2020, 0.06, 0.195, 0.05); S(p, 0.012, 0xff2020, -0.06, 0.195, 0.05); return merge(p); }
-// the timer's screen: the seconds left (redrawn each second), ARMED above it (VINDALOO with FOOD WEAPONS on)
+export function bombLightGeo() { const p = []; S(p, 0.011, 0xff2020, 0.06, 0.155, 0.12); S(p, 0.011, 0xff2020, -0.06, 0.155, 0.12); S(p, 0.014, 0xffc400, 0.045, 0.312, 0); return merge(p); }
+// the timer's screen: the seconds left (redrawn each second), ARMED above it
 export function bombFace() {
   const cv = document.createElement('canvas'); cv.width = 128; cv.height = 64; const t = new THREE.CanvasTexture(cv); t.colorSpace = THREE.SRGBColorSpace; t.userData.live = true;
-  const draw = (s) => { const g = cv.getContext('2d'); g.fillStyle = '#1a0000'; g.fillRect(0, 0, 128, 64); g.fillStyle = '#ff8f00'; g.font = '900 11px monospace'; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText(foodGuns() ? 'VINDALOO' : 'ARMED', 64, 8);
+  const draw = (s) => { const g = cv.getContext('2d'); g.fillStyle = '#1a0000'; g.fillRect(0, 0, 128, 64); g.fillStyle = '#ff8f00'; g.font = '900 11px monospace'; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText('ARMED', 64, 8);
     g.fillStyle = 'rgba(255,40,40,0.18)'; g.font = '900 40px monospace'; g.fillText('88:88', 64, 38);
     g.fillStyle = '#ff3030'; g.shadowColor = '#ff0000'; g.shadowBlur = 8; g.fillText(s, 64, 38); g.shadowBlur = 0; t.needsUpdate = true; };
   draw('--:--'); return { tex: t, draw };

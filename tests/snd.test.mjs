@@ -355,7 +355,7 @@ async function guns(b, C) {
 }
 
 // ------------------------------------------------------------------ FOOD WEAPONS off (the default): no food in the HOW TO PLAY pages
-const FOOD_RE = 'vindaloo|burger|kebab|curry|sausage|greasy|salad|monstor|sauce|gravy|beans';
+const FOOD_RE = 'burger|kebab|curry|sausage|greasy|salad|monstor|sauce|gravy|beans';
 async function helpNoFood(b, C) {
   const p = await newPage(b, { width: 390, height: 844, mobile: true });
   try {

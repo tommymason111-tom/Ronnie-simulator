@@ -65,11 +65,13 @@
   // ---------------------------------------------------------------- this game's own touch, in front of the place
   function modeFx(S, t, mode) {
     const m = mode || '';
-    if (m === 'snd') {      // THE VINDALOO: a curry pot with wires and a blinking light
-      E(304, 222, 20, 7, '#7a3a12', 2); R(286, 206, 36, 16, '#9a4a18', 2); E(304, 206, 18, 5, '#c2611f', 2); L([292, 210, 284, 196, 296, 192], '#e53935', 1.5); L([316, 210, 324, 194, 312, 190], '#2a6df0', 1.5);
-      RR(294, 210, 20, 8, 1.5, '#111', 1); const s = 40 - Math.floor(t) % 40; T('0:' + String(s).padStart(2, '0'), 304, 214.5, 'bold 6px ui-monospace, Menlo, monospace', '#ff4d4d');
-      if (Math.floor(t * 3) % 2) { C(320, 200, 3, '#ff2a2a', 1); g.fillStyle = 'rgba(255,40,40,0.25)'; g.beginPath(); g.arc(320, 200, 9, 0, 7); g.fill(); }
-      T('THE VINDALOO', 304, 234, '900 6px "Arial Black", Arial', '#ffd400', { stroke: 2 });
+    if (m === 'snd') {      // THE BOMB: a round black cartoon bomb, its fuse fizzing, a timer strapped on
+      L([304, 200, 308, 192, 314, 190], '#c8a46a', 2); R(300, 198, 8, 5, '#5a5e66', 1.5); C(304, 214, 14, '#1b1c20', 2);
+      g.fillStyle = 'rgba(255,255,255,0.35)'; g.beginPath(); g.ellipse(298, 207, 3.5, 2, -0.7, 0, 7); g.fill();
+      const f = 1 + Math.sin(t * 20) * 0.3; g.fillStyle = '#ffc400'; g.beginPath(); g.arc(315, 189, 3 * f, 0, 7); g.fill(); g.fillStyle = '#fff6c0'; g.beginPath(); g.arc(315, 189, 1.4 * f, 0, 7); g.fill();
+      RR(294, 211, 20, 8, 1.5, '#111', 1); const s = 40 - Math.floor(t) % 40; T('0:' + String(s).padStart(2, '0'), 304, 215.5, 'bold 6px ui-monospace, Menlo, monospace', '#ff4d4d');
+      if (Math.floor(t * 3) % 2) { C(313, 208, 1.6, '#ff2a2a', 0); g.fillStyle = 'rgba(255,40,40,0.25)'; g.beginPath(); g.arc(313, 208, 5, 0, 7); g.fill(); }
+      T('THE BOMB', 304, 236, '900 6px "Arial Black", Arial', '#ffd400', { stroke: 2 });
     } else if (m === 'prophunt') {      // a keg with eyes hopping about, and the seeker's toy gun's sights after it
       const hop = Math.abs(Math.sin(t * 4)) * 8, x = 70 + Math.sin(t * 0.8) * 24; RR(x - 10, 200 - hop, 20, 24, 4, '#9aa3ad', 2); L([x - 10, 206 - hop, x + 10, 206 - hop], INK, 1.5); L([x - 10, 218 - hop, x + 10, 218 - hop], INK, 1.5);
       C(x - 4, 210 - hop, 3, '#fff', 1); C(x + 4, 210 - hop, 3, '#fff', 1); C(x - 3.5 + Math.sin(t * 3), 210 - hop, 1.3, INK, 0); C(x + 4.5 + Math.sin(t * 3), 210 - hop, 1.3, INK, 0);
@@ -138,7 +140,7 @@
   // rooftops behind, kerbs and hedges in front, panning at different speeds; a plane with a banner, birds, a car, Ronnie
   // and a mate walking past. All drawn once when the screen comes up: after that only CSS moves them)
   const HZ = { pub: 0.76, garden: 0.79, shop: 0.75, restaurant: 0.83, bedroom: 0.7, grid: 0.35 };      // (where the ground starts, down the picture)
-  const BANNER = [[/^snd/, 'MIND THE VINDALOO'], [/^prophunt/, 'READY OR NOT...'], [/^boss/, 'BOSS FIGHT TONIGHT'], [/^imposter/, 'TRUST NOBODY'], [/^date/, 'TABLE FOR TWO'],
+  const BANNER = [[/^snd/, 'MIND THE BOMB'], [/^prophunt/, 'READY OR NOT...'], [/^boss/, 'BOSS FIGHT TONIGHT'], [/^imposter/, 'TRUST NOBODY'], [/^date/, 'TABLE FOR TWO'],
     [/^sweep/, 'SUPERMARKET SWEEP'], [/^chonkoff|^eatoff/, '60 SECONDS. EAT.'], [/^runpub/, 'LAST ORDERS AT 11'], [/^bbq/, 'BURGERS NEARLY DONE'], [/^roam/, 'ALL YOU CAN EAT'], [/./, 'ALL YOU CAN EAT']];
   const NIGHTC = [6, 10, 40], mix = (a, b, f) => a.map((v, i) => Math.round(v + (b[i] - v) * f)), rgb = (c) => `rgb(${c[0]},${c[1]},${c[2]})`;
   function avgRow(c, y) { const d = c.getContext('2d').getImageData(0, Math.max(0, Math.min(c.height - 1, y)), c.width, 1).data; let r = 0, gg = 0, b = 0, n = 0;
@@ -221,9 +223,17 @@
     ron.style.display = 'none';      // (in the bedroom he's in bed, on the test grid he's T-posing: no walking past)
     if (P && OUTSIDE[S.place] || P && S.place === 'restaurant') { const RW = Math.round(rh * 1.05), MW = Math.round(rh * 0.85);
       let hand = [0, 0];
-      for (const [id, st] of [['ls-ron', 0.7], ['ls-ron2', -0.7]]) sprite($(id), RW, rh * 1.04, (x) => { const hd = P.fig(x, RW / 2, rh * 1.02, rh, { ...P.RONNIE, step: st, la: 0.3 - st * 0.25, ra: 2.45, dir: 1, mouth: st > 0 ? 'open' : 'smile' }); P.burger(x, hd.r[0] + rh * 0.02, hd.r[1] - rh * 0.02, rh * 0.2, -0.2); hand = hd.r; dim(x, RW, rh * 1.04, dark * 0.45); });
-      for (const [id, st] of [['ls-mate', 0.7], ['ls-mate2', -0.7]]) sprite($(id), MW, rh, (x) => { const h = rh * 0.92, hd = P.fig(x, MW / 2, rh - 2, h, { shirt: '#2e7d32', hair: '#c8a050', skin: P.SK[0], step: st, la: 0.55, ra: 2.2, dir: 1, mouth: 'open' });
-        P.pint(x, hd.l[0], hd.l[1] + h * 0.06, h * 0.17, '#3a1a0a'); P.pint(x, hd.r[0], hd.r[1] + h * 0.04, h * 0.17); dim(x, MW, rh, dark * 0.45); });
+      // (each one a strip of WN walk-cycle frames side by side, stepped through by CSS: lscycle in index.html. The cycle's
+      // time is set so the planted foot keeps pace with the ground going by: no moonwalking)
+      const WN = 8, wp = (k) => k / WN * Math.PI * 2;
+      sprite($('ls-ron'), RW * WN, rh * 1.04, (x) => { for (let k = 0; k < WN; k++) { x.save(); x.translate(k * RW, 0);
+        const hd = P.fig(x, RW / 2, rh * 1.02, rh, { ...P.RONNIE, walk: wp(k), la: 0.3, ra: 2.45, dir: 1, mouth: k < WN / 2 ? 'open' : 'smile' }); P.burger(x, hd.r[0] + rh * 0.02, hd.r[1] - rh * 0.02, rh * 0.2, -0.2); if (!k) hand = hd.r; x.restore(); }
+        dim(x, RW * WN, rh * 1.04, dark * 0.45); });
+      sprite($('ls-mate'), MW * WN, rh, (x) => { const h = rh * 0.92; for (let k = 0; k < WN; k++) { x.save(); x.translate(k * MW, 0);
+        const hd = P.fig(x, MW / 2, rh - 2, h, { shirt: '#2e7d32', hair: '#c8a050', skin: P.SK[0], walk: wp(k), la: 0.55, ra: 2.2, dir: 1, mouth: 'open' });
+        P.pint(x, hd.l[0], hd.l[1] + h * 0.06, h * 0.17, '#3a1a0a'); P.pint(x, hd.r[0], hd.r[1] + h * 0.04, h * 0.17); x.restore(); }
+        dim(x, MW * WN, rh, dark * 0.45); });
+      ron.style.setProperty('--wc', Math.max(0.6, Math.min(1.6, 0.6 * rh / ((vw + MW + RW + 20) / 17))).toFixed(2) + 's');
       const R = ron.querySelector('.fig.r'), M = ron.querySelector('.fig.m'); Object.assign(R.style, { left: Math.round(MW + rh * 0.05) + 'px', width: RW + 'px', height: (rh * 1.04) + 'px' }); Object.assign(M.style, { left: '0px', width: MW + 'px', height: rh + 'px' });
       ron.querySelectorAll('.puff').forEach((pf) => { pf.style.left = Math.round(MW + rh * 0.05 + hand[0] - 5) + 'px'; pf.style.top = Math.round(rh * 1.04 - (rh * 1.04 - hand[1]) - rh * 1.04 - 12) + 'px'; });
       Object.assign(ron.style, { top: Math.round(walkY) + 'px', width: Math.round(MW + RW + rh * 0.05) + 'px', display: '' }); ron.style.setProperty('--rw', Math.round(MW + RW + rh * 0.05) + 'px'); }
@@ -281,7 +291,7 @@
   }
   let rsz = 0; addEventListener('resize', () => { clearTimeout(rsz); rsz = setTimeout(() => { const ls = $('loadscreen'); if (S && ls && ls.classList.contains('on')) try { scene(); } catch (e) {} }, 150); });
   function wake() { if (!raf && S) raf = requestAnimationFrame(frame); }
-  function stop() { if (raf) cancelAnimationFrame(raf); raf = 0; S = null; for (const c of [cv, bg, ...['ls-ron', 'ls-ron2', 'ls-mate', 'ls-mate2', 'ls-far', 'ls-fore', 'ls-car', 'ls-plane'].map($)]) if (c) { c.width = c.height = 1; } }      // (their memory back straight away)
+  function stop() { if (raf) cancelAnimationFrame(raf); raf = 0; S = null; for (const c of [cv, bg, ...['ls-ron', 'ls-mate', 'ls-far', 'ls-fore', 'ls-car', 'ls-plane'].map($)]) if (c) { c.width = c.height = 1; } }      // (their memory back straight away)
   document.addEventListener('visibilitychange', wake);
   // ---------------------------------------------------------------- THE PINT: real loading, creeping on between the steps
   const bar = {

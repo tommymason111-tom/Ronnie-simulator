@@ -144,7 +144,7 @@ MODE_LINES._ = {
   roam: ['Nice to see you out and about, Ron. Out. Not about to eat.'],
   runpub: ['Another round! And keep Ronnie away from the crisps!', 'Who\'s on the bar? Is that Ronnie? I\'ll pour my own then.', 'Can we get a cloth over here? This table\'s stickier than the carpet.', 'Last orders? I haven\'t had FIRST orders yet!'],
   boss: ['It\'s HUGE! Throw something! Not your phone!', 'Aim for the head! The big head!'],
-  snd: ['Bomb\'s on A! A! The vindaloo\'s on A!', 'Watch the corner! It\'s always the corner!'],
+  snd: ['Bomb\'s on A! A! It\'s on A!', 'Watch the corner! It\'s always the corner!'],
   prophunt: ['That plant moved. Plants don\'t move.', 'Why\'s there two barrels? There was one barrel.'],
   imposter: ['Who\'s been in the kitchen? Somebody\'s been in the kitchen.', 'Do your jobs, lads. Do your actual jobs.'],
 };

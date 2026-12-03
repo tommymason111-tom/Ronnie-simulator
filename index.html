@@ -437,8 +437,7 @@
     @keyframes lsbirds { from { transform: translate3d(calc(100vw + 20px), 0, 0); } to { transform: translate3d(-120px, 26px, 0); } }
     @keyframes lsflap { from { transform: scaleY(1); } to { transform: scaleY(-0.5); } }
     /* the far rooftops and trees, the place, the near kerb and hedges: each pans a different amount (depth) */
-    #loadscreen .lsfar, #loadscreen .lsart, #loadscreen .lsfore { animation: lspan 18s ease-in-out infinite alternate; will-change: transform; }
-    @keyframes lspan { from { transform: translate3d(var(--pa, 0px), 0, 0); } to { transform: translate3d(calc(-1 * var(--pa, 0px)), 0, 0); } }
+    /* (the "camera" stays still, the owner's call: the picture, the rooftops and the kerb never pan; only the things in it move) */
     #loadscreen .lsart { left: 50%; top: 25%; width: 100vw; aspect-ratio: 16 / 10; -webkit-mask-image: var(--mask, linear-gradient(180deg, transparent, #000 16%)); mask-image: var(--mask, linear-gradient(180deg, transparent, #000 16%)); }
     #loadscreen .lsart > canvas { width: 100%; height: 100%; }
     #loadscreen .lsground { left: 0; right: 0; bottom: 0; background: linear-gradient(180deg, var(--gnd, #55585e), var(--gnd2, #2a2c30)); }
@@ -447,13 +446,12 @@
     #loadscreen .lscar canvas { animation: lsbob .3s ease-in-out infinite alternate; }
     @keyframes lsdrive { from { transform: translate3d(calc(100vw + 20px), 0, 0); } to { transform: translate3d(calc(-1 * var(--cw, 160px) - 20px), 0, 0); } }
     #loadscreen .lsron { left: 0; animation: lswalk 17s linear infinite; will-change: transform; }
-    #loadscreen .lsron .fig { position: absolute; bottom: 0; transform-origin: 50% 100%; animation: lswaddle .38s ease-in-out infinite alternate; }
-    #loadscreen .lsron .fig canvas { position: absolute; left: 0; bottom: 0; width: 100%; height: 100%; }
-    #loadscreen .lsron .fig canvas + canvas { animation: lsstep .76s linear infinite; }
-    #loadscreen .lsron .fig.m { animation-delay: -.19s; } #loadscreen .lsron .fig.m canvas + canvas { animation-delay: -.38s; }
+    /* each walker is a strip of walk-cycle frames (legs in turn, arms swinging, a bob), stepped through one at a time */
+    #loadscreen .lsron .fig { position: absolute; bottom: 0; overflow: hidden; }
+    #loadscreen .lsron .fig canvas { position: absolute; left: 0; bottom: 0; height: 100%; animation: lscycle var(--wc, 1.2s) steps(8) infinite; will-change: transform; }
+    #loadscreen .lsron .fig.m canvas { animation-delay: calc(var(--wc, 1.2s) * -0.5); }
+    @keyframes lscycle { to { transform: translate3d(-100%, 0, 0); } }
     @keyframes lswalk { from { transform: translate3d(calc(-1 * var(--rw, 200px) - 10px), 0, 0); } to { transform: translate3d(calc(100vw + 10px), 0, 0); } }
-    @keyframes lswaddle { from { transform: rotate(-5deg); } to { transform: translateY(-4%) rotate(5deg); } }
-    @keyframes lsstep { 0%, 49% { opacity: 0; } 50%, 100% { opacity: 1; } }
     #loadscreen .lsron .puff { position: absolute; width: 10px; height: 10px; border-radius: 50%; background: rgba(255,255,255,0.7); filter: blur(1.5px); opacity: 0; animation: lspuff 1.8s ease-out infinite; will-change: transform, opacity; }
     #loadscreen .lsron .puff + .puff { animation-delay: -.6s; } #loadscreen .lsron .puff + .puff + .puff { animation-delay: -1.2s; }
     @keyframes lspuff { 0% { transform: translate3d(0, 0, 0) scale(0.5); opacity: 0.85; } 100% { transform: translate3d(8px, -40px, 0) scale(2); opacity: 0; } }
@@ -1293,7 +1291,7 @@
       <canvas class="lsfar" id="ls-far" width="1" height="1"></canvas><div class="lsart"><canvas id="ls-art" width="1" height="1"></canvas></div><div class="lsground"></div>
       <div class="lsplane"><canvas id="ls-plane" width="1" height="1"></canvas></div><div class="lsbirds"><svg viewBox="0 0 18 8"><path d="M1 2 Q5 1 9 6 Q13 1 17 2" fill="none" stroke="rgba(30,30,50,0.8)" stroke-width="1.8" stroke-linecap="round"/></svg><svg viewBox="0 0 18 8"><path d="M1 2 Q5 1 9 6 Q13 1 17 2" fill="none" stroke="rgba(30,30,50,0.8)" stroke-width="1.8" stroke-linecap="round"/></svg><svg viewBox="0 0 18 8"><path d="M1 2 Q5 1 9 6 Q13 1 17 2" fill="none" stroke="rgba(30,30,50,0.8)" stroke-width="1.8" stroke-linecap="round"/></svg></div>
       <canvas class="lsfore" id="ls-fore" width="1" height="1"></canvas><div class="lscar"><canvas id="ls-car" width="1" height="1"></canvas></div>
-      <div class="lsron"><div class="fig m"><canvas id="ls-mate" width="1" height="1"></canvas><canvas id="ls-mate2" width="1" height="1"></canvas></div><div class="fig r"><canvas id="ls-ron" width="1" height="1"></canvas><canvas id="ls-ron2" width="1" height="1"></canvas></div><i class="puff"></i><i class="puff"></i><i class="puff"></i></div>
+      <div class="lsron"><div class="fig m"><canvas id="ls-mate" width="1" height="1"></canvas></div><div class="fig r"><canvas id="ls-ron" width="1" height="1"></canvas></div><i class="puff"></i><i class="puff"></i><i class="puff"></i></div>
       <div class="lsfog"></div><div class="lswx"><i></i><i></i><b></b></div><div class="lsshade"></div></div>
     <div class="lscard"><div class="lst">LOADING</div><div class="lsp" id="ls-place"></div></div>
     <div class="lsbar" role="progressbar" aria-label="Loading"><i id="ls-fill"><b></b></i></div>

@@ -1,7 +1,7 @@
 // SEARCH AND DESTROY: two teams, one bomb, no second chances. Played at the Oysterfleet ('pub'), in Lidl ('shop') and
 // round Lewis's house ('garden'), on your own (with the squad as bots) or in a room of up to 12.
-//   - RED v BLUE (THE GREASY SPOONS v THE SALAD DODGERS with FOOD WEAPONS on). One side ATTACKS: they carry THE BOMB (dynamite and a timer;
-//     THE VINDALOO with food weapons) and plant it at bomb site A or B. The other side DEFENDS: stop the plant, or defuse it once it's down.
+//   - RED v BLUE (THE GREASY SPOONS v THE SALAD DODGERS with FOOD WEAPONS on). One side ATTACKS: they carry THE BOMB (a round black bomb, a fuse and a timer;
+//     the same bomb with food weapons on) and plant it at bomb site A or B. The other side DEFENDS: stop the plant, or defuse it once it's down.
 //   - FULL TEAMS: however many people there are (one on their own, a room of 2, 5, 11...), the host fills both sides up
 //     with the squad as bots, to the map's size (five a side in the pub and Lidl, four in Lewis's garden; more if there
 //     are more people than that) and keeps them even. Between rounds bots make way for anyone who's joined and come back
@@ -149,7 +149,7 @@ export class SearchDestroy {
     this.pkMesh = {}; const shadows = !!room.shadows;
     for (const k of PICK_KINDS) { const m = pickModel(k); this.pkMesh[k] = { s: m.s, lift: m.lift, meshes: m.parts.map(([geo, mat]) => { const im = new THREE.InstancedMesh(geo, mat, 8); im.count = 0; im.castShadow = shadows; im.frustumCulled = false; im.name = 'sd pick ' + k; this.grp.add(im); return im; }) }; }
     this.plinthMesh = new THREE.InstancedMesh(plinthGeo(), vcLambert, 48); this.plinthMesh.count = 0; this.plinthMesh.frustumCulled = false; this.plinthMesh.receiveShadow = shadows; this.plinthMesh.name = 'sd pick plinths'; this.grp.add(this.plinthMesh);
-    // THE BOMB: the dynamite, the blinking lights, the clock's face (a laptop by it for each defuser: bombTick)
+    // THE BOMB: the ball and fuse, the blinking lights, the clock's face (a laptop by it for each defuser: bombTick)
     this.bombMesh = new THREE.Group(); this.bombMesh.add(new THREE.Mesh(bombGeo(), vcLambert));
     this.bombLight = new THREE.Mesh(bombLightGeo(), new THREE.MeshBasicMaterial({ color: 0xff2020 })); this.bombMesh.add(this.bombLight);
     this.face = bombFace(); const fm = new THREE.Mesh(new THREE.PlaneGeometry(0.12, 0.045), new THREE.MeshBasicMaterial({ map: this.face.tex })); fm.position.set(BOMB_FACE[0], BOMB_FACE[1], BOMB_FACE[2] + 0.002); fm.rotation.x = -Math.PI / 2 * 0; this.bombMesh.add(fm);
