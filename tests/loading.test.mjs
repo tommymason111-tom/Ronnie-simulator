@@ -21,18 +21,20 @@ export default async function () {
         const r = await p.evaluate(async ({ place, mode }) => {
           window.__lsShow(place, mode); window.__ls('place'); await new Promise(r => setTimeout(r, 600));
           const ls = document.getElementById('loadscreen'), vw = innerWidth, vh = innerHeight, bad = [];
-          for (const el of ls.querySelectorAll('.lscard, .lsp, .lschips b, .lssteps li, .lsh, .lsbar, .lst')) { const q = el.getBoundingClientRect();
+          for (const el of ls.querySelectorAll('.lscard, .lsp, .lsh, .lsbar, .lst')) { const q = el.getBoundingClientRect();
+            if (vh > vw && q.width && q.bottom > vh * 0.3 && q.top < vh * 0.7) bad.push(el.className + ' is over the middle of the screen');      // (upright: only the picture may be there)
             if (q.width && (q.left < -1 || q.right > vw + 1 || q.top < -1 || q.bottom > vh + 1)) bad.push(el.className + ' off screen'); if (el.scrollWidth > el.clientWidth + 2 && getComputedStyle(el).overflow !== 'visible') bad.push(el.className + ' cut off'); }
           const anims = new Set(); for (const a of document.getAnimations()) { if (!ls.contains(a.effect.target)) continue; for (const k of a.effect.getKeyframes()) for (const prop in k) if (!['offset', 'easing', 'composite', 'computedOffset'].includes(prop)) anims.add(prop); }
-          const tip0 = document.getElementById('ls-hint').textContent; await new Promise(r => setTimeout(r, 3700)); const tip1 = document.getElementById('ls-hint').textContent;
-          return { bad, props: [...anims], tipChanged: tip0 !== tip1, place: document.getElementById('ls-place').textContent, ac: getComputedStyle(ls).getPropertyValue('--ac').trim(), chips: ls.querySelectorAll('.lschips b').length, step: ls.dataset.step };
+          const seen = [document.getElementById('ls-hint').textContent]; let same = 0; for (let i = 0; i < 40; i++) { window.__lsShow(place, mode); const t = document.getElementById('ls-hint').textContent; if (t === seen[seen.length - 1]) same++; seen.push(t); }
+          const splash = seen[0], inPool = seen.every(t => window.__splash.includes(t)), tooLong = Math.max(...seen.map(t => t.length)), parts = ls.querySelectorAll('.lschips, .lssteps, #ls-chips, #ls-steps').length;
+          return { bad, props: [...anims], splash, same, inPool, tooLong, parts, distinct: new Set(seen).size, place: document.getElementById('ls-place').textContent, ac: getComputedStyle(ls).getPropertyValue('--ac').trim(), step: ls.dataset.step };
         }, { place, mode });
         await p.screenshot({ path: `${dir}/loading-${w}x${h}-${place}.png`, timeout: 120000, animations: 'disabled' });
         C.ok(!r.bad.length, `${w}x${h} ${place}/${mode}: ${r.bad.join(', ')}`);
         C.ok(r.props.every(k => ['transform', 'opacity'].includes(k)), `${w}x${h}: loading animations move more than transform/opacity (they'd freeze while the level builds): ${r.props}`);
         C.ok(place === 'pub' || !r.place.includes('OYSTERFLEET'), `${place}: the loading screen shows the wrong place: ${r.place}`);
-        C.ok(r.tipChanged, `${place}: the tip didn't change`);
-        C.ok(r.chips >= 2 && r.ac && r.place.length > 5, `${place}/${mode}: no mode card on the loading screen: ${JSON.stringify(r)}`);
+        C.ok(r.same === 0 && r.distinct > 8 && r.inPool && r.splash && r.tooLong <= 60 && !r.parts, `${place}: the funny line repeats, is long or isn't from the pool, or old parts are still there: ${JSON.stringify(r)}`);
+        C.ok(r.ac && r.place.length > 5, `${place}/${mode}: no map and mode name on the loading screen: ${JSON.stringify(r)}`);
         await p.evaluate(() => document.getElementById('loadscreen').classList.remove('on'));
       }
     }

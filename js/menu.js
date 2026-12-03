@@ -244,7 +244,6 @@ window.__ls = (k) => {
   window.__crashStep = 'loading: ' + k; window.__crashBeat && window.__crashBeat();      // (for a crash report: where it got to)
   const ls = document.getElementById('loadscreen'); if (!ls) return;
   const order = ['squad', 'place', 'food', 'go'], i = order.indexOf(k); if (i < 0) return;
-  ls.querySelectorAll('#ls-steps li').forEach((li, j) => { li.classList.toggle('done', j < i || k === 'go'); li.classList.toggle('now', j === i && k !== 'go'); });
   ls.dataset.step = k; const A = window.LoadArt; if (!A) return;
   // (the pint: THE PLACE is built in one go, as long as it took last time on this device; GO is the game ready, full)
   if (k === 'place') { let s = 6; try { s = +localStorage.getItem('rs_lsbuild') || 6; } catch (e) {} A.bar.step(0.4, 0.88, s * 1.15); window.__lsPlaceAt = performance.now(); }
@@ -984,35 +983,34 @@ if (typeof CanvasRenderingContext2D !== 'undefined' && !CanvasRenderingContext2D
       if (window.ronnieHero && window.ronnieHero.inVR) setTimeout(finish, 60);
       else { requestAnimationFrame(() => requestAnimationFrame(() => setTimeout(finish, 60))); setTimeout(finish, 700); }
     };
-    // ---- LOADING: a drawing of the place, its colours, this mode's card, the pint filling, the steps, a tip every few seconds
+    // ---- LOADING: LOADING, the place and mode, a drawing of the place, the pint filling, one funny line
     const showLoading = (ls, place, mode) => {
       const p = ALLPLACES.find(p => p.id === place) || ALLPLACES[0], m = modeInfo(mode), card = CARDS[mode] || CARDS[cardOf(mode)] || CARDS.everyone;
       ls.style.setProperty('--ac', card.ac); ls.style.setProperty('--ac2', card.ac2); if (p.bg) ls.style.setProperty('--lsbg', p.bg);
       $('#ls-place').textContent = `${p.ico} ${p.name} · ${m.name}`;
-      $('#ls-chips').innerHTML = (card.chips || []).map(([i, t]) => `<b>${i} ${t}</b>`).join('');
-      const tips = loadTips(mode); let ti = Math.floor(Math.random() * tips.length);
-      const hint = $('#ls-hint'); hint.textContent = tips[ti]; hint.classList.remove('out');
-      clearInterval(ls._tips); ls._tips = setInterval(() => { if (!ls.classList.contains('on') || ls.classList.contains('no3d')) { clearInterval(ls._tips); return; }
-        hint.classList.add('out'); setTimeout(() => { if (ls.classList.contains('no3d')) return; ti = (ti + 1) % tips.length; hint.textContent = tips[ti]; hint.classList.remove('out'); }, 300); }, 3200);
+      $('#ls-hint').textContent = pickSplash();      // (one funny line, a new one each load)
       ls.classList.remove('no3d', 'fade'); ls.classList.add('on');
       if (window.LoadArt) { try { window.LoadArt.start($('#ls-art'), place, mode); window.LoadArt.bar.reset(); } catch (e) { console.warn('loading picture', e); } }      // (the place you're going to, drawn: loadart.js)
       window.__ls('squad');
     };
-    const TIPS = {
-      all: ['Tip: tap 🏃 SPRINT to go faster', 'Tip: grab food and press EAT', 'Tip: THROW food at Tommy. He deserves it.', 'Tip: in VR, click the left stick to sprint',
-        'Ronnie is warming up his jaw…', 'Quick bites build a COMBO. Don\'t stop chewing.', 'Fruit bounces. Burgers go splat. Choose your weapon.',
-        'Tommy has still never caught anything thrown at him.', 'Lewis is out the front checking his car. Again.', 'Harry is on the apps. Swiping right. On everyone.',
-        'Aidan is three Guinness deep and growing a beard as we speak.', 'Dylan\'s knee is fine. Probably. Don\'t look at it.', 'Ben is checking his hairline in the window.',
-        'Ethan is mid FIFA rage. Give him a minute.', 'Lewis has made a protein shake. It makes you grow FASTER.', 'Chewing sounds have been turned up to 11.',
-        'Tip: ⚙️ SOUND & FEEL has a slider for everything', 'Tip: the 🎭 button does emotes. Use them wisely. Or don\'t.'],
-      imposter: ['Tip: do your jobs to win, or find the imposter first', 'Tip: dead? You\'re a ghost. Float through walls and spy on everyone.', 'Tip: 🔔 the bell calls a meeting', 'Tip: lights out? Find the fuse box', 'The imposter is always the quiet one. Or the loud one.'],
-      runpub: ['Tip: pour the right drink, earn the tip', 'Tip: kids want soft drinks. Do NOT give them a Guinness.', 'Tip: a spilt pint needs mopping before someone slips', 'Ben is watching the till.'],
-      chonkoff: ['Tip: 60 seconds. Eat everything.', 'Tip: chain bites for a combo', 'Your personal best is watching you.'], chonkoff2: ['Tip: pass the phone. No peeking.', 'Most eaten wins. Chew faster.'], chonkoffr: ['Ranked: beat everyone in the room to climb the leaderboard', 'Tip: combos. Combos win ranked games.', 'Your rating goes up for every mate you out-eat'],
-      sweep: ['Tip: fill the trolley, dodge security', 'Tip: big items are worth more'], date: ['Tip: only eat when she looks away', 'Three strikes and the date\'s over', 'Tip: ACT NATURAL just as she turns round', 'Tip: listen for the flush'],
-      bbq: ['Tip: pinch it off the grill while Ian\'s busy', 'Tip: when he gets you, tap like your life depends on it', 'Tip: hit him 10 to 15 times and over he goes'], roam: ['Tip: no attacks, no timer. Have a proper look round.'], roam0: ['Tip: the place to yourself. Have a proper look round.'],
-    };
+    const SPLASH = ['Ronnie is warming up his jaw...', 'Tommy has still never caught anything thrown at him.', 'Lewis is out the front checking his car. Again.',
+      'Harry is on the apps. Swiping right. On everyone.', 'Aidan is three Guinness deep and growing a beard.', 'Dylan\'s knee is fine. Probably.',
+      'Ben is checking his hairline in the window.', 'Ethan is mid FIFA rage. Give him a minute.', 'Lewis made a protein shake. It makes you grow FASTER.',
+      'Ronnie has not eaten for at least four minutes.', 'Ian says the burgers are "nearly done".', 'Tommy is asking if anyone has a charger.',
+      'Fruit bounces. Burgers go splat.', 'Chew first, apologise later.', 'Ronnie has seen a kebab. There is no stopping him.',
+      'Harry says she is "just a friend".', 'Aidan has opinions about the chips.', 'Ben has gone for one pint. One.',
+      'Dylan is stretching before the buffet.', 'Ethan blames the controller.', 'Lewis has a mate who knows a guy.',
+      'Ronnie\'s belt has been let out another notch.', 'Someone told Tommy to be quiet. He heard "louder".', 'Quick bites build a COMBO.',
+      'Ian is guarding the grill with his life.', 'Ronnie was told "just a starter".', 'Harry is sending a voice note. It is four minutes long.',
+      'Aidan forgot his wallet. Again.', 'Ben swears he is not hungry. Ben is lying.', 'Dylan has a plan. It involves gravy.',
+      'Ethan says it is lag. It is not lag.', 'Lewis is parked across two spaces.', 'The squad is sharing a bag of chips. Ronnie is not sharing.',
+      'Tommy fell over. Nobody saw. Everybody saw.', 'Ronnie is just resting his eyes between courses.', 'Mind the gap between the burger and the bun.',
+      'Ronnie has already picked his second dinner.', 'Someone hide the dessert menu from Ronnie.'];
+    const pickSplash = () => { let last = -1; try { last = +localStorage.getItem('rs_splash'); } catch (e) {}
+      let i = Math.floor(Math.random() * SPLASH.length); if (i === last) i = (i + 1 + Math.floor(Math.random() * (SPLASH.length - 1))) % SPLASH.length;      // (never the same twice running)
+      try { localStorage.setItem('rs_splash', String(i)); } catch (e) {} return SPLASH[i]; };
+    window.__splash = SPLASH;      // (tests)
     window.__lsShow = (place, mode) => showLoading(document.getElementById('loadscreen'), place, mode);      // (tests)
-    const loadTips = (mode) => (TIPS[mode] || TIPS[cardOf(mode)] || []).concat(TIPS.all);
     // ---- the panel over the level before you play: this game's own card (its colour, icon and the key facts)
     const CARDS = {
       everyone: { ac: '#ffd400', ac2: '#ff8a00', chips: [['🍔', 'Eat it all'], ['⚔️', 'Squad attacks'], ['🏆', '10 sizes']] },

@@ -412,8 +412,6 @@
     #loadscreen .lscard { order: -2; display: flex; flex-direction: column; align-items: center; gap: 4px; max-width: min(520px, 92vw); }
     #loadscreen .lst { font: 900 clamp(28px, 8vw, 44px) Impact, "Arial Black", sans-serif; color: var(--m-brass); text-shadow: 0 3px 0 var(--m-brass-sh), 0 6px 14px rgba(0,0,0,0.5); letter-spacing: 3px; line-height: 1; }
     #loadscreen .lsp { font: 900 15px "Arial Black", Arial, sans-serif; color: var(--m-cream); text-align: center; overflow-wrap: anywhere; }
-    #loadscreen .lschips { display: flex; flex-wrap: wrap; justify-content: center; gap: 6px; }
-    #loadscreen .lschips b { font: 800 12px Arial, sans-serif; color: var(--m-cream); background: var(--m-fill); border: 1.5px solid var(--m-hair); padding: 4px 9px; border-radius: 999px; white-space: nowrap; }
     #loadscreen .lsart { order: -1; width: min(92vw, 600px, calc((100vh - 330px) * 1.6)); aspect-ratio: 16 / 10; flex: none; border-radius: 18px; overflow: hidden; background: #0b1020; border: 2px solid var(--m-brass); box-shadow: 0 0 0 1px var(--m-brass), 0 0 28px rgba(240,180,64,0.32), 0 14px 30px rgba(0,0,0,0.5); animation: lspop .45s cubic-bezier(.2,1.6,.4,1) both; }
     @keyframes lspop { from { transform: scale(0.6) rotate(-4deg); opacity: 0; } to { transform: none; opacity: 1; } }
     #loadscreen .lsart > canvas { display: block; width: 100%; height: 100%; }
@@ -428,12 +426,11 @@
     #loadscreen .lsbar i::after { content: ''; position: absolute; right: -2px; top: -3px; bottom: -3px; width: 12px; border-radius: 6px; background: #fff6df; box-shadow: -2px 0 0 rgba(0,0,0,0.12); }
     #loadscreen .lsbar i b { position: absolute; left: 0; right: 0; top: 0; height: 52px; background-image: radial-gradient(circle, rgba(255,255,255,0.75) 1.4px, transparent 2px), radial-gradient(circle, rgba(255,255,255,0.5) 1px, transparent 1.6px); background-size: 22px 13px, 31px 26px; background-position: 0 0, 11px 6px; animation: lsbub 1.4s linear infinite; will-change: transform; }
     @keyframes lsbub { to { transform: translateY(-26px); } }
-    #loadscreen .lssteps { display: flex; gap: 6px; flex-wrap: wrap; justify-content: center; margin: 0; padding: 0; list-style: none; max-width: 92vw; }
-    #loadscreen .lssteps li { font: 800 11px Arial, sans-serif; color: var(--m-cream2); padding: 4px 8px; border-radius: 8px; background: var(--m-fill); border: 2px solid transparent; transition: color .2s, border-color .2s, transform .2s; }
-    #loadscreen .lssteps li.now { color: var(--m-cream); border-color: var(--m-brass); transform: scale(1.08); }
-    #loadscreen .lssteps li.done { color: var(--m-brass); } #loadscreen .lssteps li.done::after { content: ' ✓'; }
-    #loadscreen .lsh { font: 700 14px Arial, sans-serif; color: var(--m-cream2); max-width: min(340px, 90vw); min-height: 3.6em; text-align: center; transition: opacity .3s, transform .3s; }
-    #loadscreen .lsh.out { opacity: 0; transform: translateY(6px); }
+    #loadscreen .lsh { font: italic 800 15px Arial, sans-serif; color: var(--m-brass); max-width: min(340px, 88vw); text-align: center; text-shadow: 0 2px 0 rgba(0,0,0,0.5); }
+    /* upright (phone, PC): LOADING and the place at the top, the pint and the funny line at the bottom, only the picture in the middle */
+    #loadscreen .lscard { position: absolute; top: max(14px, 5vh); left: 50%; transform: translateX(-50%); width: max-content; }
+    #loadscreen .lsbar { position: absolute; left: 50%; transform: translateX(-50%); bottom: calc(max(14px, 4vh) + 64px); }
+    #loadscreen .lsh { position: absolute; left: 50%; transform: translateX(-50%); bottom: max(14px, 4vh); width: 88vw; max-width: 340px; }
     /* a phone on its side: the picture on the left, the rest beside it */
     @media (max-height: 540px) and (orientation: landscape) {
       #loadscreen { display: none; flex-direction: row; flex-wrap: wrap; align-content: center; gap: 6px 16px; padding: 8px 16px; }
@@ -441,11 +438,12 @@
       #loadscreen .lsart { order: -1; width: min(52vw, calc((100vh - 24px) * 1.6)); }
       #loadscreen .lsside { display: flex; flex-direction: column; align-items: center; gap: 6px; width: min(40vw, 360px); }
       #loadscreen .lst { font-size: 28px; } #loadscreen .lsp { font-size: 13px; } #loadscreen .lsbar { width: 100%; }
-      #loadscreen .lsh { min-height: 2.4em; font-size: 13px; max-width: 100%; }
+      #loadscreen .lscard, #loadscreen .lsbar, #loadscreen .lsh { position: relative; left: auto; bottom: auto; top: auto; transform: none; width: auto; }
+      #loadscreen .lsh { font-size: 13px; max-width: 100%; }
     }
     #loadscreen .lsside { display: contents; }
     @media (max-height: 540px) and (orientation: landscape) { #loadscreen .lsside { display: flex; } }
-    #loadscreen.no3d .lsart, #loadscreen.no3d .lsbar, #loadscreen.no3d .lssteps, #loadscreen.no3d .lschips { display: none; }
+    #loadscreen.no3d .lsart, #loadscreen.no3d .lsbar { display: none; }
     #go.pressed { transform: scale(0.92); filter: brightness(1.2); transition: transform .12s; }
     #boot { position: fixed; inset: 0; z-index: 50; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 18px; background: radial-gradient(circle at 50% 40%, #2a4ad8, #0b1020 75%); transition: opacity .35s; }
     #boot.done { opacity: 0; pointer-events: none; }
@@ -1212,9 +1210,8 @@
   <div id="bagreveal"></div>
   <div id="loadscreen"><div class="lsbg"></div>
     <div class="lsart"><canvas id="ls-art" width="1" height="1" aria-hidden="true"></canvas><div class="lsron" aria-hidden="true"><canvas id="ls-ron" width="1" height="1"></canvas></div></div>
-    <div class="lsside"><div class="lscard"><div class="lst">LOADING</div><div class="lsp" id="ls-place"></div><div class="lschips" id="ls-chips"></div></div>
+    <div class="lsside"><div class="lscard"><div class="lst">LOADING</div><div class="lsp" id="ls-place"></div></div>
     <div class="lsbar" role="progressbar" aria-label="Loading"><i id="ls-fill"><b></b></i></div>
-    <ol class="lssteps" id="ls-steps"><li data-k="squad">🧍 THE SQUAD</li><li data-k="place">🏠 THE PLACE</li><li data-k="food">🍔 THE FOOD</li><li data-k="go">✨ GO!</li></ol>
     <div class="lsh" id="ls-hint" role="status"></div></div></div>
   <div id="start" class="t-title">
     <div id="rain"></div>
