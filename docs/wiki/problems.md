@@ -9,3 +9,5 @@
 - 2026-12-03: an agent's first commit, made on a stale base, silently reverted live files (Aidan's portrait, its test, wiki lines); caught before pushing. Fix: before pushing, check `git diff --stat FETCH_HEAD` lists only your own files.
 - 2026-12-03: the Gemini key the proxy injects is free tier: every image model returns 429 with limit 0. Image generation needs billing on that Google project.
 - 2026-12-03: an agent working in the main checkout ran a commit that swept in another agent's in-progress file deletions (49ab514 removed bite_home_*.mp3). Briefs must say: work in your own worktree, and 'git add' only your own files (never 'commit -a').
+
+- 2026-12-03: From 2.31.105 the menu saved Aidan O as `aidano`, but squad.js only knows `aidan`, so other players saw a stand-in body (Ronnie head on a capsule). Fixed in 2.31.125: the id is mapped, the stand-in is removed, and joining from outside the menus always goes through WHO ARE YOU?. Rule: a character id the menu saves must exist in squad.js (tests/friends.test.mjs FR_ONLY=pick).
