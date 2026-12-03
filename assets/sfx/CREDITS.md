@@ -16,3 +16,5 @@ garden, car park and restaurant; Lidl and its car park; Lewis's front, back gard
 with ElevenLabs sound effects for this game (text to sound, no samples of anyone else's recordings). The words each was
 made from: `tools/ambience_lines.json`. Mixed down to mono, levels evened out with ffmpeg (about -28 LUFS, quiet rooms
 lower), 64 kbps. Played by `js/ambience.js`.
+
+Home-screen bite: `bite_home_1..4` (assets/sfx, ElevenLabs sound effects, made by tools/sfx.py from tools/sfx_lines.json) is the logo's bite, Ronnie's munches and the caught snacks on the title screen (js/menu.js `chompSfx`).

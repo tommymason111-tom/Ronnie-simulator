@@ -45,6 +45,11 @@ export default async function () {
           const A = 'import("./js/audio.js")';
           const on = await p.evaluate(`${A}.then(A => !!(A.titlePlaying && A.titlePlaying()))`);
           C.ok(on, `${n}: the title tune didn't start after a tap`);
+          // the eating bit (the logo's bite, tapping Ronnie, a caught snack) is a real recorded bite, not the old sawtooth beeps; the swallow is a real gulp
+          await p.evaluate(() => { window.__sfxLog = []; window.__smpLog = []; window.__blipLog.length = 0; window.menuSfx('chomp'); window.menuSfx('gulp'); }); await sleep(1200);
+          const hs = await p.evaluate(() => ({ sfx: window.__sfxLog.slice(), smp: (window.__smpLog || []).slice(), saw: window.__blipLog.filter(x => x[0] === 'sawtooth').length }));
+          C.ok(hs.smp.some(k => /^bite_home_[1-4]$/.test(k)), `${n}: the home screen's bite isn't a recorded bite (${hs.sfx} / ${hs.smp})`);
+          C.ok(hs.smp.some(k => /^gulp_/.test(k)) && !hs.saw, `${n}: the swallow isn't a recorded gulp, or the old beeps still play (${hs.smp}, ${hs.saw} sawtooth)`);
           const pb = await p.evaluate(() => { const q = document.querySelector('.playbtn').getBoundingClientRect(); return [q.left + q.width / 2, q.top + q.height / 2]; });
           await p.touchscreen.tap(pb[0], pb[1]); await sleep(900);
           C.ok(await p.evaluate(() => (window.__sfxLog || []).includes('crunch')), `${n}: PLAY didn't crunch`);
