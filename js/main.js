@@ -566,7 +566,7 @@ function showBanner(top, big) {
     const words = String(text).split(' '); let best = null; for (let i = 1; i < words.length; i++) { const a = words.slice(0, i).join(' '), b = words.slice(i).join(' '); g.font = `900 ${max}px ${FONT}`; const wd = Math.max(g.measureText(a).width, g.measureText(b).width); if (!best || wd < best.wd) best = { wd, l: [a, b] }; }
     if (!best) { let f = comfy; g.font = `900 ${f}px ${FONT}`; while (g.measureText(text).width > room && f > 12) { f -= 2; g.font = `900 ${f}px ${FONT}`; } return { f, l: [text] }; }
     let f = max; g.font = `900 ${f}px ${FONT}`; while (best.l.some(x => g.measureText(x).width > room) && f > floor) { f -= 2; g.font = `900 ${f}px ${FONT}`; } return { f, l: best.l }; };
-  const T = lines(top, 70, 40, 24, w - 60); g.font = `900 ${T.f}px ${FONT}`; g.lineWidth = Math.max(8, T.f * 0.23); g.strokeStyle = '#111'; g.fillStyle = '#a8d08d';
+  const T = lines(top, 70, 40, 24, w - 60); g.font = `900 ${T.f}px ${FONT}`; g.lineWidth = Math.max(8, T.f * 0.23); g.strokeStyle = '#060a22'; g.fillStyle = '#f6e7c8';
   T.l.forEach((x, i) => { const y = T.l.length === 1 ? 90 : 62 + i * T.f * 1.0; g.strokeText(x, w / 2, y); g.fillText(x, w / 2, y); });
   const Bg = lines(big, 130, 72, 30, w - 60); g.font = `900 ${Bg.f}px ${FONT}`; g.lineWidth = Math.max(10, Bg.f * 0.17); g.fillStyle = '#f0b440';
   Bg.l.forEach((x, i) => { const y = Bg.l.length === 1 ? 240 : 240 + (i - 0.5) * Bg.f * 1.05; g.strokeText(x, w / 2, y); g.fillText(x, w / 2, y); });
@@ -891,9 +891,9 @@ const warmUI = (() => {
 #warm-bar { position: fixed; left: max(10px, env(safe-area-inset-left)); top: calc(max(10px, env(safe-area-inset-top)) + 48px); z-index: 21; display: none; flex-direction: column; align-items: flex-start; gap: 5px; pointer-events: none; max-width: min(260px, 66vw); text-align: left; }      /* (a corner, not across the screen) */
 body.flat #warm-bar.on { display: flex; } body.gameover #warm-bar, body.paused #warm-bar { display: none !important; }
 #warm-bar .wl { font: 900 12px Arial, sans-serif; letter-spacing: 1px; color: #f0b440; background: rgba(10,14,40,0.88); border: 2px solid rgba(240,180,64,0.7); border-radius: 12px; padding: 5px 12px; box-shadow: 0 4px 14px rgba(0,0,0,0.45); }
-#warm-bar button { pointer-events: auto; font: 900 15px "Arial Black", Arial, sans-serif; padding: 8px 18px; border-radius: 16px; border: 3px solid #111; background: #a8d08d; color: #111; box-shadow: 0 5px 0 #5a7a44, 0 0 22px rgba(168,208,141,0.55); animation: wbpulse 1s ease-in-out infinite alternate; cursor: pointer; }
+#warm-bar button { pointer-events: auto; font: 900 15px "Arial Black", Arial, sans-serif; padding: 8px 18px; border-radius: 16px; border: 3px solid #111; background: #f0b440; color: #0b1238; box-shadow: 0 5px 0 #8a5a14, 0 0 22px rgba(240,180,64,0.4); animation: wbpulse 1s ease-in-out infinite alternate; cursor: pointer; }
 #warm-bar button:active { transform: translateY(3px); box-shadow: 0 2px 0 #5a7a44; }
-@keyframes wbpulse { to { box-shadow: 0 5px 0 #5a7a44, 0 0 34px rgba(168,208,141,0.9); } }
+@keyframes wbpulse { to { box-shadow: 0 5px 0 #8a5a14, 0 0 34px rgba(240,180,64,0.7); } }
 #warm-bar .ww { font: 800 13px Arial, sans-serif; color: #fff; background: rgba(0,0,0,0.6); border-radius: 12px; padding: 7px 14px; }`;
   document.head.appendChild(st);
   const esc = (t) => String(t == null ? '' : t).replace(/[<>&"]/g, '');

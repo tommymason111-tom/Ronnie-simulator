@@ -51,6 +51,8 @@ function fill(ui, { p, m, mode, art, room }) {
   $('#ui-stamp').innerHTML = 'ADMIT<br>' + stub(I, room);
   $('#ui-who').innerHTML = room ? icon('crowd') : ''; $('#ui-who').title = room ? 'In a room' : '';
   ui.dataset.mode = mode;
+  if (/^runpub/.test(mode)) ui.dataset.noart = '1'; else delete ui.dataset.noart;      // (RUN THE PUB's ticket has no picture: the owner, 2026-12-03)
+  if (ui.dataset.noart) return;
   // the picture: one still frame of the mode's picture (drawn again a couple of times while faces load; never animated)
   const cv = $('#ui-art'), draw = () => { try { if (window.__howto && window.__howto.drawArt && cv.isConnected && ui.dataset.mode === mode) { window.__howto.drawArt(cv, 'mode', art, { t: 1, v: mode, still: true }); cv.dataset.v = (+cv.dataset.v || 0) + 1; } } catch (e) { console.warn('play poster art', e); } };
   draw(); setTimeout(draw, 1200); setTimeout(draw, 4000);
