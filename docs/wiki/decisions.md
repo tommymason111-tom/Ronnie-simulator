@@ -37,3 +37,5 @@
 - 2026-12-03: in-game HUD and buttons (EAT green, THROW yellow, eat meter, pills, banners…) leave the yellow/green style: the game's navy + gold theme, optionally with a muted per-mode accent.
 - 2026-12-03: ambience: use variations of the 22 ElevenLabs options (A and B) per area, very quiet; crossfade smoothly between rooms/areas by position (no jumps), and near an entrance you faintly hear the next area. Raw clips: session scratchpad ambience/raw (prompts.json there) — regenerate from prompts if lost.
 - 2026-12-03: NO EMOJIS anywhere in the game: every icon hand-drawn (one consistent style), on all screens, HUD, VR panels and text.
+- 2026-12-03: game-mode pictures: drop the multi-angle mini-films (2.31.104); back to the original single angle per mode, but more detailed (keep real proportions and motion).
+- 2026-12-03: attack direction arrow on the HUD that follows the camera; top-left eat-meter panel crisp and detailed; menu food rain must not stick at the top; speech bubbles exactly above heads; no huge ceiling showing outside a building.
