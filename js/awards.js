@@ -97,6 +97,17 @@ function band(c, w, T) {
   c.fillStyle = plain ? '#111' : '#fff'; c.fillText(T.title, w / 2, 66);
   c.font = '20px monospace'; c.fillStyle = plain ? '#111' : T.band === 'chalk' ? '#f5d76e' : T.band === 'stripes' ? '#ffe600' : '#ffd400'; c.fillText(T.sub, w / 2, 96);
 }
+// your own numbers for the receipt's YOUR GAME row: the four that say most about how you played (anything you did; the
+// time always, so there's a row even for a quiet game)
+function statTiles() {
+  const s = stats, secs = (performance.now() - (s.t0 || performance.now())) / 1000, out = [];
+  const add = (lab, v, show) => { if (v > 0) out.push([lab, show ?? String(Math.round(v))]); };
+  add('BITES', s.bites); add('BEST COMBO', s.combo >= 2 ? s.combo : 0, 'x' + s.combo); add('KILLS', s.sdKills); add('HITS', s.hits); add('THROWN', s.throws);
+  add('DRINKS', s.drinks); add('SERVED', s.served); add('TIPS', s.tips >= 0.01 ? s.tips : 0, '£' + (s.tips || 0).toFixed(2)); add('GOT HIT', s.ouch); add('POWER-UPS', s.powers);
+  add('WALKED', s.walk >= 1 ? s.walk : 0, Math.round(s.walk || 0) + 'm'); add('EMOTES', s.emotes);
+  const t = Math.round(secs), tile = ['PLAYED', `${Math.floor(t / 60)}:${String(t % 60).padStart(2, '0')}`];
+  return secs >= 5 ? [...out.slice(0, 3), tile] : out.slice(0, 4);
+}
 export function drawReceipt(c, w, h, lines, awards, shown, mode) {
   const T = RC[theme(mode)] || RC.roam, ink = '#161616';
   c.clearRect(0, 0, w, h);
@@ -108,7 +119,9 @@ export function drawReceipt(c, w, h, lines, awards, shown, mode) {
   band(c, w, T);
   const d = new Date(), p2 = (n) => String(n).padStart(2, '0'); c.fillStyle = ink; c.textAlign = 'center'; c.font = '17px monospace'; c.fillText(`TILL 04 · ${p2(d.getHours())}:${p2(d.getMinutes())} · ${d.getDate()}/${d.getMonth() + 1}/${String(d.getFullYear()).slice(2)}`, w / 2, 140);
   // the lines: each label, a dotted leader, its figure; a heading on its own with a bar of the mode's colour
-  const AW = 66, linesH = lines.reduce((a, [, v]) => a + (v === '' ? 44 : 34), 0), room = h - 112 - 40 - 150 - linesH;
+  // YOUR GAME: a row of tiles with your own numbers from the awards' counters (bites, best combo, throws...), under the lines
+  const tiles = statTiles(), TH = tiles.length ? 84 : 0;
+  const AW = 66, linesH = lines.reduce((a, [, v]) => a + (v === '' ? 44 : 34), 0), room = h - 112 - 40 - 150 - linesH - TH;
   const aw = awards.slice(0, Math.max(1, Math.min(awards.length, Math.floor(room / AW)))), awTop = h - 112 - 40 - aw.length * AW;
   let y = 172; c.textAlign = 'left'; c.textBaseline = 'alphabetic';
   for (const [k0, v] of lines) { if (y > awTop - 8) break; const k = unEmoji(k0);
@@ -117,6 +130,13 @@ export function drawReceipt(c, w, h, lines, awards, shown, mode) {
     c.font = 'bold 21px monospace'; c.fillStyle = ink; c.textAlign = 'right'; c.fillText(vs, w - 24, y); c.textAlign = 'left';
     c.fillStyle = 'rgba(0,0,0,0.35)'; for (let x = 24 + kw + 8; x < w - 24 - vw - 8; x += 7) c.fillRect(x, y - 5, 2, 2);
     y += 34; }
+  if (tiles.length && y + TH - 14 <= awTop) { const n = tiles.length, gap = 8, tw = (w - 48 - gap * (n - 1)) / n, ty = y - 14;
+    c.fillStyle = T.acc; c.fillRect(24, ty, 5, 18); c.textAlign = 'left'; c.font = 'bold 16px monospace'; c.fillText('YOUR GAME', 36, ty + 15);
+    tiles.forEach(([lab, val], i) => { const x = 24 + i * (tw + gap), y1 = ty + 24; c.strokeStyle = T.acc; c.lineWidth = 2; rrect(c, x, y1, tw, 50, 8); c.stroke();
+      c.fillStyle = T.acc; c.globalAlpha = 0.08; rrect(c, x, y1, tw, 50, 8); c.fill(); c.globalAlpha = 1; c.textAlign = 'center';
+      let f = 26; c.font = `900 ${f}px ${FONT}`; while (c.measureText(val).width > tw - 10 && f > 12) { f -= 2; c.font = `900 ${f}px ${FONT}`; } c.fillStyle = ink; c.fillText(val, x + tw / 2, y1 + 28);
+      f = 12; c.font = `bold ${f}px monospace`; while (c.measureText(lab).width > tw - 8 && f > 8) { f--; c.font = `bold ${f}px monospace`; } c.fillStyle = '#555'; c.fillText(lab, x + tw / 2, y1 + 44); });
+    c.textAlign = 'left'; y += TH; }
   // AWARDS: each one a stamped box with a rosette, landing one after another (modes.js's stampAwards)
   const awY = Math.min(awTop, y + 4); c.textAlign = 'center'; c.font = `900 26px ${FONT}`; const hw = c.measureText('AWARDS').width; c.fillStyle = ink; c.fillText('AWARDS', w / 2, awY + 26);
   for (const sx of [-1, 1]) { const x = w / 2 + sx * (hw / 2 + 22); c.fillStyle = T.acc; c.beginPath(); for (let i = 0; i < 10; i++) { const a = -Math.PI / 2 + i * Math.PI / 5, rr = i % 2 ? 5 : 12; c.lineTo(x + Math.cos(a) * rr, awY + 17 + Math.sin(a) * rr); } c.fill(); c.fillRect(sx < 0 ? x - 78 : x + 18, awY + 16, 60, 2); }

@@ -206,10 +206,10 @@ export class Character {
     roundRect(g, 16, 16, w - 40, h - 130, 60); g.stroke();
     g.beginPath(); g.moveTo(w / 2 - 50, h - 112); g.lineTo(w / 2 - 30, h - 20); g.lineTo(w / 2 + 30, h - 112); g.stroke();
     g.fillStyle = '#ffffff'; g.fillRect(w / 2 - 44, h - 125, 70, 14);
-    g.font = '900 34px Arial'; g.fillStyle = this.color; g.textAlign = 'left'; g.fillText(this.name.toUpperCase(), 60, 66);
+    g.font = '900 38px Arial'; g.fillStyle = this.color; g.textAlign = 'left'; g.fillText(this.name.toUpperCase(), 56, 64);      // (the line itself as big as it'll go: short lines up to 92px, long ones wrapped to fill the bubble)
     const lp = lineParts(text);
-    if (!lp.has) fitText(g, text, 56, 84, w - 120, h - 230, 64, { color: '#111' });
-    else { fitText(g, lp.say || '…', 56, 84, w - 120, (h - 230) * 0.6, 60, { color: '#111' });      // (what they say, then what the narrator says they did, in italics)
+    if (!lp.has) fitText(g, text, 44, 78, w - 104, h - 212, 92, { color: '#111', lineGap: 1.06 });
+    else { fitText(g, lp.say || '…', 44, 80, w - 104, (h - 230) * 0.6, 80, { color: '#111', lineGap: 1.06 });      // (what they say, then what the narrator says they did, in italics)
       let f = 40, lines; const wrapI = (t) => { const out = []; let cur = ''; for (const wd of t.split(' ')) { const n = cur ? cur + ' ' + wd : wd; if (g.measureText(n).width > w - 120 && cur) { out.push(cur); cur = wd; } else cur = n; } if (cur) out.push(cur); return out; };
       do { g.font = `italic 700 ${f}px Arial`; lines = wrapI(lp.dir); f -= 2; } while (lines.length * (f + 6) > (h - 230) * 0.4 && f > 16);
       g.fillStyle = '#555'; g.textAlign = 'center'; g.textBaseline = 'middle'; lines.forEach((l, i) => g.fillText(l, w / 2 - 4, 84 + (h - 230) * 0.6 + (i + 0.5) * (f + 6))); }
@@ -308,13 +308,18 @@ export class Character {
   // softens), arms hanging and swaying with it, and every so often a little fidget of their own.
   setIdlePose(t) {
     const r = this.rag, ph = this.idPhase ?? (this.idPhase = ((this.id || 'x').charCodeAt(0) * 0.37) % 6.28);
-    const br = Math.sin(t * 1.55 + ph), breathe = br * 0.026, sway = Math.sin(t * 0.7 + ph) * 0.025 + br * 0.012;      // (each breath lifts the chest and eases the arms out a touch)
-    const w = Math.sin(t * 0.33 + ph) , shift = Math.sign(w) * Math.min(1, Math.abs(w) * 2.2);     // which leg the weight's on (-1..1), held, then swapped
+    // (everyone breathes at their own pace, a heavy body slower and deeper: in quicker than out, a held beat at the top.
+    // The weight swap comes at uneven times, two slow waves added, so a room of people isn't rocking in step)
+    const hv = this.gait ? this.gait.heavy : 0, rate = (1.35 + (ph % 1) * 0.4) * (1 - 0.18 * hv), bp = t * rate + ph;
+    const br = Math.sin(bp + 0.35 * Math.sin(bp)), breathe = br * (0.034 + 0.02 * hv), sway = Math.sin(t * 0.7 + ph) * 0.03 + br * 0.016;      // (each breath lifts the chest and eases the arms out a touch)
+    const w = Math.sin(t * 0.33 + ph) + 0.45 * Math.sin(t * 0.71 + ph * 2.3), shift = Math.sign(w) * Math.min(1, Math.abs(w) * 2.2);     // which leg the weight's on (-1..1), held, then swapped
     // (relaxed: hanging just clear of the hips, round a belly on a heavy body (gait.js heavy), elbows a touch bent forward)
-    const out = 0.12 + 0.42 * (this.gait ? this.gait.heavy : 0);
-    r.aim('uArmL', out + shift * 0.02, -1, 0.04 + sway); r.aim('lArmL', out * 0.6, -1, 0.26 + sway * 0.6);
-    r.aim('uArmR', -out + shift * 0.02, -1, 0.04 - sway); r.aim('lArmR', -out * 0.6, -1, 0.26 - sway * 0.6);
-    _q.setFromAxisAngle(_v.set(0, 0, 1), shift * 0.035); r.pose.chest.setFromAxisAngle(_v.set(1, 0, 0), breathe).premultiply(_q);
+    const out = 0.12 + 0.42 * hv + br * 0.02;
+    r.aim('uArmL', out + shift * 0.03, -1, 0.04 + sway); r.aim('lArmL', out * 0.6, -1, 0.26 + sway * 0.6);
+    r.aim('uArmR', -out + shift * 0.03, -1, 0.04 - sway); r.aim('lArmR', -out * 0.6, -1, 0.26 - sway * 0.6);
+    // the chest: the breath, a lean over the leg the weight's on, and a slow easy turn of the shoulders
+    _q.setFromAxisAngle(_v.set(0, 0, 1), shift * 0.05); r.pose.chest.setFromAxisAngle(_v.set(1, 0, 0), breathe).premultiply(_q);
+    r.pose.chest.premultiply(_q.setFromAxisAngle(_v.set(0, 1, 0), Math.sin(t * 0.41 + ph * 1.7) * 0.045));
     // the legs and hips (gait.js): feet planted where they stand, the hip dropping on the relaxed side and the weight over
     // the other foot; still moving (slowing to a stop, being shoved, turning round) they step, and the arms and trunk ease
     // out of the walk

@@ -344,6 +344,7 @@ export class BossFight {
     if (this.c) {
       if (this.host) this.think(dt); else this.follow(dt);
       this.animate(dt);
+      this.keepOut();
     }
     this.updateHazards(dt);
     this.updateProjs(dt);
@@ -372,6 +373,16 @@ export class BossFight {
     if (want !== this.musicPh) { this.musicPh = want; bossMusic(!!want, want); }
   }
 
+  // you can't walk into the boss: walking (or being shoved) up against a giant put the camera inside its body. Your head
+  // is kept just outside its trunk, sliding round it, not stopped dead (a charge through you still knocks you down)
+  keepOut() {
+    const P = this.g.player; if (!P || !P.rig || this.dropY > 0.5) return;
+    const R = 0.21 * this.S + 0.24 + 0.1 * Math.max(0, (P.scale || 1) - 1), dx = P.head.x - this.x, dz = P.head.z - this.z, d = Math.hypot(dx, dz);
+    if (d >= R) return; const k = d > 1e-3 ? (R - d) / d : 0, ex = d > 1e-3 ? dx * k : -Math.sin(this.yaw || 0) * R, ez = d > 1e-3 ? dz * k : -Math.cos(this.yaw || 0) * R;
+    // (and a little round it, so walking straight at it (after food at its feet, say) slides you past, not stuck)
+    const tx = -ez * 0.6, tz = ex * 0.6;
+    P.rig.position.x += ex + tx; P.rig.position.z += ez + tz; P.head.x += ex + tx; P.head.z += ez + tz;
+  }
   // ---------------------------------------------------------------- the boss's brain (host)
   setSt(st, act = null) { this.st = st; this.stT = 0; this.act = act; this.did = {}; }
   targets() {

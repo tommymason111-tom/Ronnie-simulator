@@ -699,6 +699,20 @@ export class Player {
     this.wrist = new THREE.Mesh(new THREE.PlaneGeometry(0.1, 0.075), mat);
     this.wrist.renderOrder = 5;
     this.wristParent = null;
+    // in a headset the box sits inset in a watch-like housing on the wrist (a dark bezel with a lit rim and strap ends),
+    // not a sticker floating over the arm. Its own child, so it kicks and wobbles with the box; hidden on a screen
+    const cv = document.createElement('canvas'); cv.width = 600; cv.height = 560; const g = cv.getContext('2d');
+    g.fillStyle = '#0d0e12'; roundRect(g, 150, 0, 300, 560, 30); g.fill();      // (the strap, top and bottom)
+    g.strokeStyle = 'rgba(255,255,255,0.08)'; g.lineWidth = 3; for (const y of [20, 40, 520, 540]) { g.beginPath(); g.moveTo(170, y); g.lineTo(430, y); g.stroke(); }
+    const gr = g.createLinearGradient(0, 52, 0, 508); gr.addColorStop(0, '#2a2e38'); gr.addColorStop(0.5, '#15171d'); gr.addColorStop(1, '#0b0c10');
+    g.fillStyle = gr; roundRect(g, 4, 52, 592, 456, 54); g.fill();
+    g.strokeStyle = '#8a93a6'; g.lineWidth = 6; roundRect(g, 7, 55, 586, 450, 51); g.stroke();
+    g.strokeStyle = 'rgba(0,0,0,0.85)'; g.lineWidth = 8; roundRect(g, 22, 70, 556, 419, 40); g.stroke();
+    g.fillStyle = 'rgba(6,8,12,0.92)'; roundRect(g, 26, 74, 548, 411, 38); g.fill();
+    g.fillStyle = '#ffd400'; g.beginPath(); g.arc(300, 62, 4, 0, Math.PI * 2); g.fill();
+    const tex = new THREE.CanvasTexture(cv); tex.colorSpace = THREE.SRGBColorSpace;
+    this.wristBezel = new THREE.Mesh(new THREE.PlaneGeometry(0.1 * 600 / 548, 0.1 * 560 / 548), new THREE.MeshBasicMaterial({ map: tex, transparent: true, toneMapped: false }));
+    this.wristBezel.position.set(0, 0, -0.002); this.wristBezel.renderOrder = 4; this.wristBezel.visible = false; this.wrist.add(this.wristBezel);
   }
 
   drawWrist(state) {
@@ -741,7 +755,7 @@ export class Player {
     }
     // a combo: a badge on the bar's top right, its timer draining round the bottom
     if (state.combo) { const c = state.combo, cw = 150, cx = w - 30 - cw, cy = by - 54;
-      g.fillStyle = c.col; roundRect(g, cx, cy, cw, 44, 22); g.fill(); g.fillStyle = '#111'; g.font = `900 30px ${FONT}`; g.textAlign = 'center'; g.fillText(`x${c.n} COMBO`, cx + cw / 2, cy + 23);
+      g.fillStyle = c.col; roundRect(g, cx, cy, cw, 44, 22); g.fill(); g.fillStyle = '#111'; let cf = 30; do { g.font = `900 ${cf}px ${FONT}`; cf -= 2; } while (g.measureText(`x${c.n} COMBO`).width > cw - 22 && cf > 14); g.textAlign = 'center'; g.fillText(`x${c.n} COMBO`, cx + cw / 2, cy + 23);      // (fitted: x10 ran off both ends)
       g.fillStyle = 'rgba(0,0,0,0.35)'; roundRect(g, cx + 10, cy + 38, cw - 20, 5, 3); g.fill(); g.fillStyle = '#fff'; roundRect(g, cx + 10, cy + 38, (cw - 20) * Math.max(0, Math.min(1, c.left)), 5, 3); g.fill(); g.textAlign = 'left'; }
     g.fillStyle = '#ffffff'; g.font = `900 42px ${FONT}`; g.textAlign = 'center';
     g.fillText(state.max ? `${Math.round(state.chonk)} — MAXED OUT` : `${Math.round(state.chonk)} / ${state.next}`, w / 2, by + bh / 2 + 2);
@@ -846,7 +860,7 @@ export class Player {
     if (parent === this.wristParent) return;
     this.wristParent = parent;
     if (!parent) { this.wrist.removeFromParent(); return; }
-    parent.add(this.wrist);
+    parent.add(this.wrist); if (this.wristBezel) this.wristBezel.visible = mode !== 'flat';
     this.wrist.scale.setScalar(1); this.wristBase = mode === 'flat' ? this.wristBase || 1 : 1;
     if (mode === 'flat') {          // flat-screen preview: bottom-left of the view
       this.wrist.rotation.set(0, 0, 0); this.wristRotZ = 0;

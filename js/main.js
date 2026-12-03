@@ -2278,11 +2278,13 @@ function meshBox(m) { const b = new THREE.Box3().setFromObject(m, true); if (b.i
   for (const X of [b.min.x, b.max.x]) for (const Y of [b.min.y, b.max.y]) for (const Z of [b.min.z, b.max.z]) { _nv.set(X, Y, Z).project(camera); if (_nv.z > 1) return null; const x = (_nv.x + 1) / 2 * W, y = (1 - _nv.y) / 2 * H; x0 = Math.min(x0, x); x1 = Math.max(x1, x); y0 = Math.min(y0, y); y1 = Math.max(y1, y); }
   return { x0, y0, x1, y1 }; }
 const noteHit = (a, b, m = 4) => a.x0 < b.x1 + m && a.x1 > b.x0 - m && a.y0 < b.y1 + m && a.y1 > b.y0 - m;
-const NOTE_DOM = ['nextAttack', 'hint', 'imp-alert', 'ph-top', 'ph-pop', 'pu', 'pu-hud', 'warm-bar', 'boss-hud', 'rp-jobpop', 'rp-note', 'rp-orders', 'rp-events', 'imp-tasks', 'ph-feed', 'mp-chip', 'chat-log'];
+const NOTE_DOM = ['eo-clock', 'eo-side', 'nextAttack', 'hint', 'imp-alert', 'ph-top', 'ph-pop', 'pu', 'pu-hud', 'warm-bar', 'boss-hud', 'rp-jobpop', 'rp-note', 'rp-orders', 'rp-events', 'imp-tasks', 'ph-feed', 'mp-chip', 'chat-log'];
 function arbitrateNotes() {
   if (!player.flatMode || renderer.xr.isPresenting) { for (const c of cast) if (c.bubble) { c.bubble.userData.shrink = 1; if (c.bubble.material.opacity === 0) c.bubble.material.opacity = 1; } return; }
   camera.updateMatrixWorld(); camera.getWorldPosition(_ncp);
   const placed = [], card = attackFx.card && attackFx.card.visible && attackFx.card.parent && attackFx.card.parent.visible;
+  // (an upright phone: the card sits in the top band now, so the small map in the corner makes way while it's up)
+  { const mm = document.getElementById('mm-mini'), off = !!card && innerHeight > innerWidth; if (mm && (mm.style.opacity === '0') !== off) { mm.style.opacity = off ? '0' : ''; mm.style.pointerEvents = off ? 'none' : ''; } }
   if (card) { if (banner.visible) { banner.visible = false; bannerT = 0; } const h = document.getElementById('hint'); if (h && h.classList.contains('on')) h.classList.remove('on');
     const r = meshBox(attackFx.card); if (r) placed.push(r); }
   if (banner.visible) { const r = noteBox(banner, banner.scale.x, banner.scale.y); if (r) placed.push(r); }
@@ -2290,8 +2292,14 @@ function arbitrateNotes() {
   for (const id of NOTE_DOM) { const e = document.getElementById(id); if (!e || !e.offsetParent) continue; const c = getComputedStyle(e); if (c.visibility === 'hidden' || +c.opacity < 0.2) continue; const r = e.getBoundingClientRect(); if (r.width > 2 && r.height > 2) placed.push({ x0: r.left, y0: r.top, x1: r.right, y1: r.bottom }); }
   // the floating words, oldest first: slide up clear of everything placed; no room (or off the top), they go quickly
   for (const w of words.live) { if (w.t / w.life > 0.85) continue; let r = noteBox(w.s, w.s.scale.x * 0.92, w.s.scale.y * 0.8); if (!r) continue;
-    for (let k = 0; k < 5; k++) { let up = 0; for (const q of placed) if (noteHit(r, q)) up = Math.max(up, r.y1 - q.y0 + 6); if (!up) break; w.s.position.y += up / r.ppm; r = noteBox(w.s, w.s.scale.x * 0.92, w.s.scale.y * 0.8); if (!r) break; }
-    if (!r || r.y0 < 0 || placed.some(q => noteHit(r, q))) { w.s.visible = false; w.life = w.t; continue; }      // (no room for it: gone at once, not fading on top of something)
+    // (an upright phone: never in the middle of the screen either (the owner's rule): DOG DOWN! sat 44% down)
+    const ws = innerHeight > innerWidth ? [...placed, { x0: innerWidth * 0.3, x1: innerWidth * 0.7, y0: innerHeight * 0.3, y1: innerHeight * 0.7 }] : placed;
+    const y0w = w.s.position.y, nb = () => noteBox(w.s, w.s.scale.x * 0.92, w.s.scale.y * 0.8), bad = (r) => !r || r.y0 < 0 || r.y1 > innerHeight || ws.some(q => noteHit(r, q));
+    for (let k = 0; k < 6; k++) { let up = 0; for (const q of ws) if (noteHit(r, q)) up = Math.max(up, r.y1 - q.y0 + 6); if (!up) break; w.s.position.y += up / r.ppm; r = nb(); if (!r) break; }
+    // (no room above (the top's busy: the eat-off's clock and counters, where CHOMP! landed behind the clock): just
+    // under what's in the way instead, if that's clear)
+    if (bad(r)) { w.s.position.y = y0w; r = nb(); for (let k = 0; r && k < 4; k++) { let dn = 0; for (const q of placed) if (noteHit(r, q)) dn = Math.max(dn, q.y1 - r.y0 + 6); if (!dn) break; w.s.position.y -= dn / r.ppm; r = nb(); } }
+    if (bad(r)) { w.s.visible = false; w.life = w.t; continue; }      // (no room for it: gone at once, not fading on top of something)
     placed.push(r); }
   // the speech bubbles, nearest first: up over what's in the way; still in the way, they wait out of sight this frame
   const bub = cast.filter(c => c.bubble && c.bubble.visible).sort((a, b) => _ncp.distanceToSquared(a.bubble.position) - _ncp.distanceToSquared(b.bubble.position));
