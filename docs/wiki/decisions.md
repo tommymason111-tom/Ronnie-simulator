@@ -25,3 +25,5 @@
 - 2026-12-03: no bomb on any map's loading screen (the Oysterfleet's S&D loading scene had one at 2.31.97); the in-game S&D bomb stays.
 - 2026-12-03: MEET THE SQUAD looked bland with the 2.31.96 deep tints: make each card's colour clearly its own (still not neon/bright).
 - 2026-12-03: Tommy goes back to his previous model (before the latest scan), with much better eyes that are part of the model (no separate eye parts), and no blinking.
+- 2026-12-03: map step: the next/previous map peeks in behind, slightly see-through, before swiping. Menu click sounds vary (random variant + pitch).
+- 2026-12-03: place pictures (picker + loading scene) in realistic proportions (Oysterfleet's moving cars were too big). Lewis's: Lewis and Ian outside, Ian's banged-up car with fishing gear, Lewis's BMW, a poodle and a small black dog. Lidl: Aidan O and Ollie outside in uniform. La Grande Portion: Ronnie and Chloe walking in.
