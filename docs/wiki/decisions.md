@@ -42,3 +42,4 @@
 - 2026-12-03: owner sent photos of Ronnie and Chloe (never committed) for detailed 2D and 3D likenesses for the menus: 5 variations of each, shown before anything goes in the game. Owner OK'd sending the photos to Google Gemini (connected service) for this.
 - 2026-12-03: owner happy with the ambience at 2.31.106 (js/ambience.js LEVEL 0.022, zone crossfades).
 - 2026-12-03: Gemini image models are blocked on the connected key (free tier, limit 0). Owner chose to have Ronnie and Chloe drawn locally instead (SVG/canvas 2D + three.js busts), 5 of each, shown before use.
+- 2026-12-03: owner picked the 'bold comic ink' 2D style for Ronnie and Chloe; wants full-body turnarounds (front/3-4/side/back, left and right) and walk cycles for menu animations, tested walking into La Grande Portion (preview first, not in game yet). Sources in the session scratchpad likeness/ (not kept across sessions).
