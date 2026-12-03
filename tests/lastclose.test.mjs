@@ -13,15 +13,23 @@ export default async function () {
     await p.goto('http://game.local/index.html'); await sleep(3500);
     const r = await p.evaluate(() => { const el = document.getElementById('last-close'); if (!el) return null; const d = el.querySelector('.lc-dot').getBoundingClientRect(), more = el.querySelector('.lc-more');
       const t = document.querySelector('#logo .l2'), tr = t ? t.getBoundingClientRect() : null;
-      return { text: el.textContent, html: el.innerHTML, dot: el.querySelector('.lc-n').textContent, warn: /\uE05A/.test(el.querySelector('.lc-dot').textContent), folded: more.hidden, on: d.width > 0 && d.top >= 0 && d.right <= innerWidth, corner: d.width <= 40 && d.right > innerWidth - 30 && d.top < 140, clearTitle: !tr || d.left >= tr.right - 2 || d.top >= tr.bottom || d.bottom <= tr.top }; });
+      return { text: el.textContent, html: el.innerHTML, dot: el.querySelector('.lc-n').textContent, warn: /\uE05A/.test(el.querySelector('.lc-dot').textContent), folded: more.hidden, on: d.width > 0 && d.top >= 0 && d.right <= innerWidth, corner: d.width <= 40 && d.top < 80, clearTitle: !tr || d.left >= tr.right - 2 || d.top >= tr.bottom || d.bottom <= tr.top }; });
     C.ok(r && r.dot === '2' && r.warn && r.folded, `the note isn't a small folded circle counting the problems: ${JSON.stringify(r)}`);
-    C.ok(r && r.on && r.corner, `the circle isn't in the top right: ${JSON.stringify(r)}`);
+    C.ok(r && r.on && r.corner, `the circle isn't in the corner row: ${JSON.stringify(r)}`);
+    // it sat right on FRIENDS (2.31.121-125): never on any corner button, never in the middle, the details neither
+    const hit = (sel) => p.evaluate((sel) => { const a = document.querySelector('#last-close .lc-dot').getBoundingClientRect(), out = [];
+      for (const e of document.querySelectorAll(sel)) { if (!e.checkVisibility()) continue; const b = e.getBoundingClientRect(); if (Math.min(a.right, b.right) - Math.max(a.left, b.left) > 1 && Math.min(a.bottom, b.bottom) - Math.max(a.top, b.top) > 1) out.push(e.id); }
+      const W = innerWidth, H = innerHeight; if (a.right > W * 0.3 && a.left < W * 0.7 && a.bottom > H * 0.3 && a.top < H * 0.7) out.push('the middle');
+      return { out, fr: !!document.getElementById('fr-open') }; }, sel);
+    const h1 = await hit('#cog, #lb-open, #fr-open, #fr-bell, #rejoin-btn'); C.ok(h1.fr && !h1.out.length, 'the circle covers: ' + JSON.stringify(h1));
     C.ok(r && r.clearTitle, `the circle covers the title: ${JSON.stringify(r)}`);
     C.ok(r && /PHONE CLOSED THE GAME/.test(r.text) && /new game: snd/.test(r.text) && /4 fake players/.test(r.text) && /900MB/.test(r.text), `the details don't say the phone closed the game: ${JSON.stringify(r)}`);
     C.ok(r && /LAST ERROR/.test(r.text) && /boom/.test(r.text) && !/<b>x/.test(r.html), `the last error isn't shown (or isn't cleaned): ${JSON.stringify(r)}`);
     await p.evaluate(() => document.querySelector('#last-close .lc-dot').click());
     const open = await p.evaluate(() => { const m = document.querySelector('#last-close .lc-more'), rc = m.getBoundingClientRect(); return !m.hidden && rc.width > 0 && rc.right <= innerWidth && rc.left >= 0 && parseFloat(getComputedStyle(m).fontSize) >= 10; });
     C.ok(open, 'tapping the circle doesn\'t open readable details on screen');
+    const mid = await p.evaluate(() => { const a = document.querySelector('#last-close .lc-more').getBoundingClientRect(), W = innerWidth, H = innerHeight; return a.right > W * 0.3 && a.left < W * 0.7 && a.bottom > H * 0.3 && a.top < H * 0.7; });
+    C.ok(!mid, 'the details cover the middle of the screen');
     await p.evaluate(() => document.querySelector('#last-close .lc-x').click());
     C.ok(await p.evaluate(() => document.querySelector('#last-close .lc-more').hidden && !!document.getElementById('last-close')), '\uE04C doesn\'t fold the details back into the circle');
     await p.evaluate(() => { document.querySelector('#last-close .lc-dot').click(); document.querySelector('#last-close .lc-clear').click(); });
