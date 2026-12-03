@@ -26,6 +26,18 @@ const FOOD_SCALE = 2.0, TRAY_SCALE = 1.55;                                      
 const FOODS = ['burger', 'pizza', 'doughnut', 'hotdog', 'chicken', 'kebab', 'cookie', 'icecream', 'fries', 'sausageroll', 'taco', 'can'];
 const smooth = (a, b, x) => { const t = Math.max(0, Math.min(1, (x - a) / (b - a))); return t * t * (3 - 2 * t); };
 
+// ANGER, in the geometry (the scan has no blendshapes or face bones, only the head and the jaw): around each landmark (found by
+// picking points on the head: brows (+-.088, .676), eyes (+-.088, .640), mouth corners (+-.066, .459)) the vertices are pushed a
+// little, smoothly, so the painted brows, lids and lips move with them. uFace: x brows, y frown, z eyes. Nothing changes at 0.
+const ANGRY_GLSL = `{
+  float ax = abs(transformed.x), sx = transformed.x < 0.0 ? -1.0 : 1.0, fr = smoothstep(0.17, 0.27, transformed.z); vec2 P = vec2(ax, transformed.y); float ex = transformed.x < 0.0 ? 0.093 : 0.082, bx = transformed.x < 0.0 ? 0.096 : 0.092;
+  vec2 b = (P - vec2(bx, 0.676)) / vec2(0.056, 0.026); float brow = exp(-dot(b, b)), inner = smoothstep(0.13, 0.04, ax);
+  transformed.y -= brow * (0.012 + 0.024 * inner) * uFace.x * fr; transformed.x -= sx * brow * 0.016 * uFace.x * fr; transformed.z += brow * 0.004 * uFace.x * fr;
+  vec2 u = (P - vec2(ex, 0.652)) / vec2(0.036, 0.015), l = (P - vec2(ex, 0.627)) / vec2(0.034, 0.008);
+  transformed.y -= exp(-dot(u, u)) * 0.0075 * uFace.z * fr; transformed.y += exp(-dot(l, l)) * 0.004 * uFace.z * fr;
+  vec2 c = (P - vec2(0.066, 0.459)) / vec2(0.034, 0.022); float cor = exp(-dot(c, c));
+  transformed.y -= cor * 0.022 * uFace.y * fr; transformed.z -= cor * 0.008 * uFace.y * fr; transformed.x += sx * cor * 0.003 * uFace.y * fr;
+}`;
 export async function startHero(holder, { onTap, onEat, sfx } = {}) {
   const W = () => holder.clientWidth || 300, H = () => holder.clientHeight || 300;
   const renderer = new THREE.WebGLRenderer({ antialias: true, alpha: true, powerPreference: 'low-power' });
@@ -52,8 +64,11 @@ export async function startHero(holder, { onTap, onEat, sfx } = {}) {
   // only his body fades out, right at the bottom of the shirt (the food never fades)
   mat.transparent = true;
   const fadeU = { value: new THREE.Vector2(-1, -0.9) };
+  const faceU = { value: new THREE.Vector3(0, 0, 0) };      // his temper on his face: x brows (lowered, drawn in), y mouth corners (a frown), z eyes (lids narrowed)
   mat.onBeforeCompile = (sh) => {
-    sh.vertexShader = sh.vertexShader.replace('#include <common>', '#include <common>\nvarying float vBodyY;').replace('#include <skinning_vertex>', '#include <skinning_vertex>\nvBodyY = transformed.y;');
+    sh.vertexShader = sh.vertexShader.replace('#include <common>', '#include <common>\nvarying float vBodyY;').replace('#include <skinning_vertex>', '#include <skinning_vertex>\nvBodyY = transformed.y;\n' + ANGRY_GLSL);
+    sh.vertexShader = sh.vertexShader.replace('varying float vBodyY;', 'varying float vBodyY;\nuniform vec3 uFace;');
+    sh.uniforms.uFace = faceU;
     sh.uniforms.uFade = fadeU;
     sh.fragmentShader = sh.fragmentShader.replace('#include <common>', '#include <common>\nvarying float vBodyY;\nuniform vec2 uFade;').replace('#include <dithering_fragment>', '#include <dithering_fragment>\ngl_FragColor.a *= smoothstep(uFade.x, uFade.y, vBodyY);');
   };
@@ -92,14 +107,9 @@ export async function startHero(holder, { onTap, onEat, sfx } = {}) {
   const SPOTS = [new THREE.Vector3(-0.31, 0.27, 0.32), new THREE.Vector3(0.31, 0.29, 0.32), new THREE.Vector3(0.34, 0.74, 0.2)];
   let fi = Math.floor(Math.random() * FOODS.length);
   const nextType = () => FOODS[fi++ % FOODS.length];
-  // the same bold ink outline as the game's drawn icons (icons.js INK): an inflated back-face copy of every mesh
-  const inkMat = new THREE.MeshBasicMaterial({ color: 0x1b1433, side: THREE.BackSide });
-  inkMat.onBeforeCompile = (sh) => { sh.vertexShader = sh.vertexShader.replace('#include <begin_vertex>', '#include <begin_vertex>\ntransformed += normalize(normal) * 0.0035;'); };
-  const inkOutline = (o) => { const meshes = []; o.traverse(m => { if (m.isMesh && m.geometry && m.geometry.attributes.normal && !m.isSkinnedMesh) meshes.push(m); });
-    for (const m of meshes) { const h = new THREE.Mesh(m.geometry, inkMat); h.name = 'ink'; h.raycast = () => {}; h.position.copy(m.position); h.quaternion.copy(m.quaternion); h.scale.copy(m.scale); (m.parent || o).add(h); } };
   const makeFood = (type) => { const it = new Item(type); const o = it.obj;
     if (it.halo) o.remove(it.halo); for (const h of it.outline || []) h.visible = false; if (o.children[0]) o.children[0].scale.setScalar(1);   // (no in-game glow or extra size on the title screen)
-    inkOutline(o); o.scale.setScalar(TRAY_SCALE); o.userData.type = type; o.userData.bites = type === 'can' ? 1 : 3; world.add(o); return o; };
+    o.scale.setScalar(TRAY_SCALE); o.userData.type = type; o.userData.bites = type === 'can' ? 1 : 3; world.add(o); return o; };
   const tray = SPOTS.map((p, i) => { const o = makeFood(nextType()); o.position.copy(p); o.userData.home = p; o.userData.pop = 1; return o; });
 
   // ---- animation state ----
@@ -498,7 +508,7 @@ export async function startHero(holder, { onTap, onEat, sfx } = {}) {
       if (rb.ray.intersectPlane(new THREE.Plane(new THREE.Vector3(0, 0, 1), -0.1), hb)) fadeU.value.set(hb.y + 0.004, hb.y + 0.055);
     }
     // (he never eats by himself: food only goes in when the player feeds him, by dragging it or flicking it onto his mouth)
-    if (!eating && !dragging && talkT <= 0) jawTarget = 0;
+    if (!eating && !dragging && talkT <= 0 && spitT <= 0) jawTarget = moodK > 2.4 ? 0.03 : 0;      // (top stage: gritted teeth)
     if (inVR) vrFrame(dt);
     if (lsPanel && (lsT += dt) > 0.066) { lsT = 0; const c = document.getElementById('ls-art'); if (c && c.width > 10) { window.LoadArt._frame(); lsTex.needsUpdate = true; } else lsPanel.visible = false; }
     if (bubble.userData.t > 0) { bubble.userData.t -= dt; bubble.visible = inVR && bubble.userData.t > 0; if (bubble.visible) { const cp = renderer.xr.getCamera(); bubble.lookAt(v1.setFromMatrixPosition(cp.matrixWorld)); } }
@@ -506,7 +516,8 @@ export async function startHero(holder, { onTap, onEat, sfx } = {}) {
     updateEat(dt);
     // MOOD: the more annoyed he is, the redder he goes and the more he shakes with rage; hangry is a sickly green-yellow and a growl
     moodK += (moodT - moodK) * Math.min(1, dt * 3);
-    { const m = Math.min(3, Math.max(0, moodK)) / 3; mat.color.setRGB(1, 1 - 0.62 * m - 0.12 * hangry, 1 - 0.8 * m - 0.28 * hangry); }
+    { const m = Math.min(3, Math.max(0, moodK)) / 3, k = (v) => Math.min(1, Math.max(0, v)); mat.color.setRGB(1, 1 - 0.14 * m - 0.1 * hangry, 1 - 0.22 * m - 0.22 * hangry);
+      faceU.value.set(k(moodK / 2.2), k((moodK - 1.2) / 1.8), k((moodK - 0.7) / 2.3)); }
     if (moodK > 1.5) { const a = (moodK - 1.5) * 0.012; bust.rotation.z = Math.sin(t * 45) * a; bust.position.x = Math.sin(t * 61) * a * 0.8; } else { bust.rotation.z *= 0.8; bust.position.x *= 0.8; }
     if (spitT > 0) { spitT -= dt; jawTarget = 0.3; nod = -0.04; if (spitT <= 0) { jawTarget = 0; nod = 0; } }
     // jaw follows its target quickly but not instantly (muscle), slides forward a touch as it opens
@@ -559,7 +570,7 @@ export async function startHero(holder, { onTap, onEat, sfx } = {}) {
     mood(level, hg = 0) { moodT = level; hangry = hg; },
     get busy() { return !!eating; },
     eatNow() { if (!eating) eat(tray[0]); },
-    _debug: { mat, set open(v) { jawTarget = v; talkT = 99; jawOpen = v; }, camera, tray, bust, world, panel, renderer, MOUTH },
+    _debug: { faceU, pick(sx, sy) { const r = canvas.getBoundingClientRect(); ndc.set(((sx - r.left) / r.width) * 2 - 1, -((sy - r.top) / r.height) * 2 + 1); ray.setFromCamera(ndc, camera); const h = ray.intersectObject(head)[0]; return h ? head.worldToLocal(h.point.clone()).toArray() : null; }, mat, set open(v) { jawTarget = v; talkT = 99; jawOpen = v; }, camera, tray, bust, world, panel, renderer, MOUTH },
   };
 }
 

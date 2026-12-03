@@ -112,7 +112,7 @@ async function homeRonnie(C, b) {
       await p.waitForFunction(() => window.__homeRonnie.log.length, null, { timeout: 8000 }).catch(() => {});
       const r = await hm(() => ({ k: (window.__homeRonnie.log[0] || {}).key })); r.st = st;
       seen.add(r.k); keys.push(r.k); sts.push(r.st);
-      if (sc === 7.1) { await sleep(300); C.ok(await hm(() => window.ronnieHero._debug.mat.color.g) < 0.8, `${n}: his face isn't going red at the top stage`); }
+      if (sc === 7.1) { await sleep(300); { let f = []; for (let k = 0; k < 14; k++) { await hm(() => { window.__homeRonnie.score = 9; }); await sleep(300); f = await hm(() => window.ronnieHero._debug.faceU.value.toArray()); if (f.every(v => v > 0.8)) break; } C.ok(f[0] > 0.8 && f[1] > 0.8 && f[2] > 0.8, `${n}: his brows, mouth and eyes don't show the anger at the top stage (${f})`); } }
     }
     C.ok(seen.size === 4 && keys.join() === 'home.tap0,home.tap1,home.tap2,home.tap3', `${n}: the stages ${sts} said ${keys}`);
     await hm(() => { window.__homeRonnie.score = 4; }); await sleep(3500);

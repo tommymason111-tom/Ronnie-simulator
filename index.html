@@ -308,12 +308,11 @@
     @keyframes spin { to { transform: rotate(360deg); } }
     #start.gone { display: none; }
     #rain { position: fixed; inset: 0; overflow: hidden; z-index: 0; }
-    /* the falling food wears the home screen's look: the icons' bold ink outline (#1b1433), a warm brass rim light, a soft drop shadow */
-    #rain span { position: absolute; top: -70px; font-size: 44px; line-height: 1; will-change: transform; cursor: grab; touch-action: none; user-select: none; -webkit-user-select: none;
-      filter: drop-shadow(2.5px 0 0 #1b1433) drop-shadow(-2.5px 0 0 #1b1433) drop-shadow(0 2.5px 0 #1b1433) drop-shadow(0 -2.5px 0 #1b1433) drop-shadow(0 0 7px rgba(240,180,64,.4)) drop-shadow(0 6px 5px rgba(0,0,0,0.4)); }
+    /* the falling food: the original look, grabbable (dragged or flicked onto Ronnie's mouth) */
+    #rain span { position: absolute; top: -70px; font-size: 38px; line-height: 1; will-change: transform; cursor: grab; touch-action: none; user-select: none; -webkit-user-select: none; filter: drop-shadow(0 4px 4px rgba(0,0,0,0.35)); }
     #rain span.held { cursor: grabbing; z-index: 5; transform: scale(1.12); }
     #rain span.glow { animation: foodGlow 1.1s ease-in-out infinite alternate; }
-    @keyframes foodGlow { to { filter: drop-shadow(2.5px 0 0 #1b1433) drop-shadow(-2.5px 0 0 #1b1433) drop-shadow(0 2.5px 0 #1b1433) drop-shadow(0 -2.5px 0 #1b1433) drop-shadow(0 0 16px rgba(255,214,102,.95)) drop-shadow(0 6px 5px rgba(0,0,0,0.4)); } }
+    @keyframes foodGlow { to { filter: drop-shadow(0 0 14px rgba(255,214,102,.95)) drop-shadow(0 4px 4px rgba(0,0,0,0.35)); } }
     @keyframes fall { to { transform: translateY(118vh) rotate(540deg); } }
     #snackscore { position: fixed; top: max(10px, env(safe-area-inset-top)); right: 12px; z-index: 3; font: 900 18px "Arial Black", Arial, sans-serif; background: rgba(0,0,0,0.4); padding: 6px 12px; border-radius: 14px; }
     #snackscore small { font-size: 11px; color: #f0b440; margin-left: 6px; }
