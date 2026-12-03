@@ -40,7 +40,9 @@ const ANGRY_GLSL = `{
   vec2 b = (P - vec2(0.075, 0.676)) / vec2(0.060, 0.024); float brow = exp(-dot(b, b)), inner = smoothstep(0.12, 0.03, ax);
   transformed.y -= brow * (0.006 + 0.022 * inner) * uFace.x * fr; transformed.x -= sx * brow * (0.004 + 0.014 * inner) * uFace.x * fr; transformed.z += brow * 0.004 * uFace.x * fr;
   vec2 u = (P - vec2(0.085, 0.652)) / vec2(0.045, 0.011), l = (P - vec2(0.085, 0.628)) / vec2(0.045, 0.008);
-  transformed.y -= exp(-dot(u, u)) * 0.0045 * uFace.x * fr; transformed.y += exp(-dot(l, l)) * 0.0065 * uFace.x * fr;
+  vec2 o = (P - vec2(0.085, 0.658)) / vec2(0.055, 0.028); float drop = (0.006 + 0.022 * smoothstep(0.12, 0.03, ax)) * uFace.x * fr;
+  transformed.y -= exp(-dot(o, o)) * drop * 0.5;      // (the lid and the eye area come down with the brow: one piece, not a brow sliding over a fixed eye)
+  transformed.y -= exp(-dot(u, u)) * 0.002 * uFace.x * fr; transformed.y += exp(-dot(l, l)) * 0.0065 * uFace.x * fr;
   vec2 ul = (P - vec2(0.0, 0.478)) / vec2(0.075, 0.012), ll = (P - vec2(0.0, 0.452)) / vec2(0.075, 0.012), c = (P - vec2(0.074, 0.466)) / vec2(0.030, 0.020), ch = (P - vec2(0.0, 0.395)) / vec2(0.05, 0.03);
   transformed.y -= exp(-dot(ul, ul)) * 0.006 * uFace.y * fr; transformed.y += exp(-dot(ll, ll)) * 0.006 * uFace.y * fr;
   transformed.y -= exp(-dot(c, c)) * 0.010 * uFace.y * fr; transformed.x -= sx * exp(-dot(c, c)) * 0.004 * uFace.y * fr; transformed.y += exp(-dot(ch, ch)) * 0.007 * uFace.y * fr;
@@ -70,8 +72,8 @@ export async function startHero(holder, { onTap, onEat, sfx } = {}) {
   const gltf = await new GLTFLoader().loadAsync('./assets/ronnie_head.glb');
   let src = null; gltf.scene.traverse(o => { if (!src && o.isMesh) src = o; });
   src.updateWorldMatrix(true, false);
-  const geo = healSeam(cutLips(src.geometry.clone().applyMatrix4(src.matrixWorld)));
   const old = src.material;
+  const geo = cleanNeck(healSeam(cutLips(src.geometry.clone().applyMatrix4(src.matrixWorld))), old.map);
   const mat = new THREE.MeshStandardMaterial({ map: old.map, normalMap: old.normalMap || null, roughness: 0.75, metalness: 0 });
   // only his body fades out, right at the bottom of the shirt (the food never fades)
   mat.transparent = true;
@@ -80,9 +82,10 @@ export async function startHero(holder, { onTap, onEat, sfx } = {}) {
   mat.onBeforeCompile = (sh) => {
     sh.vertexShader = sh.vertexShader.replace('#include <common>', '#include <common>\nvarying float vBodyY;').replace('#include <skinning_vertex>', '#include <skinning_vertex>\nvBodyY = transformed.y;\n' + ANGRY_GLSL);
     sh.vertexShader = sh.vertexShader.replace('varying float vBodyY;', 'varying float vBodyY;\nvarying float vCrease;\nuniform vec3 uFace;');
+    sh.vertexShader = sh.vertexShader.replace('varying float vBodyY;', 'varying float vBodyY;\nattribute vec4 aClean;\nvarying vec4 vClean;').replace('#include <begin_vertex>', '#include <begin_vertex>\nvClean = aClean;');
     sh.uniforms.uFace = faceU;
     sh.uniforms.uFade = fadeU;
-    sh.fragmentShader = sh.fragmentShader.replace('#include <common>', '#include <common>\nvarying float vBodyY;\nvarying float vCrease;\nuniform vec2 uFade;').replace('#include <map_fragment>', '#include <map_fragment>\ndiffuseColor.rgb *= 1.0 - 0.38 * clamp(vCrease, 0.0, 1.0);').replace('#include <dithering_fragment>', '#include <dithering_fragment>\ngl_FragColor.a *= smoothstep(uFade.x, uFade.y, vBodyY);');
+    sh.fragmentShader = sh.fragmentShader.replace('#include <common>', '#include <common>\nvarying float vBodyY;\nvarying float vCrease;\nvarying vec4 vClean;\nuniform vec2 uFade;').replace('#include <normal_fragment_maps>', '#include <normal_fragment_maps>\nnormal = normalize(mix(normal, nonPerturbedNormal, vClean.a));').replace('#include <map_fragment>', '#include <map_fragment>\ndiffuseColor.rgb = mix(diffuseColor.rgb, vClean.rgb * (1.0 + 0.07 * (fract(sin(dot(floor(vMapUv * 1024.0), vec2(12.9898, 78.233))) * 43758.5453) - 0.5)), vClean.a);\ndiffuseColor.rgb *= 1.0 - 0.38 * clamp(vCrease, 0.0, 1.0);').replace('#include <dithering_fragment>', '#include <dithering_fragment>\ngl_FragColor.a *= smoothstep(uFade.x, uFade.y, vBodyY);');
   };
 
   if (mat.map) mat.map.colorSpace = THREE.SRGBColorSpace;
@@ -188,9 +191,9 @@ export async function startHero(holder, { onTap, onEat, sfx } = {}) {
   // crumbs: little bits that fall from the bite
   const crumbGeo = new THREE.BoxGeometry(0.008, 0.008, 0.008), crumbList = [];
   function crumbs(at, only) {
-    for (let i = 0; i < 9; i++) {
+    for (let i = 0; i < 5; i++) {
       const m = new THREE.Mesh(crumbGeo, new THREE.MeshLambertMaterial({ color: only || [0xd9933f, 0x5a2e14, 0x4caf3c, 0xffc21a][i % 4] }));
-      m.position.copy(at); m.userData.v = new THREE.Vector3((Math.random() - 0.5) * 0.4, Math.random() * 0.25, 0.1 + Math.random() * 0.25); m.userData.life = 0.9;
+      m.position.copy(at); m.userData.v = new THREE.Vector3((Math.random() - 0.5) * 0.4, Math.random() * 0.25, 0.1 + Math.random() * 0.25); m.userData.life = 0.35;
       world.add(m); crumbList.push(m);
     }
   }
@@ -554,7 +557,9 @@ export async function startHero(holder, { onTap, onEat, sfx } = {}) {
     renderer.render(scene, camera);
   }
   renderer.setAnimationLoop(frame);
-  function pause() { if (renderer.xr.isPresenting) return; if (running) { running = false; renderer.setAnimationLoop(null); } }
+  function pause() { if (renderer.xr.isPresenting) return;
+    for (const c of crumbList) world.remove(c); crumbList.length = 0; if (eating) { world.remove(eating.o); eating = null; jawTarget = 0; }      // (nothing left over, mid-bite, when the menu moves on)
+    if (running) { running = false; renderer.setAnimationLoop(null); } }
   function resume() { if (!running) { running = true; last = performance.now(); renderer.setAnimationLoop(frame); } }
   // PLAY in VR: keep drawing him in the headset while the level loads, until the
   // game takes the session over (window.__menuVRRelease, called by main.js)
@@ -585,6 +590,38 @@ export async function startHero(holder, { onTap, onEat, sfx } = {}) {
     eatNow() { if (!eating) eat(tray[0]); },
     _debug: { geo, faceU, bust, pick(sx, sy) { const r = canvas.getBoundingClientRect(); ndc.set(((sx - r.left) / r.width) * 2 - 1, -((sy - r.top) / r.height) * 2 + 1); ray.setFromCamera(ndc, camera); const h = ray.intersectObject(head)[0]; return h ? head.worldToLocal(h.point.clone()).toArray() : null; }, mat, set open(v) { jawTarget = v; talkT = 99; jawOpen = v; }, camera, tray, bust, world, panel, renderer, MOUTH },
   };
+}
+
+// THE NECK, CLEANED: under the jaw, across the neck and out over the shoulders the scan's texture is a mess (islands of other
+// parts, pale streaks, dark specks, a ragged edge where the beard meets the neck, stretched grey triangles by the collar). For every
+// vertex in that band (head-local y .245 to .40) the colour is the MEDIAN of the texture colours sampled at all the vertices
+// within a small radius (so streaks and specks, which are a few outliers, drop out, while the real shading and the beard's fade
+// stay), kept as a vertex colour (aClean, with its weight) that the shader mixes over the texture, with a little texel grain
+// put back. The weight fades in from the collar and out through the chin so the beard grades naturally into the neck.
+function cleanNeck(g, map) {
+  const img = map && map.image, P = g.attributes.position, UV = g.attributes.uv; if (!img || !UV || !img.width) return g;
+  const W = img.width, H = img.height, cv = document.createElement('canvas'); cv.width = W; cv.height = H; const cx = cv.getContext('2d', { willReadFrequently: true });
+  try { cx.drawImage(img, 0, 0); } catch (e) { return g; } let data; try { data = cx.getImageData(0, 0, W, H).data; } catch (e) { return g; }
+  const N = P.count, Y0 = 0.245, Y1 = 0.40, R = 0.022, key = (x, y, z) => Math.round(x / R) + ',' + Math.round(y / R) + ',' + Math.round(z / R);
+  const sm = (a, b, x) => { const t = Math.max(0, Math.min(1, (x - a) / (b - a))); return t * t * (3 - 2 * t); };
+  const uniq = new Map(), pos = [];      // (a corner's position -> its sampled colours, the corners sharing it)
+  for (let i = 0; i < N; i++) { const y = P.getY(i); if (y < Y0 - 0.01 || y > Y1 + 0.01) continue;
+    const k = P.getX(i).toFixed(4) + P.getY(i).toFixed(4) + P.getZ(i).toFixed(4); let e = uniq.get(k);
+    if (!e) { e = { x: P.getX(i), y, z: P.getZ(i), c: [], corners: [] }; uniq.set(k, e); pos.push(e); }
+    const px = Math.min(W - 1, Math.max(0, Math.round(UV.getX(i) * (W - 1)))), py = Math.min(H - 1, Math.max(0, Math.round(UV.getY(i) * (H - 1)))), o = (py * W + px) * 4;
+    e.c.push(data[o], data[o + 1], data[o + 2]); e.corners.push(i); }
+  const grid = new Map(); for (const e of pos) { const k = key(e.x, e.y, e.z); (grid.get(k) || grid.set(k, []).get(k)).push(e); }
+  const clean = new Float32Array(N * 4), lin = (v) => Math.pow(v / 255, 2.2);
+  for (const e of pos) {
+    const w = sm(Y0 + 0.01, Y0 + 0.045, e.y) * (1 - sm(0.365, Y1, e.y)); if (w <= 0.001) continue;
+    const gx = Math.round(e.x / R), gy = Math.round(e.y / R), gz = Math.round(e.z / R), r = [], gg = [], b = [];
+    for (let dx = -1; dx <= 1; dx++) for (let dy = -1; dy <= 1; dy++) for (let dz = -1; dz <= 1; dz++) { const l = grid.get((gx + dx) + ',' + (gy + dy) + ',' + (gz + dz)); if (!l) continue;
+      for (const q of l) { if ((q.x - e.x) ** 2 + (q.y - e.y) ** 2 + (q.z - e.z) ** 2 > R * R) continue; for (let m = 0; m < q.c.length; m += 3) { r.push(q.c[m]); gg.push(q.c[m + 1]); b.push(q.c[m + 2]); } } }
+    if (r.length < 6) continue; const med = (a) => { a.sort((x, y) => x - y); return a[a.length >> 1]; };
+    const cr = lin(med(r)), cg = lin(med(gg)), cb = lin(med(b));
+    for (const i of e.corners) { clean[i * 4] = cr; clean[i * 4 + 1] = cg; clean[i * 4 + 2] = cb; clean[i * 4 + 3] = w; }
+  }
+  g.setAttribute('aClean', new THREE.BufferAttribute(clean, 4)); return g;
 }
 
 // THE NECK SEAM: the scan's head and body are joined by a ring of thin zig-zag triangles round the neck and across the shoulders

@@ -412,12 +412,11 @@ if (typeof CanvasRenderingContext2D !== 'undefined' && !CanvasRenderingContext2D
     try { if (navigator.vibrate && (!navigator.userActivation || navigator.userActivation.hasBeenActive)) navigator.vibrate(8); } catch (e) {}      // (only once they've touched the page: before that the browser refuses, and says so)
   }
   // the home screen's eating sounds are the game's own recordings (audio.js sfx: 'bite_home' is 4 real bites, a different one each time with a
-  // slight pitch change; 'bleurgh' and 'gulp' for the bad snack and the swallow), through the sound mix. The old beeps are only the fallback
+  // slight pitch change; 'bleurgh' for the bad snack (no gulp: the owner took the swallow sound out)), through the sound mix. The old beeps are only the fallback
   // for a browser that can't play them.
   const homeSfx = (name, vol, fall) => import('./audio.js').then(A => { A.initAudio(); const c = A.audioCtx(); if (!c || c.state !== 'running') { try { fall(); } catch (e) {} if (c) c.resume().catch(() => {}); return; } A.sfx(name === 'bite_home' ? 'chomp' : name, null, vol, name === 'bite_home' ? name : null); try { if (navigator.vibrate && (!navigator.userActivation || navigator.userActivation.hasBeenActive)) navigator.vibrate(8); } catch (e) {} }).catch(() => { try { fall(); } catch (e) {} });
   const chompSfx = () => { window.__homeSfx = (window.__homeSfx || []).concat('bite_home'); homeSfx('bite_home', 0.8, () => { blip(180, 0.07, 'sawtooth', 0.08); setTimeout(() => blip(140, 0.06, 'sawtooth', 0.07), 90); }); };
   const bleurghSfx = () => { window.__homeSfx = (window.__homeSfx || []).concat('bleurgh'); homeSfx('bleurgh', 0.8, () => blip(110, 0.2, 'sawtooth', 0.06)); };
-  const gulpSfx = () => { window.__homeSfx = (window.__homeSfx || []).concat('gulp'); homeSfx('gulp', 0.8, () => blip(160, 0.18, 'sine', 0.09)); };
 
   // ---------------------------------------------------------------- scrolling on phones
   // Some phones don't scroll a menu page (the character list) when you drag it. If a drag doesn't move the page by
@@ -551,7 +550,7 @@ if (typeof CanvasRenderingContext2D !== 'undefined' && !CanvasRenderingContext2D
   setTimeout(window.bootDone, 12000);
   // the 3D Ronnie never turned up (no WebGL, three.js didn't load)? show the drawing instead
   setTimeout(() => { const hb = $('.herobox'); if (hb && !hb.classList.contains('three')) hb.classList.add('nothree'); }, 15000);
-  window.menuSfx = (n) => { if (n === 'chomp') chompSfx(); else if (n === 'gulp') gulpSfx(); else if (n === 'pop') blip(620, 0.06); };
+  window.menuSfx = (n) => { if (n === 'chomp') chompSfx(); else if (n === 'pop') blip(620, 0.06); };
   window.menuNom = () => { const r = $('.herobox').getBoundingClientRect(); pop(r.left + r.width / 2, r.top + r.height * 0.55, ['NOM!', 'MUNCH!', 'GULP!', 'YUM!'][Math.floor(Math.random() * 4)], '#ffd400'); };
   hero.addEventListener('click', () => {          // the drawing (fallback)
     hero.classList.remove('gobble'); void hero.getBoundingClientRect(); hero.classList.add('gobble');

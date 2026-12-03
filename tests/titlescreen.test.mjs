@@ -47,11 +47,11 @@ export default async function () {
           const on = await p.evaluate(`${A}.then(A => !!(A.titlePlaying && A.titlePlaying()))`);
           C.ok(on, `${n}: the title tune didn't start after a tap`);
           // the eating bit (the logo's bite, tapping Ronnie, a caught snack) is a real recorded bite, not the old sawtooth beeps; the swallow is a real gulp
-          for (let k = 0; k < 8; k++) { await p.evaluate(() => { window.__smpLog = []; window.menuSfx('chomp'); window.menuSfx('gulp'); }); await sleep(900); if (await p.evaluate(() => window.__smpLog.some(x => /^bite_home/.test(x)) && window.__smpLog.some(x => /^gulp/.test(x)))) break; }      // (the first of a sound fetches its recording)
+          for (let k = 0; k < 8; k++) { await p.evaluate(() => { window.__smpLog = []; window.menuSfx('chomp'); window.menuSfx('gulp'); }); await sleep(900); if (await p.evaluate(() => window.__smpLog.some(x => /^bite_home/.test(x)) && true)) break; }      // (the first of a sound fetches its recording)
           await p.evaluate(() => { window.__sfxLog = []; window.__smpLog = []; window.__blipLog.length = 0; window.menuSfx('chomp'); window.menuSfx('gulp'); }); await sleep(1200);
           const hs = await p.evaluate(() => ({ sfx: window.__sfxLog.slice(), smp: (window.__smpLog || []).slice(), saw: window.__blipLog.filter(x => x[0] === 'sawtooth').length }));
           C.ok(hs.smp.some(k => /^bite_home_[1-4]$/.test(k)), `${n}: the home screen's bite isn't a recorded bite (${hs.sfx} / ${hs.smp})`);
-          C.ok(hs.smp.some(k => /^gulp_/.test(k)) && !hs.saw, `${n}: the swallow isn't a recorded gulp, or the old beeps still play (${hs.smp}, ${hs.saw} sawtooth)`);
+          C.ok(!hs.smp.some(k => /^gulp/.test(k)) && !hs.sfx.includes('gulp') && !hs.saw, `${n}: the swallow still makes a sound (${hs.smp}, ${hs.sfx}), or the old beeps play (${hs.saw} sawtooth)`);
           const pb = await p.evaluate(() => { const q = document.querySelector('.playbtn').getBoundingClientRect(); return [q.left + q.width / 2, q.top + q.height / 2]; });
           await p.touchscreen.tap(pb[0], pb[1]); await sleep(900);
           C.ok(await p.evaluate(() => (window.__sfxLog || []).includes('crunch')), `${n}: PLAY didn't crunch`);
@@ -136,12 +136,15 @@ async function homeRonnie(C, b) {
           for (let i = 1; i <= 4; i++) { fire('pointermove', x + ux * 14 * i, y + uy * 14 * i); } fire('pointerup', x + ux * 56, y + uy * 56); }, [r[0], r[1], m.x, m.y]); await sleep(2200); return; }
       await p.mouse.up(); await sleep(2200);
     };
+    const base = await hm(() => window.ronnieHero._debug.world.children.length);
     for (const how of ['drag', 'flick']) {
       await hm(() => { window.__homeSfx = []; window.__homeRonnie.fed = 0; window.__homeRonnie.talkUntil = 0; });
       await grab('\uE000', how);
       C.ok(await hm(() => window.__homeRonnie.fed === 1 && window.__homeSfx.includes('bite_home')), `${n}: a ${how}ged burger on his mouth wasn't eaten with a chomp (${await hm(() => JSON.stringify(window.__homeRonnie.lastRelease))})`);
       await sleep(1500);
     }
+    await p.waitForFunction((b) => window.ronnieHero._debug.world.children.length <= b && !window.ronnieHero.busy, base, { timeout: 12000 }).catch(() => {});
+    C.ok(await hm(() => window.ronnieHero._debug.world.children.length) === base, `${n}: wrappers or crumbs were left behind after he'd eaten (${await hm(() => window.ronnieHero._debug.world.children.length)} things in his scene, ${base} before)`);
     await hm(() => { window.__homeSfx = []; window.__homeRonnie.fed = 0; window.__homeRonnie.talkUntil = 0; window.__homeRonnie.log.length = 0; });
     await grab('\uE03C', 'drag');
     await p.waitForFunction(() => window.__homeRonnie.log.some(l => l.key === 'home.spit'), null, { timeout: 8000 }).catch(() => {});
