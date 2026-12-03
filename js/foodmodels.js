@@ -175,18 +175,35 @@ export function hotdogHi() {
 // ---------------------------------------------------------------- CHIPS (a carton of fries, upright)
 export function friesHi() {
   S(51); const p = [];
-  // the carton: flared, with a scooped front and back, red with a yellow arc
-  const cart = new THREE.CylinderGeometry(0.042, 0.031, 0.075, 24, 6, true);
-  { const pp = cart.attributes.position; for (let i = 0; i < pp.count; i++) { const x = pp.getX(i), y = pp.getY(i), z = pp.getZ(i); const sq = 0.62; pp.setZ(i, z * sq); if (y > 0.03) pp.setY(i, y + Math.abs(x) * 0.25 - 0.004); } cart.computeVertexNormals(); }
-  p.push(paint(part(cart, 0xd32f2f, [0, -0.02, 0]), (c, v) => { const a = Math.atan2(v.x, v.z), dy = v.y + 0.02; if (Math.abs(v.z) > 0.012 && Math.abs((dy - 0.002) - Math.cos(v.x * 30) * 0.008) < 0.0045) c.setHex(0xffcf1a); }));
-  p.push(part(new THREE.CylinderGeometry(0.031, 0.031, 0.002, 24), 0xb71c1c, [0, -0.057, 0], [0, 0, 0], [1, 1, 0.62]));
-  // ~40 chips, all different: lengths, lean, golden with browned tips, a few sticking right out
-  for (let i = 0; i < 42; i++) {
-    const L = rr(0.06, 0.1), x = rr(-0.028, 0.028), z = rr(-0.013, 0.013), th = rr(0.0035, 0.0048);
-    const f = new THREE.BoxGeometry(th, L, th * 0.9, 1, 4, 1);
-    const g = paint(part(f, rnd() < 0.2 ? 0xf0b020 : 0xffd04a, [x, -0.01 + L / 2 - 0.02 + rr(0, 0.02), z], [rr(-0.25, 0.25), rr(0, 3), rr(-0.3, 0.3) + x * 4]), (c, v) => { if (v.y > 0.045) darken(c, (v.y - 0.045) * 6); });
-    p.push(g);
+  // the carton: a flared paper tub, rounded-square, scooped down at the front and back, a rolled lip, red with a
+  // yellow arch and a fold crease down each side (both sides drawn: you see inside it over the chips)
+  const cart = new THREE.CylinderGeometry(0.042, 0.031, 0.075, 48, 12, true);
+  { const pp = cart.attributes.position; for (let i = 0; i < pp.count; i++) { let x = pp.getX(i), y = pp.getY(i), z = pp.getZ(i); const a = Math.atan2(z, x), sq = 1 / Math.pow(Math.abs(Math.cos(a)) ** 4 + Math.abs(Math.sin(a)) ** 4, 0.25) * 0.86;
+    x *= sq; z *= sq * 0.62; if (y > 0.0) y += (Math.abs(x) * 0.3 - 0.004) * (y / 0.0375); pp.setXYZ(i, x, y, z); } cart.computeVertexNormals(); }
+  p.push(...parts2(cart, 0xd32f2f, [0, -0.02, 0], [0, 0, 0], [1, 1, 1], (c, v, i) => {
+    if (i) { c.setHex(0xf4ece0); darken(c, Math.max(0, -v.y - 0.01) * 6); return; }                                  // the inside: plain card, darker down in it
+    const dy = v.y + 0.02; if (Math.abs(v.z) > 0.01 && Math.abs((dy - 0.002) - Math.cos(v.x * 30) * 0.008) < 0.0045) c.setHex(0xffcf1a);
+    if (Math.abs(Math.abs(v.x) - 0.033) < 0.0012) darken(c, 0.18);                                                    // the folds
+    darken(c, Math.max(0, noise(v.x, v.y, v.z, 300) - 0.6) * 0.3); }).map(q => surf(q, 0.3, 0.2)));
+  p.push(surf(part(new THREE.CylinderGeometry(0.031, 0.031, 0.002, 24), 0xb71c1c, [0, -0.057, 0], [0, 0, 0], [0.86, 1, 0.53]), 0.3, 0.2));
+  // ~50 chips, crinkle-cut, each its own length, thickness and lean (fanning out of the tub), pale gold going to
+  // crisp brown at the tips, a few flecks of salt
+  const gold = new THREE.Color(0xe0a028), pale = new THREE.Color(0xf0c04a), tip = new THREE.Color(0xa05a14);
+  for (let i = 0; i < 52; i++) {
+    const L = rr(0.055, 0.1), x = rr(-0.027, 0.027), z = rr(-0.012, 0.012), th = rr(0.0038, 0.005), crinkle = rnd() < 0.7;
+    const f = new THREE.BoxGeometry(th, L, th * rr(0.8, 1), 2, 24, 2);
+    { const q = f.attributes.position; for (let k = 0; k < q.count; k++) { const y = q.getY(k), X = q.getX(k), Z = q.getZ(k);
+        const w = crinkle ? 1 + 0.22 * Math.sin(y * 900) : 1, e = Math.min(1, (L / 2 - Math.abs(y)) / 0.003 + 0.55);       // ridges, and rounded-off ends
+        q.setXYZ(k, X * w * e, y + Math.sin(y * 40 + i) * 0.0004, Z * w * e); } f.computeVertexNormals(); }
+    const base = rnd(), lift = rr(-0.006, 0.018), y0 = -0.03 + L / 2 + lift;
+    const g = paint(part(f, 0xf2c24a, [x, y0, z], [rr(-0.22, 0.22) + z * 6, rr(0, 3), rr(-0.25, 0.25) - x * 5]), (c, v) => {
+      const t = (v.y - (y0 - L / 2)) / L; c.copy(gold).lerp(pale, base * 0.6); if (t > 0.82) c.lerp(tip, (t - 0.82) / 0.18 * (0.5 + base * 0.5));
+      if (noise(v.x, v.y, v.z, 500) > 0.55) darken(c, 0.12); });
+    p.push(surf(g, 0.42, 0.45));
+    if (rnd() < 0.5) for (let k = 0; k < 2; k++) p.push(surf(part(new THREE.BoxGeometry(0.0011, 0.0011, 0.0011), 0xffffff, [x + th * 0.5, y0 + rr(0.1, 0.45) * L, z], [rnd(), rnd(), rnd()]), 0.7, 0));
   }
+  // a dab of ketchup on top
+  p.push(surf(part(lumpy(sph(0.008, 16, 12), 0.0012, 300), 0xc81e14, [0.008, 0.056, 0.002], [0.2, 0, 0.3], [1.4, 0.7, 1.1]), 0.92, 0.02));
   return merge(p);
 }
 
@@ -229,27 +246,47 @@ export function chickenHi() {
   return merge(p);
 }
 
-// ---------------------------------------------------------------- TACO (shell open at the top, along x)
+// ---------------------------------------------------------------- TACO (a hard shell folded along x, open at the top)
 export function tacoHi() {
-  // one solid piece: the folded shell, packed full with the filling (mince, lettuce, tomato, cheese) as one lumpy
-  // mound inside it, and a dollop of soured cream sunk into the top. Nothing loose, nothing floating.
-  S(81); const p = [];
-  const shell = new THREE.CylinderGeometry(0.046, 0.046, 0.11, 40, 4, true, Math.PI * 1.5 - 2.0, 4.0); shell.rotateZ(Math.PI / 2);
-  { const pp = shell.attributes.position; for (let i = 0; i < pp.count; i++) { const x = pp.getX(i), y = pp.getY(i); if (y > 0.0) pp.setY(i, y + Math.sin(x * 90) * 0.002); } shell.computeVertexNormals(); }
-  p.push(...parts2(shell, 0xf2c14e, [0, 0.03, 0], [0, 0, 0], [1, 1, 1], (c, v, i) => { if (noise(v.x, v.y, v.z, 260) > 0.5) darken(c, 0.3); if (i) darken(c, 0.08); }));
-  // the filling: a cylinder inside the shell with its top pushed into a heaped, lumpy mound just over the rim
-  const fill = new THREE.CylinderGeometry(0.043, 0.043, 0.104, 48, 24); fill.rotateZ(Math.PI / 2);
-  { const pp = fill.attributes.position, v = new THREE.Vector3(); for (let i = 0; i < pp.count; i++) { v.fromBufferAttribute(pp, i);
-      const top = 0.02 + Math.cos(v.x / 0.052 * 1.4) * 0.003 + noise(v.x, 0, v.z, 220) * 0.002;
-      if (v.y > top) v.y = top + noise(v.x, v.y, v.z, 400) * 0.002; pp.setXYZ(i, v.x, v.y, v.z); } fill.computeVertexNormals(); }
-  p.push(paint(part(fill, 0x6a3016, [0, 0.03, 0]), (c, v) => {
-    const n1 = noise(v.x, v.y, v.z, 900), n2 = noise(v.x + 1, v.y, v.z, 1300), n3 = noise(v.x, v.y + 2, v.z, 1700);
-    if (v.y < 0.046) { c.setHex(n1 > 0.2 ? 0x7a3b1a : 0x6a3016); return; }         // mince underneath
-    c.setHex(n1 > 0.15 ? (n2 > 0 ? 0x7cc84a : 0xa8e070) : n2 > 0.4 ? 0xd8352a : n3 > -0.1 ? 0xffc21a : 0x6a3016); }));
-  p.push(part(lumpy(sph(0.012, 16, 10), 0.001, 200), 0xfaf8f0, [0.012, 0.047, 0], [0, 0, 0], [1.4, 0.55, 1]));
+  // the shell: a round tortilla folded into a U (a rounded bottom, sides flaring a little), so its rim is high in the
+  // middle and comes down to the ends; crunchy: bubbled, toasted spots, a thin rim. Packed with the filling in layers:
+  // mince at the bottom, shredded lettuce, diced tomato, grated cheese, a dollop of soured cream, some of it spilling
+  // over the edge. All touching (one solid piece) and the same size as before.
+  S(81); const p = [], Rd = 0.064, rho = 0.03, wc = rho * Math.PI / 2, fl = 0.3, y0 = 0.014;
+  const fold = (x, w) => { const s = Math.sign(w) || 1, aw = Math.abs(w); let y, z;
+    if (aw <= wc) { const ph = aw / rho; y = -rho * Math.cos(ph); z = rho * Math.sin(ph) * s; } else { const d = aw - wc; y = d * Math.cos(fl); z = (rho + d * Math.sin(fl)) * s; }
+    const bub = noise(x, w, 0, 260) * 0.0007 + noise(x, w, 1, 700) * 0.0004; return [x, y + y0 + bub * Math.sign(y || -1) * 0, z + bub * s]; };
+  const NX = 64, NW = 48, pos = [], idx = [];
+  for (let i = 0; i <= NX; i++) { const x = -Rd * 0.98 + 1.96 * Rd * i / NX, W = Math.sqrt(Math.max(0, Rd * Rd - x * x)) * (1 + 0.04 * Math.sin(x * 130));
+    for (let j = 0; j <= NW; j++) pos.push(...fold(x, -W + 2 * W * j / NW)); }
+  for (let i = 0; i < NX; i++) for (let j = 0; j < NW; j++) { const a = i * (NW + 1) + j, b = a + NW + 1; idx.push(a, b, a + 1, b, b + 1, a + 1); }
+  const sh = new THREE.BufferGeometry(); sh.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); sh.setIndex(idx); sh.computeVertexNormals();
+  p.push(...parts2(sh, 0xf0c050, [0, 0, 0], [0, 0, 0], [1, 1, 1], (c, v, i) => {
+    const n = noise(v.x, v.y, v.z, 240), m = noise(v.x, v.y, v.z, 700); c.lerp(new THREE.Color(0xf8d878), Math.max(0, -n) * 0.5);
+    if (n > 0.45) c.lerp(new THREE.Color(0xb87828), (n - 0.45) * 1.6); if (m > 0.7) darken(c, 0.2); if (v.y > 0.034) darken(c, (v.y - 0.034) * 8); if (i) darken(c, 0.06); }).map(q => surf(q, 0.2, 1.0)));
+  // the rim: a thin rounded edge along both top edges
+  for (const sd of [-1, 1]) { const rim = []; for (let k = 0; k <= 24; k++) { const x = -Rd * 0.97 + 1.94 * Rd * k / 24, W = Math.sqrt(Math.max(0, Rd * Rd - x * x)) * (1 + 0.04 * Math.sin(x * 130)); rim.push(fold(x, sd * W)); }
+    p.push(surf(paint(part(tube(rim, 0.0012, 60, 5), 0xe0a840), (c, v) => darken(c, Math.max(0, noise(v.x, v.y, v.z, 300)) * 0.2)), 0.2, 0.8)); }
+  const inside = (x) => Math.max(0, Math.sqrt(Math.max(0, Rd * Rd - x * x)) - wc) * Math.cos(fl) + y0;     // how high the shell's sides reach here
+  // mince: browned lumps packed into the bottom of the U
+  for (let i = 0; i < 80; i++) { const r = rr(0.0042, 0.0068), x = rr(-0.046, 0.046), y = Math.min(y0 - rho * 0.6 + rr(0, 0.026), inside(x) - 0.002), dy = y - y0;
+    const zm = Math.max(0, (dy < 0 ? Math.sqrt(Math.max(0, (rho - r) ** 2 - dy * dy)) : rho - r) - 0.002), z = rr(-zm, zm);
+    p.push(surf(paint(part(lumpy(new THREE.IcosahedronGeometry(r, 2), r * 0.3, 1400), 0x6a3016, [x, y, z]), (c, v) => { const n = noise(v.x, v.y, v.z, 800); if (n > 0.2) c.setHex(0x8a4a22); else if (n < -0.4) c.setHex(0x4a200e); }), 0.4, 0.8)); }
+  // lettuce: curly shreds on top of the mince, a few hanging over the rim
+  for (let i = 0; i < 40; i++) { const x = rr(-0.046, 0.046), over = rnd() < 0.2, z = over ? (rnd() < 0.5 ? -1 : 1) * rr(0.026, 0.032) : rr(-0.02, 0.02), y = Math.min(inside(x), y0 + 0.012) + rr(0.0, 0.008) + (over ? 0.004 : 0);
+    const len = rr(0.014, 0.026), st = new THREE.PlaneGeometry(len, rr(0.0025, 0.004), 8, 1);
+    { const q = st.attributes.position; for (let k = 0; k < q.count; k++) { const u = q.getX(k) / len; q.setZ(k, Math.sin(u * 7 + i) * 0.0025); q.setY(k, q.getY(k) + Math.sin(u * 3) * 0.002); } }
+    p.push(...parts2(st, rnd() < 0.5 ? 0x7cc84a : 0xa8e070, [x, y, z], [rr(-1.4, 1.4), rr(0, 3), rr(-0.4, 0.4) + (over ? Math.sign(z) * 0.9 : 0)], [1, 1, 1], (c, v) => c.lerp(new THREE.Color(0xe8f8c8), Math.max(0, noise(v.x, v.y, v.z, 900)) * 0.6)).map(q => surf(q, 0.55, 0.1))); }
+  // diced tomato
+  for (let i = 0; i < 14; i++) { const x = rr(-0.04, 0.04), s = rr(0.004, 0.006);
+    p.push(surf(paint(part(new THREE.BoxGeometry(s, s * 0.8, s, 2, 2, 2), 0xd8261a, [x, Math.min(inside(x), y0 + 0.012) + rr(0.004, 0.01), rr(-0.016, 0.016)], [rnd() * 3, rnd() * 3, rnd() * 3]), (c, v) => { if (noise(v.x, v.y, v.z, 1500) > 0.4) c.setHex(0xf06a4a); }), 0.85, 0.05)); }
+  // grated cheese, scattered over and spilling
+  for (let i = 0; i < 46; i++) { const x = rr(-0.046, 0.046), over = rnd() < 0.15;
+    p.push(surf(part(new THREE.CapsuleGeometry(0.0008, rr(0.008, 0.014), 2, 4), rnd() < 0.7 ? 0xffb81a : 0xffd04a, [x, Math.min(inside(x), y0 + 0.014) + rr(0.006, 0.013), over ? Math.sign(rnd() - 0.5) * rr(0.024, 0.03) : rr(-0.02, 0.02)], [rr(0, 3), rr(0, 3), Math.PI / 2 + rr(-0.6, 0.6)]), 0.45, 0.1)); }
+  // a dollop of soured cream
+  p.push(surf(part(lumpy(sph(0.011, 20, 14), 0.0012, 220), 0xfaf8f0, [0.01, y0 + 0.026, 0.002], [0, 0.4, 0], [1.4, 0.55, 1]), 0.6, 0.05));
   return merge(p);
 }
-
 // ---------------------------------------------------------------- CRISPS (a pillowy bag, upright)
 export function crispsHi() {
   S(91); const p = [];
