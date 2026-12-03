@@ -98,8 +98,8 @@ export default async function () {
       // the headset's panel (vrdom.js) is a picture of this same page: it draws, and pointing at a card or a choice taps it
       const vr = await p.evaluate(async () => { const { DomPanel } = await import('./js/vrdom.js'), box = document.getElementById('pause-modes'), P = new DomPanel(RS.scene, {}); document.getElementById('pause').classList.add('in-vr'); P.show(() => box);      /* (as in the headset: the carousel's arrows show) */ await P.shoot(); P.compose();
         const at = (el) => { el.scrollIntoView({ block: "center" }); const r = el.getBoundingClientRect(); const t = P.target({ x: r.left + r.width / 2, y: r.top + r.height / 2 }); return t && (t.closest('.flip') || t.closest('button')); };
-        const card = at(document.querySelector('#pause-mode-list .flip.sel')), ch = at(document.querySelector('#pause-mode-list [data-v="chonkoff"]')), arr = at(document.querySelector('#pause-mode-list .car-arr[data-d="1"]'));
-        const out = { w: P.cv.width, h: P.cv.height, card: card && card.dataset.id, choice: ch && ch.dataset.v, arrow: !!(arr && arr.matches('.car-arr')) }; P.dispose(); document.getElementById('pause').classList.remove('in-vr'); return out; });
+        const card = at(document.querySelector('#pause-mode-list .flip.sel')), ch = at(document.querySelector('#pause-mode-list [data-v="chonkoff"]')), arr = at(document.querySelector('#pause-mode-list .fan-ar[data-d="1"]'));
+        const out = { w: P.cv.width, h: P.cv.height, card: card && card.dataset.id, choice: ch && ch.dataset.v, arrow: !!(arr && arr.matches('.fan-ar')) }; P.dispose(); document.getElementById('pause').classList.remove('in-vr'); return out; });
       C.ok(vr.w > 100 && vr.h > 100 && vr.card === 'eatoff' && vr.choice === 'chonkoff' && vr.arrow, `the headset's panel of GAME MODE: ${JSON.stringify(vr)}`);
       await p.evaluate(() => document.querySelector('#pause-mode-list .mp-go').click());
       const ok = await p.waitForFunction(() => RS.director.fullMode === 'chonkoff2', null, { timeout: 30000 }).then(() => true, () => false);

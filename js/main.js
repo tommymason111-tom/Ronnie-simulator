@@ -1330,7 +1330,7 @@ let pausePick = null, pauseSel = null;
 function showPauseModes() {
   const guest = () => !!(net.connected && !net.host), nm = (id) => (PAUSE_MODES[id] ? PAUSE_MODES[id][1] : String(id).toUpperCase());
   if (!pausePick && window.__modePick) pausePick = window.__modePick.make(document.getElementById('pause-mode-list'), {
-    room: () => !!net.connected, place: () => room.placeId, playing: () => director.fullMode, getMode: () => pauseSel, setMode: (id) => { pauseSel = id; },
+    fan: true, room: () => !!net.connected, place: () => room.placeId, playing: () => director.fullMode, getMode: () => pauseSel, setMode: (id) => { pauseSel = id; },
     canBots: () => !!(net.connected && net.host), bots: () => (window.__roomOpts ? window.__roomOpts.botDiff : 'normal'),
     setBots: (v) => { if (!net.connected || !net.host) return; setOpts({ botDiff: v }); net.send({ t: 'ropts', o: { ...window.__roomOpts }, lock: window.ronnieMP && window.ronnieMP.locked ? 1 : 0 }); },
     goLabel: (id) => guest() ? 'ASK THE HOST FOR ' + nm(id) : (id === director.fullMode ? 'RESTART ' : 'PLAY ') + nm(id),

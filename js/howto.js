@@ -500,10 +500,7 @@ function pint(g, x, y, s, col = '#e8a317') {      // bottom centre (x, y), s tal
   g.fillStyle = '#fffbe8'; g.beginPath(); g.moveTo(x - tw, y - s * 0.82); g.lineTo(x - tw * 1.04, y - s); g.lineTo(x + tw * 1.04, y - s); g.lineTo(x + tw, y - s * 0.82); g.fill();
   g.strokeStyle = 'rgba(255,255,255,0.7)'; g.lineWidth = Math.max(1, s * 0.05); g.beginPath(); g.moveTo(x - tw * 0.6, y - s * 0.75); g.lineTo(x - bw * 0.6, y - s * 0.1); g.stroke();
 }
-function spark(g, x, y, r, col = '#fff', a = 0) {      // a four-pointed twinkle
-  g.save(); g.translate(x, y); g.rotate(a); g.fillStyle = col; g.beginPath();
-  for (let i = 0; i < 8; i++) { const rr2 = i % 2 ? r * 0.28 : r, an = i * Math.PI / 4; g.lineTo(Math.cos(an) * rr2, Math.sin(an) * rr2); } g.fill(); g.restore();
-}
+function spark() { /* no sparkles in the pictures any more (the owner's call) */ }
 // ---- life for the pictures: birds, steam, cars going by, lights that flicker, people walking (no sparkles)
 function birds(g, y0, t, n = 3, col = 'rgba(40,40,60,0.8)', sp = 14) {      // a little flock crossing the sky, wings flapping
   g.strokeStyle = col; g.lineWidth = 1.3; g.lineCap = 'round';

@@ -40,6 +40,10 @@ export default async function () {
     await p.keyboard.press('ArrowRight'); await sleep(500);
     const m2 = await p.evaluate(() => document.querySelector('#place-track .scene.cur').dataset.id + '|' + document.querySelector('.screen[data-s="place"] .fan-cnt').textContent);
     C.ok(/MAP 2 OF 5/.test(m2), `the arrow key didn't step the map: ${m2}`);
+    // in a room the solo-only maps are hidden (and counted out), and no card's words show through another's
+    await p.evaluate(() => { window.ronnieMP.role = 'host'; document.getElementById('room-go').click(); }); await sleep(1500);
+    const mp3 = await p.evaluate(() => ({ cnt: document.querySelector('.screen[data-s="place"] .fan-cnt').textContent, ths: document.querySelectorAll('.screen[data-s="place"] .fan-th').length, ops: [...document.querySelectorAll('#place-track .scene:not([hidden])')].map(c => +c.style.opacity).filter(o => o > 0 && o < 1).length }));
+    C.ok(/^MAP \d OF 3$/.test(mp3.cnt) && mp3.ths === 3 && mp3.ops === 0, `a room's map fan: ${JSON.stringify(mp3)}`);
     C.ok(!p.errors.length, 'page errors: ' + [...new Set(p.errors)].slice(0, 3).join(' | '));
     await p.close();
   } finally { await b.close(); }
