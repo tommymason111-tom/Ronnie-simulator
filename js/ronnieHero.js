@@ -170,7 +170,7 @@ export async function startHero(holder, { onTap, onEat, onFeed, onSpit, onGrab, 
         if (e.bites > 0) { e.phase = 'open'; e.t = 0; }
         else { e.phase = 'swallow'; e.t = 0; sfx && sfx('gulp'); onEat && onEat(e.o.userData.type); if (renderer.xr.isPresenting) say(['NOM!', 'MUNCH!', 'GULP!', 'YUM!'][Math.floor(Math.random() * 4)], 1.2); }
       }
-    } else if (e.phase === 'drink') {           // the MONSTOR: lips on the can, tipped back further and further, glug glug glug
+    } else if (e.phase === 'drink') {           // the MONSTER: lips on the can, tipped back further and further, glug glug glug
       const u = Math.min(1, e.t / 1.3);
       jawTarget = 0.07; nod = -0.05 * u;
       e.o.quaternion.slerp(new THREE.Quaternion().setFromEuler(new THREE.Euler(-1.1 - 1.0 * u, 0.15, 0)), Math.min(1, dt * 10));

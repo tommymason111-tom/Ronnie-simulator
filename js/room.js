@@ -1,6 +1,6 @@
 // Ronnie's bedroom (design doc sections 17 / 21.1 / 39.1): 5m x 4.5m, ceiling 2.6m.
 // Bed against the back wall, desk + gaming chair by the window, wardrobe on the
-// right, mini fridge under the desk, bin in the corner, MONSTOR cans everywhere,
+// right, mini fridge under the desk, bin in the corner, MONSTER cans everywhere,
 // and a fat joke everywhere you look.
 import * as THREE from 'three';
 import { ROOM } from './config.js';
@@ -130,7 +130,7 @@ export function buildRoom(scene) {
   // mini fridge under the desk
   addBox(0.48, 0.55, 0.5, deskX + 0.02, 0.275, -1.65, 0xf5f5f5, { block: true });
   label(scene, 'A moment on the lips, a lifetime on Ronnie', 0.2, 0.14, [deskX - 0.225, 0.4, -1.75], [0, -Math.PI / 2, 0], { bg: '#ff6b9a', fg: '#fff', border: null, size: 40 });
-  label(scene, 'SHOPPING LIST\n1. MONSTOR\n2. MONSTOR\n3. Food for MONSTOR', 0.16, 0.2, [deskX - 0.225, 0.3, -1.52], [0, -Math.PI / 2, 0], { bg: '#fffbe0', fg: '#1a3a8a', border: null, size: 36 });
+  label(scene, 'SHOPPING LIST\n1. MONSTER\n2. MONSTER\n3. Food for MONSTER', 0.16, 0.2, [deskX - 0.225, 0.3, -1.52], [0, -Math.PI / 2, 0], { bg: '#fffbe0', fg: '#1a3a8a', border: null, size: 36 });
   // gaming chair, facing the desk
   const cx = 1.45, cz = -1.15;
   addBox(0.52, 0.1, 0.52, cx, 0.5, cz, 0xb81d1d, { collide: true, block: true });
@@ -199,7 +199,7 @@ export function buildRoom(scene) {
   label(scene, 'SMOKE ALARM\nALSO DETECTS KEBABS', 0.2, 0.2, [0.6, H - 0.005, 0.2], [Math.PI / 2, 0, 0], { bg: '#ffffff', fg: '#c0392b', border: '#ddd', size: 34 });
   // more jokes
   label(scene, 'HOUSE RULES\n1. No food after 10pm (ignored)\n2. No food before 10pm (ignored)\n3. Rule 1 and 2 are a joke (Ronnie)', 0.42, 0.38, [1.7, 1.6, HD - 0.005], [0, Math.PI, 0], { bg: '#fff8e7', fg: '#111', border: '#1f4fbf', size: 34 });
-  label(scene, "RONNIE'S 5 A DAY:\n5 MONSTORS", 0.3, 0.22, [-1.6, 1.75, HD - 0.005], [0, Math.PI, 0], { bg: '#111', fg: '#39ff14', border: '#39ff14', size: 44 });
+  label(scene, "RONNIE'S 5 A DAY:\n5 MONSTERS", 0.3, 0.22, [-1.6, 1.75, HD - 0.005], [0, Math.PI, 0], { bg: '#111', fg: '#39ff14', border: '#39ff14', size: 44 });
   label(scene, 'CERTIFICATE OF ACHIEVEMENT\nRonnie completed a walk\n(to the fridge and back)', 0.4, 0.28, [-HW + 0.005, 1.55, 1.85], [0, Math.PI / 2, 0], { bg: '#fffdf2', fg: '#111', border: '#d4af37', size: 34 });
   label(scene, 'DREAM: A PIE AT STAMFORD BRIDGE\n(achieved 40 times)', 0.4, 0.2, [-HW + 0.005, 1.85, -1.75], [0, Math.PI / 2, 0], { bg: '#034694', fg: '#fff', border: '#fff', size: 34 });
   label(scene, 'GYM MEMBERSHIP\nVisits: 0\nVending machine visits: 212', 0.3, 0.24, [HW - 0.005, 1.6, 1.9], [0, -Math.PI / 2, 0], { bg: '#fff', fg: '#c0392b', border: '#c0392b', size: 34 });
@@ -250,7 +250,7 @@ export function buildRoom(scene) {
   const staticMesh = new THREE.Mesh(merge(parts), vcLambert);
   scene.add(staticMesh);
 
-  // ---------------- MONSTOR cans all over the floor (one instanced draw call) ----------------
+  // ---------------- MONSTER cans all over the floor (one instanced draw call) ----------------
   scatterCans(scene, blockers);
 
   // ---------------- lighting ----------------

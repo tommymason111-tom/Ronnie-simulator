@@ -42,7 +42,7 @@ const ORDERS = {
   coffee: { name: 'COFFEE', icon: '\uE040', price: 3.2, lines: ['A coffee, please. Driving.', 'Flat white? Just coffee then.', 'Coffee, strong as you like.'], ok: (it) => it.type === 'coffee', from: 'mugs', make: 'coffee', vessel: 'mug', how: 'a mug → hold it under the COFFEE MACHINE' },
   cola: { name: 'COKE', icon: '\uE03F', price: 2.8, soft: true, lines: ['A Coke, please!', 'Can I have a Coke?', 'Coke. With ice!'], ok: (it) => it.type === 'soft' && it.variant === 0, from: 'cups', make: 'gun', vessel: 'cup', how: 'hold a cup, tap the soft-drink gun, pick up your Coke' },
   fanta: { name: 'FANTA', icon: '\uE043', price: 2.8, soft: true, lines: ['Fanta please!', 'Orange Fanta!', 'Can I have a Fanta? Please?'], ok: (it) => it.type === 'soft' && it.variant === 1, from: 'cups', make: 'gun', vessel: 'cup', how: 'hold a cup, tap the soft-drink gun, pick up your Fanta' },
-  monstor: { name: 'MONSTOR', icon: '\uE063', price: 3.5, lines: ['MONSTOR. The green one.', 'Got any MONSTOR?', 'A MONSTOR, I\'ve got work tomorrow.'], ok: (it) => it.type === 'can', from: 'monstor', how: 'take a can from the MONSTOR fridge' },
+  monstor: { name: 'MONSTER', icon: '\uE063', price: 3.5, lines: ['MONSTER. The green one.', 'Got any MONSTER?', 'A MONSTER, I\'ve got work tomorrow.'], ok: (it) => it.type === 'can', from: 'monstor', how: 'take a can from the MONSTER fridge' },
 };
 const MENU = { old: ['guinness', 'guinness', 'lager', 'lager', 'cider', 'coffee'], dad: ['lager', 'guinness', 'cider', 'coffee'], mum: ['wine', 'wine', 'coffee', 'cider'], lad: ['lager', 'cider', 'monstor', 'guinness'], kid: ['cola', 'fanta'], hool: ['lager'] };
 const isDrink = (it) => it && !it.dead && it.def.drink;

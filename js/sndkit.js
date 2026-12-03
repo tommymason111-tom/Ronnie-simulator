@@ -43,7 +43,7 @@ export const GUNS = [
   { id: 'beans', type: 'CLOSE RANGE', name: 'BAKED BEAN SHOTGUN', icon: '\uE03C', kind: 'SHOTGUN', slot: 'P', cost: 1100, kill: 600, col: '#ff7a1a', tr: 0xff8a2a, splat: 0xd9541e,
     dmg: 14, pellets: 9, fall: [4, 15, 0.25], rate: 0.85, cycle: 0.55, modes: ['pump'], mag: 6, reserve: 24, reload: 0.45, rtype: 'shell',
     spread: 0.085, ads: 0.065, bloom: 0, bloomMax: 0, kick: 0.06, kickY: 0.015, range: 18, hs: 1.6, limb: 0.8, pen: 0, move: 0.92, adsMove: 0.8, zoom: 0.85, draw: 0.5, sfx: 'sd_shotgun', line: 'Nine beans a pop, loaded one tin at a time.' },
-  { id: 'monstor', type: 'RIFLE', name: 'MONSTOR AR', icon: '\uE03F', kind: 'RIFLE', slot: 'P', cost: 2500, kill: 300, col: '#7cff3a', tr: 0x9cff6a, splat: 0x5fd12a,
+  { id: 'monstor', type: 'RIFLE', name: 'MONSTER AR', icon: '\uE03F', kind: 'RIFLE', slot: 'P', cost: 2500, kill: 300, col: '#7cff3a', tr: 0x9cff6a, splat: 0x5fd12a,
     dmg: 26, pellets: 1, fall: [22, 60, 0.7], rate: 0.1, burst: 3, burstGap: 0.28, modes: ['auto', 'burst', 'semi'], mag: 30, reserve: 90, reload: 2.3, rtype: 'mag', pat: PAT_AR,
     spread: 0.024, ads: 0.0035, bloom: 0.006, bloomMax: 0.05, kick: 0.011, kickY: 0.008, range: 70, hs: 2.9, limb: 0.8, pen: 1, move: 0.96, adsMove: 0.7, zoom: 0.72, draw: 0.55, sfx: 'sd_rifle', line: 'Loaded with Mango Loco. Does everything well.' },
   { id: 'baguette', type: 'RIFLE', name: 'BAGUETTE BATTLE RIFLE', icon: '\uE03B', kind: 'MARKSMAN', slot: 'P', cost: 2300, kill: 300, col: '#d9a35b', tr: 0xffe0a0, splat: 0xc8913a,
@@ -96,7 +96,7 @@ export const PICKS = Object.assign(Object.create(null), {
   kebab:   { name: 'DONER KEBAB', icon: '\uE03E', col: 0x39ff14, hex: '#a8d08d', heal: 100, line: '+100 \uE028 (the big heal)', respawn: 45 },
   armour:  { name: 'XXL STAB VEST', icon: '\uE00D', col: 0x4fc3ff, hex: '#4fc3ff', ar: 50, line: '+50 \uE097 armour', respawn: 40 },
   p_reload:{ name: 'FAST HANDS', icon: '\uE00B', col: 0xff4fd8, hex: '#ff4fd8', perk: 'reload', t: 30, line: 'Reload twice as fast · 30s' },
-  p_speed: { name: 'MONSTOR RUSH', icon: '\uE063', col: 0xff4fd8, hex: '#ff4fd8', perk: 'speed', t: 25, line: 'Run 30% faster · 25s' },
+  p_speed: { name: 'MONSTER RUSH', icon: '\uE063', col: 0xff4fd8, hex: '#ff4fd8', perk: 'speed', t: 25, line: 'Run 30% faster · 25s' },
   p_dmg:   { name: 'EXTRA HOT SAUCE', icon: '\uE03D', col: 0xff4fd8, hex: '#ff4fd8', perk: 'dmg', t: 20, line: '1.5x damage · 20s' },
   p_defuse:{ name: 'BOMB SQUAD PLIERS', icon: '\uE01A', col: 0xff4fd8, hex: '#ff4fd8', perk: 'defuse', t: 0, line: 'Plant and defuse twice as fast · this round' },
   p_ammo:  { name: 'BOTTOMLESS BAG', icon: '\uE098', col: 0xff4fd8, hex: '#ff4fd8', perk: 'ammo', t: 0, line: 'Double magazine and a refill · this round' },
@@ -224,7 +224,7 @@ const GUN_BUILD = {
     B(b, 0.034, 0.09, 0.044, BK, 0, -0.045, 0.05, [0.3, 0, 0]); B(b, 0.042, 0.06, 0.2, BK, 0, 0.01, 0.18); for (const sd of [-1, 1]) B(b, 0.004, 0.012, 0.16, GN, sd * 0.022, 0.015, 0.18); B(b, 0.046, 0.075, 0.02, DK, 0, 0.008, 0.285);      // grip, stock, stripe, butt
     B(b, 0.028, 0.04, 0.03, BK, 0, -0.03, -0.24, [-0.3, 0, 0]); T(b, 0.018, 0.004, BK, 0, -0.01, -0.01, YZ, Math.PI); B(b, 0.008, 0.016, 0.04, SV, 0.026, 0.035, -0.05);      // angled foregrip, guard, ejection port
     B(a, 0.016, 0.01, 0.04, BK, 0, 0.06, 0.07); B(a, 0.05, 0.01, 0.012, BK, 0, 0.06, 0.088);      // the charging handle (it's pulled)
-    // the magazine: a can of MONSTOR (black, three green claw marks, silver rims)
+    // the magazine: a can of MONSTER (black, three green claw marks, silver rims)
     C(m, 0.028, 0.028, 0.13, BK, 0, -0.075, -0.09, [-0.12, 0, 0], 18); for (const y of [-0.012, -0.138]) C(m, 0.026, 0.026, 0.008, SV, 0, y, -0.09 + (y + 0.075) * 0.12, [-0.12, 0, 0], 18);
     for (let i = 0; i < 3; i++) B(m, 0.006, 0.09, 0.006, GN, 0.028, -0.075, -0.1 + i * 0.012, [-0.12, 0, 0.18 * (i - 1)]); C(m, 0.008, 0.008, 0.006, SV, 0.012, -0.006, -0.1, null, 8);
     return { ...g, muzzle: [0, 0.034, -0.54], eject: [0.03, 0.035, -0.05], sight: [0, 0.096, -0.02], fore: [0, -0.04, -0.24], magAt: [0, -0.08, -0.09], magDir: [0, -1, -0.12], actK: 'charge', actLen: 0.06, len: 0.82 }; },

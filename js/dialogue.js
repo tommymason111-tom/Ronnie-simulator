@@ -59,7 +59,7 @@ export const BANKS = {
   ] },
   drink: { pri: 3, lines: [
     'That\'s his favourite. You can tell because he\'s crying.',
-    'Another MONSTOR? Your blood type is now "Mango".',
+    'Another MONSTER? Your blood type is now "Mango".',
     'You drink so many of those, your burps are sponsored.',
     'LOCO MODE? Ron, you were already loco.',
   ] },

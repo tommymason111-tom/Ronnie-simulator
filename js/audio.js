@@ -670,7 +670,7 @@ const SOUNDS = {
   sd_shotgun(d, t) { noise(d, t, 0.3, 'lowpass', 1200, 0.8, 1.0, 0.001); tone(d, t, 'sine', 90, 38, 0.4, 0.8, 0.001); noise(d, t + 0.05, 0.55, 'lowpass', 380, 0.7, 0.35, 0.05); click(d, t + 0.5, 1500, 0.6); noise(d, t + 0.53, 0.06, 'bandpass', 900, 2, 0.4, 0.002); click(d, t + 0.66, 2200, 0.7); },      // the bean shotgun: a big boom, then the pump: chk-chk
   sd_sniper(d, t) { noise(d, t, 0.05, 'highpass', 2500, 0.8, 1.0, 0.0005); tone(d, t, 'sine', 140, 32, 0.5, 0.9, 0.001); const e = noise(d, t + 0.08, 1.3, 'bandpass', 700, 0.8, 0.22, 0.15); e.frequency.exponentialRampToValueAtTime(250, t + 1.3); },      // the sausage sniper: a crack and a long rolling echo
   sd_smg(d, t) { tone(d, t, 'square', 1800, 600, 0.03, 0.35, 0.0005); noise(d, t, 0.04, 'bandpass', 3500, 2, 0.55, 0.0005); tone(d, t, 'sine', 300, 150, 0.05, 0.4, 0.001); },      // the cheese SMG: a tight little rattle
-  sd_rifle(d, t) { noise(d, t, 0.11, 'bandpass', 1500, 0.9, 0.85, 0.0008); tone(d, t, 'triangle', 420, 120, 0.1, 0.5, 0.001); tone(d, t, 'sine', 110, 50, 0.15, 0.6, 0.001); },      // the MONSTOR rifle: a solid bang
+  sd_rifle(d, t) { noise(d, t, 0.11, 'bandpass', 1500, 0.9, 0.85, 0.0008); tone(d, t, 'triangle', 420, 120, 0.1, 0.5, 0.001); tone(d, t, 'sine', 110, 50, 0.15, 0.6, 0.001); },      // the MONSTER rifle: a solid bang
   sd_lmg(d, t) { tone(d, t, 'sine', 70, 45, 0.12, 0.9, 0.001); noise(d, t, 0.1, 'lowpass', 900, 0.9, 0.7, 0.001); tone(d, t, 'sawtooth', 220, 90, 0.08, 0.25, 0.001); },      // the gravy gatling: a deep thud
   sd_spinup(d, t) { const o = tone(d, t, 'sawtooth', 80, 620, 0.55, 0.16, 0.05); wobble(o, t, 0.6, 30, 20); const n = noise(d, t, 0.55, 'bandpass', 400, 3, 0.25, 0.1); n.frequency.exponentialRampToValueAtTime(3000, t + 0.55); },      // the gatling winding up
   sd_empty(d, t) { tone(d, t, 'square', 2600, 2400, 0.012, 0.3, 0.0005); noise(d, t, 0.015, 'highpass', 5000, 1, 0.6, 0.0005); tone(d, t + 0.06, 'square', 1900, 1800, 0.012, 0.25, 0.0005); tone(d, t + 0.06, 'triangle', 950, 900, 0.05, 0.35, 0.0005); },      // *click*: nothing in the gun
@@ -970,7 +970,7 @@ const hz = (semi, base = 261.63) => base * Math.pow(2, semi / 12);
 const SHOP_ANNOUNCEMENTS = [
   'Customer announcement. Would Ronnie please return the bakery to the bakery.',
   'Cleanup on aisle one. It was Ronnie. It is always Ronnie.',
-  'Would the owner of a large trolley full of MONSTOR please move it. It is blocking the fire exit. And aisle four.',
+  'Would the owner of a large trolley full of MONSTER please move it. It is blocking the fire exit. And aisle four.',
   'Today only, all crisps half price. Ronnie, please put down the crisps.',
   'Colleague announcement. Oliver to the tills please. Oliver, stop filming the customers.',
   'Unexpected item in the bagging area. The item is Ronnie.',

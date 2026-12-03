@@ -2,7 +2,7 @@
 //   (x east, z south; the shop floor is x -11..11, z -14.7..14.7, entrance foyer x 11..14.4)
 //   back wall: MILK fridges (left), then more fridges (yoghurts, cheese, ham)
 //   top half (all LOW, you can see over it): the freezer island, two MIDDLE AISLES of wire basket
-//     bins full of special buys, a double-sided meat chiller; dairy fridges and MONSTOR on the right wall
+//     bins full of special buys, a double-sided meat chiller; dairy fridges and MONSTER on the right wall
 //   cross aisle with stacks of cola, drinks, crisps and chocolate at every aisle end
 //   bottom half: ALCOHOL, TOILETRIES, CHOCOLATE SWEETS & CRISPS, VEG crates and a fruit & veg wall
 //   front: self-checkout pen behind silver rails, tills 3 2 1, magazine shelves and a glass screen
@@ -266,9 +266,9 @@ export function buildSupermarket(scene) {
   baskets(BX, ZA0, ZA1); baskets(CX, ZA0, ZA1);
   // the meat: a low double-sided chiller island
   freezerBank(0.85, ZA0 + 0.3, ZA1 - 0.3, -1, ['meat', 'meat', 'meat', 'meat']); freezerBank(0.85, ZA0 + 0.3, ZA1 - 0.3, 1, ['meat', 'yog', 'meat', 'jar']);   // tall glass-door fridges, both sides
-  // the right-hand wall: dairy & salad fridges, the MONSTOR fridge
+  // the right-hand wall: dairy & salad fridges, the MONSTER fridge
   freezerBank(3.32, -11.9, -6.0, -1, ['yog', 'milk', 'meat', 'jar']);                   // dairy, salads & ready meals: glass-door fridges
-  // the MONSTOR fridge: black cabinet, lit green inside, three shelves packed with real cans behind a glass door
+  // the MONSTER fridge: black cabinet, lit green inside, three shelves packed with real cans behind a glass door
   { const x1 = 3.32, x0 = 2.7, z0 = -14.0, z1 = -12.3, zc = (z0 + z1) / 2, FH = 2.0;
     R(x0, z0, x1, z1, 0.12, 0.06, BLACK); R(x0, z0, x1, z1, 0.1, FH - 0.05, BLACK);                                  // plinth, top
     R(x1 - 0.05, z0, x1, z1, FH, FH / 2, 0x0e2a12); for (const z of [z0 + 0.03, z1 - 0.03]) R(x0, z - 0.03, x1, z + 0.03, FH, FH / 2, BLACK);
@@ -281,8 +281,8 @@ export function buildSupermarket(scene) {
     for (const y of [0.13, FH - 0.12]) R(x0 - 0.03, z0, x0, z1, 0.05, y, 0x111111);
     for (const z of [zc - 0.08, zc + 0.08]) k.box(0.03, 0.6, 0.025, x0 - 0.05, 1.05, z, 0xc8ccd0);
     R(x0 - 0.04, z0, x0, z1, 0.28, FH + 0.1, BLACK);
-    const hdr = canvasTex(512, 96, (g, w, h) => { g.fillStyle = '#0a0a0a'; g.fillRect(0, 0, w, h); g.fillStyle = '#39ff14'; g.font = `900 64px ${FONT}`; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText('MONSTOR', w / 2, h / 2 + 2); g.strokeStyle = '#39ff14'; g.lineWidth = 4; g.strokeRect(6, 6, w - 12, h - 12); });
-    k.label('MONSTOR', z1 - z0 - 0.1, 0.24, [x0 - 0.045, FH + 0.1, zc], [0, -Math.PI / 2, 0], { tex: hdr, glow: true });
+    const hdr = canvasTex(512, 96, (g, w, h) => { g.fillStyle = '#0a0a0a'; g.fillRect(0, 0, w, h); g.fillStyle = '#39ff14'; g.font = `900 64px ${FONT}`; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText('MONSTER', w / 2, h / 2 + 2); g.strokeStyle = '#39ff14'; g.lineWidth = 4; g.strokeRect(6, 6, w - 12, h - 12); });
+    k.label('MONSTER', z1 - z0 - 0.1, 0.24, [x0 - 0.045, FH + 0.1, zc], [0, -Math.PI / 2, 0], { tex: hdr, glow: true });
     blk(x0 - 0.06, z0, x1, z1, FH + 0.2);
   }
   k.pool(2.5, 0, -13.1, 2.4, 0x9fffb0);
@@ -516,7 +516,7 @@ export function buildSupermarket(scene) {
   k.box(0.02, 0.32, 0.3, 3.31, 1.5, -5.3 - 0.35, 0x1e4ea8); sign('CAUTION: FORKLIFTS & RONNIES', 0.28, 0.3, [3.297, 1.5, -5.3 - 0.35], [0, -Math.PI / 2, 0], { bg: '#ffd400', fg: '#111', border: '#111', size: 40 });
   const pallet = (x, z, c, h) => { R(x - 0.6, z - 0.5, x + 0.6, z + 0.5, 0.14, 0.07, 0xc8a070, { collide: true }); (c === 0xc8a070 ? carton : R)(x - 0.55, z - 0.45, x + 0.55, z + 0.45, h, 0.14 + h / 2, c, { collide: true, block: true }); k.spawns.push(new THREE.Vector3(x, 0.14 + h + 0.08, z)); };
   pallet(5.0, -13.6, 0xc8a070, 1.1); pallet(6.6, -13.6, 0x39a845, 0.9); pallet(7.4, -11.0, 0xc8a070, 1.4); pallet(5.0, -11.0, 0xe8e8e8, 0.8);
-  sign('MONSTOR: 4,000 CANS. ORDERED BY: ???. DRUNK BY: ONE MAN.', 1.0, 0.4, [6.6, 0.6, -13.145], [0, 0, 0], { bg: '#111', fg: '#39ff14', border: '#39ff14', size: 36, glow: true });
+  sign('MONSTER: 4,000 CANS. ORDERED BY: ???. DRUNK BY: ONE MAN.', 1.0, 0.4, [6.6, 0.6, -13.145], [0, 0, 0], { bg: '#111', fg: '#39ff14', border: '#39ff14', size: 36, glow: true });
   for (const z of [-8.4, -7.2]) { R(5.4, z - 0.35, 6.2, z + 0.35, 0.04, 0.2, 0x777777); for (const dx of [-0.38, 0.38]) R(5.8 + dx - 0.02, z - 0.35, 5.8 + dx + 0.02, z + 0.35, 1.6, 0.9, 0x777777); carton(5.4, z - 0.3, 6.2, z + 0.3, 0.9, 0.67, 0xd6b48a, { block: true }); }
   R(7.4, -6.6, 8.3, -6.1, 0.12, 0.12, RED); R(7.4, -6.6, 7.5, -6.1, 1.1, 0.6, RED);
   for (const y of [0.1, 1.0, 1.9, 2.8]) R(8.0, -12.4, 8.42, -4.8, 0.05, y, 0xff8a1f, { collide: true });
@@ -641,7 +641,7 @@ function fridgeTex() {
     for (let x = 8; x < w; x += 14) for (const y of [22, 72, 122]) { g.fillStyle = (x / 14 | 0) % 7 === 0 ? '#ff9a1f' : '#111'; g.fillRect(x, y, 10, 28); g.fillStyle = '#39ff14'; g.fillRect(x + 2, y + 4, 6, 3); }
     g.fillStyle = 'rgba(57,255,20,0.18)'; g.fillRect(0, 0, w, h);
     g.fillStyle = '#39ff14'; g.font = `900 38px ${FONT}`; g.textAlign = 'center';
-    for (let x = 256; x < w; x += 512) g.fillText('MONSTOR — UNLEASH THE MONSTOR', x, 60);
+    for (let x = 256; x < w; x += 512) g.fillText('MONSTER — UNLEASH THE MONSTER', x, 60);
   });
 }
 function logoTex() {

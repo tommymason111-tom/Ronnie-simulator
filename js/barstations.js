@@ -1,7 +1,7 @@
 // RUN THE PUB: everything behind the bar for making drinks.
 //   GUINNESS TAP   hold a pint glass under it (phone: tap it while you're holding one) and it pours a pint
 //   LAGER / CIDER      open-fronted fridges: take a bottle
-//   MONSTOR            its own glowing fridge: take a can
+//   MONSTER            its own glowing fridge: take a can
 //   WINE               poured and waiting on the back counter (red and white)
 //   COFFEE MACHINE     hold a mug under it
 //   SOFT-DRINK GUN     hold the gun over a cup (phone: hold the gun and tap a cup); switch COKE / FANTA with the
@@ -41,7 +41,7 @@ export class Bar {
       add(B(0.016, 0.07, 0.016), 0x111111, x + 0.04, 1.47, z, [0, 0, 0.3]);                               // the handle
       add(B(0.16, 0.012, 0.12), 0x2a2a2a, x + 0.12, 1.088, z);                                            // drip tray
       station('tap', { name: 'GUINNESS TAP', how: 'hold a pint glass under it', at: V(x + 0.12, 1.17, z), signAt: V(x + 0.05, 1.72, z), fill: { from: 'glass', to: 'pint', time: 2.4, word: 'POURING… LET IT SETTLE' } }); }
-    // ---- open fridges in the back bar: lager, cider, MONSTOR
+    // ---- open fridges in the back bar: lager, cider, MONSTER
     const fridge = (key, name, z, glow, type, v) => {
       add(B(0.36, 0.7, 0.5), 0x0c0e10, 5.66, 0.4, z); add(B(0.02, 0.72, 0.52), 0x9aa0a6, 5.47, 0.4, z);
       add(B(0.3, 0.6, 0.02), glow, 5.84, 0.4, z, [0, Math.PI / 2, 0], glow);                             // lit back wall
@@ -58,9 +58,9 @@ export class Bar {
       return station(key, { name, how: 'take a bottle', at: V(x, 1.1, z), signAt: V(x - 0.05, 1.55, z), stock: { type, spots } }); };
     bucket('lager', 'LAGER', -7.65, 'beer');
     bucket('cider', 'CIDER', -7.05, 'cider');
-    // MONSTOR: in its own glowing fridge at the end of the bar (the front of the middle shelf)
+    // MONSTER: in its own glowing fridge at the end of the bar (the front of the middle shelf)
     { const spots = []; for (const x of [4.25, 4.5, 4.75, 5.0, 5.25]) spots.push(V(x, 1.08, -8.36));
-      station('monstor', { name: 'MONSTOR', how: 'from the MONSTOR fridge', at: V(4.75, 1.1, -8.3), signAt: V(4.75, 2.12, -8.15), stock: { type: 'can', spots } }); }
+      station('monstor', { name: 'MONSTER', how: 'from the MONSTER fridge', at: V(4.75, 1.1, -8.3), signAt: V(4.75, 2.12, -8.15), stock: { type: 'can', spots } }); }
     // ---- pint glasses, wine, mugs + coffee machine on the back counter
     { const z = -5.55; add(B(0.32, 0.02, 0.36), 0x3a3a3a, 5.66, 0.91, z);
       const spots = []; for (const dx of [-0.06, 0.06]) for (const dz of [-0.12, 0, 0.12]) spots.push(V(5.62 + dx, 0.99, z + dz));

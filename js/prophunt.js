@@ -118,7 +118,7 @@ const KIND = {
   crate: { name: 'A CRATE OF BEER', icon: '\uE013' }, bin: { name: 'A WHEELIE BIN', icon: '\uE0A6' }, greenbin: { name: 'A WHEELIE BIN', icon: '\uE0A6' }, greybin: { name: 'A BIN', icon: '\uE0A6' },
   plant: { name: 'A POT PLANT', icon: '\uE08A' }, aboard: { name: 'THE SPECIALS BOARD', icon: '\uE077' }, bucket: { name: 'A MOP BUCKET', icon: '' }, cone: { name: 'A TRAFFIC CONE', icon: '\uE05A' },
   wetfloor: { name: 'A WET FLOOR SIGN', icon: '\uE05A' }, pint: { name: 'A PINT', icon: '\uE017' }, trolley: { name: 'A TROLLEY', icon: '\uE00C' }, basket: { name: 'A BASKET', icon: '\uE0A9' },
-  lidlbag: { name: 'A BAG FOR LIFE', icon: '\uE00C' }, box: { name: 'A CARDBOARD BOX', icon: '\uE076' }, produce: { name: 'A CRATE OF APPLES', icon: '\uE043' }, cans: { name: 'A TRAY OF MONSTOR', icon: '\uE03F' },
+  lidlbag: { name: 'A BAG FOR LIFE', icon: '\uE00C' }, box: { name: 'A CARDBOARD BOX', icon: '\uE076' }, produce: { name: 'A CRATE OF APPLES', icon: '\uE043' }, cans: { name: 'A TRAY OF MONSTER', icon: '\uE03F' },
   gnome: { name: 'A GARDEN GNOME', icon: '\uE079' }, football: { name: 'A FOOTBALL', icon: '\uE08E' }, flamingo: { name: 'A FLAMINGO', icon: '\uE091' }, gardenchair: { name: 'A GARDEN CHAIR', icon: '\uE082' },
   coolbox: { name: 'A COOL BOX', icon: '\uE09C' }, wateringcan: { name: 'A WATERING CAN', icon: '\uE09F' }, gas: { name: 'A GAS BOTTLE', icon: '' }, burger: { name: 'A BURGER', icon: '\uE000' },
 };

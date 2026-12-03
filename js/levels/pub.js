@@ -597,13 +597,13 @@ export function buildPub(scene) {
       k.cyl(0.045, 0.04, 0.2, x + 0.25, 1.18, z, 0xc8ccd0, 10); k.cyl(0.03, 0.045, 0.08, x + 0.25, 1.32, z, 0xc8ccd0, 10); }                                                                                   // shaker
     { const [x, z] = b.at(0.5, 0.42); for (let i = 0; i < 5; i++) k.cyl(0.045, 0.035, 0.15, x, 1.18 + i * 0.12, z, 0xe8f4f8, 10); }       // a tower of pint glasses
   }
-  // on the back bar by the MONSTOR fridge: three open display boxes of crisps and nuts, a stack of round trays, a radio.
+  // on the back bar by the MONSTER fridge: three open display boxes of crisps and nuts, a stack of round trays, a radio.
   // (on the counter top itself: it runs from the wall at X(855) - 0.08 out 0.55, its top at 0.88)
   barSnacks(k, R, X(855) - 0.08, [Z(640), Z(662), Z(684)], Z(708), Z(728));
   // under the counter on the staff side: drip trays, a second sink, a bin, more glasses
-  // along the top wall: the MONSTOR fridge and the coffee machine, a chalkboard
-  // the MONSTOR fridge behind the bar: black cabinet glowing green inside, four shelves packed with cans behind two
-  // glass doors (chrome handles), a lit MONSTOR header, a drip tray of empties and a promo sticker
+  // along the top wall: the MONSTER fridge and the coffee machine, a chalkboard
+  // the MONSTER fridge behind the bar: black cabinet glowing green inside, four shelves packed with cans behind two
+  // glass doors (chrome handles), a lit MONSTER header, a drip tray of empties and a promo sticker
   { const fx0 = X(760), fx1 = X(830), fz0 = Z(605) + 0.08, fz1 = Z(605) + 0.62, FH = 1.95, fxc = (fx0 + fx1) / 2;
     R(fx0, fz0, fx1, fz1, 0.12, 0.06, 0x111111); R(fx0, fz0, fx1, fz1, 0.1, FH - 0.05, 0x111111); R(fx0, fz0, fx1, fz0 + 0.05, FH, FH / 2, 0x0e2a12);
     for (const x of [fx0 + 0.03, fx1 - 0.03]) R(x - 0.03, fz0, x + 0.03, fz1, FH, FH / 2, 0x111111);
@@ -619,8 +619,8 @@ export function buildPub(scene) {
     for (const y of [0.13, FH - 0.12]) R(fx0, fz1, fx1, fz1 + 0.03, 0.05, y, 0x111111);
     for (const x of [fxc - 0.07, fxc + 0.07]) k.box(0.025, 0.6, 0.03, x, 1.05, fz1 + 0.05, 0xc8ccd0);
     R(fx0, fz1, fx1, fz1 + 0.04, 0.28, FH + 0.1, 0x111111);
-    const hdr = canvasTex(512, 96, (g, w, h) => { g.fillStyle = '#0a0a0a'; g.fillRect(0, 0, w, h); g.fillStyle = '#39ff14'; g.font = '900 64px ' + FONT; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText('MONSTOR', w / 2, h / 2 + 2); g.strokeStyle = '#39ff14'; g.lineWidth = 4; g.strokeRect(6, 6, w - 12, h - 12); });
-    k.label('MONSTOR', fx1 - fx0 - 0.1, 0.24, [fxc, FH + 0.1, fz1 + 0.042], [0, 0, 0], { tex: hdr, glow: true });
+    const hdr = canvasTex(512, 96, (g, w, h) => { g.fillStyle = '#0a0a0a'; g.fillRect(0, 0, w, h); g.fillStyle = '#39ff14'; g.font = '900 64px ' + FONT; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText('MONSTER', w / 2, h / 2 + 2); g.strokeStyle = '#39ff14'; g.lineWidth = 4; g.strokeRect(6, 6, w - 12, h - 12); });
+    k.label('MONSTER', fx1 - fx0 - 0.1, 0.24, [fxc, FH + 0.1, fz1 + 0.042], [0, 0, 0], { tex: hdr, glow: true });
     k.pool(fxc, 0, fz1 + 0.6, 1.8, 0x9fffb0); blk(fx0, fz0, fx1, fz1 + 0.06, FH + 0.2);
   }
   R(X(700) + 0.65, Z(605) + 0.08, X(745), Z(605) + 0.62, 0.9, 0.45, 0x4a2c18, { collide: true, block: true });
@@ -1987,7 +1987,7 @@ function monstorFridgeTex() {
   return canvasTex(256, 288, (g, w, h) => {
     g.fillStyle = '#0b1a10'; g.fillRect(0, 0, w, h);
     for (const y of [70, 140, 210]) { g.fillStyle = '#9aa'; g.fillRect(0, y + 44, w, 4); for (let x = 10; x < w - 16; x += 20) { g.fillStyle = (x / 20 | 0) % 4 === 0 ? '#ff9a1f' : '#111'; g.fillRect(x, y, 14, 44); g.fillStyle = '#39ff14'; g.fillRect(x + 3, y + 6, 8, 4); } }
-    g.fillStyle = '#39ff14'; g.font = '900 34px ' + FONT; g.textAlign = 'center'; g.fillText('MONSTOR', w / 2, 46);
+    g.fillStyle = '#39ff14'; g.font = '900 34px ' + FONT; g.textAlign = 'center'; g.fillText('MONSTER', w / 2, 46);
     g.fillStyle = 'rgba(57,255,20,0.15)'; g.fillRect(0, 0, w, h);
   });
 }

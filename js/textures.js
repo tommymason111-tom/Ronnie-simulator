@@ -74,7 +74,7 @@ export function signTex(text, { w = 512, h = 512, bg = '#fff8e7', fg = '#1a1a1a'
   });
 }
 
-// MONSTOR Mango Loco can label (parody brand): orange/yellow sun pattern + green claw.
+// MONSTER Mango Loco can label (parody brand): orange/yellow sun pattern + green claw.
 export function canLabelTex() {
   return canvasTex(512, 256, (g, w, h) => {
     const grad = g.createLinearGradient(0, 0, 0, h);
@@ -100,8 +100,8 @@ export function canLabelTex() {
     g.strokeStyle = '#39ff14'; g.lineWidth = 14; g.lineCap = 'round';
     for (let i = 0; i < 3; i++) { g.beginPath(); g.moveTo(60 + i * 34, 60); g.quadraticCurveTo(80 + i * 34, 130, 66 + i * 34, 200); g.stroke(); }
     g.font = `900 64px ${FONT}`; g.textAlign = 'center'; g.textBaseline = 'middle';
-    g.lineWidth = 10; g.strokeStyle = '#111'; g.strokeText('MONSTOR', w * 0.5, h * 0.36);
-    g.fillStyle = '#fff'; g.fillText('MONSTOR', w * 0.5, h * 0.36);
+    g.lineWidth = 10; g.strokeStyle = '#111'; g.strokeText('MONSTER', w * 0.5, h * 0.36);
+    g.fillStyle = '#fff'; g.fillText('MONSTER', w * 0.5, h * 0.36);
     g.font = `900 40px ${FONT}`; g.lineWidth = 8; g.strokeText('MANGO LOCO', w * 0.5, h * 0.66);
     g.fillStyle = '#ffe94d'; g.fillText('MANGO LOCO', w * 0.5, h * 0.66);
   });

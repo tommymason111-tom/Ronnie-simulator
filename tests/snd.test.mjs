@@ -246,7 +246,7 @@ async function guns(b, C) {
       if (G !== 'ketchup') C.ok(r.dropped && r.offer === 'grab' && r.took === G && r.gunIn === G && (r.left || G === 'mustard'), `guns ${G}: dropped when the bot went down and picked up (mine left in its place): ${JSON.stringify(r)}`);
       if (process.env.VERBOSE) console.log('   ', JSON.stringify(r));
     }
-    // fire modes (the MONSTOR: auto, burst of three, semi), recoil kicking and coming back, the sniper's bolt, the inspect
+    // fire modes (the MONSTER: auto, burst of three, semi), recoil kicking and coming back, the sniper's bolt, the inspect
     const fm = await ev(p, () => { const s = T.s(), P = RS.player, out = {}; s.loadGun('monstor'); s.my.drawEnd = 0; out.modes = [s.fireMode()];
       s.cycleMode(); out.modes.push(s.fireMode()); s.my.mag = 30; s.my.nextShot = 0; s.fire(); T.step(0.5); out.burst = 30 - s.my.mag;
       s.cycleMode(); out.modes.push(s.fireMode()); s.my.mag = 30; s.my.firing = true; s.fire(); T.step(0.6); s.my.firing = false; out.semi = 30 - s.my.mag;
@@ -474,7 +474,7 @@ async function solo(b, C) {
     C.ok(lock.phase === 'live' && !lock.open && !lock.btn, `solo: the shop opened (or its button showed) once the round was live: ${JSON.stringify(lock)}`);
     C.ok(shoot.phase === 'live', `solo: the round didn't go live: ${shoot.phase}`);
     C.ok(shoot.mag === shoot.mag0 - 1, `solo: FIRE didn't use a round: ${shoot.mag0} -> ${shoot.mag}`);
-    C.ok(shoot.bodyD > 15 && shoot.bodyD < 30, `solo: a body shot with the MONSTOR AR did ${shoot.bodyD} damage`);
+    C.ok(shoot.bodyD > 15 && shoot.bodyD < 30, `solo: a body shot with the MONSTER AR did ${shoot.bodyD} damage`);
     C.ok(/on/.test(shoot.hm), `solo: no hit marker: "${shoot.hm}"`);
     C.ok(shoot.hsD > shoot.bodyD * 1.5, `solo: a headshot (${shoot.hsD}) isn't much more than a body shot (${shoot.bodyD})`);
     C.ok(shoot.dead && shoot.k >= 1 && shoot.feed.includes(shoot.name.replace(/^\uE027 /, '\uE027')), `solo: shooting the bot down didn't count as a kill in the feed: ${JSON.stringify({ dead: shoot.dead, k: shoot.k, feed: shoot.feed })}`);

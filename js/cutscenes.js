@@ -519,7 +519,7 @@ export function drawDiet(g, t, dur) {
   g.fillStyle = '#8a5a2a'; rr(g, 0, 0, 260, 380, 14); g.fill(); g.fillStyle = '#fffdf2'; rr(g, 14, 30, 232, 336, 6); g.fill();
   g.fillStyle = '#9aa0a8'; rr(g, 90, -12, 80, 34, 8); g.fill();
   text(g, "RONNIE'S NEW DIET", 130, 70, 22, '#c2185b'); text(g, 'by Chloe x', 130, 94, 16, '#555', { weight: 700 });
-  const foods = ['Burgers', 'Pizza', 'Doughnuts', 'Kebabs', 'MONSTOR', 'Salad \uE04A'];
+  const foods = ['Burgers', 'Pizza', 'Doughnuts', 'Kebabs', 'MONSTER', 'Salad \uE04A'];
   foods.forEach((f, i) => { const y = 140 + i * 40; text(g, f, 40, y, 24, i === 5 ? '#2e7d32' : '#111', { align: 'left', weight: 700 }); if (i < 5 && t > 0.4 + i * 0.25) { g.strokeStyle = '#c62828'; g.lineWidth = 5; g.beginPath(); g.moveTo(34, y - 8); g.lineTo(40 + g.measureText(f).width + 8, y - 8); g.stroke(); } });
   g.restore();
   bigWord(g, 'NO EATING!', 300, H / 2, 72, '#7cff6a', '#1b4a1b', -0.08, 1 + Math.sin(t * 6) * 0.03);

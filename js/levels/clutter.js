@@ -7,7 +7,7 @@ import * as THREE from 'three';
 import { canvasTex } from '../textures.js';
 
 const BRANDS = [
-  { name: 'MONSTOR', bg: '#111', fg: '#7cff3a', band: '#2a2a2a' },
+  { name: 'MONSTER', bg: '#111', fg: '#7cff3a', band: '#2a2a2a' },
   { name: 'KOLA', bg: '#c8102e', fg: '#ffffff', band: '#8a0a1e' },
   { name: 'STELLAH', bg: '#f4f0e0', fg: '#b8102e', band: '#d4af37' },
   { name: 'FIZZ', bg: '#1e5aa8', fg: '#ffd400', band: '#0d3a7a' },

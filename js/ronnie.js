@@ -41,7 +41,7 @@ const D = () => RS && RS.director;
 // (Search & Destroy with FOOD WEAPONS off: no food in the mode, so his lines there about curry and the like are left out)
 const sdFood = () => { try { return localStorage.getItem('rs_foodguns') === '1'; } catch (e) { return false; } };
 function pick(key) {
-  let list = L[key]; if (list && key.startsWith('snd.') && !sdFood()) list = list.filter(l => !/curry|burger|kebab|sausage|sauce|gravy|beans|monstor/i.test(l)); if (!list || !list.length) return null;
+  let list = L[key]; if (list && key.startsWith('snd.') && !sdFood()) list = list.filter(l => !/curry|burger|kebab|sausage|sauce|gravy|beans|monstor|monster/i.test(l)); if (!list || !list.length) return null;
   const rec = S.recent[key] || (S.recent[key] = []);
   let pool = list.filter(l => !rec.includes(l) && l !== S.lastLine); if (!pool.length) pool = list.filter(l => l !== S.lastLine); if (!pool.length) return null;
   const l = pool[Math.floor(Math.random() * pool.length)];

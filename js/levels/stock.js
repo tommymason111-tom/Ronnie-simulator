@@ -62,7 +62,7 @@ function bottleTex([name, liquid, label]) {
     g.fillStyle = '#fff'; g.fillRect(0, y0 + 4, w, 3); txt(g, name, w / 4, (y0 + y1) / 2, 16, '#fff', 60); txt(g, name, 3 * w / 4, (y0 + y1) / 2, 16, '#fff', 60);
   });
 }
-const CANS = [['MONSTOR', '#111', '#7cff3a'], ['KOLA', '#c8102e', '#fff'], ['FIZZ', '#1e5aa8', '#ffd400'], ['GINGER', '#f4f0e0', '#2e7d32']];
+const CANS = [['MONSTER', '#111', '#7cff3a'], ['KOLA', '#c8102e', '#fff'], ['FIZZ', '#1e5aa8', '#ffd400'], ['GINGER', '#f4f0e0', '#2e7d32']];
 function canTex([name, bg, fg]) {
   return canvasTex(256, 256, (g, w, h) => {
     const met = g.createLinearGradient(0, 0, w, 0); ['#9aa0a6', '#eef1f3', '#9aa0a6'].forEach((c, i) => met.addColorStop(i / 2, c)); g.fillStyle = met; g.fillRect(0, 0, w, h);

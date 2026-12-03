@@ -6,7 +6,7 @@
 //   stage.<1-9> growing into that stage    power.<kind>      a power-up (powerups.js)    <mode>.<moment>  each mode
 export const RONNIE_LINES = {
   // ---- THE HOME SCREEN (tap him: more and more annoyed the more you tap; hangry if nobody feeds him; happy / spitting at what's fed)
-  'home.tap0': ['Pass us that burger.', 'Mmm. MMMM.', 'Is there any more?', 'Go on then. One more.', 'Is that a burger?', 'One more. Just one.', 'I\'m not hungry. I\'m BORED.', 'UNLEASH THE MONSTOR!', 'Who ate my pie? ...oh. Me.', 'Five a day? FIVE A DAY.', 'Chelsea, pies and MONSTOR.'],
+  'home.tap0': ['Pass us that burger.', 'Mmm. MMMM.', 'Is there any more?', 'Go on then. One more.', 'Is that a burger?', 'One more. Just one.', 'I\'m not hungry. I\'m BORED.', 'UNLEASH THE MONSTER!', 'Who ate my pie? ...oh. Me.', 'Five a day? FIVE A DAY.', 'Chelsea, pies and MONSTER.'],
   'home.tap1': ['Oi. Hands off the face, mate.', 'Is that a poke? I felt a poke.', 'I\'m not a doorbell, you know.', 'Steady on. I only just had breakfast. Third one.'],
   'home.tap2': ['Right, that\'s enough of that now.', 'Stop poking me or I\'ll eat your phone.', 'I said STOP. I\'ve got a sausage roll and I\'m not afraid to use it.', 'Do you want a pie in the face? Because I don\'t, so feed me instead.'],
   'home.tap3': ['OI! WHAT DID I JUST SAY?!', 'That\'s it! I\'m telling Chloe!', 'RIGHT! Now you\'ve made me ANGRY. And hungry. Mostly hungry.', 'STOP IT! Or I\'m ordering a Chinese and not sharing!'],
@@ -24,7 +24,7 @@ export const RONNIE_LINES = {
   'eat.kebab': ['Kebab! It\'s always kebab o\'clock somewhere.', 'Chilli sauce AND garlic. I\'m not an animal.', 'Lettuce on a kebab. That\'s me being healthy.'],
   'eat.pint': ['Guinness. It\'s basically a meal, innit?', 'Proper pint, that. Aidan would be proud.', 'Got a foam moustache now. Very distinguished.'],
   'eat.beer': ['Cheers! Just the one. Or nine.', 'Lovely cold lager. Barman\'s perk.'],
-  'eat.can': ['MONSTOR! Unleash it!', 'Twelfth can today. Who\'s counting? Not me.', 'My heart\'s going like the clappers. Lovely.'],
+  'eat.can': ['MONSTER! Unleash it!', 'Twelfth can today. Who\'s counting? Not me.', 'My heart\'s going like the clappers. Lovely.'],
   'eat.chicken': ['Chicken! That\'s protein. Lewis would approve.', 'Bucket of chicken. The bucket\'s mine too.'],
   'eat.nuggets': ['Nuggets! Twenty piece. Each.'],
   'eat.fries': ['Chips are potatoes. Potatoes are vegetables. Science.', 'Salt and vinegar on the chips. Proper.'],
