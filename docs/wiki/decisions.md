@@ -35,3 +35,5 @@
 - 2026-12-03: game-mode pictures become short looping mini-films: several camera angles and spots of the real map, more animation, explaining the place; still in proportion.
 - 2026-12-03: the ambience listening page (base64 audio in one HTML) didn't play in the owner's app; sending the mp3s directly works.
 - 2026-12-03: in-game HUD and buttons (EAT green, THROW yellow, eat meter, pills, banners…) leave the yellow/green style: the game's navy + gold theme, optionally with a muted per-mode accent.
+- 2026-12-03: ambience: use variations of the 22 ElevenLabs options (A and B) per area, very quiet; crossfade smoothly between rooms/areas by position (no jumps), and near an entrance you faintly hear the next area. Raw clips: session scratchpad ambience/raw (prompts.json there) — regenerate from prompts if lost.
+- 2026-12-03: NO EMOJIS anywhere in the game: every icon hand-drawn (one consistent style), on all screens, HUD, VR panels and text.
