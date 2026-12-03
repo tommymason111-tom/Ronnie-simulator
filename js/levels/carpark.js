@@ -83,13 +83,13 @@ export function buildCarPark(k, scene, { brick }) {
   leafyHedge(k, 0.6, -23.8, 7.0, -22.0, 1.4); leafyHedge(k, 16.75, -23.6, 17.5, -7.2, 1.7);
   const tree = (x, z, h = 4.5, r = 1.5) => { k.cyl(0.13, 0.18, h, x, h / 2, z, 0x4a3524, 10); for (let i = 0; i < 6; i++) { const a = i * 1.05; leafyBall(k, x + Math.cos(a) * r * 0.45, h + Math.sin(i * 2.1) * 0.3, z + Math.sin(a) * r * 0.45, r * 0.62, { n: 30, r: 0.16 }); } leafyBall(k, x, h + 0.55, z, r * 0.7, { n: 30, r: 0.16 }); blk(x - 0.25, z - 0.25, x + 0.25, z + 0.25, 3); };
   tree(-2.5, -20.5); tree(-8.5, -21.0, 5.0, 1.8); tree(-13.5, -19.5, 4.8, 1.6);
-  leafyHedge(k, -16.4, -16.9, 0.3, -16.25, 1.1);      // (in front of the building, not through the men's toilets' front wall)
+  leafyHedge(k, -16.4, -17.5, 0.3, -16.85, 1.1);      // (in front of the hotel and the walkway's posts, not through them)
 
   // ---------------------------------------------------------------- lamp posts (lit), bins, the barrier and ticket post
   const lamp = (x, z, ry = 0, col = 0x3a3e44) => { k.cyl(0.07, 0.1, 5.2, x, 2.6, z, col, 10); k.cyl(0.16, 0.18, 0.5, x, 0.25, z, col, 10);
     const ax = Math.sin(ry), az = Math.cos(ry); k.box(0.06, 0.06, 0.9, x + ax * 0.45, 5.15, z + az * 0.45, 0x3a3e44, { rot: [0, ry, 0] });
     k.box(0.5, 0.12, 0.28, x + ax * 0.85, 5.08, z + az * 0.85, 0x2a2e34, { rot: [0, ry, 0] }); k.box(0.42, 0.03, 0.22, x + ax * 0.85, 5.01, z + az * 0.85, 0xfff4d0, { rot: [0, ry, 0] }); k.halo(x + ax * 0.85, 4.95, z + az * 0.85, 1.4, 0xfff0c0); blk(x - 0.18, z - 0.18, x + 0.18, z + 0.18, 5); };
-  lamp(10.8, -21.4, Math.PI / 2); lamp(16.1, -14.8, -Math.PI / 2); lamp(11.2, -7.6, Math.PI, 0xc8202a);      // (the red one, by the glazed link) lamp(1.0, -16.2, Math.PI);
+  lamp(10.8, -21.4, Math.PI / 2); lamp(16.1, -14.8, -Math.PI / 2); lamp(11.2, -7.6, Math.PI); lamp(1.0, -16.45, Math.PI / 2, 0xc8202a);      // (the red one with the floodlight: in front of the walkway, as in the photo)
   // the big commercial bins and the bottle bank, by the side wall
   const euro = (x, z, col, lid = 0x1a1a1a) => { k.box(1.2, 1.15, 0.95, x, 0.68, z, col); k.box(1.24, 0.08, 1.0, x, 1.29, z + 0.03, lid, { rot: [0.12, 0, 0] }); for (const sx of [-0.45, 0.45]) for (const sz of [-0.35, 0.35]) k.cyl(0.07, 0.07, 0.06, x + sx, 0.07, z + sz, 0x111111, 10); k.box(1.0, 0.04, 0.04, x, 1.05, z - 0.49, 0x9a9a9a); blk(x - 0.65, z - 0.5, x + 0.65, z + 0.5, 1.3); };
   euro(15.6, -6.0 - 2.2, 0x2e6b30); euro(14.2, -8.2, 0x2a2a2a);

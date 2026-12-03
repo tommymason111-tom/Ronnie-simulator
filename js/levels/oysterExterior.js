@@ -1,14 +1,15 @@
 // The Oysterfleet from outside, built from the photo of the real one: a ground floor of soft orange-red brick (a few
 // buff ones mixed in), black-stained timber weatherboarding on the floors above, steep roofs of orange clay tiles with
 // white fascias, white bargeboards up the gables, black gutters and downpipes, white uPVC windows with top openers.
-// A tall three-storey gabled block over the entrance with lower two-storey wings either side, and "OYSTERFLEET /
-// HOTEL / PUB & RESTAURANT" in gold serif letters on the boarding of the left wing. A round blue plaque on the brick.
-// The entrance porch sticks out: its own little orange-tiled gable with white bargeboards, a big maroon triangular
-// "Hotel & Pub" sign with the O logo filling the gable, a maroon ENTRANCE board under it, dark timber posts, brick
-// dwarf walls with arched leaded windows (blue stained glass round the edges), window boxes of flowers, hanging
-// baskets, the doors pinned open. A maroon A-board out on the pavement. Round the right: a side door with a maroon
-// sign, black railings, a white sign board. All the way round (front, sides and back) the same: brick below, black
-// boarding above, orange tiles on top.
+// From the car park: a tall three-storey gabled block over the entrance; to its left (the car park side) "OYSTERFLEET /
+// HOTEL / PUB & RESTAURANT" in gold serif letters on the boarding, a round blue plaque on the brick under it; to its
+// right a long first-floor walkway with a band of windows, on black posts, leading to the hotel: a separate two-storey
+// block with gabled dormers, its own front door. The entrance porch sticks out: its own little orange-tiled gable with
+// white bargeboards, a big maroon triangular "Hotel & Pub" sign with the O logo filling the gable, a maroon ENTRANCE
+// board under it, dark timber posts, brick dwarf walls with arched leaded windows (blue stained glass round the
+// edges), window boxes of flowers, hanging baskets, the doors pinned open. A maroon A-board out on the pavement. Right
+// of it: a side door with a maroon sign, a black railing, a white sign board. All the way round (front, sides and
+// back) the same: brick below, black boarding above, orange tiles on top.
 // Everything here is outside the building or above its ceiling, so the inside is just as it was.
 import * as THREE from 'three';
 import { part } from '../geo.js';
@@ -86,13 +87,20 @@ export function buildExterior(k, scene, { blk }) {
   const WHITE = 0xf4f4f0, BLACK = 0x161616, GLASS = 0x26323c, SKY = 0x8ea6ba;
 
   // ---------------------------------------------------------------- the upper storeys and roofs
+  // Seen from the car park, left to right (as in the photos): the two-storey wing with the gold name on the tall
+  // block's side, the porch, the tall three-storey block over the entrance with its gable to the front, the long
+  // first-floor glazed walkway, and the hotel at the end of it: a separate two-storey block with gabled dormers, its
+  // ridge along the road. Every eave of the pub and the hotel is at one height (5.6m), the walkway's lower (5.0m), the
+  // tall block's 8.3m; the hotel's back slope and the bar's front slope meet in a valley; the walkway dies into the
+  // walls at either end. (The upper floors only: the ground floor, inside, is just as it was.)
+  const HX0 = -13.4, HX1 = -4.44, HZ0 = -16.2, WZ0 = -15.75;      // the hotel's west and east ends, its front; the walkway's front
   // a block: its footprint, where the boarding starts and stops, which way the ridge runs, how steep
   const blocks = [
-    { x0: -10.2, x1: 0.36, z0: -15.12, z1: -8.88, y1: 5.6, ridge: 'x', pitch: 38 },        // left wing (over the toilets)
     { x0: 1.4, x1: 6.12, z0: -14.24, z1: -7.2, y1: 8.3, ridge: 'z', pitch: 52 },           // the tall block over the entrance
     { x0: 6.12, x1: 10.68, z0: -6.84, z1: 7.92, y1: 5.6, ridge: 'z', pitch: 40 },          // right wing (staff room, keg room, back room)
     { x0: -9.72, x1: 6.12, z0: -8.88, z1: 0.36, y1: 5.6, ridge: 'x', pitch: 32 },          // the bar and the pub floor, front half
     { x0: -9.72, x1: 6.12, z0: 0.36, z1: 7.92, y1: 5.6, ridge: 'x', pitch: 32 },           // ...back half
+    { x0: HX0, x1: HX1, z0: HZ0, z1: -8.88, y1: 5.6, ridge: 'x', pitch: 40 },              // the hotel (over the men's toilets and the restaurant's kitchen)
   ];
   const Y0 = 2.95;
   for (const b of blocks) {
@@ -102,35 +110,52 @@ export function buildExterior(k, scene, { blk }) {
     // a white band where the brick stops and the boarding starts
     B(W + 0.06, 0.08, D + 0.06, cx, Y0 + 0.02, cz, 0xe8e4dc);
   }
-  // single-storey bits get lean-to roofs: the kitchen against the pub, the men's toilets against the left wing,
-  // the gambling room a little gable of its own
+  // the hotel's ground floor: brick, out in front of the restaurant's kitchen (the men's toilets' own front wall carries
+  // on along the same line); solid, and food bounces off it
+  TB('brick', -10.2 - HX0, Y0, -14.57 - HZ0, (HX0 - 10.2) / 2, Y0 / 2, (HZ0 - 14.57) / 2);
+  k.colliders.push({ min: new THREE.Vector3(HX0, 0, HZ0), max: new THREE.Vector3(-10.2, 8.8, -14.5) }, { min: new THREE.Vector3(-10.2, 0, HZ0), max: new THREE.Vector3(HX1, 8.8, HZ0 + 0.06) });
+  // the walkway: black boarding on the first floor with a band of windows along the front, its own tiled roof, its
+  // floor out past the brick below on black posts (a covered way under it); behind it, a flat roof over the ground floor
+  { const z0 = WZ0, z1 = -12.2, x0 = HX1, x1 = 1.4;
+    TB('board', x1 - x0, 5.0 - 2.98, z1 - z0, (x0 + x1) / 2, (2.98 + 5.0) / 2, (z0 + z1) / 2); roof(x0, x1, z0, z1, 5.0, 'x', 30, 0.28, 0.12);
+    B(x1 - x0, 0.1, -15.12 - z0, (x0 + x1) / 2, 2.93, (z0 - 15.12) / 2, 0x1c1c1c); B(x1 - x0 + 0.04, 0.12, 0.05, (x0 + x1) / 2, 3.0, z0 - 0.02, 0xe8e4dc);
+    for (const x of [x0 + 0.2, -1.55, 0.25]) { B(0.16, 2.9, 0.16, x, 1.45, z0 + 0.1, 0x1a1a1a); blk(x - 0.12, z0 - 0.02, x + 0.12, z0 + 0.22, 2.9); }
+    k.colliders.push({ min: new THREE.Vector3(x0, 2.9, z0), max: new THREE.Vector3(x1, 6.0, -15.12) });
+    const fr = new THREE.BoxGeometry(x1 - x0, 0.12, -8.88 - z1); fr.translate((x0 + x1) / 2, 3.04, (z1 - 8.88) / 2); col(fr, 0x45484e);       // (the flat roof)
+    B(x1 - x0, 0.16, 0.1, (x0 + x1) / 2, 3.1, z1 + 0.05, 0xe8e4dc); }
+  // the restaurant kitchen's corner past the hotel's end gets a flat roof too (like the restaurant's own)
+  { const P = [[-16.88, -14.45], [HX0, -14.45], [HX0, -8.88], [-14.4, -8.88], [-13.8, -9.78]], sh = new THREE.Shape(P.map(([x, z]) => new THREE.Vector2(x, -z))), g = new THREE.ShapeGeometry(sh);
+    g.rotateX(-Math.PI / 2); g.translate(0, 3.1, 0); col(g, 0x45484e); B(HX0 + 16.88, 0.14, 0.26, (HX0 - 16.88) / 2, 3.1, -14.45 - 0.04, 0xe8e4dc); }
+  // the tall block's upper floors overhang the angled wall by the side door: a black post carries the corner, and the
+  // short wall at the back of the recess is brick like the rest
+  B(0.18, 2.95, 0.18, 6.02, 1.475, -8.98, 0x1a1a1a); blk(5.88, -9.12, 6.16, -8.84, 2.95);
+  TB('brick', 6.12 - 3.72, Y0, 0.04, (3.72 + 6.12) / 2, Y0 / 2, -8.88 - 0.12);
+  // single-storey bits get lean-to roofs: the kitchen against the pub; the gambling room a little gable of its own
   leanTo(-13.8, -9.72, -8.88, 2.04, 'x+', 3.0, 4.6);
-  leanTo(-10.2, -4.44, -16.08, -15.12, 'z+', 3.0, 3.7);
-  leanTo(0.36, 1.4, -14.2, -8.88, 'x+', 3.0, 3.6);
   roof(4.68, 9.0, 7.92, 15.48, 3.0, 'z', 35);
 
   // a pitched roof over a rectangle: two tiled slopes, boarded gables, white bargeboards and fascias, black gutters
-  function roof(x0, x1, z0, z1, ye, ridge, pitchDeg, o = 0.32) {
+  function roof(x0, x1, z0, z1, ye, ridge, pitchDeg, o = 0.32, oe = o) {      // (o: out past the eaves; oe: out past the gables)
     const p = pitchDeg * Math.PI / 180, t = Math.tan(p);
     if (ridge === 'x') {
-      const hs = (z1 - z0) / 2, zm = (z0 + z1) / 2, yr = ye + hs * t, yo = ye - o * t, sl = (hs + o) / Math.cos(p);
+      const hs = (z1 - z0) / 2, zm = (z0 + z1) / 2, yr = ye + hs * t, yo = ye - o * t, sl = (hs + o) / Math.cos(p), L = x1 - x0 + 2 * oe;
       // the slopes (tile UVs: along the ridge, and down the slope)
-      poly('tile', [[x0 - o, yo, z0 - o], [x1 + o, yo, z0 - o], [x1 + o, yr, zm], [x0 - o, yr, zm]], ([x, y, z]) => [x / 1.2, Math.hypot(z - (z0 - o), y - yo) / 1.2]);
-      poly('tile', [[x1 + o, yo, z1 + o], [x0 - o, yo, z1 + o], [x0 - o, yr, zm], [x1 + o, yr, zm]], ([x, y, z]) => [x / 1.2, Math.hypot(z - (z1 + o), y - yo) / 1.2]);
+      poly('tile', [[x0 - oe, yo, z0 - o], [x1 + oe, yo, z0 - o], [x1 + oe, yr, zm], [x0 - oe, yr, zm]], ([x, y, z]) => [x / 1.2, Math.hypot(z - (z0 - o), y - yo) / 1.2]);
+      poly('tile', [[x1 + oe, yo, z1 + o], [x0 - oe, yo, z1 + o], [x0 - oe, yr, zm], [x1 + oe, yr, zm]], ([x, y, z]) => [x / 1.2, Math.hypot(z - (z1 + o), y - yo) / 1.2]);
       for (const x of [x0, x1]) poly('board', [[x, ye, z0], [x, ye, z1], [x, yr, zm]], ([, y, z]) => [z / 1.2, y / 1.2]);          // the gables
-      for (const [x, sx] of [[x0 - o, -1], [x1 + o, 1]]) for (const [zs, s2] of [[z0 - o, -1], [z1 + o, 1]]) {       // bargeboards up both rakes, both ends
+      for (const [x, sx] of [[x0 - oe, -1], [x1 + oe, 1]]) for (const [zs, s2] of [[z0 - o, -1], [z1 + o, 1]]) {       // bargeboards up both rakes, both ends
         const g = new THREE.BoxGeometry(0.05, 0.24, sl); g.rotateX(s2 < 0 ? -p : p); g.translate(x + sx * 0.02, (yo + yr) / 2 - 0.08, (zs + zm) / 2); col(g, WHITE); }
-      for (const z of [z0 - o, z1 + o]) { B(x1 - x0 + 2 * o, 0.22, 0.05, (x0 + x1) / 2, yo - 0.1, z, WHITE); const gu = new THREE.CylinderGeometry(0.065, 0.065, x1 - x0 + 2 * o, 8, 1, true, 0, Math.PI); gu.rotateZ(Math.PI / 2); gu.translate((x0 + x1) / 2, yo - 0.2, z + (z < zm ? -0.06 : 0.06)); col(gu, BLACK); }
-      { const rg = new THREE.CylinderGeometry(0.09, 0.09, x1 - x0 + 2 * o, 8, 1, false, 0, Math.PI); rg.rotateZ(Math.PI / 2); rg.rotateX(-Math.PI / 2); rg.translate((x0 + x1) / 2, yr - 0.02, zm); col(rg, 0x8a3a20); }   // the ridge tiles
+      for (const z of [z0 - o, z1 + o]) { B(L, 0.22, 0.05, (x0 + x1) / 2, yo - 0.1, z, WHITE); const gu = new THREE.CylinderGeometry(0.065, 0.065, L, 8, 1, true, 0, Math.PI); gu.rotateZ(Math.PI / 2); gu.translate((x0 + x1) / 2, yo - 0.2, z + (z < zm ? -0.06 : 0.06)); col(gu, BLACK); }
+      { const rg = new THREE.CylinderGeometry(0.09, 0.09, L, 8, 1, false, 0, Math.PI); rg.rotateZ(Math.PI / 2); rg.rotateX(-Math.PI / 2); rg.translate((x0 + x1) / 2, yr - 0.02, zm); col(rg, 0x8a3a20); }   // the ridge tiles
     } else {
-      const hs = (x1 - x0) / 2, xm = (x0 + x1) / 2, yr = ye + hs * t, yo = ye - o * t, sl = (hs + o) / Math.cos(p);
-      poly('tile', [[x0 - o, yo, z1 + o], [x0 - o, yo, z0 - o], [xm, yr, z0 - o], [xm, yr, z1 + o]], ([x, y, z]) => [z / 1.2, Math.hypot(x - (x0 - o), y - yo) / 1.2]);
-      poly('tile', [[x1 + o, yo, z0 - o], [x1 + o, yo, z1 + o], [xm, yr, z1 + o], [xm, yr, z0 - o]], ([x, y, z]) => [z / 1.2, Math.hypot(x - (x1 + o), y - yo) / 1.2]);
+      const hs = (x1 - x0) / 2, xm = (x0 + x1) / 2, yr = ye + hs * t, yo = ye - o * t, sl = (hs + o) / Math.cos(p), L = z1 - z0 + 2 * oe;
+      poly('tile', [[x0 - o, yo, z1 + oe], [x0 - o, yo, z0 - oe], [xm, yr, z0 - oe], [xm, yr, z1 + oe]], ([x, y, z]) => [z / 1.2, Math.hypot(x - (x0 - o), y - yo) / 1.2]);
+      poly('tile', [[x1 + o, yo, z0 - oe], [x1 + o, yo, z1 + oe], [xm, yr, z1 + oe], [xm, yr, z0 - oe]], ([x, y, z]) => [z / 1.2, Math.hypot(x - (x1 + o), y - yo) / 1.2]);
       for (const z of [z0, z1]) poly('board', [[x0, ye, z], [x1, ye, z], [xm, yr, z]], ([x, y]) => [x / 1.2, y / 1.2]);
-      for (const [z, sz] of [[z0 - o, -1], [z1 + o, 1]]) for (const [xs, s2] of [[x0 - o, -1], [x1 + o, 1]]) {
+      for (const [z, sz] of [[z0 - oe, -1], [z1 + oe, 1]]) for (const [xs, s2] of [[x0 - o, -1], [x1 + o, 1]]) {
         const g = new THREE.BoxGeometry(sl, 0.24, 0.05); g.rotateZ(s2 < 0 ? p : -p); g.translate((xs + xm) / 2, (yo + yr) / 2 - 0.08, z + sz * 0.02); col(g, WHITE); }
-      for (const x of [x0 - o, x1 + o]) { B(0.05, 0.22, z1 - z0 + 2 * o, x, yo - 0.1, (z0 + z1) / 2, WHITE); const gu = new THREE.CylinderGeometry(0.065, 0.065, z1 - z0 + 2 * o, 8, 1, true, 0, Math.PI); gu.rotateX(Math.PI / 2); gu.translate(x + (x < xm ? -0.06 : 0.06), yo - 0.2, (z0 + z1) / 2); col(gu, BLACK); }
-      { const rg = new THREE.CylinderGeometry(0.09, 0.09, z1 - z0 + 2 * o, 8, 1, false, 0, Math.PI); rg.rotateX(Math.PI / 2); rg.translate(xm, yr - 0.02, (z0 + z1) / 2); col(rg, 0x8a3a20); }
+      for (const x of [x0 - o, x1 + o]) { B(0.05, 0.22, L, x, yo - 0.1, (z0 + z1) / 2, WHITE); const gu = new THREE.CylinderGeometry(0.065, 0.065, L, 8, 1, true, 0, Math.PI); gu.rotateX(Math.PI / 2); gu.translate(x + (x < xm ? -0.06 : 0.06), yo - 0.2, (z0 + z1) / 2); col(gu, BLACK); }
+      { const rg = new THREE.CylinderGeometry(0.09, 0.09, L, 8, 1, false, 0, Math.PI); rg.rotateX(Math.PI / 2); rg.translate(xm, yr - 0.02, (z0 + z1) / 2); col(rg, 0x8a3a20); }
     }
   }
   // a lean-to: one tiled slope from the low side up to the high side ('x+': rising towards +x, 'z+': towards +z)
@@ -156,47 +181,47 @@ export function buildExterior(k, scene, { blk }) {
     fr(w, 0.06, 0, y + h * 0.22);                                                                           // the transom: the top openers above it
     { const [px, pz] = at(0, 0.1); B(w + 0.2, 0.05, 0.14, px, y - h / 2 - 0.06, pz, WHITE, ry); }        // the sill
   };
-  // left wing, front (its upper floor), with room for the name
-  for (const x of [-8.9, -6.6]) win(x, -15.12 - 0.02, 0, -1, 4.35, 1.0, 1.1);
-  for (const z of [-13.4, -10.6]) win(-10.2 - 0.02, z, -1, 0, 4.35, 1.0, 1.1);                     // its far end
-  // the tall block: two up the middle floor, one at the top, and down its sides
+  // the tall block: two up the middle floor, one at the top (centred under the gable), and its sides: the top floor
+  // both sides, the floor below only where nothing's against it (the name's on the car park side, the walkway's on the other)
   for (const x of [2.55, 4.95]) win(x, -14.24 - 0.02, 0, -1, 4.35, 0.95, 1.1);
   win(3.75, -14.24 - 0.02, 0, -1, 6.95, 0.9, 1.0);
-  for (const z of [-12.6, -9.4]) { win(6.12 + 0.02, z, 1, 0, 4.35, 0.95, 1.1); win(6.12 + 0.02, z, 1, 0, 6.95, 0.9, 1.0); win(1.4 - 0.02, z, -1, 0, 4.35, 0.95, 1.1); }
+  for (const z of [-12.6, -9.4]) { win(6.12 + 0.02, z, 1, 0, 6.95, 0.9, 1.0); win(1.4 - 0.02, z, -1, 0, 6.95, 0.9, 1.0); }
+  win(1.4 - 0.02, -9.9, -1, 0, 4.35, 0.95, 1.1);
+  // the hotel: four bays, the same columns on both floors, gabled dormers over the middle two; a window in each gable
+  const HC = [0, 1, 2, 3].map(i => HX0 + (HX1 - HX0) * (i + 0.5) / 4);
+  for (const x of HC) win(x, HZ0 - 0.02, 0, -1, 4.3, 1.0, 1.15);
+  for (const x of HC.slice(0, 3)) win(x, HZ0 - 0.02, 0, -1, 1.55, 1.0, 1.15);
+  for (const x of [HC[1], HC[2]]) { TB('board', 1.5, 1.4, 2.4, x, 6.55, HZ0 + 2.0); roof(x - 0.75, x + 0.75, HZ0 + 0.8, HZ0 + 3.2, 7.25, 'z', 45, 0.14); win(x, HZ0 + 0.8 - 0.02, 0, -1, 6.72, 0.85, 0.72); }
+  for (const z of [-14.2, -10.9]) win(HX0 - 0.02, z, -1, 0, 4.3, 1.0, 1.15);
+  win(HX0 - 0.02, (HZ0 - 8.88) / 2, -1, 0, 6.9, 0.6, 0.75, 1); win(HX1 + 0.02, -11.3, 1, 0, 6.9, 0.6, 0.75, 1);
+  // the hotel's front door, in the last bay: a maroon door with a fanlight, a little canopy, the board over it
+  { const x = HC[3], z = HZ0 - 0.02; B(1.06, 2.3, 0.08, x, 1.15, z - 0.02, WHITE); B(0.9, 2.05, 0.06, x, 1.03, z - 0.05, 0x7a1a2e); B(0.84, 0.28, 0.04, x, 2.15, z - 0.07, SKY);
+    B(0.04, 0.04, 0.1, x + 0.32, 1.05, z - 0.1, 0xc9a24a); B(1.5, 0.08, 0.7, x, 2.55, z - 0.35, WHITE); B(1.5, 0.04, 0.66, x, 2.5, z - 0.35, BLACK);
+    k.label('THE OYSTERFLEET HOTEL', 1.5, 0.24, [x, 2.73, z - 0.03], [0, Math.PI, 0], { bg: '#7a1a2e', fg: '#f4f0e6', border: null, size: 70 }); k.halo(x, 2.4, z - 0.4, 0.7, 0xffd890); }
   // the right wing: the big windows at the front (like the photo's), then all down its side and on the back
   for (const x of [7.25, 9.55]) win(x, -6.84 - 0.02, 0, -1, 4.3, 1.5, 1.35, 3);
   for (const z of [-4.2, -0.8, 2.6, 6.0]) win(10.68 + 0.02, z, 1, 0, 4.3, 1.3, 1.25, 2);
   win(8.4, 7.92 + 0.02, 0, 1, 4.3, 1.3, 1.25, 2);
   // the back of the pub (seen over the conservatory from the garden)
   for (const x of [-8.2, -5.4, -2.6, 0.2, 3.0]) win(x, 7.92 + 0.02, 0, 1, 4.3, 1.1, 1.15, 2);
-  // the ground floor at the front: frosted toilet windows in white frames
-  for (const x of [-8.6, -6.4]) win(x, -16.08 - 0.12, 0, -1, 2.0, 0.75, 0.6, 2, true);
+  // the ground floor under the walkway: the frosted toilet windows in white frames (the hotel has its own, above)
   for (const x of [-3.2, -1.6]) win(x, -15.12 - 0.12, 0, -1, 2.0, 0.75, 0.6, 2, true);
-  // gabled dormers up the left wing's front slope, and three little attic windows in its end gable (like the photos)
-  for (const x of [-7.75, -2.55]) { TB('board', 1.5, 1.4, 2.4, x, 6.55, -13.1); roof(x - 0.75, x + 0.75, -14.3, -11.9, 7.25, 'z', 45, 0.14); win(x, -14.3 - 0.02, 0, -1, 6.72, 0.85, 0.72); }
-  for (const z of [-13.2, -12.0, -10.8]) win(-10.2 - 0.02, z, -1, 0, 6.3, 0.5, 0.7, 1);
-  // the glazed link on the right: a first floor of black boarding and a long row of windows under its own tiled roof,
-  // carried over the side passage on brick piers (outside the car park wall, so nothing to walk into)
-  { const x0 = 10.68, x1 = 16.4, z0 = -6.9, z1 = -4.6;
-    TB('board', x1 - x0, 2.05, z1 - z0, (x0 + x1) / 2, 3.95, (z0 + z1) / 2); roof(x0, x1, z0, z1, 4.98, 'x', 30, 0.28);
-    B(x1 - x0, 0.1, z1 - z0, (x0 + x1) / 2, 2.9, (z0 + z1) / 2, 0x1c1c1c); B(x1 - x0 + 0.04, 0.12, 0.05, (x0 + x1) / 2, 3.0, z0 - 0.02, 0xe8e4dc);
-    TB('brick', 0.45, 2.85, z1 - z0, x1 - 0.22, 1.43, (z0 + z1) / 2);
-    for (let x = x0 + 0.75; x < x1 - 0.5; x += 1.3) win(x, z0 - 0.02, 0, -1, 4.15, 1.18, 1.0, 2);
-    B(1.1, 0.4, 0.04, 12.4, 2.6, z0 - 0.04, 0xe8e8e4); }      // (the little white sign board under it)
+  // the walkway's band of windows: wide white frames, narrow black piers between, all along the front
+  for (let i = 0; i < 5; i++) win(HX1 + (1.4 - HX1) * (i + 0.5) / 5, WZ0 - 0.02, 0, -1, 4.12, 1.0, 0.95, 2);
 
   // ---------------------------------------------------------------- downpipes, the name, the plaque
   const pipe = (x, z, yTop) => { const g = new THREE.CylinderGeometry(0.04, 0.04, yTop, 8); g.translate(x, yTop / 2, z); col(g, BLACK);
     for (let y = 0.6; y < yTop; y += 1.2) B(0.1, 0.04, 0.1, x, y, z, BLACK); const sh = new THREE.CylinderGeometry(0.05, 0.04, 0.2, 8); sh.rotateX(-0.6); sh.translate(x, 0.12, z); col(sh, BLACK); };
-  for (const [x, z, yt] of [[-10.26, -15.22, 5.25], [0.3, -15.22, 5.25], [1.45, -14.33, 7.9], [6.07, -14.33, 7.9], [6.2, -6.92, 5.25], [10.62, -6.92, 5.25], [10.76, 7.86, 5.25], [-9.66, 7.98, 5.25]]) pipe(x, z, yt);
-  // OYSTERFLEET / HOTEL / PUB & RESTAURANT in gold serif capitals on the left wing's boarding
+  for (const [x, z, yt] of [[HX0 + 0.06, HZ0 - 0.1, 5.25], [HX1 - 0.06, HZ0 - 0.1, 5.25], [6.07, -14.33, 7.9], [6.2, -6.92, 5.25], [10.62, -6.92, 5.25], [10.76, 7.86, 5.25], [-9.66, 7.98, 5.25]]) pipe(x, z, yt);
+  // OYSTERFLEET / HOTEL / PUB & RESTAURANT in gold serif capitals on the tall block's side, the first floor facing the car park (left of the porch, as in the photos)
   { const t = canvasTex(1024, 512, (g, w, h) => { g.clearRect(0, 0, w, h); g.textAlign = 'center'; g.textBaseline = 'middle'; g.shadowColor = 'rgba(0,0,0,0.6)'; g.shadowOffsetY = 4; g.shadowBlur = 4;
       const gold = g.createLinearGradient(0, 0, 0, h); gold.addColorStop(0, '#f2d27a'); gold.addColorStop(0.5, '#c9a24a'); gold.addColorStop(1, '#e8c46a'); g.fillStyle = gold;
       let fs = 150; do { g.font = `700 ${fs}px Georgia, "Times New Roman", serif`; fs -= 4; } while (g.measureText('OYSTERFLEET').width > w - 40); g.fillText('OYSTERFLEET', w / 2, 130); g.font = '700 92px Georgia, serif'; g.fillText('HOTEL', w / 2, 290); g.font = '700 86px Georgia, serif'; g.fillText('PUB & RESTAURANT', w / 2, 420); });
-    const m = new THREE.Mesh(new THREE.PlaneGeometry(4.0, 2.0), new THREE.MeshLambertMaterial({ map: t, transparent: true, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -2 })); m.position.set(-2.55, 4.25, -15.12 - 0.07); m.rotation.y = Math.PI; scene.add(m); }
-  // the blue plaque
+    const m = new THREE.Mesh(new THREE.PlaneGeometry(4.0, 2.0), new THREE.MeshLambertMaterial({ map: t, transparent: true, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -2 })); m.position.set(6.12 + 0.07, 4.25, -11.0); m.rotation.y = Math.PI / 2; scene.add(m); }
+  // the blue plaque, on the brick under the name
   { const t = canvasTex(256, 256, (g, w, h) => { g.fillStyle = '#1d4f9c'; g.beginPath(); g.arc(128, 128, 124, 0, 7); g.fill(); g.strokeStyle = '#fff'; g.lineWidth = 8; g.beginPath(); g.arc(128, 128, 112, 0, 7); g.stroke();
       g.fillStyle = '#fff'; g.textAlign = 'center'; g.textBaseline = 'middle'; g.font = '700 22px Georgia, serif'; ['THE OYSTERFLEET', '—', 'A HOUSE OF', 'GOOD CHEER', 'SINCE 1820'].forEach((s, i) => g.fillText(s, 128, 72 + i * 28)); });
-    const m = new THREE.Mesh(new THREE.CircleGeometry(0.24, 32), new THREE.MeshLambertMaterial({ map: t })); m.position.set(2.75, 2.1, -14.16 - 0.15); m.rotation.y = Math.PI; scene.add(m); }
+    const m = new THREE.Mesh(new THREE.CircleGeometry(0.24, 32), new THREE.MeshLambertMaterial({ map: t })); m.position.set(5.64 + 0.15, 2.1, -11.75); m.rotation.y = Math.PI / 2; scene.add(m); }
 
   // ---------------------------------------------------------------- the entrance porch
   // built out from the door (on the angled corner), facing the car park. s: across the porch; d: out from the door
@@ -260,16 +285,16 @@ export function buildExterior(k, scene, { blk }) {
       blk(x - 0.3, z - 0.3, x + 0.3, z + 0.3, 0.9); }
   }
 
-  // ---------------------------------------------------------------- round the right: side door, railings, the sign
-  { const x = 5.64 + 0.11;
-    B(0.06, 2.05, 0.92, x, 1.03, -12.55, 0x5a3418); B(0.08, 2.15, 1.02, x - 0.01, 1.07, -12.55, 0x3a2416);
-    for (const yy of [0.5, 1.45]) B(0.02, 0.6, 0.7, x + 0.035, yy, -12.55, 0x6a4020); B(0.04, 0.04, 0.14, x + 0.05, 1.05, -12.2, 0xc9a24a);
-    k.label('PRIVATE · STAFF ONLY', 0.5, 0.3, [x + 0.04, 1.55, -12.9 - 0.25], [0, Math.PI / 2, 0], { bg: '#7a1a2e', fg: '#f4f0e6', border: null, size: 54 });
-    k.label('THE LIGHTHOUSE BAR\nSPORTS · POOL · DARTS\nALL WELCOME', 1.0, 0.62, [x + 0.02, 1.7, -11.65], [0, Math.PI / 2, 0], { bg: '#fbfaf6', fg: '#1b3a5a', border: '#8a8a8a', size: 46 });
-    for (let z = -13.05; z <= -11.4; z += 0.33) { const g = new THREE.CylinderGeometry(0.018, 0.018, 1.0, 6); g.translate(5.98, 0.5, z); col(g, BLACK); }
-    B(0.04, 0.04, 1.7, 5.98, 1.0, -12.22, BLACK); B(0.03, 0.03, 1.7, 5.98, 0.55, -12.22, BLACK);
-    for (let z = -12.9; z <= -11.5; z += 0.7) { const g = new THREE.BoxGeometry(0.02, 0.6, 0.02); g.rotateX(0.75); g.translate(5.98, 0.78, z + 0.18); col(g, BLACK); }
-    blk(5.9, -13.1, 6.05, -11.35, 1.1);
+  // ---------------------------------------------------------------- right of the porch: the side door, its railing, the signs
+  { const z = -14.16 - 0.12, x = 2.95;
+    B(0.92, 2.05, 0.06, x, 1.03, z - 0.01, 0x5a3418); B(1.02, 2.15, 0.08, x, 1.07, z, 0x3a2416);
+    for (const yy of [0.5, 1.45]) B(0.7, 0.6, 0.02, x, yy, z - 0.045, 0x6a4020); B(0.14, 0.04, 0.04, x - 0.35, 1.05, z - 0.06, 0xc9a24a);
+    k.label('PRIVATE · STAFF ONLY', 0.5, 0.3, [3.72, 1.55, z - 0.04], [0, Math.PI, 0], { bg: '#7a1a2e', fg: '#f4f0e6', border: null, size: 54 });
+    { const a = -3 * Math.PI / 4; k.label('THE LIGHTHOUSE BAR\nSPORTS · POOL · DARTS\nALL WELCOME', 1.0, 0.62, [1.21, 1.7, -13.31], [0, a, 0], { bg: '#fbfaf6', fg: '#1b3a5a', border: '#8a8a8a', size: 46 }); }
+    // the black railing out from the wall beside the door
+    for (let zz = z - 0.12; zz >= -15.0; zz -= 0.3) { const g = new THREE.CylinderGeometry(0.018, 0.018, 1.0, 6); g.translate(2.3, 0.5, zz); col(g, BLACK); }
+    B(0.04, 0.04, 0.75, 2.3, 1.0, -14.65, BLACK); B(0.03, 0.03, 0.75, 2.3, 0.55, -14.65, BLACK);
+    blk(2.22, -15.05, 2.38, -14.28, 1.1);
     // a hanging basket by the downpipe
     { const bx = 5.8, bz = -11.15; B(0.4, 0.04, 0.04, bx + 0.1, 2.3, bz, BLACK); const bk = new THREE.SphereGeometry(0.17, 12, 6, 0, Math.PI * 2, Math.PI / 2, Math.PI / 2); bk.translate(bx + 0.25, 1.98, bz); col(bk, 0x2a1a10);
       for (let i = 0; i < 22; i++) { const g = new THREE.IcosahedronGeometry(0.045, 0); g.translate(bx + 0.25 + (rnd() - 0.5) * 0.35, 2.02 + rnd() * 0.12, bz + (rnd() - 0.5) * 0.35); col(g, [0xe8457a, 0xf4f4f4, 0x9b4fd1, 0x2e6b2a, 0x3f8a32][Math.floor(rnd() * 5)]); } }
