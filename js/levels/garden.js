@@ -1092,7 +1092,10 @@ export function buildGarden(scene) {
     room.skyRefs = { sky, sunSprite: sp, clouds };      // (weather.js: the sun moves round the sky, the clouds go grey) 
     // (weather.js: indoors = the house, the garage and the outside loo, the shed, the cabin)
     const IN = [[-6.5, 2, 4.5, 12], [2.1, F(-5.95), 6.5, -0.3], [4.25, F(-8.25), 6.4, F(-5.95)], [-4.5, F(-16.2), 5.0, F(-11)]];
-    room.indoors = (x, z) => IN.some(([a, b, c, d]) => x > a && x < c && z > b && z < d); }
+    room.indoors = (x, z) => IN.some(([a, b, c, d]) => x > a && x < c && z > b && z < d);
+    // (ambience.js: which area's recordings you hear where: the house, the garage (and the loo, the shed), the cabin, the
+    // front and the street (past the front of the house, or the front half of its sides), the back garden)
+    room.ambZone = (x, z) => { const i = IN.findIndex(([a, b, c, d]) => x > a && x < c && z > b && z < d); return i === 0 ? 'house' : i === 1 || i === 2 ? 'garage' : i === 3 ? 'cabin' : z > (x > -6.5 && x < 4.5 ? 12 : 7) ? 'lewisfront' : 'garden'; }; }
   // butterflies flutter round the flowers; the squad cast shadows too
   const baseUpdate = room.update.bind(room); let shT = 0;
   room.update = (dt) => {

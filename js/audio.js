@@ -808,9 +808,11 @@ function smpPump(scan) {
 // a cap on what stays decoded (SMP_CAP bytes): over it, the recordings played longest ago go, but only ones nobody asked
 // for as a group (a mode's own `loadSfx('guns')` is wanted for the whole game; a one-off sound fetched on first play isn't)
 // and nothing still loading or loaded / played in the last 10s. An evicted sound is synthesised until it's fetched again
+// (the background ambience's decoded recordings count towards it too: ambience.js keeps its own few, these make room)
+let extraBytes = () => 0; export function setExtraBytes(fn) { extraBytes = fn; }
 const SMP_CAP = 48 * 1048576, SMP_GRACE = 10, smpBytes = (S) => S.bufs.reduce((n, b) => n + (b ? b.length * b.numberOfChannels * 4 : 0), 0);
 function smpTrim() {
-  let total = 0; const ids = Object.keys(SMP); for (const id of ids) total += smpBytes(SMP[id]); if (total <= SMP_CAP || !ctx) return;
+  let total = extraBytes(); const ids = Object.keys(SMP); for (const id of ids) total += smpBytes(SMP[id]); if (total <= SMP_CAP || !ctx) return;
   const now = ctx.currentTime, victims = ids.filter(id => { const S = SMP[id]; return S.left === 0 && !smpWant.has(S.grp) && now - S.used > SMP_GRACE; }).sort((a, b) => SMP[a].used - SMP[b].used);
   for (const id of victims) { if (total <= SMP_CAP * 0.8) break; total -= smpBytes(SMP[id]); delete SMP[id]; smpWant.delete(id); }
 }
@@ -933,27 +935,31 @@ export function stopLocoMusic() {
 }
 
 // ---------------------------------------------------------------------------
-// Background sound for each place, all synthesised (no files):
-//   shop       — bland, cheerful supermarket muzak (electric piano, bass, hats)
-//                plus the odd "ding-dong" tannoy announcement
-//   restaurant — slow fine-dining piano waltz with soft strings, cutlery clinks
-//   pub        — quiet: a low murmur of voices, glasses clinking, the odd laugh
+// Background sound for each place: recordings, played by ambience.js (each area its own, crossfading as you walk
+// about). It all goes through ambGain here (turned down for the LOCO tune and cut scenes) into the AMBIENCE slider.
+// Lidl keeps its tannoy: a "ding-dong" and a joke announcement now and then, heard inside the shop
 // ---------------------------------------------------------------------------
-let ambKind = null, ambGain = null, ambTimer = null, ambNext = 0, ambBar = 0, ambListener = null, ambStarted = false, nextEvent = {};
-export function setAmbience(kind, listenerFn) { ambKind = kind; ambListener = listenerFn; startAmbience(); }
+let ambKind = null, ambGain = null, tannoyAt = 0, ambInside = () => true;
+export function setAmbience(kind, inside) { ambKind = kind; if (inside) ambInside = inside; startAmbience(); }
+export const ambienceOut = () => ambGain;
+export const voicesBusy = () => VPLAY.size > 0;
 function startAmbience() {
-  if (!ctx || ambStarted || !ambKind || !BAR[ambKind]) return;     // (every place has its own quiet background: Lidl's radio, the restaurant's piano, the pub's chatter, the garden's birds, the house's hush)
-  ambStarted = true;
+  if (!ctx || ambGain) return;
   ambGain = ctx.createGain(); ambGain.gain.value = 0; ambGain.connect(BUS.ambience || master);
-  ambGain.gain.setTargetAtTime(1, ctx.currentTime + 0.2, 1.5);    // fade in
-  ambNext = ctx.currentTime + 0.3; ambBar = 0; nextEvent = { a: ctx.currentTime + 3, b: ctx.currentTime + 6, c: ctx.currentTime + 25 };
-  if (ambKind === 'pub') pubMurmur();
-  if (ambKind === 'garden') { roomTone([[900, 0.012, 0.07], [2400, 0.004, 0.11]]); }      // (a breeze through the trees)
-  if (ambKind === 'bedroom') roomTone([[120, 0.01, 0.05]]);      // (a quiet house: the fridge humming)
+  ambGain.gain.setTargetAtTime(hush ? 0 : 1, ctx.currentTime + 0.2, 1.5);    // fade in
+  tannoyAt = ctx.currentTime + 60 + Math.random() * 40;
   const tick = () => {
-    if (ctx.state === 'running') { while (ambNext < ctx.currentTime + 1.2) ambNext = BAR[ambKind](ambNext); if (!hush) events(); }
-    else ambNext = ctx.currentTime + 0.3;
-    ambTimer = setTimeout(tick, 300);
+    const now = ctx.currentTime;
+    if (ambKind === 'shop' && ctx.state === 'running' && !hush && now > tannoyAt) {
+      tannoyAt = now + 80 + Math.random() * 60;
+      if (ambInside()) {
+        const d = ctx.createGain(); d.gain.value = 0.5; d.connect(ambGain);
+        tone(d, now + 0.05, 'sine', 784, 784, 0.6, 0.12, 0.01); tone(d, now + 0.45, 'sine', 622, 622, 0.9, 0.12, 0.01);      // ding-dong
+        setTimeout(() => { try { d.disconnect(); } catch (e) {} }, 2000);
+        setTimeout(() => announce(SHOP_ANNOUNCEMENTS[Math.floor(Math.random() * SHOP_ANNOUNCEMENTS.length)]), 1300);
+      }
+    }
+    setTimeout(tick, 1000);
   };
   tick();
 }
@@ -961,107 +967,6 @@ function startAmbience() {
 function duckAmbience(on) { if (ambGain) ambGain.gain.setTargetAtTime(on ? 0.2 : 1, ctx.currentTime, 0.3); }
 
 const hz = (semi, base = 261.63) => base * Math.pow(2, semi / 12);
-function note(dest, t, type, f, dur, peak, attack = 0.01) { tone(dest, t, type, f, f, dur, peak, attack); }
-function randAround(r0, r1) {
-  const h = ambListener ? ambListener() : { x: 0, y: 1.6, z: 0 }, a = Math.random() * Math.PI * 2, r = r0 + Math.random() * (r1 - r0);
-  return { x: h.x + Math.cos(a) * r, y: 1.2 + Math.random() * 0.5, z: h.z + Math.sin(a) * r };
-}
-
-// one bar of music each call; returns when the next bar starts
-const SHOP_CHORDS = [[0, 4, 7, 11], [-3, 0, 4, 7], [-7, -3, 0, 4], [-5, -1, 2, 7]];   // Cmaj7 Am7 Fmaj7 G
-// (the radio's tune: four bars, each a few notes at half-beat steps, over the chords)
-const SHOP_TUNE = [[[0, 7], [2, 4], [4, 7], [6, 11]], [[0, 9], [3, 7], [6, 4]], [[0, 5], [2, 9], [4, 12], [6, 9]], [[0, 7], [3, 11], [5, 14]]];
-const PENTA = [0, 2, 4, 7, 9, 12, 14, 16];
-let melIdx = 3;
-const WALTZ = [[5, 9, 12], [2, 5, 9], [-2, 2, 5], [0, 4, 7, 10]];                     // F Dm Bb C7
-const BAR = {
-  shop(t) {      // Lidl's in-store radio: soft electric piano chords, a round bass, a gentle tune that repeats. Quiet, no hiss
-    const beat = 0.6, bar = ambBar++, ch = SHOP_CHORDS[bar % 4], d = ambGain;
-    for (const s of ch) { note(d, t, 'sine', hz(s), 1.6, 0.016, 0.04); note(d, t, 'sine', hz(s + 12), 0.9, 0.004, 0.04); }
-    for (const s of ch.slice(1)) note(d, t + beat * 2, 'sine', hz(s), 1.1, 0.011, 0.04);
-    note(d, t, 'sine', hz(ch[0] - 24), 0.7, 0.05, 0.02); note(d, t + beat * 2, 'sine', hz(ch[0] - 17), 0.6, 0.04, 0.02);
-    const m = SHOP_TUNE[bar % SHOP_TUNE.length];
-    for (const [i, k] of m) note(d, t + i * beat / 2, 'sine', hz(k + 12), 0.5, 0.014, 0.03);
-    return t + beat * 4;
-  },
-  restaurant(t) {
-    const beat = 0.68, ch = WALTZ[ambBar++ % 4], d = ambGain;
-    note(d, t, 'triangle', hz(ch[0] - 12), 1.3, 0.07, 0.005);                        // bass note on 1
-    for (const b of [1, 2]) for (const s of ch) note(d, t + beat * b, 'triangle', hz(s), 0.6, 0.02, 0.005);
-    for (const s of ch.slice(0, 3)) { const o = tone(d, t, 'sawtooth', hz(s), hz(s), beat * 3, 0.006, 0.5); }   // soft strings
-    const top = ch[(ambBar * 2) % ch.length] + 12;                                    // a slow tune over the top
-    note(d, t, 'sine', hz(top + 12), beat * 2, 0.03, 0.03);
-    if (Math.random() < 0.6) note(d, t + beat * 2, 'sine', hz(ch[(ambBar + 1) % ch.length] + 24), beat, 0.025, 0.03);
-    return t + beat * 3;
-  },
-  pub(t) { return t + 1; },
-  garden(t) { return t + 1; },
-  bedroom(t) { return t + 1; },
-};
-
-// little background events: tannoy chimes, cutlery, clinking glasses, laughter, chatter
-function events() {
-  const now = ctx.currentTime;
-  if (ambKind === 'shop' && now > nextEvent.c) {
-    nextEvent.c = now + 80 + Math.random() * 60;
-    note(ambGain, now + 0.05, 'sine', 784, 0.6, 0.12); note(ambGain, now + 0.45, 'sine', 622, 0.9, 0.12);      // ding-dong
-    setTimeout(() => announce(SHOP_ANNOUNCEMENTS[Math.floor(Math.random() * SHOP_ANNOUNCEMENTS.length)]), 1300);
-  }
-  if ((ambKind === 'restaurant' || ambKind === 'pub') && now > nextEvent.a) {
-    nextEvent.a = now + (ambKind === 'pub' ? 2.5 : 3.5) + Math.random() * 4;
-    const p = randAround(3, 7), d = out(p, ambKind === 'pub' ? 0.12 : 0.14);
-    tone(d, now + 0.02, 'triangle', 1700 + Math.random() * 600, 1650, 0.15, 0.25, 0.001);
-    if (Math.random() < 0.5) tone(d, now + 0.12, 'triangle', 1900 + Math.random() * 500, 1850, 0.12, 0.18, 0.001);
-    _endT = now + 0.4; release(d);
-  }
-  if (ambKind === 'pub' && now > nextEvent.b) {
-    nextEvent.b = now + 0.9 + Math.random() * 1.8;
-    if (Math.random() < 0.12) {        // someone laughs over by the bar
-      const d = out(randAround(4, 8), 0.12);
-      for (let i = 0; i < 4; i++) tone(d, now + i * 0.14, 'sine', 320 - i * 18, 280 - i * 18, 0.08, 0.5, 0.01);
-      _endT = now + 0.8; release(d);
-    } else babbleAt(randAround(3.5, 8), 0.04, 0.8 + Math.random() * 0.5);
-  }
-  if (ambKind === 'garden' && now > nextEvent.a) {      // birds: a few chirps from somewhere in the trees
-    nextEvent.a = now + 2 + Math.random() * 5; const d = out(randAround(6, 14), 0.05), base = 2600 + Math.random() * 1400, n = 2 + Math.floor(Math.random() * 4);
-    for (let i = 0; i < n; i++) tone(d, now + 0.02 + i * (0.09 + Math.random() * 0.05), 'sine', base * (1 + Math.random() * 0.2), base * (0.8 + Math.random() * 0.5), 0.07, 0.5, 0.004);
-    _endT = now + n * 0.15 + 0.2; release(d); }
-  if (ambKind === 'bedroom' && now > nextEvent.c) {      // a car going past outside, now and then
-    nextEvent.c = now + 25 + Math.random() * 30; const d = out(randAround(10, 14), 0.05); noise(d, now + 0.05, 3.2, 'lowpass', 500, 0.7, 0.4, 1.4); _endT = now + 3.5; release(d); }
-  if (ambKind === 'restaurant' && now > nextEvent.b) { nextEvent.b = now + 2 + Math.random() * 3; babbleAt(randAround(4, 8), 0.035, 0.9 + Math.random() * 0.4); }
-}
-function babbleAt(pos, vol, pitch) {
-  const d = out(pos, vol); let t = ctx.currentTime + 0.02;
-  for (let i = 0, n = 4 + Math.floor(Math.random() * 6); i < n; i++) {
-    const f = (130 + Math.random() * 70) * pitch;
-    const o = ctx.createOscillator(); o.type = 'triangle'; o.frequency.setValueAtTime(f, t); o.frequency.linearRampToValueAtTime(f * (0.85 + Math.random() * 0.3), t + 0.09);
-    const flt = ctx.createBiquadFilter(); flt.type = 'lowpass'; flt.frequency.value = 700;
-    const g = ctx.createGain(); env(g, t, 0.015, 0.6, 0.08);
-    o.connect(flt); flt.connect(g); g.connect(d); o.start(t); o.stop(t + 0.15);
-    t += 0.09 + Math.random() * 0.07;
-  }
-  _endT = t + 0.2; release(d);
-}
-// a quiet background bed: filtered noise at a few pitches, gently rising and falling (a breeze, a fridge)
-function roomTone(bands) {
-  for (const [freq, vol, rate] of bands) {
-    const src = ctx.createBufferSource(); src.buffer = noiseBuf; src.loop = true; src.playbackRate.value = 0.5;
-    const f = ctx.createBiquadFilter(); f.type = 'bandpass'; f.frequency.value = freq; f.Q.value = 0.7;
-    const g = ctx.createGain(); g.gain.value = vol;
-    const lfo = ctx.createOscillator(); lfo.frequency.value = rate; const lg = ctx.createGain(); lg.gain.value = vol * 0.6; lfo.connect(lg); lg.connect(g.gain);
-    src.connect(f); f.connect(g); g.connect(ambGain); src.start(); lfo.start();
-  }
-}
-// a constant low hum of a busy pub, gently rising and falling
-function pubMurmur() {
-  for (const [freq, vol, rate] of [[320, 0.03, 0.13], [800, 0.012, 0.21]]) {
-    const src = ctx.createBufferSource(); src.buffer = noiseBuf; src.loop = true; src.playbackRate.value = 0.6;
-    const f = ctx.createBiquadFilter(); f.type = 'bandpass'; f.frequency.value = freq; f.Q.value = 0.9;
-    const g = ctx.createGain(); g.gain.value = vol;
-    const lfo = ctx.createOscillator(); lfo.frequency.value = rate; const lg = ctx.createGain(); lg.gain.value = vol * 0.5; lfo.connect(lg); lg.connect(g.gain);
-    src.connect(f); f.connect(g); g.connect(ambGain); src.start(); lfo.start();
-  }
-}
 const SHOP_ANNOUNCEMENTS = [
   'Customer announcement. Would Ronnie please return the bakery to the bakery.',
   'Cleanup on aisle one. It was Ronnie. It is always Ronnie.',

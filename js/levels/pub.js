@@ -1770,7 +1770,12 @@ export function buildPub(scene) {
   });
   room.floorAt = pubFloorAt;
   room.sunFx = k.sunFx || [];      // (weather.js: the sun through the conservatory's glass fades with the sun)
-  room.indoors = (x, z) => z < GZ - 0.02 && inside(x, z);      // (weather.js: indoors = under the pub's roofs; the beer garden's out in it)
+  room.indoors = (x, z) => z < GZ - 0.02 && inside(x, z);
+  // (ambience.js: which area's recordings you hear where: the restaurant (and its entrance), the conservatory (and the
+  // passage to the garden), the rest of the pub (the bar, the toilets, the gambling room, the kitchen), the beer garden,
+  // and outside (the car park, the front))
+  room.ambZone = (x, z) => Object.values(REST).some(P => inPoly(P, x, z)) || inPoly(INSIDE[12], x, z) ? 'restaurant' : inPoly(INSIDE[9], x, z) ? 'conservatory'
+    : z < GZ && inside(x, z) ? 'pub' : x > GX0 - 0.5 && x < GX1 + 0.5 && z >= GZ - 0.02 && z < GZ1 + DW ? 'beergarden' : 'pubcarpark';      // (weather.js: indoors = under the pub's roofs; the beer garden's out in it)
   room.skyRefs = { dome: sky.mesh.material };                    // (weather.js: the sun moves round this sky)
   for (const o of scene.children.slice(sceneStart)) if (o.isMesh || o.isInstancedMesh) { o.updateMatrix(); o.updateMatrixWorld(true); o.matrixAutoUpdate = false; }   // (static: no per-frame matrix work)
   if (patio) room.patio = patioControl(room, patio);
