@@ -30,6 +30,9 @@ After them: a fresh AAA review round 4.
 - Menus/loading round (2026-12-03): full-page loading scene + animated pictures (2.31.94); card fan (2.31.95, superseded); character select colours, Aidan's portrait, muted badges (2.31.96); still loading camera, two-leg walks, no vindaloo + plain S&D bomb (2.31.97); fan polish, solo maps hidden in rooms (2.31.98); no bomb on loading screens (2.31.99); final picker: pub-sign map step + 4:3 game cards with options panel and the 10 redrawn mode pictures (2.31.100, 4709146).
 - Open (2026-12-03): tests/hudoverlap at 1280x720 Run the Pub open2: Tommy's speech bubble overlaps the eat meter (19px). Full test suite not run since 2.31.93.
 
+- Later on 2026-12-03: squad colours + map peek + click variety + FPS key (2.31.101); place pictures to real scale with the squad (2.31.102); fight-poster PLAY screen, js/playposter.js (2.31.103); game-mode mini-films, 35 shots (2.31.104); Tommy back on assets/tommy.glb from fb3da7a with eyes merged into his mesh (tools/tommy_eyes.py), no blinking, scan deleted (2.31.105). Running at the time of writing: navy/gold HUD + no emojis (js/icons.js); crossfading ElevenLabs ambience zones.
+- Open (2026-12-03): tests/quality (garden?q=high load timeout) and tests/getup (Chloe/Ben jump after knockdown in restaurant/date) fail on live too. Tommy not yet seen seated close up.
+
 ## Small follow-ups (2026-12-04)
 - (2026-12-03) tests/ronniemodel crashes "reading 'bufferView'" in the glb reader (seen at 2.31.83; not yet checked on older code).
 - (2026-12-03) tests/loadscreen flaky under load at 2.31.84 (GO timeout also on older code; "slower with picture" timing; one "pint never moved" 0.08<0.1). Rerun on a quiet machine. docs/WHERE.md's loading-screen entry still mentions "the steps".
