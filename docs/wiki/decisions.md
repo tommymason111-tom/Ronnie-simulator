@@ -34,3 +34,4 @@
 - 2026-12-03: PLAY screen = P3 "fight poster" (docs/mockups/playscreens.html) for every mode and platform, with a still picture (no animation there).
 - 2026-12-03: game-mode pictures become short looping mini-films: several camera angles and spots of the real map, more animation, explaining the place; still in proportion.
 - 2026-12-03: the ambience listening page (base64 audio in one HTML) didn't play in the owner's app; sending the mp3s directly works.
+- 2026-12-03: in-game HUD and buttons (EAT green, THROW yellow, eat meter, pills, banners…) leave the yellow/green style: the game's navy + gold theme, optionally with a muted per-mode accent.
