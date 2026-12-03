@@ -40,8 +40,8 @@ export const PH = {
 };
 // the taunts: a sound everyone hears from where you are, and a word over you
 export const TAUNTS = [
-  { s: 'ph_quack', w: '🦆 QUACK QUACK!' }, { s: 'ph_kazoo', w: '🎺 PARP PARRRP!' }, { s: 'ph_airhorn', w: '📯 BWAAAAP!' }, { s: 'ph_raspberry', w: '💨 PFFFFT!' },
-  { s: 'ph_honk', w: '🤡 HONK HONK!' }, { s: 'ph_cuckoo', w: '🐦 CUCKOO!' }, { s: 'ph_oi', w: '🗣️ OI OI!' }, { s: 'burp', w: '🍺 BUUUURP!' },
+  { s: 'ph_quack', w: '\uE020 QUACK QUACK!' }, { s: 'ph_kazoo', w: '\uE06E PARP PARRRP!' }, { s: 'ph_airhorn', w: '\uE01E BWAAAAP!' }, { s: 'ph_raspberry', w: '\uE088 PFFFFT!' },
+  { s: 'ph_honk', w: '\uE01C HONK HONK!' }, { s: 'ph_cuckoo', w: '\uE020 CUCKOO!' }, { s: 'ph_oi', w: '\uE078 OI OI!' }, { s: 'burp', w: '\uE017 BUUUURP!' },
 ];
 
 // ------------------------------------------------------------------ the props
@@ -114,13 +114,13 @@ const BUILD = {
 };
 // what each prop's called, its picture, and which maps have it
 const KIND = {
-  chair: { name: 'A PUB CHAIR', icon: '🪑' }, stool: { name: 'A BAR STOOL', icon: '🍸' }, keg: { name: 'A KEG', icon: '🛢️' }, barrel: { name: 'A BARREL', icon: '🛢️' },
-  crate: { name: 'A CRATE OF BEER', icon: '🍾' }, bin: { name: 'A WHEELIE BIN', icon: '🗑️' }, greenbin: { name: 'A WHEELIE BIN', icon: '🗑️' }, greybin: { name: 'A BIN', icon: '🗑️' },
-  plant: { name: 'A POT PLANT', icon: '🪴' }, aboard: { name: 'THE SPECIALS BOARD', icon: '📋' }, bucket: { name: 'A MOP BUCKET', icon: '🪣' }, cone: { name: 'A TRAFFIC CONE', icon: '🚧' },
-  wetfloor: { name: 'A WET FLOOR SIGN', icon: '⚠️' }, pint: { name: 'A PINT', icon: '🍺' }, trolley: { name: 'A TROLLEY', icon: '🛒' }, basket: { name: 'A BASKET', icon: '🧺' },
-  lidlbag: { name: 'A BAG FOR LIFE', icon: '🛍️' }, box: { name: 'A CARDBOARD BOX', icon: '📦' }, produce: { name: 'A CRATE OF APPLES', icon: '🍎' }, cans: { name: 'A TRAY OF MONSTOR', icon: '🥫' },
-  gnome: { name: 'A GARDEN GNOME', icon: '🧙' }, football: { name: 'A FOOTBALL', icon: '⚽' }, flamingo: { name: 'A FLAMINGO', icon: '🦩' }, gardenchair: { name: 'A GARDEN CHAIR', icon: '🪑' },
-  coolbox: { name: 'A COOL BOX', icon: '🧊' }, wateringcan: { name: 'A WATERING CAN', icon: '🚿' }, gas: { name: 'A GAS BOTTLE', icon: '🧯' }, burger: { name: 'A BURGER', icon: '🍔' },
+  chair: { name: 'A PUB CHAIR', icon: '\uE082' }, stool: { name: 'A BAR STOOL', icon: '\uE013' }, keg: { name: 'A KEG', icon: '\uE049' }, barrel: { name: 'A BARREL', icon: '\uE049' },
+  crate: { name: 'A CRATE OF BEER', icon: '\uE013' }, bin: { name: 'A WHEELIE BIN', icon: '\uE0A6' }, greenbin: { name: 'A WHEELIE BIN', icon: '\uE0A6' }, greybin: { name: 'A BIN', icon: '\uE0A6' },
+  plant: { name: 'A POT PLANT', icon: '\uE08A' }, aboard: { name: 'THE SPECIALS BOARD', icon: '\uE077' }, bucket: { name: 'A MOP BUCKET', icon: '' }, cone: { name: 'A TRAFFIC CONE', icon: '\uE05A' },
+  wetfloor: { name: 'A WET FLOOR SIGN', icon: '\uE05A' }, pint: { name: 'A PINT', icon: '\uE017' }, trolley: { name: 'A TROLLEY', icon: '\uE00C' }, basket: { name: 'A BASKET', icon: '\uE0A9' },
+  lidlbag: { name: 'A BAG FOR LIFE', icon: '\uE00C' }, box: { name: 'A CARDBOARD BOX', icon: '\uE076' }, produce: { name: 'A CRATE OF APPLES', icon: '\uE043' }, cans: { name: 'A TRAY OF MONSTOR', icon: '\uE03F' },
+  gnome: { name: 'A GARDEN GNOME', icon: '\uE079' }, football: { name: 'A FOOTBALL', icon: '\uE08E' }, flamingo: { name: 'A FLAMINGO', icon: '\uE091' }, gardenchair: { name: 'A GARDEN CHAIR', icon: '\uE082' },
+  coolbox: { name: 'A COOL BOX', icon: '\uE09C' }, wateringcan: { name: 'A WATERING CAN', icon: '\uE09F' }, gas: { name: 'A GAS BOTTLE', icon: '' }, burger: { name: 'A BURGER', icon: '\uE000' },
 };
 export const MAP_KINDS = {
   pub: ['chair', 'stool', 'keg', 'barrel', 'crate', 'bin', 'plant', 'aboard', 'bucket', 'cone', 'wetfloor', 'pint'],
@@ -357,11 +357,11 @@ export class PropHunt {
   bang(m) {
     const p = Array.isArray(m.p) ? m.p : null; if (!p) return; const at = new THREE.Vector3(...p); sfx('ph_bang', at, 1.3); this.burst(at, [0xffffff, 0xfff6c0, 0xffffff], 34, 4); this.puff(at, 12);
     if (m.id === this.me) this.flashUsed = true;
-    this.feed(`💥 <b>${esc(this.nameOf(m.id))}</b> THREW A FLASHBANG`);
+    this.feed(`\uE064 <b>${esc(this.nameOf(m.id))}</b> THREW A FLASHBANG`);
     const me = this.mine(); if (!me || me.role !== 'seeker' || me.found) return;
     const k = this.flashAt(p, this.g.camera.getWorldPosition(new THREE.Vector3())); if (k <= 0) return; const secs = 1 + 2.5 * k;
     this.whiteUntil = now() + secs; this.whiteSecs = secs; deafen(secs);
-    if (this.g.renderer.xr.isPresenting) this.g.showBanner('💥 FLASHBANG!', 'YOU CAN\'T SEE A THING');
+    if (this.g.renderer.xr.isPresenting) this.g.showBanner('\uE064 FLASHBANG!', 'YOU CAN\'T SEE A THING');
   }
   addPts(id, d, why) { const H = this.H; if (!H || !d) return; H.tot[id] = (H.tot[id] || 0) + d; H.rp[id] = (H.rp[id] || 0) + d; this.send('phPts', { id, d, why: String(why).slice(0, 40) }); }
   // a taunt reached the host: points (more if a seeker's close: BRAVE), and the quiet clock starts again
@@ -404,7 +404,7 @@ export class PropHunt {
     const H = this.H, list = [...new Set([...this.roster().map(p => p.id), ...Object.keys(H.tot || {})])], aw = [];
     const top = (f, min = 1) => { let best = null, bv = min - 1e-9; for (const id of list) { const v = f(this.stat(id)); if (v > bv) { bv = v; best = id; } } return best ? [best, Math.round(bv)] : null; };
     const a = (ico, name, r, unit) => { if (r) aw.push([ico, name, r[0], r[1] + unit]); };
-    a('👁️', 'EAGLE EYE', top(s => s.finds), ' FOUND'); a('🫥', 'MASTER OF DISGUISE', top(s => s.hidden, 10), 's HIDDEN'); a('📯', 'GOBBY', top(s => s.taunts), ' TAUNTS'); a('🤦', 'SHOT A BIN', top(s => s.wrong), ' WRONG');
+    a('\uE011', 'EAGLE EYE', top(s => s.finds), ' FOUND'); a('\uE0A3', 'MASTER OF DISGUISE', top(s => s.hidden, 10), 's HIDDEN'); a('\uE01E', 'GOBBY', top(s => s.taunts), ' TAUNTS'); a('\uE0A5', 'SHOT A BIN', top(s => s.wrong), ' WRONG');
     this.overMsg = { tot: H.tot, aw, stats: H.stats }; this.send('phOver', { ...this.overMsg });
   }
   // someone's dropped out: 20 seconds to come back, then they're out of the round
@@ -448,10 +448,10 @@ export class PropHunt {
     if (k === 'phFound') return this.found(m);
     if (k === 'phMiss') return this.missed(m);
     if (k === 'phHit') return this.shotHit(m);
-    if (k === 'phHp') { const p = this.players.get(m.id), hp = Number(m.hp); if (!p || !isFinite(hp)) return; const was = p.hp; p.hp = Math.max(0, Math.min(PH.HP, hp)); if (m.id === this.me && p.hp >= PH.HP && was < PH.HP) this.pop('💚 HEALED UP! YOU GOT AWAY', '#39ff14'); return; }
-    if (k === 'phOut') { const p = this.players.get(m.id); if (p) { p.out = now() + (Number(m.secs) || PH.OUT_T); p.hp = 0; } if (m.id === this.me) this.knackered(); else this.feed(`😵 ${esc(this.nameOf(m.id))} IS KNACKERED`); return; }
+    if (k === 'phHp') { const p = this.players.get(m.id), hp = Number(m.hp); if (!p || !isFinite(hp)) return; const was = p.hp; p.hp = Math.max(0, Math.min(PH.HP, hp)); if (m.id === this.me && p.hp >= PH.HP && was < PH.HP) this.pop('\uE028 HEALED UP! YOU GOT AWAY', '#a8d08d'); return; }
+    if (k === 'phOut') { const p = this.players.get(m.id); if (p) { p.out = now() + (Number(m.secs) || PH.OUT_T); p.hp = 0; } if (m.id === this.me) this.knackered(); else this.feed(`\uE0A3 ${esc(this.nameOf(m.id))} IS KNACKERED`); return; }
     if (k === 'phBack') { const p = this.players.get(m.id); if (p) { p.out = 0; p.hp = Number(m.hp) || PH.OUT_HP; } if (m.id === this.me) { this.toast('BACK ON YOUR FEET!'); this.flashEl.className = ''; } return; }
-    if (k === 'phPts') { const id = m.id, d = Number(m.d) || 0; this.tot[id] = (this.tot[id] || 0) + d; if (id === this.me) this.pop((d > 0 ? '+' : '') + d + ' ' + (m.why || ''), d > 0 ? '#39ff14' : '#ff5252'); return; }
+    if (k === 'phPts') { const id = m.id, d = Number(m.d) || 0; this.tot[id] = (this.tot[id] || 0) + d; if (id === this.me) this.pop((d > 0 ? '+' : '') + d + ' ' + (m.why || ''), d > 0 ? '#a8d08d' : '#ff5252'); return; }
     if (k === 'phAuto') { const p = this.players.get(m.id); if (!p) return; this.taunted(m.id, m.i, true); if (m.id === this.me) { this.toast('TOO QUIET! AUTO-TAUNT −15'); this.lastTaunt = now(); } return; }
     if (k === 'phEnd') return this.roundOver(m);
     if (k === 'phOver') return this.gameOver(m);
@@ -480,14 +480,14 @@ export class PropHunt {
     if (!late) { this.respawn(); this.showRole(); }
     this.swapsLeft = 2; this.flashUsed = false; this.reelOn = false; clearTimeout(this.dealT);
     { const me = this.mine(); if (me && me.role === 'hider' && !me.kind) this.dealT = setTimeout(() => this.spinReel(true), late ? 300 : 3300); }
-    this.syncPuppets(); this.feed(`🔔 ROUND ${this.round} OF ${this.of}`);
+    this.syncPuppets(); this.feed(`\uE01B ROUND ${this.round} OF ${this.of}`);
   }
   // the seekers are let loose
   released(quiet) {
     const me = this.mine(); this.blind(false); if (this.inRange) this.range(false);      // (back from the range the moment it's GO, not on the next frame)
     if (me && me.role === 'hider' && !me.kind && !quiet) this.toast('YOU DIDN\'T PICK! YOU\'RE A RANDOM THING NOW');
     if (quiet) return; sfx('whistle_ref', null, 1); setTimeout(() => sfx('whistle_ref', null, 0.8), 380);
-    this.splash(me && me.role === 'seeker' ? '#ff9f1c' : '#39ff14', me && me.role === 'seeker' ? `<p>READY OR NOT...</p><h1>GO GET 'EM!</h1><p>${svg('target')} Shoot anything that looks off. Hiders have 100 health: each hit takes 25. Shooting the real thing costs you health</p>` : '<p>READY OR NOT...</p><h1>HERE THEY COME!</h1><p>Stay still. Lock in. Taunt for points.</p>', 2200);
+    this.splash(me && me.role === 'seeker' ? '#ff9f1c' : '#a8d08d', me && me.role === 'seeker' ? `<p>READY OR NOT...</p><h1>GO GET 'EM!</h1><p>${svg('target')} Shoot anything that looks off. Hiders have 100 health: each hit takes 25. Shooting the real thing costs you health</p>` : '<p>READY OR NOT...</p><h1>HERE THEY COME!</h1><p>Stay still. Lock in. Taunt for points.</p>', 2200);
     if (this.g.renderer.xr.isPresenting) this.g.showBanner('READY OR NOT', me && me.role === 'seeker' ? 'GO GET \'EM!' : 'HERE THEY COME!');
   }
   found(m) {
@@ -496,42 +496,42 @@ export class PropHunt {
     if (pr) { pr.foundT = 0.001; pr.gone = true; } if (at) { this.burst(at.clone().add({ x: 0, y: 0.6, z: 0 }), [0xffd400, 0xff3b3b, 0x39ff14, 0x4fc3ff, 0xffffff], 40, 3.2); this.puff(at, 10); }
     sfx('ph_found', at, 1.2); if (at) this.g.words && this.g.words.show('FOUND!', at.clone().add({ x: 0, y: 1.6, z: 0 }), '#ff3b3b', 0.4, 1.8);
     const kn = m.k && this.K[m.k] ? this.K[m.k].name : 'SOMETHING';
-    this.feed(`🔍 <b>${esc(this.nameOf(m.by))}</b> FOUND <b>${esc(this.nameOf(m.v))}</b> (${esc(kn)})`);
+    this.feed(`\uE01D <b>${esc(this.nameOf(m.by))}</b> FOUND <b>${esc(this.nameOf(m.v))}</b> (${esc(kn)})`);
     this.foundToast(vic, S, kn);
     if (m.v === this.me) { this.lockOff(true); this.closePicker(); this.g.player.ghost = true; this.splash('#ff5252', `<p>BUSTED!</p><h1>${svg('eye')} YOU'VE BEEN FOUND</h1><div class="imgs"><img src="./assets/portraits/${esc(S ? S.char : 'ronnie')}.webp"></div><p>by <b>${esc(this.nameOf(m.by).toUpperCase())}</b>. You were ${esc(kn.toLowerCase())}.</p><p class="sm">${svg('ghost')} You're a ghost now. Float about and WATCH the others.</p>`, 4200); sfx('sadviolin', null, 0.8);
       if (this.g.renderer.xr.isPresenting) this.g.showBanner('FOUND BY ' + this.nameOf(m.by).toUpperCase(), 'YOU\'RE A GHOST'); }
-    if (m.by === this.me) { this.pop('FOUND ' + this.nameOf(m.v).toUpperCase() + '! +❤', '#39ff14'); if (this.g.renderer.xr.isPresenting) this.g.showBanner('FOUND!', this.nameOf(m.v).toUpperCase()); }
+    if (m.by === this.me) { this.pop('FOUND ' + this.nameOf(m.v).toUpperCase() + '! +\uE028', '#a8d08d'); if (this.g.renderer.xr.isPresenting) this.g.showBanner('FOUND!', this.nameOf(m.v).toUpperCase()); }
     this.syncPuppets();
   }
   // a clue for the seekers (the hiders are told to move): 1 the prop's noise, 2 the area in the feed, 3 a sparkle over one
   clue(m) {
     const me = this.mine(), lv = Number(m.lv) || 1, spot = (id) => { const pr = this.props.get(id); return pr ? pr.pos.clone() : this.posOf(id, new THREE.Vector3()); };
     if (!me || this.phase !== 'seek' || !this.players.get(m.id)) return;
-    if (me.role === 'hider') { if (!me.found) { this.feed('⚠ THE SEEKERS GOT A CLUE'); this.lastClue = { hider: true, lv, t: now() }; } return; }
+    if (me.role === 'hider') { if (!me.found) { this.feed('\uE05A THE SEEKERS GOT A CLUE'); this.lastClue = { hider: true, lv, t: now() }; } return; }
     if (me.role !== 'seeker') return; const at = spot(m.id), c = this.lastClue = { lv, t: now(), sound: !!at, area: '', glow: '' };
     if (at) sfx('ph_clue', at.clone().add({ x: 0, y: 0.5, z: 0 }), 1.3);
-    if (lv >= 2 && m.a) { c.area = String(m.a).slice(0, 40); this.feed(`🧭 CLUE: A HIDER'S IN <b>${esc(c.area)}</b>`); } else this.feed('👂 CLUE: LISTEN... SOMETHING SQUEAKED');
+    if (lv >= 2 && m.a) { c.area = String(m.a).slice(0, 40); this.feed(`\uE093 CLUE: A HIDER'S IN <b>${esc(c.area)}</b>`); } else this.feed('\uE079 CLUE: LISTEN... SOMETHING SQUEAKED');
     const g = lv >= 3 && m.g != null && this.players.get(String(m.g)) && spot(String(m.g)); if (!g) return; c.glow = String(m.g);
     const h = (this.K[this.players.get(c.glow).kind] || { h: 1 }).h; this.burst(g.clone().add({ x: 0, y: h * 0.6, z: 0 }), [0xffffff, 0xffd400, 0x9fe8ff], 26, 1.4);
-    this.g.words && this.g.words.show('✨', g.clone().add({ x: 0, y: h + 0.3, z: 0 }), '#fff6a0', 0.3, PH.CLUE_GLOW);
+    this.g.words && this.g.words.show('\uE061', g.clone().add({ x: 0, y: h + 0.3, z: 0 }), '#fff6a0', 0.3, PH.CLUE_GLOW);
   }
   // a hider shot but not out yet: their prop jumps, everyone sees the sparks; they get told to MOVE
   shotHit(m) {
     const vic = this.players.get(m.v); if (!vic) return; const hp = Math.max(1, Math.min(PH.HP, Number(m.hp) || 1)), pr = this.props.get(m.v); vic.hp = hp;
     const at = pr ? pr.pos.clone().add({ x: 0, y: this.K[pr.kind] ? this.K[pr.kind].h * 0.6 : 0.5, z: 0 }) : (Array.isArray(m.p) ? new THREE.Vector3(m.p[0], m.p[1], m.p[2]) : null);
-    if (pr) pr.jig = 0.001; if (at) { this.burst(at, [0xff3b3b, 0xffd400, 0xffffff], 14, 1.6); sfx('ph_hit', at, 1); this.g.words && this.g.words.show(`❤ ${hp}`, at.clone().add({ x: 0, y: 0.7, z: 0 }), hp > 50 ? '#ffd400' : '#ff5252', 0.3, 1.4); }
+    if (pr) pr.jig = 0.001; if (at) { this.burst(at, [0xff3b3b, 0xffd400, 0xffffff], 14, 1.6); sfx('ph_hit', at, 1); this.g.words && this.g.words.show(`\uE028 ${hp}`, at.clone().add({ x: 0, y: 0.7, z: 0 }), hp > 50 ? '#f0b440' : '#ff5252', 0.3, 1.4); }
     if (m.v === this.me) {      // shot: unlocked, and a burst of speed to get away
       this.lockOff(true); this.runUntil = now() + PH.RUN_T; this.g.player.speedMul = PH.RUN_MUL;
-      this.pop(`🔫 SHOT! ❤ ${hp} LEFT. RUN!`, '#ff5252'); this.flashEl.className = 'hurt'; void this.flashEl.offsetWidth; this.flashEl.className = 'hurt on'; for (const h of this.g.player.hands || []) h.pulse && h.pulse(0.8, 160);
-      if (this.g.renderer.xr.isPresenting) this.g.showBanner('YOU\'VE BEEN SHOT! RUN!', `❤ ${hp} LEFT`); }
-    if (m.by === this.me) this.pop(`🎯 HIT! THEY'VE GOT ❤ ${hp} LEFT`, '#39ff14');
+      this.pop(`\uE06B SHOT! \uE028 ${hp} LEFT. RUN!`, '#ff5252'); this.flashEl.className = 'hurt'; void this.flashEl.offsetWidth; this.flashEl.className = 'hurt on'; for (const h of this.g.player.hands || []) h.pulse && h.pulse(0.8, 160);
+      if (this.g.renderer.xr.isPresenting) this.g.showBanner('YOU\'VE BEEN SHOT! RUN!', `\uE028 ${hp} LEFT`); }
+    if (m.by === this.me) this.pop(`\uE06A HIT! THEY'VE GOT \uE028 ${hp} LEFT`, '#a8d08d');
   }
   missed(m) {
     const S = this.players.get(m.by); if (S && m.hp != null) S.hp = Number(m.hp); const i = Number(m.d), d = Number.isInteger(i) && i >= 0 ? this.decoys[i] : null;
     if (d) { d.wob = 0.001; this.burst(new THREE.Vector3(d.x, (d.e ? d.e.pos.y : d.y) + this.K[d.k].h, d.z), [0xff3b3b, 0xffffff], 10, 1.4); }
     if (m.by !== this.me) return;
-    if (!d) { this.pop('MISSED! (THEY MOVED)', '#ffd400'); return; }
-    sfx('ph_wrong', null, 0.9); this.pop(`✗ JUST ${this.K[d.k].name}. −${PH.MISS} ❤`, '#ff5252');
+    if (!d) { this.pop('MISSED! (THEY MOVED)', '#f0b440'); return; }
+    sfx('ph_wrong', null, 0.9); this.pop(`\uE04B JUST ${this.K[d.k].name}. −${PH.MISS} \uE028`, '#ff5252');
     this.flashEl.className = 'hurt'; void this.flashEl.offsetWidth; this.flashEl.className = 'hurt on'; this.topEl.classList.remove('shake'); void this.topEl.offsetWidth; this.topEl.classList.add('shake');
     const P = this.g.player; for (const h of P.hands || []) h.pulse && h.pulse(0.6, 120);
   }
@@ -543,7 +543,7 @@ export class PropHunt {
     const me = this.mine(), mine = me && ((m.win === 'seekers') === (me.role === 'seeker')); sfx(mine ? 'fanfare' : 'sadviolin', null, 0.9);
     // the hiders that made it: their props bounce, a name over each
     if (Array.isArray(m.alive)) for (const id of m.alive) { const pr = this.props.get(id); if (pr) pr.reveal = 0.001; }
-    this.feed(m.win === 'seekers' ? '🏆 THE SEEKERS WIN THE ROUND' : '🏆 THE HIDERS WIN THE ROUND');
+    this.feed(m.win === 'seekers' ? '\uE002 THE SEEKERS WIN THE ROUND' : '\uE002 THE HIDERS WIN THE ROUND');
     if (this.g.renderer.xr.isPresenting) this.g.showBanner(m.win === 'seekers' ? 'THE SEEKERS WIN' : 'THE HIDERS WIN', `ROUND ${m.r} OF ${m.of}`);
     setTimeout(() => { if (this.phase === 'roundend' && this.lastEndMsg === m) this.panel.show(this.summaryScreen(m), { canClose: true }); }, 1800);
   }
@@ -574,7 +574,7 @@ export class PropHunt {
     this.reelOn = true; const el = this.reelEl || (this.reelEl = (() => { const d = document.createElement('div'); d.id = 'ph-reel'; document.body.appendChild(d); return d; })());
     const strip = []; for (let i = 0; i < 16; i++) strip.push(this.kinds[Math.floor(Math.random() * this.kinds.length)]); strip.push(pick, this.kinds[Math.floor(Math.random() * this.kinds.length)]);
     const H = 78, land = strip.length - 2;      // (each row is H px; the window shows three, the middle one is yours)
-    el.innerHTML = `<div class="rl-box"><div class="rl-top">${first ? '🎰 WHAT ARE YOU?' : '🎰 SWAP!'}</div><div class="rl-win"><div class="rl-strip">${strip.map(k => `<div class="rl-row"><b>${this.K[k].icon}</b><span>${esc(this.K[k].name.replace(/^(A|AN|THE) /, ''))}</span></div>`).join('')}</div><i class="rl-line"></i></div><div class="rl-got"></div></div>`;
+    el.innerHTML = `<div class="rl-box"><div class="rl-top">${first ? '\uE095 WHAT ARE YOU?' : '\uE095 SWAP!'}</div><div class="rl-win"><div class="rl-strip">${strip.map(k => `<div class="rl-row"><b>${this.K[k].icon}</b><span>${esc(this.K[k].name.replace(/^(A|AN|THE) /, ''))}</span></div>`).join('')}</div><i class="rl-line"></i></div><div class="rl-got"></div></div>`;
     const st = el.querySelector('.rl-strip'); st.style.transform = 'translateY(0px)'; el.classList.remove('done'); el.classList.add('on'); void st.offsetWidth;
     st.style.transition = 'transform 1.35s cubic-bezier(.12,.75,.22,1)'; st.style.transform = `translateY(${-(land - 1) * H}px)`;
     sfx('reels', null, 0.55);
@@ -594,7 +594,7 @@ export class PropHunt {
     const p = this.players.get(String(id)); if (!p || p.role !== 'hider' || p.found || !this.K[k] || !this.inRound()) return;
     const was = p.kind; p.kind = k; const pr = this.ensureProp(p.id); if (!pr) return;
     if (!quiet) { pr.pop = 0.001; this.puff(pr.pos, 8); this.burst(pr.pos.clone().add({ x: 0, y: this.K[k].h * 0.6, z: 0 }), [0xffffff, 0xffd400, 0xff9ff3], 18, 1.8); sfx('ph_poof', pr.pos, 1); }
-    if (id === this.me && !quiet) { if (was) this.feed(`✨ YOU'RE NOW ${esc(this.K[k].name)}`); else this.pop('YOU\'RE ' + this.K[k].name + '!', '#ffd400'); }      // (a swap: a note in the corner, the middle kept clear)
+    if (id === this.me && !quiet) { if (was) this.feed(`\uE061 YOU'RE NOW ${esc(this.K[k].name)}`); else this.pop('YOU\'RE ' + this.K[k].name + '!', '#f0b440'); }      // (a swap: a note in the corner, the middle kept clear)
     this.syncPuppets();
   }
   toggleLock() {
@@ -623,7 +623,7 @@ export class PropHunt {
     if (now() - (p.tauntAt || -99) < 1) return false; p.tauntAt = now();
     const pr = this.props.get(p.id), at = pr ? pr.pos : this.posOf(p.id, new THREE.Vector3()); if (!at) return true;
     sfx(tt.s, at.clone().add({ x: 0, y: 0.5, z: 0 }), 1.5); const h = pr && pr.kind ? this.K[pr.kind].h : 1;
-    this.g.words && this.g.words.show(tt.w, at.clone().add({ x: 0, y: h + 0.45, z: 0 }), auto ? '#ff9f1c' : '#ffd400', 0.22, 1.6);
+    this.g.words && this.g.words.show(tt.w, at.clone().add({ x: 0, y: h + 0.45, z: 0 }), auto ? '#ff9f1c' : '#f0b440', 0.22, 1.6);
     this.burst(at.clone().add({ x: 0, y: h + 0.1, z: 0 }), [0xffd400, 0xff4fa3, 0x4fc3ff], 14, 1.5); if (pr) pr.jig = 0.001;
     return true;
   }
@@ -669,7 +669,7 @@ export class PropHunt {
     const P = this.g.player; this.inRange = on;
     if (on) { const R = this.rangeGrp || this.buildRange(); R.visible = true; this.rangeScore = 0; this.rangeShots = 0; this.rangeT = 0; P.land(); P.zone = R.userData.zone; P.floorY = 0;
       this.teleport(R.userData.x, R.userData.z + 7, 0); P.rig.position.y = PH.RANGE_Y; if (P.flatMode) { P.flatYaw = -P.rig.rotation.y; P.flatPitch = -0.05; } for (const tg of R.userData.targets) this.popTarget(tg, Math.random() * 1.2); }
-    else { if (this.rangeGrp) this.rangeGrp.visible = false; P.land(); P.zone = null; P.rig.position.y = P.floorY || 0; this.respawn(); if (this.rangeShots) this.feed(`🎯 PRACTICE: ${this.rangeScore} HIT${this.rangeScore === 1 ? '' : 'S'} OUT OF ${this.rangeShots}`); }
+    else { if (this.rangeGrp) this.rangeGrp.visible = false; P.land(); P.zone = null; P.rig.position.y = P.floorY || 0; this.respawn(); if (this.rangeShots) this.feed(`\uE06A PRACTICE: ${this.rangeScore} HIT${this.rangeScore === 1 ? '' : 'S'} OUT OF ${this.rangeShots}`); }
   }
   buildRange() {
     const s = this.g.room.start || { x: 0, z: 0 }, x0 = s.x, z0 = s.z, Y = PH.RANGE_Y, R = new THREE.Group(); R.name = 'ph range';
@@ -711,10 +711,10 @@ export class PropHunt {
     for (const [m, mat] of one(ps)) R.add(new THREE.Mesh(m, mat));
     // the signs: one canvas (the name over the back, the lane numbers, four of the landlord's rules), sprites cut from it
     const cv = document.createElement('canvas'); cv.width = 512; cv.height = 768; const g = cv.getContext('2d'), row = (i, bg, edge) => { g.fillStyle = bg; rr(g, 4, i * 128 + 4, 504, 120, 18); g.fill(); g.lineWidth = 6; g.strokeStyle = edge; rr(g, 4, i * 128 + 4, 504, 120, 18); g.stroke(); };
-    row(0, '#1b1208', '#ffd400'); txt(g, { pub: 'THE OYSTERFLEET SHOOTING GALLERY', shop: "LIDL'S CAR-PARK SHOOTING GALLERY", garden: "LEWIS'S BOTTOM-OF-THE-GARDEN GALLERY" }[this.place] || 'SHOOTING GALLERY', 256, 50, 28, '#ffd400', 'center', 480); txt(g, '🎯 SHOOT THE TARGETS · THE HIDERS ARE HIDING...', 256, 96, 20, '#fff', 'center', 480);
-    for (let i = 0; i < 5; i++) { g.fillStyle = '#ffd400'; g.beginPath(); g.arc(52 + i * 102, 192, 26, 0, 7); g.fill(); txt(g, String(i + 1), 52 + i * 102, 203, 32, '#1b1208', 'center', 60); }
+    row(0, '#1b1208', '#f0b440'); txt(g, { pub: 'THE OYSTERFLEET SHOOTING GALLERY', shop: "LIDL'S CAR-PARK SHOOTING GALLERY", garden: "LEWIS'S BOTTOM-OF-THE-GARDEN GALLERY" }[this.place] || 'SHOOTING GALLERY', 256, 50, 28, '#f0b440', 'center', 480); txt(g, '\uE06A SHOOT THE TARGETS · THE HIDERS ARE HIDING...', 256, 96, 20, '#fff', 'center', 480);
+    for (let i = 0; i < 5; i++) { g.fillStyle = '#f0b440'; g.beginPath(); g.arc(52 + i * 102, 192, 26, 0, 7); g.fill(); txt(g, String(i + 1), 52 + i * 102, 203, 32, '#1b1208', 'center', 60); }
     const rules = [['NO SHOOTING THE LANDLORD', 'HE KNOWS WHERE YOU LIVE'], ['LOSER BUYS THE ROUND', 'NO EXCEPTIONS, CARL'], ['LANE 3 IS HAUNTED', 'DON\'T ASK'], ['FOAM DARTS ONLY', 'THE KEBAB IS NOT A TARGET']];
-    rules.forEach(([a1, a2], i) => { row(i + 2, ['#7a1f24', '#1d3a6b', '#2e3b1f', '#4a2a5a'][i], '#fff'); txt(g, a1, 256, (i + 2) * 128 + 56, 34, '#fff', 'center', 480); txt(g, a2, 256, (i + 2) * 128 + 98, 22, '#ffd400', 'center', 480); });
+    rules.forEach(([a1, a2], i) => { row(i + 2, ['#7a1f24', '#1d3a6b', '#2e3b1f', '#4a2a5a'][i], '#fff'); txt(g, a1, 256, (i + 2) * 128 + 56, 34, '#fff', 'center', 480); txt(g, a2, 256, (i + 2) * 128 + 98, 22, '#f0b440', 'center', 480); });
     const tex = new THREE.CanvasTexture(cv); tex.colorSpace = THREE.SRGBColorSpace;
     const sign = (i, w, h, x, y, z) => { const t = tex.clone(); t.repeat.set(1, 1 / 6); t.offset.set(0, 1 - (i + 1) / 6); t.needsUpdate = true; const sp = new THREE.Sprite(new THREE.SpriteMaterial({ map: t, transparent: true })); sp.scale.set(w, h, 1); sp.position.set(x0 + x, Y + y, z0 + z); R.add(sp); };
     sign(0, 6, 1.5, 0, 2.9, Z0 + 0.3); sign(1, 10, 2.5, 0, 0.75, -2.6); sign(2, 2.4, 0.6, -W / 2 + 0.3, 2.4, 0); sign(3, 2.4, 0.6, W / 2 - 0.3, 2.4, -1); sign(4, 2.4, 0.6, -W / 2 + 0.3, 2.4, -7); sign(5, 2.4, 0.6, W / 2 - 0.3, 2.4, 2.5);
@@ -948,31 +948,31 @@ body.prophunt.flat #ph-ui { display: flex; } #ph-ui .row { display: flex; gap: 1
 #ph-reel .rl-strip { will-change: transform; } #ph-reel .rl-row { height: 78px; display: flex; align-items: center; justify-content: center; gap: 10px; font: 900 19px "Arial Black", Arial, sans-serif; color: #2a1458; } #ph-reel .rl-row b { font-size: 42px; font-weight: normal; }
 #ph-reel .rl-line { position: absolute; left: 0; right: 0; top: 78px; height: 78px; border-top: 3px solid #e91e63; border-bottom: 3px solid #e91e63; background: rgba(233,30,99,0.08); pointer-events: none; }
 #ph-reel .rl-got { min-height: 26px; margin-top: 10px; font: 900 18px "Arial Black", Arial, sans-serif; color: #111; }
-#ph-reel.done .rl-line { background: rgba(57,255,20,0.25); border-color: #1d8a0a; animation: rlwin .45s ease-out 2; } #ph-reel.done .rl-got { animation: rlgot .4s cubic-bezier(.2,1.6,.4,1); } @keyframes rlwin { 50% { background: rgba(57,255,20,0.55); } } @keyframes rlgot { from { transform: scale(0.4); opacity: 0; } }
+#ph-reel.done .rl-line { background: rgba(168,208,141,0.25); border-color: #5a7a44; animation: rlwin .45s ease-out 2; } #ph-reel.done .rl-got { animation: rlgot .4s cubic-bezier(.2,1.6,.4,1); } @keyframes rlwin { 50% { background: rgba(168,208,141,0.55); } } @keyframes rlgot { from { transform: scale(0.4); opacity: 0; } }
 @media (max-height: 520px) { #ph-reel .rl-box { transform: scale(0.78); } }
 #ph-ui .props { background: #7b2ff7; } #ph-ui .lock { background: #2a6df4; } #ph-ui .lock.on { background: #ff9f1c; animation: phlock 1.2s infinite; } #ph-ui .taunt { background: #e91e63; overflow: hidden; } #ph-ui .become { background: #00b16a; width: 92px; height: 92px; animation: phpulse 0.9s infinite alternate; }
-#ph-ui .check { background: #ff5722; width: 104px; height: 104px; } #ph-ui .aim { background: #455a64; } #ph-ui .aim.on { background: #ffd400; color: #111; text-shadow: none; } #ph-ui .jump { background: #1e88e5; } #ph-ui .flash { background: #f5f5f5; color: #111; text-shadow: none; } #ph-ui .watch { background: #37474f; } #ph-ui .start { background: #2e7d32; width: 120px; height: 120px; font-size: 15px; animation: phpulse 0.9s infinite alternate; }
+#ph-ui .check { background: #ff5722; width: 104px; height: 104px; } #ph-ui .aim { background: #455a64; } #ph-ui .aim.on { background: #f0b440; color: #111; text-shadow: none; } #ph-ui .jump { background: #1e88e5; } #ph-ui .flash { background: #f5f5f5; color: #111; text-shadow: none; } #ph-ui .watch { background: #37474f; } #ph-ui .start { background: #2e7d32; width: 120px; height: 120px; font-size: 15px; animation: phpulse 0.9s infinite alternate; }
 #ph-ui .taunt .cdv { position: absolute; inset: 0; border-radius: 50%; background: conic-gradient(rgba(0,0,0,0.62) var(--k, 0%), transparent 0); pointer-events: none; } #ph-ui .taunt .num { position: absolute; font: 900 26px "Arial Black"; }
-#ph-quiet { width: 78px; height: 8px; border-radius: 4px; background: rgba(0,0,0,0.5); border: 2px solid #fff; overflow: hidden; } #ph-quiet u { display: block; height: 100%; width: 0; background: linear-gradient(90deg, #39ff14, #ffd400, #ff3b3b); }
+#ph-quiet { width: 78px; height: 8px; border-radius: 4px; background: rgba(0,0,0,0.5); border: 2px solid #fff; overflow: hidden; } #ph-quiet u { display: block; height: 100%; width: 0; background: linear-gradient(90deg, #a8d08d, #f0b440, #ff3b3b); }
 @keyframes phpulse { from { box-shadow: 0 4px 0 rgba(0,0,0,0.4), 0 0 0 0 rgba(255,255,255,0.6); } to { box-shadow: 0 4px 0 rgba(0,0,0,0.4), 0 0 0 10px rgba(255,255,255,0); } }
 @keyframes phlock { 50% { transform: rotate(-6deg) scale(1.05); } }
 #ph-top { position: fixed; left: 50%; top: max(46px, calc(env(safe-area-inset-top) + 42px)); transform: translateX(-50%); z-index: 44; display: none; flex-direction: column; align-items: center; gap: 4px; pointer-events: none; font-family: "Arial Black", Arial; color: #fff; max-width: calc(100vw - 150px); }
 body.prophunt.flat #ph-top { display: flex; }
-#ph-top { max-width: calc(100vw - 236px); gap: 2px !important; } #ph-top .clock { display: flex; align-items: center; gap: 6px; background: rgba(10,12,30,0.85); border: 2px solid #ffd400; border-radius: 12px; padding: 1px 8px; box-shadow: 0 3px 0 rgba(0,0,0,0.4); white-space: nowrap; }
-#ph-top .clock small { font-size: 9px; color: #ffd400; letter-spacing: .5px; } #ph-top .clock b { font-size: 15px; min-width: 44px; text-align: center; } #ph-top .clock.hurry { border-color: #ff3b3b; animation: phhurry .5s infinite alternate; } #ph-top .clock.hurry b { color: #ff6b6b; }
+#ph-top { max-width: calc(100vw - 236px); gap: 2px !important; } #ph-top .clock { display: flex; align-items: center; gap: 6px; background: rgba(10,12,30,0.85); border: 2px solid #f0b440; border-radius: 12px; padding: 1px 8px; box-shadow: 0 3px 0 rgba(0,0,0,0.4); white-space: nowrap; }
+#ph-top .clock small { font-size: 9px; color: #f0b440; letter-spacing: .5px; } #ph-top .clock b { font-size: 15px; min-width: 44px; text-align: center; } #ph-top .clock.hurry { border-color: #ff3b3b; animation: phhurry .5s infinite alternate; } #ph-top .clock.hurry b { color: #ff6b6b; }
 @keyframes phhurry { to { transform: scale(1.06); } }
 #ph-top .left { display: flex; gap: 2px; align-items: center; background: rgba(10,12,30,0.7); border-radius: 12px; padding: 1px 6px; font-size: 9px; white-space: nowrap; max-width: 100%; overflow: hidden; } #ph-top .left span { margin-right: 4px; }
-#ph-top .left img { width: 15px; height: 15px; border-radius: 50%; border: 2px solid #39ff14; object-fit: cover; } #ph-top .left img.gone { border-color: #555; filter: grayscale(1) brightness(0.5); }
+#ph-top .left img { width: 15px; height: 15px; border-radius: 50%; border: 2px solid #a8d08d; object-fit: cover; } #ph-top .left img.gone { border-color: #555; filter: grayscale(1) brightness(0.5); }
 #ph-hp { position: fixed; left: 50%; bottom: max(10px, calc(env(safe-area-inset-bottom) + 6px)); transform: translateX(-50%); z-index: 44; display: none; pointer-events: none; font-family: "Arial Black", Arial, sans-serif; color: #fff; } body.prophunt.flat #ph-hp.on { display: block; }
 #ph-hp .hp { width: min(30vw, 130px) !important; height: 14px !important; }
-#ph-hp .hp.hid u { background: linear-gradient(90deg, #00b16a, #39ff14); } #ph-hp .hp { width: 180px; max-width: 46vw; height: 18px; border-radius: 9px; background: rgba(0,0,0,0.6); border: 2px solid #fff; position: relative; overflow: hidden; } #ph-hp .hp u { position: absolute; inset: 0 auto 0 0; background: linear-gradient(90deg, #ff3b3b, #ff7a59); transition: width .3s; } #ph-hp .hp span { position: absolute; inset: 0; text-align: center; font: 900 11px Arial; line-height: 15px; text-shadow: 0 1px 2px #000; }
+#ph-hp .hp.hid u { background: linear-gradient(90deg, #00b16a, #a8d08d); } #ph-hp .hp { width: 180px; max-width: 46vw; height: 18px; border-radius: 9px; background: rgba(0,0,0,0.6); border: 2px solid #fff; position: relative; overflow: hidden; } #ph-hp .hp u { position: absolute; inset: 0 auto 0 0; background: linear-gradient(90deg, #ff3b3b, #ff7a59); transition: width .3s; } #ph-hp .hp span { position: absolute; inset: 0; text-align: center; font: 900 11px Arial; line-height: 15px; text-shadow: 0 1px 2px #000; }
 #ph-top .role { font-size: 9px; padding: 1px 8px; border-radius: 9px; } #ph-top .role.hider { background: #00b16a; } #ph-top .role.seeker { background: #ff5722; } #ph-top .role.ghost { background: #6a7fa8; }
 #ph-top.shake { animation: phshake .35s; } @keyframes phshake { 20% { transform: translateX(calc(-50% - 8px)); } 40% { transform: translateX(calc(-50% + 8px)); } 60% { transform: translateX(calc(-50% - 5px)); } 80% { transform: translateX(calc(-50% + 4px)); } }
 #ph-cross { position: fixed; left: 50%; top: 50%; width: 34px; height: 34px; margin: -17px 0 0 -17px; z-index: 43; display: none; pointer-events: none; border-radius: 50%; border: 3px solid rgba(255,255,255,0.85); box-shadow: 0 0 0 2px rgba(0,0,0,0.4); transition: transform .15s, border-color .15s; }
-#ph-cross::after { content: ''; position: absolute; left: 50%; top: 50%; width: 6px; height: 6px; margin: -3px; border-radius: 50%; background: #fff; } #ph-cross.on { display: block; } #ph-cross.hot { border-color: #ffd400; transform: scale(1.25); } #ph-cross.hot::after { background: #ffd400; }
+#ph-cross::after { content: ''; position: absolute; left: 50%; top: 50%; width: 6px; height: 6px; margin: -3px; border-radius: 50%; background: #fff; } #ph-cross.on { display: block; } #ph-cross.hot { border-color: #f0b440; transform: scale(1.25); } #ph-cross.hot::after { background: #f0b440; }
 #ph-card { position: fixed; left: 50%; bottom: max(16px, env(safe-area-inset-bottom)); transform: translateX(-50%) translateY(30px); opacity: 0; z-index: 44; display: flex; align-items: center; gap: 10px; background: rgba(10,12,30,0.9); border: 3px solid #00e08a; border-radius: 18px; padding: 8px 14px 8px 8px; color: #fff; font-family: "Arial Black", Arial; pointer-events: none; transition: transform .2s cubic-bezier(.3,1.6,.6,1), opacity .15s; max-width: calc(100vw - 230px); }
 #ph-card.on { transform: translateX(-50%) translateY(0); opacity: 1; } #ph-card .pic { font-size: 34px; width: 52px; height: 52px; border-radius: 12px; background: radial-gradient(circle, #2d3a66, #141a33); display: flex; align-items: center; justify-content: center; animation: phspin 2.4s infinite linear; }
-@keyframes phspin { 0% { transform: rotateY(0); } 100% { transform: rotateY(360deg); } } #ph-card b { font-size: 15px; display: block; } #ph-card small { font: 700 11px Arial; color: #9fffd0; display: block; } #ph-card em { font: 900 11px Arial; color: #ffd400; font-style: normal; }
+@keyframes phspin { 0% { transform: rotateY(0); } 100% { transform: rotateY(360deg); } } #ph-card b { font-size: 15px; display: block; } #ph-card small { font: 700 11px Arial; color: #9fffd0; display: block; } #ph-card em { font: 900 11px Arial; color: #f0b440; font-style: normal; }
 #ph-splash { position: fixed; inset: 0; z-index: 66; display: none; align-items: center; justify-content: center; flex-direction: column; background: radial-gradient(circle, rgba(0,0,0,0.45), rgba(0,0,0,0.9)); color: #fff; text-align: center; pointer-events: none; font-family: "Arial Black", Arial; overflow: hidden; }
 #ph-splash.on { display: flex; } #ph-splash .rays { position: absolute; left: 50%; top: 50%; width: 220vmax; height: 220vmax; margin: -110vmax; background: repeating-conic-gradient(currentColor 0 6deg, transparent 6deg 18deg); opacity: 0.12; animation: phrays 12s linear infinite; }
 @keyframes phrays { to { transform: rotate(360deg); } } #ph-splash > div { position: relative; animation: phin .5s cubic-bezier(.2,1.6,.5,1); max-width: 92vw; }
@@ -980,12 +980,12 @@ body.prophunt.flat #ph-top { display: flex; }
 #ph-splash .imgs { display: flex; gap: 10px; margin-top: 10px; justify-content: center; flex-wrap: wrap; } #ph-splash img { width: 78px; height: 78px; border-radius: 50%; border: 4px solid currentColor; object-fit: cover; }
 #ph-blind { position: fixed; inset: 0; z-index: 64; display: none; align-items: center; justify-content: center; flex-direction: column; background: #050505; color: #fff; text-align: center; font-family: "Arial Black", Arial; pointer-events: none; }
 #ph-blind.on { display: flex; } #ph-blind .eyes { font-size: 70px; animation: phpeek 2s infinite; } @keyframes phpeek { 0%, 80%, 100% { transform: none; } 88% { transform: translateY(-6px) rotate(-8deg); } }
-#ph-blind b { font-size: clamp(70px, 22vw, 160px); color: #ffd400; line-height: 1; } #ph-blind p { font-size: clamp(14px, 3.6vw, 22px); margin: 8px 18px; } #ph-blind small { font: 700 13px Arial; color: #aaa; }
-#ph-count { position: fixed; left: 50%; top: 20%; transform: translate(-50%, -50%); z-index: 65; font: 900 clamp(90px, 28vw, 200px) "Arial Black"; color: #ffd400; text-shadow: 0 8px 0 rgba(0,0,0,0.5); pointer-events: none; display: none; }
+#ph-blind b { font-size: clamp(70px, 22vw, 160px); color: #f0b440; line-height: 1; } #ph-blind p { font-size: clamp(14px, 3.6vw, 22px); margin: 8px 18px; } #ph-blind small { font: 700 13px Arial; color: #aaa; }
+#ph-count { position: fixed; left: 50%; top: 20%; transform: translate(-50%, -50%); z-index: 65; font: 900 clamp(90px, 28vw, 200px) "Arial Black"; color: #f0b440; text-shadow: 0 8px 0 rgba(0,0,0,0.5); pointer-events: none; display: none; }
 #ph-count.on { display: block; animation: phcount 1s ease-out forwards; } @keyframes phcount { from { transform: translate(-50%, -50%) scale(1.8); opacity: 0; } 30% { opacity: 1; } 75% { opacity: 0.9; } to { transform: translate(-50%, -50%) scale(0.9); opacity: 0; } }
 #ph-white { position: fixed; inset: 0; z-index: 63; background: #fff; opacity: 0; pointer-events: none; }
 #ph-feed { position: fixed; left: max(10px, env(safe-area-inset-left)); top: max(64px, calc(env(safe-area-inset-top) + 58px)); z-index: 44; display: none; flex-direction: column; gap: 4px; pointer-events: none; width: min(300px, 42vw); }
-body.prophunt.flat #ph-feed { display: flex; } #ph-feed div { background: rgba(10,12,30,0.82); border-left: 4px solid #ffd400; border-radius: 8px; padding: 4px 8px; color: #fff; font: 700 12px Arial; animation: phfeed .35s ease-out; } #ph-feed div.old { opacity: 0; transition: opacity 1s; }
+body.prophunt.flat #ph-feed { display: flex; } #ph-feed div { background: rgba(10,12,30,0.82); border-left: 4px solid #f0b440; border-radius: 8px; padding: 4px 8px; color: #fff; font: 700 12px Arial; animation: phfeed .35s ease-out; } #ph-feed div.old { opacity: 0; transition: opacity 1s; }
 @keyframes phfeed { from { transform: translateX(-30px); opacity: 0; } }
 #ph-pop { position: fixed; left: 50%; top: calc(30vh - 34px); transform: translateX(-50%); z-index: 46; pointer-events: none; font: 900 clamp(16px, 4.6vw, 26px) "Arial Black"; text-shadow: 0 3px 0 #000, 0 0 12px #000; white-space: nowrap; display: none; } #ph-pop.on { display: block; animation: phpop 1.5s ease-out forwards; }
 @keyframes phpop { 0% { transform: translateX(-50%) scale(0.4); opacity: 0; } 15% { transform: translateX(-50%) scale(1.15); opacity: 1; } 25% { transform: translateX(-50%) scale(1); } 80% { opacity: 1; } 100% { transform: translateX(-50%) translateY(-40px); opacity: 0; } }
@@ -1000,9 +1000,9 @@ body.prophunt.flat #ph-feed { display: flex; } #ph-feed div { background: rgba(1
 @media (max-width: 520px) { #ph-ui button { width: 66px; height: 66px; font-size: 10px; } #ph-ui button b { font-size: 23px; } #ph-ui .become { width: 78px; height: 78px; } #ph-ui .check { width: 92px; height: 92px; } #ph-ui .start { width: 104px; height: 104px; } #ph-quiet { width: 66px; } #ph-card { max-width: calc(100vw - 24px); bottom: max(150px, calc(env(safe-area-inset-bottom) + 140px)); } #ph-top { top: max(88px, calc(env(safe-area-inset-top) + 84px)); max-width: calc(100vw - 20px); } #ph-feed { top: max(176px, calc(env(safe-area-inset-top) + 170px)); } }`;
     document.head.appendChild(st); this.style = st;
     const ui = document.createElement('div'); ui.id = 'ph-ui';
-    ui.innerHTML = `<div class="row"><button class="watch" hidden><b>👀</b>WATCH<i>V</i></button><button class="swap" hidden><b>🎰</b>SWAP<i>Q</i><span class="sw-n">2</span></button></div>
-<div class="row"><button class="lock" hidden><b>🔓</b>LOCK<i>L</i></button><div style="display:flex;flex-direction:column;gap:4px;align-items:center"><div id="ph-quiet" hidden><u></u></div><button class="taunt" hidden><span class="cdv"></span><b>📯</b>TAUNT<span class="num"></span><i>T</i></button></div><button class="flash" hidden><b>💥</b>FLASH<i>G</i></button></div>
-<div class="row"><button class="become" hidden><b>✨</b>BECOME<i>E</i></button><button class="aim" hidden><b>🎯</b>AIM<i>R</i></button><button class="check" hidden><b>🔫</b>SHOOT<i>F</i></button><button class="jump" hidden><b>⤴️</b>JUMP<i>␣</i></button><button class="start" hidden><b>▶</b>START<i>E</i></button></div>`;
+    ui.innerHTML = `<div class="row"><button class="watch" hidden><b>\uE07E</b>WATCH<i>V</i></button><button class="swap" hidden><b>\uE095</b>SWAP<i>Q</i><span class="sw-n">2</span></button></div>
+<div class="row"><button class="lock" hidden><b>\uE05E</b>LOCK<i>L</i></button><div style="display:flex;flex-direction:column;gap:4px;align-items:center"><div id="ph-quiet" hidden><u></u></div><button class="taunt" hidden><span class="cdv"></span><b>\uE01E</b>TAUNT<span class="num"></span><i>T</i></button></div><button class="flash" hidden><b>\uE064</b>FLASH<i>G</i></button></div>
+<div class="row"><button class="become" hidden><b>\uE061</b>BECOME<i>E</i></button><button class="aim" hidden><b>\uE06A</b>AIM<i>R</i></button><button class="check" hidden><b>\uE06B</b>SHOOT<i>F</i></button><button class="jump" hidden><b>\uE052</b>JUMP<i>␣</i></button><button class="start" hidden><b>\uE004</b>START<i>E</i></button></div>`;
     document.body.appendChild(ui); this.ui = ui; document.body.classList.add('prophunt');
     this.whiteEl = document.createElement('div'); this.whiteEl.id = 'ph-white'; document.body.appendChild(this.whiteEl);
     const Q = (c) => ui.querySelector('.' + c); this.B = { watch: Q('watch'), swap: Q('swap'), lock: Q('lock'), taunt: Q('taunt'), become: Q('become'), check: Q('check'), start: Q('start'), flash: Q('flash'), aim: Q('aim'), jump: Q('jump') }; this.quietEl = ui.querySelector('#ph-quiet');
@@ -1029,16 +1029,16 @@ body.prophunt.flat #ph-feed { display: flex; } #ph-feed div { background: rgba(1
     this.blindBall = new THREE.Mesh(new THREE.SphereGeometry(0.4, 16, 10), new THREE.MeshBasicMaterial({ color: 0x050505, side: THREE.BackSide, transparent: true, opacity: 0.985, depthTest: false, depthWrite: false })); this.blindBall.renderOrder = 60; this.blindBall.visible = false; this.grp.add(this.blindBall);
   }
   doStart() { if (this.phase !== 'waiting' && this.phase !== 'over') return; if (!this.host) { this.toast('THE HOST STARTS THE GAME'); return; } if (this.lobbyCount() < PH.MIN) { this.toast(`NEED ${PH.MIN}+ PLAYERS TO START`); return; } this.panel.close(true); sfx('ph_airhorn', null, 0.8); this.hostStart(); }
-  toast(s) { this.g.words && this.g.words.show(s, this.g.player.head.clone().addScaledVector(this.g.player.fwd, 0.8).add({ x: 0, y: 0.1, z: 0 }), '#ffd400', 0.07, 1.4); this.pop(s, '#ffd400'); }
+  toast(s) { this.g.words && this.g.words.show(s, this.g.player.head.clone().addScaledVector(this.g.player.fwd, 0.8).add({ x: 0, y: 0.1, z: 0 }), '#f0b440', 0.07, 1.4); this.pop(s, '#f0b440'); }
   pop(s, col) { const e = this.popEl; e.textContent = s; e.style.color = col || '#fff'; e.className = ''; void e.offsetWidth; e.className = 'on'; }
   feed(html) { const d = document.createElement('div'); d.innerHTML = html; this.feedEl.prepend(d); while (this.feedEl.children.length > 4) this.feedEl.lastChild.remove(); setTimeout(() => d.classList.add('old'), 6000); setTimeout(() => d.remove(), 7200); }
   splash(col, html, ms) { const sp = this.splashEl; sp.style.color = col; sp.innerHTML = `<i class="rays"></i><div>${html}</div>`; sp.classList.add('on'); clearTimeout(this.splashT); this.splashT = setTimeout(() => sp.classList.remove('on'), ms || 3000); }
   foundToast(T, S, kn) { const e = this.foundEl; e.innerHTML = `<img src="./assets/portraits/${esc(T.char || 'ronnie')}.webp"><div><b>FOUND! ${esc(T.name.toUpperCase())}</b><small>was ${esc(kn.toLowerCase())} · spotted by ${esc(S ? S.name : 'a seeker')}</small></div>`; e.className = ''; void e.offsetWidth; e.className = 'on'; }
-  lockFx(on) { const e = this.lockEl; e.textContent = on ? '🔒' : '🔓'; e.className = ''; void e.offsetWidth; e.className = 'on'; }
+  lockFx(on) { const e = this.lockEl; e.textContent = on ? '\uE05D' : '\uE05E'; e.className = ''; void e.offsetWidth; e.className = 'on'; }
   showRole() {
     const me = this.mine(); if (!me) return; const hiders = this.hiders(), seekers = this.seekers(), imgs = (l) => l.map(p => `<img src="./assets/portraits/${esc(p.char || 'ronnie')}.webp" title="${esc(p.name)}">`).join('');
     if (me.role === 'seeker') { this.splash('#ff9f1c', `<p>ROUND ${this.round} OF ${this.of} · YOU'RE</p><h1>${svg('target')} SEEKING</h1><p>${hiders.length} hider${hiders.length === 1 ? '' : 's'} turning into stuff. Count to ${PH.HIDE_T}, no peeking.</p><div class="imgs">${imgs(seekers)}</div>`, 3600); sfx('ph_seekrole', null, 0.8); }
-    else if (me.role === 'hider') { this.splash('#39ff14', `<p>ROUND ${this.round} OF ${this.of} · YOU'RE</p><h1>${svg('hide')} HIDING</h1><p>You're about to be dealt something to turn into (2 SWAPS if you don't fancy it). LOCK in. Taunt for points. The seekers have guns. Get shot? RUN: you get a burst of speed, and you heal if they lose you.</p><p class="sm">${seekers.map(p => esc(p.name)).join(' & ')} ${seekers.length > 1 ? 'are' : 'is'} counting to ${PH.HIDE_T}...</p><div class="imgs">${imgs(seekers)}</div>`, 3600); sfx('ph_hiderole', null, 0.8); }
+    else if (me.role === 'hider') { this.splash('#a8d08d', `<p>ROUND ${this.round} OF ${this.of} · YOU'RE</p><h1>${svg('hide')} HIDING</h1><p>You're about to be dealt something to turn into (2 SWAPS if you don't fancy it). LOCK in. Taunt for points. The seekers have guns. Get shot? RUN: you get a burst of speed, and you heal if they lose you.</p><p class="sm">${seekers.map(p => esc(p.name)).join(' & ')} ${seekers.length > 1 ? 'are' : 'is'} counting to ${PH.HIDE_T}...</p><div class="imgs">${imgs(seekers)}</div>`, 3600); sfx('ph_hiderole', null, 0.8); }
     else this.splash('#9fb3d9', '<h1>SIT THIS ONE OUT</h1><p>You\'ll be in next round. Watch the fun.</p>', 3000);
     if (this.g.renderer.xr.isPresenting) this.g.showBanner(`ROUND ${this.round} · YOU'RE`, me.role === 'seeker' ? 'SEEKING' : me.role === 'hider' ? 'HIDING' : 'WATCHING');
   }
@@ -1055,9 +1055,9 @@ body.prophunt.flat #ph-feed { display: flex; } #ph-feed div { background: rgba(1
     s.draw = (g, t) => { const me = this.mine(); gallery(g, t || 0);
       ribbon(g, 'PICK A PROP', 256, 54, 240, { col: '#d62828', size: 22, h: 38 }); txt(g, 'The real ones are all over the place. Be one of them.', 256, 86, 14, '#fff3dc');
       ks.forEach((id, i) => { const K = this.K[id], b = cell(i), cur = me && me.kind === id, hov = s.hover === i; g.fillStyle = cur ? '#00b16a' : hov ? '#5e35b1' : '#3a2470'; rr(g, b.x, b.y, b.w, b.h, 14); g.fill();
-        if (cur || hov) { g.lineWidth = 4; g.strokeStyle = cur ? '#b9ffd9' : '#ffd400'; rr(g, b.x, b.y, b.w, b.h, 14); g.stroke(); }
+        if (cur || hov) { g.lineWidth = 4; g.strokeStyle = cur ? '#b9ffd9' : '#f0b440'; rr(g, b.x, b.y, b.w, b.h, 14); g.stroke(); }
         g.font = `${hov ? 44 : 40}px serif`; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText(K.icon, b.x + b.w / 2, b.y + 36 + (hov ? Math.sin(t * 8) * 3 : 0));
-        txt(g, K.name.replace(/^(A|AN|THE) /, ''), b.x + b.w / 2, b.y + 72, 12, '#fff', 'center', b.w - 8); g.fillStyle = K.h < 0.35 ? '#ffd400' : K.h < 0.85 ? '#9fffd0' : '#ff9f9f'; g.fillRect(b.x + 14, b.y + b.h - 10, (b.w - 28) * Math.min(1, K.h / 1.3), 4); });
+        txt(g, K.name.replace(/^(A|AN|THE) /, ''), b.x + b.w / 2, b.y + 72, 12, '#fff', 'center', b.w - 8); g.fillStyle = K.h < 0.35 ? '#f0b440' : K.h < 0.85 ? '#9fffd0' : '#ff9f9f'; g.fillRect(b.x + 14, b.y + b.h - 10, (b.w - 28) * Math.min(1, K.h / 1.3), 4); });
       txt(g, 'BAR = HOW EASY TO SPOT', 256, 480, 13, '#9e8fc9'); };
     s.down = (x, y) => { ks.forEach((id, i) => { const b = cell(i); if (x > b.x && x < b.x + b.w && y > b.y && y < b.y + b.h) { this.panel.close(true); this.become(id); } }); };
     s.move = (x, y) => { s.hover = -1; ks.forEach((id, i) => { const b = cell(i); if (x > b.x && x < b.x + b.w && y > b.y && y < b.y + b.h) s.hover = i; }); }; s.up = () => {};
@@ -1070,16 +1070,16 @@ body.prophunt.flat #ph-feed { display: flex; } #ph-feed div { background: rgba(1
     const t0 = performance.now();      // (the rows come in on the clock, not the frame count: a slow phone still gets them all)
     return { draw: (g) => { const t = (performance.now() - t0) / 1000, left = Math.max(0, Math.ceil(this.endsAt - now()));
         roundCard(g, { r: m.r, of: m.of, seekersWin: m.win === 'seekers', why: m.why, footer: m.last ? `FINAL SCORES IN ${left}s...` : `TEAMS SWAP · NEXT ROUND IN ${left}s`,
-          rows: ids.map(id => { const p = this.players.get(id), role = p ? p.role : 'spec'; return { name: this.nameOf(id).replace(/^🤖 /, '').toUpperCase(), img: portrait(p ? p.char : 'ronnie'), role: role === 'hider' && !alive.has(id) ? 'ghost' : role, round: (m.rp && m.rp[id]) || 0, total: m.tot[id] || 0, me: id === this.me }; }) }, t); },
+          rows: ids.map(id => { const p = this.players.get(id), role = p ? p.role : 'spec'; return { name: this.nameOf(id).replace(/^\uE027 /, '').toUpperCase(), img: portrait(p ? p.char : 'ronnie'), role: role === 'hider' && !alive.has(id) ? 'ghost' : role, round: (m.rp && m.rp[id]) || 0, total: m.tot[id] || 0, me: id === this.me }; }) }, t); },
       down: () => {}, update: () => {} };
   }
   // the end of the game: the podium, everyone's points, the awards
   resultsScreen(m) {
     const ranked = this.ranked(), playB = { x: 40, y: 438, w: 200, h: 54 }, lobbyB = { x: 272, y: 438, w: 200, h: 54 };
     const t0 = performance.now();
-    const aw = (Array.isArray(m.aw) ? m.aw.slice(0, 4) : []).filter(Array.isArray).map(a => [String(a[1] || ''), this.nameOf(a[2]).replace(/^🤖 /, '').toUpperCase(), String(a[3] || '')]);
+    const aw = (Array.isArray(m.aw) ? m.aw.slice(0, 4) : []).filter(Array.isArray).map(a => [String(a[1] || ''), this.nameOf(a[2]).replace(/^\uE027 /, '').toUpperCase(), String(a[3] || '')]);
     return { draw: (g) => { const t = (performance.now() - t0) / 1000;
-        finalCard(g, { ranked: ranked.map(r => ({ name: String(r.name).replace(/^🤖 /, '').toUpperCase(), img: portrait(r.char), pts: r.pts, me: r.id === this.me })), aw, host: this.host, playB, lobbyB }, t); },
+        finalCard(g, { ranked: ranked.map(r => ({ name: String(r.name).replace(/^\uE027 /, '').toUpperCase(), img: portrait(r.char), pts: r.pts, me: r.id === this.me })), aw, host: this.host, playB, lobbyB }, t); },
       down: (x, y) => { const In = (b) => x > b.x && x < b.x + b.w && y > b.y && y < b.y + b.h; if (this.host && In(playB)) { this.panel.close(true); this.doStart(); } else if (In(lobbyB)) this.g.leave && this.g.leave(); }, update: () => {} };
   }
 
@@ -1105,7 +1105,7 @@ body.prophunt.flat #ph-feed { display: flex; } #ph-feed div { background: rgba(1
     // the countdown: the last five seconds of the hide, big numbers for everyone
     if (this.phase === 'hide') { const left = Math.ceil(this.endsAt - t); if (left <= 5 && left >= 1 && left !== this.countBeep) { this.countBeep = left; sfx('ph_count', null, 0.8); if (!this.blindOn && !this.inRange) { this.countEl.textContent = left; this.countEl.className = ''; void this.countEl.offsetWidth; this.countEl.className = 'on'; } } }
     if (this.blindOn) { const left = Math.max(0, Math.ceil(this.endsAt - t)); if (this.blindN !== left) { this.blindN = left; const jokes = ['NO PEEKING', 'EYES SHUT', 'HANDS OVER YOUR EYES', 'WE CAN SEE YOU PEEKING', 'COUNT PROPERLY', 'ONE ELEPHANT, TWO ELEPHANT...'];
-      this.blindEl.innerHTML = `<div class="eyes">🙈</div><b>${left}</b><p>${jokes[Math.floor(left / 7) % jokes.length]}</p><small>${esc((this.net.name || 'YOU').toUpperCase())}, YOU'RE SEEKING · ${this.hiders().length === 1 ? '1 HIDER IS TURNING INTO SOMETHING' : this.hiders().length + ' HIDERS ARE TURNING INTO THINGS'}...</small>`; } }
+      this.blindEl.innerHTML = `<div class="eyes">\uE0A3</div><b>${left}</b><p>${jokes[Math.floor(left / 7) % jokes.length]}</p><small>${esc((this.net.name || 'YOU').toUpperCase())}, YOU'RE SEEKING · ${this.hiders().length === 1 ? '1 HIDER IS TURNING INTO SOMETHING' : this.hiders().length + ' HIDERS ARE TURNING INTO THINGS'}...</small>`; } }
     // props: everyone's where they are
     for (const p of this.players.values()) { if (p.role !== 'hider' || !p.kind || p.found) continue; const pr = this.ensureProp(p.id); if (pr) this.placeProp(pr, p, dt); }
     for (const [id, pr] of this.props) this.animProp(pr, dt, id);
@@ -1133,14 +1133,14 @@ body.prophunt.flat #ph-feed { display: flex; } #ph-feed div { background: rgba(1
   }
   // THE MAP (minimap.js): you, and (seeking) the other seekers. Never a hider: that'd give the game away
   mapTick(me, seeker, xr) {
-    if (this.map === undefined) this.map = this.g.room.plan ? new MapView(this.g.room.plan, { marks: () => this.mapMarks(), title: '🗺️ PROP HUNT', key: '▲ YOU · ● THE OTHER SEEKERS (seeking) · no hiders on here, obviously' }) : null;
+    if (this.map === undefined) this.map = this.g.room.plan ? new MapView(this.g.room.plan, { marks: () => this.mapMarks(), title: '\uE092 PROP HUNT', key: '\uE052 YOU · \uE055 THE OTHER SEEKERS (seeking) · no hiders on here, obviously' }) : null;
     if (!this.map) return; const P = this.g.player, d = this.g.camera.getWorldDirection(new THREE.Vector3());
     this.map.update(!!me && P.flatMode && !xr && this.playing() && !this.blindOn && !this.panel.open && !document.body.classList.contains('gameover'), P.head, Math.atan2(-d.x, -d.z));
   }
   mapMarks() {
     const me = this.mine(), P = this.g.player, out = [], v = new THREE.Vector3(), d = this.g.camera.getWorldDirection(new THREE.Vector3());
     if (me && me.role === 'seeker') for (const p of this.seekers()) { if (p.id === this.me) continue; const q = this.posOf(p.id, v); if (q) out.push({ k: 'mate', x: q.x, z: q.z, col: '#ff9f1c', t: String(p.name || '').slice(0, 14) }); }
-    out.push({ k: 'me', x: P.head.x, z: P.head.z, col: '#39ff14', yaw: Math.atan2(-d.x, -d.z), t: 'YOU' }); return out;
+    out.push({ k: 'me', x: P.head.x, z: P.head.z, col: '#a8d08d', yaw: Math.atan2(-d.x, -d.z), t: 'YOU' }); return out;
   }
   // where a hider's prop goes: on the floor under them, turned the way they look (locked: where they locked it)
   placeProp(pr, p, dt) {
@@ -1165,12 +1165,12 @@ body.prophunt.flat #ph-feed { display: flex; } #ph-feed div { background: rgba(1
     pr.grp.position.set(pr.pos.x, pr.pos.y + hop, pr.pos.z); pr.grp.rotation.set(0, pr.yaw + spin, tilt); pr.body.scale.setScalar(K.s * s);
     // (names: hiders and the found see the other hiders' names; your own says YOU; a seeker sees nothing)
     const me = this.mine(), mine = id === this.me, seeTags = !!(me && (me.role !== 'seeker' || this.phase === 'roundend'));
-    const p = this.players.get(id); this.propTag(pr, !pr.gone && seeTags && (!mine || this.g.player.flatMode) && !this.blindOn, mine ? (p && p.locked ? '🔒 YOU' : '▼ YOU') : (pr.reveal > 0 ? '🙈 ' : '') + this.nameOf(id).toUpperCase(), mine ? '#ffd400' : pr.reveal > 0 ? '#69f0ae' : '#b9ffd9');
+    const p = this.players.get(id); this.propTag(pr, !pr.gone && seeTags && (!mine || this.g.player.flatMode) && !this.blindOn, mine ? (p && p.locked ? '\uE05D YOU' : '\uE053 YOU') : (pr.reveal > 0 ? '\uE0A3 ' : '') + this.nameOf(id).toUpperCase(), mine ? '#f0b440' : pr.reveal > 0 ? '#69f0ae' : '#b9ffd9');
   }
   highlight(a) {
     if (!a) { this.hl.visible = false; this.cardEl.classList.remove('on'); return; }
     if (this.hlKind !== a.k) { this.hl.clear(); const K = this.K[a.k], body = new THREE.Group(); for (const [geo] of K.parts) body.add(new THREE.Mesh(geo, this.hlMat)); body.position.y = K.y0; body.scale.setScalar(K.s * 1.06); this.hl.add(body); this.hlKind = a.k;
-      this.cardEl.innerHTML = `<div class="pic">${K.icon}</div><div><b>${esc(K.name)}</b><small>${SIZE_NAME(K.h)}</small><em>${this.g.player.flatMode ? (('ontouchstart' in window) ? 'TAP IT OR ✨ BECOME' : 'CLICK IT OR PRESS E') : 'A: BECOME'}</em></div>`; }
+      this.cardEl.innerHTML = `<div class="pic">${K.icon}</div><div><b>${esc(K.name)}</b><small>${SIZE_NAME(K.h)}</small><em>${this.g.player.flatMode ? (('ontouchstart' in window) ? 'TAP IT OR \uE061 BECOME' : 'CLICK IT OR PRESS E') : 'A: BECOME'}</em></div>`; }
     const d = a.kind === 'd' ? this.decoys[a.i] : null, pr = a.kind === 'h' ? this.props.get(a.id) : null;
     if (d) { this.hl.position.set(d.x, d.e ? d.e.pos.y - this.K[a.k].y0 : d.y, d.z); this.hl.rotation.set(0, d.e ? d.e.rot[1] : d.yaw, 0); }
     else if (pr) { this.hl.position.copy(pr.grp.position); this.hl.rotation.copy(pr.grp.rotation); }
@@ -1184,21 +1184,21 @@ body.prophunt.flat #ph-feed { display: flex; } #ph-feed div { background: rgba(1
     B.become.hidden = true;      // (no picking what you are any more: you're dealt one, and can SWAP it twice)
     B.flash.hidden = !(hider && this.phase === 'seek'); B.flash.classList.toggle('off', !!this.flashUsed); B.flash.childNodes[1].textContent = this.flashUsed ? 'USED' : 'FLASH';
     B.check.hidden = !(seeker && (this.phase === 'seek' || this.inRange)); B.aim.hidden = B.check.hidden; B.aim.classList.toggle('on', !!this.aiming); B.jump.hidden = !(hider && play); B.jump.classList.toggle('off', !!(me && me.locked)); B.watch.hidden = !(ghost && this.phase === 'seek');
-    if (hider && play) { B.lock.classList.toggle('on', !!me.locked); B.lock.classList.toggle('off', !me.kind); B.lock.querySelector('b').textContent = me.locked ? '🔒' : '🔓'; B.lock.childNodes[1].textContent = me.locked ? 'LOCKED' : 'LOCK';
+    if (hider && play) { B.lock.classList.toggle('on', !!me.locked); B.lock.classList.toggle('off', !me.kind); B.lock.querySelector('b').textContent = me.locked ? '\uE05D' : '\uE05E'; B.lock.childNodes[1].textContent = me.locked ? 'LOCKED' : 'LOCK';
       const cd = Math.max(0, (this.tauntCD || 0) - t); B.taunt.style.setProperty('--k', Math.round(cd / PH.TAUNT_CD * 100) + '%'); B.taunt.querySelector('.num').textContent = cd > 0 ? Math.ceil(cd) : ''; B.taunt.classList.toggle('off', !me.kind);
       const q = Math.min(1, (t - (this.lastTaunt || t)) / PH.QUIET_T); this.quietEl.firstChild.style.width = (q * 100) + '%'; }
     if (seeker) B.check.classList.toggle('off', me.out > t);
     this.crossEl.classList.toggle('on', seeker && !(me.out > t) && (this.phase === 'seek' || !!this.inRange)); /* (the toy gun's crosshair: seekers only, the range too) */ this.crossEl.classList.toggle('hot', !!(this.hot || this.aimed));
     if ((this.hudT = (this.hudT || 0) - 1) > 0) return; this.hudT = 6;
     let h = '', hh = '';
-    if (this.phase === 'waiting') { const n = this.lobbyCount(), nb = n - this.roster().length, ns = nb > 0 ? `${n - nb} + ${nb} 🤖` : `${n} PLAYERS`; h = `<div class="clock"><small>PROP HUNT</small><b style="font-size:15px;min-width:0">${n < PH.MIN ? `WAITING FOR PLAYERS (${n}/${PH.MIN})` : this.host ? `${ns} · PRESS START` : `${ns} · HOST STARTS`}</b></div>`; }
+    if (this.phase === 'waiting') { const n = this.lobbyCount(), nb = n - this.roster().length, ns = nb > 0 ? `${n - nb} + ${nb} \uE027` : `${n} PLAYERS`; h = `<div class="clock"><small>PROP HUNT</small><b style="font-size:15px;min-width:0">${n < PH.MIN ? `WAITING FOR PLAYERS (${n}/${PH.MIN})` : this.host ? `${ns} · PRESS START` : `${ns} · HOST STARTS`}</b></div>`; }
     else if (this.phase === 'over') h = '<div class="clock"><small>PROP HUNT</small><b style="font-size:16px">GAME OVER</b></div>';
     else { const left = Math.max(0, this.endsAt - t), lab = this.phase === 'hide' ? 'HIDING' : this.phase === 'seek' ? 'SEEKING' : 'ROUND OVER';
       h = `<div class="clock${this.phase === 'seek' && left < 30 ? ' hurry' : ''}"><small>R${this.round}/${this.of} · ${lab}</small><b>${fmt(left)}</b></div>`;
-      if (me) h += `<span class="role ${me.found ? 'ghost' : me.role}">${me.found ? '👻 FOUND · SPECTATING' : me.role === 'seeker' ? (this.inRange ? `🎯 PRACTICE · ${this.rangeScore} HIT${this.rangeScore === 1 ? '' : 'S'}` : '🔍 SEEKER') : me.role === 'hider' ? (me.kind ? `🙈 ${esc(this.K[me.kind].name)}${me.locked ? ' 🔒' : ''}` : '🙈 HIDER · PICK A PROP!') : '👀 WATCHING'}</span>`;
-      const hs = this.hiders(); h += `<div class="left"><span>🙈 ${this.left().length}/${hs.length} LEFT</span>${hs.map(p => `<img class="${p.found || p.gone ? 'gone' : ''}" src="./assets/portraits/${esc(p.char || 'ronnie')}.webp">`).join('')}</div>`;
-      if (hider) { const hp = Math.max(0, Math.round(me.hp ?? PH.HP)), run = this.runUntil > t; hh = `<div class="hp hid"><u style="width:${hp}%"></u><span>${run ? '🏃 RUN! ' : ''}❤ ${hp}</span></div>`; }
-      if (seeker) { const hp = Math.max(0, me.hp ?? PH.HP); hh = `<div class="hp"><u style="width:${hp}%"></u><span>${me.out > t ? '😵 KNACKERED ' + Math.ceil(me.out - t) + 's' : '❤ ' + hp}</span></div>`; } }
+      if (me) h += `<span class="role ${me.found ? 'ghost' : me.role}">${me.found ? '\uE07F FOUND · SPECTATING' : me.role === 'seeker' ? (this.inRange ? `\uE06A PRACTICE · ${this.rangeScore} HIT${this.rangeScore === 1 ? '' : 'S'}` : '\uE01D SEEKER') : me.role === 'hider' ? (me.kind ? `\uE0A3 ${esc(this.K[me.kind].name)}${me.locked ? ' \uE05D' : ''}` : '\uE0A3 HIDER · PICK A PROP!') : '\uE07E WATCHING'}</span>`;
+      const hs = this.hiders(); h += `<div class="left"><span>\uE0A3 ${this.left().length}/${hs.length} LEFT</span>${hs.map(p => `<img class="${p.found || p.gone ? 'gone' : ''}" src="./assets/portraits/${esc(p.char || 'ronnie')}.webp">`).join('')}</div>`;
+      if (hider) { const hp = Math.max(0, Math.round(me.hp ?? PH.HP)), run = this.runUntil > t; hh = `<div class="hp hid"><u style="width:${hp}%"></u><span>${run ? '\uE07A RUN! ' : ''}\uE028 ${hp}</span></div>`; }
+      if (seeker) { const hp = Math.max(0, me.hp ?? PH.HP); hh = `<div class="hp"><u style="width:${hp}%"></u><span>${me.out > t ? '\uE0A3 KNACKERED ' + Math.ceil(me.out - t) + 's' : '\uE028 ' + hp}</span></div>`; } }
     if (h !== this.topHtml) { this.topHtml = h; this.topEl.innerHTML = h; }
     if (hh !== this.hpHtml) { this.hpHtml = hh; this.hpEl.innerHTML = hh; } this.hpEl.classList.toggle('on', !!hh);
   }
@@ -1217,17 +1217,17 @@ body.prophunt.flat #ph-feed { display: flex; } #ph-feed div { background: rgba(1
   }
   // VR: your wrist shows the round (main.js passes the wrist's picture here)
   drawWrist(g, w, h) {
-    const me = this.mine(), t = now(), col = !me ? '#ffd400' : me.found ? '#9fb3d9' : me.role === 'seeker' ? '#ff9f1c' : '#39ff14';
+    const me = this.mine(), t = now(), col = !me ? '#f0b440' : me.found ? '#9fb3d9' : me.role === 'seeker' ? '#ff9f1c' : '#a8d08d';
     g.fillStyle = '#0d1020'; rr(g, 4, 4, w - 8, h - 8, 40); g.fill(); g.lineWidth = 8; g.strokeStyle = col; rr(g, 4, 4, w - 8, h - 8, 40); g.stroke(); g.textBaseline = 'middle';
     const W = (s, x, y, size, c, al = 'left') => { g.textAlign = al; g.fillStyle = c; let f = size; do { g.font = `900 ${f}px ${FONT}`; f -= 2; } while (g.measureText(s).width > w - 60 && f > 12); g.fillText(s, x, y); };
-    if (this.phase === 'waiting' || this.phase === 'over' || !me) { W('🎭 PROP HUNT', 30, 50, 34, '#ffd400'); const n = this.lobbyCount(); W(this.phase === 'over' ? 'GAME OVER' : n < PH.MIN ? `WAITING FOR PLAYERS (${n})` : this.host ? `${n} PLAYERS · PRESS A TO START` : `${n} PLAYERS · THE HOST STARTS`, 30, 120, 26, '#fff'); return; }
-    W(me.found ? '👻 FOUND' : me.role === 'seeker' ? (this.inRange ? `🎯 PRACTICE · ${this.rangeScore} HIT${this.rangeScore === 1 ? '' : 'S'}` : '🔍 SEEKER') : me.role === 'hider' ? '🙈 HIDER' : '👀 WATCHING', 30, 42, 32, col);
+    if (this.phase === 'waiting' || this.phase === 'over' || !me) { W('\uE01C PROP HUNT', 30, 50, 34, '#f0b440'); const n = this.lobbyCount(); W(this.phase === 'over' ? 'GAME OVER' : n < PH.MIN ? `WAITING FOR PLAYERS (${n})` : this.host ? `${n} PLAYERS · PRESS A TO START` : `${n} PLAYERS · THE HOST STARTS`, 30, 120, 26, '#fff'); return; }
+    W(me.found ? '\uE07F FOUND' : me.role === 'seeker' ? (this.inRange ? `\uE06A PRACTICE · ${this.rangeScore} HIT${this.rangeScore === 1 ? '' : 'S'}` : '\uE01D SEEKER') : me.role === 'hider' ? '\uE0A3 HIDER' : '\uE07E WATCHING', 30, 42, 32, col);
     W(`R${this.round}/${this.of} ${this.phase === 'hide' ? 'HIDE' : this.phase === 'seek' ? 'SEEK' : 'END'} ${fmt(this.endsAt - t)}`, w - 28, 42, 30, this.phase === 'seek' && this.endsAt - t < 30 ? '#ff6b6b' : '#fff', 'right');
-    W(`🙈 ${this.left().length}/${this.hiders().length} HIDERS LEFT`, 30, 96, 28, '#c9d3ff');
-    if (me.role === 'seeker') { const hp = Math.max(0, me.hp ?? PH.HP); g.fillStyle = '#333'; rr(g, 30, 130, w - 60, 40, 20); g.fill(); g.fillStyle = '#ff3b3b'; if (hp > 0) { rr(g, 30, 130, (w - 60) * hp / 100, 40, 20); g.fill(); } W(me.out > t ? `😵 KNACKERED ${Math.ceil(me.out - t)}s` : `❤ ${hp}`, w / 2, 151, 26, '#fff', 'center'); W('🔫 TRIGGER: SHOOT', 30, 200, 22, '#ffd400'); }
-    else if (me.role === 'hider' && !me.found) { W((me.kind ? `${this.K[me.kind].icon} ${this.K[me.kind].name}${me.locked ? ' 🔒' : ''}` : 'PICK A PROP! (A or Y)') + `  ❤ ${Math.round(me.hp ?? PH.HP)}`, 30, 146, 28, this.runUntil > t ? '#ff5252' : '#fff');
-      const cd = Math.max(0, (this.tauntCD || 0) - t); W(cd > 0 ? `📯 TAUNT IN ${Math.ceil(cd)}s` : '📯 TAUNT READY (X)', 30, 192, 24, cd > 0 ? '#999' : '#ff4fa3'); W('A BECOME · B LOCK · Y LIST', 30, 232, 22, '#9fb3d9'); }
-    W(`⭐ ${this.tot[this.me] || 0} POINTS`, 30, h - 40, 26, '#ffd400');
+    W(`\uE0A3 ${this.left().length}/${this.hiders().length} HIDERS LEFT`, 30, 96, 28, '#c9d3ff');
+    if (me.role === 'seeker') { const hp = Math.max(0, me.hp ?? PH.HP); g.fillStyle = '#333'; rr(g, 30, 130, w - 60, 40, 20); g.fill(); g.fillStyle = '#ff3b3b'; if (hp > 0) { rr(g, 30, 130, (w - 60) * hp / 100, 40, 20); g.fill(); } W(me.out > t ? `\uE0A3 KNACKERED ${Math.ceil(me.out - t)}s` : `\uE028 ${hp}`, w / 2, 151, 26, '#fff', 'center'); W('\uE06B TRIGGER: SHOOT', 30, 200, 22, '#f0b440'); }
+    else if (me.role === 'hider' && !me.found) { W((me.kind ? `${this.K[me.kind].icon} ${this.K[me.kind].name}${me.locked ? ' \uE05D' : ''}` : 'PICK A PROP! (A or Y)') + `  \uE028 ${Math.round(me.hp ?? PH.HP)}`, 30, 146, 28, this.runUntil > t ? '#ff5252' : '#fff');
+      const cd = Math.max(0, (this.tauntCD || 0) - t); W(cd > 0 ? `\uE01E TAUNT IN ${Math.ceil(cd)}s` : '\uE01E TAUNT READY (X)', 30, 192, 24, cd > 0 ? '#999' : '#ff4fa3'); W('A BECOME · B LOCK · Y LIST', 30, 232, 22, '#9fb3d9'); }
+    W(`\uE02D ${this.tot[this.me] || 0} POINTS`, 30, h - 40, 26, '#f0b440');
   }
   // ------------------------------------------------------------------ bits of fun: bursts, puffs of smoke, the zap
   burst(at, cols, n = 20, speed = 2.2) {

@@ -1,5 +1,5 @@
 // THE TITLE SCREEN at every size (an upright phone, an iPad both ways, a phone on its side, a computer):
-//   - the 🏆 and ⚙ icons never sit on the logo (they used to cover its letters on a phone)
+//   - the trophy and cog icons never sit on the logo (they used to cover its letters on a phone)
 //   - PLAY, MEET THE SQUAD, HOW TO PLAY and the devices row are all on screen and on top (nothing cut off)
 //   - on an upright phone PLAY is down near your thumb and the bottom quarter is used (the devices row is down there)
 //   - the device you're on lights up; the logo takes its bite out of the O
@@ -31,7 +31,7 @@ export default async function () {
           }
           out.play = box(document.querySelector('.playbtn')); out.dev = document.getElementById('devrow') ? box(document.getElementById('devrow')) : [0, 0, 0, 0];
           return out; });
-        C.ok(!r.cogHit && !r['lb-openHit'], `${n}: the corner icons sit on the logo: logo ${r.logo}, ⚙ ${r.cog}, 🏆 ${r['lb-open']}`);
+        C.ok(!r.cogHit && !r['lb-openHit'], `${n}: the corner icons sit on the logo: logo ${r.logo}, \uE05C ${r.cog}, \uE002 ${r['lb-open']}`);
         C.ok(!r.bad.length, `${n}: ${r.bad.join('; ')}`);
         C.ok(r.bit, `${n}: no bite out of the O`);
         C.ok(r.lit.length === 1 && r.lit[0] === (mobile ? 'touch' : 'pc'), `${n}: the devices row lit up ${r.lit.join(',') || 'nothing'}`);
@@ -52,7 +52,7 @@ export default async function () {
           C.ok(!(await p.evaluate(`${A}.then(A => !!(A.titlePlaying && A.titlePlaying()))`)), `${n}: the title tune still playing off the title`);
         }
         C.ok(!p.errors.length, `${n}: page errors: ${[...new Set(p.errors)].slice(0, 3).join(' | ')}`);
-        console.log(`  ${n}: logo ${r.logo}, ⚙ ${r.cog}, 🏆 ${r['lb-open']}, PLAY ${r.play}, devices ${r.dev}`);
+        console.log(`  ${n}: logo ${r.logo}, \uE05C ${r.cog}, \uE002 ${r['lb-open']}, PLAY ${r.play}, devices ${r.dev}`);
       } finally { await p.context().close(); }
     }
   } finally { await b.close(); }

@@ -20,7 +20,7 @@ const _v = new THREE.Vector3(), _v2 = new THREE.Vector3(), _q = new THREE.Quater
 // how long each signature move lasts (seconds)
 const ANNOUNCE_T = 2;   // how long the attack pop-up shows before the attack lands
 const SIGN_T = { knee: 1.6, beer: 1.9, dating: 5.5, pepsi: 1.6, jig: 6.5, yeet: 1.6, siu: 3.2, rod: 5.0, bbq: 1.8, diet: 1.8, flash: 1.3, oasis: 6.5, nutmeg: 1.3, turkey: 6.4 };      // (turkey: TURKEY_LEN in cutscenes.js, plus a moment)
-const OASIS_LINES = ['♪ Today is gonna be the day... that you put down the pie ♪', '♪ And all the roads we have to walk... lead to the chippy ♪', '♪ Don\'t look back in anger, Ronnie... look back at the buffet ♪', '♪ You\'re gonna be the one that eats me... ♪', '♪ Some might say... you\'ve had enough ♪', '♪ Cast no shadow... you cast a BIG shadow, Ron ♪', 'Right, B-side next. No, don\'t move. DON\'T MOVE.'];
+const OASIS_LINES = ['\uE06E Today is gonna be the day... that you put down the pie \uE06E', '\uE06E And all the roads we have to walk... lead to the chippy \uE06E', '\uE06E Don\'t look back in anger, Ronnie... look back at the buffet \uE06E', '\uE06E You\'re gonna be the one that eats me... \uE06E', '\uE06E Some might say... you\'ve had enough \uE06E', '\uE06E Cast no shadow... you cast a BIG shadow, Ron \uE06E', 'Right, B-side next. No, don\'t move. DON\'T MOVE.'];
 const UP = new THREE.Vector3(0, 1, 0);
 
 // ---------------------------------------------------------------------------
@@ -961,7 +961,7 @@ export class SquadMember extends Character {
     const kit = this.oasisKit, fx = this.attackFx, big = (t > 3.4 && t < 4.6) || t > 5.8;
     if (fx && Math.random() < (big ? 0.4 : 0.14)) fx.notes(this.headPos(_v).add({ x: 0, y: 0.22, z: 0 }), big ? 2 : 1);
     if (kit) { const say = (at, key, line) => { if (t >= at && !kit.said[key]) { kit.said[key] = true; this.say(line, 2.2); } };
-      say(0.4, 'a', OASIS_LINES[Math.floor(Math.random() * 3)]); say(2.4, 'b', '♪ Because maybeeeee... ♪'); say(3.75, 'c', '♪ YOU\'RE GONNA BE THE ONE THAT— ♪'); say(4.9, 'd', '♪ ...SAVES ME. ♪ (it\'s you, Ron. You need saving.)'); say(5.85, 'e', '♪ AND AFTER ALL... YOU\'RE MY WONDERWAAAALL! ♪'); }
+      say(0.4, 'a', OASIS_LINES[Math.floor(Math.random() * 3)]); say(2.4, 'b', '\uE06E Because maybeeeee... \uE06E'); say(3.75, 'c', '\uE06E YOU\'RE GONNA BE THE ONE THAT— \uE06E'); say(4.9, 'd', '\uE06E ...SAVES ME. \uE06E (it\'s you, Ron. You need saving.)'); say(5.85, 'e', '\uE06E AND AFTER ALL... YOU\'RE MY WONDERWAAAALL! \uE06E'); }
   }
   // the mic (on its stand, then in his hand), the tambourine in the other hand, the shades on his face
   placeOasisKit() {

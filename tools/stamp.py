@@ -32,6 +32,7 @@ html = re.sub(r'src="\./js/playposter\.js(\?v=[^"]*)?"', 'src="./js/playposter.j
 html = re.sub(r'src="\./js/howto\.js(\?v=[^"]*)?"', 'src="./js/howto.js?v=' + v + '"', html)
 html = re.sub(r'src="\./js/fasttap\.js(\?v=[^"]*)?"', 'src="./js/fasttap.js?v=' + v + '"', html)
 html = re.sub(r'src="\./js/crash\.js(\?v=[^"]*)?"', 'src="./js/crash.js?v=' + v + '"', html)
+html = re.sub(r'src="\./js/icons\.js(\?v=[^"]*)?"', 'src="./js/icons.js?v=' + v + '"', html)
 open(p, 'w').write(html)
 open(os.path.join(ROOT, 'version.json'), 'w').write(json.dumps({'v': v}) + '\n')
 print('stamped', v, len(mods), 'modules')

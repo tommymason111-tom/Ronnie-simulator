@@ -18,30 +18,30 @@ import { pintModel, setPintLevel, pintRadius, PINT } from './pint.js';
 import { loadSfx } from './audio.js';
 
 export const EMOTES = [
-  { id: 'finger', name: 'MIDDLE FINGER', icon: '🖕', dur: 3.4 },
-  { id: 'griddy', name: 'THE GRIDDY', icon: '🕺', dur: 6.5 },
-  { id: 'sixseven', name: 'SIX SEVEN', icon: '🤲', dur: 4.0 },
-  { id: 'backflip', name: 'BACKFLIP', icon: '🤸', dur: 2.6 },
+  { id: 'finger', name: 'MIDDLE FINGER', icon: '\uE07B', dur: 3.4 },
+  { id: 'griddy', name: 'THE GRIDDY', icon: '\uE07A', dur: 6.5 },
+  { id: 'sixseven', name: 'SIX SEVEN', icon: '\uE07B', dur: 4.0 },
+  { id: 'backflip', name: 'BACKFLIP', icon: '\uE07A', dur: 2.6 },
 ];
 // each character's own emotes
 export const CHAR_EMOTES = {
-  ethan: [{ id: 'fifa', name: 'FIFA RAGE', icon: '🎮', dur: 5.2 }, { id: 'pepsi', name: 'PEPSI MAX PILE', icon: '🥤', dur: 5.0 }, { id: 'kfc', name: 'BARGAIN BUCKET', icon: '🍗', dur: 5.6 }, { id: 'hala', name: 'HALA MADRID', icon: '👑', dur: 5.2 , cam: 1.2 }],
-  ben: [{ id: 'hairline', name: 'NEW HAIRLINE', icon: '💇', dur: 4.6 }, { id: 'oldman', name: 'MY BACK', icon: '🦯', dur: 5.4 }, { id: 'turkey', name: 'TO TURKEY!', icon: '✈️', dur: 9.6 , cam: 1.5 }, { id: 'windy', name: 'HAIR IN THE WIND', icon: '💨', dur: 5.0 }],
-  tommy: [{ id: 'ball', name: 'MY BALL', icon: '🟤', dur: 5.8 }, { id: 'older', name: 'ONE DAY OLDER', icon: '☝️', dur: 4.0 }, { id: 'help', name: 'JUST TRYING TO HELP', icon: '🤷', dur: 4.4 }, { id: 'broccoli', name: 'EAT YOUR GREENS', icon: '🥦', dur: 4.6 }],
-  lewis: [{ id: 'siu', name: 'SIUUU', icon: '🐐', dur: 3.6 }, { id: 'tall', name: 'TOO TALL', icon: '🦒', dur: 5.0 }, { id: 'legday', name: 'LEG DAY', icon: '🏋️', dur: 5.0 }, { id: 'palace', name: 'GLAD ALL OVER', icon: '🦅', dur: 5.6 , cam: 1.3 }],
-  chloe: [{ id: 'ears', name: 'UCL EARS', icon: '🏆', dur: 5.0 }, { id: 'wagamama', name: 'WAGAMAMA SPECIAL', icon: '🍜', dur: 5.4 }, { id: 'calories', name: 'COUNTING CALORIES', icon: '📝', dur: 4.8 }, { id: 'chester', name: 'CHESTER!', icon: '🐶', dur: 5.0 , cam: 1.1 }],
-  aidanw: [{ id: 'knee', name: 'THE KNEE', icon: '🦵', dur: 6.0 }, { id: 'beard', name: 'BEARD GROWTH', icon: '🧔', dur: 6.4 }, { id: 'spurs', name: 'TROPHY CABINET', icon: '🏆', dur: 5.0 }, { id: 'cards', name: 'SHINY CARD', icon: '🃏', dur: 4.4 }],
-  aidan: [{ id: 'guinness', name: 'GUINNESS DREAM', icon: '🍺', dur: 6.8 }, { id: 'splitg', name: 'SPLIT THE G', icon: '🎯', dur: 5.6 }, { id: 'drunk', name: 'JUST THE ONE', icon: '🥴', dur: 5.2 }, { id: 'kebab', name: '3AM KEBAB', icon: '🥙', dur: 4.8 }],
-  dylan: [{ id: 'acl', name: 'ACL EXPLOSION', icon: '💥', dur: 5.4 }, { id: 'airguitar', name: 'WONDERWALL', icon: '🎤', dur: 5.4 }, { id: 'oompa', name: 'OOMPA LOOMPA', icon: '🍫', dur: 5.4 }, { id: 'bubbles', name: 'BLOWING BUBBLES', icon: '🫧', dur: 5.6 }],
-  ian: [{ id: 'abuse', name: 'SHOUTING ABUSE', icon: '🤬', dur: 4.6 }, { id: 'cast', name: 'GONE FISHING', icon: '🎣', dur: 4.8 }, { id: 'flip', name: 'BURGER FLIP', icon: '🍔', dur: 4.6 }, { id: 'boot', name: 'THE BIG CATCH', icon: '🥾', dur: 4.8 }],
-  oliver: [{ id: 'honest', name: 'MY HONEST REACTION', icon: '😐', dur: 4.6 }, { id: 'live', name: 'GOING LIVE', icon: '📸', dur: 4.4 }, { id: 'security', name: 'LIDL SECURITY', icon: '📻', dur: 4.8 }, { id: 'unbox', name: 'UNBOXING', icon: '📦', dur: 4.8 }],
-  noah: [{ id: 'bellybounce', name: 'BELLY BOUNCE', icon: '🤰', dur: 4.2 }, { id: 'conversion', name: 'CONVERSION KICK', icon: '🏉', dur: 4.6 }, { id: 'scrum', name: 'SCRUM DOWN', icon: '💪', dur: 4.4 }, { id: 'tryline', name: 'TRY TIME', icon: '🏉', dur: 4.6 , cam: 1.4 }],
-  harry: [{ id: 'date', name: 'ON A DATE', icon: '💕', dur: 6.0 }, { id: 'spike', name: 'TOUCHDOWN', icon: '🏈', dur: 4.4 }, { id: 'swipe', name: 'SWIPE RIGHT', icon: '👉', dur: 4.4 }, { id: 'van', name: 'HARRY\'S VAN', icon: '🚐', dur: 9.0 , cam: 2.0 }],
-  alfie: [{ id: 'sugar', name: 'SPECIAL STUFF', icon: '🧂', dur: 5.6 }, { id: 'topbins', name: 'TOP BINS', icon: '⚽', dur: 4.6 , cam: 1.6 }, { id: 'signing', name: 'HERE WE GO', icon: '✍️', dur: 4.8 , cam: 1.15 }, { id: 'tattoo', name: 'THE BACK PIECE', icon: '🐉', dur: 4.8 , cam: 1.2 }],
-  connor: [{ id: 'ynwa', name: 'YNWA SCARF', icon: '🧣', dur: 5.0 }, { id: 'round', name: 'MY ROUND', icon: '🍻', dur: 4.2 }, { id: 'jig', name: 'IRISH JIG', icon: '☘️', dur: 5.0 }, { id: 'slip', name: 'THE SLIP', icon: '🍌', dur: 5.0 , cam: 1.4 }],
-  ronnie: [{ id: 'drum', name: 'BELLY DRUM', icon: '🥁', dur: 4.4 }, { id: 'loco', name: 'MANGO LOCO', icon: '🥭', dur: 4.6 }, { id: 'fridge', name: 'FRIDGE RAID', icon: '🧊', dur: 5.0 }, { id: 'nap', name: 'FOOD COMA', icon: '💤', dur: 5.2 }],
+  ethan: [{ id: 'fifa', name: 'FIFA RAGE', icon: '\uE074', dur: 5.2 }, { id: 'pepsi', name: 'PEPSI MAX PILE', icon: '\uE03F', dur: 5.0 }, { id: 'kfc', name: 'BARGAIN BUCKET', icon: '\uE035', dur: 5.6 }, { id: 'hala', name: 'HALA MADRID', icon: '\uE066', dur: 5.2 , cam: 1.2 }],
+  ben: [{ id: 'hairline', name: 'NEW HAIRLINE', icon: '\uE079', dur: 4.6 }, { id: 'oldman', name: 'MY BACK', icon: '\uE079', dur: 5.4 }, { id: 'turkey', name: 'TO TURKEY!', icon: '\uE08C', dur: 9.6 , cam: 1.5 }, { id: 'windy', name: 'HAIR IN THE WIND', icon: '\uE088', dur: 5.0 }],
+  tommy: [{ id: 'ball', name: 'MY BALL', icon: '\uE059', dur: 5.8 }, { id: 'older', name: 'ONE DAY OLDER', icon: '\uE07C', dur: 4.0 }, { id: 'help', name: 'JUST TRYING TO HELP', icon: '\uE0A5', dur: 4.4 }, { id: 'broccoli', name: 'EAT YOUR GREENS', icon: '\uE03C', dur: 4.6 }],
+  lewis: [{ id: 'siu', name: 'SIUUU', icon: '\uE091', dur: 3.6 }, { id: 'tall', name: 'TOO TALL', icon: '\uE091', dur: 5.0 }, { id: 'legday', name: 'LEG DAY', icon: '\uE07A', dur: 5.0 }, { id: 'palace', name: 'GLAD ALL OVER', icon: '\uE020', dur: 5.6 , cam: 1.3 }],
+  chloe: [{ id: 'ears', name: 'UCL EARS', icon: '\uE002', dur: 5.0 }, { id: 'wagamama', name: 'WAGAMAMA SPECIAL', icon: '\uE047', dur: 5.4 }, { id: 'calories', name: 'COUNTING CALORIES', icon: '\uE077', dur: 4.8 }, { id: 'chester', name: 'CHESTER!', icon: '\uE090', dur: 5.0 , cam: 1.1 }],
+  aidanw: [{ id: 'knee', name: 'THE KNEE', icon: '\uE01F', dur: 6.0 }, { id: 'beard', name: 'BEARD GROWTH', icon: '\uE079', dur: 6.4 }, { id: 'spurs', name: 'TROPHY CABINET', icon: '\uE002', dur: 5.0 }, { id: 'cards', name: 'SHINY CARD', icon: '\uE094', dur: 4.4 }],
+  aidan: [{ id: 'guinness', name: 'GUINNESS DREAM', icon: '\uE017', dur: 6.8 }, { id: 'splitg', name: 'SPLIT THE G', icon: '\uE06A', dur: 5.6 }, { id: 'drunk', name: 'JUST THE ONE', icon: '\uE0A3', dur: 5.2 }, { id: 'kebab', name: '3AM KEBAB', icon: '\uE03E', dur: 4.8 }],
+  dylan: [{ id: 'acl', name: 'ACL EXPLOSION', icon: '\uE064', dur: 5.4 }, { id: 'airguitar', name: 'WONDERWALL', icon: '\uE06C', dur: 5.4 }, { id: 'oompa', name: 'OOMPA LOOMPA', icon: '\uE044', dur: 5.4 }, { id: 'bubbles', name: 'BLOWING BUBBLES', icon: '\uE09E', dur: 5.6 }],
+  ian: [{ id: 'abuse', name: 'SHOUTING ABUSE', icon: '\uE0A2', dur: 4.6 }, { id: 'cast', name: 'GONE FISHING', icon: '\uE09F', dur: 4.8 }, { id: 'flip', name: 'BURGER FLIP', icon: '\uE000', dur: 4.6 }, { id: 'boot', name: 'THE BIG CATCH', icon: '\uE01F', dur: 4.8 }],
+  oliver: [{ id: 'honest', name: 'MY HONEST REACTION', icon: '\uE0A3', dur: 4.6 }, { id: 'live', name: 'GOING LIVE', icon: '\uE06F', dur: 4.4 }, { id: 'security', name: 'LIDL SECURITY', icon: '\uE008', dur: 4.8 }, { id: 'unbox', name: 'UNBOXING', icon: '\uE076', dur: 4.8 }],
+  noah: [{ id: 'bellybounce', name: 'BELLY BOUNCE', icon: '\uE079', dur: 4.2 }, { id: 'conversion', name: 'CONVERSION KICK', icon: '\uE08F', dur: 4.6 }, { id: 'scrum', name: 'SCRUM DOWN', icon: '\uE010', dur: 4.4 }, { id: 'tryline', name: 'TRY TIME', icon: '\uE08F', dur: 4.6 , cam: 1.4 }],
+  harry: [{ id: 'date', name: 'ON A DATE', icon: '\uE028', dur: 6.0 }, { id: 'spike', name: 'TOUCHDOWN', icon: '\uE08F', dur: 4.4 }, { id: 'swipe', name: 'SWIPE RIGHT', icon: '\uE07C', dur: 4.4 }, { id: 'van', name: 'HARRY\'S VAN', icon: '\uE08D', dur: 9.0 , cam: 2.0 }],
+  alfie: [{ id: 'sugar', name: 'SPECIAL STUFF', icon: '\uE048', dur: 5.6 }, { id: 'topbins', name: 'TOP BINS', icon: '\uE08E', dur: 4.6 , cam: 1.6 }, { id: 'signing', name: 'HERE WE GO', icon: '\uE077', dur: 4.8 , cam: 1.15 }, { id: 'tattoo', name: 'THE BACK PIECE', icon: '\uE091', dur: 4.8 , cam: 1.2 }],
+  connor: [{ id: 'ynwa', name: 'YNWA SCARF', icon: '\uE079', dur: 5.0 }, { id: 'round', name: 'MY ROUND', icon: '\uE017', dur: 4.2 }, { id: 'jig', name: 'IRISH JIG', icon: '\uE089', dur: 5.0 }, { id: 'slip', name: 'THE SLIP', icon: '\uE043', dur: 5.0 , cam: 1.4 }],
+  ronnie: [{ id: 'drum', name: 'BELLY DRUM', icon: '\uE06E', dur: 4.4 }, { id: 'loco', name: 'MANGO LOCO', icon: '\uE043', dur: 4.6 }, { id: 'fridge', name: 'FRIDGE RAID', icon: '\uE09C', dur: 5.0 }, { id: 'nap', name: 'FOOD COMA', icon: '\uE09D', dur: 5.2 }],
 };
-const ALL = [...EMOTES, ...Object.values(CHAR_EMOTES).flat(), { id: 'ballthrow', name: 'THE FINAL BALL', icon: '🟤', dur: 2.2 }];   // (the last one is Tommy's attack, not on the wheel)
+const ALL = [...EMOTES, ...Object.values(CHAR_EMOTES).flat(), { id: 'ballthrow', name: 'THE FINAL BALL', icon: '\uE059', dur: 2.2 }];   // (the last one is Tommy's attack, not on the wheel)
 export const emoteInfo = (id) => ALL.find(e => e.id === id);
 
 const _v = new THREE.Vector3(), _v2 = new THREE.Vector3(), _v3 = new THREE.Vector3(), _q = new THREE.Quaternion(), _q2 = new THREE.Quaternion();
@@ -286,7 +286,7 @@ export class EmotePlayer {
     P.pelvis.setFromAxisAngle(Y, -lead * 0.12).multiply(_q.setFromAxisAngle(Z, lead * 0.06));
     P.chest.setFromAxisAngle(X, lean).multiply(_q.setFromAxisAngle(Y, lead * 0.1));
     P.head.setFromAxisAngle(X, 0.06 + land * 0.1 * (1 - gog) + hunch * 0.35 - gog * 0.16).multiply(_q.setFromAxisAngle(Y, lead * 0.04));
-    this.at(t, 0.2, 'a', () => this.say('🕺 THE GRIDDY', null, 'drum')); this.at(t, 2.95, 'b', () => this.say('👌 👌', null, 'clap'));
+    this.at(t, 0.2, 'a', () => this.say('\uE07A THE GRIDDY', null, 'drum')); this.at(t, 2.95, 'b', () => this.say('\uE07B \uE07B', null, 'clap'));
     const G = gog > 0.5;      // goggles: fingers straight up (fanned), the backs of the hands out (palms to the face)
     return { hand: { L: G ? 'ok' : 'grip', R: G ? 'ok' : 'grip' }, back: G ? { L: [0, 0, 1], R: [0, 0, 1] } : null, along: G ? { L: [-0.1, 1, 0.04], R: [0.1, 1, 0.04] } : null, bob };
   }
@@ -400,7 +400,7 @@ export class EmotePlayer {
     const hair = this.prop('hair', () => { const m = new THREE.Mesh(new THREE.SphereGeometry(0.1, 20, 12, 0, Math.PI * 2, 0, Math.PI * 0.42), lam(0x3a2414)); return m; });
     const head = this.c.headPos(new THREE.Vector3()); r.partQuat('head', hair.quaternion);
     hair.position.copy(head).add(_v.set(0, 0.06 * this.kH, 0.018 * this.kH).applyQuaternion(hair.quaternion)); hair.scale.setScalar(this.kH * 1.06 * ramp(t, 0.8, 1.6)); hair.scale.y *= 0.62;
-    this.at(t, 0.9, 'a', () => this.say('LOOK AT THAT. LOOK.', null, 'ting')); this.at(t, 2.3, 'b', () => this.say('✨ 4,000 GRAFTS ✨', null, 'coin')); this.at(t, 3.6, 'c', () => this.say('FRESH FROM TURKEY, BOYS'));
+    this.at(t, 0.9, 'a', () => this.say('LOOK AT THAT. LOOK.', null, 'ting')); this.at(t, 2.3, 'b', () => this.say('\uE061 4,000 GRAFTS \uE061', null, 'coin')); this.at(t, 3.6, 'c', () => this.say('FRESH FROM TURKEY, BOYS'));
     return { hand: { R: 'point', L: 'open' }, back: { L: [0, 1, 0] } };
   }
   // ---- BEN: old age: hunched over a walking stick, hand on his bad back, shuffling
@@ -468,7 +468,7 @@ export class EmotePlayer {
     for (let i = 0; i < 9; i++) { const p = b.getObjectByName('piece' + i); if (p) p.visible = i >= n; }
     for (let i = 0; i < 5; i++) { const bn = this.prop('bone' + i, () => { const g = new THREE.Group(); const s = new THREE.Mesh(new THREE.CylinderGeometry(0.006, 0.008, 0.07, 6), lam(0xf4ead8)); s.rotation.z = Math.PI / 2; g.add(s); return g; });
       bn.visible = n > i; this.L(0.3 + Math.sin(i * 2) * 0.25, 0.01, 0.35 + Math.cos(i * 3) * 0.15, bn.position); bn.rotation.y = i * 1.7; }
-    if (n !== this.lastBeat) { this.lastBeat = n; this.say(['🍗 BARGAIN BUCKET', 'FOR ONE.', 'FINGER LICKIN\'', 'ANOTHER ONE', 'SAVE SOME? NO.'][n % 5], null, 'crunch'); }
+    if (n !== this.lastBeat) { this.lastBeat = n; this.say(['\uE035 BARGAIN BUCKET', 'FOR ONE.', 'FINGER LICKIN\'', 'ANOTHER ONE', 'SAVE SOME? NO.'][n % 5], null, 'crunch'); }
     return { hand: { L: 'grip', R: 'grip' } };
   }
   // ---- BEN: arms out like a plane, banking round: off to Turkey
@@ -496,9 +496,9 @@ export class EmotePlayer {
     const st = pl.getObjectByName('stairs'); st.visible = (t > 2.4 && t < 3.9) || t > 7.9;
     for (let i = 0; i < 4; i++) { const tx = this.prop('cf' + i, () => new THREE.Sprite(new THREE.SpriteMaterial({ map: trFlagTex(), transparent: true }))); const k = ((t * 0.7 + i / 4) % 1);
       tx.visible = t > 8.3; tx.position.copy(this.L(Math.sin(i * 2.1) * 1.2, 2.4 - k * 1.8, 0.8 + Math.cos(i) * 0.4)); tx.scale.set(0.24 * kH, 0.16 * kH, 1); }
-    this.at(t, 0.3, 'a', () => this.say('✈️ MY FLIGHT\'S IN, LADS', null, 'plane')); this.at(t, 2.6, 'b', () => this.say('🇹🇷 ISTANBUL, HERE I COME!'));
-    this.at(t, 3.9, 'c', () => this.say('', null, 'plane')); this.at(t, 5.6, 'd', () => this.say('🇹🇷 ...TWO WEEKS LATER... 🇹🇷'));
-    this.at(t, 8.4, 'e', () => this.say('I\'M BACK! TEŞEKKÜRLER TURKEY! 🇹🇷', null, 'fanfare'));
+    this.at(t, 0.3, 'a', () => this.say('\uE08C MY FLIGHT\'S IN, LADS', null, 'plane')); this.at(t, 2.6, 'b', () => this.say('ISTANBUL, HERE I COME!'));
+    this.at(t, 3.9, 'c', () => this.say('', null, 'plane')); this.at(t, 5.6, 'd', () => this.say('...TWO WEEKS LATER...'));
+    this.at(t, 8.4, 'e', () => this.say('I\'M BACK! TEŞEKKÜRLER TURKEY!', null, 'fanfare'));
     return { hand: { L: 'open', R: 'grip' } };
   }
   // ---- TOMMY: one day older than you: a finger up, smug, tapping his chest
@@ -544,7 +544,7 @@ export class EmotePlayer {
       const nd = new THREE.Mesh(new THREE.TorusGeometry(0.02, 0.004, 4, 12, Math.PI), lam(0xf3dc9a)); nd.position.y = 0.18; nd.name = 'nd'; g.add(nd); return g; });
     this.inHand(sticks, 'R', [0, 0, 0], [Math.PI / 2 + 0.6, 0, 0]);
     sticks.getObjectByName('nd').visible = up > 0.15;
-    const n = Math.floor(t * 0.8); if (n !== this.lastBeat && cyc > 0.45) { this.lastBeat = n; this.say(['🍜 SLUUURP', 'KATSU CURRY. EXTRA KATSU.', 'WAGAMAMA SPECIAL 😋', 'NO SALAD TODAY'][n % 4], null, 'slurp'); }
+    const n = Math.floor(t * 0.8); if (n !== this.lastBeat && cyc > 0.45) { this.lastBeat = n; this.say(['\uE047 SLUUURP', 'KATSU CURRY. EXTRA KATSU.', 'WAGAMAMA SPECIAL \uE0A1', 'NO SALAD TODAY'][n % 4], null, 'slurp'); }
     return { hand: { L: 'grip', R: 'grip' } };
   }
   // ---- AIDAN W: growing his beard out: stroking his chin as it sprouts, then grows, and GROWS, right down to his
@@ -575,7 +575,7 @@ export class EmotePlayer {
     hang.scale.set(wid, len, 0.8 + g * 0.5); hang.rotation.x = -0.12 * g + Math.sin(t * 2.2) * 0.05 * g;
     bd.getObjectByName('jaw').scale.set(1.02 + g * 0.25, 1 + g * 0.3, 1.1 + g * 0.3);
     this.at(t, 0.3, 'a', () => this.say('*strokes chin*')); this.at(t, 1.2, 'b', () => this.say('NO-SHAVE NOVEMBER...', null, 'grow')); this.at(t, 2.3, 'c', () => this.say('...DECEMBER...', null, 'grow'));
-    this.at(t, 3.3, 'd', () => this.say('...THE WHOLE YEAR', null, 'grow')); this.at(t, 4.6, 'e', () => this.say('🧔 BEHOLD. THE BEARD.', null, 'cheer'));
+    this.at(t, 3.3, 'd', () => this.say('...THE WHOLE YEAR', null, 'grow')); this.at(t, 4.6, 'e', () => this.say('\uE079 BEHOLD. THE BEARD.', null, 'cheer'));
     return { hand: { L: proud > 0.5 ? 'fist' : 'open', R: proud > 0.5 ? 'fist' : 'open' } };
   }
   // ---- AIDAN O: let it settle: pint held up to the light, watching it, then a slow proper sip
@@ -592,11 +592,11 @@ export class EmotePlayer {
     this.holdGlass(pint, 'R', { tilt: 1.2 * sip, drink: sip, lvl, visible: big < 0.5 });
     const bp = this.prop('bigpint', () => { const g = pintModel(); const ring = new THREE.Mesh(new THREE.TorusGeometry(pintRadius(PINT.gY) + 0.002, 0.0016, 6, 32), new THREE.MeshBasicMaterial({ color: 0xffd400 })); ring.rotation.x = Math.PI / 2; ring.name = 'ring'; g.add(ring);
       const glow = new THREE.Sprite(new THREE.SpriteMaterial({ map: cvTex(128, 128, (c) => { const gr = c.createRadialGradient(64, 64, 0, 64, 64, 64); gr.addColorStop(0, 'rgba(255,220,90,0.8)'); gr.addColorStop(1, 'rgba(255,220,90,0)'); c.fillStyle = gr; c.fillRect(0, 0, 128, 128); }), transparent: true, depthWrite: false })); glow.scale.setScalar(0.3); glow.position.z = -0.03; g.add(glow);
-      const tag = new THREE.Sprite(new THREE.SpriteMaterial({ map: cvTex(256, 72, (c, w, h) => { c.fillStyle = '#111'; c.fillRect(0, 0, w, h); c.strokeStyle = '#d4af37'; c.lineWidth = 6; c.strokeRect(3, 3, w - 6, h - 6); cvTxt(c, 'SPLIT ✓', w / 2, h / 2 + 2, 40, '#ffd400'); }), transparent: true })); tag.scale.set(0.14, 0.04, 1); tag.position.y = 0.14; g.add(tag); return g; });
+      const tag = new THREE.Sprite(new THREE.SpriteMaterial({ map: cvTex(256, 72, (c, w, h) => { c.fillStyle = '#111'; c.fillRect(0, 0, w, h); c.strokeStyle = '#d4af37'; c.lineWidth = 6; c.strokeRect(3, 3, w - 6, h - 6); cvTxt(c, 'SPLIT \uE04A', w / 2, h / 2 + 2, 40, '#ffd400'); }), transparent: true })); tag.scale.set(0.14, 0.04, 1); tag.position.y = 0.14; g.add(tag); return g; });
     bp.visible = big > 0; setPintLevel(bp, LVL_G); bp.getObjectByName('ring').position.y = PINT.gY; bp.position.copy(this.L(0, 1.25 + big * 0.35 + Math.sin(t * 2) * 0.03, 0.75)); bp.rotation.set(0, r.yaw + Math.sin(t * 1.5) * 0.25, 0); bp.scale.setScalar(kH * (0.5 + 3.6 * big));
     for (let i = 0; i < 10; i++) { const s = this.prop('spark' + i, () => new THREE.Mesh(new THREE.OctahedronGeometry(0.02), new THREE.MeshBasicMaterial({ color: i % 2 ? 0xffd400 : 0xffffff })));
       s.visible = big > 0.5; const a = t * 2.5 + i * 0.63; s.position.copy(bp.position).add({ x: Math.cos(a) * 0.38 * kH, y: Math.sin(a * 1.7) * 0.25 * kH, z: Math.sin(a) * 0.38 * kH }); s.rotation.y = t * 4; }
-    this.at(t, 0.3, 'a', () => this.say('RIGHT. WATCH THIS.')); this.at(t, 1.2, 'b', () => this.say('', null, 'gulp')); this.at(t, 3.4, 'c', () => this.say('🎯 SPLIT THE G!', null, 'fanfare'));
+    this.at(t, 0.3, 'a', () => this.say('RIGHT. WATCH THIS.')); this.at(t, 1.2, 'b', () => this.say('', null, 'gulp')); this.at(t, 3.4, 'c', () => this.say('\uE06A SPLIT THE G!', null, 'fanfare'));
     this.at(t, 4.5, 'd', () => this.say('LOOK AT IT. DEAD CENTRE. FRAME IT.'));
     return { hand: { L: big > 0.5 ? 'point' : 'open', R: 'grip' } };
   }
@@ -632,7 +632,7 @@ export class EmotePlayer {
     this.standArms('L', 1, [0.22, -0.55, 0.78], [-0.38, 0.25, 0.9]); this.legsStand(0.1);
     P.head.setFromAxisAngle(X, 0.5);
     const ph = this.prop('phone', () => { const g = new THREE.Group(); g.add(new THREE.Mesh(new THREE.BoxGeometry(0.075, 0.15, 0.01), lam(0x111111))); const sc = new THREE.Mesh(new THREE.PlaneGeometry(0.066, 0.14), new THREE.MeshBasicMaterial({ color: 0xff3a6a })); sc.position.z = 0.006; sc.name = 'screen'; g.add(sc);
-      const card = new THREE.Mesh(new THREE.PlaneGeometry(0.05, 0.08), new THREE.MeshBasicMaterial({ map: cvTex(64, 100, (c) => { c.fillStyle = '#fff'; c.fillRect(0, 0, 64, 100); c.fillStyle = '#f4c7a1'; c.beginPath(); c.arc(32, 40, 18, 0, 7); c.fill(); c.fillStyle = '#6a3a1a'; c.fillRect(14, 18, 36, 10); cvTxt(c, '💚', 32, 82, 18, '#000'); }) })); card.position.z = 0.007; card.name = 'card'; g.add(card); return g; });
+      const card = new THREE.Mesh(new THREE.PlaneGeometry(0.05, 0.08), new THREE.MeshBasicMaterial({ map: cvTex(64, 100, (c) => { c.fillStyle = '#fff'; c.fillRect(0, 0, 64, 100); c.fillStyle = '#f4c7a1'; c.beginPath(); c.arc(32, 40, 18, 0, 7); c.fill(); c.fillStyle = '#6a3a1a'; c.fillRect(14, 18, 36, 10); cvTxt(c, '\uE028', 32, 82, 18, '#000'); }) })); card.position.z = 0.007; card.name = 'card'; g.add(card); return g; });
     this.inHand(ph, 'L', [0, 0.03, 0], [-1.2, 0, 0]);
     // the right forefinger on the screen: from its left edge across to the right (his right), lifted between swipes
     const head = this.c.headPos(new THREE.Vector3()), toFace = head.clone().sub(ph.position).normalize(), right = new THREE.Vector3(-Math.cos(r.yaw), 0, Math.sin(r.yaw));
@@ -640,7 +640,7 @@ export class EmotePlayer {
     this.reachTo('R', tgt, 0.05 * kH);
     const card = ph.getObjectByName('card'); card.position.x = -(sw * 0.09); card.rotation.z = -sw * 0.5; card.visible = sw < 0.95;
     ph.getObjectByName('screen').material.color.setHex(sw > 0.6 ? 0x2ed47a : 0xff3a6a);
-    const n = Math.floor(t * 1.25); if (n !== this.lastBeat && cyc > 0.6) { this.lastBeat = n; this.say(['YES! 💚', 'YES.', 'OBVIOUSLY YES', 'IT\'S A MATCH!', 'YES YES YES'][n % 5], null, 'ding'); }
+    const n = Math.floor(t * 1.25); if (n !== this.lastBeat && cyc > 0.6) { this.lastBeat = n; this.say(['YES! \uE028', 'YES.', 'OBVIOUSLY YES', 'IT\'S A MATCH!', 'YES YES YES'][n % 5], null, 'ding'); }
     return { hand: { L: 'grip', R: 'point' } };
   }
   // ---- HARRY'S VAN: a white van screeches up beside him, the back doors fly open, he loads his five kids in one at
@@ -670,7 +670,7 @@ export class EmotePlayer {
       k.rotation.y = kt > 0 ? Math.atan2(to.x - from.x, to.z - from.z) : r.yaw; k.scale.setScalar(0.85 + (i % 3) * 0.08); walkKid(k, t * 9 + i);
       this.at(t, start + 0.8, 'k' + i, () => this.say(`${i + 1}...`, null, 'tick'));
     }
-    this.at(t, 1.5, 'a', () => this.say('🚐 SCREEECH', null, 'skid')); this.at(t, 1.8, 'b', () => this.say('IN YOU GET, KIDS!')); this.at(t, 7.0, 'c', () => this.say('*SLAM*', null, 'thud')); this.at(t, 7.5, 'd', () => this.say('SEE YOU LATER KIDS! 👋', null, 'engine'));
+    this.at(t, 1.5, 'a', () => this.say('\uE08D SCREEECH', null, 'skid')); this.at(t, 1.8, 'b', () => this.say('IN YOU GET, KIDS!')); this.at(t, 7.0, 'c', () => this.say('*SLAM*', null, 'thud')); this.at(t, 7.5, 'd', () => this.say('SEE YOU LATER KIDS! \uE07B', null, 'engine'));
     return { hand: { L: 'open', R: 'open' } };
   }
 
@@ -714,7 +714,7 @@ export class EmotePlayer {
     kitRag(this, 0xf5f5f5, 0.3, 0.84);
     for (const [S, sx] of [['L', 1], ['R', -1]]) this.standArms(S, sx, mixv([0.45, 0.85, 0.12 + sing], [0.2, 0.95, 0.15], lift), mixv([0.3, 0.95, 0.1], [0.08, 0.99, 0.05], lift));
     this.legsStand(0.15); P.head.setFromAxisAngle(X, -0.4 - 0.15 * lift); P.chest.setFromAxisAngle(X, -0.12 * lift);
-    const sc = this.prop('rmscarf', () => signMesh(1.0, 0.14, cvTex(512, 72, (c, w, h) => { c.fillStyle = '#fff'; c.fillRect(0, 0, w, h); c.fillStyle = '#5b2a86'; c.fillRect(0, 0, w, 10); c.fillRect(0, h - 10, w, 10); c.fillStyle = '#d4af37'; c.fillRect(0, 10, w, 4); c.fillRect(0, h - 14, w, 4); cvTxt(c, '👑 REAL MADRID 👑', w / 2, h / 2 + 2, 34, '#5b2a86'); })));
+    const sc = this.prop('rmscarf', () => signMesh(1.0, 0.14, cvTex(512, 72, (c, w, h) => { c.fillStyle = '#fff'; c.fillRect(0, 0, w, h); c.fillStyle = '#5b2a86'; c.fillRect(0, 0, w, 10); c.fillRect(0, h - 10, w, 10); c.fillStyle = '#d4af37'; c.fillRect(0, 10, w, 4); c.fillRect(0, h - 14, w, 4); cvTxt(c, '\uE066 REAL MADRID \uE066', w / 2, h / 2 + 2, 34, '#5b2a86'); })));
     const a = r.grip('lArmL', new THREE.Vector3()), b = r.grip('lArmR', new THREE.Vector3()), mid = a.clone().add(b).multiplyScalar(0.5);
     sc.visible = lift < 0.5; sc.position.copy(mid); sc.lookAt(mid.clone().add(new THREE.Vector3(Math.sin(r.yaw), 0, Math.cos(r.yaw))));
     const cup = this.prop('ucl', () => { const g = new THREE.Group(), s = new THREE.MeshPhongMaterial({ color: 0xdfe3e8, shininess: 140, specular: 0xffffff });
@@ -724,7 +724,7 @@ export class EmotePlayer {
     cup.visible = lift > 0.3; cup.position.copy(mid).add({ x: 0, y: 0.05, z: 0 }); cup.rotation.y = t; cup.scale.setScalar(kH);
     for (let i = 0; i < 24; i++) { const cf = this.prop('cf' + i, () => new THREE.Mesh(new THREE.PlaneGeometry(0.03, 0.05), new THREE.MeshBasicMaterial({ color: [0xffffff, 0xd4af37, 0x5b2a86][i % 3], side: THREE.DoubleSide })));
       const k = ((t * 0.5 + i / 24) % 1); cf.visible = lift > 0.5; cf.position.copy(this.L(Math.sin(i * 2.7) * 1.2, 2.6 - k * 2.6, Math.cos(i * 1.9) * 1.0)); cf.rotation.set(t * 3 + i, t * 2, i); }
-    this.at(t, 0.3, 'a', () => this.say('🎶 HALA MADRID... Y NADA MÁS! 🎶')); this.at(t, 2.3, 'b', () => this.say('🏆 NUMBER FIFTEEN!', null, 'cheer')); this.at(t, 3.6, 'c', () => this.say('THE KINGS OF EUROPE, RON. THE KINGS.'));
+    this.at(t, 0.3, 'a', () => this.say('\uE06E HALA MADRID... Y NADA MÁS! \uE06E')); this.at(t, 2.3, 'b', () => this.say('\uE002 NUMBER FIFTEEN!', null, 'cheer')); this.at(t, 3.6, 'c', () => this.say('THE KINGS OF EUROPE, RON. THE KINGS.'));
     return { hand: { L: 'grip', R: 'grip' } };
   }
   // ---- BEN: Turkey teeth: the grin, the gleam
@@ -751,7 +751,7 @@ export class EmotePlayer {
   help(t) { const r = this.c.rag, P = r.pose, sh = ramp(t, 0.2, 0.5), bob = Math.abs(Math.sin(t * 3)) * sh;
     for (const [S, sx] of [['L', 1], ['R', -1]]) this.standArms(S, sx, mixv([0.2, -1, 0.1], [0.32, -0.8 + bob * 0.1, 0.35], sh), mixv([0.2, -1, 0.15], [0.5, -0.1, 0.85], sh)); this.legsStand(0.1);
     P.head.setFromAxisAngle(Z, 0.25 * sh).multiply(_q.setFromAxisAngle(X, -0.1)); P.chest.setFromAxisAngle(X, -0.08 * sh);
-    this.at(t, 0.4, 'a', () => this.say('I\'M JUST TRYING TO HELP, RON 🤷')); this.at(t, 2.4, 'b', () => this.say('...AND I\'M OLDER THAN YOU.'));
+    this.at(t, 0.4, 'a', () => this.say('I\'M JUST TRYING TO HELP, RON \uE0A5')); this.at(t, 2.4, 'b', () => this.say('...AND I\'M OLDER THAN YOU.'));
     return { hand: { L: 'palm', R: 'palm' }, back: { L: [0, -1, 0], R: [0, -1, 0] }, bob: bob * 0.03 * this.kH }; }
   // ---- TOMMY: eat your greens: here comes the aeroplane... with a broccoli
   broccoli(t) { const r = this.c.rag, P = r.pose, a = t * 3, k = ramp(t, 0.2, 0.6);
@@ -760,7 +760,7 @@ export class EmotePlayer {
     const b = this.prop('broc', () => { const g = new THREE.Group(); const st = new THREE.Mesh(new THREE.CylinderGeometry(0.022, 0.03, 0.12, 8), lam(0x9ccc65)); g.add(st);
       for (let i = 0; i < 9; i++) { const f = new THREE.Mesh(new THREE.SphereGeometry(0.035, 8, 6), lam(i % 2 ? 0x2e7d32 : 0x388e3c)); f.position.set(Math.cos(i * 2.4) * 0.04 * (i ? 1 : 0), 0.09 + (i % 3) * 0.012, Math.sin(i * 2.4) * 0.04 * (i ? 1 : 0)); g.add(f); } return g; });
     this.inHand(b, 'R', [0, 0.02, 0], [Math.PI / 2, 0, 0]);
-    this.at(t, 0.3, 'a', () => this.say('✈️ HERE COMES THE AEROPLANE, RON...')); this.at(t, 2.6, 'b', () => this.say('🥦 EAT YOUR GREENS!', null, 'plane'));
+    this.at(t, 0.3, 'a', () => this.say('\uE08C HERE COMES THE AEROPLANE, RON...')); this.at(t, 2.6, 'b', () => this.say('\uE03C EAT YOUR GREENS!', null, 'plane'));
     return { hand: { L: 'open', R: 'grip' } }; }
   // ---- LEWIS: Man United, 14th: he points at the table, then the facepalm, then down on his knees
   palace(t) {
@@ -772,7 +772,7 @@ export class EmotePlayer {
     else { for (const [S, sx] of [['L', 1], ['R', -1]]) this.standArms(S, sx, [0.25, -0.35, 0.85], [-0.2 - clap * 0.5, 0.3 + clap * 0.2, 0.95]); r.aim('uLegL', 0.14, -1, stomp * 0.45); r.aim('lLegL', 0.1, -1, -stomp * 0.3); r.aim('uLegR', -0.14, -1, 0); r.aim('lLegR', -0.1, -1, 0); }
     P.head.setFromAxisAngle(X, -0.3);
     const flag = this.prop('pflag', () => { const g = new THREE.Group(); const pole = new THREE.Mesh(new THREE.CylinderGeometry(0.012, 0.012, 1.3, 8), lam(0xd4af37)); pole.position.y = 0.65; g.add(pole);
-      const cloth = new THREE.Mesh(new THREE.PlaneGeometry(0.75, 0.48, 12, 1), new THREE.MeshLambertMaterial({ side: THREE.DoubleSide, map: cvTex(300, 192, (c, w, h) => { for (let i = 0; i < 6; i++) { c.fillStyle = i % 2 ? '#1b458f' : '#c4122e'; c.fillRect(i * 50, 0, 50, h); } c.fillStyle = 'rgba(255,255,255,0.92)'; c.beginPath(); c.arc(150, 96, 62, 0, 7); c.fill(); cvTxt(c, '🦅', 150, 92, 70, '#1b458f'); cvTxt(c, 'CPFC', 150, 150, 22, '#c4122e'); }) })); cloth.position.set(0.38, 1.05, 0); cloth.name = 'cloth'; g.add(cloth); return g; });
+      const cloth = new THREE.Mesh(new THREE.PlaneGeometry(0.75, 0.48, 12, 1), new THREE.MeshLambertMaterial({ side: THREE.DoubleSide, map: cvTex(300, 192, (c, w, h) => { for (let i = 0; i < 6; i++) { c.fillStyle = i % 2 ? '#1b458f' : '#c4122e'; c.fillRect(i * 50, 0, 50, h); } c.fillStyle = 'rgba(255,255,255,0.92)'; c.beginPath(); c.arc(150, 96, 62, 0, 7); c.fill(); cvTxt(c, '\uE020', 150, 92, 70, '#1b458f'); cvTxt(c, 'CPFC', 150, 150, 22, '#c4122e'); }) })); cloth.position.set(0.38, 1.05, 0); cloth.name = 'cloth'; g.add(cloth); return g; });
     flag.visible = !chorus; if (!chorus) { this.inHand(flag, 'R', [0, 0.02, 0], [Math.PI / 2, 0, 0]); const cl = flag.getObjectByName('cloth'), pa = cl.geometry.attributes.position; for (let i = 0; i < pa.count; i++) { const x = pa.getX(i); pa.setZ(i, Math.sin(x * 9 - t * 9) * 0.05 * (x + 0.38)); } pa.needsUpdate = true; }
     const eagle = this.prop('eagle', () => { const g = new THREE.Group(), br = lam(0x5a3a1a), wh = lam(0xffffff), yl = lam(0xffc107); const b = new THREE.Mesh(new THREE.CapsuleGeometry(0.06, 0.2, 4, 8), br); b.rotation.x = Math.PI / 2; g.add(b);
       const hd = new THREE.Mesh(new THREE.SphereGeometry(0.06, 12, 8), wh); hd.position.z = 0.17; g.add(hd); const bk = new THREE.Mesh(new THREE.ConeGeometry(0.02, 0.06, 6), yl); bk.rotation.x = Math.PI / 2; bk.position.set(0, -0.01, 0.24); g.add(bk);
@@ -780,7 +780,7 @@ export class EmotePlayer {
       const tl = new THREE.Mesh(new THREE.BoxGeometry(0.14, 0.01, 0.14), wh); tl.position.z = -0.2; g.add(tl); return g; });
     const a = t * 1.3, hp = this.c.headPos(new THREE.Vector3()); eagle.position.set(hp.x + Math.cos(a) * 1.1, hp.y + 0.9 + Math.sin(t * 2) * 0.12, hp.z + Math.sin(a) * 1.1); eagle.rotation.set(0, -a, Math.sin(t * 2) * 0.3); eagle.scale.setScalar(kH);
     for (const sx of [-1, 1]) eagle.getObjectByName('w' + sx).rotation.z = sx * Math.sin(t * 9) * 0.45;
-    this.at(t, 0.3, 'a', () => this.say('🦅 EAGLES!')); this.at(t, 2.4, 'b', () => this.say('🎶 I\'M FEELIN\' GLAD ALL OVER...', null, 'stomp')); this.at(t, 3.6, 'c', () => this.say('*STOMP STOMP* 👏 *STOMP STOMP* 👏', null, 'clap'));
+    this.at(t, 0.3, 'a', () => this.say('\uE020 EAGLES!')); this.at(t, 2.4, 'b', () => this.say('\uE06E I\'M FEELIN\' GLAD ALL OVER...', null, 'stomp')); this.at(t, 3.6, 'c', () => this.say('*STOMP STOMP* \uE07B *STOMP STOMP* \uE07B', null, 'clap'));
     this.at(t, 4.6, 'd', () => this.say('SOUTH LONDON AND PROUD.'));
     return { hand: { L: chorus ? 'palm' : 'open', R: chorus ? 'palm' : 'grip' }, bob: stomp * 0.02 * kH };
   }
@@ -788,10 +788,10 @@ export class EmotePlayer {
   calories(t) { const r = this.c.rag, P = r.pose, scrib = Math.sin(t * 18) * 0.06;
     this.standArms('L', 1, [0.25, -0.65, 0.55], [-0.45, 0.15, 0.85]); this.standArms('R', -1, [0.3, -0.7, 0.55], [-0.15 + scrib, 0.05, 0.95]); this.legsStand(0.1);
     P.head.setFromAxisAngle(X, 0.45).multiply(_q.setFromAxisAngle(Y, Math.sin(t * 5) * 0.12 * (Math.floor(t) % 2)));
-    const nb = this.prop('note', () => signMesh(0.16, 0.2, cvTex(160, 200, (c, w, h) => { c.fillStyle = '#fff8dc'; c.fillRect(0, 0, w, h); c.strokeStyle = '#9ec5ff'; for (let y = 30; y < h; y += 18) { c.beginPath(); c.moveTo(0, y); c.lineTo(w, y); c.stroke(); } cvTxt(c, 'kcal', w / 2, 16, 18, '#c2185b'); ['900 ✗', '1,200 ✗', '45 ✓'].forEach((s, i) => cvTxt(c, s, w / 2, 50 + i * 36, 20, i < 2 ? '#d32f2f' : '#2e7d32')); })));
+    const nb = this.prop('note', () => signMesh(0.16, 0.2, cvTex(160, 200, (c, w, h) => { c.fillStyle = '#fff8dc'; c.fillRect(0, 0, w, h); c.strokeStyle = '#9ec5ff'; for (let y = 30; y < h; y += 18) { c.beginPath(); c.moveTo(0, y); c.lineTo(w, y); c.stroke(); } cvTxt(c, 'kcal', w / 2, 16, 18, '#c2185b'); ['900 \uE04B', '1,200 \uE04B', '45 \uE04A'].forEach((s, i) => cvTxt(c, s, w / 2, 50 + i * 36, 20, i < 2 ? '#d32f2f' : '#2e7d32')); })));
     this.inHand(nb, 'L', [0, 0.06, 0.02], [-1.2, 0, 0]);
     const pen = this.prop('pen', () => { const m = new THREE.Mesh(new THREE.CylinderGeometry(0.004, 0.004, 0.13, 6), lam(0xc2185b)); return m; }); this.inHand(pen, 'R', [0, 0.02, 0], [Math.PI / 2, 0, 0]);
-    const L = ['BURGER: 900 KCAL. ❌', 'CHIPS: 1,200. ❌❌', 'CELERY: 6. ✅', 'RONNIE: OFF THE CHART 📈'];
+    const L = ['BURGER: 900 KCAL. \uE04B', 'CHIPS: 1,200. \uE04B\uE04B', 'CELERY: 6. \uE04A', 'RONNIE: OFF THE CHART \uE060'];
     for (let i = 0; i < 4; i++) this.at(t, 0.4 + i * 1.0, 'c' + i, () => this.say(L[i], null, i === 2 ? 'ting' : 'thud'));
     return { hand: { L: 'grip', R: 'grip' } }; }
   // ---- CHLOE: gym selfie: phone up high, hand on hip, a pose, flash, another pose, flash
@@ -812,7 +812,7 @@ export class EmotePlayer {
     dog.getObjectByName('tail').rotation.y = Math.sin(t * 22) * 0.6; dog.getObjectByName('head').rotation.x = held ? -0.35 - lick * 0.3 : Math.sin(t * 6) * 0.1;
     dog.getObjectByName('tongue').scale.set(1, 1 + lick * 1.2, 1); for (const sx of [-1, 1]) dog.getObjectByName('head').getObjectByName('ear' + sx).rotation.z = sx * (0.1 + Math.sin(t * 12) * 0.15);
     for (let i = 0; i < 3; i++) { const h = this.prop('hrt' + i, () => new THREE.Sprite(new THREE.SpriteMaterial({ map: heartTex(), transparent: true, depthWrite: false }))); const k = ((t * 0.6 + i / 3) % 1); h.visible = held; h.position.copy(dog.position).add({ x: Math.sin(i * 2) * 0.2, y: 0.4 + k * 0.6, z: 0 }); h.scale.setScalar(0.12 * kH); h.material.opacity = 1 - k; }
-    this.at(t, 0.2, 'a', () => this.say('CHESTERRRR! 🐶')); this.at(t, 0.8, 'b', () => this.say('WOOF WOOF!', null, 'bark')); this.at(t, 1.9, 'c', () => this.say('WHO\'S A GOOD BOY?! YOU ARE!'));
+    this.at(t, 0.2, 'a', () => this.say('CHESTERRRR! \uE090')); this.at(t, 0.8, 'b', () => this.say('WOOF WOOF!', null, 'bark')); this.at(t, 1.9, 'c', () => this.say('WHO\'S A GOOD BOY?! YOU ARE!'));
     this.at(t, 3.4, 'd', () => this.say('*SLURP* ...EW. LOVE YOU.', null, 'slurp'));
     return { hand: { L: 'open', R: 'open' }, bob: -0.25 * (1 - catchK) * kH * (t < 1.4 ? ramp(t, 0.6, 1.0) : 1) };
   }
@@ -823,14 +823,14 @@ export class EmotePlayer {
     const cab = this.prop('cab', () => { const g = new THREE.Group(), wood = lam(0x5a3a22), glass = new THREE.MeshPhongMaterial({ color: 0xcfe8ff, transparent: true, opacity: 0.25, depthWrite: false });
       const body = new THREE.Mesh(new THREE.BoxGeometry(0.9, 1.7, 0.4), wood); body.position.y = 0.85; g.add(body); const inner = new THREE.Mesh(new THREE.BoxGeometry(0.8, 1.5, 0.02), lam(0x1a1a1a)); inner.position.set(0, 0.9, 0.19); g.add(inner);
       for (const y of [0.55, 1.0, 1.4]) { const sh = new THREE.Mesh(new THREE.BoxGeometry(0.8, 0.02, 0.3), lam(0x7a5a3a)); sh.position.set(0, y, 0.05); g.add(sh); }
-      const sign = signMesh(0.8, 0.16, cvTex(400, 80, (c, w, h) => { c.fillStyle = '#132257'; c.fillRect(0, 0, w, h); cvTxt(c, '🐓 THFC TROPHIES', w / 2, h / 2, 36, '#fff'); })); sign.position.set(0, 1.62, 0.205); g.add(sign);
+      const sign = signMesh(0.8, 0.16, cvTex(400, 80, (c, w, h) => { c.fillStyle = '#132257'; c.fillRect(0, 0, w, h); cvTxt(c, '\uE020 THFC TROPHIES', w / 2, h / 2, 36, '#fff'); })); sign.position.set(0, 1.62, 0.205); g.add(sign);
       const web = new THREE.LineSegments(new THREE.BufferGeometry().setFromPoints(Array.from({ length: 24 }, (_, i) => new THREE.Vector3(Math.cos(i / 2) * (i % 2 ? 0.15 : 0), 1.25 + Math.sin(i / 2) * (i % 2 ? 0.12 : 0), 0.15))), new THREE.LineBasicMaterial({ color: 0xdddddd })); g.add(web);
       for (const sx of [-1, 1]) { const piv = new THREE.Group(); piv.position.set(sx * 0.45, 0.9, 0.21); piv.name = 'door' + sx; const d = new THREE.Mesh(new THREE.BoxGeometry(0.44, 1.5, 0.02), glass); d.position.x = -sx * 0.22; piv.add(d); g.add(piv); } return g; });
     this.L(0.85, 0, 0.45, cab.position); cab.rotation.y = r.yaw - 0.55; cab.scale.setScalar(kH);
     for (const sx of [-1, 1]) cab.getObjectByName('door' + sx).rotation.y = sx * open * 1.6;
     const tw = this.prop('tumble', () => new THREE.Mesh(new THREE.IcosahedronGeometry(0.12, 1), new THREE.MeshBasicMaterial({ color: 0x9c7a4a, wireframe: true })));
     const k = clamp01((t - 1.6) / 2.4); tw.visible = t > 1.6; this.L(-2.5 * k, 0.12 + Math.abs(Math.sin(k * 14)) * 0.08, 0.6, tw.position); tw.rotation.z += 0.15;
-    this.at(t, 0.3, 'a', () => this.say('LET\'S HAVE A LOOK AT THE TROPHIES 🏆')); this.at(t, 1.5, 'b', () => this.say('...', null, 'whistle')); this.at(t, 2.6, 'c', () => this.say('...NOTHING SINCE 2008.', null, 'sadviolin'));
+    this.at(t, 0.3, 'a', () => this.say('LET\'S HAVE A LOOK AT THE TROPHIES \uE002')); this.at(t, 1.5, 'b', () => this.say('...', null, 'whistle')); this.at(t, 2.6, 'c', () => this.say('...NOTHING SINCE 2008.', null, 'sadviolin'));
     return { hand: { L: 'open', R: 'grip' } }; }
   // ---- AIDAN W: the trading card: a holo, held up to the light, then a kiss
   cards(t) { const r = this.c.rag, P = r.pose, up = ramp(t, 0.2, 0.6), kiss = ramp(t, 2.8, 3.1) * (1 - ramp(t, 3.6, 3.9));
@@ -838,7 +838,7 @@ export class EmotePlayer {
     this.legsStand(0.1); P.head.setFromAxisAngle(X, -0.25 * up);
     const card = this.prop('card', () => signMesh(0.09, 0.125, cvTex(180, 250, (c, w, h) => { const g2 = c.createLinearGradient(0, 0, w, h); ['#ff5ec4', '#ffd400', '#5ef1ff', '#7cff6a', '#c47bff'].forEach((col, i) => g2.addColorStop(i / 4, col)); c.fillStyle = g2; c.fillRect(0, 0, w, h); c.fillStyle = '#fff'; c.fillRect(14, 14, w - 28, 130); c.fillStyle = '#f9a825'; c.beginPath(); c.arc(w / 2, 80, 40, 0, 7); c.fill(); cvTxt(c, 'HOLO', w / 2, 175, 34, '#111'); cvTxt(c, '1st EDITION', w / 2, 215, 18, '#111'); })));
     const a = r.grip('lArmL', new THREE.Vector3()), b = r.grip('lArmR', new THREE.Vector3()); card.position.copy(a).add(b).multiplyScalar(0.5).add({ x: 0, y: 0.06, z: 0 }); card.lookAt(this.c.headPos(new THREE.Vector3())); card.material.color.setHSL((t * 0.4) % 1, 0.6, 0.85);
-    this.at(t, 0.4, 'a', () => this.say('✨ IT\'S A HOLO! ✨', null, 'ting')); this.at(t, 1.8, 'b', () => this.say('1ST EDITION. MINT. NOT FOR SALE.')); this.at(t, 3.0, 'c', () => this.say('*MWAH*', null, 'kiss'));
+    this.at(t, 0.4, 'a', () => this.say('\uE061 IT\'S A HOLO! \uE061', null, 'ting')); this.at(t, 1.8, 'b', () => this.say('1ST EDITION. MINT. NOT FOR SALE.')); this.at(t, 3.0, 'c', () => this.say('*MWAH*', null, 'kiss'));
     return { hand: { L: 'grip', R: 'grip' } }; }
   // ---- AIDAN O: "just the one": swaying, hiccupping, pint sloshing, telling everyone he loves them
   drunk(t) { const r = this.c.rag, P = r.pose, kH = this.kH, sway = Math.sin(t * 1.7), hic = Math.max(0, Math.sin(t * 2.3 + 1)) ** 12;
@@ -858,7 +858,7 @@ export class EmotePlayer {
       const sauce = new THREE.Mesh(new THREE.TorusGeometry(0.035, 0.006, 4, 12), lam(0xc62828)); sauce.rotation.x = Math.PI / 2; sauce.position.y = 0.105; g.add(sauce); return g; });
     this.inHand(kb, 'R', [0, 0.04, 0], [Math.PI / 2, 0, 0]);
     for (let i = 0; i < 4; i++) { const c = this.prop('chip' + i, () => new THREE.Mesh(new THREE.BoxGeometry(0.008, 0.008, 0.05), lam(0xf2c14e))); const k = ((t * 0.7 + i * 0.25) % 1); c.position.copy(kb.position).add({ x: Math.sin(i * 3) * 0.05, y: -k * 1.1, z: Math.cos(i * 3) * 0.05 }); c.rotation.set(k * 6, i, k * 4); c.visible = c.position.y > 0.02; }
-    this.at(t, 0.3, 'a', () => this.say('🥙 3AM KEBAB')); this.at(t, 1.6, 'b', () => this.say('', null, 'chomp')); this.at(t, 2.6, 'c', () => this.say('BEST MEAL OF THE DAY. EVERY DAY.'));
+    this.at(t, 0.3, 'a', () => this.say('\uE03E 3AM KEBAB')); this.at(t, 1.6, 'b', () => this.say('', null, 'chomp')); this.at(t, 2.6, 'c', () => this.say('BEST MEAL OF THE DAY. EVERY DAY.'));
     return { hand: { L: 'open', R: 'grip' } }; }
   // ---- DYLAN: West Ham: forever blowing bubbles... and the score: they all pop at once
   bubbles(t) { const r = this.c.rag, P = r.pose, kH = this.kH, pop = t > 3.3;
@@ -870,7 +870,7 @@ export class EmotePlayer {
       const k = ((t * 0.35 + i / 10) % 1); b.visible = !pop || t < 3.35; b.position.copy(mouth).add(this.L(Math.sin(i * 2.1) * 0.6 * k, 0, 0.3 + k * 0.9).sub(this.L(0, 0, 0)).setY(0.1 + k * 1.2)); b.scale.setScalar((0.5 + (i % 3) * 0.3) * kH); }
     const sc = this.prop('whu', () => new THREE.Sprite(new THREE.SpriteMaterial({ map: cvTex(512, 140, (c, w, h) => { c.fillStyle = '#7a263a'; c.fillRect(0, 0, w, h); c.strokeStyle = '#1bb1e7'; c.lineWidth = 10; c.strokeRect(5, 5, w - 10, h - 10); cvTxt(c, 'WEST HAM 0 - 3', w / 2, h / 2, 56, '#fff'); }) })));
     sc.visible = pop; this.L(0, 2.3, 0.4, sc.position); sc.scale.set(1.1 * kH, 0.3 * kH, 1);
-    this.at(t, 0.3, 'a', () => this.say('🎶 I\'M FOREVER BLOWING BUBBLES...')); this.at(t, 1.8, 'b', () => this.say('🎶 PRETTY BUBBLES IN THE AIR...'));
+    this.at(t, 0.3, 'a', () => this.say('\uE06E I\'M FOREVER BLOWING BUBBLES...')); this.at(t, 1.8, 'b', () => this.say('\uE06E PRETTY BUBBLES IN THE AIR...'));
     this.at(t, 3.3, 'c', () => this.say('*POP POP POP*', null, 'pop')); this.at(t, 3.9, 'd', () => this.say('...THEY FLY SO HIGH, THEY NEARLY REACH THE SKY... THEN LOSE 3-0.', null, 'sadviolin'));
     return { hand: { L: 'open', R: 'grip' } }; }
   // ---- IAN: the big catch... reeling in, heaving, and out flies an old boot
@@ -901,7 +901,7 @@ export class EmotePlayer {
     this.onChest(back, 0, 0.1, -(cd + 0.012), Math.PI);
     const badge = this.prop('vf', () => signMesh(0.07, 0.04, cvTex(128, 72, (c, w2, h) => { c.fillStyle = '#0050aa'; c.fillRect(0, 0, w2, h); c.fillStyle = '#ffe000'; c.fillRect(8, 8, w2 - 16, h - 16); cvTxt(c, 'LIDL', w2 / 2, h / 2 + 2, 30, '#d00'); })));
     this.onChest(badge, -0.06, 0.12, cd + 0.012, 0);
-    const L = ['📻 CODE RED. AISLE FOUR.', 'A MAN EATING CRISPS. OPEN. NOT PAID.', 'I\'M GOING IN. OVER.', '...HE\'S BIGGER THAN ME. OVER.'];
+    const L = ['\uE008 CODE RED. AISLE FOUR.', 'A MAN EATING CRISPS. OPEN. NOT PAID.', 'I\'M GOING IN. OVER.', '...HE\'S BIGGER THAN ME. OVER.'];
     for (let i = 0; i < 4; i++) this.at(t, 0.3 + i * 1.05, 's' + i, () => this.say(L[i], null, 'psst'));
     return { hand: { L: 'point', R: 'grip' } }; }
   // ---- OLIVER: the unboxing video: crouch, rip it open, the FAKE shock face... it's a spatula
@@ -916,14 +916,14 @@ export class EmotePlayer {
     this.L(0, 0, 0.55, box.position); box.rotation.y = r.yaw; box.scale.setScalar(kH);
     for (const sx of [-1, 1]) box.getObjectByName('flap' + sx).rotation.z = sx * -open * 2.2;
     const sp = box.getObjectByName('spat'); sp.position.y = 0.1 + ramp(t, 1.6, 2.4) * 0.55; sp.rotation.z = Math.sin(t * 4) * 0.2;
-    this.at(t, 0.3, 'a', () => this.say('HEY GUYS! UNBOXING TIME 📦')); this.at(t, 1.2, 'b', () => this.say('*RIIIP*', null, 'rip')); this.at(t, 2.7, 'c', () => this.say('😱 OH. MY. GOD.', null, 'fanfare')); this.at(t, 3.7, 'd', () => this.say('...IT\'S A SPATULA. LIKE AND SUBSCRIBE.'));
+    this.at(t, 0.3, 'a', () => this.say('HEY GUYS! UNBOXING TIME \uE076')); this.at(t, 1.2, 'b', () => this.say('*RIIIP*', null, 'rip')); this.at(t, 2.7, 'c', () => this.say('\uE0A3 OH. MY. GOD.', null, 'fanfare')); this.at(t, 3.7, 'd', () => this.say('...IT\'S A SPATULA. LIKE AND SUBSCRIBE.'));
     return { hand: { L: shock > 0.5 ? 'open' : 'grip', R: shock > 0.5 ? 'open' : 'grip' }, bob: -0.35 * crouch * kH }; }
   // ---- NOAH: scrum down: crouch, bind, set... HEAVE (legs driving)
   scrum(t) { const r = this.c.rag, P = r.pose, kH = this.kH, down = ramp(t, 0.3, 0.9), drive = t > 2.2 ? Math.sin(t * 9) : 0;
     r.aim('uLegL', 0.2, -1, 0.9 * down + drive * 0.2); r.aim('lLegL', 0.15, -1, -0.8 * down); r.aim('uLegR', -0.2, -1, 0.9 * down - drive * 0.2); r.aim('lLegR', -0.15, -1, -0.8 * down);
     for (const [S, sx] of [['L', 1], ['R', -1]]) this.standArms(S, sx, mixv([0.2, -1, 0.1], [0.75, -0.1, 0.6], down), mixv([0.2, -1, 0.15], [-0.55, 0, 0.85], down));
     P.pelvis.setFromAxisAngle(X, 0.5 * down); P.chest.setFromAxisAngle(X, 0.85 * down); P.head.setFromAxisAngle(X, -0.7 * down);
-    this.at(t, 0.3, 'a', () => this.say('CROUCH...')); this.at(t, 1.0, 'b', () => this.say('BIND...')); this.at(t, 1.7, 'c', () => this.say('SET!', null, 'clack')); this.at(t, 2.3, 'd', () => this.say('💪 HEEEAAAVE!!', null, 'grunt'));
+    this.at(t, 0.3, 'a', () => this.say('CROUCH...')); this.at(t, 1.0, 'b', () => this.say('BIND...')); this.at(t, 1.7, 'c', () => this.say('SET!', null, 'clack')); this.at(t, 2.3, 'd', () => this.say('\uE010 HEEEAAAVE!!', null, 'grunt'));
     return { hand: { L: 'grip', R: 'grip' }, bob: (-0.35 * down + Math.abs(drive) * 0.02) * kH }; }
   // ---- NOAH: the protein shake: a massive shaker, shaken like mad, then necked
   tryline(t) {
@@ -940,7 +940,7 @@ export class EmotePlayer {
     const posts = this.prop('posts', () => { const g = new THREE.Group(), w = lam(0xffffff); for (const sx of [-1, 1]) { const p = new THREE.Mesh(new THREE.CylinderGeometry(0.05, 0.05, 4.2, 10), w); p.position.set(sx * 1.4, 2.1, 0); g.add(p); const pad = new THREE.Mesh(new THREE.CylinderGeometry(0.16, 0.16, 1.2, 12), lam(0xc8102e)); pad.position.set(sx * 1.4, 0.6, 0); g.add(pad); }
       const bar = new THREE.Mesh(new THREE.CylinderGeometry(0.045, 0.045, 2.8, 10), w); bar.rotation.z = Math.PI / 2; bar.position.y = 1.5; g.add(bar); const line = new THREE.Mesh(new THREE.PlaneGeometry(6, 0.08), new THREE.MeshBasicMaterial({ color: 0xffffff })); line.rotation.x = -Math.PI / 2; line.position.set(0, 0.012, 4.0); g.add(line); return g; });
     this.L(0, 0, -2.6, posts.position); posts.rotation.y = r.yaw; posts.scale.setScalar(kH);
-    this.at(t, 0.2, 'a', () => this.say('🏉 GIVE IT TO THE BIG MAN!')); this.at(t, 1.6, 'b', () => this.say('', null, 'thud')); this.at(t, 2.0, 'c', () => this.say('TRYYYYY!!', null, 'cheer')); this.at(t, 3.4, 'd', () => this.say('THAT\'S FIVE POINTS, RON. FIVE.', null, 'siu'));
+    this.at(t, 0.2, 'a', () => this.say('\uE08F GIVE IT TO THE BIG MAN!')); this.at(t, 1.6, 'b', () => this.say('', null, 'thud')); this.at(t, 2.0, 'c', () => this.say('TRYYYYY!!', null, 'cheer')); this.at(t, 3.4, 'd', () => this.say('THAT\'S FIVE POINTS, RON. FIVE.', null, 'siu'));
     return { hand: { L: t < 1.5 ? 'grip' : 'open', R: 'open' }, flip: Math.PI / 2 * ground, bob: (-0.78 * ground + (t < 1.5 ? Math.abs(Math.sin(t * 8)) * 0.03 : 0)) * kH, full: true };
   }
   // ---- ALFIE: the Chelsea project: signing contract after contract, the pile getting taller and taller
@@ -952,7 +952,7 @@ export class EmotePlayer {
     else { for (const [S, sx] of [['L', 1], ['R', -1]]) this.standArms(S, sx, mixv([0.25, -0.75, 0.45], [0.3, 0.35, 0.85], show), mixv([-0.3, -0.5, 0.8], [-0.1, 0.55, 0.8], show)); P.head.setFromAxisAngle(X, -0.1); }
     this.legsStand(0.12);
     const desk = this.prop('sdesk', () => { const g = new THREE.Group(); const top = new THREE.Mesh(new THREE.BoxGeometry(1.0, 0.04, 0.5), lam(0x034694)); top.position.y = 0.78; g.add(top); const front = new THREE.Mesh(new THREE.BoxGeometry(1.0, 0.74, 0.02), lam(0x022a5a)); front.position.set(0, 0.39, 0.24); g.add(front);
-      const lg = signMesh(0.3, 0.3, cvTex(128, 128, (c) => { c.fillStyle = '#034694'; c.beginPath(); c.arc(64, 64, 60, 0, 7); c.fill(); c.strokeStyle = '#d4af37'; c.lineWidth = 6; c.stroke(); cvTxt(c, '🦁', 64, 60, 60, '#fff'); cvTxt(c, 'CFC', 64, 108, 18, '#fff'); })); lg.position.set(0, 0.45, 0.252); g.add(lg);
+      const lg = signMesh(0.3, 0.3, cvTex(128, 128, (c) => { c.fillStyle = '#034694'; c.beginPath(); c.arc(64, 64, 60, 0, 7); c.fill(); c.strokeStyle = '#d4af37'; c.lineWidth = 6; c.stroke(); cvTxt(c, '\uE091', 64, 60, 60, '#fff'); cvTxt(c, 'CFC', 64, 108, 18, '#fff'); })); lg.position.set(0, 0.45, 0.252); g.add(lg);
       const paper = new THREE.Mesh(new THREE.PlaneGeometry(0.21, 0.28), new THREE.MeshBasicMaterial({ map: cvTex(150, 200, (c, w, h) => { c.fillStyle = '#fff'; c.fillRect(0, 0, w, h); cvTxt(c, 'CONTRACT', w / 2, 20, 16, '#034694'); c.fillStyle = '#999'; for (let y = 40; y < 170; y += 10) c.fillRect(14, y, w - 28, 2); c.strokeStyle = '#034694'; c.lineWidth = 3; c.beginPath(); c.moveTo(20, 186); c.bezierCurveTo(50, 160, 70, 200, 130, 180); c.stroke(); }) })); paper.rotation.x = -Math.PI / 2; paper.position.set(0, 0.805, 0); g.add(paper);
       const mic = new THREE.Mesh(new THREE.CylinderGeometry(0.012, 0.02, 0.12, 8), lam(0x111111)); mic.position.set(0.35, 0.86, 0); g.add(mic); return g; });
     this.L(0, 0, 0.55, desk.position); desk.rotation.y = r.yaw + Math.PI; desk.scale.setScalar(kH);
@@ -962,7 +962,7 @@ export class EmotePlayer {
     const a = r.grip('lArmL', new THREE.Vector3()), b = r.grip('lArmR', new THREE.Vector3()); shirt.visible = !sign; shirt.position.copy(a).add(b).multiplyScalar(0.5).add({ x: 0, y: -0.2, z: 0 }); shirt.rotation.set(0, r.yaw, 0); shirt.scale.setScalar(kH);
     for (let i = 0; i < 4; i++) { const f = this.prop('fl' + i, () => new THREE.Sprite(new THREE.SpriteMaterial({ map: cvTex(64, 64, (c) => { const gr = c.createRadialGradient(32, 32, 0, 32, 32, 32); gr.addColorStop(0, 'rgba(255,255,255,1)'); gr.addColorStop(1, 'rgba(255,255,255,0)'); c.fillStyle = gr; c.fillRect(0, 0, 64, 64); }), transparent: true, depthWrite: false })));
       const k = ((t * 1.3 + i * 0.31) % 1); f.visible = !sign && k < 0.12; f.position.copy(this.L(-1.2 + i * 0.8, 1.5 + (i % 2) * 0.3, 2.4)); f.scale.setScalar(0.5); }
-    this.at(t, 0.3, 'a', () => this.say('✍️ WHERE DO I SIGN?')); this.at(t, 1.6, 'b', () => this.say('', null, 'ting')); this.at(t, 2.0, 'c', () => this.say('🔵 HERE WE GO! 🔵', null, 'anthem'));
+    this.at(t, 0.3, 'a', () => this.say('\uE077 WHERE DO I SIGN?')); this.at(t, 1.6, 'b', () => this.say('', null, 'ting')); this.at(t, 2.0, 'c', () => this.say('\uE058 HERE WE GO! \uE058', null, 'anthem'));
     this.at(t, 3.3, 'd', () => this.say('EIGHT-YEAR CONTRACT. I\'M 47 WHEN IT ENDS.'));
     return { hand: { L: sign ? 'open' : 'grip', R: 'grip' } };
   }
@@ -1013,7 +1013,7 @@ export class EmotePlayer {
     // the 8 on his back, the captain's armband
     const num = this.prop('lfc8', () => signMesh(0.16, 0.2, cvTex(96, 120, (c, w, h) => { cvTxt(c, 'GERRARD', w / 2, 14, 15, '#fff'); cvTxt(c, '8', w / 2, 72, 84, '#fff'); })));
     const cd = ((r.parts.chest.def.half && r.parts.chest.def.half[2]) || 0.13) / kH; this.onChest(num, 0, 0.06, -(cd + 0.012), Math.PI);
-    const crest = this.prop('lfc', () => signMesh(0.06, 0.07, cvTex(80, 96, (c) => { cvTxt(c, '🐦', 40, 40, 50, '#f6eb61'); cvTxt(c, 'LFC', 40, 84, 20, '#f6eb61'); }))); this.onChest(crest, -0.06, 0.12, cd + 0.012, 0);
+    const crest = this.prop('lfc', () => signMesh(0.06, 0.07, cvTex(80, 96, (c) => { cvTxt(c, '\uE020', 40, 40, 50, '#f6eb61'); cvTxt(c, 'LFC', 40, 84, 20, '#f6eb61'); }))); this.onChest(crest, -0.06, 0.12, cd + 0.012, 0);
     const band = this.prop('armband', () => new THREE.Mesh(new THREE.CylinderGeometry(0.052, 0.052, 0.05, 14, 1, true), lam(0xffd400, { side: THREE.DoubleSide })));
     r.pos('uArmL', band.position); r.partQuat('uArmL', band.quaternion); band.scale.setScalar(kH);
     // the pass, the ball under his foot, Ba taking it on and away to the goal
@@ -1037,20 +1037,20 @@ export class EmotePlayer {
     const card = this.prop('slipcard', () => new THREE.Sprite(new THREE.SpriteMaterial({ map: cvTex(640, 200, (c, w, h) => { c.fillStyle = '#111'; c.fillRect(0, 0, w, h); c.strokeStyle = '#c8102e'; c.lineWidth = 10; c.strokeRect(5, 5, w - 10, h - 10); cvTxt(c, 'GERRARD HAS SLIPPED...', w / 2, 70, 50, '#fff'); cvTxt(c, '...DEMBA BA IS IN HERE!', w / 2, 140, 46, '#4fc3ff'); }) })));
     card.visible = t > 1.4; this.L(0, 2.35, 0.2, card.position); card.scale.set(1.3 * kH, 0.41 * kH, 1);
     this.at(t, 0.15, 'a', () => this.say('THIS DOES NOT SLIP. WE GO TO NORWICH, WE DO THE SAME.')); this.at(t, 0.95, 'b', () => this.say('WHOA—', null, 'boing')); this.at(t, 1.15, 'c', () => this.say('', null, 'thud'));
-    this.at(t, 1.5, 'd', () => this.say('🎙️ GERRARD HAS SLIPPED!', null, 'whistle')); this.at(t, 2.2, 'e', () => this.say('🎙️ ...AND DEMBA BA IS IN HERE!'));
-    this.at(t, 3.4, 'f', () => this.say('🎙️ ...AND HE SCORES. 0-1.', null, 'sadviolin'));
+    this.at(t, 1.5, 'd', () => this.say('\uE06C GERRARD HAS SLIPPED!', null, 'whistle')); this.at(t, 2.2, 'e', () => this.say('\uE06C ...AND DEMBA BA IS IN HERE!'));
+    this.at(t, 3.4, 'f', () => this.say('\uE06C ...AND HE SCORES. 0-1.', null, 'sadviolin'));
     return { hand: { L: 'open', R: 'open' }, bob: (-0.7 * sit) * kH, flip: -0.55 * sit, full: true };
   }
   // ---- RONNIE: the fridge raid: the fridge, the light, everything out of it and into him
   fridge(t) { const r = this.c.rag, P = r.pose, kH = this.kH, open = ramp(t, 0.4, 0.9), cyc = (t * 0.9) % 1, eat = t > 1.2 ? Math.sin(cyc * Math.PI) : 0, n = Math.floor(t * 0.9);
     this.standArms('R', -1, DRINK_U.map((v, i) => v * eat + [0.3, -0.9, 0.2][i] * (1 - eat)), DRINK_L.map((v, i) => v * eat + [0.2, -0.95, 0.2][i] * (1 - eat))); this.standArms('L', 1, [0.95, 0.15, 0.25], [0.95, 0.25, 0.2]); this.legsStand(0.14); P.chest.setFromAxisAngle(Z, 0.12 * (1 - eat)); P.head.setFromAxisAngle(Y, 0.7 * (1 - eat)).multiply(_q.setFromAxisAngle(X, 0.1 - eat * 0.2));
     const f = this.prop('fridge', () => { const g = new THREE.Group(), white = lam(0xf2f2f2); const b = new THREE.Mesh(new THREE.BoxGeometry(0.75, 1.8, 0.65), white); b.position.y = 0.9; g.add(b); const inn = new THREE.Mesh(new THREE.BoxGeometry(0.68, 1.7, 0.02), new THREE.MeshBasicMaterial({ color: 0xfff6d0 })); inn.position.set(0, 0.92, 0.325); g.add(inn);
-      ['🍔', '🍰', '🍕', '🌭', '🍗', '🧀'].forEach((e, i) => { const s = new THREE.Sprite(new THREE.SpriteMaterial({ map: cvTex(64, 64, (c) => { c.font = '50px serif'; c.textAlign = 'center'; c.textBaseline = 'middle'; c.fillText(e, 32, 36); }) })); s.scale.setScalar(0.18); s.position.set(-0.18 + (i % 3) * 0.18, 0.55 + Math.floor(i / 3) * 0.45, 0.35); s.name = 'f' + i; g.add(s); });
+      ['\uE000', '\uE037', '\uE033', '\uE034', '\uE035', '\uE041'].forEach((e, i) => { const s = new THREE.Sprite(new THREE.SpriteMaterial({ map: cvTex(64, 64, (c) => { c.font = '50px serif'; c.textAlign = 'center'; c.textBaseline = 'middle'; c.fillText(e, 32, 36); }) })); s.scale.setScalar(0.18); s.position.set(-0.18 + (i % 3) * 0.18, 0.55 + Math.floor(i / 3) * 0.45, 0.35); s.name = 'f' + i; g.add(s); });
       const piv = new THREE.Group(); piv.position.set(0.375, 0.9, 0.33); piv.name = 'door'; const d = new THREE.Mesh(new THREE.BoxGeometry(0.75, 1.8, 0.05), white); d.position.x = -0.375; piv.add(d); g.add(piv); return g; });
     this.L(0.95, 0, 0.05, f.position); f.rotation.y = r.yaw;      // (beside him, open towards whoever's watching, so you see him raid it)
     f.scale.setScalar(kH); f.getObjectByName('door').rotation.y = open * 1.8;
     for (let i = 0; i < 6; i++) f.getObjectByName('f' + i).visible = i >= n;
-    if (n !== this.lastBeat && t > 1.2) { this.lastBeat = n; this.say(['🌙 MIDNIGHT SNACK', 'AND THAT', 'AND THAT ONE', 'IS THERE MORE?'][n % 4], null, 'chomp'); }
+    if (n !== this.lastBeat && t > 1.2) { this.lastBeat = n; this.say(['\uE084 MIDNIGHT SNACK', 'AND THAT', 'AND THAT ONE', 'IS THERE MORE?'][n % 4], null, 'chomp'); }
     return { hand: { L: 'open', R: 'grip' } }; }
   // ---- RONNIE: the food coma: big stretch and yawn, a pat of the belly, flat out, snoring
   nap(t) { const r = this.c.rag, P = r.pose, kH = this.kH, yawn = ramp(t, 0.2, 0.7) * (1 - ramp(t, 1.4, 1.8)), down = ramp(t, 1.9, 2.5);
@@ -1058,7 +1058,7 @@ export class EmotePlayer {
     this.legsStand(0.12); P.head.setFromAxisAngle(X, -0.4 * yawn);
     for (let i = 0; i < 3; i++) { const z = this.prop('z' + i, () => new THREE.Sprite(new THREE.SpriteMaterial({ map: cvTex(64, 64, (c) => cvTxt(c, 'Z', 32, 34, 52, '#9fd8ff')), transparent: true, depthWrite: false })));
       const k = ((t * 0.5 + i / 3) % 1), hp = this.c.headPos(new THREE.Vector3()); z.visible = down > 0.8; z.position.copy(hp).add({ x: k * 0.3, y: 0.15 + k * 0.6, z: 0 }); z.scale.setScalar((0.1 + k * 0.15) * kH); z.material.opacity = 1 - k; }
-    this.at(t, 0.3, 'a', () => this.say('*YAAAWN*')); this.at(t, 1.6, 'b', () => this.say('FOOD COMA. NIGHT LADS.')); this.at(t, 2.8, 'c', () => this.say('💤 ZZZZZ...', null, 'snore'));
+    this.at(t, 0.3, 'a', () => this.say('*YAAAWN*')); this.at(t, 1.6, 'b', () => this.say('FOOD COMA. NIGHT LADS.')); this.at(t, 2.8, 'c', () => this.say('\uE09D ZZZZZ...', null, 'snore'));
     const lie = this.lieBack(down);
     return { hand: { L: 'open', R: 'open' }, bob: lie.bob, flip: lie.flip, full: true }; }
 
@@ -1081,7 +1081,7 @@ export class EmotePlayer {
     if (t < 1.1) ball.position.copy(from); else { ball.position.copy(from).lerp(to, k); ball.position.add(this.L(Math.sin(k * Math.PI) * 0.6, 0, Math.sin(k * Math.PI) * 0.6).sub(this.L(0, 0, 0))); ball.position.y += Math.sin(k * Math.PI) * 0.5; }
     ball.rotation.x += 0.3 * (t > 1.1 && k < 1 ? 1 : 0); ball.rotation.y += 0.25 * (t > 1.1 && k < 1 ? 1 : 0);
     const net = goal.getObjectByName('net'); net.scale.z = 1 + (k >= 1 ? Math.max(0, 0.35 - (t - 1.85) * 0.5) : 0);
-    this.at(t, 1.0, 'a', () => this.say('', null, 'thwack')); this.at(t, 1.85, 'b', () => this.say('⚽ TOP BINS!!', null, 'cheer')); this.at(t, 2.4, 'c', () => this.say('*KNEE SLIIIDE*', null, 'whoosh')); this.at(t, 3.6, 'd', () => this.say('PUSKÁS. CALL ME.'));
+    this.at(t, 1.0, 'a', () => this.say('', null, 'thwack')); this.at(t, 1.85, 'b', () => this.say('\uE08E TOP BINS!!', null, 'cheer')); this.at(t, 2.4, 'c', () => this.say('*KNEE SLIIIDE*', null, 'whoosh')); this.at(t, 3.6, 'd', () => this.say('PUSKÁS. CALL ME.'));
     return { hand: { L: 'open', R: 'open' }, bob: -slide * 0.42 * kH, spin: fa };
   }
   // ---- CONNOR: an Irish jig: arms dead straight down, feet flying
@@ -1091,7 +1091,7 @@ export class EmotePlayer {
     r.aim('uLegR', -0.08, -1, 0.5 * kick(b + Math.PI)); r.aim('lLegR', -0.06, -1, 0.5 * kick(b + Math.PI) - kick(b + Math.PI + 1) * 0.9);
     P.chest.setFromAxisAngle(X, -0.05); P.head.setFromAxisAngle(X, -0.1);
     const beat = Math.floor(b / Math.PI); if (beat !== this.lastBeat && t > 0.3) { this.lastBeat = beat; if (beat % 2) this.say('', null, 'thud'); }
-    this.at(t, 0.5, 'a', () => this.say('☘️ DIDDLY-AYE!')); this.at(t, 3.0, 'b', () => this.say('UP THE REDS!'));
+    this.at(t, 0.5, 'a', () => this.say('\uE089 DIDDLY-AYE!')); this.at(t, 3.0, 'b', () => this.say('UP THE REDS!'));
     return { hand: { L: 'fist', R: 'fist' }, bob: Math.abs(s2) * 0.05 * kH }; }
 
   // ---- LEWIS: SIUUU: a run, a jump with a half-turn in the air, landing legs wide, arms flung down and out
@@ -1139,7 +1139,7 @@ export class EmotePlayer {
       e.position.copy(head).add(_v.set(sx * (0.075 + 0.036 * (grow - 1) * Math.cos(out)), 0.004 + 0.012 * (grow - 1), -0.015 - 0.006 * (grow - 1)).multiplyScalar(this.kH).applyQuaternion(yq));
       e.quaternion.copy(yq).multiply(_q.setFromAxisAngle(Y, -sx * out)); e.scale.setScalar(sc);
     }
-    this.at(t, 1.2, 'a', () => this.say('🏆 UCL EARS 🏆', null, 'anthem'));
+    this.at(t, 1.2, 'a', () => this.say('\uE002 UCL EARS \uE002', null, 'anthem'));
     return { hand: { L: 'open', R: 'open' } };
   }
   // ---- CHLOE: her strange little victory dance
@@ -1217,7 +1217,7 @@ export class EmotePlayer {
     const bits = this.prop('bits', () => { const g = new THREE.Group(); for (let i = 0; i < 30; i++) { const m = new THREE.Mesh(i % 3 ? new THREE.SphereGeometry(0.018, 6, 4) : new THREE.OctahedronGeometry(0.022), lam(i % 3 ? 0xd81b2a : i % 2 ? 0xffd400 : 0xffffff, { emissive: 0x330000 })); m.userData.v = new THREE.Vector3(Math.sin(i * 2.4) * 1.8, 1.2 + (i % 5) * 0.5, Math.cos(i * 2.4) * 1.8); g.add(m); } g.visible = false; return g; });
     if (off) { if (!bits.visible) { bits.visible = true; bits.position.copy(knee); for (const m of bits.children) m.position.set(0, 0, 0); }
       for (const m of bits.children) { m.userData.v.y -= 9.8 / 60; m.position.addScaledVector(m.userData.v, 1 / 60); if (m.position.y + bits.position.y < 0.01) { m.position.y = 0.01 - bits.position.y; m.userData.v.set(0, 0, 0); m.scale.set(1.8, 0.2, 1.8); } } }
-    this.at(t, 0.65, 'w', () => this.say('UH OH...', null, 'boing')); this.at(t, 1.25, 'p', () => this.say('💥 BANG! 💥', null, 'pop')); this.at(t, 1.3, 'q', () => this.say('', null, 'smash'));
+    this.at(t, 0.65, 'w', () => this.say('UH OH...', null, 'boing')); this.at(t, 1.25, 'p', () => this.say('\uE064 BANG! \uE064', null, 'pop')); this.at(t, 1.3, 'q', () => this.say('', null, 'smash'));
     this.at(t, 1.8, 'r', () => this.say('...THAT\'S NOT MEANT TO DO THAT', null, 'boing')); this.at(t, 2.8, 's', () => this.say('ACL: GONE. LEG: ALSO GONE.', null, 'sadviolin'));
     const lie = this.lieBack(down);
     return { hand: { L: down > 0.5 ? 'grip' : 'open', R: down > 0.5 ? 'grip' : 'open' }, bob: (off && down < 0.1 ? Math.abs(Math.sin(t * 9)) * 0.06 * kH : 0) + lie.bob, flip: lie.flip, full: true };
@@ -1247,7 +1247,7 @@ export class EmotePlayer {
     { const b = r.parts.pelvis.body.position; coat.position.set(b.x, b.y, b.z); } r.partQuat('pelvis', coat.quaternion); coat.position.y += 0.08 * kH; coat.scale.set(kH, kH, kH * 0.8); coat.scale.y = kH;
     const nk = this.c.headPos(new THREE.Vector3()); r.partQuat('chest', coll.quaternion); coll.position.copy(nk).add(_v.set(0, -0.13 * kH, -0.01 * kH).applyQuaternion(coll.quaternion)); coll.scale.setScalar(kH);
     this.L(0, 0, 0.4, mic.position); mic.rotation.y = r.yaw + Math.PI; mic.scale.setScalar(kH);
-    const LY = ['🎤 TODAY IS GONNA BE THE DAY...', '...THAT THEY\'RE GONNA THROW IT BACK TO YOU 🎶', 'AND AFTER ALL... 🎶', 'YOU\'RE MY WONDERWAAALL 🎶'];
+    const LY = ['\uE06C TODAY IS GONNA BE THE DAY...', '...THAT THEY\'RE GONNA THROW IT BACK TO YOU \uE06E', 'AND AFTER ALL... \uE06E', 'YOU\'RE MY WONDERWAAALL \uE06E'];
     LY.forEach((l, i) => this.at(t, 0.4 + i * 1.15, 'l' + i, () => this.say(l)));
     return { hand: { L: 'grip', R: 'grip' }, bob: -0.03 * kH };
   }
@@ -1263,7 +1263,7 @@ export class EmotePlayer {
     r.aim('uLegR', -0.12 - Math.max(0, -step) * 0.15, -1, 0.15 * bounce); r.aim('lLegR', -0.08, -1, -0.15 * bounce);
     for (const [S, sx] of [['L', 1], ['R', -1]]) this.standArms(S, sx, [0.35, -0.75, 0.35], [-0.35 * step * sx - 0.05, 0.25, 0.9]);
     P.pelvis.setFromAxisAngle(Y, step * 0.25); P.chest.setFromAxisAngle(Z, step * 0.1); P.head.setFromAxisAngle(Z, -step * 0.18).multiply(_q.setFromAxisAngle(X, -0.1));
-    const LY = ['🎵 OOMPA LOOMPA', 'DOOMPETY DOO 🎵', 'I\'VE GOT ANOTHER', 'PUZZLE FOR YOU 🎵'];
+    const LY = ['\uE06E OOMPA LOOMPA', 'DOOMPETY DOO \uE06E', 'I\'VE GOT ANOTHER', 'PUZZLE FOR YOU \uE06E'];
     LY.forEach((l, i) => this.at(t, 0.5 + i * 0.95, 'o' + i, () => this.say(l, null, i % 2 ? 'boing' : 'pop')));
     return { hand: { L: 'fist', R: 'fist' }, bob: (-0.05 * bounce) * kH, spin: Math.sin(t * 1.8) * 0.5 };
   }
@@ -1318,7 +1318,7 @@ export class EmotePlayer {
     const ph = this.prop('phone', () => { const g = new THREE.Group(); g.add(new THREE.Mesh(new THREE.BoxGeometry(0.075, 0.15, 0.01), lam(0x111111))); const scr = new THREE.Mesh(new THREE.PlaneGeometry(0.066, 0.14), new THREE.MeshBasicMaterial({ color: 0xff3a6a })); scr.position.z = -0.006; scr.rotation.y = Math.PI; g.add(scr);
       const fl = new THREE.PointLight(0xffffff, 0, 3); fl.name = 'flash'; g.add(fl); return g; });
     this.inHand(ph, 'R', [0, 0.03, 0]); ph.lookAt(this.c.headPos(_v)); ph.getObjectByName('flash').intensity = (t > 2.0 && t < 2.15) || (t > 3.0 && t < 3.15) ? 8 : 0;
-    this.at(t, 0.5, 'a', () => this.say('🔴 LIVE')); this.at(t, 2.0, 'b', () => this.say('📸', null, 'shutter')); this.at(t, 3.0, 'c', () => this.say('📸 GONE VIRAL', null, 'shutter'));
+    this.at(t, 0.5, 'a', () => this.say('\uE056 LIVE')); this.at(t, 2.0, 'b', () => this.say('\uE06F', null, 'shutter')); this.at(t, 3.0, 'c', () => this.say('\uE06F GONE VIRAL', null, 'shutter'));
     return { hand: { L: 'open', R: 'grip' } };
   }
 
@@ -1343,7 +1343,7 @@ export class EmotePlayer {
     const ball = this.prop('rugby', () => { const g = new THREE.Group(); const m = new THREE.Mesh(new THREE.SphereGeometry(0.1, 20, 14), lam(0xf4f0e6)); m.scale.set(0.62, 0.62, 1); g.add(m); const st = new THREE.Mesh(new THREE.TorusGeometry(0.063, 0.006, 6, 20), lam(0x1f4fbf)); st.position.z = 0.05; g.add(st); const st2 = st.clone(); st2.position.z = -0.05; g.add(st2); return g; });
     if (t < 1.72) { this.L(0, 0.08, 0.55, ball.position); ball.rotation.set(-1.2, r.yaw, 0); ball.userData.v = null; }
     else { if (!ball.userData.v) ball.userData.v = this.L(0, 0, 1).sub(this.L(0, 0, 0)).multiplyScalar(6).add({ x: 0, y: 6, z: 0 }); const v = ball.userData.v; v.y -= 9.8 * 0.016; ball.position.addScaledVector(v, 0.016); ball.rotation.x += 0.35; }
-    this.at(t, 1.72, 'k', () => this.say('', null, 'thwack')); this.at(t, 2.6, 'c', () => this.say('🏉 OVER THE BAR! CONVERSION!', null, 'whistle'));
+    this.at(t, 1.72, 'k', () => this.say('', null, 'thwack')); this.at(t, 2.6, 'c', () => this.say('\uE08F OVER THE BAR! CONVERSION!', null, 'whistle'));
     return { hand: { L: 'open', R: 'open' }, bob: run ? Math.abs(Math.sin(t * 15)) * 0.03 * kH : 0 };
   }
 
@@ -1360,7 +1360,7 @@ export class EmotePlayer {
       d.normalize(); arm.position.copy(sh).addScaledVector(d, len / 2); arm.quaternion.setFromUnitVectors(Y, d); arm.scale.set(1, len / 0.33, 1); }
     for (let i = 0; i < 4; i++) { const h = this.prop('heart' + i, () => { const sp = new THREE.Sprite(new THREE.SpriteMaterial({ map: heartTex(), transparent: true, depthWrite: false })); return sp; });
       const k = ((t * 0.5 + i / 4) % 1); this.L(0.3 + Math.sin(t * 2 + i) * 0.08, 1.0 + k * 1.1, 0.1, h.position); h.scale.setScalar(0.16 * (1 - k * 0.5) * kH); h.material.opacity = Math.min(1, (1 - k) * 2); }
-    this.at(t, 0.6, 'a', () => this.say('💕 DATE NIGHT 💕')); this.at(t, 3.0, 'b', () => this.say('BEST DATE I\'VE HAD ALL YEAR'));
+    this.at(t, 0.6, 'a', () => this.say('\uE028 DATE NIGHT \uE028')); this.at(t, 3.0, 'b', () => this.say('BEST DATE I\'VE HAD ALL YEAR'));
     return { hand: { L: 'grip', R: 'open' } };
   }
   // ---- HARRY: touchdown: ball up, SPIKED into the floor, then a little dance
@@ -1375,7 +1375,7 @@ export class EmotePlayer {
     if (t < 1.25) { this.inHand(ball, 'R'); ball.userData.v = null; }
     else { if (!ball.userData.v) { ball.userData.v = new THREE.Vector3(Math.sin(r.yaw) * 0.6, -4, Math.cos(r.yaw) * 0.6); }
       const v = ball.userData.v; v.y -= 9.8 * 0.016; ball.position.addScaledVector(v, 0.016); ball.rotation.x += 0.3; ball.rotation.z += 0.17; if (ball.position.y < 0.06) { ball.position.y = 0.06; v.y = Math.abs(v.y) * 0.6; v.x += (Math.random() - 0.5) * 1.5; v.z += (Math.random() - 0.5) * 1.5; } }
-    this.at(t, 1.25, 's', () => this.say('🏈 TOUCHDOWN!', null, 'cheer'));
+    this.at(t, 1.25, 's', () => this.say('\uE08F TOUCHDOWN!', null, 'cheer'));
     return { hand: { L: 'open', R: t < 1.25 ? 'grip' : 'open' }, bob: dance * Math.abs(s) * 0.03 * this.kH };
   }
 
@@ -1402,7 +1402,7 @@ export class EmotePlayer {
     tbl.position.copy(home).addScaledVector(side, (0.5 - along) * 0.4 * kH * (bend > 0.5 ? 1 : 0));
     tbl.scale.y = kH * ramp(t, 0, 0.4) * Math.min(1.15, Math.max(0.55, 1 + ((face.y - 0.1 * kH) / (0.74 * kH) - 1) * bend));
     const line = tbl.getObjectByName('line'); const left = 1 - clamp01(along); line.scale.x = Math.max(0.001, left); line.position.x = 0.2 - 0.2 * left; line.visible = left > 0.01;
-    this.at(t, 0.3, 'a', () => this.say('JUST A BIT OF SUGAR, LADS')); this.at(t, 1.4, 'b', () => this.say('', null, 'psst')); this.at(t, 3.7, 'c', () => this.say('⚡ SUGAR RUSH ⚡', null, 'zap'));
+    this.at(t, 0.3, 'a', () => this.say('JUST A BIT OF SUGAR, LADS')); this.at(t, 1.4, 'b', () => this.say('', null, 'psst')); this.at(t, 3.7, 'c', () => this.say('\uE063 SUGAR RUSH \uE063', null, 'zap'));
     return { hand: { L: 'open', R: 'open' }, bob: -0.26 * bend * kH + Math.abs(Math.sin(t * 20)) * 0.03 * wild * kH };
   }
   // ---- CONNOR: scarf up over his head, You'll Never Walk Alone
@@ -1412,7 +1412,7 @@ export class EmotePlayer {
     this.legsStand(0.12); P.chest.setFromAxisAngle(Z, sw); P.head.setFromAxisAngle(X, -0.3 * up);
     const sc = this.prop('scarf', () => { const g = new THREE.Group(); const m = new THREE.Mesh(new THREE.BoxGeometry(1, 0.13, 0.01, 20, 1, 1), new THREE.MeshLambertMaterial({ map: labelTex('YOU\'LL NEVER WALK ALONE', '#c8102e', '#fff'), side: THREE.DoubleSide })); g.add(m); return g; });
     r.grip('lArmL', _v); r.grip('lArmR', _v2); sc.position.copy(_v).add(_v2).multiplyScalar(0.5); sc.rotation.set(0, r.yaw, 0); sc.scale.set(Math.max(0.2, _v.distanceTo(_v2)) * 1.1, this.kH, 1);
-    this.at(t, 0.8, 'a', () => this.say('🎶 WALK ON... WALK ON... 🎶')); this.at(t, 2.8, 'b', () => this.say('🎶 YOU\'LL NEVER WALK ALONE! 🎶', null, 'anthem'));
+    this.at(t, 0.8, 'a', () => this.say('\uE06E WALK ON... WALK ON... \uE06E')); this.at(t, 2.8, 'b', () => this.say('\uE06E YOU\'LL NEVER WALK ALONE! \uE06E', null, 'anthem'));
     return { hand: { L: 'grip', R: 'grip' } };
   }
   // ---- CONNOR: his round: a pint in each hand, cheers
@@ -1442,7 +1442,7 @@ export class EmotePlayer {
     P.head.setFromAxisAngle(X, -0.6 * drink - 0.2 * cheer);
     const can = this.prop('mango', () => { const g = new THREE.Group(); g.add(new THREE.Mesh(new THREE.CylinderGeometry(0.033, 0.033, 0.16, 14), lam(0xffffff))); const band = new THREE.Mesh(new THREE.CylinderGeometry(0.0335, 0.0335, 0.07, 14), lam(0xff7a1a)); g.add(band); return g; });
     this.inHand(can, 'R', [0, 0, 0], [Math.PI / 2, 0, 0]);
-    this.at(t, 1.0, 'a', () => this.say('', null, 'slurp')); this.at(t, 3.0, 'b', () => this.say('🥭 MANGO LOCO MODE! 🥭', null, 'fanfare'));
+    this.at(t, 1.0, 'a', () => this.say('', null, 'slurp')); this.at(t, 3.0, 'b', () => this.say('\uE043 MANGO LOCO MODE! \uE043', null, 'fanfare'));
     return { hand: { L: 'open', R: 'grip' } };
   }
 }
@@ -1615,7 +1615,7 @@ const walkKid = (k, ph) => { const s = Math.sin(ph); k.getObjectByName('leg-1').
 
 // little textures for props
 let _heart = null;
-function heartTex() { if (_heart) return _heart; const c = document.createElement('canvas'); c.width = c.height = 64; const g = c.getContext('2d'); g.font = '52px sans-serif'; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText('💖', 32, 36); _heart = new THREE.CanvasTexture(c); _heart.colorSpace = THREE.SRGBColorSpace; return _heart; }
+function heartTex() { if (_heart) return _heart; const c = document.createElement('canvas'); c.width = c.height = 64; const g = c.getContext('2d'); g.font = '52px sans-serif'; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText('\uE028', 32, 36); _heart = new THREE.CanvasTexture(c); _heart.colorSpace = THREE.SRGBColorSpace; return _heart; }
 function labelTex(txt, bg = '#ffffff', fg = '#1a3fa8') { const c = document.createElement('canvas'); c.width = 512; c.height = 64; const g = c.getContext('2d'); g.fillStyle = bg; g.fillRect(0, 0, 512, 64); g.fillStyle = fg; g.font = '900 40px Arial'; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText(txt, 256, 34, 500); const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; return t; }
 
 // ---- shared prop builders (emotes, batch 2) ----

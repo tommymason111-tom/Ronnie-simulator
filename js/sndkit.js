@@ -27,43 +27,43 @@ const PAT_AR = [[0, 1], [0.1, 1], [-0.1, 1.1], [0.2, 1], [0.35, 0.9], [0.2, 0.8]
 const PAT_SMG = [[0, 1], [0.15, 0.9], [-0.15, 0.9], [0.3, 0.7], [-0.3, 0.6], [0.4, 0.5], [-0.4, 0.5], [0.2, 0.4]];
 const PAT_LMG = [[0, 1.2], [0.1, 1], [0.2, 0.8], [0.3, 0.6], [0.15, 0.4], [-0.15, 0.4], [-0.3, 0.4], [-0.15, 0.3], [0.15, 0.3]];
 export const GUNS = [
-  { id: 'ketchup', type: 'PISTOL', name: 'KETCHUP BLASTER', icon: '🍅', kind: 'PISTOL', slot: 'S', cost: 0, kill: 300, col: '#e53935', tr: 0xff3030, splat: 0xc62828,
+  { id: 'ketchup', type: 'PISTOL', name: 'KETCHUP BLASTER', icon: '\uE03C', kind: 'PISTOL', slot: 'S', cost: 0, kill: 300, col: '#e53935', tr: 0xff3030, splat: 0xc62828,
     dmg: 26, pellets: 1, fall: [12, 36, 0.6], rate: 0.16, modes: ['semi'], mag: 12, reserve: 48, reload: 1.4, rtype: 'mag',
     spread: 0.014, ads: 0.0045, bloom: 0.012, bloomMax: 0.04, kick: 0.014, kickY: 0.006, range: 45, hs: 2.8, limb: 0.75, pen: 1, move: 1.08, adsMove: 0.8, zoom: 0.85, draw: 0.35, sfx: 'sd_pistol', line: 'Squirty. Reliable. Free. Gets everywhere.' },
-  { id: 'brown', type: 'SMG', name: 'BROWN SAUCE BURST', icon: '🟫', kind: 'MACHINE PISTOL', slot: 'P', cost: 400, kill: 300, col: '#8d4b26', tr: 0xb5652e, splat: 0x5a2a14,
+  { id: 'brown', type: 'SMG', name: 'BROWN SAUCE BURST', icon: '\uE059', kind: 'MACHINE PISTOL', slot: 'P', cost: 400, kill: 300, col: '#8d4b26', tr: 0xb5652e, splat: 0x5a2a14,
     dmg: 19, pellets: 1, fall: [10, 30, 0.55], rate: 0.065, burst: 3, burstGap: 0.3, modes: ['burst', 'semi'], mag: 18, reserve: 54, reload: 1.6, rtype: 'mag',
     spread: 0.02, ads: 0.008, bloom: 0.008, bloomMax: 0.05, kick: 0.011, kickY: 0.008, range: 38, hs: 2.4, limb: 0.75, pen: 0, move: 1.08, adsMove: 0.8, zoom: 0.85, draw: 0.35, sfx: 'sd_mpistol', line: 'Three squirts a pull. Goes on everything.' },
-  { id: 'mustard', type: 'PISTOL', name: 'MUSTARD MAGNUM', icon: '🌭', kind: 'REVOLVER', slot: 'S', cost: 700, kill: 300, col: '#ffc400', tr: 0xffd21a, splat: 0xe0a800,
+  { id: 'mustard', type: 'PISTOL', name: 'MUSTARD MAGNUM', icon: '\uE034', kind: 'REVOLVER', slot: 'S', cost: 700, kill: 300, col: '#ffc400', tr: 0xffd21a, splat: 0xe0a800,
     dmg: 52, pellets: 1, fall: [16, 48, 0.65], rate: 0.48, modes: ['semi'], mag: 6, reserve: 24, reload: 2.4, rtype: 'cyl',
     spread: 0.02, ads: 0.003, bloom: 0.05, bloomMax: 0.07, kick: 0.07, kickY: 0.012, range: 55, hs: 2.8, limb: 0.8, pen: 2, move: 1.07, adsMove: 0.75, zoom: 0.8, draw: 0.45, sfx: 'sd_magnum', line: 'English mustard. Clears your sinuses and the room.' },
-  { id: 'cheese', type: 'SMG', name: 'SQUIRTY CHEESE SMG', icon: '🧀', kind: 'SMG', slot: 'P', cost: 1200, kill: 600, col: '#ffc107', tr: 0xffd84a, splat: 0xffb300,
+  { id: 'cheese', type: 'SMG', name: 'SQUIRTY CHEESE SMG', icon: '\uE041', kind: 'SMG', slot: 'P', cost: 1200, kill: 600, col: '#ffc107', tr: 0xffd84a, splat: 0xffb300,
     dmg: 17, pellets: 1, fall: [8, 26, 0.55], rate: 0.068, modes: ['auto', 'semi'], mag: 30, reserve: 120, reload: 1.9, rtype: 'mag', pat: PAT_SMG,
     spread: 0.03, ads: 0.014, bloom: 0.005, bloomMax: 0.045, kick: 0.008, kickY: 0.006, range: 30, hs: 2.1, limb: 0.8, pen: 0, move: 1.04, adsMove: 0.85, zoom: 0.8, draw: 0.4, sfx: 'sd_smg', line: 'Processed cheese at 900 rounds a minute.' },
-  { id: 'beans', type: 'CLOSE RANGE', name: 'BAKED BEAN SHOTGUN', icon: '🫘', kind: 'SHOTGUN', slot: 'P', cost: 1100, kill: 600, col: '#ff7a1a', tr: 0xff8a2a, splat: 0xd9541e,
+  { id: 'beans', type: 'CLOSE RANGE', name: 'BAKED BEAN SHOTGUN', icon: '\uE03C', kind: 'SHOTGUN', slot: 'P', cost: 1100, kill: 600, col: '#ff7a1a', tr: 0xff8a2a, splat: 0xd9541e,
     dmg: 14, pellets: 9, fall: [4, 15, 0.25], rate: 0.85, cycle: 0.55, modes: ['pump'], mag: 6, reserve: 24, reload: 0.45, rtype: 'shell',
     spread: 0.085, ads: 0.065, bloom: 0, bloomMax: 0, kick: 0.06, kickY: 0.015, range: 18, hs: 1.6, limb: 0.8, pen: 0, move: 0.92, adsMove: 0.8, zoom: 0.85, draw: 0.5, sfx: 'sd_shotgun', line: 'Nine beans a pop, loaded one tin at a time.' },
-  { id: 'monstor', type: 'RIFLE', name: 'MONSTOR AR', icon: '🥫', kind: 'RIFLE', slot: 'P', cost: 2500, kill: 300, col: '#7cff3a', tr: 0x9cff6a, splat: 0x5fd12a,
+  { id: 'monstor', type: 'RIFLE', name: 'MONSTOR AR', icon: '\uE03F', kind: 'RIFLE', slot: 'P', cost: 2500, kill: 300, col: '#7cff3a', tr: 0x9cff6a, splat: 0x5fd12a,
     dmg: 26, pellets: 1, fall: [22, 60, 0.7], rate: 0.1, burst: 3, burstGap: 0.28, modes: ['auto', 'burst', 'semi'], mag: 30, reserve: 90, reload: 2.3, rtype: 'mag', pat: PAT_AR,
     spread: 0.024, ads: 0.0035, bloom: 0.006, bloomMax: 0.05, kick: 0.011, kickY: 0.008, range: 70, hs: 2.9, limb: 0.8, pen: 1, move: 0.96, adsMove: 0.7, zoom: 0.72, draw: 0.55, sfx: 'sd_rifle', line: 'Loaded with Mango Loco. Does everything well.' },
-  { id: 'baguette', type: 'RIFLE', name: 'BAGUETTE BATTLE RIFLE', icon: '🥖', kind: 'MARKSMAN', slot: 'P', cost: 2300, kill: 300, col: '#d9a35b', tr: 0xffe0a0, splat: 0xc8913a,
+  { id: 'baguette', type: 'RIFLE', name: 'BAGUETTE BATTLE RIFLE', icon: '\uE03B', kind: 'MARKSMAN', slot: 'P', cost: 2300, kill: 300, col: '#d9a35b', tr: 0xffe0a0, splat: 0xc8913a,
     dmg: 47, pellets: 1, fall: [30, 75, 0.75], rate: 0.27, modes: ['semi'], mag: 15, reserve: 45, reload: 2.6, rtype: 'mag',
     spread: 0.035, ads: 0.0015, bloom: 0.03, bloomMax: 0.06, kick: 0.035, kickY: 0.01, range: 85, hs: 2.7, limb: 0.85, pen: 2, move: 0.93, adsMove: 0.65, zoom: 0.55, draw: 0.6, sfx: 'sd_dmr', line: 'Stale, so it\'s rock hard. Gets through walls.' },
-  { id: 'sausage', type: 'SNIPER', name: 'SAUSAGE SNIPER', icon: '🌭', kind: 'SNIPER', slot: 'P', cost: 4000, kill: 150, col: '#b5651d', tr: 0xffe070, splat: 0x9a5a3a,
+  { id: 'sausage', type: 'SNIPER', name: 'SAUSAGE SNIPER', icon: '\uE034', kind: 'SNIPER', slot: 'P', cost: 4000, kill: 150, col: '#b5651d', tr: 0xffe070, splat: 0x9a5a3a,
     dmg: 105, pellets: 1, fall: [60, 130, 0.85], rate: 1.3, cycle: 1.0, modes: ['bolt'], mag: 5, reserve: 20, reload: 3.0, rtype: 'bolt',
     spread: 0.085, ads: 0.0006, bloom: 0, bloomMax: 0, kick: 0.09, kickY: 0.01, range: 130, hs: 2, limb: 0.8, pen: 2, move: 0.85, adsMove: 0.5, zoom: 0.28, scope: true, draw: 0.75, sfx: 'sd_sniper', line: 'One banger, one kill. Aim it and scope it in.' },
-  { id: 'gravy', type: 'HEAVY', name: 'GRAVY GATLING', icon: '🍗', kind: 'LMG', slot: 'P', cost: 4500, kill: 300, col: '#8d5a32', tr: 0xc88040, splat: 0x6d3b1f,
+  { id: 'gravy', type: 'HEAVY', name: 'GRAVY GATLING', icon: '\uE035', kind: 'LMG', slot: 'P', cost: 4500, kill: 300, col: '#8d5a32', tr: 0xc88040, splat: 0x6d3b1f,
     dmg: 19, pellets: 1, fall: [15, 40, 0.6], rate: 0.065, spin: 0.45, modes: ['auto'], mag: 100, reserve: 100, reload: 4.2, rtype: 'box', pat: PAT_LMG,
     spread: 0.045, ads: 0.022, bloom: 0.003, bloomMax: 0.04, kick: 0.006, kickY: 0.006, range: 45, hs: 1.9, limb: 0.8, pen: 2, move: 0.74, adsMove: 0.5, zoom: 0.8, draw: 0.9, sfx: 'sd_lmg', line: 'Sunday dinner at 900 rounds a minute. Heavy.' },
   // the three odd ones: a scotch egg launcher (it lobs them; they go off where they land, round corners no), a hot sauce
   // flamer (a short spray that keeps hurting), a chip fork crossbow (a slow chip on an arc that sticks in things)
-  { id: 'scotch', type: 'HEAVY', name: 'SCOTCH EGG LAUNCHER', icon: '🥚', kind: 'LAUNCHER', slot: 'P', cost: 3800, kill: 300, col: '#c87a2a', tr: 0xffb060, splat: 0x8a5a2e,
+  { id: 'scotch', type: 'HEAVY', name: 'SCOTCH EGG LAUNCHER', icon: '\uE042', kind: 'LAUNCHER', slot: 'P', cost: 3800, kill: 300, col: '#c87a2a', tr: 0xffb060, splat: 0x8a5a2e,
     dmg: 60, pellets: 1, fall: [60, 61, 1], rate: 0.85, modes: ['semi'], mag: 4, reserve: 8, reload: 3.0, rtype: 'cyl',
     proj: { speed: 20, grav: 9.8, splash: 3.8, sdmg: 95, size: 0.055 },
     spread: 0.03, ads: 0.01, bloom: 0, bloomMax: 0, kick: 0.07, kickY: 0.01, range: 60, hs: 1, limb: 1, pen: 0, move: 0.82, adsMove: 0.6, zoom: 0.8, draw: 0.8, sfx: 'sd_egg', line: 'Lobs a scotch egg. It goes off where it lands.' },
-  { id: 'flamer', type: 'CLOSE RANGE', name: 'HOT SAUCE FLAMER', icon: '🌶️', kind: 'FLAMER', slot: 'P', cost: 2800, kill: 300, col: '#e53935', tr: 0xff6a1a, splat: 0xb71c1c,
+  { id: 'flamer', type: 'CLOSE RANGE', name: 'HOT SAUCE FLAMER', icon: '\uE03D', kind: 'FLAMER', slot: 'P', cost: 2800, kill: 300, col: '#e53935', tr: 0xff6a1a, splat: 0xb71c1c,
     dmg: 8, pellets: 1, fall: [3, 9, 0.4], rate: 0.08, modes: ['auto'], mag: 60, reserve: 120, reload: 2.8, rtype: 'mag', flame: true,
     spread: 0.11, ads: 0.08, bloom: 0, bloomMax: 0, kick: 0.002, kickY: 0.002, range: 9, hs: 1.3, limb: 1, pen: 0, move: 0.85, adsMove: 0.7, zoom: 0.9, draw: 0.7, sfx: 'sd_flame', line: 'Extra extra hot. Very close range only.' },
-  { id: 'xbow', type: 'SNIPER', name: 'CHIP FORK CROSSBOW', icon: '🍟', kind: 'CROSSBOW', slot: 'P', cost: 3000, kill: 300, col: '#ffd54f', tr: 0xffe082, splat: 0xd4a017,
+  { id: 'xbow', type: 'SNIPER', name: 'CHIP FORK CROSSBOW', icon: '\uE014', kind: 'CROSSBOW', slot: 'P', cost: 3000, kill: 300, col: '#ffd54f', tr: 0xffe082, splat: 0xd4a017,
     dmg: 80, pellets: 1, fall: [80, 81, 1], rate: 1.0, modes: ['semi'], mag: 1, reserve: 14, reload: 1.3, rtype: 'shell',
     proj: { speed: 60, grav: 4, size: 0.02, bolt: true },
     spread: 0.04, ads: 0.0015, bloom: 0, bloomMax: 0, kick: 0.03, kickY: 0.005, range: 90, hs: 2.2, limb: 0.8, pen: 0, move: 0.9, adsMove: 0.6, zoom: 0.5, draw: 0.6, sfx: 'sd_xbow', line: 'Fires a chip on a fork. Silent, slow, deadly.' },
@@ -90,29 +90,29 @@ export function gunBars(g) {
 // ------------------------------------------------------------------ the pick-ups
 // heal: health back (food: eating heals), ar: armour, perk: a timed (t seconds) or whole-round (t: 0) boost
 export const PICKS = Object.assign(Object.create(null), {
-  ammo:    { name: 'AMMO BOX', icon: '📦', col: 0xffd400, hex: '#ffd400', line: 'Full reserve for both guns', respawn: 30 },
-  burger:  { name: 'BURGER', icon: '🍔', col: 0x39ff14, hex: '#39ff14', heal: 50, line: '+50 ❤ (eating heals)', respawn: 30 },
-  kebab:   { name: 'DONER KEBAB', icon: '🥙', col: 0x39ff14, hex: '#39ff14', heal: 100, line: '+100 ❤ (the big heal)', respawn: 45 },
-  armour:  { name: 'XXL STAB VEST', icon: '🦺', col: 0x4fc3ff, hex: '#4fc3ff', ar: 50, line: '+50 🛡 armour', respawn: 40 },
-  p_reload:{ name: 'FAST HANDS', icon: '⏱️', col: 0xff4fd8, hex: '#ff4fd8', perk: 'reload', t: 30, line: 'Reload twice as fast · 30s' },
-  p_speed: { name: 'MONSTOR RUSH', icon: '⚡', col: 0xff4fd8, hex: '#ff4fd8', perk: 'speed', t: 25, line: 'Run 30% faster · 25s' },
-  p_dmg:   { name: 'EXTRA HOT SAUCE', icon: '🌶️', col: 0xff4fd8, hex: '#ff4fd8', perk: 'dmg', t: 20, line: '1.5x damage · 20s' },
-  p_defuse:{ name: 'BOMB SQUAD PLIERS', icon: '🔧', col: 0xff4fd8, hex: '#ff4fd8', perk: 'defuse', t: 0, line: 'Plant and defuse twice as fast · this round' },
-  p_ammo:  { name: 'BOTTOMLESS BAG', icon: '🎒', col: 0xff4fd8, hex: '#ff4fd8', perk: 'ammo', t: 0, line: 'Double magazine and a refill · this round' },
+  ammo:    { name: 'AMMO BOX', icon: '\uE076', col: 0xffd400, hex: '#f0b440', line: 'Full reserve for both guns', respawn: 30 },
+  burger:  { name: 'BURGER', icon: '\uE000', col: 0x39ff14, hex: '#a8d08d', heal: 50, line: '+50 \uE028 (eating heals)', respawn: 30 },
+  kebab:   { name: 'DONER KEBAB', icon: '\uE03E', col: 0x39ff14, hex: '#a8d08d', heal: 100, line: '+100 \uE028 (the big heal)', respawn: 45 },
+  armour:  { name: 'XXL STAB VEST', icon: '\uE00D', col: 0x4fc3ff, hex: '#4fc3ff', ar: 50, line: '+50 \uE097 armour', respawn: 40 },
+  p_reload:{ name: 'FAST HANDS', icon: '\uE00B', col: 0xff4fd8, hex: '#ff4fd8', perk: 'reload', t: 30, line: 'Reload twice as fast · 30s' },
+  p_speed: { name: 'MONSTOR RUSH', icon: '\uE063', col: 0xff4fd8, hex: '#ff4fd8', perk: 'speed', t: 25, line: 'Run 30% faster · 25s' },
+  p_dmg:   { name: 'EXTRA HOT SAUCE', icon: '\uE03D', col: 0xff4fd8, hex: '#ff4fd8', perk: 'dmg', t: 20, line: '1.5x damage · 20s' },
+  p_defuse:{ name: 'BOMB SQUAD PLIERS', icon: '\uE01A', col: 0xff4fd8, hex: '#ff4fd8', perk: 'defuse', t: 0, line: 'Plant and defuse twice as fast · this round' },
+  p_ammo:  { name: 'BOTTOMLESS BAG', icon: '\uE098', col: 0xff4fd8, hex: '#ff4fd8', perk: 'ammo', t: 0, line: 'Double magazine and a refill · this round' },
 });
 export const PICK_KINDS = Object.keys(PICKS);
-export const PERKS = Object.assign(Object.create(null), { reload: ['⏱️', 'FAST HANDS'], speed: ['⚡', 'RUSH'], dmg: ['🌶️', 'HOT SAUCE'], defuse: ['🔧', 'PLIERS'], ammo: ['🎒', 'BOTTOMLESS'] });
+export const PERKS = Object.assign(Object.create(null), { reload: ['\uE00B', 'FAST HANDS'], speed: ['\uE063', 'RUSH'], dmg: ['\uE03D', 'HOT SAUCE'], defuse: ['\uE01A', 'PLIERS'], ammo: ['\uE098', 'BOTTOMLESS'] });
 // FOOD WEAPONS off (the default): nothing food anywhere in the mode. The pick-ups' and perks' names, the teams and
 // the words for the bomb, swapped by applyGunStyle (the keys sent over the network stay the same)
-const PICK_REAL = { burger: ['HEALTH KIT', '🩹', '+50 ❤'], kebab: ['TRAUMA KIT', '⛑️', '+100 ❤ (the big heal)'], p_speed: ['ADRENALINE', '⚡'], p_dmg: ['HOLLOW POINTS', '💢'], p_defuse: ['DEFUSE KIT', '🔧'], p_ammo: ['EXTENDED MAGS', '🎒'] };
-const PERK_REAL = { speed: ['⚡', 'ADRENALINE'], dmg: ['💢', 'HOLLOW POINTS'], defuse: ['🔧', 'DEFUSE KIT'], ammo: ['🎒', 'EXT. MAGS'] };
+const PICK_REAL = { burger: ['HEALTH KIT', '\uE096', '+50 \uE028'], kebab: ['TRAUMA KIT', '\uE00D', '+100 \uE028 (the big heal)'], p_speed: ['ADRENALINE', '\uE063'], p_dmg: ['HOLLOW POINTS', '\uE064'], p_defuse: ['DEFUSE KIT', '\uE01A'], p_ammo: ['EXTENDED MAGS', '\uE098'] };
+const PERK_REAL = { speed: ['\uE063', 'ADRENALINE'], dmg: ['\uE064', 'HOLLOW POINTS'], defuse: ['\uE01A', 'DEFUSE KIT'], ammo: ['\uE098', 'EXT. MAGS'] };
 export const TEAMS = { R: { col: '#ff5a3d', hex: 0xff5a3d }, B: { col: '#3da5ff', hex: 0x3da5ff } };
-const TEAM_NAMES = { food: { R: ['THE GREASY SPOONS', 'GREASY SPOONS', '🍳'], B: ['THE SALAD DODGERS', 'SALAD DODGERS', '🥗'] }, real: { R: ['RED TEAM', 'RED TEAM', '🟥'], B: ['BLUE TEAM', 'BLUE TEAM', '🟦'] } };
+const TEAM_NAMES = { food: { R: ['THE GREASY SPOONS', 'GREASY SPOONS', '\uE042'], B: ['THE SALAD DODGERS', 'SALAD DODGERS', '\uE00F'] }, real: { R: ['RED TEAM', 'RED TEAM', '\uE056'], B: ['BLUE TEAM', 'BLUE TEAM', '\uE058'] } };
 // the words: the bomb's name (THE BOMB), what it does to you, the multi-kill calls, the kill verbs
 export const SDW = {};
-const SDW_FOOD = { bomb: 'THE BOMB', boomBy: 'BLOWN UP', boomFx: '💥 BOOM!', multi: ['', '', '🍽️ DOUBLE HELPING!', '🍔 TRIPLE DECKER!', '🧀 QUAD CHEESE!', '🏆 ALL YOU CAN EAT!'],
+const SDW_FOOD = { bomb: 'THE BOMB', boomBy: 'BLOWN UP', boomFx: '\uE064 BOOM!', multi: ['', '', '\uE001 DOUBLE HELPING!', '\uE000 TRIPLE DECKER!', '\uE041 QUAD CHEESE!', '\uE002 ALL YOU CAN EAT!'],
   verb: { ketchup: 'SAUCED', brown: 'BROWN-SAUCED', mustard: 'MUSTARDED', beans: 'BEANED', sausage: 'SAUSAGED', cheese: 'CHEESED', monstor: 'CANNED', baguette: 'BAGUETTED', gravy: 'GRAVIED' } };
-const SDW_REAL = { bomb: 'THE BOMB', boomBy: 'BLOWN UP', boomFx: '💥 BOOM!', multi: ['', '', '🔥 DOUBLE KILL!', '💥 TRIPLE KILL!', '☠️ QUAD KILL!', '🏆 ACE!'], verb: { sausage: 'SNIPED', scotch: 'BLOWN UP', flamer: 'TORCHED', xbow: 'BOLTED' } };
+const SDW_REAL = { bomb: 'THE BOMB', boomBy: 'BLOWN UP', boomFx: '\uE064 BOOM!', multi: ['', '', '\uE062 DOUBLE KILL!', '\uE064 TRIPLE KILL!', '\uE065 QUAD KILL!', '\uE002 ACE!'], verb: { sausage: 'SNIPED', scotch: 'BLOWN UP', flamer: 'TORCHED', xbow: 'BOLTED' } };
 
 // ------------------------------------------------------------------ the maps
 // each map: where each team starts (att: the attackers, def: the defenders), the two bomb sites (x, z, radius) and how
@@ -521,8 +521,8 @@ export function laptopScreen() {
   const cv = document.createElement('canvas'); cv.width = 256; cv.height = 160; const g = cv.getContext('2d');
   g.fillStyle = '#04120a'; g.fillRect(0, 0, 256, 160); g.font = '700 13px monospace'; g.textBaseline = 'top';
   const L = ['> DEFUSE.EXE', '> BYPASS TIMER...', '> WIRE 1: OK', '> WIRE 2: OK', '> WIRE 3: ....'];
-  L.forEach((s, i) => { g.fillStyle = i === 4 ? '#ffd400' : '#39ff14'; g.fillText(s, 10, 10 + i * 20); });
-  g.strokeStyle = '#39ff14'; g.lineWidth = 2; g.strokeRect(10, 122, 236, 22); g.fillStyle = '#39ff14'; g.fillRect(14, 126, 150, 14);
+  L.forEach((s, i) => { g.fillStyle = i === 4 ? '#f0b440' : '#a8d08d'; g.fillText(s, 10, 10 + i * 20); });
+  g.strokeStyle = '#a8d08d'; g.lineWidth = 2; g.strokeRect(10, 122, 236, 22); g.fillStyle = '#a8d08d'; g.fillRect(14, 126, 150, 14);
   const t = new THREE.CanvasTexture(cv); t.colorSpace = THREE.SRGBColorSpace; t.userData.live = true; return t;
 }
 
@@ -532,7 +532,7 @@ export function siteTexture(letter) {
   g.beginPath(); g.arc(c, c, 236, 0, Math.PI * 2); g.fillStyle = 'rgba(220,24,24,0.22)'; g.fill(); g.lineWidth = 22; g.strokeStyle = '#e01b1b'; g.stroke();
   // the warning sign: a yellow triangle edged in black, the ! in it; the letter under it
   const tri = (s, col) => { g.beginPath(); g.moveTo(c, 188 - s); g.lineTo(c + 112 + s, 380 + s * 0.55); g.lineTo(c - 112 - s, 380 + s * 0.55); g.closePath(); g.fillStyle = col; g.fill(); };
-  g.lineJoin = 'round'; tri(18, '#111'); tri(0, '#ffd400');
+  g.lineJoin = 'round'; tri(18, '#111'); tri(0, '#f0b440');
   g.fillStyle = '#111'; g.textAlign = 'center'; g.textBaseline = 'middle'; g.font = '900 120px "Arial Black", Arial, sans-serif'; g.fillText('!', c, 312);
   g.font = '900 120px "Arial Black", Arial, sans-serif'; g.lineWidth = 12; g.strokeStyle = 'rgba(0,0,0,0.65)'; g.strokeText(letter, c, 112); g.fillStyle = '#fff'; g.fillText(letter, c, 112);
   const t = new THREE.CanvasTexture(cv); t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 4; return t;
@@ -585,7 +585,7 @@ function paintGunArt(g, id, x, y, w, h) {
   else if (id === 'mustard') { O('#ffc400', 70, 42, 64, 10); R('#d9a000', 20, 34, 30, 14, 6); O('#d32f2f', 12, 41, 6, 5); R('#d9a000', 70, 28, 110, 8, 3); R('#18191b', 40, 24, 6, 10, 2);
     R('#b0b4ba', 140, 28, 46, 34, 10); for (let i = 0; i < 3; i++) R('#8a8e94', 144 + i * 14, 30, 4, 30, 2); R('#ffc400', 180, 26, 26, 40, 6); R('#18191b', 200, 18, 10, 12, 3);
     Rt('#8a5a2e', 196, 60, 0.3, -14, 0, 32, 58, 10); for (let i = 0; i < 4; i++) Rt('#6a4020', 196, 60, 0.3, -14, 10 + i * 11, 32, 3, 1); g.strokeStyle = '#18191b'; g.lineWidth = 5; g.beginPath(); g.arc(176, 72, 12, 0, Math.PI); g.stroke(); }
-  else if (id === 'beans') { R('#18191b', 20, 36, 190, 10, 4); O('#ffd400', 26, 34, 4, 4); R('#ff7a1a', 70, 50, 110, 20, 6); R('#1e4ea8', 112, 50, 24, 20, 2); R('#c0c4c8', 68, 49, 5, 22, 2); R('#c0c4c8', 177, 49, 5, 22, 2);
+  else if (id === 'beans') { R('#18191b', 20, 36, 190, 10, 4); O('#f0b440', 26, 34, 4, 4); R('#ff7a1a', 70, 50, 110, 20, 6); R('#1e4ea8', 112, 50, 24, 20, 2); R('#c0c4c8', 68, 49, 5, 22, 2); R('#c0c4c8', 177, 49, 5, 22, 2);
     R('#8a5a2e', 92, 46, 56, 30, 6); for (let i = 0; i < 5; i++) R('#6a4020', 98 + i * 10, 48, 3, 26, 1); R('#34363a', 182, 32, 66, 34, 6);
     g.save(); g.translate(246, 40); g.rotate(0.12); R('#8a5a2e', 0, 0, 54, 32, 8); R('#18191b', 50, -2, 8, 38, 3); for (let i = 0; i < 3; i++) R('#ff7a1a', 10 + i * 12, 8, 8, 14, 3); g.restore(); g.save(); g.translate(222, 62); g.rotate(0.35); R('#8a5a2e', -8, 0, 18, 38, 6); g.restore();
     for (let i = 0; i < 5; i++) O('#d9541e', 14 - i * 3, 40 + Math.sin(i * 2) * 5, 5, 4); }

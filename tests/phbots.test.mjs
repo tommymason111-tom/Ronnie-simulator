@@ -1,7 +1,7 @@
 // PROP HUNT'S BOTS (js/phbots.js): a room of fewer than six gets the squad to make it six; six or more, none. With 1, 2,
 // 4 and 6 people (real games on upright phones (two with 2 people, the host alone otherwise: memory), the rest light
 // players from lib/bots.mjs, who count as people):
-//   - the deal: six (or everyone) in the round, the bots marked 🤖, each a different one of the squad, nobody's character
+//   - the deal: six (or everyone) in the round, the bots marked , each a different one of the squad, nobody's character
 //   - bot hiders get a prop, go and hide by one of the same things in the map, and lock in
 //   - bot seekers wait at the start for the hide, then go round on real paths and shoot (hits, finds or wrong guesses)
 //   - a bot hider that's shot runs for it (unlocked, off somewhere else); one that's found is out
@@ -32,7 +32,7 @@ export default async function () {
       await ev(H, () => RS.director.prophunt.doStart()); await sleep(2500);
       let s = await st(H); const bots = s.players.filter(q => q.bot), want = Math.max(0, 6 - N);
       C.ok(s.phase === 'hide' && s.players.length === Math.max(6, N) && bots.length === want, `${tag}: the deal should have ${Math.max(6, N)} with ${want} bots: ${JSON.stringify({ phase: s.phase, n: s.players.length, bots: bots.length })}`);
-      C.ok(bots.every(q => /🤖/.test(q.name)) && new Set(bots.map(q => q.char)).size === bots.length && !bots.some(q => s.players.some(o => !o.bot && o.char === q.char)),      /* (people may pick the same one: bots never do, nor anyone's) */ `${tag}: bots not marked, or two of the same character: ${s.players.map(q => q.name + '/' + q.char).join(', ')}`);
+      C.ok(bots.every(q => /\uE027/.test(q.name)) && new Set(bots.map(q => q.char)).size === bots.length && !bots.some(q => s.players.some(o => !o.bot && o.char === q.char)),      /* (people may pick the same one: bots never do, nor anyone's) */ `${tag}: bots not marked, or two of the same character: ${s.players.map(q => q.name + '/' + q.char).join(', ')}`);
       if (G) { const g = await st(G); C.ok(g.players.filter(q => q.bot).length === want, `${tag}: the guest's game doesn't have the bots: ${g.players.length}`); }
       if (!want) { for (const x of light) x.stop(); for (const p of pages) await p.context().close(); continue; }
       // the hide: bot hiders find somewhere by one of the same things and lock in; bot seekers stay put
@@ -69,7 +69,7 @@ export default async function () {
       await ev(H, () => { const ph = RS.director.prophunt; if (ph.phase === 'seek') ph.H.ends = performance.now() / 1000; }); await sleep(2000);
       await ev(H, () => { RS.director.prophunt.H.nextAt = performance.now() / 1000; }); await sleep(3000);
       for (const p of pages) { const r = await ev(p, () => { const ph = RS.director.prophunt; return { phase: ph.phase, ranked: ph.ranked().map(x => x.name) }; });
-        C.ok(r.phase === 'over' && r.ranked.filter(n => /🤖/.test(n)).length === want, `${tag} ${p.pname}: the game didn't end with the bots on the results: ${JSON.stringify(r)}`); }
+        C.ok(r.phase === 'over' && r.ranked.filter(n => /\uE027/.test(n)).length === want, `${tag} ${p.pname}: the game didn't end with the bots on the results: ${JSON.stringify(r)}`); }
       // two people: the host leaves mid-round, the guest carries on running the bots
       if (N === 2) {
         await ev(H, () => RS.director.prophunt.doStart()); await sleep(4000);

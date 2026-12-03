@@ -491,7 +491,7 @@ export class Ragdoll {
     }
     // Scans made with arms down have the arms fused to the torso/hips where they
     // touched. Cut triangles that bridge body parts which aren't joined (e.g.
-    // forearm↔hip), and joined parts away from their joint (upper arm↔side of
+    // forearmhip), and joined parts away from their joint (upper armside of
     // chest), so nothing stretches when the limbs move.
     if (geo.index) {
       const idx = geo.index.array, keep = [];

@@ -9,19 +9,19 @@ const EMBLEM = { imp: 'knife', ph: 'target', sd: 'bomb', boss: 'glove', rp: 'pin
 export function createReadyCheck({ net, start, modeName, inVR, portrait }) {
   let cur = null;      // { k, mode, ready: Set (host only), list (everyone) }
   const css = document.createElement('style'); css.textContent = `
-#rc-card { position: fixed; left: 50%; top: 50%; transform: translate(-50%, -50%); z-index: 47; width: min(380px, calc(100vw - 24px)); max-height: calc(100vh - 24px); max-height: calc(100dvh - 24px); overflow-y: auto; display: none; box-sizing: border-box; background: #101a5c; border: 4px solid #ffd400; border-radius: 22px; padding: 14px 14px 12px; color: #fff; text-align: center; box-shadow: 0 14px 40px rgba(0,0,0,0.7); animation: rcin .16s ease-out; }
+#rc-card { position: fixed; left: 50%; top: 50%; transform: translate(-50%, -50%); z-index: 47; width: min(380px, calc(100vw - 24px)); max-height: calc(100vh - 24px); max-height: calc(100dvh - 24px); overflow-y: auto; display: none; box-sizing: border-box; background: #101a5c; border: 4px solid #f0b440; border-radius: 22px; padding: 14px 14px 12px; color: #fff; text-align: center; box-shadow: 0 14px 40px rgba(0,0,0,0.7); animation: rcin .16s ease-out; }
 #rc-card.on { display: block; } @keyframes rcin { from { opacity: 0; transform: translate(-50%, -46%); } }
 #rc-card .rc-k { font: 900 11px Arial, sans-serif; letter-spacing: 1px; color: #c9d3ff; }
-#rc-card h3 { margin: 2px 0 2px; font: 900 22px "Arial Black", Arial, sans-serif; color: #ffd400; }
-#rc-card .rc-sum { margin: 0 0 8px; font: 800 13px Arial, sans-serif; color: #ffb37a; } #rc-card .rc-sum.all { color: #39ff14; }
+#rc-card h3 { margin: 2px 0 2px; font: 900 22px "Arial Black", Arial, sans-serif; color: #f0b440; }
+#rc-card .rc-sum { margin: 0 0 8px; font: 800 13px Arial, sans-serif; color: #ffb37a; } #rc-card .rc-sum.all { color: #a8d08d; }
 #rc-card .rc-list { display: flex; flex-direction: column; gap: 5px; text-align: left; margin-bottom: 10px; max-height: 40vh; overflow-y: auto; }
 #rc-card .rc-p { display: flex; align-items: center; gap: 8px; padding: 6px 9px; border-radius: 11px; background: rgba(255,255,255,0.07); font: 800 13px Arial, sans-serif; }
 #rc-card .rc-p img { width: 28px; height: 28px; border-radius: 50%; object-fit: cover; background: #222; }
 #rc-card .rc-p .st { margin-left: auto; font: 900 11px Arial, sans-serif; padding: 3px 8px; border-radius: 8px; }
-#rc-card .rc-p.ok .st { background: #39ff14; color: #111; } #rc-card .rc-p.no .st { background: #ff8a3d; color: #111; }
+#rc-card .rc-p.ok .st { background: #a8d08d; color: #111; } #rc-card .rc-p.no .st { background: #ff8a3d; color: #111; }
 #rc-card button { display: block; width: 100%; margin: 6px 0 0; font: 900 18px "Arial Black", Arial, sans-serif; padding: 12px; border-radius: 14px; border: 0; cursor: pointer; }
-#rc-card .rc-ready { background: #ffd400; color: #111; box-shadow: 0 4px 0 #8a6d00; } #rc-card .rc-ready.on { background: #39ff14; box-shadow: 0 4px 0 #1d8a0a; }
-#rc-card .rc-go { background: #39ff14; color: #111; box-shadow: 0 4px 0 #1d8a0a; } #rc-card .rc-go:disabled { background: #5a6080; color: #dfe4ff; box-shadow: 0 4px 0 #2a2f4a; cursor: default; }
+#rc-card .rc-ready { background: #f0b440; color: #111; box-shadow: 0 4px 0 #8a5a14; } #rc-card .rc-ready.on { background: #a8d08d; box-shadow: 0 4px 0 #5a7a44; }
+#rc-card .rc-go { background: #a8d08d; color: #111; box-shadow: 0 4px 0 #5a7a44; } #rc-card .rc-go:disabled { background: #5a6080; color: #dfe4ff; box-shadow: 0 4px 0 #2a2f4a; cursor: default; }
 #rc-card .rc-x { background: rgba(255,255,255,0.12); color: #fff; font-size: 14px; padding: 9px; border: 2px solid rgba(255,255,255,0.5); }
 body.paused #rc-card { display: none !important; }`;
   document.head.appendChild(css);

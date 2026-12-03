@@ -24,18 +24,18 @@ import { weatherSound, thunder } from './audio.js';
 // ---------------------------------------------------------------- the kinds of weather
 // cloud cover, how dark it gets, rain, snow, hail, wind, fog, lightning, heat (all 0..1); fine: drizzle-sized drops
 export const WEATHERS = {
-  clear: { ico: '☀️', name: 'SUNNY', cloud: 0.06, wind: 0.12 },
-  cloudy: { ico: '⛅', name: 'CLOUDY', cloud: 0.58, dark: 0.06, wind: 0.25 },
-  overcast: { ico: '☁️', name: 'OVERCAST', cloud: 0.97, dark: 0.24, wind: 0.2 },
-  drizzle: { ico: '🌦️', name: 'DRIZZLE', cloud: 0.94, dark: 0.28, rain: 0.3, fog: 0.3, wind: 0.15, fine: 1 },
-  rain: { ico: '🌧️', name: 'RAIN', cloud: 1, dark: 0.4, rain: 0.6, wind: 0.3, fog: 0.15 },
-  heavy: { ico: '🌊', name: 'DOWNPOUR', cloud: 1, dark: 0.55, rain: 1, wind: 0.45, fog: 0.32 },
-  storm: { ico: '⛈️', name: 'THUNDERSTORM', cloud: 1, dark: 0.72, rain: 0.9, wind: 0.8, fog: 0.25, bolt: 1 },
-  fog: { ico: '🌫️', name: 'FOG', cloud: 0.8, dark: 0.12, fog: 1, wind: 0.03 },
-  snow: { ico: '🌨️', name: 'SNOW', cloud: 0.95, dark: 0.18, snow: 0.85, wind: 0.22, fog: 0.3 },
-  hail: { ico: '🧊', name: 'HAIL', cloud: 1, dark: 0.5, hail: 1, wind: 0.45, fog: 0.12 },
-  windy: { ico: '💨', name: 'GALE', cloud: 0.45, dark: 0.05, wind: 1 },
-  heatwave: { ico: '🥵', name: 'HEATWAVE', cloud: 0, heat: 1, wind: 0.05 },
+  clear: { ico: '\uE085', name: 'SUNNY', cloud: 0.06, wind: 0.12 },
+  cloudy: { ico: '\uE085', name: 'CLOUDY', cloud: 0.58, dark: 0.06, wind: 0.25 },
+  overcast: { ico: '\uE086', name: 'OVERCAST', cloud: 0.97, dark: 0.24, wind: 0.2 },
+  drizzle: { ico: '\uE087', name: 'DRIZZLE', cloud: 0.94, dark: 0.28, rain: 0.3, fog: 0.3, wind: 0.15, fine: 1 },
+  rain: { ico: '\uE087', name: 'RAIN', cloud: 1, dark: 0.4, rain: 0.6, wind: 0.3, fog: 0.15 },
+  heavy: { ico: '\uE09F', name: 'DOWNPOUR', cloud: 1, dark: 0.55, rain: 1, wind: 0.45, fog: 0.32 },
+  storm: { ico: '\uE087', name: 'THUNDERSTORM', cloud: 1, dark: 0.72, rain: 0.9, wind: 0.8, fog: 0.25, bolt: 1 },
+  fog: { ico: '\uE086', name: 'FOG', cloud: 0.8, dark: 0.12, fog: 1, wind: 0.03 },
+  snow: { ico: '\uE087', name: 'SNOW', cloud: 0.95, dark: 0.18, snow: 0.85, wind: 0.22, fog: 0.3 },
+  hail: { ico: '\uE09C', name: 'HAIL', cloud: 1, dark: 0.5, hail: 1, wind: 0.45, fog: 0.12 },
+  windy: { ico: '\uE088', name: 'GALE', cloud: 0.45, dark: 0.05, wind: 1 },
+  heatwave: { ico: '\uE0A3', name: 'HEATWAVE', cloud: 0, heat: 1, wind: 0.05 },
 };
 const KEYS = ['cloud', 'dark', 'rain', 'snow', 'hail', 'wind', 'fog', 'bolt', 'heat', 'fine'];
 // what AUTO moves on to next (and how often): mostly fair, the odd shower, now and then something wild
@@ -43,7 +43,7 @@ const NEXT = { clear: ['clear', 'cloudy', 'cloudy', 'windy', 'heatwave'], cloudy
   drizzle: ['overcast', 'rain', 'cloudy'], rain: ['drizzle', 'heavy', 'overcast', 'hail'], heavy: ['rain', 'storm', 'rain'], storm: ['heavy', 'rain'], fog: ['overcast', 'cloudy', 'clear'],
   snow: ['overcast', 'snow', 'cloudy'], hail: ['rain', 'overcast'], windy: ['cloudy', 'clear', 'rain'], heatwave: ['clear', 'cloudy'] };
 // times you can pick (0 = midnight, 0.5 = midday); CYCLE runs a whole day in DAY_SECS (the night goes by quicker)
-export const TIMES = { cycle: ['🔄', 'DAY CYCLE'], dawn: ['🌅', 'SUNRISE', 0.243], morning: ['🌤️', 'MORNING', 0.36], noon: ['☀️', 'MIDDAY', 0.5], afternoon: ['🕓', 'AFTERNOON', 0.63], dusk: ['🌇', 'SUNSET', 0.757], night: ['🌙', 'NIGHT', 0.88], midnight: ['🌌', 'MIDNIGHT', 0.0] };
+export const TIMES = { cycle: ['\uE006', 'DAY CYCLE'], dawn: ['\uE085', 'SUNRISE', 0.243], morning: ['\uE085', 'MORNING', 0.36], noon: ['\uE085', 'MIDDAY', 0.5], afternoon: ['\uE00B', 'AFTERNOON', 0.63], dusk: ['\uE085', 'SUNSET', 0.757], night: ['\uE084', 'NIGHT', 0.88], midnight: ['\uE084', 'MIDNIGHT', 0.0] };
 const DAY_SECS = 1200;
 const OUTDOOR = new Set(['pub', 'garden', 'grid', 'shop']);       // places with real outdoors (and a real sky)
 // each place: where its sun sits at midday (the level's own sun), its outdoor haze, how much its own sky does sunsets,
@@ -748,10 +748,10 @@ export function setupWeather({ renderer, scene, room, camera, place }) {
     const btn = document.createElement('button'); btn.className = 'alt'; btn.id = 'pause-wx'; btn.textContent = 'WEATHER & TIME'; btn.dataset.ic = 'weather';
     const grid = box0.querySelector('.pgrid'); btn.classList.add('tile'); if (grid) grid.insertBefore(btn, document.getElementById('pause-settings')); else box0.appendChild(btn);      // (a tile in the pause menu's grid)
     const box = document.createElement('div'); box.className = 'box wxbox'; box.id = 'pause-wxbox';
-    box.innerHTML = `<h2>🌦️ WEATHER</h2><p class="wx-now" id="wx-now"></p><h4>THE WEATHER</h4><div class="wx-grid" id="wx-w"></div><h4>THE TIME</h4><div class="wx-grid" id="wx-t"></div><p class="wx-note" id="wx-note"></p><button class="resume" id="wx-back">⬅ BACK</button>`;
+    box.innerHTML = `<h2>\uE087 WEATHER</h2><p class="wx-now" id="wx-now"></p><h4>THE WEATHER</h4><div class="wx-grid" id="wx-w"></div><h4>THE TIME</h4><div class="wx-grid" id="wx-t"></div><p class="wx-note" id="wx-note"></p><button class="resume" id="wx-back">\uE005 BACK</button>`;
     pause.appendChild(box);
     const wb = box.querySelector('#wx-w'), tb = box.querySelector('#wx-t');
-    wb.innerHTML = [['auto', '🎲', 'AUTO'], ...Object.entries(WEATHERS).map(([k, v]) => [k, v.ico, v.name])].map(([k, i, n]) => `<button data-w="${k}"><b>${i}</b>${n}</button>`).join('');
+    wb.innerHTML = [['auto', '\uE080', 'AUTO'], ...Object.entries(WEATHERS).map(([k, v]) => [k, v.ico, v.name])].map(([k, i, n]) => `<button data-w="${k}"><b>${i}</b>${n}</button>`).join('');
     tb.innerHTML = Object.entries(TIMES).map(([k, v]) => `<button data-t="${k}"><b>${v[0]}</b>${v[1]}</button>`).join('');
     wb.addEventListener('click', (e) => { const b = e.target.closest('button[data-w]'); if (b && !b.disabled) setWeather(b.dataset.w); });
     tb.addEventListener('click', (e) => { const b = e.target.closest('button[data-t]'); if (b && !b.disabled) setTime(b.dataset.t); });
@@ -767,8 +767,8 @@ export function setupWeather({ renderer, scene, room, camera, place }) {
     if (!ui) return; const guest = !!(net && net.connected && !net.host);
     for (const b of ui.wb.children) { b.classList.toggle('cur', b.dataset.w === S.want); b.disabled = guest; }
     for (const b of ui.tb.children) { b.classList.toggle('cur', b.dataset.t === S.time); b.disabled = guest; }
-    const W = WEATHERS[S.type]; ui.now.textContent = `Now: ${W.ico} ${W.name}${S.want === 'auto' ? ' (auto)' : ''} · 🕐 ${clockText()}${S.time === 'cycle' ? ' (day cycle)' : ''}`;
-    ui.note.textContent = guest ? '🔒 The host picks the weather and the time' : (outdoor ? '' : 'You\'re indoors here: see it out of the windows (and hear it)');
+    const W = WEATHERS[S.type]; ui.now.textContent = `Now: ${W.ico} ${W.name}${S.want === 'auto' ? ' (auto)' : ''} · \uE00B ${clockText()}${S.time === 'cycle' ? ' (day cycle)' : ''}`;
+    ui.note.textContent = guest ? '\uE05D The host picks the weather and the time' : (outdoor ? '' : 'You\'re indoors here: see it out of the windows (and hear it)');
   }
   buildUI();
 

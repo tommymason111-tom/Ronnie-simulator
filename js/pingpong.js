@@ -138,7 +138,7 @@ export class PingPong {
     let msg = (to === 'P' ? 'POINT RONNIE' : 'POINT LEWY') + (why ? ' — ' + why : '');
     if (win) { this.games[to]++; msg = to === 'P' ? 'GAME RONNIE! ' + s.P + '–' + s.A : 'GAME LEWY. ' + s.A + '–' + s.P; sfx(to === 'P' ? 'fanfare' : 'sadviolin', this.c, 0.8); }
     else sfx(to === 'P' ? 'point' : 'point_lose', this.c, 0.6);
-    this.say(msg, to === 'P' ? '#7cff6a' : '#ff8a8a', win ? 0.13 : 0.08);
+    this.say(msg, to === 'P' ? '#a8d08d' : '#ff8a8a', win ? 0.13 : 0.08);
     // serve changes every 2 points (every point from 10-10)
     this.serves++;
     const deuce = s.P >= 10 && s.A >= 10;
@@ -168,7 +168,7 @@ export class PingPong {
     if (!this.bouncedOther) { this.point(this.hitter, 'VOLLEY'); return false; }
     this.hitter = who; this.bouncedOther = false; this.serving = false; this.lastHitT = this.t; this.rally++;
     sfx('paddle', b.p, 0.6);
-    if (this.rally === 8) this.say('WHAT A RALLY', '#ffd400');
+    if (this.rally === 8) this.say('WHAT A RALLY', '#f0b440');
     return true;
   }
 
@@ -253,7 +253,7 @@ export class PingPong {
     b.p.copy(cen).addScaledVector(nn, R + 0.008);
     b.live = true; b.held = false;
     const sp = bp.v.length(); bat_pulse(this.bat);
-    if (sp > 6) this.say(sp > 9 ? 'SMASH!' : 'NICE', '#ffd400', 0.06);
+    if (sp > 6) this.say(sp > 9 ? 'SMASH!' : 'NICE', '#f0b440', 0.06);
   }
   // phone/PC: aim where the screen's middle points (on Lewy's half), Ronnie does the rest
   flatHit(serve) {
@@ -268,7 +268,7 @@ export class PingPong {
     const smash = this.wantSmash; this.wantSmash = false;
     const shot = this.solveShot(b.p, target, 'A', serve ? 6 : smash ? 11 : 7.5, smash ? 140 : 80);
     b.v.copy(shot.v); b.w.copy(shot.w); b.live = true; b.held = false;
-    if (smash) this.say('SMASH!', '#ffd400', 0.06);
+    if (smash) this.say('SMASH!', '#f0b440', 0.06);
     if (this.bat && this.bat.heldBy && this.bat.heldBy.pulse) this.bat.heldBy.pulse(0.8, 60);
   }
   smash() { this.wantSmash = true; }
@@ -325,9 +325,9 @@ export class PingPong {
     g.fillStyle = '#fff'; g.textAlign = 'center'; g.textBaseline = 'middle';
     g.font = '900 34px Arial, sans-serif'; g.fillText('RONNIE', w * 0.27, 46); g.fillText('LEWY', w * 0.73, 46);
     g.font = '900 120px Arial, sans-serif'; g.fillText(String(s.P), w * 0.27, 140); g.fillText(String(s.A), w * 0.73, 140);
-    g.fillStyle = '#ffd400'; g.beginPath(); g.arc(this.server === 'P' ? w * 0.09 : w * 0.91, 140, 12, 0, 7); g.fill();
+    g.fillStyle = '#f0b440'; g.beginPath(); g.arc(this.server === 'P' ? w * 0.09 : w * 0.91, 140, 12, 0, 7); g.fill();
     g.fillStyle = '#9fc4ff'; g.font = '700 26px Arial, sans-serif'; g.fillText(`GAMES  ${this.games.P} – ${this.games.A}`, w / 2, 222);
-    g.font = '700 18px Arial, sans-serif'; g.fillText('first to 11 · two serves each · ● = serving', w / 2, 252);
+    g.font = '700 18px Arial, sans-serif'; g.fillText('first to 11 · two serves each · \uE055 = serving', w / 2, 252);
     tex.needsUpdate = true;
   }
 }

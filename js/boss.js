@@ -39,7 +39,7 @@ const FIGHT_T = 420;           // seven minutes: still standing after that and t
 // ---------------------------------------------------------------- the bosses
 // moves: what each attack is called for this boss (the card / warning), sfx for it, and their lines
 export const BOSSES = {
-  noah: { name: 'NOAH', title: 'THE PROP FORWARD', icon: '🏉', color: '#C62828', S: 2.25, proj: 'orange', projName: 'HALF-TIME ORANGES',
+  noah: { name: 'NOAH', title: 'THE PROP FORWARD', icon: '\uE08F', color: '#C62828', S: 2.25, proj: 'orange', projName: 'HALF-TIME ORANGES',
     moves: { slam: 'SCRUM STAMP', wave: 'THE RUCK', throw: 'HALF-TIME ORANGES', charge: 'THE TACKLE', summon: 'THE FRONT ROW' },
     tag: 'Eighty minutes. No subs. No snacks.',
     say: {
@@ -51,7 +51,7 @@ export const BOSSES = {
       win: ['Full time! Noah wins! Ronnie\'s on the bench. Eating it.'], lose: ['I bounced. I BOUNCED. Like a bouncy castle full of gravy.'],
       hitYou: ['TRY! Ronnie is the ball!', 'Got him! Food\'s down!'],
     } },
-  lewis: { name: 'LEWIS', title: 'BRO-NALDO', icon: '⚽', color: '#E8303A', S: 2.1, proj: 'shake', projName: 'PROTEIN SHAKES',
+  lewis: { name: 'LEWIS', title: 'BRO-NALDO', icon: '\uE08E', color: '#E8303A', S: 2.1, proj: 'shake', projName: 'PROTEIN SHAKES',
     moves: { slam: 'THE SIUUU', wave: 'LEG DAY', throw: 'PROTEIN SHAKES', charge: 'THE RONALDO RUN', summon: 'THE GYM LADS' },
     tag: 'Leg day, bro. EVERY day is leg day.',
     say: {
@@ -63,7 +63,7 @@ export const BOSSES = {
       win: ['Gains, bro. Gains. You\'re on the protein shakes now.'], lose: ['Bro... you\'re bulking. Not like that, bro...'],
       hitYou: ['SIUUU!', 'Bro! Get UP, bro!'],
     } },
-  chloe: { name: 'CHLOE', title: 'THE DIET', icon: '🥗', color: '#B57BFF', S: 2.35, proj: 'broccoli', projName: 'BROCCOLI BOMBS',
+  chloe: { name: 'CHLOE', title: 'THE DIET', icon: '\uE00F', color: '#B57BFF', S: 2.35, proj: 'broccoli', projName: 'BROCCOLI BOMBS',
     moves: { slam: 'THE SALAD SPINNER', wave: 'FIVE A DAY', throw: 'BROCCOLI BOMBS', charge: 'THE INTERVENTION', summon: 'THE SUPPORT GROUP' },
     tag: 'It\'s for your own good, babe.',
     say: {
@@ -75,7 +75,7 @@ export const BOSSES = {
       win: ['I\'ve ordered you a salad. A BIG one. For your size.'], lose: ['Fine. FINE. Eat it. I\'ll just watch. Like a nature documentary.'],
       hitYou: ['SALAD! In your FACE!', 'Healthy option, babe!'],
     } },
-  tommy: { name: 'TOMMY', title: 'THE OLDER TWIN', icon: '🟤', color: '#C9A227', S: 2.4, proj: 'broccoli', projName: 'BROCCOLI BARRAGE',
+  tommy: { name: 'TOMMY', title: 'THE OLDER TWIN', icon: '\uE059', color: '#C9A227', S: 2.4, proj: 'broccoli', projName: 'BROCCOLI BARRAGE',
     moves: { slam: 'THE BIG BROTHER STOMP', wave: 'THE ABS OF STEEL', throw: 'BROCCOLI BARRAGE', charge: 'THE SIBLING RIVALRY', summon: 'THE LADS' },
     tag: 'A whole day older. A whole day wiser.',
     say: {
@@ -175,12 +175,12 @@ const CSS = `
 body.flat #boss-hud.on { display: block; } body.gameover #boss-hud, body.boss-cine #boss-hud { display: none !important; }
 body.boss-cine #touch, body.boss-cine #mp-chip, body.boss-cine #chat-log, body.boss-cine #vc-list, body.boss-cine #warm-bar { visibility: hidden !important; }
 #boss-hud .bh-say { margin: 6px auto 0; width: fit-content; max-width: 100%; text-align: center; font: italic 700 14px Arial, sans-serif; padding: 4px 12px; border-radius: 10px; background: rgba(0,0,0,0.62); display: none; }
-#boss-hud .bh-say.on { display: block; } #boss-hud .bh-say b { font: 900 13px "Arial Black", Arial, sans-serif; color: var(--bc, #ffd400); font-style: normal; margin-right: 6px; }
+#boss-hud .bh-say.on { display: block; } #boss-hud .bh-say b { font: 900 13px "Arial Black", Arial, sans-serif; color: var(--bc, #f0b440); font-style: normal; margin-right: 6px; }
 #boss-hud .bh-top { display: flex; align-items: flex-end; gap: 8px; margin-bottom: 3px; }
-#boss-hud .bh-face { width: 40px; height: 40px; border-radius: 50%; border: 3px solid var(--bc, #ffd400); object-fit: cover; background: #222; flex: none; box-shadow: 0 2px 0 #000; }
+#boss-hud .bh-face { width: 40px; height: 40px; border-radius: 50%; border: 3px solid var(--bc, #f0b440); object-fit: cover; background: #222; flex: none; box-shadow: 0 2px 0 #000; }
 #boss-hud .bh-name { font-size: 22px; line-height: 1; letter-spacing: 1px; color: #fff; white-space: nowrap; }
-#boss-hud .bh-title { font-size: 11px; color: var(--bc, #ffd400); letter-spacing: 1px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-#boss-hud .bh-ph { margin-left: auto; font-size: 12px; padding: 3px 8px; border-radius: 8px; background: rgba(0,0,0,0.6); border: 2px solid var(--bc, #ffd400); white-space: nowrap; flex: none; }
+#boss-hud .bh-title { font-size: 11px; color: var(--bc, #f0b440); letter-spacing: 1px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+#boss-hud .bh-ph { margin-left: auto; font-size: 12px; padding: 3px 8px; border-radius: 8px; background: rgba(0,0,0,0.6); border: 2px solid var(--bc, #f0b440); white-space: nowrap; flex: none; }
 #boss-hud .bh-bar { position: relative; height: 22px; border-radius: 11px; background: rgba(10,10,20,0.78); border: 3px solid #111; box-shadow: 0 0 0 2px rgba(255,255,255,0.55), 0 3px 0 rgba(0,0,0,0.4); overflow: hidden; }
 #boss-hud .bh-bar i { position: absolute; left: 0; top: 0; bottom: 0; border-radius: 8px; }
 #boss-hud .bh-trail { background: #fff3b0; transition: width .5s ease-out .25s; }
@@ -195,7 +195,7 @@ body.boss-cine #touch, body.boss-cine #mp-chip, body.boss-cine #chat-log, body.b
 #boss-hud .bh-me { display: flex; justify-content: center; gap: 10px; margin-top: 5px; font-size: 13px; }
 #boss-hud .bh-me .bh-st { display: inline-flex; flex-direction: column; align-items: center; background: rgba(0,0,0,0.6); padding: 2px 9px 3px; border-radius: 9px; white-space: nowrap; line-height: 1.1; }
 #boss-hud .bh-me .bh-st small { font: 900 9.5px Arial, sans-serif; letter-spacing: 1px; color: #c9d3ff; text-shadow: none; }      /* (a little label over each: whose health, whose power) */
-#boss-hud .bh-warn { margin: 6px auto 0; width: fit-content; max-width: 100%; text-align: center; font-size: 14px; padding: 5px 12px; border-radius: 11px; background: rgba(200,0,0,0.88); border: 2px solid #ffd400; display: none; animation: bhwarn .35s infinite alternate; }
+#boss-hud .bh-warn { margin: 6px auto 0; width: fit-content; max-width: 100%; text-align: center; font-size: 14px; padding: 5px 12px; border-radius: 11px; background: rgba(200,0,0,0.88); border: 2px solid #f0b440; display: none; animation: bhwarn .35s infinite alternate; }
 #boss-hud .bh-warn.on { display: block; } #boss-hud .bh-warn.good { background: rgba(0,140,40,0.9); } @keyframes bhwarn { to { transform: scale(1.06); } }
 @media (max-aspect-ratio: 1/1) { #boss-hud { width: calc(100vw - 20px); min-width: 0; } #boss-hud .bh-name { font-size: 19px; } #boss-hud .bh-face { width: 34px; height: 34px; } }
 /* a phone (either way up): the card is one row and the bar; nothing says the same thing twice */
@@ -218,31 +218,31 @@ body.compact-ui.ui-boss #chat-log > :nth-last-child(n+3) { display: none; }
 #boss-over.on { display: flex; } #boss-over .bo-bg { position: absolute; inset: 0; background: radial-gradient(circle, rgba(0,0,0,0.25), rgba(0,0,0,0.75)); animation: bofade .5s both; }
 #boss-over.win .bo-bg { background: radial-gradient(circle, rgba(255,214,0,0.35), rgba(60,20,0,0.8)); } #boss-over.lose .bo-bg { background: radial-gradient(circle, rgba(120,0,0,0.35), rgba(20,0,0,0.85)); }
 #boss-over .bo-box { position: relative; padding: 0 16px; max-width: 94vw; animation: bopop .6s cubic-bezier(.2,1.6,.4,1) both .15s; }
-#boss-over .bo-face { width: min(26vw, 120px); height: min(26vw, 120px); border-radius: 50%; border: 6px solid #ffd400; object-fit: cover; box-shadow: 0 6px 0 #000; }
+#boss-over .bo-face { width: min(26vw, 120px); height: min(26vw, 120px); border-radius: 50%; border: 6px solid #f0b440; object-fit: cover; box-shadow: 0 6px 0 #000; }
 #boss-over.lose .bo-face { border-color: #ff3b3b; transform: rotate(-8deg); } #boss-over.win .bo-face { filter: grayscale(0.6); transform: rotate(14deg); }
-#boss-over h1 { margin: 10px 0 2px; font-size: clamp(34px, 10vw, 84px); line-height: 0.95; -webkit-text-stroke: 3px #111; color: #ffd400; text-shadow: 0 6px 0 #111; letter-spacing: 1px; }
+#boss-over h1 { margin: 10px 0 2px; font-size: clamp(34px, 10vw, 84px); line-height: 0.95; -webkit-text-stroke: 3px #111; color: #f0b440; text-shadow: 0 6px 0 #111; letter-spacing: 1px; }
 #boss-over.lose h1 { color: #ff4d4d; } #boss-over h2 { margin: 4px 0; font-size: clamp(15px, 4.2vw, 26px); text-shadow: 0 3px 0 #000; }
 #boss-over p { margin: 8px auto 0; max-width: 560px; font: italic 700 clamp(13px, 3.6vw, 18px) Arial, sans-serif; text-shadow: 0 2px 0 #000; }
 @keyframes bofade { from { opacity: 0; } } @keyframes bopop { from { opacity: 0; transform: scale(0.3) rotate(-10deg); } }
 #boss-over .bo-lines { position: absolute; left: 50%; top: 45%; width: 240vmax; height: 240vmax; margin: -120vmax; background: repeating-conic-gradient(rgba(255,255,255,0.09) 0 2deg, transparent 2deg 9deg); animation: bospin 14s linear infinite, bofade .5s both; pointer-events: none; }
 #boss-over.lose .bo-lines { background: repeating-conic-gradient(rgba(255,60,60,0.08) 0 2deg, transparent 2deg 9deg); } @keyframes bospin { to { transform: rotate(360deg); } }
-#boss-over .bo-k { display: inline-block; margin-bottom: 6px; padding: 2px 18px; font-size: clamp(20px, 6vw, 40px); letter-spacing: 4px; color: #111; background: #ffd400; transform: skewX(-12deg); box-shadow: 5px 5px 0 #111; }
+#boss-over .bo-k { display: inline-block; margin-bottom: 6px; padding: 2px 18px; font-size: clamp(20px, 6vw, 40px); letter-spacing: 4px; color: #111; background: #f0b440; transform: skewX(-12deg); box-shadow: 5px 5px 0 #111; }
 #boss-over.lose .bo-k { background: #ff4d4d; color: #fff; }
 #boss-over h1 { display: inline-block; padding: 2px 22px 8px; background: linear-gradient(180deg, rgba(0,0,0,0.6), rgba(0,0,0,0.25)); transform: skewX(-8deg); }
-#boss-over h2 { color: #ffd400; } #boss-over.lose h2 { color: #ffb3a8; }
+#boss-over h2 { color: #f0b440; } #boss-over.lose h2 { color: #ffb3a8; }
 #boss-over .bo-st { display: flex; justify-content: center; gap: 8px; margin: 10px auto 0; flex-wrap: wrap; animation: bopop .5s cubic-bezier(.2,1.6,.4,1) both .45s; }
-#boss-over .bo-st span { display: flex; flex-direction: column; align-items: center; min-width: 76px; padding: 4px 12px 6px; background: rgba(0,0,0,0.7); border-bottom: 4px solid #ffd400; transform: skewX(-10deg); font-size: clamp(16px, 4.6vw, 24px); }
-#boss-over .bo-st small { font: 900 10px Arial, sans-serif; letter-spacing: 2px; color: #ffd400; } #boss-over.lose .bo-st span { border-color: #ff4d4d; }
+#boss-over .bo-st span { display: flex; flex-direction: column; align-items: center; min-width: 76px; padding: 4px 12px 6px; background: rgba(0,0,0,0.7); border-bottom: 4px solid #f0b440; transform: skewX(-10deg); font-size: clamp(16px, 4.6vw, 24px); }
+#boss-over .bo-st small { font: 900 10px Arial, sans-serif; letter-spacing: 2px; color: #f0b440; } #boss-over.lose .bo-st span { border-color: #ff4d4d; }
 #boss-intro { position: fixed; inset: 0; z-index: 43; display: none; pointer-events: none; font-family: "Arial Black", Arial, sans-serif; color: #fff; overflow: hidden; }
 #boss-intro.on { display: block; } #boss-intro .bi-bar { position: absolute; left: 0; right: 0; height: 11vh; background: #000; transition: transform .45s ease-out; }
 #boss-intro .bi-bar.t { top: 0; transform: translateY(-100%); } #boss-intro .bi-bar.b { bottom: 0; transform: translateY(100%); }
 #boss-intro.bars .bi-bar { transform: none; }
 #boss-intro .bi-plate { position: absolute; left: 0; bottom: calc(11vh + 4vh); display: flex; align-items: center; gap: 14px; padding: 12px 26px 12px 18px; background: linear-gradient(90deg, var(--bc, #c62828) 70%, transparent); transform: translateX(-110%); transition: transform .5s cubic-bezier(.2,1.3,.4,1); max-width: 92vw; box-sizing: border-box; }
 #boss-intro.plate .bi-plate { transform: none; }
-#boss-intro .bi-plate img { width: min(18vw, 84px); height: min(18vw, 84px); border-radius: 50%; border: 5px solid #ffd400; object-fit: cover; flex: none; background: #222; }
-#boss-intro .bi-k { display: flex; align-items: center; gap: 8px; font-size: clamp(11px, 2.6vw, 15px); letter-spacing: 3px; color: #ffd400; }
-#boss-intro .bi-vs { font-style: normal; font-size: 1.35em; letter-spacing: 1px; padding: 0 8px; color: #111; background: #ffd400; transform: skewX(-12deg); box-shadow: 3px 3px 0 #111; }
-#boss-intro .bi-plate { background: repeating-linear-gradient(-60deg, rgba(255,255,255,0.07) 0 6px, transparent 6px 14px), linear-gradient(90deg, var(--bc, #c62828) 70%, transparent); border-top: 3px solid #ffd400; border-bottom: 3px solid #111; }
+#boss-intro .bi-plate img { width: min(18vw, 84px); height: min(18vw, 84px); border-radius: 50%; border: 5px solid #f0b440; object-fit: cover; flex: none; background: #222; }
+#boss-intro .bi-k { display: flex; align-items: center; gap: 8px; font-size: clamp(11px, 2.6vw, 15px); letter-spacing: 3px; color: #f0b440; }
+#boss-intro .bi-vs { font-style: normal; font-size: 1.35em; letter-spacing: 1px; padding: 0 8px; color: #111; background: #f0b440; transform: skewX(-12deg); box-shadow: 3px 3px 0 #111; }
+#boss-intro .bi-plate { background: repeating-linear-gradient(-60deg, rgba(255,255,255,0.07) 0 6px, transparent 6px 14px), linear-gradient(90deg, var(--bc, #c62828) 70%, transparent); border-top: 3px solid #f0b440; border-bottom: 3px solid #111; }
 #boss-intro .bi-n { font-size: clamp(36px, 11vw, 78px); line-height: 1.08; margin: 2px 0; -webkit-text-stroke: 2px #111; text-shadow: 0 5px 0 #111; }
 #boss-intro .bi-t { font-size: clamp(14px, 4vw, 24px); letter-spacing: 2px; text-shadow: 0 3px 0 #111; }
 #boss-intro .bi-q { position: absolute; left: 50%; top: calc(11vh + 3vh); transform: translateX(-50%); width: min(88vw, 640px); text-align: center; font: italic 700 clamp(14px, 3.8vw, 22px) Arial, sans-serif; text-shadow: 0 2px 0 #000, 0 0 12px #000; opacity: 0; transition: opacity .4s; }
@@ -520,7 +520,7 @@ export class BossFight {
   }
   minionDown(c) {
     if (c.bossGone) return; c.bossGone = true; this.stats.minions++;
-    this.numbers.show('KO!', '', c.headPos(_v).clone().add({ x: 0, y: 0.4, z: 0 }), '#7cff6a', 0.45);
+    this.numbers.show('KO!', '', c.headPos(_v).clone().add({ x: 0, y: 0.4, z: 0 }), '#a8d08d', 0.45);
     setTimeout(() => this.poof(c), 1300);
   }
   poof(c) {
@@ -595,14 +595,14 @@ export class BossFight {
     const add = (geo, color, op, ro = 3) => { const m = new THREE.Mesh(geo, flatMat(color, op)); m.renderOrder = ro; m.frustumCulled = false; grp.add(m); return m; };
     const h = { kind: 'tele', a: ev.a, t: 0, d, grp, x, z }; this.teleT = d;
     if (ev.a === 'slam') { const r = clamp(+ev.r || 4, 0.5, 14); h.zone = add(G.disc, 0xff2020, 0.18); h.zone.scale.setScalar(r); h.edge = add(G.ring, 0xff3030, 0.85, 4); h.edge.scale.setScalar(r); h.fill = add(G.disc, 0xff6a00, 0.22, 4); h.fill.scale.setScalar(0.01); h.r = r;
-      this.warn(`⚠ ${this.def.moves.slam}! GET OUT OF THE RED!`); sfx('boss_warn', null, 0.5); }
+      this.warn(`\uE05A ${this.def.moves.slam}! GET OUT OF THE RED!`); sfx('boss_warn', null, 0.5); }
     else if (ev.a === 'wave') { const r = clamp(+ev.r || 10, 1, 14), r0 = clamp(+ev.r0 || 2.4, 0.5, r - 0.5); h.zone = add(G.thick, 0xff2020, 0.16); h.zone.scale.setScalar(r); h.safe = add(G.disc, 0x39ff14, 0.28, 4); h.safe.scale.setScalar(r0); h.edge = add(G.ring, 0x7cff6a, 0.95, 5); h.edge.scale.setScalar(r0); h.r = r; h.r0 = r0;
-      this.warn(`⚠ ${this.def.moves.wave}! GET IN CLOSE: STAND IN THE GREEN!`, true); sfx('boss_warn', null, 0.5); }
+      this.warn(`\uE05A ${this.def.moves.wave}! GET IN CLOSE: STAND IN THE GREEN!`, true); sfx('boss_warn', null, 0.5); }
     else if (ev.a === 'charge') { const x1 = +ev.x1 || x, z1 = +ev.z1 || z, len = Math.hypot(x1 - x, z1 - z), w = clamp(+ev.w || 1.5, 0.3, 4);
       h.zone = add(G.lane, 0xff2020, 0.22); h.zone.scale.set(w * 2, 1, len); h.zone.rotation.y = Math.atan2(x1 - x, z1 - z); h.fill = add(G.lane, 0xff7a00, 0.35, 4); h.fill.scale.set(w * 2, 1, 0.01); h.fill.rotation.y = h.zone.rotation.y; h.len = len;
-      this.warn(`⚠ ${this.def.moves.charge}! GET OUT OF THE WAY!`); sfx('boss_warn', null, 0.5); }
-    else if (ev.a === 'throw') this.warn(`⚠ ${this.def.moves.throw}! WATCH FOR THE TARGETS!`);
-    else if (ev.a === 'summon') this.warn(`⚠ ${this.def.moves.summon}! KNOCK THEM OUT WITH FOOD!`);
+      this.warn(`\uE05A ${this.def.moves.charge}! GET OUT OF THE WAY!`); sfx('boss_warn', null, 0.5); }
+    else if (ev.a === 'throw') this.warn(`\uE05A ${this.def.moves.throw}! WATCH FOR THE TARGETS!`);
+    else if (ev.a === 'summon') this.warn(`\uE05A ${this.def.moves.summon}! KNOCK THEM OUT WITH FOOD!`);
     grp.position.set(x, this.floorY(x, z), z); g.scene.add(grp);
     this.hazards.push(h); this.teleH = h;
   }
@@ -682,7 +682,7 @@ export class BossFight {
     P.dropAll(); P.knockDown({ x: P.head.x - from.x, z: P.head.z - from.z }, lie);
     g.G.fxTint = 0xff2020; g.G.fxTintT = 0.6; g.G.fxTintOp = 0.35;
     sfx('boss_hitme', null, 1); juice.shake(0.9, 'boss');
-    g.words.show(this.hearts > 0 ? `OOF! -${dmg} ❤` : 'KNOCKED OUT!', P.head.clone().addScaledVector(P.fwd, 0.7 * P.scale), '#ff5252', 0.12 * P.scale, 1.3);
+    g.words.show(this.hearts > 0 ? `OOF! -${dmg} \uE028` : 'KNOCKED OUT!', P.head.clone().addScaledVector(P.fwd, 0.7 * P.scale), '#ff5252', 0.12 * P.scale, 1.3);
     for (const h of P.hands || []) h.pulse && h.pulse(1, 220);
     if (Math.random() < 0.5) this.say('hitYou');
     if (this.hearts <= 0) this.knockedOut();
@@ -699,7 +699,7 @@ export class BossFight {
     const g = this.g, P = g.player;
     if (this.iframe > 0) this.iframe -= dt;
     if (this.out > 0) { this.out -= dt; g.G.fxTint = 0x400000; g.G.fxTintT = 0.2; g.G.fxTintOp = 0.35;
-      if (this.out <= 0) { this.out = 0; this.hearts = 2; this.iframe = IFRAMES; g.words.show('BACK UP! ❤❤', P.head.clone().addScaledVector(P.fwd, 0.8), '#7cff6a', 0.12, 1.4); this.tellHost(); } }
+      if (this.out <= 0) { this.out = 0; this.hearts = 2; this.iframe = IFRAMES; g.words.show('BACK UP! \uE028\uE028', P.head.clone().addScaledVector(P.fwd, 0.8), '#a8d08d', 0.12, 1.4); this.tellHost(); } }
     // grew a stage: you throw harder now
     if (g.G.stage !== this.lastStage) { if (g.G.stage > this.lastStage && !this.over) { g.words.show(`POWER x${this.power}!`, P.head.clone().addScaledVector(P.fwd, 0.9 * P.scale).add({ x: 0, y: -0.1, z: 0 }), '#ff9a1f', 0.11 * P.scale, 1.4); } this.lastStage = g.G.stage; }
   }
@@ -707,7 +707,7 @@ export class BossFight {
   onAte() { if (this.over) return; this.stats.ateB = (this.stats.ateB || 0) + 1; }
   onFinished(it) {
     if (this.over || !it || it.def.veg) return; this.stats.ate++;
-    if (this.hearts < MAX_HEARTS && this.out <= 0) { this.hearts++; this.stats.healed++; const P = this.g.player; this.g.words.show('+1 ❤', P.head.clone().addScaledVector(P.fwd, 0.75 * P.scale).add({ x: 0.12, y: 0.12, z: 0 }), '#ff6b9a', 0.11 * P.scale, 1.2); sfx('heart_up', null, 0.5); this.tellHost(); }
+    if (this.hearts < MAX_HEARTS && this.out <= 0) { this.hearts++; this.stats.healed++; const P = this.g.player; this.g.words.show('+1 \uE028', P.head.clone().addScaledVector(P.fwd, 0.75 * P.scale).add({ x: 0.12, y: 0.12, z: 0 }), '#ff6b9a', 0.11 * P.scale, 1.2); sfx('heart_up', null, 0.5); this.tellHost(); }
   }
 
   // ---------------------------------------------------------------- your food hitting the boss
@@ -766,7 +766,7 @@ export class BossFight {
   // the hit, as everyone sees it: a number, a flash, a flinch
   hitFx(dmg, at, w, mine) {
     if (!dmg) { this.numbers.show('BLOCKED', '', at, '#c9d3ff', 0.4); sfx('blocked', at, 0.6); return; }
-    this.numbers.show('-' + dmg, w === 2 ? 'WEAK SPOT!' : w === 1 ? 'HEADSHOT!' : '', at, w === 2 ? '#ff4fd8' : w === 1 ? '#ff5a36' : mine ? '#ffd400' : '#ffffff', w ? 0.7 : 0.5);
+    this.numbers.show('-' + dmg, w === 2 ? 'WEAK SPOT!' : w === 1 ? 'HEADSHOT!' : '', at, w === 2 ? '#ff4fd8' : w === 1 ? '#ff5a36' : mine ? '#f0b440' : '#ffffff', w ? 0.7 : 0.5);
     sfx('splat', at, 1); if (w) sfx('crit', at, 0.8);
     if (mine) { juice.stop(w ? 90 : 60, 'bosshit'); sfx('throw_ding', null, 0.6); this.g.crumbs.burst(at, [0xd32f2f, 0xffc107, 0xffffff], 20, 2.4); }      // (your throw connects: hit-stop, a sauce splash, a ding)
     this.flashT = w ? 0.22 : 0.14; this.flashW = w;
@@ -810,7 +810,7 @@ export class BossFight {
       + `<div class="bo-st"><span><small>TIME</small>${Math.floor(secs / 60)}:${String(secs % 60).padStart(2, '0')}</span><span><small>PHASE</small>${this.ph}/3</span><span><small>BOSS HEALTH</small>${hpLeft}%</span></div><p>“${esc((won ? d.say.lose : d.say.win)[0])}”</p></div>`;
     sfx(won ? 'boss_win' : 'defeat', null, 1); if (won) setTimeout(() => sfx('cheer', null, 0.8), 400);
     if (won) for (let i = 0; i < 8; i++) setTimeout(() => { if (!this.c || this.disposed) return; const at = this.drawn(this.c.rag.pos('chest', new THREE.Vector3())); g.crumbs.burst(at.add({ x: (Math.random() - 0.5) * 3, y: 1 + Math.random() * 2, z: (Math.random() - 0.5) * 3 }), [0xffd400, 0xff4fa3, 0x39ff14, 0x3fa3ff, 0xffffff], 40, 3.5); }, i * 220);
-    if (g.renderer.xr.isPresenting && g.fx) g.fx.showCard({ name: d.name, top: 'BOSS FIGHT · ' + d.name, title: won ? 'BOSS DEFEATED!' : 'YOU GOT BATTERED', sub: d.title, icon: won ? '🏆' : d.icon, color: won ? '#c08a00' : d.color });
+    if (g.renderer.xr.isPresenting && g.fx) g.fx.showCard({ name: d.name, top: 'BOSS FIGHT · ' + d.name, title: won ? 'BOSS DEFEATED!' : 'YOU GOT BATTERED', sub: d.title, icon: won ? '\uE002' : d.icon, color: won ? '#c08a00' : d.color });
     if (!won) for (const c of this.minions) if (!c.disposed) c.active = false;
   }
   updateOver(dt) {
@@ -849,7 +849,7 @@ export class BossFight {
     if (!this.host) { this.ph = ph; this.setSt('phase'); }
     this.clearTele(); this.S = this.S0 * (1 + 0.07 * (ph - 1));
     sfx('roar', null, 1); this.shake(0.08, 1.4);
-    if (g.fx) g.fx.showCard({ name: d.name, top: `${d.name} · PHASE ${ph}`, title: `PHASE ${ph}: ${ph === 2 ? d.name + ' IS FUMING' : d.name + ' HAS LOST IT'}`, sub: ph === 2 ? 'NEW MOVES INCOMING!' : 'FASTER. BIGGER. ANGRIER.', icon: ph === 2 ? '😤' : '🤬', color: d.color });
+    if (g.fx) g.fx.showCard({ name: d.name, top: `${d.name} · PHASE ${ph}`, title: `PHASE ${ph}: ${ph === 2 ? d.name + ' IS FUMING' : d.name + ' HAS LOST IT'}`, sub: ph === 2 ? 'NEW MOVES INCOMING!' : 'FASTER. BIGGER. ANGRIER.', icon: ph === 2 ? '\uE0A2' : '\uE0A2', color: d.color });
     setTimeout(() => g.fx && g.fx.hideCard(), 2600);
     g.showBanner && !g.fx && g.showBanner('PHASE ' + ph, d.name + ' IS ANGRY');
   }
@@ -1082,13 +1082,13 @@ export class BossFight {
     if (!this.inIntro) return;
     const g = this.g, P = g.player, d = this.def; this.introT += dt;
     const t = this.introT;
-    if (t > 2.1 && !this.platedOn) { this.platedOn = true; if (this.introEl.classList.contains('on')) this.introEl.classList.add('plate'); else if (g.fx) g.fx.showCard({ name: d.name, top: '⚠ BOSS FIGHT ⚠', title: d.name + ': ' + d.title, sub: d.tag.toUpperCase(), icon: d.icon, color: d.color }); sfx('roar', null, 1); }
+    if (t > 2.1 && !this.platedOn) { this.platedOn = true; if (this.introEl.classList.contains('on')) this.introEl.classList.add('plate'); else if (g.fx) g.fx.showCard({ name: d.name, top: '\uE05A BOSS FIGHT \uE05A', title: d.name + ': ' + d.title, sub: d.tag.toUpperCase(), icon: d.icon, color: d.color }); sfx('roar', null, 1); }
     if (t > 5.6 && !this.introOff) { this.introOff = true; this.introEl.classList.remove('plate', 'bars'); if (g.fx) g.fx.hideCard(); }
     if (t > 6.2) {
       this.inIntro = false; this.cine = null; this.introEl.className = ''; document.body.classList.remove('boss-cine');
       if (P.flatGrip && this.hidGrip !== undefined) P.flatGrip.visible = this.hidGrip; if (P.wrist && this.hidWrist !== undefined) P.wrist.visible = this.hidWrist;
       g.hint && g.hint(P.flatMode ? `Grab food, then TAP ${d.name} (or aim and press THROW). Aim for the head!` : `Grab food and throw it at ${d.name}. Aim for the head!`);
-      g.words.show('FIGHT!', P.head.clone().addScaledVector(P.fwd, 1.4 * P.scale).add({ x: 0, y: -0.25 * P.scale, z: 0 }), '#ffd400', 0.13 * P.scale, 1.2);
+      g.words.show('FIGHT!', P.head.clone().addScaledVector(P.fwd, 1.4 * P.scale).add({ x: 0, y: -0.25 * P.scale, z: 0 }), '#f0b440', 0.13 * P.scale, 1.2);
       sfx('fight_bell', null, 1);
     }
     if (this.cine) this.cine.t = t;
@@ -1137,11 +1137,11 @@ export class BossFight {
     if (key !== this.hudKey) {
       this.hudKey = key; const pct = this.pct * 100;
       if (ui.face.dataset.id !== this.id) { ui.face.dataset.id = this.id; ui.face.src = portrait(this.id); this.hudEl.style.setProperty('--bc', d.color); }
-      ui.name.textContent = d.name; ui.title.textContent = d.title; ui.ph.textContent = this.shielded && this.st === 'phase' ? '🛡 PHASE ' + this.ph : 'PHASE ' + this.ph;
+      ui.name.textContent = d.name; ui.title.textContent = d.title; ui.ph.textContent = this.shielded && this.st === 'phase' ? '\uE097 PHASE ' + this.ph : 'PHASE ' + this.ph;
       ui.fill.style.width = pct.toFixed(1) + '%'; ui.trail.style.width = pct.toFixed(1) + '%'; ui.hp.textContent = `${Math.ceil(this.hp)} / ${this.mx}`;
       this.hudEl.classList.toggle('ph2', this.ph === 2); this.hudEl.classList.toggle('ph3', this.ph === 3); this.hudEl.classList.toggle('low', pct < 15 && pct > 0); this.hudEl.classList.toggle('shield', this.shielded);
-      ui.hearts.textContent = this.out > 0 ? `💫 OUT · ${Math.ceil(this.out)}s` : '❤️'.repeat(this.hearts) + '🖤'.repeat(MAX_HEARTS - this.hearts);
-      ui.pow.textContent = `💪 x${this.power.toFixed(1)}`;      // (the label over it says YOUR POWER)
+      ui.hearts.textContent = this.out > 0 ? `\uE061 OUT · ${Math.ceil(this.out)}s` : '\uE028'.repeat(this.hearts) + '\uE068'.repeat(MAX_HEARTS - this.hearts);
+      ui.pow.textContent = `\uE010 x${this.power.toFixed(1)}`;      // (the label over it says YOUR POWER)
       const on = this.warnT > 0 && this.warnText; ui.warn.classList.toggle('on', !!on); ui.warn.classList.toggle('good', !!this.warnGood); if (on) ui.warn.textContent = this.warnText;
       const sy = this.sayT > 0 && this.sayText; ui.say.classList.toggle('on', !!sy); if (sy) ui.say.innerHTML = `<b>${esc(d.name)}</b>“${esc(this.sayText)}”`;
       this.drawBar3();
@@ -1172,7 +1172,7 @@ export class BossFight {
     tex.needsUpdate = true;
   }
   // the wrist (headset) / the line under the Eat Meter
-  hud() { if (!this.id) return 'BOSS FIGHT · GET READY'; return `${this.out > 0 ? 'OUT ' + Math.ceil(this.out) + 's' : '❤'.repeat(this.hearts)} · POWER x${this.power.toFixed(1)} · ${this.def.name} ${Math.ceil(this.pct * 100)}%`; }
+  hud() { if (!this.id) return 'BOSS FIGHT · GET READY'; return `${this.out > 0 ? 'OUT ' + Math.ceil(this.out) + 's' : '\uE028'.repeat(this.hearts)} · POWER x${this.power.toFixed(1)} · ${this.def.name} ${Math.ceil(this.pct * 100)}%`; }
 
   dispose() {
     const g = this.g; this.disposed = true;

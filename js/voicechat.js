@@ -1,4 +1,4 @@
-// VOICE CHAT (multiplayer): talk to everyone in the room. OFF until you press the 🎙️ button. Everyone who's turned it on
+// VOICE CHAT (multiplayer): talk to everyone in the room. OFF until you press the button. Everyone who's turned it on
 // is connected straight to everyone else who has (WebRTC, through the room only to set up: the sound itself goes
 // device to device, the quickest way there is). Your own voice is never played back to you; echo cancelling, noise
 // suppression and auto gain are on, and every player's sound is played with the smallest delay the browser allows.

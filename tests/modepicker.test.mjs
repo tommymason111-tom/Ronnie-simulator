@@ -19,7 +19,7 @@ const fits = async (p, C, id, what) => { for (const [width, height] of [[390, 84
   C.ok(r.l >= 0 && r.r <= r.vw && !r.wide && !r.out.length, `${what} ${width}x${height}: STEP 2 isn't inside the screen: ${JSON.stringify(r)}`);
 } await p.setViewportSize({ width: 390, height: 844 }); await sleep(300); };
 // the cards carry the picture, the name, the line and (a party game) its players: STEP 2's choices, ONLINE and the chillies aren't on them
-const bare = (p) => p.evaluate(() => [...document.querySelectorAll('#mode-grid .flip')].filter(c => /🌶|ONLINE|CHILL|\d IMPOSTERS?|FRIDAY NIGHT|QUIET NIGHT|CUP FINAL|WITH THE SQUAD|JUST YOU|EVERYONE|RANKED|\d PLAYERS?\b|NORMAL|EASY|HARD|STORY MODE/.test(c.textContent.replace(c.querySelector('b').textContent, ''))).map(c => c.dataset.id + ': ' + c.textContent.trim().slice(0, 60)));
+const bare = (p) => p.evaluate(() => [...document.querySelectorAll('#mode-grid .flip')].filter(c => /\uE03D|ONLINE|CHILL|\d IMPOSTERS?|FRIDAY NIGHT|QUIET NIGHT|CUP FINAL|WITH THE SQUAD|JUST YOU|EVERYONE|RANKED|\d PLAYERS?\b|NORMAL|EASY|HARD|STORY MODE/.test(c.textContent.replace(c.querySelector('b').textContent, ''))).map(c => c.dataset.id + ': ' + c.textContent.trim().slice(0, 60)));
 const inked = (sel) => [...document.querySelectorAll(sel)].map(c => { const d = c.getContext('2d').getImageData(0, 0, c.width, c.height).data, s = new Set(); for (let i = 0; i < d.length; i += 4 * 53) s.add((d[i] >> 4) + ',' + (d[i + 1] >> 4) + ',' + (d[i + 2] >> 4)); return s.size; });
 
 export default async function () {

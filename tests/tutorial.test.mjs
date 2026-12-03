@@ -82,7 +82,7 @@ export default async function () {
           return __coach.ok.size > s0 || !__coach.active; }, [mode, k]);
         C.ok(ok, `${mode}: step ${k + 1} never ticked off (${await p.evaluate(() => document.getElementById('tut').textContent)})`);
         if (!ok) return;
-        if (k === 0) C.ok(await p.evaluate(() => /✓/.test(document.getElementById('tut').textContent)), `${mode}: no tick after a step`);
+        if (k === 0) C.ok(await p.evaluate(() => /\uE04A/.test(document.getElementById('tut').textContent)), `${mode}: no tick after a step`);
       }
       const end = await p.evaluate((m) => { RS.sim(1.5); return { done: __coach.done, saved: localStorage.getItem('rs_tut_' + m), on: document.getElementById('tut').classList.contains('on') }; }, r0.m);
       C.ok(end.done && end.saved === '1' && !end.on, `${mode}: not finished at the end ${JSON.stringify(end)}`);

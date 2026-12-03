@@ -13,7 +13,7 @@ import fs from 'fs'; import path from 'path'; import { fileURLToPath } from 'url
 import { gameHashers } from './ronnie_lines.mjs';
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 const src = (f) => fs.readFileSync(path.join(ROOT, f), 'utf8');
-function str(s, i) { const q = s[i]; let o = ''; for (let k = i + 1; k < s.length; k++) { const c = s[k]; if (c === '\\') { o += s[++k]; continue; } if (c === q) return [o, k + 1]; o += c; } throw new Error('unfinished string'); }
+function str(s, i) { const q = s[i]; let o = ''; for (let k = i + 1; k < s.length; k++) { const c = s[k]; if (c === '\\') { if (s[k + 1] === 'u' && /^[0-9a-fA-F]{4}$/.test(s.slice(k + 2, k + 6))) { o += String.fromCharCode(parseInt(s.slice(k + 2, k + 6), 16)); k += 5; continue; } o += s[++k]; continue; } if (c === q) return [o, k + 1]; o += c; } throw new Error('unfinished string'); }
 // narration.js (pure: no imports)
 export function loadNarration() { const t = src('js/narration.js').replace(/export (const|function) /g, '$1 ').replace(/export \{[^}]*\};?/g, '') + '\nreturn { DIRECTIONS, NARRATION, splitLine, lineParts, joinBanner };'; return new Function(t)(); }
 // the arguments of a call starting at s[i] (just after its '('): their source text

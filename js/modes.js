@@ -70,21 +70,21 @@ export function modesFor(place) {
   });
 }
 const ATTACKS = {
-  tommy:  [{ key: 'trip', icon: '🟤', title: 'TOMMY HAS ATTACKED YOU WITH HIS FINAL BALL', sub: 'DOWN FOR 2.5 SECONDS' }],
-  noah:   [{ key: 'tackle', icon: '🏉', title: 'TACKLED BY NOAH!', sub: 'FLOORED!', sfx: 'tackle' }],
-  aidan:  [{ key: 'beer', icon: '🍺', title: 'AIDAN O FORCES YOU TO HAVE ONE MORE BEER!', sub: 'DIZZY!', sfx: 'glass' }],
-  harry:  [{ key: 'dating', icon: '💘', title: 'HARRY DISTRACTS YOU WITH HIS DATING HISTORY', sub: 'STUCK LISTENING!', sfx: 'kiss' }],
-  ethan:  [{ key: 'pepsi', icon: '🥤', title: 'ETHAN HITS YOU WITH A PEPSI MAX ATTACK!', sub: 'FIZZED! NO EATING!', sfx: 'psst' }],
-  connor: [{ key: 'jig', icon: '☘️', title: 'CONNOR GIVES YOU AN IRISH JIG ATTACK!', sub: 'DANCE, RONNIE!', sfx: 'clap' }],
-  lewis:  [{ key: 'siu', icon: '⚽', title: 'LEWIS IS RONALDO! YOU SIUUU WITH HIM!', sub: 'SIUUUUUUU!', sfx: 'siu', style: 'portugal' }],
-  ian:    [{ key: 'bbq', icon: '🌽', title: 'IAN FIRES UP THE HEALTHY BARBECUE!', sub: 'INCOMING GRILLED VEG!', sfx: 'sizzle' },
-           { key: 'rod', icon: '🎣', title: 'IAN CATCHES YOU ON HIS FISHING ROD!', sub: 'HOOKED FOR 5 SECONDS' }],
-  chloe:  [{ key: 'diet', icon: '🥗', title: 'CHLOE PUTS YOU ON A DIET!', sub: 'NO EATING!', sfx: 'powerdown' }],
-  aidanw: [{ key: 'knee', icon: '🦵', title: 'AIDAN W\'S KNEE IS PLAYING UP!', sub: 'YOU HAVE TO HEAR ALL ABOUT IT' }],
-  oliver: [{ key: 'flash', icon: '📸', title: 'OLIVER BLINDS YOU WITH HIS CAMERA FLASH!', sub: 'GONE VIRAL!' }],
-  dylan:  [{ key: 'oasis', icon: '🎤', title: 'DYLAN SINGS YOU OASIS', sub: 'STUCK LISTENING! WITH FEELING!', sfx: 'strum' }],
-  alfie:  [{ key: 'nutmeg', icon: '⚽', title: 'ALFIE NUTMEGS YOU!', sub: 'SPUN ROUND!' }],
-  ben:    [{ key: 'turkey', icon: '✈️', title: 'BEN TAKES YOU TO TURKEY!', sub: 'TO GET YOUR HAIRLINE DONE' }],
+  tommy:  [{ key: 'trip', icon: '\uE059', title: 'TOMMY HAS ATTACKED YOU WITH HIS FINAL BALL', sub: 'DOWN FOR 2.5 SECONDS' }],
+  noah:   [{ key: 'tackle', icon: '\uE08F', title: 'TACKLED BY NOAH!', sub: 'FLOORED!', sfx: 'tackle' }],
+  aidan:  [{ key: 'beer', icon: '\uE017', title: 'AIDAN O FORCES YOU TO HAVE ONE MORE BEER!', sub: 'DIZZY!', sfx: 'glass' }],
+  harry:  [{ key: 'dating', icon: '\uE028', title: 'HARRY DISTRACTS YOU WITH HIS DATING HISTORY', sub: 'STUCK LISTENING!', sfx: 'kiss' }],
+  ethan:  [{ key: 'pepsi', icon: '\uE03F', title: 'ETHAN HITS YOU WITH A PEPSI MAX ATTACK!', sub: 'FIZZED! NO EATING!', sfx: 'psst' }],
+  connor: [{ key: 'jig', icon: '\uE089', title: 'CONNOR GIVES YOU AN IRISH JIG ATTACK!', sub: 'DANCE, RONNIE!', sfx: 'clap' }],
+  lewis:  [{ key: 'siu', icon: '\uE08E', title: 'LEWIS IS RONALDO! YOU SIUUU WITH HIM!', sub: 'SIUUUUUUU!', sfx: 'siu', style: 'portugal' }],
+  ian:    [{ key: 'bbq', icon: '\uE03C', title: 'IAN FIRES UP THE HEALTHY BARBECUE!', sub: 'INCOMING GRILLED VEG!', sfx: 'sizzle' },
+           { key: 'rod', icon: '\uE09F', title: 'IAN CATCHES YOU ON HIS FISHING ROD!', sub: 'HOOKED FOR 5 SECONDS' }],
+  chloe:  [{ key: 'diet', icon: '\uE00F', title: 'CHLOE PUTS YOU ON A DIET!', sub: 'NO EATING!', sfx: 'powerdown' }],
+  aidanw: [{ key: 'knee', icon: '\uE01F', title: 'AIDAN W\'S KNEE IS PLAYING UP!', sub: 'YOU HAVE TO HEAR ALL ABOUT IT' }],
+  oliver: [{ key: 'flash', icon: '\uE06F', title: 'OLIVER BLINDS YOU WITH HIS CAMERA FLASH!', sub: 'GONE VIRAL!' }],
+  dylan:  [{ key: 'oasis', icon: '\uE06C', title: 'DYLAN SINGS YOU OASIS', sub: 'STUCK LISTENING! WITH FEELING!', sfx: 'strum' }],
+  alfie:  [{ key: 'nutmeg', icon: '\uE08E', title: 'ALFIE NUTMEGS YOU!', sub: 'SPUN ROUND!' }],
+  ben:    [{ key: 'turkey', icon: '\uE08C', title: 'BEN TAKES YOU TO TURKEY!', sub: 'TO GET YOUR HAIRLINE DONE' }],
 };
 const ANNOUNCE_T = 2;
 // what each thing's worth in calories: the Supermarket Sweep's score (the trolley's total), the eat-off's calorie counter
@@ -127,7 +127,7 @@ function datingPhone() {
     g.fillStyle = ['#e8b48a', '#f2c9a0', '#c98a5a', '#ffd9b8', '#e0a070'][i]; g.beginPath(); g.arc(128 + x, 170, 60, 0, 7); g.fill();
     g.fillStyle = '#5a3a22'; g.beginPath(); g.arc(128 + x, 150, 62, Math.PI, 0); g.fill();
     g.fillStyle = '#111'; g.font = 'bold 24px Arial'; g.fillText(names[i], 128 + x, 280); g.font = 'italic 17px Arial'; g.fillText(bios[i], 128 + x, 310);
-    g.fillStyle = '#fff'; g.font = 'bold 40px Arial'; g.fillText('✗', 70, 430); g.fillText('♥', 186, 430);
+    g.fillStyle = '#fff'; g.font = 'bold 40px Arial'; g.fillText('\uE04B', 70, 430); g.fillText('\uE028', 186, 430);
     g.font = 'bold 18px Arial'; g.fillText(k > 0.75 ? 'UNMATCHED' : 'IT\'S A MATCH?', 128, 470);
     tex.needsUpdate = true;
   };
@@ -372,7 +372,7 @@ export class Director {
     if (board && !(this.mp && this.mp.on && !this.mp.host && this.mode === 'runpub')) submitScore(board[0], board[1]).then(r => { if (!r || this.lastLines !== lines) return; lines.push([r.best ? 'NEW ONLINE BEST! RANK' : 'ONLINE RANK', '#' + r.rank]); const k = this.receiptT; this.showReceipt(lines); this.receiptT = k; });
     this.showReceipt(lines);
     if (!this.player2) { this.receiptT = 1e9; this.g.onGameOver && this.g.onGameOver(lines); }
-    else this.receiptT = 60;      // (an eat-off's PLAYER 1 receipt: a minute to read it and pass the phone, and 🧾 LAST RECEIPT in the pause menu after)      // (the final scoreboard: stays up till you leave; not between the two players' goes of an eat-off)
+    else this.receiptT = 60;      // (an eat-off's PLAYER 1 receipt: a minute to read it and pass the phone, and LAST RECEIPT in the pause menu after)      // (the final scoreboard: stays up till you leave; not between the two players' goes of an eat-off)
     if (this.mp && this.mp.on && this.mp.host) { this.mp.net.send({ t: 'end', lines }); this.mp.net.send({ t: 'endGame' }); }      // (the game's over: the room forgets everyone's progress)
     g.tommy.say({
       intervention: 'Another intervention, another failure. I\'ll tell your mum you were good. I\'ll lie.',
@@ -594,7 +594,7 @@ export class Director {
           const ty = -Math.min(0.09, Math.tan(THREE.MathUtils.degToRad((fx.camera.fov || 70) / 2)) * 0.16 * 0.8);      // (just in at the bottom of the view, whatever the screen's shape)
           fx.camProp(tache, 3.4, [0, ty, -0.16], (t, o) => { const k = Math.min(1, t / 0.15) * (1 - Math.max(0, (t - 2.6) / 0.8)); o.scale.setScalar(Math.max(0.001, k)); });
           g.words.show('*GULP*', P.head.clone().addScaledVector(P.fwd, 0.6).add(P3(-0.12, 0.05, 0)), '#f1e4c2', 0.08, 1.0); }, 1950);
-        setTimeout(() => { sfx('burp', null, 0.8); P.effect('dizzy', 7); tint(0x8a5a1a, 7, 0.12); fx.cutscene('beer', 6.5); g.words.show('HIC!', P.head.clone().addScaledVector(P.fwd, 0.6).add(P3(0.15, 0.1, 0)), '#ffd400', 0.09, 1.2); }, 2500);
+        setTimeout(() => { sfx('burp', null, 0.8); P.effect('dizzy', 7); tint(0x8a5a1a, 7, 0.12); fx.cutscene('beer', 6.5); g.words.show('HIC!', P.head.clone().addScaledVector(P.fwd, 0.6).add(P3(0.15, 0.1, 0)), '#f0b440', 0.09, 1.2); }, 2500);
         break;
       }
       case 'dating': {        // Harry's phone shoved in your face, swiping through his matches
@@ -637,7 +637,7 @@ export class Director {
         const ball = football(), from = who.rag.grip('lArmR', P3(0, 0, 0)), end = P3(P.head.x + away.x * 0.6, 0.11, P.head.z + away.z * 0.6);
         from.y = 0.11; ball.position.copy(from);
         fx.worldProp(ball, 1.2, (t, o) => { const u = Math.min(1, t / 0.9); o.position.lerpVectors(from, end, u); o.rotation.x += 0.4; });
-        setTimeout(() => { P.effect('spin', 1.4, { turns: 3, speed: 16 }); P.effect('dizzy', 6, { amp: 2.8 }); fx.dizzyStars(6); tint(0xffd400, 6, 0.08); fx.cutscene('nutmeg', 3.5); g.words.show('WHOA-OA-OA!', P.head.clone().addScaledVector(P.fwd, 0.7), '#ffd400', 0.1, 1.5); }, 450);
+        setTimeout(() => { P.effect('spin', 1.4, { turns: 3, speed: 16 }); P.effect('dizzy', 6, { amp: 2.8 }); fx.dizzyStars(6); tint(0xffd400, 6, 0.08); fx.cutscene('nutmeg', 3.5); g.words.show('WHOA-OA-OA!', P.head.clone().addScaledVector(P.fwd, 0.7), '#f0b440', 0.1, 1.5); }, 450);
         break;
       }
       case 'turkey': P.effect('frozen', TURKEY_LEN + 0.4); P.dropAll(); sfx('plane', null, 1); fx.cutscene('turkey', TURKEY_LEN); break;
@@ -692,6 +692,9 @@ export class Director {
   }
   // only the attack itself (walk up, pop-up, the move) holds the clock; follow-ups like
   // Oliver filming or Harry's food passes carry on while the next countdown runs
+  // whoever's attacking YOU right now (their card is up, or they're on their way over): main.js points an arrow at them
+  attackerOnMe() { const mine = (c) => c && !(c.mpTarget && c.mpTarget.id) && !c.disposed;
+    if (this.pending && mine(this.pending.who)) return this.pending.who; return this.cast.find(c => c.busyAttacking && mine(c)) || null; }
   attackInProgress() { return !!this.pending || this.cast.some(c => c.busyAttacking); }
   // everyone in the room who can attack Ronnie (Tommy only when he's on the attack)
   attackers() { return this.cast.filter(c => !c.benched && (ATTACKS[c.id] || []).length && (c !== this.g.tommy || this.g.tommy.attacks)); }
@@ -717,7 +720,7 @@ export class Director {
     const big = g.G.stage >= 2;
     // Ronnie goes down every time (even Big Ronnie: Noah's a prop forward)
     this.stun(noah, 'tackle');
-    if (big) { g.words.show('BOING!', noah.pos.clone().add({ x: 0, y: 1.2, z: 0 }), '#ffd400', 0.25); sfx('boing', noah.pos, 1); }
+    if (big) { g.words.show('BOING!', noah.pos.clone().add({ x: 0, y: 1.2, z: 0 }), '#f0b440', 0.25); sfx('boing', noah.pos, 1); }
     setTimeout(() => noah.say('tackled', 4), 600);
   }
   clinging(dylan, on) {
@@ -767,7 +770,7 @@ export class Director {
       return true;
     }
     sw.items++; sw.total += price;
-    g.words.show(`+${kc(price)}`, it.pos.clone().add(new THREE.Vector3(0, 0.2, 0)), '#ffd400', 0.16, 0.9);
+    g.words.show(`+${kc(price)}`, it.pos.clone().add(new THREE.Vector3(0, 0.2, 0)), '#f0b440', 0.16, 0.9);
     sfx('coin', it.pos, 0.8);
     // a copy goes into the basket, stacking up
     const m = new Item(it.type).obj; m.scale.setScalar(0.8);
@@ -818,7 +821,7 @@ export class Director {
     L.end();
     // the countdown, big at the top of the screen (and what's in the trolley so far)
     if (g.fx && g.player && g.player.flatMode) g.fx.setCountdown(null);      // (a phone or computer: the corner's trolley box says all this)
-    else if (g.fx) { const tl = Math.max(0, Math.ceil(this.timeLeft)); g.fx.setCountdown(`⏱ ${Math.floor(tl / 60)}:${String(tl % 60).padStart(2, '0')}  ·  🛒 ${sw.items} ITEMS  ·  🔥 ${kc(sw.total)}${tl <= 10 ? '  ·  HURRY!' : ''}`); }
+    else if (g.fx) { const tl = Math.max(0, Math.ceil(this.timeLeft)); g.fx.setCountdown(`\uE00B ${Math.floor(tl / 60)}:${String(tl % 60).padStart(2, '0')}  ·  \uE00C ${sw.items} ITEMS  ·  \uE062 ${kc(sw.total)}${tl <= 10 ? '  ·  HURRY!' : ''}`); }
     // Aidan W hobbles after you too (the knee: he's slow, but he never stops, and he moans the whole way)
     const aw = this.cast.find(c => c.id === 'aidanw'); sw.awCool -= dt;
     if (aw && !aw.down) {
@@ -1123,9 +1126,9 @@ export class Director {
   }
   showRanked(rows) {
     const me = devicePid(), lines = (this.lastLines || []).filter(l => !l[2]), mine = rows.find(r => r.pid === me);
-    lines.push(['🏅 RANKED RESULT', '', 1]); for (const r of rows) lines.push([`${r.place}. ${String(r.n).toUpperCase()}${r.pid === me ? ' (YOU)' : ''}`, `${r.s}${r.r != null ? ` · ${r.r} (${r.d >= 0 ? '+' : ''}${r.d})` : ''}`, 1]);
+    lines.push(['\uE015 RANKED RESULT', '', 1]); for (const r of rows) lines.push([`${r.place}. ${String(r.n).toUpperCase()}${r.pid === me ? ' (YOU)' : ''}`, `${r.s}${r.r != null ? ` · ${r.r} (${r.d >= 0 ? '+' : ''}${r.d})` : ''}`, 1]);
     const k = this.receiptT; this.showReceipt(lines); this.receiptT = k;
-    if (mine) { const o = ['1ST', '2ND', '3RD'][mine.place - 1] || mine.place + 'TH'; this.g.showBanner(mine.place === 1 ? '🏅 YOU WON THE RANKED EAT-OFF!' : `🏅 YOU CAME ${o}`, mine.r != null ? `RATING ${mine.r} (${mine.d >= 0 ? '+' : ''}${mine.d})` : 'THE RATINGS AREN\'T SWITCHED ON YET'); sfx(mine.place === 1 ? 'award' : 'notify', null, 0.8); }
+    if (mine) { const o = ['1ST', '2ND', '3RD'][mine.place - 1] || mine.place + 'TH'; this.g.showBanner(mine.place === 1 ? '\uE015 YOU WON THE RANKED EAT-OFF!' : `\uE015 YOU CAME ${o}`, mine.r != null ? `RATING ${mine.r} (${mine.d >= 0 ? '+' : ''}${mine.d})` : 'THE RATINGS AREN\'T SWITCHED ON YET'); sfx(mine.place === 1 ? 'award' : 'notify', null, 0.8); }
   }
   // the awards land one by one, each with a thump: redraw the receipt a few times a second while they come in
   stampAwards(lines, n) {

@@ -25,8 +25,8 @@ const ARGUE = {
   calm: ['Sorry Ron. Sorry. We\'re fine.', 'Alright, alright. Shake on it.', 'He started it! ...fine.', 'Yeah, yeah. Pint?'],
   storm: ['RIGHT. I\'m going!', 'I\'m not sitting with HIM.', 'Enjoy your scampi fries, Kevin!', 'We are DONE.'],
 };
-const SONGS = ['♪ SWEET CAROLINE! BUM BUM BUM! ♪', '♪ Sooo here it is, merry Christmas! ♪ (it\'s July)', '♪ I\'M FOREVER BLOWING BUBBLES! ♪', '♪ Come on Eileen! ♪ ...Eileen? EILEEN?', '♪ We are the champions! ♪ ...of the pub quiz, 1991!', '♪ Hey Jude! Na na na na-na-na-naaa ♪', '♪ Don\'t look back in anger! ♪', '♪ It\'s coming home! It\'s coming— ♪'];
-const JOIN = ['♪ BUM BUM BUM! ♪', '♪ SO GOOD! SO GOOD! ♪', '♪ Na na na na! ♪', '♪ ...pretty bubbles in the air! ♪', '♪ WOAAAH! ♪', '(swaying)', '♪ EILEEEEN! ♪'];
+const SONGS = ['\uE06E SWEET CAROLINE! BUM BUM BUM! \uE06E', '\uE06E Sooo here it is, merry Christmas! \uE06E (it\'s July)', '\uE06E I\'M FOREVER BLOWING BUBBLES! \uE06E', '\uE06E Come on Eileen! \uE06E ...Eileen? EILEEN?', '\uE06E We are the champions! \uE06E ...of the pub quiz, 1991!', '\uE06E Hey Jude! Na na na na-na-na-naaa \uE06E', '\uE06E Don\'t look back in anger! \uE06E', '\uE06E It\'s coming home! It\'s coming— \uE06E'];
+const JOIN = ['\uE06E BUM BUM BUM! \uE06E', '\uE06E SO GOOD! SO GOOD! \uE06E', '\uE06E Na na na na! \uE06E', '\uE06E ...pretty bubbles in the air! \uE06E', '\uE06E WOAAAH! \uE06E', '(swaying)', '\uE06E EILEEEEN! \uE06E'];
 
 // the little things they hold: a phone to look at, a tenner to wave
 let PHONE_G = null, NOTE_G = null, PROP_M = null;

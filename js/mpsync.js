@@ -89,18 +89,18 @@ export class MPSync {
   }
   on_emote(m, p) { if (m.x) { const E = p && p.avatar && p.avatar.emote; if (E && E.active) E.stop(); return; }      // (they walked off mid-emote: it stops)
     const e = emoteInfo(m.e); if (!e || !p || !p.avatar || p.avatar.impHidden) return;      // (someone who isn't there: hidden in a game mode)
-    if (p.avatar.doEmote) p.avatar.doEmote(m.e); else this.words.show(e.icon, p.avatar.headPos().add({ x: 0, y: 0.45, z: 0 }), '#ffd400', 0.3, e.dur); }
+    if (p.avatar.doEmote) p.avatar.doEmote(m.e); else this.words.show(e.icon, p.avatar.headPos().add({ x: 0, y: 0.45, z: 0 }), '#f0b440', 0.3, e.dur); }
   // someone's switched character mid-game: their old body goes, the new one turns up with their next move
   setChar(c) { if (!this.net.connected) return; this.net.char = c; this.net.send({ t: 'char', c }); }
-  on_char(m, p) { if (!p || !m.c) return; p.char = String(m.c).slice(0, 20); if (p.avatar) { p.avatar.dispose(); p.avatar = null; } this.words.show(`${p.name || 'A mate'} IS NOW ${(SQUAD[p.char] || { name: p.char === 'tommy' ? 'Tommy' : 'Ronnie' }).name.toUpperCase()}`, this.player.head.clone().addScaledVector(this.player.fwd, 1.2), '#ffd400', 0.1, 1.6); }
+  on_char(m, p) { if (!p || !m.c) return; p.char = String(m.c).slice(0, 20); if (p.avatar) { p.avatar.dispose(); p.avatar = null; } this.words.show(`${p.name || 'A mate'} IS NOW ${(SQUAD[p.char] || { name: p.char === 'tommy' ? 'Tommy' : 'Ronnie' }).name.toUpperCase()}`, this.player.head.clone().addScaledVector(this.player.fwd, 1.2), '#f0b440', 0.1, 1.6); }
   // chat (multiplayer): a message to everyone; it shows over your character's head and in everyone's chat log
   chat(text) { if (!this.net.connected) return false; text = String(text || '').replace(/\s+/g, ' ').trim().slice(0, 90); if (!text) return false;
     const gate = this.chatGate ? this.chatGate() : { ok: true }; if (!gate.ok) { this.onChatBlocked && this.onChatBlocked(gate.why); return false; }     // (Imposter: only in meetings; ghosts only to ghosts)
-    const send = () => { track('chats'); this.net.send(gate.ghost ? { t: 'chat', s: text, g: 1 } : { t: 'chat', s: text }); this.onChat && this.onChat((gate.ghost ? '👻 ' : '') + text, null); };
+    const send = () => { track('chats'); this.net.send(gate.ghost ? { t: 'chat', s: text, g: 1 } : { t: 'chat', s: text }); this.onChat && this.onChat((gate.ghost ? '\uE07F ' : '') + text, null); };
     // (playing someone with a real voice: get the message's voice made first, so it's waiting on the server for everyone
     // else the moment the message arrives, and their bubble and voice come up together)
     const warm = this.voiceWarm && this.voiceWarm(text); if (warm && warm.then) warm.then(send); else send(); return true; }
-  on_chat(m, p) { const s0 = String(m.s || '').slice(0, 90); if (!s0) return; if (this.chatRecvGate && !this.chatRecvGate(m, p)) return; const s = m.g ? '👻 ' + s0 : s0; if (p && p.avatar && p.avatar.chat) p.avatar.chat(s); this.onChat && this.onChat(s, p); }
+  on_chat(m, p) { const s0 = String(m.s || '').slice(0, 90); if (!s0) return; if (this.chatRecvGate && !this.chatRecvGate(m, p)) return; const s = m.g ? '\uE07F ' + s0 : s0; if (p && p.avatar && p.avatar.chat) p.avatar.chat(s); this.onChat && this.onChat(s, p); }
   // you swung at something (slap, punch, throw): your character's arm goes for everyone else too
   swing(side = 'R') { if (!this.net.connected) return; const n = performance.now(); if (n - (this.swingAt || 0) < 150) return; this.swingAt = n; this.net.send({ t: 'swing', s: side }); }
   on_swing(m, p) { p && p.avatar && p.avatar.swing && p.avatar.swing(m.s || 'R'); }
@@ -372,7 +372,7 @@ export class MPSync {
   // ------------------------------------------------------------------ getting hit by food, punching each other
   on_hitby(m) {
     const P = this.player; sfx('splat', P.head, 1);
-    this.words.show(m.veg ? 'BLEURGH!' : 'SPLAT!', P.head.clone().addScaledVector(P.fwd, 0.6), m.veg ? '#7cff6a' : '#ff9a36', 0.14, 1);
+    this.words.show(m.veg ? 'BLEURGH!' : 'SPLAT!', P.head.clone().addScaledVector(P.fwd, 0.6), m.veg ? '#a8d08d' : '#ff9a36', 0.14, 1);
     P.rig.position.x += (m.v[0] || 0) * 0.03; P.rig.position.z += (m.v[1] || 0) * 0.03;
     juice.flash(m.veg ? 0x5ad45a : 0xff8a1e, 0.45, 0.5, 'hitby'); juice.shake(0.45, 'hitby');      // (it hit YOU: a splat of colour over the view, a jolt)
   }
@@ -386,7 +386,7 @@ export class MPSync {
   }
   punch(p, vel, at) {
     if (this.noPunch) return;
-    if (!roomNum('pvp')) { this.words.show('NO PUNCHING IN THIS ROOM', at.clone().add({ x: 0, y: 0.25, z: 0 }), '#ffd400', 0.1, 1.2); return; }      // (the host set PUNCH EACH OTHER: OFF)
+    if (!roomNum('pvp')) { this.words.show('NO PUNCHING IN THIS ROOM', at.clone().add({ x: 0, y: 0.25, z: 0 }), '#f0b440', 0.1, 1.2); return; }      // (the host set PUNCH EACH OTHER: OFF)
     this.punchCool = 0.5;
     // (sent to everyone: the one who got hit falls over on their own screen, everyone else sees them go flying)
     this.net.send({ t: 'punch', side: vel.side || 'R', target: p.id, v: [q2(vel.x), q2(vel.z)], s: q2(vel.length()), at: [q2(at.x), q2(at.y), q2(at.z)] });

@@ -134,8 +134,8 @@ export class Music {
     const grd = g.createLinearGradient(0, 0, 320, 0); grd.addColorStop(0, '#ff2a6a'); grd.addColorStop(0.5, '#7a2aff'); grd.addColorStop(1, '#2a8aff');
     g.fillStyle = 'rgba(8,10,30,0.9)'; g.beginPath(); g.roundRect(6, 6, 308, 116, 30); g.fill(); g.lineWidth = 7; g.strokeStyle = grd; g.stroke();
     g.textAlign = 'center'; g.textBaseline = 'middle';
-    if (!on) { g.fillStyle = '#fff'; g.font = '900 40px Arial'; g.fillText('🎵 MUSIC', 160, 52); g.fillStyle = '#ffd400'; g.font = '700 20px Arial'; g.fillText('tap to pick a song', 160, 94); }
-    else { g.fillStyle = '#39ff14'; g.font = '900 20px Arial'; g.fillText('♪ NOW PLAYING ♪', 160, 30); let f = 30; do { g.font = `900 ${f}px Arial`; f -= 2; } while (g.measureText(inf.title).width > 290 && f > 14); g.fillStyle = '#fff'; g.fillText(inf.title, 160, 66); g.fillStyle = '#c9d3ff'; g.font = '700 18px Arial'; g.fillText(inf.artist, 160, 100); }
+    if (!on) { g.fillStyle = '#fff'; g.font = '900 40px Arial'; g.fillText('\uE06E MUSIC', 160, 52); g.fillStyle = '#ffd400'; g.font = '700 20px Arial'; g.fillText('tap to pick a song', 160, 94); }
+    else { g.fillStyle = '#39ff14'; g.font = '900 20px Arial'; g.fillText('\uE06E NOW PLAYING \uE06E', 160, 30); let f = 30; do { g.font = `900 ${f}px Arial`; f -= 2; } while (g.measureText(inf.title).width > 290 && f > 14); g.fillStyle = '#fff'; g.fillText(inf.title, 160, 66); g.fillStyle = '#c9d3ff'; g.font = '700 18px Arial'; g.fillText(inf.artist, 160, 100); }
     this.btnTex.needsUpdate = true;
   }
   // phone / PC: a tap on the button
@@ -185,17 +185,17 @@ export class Music {
   pauseEl() { this.level(); clearTimeout(this.pauseT); this.pauseT = setTimeout(() => { if (!this.state.playing) this.el.pause(); }, 30); }
 
   // ------------------------------------------------------------------ choosing (host / solo only)
-  guard() { if (this.isGuest) { this.ui.say('🔒 Only the host can change the music'); this.hint('Only the host can change the music'); return false; } return true; }
+  guard() { if (this.isGuest) { this.ui.say('\uE05D Only the host can change the music'); this.hint('Only the host can change the music'); return false; } return true; }
   async choose(key) {
     if (!this.guard()) return; initAudio();
     if (this.state.key === key) return this.togglePlay();
-    if (!this.have.has(key)) { this.ui.say('➕ Add this song first: tap ADD SONGS and pick the file'); return; }
+    if (!this.have.has(key)) { this.ui.say('\uE04D Add this song first: tap ADD SONGS and pick the file'); return; }
     this.state.key = key; this.state.playing = true; this.state.pos = 0;
     await this.apply(true); this.broadcast(); this.render();
   }
   togglePlay() {
     if (!this.guard()) return; initAudio();
-    if (!this.state.key) { const first = this.songs().find(s => this.have.has(s.key)); if (first) return this.choose(first.key); this.ui.say('➕ Add some songs first'); return; }
+    if (!this.state.key) { const first = this.songs().find(s => this.have.has(s.key)); if (first) return this.choose(first.key); this.ui.say('\uE04D Add some songs first'); return; }
     this.state.playing = !this.state.playing; this.state.pos = this.el.currentTime || 0;
     if (this.state.playing) { this.level(); this.el.play().catch(() => {}); } else this.pauseEl();     // (straight from where it stopped)
     this.broadcast(); this.render(); this.drawButton && this.button && this.drawButton();
@@ -225,7 +225,7 @@ export class Music {
     let n = 0;
     for (const f of files) { const s = songFromFile(f.name), meta = { key: s.key, title: s.title, artist: s.artist, c: s.c, extra: !!s.extra };
       try { await dbPut(s.key, f, meta); this.have.set(s.key, meta); if (s.extra && !this.extra.some(e => e.key === s.key)) this.extra.push(meta); n++; } catch (e) { this.ui.say('Couldn\'t save ' + f.name); } }
-    this.ui.say(n ? `✅ Added ${n} song${n > 1 ? 's' : ''}` : 'No songs added'); this.render();
+    this.ui.say(n ? `\uE04A Added ${n} song${n > 1 ? 's' : ''}` : 'No songs added'); this.render();
   }
 
   // ------------------------------------------------------------------ multiplayer
@@ -280,23 +280,23 @@ export class Music {
     const $ = (id) => document.getElementById(id); const list = $('mus-list'); if (!list) return;
     const st = this.state, guest = this.isGuest, all = this.songs(), pages = Math.max(1, Math.ceil(all.length / 4)); if (this.page >= pages) this.page = 0;
     const inf = st.key ? this.info(st.key) : null, inc = st.key && this.incoming.get(st.key);
-    $('mus-now').textContent = inf ? `${st.playing ? '▶ Playing' : '⏸ Paused'}: ${inf.title} — ${inf.artist}` + (inc ? ` (getting it from the host… ${Math.round(100 * inc.got / Math.max(1, inc.n))}%)` : '') : (guest ? 'The host hasn\'t put any music on yet' : 'Pick a song');
-    $('mus-play').textContent = st.playing ? '⏸ PAUSE' : '▶ PLAY'; $('mus-play').classList.toggle('lock', guest);
-    $('mus-voldn').textContent = `🔉 QUIETER · ${Math.round(st.vol * 100)}%`; $('mus-volup').textContent = `🔊 LOUDER · ${Math.round(st.vol * 100)}%`;
+    $('mus-now').textContent = inf ? `${st.playing ? '\uE004 Playing' : '\uE04E Paused'}: ${inf.title} — ${inf.artist}` + (inc ? ` (getting it from the host… ${Math.round(100 * inc.got / Math.max(1, inc.n))}%)` : '') : (guest ? 'The host hasn\'t put any music on yet' : 'Pick a song');
+    $('mus-play').textContent = st.playing ? '\uE04E PAUSE' : '\uE004 PLAY'; $('mus-play').classList.toggle('lock', guest);
+    $('mus-voldn').textContent = `\uE008 QUIETER · ${Math.round(st.vol * 100)}%`; $('mus-volup').textContent = `\uE008 LOUDER · ${Math.round(st.vol * 100)}%`;
     $('mus-volbar').style.width = Math.round(st.vol * 100) + '%';
     for (const id of ['mus-voldn', 'mus-volup', 'mus-add']) $(id).classList.toggle('lock', guest);
-    $('mus-more').textContent = `🔽 MORE SONGS (${this.page + 1}/${pages})`;
+    $('mus-more').textContent = `\uE053 MORE SONGS (${this.page + 1}/${pages})`;
     $('mus-hostnote').style.display = guest ? '' : 'none';
     const sig = JSON.stringify([all.map(s => s.key + (this.have.has(s.key) ? 1 : 0)), st.key, st.playing, this.page, guest]);
     if (sig === this.listSig) return; this.listSig = sig;
     list.innerHTML = all.map((s, i) => { const has = this.has(s.key), cur = st.key === s.key;
-      return `<button class="song${cur ? ' cur' : ''}${has ? '' : ' need'}${Math.floor(i / 4) === this.page ? ' pg' : ''}" data-key="${s.key}" style="--c:${s.c}"><span class="art">${cur && st.playing ? '<i></i><i></i><i></i>' : (i + 1)}</span>${cur && st.playing ? '▶ ' : ''}${esc(s.title)}<small>${esc(s.artist)}${has ? '' : guest ? '' : ' · ➕ needs adding'}</small></button>`; }).join('');
+      return `<button class="song${cur ? ' cur' : ''}${has ? '' : ' need'}${Math.floor(i / 4) === this.page ? ' pg' : ''}" data-key="${s.key}" style="--c:${s.c}"><span class="art">${cur && st.playing ? '<i></i><i></i><i></i>' : (i + 1)}</span>${cur && st.playing ? '\uE004 ' : ''}${esc(s.title)}<small>${esc(s.artist)}${has ? '' : guest ? '' : ' · \uE04D needs adding'}</small></button>`; }).join('');
   }
   has(key) { return this.have.has(key); }
   // the phone wouldn't start the song by itself: a big friendly "tap to hear it" until the next touch
   blocked(on) {
     let b = document.getElementById('mus-tap');
-    if (on && !b) { b = document.createElement('div'); b.id = 'mus-tap'; b.textContent = '🔊 TAP TO HEAR THE MUSIC';
+    if (on && !b) { b = document.createElement('div'); b.id = 'mus-tap'; b.textContent = '\uE008 TAP TO HEAR THE MUSIC';
       b.style.cssText = 'position:fixed;left:50%;top:22%;transform:translateX(-50%);z-index:60;background:linear-gradient(90deg,#ff4fa3,#7a2aff);color:#fff;font:900 18px Arial Black,Arial,sans-serif;padding:14px 22px;border-radius:30px;box-shadow:0 0 24px rgba(255,79,163,.7);pointer-events:auto;cursor:pointer';
       b.addEventListener('pointerdown', () => { b.remove(); }); document.body.appendChild(b); }
     else if (!on && b) b.remove();

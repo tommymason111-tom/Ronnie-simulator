@@ -42,20 +42,20 @@ export const TASKS = [
   { id: 'jukebox', name: 'Fix the DJ decks wiring', room: 'DJ BOOTH', at: [-1.0, -7.6], kit: [-1.26, 0, -8.45, 0, 'none'], kind: 'wires', o: { title: 'FIX THE DJ DECKS WIRING', n: 6 } },      // (the pub's own DJ booth)
   { id: 'fruit', name: 'Empty the fruit machine', room: 'PUB FLOOR', at: [0.0, -3.48], kit: [-0.63, 0, -3.48, Math.PI / 2, 'none'], kind: 'reels', o: { title: 'EMPTY THE FRUIT MACHINE' } },
   { id: 'toilet', name: 'Unblock the toilet', room: 'MEN\'S TOILETS', at: [-7.97, -11.8], kind: 'plunge' },
-  { id: 'looroll', name: 'Restock the loo roll', room: 'WOMEN\'S TOILETS', at: [-2.5, -12.5], kind: 'catch', o: { title: 'RESTOCK THE LOO ROLL', icon: '🧻' } },
+  { id: 'looroll', name: 'Restock the loo roll', room: 'WOMEN\'S TOILETS', at: [-2.5, -12.5], kind: 'catch', o: { title: 'RESTOCK THE LOO ROLL', icon: '\uE083' } },
   { id: 'bookings', name: 'Sort the bookings', room: 'RECEPTION', at: [1.75, -11.65], kit: [2.27, 0.795, -11.6, -Math.PI / 2], kind: 'order' },      // (behind the desk, on the staff worktop)
   { id: 'fryer', name: 'Clean the fryer', room: 'KITCHEN', at: [-12.95, -4.7], kind: 'temp', o: { title: 'CLEAN THE FRYER' } },
   { id: 'dishes', name: 'Wash the pots', room: 'KITCHEN', at: [-13.2, -1.3], kind: 'sort', o: { title: 'WASH THE POTS' } },
-  { id: 'empties', name: 'Collect the empties', room: 'RAISED BOOTHS', at: [-7, -4], kind: 'whack', o: { title: 'COLLECT THE EMPTIES', icon: '🍺' } },
+  { id: 'empties', name: 'Collect the empties', room: 'RAISED BOOTHS', at: [-7, -4], kind: 'whack', o: { title: 'COLLECT THE EMPTIES', icon: '\uE017' } },
   { id: 'tables', name: 'Wipe the tables', room: 'CONSERVATORY', at: [-4, 11], kind: 'scrub', o: { title: 'WIPE THE TABLES', n: 10 } },
   { id: 'slots', name: 'Reset the slot machine', room: 'GAMBLING ROOM', at: [7.8, 10.32], kit: [8.42, 0, 10.32, -Math.PI / 2, 'none'], kind: 'code' },
   { id: 'keg', name: 'Check the keg pressure', room: 'KEG ROOM', at: [9.55, 5.05], kit: [10.3, 0, 5.05, -Math.PI / 2], kind: 'dial', o: { title: 'CHECK THE KEG PRESSURE', need: 4 } },      // (in the keg room, against the side wall)
   { id: 'rota', name: 'Clock in for your shift', room: 'STAFF ROOM', at: [9.95, -3.4], kit: [10.42, 0, -3.4, -Math.PI / 2], kind: 'simon', o: { title: 'CLOCK IN FOR YOUR SHIFT' } },
-  { id: 'cutlery', name: 'Lay the tables', room: 'RESTAURANT', at: [-16.6, -3.0], kind: 'place', o: { title: 'LAY THE TABLES', icon: '🍴' } },
-  { id: 'candles', name: 'Light the candles', room: 'RESTAURANT', at: [-16.6, 5.0], kind: 'light', o: { title: 'LIGHT THE CANDLES', icon: '🕯️' } },
+  { id: 'cutlery', name: 'Lay the tables', room: 'RESTAURANT', at: [-16.6, -3.0], kind: 'place', o: { title: 'LAY THE TABLES', icon: '\uE001' } },
+  { id: 'candles', name: 'Light the candles', room: 'RESTAURANT', at: [-16.6, 5.0], kind: 'light', o: { title: 'LIGHT THE CANDLES', icon: '\uE02A' } },
   { id: 'parasol', name: 'Put the parasols up', room: 'BEER GARDEN', at: [0.25, 37.0], kind: 'raise', o: { title: 'PUT THE PARASOL UP' } },
-  { id: 'gglasses', name: 'Clear the garden glasses', room: 'BEER GARDEN', at: [5.6, 37.0], kind: 'stacker', o: { title: 'CLEAR THE GARDEN GLASSES', icon: '🍹' } },
-  { id: 'carglass', name: 'Sweep up the glass by Lewis\'s car', room: 'CAR PARK', at: [7.9, -12.7], kit: [8.35, 0, -10.88, 0, 'none'], kind: 'sweep', o: { title: 'SWEEP UP THE GLASS', icon: '💎' } },
+  { id: 'gglasses', name: 'Clear the garden glasses', room: 'BEER GARDEN', at: [5.6, 37.0], kind: 'stacker', o: { title: 'CLEAR THE GARDEN GLASSES', icon: '\uE013' } },
+  { id: 'carglass', name: 'Sweep up the glass by Lewis\'s car', room: 'CAR PARK', at: [7.9, -12.7], kit: [8.35, 0, -10.88, 0, 'none'], kind: 'sweep', o: { title: 'SWEEP UP THE GLASS', icon: '\uE0AA' } },
   { id: 'barrier', name: 'Fix the car park barrier', room: 'CAR PARK', at: [8.6, -22.0], kit: [8.3, 0, -22.6, 0, 'none'], kind: 'pipes', o: { title: 'FIX THE CAR PARK BARRIER' } },
   // (the restaurant and the garden)
   { id: 'wine', name: 'Open the wine', room: 'RESTAURANT', at: [-15.5, -2.2], kit: [-14.85, 0.94, -2.2, -Math.PI / 2], kind: 'wine', o: { title: 'OPEN THE WINE' } },      // (behind the restaurant bar, on the back counter)
@@ -66,10 +66,10 @@ export const TASKS = [
   { id: 'stream', name: 'Fish the litter out of the stream', room: 'BEER GARDEN', at: [3.8, 19.9], kit: [4.6, 0, 19.95, 0], kind: 'net', o: { title: 'FISH OUT THE LITTER', need: 8 } },
 ];
 const TASK = Object.fromEntries(TASKS.map(t => [t.id, t]));
-const TASK_SIGN = { guinness: '🍺 POUR A GUINNESS', barrel: '🛢️ CHANGE THE BARREL', till: '💳 CARD MACHINE', jukebox: '🎧 DJ DECKS', fruit: '🍒 FRUIT MACHINE', toilet: '🚽 BLOCKED TOILET', looroll: '🧻 LOO ROLL',
-  bookings: '📖 BOOKINGS', fryer: '🍟 THE FRYER', empties: '🍺 EMPTIES', tables: '🧽 WIPE TABLES', slots: '🎰 SLOT MACHINE', keg: '⏲️ KEG PRESSURE', rota: '🕒 CLOCK IN',
-  dishes: '🍳 WASH THE POTS', cutlery: '🍴 LAY THE TABLES', candles: '🕯️ CANDLES', parasol: '⛱️ PARASOLS', gglasses: '🍹 GARDEN GLASSES', carglass: '🚗 SWEEP THE GLASS', barrier: '🚧 THE BARRIER',
-  wine: '🍷 OPEN THE WINE', napkins: '🧻 FOLD NAPKINS', bulbs: '💡 CHANDELIER BULBS', bbq: '🍔 THE BBQ', baskets: '🌸 HANGING BASKETS', stream: '🥫 LITTER IN THE STREAM' };
+const TASK_SIGN = { guinness: '\uE017 POUR A GUINNESS', barrel: '\uE049 CHANGE THE BARREL', till: '\uE018 CARD MACHINE', jukebox: '\uE06C DJ DECKS', fruit: '\uE043 FRUIT MACHINE', toilet: '\uE083 BLOCKED TOILET', looroll: '\uE083 LOO ROLL',
+  bookings: '\uE007 BOOKINGS', fryer: '\uE014 THE FRYER', empties: '\uE017 EMPTIES', tables: '\uE09F WIPE TABLES', slots: '\uE095 SLOT MACHINE', keg: '\uE00B KEG PRESSURE', rota: '\uE00B CLOCK IN',
+  dishes: '\uE042 WASH THE POTS', cutlery: '\uE001 LAY THE TABLES', candles: '\uE02A CANDLES', parasol: '\uE0AE PARASOLS', gglasses: '\uE013 GARDEN GLASSES', carglass: '\uE08D SWEEP THE GLASS', barrier: '\uE05A THE BARRIER',
+  wine: '\uE013 OPEN THE WINE', napkins: '\uE083 FOLD NAPKINS', bulbs: '\uE09B CHANDELIER BULBS', bbq: '\uE000 THE BBQ', baskets: '\uE08B HANGING BASKETS', stream: '\uE03F LITTER IN THE STREAM' };
 // trapdoors (the imposter's vents): hop between them unseen
 const VENTS = [{ name: 'CELLAR HATCH', at: [5.08, -7.81] }, { name: 'KITCHEN', at: [-12.6, -0.4] }, { name: 'GAMBLING ROOM', at: [6.5, 12.5] }, { name: 'MEN\'S TOILETS', at: [-6.53, -13.1] }];
 const FUSE = { name: 'FUSE BOX · STAFF ROOM', at: [9.0, -0.7], kit: [9.0, 0, -0.07, Math.PI] };      // (on the staff room's right-hand wall as you come in)
@@ -100,7 +100,7 @@ export function makeCamFeeds({ renderer, scene, cams = CAMS }) {
         d[dr + x] = r * 0.72 + l * 0.22 + n; d[dr + x + 1] = gg * 0.72 + l * 0.3 + 8 + n; d[dr + x + 2] = b * 0.7 + l * 0.2 + n; d[dr + x + 3] = 255; } }
     f.cv.getContext('2d').putImageData(f.img, 0, 0); f.ready = true; };
   const box = (i) => ({ x: 14 + (i % 2) * 248, y: 62 + Math.floor(i / 2) * 188, w: 236, h: 152 }), STOP = { x: 56, y: 436, w: 400, h: 64 };
-  const s = { title: '📹 SECURITY', zoom: -1, done: false, feeds, bigClose: '✕ STOP WATCHING' };
+  const s = { title: '\uE070 SECURITY', zoom: -1, done: false, feeds, bigClose: '\uE04C STOP WATCHING' };
   s.down = (x, y) => { if (x > STOP.x - 10 && x < STOP.x + STOP.w + 10 && y > STOP.y - 8 && y < STOP.y + STOP.h + 8) { s.quit = true; sfx('tap', null, 0.4); return; } if (s.zoom >= 0) { s.zoom = -1; return; } for (let i = 0; i < feeds.length; i++) { const b = box(i); if (x > b.x && x < b.x + b.w && y > b.y && y < b.y + b.h + 30) { s.zoom = i; sfx('tap', null, 0.4); } } };
   s.move = () => {}; s.up = () => {};
   s.update = (dt) => { acc += dt; if (acc < 0.06) return; acc = 0; if (s.zoom >= 0) { film(feeds[s.zoom]); return; } film(feeds[next]); next = (next + 1) % feeds.length; };
@@ -115,16 +115,16 @@ export function makeCamFeeds({ renderer, scene, cams = CAMS }) {
     if (Math.floor(t * 2) % 2) { g.fillStyle = '#ff2a2a'; g.beginPath(); g.arc(b.x + b.w - 30 * k, b.y + 11 * k, 5 * k, 0, 7); g.fill(); } g.fillStyle = 'rgba(255,90,90,0.95)'; g.fillText('REC', b.x + b.w - 23 * k, b.y + 5 * k);
     g.strokeStyle = '#3a4a3a'; g.lineWidth = 3; g.strokeRect(b.x, b.y, b.w, b.h); };
   s.draw = (g, t) => { const bg = g.createLinearGradient(0, 0, 0, 512); bg.addColorStop(0, '#1d2128'); bg.addColorStop(1, '#0d1014'); g.fillStyle = bg; rr(g, 4, 4, 504, 504, 30); g.fill();
-    g.lineWidth = 8; g.strokeStyle = '#5a6a7a'; rr(g, 4, 4, 504, 504, 30); g.stroke(); txt(g, s.zoom >= 0 ? `📹 CAM ${s.zoom + 1} · ${feeds[s.zoom].c.name}` : '📹 SECURITY CAMERAS', 256, 30, 26, '#e8f0ff'); if (s.zoom < 0) txt(g, 'TAP A CAMERA TO MAKE IT BIG', 256, 52, 12, '#7f8f9f');
+    g.lineWidth = 8; g.strokeStyle = '#5a6a7a'; rr(g, 4, 4, 504, 504, 30); g.stroke(); txt(g, s.zoom >= 0 ? `\uE070 CAM ${s.zoom + 1} · ${feeds[s.zoom].c.name}` : '\uE070 SECURITY CAMERAS', 256, 30, 26, '#e8f0ff'); if (s.zoom < 0) txt(g, 'TAP A CAMERA TO MAKE IT BIG', 256, 52, 12, '#7f8f9f');
     if (s.zoom >= 0) { feedDraw(g, feeds[s.zoom], { x: 16, y: 62, w: 480, h: 310 }, t); txt(g, 'TAP THE PICTURE TO GO BACK TO ALL FOUR', 256, 396, 17, '#9fb0c0'); }
     else { feeds.forEach((f, i) => { const b = box(i); feedDraw(g, f, b, t); g.fillStyle = '#0d1014'; g.fillRect(b.x, b.y + b.h, b.w, 26); txt(g, `${f.c.name}`, b.x + b.w / 2, b.y + b.h + 13, 15, '#c8d8c8'); }); }
     // the big red STOP WATCHING button along the bottom (easy to see and to hit, on a phone and in VR)
     const pulse = 0.5 + 0.5 * Math.sin(t * 4); g.fillStyle = '#7a1010'; rr(g, STOP.x, STOP.y + 5, STOP.w, STOP.h, 32); g.fill();
-    g.fillStyle = '#d32f2f'; rr(g, STOP.x, STOP.y, STOP.w, STOP.h, 32); g.fill(); g.lineWidth = 4; g.strokeStyle = `rgba(255,212,0,${0.6 + 0.4 * pulse})`; rr(g, STOP.x, STOP.y, STOP.w, STOP.h, 32); g.stroke();
-    txt(g, '✕  STOP WATCHING', 256, STOP.y + STOP.h / 2 + 1, 28, '#ffffff'); };
+    g.fillStyle = '#d32f2f'; rr(g, STOP.x, STOP.y, STOP.w, STOP.h, 32); g.fill(); g.lineWidth = 4; g.strokeStyle = `rgba(240,180,64,${0.6 + 0.4 * pulse})`; rr(g, STOP.x, STOP.y, STOP.w, STOP.h, 32); g.stroke();
+    txt(g, '\uE04C  STOP WATCHING', 256, STOP.y + STOP.h / 2 + 1, 28, '#ffffff'); };
   return s;
 }
-const SAB = { lights: { name: 'LIGHTS OUT', icon: '💡' }, keg: { name: 'KEG PRESSURE', icon: '🛢️', crit: true } };
+const SAB = { lights: { name: 'LIGHTS OUT', icon: '\uE09B' }, keg: { name: 'KEG PRESSURE', icon: '\uE049', crit: true } };
 const shuffle = (a) => { a = a.slice(); for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; } return a; };
 const now = () => performance.now() / 1000;
 const portraits = {};
@@ -320,7 +320,7 @@ export class Imposter {
     const arm = new THREE.Mesh(new THREE.CylinderGeometry(0.02, 0.02, 0.3, 8), lam(0xc9a24a)); arm.rotation.z = Math.PI / 2; arm.position.set(0.2, 1.93, 0); b.add(arm);
     const bell = new THREE.Mesh(new THREE.SphereGeometry(0.11, 18, 10, 0, Math.PI * 2, 0, Math.PI * 0.6), new THREE.MeshPhongMaterial({ color: 0xd4af37, shininess: 90, side: THREE.DoubleSide })); bell.position.set(0.08, 1.92, 0); b.add(bell); this.bell = bell;
     const c = document.createElement('canvas'); c.width = 512; c.height = 160; const x = c.getContext('2d'); x.fillStyle = '#1a0f0a'; rr(x, 0, 0, 512, 160, 24); x.fill(); x.lineWidth = 10; x.strokeStyle = '#d4af37'; rr(x, 5, 5, 502, 150, 22); x.stroke();
-    txt(x, '🔔 LAST ORDERS! 🔔', 256, 52, 44, '#ffd400'); txt(x, 'EMERGENCY MEETING', 256, 112, 38, '#ff5252');
+    txt(x, '\uE01B LAST ORDERS! \uE01B', 256, 52, 44, '#f0b440'); txt(x, 'EMERGENCY MEETING', 256, 112, 38, '#ff5252');
     const st = new THREE.CanvasTexture(c); st.colorSpace = THREE.SRGBColorSpace;
     const sign = new THREE.Sprite(new THREE.SpriteMaterial({ map: st, transparent: true })); sign.scale.set(0.9, 0.28, 1); sign.position.y = 2.3; b.add(sign);
     this.grp.add(b); this.bellGrp = b;
@@ -333,7 +333,7 @@ export class Imposter {
       this.grp.add(m); return m; });
     // the job markers: a "!" over every job you've still to do, a ring on the floor where you stand to do it
     const mk = (col) => { const cv = document.createElement('canvas'); cv.width = cv.height = 128; const x2 = cv.getContext('2d'); x2.fillStyle = col; x2.beginPath(); x2.arc(64, 64, 56, 0, 7); x2.fill(); x2.lineWidth = 8; x2.strokeStyle = '#000'; x2.stroke(); txt(x2, '!', 64, 70, 90, '#000'); const t = new THREE.CanvasTexture(cv); t.colorSpace = THREE.SRGBColorSpace; return t; };
-    this.markTex = { task: mk('#ffd400'), fix: mk('#ff3b3b') };
+    this.markTex = { task: mk('#f0b440'), fix: mk('#ff3b3b') };
     this.marks = new Map();
     const addMark = (key, at, kind) => { const gr = new THREE.Group(); gr.position.set(at[0], fy(at[0], at[1]), at[1]);
       const s = new THREE.Sprite(new THREE.SpriteMaterial({ map: this.markTex[kind], depthTest: false, transparent: true })); s.scale.setScalar(0.32); s.position.y = 2.55; s.renderOrder = 20; gr.add(s);
@@ -354,7 +354,7 @@ export class Imposter {
       add(new THREE.BoxGeometry(0.06, 0.32, 0.06), lam(0x222222), 0, 0.92, -0.22); add(new THREE.BoxGeometry(0.44, 0.02, 0.15), lam(0x222222), 0, 0.79, 0.1);
       add(new THREE.CylinderGeometry(0.24, 0.24, 0.07, 16), lam(0x1a1a1a), 0, 0.47, 0.62); add(new THREE.BoxGeometry(0.44, 0.48, 0.06), lam(0x1a1a1a), 0, 0.75, 0.85); add(new THREE.CylinderGeometry(0.03, 0.03, 0.44, 8), lam(0x555555), 0, 0.22, 0.62);
       this.grp.add(D); this.secDesk = D;
-      this.grp.add(this.station('security', SECURITY.at, '📹 SECURITY', [SECURITY.desk[0], 0, SECURITY.desk[1], Math.PI / 2, 'none']));
+      this.grp.add(this.station('security', SECURITY.at, '\uE070 SECURITY', [SECURITY.desk[0], 0, SECURITY.desk[1], Math.PI / 2, 'none']));
       this.camLeds = CAMS.map(c => { const g = new THREE.Group(); g.position.set(...c.at); g.lookAt(...c.look);
         const body = new THREE.Mesh(new THREE.BoxGeometry(0.16, 0.13, 0.3), lam(0xe8e8e8)); body.position.z = 0.05; g.add(body);
         const hood = new THREE.Mesh(new THREE.BoxGeometry(0.2, 0.03, 0.36), lam(0xd0d0d0)); hood.position.set(0, 0.08, 0.06); g.add(hood);
@@ -363,7 +363,7 @@ export class Imposter {
         const led = new THREE.Mesh(new THREE.SphereGeometry(0.014, 8, 6), new THREE.MeshBasicMaterial({ color: 0x330000 })); led.position.set(0.055, 0.035, 0.205); g.add(led);
         const arm = new THREE.Mesh(new THREE.CylinderGeometry(0.02, 0.02, 0.22, 8), lam(0x9aa0a6)); arm.position.set(0, 0.04, -0.18); arm.rotation.x = Math.PI / 2; g.add(arm);
         this.grp.add(g); return led; }); }
-    this.grp.add(this.station('fuse', FUSE.at, '⚡ FUSE BOX', FUSE.kit)); VALVES.forEach((v, i) => this.grp.add(this.station('valve', v.at, '🛢️ ' + v.name)));
+    this.grp.add(this.station('fuse', FUSE.at, '\uE063 FUSE BOX', FUSE.kit)); VALVES.forEach((v, i) => this.grp.add(this.station('valve', v.at, '\uE049 ' + v.name)));
     // a frying pan for the kill (it comes down on their head)
     // the kill: a small kitchen knife (blade along +x: the point at the end, the handle back at the origin)
     this.knife = new THREE.Group(); {
@@ -404,7 +404,7 @@ export class Imposter {
       const t = new THREE.CanvasTexture(cv); t.colorSpace = THREE.SRGBColorSpace;
       const o = new THREE.Mesh(new THREE.PlaneGeometry(1.25 * kH, 1.56 * kH), new THREE.MeshBasicMaterial({ map: t, transparent: true, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -3 }));
       o.renderOrder = 4; o.rotation.x = -Math.PI / 2; o.position.set(0, 0.014, 0.08 * kH); b.grp.add(o); b.outline = o; }      // (centred on the whole body: head at -0.7, feet at +0.9 from the hips)
-    const cv = document.createElement('canvas'); cv.width = 256; cv.height = 128; const x = cv.getContext('2d'); txt(x, '✖  ✖', 128, 64, 70, '#fff'); const t = new THREE.CanvasTexture(cv); t.colorSpace = THREE.SRGBColorSpace;
+    const cv = document.createElement('canvas'); cv.width = 256; cv.height = 128; const x = cv.getContext('2d'); txt(x, '\uE04C  \uE04C', 128, 64, 70, '#fff'); const t = new THREE.CanvasTexture(cv); t.colorSpace = THREE.SRGBColorSpace;
     b.eyes = new THREE.Sprite(new THREE.SpriteMaterial({ map: t, transparent: true, depthTest: false })); b.eyes.scale.set(0.34, 0.17, 1); b.eyes.renderOrder = 21; b.grp.add(b.eyes);
     b.stars = []; for (let i = 0; i < 4; i++) { const s = new THREE.Mesh(new THREE.OctahedronGeometry(0.04), new THREE.MeshBasicMaterial({ color: i % 2 ? 0xffd400 : 0xffffff })); b.grp.add(s); b.stars.push(s); }
     if (!av) { const blob = new THREE.Mesh(new THREE.CapsuleGeometry(0.2, 0.9, 4, 10), new THREE.MeshLambertMaterial({ color: 0x5b6cff })); blob.rotation.z = Math.PI / 2; blob.position.y = 0.2; b.grp.add(blob); }
@@ -496,7 +496,7 @@ export class Imposter {
       kadd(B(0.5, 0.9, 0.55), lam(0x2e7d32), 0.65, 0.48, -0.1); kadd(B(0.54, 0.05, 0.6), lam(0x1b5e20), 0.65, 0.95, -0.15, -0.3); for (const sx of [0.45, 0.85]) kadd(C(0.07, 0.07, 0.05, 12), dark, sx, 0.07, -0.37, 0, 0, Math.PI / 2);
       kadd(C(0.03, 0.03, 0.11, 10), lam(0xc62828), 0.25, 0.03, 0.15, 0, 0, Math.PI / 2); kadd(C(0.03, 0.03, 0.11, 10), lam(0x1e88e5), 0.3, 0.03, 0.3, 0, 0.8, Math.PI / 2); }
     // the sign: hanging over the spot, double-sided, the job's name
-    const cv = document.createElement('canvas'); cv.width = 512; cv.height = 128; const x = cv.getContext('2d'); x.fillStyle = '#1a0f0a'; rr(x, 4, 4, 504, 120, 26); x.fill(); x.lineWidth = 8; x.strokeStyle = '#d4af37'; rr(x, 8, 8, 496, 112, 22); x.stroke(); txt(x, label, 256, 66, 44, '#ffd400', 'center', 470);
+    const cv = document.createElement('canvas'); cv.width = 512; cv.height = 128; const x = cv.getContext('2d'); x.fillStyle = '#1a0f0a'; rr(x, 4, 4, 504, 120, 26); x.fill(); x.lineWidth = 8; x.strokeStyle = '#d4af37'; rr(x, 8, 8, 496, 112, 22); x.stroke(); txt(x, label, 256, 66, 44, '#f0b440', 'center', 470);
     const tx = new THREE.CanvasTexture(cv); tx.colorSpace = THREE.SRGBColorSpace;
     const sign = new THREE.Sprite(new THREE.SpriteMaterial({ map: tx, transparent: true })); sign.scale.set(0.95, 0.24, 1); if (kit) { const d = Math.hypot(k.position.x, k.position.z), pull = d > 1e-3 ? Math.min(0.45, d) / d : 0; sign.position.set(k.position.x * (1 - pull), Math.max(2.05, kit[1] + 0.95), k.position.z * (1 - pull)); } else sign.position.set(0.55, 2.05, 0); g.add(sign);
     void stand; void add; return g;
@@ -521,8 +521,8 @@ export class Imposter {
     }
     // ghosts see ghosts
     for (const p of this.players.values()) {
-      const gp = this.ghostPups && this.ghostPups.get(p.id), want = meDead && !p.alive && p.id !== this.me && !(gp && gp.c && gp.c.rag && gp.c.rag.mesh); let s = this.ghostTags.get(p.id);      // (the 👻 floats there until their ghost is ready)
-      if (want && !s) { const cv = document.createElement('canvas'); cv.width = 256; cv.height = 256; const x = cv.getContext('2d'); x.font = '150px serif'; x.textAlign = 'center'; x.textBaseline = 'middle'; x.globalAlpha = 0.8; x.fillText('👻', 128, 110); x.globalAlpha = 1;      // (no name: no names over anyone in Imposter)
+      const gp = this.ghostPups && this.ghostPups.get(p.id), want = meDead && !p.alive && p.id !== this.me && !(gp && gp.c && gp.c.rag && gp.c.rag.mesh); let s = this.ghostTags.get(p.id);      // (the floats there until their ghost is ready)
+      if (want && !s) { const cv = document.createElement('canvas'); cv.width = 256; cv.height = 256; const x = cv.getContext('2d'); x.font = '150px serif'; x.textAlign = 'center'; x.textBaseline = 'middle'; x.globalAlpha = 0.8; x.fillText('\uE07F', 128, 110); x.globalAlpha = 1;      // (no name: no names over anyone in Imposter)
         const t = new THREE.CanvasTexture(cv); t.colorSpace = THREE.SRGBColorSpace; s = new THREE.Sprite(new THREE.SpriteMaterial({ map: t, transparent: true, opacity: 0.75, depthWrite: false })); s.scale.setScalar(0.6); this.grp.add(s); this.ghostTags.set(p.id, s); }
       if (s) s.visible = want;
     }
@@ -541,22 +541,22 @@ body.imposter.flat .imp-hide-flat { display: none !important; }
 #imp-tasks { position: fixed; left: max(10px, env(safe-area-inset-left)); top: max(46px, calc(env(safe-area-inset-top) + 40px)); z-index: 44; width: min(300px, 46vw); background: rgba(8,10,24,0.82); border: 3px solid #4fc3ff; border-radius: 14px; padding: 8px 10px; color: #fff; font: 700 12px Arial; pointer-events: none; display: none; }
 body.imposter.flat #imp-tasks { display: block; } #imp-tasks.imp { border-color: #ff3b3b; } #imp-tasks.ghost { border-color: #9fb3d9; } #imp-tasks.sab { box-shadow: 0 0 0 3px #ff3b3b; }
 #imp-tasks h5 { margin: 0 0 4px; font: 900 15px 'Arial Black', Arial; display: flex; justify-content: space-between; gap: 6px; } #imp-tasks h5 small { font: 900 11px Arial; color: #c9d3ff; align-self: center; }
-#imp-tasks .bar { height: 14px; border-radius: 7px; background: #2b3350; position: relative; overflow: hidden; margin: 2px 0 6px; } #imp-tasks .bar i { position: absolute; inset: 0 auto 0 0; background: #39ff14; } #imp-tasks .bar span { position: absolute; inset: 0; text-align: center; font: 900 10px Arial; line-height: 14px; text-shadow: 0 1px 2px #000; }
-#imp-tasks p { margin: 2px 0; line-height: 1.25; } #imp-tasks p.d { color: #39ff14; text-decoration: line-through; } #imp-tasks p.note { color: #ff8a8a; font-weight: 900; } #imp-tasks .sabl { margin-top: 5px; background: #b00; border-radius: 8px; padding: 3px 6px; font: 900 12px Arial; text-align: center; }
+#imp-tasks .bar { height: 14px; border-radius: 7px; background: #2b3350; position: relative; overflow: hidden; margin: 2px 0 6px; } #imp-tasks .bar i { position: absolute; inset: 0 auto 0 0; background: #a8d08d; } #imp-tasks .bar span { position: absolute; inset: 0; text-align: center; font: 900 10px Arial; line-height: 14px; text-shadow: 0 1px 2px #000; }
+#imp-tasks p { margin: 2px 0; line-height: 1.25; } #imp-tasks p.d { color: #a8d08d; text-decoration: line-through; } #imp-tasks p.note { color: #ff8a8a; font-weight: 900; } #imp-tasks .sabl { margin-top: 5px; background: #b00; border-radius: 8px; padding: 3px 6px; font: 900 12px Arial; text-align: center; }
 #imp-ui .cd { position: absolute; font: 900 34px "Arial Black", Arial; } #imp-ui button { position: relative; }
 #imp-splash { position: fixed; inset: 0; z-index: 66; display: none; align-items: center; justify-content: center; flex-direction: column; background: radial-gradient(circle, rgba(0,0,0,0.55), rgba(0,0,0,0.92)); color: #fff; text-align: center; pointer-events: none; font-family: "Arial Black", Arial; }
 #imp-splash.on { display: flex; } #imp-splash h1 { font-size: clamp(34px, 9vw, 80px); margin: 0; letter-spacing: 2px; } #imp-splash p { font-size: clamp(15px, 3.6vw, 26px); margin: 10px 18px; } #imp-splash .imgs { display: flex; gap: 12px; margin-top: 12px; } #imp-splash img { width: 92px; height: 92px; border-radius: 50%; border: 4px solid currentColor; object-fit: cover; }
 #imp-alert { position: fixed; left: 50%; top: max(70px, env(safe-area-inset-top)); transform: translateX(-50%); z-index: 44; display: none; padding: 8px 18px; border-radius: 14px; background: rgba(150,0,0,0.85); border: 3px solid #fff; color: #fff; font: 900 16px "Arial Black", Arial; text-align: center; pointer-events: none; animation: impflash 0.8s infinite alternate; }
 #imp-alert.on { display: block; } @keyframes impflash { from { background: rgba(150,0,0,0.85); } to { background: rgba(255,40,40,0.95); } }
-#imp-map { position: fixed; left: 50%; top: 50%; transform: translate(-50%, -50%); z-index: 70; display: none; pointer-events: none; } #imp-map-close { position: absolute; top: 6px; right: 6px; z-index: 2; pointer-events: auto; font: 900 17px system-ui, sans-serif; color: #111; background: #ffd400; border: 3px solid #111; border-radius: 12px; padding: 7px 14px; box-shadow: 0 3px 0 #111; cursor: pointer; } #imp-map-close:active { transform: translateY(2px); box-shadow: 0 1px 0 #111; } #imp-map.on { display: block; } @media (max-width: 500px) { #imp-map-close { font-size: 14px !important; padding: 5px 10px !important; } }
-#imp-map canvas { display: block; width: auto; height: auto; max-width: calc(100vw - 16px); max-height: calc(100vh - 24px); max-height: calc(100dvh - 24px - env(safe-area-inset-top) - env(safe-area-inset-bottom)); border-radius: 16px; border: 4px solid #ffd400; box-shadow: 0 10px 40px rgba(0,0,0,0.7); }
+#imp-map { position: fixed; left: 50%; top: 50%; transform: translate(-50%, -50%); z-index: 70; display: none; pointer-events: none; } #imp-map-close { position: absolute; top: 6px; right: 6px; z-index: 2; pointer-events: auto; font: 900 17px system-ui, sans-serif; color: #111; background: #f0b440; border: 3px solid #111; border-radius: 12px; padding: 7px 14px; box-shadow: 0 3px 0 #111; cursor: pointer; } #imp-map-close:active { transform: translateY(2px); box-shadow: 0 1px 0 #111; } #imp-map.on { display: block; } @media (max-width: 500px) { #imp-map-close { font-size: 14px !important; padding: 5px 10px !important; } }
+#imp-map canvas { display: block; width: auto; height: auto; max-width: calc(100vw - 16px); max-height: calc(100vh - 24px); max-height: calc(100dvh - 24px - env(safe-area-inset-top) - env(safe-area-inset-bottom)); border-radius: 16px; border: 4px solid #f0b440; box-shadow: 0 10px 40px rgba(0,0,0,0.7); }
 #imp-sabm { position: fixed; inset: 0; z-index: 67; display: none; align-items: center; justify-content: center; gap: 16px; background: rgba(0,0,0,0.55); flex-wrap: wrap; } #imp-sabm.on { display: flex; }
 #imp-sabm button { width: 150px; height: 150px; border-radius: 22px; border: 4px solid #fff; background: #6a1b9a; color: #fff; font: 900 16px "Arial Black", Arial; } #imp-sabm button b { display: block; font-size: 48px; }`;
     document.head.appendChild(st); this.style = st;
     const ui = document.createElement('div'); ui.id = 'imp-ui';
-    ui.innerHTML = `<div class="row"><button class="map">🗺️<br>MAP</button><button class="spec" hidden>👀<br>WATCH</button></div>
-<div class="row"><button class="vent" hidden><b>🕳️</b>TRAP<br>DOOR</button><button class="sab" hidden><b>⚡</b>SABO-<br>TAGE</button></div>
-<div class="row"><button class="rep" hidden><b>📢</b>REPORT</button><button class="kill" hidden><b>🍳</b>KILL<span class="cd"></span></button><button class="use"><b>✋</b>USE</button></div>`;
+    ui.innerHTML = `<div class="row"><button class="map">\uE092<br>MAP</button><button class="spec" hidden>\uE07E<br>WATCH</button></div>
+<div class="row"><button class="vent" hidden><b>\uE0AC</b>TRAP<br>DOOR</button><button class="sab" hidden><b>\uE063</b>SABO-<br>TAGE</button></div>
+<div class="row"><button class="rep" hidden><b>\uE01E</b>REPORT</button><button class="kill" hidden><b>\uE042</b>KILL<span class="cd"></span></button><button class="use"><b>\uE07B</b>USE</button></div>`;
     document.body.appendChild(ui); this.ui = ui; document.body.classList.add('imposter');
     const B = (c) => ui.querySelector('.' + c); this.B = { use: B('use'), rep: B('rep'), kill: B('kill'), sab: B('sab'), vent: B('vent'), map: B('map'), spec: B('spec') };
     const tap = (el, f) => { el.addEventListener('pointerdown', (e) => { e.stopPropagation(); e.preventDefault(); f(); }); };
@@ -564,8 +564,8 @@ body.imposter.flat #imp-tasks { display: block; } #imp-tasks.imp { border-color:
     this.splash = document.createElement('div'); this.splash.id = 'imp-splash'; document.body.appendChild(this.splash);
     this.tasksEl = document.createElement('div'); this.tasksEl.id = 'imp-tasks'; document.body.appendChild(this.tasksEl);
     this.alertEl = document.createElement('div'); this.alertEl.id = 'imp-alert'; document.body.appendChild(this.alertEl);
-    this.mapEl = document.createElement('div'); this.mapEl.id = 'imp-map'; this.mapCv = document.createElement('canvas'); this.mapCv.width = 600; this.mapCv.height = 780; this.mapEl.appendChild(this.mapCv); { const cb = document.createElement('button'); cb.id = 'imp-map-close'; cb.textContent = '✕ CLOSE'; cb.addEventListener('click', (e) => { e.stopPropagation(); this.toggleMap(false); }); this.mapEl.appendChild(cb); } document.body.appendChild(this.mapEl);
-    this.sabEl = document.createElement('div'); this.sabEl.id = 'imp-sabm'; this.sabEl.innerHTML = Object.entries(SAB).map(([k, s]) => `<button data-k="${k}"><b>${s.icon}</b>${s.name}${s.crit ? '<br><small>CRITICAL</small>' : ''}</button>`).join('') + '<button data-k="x" style="background:#444;width:90px;height:90px"><b>✕</b></button>';
+    this.mapEl = document.createElement('div'); this.mapEl.id = 'imp-map'; this.mapCv = document.createElement('canvas'); this.mapCv.width = 600; this.mapCv.height = 780; this.mapEl.appendChild(this.mapCv); { const cb = document.createElement('button'); cb.id = 'imp-map-close'; cb.textContent = '\uE04C CLOSE'; cb.addEventListener('click', (e) => { e.stopPropagation(); this.toggleMap(false); }); this.mapEl.appendChild(cb); } document.body.appendChild(this.mapEl);
+    this.sabEl = document.createElement('div'); this.sabEl.id = 'imp-sabm'; this.sabEl.innerHTML = Object.entries(SAB).map(([k, s]) => `<button data-k="${k}"><b>${s.icon}</b>${s.name}${s.crit ? '<br><small>CRITICAL</small>' : ''}</button>`).join('') + '<button data-k="x" style="background:#444;width:90px;height:90px"><b>\uE04C</b></button>';
     document.body.appendChild(this.sabEl);
     this.sabEl.addEventListener('pointerdown', (e) => { e.stopPropagation(); const b = e.target.closest('button'); this.sabEl.classList.remove('on'); if (b && b.dataset.k !== 'x') this.ask('imS', { k: b.dataset.k }); });
     // keys on a computer: E use, R report, Q kill, X sabotage, V trapdoor, M map
@@ -593,12 +593,12 @@ body.imposter.flat #imp-tasks { display: block; } #imp-tasks.imp { border-color:
     if (!n.use) { if (n.body) return this.doReport(); return; }
     const u = n.use, me = this.mine();
     if (u.kind === 'start') { if (!this.host) return this.toast('THE HOST RINGS THE BELL TO START'); for (let i = 0; i < 3; i++) setTimeout(() => sfx('emergency', null, 1), i * 220); this.hostDeal(); return; }
-    if (u.kind === 'bell') { if (this.emergLeft <= 0) return this.toast('YOU\'VE USED YOUR EMERGENCY MEETING'); if (this.emergCD > 0) return this.toast(`THE BELL'S READY IN ${Math.ceil(this.emergCD)}s`); if (this.sab && SAB[this.sab.k].crit) return this.toast('NOT DURING AN EMERGENCY! FIX THE KEG!'); for (let i = 0; i < 4; i++) setTimeout(() => sfx('alarm', null, 1), i * 160); this.toast('🔔 DING DING DING!'); this.ask('imM', {}); return; }
+    if (u.kind === 'bell') { if (this.emergLeft <= 0) return this.toast('YOU\'VE USED YOUR EMERGENCY MEETING'); if (this.emergCD > 0) return this.toast(`THE BELL'S READY IN ${Math.ceil(this.emergCD)}s`); if (this.sab && SAB[this.sab.k].crit) return this.toast('NOT DURING AN EMERGENCY! FIX THE KEG!'); for (let i = 0; i < 4; i++) setTimeout(() => sfx('alarm', null, 1), i * 160); this.toast('\uE01B DING DING DING!'); this.ask('imM', {}); return; }
     if (u.kind === 'fix') { const game = u.k === 'lights' ? makeGame('switches', { title: 'FIX THE LIGHTS' }) : makeGame('crank', { title: VALVES[u.part].name, hint: 'RELEASE THE PRESSURE', turns: 2 }); game.sabFix = true;
       this.panel.show(game, { onDone: () => this.ask('imF', { k: u.k, part: u.part }) }); return; }
     if (u.kind === 'cams') { this.openCams(); return; }
     if (u.kind === 'task') { const t = TASK[u.id];
-      this.panel.show(makeGame(t.kind, t.o), { onDone: () => { if (me.imp) { me.done.add(u.id); this.toast('(FAKE JOB: YOU\'RE THE IMPOSTER)'); return; } this.ask('imT', { task: u.id }); this.toast(`✓ ${t.name.toUpperCase()}`); } }); }
+      this.panel.show(makeGame(t.kind, t.o), { onDone: () => { if (me.imp) { me.done.add(u.id); this.toast('(FAKE JOB: YOU\'RE THE IMPOSTER)'); return; } this.ask('imT', { task: u.id }); this.toast(`\uE04A ${t.name.toUpperCase()}`); } }); }
   }
   // tapping the pub's real fruit machine in Imposter: if emptying it is one of your jobs (and you're close), that opens it
   useMachine() { const me = this.mine(); if (!me || this.phase !== 'play') return; if (!me.tasks.includes('fruit') || me.done.has('fruit')) return this.toast('NOT YOUR JOB');
@@ -624,7 +624,7 @@ body.imposter.flat #imp-tasks { display: block; } #imp-tasks.imp { border-color:
   setVent(v) { const was = this.vented; this.vented = v; if (!!was === !!v) return; if (v && this.replay) this.replay.event('vent', { who: this.me }); const me = this.mine(); if (me) me.vent = !!v; this.net.send({ t: 'imVent', in: !!v }); sfx('vent', null, 0.8);
     this.g.player.menuLock = !!v; if (v) this.teleport(v.at[0], v.at[1]); this.syncPuppets(); }
   doSpectate() { const live = [...this.players.values()].filter(p => p.alive && p.id !== this.me); if (!live.length) { this.spect = null; return; } const i = live.findIndex(p => p.id === this.spect); this.spect = i + 1 >= live.length ? null : live[i + 1].id; this.toast(this.spect ? `WATCHING ${this.nameOf(this.spect).toUpperCase()}` : 'FREE GHOST'); }
-  toast(s) { this.g.words && this.g.words.show(s, this.g.player.head.clone().addScaledVector(this.g.player.fwd, 0.8).add({ x: 0, y: 0.1, z: 0 }), '#ffd400', 0.07, 1.4); }
+  toast(s) { this.g.words && this.g.words.show(s, this.g.player.head.clone().addScaledVector(this.g.player.fwd, 0.8).add({ x: 0, y: 0.1, z: 0 }), '#f0b440', 0.07, 1.4); }
   // move myself (keeps a VR player's place in their play space)
   teleport(x, z, yaw) { const P = this.g.player, cam = P.camera.getWorldPosition(new THREE.Vector3()); P.rig.position.x += x - cam.x; P.rig.position.z += z - cam.z; P.head.x = x; P.head.z = z; if (yaw !== undefined && P.flatMode) { P.flatYaw = yaw - P.rig.rotation.y; } }
   respawnRing() { const list = this.roster(), i = Math.max(0, list.findIndex(p => p.id === this.me)), s = SEATS[i % SEATS.length]; this.teleport(s[0], s[1], Math.atan2(CENTRE.x - s[0], CENTRE.z - s[1]) + Math.PI); }
@@ -641,8 +641,8 @@ body.imposter.flat #imp-tasks { display: block; } #imp-tasks.imp { border-color:
   iDied(by, how) {
     this.panel.close(true); this.setVent(null);
     const sp = this.splash, k = this.players.get(by);
-    sp.style.color = '#ff5252'; sp.innerHTML = how === 'killed' ? `<p>🔪 STABBED! 🔪</p><h1>YOU WERE KILLED</h1><div class="imgs"><img src="./assets/portraits/${k ? k.char || 'ronnie' : 'ronnie'}.webp"></div><p>by <b>${k ? k.name.toUpperCase() : 'SOMEONE'}</b></p><p style="color:#cfe0ff">You're a ghost 👻 Finish your jobs, watch the others. Only ghosts can hear you now.</p>`
-      : `<h1>THROWN OUT</h1><p style="color:#cfe0ff">You're a ghost 👻 Only ghosts can hear you now.</p>`;
+    sp.style.color = '#ff5252'; sp.innerHTML = how === 'killed' ? `<p>\uE019 STABBED! \uE019</p><h1>YOU WERE KILLED</h1><div class="imgs"><img src="./assets/portraits/${k ? k.char || 'ronnie' : 'ronnie'}.webp"></div><p>by <b>${k ? k.name.toUpperCase() : 'SOMEONE'}</b></p><p style="color:#cfe0ff">You're a ghost \uE07F Finish your jobs, watch the others. Only ghosts can hear you now.</p>`
+      : `<h1>THROWN OUT</h1><p style="color:#cfe0ff">You're a ghost \uE07F Only ghosts can hear you now.</p>`;
     sp.classList.add('on'); clearTimeout(this.splashT); this.splashT = setTimeout(() => sp.classList.remove('on'), 5500);
     if (this.g.renderer.xr.isPresenting) this.g.showBanner(how === 'killed' ? 'KILLED BY' : 'THROWN OUT', how === 'killed' ? (k ? k.name.toUpperCase() : '?') : 'YOU\'RE A GHOST');
     sfx('ghost', null, 0.8); this.setFog(); this.syncPuppets();
@@ -657,13 +657,13 @@ body.imposter.flat #imp-tasks { display: block; } #imp-tasks.imp { border-color:
     // everyone round the bell
     const s = SEATS[(m.seats && m.seats[this.me]) ?? 0]; this.teleport(s[0], s[1], Math.atan2(CENTRE.x - s[0], CENTRE.z - s[1]) + Math.PI);
     for (let i = 0; i < 3; i++) setTimeout(() => sfx('emergency', null, 1), i * 260); sfx('alarm', null, 0.6);
-    const sp = this.splash; sp.style.color = m.body ? '#ffab40' : '#ffd400';
+    const sp = this.splash; sp.style.color = m.body ? '#ffab40' : '#f0b440';
     sp.style.color = m.body ? '#b3121a' : '#8a5a00';
     sp.innerHTML = m.body ? `<i class="mt-tape a" aria-hidden="true"><span>${'CRIME SCENE · DO NOT CROSS · '.repeat(12)}</span></i><div class="card"><div class="tab">CASE FILE · NEW EVIDENCE</div><h1>${svg('horn')}BODY REPORTED</h1><p><b>${this.nameOf(m.by).toUpperCase()}</b> found <b>${this.nameOf(m.body).toUpperCase()}</b></p></div><i class="mt-tape b" aria-hidden="true"><span>${'POLICE LINE · DO NOT CROSS · '.repeat(12)}</span></i>` : `<div class="card"><div class="tab">THE OYSTERFLEET · THE BELL</div><h1>${svg('bell')}LAST ORDERS!</h1><p><b>${this.nameOf(m.by).toUpperCase()}</b> called an EMERGENCY MEETING</p></div>`;
     sp.classList.add('on'); clearTimeout(this.splashT); this.splashT = setTimeout(() => { sp.classList.remove('on'); if (this.phase === 'meeting') this.panel.show(this.voteScreen(), { canClose: false }); }, 2600);
     if (this.g.renderer.xr.isPresenting) this.g.showBanner(m.body ? 'BODY REPORTED' : 'LAST ORDERS!', 'MEETING');
   }
-  // the voting screen: everyone's face; tap one, then VOTE (or SKIP); dead people crossed out; ✓ for who's voted
+  // the voting screen: everyone's face; tap one, then VOTE (or SKIP); dead people crossed out; for who's voted
   voteScreen() {
     const M = this.meeting, list = this.roster().map(r => this.players.get(r.id)).filter(Boolean), me = this.mine();
     const card = (i) => ({ x: 22 + (i % 2) * 238, y: 92 + Math.floor(i / 2) * 64, w: 228, h: 56 });
@@ -699,7 +699,7 @@ body.imposter.flat #imp-tasks { display: block; } #imp-tasks.imp { border-color:
     this.toast('BACK TO WORK');
   }
   sabAlert(on) {
-    const el = this.alertEl; if (!on) { el.classList.remove('on'); this.setFog(); this.toast('FIXED ✓'); return; }
+    const el = this.alertEl; if (!on) { el.classList.remove('on'); this.setFog(); this.toast('FIXED \uE04A'); return; }
     sfx('lightsout', null, 1); this.setFog();
     if (this.g.renderer.xr.isPresenting) this.g.showBanner(SAB[this.sab.k].icon + ' SABOTAGE', SAB[this.sab.k].name);
   }
@@ -755,7 +755,7 @@ body.imposter.flat #imp-tasks { display: block; } #imp-tasks.imp { border-color:
       else if (kind === 'carpet') { g.fillStyle = 'rgba(255,220,150,0.16)'; for (const [a, b] of [[3, 3], [11, 11], [11, 3], [3, 11]]) { g.beginPath(); g.arc(a, b, 1.6, 0, 7); g.fill(); } }
       else if (kind === 'grate') { g.strokeStyle = 'rgba(0,0,0,0.22)'; g.beginPath(); g.moveTo(0, 0); g.lineTo(16, 16); g.moveTo(16, 0); g.lineTo(0, 16); g.stroke(); }
       return (pats[kind] = x.createPattern(t, 'repeat')); };
-    const ICON = { RESTAURANT: '🍽️', 'R. KITCHEN': '🍳', KITCHEN: '🍳', "MEN'S": '🚹', "WOMEN'S": '🚺', DISABLED: '♿', RECEPTION: '🛎️', 'STAFF ROOM': '☕', 'KEG ROOM': '🛢️', 'RAISED BOOTHS': '🛋️', CONSERVATORY: '🌿', GAMBLING: '🎰', DECK: '🪵', 'GARDEN BAR': '🍹' };
+    const ICON = { RESTAURANT: '\uE001', 'R. KITCHEN': '\uE042', KITCHEN: '\uE042', "MEN'S": '', "WOMEN'S": '', DISABLED: '', RECEPTION: '\uE01B', 'STAFF ROOM': '\uE040', 'KEG ROOM': '\uE049', 'RAISED BOOTHS': '\uE082', CONSERVATORY: '\uE089', GAMBLING: '\uE095', DECK: '\uE08A', 'GARDEN BAR': '\uE013' };
     const poly = (pts, col, name, sz = 15, edge = '#2b1a10') => { x.fillStyle = col; x.strokeStyle = edge; x.lineWidth = 4; x.beginPath(); pts.forEach(([X, Z], i) => { const [u, v] = P(X, Z); i ? x.lineTo(u, v) : x.moveTo(u, v); }); x.closePath(); x.fill();
       if (FLOOR[name]) { x.save(); x.clip(); x.fillStyle = pat(FLOOR[name]); x.fillRect(0, 0, W, H); x.restore(); x.beginPath(); pts.forEach(([X, Z], i) => { const [u, v] = P(X, Z); i ? x.lineTo(u, v) : x.moveTo(u, v); }); x.closePath(); }
       x.save(); x.shadowColor = 'rgba(0,0,0,0.45)'; x.shadowBlur = 6; x.stroke(); x.restore();
@@ -776,9 +776,9 @@ body.imposter.flat #imp-tasks { display: block; } #imp-tasks.imp { border-color:
     // the beer garden: paving, the stream with its bridge, the deck, the octagonal bar in the middle
     room(-10, 10.68, 16.08, 42.4, '#8e8a84', ''); room(-10, 10.68, 16.08, 20.3, '#4a3a30', 'DECK', 13); room(-10, 10.68, 20.5, 23.0, '#7fc4e8', ''); room(-6.2, -5.0, 20.3, 23.2, '#6a4a30', ''); room(5.6, 6.8, 20.3, 23.2, '#6a4a30', '');
     { const cx = 1.87, cz = 32.3, r = 3.0, pts = []; for (let i = 0; i < 8; i++) { const a = (i + 0.5) * Math.PI / 4; pts.push([cx + Math.cos(a) * r, cz + Math.sin(a) * r]); } poly(pts, '#3a2a22', 'GARDEN BAR', 13); }
-    { const [u, v] = P(0, 39.5); txt(x, '🌳 BEER GARDEN', u, v, 17, '#fff'); nameBoxes.push([u - 75, v - 10, u + 75, v + 10]); }
+    { const [u, v] = P(0, 39.5); txt(x, '\uE08A BEER GARDEN', u, v, 17, '#fff'); nameBoxes.push([u - 75, v - 10, u + 75, v + 10]); }
     // the car park out the front: the tarmac, the bays, Lewis's car
-    poly(CARPARK, '#3d3f43', '', 12, '#1a1a1a'); { const [u, v] = P(11.5, -17.5); txt(x, '🚗 CAR PARK', u, v, 15, '#fff'); nameBoxes.push([u - 60, v - 9, u + 60, v + 9]); }
+    poly(CARPARK, '#3d3f43', '', 12, '#1a1a1a'); { const [u, v] = P(11.5, -17.5); txt(x, '\uE08D CAR PARK', u, v, 15, '#fff'); nameBoxes.push([u - 60, v - 9, u + 60, v + 9]); }
     for (const zz of [-21.9, -19.4, -16.9, -14.4, -11.9, -9.4, -6.9]) { const [a1, b1] = P(12.0, zz), [a2, b2] = P(16.4, zz); x.strokeStyle = '#ddd'; x.lineWidth = 1.5; x.beginPath(); x.moveTo(a1, b1); x.lineTo(a2, b2); x.stroke(); }
     { const pts = [[7.3, -10.0], [9.4, -10.0], [9.4, -11.8], [7.3, -11.8]]; poly(pts, '#c8102e', '', 10, '#111'); }
     // the restaurant
@@ -800,17 +800,17 @@ body.imposter.flat #imp-tasks { display: block; } #imp-tasks.imp { border-color:
         x.fillStyle = 'rgba(0,0,0,0.22)'; rr(x, ux + 1.5, vy + 2, uw, vh, Math.min(4, uw / 3, vh / 3)); x.fill();      // (a little shadow)
         x.fillStyle = tall ? 'rgba(70,60,55,0.75)' : 'rgba(120,72,36,0.7)'; rr(x, ux, vy, uw, vh, Math.min(4, uw / 3, vh / 3)); x.fill(); if (uw > 6 && vh > 6) { x.strokeStyle = 'rgba(0,0,0,0.45)'; x.lineWidth = 1; x.stroke(); } } }
     for (const L of labels) fitLabel(...L);
-    { const [u, v] = P(0, 39.5); txt(x, '🌳 BEER GARDEN', u, v, 17, '#fff'); } { const [u, v] = P(11.5, -17.5); txt(x, '🚗 CAR PARK', u, v, 15, '#fff'); } { const [u, v] = P(3.6, 2.6); txt(x, 'THE BAR', u, v, 12, '#fff'); }      // (again, on top of the furniture)
+    { const [u, v] = P(0, 39.5); txt(x, '\uE08A BEER GARDEN', u, v, 17, '#fff'); } { const [u, v] = P(11.5, -17.5); txt(x, '\uE08D CAR PARK', u, v, 15, '#fff'); } { const [u, v] = P(3.6, 2.6); txt(x, 'THE BAR', u, v, 12, '#fff'); }      // (again, on top of the furniture)
     const dot = (X, Z, r, col, edge, label, lsz = 13, lcol = '#111') => { const [u, v] = P(X, Z); x.fillStyle = col; x.strokeStyle = edge || '#111'; x.lineWidth = 3; x.beginPath(); x.arc(u, v, r, 0, 7); x.fill(); if (edge) x.stroke(); if (label) txt(x, label, u, v + 1, lsz, lcol); };
     // the bell, the jobs, the fixes, the trapdoors, you
-    dot(CENTRE.x, CENTRE.z, 12, '#d81b2a', '#fff', '🔔', 13);
+    dot(CENTRE.x, CENTRE.z, 12, '#d81b2a', '#fff', '\uE01B', 13);
     const me = this.mine();
     if (me) { const h0 = this.g.player.head; let near = null, nd = 1e9;
       for (const id of me.tasks) { const t = TASK[id]; if (me.done.has(id)) continue; const dd = Math.hypot(t.at[0] - h0.x, t.at[1] - h0.z); if (dd < nd) { nd = dd; near = t; } }
       // the way to your nearest job: a dashed line, and a ring pulsing round it
-      if (near) { const [a1, b1] = P(h0.x, h0.z), [a2, b2] = P(near.at[0], near.at[1]); x.save(); x.setLineDash([10, 8]); x.lineDashOffset = -performance.now() / 40; x.strokeStyle = 'rgba(255,212,0,0.85)'; x.lineWidth = 4; x.beginPath(); x.moveTo(a1, b1); x.lineTo(a2, b2); x.stroke(); x.restore();
-        const k = (performance.now() / 900) % 1; x.strokeStyle = `rgba(255,212,0,${1 - k})`; x.lineWidth = 4; x.beginPath(); x.arc(a2, b2, 12 + k * 22, 0, 7); x.stroke(); }
-      me.tasks.forEach((id, i) => { const t = TASK[id], d = me.done.has(id); dot(t.at[0], t.at[1], 11, d ? '#39ff14' : '#ffd400', '#111', d ? '✓' : String(i + 1)); });
+      if (near) { const [a1, b1] = P(h0.x, h0.z), [a2, b2] = P(near.at[0], near.at[1]); x.save(); x.setLineDash([10, 8]); x.lineDashOffset = -performance.now() / 40; x.strokeStyle = 'rgba(240,180,64,0.85)'; x.lineWidth = 4; x.beginPath(); x.moveTo(a1, b1); x.lineTo(a2, b2); x.stroke(); x.restore();
+        const k = (performance.now() / 900) % 1; x.strokeStyle = `rgba(240,180,64,${1 - k})`; x.lineWidth = 4; x.beginPath(); x.arc(a2, b2, 12 + k * 22, 0, 7); x.stroke(); }
+      me.tasks.forEach((id, i) => { const t = TASK[id], d = me.done.has(id); dot(t.at[0], t.at[1], 11, d ? '#a8d08d' : '#f0b440', '#111', d ? '\uE04A' : String(i + 1)); });
       // each job's name on a little dark tag next to its dot: below it, or above, right or left if that spot's taken
       // (by another job's dot or tag), so two jobs close together never write over each other
       const taken = me.tasks.map(id => { const [u, v] = P(TASK[id].at[0], TASK[id].at[1]); return [u - 13, v - 13, u + 13, v + 13]; }).concat(nameBoxes), hit = (b) => taken.some(o => b[0] < o[2] && b[2] > o[0] && b[1] < o[3] && b[3] > o[1]) || b[0] < 2 || b[2] > W - 2 || b[1] < TOP || b[3] > H - 2;
@@ -818,20 +818,20 @@ body.imposter.flat #imp-tasks { display: block; } #imp-tasks.imp { border-color:
         x.font = `900 11px ${FONT}`; const tw = Math.min(150, x.measureText(nm).width) + 10, th = 17;
         const spots = [[u - tw / 2, v + 14], [u - tw / 2, v - 14 - th], [u + 15, v - th / 2], [u - 15 - tw, v - th / 2], [u - tw / 2, v + 14 + th + 2], [u - tw / 2, v - 16 - th * 2]];
         let at = spots.find(([a, b]) => !hit([a, b, a + tw, b + th])) || spots[0]; taken.push([at[0], at[1], at[0] + tw, at[1] + th]);
-        x.fillStyle = 'rgba(0,0,0,0.78)'; rr(x, at[0], at[1], tw, th, 6); x.fill(); x.strokeStyle = '#ffd400'; x.lineWidth = 1.5; x.stroke();
-        x.textAlign = 'center'; x.textBaseline = 'middle'; x.fillStyle = '#ffd400'; x.fillText(nm, at[0] + tw / 2, at[1] + th / 2 + 1, 150); }); }
-    if (this.sab) for (const pnt of this.sab.k === 'lights' ? [FUSE] : VALVES) dot(pnt.at[0], pnt.at[1], 13, '#ff3b3b', '#fff', '⚠', 14, '#fff');
+        x.fillStyle = 'rgba(0,0,0,0.78)'; rr(x, at[0], at[1], tw, th, 6); x.fill(); x.strokeStyle = '#f0b440'; x.lineWidth = 1.5; x.stroke();
+        x.textAlign = 'center'; x.textBaseline = 'middle'; x.fillStyle = '#f0b440'; x.fillText(nm, at[0] + tw / 2, at[1] + th / 2 + 1, 150); }); }
+    if (this.sab) for (const pnt of this.sab.k === 'lights' ? [FUSE] : VALVES) dot(pnt.at[0], pnt.at[1], 13, '#ff3b3b', '#fff', '\uE05A', 14, '#fff');
     for (const c of CAMS) { const [u, w] = P(c.at[0], c.at[2]), [lu, lw] = P(c.look[0], c.look[2]), a0 = Math.atan2(lw - w, lu - u), L = Math.min(70, Math.hypot(lu - u, lw - w));
       x.fillStyle = this.camWatchers && this.camWatchers.size ? 'rgba(255,60,60,0.28)' : 'rgba(255,255,255,0.16)'; x.beginPath(); x.moveTo(u, w); x.arc(u, w, L, a0 - 0.5, a0 + 0.5); x.closePath(); x.fill(); x.fillStyle = '#222'; x.fillRect(u - 5, w - 4, 10, 8); }
-    { const [u, w] = P(SECURITY.at[0], SECURITY.at[1]); x.font = '18px serif'; x.textAlign = 'center'; x.textBaseline = 'middle'; x.fillText('📹', u, w); }
+    { const [u, w] = P(SECURITY.at[0], SECURITY.at[1]); x.font = '18px serif'; x.textAlign = 'center'; x.textBaseline = 'middle'; x.fillText('\uE070', u, w); }
     if (this.amImp()) for (const v of VENTS) { const [u, w] = P(v.at[0], v.at[1]); x.fillStyle = '#4e342e'; x.strokeStyle = '#ff3b3b'; x.lineWidth = 3; x.fillRect(u - 8, w - 8, 16, 16); x.strokeRect(u - 8, w - 8, 16, 16); }
     const Pl = this.g.player, h = Pl.head, [hu, hv] = P(h.x, h.z), [fu, fv] = P(h.x + Pl.fwd.x, h.z + Pl.fwd.z), a = Math.atan2(fu - hu, -(fv - hv));
     x.save(); x.translate(hu, hv); x.rotate(a); x.fillStyle = '#4fc3ff'; x.strokeStyle = '#fff'; x.lineWidth = 3; x.beginPath(); x.moveTo(0, -15); x.lineTo(11, 11); x.lineTo(0, 5); x.lineTo(-11, 11); x.closePath(); x.fill(); x.stroke(); x.restore();
-    x.fillStyle = 'rgba(0,0,0,0.65)'; x.fillRect(0, 0, W, TOP - 4); x.font = `900 22px ${FONT}`; x.textAlign = 'left'; x.textBaseline = 'middle'; x.fillStyle = '#ffd400'; x.fillText('🗺️ THE OYSTERFLEET', 14, TOP / 2 - 1); const titleW = x.measureText('🗺️ THE OYSTERFLEET').width;      // (left: the CLOSE button sits over the right of the header)
+    x.fillStyle = 'rgba(0,0,0,0.65)'; x.fillRect(0, 0, W, TOP - 4); x.font = `900 22px ${FONT}`; x.textAlign = 'left'; x.textBaseline = 'middle'; x.fillStyle = '#f0b440'; x.fillText('\uE092 THE OYSTERFLEET', 14, TOP / 2 - 1); const titleW = x.measureText('\uE092 THE OYSTERFLEET').width;      // (left: the CLOSE button sits over the right of the header)
     // how it's going: your jobs and the team's bar, top right; what the marks mean, bottom left
     if (me) { const mine = me.tasks.length ? `${me.tasks.filter(id => me.done.has(id)).length}/${me.tasks.length} JOBS` : ''; const team = this.bar && this.bar.total ? ` · TEAM ${Math.round(100 * this.bar.done / this.bar.total)}%` : '';
-      x.font = `900 15px ${FONT}`; x.textAlign = 'left'; x.textBaseline = 'middle'; x.fillStyle = '#39ff14'; x.fillText(this.amImp() ? '🔪 FAKE YOUR JOBS' : mine + team, 14 + titleW + 16, TOP / 2 - 1); }
-    { const items = [['#ffd400', '1', 'YOUR JOB'], ['#39ff14', '✓', 'DONE'], ['#d81b2a', '🔔', 'MEETING BELL'], ['#ff3b3b', '⚠', 'SABOTAGE: FIX'], ['#222', '📹', 'CAMERAS']].concat(this.amImp() ? [['#4e342e', '', 'TRAPDOOR (VENT)']] : []);
+      x.font = `900 15px ${FONT}`; x.textAlign = 'left'; x.textBaseline = 'middle'; x.fillStyle = '#a8d08d'; x.fillText(this.amImp() ? '\uE019 FAKE YOUR JOBS' : mine + team, 14 + titleW + 16, TOP / 2 - 1); }
+    { const items = [['#f0b440', '1', 'YOUR JOB'], ['#a8d08d', '\uE04A', 'DONE'], ['#d81b2a', '\uE01B', 'MEETING BELL'], ['#ff3b3b', '\uE05A', 'SABOTAGE: FIX'], ['#222', '\uE070', 'CAMERAS']].concat(this.amImp() ? [['#4e342e', '', 'TRAPDOOR (VENT)']] : []);
       const LH = 22, bx = 10, by = H - 10 - items.length * LH - 12; x.fillStyle = 'rgba(0,0,0,0.6)'; rr(x, bx, by, 190, items.length * LH + 12, 10); x.fill();
       items.forEach(([col, ic, t], i) => { const yy = by + 6 + i * LH + LH / 2; x.fillStyle = col; x.beginPath(); x.arc(bx + 16, yy, 8, 0, 7); x.fill(); x.font = '11px sans-serif'; x.textAlign = 'center'; x.textBaseline = 'middle'; x.fillStyle = '#fff'; if (ic) x.fillText(ic, bx + 16, yy + 1);
         x.font = `800 12px ${FONT}`; x.textAlign = 'left'; x.fillText(t, bx + 32, yy); }); }
@@ -891,7 +891,7 @@ body.imposter.flat #imp-tasks { display: block; } #imp-tasks.imp { border-color:
     for (const [id, s] of this.ghostTags) { if (!s.visible) continue; const q = this.posOf(id); if (q) s.position.set(q.x, q.y + 0.1 + Math.sin(performance.now() / 500) * 0.05, q.z); }
     // the critical sabotage: alarm, countdown
     if (this.sab) { const crit = this.sab.until, left = crit ? Math.max(0, Math.ceil(this.sab.until - now())) : 0;
-      this.alertEl.classList.add('on'); this.alertEl.innerHTML = crit ? `🛢️ KEG PRESSURE! ${left}s<br><small>FIX BOTH VALVES: KEG ROOM ${this.sab.fixed[0] ? '✓' : '✗'} · KITCHEN ${this.sab.fixed[1] ? '✓' : '✗'}</small>` : '💡 LIGHTS OUT!<br><small>FIX THE FUSE BOX IN THE STAFF ROOM</small>';
+      this.alertEl.classList.add('on'); this.alertEl.innerHTML = crit ? `\uE049 KEG PRESSURE! ${left}s<br><small>FIX BOTH VALVES: KEG ROOM ${this.sab.fixed[0] ? '\uE04A' : '\uE04B'} · KITCHEN ${this.sab.fixed[1] ? '\uE04A' : '\uE04B'}</small>` : '\uE09B LIGHTS OUT!<br><small>FIX THE FUSE BOX IN THE STAFF ROOM</small>';
       if (crit && (this.alarmT -= dt) <= 0) { this.alarmT = 1.1; sfx('alarm', null, 0.5); } }
     this.syncTick = (this.syncTick || 0) - dt; if (this.syncTick <= 0) { this.syncTick = 0.5; this.syncPuppets(); }
     // VR buttons: right A = use / report, left X = kill, left Y = sabotage, left grip-click (stick) = trapdoor
@@ -906,22 +906,22 @@ body.imposter.flat #imp-tasks { display: block; } #imp-tasks.imp { border-color:
     const st = this.hudState(), el = this.tasksEl, esc = (t) => String(t).replace(/</g, '&lt;');
     el.className = st.role === 'IMPOSTER' ? 'imp' : st.role === 'GHOST' ? 'ghost' : ''; if (st.sab) el.classList.add('sab');
     let h;
-    if (!st.role) h = `<h5>🔪 IMPOSTER</h5><p>${esc(st.msg || 'GETTING READY...')}</p>`;
+    if (!st.role) h = `<h5>\uE019 IMPOSTER</h5><p>${esc(st.msg || 'GETTING READY...')}</p>`;
     else { const k = Math.min(100, Math.round(st.bar.done / Math.max(1, st.bar.total) * 100));
-      h = `<h5>${st.role === 'GHOST' ? '👻 GHOST' : st.role === 'IMPOSTER' ? '<span style="color:#ff5252">🔪 IMPOSTER</span>' : '<span style="color:#4fc3ff">😇 THE FAITHFUL</span>'}<small>${st.meeting !== null ? '🗳 ' + st.meeting + 's' : st.kill !== null ? (st.kill > 0 ? '🍳 ' + st.kill + 's' : '🍳 READY') : st.alive + '/' + st.total + ' alive'}</small></h5>`
+      h = `<h5>${st.role === 'GHOST' ? '\uE07F GHOST' : st.role === 'IMPOSTER' ? '<span style="color:#ff5252">\uE019 IMPOSTER</span>' : '<span style="color:#4fc3ff">\uE0A0 THE FAITHFUL</span>'}<small>${st.meeting !== null ? '\uE076 ' + st.meeting + 's' : st.kill !== null ? (st.kill > 0 ? '\uE042 ' + st.kill + 's' : '\uE042 READY') : st.alive + '/' + st.total + ' alive'}</small></h5>`
         + `<div class="bar"><i style="width:${k}%"></i><span>TOTAL JOBS ${st.bar.done}/${st.bar.total}</span></div>`
         + (st.imp ? '<p class="note">Kill the faithful. Fake jobs to look busy:</p>' : '')
-        + st.tasks.map(t => `<p class="${t.done ? 'd' : ''}">${t.done ? '✓' : '•'} <b>${esc(t.room)}</b>: ${esc(t.name)}</p>`).join('')
-        + (st.sab ? `<div class="sabl">⚠ ${esc(st.sab)} ⚠</div>` : ''); }
+        + st.tasks.map(t => `<p class="${t.done ? 'd' : ''}">${t.done ? '\uE04A' : '•'} <b>${esc(t.room)}</b>: ${esc(t.name)}</p>`).join('')
+        + (st.sab ? `<div class="sabl">\uE05A ${esc(st.sab)} \uE05A</div>` : ''); }
     if (h !== this.tasksHtml) { this.tasksHtml = h; el.innerHTML = h; }
   }
   drawButtons(me, alive) {
     const n = this.near(), B = this.B, play = this.phase === 'play', imp = this.amImp();
-    B.use.classList.toggle('off', !n.use || !(play || this.phase === 'waiting')); B.use.querySelector('b').textContent = n.use ? (n.use.kind === 'bell' ? '🔔' : n.use.kind === 'fix' ? '🔧' : n.use.kind === 'cams' ? '📹' : '✋') : '✋';
+    B.use.classList.toggle('off', !n.use || !(play || this.phase === 'waiting')); B.use.querySelector('b').textContent = n.use ? (n.use.kind === 'bell' ? '\uE01B' : n.use.kind === 'fix' ? '\uE01A' : n.use.kind === 'cams' ? '\uE070' : '\uE07B') : '\uE07B';
     B.rep.hidden = !(n.body && alive && play);
     B.kill.hidden = !(imp && alive); B.kill.classList.toggle('off', this.killCD > 0 || !n.victim || !play); B.kill.querySelector('.cd').textContent = this.killCD > 0 && play ? Math.ceil(this.killCD) : '';
     B.sab.hidden = !(imp && play); B.sab.classList.toggle('off', !!this.sab || this.sabCD > 0);
-    B.vent.hidden = !(imp && alive && (n.vent || this.vented)); B.vent.querySelector('b').textContent = this.vented ? '➡️' : '🕳️';
+    B.vent.hidden = !(imp && alive && (n.vent || this.vented)); B.vent.querySelector('b').textContent = this.vented ? '\uE051' : '\uE0AC';
     B.spec.hidden = !(me && !me.alive && this.phase === 'play');
   }
   // what goes in the box top left (and on your wrist in VR)
@@ -930,7 +930,7 @@ body.imposter.flat #imp-tasks { display: block; } #imp-tasks.imp { border-color:
     return { phase: this.phase, msg: this.lobbyMsg, role: !me ? null : !me.alive ? 'GHOST' : me.imp ? 'IMPOSTER' : 'FAITHFUL', imp: !!(me && me.imp),
       bar: this.bar, tasks: me ? me.tasks.map(id => ({ name: TASK[id].name, room: TASK[id].room, done: me.done.has(id) })) : [],
       kill: me && me.imp && me.alive ? Math.ceil(Math.max(0, this.killCD)) : null, meeting: this.phase === 'meeting' ? left : null,
-      sab: this.sab ? (this.sab.until ? `🛢️ KEG! ${Math.max(0, Math.ceil(this.sab.until - now()))}s` : '💡 LIGHTS OUT') : null,
+      sab: this.sab ? (this.sab.until ? `\uE049 KEG! ${Math.max(0, Math.ceil(this.sab.until - now()))}s` : '\uE09B LIGHTS OUT') : null,
       alive: [...this.players.values()].filter(p => p.alive).length, total: this.players.size };
   }
   // THE KILL: the knife comes in from the killer's side, two stabs (a flash of the blade, blood, a word), then it's pulled

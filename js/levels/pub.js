@@ -582,7 +582,7 @@ export function buildPub(scene) {
     R(wx - 0.3, wz - 0.75, wx + 0.1, wz - 0.4, 0.02, 0.93, 0x2a2a2a); for (let i = 0; i < 5; i++) k.cyl(0.03, 0.025, 0.14, wx - 0.2 + (i % 3) * 0.08, 1.0, wz - 0.65 + Math.floor(i / 3) * 0.12, 0xc9b890, 8);   // dirty ones waiting
     for (let i = 0; i < 4; i++) { const st = new THREE.Mesh(new THREE.SphereGeometry(0.05 + i * 0.015, 8, 6), new THREE.MeshBasicMaterial({ color: 0xffffff, transparent: true, opacity: 0.18, depthWrite: false })); st.position.set(wx - 0.3, 1.0 + i * 0.12, wz - 0.02 * i); scene.add(st); }
     const c = document.createElement('canvas'); c.width = 512; c.height = 160; const g = c.getContext('2d'); g.fillStyle = '#0b2a4a'; g.beginPath(); g.roundRect(6, 6, 500, 148, 24); g.fill(); g.lineWidth = 8; g.strokeStyle = '#7fd3ff'; g.stroke();
-    g.font = '900 64px Arial Black, Arial'; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillStyle = '#fff'; g.fillText('🫧 GLASS WASHER', 256, 72); g.font = '700 26px Arial'; g.fillStyle = '#9fe0ff'; g.fillText('EMPTIES IN HERE · 65°C', 256, 128);
+    g.font = '900 64px Arial Black, Arial'; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillStyle = '#fff'; g.fillText('\uE09E GLASS WASHER', 256, 72); g.font = '700 26px Arial'; g.fillStyle = '#9fe0ff'; g.fillText('EMPTIES IN HERE · 65°C', 256, 128);
     const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; const sg = new THREE.Mesh(new THREE.PlaneGeometry(1.4, 0.44), new THREE.MeshBasicMaterial({ map: t })); sg.position.set(X(1045) - 0.02, 1.75, wz); sg.rotation.y = -Math.PI / 2; scene.add(sg);
     k.room_glassWasher = new THREE.Vector3(wx - 0.85, 0, wz); }
   drawBottles(underBottles);
@@ -1206,7 +1206,7 @@ export function buildPub(scene) {
     for (const dx of [0.3, 1.1]) R(x0 + dx - 0.02, z0 + 0.25, x0 + dx + 0.02, z0 + 0.95, 0.04, 0.75, 0xd0d0d0);
     R(x0 + 0.08, z0 + 0.3, x0 + 0.12, z0 + 1.0, 0.04, 0.85, 0xd0d0d0);
     sinks(x0 + 0.08, z1 - 1.3, z1 - 0.4, 1); k.box(0.01, 1.4, 0.01, x0 + 1.5, 1.6, z0 + 0.12, 0xd32f2f);
-    k.label('♿ ACCESSIBLE TOILET', 0.7, 0.25, [x1 + 0.1, 2.4, Z(500)], [0, Math.PI / 2, 0], { bg: '#1f4fbf', fg: '#fff', border: null, size: 60 });
+    k.label('ACCESSIBLE TOILET', 0.7, 0.25, [x1 + 0.1, 2.4, Z(500)], [0, Math.PI / 2, 0], { bg: '#1f4fbf', fg: '#fff', border: null, size: 60 });
     k.lamp((x0 + x1) / 2, H - 0.01, (z0 + z1) / 2, 0xffffff, 0.1);
   }
   // Women's
@@ -1920,8 +1920,8 @@ function tvTex() {
     g.fillStyle = 'rgba(200,16,46,0.9)'; g.fillRect(0, h - 26, w, 26); g.fillStyle = '#fff'; g.font = 'bold 15px Arial'; g.fillText('BREAKING: LOCAL BARMAN EATS ENTIRE PUB', 10, h - 8);
   });
 }
-const MACHINE_SYMS = [{ s: '🍔', food: 'burger' }, { s: '🍕', food: 'pizza' }, { s: '🍩', food: 'doughnut' }, { s: '🌭', food: 'hotdog' }, { s: '🍟', food: 'fries' }];
-const ALL_SYMS = ['🍔', '🍕', '🍩', '🌭', '🍟', '🥦', '🍒'];
+const MACHINE_SYMS = [{ s: '\uE000', food: 'burger' }, { s: '\uE033', food: 'pizza' }, { s: '\uE036', food: 'doughnut' }, { s: '\uE034', food: 'hotdog' }, { s: '\uE014', food: 'fries' }];
+const ALL_SYMS = ['\uE000', '\uE033', '\uE036', '\uE034', '\uE014', '\uE03C', '\uE043'];
 // redraw a machine's screen: reels scroll while spinning and stop one by one on the winning symbol
 function drawMachine(m, t, won = false) {
   const g = m.cv.getContext('2d'), w = 256, h = 320;
@@ -1934,7 +1934,7 @@ function drawMachine(m, t, won = false) {
     const stopAt = 0.9 + i * 0.45, spinning = t > 0 && t < stopAt;
     g.font = '46px sans-serif'; g.textBaseline = 'middle';
     if (spinning) { const off = (t * 900) % 60; for (let k = -1; k < 3; k++) g.fillText(ALL_SYMS[(Math.floor(t * 15) + k + i * 2) % ALL_SYMS.length], x + 34, 120 + k * 60 + off); }
-    else g.fillText(t > 0 && m.win ? m.win.s : ['🍟', '🍔', '🍕'][i], x + 34, 152);
+    else g.fillText(t > 0 && m.win ? m.win.s : ['\uE014', '\uE000', '\uE033'][i], x + 34, 152);
     g.restore();
   }
   g.textBaseline = 'alphabetic';

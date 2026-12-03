@@ -83,26 +83,26 @@ export function buildPlan(renderer, scene, room, opts = {}) {
 
 // ---------------------------------------------------------------- the small map and the big one
 const CSS = `
-#mm-mini { position: fixed; left: 10px; top: 120px; width: 112px; height: 112px; z-index: 30; border-radius: 16px; border: 3px solid #ffd400; background: #222c28; box-shadow: 0 3px 10px rgba(0,0,0,0.5); overflow: hidden; display: none; pointer-events: auto; cursor: pointer; touch-action: none; padding: 0; }
+#mm-mini { position: fixed; left: 10px; top: 120px; width: 112px; height: 112px; z-index: 30; border-radius: 16px; border: 3px solid #f0b440; background: #222c28; box-shadow: 0 3px 10px rgba(0,0,0,0.5); overflow: hidden; display: none; pointer-events: auto; cursor: pointer; touch-action: none; padding: 0; }
 #mm-mini.on { display: block; } #mm-mini canvas { width: 100%; height: 100%; display: block; } #mm-mini b { position: absolute; right: 3px; bottom: 2px; font: 900 10px "Arial Black", Arial, sans-serif; color: #fff; text-shadow: 0 1px 2px #000; pointer-events: none; }
 #mm-full { position: fixed; inset: 0; z-index: 72; display: none; align-items: center; justify-content: center; flex-direction: column; gap: 6px; background: rgba(6,8,14,0.72); padding: max(10px, env(safe-area-inset-top)) 8px max(10px, env(safe-area-inset-bottom)); box-sizing: border-box; pointer-events: auto; }
 #mm-full.on { display: flex; } #mm-full .wrap { position: relative; max-width: 100%; display: flex; flex: 0 1 auto; min-height: 0; }
-#mm-full canvas { display: block; max-width: calc(100vw - 16px); max-height: calc(100vh - 150px); max-height: calc(100dvh - 150px - env(safe-area-inset-top) - env(safe-area-inset-bottom)); width: auto; height: auto; border-radius: 14px; border: 4px solid #ffd400; box-shadow: 0 10px 40px rgba(0,0,0,0.7); }
-#mm-full .x { position: absolute; top: 6px; right: 6px; font: 900 15px system-ui, sans-serif; color: #111; background: #ffd400; border: 3px solid #111; border-radius: 12px; padding: 6px 12px; box-shadow: 0 3px 0 #111; cursor: pointer; }
-#mm-full .ttl { font: 900 17px "Arial Black", Arial, sans-serif; color: #ffd400; text-shadow: 0 2px 3px #000; text-align: center; max-width: calc(100vw - 20px); }
-#mm-full .key { font: 900 11px "Arial Black", Arial, sans-serif; color: #fff; text-align: center; max-width: calc(100vw - 20px); box-sizing: border-box; padding: 6px 10px; border-radius: 12px; background: #121620; border: 3px solid #ffd400; }
-#mm-full .ttl { padding: 5px 12px; border-radius: 12px; background: #121620; border: 3px solid #ffd400; box-sizing: border-box; }
+#mm-full canvas { display: block; max-width: calc(100vw - 16px); max-height: calc(100vh - 150px); max-height: calc(100dvh - 150px - env(safe-area-inset-top) - env(safe-area-inset-bottom)); width: auto; height: auto; border-radius: 14px; border: 4px solid #f0b440; box-shadow: 0 10px 40px rgba(0,0,0,0.7); }
+#mm-full .x { position: absolute; top: 6px; right: 6px; font: 900 15px system-ui, sans-serif; color: #111; background: #f0b440; border: 3px solid #111; border-radius: 12px; padding: 6px 12px; box-shadow: 0 3px 0 #111; cursor: pointer; }
+#mm-full .ttl { font: 900 17px "Arial Black", Arial, sans-serif; color: #f0b440; text-shadow: 0 2px 3px #000; text-align: center; max-width: calc(100vw - 20px); }
+#mm-full .key { font: 900 11px "Arial Black", Arial, sans-serif; color: #fff; text-align: center; max-width: calc(100vw - 20px); box-sizing: border-box; padding: 6px 10px; border-radius: 12px; background: #121620; border: 3px solid #f0b440; }
+#mm-full .ttl { padding: 5px 12px; border-radius: 12px; background: #121620; border: 3px solid #f0b440; box-sizing: border-box; }
 @media (min-width: 760px) and (min-height: 500px) { #mm-mini { width: 150px; height: 150px; } }
 `;
 
 // marks: [{ x, z, k: 'me' | 'mate' | 'foe' | 'site' | 'bomb' | 'spawn', col, t (a label), yaw }]
 export class MapView {
-  constructor(plan, { marks, title = '🗺️ MAP', key = '', range = 16 } = {}) {
+  constructor(plan, { marks, title = '\uE092 MAP', key = '', range = 16 } = {}) {
     this.plan = plan; this.marksFn = marks || (() => []); this.title = title; this.keyText = key; this.range = range; this.t = 0;
     if (!document.getElementById('mm-css')) { const st = document.createElement('style'); st.id = 'mm-css'; st.textContent = CSS; document.head.appendChild(st); }
-    const mini = this.mini = document.createElement('button'); mini.id = 'mm-mini'; mini.type = 'button'; mini.setAttribute('aria-label', 'Map'); mini.innerHTML = '<canvas width="224" height="224"></canvas><b>🗺️ MAP</b>'; document.body.appendChild(mini);
+    const mini = this.mini = document.createElement('button'); mini.id = 'mm-mini'; mini.type = 'button'; mini.setAttribute('aria-label', 'Map'); mini.innerHTML = '<canvas width="224" height="224"></canvas><b>\uE092 MAP</b>'; document.body.appendChild(mini);
     this.miniCv = mini.querySelector('canvas'); mini.addEventListener('click', (e) => { e.stopPropagation(); this.toggle(true); }); mini.addEventListener('pointerdown', (e) => e.stopPropagation());
-    const full = this.full = document.createElement('div'); full.id = 'mm-full'; full.innerHTML = `<div class="ttl"></div><div class="wrap"><canvas></canvas><button class="x" type="button">✕ CLOSE</button></div><div class="key"></div>`; document.body.appendChild(full);
+    const full = this.full = document.createElement('div'); full.id = 'mm-full'; full.innerHTML = `<div class="ttl"></div><div class="wrap"><canvas></canvas><button class="x" type="button">\uE04C CLOSE</button></div><div class="key"></div>`; document.body.appendChild(full);
     this.fullCv = full.querySelector('canvas'); full.querySelector('.x').addEventListener('click', (e) => { e.stopPropagation(); this.toggle(false); }); full.addEventListener('pointerdown', (e) => e.stopPropagation());
     full.addEventListener('click', (e) => { if (e.target === full) this.toggle(false); });
     this.onKey = (e) => { if (e.code === 'KeyM' && !e.repeat && !(document.activeElement && /INPUT|TEXTAREA/.test(document.activeElement.tagName)) && this.allowed) { this.toggle(); e.stopPropagation(); } }; addEventListener('keydown', this.onKey, true);
@@ -126,7 +126,7 @@ export class MapView {
     for (const m of marks) { if (m.k === 'me') continue; let [u, v] = to(m.x, m.z); const edge = m.k === 'site' || m.k === 'bomb'; const inR = u > 8 && u < N - 8 && v > 8 && v < N - 8;
       if (!inR) { if (!edge) continue; u = Math.max(20, Math.min(N - 20, u)); v = Math.max(20, Math.min(N - 20, v)); for (let k = 0; k < 4 && took.some(([a, b]) => Math.abs(a - u) < 36 && Math.abs(b - v) < 36); k++) { if (u <= 20 || u >= N - 20) v += v + 40 > N - 20 ? -40 : 40; else u += u + 40 > N - 20 ? -40 : 40; } took.push([u, v]); }
       this.mark(g, m, u, v, 2.2, 0); }
-    const me = marks.find(m => m.k === 'me'); this.mark(g, me || { k: 'me', col: '#39ff14' }, N / 2, N / 2 + N * 0.12, 2.2, 0, 0);
+    const me = marks.find(m => m.k === 'me'); this.mark(g, me || { k: 'me', col: '#a8d08d' }, N / 2, N / 2 + N * 0.12, 2.2, 0, 0);
   }
   drawFull(marks) {
     marks = marks || this.marksFn() || []; const pl = this.plan, c = this.fullCv, S = 1, TOP = 0, W = pl.cv.width, H = pl.cv.height + TOP;
@@ -145,9 +145,9 @@ export class MapView {
     const col = m.col || '#fff';
     if (m.k === 'me' || ((m.k === 'mate' || m.k === 'foe') && yaw !== undefined && big)) { if (yaw !== undefined) g.rotate(-yaw); const r = (m.k === 'me' ? 7 : 5.5) * sz; g.beginPath(); g.moveTo(0, -r * 1.2); g.lineTo(r * 0.85, r * 0.8); g.lineTo(0, r * 0.35); g.lineTo(-r * 0.85, r * 0.8); g.closePath(); g.fillStyle = col; g.fill(); g.lineWidth = 2 * sz / 1.6; g.strokeStyle = '#000'; g.stroke(); }
     else if (m.k === 'mate' || m.k === 'foe') { g.beginPath(); g.arc(0, 0, 4.5 * sz, 0, 7); g.fillStyle = col; g.fill(); g.lineWidth = 1.6 * sz / 1.6; g.strokeStyle = '#000'; g.stroke(); }
-    else if (m.k === 'site') { g.rotate(rot); const r = 8 * sz; if (big && m.r) { g.beginPath(); g.arc(0, 0, m.r * this.plan.ppm, 0, 7); g.fillStyle = 'rgba(255,212,0,0.22)'; g.fill(); g.setLineDash([6, 4]); g.lineWidth = 2.5; g.strokeStyle = '#ffd400'; g.stroke(); g.setLineDash([]); }
+    else if (m.k === 'site') { g.rotate(rot); const r = 8 * sz; if (big && m.r) { g.beginPath(); g.arc(0, 0, m.r * this.plan.ppm, 0, 7); g.fillStyle = 'rgba(240,180,64,0.22)'; g.fill(); g.setLineDash([6, 4]); g.lineWidth = 2.5; g.strokeStyle = '#f0b440'; g.stroke(); g.setLineDash([]); }
       g.fillStyle = 'rgba(10,12,22,0.88)'; g.fillRect(-r, -r, 2 * r, 2 * r); g.lineWidth = 2 * sz / 1.6; g.strokeStyle = col; g.strokeRect(-r, -r, 2 * r, 2 * r); g.fillStyle = col; g.font = `900 ${Math.round(11 * sz)}px "Arial Black", Arial, sans-serif`; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText(m.t || '?', 0, 1); }
-    else if (m.k === 'bomb') { g.rotate(rot); g.font = `${Math.round(11 * sz)}px system-ui, sans-serif`; g.textAlign = 'center'; g.textBaseline = 'middle'; g.beginPath(); g.arc(0, 0, 8 * sz, 0, 7); g.fillStyle = 'rgba(200,20,20,0.9)'; g.fill(); g.lineWidth = 2; g.strokeStyle = '#fff'; g.stroke(); g.fillText('💣', 0, 1); }
+    else if (m.k === 'bomb') { g.rotate(rot); g.font = `${Math.round(11 * sz)}px system-ui, sans-serif`; g.textAlign = 'center'; g.textBaseline = 'middle'; g.beginPath(); g.arc(0, 0, 8 * sz, 0, 7); g.fillStyle = 'rgba(200,20,20,0.9)'; g.fill(); g.lineWidth = 2; g.strokeStyle = '#fff'; g.stroke(); g.fillText('\uE026', 0, 1); }
     else if (m.k === 'spawn') { g.rotate(rot); const r = 7 * sz; g.beginPath(); g.arc(0, 0, r, 0, 7); g.fillStyle = 'rgba(0,0,0,0.55)'; g.fill(); g.lineWidth = 2; g.strokeStyle = col; g.setLineDash([3, 3]); g.stroke(); g.setLineDash([]); }
     if (big && m.t && m.k !== 'site' && m.k !== 'bomb' && this.lbl && this.lbl.has(m)) { g.rotate(yaw !== undefined && (m.k === 'me' || m.k === 'mate' || m.k === 'foe') ? yaw : 0); g.font = `900 ${Math.round(8 * sz)}px "Arial Black", Arial, sans-serif`; g.textAlign = 'center'; g.textBaseline = 'top'; g.lineWidth = 3; g.strokeStyle = 'rgba(0,0,0,0.85)'; g.strokeText(m.t, 0, 8 * sz); g.fillStyle = '#fff'; g.fillText(m.t, 0, 8 * sz); }
     g.restore();

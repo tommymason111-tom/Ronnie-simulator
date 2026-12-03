@@ -368,7 +368,7 @@ export function drawBeer(g, t, dur) {
 // Harry: his phone shoved in front of you (not the whole screen: you can still see round it), his dating app on it,
 // swiping YES on every single profile with his thumb, faster and faster, then his chat: five messages, all "Seen", no replies, unmatched
 const MATCHR = [
-  { name: 'STACEY', age: 27, miles: 2, bio: 'No time-wasters. Gym 6 days a week 💪', tags: ['Gym', 'Brunch', 'Ibiza'], skin: '#e8b48a', hair: '#5a3a22', top: '#e84a7a', bg: ['#ffb36b', '#ff6f91'], long: 1, ear: '#ffd400' },
+  { name: 'STACEY', age: 27, miles: 2, bio: 'No time-wasters. Gym 6 days a week \uE010', tags: ['Gym', 'Brunch', 'Ibiza'], skin: '#e8b48a', hair: '#5a3a22', top: '#e84a7a', bg: ['#ffb36b', '#ff6f91'], long: 1, ear: '#ffd400' },
   { name: 'JADE', age: 25, miles: 4, bio: '6ft only. (Harry: 5\'11 and a half)', tags: ['Tall men', 'Wine', 'Travel'], skin: '#f2c9a0', hair: '#e8c070', top: '#2e86de', bg: ['#7ee0ff', '#3a7bd5'], long: 1, ear: '#fff' },
   { name: 'KELLY', age: 29, miles: 1, bio: 'Must love dogs. Must REALLY love dogs.', tags: ['Dogs', 'Dogs', 'More dogs'], skin: '#c98a5a', hair: '#1a1210', top: '#27ae60', bg: ['#b8f0a0', '#4caf50'], long: 0, ear: '#ffd400', dog: 1 },
   { name: 'AMBER', age: 26, miles: 7, bio: 'If you know Harry, swipe left.', tags: ['Not Harry', 'Cocktails', 'Spurs'], skin: '#ffd9b8', hair: '#a0522d', top: '#8e44ad', bg: ['#d6a4ff', '#6a3093'], long: 1, ear: '#c0c0c0' },
@@ -422,7 +422,7 @@ function matchrCard(g, p, yes) {
   text(g, `${p.name}`, -112, 104, 28, '#fff', { align: 'left' }); g.font = `900 28px ${FONT}`; const nw = g.measureText(p.name).width;
   text(g, `${p.age}`, -104 + nw, 104, 24, '#fff', { align: 'left', weight: 400 });
   g.fillStyle = '#3ddc84'; g.beginPath(); g.arc(-100 + nw + 40, 96, 5, 0, 7); g.fill();                // online now
-  text(g, `📍 ${p.miles} miles away`, -112, 128, 14, '#eee', { align: 'left', weight: 700 });
+  text(g, `${p.miles} miles away`, -112, 128, 14, '#eee', { align: 'left', weight: 700 });
   text(g, p.bio, -112, 150, 13, '#fff', { align: 'left', weight: 700, maxW: 228 });
   let cx = -112; g.font = `700 12px ${FONT}`;
   for (const t of p.tags) { const w = g.measureText(t).width + 16; g.fillStyle = 'rgba(255,255,255,0.22)'; rr(g, cx, 162, w, 22, 11); g.fill(); text(g, t, cx + w / 2, 178, 12, '#fff', { weight: 700 }); cx += w + 6; }
@@ -440,7 +440,7 @@ export function drawDating(g, t, dur) {
   g.clearRect(0, 0, W, H); const a = fadeIO(t, dur);
   g.save(); g.globalAlpha = a;
   vignette(g, 'rgba(90,0,40,ALPHA)', 0.55);      // a pink-dark edge, but the middle and sides of the game still show
-  for (let n = 0; n < 10; n++) { const hx = n % 2 ? rnd(n) * W * 0.22 + 20 : W - rnd(n) * W * 0.22 - 20, hy = H + 30 - ((t * 70 + n * 80) % (H + 60)); g.globalAlpha = a * 0.8; text(g, n % 3 ? '💔' : '❤', hx + Math.sin(t * 2 + n) * 12, hy, 26, '#ff6b8b'); }
+  for (let n = 0; n < 10; n++) { const hx = n % 2 ? rnd(n) * W * 0.22 + 20 : W - rnd(n) * W * 0.22 - 20, hy = H + 30 - ((t * 70 + n * 80) % (H + 60)); g.globalAlpha = a * 0.8; text(g, n % 3 ? '\uE067' : '\uE028', hx + Math.sin(t * 2 + n) * 12, hy, 26, '#ff6b8b'); }
   g.globalAlpha = a;
   // the phone: about two-thirds of the screen's height, in the middle
   const k = Math.min((H * 0.7) / 600, (W * 0.44) / 300), inn = ease(t / 0.35), out = ease((t - (dur - 0.35)) / 0.35);
@@ -469,16 +469,16 @@ export function drawDating(g, t, dur) {
     g.save(); g.translate(0, 300); g.scale(0.95, 0.95); matchrCard(g, MATCHR[(i + 1) % MATCHR.length], 0); g.restore();
     g.save(); g.translate(sw * sw * 380, 300 + sw * 30); g.rotate(sw * 0.45); matchrCard(g, MATCHR[i % MATCHR.length], f > 0.15 ? (f - 0.15) / 0.3 : 0); g.restore();
     // how many he's said yes to (top of the stack: going up with every swipe)
-    g.save(); g.translate(0, 112); g.fillStyle = '#2ed47a'; rr(g, -62, -2, 124, 30, 15); g.fill(); text(g, `♥ ${i} YES`, 0, 21, 20, '#fff'); g.restore();
+    g.save(); g.translate(0, 112); g.fillStyle = '#2ed47a'; rr(g, -62, -2, 124, 30, 15); g.fill(); text(g, `\uE028 ${i} YES`, 0, 21, 20, '#fff'); g.restore();
     // the buttons: rewind, nope, super like, like (pressed as he swipes), boost
-    matchrBtn(g, -104, 528, 18, '#f5b700', '↺', 0); matchrBtn(g, -52, 528, 25, '#ff3b5c', '✕', 0); matchrBtn(g, 0, 528, 18, '#2fa8ff', '★', 0);
-    matchrBtn(g, 52, 528, 25, '#2ed47a', '♥', sw > 0 ? 1 - sw : 0); matchrBtn(g, 104, 528, 18, '#a259ff', '⚡', 0);
+    matchrBtn(g, -104, 528, 18, '#f5b700', '\uE006', 0); matchrBtn(g, -52, 528, 25, '#ff3b5c', '\uE04C', 0); matchrBtn(g, 0, 528, 18, '#2fa8ff', '\uE02D', 0);
+    matchrBtn(g, 52, 528, 25, '#2ed47a', '\uE028', sw > 0 ? 1 - sw : 0); matchrBtn(g, 104, 528, 18, '#a259ff', '\uE063', 0);
     g.fillStyle = '#ddd'; g.fillRect(-136, 556, 272, 1); for (let j = 0; j < 4; j++) { g.fillStyle = j ? '#c0c0c8' : '#ff2e63'; g.beginPath(); g.arc(-96 + j * 64, 572, 7, 0, 7); g.fill(); }
     // the bad news drops in from the top
     const nb = Math.max(0, Math.min(1, (t - 2.2) / 0.25, (3.4 - t) / 0.25));
     if (nb > 0) { g.save(); g.translate(0, -70 + nb * 120); g.fillStyle = 'rgba(250,250,252,0.97)'; g.shadowColor = 'rgba(0,0,0,0.25)'; g.shadowBlur = 12; rr(g, -126, 0, 252, 56, 16); g.fill(); g.shadowColor = 'rgba(0,0,0,0)';
-      g.fillStyle = '#ff2e63'; rr(g, -116, 12, 32, 32, 8); g.fill(); text(g, '🔥', -100, 35, 18, '#fff');
-      text(g, 'MATCHR · now', -76, 24, 11, '#888', { align: 'left', weight: 700 }); text(g, 'Jade has unmatched you 💔', -76, 44, 14, '#111', { align: 'left', weight: 700, maxW: 196 }); g.restore(); }
+      g.fillStyle = '#ff2e63'; rr(g, -116, 12, 32, 32, 8); g.fill(); text(g, '\uE062', -100, 35, 18, '#fff');
+      text(g, 'MATCHR · now', -76, 24, 11, '#888', { align: 'left', weight: 700 }); text(g, 'Jade has unmatched you \uE067', -76, 44, 14, '#111', { align: 'left', weight: 700, maxW: 196 }); g.restore(); }
   } else {
     // the chat with Chantelle: five messages from Harry, Seen, and then she's gone
     const c = t - 3.75;
@@ -486,13 +486,13 @@ export function drawDating(g, t, dur) {
     text(g, '‹', -116, 92, 30, '#ff2e63'); g.fillStyle = '#ffd9b8'; g.beginPath(); g.arc(-74, 82, 20, 0, 7); g.fill(); g.fillStyle = '#3a2416'; g.beginPath(); g.arc(-74, 76, 20, Math.PI, 0); g.fill();
     text(g, 'Chantelle, 28', -46, 80, 17, '#111', { align: 'left' }); text(g, 'Active 2h ago', -46, 99, 12, '#888', { align: 'left', weight: 700 });
     text(g, 'You matched on 03/02', 0, 140, 11, '#aaa', { weight: 700 });
-    const msgs = ['hey', 'hey 😊', 'u there?', 'hellooo??', 'ok then 👍', 'was only being friendly'];
+    const msgs = ['hey', 'hey \uE0A0', 'u there?', 'hellooo??', 'ok then \uE07B', 'was only being friendly'];
     msgs.forEach((m, j) => { const show = Math.max(0, Math.min(1, (c - j * 0.16) / 0.15)); if (!show) return; g.save(); g.globalAlpha = a * show;
       g.font = `700 15px ${FONT}`; const w = g.measureText(m).width + 26, y = 158 + j * 44; g.fillStyle = '#2f80ff'; rr(g, 120 - w, y, w, 34, 17); g.fill(); text(g, m, 120 - w / 2, y + 23, 15, '#fff', { weight: 700 }); g.restore(); });
     if (c > 1.0) text(g, 'Seen 21:48', 120, 158 + msgs.length * 44 + 8, 11, '#999', { align: 'right', weight: 700 });
     if (c > 1.15) { g.fillStyle = 'rgba(255,46,99,0.1)'; rr(g, -120, 470, 240, 48, 12); g.fill(); text(g, 'Chantelle has unmatched you', 0, 500, 15, '#ff2e63'); }
     g.fillStyle = '#f0f0f3'; rr(g, -120, 532, 200, 36, 18); g.fill(); text(g, 'Type a message...', -104, 556, 13, '#aaa', { align: 'left', weight: 700 });
-    g.fillStyle = '#ccc'; g.beginPath(); g.arc(106, 550, 16, 0, 7); g.fill(); text(g, '➤', 106, 556, 16, '#fff');
+    g.fillStyle = '#ccc'; g.beginPath(); g.arc(106, 550, 16, 0, 7); g.fill(); text(g, '\uE054', 106, 556, 16, '#fff');
   }
   g.restore();
   // glass shine
@@ -519,7 +519,7 @@ export function drawDiet(g, t, dur) {
   g.fillStyle = '#8a5a2a'; rr(g, 0, 0, 260, 380, 14); g.fill(); g.fillStyle = '#fffdf2'; rr(g, 14, 30, 232, 336, 6); g.fill();
   g.fillStyle = '#9aa0a8'; rr(g, 90, -12, 80, 34, 8); g.fill();
   text(g, "RONNIE'S NEW DIET", 130, 70, 22, '#c2185b'); text(g, 'by Chloe x', 130, 94, 16, '#555', { weight: 700 });
-  const foods = ['Burgers', 'Pizza', 'Doughnuts', 'Kebabs', 'MONSTOR', 'Salad ✓'];
+  const foods = ['Burgers', 'Pizza', 'Doughnuts', 'Kebabs', 'MONSTOR', 'Salad \uE04A'];
   foods.forEach((f, i) => { const y = 140 + i * 40; text(g, f, 40, y, 24, i === 5 ? '#2e7d32' : '#111', { align: 'left', weight: 700 }); if (i < 5 && t > 0.4 + i * 0.25) { g.strokeStyle = '#c62828'; g.lineWidth = 5; g.beginPath(); g.moveTo(34, y - 8); g.lineTo(40 + g.measureText(f).width + 8, y - 8); g.stroke(); } });
   g.restore();
   bigWord(g, 'NO EATING!', 300, H / 2, 72, '#7cff6a', '#1b4a1b', -0.08, 1 + Math.sin(t * 6) * 0.03);
@@ -535,8 +535,8 @@ export function drawFlash(g, t, dur) {
   g.strokeStyle = 'rgba(255,255,255,0.3)'; g.lineWidth = 2; for (const k of [1, 2]) { g.beginPath(); g.moveTo(W * k / 3, 40); g.lineTo(W * k / 3, H - 40); g.moveTo(40, H * k / 3); g.lineTo(W - 40, H * k / 3); g.stroke(); }
   g.fillStyle = Math.floor(t * 3) % 2 ? '#ff1744' : '#7a0010'; g.beginPath(); g.arc(80, 82, 12, 0, 7); g.fill(); text(g, 'LIVE', 100, 92, 28, '#fff', { align: 'left' });
   const views = Math.floor(Math.pow(10, 2 + Math.min(1, t / (dur * 0.8)) * 4.5));
-  text(g, `👁 ${views.toLocaleString()}`, W - 80, 92, 28, '#fff', { align: 'right', lw: 5 });
-  for (let i = 0; i < 16; i++) { const hx = W - 120 + Math.sin(t * 3 + i) * 30, hy = H - 60 - ((t * 160 + i * 40) % 380); text(g, ['❤', '😂', '🔥', '😱'][i % 4], hx, hy, 34, '#ff4f7b'); }
+  text(g, `\uE011 ${views.toLocaleString()}`, W - 80, 92, 28, '#fff', { align: 'right', lw: 5 });
+  for (let i = 0; i < 16; i++) { const hx = W - 120 + Math.sin(t * 3 + i) * 30, hy = H - 60 - ((t * 160 + i * 40) % 380); text(g, ['\uE028', '\uE0A1', '\uE062', '\uE0A3'][i % 4], hx, hy, 34, '#ff4f7b'); }
   text(g, '"guys he\'s eating AGAIN"  "LMAO"  "is that a whole cake"  "RONNIE 4 PM"', W / 2, H - 60, 22, '#fff', { weight: 700, lw: 5, maxW: W - 120 });
   // the flash itself
   const f = t > 0.5 && t < 1.2 ? 1 - (t - 0.5) / 0.7 : 0;
@@ -556,7 +556,7 @@ export function drawOasis(g, t, dur) {
     const gr = g.createLinearGradient(0, 0, 0, H); gr.addColorStop(0, ['rgba(255,80,80,0.5)', 'rgba(80,160,255,0.5)', 'rgba(255,220,80,0.5)', 'rgba(160,80,255,0.5)', 'rgba(80,255,160,0.5)'][i]); gr.addColorStop(1, 'rgba(0,0,0,0)');
     g.fillStyle = gr; g.beginPath(); g.moveTo(-10, 0); g.lineTo(10, 0); g.lineTo(120, H); g.lineTo(-120, H); g.fill(); g.restore();
   }
-  for (let i = 0; i < (big ? 22 : 14); i++) { const nx = (rnd(i) * W + t * 40 * (i % 2 ? 1 : -1)) % W, ny = H - ((t * (big ? 170 : 110) + i * 60) % H); text(g, i % 2 ? '♪' : '♫', nx, ny, 40 + (i % 3) * 10, ['#ffd400', '#7cff6a', '#ff6bd5'][i % 3], { lw: 5 }); }
+  for (let i = 0; i < (big ? 22 : 14); i++) { const nx = (rnd(i) * W + t * 40 * (i % 2 ? 1 : -1)) % W, ny = H - ((t * (big ? 170 : 110) + i * 60) % H); text(g, i % 2 ? '\uE06E' : '\uE06E', nx, ny, 40 + (i % 3) * 10, ['#ffd400', '#7cff6a', '#ff6bd5'][i % 3], { lw: 5 }); }
   text(g, 'DYLAN — LIVE AT THE OYSTERFLEET', W / 2, port ? 130 : 60, 34, '#fff', { lw: 7, maxW: W - 80 });      // (upright phone: clear of the PAUSE button)
   // a little cartoon Liam in the corner, doing what Dylan's doing out there
   liam(g, port ? W * 0.17 : W * 0.1, H - 128, port ? W * 0.36 : H * 0.42, k, t);      // (down in the corner: Dylan himself, out there, is the show)
@@ -684,9 +684,9 @@ export function drawJig(g, t, dur) {
   g.clearRect(0, 0, W, H); const a = fadeIO(t, dur);
   g.save(); g.globalAlpha = a * 0.9;
   g.fillStyle = '#169b62'; g.fillRect(0, 0, 70, H); g.fillStyle = '#ffffff'; g.fillRect(70, 0, 20, H); g.fillStyle = '#ff883e'; g.fillRect(W - 70, 0, 70, H); g.fillStyle = '#ffffff'; g.fillRect(W - 90, 0, 20, H);
-  for (let i = 0; i < 24; i++) { const sx = rnd(i) * W, sy = ((t * (140 + rnd(i + 3) * 80) + rnd(i + 1) * H) % (H + 60)) - 30; text(g, '☘', sx, sy, 34 + (i % 3) * 12, '#2ecc40', { lw: 4, stroke: '#0a4a1a' }); }
+  for (let i = 0; i < 24; i++) { const sx = rnd(i) * W, sy = ((t * (140 + rnd(i + 3) * 80) + rnd(i + 1) * H) % (H + 60)) - 30; text(g, '\uE089', sx, sy, 34 + (i % 3) * 12, '#2ecc40', { lw: 4, stroke: '#0a4a1a' }); }
   bigWord(g, 'JIG, RONNIE, JIG!', W / 2, 110 + Math.abs(Math.sin(t * 11)) * -20, 80, '#ffd400', '#0a4a1a', Math.sin(t * 5.5) * 0.06, 1);
-  text(g, '♪ THE IRISH WASHERWOMAN ♪  (Connor insists you know the steps)', W / 2, H - 24, 26, '#fff', { lw: 6, maxW: W - 200 });
+  text(g, '\uE06E THE IRISH WASHERWOMAN \uE06E  (Connor insists you know the steps)', W / 2, H - 24, 26, '#fff', { lw: 6, maxW: W - 200 });
   g.restore();
 }
 // Alfie: nutmegged. A spinning spiral and the ball rolling away
@@ -715,7 +715,7 @@ export function drawKnee(g, t, dur) {
   const lvl = Math.min(13, 1 + t * 4), y = 360 - lvl * 24;
   g.fillStyle = '#c62828'; g.beginPath(); g.moveTo(80, y); g.lineTo(100, y - 10); g.lineTo(100, y + 10); g.fill();
   if (lvl > 10) text(g, Math.round(lvl) + '/10', 140, y + 6, 30, '#c62828');
-  const notes = ['Can\'t walk ✗', 'Can sit ✓', 'Can hold cards ✓', 'Can watch Spurs ✗ (emotional)'];
+  const notes = ['Can\'t walk \uE04B', 'Can sit \uE04A', 'Can hold cards \uE04A', 'Can watch Spurs \uE04B (emotional)'];
   notes.forEach((n, i) => { if (t > 0.6 + i * 0.6) text(g, n, 112, 130 + i * 34, 16, '#111', { align: 'left', weight: 700 }); });
   g.restore();
   bigWord(g, 'MY KNEE!', 290, H / 2, 80, '#ffffff', '#132257', -0.08, 1 + Math.sin(t * 8) * 0.04);

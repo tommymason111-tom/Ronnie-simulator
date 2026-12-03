@@ -1,4 +1,4 @@
-// THE ROOM CHIP (👥 5 · CODE 👑) in a game: top centre, level with PAUSE / CHAT / VOICE (a phone on its side, a computer),
+// THE ROOM CHIP (5 · CODE) in a game: top centre, level with PAUSE / CHAT / VOICE (a phone on its side, a computer),
 // and on an upright phone (no room in the middle) just under those buttons in their corner. Never on anything else.
 // SHOT_DIR=dir saves pictures; SIZES='[[w,h,mode],...]'
 import { launch, newPage, sleep, checker } from './lib/game.mjs';

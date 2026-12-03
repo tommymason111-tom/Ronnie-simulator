@@ -4,13 +4,13 @@ import { getMix, setMix, sfx, initAudio } from './audio.js';
 import { haptics } from './haptics.js';
 
 const ROWS = [
-  ['master', '🔊', 'EVERYTHING'],
-  ['music', '🎵', 'MUSIC'],
-  ['voices', '🗣️', 'THE SQUAD TALKING'],
-  ['narrator', '📣', 'THE NARRATOR (0 = OFF)'],
-  ['fx', '💥', 'SOUND EFFECTS'],
-  ['ambience', '🌧️', 'BACKGROUND (THE PUB, OUTSIDE)'],
-  ['chat', '🎙️', 'VOICE CHAT (OTHER PLAYERS)'],
+  ['master', '\uE008', 'EVERYTHING'],
+  ['music', '\uE06E', 'MUSIC'],
+  ['voices', '\uE078', 'THE SQUAD TALKING'],
+  ['narrator', '\uE01E', 'THE NARRATOR (0 = OFF)'],
+  ['fx', '\uE064', 'SOUND EFFECTS'],
+  ['ambience', '\uE087', 'BACKGROUND (THE PUB, OUTSIDE)'],
+  ['chat', '\uE06C', 'VOICE CHAT (OTHER PLAYERS)'],
 ];
 const TEST = { master: 'ding', music: 'strum', voices: null, narrator: null, fx: 'chomp', ambience: 'rustle', chat: 'notify' };
 
@@ -18,8 +18,8 @@ export function buildMix(el) {
   const m = getMix();
   el.innerHTML = `<div class="mixui">${ROWS.map(([k, ico, name]) => `<label class="mx"><span class="mxn">${ico} ${name}</span><span class="mxv" data-v="${k}">${Math.round(m[k] * 100)}%</span>
       <input type="range" min="0" max="100" step="5" value="${Math.round(m[k] * 100)}" data-k="${k}" aria-label="${name} volume"></label>`).join('')}
-    <button class="mxbuzz${haptics.on ? ' on' : ''}" type="button">📳 BUZZ WHEN YOU DO THINGS: <b>${haptics.on ? 'ON' : 'OFF'}</b></button>
-    <button class="mxbuzz mxshake${haptics.shake ? ' on' : ''}" type="button">💥 SCREEN SHAKE ON BIG HITS: <b>${haptics.shake ? 'ON' : 'OFF'}</b></button>
+    <button class="mxbuzz${haptics.on ? ' on' : ''}" type="button">\uE072 BUZZ WHEN YOU DO THINGS: <b>${haptics.on ? 'ON' : 'OFF'}</b></button>
+    <button class="mxbuzz mxshake${haptics.shake ? ' on' : ''}" type="button">\uE064 SCREEN SHAKE ON BIG HITS: <b>${haptics.shake ? 'ON' : 'OFF'}</b></button>
     <p class="mxnote">The buzz works on Android phones and Quest controllers (iPhones don't let websites vibrate).</p></div>`;
   let testT = 0;
   el.querySelectorAll('input[type=range]').forEach(r => r.addEventListener('input', () => {
@@ -32,9 +32,9 @@ export function buildMix(el) {
 export const MIX_CSS = `
 .mixui { display: flex; flex-direction: column; gap: 10px; text-align: left; }
 .mixui .mx { display: grid; grid-template-columns: 1fr auto; gap: 2px 8px; font: 800 13px Arial, sans-serif; color: #fff; }
-.mixui .mxv { color: #ffd400; font-weight: 900; }
-.mixui input[type=range] { grid-column: 1 / -1; width: 100%; accent-color: #ffd400; height: 26px; }
+.mixui .mxv { color: #f0b440; font-weight: 900; }
+.mixui input[type=range] { grid-column: 1 / -1; width: 100%; accent-color: #f0b440; height: 26px; }
 .mixui .mxbuzz { margin-top: 4px; padding: 10px; border-radius: 12px; border: 3px solid #555; background: #222a55; color: #fff; font: 900 13px Arial, sans-serif; }
-.mixui .mxbuzz.on { border-color: #39ff14; } .mixui .mxbuzz b { color: #ffd400; }
+.mixui .mxbuzz.on { border-color: #a8d08d; } .mixui .mxbuzz b { color: #f0b440; }
 .mixui .mxnote { margin: 0; font: 600 11px Arial, sans-serif; color: #c9d3ff; }
 `;

@@ -10,10 +10,10 @@ export function setupTouch(cb) {
     <div id="stick"><div id="knob"></div></div>
     <button id="btn-eat" class="tbtn">EAT</button>
     <button id="btn-throw" class="tbtn">THROW</button>
-    <button id="btn-sprint" class="tbtn">🏃 SPRINT</button>
-    <button id="btn-zoom" class="tbtn">🔍 ZOOM</button>
-    <button id="btn-emote" class="tbtn">😎 EMOTE</button>
-    <div id="emote-wheel"><div class="ew-ring"></div><button class="ew-x">✕</button></div>
+    <button id="btn-sprint" class="tbtn">\uE07A SPRINT</button>
+    <button id="btn-zoom" class="tbtn">\uE01D ZOOM</button>
+    <button id="btn-emote" class="tbtn">\uE0A4 EMOTE</button>
+    <div id="emote-wheel"><div class="ew-ring"></div><button class="ew-x">\uE04C</button></div>
     <div id="hint"></div>`;
   document.body.appendChild(root);
   // (the emote button's and wheel's look lives here with them, so a page cached from before can't leave them unstyled)
@@ -23,23 +23,23 @@ export function setupTouch(cb) {
 #emote-wheel.open { display: block; animation: ewin .18s ease-out; } @keyframes ewin { from { opacity: 0; transform: scale(0.85); } }
 #emote-wheel .ew-ring { position: absolute; left: 50%; top: 50%; width: 0; height: 0; }
 #emote-wheel .ew-ring::before { content: ''; position: absolute; left: -150px; top: -150px; width: 300px; height: 300px; border-radius: 50%; border: 4px solid rgba(255,255,255,0.35); background: rgba(20,28,90,0.6); box-shadow: 0 0 30px rgba(255,79,163,0.5); }
-#emote-wheel .ew-item { position: absolute; left: 0; top: 0; width: 104px; height: 104px; border-radius: 50%; border: 4px solid #ffd400; background: #1c2c8c; color: #fff; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 2px; cursor: pointer; box-shadow: 0 5px 0 rgba(0,0,0,0.4); }
+#emote-wheel .ew-item { position: absolute; left: 0; top: 0; width: 104px; height: 104px; border-radius: 50%; border: 4px solid #f0b440; background: #1c2c8c; color: #fff; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 2px; cursor: pointer; box-shadow: 0 5px 0 rgba(0,0,0,0.4); }
 #emote-wheel .ew-item span { font-size: 40px; line-height: 44px; } #emote-wheel .ew-item b { font: 900 11px "Arial Black", Arial, sans-serif; text-align: center; padding: 0 6px; }
 #emote-wheel .ew-item:active { background: #ff4fa3; }
 #emote-wheel.picking .ew-ring::before { display: none; } #emote-wheel.picking .ew-x { top: calc(50% + 120px); }
 #emote-wheel .ew-choose { position: absolute; left: 0; top: 0; transform: translate(-50%, -50%); display: flex; gap: 16px; }
-#emote-wheel .ew-pick { width: 150px; height: 150px; border-radius: 26px; border: 4px solid #ffd400; background: #1c2c8c; color: #fff; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 8px; box-shadow: 0 6px 0 rgba(0,0,0,0.35); }
+#emote-wheel .ew-pick { width: 150px; height: 150px; border-radius: 26px; border: 4px solid #f0b440; background: #1c2c8c; color: #fff; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 8px; box-shadow: 0 6px 0 rgba(0,0,0,0.35); }
 #emote-wheel .ew-pick.own { background: #8a1f5a; border-color: #ff9fd0; }
 #emote-wheel .ew-pick span { font-size: 54px; line-height: 56px; } #emote-wheel .ew-pick b { font: 900 14px "Arial Black", Arial, sans-serif; text-align: center; padding: 0 8px; }
 #emote-wheel .ew-pick:active { transform: scale(0.95); }
-#emote-wheel .ew-back { position: absolute; left: 172px; top: 0; transform: translateY(-50%); white-space: nowrap; font: 900 13px "Arial Black", Arial, sans-serif; padding: 9px 14px; border-radius: 14px; border: 3px solid #fff; background: rgba(20,28,90,0.9); color: #ffd400; }
+#emote-wheel .ew-back { position: absolute; left: 172px; top: 0; transform: translateY(-50%); white-space: nowrap; font: 900 13px "Arial Black", Arial, sans-serif; padding: 9px 14px; border-radius: 14px; border: 3px solid #fff; background: rgba(20,28,90,0.9); color: #f0b440; }
 #emote-wheel .ew-tabs { position: fixed; left: 50%; top: max(10px, env(safe-area-inset-top)); transform: translateX(-50%); z-index: 2; display: flex; gap: 8px; white-space: nowrap; }
 #emote-wheel .ew-tab { font: 900 13px "Arial Black", Arial, sans-serif; padding: 9px 12px; border-radius: 14px; border: 3px solid #fff; background: rgba(20,28,90,0.85); color: #fff; }
-#emote-wheel .ew-tab.on { background: #ffd400; color: #111; }
+#emote-wheel .ew-tab.on { background: #f0b440; color: #111; }
 #emote-wheel .ew-x { position: absolute; left: 50%; top: 50%; transform: translate(-50%, -50%); width: 64px; height: 64px; border-radius: 50%; border: 3px solid #fff; background: rgba(0,0,0,0.6); color: #fff; font: 900 26px Arial; }`; document.head.appendChild(st);
   const stick = root.querySelector('#stick'), knob = root.querySelector('#knob');
   const eat = root.querySelector('#btn-eat'), thr = root.querySelector('#btn-throw'), hint = root.querySelector('#hint'), spr = root.querySelector('#btn-sprint');
-  const showSprint = (on) => { spr.classList.toggle('on', on); spr.textContent = on ? '🏃 SPRINTING' : '🏃 SPRINT'; };
+  const showSprint = (on) => { spr.classList.toggle('on', on); spr.textContent = on ? '\uE07A SPRINTING' : '\uE07A SPRINT'; };
 
   // ---- joystick ----
   let stickId = null, sx = 0, sy = 0;
@@ -66,7 +66,7 @@ export function setupTouch(cb) {
   press(eat, () => cb.onEat());
   press(thr, () => cb.onThrow());
   press(spr, () => showSprint(cb.onSprint()));
-  const zm = root.querySelector('#btn-zoom'), showZoom = (on) => { zm.classList.toggle('on', on); zm.textContent = on ? '🔍 ZOOMED' : '🔍 ZOOM'; };
+  const zm = root.querySelector('#btn-zoom'), showZoom = (on) => { zm.classList.toggle('on', on); zm.textContent = on ? '\uE01D ZOOMED' : '\uE01D ZOOM'; };
   press(zm, () => showZoom(cb.onZoom()));
   // mouse wheel zooms too (while it's allowed)
   window.addEventListener('wheel', (e) => { if (!root.classList.contains('on') || !zm.classList.contains('show')) return; showZoom(cb.onZoom(e.deltaY < 0)); }, { passive: true });          // tap to switch sprinting on / off (no cooldown)
@@ -85,10 +85,10 @@ export function setupTouch(cb) {
     // first: which set? two big buttons in the middle of the screen (straight to the wheel if there's only one set)
     if (page === 'pick' && !own.length) page = 'def';
     wheel.classList.toggle('picking', page === 'pick');
-    if (page === 'pick') { ring.innerHTML = `<div class="ew-choose"><button class="ew-pick" data-p="def"><span>😎</span><b>DEFAULT EMOTES</b></button><button class="ew-pick own" data-p="own"><span>${own[0].icon}</span><b>${lists.title()}</b></button></div>`; return; }
+    if (page === 'pick') { ring.innerHTML = `<div class="ew-choose"><button class="ew-pick" data-p="def"><span>\uE0A4</span><b>DEFAULT EMOTES</b></button><button class="ew-pick own" data-p="own"><span>${own[0].icon}</span><b>${lists.title()}</b></button></div>`; return; }
     const list = page === 'own' && own.length ? own : lists.def, n = list.length;
     const R = n > 5 ? 112 : 100;
-    ring.innerHTML = (own.length ? `<button class="ew-back" data-p="pick">⬅ BACK</button>` : '') +
+    ring.innerHTML = (own.length ? `<button class="ew-back" data-p="pick">\uE005 BACK</button>` : '') +
       list.map((em, i) => { const a = -Math.PI / 2 + i * 2 * Math.PI / n, x = Math.cos(a) * R, y = Math.sin(a) * R;
       return `<button class="ew-item" data-id="${em.id}" style="transform:translate(calc(-50% + ${x.toFixed(0)}px), calc(-50% + ${y.toFixed(0)}px))"><span>${em.icon}</span><b>${em.name}</b></button>`; }).join('');
   }

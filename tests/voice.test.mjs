@@ -7,7 +7,7 @@
 //   - your own voice is never played back to you (no feedback loop)
 //   - mute: the others see you muted and your light stays off; leaving: their connection to you closes
 //   - on and off five times: no connections or players left behind
-//   - the real game: the 🎙️ button joins, a light player beeping lights up their name tag and their row down the side,
+//   - the real game: the button joins, a light player beeping lights up their name tag and their row down the side,
 //     and the squad's voices are silenced (and come back when voice chat's over)
 import { launch, newPage as newPage0, sleep, checker, ROOT } from './lib/game.mjs';
 import fs from 'fs'; import path from 'path';

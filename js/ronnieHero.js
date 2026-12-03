@@ -270,7 +270,7 @@ export async function startHero(holder, { onTap, onEat, sfx } = {}) {
       rr(40, 110, PW - 80, 90, 18, '#fff'); g.fillStyle = '#111'; fit(kb.el.value || ' ', PW - 120, 46); g.fillText(kb.el.value || '', PW / 2, 156);
       let y = 240; const kw = (PW - 60) / 10;
       for (const line of KEYS) { const x0 = (PW - line.length * kw) / 2; [...line].forEach((ch, i) => { const r = { x0: x0 + i * kw + 3, y0: y, x1: x0 + (i + 1) * kw - 3, y1: y + 86, key: ch }; rows.push(r); btn(r, ch, hover === rows.length - 1, '#3b2f9a'); }); y += 96; }
-      for (const [k, l, x0, x1, col] of [['SPACE', '␣ SPACE', 30, 250, '#3b2f9a'], ['DEL', '⌫ DELETE', 262, 452, '#7a2a3a'], ['DONE', '✓ DONE', 464, PW - 30, '#39ff14']]) { const r = { x0, y0: y + 10, x1, y1: y + 106, key: k }; rows.push(r); btn(r, l, hover === rows.length - 1, col); }
+      for (const [k, l, x0, x1, col] of [['SPACE', '␣ SPACE', 30, 250, '#3b2f9a'], ['DEL', '\uE005 DELETE', 262, 452, '#7a2a3a'], ['DONE', '\uE04A DONE', 464, PW - 30, '#39ff14']]) { const r = { x0, y0: y + 10, x1, y1: y + 106, key: k }; rows.push(r); btn(r, l, hover === rows.length - 1, col); }
       ptex.needsUpdate = true; return;
     }
     // the page, top to bottom (scrolls if it's long)
@@ -319,7 +319,7 @@ export async function startHero(holder, { onTap, onEat, sfx } = {}) {
     rows = rows.filter(r => r.y1 > top && r.y0 < bottom);      // (only what's on the panel can be pressed)
     // along the bottom: scroll, and leave VR
     const by = PH - 104;
-    if (maxScroll > 0) { for (const [k, l, x0, x1] of [['UP', '▲', 30, 150], ['DOWN', '▼', 162, 282]]) { const r = { x0, y0: by, x1, y1: by + 84, key: k }; rows.push(r); btn(r, l, hover === rows.length - 1, '#3b2f9a'); } }
+    if (maxScroll > 0) { for (const [k, l, x0, x1] of [['UP', '\uE052', 30, 150], ['DOWN', '\uE053', 162, 282]]) { const r = { x0, y0: by, x1, y1: by + 84, key: k }; rows.push(r); btn(r, l, hover === rows.length - 1, '#3b2f9a'); } }
     { const r = { x0: maxScroll > 0 ? 300 : 160, y0: by, x1: PW - (maxScroll > 0 ? 30 : 160), y1: by + 84, key: 'EXIT' }; rows.push(r); btn(r, 'EXIT VR', hover === rows.length - 1, '#7a2a3a'); }
     ptex.needsUpdate = true;
   }

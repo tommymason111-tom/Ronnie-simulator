@@ -632,7 +632,7 @@ function toast(msg) {
   if (!el) { el = document.createElement('div'); el.id = 'q-toast'; el.setAttribute('role', 'status');
     el.style.cssText = 'position:fixed;left:50%;bottom:calc(18px + env(safe-area-inset-bottom));transform:translateX(-50%);z-index:90;max-width:calc(100vw - 32px);box-sizing:border-box;padding:8px 14px;border-radius:12px;background:rgba(17,20,40,0.92);border:2px solid #ffd400;color:#fff;font:700 13px Arial,sans-serif;text-align:center;pointer-events:none;transition:opacity .3s;opacity:0';
     document.body.appendChild(el); }
-  el.textContent = '✨ ' + msg; el.style.opacity = '1'; clearTimeout(toastT); toastT = setTimeout(() => { el.style.opacity = '0'; }, 3200);
+  el.textContent = '\uE061 ' + msg; el.style.opacity = '1'; clearTimeout(toastT); toastT = setTimeout(() => { el.style.opacity = '0'; }, 3200);
   S.lastToast = msg;
 }
 

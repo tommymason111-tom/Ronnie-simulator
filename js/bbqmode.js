@@ -140,14 +140,14 @@ export class BbqMode {
     const ian = this.ian; if (!ian || ian.down || this.gaveUp || !this.host) return;
     const now = performance.now(); if (now - (this.hitAt || 0) < 150) return; this.hitAt = now;
     this.hits = Math.min(this.need, (this.hits || 0) + n); const left = this.need - this.hits;
-    this.g.words.show(left > 0 ? `${this.hits} / ${this.need}` : 'DOWN HE GOES!', ian.headPos(_v).clone().add({ x: 0, y: 0.45, z: 0 }), left > 0 ? '#ffd400' : '#39ff14', 0.12, 0.9);
+    this.g.words.show(left > 0 ? `${this.hits} / ${this.need}` : 'DOWN HE GOES!', ian.headPos(_v).clone().add({ x: 0, y: 0.45, z: 0 }), left > 0 ? '#f0b440' : '#a8d08d', 0.12, 0.9);
     if (left <= 0) { this.newNeed(); this.knockIan(dir || { x: 0, z: 1 }, 4.5); }
     else if (left <= 3 && Math.random() < 0.5) ian.say(pick(['Ow! OW! Alright, Ronnie!', 'I\'m going! I\'m GOING!', 'Mind the tongs!']), 2.5);
     this.broadcast(true);
   }
   targetStage() { const t = this.ian && this.ian.mpTarget; if (!t || !t.id || !this.net) return this.g.G.stage; const pl = this.net.players.get(t.id); return (pl && pl.pose && pl.pose.st) || 0; }
   tickle() { const now = performance.now(); if (now - (this.tickleAt || 0) < 3500) return; this.tickleAt = now;
-    this.ian.say(pick(LINES.tickle), 4); this.g.words.show('TOO SMALL! GET TO STAGE 3', this.ian.headPos(_v).clone().add({ x: 0, y: 0.35, z: 0 }), '#ffd400', 0.11, 1.4); }
+    this.ian.say(pick(LINES.tickle), 4); this.g.words.show('TOO SMALL! GET TO STAGE 3', this.ian.headPos(_v).clone().add({ x: 0, y: 0.35, z: 0 }), '#f0b440', 0.11, 1.4); }
 
   // Ian's whole day, called from his update (ctx: whoever he's after)
   ianAct(dt, ctx) {
@@ -247,7 +247,7 @@ export class BbqMode {
     setTimeout(() => { if (this.ian && !this.disposed) this.ian.say(pick(LINES.down), 5); }, 600);
     if (!big || this.gaveUp) return;
     this.stats.ko++; track('ko'); sfx('cheer', null, 0.7);
-    this.g.words.show(`IAN DOWN! ${this.stats.ko}/${KOS_TO_WIN}`, this.ian.pos.clone().add({ x: 0, y: 1.6, z: 0 }), '#39ff14', 0.2, 1.8);
+    this.g.words.show(`IAN DOWN! ${this.stats.ko}/${KOS_TO_WIN}`, this.ian.pos.clone().add({ x: 0, y: 1.6, z: 0 }), '#a8d08d', 0.2, 1.8);
     if (this.stats.ko >= KOS_TO_WIN) { this.gaveUp = true; setTimeout(() => { if (this.disposed) return; this.g.showBanner('IAN GIVES UP!', 'PROPER BURGERS FOR EVERYONE'); sfx('victory', null, 0.9); this.ian && this.ian.say(pick(LINES.giveUp), 6); this.finish(true); }, 2600); }
     else if (!this.mpOn || !(this.ian.mpTarget && this.ian.mpTarget.id)) this.g.showBanner(`IAN DOWN! ${this.stats.ko}/${KOS_TO_WIN}`, this.stats.ko === KOS_TO_WIN - 1 ? 'ONE MORE AND HE GIVES UP' : 'BACK TO THE GRILL WITH HIM');
     this.broadcast(true);
@@ -326,16 +326,16 @@ export class BbqMode {
   }
   pill(s) {
     if (!s) return null;
-    if (s.gu) return '🏆 IAN GAVE UP: EAT EVERYTHING!';
+    if (s.gu) return '\uE002 IAN GAVE UP: EAT EVERYTHING!';
     const me = s.me, who = (s.tn || 'SOMEONE').toUpperCase();
     switch (s.ph) {
-      case 'cook': return s.at === 0 ? '🔥 IAN\'S COOKING' : `🔥 IAN'S COMING IN ${Math.max(0, Math.ceil(s.n || 0))}`;
-      case 'ask': return me ? '🍔 IAN WANTS YOU TO HAVE ONE...' : `🍔 IAN'S AFTER ${who}`;
-      case 'insist': return me ? '😠 IAN INSISTS! KEEP AWAY!' : `😠 IAN'S AFTER ${who}`;
-      case 'force': return me ? '⚠ IAN IS FORCING IT! RUN!' : `⚠ IAN'S FORCING ${who}!`;
-      case 'feed': case 'feedR': return me ? null : `🥗 ${who} IS BEING FORCE-FED!`;
-      case 'down': case 'downCook': return '💥 IAN\'S DOWN!';
-      default: return '🔥 IAN\'S HEADING BACK TO THE GRILL';
+      case 'cook': return s.at === 0 ? '\uE062 IAN\'S COOKING' : `\uE062 IAN'S COMING IN ${Math.max(0, Math.ceil(s.n || 0))}`;
+      case 'ask': return me ? '\uE000 IAN WANTS YOU TO HAVE ONE...' : `\uE000 IAN'S AFTER ${who}`;
+      case 'insist': return me ? '\uE0A2 IAN INSISTS! KEEP AWAY!' : `\uE0A2 IAN'S AFTER ${who}`;
+      case 'force': return me ? '\uE05A IAN IS FORCING IT! RUN!' : `\uE05A IAN'S FORCING ${who}!`;
+      case 'feed': case 'feedR': return me ? null : `\uE00F ${who} IS BEING FORCE-FED!`;
+      case 'down': case 'downCook': return '\uE064 IAN\'S DOWN!';
+      default: return '\uE062 IAN\'S HEADING BACK TO THE GRILL';
     }
   }
   broadcast(now) {
@@ -425,7 +425,7 @@ export class BbqMode {
     P.fx.frozen = 0;
     if (win) {
       this.stats.fought++; sfx('punch', null, 1); sfx('cheer', null, 0.5);
-      g.words.show('GET OFF, IAN!', P.head.clone().addScaledVector(P.fwd, 0.8 * P.scale).add({ x: 0, y: 0.15, z: 0 }), '#39ff14', 0.13 * P.scale, 1.2);
+      g.words.show('GET OFF, IAN!', P.head.clone().addScaledVector(P.fwd, 0.8 * P.scale).add({ x: 0, y: 0.15, z: 0 }), '#a8d08d', 0.13 * P.scale, 1.2);
       if (this.host && !already && ian) {
         ian.say(pick(LINES.pushed), 4); const a = this.feedYaw; ian.rag.root.x += Math.sin(a) * 0.5; ian.rag.root.z += Math.cos(a) * 0.5; this.hitIan(3, { x: Math.sin(a), z: Math.cos(a) }); if (!ian.down) this.backToGrill(12);
       }
@@ -435,7 +435,7 @@ export class BbqMode {
       const before = G.chonk; g.addChonk(-(16 + G.stage * 2)); const lost = Math.round(before - G.chonk);
       sfx('bleurgh', null, 1); sfx('gulp', null, 0.7);
       const at = P.head.clone().addScaledVector(P.fwd, 0.8 * P.scale);
-      g.words.show('BLEURGH!', at, '#7cff6a', 0.16 * P.scale, 1.5);
+      g.words.show('BLEURGH!', at, '#a8d08d', 0.16 * P.scale, 1.5);
       if (lost > 0) g.words.show(`-${lost} EAT METER`, at.clone().add({ x: 0, y: -0.18 * P.scale, z: 0 }), '#ff5252', 0.09 * P.scale, 1.6);
       g.crumbs && g.crumbs.burst(P.mouth.clone().addScaledVector(P.fwd, 0.1), f.food === 'hotdog' ? [0xff7a1a, 0xc98a4a, 0xffd21a] : [0x5cbf3a, 0xe8dfc0, 0xc98a4a, 0xd8342a], 34, 1.8, P.fwd);
       P.effect('noEat', 3); P.effect('dizzy', 3, { amp: 1.4 }); P.effect('slow', 4); P.effect('frozen', 1.2);
@@ -468,25 +468,25 @@ export class BbqMode {
     const f = this.feed, cv = this.panelCv; if (!f || !cv) return; const g = cv.getContext('2d'), W = 1024, H = 400;
     const vr = this.vr(), pc = !vr && !('ontouchstart' in window) && !(navigator.maxTouchPoints > 0);
     g.clearRect(0, 0, W, H);
-    const col = f.done === 'won' ? '#39ff14' : f.done === 'lost' ? '#7cff6a' : '#ff8a1a';
+    const col = f.done === 'won' ? '#a8d08d' : f.done === 'lost' ? '#a8d08d' : '#ff8a1a';
     g.fillStyle = 'rgba(0,0,0,0.4)'; roundRect(g, 18, 22, W - 30, H - 34, 40); g.fill();
     const gr = g.createLinearGradient(0, 0, 0, H); gr.addColorStop(0, '#3a1406'); gr.addColorStop(1, '#14060a'); g.fillStyle = gr; roundRect(g, 10, 10, W - 30, H - 34, 40); g.fill();
     g.lineWidth = 12; g.strokeStyle = col; roundRect(g, 10, 10, W - 30, H - 34, 40); g.stroke();
     g.textAlign = 'center'; g.textBaseline = 'middle'; g.lineJoin = 'round';
     const txt = (s, x, y, size, fill, stroke = '#111', max = W - 90) => { let sz = size; do { g.font = `900 ${sz}px ${FONT}`; sz -= 2; } while (g.measureText(s).width > max && sz > 16); g.lineWidth = Math.max(4, sz * 0.16); g.strokeStyle = stroke; g.strokeText(s, x, y); g.fillStyle = fill; g.fillText(s, x, y); };
     const what = f.food === 'hotdog' ? 'A HEALTHY HOT DOG' : 'A HEALTHY BURGER';
-    if (f.done === 'won') { txt('GET OFF, IAN!', W / 2 - 10, 120, 110, '#39ff14'); txt(f.st >= SLAP_STAGE ? 'PUSHED HIM OFF! AND OVER HE GOES!' : 'PUSHED HIM OFF! GET BIGGER TO FLOOR HIM', W / 2 - 10, 250, 46, '#fff'); }
-    else if (f.done === 'lost') { txt('BLEURGH!', W / 2 - 10, 120, 120, '#7cff6a'); txt(`FORCE-FED ${what}. EAT METER DOWN`, W / 2 - 10, 250, 44, '#fff'); }
+    if (f.done === 'won') { txt('GET OFF, IAN!', W / 2 - 10, 120, 110, '#a8d08d'); txt(f.st >= SLAP_STAGE ? 'PUSHED HIM OFF! AND OVER HE GOES!' : 'PUSHED HIM OFF! GET BIGGER TO FLOOR HIM', W / 2 - 10, 250, 46, '#fff'); }
+    else if (f.done === 'lost') { txt('BLEURGH!', W / 2 - 10, 120, 120, '#a8d08d'); txt(`FORCE-FED ${what}. EAT METER DOWN`, W / 2 - 10, 250, 44, '#fff'); }
     else {
-      txt(`IAN'S SHOVING ${what} IN YOUR FACE!`, W / 2 - 10, 62, 40, '#ffd400');
+      txt(`IAN'S SHOVING ${what} IN YOUR FACE!`, W / 2 - 10, 62, 40, '#f0b440');
       const pulse = 1 + 0.08 * Math.sin(f.t * 22) + f.tapFx * 0.06;
       g.save(); g.translate(W / 2 - 10, 146); g.scale(pulse, pulse); txt(vr ? 'PULL THE TRIGGERS!' : pc ? 'CLICK! CLICK! CLICK!' : 'TAP! TAP! TAP!', 0, 0, 92, '#fff', '#c2410c'); g.restore();
       // the tug of war: your bit (gold) pushing his bit (green) back
       const bx = 60, by = 214, bw = W - 150, bh = 62, k = Math.max(0, Math.min(1, f.p));
       g.fillStyle = '#2f7d1f'; roundRect(g, bx, by, bw, bh, 31); g.fill();
-      if (k > 0.02) { const yg = g.createLinearGradient(bx, 0, bx + bw, 0); yg.addColorStop(0, '#ffd400'); yg.addColorStop(1, '#ff8a1a'); g.fillStyle = yg; roundRect(g, bx, by, Math.max(62, bw * k), bh, 31); g.fill(); }
+      if (k > 0.02) { const yg = g.createLinearGradient(bx, 0, bx + bw, 0); yg.addColorStop(0, '#f0b440'); yg.addColorStop(1, '#ff8a1a'); g.fillStyle = yg; roundRect(g, bx, by, Math.max(62, bw * k), bh, 31); g.fill(); }
       g.lineWidth = 6; g.strokeStyle = '#fff'; roundRect(g, bx, by, bw, bh, 31); g.stroke();
-      g.font = `900 30px ${FONT}`; g.textAlign = 'left'; g.fillStyle = '#111'; g.fillText('😤 YOU', bx + 20, by + bh / 2 + 2); g.textAlign = 'right'; g.fillStyle = '#fff'; g.fillText('IAN 🥗', bx + bw - 20, by + bh / 2 + 2); g.textAlign = 'center';
+      g.font = `900 30px ${FONT}`; g.textAlign = 'left'; g.fillStyle = '#111'; g.fillText('\uE0A2 YOU', bx + 20, by + bh / 2 + 2); g.textAlign = 'right'; g.fillStyle = '#fff'; g.fillText('IAN \uE00F', bx + bw - 20, by + bh / 2 + 2); g.textAlign = 'center';
       g.fillStyle = 'rgba(255,255,255,0.25)'; roundRect(g, bx, by + bh + 12, bw, 10, 5); g.fill(); g.fillStyle = '#ff5252'; roundRect(g, bx, by + bh + 12, bw * Math.max(0, 1 - f.t / FEED_MAX), 10, 5); g.fill();
       txt(f.st >= BARGE_STAGE ? 'YOU\'RE MASSIVE. HE\'S GOT NO CHANCE' : f.st >= SLAP_STAGE ? 'PUSH HIM OFF AND HE GOES FLYING' : 'TOO SMALL TO FLOOR HIM. BIGGER = STRONGER', W / 2 - 10, 336, 32, '#ffd9a0');
     }
@@ -509,7 +509,7 @@ export class BbqMode {
   // ---------------------------------------------------------------- the HUD and the receipt
   hudExtras(T) {
     const ko = this.stats.ko, st = this.g.G.stage, P = this.P;
-    const goal = this.gaveUp ? { t: '🏆 IAN GAVE UP!', c: '#39ff14' } : { t: `🥊 KO IAN ${ko}/${KOS_TO_WIN} · HITS ${Math.min(this.hits || 0, this.need || 15)}/${this.need || 15}`, c: '#39ff14', pulse: this.phase === 'force' };
+    const goal = this.gaveUp ? { t: '\uE002 IAN GAVE UP!', c: '#a8d08d' } : { t: `\uE0A7 KO IAN ${ko}/${KOS_TO_WIN} · HITS ${Math.min(this.hits || 0, this.need || 15)}/${this.need || 15}`, c: '#a8d08d', pulse: this.phase === 'force' };
     const chips = [T(), goal];
     if (!P.flatMode) { const pl = this.pill(this.state()); if (pl) chips.splice(1, 0, { t: pl.replace(/^\S+ /, ''), c: '#ff6b6b', pulse: /FORC|RUN/.test(pl) }); }      // (a headset has no red bar at the top: it's on the wrist)
     return { chips };

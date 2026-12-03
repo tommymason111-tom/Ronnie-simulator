@@ -1,5 +1,5 @@
 // SETTINGS FITS THE SCREEN: on five phone sizes, upright and on its side, the title screen's settings opens with SOUND & FEEL,
-// DEVELOPER MODE, CLOSE and ✕ all on screen and on top without scrolling (the update notes scroll in their own box)
+// DEVELOPER MODE, CLOSE and all on screen and on top without scrolling (the update notes scroll in their own box)
 import { launch, newPage, sleep, checker } from './lib/game.mjs';
 export default async function () { const C = checker('settings'), b = await launch();
   try { for (const [w, h] of [[390, 844], [375, 667], [320, 568], [844, 390], [667, 375]]) { const p = await newPage(b, { width: w, height: h, mobile: true });

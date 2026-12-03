@@ -94,7 +94,7 @@ export const FX = {
     this.g.words && this.g.words.show(SDW.boomFx, at.clone().add({ x: 0, y: 2.2, z: 0 }), '#ff9f1c', 0.5, 2.2);
     const P = this.g.player, d = Math.hypot(P.head.x - at.x, P.head.z - at.z); if (d < 30) { const k = 1 - d / 30; for (const h of P.hands || []) h.pulse && h.pulse(k, 450); if (P.flatMode) this.shake = Math.max(this.shake || 0, 0.6 + k * 1.4);
       if (this.flashEl && d < 22) { this.flashEl.className = ''; void this.flashEl.offsetWidth; this.flashEl.className = 'boom'; } }
-    this.feed(`💥 ${SDW.bomb} WENT OFF`);
+    this.feed(`\uE064 ${SDW.bomb} WENT OFF`);
   },
   boomTick(dt) {
     const X = this.boom; if (!X || X.t < 0) return; const t = (X.t += dt), ease = (k) => 1 - (1 - k) * (1 - k);

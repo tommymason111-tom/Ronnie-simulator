@@ -70,7 +70,7 @@ export class ImpReplay {
     for (; R.fi < this.frames.length && this.frames[R.fi].t <= R.t; R.fi++) { const f = this.frames[R.fi]; if (f.t < R.b.s - 0.5) continue;
       for (const [id, m] of f.ps) { const fp = R.who.get(id); if (!fp || R.dead.has(id)) continue; pushPose(fp, { t: 'p', ...m, ts: Math.round(f.t * 1000) }, performance.now()); } }
     for (const [id, fp] of R.who) if (fp.avatar && fp.pose && !R.dead.has(id)) fp.avatar.update(dt * slow, fp.pose);
-    for (const k of R.kills) if (!k.done && R.t >= k.t) { k.done = true; const at = new THREE.Vector3(k.p[0], 1.1, k.p[1]); sfx('kill', at, 1); this.g.words.show('💀 KILLED!', at.clone().add({ x: 0, y: 0.6, z: 0 }), '#ff2a2a', 0.3, 1.6);
+    for (const k of R.kills) if (!k.done && R.t >= k.t) { k.done = true; const at = new THREE.Vector3(k.p[0], 1.1, k.p[1]); sfx('kill', at, 1); this.g.words.show('\uE065 KILLED!', at.clone().add({ x: 0, y: 0.6, z: 0 }), '#ff2a2a', 0.3, 1.6);
       const fp = R.who.get(k.v); if (fp && fp.avatar) { const gr = fp.avatar.c && fp.avatar.c.rag && fp.avatar.c.rag.group; if (gr) gr.visible = false; if (fp.avatar.tag) fp.avatar.tag.visible = false; } R.dead.add(k.v); R.ui.flash(); }
     // the camera circles the spot, a bit closer and lower for the kill
     const k = R.kills.length ? Math.max(0, 1 - Math.min(...R.kills.map(x => Math.abs(x.t - R.t))) / 2) : 0, a = R.a0 + (R.t - R.b.s) * 0.32, rad = 5.2 - 1.8 * k, hgt = 2.6 - 0.9 * k;
@@ -100,7 +100,7 @@ export class ImpReplay {
 #imp-replay .prog { position: absolute; bottom: 11vh; left: 0; height: 4px; background: #ff2a2a; width: 0; }
 #imp-replay .skip { position: absolute; top: 2.2vh; right: 4vw; pointer-events: auto; font: 900 14px Arial, sans-serif; padding: 8px 14px; border-radius: 10px; border: 2px solid #fff; background: rgba(0,0,0,0.5); color: #fff; cursor: pointer; }
 #imp-replay .flash { position: absolute; inset: 0; background: #ff1010; opacity: 0; transition: opacity .5s; }
-</style><div class="flash"></div><div class="bar t"></div><div class="bar b"></div><div class="rec"><i></i>REPLAY</div><div class="ttl">🎬 BEST MOMENT</div><button class="skip" type="button">SKIP ▶</button><div class="prog"></div><div class="cap"></div>`;
+</style><div class="flash"></div><div class="bar t"></div><div class="bar b"></div><div class="rec"><i></i>REPLAY</div><div class="ttl">\uE071 BEST MOMENT</div><button class="skip" type="button">SKIP \uE004</button><div class="prog"></div><div class="cap"></div>`;
     el.querySelector('.cap').textContent = b.caption || ''; document.body.appendChild(el);
     el.querySelector('.skip').addEventListener('click', () => this.stop());
     const fl = el.querySelector('.flash'), pr = el.querySelector('.prog');

@@ -1,5 +1,5 @@
 // THE GAME CLOSED ON YOU: after the phone shut the game (crash.js's rs_lastkill) or it hit an error (rs_lasterr) in the
-// last 15 minutes, the title screen says what it was doing, so it can be passed on; ✕ clears it. Older ones don't show.
+// last 15 minutes, the title screen says what it was doing, so it can be passed on; clears it. Older ones don't show.
 // Also: the READY card keeps the & in SEARCH & DESTROY (it used to be dropped).
 import { readFileSync } from 'node:fs';
 import { launch, newPage, checker, sleep } from './lib/game.mjs';
@@ -13,7 +13,7 @@ export default async function () {
     await p.goto('http://game.local/index.html'); await sleep(3500);
     const r = await p.evaluate(() => { const el = document.getElementById('last-close'); if (!el) return null; const d = el.querySelector('.lc-dot').getBoundingClientRect(), more = el.querySelector('.lc-more');
       const t = document.querySelector('#logo .l2'), tr = t ? t.getBoundingClientRect() : null;
-      return { text: el.textContent, html: el.innerHTML, dot: el.querySelector('.lc-n').textContent, warn: /⚠/.test(el.querySelector('.lc-dot').textContent), folded: more.hidden, on: d.width > 0 && d.top >= 0 && d.right <= innerWidth, corner: d.width <= 40 && d.right > innerWidth - 30 && d.top < 140, clearTitle: !tr || d.left >= tr.right - 2 || d.top >= tr.bottom || d.bottom <= tr.top }; });
+      return { text: el.textContent, html: el.innerHTML, dot: el.querySelector('.lc-n').textContent, warn: /\uE05A/.test(el.querySelector('.lc-dot').textContent), folded: more.hidden, on: d.width > 0 && d.top >= 0 && d.right <= innerWidth, corner: d.width <= 40 && d.right > innerWidth - 30 && d.top < 140, clearTitle: !tr || d.left >= tr.right - 2 || d.top >= tr.bottom || d.bottom <= tr.top }; });
     C.ok(r && r.dot === '2' && r.warn && r.folded, `the note isn't a small folded circle counting the problems: ${JSON.stringify(r)}`);
     C.ok(r && r.on && r.corner, `the circle isn't in the top right: ${JSON.stringify(r)}`);
     C.ok(r && r.clearTitle, `the circle covers the title: ${JSON.stringify(r)}`);
@@ -23,7 +23,7 @@ export default async function () {
     const open = await p.evaluate(() => { const m = document.querySelector('#last-close .lc-more'), rc = m.getBoundingClientRect(); return !m.hidden && rc.width > 0 && rc.right <= innerWidth && rc.left >= 0 && parseFloat(getComputedStyle(m).fontSize) >= 10; });
     C.ok(open, 'tapping the circle doesn\'t open readable details on screen');
     await p.evaluate(() => document.querySelector('#last-close .lc-x').click());
-    C.ok(await p.evaluate(() => document.querySelector('#last-close .lc-more').hidden && !!document.getElementById('last-close')), '✕ doesn\'t fold the details back into the circle');
+    C.ok(await p.evaluate(() => document.querySelector('#last-close .lc-more').hidden && !!document.getElementById('last-close')), '\uE04C doesn\'t fold the details back into the circle');
     await p.evaluate(() => { document.querySelector('#last-close .lc-dot').click(); document.querySelector('#last-close .lc-clear').click(); });
     const gone = await p.evaluate(() => !document.getElementById('last-close') && !localStorage.getItem('rs_lastkill') && !localStorage.getItem('rs_lasterr'));
     C.ok(gone, 'CLEAR didn\'t clear the note');

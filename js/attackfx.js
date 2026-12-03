@@ -24,20 +24,20 @@ export class AttackFX {
     this.card.renderOrder = 40; this.card.visible = false; this.card.frustumCulled = false;
     camera.add(this.card);
     this.cardT = -1;
-    this.noteTex = glyphTex('♪', '#ffd400'); this.note2Tex = glyphTex('♫', '#7cff6a');
+    this.noteTex = glyphTex('\uE06E', '#f0b440'); this.note2Tex = glyphTex('\uE06E', '#a8d08d');
     this.dotTex = dotTex();
-    this.starTex = glyphTex('★', '#ffd400'); this.birdTex = glyphTex('✦', '#ffffff');
+    this.starTex = glyphTex('\uE02D', '#f0b440'); this.birdTex = glyphTex('\uE061', '#ffffff');
   }
 
   // ---------------------------------------------------------------- the attack card
   // Every attack has its own card: its own look (a gig ticket for Dylan, a boarding pass for Ben, a Polaroid for Oliver,
   // an X-ray for Aidan W's knee...), its own way in (dropped and bouncing, spun in, stamped down, flashed up...) and its
   // own bits flying off it (bubbles, hearts, shamrocks, music notes, embers...). In multiplayer, everyone who isn't the
-  // target is told who's getting it: "OLIVER ➜ BETH" and the line itself says BETH, not YOU.
+  // target is told who's getting it: "OLIVER BETH" and the line itself says BETH, not YOU.
   showCard({ name, title, sub, icon, color = '#c62828', style = null, vs = null, top: topLine = null, key = null }) {      // (top: the card's own top line instead of "NAME ATTACKS!": the boss fight's cards)
     const g = this.cardCanvas.getContext('2d'), w = 1024, h = 420, th = THEMES[key] || (style === 'portugal' ? THEMES.siu : null) || { enter: 'slam', parts: 'star' };
     if (vs && vs !== 'YOU') { title = aimAt(title, vs); sub = sub && aimAt(sub, vs); }
-    const c0 = th.bg ? th.bg[0] : shade(color, 1.25), c1 = th.bg ? th.bg[1] : shade(color, 0.7), edge = th.edge || '#ffd400';
+    const c0 = th.bg ? th.bg[0] : shade(color, 1.25), c1 = th.bg ? th.bg[1] : shade(color, 0.7), edge = th.edge || '#f0b440';
     g.clearRect(0, 0, w, h); g.save();
     // the card's shape: a ticket (notches and a tear line), or the usual rounded one
     const shape = () => { roundRect(g, 10, 10, w - 36, h - 36, th.ticket ? 22 : 46); if (th.ticket) { g.moveTo(10 + 270 + 26, 10); g.arc(10 + 270, 10, 26, 0, Math.PI, false); g.moveTo(10 + 270 + 26, h - 26); g.arc(10 + 270, h - 26, 26, 0, Math.PI, true); } };
@@ -52,16 +52,16 @@ export class AttackFX {
     g.font = '138px "Apple Color Emoji","Segoe UI Emoji","Noto Color Emoji",sans-serif'; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillStyle = '#000'; g.fillText(icon || '!', 0, 8); g.restore();
     // the top line: who's attacking (and who they're attacking), on a tab
     g.textAlign = 'left'; g.textBaseline = 'alphabetic';
-    const top = topLine || (vs ? `${name.toUpperCase()}  ➜  ${vs.toUpperCase()}` : `${name.toUpperCase()} ATTACKS!`);
+    const top = topLine || (vs ? `${name.toUpperCase()}  \uE051  ${vs.toUpperCase()}` : `${name.toUpperCase()} ATTACKS!`);
     { let f = 42; do { g.font = `900 ${f}px ${FONT}`; f -= 2; } while (g.measureText(top).width > w - 400 && f > 20); const tw = g.measureText(top).width;
-      g.fillStyle = vs ? '#ff1744' : 'rgba(0,0,0,0.55)'; roundRect(g, 312, 40, tw + 36, 64, 18); g.fill(); g.fillStyle = vs ? '#fff' : (th.topCol || '#ffd400'); g.fillText(top, 330, 88); }
+      g.fillStyle = vs ? '#ff1744' : 'rgba(0,0,0,0.55)'; roundRect(g, 312, 40, tw + 36, 64, 18); g.fill(); g.fillStyle = vs ? '#fff' : (th.topCol || '#f0b440'); g.fillText(top, 330, 88); }
     let size = 64; const words = title.split(' '), maxW = w - 380; let lines;
     for (; size > 30; size -= 4) { g.font = `900 ${size}px ${FONT}`; lines = []; let cur = '';
       for (const wd of words) { const t = cur ? cur + ' ' + wd : wd; if (g.measureText(t).width > maxW && cur) { lines.push(cur); cur = wd; } else cur = t; }
       lines.push(cur); if (lines.length * size * 1.05 <= 190) break; }
     g.lineJoin = 'round';
     lines.forEach((ln, i) => { const y = 170 + i * size * 1.05; g.lineWidth = 13; g.strokeStyle = '#111'; g.strokeText(ln, 330, y); g.fillStyle = th.ink || '#fff'; g.fillText(ln, 330, y); });
-    if (sub) { let f = 46; do { g.font = `900 ${f}px ${FONT}`; f -= 2; } while (g.measureText(sub).width > maxW && f > 24); g.lineWidth = 10; g.strokeStyle = '#111'; g.strokeText(sub, 330, h - 56); g.fillStyle = th.subCol || '#ffd400'; g.fillText(sub, 330, h - 56); }
+    if (sub) { let f = 46; do { g.font = `900 ${f}px ${FONT}`; f -= 2; } while (g.measureText(sub).width > maxW && f > 24); g.lineWidth = 10; g.strokeStyle = '#111'; g.strokeText(sub, 330, h - 56); g.fillStyle = th.subCol || '#f0b440'; g.fillText(sub, 330, h - 56); }
     g.restore();
     this.cardTex.needsUpdate = true;
     this.cardTh = th; this.cardT = 0; this.cardOut = -1; this.card.visible = true; this.cardPartT = 0; this.cardFlash = th.enter === 'flash' ? 1 : 0;
@@ -129,13 +129,13 @@ export class AttackFX {
     // Oliver's: the camera flash going off first (a white screen fading)
     if (this.cardFlash > 0 && !this.vr) { this.cardFlash = Math.max(0, this.cardFlash - dt * 2.2); if (!this.flashEl) { const f = document.createElement('div'); f.style.cssText = 'position:fixed;inset:0;background:#fff;pointer-events:none;z-index:19;opacity:0;transition:none'; document.body.appendChild(f); this.flashEl = f; } this.flashEl.style.opacity = this.cardFlash; }
   }
-  // a marker over the player being attacked (multiplayer, on everyone else's screen): a red target and "OLIVER ➜"
+  // a marker over the player being attacked (multiplayer, on everyone else's screen): a red target and "OLIVER"
   markTarget(getPos, name, color = '#ff1744', dur = 7) {
     if (!this.tgt) { const cv = document.createElement('canvas'); cv.width = 256; cv.height = 300; this.tgtCv = cv; this.tgtTex = new THREE.CanvasTexture(cv); this.tgtTex.colorSpace = THREE.SRGBColorSpace;
       this.tgt = new THREE.Sprite(new THREE.SpriteMaterial({ map: this.tgtTex, transparent: true, depthTest: false, depthWrite: false })); this.tgt.renderOrder = 13; this.tgt.visible = false; this.scene.add(this.tgt); }
     const g = this.tgtCv.getContext('2d'); g.clearRect(0, 0, 256, 300);
-    g.font = `900 34px ${FONT}`; g.textAlign = 'center'; g.textBaseline = 'middle'; let f = 34; while (g.measureText(name.toUpperCase() + ' ➜').width > 236 && f > 16) { f -= 2; g.font = `900 ${f}px ${FONT}`; }
-    const tw = g.measureText(name.toUpperCase() + ' ➜').width; g.fillStyle = color; roundRect(g, 128 - tw / 2 - 12, 4, tw + 24, 48, 14); g.fill(); g.lineWidth = 4; g.strokeStyle = '#111'; g.stroke(); g.fillStyle = '#fff'; g.fillText(name.toUpperCase() + ' ➜', 128, 30);
+    g.font = `900 34px ${FONT}`; g.textAlign = 'center'; g.textBaseline = 'middle'; let f = 34; while (g.measureText(name.toUpperCase() + ' \uE051').width > 236 && f > 16) { f -= 2; g.font = `900 ${f}px ${FONT}`; }
+    const tw = g.measureText(name.toUpperCase() + ' \uE051').width; g.fillStyle = color; roundRect(g, 128 - tw / 2 - 12, 4, tw + 24, 48, 14); g.fill(); g.lineWidth = 4; g.strokeStyle = '#111'; g.stroke(); g.fillStyle = '#fff'; g.fillText(name.toUpperCase() + ' \uE051', 128, 30);
     g.translate(128, 170); for (const [r, lw] of [[84, 12], [52, 10]]) { g.beginPath(); g.arc(0, 0, r, 0, 7); g.lineWidth = lw + 6; g.strokeStyle = '#111'; g.stroke(); g.lineWidth = lw; g.strokeStyle = '#ff1744'; g.stroke(); }
     for (let i = 0; i < 4; i++) { g.save(); g.rotate(i * Math.PI / 2); g.fillStyle = '#111'; g.fillRect(-7, -112, 14, 46); g.fillStyle = '#ff1744'; g.fillRect(-4, -110, 8, 42); g.restore(); }
     g.beginPath(); g.arc(0, 0, 14, 0, 7); g.fillStyle = '#ff1744'; g.fill(); g.setTransform(1, 0, 0, 1, 0, 0);
@@ -156,7 +156,7 @@ export class AttackFX {
     this.cdText = textStr;
     if (!this.cdEl) {
       const el = document.createElement('div'); el.id = 'nextAttack';
-      el.style.cssText = 'position:fixed;left:50%;top:calc(max(12px, env(safe-area-inset-top)) + 34px);transform:translateX(-50%);padding:6px 14px;border-radius:12px;background:rgba(160,20,20,0.85);color:#fff;font:900 15px "Arial Black",Arial,sans-serif;letter-spacing:0.5px;pointer-events:none;z-index:20;display:none;white-space:nowrap;box-shadow:0 3px 0 rgba(0,0,0,0.35)';
+      el.style.cssText = 'position:fixed;left:50%;top:calc(max(12px, env(safe-area-inset-top)) + 34px);transform:translateX(-50%);padding:6px 14px;border-radius:12px;background:linear-gradient(180deg,rgba(34,53,138,0.95),rgba(8,13,42,0.95));border:2px solid #f0b440;color:#f6e7c8;box-shadow:0 3px 10px rgba(0,0,0,0.4);font:900 15px "Arial Black",Arial,sans-serif;letter-spacing:0.5px;pointer-events:none;z-index:20;display:none;white-space:nowrap;box-shadow:0 3px 0 rgba(0,0,0,0.35)';
       document.body.appendChild(el); this.cdEl = el;
       const cv = document.createElement('canvas'); cv.width = 512; cv.height = 64; this.cdCv = cv;
       this.cdTex = new THREE.CanvasTexture(cv); this.cdTex.colorSpace = THREE.SRGBColorSpace;
@@ -166,11 +166,12 @@ export class AttackFX {
     const xr = this.player.renderer && this.player.renderer.xr.isPresenting;
     this.cdEl.style.display = textStr && !xr ? 'block' : 'none';
     this.cdEl.textContent = textStr || '';
+    { const n = /(\d+)s?$/.exec(textStr || ''), hot = /PROGRESS|ANY SECOND/.test(textStr || '') || (n && +n[1] <= 3); this.cdEl.style.borderColor = hot ? '#e0584f' : '#f0b440'; this.cdEl.style.color = hot ? '#ffd9cf' : '#f6e7c8'; }      // (red edge: it's nearly here)
     this.cdMesh.visible = false;      // in the headset the countdown lives on your wrist instead
     if (textStr) {
       const g = this.cdCv.getContext('2d'); g.clearRect(0, 0, 512, 64);
-      g.fillStyle = 'rgba(160,20,20,0.85)'; roundRect(g, 4, 4, 504, 56, 18); g.fill();
-      g.fillStyle = '#fff'; g.font = `900 30px ${FONT}`; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText(textStr, 256, 34);
+      g.fillStyle = 'rgba(12,19,62,0.92)'; roundRect(g, 4, 4, 504, 56, 18); g.fill(); g.lineWidth = 3; g.strokeStyle = '#f0b440'; roundRect(g, 4, 4, 504, 56, 18); g.stroke();
+      g.fillStyle = '#f6e7c8'; g.font = `900 30px ${FONT}`; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText(textStr, 256, 34);
       this.cdTex.needsUpdate = true;
     }
   }
@@ -261,14 +262,14 @@ export class AttackFX {
       this.comeMesh = new THREE.Mesh(new THREE.PlaneGeometry(0.48, 0.08), new THREE.MeshBasicMaterial({ map: this.comeTex, transparent: true, depthTest: false, depthWrite: false }));
       this.comeMesh.renderOrder = 41; this.comeMesh.frustumCulled = false; this.camera.add(this.comeMesh);
       const ac = document.createElement('canvas'); ac.width = ac.height = 128; const ag = ac.getContext('2d');
-      ag.fillStyle = '#ffd400'; ag.strokeStyle = '#111'; ag.lineWidth = 10; ag.beginPath(); ag.moveTo(64, 8); ag.lineTo(118, 100); ag.lineTo(64, 78); ag.lineTo(10, 100); ag.closePath(); ag.stroke(); ag.fill();
+      ag.fillStyle = '#f0b440'; ag.strokeStyle = '#111'; ag.lineWidth = 10; ag.beginPath(); ag.moveTo(64, 8); ag.lineTo(118, 100); ag.lineTo(64, 78); ag.lineTo(10, 100); ag.closePath(); ag.stroke(); ag.fill();
       const at = new THREE.CanvasTexture(ac); at.colorSpace = THREE.SRGBColorSpace;
       this.comeArrow = new THREE.Mesh(new THREE.PlaneGeometry(0.06, 0.06), new THREE.MeshBasicMaterial({ map: at, transparent: true, depthTest: false, depthWrite: false }));
       this.comeArrow.renderOrder = 41; this.comeArrow.frustumCulled = false; this.camera.add(this.comeArrow);
     }
     const g = this.comeCv.getContext('2d'); g.clearRect(0, 0, 768, 128);
-    g.fillStyle = 'rgba(160,20,20,0.9)'; roundRect(g, 6, 6, 756, 116, 40); g.fill(); g.lineWidth = 8; g.strokeStyle = '#ffd400'; roundRect(g, 6, 6, 756, 116, 40); g.stroke();
-    const msg = targetName ? `⚠ ${who.name.toUpperCase()} IS GOING FOR ${targetName.toUpperCase()}!` : `⚠ ${who.name.toUpperCase()} IS COMING FOR YOU!`;
+    g.fillStyle = 'rgba(160,20,20,0.9)'; roundRect(g, 6, 6, 756, 116, 40); g.fill(); g.lineWidth = 8; g.strokeStyle = '#f0b440'; roundRect(g, 6, 6, 756, 116, 40); g.stroke();
+    const msg = targetName ? `\uE05A ${who.name.toUpperCase()} IS GOING FOR ${targetName.toUpperCase()}!` : `\uE05A ${who.name.toUpperCase()} IS COMING FOR YOU!`;
     g.fillStyle = '#fff'; g.textAlign = 'center'; g.textBaseline = 'middle'; let f = 60; do { g.font = `900 ${f}px ${FONT}`; f -= 2; } while (g.measureText(msg).width > 720);
     g.fillText(msg, 384, 68); this.comeTex.needsUpdate = true;
     this.comeWho = who; this.comeT = 0;
@@ -371,9 +372,9 @@ function tallFrame(g, film, t) {
   g.fillStyle = 'rgba(255,255,255,0.9)'; g.beginPath(); g.arc(W / 2 - 40, fy / 2 + 20, 70, 0, 7); g.fill(); g.fillStyle = '#c00814'; g.beginPath(); g.arc(W / 2 - 18, fy / 2 + 20, 57, 0, 7); g.fill();
   g.fillStyle = '#fff'; g.beginPath(); for (let i = 0; i < 10; i++) { const a = -Math.PI / 2 + i * Math.PI / 5, r = i % 2 ? 13 : 32; g.lineTo(W / 2 + 70 + Math.cos(a) * r, fy / 2 + 20 + Math.sin(a) * r); } g.fill();
   g.textAlign = 'center'; g.textBaseline = 'middle'; g.lineJoin = 'round';
-  for (const [s, y, sz] of [['BEN\'S TAKING YOU', 115, 40], ['TO TURKEY ✈️', fy - 40, 50]]) { g.font = `900 ${sz}px Arial Black, Arial`; g.lineWidth = 10; g.strokeStyle = '#111'; g.strokeText(s, W / 2, y); g.fillStyle = '#ffd400'; g.fillText(s, W / 2, y); }
+  for (const [s, y, sz] of [['BEN\'S TAKING YOU', 115, 40], ['TO TURKEY \uE08C', fy - 40, 50]]) { g.font = `900 ${sz}px Arial Black, Arial`; g.lineWidth = 10; g.strokeStyle = '#111'; g.strokeText(s, W / 2, y); g.fillStyle = '#f0b440'; g.fillText(s, W / 2, y); }
   g.fillStyle = '#000'; g.fillRect(0, fy - 6, W, fh + 12); g.drawImage(film, 0, fy, W, fh);
-  const px = ((t * 120) % (W + 200)) - 100, py = fy + fh + (H - fy - fh) / 2; g.font = '80px serif'; g.fillText('✈️', px, py);
+  const px = ((t * 120) % (W + 200)) - 100, py = fy + fh + (H - fy - fh) / 2; g.font = '80px serif'; g.fillText('\uE08C', px, py);
   g.font = '900 30px Arial Black, Arial'; g.lineWidth = 8; g.strokeStyle = '#111'; g.strokeText('NEW HAIRLINE INCOMING', W / 2, H - 50); g.fillStyle = '#fff'; g.fillText('NEW HAIRLINE INCOMING', W / 2, H - 50);
 }
 
@@ -397,22 +398,22 @@ const THEMES = {
 };
 // the bits: glyph, colour, where from, speed, how long, how often
 const BIT = {
-  ball: { glyph: '🟤', col: '#8d5a2b', from: 'bottom', vy: 0.25, grav: 0.9, vx: 0.15, life: 1.0, every: 0.25, size: 0.04, spin: 4 },
-  dust: { glyph: '💨', col: '#fff', from: 'edge', vx: 0.25, vy: 0.04, life: 0.8, every: 0.15 },
+  ball: { glyph: '\uE059', col: '#8d5a2b', from: 'bottom', vy: 0.25, grav: 0.9, vx: 0.15, life: 1.0, every: 0.25, size: 0.04, spin: 4 },
+  dust: { glyph: '\uE088', col: '#fff', from: 'edge', vx: 0.25, vy: 0.04, life: 0.8, every: 0.15 },
   bubble: { col: '#fff8e1', from: 'bottom', vy: 0.18, vx: 0.03, life: 1.2, every: 0.07, size: 0.02 },
-  heart: { glyph: '💖', col: '#ff4f7b', from: 'top', vy: 0.12, vx: 0.06, life: 1.3, every: 0.18, spin: 1 },
+  heart: { glyph: '\uE028', col: '#ff4f7b', from: 'top', vy: 0.12, vx: 0.06, life: 1.3, every: 0.18, spin: 1 },
   fizz: { col: '#bbdefb', from: 'top', vy: 0.3, vx: 0.14, grav: 0.5, life: 0.9, every: 0.04, size: 0.014 },
-  shamrock: { glyph: '☘️', col: '#2e7d32', from: 'top', vy: 0.15, vx: 0.12, life: 1.2, every: 0.16, spin: 3 },
-  gold: { glyph: '★', col: '#ffd400', from: 'edge', vy: 0.12, vx: 0.2, life: 1.0, every: 0.08, spin: 4 },
+  shamrock: { glyph: '\uE089', col: '#2e7d32', from: 'top', vy: 0.15, vx: 0.12, life: 1.2, every: 0.16, spin: 3 },
+  gold: { glyph: '\uE02D', col: '#f0b440', from: 'edge', vy: 0.12, vx: 0.2, life: 1.0, every: 0.08, spin: 4 },
   ember: { col: '#ffab40', from: 'bottom', vy: 0.22, vx: 0.05, life: 1.0, every: 0.05, size: 0.016 },
-  drop: { glyph: '💧', col: '#4fc3f7', from: 'bottom', vy: 0.1, vx: 0.08, grav: 0.6, life: 0.9, every: 0.14 },
-  leaf: { glyph: '🥬', col: '#7cb342', from: 'top', vy: -0.04, vx: 0.1, grav: 0.2, life: 1.3, every: 0.2, spin: 2 },
-  ouch: { glyph: '⚡', col: '#ffeb3b', from: 'edge', vy: 0.06, vx: 0.12, life: 0.6, every: 0.22 },
-  sparkle: { glyph: '✦', col: '#ffffff', from: 'edge', vy: 0.05, vx: 0.2, life: 0.7, every: 0.07, spin: 6 },
-  note: { glyph: '♫', col: '#ffd54f', from: 'top', vy: 0.14, vx: 0.08, life: 1.2, every: 0.16, spin: 1 },
-  ball2: { glyph: '⚽', col: '#fff', from: 'edge', vy: 0.1, vx: 0.3, life: 0.8, every: 0.3, spin: 9 },
-  cloud: { glyph: '☁️', col: '#fff', from: 'edge', vy: 0.0, vx: 0.18, life: 1.4, every: 0.28, size: 0.05 },
-  star: { glyph: '★', col: '#ffd400', from: 'edge', vy: 0.1, vx: 0.18, life: 0.9, every: 0.15, spin: 4 },
+  drop: { glyph: '\uE09F', col: '#4fc3f7', from: 'bottom', vy: 0.1, vx: 0.08, grav: 0.6, life: 0.9, every: 0.14 },
+  leaf: { glyph: '\uE03C', col: '#7cb342', from: 'top', vy: -0.04, vx: 0.1, grav: 0.2, life: 1.3, every: 0.2, spin: 2 },
+  ouch: { glyph: '\uE063', col: '#ffd27a', from: 'edge', vy: 0.06, vx: 0.12, life: 0.6, every: 0.22 },
+  sparkle: { glyph: '\uE061', col: '#ffffff', from: 'edge', vy: 0.05, vx: 0.2, life: 0.7, every: 0.07, spin: 6 },
+  note: { glyph: '\uE06E', col: '#ffd54f', from: 'top', vy: 0.14, vx: 0.08, life: 1.2, every: 0.16, spin: 1 },
+  ball2: { glyph: '\uE08E', col: '#fff', from: 'edge', vy: 0.1, vx: 0.3, life: 0.8, every: 0.3, spin: 9 },
+  cloud: { glyph: '\uE086', col: '#fff', from: 'edge', vy: 0.0, vx: 0.18, life: 1.4, every: 0.28, size: 0.05 },
+  star: { glyph: '\uE02D', col: '#f0b440', from: 'edge', vy: 0.1, vx: 0.18, life: 0.9, every: 0.15, spin: 4 },
 };
 // "...YOU..." to everyone else: their name. ("ETHAN HITS YOU WITH A PEPSI MAX ATTACK!" -> "ETHAN HITS BETH WITH...")
 export function aimAt(s, who) {
@@ -426,9 +427,9 @@ function pattern(g, k, w, h) {
   if (k === 'dots') { g.fillStyle = 'rgba(255,255,255,0.09)'; for (let y = 20; y < h; y += 40) for (let x = (y / 40 % 2) * 20; x < w; x += 40) { g.beginPath(); g.arc(x, y, 7, 0, 7); g.fill(); } }
   else if (k === 'pitch') { for (let x = 0; x < w; x += 110) { g.fillStyle = 'rgba(255,255,255,0.07)'; g.fillRect(x, 0, 55, h); } g.strokeStyle = 'rgba(255,255,255,0.35)'; g.lineWidth = 5; g.beginPath(); g.moveTo(w * 0.62, 0); g.lineTo(w * 0.62, h); g.stroke(); g.beginPath(); g.arc(w * 0.62, h / 2, 70, 0, 7); g.stroke(); }
   else if (k === 'bubbles') { for (let i = 0; i < 46; i++) { g.strokeStyle = 'rgba(255,255,255,0.35)'; g.lineWidth = 2; g.beginPath(); g.arc(rnd() * w, rnd() * h, 3 + rnd() * 9, 0, 7); g.stroke(); } g.fillStyle = '#fffbe6'; g.beginPath(); g.moveTo(0, 0); g.lineTo(w, 0); g.lineTo(w, 34); for (let x = w; x >= 0; x -= 44) g.quadraticCurveTo(x - 22, 62 + rnd() * 10, x - 44, 34); g.closePath(); g.fill(); }
-  else if (k === 'hearts') { g.font = '40px sans-serif'; g.fillStyle = 'rgba(255,255,255,0.14)'; for (let i = 0; i < 26; i++) g.fillText('♥', rnd() * w, rnd() * h); }
+  else if (k === 'hearts') { g.font = '40px sans-serif'; g.fillStyle = 'rgba(255,255,255,0.14)'; for (let i = 0; i < 26; i++) g.fillText('\uE028', rnd() * w, rnd() * h); }
   else if (k === 'fizz') { g.fillStyle = 'rgba(255,255,255,0.12)'; for (let i = 0; i < 120; i++) { g.beginPath(); g.arc(rnd() * w, rnd() * h, 1 + rnd() * 3, 0, 7); g.fill(); } g.fillStyle = 'rgba(229,57,53,0.85)'; g.beginPath(); g.moveTo(0, h * 0.78); g.bezierCurveTo(w * 0.3, h * 0.6, w * 0.6, h * 0.98, w, h * 0.72); g.lineTo(w, h * 0.8); g.bezierCurveTo(w * 0.6, h * 1.06, w * 0.3, h * 0.68, 0, h * 0.86); g.fill(); g.fillStyle = 'rgba(255,255,255,0.8)'; g.fillRect(0, h * 0.86, w, 4); }
-  else if (k === 'tricolour') { g.fillStyle = 'rgba(255,255,255,0.18)'; g.fillRect(w * 0.6, 0, w * 0.14, h); g.fillStyle = 'rgba(255,136,62,0.5)'; g.fillRect(w * 0.74, 0, w * 0.3, h); g.font = '46px sans-serif'; g.fillStyle = 'rgba(255,255,255,0.12)'; for (let i = 0; i < 12; i++) g.fillText('☘', rnd() * w * 0.6, rnd() * h); }
+  else if (k === 'tricolour') { g.fillStyle = 'rgba(255,255,255,0.18)'; g.fillRect(w * 0.6, 0, w * 0.14, h); g.fillStyle = 'rgba(255,136,62,0.5)'; g.fillRect(w * 0.74, 0, w * 0.3, h); g.font = '46px sans-serif'; g.fillStyle = 'rgba(255,255,255,0.12)'; for (let i = 0; i < 12; i++) g.fillText('\uE089', rnd() * w * 0.6, rnd() * h); }
   else if (k === 'portugal') { g.fillStyle = '#046a38'; g.fillRect(0, 0, 400, h); g.fillStyle = '#da291c'; g.fillRect(400, 0, w, h); g.fillStyle = 'rgba(255,204,41,0.9)'; g.beginPath(); g.arc(400, h / 2, 44, 0, 7); g.fill(); g.fillStyle = 'rgba(0,0,0,0.18)'; g.fillRect(0, h - 120, w, 120); }
   else if (k === 'flames') { for (let i = 0; i < 18; i++) { const x = rnd() * w, hh = 80 + rnd() * 150; const gr = g.createLinearGradient(0, h, 0, h - hh); gr.addColorStop(0, 'rgba(255,214,0,0.5)'); gr.addColorStop(1, 'rgba(255,82,0,0)'); g.fillStyle = gr; g.beginPath(); g.moveTo(x - 40, h); g.quadraticCurveTo(x - 30, h - hh * 0.5, x, h - hh); g.quadraticCurveTo(x + 30, h - hh * 0.5, x + 40, h); g.fill(); } g.strokeStyle = 'rgba(0,0,0,0.35)'; g.lineWidth = 8; for (let x = 20; x < w; x += 60) { g.beginPath(); g.moveTo(x, 0); g.lineTo(x - 80, h); g.stroke(); } }
   else if (k === 'waves') { g.strokeStyle = 'rgba(255,255,255,0.16)'; g.lineWidth = 6; for (let y = 30; y < h; y += 42) { g.beginPath(); for (let x = 0; x <= w; x += 20) g.lineTo(x, y + Math.sin(x / 40 + y) * 8); g.stroke(); } g.strokeStyle = 'rgba(255,255,255,0.7)'; g.lineWidth = 3; g.beginPath(); g.moveTo(w * 0.9, 0); g.lineTo(w * 0.9, h * 0.3); g.stroke(); }
@@ -439,7 +440,7 @@ function pattern(g, k, w, h) {
   else if (k === 'polaroid') { g.fillStyle = 'rgba(0,0,0,0.06)'; g.fillRect(300, 112, w - 360, h - 190); g.fillStyle = 'rgba(255,235,59,0.18)'; g.beginPath(); g.arc(w - 140, 70, 46, 0, 7); g.fill(); }
   else if (k === 'gig') { g.fillStyle = 'rgba(255,213,79,0.08)'; g.font = `900 120px ${FONT}`; g.fillText('LIVE', 420, h - 40); g.fillStyle = 'rgba(255,255,255,0.6)'; g.font = `900 20px ${FONT}`; g.fillText('ADMIT ONE · ROW D · SEAT 7 · NO RE-ENTRY', 330, h - 18); for (let i = 0; i < 30; i++) { g.fillStyle = 'rgba(255,255,255,0.5)'; g.fillRect(w - 80 + (i % 3) * 3, 40 + i * 10, 2 + (i % 4), 6); } }
   else if (k === 'pass') { g.fillStyle = 'rgba(255,255,255,0.1)'; g.beginPath(); g.arc(w - 160, h / 2, 110, 0, 7); g.fill(); g.fillStyle = 'rgba(227,10,23,1)'; g.beginPath(); g.arc(w - 135, h / 2, 92, 0, 7); g.fill();
-    g.fillStyle = 'rgba(255,255,255,0.6)'; g.font = `900 20px ${FONT}`; g.fillText('LGW ✈ IST · GATE 9 · BOARDING NOW', 330, h - 18); for (let i = 0; i < 30; i++) { g.fillRect(w - 60 + (i % 3) * 3, 40 + i * 10, 2 + (i % 4), 6); } }
+    g.fillStyle = 'rgba(255,255,255,0.6)'; g.font = `900 20px ${FONT}`; g.fillText('LGW \uE08C IST · GATE 9 · BOARDING NOW', 330, h - 18); for (let i = 0; i < 30; i++) { g.fillRect(w - 60 + (i % 3) * 3, 40 + i * 10, 2 + (i % 4), 6); } }
   g.restore();
 }
 // the badge behind the icon

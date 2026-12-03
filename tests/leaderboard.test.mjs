@@ -2,7 +2,7 @@
 //   - the server: only your best counts; the board is in order with your rank; nonsense scores and ids are turned away;
 //     a flood is slowed down; a ranked match moves ratings (winner up, loser down, it adds up), and the same match sent
 //     twice counts once
-//   - a solo eat-off puts its score up and the receipt shows the rank; the 🏆 boards open from the title screen with you
+//   - a solo eat-off puts its score up and the receipt shows the rank; the boards open from the title screen with you
 //     on them; with no server they say so (the game's fine)
 //   - a real ranked eat-off between two games: both receipts get the placings and the rating changes
 import { launch, newPage, startGame, sleep, checker } from './lib/game.mjs';

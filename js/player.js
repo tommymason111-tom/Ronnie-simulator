@@ -12,6 +12,16 @@ import * as CANNON from 'cannon-es';
 import { XRHandModelFactory } from 'three/addons/webxr/XRHandModelFactory.js';
 import { TUNING, ROOM, heightOf } from './config.js';
 import { FONT, roundRect } from './textures.js';
+// the HUD's colours: the menus' navy, brass and cream; old bright ones (any mode's chip colours) come out muted
+const HUD_COL = { '#ffd400': '#f0b440', '#39ff14': '#a8d08d', '#ffffff': '#f6e7c8', '#fff': '#f6e7c8', '#ff5252': '#e8706a', '#ff3b3b': '#e0584f', '#ff6b6b': '#e8857c', '#ff7a2f': '#e39a35', '#ffb020': '#e3a63a', '#9fd8ff': '#9ec3ea', '#4fc3ff': '#8fb8ea' };
+export const hudCol = (c) => HUD_COL[String(c || '#fff').toLowerCase()] || c || '#f6e7c8';
+// a HUD box: navy (lighter at the top), a thin inner line and a brass (or the mode's) frame
+export function hudPanel(g, w, h, edge = '#f0b440', lw = 6) {
+  const gr = g.createLinearGradient(0, 4, 0, h - 4); gr.addColorStop(0, 'rgba(34,53,138,0.96)'); gr.addColorStop(0.55, 'rgba(18,29,88,0.96)'); gr.addColorStop(1, 'rgba(6,10,34,0.96)');
+  g.fillStyle = gr; roundRect(g, 4, 4, w - 8, h - 8, 36); g.fill();
+  g.lineWidth = 2; g.strokeStyle = 'rgba(246,231,200,0.28)'; roundRect(g, 4 + lw + 3, 4 + lw + 3, w - 14 - lw * 2, h - 14 - lw * 2, 30); g.stroke();
+  g.lineWidth = lw; g.strokeStyle = edge; roundRect(g, 4 + lw / 2, 4 + lw / 2, w - 8 - lw, h - 8 - lw, 36 - lw / 2); g.stroke();
+}
 import { ControllerHand, skinTrackedHand } from './hands.js';
 import { GROUP } from './physics.js';
 import { holdTransform } from './hold.js';
@@ -709,55 +719,80 @@ export class Player {
     g.strokeStyle = '#8a93a6'; g.lineWidth = 6; roundRect(g, 7, 55, 586, 450, 51); g.stroke();
     g.strokeStyle = 'rgba(0,0,0,0.85)'; g.lineWidth = 8; roundRect(g, 22, 70, 556, 419, 40); g.stroke();
     g.fillStyle = 'rgba(6,8,12,0.92)'; roundRect(g, 26, 74, 548, 411, 38); g.fill();
-    g.fillStyle = '#ffd400'; g.beginPath(); g.arc(300, 62, 4, 0, Math.PI * 2); g.fill();
+    g.fillStyle = '#f0b440'; g.beginPath(); g.arc(300, 62, 4, 0, Math.PI * 2); g.fill();
     const tex = new THREE.CanvasTexture(cv); tex.colorSpace = THREE.SRGBColorSpace;
     this.wristBezel = new THREE.Mesh(new THREE.PlaneGeometry(0.1 * 600 / 548, 0.1 * 560 / 548), new THREE.MeshBasicMaterial({ map: tex, transparent: true, toneMapped: false }));
     this.wristBezel.position.set(0, 0, -0.002); this.wristBezel.renderOrder = 4; this.wristBezel.visible = false; this.wrist.add(this.wristBezel);
   }
 
+  // the box's sharpness: its canvas is drawn at the size the box shows at (device pixels on a screen, about 1.6x in a
+  // headset), on a fresh texture when that changes, so the words are never a small picture stretched up (or squashed)
+  wristRes() {
+    if (!this.flatMode || this.renderer?.xr?.isPresenting) return 1.6;
+    const cam = this.camera, d = 0.3, hw = d * Math.tan(THREE.MathUtils.degToRad(cam.fov / 2)) * cam.aspect;
+    const px = 0.1 * (this.wristBase || 1) / (2 * hw) * innerWidth * Math.min(3, window.devicePixelRatio || 1);
+    return Math.max(0.5, Math.min(2.5, Math.round(px / 512 * 8) / 8));
+  }
   drawWrist(state) {
-    const g = this.wristCanvas.getContext('2d'), w = 512, H = 384, h = 320;
-    g.clearRect(0, 0, w, H);
+    const k = this.wristRes(), cv = this.wristCanvas;
+    if (Math.abs(cv.width - Math.round(512 * k)) > 1) { cv.width = Math.round(512 * k); cv.height = Math.round(384 * k);
+      const old = this.wristTex; this.wristTex = new THREE.CanvasTexture(cv); this.wristTex.colorSpace = THREE.SRGBColorSpace; this.wristTex.generateMipmaps = false; this.wristTex.minFilter = THREE.LinearFilter;
+      this.wristTex.anisotropy = 4; this.wrist.material.map = this.wristTex; this.wrist.material.needsUpdate = true; if (old) old.dispose(); }
+    const g = cv.getContext('2d'), w = 512, H = 384, h = 320;
+    g.setTransform(1, 0, 0, 1, 0, 0); g.clearRect(0, 0, cv.width, cv.height); g.setTransform(k, 0, 0, k, 0, 0);
+    g.imageSmoothingQuality = 'high';
     // which game you're in, above the box (always on show)
     if (state.dev) {      // developer mode: a terminal prompt, green on black, with a blinking cursor
       const t = '>_ DEVELOPER MODE' + (Math.floor(performance.now() / 500) % 2 ? ' █' : ''); g.fillStyle = 'rgba(0,10,2,0.88)'; roundRect(g, 4, 6, 420, 54, 10); g.fill(); g.strokeStyle = '#39ff14'; g.lineWidth = 3; roundRect(g, 4, 6, 420, 54, 10); g.stroke();
       g.textAlign = 'left'; g.textBaseline = 'middle'; g.font = '900 32px "Courier New", monospace'; g.shadowColor = '#39ff14'; g.shadowBlur = 10; g.fillStyle = '#39ff14'; g.fillText(t, 18, 34); g.shadowBlur = 0;
-    } else { const t = (state.title || '').toUpperCase(); g.textAlign = 'left'; g.textBaseline = 'middle'; let f = 40; do { g.font = `900 ${f}px ${FONT}`; f -= 2; } while (g.measureText(t).width > w - 40 && f > 16);
-      g.lineWidth = 9; g.strokeStyle = '#111'; g.lineJoin = 'round'; g.strokeText(t, 14, 32); g.fillStyle = '#ffd400'; g.fillText(t, 14, 32); }
+    } else { const t = (state.title || '').toUpperCase(); g.textAlign = 'left'; g.textBaseline = 'middle'; let f = 40; do { g.font = `900 ${f}px ${FONT}`; f -= 2; } while (g.measureText(t).width > w - (state.atkDeg != null ? 100 : 40) && f > 16);
+      g.lineWidth = 8; g.strokeStyle = '#060a22'; g.lineJoin = 'round'; g.strokeText(t, 14, 32); g.fillStyle = '#f0b440'; g.fillText(t, 14, 32);
+      g.fillStyle = state.accent || '#f0b440'; g.globalAlpha = 0.85; roundRect(g, 16, 54, Math.min(w - 40, g.measureText(t).width), 4, 2); g.fill(); g.globalAlpha = 1; }
+    if (state.atkDeg != null) {      // (someone's attacking you: an arrow at them, top right; main.js attackArrow)
+      g.save(); g.translate(w - 36, 32); g.fillStyle = 'rgba(6,10,34,0.9)'; g.beginPath(); g.arc(0, 0, 28, 0, Math.PI * 2); g.fill(); g.lineWidth = 3; g.strokeStyle = '#e0584f'; g.stroke();
+      g.rotate(state.atkDeg * Math.PI / 180); g.beginPath(); g.moveTo(0, -20); g.lineTo(14, 16); g.lineTo(0, 9); g.lineTo(-14, 16); g.closePath(); g.fillStyle = '#f0b440'; g.fill(); g.lineWidth = 2.5; g.strokeStyle = '#060a22'; g.stroke(); g.restore(); }
     g.save(); g.translate(0, 64);
     if (state.pub) { this.drawPubBox(g, w, h, state); g.restore(); this.wristTex.needsUpdate = true; return; }
     if (state.imp) { this.drawImpBox(g, w, h, state.imp); g.restore(); this.wristTex.needsUpdate = true; return; }
     if (state.custom) { state.custom(g, w, h); g.restore(); this.wristTex.needsUpdate = true; return; }      // (a mode that draws its own: PROP HUNT)
     if (state.extras && state.extras.box) { this.drawStatBox(g, w, h, state.extras.box, state.fps); g.restore(); this.wristTex.needsUpdate = true; return; }      // (SWEEP, BOSS FIGHT)
-    g.fillStyle = '#111827'; roundRect(g, 4, 4, w - 8, h - 8, 40); g.fill();
-    // (nearly the next size: the border glows gold, pulsing)
-    g.lineWidth = 8 + (state.glow || 0) * 6; g.strokeStyle = state.loco > 0 ? '#ff9a1f' : state.glow ? `rgb(255,${Math.round(212 + 30 * state.glow)},${Math.round(40 * state.glow)})` : '#39ff14'; roundRect(g, 4, 4, w - 8, h - 8, 40); g.stroke();
+    // the panel: navy, a brass frame (gold and breathing when you're nearly the next size; orange in MANGO LOCO mode)
+    const edge = state.loco > 0 ? '#e0773a' : state.glow ? `rgb(255,${Math.round(200 + 30 * state.glow)},${Math.round(110 + 60 * state.glow)})` : (state.accent || '#f0b440');
+    hudPanel(g, w, h, edge, 6 + (state.glow || 0) * 5);
     g.textAlign = 'left'; g.textBaseline = 'middle';
-    g.fillStyle = '#c3cad6'; g.font = `900 34px ${FONT}`;
-    g.fillText(`EAT METER · STAGE ${state.stage + 1}/${state.stages}`, 30, 44);
-    g.fillStyle = '#ffffff'; { const room = w - 60 - (state.combo ? 170 : 0); let f = 54; do { g.font = `900 ${f}px ${FONT}`; f -= 2; } while (g.measureText(state.name.toUpperCase()).width > room && f > 18); }      // (room left for a combo badge)
-    g.fillText(state.name.toUpperCase(), 30, 98);
-    // belly-shaped bar that bulges as it fills
-    const bx = 30, by = 140, bw = w - 60, bh = 70, k = Math.max(0, Math.min(1, state.fill));
-    g.fillStyle = '#374151'; roundRect(g, bx, by, bw, bh, 35); g.fill();
-    if (k > 0.01) {
-      const grad = g.createLinearGradient(bx, 0, bx + bw, 0);
-      grad.addColorStop(0, '#39ff14'); grad.addColorStop(0.6, '#ffe600'); grad.addColorStop(1, '#ff4d4d');
+    // the stage: a label and a pip per size (filled up to this one)
+    g.fillStyle = 'rgba(246,231,200,0.72)'; g.font = `900 26px ${FONT}`; g.fillText('EAT METER', 30, 40);
+    { const n = state.stages, pw = 22, gap = 6, x0 = w - 30 - n * pw - (n - 1) * gap;
+      for (let i = 0; i < n; i++) { const x = x0 + i * (pw + gap), on = i <= state.stage; g.beginPath(); g.moveTo(x + pw / 2, 28); g.lineTo(x + pw, 40); g.lineTo(x + pw / 2, 52); g.lineTo(x, 40); g.closePath();
+        g.fillStyle = on ? (i === state.stage ? '#ffd27a' : '#f0b440') : 'rgba(246,231,200,0.12)'; g.fill(); g.lineWidth = 2; g.strokeStyle = on ? '#8a5a14' : 'rgba(246,231,200,0.35)'; g.stroke(); } }
+    g.font = `900 20px ${FONT}`; const szT = `SIZE ${state.stage + 1}/${state.stages}`, szW = state.combo ? 0 : g.measureText(szT).width + 16;
+    g.fillStyle = '#f6e7c8'; { const room = w - 60 - (state.combo ? 170 : szW); let f = 50; do { g.font = `900 ${f}px ${FONT}`; f -= 2; } while (g.measureText(state.name.toUpperCase()).width > room && f > 18); }      // (room left for a combo badge)
+    g.fillText(state.name.toUpperCase(), 30, 96);
+    g.fillStyle = 'rgba(246,231,200,0.6)'; g.font = `900 20px ${FONT}`; g.textAlign = 'right'; if (!state.combo) g.fillText(szT, w - 30, 100); g.textAlign = 'left';
+    // the bar: a sunk navy track, a brass fill that bulges as it fills, quarter marks
+    const bx = 30, by = 136, bw = w - 60, bh = 66, k2 = Math.max(0, Math.min(1, state.fill));
+    { const tg = g.createLinearGradient(0, by, 0, by + bh); tg.addColorStop(0, '#04071a'); tg.addColorStop(1, '#16215e'); g.fillStyle = tg; roundRect(g, bx, by, bw, bh, 33); g.fill();
+      g.lineWidth = 3; g.strokeStyle = 'rgba(246,231,200,0.35)'; roundRect(g, bx, by, bw, bh, 33); g.stroke(); }
+    if (k2 > 0.01) {
+      const grad = g.createLinearGradient(0, by, 0, by + bh); grad.addColorStop(0, '#ffe2a0'); grad.addColorStop(0.45, '#f0b440'); grad.addColorStop(1, k2 > 0.85 ? '#d0602a' : '#c98422');
       g.fillStyle = grad;
-      const bulge = 10 * k;
+      const bulge = 10 * k2;
       g.beginPath();
       g.moveTo(bx + 30, by - bulge * 0.3);
-      g.quadraticCurveTo(bx + bw * k * 0.5, by - bulge, bx + Math.max(30, bw * k - 25), by - bulge * 0.3);
-      g.quadraticCurveTo(bx + bw * k + bulge, by + bh / 2, bx + Math.max(30, bw * k - 25), by + bh + bulge * 0.3);
-      g.quadraticCurveTo(bx + bw * k * 0.5, by + bh + bulge, bx + 30, by + bh + bulge * 0.3);
+      g.quadraticCurveTo(bx + bw * k2 * 0.5, by - bulge, bx + Math.max(30, bw * k2 - 25), by - bulge * 0.3);
+      g.quadraticCurveTo(bx + bw * k2 + bulge, by + bh / 2, bx + Math.max(30, bw * k2 - 25), by + bh + bulge * 0.3);
+      g.quadraticCurveTo(bx + bw * k2 * 0.5, by + bh + bulge, bx + 30, by + bh + bulge * 0.3);
       g.quadraticCurveTo(bx - 4, by + bh / 2, bx + 30, by - bulge * 0.3);
-      g.fill();
+      g.fill(); g.lineWidth = 3; g.strokeStyle = '#8a5a14'; g.stroke();
+      g.fillStyle = 'rgba(255,255,255,0.35)'; roundRect(g, bx + 24, by + 9, Math.max(0, bw * k2 - 50), 8, 4); g.fill();
     }
+    g.strokeStyle = 'rgba(246,231,200,0.4)'; g.lineWidth = 3; for (const q of [0.25, 0.5, 0.75]) { const x = bx + bw * q; g.beginPath(); g.moveTo(x, by + bh - 14); g.lineTo(x, by + bh - 4); g.stroke(); }
     // a combo: a badge on the bar's top right, its timer draining round the bottom
     if (state.combo) { const c = state.combo, cw = 150, cx = w - 30 - cw, cy = by - 64;
-      g.fillStyle = c.col; roundRect(g, cx, cy, cw, 44, 22); g.fill(); g.fillStyle = '#111'; let cf = 30; do { g.font = `900 ${cf}px ${FONT}`; cf -= 2; } while (g.measureText(`x${c.n} COMBO`).width > cw - 22 && cf > 14); g.textAlign = 'center'; g.fillText(`x${c.n} COMBO`, cx + cw / 2, cy + 23);      // (fitted: x10 ran off both ends)
+      g.fillStyle = hudCol(c.col); roundRect(g, cx, cy, cw, 44, 22); g.fill(); g.lineWidth = 3; g.strokeStyle = '#f6e7c8'; roundRect(g, cx, cy, cw, 44, 22); g.stroke(); g.fillStyle = '#0b1238'; let cf = 30; do { g.font = `900 ${cf}px ${FONT}`; cf -= 2; } while (g.measureText(`x${c.n} COMBO`).width > cw - 22 && cf > 14); g.textAlign = 'center'; g.fillText(`x${c.n} COMBO`, cx + cw / 2, cy + 23);      // (fitted: x10 ran off both ends)
       g.fillStyle = 'rgba(0,0,0,0.35)'; roundRect(g, cx + 10, cy + 38, cw - 20, 5, 3); g.fill(); g.fillStyle = '#fff'; roundRect(g, cx + 10, cy + 38, (cw - 20) * Math.max(0, Math.min(1, c.left)), 5, 3); g.fill(); g.textAlign = 'left'; }
-    g.fillStyle = '#ffffff'; g.font = `900 42px ${FONT}`; g.textAlign = 'center';
+    g.fillStyle = '#fff7e6'; g.font = `900 40px ${FONT}`; g.textAlign = 'center'; g.lineWidth = 7; g.strokeStyle = 'rgba(6,10,34,0.75)'; g.lineJoin = 'round';
+    g.strokeText(state.max ? `${Math.round(state.chonk)} — MAXED OUT` : `${Math.round(state.chonk)} / ${state.next}`, w / 2, by + bh / 2 + 2);
     g.fillText(state.max ? `${Math.round(state.chonk)} — MAXED OUT` : `${Math.round(state.chonk)} / ${state.next}`, w / 2, by + bh / 2 + 2);
     g.textAlign = 'left';
     if (state.loco > 0) {
@@ -768,16 +803,16 @@ export class Player {
       g.fillText(`STOUT MODE x2 · ${state.stout.toFixed(1)}s`, 30, 262);
     } else if (state.extras && state.extras.chips) { this.drawChips(g, 30, 256, w - 60, state.extras.chips);
     } else if (state.modeLine) {
-      g.fillStyle = '#ffd400'; g.font = `900 32px ${FONT}`;
+      g.fillStyle = '#f0b440'; g.font = `900 32px ${FONT}`;
       let size = 32; while (g.measureText(state.modeLine).width > w - 60 && size > 14) { size -= 2; g.font = `900 ${size}px ${FONT}`; }
       g.fillText(state.modeLine, 30, 262);
     } else {
-      g.fillStyle = '#6b7280'; g.font = `900 28px ${FONT}`;
+      g.fillStyle = 'rgba(246,231,200,0.6)'; g.font = `900 28px ${FONT}`;
       g.fillText(`Eaten: ${state.eaten}  Swats: ${state.swats}`, 30, 262);
     }
-    if (state.flash > 0) { g.fillStyle = `rgba(255,255,255,${0.75 * state.flash})`; roundRect(g, 4, 4, w - 8, h - 8, 40); g.fill(); }      // (a size up: a white flash)
+    if (state.flash > 0) { g.fillStyle = `rgba(255,236,190,${0.7 * state.flash})`; roundRect(g, 4, 4, w - 8, h - 8, 36); g.fill(); }      // (a size up: a white flash)
     if (!this.flatMode || window.__devMode) { g.textAlign = 'right'; g.font = `900 24px ${FONT}`;      // (the frame rate: in a headset, or developer mode; on a phone it's just clutter)
-      g.fillStyle = state.fps >= 70 ? '#39ff14' : state.fps >= 60 ? '#ffe600' : '#ff4d4d';
+      g.fillStyle = state.fps >= 70 ? '#a8d08d' : state.fps >= 60 ? '#ffd27a' : '#ff4d4d';
       g.fillText(`${state.fps} fps`, w - 30, 296); }
     g.restore();
     this.wristTex.needsUpdate = true;
@@ -793,21 +828,21 @@ export class Player {
     while (measure() > maxW && f > 18) f -= 2;
     g.textAlign = 'center'; g.textBaseline = 'middle'; let cx = x;
     chips.forEach((c, i) => { const cw = ws[i], hh = f + 18; g.globalAlpha = c.pulse ? pulse : 1;
-      g.fillStyle = 'rgba(255,255,255,0.08)'; roundRect(g, cx, y - hh / 2, cw, hh, hh / 2); g.fill(); g.lineWidth = 3; g.strokeStyle = c.c || '#fff'; roundRect(g, cx, y - hh / 2, cw, hh, hh / 2); g.stroke();
-      g.fillStyle = c.c || '#fff'; g.fillText(c.t, cx + cw / 2, y + 1); cx += cw + 10; });
+      const col = hudCol(c.c); g.fillStyle = 'rgba(4,7,26,0.85)'; roundRect(g, cx, y - hh / 2, cw, hh, hh / 2); g.fill(); g.lineWidth = 3; g.strokeStyle = col; roundRect(g, cx, y - hh / 2, cw, hh, hh / 2); g.stroke();
+      g.fillStyle = col; g.fillText(c.t, cx + cw / 2, y + 1); cx += cw + 10; });
     g.globalAlpha = 1; g.textAlign = 'left';
   }
   // a mode's own box in place of the eat meter: a label, one big number, a bar, chips (SUPERMARKET SWEEP, BOSS FIGHT)
   drawStatBox(g, w, h, b, fps) {
-    const col = b.col || '#39ff14';
-    g.fillStyle = '#111827'; roundRect(g, 4, 4, w - 8, h - 8, 40); g.fill(); g.lineWidth = 8; g.strokeStyle = col; roundRect(g, 4, 4, w - 8, h - 8, 40); g.stroke();
+    const col = hudCol(b.col || '#f0b440');
+    hudPanel(g, w, h, col, 6);
     g.textAlign = 'left'; g.textBaseline = 'middle'; g.fillStyle = '#c3cad6'; { let f = 34; do { g.font = `900 ${f}px ${FONT}`; f -= 2; } while (g.measureText(b.label).width > w - 60 && f > 16); } g.fillText(b.label, 30, 44);
     const roomy = !b.chips, bigY = roomy ? 120 : 104;      // (no chips: a bigger number and the bar lower down)
     g.fillStyle = '#ffffff'; g.font = `900 ${roomy ? 84 : 64}px ${FONT}`; g.fillText(b.big, 30, bigY); const bw = g.measureText(b.big).width;
     if (b.unit) { g.fillStyle = col; g.font = `900 34px ${FONT}`; g.fillText(b.unit, 42 + bw, bigY + 14); }
     if (b.sub) { g.textAlign = 'right'; g.fillStyle = '#9aa4b8'; g.font = `900 30px ${FONT}`; g.fillText(b.sub, w - 30, bigY + 8); g.textAlign = 'left'; }
     if (b.bar) { const bx = 30, by = roomy ? 190 : 150, bW = w - 60, bh = roomy ? 56 : 46, k = Math.max(0, Math.min(1, b.bar.k));
-      g.fillStyle = '#374151'; roundRect(g, bx, by, bW, bh, 23); g.fill(); if (k > 0.01) { g.fillStyle = b.bar.col || col; roundRect(g, bx, by, Math.max(46, bW * k), bh, 23); g.fill(); }
+      g.fillStyle = '#04071a'; roundRect(g, bx, by, bW, bh, 23); g.fill(); g.lineWidth = 3; g.strokeStyle = 'rgba(246,231,200,0.35)'; roundRect(g, bx, by, bW, bh, 23); g.stroke(); if (k > 0.01) { g.fillStyle = hudCol(b.bar.col || col); roundRect(g, bx, by, Math.max(46, bW * k), bh, 23); g.fill(); }
       if (b.bar.text) { g.fillStyle = '#fff'; g.font = `900 30px ${FONT}`; g.textAlign = 'center'; g.lineWidth = 6; g.strokeStyle = 'rgba(0,0,0,0.55)'; g.strokeText(b.bar.text, w / 2, by + bh / 2 + 1); g.fillText(b.bar.text, w / 2, by + bh / 2 + 1); g.textAlign = 'left'; } }
     if (b.chips) this.drawChips(g, 30, 248, w - 60, b.chips);
     if (!this.flatMode || window.__devMode) { g.textAlign = 'right'; g.font = `900 24px ${FONT}`; g.fillStyle = fps >= 70 ? '#39ff14' : fps >= 60 ? '#ffe600' : '#ff4d4d'; g.fillText(`${fps} fps`, w - 30, 296); } g.textAlign = 'left';
@@ -815,32 +850,32 @@ export class Player {
   // IMPOSTER: who you are, the task bar, your jobs (ticked off), the kill cooldown, any sabotage
   drawImpBox(g, w, h, st) {
     const col = st.role === 'IMPOSTER' ? '#ff3b3b' : st.role === 'GHOST' ? '#9fb3d9' : '#4fc3ff';
-    g.fillStyle = '#0d1020'; roundRect(g, 4, 4, w - 8, h - 8, 40); g.fill(); g.lineWidth = 8; g.strokeStyle = st.sab ? '#ff3b3b' : col; roundRect(g, 4, 4, w - 8, h - 8, 40); g.stroke();
+    hudPanel(g, w, h, st.sab ? '#e0584f' : col, 6);
     g.textBaseline = 'middle'; g.textAlign = 'left';
-    if (!st.role) { g.fillStyle = '#ffd400'; g.font = `900 30px ${FONT}`; g.fillText('🔪 IMPOSTER', 30, 50); g.fillStyle = '#fff'; g.font = `900 22px ${FONT}`;
+    if (!st.role) { g.fillStyle = '#f0b440'; g.font = `900 30px ${FONT}`; g.fillText('\uE019 IMPOSTER', 30, 50); g.fillStyle = '#fff'; g.font = `900 22px ${FONT}`;
       const words = (st.msg || 'GETTING READY...').split(' '); let line = '', y = 110; for (const wd of words) { if (g.measureText(line + wd).width > w - 60) { g.fillText(line, 30, y); y += 32; line = ''; } line += wd + ' '; } g.fillText(line, 30, y); return; }
-    g.fillStyle = col; g.font = `900 30px ${FONT}`; g.fillText(st.role === 'GHOST' ? '👻 GHOST' : st.role === 'IMPOSTER' ? '🔪 IMPOSTER' : '😇 THE FAITHFUL', 30, 40);
-    g.textAlign = 'right'; g.fillStyle = '#c9d3ff'; g.font = `900 22px ${FONT}`; g.fillText(st.meeting !== null ? `🗳 MEETING ${st.meeting}s` : st.kill !== null ? (st.kill > 0 ? `🍳 KILL IN ${st.kill}s` : '🍳 KILL READY') : `${st.alive}/${st.total} ALIVE`, w - 28, 40); g.textAlign = 'left';
+    g.fillStyle = col; g.font = `900 30px ${FONT}`; g.fillText(st.role === 'GHOST' ? '\uE07F GHOST' : st.role === 'IMPOSTER' ? '\uE019 IMPOSTER' : '\uE0A0 THE FAITHFUL', 30, 40);
+    g.textAlign = 'right'; g.fillStyle = '#c9d3ff'; g.font = `900 22px ${FONT}`; g.fillText(st.meeting !== null ? `\uE076 MEETING ${st.meeting}s` : st.kill !== null ? (st.kill > 0 ? `\uE042 KILL IN ${st.kill}s` : '\uE042 KILL READY') : `${st.alive}/${st.total} ALIVE`, w - 28, 40); g.textAlign = 'left';
     // the task bar (everyone's jobs, all together)
-    const k = Math.min(1, st.bar.done / Math.max(1, st.bar.total)); g.fillStyle = '#2b3350'; roundRect(g, 26, 66, w - 52, 30, 15); g.fill(); g.fillStyle = '#39ff14'; if (k > 0.01) { roundRect(g, 26, 66, (w - 52) * k, 30, 15); g.fill(); }
+    const k = Math.min(1, st.bar.done / Math.max(1, st.bar.total)); g.fillStyle = '#2b3350'; roundRect(g, 26, 66, w - 52, 30, 15); g.fill(); g.fillStyle = '#a8d08d'; if (k > 0.01) { roundRect(g, 26, 66, (w - 52) * k, 30, 15); g.fill(); }
     g.fillStyle = '#fff'; g.font = `900 18px ${FONT}`; g.textAlign = 'center'; g.fillText(`TOTAL JOBS DONE ${st.bar.done}/${st.bar.total}`, w / 2, 82); g.textAlign = 'left';
     let y = 120; if (st.imp) { g.fillStyle = '#ff6b6b'; g.font = `900 19px ${FONT}`; g.fillText('Kill the faithful. Fake jobs to look busy:', 30, y); y += 30; }
-    for (const t of st.tasks) { g.fillStyle = t.done ? '#39ff14' : st.imp ? '#ffb4b4' : '#ffffff'; let f = 21; g.font = `900 ${f}px ${FONT}`; const s = `${t.done ? '✓' : '•'} ${t.room}: ${t.name}`; while (g.measureText(s).width > w - 56 && f > 13) { f--; g.font = `900 ${f}px ${FONT}`; } g.fillText(s, 30, y); y += 29; if (y > h - 34) break; }
-    if (st.sab) { g.fillStyle = 'rgba(200,0,0,0.85)'; roundRect(g, 20, h - 52, w - 40, 40, 14); g.fill(); g.fillStyle = '#fff'; g.font = `900 22px ${FONT}`; g.textAlign = 'center'; g.fillText('⚠ ' + st.sab + ' ⚠', w / 2, h - 32); }
+    for (const t of st.tasks) { g.fillStyle = t.done ? '#a8d08d' : st.imp ? '#ffb4b4' : '#ffffff'; let f = 21; g.font = `900 ${f}px ${FONT}`; const s = `${t.done ? '\uE04A' : '•'} ${t.room}: ${t.name}`; while (g.measureText(s).width > w - 56 && f > 13) { f--; g.font = `900 ${f}px ${FONT}`; } g.fillText(s, 30, y); y += 29; if (y > h - 34) break; }
+    if (st.sab) { g.fillStyle = 'rgba(200,0,0,0.85)'; roundRect(g, 20, h - 52, w - 40, 40, 14); g.fill(); g.fillStyle = '#fff'; g.font = `900 22px ${FONT}`; g.textAlign = 'center'; g.fillText('\uE05A ' + st.sab + ' \uE05A', w / 2, h - 32); }
   }
   // Run the Pub: no eat meter, just the shift: time left, takings, how many you've served, the star rating
   drawPubBox(g, w, h, st) {
     const p = st.pub;
-    g.fillStyle = '#1a0f0a'; roundRect(g, 4, 4, w - 8, h - 8, 40); g.fill(); g.lineWidth = 8; g.strokeStyle = p.time < 30 ? '#ff4d4d' : '#d4af37'; roundRect(g, 4, 4, w - 8, h - 8, 40); g.stroke();
+    hudPanel(g, w, h, p.time < 30 ? '#e0584f' : '#f0b440', 6);
     const m = Math.max(0, Math.floor(p.time / 60)), sec = Math.max(0, Math.floor(p.time % 60));
     g.textBaseline = 'middle'; g.textAlign = 'left';
     g.fillStyle = '#9ca3af'; g.font = `900 26px ${FONT}`; g.fillText('TIME LEFT', 34, 46); g.fillText('TAKINGS', 280, 46);
     g.fillStyle = p.time < 30 ? '#ff6b6b' : '#ffffff'; g.font = `900 64px ${FONT}`; g.fillText(`${m}:${String(sec).padStart(2, '0')}`, 30, 104);
-    g.fillStyle = '#39ff14'; g.font = `900 60px ${FONT}`; let f = 60; while (g.measureText('£' + p.money.toFixed(2)).width > 210 && f > 30) { f -= 4; g.font = `900 ${f}px ${FONT}`; } g.fillText('£' + p.money.toFixed(2), 276, 104);
+    g.fillStyle = '#a8d08d'; g.font = `900 60px ${FONT}`; let f = 60; while (g.measureText('£' + p.money.toFixed(2)).width > 210 && f > 30) { f -= 4; g.font = `900 ${f}px ${FONT}`; } g.fillText('£' + p.money.toFixed(2), 276, 104);
     g.fillStyle = 'rgba(255,255,255,0.1)'; roundRect(g, 26, 150, w - 52, 74, 22); g.fill();
-    g.fillStyle = '#fff'; g.font = `900 40px ${FONT}`; g.fillText(`🍺 SERVED ${p.served}`, 44, 188);
-    g.textAlign = 'right'; g.fillStyle = '#ffd400'; g.font = `900 36px ${FONT}`; g.fillText(p.stars, w - 44, 188);
-    g.textAlign = 'left'; g.fillStyle = p.waiting ? '#ffb050' : '#7cff6a'; g.font = `900 28px ${FONT}`; g.fillText(p.waiting ? `${p.waiting} WAITING AT THE BAR` : 'NOBODY WAITING', 34, 262);
+    g.fillStyle = '#fff'; g.font = `900 40px ${FONT}`; g.fillText(`\uE017 SERVED ${p.served}`, 44, 188);
+    g.textAlign = 'right'; g.fillStyle = '#f0b440'; g.font = `900 36px ${FONT}`; g.fillText(p.stars, w - 44, 188);
+    g.textAlign = 'left'; g.fillStyle = p.waiting ? '#ffb050' : '#a8d08d'; g.font = `900 28px ${FONT}`; g.fillText(p.waiting ? `${p.waiting} WAITING AT THE BAR` : 'NOBODY WAITING', 34, 262);
   }
 
   updateWristParent(xr) {

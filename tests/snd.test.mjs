@@ -4,7 +4,7 @@
 //     their own (they shoot, someone gets hurt), no NaN anywhere and no new shader built by anything it draws (pick-ups,
 //     every gun firing, the view model, the marks, the empties, guns on the floor, the bomb, the bang)
 //   - fill: bots fill both teams to the map's size whatever the number of people (1, 2, 5, 11), teams kept even, bots
-//     making way as people join and coming back as they leave, every bot's name tag saying 🤖
+//     making way as people join and coming back as they leave, every bot's name tag with the robot icon
 //   - guns: every gun fires (and hits), reloads (its own way: one tin at a time for the shotgun, the bolt for the
 //     sniper), aims (zoomed, tighter), swaps with the sidearm, is dropped when its owner goes down and can be picked up;
 //     fire modes (a burst is three), recoil kicks and comes back, damage tails off with range, heads and legs, walls
@@ -188,7 +188,7 @@ async function fill(b, C) {
     const r = await ev(p, () => { const s = T.s(), out = {}, CH = ['lewis', 'noah', 'chloe', 'harry', 'oliver', 'dylan', 'connor', 'ethan', 'ian', 'alfie', 'ben'];
       const people = (ids) => ids.map((id, i) => ({ id, name: 'P' + id, char: CH[i % CH.length] }));
       const count = () => { const F = [...s.F.values()], t = (x) => F.filter(f => f.team === x), hum = F.filter(f => !f.bot), bots = F.filter(f => f.bot);
-        return { R: t('R').length, B: t('B').length, hR: t('R').filter(f => !f.bot).length, hB: t('B').filter(f => !f.bot).length, bots: bots.length, people: hum.length, tags: bots.every(f => /^🤖 /.test(f.name)), chars: new Set(F.map(f => f.char)).size === F.length, puppets: s.puppets.size }; };
+        return { R: t('R').length, B: t('B').length, hR: t('R').filter(f => !f.bot).length, hB: t('B').filter(f => !f.bot).length, bots: bots.length, people: hum.length, tags: bots.every(f => /^\uE027 /.test(f.name)), chars: new Set(F.map(f => f.char)).size === F.length, puppets: s.puppets.size }; };
       for (const n of [1, 2, 5, 11]) { const ids = ['me', ...Array.from({ length: n - 1 }, (_, i) => 'p' + (i + 1))]; s.roster = () => people(ids); s.H = null; s.phase = 'wait'; s.hostStart(); out[n] = count(); }
       // between rounds: two of us, then five more join, then four leave (all from one side: the teams are evened up)
       let ids = ['me', 'p1']; s.roster = () => people(ids); s.H = null; s.phase = 'wait'; s.hostStart(); out.two = count();
@@ -199,7 +199,7 @@ async function fill(b, C) {
       ids = ['me', ...blue.slice(0, 2)]; s.H.ends = s.clock; RS.sim(1 / 30); const gone = blue[1]; s.hostLeft(gone); out.leftOut = !s.F.get(gone).alive; ids = ['me', blue[0]]; s.hostRound(); out.two2 = count();
       return out; });
     for (const n of [1, 2, 5, 11]) { const c = r[n], size = Math.max(5, Math.ceil(n / 2)); C.ok(c.R === size && c.B === size && c.people === n && Math.abs(c.hR - c.hB) <= 1, `fill: ${n} ${n > 1 ? 'people' : 'person'}: teams aren't ${size} a side with the people split evenly: ${JSON.stringify(c)}`);
-      C.ok(c.bots === size * 2 - n && c.tags && c.chars, `fill: ${n}: ${c.bots} bots (wanted ${size * 2 - n}), all tagged 🤖 ${c.tags}, nobody the same character ${c.chars}`); }
+      C.ok(c.bots === size * 2 - n && c.tags && c.chars, `fill: ${n}: ${c.bots} bots (wanted ${size * 2 - n}), all tagged \uE027 ${c.tags}, nobody the same character ${c.chars}`); }
     C.ok(r.seven.R === 5 && r.seven.B === 5 && r.seven.people === 7 && r.seven.bots === 3 && Math.abs(r.seven.hR - r.seven.hB) <= 1, `fill: five more joining didn't make way (bots out): ${JSON.stringify(r.seven)}`);
     C.ok(r.three.R === 5 && r.three.B === 5 && r.three.people === 3 && r.three.bots === 7 && Math.abs(r.three.hR - r.three.hB) <= 1, `fill: four leaving didn't bring bots back with the teams even: ${JSON.stringify(r.three)}`);
     C.ok(r.leftOut && r.two2.R === 5 && r.two2.B === 5 && r.two2.bots === 8, `fill: someone leaving mid-round: ${JSON.stringify({ out: r.leftOut, next: r.two2 })}`);
@@ -477,7 +477,7 @@ async function solo(b, C) {
     C.ok(shoot.bodyD > 15 && shoot.bodyD < 30, `solo: a body shot with the MONSTOR AR did ${shoot.bodyD} damage`);
     C.ok(/on/.test(shoot.hm), `solo: no hit marker: "${shoot.hm}"`);
     C.ok(shoot.hsD > shoot.bodyD * 1.5, `solo: a headshot (${shoot.hsD}) isn't much more than a body shot (${shoot.bodyD})`);
-    C.ok(shoot.dead && shoot.k >= 1 && shoot.feed.includes(shoot.name.replace(/^🤖 /, '🤖')), `solo: shooting the bot down didn't count as a kill in the feed: ${JSON.stringify({ dead: shoot.dead, k: shoot.k, feed: shoot.feed })}`);
+    C.ok(shoot.dead && shoot.k >= 1 && shoot.feed.includes(shoot.name.replace(/^\uE027 /, '\uE027')), `solo: shooting the bot down didn't count as a kill in the feed: ${JSON.stringify({ dead: shoot.dead, k: shoot.k, feed: shoot.feed })}`);
 
     L('shoot ' + JSON.stringify(shoot));
     // ---- moving: CROUCH (slower, steadier, lower), SPRINT (no shooting); the site markers; scoped in (no HUD); THE MAP
@@ -512,7 +512,7 @@ async function solo(b, C) {
     C.ok(hurt.hp === 120 && hurt.arcs >= 1 && /on/.test(hurt.flash), `solo: a 30 hit didn't leave 120 health with the red flash and a direction arc: ${JSON.stringify(hurt)}`);
     C.ok(hurt.b.hp === 104 && hurt.b.ar === 26, `solo: armour (50) didn't soak up 60% of a 40 hit: ${JSON.stringify(hurt.b)}`);
     C.ok(hurt.low, `solo: no low health red edge at ${hurt.hp2} health`);
-    C.ok(/"box"/.test(hurt.box) && hurt.box.includes(`"big":"${Math.ceil(hurt.hp2)}"`) && /🦺/.test(hurt.box), `solo: the top-left box doesn't show health, armour and money: ${hurt.box}`);
+    C.ok(/"box"/.test(hurt.box) && hurt.box.includes(`"big":"${Math.ceil(hurt.hp2)}"`) && /\uE00D/.test(hurt.box), `solo: the top-left box doesn't show health, armour and money: ${hurt.box}`);
     // ---- reload: the button, an empty gun (click, reloads itself), nothing spare
     const rl = await ev(p, () => { const s = T.s(); s.loadGun('monstor'); s.my.drawEnd = 0; s.my.mag = 7; s.my.reserve = 40; s.my.reloadEnd = 0; T.press('#sd-ui .reload'); const started = !!s.my.reloadEnd; const len = s.my.reloadLen; T.step(len + 0.1);
       const a = { started, len: +len.toFixed(2), mag: s.my.mag, reserve: s.my.reserve, hud: document.querySelector('#sd-ammo .num').textContent, mode: document.querySelector('#sd-ammo small').textContent };
@@ -546,7 +546,7 @@ async function solo(b, C) {
     C.ok(pk.reload[0] && pk.reload[1] > 1.0 && pk.reload[1] < 1.3, `solo: FAST HANDS didn't halve the reload: ${JSON.stringify(pk.reload)}`);
     C.ok(pk.speed[0] && pk.speed[1] === 1.3, `solo: ADRENALINE didn't speed me up 30%: ${JSON.stringify(pk.speed)}`);
     C.ok(pk.dmg && pk.defuse && pk.ammoPerk[0] && pk.ammoPerk[1] === 60 && pk.ammoPerk[2] === 180, `solo: the other perks: ${JSON.stringify({ dmg: pk.dmg, defuse: pk.defuse, ammo: pk.ammoPerk })}`);
-    C.ok(/⏱️ \d+s/.test(pk.chips) && /⚡ \d+s/.test(pk.chips) && /💢 \d+s/.test(pk.chips) && /DEFUSE KIT/.test(pk.chips), `solo: the perk timers aren't on the HUD: ${pk.chips}`);
+    C.ok(/\uE00B \d+s/.test(pk.chips) && /\uE063 \d+s/.test(pk.chips) && /\uE064 \d+s/.test(pk.chips) && /DEFUSE KIT/.test(pk.chips), `solo: the perk timers aren't on the HUD: ${pk.chips}`);
     C.ok(pk.after === 'ammo,defuse' && pk.speedAfter === 1, `solo: the timed perks didn't wear off (left: ${pk.after}, speed x${pk.speedAfter})`);
     L('pick-ups ' + JSON.stringify(pk));
     // ---- the scoreboard (held on the score bar): everyone, my kill, an assist
@@ -812,7 +812,7 @@ async function quest(b, C) {
     C.ok(r.vrGun && r.gunOnCtl, `quest: no gun on the right controller: ${JSON.stringify(r)}`);
     if (r.hasCtl) { C.ok(r.fired >= 1, `quest: the trigger didn't fire: ${JSON.stringify(r)}`); C.ok(r.reloading, `quest: A didn't reload: ${JSON.stringify(r)}`);
       C.ok(r.swapped && r.swapped !== 'monstor' && r.back === 'monstor', `quest: X didn't swap guns: ${JSON.stringify(r)}`); C.ok(r.twoHand && r.oneHand, `quest: the left hand on the front (holding grip) didn't hold it with both hands: ${JSON.stringify(r)}`); }
-    C.ok(/"box"/.test(r.box) && /❤/.test(r.box) && /🥫|🎯/.test(r.box), `quest: the wrist box hasn't got health and ammo: ${r.box}`);
+    C.ok(/"box"/.test(r.box) && /\uE028/.test(r.box) && /\uE03F|\uE06A/.test(r.box), `quest: the wrist box hasn't got health and ammo: ${r.box}`);
     C.ok(r.cover && r.coverOff, `quest: PICKING TEAMS isn't round your head in the headset: ${JSON.stringify(r)}`);
     if (r.orbit) { const { o1, o2 } = r.orbit; C.ok(Math.abs(o1.d - 2.3) < 0.4 && Math.abs(o2.d - 2.3) < 0.4 && o1.ang < 12 && o2.ang < 12 && Math.abs(Math.abs(o2.a - o1.a) - 0.52) < 0.05, `quest: watching, you're not stood round them facing them, or the stick didn't step you round: ${JSON.stringify(r.orbit)}`); }
     C.ok(r.vrEnd, `quest: the match's end didn't put PLAY AGAIN / MAIN MENU in front of you: ${JSON.stringify(r)}`);

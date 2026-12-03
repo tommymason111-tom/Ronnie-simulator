@@ -49,48 +49,48 @@ const CHLOE_COL = '#B57BFF';
 
 // ---------------------------------------------------------------- the lines
 const LOOKS = {
-  phone: { icon: '📱', title: 'SHE\'S ON HER PHONE', sub: 'Chester\'s been to the groomer\'s',
+  phone: { icon: '\uE072', title: 'SHE\'S ON HER PHONE', sub: 'Chester\'s been to the groomer\'s',
     lead: ['Oh my God, babe. Mum\'s sent me Chester\'s new haircut. Hang on.', 'Ooh, Chester\'s photos! Two seconds, babe.', 'Hold on, babe. Chester\'s on the vet\'s Instagram.'],
     pose: 'phone', look: 0, fake: 'She laughs at a photo of Chester... and keeps scrolling', pool: ['bread', 'pasta', 'chips', 'wine', 'butter', 'next'],
     again: ['Oh wait, he\'s had his teeth done! Look at his little teeth!', 'Mum\'s sent another one. Chester in a jumper. Hang on.'], mutter: ['Aww, his little face.', 'Who\'s a good boy? CHESTER is.', 'Look at his little paws, babe. Don\'t look.'] },
-  waiter: { icon: '😍', title: 'THE HOT WAITER', sub: 'She\'s pretending she isn\'t looking',
+  waiter: { icon: '\uE0A0', title: 'THE HOT WAITER', sub: 'She\'s pretending she isn\'t looking',
     lead: ['Babe, don\'t look now, but is that waiter... is he a model?', 'Who IS that? No, I\'m not looking. You\'re looking.', 'That waiter\'s got arms like Lewis. Don\'t tell Lewis.'],
     pose: 'chin', look: 1.15, fake: 'He flicks his hair. She\'s gone again', pool: ['bread', 'next', 'wine', 'chips', 'pasta', 'butter'],
     again: ['Oh my God, he\'s doing the pepper grinder thing again.', 'He\'s taking an order at the next table. Look at his FOREARMS.'], mutter: ['Is he single? For Harry. Asking for Harry.', 'He\'s got a tattoo of a fork. Who gets a fork?'] },
-  board: { icon: '📋', title: 'THE SPECIALS BOARD', sub: 'She\'s reading every single one out loud',
+  board: { icon: '\uE077', title: 'THE SPECIALS BOARD', sub: 'She\'s reading every single one out loud',
     lead: ['Ooh, specials. Let me read them to you, babe. Slowly. Like you need to hear them.', 'Hold on, I want to see the specials. Not for you. You\'re having the soup.'],
     pose: 'menu', look: -1.2, fake: '"Wait, is quinoa a grain?" ...she reads on', pool: ['pasta', 'bread', 'butter', 'wine', 'chips', 'next'],
     again: ['Oh, they\'ve rubbed one off and written another. "Deconstructed salad". Babe!', 'Wait, there\'s a back to the board. Hold on.'], mutter: ['"Pan-seared kale." Lovely. For you.', '"Foam of leek." Babe. FOAM.', 'Twenty-two pounds for a radish. Iconic.'] },
-  propose: { icon: '💍', title: 'A PROPOSAL', sub: 'Someone\'s down on one knee at table six',
+  propose: { icon: '', title: 'A PROPOSAL', sub: 'Someone\'s down on one knee at table six',
     lead: ['Oh my God. Babe. BABE. He\'s proposing. Look! No, don\'t look, film it!', 'Is that a ring?! At La Grande Portion?! Babe, that could be us. One day. If you lose a stone.'],
     pose: 'phoneup', look: -1.25, fake: 'She said yes! ...Chloe\'s crying. Keep going', pool: ['next', 'pasta', 'wine', 'bread', 'chips', 'butter'],
     again: ['Now they\'re doing a first dance. In a RESTAURANT. I\'m crying.', 'Her mum\'s come out of the kitchen! She was in on it!'], mutter: ['She\'s saying yes! She\'s... still saying it.', 'Ronnie, would YOU ever? Don\'t answer with your mouth full.'] },
-  lobster: { icon: '🦞', title: 'THE LOBSTER TANK', sub: 'Gary the lobster is making a break for it',
+  lobster: { icon: '\uE091', title: 'THE LOBSTER TANK', sub: 'Gary the lobster is making a break for it',
     lead: ['Babe. The lobster. The lobster\'s climbing OUT. Gary, NO.', 'Is that lobster waving at me? It\'s waving at me. Hi Gary!'],
     pose: 'chin', look: 1.3, fake: 'Gary slips back in. She\'s still watching', pool: ['next', 'bread', 'chips', 'wine', 'pasta', 'butter'],
     again: ['He\'s out again! Gary! GARY! He\'s heading for the kitchen!', 'Now Shelldon\'s going for it too. It\'s a jailbreak.'], mutter: ['Go on, Gary. Be free.', 'He\'s faster than you, babe. A LOBSTER is faster than you.'] },
-  foodpic: { icon: '📸', title: 'THE FOOD PHOTO', sub: 'Her salad needs forty-five photos. And the right light', look: 0.2,
+  foodpic: { icon: '\uE06F', title: 'THE FOOD PHOTO', sub: 'Her salad needs forty-five photos. And the right light', look: 0.2,
     lead: ['Hold on, babe. The light\'s perfect. Nobody touch the salad. NOBODY.', 'This is going on my story. Move your arm. Move your... move YOU, babe.'],
     pose: 'photo', fake: 'Wait, that one\'s blurry. She takes forty more.', pool: ['bread', 'chips', 'butter', 'pasta', 'wine', 'next'],
     again: ['Now one from ABOVE. Babe, hold my chair. Don\'t eat while you hold it.', 'Boomerang! Do the boomerang! Don\'t be in it.'], mutter: ['Hmm. Filter. Which filter. "Clarendon"? Too orange.', 'Ten likes already. Mum\'s liked it twice.', 'Can you breathe quieter? It\'s a video.'] },
-  ex: { icon: '😱', title: 'HER EX WALKS IN', sub: 'Darren. With a new girlfriend. She\'s hiding behind the menu',
+  ex: { icon: '\uE0A3', title: 'HER EX WALKS IN', sub: 'Darren. With a new girlfriend. She\'s hiding behind the menu',
     lead: ['Oh my God. It\'s Darren. DON\'T LOOK. Babe, is he looking? Don\'t look!', 'Babe. My ex just walked in. With HER. I\'m hiding. Act normal. Like, NORMAL normal.'],
     pose: 'menu', look: -1.25, fake: 'Darren waves. She ducks behind the menu again.', pool: ['next', 'bread', 'wine', 'pasta', 'chips', 'butter'],
     again: ['Now he\'s ordering the SAME thing we had on our first date. The audacity.', 'She\'s wearing my JUMPER. That\'s my jumper, Ronnie!'], mutter: ['Is he still looking? Don\'t look!', 'He\'s put on weight. Not as much as... never mind, babe.', 'Is that a man bun? Darren. DARREN.'] },
-  mum: { icon: '☎️', title: 'HER MUM\'S ON THE PHONE', sub: 'It\'s about Chester\'s birthday party. It\'ll be a while',
+  mum: { icon: '\uE072', title: 'HER MUM\'S ON THE PHONE', sub: 'It\'s about Chester\'s birthday party. It\'ll be a while',
     lead: ['It\'s Mum. I HAVE to get this. Hi Mum! ...no, he\'s being good. Mostly.', 'Mum\'s ringing. It\'s about Chester\'s party. Two minutes, babe.'],
     pose: 'call', look: -0.9, fake: '"Hang on Mum, let me check on him"... she doesn\'t. Keep going.', pool: ['bread', 'pasta', 'chips', 'next', 'wine', 'butter'],
     again: ['No, Mum. NO. Chester does NOT need a bouncy castle. ...How big?', 'Mum, put Dad on. DAD. Stop putting Chester on the phone.'], mutter: ['Yes, Mum. Yes. No. He\'s on a diet. Yes. A REAL one.', 'A cake shaped like Chester? For Chester? Mum...', 'Mum says hi, babe. She says put the bread down.'] },
 };
 // AIDAN W's knee: the setup, the punchline, whether it wants a laugh or an aww
 const KNEE = [
-  ['It started in 2019. Five-a-side. I went for a header.', 'The ball was on the floor, Chloe. On the FLOOR.', 'lol', '⚽'],
-  ['The physio said rest it for six weeks.', 'That was four years ago. I\'m still resting it. Professionally.', 'sad', '🛋️'],
-  ['I got a knee brace. Lovely brace.', 'Ollie sat on it. Now it\'s a flat brace.', 'lol', '🦵'],
-  ['I can tell when it\'s going to rain.', 'It\'s always going to rain, Chloe. It\'s Essex.', 'lol', '🌧️'],
-  ['Spurs signed a new physio. I thought: maybe he\'ll look at it.', 'He\'s been sacked. Spurs, Chloe.', 'sad', '🏟️'],
-  ['I tried yoga for the knee.', 'The instructor asked me to leave. For the knee\'s sake.', 'sad', '🧘'],
-  ['Last week it clicked so loud a dog came over.', 'It wanted to play. I couldn\'t. The knee.', 'sad', '🐕'],
+  ['It started in 2019. Five-a-side. I went for a header.', 'The ball was on the floor, Chloe. On the FLOOR.', 'lol', '\uE08E'],
+  ['The physio said rest it for six weeks.', 'That was four years ago. I\'m still resting it. Professionally.', 'sad', '\uE082'],
+  ['I got a knee brace. Lovely brace.', 'Ollie sat on it. Now it\'s a flat brace.', 'lol', '\uE01F'],
+  ['I can tell when it\'s going to rain.', 'It\'s always going to rain, Chloe. It\'s Essex.', 'lol', '\uE087'],
+  ['Spurs signed a new physio. I thought: maybe he\'ll look at it.', 'He\'s been sacked. Spurs, Chloe.', 'sad', '\uE029'],
+  ['I tried yoga for the knee.', 'The instructor asked me to leave. For the knee\'s sake.', 'sad', '\uE079'],
+  ['Last week it clicked so loud a dog came over.', 'It wanted to play. I couldn\'t. The knee.', 'sad', '\uE090'],
 ];
 const BACK = ['...What? What are you smiling at?', 'Sorry babe, where was I? Oh yeah. Your diet.', 'You\'ve been so good tonight, babe. So good.', 'Why have you got a crumb on your... never mind.', 'Anyway. I was thinking we could do a 10K together.'];
 // Harry's dating disasters: 'lol' wants a laugh, 'sad' wants an aww
@@ -135,11 +135,11 @@ const BUSTED = {
 const SORRY = ['Mmmf? Nothing in here, babe.', 'It\'s a cough sweet. A big one.', 'The waiter dropped it. In my mouth.', 'I was just smelling it, babe.', 'It\'s gravy. On my chin. From before.', 'I was holding it for a mate.'];
 // the penalties for getting caught
 const PENALTIES = [
-  { id: 'salad', icon: '🥗', title: 'SIDE SALAD', sub: 'She\'s ordered you a side salad. It\'s on your plate. She\'s watching.', line: 'Waiter! A side salad for him. No dressing. Dressing is a treat.' },
-  { id: 'plate', icon: '🍽️', title: 'PLATE CONFISCATED', sub: 'She takes your plate and some of your Eat Meter with it', line: 'I\'m having this. You\'ve had enough. You\'ve had MY enough.' },
-  { id: 'mum', icon: '☎️', title: 'SHE\'S RINGING YOUR MUM', sub: 'On a diet for 8 seconds: no eating at all', line: 'Hi Mrs... yeah. He\'s done it again. Yeah. In front of me.' },
-  { id: 'lecture', icon: '🗣️', title: 'THE LECTURE', sub: 'She talks about your cholesterol. The clock keeps running', line: 'Do you know what your cholesterol is, babe? Neither does your doctor. He\'s scared to look.' },
-  { id: 'bread', icon: '🥖', title: 'BREAD BASKET MOVED', sub: 'Her side of the table. Her next look-away is shorter', line: 'I\'m moving this. And I\'m keeping my eye on you. Both eyes.' },
+  { id: 'salad', icon: '\uE00F', title: 'SIDE SALAD', sub: 'She\'s ordered you a side salad. It\'s on your plate. She\'s watching.', line: 'Waiter! A side salad for him. No dressing. Dressing is a treat.' },
+  { id: 'plate', icon: '\uE001', title: 'PLATE CONFISCATED', sub: 'She takes your plate and some of your Eat Meter with it', line: 'I\'m having this. You\'ve had enough. You\'ve had MY enough.' },
+  { id: 'mum', icon: '\uE072', title: 'SHE\'S RINGING YOUR MUM', sub: 'On a diet for 8 seconds: no eating at all', line: 'Hi Mrs... yeah. He\'s done it again. Yeah. In front of me.' },
+  { id: 'lecture', icon: '\uE078', title: 'THE LECTURE', sub: 'She talks about your cholesterol. The clock keeps running', line: 'Do you know what your cholesterol is, babe? Neither does your doctor. He\'s scared to look.' },
+  { id: 'bread', icon: '\uE03B', title: 'BREAD BASKET MOVED', sub: 'Her side of the table. Her next look-away is shorter', line: 'I\'m moving this. And I\'m keeping my eye on you. Both eyes.' },
 ];
 
 // ---------------------------------------------------------------- the on-screen bits (phone / computer)
@@ -158,11 +158,11 @@ const CSS = `
 #dn .dn-dim.on { opacity: 1; }
 #dn .dn-res { position: absolute; left: 0; right: 0; top: 48%; display: flex; flex-direction: column; align-items: center; gap: 2px; opacity: 0; transform: scale(.6); transition: opacity .25s, transform .35s cubic-bezier(.2,1.5,.4,1); }
 #dn .dn-res.on { opacity: 1; transform: none; }
-#dn .dn-res b { font-size: clamp(34px, 10vw, 58px); color: #ffd400; -webkit-text-stroke: 2px #111; text-shadow: 0 4px 0 #111; letter-spacing: 4px; }
+#dn .dn-res b { font-size: clamp(34px, 10vw, 58px); color: #f0b440; -webkit-text-stroke: 2px #111; text-shadow: 0 4px 0 #111; letter-spacing: 4px; }
 #dn .dn-res span { font-size: clamp(16px, 5vw, 26px); color: #fff; text-shadow: 0 3px 0 #111; -webkit-text-stroke: 1px #111; }
 #dn .dn-ready { position: absolute; left: 12px; right: 12px; top: calc(var(--bt) + 12px); display: none; flex-direction: column; align-items: center; gap: 6px; padding: 14px 12px; border-radius: 18px; background: rgba(20,6,12,0.9); border: 3px solid #e879f9; text-align: center; }
 #dn .dn-ready.on { display: flex; animation: dnReady .35s cubic-bezier(.2,1.4,.4,1); } @keyframes dnReady { from { transform: scale(.7); opacity: 0; } to { transform: none; opacity: 1; } }
-#dn .dn-ready b { font-size: clamp(24px, 7vw, 36px); color: #ffd400; -webkit-text-stroke: 1px #111; text-shadow: 0 3px 0 #111; }
+#dn .dn-ready b { font-size: clamp(24px, 7vw, 36px); color: #f0b440; -webkit-text-stroke: 1px #111; text-shadow: 0 3px 0 #111; }
 #dn .dn-ready { background: radial-gradient(ellipse at 50% 0%, rgba(232,121,249,0.3), transparent 65%), linear-gradient(172deg, #3a0f2c, #14040e);
   border-style: dashed; box-shadow: inset 0 0 0 5px #14040e, inset 0 0 0 7px rgba(232,121,249,0.5), 0 14px 36px rgba(0,0,0,0.6); }
 #dn .dn-ready em { font: 900 11px Arial, sans-serif; font-style: normal; letter-spacing: 3px; color: #1a0614; background: #e879f9; padding: 2px 10px; border-radius: 4px; }
@@ -175,10 +175,10 @@ body.dn-seated #stick, body.dn-seated #btn-sprint { display: none !important; }
   border-radius: 4px; box-shadow: 0 14px 40px rgba(0,0,0,0.6); }
 #dn .dn-title::before, #dn .dn-title::after { content: ''; position: absolute; left: 6px; right: 6px; height: 8px; background: repeating-linear-gradient(90deg, #f6e9f2 0 12px, transparent 12px 24px); border-radius: 2px; opacity: .85; }
 #dn .dn-title::before { top: 5px; } #dn .dn-title::after { bottom: 5px; }
-#dn .dn-title i { font-style: normal; display: grid; place-items: center; width: clamp(48px, 13vw, 64px); height: clamp(48px, 13vw, 64px); margin-top: 8px; border-radius: 50%; background: #ffd400; color: #1a0614; box-shadow: 0 4px 0 #111; }
+#dn .dn-title i { font-style: normal; display: grid; place-items: center; width: clamp(48px, 13vw, 64px); height: clamp(48px, 13vw, 64px); margin-top: 8px; border-radius: 50%; background: #f0b440; color: #1a0614; box-shadow: 0 4px 0 #111; }
 #dn .dn-title i .ic { width: 62%; height: 62%; }
 #dn .dn-title b { font-family: Georgia, "Times New Roman", serif; font-weight: 900; letter-spacing: 1px; }
-#dn .dn-title b { font-size: clamp(24px, 7.4vw, 44px); line-height: 1.05; -webkit-text-stroke: 1.5px #111; text-shadow: 0 4px 0 #111; color: #ffd400; }
+#dn .dn-title b { font-size: clamp(24px, 7.4vw, 44px); line-height: 1.05; -webkit-text-stroke: 1.5px #111; text-shadow: 0 4px 0 #111; color: #f0b440; }
 #dn .dn-title span { font: italic 700 clamp(13px, 3.8vw, 18px) Arial, sans-serif; text-shadow: 0 2px 0 #111; background: rgba(0,0,0,0.55); padding: 3px 10px; border-radius: 8px; }
 #dn .dn-stamp { position: absolute; left: 0; right: 0; top: 34%; text-align: center; font-size: clamp(34px, 11vw, 70px); -webkit-text-stroke: 2px #111; text-shadow: 0 5px 0 #111; opacity: 0; transform: scale(2) rotate(-8deg); transition: opacity .2s, transform .3s cubic-bezier(.2,1.5,.4,1); }
 #dn .dn-stamp.on { opacity: 1; transform: scale(1) rotate(-6deg); }
@@ -187,7 +187,7 @@ body.dn-seated #stick, body.dn-seated #btn-sprint { display: none !important; }
 #dn .dn-game.on { display: flex; }
 #dn .dn-stage { width: 100%; height: var(--sh); border-radius: 14px; display: block; }
 #dn .dn-btns { display: flex; gap: 8px; }
-#dn .dn-btn { flex: 1 1 0; min-width: 0; height: var(--bh); border-radius: 18px; border: 4px solid #111; box-shadow: 0 5px 0 #111; background: var(--c, #ffd400); color: #111; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 2px; font-family: "Arial Black", Arial, sans-serif; padding: 2px 4px; position: relative; touch-action: none; transition: transform .06s, opacity .15s; }
+#dn .dn-btn { flex: 1 1 0; min-width: 0; height: var(--bh); border-radius: 18px; border: 4px solid #111; box-shadow: 0 5px 0 #111; background: var(--c, #f0b440); color: #111; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 2px; font-family: "Arial Black", Arial, sans-serif; padding: 2px 4px; position: relative; touch-action: none; transition: transform .06s, opacity .15s; }
 #dn .dn-btn i { font-style: normal; font-size: clamp(24px, 7vw, 34px); line-height: 1; }
 #dn .dn-btn span { font-size: clamp(10px, 3vw, 13px); line-height: 1.05; text-align: center; }
 #dn .dn-btn small { font: 700 clamp(9px, 2.5vw, 11px) Arial, sans-serif; opacity: .75; line-height: 1; }
@@ -247,7 +247,7 @@ class DateUI {
   caption(name, color, text) {
     const k = name + '|' + text; if (this.capK === k) return; this.capK = k; const c = this.q.cap; c.innerHTML = '';
     if (!text) return;
-    if (name) { const b = document.createElement('b'); b.textContent = name.toUpperCase(); b.style.color = color || '#ffd400'; c.appendChild(b); }
+    if (name) { const b = document.createElement('b'); b.textContent = name.toUpperCase(); b.style.color = color || '#f0b440'; c.appendChild(b); }
     const lp = lineParts(text), s = document.createElement('div'); s.textContent = lp.has ? lp.say : text; c.appendChild(s);
     if (lp.has) { const i = document.createElement('i'); i.className = 'dn-dir'; i.textContent = lp.dir; i.style.cssText = 'display:block;font-style:italic;font-weight:600;font-size:0.92em;color:#c8d0e0;margin-top:2px'; if (lp.narratorFirst) c.insertBefore(i, s); else c.appendChild(i); }      // (a *stage direction*: the narrator's words, in italics)
   }
@@ -258,7 +258,7 @@ class DateUI {
     t.children[0].innerHTML = svg('film'); t.children[1].textContent = big;      // (a drawn clapper, not the film's emoji: menuart.js) t.children[2].textContent = small || ''; t.children[2].style.display = small ? '' : 'none';
     t.classList.remove('on'); void t.offsetWidth; t.classList.add('on');
   }
-  stamp(s, col) { const st = this.q.stamp; if (!s) { st.classList.remove('on'); return; } st.textContent = s; st.style.color = col || '#ffd400'; st.classList.remove('on'); void st.offsetWidth; st.classList.add('on'); }
+  stamp(s, col) { const st = this.q.stamp; if (!s) { st.classList.remove('on'); return; } st.textContent = s; st.style.color = col || '#f0b440'; st.classList.remove('on'); void st.offsetWidth; st.classList.add('on'); }
   // GET READY: the game's instructions, big, before it starts
   ready(lines) {
     const r = this.q.ready; if (!lines) { r.classList.remove('on'); this.readyL = null; return; }
@@ -278,7 +278,7 @@ class DateUI {
     if (key !== this.btnKey) {
       this.btnKey = key; this.q.btns.innerHTML = ''; this.btnEls = [];
       (list || []).forEach((b, i) => {
-        const el = document.createElement('button'); el.className = 'dn-btn'; el.style.setProperty('--c', b.col || '#ffd400');
+        const el = document.createElement('button'); el.className = 'dn-btn'; el.style.setProperty('--c', b.col || '#f0b440');
         el.innerHTML = `<i></i><span></span>${b.sub ? '<small></small>' : ''}${this.touchy ? '' : `<em>${i + 1}</em>`}`;
         el.children[0].textContent = b.icon; el.children[1].textContent = b.label; if (b.sub) el.querySelector('small').textContent = b.sub;
         const down = (e) => { e.preventDefault(); e.stopPropagation(); try { el.setPointerCapture(e.pointerId); } catch (er) {} el.classList.add('down'); this.onPress && this.onPress(i); };
@@ -306,13 +306,13 @@ class DateUI {
     if ((this.vT -= dt) > 0) return; this.vT = 1 / 20;
     const g = this.vcv.getContext('2d'), W = 1024, H = 640; g.clearRect(0, 0, W, H);
     g.fillStyle = 'rgba(16,4,10,0.86)'; rr2(g, 4, 4, W - 8, H - 8, 34); g.fill(); g.lineWidth = 6; g.strokeStyle = '#e879f9'; rr2(g, 4, 4, W - 8, H - 8, 34); g.stroke();
-    txt(g, st.title || 'DATE NIGHT', W / 2, 46, 40, '#ffd400', { maxW: W - 60, stroke: 6 });
+    txt(g, st.title || 'DATE NIGHT', W / 2, 46, 40, '#f0b440', { maxW: W - 60, stroke: 6 });
     const game = st.game;
     if (game) {
       const s = this.scv, sg = s.getContext('2d'); sg.setTransform(1, 0, 0, 1, 0, 0); game.draw(sg, s.width, s.height); g.drawImage(s, 12, 84, W - 24, (W - 24) * s.height / s.width);
       const bs = game.buttons || [], bw = (W - 40 - (bs.length - 1) * 16) / Math.max(1, bs.length), CTRL = ['TRIGGER', 'GRIP', 'A / X'];
       bs.forEach((b, i) => { const x = 20 + i * (bw + 16), y = 340, h = 200;
-        g.globalAlpha = b.off ? 0.35 : 1; g.fillStyle = b.col || '#ffd400'; rr2(g, x, y, bw, h, 26); g.fill(); g.lineWidth = 6; g.strokeStyle = b.hot ? '#fff' : '#111'; rr2(g, x, y, bw, h, 26); g.stroke();
+        g.globalAlpha = b.off ? 0.35 : 1; g.fillStyle = b.col || '#f0b440'; rr2(g, x, y, bw, h, 26); g.fill(); g.lineWidth = 6; g.strokeStyle = b.hot ? '#fff' : '#111'; rr2(g, x, y, bw, h, 26); g.stroke();
         emo(g, b.icon, x + bw / 2, y + 58, 62); txt(g, b.label, x + bw / 2, y + 120, 30, '#111', { maxW: bw - 16 });
         g.fillStyle = '#111'; rr2(g, x + bw / 2 - 80, y + 148, 160, 38, 19); g.fill(); txt(g, CTRL[i], x + bw / 2, y + 168, 22, '#fff');
         g.globalAlpha = 1; });
@@ -320,12 +320,12 @@ class DateUI {
     } else if (st.cap) {
       const words = st.cap.split(' '), lines = []; let ln = ''; g.font = `700 36px ${FONT}`;
       for (const w of words) { const t = ln ? ln + ' ' + w : w; if (g.measureText(t).width > W - 100 && ln) { lines.push(ln); ln = w; } else ln = t; } if (ln) lines.push(ln);
-      if (st.who) txt(g, st.who.toUpperCase(), W / 2, 150, 32, st.whoCol || '#ffd400', { stroke: 5 });
+      if (st.who) txt(g, st.who.toUpperCase(), W / 2, 150, 32, st.whoCol || '#f0b440', { stroke: 5 });
       lines.slice(0, 6).forEach((l, i) => txt(g, l, W / 2, 220 + i * 52, 36, '#fff', { weight: 700, maxW: W - 80 }));
     }
-    if (st.stamp) txt(g, st.stamp, W / 2, 300, 96, st.stampCol || '#ffd400', { stroke: 12 });
-    if (this.resS) txt(g, this.resS, W / 2, 420, 54, '#ffd400', { stroke: 8, maxW: W - 60 });
-    if (st.ready) { g.fillStyle = 'rgba(20,6,12,0.94)'; rr2(g, 40, 90, W - 80, 230, 26); g.fill(); txt(g, 'GET READY!', W / 2, 140, 56, '#ffd400', { stroke: 8 }); st.ready.forEach((l, i) => txt(g, l, W / 2, 210 + i * 56, 36, '#fff', { weight: 700, maxW: W - 120 })); }
+    if (st.stamp) txt(g, st.stamp, W / 2, 300, 96, st.stampCol || '#f0b440', { stroke: 12 });
+    if (this.resS) txt(g, this.resS, W / 2, 420, 54, '#f0b440', { stroke: 8, maxW: W - 60 });
+    if (st.ready) { g.fillStyle = 'rgba(20,6,12,0.94)'; rr2(g, 40, 90, W - 80, 230, 26); g.fill(); txt(g, 'GET READY!', W / 2, 140, 56, '#f0b440', { stroke: 8 }); st.ready.forEach((l, i) => txt(g, l, W / 2, 210 + i * 56, 36, '#fff', { weight: 700, maxW: W - 120 })); }
     this.vtex.needsUpdate = true;
   }
   // the headset's buttons: trigger, grip, A/X on either controller
@@ -407,7 +407,7 @@ export class DateNight {
     const body = new THREE.Mesh(new THREE.BoxGeometry(0.075, 0.15, 0.009), new THREE.MeshLambertMaterial({ color: 0x1b1b22 }));
     const cv = document.createElement('canvas'); cv.width = 64; cv.height = 128; const q = cv.getContext('2d');
     const gr = q.createLinearGradient(0, 0, 0, 128); gr.addColorStop(0, '#f8bbd0'); gr.addColorStop(1, '#7e57c2'); q.fillStyle = gr; q.fillRect(0, 0, 64, 128);
-    q.font = '34px sans-serif'; q.textAlign = 'center'; q.fillText('🐶', 32, 70); q.fillStyle = '#fff'; q.fillRect(8, 98, 48, 6); q.fillRect(8, 110, 30, 6);
+    q.font = '34px sans-serif'; q.textAlign = 'center'; q.fillText('\uE090', 32, 70); q.fillStyle = '#fff'; q.fillRect(8, 98, 48, 6); q.fillRect(8, 110, 30, 6);
     const tex = new THREE.CanvasTexture(cv); tex.colorSpace = THREE.SRGBColorSpace;
     const scr = new THREE.Mesh(new THREE.PlaneGeometry(0.066, 0.138), new THREE.MeshBasicMaterial({ map: tex })); scr.position.z = 0.0052;
     ph.add(body, scr); ph.visible = false; s.add(ph);
@@ -771,7 +771,7 @@ export class DateNight {
   chloeSay(text, pri = 5) { const c = this.chloe; return this.line(c, text, pri); }
   // someone says a line: their bubble, the caption, and the time it takes to read
   line(who, text, pri = 5) {
-    const name = who ? (who === this.ron ? 'Ronnie' : who.name) : '', col = who ? (who === this.ron ? '#ffd400' : who.color) : '#fff';
+    const name = who ? (who === this.ron ? 'Ronnie' : who.name) : '', col = who ? (who === this.ron ? '#f0b440' : who.color) : '#fff';
     if (who && !who.disposed && !who.dnHidden) { this.speaking = true; try { who.say(text, pri); } catch (e) {} this.speaking = false; if (this.flat && who.bubble) this.bubbleOff = who; }
     this.cap = { name, col, text };
     return readTime(text);
@@ -781,7 +781,7 @@ export class DateNight {
   // couple of seconds (unless it matters: gap 0)
   live(who, text, gap = 2.2) {
     if (gap && this.liveT > 0) return; this.liveT = gap || 1.2;
-    const name = who ? (who === this.ron ? 'Ronnie' : who.name) : '', col = who ? (who === this.ron ? '#ffd400' : who.color) : '#fff';
+    const name = who ? (who === this.ron ? 'Ronnie' : who.name) : '', col = who ? (who === this.ron ? '#f0b440' : who.color) : '#fff';
     if (who && !who.disposed && !who.dnHidden) { this.speaking = true; try { who.say(text, 5); } catch (e) {} this.speaking = false; }
     this.cap = { name, col, text };
   }
@@ -794,7 +794,7 @@ export class DateNight {
     this.sneaks++; this.haul += n; track('bites'); track('dnSneak');
     const p = at || (this.third ? this.ronHead().add({ x: 0, y: -0.12, z: -0.12 }) : g.player.mouth.clone().addScaledVector(g.player.fwd, 0.15));
     try { g.crumbs.burst(p, [0xd9933f, 0x5a2e14, 0xffc21a, 0xfff3d0], 14, 1.2, null); } catch (e) {}
-    g.words.show('+' + Math.round(n), p.clone().add({ x: 0, y: 0.18, z: 0 }), '#ffd400', 0.09, 0.7);
+    g.words.show('+' + Math.round(n), p.clone().add({ x: 0, y: 0.18, z: 0 }), '#f0b440', 0.09, 0.7);
   }
   crumbsAt(p) { try { this.g.crumbs.burst(p, [0xd9933f, 0x5a2e14, 0xffc21a, 0xfff3d0], 18, 1.4, null); } catch (e) {} }
   // a diner at a table near a spot says something (the raid)
@@ -916,8 +916,8 @@ export class DateNight {
   *winFilm(res, word) {
     this.wins++; const r = this.ron, st = Math.max(1, Math.min(3, res.stars || 1)), bonus = st * 4;
     this.shot('ronnie'); if (r) r.dnPose = 'innocent';
-    this.reward(bonus); this.stamp(word, '#39ff14', 2.4); sfx('dn_smooth', null, 0.9);
-    this.ui.result('★'.repeat(st) + '☆'.repeat(3 - st), `+${Math.round((res.score || 0) + bonus)} SNUCK IN`);
+    this.reward(bonus); this.stamp(word, '#a8d08d', 2.4); sfx('dn_smooth', null, 0.9);
+    this.ui.result('\uE02D'.repeat(st) + '\uE02D'.repeat(3 - st), `+${Math.round((res.score || 0) + bonus)} SNUCK IN`);
     yield 2.4;
     this.ui.result(null);
     if (r) r.dnPose = null;
@@ -931,7 +931,7 @@ export class DateNight {
     if (v === 'chef') { yield* this.chefFilm(); return; }
     const w = this.waiterChar(), c = this.chloe;
     if (v === 'order') {
-      this.titleCard('🧑‍🍳', 'THE SECRET ORDER', 'Ben\'s covering a shift. Order in code, three courses'); yield 1.6;
+      this.titleCard('\uE079', 'THE SECRET ORDER', 'Ben\'s covering a shift. Order in code, three courses'); yield 1.6;
       if (w) yield* this.fetch(w, w.id === 'ben' ? 'Evening both. I\'m your waiter tonight. Ronnie. I KNOW.' : 'Evening! I\'m covering for Ben. Don\'t ask. Right: orders.');
       this.shot('overR'); yield this.chloeSay('Two salads, please. No dressing. He\'s on a diet. Aren\'t you, babe?');
       this.shot('ronnie'); yield this.line(this.ron, 'Yes, babe. Salad. I LOVE salad. *taps nose at the waiter*');
@@ -942,7 +942,7 @@ export class DateNight {
       if (c) c.dnPose = null;
       if (!res.win && !res.soft) { yield* this.caughtFilm('gesture'); return; }
       if (res.soft) { this.shot('char', { c: w, d: 1.2, side: 0.3 }); if (w) yield this.line(w, 'Two salads it is. I tried, Ron. I tried.'); return; }
-      this.shot('table'); this.stamp('ORDER IN!', '#39ff14');
+      this.shot('table'); this.stamp('ORDER IN!', '#a8d08d');
       (res.dishes || []).forEach((type, i) => { try { this.g.items.spawn(type, V(T.x - 0.2 + i * 0.2, 0.92, T.z + 0.22)); } catch (e) {} });
       sfx('plate_down', null, 0.8);
       if (w) yield this.line(w, `${res.dishes.length === 3 ? 'Three' : res.dishes.length === 2 ? 'Two' : 'One'} "salad${res.dishes.length > 1 ? 's' : ''}". None of them are salads.`); else yield 1.8;
@@ -953,7 +953,7 @@ export class DateNight {
       return;
     }
     if (v === 'trolley') {
-      this.titleCard('🍰', 'THE DESSERT TROLLEY', 'Three waves of puddings. Not her sorbet'); yield 1.6;
+      this.titleCard('\uE037', 'THE DESSERT TROLLEY', 'Three waves of puddings. Not her sorbet'); yield 1.6;
       if (w) yield* this.fetch(w, 'Desserts! Who\'s for the trolley? Ronnie, don\'t answer that.');
       this.shot('overR'); yield this.chloeSay('Ooh. Is the sorbet dairy free? And gluten free? What\'s it made of? Exactly? In grams?');
       if (c) c.lookOverride = 1.0;
@@ -967,7 +967,7 @@ export class DateNight {
       return;
     }
     // napkin
-    this.titleCard('🧻', 'THE NAPKIN TRICK', 'Hide the extras under your napkin. Then eat them under it'); yield 1.6;
+    this.titleCard('\uE083', 'THE NAPKIN TRICK', 'Hide the extras under your napkin. Then eat them under it'); yield 1.6;
     if (w) yield* this.fetch(w, 'Here\'s your bread, and here\'s... *wink* ...the bread.');
     this.shot('table'); yield this.narrate('Under the bread: a burger, a hot dog and a doughnut. Ben\'s a legend.');
     if (c) { c.dnPose = 'menu'; c.lookOverride = 0.6; }
@@ -982,7 +982,7 @@ export class DateNight {
 
   // ============================================================ SHE NEEDS THE LOO
   *toiletFilm(v) {
-    this.titleCard('🚽', 'CHLOE NEEDS THE LOO', v === 'queue' ? 'And there\'s a queue. Raid the whole restaurant' : 'Raid the restaurant. Be back in your seat before she is'); yield 1.6;
+    this.titleCard('\uE083', 'CHLOE NEEDS THE LOO', v === 'queue' ? 'And there\'s a queue. Raid the whole restaurant' : 'Raid the restaurant. Be back in your seat before she is'); yield 1.6;
     this.shot('overR'); yield this.chloeSay(R(['I\'m just popping to the loo, babe. Don\'t. Move.', 'Toilet. Back in two minutes. I\'ve counted the bread rolls.', 'I need the loo. If ANYTHING is missing when I get back...']));
     this.shot('ronnie'); yield this.line(this.ron, R(['Course, babe. I\'ll just sit here. Being good.', 'Take your time, babe. No rush. Honestly. Any time.']));
     this.chloeAway(); this.shot('walk'); yield 2.4;
@@ -1003,7 +1003,7 @@ export class DateNight {
   // ============================================================ THE LADS COME OVER
   *harryFilm(h) {
     if (!h) return;
-    this.titleCard('💘', 'HARRY NEEDS ADVICE', 'Four dating disasters. React right when she checks on you'); yield 1.6;
+    this.titleCard('\uE028', 'HARRY NEEDS ADVICE', 'Four dating disasters. React right when she checks on you'); yield 1.6;
     yield* this.fetch(h, 'Chloe! Can I ask you something? As a woman? Why won\'t anyone reply to me?');
     this.shot('overR'); yield this.chloeSay('Oh Harry. Sit... no, stand there. Tell me everything.');
     this.shot('char', { c: h, d: 1.2, side: 0.3 }); yield this.line(h, 'Right. Get comfy. I\'ve got four. Ronnie\'s heard them. Ronnie, act like you haven\'t.');
@@ -1017,7 +1017,7 @@ export class DateNight {
   }
   *oliverFilm(o) {
     if (!o) return;
-    this.titleCard('📹', 'OLIVER\'S SHAME CAM', 'Three bits of video. Only eat when you\'re out of shot'); yield 1.6;
+    this.titleCard('\uE070', 'OLIVER\'S SHAME CAM', 'Three bits of video. Only eat when you\'re out of shot'); yield 1.6;
     yield* this.fetch(o, 'Hey guys, welcome back to the channel! It\'s DATE NIGHT with Ronnie and Chloe!');
     const c = this.chloe; if (c) { c.dnPose = 'wave'; c.lookOverride = 0.9; }
     this.shot('overR'); yield this.chloeSay('Oh my God, Oliver, are we live? Hi everyone! Hi Mum! Hi Chester!');
@@ -1033,7 +1033,7 @@ export class DateNight {
   *pintsFilm(a, both) {
     if (!a) return;
     const other = both ? this.g.cast.find(o => o.id === (a.id === 'aidan' ? 'connor' : 'aidan')) : null;
-    this.titleCard('🍺', 'JUST THE ONE', 'Three rounds. Keep your eye on the Guinness'); yield 1.6;
+    this.titleCard('\uE017', 'JUST THE ONE', 'Three rounds. Keep your eye on the Guinness'); yield 1.6;
     yield* this.fetch(a, both ? 'Quiet one for the lovebirds! Our Connor\'s round.' : 'Quiet one for the lovebirds. Just the one.');
     if (other && other.rag) { other.seated = false; other.state = 'idle'; other.rag.placeAt(SIDE.x + 0.15, SIDE.z + 0.6, SIDE.yaw - 0.4); other.faceYaw = SIDE.yaw - 0.4; this.extraVisitor = other; const g0 = (this.d.dinerGroups || []).find(gp => gp.includes(other)); if (g0) { g0.splice(g0.indexOf(other), 1); other.dnGroup = g0; } }
     this.shot('overR'); yield this.chloeSay('He\'s not drinking tonight. Are you, babe? It\'s water for him.');
@@ -1050,7 +1050,7 @@ export class DateNight {
   }
   *dylanFilm(dy) {
     if (!dy) return;
-    this.titleCard('🎸', 'DYLAN\'S WONDERWALL', 'The whole song. Grab what pops up. Freeze when he points at you'); yield 1.6;
+    this.titleCard('\uE06E', 'DYLAN\'S WONDERWALL', 'The whole song. Grab what pops up. Freeze when he points at you'); yield 1.6;
     this.visitor = dy; const grp = (this.d.dinerGroups || []).find(gp => gp.includes(dy)); if (grp) { grp.splice(grp.indexOf(dy), 1); dy.dnGroup = grp; }
     dy.seated = false; dy.state = 'idle'; dy.rag.placeAt(SIDE.x + 0.5, SIDE.z - 0.9, SIDE.yaw + 0.5); dy.faceYaw = SIDE.yaw + 0.5;
     this.shot('char', { c: dy, d: 1.6, side: 0.4 }); sfx('boing', null, 1); yield this.line(dy, 'RONNIEEEEEE! This one\'s for the lovebirds! TODAY IS GONNA BE THE DAY...');
@@ -1067,7 +1067,7 @@ export class DateNight {
   }
   *ethanFilm(e) {
     if (!e) return;
-    this.titleCard('⚽', 'ETHAN\'S FREE KICK', 'Three kicks: a bread roll into your mouth. Noah\'s the wall'); yield 1.6;
+    this.titleCard('\uE08E', 'ETHAN\'S FREE KICK', 'Three kicks: a bread roll into your mouth. Noah\'s the wall'); yield 1.6;
     const c = this.chloe;
     this.shot('char', { c: e, d: 1.4, side: 0.4 }); yield this.line(e, 'Ronnie! Set piece! Open wide! Like Roberto Carlos, but bread!');
     if (c) { c.dnPose = 'phone'; c.lookOverride = 0; }
@@ -1081,7 +1081,7 @@ export class DateNight {
   }
   *lewisFilm(l) {
     if (!l) return;
-    this.titleCard('💪', 'LEWIS\'S ARM WRESTLE', 'Push his arm over. Sneak bites with the other hand'); yield 1.6;
+    this.titleCard('\uE010', 'LEWIS\'S ARM WRESTLE', 'Push his arm over. Sneak bites with the other hand'); yield 1.6;
     yield* this.fetch(l, 'Bro. BRO. Arm wrestle. Loser pays the bill. Chloe, you\'re the ref.');
     const c = this.chloe;
     this.shot('overR'); yield this.chloeSay('Fine. But I\'m watching your hands, Ronnie. BOTH of them.');
@@ -1097,7 +1097,7 @@ export class DateNight {
 
   // ============================================================ THE BIRTHDAY SONG (the lights go down)
   *birthdayFilm() {
-    this.titleCard('🎂', 'HAPPY BIRTHDAY', 'Lights down. Eat on the beat, sing when she sings, freeze for the candles'); yield 1.6;
+    this.titleCard('\uE037', 'HAPPY BIRTHDAY', 'Lights down. Eat on the beat, sing when she sings, freeze for the candles'); yield 1.6;
     this.shot('wide'); yield this.narrate('The lights go down. The waiters bring out a cake for table six. Everyone starts singing.');
     this.ui.dim(true);
     this.shot('overR'); yield this.chloeSay('Ooh! A birthday! Sing, babe! SING with me!');
@@ -1113,7 +1113,7 @@ export class DateNight {
   // ============================================================ THE NIGHT BEGINS: arriving, being seated, ordering
   *openFilm() {
     const c = this.chloe, r = this.ron, w = this.waiterChar(), g = this.g;
-    this.titleCard('🌹', 'DATE NIGHT', 'La Grande Portion. Table for two. Ronnie\'s on a diet'); yield 2.0;
+    this.titleCard('\uE08B', 'DATE NIGHT', 'La Grande Portion. Table for two. Ronnie\'s on a diet'); yield 2.0;
     // in at the door: the maître d' at his podium, the two of them in the foyer
     if (w) { const grp = (this.d.dinerGroups || []).find(gp => gp.includes(w)); if (grp) { grp.splice(grp.indexOf(w), 1); w.dnGroup = grp; } this.visitor = w; w.seated = false; w.state = 'idle'; w.rag.placeAt(9.5, 7.2, Math.PI); w.faceYaw = Math.PI; this.wrapPose(w); w.dnPose = 'bow'; }
     if (c) { c.seated = false; c.state = 'idle'; c.rag.placeAt(9.15, 5.75, 0); c.faceYaw = 0; c.dnPose = 'wave'; }
@@ -1135,7 +1135,7 @@ export class DateNight {
     // what Ronnie orders
     this.shot('ronnie');
     const ch = yield* this.play(choiceGame({ title: 'WHAT ARE YOU ORDERING?', card: 'TONIGHT\'S MENU', time: 8, options: [
-      { icon: '🥗', label: 'THE SALAD', sub: 'she\'ll be pleased', id: 'salad' }, { icon: '😉', label: '"THE SALAD"', sub: 'wink at the waiter', id: 'wink' }, { icon: '🍽️', label: 'TASTING MENU', sub: 'twelve courses', id: 'taste' }] }));
+      { icon: '\uE00F', label: 'THE SALAD', sub: 'she\'ll be pleased', id: 'salad' }, { icon: '\uE0A0', label: '"THE SALAD"', sub: 'wink at the waiter', id: 'wink' }, { icon: '\uE001', label: 'TASTING MENU', sub: 'twelve courses', id: 'taste' }] }));
     const pick = (ch.pick || {}).id || 'salad';
     if (pick === 'salad') { yield this.line(r, 'The salad. Please. *a single tear*'); if (c) c.dnPose = 'cheer'; this.shot('chloe'); yield this.chloeSay('Babe! I\'m so PROUD of you! See, that wasn\'t hard!'); this.probation = 0; this.reward(5); }
     else if (pick === 'wink') { yield this.line(r, 'The salad. *wink* The SALAD. *winks so hard his face moves*'); if (w) { this.shot('char', { c: w, d: 1.1, side: 0.3 }); w.dnPose = 'point'; yield this.line(w, 'One "salad". Got it. *taps nose*'); }
@@ -1149,14 +1149,14 @@ export class DateNight {
   // ============================================================ THE NIGHT ENDS: the bill
   *billFilm() {
     const c = this.chloe, r = this.ron, w = this.waiterChar();
-    this.titleCard('🧾', 'THE BILL', 'It\'s arrived. It\'s long. It\'s still arriving'); yield 2.0;
+    this.titleCard('\uE077', 'THE BILL', 'It\'s arrived. It\'s long. It\'s still arriving'); yield 2.0;
     if (w) yield* this.fetch(w, 'Your bill. I\'ll get the other half. It\'s on a trolley.');
     if (w) w.dnPose = 'pour';
     this.shot('table'); yield this.narrate('The bill unrolls off the table, across the floor and under table six.');
     if (c) c.dnPose = 'menu'; this.shot('push', { c }); yield this.chloeSay(`Nine starters. NINE. ${this.raided ? 'A "birthday cake, partially missing". ' : ''}Four "side salads". Ronnie, what is a side salad with a bun?`);
     if (r) r.dnPose = 'shrug'; this.shot('ronnie'); yield this.line(r, 'It\'s a... continental salad, babe. The bun is a crouton.');
     const ch = yield* this.play(choiceGame({ title: 'HOW ARE YOU PAYING?', card: 'THE BILL', time: 8, mood: 'angry', options: [
-      { icon: '💳', label: 'PAY THE LOT', sub: 'be a gent', id: 'pay' }, { icon: '🤝', label: 'SPLIT IT', sub: 'fifty-fifty', id: 'split' }, { icon: '🍞', label: 'IN BREAD ROLLS', sub: 'you saved some', id: 'bread' }] }));
+      { icon: '\uE018', label: 'PAY THE LOT', sub: 'be a gent', id: 'pay' }, { icon: '\uE07B', label: 'SPLIT IT', sub: 'fifty-fifty', id: 'split' }, { icon: '\uE03B', label: 'IN BREAD ROLLS', sub: 'you saved some', id: 'bread' }] }));
     const pick = (ch.pick || {}).id || 'pay';
     if (pick === 'pay') { yield this.line(r, 'I\'ve got this, babe. *card declined* ...I\'ve got this. *card declined*'); if (c) c.dnPose = 'facepalm'; yield this.chloeSay('I\'ll get it. Again. Third date running.'); }
     else if (pick === 'split') { if (c) c.dnPose = 'point'; this.shot('dutch'); yield this.chloeSay('SPLIT it? I had a SALAD. You had the restaurant!'); }
@@ -1171,13 +1171,13 @@ export class DateNight {
   // ============================================================ MORE OF THE LADS
   *noahFilm(n) {
     if (!n) return;
-    this.titleCard('🏉', 'NOAH\'S SCRUM', 'Push back. Sneak bites while Chloe\'s watching the scrum'); yield 1.6;
+    this.titleCard('\uE08F', 'NOAH\'S SCRUM', 'Push back. Sneak bites while Chloe\'s watching the scrum'); yield 1.6;
     yield* this.fetch(n, 'Right, Ronnie! Rugby demonstration for Chloe! Bind on me! SCRUM!');
     n.dnPose = 'bow';
     this.shot('overR'); yield this.chloeSay('Noah, we\'re in a RESTAURANT. ...Fine. I\'ll watch. I\'m watching HANDS, Ronnie.');
     this.shot('low', { c: n }); n.dnPose = 'flex'; yield this.line(n, 'Crouch! Bind! SET! *knocks over a vase*');
     this.shot('trio');
-    const res = yield* this.play(wrestleGame({ lvl: this.lvl, pushIcon: '🏉', pushLabel: 'SCRUM!', foeIcon: '🏉', midIcon: '🤜', winText: 'YOU WIN THE SCRUM!', loseText: 'NOAH WINS. TRY!', foeWins: 'TRY! ...Ron, that wasn\'t a scrum. That was a hug. A long one.', foeLoses: 'I bounced off you, mate. I BOUNCED. Like a bouncy castle full of gravy.', strain: ['Hold it, Ron! HOLD IT!', 'Engage! ENGAGE!', 'Your front row is all belly, mate!'] }));
+    const res = yield* this.play(wrestleGame({ lvl: this.lvl, pushIcon: '\uE08F', pushLabel: 'SCRUM!', foeIcon: '\uE08F', midIcon: '\uE07D', winText: 'YOU WIN THE SCRUM!', loseText: 'NOAH WINS. TRY!', foeWins: 'TRY! ...Ron, that wasn\'t a scrum. That was a hug. A long one.', foeLoses: 'I bounced off you, mate. I BOUNCED. Like a bouncy castle full of gravy.', strain: ['Hold it, Ron! HOLD IT!', 'Engage! ENGAGE!', 'Your front row is all belly, mate!'] }));
     n.dnPose = null;
     if (!res.win) { yield* this.caughtFilm('wrestle'); this.sendHome(n); return; }
     this.shot('char', { c: n, d: 1.2, side: 0.3 }); n.dnPose = 'cheer'; yield this.line(n, res.wrestle === 'won' ? 'He\'s a PROP, Chloe! A natural! Glory glory!' : 'Good effort, Ron. Half-time oranges are on me.');
@@ -1186,13 +1186,13 @@ export class DateNight {
   }
   *kneeFilm(a) {
     if (!a) return;
-    this.titleCard('🦵', 'AIDAN W\'S KNEE', 'He\'s brought it over. He\'s going to talk about it. React right'); yield 1.6;
+    this.titleCard('\uE01F', 'AIDAN W\'S KNEE', 'He\'s brought it over. He\'s going to talk about it. React right'); yield 1.6;
     yield* this.fetch(a, 'Alright Ron. Chloe. Don\'t get up. I can\'t either. It\'s the knee.');
     a.dnPose = 'knee';
     this.shot('overR'); yield this.chloeSay('Oh no, Aidan. Sit... oh. You can\'t. What happened?');
     this.shot('low', { c: a }); yield this.line(a, 'Where do I start. It started in 2019.');
     this.shot('trio');
-    const res = yield* this.play(reactGame({ h: a, lvl: this.lvl, tales: KNEE, listen: 'LISTENING TO THE KNEE', icon: '🦵', ink: '#132257', thanksLol: ['Exactly, Ron. You laugh, but it hurts.', 'See, Ronnie gets the knee.'], thanksSad: ['Thanks Ron. The knee thanks you too.', 'You understand. You\'ve got knees. Under there.'] }));
+    const res = yield* this.play(reactGame({ h: a, lvl: this.lvl, tales: KNEE, listen: 'LISTENING TO THE KNEE', icon: '\uE01F', ink: '#132257', thanksLol: ['Exactly, Ron. You laugh, but it hurts.', 'See, Ronnie gets the knee.'], thanksSad: ['Thanks Ron. The knee thanks you too.', 'You understand. You\'ve got knees. Under there.'] }));
     a.dnPose = null;
     if (!res.win) { yield* this.caughtFilm('react'); this.sendHome(a); return; }
     this.shot('char', { c: a, d: 1.2, side: 0.3 }); yield this.line(a, 'Anyway. Spurs lost again. Same as the knee. Cheers for listening.');
@@ -1202,7 +1202,7 @@ export class DateNight {
   *alfieFilm(a) {
     if (!a) return;
     const c = this.chloe;
-    this.titleCard('🦁', 'ALFIE\'S NEW TATTOO', 'He\'s showing Chloe. In detail. Cram while she squints at it'); yield 1.6;
+    this.titleCard('\uE091', 'ALFIE\'S NEW TATTOO', 'He\'s showing Chloe. In detail. Cram while she squints at it'); yield 1.6;
     yield* this.fetch(a, 'Chloe! Ron! Look at this. Fresh ink. Took nine hours. Well. Forty minutes and a pint.');
     a.dnPose = 'show';
     this.shot('push', { c: a }); yield this.line(a, 'It\'s the Champions League trophy. Shading\'s not done. Neither\'s the trophy, to be fair.');
@@ -1218,14 +1218,14 @@ export class DateNight {
   *ianFilm(i) {
     if (!i) return;
     const c = this.chloe;
-    this.titleCard('🫑', 'IAN\'S HEALTHY SWAP', 'Lewis\'s dad is "helping". Grab the food. Not his chilli'); yield 1.6;
+    this.titleCard('\uE03C', 'IAN\'S HEALTHY SWAP', 'Lewis\'s dad is "helping". Grab the food. Not his chilli'); yield 1.6;
     yield* this.fetch(i, 'Alright Ronnie boy! Lewy says you\'re on a diet. LEWY says. I\'ve brought PEPPERS.');
     i.dnPose = 'talk';
     this.shot('overR'); yield this.chloeSay('Ian! Thank GOD. Someone who gets it. Tell me about the peppers.');
     this.shot('low', { c: i }); yield this.line(i, 'Grilled. Three days marinating. And the chilli, Ronnie. Proper hot. Don\'t touch the chilli.');
     if (c) c.lookOverride = 1.0;
     this.shot('trio');
-    const res = yield* this.play(conveyorGame({ lvl: this.lvl, trap: '🌶️', trapReason: 'chilli', veg: '🫑', food: [['🍔', 13], ['🌭', 12], ['🍗', 12], ['🍕', 11], ['🥩', 14]], busyText: 'IAN\'S LECTURING HER', goText: 'GRAB THE GOOD STUFF. NOT THE CHILLI', mutterWho: i, mutter: ['Canvey Lake, Chloe. Disgrace. I pulled a sofa out once.', 'Lewy eats a pepper a day. Look at him. Well. Don\'t.', 'In my day we had a pint and a fry-up and we were FINE.', 'The council wants to "rewild" the lake. It\'s already wild!'] }));
+    const res = yield* this.play(conveyorGame({ lvl: this.lvl, trap: '\uE03D', trapReason: 'chilli', veg: '\uE03C', food: [['\uE000', 13], ['\uE034', 12], ['\uE035', 12], ['\uE033', 11], ['\uE035', 14]], busyText: 'IAN\'S LECTURING HER', goText: 'GRAB THE GOOD STUFF. NOT THE CHILLI', mutterWho: i, mutter: ['Canvey Lake, Chloe. Disgrace. I pulled a sofa out once.', 'Lewy eats a pepper a day. Look at him. Well. Don\'t.', 'In my day we had a pint and a fry-up and we were FINE.', 'The council wants to "rewild" the lake. It\'s already wild!'] }));
     i.dnPose = null;
     if (!res.win) { yield* this.caughtFilm(res.reason); this.sendHome(i); return; }
     this.shot('char', { c: i, d: 1.2, side: 0.3 }); i.dnPose = 'point'; yield this.line(i, 'See? He ate everything except the peppers. Typical. You\'re not invited Sunday. You are. You\'re not.');
@@ -1236,7 +1236,7 @@ export class DateNight {
   // ============================================================ RESTAURANT EVENTS
   *fireFilm() {
     const c = this.chloe, r = this.ron;
-    this.titleCard('🚨', 'FIRE ALARM!', 'Everyone out! Ronnie\'s "going back for his coat"'); yield 1.6;
+    this.titleCard('\uE09A', 'FIRE ALARM!', 'Everyone out! Ronnie\'s "going back for his coat"'); yield 1.6;
     sfx('alarm', null, 0.8); this.shot('room'); yield this.narrate('The chef\'s flambé has set off the fire alarm. Everybody out!');
     const out = [];
     for (const gp of this.d.dinerGroups || []) for (const d of gp) { if (d.disposed) continue; this.wrapPose(d); d.seated = false; d.state = 'idle'; d.dnPose = R(['facepalm', 'cheer', 'phone']); out.push(d); }
@@ -1245,7 +1245,7 @@ export class DateNight {
     this.chloeAway(); this.shot('walk'); yield 1.8;
     this.chloeHide(); for (const d of out) { d.dnHid = true; if (d.rag.group) d.rag.group.visible = false; if (d.bubble) d.bubble.visible = false; }
     this.shot('crane'); yield this.narrate('The restaurant is empty. Alarms ringing. Every plate abandoned. Ronnie has never been happier.');
-    const res = yield* this.play(raidGame({ total: rr(13, 15), lvl: this.lvl, noGuards: true, msgs: { flush: '📢 "RONNIE?!" She\'s calling you from outside!', dryer: '🚒 The fire brigade are coming in!', f: '📢 SHE\'S CALLING!', d: '🚒 FIREMEN!', h: '🚨 AT THE DOOR!', away: '🚨 EVERYONE\'S OUTSIDE' } }));
+    const res = yield* this.play(raidGame({ total: rr(13, 15), lvl: this.lvl, noGuards: true, msgs: { flush: '\uE01E "RONNIE?!" She\'s calling you from outside!', dryer: '\uE08D The fire brigade are coming in!', f: '\uE01E SHE\'S CALLING!', d: '\uE08D FIREMEN!', h: '\uE09A AT THE DOOR!', away: '\uE09A EVERYONE\'S OUTSIDE' } }));
     for (const d of out) { d.dnHid = false; if (d.rag.group) d.rag.group.visible = true; d.dnPose = null; if (d.seat) { d.state = 'idle'; d.path = null; d.rag.placeAt(d.seat.x, d.seat.z, d.seat.yaw); d.seated = true; } }
     if (this.away) this.travel(null, true);
     this.chloeBack(false); this.shot('wide');
@@ -1257,13 +1257,13 @@ export class DateNight {
   }
   *powerFilm() {
     const c = this.chloe;
-    this.titleCard('💡', 'POWER CUT', 'Pitch black. Grab what you can. Freeze when the lights flicker'); yield 1.6;
+    this.titleCard('\uE09B', 'POWER CUT', 'Pitch black. Grab what you can. Freeze when the lights flicker'); yield 1.6;
     this.shot('wide'); yield this.narrate('BANG. The lights go out. Somebody screams. It\'s Harry.');
     this.ui.dim(true);
     this.shot('overR'); if (c) c.dnPose = 'phoneup'; yield this.chloeSay('Babe? Babe, where are you? I\'m putting my phone torch on. Don\'t move.');
     this.shot('side');
-    const res = yield* this.play(whackGame({ lvl: this.lvl, dark: true, icon: '💡', who: c, parts: [['IN THE DARK', 4.0, false, 0.7], ['FLICKER!', 1.5, true], ['IN THE DARK', 3.5, false, 0.5], ['HER PHONE TORCH!', 1.6, true], ['STILL DARK...', 3.0, false, 0.45]],
-      lines: { 1: 'The lights flicker... Is that you, babe?', 2: 'Dark again. Ugh. Where IS everyone?', 3: '*torch* RONNIE? Is that you? What\'s that noise?', 4: 'Why does it sound like someone\'s eating in here?' }, freezeText: 'THE LIGHTS! FREEZE!', goHow: '👆 Grab the food in the dark', freezeHow: '😳 FREEZE when the lights flicker on', freezeReason: 'flicker', freezeSfx: 'warn', goText: 'GRAB IN THE DARK. NOT THE SALAD', bad: '🥗', badLabel: 'SALAD!', food: ['🍕', '🍔', '🍰', '🍟', '🧀', '🍩'] }));
+    const res = yield* this.play(whackGame({ lvl: this.lvl, dark: true, icon: '\uE09B', who: c, parts: [['IN THE DARK', 4.0, false, 0.7], ['FLICKER!', 1.5, true], ['IN THE DARK', 3.5, false, 0.5], ['HER PHONE TORCH!', 1.6, true], ['STILL DARK...', 3.0, false, 0.45]],
+      lines: { 1: 'The lights flicker... Is that you, babe?', 2: 'Dark again. Ugh. Where IS everyone?', 3: '*torch* RONNIE? Is that you? What\'s that noise?', 4: 'Why does it sound like someone\'s eating in here?' }, freezeText: 'THE LIGHTS! FREEZE!', goHow: '\uE07C Grab the food in the dark', freezeHow: '\uE0A3 FREEZE when the lights flicker on', freezeReason: 'flicker', freezeSfx: 'warn', goText: 'GRAB IN THE DARK. NOT THE SALAD', bad: '\uE00F', badLabel: 'SALAD!', food: ['\uE033', '\uE000', '\uE037', '\uE014', '\uE041', '\uE036'] }));
     this.ui.dim(false); if (c) c.dnPose = null;
     if (!res.win) { yield* this.caughtFilm(res.reason); return; }
     this.shot('overR'); yield this.chloeSay('The lights are back! ...why is every table\'s bread basket empty?');
@@ -1271,7 +1271,7 @@ export class DateNight {
   }
   *noProposeFilm() {
     const c = this.chloe;
-    this.titleCard('💔', 'THE PROPOSAL GOES WRONG', 'She said no. The whole room is staring at table six. Cram'); yield 1.6;
+    this.titleCard('\uE067', 'THE PROPOSAL GOES WRONG', 'She said no. The whole room is staring at table six. Cram'); yield 1.6;
     this.shot('room'); yield this.narrate('A man at table six gets down on one knee. The room holds its breath.');
     if (c) { c.dnPose = 'phoneup'; c.lookOverride = -1.25; } this.shot('push', { c }); yield this.chloeSay('Babe! BABE! He\'s doing it! I\'m filming!');
     this.shot('wide'); sfx('crowd_ooh', null, 0.8); yield this.narrate('"...No." The room gasps. He drops the ring in the tiramisu.');
@@ -1286,7 +1286,7 @@ export class DateNight {
   // the waiter: a wine tasting (three stages of it) and the chef's tasting flight
   *wineFilm() {
     const w = this.waiterChar(), c = this.chloe;
-    this.titleCard('🍷', 'THE WINE TASTING', 'Swirl, sniff, sip. Three stages. Cram through all of them'); yield 1.6;
+    this.titleCard('\uE013', 'THE WINE TASTING', 'Swirl, sniff, sip. Three stages. Cram through all of them'); yield 1.6;
     if (w) { yield* this.fetch(w, 'The wine, madam. Would madam like to taste?'); w.dnPose = 'pour'; }
     this.shot('push', { c }); if (c) c.dnPose = 'chin'; yield this.chloeSay('Ooh, yes. I\'ve watched a VIDEO about this. Nobody talk.');
     this.shot('side');
@@ -1299,13 +1299,13 @@ export class DateNight {
   }
   *chefFilm() {
     const w = this.waiterChar(), c = this.chloe;
-    this.titleCard('👨‍🍳', 'THE CHEF COMES OUT', 'A tasting flight for Chloe. Spoons for everyone. Freeze when he asks you'); yield 1.6;
+    this.titleCard('\uE079', 'THE CHEF COMES OUT', 'A tasting flight for Chloe. Spoons for everyone. Freeze when he asks you'); yield 1.6;
     sfx('plate_down', null, 0.6); if (w) yield* this.fetch(w, w.id === 'ben' ? 'Good evening. Chef Ben. Yes, it\'s me. Yes, the hair\'s real. Tonight: a tasting flight.' : 'Chef\'s off. I\'m Chef now. Tasting flight! Don\'t ask.');
     if (w) w.dnPose = 'talk';
     this.shot('push', { c: w }); if (w) yield this.line(w, 'First, the amuse-bouche. It amuses the mouth. Ronnie, your mouth is not invited.');
     if (c) c.lookOverride = 1.0; this.shot('trio');
-    const res = yield* this.play(whackGame({ lvl: this.lvl, icon: '👨‍🍳', parts: [['THE AMUSE-BOUCHE', 4.0], ['THE FOAM', 4.0, false, 0.6], ['"AND SIR?"', 1.8, true], ['THE FINALE', 3.5, false, 0.45]], food: ['🥄', '🍤', '🧆', '🍡', '🥟', '🦪'], bad: '🌿', badLabel: 'GARNISH!', badReason: 'garnish', gold: '🥩',
-      lines: { 1: 'Next: a foam of leek. Inhale it, Chloe. Don\'t eat it. INHALE.', 2: 'And sir? What did SIR think of the foam?', 3: 'And the finale: a single pea. Twelve pounds.' }, freezeText: 'THE CHEF\'S LOOKING AT YOU!', goHow: '🥄 Grab the spoons. Not the garnish', freezeHow: '😳 FREEZE when the chef asks you', goText: 'GRAB THE SPOONS. NOT THE GARNISH' }));
+    const res = yield* this.play(whackGame({ lvl: this.lvl, icon: '\uE079', parts: [['THE AMUSE-BOUCHE', 4.0], ['THE FOAM', 4.0, false, 0.6], ['"AND SIR?"', 1.8, true], ['THE FINALE', 3.5, false, 0.45]], food: ['\uE001', '\uE035', '\uE035', '\uE035', '\uE035', '\uE035'], bad: '\uE089', badLabel: 'GARNISH!', badReason: 'garnish', gold: '\uE035',
+      lines: { 1: 'Next: a foam of leek. Inhale it, Chloe. Don\'t eat it. INHALE.', 2: 'And sir? What did SIR think of the foam?', 3: 'And the finale: a single pea. Twelve pounds.' }, freezeText: 'THE CHEF\'S LOOKING AT YOU!', goHow: '\uE001 Grab the spoons. Not the garnish', freezeHow: '\uE0A3 FREEZE when the chef asks you', goText: 'GRAB THE SPOONS. NOT THE GARNISH' }));
     if (w) w.dnPose = null; if (c) c.lookOverride = null;
     if (!res.win) { yield* this.caughtFilm(res.reason); if (w) this.sendHome(w); return; }
     this.shot('char', { c: w, d: 1.2, side: 0.3 }); if (w) { w.dnPose = 'bow'; yield this.line(w, 'Thank you. Thank you. I\'ll be in the kitchen, crying, because there\'s nothing left.'); }
@@ -1323,7 +1323,7 @@ export class DateNight {
     sfx('record_scratch', null, 0.9); P.shake && P.shake(0.6);
     if (c && c.dnHidden) this.chloeBack(true);
     if (c) { c.dnPose = 'point'; c.lookOverride = null; }
-    this.titleS = 'BUSTED!'; this.ui.slate(`🎬 BUSTED · ${this.catches} / 3`);
+    this.titleS = 'BUSTED!'; this.ui.slate(`\uE071 BUSTED · ${this.catches} / 3`);
     this.shot('dutch'); this.stamp('BUSTED!', '#ff3a3a', 2);
     g.words.show('BUSTED!', this.chloeHead().add({ x: 0, y: 0.4, z: 0 }), CHLOE_COL, 0.2, 1.4);
     yield 1.2;
@@ -1341,7 +1341,7 @@ export class DateNight {
     else { if (c) c.dnPose = 'point'; yield this.chloeSay(R(['That is the WORST excuse I have ever heard. And I\'ve met Harry.', 'Are you serious? ARE YOU SERIOUS?'])); }
     if (this.catches >= 3) {
       if (c) c.dnPose = 'cross';
-      this.shot('wide'); sfx('sadviolin', null, 0.9); this.stamp('💔 3 / 3', '#ff3a3a', 3.5);
+      this.shot('wide'); sfx('sadviolin', null, 0.9); this.stamp('\uE067 3 / 3', '#ff3a3a', 3.5);
       yield this.chloeSay('That\'s it. I\'ve ordered you a salad. And I\'m telling Chester.');
       yield 1.2;
       this.cam = null; this.d.end(); return;

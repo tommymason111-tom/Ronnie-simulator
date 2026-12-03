@@ -69,7 +69,7 @@ export default async function () {
           await p.evaluate(() => { const B = RS.director.boss; B.overEl.className = ''; });
         }
         if (mode === 'date') {
-          await p.evaluate(() => { const D = RS.director.date; D.ui.title('🎬', 'THE LOOK', 'Eat while she isn\'t looking'); D.titleT = 1e9; });
+          await p.evaluate(() => { const D = RS.director.date; D.ui.title('\uE071', 'THE LOOK', 'Eat while she isn\'t looking'); D.titleT = 1e9; });
           await sleep(700); await look(p, 'date film card', { root: '#dn .dn-title', buttons: false });
           await p.evaluate(() => { const D = RS.director.date; D.ui.title(null); D.ui.ready(['Eat when she looks away', 'Stop when she turns round']); });
           await sleep(700); await look(p, 'date get ready', { root: '#dn .dn-ready', box: '#dn .dn-ready', buttons: false });
@@ -141,7 +141,7 @@ export default async function () {
           H.endsAt = performance.now() / 1000 + 999; H.panel.show(H.summaryScreen({ r: 1, of: 4, win: 'seekers', why: 'EVERY HIDER WAS FOUND', tot, rp, alive: [] }), { canClose: true }); }); await sleep(1500);
         await look(p, 'prophunt round', { box: '#imp-panel canvas', canvas: '#imp-panel canvas', buttons: false });
         await p.evaluate(() => { const H = RS.director.prophunt; H.panel.close(true); const ids = [...H.players.keys()], tot = {}; ids.forEach((id, i) => { tot[id] = 60 - i * 15; });
-          H.gameOver({ tot, aw: [['🎯', 'SHARPSHOOTER', ids[0], '6 HITS'], ['🙈', 'MASTER OF DISGUISE', ids[1], 'NEVER FOUND']] }); }); await sleep(2500);
+          H.gameOver({ tot, aw: [['\uE06A', 'SHARPSHOOTER', ids[0], '6 HITS'], ['\uE0A3', 'MASTER OF DISGUISE', ids[1], 'NEVER FOUND']] }); }); await sleep(2500);
         await look(p, 'prophunt end', { box: '#imp-panel canvas', canvas: '#imp-panel canvas', buttons: false });
         errs(p, 'room');
       } catch (e) { C.ok(false, `room: ${e.message.slice(0, 300)}`); }

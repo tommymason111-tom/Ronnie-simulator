@@ -13,10 +13,10 @@ import { juice } from './juice.js';
 // what the narrator says for one (tools/narrator_lines.mjs makes the same text)
 export const narratorPower = (P) => P.name.charAt(0) + P.name.slice(1).toLowerCase() + '! ' + P.line.charAt(0) + P.line.slice(1).toLowerCase();
 export const POWERUPS = {
-  hoover: { name: 'HOOVER MODE', icon: '🌀', col: 0x00e5ff, css: '#00e5ff', dur: 7, line: 'SUCK IT ALL UP!' },
-  double: { name: 'DOUBLE CHONK', icon: '×2', col: 0xffd400, css: '#ffd400', dur: 15, line: 'EVERYTHING COUNTS DOUBLE!' },
-  rain:   { name: 'FOOD RAIN', icon: '🍔', col: 0xff6d00, css: '#ff8a1e', dur: 0, line: 'IT\'S RAINING BURGERS!' },
-  speed:  { name: 'SUPER SPEED', icon: '⚡', col: 0x76ff03, css: '#9cff4a', dur: 12, line: 'ZOOM!' },
+  hoover: { name: 'HOOVER MODE', icon: '\uE088', col: 0x00e5ff, css: '#00e5ff', dur: 7, line: 'SUCK IT ALL UP!' },
+  double: { name: 'DOUBLE CHONK', icon: '×2', col: 0xffd400, css: '#f0b440', dur: 15, line: 'EVERYTHING COUNTS DOUBLE!' },
+  rain:   { name: 'FOOD RAIN', icon: '\uE000', col: 0xff6d00, css: '#ff8a1e', dur: 0, line: 'IT\'S RAINING BURGERS!' },
+  speed:  { name: 'SUPER SPEED', icon: '\uE063', col: 0x76ff03, css: '#9cff4a', dur: 12, line: 'ZOOM!' },
 };
 const KINDS = Object.keys(POWERUPS);
 const RAIN_FOOD = ['burger', 'pizza', 'doughnut', 'hotdog', 'fries', 'kebab', 'chicken', 'taco', 'nuggets', 'pasty', 'burrito', 'waffle', 'cookie', 'choc'];
@@ -87,7 +87,7 @@ export class PowerUps {
   reelEl() {
     if (this.rEl) return this.rEl;
     const e = this.rEl = document.createElement('div'); e.id = 'pu-reel'; e.hidden = true;
-    Object.assign(e.style, { position: 'fixed', top: '96px', left: '50%', transform: 'translateX(-50%)', zIndex: 41, display: 'flex', alignItems: 'center', gap: '8px', padding: '6px 14px 6px 8px', background: 'rgba(0,0,0,.78)', border: '3px solid #ffd400', borderRadius: '16px', color: '#fff', fontFamily: 'Arial, sans-serif', fontWeight: 900, fontSize: '14px', pointerEvents: 'auto', touchAction: 'none', boxShadow: '0 0 18px rgba(255,212,0,.6)' });
+    Object.assign(e.style, { position: 'fixed', top: '96px', left: '50%', transform: 'translateX(-50%)', zIndex: 41, display: 'flex', alignItems: 'center', gap: '8px', padding: '6px 14px 6px 8px', background: 'rgba(0,0,0,.78)', border: '3px solid #f0b440', borderRadius: '16px', color: '#fff', fontFamily: 'Arial, sans-serif', fontWeight: 900, fontSize: '14px', pointerEvents: 'auto', touchAction: 'none', boxShadow: '0 0 18px rgba(240,180,64,.6)' });
     e.innerHTML = '<b style="display:inline-block;width:44px;height:44px;line-height:44px;text-align:center;font-size:30px;background:#222;border-radius:10px;overflow:hidden"></b><span></span>';
     e.addEventListener('pointerdown', (ev) => { ev.preventDefault(); ev.stopPropagation(); this.reelStop(); });
     document.body.appendChild(e); return e;

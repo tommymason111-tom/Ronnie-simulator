@@ -83,10 +83,10 @@ function speak(text, key) {
 function makeCaption() {
   const st = document.createElement('style'); st.textContent = `
   #ron-cap { position: fixed; left: 50%; top: 70%; transform: translateX(-50%); z-index: 58; pointer-events: none; max-width: min(84vw, 520px); box-sizing: border-box;
-    padding: 7px 14px 8px; border-radius: 12px; background: rgba(8,10,18,0.78); border: 2px solid rgba(255,212,0,0.85); box-shadow: 0 4px 14px rgba(0,0,0,0.35);
-    color: #fff; font: 800 15px/1.25 system-ui, -apple-system, 'Segoe UI', sans-serif; text-align: center; opacity: 0; transition: opacity 0.18s; visibility: hidden; }
+    padding: 7px 14px 8px; border-radius: 12px; background: linear-gradient(180deg, rgba(26,40,112,0.9), rgba(6,10,34,0.9)); border: 2px solid rgba(240,180,64,0.9); box-shadow: 0 4px 14px rgba(0,0,0,0.35);
+    color: #f6e7c8; font: 800 15px/1.25 system-ui, -apple-system, 'Segoe UI', sans-serif; text-align: center; opacity: 0; transition: opacity 0.18s; visibility: hidden; }
   #ron-cap.on { opacity: 1; visibility: visible; }
-  #ron-cap b { color: #ffd400; font-weight: 900; letter-spacing: 0.5px; margin-right: 6px; }
+  #ron-cap b { color: #f0b440; font-weight: 900; letter-spacing: 0.5px; margin-right: 6px; }
   body.paused #ron-cap, body.gameover #ron-cap { display: none; }`;
   document.head.appendChild(st);
   const el = document.createElement('div'); el.id = 'ron-cap'; el.setAttribute('aria-live', 'polite'); document.body.appendChild(el);

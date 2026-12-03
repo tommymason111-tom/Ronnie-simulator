@@ -77,7 +77,7 @@ export default async function () {
         await sleep(1500);
         const q = await p.evaluate(() => { const x = RS.hudExtras(), hud = document.getElementById('eo-hud'); return { box: x && x.box, wrist: !!(RS.player.wrist && RS.player.wrist.visible), dom: !!(hud && hud.checkVisibility()) }; });
         console.log('  quest: ' + JSON.stringify(q));
-        C.ok(q.box && +q.box.big <= 60 && +q.box.big > 0 && /SECONDS/.test(q.box.unit) && q.box.chips.some(c => /🍔/.test(c.t)) && q.box.chips.some(c => /kcal/.test(c.t)), `quest: the wrist box hasn't the clock, food and calories: ${JSON.stringify(q.box)}`);
+        C.ok(q.box && +q.box.big <= 60 && +q.box.big > 0 && /SECONDS/.test(q.box.unit) && q.box.chips.some(c => /\uE000/.test(c.t)) && q.box.chips.some(c => /kcal/.test(c.t)), `quest: the wrist box hasn't the clock, food and calories: ${JSON.stringify(q.box)}`);
         C.ok(q.wrist && !q.dom, `quest: wrist ${q.wrist}, the phone's HUD showing ${q.dom}`);
         C.ok(!p.errors.length, 'quest page errors: ' + [...new Set(p.errors)].slice(0, 3).join(' | '));
       } finally { await p.context().close(); } }

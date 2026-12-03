@@ -463,7 +463,7 @@ export function buildRestaurant(k, scene, { chairsAt = [], tables = [] } = {}) {
   };
   leaf(me[1], KDOOR[0] + 0.02, 1, 0.48, 0xd8d2c4); leaf(me[1], KDOOR[1] - 0.02, -1, 0.48, 0xd8d2c4);
   { const [x, z] = me[1].at((KDOOR[0] + KDOOR[1]) / 2, T + 0.01), ry = Math.atan2(me[1].nx, me[1].nz); k.label('KITCHEN — STAFF ONLY', 0.8, 0.18, [x, 2.42, z], [0, ry, 0], { bg: '#2e1408', fg: '#d4af37', border: '#d4af37', size: 50 }); }
-  for (const [g, nm, glyph] of [[GENTSDOOR, 'GENTLEMEN', '♂'], [LADIESDOOR, 'LADIES', '♀']]) {
+  for (const [g, nm, glyph] of [[GENTSDOOR, 'GENTLEMEN', ''], [LADIESDOOR, 'LADIES', '']]) {
     leaf(he[2], g[0] + 0.02, 1, 0.86, 0x5a2e18, false, -1);
     const [x, z] = he[2].at((g[0] + g[1]) / 2, T + 0.01), ry = Math.atan2(he[2].nx, he[2].nz);
     k.label(glyph + ' ' + nm, 0.7, 0.16, [x, 2.38, z], [0, ry, 0], { bg: '#c9a24a', fg: '#2e1408', border: '#8a6a2a', size: 50 });

@@ -58,7 +58,7 @@ export class TVs {
   }
 
   // ------------------------------------------------------------------ playing
-  guard() { if (this.isGuest) { this.ui.say('🔒 Only the host can change the TV'); this.hint('Only the host can change the TV'); return false; } return true; }
+  guard() { if (this.isGuest) { this.ui.say('\uE05D Only the host can change the TV'); this.hint('Only the host can change the TV'); return false; } return true; }
   async choose(key) {
     if (!this.guard()) return; initAudio();
     const tv = this.sel >= 0 ? this.sel : this.state.tv; if (tv < 0) { this.ui.say('Tap a TV first'); return; }
@@ -110,7 +110,7 @@ export class TVs {
     let n = 0;
     for (const f of files) { const key = keyOf(f.name, f.size), meta = { key, title: nameOf(f.name), size: f.size };
       try { await put(key, f, meta); this.have.set(key, meta); n++; } catch (e) { this.ui.say('Couldn\'t save ' + f.name + ' (not enough space?)'); } }
-    if (n) this.ui.say(`✅ Added ${n} video${n > 1 ? 's' : ''}`); this.render();
+    if (n) this.ui.say(`\uE04A Added ${n} video${n > 1 ? 's' : ''}`); this.render();
   }
 
   // ------------------------------------------------------------------ multiplayer
@@ -159,12 +159,12 @@ export class TVs {
   render() {
     const $ = (id) => document.getElementById(id), list = $('tv-list'); if (!list) return;
     const st = this.state, guest = this.isGuest, inc = st.key && this.incoming.get(st.key), cur = st.key ? this.have.get(st.key) : null;
-    $('tv-now').textContent = st.key ? `${st.playing ? '▶ Showing' : '⏸ Paused'}: ${(cur && cur.title) || '…'}` + (inc ? ` (getting it from the host… ${Math.round(100 * inc.got / Math.max(1, inc.n))}%)` : '') : (guest ? 'The host hasn\'t put anything on' : 'Pick a video for this TV');
-    $('tv-play').textContent = st.playing ? '⏸ PAUSE' : '▶ PLAY'; $('tv-voldn').textContent = `🔉 QUIETER · ${Math.round(st.vol * 100)}%`; $('tv-volup').textContent = `🔊 LOUDER · ${Math.round(st.vol * 100)}%`;
+    $('tv-now').textContent = st.key ? `${st.playing ? '\uE004 Showing' : '\uE04E Paused'}: ${(cur && cur.title) || '…'}` + (inc ? ` (getting it from the host… ${Math.round(100 * inc.got / Math.max(1, inc.n))}%)` : '') : (guest ? 'The host hasn\'t put anything on' : 'Pick a video for this TV');
+    $('tv-play').textContent = st.playing ? '\uE04E PAUSE' : '\uE004 PLAY'; $('tv-voldn').textContent = `\uE008 QUIETER · ${Math.round(st.vol * 100)}%`; $('tv-volup').textContent = `\uE008 LOUDER · ${Math.round(st.vol * 100)}%`;
     for (const id of ['tv-play', 'tv-stop', 'tv-voldn', 'tv-volup', 'tv-add']) $(id).classList.toggle('lock', guest);
     $('tv-hostnote').style.display = guest ? '' : 'none';
     const vids = [...this.have.values()];
-    list.innerHTML = vids.length ? vids.map((v, i) => `<button class="song${st.key === v.key ? ' cur' : ''} pg" data-key="${v.key}" style="--c:${['#e53935', '#1e88e5', '#43a047', '#fdd835', '#8e24aa', '#ff7043'][i % 6]}"><span class="art">📺</span>${st.key === v.key && st.playing ? '▶ ' : ''}${String(v.title).replace(/[<>&"]/g, '')}<small>${(v.size / 1048576).toFixed(0)} MB</small></button>`).join('')
-      : `<p class="where">No videos yet. ${guest ? '' : 'Tap ➕ ADD VIDEOS and pick some from this device (on a Quest, do it in the normal browser before you go into VR).'}</p>`;
+    list.innerHTML = vids.length ? vids.map((v, i) => `<button class="song${st.key === v.key ? ' cur' : ''} pg" data-key="${v.key}" style="--c:${['#e53935', '#1e88e5', '#43a047', '#fdd835', '#8e24aa', '#ff7043'][i % 6]}"><span class="art">\uE073</span>${st.key === v.key && st.playing ? '\uE004 ' : ''}${String(v.title).replace(/[<>&"]/g, '')}<small>${(v.size / 1048576).toFixed(0)} MB</small></button>`).join('')
+      : `<p class="where">No videos yet. ${guest ? '' : 'Tap \uE04D ADD VIDEOS and pick some from this device (on a Quest, do it in the normal browser before you go into VR).'}</p>`;
   }
 }

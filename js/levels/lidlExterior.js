@@ -98,7 +98,7 @@ export function buildLidlExterior(k, scene, { x0, logo }) {
     const dx0 = XR - 9.5;
     for (let i = 0; i < 3; i++) { const x = dx0 + i * 3.7;
       for (const [a, b] of [[x, x + 2.5]]) { line(a, R1, a, R1 + BL, YEL, 0.12); line(b, R1, b, R1 + BL, YEL, 0.12); line(a, R1 + BL, b, R1 + BL, YEL, 0.12); }
-      k.label('♿', 1.3, 1.3, [x + 1.25, 0.012, R1 + BL * 0.55], [-Math.PI / 2, 0, 0], { bg: 'rgba(0,0,0,0)', fg: '#f4c20d', border: null, size: 300 });
+      k.label('', 1.3, 1.3, [x + 1.25, 0.012, R1 + BL * 0.55], [-Math.PI / 2, 0, 0], { bg: 'rgba(0,0,0,0)', fg: '#f4c20d', border: null, size: 300 });
       const m = new THREE.Mesh(new THREE.PlaneGeometry(1.2, BL), hm); m.rotation.x = -Math.PI / 2; m.position.set(x + 3.1, 0.008, R1 + BL / 2); scene.add(m); }
     // the walkway across to the doors, hatched too
     const m = new THREE.Mesh(new THREE.PlaneGeometry(1.2, 6.2), hm); m.rotation.x = -Math.PI / 2; m.rotation.z = Math.PI / 2; m.position.set(XR + 4.5, 0.008, R1 + BL + 2.0); scene.add(m);

@@ -429,7 +429,7 @@ function tommyPosterTex() {
     g.fillStyle = '#7a4f2a'; g.beginPath(); g.ellipse(w / 2 - 28, 108, 34, 22, 0.4, 0, 7); g.ellipse(w / 2 + 28, 108, 34, 22, -0.4, 0, 7); g.fill();
     g.fillStyle = '#8b5e34'; g.beginPath(); g.ellipse(w / 2, 185, 42, 22, 0, 0, Math.PI); g.fill();
     g.fillStyle = '#fff'; g.fillRect(w / 2 - 18, 172, 36, 8);
-    g.fillStyle = '#fff'; g.font = `900 34px ${FONT}`; g.textAlign = 'center'; g.fillText('✦', w / 2 + 30, 172);
+    g.fillStyle = '#fff'; g.font = `900 34px ${FONT}`; g.textAlign = 'center'; g.fillText('\uE061', w / 2 + 30, 172);
     fitText(g, 'BE MORE TOMMY', 10, 420, w - 20, 80, 56, { color: '#ffd84d' });
     fitText(g, 'older. better. one day.', 10, 10, w - 20, 50, 30, { color: '#ffffff' });
   });
@@ -486,7 +486,7 @@ function clockTex() {
   return canvasTex(256, 256, (g, w, h) => {
     g.fillStyle = '#ffffff'; g.beginPath(); g.arc(w / 2, h / 2, 124, 0, 7); g.fill();
     g.strokeStyle = '#c0392b'; g.lineWidth = 10; g.stroke();
-    const foods = ['🍔', '🍕', '🍩', '🌭', '🍟', '🍗', '🌮', '🍰', '🍪', '🥤', '🍫', '🧁'];
+    const foods = ['\uE000', '\uE033', '\uE036', '\uE034', '\uE014', '\uE035', '\uE03E', '\uE037', '\uE038', '\uE03F', '\uE044', '\uE037'];
     g.textAlign = 'center'; g.textBaseline = 'middle'; g.font = '28px sans-serif';
     foods.forEach((f, i) => { const a = (i + 1) / 12 * Math.PI * 2 - Math.PI / 2; g.fillText(f, w / 2 + Math.cos(a) * 92, h / 2 + Math.sin(a) * 92); });
     g.fillStyle = '#555'; g.fillRect(w / 2 - 3, h / 2 - 70, 6, 70);   // fork

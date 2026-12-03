@@ -22,12 +22,12 @@ const nearestFood = () => { const P = RS().player; let best = null, bd = 1e9;
 
 // one step: say [phone, computer, headset], done(c) when it's been done; when(c): only now (Prop Hunt's roles, S&D's side)
 const S = {
-  move: { say: ['🕹️ Joystick to walk', '⌨️ W A S D to walk', '🕹️ Left stick to walk'],
+  move: { say: ['\uE074 Joystick to walk', '\uE075 W A S D to walk', '\uE074 Left stick to walk'],
     done: (c) => { const h = RS().player.head, d = h.distanceTo(c.p0); c.p0.copy(h); if (d < 0.6) c.walked = (c.walked || 0) + d; return c.walked > 2.5; } },      // (walked, step by step: a jump to the spawn spot doesn't count)
-  grab: { say: ['👆 Tap food to grab it', '👆 Click food to grab it', '✊ Grip to grab some food'], done: () => !!held(), at: nearestFood },
-  eat: { say: ['😋 Tap EAT for a bite', '😋 Press E to eat', '😋 Bring it to your mouth'], done: (c) => got(c, 'bites') },
-  throw: { say: ['🎯 Tap THROW to chuck it', '🎯 Space to throw it', '🎯 Swing and let go to throw'], done: (c) => got(c, 'throws') },
-  dodge: { say: ['💥 Attack coming: dodge it!', '💥 Attack coming: dodge it!', '💥 Attack coming: dodge it!'], dodge: true,
+  grab: { say: ['\uE07C Tap food to grab it', '\uE07C Click food to grab it', '\uE07D Grip to grab some food'], done: () => !!held(), at: nearestFood },
+  eat: { say: ['\uE0A1 Tap EAT for a bite', '\uE0A1 Press E to eat', '\uE0A1 Bring it to your mouth'], done: (c) => got(c, 'bites') },
+  throw: { say: ['\uE06A Tap THROW to chuck it', '\uE06A Space to throw it', '\uE06A Swing and let go to throw'], done: (c) => got(c, 'throws') },
+  dodge: { say: ['\uE064 Attack coming: dodge it!', '\uE064 Attack coming: dodge it!', '\uE064 Attack coming: dodge it!'], dodge: true,
     done: (c) => { const d = RS().director; if (d.attackInProgress && d.attackInProgress()) c.inAtk = true; else if (c.inAtk) return true; return d.lastHit !== c.hit0 || got(c, 'ouch'); } },
 };
 const mode = (m) => /^runpub/.test(m) ? 'runpub' : /^chonkoff/.test(m) ? 'chonkoff' : /^imposter/.test(m) ? 'imposter' : /^roam/.test(m) ? 'roam' : m;
@@ -43,36 +43,36 @@ export const STEPS = {
   roam: [S.move, S.grab, S.eat, S.throw],
   chonkoff: [S.move, S.grab, S.eat],
   sweep: [S.move,
-    { say: ['🟢 Tap anything glowing green', '🟢 Click anything glowing green', '🟢 Grab anything glowing green'], done: () => RS().director.sweep && RS().director.sweep.items > 0, at: nearestFood },
-    { say: ['🛒 Five things in the trolley', '🛒 Five things in the trolley', '🛒 Five things in the trolley'], done: () => RS().director.sweep && RS().director.sweep.items >= 5, at: nearestFood }],
+    { say: ['\uE057 Tap anything glowing green', '\uE057 Click anything glowing green', '\uE057 Grab anything glowing green'], done: () => RS().director.sweep && RS().director.sweep.items > 0, at: nearestFood },
+    { say: ['\uE00C Five things in the trolley', '\uE00C Five things in the trolley', '\uE00C Five things in the trolley'], done: () => RS().director.sweep && RS().director.sweep.items >= 5, at: nearestFood }],
   bbq: [S.grab, S.eat,
-    { say: ['🎯 Throw food at Ian', '🎯 Throw food at Ian', '🎯 Throw food at Ian'], done: (c) => { const b = RS().director.bbqm; return (b && b.hits > 0) || got(c, 'ko'); },
+    { say: ['\uE06A Throw food at Ian', '\uE06A Throw food at Ian', '\uE06A Throw food at Ian'], done: (c) => { const b = RS().director.bbqm; return (b && b.hits > 0) || got(c, 'ko'); },
       at: () => { const b = RS().director.bbqm, i = b && b.ian; if (!i) return null; const h = i.headPos(new THREE.Vector3()); return V(h.x, h.z); } }],
   boss: [S.grab,
-    { say: ['🎯 Tap the boss to throw', '🎯 Click the boss to throw', '🎯 Throw it at the boss'], done: () => { const b = RS().director.boss; return !!(b && b.stats.hits > 0); } },
-    { say: ['😋 Tap EAT to power up', '😋 Press E to power up', '😋 Eat to power up'], done: (c) => { const b = RS().director.boss; return !!(b && b.stats.ate > 0) || got(c, 'bites'); } }],
+    { say: ['\uE06A Tap the boss to throw', '\uE06A Click the boss to throw', '\uE06A Throw it at the boss'], done: () => { const b = RS().director.boss; return !!(b && b.stats.hits > 0); } },
+    { say: ['\uE0A1 Tap EAT to power up', '\uE0A1 Press E to power up', '\uE0A1 Eat to power up'], done: (c) => { const b = RS().director.boss; return !!(b && b.stats.ate > 0) || got(c, 'bites'); } }],
   date: [
-    { say: ['👀 Drag to look round', '👀 Drag the mouse to look round', '👀 Turn your head to look round'], done: (c) => RS().player.fwd.angleTo(c.f0) > 0.5 },
-    { say: ['🤫 Eat while Chloe looks away', '🤫 Eat while Chloe looks away', '🤫 Eat while Chloe looks away'], done: () => { const d = RS().director.date; return !!(d && d.sneaks > 0); } },
-    { say: ['🎬 Play a film\'s game', '🎬 Play a film\'s game', '🎬 Play a film\'s game'], done: () => { const d = RS().director.date; return !!(d && (d.films > 0 || d.wins > 0)); } }],
+    { say: ['\uE07E Drag to look round', '\uE07E Drag the mouse to look round', '\uE07E Turn your head to look round'], done: (c) => RS().player.fwd.angleTo(c.f0) > 0.5 },
+    { say: ['\uE0AD Eat while Chloe looks away', '\uE0AD Eat while Chloe looks away', '\uE0AD Eat while Chloe looks away'], done: () => { const d = RS().director.date; return !!(d && d.sneaks > 0); } },
+    { say: ['\uE071 Play a film\'s game', '\uE071 Play a film\'s game', '\uE071 Play a film\'s game'], done: () => { const d = RS().director.date; return !!(d && (d.films > 0 || d.wins > 0)); } }],
   runpub: [
-    { say: ['🍺 Go to a punter at the bar', '🍺 Go to a punter at the bar', '🍺 Go to a punter at the bar'], done: () => { const n = nearPunter(); return !!(n && n.d < 3); }, at: () => { const n = nearPunter(); return n && n.at; } },
-    { say: ['🍺 Pour their drink', '🍺 Pour their drink', '🍺 Pour their drink'], done: () => { const h = held(); return !!(h && h.def.drink); } },
-    { say: ['🤝 Look at them to serve it', '🤝 Look at them to serve it', '🤝 Hold it out to them'], done: () => (pub() && pub().served > 0), at: () => { const n = nearPunter(); return n && n.at; } }],
+    { say: ['\uE017 Go to a punter at the bar', '\uE017 Go to a punter at the bar', '\uE017 Go to a punter at the bar'], done: () => { const n = nearPunter(); return !!(n && n.d < 3); }, at: () => { const n = nearPunter(); return n && n.at; } },
+    { say: ['\uE017 Pour their drink', '\uE017 Pour their drink', '\uE017 Pour their drink'], done: () => { const h = held(); return !!(h && h.def.drink); } },
+    { say: ['\uE07B Look at them to serve it', '\uE07B Look at them to serve it', '\uE07B Hold it out to them'], done: () => (pub() && pub().served > 0), at: () => { const n = nearPunter(); return n && n.at; } }],
   imposter: [
-    { say: ['❗ Do a job: tap USE', '❗ Do a job: press E', '❗ Do a job: press A'], done: () => { const m = impMe(); return !!(m && m.done.size > 0); },
+    { say: ['\uE05A Do a job: tap USE', '\uE05A Do a job: press E', '\uE05A Do a job: press A'], done: () => { const m = impMe(); return !!(m && m.done.size > 0); },
       at: () => { const m = impMe(); const id = m && (m.tasks || []).find(t => !m.done.has(t)), t = id && TASKS.find(k => k.id === id); return t ? V(t.at[0], t.at[1]) : null; } },
-    { say: ['🔔 REPORT a body or ring the bell', '🔔 REPORT a body or ring the bell', '🔔 REPORT a body or ring the bell'], done: () => !!(imp() && imp().meeting) },
-    { say: ['🗳️ Tap a face, then VOTE', '🗳️ Click a face, then VOTE', '🗳️ Point at a face, then VOTE'], when: () => !!(imp() && imp().meeting),
+    { say: ['\uE01B REPORT a body or ring the bell', '\uE01B REPORT a body or ring the bell', '\uE01B REPORT a body or ring the bell'], done: () => !!(imp() && imp().meeting) },
+    { say: ['\uE076 Tap a face, then VOTE', '\uE076 Click a face, then VOTE', '\uE076 Point at a face, then VOTE'], when: () => !!(imp() && imp().meeting),
       done: () => { const i = imp(), M = i && i.meeting; return !!(M && (M.myVote != null || M.voted.has(i.me))); } }],
   prophunt: [
-    { say: ['🎰 Hide: turn into something', '🎰 Hide: turn into something', '🎰 Hide: turn into something'], when: () => { const m = phMe(); return !!(m && m.role === 'hider'); }, done: () => { const m = phMe(); return !!(m && m.kind); } },
-    { say: ['🔄 Tap SWAP for something else', '🔄 Press Q to swap', '🔄 Press A to swap'], when: () => { const m = phMe(); return !!(m && m.role === 'hider' && m.kind); }, done: () => (ph().swapsLeft ?? 2) < 2 },
-    { say: ['🔫 Tap things to shoot', '🔫 Click to shoot', '🔫 Pull the trigger to shoot'], when: () => { const m = phMe(); return !!(m && m.role === 'seeker' && ph().phase === 'seek'); }, done: (c) => (ph().chkCD || 0) !== c.ph0 }],
+    { say: ['\uE095 Hide: turn into something', '\uE095 Hide: turn into something', '\uE095 Hide: turn into something'], when: () => { const m = phMe(); return !!(m && m.role === 'hider'); }, done: () => { const m = phMe(); return !!(m && m.kind); } },
+    { say: ['\uE006 Tap SWAP for something else', '\uE006 Press Q to swap', '\uE006 Press A to swap'], when: () => { const m = phMe(); return !!(m && m.role === 'hider' && m.kind); }, done: () => (ph().swapsLeft ?? 2) < 2 },
+    { say: ['\uE06B Tap things to shoot', '\uE06B Click to shoot', '\uE06B Pull the trigger to shoot'], when: () => { const m = phMe(); return !!(m && m.role === 'seeker' && ph().phase === 'seek'); }, done: (c) => (ph().chkCD || 0) !== c.ph0 }],
   snd: [
-    { say: ['🛒 Pick a gun in the SHOP', '🛒 Pick a gun: press B', '🛒 Pick a gun: press Y'], done: (c) => got(c, 'sdBuys') },
-    { say: ['🔫 Hold FIRE to shoot', '🔫 Click to shoot', '🔫 Pull the trigger to shoot'], done: (c) => got(c, 'sdShots') },
-    { say: () => sd() && sd().myTeam() !== sd().att ? ['🔧 Defuse it: hold DEFUSE', '🔧 Defuse it: hold E', '🔧 Defuse it: hold B'] : ['💣 Plant at A or B: hold PLANT', '💣 Plant at A or B: hold E', '💣 Plant at A or B: hold B'],
+    { say: ['\uE00C Pick a gun in the SHOP', '\uE00C Pick a gun: press B', '\uE00C Pick a gun: press Y'], done: (c) => got(c, 'sdBuys') },
+    { say: ['\uE06B Hold FIRE to shoot', '\uE06B Click to shoot', '\uE06B Pull the trigger to shoot'], done: (c) => got(c, 'sdShots') },
+    { say: () => sd() && sd().myTeam() !== sd().att ? ['\uE01A Defuse it: hold DEFUSE', '\uE01A Defuse it: hold E', '\uE01A Defuse it: hold B'] : ['\uE026 Plant at A or B: hold PLANT', '\uE026 Plant at A or B: hold E', '\uE026 Plant at A or B: hold B'],
       done: (c) => got(c, 'sdPlants') || got(c, 'sdDefuses'),
       at: () => { const s = sd(), P = RS().player; if (!s) return null; const b = s.bomb; if (s.myTeam() !== s.att) return b && b.st === 'planted' && b.p ? V(b.p[0], b.p[1]) : null;
         const [a, c] = [s.M.A, s.M.B]; return Math.hypot(a[0] - P.head.x, a[1] - P.head.z) < Math.hypot(c[0] - P.head.x, c[1] - P.head.z) ? V(a[0], a[1]) : V(c[0], c[1]); } }],
@@ -86,10 +86,10 @@ export function resetTutorials() { try { for (const k of Object.keys(localStorag
 // ---- the bits on screen
 let el = null, vr = null, marker = null;
 const css = `#tut{position:fixed;left:50%;bottom:150px;transform:translateX(-50%);z-index:40;display:none;align-items:center;gap:8px;width:min(370px,calc(100vw - 20px));box-sizing:border-box;padding:7px 8px 7px 12px;border-radius:16px;
-background:rgba(14,18,60,.9);border:2px solid #ffd400;color:#fff;font:900 14px Arial,sans-serif;box-shadow:0 4px 0 rgba(0,0,0,.35);pointer-events:none}
-#tut.on{display:flex} #tut .tut-n{font-style:normal;color:#ffd400;font-size:12px;flex:none} #tut .tut-t{flex:1;min-width:0;line-height:1.15}
+background:rgba(14,18,60,.9);border:2px solid #f0b440;color:#fff;font:900 14px Arial,sans-serif;box-shadow:0 4px 0 rgba(0,0,0,.35);pointer-events:none}
+#tut.on{display:flex} #tut .tut-n{font-style:normal;color:#f0b440;font-size:12px;flex:none} #tut .tut-t{flex:1;min-width:0;line-height:1.15}
 #tut button{pointer-events:auto;flex:none;font:900 11px Arial,sans-serif;color:#111;background:#fff;border:0;border-radius:10px;padding:7px 8px;cursor:pointer}
-#tut.tick{border-color:#39ff14} #tut.tick .tut-t{color:#39ff14} #tut .tut-pop{position:absolute;right:12px;top:-22px;color:#39ff14;font-size:18px;text-shadow:0 2px 0 #000;animation:tutpop .9s ease-out forwards}
+#tut.tick{border-color:#a8d08d} #tut.tick .tut-t{color:#a8d08d} #tut .tut-pop{position:absolute;right:12px;top:-22px;color:#a8d08d;font-size:18px;text-shadow:0 2px 0 #000;animation:tutpop .9s ease-out forwards}
 @keyframes tutpop{0%{transform:scale(.4);opacity:0}25%{transform:scale(1.25);opacity:1}100%{transform:translateY(-16px) scale(1);opacity:0}}`;
 function ui() {
   if (el) return el;
@@ -109,9 +109,9 @@ function vrPanel() {
 function drawVR(n, txt, tick) {
   const p = vrPanel(), s = n + '|' + txt + '|' + tick; if (p.userData.txt === s) return; p.userData.txt = s;
   const g = p.userData.cv.getContext('2d'); g.clearRect(0, 0, 640, 150); g.fillStyle = 'rgba(14,18,60,0.92)'; g.beginPath(); g.roundRect(4, 4, 632, 142, 26); g.fill();
-  g.lineWidth = 6; g.strokeStyle = tick ? '#39ff14' : '#ffd400'; g.stroke(); g.textBaseline = 'middle';
-  g.fillStyle = '#ffd400'; g.font = '900 26px Arial'; g.fillText(n, 24, 44); g.fillStyle = tick ? '#39ff14' : '#fff'; g.font = '900 40px Arial'; g.fillText(txt, 24, 92, 592);
-  g.fillStyle = 'rgba(255,255,255,0.6)'; g.font = '900 20px Arial'; g.textAlign = 'right'; g.fillText('☰ MENU › SKIP TUTORIAL', 616, 44); g.textAlign = 'left';
+  g.lineWidth = 6; g.strokeStyle = tick ? '#a8d08d' : '#f0b440'; g.stroke(); g.textBaseline = 'middle';
+  g.fillStyle = '#f0b440'; g.font = '900 26px Arial'; g.fillText(n, 24, 44); g.fillStyle = tick ? '#a8d08d' : '#fff'; g.font = '900 40px Arial'; g.fillText(txt, 24, 92, 592);
+  g.fillStyle = 'rgba(255,255,255,0.6)'; g.font = '900 20px Arial'; g.textAlign = 'right'; g.fillText('\uE0AB MENU › SKIP TUTORIAL', 616, 44); g.textAlign = 'left';
   p.userData.tex.needsUpdate = true;
 }
 function floorMark() {
@@ -150,10 +150,10 @@ export const coach = {
       k = this.cur(); if (k < 0) return this.hide();      // (nothing to do on this side yet: Prop Hunt's seeker steps while you hide)
       let ok = false; try { ok = !!steps[k].done(this.c); } catch (e) {}
       if (ok) { this.ok.add(k); this.tk = k; this.tick = 1.1; const fin = this.ok.size === n; sfx(fin ? 'award' : 'meterpop', null, 0.6);
-        const e = ui(), p = document.createElement('b'); for (const o of e.querySelectorAll('.tut-pop')) o.remove(); p.className = 'tut-pop'; p.textContent = fin ? '🎉 ALL DONE!' : '✓ NICE!'; e.appendChild(p); setTimeout(() => p.remove(), 950); }
+        const e = ui(), p = document.createElement('b'); for (const o of e.querySelectorAll('.tut-pop')) o.remove(); p.className = 'tut-pop'; p.textContent = fin ? '\uE061 ALL DONE!' : '\uE04A NICE!'; e.appendChild(p); setTimeout(() => p.remove(), 950); }
     }
     const s = steps[k], say = (typeof s.say === 'function' ? s.say() : s.say)[dv], tk = this.tick > 0;
-    const txt = tk ? '✓ ' + say.replace(/^\S+\s/, '') : say, num = `${Math.min(n, this.ok.size + (tk ? 0 : 1))}/${n}`;
+    const txt = tk ? '\uE04A ' + say.replace(/^\S+\s/, '') : say, num = `${Math.min(n, this.ok.size + (tk ? 0 : 1))}/${n}`;
     const e = ui(); e.classList.add('on'); e.classList.toggle('tick', tk); e.style.visibility = dv === 2 ? 'hidden' : '';
     const t = e.querySelector('.tut-t'); if (t.textContent !== txt) t.textContent = txt; e.querySelector('.tut-n').textContent = num;
     const pb = document.getElementById('pause-tut'); if (pb && pb.style.display !== '') pb.style.display = '';

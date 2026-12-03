@@ -30,7 +30,7 @@ export class TipJar {
   drawLabel() {
     const g = this.labelC.getContext('2d'); g.clearRect(0, 0, 256, 128);
     g.fillStyle = '#fff7d6'; roundRect(g, 6, 6, 244, 116, 18); g.fill(); g.lineWidth = 6; g.strokeStyle = '#7a4a10'; g.stroke();
-    g.fillStyle = '#7a4a10'; g.textAlign = 'center'; g.textBaseline = 'middle'; g.font = `900 40px ${FONT}`; g.fillText('TIPS 🙏', 128, 44);
+    g.fillStyle = '#7a4a10'; g.textAlign = 'center'; g.textBaseline = 'middle'; g.font = `900 40px ${FONT}`; g.fillText('TIPS \uE07B', 128, 44);
     g.fillStyle = '#15803d'; g.font = `900 38px ${FONT}`; g.fillText('£' + this.total.toFixed(2), 128, 92);
     this.labelT.needsUpdate = true;
   }

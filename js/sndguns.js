@@ -125,7 +125,7 @@ export const GUNSYS = {
     this.net.send({ t: 'sdShot', a: [r2(from.x), r2(from.y), r2(from.z)], b: [r2(ends[0].x), r2(ends[0].y), r2(ends[0].z)], g: G.i, n: Math.min(5, ends.length) });
     for (const [id, e] of hits) this.ask('sdHit', { v: id, d: Math.round(Math.min(e.d, G.dmg * G.pellets * G.hs * 1.5)), hs: e.z === 1 ? 1 : 0, z: e.z, g: G.id, p: [r2(e.p.x), r2(e.p.y), r2(e.p.z)] });
     for (const i of glass) this.ask('sdGlass', { i });
-    if (mates && t > (this.mateT || 0)) { this.mateT = t + 1.2; this.pop('🚫 THAT\'S YOUR TEAM-MATE!', '#4fc3ff'); this.mateHit && this.mateHit(); }
+    if (mates && t > (this.mateT || 0)) { this.mateT = t + 1.2; this.pop('\uE05B THAT\'S YOUR TEAM-MATE!', '#4fc3ff'); this.mateHit && this.mateHit(); }
     if (this.my.mag <= 0 && this.my.reserve > 0) this.my.autoRl = t + 0.22;
     return true;
   },
@@ -141,7 +141,7 @@ export const GUNSYS = {
         if (tr.hit && tr.hit.mate) mates++; else if (tr.hit) { const e = hits.get(tr.hit.id) || { d: 0, z: tr.hit.z, p: tr.hit.point }; e.d += G.dmg / 3 * falloff(G, tr.hit.t) * (tr.hit.z === 1 ? G.hs : 1) * (this.perk('dmg') ? 1.5 : 1); hits.set(tr.hit.id, e); } }
       this.spray(from, ray.direction, G); if (t > (this.flameSndT || 0)) { this.flameSndT = t + 0.2; sfx(G.sfx, null, 0.7); this.net.send({ t: 'sdShot', a: [r2(from.x), r2(from.y), r2(from.z)], b: [r2(from.x + ray.direction.x * G.range), r2(from.y + ray.direction.y * G.range), r2(from.z + ray.direction.z * G.range)], g: G.i, n: 1 }); }
       for (const [id, e] of hits) this.ask('sdHit', { v: id, d: Math.max(1, Math.round(e.d)), hs: e.z === 1 ? 1 : 0, z: e.z, g: G.id, p: [r2(e.p.x), r2(e.p.y), r2(e.p.z)] });
-      for (const i of glass) this.ask('sdGlass', { i }); if (mates && t > (this.mateT || 0)) { this.mateT = t + 1.2; this.pop('🚫 THAT\'S YOUR TEAM-MATE!', '#4fc3ff'); } }
+      for (const i of glass) this.ask('sdGlass', { i }); if (mates && t > (this.mateT || 0)) { this.mateT = t + 1.2; this.pop('\uE05B THAT\'S YOUR TEAM-MATE!', '#4fc3ff'); } }
     this.kick[this.me] = 1; this.recoil(G); this.my.lastShot = t; track('sdShots');
     if (this.my.mag <= 0 && this.my.reserve > 0) this.my.autoRl = t + 0.22;
     return true;
@@ -170,7 +170,7 @@ export const GUNSYS = {
   projHit(pr, at, n, hit) {
     const G = pr.G, mine = pr.owner === this.me;
     if (pr.kind === 'bolt') { if (mine && hit && !hit.mate) this.ask('sdHit', { v: hit.id, d: Math.round(G.dmg * (hit.z === 1 ? G.hs : hit.z === 2 ? G.limb : 1) * (this.perk('dmg') ? 1.5 : 1)), hs: hit.z === 1 ? 1 : 0, z: hit.z, g: G.id, p: [r2(at.x), r2(at.y), r2(at.z)] });
-      if (mine && hit && hit.mate && this.clock > (this.mateT || 0)) { this.mateT = this.clock + 1.2; this.pop('🚫 THAT\'S YOUR TEAM-MATE!', '#4fc3ff'); }
+      if (mine && hit && hit.mate && this.clock > (this.mateT || 0)) { this.mateT = this.clock + 1.2; this.pop('\uE05B THAT\'S YOUR TEAM-MATE!', '#4fc3ff'); }
       sfx('sd_thunk', at, 0.7); if (!hit) { const m = new THREE.Mesh(projGeo('bolt'), vcLambert); m.position.copy(at); m.lookAt(_v.copy(at).sub(pr.v)); this.grp.add(m); (this.stuck || (this.stuck = [])).push({ m, t: 0 }); if (this.stuck.length > 12) this.grp.remove(this.stuck.shift().m); } return; }
     // the egg: a bang of breadcrumbs and sausage meat, a scorch on the floor
     this.burst(at, [0xff8a1a, 0xffd400, 0x9a5a2a, 0xc8823a, 0xffffff], 34, 4); this.mark(new THREE.Vector3(at.x, this.floor(at.x, at.z) + 0.006, at.z), new THREE.Vector3(0, 1, 0), 0x5a3a1a, G.proj.splash * 0.6);

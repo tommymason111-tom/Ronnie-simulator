@@ -20,7 +20,7 @@ export class PlayButton {
     g.fillStyle = this.on ? '#c62828' : '#2ecc40'; g.strokeStyle = '#ffffff'; g.lineWidth = 10;
     g.beginPath(); g.roundRect(8, 8, w - 16, h - 16, 40); g.fill(); g.stroke();
     g.fillStyle = '#fff'; g.textAlign = 'center'; g.textBaseline = 'middle'; g.font = '900 64px "Arial Black", Impact, sans-serif';
-    g.fillText((this.on ? '■ STOP ' : '▶ PLAY ') + this.name, w / 2, h / 2 + 4);
+    g.fillText((this.on ? '\uE04F STOP ' : '\uE004 PLAY ') + this.name, w / 2, h / 2 + 4);
     this.tex.needsUpdate = true;
   }
   set(on) { this.on = on; this.draw(); }

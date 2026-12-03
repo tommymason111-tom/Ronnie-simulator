@@ -149,7 +149,7 @@ const puffs = new Puffs(scene);      // (dust, hit puffs and sparkles: one poole
 { const _fp = new THREE.Vector3(); Gait.onLand = (x, y, z, k) => puffs.emit('dust', _fp.set(x, y + 0.03, z), k > 1.4 ? 3 : 2); }
 const words = new Words(scene); words.camera = camera;      // (so words can keep out of each other's way on the screen)
 // someone appearing in front of you for an attack: a puff where they were, a puff where they land, a zap
-Character.onBlink = (from, to) => { try { const W = ['#ffffff', '#d8e4ff', '#b8ffb0', '#ffd400']; crumbs.burst(from.clone().setY(1.0), W, 26, 1.4); crumbs.burst(to.clone().setY(1.0), W, 34, 1.6); sfx('blink', to, 0.7);
+Character.onBlink = (from, to) => { try { const W = ['#ffffff', '#d8e4ff', '#b8ffb0', '#f0b440']; crumbs.burst(from.clone().setY(1.0), W, 26, 1.4); crumbs.burst(to.clone().setY(1.0), W, 34, 1.6); sfx('blink', to, 0.7);
   words.show('POOF!', to.clone().setY(2.1), '#ffffff', 0.16, 0.7); } catch (e) {} };
 for (const gm of room.games || []) gm.words = words;
 const attackFx = new AttackFX(scene, camera, player);
@@ -179,7 +179,7 @@ const placeExtras = () => (room.extraItems || []).forEach(e => { if (items.items
 placeExtras();
 // fruit machines pay out in food: a little burst of it, flying out of the tray at you
 room.onPayout = (m) => {
-  sfx('jackpot', m.front, 1); words.show('JACKPOT!', m.front.clone().add({ x: 0, y: 0.7, z: 0 }), '#ffd400', 0.22, 1.4);
+  sfx('jackpot', m.front, 1); words.show('JACKPOT!', m.front.clone().add({ x: 0, y: 0.7, z: 0 }), '#f0b440', 0.22, 1.4);
   for (let i = 0; i < 4; i++) setTimeout(() => {
     const dir = _a.set(player.head.x - m.tray.x, 0, player.head.z - m.tray.z).normalize();
     const it = items.spawn(i % 2 ? m.win.food : pickJunk(), m.tray.clone(), new THREE.Vector3(dir.x * 2.2 + (Math.random() - 0.5) * 0.8, 2.2 + Math.random(), dir.z * 2.2 + (Math.random() - 0.5) * 0.8));
@@ -208,7 +208,7 @@ items.onTvSmash = (tv, p, u, v) => { track('tvs');
   sfx('smash', p, 1);
   const c = document.createElement('canvas'); c.width = 256; c.height = 144; const g = c.getContext('2d');
   g.fillStyle = '#060708'; g.fillRect(0, 0, 256, 144);
-  for (let i = 0; i < 7; i++) { g.fillStyle = ['#ff2a6a', '#2affd4', '#ffd400', '#3a6aff'][i % 4]; g.globalAlpha = 0.5; g.fillRect(Math.random() * 256, 0, 2 + Math.random() * 4, 144); }   // dead pixel lines
+  for (let i = 0; i < 7; i++) { g.fillStyle = ['#ff2a6a', '#2affd4', '#f0b440', '#3a6aff'][i % 4]; g.globalAlpha = 0.5; g.fillRect(Math.random() * 256, 0, 2 + Math.random() * 4, 144); }   // dead pixel lines
   g.globalAlpha = 1;
   const hx = THREE.MathUtils.clamp(u, 0.05, 0.95) * 256, hy = (1 - THREE.MathUtils.clamp(v, 0.05, 0.95)) * 144;
   g.strokeStyle = 'rgba(230,240,255,0.85)'; g.lineWidth = 1.4;
@@ -246,14 +246,14 @@ player.onGrab = (it) => {
   sfx('pickup', it.pos, 0.3); juice.pop(it.pos, 'pickup', [0xffffff, 0xffe066, 0xfff4c0], 10, false);      // (a little sparkle as it comes into your hand)
   if (it.def.bag && !it.opened) openBag(it);
   if (it.incoming) {
-    words.show('CAUGHT!', it.pos.clone().add(new THREE.Vector3(0, 0.15, 0)), '#7cff6a', 0.22);
+    words.show('CAUGHT!', it.pos.clone().add(new THREE.Vector3(0, 0.15, 0)), '#a8d08d', 0.22);
     if (it.foodPass) { director.onCaught(); it.thrower && setTimeout(() => it.thrower.say('caught', 4), 400); }
     it.incoming = false;
   }
 };
 // Lidl bags: the first time you pick one up it opens on the screen and shows you what's inside,
 // then the food pops out in front of you (the bag's still yours to throw)
-const BAG_FOOD = { burger: '🍔', pizza: '🍕', doughnut: '🍩', hotdog: '🌭', fries: '🍟', kebab: '🥙', chicken: '🍗', taco: '🌮', crisps: '🥔', choc: '🍫', cookie: '🍪', icecream: '🍦', sausageroll: '🥐', croissant: '🥐', baguette: '🥖', muffin: '🧁', pretzel: '🥨', can: '🥤', shake: '🥛' };
+const BAG_FOOD = { burger: '\uE000', pizza: '\uE033', doughnut: '\uE036', hotdog: '\uE034', fries: '\uE014', kebab: '\uE03E', chicken: '\uE035', taco: '\uE03E', crisps: '\uE03C', choc: '\uE044', cookie: '\uE038', icecream: '\uE039', sausageroll: '\uE03A', croissant: '\uE03A', baguette: '\uE03B', muffin: '\uE037', pretzel: '\uE03B', can: '\uE03F', shake: '\uE046' };
 function openBag(bag) {
   bag.opened = true;
   const n = 2 + Math.floor(Math.random() * 3), pool = Object.keys(BAG_FOOD), found = [];
@@ -277,7 +277,7 @@ function openBag(bag) {
 }
 // you can only hold one thing at a time
 function holdingMsg(it) { const n = (it.def.label || it.type).replace(/^Bottle off the back bar$/, 'bottle').toLowerCase(), a = /^[aeiou]/.test(n) ? 'an' : 'a';
-  const t = `You're already holding ${/s$/.test(n) && !/ss$/.test(n) ? 'some' : a} ${n}!`; touch.hint(t); words.show(t.toUpperCase(), player.head.clone().addScaledVector(player.fwd, 0.8).add({ x: 0, y: -0.15, z: 0 }), '#ffd400', 0.07 * player.scale, 1.4); }
+  const t = `You're already holding ${/s$/.test(n) && !/ss$/.test(n) ? 'some' : a} ${n}!`; touch.hint(t); words.show(t.toUpperCase(), player.head.clone().addScaledVector(player.fwd, 0.8).add({ x: 0, y: -0.15, z: 0 }), '#f0b440', 0.07 * player.scale, 1.4); }
 player.onBlocked = (it) => holdingMsg(it);
 player.onRelease = (it, h, sp) => { if (sp > 1.2 || h && h.isFlat) track('throws'); if (sp > 2.5) sfx('throw', it.pos, Math.min(1, sp / 6)); if (sp > 1.2) try { mp.swing(h && h.handedness === 'left' ? 'L' : 'R'); } catch (e) {} };
 
@@ -323,7 +323,7 @@ const SAUCE = [0xd32f2f, 0xb71c1c, 0xffc107, 0xffffff];      // (a thrown food's
 // ---------------- eat meter feedback: every bite punches the meter, a "+N" floats up from your mouth, quick bites in
 // a row build a COMBO (its own rising sound, a badge with a draining timer on the meter, bigger and brighter the
 // higher it goes), and the bar slides up to its new level instead of jumping
-const COMBO_GAP = 2.4, COMBO_TIERS = [[2, '#39ff14', 'COMBO'], [4, '#00e5ff', 'NICE'], [7, '#ffd400', 'GREEDY'], [11, '#ff9a1f', 'UNSTOPPABLE'], [16, '#ff3b8b', 'BOTTOMLESS'], [25, '#c77dff', 'LEGENDARY']];
+const COMBO_GAP = 2.4, COMBO_TIERS = [[2, '#a8d08d', 'COMBO'], [4, '#00e5ff', 'NICE'], [7, '#f0b440', 'GREEDY'], [11, '#ff9a1f', 'UNSTOPPABLE'], [16, '#ff3b8b', 'BOTTOMLESS'], [25, '#c77dff', 'LEGENDARY']];
 const CHARGE_GOLD = 4, CHARGE_FIRE = 8, CHARGE_COL = ['#ffffff', '#ffb300', '#ff4500'], CHARGE_SPARK = [null, [0xffd400, 0xffb300, 0xffffff], [0xff4500, 0xffb300, 0xffe066, 0xff1f00]];
 function comboTier(n) { let t = null; for (const x of COMBO_TIERS) if (n >= x[0]) t = x; return t; }
 function eatFeedback(amount) {
@@ -364,7 +364,7 @@ function bite(it, hand) {
   crumbs.burst(fx, CRUMB_COLORS[it.type] || CRUMB_COLORS.burger, 26, 1.5, player.fwd);     // (anything without its own crumbs gets burger crumbs: never nothing)
   juice.sauce(fx, it.type, player.fwd);      // (and its sauce, if it has one)
   const w = SNACK_WORD[it.type] || SNACK_WORD.burger;      // (every food says something, even ones without their own words: a missing one stopped the game)
-  words.show(w[Math.floor(Math.random() * w.length)], _b.copy(player.head).addScaledVector(player.fwd, 0.7 * player.scale).add({ x: 0, y: 0.05, z: 0 }), '#ffd400', 0.12 * player.scale, 1.0, 'eat');
+  words.show(w[Math.floor(Math.random() * w.length)], _b.copy(player.head).addScaledVector(player.fwd, 0.7 * player.scale).add({ x: 0, y: 0.05, z: 0 }), '#f0b440', 0.12 * player.scale, 1.0, 'eat');
   hand && hand.pulse(0.9, 70);
   const amount = (it.def.chonk / it.def.bites) * chonkMul();
   addChonk(amount);
@@ -418,7 +418,7 @@ function eatWhole(it) {
   const fx = _a.copy(player.mouth).addScaledVector(player.fwd, 0.12 * player.scale);
   sfx('chomp', fx, 1, 'bite_' + it.type); setTimeout(() => sfx('gulp', null, 1), 200);
   crumbs.burst(fx, CRUMB_COLORS[it.type] || CRUMB_COLORS.burger, 30, 1.7, player.fwd); juice.sauce(fx, it.type, player.fwd, true);
-  words.show('IN THE MOUTH! x1.5', _b.copy(player.head).addScaledVector(player.fwd, 0.75 * player.scale).add({ x: 0, y: 0.08, z: 0 }), '#ffd400', 0.13 * player.scale, 1.3);
+  words.show('IN THE MOUTH! x1.5', _b.copy(player.head).addScaledVector(player.fwd, 0.75 * player.scale).add({ x: 0, y: 0.08, z: 0 }), '#f0b440', 0.13 * player.scale, 1.3);
   player.hands.forEach(h => h.pulse(0.8, 90));
   items.remove(it);
   juice.bite(it, kcalOf(it) * amount / (it.def.chonk || 1), CRUMB_COLORS[it.type] || CRUMB_COLORS.burger, G.combo, true);
@@ -450,7 +450,7 @@ function gag(veg) {
   addChonk(veg.def.chonk || FOODS.broccoli.chonk);
   if (sfx('crunch', null, 0.9, 'bite_' + veg.type)) setTimeout(() => sfx('bleurgh', null, 1), 300); else sfx('bleurgh', null, 1);      // (its own recorded bite first, when there is one)
   crumbs.burst(_a.copy(player.mouth).addScaledVector(player.fwd, 0.1), CRUMB_COLORS[veg.type] || CRUMB_COLORS.broccoli, 30, 1.8, player.fwd);
-  words.show('BLEURGH!', _b.copy(player.head).addScaledVector(player.fwd, 0.8 * player.scale), '#7cff6a', 0.15 * player.scale, 1.4);
+  words.show('BLEURGH!', _b.copy(player.head).addScaledVector(player.fwd, 0.8 * player.scale), '#a8d08d', 0.15 * player.scale, 1.4);
   player.hands.forEach(h => h.pulse(1, 200));
   setTimeout(() => (thrower && thrower !== tommy && thrower.banks.vegEaten ? thrower : tommy).say('vegEaten'), 600);
 }
@@ -504,7 +504,7 @@ function finishDrink(it) {
     words.show('BULKING!', at, '#e53935', 0.15 * player.scale, 1.6);
     say(it.placedBy || cast.find(c => c.id === 'lewis'), 'shake');
   } else if (it.def.beer) {    // a lager from Lewis's mess
-    words.show(['CHEERS!', 'GET IT DOWN YA!', 'WARM. STILL GOOD.'][Math.floor(Math.random() * 3)], at, '#ffd400', 0.13 * player.scale, 1.4);
+    words.show(['CHEERS!', 'GET IT DOWN YA!', 'WARM. STILL GOOD.'][Math.floor(Math.random() * 3)], at, '#f0b440', 0.13 * player.scale, 1.4);
   } else {
     setTimeout(() => sfx('trumpet', null, 1), 250);
     startLoco();
@@ -553,7 +553,7 @@ function showBanner(top, big) {
   g.clearRect(0, 0, w, h);
   // developer mode: its own start-up message, as a terminal would print it
   if ((window.__devMode || window.__devPending) && /^FREE ROAM/.test(top)) { g.textAlign = 'center'; g.textBaseline = 'middle'; g.shadowColor = '#39ff14'; g.shadowBlur = 24;
-    g.fillStyle = 'rgba(0,10,2,0.85)'; g.fillRect(40, 30, w - 80, 300); g.strokeStyle = '#39ff14'; g.lineWidth = 6; g.strokeRect(40, 30, w - 80, 300);
+    g.fillStyle = 'rgba(0,10,2,0.85)'; g.fillRect(40, 30, w - 80, 300); g.strokeStyle = '#a8d08d'; g.lineWidth = 6; g.strokeRect(40, 30, w - 80, 300);
     g.font = '900 64px "Courier New", monospace'; g.fillStyle = '#39ff14'; g.fillText('>_ DEVELOPER MODE', w / 2, 120); g.font = '900 40px "Courier New", monospace'; g.fillStyle = '#b8ffb0'; g.fillText('SYSTEM ONLINE · TAP  >_ DEV', w / 2, 230); g.shadowBlur = 0;
     bannerTex.needsUpdate = true; bannerT = 3.2; banner.visible = true; return; }
   bannerSlam = false; if (!/^STAGE \d/.test(top)) narrator.banner(top, big);      // (the narrator reads it out, if it has a clip: narrator.js. Not a stage: Ronnie and Tommy have that covered)
@@ -564,9 +564,9 @@ function showBanner(top, big) {
     const words = String(text).split(' '); let best = null; for (let i = 1; i < words.length; i++) { const a = words.slice(0, i).join(' '), b = words.slice(i).join(' '); g.font = `900 ${max}px ${FONT}`; const wd = Math.max(g.measureText(a).width, g.measureText(b).width); if (!best || wd < best.wd) best = { wd, l: [a, b] }; }
     if (!best) { let f = comfy; g.font = `900 ${f}px ${FONT}`; while (g.measureText(text).width > room && f > 12) { f -= 2; g.font = `900 ${f}px ${FONT}`; } return { f, l: [text] }; }
     let f = max; g.font = `900 ${f}px ${FONT}`; while (best.l.some(x => g.measureText(x).width > room) && f > floor) { f -= 2; g.font = `900 ${f}px ${FONT}`; } return { f, l: best.l }; };
-  const T = lines(top, 70, 40, 24, w - 60); g.font = `900 ${T.f}px ${FONT}`; g.lineWidth = Math.max(8, T.f * 0.23); g.strokeStyle = '#111'; g.fillStyle = '#39ff14';
+  const T = lines(top, 70, 40, 24, w - 60); g.font = `900 ${T.f}px ${FONT}`; g.lineWidth = Math.max(8, T.f * 0.23); g.strokeStyle = '#111'; g.fillStyle = '#a8d08d';
   T.l.forEach((x, i) => { const y = T.l.length === 1 ? 90 : 62 + i * T.f * 1.0; g.strokeText(x, w / 2, y); g.fillText(x, w / 2, y); });
-  const Bg = lines(big, 130, 72, 30, w - 60); g.font = `900 ${Bg.f}px ${FONT}`; g.lineWidth = Math.max(10, Bg.f * 0.17); g.fillStyle = '#ffd400';
+  const Bg = lines(big, 130, 72, 30, w - 60); g.font = `900 ${Bg.f}px ${FONT}`; g.lineWidth = Math.max(10, Bg.f * 0.17); g.fillStyle = '#f0b440';
   Bg.l.forEach((x, i) => { const y = Bg.l.length === 1 ? 240 : 240 + (i - 0.5) * Bg.f * 1.05; g.strokeText(x, w / 2, y); g.fillText(x, w / 2, y); });
   bannerTex.needsUpdate = true;
   bannerT = 2.6; banner.visible = true; banner.userData.nudge = 0;
@@ -601,7 +601,7 @@ function vegAndHits(dt) {
           it.vel.copy(h.vel).multiplyScalar(1.6); it.vel.y += 1.2;
           it.spin.set(20, 14, 9);
           sfx('thwack', it.pos, 1);
-          words.show('THWACK!', it.pos.clone().add({ x: 0, y: 0.15, z: 0 }), '#7cff6a', 0.22 * player.scale);
+          words.show('THWACK!', it.pos.clone().add({ x: 0, y: 0.15, z: 0 }), '#a8d08d', 0.22 * player.scale);
           G.swats++; G.wristDirty = true; director.onSwat();
           setTimeout(() => tommy.say('vegSwat'), 450);
         } else {                                  // BLOCK
@@ -628,7 +628,7 @@ function vegAndHits(dt) {
         hitSfx('splat', it.pos, res === 'ko' ? 1 : 0.6);
         // it connects: a beat of hit-stop, a splash of sauce, a ding (yours), a pop
         juice.stop(res === 'ko' ? 80 : 60, 'throwhit'); sfx('throw_ding', null, 0.6); crumbs.burst(it.pos, veg ? [0x7cff6a, 0x2e7d32, 0xffffff] : SAUCE, 28, 2.2); if (!veg) juice.sauce(it.pos, it.type, null, true); puffs.emit('hit', it.pos, 7); juice.pop(null, 'throwhit');
-        if (res === 'ko') words.show(veg ? 'RETURN TO SENDER!' : ['SPLAT!', 'WALLOP!', 'POW!'][Math.floor(Math.random() * 3)], it.pos.clone().add({ x: 0, y: 0.3, z: 0 }), veg ? '#7cff6a' : '#ff5a36', 0.25, 1.3);
+        if (res === 'ko') words.show(veg ? 'RETURN TO SENDER!' : ['SPLAT!', 'WALLOP!', 'POW!'][Math.floor(Math.random() * 3)], it.pos.clone().add({ x: 0, y: 0.3, z: 0 }), veg ? '#a8d08d' : '#ff5a36', 0.25, 1.3);
         else words.show('SPLAT!', it.pos.clone().add({ x: 0, y: 0.2, z: 0 }), '#ff9a36', 0.16, 0.9);
         it.vel.multiplyScalar(-0.25);
         it.thrownByPlayer = false;
@@ -742,7 +742,7 @@ const touch = setupTouch({
     if (best.incoming) {           // tap incoming broccoli = swat
       best.vel.copy(ray.direction).multiplyScalar(5); best.vel.y += 2; best.vel.x += (Math.random() - 0.5) * 4;
       best.incoming = false; best.thrownByPlayer = true;
-      sfx('thwack', best.pos, 1); words.show('THWACK!', best.pos.clone(), '#7cff6a', 0.22);
+      sfx('thwack', best.pos, 1); words.show('THWACK!', best.pos.clone(), '#a8d08d', 0.22);
       G.swats++; G.wristDirty = true; director.onSwat(); setTimeout(() => tommy.say('vegSwat'), 450);
       return;
     }
@@ -767,7 +767,7 @@ function updateTouchUI() {
   if (sprintShown !== !!player.sprint) { sprintShown = !!player.sprint; touch.setSprint(sprintShown); }      // (the button follows the player, whoever stopped the sprint)
   const held = player.flatHolder?.held;
   const gun = held && held.def.gun && director.runpub && director.runpub.bar;
-  touch.setEatLabel(gun ? (director.runpub.bar.gunFlavour ? 'FANTA ⇄' : 'COKE ⇄') : held && held.def.drink ? 'DRINK' : 'EAT', gun || (!!held && !held.empty && !held.def.prop));
+  touch.setEatLabel(gun ? (director.runpub.bar.gunFlavour ? 'FANTA \uE006' : 'COKE \uE006') : held && held.def.drink ? 'DRINK' : 'EAT', gun || (!!held && !held.empty && !held.def.prop));
   touch.setThrowEnabled(!!held);
   touch.setEmoteAvailable(!!net.connected && !director.boss);      // (not in the Boss Fight: nothing to dance for, and the screen's busy)
   // the buttons each mode needs: SUPERMARKET SWEEP grabs into the trolley (nothing to eat or throw); RUN THE PUB has no
@@ -814,24 +814,39 @@ function newGame(id, why) {
 // THE TOP-LEFT BOX, made to fit the mode: the eat meter where eating's the game, with the mode's own bits under it
 // (the clock, BUSTED by Chloe, off the grill...); SUPERMARKET SWEEP (a trolley) and BOSS FIGHT (the boss) get boxes of
 // their own. null: the plain mode line.
+// THE ATTACKER ARROW: while someone's attacking you (their card is up, or they're coming over), a small brass arrow under
+// the middle of the screen points at them, relative to where you're looking (ahead = up, behind = down), live as you turn.
+// In a headset it's drawn on the wrist box instead (player.js). RS.atkArrow: { on, deg } for the tests.
+const _aw = new THREE.Vector3(), _af = new THREE.Vector3(); let atkEl = null; const atkState = { on: false, deg: 0 };
+function attackArrow() {
+  const who = !G.over && director.attackerOnMe ? director.attackerOnMe() : null; let deg = null;
+  if (who) { const p = who.headPos ? who.headPos(_aw) : who.root && who.root.position; if (p) { camera.getWorldPosition(_af); const vx = p.x - _af.x, vz = p.z - _af.z; camera.getWorldDirection(_af);
+    const fx = _af.x, fz = _af.z, fl = Math.hypot(fx, fz) || 1; deg = Math.atan2(vx * (-fz / fl) + vz * (fx / fl), vx * (fx / fl) + vz * (fz / fl)) * 180 / Math.PI; } }
+  { const m = director.fullMode || director.mode; if (m !== G.acMode && window.PlayPoster) { G.acMode = m; document.body.style.setProperty('--hud-ac', window.PlayPoster.info(m).ac); } }
+  const vr = renderer.xr.isPresenting; atkState.on = deg !== null; if (deg !== null) atkState.deg = deg;
+  if (!vr) { if (!atkEl && deg !== null) { atkEl = document.createElement('div'); atkEl.id = 'atk-arrow'; atkEl.innerHTML = '<svg viewBox="0 0 48 48" aria-hidden="true"><path d="M24 3L41 41 24 31 7 41z" fill="#f0b440" stroke="#060a22" stroke-width="3.5" stroke-linejoin="round"/><path d="M24 11L33 33 24 27z" fill="#ffe2a0"/></svg>'; document.body.appendChild(atkEl); }
+    if (atkEl) { atkEl.classList.toggle('on', deg !== null && !document.body.classList.contains('paused')); if (deg !== null) atkEl.style.transform = `rotate(${deg.toFixed(1)}deg)`; } }
+  else if (atkEl) atkEl.classList.remove('on');
+  const wd = vr && deg !== null ? Math.round(deg / 6) * 6 : null; if (wd !== G.atkWd) { G.atkWd = wd; G.wristDirty = true; }
+}
 function hudExtras() {
-  if (warm) return { chips: [{ t: net.host ? '▶ YOU START IT' : '⏳ WAITING FOR THE HOST', c: net.host ? '#39ff14' : '#ffd400', pulse: true }, { t: `👥 ${net.players.size + 1}`, c: '#9fd8ff' }] };
+  if (warm) return { chips: [{ t: net.host ? '\uE004 YOU START IT' : '\uE00B WAITING FOR THE HOST', c: net.host ? '#a8d08d' : '#f0b440', pulse: true }, { t: `\uE009 ${net.players.size + 1}`, c: '#9fd8ff' }] };
   const d = director; if (d.snd && !window.__devMode && !window.__devPending) return d.snd.hudExtras();      // (SEARCH AND DESTROY: health, armour, ammo, perks with their timers; a guest's too)
   if (window.__devMode || window.__devPending || !d.running || (d.remote && !d.bbqm) || d.imposter || d.prophunt || d.runpub) return null;      // (IAN'S BARBECUE: a guest's box too, from the host's word)
   const t = Math.max(0, d.timeLeft || 0), clock = `${Math.floor(t / 60)}:${String(Math.floor(t % 60)).padStart(2, '0')}`, m = d.mode, low = t > 0 && t <= 30;      // (the last 30 seconds: red, pulsing)
-  const T = () => ({ t: '⏱ ' + clock, c: low ? '#ff5252' : '#ffffff', pulse: low });
+  const T = () => ({ t: '\uE00B ' + clock, c: low ? '#ff5252' : '#ffffff', pulse: low });
   if (m === 'bbq' && d.bbqm) return d.bbqm.hudExtras(T);
   const kcal = (n) => Math.round(n).toLocaleString('en-GB');
-  if (d.boss) { const b = d.boss; if (!b.id) return { chips: [{ t: '👹 GET READY...', c: '#ff6b6b', pulse: true }] };
-    return { box: { col: '#ff3b3b', label: `👹 ${String(b.def.name).toUpperCase()}`, big: Math.ceil(b.pct * 100) + '%', sub: 'BOSS HEALTH', bar: { k: b.pct, col: '#ff3b3b' },
-      chips: [{ t: b.out > 0 ? `😵 OUT ${Math.ceil(b.out)}s` : ('❤'.repeat(Math.max(0, b.hearts)) || '💀'), c: '#ff6b6b' }, { t: `⚡ POWER x${b.power.toFixed(1)}`, c: '#ffd400' }] } }; }
-  if (m === 'sweep' && d.sweep) return { box: { col: '#ffd400', label: '🛒 IN YOUR TROLLEY', big: kcal(d.sweep.total), unit: 'kcal', sub: `${d.sweep.items} ITEM${d.sweep.items === 1 ? '' : 'S'}`, bar: { k: t / (MODES.sweep.time || 90), col: low ? '#ff5252' : '#39ff14', text: clock + ' LEFT' } } };
-  if (m === 'everyone') { if (!player.flatMode) { const ac = d.attackClock(); return { chips: [{ t: '⚠ ' + ac, c: /PROGRESS|ANY SECOND/.test(ac) ? '#ff5252' : '#ffd400', pulse: /PROGRESS/.test(ac) }] }; } return { chips: [{ t: `🍔 ${G.eaten} EATEN`, c: '#ffd400' }, { t: `👋 ${G.swats} SWATS`, c: '#9fd8ff' }] }; }      // (a phone or computer has the red NEXT ATTACK bar at the top; a headset's wrist shows it here)
-  if (m === 'date' && d.date) { const c = Math.min(3, d.date.catches || 0); return { chips: [T(), { t: '💔'.repeat(c) + '🤍'.repeat(3 - c), c: '#fff' }, d.date.look ? { t: '👀 LOOKING!', c: '#ff5252', pulse: true } : { t: '😋 EAT NOW!', c: '#39ff14' }] }; }
+  if (d.boss) { const b = d.boss; if (!b.id) return { chips: [{ t: '\uE022 GET READY...', c: '#ff6b6b', pulse: true }] };
+    return { box: { col: '#ff3b3b', label: `\uE022 ${String(b.def.name).toUpperCase()}`, big: Math.ceil(b.pct * 100) + '%', sub: 'BOSS HEALTH', bar: { k: b.pct, col: '#ff3b3b' },
+      chips: [{ t: b.out > 0 ? `\uE0A3 OUT ${Math.ceil(b.out)}s` : ('\uE028'.repeat(Math.max(0, b.hearts)) || '\uE065'), c: '#ff6b6b' }, { t: `\uE063 POWER x${b.power.toFixed(1)}`, c: '#f0b440' }] } }; }
+  if (m === 'sweep' && d.sweep) return { box: { col: '#f0b440', label: '\uE00C IN YOUR TROLLEY', big: kcal(d.sweep.total), unit: 'kcal', sub: `${d.sweep.items} ITEM${d.sweep.items === 1 ? '' : 'S'}`, bar: { k: t / (MODES.sweep.time || 90), col: low ? '#ff5252' : '#a8d08d', text: clock + ' LEFT' } } };
+  if (m === 'everyone') { if (!player.flatMode) { const ac = d.attackClock(); return { chips: [{ t: '\uE05A ' + ac, c: /PROGRESS|ANY SECOND/.test(ac) ? '#ff5252' : '#f0b440', pulse: /PROGRESS/.test(ac) }] }; } return { chips: [{ t: `\uE000 ${G.eaten} EATEN`, c: '#f0b440' }, { t: `\uE07B ${G.swats} SWATS`, c: '#9fd8ff' }] }; }      // (a phone or computer has the red NEXT ATTACK bar at the top; a headset's wrist shows it here)
+  if (m === 'date' && d.date) { const c = Math.min(3, d.date.catches || 0); return { chips: [T(), { t: '\uE067'.repeat(c) + '\uE068'.repeat(3 - c), c: '#fff' }, d.date.look ? { t: '\uE07E LOOKING!', c: '#ff5252', pulse: true } : { t: '\uE0A1 EAT NOW!', c: '#a8d08d' }] }; }
   if (/^chonkoff/.test(m)) { const vs = eatOffVs();      // (a phone or computer has the eat-off's own HUD instead (eatoffhud.js): this is the headset's wrist)
-    return { box: { col: t <= 10 ? '#ff3b3b' : t <= 30 ? '#ffb020' : '#39ff14', label: `⏱ EAT-OFF · ${stageNameOf(G.stage).toUpperCase()}`, big: String(Math.ceil(t)), unit: 'SECONDS', bar: { k: t / (MODES[m].time || 60), col: t <= 10 ? '#ff3b3b' : t <= 30 ? '#ffb020' : '#39ff14' },
-      chips: [{ t: `🍔 ${G.eaten}`, c: '#ffd400' }, { t: `🔥 ${kcal((d.stats && d.stats.kcal) || 0)} kcal`, c: '#ff7a2f' }, ...(vs ? [{ t: `${vs.me >= vs.them ? '👑 ' : ''}YOU ${vs.me} · ${vs.them}`, c: vs.me >= vs.them ? '#39ff14' : '#ff6b6b' }] : [])] } }; }
-  if (m === 'roam') return { chips: [{ t: `🍔 ${G.eaten} EATEN`, c: '#ffd400' }] };      // (free roam: nothing to count down; the mode's name over the box says the rest)
+    return { box: { col: t <= 10 ? '#ff3b3b' : t <= 30 ? '#ffb020' : '#a8d08d', label: `\uE00B EAT-OFF · ${stageNameOf(G.stage).toUpperCase()}`, big: String(Math.ceil(t)), unit: 'SECONDS', bar: { k: t / (MODES[m].time || 60), col: t <= 10 ? '#ff3b3b' : t <= 30 ? '#ffb020' : '#a8d08d' },
+      chips: [{ t: `\uE000 ${G.eaten}`, c: '#f0b440' }, { t: `\uE062 ${kcal((d.stats && d.stats.kcal) || 0)} kcal`, c: '#ff7a2f' }, ...(vs ? [{ t: `${vs.me >= vs.them ? '\uE066 ' : ''}YOU ${vs.me} · ${vs.them}`, c: vs.me >= vs.them ? '#a8d08d' : '#ff6b6b' }] : [])] } }; }
+  if (m === 'roam') return { chips: [{ t: `\uE000 ${G.eaten} EATEN`, c: '#f0b440' }] };      // (free roam: nothing to count down; the mode's name over the box says the rest)
   return null;
 }
 // THE EAT-OFF: the score to beat while you eat (PLAYER 1's, for player two; the leader's, in a ranked room), or null
@@ -873,10 +888,10 @@ const warmUI = (() => {
   const st = document.createElement('style'); st.textContent = `
 #warm-bar { position: fixed; left: max(10px, env(safe-area-inset-left)); top: calc(max(10px, env(safe-area-inset-top)) + 48px); z-index: 21; display: none; flex-direction: column; align-items: flex-start; gap: 5px; pointer-events: none; max-width: min(260px, 66vw); text-align: left; }      /* (a corner, not across the screen) */
 body.flat #warm-bar.on { display: flex; } body.gameover #warm-bar, body.paused #warm-bar { display: none !important; }
-#warm-bar .wl { font: 900 12px Arial, sans-serif; letter-spacing: 1px; color: #ffd400; background: rgba(10,14,40,0.88); border: 2px solid rgba(255,212,0,0.7); border-radius: 12px; padding: 5px 12px; box-shadow: 0 4px 14px rgba(0,0,0,0.45); }
-#warm-bar button { pointer-events: auto; font: 900 15px "Arial Black", Arial, sans-serif; padding: 8px 18px; border-radius: 16px; border: 3px solid #111; background: #39ff14; color: #111; box-shadow: 0 5px 0 #1d8a0a, 0 0 22px rgba(57,255,20,0.55); animation: wbpulse 1s ease-in-out infinite alternate; cursor: pointer; }
-#warm-bar button:active { transform: translateY(3px); box-shadow: 0 2px 0 #1d8a0a; }
-@keyframes wbpulse { to { box-shadow: 0 5px 0 #1d8a0a, 0 0 34px rgba(57,255,20,0.9); } }
+#warm-bar .wl { font: 900 12px Arial, sans-serif; letter-spacing: 1px; color: #f0b440; background: rgba(10,14,40,0.88); border: 2px solid rgba(240,180,64,0.7); border-radius: 12px; padding: 5px 12px; box-shadow: 0 4px 14px rgba(0,0,0,0.45); }
+#warm-bar button { pointer-events: auto; font: 900 15px "Arial Black", Arial, sans-serif; padding: 8px 18px; border-radius: 16px; border: 3px solid #111; background: #a8d08d; color: #111; box-shadow: 0 5px 0 #5a7a44, 0 0 22px rgba(168,208,141,0.55); animation: wbpulse 1s ease-in-out infinite alternate; cursor: pointer; }
+#warm-bar button:active { transform: translateY(3px); box-shadow: 0 2px 0 #5a7a44; }
+@keyframes wbpulse { to { box-shadow: 0 5px 0 #5a7a44, 0 0 34px rgba(168,208,141,0.9); } }
 #warm-bar .ww { font: 800 13px Arial, sans-serif; color: #fff; background: rgba(0,0,0,0.6); border-radius: 12px; padding: 7px 14px; }`;
   document.head.appendChild(st);
   const esc = (t) => String(t == null ? '' : t).replace(/[<>&"]/g, '');
@@ -885,7 +900,7 @@ body.flat #warm-bar.on { display: flex; } body.gameover #warm-bar, body.paused #
   let key = '';
   const pw = document.getElementById('pause-warm'); if (pw) pw.addEventListener('click', () => { setPaused(false); initAudio(); warmStart(); });      // (the pause menu's START: the way in from a headset)
   const draw = () => { const on = !!warm && director.running; el.classList.toggle('on', on); document.body.classList.toggle('warming', on);
-    if (pw) { pw.style.display = on && net.host ? '' : 'none'; if (on) pw.textContent = '▶ START ' + (PAUSE_MODES[warm.mode] ? PAUSE_MODES[warm.mode][1] : warm.mode.toUpperCase()); }
+    if (pw) { pw.style.display = on && net.host ? '' : 'none'; if (on) pw.textContent = '\uE004 START ' + (PAUSE_MODES[warm.mode] ? PAUSE_MODES[warm.mode][1] : warm.mode.toUpperCase()); }
     if (!on) { key = ''; return; }
     const name = PAUSE_MODES[warm.mode] ? PAUSE_MODES[warm.mode][1] : warm.mode.toUpperCase(), n = net.players.size + 1, k = `${net.host}|${name}|${n}|${net.hostName}`; if (k === key) return; key = k;
     el.dataset.mt = modeTheme(warm.mode);
@@ -1062,27 +1077,27 @@ body.compact-ui #sd-pick.on { padding-top: calc(max(10px, env(safe-area-inset-to
 #chat-btn { position: fixed; top: calc(max(10px, env(safe-area-inset-top)) + 40px); right: max(10px, env(safe-area-inset-right)); z-index: 20; display: none; font: 900 12px Arial, sans-serif; padding: 8px 12px; border-radius: 12px; border: 0; background: rgba(0,0,0,0.6); color: #fff; }
 body.flat.mpon #chat-btn { display: block; }
 body.compact-ui #chat-box { top: calc(max(10px, env(safe-area-inset-top)) + 56px); }
-#chat-box { position: fixed; left: 50%; top: max(10px, env(safe-area-inset-top)); transform: translateX(-50%); z-index: 45; display: none; gap: 6px; background: rgba(10,12,30,0.92); padding: 8px; border-radius: 16px; border: 3px solid #ffd400; width: min(520px, 92vw); box-sizing: border-box; }
+#chat-box { position: fixed; left: 50%; top: max(10px, env(safe-area-inset-top)); transform: translateX(-50%); z-index: 45; display: none; gap: 6px; background: rgba(10,12,30,0.92); padding: 8px; border-radius: 16px; border: 3px solid #f0b440; width: min(520px, 92vw); box-sizing: border-box; }
 #chat-box.on { display: flex; } #chat-box input { flex: 1; min-width: 0; font: 700 16px Arial; padding: 9px 10px; border-radius: 10px; border: 0; }
-#chat-box button { font: 900 13px Arial; border: 0; border-radius: 10px; padding: 0 12px; background: #39ff14; color: #111; } #chat-box button.x { background: #444; color: #fff; }
+#chat-box button { font: 900 13px Arial; border: 0; border-radius: 10px; padding: 0 12px; background: #a8d08d; color: #111; } #chat-box button.x { background: #444; color: #fff; }
 #chat-btn { position: fixed; }
 body.compact-ui #menu-btn, body.compact-ui #chat-btn, body.compact-ui #vc-bar button { width: 46px; height: 46px; padding: 0; border-radius: 50%; font: 22px/46px Arial, sans-serif; text-align: center; background: rgba(10,14,40,0.72); border: 2px solid rgba(255,255,255,0.35); box-shadow: 0 3px 10px rgba(0,0,0,0.35); color: #fff; }
 body.compact-ui #vc-bar { gap: 6px; } body.compact-ui #vc-bar #vc-btn { position: relative; } body.compact-ui #vc-bar #vc-btn:not(.on)::after { content: ''; position: absolute; left: 9px; right: 9px; top: 50%; height: 3px; background: #ff5252; transform: rotate(-45deg); border-radius: 2px; }
-body.compact-ui #vc-bar #vc-btn.on { background: rgba(20,120,40,0.9); border-color: #39ff14; }
+body.compact-ui #vc-bar #vc-btn.on { background: rgba(20,120,40,0.9); border-color: #a8d08d; }
 body.compact-ui #menu-btn:active, body.compact-ui #chat-btn:active, body.compact-ui #vc-bar button:active { transform: scale(0.92); }
 #chat-badge { position: absolute; top: -8px; right: -8px; min-width: 20px; height: 20px; padding: 0 5px; box-sizing: border-box; border-radius: 10px; background: #ff3b3b; color: #fff; font: 900 12px/16px Arial, sans-serif; border: 2px solid #fff; box-shadow: 0 2px 6px rgba(0,0,0,0.5); animation: cbpop .3s cubic-bezier(.2,1.6,.4,1); } #chat-badge[hidden] { display: none; } @keyframes cbpop { from { transform: scale(0); } }
 #chat-log { position: fixed; z-index: 19; pointer-events: none; display: none; flex-direction: column; gap: 3px; max-width: 46vw; }
 body.flat.mpon #chat-log { display: flex; }
 #chat-log div { font: 700 12px Arial, sans-serif; color: #fff; background: rgba(0,0,0,0.55); padding: 3px 8px; border-radius: 8px; text-shadow: 0 1px 2px #000; transition: opacity .6s; }
-#chat-log div b { color: #ffd400; }`;
+#chat-log div b { color: #f0b440; }`;
   document.head.appendChild(st);
-  const btn = document.createElement('button'); btn.id = 'chat-btn'; btn.textContent = '💬 CHAT'; document.body.appendChild(btn);
-  const box = document.createElement('div'); box.id = 'chat-box'; box.innerHTML = '<input id="chat-in" maxlength="90" placeholder="Say something…" enterkeyhint="send" autocomplete="off"><button id="chat-send">SEND</button><button class="x" id="chat-x">✕</button>'; document.body.appendChild(box);
+  const btn = document.createElement('button'); btn.id = 'chat-btn'; btn.textContent = '\uE078 CHAT'; document.body.appendChild(btn);
+  const box = document.createElement('div'); box.id = 'chat-box'; box.innerHTML = '<input id="chat-in" maxlength="90" placeholder="Say something…" enterkeyhint="send" autocomplete="off"><button id="chat-send">SEND</button><button class="x" id="chat-x">\uE04C</button>'; document.body.appendChild(box);
   const log = document.createElement('div'); log.id = 'chat-log'; document.body.appendChild(log);
   const inp = box.querySelector('input');
   const close = () => { box.classList.remove('on'); inp.blur(); };
   const send = () => { if (mp.chat(inp.value)) inp.value = ''; close(); };
-  btn.innerHTML = '💬 CHAT<span id="chat-badge" hidden>0</span>'; let unread = 0;
+  btn.innerHTML = '\uE078<span class="cb-l"> CHAT</span><span id="chat-badge" hidden>0</span>'; let unread = 0;
   const badge = () => { const b = btn.querySelector('#chat-badge'); b.hidden = !unread; b.textContent = unread > 9 ? '9+' : String(unread); };
   btn.addEventListener('click', () => { box.classList.add('on'); unread = 0; badge(); setTimeout(() => inp.focus(), 30); });
   box.querySelector('#chat-send').addEventListener('click', send); box.querySelector('#chat-x').addEventListener('click', close);
@@ -1106,8 +1121,8 @@ body.flat.mpon #chat-log { display: flex; }
   let insets = null; const ins = () => insets || (insets = { t: inset('top'), r: inset('right'), l: inset('left') }); addEventListener('resize', () => { insets = null; });
   const safeT = () => ins().t, safeR = () => ins().r, safeL = () => ins().l;
   // the corner's buttons: icons only on a phone (in a row), words as well on a bigger screen
-  const labels = () => { const c = document.body.classList.contains('compact-ui'), mb = document.getElementById('menu-btn'); if (mb) { mb.textContent = c ? '⏸' : '⏸ PAUSE'; mb.setAttribute('aria-label', 'Pause'); }
-    const cb = document.getElementById('chat-btn'); if (cb && cb.firstChild && cb.firstChild.nodeType === 3) cb.firstChild.nodeValue = c ? '💬' : '💬 CHAT'; if (cb) cb.setAttribute('aria-label', 'Chat');
+  const labels = () => { const c = document.body.classList.contains('compact-ui'), mb = document.getElementById('menu-btn'); if (mb) { mb.textContent = c ? '\uE04E' : '\uE04E PAUSE'; mb.setAttribute('aria-label', 'Pause'); }
+    const cb = document.getElementById('chat-btn'); const cl = cb && cb.querySelector('.cb-l'); if (cl) cl.textContent = c ? '' : ' CHAT'; if (cb) cb.setAttribute('aria-label', 'Chat');
     window.__vcDraw && window.__vcDraw(); };
   const layout = () => {
     const m = meterRect(), narrow = innerWidth < 760 || innerHeight < 500, gap = 6, $ = (id) => document.getElementById(id);      // (a phone either way up)
@@ -1131,7 +1146,7 @@ body.flat.mpon #chat-log { display: flex; }
     let rightBottom = ry === null ? 0 : ry;
     const drop = (el) => { let r = R(el); for (let k = 0; k < 8 && r; k++) { const hit = placed.find(p => over(r, p)); if (!hit) break; el.style.top = (hit.bottom + gap) + 'px'; r = R(el); } return r; };
     let chipLeftB = 0;
-    // THE ROOM CHIP (👥 5 · CODE 👑): top centre, level with PAUSE / CHAT / VOICE. An upright phone has no room in the
+    // THE ROOM CHIP (5 · CODE): top centre, level with PAUSE / CHAT / VOICE. An upright phone has no room in the
     // middle (the top-left box and the buttons meet there), so it goes just under the buttons, in their corner
     { const chip = $('mp-chip'), cr0 = R(chip), pop = $('roster-pop');
       if (chip && cr0 && chip.classList.contains('on')) {
@@ -1208,15 +1223,15 @@ body.flat.mpon #chat-log { display: flex; }
 // ---------------- main loop ----------------
 function elasticOut(t) { return t >= 1 ? 1 : Math.pow(2, -10 * t) * Math.sin((t * 10 - 0.75) * (2 * Math.PI / 3)) + 1; }
 
-// ---------------- pause menu (the ⏸ button on phones / computers) ----------------
+// ---------------- pause menu (the button on phones / computers) ----------------
 let paused = false;
 // FREE ROAM's map (minimap.js): you and everyone else in the room, under the top-left box (tap it, or M, for the big one)
 let roamMap = null;
 function roamMapTick() {
   if (!(room.plan && director.mode === 'roam')) { if (roamMap) { roamMap.dispose(); roamMap = null; } return; }
-  if (!roamMap) roamMap = new MapView(room.plan, { title: 'FREE ROAM', key: '▲ YOU · ● EVERYONE ELSE', marks: () => { const out = [];
+  if (!roamMap) roamMap = new MapView(room.plan, { title: 'FREE ROAM', key: '\uE052 YOU · \uE055 EVERYONE ELSE', marks: () => { const out = [];
     for (const p of net.players.values()) { const h = p.pose && p.pose.h; if (Array.isArray(h) && isFinite(h[0]) && isFinite(h[2])) out.push({ k: 'mate', x: h[0], z: h[2], col: '#3da5ff', t: String(p.name || '').slice(0, 14) }); }
-    const d = camera.getWorldDirection(new THREE.Vector3()); out.push({ k: 'me', x: player.head.x, z: player.head.z, col: '#39ff14', yaw: Math.atan2(-d.x, -d.z), t: 'YOU' }); return out; } });
+    const d = camera.getWorldDirection(new THREE.Vector3()); out.push({ k: 'me', x: player.head.x, z: player.head.z, col: '#a8d08d', yaw: Math.atan2(-d.x, -d.z), t: 'YOU' }); return out; } });
   const d = camera.getWorldDirection(new THREE.Vector3()); roamMap.update(player.flatMode && !renderer.xr.isPresenting && !paused && !document.body.classList.contains('gameover'), player.head, Math.atan2(-d.x, -d.z));
 }
 const pauseEl = document.getElementById('pause');
@@ -1228,7 +1243,7 @@ function gameOver(lines) {
   G.over = true; player.menuLock = true; player.noTurn = true; player.flatMove = { x: 0, z: 0 };
   document.body.classList.add('gameover'); touch.show(false); if (player.wrist) player.wrist.visible = false;
   const leaveTxt = net.connected ? iconSvg('back') + ' RETURN TO LOBBY' : iconSvg('home') + ' MAIN MENU';
-  document.body.dataset.mt = modeTheme(director.fullMode || director.mode);      // (the buttons wear the mode's look: index.html's MODE THEMES)
+  document.body.dataset.mt = modeTheme(director.fullMode || director.mode); if (window.PlayPoster) document.body.style.setProperty('--hud-ac', window.PlayPoster.info(director.fullMode || director.mode).ac);      // (the buttons wear the mode's look: index.html's MODE THEMES)
   document.getElementById('over-leave').innerHTML = leaveTxt; document.getElementById('end-leave').innerHTML = leaveTxt;
   // multiplayer: the host can start the same game again for everyone, right from here (nobody goes back to the menu)
   for (const id of ['over-again', 'end-again']) { const el = document.getElementById(id); el.style.display = !net.connected || net.host ? '' : 'none'; el.innerHTML = iconSvg('play') + (net.connected ? ' PLAY AGAIN (EVERYONE)' : ' PLAY AGAIN'); }
@@ -1258,7 +1273,7 @@ function setPaused(on) {
   paused = on; player.menuLock = on; pauseEl.classList.toggle('on', on); document.body.classList.toggle('paused', on);      // (body.paused: anything that floats over the game (the dev button, the voice bar...) steps aside for the menu)
   pauseEl.classList.toggle('in-vr', renderer.xr.isPresenting); if (!on) { pauseEl.classList.remove('show-chars', 'show-ctrls', 'show-modes', 'show-music', 'show-tv', 'show-set', 'show-mix'); delete pauseEl.dataset.from; vrPause && vrPause.close(); }
   if (on) { const guest = !!(net.connected && !net.host);   // multiplayer: only the host changes the game or restarts it
-    document.getElementById('pause-mode').style.display = ''; document.getElementById('pause-receipt').style.display = director.lastLines && !renderer.xr.isPresenting ? '' : 'none';      /* (the same menu for everyone: a guest's GAME MODE asks the host for one) */ for (const id of ['pause-restart', 'pause-restart2']) { const b = document.getElementById(id); b.style.display = ''; b.textContent = guest ? '🔄 ASK FOR A RESTART' : '🔄 RESTART ROUND'; }      // (a guest can't restart it, but can ask the host) document.getElementById('pause-char').style.display = net.connected ? '' : 'none';
+    document.getElementById('pause-mode').style.display = ''; document.getElementById('pause-receipt').style.display = director.lastLines && !renderer.xr.isPresenting ? '' : 'none';      /* (the same menu for everyone: a guest's GAME MODE asks the host for one) */ for (const id of ['pause-restart', 'pause-restart2']) { const b = document.getElementById(id); b.style.display = ''; b.textContent = guest ? '\uE006 ASK FOR A RESTART' : '\uE006 RESTART ROUND'; }      // (a guest can't restart it, but can ask the host) document.getElementById('pause-char').style.display = net.connected ? '' : 'none';
     const t = document.getElementById('ready-tag'); document.getElementById('pause-where').textContent = (t ? t.textContent : '') + (guest ? ' · the host picks the game' : ''); try { window.speechSynthesis && speechSynthesis.cancel(); } catch (e) {} }
   setMuted(on || soundOff);
 }
@@ -1267,7 +1282,7 @@ document.getElementById('menu-btn').addEventListener('click', () => setPaused(tr
 document.getElementById('pause-resume').addEventListener('click', () => { initAudio(); setPaused(false); });
 // RESTART ROUND (on the pause menu and in its SETTINGS too): the host restarts it for everyone; a guest asks the host
 // (a message in the chat, over their head, at most once every 10 seconds)
-const restartTap = () => { if (net.connected && !net.host) { const n = performance.now(); if (n - (G.askRestartAt || -1e9) < 10000) { showBanner('ALREADY ASKED', 'the host decides'); return; } G.askRestartAt = n; mp.chat('🔄 Can we restart the round?'); setPaused(false); showBanner('ASKED THE HOST', 'to restart the round'); return; } hostNewGame(curMode()); };
+const restartTap = () => { if (net.connected && !net.host) { const n = performance.now(); if (n - (G.askRestartAt || -1e9) < 10000) { showBanner('ALREADY ASKED', 'the host decides'); return; } G.askRestartAt = n; mp.chat('\uE006 Can we restart the round?'); setPaused(false); showBanner('ASKED THE HOST', 'to restart the round'); return; } hostNewGame(curMode()); };
 document.getElementById('pause-restart').addEventListener('click', restartTap); document.getElementById('pause-restart2').addEventListener('click', restartTap);
 function curMode() { return director.mode ? director.fullMode : chosenMode(); }
 // the FPS / ping display (switched on and off from the pause menu; remembered on this device)
@@ -1280,8 +1295,8 @@ document.getElementById('pause-stats')?.addEventListener('click', () => { showSt
 statsBtn();
 statsEl.addEventListener('click', () => { showStats = false; try { localStorage.setItem('rs_stats2', '0'); } catch (e) {} statsBtn(); });   // (tap the readout to hide it; it's off for everyone until the pause menu's FPS / PING button turns it on)
 setInterval(() => { if (!showStats) return; const n = (window.ronnieMP && window.ronnieMP.net) || null, on = n && n.connected;
-  const ping = on ? Math.round(n.rtt || 0) : null, col = ping === null ? '#fff' : ping < 80 ? '#7cff6a' : ping < 160 ? '#ffd400' : '#ff5252';
-  statsEl.innerHTML = `FPS <b style="color:${G.fps >= 50 ? '#7cff6a' : G.fps >= 28 ? '#ffd400' : '#ff5252'}">${G.fps}</b>` + (on ? ` · PING <b style="color:${col}">${ping}ms</b> · ${n.players.size + 1} IN ROOM` : ' · SOLO'); }, 500);
+  const ping = on ? Math.round(n.rtt || 0) : null, col = ping === null ? '#fff' : ping < 80 ? '#a8d08d' : ping < 160 ? '#f0b440' : '#ff5252';
+  statsEl.innerHTML = `FPS <b style="color:${G.fps >= 50 ? '#a8d08d' : G.fps >= 28 ? '#f0b440' : '#ff5252'}">${G.fps}</b>` + (on ? ` · PING <b style="color:${col}">${ping}ms</b> · ${n.players.size + 1} IN ROOM` : ' · SOLO'); }, 500);
 // SOUND & FEEL: the sound mix and the buzz (mixui.js)
 { const st = document.createElement('style'); st.textContent = MIX_CSS; document.head.appendChild(st); }
 // SETTINGS (sound, sound & feel, controls, FPS): their own page; its pages come back to it
@@ -1307,23 +1322,23 @@ document.getElementById('pause-controls').addEventListener('click', () => {
 });
 // change game mode from the pause menu (only the games this place has)
 const PAUSE_MODES = {
-  everyone: ['👥', 'THE WHOLE SQUAD', 'Everyone takes turns attacking you while you eat'],
-  chonkoff: ['⏱️', 'EAT-OFF · 1 PLAYER', '60 seconds. Eat everything'],
-  chonkoff2: ['🆚', 'EAT-OFF · 2 PLAYERS', 'Pass-and-play: who eats more?'],
-  chonkoffr: ['🏅', 'RANKED EAT-OFF', 'Everyone at once, 60 seconds: your online rating is on the line'],
-  sweep: ['🛒', 'SUPERMARKET SWEEP', 'Grab the most calories. Dodge security'],
-  bbq: ['🍖', "IAN'S BARBECUE", 'Get big enough to fight off Ian\'s healthy burgers'],
-  date: ['💜', 'DATE NIGHT', '📖 Story mode: one night out, film by film'],
-  roam: ['🚶', 'FREE ROAM · WITH THE SQUAD', 'Have a look round. Everyone\'s about, nobody attacks'],
-  roam0: ['🧍', 'FREE ROAM · JUST YOU', 'The place to yourself: no NPCs at all'],
-  runpub1: ['🌙', 'RUN THE PUB · QUIET NIGHT', 'Easy: a few regulars, plenty of patience'],
-  runpub: ['🍺', 'RUN THE PUB · FRIDAY NIGHT', 'Behind the bar: serve the punters, sort out the trouble'],
-  runpub3: ['🔥', 'RUN THE PUB · CUP FINAL', 'Hard: rammed, impatient, kicking off. Big tips though'],
-  imposter: ['🔪', 'IMPOSTER · 1 IMPOSTER', 'Multiplayer: do your jobs, find the imposter, vote them out'],
-  imposter2: ['🔪', 'IMPOSTER · 2 IMPOSTERS', 'Multiplayer: two imposters among you (5+ players)'],
-  boss: ['👹', 'BOSS FIGHT', 'A giant mate: eat to power up, throw food to bring them down'],      // (BOSS FIGHT)
-  prophunt: ['🎭', 'PROP HUNT', 'Multiplayer: hide as a keg, a bin, a gnome... seekers find them'],      // (PROP HUNT)
-  snd: ['💣', 'SEARCH & DESTROY', 'Multiplayer: two teams, one bomb: buy a gun, plant or defuse the bomb'],      // (SEARCH AND DESTROY)
+  everyone: ['\uE009', 'THE WHOLE SQUAD', 'Everyone takes turns attacking you while you eat'],
+  chonkoff: ['\uE00B', 'EAT-OFF · 1 PLAYER', '60 seconds. Eat everything'],
+  chonkoff2: ['\uE02C', 'EAT-OFF · 2 PLAYERS', 'Pass-and-play: who eats more?'],
+  chonkoffr: ['\uE015', 'RANKED EAT-OFF', 'Everyone at once, 60 seconds: your online rating is on the line'],
+  sweep: ['\uE00C', 'SUPERMARKET SWEEP', 'Grab the most calories. Dodge security'],
+  bbq: ['\uE035', "IAN'S BARBECUE", 'Get big enough to fight off Ian\'s healthy burgers'],
+  date: ['\uE069', 'DATE NIGHT', '\uE007 Story mode: one night out, film by film'],
+  roam: ['\uE07A', 'FREE ROAM · WITH THE SQUAD', 'Have a look round. Everyone\'s about, nobody attacks'],
+  roam0: ['\uE079', 'FREE ROAM · JUST YOU', 'The place to yourself: no NPCs at all'],
+  runpub1: ['\uE084', 'RUN THE PUB · QUIET NIGHT', 'Easy: a few regulars, plenty of patience'],
+  runpub: ['\uE017', 'RUN THE PUB · FRIDAY NIGHT', 'Behind the bar: serve the punters, sort out the trouble'],
+  runpub3: ['\uE062', 'RUN THE PUB · CUP FINAL', 'Hard: rammed, impatient, kicking off. Big tips though'],
+  imposter: ['\uE019', 'IMPOSTER · 1 IMPOSTER', 'Multiplayer: do your jobs, find the imposter, vote them out'],
+  imposter2: ['\uE019', 'IMPOSTER · 2 IMPOSTERS', 'Multiplayer: two imposters among you (5+ players)'],
+  boss: ['\uE022', 'BOSS FIGHT', 'A giant mate: eat to power up, throw food to bring them down'],      // (BOSS FIGHT)
+  prophunt: ['\uE01C', 'PROP HUNT', 'Multiplayer: hide as a keg, a bin, a gnome... seekers find them'],      // (PROP HUNT)
+  snd: ['\uE026', 'SEARCH & DESTROY', 'Multiplayer: two teams, one bomb: buy a gun, plant or defuse the bomb'],      // (SEARCH AND DESTROY)
 };
 const PLACE_GAMES = { pub: ['everyone', 'runpub1', 'runpub', 'runpub3', 'imposter', 'imposter2', 'boss', 'prophunt', 'snd', 'chonkoff', 'chonkoff2', 'chonkoffr', 'roam', 'roam0'], bedroom: ['everyone', 'chonkoff', 'chonkoff2', 'chonkoffr', 'roam', 'roam0'], shop: ['sweep', 'prophunt', 'snd', 'roam', 'roam0'], garden: ['bbq', 'boss', 'prophunt', 'snd', 'roam', 'roam0'], restaurant: ['date', 'roam', 'roam0'] };
 const modeTitle = () => { const m = director.fullMode; return (PAUSE_MODES[m] && PAUSE_MODES[m][1]) || (m === 'classic' ? 'CLASSIC' : m === 'intervention' ? 'THE SQUAD' : (m || '').toUpperCase()); };
@@ -1338,7 +1353,7 @@ function showPauseModes() {
     setBots: (v) => { if (!net.connected || !net.host) return; setOpts({ botDiff: v }); net.send({ t: 'ropts', o: { ...window.__roomOpts }, lock: window.ronnieMP && window.ronnieMP.locked ? 1 : 0 }); },
     goLabel: (id) => guest() ? 'ASK THE HOST FOR ' + nm(id) : (id === director.fullMode ? 'RESTART ' : 'PLAY ') + nm(id),
     go: (id) => {
-      if (guest()) { const n = performance.now(); if (n - (G.askModeAt || -1e9) < 8000) { showBanner('ALREADY ASKED', 'the host decides'); return; } G.askModeAt = n; mp.chat(`🎲 Can we play ${nm(id)}?`); pauseEl.classList.remove('show-modes'); setPaused(false); showBanner('ASKED THE HOST', 'for ' + nm(id)); return; }
+      if (guest()) { const n = performance.now(); if (n - (G.askModeAt || -1e9) < 8000) { showBanner('ALREADY ASKED', 'the host decides'); return; } G.askModeAt = n; mp.chat(`\uE080 Can we play ${nm(id)}?`); pauseEl.classList.remove('show-modes'); setPaused(false); showBanner('ASKED THE HOST', 'for ' + nm(id)); return; }
       SEL.mode = id;
       try { const st = JSON.parse(localStorage.getItem('rs_menu') || '{}'); st.mode = id; localStorage.setItem('rs_menu', JSON.stringify(st)); } catch (e) {}
       initAudio(); hostNewGame(id);
@@ -1348,10 +1363,10 @@ function showPauseModes() {
   pauseEl.classList.add('show-modes');
 }
 document.getElementById('pause-mode').addEventListener('click', showPauseModes);
-// 🧾 LAST RECEIPT (pause menu): the last game's receipt again, as big as fits, for as long as you like (it went too quickly
+// LAST RECEIPT (pause menu): the last game's receipt again, as big as fits, for as long as you like (it went too quickly
 // at the end of an eat-off, and once it had gone there was no getting it back)
 function showLastReceipt() { const rc = director.rc; if (!rc || !director.lastLines) return;
-  let v = document.getElementById('rc-view'); if (!v) { v = document.createElement('div'); v.id = 'rc-view'; v.innerHTML = '<img alt="Your receipt"><button type="button">✕ CLOSE</button>'; document.body.appendChild(v); v.querySelector('button').addEventListener('click', () => v.classList.remove('on')); }
+  let v = document.getElementById('rc-view'); if (!v) { v = document.createElement('div'); v.id = 'rc-view'; v.innerHTML = '<img alt="Your receipt"><button type="button">\uE04C CLOSE</button>'; document.body.appendChild(v); v.querySelector('button').addEventListener('click', () => v.classList.remove('on')); }
   v.querySelector('img').src = rc.toDataURL('image/png'); v.classList.add('on'); }
 document.getElementById('pause-receipt').addEventListener('click', showLastReceipt); window.__showReceipt = showLastReceipt;
 // multiplayer: change who you're playing as without leaving the game (body, name on the HUD, emotes all switch)
@@ -1362,7 +1377,7 @@ function showPauseChars() {
   grid.innerHTML = ids.map(id => `<button class="alt${id === net.char ? ' cur' : ''}" data-id="${id}" ${taken.has(id) && id !== net.char ? 'disabled' : ''}><img src="./assets/portraits/${id}.webp" alt="">${nm(id).toUpperCase()}</button>`).join('');
   grid.querySelectorAll('button').forEach(b => b.addEventListener('click', () => { if (b.disabled) return; const id = b.dataset.id; if (id === net.char) { pauseEl.classList.remove('show-chars'); return; }
     mp.setChar(id); try { localStorage.setItem('rs_mp_char', id); } catch (e) {} if (selfBody) { selfBody.dispose(); selfBody = null; } G.wristDirty = true;
-    words.show(`YOU'RE ${nm(id).toUpperCase()} NOW`, player.head.clone().addScaledVector(player.fwd, 1.1), '#ffd400', 0.1, 1.6); pauseEl.classList.remove('show-chars'); initAudio(); setPaused(false); }));
+    words.show(`YOU'RE ${nm(id).toUpperCase()} NOW`, player.head.clone().addScaledVector(player.fwd, 1.1), '#f0b440', 0.1, 1.6); pauseEl.classList.remove('show-chars'); initAudio(); setPaused(false); }));
   pauseEl.classList.add('show-chars');
 }
 document.getElementById('pause-char').addEventListener('click', showPauseChars);
@@ -1450,16 +1465,16 @@ const vrEmote = (() => {
   let open = false, sel = -1, drawn = '', page = 0, bWas = false, okWas = false;
   // page -1: pick a set first (DEFAULT EMOTES or your character's), then 0 / 1: that set's wheel (with a way back)
   const slots = () => { const own = charEmotes();
-    if (page < 0) return [{ id: '__def', icon: '😎', name: 'DEFAULT EMOTES' }, { id: '__own', icon: own[0] ? own[0].icon : '⭐', name: charEmoteTitle() }];
-    const list = page === 0 ? EMOTES : own; return own.length ? [...list, { id: '__back', icon: '⬅', name: 'BACK' }] : list; };
+    if (page < 0) return [{ id: '__def', icon: '\uE0A4', name: 'DEFAULT EMOTES' }, { id: '__own', icon: own[0] ? own[0].icon : '\uE02D', name: charEmoteTitle() }];
+    const list = page === 0 ? EMOTES : own; return own.length ? [...list, { id: '__back', icon: '\uE005', name: 'BACK' }] : list; };
   const draw = () => { const L = slots(), key = page + '|' + sel + '|' + L.length; if (drawn === key) return; drawn = key; g.clearRect(0, 0, S, S); const n = L.length, c = S / 2;
-    g.fillStyle = 'rgba(20,28,90,0.9)'; g.beginPath(); g.arc(c, c, 250, 0, Math.PI * 2); g.fill(); g.lineWidth = 8; g.strokeStyle = '#ffd400'; g.stroke();
+    g.fillStyle = 'rgba(20,28,90,0.9)'; g.beginPath(); g.arc(c, c, 250, 0, Math.PI * 2); g.fill(); g.lineWidth = 8; g.strokeStyle = '#f0b440'; g.stroke();
     const r = n === 2 ? 100 : n > 6 ? 72 : 84;
     L.forEach((e, i) => { const a = -Math.PI / 2 + i * 2 * Math.PI / n, two = page < 0, x = two ? c + (i ? 112 : -112) : c + Math.cos(a) * 165, y = two ? c + 40 : c + Math.sin(a) * 165, pg = e.id.startsWith('__');
-      g.fillStyle = i === sel ? '#ff4fa3' : pg ? '#3a2a7a' : '#1c2c8c'; g.beginPath(); g.arc(x, y, r, 0, Math.PI * 2); g.fill(); g.lineWidth = 6; g.strokeStyle = i === sel ? '#fff' : '#ffd400'; g.stroke();
+      g.fillStyle = i === sel ? '#ff4fa3' : pg ? '#3a2a7a' : '#1c2c8c'; g.beginPath(); g.arc(x, y, r, 0, Math.PI * 2); g.fill(); g.lineWidth = 6; g.strokeStyle = i === sel ? '#fff' : '#f0b440'; g.stroke();
       g.textAlign = 'center'; g.textBaseline = 'middle'; g.font = `${r * 0.7}px serif`; g.fillText(e.icon, x, y - 14); g.fillStyle = '#fff';
       let f = 20; do { g.font = `900 ${f}px Arial`; f--; } while (g.measureText(e.name).width > r * 1.8 && f > 10); g.fillText(e.name, x, y + r * 0.52); });
-    g.fillStyle = '#ffd400'; g.font = '900 24px Arial'; g.textAlign = 'center'; g.fillText(page < 0 ? 'WHICH EMOTES?' : page === 0 ? 'DEFAULT EMOTES' : charEmoteTitle(), c, page < 0 ? c - 120 : c - 22);
+    g.fillStyle = '#f0b440'; g.font = '900 24px Arial'; g.textAlign = 'center'; g.fillText(page < 0 ? 'WHICH EMOTES?' : page === 0 ? 'DEFAULT EMOTES' : charEmoteTitle(), c, page < 0 ? c - 120 : c - 22);
     g.fillStyle = '#fff'; g.font = '900 17px Arial'; if (page >= 0) { g.fillText(sel < 0 ? 'STICK TO PICK' : 'A / TRIGGER TO GO', c, c + 10); g.fillText('B TO CLOSE', c, c + 34); } else { g.fillText('STICK LEFT / RIGHT, THEN A', c, c + 175); } tex.needsUpdate = true; };
   const place = () => { const f = new THREE.Vector3(player.fwd.x, 0, player.fwd.z).normalize(); mesh.position.copy(player.head).addScaledVector(f, 0.55).add({ x: 0, y: -0.08, z: 0 }); mesh.lookAt(player.head); };
   const close = () => { open = false; mesh.visible = false; player.noTurn = false; player.wheelOpen = false; };
@@ -1724,6 +1739,7 @@ function frame(simDt) {
   { const d = director, eo = /^chonkoff/.test(d.mode) && player.flatMode && !renderer.xr.isPresenting && !warm,      /* (developer mode's test rooms too: the owner tries it there) */ vs = eo ? eatOffVs() : null, tier = G.combo >= 2 && time - G.comboAt < COMBO_GAP ? comboTier(G.combo) : null;
     eoHud.update(dt, { on: eo, running: d.running && d.timeLeft > 0, t: d.timeLeft || 0, total: (MODES[d.mode] && MODES[d.mode].time) || 60, eaten: G.eaten, kcal: (d.stats && d.stats.kcal) || 0, type: d.lastAte, combo: tier ? G.combo : 0, comboCol: tier && tier[1],
       stage: `${d.mode === 'chonkoff2' && d.player2 ? 'PLAYER ' + d.player2.stage + ' · ' : ''}SIZE ${G.stage + 1} · ${stageNameOf(G.stage).toUpperCase()}`, me: vs && vs.me, them: vs ? vs.them : null, themName: vs && vs.name }); }
+  attackArrow();
   if (G.wristDirty && G.wristT <= 0) {
     G.wristDirty = false; G.wristT = 0.1;
     const max = G.stage === STAGES.length - 1;
@@ -1737,6 +1753,7 @@ function frame(simDt) {
       imp: director.imposter ? director.imposter.hudState() : null,
       custom: director.prophunt ? (g2, w, h) => director.prophunt.drawWrist(g2, w, h) : null,      // (PROP HUNT draws its own wrist)
       extras: hudExtras(),      // (what this mode shows under the meter, or a box of its own: SWEEP, BOSS FIGHT)
+      atkDeg: G.atkWd ?? null, accent: window.PlayPoster ? window.PlayPoster.info(director.fullMode || director.mode).ac : null,      // (the attacker arrow, in a headset; the mode's own accent)
     });
   }
 
@@ -1818,7 +1835,7 @@ const net = (window.ronnieMP && window.ronnieMP.net) || new Net();
 net.char = net.char || (window.ronnieMP && window.ronnieMP.char().id) || 'ronnie';
 { const $ = (id) => document.getElementById(id);
   const chip = () => { const n = net.players.size + 1, re = net.status === 'reconnecting';
-    $('mp-chip').textContent = re ? `📶 RECONNECTING…` : innerWidth < 760 || innerHeight < 500 ? `👥 ${n} · ${net.code}${net.host ? ' 👑' : ''}` : `👥 ROOM ${net.code} · ${n} PLAYER${n > 1 ? 'S' : ''}${net.host ? ' · HOST' : ''}`;
+    $('mp-chip').textContent = re ? `\uE060 RECONNECTING…` : innerWidth < 760 || innerHeight < 500 ? `\uE009 ${n} · ${net.code}${net.host ? ' \uE066' : ''}` : `\uE009 ROOM ${net.code} · ${n} PLAYER${n > 1 ? 'S' : ''}${net.host ? ' · HOST' : ''}`;
     $('mp-chip').classList.toggle('on', net.connected || re); $('mp-chip').classList.toggle('re', re); };
   // the host tells anyone who joins late which place and game to load
   // (and the room's options, and whether it's locked or full: only the lobby did that, so anyone could walk into a locked
@@ -1827,7 +1844,7 @@ net.char = net.char || (window.ronnieMP && window.ronnieMP.char().id) || 'ronnie
     if ((R.locked && !m.back) || net.players.size + 1 > Math.min(net.max || 12, roomNum('max'))) { net.send({ t: 'kick', to: m.id, why: R.locked && !m.back ? 'locked' : 'full' }); return false; }
     net.send({ t: 'ropts', to: m.id, o: { ...window.__roomOpts }, lock: R.locked ? 1 : 0 }); return true; };
   // (sentDefs cleared: someone new needs the looks of everyone already about, e.g. Run the Pub's crowd, sent again)
-  net.on.join = (m) => { chip(); mp.sentDefs.clear(); if (m.quiet) { net.send({ t: 'hi', to: m.id, name: net.name, char: net.char }); return; } if (!roomDoor(m)) return; if (net.host && !G.over) net.send({ t: 'setup', to: m.id, warm: warm ? 1 : 0, place: room.placeId, mode: (warm && warm.mode) || director.fullMode || director.mode || SEL.mode }); window.__rc && window.__rc.joined(m.id); words.show((m.name || 'A mate') + ' JOINED!', player.head.clone().addScaledVector(player.fwd, 1.2), '#ffd400', 0.12, 1.6); };
+  net.on.join = (m) => { chip(); mp.sentDefs.clear(); if (m.quiet) { net.send({ t: 'hi', to: m.id, name: net.name, char: net.char }); return; } if (!roomDoor(m)) return; if (net.host && !G.over) net.send({ t: 'setup', to: m.id, warm: warm ? 1 : 0, place: room.placeId, mode: (warm && warm.mode) || director.fullMode || director.mode || SEL.mode }); window.__rc && window.__rc.joined(m.id); words.show((m.name || 'A mate') + ' JOINED!', player.head.clone().addScaledVector(player.fwd, 1.2), '#f0b440', 0.12, 1.6); };
   // someone waiting in the room asking what's on (they missed the start, or came back to the lobby): the host tells them
   // (not once the game's over: they'd load into a finished game on their own. They keep asking, and come in to the next one)
   net.on.whatgame = (m, p) => { if (net.host && p && p.id && !G.over) net.send({ t: 'setup', to: p.id, place: room.placeId, mode: (warm && warm.mode) || director.fullMode || director.mode || SEL.mode, warm: warm ? 1 : 0 }); };
@@ -1838,8 +1855,8 @@ net.char = net.char || (window.ronnieMP && window.ronnieMP.char().id) || 'ronnie
   net.on.host = (m, was) => { chip();
     if (m.id === net.id && (m.why === 'given' || (m.why === 'left' && G.over)) && m.from) { G.gotHostFrom = m.from; G.gotHostAt = performance.now(); }      // (handed it while they're away, or they went back to the lobby first at the end: theirs again when they're back)
     if (m.id === net.id) G.handedOffAt = 0;
-    if (m.id === net.id && !was) { mp.becomeHost(); window.__rc && window.__rc.becameHost(); director.imposter && director.imposter.becomeHost && director.imposter.becomeHost(); director.prophunt && director.prophunt.becomeHost(); director.snd && director.snd.becomeHost(); showBanner('👑 YOU\'RE THE HOST NOW', m.why === 'given' ? 'HANDED BACK TO YOU' : 'THE HOST LEFT: YOU\'RE RUNNING THE GAME'); }
-    else if (m.id !== net.id) showBanner('👑 ' + String(m.name || 'SOMEONE').toUpperCase() + ' IS THE HOST', m.why === 'given' ? 'HOSTING WAS HANDED OVER' : 'THE HOST LEFT');
+    if (m.id === net.id && !was) { mp.becomeHost(); window.__rc && window.__rc.becameHost(); director.imposter && director.imposter.becomeHost && director.imposter.becomeHost(); director.prophunt && director.prophunt.becomeHost(); director.snd && director.snd.becomeHost(); showBanner('\uE066 YOU\'RE THE HOST NOW', m.why === 'given' ? 'HANDED BACK TO YOU' : 'THE HOST LEFT: YOU\'RE RUNNING THE GAME'); }
+    else if (m.id !== net.id) showBanner('\uE066 ' + String(m.name || 'SOMEONE').toUpperCase() + ' IS THE HOST', m.why === 'given' ? 'HOSTING WAS HANDED OVER' : 'THE HOST LEFT');
     if (was && m.id !== net.id) mp.becomeGuest && mp.becomeGuest(); };
   // your progress (how big you've got, what you've eaten), kept by the room: drop out and come back, and it's yours again
   // the host's phone locked or went to another app: a phone stops the page, so everyone's game would stop with it.
@@ -1858,20 +1875,20 @@ net.char = net.char || (window.ronnieMP && window.ronnieMP.char().id) || 'ronnie
   setInterval(() => { if (net.connected && director.running) net.send({ t: 'save', d: { chonk: Math.round(G.chonk * 10) / 10, stage: G.stage, eaten: G.eaten, swats: G.swats }, c: net.char }); }, 2000);
   let restored = false; const restore = () => { const sv = net.saved; if (restored || !net.back || !sv || !director.running) return; restored = true;
     if (sv.chonk > G.chonk) addChonk(sv.chonk - G.chonk); G.eaten = Math.max(G.eaten, sv.eaten || 0); G.swats = Math.max(G.swats, sv.swats || 0); G.wristDirty = true;
-    words.show('WELCOME BACK!', player.head.clone().addScaledVector(player.fwd, 1.2), '#7cff6a', 0.14, 2); };
+    words.show('WELCOME BACK!', player.head.clone().addScaledVector(player.fwd, 1.2), '#a8d08d', 0.14, 2); };
   setInterval(restore, 1500);
   // tap the room chip: who's in the room, and who each of them is playing as
   { const pop = document.createElement('div'); pop.id = 'roster-pop'; document.body.appendChild(pop);
-    const st = document.createElement('style'); st.textContent = `#mp-chip { cursor: pointer; pointer-events: auto; } #mp-chip::after { content: ' ▾'; }
-#roster-pop { display: none; position: fixed; z-index: 46; top: calc(max(10px, env(safe-area-inset-top)) + 34px); left: 50%; transform: translateX(-50%); width: min(300px, 86vw); background: rgba(12,16,52,0.96); border: 3px solid #ffd400; border-radius: 16px; padding: 10px; color: #fff; font: 700 13px Arial, sans-serif; }
-#roster-pop.on { display: block; } #roster-pop h4 { margin: 0 0 6px; font: 900 14px "Arial Black", Arial; color: #ffd400; text-align: center; }
+    const st = document.createElement('style'); st.textContent = `#mp-chip { cursor: pointer; pointer-events: auto; } #mp-chip::after { content: ''; display: inline-block; width: 0.8em; height: 0.8em; margin-left: 0.3em; vertical-align: -0.05em; background: var(--rsi-down) center / contain no-repeat; }
+#roster-pop { display: none; position: fixed; z-index: 46; top: calc(max(10px, env(safe-area-inset-top)) + 34px); left: 50%; transform: translateX(-50%); width: min(300px, 86vw); background: rgba(12,16,52,0.96); border: 3px solid #f0b440; border-radius: 16px; padding: 10px; color: #fff; font: 700 13px Arial, sans-serif; }
+#roster-pop.on { display: block; } #roster-pop h4 { margin: 0 0 6px; font: 900 14px "Arial Black", Arial; color: #f0b440; text-align: center; }
 #roster-pop .p { display: flex; align-items: center; gap: 8px; padding: 5px 6px; border-radius: 10px; background: rgba(255,255,255,0.08); margin: 4px 0; }
-#roster-pop img { width: 34px; height: 34px; border-radius: 50%; object-fit: cover; border: 2px solid #ffd400; flex: none; } #roster-pop b { display: block; } #roster-pop small { color: #c9d3ff; }`; document.head.appendChild(st);
+#roster-pop img { width: 34px; height: 34px; border-radius: 50%; object-fit: cover; border: 2px solid #f0b440; flex: none; } #roster-pop b { display: block; } #roster-pop small { color: #c9d3ff; }`; document.head.appendChild(st);
     const charName = (c) => (c === 'tommy' ? 'Tommy' : (SQUAD[c] && SQUAD[c].name) || 'Ronnie'), esc = (t) => String(t || '').replace(/</g, '&lt;');
     const row = (name, c, tags) => `<div class="p"><img src="./assets/portraits/${c || 'ronnie'}.webp" onerror="this.style.visibility='hidden'"><div><b>${esc(name)}${tags}</b><small>playing as ${esc(charName(c))}</small></div></div>`;
     const draw = () => { const orig = net.orig && net.orig !== net.id && net.players.get(net.orig);
-      pop.innerHTML = `<h4>👥 ROOM ${esc(net.code)} · ${net.players.size + 1}/${net.max || 12}</h4>` + row(net.name || 'You', net.char, ' (you)' + (net.host ? ' · 👑 HOST' : '')) + [...net.players.values()].map(p => row(p.name || 'Player', p.char, p.host ? ' · 👑 HOST' : '')).join('')
-        + (net.host && orig ? `<button id="give-host" style="margin-top:8px;width:100%;padding:10px;border:0;border-radius:12px;background:#ffd400;color:#111;font:900 13px 'Arial Black',Arial;cursor:pointer">👑 GIVE HOST BACK TO ${esc(orig.name || 'THEM').toUpperCase()}</button>` : '');
+      pop.innerHTML = `<h4>\uE009 ROOM ${esc(net.code)} · ${net.players.size + 1}/${net.max || 12}</h4>` + row(net.name || 'You', net.char, ' (you)' + (net.host ? ' · \uE066 HOST' : '')) + [...net.players.values()].map(p => row(p.name || 'Player', p.char, p.host ? ' · \uE066 HOST' : '')).join('')
+        + (net.host && orig ? `<button id="give-host" style="margin-top:8px;width:100%;padding:10px;border:0;border-radius:12px;background:#f0b440;color:#111;font:900 13px 'Arial Black',Arial;cursor:pointer">\uE066 GIVE HOST BACK TO ${esc(orig.name || 'THEM').toUpperCase()}</button>` : '');
       const gb = pop.querySelector('#give-host'); if (gb) gb.onclick = (e) => { e.stopPropagation(); net.send({ t: 'giveHost', to: net.orig }); pop.classList.remove('on'); }; };
     $('mp-chip').addEventListener('click', (e) => { e.stopPropagation(); draw(); pop.classList.toggle('on'); });
     document.addEventListener('pointerdown', (e) => { if (pop.classList.contains('on') && !pop.contains(e.target) && e.target.id !== 'mp-chip') pop.classList.remove('on'); }, true); }
@@ -1881,7 +1898,7 @@ net.char = net.char || (window.ronnieMP && window.ronnieMP.char().id) || 'ronnie
   net.on.ver = (m) => { if (vNum(m.v) > vNum(window.GAME_BUILD) && !window.__updating) { window.__updating = true; showBanner('YOUR MATE HAS A NEWER VERSION', 'UPDATING...'); try { sessionStorage.setItem('rs_was_host', net.host ? '1' : ''); } catch (e) {}
     setTimeout(() => { location.href = location.pathname + '?lobby=' + encodeURIComponent(net.code || '') + '&u=' + Date.now(); }, 1600); } };
   const sayVer = () => net.send({ t: 'ver', v: window.GAME_BUILD }); if (net.connected) sayVer(); const j0 = net.on.join; net.on.join = (m) => { j0 && j0(m); sayVer(); };
-// ---------------- VOICE CHAT (multiplayer, off until you turn it on): the 🎙️ button under CHAT, who's talking down the
+// ---------------- VOICE CHAT (multiplayer, off until you turn it on): the button under CHAT, who's talking down the
 // left side and on their name tags; the squad go quiet while anyone's on it (voicechat.js)
 const voice = new VoiceChat(net); window.__voice = voice;
 { const vOn = (m, p) => voice.onMsg(m, p); net.on.vc = vOn; net.on.rtc = vOn;
@@ -1891,27 +1908,27 @@ const voice = new VoiceChat(net); window.__voice = voice;
 #vc-bar { position: fixed; top: calc(max(10px, env(safe-area-inset-top)) + 78px); right: max(10px, env(safe-area-inset-right)); z-index: 20; display: none; gap: 6px; }
 body.flat.mpon #vc-bar { display: flex; } body:not(.mpon) #pause-voice { display: none; } body.gameover #vc-list { display: none !important; }      /* (PAUSE, CHAT and VOICE stay in the corner at the end too: the owner wants them always there) */
 #vc-bar button { font: 900 12px Arial, sans-serif; padding: 8px 12px; border-radius: 12px; border: 2px solid transparent; background: rgba(0,0,0,0.6); color: #fff; cursor: pointer; }
-#vc-bar #vc-btn.on { background: rgba(20,120,40,0.85); border-color: #39ff14; } #vc-bar #vc-btn.talk { box-shadow: 0 0 0 3px #39ff14, 0 0 14px #39ff14; }
+#vc-bar #vc-btn.on { background: rgba(20,120,40,0.85); border-color: #a8d08d; } #vc-bar #vc-btn.talk { box-shadow: 0 0 0 3px #a8d08d, 0 0 14px #a8d08d; }
 #vc-bar #vc-mute { display: none; } #vc-bar.on #vc-mute { display: block; } #vc-bar #vc-mute.on { background: rgba(160,20,20,0.85); border-color: #ff3b3b; }
 #vc-list { position: fixed; left: max(10px, env(safe-area-inset-left)); top: 42%; z-index: 19; display: none; flex-direction: column; gap: 5px; pointer-events: none; }
 body.mpon #vc-list.any { display: flex; }
 #vc-list div { display: flex; align-items: center; gap: 6px; font: 800 12px Arial, sans-serif; color: #fff; background: rgba(0,0,0,0.55); padding: 4px 9px 4px 4px; border-radius: 999px; border: 2px solid transparent; transition: border-color .12s, transform .12s, background .12s; }
 #vc-list div img { width: 24px; height: 24px; border-radius: 50%; object-fit: cover; background: #222; }
-#vc-list div.talk { border-color: #39ff14; background: rgba(20,90,30,0.8); transform: scale(1.08); } #vc-list div.mute { opacity: 0.6; }
+#vc-list div.talk { border-color: #a8d08d; background: rgba(20,90,30,0.8); transform: scale(1.08); } #vc-list div.mute { opacity: 0.6; }
 #vc-err { position: fixed; left: 50%; top: 30%; transform: translateX(-50%); z-index: 46; display: none; max-width: min(360px, 90vw); font: 800 14px Arial, sans-serif; color: #fff; background: rgba(120,20,20,0.95); padding: 12px 14px; border-radius: 14px; text-align: center; }`;
   document.head.appendChild(st);
-  const bar = document.createElement('div'); bar.id = 'vc-bar'; bar.innerHTML = '<button id="vc-btn" type="button">🎙️ VOICE: OFF</button><button id="vc-mute" type="button" aria-label="Mute my microphone">🔇</button>'; document.body.appendChild(bar);
+  const bar = document.createElement('div'); bar.id = 'vc-bar'; bar.innerHTML = '<button id="vc-btn" type="button">\uE06C VOICE: OFF</button><button id="vc-mute" type="button" aria-label="Mute my microphone">\uE06D</button>'; document.body.appendChild(bar);
   const list = document.createElement('div'); list.id = 'vc-list'; document.body.appendChild(list);
   const err = document.createElement('div'); err.id = 'vc-err'; document.body.appendChild(err);
   const btn = bar.querySelector('#vc-btn'), mute = bar.querySelector('#vc-mute'); window.__vcDraw = () => draw();
-  const draw = () => { const c = document.body.classList.contains('compact-ui'); btn.classList.toggle('on', voice.on); bar.classList.toggle('on', voice.on); btn.textContent = c ? (voice.starting ? '…' : '🎙️') : voice.starting ? '🎙️ …' : voice.on ? '🎙️ VOICE: ON' : '🎙️ VOICE: OFF'; btn.setAttribute('aria-label', voice.on ? 'Voice chat on' : 'Voice chat off');
-    mute.classList.toggle('on', voice.muted); mute.textContent = voice.muted ? (c ? '🔇' : '🔇 MUTED') : '🎤';
+  const draw = () => { const c = document.body.classList.contains('compact-ui'); btn.classList.toggle('on', voice.on); bar.classList.toggle('on', voice.on); btn.textContent = c ? (voice.starting ? '…' : '\uE06C') : voice.starting ? '\uE06C …' : voice.on ? '\uE06C VOICE: ON' : '\uE06C VOICE: OFF'; btn.setAttribute('aria-label', voice.on ? 'Voice chat on' : 'Voice chat off');
+    mute.classList.toggle('on', voice.muted); mute.textContent = voice.muted ? (c ? '\uE06D' : '\uE06D MUTED') : '\uE06C';
     const rows = []; if (voice.on) rows.push({ id: 'me', name: (net.name || 'You') + ' (you)', char: net.char, m: voice.muted });
     for (const [id, o] of voice.remoteOn) { const p = net.players.get(id); rows.push({ id, name: p ? p.name || 'Player' : 'Player', char: p && p.char, m: o.muted }); }
-    list.innerHTML = rows.map(r => `<div data-v="${String(r.id).replace(/"/g, '')}" class="${r.m ? 'mute' : ''}"><img src="./assets/portraits/${r.char === 'ronnie' || !r.char ? 'ronnie' : r.char}.webp" alt="">${r.m ? '🔇 ' : '🎙️ '}<span></span></div>`).join('');
+    list.innerHTML = rows.map(r => `<div data-v="${String(r.id).replace(/"/g, '')}" class="${r.m ? 'mute' : ''}"><img src="./assets/portraits/${r.char === 'ronnie' || !r.char ? 'ronnie' : r.char}.webp" alt="">${r.m ? '\uE06D ' : '\uE06C '}<span></span></div>`).join('');
     [...list.children].forEach((d, i) => { d.querySelector('span').textContent = rows[i].name; d.querySelector('img').onerror = function () { this.style.visibility = 'hidden'; }; });
     list.classList.toggle('any', rows.length > 0);
-    if (voice.err) { err.textContent = '🎙️ ' + voice.err; err.style.display = 'block'; clearTimeout(err._t); err._t = setTimeout(() => { err.style.display = 'none'; voice.err = ''; }, 4500); } };
+    if (voice.err) { err.textContent = '\uE06C ' + voice.err; err.style.display = 'block'; clearTimeout(err._t); err._t = setTimeout(() => { err.style.display = 'none'; voice.err = ''; }, 4500); } };
   const pv = document.getElementById('pause-voice');
   if (pv) pv.addEventListener('click', () => btn.click());      // (the pause menu has it too: that's the way in from VR)
   voice.onChange = () => { draw(); if (pv) pv.textContent = voice.on ? (voice.muted ? 'VOICE CHAT: ON (MUTED)' : 'VOICE CHAT: ON · TAP TO LEAVE') : 'VOICE CHAT: OFF · TAP TO JOIN'; };
@@ -1985,7 +2002,7 @@ class SquadPuppet {
       this.tag.visible = false; this.c.rag.hideHead = true; for (const pt of this.c.rag.list) { pt.body.collisionResponse = false; } }
     this.emote = new EmotePlayer(this.c, scene, (txt, at, snd, sid) => { if (snd) sfx(snd, this.c.headPos(new THREE.Vector3()), 0.8, sid); if (!txt || !at) return;
       // a voiced character (Tommy, Ronnie) reads out his emote's words: they pop up as his clip starts (voices.js waits for anyone already talking; one key per word, so a later word never replaces an earlier one)
-      const p = at.clone().add({ x: 0, y: this.p.self ? 0.15 : 0.38, z: 0 }), show = () => words.show(txt, p, '#ffd400', 0.22, 0.8);
+      const p = at.clone().add({ x: 0, y: this.p.self ? 0.15 : 0.38, z: 0 }), show = () => words.show(txt, p, '#f0b440', 0.22, 0.8);
       if (!voiceLine(this.p.char, txt, this.p.self ? null : this.c.headPos(new THREE.Vector3()), { key: 'em_' + (this.p.id || this.p.name) + '_' + txt, pri: 3, onStart: show })) show(); }); }      // (above the name tag, never on it)
   // where they were a moment ago, played back smoothly. Every pose says when it was SENT (their clock), so it's played
   // back with the timing it was made with, not the uneven timing it arrived with (the network bunches them up and
@@ -2209,26 +2226,26 @@ class SquadPuppet {
     for (const [n, d] of [['uArm' + side, du], ['lArm' + side, dl]]) { const rest = r.pose[n].clone(); r.aim(n, d.x, d.y, d.z); r.pose[n].copy(rest.slerp(r.pose[n], w)); }
   }
   swing(side = 'R') { this.swingT = 0.38; this.swingSide = side; }
-  // NAME TAG: their character's face, their name, who they're playing as (and 👑 if they're the host), how big they've
+  // NAME TAG: their character's face, their name, who they're playing as (and if they're the host), how big they've
   // got (the pips along the bottom), how good their connection is (the bars), and a green glow while they're talking
   drawTag() { const x = this.tagC.getContext('2d'), p = this.p, nm = (p.name || 'PLAYER').toUpperCase(), W = 400, H = 120; this.tagName = p.name; this.tagKey = this.tagState(); x.clearRect(0, 0, W, H);
-    const talk = this.speaking > 0.05, edge = this.tagRed ? '#ff3b3b' : talk ? '#39ff14' : p.host ? '#ffd400' : '#5b7cff';
+    const talk = this.speaking > 0.05, edge = this.tagRed ? '#ff3b3b' : talk ? '#a8d08d' : p.host ? '#f0b440' : '#5b7cff';
     x.fillStyle = 'rgba(10,14,30,0.86)'; x.beginPath(); x.roundRect(5, 5, W - 10, H - 10, 26); x.fill(); x.lineWidth = talk ? 9 : 6; x.strokeStyle = edge; x.stroke();
     // their face
     const img = portrait(p.char, () => this.drawTag()), cx = 62, cy = H / 2, r = 42;
     x.save(); x.beginPath(); x.arc(cx, cy, r, 0, Math.PI * 2); x.fillStyle = '#1e2a5a'; x.fill(); x.clip(); if (img && img.complete && img.naturalWidth) x.drawImage(img, cx - r, cy - r, r * 2, r * 2); x.restore();
     x.beginPath(); x.arc(cx, cy, r, 0, Math.PI * 2); x.lineWidth = 4; x.strokeStyle = edge; x.stroke();
-    if (p.host) { x.font = '30px sans-serif'; x.textAlign = 'center'; x.textBaseline = 'middle'; x.fillText('👑', cx + 30, cy - 34); }
-    if (talk) { x.font = '28px sans-serif'; x.textAlign = 'center'; x.fillText('🎙️', cx - 32, cy + 32); }
+    if (p.host) { x.font = '30px sans-serif'; x.textAlign = 'center'; x.textBaseline = 'middle'; x.fillText('\uE066', cx + 30, cy - 34); }
+    if (talk) { x.font = '28px sans-serif'; x.textAlign = 'center'; x.fillText('\uE06C', cx - 32, cy + 32); }
     // the name and who they are
-    const tx = 118, tw = W - tx - 62; x.textAlign = 'left'; x.textBaseline = 'middle'; x.fillStyle = '#ffd400'; let f = 40; do { x.font = `900 ${f}px Arial`; f -= 2; } while (x.measureText(nm).width > tw && f > 16); x.fillText(nm, tx, 38, tw);      // (a very long name squeezes in rather than run into the bars)
+    const tx = 118, tw = W - tx - 62; x.textAlign = 'left'; x.textBaseline = 'middle'; x.fillStyle = '#f0b440'; let f = 40; do { x.font = `900 ${f}px Arial`; f -= 2; } while (x.measureText(nm).width > tw && f > 16); x.fillText(nm, tx, 38, tw);      // (a very long name squeezes in rather than run into the bars)
     const who = p.char === 'tommy' ? 'Tommy' : SQUAD_MP[p.char]?.name || this.c.name;
-    x.fillStyle = this.tagRed ? '#ff6b6b' : '#c9d3ff'; f = 21; const sub = (this.tagRed ? '🔪 IMPOSTER · ' : p.host ? 'HOST · ' : '') + 'as ' + who; do { x.font = `700 ${f}px Arial`; f--; } while (x.measureText(sub).width > tw + 50 && f > 12); x.fillText(sub, tx, 70, tw + 50);
+    x.fillStyle = this.tagRed ? '#ff6b6b' : '#c9d3ff'; f = 21; const sub = (this.tagRed ? '\uE019 IMPOSTER · ' : p.host ? 'HOST · ' : '') + 'as ' + who; do { x.font = `700 ${f}px Arial`; f--; } while (x.measureText(sub).width > tw + 50 && f > 12); x.fillText(sub, tx, 70, tw + 50);
     // how big they've got: ten pips
     const st = Math.max(0, Math.min(10, (p.pose && p.pose.st || 0) + 1));
-    for (let i = 0; i < 10; i++) { x.fillStyle = i < st ? (i >= 7 ? '#ff5a36' : i >= 4 ? '#ffb020' : '#39ff14') : 'rgba(255,255,255,0.18)'; x.beginPath(); x.roundRect(tx + i * 22, 90, 18, 12, 4); x.fill(); }
+    for (let i = 0; i < 10; i++) { x.fillStyle = i < st ? (i >= 7 ? '#ff5a36' : i >= 4 ? '#ffb020' : '#a8d08d') : 'rgba(255,255,255,0.18)'; x.beginPath(); x.roundRect(tx + i * 22, 90, 18, 12, 4); x.fill(); }
     // their connection: three bars (green: fine; yellow: a bit behind; red: struggling)
-    const q = this.tagNet || 3, col = q >= 3 ? '#39ff14' : q === 2 ? '#ffd400' : '#ff3b3b';
+    const q = this.tagNet || 3, col = q >= 3 ? '#a8d08d' : q === 2 ? '#f0b440' : '#ff3b3b';
     for (let i = 0; i < 3; i++) { x.fillStyle = i < q ? col : 'rgba(255,255,255,0.2)'; const bh = 10 + i * 9; x.fillRect(W - 52 + i * 12, 44 - bh / 2 + 6, 8, bh); }
     this.tagTex.needsUpdate = true; }
   // what the tag shows (redrawn only when this changes)
@@ -2375,7 +2392,7 @@ function noteRects() {
   for (const id of ['nextAttack', 'hint', 'imp-alert', 'ph-top', 'ph-pop', 'pu', 'pu-hud', 'warm-bar', 'boss-hud', 'rp-jobpop', 'rp-note']) { const e = document.getElementById(id); if (!e || !e.getClientRects().length) continue; const c = getComputedStyle(e); if (c.visibility === 'hidden' || +c.opacity < 0.2) continue; const r = e.getBoundingClientRect(); if (r.width > 2 && r.height > 2) out.push({ k: '#' + id, x0: r.left, y0: r.top, x1: r.right, y1: r.bottom }); }
   return out.filter(r => r.x1 > 0 && r.x0 < W && r.y1 > 0 && r.y0 < H);
 }
-window.RS = { juice, crumbs, sauce, puffs, foodDetail, biteStats, notes: () => noteRects(), bite: (it) => { G.lastBite = -99; bite(it, null); }, drink: (it, dt) => drinkUpdate(it, null, dt), showBanner: (a, b) => showBanner(a, b), attackFx, words, warm: () => warm && warm.mode, warmStart: () => warmStart(), hudExtras: () => hudExtras(), emoteCamAt: () => { const c = emoteCam(); return c ? c.position.toArray() : null; }, selfBody: () => selfBody, onFrame: [], vrPanels: () => ({ pause: vrPause.panel, dev: vrDev.menu.panel }), resetSelfBody: () => { if (selfBody) { selfBody.dispose(); selfBody = null; } }, emoteCamSpot, newGame: (m) => newGame(m), time: () => time, room, roomSpawns: () => room.spawns, floorAt: room.floorAt, powerups, net, mp, music, tvs, tvShows, THREE, G, player, items, tommy, cast, director, addChonk, scene, renderer, physics, startFlat, shot: () => { renderer.render(scene, emoteCam() || camera); return renderer.domElement.toDataURL('image/jpeg', 0.8); }, sim: (secs, step = 1 / 30) => { for (let t = 0; t < secs; t += step) frame(step); } };   // (sim: run the game without drawing, for tests)
+window.RS = { atkArrow: atkState, juice, crumbs, sauce, puffs, foodDetail, biteStats, notes: () => noteRects(), bite: (it) => { G.lastBite = -99; bite(it, null); }, drink: (it, dt) => drinkUpdate(it, null, dt), showBanner: (a, b) => showBanner(a, b), attackFx, words, warm: () => warm && warm.mode, warmStart: () => warmStart(), hudExtras: () => hudExtras(), emoteCamAt: () => { const c = emoteCam(); return c ? c.position.toArray() : null; }, selfBody: () => selfBody, onFrame: [], vrPanels: () => ({ pause: vrPause.panel, dev: vrDev.menu.panel }), resetSelfBody: () => { if (selfBody) { selfBody.dispose(); selfBody = null; } }, emoteCamSpot, newGame: (m) => newGame(m), time: () => time, room, roomSpawns: () => room.spawns, floorAt: room.floorAt, powerups, net, mp, music, tvs, tvShows, THREE, G, player, items, tommy, cast, director, addChonk, scene, renderer, physics, startFlat, shot: () => { renderer.render(scene, emoteCam() || camera); return renderer.domElement.toDataURL('image/jpeg', 0.8); }, sim: (secs, step = 1 / 30) => { for (let t = 0; t < secs; t += step) frame(step); } };   // (sim: run the game without drawing, for tests)
 window.RS.ambience = ambience; window.RS.ronnie = startRonnie(window.RS); window.RS.narrator = startNarrator(window.RS);      // (the player, Ronnie, says his own lines: ronnie.js)
 // developer mode (Settings cog -> DEVELOPER MODE): the test bench comes up once you press PLAY. (Only for this visit:
 // starting the page again goes back to normal)

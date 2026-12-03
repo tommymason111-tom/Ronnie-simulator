@@ -1,7 +1,7 @@
 // PROP HUNT'S BOTS: a room of fewer than six people gets the squad to make it up to six (FILL). The host's game runs
 // them and tells everyone with the usual Prop Hunt messages (a bot's prop, lock, taunt and shots carry its id), plus
 // where each one is (phBots, ten times a second), so on a guest's game they're the same as anyone else: a squad
-// member's body with 🤖 on the name tag, a prop when they're hiding.
+// member's body with on the name tag, a prop when they're hiding.
 //   - HIDERS: dealt a prop like anyone (sometimes swapping it), they go and hide where that kind of thing really is in the
 //     map (by one of the same things: a keg by the kegs, a bin by the bins), lock in and keep still, taunt now and then,
 //     sometimes move off when a seeker's sniffing about close by, and leg it (the speed burst) when they're shot.
@@ -37,7 +37,7 @@ export class PhBots {
     const taken = new Set([...humans.map(p => p.char), ...this.list.map(b => b.char)]);
     const pool = shuffle(Object.keys(SQUAD).filter(c => !SQUAD[c].playerOnly && !/^p\d+$/.test(c) && !taken.has(c)));
     while (this.list.length < want) { const ch = pool.shift() || 'tommy', nm = (SQUAD[ch] && SQUAD[ch].name) || 'Tommy';
-      this.list.push({ id: 'phb' + (this.n++), name: '🤖 ' + nm.toUpperCase(), char: ch, bot: 1 }); }
+      this.list.push({ id: 'phb' + (this.n++), name: '\uE027 ' + nm.toUpperCase(), char: ch, bot: 1 }); }
     return this.list.slice();
   }
   // a new round's dealt: the host puts every bot at the start, with a plan for its side

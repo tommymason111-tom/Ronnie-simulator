@@ -19,7 +19,7 @@ import { SOUND_NAMES, SOUND_GROUPS, sfx, initAudio } from './audio.js';
 import { STAGES, heightOf, widthOf } from './config.js';
 import { makePunter } from './runpub.js';
 
-const KIND_ICON = { hold: '🍺', crank: '⚙️', swipe: '💳', wires: '🔌', collect: '🧺', plunge: '🪠', order: '📖', scrub: '🧽', code: '🔢', dial: '⏲️', switches: '💡', reels: '🍒', catch: '🧻', temp: '🍟', sort: '🍽️', whack: '🍺', simon: '🕒', place: '🍴', light: '🕯️', stacker: '🍹', sweep: '🧹', pipes: '🚧', coupler: '🛢️', raise: '⛱️', wine: '🍷', fold: '🧻', bulbs: '💡', grill: '🍔', water: '🌸', net: '🥫' };
+const KIND_ICON = { hold: '\uE017', crank: '\uE05C', swipe: '\uE018', wires: '\uE09B', collect: '\uE0A9', plunge: '\uE083', order: '\uE007', scrub: '\uE09F', code: '\uE031', dial: '\uE00B', switches: '\uE09B', reels: '\uE043', catch: '\uE083', temp: '\uE014', sort: '\uE001', whack: '\uE017', simon: '\uE00B', place: '\uE001', light: '\uE02A', stacker: '\uE013', sweep: '', pipes: '\uE05A', coupler: '\uE049', raise: '\uE0AE', wine: '\uE013', fold: '\uE083', bulbs: '\uE09B', grill: '\uE000', water: '\uE08B', net: '\uE03F' };
 const NAME = (id) => id === 'tommy' ? 'TOMMY' : ((SQUAD[id] && SQUAD[id].name) || id).toUpperCase();
 
 export function startDev(RS) {
@@ -107,7 +107,7 @@ export function startDev(RS) {
 
   // ---- IMPOSTER JOBS: the job's own game, straight away
   const jobs = new Panel({ scene: RS.scene, player: P, renderer: RS.renderer });
-  const job = (kind, o, name) => { open(false); jobs.show(makeGame(kind, o), { onDone: () => toast('✅ ' + name.toUpperCase() + ': DONE') }); };
+  const job = (kind, o, name) => { open(false); jobs.show(makeGame(kind, o), { onDone: () => toast('\uE04A ' + name.toUpperCase() + ': DONE') }); };
 
   // ---- MODELS: anyone, at any of the 10 sizes, on a turntable in front of you. Each one is the same body another
   // player sees when someone playing as that character has grown to that stage (net.makeAvatar: main.js's SquadPuppet,
@@ -152,7 +152,7 @@ export function startDev(RS) {
       for (const i of r) { const c = at + w[i] / 2; at += w[i]; const p = P.head.clone().addScaledVector(fw, dist + k * gap).addScaledVector(right, c); mFig(list[i][0], list[i][1], p.x, p.z, face); } });
     const mid = P.head.clone().addScaledVector(fw, dist + (rows.length - 1) * gap / 2); mid.y = 0;
     M.center = mid; M.span = span; M.depth = (rows.length - 1) * gap; M.fw = fw; if (M.cam) camOn(); };
-  const mAnimate = (a) => { if (a !== 'emote') { M.anim = a; return; } const ids = EMOTES.map(e => e.id), id = ids[M.emoteI++ % ids.length]; M.anim = 'idle'; for (const f of M.figs) f.av.doEmote(id); toast('▶ ' + (emoteInfo(id) || { name: id }).name); };
+  const mAnimate = (a) => { if (a !== 'emote') { M.anim = a; return; } const ids = EMOTES.map(e => e.id), id = ids[M.emoteI++ % ids.length]; M.anim = 'idle'; for (const f of M.figs) f.av.doEmote(id); toast('\uE004 ' + (emoteInfo(id) || { name: id }).name); };
   // the camera: on a phone or a computer its own camera, out in front of them and slowly drifting round (main.js draws
   // with window.__devCam); in a headset you're turned to face them. BACK puts it all back
   const camOn = () => { if (!M.center) return; const vrNow = RS.renderer.xr && RS.renderer.xr.isPresenting;
@@ -189,9 +189,9 @@ export function startDev(RS) {
     let body = '';
     if (tab === 'emotes') {
       body += `<div class="dv-note">Pick someone, then tap an emote: they do it in front of you.</div><div class="dv-row">${chars.map(c => `<button class="dv-chip ${c === sel ? 'on' : ''}" data-ch="${c}">${NAME(c)}</button>`).join('')}</div>`;
-      body += `<h5>${NAME(sel)}'S EMOTES</h5><div class="dv-grid"><button class="dv-act dv-wide" data-all="${sel}">▶ PLAY THEM ALL IN TURN</button>`;
-      for (const e of (CHAR_EMOTES[sel] || [])) body += `<button class="dv-act" data-em="${e.id}"><i>${e.icon || '🎭'}</i>${e.name}<small>${e.dur}s</small></button>`;
-      body += `</div><h5>EVERYONE'S EMOTES</h5><div class="dv-grid">${EMOTES.map(e => `<button class="dv-act" data-em="${e.id}"><i>${e.icon || '🎭'}</i>${e.name}<small>${e.dur}s</small></button>`).join('')}</div>`;
+      body += `<h5>${NAME(sel)}'S EMOTES</h5><div class="dv-grid"><button class="dv-act dv-wide" data-all="${sel}">\uE004 PLAY THEM ALL IN TURN</button>`;
+      for (const e of (CHAR_EMOTES[sel] || [])) body += `<button class="dv-act" data-em="${e.id}"><i>${e.icon || '\uE01C'}</i>${e.name}<small>${e.dur}s</small></button>`;
+      body += `</div><h5>EVERYONE'S EMOTES</h5><div class="dv-grid">${EMOTES.map(e => `<button class="dv-act" data-em="${e.id}"><i>${e.icon || '\uE01C'}</i>${e.name}<small>${e.dur}s</small></button>`).join('')}</div>`;
     } else if (tab === 'attacks') {
       const list = D.attackList ? D.attackList() : [];
       body += `<div class="dv-note">Tap one: that person comes up and does it to you.</div><div class="dv-grid">`;
@@ -205,27 +205,27 @@ export function startDev(RS) {
       body += `<div class="dv-note">Test any mode with a crowd: you host a real room and fake players join it. They ready up, walk about and play along (Prop Hunt, Imposter, Boss Fight and the rest). Pick how many, then choose the game in the lobby as normal.</div>`;
       body += `<div class="dv-fk"><button class="dv-act dv-fkb" data-fk="-1">−</button><div><b>${nFake}</b><small>FAKE PLAYER${nFake === 1 ? '' : 'S'} · ${nFake + 1} IN THE ROOM WITH YOU</small></div><button class="dv-act dv-fkb" data-fk="1">+</button></div>`;
       body += `<div class="dv-row dv-fkq">${[1, 2, 3, 5, 7, 11].map(k => `<button class="dv-chip ${k === nFake ? 'on' : ''}" data-fkn="${k}">${k}</button>`).join('')}</div>`;
-      body += `<div class="dv-grid"><button class="dv-act dv-wide" data-mproom="1">▶ OPEN A TEST ROOM</button></div><div class="dv-note">You can add or remove fake players in the lobby too (the green bar). It needs the internet: it's a real room on the room server.</div>`;
+      body += `<div class="dv-grid"><button class="dv-act dv-wide" data-mproom="1">\uE004 OPEN A TEST ROOM</button></div><div class="dv-note">You can add or remove fake players in the lobby too (the green bar). It needs the internet: it's a real room on the room server.</div>`;
     } else if (tab === 'models') {
       const i = mChars.indexOf(M.ch), on = (v) => M.view === v ? ' dv-wide' : '';
       body += `<div class="dv-note">Anyone at any of the 10 sizes, on a turntable in front of you: the same body other players see at that size.</div>`;
-      body += `<div class="dv-mnav"><button class="dv-act" data-mstep="-1" aria-label="Previous character">◀</button><b>${mName(M.ch)}</b><button class="dv-act" data-mstep="1" aria-label="Next character">▶</button></div><div class="dv-note">${i + 1} of ${mChars.length}</div>`;
+      body += `<div class="dv-mnav"><button class="dv-act" data-mstep="-1" aria-label="Previous character">\uE050</button><b>${mName(M.ch)}</b><button class="dv-act" data-mstep="1" aria-label="Next character">\uE004</button></div><div class="dv-note">${i + 1} of ${mChars.length}</div>`;
       body += `<h5>SIZE ${M.size} / 10 · ${STAGES[M.size - 1].name.toUpperCase()}</h5><div class="dv-fk"><button class="dv-act dv-fkb" data-msz="-1" aria-label="Smaller">−</button><div><b>${M.size}</b><small>SIZE</small></div><button class="dv-act dv-fkb" data-msz="1" aria-label="Bigger">+</button></div>`;
       body += `<div class="dv-row dv-fkq dv-mz">${STAGES.map((_, k) => `<button class="dv-chip ${k + 1 === M.size ? 'on' : ''}" data-msn="${k + 1}">${k + 1}</button>`).join('')}</div>`;
-      body += `<h5>SHOW</h5><div class="dv-mrow"><button class="dv-act${on('one')}" data-mview="one">👤 JUST THEM</button><button class="dv-act${on('sizes')}" data-mview="sizes">📏 ALL SIZES</button><button class="dv-act${on('all')}" data-mview="all">👥 ALL CHARACTERS</button></div>`;
-      body += `<h5>MOVE</h5><div class="dv-mrow">${[['idle', '🧍 IDLE'], ['walk', '🚶 WALK'], ['run', '🏃 RUN'], ['emote', '🕺 EMOTE']].map(([k, l]) => `<button class="dv-act${M.anim === k && M.view ? ' dv-wide' : ''}" data-manim="${k}">${l}</button>`).join('')}</div>`;
-      body += `<div class="dv-mrow"><button class="dv-act${M.cam ? ' dv-wide' : ''}" data-mcam="1">${M.cam ? '↩ BACK TO YOUR EYES' : '🎥 LOOK AT THEM'}</button><button class="dv-act" data-mclear="1">✖ CLEAR</button></div>`;
+      body += `<h5>SHOW</h5><div class="dv-mrow"><button class="dv-act${on('one')}" data-mview="one">\uE079 JUST THEM</button><button class="dv-act${on('sizes')}" data-mview="sizes">ALL SIZES</button><button class="dv-act${on('all')}" data-mview="all">\uE009 ALL CHARACTERS</button></div>`;
+      body += `<h5>MOVE</h5><div class="dv-mrow">${[['idle', '\uE079 IDLE'], ['walk', '\uE07A WALK'], ['run', '\uE07A RUN'], ['emote', '\uE07A EMOTE']].map(([k, l]) => `<button class="dv-act${M.anim === k && M.view ? ' dv-wide' : ''}" data-manim="${k}">${l}</button>`).join('')}</div>`;
+      body += `<div class="dv-mrow"><button class="dv-act${M.cam ? ' dv-wide' : ''}" data-mcam="1">${M.cam ? '\uE005 BACK TO YOUR EYES' : '\uE070 LOOK AT THEM'}</button><button class="dv-act" data-mclear="1">\uE04C CLEAR</button></div>`;
       body += `<div class="dv-note">${mChars.length} characters: Ronnie, Tommy, the squad and six kinds of punter.</div>`;
     } else if (tab === 'sounds') {
       body += `<div class="dv-note">Every sound effect (${SOUND_NAMES.length}). Tap one to hear it.</div><input class="dv-search" type="search" placeholder="SEARCH SOUNDS..." autocomplete="off">`;
-      for (const [g, list] of soundGroups()) body += `<div class="dv-sgrp"><h5>${g}</h5><div class="dv-grid dv-snd">${list.map(s => `<button class="dv-act" data-snd="${s}"><i>▶</i>${s}</button>`).join('')}</div></div>`;
+      for (const [g, list] of soundGroups()) body += `<div class="dv-sgrp"><h5>${g}</h5><div class="dv-grid dv-snd">${list.map(s => `<button class="dv-act" data-snd="${s}"><i>\uE004</i>${s}</button>`).join('')}</div></div>`;
     } else {
       body += `<div class="dv-note">Every Imposter job's game. Tap one to play it now.</div><div class="dv-grid">`;
-      for (const t of TASKS) body += `<button class="dv-act" data-job="${t.id}"><i>${t.o && t.o.icon || KIND_ICON[t.kind] || '🔧'}</i>${t.name}<small>${t.room}</small></button>`;
-      body += `</div><h5>SABOTAGE FIXES</h5><div class="dv-grid"><button class="dv-act" data-fix="lights"><i>💡</i>Fix the lights<small>FUSE BOX</small></button><button class="dv-act" data-fix="valve"><i>🛢️</i>Release a keg valve<small>KEG PRESSURE</small></button></div>`;
-      body += `<h5>SECURITY</h5><div class="dv-grid"><button class="dv-act" data-cams="1"><i>📹</i>Security cameras<small>STAFF ROOM</small></button></div>`;
+      for (const t of TASKS) body += `<button class="dv-act" data-job="${t.id}"><i>${t.o && t.o.icon || KIND_ICON[t.kind] || '\uE01A'}</i>${t.name}<small>${t.room}</small></button>`;
+      body += `</div><h5>SABOTAGE FIXES</h5><div class="dv-grid"><button class="dv-act" data-fix="lights"><i>\uE09B</i>Fix the lights<small>FUSE BOX</small></button><button class="dv-act" data-fix="valve"><i>\uE049</i>Release a keg valve<small>KEG PRESSURE</small></button></div>`;
+      body += `<h5>SECURITY</h5><div class="dv-grid"><button class="dv-act" data-cams="1"><i>\uE070</i>Security cameras<small>STAFF ROOM</small></button></div>`;
     }
-    panel.innerHTML = `<div class="dv-tabs">${T('emotes', '🎭 EMOTES')}${T('attacks', '💥 ATTACKS')}${T('imposter', '🔪 IMPOSTER JOBS')}${T('power', '⚡ POWER-UPS')}${T('sounds', '🔊 SOUNDS')}${T('models', '👤 MODELS')}${T('mp', '👥 MULTIPLAYER')}</div><div class="dv-body">${body}</div>`;
+    panel.innerHTML = `<div class="dv-tabs">${T('emotes', '\uE01C EMOTES')}${T('attacks', '\uE064 ATTACKS')}${T('imposter', '\uE019 IMPOSTER JOBS')}${T('power', '\uE063 POWER-UPS')}${T('sounds', '\uE008 SOUNDS')}${T('models', '\uE079 MODELS')}${T('mp', '\uE009 MULTIPLAYER')}</div><div class="dv-body">${body}</div>`;
     if (tab === 'sounds') { panel.querySelector('.dv-search').value = sq; filterSounds(); }
   };
   panel.addEventListener('input', (e) => { if (e.target.matches('.dv-search')) { sq = e.target.value; filterSounds(); } });
@@ -242,12 +242,12 @@ export function startDev(RS) {
     if (d.fk || d.fkn) { nFake = Math.max(1, Math.min(11, d.fkn ? +d.fkn : nFake + +d.fk)); try { localStorage.setItem('rs_dev_nfake', nFake); } catch (er) {} render(); return; }
     if (d.mproom) {      // (the request goes in this tab's storage as well as the address, and the address can't be an old cached copy: either way the menu opens the room)
       try { sessionStorage.setItem('rs_devmp_ok', '1'); sessionStorage.setItem('rs_devmp_req', JSON.stringify({ n: nFake, t: Date.now() })); } catch (er) {}
-      b.textContent = '⏳ OPENING THE TEST ROOM…'; setTimeout(() => { location.href = location.pathname + '?devmp=' + nFake + '&u=' + Date.now(); }, 60); return; }
+      b.textContent = '\uE00B OPENING THE TEST ROOM…'; setTimeout(() => { location.href = location.pathname + '?devmp=' + nFake + '&u=' + Date.now(); }, 60); return; }
     if (d.all) return playAll(d.all);
     if (d.em) return play(sel, d.em);
     if (d.who) return attack(d.who, d.key);
     if (d.cams) { open(false); const game = makeCamFeeds({ renderer: RS.renderer, scene: RS.scene }); jobs.show(game, { onClose: () => game.dispose() }); return; }
-    if (d.pu) { if (!RS.powerups || !RS.powerups.give) return toast('NO POWER-UPS HERE'); RS.powerups.give(d.pu); open(false); return toast('⚡ ' + POWERUPS[d.pu].name); }
+    if (d.pu) { if (!RS.powerups || !RS.powerups.give) return toast('NO POWER-UPS HERE'); RS.powerups.give(d.pu); open(false); return toast('\uE063 ' + POWERUPS[d.pu].name); }
     if (d.job) { const t = TASKS.find(x => x.id === d.job); return job(t.kind, t.o, t.name); }
     if (d.fix === 'lights') return job('switches', { title: 'FIX THE LIGHTS' }, 'the lights');
     if (d.fix === 'valve') return job('crank', { title: 'KEG ROOM VALVE', hint: 'RELEASE THE PRESSURE', turns: 2 }, 'the keg valve'); });
@@ -257,5 +257,5 @@ export function startDev(RS) {
   RS.onFrame.push((dt) => { quiet(); jobs.update(dt);
     for (const f of M.figs) f.av.update(dt, mPose(f, dt)); camStep(dt);
     if (pup) { pup.update(dt, pose());
-      if (queue.length && !(pup.emote && pup.emote.active) && (nextQ -= dt) <= 0) { const id = queue.shift(); pup.doEmote(id); const e = emoteInfo(id); toast('▶ ' + (e ? e.name : id) + (queue.length ? `  (${queue.length} more)` : '')); nextQ = 0.8; } } });
+      if (queue.length && !(pup.emote && pup.emote.active) && (nextQ -= dt) <= 0) { const id = queue.shift(); pup.doEmote(id); const e = emoteInfo(id); toast('\uE004 ' + (e ? e.name : id) + (queue.length ? `  (${queue.length} more)` : '')); nextQ = 0.8; } } });
 }

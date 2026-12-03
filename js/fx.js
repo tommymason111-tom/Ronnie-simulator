@@ -239,7 +239,7 @@ function wordTex(word, color, style) {
     // black outline, then the letters themselves. Yellow (the old default) was nearly invisible against its own white
     // edge (1.4:1) and washed out on the cream walls; white on black is 18.9:1. Other colours (green for good, red for
     // bad) keep their colour but get the same black outline instead of a white one.
-    const fill = /^#ff[cde]/i.test(color) || color === '#ffd400' ? '#ffffff' : color;
+    const fill = /^#ff[cde]/i.test(color) || color === '#f0b440' ? '#ffffff' : color;
     if (pop) {      // (white on gold, or the colour on white: the ring's what makes a +N read as a score at a glance)
       const ring = fill === '#ffffff' ? '#ffb300' : '#ffffff';
       lines.forEach((l, i) => { const y = y0 + i * lh, gr = g.createLinearGradient(0, y - f * 0.45, 0, y + f * 0.4);
@@ -273,7 +273,7 @@ export class Words {
   // slot: words of the same kind (the snack word, the +N, a combo) replace each other: the old one goes quickly. And no
   // word lands on top of another still showing: it's moved up, in screen terms, until it's clear (eating fast used to
   // stack the snack word, the +N and the combo all on top of each other). Needs this.camera for that (set by main.js)
-  show(word, pos, color = '#ffd400', size = 0.35, life = 1.0, slot = null, style = null) {
+  show(word, pos, color = '#f0b440', size = 0.35, life = 1.0, slot = null, style = null) {
     if (slot) for (const w of this.live) if (w.slot === slot && w.life - w.t > 0.12) { w.life = w.t + 0.12; w.slot = null; }
     const s = this.pool.pop() || this.live.shift()?.s;
     if (!s) return;

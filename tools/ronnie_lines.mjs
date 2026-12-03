@@ -17,7 +17,7 @@ export function gameHashers() {
   return new Function(grab('lineHash') + '\n' + grab('cleanLine') + '\nreturn { lineHash, cleanLine };')();
 }
 // a single-quoted JS string starting at s[i] -> [value, index after it]
-function str(s, i) { let o = ''; for (let k = i + 1; k < s.length; k++) { const c = s[k]; if (c === '\\') { const n = s[++k]; o += n === 'n' ? '\n' : n; continue; } if (c === "'") return [o, k + 1]; o += c; } throw new Error('unfinished string'); }
+function str(s, i) { let o = ''; for (let k = i + 1; k < s.length; k++) { const c = s[k]; if (c === '\\') { if (s[k + 1] === 'u' && /^[0-9a-fA-F]{4}$/.test(s.slice(k + 2, k + 6))) { o += String.fromCharCode(parseInt(s.slice(k + 2, k + 6), 16)); k += 5; continue; } const n = s[++k]; o += n === 'n' ? '\n' : n; continue; } if (c === "'") return [o, k + 1]; o += c; } throw new Error('unfinished string'); }
 // the string(s) at s[i]: 'text' or R(['a', 'b'])
 function strings(s, i) { while (s[i] === ' ') i++;
   if (s[i] === "'") return [str(s, i)[0]];

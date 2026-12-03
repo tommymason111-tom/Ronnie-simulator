@@ -18,18 +18,18 @@ const PB = 0x1e1f22, GM = 0x4d535c, DK = 0x2b2e33, ST = 0x9aa0a8, SV = 0xc6cbd2,
 
 // the names, a picture word and a one-line note: what the shop, the feed and HOW TO PLAY say
 export const REAL = {
-  ketchup: { name: '9MM PISTOL', icon: '🔫', line: 'The free one. Light, quick, does the job' },
-  brown: { name: 'MACHINE PISTOL', icon: '⚡', line: 'Three rounds a pull, small and quick' },
-  mustard: { name: 'REVOLVER', icon: '🔫', line: 'Six big rounds, one at a time. Hits like a truck' },
-  cheese: { name: 'SMG', icon: '⚡', line: 'Sprays fast up close, wanders at range' },
-  beans: { name: 'PUMP SHOTGUN', icon: '💥', line: 'Point blank, it\'s a room-clearer. One shell at a time' },
-  monstor: { name: 'ASSAULT RIFLE', icon: '🎯', line: 'The all-rounder: auto or bursts' },
-  baguette: { name: 'BATTLE RIFLE', icon: '🎯', line: 'Heavy rounds, slow and steady, deadly at range' },
-  sausage: { name: 'SNIPER RIFLE', icon: '🔭', line: 'One shot to the head. Then the bolt' },
-  gravy: { name: 'MINIGUN', icon: '⚙️', line: 'Wind it up, hold it down. You can\'t run with it' },
-  scotch: { name: 'GRENADE LAUNCHER', icon: '🧨', line: 'Lob it round corners: the blast doesn\'t go through walls' },
-  flamer: { name: 'FLAMETHROWER', icon: '🔥', line: 'Short range. Very short tempers' },
-  xbow: { name: 'CROSSBOW', icon: '🏹', line: 'Silent, slow, one bolt at a time' },
+  ketchup: { name: '9MM PISTOL', icon: '\uE06B', line: 'The free one. Light, quick, does the job' },
+  brown: { name: 'MACHINE PISTOL', icon: '\uE063', line: 'Three rounds a pull, small and quick' },
+  mustard: { name: 'REVOLVER', icon: '\uE06B', line: 'Six big rounds, one at a time. Hits like a truck' },
+  cheese: { name: 'SMG', icon: '\uE063', line: 'Sprays fast up close, wanders at range' },
+  beans: { name: 'PUMP SHOTGUN', icon: '\uE064', line: 'Point blank, it\'s a room-clearer. One shell at a time' },
+  monstor: { name: 'ASSAULT RIFLE', icon: '\uE06A', line: 'The all-rounder: auto or bursts' },
+  baguette: { name: 'BATTLE RIFLE', icon: '\uE06A', line: 'Heavy rounds, slow and steady, deadly at range' },
+  sausage: { name: 'SNIPER RIFLE', icon: '\uE01D', line: 'One shot to the head. Then the bolt' },
+  gravy: { name: 'MINIGUN', icon: '\uE05C', line: 'Wind it up, hold it down. You can\'t run with it' },
+  scotch: { name: 'GRENADE LAUNCHER', icon: '\uE026', line: 'Lob it round corners: the blast doesn\'t go through walls' },
+  flamer: { name: 'FLAMETHROWER', icon: '\uE062', line: 'Short range. Very short tempers' },
+  xbow: { name: 'CROSSBOW', icon: '', line: 'Silent, slow, one bolt at a time' },
 };
 
 // the bits most guns share

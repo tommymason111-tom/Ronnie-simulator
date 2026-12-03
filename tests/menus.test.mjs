@@ -21,7 +21,7 @@ export default async function () {
       try {
         // LET'S EAT with a finger
         await p.goto('http://game.local/index.html?x=1', { timeout: 120000, waitUntil: 'domcontentloaded' }); await sleep(2500);
-        // the settings cog: with SOUND & FEEL open (a long box) its CLOSE and ✕ are still on screen and on top
+        // the settings cog: with SOUND & FEEL open (a long box) its CLOSE and are still on screen and on top
         await p.evaluate(() => { document.getElementById('cog').click(); }); await sleep(400);
         await p.evaluate(() => document.getElementById('set-mixbtn').click()); await sleep(900);
         for (const sel of ['#set-close', '#set-x']) { const o = await onScreen(p, sel); C.ok(o.in && o.top, `${name}: settings with SOUND & FEEL open: ${sel} isn't on screen / on top: ${JSON.stringify(o)}`); }

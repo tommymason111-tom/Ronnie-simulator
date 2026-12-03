@@ -126,7 +126,7 @@ export class DartGame {
   score(s, at) {
     this.visit.push(s);
     const sum = this.visit.reduce((t, x) => t + x.pts, 0);
-    if (this.words) this.words.show(s.label === 'MISS' ? 'MISS!' : s.label === 'BULL' ? 'BULLSEYE!' : s.label[0] === 'T' ? 'TREBLE ' + s.label.slice(1) + '!' : s.label[0] === 'D' ? 'DOUBLE ' + s.label.slice(1) + '!' : s.label, _a.copy(at).addScaledVector(this.n, 0.25).add(_t.set(0, 0.2, 0)), s.pts >= 50 || s.label[0] === 'T' ? '#ffd400' : '#ffffff', 0.12, 1.2);
+    if (this.words) this.words.show(s.label === 'MISS' ? 'MISS!' : s.label === 'BULL' ? 'BULLSEYE!' : s.label[0] === 'T' ? 'TREBLE ' + s.label.slice(1) + '!' : s.label[0] === 'D' ? 'DOUBLE ' + s.label.slice(1) + '!' : s.label, _a.copy(at).addScaledVector(this.n, 0.25).add(_t.set(0, 0.2, 0)), s.pts >= 50 || s.label[0] === 'T' ? '#f0b440' : '#ffffff', 0.12, 1.2);
     if (this.left - sum < 0 || this.left - sum === 1) { this.endVisit('BUST!'); return; }
     if (this.left - sum === 0) { this.endVisit('GAME SHOT!'); return; }
     if (this.visit.length >= 3) this.endVisit();
@@ -142,7 +142,7 @@ export class DartGame {
     }
     if (tag === 'GAME SHOT!') { this.wins++; sfx('fanfare', this.c, 1); }
     this.msg = tag || 'SCORED ' + sum;
-    if (this.words && tag) this.words.show(tag, _a.copy(this.c).addScaledVector(this.n, 0.6).add(_t.set(0, 0.35, 0)), '#ffd400', 0.16, 2.2);
+    if (this.words && tag) this.words.show(tag, _a.copy(this.c).addScaledVector(this.n, 0.6).add(_t.set(0, 0.35, 0)), '#f0b440', 0.16, 2.2);
     this.lastVisit = this.visit; this.visit = [];
     if (tag === 'GAME SHOT!') { this.left = 501; this.hist = []; }
     this.collectT = 2.4;            // then the darts go back on the table

@@ -60,7 +60,7 @@ export function buildCarPark(k, scene, { brick }) {
   for (const x of [0.7, 2.85, 5.0, 7.15]) line(x, -21.6, x, -17.0);
   line(0.7, -21.6, 7.15, -21.6);
   { const g = new THREE.PlaneGeometry(2.05, 4.5); g.rotateX(-Math.PI / 2); g.translate(1.775, 0.007, -19.3); P(g, 0x1f5fa8); }
-  paint('♿', 1.775, -19.6, Math.PI, 1.4, 1.4, '#ffffff', 300); paint('DISABLED', 1.775, -17.9, Math.PI, 1.6, 0.4, '#f4c20d', 70);
+  paint('', 1.775, -19.6, Math.PI, 1.4, 1.4, '#ffffff', 300); paint('DISABLED', 1.775, -17.9, Math.PI, 1.6, 0.4, '#f4c20d', 70);
   for (let i = 0; i < 6; i++) line(0.75 + 0.05, -17.05 - i * 0.75, 0.8, -17.05 - i * 0.75 - 0.4, 0xf4c20d, 0.08);
   // down the right: six bays, the cars go in nose first towards the wall
   for (let i = 0; i <= 6; i++) line(12.0, -21.9 + i * 2.5, 16.4, -21.9 + i * 2.5);
@@ -72,7 +72,7 @@ export function buildCarPark(k, scene, { brick }) {
     const m = new THREE.Mesh(new THREE.PlaneGeometry(2.4, 2.4), new THREE.MeshLambertMaterial({ map: t, transparent: true, polygonOffset: true, polygonOffsetFactor: -2 })); m.rotation.x = -Math.PI / 2; m.position.set(7.0, 0.011, -13.6); scene.add(m);
     paint('KEEP CLEAR', 7.0, -15.2, Math.PI, 2.2, 0.45, '#f4c20d', 90); }
   // the way out: arrows, EXIT, a stop line at the barrier
-  paint('EXIT ⬆', 11.2, -20.2, Math.PI, 1.8, 0.7, '#f2f2f0', 120); paint('⬇ IN', 9.0, -16.5, 0, 1.4, 0.6, '#f2f2f0', 120); paint('⬆', 11.2, -12.5, Math.PI, 0.8, 0.9, '#f2f2f0', 200);
+  paint('EXIT \uE052', 11.2, -20.2, Math.PI, 1.8, 0.7, '#f2f2f0', 120); paint('\uE053 IN', 9.0, -16.5, 0, 1.4, 0.6, '#f2f2f0', 120); paint('\uE052', 11.2, -12.5, Math.PI, 0.8, 0.9, '#f2f2f0', 200);
   line(7.3, -23.3, 16.3, -23.3, 0xf2f2f0, 0.25); paint('SLOW', 11.8, -22.5, Math.PI, 1.6, 0.55, '#f2f2f0', 110);
 
   // ---------------------------------------------------------------- the walls round it, hedges, trees
@@ -133,9 +133,9 @@ export function buildCarPark(k, scene, { brick }) {
   }
   post(6.15, -12.4); board('STAFF PARKING ONLY\nALL OTHERS WILL BE CLAMPED (OR SHOUTED AT BY IAN)', 6.15, -12.4, Math.PI / 2, 1.0, 0.5, 1.85, { bg: '#ffffff', fg: '#c62828', border: '#c62828', size: 46 });
   post(6.15, -10.88); board('RESERVED\nLEWIS\n(STAFF)', 6.15, -10.88, Math.PI / 2, 0.55, 0.55, 1.85, { bg: '#1b3a2a', fg: '#ffffff', border: '#d4af37', size: 64 });
-  post(0.75, -21.3); board('♿ DISABLED BADGE HOLDERS ONLY', 0.75, -21.3, Math.PI, 0.55, 0.5, 1.85, { bg: '#1f5fa8', fg: '#fff', border: '#fff', size: 52 });
+  post(0.75, -21.3); board('DISABLED BADGE HOLDERS ONLY', 0.75, -21.3, Math.PI, 0.55, 0.5, 1.85, { bg: '#1f5fa8', fg: '#fff', border: '#fff', size: 52 });
   post(16.2, -23.0); board('CUSTOMER PARKING · MAX 3 HOURS\nNO OVERNIGHT SLEEPING IN CARS (THIS MEANS YOU, RONNIE)', 16.2, -23.0, -Math.PI / 2, 1.1, 0.6, 1.8, { bg: '#ffffff', fg: '#1b3a2a', border: '#1b3a2a', size: 40 });
-  post(7.4, -21.4); board('WAY OUT ⬆', 7.4, -21.4, Math.PI, 0.6, 0.25, 2.0, { bg: '#1b8a3a', fg: '#fff', border: null, size: 60 });
+  post(7.4, -21.4); board('WAY OUT \uE052', 7.4, -21.4, Math.PI, 0.6, 0.25, 2.0, { bg: '#1b8a3a', fg: '#fff', border: null, size: 60 });
 
   // ---------------------------------------------------------------- the cars
   const cars = [

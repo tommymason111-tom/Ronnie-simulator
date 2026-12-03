@@ -35,14 +35,14 @@ export function barStart(room, i = 0) {
 const CROWD0 = { 1: 3, 2: 10, 3: 16 };
 // what people order: where it comes from (the station), what counts, and what it costs
 const ORDERS = {
-  guinness: { name: 'GUINNESS', icon: '🍺', guin: true, price: 5.8, booze: true, lines: ['Pint of the black stuff.', 'A GUINNESS, please. Let it settle.', 'Stout, landlord. Proper pour.'], ok: (it) => it.type === 'pint', from: 'glasses', make: 'tap', vessel: 'glass', how: 'pint glass → hold it under the GUINNESS tap' },
-  lager: { name: 'LAGER', icon: '🍺', price: 4.8, booze: true, lines: ['Bottle of lager please, son.', 'Lager. A cold one.', 'Lager, landlord.'], ok: (it) => it.type === 'beer', from: 'lager', how: 'a bottle from the LAGER ice bucket on the back counter' },
-  cider: { name: 'CIDER', icon: '🍏', price: 5.0, booze: true, lines: ['Cider please. Over ice if you\'ve got it.', 'Bottle of cider, mate.', 'Cider. It\'s basically fruit.'], ok: (it) => it.type === 'cider', from: 'cider', how: 'a bottle from the CIDER ice bucket on the back counter' },
-  wine: { name: 'WINE', icon: '🍷', price: 6.5, booze: true, lines: ['Large glass of wine please, love.', 'Glass of red, please.', 'White wine. Large. It\'s been a week.'], ok: (it) => it.type === 'wine', from: 'wine', how: 'grab a glass off the back counter' },
-  coffee: { name: 'COFFEE', icon: '☕', price: 3.2, lines: ['A coffee, please. Driving.', 'Flat white? Just coffee then.', 'Coffee, strong as you like.'], ok: (it) => it.type === 'coffee', from: 'mugs', make: 'coffee', vessel: 'mug', how: 'a mug → hold it under the COFFEE MACHINE' },
-  cola: { name: 'COKE', icon: '🥤', price: 2.8, soft: true, lines: ['A Coke, please!', 'Can I have a Coke?', 'Coke. With ice!'], ok: (it) => it.type === 'soft' && it.variant === 0, from: 'cups', make: 'gun', vessel: 'cup', how: 'hold a cup, tap the soft-drink gun, pick up your Coke' },
-  fanta: { name: 'FANTA', icon: '🍊', price: 2.8, soft: true, lines: ['Fanta please!', 'Orange Fanta!', 'Can I have a Fanta? Please?'], ok: (it) => it.type === 'soft' && it.variant === 1, from: 'cups', make: 'gun', vessel: 'cup', how: 'hold a cup, tap the soft-drink gun, pick up your Fanta' },
-  monstor: { name: 'MONSTOR', icon: '⚡', price: 3.5, lines: ['MONSTOR. The green one.', 'Got any MONSTOR?', 'A MONSTOR, I\'ve got work tomorrow.'], ok: (it) => it.type === 'can', from: 'monstor', how: 'take a can from the MONSTOR fridge' },
+  guinness: { name: 'GUINNESS', icon: '\uE017', guin: true, price: 5.8, booze: true, lines: ['Pint of the black stuff.', 'A GUINNESS, please. Let it settle.', 'Stout, landlord. Proper pour.'], ok: (it) => it.type === 'pint', from: 'glasses', make: 'tap', vessel: 'glass', how: 'pint glass → hold it under the GUINNESS tap' },
+  lager: { name: 'LAGER', icon: '\uE017', price: 4.8, booze: true, lines: ['Bottle of lager please, son.', 'Lager. A cold one.', 'Lager, landlord.'], ok: (it) => it.type === 'beer', from: 'lager', how: 'a bottle from the LAGER ice bucket on the back counter' },
+  cider: { name: 'CIDER', icon: '\uE043', price: 5.0, booze: true, lines: ['Cider please. Over ice if you\'ve got it.', 'Bottle of cider, mate.', 'Cider. It\'s basically fruit.'], ok: (it) => it.type === 'cider', from: 'cider', how: 'a bottle from the CIDER ice bucket on the back counter' },
+  wine: { name: 'WINE', icon: '\uE013', price: 6.5, booze: true, lines: ['Large glass of wine please, love.', 'Glass of red, please.', 'White wine. Large. It\'s been a week.'], ok: (it) => it.type === 'wine', from: 'wine', how: 'grab a glass off the back counter' },
+  coffee: { name: 'COFFEE', icon: '\uE040', price: 3.2, lines: ['A coffee, please. Driving.', 'Flat white? Just coffee then.', 'Coffee, strong as you like.'], ok: (it) => it.type === 'coffee', from: 'mugs', make: 'coffee', vessel: 'mug', how: 'a mug → hold it under the COFFEE MACHINE' },
+  cola: { name: 'COKE', icon: '\uE03F', price: 2.8, soft: true, lines: ['A Coke, please!', 'Can I have a Coke?', 'Coke. With ice!'], ok: (it) => it.type === 'soft' && it.variant === 0, from: 'cups', make: 'gun', vessel: 'cup', how: 'hold a cup, tap the soft-drink gun, pick up your Coke' },
+  fanta: { name: 'FANTA', icon: '\uE043', price: 2.8, soft: true, lines: ['Fanta please!', 'Orange Fanta!', 'Can I have a Fanta? Please?'], ok: (it) => it.type === 'soft' && it.variant === 1, from: 'cups', make: 'gun', vessel: 'cup', how: 'hold a cup, tap the soft-drink gun, pick up your Fanta' },
+  monstor: { name: 'MONSTOR', icon: '\uE063', price: 3.5, lines: ['MONSTOR. The green one.', 'Got any MONSTOR?', 'A MONSTOR, I\'ve got work tomorrow.'], ok: (it) => it.type === 'can', from: 'monstor', how: 'take a can from the MONSTOR fridge' },
 };
 const MENU = { old: ['guinness', 'guinness', 'lager', 'lager', 'cider', 'coffee'], dad: ['lager', 'guinness', 'cider', 'coffee'], mum: ['wine', 'wine', 'coffee', 'cider'], lad: ['lager', 'cider', 'monstor', 'guinness'], kid: ['cola', 'fanta'], hool: ['lager'] };
 const isDrink = (it) => it && !it.dead && it.def.drink;
@@ -144,13 +144,13 @@ function orderTag() {
   const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace;
   const s = new THREE.Sprite(new THREE.SpriteMaterial({ map: t, transparent: true, depthTest: false, depthWrite: false })); s.renderOrder = 13; s.scale.set(0.5, 0.25, 1);
   s.draw = (o, k, kid) => { s.kid = kid; const g = c.getContext('2d'); g.clearRect(0, 0, 256, 128);
-    g.fillStyle = 'rgba(10,14,30,0.85)'; g.beginPath(); g.roundRect(4, 4, 248, 120, 22); g.fill(); g.lineWidth = 6; g.strokeStyle = k > 0.5 ? '#39ff14' : k > 0.25 ? '#ffd400' : '#ff3a3a'; g.stroke();
+    g.fillStyle = 'rgba(10,14,30,0.85)'; g.beginPath(); g.roundRect(4, 4, 248, 120, 22); g.fill(); g.lineWidth = 6; g.strokeStyle = k > 0.5 ? '#a8d08d' : k > 0.25 ? '#f0b440' : '#ff3a3a'; g.stroke();
     g.font = '64px serif'; g.textAlign = 'left'; g.textBaseline = 'middle'; if (o.guin) drawGuin(g, 14, 22, 64); else g.fillText(o.icon, 14, 54);
-    if (s.kid) { g.fillStyle = '#ff3a3a'; g.font = '900 18px Arial'; g.fillText('🧒 UNDER 18!', 150, 112); }
-    g.fillStyle = '#fff'; g.font = '900 26px Arial'; g.fillText(o.name, 88, 40); g.fillStyle = '#ffd400'; g.font = '900 24px Arial'; g.fillText('£' + o.price.toFixed(2), 88, 76);
+    if (s.kid) { g.fillStyle = '#ff3a3a'; g.font = '900 18px Arial'; g.fillText('\uE079 UNDER 18!', 150, 112); }
+    g.fillStyle = '#fff'; g.font = '900 26px Arial'; g.fillText(o.name, 88, 40); g.fillStyle = '#f0b440'; g.font = '900 24px Arial'; g.fillText('£' + o.price.toFixed(2), 88, 76);
     // the patience meter: green to red as they wait; empty = FUMING (they stay, but they're furious)
-    g.fillStyle = 'rgba(255,255,255,0.2)'; g.fillRect(14, 100, 190, 12); g.fillStyle = k > 0.5 ? '#39ff14' : k > 0.25 ? '#ffd400' : '#ff3a3a'; g.fillRect(14, 100, 190 * Math.max(0, k), 12);
-    g.font = '30px serif'; g.textAlign = 'center'; g.fillText(k > 0.5 ? '🙂' : k > 0.25 ? '😠' : k > 0 ? '😡' : '🤬', 228, 106); g.textAlign = 'left';
+    g.fillStyle = 'rgba(255,255,255,0.2)'; g.fillRect(14, 100, 190, 12); g.fillStyle = k > 0.5 ? '#a8d08d' : k > 0.25 ? '#f0b440' : '#ff3a3a'; g.fillRect(14, 100, 190 * Math.max(0, k), 12);
+    g.font = '30px serif'; g.textAlign = 'center'; g.fillText(k > 0.5 ? '\uE0A0' : k > 0.25 ? '\uE0A2' : k > 0 ? '\uE0A2' : '\uE0A2', 228, 106); g.textAlign = 'left';
     if (k <= 0) { g.fillStyle = '#ff3a3a'; g.font = '900 18px Arial'; g.fillText('FUMING!', 150, 76); }
     t.needsUpdate = true; };
   return s;
@@ -239,7 +239,7 @@ export class RunPub {
   // off home: a wave goodbye first (not if they're storming out or thrown out)
   leave(c, line, wave = !!line) { this.release(c); c.seated = false; c.activity = null; c.faceYaw = null; if (line) c.say(line, 4); c.rp.phase = 'leaving'; c.rp.ctl = null; const tag = this.tags.get(c); if (tag) tag.visible = false;
     if (wave && !c.down) { setClip(c, 's_wave_bye', { restart: true }); c.rp.leaveT = 1.3; } else { c.rp.leaveT = 0; clearClip(c); c.goTo(DOOR.x, DOOR.z + 0.4, 0.95); } }
-  pay(amount, where, label) { this.money += amount; this.g.words.show(label || ('+£' + amount.toFixed(2)), where, '#39ff14', 0.11, 1.2); sfx('coin', where, 0.6); }
+  pay(amount, where, label) { this.money += amount; this.g.words.show(label || ('+£' + amount.toFixed(2)), where, '#a8d08d', 0.11, 1.2); sfx('coin', where, 0.6); }
 
   // keep the back bar topped up with pints and bottles of lager for you to hand out
   stock(all) {
@@ -407,7 +407,7 @@ export class RunPub {
   // ------------------------------------------------------------------ what to do next: the arrow and the orders list
   waiting() { return this.punters.filter(c => c.rp.phase === 'waiting').sort((a, b) => (b.rp.wait / b.rp.patience) - (a.rp.wait / a.rp.patience)); }
   guide() {
-    const bar = this.bar, held = bar.held(), want = {}, LOGO = { guinness: '🍺', lager: '🍻', cider: '🍏', wine: '🍷', coffee: '☕', cola: '🥤', fanta: '🍊', monstor: '⚡' };
+    const bar = this.bar, held = bar.held(), want = {}, LOGO = { guinness: '\uE017', lager: '\uE017', cider: '\uE043', wine: '\uE013', coffee: '\uE040', cola: '\uE03F', fanta: '\uE043', monstor: '\uE063' };
     for (const c of this.waiting()) { const key = c.rp.kidBooze ? 'cola' : c.rp.orderKey, o = ORDERS[key]; if (!o) continue;
       if (held.some(i => o.ok(i))) continue; let st = o.from; if (o.make && held.some(i => i.type === o.vessel)) st = o.make === 'gun' ? 'gun' : o.make; want[st] = want[st] || LOGO[key]; }
     bar.setMarks(want);
@@ -419,7 +419,7 @@ export class RunPub {
   buildOrdersUI() {
     // phone / PC: a little table of orders under the HUD
     const el = this.ordersEl = document.createElement('div'); el.id = 'rp-orders';
-    el.style.cssText = 'position:fixed;right:max(10px,env(safe-area-inset-right));top:62px;z-index:12;width:min(230px,52vw);background:rgba(10,14,40,0.82);border:3px solid #ffd400;border-radius:14px;padding:6px 8px;font:700 12px Arial,sans-serif;color:#fff;pointer-events:none';
+    el.style.cssText = 'position:fixed;right:max(10px,env(safe-area-inset-right));top:62px;z-index:12;width:min(230px,52vw);background:rgba(10,14,40,0.82);border:3px solid #f0b440;border-radius:14px;padding:6px 8px;font:700 12px Arial,sans-serif;color:#fff;pointer-events:none';
     document.body.appendChild(el);
     // (its header folds the list away, and back: remembered on this device)
     try { this.minOrders = localStorage.getItem('rs_rp_min_orders') === '1'; } catch (e) { this.minOrders = false; }
@@ -434,18 +434,18 @@ export class RunPub {
     const tight = document.body.classList.contains('rp-tight'), all = this.waiting(), list = all.slice(0, tight ? 3 : 6), vr = !this.g.player.flatMode;
     const rows = list.map((c, i) => { const rp = c.rp, o = rp.order, k = 1 - rp.wait / rp.patience; return { icon: o.icon, guin: o.guin, name: o.name, who: c.name, k, kid: rp.kidBooze, how: i === 0 ? (rp.kidBooze ? (tight ? 'a KID: soft drink' : 'they\'re a KID: give them a soft drink') : (tight ? '' : o.how)) : '' }; });
     this.ordersEl.style.display = vr ? 'none' : 'block';
-    const head = `<div data-min="1" style="display:flex;justify-content:space-between;align-items:center;gap:6px;min-height:22px;pointer-events:auto;cursor:pointer;font:900 13px Arial Black,Arial;color:#ffd400;margin-bottom:${this.minOrders ? 0 : 3}px"><span>🧾 ORDERS${this.minOrders ? ` (${all.length})` : ''}</span><b style="font:900 13px Arial;color:#fff;background:rgba(255,255,255,0.14);border-radius:7px;padding:1px 7px">${this.minOrders ? '▸' : '▾'}</b></div>`;
+    const head = `<div data-min="1" style="display:flex;justify-content:space-between;align-items:center;gap:6px;min-height:22px;pointer-events:auto;cursor:pointer;font:900 13px Arial Black,Arial;color:#f0b440;margin-bottom:${this.minOrders ? 0 : 3}px"><span>\uE077 ORDERS${this.minOrders ? ` (${all.length})` : ''}</span><b style="font:900 13px Arial;color:#fff;background:rgba(255,255,255,0.14);border-radius:7px;padding:1px 7px">${this.minOrders ? '\uE054' : '\uE053'}</b></div>`;
     // (rebuilt only when what it says changes: rebuilt four times a second, its pictures redrew and it flickered)
-    let html; if (this.minOrders) { html = head; } else html = head + (rows.length ? rows.map(r => `<div style="margin:3px 0"><div style="display:flex;justify-content:space-between"><span>${r.guin ? GUIN_HTML : r.icon} ${r.name}${r.kid ? ' <b style="color:#ff5a5a">🧒</b>' : ''}</span><span style="color:#c9d3ff">${r.who}</span></div><div style="height:4px;background:rgba(255,255,255,0.2);border-radius:2px"><div style="height:4px;width:${Math.max(0, r.k) * 100}%;background:${r.k > 0.5 ? '#39ff14' : r.k > 0.25 ? '#ffd400' : '#ff3a3a'};border-radius:2px"></div></div>${r.how ? `<div style="color:#9fe;font-size:11px">➜ ${r.how}</div>` : ''}</div>`).join('') : '<div style="color:#c9d3ff">Nobody waiting. Wipe the bar.</div>');
+    let html; if (this.minOrders) { html = head; } else html = head + (rows.length ? rows.map(r => `<div style="margin:3px 0"><div style="display:flex;justify-content:space-between"><span>${r.guin ? GUIN_HTML : r.icon} ${r.name}${r.kid ? ' <b style="color:#ff5a5a">\uE079</b>' : ''}</span><span style="color:#c9d3ff">${r.who}</span></div><div style="height:4px;background:rgba(255,255,255,0.2);border-radius:2px"><div style="height:4px;width:${Math.max(0, r.k) * 100}%;background:${r.k > 0.5 ? '#a8d08d' : r.k > 0.25 ? '#f0b440' : '#ff3a3a'};border-radius:2px"></div></div>${r.how ? `<div style="color:#9fe;font-size:11px">\uE051 ${r.how}</div>` : ''}</div>`).join('') : '<div style="color:#c9d3ff">Nobody waiting. Wipe the bar.</div>');
     if (!this.minOrders && tight && all.length > list.length) html += (`<div style="color:#c9d3ff;font-size:11px;margin-top:2px">+${all.length - list.length} more waiting</div>`);
     if (this.ordersEl.__html !== html) { this.ordersEl.__html = html; this.ordersEl.innerHTML = html; }
     // VR wrist
     const P = this.g.player, h = (P.hands || []).find(h => h.handedness === 'left' && h.tracked);
     this.wrist.visible = vr && !!h; if (!this.wrist.visible) return;
-    const g = this.wristCv.getContext('2d'); g.clearRect(0, 0, 256, 320); g.fillStyle = 'rgba(10,14,40,0.9)'; g.beginPath(); g.roundRect(4, 4, 248, 312, 18); g.fill(); g.lineWidth = 5; g.strokeStyle = '#ffd400'; g.stroke();
-    g.fillStyle = '#ffd400'; g.font = '900 24px Arial'; g.textAlign = 'center'; g.fillText('🧾 ORDERS', 128, 34); g.textAlign = 'left';
-    rows.forEach((r, i) => { const y = 64 + i * 42; g.fillStyle = r.kid ? '#ff8a8a' : '#fff'; g.font = '700 20px Arial'; if (r.guin) { drawGuin(g, 12, y - 14, 22); g.fillText(r.name, 40, y); } else g.fillText(`${r.icon} ${r.name}`, 14, y); g.fillStyle = 'rgba(255,255,255,0.2)'; g.fillRect(14, y + 8, 228, 6); g.fillStyle = r.k > 0.5 ? '#39ff14' : r.k > 0.25 ? '#ffd400' : '#ff3a3a'; g.fillRect(14, y + 8, 228 * Math.max(0, r.k), 6); });
-    if (rows[0]) { g.fillStyle = '#9fe'; const t = '➜ ' + rows[0].how; let f = 15; do { g.font = `700 ${f}px Arial`; f--; } while (g.measureText(t).width > 228 && f > 9); g.fillText(t, 14, 300); }
+    const g = this.wristCv.getContext('2d'); g.clearRect(0, 0, 256, 320); g.fillStyle = 'rgba(10,14,40,0.9)'; g.beginPath(); g.roundRect(4, 4, 248, 312, 18); g.fill(); g.lineWidth = 5; g.strokeStyle = '#f0b440'; g.stroke();
+    g.fillStyle = '#f0b440'; g.font = '900 24px Arial'; g.textAlign = 'center'; g.fillText('\uE077 ORDERS', 128, 34); g.textAlign = 'left';
+    rows.forEach((r, i) => { const y = 64 + i * 42; g.fillStyle = r.kid ? '#ff8a8a' : '#fff'; g.font = '700 20px Arial'; if (r.guin) { drawGuin(g, 12, y - 14, 22); g.fillText(r.name, 40, y); } else g.fillText(`${r.icon} ${r.name}`, 14, y); g.fillStyle = 'rgba(255,255,255,0.2)'; g.fillRect(14, y + 8, 228, 6); g.fillStyle = r.k > 0.5 ? '#a8d08d' : r.k > 0.25 ? '#f0b440' : '#ff3a3a'; g.fillRect(14, y + 8, 228 * Math.max(0, r.k), 6); });
+    if (rows[0]) { g.fillStyle = '#9fe'; const t = '\uE051 ' + rows[0].how; let f = 15; do { g.font = `700 ${f}px Arial`; f--; } while (g.measureText(t).width > 228 && f > 9); g.fillText(t, 14, 300); }
     this.wristTex.needsUpdate = true;
     h.grip.updateMatrixWorld(true); this.wrist.position.set(0, 0.03, 0.09).applyMatrix4(h.grip.matrixWorld); this.wrist.quaternion.setFromRotationMatrix(h.grip.matrixWorld).multiply(new THREE.Quaternion().setFromEuler(new THREE.Euler(-Math.PI / 2, 0, 0)));
   }
@@ -548,7 +548,7 @@ export class RunPub {
       if (e.t > 50) { this.life.endFight(e); this.rating -= 0.8; this.money = Math.max(0, this.money - 40); g.showBanner('THEY SMASHED THE PLACE UP', '-£40 IN BROKEN GLASSES'); for (const c of live) this.leave(c, R(['This pub\'s a DUMP!', 'We\'re going!'])); this.event = null; }
     } else if (e.kind === 'singer') {
       const c = e.who[0]; if (c.disposed) { this.event = null; return; }
-      if (!c.down) { this.life.singTick(e, dt); if ((e.lineT -= dt) <= 0) { e.lineT = 3.2; c.say(R(['♪ SWEET CAROLINE! BUM BUM BUM! ♪', '♪ Sooo here it is, merry Christmas! ♪ (it\'s July)', '♪ I\'M FOREVER BLOWING BUBBLES! ♪', '♪ Come on Eileen! ♪ ...Eileen? EILEEN?', '♪ We are the champions! ♪ ...of the pub quiz, 1991!']), 5); sfx('anthem', c.pos, 0.25); } }
+      if (!c.down) { this.life.singTick(e, dt); if ((e.lineT -= dt) <= 0) { e.lineT = 3.2; c.say(R(['\uE06E SWEET CAROLINE! BUM BUM BUM! \uE06E', '\uE06E Sooo here it is, merry Christmas! \uE06E (it\'s July)', '\uE06E I\'M FOREVER BLOWING BUBBLES! \uE06E', '\uE06E Come on Eileen! \uE06E ...Eileen? EILEEN?', '\uE06E We are the champions! \uE06E ...of the pub quiz, 1991!']), 5); sfx('anthem', c.pos, 0.25); } }
       this.rating -= dt * 0.025;
       if (e.t > 40 && !c.down) { this.life.endSing(e, false); c.knockOut('hit'); c.say('zzz', 1); this.leaveLater(c, 5); this.event = null; g.showBanner(c.name.toUpperCase() + ' PASSED OUT', 'HE\'LL BE BACK TOMORROW'); }
     } else if (e.kind === 'kid') {
@@ -564,16 +564,16 @@ export class RunPub {
     if (name !== 'ko' || !c.rp) return;
     const e = this.event;
     if (e && e.kind === 'fight' && e.who.includes(c) && !e.knocked.has(c)) { e.knocked.add(c); this.leaveLater(c, 3.5); setTimeout(() => !c.disposed && c.say(R(['Alright! ALRIGHT! I\'m going!', 'I\'m BARRED? From THIS dump?', 'You\'ll be hearing from my mum!']), 4), 2600); }
-    else if (e && e.kind === 'singer' && e.who[0] === c) { this.life.endSing(e, true); this.leaveLater(c, 4); setTimeout(() => !c.disposed && c.say('Alright! I\'ll go home! ♪ ...Sweet Carol— ♪', 4), 2600); this.pay(5, c.headPos(new THREE.Vector3()), 'PEACE AND QUIET! +£5'); this.rating += 0.3; this.event = null; }
+    else if (e && e.kind === 'singer' && e.who[0] === c) { this.life.endSing(e, true); this.leaveLater(c, 4); setTimeout(() => !c.disposed && c.say('Alright! I\'ll go home! \uE06E ...Sweet Carol— \uE06E', 4), 2600); this.pay(5, c.headPos(new THREE.Vector3()), 'PEACE AND QUIET! +£5'); this.rating += 0.3; this.event = null; }
     else if (c.rp.kind !== 'hool') { this.rating -= 0.15; }              // knocking out your customers is bad for business
   }
 
   // ------------------------------------------------------------------ the report
-  hudState(time) { const stars = '★'.repeat(Math.floor(this.rating)) + (this.rating % 1 >= 0.5 ? '½' : ''); return { time, money: this.money, served: this.served, stars: stars || '0★', waiting: this.punters.filter(c => c.rp.phase === 'waiting').length }; }
+  hudState(time) { const stars = '\uE02D'.repeat(Math.floor(this.rating)) + (this.rating % 1 >= 0.5 ? '½' : ''); return { time, money: this.money, served: this.served, stars: stars || '0\uE02D', waiting: this.punters.filter(c => c.rp.phase === 'waiting').length }; }
   hud() {
-    const stars = '★'.repeat(Math.floor(this.rating)) + (this.rating % 1 >= 0.5 ? '½' : '');
+    const stars = '\uE02D'.repeat(Math.floor(this.rating)) + (this.rating % 1 >= 0.5 ? '½' : '');
     const waiting = this.punters.filter(c => c.rp.phase === 'waiting').length;
-    return `£${this.money.toFixed(2)} · ${stars || '0★'} · ${waiting} waiting`;
+    return `£${this.money.toFixed(2)} · ${stars || '0\uE02D'} · ${waiting} waiting`;
   }
   summary() {
     const stars = Math.round(this.rating * 2) / 2;
@@ -591,7 +591,7 @@ export class RunPub {
       ['LEFT FUMING', this.walkouts],
       ['FIGHTS BROKEN UP', this.fights],
       ['TVS SMASHED', this.g.G.tvsSmashed || 0],
-      ['PUB RATING', '★'.repeat(Math.floor(stars)) + (stars % 1 ? '½' : '') + ` (${stars}/5)`],
+      ['PUB RATING', '\uE02D'.repeat(Math.floor(stars)) + (stars % 1 ? '½' : '') + ` (${stars}/5)`],
       [stars >= 4 ? 'Lewis: "Bro. Landlord of the year, bro."' : stars >= 2.5 ? 'Aidan: "Not bad. Let it settle next time."' : 'Chloe: "Babe. You ate the profits."', ''],
     ];
   }

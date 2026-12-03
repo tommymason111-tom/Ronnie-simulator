@@ -1,6 +1,6 @@
 // PROP HUNT'S CLUES on an upright phone (one real host with bots, one light player listening as a guest would):
 //  - nobody found for PH.CLUE_T: the seekers get a clue (the prop's noise), then the area in the feed, then a sparkle
-//  - a hit puts the clues back to the start; the hiders get "⚠ THE SEEKERS GOT A CLUE"; the guest gets the phClue
+//  - a hit puts the clues back to the start; the hiders get "THE SEEKERS GOT A CLUE"; the guest gets the phClue
 //  - the bot seekers head for the clue's area
 import { launch, newPage, sleep, checker } from './lib/game.mjs';
 import { startRoomHost } from './lib/roomhost.mjs';

@@ -1,4 +1,4 @@
-// NAME TAGS: another player's tag shows their character's face, their name, who they're playing as, 👑 for the host,
+// NAME TAGS: another player's tag shows their character's face, their name, who they're playing as, for the host,
 // pips for how big they've got, connection bars that drop when their poses stop coming, a green glow and mic when they
 // talk; far away it's drawn bigger (so it's still readable) and it fades out a long way off. Redrawn only on change.
 import { launch, newPage, startGame, checker } from './lib/game.mjs';

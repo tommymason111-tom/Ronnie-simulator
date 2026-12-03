@@ -107,7 +107,7 @@ export class DomPanel {
     const key = (x0, y0, x1, y1, k, label, col) => { const i = this.keys.length; this.keys.push({ x0, y0, x1, y1, k }); g.fillStyle = this.kHover === i ? '#ffe866' : col; g.beginPath(); g.roundRect(x0, y0, x1 - x0, y1 - y0, 10); g.fill();
       g.fillStyle = this.kHover === i || col === '#39ff14' ? '#111' : '#fff'; g.font = '900 28px Arial'; g.fillText(label, (x0 + x1) / 2, (y0 + y1) / 2 + 1); };
     for (const line of KEYS) { const x0 = (W - line.length * kw) / 2; [...line].forEach((ch, i) => key(x0 + i * kw + 3, y, x0 + (i + 1) * kw - 3, y + 62, ch, ch, '#3b2f9a')); y += 68; }
-    key(30, y, 330, y + 54, 'SPACE', 'SPACE', '#3b2f9a'); key(342, y, 600, y + 54, 'DEL', '⌫ DELETE', '#7a2a3a'); key(612, y, W - 30, y + 54, 'DONE', '✓ DONE', '#39ff14');
+    key(30, y, 330, y + 54, 'SPACE', 'SPACE', '#3b2f9a'); key(342, y, 600, y + 54, 'DEL', '\uE005 DELETE', '#7a2a3a'); key(612, y, W - 30, y + 54, 'DONE', '\uE04A DONE', '#39ff14');
     this.ktex.needsUpdate = true;
   }
   kbPress(k) { const el = this.kb.el, max = el.maxLength > 0 ? el.maxLength : 24;

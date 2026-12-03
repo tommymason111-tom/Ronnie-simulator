@@ -171,7 +171,7 @@ export class EjectFilm {
     g.fillStyle = '#c9a24a'; for (const [nx, ny] of [[22, 22], [W - 22, 22], [22, H - 22], [W - 22, H - 22]]) { g.beginPath(); g.arc(nx, ny, 4, 0, 7); g.fill(); }
     // the neon: THE OYSTERFLEET, with a flicker
     const fl = Math.sin(t * 37) > 0.93 || (t > T.card + 0.3 && t < T.card + 0.42) ? 0.35 : 1, neon = this.kind === 'imp' ? '#ff3b6b' : this.kind === 'not' ? '#3bd8ff' : '#ffcf3b';
-    g.shadowColor = neon; g.shadowBlur = 18 * fl; g.globalAlpha = ease(k) * fl; txt(g, '★ THE OYSTERFLEET ★', W / 2, 38, 26, neon, 'center', W - 80); g.shadowBlur = 0; g.globalAlpha = ease(k);
+    g.shadowColor = neon; g.shadowBlur = 18 * fl; g.globalAlpha = ease(k) * fl; txt(g, '\uE02D THE OYSTERFLEET \uE02D', W / 2, 38, 26, neon, 'center', W - 80); g.shadowBlur = 0; g.globalAlpha = ease(k);
     // the words, chalked up a letter at a time
     const cps = 30, on = (t - T.card) * cps; let used = 0; const typed = (s) => { const n = Math.max(0, Math.min(s.length, Math.floor(on - used))); used += s.length + 6; return s.slice(0, n); };
     const big = this.kind === 'imp' ? '#ff5a5a' : this.kind === 'not' ? '#7fd8ff' : '#ffffff';
@@ -268,7 +268,7 @@ function makeOverlay() {
 #imp-film .fade { position: absolute; inset: 0; background: #000; animation: iffade .7s ease-out both; } @keyframes iffade { from { opacity: 1; } to { opacity: 0; } }
 #imp-film canvas { position: absolute; left: 50%; bottom: max(1.5vh, env(safe-area-inset-bottom)); transform: translateX(-50%); width: min(96vw, 620px); aspect-ratio: 512 / 250; filter: drop-shadow(0 6px 14px rgba(0,0,0,0.7)); }
 body.imp-film #imp-ui, body.imp-film #imp-tasks, body.imp-film #imp-map, body.imp-film #imp-alert { display: none !important; }
-</style><div class="fade"></div><div class="bar t"></div><div class="bar b"></div><div class="ttl">🚪 CLOSING TIME 🚪</div><canvas width="512" height="250"></canvas>`;
+</style><div class="fade"></div><div class="bar t"></div><div class="bar b"></div><div class="ttl">\uE081 CLOSING TIME \uE081</div><canvas width="512" height="250"></canvas>`;
   document.body.appendChild(el); const cv = el.querySelector('canvas'), g = cv.getContext('2d');
   return { el, draw: (f) => { g.clearRect(0, 0, 512, 250); f(g, 512, 250); }, remove: () => el.remove() };
 }

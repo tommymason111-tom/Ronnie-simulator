@@ -1,4 +1,4 @@
-// DEVELOPER MODE'S 👤 MODELS page (devmode.js): every character at the game's 10 sizes, on the test grid.
+// DEVELOPER MODE'S MODELS page (devmode.js): every character at the game's 10 sizes, on the test grid.
 //   - an upright phone, by finger: the page opens, every character (Ronnie, Tommy, the squad, the punters) at sizes 1,
 //     5 and 10, each body bigger than the last (much wider, only a little taller: config.js heightOf), ALL SIZES (ten in a row, growing left to right),
 //     ALL CHARACTERS (everyone at one size), IDLE / WALK / RUN / an EMOTE, the camera and back, CLEAR (nothing left in

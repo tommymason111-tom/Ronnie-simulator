@@ -12,7 +12,7 @@ import { sfx } from './audio.js';
 
 const R = (a) => a[Math.floor(Math.random() * a.length)];
 const COL = { job: '#29b6ff', event: '#ff9a1f', fume: '#ff3b3b' };
-const EV_ICON = { fight: '🥊', singer: '🎤', kid: '🧒', spill: '🧽', loo: '🚽', power: '💡', hen: '👰' };
+const EV_ICON = { fight: '\uE0A7', singer: '\uE06C', kid: '\uE079', spill: '\uE09F', loo: '\uE083', power: '\uE09B', hen: '\uE079' };
 const V = (x, y, z) => new THREE.Vector3(x, y, z);
 const BEN = V(-13.2, 0, -7.4), HATCH = V(4.5, 0, -8.15);
 const DISHES = ['scampi and chips', 'pie and mash', 'the Ronnie Platter', 'a gammon steak', 'fish and chips', 'a jacket potato', 'a mixed grill', 'the Sunday roast'];
@@ -36,7 +36,7 @@ export class PubJobs {
     const real = (this.g.room.diningTables || []).filter(t => t.x < -14.5 && t.seats.length); if (real.length) { cl.length = 0; for (const t of real) cl.push({ x: t.x, z: t.z, n: t.seats.length, seats: t.seats.slice() }); }
     cl.sort((a, b) => (a.z - b.z) || (a.x - b.x)); this.tables = cl.map((c, i) => ({ n: i + 1, at: V(c.x, 0, c.z), seats: c.seats }));
     for (const t of this.tables) { const cv = document.createElement('canvas'); cv.width = 256; cv.height = 96; const x = cv.getContext('2d'); x.fillStyle = '#1a0f0a'; x.beginPath(); x.roundRect(4, 4, 248, 88, 20); x.fill(); x.lineWidth = 6; x.strokeStyle = '#d4af37'; x.stroke();
-      x.font = '900 52px Arial Black, Arial'; x.textAlign = 'center'; x.textBaseline = 'middle'; x.fillStyle = '#ffd400'; x.fillText('TABLE ' + t.n, 128, 52); const tx = new THREE.CanvasTexture(cv); tx.colorSpace = THREE.SRGBColorSpace;
+      x.font = '900 52px Arial Black, Arial'; x.textAlign = 'center'; x.textBaseline = 'middle'; x.fillStyle = '#f0b440'; x.fillText('TABLE ' + t.n, 128, 52); const tx = new THREE.CanvasTexture(cv); tx.colorSpace = THREE.SRGBColorSpace;
       t.sign = new THREE.Sprite(new THREE.SpriteMaterial({ map: tx, transparent: true })); t.sign.scale.set(0.5, 0.19, 1); t.sign.position.copy(t.at).setY(1.55); this.grp.add(t.sign); }
     const M = (c, e) => new THREE.MeshLambertMaterial({ color: c, emissive: e || 0 }), box = (w, h, d, x, y, z, c, e) => { const m = new THREE.Mesh(new THREE.BoxGeometry(w, h, d), M(c, e)); m.position.set(x, y, z); this.grp.add(m); return m; };
     // the hot pass by Ben: a steel shelf on legs, heat lamps glowing over it
@@ -69,33 +69,33 @@ export class PubJobs {
     if (ben && this.tables.length) kinds.push('foodup', 'foodup'); if (lewis && ben && this.tables.length) kinds.push('order', 'order'); if (bar.length) kinds.push('empties', 'empties', 'barrel', 'ice', 'crisps', 'football');
     if (!kinds.length) return; const kind = R(kinds), benPos = () => this.staff('ben') ? this.staff('ben').pos : BEN; let j;
     if (kind === 'foodup') { const t = R(this.tables), dish = R(DISHES), who = this.diners(t);
-      j = { kind, from: ben, icon: '🍽️', title: `FOOD'S UP: TABLE ${t.n}`, said: R([`SERVICE! ${dish.toUpperCase()}, TABLE ${t.n}!`, `Ron! Plate's up! Table ${t.n}, ${dish}. HOT!`, `Ronnie, table ${t.n}'s ${dish} is on the pass. GO!`]), table: t,
-        steps: [{ text: `Pick up table ${t.n}'s ${dish} from the hot pass (by Ben)`, at: () => this.passStand, r: 1.7, act: `🍽️ PICK UP TABLE ${t.n}'S FOOD`, then: () => { this.passPlate.visible = false; this.showPlate(true); } },
-          { text: `Serve it to table ${t.n} in the restaurant`, at: () => t.at, r: 2.1, act: `🍽️ SERVE TABLE ${t.n}`, then: () => { this.showPlate(false); const pl = this.plateMesh(); pl.position.copy(t.at).setY(0.8); this.grp.add(pl); setTimeout(() => this.grp.remove(pl), 40000); who[0] && who[0].say(R(['Ooh lovely, ta!', 'Cheers Ron! ...did you lick this?', 'About time! Smells great.']), 3); } }] };
+      j = { kind, from: ben, icon: '\uE001', title: `FOOD'S UP: TABLE ${t.n}`, said: R([`SERVICE! ${dish.toUpperCase()}, TABLE ${t.n}!`, `Ron! Plate's up! Table ${t.n}, ${dish}. HOT!`, `Ronnie, table ${t.n}'s ${dish} is on the pass. GO!`]), table: t,
+        steps: [{ text: `Pick up table ${t.n}'s ${dish} from the hot pass (by Ben)`, at: () => this.passStand, r: 1.7, act: `\uE001 PICK UP TABLE ${t.n}'S FOOD`, then: () => { this.passPlate.visible = false; this.showPlate(true); } },
+          { text: `Serve it to table ${t.n} in the restaurant`, at: () => t.at, r: 2.1, act: `\uE001 SERVE TABLE ${t.n}`, then: () => { this.showPlate(false); const pl = this.plateMesh(); pl.position.copy(t.at).setY(0.8); this.grp.add(pl); setTimeout(() => this.grp.remove(pl), 40000); who[0] && who[0].say(R(['Ooh lovely, ta!', 'Cheers Ron! ...did you lick this?', 'About time! Smells great.']), 3); } }] };
       this.passPlate.visible = true; this.passPlate.getObjectByName('flag').material.map = this.flagTex(t.n); this.passPlate.getObjectByName('flag').material.needsUpdate = true;
       j.cleanup = () => { this.passPlate.visible = false; };
     } else if (kind === 'order') { const t = R(this.tables), who = this.diners(t), lines = R(ORDER_LINES);
-      j = { kind, from: lewis, icon: '📝', title: `TAKE AN ORDER: TABLE ${t.n}`, said: R([`Bro! Table ${t.n} wants to order and I've got my hands full!`, `Ron, can you take table ${t.n}'s order? I'm drowning here, bro.`, `Table ${t.n} in the restaurant, bro. Take their order. Don't eat it.`]), table: t,
-        steps: [{ text: `Go to table ${t.n} in the restaurant and take their order`, at: () => t.at, r: 2.1, act: `📝 TAKE TABLE ${t.n}'S ORDER`, then: () => { this.showNote(lines, 'table ' + t.n); who[0] && who[0].say(R(['Ooh, I\'ll have...', 'Can we get some bread too?', 'NO SALAD, mate.']), 3); } },
-          { text: 'Take the ticket to Ben in the kitchen', at: () => benPos(), r: 2.2, act: '🧾 GIVE BEN THE TICKET', then: () => { const b = this.staff('ben'); b && b.say(R(['Got it. Who wants EXTRA gravy?! ...right.', 'Ticket in! Two minutes!', 'NO SALAD? Course not.']), 3); } }] };
+      j = { kind, from: lewis, icon: '\uE077', title: `TAKE AN ORDER: TABLE ${t.n}`, said: R([`Bro! Table ${t.n} wants to order and I've got my hands full!`, `Ron, can you take table ${t.n}'s order? I'm drowning here, bro.`, `Table ${t.n} in the restaurant, bro. Take their order. Don't eat it.`]), table: t,
+        steps: [{ text: `Go to table ${t.n} in the restaurant and take their order`, at: () => t.at, r: 2.1, act: `\uE077 TAKE TABLE ${t.n}'S ORDER`, then: () => { this.showNote(lines, 'table ' + t.n); who[0] && who[0].say(R(['Ooh, I\'ll have...', 'Can we get some bread too?', 'NO SALAD, mate.']), 3); } },
+          { text: 'Take the ticket to Ben in the kitchen', at: () => benPos(), r: 2.2, act: '\uE077 GIVE BEN THE TICKET', then: () => { const b = this.staff('ben'); b && b.say(R(['Got it. Who wants EXTRA gravy?! ...right.', 'Ticket in! Two minutes!', 'NO SALAD? Course not.']), 3); } }] };
     } else if (kind === 'empties') {
       const from = R(bar), spots = this.emptySpots(3); if (spots.length < 2) return;
-      j = { kind, from, icon: '🍺', title: 'EMPTIES!', said: R(['Ron! We\'re out of glasses! Grab the empties off the tables!', 'Empties, Ronnie! The tables are covered in them!', 'Can you do a glass collection? I\'m stuck on the tap.']),
+      j = { kind, from, icon: '\uE017', title: 'EMPTIES!', said: R(['Ron! We\'re out of glasses! Grab the empties off the tables!', 'Empties, Ronnie! The tables are covered in them!', 'Can you do a glass collection? I\'m stuck on the tap.']),
         glasses: spots.map(p => this.emptyGlass(p)), got: 0,
         steps: [{ text: `Collect the empties off the tables (0/${spots.length})`, multi: true },
-          { text: 'Put them in the GLASS WASHER (back room)', at: () => this.g.room.glassWasher || this.rp.bar.st.glasses.at.clone().setY(0), r: 1.6, act: '🫧 LOAD THE GLASS WASHER', then: () => sfx('glasswasher', null, 0.8) }] };
+          { text: 'Put them in the GLASS WASHER (back room)', at: () => this.g.room.glassWasher || this.rp.bar.st.glasses.at.clone().setY(0), r: 1.6, act: '\uE09E LOAD THE GLASS WASHER', then: () => sfx('glasswasher', null, 0.8) }] };
     } else if (kind === 'ice') { const from = R(bar);
-      j = { kind, from, icon: '🧊', title: 'ICE!', said: R(['Ron, the ice well\'s empty! Ice machine\'s in the back room!', 'No ice, Ronnie! Fill the bucket!']),
-        steps: [{ text: 'Fill the ice bucket at the ice machine (back room)', at: () => this.iceAt, r: 1.5, act: '🧊 FILL THE ICE BUCKET' }, { text: 'Tip it into the ice well behind the bar', at: () => V(3.6, 0, -4.4), r: 1.5, act: '🧊 TIP IT IN' }] };
+      j = { kind, from, icon: '\uE09C', title: 'ICE!', said: R(['Ron, the ice well\'s empty! Ice machine\'s in the back room!', 'No ice, Ronnie! Fill the bucket!']),
+        steps: [{ text: 'Fill the ice bucket at the ice machine (back room)', at: () => this.iceAt, r: 1.5, act: '\uE09C FILL THE ICE BUCKET' }, { text: 'Tip it into the ice well behind the bar', at: () => V(3.6, 0, -4.4), r: 1.5, act: '\uE09C TIP IT IN' }] };
     } else if (kind === 'crisps') { const from = R(bar);
-      j = { kind, from, icon: '🥔', title: 'CRISPS!', said: R(['We\'re out of crisps, Ron! Boxes are in the staff room.', 'Ronnie, restock the crisps. And don\'t eat them.']),
-        steps: [{ text: 'Grab a box of crisps from the staff room', at: () => this.crispsAt, r: 1.5, act: '📦 GRAB A BOX OF CRISPS' }, { text: 'Stack them behind the bar', at: () => V(5.0, 0, -8.0), r: 1.5, act: '📦 STACK THEM UP' }] };
+      j = { kind, from, icon: '\uE03C', title: 'CRISPS!', said: R(['We\'re out of crisps, Ron! Boxes are in the staff room.', 'Ronnie, restock the crisps. And don\'t eat them.']),
+        steps: [{ text: 'Grab a box of crisps from the staff room', at: () => this.crispsAt, r: 1.5, act: '\uE076 GRAB A BOX OF CRISPS' }, { text: 'Stack them behind the bar', at: () => V(5.0, 0, -8.0), r: 1.5, act: '\uE076 STACK THEM UP' }] };
     } else if (kind === 'football') { const from = R(bar), tv = (this.g.room.tvs || [])[0], at = tv ? tv.c.clone().addScaledVector(tv.n, 1.5).setY(0) : V(0, 0, 0);
-      j = { kind, from, icon: '📺', title: 'THE FOOTBALL!', said: R(['Ron! Kick-off\'s in a minute! Stick the football on!', 'Ronnie, the lads want the football on. NOW.']),
-        steps: [{ text: 'Put the football on the telly', at: () => at, r: 2.2, act: '📺 PUT THE FOOTBALL ON', then: () => { this.rp.pay(2, at.clone().setY(1.8), 'THE LADS ARE HAPPY +£2'); } }] };
+      j = { kind, from, icon: '\uE073', title: 'THE FOOTBALL!', said: R(['Ron! Kick-off\'s in a minute! Stick the football on!', 'Ronnie, the lads want the football on. NOW.']),
+        steps: [{ text: 'Put the football on the telly', at: () => at, r: 2.2, act: '\uE073 PUT THE FOOTBALL ON', then: () => { this.rp.pay(2, at.clone().setY(1.8), 'THE LADS ARE HAPPY +£2'); } }] };
     } else {
       const from = R(bar), hatch = this.hatch();
-      j = { kind, from, icon: '🛢️', title: 'CHANGE THE BARREL', said: R(['The lager\'s gone! Change the barrel, Ron, the hatch is behind the bar!', 'Barrel\'s empty! Down the hatch, Ronnie, quick!', 'It\'s all FROTH, Ron. Barrel needs changing!']),
+      j = { kind, from, icon: '\uE049', title: 'CHANGE THE BARREL', said: R(['The lager\'s gone! Change the barrel, Ron, the hatch is behind the bar!', 'Barrel\'s empty! Down the hatch, Ronnie, quick!', 'It\'s all FROTH, Ron. Barrel needs changing!']),
         steps: [{ text: 'Go to the hatch behind the bar', at: () => HATCH, r: 1.0 }, { text: 'Change the barrel: stay put', at: () => HATCH, r: 1.1, hold: 3, then: () => { hatch.visible = false; sfx('hatch', HATCH, 0.8); } }] };
       j.cleanup = () => { hatch.visible = false; };
     }
@@ -163,10 +163,10 @@ export class PubJobs {
   markAll() {
     for (const m of this.marks.values()) m.userData.seen = false;
     const j = this.job, e = this.rp.event;
-    if (j) { const s = j.steps[j.step]; if (s.multi) j.glasses.forEach((gl, i) => { if (gl.visible) this.mark('glass' + i, gl.position, '🍺', COL.job, 1.5); }); else if (s.at) this.mark('job', s.at(), j.icon, COL.job); }
-    if (e) { const who = e.who && e.who.find(c => c && !c.disposed), at = e.at || e.center && V(e.center.x, 0, e.center.z) || (who && who.pos); const icon = EV_ICON[e.kind] || '⚠';
+    if (j) { const s = j.steps[j.step]; if (s.multi) j.glasses.forEach((gl, i) => { if (gl.visible) this.mark('glass' + i, gl.position, '\uE017', COL.job, 1.5); }); else if (s.at) this.mark('job', s.at(), j.icon, COL.job); }
+    if (e) { const who = e.who && e.who.find(c => c && !c.disposed), at = e.at || e.center && V(e.center.x, 0, e.center.z) || (who && who.pos); const icon = EV_ICON[e.kind] || '\uE05A';
       if (at) this.mark('event', at, icon, COL.event); }
-    this.rp.punters.filter(c => c.rp.phase === 'waiting' && c.rp.fuming).forEach((c, i) => this.mark('fume' + i, c.pos, '🤬', COL.fume, 2.35));
+    this.rp.punters.filter(c => c.rp.phase === 'waiting' && c.rp.fuming).forEach((c, i) => this.mark('fume' + i, c.pos, '\uE0A2', COL.fume, 2.35));
     for (const m of this.marks.values()) if (!m.userData.seen) m.visible = false;
   }
   // ---- the big button to do the thing, once you're there (phone / computer: tap it; VR: A on the right controller)
@@ -183,7 +183,7 @@ export class PubJobs {
   finish(ok, why) {
     const j = this.job; this.job = null; this.nextT = 25 + Math.random() * 25; j.cleanup && j.cleanup(); if (j.glasses) for (const gl of j.glasses) this.grp.remove(gl); this.showPlate(false);
     const P = this.g.player, at = P.head.clone().addScaledVector(P.fwd, 1).add(V(0, 0.25, 0));
-    if (ok) { this.done++; this.rp.pay(3, at, 'JOB DONE! +£3 TIP'); this.rp.rating += 0.12; this.stampIt('JOB DONE!', '#39ff14'); j.from && j.from.say(R(['Legend, Ron!', 'Cheers, mate!', 'Knew I could count on you!', 'Nice one, bro!']), 3); }
+    if (ok) { this.done++; this.rp.pay(3, at, 'JOB DONE! +£3 TIP'); this.rp.rating += 0.12; this.stampIt('JOB DONE!', '#a8d08d'); j.from && j.from.say(R(['Legend, Ron!', 'Cheers, mate!', 'Knew I could count on you!', 'Nice one, bro!']), 3); }
     else { this.missed++; this.rp.rating -= 0.15; this.stampIt(why || 'TOO SLOW!', '#ff4a4a'); j.from && j.from.say(R(['Forget it, I\'ll do it myself.', 'RONNIE! Where were you?!', 'Too late, mate.']), 3); }
   }
 
@@ -244,35 +244,35 @@ body.rp-tight #rp-events .job img, body.rp-tight #rp-events .step:not(.now) { di
   items() {
     const out = [], e = this.rp.event, LIM = { fight: 50, singer: 40, kid: 45 };
     if (e) { const who = e.who && e.who[0] && e.who[0].name; const k = 1 - Math.min(1, e.t / (LIM[e.kind] || 45));
-      const T = { fight: ['🥊', 'FIGHT IN THE PUB', 'Slap them apart before they smash the place up'], singer: ['🎤', `${(who || 'SOMEONE').toUpperCase()} IS SINGING`, 'Shut him up: a slap, or a drink'],
-        kid: ['🧒', `${(who || 'A KID').toUpperCase()} RUNNING RIOT`, 'Catch them: get right up close'], spill: ['🧽', 'A PINT\'S GONE OVER', 'Go to the orange marker and mop it up (stand there)'],
-        loo: ['🚽', 'TOILETS BLOCKED', 'Men\'s toilets: stand in there with the plunger'], power: ['💡', 'THE FUSE HAS GONE', 'Fuse box in the staff room: go and reset it'], hen: ['👰', 'HEN PARTY', 'Four of them at the bar: serve them all'] }[e.kind] || ['⚠', 'TROUBLE', ''];
+      const T = { fight: ['\uE0A7', 'FIGHT IN THE PUB', 'Slap them apart before they smash the place up'], singer: ['\uE06C', `${(who || 'SOMEONE').toUpperCase()} IS SINGING`, 'Shut him up: a slap, or a drink'],
+        kid: ['\uE079', `${(who || 'A KID').toUpperCase()} RUNNING RIOT`, 'Catch them: get right up close'], spill: ['\uE09F', 'A PINT\'S GONE OVER', 'Go to the orange marker and mop it up (stand there)'],
+        loo: ['\uE083', 'TOILETS BLOCKED', 'Men\'s toilets: stand in there with the plunger'], power: ['\uE09B', 'THE FUSE HAS GONE', 'Fuse box in the staff room: go and reset it'], hen: ['\uE079', 'HEN PARTY', 'Four of them at the bar: serve them all'] }[e.kind] || ['\uE05A', 'TROUBLE', ''];
       const lim = e.limit || LIM[e.kind] || 45; out.push({ icon: T[0], title: T[1], how: T[2], k: 1 - Math.min(1, e.t / lim), col: COL.event }); }
     const fuming = this.rp.punters.filter(c => c.rp.phase === 'waiting' && c.rp.fuming).length;
-    if (fuming) out.push({ icon: '🤬', title: `${fuming} FUMING AT THE BAR`, how: 'Serve them! They won\'t leave till you do', k: 0, col: COL.fume });
+    if (fuming) out.push({ icon: '\uE0A2', title: `${fuming} FUMING AT THE BAR`, how: 'Serve them! They won\'t leave till you do', k: 0, col: COL.fume });
     return out;
   }
   draw(dt) {
     if ((this.drawT = (this.drawT || 0) - dt) > 0) return; this.drawT = 0.25;
     const P = this.g.player, vr = !P.flatMode, evs = this.items(), j = this.job, esc = (t) => String(t).replace(/</g, '&lt;');
-    const col = (k) => k > 0.5 ? '#39ff14' : k > 0.25 ? '#ffd400' : '#ff3a3a';
+    const col = (k) => k > 0.5 ? '#a8d08d' : k > 0.25 ? '#f0b440' : '#ff3a3a';
     const nTodo = evs.length + (j ? 1 : 0);
-    let html = `<h4 data-min="1" style="display:flex;justify-content:space-between;align-items:center;gap:6px;min-height:22px;pointer-events:auto;cursor:pointer;margin-bottom:${this.minimised ? 0 : 3}px"><span>⚠ TO DO${this.minimised ? ` (${nTodo})` : ''}</span><b style="font:900 13px Arial;color:#fff;background:rgba(255,255,255,0.14);border-radius:7px;padding:1px 7px">${this.minimised ? '▸' : '▾'}</b></h4>`;
+    let html = `<h4 data-min="1" style="display:flex;justify-content:space-between;align-items:center;gap:6px;min-height:22px;pointer-events:auto;cursor:pointer;margin-bottom:${this.minimised ? 0 : 3}px"><span>\uE05A TO DO${this.minimised ? ` (${nTodo})` : ''}</span><b style="font:900 13px Arial;color:#fff;background:rgba(255,255,255,0.14);border-radius:7px;padding:1px 7px">${this.minimised ? '\uE054' : '\uE053'}</b></h4>`;
     if (this.minimised) { this.panel.style.display = vr ? 'none' : 'block'; if (this.panel.__html !== html) { this.panel.__html = html; this.panel.innerHTML = html; }      /* (only when it changes: no flicker) */ return; }
     if (!evs.length && !j) html += '<div class="ev" style="opacity:.7">All quiet. For now.</div>';
     const tight = document.body.classList.contains('rp-tight');
     for (const e of evs) html += `<div class="ev" style="border-left:5px solid ${e.col || '#29b6ff'};padding-left:6px"><b>${e.icon} ${esc(e.title)}</b>${tight ? '' : esc(e.how)}<div class="bar"><i style="width:${Math.max(4, e.k * 100)}%;background:${col(e.k)}"></i></div></div>`;
-    if (j) { const k = 1 - j.t / j.limit; html += `<div class="ev job" style="border-left:5px solid ${COL.job};padding-left:6px"><img src="${this.portrait(j.from)}" onerror="this.style.display='none'"><div><b>${j.icon} ${esc(j.title)} <span style="color:#9fe8ff;font-weight:700">(${esc(j.from.name)})</span></b>${j.steps.map((s, i) => `<div class="step ${s.done ? 'done' : i === j.step ? 'now' : ''}">${i === j.step ? '➜ ' : ''}${esc(s.text)}${s.hold && i === j.step && s.held ? ` ${Math.round(s.held / s.hold * 100)}%` : ''}</div>`).join('')}<div class="bar"><i style="width:${Math.max(4, k * 100)}%;background:${col(k)}"></i></div></div></div>`; }
+    if (j) { const k = 1 - j.t / j.limit; html += `<div class="ev job" style="border-left:5px solid ${COL.job};padding-left:6px"><img src="${this.portrait(j.from)}" onerror="this.style.display='none'"><div><b>${j.icon} ${esc(j.title)} <span style="color:#9fe8ff;font-weight:700">(${esc(j.from.name)})</span></b>${j.steps.map((s, i) => `<div class="step ${s.done ? 'done' : i === j.step ? 'now' : ''}">${i === j.step ? '\uE051 ' : ''}${esc(s.text)}${s.hold && i === j.step && s.held ? ` ${Math.round(s.held / s.hold * 100)}%` : ''}</div>`).join('')}<div class="bar"><i style="width:${Math.max(4, k * 100)}%;background:${col(k)}"></i></div></div></div>`; }
     this.panel.style.display = vr ? 'none' : 'block'; if (this.panel.__html !== html) { this.panel.__html = html; this.panel.innerHTML = html; }      /* (only when it changes: no flicker) */
     // (straight under the ORDERS list, the same width: never on top of it. An upright phone: beside it (main.js layout))
     const oe = this.rp.ordersEl; if (oe && oe.style.display !== 'none' && !tight) { const r = oe.getBoundingClientRect(); this.panel.style.left = 'auto'; this.panel.style.transform = 'none'; this.panel.style.top = Math.round(r.bottom + 8) + 'px'; this.panel.style.right = Math.round(window.innerWidth - r.right) + 'px'; this.panel.style.width = Math.round(r.width) + 'px'; }
     // VR wrist board
     const h = vr && (P.hands || []).find(h => h.handedness === 'left' && h.tracked); this.vr.visible = !!h; if (!h) return;
     const g = this.vrCv.getContext('2d'); g.clearRect(0, 0, 256, 256); g.fillStyle = 'rgba(10,14,40,0.9)'; g.beginPath(); g.roundRect(4, 4, 248, 248, 18); g.fill(); g.lineWidth = 5; g.strokeStyle = '#29b6ff'; g.stroke();
-    g.fillStyle = '#29b6ff'; g.font = '900 22px Arial'; g.textAlign = 'center'; g.fillText('⚠ TO DO', 128, 30); g.textAlign = 'left'; let y = 58;
+    g.fillStyle = '#29b6ff'; g.font = '900 22px Arial'; g.textAlign = 'center'; g.fillText('\uE05A TO DO', 128, 30); g.textAlign = 'left'; let y = 58;
     const line = (t, f, c) => { g.fillStyle = c; let s = f; do { g.font = `700 ${s}px Arial`; s--; } while (g.measureText(t).width > 230 && s > 11); g.fillText(t, 14, y); y += f + 6; };
     for (const e of evs) { line(`${e.icon} ${e.title}`, 17, '#fff'); line(e.how, 13, '#c9d3ff'); }
-    if (j) { line(`${j.icon} ${j.title} (${j.from.name})`, 17, '#fff'); line('➜ ' + j.steps[j.step].text, 14, '#9fe8ff'); }
+    if (j) { line(`${j.icon} ${j.title} (${j.from.name})`, 17, '#fff'); line('\uE051 ' + j.steps[j.step].text, 14, '#9fe8ff'); }
     if (!evs.length && !j) line('All quiet. For now.', 16, '#c9d3ff');
     this.vrTex.needsUpdate = true;
     h.grip.updateMatrixWorld(true); this.vr.position.set(0.11, 0.03, 0.09).applyMatrix4(h.grip.matrixWorld); this.vr.quaternion.setFromRotationMatrix(h.grip.matrixWorld).multiply(new THREE.Quaternion().setFromEuler(new THREE.Euler(-Math.PI / 2 + 0.55, 0, 0)));
