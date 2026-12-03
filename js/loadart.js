@@ -150,6 +150,9 @@
     const aw = Math.round(Math.min(vw * 1.25, vh * (up ? 0.42 : 0.84) * 1.6)), ah = Math.round(aw / 1.6);
     const gy = up ? Math.round(vh * 0.66) : Math.round(vh - Math.max(54, vh * 0.1)), ay = gy - ah, hz = ay + ah * (HZ[S.place] || 0.75);
     const pan = aw > vw ? Math.min((aw - vw) / 2 - 1, aw * 0.08) : Math.min(vw * 0.02, 20);
+    // (real sizes: each picture's px to a metre at its front edge, from its doors and storeys; people and cars in front of it are
+    // that, a little nearer: Ronnie 1.8 m, a car 4.5 m, the plane bigger than any of them)
+    const PXM = { pub: 13, garden: 19, shop: 19, restaurant: 29 }, mpx = aw / W * (PXM[S.place] || 18), rh = Math.round(Math.min(vh * 0.13, 1.8 * mpx * 1.12));
     // ---- the colours: the picture's own sky at its top edge and its ground at the bottom, dusk and night laid over them like the picture's
     let top = avgRow(bg, 2), bot = avgRow(bg, bg.height - 2);
     if (OUTSIDE[S.place] && sk.dusk > 0.05) { top = mix(top, [255, 120, 60], 0.22 * sk.dusk); bot = mix(bot, [255, 120, 60], 0.22 * sk.dusk); }
@@ -170,18 +173,25 @@
     // the plane and its banner
     const pl = sc.querySelector('.lsplane'), birds = sc.querySelector('.lsbirds'); pl.style.display = birds.style.display = out ? '' : 'none';
     if (out && P) { const txt = (BANNER.find(([re]) => re.test(S.mode || '')) || BANNER[BANNER.length - 1])[1], bh = up ? 26 : 22, fs = bh * 0.56;
-      const mc = document.createElement('canvas').getContext('2d'); mc.font = `900 ${fs}px "Arial Black", Arial, sans-serif`; const tw = Math.ceil(mc.measureText(txt).width) + 24, pw = tw + 96;
-      sprite($('ls-plane'), pw, bh + 22, (x) => {
-        x.strokeStyle = 'rgba(40,30,20,0.8)'; x.lineWidth = 1.2; x.beginPath(); x.moveTo(tw, bh / 2 + 6); x.lineTo(tw + 36, bh / 2 + 10); x.stroke();
+      const mc = document.createElement('canvas').getContext('2d'); mc.font = `900 ${fs}px "Arial Black", Arial, sans-serif`; const tw = Math.ceil(mc.measureText(txt).width) + 24;
+      const ps = Math.min(rh * 2.8, vw * 0.42, 190) / 60, pw = Math.ceil(tw + 30 + 68 * ps), ph = Math.ceil(Math.max(bh + 22, 32 * ps)), py = ph / 2, pcx = tw + 30 + 34 * ps;      // (the plane: near three times a person's height long)
+      sprite($('ls-plane'), pw, ph, (x) => {
+        x.strokeStyle = 'rgba(40,30,20,0.8)'; x.lineWidth = 1.2; x.beginPath(); x.moveTo(tw, py); x.lineTo(pcx - 31 * ps, py + ps); x.stroke();
+        x.save(); x.translate(0, py - bh / 2 - 6);
         x.fillStyle = '#fff6df'; x.beginPath(); x.moveTo(0, 6); for (let i = 0; i <= 8; i++) x.lineTo(tw * i / 8, 6 + (i % 2) * 2); x.lineTo(tw, bh + 6); for (let i = 8; i >= 0; i--) x.lineTo(tw * i / 8, bh + 6 + (i % 2) * 2); x.closePath(); x.fill();
-        x.strokeStyle = '#c62828'; x.lineWidth = 2; x.stroke(); x.fillStyle = '#c62828'; x.font = `900 ${fs}px "Arial Black", Arial, sans-serif`; x.textAlign = 'center'; x.textBaseline = 'middle'; x.fillText(txt, tw / 2, bh / 2 + 7);
-        const px = tw + 36, py = bh / 2 + 10;      // (the plane: a little yellow two-seater, red stripe, the propeller a blur)
-        x.fillStyle = '#ffc21a'; x.beginPath(); x.ellipse(px + 28, py, 28, 8, 0, 0, 7); x.fill(); x.fillStyle = '#e8a000'; x.beginPath(); x.moveTo(px, py - 2); x.lineTo(px - 2, py - 16); x.lineTo(px + 10, py - 4); x.fill();
-        x.fillStyle = '#c62828'; x.fillRect(px + 8, py - 1, 40, 3); x.fillStyle = '#9fd0ff'; x.beginPath(); x.ellipse(px + 38, py - 6, 8, 5, 0, Math.PI, 0); x.fill();
-        x.fillStyle = '#e8a000'; x.beginPath(); x.ellipse(px + 30, py + 3, 16, 3.5, 0, 0, 7); x.fill(); x.fillStyle = 'rgba(60,60,60,0.45)'; x.beginPath(); x.ellipse(px + 57, py, 2.5, 11, 0, 0, 7); x.fill();
-        x.fillStyle = '#333'; x.beginPath(); x.arc(px + 56, py, 2.4, 0, 7); x.fill(); x.fillStyle = '#222'; x.beginPath(); x.arc(px + 26, py + 10, 2.6, 0, 7); x.fill();
-        if (night > 0.5) { x.fillStyle = '#ff3b3b'; x.beginPath(); x.arc(px + 2, py - 15, 2, 0, 7); x.fill(); }
-        dim(x, pw, bh + 22, Math.min(0.5, dark * 0.6)); });
+        x.strokeStyle = '#c62828'; x.lineWidth = 2; x.stroke(); x.fillStyle = '#c62828'; x.font = `900 ${fs}px "Arial Black", Arial, sans-serif`; x.textAlign = 'center'; x.textBaseline = 'middle'; x.fillText(txt, tw / 2, bh / 2 + 7); x.restore();
+        // a little high-winged two-seater, side on: yellow, a red stripe, the windows, the struts and wheels, the propeller a blur
+        x.save(); x.translate(pcx, py); x.scale(ps, ps); x.lineJoin = 'round';
+        x.fillStyle = '#e8a000'; x.beginPath(); x.moveTo(-29, -2); x.lineTo(-33, -15); x.lineTo(-26, -15); x.lineTo(-18, -4); x.fill();
+        x.fillStyle = '#ffc21a'; x.beginPath(); x.moveTo(-31, -1); x.quadraticCurveTo(-20, -6, 0, -6.5); x.lineTo(20, -7); x.quadraticCurveTo(29, -6, 30.5, 0); x.quadraticCurveTo(28.5, 4.5, 18, 5); x.lineTo(-10, 4); x.quadraticCurveTo(-25, 2, -31, 1); x.closePath(); x.fill();
+        x.fillStyle = '#c62828'; x.fillRect(-28, -0.6, 56, 2); x.fillStyle = '#9fd0ff'; x.beginPath(); x.moveTo(3, -6.2); x.lineTo(16, -6.8); x.lineTo(19.5, -2); x.lineTo(4, -2); x.closePath(); x.fill(); x.fillStyle = '#ffc21a'; x.fillRect(10.5, -6.8, 1.2, 4.8);
+        x.fillStyle = '#e8a000'; x.beginPath(); x.ellipse(-26, -0.5, 7, 1.4, 0, 0, 7); x.fill(); x.beginPath(); x.roundRect ? x.roundRect(-3, -10, 27, 3.2, 1.5) : x.rect(-3, -10, 27, 3.2); x.fill();
+        x.strokeStyle = '#9a6a00'; x.lineWidth = 0.8; x.beginPath(); x.moveTo(15, -7.5); x.lineTo(9, 3); x.moveTo(13, 4); x.lineTo(15, 10); x.moveTo(-26, 2); x.lineTo(-27, 4); x.stroke();
+        x.fillStyle = '#222'; x.beginPath(); x.arc(15, 10.5, 2.3, 0, 7); x.fill(); x.beginPath(); x.arc(-27, 4.5, 1, 0, 7); x.fill();
+        x.fillStyle = 'rgba(60,60,60,0.4)'; x.beginPath(); x.ellipse(32, 0, 1.6, 11, 0, 0, 7); x.fill(); x.fillStyle = '#333'; x.beginPath(); x.arc(31.2, 0, 1.8, 0, 7); x.fill();
+        if (night > 0.5) { x.fillStyle = '#ff3b3b'; x.beginPath(); x.arc(-32, -15, 1.4, 0, 7); x.fill(); }
+        x.restore();
+        dim(x, pw, ph, Math.min(0.5, dark * 0.6)); }); pl.dataset.len = Math.round(66 * ps);
       pl.style.setProperty('--plw', pw + 'px'); pl.style.top = Math.round(up ? Math.max(0.045 * vh + 84, ay * 0.42) : Math.max(64, vh * 0.17)) + 'px';
       birds.style.top = Math.round(up ? ay * 0.72 : vh * 0.28) + 'px'; if (night > 0.6) birds.style.display = 'none'; }
     // ---- the rooftops and trees far behind (seen at the sides on a wide screen)
@@ -204,17 +214,16 @@
     const roadY = tall ? oy + band * 0.34 : 0;
     sprite(fore, ow, oh, (x) => foreground(x, S.place, ow, oh, oy, band, tall, roadY, bot, dark, night));
     // ---- a car going by (in the road in front on a phone; across the picture's own car park on a wide screen)
-    const car = sc.querySelector('.lscar'), cw = Math.round(up ? Math.min(vw * 0.28, 150) : Math.min(aw * 0.12, 120)), cy = tall ? gy + roadY - oy + 22 : gy + band * 0.62;
+    const car = sc.querySelector('.lscar'), cw = Math.round(Math.min(vw * 0.75, 4.5 * mpx * 1.25)), cy = tall ? gy + roadY - oy + 22 : gy + band * 0.62;
     car.style.display = out && P && S.place !== 'grid' ? '' : 'none';
-    if (out && P) { const colr = ['#c62828', '#1e4ea8', '#f2c200', '#2e7d32', '#f2f2f2'][Math.floor(Math.random() * 5)], s = cw / 72, chh = 40 * s;
-      sprite($('ls-car'), cw + (dark > 0.3 ? cw : 0), chh, (x) => { x.save(); x.translate(cw / 2 + (dark > 0.3 ? cw : 0), chh - 9 * s); x.scale(-s, s);
-        if (dark > 0.3) { const b = x.createLinearGradient(30, 0, 34 + cw / s, 0); b.addColorStop(0, 'rgba(255,240,180,0.6)'); b.addColorStop(1, 'rgba(255,240,180,0)'); x.fillStyle = b; x.beginPath(); x.moveTo(32, -8); x.lineTo(34 + cw / s, -22); x.lineTo(34 + cw / s, 9); x.closePath(); x.fill(); }
-        P.car(x, 0, 0, colr, 1); x.restore(); dim(x, cw * 2, chh, dark * 0.45); });
-      car.style.top = Math.round(cy - chh) + 'px'; car.style.setProperty('--cw', (cw * 2) + 'px'); }
+    if (out && P) { const colr = ['#c62828', '#1e4ea8', '#f2c200', '#2e7d32', '#f2f2f2'][Math.floor(Math.random() * 5)], s = cw / 68, chh = Math.ceil(26 * s), bw = dark > 0.3 ? Math.round(cw * 1.15) : 0;
+      sprite($('ls-car'), cw + bw, chh, (x) => { x.save(); x.translate(cw / 2 + bw, chh - 1.5 * s); x.scale(-1, 1); P.car(x, 0, 0, colr, s, { lit: dark > 0.3 ? 1 : 0 }); x.restore(); dim(x, cw + bw, chh, dark * 0.45); });
+      car.style.top = Math.round(cy - chh) + 'px'; car.style.setProperty('--cw', (cw + bw) + 'px'); }
     // ---- Ronnie with a burger (steaming) and a mate with the pints, walking past
-    const rh = Math.round(up ? Math.min(vh * 0.1, 96) : Math.min(vh * 0.19, 130)), walkY = tall ? gy + band * 0.22 : vh - 6, ron = sc.querySelector('.lsron');
+    const walkY = tall ? gy + band * 0.22 : vh - 6, ron = sc.querySelector('.lsron');
     ron.style.display = 'none';      // (in the bedroom he's in bed, on the test grid he's T-posing: no walking past)
-    if (P && OUTSIDE[S.place] || P && S.place === 'restaurant') { const RW = Math.round(rh * 1.05), MW = Math.round(rh * 0.85);
+    if (P && OUTSIDE[S.place]) {      // (at La Grande Portion, Ronnie and Chloe are in the picture, walking in)
+      const RW = Math.round(rh * 1.05), MW = Math.round(rh * 0.85);
       let hand = [0, 0];
       // (each one a strip of WN walk-cycle frames side by side, stepped through by CSS: lscycle in index.html. The cycle's
       // time is set so the planted foot keeps pace with the ground going by: no moonwalking)

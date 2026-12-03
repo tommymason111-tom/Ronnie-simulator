@@ -8,6 +8,8 @@ if (typeof CanvasRenderingContext2D !== 'undefined' && !CanvasRenderingContext2D
 const PORTRAITS = {};
 const portrait = (id, redraw) => { if (PORTRAITS[id]) return PORTRAITS[id].complete ? PORTRAITS[id] : null; const im = new Image(); im.onload = redraw; im.src = `./assets/portraits/${id}.webp`; PORTRAITS[id] = im; return null; };
 const FONT = '"Arial Black", Arial, sans-serif';
+// (tests: window.__figLog collects each person drawn and their pose, to check that everybody in a picture moves)
+const flog = (k, a) => { if (typeof window !== 'undefined' && window.__figLog) window.__figLog.push(k + ':' + a.map(v => typeof v === 'number' ? Math.round(v * 50) / 50 : JSON.stringify(v)).join(',')); };
 
 function rr(g, x, y, w, h, r) { g.beginPath(); g.roundRect(x, y, w, h, r); }
 function label(g, txt, x, y, { size = 15, col = '#fff', bg = 'rgba(10,14,40,0.88)', border = '#ffd400', align = 'center' } = {}) {
@@ -424,6 +426,7 @@ function searchDestroy(g, W, H, page, device) {
 const SK = ['#f1c7a0', '#e0ac85', '#c98e64', '#8d5a3b'];
 const wob = (t, f = 1, a = 1) => Math.sin(t * f) * a;
 function fig(g, x, y, h, o = {}) {      // a person, standing, feet at (x, y), h tall. Returns where the hands are
+  flog('fig', [x, y, h, o.walk, o.la, o.ra, o.step, o.mouth]);
   const { shirt = '#2a6df4', legs = '#2b2f3a', skin = SK[0], hair = '#4a2e1a', fat = 0, mouth = 'smile', dir = 0, style = 'short', shoes = '#151515', back = false, brows = 0, step = 0, apron = null, vest = null, eyes = 1, walk = null } = o;
   let { la = 0.25, ra = 0.25 } = o;
   // walking (walk: the stride's phase, in radians, one step each pi): the two legs swing forward and back in turn (the one
@@ -511,14 +514,47 @@ function steam(g, x, y, t, n = 3, s = 1, a = 0.5, col = '255,255,255') {      //
   for (let i = 0; i < n; i++) { const u = (t * 0.55 + i / n) % 1; g.fillStyle = `rgba(${col},${a * Math.sin(u * Math.PI)})`;
     g.beginPath(); g.arc(x + Math.sin(u * 6 + i * 2) * 4 * s, y - u * 24 * s, (1.8 + u * 4) * s, 0, 7); g.fill(); }
 }
-function drive(g, t, y, col, speed = 40, dir = 1, s = 0.6, off = 0, beams = 0) {      // a car going past, round and round
-  const u = (t * speed + off) % 460, x = dir > 0 ? u - 70 : 390 - u;
-  g.save(); g.translate(x, y + Math.abs(Math.sin(t * 9 + off)) * 0.6); if (dir < 0) g.scale(-1, 1);
-  if (beams) { const b = g.createLinearGradient(30 * s, 0, 110 * s, 0); b.addColorStop(0, `rgba(255,240,180,${0.45 * beams})`); b.addColorStop(1, 'rgba(255,240,180,0)'); g.fillStyle = b;
-    g.beginPath(); g.moveTo(32 * s, -8 * s); g.lineTo(120 * s, -22 * s); g.lineTo(120 * s, 10 * s); g.closePath(); g.fill(); }
-  car(g, 0, 0, col, s); g.restore();
+function drive(g, t, y, col, speed = 40, dir = 1, s = 0.6, off = 0, beams = 0, o = {}) {      // a car going past, round and round (y: where its tyres meet the road; car() for s)
+  const half = 36 * s, span = 320 + 4 * half, u = (t * speed + off) % span, x = dir > 0 ? u - 2 * half : 320 + 2 * half - u;
+  g.save(); g.translate(x, y + Math.abs(Math.sin(t * 9 + off)) * 0.25 * s); if (dir < 0) g.scale(-1, 1);
+  car(g, 0, 0, col, s, { ...o, lit: beams, spin: t * speed / (4.6 * s) }); g.restore();
 }
 const flick = (t, seed = 0) => (Math.sin(t * 23 + seed) * Math.sin(t * 6.1 + seed * 3) > 0.82 ? 0.3 : 1);      // a sign or bulb that buzzes off now and then
+function dog(g, x, y, h, w, dir = 1, kind = 'black') {      // a dog side on, trotting (w: the gait's phase), feet on y, h tall at the head
+  const poo = kind === 'poodle', col = poo ? '#f3ede2' : '#141418', bl = h * (poo ? 0.95 : 1.15), bob = Math.abs(Math.sin(w)) * h * 0.05, by = y - h * 0.55 - bob;
+  g.save(); g.translate(x, 0); g.scale(dir, 1); g.lineCap = 'round';
+  // legs: far pair first (a shade darker), each pair swinging opposite
+  for (const far of [1, 0]) for (const [lx, ph] of [[-bl * 0.36, 0], [bl * 0.34, Math.PI]]) {
+    const sw = Math.sin(w + ph + far * Math.PI) * h * 0.16, top = by + h * 0.05;
+    g.strokeStyle = far ? (poo ? '#d8d0c2' : '#000') : col; g.lineWidth = h * (poo ? 0.085 : 0.12); g.beginPath(); g.moveTo(lx + far * h * 0.04, top); g.lineTo(lx + far * h * 0.04 + sw, y - h * 0.03); g.stroke();
+    if (poo) { g.fillStyle = far ? '#d8d0c2' : col; g.beginPath(); g.arc(lx + far * h * 0.04 + sw, y - h * 0.07, h * 0.09, 0, 7); g.fill(); } }
+  // body, tail
+  const wag = Math.sin(w * 2.2) * 0.5;
+  g.strokeStyle = col; g.lineWidth = h * (poo ? 0.06 : 0.09); g.beginPath(); g.moveTo(-bl * 0.45, by - h * 0.05); g.lineTo(-bl * 0.45 - Math.sin(0.6 + wag) * h * 0.3, by - h * 0.05 - Math.cos(0.6 + wag) * h * 0.3); g.stroke();
+  g.fillStyle = col;
+  if (poo) { g.beginPath(); g.arc(-bl * 0.45 - Math.sin(0.6 + wag) * h * 0.32, by - h * 0.05 - Math.cos(0.6 + wag) * h * 0.32, h * 0.1, 0, 7); g.fill();
+    g.beginPath(); g.ellipse(bl * 0.1, by - h * 0.02, bl * 0.42, h * 0.17, 0, 0, 7); g.fill(); g.beginPath(); g.arc(bl * 0.28, by - h * 0.06, h * 0.2, 0, 7); g.fill(); }
+  else { g.beginPath(); g.ellipse(0, by, bl * 0.5, h * 0.2, 0, 0, 7); g.fill(); }
+  // head: the poodle's topknot and ear puffs, the little one's pricked ears
+  const hx = bl * 0.5, hy = by - h * (poo ? 0.38 : 0.28);
+  if (poo) { g.beginPath(); g.moveTo(bl * 0.3, by - h * 0.1); g.lineTo(hx - h * 0.04, hy); g.lineWidth = h * 0.14; g.strokeStyle = col; g.stroke(); }
+  g.beginPath(); g.arc(hx, hy, h * (poo ? 0.15 : 0.19), 0, 7); g.fill(); g.beginPath(); g.ellipse(hx + h * 0.17, hy + h * 0.05, h * 0.13, h * (poo ? 0.06 : 0.08), 0.15, 0, 7); g.fill();
+  if (poo) { g.beginPath(); g.arc(hx - h * 0.02, hy - h * 0.15, h * 0.13, 0, 7); g.fill(); g.fillStyle = '#e6dccb'; g.beginPath(); g.ellipse(hx - h * 0.08, hy + h * 0.08, h * 0.08, h * 0.15, 0, 0, 7); g.fill(); }
+  else { g.beginPath(); g.moveTo(hx - h * 0.12, hy - h * 0.1); g.lineTo(hx - h * 0.08, hy - h * 0.36); g.lineTo(hx + h * 0.04, hy - h * 0.14); g.fill(); }
+  g.fillStyle = poo ? '#1a1a1a' : '#e8e0d0'; g.beginPath(); g.arc(hx + h * 0.06, hy - h * 0.03, h * 0.035, 0, 7); g.fill();
+  g.fillStyle = poo ? '#1a1a1a' : '#3a3a3a'; g.beginPath(); g.arc(hx + h * 0.3, hy + h * 0.03, h * 0.04, 0, 7); g.fill();
+  if (!poo) { g.fillStyle = '#d02a3a'; g.fillRect(hx - h * 0.14, hy + h * 0.12, h * 0.1, h * 0.12); }      // (its collar)
+  g.restore();
+}
+function trolley(g, x, y, h, dir = 1) {      // a shopping trolley side on, wheels on y, h tall (handle end towards -dir)
+  g.save(); g.translate(x, y); g.scale(dir, 1); g.strokeStyle = '#8a929c'; g.lineWidth = Math.max(0.6, h * 0.07);
+  g.beginPath(); g.moveTo(-h * 0.5, -h * 0.95); g.lineTo(h * 0.45, -h * 0.85); g.lineTo(h * 0.38, -h * 0.4); g.lineTo(-h * 0.36, -h * 0.4); g.closePath(); g.stroke();
+  g.beginPath(); g.moveTo(-h * 0.5, -h * 0.95); g.lineTo(-h * 0.62, -h * 1.02); g.moveTo(-h * 0.36, -h * 0.4); g.lineTo(-h * 0.4, -h * 0.08); g.moveTo(h * 0.36, -h * 0.4); g.lineTo(h * 0.36, -h * 0.08); g.stroke();
+  g.fillStyle = '#1e4ea8'; g.fillRect(-h * 0.7, -h * 1.06, h * 0.14, h * 0.08);
+  g.fillStyle = '#222'; for (const d of [-0.4, 0.36]) { g.beginPath(); g.arc(h * d, -h * 0.05, h * 0.06, 0, 7); g.fill(); }
+  g.restore();
+}
+const lidlLook = (id) => ({ ...SQ.LOOK[id], top: '#1b2f6e', top2: null, pat: null, long: 1, bare: 0, shorts: 0, bot: '#1a1a22', shoes: '#151515' });      // (Lidl staff: the navy top, black trousers)
 function lamp(g, x, y, h, t, on = 1) {      // a street lamp, its glow
   g.fillStyle = '#2a2e36'; g.fillRect(x - 1.5, y - h, 3, h); g.fillRect(x - 1.5, y - h, 12, 2.5); g.fillStyle = '#3a3e46'; g.fillRect(x + 6, y - h + 2, 7, 3);
   if (on) { const gl = g.createRadialGradient(x + 9.5, y - h + 6, 1, x + 9.5, y - h + 6, 22); gl.addColorStop(0, `rgba(255,220,140,${0.55 * on * flick(t, x)})`); gl.addColorStop(1, 'rgba(255,220,140,0)'); g.fillStyle = gl; g.fillRect(x - 14, y - h - 16, 48, 44); }
@@ -567,6 +603,7 @@ function bigHand(g, cx, cy, r, a, col = '#c62828') { g.strokeStyle = col; g.line
 //   pickers' 4:3 cards, the ready screen's 16:10) the whole subject is in the frame and nothing is cut off. The movement is
 //   built into each scene (no MODE_LIFE). Everyone walks on two legs with knees (side()), the squad wear their js/squad.js
 //   looks (LOOK). No sparkles; S&D's bomb is a plain bomb.
+let SQ = null;
 const MODE_ART = (function () {
 const F = '"Arial Black", Arial, sans-serif', TAU = Math.PI * 2, PI = Math.PI;
 function rr(g, x, y, w, h, r) { g.beginPath(); g.roundRect(x, y, w, h, r); }
@@ -645,6 +682,7 @@ function mouthAt(g, kind, x, y, hr, col = '#5a1a14') {
 // Arms: o.la / o.ra the upper arm's angle out from straight down (radians), o.le / o.re the elbow's bend (negative
 // brings the hand back in, e.g. to the mouth). o.lift: [left, right] foot lifted (a stomp). Returns the hands and head.
 function front(g, L, x, y, h, o = {}) {
+  if (!o.dead) flog('front', [x, y, h, o.la, o.ra, o.le, o.re, o.bob, o.mouth, o.look, o.lift, o.shut]);      // (the dead don't have to move)
   const fat = L.fat || 0, hr = h * 0.125, hy = y - h + hr * 1.05 + (o.bob || 0), sy = y - h * 0.7 + (o.bob || 0), hip = y - h * 0.37 + (o.bob || 0) * 0.5;
   const bw = h * (0.27 + fat * 0.19 + (L.big ? 0.03 : 0)), legW = h * (0.085 + fat * 0.03), lx = bw * 0.24, lift = o.lift || [0, 0];
   const col = o.sil ? () => o.sil : (c) => c, skin = col(L.skin);
@@ -663,6 +701,8 @@ function front(g, L, x, y, h, o = {}) {
   const th = hip - sy + h * 0.05, tpath = () => { g.beginPath(); g.roundRect(x - bw / 2, sy, bw, th, bw * 0.32); if (fat) g.ellipse(x, hip - h * 0.07, bw * 0.6, h * 0.15, 0, 0, TAU); };
   g.fillStyle = col(L.top); tpath(); g.fill();
   if (!o.sil) { g.save(); tpath(); g.clip(); pattern(g, L, x - bw * 0.62, sy, bw * 1.24, th + h * 0.1);
+    if (o.lidl) { g.fillStyle = '#ffd400'; g.fillRect(x - bw, sy + th * 0.36, bw * 2, h * 0.035); g.fillStyle = '#e53935'; g.fillRect(x - bw, sy + th * 0.36 + h * 0.035, bw * 2, h * 0.015);      // (the Lidl staff top: a yellow and red band, the name badge)
+      if (!o.back) { g.fillStyle = '#f4f4f4'; g.fillRect(x - bw * 0.36, sy + th * 0.14, bw * 0.3, h * 0.04); g.fillStyle = '#1e4ea8'; g.fillRect(x - bw * 0.36, sy + th * 0.14, bw * 0.08, h * 0.04); } }
     if (o.apron) { g.fillStyle = o.apron; rr(g, x - bw * 0.36, sy + h * 0.08, bw * 0.72, th + h * 0.1, 5); g.fill(); g.strokeStyle = o.apron; g.lineWidth = 1.5; g.beginPath(); g.moveTo(x - bw * 0.3, sy + h * 0.09); g.lineTo(x - bw * 0.1, sy); g.moveTo(x + bw * 0.3, sy + h * 0.09); g.lineTo(x + bw * 0.1, sy); g.stroke(); }
     if (o.vest) { g.fillStyle = o.vest; g.fillRect(x - bw, sy, bw * 2, th + h * 0.1); g.fillStyle = 'rgba(235,235,235,0.95)'; g.fillRect(x - bw, sy + th * 0.55, bw * 2, h * 0.035); g.fillRect(x - bw, sy + th * 0.75, bw * 2, h * 0.035); }
     if (fat) { g.fillStyle = 'rgba(255,255,255,0.16)'; g.beginPath(); g.ellipse(x - bw * 0.2, hip - h * 0.13, bw * 0.18, h * 0.06, -0.4, 0, TAU); g.fill(); }
@@ -719,6 +759,7 @@ function front(g, L, x, y, h, o = {}) {
 // o.w: the stride phase (from pace()); o.run; o.legs [[thigh, knee], [thigh, knee]] to pose the legs (e.g. kneeling);
 // o.arms: 'push' | 'carry' | [[upper, elbow], [upper, elbow]] (near, far) or swinging with the stride.
 function side(g, L, x, y, h, o = {}) {
+  flog('side', [x, y, h, o.w, o.arms, o.hop, o.lean, o.mouth, o.legs]);
   const d = o.dir || 1, fat = L.fat || 0, run = o.run || 0, w = o.w, L1 = h * 0.2, L2 = h * 0.19, foot = h * 0.035, hr = h * 0.125;
   const col = o.sil ? () => o.sil : (c) => c, skin = col(L.skin);
   let a1 = 0, a2 = 0, k1 = 0.04, k2 = 0.04;
@@ -753,6 +794,7 @@ function side(g, L, x, y, h, o = {}) {
   const tp = () => { g.beginPath(); g.roundRect(-tw / 2, -h * 0.335, tw, h * 0.375, tw * 0.42); if (fat) g.ellipse(tw * 0.28, -h * 0.1, tw * 0.55, h * 0.14, 0, 0, TAU); };
   g.fillStyle = col(L.top); tp(); g.fill();
   if (!o.sil) { g.save(); tp(); g.clip(); pattern(g, L, -tw, -h * 0.34, tw * 2, h * 0.42);
+    if (o.lidl) { g.fillStyle = '#ffd400'; g.fillRect(-tw, -h * 0.2, tw * 2, h * 0.035); g.fillStyle = '#e53935'; g.fillRect(-tw, -h * 0.165, tw * 2, h * 0.015); g.fillStyle = '#f4f4f4'; g.fillRect(tw * 0.1, -h * 0.29, tw * 0.3, h * 0.04); }
     if (o.vest) { g.fillStyle = o.vest; g.fillRect(-tw, -h * 0.34, tw * 2, h * 0.42); g.fillStyle = 'rgba(235,235,235,0.95)'; g.fillRect(-tw, -h * 0.12, tw * 2, h * 0.03); }
     if (o.apron) { g.fillStyle = o.apron; g.fillRect(tw * 0.15, -h * 0.26, tw, h * 0.32); }
     g.restore();
@@ -852,9 +894,9 @@ const NEW_MODE_ART = {
       frame(g, 258, 30, 36, 44, '#2a3a6a'); g.fillStyle = '#d32f2f'; g.fillRect(270, 40, 12, 26);
       bulbs(g, V.x0, V.x1, 6, 10, t);
       // Oliver at the back, filming it all; Chloe with a salad bowl
-      const oh = front(g, LOOK.oliver, 262, 142, 64, { la: 0.2, ra: 2.2, re: -0.9, look: -1, mouth: 'open' });
+      const oh = front(g, LOOK.oliver, 262, 142, 64, { la: 0.2, ra: 2.2 + Math.sin(t * 5) * 0.12, re: -0.9 + Math.sin(t * 5) * 0.2, bob: Math.sin(t * 2.6) * 0.8, look: -1, mouth: 'open' });
       g.fillStyle = '#222'; rr(g, oh.r[0] - 6, oh.r[1] - 12, 11, 15, 2); g.fill(); const fl = Math.max(0, 1 - fr(t * 0.5) * 5); if (fl > 0) { g.fillStyle = `rgba(255,255,255,${fl})`; g.beginPath(); g.arc(oh.r[0] - 1, oh.r[1] - 9, 3 + fl * 6, 0, TAU); g.fill(); }
-      const ch = front(g, LOOK.chloe, 96, 140, 62, { la: 0.75, ra: 0.75, le: -0.9, re: -0.9, look: 1, mouth: 'o', brows: -1 });
+      const ch = front(g, LOOK.chloe, 96, 140, 62, { la: 0.75, ra: 0.75 + Math.sin(t * 3) * 0.08, le: -0.9, re: -0.9 + Math.sin(t * 3) * 0.15, bob: Math.sin(t * 1.9) * 0.7, look: 1, mouth: 'o', brows: -1 });
       g.fillStyle = '#e8e8e8'; g.beginPath(); g.ellipse(96, (ch.l[1] + ch.r[1]) / 2 - 3, 13, 6, 0, 0, PI); g.fill(); g.fillStyle = '#4caf50'; for (let i = 0; i < 5; i++) { g.beginPath(); g.arc(88 + i * 4, (ch.l[1] + ch.r[1]) / 2 - 4 - (i % 2) * 2, 3, 0, TAU); g.fill(); }
       // Ronnie, burger at his mouth
       const chomp = Math.sin(t * 9) > 0;
@@ -895,7 +937,7 @@ const NEW_MODE_ART = {
       const sway = sn(t, 3, 0.12), pull = 0.5 + 0.5 * Math.sin(t * 3);
       const ch = front(g, LOOK.chloe, 54, 150, 84, { la: 0.2, ra: 1.45 + sway, re: -1.45, look: 1, mouth: 'smile' }); g.fillStyle = '#b0b4ba'; g.beginPath(); g.ellipse(ch.r[0] + 6, ch.r[1] - 2, 16, 3.5, 0, 0, TAU); g.fill(); pint(g, ch.r[0], ch.r[1] - 3, 14); pint(g, ch.r[0] + 12, ch.r[1] - 3, 14, '#2a1208');
       const rh = front(g, LOOK.ronnie, 158, 150, 104, { la: 0.25, ra: 1.0 + pull * 0.35, re: -0.5, apron: '#1a1a1a', mouth: busy === 3 ? 'open' : 'grin', look: 0.6 });
-      const ah = front(g, LOOK.aidan, 268, 150, 90, { la: 0.6, le: -1.2, ra: 0.35, look: -1, mouth: busy === 3 ? 'o' : 'smile', brows: busy === 3 ? -1 : 0 }); void ah;
+      const ah = front(g, LOOK.aidan, 268, 150, 90, { la: 0.6, le: -1.2 + Math.sin(t * 2.2) * 0.12, ra: 0.35 + Math.sin(t * 1.7) * 0.12, bob: Math.sin(t * 1.4) * 0.9, look: -1, mouth: busy === 3 ? 'o' : 'smile', brows: busy === 3 ? -1 : 0 }); void ah;
       g.fillStyle = '#2a2e36'; rr(g, 284, 104, 30, 22, 3); g.fill(); g.fillStyle = '#7ad06a'; g.fillRect(288, 108, 22, 7);      // (the till)
       // the counter
       g.fillStyle = '#6b3a1a'; g.fillRect(V.x0, 128, V.w, 46); g.fillStyle = 'rgba(0,0,0,0.25)'; for (let x = Math.floor(V.x0 / 46) * 46 + 6; x < V.x1; x += 46) rr(g, x, 138, 38, 30, 4), g.fill();
@@ -939,7 +981,7 @@ const NEW_MODE_ART = {
       // a body on the floor (Connor), Aidan pointing: REPORT!
       lying(g, LOOK.connor, 254, 190, 70, { la: 0.25, ra: 0.25 });
       g.strokeStyle = 'rgba(255,255,255,0.5)'; g.setLineDash([4, 4]); g.lineWidth = 1.5; g.beginPath(); g.ellipse(218, 187, 46, 11, 0, 0, TAU); g.stroke(); g.setLineDash([]);
-      const ad = side(g, LOOK.aidan, 292, 192, 86, { dir: -1, arms: [[2.0, 0.1], [0.3, 0.3]], mouth: 'open', brows: -1 }); void ad;
+      const ad = side(g, LOOK.aidan, 292, 192, 86, { dir: -1, arms: [[2.0 + Math.sin(t * 4) * 0.25, 0.1], [0.3, 0.3 + Math.sin(t * 2) * 0.15]], mouth: 'open', brows: -1 }); void ad;
       shout(g, 'REPORT!', 266, 70 + sn(t, 8, 2), 16, '#ff4040', 0.06);
       // Dylan carrying a crate across, the imposter creeping behind him with a knife
       const k = pace(t, 100, 176, 18, 84);
@@ -1179,11 +1221,62 @@ const NEW_MODE_ART = {
     });
   },
 };
+SQ = { side, front, LOOK, pace };      // (the squad, drawn properly: the place pictures use them too)
 return NEW_MODE_ART;
 })();
 // the places, from outside (or the bedroom, from in it)
 function windowLit(g, x, y, w, h, on = 1, frame = '#f2efe6') { g.fillStyle = frame; g.fillRect(x - 2, y - 2, w + 4, h + 4); const gr = g.createLinearGradient(0, y, 0, y + h); gr.addColorStop(0, `rgba(255,${200 + 30 * on | 0},110,1)`); gr.addColorStop(1, `rgba(255,${150 + 30 * on | 0},70,1)`); g.fillStyle = gr; g.fillRect(x, y, w, h); g.fillStyle = frame; g.fillRect(x + w / 2 - 1, y, 2, h); g.fillRect(x, y + h / 2 - 1, w, 2); }
-function car(g, x, y, col, s = 1) { g.save(); g.translate(x, y); g.scale(s, s); g.fillStyle = col; rr(g, -34, -14, 68, 16, 6); g.fill(); g.beginPath(); g.moveTo(-20, -14); g.lineTo(-12, -26); g.lineTo(14, -26); g.lineTo(22, -14); g.fill(); g.fillStyle = '#bfe3ff'; g.beginPath(); g.moveTo(-16, -15); g.lineTo(-10, -23); g.lineTo(0, -23); g.lineTo(0, -15); g.fill(); g.beginPath(); g.moveTo(3, -15); g.lineTo(3, -23); g.lineTo(12, -23); g.lineTo(18, -15); g.fill(); g.fillStyle = '#111'; for (const d of [-20, 20]) { g.beginPath(); g.arc(d, 2, 6, 0, 7); g.fill(); } g.fillStyle = '#ffe680'; g.fillRect(30, -10, 4, 4); g.restore(); }
+// a car side on, facing right, in real proportions: at s = 1 it's 68 long (4.5 m) and 22 tall (1.45 m), (x, y) the middle
+// of where its tyres meet the ground. o.bmw: a BMW-ish saloon (twin kidney grille on the nose, the kink in the back window,
+// ring headlights, multi-spoke wheels; no badges). o.banged: dents, a primer-grey door, rust, the bumper hanging off, a
+// missing hubcap. o.rods: roof bars with fishing rods (hanging out past the back, o.bend wobbles them) and a landing net.
+// o.lit: headlights on (0..1)
+function car(g, x, y, col, s = 1, o = {}) {
+  g.save(); g.translate(x, y); g.scale(s, s); g.lineJoin = 'round';
+  const body = () => { g.beginPath(); g.moveTo(-34, -4); g.lineTo(-34.2, -10.5); g.quadraticCurveTo(-33.6, -13.6, -29, -13.8); g.lineTo(-22.5, -14.2); g.lineTo(-13.5, -21);
+    g.quadraticCurveTo(-11.5, -22.2, -7, -22.2); g.lineTo(2, -22.2); g.quadraticCurveTo(5, -22.1, 7.6, -19.6); g.lineTo(13.2, -14.4); g.lineTo(30, -12.8);
+    g.quadraticCurveTo(34, -12.2, 34.3, -8.4); g.lineTo(34.3, -4.2); g.quadraticCurveTo(34.1, -2.6, 32, -2.6); g.lineTo(-32, -2.6); g.quadraticCurveTo(-34, -2.6, -34, -4); g.closePath(); };
+  g.fillStyle = 'rgba(0,0,0,0.28)'; g.beginPath(); g.ellipse(0, 0.3, 35, 2, 0, 0, 7); g.fill();      // (its shadow)
+  g.fillStyle = col; body(); g.fill();
+  g.save(); body(); g.clip();
+  const sh = g.createLinearGradient(0, -22, 0, -2); sh.addColorStop(0, 'rgba(255,255,255,0.22)'); sh.addColorStop(0.45, 'rgba(255,255,255,0.05)'); sh.addColorStop(0.5, 'rgba(0,0,0,0.12)'); sh.addColorStop(1, 'rgba(0,0,0,0.3)'); g.fillStyle = sh; g.fillRect(-36, -24, 72, 24);
+  if (o.banged) { g.fillStyle = '#9a9890'; g.fillRect(-4.2, -14.5, 15.6, 12); g.fillStyle = 'rgba(120,60,20,0.75)'; for (const [rx, ry, r2] of [[-30, -5, 2.2], [-26, -4, 1.3], [24, -4.5, 1.6], [-9, -4, 1.2]]) { g.beginPath(); g.arc(rx, ry, r2, 0, 7); g.fill(); }
+    g.strokeStyle = 'rgba(0,0,0,0.35)'; g.lineWidth = 0.6; g.beginPath(); g.moveTo(-20, -9); g.quadraticCurveTo(-16, -6.5, -12, -9.5); g.moveTo(20, -11); g.quadraticCurveTo(23, -8, 26, -10.5); g.stroke(); }
+  g.restore();
+  // the windows (the glass, the pillars)
+  g.fillStyle = '#26323e'; g.beginPath(); g.moveTo(-21, -14.4); g.lineTo(-13, -20.6); g.quadraticCurveTo(-11.5, -21.1, -8, -21.1); g.lineTo(1.6, -21.1); g.quadraticCurveTo(3.6, -21, 5.6, -19.2); g.lineTo(11, -14.4); g.closePath(); g.fill();
+  g.fillStyle = 'rgba(190,220,245,0.35)'; g.beginPath(); g.moveTo(-17, -15); g.lineTo(-11, -20); g.lineTo(-7, -20); g.lineTo(-13, -15); g.fill(); g.beginPath(); g.moveTo(3, -15); g.lineTo(6, -18.6); g.lineTo(8, -18.6); g.lineTo(5, -15); g.fill();
+  g.fillStyle = col; g.fillRect(-4.6, -21.2, 1.8, 7); if (o.bmw) { g.beginPath(); g.moveTo(-15.5, -14.4); g.lineTo(-13.2, -18.6); g.lineTo(-12.6, -14.4); g.fill(); }      // (the B pillar; the kink)
+  g.fillStyle = '#1a1a1a'; g.fillRect(-21, -14.6, 32, 0.7);
+  // door lines, handles, the mirror
+  g.strokeStyle = 'rgba(0,0,0,0.35)'; g.lineWidth = 0.5; g.beginPath(); g.moveTo(-4, -14.4); g.lineTo(-4.2, -3); g.moveTo(11.6, -14.2); g.quadraticCurveTo(13, -8, 12, -3); g.moveTo(-20.5, -14.2); g.quadraticCurveTo(-19, -8, -20, -3); g.stroke();
+  g.fillStyle = 'rgba(20,20,20,0.6)'; g.fillRect(-9, -11.6, 2.6, 0.8); g.fillRect(6, -11.6, 2.6, 0.8);
+  g.fillStyle = col; g.beginPath(); g.ellipse(10.5, -14.6, 1.8, 1.1, 0, 0, 7); g.fill();
+  // lights, bumpers
+  g.fillStyle = '#b01818'; g.beginPath(); g.moveTo(-34, -11.5); g.lineTo(-30.5, -12.6); g.lineTo(-30.5, -10); g.lineTo(-34.1, -9.6); g.fill();
+  g.fillStyle = '#e8eef2'; g.beginPath(); g.moveTo(34, -10.8); g.lineTo(29.5, -11.6); g.lineTo(30, -9.6); g.lineTo(34.2, -9.2); g.fill();
+  if (o.bmw) { g.strokeStyle = '#ffffff'; g.lineWidth = 0.5; g.beginPath(); g.arc(31.4, -10.4, 0.9, 0, 7); g.stroke();
+    // the twin kidneys on the nose (seen just round the front), chrome-edged
+    for (const ky of [-10.6, -7.6]) { g.fillStyle = '#c8ccd0'; rr(g, 33.1, ky - 0.2, 1.9, 3, 0.8); g.fill(); g.fillStyle = '#121418'; rr(g, 33.5, ky + 0.2, 1.1, 2.2, 0.5); g.fill(); } }
+  g.fillStyle = o.banged ? '#3a3a3a' : 'rgba(0,0,0,0.35)'; g.fillRect(-34.2, -5.2, 6, 1.6);
+  if (o.banged) { g.save(); g.translate(34, -5); g.rotate(0.22); g.fillStyle = '#3a3a3a'; g.fillRect(-6, -0.8, 6.4, 1.8); g.restore(); } else g.fillRect(28.4, -5.2, 6, 1.6);
+  // wheels: arches, tyres, rims
+  for (const d of [-21, 21]) { g.fillStyle = '#121212'; g.beginPath(); g.arc(d, -4.6, 5.6, Math.PI, 0); g.fill();
+    g.fillStyle = '#1a1a1a'; g.beginPath(); g.arc(d, -4.6, 4.6, 0, 7); g.fill();
+    const bare = o.banged && d < 0, n = o.bmw ? 10 : 5; g.fillStyle = bare ? '#55504a' : '#c8ccd2'; g.beginPath(); g.arc(d, -4.6, bare ? 2.2 : 3, 0, 7); g.fill();
+    if (!bare) { g.strokeStyle = '#6a7078'; g.lineWidth = 0.45; g.beginPath(); for (let i = 0; i < n; i++) { const a = i / n * Math.PI * 2 + (o.spin || 0); g.moveTo(d + Math.cos(a) * 0.8, -4.6 + Math.sin(a) * 0.8); g.lineTo(d + Math.cos(a) * 2.8, -4.6 + Math.sin(a) * 2.8); } g.stroke(); }
+    g.fillStyle = '#555'; g.beginPath(); g.arc(d, -4.6, 0.7, 0, 7); g.fill(); }
+  if (o.rods) {
+    g.fillStyle = '#222'; g.fillRect(-10, -23.6, 1.4, 1.6); g.fillRect(1, -23.6, 1.4, 1.6); g.fillRect(-12, -24.4, 16, 0.9);
+    const bend = o.bend || 0;
+    for (const [dy, c] of [[-25, '#2a3a2a'], [-25.8, '#4a2a1a'], [-26.5, '#1a2a3a']]) { g.strokeStyle = c; g.lineWidth = 0.7; g.beginPath(); g.moveTo(12, dy + 0.6); g.lineTo(-30, dy); g.quadraticCurveTo(-40, dy + 0.5 + bend, -47, dy + 3 + bend * 1.6); g.stroke();
+      g.fillStyle = '#111'; g.fillRect(8, dy - 0.4, 3, 1.4); }
+    g.fillStyle = '#c8c8c8'; g.beginPath(); g.arc(7, -25.3, 0.9, 0, 7); g.fill();
+    g.strokeStyle = '#6a5a3a'; g.lineWidth = 0.8; g.beginPath(); g.moveTo(-17, -16); g.lineTo(-28, -27); g.stroke(); g.strokeStyle = '#2a4a2a'; g.lineWidth = 0.5; g.beginPath(); g.ellipse(-30.5, -29.5, 3.4, 2.6, -0.7, 0, 7); g.stroke();
+    g.beginPath(); for (let i = -2; i <= 2; i++) { g.moveTo(-30.5 + i * 1.1, -32); g.lineTo(-30.5 + i * 1.1 - 0.6, -27.4); } g.stroke(); }
+  if (o.lit) { const b = g.createLinearGradient(34, 0, 110, 0); b.addColorStop(0, `rgba(255,240,180,${0.45 * o.lit})`); b.addColorStop(1, 'rgba(255,240,180,0)'); g.fillStyle = b; g.beginPath(); g.moveTo(34, -10.5); g.lineTo(110, -22); g.lineTo(110, 4); g.closePath(); g.fill(); }
+  g.restore();
+}
 const PLACE_ART = {
   // THE OYSTERFLEET from its car park: black weatherboarding over a brick ground floor, orange tiled roofs, the gold lettering
   // on the boards, the little maroon "O Hotel & Pub" porch with flower barrels, the long wing to the right with its row of
@@ -1222,7 +1315,7 @@ const PLACE_ART = {
     // the car park, its yellow lines, a car; the red lamp post
     g.fillStyle = '#9a9a96'; g.fillRect(0, 144, W, 10); g.fillStyle = '#55585e'; g.fillRect(0, 152, W, 48); g.strokeStyle = '#f2d23a'; g.lineWidth = 2; g.setLineDash([7, 5]); g.beginPath(); g.moveTo(0, 158); g.lineTo(W, 158); g.stroke(); g.setLineDash([]);
     g.strokeStyle = 'rgba(255,255,255,0.75)'; g.lineWidth = 1.5; for (const x of [10, 70, 130]) { g.beginPath(); g.moveTo(x, 200); g.lineTo(x + 12, 166); g.stroke(); }
-    drive(g, t, 172, '#c62828', 26, -1, 0.5, 0); drive(g, t, 172, '#f2f2f2', 26, -1, 0.5, 230); car(g, 46, 190, '#1c1f26'); g.fillStyle = '#c8202a'; g.fillRect(222, 96, 2.5, 58); g.fillStyle = '#222'; g.fillRect(219, 92, 9, 5);
+     g.fillStyle = '#c8202a'; g.fillRect(222, 96, 2.5, 58); g.fillStyle = '#222'; g.fillRect(219, 92, 9, 5);
     // the roadside sign: maroon board, gold words, on black posts behind a hedge
     g.fillStyle = '#1a1a1a'; g.fillRect(258, 96, 4, 64); g.fillRect(304, 96, 4, 64); g.fillStyle = '#1a1a1a'; rr(g, 252, 92, 62, 42, 3); g.fill(); g.fillStyle = '#7a1022'; rr(g, 255, 95, 56, 36, 2); g.fill();
     g.strokeStyle = '#c9a24a'; g.lineWidth = 0.8; g.strokeRect(257.5, 97.5, 51, 31); g.fillStyle = '#e8c66a'; g.font = `italic 900 9px Georgia, serif`; g.fillText('Oysterfleet', 283, 107); g.font = `900 5px ${FONT}`; g.fillText('HOTEL PUB &', 283, 116); g.fillText('RESTAURANT', 283, 123);
@@ -1257,18 +1350,16 @@ const PLACE_ART = {
     // the bin store and the side fence, the garage on the right, the paving
     g.fillStyle = '#ffffff'; g.fillRect(252, 112, 14, 48); g.fillStyle = '#7a5a3e'; g.fillRect(266, 104, 14, 56); g.fillStyle = 'rgba(0,0,0,0.18)'; for (let x = 268; x < 280; x += 3) g.fillRect(x, 104, 0.8, 56);
     g.fillStyle = '#9a5038'; g.fillRect(282, 92, 40, 70); g.fillStyle = 'rgba(0,0,0,0.12)'; for (let y = 96; y < 162; y += 4) g.fillRect(282, y, 40, 1); g.fillStyle = '#7a3a28'; g.fillRect(280, 88, 42, 5);
-    g.fillStyle = '#b8a48a'; g.beginPath(); g.moveTo(262, 160); g.lineTo(W, 160); g.lineTo(W, H); g.lineTo(262, H); g.fill(); g.strokeStyle = 'rgba(0,0,0,0.12)'; g.lineWidth = 0.8; for (let y = 166; y < H; y += 6) { g.beginPath(); g.moveTo(264 + (y - 160) * 0.3, y); g.lineTo(W, y); g.stroke(); }
+    g.fillStyle = '#b8a48a'; g.beginPath(); g.moveTo(186, 160); g.lineTo(W, 160); g.lineTo(W, H); g.lineTo(178, H); g.fill(); g.strokeStyle = 'rgba(0,0,0,0.12)'; g.lineWidth = 0.8; for (let y = 166; y < H; y += 6) { g.beginPath(); g.moveTo(186 - (y - 160) * 0.2, y); g.lineTo(W, y); g.stroke(); }
     // the lawn, the path to the door
-    g.fillStyle = '#5c9a3a'; g.fillRect(0, 158, 266, 42); g.fillStyle = 'rgba(255,255,255,0.08)'; for (let i = 0; i < 4; i++) g.fillRect(0, 162 + i * 9, 268, 4);
+    g.fillStyle = '#5c9a3a'; g.beginPath(); g.moveTo(0, 158); g.lineTo(190, 158); g.lineTo(178, H); g.lineTo(0, H); g.fill(); g.fillStyle = 'rgba(255,255,255,0.08)'; for (let i = 0; i < 4; i++) g.fillRect(0, 162 + i * 9, 186 - i * 2, 4);
     g.fillStyle = '#b0a898'; g.beginPath(); g.moveTo(176, 160); g.lineTo(196, 160); g.lineTo(226, 182); g.lineTo(200, 182); g.fill();
-    // a football on the lawn (it's kicked when you tap)
-    const bh = k > 0.05 ? Math.abs(Math.sin(p * Math.PI * 3)) * 36 * (1 - p) : Math.abs(Math.sin(t * 2.5)) * 3, bx = 120 + (k > 0.05 ? p * 40 : 0), by = 168 - bh;
-    g.fillStyle = '#fff'; g.beginPath(); g.arc(bx, by, 5, 0, 7); g.fill(); g.fillStyle = '#111'; g.beginPath(); g.arc(bx, by, 1.6, 0, 7); g.fill();
-    // the red lattice-topped fence along the front
-    g.fillStyle = '#8a3a2a'; g.fillRect(0, 178, 232, 22); g.strokeStyle = 'rgba(0,0,0,0.25)'; g.lineWidth = 0.8; for (let x = 0; x < 232; x += 4) { g.beginPath(); g.moveTo(x, 186); g.lineTo(x, 200); g.stroke(); }
-    g.save(); g.beginPath(); g.rect(0, 176, 232, 12); g.clip(); g.strokeStyle = '#b05a44'; g.lineWidth = 1.1; for (let x = -10; x < 240; x += 6) { g.beginPath(); g.moveTo(x, 186); g.lineTo(x + 8, 178); g.moveTo(x, 178); g.lineTo(x + 8, 186); g.stroke(); } g.restore();
-    g.fillStyle = '#6a2a1e'; g.fillRect(0, 176, 232, 2.5); g.fillRect(0, 185.5, 232, 1.5); for (const x of [0, 76, 152, 228]) { g.fillStyle = '#d8d4cc'; g.fillRect(x, 174, 5, 26); }
-    if (k > 0.2) shout(g, 'ALRIGHT!', 186, 96, 16, '#ffd400');
+    // the red lattice-topped fence along the front (about a metre high), and the pavement out the front
+    g.fillStyle = '#8a3a2a'; g.fillRect(0, 172, 140, 18); g.strokeStyle = 'rgba(0,0,0,0.25)'; g.lineWidth = 0.8; for (let x = 0; x < 140; x += 3.5) { g.beginPath(); g.moveTo(x, 179); g.lineTo(x, 190); g.stroke(); }
+    g.save(); g.beginPath(); g.rect(0, 170, 140, 9); g.clip(); g.strokeStyle = '#b05a44'; g.lineWidth = 0.9; for (let x = -10; x < 150; x += 5) { g.beginPath(); g.moveTo(x, 179); g.lineTo(x + 7, 171); g.moveTo(x, 171); g.lineTo(x + 7, 179); g.stroke(); } g.restore();
+    g.fillStyle = '#6a2a1e'; g.fillRect(0, 170, 140, 2); g.fillRect(0, 178.5, 140, 1.2); for (const x of [0, 46, 92, 136]) { g.fillStyle = '#d8d4cc'; g.fillRect(x, 168, 4, 22); }
+    g.fillStyle = '#a9a7a1'; g.fillRect(0, 190, W, 10); g.fillStyle = '#cfcdc6'; g.fillRect(0, 190, W, 1.5); g.fillStyle = 'rgba(0,0,0,0.12)'; for (let x = 10; x < W; x += 24) g.fillRect(x, 191, 0.8, 9);
+    if (k > 0.2) shout(g, 'ALRIGHT!', 186, 96, 16, '#ffd400');      // (Lewis and Ian, the cars and the dogs are its life: they move)
   },
   // LIDL: the white-grey clad box with its flat canopy, the glass corner front, the logo on its pylons, the car park
   shop(g, W, H, { t, k, p }) {
@@ -1295,10 +1386,7 @@ const PLACE_ART = {
     g.strokeStyle = '#8a929c'; g.lineWidth = 1.2; for (let x = 130; x < 300; x += 9) { g.beginPath(); g.moveTo(x, 146); g.lineTo(x, 158); g.stroke(); } g.beginPath(); g.moveTo(130, 148); g.lineTo(300, 148); g.stroke();
     g.strokeStyle = '#f2d23a'; g.lineWidth = 1.6; g.beginPath(); g.moveTo(60, 200); g.lineTo(100, 166); g.lineTo(190, 166); g.lineTo(170, 200); g.stroke(); for (let i = 0; i < 6; i++) { g.beginPath(); g.moveTo(104 + i * 14, 166); g.lineTo(92 + i * 14, 178); g.stroke(); }
     g.strokeStyle = 'rgba(255,255,255,0.8)'; g.lineWidth = 1.5; for (const x of [210, 250, 290]) { g.beginPath(); g.moveTo(x, 200); g.lineTo(x - 14, 166); g.stroke(); }
-    drive(g, t, 168, '#1e4ea8', 22, 1, 0.5, 120); car(g, 36, 190, '#b8bcc4'); car(g, 286, 188, '#f2f2f2', 0.85); g.fillStyle = '#7a8088'; g.fillRect(14, 60, 2.5, 120); g.fillRect(10, 58, 12, 3);
-    // a trolley rolling off (further when you tap)
-    const tx = 214 + (k > 0.05 ? p * 60 : wob(t, 1, 3)); fig(g, tx - 14, 192, 36, { ...RONNIE, la: 1.35, ra: 1.25, dir: 1, step: wob(t, 5, 0.5), mouth: Math.sin(t * 5) > 0 ? 'open' : 'smile' }); g.strokeStyle = '#8a929c'; g.lineWidth = 1.6; g.beginPath(); g.moveTo(tx, 172); g.lineTo(tx + 22, 172); g.lineTo(tx + 18, 184); g.lineTo(tx + 4, 184); g.closePath(); g.stroke(); g.beginPath(); g.moveTo(tx, 172); g.lineTo(tx - 6, 166); g.stroke();
-    g.fillStyle = '#222'; for (const d of [6, 18]) { g.beginPath(); g.arc(tx + d, 188, 2.2, 0, 7); g.fill(); } g.fillStyle = '#39ff14'; rr(g, tx + 4, 164, 6, 9, 1); g.fill(); g.fillStyle = '#d9a35a'; g.beginPath(); g.ellipse(tx + 15, 169, 6, 3, 0, 0, 7); g.fill();
+     g.fillStyle = '#7a8088'; g.fillRect(14, 60, 2.5, 120); g.fillRect(10, 58, 12, 3);
   },
   restaurant(g, W, H, { t, k, p }) {
     sky(g, W, H, ['#0a0f30', '#1e1a50']); g.fillStyle = '#fff6c8'; g.beginPath(); g.arc(282, 22, 11, 0, 7); g.fill(); g.fillStyle = '#0e1238'; g.beginPath(); g.arc(287, 19, 9, 0, 7); g.fill();
@@ -1320,10 +1408,6 @@ const PLACE_ART = {
     g.fillStyle = '#fff'; g.fillRect(22, 18, 70, 56); g.fillStyle = '#0e1640'; g.fillRect(26, 22, 62, 48); g.fillStyle = '#ffd27a'; g.beginPath(); g.arc(70, 36, 4, 0, 7); g.fill(); g.fillStyle = 'rgba(255,210,122,0.2)'; g.beginPath(); g.arc(70, 36, 12, 0, 7); g.fill(); g.fillStyle = '#fff'; g.fillRect(56, 22, 2, 48); g.fillStyle = '#3949ab'; g.fillRect(16, 14, 14, 66); g.fillRect(84, 14, 14, 66);
     // a poster: a burger, obviously
     g.fillStyle = '#034694'; g.save(); g.translate(132, 40); g.rotate(-0.05); g.fillRect(-20, -22, 40, 50); burger(g, 0, 0, 24); g.fillStyle = '#ffd400'; g.font = `900 7px ${FONT}`; g.textAlign = 'center'; g.fillText('ONE MORE', 0, 18); g.restore();
-    // Ronnie sat up in bed, gaming (raging a bit)
-    { const rage = Math.sin(t * 1.3) > 0.6, bo = rage ? Math.abs(Math.sin(t * 14)) * 3 : 0, rh = fig(g, 118, 158 - bo, 76, { ...RONNIE, la: -0.9, ra: -0.9, dir: 1, mouth: rage ? 'open' : 'flat', brows: rage ? 1 : 0 });
-      g.fillStyle = '#1a1a1a'; rr(g, (rh.l[0] + rh.r[0]) / 2 - 9, rh.l[1] - 4, 18, 8, 3); g.fill(); g.fillStyle = '#e53935'; g.fillRect((rh.l[0] + rh.r[0]) / 2 + 3, rh.l[1] - 2, 2, 2);
-      if (rage) shout(g, 'LAG!', 84, 96, 12, '#fff'); }
     // the bed
     g.fillStyle = '#5a3a22'; g.fillRect(16, 104, 12, 66); g.fillStyle = '#f2f2f2'; rr(g, 26, 108, 44, 20, 8); g.fill(); g.fillStyle = '#1e4ea8'; rr(g, 26, 122, 150, 40, 10); g.fill(); g.fillStyle = 'rgba(255,255,255,0.15)'; for (let x = 40; x < 170; x += 22) g.fillRect(x, 122, 8, 40); g.fillStyle = '#3a2214'; g.fillRect(170, 128, 10, 42);
     g.fillStyle = '#8a5a2e'; g.fillRect(100, 160, 50, 4);
@@ -1357,43 +1441,83 @@ const PLACE_LIFE = {
     for (const x of [74, 146]) { const f = flick(t, x); g.fillStyle = '#222'; g.fillRect(x - 2, 104, 4, 7); g.fillStyle = `rgba(255,210,120,${0.9 * f})`; g.fillRect(x - 1.5, 105, 3, 5);
       const gl = g.createRadialGradient(x, 108, 1, x, 108, 12); gl.addColorStop(0, `rgba(255,210,120,${0.35 * f})`); gl.addColorStop(1, 'rgba(255,210,120,0)'); g.fillStyle = gl; g.fillRect(x - 12, 96, 24, 24); }
     // two of the lads outside, pints up; Ronnie waddling along to the door with a burger
-    const ch = Math.max(0, Math.sin(t * 1.6)); const a = fig(g, 160, 153, 27, { shirt: '#2e7d32', hair: '#c8a050', ra: 1.6 + ch * 1.1, la: 0.3, dir: 1 }); pint(g, a.r[0], a.r[1] + 1, 7);
-    const b = fig(g, 176, 153, 27, { shirt: '#ff9800', hair: '#1a1a1a', skin: SK[1], ra: 1.6 + ch * 1.1, la: 0.3, dir: -1, mouth: ch > 0.6 ? 'open' : 'smile' }); pint(g, b.r[0], b.r[1] + 1, 7, '#3a1a0a');
-    const u = (t * 0.07) % 1, rx = 250 - u * 150, rh = fig(g, rx, 153, 31, { ...RONNIE, walk: t * 7, la: 0.3, ra: 2.5, dir: -1, mouth: Math.sin(t * 6) > 0 ? 'open' : 'smile' });
-    burger(g, rh.r[0] - 1, rh.r[1], 7); steam(g, rh.r[0], rh.r[1] - 4, t, 2, 0.35, 0.5);
+    const ch = Math.max(0, Math.sin(t * 1.6)); const a = fig(g, 161, 153, 21, { shirt: '#2e7d32', hair: '#c8a050', ra: 1.6 + ch * 1.1, la: 0.3, dir: 1 }); pint(g, a.r[0], a.r[1] + 1, 5);
+    const b = fig(g, 174, 153, 21, { shirt: '#ff9800', hair: '#1a1a1a', skin: SK[1], ra: 1.6 + ch * 1.1, la: 0.3, dir: -1, mouth: ch > 0.6 ? 'open' : 'smile' }); pint(g, b.r[0], b.r[1] + 1, 5, '#3a1a0a');
+    const u = (t * 0.07) % 1, rx = 250 - u * 150, rh = fig(g, rx, 153, 22, { ...RONNIE, walk: t * 9, la: 0.3, ra: 2.5, dir: -1, mouth: Math.sin(t * 6) > 0 ? 'open' : 'smile' });
+    burger(g, rh.r[0] - 1, rh.r[1], 5); steam(g, rh.r[0], rh.r[1] - 3, t, 2, 0.3, 0.5);
+    drive(g, t, 182, '#c62828', 26, -1, 0.86, 0); drive(g, t, 182, '#f2f2f2', 26, -1, 0.86, 300); car(g, 46, 198, '#1c1f26', 1.12);      // (cars going by, one parked: 4.5 m long)
   },
-  garden(g, W, H, { t }) {
+  garden(g, W, H, { t, k, p }) {
     birds(g, 44, t * 0.9, 4);
-    // Lewis out the front with his car again, polishing it
-    car(g, 300, 192, '#d32f2f', 0.8); g.fillStyle = 'rgba(255,255,255,0.5)'; for (let i = 0; i < 5; i++) { const u = (t * 0.5 + i / 5) % 1; g.beginPath(); g.arc(282 + i * 7 + Math.sin(u * 5) * 2, 176 - u * 18, 1.5 + u * 1.5, 0, 7); g.fill(); }
-    const lh = fig(g, 268, 198, 40, { shirt: '#d32f2f', hair: '#2a1a0a', skin: SK[1], la: 0.3, ra: 1.5 + Math.sin(t * 6) * 0.35, dir: 1 });
-    g.fillStyle = '#ffd84a'; rr(g, lh.r[0] - 2, lh.r[1] - 3, 7, 5, 1.5); g.fill();
-    // Ronnie on the lawn with a sausage roll; the cat on the fence
-    const rh = fig(g, 70, 176, 44, { ...RONNIE, la: 0.3, ra: 2.5, dir: 1, mouth: Math.sin(t * 5) > 0 ? 'open' : 'smile' }); g.fillStyle = '#e0a04a'; rr(g, rh.r[0] - 5, rh.r[1] - 3, 11, 5, 2.5); g.fill();
-    cat(g, 30 + ((t * 6) % 200), 177, t);
+    // a football on the lawn (it's kicked when you tap)
+    const bh = k > 0.05 ? Math.abs(Math.sin(p * Math.PI * 3)) * 36 * (1 - p) : Math.abs(Math.sin(t * 2.5)) * 3, bx = 96 + (k > 0.05 ? p * 40 : 0), by = 166 - bh;
+    g.fillStyle = '#fff'; g.beginPath(); g.arc(bx, by, 2.6, 0, 7); g.fill(); g.fillStyle = '#111'; g.beginPath(); g.arc(bx, by, 0.9, 0, 7); g.fill();
+    const { front } = SQ;
+    // Lewis's BMW on the drive (nose to the house), and Lewis at it with a cloth, as ever
+    g.save(); g.translate(262, 186); g.scale(-1, 1); car(g, 0, 0, '#1d3f7a', 1.2, { bmw: 1 }); g.restore();
+    const pol = t * 5, lh = front(g, SQ.LOOK.lewis, 210, 191, 34, { la: 0.22 + Math.sin(t * 1.3) * 0.05, ra: 1.15 + Math.sin(pol) * 0.22, re: -0.5 + Math.cos(pol) * 0.25, look: 1, bob: Math.abs(Math.sin(pol)) * -0.5, mouth: Math.sin(t * 0.9) > 0.6 ? 'open' : 'smile' });
+    g.fillStyle = '#ffd84a'; rr(g, lh.r[0] - 2, lh.r[1] - 2, 5, 3.5, 1); g.fill();
+    // Ian, back from fishing, showing Lewis the one that got away ("it was THIS big"), hands going wider
+    const wide = 0.5 + 0.5 * Math.sin(t * 1.4), talk = Math.sin(t * 7) > 0 && Math.sin(t * 0.7) > -0.3;
+    front(g, SQ.LOOK.ian, 150, 195, 31, { la: 1.05 + wide * 0.35, ra: 1.05 + wide * 0.35, le: -0.55 + wide * 0.4, re: -0.55 + wide * 0.4, look: 1, mouth: talk ? 'open' : 'smile', bob: Math.sin(t * 1.4) * 0.4 });
+    // his tackle box by his feet, and his old banger at the kerb: the rods on the roof (nodding in the breeze), the net out the back window
+    g.fillStyle = '#2e6b3a'; rr(g, 117, 193, 13, 6.5, 1); g.fill(); g.fillStyle = '#245a2e'; g.fillRect(117, 193, 13, 2); g.strokeStyle = '#1a1a1a'; g.lineWidth = 0.8; g.beginPath(); g.moveTo(121, 193); g.lineTo(121.5, 191); g.lineTo(125.5, 191); g.lineTo(126, 193); g.stroke();
+    g.fillStyle = '#e0c040'; g.fillRect(122.5, 195, 2, 1.4);
+    car(g, 64, 199, '#7a3a34', 1.32, { banged: 1, rods: 1, bend: Math.sin(t * 2.3) * 0.8 + Math.sin(t * 5.1) * 0.3 });
+    // the dogs: the poodle after the little black one, up and down the pavement
+    const run = (sp, off) => { const u = ((t * sp + off) % 2 + 2) % 2, tri = u < 1 ? u : 2 - u; return { x: 132 + tri * 176, dir: u < 1 ? 1 : -1 }; };
+    const d1 = run(0.11, 0), d2 = run(0.11, 0.07);
+    dog(g, d2.x, 199.5, 6.5, t * 16, d2.dir, 'black');
+    dog(g, d1.x, 199.5, 10.5, t * 13, d1.dir, 'poodle');
   },
-  shop(g, W, H, { t }) {
+  shop(g, W, H, { t, k, p }) {
     birds(g, 24, t, 3);
     // a shopper coming out with the bags
-    const u = (t * 0.08) % 1, x = 228 - u * 120, sh = fig(g, x, 152, 24, { shirt: '#8e24aa', hair: '#e0b060', style: 'long', walk: t * 7, dir: -1, la: 0.25, ra: 0.25 });
+    const u = (t * 0.08) % 1, x = 228 - u * 120, sh = fig(g, x, 156, 29, { shirt: '#8e24aa', hair: '#e0b060', style: 'long', walk: t * 7, dir: -1, la: 0.25, ra: 0.25 });
     g.fillStyle = '#ffd400'; for (const k2 of ['l', 'r']) { rr(g, sh[k2][0] - 2.5, sh[k2][1], 5, 6, 1); g.fill(); }
     g.fillStyle = '#ffd400'; rr(g, 160, 98, 40, 9, 2); g.fill(); g.fillStyle = flick(t, 4) > 0.5 ? '#e53935' : '#7a2020'; g.font = `900 6.5px ${FONT}`; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText('MIDDLE AISLE', 180, 102.8);
+    // Aidan O and Ollie out the front in their Lidl tops (navy, the yellow and red band, name badges): Ollie waving folk in,
+    // Aidan bringing the trolleys back in a long line
+    { const { side, front, pace } = SQ;
+      const ol = front(g, lidlLook('oliver'), 260, 160, 30, { lidl: 1, la: 0.2 + Math.sin(t * 1.1) * 0.05, ra: 2.35 + Math.sin(t * 6) * 0.35, re: -0.25, look: -1, bob: Math.sin(t * 2) * 0.3, mouth: Math.sin(t * 3) > 0 ? 'open' : 'smile' }); void ol;
+      const pc = pace(t, 92, 150, 9, 30), ax = pc.x;
+      for (let i = 0; i < 3; i++) trolley(g, ax + pc.dir * (12 + i * 5), 163, 11, pc.dir);
+      side(g, lidlLook('aidan'), ax, 163, 30, { lidl: 1, dir: pc.dir, w: pc.w, arms: 'push' }); }
+    drive(g, t, 177, '#1e4ea8', 22, 1, 1.1, 120);      // (a car going round the car park: 4.5 m)
+    // a trolley rolling off (further when you tap)
+    const tx = 214 + (k > 0.05 ? p * 60 : wob(t, 1, 3)); fig(g, tx - 14, 192, 36, { ...RONNIE, la: 1.35, ra: 1.25, dir: 1, step: wob(t, 5, 0.5), mouth: Math.sin(t * 5) > 0 ? 'open' : 'smile' }); g.strokeStyle = '#8a929c'; g.lineWidth = 1.6; g.beginPath(); g.moveTo(tx, 172); g.lineTo(tx + 22, 172); g.lineTo(tx + 18, 184); g.lineTo(tx + 4, 184); g.closePath(); g.stroke(); g.beginPath(); g.moveTo(tx, 172); g.lineTo(tx - 6, 166); g.stroke();
+    g.fillStyle = '#222'; for (const d of [6, 18]) { g.beginPath(); g.arc(tx + d, 188, 2.2, 0, 7); g.fill(); } g.fillStyle = '#39ff14'; rr(g, tx + 4, 164, 6, 9, 1); g.fill(); g.fillStyle = '#d9a35a'; g.beginPath(); g.ellipse(tx + 15, 169, 6, 3, 0, 0, 7); g.fill();
+    car(g, 30, 199, '#b8bcc4', 1.26); car(g, 292, 197, '#f2f2f2', 1.22);
   },
   restaurant(g, W, H, { t }) {
-    lamp(g, 10, 166, 70, t); lamp(g, 310, 166, 70, t);
+    lamp(g, 8, 166, 140, t); lamp(g, 298, 166, 140, t);
     g.fillStyle = '#5a4a40'; g.fillRect(268, 34, 12, 8); steam(g, 274, 32, t, 4, 1.1, 0.4);
-    // diners in the lit windows, heads going as they eat; Ronnie in the door, at it
+    // diners in the lit windows, heads going as they eat
     for (const x of [54, 266]) { g.fillStyle = 'rgba(40,14,10,0.75)'; const bo = Math.abs(Math.sin(t * 4 + x)) * 2; g.beginPath(); g.arc(x, 118 + bo, 5, 0, 7); g.fill(); g.fillRect(x - 7, 123 + bo, 14, 14); }
-    { const bo = Math.abs(Math.sin(t * 6)) * 2; g.fillStyle = 'rgba(60,20,10,0.8)'; g.beginPath(); g.arc(160, 114 + bo, 6, 0, 7); g.fill(); g.beginPath(); g.ellipse(160, 130 + bo, 12, 8, 0, Math.PI, 0); g.fill(); }
     const f = flick(t, 2); g.fillStyle = '#16080a'; rr(g, 226, 140, 34, 13, 3); g.fill(); g.fillStyle = `rgba(255,77,109,${f})`; g.font = `900 8px ${FONT}`; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText('OPEN', 243, 147);
-    drive(g, t, 196, '#f2c200', 34, 1, 0.55, 60, 1);
+    // Ronnie and Chloe, out for tea, walking in through the front door (it opens for them; Ronnie first, naturally)
+    { const { side, front, pace } = SQ; const P = 13, u = ((t / P) % 1 + 1) % 1, door = u > 0.5 && u < 0.86;
+      if (door) { const q = Math.min(1, (u - 0.5) / 0.05, (0.86 - u) / 0.05); const gr = g.createLinearGradient(0, 100, 0, 166); gr.addColorStop(0, '#ffe0a0'); gr.addColorStop(1, '#ff9a4a'); g.fillStyle = gr; rr(g, 146, 100, 28, 66, 14); g.fill();
+        g.fillStyle = 'rgba(90,40,20,0.5)'; g.beginPath(); g.arc(166, 124, 4, 0, 7); g.fill(); g.fillRect(162, 128, 8, 16);      // (a waiter inside)
+        g.fillStyle = '#3a0a10'; g.fillRect(146, 100, 28 * (1 - q * 0.82), 66); g.fillStyle = '#d4af37'; g.fillRect(146 + 28 * (1 - q * 0.82) - 2.5, 132, 1.6, 2); }
+      for (const [L, off, h] of [[SQ.LOOK.ronnie, 0, 52], [SQ.LOOK.chloe, -0.055, 49]]) {
+        const v = u + off; if (v < 0 || v > 0.78) continue;
+        if (v < 0.56) { const x = -20 + (v / 0.56) * 180, w = (t * (180 / (0.56 * P))) / (h * 0.32) * Math.PI; side(g, L, x, 180, h, { dir: 1, w }); }
+        else { const q = (v - 0.56) / 0.22; g.save(); g.beginPath(); g.rect(142, 0, 36, 180); g.clip(); g.globalAlpha = Math.max(0, 1 - Math.max(0, q - 0.55) / 0.45);
+          front(g, L, 160, 180 - q * 14, h * (1 - q * 0.12), { back: true, bob: Math.abs(Math.sin(q * 12)) * -1, la: 0.2, ra: 0.2 }); g.restore(); } } }
   },
   bedroom(g, W, H, { t }) {
+    // Ronnie sat up in bed, gaming (raging a bit)
+    { const rage = Math.sin(t * 1.3) > 0.6, bo = rage ? Math.abs(Math.sin(t * 14)) * 3 : Math.abs(Math.sin(t * 2.4)) * 0.8, rh = fig(g, 118, 158 - bo, 76, { ...RONNIE, la: -0.9 + Math.sin(t * 9) * 0.04, ra: -0.9 - Math.sin(t * 9) * 0.04, dir: 1, mouth: rage ? 'open' : 'flat', brows: rage ? 1 : 0 });
+      g.fillStyle = '#1a1a1a'; rr(g, (rh.l[0] + rh.r[0]) / 2 - 9, rh.l[1] - 4, 18, 8, 3); g.fill(); g.fillStyle = '#e53935'; g.fillRect((rh.l[0] + rh.r[0]) / 2 + 3, rh.l[1] - 2, 2, 2);
+      if (rage) shout(g, 'LAG!', 84, 96, 12, '#fff'); }
+    g.fillStyle = '#5a3a22'; g.fillRect(16, 104, 12, 66); g.fillStyle = '#f2f2f2'; rr(g, 26, 108, 44, 20, 8); g.fill(); g.fillStyle = '#1e4ea8'; rr(g, 26, 122, 150, 40, 10); g.fill(); g.fillStyle = 'rgba(255,255,255,0.15)'; for (let x = 40; x < 170; x += 22) g.fillRect(x, 122, 8, 40); g.fillStyle = '#3a2214'; g.fillRect(170, 128, 10, 42);
+    g.fillStyle = '#8a5a2e'; g.fillRect(100, 160, 50, 4);
     g.save(); g.beginPath(); g.rect(26, 22, 62, 48); g.clip(); g.strokeStyle = 'rgba(170,200,255,0.55)'; g.lineWidth = 1; for (let i = 0; i < 14; i++) { const x = 26 + (i * 23 % 62), y = 22 + ((t * 70 + i * 37) % 60); g.beginPath(); g.moveTo(x, y); g.lineTo(x - 2, y + 6); g.stroke(); } g.restore();
     g.fillStyle = '#f2f2f2'; rr(g, 150, 170, 12, 13, 2); g.fill(); g.fillStyle = '#034694'; g.fillRect(150, 174, 12, 3); steam(g, 156, 168, t, 3, 0.7, 0.5);      // (a brew going cold)
   },
   grid(g, W, H, { t }) {
-    fig(g, 248, 176, 74, { ...RONNIE, la: Math.PI / 2, ra: Math.PI / 2, mouth: 'flat', eyes: 0.9 });      // (Ronnie, T-posing, as you do on a test map)
+    fig(g, 248, 176, 74, { ...RONNIE, la: Math.PI / 2 + Math.sin(t * 1.3) * 0.06, ra: Math.PI / 2 - Math.sin(t * 1.3) * 0.06, mouth: 'flat', eyes: 0.9 });      // (Ronnie, T-posing, as you do on a test map)
     g.lineWidth = 2.5; for (const [dx, dy, c] of [[22, 0, '#e53935'], [0, -22, '#43a047'], [-12, 9, '#1e88e5']]) { g.strokeStyle = c; g.beginPath(); g.moveTo(60, 180); g.lineTo(60 + dx, 180 + dy); g.stroke(); }
     g.fillStyle = '#111'; g.font = '900 9px ui-monospace, Menlo, monospace'; g.textAlign = 'left'; g.textBaseline = 'middle'; g.fillText(`fps ${58 + Math.round(Math.sin(t * 3) * 2)}`, 8, 192);
   },
