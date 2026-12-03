@@ -60,6 +60,7 @@ export default async function () {
       const wasHost = Object.getOwnPropertyDescriptor(RS.mp, 'host'); try { Object.defineProperty(RS.mp, 'host', { value: false, configurable: true }); RS.mp.on_snap({ c: [], i: [[99001, ti, 0, b3.pos.x, b3.pos.y, b3.pos.z, 0, 0, 0, 1, 1, 0, 0, 1]] }); } catch (e) { out.snapErr = e.message; } finally { if (wasHost) Object.defineProperty(RS.mp, 'host', wasHost); else delete RS.mp.host; }
       out.snapBites = b3.bitesLeft; out.snapShape = b3.shapes[0][0].geometry !== b3.shapes[0][1];
       // crumbs on the floor, steam, condensation
+      out.glow = window.__quality.glow(); out.sauce = RS.sauce.count; out.splats = RS.sauce.splatCount;
       sim(2); out.crumbsResting = Array.from(RS.crumbs.rest).filter((x, i) => x && RS.crumbs.life[i] > 0).length;
       const hot = food('pizza'); hot.age = 0; const can = food('can'); can.pos.copy(P.head).addScaledVector(P.fwd, 0.6); RS.foodDetail.pickT = 0; sim(0.6);
       out.steam = RS.foodDetail.steam.count; out.drops = RS.foodDetail.drops.count;
@@ -86,6 +87,8 @@ export default async function () {
     C.ok(r.newGeos === 0 && r.newProgs === 0 && r.newStages === 0, `a second burger's bites made ${r.newGeos} geometries, ${r.newStages} bite shapes and ${r.newProgs} shaders (each stage should be made once)`);
     C.ok(!r.snapErr && r.snapBites === 1 && r.snapShape, `a host snapshot didn't carry bites left: ${JSON.stringify({ e: r.snapErr, left: r.snapBites, shape: r.snapShape })}`);
     C.ok(r.crumbsResting > 0, 'no crumbs lying on the floor after eating');
+    C.ok(r.glow && r.glow.on && r.glow.frames > 0, `no glow round the lights on a HIGH phone: ${JSON.stringify(r.glow)}`);
+    C.ok(r.sauce > 0 && r.splats > 0, `saucy bites made no sauce drops or splats: ${r.sauce} drops, ${r.splats} splats`);
     C.ok(r.steam > 0 && r.drops > 0, `no steam (${r.steam}) or condensation (${r.drops}) near you`);
     C.ok(r.programsAtEnd === 0, `the juice built ${r.programsAtEnd} shaders mid-game`);
     C.ok(!p.errors.length, 'page errors: ' + [...new Set(p.errors)].slice(0, 3).join(' | '));
@@ -100,7 +103,12 @@ export default async function () {
     await q.waitForFunction(() => RS.renderer.xr.isPresenting, null, { timeout: 60000 });
     const v = await q.evaluate(() => { const J = RS.juice, n = J.log.length; RS.player.shakeA = 0;
       J.shake(0.8, 'vr'); J.stop(60, 'vr'); J.knock('vrknock'); J.flash(0xff0000, 0.5, 0.3, 'vrflash');
-      return { log: J.log.slice(n).map(e => e.k + ':' + e.why), shakeA: RS.player.shakeA || 0, dt: J.scale(0.016), flash: J.flashA }; });
+      return { log: J.log.slice(n).map(e => e.k + ':' + e.why), shakeA: RS.player.shakeA || 0, dt: J.scale(0.016), flash: J.flashA, glow0: window.__quality.glow().frames }; });
+    // (the glow never runs in the headset: a bite or two there, a second of frames, and not one glow pass)
+    await q.evaluate(() => { const P = RS.player; for (let i = 0; i < 2; i++) { const it = RS.items.spawn('burger', P.head.clone().addScaledVector(P.fwd, 0.5)); it.spawnScale = 1; RS.bite(it); } });
+    await q.waitForTimeout(1200);
+    const g = await q.evaluate(() => ({ ...window.__quality.glow(), presenting: RS.renderer.xr.isPresenting, sauce: RS.sauce.count }));
+    C.ok(g.presenting && !g.on && g.frames === v.glow0, `the glow ran in the headset: ${JSON.stringify(g)} (before ${v.glow0})`);
     console.log('  VR: ' + JSON.stringify(v));
     C.ok(!v.log.some(x => /^shake:/.test(x)) && v.shakeA === 0 && v.log.includes('haptic:vr'), `the headset got a screen shake: ${JSON.stringify(v)}`);
     C.ok(Math.abs(v.dt - 0.016) < 1e-9, `hit-stop slowed the headset's world: ${v.dt}`);

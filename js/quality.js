@@ -10,6 +10,7 @@
 //                           skins with 512 surface detail, a 1024 shadow map, only nearby people cast shadows
 //   LOW    (the floor the   lighter again, 512 skins, a 512 shadow map, only people right by you cast shadows, no
 //           auto-drop stops at) antialiasing (next load)
+//   ULTRA and HIGH also get the glow round lights (THE GLOW below); never in a headset.
 //
 // What changes at once: the picture's resolution, the shadow map, who casts shadows, which model each person shows (built
 // in quiet moments, a person at a time). What waits for the next game (place) loaded: the textures, the ULTRA smoothing
@@ -339,7 +340,7 @@ export function attach(o) {
   makeDetail(o.renderer);
   if (!(o.room && o.room.shadows)) makeBlobs(o.scene);      // (every tier: one instanced draw, so nobody floats indoors)
   try { makeEnv(o.renderer, o.scene); } catch (e) { console.warn('quality: env', e); }
-  fitShadows(o.renderer);
+  fitShadows(o.renderer); glowMarker(o.scene);
   o.renderer.toneMapping = THREE.CustomToneMapping; vignette();
   applyLive(true);
   try { window.__quality = API; } catch (e) {}
@@ -373,7 +374,7 @@ const _lc = new THREE.OrthographicCamera(), _lm = new THREE.Matrix4(), _fc = new
 function fitShadows(renderer) {
   const sm = renderer.shadowMap; if (!FIT_SHADOW || sm.__fit) return; sm.__fit = true;
   const draw = sm.render;
-  sm.render = function (lights, scene, camera) { try { if (R && camera) fitShadow(camera, _fp.setFromMatrixPosition(camera.matrixWorld)); } catch (e) {} return draw.call(this, lights, scene, camera); };
+  sm.render = function (lights, scene, camera) { try { if (R && camera && !BL.busy) fitShadow(camera, _fp.setFromMatrixPosition(camera.matrixWorld)); } catch (e) {} return draw.call(this, lights, scene, camera); };
 }
 const _fp = new THREE.Vector3();
 function fitShadow(cam, camPos) {
@@ -465,6 +466,96 @@ function vignette() {
   const app = document.getElementById('app'); if (app) app.appendChild(v);
 }
 
+// ================================================================= THE GLOW (bloom: ULTRA and HIGH, never in a headset)
+// Lamps, bulbs, neon, the sun on a window and the sparks round a combo spill a soft glow onto what's round them. Done
+// after the picture is drawn, without drawing the scene again: the finished frame is copied off the screen, its brightest
+// parts picked out at a quarter of the size, blurred twice (a quarter and an eighth: a tight glow and a wide one), and
+// laid back over the frame with a "screen" blend (it can only lighten, and never past white). A phone pays one copy of
+// the frame, a few passes over pictures a sixteenth and a sixty-fourth its size, and one pass over the screen: the
+// scene itself costs nothing more, and nothing is drawn twice. MEDIUM and LOW (the Quest, weak phones, AUTO's step
+// down) and anything in a headset (each eye would need it, and it'd smear in the lenses) don't have it. If the copy ever
+// fails on a device it turns itself off for the page.
+const BL = { ok: true, busy: false, frames: 0, w: 0, h: 0, src: null, a: null, b: null, c: null, d: null, mats: null, quad: null, scene: null, cam: null, size: new THREE.Vector2() };
+const BLOOM = { threshold: 0.6, knee: 0.3, near: 1.0, wide: 1.4, ring: 0.03 };      // (how bright before it glows; the tight and the wide glow's strength; how small a thing must be to glow, a share of the screen's height)
+export const bloomOn = (t = S.live) => BL.ok && (t === 'ultra' || t === 'high') && !!R && !(R.renderer.xr && R.renderer.xr.isPresenting);
+const FS_VERT = 'varying vec2 vUv; void main() { vUv = position.xy * 0.5 + 0.5; gl_Position = vec4(position.xy, 0.0, 1.0); }';
+function bloomMats() {
+  const m = (frag, uniforms, extra) => new THREE.ShaderMaterial({ vertexShader: FS_VERT, fragmentShader: frag, uniforms, depthTest: false, depthWrite: false, toneMapped: false, ...(extra || {}) });
+  return {
+    // the bright parts, a 4x4 block of the frame at a time (four filtered taps), eased in from the threshold. Only
+    // SMALL bright things glow (a bulb, a candle, a neon tube, a spark, a glint): eight taps on a ring round each spot
+    // (rad: about 3% of the screen's height) count how much of its surroundings is as bright as it is. A white
+    // tablecloth or a sunlit wall is bright all round, so it doesn't glow (it used to turn into a blinding white blob)
+    bright: m(`uniform sampler2D tSrc; uniform vec2 px, rad; uniform float uT, uK; varying vec2 vUv;
+      float mx(vec3 c) { return max(c.r, max(c.g, c.b)); }
+      void main() { vec3 c = (texture2D(tSrc, vUv + px * vec2(-1.0, -1.0)).rgb + texture2D(tSrc, vUv + px * vec2(1.0, -1.0)).rgb + texture2D(tSrc, vUv + px * vec2(-1.0, 1.0)).rgb + texture2D(tSrc, vUv + px * vec2(1.0, 1.0)).rgb) * 0.25;
+        float l = max(mx(c), 1e-3), w = smoothstep(uT, uT + uK, l), f = 0.0;
+        for (int i = 0; i < 8; i++) { float a = float(i) * 0.785398; f += smoothstep(l * 0.6, l * 0.88, mx(texture2D(tSrc, vUv + rad * vec2(cos(a), sin(a))).rgb)); }
+        w *= 1.0 - smoothstep(1.4, 3.6, f);
+        gl_FragColor = vec4(c * w * w, 1.0); }`, { tSrc: { value: null }, px: { value: new THREE.Vector2() }, rad: { value: new THREE.Vector2() }, uT: { value: 0 }, uK: { value: 0 } }),
+    down: m(`uniform sampler2D tSrc; uniform vec2 px; varying vec2 vUv;
+      void main() { gl_FragColor = vec4((texture2D(tSrc, vUv + px * vec2(-1.0, -1.0)).rgb + texture2D(tSrc, vUv + px * vec2(1.0, -1.0)).rgb + texture2D(tSrc, vUv + px * vec2(-1.0, 1.0)).rgb + texture2D(tSrc, vUv + px * vec2(1.0, 1.0)).rgb) * 0.25, 1.0); }`, { tSrc: { value: null }, px: { value: new THREE.Vector2() } }),
+    // a 9-tap gaussian in five filtered taps, one way at a time
+    blur: m(`uniform sampler2D tSrc; uniform vec2 dir; varying vec2 vUv;
+      void main() { vec3 c = texture2D(tSrc, vUv).rgb * 0.2270270270;
+        vec2 o1 = dir * 1.3846153846, o2 = dir * 3.2307692308;
+        c += (texture2D(tSrc, vUv + o1).rgb + texture2D(tSrc, vUv - o1).rgb) * 0.3162162162;
+        c += (texture2D(tSrc, vUv + o2).rgb + texture2D(tSrc, vUv - o2).rgb) * 0.0702702703;
+        gl_FragColor = vec4(c, 1.0); }`, { tSrc: { value: null }, dir: { value: new THREE.Vector2() } }),
+    // back over the frame: screen blend (frame + glow - frame x glow)
+    add: m(`uniform sampler2D tA, tB; uniform float uA, uB; varying vec2 vUv;
+      void main() { gl_FragColor = vec4(min(vec3(1.0), texture2D(tA, vUv).rgb * uA + texture2D(tB, vUv).rgb * uB), 1.0); }`, { tA: { value: null }, tB: { value: null }, uA: { value: 0 }, uB: { value: 0 } },
+    { transparent: true, blending: THREE.CustomBlending, blendEquation: THREE.AddEquation, blendSrc: THREE.OneFactor, blendDst: THREE.OneMinusSrcColorFactor }),
+  };
+}
+function bloomSize(r) {
+  r.getDrawingBufferSize(BL.size); const W = BL.size.x | 0, H = BL.size.y | 0;
+  if (W === BL.w && H === BL.h && BL.src) return;
+  BL.w = W; BL.h = H;
+  for (const k of ['src', 'a', 'b', 'c', 'd']) if (BL[k]) BL[k].dispose();
+  BL.src = new THREE.FramebufferTexture(W, H); BL.src.minFilter = BL.src.magFilter = THREE.LinearFilter; BL.src.userData.keep = true;
+  const at = r.getContext().getContextAttributes(); if (at && at.alpha === false) { BL.src.format = THREE.RGBFormat; BL.src.internalFormat = 'RGB8'; }      // (a screen with no see-through channel copies to RGB)
+  const rt = (w, h) => { const t = new THREE.WebGLRenderTarget(Math.max(1, w), Math.max(1, h), { depthBuffer: false, stencilBuffer: false, minFilter: THREE.LinearFilter, magFilter: THREE.LinearFilter, generateMipmaps: false }); t.texture.userData.keep = true; return t; };
+  const w4 = Math.ceil(W / 4), h4 = Math.ceil(H / 4), w8 = Math.ceil(W / 8), h8 = Math.ceil(H / 8);
+  BL.a = rt(w4, h4); BL.b = rt(w4, h4); BL.c = rt(w8, h8); BL.d = rt(w8, h8);
+}
+function bloomPass(r) {
+  if (!BL.mats) {
+    BL.mats = bloomMats(); for (const m of Object.values(BL.mats)) m.userData.keep = true;
+    const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute([-1, -1, 0, 3, -1, 0, -1, 3, 0], 3)); g.userData.keep = true;
+    BL.quad = new THREE.Mesh(g, BL.mats.add); BL.quad.frustumCulled = false; BL.scene = new THREE.Scene(); BL.scene.add(BL.quad); BL.cam = new THREE.OrthographicCamera(-1, 1, 1, -1, 0, 1);
+  }
+  bloomSize(r);
+  const M = BL.mats, info = r.info.render, keep = [info.calls, info.triangles, info.points, info.lines], auto = r.info.autoReset, clear = r.autoClear, shUp = r.shadowMap.autoUpdate;
+  const pass = (mat, target) => { BL.quad.material = mat; r.setRenderTarget(target); r.render(BL.scene, BL.cam); };
+  BL.busy = true; r.info.autoReset = false; r.shadowMap.autoUpdate = false;
+  try {
+    r.copyFramebufferToTexture(BL.src);
+    if (BL.frames === 0) { const gl = r.getContext(), e = gl.getError(); if (e) { BL.ok = false; console.warn('quality: no glow on this device (copy error ' + e + ')'); return; } }
+    r.autoClear = false;
+    M.bright.uniforms.tSrc.value = BL.src; M.bright.uniforms.px.value.set(1 / BL.w, 1 / BL.h); M.bright.uniforms.rad.value.set(BLOOM.ring * BL.h / BL.w, BLOOM.ring); M.bright.uniforms.uT.value = BLOOM.threshold; M.bright.uniforms.uK.value = BLOOM.knee; pass(M.bright, BL.a);
+    const blur = (from, via, w, h) => { M.blur.uniforms.tSrc.value = from.texture; M.blur.uniforms.dir.value.set(1 / w, 0); pass(M.blur, via); M.blur.uniforms.tSrc.value = via.texture; M.blur.uniforms.dir.value.set(0, 1 / h); pass(M.blur, from); };
+    blur(BL.a, BL.b, BL.a.width, BL.a.height);
+    M.down.uniforms.tSrc.value = BL.a.texture; M.down.uniforms.px.value.set(1 / BL.a.width, 1 / BL.a.height); pass(M.down, BL.c);
+    blur(BL.c, BL.d, BL.c.width, BL.c.height);
+    M.add.uniforms.tA.value = BL.a.texture; M.add.uniforms.tB.value = BL.c.texture; M.add.uniforms.uA.value = BLOOM.near; M.add.uniforms.uB.value = BLOOM.wide; pass(M.add, null);
+    BL.frames++;
+  } catch (e) { BL.ok = false; console.warn('quality: glow', e); }
+  finally { r.setRenderTarget(null); r.autoClear = clear; r.shadowMap.autoUpdate = shUp; r.info.autoReset = auto; [info.calls, info.triangles, info.points, info.lines] = keep; BL.busy = false; }
+}
+// It's laid in part-way through drawing the scene: after everything solid and the see-through things of the world
+// (the halos round bulbs, smoke, sparks), but before the words, speech bubbles, banners and cards (drawn at order 10
+// and up), so the writing stays crisp. A marker drawn at order 9.9 does it as its turn comes. Every picture of the game's
+// scene drawn to the screen gets it (play, the menu's shot, a film camera, a test's own camera); a picture drawn into a
+// target (the minimap, portraits), a 1-pixel warm-up or a headset's frame doesn't.
+function glowMarker(scene) {
+  const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute([0, 0, 0, 0, 0, 0, 0, 0, 0], 3));
+  const m = new THREE.Mesh(g, new THREE.MeshBasicMaterial({ transparent: true, colorWrite: false, depthWrite: false, depthTest: false }));
+  m.name = 'glow (bloom) marker'; m.renderOrder = 9.9; m.frustumCulled = false; m.raycast = () => {}; g.userData.keep = true; m.material.userData.keep = true;
+  m.onBeforeRender = (r, sc) => { if (!BL.busy && R && sc === R.scene && r.getRenderTarget() === null && !r.getScissorTest() && bloomOn() && !(typeof window !== 'undefined' && window.__glLost) && !r.getContext().isContextLost()) bloomPass(r); };
+  scene.add(m);
+}
+
 // ================================================================= THE FRAME-RATE WATCH
 let now = () => performance.now();
 // the screen's own refresh rate, from the browser's frame timing while the menu and loading screen are up
@@ -553,6 +644,7 @@ const API = {
   chars() { return [...RAGS].filter(r => r.qlod && r.mesh).map(r => ({ id: r.qlodId || '', tris: r.mesh.geometry.index.count / 3, levels: r.qlod.levels.map(l => ({ kind: l.kind, far: l.far, tris: l.geo.index.count / 3 })), cur: r.qlod.cur, base: r.qlod.base.index.count / 3 })); },
   detail: () => (DETAIL.value ? DETAIL.value.image.width || DETAIL.rt.width : 0),
   blobs: () => !!(BLOB && BLOB.visible), env: () => !!ENV, grade: true,
+  glow: () => ({ on: bloomOn(), frames: BL.frames, ok: BL.ok, size: BL.a ? [BL.a.width, BL.a.height] : null }), bloom: BLOOM,
   shadowBox: () => { const sun = R && R.room && R.room.sun, c = sun && sun.shadow && sun.shadow.camera; return c ? { l: c.left, r: c.right, b: c.bottom, t: c.top, full: sun.userData.sh0 || null } : null; },
 };
 try { if (typeof window !== 'undefined') window.__quality = API; } catch (e) {}

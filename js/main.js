@@ -6,7 +6,7 @@ import { buildRoom } from './room.js';
 import { buildGrid } from './levels/grid.js';
 import { ItemManager } from './foods.js';
 import { Character } from './character.js';
-import { Crumbs, Words, Tint, Puffs } from './fx.js';
+import { Crumbs, Words, Tint, Puffs, Sauce } from './fx.js';
 import { Gait } from './gait.js';
 import { Player } from './player.js';
 import { Tommy } from './tommy.js';
@@ -142,6 +142,7 @@ const cast = [tommy];          // Tommy + whichever squad members the mode bring
 player.cast = cast;
 player.room = room;
 const crumbs = new Crumbs(scene);
+const sauce = new Sauce(scene);      // (sauce drops off a bite, splats where they land: fx.js)
 const puffs = new Puffs(scene);      // (dust, hit puffs and sparkles: one pooled draw, fx.js)
 { const _fp = new THREE.Vector3(); Gait.onLand = (x, y, z, k) => puffs.emit('dust', _fp.set(x, y + 0.03, z), k > 1.4 ? 3 : 2); }
 const words = new Words(scene); words.camera = camera;      // (so words can keep out of each other's way on the screen)
@@ -152,7 +153,7 @@ for (const gm of room.games || []) gm.words = words;
 const attackFx = new AttackFX(scene, camera, player);
 const tint = new Tint(camera);
 const foodDetail = new FoodDetail(scene);
-juice.init({ camera, player, renderer, crumbs, puffs, words, fx: attackFx, solo: () => { try { return !mp.on && player.flatMode; } catch (e) { return false; } } });
+juice.init({ camera, player, renderer, crumbs, puffs, sauce, words, fx: attackFx, solo: () => { try { return !mp.on && player.flatMode; } catch (e) { return false; } } });
 
 // ---------------- game state ----------------
 setAmbience(SEL.place, () => player.head);   // starts as soon as sound is allowed (first tap)
@@ -328,7 +329,7 @@ function eatFeedback(amount) {
   const up = _b.copy(player.mouth).addScaledVector(player.fwd, 0.35 * player.scale).add({ x: 0.06 * player.scale, y: 0.09 * player.scale, z: 0 });
   // (the bites charge up: white, then gold, then FIRE; reaching fire bursts and kicks)
   const charge = G.combo >= CHARGE_FIRE ? 2 : G.combo >= CHARGE_GOLD ? 1 : 0;
-  words.show('+' + Math.max(1, Math.round(amount)), up, CHARGE_COL[charge], (0.07 + charge * 0.012) * player.scale, 0.9, 'eatN');
+  words.show('+' + Math.max(1, Math.round(amount)), up, CHARGE_COL[charge], (0.075 + charge * 0.012) * player.scale, 0.9, 'eatN', 'pop');
   if (charge) crumbs.burst(up, CHARGE_SPARK[charge], 6 + charge * 6, 0.9);
   if (G.combo === CHARGE_FIRE) { juice.pop(up, 'fire', CHARGE_SPARK[2], 30); juice.shake(0.3, 'fire'); sfx('combo_fire', null, 0.8); }
   else if (G.combo === CHARGE_GOLD) juice.pop(up, 'gold', CHARGE_SPARK[1], 14);
@@ -358,6 +359,7 @@ function bite(it, hand) {
   if (it.nid && mp.on && !mp.host && it.bitesLeft > 0) net.send({ t: 'bite', nid: it.nid, left: it.bitesLeft });
   sfx(SNACK_SFX[it.type] || 'chomp', fx, 1, 'bite_' + it.type);
   crumbs.burst(fx, CRUMB_COLORS[it.type] || CRUMB_COLORS.burger, 26, 1.5, player.fwd);     // (anything without its own crumbs gets burger crumbs: never nothing)
+  juice.sauce(fx, it.type, player.fwd);      // (and its sauce, if it has one)
   const w = SNACK_WORD[it.type] || SNACK_WORD.burger;      // (every food says something, even ones without their own words: a missing one stopped the game)
   words.show(w[Math.floor(Math.random() * w.length)], _b.copy(player.head).addScaledVector(player.fwd, 0.7 * player.scale).add({ x: 0, y: 0.05, z: 0 }), '#ffd400', 0.12 * player.scale, 1.0, 'eat');
   hand && hand.pulse(0.9, 70);
@@ -410,7 +412,7 @@ function eatWhole(it) {
   addChonk(amount); director.onAte(it, amount); director.onCaught();
   const fx = _a.copy(player.mouth).addScaledVector(player.fwd, 0.12 * player.scale);
   sfx('chomp', fx, 1, 'bite_' + it.type); setTimeout(() => sfx('gulp', null, 1), 200);
-  crumbs.burst(fx, CRUMB_COLORS[it.type] || CRUMB_COLORS.burger, 30, 1.7, player.fwd);
+  crumbs.burst(fx, CRUMB_COLORS[it.type] || CRUMB_COLORS.burger, 30, 1.7, player.fwd); juice.sauce(fx, it.type, player.fwd, true);
   words.show('IN THE MOUTH! x1.5', _b.copy(player.head).addScaledVector(player.fwd, 0.75 * player.scale).add({ x: 0, y: 0.08, z: 0 }), '#ffd400', 0.13 * player.scale, 1.3);
   player.hands.forEach(h => h.pulse(0.8, 90));
   items.remove(it);
@@ -619,7 +621,7 @@ function vegAndHits(dt) {
         const res = who.hitBy(part, it.pos, _a, veg); track('hits'); if (who === tommy) track('tommy');
         hitSfx('splat', it.pos, res === 'ko' ? 1 : 0.6);
         // it connects: a beat of hit-stop, a splash of sauce, a ding (yours), a pop
-        juice.stop(res === 'ko' ? 80 : 60, 'throwhit'); sfx('throw_ding', null, 0.6); crumbs.burst(it.pos, veg ? [0x7cff6a, 0x2e7d32, 0xffffff] : SAUCE, 28, 2.2); puffs.emit('hit', it.pos, 7); juice.pop(null, 'throwhit');
+        juice.stop(res === 'ko' ? 80 : 60, 'throwhit'); sfx('throw_ding', null, 0.6); crumbs.burst(it.pos, veg ? [0x7cff6a, 0x2e7d32, 0xffffff] : SAUCE, 28, 2.2); if (!veg) juice.sauce(it.pos, it.type, null, true); puffs.emit('hit', it.pos, 7); juice.pop(null, 'throwhit');
         if (res === 'ko') words.show(veg ? 'RETURN TO SENDER!' : ['SPLAT!', 'WALLOP!', 'POW!'][Math.floor(Math.random() * 3)], it.pos.clone().add({ x: 0, y: 0.3, z: 0 }), veg ? '#7cff6a' : '#ff5a36', 0.25, 1.3);
         else words.show('SPLAT!', it.pos.clone().add({ x: 0, y: 0.2, z: 0 }), '#ff9a36', 0.16, 0.9);
         it.vel.multiplyScalar(-0.25);
@@ -1658,7 +1660,7 @@ function frame(simDt) {
   else tint.set(0xff8a00, 0);
   tint.update(dt);
 
-  crumbs.update(dt);
+  crumbs.update(dt); sauce.update(dt);
   puffs.update(dt);
   words.update(dt);
   room.update(dt);
@@ -2335,7 +2337,7 @@ function noteRects() {
   for (const id of ['nextAttack', 'hint', 'imp-alert', 'ph-top', 'ph-pop', 'pu', 'pu-hud', 'warm-bar', 'boss-hud', 'rp-jobpop', 'rp-note']) { const e = document.getElementById(id); if (!e || !e.offsetParent) continue; const c = getComputedStyle(e); if (c.visibility === 'hidden' || +c.opacity < 0.2) continue; const r = e.getBoundingClientRect(); if (r.width > 2 && r.height > 2) out.push({ k: '#' + id, x0: r.left, y0: r.top, x1: r.right, y1: r.bottom }); }
   return out.filter(r => r.x1 > 0 && r.x0 < W && r.y1 > 0 && r.y0 < H);
 }
-window.RS = { juice, crumbs, puffs, foodDetail, biteStats, notes: () => noteRects(), bite: (it) => { G.lastBite = -99; bite(it, null); }, drink: (it, dt) => drinkUpdate(it, null, dt), showBanner: (a, b) => showBanner(a, b), attackFx, words, warm: () => warm && warm.mode, warmStart: () => warmStart(), hudExtras: () => hudExtras(), emoteCamAt: () => { const c = emoteCam(); return c ? c.position.toArray() : null; }, selfBody: () => selfBody, onFrame: [], vrPanels: () => ({ pause: vrPause.panel, dev: vrDev.menu.panel }), resetSelfBody: () => { if (selfBody) { selfBody.dispose(); selfBody = null; } }, emoteCamSpot, newGame: (m) => newGame(m), time: () => time, room, roomSpawns: () => room.spawns, floorAt: room.floorAt, powerups, net, mp, music, tvs, tvShows, THREE, G, player, items, tommy, cast, director, addChonk, scene, renderer, physics, startFlat, shot: () => { renderer.render(scene, emoteCam() || camera); return renderer.domElement.toDataURL('image/jpeg', 0.8); }, sim: (secs, step = 1 / 30) => { for (let t = 0; t < secs; t += step) frame(step); } };   // (sim: run the game without drawing, for tests)
+window.RS = { juice, crumbs, sauce, puffs, foodDetail, biteStats, notes: () => noteRects(), bite: (it) => { G.lastBite = -99; bite(it, null); }, drink: (it, dt) => drinkUpdate(it, null, dt), showBanner: (a, b) => showBanner(a, b), attackFx, words, warm: () => warm && warm.mode, warmStart: () => warmStart(), hudExtras: () => hudExtras(), emoteCamAt: () => { const c = emoteCam(); return c ? c.position.toArray() : null; }, selfBody: () => selfBody, onFrame: [], vrPanels: () => ({ pause: vrPause.panel, dev: vrDev.menu.panel }), resetSelfBody: () => { if (selfBody) { selfBody.dispose(); selfBody = null; } }, emoteCamSpot, newGame: (m) => newGame(m), time: () => time, room, roomSpawns: () => room.spawns, floorAt: room.floorAt, powerups, net, mp, music, tvs, tvShows, THREE, G, player, items, tommy, cast, director, addChonk, scene, renderer, physics, startFlat, shot: () => { renderer.render(scene, emoteCam() || camera); return renderer.domElement.toDataURL('image/jpeg', 0.8); }, sim: (secs, step = 1 / 30) => { for (let t = 0; t < secs; t += step) frame(step); } };   // (sim: run the game without drawing, for tests)
 window.RS.ronnie = startRonnie(window.RS); window.RS.narrator = startNarrator(window.RS);      // (the player, Ronnie, says his own lines: ronnie.js)
 // developer mode (Settings cog -> DEVELOPER MODE): the test bench comes up once you press PLAY. (Only for this visit:
 // starting the page again goes back to normal)

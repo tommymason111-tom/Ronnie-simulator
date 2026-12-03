@@ -18,7 +18,7 @@ const SIGS = [
   'Lvs',      // (s: skinned. Run the Pub's punters: their bodies are drawn in their own vertex colours, and they only turn up once the night's started)
   'L', 'Lm', 'Lv', 'Lvd', 'Ld', 'Lmd', 'Li', 'Lmi', 'Lvi', 'Lic', 'Lma', 'Lt', 'Lmt', 'Lvt', 'Ldt', 'Lmdt', 'Lmv', 'Lmvt',      // (Lmv, Lmvt: the shop's atlas and its decals)
   'B', 'Bm', 'Bv', 'Bd', 'Bmd', 'Bi', 'Bmi', 'Bic', 'Bma', 'Bf0', 'Bmf0', 'Bt', 'Bmt', 'Bmtn', 'Bdt', 'Bmdt', 'Bbt', 'Bmbt', 'Bvt', 'Bmtf0', 'Btf0', 'Bmtic', 'Bmdtic',
-  'P', 'Pm', 'Pv', 'Pd', 'Pt', 'Pmt',
+  'P', 'Pm', 'Pv', 'Pd', 'Pt', 'Pmt', 'Pic', 'Lmtic',      // (Pic, Lmtic: the sauce drops and splats, fx.js)
   'Sm', 'Smf0', 'S',
   'K', 'Kt',
 ];
