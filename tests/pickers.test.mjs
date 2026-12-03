@@ -1,7 +1,6 @@
 // THE PICKERS (menu.js, the owner's pick at 2.31.100): MAP = a big framed picture with the map's name on a hanging pub sign
 // between ‹ ›, a filmstrip of every map, what it is, and a two-column menu of its games with how many each is for; in a room
-// the solo-only maps aren't on it at all. GAME = 4:3 picture cards two across, still until one's tapped (then only the picked
-// one moves), and under them a panel: "<game> at <place>", what it is, how many it's for, and that game's own choices.
+// the solo-only maps aren't on it at all. GAME = 4:3 picture cards two across, only the picked one moves (from the moment you arrive), and under them a panel: "<game> at <place>", what it is, how many it's for, and that game's own choices.
 // Nothing on either screen overlaps anything else, on an upright phone, a phone on its side and a computer.
 import { launch, newPage, sleep, checker } from './lib/game.mjs';
 
@@ -31,6 +30,18 @@ export default async function () {
     C.ok(m.games.length === 5 && /^5 GAMES AT THE OYSTERFLEET$/.test(m.glab) && m.games.every(g => /\d–\d+$/.test(g)) && m.games.some(g => /RUN THE PUB/.test(g)), `the map's games menu (with players): ${JSON.stringify(m)}`);
     await p.evaluate(() => document.querySelector('.mp-ar[data-d="1"]').click()); await sleep(500);
     m = await map(); C.ok(m.cur === 'garden' && /MAP 2 OF 5/.test(m.sign) && m.on === 'garden' && m.games.some(g => /BARBECUE/.test(g)), `the › arrow didn't step the map: ${JSON.stringify(m)}`);
+    // the next map peeks in on the right behind the frame (small, faded), the last one on the left; none at the ends; clear of the sign, strip and text
+    const peek = () => p.evaluate(() => { const g = ['.l', '.r'].map(c => document.querySelector('.mp-ghost' + c)), fr = document.querySelector('.mp-frame').getBoundingClientRect(), vis = g.filter(x => !x.hidden),
+      out = { ids: g.map(x => x.hidden ? '-' : x.dataset.id), vis: vis.length, bad: [] };
+      for (const x of vis) { const r = x.getBoundingClientRect(), cs = getComputedStyle(x); const sideOut = x.classList.contains('r') ? r.right - fr.right : fr.left - r.left;
+        if (!(sideOut > 8) || r.width > fr.width * 0.9 || +cs.opacity > 0.7 || r.left < -1 || r.right > innerWidth + 1) out.bad.push('shape ' + [sideOut, r.width, cs.opacity]);
+        for (const q of document.querySelectorAll('.mp-signrow, .mp-strip, .mp-pdesc, .mp-games')) { const s = q.getBoundingClientRect(); if (r.left < s.right - 1 && s.left < r.right - 1 && r.top < s.bottom - 1 && s.top < r.bottom - 1) out.bad.push('overlaps ' + q.className); }
+        if (!x.firstElementChild.getContext('2d').getImageData(0, 0, 40, 40).data.some(v => v)) out.bad.push('blank'); }
+      return out; });
+    let pk = await peek(); C.ok(pk.ids.join() === 'pub,shop' && !pk.bad.length, `map 2: the last and the next should peek in: ${JSON.stringify(pk)}`);
+    await p.evaluate(() => document.querySelector('.mp-ar[data-d="-1"]').click()); await sleep(900);
+    pk = await peek(); C.ok(pk.ids.join() === '-,garden' && !pk.bad.length, `map 1: only the next map should peek in: ${JSON.stringify(pk)}`);
+    await p.evaluate(() => document.querySelector('.mp-ar[data-d="1"]').click()); await sleep(500);
     // a swipe left steps on, a swipe right steps back
     const swipe = (dx) => p.evaluate(async (dx) => { const f = document.querySelector('.mp-frame'), r = f.getBoundingClientRect(), x0 = r.left + r.width / 2, y = r.top + r.height / 2, o = { bubbles: true, pointerId: 7, isPrimary: true, pointerType: 'touch' };
       f.dispatchEvent(new PointerEvent('pointerdown', { ...o, clientX: x0, clientY: y })); for (let k = 1; k <= 6; k++) { f.dispatchEvent(new PointerEvent('pointermove', { ...o, clientX: x0 + dx * k / 6, clientY: y })); await new Promise(r => setTimeout(r, 30)); }
@@ -41,10 +52,17 @@ export default async function () {
     await p.evaluate(() => document.querySelector('.mp-th[data-id="restaurant"]').click()); await sleep(400); m = await map();
     C.ok(m.cur === 'restaurant' && /MAP 4 OF 5/.test(m.sign), `tapping the strip didn't pick the map: ${JSON.stringify(m)}`);
     await p.evaluate(() => document.querySelector('.mp-th[data-id="pub"]').click()); await sleep(400);
+    // menu clicks never sound the same twice running (waveform and pitch change each click)
+    await p.evaluate(() => { for (let k = 0; k < 30; k++) document.querySelector('.mp-ar[data-d="1"]:not(:disabled)') ? document.querySelector('.mp-ar[data-d="1"]:not(:disabled)').click() : document.querySelector('.mp-ar[data-d="-1"]').click(); });
+    const bl = await p.evaluate(() => window.__blipLog.slice()); let same = 0; for (let i = 1; i < bl.length; i++) if (bl[i][0] === bl[i - 1][0] && bl[i][1] === bl[i - 1][1]) same++;
+    C.ok(bl.length >= 20 && same === 0 && new Set(bl.map(x => x[0])).size >= 3, `menu clicks should differ every time: ${JSON.stringify(bl.slice(-8))} same=${same}`);
+    await p.evaluate(() => document.querySelector('.mp-th[data-id="pub"]').click()); await sleep(400);
     // ---- GAME: still pictures until a tap, then only the picked one moves; its panel
     await p.evaluate(() => window.__menuShow('mode')); await sleep(900);
     const a1 = await p.evaluate(prints, '#mode-grid canvas'); await sleep(700); const a2 = await p.evaluate(prints, '#mode-grid canvas');
-    C.ok(a1.length >= 5 && a1.every((h, i) => h === a2[i]), `a game picture moves before any card's been tapped: ${a1} / ${a2}`);
+    const selIdx = await p.evaluate(() => [...document.querySelectorAll('#mode-grid .flip')].findIndex(c => c.classList.contains('sel')));
+    C.ok(a1.length >= 5 && selIdx >= 0 && a1.every((h, i) => i === selIdx || h === a2[i]), `a game picture that isn't picked moves: ${a1} / ${a2}`);
+    C.ok(selIdx >= 0 && a1[selIdx] !== a2[selIdx], `the game that's picked on entry is still (it must move straight away): ${selIdx}`);
     await p.evaluate(() => document.querySelector('.flip[data-id="runpub"]').click()); await sleep(1600);
     const ids = await p.evaluate(() => [...document.querySelectorAll('#mode-grid .flip')].map(c => c.dataset.id));
     const b1 = await p.evaluate(prints, '#mode-grid canvas'); await sleep(700); const b2 = await p.evaluate(prints, '#mode-grid canvas');

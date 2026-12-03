@@ -1270,12 +1270,13 @@ document.getElementById('pause-restart').addEventListener('click', restartTap); 
 function curMode() { return director.mode ? director.fullMode : chosenMode(); }
 // the FPS / ping display (switched on and off from the pause menu; remembered on this device)
 const statsEl = document.createElement('div'); statsEl.id = 'net-stats';
-statsEl.style.cssText = 'position:fixed;left:50%;transform:translateX(-50%);bottom:max(6px,env(safe-area-inset-bottom));z-index:60;pointer-events:none;background:rgba(0,0,0,0.72);color:#fff;font:700 12px/1.2 ui-monospace,Menlo,monospace;padding:4px 10px;border-radius:10px;border:1px solid rgba(255,255,255,0.35);display:none;white-space:nowrap';
+statsEl.style.cssText = 'position:fixed;left:50%;transform:translateX(-50%);bottom:max(6px,env(safe-area-inset-bottom));z-index:60;pointer-events:auto;cursor:pointer;background:rgba(0,0,0,0.72);color:#fff;font:700 12px/1.2 ui-monospace,Menlo,monospace;padding:4px 10px;border-radius:10px;border:1px solid rgba(255,255,255,0.35);display:none;white-space:nowrap';
 document.body.appendChild(statsEl);
-let showStats = false; try { showStats = localStorage.getItem('rs_stats') === '1'; } catch (e) {}
+let showStats = false; try { showStats = localStorage.getItem('rs_stats2') === '1'; } catch (e) {}
 const statsBtn = () => { const b = document.getElementById('pause-stats'); if (b) b.textContent = showStats ? 'FPS / PING: ON' : 'FPS / PING: OFF'; statsEl.style.display = showStats ? 'block' : 'none'; };
-document.getElementById('pause-stats')?.addEventListener('click', () => { showStats = !showStats; try { localStorage.setItem('rs_stats', showStats ? '1' : '0'); } catch (e) {} statsBtn(); });
+document.getElementById('pause-stats')?.addEventListener('click', () => { showStats = !showStats; try { localStorage.setItem('rs_stats2', showStats ? '1' : '0'); } catch (e) {} statsBtn(); });
 statsBtn();
+statsEl.addEventListener('click', () => { showStats = false; try { localStorage.setItem('rs_stats2', '0'); } catch (e) {} statsBtn(); });   // (tap the readout to hide it; it's off for everyone until the pause menu's FPS / PING button turns it on)
 setInterval(() => { if (!showStats) return; const n = (window.ronnieMP && window.ronnieMP.net) || null, on = n && n.connected;
   const ping = on ? Math.round(n.rtt || 0) : null, col = ping === null ? '#fff' : ping < 80 ? '#7cff6a' : ping < 160 ? '#ffd400' : '#ff5252';
   statsEl.innerHTML = `FPS <b style="color:${G.fps >= 50 ? '#7cff6a' : G.fps >= 28 ? '#ffd400' : '#ff5252'}">${G.fps}</b>` + (on ? ` · PING <b style="color:${col}">${ping}ms</b> · ${n.players.size + 1} IN ROOM` : ' · SOLO'); }, 500);
