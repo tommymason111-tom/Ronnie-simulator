@@ -1083,9 +1083,10 @@ body.compact-ui #chat-box { top: calc(max(10px, env(safe-area-inset-top)) + 56px
 #chat-box.on { display: flex; } #chat-box input { flex: 1; min-width: 0; font: 700 16px Arial; padding: 9px 10px; border-radius: 10px; border: 0; }
 #chat-box button { font: 900 13px Arial; border: 0; border-radius: 10px; padding: 0 12px; background: #a8d08d; color: #111; } #chat-box button.x { background: #444; color: #fff; }
 #chat-btn { position: fixed; }
-body.compact-ui #menu-btn, body.compact-ui #chat-btn, body.compact-ui #vc-bar button { width: 46px; height: 46px; padding: 0; border-radius: 50%; font: 22px/46px Arial, sans-serif; text-align: center; background: rgba(10,14,40,0.72); border: 2px solid rgba(255,255,255,0.35); box-shadow: 0 3px 10px rgba(0,0,0,0.35); color: #fff; }
-body.compact-ui #vc-bar { gap: 6px; } body.compact-ui #vc-bar #vc-btn { position: relative; } body.compact-ui #vc-bar #vc-btn:not(.on)::after { content: ''; position: absolute; left: 9px; right: 9px; top: 50%; height: 3px; background: #ff5252; transform: rotate(-45deg); border-radius: 2px; }
-body.compact-ui #vc-bar #vc-btn.on { background: rgba(20,120,40,0.9); border-color: #a8d08d; }
+body.compact-ui #menu-btn, body.compact-ui #chat-btn, body.compact-ui #vc-bar button { width: 54px; height: 54px; padding: 0; border-radius: 50%; font: 27px/50px Arial, sans-serif; box-sizing: border-box; text-align: center; background: radial-gradient(circle at 50% 30%, #2c43a4, #0b1236 75%); border: 2px solid rgba(240,180,64,0.85); box-shadow: 0 3px 10px rgba(0,0,0,0.4); color: #fff3d6; }
+body.compact-ui :is(#menu-btn, #chat-btn, #vc-bar button) i.rsi svg { filter: drop-shadow(0 1px 0 rgba(6,10,34,0.95)); }      /* (2.31.119: navy and brass with a cream icon (icons.js hud*), easy to see; 54px, up from 46, the owner) */
+body.compact-ui #vc-bar { gap: 6px; } body.compact-ui #vc-bar #vc-btn { position: relative; }
+body.compact-ui #vc-bar #vc-btn.on { border-color: #a8d08d; box-shadow: 0 0 0 2px rgba(168,208,141,0.35), 0 3px 10px rgba(0,0,0,0.4); } body.compact-ui #vc-bar #vc-mute.on { border-color: #ff6b5e; }
 body.compact-ui #menu-btn:active, body.compact-ui #chat-btn:active, body.compact-ui #vc-bar button:active { transform: scale(0.92); }
 #chat-badge { position: absolute; top: -8px; right: -8px; min-width: 20px; height: 20px; padding: 0 5px; box-sizing: border-box; border-radius: 10px; background: #ff3b3b; color: #fff; font: 900 12px/16px Arial, sans-serif; border: 2px solid #fff; box-shadow: 0 2px 6px rgba(0,0,0,0.5); animation: cbpop .3s cubic-bezier(.2,1.6,.4,1); } #chat-badge[hidden] { display: none; } @keyframes cbpop { from { transform: scale(0); } }
 #chat-log { position: fixed; z-index: 19; pointer-events: none; display: none; flex-direction: column; gap: 3px; max-width: 46vw; }
@@ -1093,13 +1094,13 @@ body.flat.mpon #chat-log { display: flex; }
 #chat-log div { font: 700 12px Arial, sans-serif; color: #fff; background: rgba(0,0,0,0.55); padding: 3px 8px; border-radius: 8px; text-shadow: 0 1px 2px #000; transition: opacity .6s; }
 #chat-log div b { color: #f0b440; }`;
   document.head.appendChild(st);
-  const btn = document.createElement('button'); btn.id = 'chat-btn'; btn.textContent = '\uE078 CHAT'; document.body.appendChild(btn);
+  const btn = document.createElement('button'); btn.id = 'chat-btn'; btn.textContent = '\uE0B2 CHAT'; document.body.appendChild(btn);
   const box = document.createElement('div'); box.id = 'chat-box'; box.innerHTML = '<input id="chat-in" maxlength="90" placeholder="Say something…" enterkeyhint="send" autocomplete="off"><button id="chat-send">SEND</button><button class="x" id="chat-x">\uE04C</button>'; document.body.appendChild(box);
   const log = document.createElement('div'); log.id = 'chat-log'; document.body.appendChild(log);
   const inp = box.querySelector('input');
   const close = () => { box.classList.remove('on'); inp.blur(); };
   const send = () => { if (mp.chat(inp.value)) inp.value = ''; close(); };
-  btn.innerHTML = '\uE078<span class="cb-l"> CHAT</span><span id="chat-badge" hidden>0</span>'; let unread = 0;
+  btn.innerHTML = '\uE0B2<span class="cb-l"> CHAT</span><span id="chat-badge" hidden>0</span>'; let unread = 0;
   const badge = () => { const b = btn.querySelector('#chat-badge'); b.hidden = !unread; b.textContent = unread > 9 ? '9+' : String(unread); };
   btn.addEventListener('click', () => { box.classList.add('on'); unread = 0; badge(); setTimeout(() => inp.focus(), 30); });
   box.querySelector('#chat-send').addEventListener('click', send); box.querySelector('#chat-x').addEventListener('click', close);
@@ -1275,7 +1276,7 @@ function setPaused(on) {
   paused = on; player.menuLock = on; pauseEl.classList.toggle('on', on); document.body.classList.toggle('paused', on);      // (body.paused: anything that floats over the game (the dev button, the voice bar...) steps aside for the menu)
   pauseEl.classList.toggle('in-vr', renderer.xr.isPresenting); if (!on) { pauseEl.classList.remove('show-chars', 'show-ctrls', 'show-modes', 'show-music', 'show-tv', 'show-set', 'show-mix'); delete pauseEl.dataset.from; vrPause && vrPause.close(); }
   if (on) { const guest = !!(net.connected && !net.host);   // multiplayer: only the host changes the game or restarts it
-    document.getElementById('pause-mode').style.display = ''; document.getElementById('pause-receipt').style.display = director.lastLines && !renderer.xr.isPresenting ? '' : 'none';      /* (the same menu for everyone: a guest's GAME MODE asks the host for one) */ for (const id of ['pause-restart', 'pause-restart2']) { const b = document.getElementById(id); b.style.display = ''; b.textContent = guest ? '\uE006 ASK FOR A RESTART' : '\uE006 RESTART ROUND'; }      // (a guest can't restart it, but can ask the host) document.getElementById('pause-char').style.display = net.connected ? '' : 'none';
+    document.getElementById('pause-mode').style.display = ''; document.getElementById('pause-receipt').style.display = director.lastLines && !renderer.xr.isPresenting ? '' : 'none';      /* (the same menu for everyone: a guest's GAME MODE asks the host for one) */ for (const id of ['pause-restart', 'pause-restart2']) { const b = document.getElementById(id); b.style.display = ''; b.textContent = guest ? 'ASK FOR A RESTART' : 'RESTART ROUND'; }      // (its drawn icon is its data-ic: no second one in the words, 2.31.119)      // (a guest can't restart it, but can ask the host) document.getElementById('pause-char').style.display = net.connected ? '' : 'none';
     const t = document.getElementById('ready-tag'); document.getElementById('pause-where').textContent = (t ? t.textContent : '') + (guest ? ' · the host picks the game' : ''); try { window.speechSynthesis && speechSynthesis.cancel(); } catch (e) {} }
   setMuted(on || soundOff);
 }
@@ -1914,9 +1915,9 @@ const voice = new VoiceChat(net); window.__voice = voice;
   const st = document.createElement('style'); st.textContent = `
 #vc-bar { position: fixed; top: calc(max(10px, env(safe-area-inset-top)) + 78px); right: max(10px, env(safe-area-inset-right)); z-index: 20; display: none; gap: 6px; }
 body.flat.mpon #vc-bar { display: flex; } body:not(.mpon) #pause-voice { display: none; } body.gameover #vc-list { display: none !important; }      /* (PAUSE, CHAT and VOICE stay in the corner at the end too: the owner wants them always there) */
-#vc-bar button { font: 900 12px Arial, sans-serif; padding: 8px 12px; border-radius: 12px; border: 2px solid transparent; background: rgba(0,0,0,0.6); color: #fff; cursor: pointer; }
-#vc-bar #vc-btn.on { background: rgba(20,120,40,0.85); border-color: #a8d08d; } #vc-bar #vc-btn.talk { box-shadow: 0 0 0 3px #a8d08d, 0 0 14px #a8d08d; }
-#vc-bar #vc-mute { display: none; } #vc-bar.on #vc-mute { display: block; } #vc-bar #vc-mute.on { background: rgba(160,20,20,0.85); border-color: #ff3b3b; }
+#vc-bar button { font: 900 12px Arial, sans-serif; padding: 8px 12px; border-radius: 12px; border: 2px solid rgba(240,180,64,0.85); background: radial-gradient(circle at 50% 30%, #2c43a4, #0b1236 75%); color: #fff3d6; cursor: pointer; }
+#vc-bar #vc-btn.on { border-color: #a8d08d; } #vc-bar #vc-btn.talk { box-shadow: 0 0 0 3px #a8d08d, 0 0 14px #a8d08d; }
+#vc-bar #vc-mute { display: none; } #vc-bar.on #vc-mute { display: block; } #vc-bar #vc-mute.on { border-color: #ff6b5e; }
 #vc-list { position: fixed; left: max(10px, env(safe-area-inset-left)); top: 42%; z-index: 19; display: none; flex-direction: column; gap: 5px; pointer-events: none; }
 body.mpon #vc-list.any { display: flex; }
 #vc-list div { display: flex; align-items: center; gap: 6px; font: 800 12px Arial, sans-serif; color: #fff; background: rgba(0,0,0,0.55); padding: 4px 9px 4px 4px; border-radius: 999px; border: 2px solid transparent; transition: border-color .12s, transform .12s, background .12s; }
@@ -1924,12 +1925,12 @@ body.mpon #vc-list.any { display: flex; }
 #vc-list div.talk { border-color: #a8d08d; background: rgba(20,90,30,0.8); transform: scale(1.08); } #vc-list div.mute { opacity: 0.6; }
 #vc-err { position: fixed; left: 50%; top: 30%; transform: translateX(-50%); z-index: 46; display: none; max-width: min(360px, 90vw); font: 800 14px Arial, sans-serif; color: #fff; background: rgba(120,20,20,0.95); padding: 12px 14px; border-radius: 14px; text-align: center; }`;
   document.head.appendChild(st);
-  const bar = document.createElement('div'); bar.id = 'vc-bar'; bar.innerHTML = '<button id="vc-btn" type="button">\uE06C VOICE: OFF</button><button id="vc-mute" type="button" aria-label="Mute my microphone">\uE06D</button>'; document.body.appendChild(bar);
+  const bar = document.createElement('div'); bar.id = 'vc-bar'; bar.innerHTML = '<button id="vc-btn" type="button">\uE0B1 VOICE: OFF</button><button id="vc-mute" type="button" aria-label="Mute my microphone">\uE0B0</button>'; document.body.appendChild(bar);
   const list = document.createElement('div'); list.id = 'vc-list'; document.body.appendChild(list);
   const err = document.createElement('div'); err.id = 'vc-err'; document.body.appendChild(err);
   const btn = bar.querySelector('#vc-btn'), mute = bar.querySelector('#vc-mute'); window.__vcDraw = () => draw();
-  const draw = () => { const c = document.body.classList.contains('compact-ui'); btn.classList.toggle('on', voice.on); bar.classList.toggle('on', voice.on); btn.textContent = c ? (voice.starting ? '…' : '\uE06C') : voice.starting ? '\uE06C …' : voice.on ? '\uE06C VOICE: ON' : '\uE06C VOICE: OFF'; btn.setAttribute('aria-label', voice.on ? 'Voice chat on' : 'Voice chat off');
-    mute.classList.toggle('on', voice.muted); mute.textContent = voice.muted ? (c ? '\uE06D' : '\uE06D MUTED') : '\uE06C';
+  const draw = () => { const c = document.body.classList.contains('compact-ui'); btn.classList.toggle('on', voice.on); bar.classList.toggle('on', voice.on); btn.textContent = c ? (voice.starting ? '…' : voice.on ? '\uE0B0' : '\uE0B1') : voice.starting ? '\uE0B0 …' : voice.on ? '\uE0B0 VOICE: ON' : '\uE0B1 VOICE: OFF'; btn.setAttribute('aria-label', voice.on ? 'Voice chat on' : 'Voice chat off');
+    mute.classList.toggle('on', voice.muted); mute.textContent = voice.muted ? (c ? '\uE0B1' : '\uE0B1 MUTED') : '\uE0B0';
     const rows = []; if (voice.on) rows.push({ id: 'me', name: (net.name || 'You') + ' (you)', char: net.char, m: voice.muted });
     for (const [id, o] of voice.remoteOn) { const p = net.players.get(id); rows.push({ id, name: p ? p.name || 'Player' : 'Player', char: p && p.char, m: o.muted }); }
     list.innerHTML = rows.map(r => `<div data-v="${String(r.id).replace(/"/g, '')}" class="${r.m ? 'mute' : ''}"><img src="./assets/portraits/${r.char === 'ronnie' || !r.char ? 'ronnie' : r.char}.webp" alt="">${r.m ? '\uE06D ' : '\uE06C '}<span></span></div>`).join('');
@@ -1938,7 +1939,7 @@ body.mpon #vc-list.any { display: flex; }
     if (voice.err) { err.textContent = '\uE06C ' + voice.err; err.style.display = 'block'; clearTimeout(err._t); err._t = setTimeout(() => { err.style.display = 'none'; voice.err = ''; }, 4500); } };
   const pv = document.getElementById('pause-voice');
   if (pv) pv.addEventListener('click', () => btn.click());      // (the pause menu has it too: that's the way in from VR)
-  voice.onChange = () => { draw(); if (pv) pv.textContent = voice.on ? (voice.muted ? 'VOICE CHAT: ON (MUTED)' : 'VOICE CHAT: ON · TAP TO LEAVE') : 'VOICE CHAT: OFF · TAP TO JOIN'; };
+  voice.onChange = () => { draw(); if (pv) pv.textContent = voice.on ? (voice.muted ? 'VOICE CHAT: MUTED' : 'VOICE CHAT: ON') : 'VOICE CHAT: OFF'; };      // (short, on one line with its icon: 2.31.119)
   voice.onChange();
   btn.addEventListener('click', async () => { if (voice.on) { voice.stop(); sfx('mic_off', null, 0.6); } else { draw(); if (await voice.start()) sfx('mic_on', null, 0.6); } draw(); });
   mute.addEventListener('click', () => { voice.setMuted(!voice.muted); });
@@ -2335,15 +2336,17 @@ function arbitrateNotes() {
   const placed = [], card = attackFx.card && attackFx.card.visible && attackFx.card.parent && attackFx.card.parent.visible;
   if (card) { if (banner.visible) { banner.visible = false; bannerT = 0; } const h = document.getElementById('hint'); if (h && h.classList.contains('on')) h.classList.remove('on');
     // (the card may sit in the middle, but never on anything: if it would be, it slides up or down to the nearest clear place)
-    let r = meshBox(attackFx.card);
+    let r = meshBox(attackFx.card); const now = r;
     if (r && !renderer.xr.isPresenting) { const ppm = innerHeight / (2 * Math.tan(camera.fov * Math.PI / 360) * 0.75), sl = slideClear(r, (attackFx.cardNudge || 0) * ppm, noteObstacles(), false); attackFx.cardNudge = sl.up / ppm; r = sl.r; }
-    if (r) placed.push(r); }
+    // (a slide only moves the card next frame, so this frame it's still where it was: the bubbles and words keep clear of
+    // both places, or one drawn this frame sat on the card for a frame: Tommy's bubble on a computer, 2.31.119)
+    if (r) placed.push(r); if (now && now !== r) placed.push(now); }
   if (banner.visible && document.querySelector('#dn .dn-title.on')) { banner.visible = false; bannerT = 0; }      // (Date Night's film title card says it already)
   if (banner.visible) { let r = noteBox(banner, banner.scale.x, banner.scale.y);
     if (r) { const gx = (r.x1 - r.x0) * 0.1, gy = (r.y1 - r.y0) * 0.1, sl = slideClear({ x0: r.x0 - gx, x1: r.x1 + gx, y0: r.y0 - gy, y1: r.y1 + gy }, banner.userData.nudge ? banner.userData.nudge * r.ppm : 0, noteObstacles(), true); banner.userData.nudge = sl.up / r.ppm; r = sl.r; placed.push(r); } }
   if (player.wrist && player.wrist.visible) { const r = meshBox(player.wrist); if (r) placed.push(r); }
   for (const sg of SIGNS) if (sg.visible && sg.parent && sg.parent.visible) { const r = noteBox(sg, sg.scale.x, sg.scale.y); if (r) placed.push(r); }      // (the bar's name signs: GUINNESS TAP: a bubble or word never sits on one)
-  for (const id of NOTE_DOM) { const e = document.getElementById(id); if (!e || !e.getClientRects().length) continue; const c = getComputedStyle(e); if (c.visibility === 'hidden' || +c.opacity < 0.2) continue; const r = e.getBoundingClientRect(); if (r.width > 2 && r.height > 2) placed.push({ x0: r.left, y0: r.top, x1: r.right, y1: r.bottom }); }
+  for (const id of [...NOTE_DOM, 'menu-btn', 'chat-btn', 'vc-bar']) { const e = document.getElementById(id); if (!e || !e.getClientRects().length) continue; const c = getComputedStyle(e); if (c.visibility === 'hidden' || +c.opacity < 0.2) continue; const r = e.getBoundingClientRect(); if (r.width > 2 && r.height > 2) placed.push({ x0: r.left, y0: r.top, x1: r.right, y1: r.bottom }); }
   // the floating words, oldest first: slide up clear of everything placed; no room (or off the top), they go quickly
   for (const w of words.live) { if (w.t / w.life > 0.85) continue; let r = noteBox(w.s, w.s.scale.x * 0.92, w.s.scale.y * 0.8); if (!r) continue;
     // (an upright phone: never in the middle of the screen either (the owner's rule): DOG DOWN! sat 44% down)

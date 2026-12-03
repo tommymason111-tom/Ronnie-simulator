@@ -10,14 +10,14 @@ export function setupTouch(cb) {
     <div id="stick"><div id="knob"></div></div>
     <button id="btn-eat" class="tbtn">EAT</button>
     <button id="btn-throw" class="tbtn">THROW</button>
-    <button id="btn-sprint" class="tbtn">\uE07A SPRINT</button>
+    <button id="btn-sprint" class="tbtn"><span class="tb-i">\uE0B3</span><span class="tb-l">SPRINT</span></button>
     <button id="btn-zoom" class="tbtn">\uE01D ZOOM</button>
-    <button id="btn-emote" class="tbtn">\uE0A4 EMOTE</button>
+    <button id="btn-emote" class="tbtn"><span class="tb-i">\uE0B4</span><span class="tb-l">EMOTE</span></button>
     <div id="emote-wheel"><div class="ew-ring"></div><button class="ew-x">\uE04C</button></div>
     <div id="hint"></div>`;
   document.body.appendChild(root);
   // (the emote button's and wheel's look lives here with them, so a page cached from before can't leave them unstyled)
-  const st = document.createElement('style'); st.textContent = `#btn-emote { display: none; left: calc(max(24px, env(safe-area-inset-left)) + 93px); bottom: calc(max(28px, env(safe-area-inset-bottom)) + 68px); width: 66px; height: 30px; border-radius: 15px; background: #ff4fa3; color: #fff; font-size: 10px; padding: 0; }
+  const st = document.createElement('style'); st.textContent = `#btn-emote { display: none; }
 #btn-emote.show { display: block; }
 #emote-wheel { display: none; position: absolute; inset: 0; pointer-events: auto; background: radial-gradient(circle at 50% 50%, rgba(10,14,40,0.55) 0, rgba(10,14,40,0.35) 160px, rgba(0,0,0,0) 260px); }
 #emote-wheel.open { display: block; animation: ewin .18s ease-out; } @keyframes ewin { from { opacity: 0; transform: scale(0.85); } }
@@ -39,7 +39,7 @@ export function setupTouch(cb) {
 #emote-wheel .ew-x { position: absolute; left: 50%; top: 50%; transform: translate(-50%, -50%); width: 64px; height: 64px; border-radius: 50%; border: 3px solid #fff; background: rgba(0,0,0,0.6); color: #fff; font: 900 26px Arial; }`; document.head.appendChild(st);
   const stick = root.querySelector('#stick'), knob = root.querySelector('#knob');
   const eat = root.querySelector('#btn-eat'), thr = root.querySelector('#btn-throw'), hint = root.querySelector('#hint'), spr = root.querySelector('#btn-sprint');
-  const showSprint = (on) => { spr.classList.toggle('on', on); spr.textContent = on ? '\uE07A SPRINTING' : '\uE07A SPRINT'; };
+  const sprL = spr.querySelector('.tb-l'), showSprint = (on) => { spr.classList.toggle('on', on); sprL.textContent = on ? 'SPRINTING' : 'SPRINT'; };
 
   // ---- joystick ----
   let stickId = null, sx = 0, sy = 0;

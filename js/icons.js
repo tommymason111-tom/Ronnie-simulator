@@ -203,13 +203,20 @@ const ICONS = {
   faceShush: face(`<path d="M13 20q4-3 8 0M27 20q4-3 8 0" fill="none" stroke-width="3"/><ellipse cx="24" cy="32" rx="5" ry="3" fill="#8a2a3a"/><rect x="21" y="22" width="6" height="20" rx="3" fill="#e5b08e"/>`),
   parasol: `<path d="M24 12v32" fill="none" stroke-width="3"/><path d="M4 22a20 16 0 0 1 40 0q-5-4-10 0-5-4-10 0-5-4-10 0-5-4-10 0z" fill="#d8464a"/><path d="M24 6v6M14 8q10-6 20 0" fill="none" stroke-width="2"/>`,
   window: `<rect x="7" y="5" width="34" height="38" rx="2" fill="#7dc0e8"/><path d="M24 5v38M7 24h34" fill="none" stroke-width="3.5"/><path d="M12 10l6 0M12 14l3 0" fill="none" stroke="#fff" stroke-width="2"/>`,
+  // the in-game buttons' own (2.31.119): one colour (the button's cream), thick strokes, no ink edge, so they read on navy
+  hudMic: `<rect x="17" y="4" width="14" height="23" rx="7" fill="currentColor" stroke="none"/><path d="M10.5 20.5a13.5 13.5 0 0 0 27 0M24 34.5v7.5M15.5 42.5h17" fill="none" stroke="currentColor" stroke-width="4.6"/>`,
+  hudMicOff: `<rect x="17" y="4" width="14" height="23" rx="7" fill="currentColor" stroke="none"/><path d="M10.5 20.5a13.5 13.5 0 0 0 27 0M24 34.5v7.5M15.5 42.5h17" fill="none" stroke="currentColor" stroke-width="4.6"/><path d="M7 7l34 34" fill="none" stroke="#060a22" stroke-width="10"/><path d="M7 7l34 34" fill="none" stroke="#ff6b5e" stroke-width="5.5"/>`,
+  hudChat: `<path d="M9 8h30a5 5 0 0 1 5 5v16a5 5 0 0 1-5 5H23l-10 8v-8H9a5 5 0 0 1-5-5V13a5 5 0 0 1 5-5z" fill="none" stroke="currentColor" stroke-width="4.4"/><circle cx="15" cy="21" r="3" fill="currentColor" stroke="none"/><circle cx="24" cy="21" r="3" fill="currentColor" stroke="none"/><circle cx="33" cy="21" r="3" fill="currentColor" stroke="none"/>`,
+  hudSprint: `<circle cx="31" cy="7.5" r="5" fill="currentColor" stroke="none"/><path d="M28 15l-6 11 8 6-3 12M28 15l7 8 8-2M25 18l-9 3M22 26l-8 10" fill="none" stroke="currentColor" stroke-width="5"/><path d="M2 21h8M4 30h7" fill="none" stroke="currentColor" stroke-width="3.6" opacity=".75"/>`,
+  hudEmote: `<circle cx="24" cy="8" r="5.5" fill="currentColor" stroke="none"/><path d="M24 17v13M24 30l-8 13M24 30l8 13M24 21l-10-9M24 21l10-9" fill="none" stroke="currentColor" stroke-width="5"/><path d="M6 25l2 4.5 4.5 2-4.5 2-2 4.5-2-4.5-4.5-2 4.5-2zM42 23l1.6 3.4 3.4 1.6-3.4 1.6-1.6 3.4-1.6-3.4-3.4-1.6 3.4-1.6z" fill="currentColor" stroke="none"/>`,
 };
 // The icon characters: U+E000 + the place in this list. APPEND ONLY (saved strings and other people's code use them).
 const NAMES = ('burger forks trophy sizes play back swap book speaker people crowd clock trolley guard grill salad flex eye strikes wine fries medal pass pint coin knife spanner bell mask magnifier horn feet dove infinity monster throw coop blaster bomb robot heart house candle bed vs star starOff headset screen grid term '
   + 'pizza hotdog chicken doughnut cake cookie icecream pastry bread veg chilli wrap can coffee cheese egg fruit choc crisps milk noodles bottle barrel '
   + 'tick cross close plus pause stop left arrow up down right dot dotRed dotGreen dotBlue dotBrown warning no gear lock unlock key signal sparkle fire bolt boom skull crown heartBroken heartEmpty heartPurple target gun mic mute note camera video clapper phone tv gamepad keyboard box receipt chat person runner hand point fist eyes ghost dice door chair loo moon sun cloud rain wind leaf tree flower plane car ball rugby dog paw map compass card slot medkit shield bag bricks siren bulb ice zzz bubbles drop '
   + 'faceHappy faceLaugh faceAngry faceShock faceCool faceSad '
-  + 'bin glove swords basket gem menu hole faceShush parasol window').split(' ');
+  + 'bin glove swords basket gem menu hole faceShush parasol window '
+  + 'hudMic hudMicOff hudChat hudSprint hudEmote').split(' ');
 const CODE = {}, BYCODE = {};
 NAMES.forEach((n, i) => { const ch = String.fromCharCode(0xE000 + i); CODE[n] = ch; BYCODE[ch] = n; });
 const RE = /[-]/, REG = /[-]/g;
