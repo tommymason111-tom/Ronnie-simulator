@@ -17,7 +17,15 @@ After them: a fresh AAA review round 4.
 - Ronnie's voice (2026-12-04): remake ALL of Ronnie's clips (assets/voices/ronnie, ~285 incl. the 9 held emote lines) with the owner's pick: eleven_multilingual_v2, stability 0.6, similarity_boost 1.0, style 0.0, speaker boost on, no audio tags (see decisions.md). tools/voices.py needs a per-character setting for this and a way to regenerate existing clips (same text hashes). This spends ElevenLabs credits (~285 short clips). Then tests/ronnie and tests/narrator.
 - Oysterfleet outside (2026-12-04): make it look like one real building, not random shapes (massing, roofs meeting, matching eaves, walls joining, regular windows) following the photos, with the front flipped as above and the hotel building added on the right, linked by the glazed walkway. js/levels/oysterExterior.js, carpark.js. One agent for both outside items.
 
+## Session of 2026-12-03 (container clock; earlier entries carry later dates)
+- The three paused branches were gone (fresh container); their briefs were redone by new agents.
+- Done: Ronnie's voice remade, 285 clips (2.31.83, 50df38e); loading screen simplified, 38 splash lines (2.31.84, 138ec91); Oysterfleet outside rebuilt from the owner's 3 uploaded photos with the hotel block and walkway on the right (2.31.85, 3dd447b).
+- Oysterfleet leftovers (2.31.85 agent): lettering sits on the tall block's side wall (photo has it on a lower block; staff parking bays in the way); walkway end overhangs the tall block's corner by ~1.7 m.
+
 ## Small follow-ups (2026-12-04)
+- (2026-12-03) tests/ronniemodel crashes "reading 'bufferView'" in the glb reader (seen at 2.31.83; not yet checked on older code).
+- (2026-12-03) tests/loadscreen flaky under load at 2.31.84 (GO timeout also on older code; "slower with picture" timing; one "pint never moved" 0.08<0.1). Rerun on a quiet machine. docs/WHERE.md's loading-screen entry still mentions "the steps".
+- (2026-12-03) tests/snd at 2.31.85: S&D distance labels overlap on a phone on its side; a fake bomb carrier never planted (garden map). Not compared with older code.
 - Imposter end card: the paperclip overlaps "THE IMPOSTER WAS:". The thrown-out film is dark and a parked car can hide the body.
 - tests/hudlayout: S&D ammo text over the site markers (also on older code). tests/buttons: the Prop Hunt check fails (also on older code). tests/fakeplayers: the last step (an update reload) lands on the title — check against older code.
 - Size 10 door walk-through only tested in the pub (not the restaurant, Lidl, Lewis's).

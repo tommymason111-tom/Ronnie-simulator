@@ -4,3 +4,5 @@
 - 2026-12-03: test timeouts under load look like failures (eatsounds page.goto 30s, impeject Quest film 20s): rerun alone before believing them.
 - 2026-12-03: merging an agent's branch conflicts on index.html's ?v= stamps: keep the live side, then run tools/stamp.py.
 - 2026-12-03: the sandbox's proxy blocks most websites (CC0 sound sites, openskills.app until allowed): ask for a host only when a task needs it.
+- 2026-12-03: agent worktrees (isolation: worktree) can start on `main`, which has unrelated history and no game code. Fix: tell agents to branch from origin/claude/ronnie-webxr-quest-x7q4x5 (fetch --depth=50).
+- 2026-12-03: the stop hook flags `.claude/worktrees/` as untracked; it's agents' working copies. Fix: add it to .git/info/exclude (local only).
