@@ -29,3 +29,4 @@
 - 2026-12-03: place pictures (picker + loading scene) in realistic proportions (Oysterfleet's moving cars were too big). Lewis's: Lewis and Ian outside, Ian's banged-up car with fishing gear, Lewis's BMW, a poodle and a small black dog. Lidl: Aidan O and Ollie outside in uniform. La Grande Portion: Ronnie and Chloe walking in.
 - 2026-12-03: loading scenes and picker pictures: everything alive moves (no frozen people), everything in proportion (the plane must read bigger than a person). Game-mode pictures still animate only when selected.
 - 2026-12-03: FPS readout on the pre-game PLAY panel hidden unless tapped. Owner wants the pre-game PLAY screens (one per mode; Quest photo) improved: 5 design options in HTML, each shown for every mode (queued).
+- 2026-12-03: PLAY screens: no emojis at all, hand-drawn icons only.
