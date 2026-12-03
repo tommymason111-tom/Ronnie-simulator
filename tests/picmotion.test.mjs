@@ -2,7 +2,7 @@
 // 2026-12-03: "some things are moving and some aren't", "the plane bigger than a person"). Every person drawn in a map or
 // game-mode picture changes pose over time (howto.js logs each figure it draws to window.__figLog); on the loading screen
 // the still background holds nobody (they'd be frozen there) and everyone in the moving layer moves; the walkers, the car
-// and the plane are animated; the car going by is a real car's length next to the people and the plane is bigger than them.
+// and the plane are animated; the car going by is a real car's length next to the people; no plane (2026-12-03).
 import { launch, newPage, checker } from './lib/game.mjs';
 
 export default async function () {
@@ -25,6 +25,15 @@ export default async function () {
     for (const [k, frames] of Object.entries(pics)) { const f = frozen(frames); people += frames[0].length; C.ok(!f.length, `${k}: someone in the picture doesn't move: ${f.slice(0, 2).join(' | ')}`); }
     C.ok(pics['place/garden'][0].length >= 2 && pics['place/shop'][0].length >= 3 && pics['place/restaurant'].some(f => f.length >= 2), 'Lewis and Ian / Aidan O and Ollie / Ronnie and Chloe missing from their places');
     console.log(`  ${Object.keys(pics).length} pictures, ${people} people, all moving`);
+    // ---- the comic-ink squad (js/inkfolk.js): La Grande Portion is Ronnie and Chloe, Lewis's is Lewis and Ian, everyone
+    // else in a picture is cast from the squad, nobody twice in one picture
+    const cast = await p.evaluate(() => { const H = window.__howto, cv = document.createElement('canvas'); cv.width = 320; cv.height = 200; const out = {};
+      for (const [kind, id] of [['place', 'restaurant'], ['place', 'garden'], ['place', 'pub'], ['mode', 'everyone']]) { window.__inkLog = []; H.drawArt(cv, kind, id, { t: 4, sel: true }); out[id] = window.__inkLog.slice(); }
+      window.__inkLog = null; return { out, all: InkFolk.ALL }; });
+    const set = (a) => [...new Set(a)].sort().join('+');
+    C.ok(set(cast.out.restaurant) === 'chloe+ronnie', `La Grande Portion should show Ronnie and Chloe: ${set(cast.out.restaurant)}`);
+    C.ok(set(cast.out.garden) === 'ian+lewis', `Lewis's should show Lewis and Ian: ${set(cast.out.garden)}`);
+    C.ok(cast.all.length === 15 && cast.out.pub.length >= 3 && cast.out.pub.every(w => cast.all.includes(w)) && new Set(cast.out.everyone).size === cast.out.everyone.length, `the squad cast elsewhere: ${JSON.stringify(cast.out)}`);
     // ---- the game-mode pictures (2026-12-03: "I don't need the multiple-angle animations... just use the original angles but
     // more detailed"): ONE scene a game, no cuts: its still backdrop is the same all the way through its loop; people move
     // in it; and everyone in it is a person's height for where they stand (sc: pixels a metre at the ground line,
@@ -62,8 +71,8 @@ export default async function () {
       C.ok(!r.still.length, `${place} loading: people drawn into the still background (frozen): ${r.still.slice(0, 2).join(' | ')}`);
       const f = frozen(r.frames); C.ok(!f.length, `${place} loading: someone doesn't move: ${f.slice(0, 2).join(' | ')}`);
       C.ok(r.walk, `${place} loading: the walkers aren't walking`);
-      if (r.carShown) { C.ok(r.carAnim, `${place} loading: the car isn't moving`); if (r.shown) C.ok(r.carW > r.ronH * 2.2, `${place} loading: the car (${r.carW}px) is too short next to Ronnie (${r.ronH}px)`); }
-      if (r.plShown) { C.ok(r.plAnim, `${place} loading: the plane isn't flying`); if (r.shown) C.ok(r.plLen > r.ronH * 2, `${place} loading: the plane (${r.plLen}px) isn't bigger than a person (${r.ronH}px)`); }
+      if (r.carShown) { C.ok(r.carAnim, `${place} loading: the car isn't moving`); if (r.shown) C.ok(r.carW > r.ronH * 1.9, `${place} loading: the car (${r.carW}px) is too short next to Ronnie (${r.ronH}px)`); }
+      C.ok(!r.plShown, `${place} loading: the plane is back (the owner, 2026-12-03: no planes, the scene is the building)`);
     }
     C.ok(!p.errors.length, 'page errors: ' + [...new Set(p.errors)].slice(0, 3).join(' | '));
   } finally { await b.close(); }

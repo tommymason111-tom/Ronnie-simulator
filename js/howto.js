@@ -9,6 +9,13 @@ const PORTRAITS = {};
 const portrait = (id, redraw) => { if (PORTRAITS[id]) return PORTRAITS[id].complete ? PORTRAITS[id] : null; const im = new Image(); im.onload = redraw; im.src = `./assets/portraits/${id}.webp`; PORTRAITS[id] = im; return null; };
 const FONT = '"Arial Black", Arial, sans-serif';
 // (tests: window.__figLog collects each person drawn and their pose, to check that everybody in a picture moves)
+// THE SQUAD IN THE PICTURES (js/inkfolk.js): the map and game-mode pictures draw the comic-ink characters. ART is the picture
+// being drawn ('place/pub', 'mode/boss'...); each role in it (a LOOK, or an extra by their clothes) is cast once per picture
+// and session; outside the pictures (the HOW TO PLAY pages) the old figures are drawn.
+let ART = null;
+const INKP = () => (ART && window.InkFolk) || null;
+const inkWho = (role) => { const I = INKP(); return I ? I.castFor(ART, role) : null; };
+const lookRole = (L) => L.id || ('p:' + L.top + '|' + L.hair + '|' + L.skin);
 const flog = (k, a) => { if (typeof window !== 'undefined' && window.__figLog) window.__figLog.push(k + ':' + a.map(v => typeof v === 'number' ? Math.round(v * 50) / 50 : JSON.stringify(v)).join(',')); };
 
 function rr(g, x, y, w, h, r) { g.beginPath(); g.roundRect(x, y, w, h, r); }
@@ -427,6 +434,12 @@ const SK = ['#f1c7a0', '#e0ac85', '#c98e64', '#8d5a3b'];
 const wob = (t, f = 1, a = 1) => Math.sin(t * f) * a;
 function fig(g, x, y, h, o = {}) {      // a person, standing, feet at (x, y), h tall. Returns where the hands are
   flog('fig', [x, y, h, o.walk, o.la, o.ra, o.step, o.mouth]);
+  { const who = inkWho(o.fat && o.shirt === '#034694' ? 'ronnie' : 'f:' + o.shirt + '|' + o.hair);
+    if (who) { const I = window.InkFolk, ppm = h / 1.75, la = o.la ?? 0.25, ra = o.ra ?? 0.25;
+      if (o.walk != null) { const d = o.walk / (2 * Math.PI) * h * 0.6, up = la > 1 || ra > 1;
+        const r = I.walk(g, who, x, y, ppm, { dir: o.dir || 1, ph: d / I.cycleLen(who, ppm), mouth: o.mouth, arms: up ? [[0.95, 1.45], [0.35, 0.3]] : null });
+        if (r) return { l: r.f, r: r.n }; }
+      else { const r = I.stand(g, who, x, y, ppm, { la, ra, le: o.le ?? (la > 1.2 ? -0.3 : 0.1), re: o.re ?? (ra > 1.2 ? -0.3 : 0.1), mouth: o.mouth, bob: o.step ? -Math.abs(o.step) * h * 0.02 : 0, vest: o.vest, apron: o.apron }); if (r) return r; } } }
   const { shirt = '#2a6df4', legs = '#2b2f3a', skin = SK[0], hair = '#4a2e1a', fat = 0, mouth = 'smile', dir = 0, style = 'short', shoes = '#151515', back = false, brows = 0, step = 0, apron = null, vest = null, eyes = 1, walk = null } = o;
   let { la = 0.25, ra = 0.25 } = o;
   // walking (walk: the stride's phase, in radians, one step each pi): the two legs swing forward and back in turn (the one
@@ -645,6 +658,7 @@ const LOOK = {
   aidanw: { skin: SKN.light, hair: '#3a2618', hs: 'short', top: '#132257', bot: '#222222', shoes: '#f5f5f5' },
   ben: { skin: SKN.light, hair: '#4a2a16', hs: 'short', top: '#a8957a', long: 1, bot: '#4a6a9a', shoes: '#f5f5f5' },
 };
+for (const k of Object.keys(LOOK)) LOOK[k].id = k;      // (each look is a role in a picture: js/inkfolk.js casts it)
 for (const [k, v] of Object.entries({ ronnie: 1.80, chloe: 1.70, lewis: 1.91, harry: 1.83, aidan: 1.78, noah: 1.73, oliver: 1.75, dylan: 1.65, connor: 1.80, ethan: 1.78, ian: 1.78, alfie: 1.80, aidanw: 1.68, ben: 1.80 })) LOOK[k].ht = v;      // (metres, js/squad.js)
 const punter = (top, hair = '#3a2618', skin = SKN.light, o = {}) => ({ skin, hair, hs: 'short', top, bot: '#2a3040', shoes: '#222', ...o });
 
@@ -684,6 +698,7 @@ function mouthAt(g, kind, x, y, hr, col = '#5a1a14') {
 // brings the hand back in, e.g. to the mouth). o.lift: [left, right] foot lifted (a stomp). Returns the hands and head.
 function front(g, L, x, y, h, o = {}) {
   if (!o.dead) flog('front', [x, y, h, o.la, o.ra, o.le, o.re, o.bob, o.mouth, o.look, o.lift, o.shut]);      // (the dead don't have to move)
+  { const who = inkWho(lookRole(L)); if (who) { const r = window.InkFolk.stand(g, who, x, y, h / (L.ht || 1.75), { ...o, bob: (o.bob || 0) - (o.lift ? Math.max(...o.lift) * 0.5 : 0) }); if (r) return r; } }
   const fat = L.fat || 0, hr = h * 0.125, hy = y - h + hr * 1.05 + (o.bob || 0), sy = y - h * 0.7 + (o.bob || 0), hip = y - h * 0.37 + (o.bob || 0) * 0.5;
   const bw = h * (0.27 + fat * 0.19 + (L.big ? 0.03 : 0)), legW = h * (0.085 + fat * 0.03), lx = bw * 0.24, lift = o.lift || [0, 0];
   const col = o.sil ? () => o.sil : (c) => c, skin = col(L.skin);
@@ -761,6 +776,10 @@ function front(g, L, x, y, h, o = {}) {
 // o.arms: 'push' | 'carry' | [[upper, elbow], [upper, elbow]] (near, far) or swinging with the stride.
 function side(g, L, x, y, h, o = {}) {
   flog('side', [x, y, h, o.w, o.arms, o.hop, o.lean, o.mouth, o.legs]);
+  { const who = inkWho(lookRole(L));
+    if (who) { const I = window.InkFolk, ppm = h / (L.ht || 1.75), d = o.w == null ? 0.3 * I.cycleLen(who, ppm) : o.w / Math.PI * h * (o.run ? 0.56 : 0.32);      // (how far the old stride had them go: the ink cycle keeps pace with it, so no sliding)
+      const r = I.walk(g, who, x, y, ppm, { dir: o.dir || 1, ph: d / I.cycleLen(who, ppm), arms: o.arms || null, hop: o.hop, lean: o.lean ?? (o.run ? 0.14 : 0), sil: o.sil, vest: o.vest, apron: o.apron, lidl: o.lidl, mouth: o.mouth, away: o.away, toward: o.toward });
+      if (r) return { ...r, hipY: y - h * 0.47 }; } }
   const d = o.dir || 1, fat = L.fat || 0, run = o.run || 0, w = o.w, L1 = h * 0.2, L2 = h * 0.19, foot = h * 0.035, hr = h * 0.125;
   const col = o.sil ? () => o.sil : (c) => c, skin = col(L.skin);
   let a1 = 0, a2 = 0, k1 = 0.04, k2 = 0.04;
@@ -1447,41 +1466,93 @@ function windowLit(g, x, y, w, h, on = 1, frame = '#f2efe6') { g.fillStyle = fra
 // ring headlights, multi-spoke wheels; no badges). o.banged: dents, a primer-grey door, rust, the bumper hanging off, a
 // missing hubcap. o.rods: roof bars with fishing rods (hanging out past the back, o.bend wobbles them) and a landing net.
 // o.lit: headlights on (0..1)
-function car(g, x, y, col, s = 1, o = {}) {
-  g.save(); g.translate(x, y); g.scale(s, s); g.lineJoin = 'round';
-  const body = () => { g.beginPath(); g.moveTo(-34, -4); g.lineTo(-34.2, -10.5); g.quadraticCurveTo(-33.6, -13.6, -29, -13.8); g.lineTo(-22.5, -14.2); g.lineTo(-13.5, -21);
-    g.quadraticCurveTo(-11.5, -22.2, -7, -22.2); g.lineTo(2, -22.2); g.quadraticCurveTo(5, -22.1, 7.6, -19.6); g.lineTo(13.2, -14.4); g.lineTo(30, -12.8);
-    g.quadraticCurveTo(34, -12.2, 34.3, -8.4); g.lineTo(34.3, -4.2); g.quadraticCurveTo(34.1, -2.6, 32, -2.6); g.lineTo(-32, -2.6); g.quadraticCurveTo(-34, -2.6, -34, -4); g.closePath(); };
-  g.fillStyle = 'rgba(0,0,0,0.28)'; g.beginPath(); g.ellipse(0, 0.3, 35, 2, 0, 0, 7); g.fill();      // (its shadow)
-  g.fillStyle = col; body(); g.fill();
-  g.save(); body(); g.clip();
-  const sh = g.createLinearGradient(0, -22, 0, -2); sh.addColorStop(0, 'rgba(255,255,255,0.22)'); sh.addColorStop(0.45, 'rgba(255,255,255,0.05)'); sh.addColorStop(0.5, 'rgba(0,0,0,0.12)'); sh.addColorStop(1, 'rgba(0,0,0,0.3)'); g.fillStyle = sh; g.fillRect(-36, -24, 72, 24);
-  if (o.banged) { g.fillStyle = '#9a9890'; g.fillRect(-4.2, -14.5, 15.6, 12); g.fillStyle = 'rgba(120,60,20,0.75)'; for (const [rx, ry, r2] of [[-30, -5, 2.2], [-26, -4, 1.3], [24, -4.5, 1.6], [-9, -4, 1.2]]) { g.beginPath(); g.arc(rx, ry, r2, 0, 7); g.fill(); }
-    g.strokeStyle = 'rgba(0,0,0,0.35)'; g.lineWidth = 0.6; g.beginPath(); g.moveTo(-20, -9); g.quadraticCurveTo(-16, -6.5, -12, -9.5); g.moveTo(20, -11); g.quadraticCurveTo(23, -8, 26, -10.5); g.stroke(); }
+// CARS, in the comic-ink style but real: a modern hatchback for traffic, Lewis's black BMW saloon (low roofline, long bonnet,
+// twin-kidney grille, slim lights, multi-spoke alloys, tinted glass; no badge), Ian's battered old estate (dents, rust,
+// a primer-grey door that doesn't match, a hanging bumper, a steel wheel). 68 units long = 4.5 m; front = +x; feet of the
+// tyres on y = 0. The body is painted once into a cached canvas at the size it's shown (gradients, reflections, the ink
+// outline); only the wheels (they turn) and the headlight beams are drawn each frame.
+const CARC = new Map();
+const CARS = {
+  hatch: { len: 66, roof: -21.6, pts: [[-33, -3], [-33.8, -9.5], [-33.4, -14.8], [-30.5, -19.6], [-24, -21.2], [-6, -21.6], [3, -21], [12, -15.2], [24, -13.2], [31.5, -12], [33.6, -9.6], [33.4, -4], [32, -3]],
+    glass: [[-30.2, -15.4], [-28.4, -19.2], [-23.6, -20.4], [-6, -20.7], [2.2, -20.2], [10.6, -15.2]], pillars: [-22.5, -4.8, 9], wheel: 'alloy5' },
+  bmw: { len: 68, roof: -20.6, pts: [[-33.4, -3], [-34.4, -8.8], [-33.8, -12.4], [-31.5, -13.6], [-26, -14.1], [-20.5, -16.6], [-12.8, -20.4], [-3, -20.8], [4.5, -20.2], [13.5, -14.6], [26, -13.2], [32.6, -11.9], [34.6, -9.4], [34.4, -4.4], [33, -3]],
+    glass: [[-24.6, -14.6], [-19.4, -17.2], [-12.4, -19.7], [-3, -20], [3.9, -19.5], [12, -14.7]], pillars: [-15.4, -4.6, 11.4], kink: 1, wheel: 'multi' },
+  estate: { len: 68, roof: -23.4, pts: [[-33.4, -3], [-34.2, -9.6], [-34, -21.6], [-31.5, -23.4], [-4, -23.6], [3.5, -22.6], [12.4, -15.4], [26, -14.2], [32.4, -12.8], [34.2, -10], [34, -4.4], [32.6, -3]],
+    glass: [[-32.6, -15.2], [-32.4, -21.8], [-30.6, -22.6], [-4, -22.8], [2.8, -22], [11, -15.2]], pillars: [-23.5, -5, 10.2], wheel: 'steel' },
+};
+function carPath(g, P) { g.beginPath(); P.forEach(([x, y], i) => i ? g.lineTo(x, y) : g.moveTo(x, y)); g.closePath(); }
+function carBody(g, type, col, o) {      // drawn in car units on g (already scaled)
+  const C = CARS[type], INKC = '#120c0a', dark = type === 'bmw' || /^#[0-3][0-3]/.test(col), lw = 0.55;
+  const outline = () => { g.beginPath(); C.pts.forEach(([x, y], i) => i ? g.lineTo(x, y) : g.moveTo(x, y)); g.closePath(); for (const d of [-21, 21]) { g.moveTo(d + 6, -3); g.arc(d, -4.9, 6.2, 0, Math.PI, true); } };
+  // the body, with the arches cut out (even-odd)
+  g.save(); outline(); g.fillStyle = col; g.fill('evenodd'); g.clip('evenodd');
+  const sh = g.createLinearGradient(0, C.roof, 0, -3); sh.addColorStop(0, dark ? 'rgba(255,255,255,0.28)' : 'rgba(255,255,255,0.35)'); sh.addColorStop(0.32, 'rgba(255,255,255,0.06)'); sh.addColorStop(0.5, 'rgba(0,0,0,0.04)'); sh.addColorStop(0.56, 'rgba(0,0,0,0.2)'); sh.addColorStop(1, 'rgba(0,0,0,0.45)'); g.fillStyle = sh; g.fillRect(-36, C.roof - 2, 72, 24);
+  // the sky in the paint: a long soft reflection along the shoulder, and a hard glint
+  const rf = g.createLinearGradient(-34, 0, 34, 0); rf.addColorStop(0, 'rgba(255,255,255,0)'); rf.addColorStop(0.3, `rgba(255,255,255,${dark ? 0.32 : 0.22})`); rf.addColorStop(0.55, 'rgba(255,255,255,0.05)'); rf.addColorStop(0.8, `rgba(255,255,255,${dark ? 0.25 : 0.16})`); rf.addColorStop(1, 'rgba(255,255,255,0)');
+  g.fillStyle = rf; g.beginPath(); g.moveTo(-34, -12.6); g.quadraticCurveTo(0, -13.4, 34, -11.4); g.lineTo(34, -10.2); g.quadraticCurveTo(0, -11.6, -34, -11.2); g.fill();
+  g.fillStyle = 'rgba(0,0,0,0.25)'; g.beginPath(); g.moveTo(-34, -6.6); g.quadraticCurveTo(0, -6.2, 34, -6.8); g.lineTo(34, -3); g.lineTo(-34, -3); g.fill();      // (the sill in shadow)
+  if (o.banged) {      // the primer door, rust round the arches and sills, dents
+    g.fillStyle = '#9b988f'; g.beginPath(); g.moveTo(-4.8, C.glass[5][1] + 0.4); g.lineTo(10, -15); g.quadraticCurveTo(11.6, -9, 10.6, -3.4); g.lineTo(-5.2, -3.4); g.closePath(); g.fill();
+    g.fillStyle = 'rgba(255,255,255,0.18)'; g.fillRect(-4, -13, 13, 1);
+    const rust = (x, y, r) => { const gr = g.createRadialGradient(x, y, 0, x, y, r); gr.addColorStop(0, 'rgba(110,52,18,0.95)'); gr.addColorStop(0.6, 'rgba(140,70,26,0.7)'); gr.addColorStop(1, 'rgba(140,70,26,0)'); g.fillStyle = gr; g.beginPath(); g.arc(x, y, r, 0, 7); g.fill(); };
+    for (const [x, y, r] of [[-27, -6.5, 2.6], [-15.5, -5, 1.6], [14.6, -5.2, 2], [27.4, -6.4, 2.2], [-32.6, -12, 1.4], [5, -4.2, 1.2]]) rust(x, y, r);
+    for (const [x, y, w] of [[-20, -10.6, 4.4], [22.5, -11.6, 3.4], [-30, -16, 2.6]]) { const dg = g.createRadialGradient(x - 0.6, y - 0.6, 0.2, x, y, w); dg.addColorStop(0, 'rgba(0,0,0,0.38)'); dg.addColorStop(0.7, 'rgba(0,0,0,0.12)'); dg.addColorStop(1, 'rgba(0,0,0,0)'); g.fillStyle = dg; g.beginPath(); g.ellipse(x, y, w, w * 0.55, 0.2, 0, 7); g.fill();
+      g.strokeStyle = 'rgba(255,255,255,0.35)'; g.lineWidth = 0.3; g.beginPath(); g.ellipse(x + 0.4, y + 0.3, w * 0.8, w * 0.4, 0.2, 3.6, 5.6); g.stroke(); }
+  }
   g.restore();
-  // the windows (the glass, the pillars)
-  g.fillStyle = '#26323e'; g.beginPath(); g.moveTo(-21, -14.4); g.lineTo(-13, -20.6); g.quadraticCurveTo(-11.5, -21.1, -8, -21.1); g.lineTo(1.6, -21.1); g.quadraticCurveTo(3.6, -21, 5.6, -19.2); g.lineTo(11, -14.4); g.closePath(); g.fill();
-  g.fillStyle = 'rgba(190,220,245,0.35)'; g.beginPath(); g.moveTo(-17, -15); g.lineTo(-11, -20); g.lineTo(-7, -20); g.lineTo(-13, -15); g.fill(); g.beginPath(); g.moveTo(3, -15); g.lineTo(6, -18.6); g.lineTo(8, -18.6); g.lineTo(5, -15); g.fill();
-  g.fillStyle = col; g.fillRect(-4.6, -21.2, 1.8, 7); if (o.bmw) { g.beginPath(); g.moveTo(-15.5, -14.4); g.lineTo(-13.2, -18.6); g.lineTo(-12.6, -14.4); g.fill(); }      // (the B pillar; the kink)
-  g.fillStyle = '#1a1a1a'; g.fillRect(-21, -14.6, 32, 0.7);
-  // door lines, handles, the mirror
-  g.strokeStyle = 'rgba(0,0,0,0.35)'; g.lineWidth = 0.5; g.beginPath(); g.moveTo(-4, -14.4); g.lineTo(-4.2, -3); g.moveTo(11.6, -14.2); g.quadraticCurveTo(13, -8, 12, -3); g.moveTo(-20.5, -14.2); g.quadraticCurveTo(-19, -8, -20, -3); g.stroke();
-  g.fillStyle = 'rgba(20,20,20,0.6)'; g.fillRect(-9, -11.6, 2.6, 0.8); g.fillRect(6, -11.6, 2.6, 0.8);
-  g.fillStyle = col; g.beginPath(); g.ellipse(10.5, -14.6, 1.8, 1.1, 0, 0, 7); g.fill();
-  // lights, bumpers
-  g.fillStyle = '#b01818'; g.beginPath(); g.moveTo(-34, -11.5); g.lineTo(-30.5, -12.6); g.lineTo(-30.5, -10); g.lineTo(-34.1, -9.6); g.fill();
-  g.fillStyle = '#e8eef2'; g.beginPath(); g.moveTo(34, -10.8); g.lineTo(29.5, -11.6); g.lineTo(30, -9.6); g.lineTo(34.2, -9.2); g.fill();
-  if (o.bmw) { g.strokeStyle = '#ffffff'; g.lineWidth = 0.5; g.beginPath(); g.arc(31.4, -10.4, 0.9, 0, 7); g.stroke();
-    // the twin kidneys on the nose (seen just round the front), chrome-edged
-    for (const ky of [-10.6, -7.6]) { g.fillStyle = '#c8ccd0'; rr(g, 33.1, ky - 0.2, 1.9, 3, 0.8); g.fill(); g.fillStyle = '#121418'; rr(g, 33.5, ky + 0.2, 1.1, 2.2, 0.5); g.fill(); } }
-  g.fillStyle = o.banged ? '#3a3a3a' : 'rgba(0,0,0,0.35)'; g.fillRect(-34.2, -5.2, 6, 1.6);
-  if (o.banged) { g.save(); g.translate(34, -5); g.rotate(0.22); g.fillStyle = '#3a3a3a'; g.fillRect(-6, -0.8, 6.4, 1.8); g.restore(); } else g.fillRect(28.4, -5.2, 6, 1.6);
-  // wheels: arches, tyres, rims
-  for (const d of [-21, 21]) { g.fillStyle = '#121212'; g.beginPath(); g.arc(d, -4.6, 5.6, Math.PI, 0); g.fill();
-    g.fillStyle = '#1a1a1a'; g.beginPath(); g.arc(d, -4.6, 4.6, 0, 7); g.fill();
-    const bare = o.banged && d < 0, n = o.bmw ? 10 : 5; g.fillStyle = bare ? '#55504a' : '#c8ccd2'; g.beginPath(); g.arc(d, -4.6, bare ? 2.2 : 3, 0, 7); g.fill();
-    if (!bare) { g.strokeStyle = '#6a7078'; g.lineWidth = 0.45; g.beginPath(); for (let i = 0; i < n; i++) { const a = i / n * Math.PI * 2 + (o.spin || 0); g.moveTo(d + Math.cos(a) * 0.8, -4.6 + Math.sin(a) * 0.8); g.lineTo(d + Math.cos(a) * 2.8, -4.6 + Math.sin(a) * 2.8); } g.stroke(); }
-    g.fillStyle = '#555'; g.beginPath(); g.arc(d, -4.6, 0.7, 0, 7); g.fill(); }
+  // glass: tinted, a sky reflection, the pillars in body colour (BMW: blacked-out, the kink in the rear window line)
+  carPath(g, C.glass); const gl = g.createLinearGradient(0, C.roof, 0, -14); gl.addColorStop(0, type === 'bmw' ? '#1e2630' : '#3c5266'); gl.addColorStop(1, type === 'bmw' ? '#07090c' : '#18222c'); g.fillStyle = gl; g.fill();
+  g.save(); carPath(g, C.glass); g.clip(); g.fillStyle = 'rgba(210,230,250,0.28)'; g.beginPath(); g.moveTo(-26, -14.5); g.lineTo(-18, C.roof); g.lineTo(-13, C.roof); g.lineTo(-21, -14.5); g.fill(); g.beginPath(); g.moveTo(1, -14.5); g.lineTo(7, C.roof); g.lineTo(9, C.roof); g.lineTo(3, -14.5); g.fill();
+  const [pa, pb, pc] = C.pillars; g.fillStyle = type === 'bmw' ? '#0b0d10' : col; g.fillRect(pb - 0.9, C.roof - 1, 1.8, 9); g.fillRect(pa - 0.9, C.roof - 1, 1.6, 9);
+  if (C.kink) { g.fillStyle = col; g.beginPath(); g.moveTo(-17.6, -14.6); g.lineTo(-15.2, -18.4); g.lineTo(-13.6, -18.6); g.lineTo(-14.2, -16.4); g.lineTo(-13.4, -14.6); g.closePath(); g.fill(); }
+  g.restore();
+  carPath(g, C.glass); g.strokeStyle = type === 'bmw' ? '#a9b0b8' : INKC; g.lineWidth = type === 'bmw' ? 0.45 : 0.4; g.stroke();      // (the BMW's chrome window line)
+  // panel lines, handles, the mirror, the fuel flap
+  g.strokeStyle = 'rgba(18,12,10,0.6)'; g.lineWidth = 0.32; g.beginPath(); g.moveTo(pb, -14.4); g.quadraticCurveTo(pb - 0.3, -8, pb - 0.2, -3.6); g.moveTo(pc + 0.4, -14.6); g.quadraticCurveTo(pc + 1.8, -8, pc + 0.8, -4.4); g.moveTo(pa + 1, -14.4); g.quadraticCurveTo(pa + 2.4, -8, pa + 1.4, -4.6); g.stroke();
+  g.strokeStyle = 'rgba(18,12,10,0.45)'; g.beginPath(); g.moveTo(-33, -11.4); g.quadraticCurveTo(0, -12.2, 33, -10.6); g.stroke();      // (the shoulder crease)
+  g.fillStyle = 'rgba(15,15,15,0.75)'; g.fillRect(pb - 5.2, -12.6, 2.6, 0.7); g.fillRect(pc - 4.6, -12.6, 2.6, 0.7);
+  g.fillStyle = type === 'bmw' ? '#0b0d10' : col; g.beginPath(); g.moveTo(pc - 1.6, -15); g.quadraticCurveTo(pc + 0.6, -16.6, pc + 2.2, -15.4); g.lineTo(pc + 1.4, -14); g.closePath(); g.fill(); g.strokeStyle = INKC; g.lineWidth = 0.3; g.stroke();
+  g.strokeStyle = 'rgba(18,12,10,0.4)'; g.beginPath(); g.arc(-27.5, -10.6, 1, 0, 7); g.stroke();
+  // lights: slim, angular headlights; the tail lights an L; a blank plate at each end; bumpers, the BMW's kidneys on the nose
+  const front = C.pts.filter(p => p[0] > 30), fx = Math.max(...front.map(p => p[0]));
+  g.fillStyle = '#e9f1f6'; g.beginPath(); g.moveTo(fx - 0.6, -11.6); g.lineTo(fx - (type === 'bmw' ? 6.4 : 5), -12.3); g.lineTo(fx - (type === 'bmw' ? 5.6 : 4.2), -10.4); g.lineTo(fx - 0.3, -10); g.closePath(); g.fill(); g.strokeStyle = INKC; g.lineWidth = 0.3; g.stroke();
+  if (type === 'bmw') { g.strokeStyle = '#ffffff'; g.lineWidth = 0.35; g.beginPath(); g.moveTo(fx - 5.6, -11.7); g.lineTo(fx - 1, -11.2); g.stroke(); }
+  if (o.banged) { g.strokeStyle = '#333'; g.lineWidth = 0.25; g.beginPath(); g.moveTo(fx - 3.6, -12); g.lineTo(fx - 2.4, -10.8); g.lineTo(fx - 3, -10.2); g.stroke(); }
+  const rx = Math.min(...C.pts.map(p => p[0]));
+  g.fillStyle = '#b3141c'; g.beginPath(); g.moveTo(rx + 0.2, type === 'estate' ? -18 : -12.4); g.lineTo(rx + 2.6, type === 'estate' ? -18 : -12.6); g.lineTo(rx + 2.2, -10.4); g.lineTo(rx + 4.6, -10.4); g.lineTo(rx + 4.4, -9.4); g.lineTo(rx + 0.4, -9.2); g.closePath(); g.fill(); g.strokeStyle = INKC; g.lineWidth = 0.3; g.stroke();
+  g.fillStyle = 'rgba(255,255,255,0.4)'; g.fillRect(rx + 0.6, -11.8, 1.2, 0.5);
+  g.fillStyle = '#1a1b1e'; g.fillRect(rx - 0.4, -6.4, 7.4, 2.4); g.fillRect(fx - (o.banged ? 0 : 7), -6.4, 7.4, 2.4);      // (bumpers' lower trim)
+  g.fillStyle = '#f2f2ee'; g.fillRect(rx - 0.5, -9, 0.9, 2.4); g.fillStyle = '#f5d33a'; g.fillRect(rx - 0.5, -9, 0.9, 2.4); g.fillStyle = '#f4f4f0'; g.fillRect(fx - 0.5, -8.6, 0.9, 2.2);      // (blank plates, rear yellow, front white)
+  if (type === 'bmw') for (const ky of [-10.2, -8]) { g.fillStyle = '#cfd4d8'; rr(g, fx - 0.4, ky, 1.2, 1.9, 0.5); g.fill(); g.fillStyle = '#0d0f12'; rr(g, fx - 0.1, ky + 0.3, 0.7, 1.3, 0.3); g.fill(); }
+  if (o.banged) { g.save(); g.translate(fx - 7.2, -4.6); g.rotate(0.16); g.fillStyle = '#2a2a2a'; g.fillRect(0, -1, 7.6, 2.2); g.restore(); }
+  // the ink outline over it all
+  g.lineJoin = 'round'; g.strokeStyle = INKC; g.lineWidth = lw; outline(); g.stroke();
+}
+function carWheel(g, d, kind, spin, banged) {
+  const r = 4.9, cy = -4.9;
+  g.fillStyle = '#0c0c0d'; g.beginPath(); g.arc(d, cy - 0.4, 6.1, Math.PI, 0); g.fill();      // (the arch's shadow inside)
+  const ty = g.createRadialGradient(d, cy, r * 0.62, d, cy, r); ty.addColorStop(0, '#2b2b2e'); ty.addColorStop(0.8, '#1a1a1c'); ty.addColorStop(1, '#0d0d0e'); g.fillStyle = ty; g.beginPath(); g.arc(d, cy, r, 0, 7); g.fill();
+  g.strokeStyle = '#120c0a'; g.lineWidth = 0.4; g.stroke();
+  const rr2 = kind === 'multi' ? 3.5 : 3.1;
+  if (kind === 'steel' && banged) { g.fillStyle = '#4a4740'; g.beginPath(); g.arc(d, cy, 2.8, 0, 7); g.fill(); g.fillStyle = '#2e2c28'; for (let i = 0; i < 4; i++) { const a = spin + i * Math.PI / 2; g.beginPath(); g.arc(d + Math.cos(a) * 1.7, cy + Math.sin(a) * 1.7, 0.35, 0, 7); g.fill(); } g.fillStyle = 'rgba(120,60,20,0.6)'; g.beginPath(); g.arc(d + 0.8, cy + 0.6, 1, 0, 7); g.fill(); }
+  else {
+    const rim = g.createLinearGradient(d, cy - rr2, d, cy + rr2); rim.addColorStop(0, '#eef1f4'); rim.addColorStop(0.5, kind === 'multi' ? '#8e959d' : '#b6bcc3'); rim.addColorStop(1, '#5b6168'); g.fillStyle = rim; g.beginPath(); g.arc(d, cy, rr2, 0, 7); g.fill();
+    g.fillStyle = '#16181b'; const n = kind === 'multi' ? 10 : 5, w = kind === 'multi' ? 0.22 : 0.5;
+    for (let i = 0; i < n; i++) { const a = spin + i / n * Math.PI * 2, a2 = a + Math.PI * 2 / n; g.beginPath(); g.moveTo(d + Math.cos(a + w) * 1.1, cy + Math.sin(a + w) * 1.1); g.lineTo(d + Math.cos(a + w * 0.6) * (rr2 - 0.35), cy + Math.sin(a + w * 0.6) * (rr2 - 0.35)); g.arc(d, cy, rr2 - 0.35, a + w * 0.6, a2 - w * 0.6); g.lineTo(d + Math.cos(a2 - w) * 1.1, cy + Math.sin(a2 - w) * 1.1); g.closePath(); g.fill(); }
+    g.fillStyle = '#9aa1a9'; g.beginPath(); g.arc(d, cy, 0.9, 0, 7); g.fill(); g.strokeStyle = '#120c0a'; g.lineWidth = 0.25; g.beginPath(); g.arc(d, cy, rr2, 0, 7); g.stroke();
+    if (kind === 'multi') { g.strokeStyle = 'rgba(200,40,40,0)'; }
+  }
+}
+function car(g, x, y, col, s = 1, o = {}) {
+  const type = o.bmw ? 'bmw' : o.banged ? 'estate' : (o.type || 'hatch'), C = CARS[type], bcol = o.bmw ? '#0e1013' : col;
+  g.save(); g.translate(x, y); g.scale(s, s); g.lineJoin = 'round';
+  const sg = g.createRadialGradient(0, 0, 4, 0, 0, 36); sg.addColorStop(0, 'rgba(0,0,0,0.42)'); sg.addColorStop(1, 'rgba(0,0,0,0)'); g.fillStyle = sg; g.save(); g.scale(1, 0.08); g.beginPath(); g.arc(0, 0, 38, 0, 7); g.fill(); g.restore();      // (its shadow on the ground)
+  const T = g.getTransform(), px = Math.max(1, Math.min(14, Math.hypot(T.a, T.b))), key = type + bcol + (o.banged ? 'b' : '') + '|' + Math.round(px * 4);
+  let c = CARC.get(key);
+  if (!c) { c = document.createElement('canvas'); c.width = Math.ceil(76 * px); c.height = Math.ceil(30 * px); const cg = c.getContext('2d'); cg.setTransform(px, 0, 0, px, 38 * px, 27 * px); carBody(cg, type, bcol, o); if (CARC.size > 40) CARC.delete(CARC.keys().next().value); CARC.set(key, c); }
+  for (const d of [-21, 21]) carWheel(g, d, C.wheel, o.spin || 0, o.banged && d < 0);
+  g.drawImage(c, -38, -27, 76, 30);
+  for (const d of [-21, 21]) { g.save(); g.beginPath(); g.rect(d - 6, -10.2, 12, 10.2); g.clip(); carWheel(g, d, C.wheel, o.spin || 0, o.banged && d < 0); g.restore(); }
   if (o.rods) {
     g.fillStyle = '#222'; g.fillRect(-10, -23.6, 1.4, 1.6); g.fillRect(1, -23.6, 1.4, 1.6); g.fillRect(-12, -24.4, 16, 0.9);
     const bend = o.bend || 0;
@@ -1604,8 +1675,9 @@ const PLACE_ART = {
     g.strokeStyle = 'rgba(255,255,255,0.8)'; g.lineWidth = 1.5; for (const x of [210, 250, 290]) { g.beginPath(); g.moveTo(x, 200); g.lineTo(x - 14, 166); g.stroke(); }
      g.fillStyle = '#7a8088'; g.fillRect(14, 60, 2.5, 120); g.fillRect(10, 58, 12, 3);
   },
-  restaurant(g, W, H, { t, k, p }) {
-    sky(g, W, H, ['#0a0f30', '#1e1a50']); g.fillStyle = '#fff6c8'; g.beginPath(); g.arc(282, 22, 11, 0, 7); g.fill(); g.fillStyle = '#0e1238'; g.beginPath(); g.arc(287, 19, 9, 0, 7); g.fill();
+  restaurant(g, W, H, st) {
+    const { t } = st;
+    sky(g, W, H, ['#0a0f30', '#1e1a50']); if (!st.still) { g.fillStyle = '#fff6c8'; g.beginPath(); g.arc(282, 22, 11, 0, 7); g.fill(); g.fillStyle = '#0e1238'; g.beginPath(); g.arc(287, 19, 9, 0, 7); g.fill(); }      // (the loading screen has its own moon: one moon)
     stars(g, t, 26, 4, 4, 312, 34, 9);
     g.fillStyle = '#efe2c8'; g.fillRect(20, 46, 280, 120); g.fillStyle = 'rgba(0,0,0,0.06)'; for (let y = 50; y < 166; y += 10) g.fillRect(20, y, 280, 1);
     g.fillStyle = '#d8c8a8'; g.fillRect(14, 40, 292, 8);
@@ -1649,6 +1721,174 @@ const PLACE_ART = {
     g.fillStyle = '#111'; rr(g, 104, 16, 112, 26, 6); g.fill(); g.fillStyle = '#39ff14'; g.font = `900 13px ${FONT}`; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText('>_ TEST GRID', 160, 30);
   },
 };
+// ---- THE DETAIL PASS (2026-12-03, the owner: "more realistic architecture and detail ... in the comic-ink style"): brick
+// courses, roof tiles, sills and frames, fascias, shadows from one light (high on the left) and ink edges over each place's
+// picture. It never moves, so it's painted once into a cached canvas the size it's shown and laid over the picture (the
+// picker redraws the picture every frame: this costs one drawImage)
+const DETC = new Map();
+const INKL = '#120c0a';
+function dRng(seed) { return () => (seed = (seed * 16807) % 2147483647) / 2147483647; }
+function dBrick(g, x, y, w, h, o = {}) {      // brick courses (65 mm a course: ~1 unit at the picture's scale), each brick its own shade
+  const r = dRng(o.seed || 7), bh = o.bh || 1.6, bw = bh * 3;
+  g.save(); g.beginPath(); g.rect(x, y, w, h); g.clip();
+  for (let row = 0, yy = y; yy < y + h; row++, yy += bh) for (let xx = x - (row % 2) * bw / 2; xx < x + w; xx += bw) { const v = r(); g.fillStyle = v < 0.3 ? 'rgba(0,0,0,0.13)' : v > 0.82 ? 'rgba(255,220,190,0.12)' : 'rgba(0,0,0,0.03)'; g.fillRect(xx + 0.15, yy + 0.15, bw - 0.3, bh - 0.3); }
+  g.fillStyle = o.mortar || 'rgba(235,225,210,0.38)'; for (let yy = y; yy < y + h; yy += bh) g.fillRect(x, yy, w, 0.22);
+  for (let row = 0, yy = y; yy < y + h; row++, yy += bh) for (let xx = x - (row % 2) * bw / 2; xx < x + w; xx += bw) g.fillRect(xx, yy, 0.22, bh);
+  g.restore();
+}
+function dTiles(g, pts, y0, y1, o = {}) {      // a tiled roof: courses with staggered joints, darker under each lap
+  g.save(); g.beginPath(); pts.forEach(([x, y], i) => i ? g.lineTo(x, y) : g.moveTo(x, y)); g.closePath(); g.clip();
+  const th = o.th || 3, tw = o.tw || 4.2, xs = Math.min(...pts.map(p => p[0])), xe = Math.max(...pts.map(p => p[0])), r = dRng(o.seed || 3);
+  for (let row = 0, yy = y0; yy < y1; row++, yy += th) { const gr = g.createLinearGradient(0, yy, 0, yy + th); gr.addColorStop(0, 'rgba(255,255,255,0.1)'); gr.addColorStop(0.75, 'rgba(0,0,0,0)'); gr.addColorStop(1, 'rgba(0,0,0,0.32)'); g.fillStyle = gr; g.fillRect(xs, yy, xe - xs, th);
+    g.fillStyle = 'rgba(0,0,0,0.25)'; for (let xx = xs - (row % 2) * tw / 2; xx < xe; xx += tw) { g.fillRect(xx, yy + 0.4, 0.3, th - 0.4); if (r() < 0.12) { g.fillStyle = 'rgba(0,0,0,0.12)'; g.fillRect(xx + 0.3, yy, tw - 0.3, th); g.fillStyle = 'rgba(0,0,0,0.25)'; } } }
+  g.restore();
+}
+function dWin(g, x, y, w, h, o = {}) {      // a window's ink edge, its sill and the shadow it throws, a pane's reflection
+  g.save(); g.lineJoin = 'round';
+  g.fillStyle = 'rgba(255,255,255,0.22)'; g.beginPath(); g.moveTo(x + w * 0.1, y + h); g.lineTo(x + w * 0.55, y); g.lineTo(x + w * 0.72, y); g.lineTo(x + w * 0.27, y + h); g.fill();
+  g.fillStyle = 'rgba(0,0,0,0.16)'; g.fillRect(x, y, w, h * 0.14);      // (the head of the frame shades the glass)
+  if (o.sill !== false) { g.fillStyle = o.sillCol || '#f6f5f1'; g.fillRect(x - 3.5, y + h + 1.6, w + 7, 2.2); g.fillStyle = 'rgba(0,0,0,0.2)'; g.fillRect(x - 3, y + h + 3.8, w + 6, 2.2); g.strokeStyle = INKL; g.lineWidth = 0.45; g.strokeRect(x - 3.5, y + h + 1.6, w + 7, 2.2); }
+  g.strokeStyle = INKL; g.lineWidth = 0.6; g.strokeRect(x - 2, y - 2, w + 4, h + 4); g.lineWidth = 0.35; g.strokeRect(x, y, w, h);
+  g.restore();
+}
+function dLight(g, x, y, w, h, a = 0.16) {      // one light, high on the left: lit towards it, shaded away from it
+  const gr = g.createLinearGradient(x, y, x + w, y + h); gr.addColorStop(0, `rgba(255,236,200,${a * 0.6})`); gr.addColorStop(0.5, 'rgba(0,0,0,0)'); gr.addColorStop(1, `rgba(10,16,48,${a})`); g.fillStyle = gr; g.fillRect(x, y, w, h);
+}
+function dShadow(g, x, y, w, h, a = 0.3, up = false) { const gr = g.createLinearGradient(0, y, 0, y + h); gr.addColorStop(up ? 1 : 0, `rgba(0,0,0,${a})`); gr.addColorStop(up ? 0 : 1, 'rgba(0,0,0,0)'); g.fillStyle = gr; g.fillRect(x, y, w, h); }
+const PLACE_DETAIL = {
+  garden(g, W, H) {      // Lewis's: the semi's render, the tiled hipped roof, white uPVC, the neighbours' brick, the garage
+    dTiles(g, [[16, 70], [52, 36], [224, 36], [256, 70]], 36, 72, { th: 3.4, tw: 4.6, seed: 5 });
+    g.fillStyle = 'rgba(0,0,0,0.16)'; g.beginPath(); g.moveTo(224, 36); g.lineTo(256, 70); g.lineTo(200, 70); g.lineTo(206, 36); g.fill();      // (the hip turned away from the sun)
+    g.fillStyle = '#5a3e2e'; g.fillRect(50, 34.4, 176, 2.6); g.strokeStyle = INKL; g.lineWidth = 0.6; g.strokeRect(50, 34.4, 176, 2.6);
+    for (let x = 52; x < 224; x += 6) { g.fillStyle = 'rgba(0,0,0,0.2)'; g.fillRect(x, 34.6, 0.4, 2.2); }
+    g.lineWidth = 0.8; g.beginPath(); g.moveTo(16, 70); g.lineTo(52, 36); g.lineTo(224, 36); g.lineTo(256, 70); g.stroke();
+    for (const [x, y, w, h] of [[60, 22, 12, 22], [182, 18, 12, 24]]) { dBrick(g, x, y + 2, w, h - 2, { bh: 1.5, seed: x }); g.strokeStyle = INKL; g.lineWidth = 0.6; g.strokeRect(x, y, w, h); g.fillStyle = '#7a3a24'; g.fillRect(x + 2, y - 4.5, 3, 3); g.fillRect(x + 7, y - 4.5, 3, 3); g.strokeRect(x + 2, y - 4.5, 3, 3); g.strokeRect(x + 7, y - 4.5, 3, 3); }
+    // fascia board and the shadow under the eaves; a rendered wall's grain; the light
+    g.fillStyle = '#fbfbf8'; g.fillRect(18, 68, 236, 2.8); g.strokeStyle = INKL; g.lineWidth = 0.5; g.strokeRect(18, 68, 236, 2.8); dShadow(g, 22, 70.8, 230, 7, 0.22);
+    const r = dRng(19); g.fillStyle = 'rgba(0,0,0,0.05)'; for (let i = 0; i < 900; i++) g.fillRect(22 + r() * 230, 71 + r() * 88, 0.5, 0.5);
+    dLight(g, 22, 70, 230, 90, 0.14); g.fillStyle = 'rgba(0,0,0,0.1)'; g.fillRect(232, 70, 20, 90);
+    for (const [x, y, w, h] of [[36, 80, 26, 18], [92, 80, 18, 18], [150, 80, 24, 18], [206, 80, 14, 18], [36, 122, 26, 24], [92, 122, 30, 24]]) dWin(g, x, y, w, h);
+    dShadow(g, 64, 117.5, 154, 5, 0.25); g.strokeStyle = INKL; g.lineWidth = 0.55; g.strokeRect(66, 112, 150, 5.5);      // (the porch canopy and its shadow)
+    // the door: panels, a step, the frame
+    g.strokeStyle = 'rgba(0,0,0,0.22)'; g.lineWidth = 0.5; for (const [x, y, w, h] of [[178.5, 129, 5.5, 12], [186, 129, 5.5, 12], [178.5, 144, 5.5, 12], [186, 144, 5.5, 12]]) g.strokeRect(x, y, w, h);
+    g.fillStyle = '#d6d2ca'; g.fillRect(171, 158.6, 28, 2.2); g.strokeStyle = INKL; g.lineWidth = 0.5; g.strokeRect(171, 158.6, 28, 2.2); g.lineWidth = 0.6; g.strokeRect(174, 118, 22, 42);
+    // the drainpipe, the gutter
+    g.fillStyle = '#e9e7e2'; g.fillRect(131.4, 70, 3.6, 90); g.strokeStyle = INKL; g.lineWidth = 0.4; g.strokeRect(131.4, 70, 3.6, 90); for (let y = 82; y < 160; y += 14) g.strokeRect(130.8, y, 4.8, 1.4);
+    // the neighbours' brick, the garage's brick, its up-and-over door; the house's foot in shadow
+    dBrick(g, 0, 70, 22, 88, { seed: 3 }); dBrick(g, 282, 92, 40, 70, { seed: 9 }); dLight(g, 282, 92, 40, 70, 0.18);
+    g.fillStyle = '#e6e3dc'; g.fillRect(288, 118, 30, 42); g.strokeStyle = INKL; g.lineWidth = 0.55; g.strokeRect(288, 118, 30, 42); g.strokeStyle = 'rgba(0,0,0,0.16)'; for (let y = 122; y < 160; y += 3.4) { g.beginPath(); g.moveTo(288, y); g.lineTo(318, y); g.stroke(); }
+    g.strokeStyle = INKL; g.lineWidth = 0.6; g.strokeRect(282, 92, 40, 70); g.strokeRect(22, 68, 230, 92);
+    dShadow(g, 22, 154, 230, 6, 0.18, true);
+    g.strokeStyle = 'rgba(18,12,10,0.6)'; g.lineWidth = 0.5; g.strokeRect(0, 170, 140, 20); g.beginPath(); g.moveTo(0, 190); g.lineTo(W, 190); g.stroke();
+    dShadow(g, 0, 190, W, 4, 0.18);      // (the kerb's edge)
+  },
+  restaurant(g, W, H) {      // La Grande Portion: dressed stone, a cornice, gilt-framed arched windows, the awning, a proper entrance, flagstones
+    const r = dRng(11); g.save(); g.beginPath(); g.rect(20, 48, 280, 118); g.rect(38, 56, 244, 30); for (const x of [44, 104, 196, 256]) g.roundRect(x - 2, 92, 24, 46, 12); g.roundRect(142, 96, 36, 70, 18); for (const x of [124, 196]) { g.moveTo(x, 102); g.lineTo(x + 11, 152); g.lineTo(x + 8, 166); g.lineTo(x - 8, 166); g.lineTo(x - 11, 152); g.closePath(); } g.clip('evenodd');
+    for (let row = 0, y = 48; y < 166; row++, y += 6) for (let x = 20 - (row % 2) * 9; x < 300; x += 18) { const v = r(); g.fillStyle = v < 0.35 ? 'rgba(120,90,50,0.1)' : v > 0.8 ? 'rgba(255,255,255,0.12)' : 'rgba(0,0,0,0.02)'; g.fillRect(x + 0.3, y + 0.3, 17.4, 5.4); g.strokeStyle = 'rgba(110,86,54,0.35)'; g.lineWidth = 0.35; g.strokeRect(x + 0.3, y + 0.3, 17.4, 5.4); }
+    g.restore();
+    // the cornice: a moulded band with dentils, its shadow on the stone
+    g.fillStyle = '#e8dcc0'; g.fillRect(12, 38, 296, 4); g.fillStyle = '#cbb890'; g.fillRect(14, 42, 292, 6); g.fillStyle = 'rgba(0,0,0,0.25)'; for (let x = 16; x < 304; x += 5) g.fillRect(x, 44, 2.6, 4); g.strokeStyle = INKL; g.lineWidth = 0.6; g.strokeRect(12, 38, 296, 4); g.strokeRect(14, 42, 292, 6); dShadow(g, 20, 48, 280, 7, 0.28);
+    // pilasters between the bays, plinth along the foot
+    for (const x of [30, 84, 136, 184, 236, 290]) { g.fillStyle = 'rgba(255,248,230,0.55)'; g.fillRect(x - 3, 88, 6, 72); g.fillStyle = 'rgba(0,0,0,0.12)'; g.fillRect(x + 1.5, 88, 1.5, 72); g.strokeStyle = 'rgba(18,12,10,0.5)'; g.lineWidth = 0.4; g.strokeRect(x - 3, 88, 6, 72); g.fillStyle = '#d8c8a2'; g.fillRect(x - 4.5, 86, 9, 3); g.strokeRect(x - 4.5, 86, 9, 3); }
+    g.fillStyle = '#b8a47e'; g.fillRect(20, 160, 280, 6); g.strokeStyle = INKL; g.lineWidth = 0.5; g.strokeRect(20, 160, 280, 6);
+    // the awning's folds and its shadow; the windows' gilt frames, glazing bars and sills
+    dShadow(g, 40, 84, 240, 8, 0.3); g.strokeStyle = 'rgba(0,0,0,0.25)'; g.lineWidth = 0.4; for (let x = 50; x < 280; x += 20) { g.beginPath(); g.moveTo(x, 58); g.lineTo(x, 74); g.stroke(); }
+    g.strokeStyle = INKL; g.lineWidth = 0.6; g.strokeRect(40, 58, 240, 16); for (let i = 0; i < 12; i++) { g.beginPath(); g.arc(50 + i * 20, 74, 10, 0, Math.PI); g.stroke(); }
+    for (const x of [44, 104, 196, 256]) { g.save(); g.beginPath(); g.roundRect(x, 94, 20, 42, 10); g.clip(); g.strokeStyle = 'rgba(90,50,10,0.55)'; g.lineWidth = 0.7; g.beginPath(); g.moveTo(x + 10, 94); g.lineTo(x + 10, 136); g.moveTo(x, 112); g.lineTo(x + 20, 112); g.stroke(); g.fillStyle = 'rgba(255,255,255,0.2)'; g.beginPath(); g.moveTo(x + 2, 136); g.lineTo(x + 12, 94); g.lineTo(x + 16, 94); g.lineTo(x + 6, 136); g.fill(); g.restore();
+      g.strokeStyle = INKL; g.lineWidth = 0.6; g.beginPath(); g.roundRect(x - 2, 92, 24, 46, 12); g.stroke(); g.fillStyle = '#d8c8a2'; g.fillRect(x - 4, 138, 28, 2.6); g.strokeRect(x - 4, 138, 28, 2.6); dShadow(g, x - 3, 140.6, 26, 3, 0.25);
+      g.fillStyle = '#d4af37'; g.beginPath(); g.moveTo(x + 6, 92); g.lineTo(x + 10, 87.5); g.lineTo(x + 14, 92); g.fill(); g.stroke(); }      // (a keystone)
+    // the entrance: a stone surround with a pediment, a brass kick plate, two steps
+    g.fillStyle = '#e4d6b6'; g.beginPath(); g.moveTo(136, 96); g.lineTo(160, 82); g.lineTo(184, 96); g.closePath(); g.fill(); g.strokeStyle = INKL; g.lineWidth = 0.6; g.stroke(); dShadow(g, 140, 96, 40, 3, 0.25);
+    g.strokeStyle = INKL; g.lineWidth = 0.8; g.beginPath(); g.roundRect(142, 96, 36, 70, 18); g.stroke(); g.lineWidth = 0.4; g.beginPath(); g.roundRect(146, 100, 28, 30, 14); g.stroke();
+    g.fillStyle = '#c9a24a'; g.fillRect(146, 156, 28, 4); g.strokeRect(146, 156, 28, 4);
+    g.fillStyle = '#cdbf9e'; g.fillRect(136, 164, 48, 2.5); g.fillRect(132, 166, 56, 2.5); g.strokeRect(136, 164, 48, 2.5); g.strokeRect(132, 166, 56, 2.5);
+    // the menu in its brass case by the door
+    g.fillStyle = '#1a0508'; g.fillRect(208, 118, 13, 17); g.fillStyle = '#f4ead0'; g.fillRect(209.6, 119.6, 9.8, 13.8); g.strokeStyle = '#c9a24a'; g.lineWidth = 0.8; g.strokeRect(208, 118, 13, 17); g.fillStyle = 'rgba(60,40,20,0.6)'; for (let y = 122; y < 132; y += 2) g.fillRect(211, y, 7, 0.5);
+    // flagstones, the kerb, light spilling from the windows onto the pavement
+    g.strokeStyle = 'rgba(255,255,255,0.08)'; g.lineWidth = 0.5; for (let y = 172; y < 200; y += 9) { g.beginPath(); g.moveTo(0, y); g.lineTo(W, y); g.stroke(); } for (let x = -40; x < W + 40; x += 22) { g.beginPath(); g.moveTo(x, 166); g.lineTo(x + (x - 160) * 0.3, 200); g.stroke(); }
+    for (const x of [54, 114, 206, 266]) { const gl = g.createRadialGradient(x, 170, 1, x, 170, 26); gl.addColorStop(0, 'rgba(255,190,110,0.3)'); gl.addColorStop(1, 'rgba(255,190,110,0)'); g.fillStyle = gl; g.fillRect(x - 26, 166, 52, 34); }
+    dShadow(g, 0, 166, W, 5, 0.35); g.strokeStyle = INKL; g.lineWidth = 0.6; g.strokeRect(20, 46, 280, 120);
+  },
+  pub(g, W, H) {      // the Oysterfleet: clay-tiled roofs with ridges and gutters, black weatherboard, red brick in proper courses, white uPVC, a paved apron
+    const ink = (w = 0.6) => { g.strokeStyle = INKL; g.lineWidth = w; }, poly = (pts) => { g.beginPath(); pts.forEach(([x, y], i) => i ? g.lineTo(x, y) : g.moveTo(x, y)); g.closePath(); };
+    // the roofs: tile courses, the shaded slope, ridge tiles, the ink edge
+    const roofs = [[[186, 76], [196, 62], [W, 62], [W, 76]], [[108, 52], [150, 14], [192, 52]], [[8, 62], [40, 30], [108, 30], [128, 62]]];
+    roofs.forEach((r, i) => { dTiles(g, r, Math.min(...r.map(p => p[1])), Math.max(...r.map(p => p[1])), { th: 3, tw: 4.2, seed: 4 + i }); poly(r); ink(0.7); g.stroke(); });
+    g.fillStyle = 'rgba(0,0,0,0.15)'; poly([[150, 14], [192, 52], [150, 52]]); g.fill(); poly([[108, 30], [128, 62], [104, 62], [100, 30]]); g.fill();      // (the slopes turned from the sun)
+    g.fillStyle = '#8a3a20'; g.fillRect(40, 28.6, 68, 2.4); g.fillRect(196, 60.6, W - 196, 2.4); ink(0.5); g.strokeRect(40, 28.6, 68, 2.4); g.strokeRect(196, 60.6, W - 196, 2.4);
+    for (let x = 42; x < 108; x += 5) { g.fillStyle = 'rgba(0,0,0,0.25)'; g.fillRect(x, 28.8, 0.4, 2); }
+    // gutters along the eaves and a downpipe at each corner
+    for (const [x, y, w] of [[8, 62, 120], [186, 76, W - 186], [108, 51, 12]]) { g.fillStyle = '#2a2a2e'; g.fillRect(x, y - 0.4, w, 2.2); ink(0.4); g.strokeRect(x, y - 0.4, w, 2.2); dShadow(g, x + 4, y + 1.8, w - 4, 5, 0.25); }
+    for (const [x, y0, y1] of [[13, 63, 108], [186, 52, 144], [316, 78, 110]]) { g.fillStyle = '#26262a'; g.fillRect(x, y0, 2.4, y1 - y0); ink(0.35); g.strokeRect(x, y0, 2.4, y1 - y0); for (let y = y0 + 10; y < y1; y += 16) g.strokeRect(x - 0.5, y, 3.4, 1.2); }
+    // the weatherboard: each board's lap catches the light
+    g.save(); g.beginPath(); g.rect(12, 63, 116, 43); g.rect(118, 46, 70, 60); g.rect(188, 76, W - 188, 32); g.clip();
+    for (let y = 46; y < 108; y += 4) { g.fillStyle = 'rgba(255,255,255,0.06)'; g.fillRect(0, y, W, 0.6); g.fillStyle = 'rgba(0,0,0,0.25)'; g.fillRect(0, y + 3.2, W, 0.8); }
+    const r = dRng(23); g.fillStyle = 'rgba(255,255,255,0.03)'; for (let i = 0; i < 500; i++) g.fillRect(r() * W, 46 + r() * 62, 3 + r() * 6, 0.4);
+    g.restore(); ink(0.6); g.strokeRect(12, 63, 116, 43); g.strokeRect(118, 46, 70, 60); g.strokeRect(188, 76, W - 188, 32);
+    // the brick: real courses, with the doors, windows, plaque, barrels, sign and posts left clear
+    g.save(); g.beginPath(); g.rect(12, 109, 176, 35); g.rect(188, 111, W - 188, 33);
+    for (const [x, y, w, h] of [[20, 114, 18, 28], [158, 114, 18, 28], [43, 117, 10, 10], [80, 120, 15, 16], [126, 120, 15, 16], [96, 118, 28, 26], [82, 132, 16, 14], [124, 132, 16, 14], [251, 91, 64, 44], [256, 130, 8, 20], [302, 130, 8, 20], [220, 90, 7, 66]]) g.rect(x, y, w, h);
+    g.moveTo(70, 120); g.lineTo(110, 92); g.lineTo(150, 120); g.closePath(); g.clip('evenodd');
+    dBrick(g, 12, 109, W - 12, 35, { bh: 1.7, seed: 31 }); dLight(g, 12, 109, W - 12, 35, 0.12); g.restore();
+    // stone bands and the porch's ink; the porch tiles; its shadow on the brick
+    ink(0.5); g.strokeRect(10, 106, 180, 3); g.strokeRect(186, 108, W - 186, 3); dShadow(g, 12, 109, 176, 4, 0.2); dShadow(g, 188, 111, W - 188, 4, 0.2);
+    g.save(); poly([[70, 120], [110, 92], [150, 120]]); poly([[84, 120], [110, 100], [136, 120]]); g.clip('evenodd'); dTiles(g, [[70, 120], [110, 92], [150, 120]], 92, 120, { th: 2.6, tw: 3.6, seed: 9 }); g.restore();
+    poly([[70, 120], [110, 92], [150, 120]]); ink(0.7); g.stroke(); dShadow(g, 74, 120, 72, 4, 0.3);
+    ink(0.6); g.strokeRect(98, 120, 24, 24); g.strokeStyle = 'rgba(0,0,0,0.3)'; g.lineWidth = 0.4; for (const x of [100, 111]) { g.strokeRect(x + 1.5, 125, 6, 7); g.strokeRect(x + 1.5, 135, 6, 7); }
+    g.fillStyle = '#d4af37'; g.fillRect(107.6, 132, 1.2, 4); g.fillRect(111.2, 132, 1.2, 4);
+    for (const x of [22, 160]) { ink(0.6); g.strokeRect(x, 116, 14, 24); dWin(g, x + 2, 118, 10, 9, { sill: false }); g.fillStyle = '#b8b2a6'; g.fillRect(x - 2, 140, 18, 2.4); ink(0.4); g.strokeRect(x - 2, 140, 18, 2.4); }
+    // every window: frame, sill, the shadow under it, a reflection
+    for (const [x, y, w, h] of [[140, 34, 20, 12], [166, 62, 18, 14], [45, 41, 14, 10], [71, 41, 14, 10], [20, 72, 14, 18]]) dWin(g, x, y, w, h);
+    for (let x = 196; x < W; x += 24) dWin(g, x, 81, 18, 14, { sill: false });
+    // the dormers' cheeks and their roofs' ink
+    for (const x of [44, 70]) { ink(0.5); g.strokeRect(x - 2, 36, 20, 18); poly([[x - 4, 38], [x + 8, 30], [x + 20, 38]]); g.stroke(); dShadow(g, x - 2, 38, 20, 3, 0.25); }
+    // the barge boards' shadow under the big gable
+    g.strokeStyle = 'rgba(0,0,0,0.3)'; g.lineWidth = 1.2; g.beginPath(); g.moveTo(114, 52); g.lineTo(150, 19); g.lineTo(186, 52); g.stroke();
+    // a paved apron: slabs, a dropped kerb, the tarmac's grain, an oil stain or two
+    g.strokeStyle = 'rgba(0,0,0,0.18)'; g.lineWidth = 0.4; g.beginPath(); for (let x = 0; x < W; x += 9) { g.moveTo(x, 144); g.lineTo(x, 152); } g.moveTo(0, 148); g.lineTo(W, 148); g.stroke();
+    g.fillStyle = '#c8c6c0'; g.fillRect(0, 151, W, 2); ink(0.5); g.beginPath(); g.moveTo(0, 151); g.lineTo(W, 151); g.moveTo(0, 153); g.lineTo(W, 153); g.stroke(); dShadow(g, 0, 153, W, 4, 0.25);
+    const q = dRng(41); for (let i = 0; i < 1400; i++) { g.fillStyle = q() < 0.5 ? 'rgba(0,0,0,0.12)' : 'rgba(255,255,255,0.07)'; g.fillRect(q() * W, 154 + q() * 46, 0.6, 0.6); }
+    for (const [x, y, rx] of [[190, 176, 9], [96, 188, 7]]) { g.fillStyle = 'rgba(20,20,26,0.22)'; g.beginPath(); g.ellipse(x, y, rx, rx * 0.35, 0, 0, 7); g.fill(); }
+    dShadow(g, 12, 138, 176, 6, 0.16, true); dLight(g, 0, 10, W, 98, 0.1);
+  },
+  shop(g, W, H) {      // Lidl: a steel-clad box with a coping and a brick plinth, the glazed front with its canopy, a roller shutter, the car park's tarmac
+    const ink = (w = 0.6) => { g.strokeStyle = INKL; g.lineWidth = w; };
+    // the cladding: alternate panels a shade apart, a profile line in each, the coping along the roof
+    g.save(); g.beginPath(); g.moveTo(30, 76); g.lineTo(196, 66); g.lineTo(306, 74); g.lineTo(306, 150); g.lineTo(30, 150); g.closePath(); g.rect(155, 93, 152, 58); g.clip('evenodd');
+    for (let x = 30, i = 0; x < 306; x += 26, i++) { g.fillStyle = i % 2 ? 'rgba(0,0,0,0.035)' : 'rgba(255,255,255,0.05)'; g.fillRect(x, 60, 26, 92); g.fillStyle = 'rgba(0,0,0,0.06)'; for (let k = 4; k < 26; k += 6.5) g.fillRect(x + k, 60, 0.5, 92); }
+    dLight(g, 30, 64, 276, 88, 0.16); g.restore();
+    g.fillStyle = '#b4b9c0'; g.beginPath(); g.moveTo(28, 74); g.lineTo(196, 64); g.lineTo(308, 72); g.lineTo(308, 75); g.lineTo(196, 67); g.lineTo(28, 77); g.fill(); ink(0.6); g.stroke(); dShadow(g, 30, 77, 276, 5, 0.14);
+    // a brick plinth along the foot of the cladding (left of the glass) and a roller shutter with its slats, a fire exit beside it
+    dBrick(g, 30, 138, 125, 12, { bh: 1.5, seed: 12 }); g.fillStyle = 'rgba(150,70,50,0.35)'; g.fillRect(30, 138, 125, 12); dBrick(g, 30, 138, 125, 12, { bh: 1.5, seed: 12 }); ink(0.5); g.strokeRect(30, 138, 125, 12);
+    g.fillStyle = '#a9aeb5'; g.fillRect(42, 108, 40, 42); g.fillStyle = 'rgba(0,0,0,0.16)'; for (let y = 110; y < 150; y += 2.4) g.fillRect(42, y, 40, 0.6); g.fillStyle = '#8a9098'; g.fillRect(40, 104, 44, 5); ink(0.6); g.strokeRect(42, 108, 40, 42); g.strokeRect(40, 104, 44, 5);
+    g.fillStyle = '#f2d23a'; for (let i = 0; i < 5; i++) g.fillRect(42 + i * 8, 147, 4, 3);      // (the hazard stripe on its foot)
+    g.fillStyle = '#8f969e'; g.fillRect(88, 126, 9, 24); ink(0.5); g.strokeRect(88, 126, 9, 24); g.fillStyle = '#2e9a4a'; g.fillRect(87.5, 120, 10, 4); g.fillStyle = '#fff'; g.fillRect(89, 121, 3, 2); g.fillStyle = '#444'; g.fillRect(95, 137, 1.2, 3);
+    // the canopy's underside, its fascia's ink, the shadow it throws on the glass
+    ink(0.6); g.strokeRect(150, 82, 162, 10); g.fillStyle = 'rgba(0,0,0,0.12)'; g.fillRect(150, 88, 162, 4); dShadow(g, 156, 94, 150, 9, 0.35);
+    for (const x of [158, 304]) { g.fillStyle = '#9aa0a8'; g.fillRect(x - 1.2, 92, 2.4, 58); ink(0.4); g.strokeRect(x - 1.2, 92, 2.4, 58); }
+    // the glass: the sky in it at the top, diagonal reflections, ink mullions, the doors' frames
+    const sk = g.createLinearGradient(0, 94, 0, 122); sk.addColorStop(0, 'rgba(160,200,240,0.28)'); sk.addColorStop(1, 'rgba(160,200,240,0)'); g.fillStyle = sk; g.fillRect(156, 94, 150, 28);
+    g.save(); g.beginPath(); g.rect(156, 94, 150, 56); g.clip(); g.fillStyle = 'rgba(255,255,255,0.1)'; for (let x = 150; x < 320; x += 34) { g.beginPath(); g.moveTo(x, 150); g.lineTo(x + 26, 94); g.lineTo(x + 36, 94); g.lineTo(x + 10, 150); g.fill(); } g.restore();
+    g.strokeStyle = 'rgba(18,12,10,0.55)'; g.lineWidth = 0.4; for (let x = 156; x <= 306; x += 15) { g.beginPath(); g.moveTo(x, 94); g.lineTo(x, 150); g.stroke(); } g.beginPath(); g.moveTo(156, 110); g.lineTo(306, 110); g.stroke();
+    ink(0.7); g.strokeRect(156, 94, 150, 56);
+    // the box's ink, the plinth's shadow on the pavement, the pavement's slabs and kerb
+    ink(0.7); g.beginPath(); g.moveTo(30, 76); g.lineTo(196, 66); g.lineTo(306, 74); g.lineTo(306, 150); g.lineTo(30, 150); g.closePath(); g.stroke(); g.fillStyle = 'rgba(0,0,0,0.12)'; g.fillRect(288, 74, 18, 76);
+    g.fillStyle = '#9ea2a8'; g.fillRect(0, 150, W, 6); g.strokeStyle = 'rgba(0,0,0,0.2)'; g.lineWidth = 0.4; g.beginPath(); for (let x = 0; x < W; x += 10) { g.moveTo(x, 150); g.lineTo(x, 156); } g.stroke();
+    ink(0.5); g.beginPath(); g.moveTo(0, 156); g.lineTo(W, 156); g.stroke(); dShadow(g, 0, 156, W, 4, 0.25); dShadow(g, 30, 150, 276, 3, 0.25);
+    // the tarmac's grain, a drain, a few oil stains
+    const q = dRng(57); for (let i = 0; i < 1500; i++) { g.fillStyle = q() < 0.5 ? 'rgba(0,0,0,0.12)' : 'rgba(255,255,255,0.07)'; g.fillRect(q() * W, 156 + q() * 44, 0.6, 0.6); }
+    g.fillStyle = '#2e3036'; g.fillRect(118, 182, 12, 5); g.fillStyle = 'rgba(255,255,255,0.18)'; for (let x = 119; x < 130; x += 2) g.fillRect(x, 182.5, 0.6, 4); ink(0.4); g.strokeRect(118, 182, 12, 5);
+    for (const [x, y, rx] of [[236, 184, 10], [150, 194, 7], [40, 176, 6]]) { g.fillStyle = 'rgba(20,20,26,0.22)'; g.beginPath(); g.ellipse(x, y, rx, rx * 0.35, 0, 0, 7); g.fill(); }
+    dLight(g, 0, 40, W, 110, 0.08);
+  },
+};
+function placeDetail(g, id, W, H) {
+  const fn = PLACE_DETAIL[id]; if (!fn) return;
+  const T = g.getTransform(), px = Math.max(1, Math.hypot(T.a, T.b)), cw = Math.min(2400, Math.ceil(W * px)), ch = Math.min(2400, Math.ceil(H * px)), key = id + '|' + cw + 'x' + ch;
+  let c = DETC.get(key);
+  if (!c) { c = document.createElement('canvas'); c.width = cw; c.height = ch; const cg = c.getContext('2d'); cg.setTransform(cw / W, 0, 0, ch / H, 0, 0); fn(cg, W, H); if (DETC.size > 16) DETC.delete(DETC.keys().next().value); DETC.set(key, c); }
+  g.drawImage(c, 0, 0, W, H);
+}
 // ---- more going on in each picture, drawn over its scene (the moving cars sit inside the scenes, behind what's parked)
 const PLACE_LIFE = {
   pub(g, W, H, { t }) {
@@ -1656,12 +1896,14 @@ const PLACE_LIFE = {
     g.fillStyle = '#3a3e46'; g.fillRect(292, 52, 9, 12); g.fillRect(290, 50, 13, 3); steam(g, 296.5, 48, t, 4, 1.1, 0.55);      // (the kitchen's on)
     for (const x of [74, 146]) { const f = flick(t, x); g.fillStyle = '#222'; g.fillRect(x - 2, 104, 4, 7); g.fillStyle = `rgba(255,210,120,${0.9 * f})`; g.fillRect(x - 1.5, 105, 3, 5);
       const gl = g.createRadialGradient(x, 108, 1, x, 108, 12); gl.addColorStop(0, `rgba(255,210,120,${0.35 * f})`); gl.addColorStop(1, 'rgba(255,210,120,0)'); g.fillStyle = gl; g.fillRect(x - 12, 96, 24, 24); }
-    // two of the lads outside, pints up; Ronnie waddling along to the door with a burger
-    const ch = Math.max(0, Math.sin(t * 1.6)); const a = fig(g, 161, 153, 21, { shirt: '#2e7d32', hair: '#c8a050', ra: 1.6 + ch * 1.1, la: 0.3, dir: 1 }); pint(g, a.r[0], a.r[1] + 1, 5);
-    const b = fig(g, 174, 153, 21, { shirt: '#ff9800', hair: '#1a1a1a', skin: SK[1], ra: 1.6 + ch * 1.1, la: 0.3, dir: -1, mouth: ch > 0.6 ? 'open' : 'smile' }); pint(g, b.r[0], b.r[1] + 1, 5, '#3a1a0a');
+    // Ronnie waddling along to the door with a burger (at the door: door-sized), the traffic and a parked car on the car
+    // park, and two of the lads right in front of us, pints up (near the camera: as big as the game pictures' squad)
     const u = (t * 0.07) % 1, rx = 250 - u * 150, rh = fig(g, rx, 153, 22, { ...RONNIE, walk: t * 9, la: 0.3, ra: 2.5, dir: -1, mouth: Math.sin(t * 6) > 0 ? 'open' : 'smile' });
     burger(g, rh.r[0] - 1, rh.r[1], 5); steam(g, rh.r[0], rh.r[1] - 3, t, 2, 0.3, 0.5);
-    drive(g, t, 182, '#c62828', 26, -1, 0.86, 0); drive(g, t, 182, '#f2f2f2', 26, -1, 0.86, 300); car(g, 46, 198, '#1c1f26', 1.12);      // (cars going by, one parked: 4.5 m long)
+    drive(g, t, 166, '#c62828', 26, -1, 0.95, 0); drive(g, t, 166, '#f2f2f2', 26, -1, 0.95, 300); car(g, 44, 176, '#1c1f26', 1.25);      // (4.5 m at their depth)
+    const ch = Math.max(0, Math.sin(t * 1.6)), hn = 1.8 * upm('pub', 196), ks = hn / 21;
+    const a = fig(g, 200, 196, hn, { shirt: '#2e7d32', hair: '#c8a050', ra: 1.6 + ch * 1.1, la: 0.3, dir: 1 }); pint(g, a.r[0], a.r[1] + ks, 5 * ks);
+    const b = fig(g, 234, 197, hn, { shirt: '#ff9800', hair: '#1a1a1a', skin: SK[1], ra: 1.6 + ch * 1.1, la: 0.3, dir: -1, mouth: ch > 0.6 ? 'open' : 'smile' }); pint(g, b.r[0], b.r[1] + ks, 5 * ks, '#3a1a0a');
   },
   garden(g, W, H, { t, k, p }) {
     birds(g, 44, t * 0.9, 4);
@@ -1673,18 +1915,19 @@ const PLACE_LIFE = {
     g.save(); g.translate(262, 186); g.scale(-1, 1); car(g, 0, 0, '#1d3f7a', 1.2, { bmw: 1 }); g.restore();
     const pol = t * 5, lh = front(g, SQ.LOOK.lewis, 210, 191, 34, { la: 0.22 + Math.sin(t * 1.3) * 0.05, ra: 1.15 + Math.sin(pol) * 0.22, re: -0.5 + Math.cos(pol) * 0.25, look: 1, bob: Math.abs(Math.sin(pol)) * -0.5, mouth: Math.sin(t * 0.9) > 0.6 ? 'open' : 'smile' });
     g.fillStyle = '#ffd84a'; rr(g, lh.r[0] - 2, lh.r[1] - 2, 5, 3.5, 1); g.fill();
-    // Ian, back from fishing, showing Lewis the one that got away ("it was THIS big"), hands going wider
-    const wide = 0.5 + 0.5 * Math.sin(t * 1.4), talk = Math.sin(t * 7) > 0 && Math.sin(t * 0.7) > -0.3;
-    front(g, SQ.LOOK.ian, 150, 195, 31, { la: 1.05 + wide * 0.35, ra: 1.05 + wide * 0.35, le: -0.55 + wide * 0.4, re: -0.55 + wide * 0.4, look: 1, mouth: talk ? 'open' : 'smile', bob: Math.sin(t * 1.4) * 0.4 });
-    // his tackle box by his feet, and his old banger at the kerb: the rods on the roof (nodding in the breeze), the net out the back window
-    g.fillStyle = '#2e6b3a'; rr(g, 117, 193, 13, 6.5, 1); g.fill(); g.fillStyle = '#245a2e'; g.fillRect(117, 193, 13, 2); g.strokeStyle = '#1a1a1a'; g.lineWidth = 0.8; g.beginPath(); g.moveTo(121, 193); g.lineTo(121.5, 191); g.lineTo(125.5, 191); g.lineTo(126, 193); g.stroke();
-    g.fillStyle = '#e0c040'; g.fillRect(122.5, 195, 2, 1.4);
-    car(g, 64, 199, '#7a3a34', 1.32, { banged: 1, rods: 1, bend: Math.sin(t * 2.3) * 0.8 + Math.sin(t * 5.1) * 0.3 });
-    // the dogs: the poodle after the little black one, up and down the pavement
+    // his old banger on the drive by the house: the rods on the roof (nodding in the breeze), the net out the back window
+    car(g, 92, 186, '#7a3a34', 1.2, { banged: 1, rods: 1, bend: Math.sin(t * 2.3) * 0.8 + Math.sin(t * 5.1) * 0.3 });
+    // Ian, back from fishing, right in front of us, showing us the one that got away ("it was THIS big"), hands going
+    // wider; his tackle box by his feet (near the camera: as big as the game pictures' squad; Lewis at his car is car-sized)
+    const wide = 0.5 + 0.5 * Math.sin(t * 1.4), talk = Math.sin(t * 7) > 0 && Math.sin(t * 0.7) > -0.3, ih = 1.75 * upm('garden', 197), ks = ih / 31;
+    g.save(); g.translate(96, 197); g.scale(ks, ks); g.fillStyle = '#2e6b3a'; rr(g, -6.5, -4, 13, 6.5, 1); g.fill(); g.fillStyle = '#245a2e'; g.fillRect(-6.5, -4, 13, 2); g.strokeStyle = '#1a1a1a'; g.lineWidth = 0.8; g.beginPath(); g.moveTo(-2.5, -4); g.lineTo(-2, -6); g.lineTo(2, -6); g.lineTo(2.5, -4); g.stroke();
+    g.fillStyle = '#e0c040'; g.fillRect(-1, -2, 2, 1.4); g.restore();
+    front(g, SQ.LOOK.ian, 62, 198, ih, { la: 1.05 + wide * 0.35, ra: 1.05 + wide * 0.35, le: -0.55 + wide * 0.4, re: -0.55 + wide * 0.4, look: 1, mouth: talk ? 'open' : 'smile', bob: Math.sin(t * 1.4) * 0.4 * ks });
+    // the dogs: the poodle after the little black one, up and down the pavement in front of us
     const run = (sp, off) => { const u = ((t * sp + off) % 2 + 2) % 2, tri = u < 1 ? u : 2 - u; return { x: 132 + tri * 176, dir: u < 1 ? 1 : -1 }; };
     const d1 = run(0.11, 0), d2 = run(0.11, 0.07);
-    dog(g, d2.x, 199.5, 6.5, t * 16, d2.dir, 'black');
-    dog(g, d1.x, 199.5, 10.5, t * 13, d1.dir, 'poodle');
+    dog(g, d2.x, 199.5, 6.5 * 2, t * 16, d2.dir, 'black');
+    dog(g, d1.x, 199.5, 10.5 * 2, t * 13, d1.dir, 'poodle');
   },
   shop(g, W, H, { t, k, p }) {
     birds(g, 24, t, 3);
@@ -1696,14 +1939,17 @@ const PLACE_LIFE = {
     // Aidan bringing the trolleys back in a long line
     { const { side, front, pace } = SQ;
       const ol = front(g, lidlLook('oliver'), 260, 160, 30, { lidl: 1, la: 0.2 + Math.sin(t * 1.1) * 0.05, ra: 2.35 + Math.sin(t * 6) * 0.35, re: -0.25, look: -1, bob: Math.sin(t * 2) * 0.3, mouth: Math.sin(t * 3) > 0 ? 'open' : 'smile' }); void ol;
-      const pc = pace(t, 92, 150, 9, 30), ax = pc.x;
+      const pc = pace(t, 158, 205, 9, 30), ax = pc.x;
       for (let i = 0; i < 3; i++) trolley(g, ax + pc.dir * (12 + i * 5), 163, 11, pc.dir);
       side(g, lidlLook('aidan'), ax, 163, 30, { lidl: 1, dir: pc.dir, w: pc.w, arms: 'push' }); }
     drive(g, t, 177, '#1e4ea8', 22, 1, 1.1, 120);      // (a car going round the car park: 4.5 m)
-    // a trolley rolling off (further when you tap)
-    const tx = 214 + (k > 0.05 ? p * 60 : wob(t, 1, 3)); fig(g, tx - 14, 192, 36, { ...RONNIE, la: 1.35, ra: 1.25, dir: 1, step: wob(t, 5, 0.5), mouth: Math.sin(t * 5) > 0 ? 'open' : 'smile' }); g.strokeStyle = '#8a929c'; g.lineWidth = 1.6; g.beginPath(); g.moveTo(tx, 172); g.lineTo(tx + 22, 172); g.lineTo(tx + 18, 184); g.lineTo(tx + 4, 184); g.closePath(); g.stroke(); g.beginPath(); g.moveTo(tx, 172); g.lineTo(tx - 6, 166); g.stroke();
+    car(g, 40, 178, '#b8bcc4', 1.3); car(g, 286, 178, '#f2f2f2', 1.3);      // (parked on the car park, 4.5 m at their depth)
+    // one of the lads right in front of us with a trolley (near the camera: as big as the game pictures' squad), rolling off
+    // further when you tap
+    const ks = 1.8 * upm('shop', 194) / 36; g.save(); g.translate(104, 194); g.scale(ks, ks); g.translate(-214, -192);
+    const tx = 214 + (k > 0.05 ? p * 30 : wob(t, 1, 3)); SQ.side(g, SQ.LOOK.ronnie, tx - 14, 192, 36, { dir: 1, w: (tx - 214) * Math.PI / (36 * 0.32), arms: 'push', mouth: Math.sin(t * 5) > 0 ? 'open' : 'smile' }); /* (pushing; his feet go only as far as the trolley does) */ g.strokeStyle = '#8a929c'; g.lineWidth = 1.6; g.beginPath(); g.moveTo(tx, 172); g.lineTo(tx + 22, 172); g.lineTo(tx + 18, 184); g.lineTo(tx + 4, 184); g.closePath(); g.stroke(); g.beginPath(); g.moveTo(tx, 172); g.lineTo(tx - 6, 166); g.stroke();
     g.fillStyle = '#222'; for (const d of [6, 18]) { g.beginPath(); g.arc(tx + d, 188, 2.2, 0, 7); g.fill(); } g.fillStyle = '#39ff14'; rr(g, tx + 4, 164, 6, 9, 1); g.fill(); g.fillStyle = '#d9a35a'; g.beginPath(); g.ellipse(tx + 15, 169, 6, 3, 0, 0, 7); g.fill();
-    car(g, 30, 199, '#b8bcc4', 1.26); car(g, 292, 197, '#f2f2f2', 1.22);
+    g.restore();
   },
   restaurant(g, W, H, { t }) {
     lamp(g, 8, 166, 140, t); lamp(g, 298, 166, 140, t);
@@ -1718,13 +1964,13 @@ const PLACE_LIFE = {
         g.fillStyle = '#3a0a10'; g.fillRect(146, 100, 28 * (1 - q * 0.82), 66); g.fillStyle = '#d4af37'; g.fillRect(146 + 28 * (1 - q * 0.82) - 2.5, 132, 1.6, 2); }
       for (const [L, off, h] of [[SQ.LOOK.ronnie, 0, 52], [SQ.LOOK.chloe, -0.055, 49]]) {
         const v = u + off; if (v < 0 || v > 0.78) continue;
-        if (v < 0.56) { const x = -20 + (v / 0.56) * 180, w = (t * (180 / (0.56 * P))) / (h * 0.32) * Math.PI; side(g, L, x, 180, h, { dir: 1, w }); }
-        else { const q = (v - 0.56) / 0.22; g.save(); g.beginPath(); g.rect(142, 0, 36, 180); g.clip(); g.globalAlpha = Math.max(0, 1 - Math.max(0, q - 0.55) / 0.45);
-          front(g, L, 160, 180 - q * 14, h * (1 - q * 0.12), { back: true, bob: Math.abs(Math.sin(q * 12)) * -1, la: 0.2, ra: 0.2 }); g.restore(); } } }
+        if (v < 0.56) { const x = -20 + (v / 0.56) * 180, w = (t * (180 / (0.56 * P))) / (h * 0.32) * Math.PI; side(g, L, x, 193, h * 1.2, { dir: 1, w }); }      // (along the pavement near us, the picture's focus; then up the carpet to the door, smaller as they go)
+        else { const q = (v - 0.56) / 0.22; g.save(); g.beginPath(); g.rect(142, 0, 36, 200); g.clip(); g.globalAlpha = Math.max(0, 1 - Math.max(0, q - 0.55) / 0.45);
+          side(g, L, 160, 193 - q * 27, h * (1.2 - q * 0.32), { away: true, w: (t * (180 / (0.56 * P))) / (h * 0.32) * Math.PI * 0.55 }); g.restore(); } } }      // (walking away from us, in: the back of their heads)
   },
   bedroom(g, W, H, { t }) {
     // Ronnie sat up in bed, gaming (raging a bit)
-    { const rage = Math.sin(t * 1.3) > 0.6, bo = rage ? Math.abs(Math.sin(t * 14)) * 3 : Math.abs(Math.sin(t * 2.4)) * 0.8, rh = fig(g, 118, 158 - bo, 76, { ...RONNIE, la: -0.9 + Math.sin(t * 9) * 0.04, ra: -0.9 - Math.sin(t * 9) * 0.04, dir: 1, mouth: rage ? 'open' : 'flat', brows: rage ? 1 : 0 });
+    { const rage = Math.sin(t * 1.3) > 0.6, bo = rage ? Math.abs(Math.sin(t * 14)) * 3 : Math.abs(Math.sin(t * 2.4)) * 0.8, rh = fig(g, 118, 158 - bo, 76, { ...RONNIE, la: 0.32, ra: 0.32, le: -1.75 + Math.sin(t * 9) * 0.08, re: -1.75 - Math.sin(t * 9) * 0.08, dir: 1, mouth: rage ? 'open' : 'flat', brows: rage ? 1 : 0 });
       g.fillStyle = '#1a1a1a'; rr(g, (rh.l[0] + rh.r[0]) / 2 - 9, rh.l[1] - 4, 18, 8, 3); g.fill(); g.fillStyle = '#e53935'; g.fillRect((rh.l[0] + rh.r[0]) / 2 + 3, rh.l[1] - 2, 2, 2);
       if (rage) shout(g, 'LAG!', 84, 96, 12, '#fff'); }
     g.fillStyle = '#5a3a22'; g.fillRect(16, 104, 12, 66); g.fillStyle = '#f2f2f2'; rr(g, 26, 108, 44, 20, 8); g.fill(); g.fillStyle = '#1e4ea8'; rr(g, 26, 122, 150, 40, 10); g.fill(); g.fillStyle = 'rgba(255,255,255,0.15)'; for (let x = 40; x < 170; x += 22) g.fillRect(x, 122, 8, 40); g.fillStyle = '#3a2214'; g.fillRect(170, 128, 10, 42);
@@ -1739,19 +1985,33 @@ const PLACE_LIFE = {
   },
 };
 const MODE_LIFE = {};      // (the game-mode pictures move by themselves now: MODE_ART)
+// each place framed on its building and grounds (the owner: less empty sky): the picture zoomed in about the middle of its
+// bottom edge, so the pavement stays and the sky goes; people, cars and the loading screen's lit windows go with it
+// (each place framed so the whole building is in the picture, the owner 2026-12-03. z: the zoom; x: the stage x the view
+// centres on; y: the stage y at the picture's bottom edge. The squad is as big as in GAME · EVERYONE by standing near the
+// camera, not by cropping: upm() is the perspective, from the door's height and a 1.6 m eye level)
+const PLACE_ZOOM = { pub: { z: 1.1, x: 160, y: 200 }, garden: { z: 1.14, x: 160, y: 200 }, shop: { z: 1.24, x: 160, y: 200 }, restaurant: { z: 1.12, x: 160, y: 200 } };
+const PERSP = { pub: { hz: 134, b: 152, m: 11.4 }, garden: { hz: 128, b: 160, m: 20 }, shop: { hz: 123, b: 150, m: 17 } };      // (horizon, the building's foot, units a metre there)
+const upm = (id, y) => { const P = PERSP[id]; return P.m * (y - P.hz) / (P.b - P.hz); };      // units a metre on the ground at stage y
+function zoomTo(g, id, W = 320, H = 200) { const Z = PLACE_ZOOM[id]; if (!Z) return; g.translate(W / 2, H); g.scale(Z.z, Z.z); g.translate(-Z.x * W / 320, -Z.y * H / 200); }
 // draw one: kind 'mode' or 'place'. Rounded corners; picked gets a spotlight and a gold edge. o.still: the scene without
 // its PLACE_LIFE/MODE_LIFE extras
 function drawArt(cv, kind, id, o = {}) {
-  const g = cv.getContext('2d'), k = cv.width / 320, W = 320, H = cv.height / k;
-  g.setTransform(1, 0, 0, 1, 0, 0); g.clearRect(0, 0, cv.width, cv.height); g.setTransform(k, 0, 0, k, 0, 0);
-  g.save(); rr(g, 0, 0, W, H, 14); g.clip();
+  // (cv.__cover: a place in a frame taller than 16:10, the map picker on a phone held upright: the 320x200 stage is scaled
+  // to the frame's height and centred, its sides cropped, never stretched and never padded with empty sky)
+  const cover = kind === 'place' && cv.__cover && cv.width / cv.height < 1.58;
+  const g = cv.getContext('2d'), k = cover ? cv.height / 200 : cv.width / 320, W = 320, H = cover ? 200 : cv.height / k, ox = cover ? (cv.width / k - 320) / 2 : 0;
+  g.setTransform(1, 0, 0, 1, 0, 0); g.clearRect(0, 0, cv.width, cv.height); g.setTransform(k, 0, 0, k, ox * k, 0);
+  g.save(); rr(g, -ox, 0, cv.width / k, H, 14); g.clip();
   const fn = (kind === 'place' ? PLACE_ART : MODE_ART)[id];
-  const st = { t: o.t || 0, k: o.k || 0, p: o.p || 0, v: o.v || id, sel: !!o.sel };
-  try { if (fn) fn(g, W, H, st); else { sky(g, W, H, ['#24318f', '#121a52']); burger(g, W / 2, H / 2, 80, 0); } const lf = (kind === 'place' ? PLACE_LIFE : MODE_LIFE)[id]; if (lf && !o.still) { g.save(); lf(g, W, H, st); g.restore(); } } catch (e) { console.warn('picker art', id, e); }
+  const st = { t: o.t || 0, k: o.k || 0, p: o.p || 0, v: o.v || id, sel: !!o.sel, still: !!o.still };
+  ART = kind + '/' + id;
+  if (kind === 'place') zoomTo(g, id, W, H);
+  try { if (fn) { fn(g, W, H, st); if (kind === 'place') placeDetail(g, id, W, H); } else { sky(g, W, H, ['#24318f', '#121a52']); burger(g, W / 2, H / 2, 80, 0); } const lf = (kind === 'place' ? PLACE_LIFE : MODE_LIFE)[id]; if (lf && !o.still) { g.save(); lf(g, W, H, st); g.restore(); } } catch (e) { console.warn('picker art', id, e); }
   if (st.sel) {
     const sp = g.createRadialGradient(W / 2, -20, 10, W / 2, -20, H * 1.2); sp.addColorStop(0, 'rgba(255,240,170,0.32)'); sp.addColorStop(1, 'rgba(255,240,170,0)'); g.fillStyle = sp; g.fillRect(0, 0, W, H);
   }
-  g.restore(); g.setTransform(1, 0, 0, 1, 0, 0);
+  ART = null; g.restore(); g.setTransform(1, 0, 0, 1, 0, 0);
 }
 
 // draw page picture `kind` into the canvas (redrawn when portraits load)
@@ -1778,5 +2038,5 @@ function drawPic(cv, pic, ctx) {
   cv.dataset.v = (+cv.dataset.v || 0) + 1;      // (tells the headset panel it changed)
 }
 
-window.__howto = { drawHowPic, drawArt, life: (g, kind, id, st) => { const lf = (kind === 'place' ? PLACE_LIFE : MODE_LIFE)[id]; if (lf) { g.save(); lf(g, 320, 200, { t: 0, k: 0, p: 0, v: id, ...st }); g.restore(); } }, parts: { fig, burger, pint, car, RONNIE, SK }, MODE_IDS: Object.keys(MODE_ART), PLACE_IDS: Object.keys(PLACE_ART) };
+window.__howto = { drawHowPic, drawArt, zoomTo, PLACE_ZOOM, life: (g, kind, id, st) => { const lf = (kind === 'place' ? PLACE_LIFE : MODE_LIFE)[id]; if (lf) { ART = kind + '/' + id; g.save(); if (kind === 'place') zoomTo(g, id); try { lf(g, 320, 200, { t: 0, k: 0, p: 0, v: id, ...st }); } finally { g.restore(); ART = null; } } }, parts: { fig, burger, pint, car, RONNIE, SK }, MODE_IDS: Object.keys(MODE_ART), PLACE_IDS: Object.keys(PLACE_ART) };
 })();

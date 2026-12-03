@@ -1,0 +1,36 @@
+<!doctype html><html><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>The squad in the pictures · every map and game</title>
+<style>
+  html,body{margin:0;background:#0b1233;color:#f7ecd2;font-family:system-ui,-apple-system,sans-serif}
+  h1{font-size:18px;margin:14px 12px 4px;letter-spacing:.5px} p{margin:0 12px 10px;font-size:13px;opacity:.8}
+  .bar{display:flex;gap:8px;margin:0 12px 12px;flex-wrap:wrap} button{background:#1d2a6b;color:#f7ecd2;border:1px solid #c9a24a;border-radius:8px;padding:6px 10px;font-weight:700}
+  .grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(340px,1fr));gap:10px;padding:0 12px 24px}
+  figure{margin:0;background:#121c4a;border-radius:14px;padding:6px} canvas{width:100%;display:block;border-radius:12px}
+  figcaption{font-size:12px;font-weight:800;padding:5px 4px 1px;letter-spacing:.4px} figcaption i{font-style:normal;font-weight:500;opacity:.7}
+</style></head><body>
+<h1>THE SQUAD IN THE PICTURES</h1>
+<p>Every map and game picture, playing, with the comic-ink squad (La Grande Portion: Ronnie and Chloe; Lewis's: Lewis and Ian; everywhere else a random cast, picked once per picture). New cars and the detail pass on the buildings.</p>
+<div class="bar"><button id="recast">NEW RANDOM CAST</button><button id="pause">PAUSE</button></div>
+<div class="grid" id="grid"></div>
+<script>window.INKFOLK_BASE = '../../';</script>
+<script src="../../js/icons.js"></script>
+<script src="../../js/inkfolk_data.js"></script>
+<script src="../../js/inkfolk.js"></script>
+<script src="../../js/howto.js"></script>
+<script>
+  const H = window.__howto, NAMES = { pub: 'The Oysterfleet', garden: "Lewis's house", shop: 'Lidl', restaurant: 'La Grande Portion', bedroom: "Ronnie's bedroom", grid: 'Test grid' };
+  const list = [...H.PLACE_IDS.map(i => ['place', i]), ...H.MODE_IDS.map(i => ['mode', i])];
+  const grid = document.getElementById('grid'), cells = [];
+  for (const [kind, id] of list) {
+    const f = document.createElement('figure'), c = document.createElement('canvas'), cap = document.createElement('figcaption');
+    const dpr = Math.min(2, devicePixelRatio || 1); c.width = 640 * dpr / 2 * 2; c.height = (kind === 'mode' ? 480 : 400) * dpr / 2 * 2;
+    cap.innerHTML = (kind === 'place' ? 'MAP · ' + (NAMES[id] || id) : 'GAME · ' + id) + ' <i>' + kind + '/' + id + '</i>'; cap.dataset.k = kind + '/' + id;
+    f.append(c, cap); grid.append(f); cells.push({ kind, id, c, cap });
+  }
+  let paused = false, t0 = performance.now();
+  function frame(now) { if (!paused) { const t = (now - t0) / 1000; for (const a of cells) H.drawArt(a.c, a.kind, a.id, { t: 1 + t, sel: true }); } requestAnimationFrame(frame); }
+  requestAnimationFrame(frame);
+  document.getElementById('pause').onclick = (e) => { paused = !paused; e.target.textContent = paused ? 'PLAY' : 'PAUSE'; };
+  document.getElementById('recast').onclick = () => { const u = new URL(location.href); u.searchParams.set('inkseed', 1 + Math.floor(Math.random() * 1e6)); location.href = u; };
+  window.__scenes = { cells, drawAt: (t) => { for (const a of cells) H.drawArt(a.c, a.kind, a.id, { t, sel: true }); }, pause: () => { paused = true; } };
+</script></body></html>
