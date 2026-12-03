@@ -39,3 +39,4 @@
 - 2026-12-03: NO EMOJIS anywhere in the game: every icon hand-drawn (one consistent style), on all screens, HUD, VR panels and text.
 - 2026-12-03: game-mode pictures: drop the multi-angle mini-films (2.31.104); back to the original single angle per mode, but more detailed (keep real proportions and motion).
 - 2026-12-03: attack direction arrow on the HUD that follows the camera; top-left eat-meter panel crisp and detailed; menu food rain must not stick at the top; speech bubbles exactly above heads; no huge ceiling showing outside a building.
+- 2026-12-03: owner sent photos of Ronnie and Chloe (never committed) for detailed 2D and 3D likenesses for the menus: 5 variations of each, shown before anything goes in the game. Owner OK'd sending the photos to Google Gemini (connected service) for this.
