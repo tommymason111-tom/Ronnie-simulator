@@ -54,7 +54,7 @@ export default async function () {
             W.set('clear', 0.5); RS.sim(0.3, 1 / 30); out.drawingClear = W.parts.map(m => m.geometry.drawRange.count);
           }
           // indoors / outdoors (for the sound): somewhere inside and somewhere out in it
-          const SPOT = { pub: [[0, -2], [10, -19]], garden: [[-2, 6], [0, -8]], shop: [[0, 0], null], restaurant: [[0, 0], null], bedroom: [[0, 0], null] }[place];
+          const SPOT = { pub: [[0, -2], [10, -19]], garden: [[-2, 6], [0, -8]], shop: [[0, 0], [8, 22]], restaurant: [[0, 0], null], bedroom: [[0, 0], null] }[place];
           const where = (s) => { const c2 = new T.PerspectiveCamera(); c2.position.set(s[0], 1.6, s[1]); c2.updateMatrixWorld(); for (let i = 0; i < 30; i++) W.update(0.1, c2); return W.acc.inside; };
           out.inside = where(SPOT[0]); if (SPOT[1]) out.outside = where(SPOT[1]);
           // Imposter's fog: left alone while it's locked; its lights-out dims the sun too
@@ -78,7 +78,7 @@ export default async function () {
         C.ok(r.fogKept && r.fogEverywhere, `${place}: Imposter's fog was changed by the weather (kept ${r.fogKept}, everywhere ${r.fogEverywhere})`);
         if (r.dimmed !== undefined) C.ok(r.dimmed, `${place}: Imposter's lights-out didn't dim the sun`);
         C.ok(r.menu, `${place}: no WEATHER & TIME in the pause menu`);
-        C.ok(r.outdoor === ['pub', 'garden'].includes(place), `${place}: rain ${r.outdoor ? 'falls' : "doesn't fall"} here`);
+        C.ok(r.outdoor === ['pub', 'garden', 'shop'].includes(place), `${place}: rain ${r.outdoor ? 'falls' : "doesn't fall"} here`);
         if (r.outdoor) {
           C.ok(r.follow1 < 1e-3 && r.follow2 < 1e-3, `${place}: the rain doesn't follow the camera (${r.follow1}, ${r.follow2})`);
           C.ok(r.drawing.every(n => n > 0), `${place}: no rain or splashes drawn in a downpour (${r.drawing})`);

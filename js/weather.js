@@ -45,7 +45,7 @@ const NEXT = { clear: ['clear', 'cloudy', 'cloudy', 'windy', 'heatwave'], cloudy
 // times you can pick (0 = midnight, 0.5 = midday); CYCLE runs a whole day in DAY_SECS (the night goes by quicker)
 export const TIMES = { cycle: ['🔄', 'DAY CYCLE'], dawn: ['🌅', 'SUNRISE', 0.243], morning: ['🌤️', 'MORNING', 0.36], noon: ['☀️', 'MIDDAY', 0.5], afternoon: ['🕓', 'AFTERNOON', 0.63], dusk: ['🌇', 'SUNSET', 0.757], night: ['🌙', 'NIGHT', 0.88], midnight: ['🌌', 'MIDNIGHT', 0.0] };
 const DAY_SECS = 1200;
-const OUTDOOR = new Set(['pub', 'garden', 'grid']);       // places with real outdoors (and a real sky)
+const OUTDOOR = new Set(['pub', 'garden', 'grid', 'shop']);       // places with real outdoors (and a real sky)
 // each place: where its sun sits at midday (the level's own sun), its outdoor haze, how much its own sky does sunsets,
 // how dark its rooms go at night (lamps on), how far up the sky is
 const PLACE = {
@@ -53,7 +53,7 @@ const PLACE = {
   garden: { south: [8, -5], haze: [22, 40], skyOwn: 0.6, inNight: [0.82, 0.76, 0.72], sunDist: 20 },
   grid: { south: [0.5, 0.5], haze: [30, 39], skyOwn: 0, inNight: [1, 1, 1], sunDist: 12 },
   bedroom: { inNight: [0.5, 0.5, 0.62], sunLo: 0.08 },
-  shop: { inNight: [0.95, 0.95, 0.96], sunLo: 0.6 },
+  shop: { south: [0.3, 0.9], haze: [27, 39.5], skyOwn: 0, inNight: [0.95, 0.95, 0.96], sunDist: 14 },      // (its car park and front are real outdoors now, lidlExterior.js)
   restaurant: { inNight: [0.95, 0.9, 0.86], sunLo: 0.5 },
 };
 
