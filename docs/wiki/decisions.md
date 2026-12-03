@@ -61,3 +61,7 @@
 - 2026-12-03: Owner approved the friends server deploy, profile photos as they are (no moderation yet). Deployed server/worker.js at 2279820 to ronnie-mp12 via API with keep_bindings secret_text; the CRASH_KEY, ELEVENLABS_KEY and ROOMS bindings are still there. /fr answers (403 "who are you" for an unknown key).
 
 - 2026-12-03: Owner picked "MONSTER everywhere" (text, can labels, voice lines), replacing the MONSTOR parody spelling, after being warned it matches the real Monster Energy brand. Queued behind the 3 running agents.
+
+- 2026-12-03: VR is PAUSED, not removed. Hide VR behind a flag and keep the code. Don't optimise for VR or run VR tests for now. (Queued: the VR_ENABLED flag plus the rs_vr=1 dev toggle that the buttons agent prepared.)
+- 2026-12-03: Don't resize Noah's 3D model (it stays 1.73).
+- 2026-12-03: Attacks should carry less text. No text strip at the bottom: one short line at the top, under the corner buttons, saying what's happening, with the animation visible underneath.
