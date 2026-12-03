@@ -22,6 +22,7 @@ import { createPhysics } from './physics.js';
 import { setupTouch } from './touch.js';
 import { Director, MODES, kcalOf } from './modes.js';
 import { barStart } from './runpub.js';
+import { SIGNS } from './barstations.js';
 import { buildPub } from './levels/pub.js';
 import { buildSupermarket } from './levels/supermarket.js';
 import { buildRestaurant } from './levels/restaurant.js';
@@ -1238,7 +1239,7 @@ function gameOver(lines) {
 function placeReceipt() { const rc = director.receipt; if (!rc || !G.over) return;
   if (renderer.xr.isPresenting) { rc.position.set(-0.3, -0.05, -0.8); rc.scale.setScalar(0.62); return; }
   const d = 0.62, vh = 2 * d * Math.tan(THREE.MathUtils.degToRad(camera.fov) / 2), vw = vh * camera.aspect, px = Math.max(200, window.innerHeight);
-  const btn = document.getElementById('over'), bh = (btn && btn.offsetHeight ? btn.offsetHeight : 70) + 28, topGap = 14;
+  const btn = document.getElementById('over'), bh = (btn && btn.offsetHeight ? btn.offsetHeight : 70) + 28, mb = document.getElementById('menu-btn'), mr = mb && mb.getClientRects().length ? mb.getBoundingClientRect() : null, topGap = Math.max(14, mr ? Math.ceil(mr.bottom) + 8 : 0);      // (the receipt starts below the pause button's row: nothing sits on it)
   const availH = vh * (1 - (bh + topGap) / px), sc = Math.min(availH / 0.88, (vw * 0.94) / 0.5);
   rc.scale.setScalar(sc); rc.position.set(0, vh / 2 - (topGap / px) * vh - 0.44 * sc, -d); }
 window.addEventListener('resize', () => setTimeout(placeReceipt, 60));
@@ -2312,6 +2313,7 @@ function arbitrateNotes() {
   if (banner.visible) { let r = noteBox(banner, banner.scale.x, banner.scale.y);
     if (r) { const gx = (r.x1 - r.x0) * 0.1, gy = (r.y1 - r.y0) * 0.1, sl = slideClear({ x0: r.x0 - gx, x1: r.x1 + gx, y0: r.y0 - gy, y1: r.y1 + gy }, banner.userData.nudge ? banner.userData.nudge * r.ppm : 0, noteObstacles(), true); banner.userData.nudge = sl.up / r.ppm; r = sl.r; placed.push(r); } }
   if (player.wrist && player.wrist.visible) { const r = meshBox(player.wrist); if (r) placed.push(r); }
+  for (const sg of SIGNS) if (sg.visible && sg.parent && sg.parent.visible) { const r = noteBox(sg, sg.scale.x, sg.scale.y); if (r) placed.push(r); }      // (the bar's name signs: GUINNESS TAP: a bubble or word never sits on one)
   for (const id of NOTE_DOM) { const e = document.getElementById(id); if (!e || !e.getClientRects().length) continue; const c = getComputedStyle(e); if (c.visibility === 'hidden' || +c.opacity < 0.2) continue; const r = e.getBoundingClientRect(); if (r.width > 2 && r.height > 2) placed.push({ x0: r.left, y0: r.top, x1: r.right, y1: r.bottom }); }
   // the floating words, oldest first: slide up clear of everything placed; no room (or off the top), they go quickly
   for (const w of words.live) { if (w.t / w.life > 0.85) continue; let r = noteBox(w.s, w.s.scale.x * 0.92, w.s.scale.y * 0.8); if (!r) continue;
@@ -2363,6 +2365,8 @@ function noteRects() {
   for (const w of words.live) if (w.t / w.life < 0.85) sprite('word', w.s, w.s.scale.x * 0.92, w.s.scale.y * 0.8);      // (the text in the picture, not its empty margins)
   for (const c of cast) if (c.bubble && c.bubble.visible) sprite('speech ' + c.id, c.bubble, c.bubble.scale.x * 0.9, c.bubble.scale.y * 0.85);
   if (player.wrist && player.wrist.visible && player.flatMode) mesh('eat meter', player.wrist);
+  for (const sg of SIGNS) sprite('sign', sg, sg.scale.x, sg.scale.y);
+  if (G.over && director.receipt && director.receipt.visible && !renderer.xr.isPresenting) { out.length = 0; mesh('receipt', director.receipt); }      // (it's drawn over everything in the world: a banner or bubble left behind it can't be seen)
   for (const id of ['nextAttack', 'hint', 'imp-alert', 'ph-top', 'ph-pop', 'pu', 'pu-hud', 'warm-bar', 'boss-hud', 'rp-jobpop', 'rp-note']) { const e = document.getElementById(id); if (!e || !e.getClientRects().length) continue; const c = getComputedStyle(e); if (c.visibility === 'hidden' || +c.opacity < 0.2) continue; const r = e.getBoundingClientRect(); if (r.width > 2 && r.height > 2) out.push({ k: '#' + id, x0: r.left, y0: r.top, x1: r.right, y1: r.bottom }); }
   return out.filter(r => r.x1 > 0 && r.x0 < W && r.y1 > 0 && r.y0 < H);
 }

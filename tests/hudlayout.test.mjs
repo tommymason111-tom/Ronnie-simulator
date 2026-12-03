@@ -9,8 +9,9 @@ const CHECK = fs.readFileSync(new URL('./lib/textcheck.js', import.meta.url), 'u
 // THE MIDDLE OF AN UPRIGHT PHONE stays clear (the owner's rule): nothing of the HUD in the box 30-70% across and down.
 // (Search & Destroy's PICKING TEAMS screen and its shop are whole screens, not HUD: the owner asked for them to be)
 // World markers (A/B, the bomb, name tags), the crosshair and its hit marks, and whole-screen tints don't count
+// (#sd-pick, the S&D buy picker, is a whole screen of its own, not a HUD on the game: exempt, like in lib/hudoverlap.js)
 const CENTRE = () => { const W = innerWidth, H = innerHeight, bx = [W * 0.3, H * 0.3, W * 0.7, H * 0.7], out = [];
-  const skip = '#sd-teams, #sd-cross, #sd-dir, #sd-adot, #sd-marks, #sd-scope, #sd-flash, #sd-vig, #sd-dead, #__shotimg, #ph-cross, canvas';
+  const skip = '#sd-pick, #sd-teams, #sd-cross, #sd-dir, #sd-adot, #sd-marks, #sd-scope, #sd-flash, #sd-vig, #sd-dead, #__shotimg, #ph-cross, canvas';
   for (const el of document.body.querySelectorAll('*')) { if (el.closest(skip) || !el.checkVisibility || !el.checkVisibility({ opacityProperty: true, visibilityProperty: true })) continue;
     const r = el.getBoundingClientRect(); if (r.width < 2 || r.height < 2 || r.width * r.height > 0.8 * W * H) continue;
     if (!(r.left < bx[2] && r.right > bx[0] && r.top < bx[3] && r.bottom > bx[1])) continue;

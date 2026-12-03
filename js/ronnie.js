@@ -87,7 +87,7 @@ function makeCaption() {
     color: #fff; font: 800 15px/1.25 system-ui, -apple-system, 'Segoe UI', sans-serif; text-align: center; opacity: 0; transition: opacity 0.18s; visibility: hidden; }
   #ron-cap.on { opacity: 1; visibility: visible; }
   #ron-cap b { color: #ffd400; font-weight: 900; letter-spacing: 0.5px; margin-right: 6px; }
-  body.paused #ron-cap { display: none; }`;
+  body.paused #ron-cap, body.gameover #ron-cap { display: none; }`;
   document.head.appendChild(st);
   const el = document.createElement('div'); el.id = 'ron-cap'; el.setAttribute('aria-live', 'polite'); document.body.appendChild(el);
   return { el, until: 0, placeT: 0 };

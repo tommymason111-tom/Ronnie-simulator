@@ -11,8 +11,9 @@ import { launch, newPage, startGame, checker, sleep, ROOT } from './lib/game.mjs
 function glbInfo(file) {
   const f = fs.readFileSync(file), L = f.readUInt32LE(12), j = JSON.parse(f.subarray(20, 20 + L).toString()), B = f.subarray(20 + L + 8);
   const pr = j.meshes[0].primitives[0], tris = pr.indices != null ? j.accessors[pr.indices].count / 3 : j.accessors[pr.attributes.POSITION].count / 3;
-  const size = (ti) => { if (ti == null) return 0; const im = j.images[j.textures[ti].source], bv = j.bufferViews[im.bufferView], d = B.subarray(bv.byteOffset || 0, (bv.byteOffset || 0) + bv.byteLength);
+  const size = (ti) => { if (ti == null) return 0; const tx = j.textures[ti], im = j.images[tx.source != null ? tx.source : tx.extensions.EXT_texture_webp.source], bv = j.bufferViews[im.bufferView], d = B.subarray(bv.byteOffset || 0, (bv.byteOffset || 0) + bv.byteLength);
     if (d[0] === 0x89) return d.readUInt32BE(16);      // PNG: width from IHDR
+    if (d.toString('latin1', 0, 4) === 'RIFF') { const k = d.toString('latin1', 12, 16); return k === 'VP8X' ? 1 + d.readUIntLE(24, 3) : k === 'VP8L' ? 1 + (d.readUInt16LE(21) & 0x3fff) : d.readUInt16LE(26) & 0x3fff; }      // WebP (Tommy's scan): width from its header
     for (let o = 2; o < d.length;) { const m = d[o + 1], len = d.readUInt16BE(o + 2); if (m >= 0xc0 && m <= 0xc2) return d.readUInt16BE(o + 7); o += 2 + len; }      // JPEG: width from SOF
     return 0; };
   const m = j.materials[pr.material || 0];

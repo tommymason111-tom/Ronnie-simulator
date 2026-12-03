@@ -22,6 +22,8 @@ function sign(text, sub, col = '#ffd400') {
   const s = new THREE.Sprite(new THREE.SpriteMaterial({ map: t, transparent: true, depthWrite: false })); s.scale.set(0.34, 0.34 * c.height / 320, 1); s.renderOrder = 9; return s;
 }
 
+// the bar's name signs (GUINNESS TAP...) that are up in the world right now: main.js keeps speech bubbles and words off them
+export const SIGNS = new Set();
 export class Bar {
   constructor(rp) {
     this.rp = rp; this.g = rp.g; this.grp = new THREE.Group(); this.g.scene.add(this.grp); this.fill = new Map(); this.gunFlavour = 0; this.stockT = 0;
@@ -29,7 +31,7 @@ export class Bar {
     const add = (geo, c, x, y, z, rot = [0, 0, 0], e = 0) => { const m = new THREE.Mesh(geo, M(c, e)); m.position.set(x, y, z); m.rotation.set(...rot); this.grp.add(m); return m; };
     const B = (w, h, d) => new THREE.BoxGeometry(w, h, d), C = (r1, r2, h, s = 16) => new THREE.CylinderGeometry(r1, r2, h, s);
     const S = this.st = {};
-    const station = (key, o) => { S[key] = o; o.key = key; o.sign = sign(o.name, o.how); o.sign.position.copy(o.signAt || o.at.clone().add(V(0, 0.32, 0))); this.grp.add(o.sign); return o; };
+    const station = (key, o) => { S[key] = o; o.key = key; o.sign = sign(o.name, o.how); o.sign.position.copy(o.signAt || o.at.clone().add(V(0, 0.32, 0))); this.grp.add(o.sign); SIGNS.add(o.sign); return o; };
 
     // ---- the GUINNESS tap, on the bar (staff side)
     { const x = 2.62, z = -5.9;
@@ -199,5 +201,5 @@ export class Bar {
       this.g.hint(held ? `That needs ${s.fill.from === 'glass' ? 'a pint glass' : 'a mug'}` : `Grab ${s.fill.from === 'glass' ? 'a pint glass' : 'a mug'} first, then tap here`); return true; }
     return false;
   }
-  dispose() { this.g.scene.remove(this.grp); for (const it of this.g.items.items.slice()) if (it.barStock && !it.heldBy) this.g.items.remove(it); }
+  dispose() { for (const k in this.st) SIGNS.delete(this.st[k].sign); this.g.scene.remove(this.grp); for (const it of this.g.items.items.slice()) if (it.barStock && !it.heldBy) this.g.items.remove(it); }
 }

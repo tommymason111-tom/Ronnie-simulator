@@ -43,9 +43,9 @@ function drawCase(g, d, t) {
   const k = Math.min(1, t / 0.35), sc = 1 + (1 - k) * 1.4; g.save(); g.globalAlpha = Math.min(1, k * 1.5); g.translate(420, 116); g.scale(sc, sc);
   stamp(g, d.mine ? 'VICTORY' : 'DEFEAT', 0, 0, { size: 21, col: d.mine ? BLUE : RED, rot: -0.22, paperCol: PAPER }); g.restore();
   // the imposters' polaroids, clipped on
-  say(g, d.imps.length > 1 ? 'THE IMPOSTERS WERE:' : 'THE IMPOSTER WAS:', 34, 156, { size: 13, col: INK, align: 'left', maxW: 210, font: MONO, weight: 700 });
+  say(g, d.imps.length > 1 ? 'THE IMPOSTERS WERE:' : 'THE IMPOSTER WAS:', 34, 147, { size: 13, col: INK, align: 'left', maxW: 210, font: MONO, weight: 700 });
   const n = Math.max(1, d.imps.length), pw = n > 2 ? 64 : n > 1 ? 80 : 92, span = 216;
-  d.imps.forEach((p, i) => { const cx = 34 + span * (i + 0.5) / n, cy = 222; polaroid(g, p.img, cx, cy, pw, { rot: [-0.07, 0.06, -0.03][i % 3], caption: p.name, ring: RED }); clip(g, cx - 6 + (i % 2 ? 10 : -8), cy - pw * 0.6 - 14, 34); });
+  d.imps.forEach((p, i) => { const cx = 34 + span * (i + 0.5) / n, cy = 222; polaroid(g, p.img, cx, cy, pw, { rot: [-0.07, 0.06, -0.03][i % 3], caption: p.name, ring: RED }); clip(g, cx - 6 + (i % 2 ? 10 : -8), cy - pw * 0.6 - 3, 34); });
   // the jobs and the MVP
   const jx = 262, jw = 220; say(g, 'JOBS DONE', jx, 158, { size: 13, col: INK, align: 'left', maxW: 120, font: MONO, weight: 700 }); say(g, `${d.jobs.done}/${d.jobs.total}`, jx + jw, 158, { size: 16, col: INK, align: 'right', maxW: 90 });
   g.fillStyle = 'rgba(60,35,10,0.18)'; rr(g, jx, 170, jw, 16, 4); g.fill(); g.fillStyle = imp ? '#8a6a3a' : '#2e7d32'; rr(g, jx, 170, jw * Math.min(1, d.jobs.done / Math.max(1, d.jobs.total)), 16, 4); g.fill();
