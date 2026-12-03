@@ -120,11 +120,11 @@ export class AttackFX {
       op = Math.min(op, 1 - v); sc *= 1 - v * (this.vr ? 0.15 : 0.4); rot += v * (th.enter === 'spin' ? 1.2 : 0);
       if (v >= 1) { c.visible = false; this.cardT = -1; this.cardOut = -1; this.flashEl && (this.flashEl.style.opacity = 0); return; }
     }
-    // (a phone held upright: the card used to sit right across the middle of the screen. It's fitted to the width and lifted
-    // into the top band, its bottom edge just above 30% down, so the middle stays clear: the owner's rule)
-    let oy = 0;
+    // (a phone held upright: the card is fitted to the width and sits in the middle (the owner allows that: 2026-12-03); main.js
+    // arbitrateNotes nudges it up or down (cardNudge) when something else of the HUD would be under it)
+    let oy = this.cardNudge || 0;
     if (!this.vr && this.camera.aspect < 1) { const hh = 0.75 * Math.tan(THREE.MathUtils.degToRad(this.camera.fov / 2)), hw = hh * this.camera.aspect, fit = Math.min(1, 0.94 * 2 * hw / (0.62 * 1.15));
-      sc *= fit; oy = 0.42 * hh + 0.127 * 1.15 * fit + 0.01 - 0.045; }
+      sc *= fit; }
     c.position.set(x, y * 0.9 + oy, -0.75); c.rotation.set(0, 0, rot); c.scale.set(sc * sx, sc, sc); c.material.opacity = op;
     // Oliver's: the camera flash going off first (a white screen fading)
     if (this.cardFlash > 0 && !this.vr) { this.cardFlash = Math.max(0, this.cardFlash - dt * 2.2); if (!this.flashEl) { const f = document.createElement('div'); f.style.cssText = 'position:fixed;inset:0;background:#fff;pointer-events:none;z-index:19;opacity:0;transition:none'; document.body.appendChild(f); this.flashEl = f; } this.flashEl.style.opacity = this.cardFlash; }
@@ -179,7 +179,7 @@ export class AttackFX {
   placeCountdown() {
     const el = this.cdEl; if (!el || !this.cdText) return;
     const xr = this.player.renderer && this.player.renderer.xr.isPresenting;
-    el.style.visibility = this.cut || (this.cardShowing && !xr && this.camera.aspect < 1) ? 'hidden' : 'visible';      // (an upright phone: the card's up in that band now)
+    el.style.visibility = this.cut || document.querySelector('#dn.bars') ? 'hidden' : 'visible';      // (Date Night's film: its bars and title own the top)
     const cam = this.camera, asp = cam.aspect, key = asp.toFixed(3) + ':' + cam.fov.toFixed(1) + ':' + innerHeight;
     if (xr || key === this.cdKey) return; this.cdKey = key;
     if (asp >= 1) { el.style.top = 'calc(max(12px, env(safe-area-inset-top)) + 34px)'; return; }

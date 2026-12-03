@@ -473,7 +473,7 @@ if (typeof CanvasRenderingContext2D !== 'undefined' && !CanvasRenderingContext2D
   // the words on the title (the tagline, the devices line) have no card behind them: the falling food fades out as it
   // passes over them, so it never sits on the text
   let maskKey = '';
-  const maskRain = () => { const bands = [...document.querySelectorAll('#start .tagline, #devrow, #start .screen.on :is(h2, .sub)')].filter(e => e.offsetParent).map(e => e.getBoundingClientRect()).filter(r => r.height > 2).map(r => [Math.round(r.top - 10), Math.round(r.bottom + 10)]).sort((a, b) => a[0] - b[0]);
+  const maskRain = () => { const bands = [...document.querySelectorAll('#logo, #start .tagline, #devrow, #start .screen.on :is(h2, .sub)')].filter(e => e.offsetParent).map(e => e.getBoundingClientRect()).filter(r => r.height > 2).map(r => [Math.round(r.top - 10), Math.round(r.bottom + 10)]).sort((a, b) => a[0] - b[0]);
     const key = bands.join(';'); if (key === maskKey) return; maskKey = key;
     const st = ['#000 0px']; for (const [a, b] of bands) st.push(`#000 ${a - 14}px`, `transparent ${a}px`, `transparent ${b}px`, `#000 ${b + 14}px`);
     const m = bands.length ? `linear-gradient(to bottom, ${st.join(', ')})` : 'none'; rain.style.maskImage = m; rain.style.webkitMaskImage = m; };

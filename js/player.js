@@ -754,7 +754,7 @@ export class Player {
       g.fill();
     }
     // a combo: a badge on the bar's top right, its timer draining round the bottom
-    if (state.combo) { const c = state.combo, cw = 150, cx = w - 30 - cw, cy = by - 54;
+    if (state.combo) { const c = state.combo, cw = 150, cx = w - 30 - cw, cy = by - 64;
       g.fillStyle = c.col; roundRect(g, cx, cy, cw, 44, 22); g.fill(); g.fillStyle = '#111'; let cf = 30; do { g.font = `900 ${cf}px ${FONT}`; cf -= 2; } while (g.measureText(`x${c.n} COMBO`).width > cw - 22 && cf > 14); g.textAlign = 'center'; g.fillText(`x${c.n} COMBO`, cx + cw / 2, cy + 23);      // (fitted: x10 ran off both ends)
       g.fillStyle = 'rgba(0,0,0,0.35)'; roundRect(g, cx + 10, cy + 38, cw - 20, 5, 3); g.fill(); g.fillStyle = '#fff'; roundRect(g, cx + 10, cy + 38, (cw - 20) * Math.max(0, Math.min(1, c.left)), 5, 3); g.fill(); g.textAlign = 'left'; }
     g.fillStyle = '#ffffff'; g.font = `900 42px ${FONT}`; g.textAlign = 'center';

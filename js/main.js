@@ -563,7 +563,7 @@ function showBanner(top, big) {
   const Bg = lines(big, 130, 72, 30, w - 60); g.font = `900 ${Bg.f}px ${FONT}`; g.lineWidth = Math.max(10, Bg.f * 0.17); g.fillStyle = '#ffd400';
   Bg.l.forEach((x, i) => { const y = Bg.l.length === 1 ? 240 : 240 + (i - 0.5) * Bg.f * 1.05; g.strokeText(x, w / 2, y); g.fillText(x, w / 2, y); });
   bannerTex.needsUpdate = true;
-  bannerT = 2.6; banner.visible = true;
+  bannerT = 2.6; banner.visible = true; banner.userData.nudge = 0;
 }
 
 // ---------------- broccoli & thrown food ----------------
@@ -1679,6 +1679,7 @@ function frame(simDt) {
     banner.scale.set(1.2 * pop * player.scale * bs, 0.45 * pop * player.scale * bs, 1);
     banner.position.copy(player.head).addScaledVector(player.fwd, 1.3 * player.scale);
     if (!renderer.xr.isPresenting && camera.aspect < 1) banner.position.addScaledVector(_bnUp.setFromMatrixColumn(camera.matrixWorld, 1).normalize(), 0.25 * 2.6 * player.scale * Math.tan(THREE.MathUtils.degToRad(camera.fov) / 2));      // (an upright phone: up to a quarter of the way down the screen, so its middle stays clear)
+    if (banner.userData.nudge && !renderer.xr.isPresenting) banner.position.addScaledVector(_bnUp.setFromMatrixColumn(camera.matrixWorld, 1).normalize(), banner.userData.nudge);      // (arbitrateNotes slid it clear of the panels)
     banner.material.opacity = bannerT < 0.4 ? bannerT / 0.4 : 1;
     if (bannerT <= 0) banner.visible = false;
   }
@@ -2274,22 +2275,43 @@ function noteBox(o, w, h) {      // a sprite / small plane facing the camera: it
   const W = innerWidth, H = innerHeight, d = Math.max(0.05, _ncp.distanceTo(_np)), ppm = H / (2 * Math.tan(camera.fov * Math.PI / 360) * d), cx = (_nv.x + 1) / 2 * W, cy = (1 - _nv.y) / 2 * H;
   return { x0: cx - w * ppm / 2, x1: cx + w * ppm / 2, y0: cy - h * ppm / 2, y1: cy + h * ppm / 2, ppm };
 }
-function meshBox(m) { const b = new THREE.Box3().setFromObject(m, true); if (b.isEmpty()) return null; let x0 = 1e9, y0 = 1e9, x1 = -1e9, y1 = -1e9; const W = innerWidth, H = innerHeight;
-  for (const X of [b.min.x, b.max.x]) for (const Y of [b.min.y, b.max.y]) for (const Z of [b.min.z, b.max.z]) { _nv.set(X, Y, Z).project(camera); if (_nv.z > 1) return null; const x = (_nv.x + 1) / 2 * W, y = (1 - _nv.y) / 2 * H; x0 = Math.min(x0, x); x1 = Math.max(x1, x); y0 = Math.min(y0, y); y1 = Math.max(y1, y); }
-  return { x0, y0, x1, y1 }; }
+// (the corners of each mesh's own box, not the world-aligned box round it: the eat meter and the card are stuck to a tilting
+// camera, and a box round the tilted plane ran far past the real thing)
+function meshCorners(m, f) { m.updateWorldMatrix(true, true); let any = false;
+  m.traverse(o => { if (!o.isMesh || !o.geometry || !o.visible) return; if (!o.geometry.boundingBox) o.geometry.computeBoundingBox(); const bb = o.geometry.boundingBox; if (!bb || bb.isEmpty()) return;
+    for (const X of [bb.min.x, bb.max.x]) for (const Y of [bb.min.y, bb.max.y]) for (const Z of [bb.min.z, bb.max.z]) { _nv.set(X, Y, Z).applyMatrix4(o.matrixWorld); any = true; if (f(_nv) === false) return; } });
+  return any; }
+function meshBox(m) { let x0 = 1e9, y0 = 1e9, x1 = -1e9, y1 = -1e9, ok = true; const W = innerWidth, H = innerHeight;
+  const any = meshCorners(m, (v) => { v.project(camera); if (v.z > 1) { ok = false; return false; } const x = (v.x + 1) / 2 * W, y = (1 - v.y) / 2 * H; x0 = Math.min(x0, x); x1 = Math.max(x1, x); y0 = Math.min(y0, y); y1 = Math.max(y1, y); });
+  return any && ok ? { x0, y0, x1, y1 } : null; }
 const noteHit = (a, b, m = 4) => a.x0 < b.x1 + m && a.x1 > b.x0 - m && a.y0 < b.y1 + m && a.y1 > b.y0 - m;
+const CARD_AVOID = ['menu-btn', 'chat-btn', 'mm-mini', 'btn-sprint', 'btn-emote', 'btn-eat', 'btn-throw', 'knob', 'vc-bar', 'net-stats', 'pause-voice'];
 const NOTE_DOM = ['eo-clock', 'eo-side', 'nextAttack', 'hint', 'imp-alert', 'ph-top', 'ph-pop', 'pu', 'pu-hud', 'warm-bar', 'boss-hud', 'rp-jobpop', 'rp-note', 'rp-orders', 'rp-events', 'imp-tasks', 'ph-feed', 'mp-chip', 'chat-log'];
+// the page's boxes that a card or banner must not sit on (the corner's buttons, the touch buttons, the panels and pills, the eat meter)
+function noteObstacles() { const obs = [];
+  for (const id of [...CARD_AVOID, ...NOTE_DOM]) { const e = document.getElementById(id); if (!e || !e.getClientRects().length) continue; const c = getComputedStyle(e); if (c.visibility === 'hidden' || +c.opacity < 0.2) continue; const q = e.getBoundingClientRect(); if (q.width > 2 && q.height > 2) obs.push({ x0: q.left, y0: q.top, x1: q.right, y1: q.bottom }); }
+  for (const e of document.querySelectorAll('#dn .dn-title.on, #dn .dn-ready.on, #dn .dn-res.on')) { const q = e.getBoundingClientRect(); if (q.width > 2 && q.height > 2) obs.push({ x0: q.left, y0: q.top, x1: q.right, y1: q.bottom }); }
+  if (player.wrist && player.wrist.visible) { const q = meshBox(player.wrist); if (q) obs.push(q); }
+  return obs; }
+// a box that's already been slid up by up0 px: the smallest slide (up, or down first) that leaves it on the screen and clear of obs -> { up, r }
+function slideClear(r, up0, obs, downFirst) { const H = innerHeight, base = { x0: r.x0, x1: r.x1, y0: r.y0 + up0, y1: r.y1 + up0 }, at = (u) => ({ x0: base.x0, x1: base.x1, y0: base.y0 - u, y1: base.y1 - u }), ok = (u) => { const b = at(u); return b.y0 >= 2 && b.y1 <= H - 2 && !obs.some(q => noteHit(b, q, 14)); };
+  let best = 0; if (!ok(0)) for (let d = 8, f = false; d <= H && !f; d += 8) for (const u of downFirst ? [-d, d] : [d, -d]) if (ok(u)) { best = u; f = true; break; }
+  return { up: best, r: at(best) }; }
 function arbitrateNotes() {
+  { const ft = player.flatMode && !renderer.xr.isPresenting ? Math.tan(camera.fov * Math.PI / 360) : 0; for (const c of cast) if (c.bubble) c.bubble.userData.fovT = ft; }
   if (!player.flatMode || renderer.xr.isPresenting) { for (const c of cast) if (c.bubble) { c.bubble.userData.shrink = 1; if (c.bubble.material.opacity === 0) c.bubble.material.opacity = 1; } return; }
   camera.updateMatrixWorld(); camera.getWorldPosition(_ncp);
   const placed = [], card = attackFx.card && attackFx.card.visible && attackFx.card.parent && attackFx.card.parent.visible;
-  // (an upright phone: the card sits in the top band now, so the small map in the corner makes way while it's up)
-  { const mm = document.getElementById('mm-mini'), off = !!card && innerHeight > innerWidth; if (mm && (mm.style.opacity === '0') !== off) { mm.style.opacity = off ? '0' : ''; mm.style.pointerEvents = off ? 'none' : ''; } }
   if (card) { if (banner.visible) { banner.visible = false; bannerT = 0; } const h = document.getElementById('hint'); if (h && h.classList.contains('on')) h.classList.remove('on');
-    const r = meshBox(attackFx.card); if (r) placed.push(r); }
-  if (banner.visible) { const r = noteBox(banner, banner.scale.x, banner.scale.y); if (r) placed.push(r); }
+    // (the card may sit in the middle, but never on anything: if it would be, it slides up or down to the nearest clear place)
+    let r = meshBox(attackFx.card);
+    if (r && !renderer.xr.isPresenting) { const ppm = innerHeight / (2 * Math.tan(camera.fov * Math.PI / 360) * 0.75), sl = slideClear(r, (attackFx.cardNudge || 0) * ppm, noteObstacles(), false); attackFx.cardNudge = sl.up / ppm; r = sl.r; }
+    if (r) placed.push(r); }
+  if (banner.visible && document.querySelector('#dn .dn-title.on')) { banner.visible = false; bannerT = 0; }      // (Date Night's film title card says it already)
+  if (banner.visible) { let r = noteBox(banner, banner.scale.x, banner.scale.y);
+    if (r) { const gx = (r.x1 - r.x0) * 0.1, gy = (r.y1 - r.y0) * 0.1, sl = slideClear({ x0: r.x0 - gx, x1: r.x1 + gx, y0: r.y0 - gy, y1: r.y1 + gy }, banner.userData.nudge ? banner.userData.nudge * r.ppm : 0, noteObstacles(), true); banner.userData.nudge = sl.up / r.ppm; r = sl.r; placed.push(r); } }
   if (player.wrist && player.wrist.visible) { const r = meshBox(player.wrist); if (r) placed.push(r); }
-  for (const id of NOTE_DOM) { const e = document.getElementById(id); if (!e || !e.offsetParent) continue; const c = getComputedStyle(e); if (c.visibility === 'hidden' || +c.opacity < 0.2) continue; const r = e.getBoundingClientRect(); if (r.width > 2 && r.height > 2) placed.push({ x0: r.left, y0: r.top, x1: r.right, y1: r.bottom }); }
+  for (const id of NOTE_DOM) { const e = document.getElementById(id); if (!e || !e.getClientRects().length) continue; const c = getComputedStyle(e); if (c.visibility === 'hidden' || +c.opacity < 0.2) continue; const r = e.getBoundingClientRect(); if (r.width > 2 && r.height > 2) placed.push({ x0: r.left, y0: r.top, x1: r.right, y1: r.bottom }); }
   // the floating words, oldest first: slide up clear of everything placed; no room (or off the top), they go quickly
   for (const w of words.live) { if (w.t / w.life > 0.85) continue; let r = noteBox(w.s, w.s.scale.x * 0.92, w.s.scale.y * 0.8); if (!r) continue;
     // (an upright phone: never in the middle of the screen either (the owner's rule): DOG DOWN! sat 44% down)
@@ -2334,15 +2356,13 @@ function noteRects() {
   const px = (p) => { v.copy(p).project(camera); return v.z < 1 ? [(v.x + 1) / 2 * W, (1 - v.y) / 2 * H] : null; };
   const sprite = (k, sp, w, h) => { if (!sp || !visibleUp(sp) || (sp.material && sp.material.opacity < 0.2)) return; const c = px(sp.getWorldPosition(new THREE.Vector3())); if (!c) return; const d = Math.max(0.05, cp.distanceTo(sp.getWorldPosition(new THREE.Vector3()))), ppm = H / (2 * tanH * d);
     out.push({ k, x0: c[0] - w * ppm / 2, x1: c[0] + w * ppm / 2, y0: c[1] - h * ppm / 2, y1: c[1] + h * ppm / 2 }); };
-  const mesh = (k, m) => { if (!m || !visibleUp(m) || (m.material && m.material.opacity < 0.2)) return; const b = new THREE.Box3().setFromObject(m, true); if (b.isEmpty()) return; let x0 = 1e9, y0 = 1e9, x1 = -1e9, y1 = -1e9;
-    for (const X of [b.min.x, b.max.x]) for (const Y of [b.min.y, b.max.y]) for (const Z of [b.min.z, b.max.z]) { const c = px(v.set(X, Y, Z)); if (!c) return; x0 = Math.min(x0, c[0]); x1 = Math.max(x1, c[0]); y0 = Math.min(y0, c[1]); y1 = Math.max(y1, c[1]); }
-    out.push({ k, x0, y0, x1, y1 }); };
+  const mesh = (k, m) => { if (!m || !visibleUp(m) || (m.material && m.material.opacity < 0.2)) return; const r = meshBox(m); if (r) out.push({ k, ...r }); };
   if (banner.visible) sprite('banner', banner, banner.scale.x, banner.scale.y);
   mesh('attack card', attackFx.card); if (attackFx.cdMesh && player.flatMode === false) mesh('countdown', attackFx.cdMesh);
   for (const w of words.live) if (w.t / w.life < 0.85) sprite('word', w.s, w.s.scale.x * 0.92, w.s.scale.y * 0.8);      // (the text in the picture, not its empty margins)
   for (const c of cast) if (c.bubble && c.bubble.visible) sprite('speech ' + c.id, c.bubble, c.bubble.scale.x * 0.9, c.bubble.scale.y * 0.85);
   if (player.wrist && player.wrist.visible && player.flatMode) mesh('eat meter', player.wrist);
-  for (const id of ['nextAttack', 'hint', 'imp-alert', 'ph-top', 'ph-pop', 'pu', 'pu-hud', 'warm-bar', 'boss-hud', 'rp-jobpop', 'rp-note']) { const e = document.getElementById(id); if (!e || !e.offsetParent) continue; const c = getComputedStyle(e); if (c.visibility === 'hidden' || +c.opacity < 0.2) continue; const r = e.getBoundingClientRect(); if (r.width > 2 && r.height > 2) out.push({ k: '#' + id, x0: r.left, y0: r.top, x1: r.right, y1: r.bottom }); }
+  for (const id of ['nextAttack', 'hint', 'imp-alert', 'ph-top', 'ph-pop', 'pu', 'pu-hud', 'warm-bar', 'boss-hud', 'rp-jobpop', 'rp-note']) { const e = document.getElementById(id); if (!e || !e.getClientRects().length) continue; const c = getComputedStyle(e); if (c.visibility === 'hidden' || +c.opacity < 0.2) continue; const r = e.getBoundingClientRect(); if (r.width > 2 && r.height > 2) out.push({ k: '#' + id, x0: r.left, y0: r.top, x1: r.right, y1: r.bottom }); }
   return out.filter(r => r.x1 > 0 && r.x0 < W && r.y1 > 0 && r.y0 < H);
 }
 window.RS = { juice, crumbs, sauce, puffs, foodDetail, biteStats, notes: () => noteRects(), bite: (it) => { G.lastBite = -99; bite(it, null); }, drink: (it, dt) => drinkUpdate(it, null, dt), showBanner: (a, b) => showBanner(a, b), attackFx, words, warm: () => warm && warm.mode, warmStart: () => warmStart(), hudExtras: () => hudExtras(), emoteCamAt: () => { const c = emoteCam(); return c ? c.position.toArray() : null; }, selfBody: () => selfBody, onFrame: [], vrPanels: () => ({ pause: vrPause.panel, dev: vrDev.menu.panel }), resetSelfBody: () => { if (selfBody) { selfBody.dispose(); selfBody = null; } }, emoteCamSpot, newGame: (m) => newGame(m), time: () => time, room, roomSpawns: () => room.spawns, floorAt: room.floorAt, powerups, net, mp, music, tvs, tvShows, THREE, G, player, items, tommy, cast, director, addChonk, scene, renderer, physics, startFlat, shot: () => { renderer.render(scene, emoteCam() || camera); return renderer.domElement.toDataURL('image/jpeg', 0.8); }, sim: (secs, step = 1 / 30) => { for (let t = 0; t < secs; t += step) frame(step); } };   // (sim: run the game without drawing, for tests)

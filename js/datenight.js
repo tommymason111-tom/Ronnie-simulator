@@ -252,7 +252,9 @@ class DateUI {
     if (lp.has) { const i = document.createElement('i'); i.className = 'dn-dir'; i.textContent = lp.dir; i.style.cssText = 'display:block;font-style:italic;font-weight:600;font-size:0.92em;color:#c8d0e0;margin-top:2px'; if (lp.narratorFirst) c.insertBefore(i, s); else c.appendChild(i); }      // (a *stage direction*: the narrator's words, in italics)
   }
   title(icon, big, small) {
-    const t = this.q.title; if (!big) { t.classList.remove('on'); return; }
+    const t = this.q.title, P = this.P;      // (the eat meter steps out while the film's title card is up: the card covers that corner, and nothing on the HUD may overlap)
+    if (!big) { t.classList.remove('on'); if (this.titleHid) { this.titleHid = false; if (P && P.wrist && !document.body.classList.contains('gameover')) P.wrist.visible = true; } return; }
+    if (P && P.wrist && P.wrist.visible && !this.titleHid) { this.titleHid = true; P.wrist.visible = false; }
     t.children[0].innerHTML = svg('film'); t.children[1].textContent = big;      // (a drawn clapper, not the film's emoji: menuart.js) t.children[2].textContent = small || ''; t.children[2].style.display = small ? '' : 'none';
     t.classList.remove('on'); void t.offsetWidth; t.classList.add('on');
   }
@@ -608,7 +610,7 @@ export class DateNight {
   thirdPerson(on) {
     const P = this.g.player;
     if (on === this.third) return; this.third = on;
-    if (on) { this.hid = { grip: P.flatGrip ? P.flatGrip.visible : null, wrist: P.wrist ? P.wrist.visible : null }; if (P.flatGrip) P.flatGrip.visible = false; if (P.wrist) P.wrist.visible = false; P.hideBelly = true; if (P.belly) P.belly.visible = false; }
+    if (on) { const th = this.ui && this.ui.titleHid; if (th) this.ui.titleHid = false; this.hid = { grip: P.flatGrip ? P.flatGrip.visible : null, wrist: P.wrist ? P.wrist.visible || th : null }; if (P.flatGrip) P.flatGrip.visible = false; if (P.wrist) P.wrist.visible = false; P.hideBelly = true; if (P.belly) P.belly.visible = false; }
     else if (this.hid) { if (P.flatGrip && this.hid.grip != null) P.flatGrip.visible = this.hid.grip; if (P.wrist && this.hid.wrist != null && !document.body.classList.contains('gameover')) P.wrist.visible = this.hid.wrist; P.hideBelly = this.cineState ? this.cineState.hideBelly : false; this.hid = null; }
   }
   showRon(on) { const r = this.ron; if (!r) return; if (r.rag.group) r.rag.group.visible = on; if (r.fx) r.fx.visible = on; if (r.bubble && !on) r.bubble.visible = false; }

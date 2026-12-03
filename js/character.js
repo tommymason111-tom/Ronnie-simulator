@@ -57,7 +57,9 @@ export class Character {
     // sized for the distance it's seen from as it's drawn (full size from ~2m out), and sits lower over their head
     { const bub = this.bubble, cp = new THREE.Vector3(); bub.userData.head = new THREE.Vector3();
       // (sized for how far away it is; lifted by main.js's notification referee if something's in the way: userData.lift)
-      bub.userData.place = (camPos) => { const hd = bub.userData.head, k = Math.min(1, Math.max(0.35, hd.distanceTo(camPos) * 0.46)) * (bub.userData.away ? 0.6 : 1) * (bub.userData.shrink || 1);
+      bub.userData.place = (camPos) => { const hd = bub.userData.head, dist = hd.distanceTo(camPos), u = bub.userData;
+        // (a phone or computer screen: from far off it grows to keep about 9% of the screen's height, up to 2.5x, so the words stay readable: main.js sets fovT)
+        let k = Math.min(1, Math.max(0.35, dist * 0.46)); if (u.fovT) k = Math.max(k, Math.min(2.5, 0.3 * u.fovT * dist)); k *= (u.away ? 0.6 : 1) * (u.shrink || 1);
         bub.scale.set(1.2 * k, 0.6 * k, 1); bub.position.set(hd.x, hd.y + 0.12 + 0.43 * k + (bub.userData.lift || 0), hd.z); if (bub.userData.side) bub.position.add(bub.userData.side); if (bub.userData.away) bub.position.add(bub.userData.away); bub.updateMatrixWorld(); };
       // (a headset, someone close (Date Night's date across the table): a smaller bubble off to the side of their head, so
       // it never sits on their face or the middle of your view)
