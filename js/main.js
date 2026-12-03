@@ -404,6 +404,7 @@ function hooverEat(it) {
   words.show('SHLUUURP!', _b.copy(player.head).addScaledVector(player.fwd, 0.7 * player.scale).add({ x: (Math.random() - 0.5) * 0.3, y: 0.1, z: 0 }), '#00e5ff', 0.09 * player.scale, 0.7);
   for (const h of player.hands) if (h.held === it) h.held = null; if (player.flatHolder && player.flatHolder.held === it) player.flatHolder.held = null;
   items.remove(it);
+  juice.bite(it, kcalOf(it) * amount / (it.def.chonk || 1), CRUMB_COLORS[it.type] || CRUMB_COLORS.burger, G.combo, true);      // (the phone's big crumbs and the KCAL sticker, as a bite's)
   if (!it.foodPass && !it.fromClutter && !it.temp && !room.big) items.queueRespawn(it.type);
   G.eaten++; director.onFinished(it);
 }
@@ -418,6 +419,7 @@ function eatWhole(it) {
   words.show('IN THE MOUTH! x1.5', _b.copy(player.head).addScaledVector(player.fwd, 0.75 * player.scale).add({ x: 0, y: 0.08, z: 0 }), '#ffd400', 0.13 * player.scale, 1.3);
   player.hands.forEach(h => h.pulse(0.8, 90));
   items.remove(it);
+  juice.bite(it, kcalOf(it) * amount / (it.def.chonk || 1), CRUMB_COLORS[it.type] || CRUMB_COLORS.burger, G.combo, true);
   G.eaten++;
   if (it.thrower) setTimeout(() => it.thrower.say('caught', 4), 500);
 }
