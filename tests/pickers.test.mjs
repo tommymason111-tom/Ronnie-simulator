@@ -1,0 +1,87 @@
+// THE PICKERS (menu.js, the owner's pick at 2.31.100): MAP = a big framed picture with the map's name on a hanging pub sign
+// between ‹ ›, a filmstrip of every map, what it is, and a two-column menu of its games with how many each is for; in a room
+// the solo-only maps aren't on it at all. GAME = 4:3 picture cards two across, still until one's tapped (then only the picked
+// one moves), and under them a panel: "<game> at <place>", what it is, how many it's for, and that game's own choices.
+// Nothing on either screen overlaps anything else, on an upright phone, a phone on its side and a computer.
+import { launch, newPage, sleep, checker } from './lib/game.mjs';
+
+// every visible piece of the screen that isn't inside another: none of them may overlap
+const overlaps = (scr) => { const sc = document.querySelector(`.screen[data-s="${scr}"]`);
+  const els = [...sc.querySelectorAll(':scope > h2, :scope > .steps, :scope > .backbtn, :scope > .stick, .mp-frame, .mp-signrow, .mp-strip, .mp-pdesc, .mp-games, .mp-cards, .mp-step')].filter(e => e.getClientRects().length);
+  const R = els.map(e => [e.className || e.id || e.tagName, e.getBoundingClientRect()]), bad = [];
+  for (let i = 0; i < R.length; i++) { const [n, r] = R[i]; if (r.left < -1 || r.right > innerWidth + 1) bad.push(n + ' off the side');
+    for (let j = i + 1; j < R.length; j++) { const [m, q] = R[j]; if (r.left < q.right - 1 && q.left < r.right - 1 && r.top < q.bottom - 1 && q.top < r.bottom - 1) bad.push(n + ' / ' + m); } }
+  const nx = sc.querySelector('.stick').getBoundingClientRect(); if (nx.bottom > innerHeight + 1 && sc.scrollHeight <= sc.clientHeight + 1) bad.push('NEXT off the bottom');
+  return bad; };
+// a fingerprint of each card's picture
+const prints = (sel) => [...document.querySelectorAll(sel)].map(c => { const d = c.getContext('2d').getImageData(0, 0, c.width, c.height).data; let h = 0; for (let i = 0; i < d.length; i += 4 * 97) h = (h * 31 + d[i] + d[i + 1] * 3 + d[i + 2] * 7) % 1e9; return h; });
+
+export default async function () {
+  const C = checker('pickers'), b = await launch();
+  try {
+    const p = await newPage(b, { width: 390, height: 844, mobile: true });
+    await p.goto('http://game.local/index.html?x=1', { timeout: 120000, waitUntil: 'domcontentloaded' });
+    await p.waitForFunction(() => window.__menuShow && window.__modePick, null, { timeout: 60000 }); await sleep(800);
+    // ---- MAP: the sign, the strip, the games menu
+    await p.evaluate(() => window.__menuShow('place')); await sleep(900);
+    const map = () => p.evaluate(() => ({ cur: (document.querySelector('#place-track .scene.cur') || {}).dataset.id, sign: document.querySelector('.mp-sign').textContent, ths: [...document.querySelectorAll('.mp-th')].filter(t => !t.hidden).length,
+      on: (document.querySelector('.mp-th.on') || {}).dataset.id, games: [...document.querySelectorAll('.mp-games li')].map(l => l.textContent), glab: document.querySelector('.mp-games .glab').textContent }));
+    let m = await map();
+    C.ok(m.cur === 'pub' && /THE OYSTERFLEET\s*MAP 1 OF 5/.test(m.sign) && m.ths === 5 && m.on === 'pub', `the map picker's sign and strip: ${JSON.stringify(m)}`);
+    C.ok(m.games.length === 5 && /^5 GAMES AT THE OYSTERFLEET$/.test(m.glab) && m.games.every(g => /\d–\d+$/.test(g)) && m.games.some(g => /RUN THE PUB/.test(g)), `the map's games menu (with players): ${JSON.stringify(m)}`);
+    await p.evaluate(() => document.querySelector('.mp-ar[data-d="1"]').click()); await sleep(500);
+    m = await map(); C.ok(m.cur === 'garden' && /MAP 2 OF 5/.test(m.sign) && m.on === 'garden' && m.games.some(g => /BARBECUE/.test(g)), `the › arrow didn't step the map: ${JSON.stringify(m)}`);
+    // a swipe left steps on, a swipe right steps back
+    const swipe = (dx) => p.evaluate(async (dx) => { const f = document.querySelector('.mp-frame'), r = f.getBoundingClientRect(), x0 = r.left + r.width / 2, y = r.top + r.height / 2, o = { bubbles: true, pointerId: 7, isPrimary: true, pointerType: 'touch' };
+      f.dispatchEvent(new PointerEvent('pointerdown', { ...o, clientX: x0, clientY: y })); for (let k = 1; k <= 6; k++) { f.dispatchEvent(new PointerEvent('pointermove', { ...o, clientX: x0 + dx * k / 6, clientY: y })); await new Promise(r => setTimeout(r, 30)); }
+      f.dispatchEvent(new PointerEvent('pointerup', { ...o, clientX: x0 + dx, clientY: y })); await new Promise(r => setTimeout(r, 450)); }, dx);
+    await swipe(-120); m = await map(); C.ok(m.cur === 'shop', `a swipe didn't step on: ${m.cur}`);
+    await swipe(120); m = await map(); C.ok(m.cur === 'garden', `a swipe back didn't step back: ${m.cur}`);
+    await p.keyboard.press('ArrowLeft'); await sleep(400); m = await map(); C.ok(m.cur === 'pub', `the arrow key didn't step the map: ${m.cur}`);
+    await p.evaluate(() => document.querySelector('.mp-th[data-id="restaurant"]').click()); await sleep(400); m = await map();
+    C.ok(m.cur === 'restaurant' && /MAP 4 OF 5/.test(m.sign), `tapping the strip didn't pick the map: ${JSON.stringify(m)}`);
+    await p.evaluate(() => document.querySelector('.mp-th[data-id="pub"]').click()); await sleep(400);
+    // ---- GAME: still pictures until a tap, then only the picked one moves; its panel
+    await p.evaluate(() => window.__menuShow('mode')); await sleep(900);
+    const a1 = await p.evaluate(prints, '#mode-grid canvas'); await sleep(700); const a2 = await p.evaluate(prints, '#mode-grid canvas');
+    C.ok(a1.length >= 5 && a1.every((h, i) => h === a2[i]), `a game picture moves before any card's been tapped: ${a1} / ${a2}`);
+    await p.evaluate(() => document.querySelector('.flip[data-id="runpub"]').click()); await sleep(1600);
+    const ids = await p.evaluate(() => [...document.querySelectorAll('#mode-grid .flip')].map(c => c.dataset.id));
+    const b1 = await p.evaluate(prints, '#mode-grid canvas'); await sleep(700); const b2 = await p.evaluate(prints, '#mode-grid canvas');
+    const moved = ids.filter((id, i) => b1[i] !== b2[i]);
+    C.ok(moved.join() === 'runpub', `only the picked game's picture should move: ${moved}`);
+    const pan = await p.evaluate(() => { const s = document.querySelector('#mode-grid .mp-step'); return { open: !s.hidden, head: s.querySelector('.mp-info b').textContent, who: s.querySelector('.mp-who').textContent, q: (s.querySelector('.mp-q') || {}).textContent, opts: [...s.querySelectorAll('[data-v]')].map(b => b.dataset.v) }; });
+    C.ok(pan.open && /^RUN THE PUB · FRIDAY NIGHT at THE OYSTERFLEET$/.test(pan.head) && /1–12 players/.test(pan.who) && pan.q === 'HOW BUSY IS IT?' && pan.opts.join() === 'runpub1,runpub,runpub3', `the picked game's panel: ${JSON.stringify(pan)}`);
+    const emo = await p.evaluate(() => [...document.querySelectorAll('#mode-grid .flip b, #mode-grid .flip small, #mode-grid .mp-step, #place-info')].map(e => e.textContent).filter(t => /\p{Extended_Pictographic}/u.test(t)));
+    C.ok(!emo.length, `emoji left in the pickers' words: ${emo.slice(0, 3)}`);
+    // ---- nothing overlaps (phone upright, on its side, a computer), with the biggest panels
+    for (const [w, h] of [[390, 844], [844, 390], [1280, 720]]) {
+      await p.setViewportSize({ width: w, height: h }); await sleep(500);
+      for (const id of ['runpub', 'eatoff']) { await p.evaluate((id) => document.querySelector(`.flip[data-id="${id}"]`).click(), id); await sleep(400);
+        const bad = await p.evaluate(overlaps, 'mode'); C.ok(!bad.length, `${w}x${h} the game picker (${id}) overlaps: ${bad}`); }
+      await p.evaluate(() => window.__menuShow('place')); await sleep(700);
+      const bad = await p.evaluate(overlaps, 'place'); C.ok(!bad.length, `${w}x${h} the map picker overlaps: ${bad}`);
+      await p.evaluate(() => window.__menuShow('mode')); await sleep(700);
+    }
+    await p.setViewportSize({ width: 390, height: 844 }); await sleep(400);
+    // ---- the headset's panel (vrdom.js, a picture of this same page): pointing at the arrows, the strip and the cards taps them
+    await p.evaluate(() => window.__menuShow('place')); await sleep(700);
+    const vr = await p.evaluate(async () => { const { DomPanel } = await import('./js/vrdom.js'), THREE = await import('three'), out = {};
+      const hit = async (scr, sel, tag) => { const box = document.querySelector(`.screen[data-s="${scr}"]`), P = new DomPanel(new THREE.Scene(), {}); P.show(() => box); await P.shoot(); P.compose();
+        const el = document.querySelector(sel), r = el.getBoundingClientRect(), t = P.target({ x: r.left + r.width / 2, y: r.top + r.height / 2 }); out[tag] = !!t && (t === el || el.contains(t) || t.contains(el)) && P.cv.width > 100; P.dispose(); };
+      await hit('place', '.mp-ar[data-d="1"]', 'arrow'); await hit('place', '.mp-th[data-id="shop"]', 'strip'); await hit('place', '#place-track .scene.cur', 'map');
+      window.__menuShow('mode'); await new Promise(r => setTimeout(r, 700)); await hit('mode', '.flip[data-id="boss"]', 'card'); await hit('mode', '#mode-grid [data-v="runpub3"], #mode-grid [data-v="chonkoff2"]', 'choice');
+      return out; });
+    C.ok(vr.arrow && vr.strip && vr.map && vr.card && vr.choice, `the headset's panel can't point at the pickers: ${JSON.stringify(vr)}`);
+    // ---- in a room the solo-only maps are hidden (and counted out)
+    await p.evaluate(() => { window.ronnieMP.role = 'host'; document.getElementById('room-go').click(); }); await sleep(1500);
+    m = await map(); const shown = await p.evaluate(() => [...document.querySelectorAll('#place-track .scene')].filter(s => s.getClientRects().length && !s.hidden).map(s => s.dataset.id));
+    C.ok(/MAP \d OF 3/.test(m.sign) && m.ths === 3 && !shown.some(id => /bedroom|restaurant/.test(id)), `a room's map picker shows solo-only maps: ${JSON.stringify({ m, shown })}`);
+    C.ok(m.games.length === 8, `a room's games menu at the pub: ${m.games}`);
+    for (let k = 0; k < 4; k++) await p.evaluate(() => document.querySelector('.mp-ar[data-d="1"]').click());
+    await sleep(300); m = await map(); C.ok(/MAP 3 OF 3/.test(m.sign) && !/BEDROOM|PORTION/.test(m.sign), `stepping a room's maps reached a solo-only one: ${m.sign}`);
+    C.ok(!p.errors.length, 'page errors: ' + [...new Set(p.errors)].slice(0, 3).join(' | '));
+    await p.close();
+  } finally { await b.close(); }
+  return C.fails;
+}

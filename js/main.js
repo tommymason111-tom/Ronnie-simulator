@@ -1324,13 +1324,13 @@ const PAUSE_MODES = {
 };
 const PLACE_GAMES = { pub: ['everyone', 'runpub1', 'runpub', 'runpub3', 'imposter', 'imposter2', 'boss', 'prophunt', 'snd', 'chonkoff', 'chonkoff2', 'chonkoffr', 'roam', 'roam0'], bedroom: ['everyone', 'chonkoff', 'chonkoff2', 'chonkoffr', 'roam', 'roam0'], shop: ['sweep', 'prophunt', 'snd', 'roam', 'roam0'], garden: ['bbq', 'boss', 'prophunt', 'snd', 'roam', 'roam0'], restaurant: ['date', 'roam', 'roam0'] };
 const modeTitle = () => { const m = director.fullMode; return (PAUSE_MODES[m] && PAUSE_MODES[m][1]) || (m === 'classic' ? 'CLASSIC' : m === 'intervention' ? 'THE SQUAD' : (m || '').toUpperCase()); };
-// GAME MODE (pause menu): the title menu's game picker (menu.js makePicker): one card a game in a carousel, its choices
+// GAME MODE (pause menu): the title menu's game picker (menu.js makePicker): the same 4:3 game cards, its choices
 // (the night, the players, the bots) and START in the panel under it. A guest's START asks the host for it instead
 let pausePick = null, pauseSel = null;
 function showPauseModes() {
   const guest = () => !!(net.connected && !net.host), nm = (id) => (PAUSE_MODES[id] ? PAUSE_MODES[id][1] : String(id).toUpperCase());
   if (!pausePick && window.__modePick) pausePick = window.__modePick.make(document.getElementById('pause-mode-list'), {
-    fan: true, room: () => !!net.connected, place: () => room.placeId, playing: () => director.fullMode, getMode: () => pauseSel, setMode: (id) => { pauseSel = id; },
+    room: () => !!net.connected, place: () => room.placeId, playing: () => director.fullMode, getMode: () => pauseSel, setMode: (id) => { pauseSel = id; },
     canBots: () => !!(net.connected && net.host), bots: () => (window.__roomOpts ? window.__roomOpts.botDiff : 'normal'),
     setBots: (v) => { if (!net.connected || !net.host) return; setOpts({ botDiff: v }); net.send({ t: 'ropts', o: { ...window.__roomOpts }, lock: window.ronnieMP && window.ronnieMP.locked ? 1 : 0 }); },
     goLabel: (id) => guest() ? 'ASK THE HOST FOR ' + nm(id) : (id === director.fullMode ? 'RESTART ' : 'PLAY ') + nm(id),

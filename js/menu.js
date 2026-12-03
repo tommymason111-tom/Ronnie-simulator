@@ -1,10 +1,11 @@
 // the game's version (bump this with each release)
-var GAME_VERSION = '2.31.99';
+var GAME_VERSION = '2.31.100';
 // when each update came out (UK time)
 var GAME_WHEN = {'2.31.86': '2026-12-05T02:00', '2.31.85': '2026-12-05T00:00', '2.31.84': '2026-12-04T22:00', '2.31.83': '2026-12-04T20:00', '2.31.82': '2026-12-04T18:00', '2.31.81': '2026-12-04T16:00', '2.31.80': '2026-12-04T14:00', '2.31.79': '2026-12-04T12:00', '2.31.78': '2026-12-03T23:00', '2.31.77': '2026-12-03T21:00', '2.31.76': '2026-12-03T19:00', '2.31.75': '2026-12-03T17:00', '2.31.74': '2026-12-03T15:00', '2.31.73': '2026-12-03T13:00', '2.31.72': '2026-12-03T11:00', '2.31.71': '2026-12-03T09:00', '2.31.70': '2026-12-03T07:00', '2.31.69': '2026-12-03T05:00', '2.31.68': '2026-12-03T04:00', '2.31.67': '2026-12-03T02:00', '2.31.66': '2026-12-02T23:30', '2.31.65': '2026-12-02T22:00', '2.31.64': '2026-12-02T18:00', '2.31.63': '2026-12-02T16:00', '2.31.62': '2026-12-02T14:00', '2.31.61': '2026-12-02T10:00', '2.31.60': '2026-12-02T02:00', '2.31.59': '2026-12-01T20:00', '2.31.58': '2026-12-01T16:00', '2.31.57': '2026-12-01T13:00', '2.31.56': '2026-11-30T05:00', '2.31.55': '2026-11-30T03:00', '2.31.54': '2026-11-30T02:00', '2.31.53': '2026-11-30T01:00', '2.31.52': '2026-11-30T00:00', '2.31.51': '2026-11-29T23:00', '2.31.50': '2026-11-29T20:00', '2.31.49': '2026-11-29T18:00', '2.31.48': '2026-11-25T10:00', '2.31.47': '2026-11-25T08:00', '2.31.46': '2026-11-25T03:00', '2.31.45': '2026-11-25T02:00', '2.31.44': '2026-11-25T01:00', '2.31.43': '2026-11-25T00:30', '2.31.42': '2026-11-24T23:00', '2.31.41': '2026-11-24T21:30', '2.31.40': '2026-11-24T19:30', '2.31.39': '2026-11-24T11:30', '2.31.38': '2026-11-26T21:00', '2.31.37': '2026-11-26T11:00', '2.31.36': '2026-11-26T10:00', '2.31.35': '2026-11-26T07:00', '2.31.34': '2026-11-26T04:00', '2.31.33': '2026-11-26T01:00', '2.31.32': '2026-11-25T23:30', '2.31.31': '2026-11-25T22:00', '2.31.30': '2026-11-25T21:00', '2.31.29': '2026-11-25T19:00', '2.31.28': '2026-11-25T17:30', '2.31.27': '2026-11-25T16:30', '2.31.26': '2026-11-25T16:00', '2.31.25': '2026-11-25T10:00', '2.31.24': '2026-11-24T21:00', '2.31.23': '2026-11-24T18:00', '2.31.22': '2026-11-24T14:00', '2.31.21': '2026-11-24T10:00', '2.31.20': '2026-11-23T22:00', '2.31.19': '2026-11-23T19:00', '2.31.18': '2026-11-23T17:00', '2.31.17': '2026-11-23T15:00', '2.31.16': '2026-11-23T13:30', '2.31.15': '2026-11-23T12:00', '2.31.14': '2026-11-23T10:30', '2.31.13': '2026-11-23T09:00', '2.31.12': '2026-11-23T05:30', '2.31.11': '2026-11-23T04:30', '2.31.10': '2026-11-23T03:00', '2.31.9': '2026-11-23T01:30', '2.31.8': '2026-11-23T00:30', '2.31.7': '2026-11-22T22:30', '2.31.6': '2026-11-22T21:30', '2.31.5': '2026-11-22T20:30', '2.31.4': '2026-11-22T19:30', '2.31.3': '2026-11-22T18:30', '2.31.2': '2026-11-22T17:00', '2.31.1': '2026-11-22T15:00', '2.31.0': '2026-11-22T13:00', '2.30.1': '2026-11-22T10:00', '2.30.0': '2026-11-22T08:00', '2.29.2': '2026-11-22T05:00', '2.29.1': '2026-11-22T03:00', '2.29.0': '2026-11-22T01:00', '2.28.2': '2026-11-21T21:00', '2.28.1': '2026-11-21T20:00', '2.28.0': '2026-11-21T19:00', '2.27.11': '2026-11-21T17:00', '2.27.10': '2026-11-21T16:00', '2.27.9': '2026-11-21T14:30', '2.27.8': '2026-11-21T14:00', '2.27.7': '2026-11-21T12:00', '2.27.6': '2026-11-20T21:00', '2.27.5': '2026-11-20T17:30', '2.27.4': '2026-11-20T16:00', '2.27.3': '2026-11-20T12:00', '2.27.2': '2026-11-20T09:00', '2.27.1': '2026-11-20T03:00', '2.27.0': '2026-11-20T01:00', '2.26.2': '2026-11-19T23:00', '2.26.1': '2026-11-19T22:30', '2.26.0': '2026-11-19T22:00', '2.25.1': '2026-11-19T21:30', '2.25.0': '2026-11-19T21:00', '2.24.9': '2026-11-19T18:00', '2.24.8': '2026-11-19T17:00', '2.24.7': '2026-11-19T16:00', '2.24.6': '2026-11-19T14:00', '2.24.5': '2026-11-19T12:00', '2.24.4': '2026-11-19T04:00', '2.24.3': '2026-11-19T03:00', '2.24.2': '2026-11-19T02:00', '2.24.1': '2026-11-19T01:00', '2.24.0': '2026-11-19T00:00', '2.23.9': '2026-11-18T23:00', '2.23.8': '2026-11-18T22:00', '2.23.7': '2026-11-18T21:00', '2.23.6': '2026-11-18T20:00', '2.23.5': '2026-11-18T19:00', '2.23.4': '2026-11-18T17:00', '2.23.3': '2026-11-18T16:00', '2.23.2': '2026-11-18T15:00', '2.23.1': '2026-11-18T14:00', '2.23.0': '2026-11-18T10:00', '2.22.33': '2026-11-18T01:00', '2.22.32': '2026-11-18T00:00', '2.22.31': '2026-11-17T23:00', '2.22.30': '2026-11-17T22:00', '2.22.29': '2026-11-17T21:00', '2.22.28': '2026-11-17T20:00', '2.22.27': '2026-11-17T19:00', '2.22.26': '2026-11-17T18:00', '2.22.25': '2026-11-17T17:00', '2.22.24': '2026-11-17T16:00', '2.22.23': '2026-11-17T14:00', '2.22.17': '2026-11-17T02:30', '2.22.16': '2026-11-17T00:30', '2.22.15': '2026-11-16T22:00', '2.22.14': '2026-11-16T20:30', '2.22.13': '2026-11-16T19:30', '2.22.12': '2026-11-16T18:00', '2.22.11': '2026-11-16T16:20', '2.22.10': '2026-11-16T15:40', '2.22.9': '2026-11-16T15:00', '2.22.8': '2026-11-16T13:40', '2.22.7': '2026-11-16T12:30', '2.22.6': '2026-11-16T09:30', '2.22.5': '2026-11-16T07:15', '2.22.4': '2026-11-16T03:45', '2.22.3': '2026-11-16T03:00', '2.17.0': '2026-11-15T23:59', '2.16.1': '2026-11-15T23:55', '2.16.0': '2026-11-15T23:30', '2.15.0': '2026-11-15T21:30', '2.14.0': '2026-11-15T20:24', '2.13.0': '2026-11-15T19:42', '2.12.0': '2026-11-15T19:05', '2.11.0': '2026-11-15T17:55', '2.10.0': '2026-11-15T17:10', '1.4.0': '2026-11-14T18:10', '1.5.0': '2026-11-14T19:04', '1.5.1': '2026-11-14T19:28', '1.5.2': '2026-11-14T19:32', '1.5.3': '2026-11-14T19:36', '1.5.4': '2026-11-14T19:46', '1.5.5': '2026-11-14T19:59', '1.5.6': '2026-11-14T21:33', '1.5.7': '2026-11-14T21:42', '1.5.8': '2026-11-14T22:20', '1.5.9': '2026-11-14T23:17', '1.6.0': '2026-11-15T08:50', '1.6.1': '2026-11-15T08:56', '1.6.2': '2026-11-15T08:57', '1.6.3': '2026-11-15T09:04', '1.6.4': '2026-11-15T09:06', '1.6.5': '2026-11-15T09:08', '1.6.6': '2026-11-15T09:10', '1.7.0': '2026-11-15T09:44', '1.7.1': '2026-11-15T09:50', '1.7.2': '2026-11-15T09:53', '1.7.3': '2026-11-15T10:00', '1.7.4': '2026-11-15T10:02', '1.8.0': '2026-11-15T11:15', '1.8.1': '2026-11-15T11:33', '1.8.2': '2026-11-15T11:39', '1.8.3': '2026-11-15T11:43', '1.8.4': '2026-11-15T11:47', '1.8.5': '2026-11-15T11:52', '1.8.6': '2026-11-15T11:53', '1.9.0': '2026-11-15T12:24', '1.9.1': '2026-11-15T12:25', '2.0.0': '2026-11-15T13:53', '2.0.1': '2026-11-15T14:11', '2.0.2': '2026-11-15T14:15', '2.1.0': '2026-11-15T14:21', '2.2.0': '2026-11-15T14:33', '2.9.0': '2026-11-15T16:54', '2.8.0': '2026-11-15T16:45', '2.7.0': '2026-11-15T16:34', '2.6.3': '2026-11-15T16:15', '2.6.2': '2026-11-15T16:15', '2.6.1': '2026-11-15T16:00', '2.6.0': '2026-11-15T15:54', '2.5.3': '2026-11-15T15:48', '2.5.2': '2026-11-15T15:46', '2.5.1': '2026-11-15T15:43', '2.5.0': '2026-11-15T15:42', '2.4.4': '2026-11-15T15:17', '2.4.3': '2026-11-15T15:15', '2.4.2': '2026-11-15T15:13', '2.4.1': '2026-11-15T15:10', '2.4.0': '2026-11-15T15:04', '2.3.0': '2026-11-15T14:44'};
 
 // what's new (newest first) — shown under the settings cog
 var GAME_UPDATES = [
+  ['2.31.100', ["New map and game pickers (the ones you picked): the map is a big framed picture with its name on a pub sign, a strip of every map and a menu of its games with how many each is for (in a room the solo-only maps aren't on it). The games are picture cards two across, still until you tap one; the picked game's choices (how busy, how many players, bots) come up underneath. Every game's picture redrawn to fit its card, nothing cut off"]],
   ['2.31.99', ["💣 No more bomb on the loading screens: Search & Destroy's loading picture is just the town, and the plane's banner is on about a stray bag."]],
   ['2.31.98', ["🃏 The card pickers: no little sparkles on the pictures, the cards either side show just their pictures (nothing overlaps), a room's map list hides the solo-only maps, and the pause menu's GAME MODE uses the same fan"]],
   ['2.31.97', ["💣 Search & Destroy's bomb is just THE BOMB now, a proper round cartoon bomb with a fizzing fuse and a timer", "🚶 The loading screen holds still (no more swaying picture) and Ronnie and his mate walk properly: two legs, arms swinging"]],
@@ -415,7 +416,7 @@ if (typeof CanvasRenderingContext2D !== 'undefined' && !CanvasRenderingContext2D
     current = id; start.scrollTop = 0;
     if (window.ronnieHero) { if (id === 'title') window.ronnieHero.resume(); else window.ronnieHero.pause(); }   // only draw him when he's on screen
     $$('.dots i').forEach((d, i) => d.classList.toggle('on', ['place', 'mode', 'ready'].indexOf(id) === i));
-    $('.dots').classList.toggle('hide', id !== 'ready');   // (not on the pickers: the carousel has its own dots)
+    $('.dots').classList.toggle('hide', id !== 'ready');   // (not on the pickers: the map picker has its own counter)
     if (id === 'mode') drawModes();
     if (id === 'ready') { drawReady(); goGate(); }
     if (id === 'place' || id === 'mode') artKick();      // (the picked card's picture moves again)
@@ -522,134 +523,33 @@ if (typeof CanvasRenderingContext2D !== 'undefined' && !CanvasRenderingContext2D
   const artTap = (cv) => { const a = cv && cv.__art; if (a) { a.tap = performance.now(); artKick(); } };
   const artRedraw = (cv) => { const a = cv && cv.__art; if (a) artDraw(a, performance.now()); };
 
-  // ---------------------------------------------------------------- THE CAROUSEL (the place and game pickers): one big card at a
-  // time, swiped sideways with snap scrolling, the neighbours peeking in at the sides; the dots under it follow the swipe, arrows
-  // beside it on a tablet or a computer (and in the headset), the keyboard's arrows on a computer. settle(card) is called when a
-  // swipe comes to rest on a card. The card is as big as the height left allows, so the whole screen fits above NEXT
-  function carousel(track, settle, opts) {
-    if (opts && opts.fan) return fan(track, settle, opts.fan);
-    const wrap = document.createElement('div'); wrap.className = 'car'; track.before(wrap); wrap.append(track); track.classList.add('car-track');
-    wrap.insertAdjacentHTML('beforeend', '<button type="button" class="car-arr" data-d="-1" aria-label="Previous" data-ic="back"></button><button type="button" class="car-arr" data-d="1" aria-label="Next" data-ic="next"></button>');
-    const dots = document.createElement('div'); dots.className = 'car-dots'; wrap.after(dots);
-    const cards = () => [...track.children].filter(c => c.getClientRects().length);
-    const at = () => { const mid = track.scrollLeft + track.clientWidth / 2; let bi = 0, bd = 1e9; cards().forEach((c, i) => { const d = Math.abs(c.offsetLeft + c.offsetWidth / 2 - mid); if (d < bd) { bd = d; bi = i; } }); return bi; };
-    const drawDots = () => { const n = cards().length, i = at(); if (dots.childElementCount !== n) dots.innerHTML = '<i></i>'.repeat(n); [...dots.children].forEach((d, j) => d.classList.toggle('on', j === i)); };
-    let aim = null;      // (a card we're scrolling to ourselves: the cards passed on the way aren't picked)
-    const go = (c, smooth = true) => { if (!c || !track.clientWidth) return; const x = c.offsetLeft - (track.clientWidth - c.offsetWidth) / 2;
-      if (Math.abs(track.scrollLeft - x) > 1) aim = c, track.scrollTo({ left: x, behavior: smooth ? 'smooth' : 'auto' }); drawDots(); };
-    const step = (d) => { const cs = cards(); go(cs[Math.max(0, Math.min(cs.length - 1, at() + d))]); blip(600 + d * 40, 0.04); };
-    let tm = 0;
-    track.addEventListener('scroll', () => { drawDots(); clearTimeout(tm); tm = setTimeout(() => { const c = cards()[at()]; if (aim && c !== aim) return; aim = null; settle(c); }, 140); }, { passive: true });
-    for (const ev of ['pointerdown', 'wheel', 'touchstart']) track.addEventListener(ev, () => { aim = null; }, { passive: true });      // (a finger takes over)
-    wrap.addEventListener('click', (e) => { const a = e.target.closest('.car-arr'); if (a) step(+a.dataset.d); });
-    dots.addEventListener('click', (e) => { const i = [...dots.children].indexOf(e.target); if (i >= 0) go(cards()[i]); });
-    addEventListener('keydown', (e) => { if ((e.key !== 'ArrowLeft' && e.key !== 'ArrowRight') || !wrap.getClientRects().length || wrap.closest('.screen:not(.on), #start.gone, #pause:not(.on)') || /INPUT|TEXTAREA/.test(e.target.tagName || '')) return;
-      e.preventDefault(); step(e.key === 'ArrowLeft' ? -1 : 1); });
-    // the card's width: the height left over, a 16:10 picture plus its words (and never so wide the neighbours can't peek)
-    const fit = () => { const c = cards()[0]; if (!c || !wrap.clientHeight) return; const cv = c.querySelector('canvas'), txt = c.offsetHeight - (cv ? cv.offsetHeight : 0);
-      const w = Math.round(Math.max(150, Math.min(track.clientWidth * 0.88, 620, (wrap.clientHeight - txt - 16) * 1.6 + 10)));
-      if (w !== parseInt(wrap.style.getPropertyValue('--cw'))) wrap.style.setProperty('--cw', w + 'px');
-      // (the pictures drawn at the card's real size on this screen: sharp on a phone, never more than it shows)
-      const pw = Math.round(Math.min(1280, (w - 12) * Math.min(window.devicePixelRatio || 1, 2.5)));
-      for (const cv of track.querySelectorAll('canvas')) if (Math.abs(cv.width - pw) > 8) { cv.width = pw; cv.height = Math.round(pw / 1.6); artRedraw(cv); } };
-    // (re-centred only when the card or the track changed size: the panel under it growing must not undo a swipe)
-    let lastKey = '';
-    const refit = () => { fit(); const k = track.clientWidth + ':' + wrap.style.getPropertyValue('--cw'); if (k !== lastKey) { lastKey = k; go(track.querySelector('.cur, .sel'), false); } };
-    if (window.ResizeObserver) new ResizeObserver(refit).observe(wrap); else addEventListener('resize', refit);
-    return { go, refit, dots: drawDots };
+  // ---------------------------------------------------------------- shared by the two pickers
+  // swipe or mouse-drag sideways on el: onMove(dx) while the finger drags, onEnd(step) when it lets go (step -1, 0 or 1: a drag
+  // past 50px or a quick flick); the click that ends a drag is swallowed, so it doesn't also tap what's under it
+  function swiper(el, onMove, onEnd) {
+    let st = null, swallow = 0;
+    el.addEventListener('pointerdown', (e) => { if (e.button > 0) return; st = { id: e.pointerId, x: e.clientX, y: e.clientY, t: performance.now(), moved: false }; });
+    el.addEventListener('pointermove', (e) => { if (!st || st.id !== e.pointerId) return; const dx = e.clientX - st.x, dy = e.clientY - st.y;
+      if (!st.moved && Math.abs(dx) > 8 && Math.abs(dx) > Math.abs(dy)) { st.moved = true; el.classList.add('drag'); try { el.setPointerCapture(e.pointerId); } catch (x) {} }
+      if (st.moved) onMove(dx); });
+    const end = (e) => { if (!st || st.id !== e.pointerId) return; const s = st; st = null; el.classList.remove('drag'); if (!s.moved) return;
+      swallow = performance.now(); const dx = e.type === 'pointercancel' ? 0 : e.clientX - s.x, quick = performance.now() - s.t < 350 && Math.abs(dx) > 24;
+      onEnd(Math.abs(dx) > 50 || quick ? (dx < 0 ? 1 : -1) : 0); };
+    el.addEventListener('pointerup', end); el.addEventListener('pointercancel', end);
+    el.addEventListener('click', (e) => { if (performance.now() - swallow < 300) { e.stopPropagation(); e.preventDefault(); } }, true);
   }
+  // the keyboard's left / right arrows while el is on screen (not while typing)
+  const onArrows = (el, f) => addEventListener('keydown', (e) => { if ((e.key !== 'ArrowLeft' && e.key !== 'ArrowRight') || !el.getClientRects().length || el.closest('.screen:not(.on), #start.gone, #pause:not(.on)') || /INPUT|TEXTAREA/.test(e.target.tagName || '')) return;
+    e.preventDefault(); f(e.key === 'ArrowLeft' ? -1 : 1); });
+  // the pickers' words without the decorative emoji (the owner: fewer emojis)
+  const plain = (s) => String(s || '').replace(/\p{Extended_Pictographic}|\u{FE0F}|\u{200D}|\u{20E3}/gu, '').replace(/\s{2,}/g, ' ').trim();
 
-
-  // ---------------------------------------------------------------- THE CARD FAN (the place and game pickers on the title menu): a 3D
-  // coverflow. The picked card faces you, the others fan away either side; swipe, drag with a mouse, the wheel, ‹ ›, the keyboard's
-  // arrows, or tap a card or a thumbnail in the strip under it. "GAME 2 OF 5" between the arrows. Same shape as carousel()
-  // (go / refit / dots), and settle(card) is called as soon as a step lands on a card. The cards are the picker's own nodes
-  function fan(track, settle, label) {
-    const wrap = document.createElement('div'); wrap.className = 'fanwrap'; track.before(wrap); track.classList.add('fan-stage');
-    wrap.append(track); wrap.insertAdjacentHTML('beforeend', '<div class="fan-nav"><button type="button" class="fan-ar" data-d="-1" aria-label="Previous" data-ic="back"></button><span class="fan-cnt" aria-live="polite"></span><button type="button" class="fan-ar" data-d="1" aria-label="Next" data-ic="next"></button></div><div class="fan-strip"></div>');
-    const cnt = wrap.querySelector('.fan-cnt'), strip = wrap.querySelector('.fan-strip'), bs = wrap.querySelectorAll('.fan-ar');
-    const cards = () => [...track.children].filter(c => !c.hidden);
-    const selIdx = () => cards().findIndex(c => c.classList.contains('cur') || c.classList.contains('sel'));
-    let vi = Math.max(0, selIdx()), off = 0, cw = 200, skey = '';
-    const clampI = (i) => Math.max(0, Math.min(cards().length - 1, i));
-    function thumbs() {      // (one small picture a card, copied from the card's own canvas)
-      const cs = cards(), key = cs.map(c => c.dataset.id).join();
-      if (key !== skey) { skey = key; strip.innerHTML = cs.map((c, k) => `<button type="button" class="fan-th" data-t="${k}" aria-label="${(c.querySelector('b') || {}).textContent || ''}"><canvas width="72" height="45"></canvas></button>`).join(''); }
-      const paint = () => cs.forEach((c, k) => { const src = c.querySelector('canvas'), dst = strip.children[k] && strip.children[k].firstElementChild; if (src && dst && src.width) dst.getContext('2d').drawImage(src, 0, 0, dst.width, dst.height); });
-      paint(); clearTimeout(thumbs.t); thumbs.t = setTimeout(paint, 700);
-    }
-    function lay() {
-      const cs = cards(), n = cs.length, SZ = Math.max(60, cw * 0.42); let o = off;
-      if ((vi === 0 && o > 0) || (vi === n - 1 && o < 0)) o *= 0.35;      // (a rubber band at the ends)
-      cs.forEach((c, k) => { const d = k - vi + o / SZ, a = Math.abs(d), sg = Math.max(-1, Math.min(1, d));
-        c.style.transform = `translateY(-50%) translateX(${d * SZ * 0.9 + sg * cw * 0.2}px) translateZ(${-a * 110}px) rotateY(${-sg * 46}deg)`;
-        c.style.zIndex = 100 - Math.round(a * 10); c.style.opacity = a > 3.2 ? 0 : 1; c.style.filter = a > 0.05 ? `brightness(${(1 - Math.min(a, 3) * 0.18).toFixed(2)})` : ''; c.style.pointerEvents = a > 2.6 ? 'none' : ''; });
-      cnt.textContent = n ? `${label} ${Math.min(vi + 1, n)} OF ${n}` : ''; bs[0].disabled = vi <= 0; bs[1].disabled = vi >= n - 1;
-      [...strip.children].forEach((t, k) => t.classList.toggle('on', k === vi));
-    }
-    const goto = (i) => { const cs = cards(); i = clampI(i); if (i === vi || !cs[i]) return; vi = i; lay(); blip(600 + i * 40, 0.04); settle(cs[i]); };
-    const step = (d) => goto(vi + d);
-    const go = (c) => { const i = cards().indexOf(c); if (i >= 0) { vi = i; off = 0; lay(); } };
-    wrap.addEventListener('click', (e) => { const a = e.target.closest('.fan-ar'), t = e.target.closest('.fan-th'); if (a && !a.disabled) step(+a.dataset.d); else if (t) goto(+t.dataset.t); });
-    // swipe or mouse-drag: the cards follow the finger, and a drag of about a card (or a quick flick) steps one; the click that ends a drag is swallowed
-    let st = null, swallow = false;
-    track.addEventListener('pointerdown', (e) => { if (e.button > 0) return; st = { x: e.clientX, t: performance.now(), moved: false, id: e.pointerId }; });
-    track.addEventListener('pointermove', (e) => { if (!st) return; const dx = e.clientX - st.x; if (!st.moved && Math.abs(dx) > 7) { st.moved = true; track.classList.add('drag'); try { track.setPointerCapture(st.id); } catch (x) {} } if (st.moved) { off = dx; lay(); } });
-    const end = () => { if (!st) return; const s = st; st = null; track.classList.remove('drag'); if (!s.moved) return;
-      swallow = true; setTimeout(() => { swallow = false; }, 60); const SZ = Math.max(60, cw * 0.42); let steps = Math.round(-off / SZ);
-      if (!steps && Math.abs(off) > 24 && performance.now() - s.t < 350) steps = -Math.sign(off); off = 0; if (steps) goto(vi + steps); else lay(); };
-    track.addEventListener('pointerup', end); track.addEventListener('pointercancel', end);
-    track.addEventListener('click', (e) => { if (swallow) { e.stopPropagation(); e.preventDefault(); swallow = false; } }, true);
-    let wt = 0; track.addEventListener('wheel', (e) => { const d = Math.abs(e.deltaX) > Math.abs(e.deltaY) ? e.deltaX : e.deltaY; if (!d) return; e.preventDefault(); const t = performance.now(); if (t - wt < 260) return; wt = t; step(Math.sign(d)); }, { passive: false });
-    addEventListener('keydown', (e) => { if ((e.key !== 'ArrowLeft' && e.key !== 'ArrowRight') || !wrap.getClientRects().length || wrap.closest('.screen:not(.on), #start.gone, #pause:not(.on)') || /INPUT|TEXTAREA/.test(e.target.tagName || '')) return;
-      e.preventDefault(); step(e.key === 'ArrowLeft' ? -1 : 1); });
-    // the card's width: what the height left allows (a 16:10 picture plus its words), never so wide the fan can't show
-    function fit() { const cs = cards(), c = cs[0]; if (!c || !track.clientHeight) return; const cv = c.querySelector('canvas'), txt = c.offsetHeight - (cv ? cv.offsetHeight : 0);
-      const w = Math.round(Math.max(140, Math.min(track.clientWidth * 0.6, 340, (track.clientHeight - txt - 16) * 1.6 + 10)));
-      if (w !== cw) { cw = w; track.style.setProperty('--cw', w + 'px'); }
-      const pw = Math.round(Math.min(1280, (w - 12) * Math.min(window.devicePixelRatio || 1, 2.5)));
-      for (const v of track.querySelectorAll('canvas')) if (Math.abs(v.width - pw) > 8) { v.width = pw; v.height = Math.round(pw / 1.6); artRedraw(v); } }
-    const refit = () => { fit(); const s = selIdx(); if (s >= 0 && !st) vi = s; vi = clampI(vi); thumbs(); lay(); };
-    if (window.ResizeObserver) new ResizeObserver(refit).observe(track); else addEventListener('resize', refit);
-    return { go, refit, dots: () => { const s = selIdx(); if (s >= 0 && !st) vi = s; vi = clampI(vi); thumbs(); lay(); } };
-  }
-
-  // ---------------------------------------------------------------- PLACE: a card for each place, its picture drawn
-  const track = $('#place-track');
-  const PLACE_AC = { pub: '#f0b440', garden: '#8bc34a', shop: '#4fc3ff', restaurant: '#ff4fa3', bedroom: '#c77dff' };
-  track.innerHTML = PLACES.map(p => `<div class="scene" role="button" tabindex="0" data-id="${p.id}" style="--ac:${PLACE_AC[p.id]}"><canvas width="480" height="300" aria-hidden="true"></canvas><span class="tick ink" data-ic="check">HERE</span><b>${p.name}</b><div class="soloonly" data-ic="solo">SOLO ONLY</div></div>`).join('');
-  let pi = Math.max(0, PLACES.findIndex(p => p.id === place)); const devGrid = place === 'grid';      // (developer mode's test grid: not on the list, so it's kept as it is)
-  for (const el of track.children) artAdd(el.firstElementChild, 'place', el.dataset.id, () => el.classList.contains('cur'));
-  // the bedroom and the restaurant are just for one player: in multiplayer they're greyed out (swiping onto one goes back)
-  const SOLO_ONLY = ['bedroom', 'restaurant'], isMulti = () => !!(window.ronnieMP && window.ronnieMP.role);
-  const okPlace = (i) => !(isMulti() && SOLO_ONLY.includes(PLACES[i].id));
-  function drawPlace(swiped) {
-    if (!okPlace(pi)) pi = PLACES.findIndex((p, i) => okPlace(i));
-    place = devGrid ? 'grid' : PLACES[pi].id;
-    [...track.children].forEach((el, i) => { const on = i === pi && !devGrid, was = el.classList.contains('cur'); el.hidden = !okPlace(i); el.classList.toggle('solo', !okPlace(i)); el.classList.toggle('cur', on); el.setAttribute('aria-pressed', on ? 'true' : 'false'); if (was !== on) artRedraw(el.firstElementChild); });
-    const p = ALLPLACES.find(x => x.id === place); $('#place-info').innerHTML = `<b>${p.name}</b><span>${p.desc}</span>`;
-    if (!gameChoices(place).includes(mode)) mode = gameChoices(place)[0];
-    try { placeCar.dots(); } catch (e) { /* (not built yet) */ }      // (solo-only maps are hidden in a room: recount the fan)
-    if (!swiped) placeCar.go(track.children[pi]);      // (a swipe has already snapped there)
-    artKick();
-  }
-  const placeCar = carousel(track, (s) => { if (!s || devGrid) return; const i = PLACES.findIndex(p => p.id === s.dataset.id);
-    if (!okPlace(i)) { s.classList.remove('nope'); void s.offsetWidth; s.classList.add('nope'); blip(200, 0.08, 'square', 0.06); placeCar.go(track.children[pi]); return; }
-    if (i !== pi) { pi = i; drawPlace(true); blip(500 + i * 60, 0.06); } }, { fan: 'MAP' });
-  track.addEventListener('click', (e) => { const s = e.target.closest('.scene'); if (!s) return; const i = PLACES.findIndex(p => p.id === s.dataset.id);
-    if (!okPlace(i)) { s.classList.remove('nope'); void s.offsetWidth; s.classList.add('nope'); blip(200, 0.08, 'square', 0.06); return; }
-    if (i !== pi) { pi = i; drawPlace(); blip(500 + i * 60, 0.06); } else blip(700, 0.06);
-    artTap(s.firstElementChild); });
-  const stepPlace = (d) => { do { pi = (pi + d + PLACES.length) % PLACES.length; } while (!okPlace(pi)); drawPlace(); blip(440 + pi * 60, 0.05); };      // (the headset's floating menu)
-  track.addEventListener('keydown', (e) => { if ((e.key === 'Enter' || e.key === ' ') && e.target.closest('.scene')) { e.preventDefault(); e.target.closest('.scene').click(); } });
-  drawPlace();
-
-  // ---------------------------------------------------------------- THE GAME PICKER: one card a game (its variants grouped
-  // under it), in the carousel: the card in the middle is the one picked (swipe to it, tap it, or the arrows). Its choices
-  // (how busy the pub is, how many players, the bots) sit in a panel at the bottom, just above NEXT. The title menu and the
-  // pause menu's GAME MODE both use it, the headset's panel too (it's the same page). Picking only changes classes and the
-  // panel's words in place: the cards are built once for a place and never rebuilt by a pick (every card used to vanish
-  // and come back, a flash, each time one was picked)
+  // ---------------------------------------------------------------- THE GAME PICKER (the owner's pick, 2.31.100: G1 V2): a 4:3
+  // picture card a game (its variants grouped under it), two across (more on a wide screen), each with its one-liner; the
+  // pictures are still until a card's tapped, and then only the picked game's moves. Under the cards, a panel: "<game> at
+  // <place>", what it is, how many it's for, and that game's own choices (how busy, how many players, the bots...), just above
+  // NEXT. The title menu and the pause menu's GAME MODE both use it, the headset's panel too (it's the same page). Picking only
+  // changes classes and the panel's words in place: the cards are built once for a place and never rebuilt by a pick
   const VARIANTS = {
     runpub: () => ({ q: 'HOW BUSY IS IT?', o: [['runpub1', 'moon', 'QUIET NIGHT', 'Easy: a few regulars'], ['runpub', 'pint', 'FRIDAY NIGHT', 'The normal shift'], ['runpub3', 'flame', 'CUP FINAL', 'Hard: rammed, big tips']] }),
     eatoff: (room) => room ? { q: 'FOR FUN OR RANKED?', o: [['chonkoff', 'multi', 'EVERYONE', 'Just for fun'], ['chonkoffr', 'medal', 'RANKED', 'Your rating goes up or down']] }
@@ -658,76 +558,139 @@ if (typeof CanvasRenderingContext2D !== 'undefined' && !CanvasRenderingContext2D
     roam: () => ({ q: "WHO'S ABOUT?", o: [['roam', 'multi', 'WITH THE SQUAD', 'Nobody attacks'], ['roam0', 'solo', 'JUST YOU', 'No NPCs at all']] }),
   };
   const BOT_MODES = ['prophunt', 'snd'], BOT_LV = [['easy', 'easy', 'EASY', 'They miss a lot'], ['normal', 'normal', 'NORMAL', 'A fair fight'], ['hard', 'hard', 'HARD', 'Proper sweaty']];
-  const MODE_AC = { everyone: '#f0b440', runpub: '#ffb050', sweep: '#4fc3ff', bbq: '#8bc34a', date: '#ff4fa3', eatoff: '#c77dff', imposter: '#ff3b3b', boss: '#ff8a3d', prophunt: '#39ff14', snd: '#ff5a3d', roam: '#ffcf7a' };
   const defVar = (cid) => ({ eatoff: 'chonkoff' })[cid] || cid;
   const cardsFor = (pl, room) => (PLACE_MODES[pl] || PLACE_MODES.pub).map(id => MODES.find(m => m.id === id)).filter(m => m && (!m.mp || room));
+  // how many it's for (real counts: the room holds 12; Imposter 3+, Prop Hunt 2+; the eat-off is 1 or 2 on a phone passed round)
+  const pcount = (cid, room) => { const m = MODES.find(x => x.id === cid) || {}; return m.n ? m.n.replace('-', '–') : cid === 'eatoff' && !room ? '1–2' : '1–12'; };
+  const playersOf = (cid, room) => pcount(cid, room) + ' players';
   // cfg: room(), place(), playing() (the game on now, or null), getMode(), setMode(id), canBots(), bots(), setBots(v),
   // and for the pause menu go(id) and goLabel(id) (the panel's START button)
-  // how many it's for (real counts: the room holds 12; Imposter 3+, Prop Hunt 2+; the eat-off is 1 or 2 on a phone passed round)
-  const playersOf = (cid, room) => { const m = MODES.find(x => x.id === cid) || {}; return (m.n ? m.n.replace('-', '–') : cid === 'eatoff' && !room ? '1–2' : '1–12') + ' players'; };
   function makePicker(root, cfg) {
-    let key = '', open = null; const last = {};
+    let key = '', open = null, woke = false; const last = {};
     root.classList.add('mpick'); root.innerHTML = '<div class="mp-cards"></div>';
-    const deck = root.firstElementChild, car = carousel(deck, (c) => { if (c && !c.classList.contains('sel')) pick(c.dataset.id, c, true); }, cfg.fan ? { fan: 'GAME' } : null);
-    if (cfg.fan) root.classList.add('fanmode');
+    const deck = root.firstElementChild;
     const step = document.createElement('div'); step.className = 'mp-step'; step.hidden = true; root.append(step);
     const cards = () => [...deck.querySelectorAll('.flip')], card = (cid) => deck.querySelector(`.flip[data-id="${cid}"]`);
     const varOf = (cid) => cardOf(cfg.getMode()) === cid ? cfg.getMode() : last[cid] || defVar(cid);
-    const optRow = (q, opts, cur, attr, dis) => `<div class="mp-row"><div class="mp-q">${q}</div><div class="mp-opts n${opts.length}">${opts.map(([v, ico, nm, hint]) => `<button type="button" ${attr}="${v}" class="${v === cur ? 'on' : ''}"${dis ? ' disabled' : ''}><b data-ic="${ico}"></b><span>${nm}</span><small>${hint}</small></button>`).join('')}</div></div>`;
+    const optRow = (q, opts, cur, attr, dis) => `<div class="mp-row"><div class="mp-q">${q}</div><div class="mp-opts n${opts.length}">${opts.map(([v, , nm, hint]) => `<button type="button" ${attr}="${v}" class="${v === cur ? 'on' : ''}" title="${hint}"${dis ? ' disabled' : ''}><span>${nm}</span></button>`).join('')}</div></div>`;
+    const more = () => deck.classList.toggle('more', deck.scrollTop + deck.clientHeight < deck.scrollHeight - 2);
+    deck.addEventListener('scroll', more, { passive: true });
+    // (each picture drawn at its card's own 4:3 size on this screen, so the whole scene's in it: nothing cropped)
+    function fit() { const c = cards()[0], w = c ? c.firstElementChild.clientWidth : 0; if (!w) return;
+      const pw = Math.round(Math.min(800, w * Math.min(window.devicePixelRatio || 1, 2))), ph = Math.round(pw * 0.75);
+      for (const v of deck.querySelectorAll('canvas')) if (Math.abs(v.width - pw) > 4) { v.width = pw; v.height = ph; artRedraw(v); }
+      more(); }
+    if (window.ResizeObserver) new ResizeObserver(fit).observe(deck); else addEventListener('resize', fit);
     function build() {
-      const room = cfg.room(), ms = cardsFor(cfg.place(), room);
-      deck.innerHTML = ms.map(m => `<div class="flip" role="button" tabindex="0" data-id="${m.id}" style="--ac:${MODE_AC[m.id] || '#f0b440'}">
-          <canvas width="480" height="300" aria-hidden="true"></canvas><span class="tick ink" data-ic="check">PICKED</span><em class="now" data-ic="play">PLAYING</em>
-          <b>${m.name}</b><small>${m.line}</small>${m.n ? `<i class="mc-n" data-ic="multi">${m.n} players</i>` : ''}</div>`).join('');
-      for (const c of cards()) artAdd(c.firstElementChild, 'mode', c.dataset.id, () => c.classList.contains('sel'), () => varOf(c.dataset.id));
-      open = null; step.hidden = true;
+      const ms = cardsFor(cfg.place(), cfg.room());
+      deck.innerHTML = ms.map(m => `<div class="flip" role="button" tabindex="0" data-id="${m.id}"><canvas width="320" height="240" aria-hidden="true"></canvas><em class="now" data-ic="play">PLAYING</em><b>${plain(m.name)}</b><small>${plain(m.line)}</small></div>`).join('');
+      for (const c of cards()) artAdd(c.firstElementChild, 'mode', c.dataset.id, () => woke && c.classList.contains('sel'), () => varOf(c.dataset.id));
+      open = null; step.hidden = true; woke = false; deck.scrollTop = 0;
     }
+    const reveal = (c) => { if (!c || deck.scrollHeight <= deck.clientHeight + 2) return; const top = c.offsetTop - 6, bot = c.offsetTop + c.offsetHeight + 6;
+      if (top < deck.scrollTop) deck.scrollTo({ top, behavior: 'smooth' }); else if (bot > deck.scrollTop + deck.clientHeight) deck.scrollTo({ top: bot - deck.clientHeight, behavior: 'smooth' }); };
     function sync() {
       const cur = cardOf(cfg.getMode()), now = cardOf(cfg.playing() || '');
       for (const c of cards()) { const id = c.dataset.id, on = id === cur, was = c.classList.contains('sel'); c.classList.toggle('sel', on); c.setAttribute('aria-pressed', on ? 'true' : 'false'); c.classList.toggle('now', id === now); if (was !== on) artRedraw(c.firstElementChild); }
       if (open !== cur && card(cur)) openStep(cur);
       if (open) { for (const b of step.querySelectorAll('[data-v]')) b.classList.toggle('on', b.dataset.v === cfg.getMode()); for (const b of step.querySelectorAll('[data-bot]')) b.classList.toggle('on', b.dataset.bot === cfg.bots());
         const g = step.querySelector('.mp-go'); if (g && cfg.goLabel) { g.textContent = cfg.goLabel(cfg.getMode()); g.dataset.ic = cfg.getMode() === cfg.playing() ? 'restart' : 'play'; }
-        if (cfg.fan) fillInfo(); else { const d = step.querySelector('.mp-desc'), dt = modeInfo(cfg.getMode()).desc; if (d.textContent !== dt) d.textContent = dt; } }
-      car.dots(); artKick();
+        fillInfo(); }
+      artKick();
     }
-    // under the cards (the fan): ONLY "<game> at <place>", what it is, and how many it's for
+    // the panel's words: "<game> at <place>", what it is, and how many it's for
     function fillInfo() { const m = modeInfo(cfg.getMode()), pl = ALLPLACES.find(x => x.id === cfg.place()), el = step.querySelector('.mp-info'); if (!el) return;
-      const html = `<b>${m.name} at ${pl ? pl.name : ''}</b><p class="mp-desc">${m.desc}</p><span class="mp-who">${playersOf(cardOf(cfg.getMode()), cfg.room())}</span>`; if (el.innerHTML !== html) el.innerHTML = html; }
-    // the panel: what the game is, and its choices as big buttons (only its words change when another card's picked)
+      const html = `<b>${plain(m.name)} <i>at</i> ${pl ? pl.name : ''}</b><p class="mp-desc">${plain(m.desc)}</p><span class="mp-who">${playersOf(cardOf(cfg.getMode()), cfg.room())}</span>`; if (el.innerHTML !== html) el.innerHTML = html; }
+    // the panel: the words, then the game's choices as buttons (only its words change when another card's picked)
     function openStep(cid) {
       open = cid; const room = cfg.room(), V = VARIANTS[cid] && VARIANTS[cid](room);
-      step.innerHTML = (cfg.fan ? '' : `<p class="mp-desc">${modeInfo(cfg.getMode()).desc}</p>`)
+      step.innerHTML = '<div class="mp-info"></div>'
         + (V ? optRow(V.q, V.o, cfg.getMode(), 'data-v') : '')
         + (BOT_MODES.includes(cid) && room ? optRow('BOT DIFFICULTY', BOT_LV, cfg.bots(), 'data-bot', !cfg.canBots()) : '')
-        + (cfg.goLabel ? `<button type="button" class="mp-go ink" data-ic="play">${cfg.goLabel(cfg.getMode())}</button>` : '')
-        + (cfg.fan ? '<div class="mp-info"></div>' : '');
-      step.style.setProperty('--ac', MODE_AC[cid] || '#f0b440'); step.hidden = false;
+        + (cfg.goLabel ? `<button type="button" class="mp-go ink" data-ic="play">${cfg.goLabel(cfg.getMode())}</button>` : '');
+      step.hidden = false;
     }
-    function pick(cid, c, swiped) {
-      const v = varOf(cid); last[cid] = v; cfg.setMode(v); sync(); blip(780, 0.07);
-      if (!swiped) { car.go(c); artTap(c.firstElementChild); }
+    function pick(cid, c) {
+      const v = varOf(cid); last[cid] = v; woke = true; cfg.setMode(v); sync(); blip(780, 0.07);
+      artTap(c.firstElementChild); reveal(c);
     }
     root.addEventListener('click', (e) => {
       if (step.contains(e.target)) {
         if (e.target.closest('.mp-go')) { cfg.go && cfg.go(cfg.getMode()); return; }
         const b = e.target.closest('button'); if (!b || b.disabled) return;
-        if (b.dataset.v) { last[open] = b.dataset.v; cfg.setMode(b.dataset.v); blip(700 + 120 * [...b.parentNode.children].indexOf(b), 0.07); const c = card(open); if (c) artTap(c.firstElementChild); }
+        if (b.dataset.v) { last[open] = b.dataset.v; cfg.setMode(b.dataset.v); blip(700 + 120 * [...b.parentNode.children].indexOf(b), 0.07); const c = card(open); if (c) { woke = true; artTap(c.firstElementChild); } }
         else if (b.dataset.bot) { cfg.setBots(b.dataset.bot); blip(640 + 110 * BOT_LV.findIndex(x => x[0] === b.dataset.bot), 0.07); }
         sync(); return;
       }
       const c = e.target.closest('.flip'); if (c && deck.contains(c)) pick(c.dataset.id, c);
     });
     root.addEventListener('keydown', (e) => { const c = e.target.closest('.flip'); if (c && (e.key === 'Enter' || e.key === ' ')) { e.preventDefault(); pick(c.dataset.id, c); } });
+    onArrows(deck, (d) => { const cs = cards(), i = cs.findIndex(c => c.classList.contains('sel')), c = cs[Math.max(0, Math.min(cs.length - 1, i + d))]; if (c && c !== cs[i]) pick(c.dataset.id, c); });
     return {
-      render() { const k = [cfg.place(), cfg.room(), cfg.playing() || ''].join('|'); if (k !== key) { key = k; build(); } sync(); car.refit(); },
+      render() { const k = [cfg.place(), cfg.room(), cfg.playing() || ''].join('|'); if (k !== key) { key = k; build(); } sync(); fit(); },
       close() {}, get open() { return open; }, root,
     };
   }
   window.__modePick = { make: makePicker, cardOf, cardsFor, VARIANTS };
 
+  // ---------------------------------------------------------------- THE MAP PICKER (the owner's pick, 2.31.100: M1 V3 "pub sign"
+  // with V4's games list): a big framed picture of the map, swiped, dragged, wheeled, the arrows or the keyboard's arrows; its
+  // name on a hanging pub sign between the arrows; a filmstrip of every map (tap one); then what the map is and a two-column menu
+  // of its games with how many each is for. In a room the maps that are just for one player aren't on it at all
+  const track = $('#place-track'), mapick = $('#mapick'), mhero = mapick.querySelector('.mp-hero'), mframe = mapick.querySelector('.mp-frame'),
+    mstrip = mapick.querySelector('.mp-strip'), msign = mapick.querySelector('.mp-sign'), mars = mapick.querySelectorAll('.mp-ar');
+  track.innerHTML = PLACES.map(p => `<div class="scene" role="button" tabindex="0" data-id="${p.id}" aria-label="${p.name}"><canvas width="480" height="300" aria-hidden="true"></canvas></div>`).join('');
+  mstrip.innerHTML = PLACES.map(p => `<button type="button" class="mp-th" data-id="${p.id}" aria-label="${p.name}"><canvas width="160" height="100" aria-hidden="true"></canvas><span>${p.name}</span></button>`).join('');
+  let pi = Math.max(0, PLACES.findIndex(p => p.id === place)); const devGrid = place === 'grid';      // (developer mode's test grid: not on the list, so it's kept as it is)
+  for (const el of track.children) artAdd(el.firstElementChild, 'place', el.dataset.id, () => el.classList.contains('cur'));
+  const SOLO_ONLY = ['bedroom', 'restaurant'], isMulti = () => !!(window.ronnieMP && window.ronnieMP.role);
+  const okPlace = (i) => i >= 0 && !(isMulti() && SOLO_ONLY.includes(PLACES[i].id));
+  const shownPl = () => PLACES.map((p, i) => i).filter(okPlace);
+  const SHORT = { everyone: 'THE SQUAD', sweep: 'SUPERMARKET SWEEP', bbq: 'BARBECUE', date: 'DATE NIGHT', eatoff: 'EAT-OFF', runpub: 'RUN THE PUB', imposter: 'IMPOSTER', boss: 'BOSS FIGHT', prophunt: 'PROP HUNT', snd: 'SEARCH & DESTROY', roam: 'FREE ROAM' };
+  let mdrag = 0;
+  function layMap() {
+    const vis = shownPl(), k = Math.max(0, vis.indexOf(pi)), n = vis.length, edge = (k === 0 && mdrag > 0) || (k === n - 1 && mdrag < 0);
+    track.style.transform = `translateX(calc(${-k * 100}% + ${Math.round(edge ? mdrag / 3 : mdrag)}px))`;
+    mars[0].disabled = devGrid || k <= 0; mars[1].disabled = devGrid || k >= n - 1;
+  }
+  // (the filmstrip's little pictures are copies of the big ones)
+  const thumbs = () => { for (const b of mstrip.children) { const src = track.querySelector(`.scene[data-id="${b.dataset.id}"] canvas`), dst = b.firstElementChild;
+    if (src && src.width) { const g = dst.getContext('2d'); g.clearRect(0, 0, dst.width, dst.height); g.drawImage(src, 0, 0, dst.width, dst.height); } } };
+  function drawPlace() {
+    if (!okPlace(pi)) pi = PLACES.findIndex((p, i) => okPlace(i));
+    place = devGrid ? 'grid' : PLACES[pi].id;
+    [...track.children].forEach((el, i) => { const on = i === pi && !devGrid, was = el.classList.contains('cur'); el.hidden = !okPlace(i); el.classList.toggle('cur', on); el.setAttribute('aria-pressed', on ? 'true' : 'false'); if (was !== on) artRedraw(el.firstElementChild); });
+    [...mstrip.children].forEach((b, i) => { b.hidden = !okPlace(i); b.classList.toggle('on', i === pi && !devGrid); });
+    const p = ALLPLACES.find(x => x.id === place), vis = shownPl(), ms = cardsFor(place, isMulti());
+    msign.innerHTML = `<b>${p.name}</b><small>${devGrid ? 'DEVELOPER MODE' : `MAP ${vis.indexOf(pi) + 1} OF ${vis.length}`}</small>`;
+    $('#place-info').innerHTML = `<p class="mp-pdesc">${plain(p.desc)}</p><div class="mp-games"><span class="glab">${ms.length} GAME${ms.length === 1 ? '' : 'S'} AT ${p.name}</span>`
+      + `<ul>${ms.map(m => `<li data-id="${m.id}">${SHORT[m.id] || plain(m.name)}<small>${pcount(m.id, isMulti())}</small></li>`).join('')}</ul></div>`;
+    if (!gameChoices(place).includes(mode)) mode = gameChoices(place)[0];
+    mdrag = 0; layMap(); thumbs(); clearTimeout(drawPlace.t); drawPlace.t = setTimeout(thumbs, 700); artKick();
+  }
+  const setPlace = (i) => { if (devGrid || !okPlace(i)) return; if (i !== pi) { pi = i; drawPlace(); blip(500 + i * 60, 0.06); } else { mdrag = 0; layMap(); } };
+  // (wrap: the headset's old floating menu goes round and round)
+  const stepPlace = (d, wrap) => { const vis = shownPl(), k = vis.indexOf(pi), n = vis.length; setPlace(vis[wrap ? (k + d + n) % n : Math.max(0, Math.min(n - 1, k + d))]); };
+  mapick.addEventListener('click', (e) => { const a = e.target.closest('.mp-ar'), t = e.target.closest('.mp-th'), s = e.target.closest('.scene');
+    if (a) { if (!a.disabled) stepPlace(+a.dataset.d); }
+    else if (t) setPlace(PLACES.findIndex(p => p.id === t.dataset.id));
+    else if (s) { const i = PLACES.findIndex(p => p.id === s.dataset.id); if (i === pi) { blip(700, 0.06); artTap(s.firstElementChild); } else setPlace(i); } });
+  track.addEventListener('keydown', (e) => { if ((e.key === 'Enter' || e.key === ' ') && e.target.closest('.scene')) { e.preventDefault(); e.target.closest('.scene').click(); } });
+  swiper(mframe, (dx) => { mdrag = dx; layMap(); }, (d) => { mdrag = 0; if (d) stepPlace(d); layMap(); });
+  let mwt = 0; mframe.addEventListener('wheel', (e) => { const d = Math.abs(e.deltaX) > Math.abs(e.deltaY) ? e.deltaX : 0; if (!d) return; e.preventDefault(); const t = performance.now(); if (t - mwt < 260) return; mwt = t; stepPlace(Math.sign(d)); }, { passive: false });
+  onArrows(mapick, (d) => stepPlace(d));
+  // the framed picture: as big as the room left allows at 16:10, drawn at its real size on this screen
+  function fitMap() { const W = mhero.clientWidth, H = mhero.clientHeight; if (!W || !H) return;
+    const w = Math.floor(Math.min(W - 16, (H - 16) * 1.6, 760)); if (w < 40) return;
+    mframe.style.width = w + 'px'; mframe.style.height = Math.round(w / 1.6) + 'px';
+    const pw = Math.round(Math.min(1280, w * Math.min(window.devicePixelRatio || 1, 2)));
+    for (const v of track.querySelectorAll('canvas')) if (Math.abs(v.width - pw) > 8) { v.width = pw; v.height = Math.round(pw / 1.6); artRedraw(v); }
+    thumbs(); }
+  if (window.ResizeObserver) new ResizeObserver(fitMap).observe(mhero); else addEventListener('resize', fitMap);
+  drawPlace();
+
   // ---------------------------------------------------------------- MODE: the title menu's game picker
-  const menuPick = makePicker($('#mode-grid'), { fan: true, room: mpOn, place: () => place, playing: () => null, getMode: () => mode, setMode: (id) => { mode = id; },
+  const menuPick = makePicker($('#mode-grid'), { room: mpOn, place: () => place, playing: () => null, getMode: () => mode, setMode: (id) => { mode = id; },
     canBots: () => !!(mp.net && mp.net.host), bots: () => (mp.RO ? mp.RO.roomOpts.botDiff : 'normal'),
     setBots: (v) => { if (!mp.RO || !mp.net || !mp.net.host) return; mp.RO.setOpts({ botDiff: v }); mp.net.send({ t: 'ropts', o: { ...mp.RO.roomOpts }, lock: mp.locked ? 1 : 0 }); } });
   function drawModes() {
@@ -1233,7 +1196,7 @@ if (typeof CanvasRenderingContext2D !== 'undefined' && !CanvasRenderingContext2D
     window.menuVR = {
       info: () => ({ place: ALLPLACES.find(p => p.id === place).name, mode: modeInfo(mode).name }),
       step(kind, d) {
-        if (kind === 'place') { stepPlace(d); drawModes(); return; }
+        if (kind === 'place') { stepPlace(d, true); drawModes(); return; }
         const list = gameChoices(place); const i = list.indexOf(mode);
         mode = list[(i + d + list.length) % list.length]; blip(880, 0.08); drawModes();
       },
@@ -1261,7 +1224,7 @@ if (typeof CanvasRenderingContext2D !== 'undefined' && !CanvasRenderingContext2D
   const back = () => { location.href = location.pathname; };   // back to the title screen
   document.getElementById('back-menu').addEventListener('click', back);
   document.getElementById('ui-change').addEventListener('click', () => { location.href = location.pathname + '?pick=mode'; });
-  // keyboard: Enter to go on (the arrows step the carousels: carousel())
+  // keyboard: Enter to go on (the arrows step the pickers: onArrows())
   document.addEventListener('keydown', (e) => {
     if (start.classList.contains('gone')) return;
     if (e.key === 'Enter') { const nxt = { title: 'place', place: 'mode', mode: 'ready' }[current]; if (nxt) show(nxt); else if (current === 'ready') $('#go').click(); }
