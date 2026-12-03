@@ -1029,7 +1029,7 @@ const NEW_MODE_ART = {
       g.fillStyle = '#5a6270'; rr(g, 14, 50, 32, 42, 3); g.fill(); g.fillStyle = '#2a2f38'; for (let i = 0; i < 3; i++) g.fillRect(19 + i * 9, 58, 5, 14); g.fillStyle = Math.sin(t * 5) > 0 ? '#39ff14' : '#ff3030'; g.beginPath(); g.arc(40, 84, 2.5, 0, TAU); g.fill();
       // Harry on the fuse box job, a bar above him filling
       const hh = side(g, LOOK.harry, 64, 192, sz(LOOK.harry, 192), { dir: -1, arms: [[2.3, 0.4 + sn(t, 6, 0.3)], [1.2, 1.0]], mouth: 'flat' }); void hh;
-      bar(g, 40, 86, 48, 7, fr(t * 0.18), '#39ff14');
+      bar(g, hh.head[0] - 24, hh.head[1] - (hh.hr || 10) - 16, 48, 7, fr(t * 0.18), '#39ff14');      // (above his head)
       // a body on the floor (Connor), Aidan pointing: REPORT!
       lying(g, LOOK.connor, 254, 190, sz(LOOK.connor, 190), { la: 0.25, ra: 0.25 });
       g.strokeStyle = 'rgba(255,255,255,0.5)'; g.setLineDash([4, 4]); g.lineWidth = 1.5; g.beginPath(); g.ellipse(218, 187, 46, 11, 0, 0, TAU); g.stroke(); g.setLineDash([]);
@@ -1127,19 +1127,19 @@ const NEW_MODE_ART = {
       const cone = g.createRadialGradient(bx, by, 2, bx, by + 90, 110); cone.addColorStop(0, 'rgba(255,230,160,0.35)'); cone.addColorStop(1, 'rgba(255,230,160,0)'); g.fillStyle = cone; g.beginPath(); g.moveTo(bx, by); g.lineTo(bx - 80, V.y1); g.lineTo(bx + 80, V.y1); g.fill(); g.fillStyle = '#ffecaa'; g.beginPath(); g.arc(bx, by + 4, 4, 0, TAU); g.fill();
       // the attacker (red team), knelt, planting: a plain bomb with a timer
       const kn = side(g, LOOK.alfie, 128, 182, sz(LOOK.alfie, 182), { dir: 1, legs: [[1.45, 1.45], [0.05, 1.6]], lean: 0.35, arms: [[1.0, 0.5 + sn(t, 10, 0.15)], [0.8, 0.7]], mouth: 'flat', brows: 1 });
-      g.fillStyle = '#d32f2f'; g.fillRect(kn.head[0] - 9, kn.head[1] - 8, 18, 4);      // (red team headband)
+      { const r = kn.hr || 9; g.fillStyle = '#d32f2f'; g.fillRect(kn.head[0] - r * 0.8, kn.head[1] - r * 0.3, r * 1.5, r * 0.2); }      // (red team headband)
       const bmx = 172, bmy = 172; g.fillStyle = '#1a1a1a'; g.beginPath(); g.arc(bmx, bmy - 13, 13, 0, TAU); g.fill(); g.fillStyle = 'rgba(255,255,255,0.25)'; g.beginPath(); g.arc(bmx - 5, bmy - 18, 4, 0, TAU); g.fill();
       g.fillStyle = '#333'; g.fillRect(bmx - 3, bmy - 30, 6, 5); g.strokeStyle = '#8a6a3a'; g.lineWidth = 1.5; g.beginPath(); g.moveTo(bmx, bmy - 30); g.quadraticCurveTo(bmx + 6, bmy - 38, bmx + 10, bmy - 34); g.stroke();
       g.fillStyle = '#0a0a0a'; rr(g, bmx - 12, bmy - 16, 24, 11, 2); g.fill(); g.fillStyle = '#ff2a2a'; g.font = `900 8px ${F}`; g.fillText(`0:${String(40 - Math.floor(fr(t / 10) * 10)).padStart(2, '0')}`, bmx, bmy - 10);
       if (Math.sin(t * 8) > 0) { g.fillStyle = '#ff3030'; g.beginPath(); g.arc(bmx + 9, bmy - 22, 2, 0, TAU); g.fill(); }
-      bar(g, 104, 84, 60, 7, fr(t * 0.2), '#ffd400'); g.fillStyle = '#fff'; g.font = `900 8px ${F}`; g.fillText('PLANTING', 134, 76);
+      { const by = kn.head[1] - (kn.hr || 10) - 16; bar(g, kn.head[0] - 30, by, 60, 7, fr(t * 0.2), '#ffd400'); g.fillStyle = '#fff'; g.font = `900 8px ${F}`; g.fillText('PLANTING', kn.head[0], by - 8); }      // (above his head)
       // the defender (blue), peeking round the crates, gun up
       const pk = Math.max(0, Math.sin(t * 1.1)) * 12;
       const df = side(g, LOOK.ethan, 300 - pk, 190, sz(LOOK.ethan, 190), { dir: -1, arms: [[1.5, 0.05], [1.35, 0.2]], mouth: 'flat' });
       g.fillStyle = '#1565c0'; g.fillRect(df.head[0] - 9, df.head[1] - 9, 18, 4);
       g.save(); g.translate(df.n[0], df.n[1]); g.scale(-1, 1); g.fillStyle = '#2a2e36'; rr(g, -8, -6, 34, 7, 2); g.fill(); g.fillStyle = '#15171c'; g.fillRect(-14, -5, 8, 10); g.fillRect(4, 0, 5, 9); g.fillRect(26, -5, 8, 3); g.restore();
       // a team-mate running in from the left
-      const rk = pace(t, 30, 84, 40, 62, 1); const rm = side(g, LOOK.noah, rk.x, 196, sz(LOOK.noah, 196), { dir: rk.dir, run: 1, w: rk.w, mouth: 'open' }); g.fillStyle = '#d32f2f'; g.fillRect(rm.head[0] - 7, rm.head[1] - 7, 14, 3);
+      const rk = pace(t, 30, 84, 40, 62, 1); const rm = side(g, LOOK.noah, rk.x, 196, sz(LOOK.noah, 196), { dir: rk.dir, run: 1, w: rk.w, mouth: 'open' }); { const r = rm.hr || 7; g.fillStyle = '#d32f2f'; g.fillRect(rm.head[0] - r * 0.8, rm.head[1] - r * 0.3, r * 1.5, r * 0.2); }
       // the score
       pill(g, 'ATTACK 3 – 2 DEFEND', 160, 16, 13);
     },
@@ -1343,7 +1343,8 @@ SQ = { side, front, LOOK, pace };      // (the squad, drawn properly: the place 
 
 // ---- the scale of a scene (see ONE SHOT A GAME below)
 let CUR = null;
-const ppmAt = (y) => { const s = CUR && CUR.sc; if (!s) return 48; return s.hz == null ? s.ppm : s.ppm * (y - s.hz) / (s.gy - s.hz); };
+const MODE_BIG = 1.4;      // (the squad 1.4x 2.31.118's size in every game picture, the owner 2026-12-03: "make the people bigger")
+const ppmAt = (y) => { const s = CUR && CUR.sc; if (!s) return 48; return MODE_BIG * (s.hz == null ? s.ppm : s.ppm * (y - s.hz) / (s.gy - s.hz)); };
 const sz = (L, y) => (L.ht || 1.75) * ppmAt(y);
 const F_ = (g, L, x, y, o) => front(g, L, x, y, sz(L, y), o);
 const S_ = (g, L, x, y, o) => side(g, L, x, y, sz(L, y), o);
@@ -1435,7 +1436,7 @@ NEW_MODE_ART.date = {
     // the eye: is she looking?
     g.save(); g.translate(160, 22); rr(g, -46, -11, 92, 22, 11); g.fillStyle = caught ? 'rgba(160,20,20,0.92)' : 'rgba(20,90,30,0.92)'; g.fill(); g.fillStyle = '#fff'; g.font = `900 10px ${F}`; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText(caught ? 'LOOKING!' : 'NOT LOOKING', 6, 1);
     g.strokeStyle = '#fff'; g.lineWidth = 1.4; g.beginPath(); g.ellipse(-36, 0, 6, caught ? 4 : 3, 0, 0, TAU); g.stroke(); if (caught) { g.fillStyle = '#fff'; g.beginPath(); g.arc(-36, 0, 2, 0, TAU); g.fill(); } else { g.beginPath(); g.moveTo(-42, 0); g.lineTo(-30, 0); g.stroke(); } g.restore();
-    if (!caught && lt > 0.6) shout(g, 'CRAM!', 266, 62, 16, '#ffd400');
+    if (!caught && lt > 0.6) shout(g, 'CRAM!', 284, 40, 16, '#ffd400');
     if (lt > 6.4) speech(g, 'IS THAT A CHIP?', 96, 74, 9, 86, 96);
   },
 };
@@ -1449,7 +1450,7 @@ NEW_MODE_ART.date = {
 function scene(id, S) {
   return function (g, W, H, st) {
     CUR = S; const key = id + '/' + (st.v || id);
-    if (typeof window !== 'undefined' && window.__figLog) window.__shot = { id, bg: key, sc: S.sc || null, giant: !!S.giant };
+    if (typeof window !== 'undefined' && window.__figLog) window.__shot = { id, bg: key, sc: S.sc ? { ...S.sc, ppm: S.sc.ppm * MODE_BIG } : null, giant: !!S.giant };
     try { stage(g, W, H, (V) => { const tf = g.getTransform(), px = Math.hypot(tf.a, tf.b);
       cachedBg(g, key + '@' + Math.round(V.x0) + ',' + Math.round(V.y0), V, px, (cg, R) => S.bg(cg, R, st)); S.draw(g, V, st.t || 0, st); }); }
     finally { CUR = null; }
@@ -1890,6 +1891,10 @@ function placeDetail(g, id, W, H) {
   g.drawImage(c, 0, 0, W, H);
 }
 // ---- more going on in each picture, drawn over its scene (the moving cars sit inside the scenes, behind what's parked)
+// BIG: the squad in front of each place, bigger than 2.31.118's (the owner, 2026-12-03: "make the people bigger", about 1.5x),
+// standing in the foreground; the buildings stay whole behind them. Lewis and his BMW come forward with it (the car was
+// small next to Ian)
+const BIG = 1.5;
 const PLACE_LIFE = {
   pub(g, W, H, { t }) {
     birds(g, 30, t);
@@ -1901,9 +1906,9 @@ const PLACE_LIFE = {
     const u = (t * 0.07) % 1, rx = 250 - u * 150, rh = fig(g, rx, 153, 22, { ...RONNIE, walk: t * 9, la: 0.3, ra: 2.5, dir: -1, mouth: Math.sin(t * 6) > 0 ? 'open' : 'smile' });
     burger(g, rh.r[0] - 1, rh.r[1], 5); steam(g, rh.r[0], rh.r[1] - 3, t, 2, 0.3, 0.5);
     drive(g, t, 166, '#c62828', 26, -1, 0.95, 0); drive(g, t, 166, '#f2f2f2', 26, -1, 0.95, 300); car(g, 44, 176, '#1c1f26', 1.25);      // (4.5 m at their depth)
-    const ch = Math.max(0, Math.sin(t * 1.6)), hn = 1.8 * upm('pub', 196), ks = hn / 21;
-    const a = fig(g, 200, 196, hn, { shirt: '#2e7d32', hair: '#c8a050', ra: 1.6 + ch * 1.1, la: 0.3, dir: 1 }); pint(g, a.r[0], a.r[1] + ks, 5 * ks);
-    const b = fig(g, 234, 197, hn, { shirt: '#ff9800', hair: '#1a1a1a', skin: SK[1], ra: 1.6 + ch * 1.1, la: 0.3, dir: -1, mouth: ch > 0.6 ? 'open' : 'smile' }); pint(g, b.r[0], b.r[1] + ks, 5 * ks, '#3a1a0a');
+    const ch = Math.max(0, Math.sin(t * 1.6)), hn = 1.8 * upm('pub', 196) * BIG, ks = hn / 21;
+    const a = fig(g, 176, 196, hn, { shirt: '#2e7d32', hair: '#c8a050', ra: 1.6 + ch * 1.1, la: 0.3, dir: 1 }); pint(g, a.r[0], a.r[1] + ks, 5 * ks);
+    const b = fig(g, 224, 197, hn, { shirt: '#ff9800', hair: '#1a1a1a', skin: SK[1], ra: 1.6 + ch * 1.1, la: 0.3, dir: -1, mouth: ch > 0.6 ? 'open' : 'smile' }); pint(g, b.r[0], b.r[1] + ks, 5 * ks, '#3a1a0a');
   },
   garden(g, W, H, { t, k, p }) {
     birds(g, 44, t * 0.9, 4);
@@ -1912,17 +1917,17 @@ const PLACE_LIFE = {
     g.fillStyle = '#fff'; g.beginPath(); g.arc(bx, by, 2.6, 0, 7); g.fill(); g.fillStyle = '#111'; g.beginPath(); g.arc(bx, by, 0.9, 0, 7); g.fill();
     const { front } = SQ;
     // Lewis's BMW on the drive (nose to the house), and Lewis at it with a cloth, as ever
-    g.save(); g.translate(262, 186); g.scale(-1, 1); car(g, 0, 0, '#1d3f7a', 1.2, { bmw: 1 }); g.restore();
-    const pol = t * 5, lh = front(g, SQ.LOOK.lewis, 210, 191, 34, { la: 0.22 + Math.sin(t * 1.3) * 0.05, ra: 1.15 + Math.sin(pol) * 0.22, re: -0.5 + Math.cos(pol) * 0.25, look: 1, bob: Math.abs(Math.sin(pol)) * -0.5, mouth: Math.sin(t * 0.9) > 0.6 ? 'open' : 'smile' });
-    g.fillStyle = '#ffd84a'; rr(g, lh.r[0] - 2, lh.r[1] - 2, 5, 3.5, 1); g.fill();
+    g.save(); g.translate(238, 194); g.scale(-1, 1); car(g, 0, 0, '#1d3f7a', 1.2 * BIG, { bmw: 1 }); g.restore();
+    const pol = t * 5, lh = front(g, SQ.LOOK.lewis, 164, 198, 34 * BIG, { la: 0.22 + Math.sin(t * 1.3) * 0.05, ra: 1.15 + Math.sin(pol) * 0.22, re: -0.5 + Math.cos(pol) * 0.25, look: 1, bob: Math.abs(Math.sin(pol)) * -0.5, mouth: Math.sin(t * 0.9) > 0.6 ? 'open' : 'smile' });
+    g.fillStyle = '#ffd84a'; rr(g, lh.r[0] - 3, lh.r[1] - 3, 7.5, 5, 1.5); g.fill();
     // his old banger on the drive by the house: the rods on the roof (nodding in the breeze), the net out the back window
     car(g, 92, 186, '#7a3a34', 1.2, { banged: 1, rods: 1, bend: Math.sin(t * 2.3) * 0.8 + Math.sin(t * 5.1) * 0.3 });
     // Ian, back from fishing, right in front of us, showing us the one that got away ("it was THIS big"), hands going
     // wider; his tackle box by his feet (near the camera: as big as the game pictures' squad; Lewis at his car is car-sized)
-    const wide = 0.5 + 0.5 * Math.sin(t * 1.4), talk = Math.sin(t * 7) > 0 && Math.sin(t * 0.7) > -0.3, ih = 1.75 * upm('garden', 197), ks = ih / 31;
-    g.save(); g.translate(96, 197); g.scale(ks, ks); g.fillStyle = '#2e6b3a'; rr(g, -6.5, -4, 13, 6.5, 1); g.fill(); g.fillStyle = '#245a2e'; g.fillRect(-6.5, -4, 13, 2); g.strokeStyle = '#1a1a1a'; g.lineWidth = 0.8; g.beginPath(); g.moveTo(-2.5, -4); g.lineTo(-2, -6); g.lineTo(2, -6); g.lineTo(2.5, -4); g.stroke();
+    const wide = 0.5 + 0.5 * Math.sin(t * 1.4), talk = Math.sin(t * 7) > 0 && Math.sin(t * 0.7) > -0.3, ih = 1.75 * upm('garden', 197) * BIG, ks = ih / 31;
+    g.save(); g.translate(122, 197); g.scale(ks, ks); g.fillStyle = '#2e6b3a'; rr(g, -6.5, -4, 13, 6.5, 1); g.fill(); g.fillStyle = '#245a2e'; g.fillRect(-6.5, -4, 13, 2); g.strokeStyle = '#1a1a1a'; g.lineWidth = 0.8; g.beginPath(); g.moveTo(-2.5, -4); g.lineTo(-2, -6); g.lineTo(2, -6); g.lineTo(2.5, -4); g.stroke();
     g.fillStyle = '#e0c040'; g.fillRect(-1, -2, 2, 1.4); g.restore();
-    front(g, SQ.LOOK.ian, 62, 198, ih, { la: 1.05 + wide * 0.35, ra: 1.05 + wide * 0.35, le: -0.55 + wide * 0.4, re: -0.55 + wide * 0.4, look: 1, mouth: talk ? 'open' : 'smile', bob: Math.sin(t * 1.4) * 0.4 * ks });
+    front(g, SQ.LOOK.ian, 82, 198, ih, { la: 1.05 + wide * 0.35, ra: 1.05 + wide * 0.35, le: -0.55 + wide * 0.4, re: -0.55 + wide * 0.4, look: 1, mouth: talk ? 'open' : 'smile', bob: Math.sin(t * 1.4) * 0.4 * ks });
     // the dogs: the poodle after the little black one, up and down the pavement in front of us
     const run = (sp, off) => { const u = ((t * sp + off) % 2 + 2) % 2, tri = u < 1 ? u : 2 - u; return { x: 132 + tri * 176, dir: u < 1 ? 1 : -1 }; };
     const d1 = run(0.11, 0), d2 = run(0.11, 0.07);
@@ -1935,18 +1940,18 @@ const PLACE_LIFE = {
     const u = (t * 0.08) % 1, x = 228 - u * 120, sh = fig(g, x, 156, 29, { shirt: '#8e24aa', hair: '#e0b060', style: 'long', walk: t * 7, dir: -1, la: 0.25, ra: 0.25 });
     g.fillStyle = '#ffd400'; for (const k2 of ['l', 'r']) { rr(g, sh[k2][0] - 2.5, sh[k2][1], 5, 6, 1); g.fill(); }
     g.fillStyle = '#ffd400'; rr(g, 160, 98, 40, 9, 2); g.fill(); g.fillStyle = flick(t, 4) > 0.5 ? '#e53935' : '#7a2020'; g.font = `900 6.5px ${FONT}`; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText('MIDDLE AISLE', 180, 102.8);
+    drive(g, t, 177, '#1e4ea8', 22, 1, 1.1, 120);      // (a car going round the car park: 4.5 m)
+    car(g, 40, 178, '#b8bcc4', 1.3); car(g, 286, 178, '#f2f2f2', 1.3);      // (parked on the car park, 4.5 m at their depth)
     // Aidan O and Ollie out the front in their Lidl tops (navy, the yellow and red band, name badges): Ollie waving folk in,
     // Aidan bringing the trolleys back in a long line
     { const { side, front, pace } = SQ;
-      const ol = front(g, lidlLook('oliver'), 260, 160, 30, { lidl: 1, la: 0.2 + Math.sin(t * 1.1) * 0.05, ra: 2.35 + Math.sin(t * 6) * 0.35, re: -0.25, look: -1, bob: Math.sin(t * 2) * 0.3, mouth: Math.sin(t * 3) > 0 ? 'open' : 'smile' }); void ol;
-      const pc = pace(t, 158, 205, 9, 30), ax = pc.x;
-      for (let i = 0; i < 3; i++) trolley(g, ax + pc.dir * (12 + i * 5), 163, 11, pc.dir);
-      side(g, lidlLook('aidan'), ax, 163, 30, { lidl: 1, dir: pc.dir, w: pc.w, arms: 'push' }); }
-    drive(g, t, 177, '#1e4ea8', 22, 1, 1.1, 120);      // (a car going round the car park: 4.5 m)
-    car(g, 40, 178, '#b8bcc4', 1.3); car(g, 286, 178, '#f2f2f2', 1.3);      // (parked on the car park, 4.5 m at their depth)
+      const ol = front(g, lidlLook('oliver'), 284, 188, 30 * BIG, { lidl: 1, la: 0.2 + Math.sin(t * 1.1) * 0.05, ra: 2.35 + Math.sin(t * 6) * 0.35, re: -0.25, look: -1, bob: Math.sin(t * 2) * 0.3, mouth: Math.sin(t * 3) > 0 ? 'open' : 'smile' }); void ol;
+      const pc = pace(t, 206, 234, 9, 30 * BIG), ax = pc.x;
+      for (let i = 0; i < 3; i++) trolley(g, ax + pc.dir * (18 + i * 7.5), 186, 11 * BIG, pc.dir);
+      side(g, lidlLook('aidan'), ax, 186, 30 * BIG, { lidl: 1, dir: pc.dir, w: pc.w, arms: 'push' }); }
     // one of the lads right in front of us with a trolley (near the camera: as big as the game pictures' squad), rolling off
     // further when you tap
-    const ks = 1.8 * upm('shop', 194) / 36; g.save(); g.translate(104, 194); g.scale(ks, ks); g.translate(-214, -192);
+    const ks = 1.8 * upm('shop', 194) * BIG / 36; g.save(); g.translate(140, 194); g.scale(ks, ks); g.translate(-214, -192);
     const tx = 214 + (k > 0.05 ? p * 30 : wob(t, 1, 3)); SQ.side(g, SQ.LOOK.ronnie, tx - 14, 192, 36, { dir: 1, w: (tx - 214) * Math.PI / (36 * 0.32), arms: 'push', mouth: Math.sin(t * 5) > 0 ? 'open' : 'smile' }); /* (pushing; his feet go only as far as the trolley does) */ g.strokeStyle = '#8a929c'; g.lineWidth = 1.6; g.beginPath(); g.moveTo(tx, 172); g.lineTo(tx + 22, 172); g.lineTo(tx + 18, 184); g.lineTo(tx + 4, 184); g.closePath(); g.stroke(); g.beginPath(); g.moveTo(tx, 172); g.lineTo(tx - 6, 166); g.stroke();
     g.fillStyle = '#222'; for (const d of [6, 18]) { g.beginPath(); g.arc(tx + d, 188, 2.2, 0, 7); g.fill(); } g.fillStyle = '#39ff14'; rr(g, tx + 4, 164, 6, 9, 1); g.fill(); g.fillStyle = '#d9a35a'; g.beginPath(); g.ellipse(tx + 15, 169, 6, 3, 0, 0, 7); g.fill();
     g.restore();
@@ -1964,9 +1969,9 @@ const PLACE_LIFE = {
         g.fillStyle = '#3a0a10'; g.fillRect(146, 100, 28 * (1 - q * 0.82), 66); g.fillStyle = '#d4af37'; g.fillRect(146 + 28 * (1 - q * 0.82) - 2.5, 132, 1.6, 2); }
       for (const [L, off, h] of [[SQ.LOOK.ronnie, 0, 52], [SQ.LOOK.chloe, -0.055, 49]]) {
         const v = u + off; if (v < 0 || v > 0.78) continue;
-        if (v < 0.56) { const x = -20 + (v / 0.56) * 180, w = (t * (180 / (0.56 * P))) / (h * 0.32) * Math.PI; side(g, L, x, 193, h * 1.2, { dir: 1, w }); }      // (along the pavement near us, the picture's focus; then up the carpet to the door, smaller as they go)
+        if (v < 0.56) { const x = -20 + (v / 0.56) * 180, w = (t * (180 / (0.56 * P))) / (h * 0.32) * Math.PI; side(g, L, x, 193, h * 1.2 * BIG, { dir: 1, w: w / BIG }); }      // (along the pavement near us, the picture's focus; then up the carpet to the door, smaller as they go)
         else { const q = (v - 0.56) / 0.22; g.save(); g.beginPath(); g.rect(142, 0, 36, 200); g.clip(); g.globalAlpha = Math.max(0, 1 - Math.max(0, q - 0.55) / 0.45);
-          side(g, L, 160, 193 - q * 27, h * (1.2 - q * 0.32), { away: true, w: (t * (180 / (0.56 * P))) / (h * 0.32) * Math.PI * 0.55 }); g.restore(); } } }      // (walking away from us, in: the back of their heads)
+          side(g, L, 160, 193 - q * 27, h * (1.2 * BIG - q * (1.2 * BIG - 0.88)), { away: true, w: (t * (180 / (0.56 * P))) / (h * 0.32) * Math.PI * 0.55 }); g.restore(); } } }      // (walking away from us, in: the back of their heads)
   },
   bedroom(g, W, H, { t }) {
     // Ronnie sat up in bed, gaming (raging a bit)

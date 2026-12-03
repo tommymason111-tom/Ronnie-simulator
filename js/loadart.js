@@ -152,7 +152,7 @@
     const pan = aw > vw ? Math.min((aw - vw) / 2 - 1, aw * 0.08) : Math.min(vw * 0.02, 20);
     // (real sizes: each picture's px to a metre at its front edge, from its doors and storeys; people and cars in front of it are
     // that, a little nearer: Ronnie 1.8 m, a car 4.5 m; no plane, 2026-12-03)
-    const PXM = { pub: 13, garden: 19, shop: 19, restaurant: 29 }, mpx = aw / W * (PXM[S.place] || 18) * (((window.__howto.PLACE_ZOOM || {})[S.place] || {}).z || 1), rh = Math.round(Math.min(vh * 0.13, 1.8 * mpx * 1.12));
+    const PXM = { pub: 13, garden: 19, shop: 19, restaurant: 29 }, mpx = aw / W * (PXM[S.place] || 18) * (((window.__howto.PLACE_ZOOM || {})[S.place] || {}).z || 1), rh = Math.round(Math.min(vh * 0.2, 1.8 * mpx * 1.12 * 1.5));      // (the walkers in front: 1.5x 2.31.118's, the owner 2026-12-03)
     // ---- the colours: the picture's own sky at its top edge and its ground at the bottom, dusk and night laid over them like the picture's
     let top = avgRow(bg, 2), bot = avgRow(bg, bg.height - 2);
     if (OUTSIDE[S.place] && sk.dusk > 0.05) { top = mix(top, [255, 120, 60], 0.22 * sk.dusk); bot = mix(bot, [255, 120, 60], 0.22 * sk.dusk); }
@@ -193,7 +193,7 @@
     const roadY = tall ? oy + band * 0.34 : 0;
     sprite(fore, ow, oh, (x) => foreground(x, S.place, ow, oh, oy, band, tall, roadY, bot, dark, night));
     // ---- a car going by (in the road in front on a phone; across the picture's own car park on a wide screen)
-    const car = sc.querySelector('.lscar'), cw = Math.round(Math.min(vw * 0.75, 4.5 * mpx * 1.25)), cy = tall ? gy + roadY - oy + 22 : gy + band * 0.62;
+    const car = sc.querySelector('.lscar'), cw = Math.round(Math.min(vw * 0.9, 4.5 * mpx * 1.25 * 1.5)), cy = tall ? gy + roadY - oy + 22 : gy + band * 0.62;
     car.style.display = out && P && S.place !== 'grid' ? '' : 'none';
     if (out && P) { const colr = ['#c62828', '#1e4ea8', '#f2c200', '#2e7d32', '#f2f2f2'][Math.floor(Math.random() * 5)], s = cw / 68, chh = Math.ceil(26 * s), bw = dark > 0.3 ? Math.round(cw * 1.15) : 0;
       sprite($('ls-car'), cw + bw, chh, (x) => { x.save(); x.translate(cw / 2 + bw, chh - 1.5 * s); x.scale(-1, 1); P.car(x, 0, 0, colr, s, { lit: dark > 0.3 ? 1 : 0 }); x.restore(); dim(x, cw + bw, chh, dark * 0.45); });
