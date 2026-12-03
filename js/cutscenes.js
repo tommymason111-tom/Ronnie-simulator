@@ -21,7 +21,7 @@ function rr(g, x, y, w, h, r) { g.beginPath(); g.moveTo(x + r, y); g.arcTo(x + w
 function grad(g, y0, y1, stops) { const gr = g.createLinearGradient(0, y0, 0, y1); stops.forEach(([o, c]) => gr.addColorStop(o, c)); return gr; }
 // DECO: the words are part of a picture (the little labels on Harry's phone's screen): drawn as they are, not laid out
 let DECO = false;
-function text(g, s, x, y, size, color, { weight = 900, align = 'center', stroke = '#111', lw = 0, maxW = 0 } = {}) {
+function text(g, s, x, y, size, color, { weight = 900, align = 'center', stroke = '#111', lw = 0, maxW = 0, shrink = 0.6 } = {}) {
   g.textAlign = align; g.textBaseline = 'alphabetic';
   // on an attack scene's page (a phone or a computer, js/attackscene.js) the words always fit: inside the screen, clear of
   // PAUSE / CHAT / MIC and the phone's notch and home bar (SAFE), shrunk to fit, then onto two lines rather than tiny
@@ -29,7 +29,7 @@ function text(g, s, x, y, size, color, { weight = 900, align = 'center', stroke 
   let fitW = maxW, ay = 0;
   if (on) { const ax = (m.a * x + m.c * y + m.e) / SAFE.base, L = SAFE.l, R = W - SAFE.r; ay = (m.b * x + m.d * y + m.f) / SAFE.base;
     const room = align === 'center' ? 2 * Math.min(ax - L, R - ax) : align === 'right' ? ax - L : R - ax, lim = Math.max(60, room) / ks; fitW = fitW ? Math.min(fitW, lim) : lim; }
-  const least = on ? Math.max(14 / ks, size * 0.6) : 12, floor = on ? 14 / ks : 12;      // (how small it goes before it wraps; never below readable on a phone)
+  const least = on ? Math.max(14 / ks, size * shrink) : 12, floor = on ? 14 / ks : 12;      // (how small it goes before it wraps; never below readable on a phone)
   let lines = [String(s)], sz = size;
   const fits = (ls, z) => { g.font = `${weight} ${z}px ${FONT}`; return !fitW || ls.every(l => g.measureText(l).width <= fitW); };
   while (!fits(lines, sz) && sz > least) sz -= 2;
@@ -337,10 +337,7 @@ export function drawPepsi(g, t, dur) {
   for (let i = 0; i < 5; i++) { const ix = 120 + i * 190 + Math.sin(t * 2 + i) * 20, iy = level + 30 + Math.sin(t * 3 + i * 2) * 6; if (iy > H) continue; g.save(); g.translate(ix, iy); g.rotate(Math.sin(t + i) * 0.4); g.fillStyle = 'rgba(220,240,255,0.55)'; rr(g, -26, -26, 52, 52, 8); g.fill(); g.strokeStyle = 'rgba(255,255,255,0.8)'; g.lineWidth = 3; rr(g, -26, -26, 52, 52, 8); g.stroke(); g.restore(); }
   // the label floating in it
   if (rise > 0.8 && drain < 0.6) {
-    g.save(); g.globalAlpha = Math.min(1, (rise - 0.8) * 5) * (1 - drain); g.translate(W / 2, H / 2 + Math.sin(t * 2) * 10); g.rotate(Math.sin(t * 1.3) * 0.05); { const ls = Math.min(1, (W - 40) / 540); g.scale(ls, ls); }      // (the label fits a phone held upright)
-    g.fillStyle = '#0b2fa8'; rr(g, -260, -70, 520, 140, 30); g.fill(); g.strokeStyle = '#fff'; g.lineWidth = 6; rr(g, -260, -70, 520, 140, 30); g.stroke();
-    text(g, 'PEPSI MAX', 0, 18, 76, '#fff', { lw: 6, stroke: '#0b1a6a' }); text(g, 'NO SUGAR. NO MERCY.', 0, 56, 22, '#9ad4ff', { weight: 700 });
-    g.restore();
+    g.save(); g.globalAlpha = Math.min(1, (rise - 0.8) * 5) * (1 - drain); headline(g, 'ETHAN: PEPSI MAX. NO SUGAR. NO MERCY.', '#9ad4ff'); g.restore();
   }
 }
 
@@ -352,35 +349,35 @@ export function drawSiu(g, t, dur) {
   if (a <= 0) return;
   g.save(); g.globalAlpha = a * 0.92;
   // flag borders: green down the left, red down the right, swept in
-  const gw = 260 * inn, rw = 360 * inn;
+  const gw = Math.min(260, W * 0.14) * inn, rw = Math.min(360, W * 0.2) * inn;      // (down the sides only: Lewis in the middle is the show)
   g.fillStyle = '#046a38'; g.fillRect(0, 0, gw, H); g.fillStyle = '#da291c'; g.fillRect(W - rw, 0, rw, H);
   g.fillStyle = 'rgba(4,106,56,0.35)'; g.fillRect(0, 0, W, 60); g.fillStyle = 'rgba(218,41,28,0.35)'; g.fillRect(0, H - 60, W, 60);
   g.restore();
   // gold armillary-style emblem spinning in, behind the word
-  g.save(); g.globalAlpha = a; g.translate(W / 2, H / 2 - 10); g.rotate((1 - inn) * 3);
+  g.save(); g.globalAlpha = a; g.translate(W / 2, top() + 150); g.scale(0.55, 0.55); g.rotate((1 - inn) * 3);      // (small, up under the words: Lewis doing it is the show)
   g.strokeStyle = '#ffcc29'; g.lineWidth = 10; g.beginPath(); g.arc(0, 0, 110, 0, 7); g.stroke();
   g.lineWidth = 6; g.beginPath(); g.ellipse(0, 0, 110, 40, 0.5, 0, 7); g.stroke(); g.beginPath(); g.ellipse(0, 0, 110, 40, -0.5, 0, 7); g.stroke();
   g.fillStyle = '#da291c'; rr(g, -40, -50, 80, 100, 16); g.fill(); g.fillStyle = '#fff'; rr(g, -28, -38, 56, 76, 10); g.fill();
   g.fillStyle = '#0b2fa8'; for (const [x, y] of [[0, -18], [-14, 0], [14, 0], [0, 18], [0, 0]]) { g.beginPath(); g.arc(x, y, 6, 0, 7); g.fill(); }
   g.restore();
   // SIUUUUU!
-  const s = 1 + Math.max(0, 0.6 - t) * 1.2 + Math.sin(t * 20) * 0.02, u = 'SIU' + 'U'.repeat(Math.min(8, 2 + Math.floor(t * 6))) + '!';
-  g.save(); g.globalAlpha = a; g.translate(W / 2, H / 2 + 40); g.scale(s, s);
-  text(g, u, 0, 0, 120, '#ffcc29', { lw: 16, stroke: '#7a0e0e', maxW: W - 120 });
-  g.restore();
-  g.save(); g.globalAlpha = a; text(g, 'LEWIS IS RONALDO. YOU ARE RONALDO. EVERYONE IS RONALDO.', W / 2, H - 22, 26, '#fff', { lw: 6, maxW: W - 60 }); g.restore();
+  const u = 'SIU' + 'U'.repeat(Math.min(5, 2 + Math.floor(t * 6))) + '!';
+  g.save(); g.globalAlpha = a; headline(g, u + ' LEWIS IS RONALDO', '#ffcc29'); g.restore();
 }
 
 // ------------------------------------------------------------------ overlays for the rest of the squad
 // Each is drawn over the game view (transparent where it should be), t = seconds in, dur = length.
 // the room an overlay's words have on an attack scene's page: below PAUSE / CHAT / MIC, above the phone's home bar
 const top = () => (globalThis.RS_ATKSCENE ? SAFE.t : 0), bottom = () => H - (globalThis.RS_ATKSCENE ? SAFE.b : 0);
+// the one line that says what's happening: up top, just under PAUSE / CHAT / MIC, and nothing else in words over the
+// scene (the owner, 2026-12-03: "not so much text... text in the top under the buttons to show you what's happening, and
+// so you can see the rest of the animation underneath")
+function headline(g, s, color = '#fff', size = 34) { text(g, s, W / 2, top() + size + 4, size, color, { lw: 7, maxW: W - 60, shrink: 0.85 }); }      // (onto a second line before it gets small)
 const fadeIO = (t, dur, a = 0.25, b = 0.4) => Math.max(0, Math.min(1, t / a, (dur - t) / b));
 function vignette(g, color, strength) {
   const gr = g.createRadialGradient(W / 2, H / 2, H * 0.25, W / 2, H / 2, W * 0.62);
   gr.addColorStop(0, 'rgba(0,0,0,0)'); gr.addColorStop(1, color.replace('ALPHA', strength)); g.fillStyle = gr; g.fillRect(0, 0, W, H);
 }
-function bigWord(g, s, x, y, size, fill, stroke, rot = 0, scale = 1) { g.save(); g.translate(x, y); g.rotate(rot); g.scale(scale, scale); text(g, s, 0, 0, size, fill, { lw: Math.max(8, size / 7), stroke, maxW: W - 80 }); g.restore(); }
 
 // Aidan: one more beer. Double vision, swaying amber haze, rising bubbles, HIC!
 export function drawBeer(g, t, dur) {
@@ -391,9 +388,7 @@ export function drawBeer(g, t, dur) {
   const off = Math.sin(t * 2.2) * 26;
   for (const s of [-1, 1]) { g.strokeStyle = 'rgba(255,220,140,0.25)'; g.lineWidth = 30; g.beginPath(); g.ellipse(W / 2 + s * off, H / 2, W * 0.42, H * 0.46, 0, 0, 7); g.stroke(); }
   for (let i = 0; i < 40; i++) { const bx = rnd(i) * W, by = H - ((t * (60 + rnd(i + 2) * 80) + rnd(i + 5) * H) % H), r = 3 + rnd(i + 7) * 8; g.fillStyle = 'rgba(255,230,160,0.35)'; g.beginPath(); g.arc(bx + Math.sin(t * 3 + i) * 10, by, r, 0, 7); g.fill(); }
-  const hic = Math.floor(t / 1.1);
-  for (let i = 0; i <= hic; i++) { const k = t - i * 1.1; if (k > 1) continue; bigWord(g, 'HIC!', 200 + (i * 331) % 620, 180 + (i * 97) % 200, 60, '#ffd400', '#5a3a10', -0.2 + (i % 3) * 0.2, 0.8 + k * 0.5); }
-  text(g, 'ONE MORE. JUST THE ONE. (IT\'S NEVER JUST THE ONE)', W / 2, H - 26, 28, '#fff', { lw: 6, maxW: W - 60 });
+  headline(g, Math.floor(t / 1.1) % 2 ? 'HIC! AIDAN SAYS JUST ONE MORE' : 'AIDAN SAYS JUST ONE MORE', '#ffd400');
   g.restore();
 }
 // Harry: his phone shoved in front of you (not the whole screen: you can still see round it), his dating app on it,
@@ -474,8 +469,8 @@ export function drawDating(g, t, dur) {
   for (let n = 0; n < 10; n++) { const hx = n % 2 ? rnd(n) * W * 0.22 + 20 : W - rnd(n) * W * 0.22 - 20, hy = H + 30 - ((t * 70 + n * 80) % (H + 60)); g.globalAlpha = a * 0.8; text(g, n % 3 ? '\uE067' : '\uE028', hx + Math.sin(t * 2 + n) * 12, hy, 26, '#ff6b8b'); }
   g.globalAlpha = a;
   // the phone: about two-thirds of the screen's height, in the middle
-  const port = H > W, k = Math.min((H * (port ? 0.76 : 0.7)) / 600, (W * (port ? 0.9 : 0.44)) / 300), inn = ease(t / 0.35), out = ease((t - (dur - 0.35)) / 0.35);
-  g.save(); g.translate(W / 2 + Math.sin(t * 1.7) * 6, (H - 600 * k) / 2 - 10 + (1 - inn) * H * 0.8 + out * H * 0.8); g.rotate(Math.sin(t * 1.3) * 0.025 - 0.02); g.scale(k, k); DECO = true;      // (its screen's labels: part of the picture)
+  const port = H > W, k = Math.min((H - top() - 90 - (port ? 40 : 16)) / 600, (W * (port ? 0.8 : 0.44)) / 300), inn = ease(t / 0.35), out = ease((t - (dur - 0.35)) / 0.35);
+  g.save(); g.translate(W / 2 + Math.sin(t * 1.7) * 6, Math.max(top() + 84, (H - 600 * k) / 2 + 30) + (1 - inn) * H * 0.8 + out * H * 0.8); g.rotate(Math.sin(t * 1.3) * 0.025 - 0.02); g.scale(k, k); DECO = true;      // (its screen's labels: part of the picture)
   // body: frame, side buttons, glass
   g.shadowColor = 'rgba(0,0,0,0.5)'; g.shadowBlur = 30; g.shadowOffsetY = 12;
   const fr = g.createLinearGradient(-150, 0, 150, 0); fr.addColorStop(0, '#3a3a40'); fr.addColorStop(0.5, '#1a1a1e'); fr.addColorStop(1, '#3a3a40'); g.fillStyle = fr; rr(g, -150, 0, 300, 600, 44); g.fill();
@@ -536,8 +531,7 @@ export function drawDating(g, t, dur) {
   g.restore();
   // the caption under it
   DECO = false;
-  g.font = `900 22px ${FONT}`; const cap = chat ? 'HARRY\'S DATING HISTORY: 47 MATCHES · 0 REPLIES' : 'HARRY SAYS YES TO EVERYONE', cw = Math.min(W - 40, g.measureText(cap).width + 40);
-  g.fillStyle = 'rgba(30,0,15,0.7)'; rr(g, W / 2 - cw / 2, H - 46, cw, 36, 18); g.fill(); text(g, cap, W / 2, H - 20, 20, '#fff', { lw: 4, maxW: W - 60 });
+  headline(g, chat ? 'HARRY: 47 MATCHES, 0 REPLIES' : 'HARRY SAYS YES TO EVERYONE', '#ff9ab8');
   g.restore();
 }
 // Chloe: the diet plan clipboard slides in, junk food gets crossed off, lettuce rains down
@@ -546,15 +540,7 @@ export function drawDiet(g, t, dur) {
   g.save(); g.globalAlpha = a;
   vignette(g, 'rgba(40,120,40,ALPHA)', 0.6);
   for (let i = 0; i < 26; i++) { const lx = rnd(i) * W, ly = ((t * (120 + rnd(i + 1) * 120) + rnd(i + 2) * H) % (H + 80)) - 40; g.save(); g.translate(lx, ly); g.rotate(t * 2 + i); g.fillStyle = i % 4 ? '#6abf3a' : '#e53935'; g.beginPath(); g.ellipse(0, 0, 18, 9, 0, 0, 7); g.fill(); g.restore(); }
-  const cx = W - 300 + (1 - ease(t / 0.4)) * 400;
-  g.save(); g.translate(cx, 70); g.rotate(0.06);
-  g.fillStyle = '#8a5a2a'; rr(g, 0, 0, 260, 380, 14); g.fill(); g.fillStyle = '#fffdf2'; rr(g, 14, 30, 232, 336, 6); g.fill();
-  g.fillStyle = '#9aa0a8'; rr(g, 90, -12, 80, 34, 8); g.fill();
-  text(g, "RONNIE'S NEW DIET", 130, 70, 22, '#c2185b'); text(g, 'by Chloe x', 130, 94, 16, '#555', { weight: 700 });
-  const foods = ['Burgers', 'Pizza', 'Doughnuts', 'Kebabs', 'MONSTER', 'Salad \uE04A'];
-  foods.forEach((f, i) => { const y = 140 + i * 40; text(g, f, 40, y, 24, i === 5 ? '#2e7d32' : '#111', { align: 'left', weight: 700 }); if (i < 5 && t > 0.4 + i * 0.25) { g.strokeStyle = '#c62828'; g.lineWidth = 5; g.beginPath(); g.moveTo(34, y - 8); g.lineTo(40 + g.measureText(f).width + 8, y - 8); g.stroke(); } });
-  g.restore();
-  bigWord(g, 'NO EATING!', 300, H / 2, 72, '#7cff6a', '#1b4a1b', -0.08, 1 + Math.sin(t * 6) * 0.03);
+  headline(g, 'CHLOE\'S PUT YOU ON A DIET', '#7cff6a');
   g.restore();
 }
 // Oliver: you're in his viewfinder, LIVE, the views shoot up, then the FLASH
@@ -565,15 +551,13 @@ export function drawFlash(g, t, dur) {
   g.strokeStyle = '#fff'; g.lineWidth = 6;
   for (const [x, y, sx, sy] of [[40, 40, 1, 1], [W - 40, 40, -1, 1], [40, H - 40, 1, -1], [W - 40, H - 40, -1, -1]]) { g.beginPath(); g.moveTo(x, y + sy * 60); g.lineTo(x, y); g.lineTo(x + sx * 60, y); g.stroke(); }
   g.strokeStyle = 'rgba(255,255,255,0.3)'; g.lineWidth = 2; for (const k of [1, 2]) { g.beginPath(); g.moveTo(W * k / 3, 40); g.lineTo(W * k / 3, H - 40); g.moveTo(40, H * k / 3); g.lineTo(W - 40, H * k / 3); g.stroke(); }
-  g.fillStyle = Math.floor(t * 3) % 2 ? '#ff1744' : '#7a0010'; g.beginPath(); g.arc(80, 82, 12, 0, 7); g.fill(); text(g, 'LIVE', 100, 92, 28, '#fff', { align: 'left' });
+  g.fillStyle = Math.floor(t * 3) % 2 ? '#ff1744' : '#7a0010'; g.beginPath(); g.arc(80, 82, 12, 0, 7); g.fill();
   const views = Math.floor(Math.pow(10, 2 + Math.min(1, t / (dur * 0.8)) * 4.5));
-  text(g, `\uE011 ${views.toLocaleString()}`, W - 80, 92, 28, '#fff', { align: 'right', lw: 5 });
+  headline(g, t > 1.0 ? `OLLIE'S GONE LIVE: ${views.toLocaleString('en-GB')} WATCHING` : 'OLLIE\'S FILMING YOU', '#fff');
   for (let i = 0; i < 16; i++) { const hx = W - 120 + Math.sin(t * 3 + i) * 30, hy = H - 60 - ((t * 160 + i * 40) % 380); text(g, ['\uE028', '\uE0A1', '\uE062', '\uE0A3'][i % 4], hx, hy, 34, '#ff4f7b'); }
-  text(g, '"guys he\'s eating AGAIN"  "LMAO"  "is that a whole cake"  "RONNIE 4 PM"', W / 2, H - 60, 22, '#fff', { weight: 700, lw: 5, maxW: W - 120 });
   // the flash itself
   const f = t > 0.5 && t < 1.2 ? 1 - (t - 0.5) / 0.7 : 0;
   if (f > 0) { g.fillStyle = `rgba(255,255,255,${f})`; g.fillRect(0, 0, W, H); }
-  if (t > 1.0) bigWord(g, 'GONE VIRAL!', W / 2, H / 2, 96, '#fff', '#ff1744', -0.05, 1 + Math.max(0, 1.4 - t) * 0.6);
   g.restore();
 }
 // Dylan: a gig in your face. Stage lights, notes, and karaoke lyrics with a bouncing ball
@@ -589,31 +573,19 @@ export function drawOasis(g, t, dur) {
     g.fillStyle = gr; g.beginPath(); g.moveTo(-10, 0); g.lineTo(10, 0); g.lineTo(120, H); g.lineTo(-120, H); g.fill(); g.restore();
   }
   for (let i = 0; i < (big ? 22 : 14); i++) { const nx = (rnd(i) * W + t * 40 * (i % 2 ? 1 : -1)) % W, ny = H - ((t * (big ? 170 : 110) + i * 60) % H); text(g, i % 2 ? '\uE06E' : '\uE06E', nx, ny, 40 + (i % 3) * 10, ['#ffd400', '#7cff6a', '#ff6bd5'][i % 3], { lw: 5 }); }
-  text(g, 'DYLAN — LIVE AT THE OYSTERFLEET', W / 2, top() + 32, 34, '#fff', { lw: 7, maxW: W - 80 });      // (up top, under PAUSE / CHAT / MIC; two lines on a phone held upright)
   // a little cartoon Liam in the corner, doing what Dylan's doing out there
   liam(g, port ? W * 0.17 : W * 0.1, H - 128, port ? W * 0.36 : H * 0.42, k, t);      // (down in the corner: Dylan himself, out there, is the show)
-  // PASSION, all the way past the top
-  { const px = W / 2 - 150, py = top() + (port ? 86 : 48), pk = Math.min(1.1, k / 5.8);
-    g.fillStyle = 'rgba(0,0,0,0.55)'; rr(g, px, py, 300, 40, 12); g.fill();
-    g.fillStyle = pk > 1 ? (Math.sin(t * 20) > 0 ? '#ff4f7b' : '#ffd400') : '#ff4f7b'; rr(g, px + 6, py + 6, 288 * Math.min(1, pk), 28, 9); g.fill();
-    text(g, `PASSION ${Math.round(pk * 100)}%`, px + 150, py + 29, 22, '#fff', { lw: 5 }); }
   // the words, a line per move
   const LY = [[0, 'Today is gonna be the day'], [1.2, 'that you put down the pie'], [2.3, 'because maybeeee...'], [3.4, 'YOU\'RE GONNA BE THE ONE'], [4.8, 'that eats ALL of me'], [5.8, 'AND AFTER ALL... YOU\'RE MY WONDERWAAALL']];
   let li = 0; for (let i = 0; i < LY.length; i++) if (k >= LY[i][0]) li = i;
   const l0 = LY[li][0], l1 = li + 1 < LY.length ? LY[li + 1][0] : 6.5, lk = Math.min(1, (k - l0) / (l1 - l0)), line = LY[li][1];
-  const by = bottom() - (port ? 152 : 120), ly = by + 56;      // (the lyrics box, with room under it for the last line)
-  g.fillStyle = 'rgba(0,0,0,0.6)'; rr(g, 40, by, W - 80, 86, 20); g.fill();
-  let fs = 34; g.font = `900 ${fs}px ${FONT}`; while (g.measureText(line).width > W - 140 && fs > 16) { fs -= 2; g.font = `900 ${fs}px ${FONT}`; }
-  const lw = g.measureText(line).width, lx = W / 2 - lw / 2;
-  text(g, line, W / 2, ly, fs, '#fff');
-  g.save(); g.beginPath(); g.rect(lx, by + 10, lw * lk, 70); g.clip(); text(g, line, W / 2, ly, fs, '#ffd400'); g.restore();
-  g.fillStyle = '#ff4f7b'; g.beginPath(); g.arc(lx + lw * lk, by + 12 - Math.abs(Math.sin(lk * Math.PI * 6)) * 24, 10, 0, 7); g.fill();
+  { const fs = 34; g.font = `900 ${fs}px ${FONT}`; const ly = top() + fs + 4, lw = Math.min(W - 60, g.measureText(line).width), lx = W / 2 - lw / 2;      // (the words up top, under PAUSE / CHAT / MIC: the karaoke ball bouncing along them)
+    headline(g, line, '#fff', fs);
+    g.save(); g.beginPath(); g.rect(lx - 4, ly - fs * 2.4, (lw + 8) * lk, fs * 3.6); g.clip(); headline(g, line, '#ffd400', fs); g.restore();
+    g.fillStyle = '#ff4f7b'; g.beginPath(); g.arc(lx + lw * lk, ly - fs - 8 - Math.abs(Math.sin(lk * Math.PI * 6)) * 18, 9, 0, 7); g.fill(); }
   // the big note (on his haunches), the point, the finish
-  if (k > 3.7 && k < 4.7) bigWord(g, 'THE BIG NOTE!', W / 2, port ? H * 0.3 : Math.max(H * 0.36, top() + 150), port ? 56 : 72, '#ffd400', '#5a0a3a', Math.sin(t * 30) * 0.04, 1 + Math.sin(t * 24) * 0.05);
-  if (k > 4.85 && k < 5.5) bigWord(g, 'HE\'S POINTING AT YOU', W / 2, port ? H * 0.3 : H * 0.36, port ? 40 : 54, '#fff', '#3a0a5a', -0.05, 1);
   if (k > 5.85) { const f = Math.max(0, 1 - (k - 5.85) / 0.25); if (f > 0) { g.fillStyle = `rgba(255,255,255,${f * 0.5})`; g.fillRect(0, 0, W, H); }
     for (let i = 0; i < 40; i++) { const cx = rnd(i + 50) * W, cy = ((k - 5.85) * 420 + rnd(i + 90) * H * 0.6) % H; g.fillStyle = ['#ffd400', '#ff6bd5', '#7cff6a', '#6ad5ff'][i % 4]; g.save(); g.translate(cx, cy); g.rotate(t * 6 + i); g.fillRect(-6, -3, 12, 6); g.restore(); } }
-  text(g, 'YOU CAN\'T LEAVE UNTIL THE B-SIDES ARE DONE', W / 2, bottom() - 12, 20, '#ccc', { weight: 700, maxW: W - 40 });
   g.restore();
 }
 // Liam (Dylan doing Liam): parka, mop top, round shades; at the mic stand with his hands behind his back, then the mic
@@ -667,15 +639,7 @@ export function drawRod(g, t, dur) {
   for (let i = 0; i < 6; i++) { const r = ((t * 120 + i * 60) % 360); g.strokeStyle = `rgba(255,255,255,${0.5 * (1 - r / 360)})`; g.lineWidth = 4; g.beginPath(); g.ellipse(W / 2, H - 60, r, r * 0.18, 0, 0, 7); g.stroke(); }
   g.strokeStyle = '#fff'; g.lineWidth = 3; g.beginPath(); g.moveTo(W / 2 + Math.sin(t * 8) * 20, 0); g.quadraticCurveTo(W / 2 + 60, H * 0.4, W / 2, H * 0.62); g.stroke();
   g.save(); g.translate(W / 2, H * 0.62); g.rotate(Math.sin(t * 10) * 0.2); g.strokeStyle = '#ccc'; g.lineWidth = 6; g.beginPath(); g.arc(0, 18, 18, -Math.PI, Math.PI * 0.6); g.stroke(); g.restore();
-  // the weigh-in card
-  const cx = 60 + (1 - ease((t - 0.3) / 0.4)) * -420;
-  const port = H > W, cy = Math.max(90, top() + 14);
-  g.save(); g.translate(cx, cy); g.rotate(-0.05);
-  g.fillStyle = '#f5f0dc'; rr(g, 0, 0, 340, 230, 16); g.fill(); g.strokeStyle = '#5a3a1a'; g.lineWidth = 6; rr(g, 0, 0, 340, 230, 16); g.stroke();
-  text(g, 'CATCH OF THE DAY', 170, 44, 28, '#1e5a7a'); text(g, 'SPECIES: RONNIE', 24, 92, 22, '#111', { align: 'left', weight: 700 });
-  text(g, `WEIGHT: ${Math.round(lerp(40, 140, ease(t / 2)))} KG`, 24, 128, 22, '#111', { align: 'left', weight: 700 }); text(g, 'LOCATION: CANVEY LAKE', 24, 164, 22, '#111', { align: 'left', weight: 700 }); text(g, '(the lake is a disgrace)', 24, 196, 18, '#777', { align: 'left', weight: 700 });
-  g.restore();
-  bigWord(g, 'HOOKED!', port ? W / 2 : W - 260, port ? cy + 330 : Math.max(160, top() + 100), 84, '#ffd400', '#0d3a5a', 0.1, 1 + Math.sin(t * 8) * 0.04);
+  headline(g, `HOOKED! IAN'S LANDED YOU: ${Math.round(lerp(40, 140, ease(t / 2)))} KG`, '#ffd400');
   g.restore();
 }
 // Noah: the tackle. Impact burst, grass rushing up, rugby scoreboard
@@ -683,15 +647,11 @@ export function drawTackle(g, t, dur) {
   g.clearRect(0, 0, W, H); const a = fadeIO(t, dur, 0.05, 0.5);
   g.save(); g.globalAlpha = a;
   if (t < 0.25) { g.fillStyle = `rgba(255,255,255,${1 - t / 0.25})`; g.fillRect(0, 0, W, H); }
-  g.save(); g.translate(W / 2, H / 2); const s = 0.6 + ease(t / 0.3) * 0.6; g.scale(s, s); g.rotate(t * 0.4);
+  g.save(); g.globalAlpha = a * (1 - ease((t - 0.35) / 0.45)); g.translate(W / 2, H / 2); const s = 0.5 + ease(t / 0.3) * 0.4; g.scale(s, s); g.rotate(t * 0.4);      // (the hit: a burst, then gone, so you see him)
   g.fillStyle = '#ffd400'; g.beginPath(); for (let i = 0; i < 28; i++) { const ang = i / 28 * Math.PI * 2, r = i % 2 ? 140 : 260; g.lineTo(Math.cos(ang) * r, Math.sin(ang) * r); } g.closePath(); g.fill();
   g.fillStyle = '#e53935'; g.beginPath(); for (let i = 0; i < 28; i++) { const ang = i / 28 * Math.PI * 2 + 0.1, r = i % 2 ? 100 : 190; g.lineTo(Math.cos(ang) * r, Math.sin(ang) * r); } g.closePath(); g.fill();
   g.restore();
-  bigWord(g, 'THWACK!', W / 2, H / 2 + 26, 110, '#fff', '#7a0e0e', -0.1, 1);
-  { const top = H > W ? 110 : 26, bw = Math.min(460, W - 24);      // (a phone held upright: below the PAUSE button, and no wider than the screen)
-    g.fillStyle = 'rgba(0,0,0,0.7)'; rr(g, W / 2 - bw / 2, top, bw, 70, 12); g.fill();
-    text(g, 'NOAH 7 — 0 RONNIE', W / 2, top + 48, 40, '#fff', { maxW: bw - 24 }); }
-  text(g, 'TRY! (Ronnie is the ball)', W / 2, H - 24, 28, '#ffd400', { lw: 6 });
+  headline(g, 'THWACK! NOAH\'S TACKLED YOU', '#ffd400');
   g.restore();
 }
 // Tommy: tripped. The world tips, stars spin, Tommy's grinning face pops up
@@ -700,7 +660,7 @@ export function drawTrip(g, t, dur) {
   g.save(); g.globalAlpha = a;
   vignette(g, 'rgba(0,0,0,ALPHA)', 0.6);
   for (let i = 0; i < 8; i++) { const ang = t * 3 + i / 8 * Math.PI * 2; sparkle(g, W / 2 + Math.cos(ang) * 260, 200 + Math.sin(ang) * 70, 22, ang); }
-  bigWord(g, 'TIMBERRRR!', W / 2, 140, 90, '#ffd400', '#5a2a0a', -0.15 + Math.sin(t * 4) * 0.05, 1);
+  headline(g, 'TIMBERRRR! TOMMY\'S TRIPPED YOU', '#ffd400');
   // Tommy popping up from the corner, laughing
   const py = H - ease(t / 0.4) * 200;
   g.save(); g.translate(W - 170, py + 120);
@@ -709,8 +669,6 @@ export function drawTrip(g, t, dur) {
   g.lineWidth = 6; g.strokeStyle = '#111'; g.beginPath(); g.arc(-32, -6, 12, Math.PI + 0.3, -0.3); g.arc(32, -6, 12, Math.PI + 0.3, -0.3); g.stroke();
   g.fillStyle = '#5a1a1a'; g.beginPath(); g.ellipse(0, 46, 40, 20 + Math.abs(Math.sin(t * 14)) * 10, 0, 0, 7); g.fill(); g.fillStyle = '#fff'; g.fillRect(-30, 30, 60, 10);
   g.restore();
-  if (t > 0.4) bubble(g, W - 520, H - 250, 'HAHAHA! Have a lie down, Ron!', { tail: 'right', w: 360 });
-  text(g, 'DOWN FOR 5 SECONDS', 240, H - 30, 34, '#fff', { lw: 7 });
   g.restore();
 }
 // Connor: the jig. Shamrocks rain, green-white-orange bands, RIVERDANCE lights
@@ -720,8 +678,7 @@ export function drawJig(g, t, dur) {
   const fw = H > W ? 34 : 70, fwh = H > W ? 10 : 20;      // (the flag down each side: narrower on a phone held upright)
   g.fillStyle = '#169b62'; g.fillRect(0, 0, fw, H); g.fillStyle = '#ffffff'; g.fillRect(fw, 0, fwh, H); g.fillStyle = '#ff883e'; g.fillRect(W - fw, 0, fw, H); g.fillStyle = '#ffffff'; g.fillRect(W - fw - fwh, 0, fwh, H);
   for (let i = 0; i < 24; i++) { const sx = rnd(i) * W, sy = ((t * (140 + rnd(i + 3) * 80) + rnd(i + 1) * H) % (H + 60)) - 30; text(g, '\uE089', sx, sy, 34 + (i % 3) * 12, '#2ecc40', { lw: 4, stroke: '#0a4a1a' }); }
-  bigWord(g, 'JIG, RONNIE, JIG!', W / 2, top() + 84 + Math.abs(Math.sin(t * 11)) * -20, 80, '#ffd400', '#0a4a1a', Math.sin(t * 5.5) * 0.06, 1);
-  text(g, '\uE06E THE IRISH WASHERWOMAN \uE06E  (Connor insists you know the steps)', W / 2, bottom() - 20, 26, '#fff', { lw: 6, maxW: W - 2 * (fw + fwh) - 20 });
+  headline(g, 'JIG, RONNIE, JIG! CONNOR SAYS DANCE', '#ffd400');
   g.restore();
 }
 // Alfie: nutmegged. A spinning spiral and the ball rolling away
@@ -732,8 +689,7 @@ export function drawNutmeg(g, t, dur) {
   for (let i = 0; i < 12; i++) { g.fillStyle = i % 2 ? 'rgba(3,70,148,0.6)' : 'rgba(255,255,255,0.4)'; g.beginPath(); g.moveTo(0, 0); g.arc(0, 0, W, i / 12 * Math.PI * 2, (i + 1) / 12 * Math.PI * 2); g.closePath(); g.fill(); }
   g.restore();
   g.save(); g.globalAlpha = a;
-  bigWord(g, 'NUTMEGGED!', W / 2, H / 2, 100, '#ffd400', '#034694', Math.sin(t * 9) * 0.15, 1 + Math.sin(t * 7) * 0.05);
-  text(g, '"Olé!" — Alfie (Sunday League legend, 1 tattoo short of a back piece)', W / 2, H - 26, 24, '#fff', { lw: 6, maxW: W - 80 });
+  headline(g, 'NUTMEGGED! OLÉ, SAYS ALFIE', '#ffd400');
   g.restore();
 }
 // Aidan W: the knee. A physio-style chart of his knee, the pain scale going off the top
@@ -741,20 +697,10 @@ export function drawKnee(g, t, dur) {
   g.clearRect(0, 0, W, H); const a = fadeIO(t, dur);
   g.save(); g.globalAlpha = a;
   vignette(g, 'rgba(19,34,87,ALPHA)', 0.6);
-  const cx = W - 300 + (1 - ease(t / 0.4)) * 400;
-  const port = H > W, ky = Math.max(60, top() + 12);
-  g.save(); g.translate(cx, ky); g.rotate(-0.04);
-  g.fillStyle = '#fffdf2'; rr(g, 0, 0, 270, 400, 14); g.fill();
-  text(g, 'KNEE UPDATE', 135, 40, 28, '#132257'); text(g, 'by Aidan W (patient)', 135, 66, 15, '#555', { weight: 700 });
-  // the pain scale
-  for (let i = 0; i < 10; i++) { const y = 340 - i * 24; g.fillStyle = `hsl(${120 - i * 12},80%,50%)`; rr(g, 30, y, 40, 20, 4); g.fill(); text(g, String(i + 1), 50, y + 15, 14, '#111'); }
-  const lvl = Math.min(13, 1 + t * 4), y = 360 - lvl * 24;
-  g.fillStyle = '#c62828'; g.beginPath(); g.moveTo(80, y); g.lineTo(100, y - 10); g.lineTo(100, y + 10); g.fill();
-  if (lvl > 10) text(g, Math.round(lvl) + '/10', 140, Math.max(y + 6, 104), 30, '#c62828');      // (under the card's title)
-  const notes = ['Can\'t walk \uE04B', 'Can sit \uE04A', 'Can hold cards \uE04A', 'Can watch Spurs \uE04B (emotional)'];
-  notes.forEach((n, i) => { if (t > 0.6 + i * 0.6) text(g, n, 112, 130 + i * 34, 16, '#111', { align: 'left', weight: 700 }); });
-  g.restore();
-  bigWord(g, 'MY KNEE!', port ? W / 2 : 290, port ? ky + 500 : H / 2, 80, '#ffffff', '#132257', -0.08, 1 + Math.sin(t * 8) * 0.04);
+  const lvl = Math.min(13, 1 + t * 4), mh = Math.min(260, H / 2 - top() - 70), my = top() + 60 + mh, mx = W - 46 + (1 - ease(t / 0.4)) * 120, st = mh / 13;      // (the pain scale, off the top of it)
+  for (let i = 0; i < 13; i++) { g.fillStyle = i < 10 ? `hsl(${120 - i * 12},80%,50%)` : (Math.sin(t * 16 + i) > 0 ? '#ff1744' : '#7a0010'); rr(g, mx - 14, my - (i + 1) * st + 2, 28, st - 4, 4); g.fill(); }
+  g.fillStyle = '#fff'; g.beginPath(); const ay = my - lvl * st; g.moveTo(mx - 20, ay); g.lineTo(mx - 38, ay - 10); g.lineTo(mx - 38, ay + 10); g.fill();
+  headline(g, `AIDAN W'S KNEE: PAIN ${Math.round(lvl)}/10`, lvl > 10 ? '#ff8a80' : '#fff');
   g.restore();
 }
 export const OVERLAYS = { knee: drawKnee, beer: drawBeer, dating: drawDating, diet: drawDiet, flash: drawFlash, oasis: drawOasis, rod: drawRod, tackle: drawTackle, trip: drawTrip, jig: drawJig, nutmeg: drawNutmeg, pepsi: drawPepsi, siu: drawSiu };

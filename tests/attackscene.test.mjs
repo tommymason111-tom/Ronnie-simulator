@@ -2,7 +2,8 @@
 // Connor's words were cramped, overlapping and off the bottom of a phone, under the THROW / EAT buttons). Each attack with
 // a scene is set off the way the dev panel does it, on a phone held upright (then on its side and on a computer), as in a
 // room (PAUSE, CHAT and MIC up). While it plays: only PAUSE, CHAT and MIC are on the screen; nothing pops up over it;
-// every line of words is inside the screen, below PAUSE / CHAT / MIC, clear of the other words and big enough to read.
+// every line of words is inside the screen, below PAUSE / CHAT / MIC, clear of the other words and big enough to read;
+// and there's one short line of them (two at most), up top: none in the bottom half (2026-12-03: "not so much text").
 // After it, the screen is as it was. SIZES=390x844 (default: all three) KEYS=oasis,jig SHOTS=<dir> (frames, for a sheet)
 import fs from 'fs';
 import { launch, newPage, startGame, checker } from './lib/game.mjs';
@@ -85,8 +86,10 @@ export default async function () {
           for (const x of r.texts) {
             if (x.x0 < -1 || x.x1 > r.W + 1 || x.y1 > r.H + 1) bad.push(`${at}: "${x.s}" runs off the screen (${x.x0.toFixed(0)},${x.y0.toFixed(0)}..${x.x1.toFixed(0)},${x.y1.toFixed(0)})`);
             else if (x.y0 < r.band - 1) bad.push(`${at}: "${x.s}" is up among PAUSE / CHAT / MIC (top ${x.y0.toFixed(0)} < ${r.band.toFixed(0)})`);
+            if (x.y1 > r.H / 2 + 1) bad.push(`${at}: "${x.s}" is down in the bottom half, over the scene (the owner, 2026-12-03: words up top, under the buttons; bottom ${x.y1.toFixed(0)} > ${(r.H / 2).toFixed(0)})`);
             if (x.px < 11) bad.push(`${at}: "${x.s}" is too small to read (${x.px.toFixed(1)}px)`);
           }
+          { const ls = [...new Set(r.texts.map(x => x.s))]; if (ls.length > 2) bad.push(`${at}: ${ls.length} lines of words (one short line up top, two at most): ${ls.slice(0, 4).map(x => '"' + x + '"').join(', ')}`); }
           for (let i = 0; i < r.texts.length; i++) for (let j = i + 1; j < r.texts.length; j++) { const a = r.texts[i], c = r.texts[j]; if (a.s === c.s || a.grp === c.grp) continue;      /* (two lines of one wrapped line) */
             if (overlap(a.q, c.q)) bad.push(`${at}: "${a.s}" and "${c.s}" overlap`); }
         }

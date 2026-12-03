@@ -274,6 +274,7 @@ export class Words {
   // word lands on top of another still showing: it's moved up, in screen terms, until it's clear (eating fast used to
   // stack the snack word, the +N and the combo all on top of each other). Needs this.camera for that (set by main.js)
   show(word, pos, color = '#f0b440', size = 0.35, life = 1.0, slot = null, style = null) {
+    if (globalThis.RS_ATKSCENE) return;      // (an attack's scene on the screen: no words popping up over it, js/attackscene.js)
     if (slot) for (const w of this.live) if (w.slot === slot && w.life - w.t > 0.12) { w.life = w.t + 0.12; w.slot = null; }
     const s = this.pool.pop() || this.live.shift()?.s;
     if (!s) return;
