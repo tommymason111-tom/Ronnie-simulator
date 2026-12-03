@@ -138,7 +138,11 @@ export function buildPub(scene) {
     for (let i = 0; i < P.length; i++) { const a2 = P[i], b2 = P[(i + 1) % P.length], ia = inS(a2), ib = inS(b2); if (ia) out.push(a2); if (ia !== ib) { const t = (PUBX - a2[0]) / (b2[0] - a2[0]); out.push([PUBX, a2[1] + t * (b2[1] - a2[1])]); } } return out; };
   const PUB_ROOF = clipX(ROOF, true), KITCHEN_W = clipX(REST.kitchen, false);
   const underRoof = (x, z) => inPoly(PUB_ROOF, x, z) || LOW.some(n => inPoly(REST[n], x, z)) || (KITCHEN_W.length > 2 && inPoly(KITCHEN_W, x, z));
-  { const shapes = [PUB_ROOF, ...LOW.map(n => REST[n]), ...(KITCHEN_W.length > 2 ? [KITCHEN_W] : [])].map(P => new THREE.Shape(P.map(([x, z]) => new THREE.Vector2(x, z))));
+  // (the ceiling covers the rooms themselves, not the whole roof outline: the outline takes in gaps between the rooms
+  // and the outside walls, east of the gambling room and west of the conservatory, where it hung out over the brick
+  // walls like a slab of ceiling outside the building; ceiling.test.mjs)
+  const CEIL = [...INSIDE.slice(0, 13), clipX(REST.main, true), clipX(REST.kitchen, true)].filter(P => P.length > 2);
+  { const shapes = [INSIDE[9], ...CEIL.filter(P => P !== INSIDE[9]), ...LOW.map(n => REST[n]), ...(KITCHEN_W.length > 2 ? [KITCHEN_W] : [])].map(P => new THREE.Shape(P.map(([x, z]) => new THREE.Vector2(x, z))));
     { const [a, b, c, d] = LANTERN; shapes[0].holes.push(new THREE.Path([new THREE.Vector2(a, b), new THREE.Vector2(c, b), new THREE.Vector2(c, d), new THREE.Vector2(a, d)])); }   // ceiling (the building only: sky over the garden;
     const g = mergeGeometries(shapes.map(sh => { const q = new THREE.ShapeGeometry(sh); q.deleteAttribute('uv'); return q; }), false); g.rotateX(Math.PI / 2);
     const m = new THREE.Mesh(g, new THREE.MeshLambertMaterial({ color: 0xf2ede2, emissive: 0x968e7e })); m.position.y = H; scene.add(m);      // (with the conservatory's lantern cut out of it: see the glass roof further down)

@@ -949,7 +949,7 @@ export class BossFight {
     // the bits that go with the body, drawn where the body's drawn
     const head = this.drawn(r.pos('head', _v2));
     if (c.fx) { c.fx.position.set(this.x, 0, this.z); c.fx.scale.setScalar(S * 1.2); }
-    c.bubble.userData.head.copy(head).add({ x: 0, y: 0.25 * S, z: 0 }); c.bubble.position.copy(c.bubble.userData.head);
+    c.bubble.userData.head.copy(head).add({ x: 0, y: 0.14 * S, z: 0 }); c.bubble.position.copy(c.bubble.userData.head);      // (the top of his head: the bubble's tail sits just over it)
     if (this.g.player.flatMode && !this.g.renderer.xr.isPresenting) c.bubble.visible = false;      // (on a screen its lines are subtitles under the health bar: a bubble up there sat behind it)
     if (c.stars) { const on = st === 'tired' || st === 'stagger'; c.stars.forEach((s, i) => { s.visible = on; if (!on) return; const a = this.t * 5 + i * Math.PI * 2 / 3; s.position.set(head.x + Math.cos(a) * 0.2 * S, head.y + 0.2 * S, head.z + Math.sin(a) * 0.2 * S); s.scale.setScalar(0.09 * S); }); }
     // hit flash, angry red as it goes

@@ -18,7 +18,9 @@ import { Item } from './foods.js';
 import { MODE_LINES, modeGroup, modeBank, STRICT } from './modelines.js';
 const PHONE_UI = typeof navigator !== 'undefined' && (/iPhone|iPad|iPod|Android/i.test(navigator.userAgent) || (navigator.maxTouchPoints > 1 && /Macintosh/.test(navigator.userAgent)));
 
-const _v = new THREE.Vector3(), _v2 = new THREE.Vector3(), _q = new THREE.Quaternion(), _q2 = new THREE.Quaternion();
+// (the speech bubble's tail tip: this far below the picture's middle, as a share of its height: drawBubble)
+const BUB_TIP = 236 / 512;
+const _v = new THREE.Vector3(), _v2 = new THREE.Vector3(), _vTop = new THREE.Vector3(), _WUP = new THREE.Vector3(0, 1, 0), _q = new THREE.Quaternion(), _q2 = new THREE.Quaternion();
 export const KO_IMPULSE = 6;          // N·s — anything harder than this knocks someone out
 
 let starTex = null;
@@ -54,16 +56,20 @@ export class Character {
     this.bubble.renderOrder = 12;
     this.bubble.scale.set(1.2, 0.6, 1);
     // up close (someone in your face for their attack), a full-size bubble filled the screen and ran off both edges: it's
-    // sized for the distance it's seen from as it's drawn (full size from ~2m out), and sits lower over their head
+    // sized for the distance it's seen from as it's drawn (full size from ~2m out). userData.head is the top of their head
+    // as it's drawn (headTop: sitting, a bigger stage, an emote's stretch), and the tail's tip sits just over it
     { const bub = this.bubble, cp = new THREE.Vector3(); bub.userData.head = new THREE.Vector3();
       // (sized for how far away it is; lifted by main.js's notification referee if something's in the way: userData.lift)
       bub.userData.place = (camPos) => { const hd = bub.userData.head, dist = hd.distanceTo(camPos), u = bub.userData;
         // (a phone or computer screen: from far off it grows to keep about 9% of the screen's height, up to 2.5x, so the words stay readable: main.js sets fovT)
         let k = Math.min(1, Math.max(0.35, dist * 0.46)); if (u.fovT) k = Math.max(k, Math.min(2.5, 0.3 * u.fovT * dist)); k *= (u.away ? 0.6 : 1) * (u.shrink || 1);
-        bub.scale.set(1.2 * k, 0.6 * k, 1); bub.position.set(hd.x, hd.y + 0.12 + 0.43 * k + (bub.userData.lift || 0), hd.z); if (bub.userData.side) bub.position.add(bub.userData.side); if (bub.userData.away) bub.position.add(bub.userData.away); bub.updateMatrixWorld(); };
+        // (the tail's tip goes just over the top of the head: the sprite's middle is BUB_TIP of its height above the tip,
+        // along the camera's own up (a sprite is drawn square to the camera), so it lines up looking down at someone too)
+        bub.scale.set(1.2 * k, 0.6 * k, 1); bub.position.copy(hd).addScaledVector(_WUP, 0.03 + 0.03 * k + (u.lift || 0)).addScaledVector(u.camUp || _WUP, BUB_TIP * 0.6 * k);
+        if (u.side) bub.position.add(u.side); if (u.away) bub.position.add(u.away); bub.updateMatrixWorld(); };
       // (a headset, someone close (Date Night's date across the table): a smaller bubble off to the side of their head, so
       // it never sits on their face or the middle of your view)
-      bub.onBeforeRender = (r, sc, cam) => { cam.getWorldPosition(cp); const u = bub.userData, near = r.xr.isPresenting && u.head.distanceTo(cp) < 2.6;
+      bub.onBeforeRender = (r, sc, cam) => { cam.getWorldPosition(cp); const u = bub.userData; (u.camUp || (u.camUp = new THREE.Vector3())).setFromMatrixColumn(cam.matrixWorld, 1).normalize(); const near = r.xr.isPresenting && u.head.distanceTo(cp) < 2.6;
         u.away = near ? (u.away || new THREE.Vector3()).setFromMatrixColumn(cam.matrixWorld, 0).setY(0).normalize().multiplyScalar(0.5) : null; u.place(cp); }; }
     this.bubble.visible = false;
     scene.add(this.bubble);
@@ -124,6 +130,9 @@ export class Character {
   // ---------------- convenience ----------------
   get pos() { return this.rag.pos('pelvis', this._pos || (this._pos = new THREE.Vector3())); }
   headPos(out) { return this.rag.pos('head', out); }
+  // the top of the head where it's drawn: the head's middle, up by its reach to the crown, moved with the body when it's
+  // drawn bigger (a player's stage, an emote's stretch, the boss): where a speech bubble's tail points
+  headTop(out) { const r = this.rag; r.pos('head', out); out.y += r.tip('head', _v2).distanceTo(out); return r.drawn ? r.drawn(out) : out; }
   get down() { return this.state === 'ko' || this.state === 'recover' || this.state === 'grabbed' || this.state === 'clinging'; }
   get busy() { return this.down || this.state === 'act' || this.state === 'windup' || this.state === 'throw'; }
 
@@ -203,11 +212,11 @@ export class Character {
     g.clearRect(0, 0, w, h);
     g.fillStyle = 'rgba(0,0,0,0.25)'; roundRect(g, 26, 26, w - 40, h - 130, 60); g.fill();
     g.fillStyle = '#ffffff'; roundRect(g, 16, 16, w - 40, h - 130, 60); g.fill();
-    g.beginPath(); g.moveTo(w / 2 - 50, h - 116); g.lineTo(w / 2 + 30, h - 116); g.lineTo(w / 2 - 30, h - 20); g.closePath(); g.fill();
+    g.beginPath(); g.moveTo(w / 2 - 20, h - 116); g.lineTo(w / 2 + 60, h - 116); g.lineTo(w / 2, h - 20); g.closePath(); g.fill();      // (the tail's tip in the middle, at the bottom: BUB_TIP)
     g.lineWidth = 10; g.strokeStyle = this.color;
     roundRect(g, 16, 16, w - 40, h - 130, 60); g.stroke();
-    g.beginPath(); g.moveTo(w / 2 - 50, h - 112); g.lineTo(w / 2 - 30, h - 20); g.lineTo(w / 2 + 30, h - 112); g.stroke();
-    g.fillStyle = '#ffffff'; g.fillRect(w / 2 - 44, h - 125, 70, 14);
+    g.beginPath(); g.moveTo(w / 2 - 20, h - 112); g.lineTo(w / 2, h - 20); g.lineTo(w / 2 + 60, h - 112); g.stroke();
+    g.fillStyle = '#ffffff'; g.fillRect(w / 2 - 14, h - 125, 70, 14);
     g.font = '900 38px Arial'; g.fillStyle = this.color; g.textAlign = 'left'; g.fillText(this.name.toUpperCase(), 56, 64);      // (the line itself as big as it'll go: short lines up to 92px, long ones wrapped to fill the bubble)
     const lp = lineParts(text);
     if (!lp.has) fitText(g, text, 44, 78, w - 104, h - 212, 92, { color: '#111', lineGap: 1.06 });
@@ -540,7 +549,7 @@ export class Character {
 
     this.fx.position.set(pos.x, 0, pos.z);
     const head = this.headPos(_v);
-    this.bubble.position.set(head.x, Math.max(head.y, 0.7) + 0.55, head.z); this.bubble.userData.head.set(head.x, Math.max(head.y, 0.7), head.z);
+    { const top = this.headTop(_vTop); top.y = Math.max(top.y, 0.3); this.bubble.userData.head.copy(top); this.bubble.position.copy(top); }
     this.updateStars(this.state === 'ko' || (this.state === 'recover' && this.stateT < 0.6), head);
     if (this.heldItem && this.heldItem.visible) r.grip('lArmR', this.heldItem.position);
   }
@@ -607,7 +616,7 @@ export class Character {
     r.sync();
     const pos = this.pos; this.fx.position.set(pos.x, 0, pos.z);
     this.placeProp && this.placeProp(dt, null);
-    const head = this.headPos(_v); this.bubble.position.set(head.x, Math.max(head.y, 0.7) + 0.55, head.z);
+    const head = this.headPos(_v); { const top = this.headTop(_vTop); top.y = Math.max(top.y, 0.3); this.bubble.userData.head.copy(top); this.bubble.position.copy(top); }      // (the bubble's anchor too: it used to stay wherever it was last set)
     this.updateStars(this.netRag === 1, head);
   }
   turnTo(yaw, dt, speed) { this.rag.yaw += wrapAngle(yaw - this.rag.yaw) * Math.min(1, dt * speed); }
