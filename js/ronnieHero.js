@@ -92,13 +92,18 @@ export async function startHero(holder, { onTap, onEat, sfx } = {}) {
   const SPOTS = [new THREE.Vector3(-0.31, 0.27, 0.32), new THREE.Vector3(0.31, 0.29, 0.32), new THREE.Vector3(0.34, 0.74, 0.2)];
   let fi = Math.floor(Math.random() * FOODS.length);
   const nextType = () => FOODS[fi++ % FOODS.length];
+  // the same bold ink outline as the game's drawn icons (icons.js INK): an inflated back-face copy of every mesh
+  const inkMat = new THREE.MeshBasicMaterial({ color: 0x1b1433, side: THREE.BackSide });
+  inkMat.onBeforeCompile = (sh) => { sh.vertexShader = sh.vertexShader.replace('#include <begin_vertex>', '#include <begin_vertex>\ntransformed += normalize(normal) * 0.0035;'); };
+  const inkOutline = (o) => { const meshes = []; o.traverse(m => { if (m.isMesh && m.geometry && m.geometry.attributes.normal && !m.isSkinnedMesh) meshes.push(m); });
+    for (const m of meshes) { const h = new THREE.Mesh(m.geometry, inkMat); h.name = 'ink'; h.raycast = () => {}; h.position.copy(m.position); h.quaternion.copy(m.quaternion); h.scale.copy(m.scale); (m.parent || o).add(h); } };
   const makeFood = (type) => { const it = new Item(type); const o = it.obj;
     if (it.halo) o.remove(it.halo); for (const h of it.outline || []) h.visible = false; if (o.children[0]) o.children[0].scale.setScalar(1);   // (no in-game glow or extra size on the title screen)
-    o.scale.setScalar(TRAY_SCALE); o.userData.type = type; o.userData.bites = type === 'can' ? 1 : 3; world.add(o); return o; };
+    inkOutline(o); o.scale.setScalar(TRAY_SCALE); o.userData.type = type; o.userData.bites = type === 'can' ? 1 : 3; world.add(o); return o; };
   const tray = SPOTS.map((p, i) => { const o = makeFood(nextType()); o.position.copy(p); o.userData.home = p; o.userData.pop = 1; return o; });
 
   // ---- animation state ----
-  let jawOpen = 0, jawTarget = 0, grind = 0, t = 0, eating = null, dragging = null, idleT = 2.5, lookX = 0, lookY = 0, nod = 0, talkT = 0;
+  let moodK = 0, moodT = 0, hangry = 0, spitT = 0, jawOpen = 0, jawTarget = 0, grind = 0, t = 0, eating = null, dragging = null, idleT = 2.5, lookX = 0, lookY = 0, nod = 0, talkT = 0;
   const ray = new THREE.Raycaster(), ndc = new THREE.Vector2(), plane = new THREE.Plane(new THREE.Vector3(0, 0, 1), -0.38), hit = new THREE.Vector3();
 
   // eat: bring the food to his mouth, open, bite (a third disappears), chew, repeat, swallow
@@ -160,9 +165,9 @@ export async function startHero(holder, { onTap, onEat, sfx } = {}) {
   }
   // crumbs: little bits that fall from the bite
   const crumbGeo = new THREE.BoxGeometry(0.008, 0.008, 0.008), crumbList = [];
-  function crumbs(at) {
+  function crumbs(at, only) {
     for (let i = 0; i < 9; i++) {
-      const m = new THREE.Mesh(crumbGeo, new THREE.MeshLambertMaterial({ color: [0xd9933f, 0x5a2e14, 0x4caf3c, 0xffc21a][i % 4] }));
+      const m = new THREE.Mesh(crumbGeo, new THREE.MeshLambertMaterial({ color: only || [0xd9933f, 0x5a2e14, 0x4caf3c, 0xffc21a][i % 4] }));
       m.position.copy(at); m.userData.v = new THREE.Vector3((Math.random() - 0.5) * 0.4, Math.random() * 0.25, 0.1 + Math.random() * 0.25); m.userData.life = 0.9;
       world.add(m); crumbList.push(m);
     }
@@ -485,21 +490,25 @@ export async function startHero(holder, { onTap, onEat, sfx } = {}) {
   let running = true, last = performance.now();
   function frame(now) {
     if (!running) return;
-    const dt = Math.max(0, Math.min(0.05, (now - last) / 1000)); last = now;     // (XR frame times can run on a different clock) t += dt;
+    const dt = Math.max(0, Math.min(0.05, (now - last) / 1000)); last = now; t += dt;     // (XR frame times can run on a different clock)
     const inVR = renderer.xr.isPresenting;
     if (!inVR && (renderer.domElement.width !== Math.round(W() * renderer.getPixelRatio()) || renderer.domElement.height !== Math.round(H() * renderer.getPixelRatio()) || fadeU.value.x < -0.5)) {
       renderer.setSize(W(), H(), false); camera.aspect = W() / H(); camera.updateProjectionMatrix();
       const rb = new THREE.Raycaster(); rb.setFromCamera(new THREE.Vector2(0, -1), camera); const hb = new THREE.Vector3();
       if (rb.ray.intersectPlane(new THREE.Plane(new THREE.Vector3(0, 0, 1), -0.1), hb)) fadeU.value.set(hb.y + 0.004, hb.y + 0.055);
     }
-    // auto-eat when nobody's playing with him
-    if (!eating && !dragging) { idleT -= dt; if (idleT <= 0) { const o = tray[Math.floor(Math.random() * tray.length)]; if (o.userData.pop >= 1 && !o.userData.held) eat(o); else idleT = 0.5; } }
+    // (he never eats by himself: food only goes in when the player feeds him, by dragging it or flicking it onto his mouth)
     if (!eating && !dragging && talkT <= 0) jawTarget = 0;
     if (inVR) vrFrame(dt);
     if (lsPanel && (lsT += dt) > 0.066) { lsT = 0; const c = document.getElementById('ls-art'); if (c && c.width > 10) { window.LoadArt._frame(); lsTex.needsUpdate = true; } else lsPanel.visible = false; }
     if (bubble.userData.t > 0) { bubble.userData.t -= dt; bubble.visible = inVR && bubble.userData.t > 0; if (bubble.visible) { const cp = renderer.xr.getCamera(); bubble.lookAt(v1.setFromMatrixPosition(cp.matrixWorld)); } }
     if (talkT > 0) { talkT -= dt; jawTarget = 0.06 + 0.06 * Math.abs(Math.sin(t * 13)); if (talkT <= 0) jawTarget = 0; }
     updateEat(dt);
+    // MOOD: the more annoyed he is, the redder he goes and the more he shakes with rage; hangry is a sickly green-yellow and a growl
+    moodK += (moodT - moodK) * Math.min(1, dt * 3);
+    { const m = Math.min(3, Math.max(0, moodK)) / 3; mat.color.setRGB(1, 1 - 0.62 * m - 0.12 * hangry, 1 - 0.8 * m - 0.28 * hangry); }
+    if (moodK > 1.5) { const a = (moodK - 1.5) * 0.012; bust.rotation.z = Math.sin(t * 45) * a; bust.position.x = Math.sin(t * 61) * a * 0.8; } else { bust.rotation.z *= 0.8; bust.position.x *= 0.8; }
+    if (spitT > 0) { spitT -= dt; jawTarget = 0.3; nod = -0.04; if (spitT <= 0) { jawTarget = 0; nod = 0; } }
     // jaw follows its target quickly but not instantly (muscle), slides forward a touch as it opens
     jawOpen += (jawTarget - jawOpen) * Math.min(1, dt * 18);
     jaw.rotation.set(jawOpen, grind, grind * 0.4);
@@ -541,8 +550,16 @@ export async function startHero(holder, { onTap, onEat, sfx } = {}) {
     _menu: menu,
     get inVR() { return renderer.xr.isPresenting; },
     talk(sec = 1.4) { talkT = sec; },
+    // where his mouth is on the screen (the page's pixels), for the drag-and-flick feeding
+    mouthScreen() { const r = canvas.getBoundingClientRect(), p = MOUTH.clone().applyMatrix4(world.matrixWorld).project(camera), q = MOUTH.clone().add(new THREE.Vector3(0.1, 0, 0)).applyMatrix4(world.matrixWorld).project(camera);
+      const x = r.left + (p.x + 1) / 2 * r.width, y = r.top + (1 - p.y) / 2 * r.height; return { x, y, r: Math.max(34, Math.abs((q.x - p.x) / 2 * r.width) * 1.25) }; },
+    // fed from the page: a food of this kind goes in (chomp, chew, swallow), or he spits it out with a disgusted face
+    feed(type) { if (eating) return false; const o = makeFood(FOODS.includes(type) ? type : 'burger'); o.position.copy(MOUTH).add(new THREE.Vector3(0, 0.02, 0.1)); o.scale.setScalar(FOOD_SCALE); eating = { o, phase: type === 'can' ? 'drink' : 'open', t: 0, from: o.position.clone(), bites: o.userData.bites, chew: 0 }; return true; },
+    spit() { spitT = 0.9; crumbs(MOUTH.clone().add(new THREE.Vector3(0, -0.02, 0.1)), 0x4caf3c); },
+    mood(level, hg = 0) { moodT = level; hangry = hg; },
+    get busy() { return !!eating; },
     eatNow() { if (!eating) eat(tray[0]); },
-    _debug: { set open(v) { jawTarget = v; talkT = 99; jawOpen = v; }, camera, tray, bust, world, panel, renderer, MOUTH },
+    _debug: { mat, set open(v) { jawTarget = v; talkT = 99; jawOpen = v; }, camera, tray, bust, world, panel, renderer, MOUTH },
   };
 }
 

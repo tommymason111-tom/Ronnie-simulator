@@ -5,6 +5,15 @@
 //   eat.<food>  a bite of that food        hit.<attack key>  that squad member's attack landing on him (modes.js ATTACKS)
 //   stage.<1-9> growing into that stage    power.<kind>      a power-up (powerups.js)    <mode>.<moment>  each mode
 export const RONNIE_LINES = {
+  // ---- THE HOME SCREEN (tap him: more and more annoyed the more you tap; hangry if nobody feeds him; happy / spitting at what's fed)
+  'home.tap0': ['Pass us that burger.', 'Mmm. MMMM.', 'Is there any more?', 'Go on then. One more.', 'Is that a burger?', 'One more. Just one.', 'I\'m not hungry. I\'m BORED.', 'UNLEASH THE MONSTOR!', 'Who ate my pie? ...oh. Me.', 'Five a day? FIVE A DAY.', 'Chelsea, pies and MONSTOR.'],
+  'home.tap1': ['Oi. Hands off the face, mate.', 'Is that a poke? I felt a poke.', 'I\'m not a doorbell, you know.', 'Steady on. I only just had breakfast. Third one.'],
+  'home.tap2': ['Right, that\'s enough of that now.', 'Stop poking me or I\'ll eat your phone.', 'I said STOP. I\'ve got a sausage roll and I\'m not afraid to use it.', 'Do you want a pie in the face? Because I don\'t, so feed me instead.'],
+  'home.tap3': ['OI! WHAT DID I JUST SAY?!', 'That\'s it! I\'m telling Chloe!', 'RIGHT! Now you\'ve made me ANGRY. And hungry. Mostly hungry.', 'STOP IT! Or I\'m ordering a Chinese and not sharing!'],
+  'home.calm': ['Fine. I\'m calm. I\'m calm. Where\'s the food?', 'Deep breaths. In through the nose, out through the pie hole.'],
+  'home.hangry': ['Oi. Is anyone going to feed me, or what?', 'I\'m not hangry. I\'m... yes I am. Feed me.', 'My belly just growled at me. In disgust.', 'It\'s been, like, five whole minutes. I\'m wasting away here.'],
+  'home.happy': ['Lovely. Now THAT\'S service.', 'Mmm! Down the hatch!', 'You\'re my favourite person. Don\'t tell Chloe.', 'Yes! More! And a bigger plate!'],
+  'home.spit': ['BLEURGH! Is that broccoli?! Get it out!', 'Ugh! Who put a vegetable in my mouth?!', 'That\'s a salad! You absolute monster!'],
   // ---- eating
   'bite': ['Mmm. Yeah. That\'s the one.', 'Oh, that\'s lovely, that.', 'Just a little taste. For quality control.', 'Don\'t tell Chloe.', 'Ooh, that\'s gone straight to the soul.',
     'I\'m not eating it, I\'m reviewing it.', 'Lovely jubbly.', 'Five-second rule. Applies to everything.', 'That\'s my five a day sorted.', 'I\'m big boned. These are for the bones.',

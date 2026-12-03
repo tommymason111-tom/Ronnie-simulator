@@ -308,7 +308,12 @@
     @keyframes spin { to { transform: rotate(360deg); } }
     #start.gone { display: none; }
     #rain { position: fixed; inset: 0; overflow: hidden; z-index: 0; }
-    #rain span { position: absolute; top: -70px; font-size: 38px; line-height: 1; will-change: transform; cursor: pointer; filter: drop-shadow(0 4px 4px rgba(0,0,0,0.35)); }
+    /* the falling food wears the home screen's look: the icons' bold ink outline (#1b1433), a warm brass rim light, a soft drop shadow */
+    #rain span { position: absolute; top: -70px; font-size: 44px; line-height: 1; will-change: transform; cursor: grab; touch-action: none; user-select: none; -webkit-user-select: none;
+      filter: drop-shadow(2.5px 0 0 #1b1433) drop-shadow(-2.5px 0 0 #1b1433) drop-shadow(0 2.5px 0 #1b1433) drop-shadow(0 -2.5px 0 #1b1433) drop-shadow(0 0 7px rgba(240,180,64,.4)) drop-shadow(0 6px 5px rgba(0,0,0,0.4)); }
+    #rain span.held { cursor: grabbing; z-index: 5; transform: scale(1.12); }
+    #rain span.glow { animation: foodGlow 1.1s ease-in-out infinite alternate; }
+    @keyframes foodGlow { to { filter: drop-shadow(2.5px 0 0 #1b1433) drop-shadow(-2.5px 0 0 #1b1433) drop-shadow(0 2.5px 0 #1b1433) drop-shadow(0 -2.5px 0 #1b1433) drop-shadow(0 0 16px rgba(255,214,102,.95)) drop-shadow(0 6px 5px rgba(0,0,0,0.4)); } }
     @keyframes fall { to { transform: translateY(118vh) rotate(540deg); } }
     #snackscore { position: fixed; top: max(10px, env(safe-area-inset-top)); right: 12px; z-index: 3; font: 900 18px "Arial Black", Arial, sans-serif; background: rgba(0,0,0,0.4); padding: 6px 12px; border-radius: 14px; }
     #snackscore small { font-size: 11px; color: #f0b440; margin-left: 6px; }
@@ -430,6 +435,15 @@
     @keyframes chomp { 50% { transform: translateY(7px); } }
     #ronnie-says { position: absolute; z-index: 2; pointer-events: none; top: 2%; left: 62%; min-width: 120px; max-width: 46vw; background: #fff; color: #111; font: 900 14px Arial, sans-serif; padding: 8px 12px; border-radius: 16px; border: 3px solid #111; transform: scale(0); transform-origin: 0 100%; transition: transform .2s cubic-bezier(.3,1.6,.5,1); }
     #ronnie-says.on { transform: scale(1); }
+    /* his temper: the bubble gets angrier with him (menu.js __homeRonnie) */
+    #ronnie-says[data-stage="1"] { border-color: #c2570c; background: #fff1de; }
+    #ronnie-says[data-stage="2"] { border-color: #c21c1c; background: #ffe0d6; font-size: 15px; }
+    #ronnie-says[data-stage="3"] { border-color: #8a0000; background: #ffc9bd; font-size: 16px; text-transform: uppercase; animation: ronAngry .12s linear infinite; }
+    @keyframes ronAngry { 0%, 100% { translate: 0 0; } 25% { translate: -2px 1px; } 75% { translate: 2px -1px; } }
+    .herobox.nudge { animation: heroNudge .28s ease-out; }
+    @keyframes heroNudge { 30% { transform: translateX(-4px) rotate(-.6deg); } 65% { transform: translateX(3px) rotate(.4deg); } }
+    #feed-hint { position: fixed; z-index: 45; pointer-events: none; opacity: 0; transition: opacity .25s; font: 900 11px "Arial Black", Arial, sans-serif; letter-spacing: .5px; color: #1b1433; background: #f0b440; border: 2px solid #1b1433; border-radius: 10px; padding: 3px 8px; white-space: nowrap; box-shadow: 0 2px 0 #8a5a14; }
+    #feed-hint.on { opacity: 1; }
     .tagline { position: relative; font: 700 15px Arial, sans-serif; color: #e8ecff; margin: 6px 0 14px; }
     .hint-tap { font: 700 12px Arial, sans-serif; color: #f0b440; opacity: 0.85; margin: -6px 0 12px; animation: glow 1.4s infinite; }
     .menu-btns { position: relative; display: flex; flex-direction: column; gap: 12px; align-items: center; }
@@ -579,10 +593,10 @@
     @keyframes playShine { 0% { transform: translateX(0) skewX(-18deg); } 32%, 100% { transform: translateX(560%) skewX(-18deg); } }
     .playbtn:active, .playbtn.press { animation: none; transform: translateY(6px) scale(1.05, .88); box-shadow: 0 1px 0 #8a5a14; }
     /* what it plays on */
-    #devrow { position: relative; display: flex; justify-content: center; align-items: center; gap: 14px; flex-wrap: wrap; margin-top: 14px; }
+    #devrow { position: relative; display: flex; justify-content: center; align-items: center; gap: 12px; flex-wrap: wrap; margin-top: 8px; }
     #devrow .dev { display: flex; flex-direction: column; align-items: center; gap: 3px; color: rgba(246,231,200,.42); transition: color .3s; }
-    #devrow .dev svg { width: 32px; height: 32px; }
-    #devrow .dev small { font: 800 10px Arial, sans-serif; letter-spacing: .6px; }
+    #devrow .dev svg { width: 22px; height: 22px; }
+    #devrow .dev small { font: 800 9px Arial, sans-serif; letter-spacing: .5px; }
     #devrow .dev.on { color: #f0b440; filter: drop-shadow(0 0 6px rgba(240,180,64,.55)); }
     #devrow #title-vr { width: auto; font: 900 14px "Arial Black", Arial, sans-serif; padding: 10px 16px; border-radius: 14px; border: 0; background: linear-gradient(180deg, #ffd27a, #e39a22); color: #0b1238; box-shadow: 0 4px 0 #8a5a14; cursor: pointer; }
     /* the logo: cream letters on a brass extrusion */

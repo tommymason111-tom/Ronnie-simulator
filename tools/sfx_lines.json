@@ -415,5 +415,5 @@
 {"id": "sd_grab", "grp": "guns", "prompt": "a gun picked up off a hard floor, a metallic scrape and rattle", "seconds": 0.6, "variants": 1},
 {"id": "sd_buy", "grp": "guns", "prompt": "a shop till opens with a ka-ching and a gun is handed over the counter", "seconds": 0.9, "variants": 1},
 {"id": "sd_heartbeat", "grp": "guns", "prompt": "one slow heavy heartbeat, lub-dub", "seconds": 0.8, "variants": 1},
-{"id": "bite_home", "grp": "eat", "prompt": "a person takes one normal realistic bite of a sandwich and chews it twice, natural eating sound, bite then chew, mouth sounds", "seconds": 1.4, "variants": 4}
+{"id": "bite_home", "grp": "eat", "prompt": "one single short quick chomp, a person bites a sandwich once, one crunch, very brief", "seconds": 0.5, "variants": 3, "max": 0.32}
 ]

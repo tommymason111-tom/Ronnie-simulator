@@ -72,7 +72,11 @@ def main():
             except OSError as e: print('  retrying', v, e)
         if mp3 is None: break
         with tempfile.NamedTemporaryFile(suffix='.mp3', delete=False) as f: f.write(mp3); raw = f.name
-        try: kept = tidy(raw, os.path.join(OUT, v + '.mp3'))
+        try:
+            kept = tidy(raw, os.path.join(OUT, v + '.mp3'))
+            if l.get('max'):      # (a line's "max": one short hit: keep only the first `max` seconds, fading out)
+                dst = os.path.join(OUT, v + '.mp3'); tmp = dst + '.tmp.mp3'
+                subprocess.run(['ffmpeg', '-y', '-v', 'error', '-i', dst, '-t', str(l['max']), '-af', f'afade=t=out:st={l["max"] - 0.06}:d=0.06', '-c:a', 'libmp3lame', '-b:a', '96k', tmp], check=True); os.replace(tmp, dst); kept = min(kept, l['max'])
         finally: os.unlink(raw)
         print(f'  {i + 1}/{len(todo)} {v}  {kept:.2f}s of {l["seconds"]}s asked for, {os.path.getsize(os.path.join(OUT, v + ".mp3")) // 1024} KB', flush=True)
     print(len(manifest(lines)), 'sounds in the manifest')
