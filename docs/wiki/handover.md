@@ -24,6 +24,9 @@ After them: a fresh AAA review round 4.
 
 - AAA review round 4 (2026-12-03, at 2.31.88): 4.9/10 (effects 3.6, post 4.3, materials 5.0, lighting 5.2, models 5.1, characters 5.3, UI 6.0 — UI fell because of overlaps under the owner's new no-overlap rule). Worst: La Grande Portion 3.6, Lewis's front 4.0, Date Night 4.3. Top 10 split into UI (1,2,3,8), WORLD (4–7 + pub chandeliers), FX/characters (9, 10). Full review was in the session scratchpad (aaa_round4.md; not kept).
 
+- Round 4 fixes released 2026-12-03: UI overlaps + generic tests/hudoverlap (2.31.89), eating juice + boss intro + talk pose (2.31.90), La Grande Portion/beer garden/conservatory glass roof/Lewis's front/bedroom/chandeliers (2.31.91). Left: glazing-bar shadows in the conservatory sun; clumped-leaf hedge cards.
+- Follow-ups batch 1 (2.31.92, 73e50ce): receipt vs pause, bubble vs GUINNESS TAP (tests/barsign), ronniemodel (WebP texture with no source: test bug), Imposter paperclip, Lidl outside now reacts to weather, Hoover/Harry use the new crumbs (tests/hoovercrumbs). Fine already: title food, buttons, fakeplayers, Oysterfleet/Lewis's outsides at night. Batch 2 started for the rest (Tommy's scan left for the owner).
+
 ## Small follow-ups (2026-12-04)
 - (2026-12-03) tests/ronniemodel crashes "reading 'bufferView'" in the glb reader (seen at 2.31.83; not yet checked on older code).
 - (2026-12-03) tests/loadscreen flaky under load at 2.31.84 (GO timeout also on older code; "slower with picture" timing; one "pint never moved" 0.08<0.1). Rerun on a quiet machine. docs/WHERE.md's loading-screen entry still mentions "the steps".
