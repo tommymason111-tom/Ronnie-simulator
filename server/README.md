@@ -43,3 +43,15 @@ Needs a Worker secret `ELEVENLABS_KEY` (Cloudflare dashboard → Workers & Pages
 Variables and Secrets → Add → Secret) and the character's voice id in `VOICES` at the top of `worker.js`.
 Each line is made once and then served from Cloudflare's cache; lines are cut at 160 characters and each person
 can ask for 12 a minute.
+
+## Friends (`POST /fr`)
+
+Usernames, pictures, friend lists, requests, blocking, who's online, invites and notifications (`friendsApi()` in
+`worker.js`, kept in one special Durable Object, `__friends__`; `js/friends.js` is the game's side). No passwords: each
+device makes a secret key and the server keeps only its hash. Usernames: 3-16 letters/numbers/_, unique whatever the case,
+a basic rude-word list, changeable once a day. Pictures: a squad face, or an uploaded photo (webp/jpeg checked by its first
+bytes, 20KB at most, 6 an hour) stored in the Durable Object. Presence is a heartbeat every 15s while the game is open
+(online = heard from in the last 45s). Only friends see your status; invites only go to friends who are online, once per
+30s each; someone you blocked can't find, ask or invite you; every address and player is rate-limited and bodies are
+capped (1.5KB, 30KB for a photo). Deploying is the same as above (the same `worker.js`, no new bindings). Until it's
+deployed the game's FRIENDS button says SOON and there's no username prompt or bell.

@@ -1,0 +1,310 @@
+// FRIENDS (js/friends.js + friendsApi in server/worker.js).
+//   1. the server on its own, under attack: garbage, huge bodies, bad keys; USERNAMES (rules, rude words, taken whatever the
+//      case, once a day), search (exact, up to 5 by prefix, never someone who blocked you), PICTURES (squad faces; photos
+//      checked by type and size, a few an hour), a stranger's status never shown, invites only to friends who are online
+//      (and not spammed), "accepted" notifications, blocking, rate limits, nothing ever throws
+//   2. real games through the real (local) room server, on upright phones: the username prompt (first open: LATER; needed
+//      for FRIENDS and multiplayer; taken names refused live), search and add, the BELL (request -> ACCEPT in its list ->
+//      "accepted" on theirs), pictures (a face, an uploaded photo seen by a friend), see each other online, an INVITE while
+//      playing (the bell's count, no pop-up, the bell sits on nothing on the HUD; JOIN from its list), JOIN a friend's
+//      room, ADD FRIEND from the lobby (with pictures on the cards), RECENT PLAYERS, block; no friends server: SOON
+//   3. the title button, the bell (menus and every mode's HUD) and the panel fit, nothing on anything: 390x844, 844x390,
+//      1280x720 and the Quest (IWER)
+// FR_ONLY=server,games,layout  SHOTS=dir (screenshots: username_prompt, profile_pic, notif_menu, notif_game, ...)
+import path from 'path';
+import fs from 'fs';
+import { pathToFileURL } from 'url';
+import { ROOT, launch, newPage, sleep, checker, startGame } from './lib/game.mjs';
+import { installGlobals, makeEnv } from './lib/durable.mjs';
+import { startRoomHost } from './lib/roomhost.mjs';
+const ONLY = (process.env.FR_ONLY || 'server,games,layout').split(','), SHOTS = process.env.SHOTS || '';
+const HUD = fs.readFileSync(new URL('./lib/hudoverlap.js', import.meta.url), 'utf8');
+const shot = (p, n) => SHOTS ? p.screenshot({ path: `${SHOTS}/${n}.png` }).catch(() => {}) : null;
+
+async function serverPart(C) {
+  installGlobals();
+  const mod = await import(pathToFileURL(path.join(ROOT, 'server/worker.js')).href + '?t=' + Date.now());
+  const { env } = makeEnv(mod.Room);
+  let ipN = 0;
+  const raw = async (body, ip) => { const r = await mod.default.fetch(new Request('https://x/fr', { method: 'POST', body: typeof body === 'string' ? body : JSON.stringify(body), headers: { 'cf-connecting-ip': ip || '10.0.0.' + (ipN++ % 250) } }), env, {}); let j = null; try { j = JSON.parse(await r.text()); } catch (e) {} return { st: r.status, j }; };
+  const K = (n) => ('key' + n + 'x'.repeat(30)).slice(0, 24);
+  const hb = (k, extra) => raw({ a: 'hb', k, c: 'chloe', ...(extra || {}) });
+  const A = K(1), B = K(2), X = K(3), Y = K(4);
+  const a = (await hb(A, { s: 'room', room: 'ABCD', open: true, mode: 'prophunt', place: 'shop' })).j, b = (await hb(B)).j, x = (await hb(X)).j; await hb(Y);
+  C.ok(a && /^[A-HJ-NP-Z2-9]{6}$/.test(a.id) && b.id !== a.id && a.me && a.me.u === '', 'hb should hand out an id and no username: ' + JSON.stringify(a));
+  C.ok((await hb(A)).j.id === a.id, 'the same key should keep its id');
+  // garbage
+  for (const g of ['', 'x', '[]', 'null', '{"a":1}', '{"a":"hb","k":"short"}', '{"a":"hb","k":"' + 'A'.repeat(30) + '"}', '{"a":"hb","k":"' + 'a'.repeat(5000) + '"}', JSON.stringify({ a: 'add', k: 'nobodyhasthiskey123456', u: 'someone' }), JSON.stringify({ a: 'hb', k: A, pad: 'x'.repeat(3000) })]) {
+    const r = await raw(g); C.ok(r.st >= 400 && r.st < 500, `garbage ${g.slice(0, 30)} answered ${r.st}`); }
+  const fuzz = [null, 1, -1, 1e300, 'x'.repeat(1200), {}, [], { toString: 1 }, '__proto__', true, '../../x', 'ab', 'data:image/webp;base64,AAAA'];
+  const acts = ['hb', 'check', 'name', 'find', 'face', 'setpic', 'pics', 'add', 'accept', 'decline', 'cancel', 'remove', 'block', 'unblock', 'invite', 'what'];
+  for (const [ai, act] of acts.entries()) for (const v of fuzz) { const kz = K(300 + ai); if (v === null) await hb(kz);
+    let r; try { r = await raw({ a: act, k: kz, id: v, u: v, q: v, f: v, img: v, ids: v, s: v, room: v, c: v, mode: v, place: v }); } catch (e) { C.ok(false, `${act} threw: ${e.message}`); continue; }
+    C.ok(r.st < 500, `${act} with ${JSON.stringify(v)?.slice(0, 20)} answered ${r.st}`); }
+  for (let ai = 0; ai < acts.length; ai++) C.ok(!(await hb(K(300 + ai))).j.me.u, 'fuzz gave someone a username');
+  // usernames
+  C.ok((await raw({ a: 'add', k: A, u: 'nobody' })).st === 403, 'adding without a username was allowed');
+  for (const bad of ['ab', 'a b c', 'x'.repeat(17), 'ron-nie', 'admin', 'Admin', 'fuckface', 'Sh1t_lord', 'b1tch', 'n1gg4']) { const r = await raw({ a: 'check', k: A, u: bad }); C.ok(r.st >= 400, `username "${bad}" allowed`); }
+  C.ok((await raw({ a: 'check', k: A, u: 'Big_Ron' })).j.free, 'a fine name said taken');
+  C.ok((await raw({ a: 'name', k: A, u: 'Big_Ron' })).j.u === 'Big_Ron', 'name not taken');
+  C.ok((await raw({ a: 'check', k: B, u: 'big_ron' })).st === 409 && (await raw({ a: 'name', k: B, u: 'BIG_RON' })).st === 409, 'a name taken in another case was allowed');
+  C.ok((await raw({ a: 'name', k: B, u: 'chloe_b' })).j.u === 'chloe_b', 'B name'); await raw({ a: 'name', k: X, u: 'xray' }); await raw({ a: 'name', k: Y, u: 'big_rob' });
+  C.ok((await raw({ a: 'name', k: A, u: 'Big_Ron2' })).st === 429, 'a second change in a day was allowed');
+  { const real = Date.now; Date.now = () => real() + 25 * 3600 * 1000;
+    try { C.ok((await raw({ a: 'name', k: A, u: 'Big_Ron2' })).j?.u === 'Big_Ron2', 'a change after a day was refused'); C.ok((await raw({ a: 'check', k: B, u: 'big_ron' })).j?.free, 'the old name wasn\'t freed'); } finally { Date.now = real; } }
+  // search: exact, prefix (5 at most), not yourself
+  for (let i = 0; i < 7; i++) { const k = K(200 + i); await hb(k); await raw({ a: 'name', k, u: 'bigfan' + i }); }
+  const f1 = (await raw({ a: 'find', k: B, q: 'BIG' })).j.found, f2 = (await raw({ a: 'find', k: B, q: 'xray' })).j.found;
+  C.ok(f1.length === 5 && f1.every(f => /^big/i.test(f.u)), 'prefix search: ' + JSON.stringify(f1.map(f => f.u)));
+  C.ok(f2.length === 1 && f2[0].u === 'xray' && f2[0].id === x.id && !('kh' in f2[0]) && !('fr' in f2[0]), 'exact search: ' + JSON.stringify(f2));
+  C.ok(!(await raw({ a: 'find', k: B, q: 'ch' })).j.found.length && !(await raw({ a: 'find', k: B, q: 'chloe_b' })).j.found.length, 'search: 2 letters, or finding yourself');
+  // pictures
+  C.ok((await raw({ a: 'face', k: A, f: 'lewis' })).j.pic === 'ink:lewis', 'face not set'); C.ok((await raw({ a: 'face', k: A, f: '../x' })).st === 400, 'a made-up face');
+  const webp = (n) => 'data:image/webp;base64,' + Buffer.concat([Buffer.from('RIFF'), Buffer.alloc(4), Buffer.from('WEBPVP8 '), Buffer.alloc(n)]).toString('base64');
+  C.ok((await raw({ a: 'setpic', k: B, img: webp(2000) })).j?.pic === 'up:1', 'a small webp refused');
+  C.ok((await raw({ a: 'setpic', k: B, img: webp(21000) })).st === 400, 'a picture over 20KB allowed');
+  C.ok((await raw({ a: 'setpic', k: B, img: 'data:image/webp;base64,' + Buffer.from('<svg onload=alert(1)>' + 'x'.repeat(100)).toString('base64') })).st === 400, 'a non-webp called webp allowed');
+  C.ok((await raw({ a: 'setpic', k: B, img: 'data:image/svg+xml;base64,PHN2Zz4=' })).st === 400, 'an svg allowed');
+  const pics = (await raw({ a: 'pics', k: X, ids: [b.id, a.id, 'nonsense'] })).j.pics; C.ok(pics[b.id] && pics[b.id].v === 'up:1' && !pics[a.id], 'pics: ' + JSON.stringify(Object.keys(pics)));
+  let pl = false; for (let i = 0; i < 8 && !pl; i++) pl = (await raw({ a: 'setpic', k: B, img: webp(500) })).st === 429; C.ok(pl, 'photo uploads never slowed');
+  // a stranger: no status; can't invite; unknown names
+  C.ok(!(await hb(B)).j.friends.length, 'a stranger sees someone in their friends');
+  C.ok((await raw({ a: 'invite', k: B, id: a.id })).st === 403, 'a stranger could invite');
+  C.ok((await raw({ a: 'add', k: B, u: 'nobody_here' })).st === 404, 'a made-up name was accepted');
+  C.ok((await raw({ a: 'add', k: B, u: 'chloe_b' })).st === 404, 'you could add yourself');
+  // request (by username, any case), accept, "accepted" note, status
+  C.ok((await raw({ a: 'add', k: B, u: 'big_RON2' })).j.sent, 'request not sent');
+  const ainq = (await hb(A, { s: 'room', room: 'ABCD', open: true, mode: 'prophunt', place: 'shop' })).j.inq;
+  C.ok(ainq.length === 1 && ainq[0].id === b.id && ainq[0].u === 'chloe_b' && /^up:/.test(ainq[0].pic), 'A should see B\'s request with name and picture: ' + JSON.stringify(ainq));
+  C.ok((await hb(B)).j.friends.length === 0, 'B sees A before A accepted');
+  C.ok((await raw({ a: 'accept', k: A, id: b.id })).j.friends, 'accept failed');
+  const bh = (await hb(B)).j, bf = bh.friends;
+  C.ok(bh.nt.length === 1 && bh.nt[0].k === 'acc' && bh.nt[0].u === 'Big_Ron2', 'B should be told A accepted: ' + JSON.stringify(bh.nt));
+  C.ok(!(await hb(B)).j.nt.length, 'the "accepted" note came twice');
+  C.ok(bf.length === 1 && bf[0].on && bf[0].s === 'room' && bf[0].room === 'ABCD' && bf[0].mode === 'prophunt' && bf[0].u === 'Big_Ron2' && bf[0].pic === 'ink:lewis', 'B should see A online in room ABCD: ' + JSON.stringify(bf));
+  C.ok(!JSON.stringify(bh).includes('kh') && !JSON.stringify(bh).includes(A), 'the answer leaks a key');
+  // invites: to a friend, once per 30s, never to a stranger
+  C.ok((await raw({ a: 'invite', k: A, id: b.id })).j.sent, 'invite not sent');
+  C.ok((await raw({ a: 'invite', k: A, id: b.id })).st === 429, 'a second invite straight away was let through');
+  const binv = (await hb(B)).j.inv; C.ok(binv.length === 1 && binv[0].room === 'ABCD' && binv[0].f === a.id && binv[0].u === 'Big_Ron2', 'B didn\'t get the invite: ' + JSON.stringify(binv));
+  C.ok(!(await hb(B)).j.inv.length, 'an invite was delivered twice');
+  C.ok((await raw({ a: 'invite', k: B, id: a.id })).st === 409, 'an invite from someone not in a room went through');
+  C.ok((await raw({ a: 'invite', k: A, id: x.id })).st === 403, 'an invite to a stranger went through');
+  // block: friendship gone, status gone, requests go nowhere, can't find you
+  await raw({ a: 'block', k: A, id: b.id });
+  C.ok(!(await hb(B)).j.friends.length, 'a blocked player still sees you');
+  C.ok((await raw({ a: 'add', k: B, id: a.id })).j.sent, 'a blocked request should look sent');
+  C.ok(!(await hb(A)).j.inq.length, 'a blocked player\'s request arrived');
+  C.ok(!(await raw({ a: 'find', k: B, q: 'big_ron2' })).j.found.length, 'a blocked player can find you');
+  C.ok((await raw({ a: 'add', k: A, id: b.id })).st === 409, 'you could add someone you blocked');
+  await raw({ a: 'unblock', k: A, id: b.id }); C.ok(!(await hb(A)).j.bl.length, 'unblock failed');
+  // floods
+  let slowed = false; for (let i = 0; i < 200 && !slowed; i++) slowed = (await raw({ a: 'hb', k: K(50) }, '9.9.9.9')).st === 429; C.ok(slowed, 'one address flooding was never slowed');
+  let made = 0; for (let i = 0; i < 40; i++) if ((await raw({ a: 'hb', k: K(100 + i) }, '8.8.8.8')).j?.id) made++; C.ok(made <= 30, 'one address made ' + made + ' ids');
+  let s2 = false; for (let i = 0; i < 80 && !s2; i++) s2 = (await raw({ a: 'check', k: X, u: 'free_name' + i })).st === 429; C.ok(s2, 'one player checking names (from many addresses) was never slowed');
+}
+
+// ---- real games
+const ev = (p, f, a) => p.evaluate(f, a);
+const hbN = (p) => ev(p, () => RSFriends.hb());
+const goTitle = async (p, relay, ch) => {
+  await p.addInitScript((c) => { try { if (!localStorage.getItem('rs_mp_name')) { localStorage.setItem('rs_mp_name', c.toUpperCase()); localStorage.setItem('rs_mp_char', c); } } catch (e) {} }, ch);
+  await p.goto('http://game.local/index.html?x=1' + relay, { timeout: 120000, waitUntil: 'domcontentloaded' });
+  await p.waitForFunction(() => window.RSFriends && RSFriends.code(), null, { timeout: 30000 });
+};
+// the username prompt: type, wait for "free", save
+const pickName = async (p, u) => { await p.waitForSelector('#fr-uname #fr-un-in', { timeout: 20000 }); await p.fill('#fr-un-in', u);
+  await p.waitForFunction(() => !document.querySelector('#fr-uname [data-save]').disabled, null, { timeout: 15000 }); await p.click('#fr-uname [data-save]');
+  await p.waitForFunction(() => !document.getElementById('fr-uname'), null, { timeout: 15000 }); };
+const host = async (p) => {
+  await ev(p, () => document.querySelector('.playbtn').click()); await sleep(400); await ev(p, () => document.querySelector('#pick-multi').click()); await sleep(400);
+  await ev(p, () => document.querySelector('#char-next').click()); await sleep(400);
+  await ev(p, () => document.querySelector('#mp-host2').click()); await p.waitForFunction(() => window.ronnieMP && ronnieMP.net && ronnieMP.net.status === 'on', null, { timeout: 30000 });
+  return ev(p, () => ronnieMP.net.code);
+};
+const inRoom = (p, code) => p.waitForFunction((c) => document.querySelector('.screen.on[data-s="room"]') && window.ronnieMP && ronnieMP.net && ronnieMP.net.code === c && ronnieMP.net.status === 'on', code, { timeout: 40000 }).then(() => true, () => false);
+const bellN = (p) => ev(p, () => { const b = document.getElementById('fr-bell'), n = b && b.querySelector('.n'); return !b || b.hidden ? -1 : n.hidden ? 0 : +n.textContent; });
+// everything on screen in a box: inside the screen, no two overlapping (other than one inside another)
+const FIT = (sel) => { const W = innerWidth, H = innerHeight, bad = [];
+  // (what's scrolled out of sight in a list doesn't count: it's clipped)
+  const seen = (e) => { const l = e.closest('.list'); if (!l || l === e) return true; const a = l.getBoundingClientRect(), b = e.getBoundingClientRect(); return b.top >= a.top - 1 && b.bottom <= a.bottom + 1; };
+  const els = [...document.querySelectorAll(sel)].filter(e => e.checkVisibility && e.checkVisibility() && seen(e));
+  const r = els.map(e => [e, e.getBoundingClientRect()]);
+  for (const [e, b] of r) if (b.left < -1 || b.top < -1 || b.right > W + 1 || b.bottom > H + 1) bad.push(`${e.id || e.className || e.tagName} off screen ${[b.left, b.top, b.right, b.bottom].map(Math.round)}`);
+  for (let i = 0; i < r.length; i++) for (let j = i + 1; j < r.length; j++) { const [e1, a] = r[i], [e2, b] = r[j]; if (e1.contains(e2) || e2.contains(e1)) continue;
+    const w = Math.min(a.right, b.right) - Math.max(a.left, b.left), h = Math.min(a.bottom, b.bottom) - Math.max(a.top, b.top); if (w > 2 && h > 2) bad.push(`${e1.id || e1.className || e1.tagName} on ${e2.id || e2.className || e2.tagName}`); }
+  return bad; };
+const CUT = (sel) => [...document.querySelectorAll(sel)].filter(e => e.checkVisibility && e.checkVisibility() && (e.scrollWidth > e.clientWidth + 2 || e.scrollHeight > e.clientHeight + 2) && getComputedStyle(e).textOverflow !== 'ellipsis').map(e => (e.textContent || '').slice(0, 30));
+const MID = () => { const r = document.getElementById('fr-bell').getBoundingClientRect(), W = innerWidth, H = innerHeight; return r.right > W * 0.3 && r.left < W * 0.7 && r.bottom > H * 0.3 && r.top < H * 0.7; };
+
+async function gamesPart(C, b) {
+  const H = await startRoomHost(), relay = '&relay=' + encodeURIComponent(H.url);
+  const P = { width: 390, height: 844, mobile: true, uname: true };
+  try {
+    // a server without friends (the live one today): SOON, no prompt, no bell, multiplayer not held up
+    const O = await newPage(b, P);
+    await O.route(/\/fr$/, r => r.fulfill({ body: 'Ronnie Simulator multiplayer: OK (up to 12 players a room)', contentType: 'text/plain', headers: { 'Access-Control-Allow-Origin': '*' } }));
+    await O.goto('http://game.local/index.html?x=1' + relay, { waitUntil: 'domcontentloaded' }); await sleep(4000);
+    const o = await ev(O, () => { const r = { prompt: !!document.getElementById('fr-uname'), bell: !!document.querySelector('#fr-bell:not([hidden])') }; document.getElementById('fr-open').click();
+      return { ...r, soon: !!document.querySelector('#fr-open .soon'), panel: document.querySelector('#fr-modal .none')?.textContent || '' }; });
+    C.ok(o.soon && /COMING SOON/.test(o.panel) && !o.prompt && !o.bell, 'without the server\'s friends: SOON, no prompt, no bell: ' + JSON.stringify(o));
+    await ev(O, () => { RSFriends.close(); document.querySelector('.playbtn').click(); }); await sleep(400); await ev(O, () => document.querySelector('#pick-multi').click()); await sleep(600);
+    C.ok(await ev(O, () => !document.getElementById('fr-uname') && !!document.querySelector('.screen.on[data-s="mpname"]')), 'without friends, multiplayer was held up for a username');
+    C.ok(!O.errors.length, 'errors without the friends server: ' + O.errors.slice(0, 3).join(' | ')); await O.context().close();
+
+    // A: the prompt on first open; a rude name refused live; then a name
+    const A = await newPage(b, P), B = await newPage(b, P);
+    await goTitle(A, relay, 'lewis'); await goTitle(B, relay, 'chloe');
+    await A.waitForSelector('#fr-uname', { timeout: 20000 }); await A.fill('#fr-un-in', 'big_fuk'); await sleep(1200);
+    const rude = await ev(A, () => ({ t: document.getElementById('fr-un-av').textContent, dis: document.querySelector('#fr-uname [data-save]').disabled }));
+    C.ok(rude.dis && /friendlier/i.test(rude.t), 'a rude name: ' + JSON.stringify(rude));
+    await A.fill('#fr-un-in', 'Alfa_Lad'); await A.waitForFunction(() => /free/.test(document.getElementById('fr-un-av').textContent), null, { timeout: 10000 });
+    await shot(A, 'username_prompt');
+    const pf = await ev(A, FIT, '#fr-uname button, #fr-uname input, #fr-uname h2, #fr-uname p'); C.ok(!pf.length, 'the username prompt on a phone: ' + pf.join(' | '));
+    await A.click('#fr-uname [data-save]'); await A.waitForFunction(() => !document.getElementById('fr-uname'));
+    C.ok(await ev(A, () => RSFriends.state.me.u === 'Alfa_Lad'), 'A has no username after saving');
+    // B: LATER, then needs one for FRIENDS (and "ALFA_LAD" is taken whatever the case)
+    await B.waitForSelector('#fr-uname', { timeout: 20000 }); await B.click('#fr-uname [data-later]'); await sleep(300);
+    await ev(B, () => document.getElementById('fr-open').click()); await sleep(400);
+    C.ok(await ev(B, () => !!document.getElementById('fr-uname') && !document.getElementById('fr-modal')), 'FRIENDS opened without a username');
+    await B.fill('#fr-un-in', 'ALFA_LAD'); await sleep(1500); C.ok(/taken/i.test(await ev(B, () => document.getElementById('fr-un-av').textContent)), 'a taken name (other case) wasn\'t refused');
+    await pickName(B, 'bravo_b'); await B.waitForSelector('#fr-modal');
+    // B searches "alf" and adds
+    await B.fill('#fr-find', 'alf'); await B.waitForSelector('#fr-modal .found [data-addid]', { timeout: 10000 });
+    await B.click('#fr-modal .found [data-addid]'); await sleep(1200); C.ok(/sent/i.test(await ev(B, () => document.querySelector('#fr-modal .fr-msg').textContent)), 'adding from the search didn\'t say sent');
+    // A's bell: 1; open: the request; ACCEPT there; no pop-up anywhere
+    await hbN(A); C.ok(await bellN(A) === 1, 'A\'s bell should show 1: ' + await bellN(A));
+    const bpos = await ev(A, () => { const r = document.getElementById('fr-bell').getBoundingClientRect(); return [r.left, r.top]; }); C.ok(bpos[0] < 60 && bpos[1] < 60, 'on the menus the bell should be top left: ' + bpos);
+    await ev(A, () => document.getElementById('fr-bell').click()); await sleep(500);
+    await shot(A, 'notif_menu');
+    const nl = await ev(A, () => document.getElementById('fr-notes')?.textContent || ''); C.ok(/bravo_b wants to be your friend/.test(nl), 'the bell\'s list: ' + nl);
+    C.ok(await bellN(A) === 0, 'opening the list didn\'t clear the count');
+    const nf = await ev(A, FIT, '#fr-notes, #fr-bell, #fr-open, #lb-open, #cog'); C.ok(!nf.length, 'the bell\'s list on the title: ' + nf.join(' | '));
+    await ev(A, () => document.querySelector('#fr-notes [data-acc]').click()); await sleep(1500);
+    await hbN(B); C.ok(await bellN(B) === 1, 'B\'s bell should say A accepted: ' + await bellN(B));
+    await ev(B, () => { RSFriends.close(); document.getElementById('fr-bell').click(); }); await sleep(300); C.ok(/Alfa_Lad accepted/.test(await ev(B, () => document.getElementById('fr-notes')?.textContent || '')), 'no "accepted" in B\'s list');
+    await ev(B, () => document.body.dispatchEvent(new PointerEvent('pointerdown', { bubbles: true }))); C.ok(await ev(B, () => !document.getElementById('fr-notes')), 'tapping elsewhere didn\'t close the list');
+    C.ok(await ev(A, () => !document.getElementById('fr-pop')) && await ev(B, () => !document.getElementById('fr-pop')), 'a pop-up appeared');
+    // pictures: A picks Chloe's face; B uploads a photo; each sees the other's
+    await ev(A, () => RSFriends.open('profile')); await A.click('#fr-modal [data-face="chloe"]'); await sleep(1200);
+    await ev(B, () => RSFriends.open('profile')); await B.setInputFiles('#fr-file', path.join(ROOT, 'assets/portraits/ronnie.webp')); await B.waitForFunction(() => /^up:/.test(RSFriends.state.me.pic), null, { timeout: 15000 }).catch(() => {}); await sleep(500);
+    await shot(B, 'profile_pic');
+    const bpic = await ev(B, () => document.querySelector('#fr-modal .meCard img').getAttribute('src')); C.ok(/^data:image\/(webp|jpeg)/.test(bpic) && bpic.length < 28000, 'B\'s photo: ' + bpic.slice(0, 40) + ' ' + bpic.length);
+    await ev(A, () => RSFriends.open('friends')); await hbN(A); await sleep(1500);
+    const arow = await ev(A, () => { const r = document.querySelector('#fr-modal .row'); return r && { src: r.querySelector('img').getAttribute('src').slice(0, 30), txt: r.textContent, on: r.classList.contains('on') }; });
+    C.ok(arow && /^data:image/.test(arow.src) && /bravo_b/.test(arow.txt) && arow.on && /Online/.test(arow.txt), 'A should see bravo_b online with the photo: ' + JSON.stringify(arow));
+    await ev(B, () => RSFriends.open('friends')); await hbN(B); await sleep(300);
+    C.ok(/chloe\.webp/.test(await ev(B, () => document.querySelector('#fr-modal .row img').getAttribute('src'))), 'B doesn\'t see A\'s chosen face');
+    await ev(A, () => RSFriends.close()); await ev(B, () => RSFriends.close());
+    // A hosts; B is playing (a game on its own); A invites; B's bell counts, no pop-up; JOIN from the list
+    const code = await host(A); const keyB = await ev(B, () => localStorage.getItem('rs_fk')); await B.context().close();
+    const G = await newPage(b, P); await G.addInitScript((k) => { localStorage.setItem('rs_fk', k); localStorage.setItem('rs_uname_asked', '1'); localStorage.setItem('rs_mp_name', 'CHLOE'); localStorage.setItem('rs_mp_char', 'chloe'); }, keyB);
+    await startGame(G, { place: 'pub', mode: 'everyone', extra: relay }); await hbN(G); await hbN(A);
+    const fs1 = await ev(A, () => RSFriends.state.friends[0]); C.ok(fs1 && fs1.s === 'game' && fs1.mode === 'everyone' && fs1.place === 'pub', 'A should see B playing at the pub: ' + JSON.stringify(fs1));
+    await ev(A, () => document.getElementById('room-friends').click()); await sleep(600);
+    C.ok(/Playing The Whole Squad at the Oysterfleet/.test(await ev(A, () => document.querySelector('#fr-modal .row').textContent)), 'the status line');
+    await ev(A, () => document.querySelector('#fr-modal [data-inv]').click()); await sleep(1200); C.ok(/sent/i.test(await ev(A, () => document.querySelector('#fr-modal .fr-msg').textContent)), 'INVITE didn\'t say sent'); await ev(A, () => RSFriends.close());
+    await hbN(G); await sleep(800);
+    C.ok(await bellN(G) === 1, 'B\'s bell in the game should show 1: ' + await bellN(G));
+    C.ok(await ev(G, () => !document.getElementById('fr-pop') && !document.querySelector('.frm')), 'a pop-up in the game');
+    await ev(G, HUD); const ov = (await ev(G, () => window.__hudOverlap())).filter(o => /fr-bell/.test(o.a + o.b)); C.ok(!ov.length, 'the bell sits on the HUD: ' + JSON.stringify(ov.slice(0, 3)));
+    C.ok(!(await ev(G, MID)), 'the bell is in the middle of the screen');
+    const f0 = await ev(G, () => RS.renderer.info.render.frame); await sleep(1500); C.ok(await ev(G, () => RS.renderer.info.render.frame) - f0 > 5, 'the game stopped');
+    await shot(G, 'notif_game_bell');
+    await ev(G, () => document.getElementById('fr-bell').click()); await sleep(500); await shot(G, 'notif_game');
+    C.ok(/Alfa_Lad wants you at/.test(await ev(G, () => document.getElementById('fr-notes')?.textContent || '')), 'the invite isn\'t in the list');
+    await ev(G, () => document.querySelector('#fr-notes [data-join]').click()); C.ok(await inRoom(G, code), 'JOIN from the bell didn\'t get B into the room');
+    // the lobby: X joins by link (picks a name first); A adds X from X's card; X accepts from A's card
+    const X = await newPage(b, P); await goTitle(X, relay, 'harry'); await pickName(X, 'xray_x');
+    await X.goto('http://game.local/index.html?x=1&join=' + code + relay, { waitUntil: 'domcontentloaded' }); C.ok(await inRoom(X, code), 'X didn\'t get in with the link');
+    await sleep(2500); await hbN(A); await sleep(1000);
+    const cards = await ev(A, () => [...document.querySelectorAll('#room-players .rp:not(.empty)')].map(c => ({ n: c.querySelector(':scope > b').textContent, add: c.querySelector('.fradd')?.textContent || '', img: c.querySelector(':scope > img')?.getAttribute('src').slice(0, 40) || '' })));
+    const xc = cards.find(c => c.n === 'HARRY'), bc = cards.find(c => c.n === 'CHLOE'), ac = cards.find(c => c.n === 'LEWIS');
+    C.ok(xc && /ADD FRIEND/.test(xc.add) && bc && /FRIENDS/.test(bc.add) && /^data:image/.test(bc.img) && ac && /ink\/chloe/.test(ac.img), 'the lobby cards (ADD FRIEND, FRIENDS, pictures): ' + JSON.stringify(cards));
+    await shot(A, 'friends_lobby_390');
+    const lobFit = await ev(A, () => { const bad = []; for (const c of document.querySelectorAll('#room-players .rp')) { const r = c.getBoundingClientRect(), f = c.querySelector('.fradd'); if (f) { const q = f.getBoundingClientRect(); if (q.left < r.left - 1 || q.right > r.right + 1 || q.bottom > r.bottom + 1 || f.scrollWidth > f.clientWidth + 2) bad.push('ADD FRIEND out of its card'); } }
+      const t = [...document.querySelectorAll('#room-bar button, #fr-bell')].filter(e => e.checkVisibility()).map(e => [e.id, e.getBoundingClientRect()]);
+      for (const [id, r] of t) if (r.right > innerWidth + 1 || r.left < -1) bad.push(id + ' off screen'); for (let i = 0; i < t.length; i++) for (let j = i + 1; j < t.length; j++) { const a = t[i][1], b2 = t[j][1]; if (Math.min(a.right, b2.right) - Math.max(a.left, b2.left) > 1 && Math.min(a.bottom, b2.bottom) - Math.max(a.top, b2.top) > 1) bad.push(t[i][0] + ' on ' + t[j][0]); }
+      return bad; });
+    C.ok(!lobFit.length, 'the lobby on a phone: ' + lobFit.join(' | '));
+    await ev(A, () => [...document.querySelectorAll('#room-players .rp')].find(c => /HARRY/.test(c.textContent)).querySelector('.fradd').click()); await sleep(1500);
+    await hbN(X); await sleep(300);
+    C.ok(await ev(X, () => [...document.querySelectorAll('#room-players .rp')].find(c => /LEWIS/.test(c.textContent))?.querySelector('.fradd')?.textContent) === 'ACCEPT', 'X should see ACCEPT on A\'s card');
+    await ev(X, () => [...document.querySelectorAll('#room-players .rp')].find(c => /LEWIS/.test(c.textContent)).querySelector('.fradd').click()); await sleep(1500);
+    await hbN(A); const cx = await ev(X, () => RSFriends.code()), ca = await ev(A, () => RSFriends.code());
+    C.ok(await ev(A, (c) => RSFriends.state.friends.some(f => f.id === c), cx), 'accepting from the lobby didn\'t make them friends');
+    const rec = await ev(A, () => JSON.parse(localStorage.getItem('rs_recent') || '[]').map(r => r.u)); C.ok(rec.includes('xray_x') && rec.includes('bravo_b'), 'RECENT should have xray_x and bravo_b: ' + rec);
+    // BLOCK
+    await ev(A, (c) => { RSFriends.open('friends'); document.querySelector(`#fr-modal [data-more="${c}"]`).click(); document.querySelector(`#fr-modal [data-blk="${c}"]`).click(); }, cx); await sleep(1500);
+    await hbN(X); C.ok(!(await ev(X, (c) => RSFriends.state.friends.some(f => f.id === c), ca)), 'a blocked player still sees you');
+    await ev(X, (c) => RSFriends.add('', c), ca); await hbN(A); C.ok(!(await ev(A, () => RSFriends.state.inq.length)), 'a blocked player\'s request arrived');
+    C.ok(!A.errors.length && !G.errors.length && !X.errors.length, 'page errors: ' + [...A.errors, ...G.errors, ...X.errors].slice(0, 3).join(' | '));
+    // multiplayer needs a username: a new player tapping PLAY WITH MATES gets the prompt, then carries on
+    const N = await newPage(b, P); await goTitle(N, relay, 'tommy'); await N.waitForSelector('#fr-uname'); await N.click('#fr-uname [data-later]');
+    await ev(N, () => document.querySelector('.playbtn').click()); await sleep(400); await ev(N, () => document.querySelector('#pick-multi').click()); await sleep(500);
+    C.ok(await ev(N, () => !!document.getElementById('fr-uname') && !document.querySelector('.screen.on[data-s="mpname"]')), 'multiplayer went ahead without a username');
+    await pickName(N, 'tommy_t'); await sleep(600); C.ok(await ev(N, () => !!document.querySelector('.screen.on[data-s="mpname"]')), 'after picking a name, multiplayer didn\'t carry on');
+    for (const p of [A, G, X, N]) await p.context().close();
+  } finally { await H.close(); }
+}
+
+// ---- the bell on every mode's HUD, the title button and the panel: upright phone, on its side, a computer, the Quest
+async function layoutPart(C, b) {
+  let H = await startRoomHost(), relay = '&relay=' + encodeURIComponent(H.url);
+  try {
+    for (const [W, Hh] of [[390, 844], [844, 390], [1280, 720]]) for (const pm of (process.env.FR_MODES || 'pub/everyone,shop/sweep,pub/snd,garden/boss').split(',')) { const [place, mode] = pm.split('/');
+      const p = await newPage(b, { width: W, height: Hh, mobile: W < 900 }); await p.addInitScript(() => localStorage.setItem('rs_notes', JSON.stringify([{ k: 'acc', id: 'AAAAAA', u: 'someone', at: Date.now() }])));
+      await startGame(p, { place, mode, extra: relay }); await p.waitForFunction(() => document.querySelector('#fr-bell:not([hidden])'), null, { timeout: 20000 }).catch(() => {}); await sleep(2500);
+      await ev(p, HUD); const ov = (await ev(p, () => window.__hudOverlap())).filter(o => /fr-bell/.test(o.a + o.b));
+      const st = await ev(p, () => { const b2 = document.getElementById('fr-bell'); return b2 && !b2.hidden && b2.querySelector('.n').textContent; });
+      C.ok(st === '1', `${W}x${Hh} ${pm}: no bell with its count (${st})`); C.ok(!ov.length, `${W}x${Hh} ${pm}: the bell sits on ${JSON.stringify(ov.slice(0, 2))}`);
+      C.ok(!(await ev(p, MID)), `${W}x${Hh} ${pm}: the bell is in the middle`);
+      if (pm === 'pub/everyone') await shot(p, `bell_${W}x${Hh}`);
+      C.ok(!p.errors.length, `${W}x${Hh} ${pm}: page errors: ${p.errors.slice(0, 2).join(' | ')}`); await p.context().close(); }
+    await H.close(); H = await startRoomHost(); relay = '&relay=' + encodeURIComponent(H.url);      // (a fresh server: one address only makes so many new players an hour)
+    for (const [nm, o] of [['390x844', { width: 390, height: 844, mobile: true }], ['844x390', { width: 844, height: 390, mobile: true }], ['quest', { width: 1280, height: 720, xr: true }], ['1280x720', { width: 1280, height: 720 }]]) {
+      const p = await newPage(b, o); await goTitle(p, relay, 'tommy'); await sleep(3500);
+      const t = await ev(p, () => { const r = (s) => document.querySelector(s)?.getBoundingClientRect(), bad = [];
+        for (const [a, ss] of [['#fr-open', ['#lb-open', '#cog', '#logo', '.herobox', '.playbtn']], ['#fr-bell', ['#fr-open', '#lb-open', '#cog', '#logo', '.herobox', '.playbtn', '.tagline']]]) { const f = r(a); if (!f) { bad.push(a + ' missing'); continue; }
+          for (const s of ss) { const q = r(s); if (!q || !q.width) continue; if (Math.min(f.right, q.right) - Math.max(f.left, q.left) > 1 && Math.min(f.bottom, q.bottom) - Math.max(f.top, q.top) > 1) bad.push(a + ' on ' + s); }
+          if (f.left < 0 || f.top < 0 || f.right > innerWidth) bad.push(a + ' off screen'); }
+        return bad; });
+      C.ok(!t.length, `${nm}: the title: ${t.join(' | ')}`);
+      const FAKE = { ok: 1, id: 'MMMMMM', now: Date.now(), me: { u: 'layout_lad', pic: 'ink:tommy', next: 0 }, friends: [{ id: 'AAAAAA', u: 'chloe_long_name', c: 'chloe', pic: 'ink:chloe', on: true, s: 'game', mode: 'snd', place: 'shop', room: 'WXYZ', seen: Date.now() }, { id: 'BBBBBB', u: 'tommy', c: 'tommy', pic: 'ink:tommy', on: false, s: 'off', seen: Date.now() - 7200000 }],
+        inq: [{ id: 'CCCCCC', u: 'harry', c: 'harry', pic: 'ink:harry' }], out: [{ id: 'DDDDDD', u: 'ben', c: 'ben', pic: 'ink:ben' }], bl: [{ id: 'EEEEEE', u: 'noah', c: 'noah', pic: 'ink:noah' }], inv: [], nt: [] };
+      await p.route(/\/fr$/, r => r.fulfill({ body: JSON.stringify(FAKE), contentType: 'application/json', headers: { 'Access-Control-Allow-Origin': '*' } }));
+      await ev(p, () => localStorage.setItem('rs_recent', JSON.stringify([{ id: 'FFFFFF', u: 'dylan', c: 'dylan', pic: 'ink:dylan', at: Date.now() }])));
+      for (const v of ['friends', 'req', 'recent', 'bl', 'profile']) {
+        await ev(p, (t2) => RSFriends.open(t2), v); await sleep(700);
+        const bad = await ev(p, FIT, '#fr-modal .box > *, #fr-modal .row, #fr-modal .tabs button, #fr-modal .foot button, #fr-modal .addRow > *'), cut = await ev(p, CUT, '#fr-modal button');
+        C.ok(!bad.length, `${nm} ${v}: ${bad.slice(0, 4).join(' | ')}`); C.ok(!cut.length, `${nm} ${v}: words cut off: ${cut.join(' | ')}`);
+        if (nm === '390x844' && v === 'friends') await shot(p, 'friends_panel_390');
+      }
+      await ev(p, () => RSFriends.close()); await ev(p, () => document.getElementById('fr-bell').click()); await sleep(400);
+      const nb = await ev(p, FIT, '#fr-notes, #fr-notes button'); C.ok(!nb.length, `${nm}: the bell's list: ${nb.join(' | ')}`);
+      await p.unroute(/\/fr$/); await ev(p, () => document.body.dispatchEvent(new PointerEvent('pointerdown', { bubbles: true })));
+      const fb = await ev(p, () => { const r = document.getElementById('fr-open').getBoundingClientRect(); return [r.left + r.width / 2, r.top + r.height / 2]; });
+      if (o.mobile) await p.touchscreen.tap(fb[0], fb[1]); else await p.mouse.click(fb[0], fb[1]); await sleep(600);
+      C.ok(await ev(p, () => !!document.querySelector('.frm')), `${nm}: tapping FRIENDS opened nothing`);
+      await ev(p, () => document.querySelectorAll('.frm').forEach(e => e.remove()));
+      // settings: USERNAME, PICTURE & BACKUP; restore onto another key and back
+      const sb = await ev(p, () => { document.getElementById('cog').click(); const b2 = document.getElementById('set-friends'); if (!b2) return 'none'; b2.click(); return document.querySelector('#fr-modal #fr-bk-out')?.value || 'no backup'; });
+      C.ok(/^RSF-[a-z0-9]{24}$/.test(sb), `${nm}: settings' backup: ${sb}`);
+      const id0 = await ev(p, () => RSFriends.code()), key0 = await ev(p, () => localStorage.getItem('rs_fk'));
+      await ev(p, () => { localStorage.setItem('rs_fk', 'zzzzzzzzzzzzzzzzzz' + Math.random().toString(36).slice(2, 8)); localStorage.removeItem('rs_fcode'); RSFriends.state.id = ''; return RSFriends.hb(); });
+      C.ok(await ev(p, () => RSFriends.code()) !== id0, `${nm}: a new key kept the old id`);
+      await ev(p, (k) => { document.getElementById('fr-bk-in').value = 'RSF-' + k; document.querySelector('#fr-modal [data-bkrest]').click(); }, key0); await sleep(1500);
+      C.ok(await ev(p, () => RSFriends.code()) === id0, `${nm}: RESTORE didn't bring the id back`);
+      C.ok(!p.errors.length, `${nm}: page errors: ${p.errors.slice(0, 3).join(' | ')}`);
+      await p.context().close();
+    }
+  } finally { await H.close(); }
+}
+
+export default async function () {
+  const C = checker('friends');
+  if (ONLY.includes('server')) await serverPart(C);
+  if (ONLY.includes('games') || ONLY.includes('layout')) { const b = await launch();
+    try { if (ONLY.includes('layout')) await layoutPart(C, b); if (ONLY.includes('games')) await gamesPart(C, b); } finally { await b.close(); } }
+  return C.fails;
+}

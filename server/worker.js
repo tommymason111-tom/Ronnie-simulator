@@ -31,6 +31,7 @@ export class Room {
   async fetch(req) {
     if (new URL(req.url).pathname.startsWith('/crash')) return crashLog(this, req);      // (one special "room" keeps the crash reports)
     if (/^\/(lb|rank)$/.test(new URL(req.url).pathname)) return leaderboard(this, req);      // (and another keeps the leaderboards)
+    if (new URL(req.url).pathname === '/fr') return friendsApi(this, req);      // (and another keeps everyone's friends)
     if (req.headers.get('Upgrade') !== 'websocket') return new Response('expected a websocket', { status: 426, headers: cors });
     const url = new URL(req.url), name = clean(url.searchParams.get('name'), 16) || 'Ronnie';
     const pid = (url.searchParams.get('pid') || '').toLowerCase().replace(/[^a-z0-9]/g, '').slice(0, 12) || crypto.randomUUID().replace(/-/g, '').slice(0, 10);
@@ -150,6 +151,10 @@ export default {
       const fwd = new Request(req, { headers: new Headers({ 'x-ip': req.headers.get('cf-connecting-ip') || '', 'content-type': 'application/json' }) });
       return env.ROOMS.get(env.ROOMS.idFromName('__leaderboard__')).fetch(fwd);
     }
+    if (url.pathname === '/fr' && req.method === 'POST') {
+      const fwd = new Request(req, { headers: new Headers({ 'x-ip': req.headers.get('cf-connecting-ip') || '', 'content-type': 'application/json' }) });
+      return env.ROOMS.get(env.ROOMS.idFromName('__friends__')).fetch(fwd);
+    }
     const m = url.pathname.match(/^\/room\/([A-Z0-9]{4,8})$/i);
     if (m) return env.ROOMS.get(env.ROOMS.idFromName(m[1].toUpperCase())).fetch(req);
     return new Response('Ronnie Simulator multiplayer: OK (up to ' + MAX_PLAYERS + ' players a room)', { headers: { ...cors, 'content-type': 'text/plain' } });
@@ -240,4 +245,157 @@ async function leaderboard(room, req) {
   const out = { ok: 1, rows: cur.sort((x, y) => y.s - x.s).map((a, i) => ({ pid: a.pid, n: a.n, c: a.c, s: a.s, place: i + 1, r: Math.round(a.r0 + a.d), d: Math.round(a.d) })) };
   if (mid.length > 3) await st.put(mid, out);
   return json(out);
+}
+
+// ---- FRIENDS (js/friends.js). Kept in one special room. No passwords: each device makes up a secret key (rs_fk) and the
+// server knows it only by its hash. Behind it sits an id (6 letters, never shown) and what people see: a USERNAME (3-16
+// letters, numbers and _, unique whatever the case, no rude words, changed at most once a day so nobody can swap names to
+// pass as someone else) and a PICTURE (one of the squad's ink faces, or their own photo: a ~128px webp/jpeg, 20KB at most).
+// POST /fr { a: action, k: key, ... }:
+//   hb       the heartbeat (every ~15s while the game's open): your character and what you're doing (menu / room / game, the
+//            room code if it can be joined, place, mode). Makes your id the first time. Answers with you, your friends' (and
+//            ONLY your friends') status, requests in and out, who you've blocked, and your new notifications (invites,
+//            "they accepted")
+//   check    { u }  is this username free (and allowed)?      name { u }  take it (or change it, once a day)
+//   find     { q }  usernames: the exact one, or up to 5 starting with q (3+ letters)
+//   face     { f }  a squad face as your picture                setpic { img: data URL }  your own photo (a few an hour)
+//   pics     { ids: [...] }  uploaded photos (up to 12)
+//   add      { u: username } or { id }  a friend request (or, if they'd already asked you, you're friends)
+//   accept / decline / cancel / remove / block / unblock   { id }
+//   invite   { id }  "come to my room": only to a friend who's online, while you're in a room; once per 30s each
+// Rate limits per address and per player, small bodies (photos aside), every field checked; a blocked player can't ask
+// again, invite you or see you. You need a username to add, accept or invite.
+const FR_CHARS = 'ABCDEFGHJKMNPQRSTUVWXYZ23456789', FR_RE = /^[A-HJ-NP-Z2-9]{6}$/, UN_RE = /^[A-Za-z0-9_]{3,16}$/;
+const FR_ON_MS = 45000, FR_INV_MS = 300000, UN_EVERY_MS = 24 * 3600 * 1000, FR_MAX = { fr: 200, inq: 50, out: 50, bl: 200, inv: 5, nt: 20 };
+const FACES = ['aidan', 'aidanw', 'alfie', 'ben', 'chloe', 'connor', 'dylan', 'ethan', 'harry', 'ian', 'lewis', 'noah', 'oliver', 'ronnie', 'tommy'];
+// a basic rude-word check (after undoing 0->o, 1->i, 3->e and so on); and names that would pass as the game itself
+const RUDE = ['fuck', 'fuk', 'shit', 'cunt', 'nigg', 'nigga', 'fag', 'rape', 'rapist', 'nazi', 'hitler', 'wank', 'twat', 'bitch', 'slut', 'whore', 'cock', 'dick', 'pussy', 'porn', 'penis', 'vagina', 'retard', 'paki', 'spastic', 'spaz', 'kike', 'chink', 'tranny', 'nonce', 'pedo', 'paedo', 'cum', 'jizz', 'anal', 'tits', 'boob', 'kkk', 'isis', 'heil'];
+const RESERVED = ['admin', 'administrator', 'moderator', 'mod', 'official', 'support', 'system', 'staff', 'developer', 'dev', 'ronniesim', 'ronniesimulator', 'server', 'null', 'undefined', '__proto__', 'constructor', 'prototype'];
+const unBad = (u) => { const l = u.toLowerCase(), n = l.replace(/[_]/g, '').replace(/0/g, 'o').replace(/[1!]/g, 'i').replace(/3/g, 'e').replace(/4/g, 'a').replace(/5/g, 's').replace(/7/g, 't').replace(/8/g, 'b').replace(/9/g, 'g');
+  if (RESERVED.includes(l) || RESERVED.includes(n)) return 'that name is taken';
+  return RUDE.some(w => n.includes(w) || l.replace(/_/g, '').includes(w)) ? 'pick a friendlier name' : ''; };
+const frLimit = (F, key, n, per) => { const now = Date.now(); let r = F.rl.get(key); if (!r || now - r.t > per) { r = { t: now, n: 0 }; F.rl.set(key, r); } if (F.rl.size > 50000) F.rl.clear(); return ++r.n <= n; };
+const frDrop = (list, code) => { const i = list.findIndex(x => (x && x.f ? x.f : x) === code); if (i >= 0) list.splice(i, 1); return i >= 0; };
+// an uploaded picture: a data URL of a small webp or jpeg, checked by its first bytes, 20KB at most
+const picOk = (img) => { if (typeof img !== 'string' || img.length > 28000) return null; const m = img.match(/^data:image\/(webp|jpeg);base64,([A-Za-z0-9+/=]+)$/); if (!m) return null;
+  let b; try { b = atob(m[2]); } catch (e) { return null; } if (b.length < 64 || b.length > 20480) return null;
+  if (m[1] === 'webp' && !(b.slice(0, 4) === 'RIFF' && b.slice(8, 12) === 'WEBP')) return null; if (m[1] === 'jpeg' && !(b.charCodeAt(0) === 0xFF && b.charCodeAt(1) === 0xD8)) return null; return img; };
+async function friendsApi(room, req) {
+  const st = room.state.storage, now = Date.now(), F = room.fr || (room.fr = { cache: new Map(), pres: new Map(), inv: new Map(), rl: new Map() });
+  if (req.method !== 'POST') return json({ error: 'post only' }, 405);
+  const ip = req.headers.get('x-ip') || '?';
+  if (!frLimit(F, 'ip:' + ip, 150, 60000)) return json({ error: 'slow down' }, 429);
+  let b; try { const txt = await req.text(); if (txt.length > 30000) throw 0; b = JSON.parse(txt); if (txt.length > 1500 && !(b && b.a === 'setpic')) throw 0; } catch (e) { return json({ error: 'bad' }, 400); }
+  if (!b || typeof b !== 'object' || Array.isArray(b) || typeof b.a !== 'string' || typeof b.k !== 'string' || !/^[a-z0-9]{20,40}$/.test(b.k)) return json({ error: 'bad' }, 400);
+  const get = async (code) => { if (typeof code !== 'string' || !FR_RE.test(code)) return null; if (F.cache.has(code)) return F.cache.get(code);
+    const r = (await st.get('u:' + code)) || null; if (r) { if (F.cache.size > 20000) F.cache.clear(); F.cache.set(code, r); } return r; };
+  const put = (code, r) => { F.cache.set(code, r); return st.put('u:' + code, r); };
+  const kh = [...new Uint8Array(await crypto.subtle.digest('SHA-256', new TextEncoder().encode('rsfr|' + b.k)))].map(x => x.toString(16).padStart(2, '0')).join('').slice(0, 32);
+  let code = await st.get('k:' + kh), me = code ? await get(code) : null;
+  const str = (v) => typeof v === 'string' ? v : '', ch = clean(str(b.c), 12).toLowerCase(), pid = typeof b.pid === 'string' && /^[a-z0-9]{6,12}$/.test(b.pid) ? b.pid : '';
+  if (!me) {      // a new player: only the heartbeat makes an id (and only 30 an hour from one address)
+    if (b.a !== 'hb') return json({ error: 'who are you' }, 403);
+    if (!frLimit(F, 'new:' + ip, 30, 3600000)) return json({ error: 'slow down' }, 429);
+    for (let i = 0; i < 20 && (!code || await get(code)); i++) code = Array.from({ length: 6 }, () => FR_CHARS[(crypto.getRandomValues(new Uint8Array(1))[0]) % FR_CHARS.length]).join('');
+    me = { kh, u: '', uAt: 0, c: ch || 'ronnie', pic: '', pid, fr: [], inq: [], out: [], bl: [], nt: [], at: now, seen: now };
+    await put(code, me); await st.put('k:' + kh, code);
+  }
+  if (!me.nt) me.nt = [];
+  if (!frLimit(F, 'u:' + code, 45, 60000)) return json({ error: 'slow down' }, 429);
+  let dirty = false;
+  if (ch && ch !== me.c) { me.c = ch; dirty = true; } if (pid && pid !== me.pid) { me.pid = pid; dirty = true; }
+  const online = (c) => { const p = F.pres.get(c); return p && now - p.at < FR_ON_MS ? p : null; };
+  const ok = async (extra) => { if (dirty) await put(code, me); return json({ ok: 1, id: code, ...(extra || {}) }); };
+  const face = (r) => r.pic || (FACES.includes(r.c) ? 'ink:' + r.c : 'ink:ronnie');
+  const pub = (c, r) => ({ id: c, u: r.u || '', c: r.c, pic: face(r) });
+  if (b.a === 'hb') {
+    const s = ['menu', 'room', 'game'].includes(b.s) ? b.s : 'menu', rc = typeof b.room === 'string' && /^[A-Z0-9]{4}$/.test(b.room) ? b.room : '';
+    F.pres.set(code, { at: now, s: rc ? s : (s === 'game' ? 'game' : 'menu'), room: rc, open: !!(rc && b.open), mode: clean(str(b.mode), 16), place: clean(str(b.place), 16) });
+    if (F.pres.size > 50000) for (const [k, v] of F.pres) if (now - v.at > FR_ON_MS) F.pres.delete(k);
+    if (now - (me.seen || 0) > 120000) { me.seen = now; dirty = true; }
+    const list = async (codes) => (await Promise.all(codes.map(async (c) => { const r = await get(c); return r ? pub(c, r) : null; }))).filter(Boolean);
+    const friends = (await Promise.all(me.fr.map(async (c) => { const r = await get(c); if (!r) return null; const p = online(c);
+      return { ...pub(c, r), on: !!p, s: p ? p.s : 'off', mode: p ? p.mode : '', place: p ? p.place : '', room: p && p.open ? p.room : '', seen: p ? now : (r.seen || 0) }; }))).filter(Boolean);
+    const inv = (F.inv.get(code) || []).filter(x => now - x.at < FR_INV_MS && me.fr.includes(x.f)); F.inv.delete(code);
+    const nt = await Promise.all(me.nt.map(async (x) => { const r = await get(x.f); return r ? { k: x.k, at: x.at, ...pub(x.f, r) } : null; }));
+    if (me.nt.length) { me.nt = []; dirty = true; }
+    return ok({ now, me: { u: me.u, uAt: me.uAt || 0, pic: face(me), c: me.c, next: me.uAt ? me.uAt + UN_EVERY_MS : 0 }, friends, inq: await list(me.inq.map(x => x.f)), out: await list(me.out), bl: await list(me.bl), inv, nt: nt.filter(Boolean) });
+  }
+  if (b.a === 'check' || b.a === 'name') {
+    const u = str(b.u); if (!UN_RE.test(u)) return json({ error: '3 to 16 letters, numbers or _' }, 400);
+    const bad = unBad(u); if (bad) return json({ error: bad }, 409);
+    const lo = u.toLowerCase(), owner = await st.get('n:' + lo);
+    if (owner && owner !== code) return json({ error: 'that name is taken' }, 409);
+    if (b.a === 'check') { if (!frLimit(F, 'chk:' + code, 30, 60000)) return json({ error: 'slow down' }, 429); return ok({ free: 1 }); }
+    if (me.u && me.u.toLowerCase() !== lo && now - (me.uAt || 0) < UN_EVERY_MS) return json({ error: 'you can change your name once a day', next: me.uAt + UN_EVERY_MS }, 429);
+    if (me.u && me.u.toLowerCase() !== lo) await st.delete('n:' + me.u.toLowerCase());
+    if (!me.u || me.u.toLowerCase() !== lo) me.uAt = now;
+    me.u = u; dirty = true; await st.put('n:' + lo, code); return ok({ u });
+  }
+  if (b.a === 'find') {
+    if (!frLimit(F, 'find:' + code, 30, 60000)) return json({ error: 'slow down' }, 429);
+    const q = str(b.q).toLowerCase(); if (!/^[a-z0-9_]{3,16}$/.test(q)) return ok({ found: [] });
+    const hits = [], exact = await st.get('n:' + q); if (exact) hits.push(exact);
+    for (const [, c] of await st.list({ prefix: 'n:' + q, limit: 8 })) { if (hits.length >= 5) break; if (!hits.includes(c)) hits.push(c); }
+    const found = []; for (const c of hits) { const r = await get(c); if (!r || c === code || (r.bl || []).includes(code)) continue; found.push(pub(c, r)); }
+    return ok({ found });
+  }
+  if (b.a === 'face') { const f = str(b.f); if (!FACES.includes(f)) return json({ error: 'bad' }, 400); if (me.pic && me.pic.startsWith('up:')) await st.delete('p:' + code); me.pic = 'ink:' + f; dirty = true; return ok({ pic: me.pic }); }
+  if (b.a === 'setpic') {
+    const img = picOk(b.img); if (!img) return json({ error: 'that picture is too big or not an image' }, 400);
+    if (!frLimit(F, 'pic:' + code, 6, 3600000) || !frLimit(F, 'picip:' + ip, 20, 3600000)) return json({ error: 'slow down: try again later' }, 429);
+    const v = ((me.pic || '').startsWith('up:') ? (+me.pic.slice(3) || 0) : 0) + 1;
+    await st.put('p:' + code, img); me.pic = 'up:' + v; dirty = true; return ok({ pic: me.pic });
+  }
+  if (b.a === 'pics') {
+    const ids = Array.isArray(b.ids) ? b.ids.filter(x => typeof x === 'string' && FR_RE.test(x)).slice(0, 12) : [];
+    const pics = {}; for (const c of ids) { const r = await get(c); if (r && (r.pic || '').startsWith('up:') && !(r.bl || []).includes(code)) { const img = await st.get('p:' + c); if (img) pics[c] = { v: r.pic, img }; } }
+    return ok({ pics });
+  }
+  // everything else is about someone else: you need a username first
+  if (!me.u) return json({ error: 'pick a username first' }, 403);
+  let id = typeof b.id === 'string' ? b.id.toUpperCase() : '';
+  if (!id && typeof b.u === 'string' && UN_RE.test(b.u)) id = (await st.get('n:' + b.u.toLowerCase())) || '';
+  const them = await get(id);
+  if (!them || id === code) return json({ error: b.a === 'add' ? 'nobody has that username' : 'bad' }, 404);
+  const save2 = async () => { await put(id, them); dirty = true; };
+  const note = (r, k, f) => { if (!r.nt) r.nt = []; r.nt.push({ k, f, at: now }); while (r.nt.length > FR_MAX.nt) r.nt.shift(); };
+  if (b.a === 'add') {
+    if (me.fr.includes(id)) return ok({ already: 1 });
+    if (me.bl.includes(id)) return json({ error: 'you blocked them: unblock them first' }, 409);
+    if (!frLimit(F, 'req:' + code, 20, 3600000)) return json({ error: 'slow down' }, 429);
+    if (them.bl.includes(code)) return ok({ sent: 1 });      // (blocked: it looks sent, and goes nowhere)
+    if (them.out.includes(code)) {      // they'd already asked: friends
+      if (me.fr.length >= FR_MAX.fr || them.fr.length >= FR_MAX.fr) return json({ error: 'friends list full' }, 409);
+      frDrop(them.out, code); frDrop(me.inq, id); me.fr.push(id); them.fr.push(code); note(them, 'acc', code); await save2(); return ok({ friends: 1 });
+    }
+    if (me.out.includes(id)) return ok({ sent: 1 });
+    if (me.out.length >= FR_MAX.out) return json({ error: 'too many requests waiting: cancel some' }, 409);
+    while (them.inq.length >= FR_MAX.inq) { const old = them.inq.shift(); const o = await get(old.f); if (o) { frDrop(o.out, id); await put(old.f, o); } }
+    them.inq.push({ f: code, at: now }); me.out.push(id); await save2(); return ok({ sent: 1 });
+  }
+  if (b.a === 'accept') {
+    if (!me.inq.some(x => x.f === id)) return json({ error: 'no request from them' }, 404);
+    if (me.fr.length >= FR_MAX.fr || them.fr.length >= FR_MAX.fr) return json({ error: 'friends list full' }, 409);
+    frDrop(me.inq, id); frDrop(them.out, code); if (!me.fr.includes(id)) me.fr.push(id); if (!them.fr.includes(code)) them.fr.push(code); note(them, 'acc', code); await save2(); return ok({ friends: 1 });
+  }
+  if (b.a === 'decline') { frDrop(me.inq, id); frDrop(them.out, code); await save2(); return ok(); }
+  if (b.a === 'cancel') { frDrop(me.out, id); frDrop(them.inq, code); await save2(); return ok(); }
+  if (b.a === 'remove' || b.a === 'block') {
+    frDrop(me.fr, id); frDrop(them.fr, code); frDrop(me.inq, id); frDrop(them.out, code); frDrop(me.out, id); frDrop(them.inq, code);
+    them.nt = (them.nt || []).filter(x => x.f !== code); me.nt = me.nt.filter(x => x.f !== id);
+    const iv = F.inv.get(code); if (iv) F.inv.set(code, iv.filter(x => x.f !== id));
+    if (b.a === 'block' && !me.bl.includes(id)) { if (me.bl.length >= FR_MAX.bl) me.bl.shift(); me.bl.push(id); }
+    await save2(); return ok();
+  }
+  if (b.a === 'unblock') { frDrop(me.bl, id); dirty = true; return ok(); }
+  if (b.a === 'invite') {
+    if (!me.fr.includes(id) || !them.fr.includes(code)) return json({ error: 'not friends' }, 403);
+    const p = online(code); if (!p || !p.room) return json({ error: 'get in a room first' }, 409);
+    if (!online(id)) return json({ error: 'they are offline' }, 409);
+    if (!frLimit(F, 'inv:' + code + '>' + id, 1, 30000) || !frLimit(F, 'invs:' + code, 8, 60000)) return json({ error: 'slow down' }, 429);
+    const box = (F.inv.get(id) || []).filter(x => now - x.at < FR_INV_MS && x.f !== code); box.push({ f: code, u: me.u, c: me.c, pic: face(me), room: p.room, place: p.place, mode: p.mode, at: now });
+    while (box.length > FR_MAX.inv) box.shift(); F.inv.set(id, box); return ok({ sent: 1 });
+  }
+  return json({ error: 'bad' }, 400);
 }
