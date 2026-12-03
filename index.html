@@ -631,6 +631,33 @@
     :is(#start, #pause) .mpick .mp-opts button:disabled { opacity: 0.55; cursor: default; }
     :is(#start, #pause) .mpick .mp-go { display: flex; align-items: center; justify-content: center; width: 100%; margin: 12px 0 0; font: 900 17px "Arial Black", Arial, sans-serif; padding: 13px 8px; border-radius: 16px; border: 0; background: var(--m-brass-grad); color: var(--m-ink); box-shadow: 0 5px 0 var(--m-brass-sh); }
     :is(#start, #pause) .mpick .mp-go:active { transform: translateY(3px); box-shadow: 0 2px 0 var(--m-brass-sh); }
+    /* THE CARD FAN (concept B, 2.31.94): the title menu's place and game pickers as a 3D coverflow (menu.js fan()), a "1 · MAP / 2 · GAME"
+       step bar, "GAME 2 OF 5" between arrows, a strip of every option, and under it ONLY "<game> at <place>", what it is, how many it's for */
+    .steps { flex: none; display: flex; width: min(380px, 100%); padding: 4px; border-radius: 14px; background: rgba(0,0,0,0.3); margin: 0 0 6px; box-sizing: border-box; }
+    .steps button { flex: 1; height: 34px; border: 0; border-radius: 10px; background: none; color: var(--m-cream); font: 900 13px Arial, sans-serif; opacity: .6; cursor: pointer; }
+    .steps button.on { background: var(--m-brass-grad); color: var(--m-ink); opacity: 1; cursor: default; }
+    .screen:is([data-s="place"], [data-s="mode"]) h2 { margin: 52px 0 6px; font-size: clamp(22px, 6vw, 34px); }
+    .screen:is([data-s="place"], [data-s="mode"]) .sub { display: none; }
+    .fanwrap { flex: 1 1 0; min-height: 0; width: 100%; max-width: 760px; display: flex; flex-direction: column; }
+    #pause .fanwrap { display: none; }
+    .fan-stage { position: relative; flex: 1 1 0; min-height: 0; perspective: 900px; overflow: hidden; touch-action: pan-y; cursor: grab; }
+    .fan-stage.drag { cursor: grabbing; } .fan-stage.drag > * { transition: none !important; }
+    .fan-stage > :is(.scene, .flip) { position: absolute; left: 50%; top: 50%; width: var(--cw, 200px); margin-left: calc(var(--cw, 200px) / -2); transition: transform .45s cubic-bezier(.2,.8,.2,1), opacity .45s, border-color .2s, box-shadow .2s; }
+    .fan-nav { flex: none; display: flex; align-items: center; justify-content: center; gap: 12px; height: 40px; }
+    .fan-cnt { min-width: 110px; text-align: center; font: 900 14px "Arial Black", Arial, sans-serif; color: var(--m-cream); }
+    .fan-ar { display: grid; place-items: center; width: 36px; height: 36px; padding: 0; border-radius: 50%; border: 1.5px solid var(--m-line); background: var(--m-fill); color: var(--m-cream); cursor: pointer; }
+    .fan-ar::before { margin: 0; } .fan-ar:disabled { opacity: .35; cursor: default; }
+    .fan-strip { flex: none; display: flex; justify-content: center; gap: 6px; padding: 4px 8px 6px; min-height: 44px; box-sizing: border-box; }
+    .fan-th { flex: 0 1 44px; min-width: 0; height: 36px; padding: 0; border-radius: 9px; border: 2px solid transparent; overflow: hidden; cursor: pointer; opacity: .55; background: #0e1450; transition: opacity .2s, transform .2s; }
+    .fan-th canvas { display: block; width: 100%; height: 100%; object-fit: cover; }
+    .fan-th.on { border-color: var(--m-brass); opacity: 1; transform: translateY(-3px); }
+    #start .mpick.fanmode .mp-step, .mpick.fanmode .mp-step { min-height: 0; display: block; padding: 8px 12px 10px; }
+    .mpick.fanmode .mp-q, .mpick.fanmode .mp-opts button small { display: none; }
+    .mpick.fanmode .mp-row { margin-bottom: 6px; } .mpick.fanmode .mp-opts button { padding: 6px 4px 5px !important; }
+    .mp-info b { display: block; font: 900 15px "Arial Black", Arial, sans-serif; color: var(--m-brass); margin-bottom: 3px; }
+    .mp-info .mp-desc { display: -webkit-box; -webkit-line-clamp: 3; -webkit-box-orient: vertical; overflow: hidden; }
+    .mp-who { display: block; margin-top: 4px; font: 900 12px Arial, sans-serif; color: var(--m-brass); }
+    @media (max-height: 500px) { .fanwrap { flex: none; } .fan-stage { flex: none; height: 230px; } .screen:is([data-s="place"], [data-s="mode"]) h2 { margin: 6px 0 4px; } }
     @media (max-height: 500px) {      /* (a phone on its side: smaller words round the card, the page may scroll) */
       .screen:is([data-s="place"], [data-s="mode"]) { overflow-y: auto; } .screen:is([data-s="place"], [data-s="mode"]) h2 { margin: 4px 0 2px; font-size: 22px; } .screen:is([data-s="place"], [data-s="mode"]) .sub { display: none; }
       .screen:is([data-s="place"], [data-s="mode"]) .car { flex: 0 0 auto; height: max(170px, calc(100dvh - 250px)); } #mode-grid { flex: none; }
@@ -1422,7 +1449,7 @@
     <section class="screen" data-s="place">
       <button class="backbtn" data-go="title" data-back="1" data-ic="back">BACK</button>
       <h2>WHERE ARE WE EATING?</h2>
-      <p class="sub">Swipe through the places</p>
+      <div class="steps" role="tablist"><button type="button" class="on" aria-selected="true">1 · MAP</button><button type="button" data-go="mode" aria-selected="false">2 · GAME</button></div>
       <div id="place-track"></div>
       <div id="place-info" aria-live="polite"></div>
       <button class="bigbtn stick" data-go="mode">NEXT ➜</button>
@@ -1432,7 +1459,7 @@
     <section class="screen" data-s="mode">
       <button class="backbtn" data-go="place" data-back="1" data-ic="back">BACK</button>
       <h2>WHAT ARE WE PLAYING?</h2>
-      <p class="sub">Swipe through the games, then make your choices</p>
+      <div class="steps" role="tablist"><button type="button" data-go="place" data-back="1" aria-selected="false">1 · MAP</button><button type="button" class="on" aria-selected="true">2 · GAME</button></div>
       <div id="mode-grid"></div>
       <button class="bigbtn stick" data-go="ready">NEXT ➜</button>
     </section>

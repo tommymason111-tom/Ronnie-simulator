@@ -38,22 +38,21 @@ export default async function () {
       const md = await p.evaluate(inked, '#mode-grid canvas'); C.ok(md.every(n => n > 20), `the game cards' pictures aren't drawn: ${md}`);
       // the place and game screens fit an upright phone: no scrolling, no card or choice under NEXT
       const fitsPhone = async (scr) => p.evaluate((scr) => { const sc = document.querySelector(`.screen[data-s="${scr}"]`), nx = sc.querySelector('.stick').getBoundingClientRect();
-        const under = [...sc.querySelectorAll('.car-track > *, .car-dots, #place-info, .mp-step, .mp-step button')].filter(e => { const r = e.getBoundingClientRect(); return r.width && r.bottom > nx.top + 1 && r.top < nx.bottom; }).map(e => e.className || e.id);
+        const under = [...sc.querySelectorAll('.fan-stage > *, .fan-nav, .fan-strip, #place-info, .mp-step, .mp-step button')].filter(e => { const r = e.getBoundingClientRect(); return r.width && r.bottom > nx.top + 1 && r.top < nx.bottom; }).map(e => e.className || e.id);
         return { scroll: sc.scrollHeight > sc.clientHeight + 1, under, next: [Math.round(nx.top), Math.round(nx.bottom)], h: innerHeight }; }, scr);
       for (const id of ['runpub', 'eatoff', 'everyone']) { await p.evaluate((id) => document.querySelector(`.flip[data-id="${id}"]`).click(), id); await sleep(500);
         const f = await fitsPhone('mode'); C.ok(!f.scroll && !f.under.length && f.next[1] <= f.h, `the game picker (${id}) doesn't fit above NEXT on a phone: ${JSON.stringify(f)}`); }
-      // the carousel: a swipe that stops between cards snaps to one, that card is picked, the dots follow
-      const sw = await p.evaluate(async () => { const tr = document.querySelector('#mode-grid .car-track'), cs = [...tr.querySelectorAll('.flip')], c2 = cs[2]; tr.dispatchEvent(new Event('pointerdown'));      // (a finger on it)
-        tr.scrollTo({ left: c2.offsetLeft - (tr.clientWidth - c2.offsetWidth) / 2 - c2.offsetWidth * 0.3, behavior: 'auto' }); await new Promise(r => setTimeout(r, 900));
-        const mid = tr.scrollLeft + tr.clientWidth / 2, at = cs.findIndex(c => Math.abs(c.offsetLeft + c.offsetWidth / 2 - mid) < 4), dot = [...document.querySelectorAll('#mode-grid .car-dots i')].findIndex(d => d.classList.contains('on'));
-        return { at, dot, sel: cs.findIndex(c => c.classList.contains('sel')), n: cs.length, dots: document.querySelectorAll('#mode-grid .car-dots i').length }; });
-      C.ok(sw.at === 2 && sw.sel === 2 && sw.dot === 2 && sw.dots === sw.n, `the game carousel didn't snap to a card / pick it / move the dots: ${JSON.stringify(sw)}`);
+      // the card fan: the arrow steps to the next card, that card is picked, the counter and strip follow
+      const sw = await p.evaluate(async () => { document.querySelector('#mode-grid .fan-ar[data-d="1"]').click(); document.querySelector('#mode-grid .fan-ar[data-d="1"]').click(); await new Promise(r => setTimeout(r, 500));
+        const cs = [...document.querySelectorAll('#mode-grid .flip')];
+        return { sel: cs.findIndex(c => c.classList.contains('sel')), n: cs.length, cnt: document.querySelector('#mode-grid .fan-cnt').textContent, th: [...document.querySelectorAll('#mode-grid .fan-th')].findIndex(d => d.classList.contains('on')), ths: document.querySelectorAll('#mode-grid .fan-th').length }; });
+      C.ok(sw.sel === 2 && sw.th === 2 && sw.ths === sw.n && sw.cnt === 'GAME 3 OF ' + sw.n, `the game fan didn't step to a card / pick it / move the counter and strip: ${JSON.stringify(sw)}`);
+      { const f = await fitsPhone('mode'); C.ok(!f.scroll && !f.under.length, `the game picker doesn't fit above NEXT on a phone: ${JSON.stringify(f)}`); }
       await p.evaluate(() => window.__menuShow('place')); await sleep(700);
       { const f = await fitsPhone('place'); C.ok(!f.scroll && !f.under.length, `the place picker doesn't fit above NEXT on a phone: ${JSON.stringify(f)}`); }
-      const ps = await p.evaluate(async () => { const tr = document.getElementById('place-track'), c = tr.querySelector('.scene[data-id="shop"]'); tr.dispatchEvent(new Event('pointerdown'));
-        tr.scrollTo({ left: c.offsetLeft - (tr.clientWidth - c.offsetWidth) / 2 + 40, behavior: 'auto' }); await new Promise(r => setTimeout(r, 900));
-        return { cur: (tr.querySelector('.scene.cur') || {}).dataset.id, dot: [...document.querySelectorAll('.screen[data-s="place"] .car-dots i')].findIndex(d => d.classList.contains('on')), info: document.getElementById('place-info').textContent }; });
-      C.ok(ps.cur === 'shop' && ps.dot === 2 && /LIDL/.test(ps.info), `the place carousel didn't pick the place it stopped on: ${JSON.stringify(ps)}`);
+      const ps = await p.evaluate(async () => { document.querySelector('.screen[data-s="place"] .fan-th[data-t="2"]').click(); await new Promise(r => setTimeout(r, 500));
+        return { cur: (document.querySelector('#place-track .scene.cur') || {}).dataset.id, cnt: document.querySelector('.screen[data-s="place"] .fan-cnt').textContent, info: document.getElementById('place-info').textContent }; });
+      C.ok(ps.cur === 'shop' && ps.cnt === 'MAP 3 OF 5' && /LIDL/.test(ps.info), `the place fan didn't pick the place tapped in the strip: ${JSON.stringify(ps)}`);
       await p.evaluate(() => { document.querySelector('.scene[data-id="pub"]').click(); document.querySelector('.screen[data-s="place"] .bigbtn').click(); }); await sleep(700);
       const n = await p.evaluate(watch);
       await p.evaluate(() => document.querySelector('.flip[data-id="runpub"]').click()); await sleep(400);
