@@ -1,7 +1,7 @@
 // RONNIE SIMULATOR — Phase 1 (WebXR / three.js, runs in the Meta Quest 3 browser,
 // and on phones / tablets / computers with on-screen controls).
 import * as THREE from 'three';
-import { STAGES, FOODS, TUNING, JUNK_TYPES, pickJunk, heightOf, widthOf } from './config.js';
+import { STAGES, FOODS, TUNING, JUNK_TYPES, pickJunk, heightOf, widthOf, vrOn } from './config.js';
 import { buildRoom } from './room.js';
 import { buildGrid } from './levels/grid.js';
 import { ItemManager } from './foods.js';
@@ -923,7 +923,7 @@ const status = document.getElementById('status');
 async function setupVR() {
   // (the VR button only shows on something that can actually do VR: a headset, or a computer with one plugged in)
   status.textContent = '';
-  if (!('xr' in navigator)) { vrBtn.hidden = true; return; }
+  if (!vrOn() || !('xr' in navigator)) { vrBtn.hidden = true; window.__menuVRSession = null; return; }      // (VR is paused: config.js VR_ENABLED)
   const ok = await navigator.xr.isSessionSupported('immersive-vr').catch(() => false);
   if (!ok) { vrBtn.hidden = true; return; }
   vrBtn.hidden = false; vrBtn.disabled = false; vrBtn.innerHTML = (window.PlayPoster ? window.PlayPoster.label('vr') : 'PLAY IN VR'); document.body.classList.add('vr-capable');

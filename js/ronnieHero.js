@@ -18,6 +18,7 @@ import { Item } from './foods.js';
 import { XRControllerModelFactory } from 'three/addons/webxr/XRControllerModelFactory.js';
 import { XRHandModelFactory } from 'three/addons/webxr/XRHandModelFactory.js';
 import { DomPanel } from './vrdom.js';
+import { vrOn } from './config.js';
 
 const LIP_Y = 0.4595, MOUTH_HW = 0.066, PIVOT = new THREE.Vector3(0, 0.50, 0.09);
 const lipY = (x) => LIP_Y - 0.003 * Math.min(1, (x / MOUTH_HW) ** 2);
@@ -497,7 +498,7 @@ export async function startHero(holder, { onTap, onEat, onFeed, onSpit, onGrab, 
     for (const p of ptrs) { const dot = p.c.userData.dot, line = p.c.userData.line; if (p.hit && !p.c.userData.held) { line.scale.z = p.hit.distance; dot.position.copy(p.hit.point); dot.visible = true; } }
   }
   async function enterVR() {
-    if (!navigator.xr || renderer.xr.isPresenting) return;
+    if (!vrOn() || !navigator.xr || renderer.xr.isPresenting) return;      // (VR is paused: config.js VR_ENABLED)
     const s = await navigator.xr.requestSession('immersive-vr', { optionalFeatures: ['local-floor', 'bounded-floor', 'hand-tracking', 'layers'] });
     vrSession = s;
     s.addEventListener('end', () => {

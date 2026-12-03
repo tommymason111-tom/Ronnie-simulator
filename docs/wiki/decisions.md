@@ -62,6 +62,6 @@
 
 - 2026-12-03: Owner picked "MONSTER everywhere" (text, can labels, voice lines), replacing the MONSTOR parody spelling, after being warned it matches the real Monster Energy brand. Queued behind the 3 running agents.
 
-- 2026-12-03: VR is PAUSED, not removed. Hide VR behind a flag and keep the code. Don't optimise for VR or run VR tests for now. (Queued: the VR_ENABLED flag plus the rs_vr=1 dev toggle that the buttons agent prepared.)
+- 2026-12-03: VR is PAUSED, not removed. Hide VR behind a flag and keep the code. Don't optimise for VR or run VR tests for now. Done in 2.31.135: `js/config.js` `VR_ENABLED = false` (+ `vrOn()`); the dev toggle is `sessionStorage rs_vr = '1'` (dev panel, MULTIPLAYER tab); the vr/vrroom tests skip unless `VR=1`; `tests/vroff.test.mjs` proves nothing asks navigator.xr with it off.
 - 2026-12-03: Don't resize Noah's 3D model (it stays 1.73).
 - 2026-12-03: Attacks should carry less text. No text strip at the bottom: one short line at the top, under the corner buttons, saying what's happening, with the animation visible underneath.

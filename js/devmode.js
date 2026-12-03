@@ -206,6 +206,8 @@ export function startDev(RS) {
       body += `<div class="dv-fk"><button class="dv-act dv-fkb" data-fk="-1">−</button><div><b>${nFake}</b><small>FAKE PLAYER${nFake === 1 ? '' : 'S'} · ${nFake + 1} IN THE ROOM WITH YOU</small></div><button class="dv-act dv-fkb" data-fk="1">+</button></div>`;
       body += `<div class="dv-row dv-fkq">${[1, 2, 3, 5, 7, 11].map(k => `<button class="dv-chip ${k === nFake ? 'on' : ''}" data-fkn="${k}">${k}</button>`).join('')}</div>`;
       body += `<div class="dv-grid"><button class="dv-act dv-wide" data-mproom="1">\uE004 OPEN A TEST ROOM</button></div><div class="dv-note">You can add or remove fake players in the lobby too (the green bar). It needs the internet: it's a real room on the room server.</div>`;
+      { const vr = (() => { try { return sessionStorage.getItem('rs_vr') === '1'; } catch (e) { return false; } })();      // (VR is paused, config.js VR_ENABLED: this brings it back for this tab)
+        body += `<h5>HEADSET (VR IS PAUSED)</h5><div class="dv-grid"><button class="dv-act dv-wide" data-vr="1">${vr ? '\uE005 TURN VR OFF AGAIN' : '\uE004 TURN VR ON (THIS TAB)'}</button></div><div class="dv-note">VR is switched off in the game for now. This brings back the Quest icon, ENTER VR and PLAY IN VR in this tab (it reloads the page).</div>`; }
     } else if (tab === 'models') {
       const i = mChars.indexOf(M.ch), on = (v) => M.view === v ? ' dv-wide' : '';
       body += `<div class="dv-note">Anyone at any of the 10 sizes, on a turntable in front of you: the same body other players see at that size.</div>`;
@@ -240,6 +242,7 @@ export function startDev(RS) {
     if (d.mcam) { if (M.cam) camBack(); else { if (!M.view) mShow('one'); camOn(); } render(); return; }
     if (d.mclear) { mClear(); render(); return; }
     if (d.fk || d.fkn) { nFake = Math.max(1, Math.min(11, d.fkn ? +d.fkn : nFake + +d.fk)); try { localStorage.setItem('rs_dev_nfake', nFake); } catch (er) {} render(); return; }
+    if (d.vr) { try { if (sessionStorage.getItem('rs_vr') === '1') sessionStorage.removeItem('rs_vr'); else sessionStorage.setItem('rs_vr', '1'); } catch (er) {} setTimeout(() => location.reload(), 60); return; }
     if (d.mproom) {      // (the request goes in this tab's storage as well as the address, and the address can't be an old cached copy: either way the menu opens the room)
       try { sessionStorage.setItem('rs_devmp_ok', '1'); sessionStorage.setItem('rs_devmp_req', JSON.stringify({ n: nFake, t: Date.now() })); } catch (er) {}
       b.textContent = '\uE00B OPENING THE TEST ROOM…'; setTimeout(() => { location.href = location.pathname + '?devmp=' + nFake + '&u=' + Date.now(); }, 60); return; }

@@ -9,7 +9,7 @@
 //   - fingers: a hand-tracked player's finger curl reaches everyone and moves smoothly
 //   - everyone sees everyone, no errors, no message thrown away
 // env: SECS (seconds of each motion, default 6), MOTIONS (just these, e.g. "waving,punching"), NETS (four 'delay/jitter' pairs, e.g. "5/2,25/15,60/40,120/90")
-import { launch, newPage, sleep, checker } from './lib/game.mjs';
+import { vrSkip, launch, newPage, sleep, checker } from './lib/game.mjs';
 import { startRoomHost } from './lib/roomhost.mjs';
 import { startBot } from './lib/bots.mjs';
 const readyUp = async (ps) => { for (const q of ps) await q.evaluate(() => { const m = window.ronnieMP; if (m && m.net && m.role === 'join' && !m.ready) document.querySelector('#room-ready').click(); }).catch(() => {}); await new Promise(r => setTimeout(r, 1500)); };      // (guests ready up: the host's START waits for everyone)
@@ -23,6 +23,7 @@ const WHO = []; { let q = 0, ph = 0; PLAYERS.forEach((k, i) => { const quest = k
 const NETS = (process.env.NETS || (PLAYERS.length > 4 ? '5/2,20/10,50/30/s400,80/50,120/90,200/120,30/80,60/40/s800' : '5/2,25/15,60/40,120/90')).split(',');
 
 export default async function () {
+  if (vrSkip('vrroom')) return [];
   const C = checker('vrroom'), host = await startRoomHost(), b = await launch();
   try {
     const pages = [];

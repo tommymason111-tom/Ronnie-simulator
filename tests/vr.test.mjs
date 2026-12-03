@@ -4,9 +4,10 @@
 //   - a VR menu tap only ever lands on something drawn on that menu (the 3D Ronnie canvas, and developer mode's DEV
 //     button, took taps meant for PLAY and the pause menu: vrdom.js target)
 //   - a page that's briefly 0x0 doesn't break the menu picture (vrdom.js shoot)
-import { launch, newPage, startGame, checker } from './lib/game.mjs';
+import { vrSkip, launch, newPage, startGame, checker } from './lib/game.mjs';
 
 export default async function () {
+  if (vrSkip('vr')) return [];
   const C = checker('vr'), b = await launch();
   try {
     const p = await newPage(b, { width: 640, height: 400 });

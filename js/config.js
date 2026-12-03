@@ -4,6 +4,12 @@
 // Phase 1 so you can reach Ronnie XL in a few minutes of eating —
 // change CHONK_THRESHOLDS to the doc's 0/100/250/450/700/1000 for the full grind.
 
+// VR is PAUSED (owner, 2026-12-03), not removed: every VR entry point (the title's QUEST icon and ENTER VR, PLAY IN VR,
+// the HEADSET how-to tab) is hidden and nothing asks navigator.xr for a session, so a Quest browser gets the flat game.
+// All the VR code stays. Turn it back on here, or for one tab with sessionStorage rs_vr = '1' (dev panel: VR tab).
+export const VR_ENABLED = false;
+export const vrOn = () => { if (VR_ENABLED) return true; try { return sessionStorage.getItem('rs_vr') === '1'; } catch (e) { return false; } };
+
 export const STAGES = [            // ten stages: the top one takes the food the old sixth stage did, and is MUCH bigger
   { name: 'Little Ronnie',    chonk: 0,   scale: 1.00, belly: 1.00 },
   { name: 'Snacky Ronnie',    chonk: 25,  scale: 1.06, belly: 1.20 },
