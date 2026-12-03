@@ -9,6 +9,7 @@ import * as THREE from 'three';
 import { part, merge, vcLambert, vcPhong, box, cyl, sph } from './geo.js';
 import { itemParts } from './foods.js';
 import { REAL, REAL_BUILD, grenadeParts } from './sndreal.js';
+import { lumpy, paint, noise } from './foodmodels.js';
 
 // ------------------------------------------------------------------ the guns
 // everyone's health: 150 (a fight's several hits: a rifle takes six to the body, or three to the head; a sniper two
@@ -386,7 +387,10 @@ let projG = {};
 export function projGeo(kind) { const pk = kind + (foodGuns() ? 'f' : 'r'); if (projG[pk]) return projG[pk]; const p = [];
   if (kind === 'bolt') { C(p, 0.009, 0.009, 0.2, 0xffd54f, 0, 0, 0, X, 6); for (const sd of [-1, 0, 1]) C(p, 0.0015, 0.0015, 0.04, 0xa0a4aa, sd * 0.004, 0, -0.11, X, 4); }
   else if (!foodGuns()) grenadeParts(p);
-  else { S(p, 0.055, 0x9a5a2a, 0, 0, 0, [1, 1, 1.25]); for (let i = 0; i < 10; i++) S(p, 0.01, 0xc8823a, Math.cos(i * 2.4) * 0.048, Math.sin(i * 1.7) * 0.04, Math.sin(i * 2.9) * 0.05); }
+  else {      // a scotch egg: knobbly golden breadcrumb all over, toasted darker in patches, a few big crumbs stuck on
+    const crumbC = [new THREE.Color(0x6a3a16), new THREE.Color(0xd8a050)];
+    p.push(paint(part(lumpy(new THREE.IcosahedronGeometry(0.055, 4), 0.0035, 110), 0x9a5a2a, [0, 0, 0], [0, 0, 0], [1, 1, 1.25]), (c, v) => { const n = noise(v.x, v.y, v.z, 160), m = noise(v.x, v.y, v.z, 420); if (n > 0.3) c.lerp(crumbC[0], 0.45); else c.lerp(crumbC[1], Math.max(0, -n) * 0.6); if (m > 0.55) c.lerp(crumbC[1], 0.5); }));
+    for (let i = 0; i < 14; i++) S(p, 0.0075, i % 3 ? 0xc8823a : 0xa86424, Math.cos(i * 2.4) * 0.05, Math.sin(i * 1.7) * 0.042, Math.sin(i * 2.9) * 0.058, [1.3, 0.7, 1]); }
   return (projG[pk] = merge(p)); }
 // an empty: a little brass tube (tinted per gun: instanced)
 export function casingGeo() { return cyl(0.006, 0.006, 0.022, 7).rotateX(Math.PI / 2); }

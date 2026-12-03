@@ -5,7 +5,9 @@
 // Each one keeps the size and orientation of the simple version (so it sits in the hand the same way).
 import * as THREE from 'three';
 import { mergeVertices } from 'three/addons/utils/BufferGeometryUtils.js';
-import { part, merge, cyl, sph, box } from './geo.js';
+import { part as part0, merge as merge0, cyl, sph, box } from './geo.js';
+// (each piece remembers the colour it was made in: that's how merge below knows the sauce from the bun)
+const part = (g, color, ...rest) => { const q = part0(g, color, ...rest); q.userData.hex = color; return q; };
 
 // ---------------------------------------------------------------- helpers
 let SEED = 1;
@@ -27,6 +29,7 @@ function paint(g, fn) {
   return g;
 }
 const darken = (col, k) => col.multiplyScalar(Math.max(0, 1 - k));
+// (a profile listed from the top down is turned round: drawn bottom-up, so its outside faces out once lumpy() works its light out again)
 const lathe = (pts, seg = 28) => new THREE.LatheGeometry(pts.map(([r, y]) => new THREE.Vector2(r, y)), seg);
 // a tube along a list of points (sauce drizzles, bacon, cheese strings)
 const tube = (pts, r, seg = 24, rs = 6) => new THREE.TubeGeometry(new THREE.CatmullRomCurve3(pts.map(p => new THREE.Vector3(...p))), seg, r, rs, false);
@@ -34,6 +37,44 @@ const S = (seed) => { SEED = seed; };
 // an open surface (a taco shell, a paper wrapper) seen from both sides: the same piece again, facing the other way
 function twoSided(g) { const b = g.clone(); const idx = b.index; if (idx) { const a = idx.array; for (let i = 0; i < a.length; i += 3) { const t = a[i]; a[i] = a[i + 2]; a[i + 2] = t; } } b.computeVertexNormals(); g.computeVertexNormals(); return [g, b]; }
 const parts2 = (g, color, pos, rot, scl, fn) => twoSided(g).map((x, i) => { const q = part(x, color, pos, rot, scl); return fn ? paint(q, (c, v) => fn(c, v, i)) : q; });
+
+// THE SURFACE CLOSE UP (foodMat): the detailed food is drawn with a lit, physically based material instead of the flat
+// one, still ONE material for every kind (one program, the same batching: foods.js syncDraw). Each piece carries two
+// numbers per point (`surf`): how wet/shiny it is (sauce, icing, a glossy apple: 1; bread, crumbs: 0) and how rough
+// its surface is (crust pores, peel dimples, crumb: 1; smooth: 0). The shader adds the fine detail no vertex can
+// carry: tiny pores and crumb bumps in the light, a faint mottle in the colour, and the shine of sauce against the
+// dull bread. Worked out from where the point is on the food (no pictures to load), faded out where it's too small to see.
+export const SURF = [0.12, 0.5];
+export function surf(g, gloss = SURF[0], bump = SURF[1]) { const n = g.attributes.position.count, a = new Float32Array(n * 2); for (let i = 0; i < n; i++) { a[i * 2] = gloss; a[i * 2 + 1] = bump; } g.setAttribute('surf', new THREE.BufferAttribute(a, 2)); return g; }
+// (every piece of a detailed food has its surf: the ones not given one get the plain bread-ish default)
+// the wet and shiny bits of the fast food, by the colour they're made in: sauces, cheese, icing, sausage, cherries
+const SHINE = { 0xff5a1f: [0.8, 0.05], 0xffb81a: [0.55, 0.1], 0xd32f2f: [0.6, 0.05], 0xffcf3a: [0.5, 0.3], 0xb3261e: [0.55, 0.3], 0xff6fae: [0.72, 0.05], 0xa8442a: [0.62, 0.2],
+  0xffcf1a: [0.82, 0.02], 0xd42a1e: [0.85, 0.02], 0xffc0d8: [0.45, 0.2], 0xfff3d6: [0.45, 0.2], 0xffb0d8: [0.5, 0.1], 0xc8102e: [0.95, 0], 0x5a2a12: [0.8, 0.1], 0x5a2e14: [0.35, 0.9] };
+export const merge = (ps) => merge0(ps.map(g => g.attributes.surf ? g : surf(g, ...(SHINE[g.userData.hex] || SURF))));
+export const foodMat = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.8, metalness: 0 });
+foodMat.onBeforeCompile = (sh) => {
+  sh.vertexShader = sh.vertexShader.replace('#include <common>', '#include <common>\nattribute vec2 surf;\nvarying vec2 vSurf;\nvarying vec3 vFP;')
+    .replace('#include <begin_vertex>', '#include <begin_vertex>\nvSurf = surf; vFP = position;');
+  sh.fragmentShader = sh.fragmentShader.replace('#include <common>', `#include <common>
+varying vec2 vSurf; varying vec3 vFP;
+float fh1(float n) { return fract(sin(n) * 43758.5453); }
+float fvn(vec3 p) { vec3 i = floor(p), f = fract(p); f = f * f * (3.0 - 2.0 * f); float n = i.x + i.y * 57.0 + i.z * 113.0;
+  return mix(mix(mix(fh1(n), fh1(n + 1.0), f.x), mix(fh1(n + 57.0), fh1(n + 58.0), f.x), f.y), mix(mix(fh1(n + 113.0), fh1(n + 114.0), f.x), mix(fh1(n + 170.0), fh1(n + 171.0), f.x), f.y), f.z); }`)
+    .replace('#include <color_fragment>', `#include <color_fragment>
+vec3 fq = vFP * 260.0; float fA = fvn(fq), fB = fvn(fq * 3.7 + 7.1);
+float fpx = length(fwidth(fq)), fFade = clamp(1.6 - fpx * 1.2, 0.0, 1.0), fFadeB = clamp(1.6 - fpx * 4.4, 0.0, 1.0);
+diffuseColor.rgb *= 1.0 + ((fA - 0.5) * 0.16 * fFade + (fB - 0.5) * 0.1 * fFadeB) * vSurf.y;`)
+    .replace('#include <roughnessmap_fragment>', 'float roughnessFactor = clamp(mix(0.86, 0.2, vSurf.x) + (fB - 0.5) * 0.14 * fFadeB, 0.08, 1.0);')
+    .replace('#include <normal_fragment_maps>', `#include <normal_fragment_maps>
+{ float bh = (fA * 0.6 * fFade + fB * 0.4 * fFadeB) * vSurf.y * 0.0007;
+  vec3 dpx = dFdx(-vViewPosition), dpy = dFdy(-vViewPosition); float dbx = dFdx(bh), dby = dFdy(bh);
+  vec3 r1 = cross(dpy, normal), r2 = cross(normal, dpx); float det = dot(dpx, r1);
+  normal = normalize(abs(det) * normal - sign(det) * (dbx * r1 + dby * r2)); }`);
+};
+foodMat.customProgramCacheKey = () => 'food-surface';
+foodMat.userData.keep = true;
+// (the helpers, shared with the fruit, veg and bakery in foodveg.js)
+export { noise, lumpy, paint, darken, lathe, tube, S, rnd, rr, twoSided, parts2 };
 
 // ---------------------------------------------------------------- BURGER
 export function burgerHi() {
@@ -62,7 +103,7 @@ export function burgerHi() {
   // sauce oozing out
   for (let i = 0; i < 5; i++) { const a = i * 1.37 + 0.4; p.push(part(sph(0.006, 8, 6), 0xff5a1f, [Math.cos(a) * 0.066, 0.008 - (i % 2) * 0.004, Math.sin(a) * 0.066], [0, 0, 0], [1.6, 0.8, 1])); }
   // top bun: domed, golden with a darker crown, with sesame seeds
-  const top = lumpy(lathe([[0, 0.068], [0.03, 0.065], [0.05, 0.055], [0.062, 0.04], [0.067, 0.026], [0.064, 0.016], [0.0, 0.016]], 40), 0.0012, 80);
+  const top = lumpy(lathe([[0, 0.068], [0.03, 0.065], [0.05, 0.055], [0.062, 0.04], [0.067, 0.026], [0.064, 0.016], [0.0, 0.016]].reverse(), 40), 0.0012, 80);
   p.push(paint(part(top, 0xe39a45), (c, v) => { darken(c, Math.max(0, (v.y - 0.04) / 0.03) * 0.28); if (v.y < 0.02) c.lerp(new THREE.Color(0xf2d8a0), 0.5); }));
   for (let i = 0; i < 34; i++) { const a = rnd() * Math.PI * 2, r = Math.sqrt(rnd()) * 0.052, y = 0.016 + 0.052 * Math.sqrt(Math.max(0, 1 - (r / 0.067) ** 2)) * 1.0;
     p.push(part(sph(0.0028, 6, 4), 0xfff2cc, [Math.cos(a) * r, y + 0.0015, Math.sin(a) * r], [rnd(), a, 0], [1.7, 0.55, 1])); }
@@ -250,7 +291,7 @@ export function chocHi() {
 // ---------------------------------------------------------------- COOKIE (flat disc)
 export function cookieHi() {
   S(111); const p = [];
-  const dome = lathe([[0, 0.0075], [0.025, 0.007], [0.04, 0.0045], [0.046, 0.0], [0.044, -0.0055], [0, -0.006]], 40);
+  const dome = lathe([[0, 0.0075], [0.025, 0.007], [0.04, 0.0045], [0.046, 0.0], [0.044, -0.0055], [0, -0.006]].reverse(), 40);
   { const pp = dome.attributes.position; for (let i = 0; i < pp.count; i++) { const x = pp.getX(i), z = pp.getZ(i), a = Math.atan2(z, x), k = 1 + Math.sin(a * 5) * 0.04 + Math.sin(a * 11) * 0.02; pp.setX(i, x * k); pp.setZ(i, z * k); } }
   p.push(paint(part(lumpy(dome, 0.0012, 130), 0xc98b4a), (c, v) => { const r = Math.hypot(v.x, v.z); c.lerp(new THREE.Color(0x9a5a28), Math.max(0, (r - 0.034) / 0.012) * 0.6); if (Math.abs(noise(v.x, 0, v.z, 160)) < 0.04 && v.y > 0.004) darken(c, 0.35); }));
   for (let i = 0; i < 14; i++) { const a = rnd() * Math.PI * 2, r = Math.sqrt(rnd()) * 0.036, s = rr(0.0025, 0.0045); p.push(part(lumpy(new THREE.IcosahedronGeometry(s, 1), s * 0.2, 600), 0x3b2412, [Math.cos(a) * r, 0.0068 - (r / 0.046) ** 2 * 0.003, Math.sin(a) * r], [rnd(), rnd(), rnd()], [1, 0.6, 1])); }
@@ -411,7 +452,7 @@ export function baconbapHi() {
   // a splodge of brown sauce
   p.push(part(lumpy(sph(0.012, 12, 8), 0.0015, 300), 0x5a2a12, [0.01, 0.0, 0.008], [0, 0, 0], [1.6, 0.35, 1.2]));
   // the soft bap on top, floury
-  const top = lumpy(lathe([[0, 0.058], [0.03, 0.054], [0.05, 0.042], [0.06, 0.022], [0.06, 0.006], [0, 0.006]], 36), 0.0015, 70);
+  const top = lumpy(lathe([[0, 0.058], [0.03, 0.054], [0.05, 0.042], [0.06, 0.022], [0.06, 0.006], [0, 0.006]].reverse(), 36), 0.0015, 70);
   p.push(paint(part(top, 0xe0b880), (c, v) => { if (noise(v.x, v.y, v.z, 500) > 0.2 && v.y > 0.03) c.lerp(new THREE.Color(0xffffff), 0.75); }));
   return merge(p);
 }

@@ -5,7 +5,8 @@ import { FOODS, TUNING, pickJunk } from './config.js';
 import { part, merge, vcLambert, cyl, sph, box } from './geo.js';
 import { canLabelTex } from './textures.js';
 import { batMesh } from './pingpong.js';
-import { HI } from './foodmodels.js';
+import { HI, foodMat } from './foodmodels.js';
+import { HI2 } from './foodveg.js';
 import { roomNum } from './roomopts.js';
 import { pintGeo, pintGeoLow } from './pint.js';
 import { loadSfx } from './audio.js';
@@ -445,7 +446,7 @@ export const LEFTOVER = { burger: 'wrapper', hotdog: 'wrapper', kebab: 'wrapper'
 // out once (in quiet moments with the rest of the food: warmFood) and kept; a bite in play only swaps which shape is
 // drawn (same vertex-coloured material: nothing new for the graphics chip to build).
 // (from: which way the bitten end points; otherwise the longer way across, and anything tall is bitten from the top)
-const BITE_FROM = { pizza: [0, 0, -1], icecream: [0, 1, 0], cupcake: [0, 1, 0], fries: [0, 1, 0], nuggets: [0, 1, 0], onionrings: [0, 1, 0], burrito: [1, 0, 0], chicken: [1, 0, 0] };
+const BITE_FROM = { pizza: [0, 0, -1], croissant: [0, 0, -1], icecream: [0, 1, 0], cupcake: [0, 1, 0], fries: [0, 1, 0], nuggets: [0, 1, 0], onionrings: [0, 1, 0], burrito: [1, 0, 0], chicken: [1, 0, 0] };
 export const biteable = (def) => !!def && def.bites >= 2 && !def.drink && !def.prop && !def.veg && !def.poop;
 const biteCache = new WeakMap();      // shape -> its bitten stages (by bites taken)
 export const biteStats = { built: 0 };
@@ -584,14 +585,26 @@ export function warmFood() {
 // every bitten stage (and drink level) of a food's shapes, made now rather than on the bite
 export function warmStages(type, m) {
   const def = FOODS[type]; if (!biteable(def) && !levelable(type)) return;
-  m.traverse(o => { if (!o.isMesh || o.material !== vcLambert || !o.geometry) return;
+  m.traverse(o => { if (!o.isMesh || !isFoodMat(o.material) || !o.geometry) return;
     if (biteable(def)) for (let k = 1; k < def.bites; k++) biteGeo(type, o.geometry, k, def.bites);
     else for (let k = 1; k <= 4; k++) levelGeo(type, o.geometry, k); });
 }
-export const HI_NEAR = 3.2;      // (metres: closer than this you see the detailed fast food)
+export const HI_NEAR = 3.2;      // (metres: closer than this you see the detailed food)
+// the detailed shapes: the fast food (foodmodels.js), the fruit, veg and bakery (foodveg.js). Drawn in foodMat (lit
+// like real food: pores, crumb, shine); far away the simple shape in the flat material, as before
+const HIALL = { ...HI, ...HI2 };
+const isFoodMat = (m) => m === vcLambert || m === foodMat;
+// (foodMat's program built with the level, not when the first detailed food comes near: a stand-in of each kind
+// (one on its own, one in a batch) on a layer no camera draws, so the shader warm-up builds it: shaderwarm.js)
+function foodMatStandIns(scene) {
+  const g = new THREE.PlaneGeometry(0.01, 0.01), n = g.attributes.position.count;
+  g.setAttribute('color', new THREE.Float32BufferAttribute(new Array(n * 3).fill(1), 3)); g.setAttribute('surf', new THREE.Float32BufferAttribute(new Array(n * 2).fill(0.5), 2));
+  const a = new THREE.Mesh(g, foodMat), b = new THREE.InstancedMesh(g, foodMat, 1); b.setMatrixAt(0, new THREE.Matrix4());
+  for (const o of [a, b]) { o.frustumCulled = false; o.raycast = () => {}; o.layers.set(31); o.name = 'food surface warm-up'; scene.add(o); }
+}
 const sizedMesh = (type, v) => {
   let m = meshFor(type, v);
-  if (HI[type]) { const lod = new THREE.LOD(); lod.addLevel(new THREE.Mesh(hiCache[type] || (hiCache[type] = solidOnly(HI[type](), type)), vcLambert), 0); lod.addLevel(m, HI_NEAR); m = lod; }
+  if (HIALL[type]) { const lod = new THREE.LOD(); lod.addLevel(new THREE.Mesh(hiCache[type] || (hiCache[type] = solidOnly(HIALL[type](), type)), foodMat), 0); lod.addLevel(m, HI_NEAR); m = lod; }
   else if (type === 'pint') { const lod = new THREE.LOD(); lod.addLevel(new THREE.Mesh(pintGeo(), vcLambert), 0); lod.addLevel(m, HI_NEAR); m = lod; }      // (the detailed pint close up: pint.js)
   const k = bigFor(FOODS[type]); if (k !== 1) m.scale.multiplyScalar(k); return m; };
 // THE GLOW round food you can pick up: one soft warm halo per item, gently pulsing. All of them are drawn together, as
@@ -647,7 +660,7 @@ export class Item {
     if (m) m.scale.setScalar(b * k); this.radius = this.def.radius * b * k; if (this.halo) this.halo.size = this.radius * 7; this.sizeK = k;
   }
   // (the meshes whose shape changes as it's eaten or drunk, with their whole shapes)
-  findShapes() { const out = []; if (biteable(this.def) || levelable(this.type)) this.obj.traverse(o => { if (o.isMesh && o.material === vcLambert && o.geometry) out.push([o, o.geometry]); }); this.shapes = out; this.level = 0; }
+  findShapes() { const out = []; if (biteable(this.def) || levelable(this.type)) this.obj.traverse(o => { if (o.isMesh && isFoodMat(o.material) && o.geometry) out.push([o, o.geometry]); }); this.shapes = out; this.level = 0; }
   // bites left: the shape with that many bites out of it (multiplayer: the host's snapshot carries it, so everyone sees it)
   setBites(n) {
     n = Math.max(0, Math.min(this.def.bites, n | 0)); this.bitesLeft = n; const taken = this.def.bites - n;
@@ -694,6 +707,7 @@ export class ItemManager {
     this.onLand = null;        // callback(item, speed)
     this.halos = haloLayer(scene);
     this.batches = new Map();      // food shape -> { im (one instanced draw for every bit of food with that shape), n }
+    foodMatStandIns(scene);
   }
   // EVERY BIT OF FOOD WITH THE SAME SHAPE IN ONE DRAW: it was a draw each (~120 in the pub, ~160 in Lidl, each costing
   // the phone or headset the same however small the food); now it's one per kind of shape (~25-30). Called just before
@@ -712,17 +726,17 @@ export class ItemManager {
         if (c.isLOD) { c.autoUpdate = false; const lv = c.levels; c.getWorldPosition(_bp); const d = _bp.distanceTo(cam) / zoom; let pick = lv[0].object;
           for (const l of lv) { if (d >= l.distance) pick = l.object; } for (const l of lv) l.object.visible = false; m = pick; }
         else if (c.isMesh && !c.isInstancedMesh) m = c;
-        if (!m || m.material !== vcLambert || !m.geometry) { if (c.isLOD && m) m.visible = true; continue; }      // (any other kind of material: drawn as it was)
+        if (!m || !isFoodMat(m.material) || !m.geometry) { if (c.isLOD && m) m.visible = true; continue; }      // (any other kind of material: drawn as it was)
         m.visible = false; m.userData.bv = true; m.updateWorldMatrix(true, false);
         let b = B.get(m.geometry); if (!b) B.set(m.geometry, b = { im: null, n: 0, cap: 0 });
-        if (b.n >= b.cap) this.growBatch(b, m.geometry, Math.max(8, b.cap * 2));
+        if (b.n >= b.cap) this.growBatch(b, m.geometry, Math.max(8, b.cap * 2), m.material);
         b.im.setMatrixAt(b.n++, m.matrixWorld);
       }
     }
     for (const b of B.values()) { if (!b.im) continue; b.im.count = b.n; b.im.visible = b.n > 0; if (b.n) b.im.instanceMatrix.needsUpdate = true; }
   }
-  growBatch(b, geo, cap) {
-    const im = new THREE.InstancedMesh(geo, vcLambert, cap); im.frustumCulled = false; im.raycast = () => {}; im.name = 'food batch'; im.count = 0;
+  growBatch(b, geo, cap, mat = vcLambert) {
+    const im = new THREE.InstancedMesh(geo, mat, cap); im.frustumCulled = false; im.raycast = () => {}; im.name = 'food batch'; im.count = 0;
     im.instanceMatrix.setUsage(THREE.DynamicDrawUsage);
     if (b.im) { im.instanceMatrix.array.set(b.im.instanceMatrix.array.subarray(0, b.n * 16)); this.scene.remove(b.im); b.im.dispose(); }
     b.im = im; b.cap = cap; this.scene.add(im);
