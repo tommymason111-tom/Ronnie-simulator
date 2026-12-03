@@ -10,14 +10,17 @@
 //      room, ADD FRIEND from the lobby (with pictures on the cards), RECENT PLAYERS, block; no friends server: SOON
 //   3. the title button, the bell (menus and every mode's HUD) and the panel fit, nothing on anything: 390x844, 844x390,
 //      1280x720 and the Quest (IWER)
-// FR_ONLY=server,games,layout  SHOTS=dir (screenshots: username_prompt, profile_pic, notif_menu, notif_game, ...)
+//   4. JOIN a friend: WHO ARE YOU? first, every time (never straight in as whoever was saved), and a real squad model on
+//      both screens, never the old stand-in (a white capsule with Ronnie's head: Aidan O was saved as 'aidano', which
+//      nobody else's game knew)
+// FR_ONLY=server,games,pick,layout  SHOTS=dir (screenshots: username_prompt, profile_pic, notif_menu, notif_game, ...)
 import path from 'path';
 import fs from 'fs';
 import { pathToFileURL } from 'url';
 import { ROOT, launch, newPage, sleep, checker, startGame } from './lib/game.mjs';
 import { installGlobals, makeEnv } from './lib/durable.mjs';
 import { startRoomHost } from './lib/roomhost.mjs';
-const ONLY = (process.env.FR_ONLY || 'server,games,layout').split(','), SHOTS = process.env.SHOTS || '';
+const ONLY = (process.env.FR_ONLY || 'server,games,pick,layout').split(','), SHOTS = process.env.SHOTS || '';
 const HUD = fs.readFileSync(new URL('./lib/hudoverlap.js', import.meta.url), 'utf8');
 const shot = (p, n) => SHOTS ? p.screenshot({ path: `${SHOTS}/${n}.png` }).catch(() => {}) : null;
 
@@ -123,6 +126,10 @@ const host = async (p) => {
   return ev(p, () => ronnieMP.net.code);
 };
 const inRoom = (p, code) => p.waitForFunction((c) => document.querySelector('.screen.on[data-s="room"]') && window.ronnieMP && ronnieMP.net && ronnieMP.net.code === c && ronnieMP.net.status === 'on', code, { timeout: 40000 }).then(() => true, () => false);
+// into a room from a link, a friend's JOIN or an invite: WHO ARE YOU? comes up (not the room); pick, then in
+const pickIn = async (p, code, ch) => { const at = await p.waitForFunction(() => document.querySelector('.screen.on[data-s="mpchar"]'), null, { timeout: 40000 }).then(() => true, () => false);
+  const early = await ev(p, () => !!(window.ronnieMP && ronnieMP.net)); if (ch) await ev(p, (c) => document.querySelector(`#char-grid .mate[data-id="${c}"]`).click(), ch);
+  await ev(p, () => document.getElementById('char-next').click()); return at && !early && await inRoom(p, code); };
 const bellN = (p) => ev(p, () => { const b = document.getElementById('fr-bell'), n = b && b.querySelector('.n'); return !b || b.hidden ? -1 : n.hidden ? 0 : +n.textContent; });
 // everything on screen in a box: inside the screen, no two overlapping (other than one inside another)
 const FIT = (sel) => { const W = innerWidth, H = innerHeight, bad = [];
@@ -213,10 +220,10 @@ async function gamesPart(C, b) {
     await shot(G, 'notif_game_bell');
     await ev(G, () => document.getElementById('fr-bell').click()); await sleep(500); await shot(G, 'notif_game');
     C.ok(/Alfa_Lad wants you at/.test(await ev(G, () => document.getElementById('fr-notes')?.textContent || '')), 'the invite isn\'t in the list');
-    await ev(G, () => document.querySelector('#fr-notes [data-join]').click()); C.ok(await inRoom(G, code), 'JOIN from the bell didn\'t get B into the room');
+    await ev(G, () => document.querySelector('#fr-notes [data-join]').click()); C.ok(await pickIn(G, code), 'JOIN from the bell didn\'t go through WHO ARE YOU? into the room');
     // the lobby: X joins by link (picks a name first); A adds X from X's card; X accepts from A's card
     const X = await newPage(b, P); await goTitle(X, relay, 'harry'); await pickName(X, 'xray_x');
-    await X.goto('http://game.local/index.html?x=1&join=' + code + relay, { waitUntil: 'domcontentloaded' }); C.ok(await inRoom(X, code), 'X didn\'t get in with the link');
+    await X.goto('http://game.local/index.html?x=1&join=' + code + relay, { waitUntil: 'domcontentloaded' }); C.ok(await pickIn(X, code), 'X didn\'t get in with the link (through WHO ARE YOU?)');
     await sleep(2500); await hbN(A); await sleep(1000);
     const cards = await ev(A, () => [...document.querySelectorAll('#room-players .rp:not(.empty)')].map(c => ({ n: c.querySelector(':scope > b').textContent, add: c.querySelector('.fradd')?.textContent || '', img: c.querySelector(':scope > img')?.getAttribute('src').slice(0, 40) || '' })));
     const xc = cards.find(c => c.n === 'HARRY'), bc = cards.find(c => c.n === 'CHLOE'), ac = cards.find(c => c.n === 'LEWIS');
@@ -301,10 +308,47 @@ async function layoutPart(C, b) {
   } finally { await H.close(); }
 }
 
+// ---- JOIN a friend: the pick first, then a real model on both screens
+async function pickPart(C, b) {
+  const H = await startRoomHost(), relay = '&relay=' + encodeURIComponent(H.url), P = { width: 390, height: 844, mobile: true, uname: true };
+  try {
+    const A = await newPage(b, P), J = await newPage(b, P);
+    await J.addInitScript(() => { try { if (!localStorage.getItem('rs_mp_name')) { localStorage.setItem('rs_mp_name', 'AIDAN'); localStorage.setItem('rs_mp_char', 'aidano'); } } catch (e) {} });      // (Aidan O, saved the old way)
+    await goTitle(A, relay, 'lewis'); await pickName(A, 'pick_host'); await goTitle(J, relay, 'aidan'); await pickName(J, 'pick_join');
+    await ev(J, () => RSFriends.add('pick_host')); await sleep(1200); await hbN(A); await ev(A, () => document.getElementById('fr-bell').click()); await sleep(400);
+    await ev(A, () => document.querySelector('#fr-notes [data-acc]').click()); await sleep(1200); await ev(A, () => RSFriends.close && RSFriends.close());
+    const code = await host(A); await hbN(A); await hbN(J);
+    await ev(J, () => RSFriends.open('friends')); await J.waitForSelector('#fr-modal [data-join]:not([disabled])', { timeout: 15000 });
+    await ev(J, () => document.querySelector('#fr-modal [data-join]').click());
+    C.ok(await pickIn(J, code, 'aidan'), 'a friend\'s JOIN went into the room without WHO ARE YOU?');
+    C.ok(await ev(J, () => ronnieMP.char().id) === 'aidan', 'Aidan O isn\'t "aidan": ' + await ev(J, () => ronnieMP.char().id));
+    // A starts THE WHOLE SQUAD at the pub; J readies
+    await ev(J, () => document.querySelector('#room-ready').click()); await sleep(800);
+    await ev(A, () => document.querySelector('#room-go').click()); await sleep(400); await ev(A, () => document.querySelector('.scene[data-id="pub"]').click()); await sleep(300);
+    await ev(A, () => document.querySelector('.screen[data-s="place"] .bigbtn').click()); await sleep(500);
+    await ev(A, () => { const f = () => document.querySelector('.flip[data-id="everyone"]'); f().click(); f().click(); }); await sleep(300);
+    await ev(A, () => document.querySelector('.screen[data-s="mode"] .bigbtn').click()); await sleep(500); await ev(A, () => document.getElementById('go').click());
+    for (const p of [A, J]) { await p.waitForFunction(() => window.RS && document.body.classList.contains('ready'), null, { timeout: 180000 }); await ev(p, () => document.getElementById('play-flat').click()); }
+    // everyone's bodies on both screens: real squad models (loaded), never the stand-in
+    const look = (p) => ev(p, () => { let stand = 0; RS.scene.traverse(o => { if (o.userData && o.userData.remoteRonnie && !o.isSprite) stand++; /* (a name tag carries the flag too) */ });
+      const sb = RS.selfBody && RS.selfBody();
+      return { stand, self: sb ? { c: sb.p && sb.p.char, ok: !!(sb.c && sb.c.ready) } : null,
+        others: [...RS.net.players.values()].map(q => ({ c: q.char, kind: q.avatar && q.avatar.constructor.name, ok: !!(q.avatar && q.avatar.c && q.avatar.c.ready) })) }; });
+    let la, lj; for (let i = 0; i < 40; i++) { await sleep(1500); la = await look(A); lj = await look(J);
+      if ([...la.others, ...lj.others].every(o => o.ok) && la.others.length && lj.others.length) break; }
+    C.ok(!la.stand && !lj.stand, 'the stand-in body was drawn: ' + JSON.stringify({ la, lj }));
+    C.ok(la.others.length === 1 && la.others[0].c === 'aidan' && la.others[0].kind === 'SquadPuppet' && la.others[0].ok, 'the host doesn\'t see Aidan O\'s model: ' + JSON.stringify(la));
+    C.ok(lj.others.length === 1 && lj.others[0].c === 'lewis' && lj.others[0].kind === 'SquadPuppet' && lj.others[0].ok, 'the joiner doesn\'t see Lewis\'s model: ' + JSON.stringify(lj));
+    C.ok(lj.self && lj.self.c === 'aidan', 'the joiner\'s own body isn\'t Aidan O: ' + JSON.stringify(lj.self));
+    await shot(A, 'join_host'); await shot(J, 'join_guest');
+    C.ok(!A.errors.length && !J.errors.length, 'page errors: ' + [...A.errors, ...J.errors].slice(0, 3).join(' | '));
+  } finally { await H.close(); }
+}
+
 export default async function () {
   const C = checker('friends');
   if (ONLY.includes('server')) await serverPart(C);
-  if (ONLY.includes('games') || ONLY.includes('layout')) { const b = await launch();
-    try { if (ONLY.includes('layout')) await layoutPart(C, b); if (ONLY.includes('games')) await gamesPart(C, b); } finally { await b.close(); } }
+  if (ONLY.includes('games') || ONLY.includes('layout') || ONLY.includes('pick')) { const b = await launch();
+    try { if (ONLY.includes('pick')) await pickPart(C, b); if (ONLY.includes('layout')) await layoutPart(C, b); if (ONLY.includes('games')) await gamesPart(C, b); } finally { await b.close(); } }
   return C.fails;
 }

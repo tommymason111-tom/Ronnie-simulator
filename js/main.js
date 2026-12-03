@@ -1989,7 +1989,10 @@ document.getElementById('tv-close').addEventListener('click', () => { initAudio(
 mp.start();
 if (window.ronnieMP && window.ronnieMP.role && !net.host) director.remote = true;      // (the room's word on who hosts, not how you came in: a guest who was handed hosting in the lobby runs the game)
 // someone playing as a squad member: their own body, moved by where their head and hands are
-net.makeAvatar = (p) => { if (!p.char || (p.char !== 'tommy' && !SQUAD_MP[p.char])) return null; return new SquadPuppet(p); };   // (Ronnie too: his full-body model)
+// (never the old stand-in body: no character yet, no body yet. An id this game doesn't know, Ronnie: Aidan O went out as
+// 'aidano' from 2.31.105 to 2.31.123, and everyone else saw a white capsule with Ronnie's head on it)
+const CHAR_ALIAS = { aidano: 'aidan' };
+net.makeAvatar = (p) => { if (!p.char) return null; p.char = CHAR_ALIAS[p.char] || p.char; if (p.char !== 'tommy' && !SQUAD_MP[p.char]) p.char = 'ronnie'; return new SquadPuppet(p); };   // (Ronnie too: his full-body model)
 // which way a pose faces (its yaw), and a phone player's hand as it sits relative to them: [right-ish, up, forward-ish]
 const _Y = new THREE.Vector3(0, 1, 0);
 function yawOfQ(q) { const f = new THREE.Vector3(0, 0, -1).applyQuaternion(new THREE.Quaternion(q[0], q[1], q[2], q[3])); return Math.atan2(f.x, f.z); }

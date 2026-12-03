@@ -194,8 +194,8 @@ export class Net {
     for (const p of this.players.values()) {
       if (!p.pose) continue;
       if (p.pose.c && !p.char) p.char = p.pose.c;
-      if (!p.avatar) p.avatar = (this.makeAvatar && this.makeAvatar(p)) || new RemoteRonnie(scene, p.name);
-      p.avatar.update(dt, p.pose);
+      if (!p.avatar && this.makeAvatar) p.avatar = this.makeAvatar(p);      // (nobody's ever drawn as the old stand-in body: no character yet, nothing drawn yet)
+      if (p.avatar) p.avatar.update(dt, p.pose);
     }
   }
 }
