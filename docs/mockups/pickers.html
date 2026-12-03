@@ -1,0 +1,485 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Ronnie Simulator: map &amp; game picker, 4 ideas</title>
+<!-- A mockup only (not loaded by the game). Four ways to flick through the places and games so it's obvious there
+     are more of them. The place and game lists, names and blurbs are copied from js/menu.js (PLACES, MODES,
+     PLACE_MODES, VARIANTS) as of 2.31.93. The card art is a placeholder: the real art is being redrawn. -->
+<style>
+  :root { --navy1:#22358a; --navy2:#060a22; --brass:#f5c242; --brass2:#d9901a; --cream:#fff3d6; --ink:#0b1236; --line:rgba(255,255,255,.22); }
+  * { box-sizing: border-box; }
+  html, body { margin: 0; background: #03050f; color: var(--cream); font-family: system-ui, -apple-system, "Segoe UI", Roboto, Arial, sans-serif; }
+  body { padding: 18px 8px 40px; }
+  .page-h { text-align: center; max-width: 900px; margin: 0 auto 18px; }
+  .page-h h1 { font-size: 24px; font-weight: 900; margin: 0 0 6px; letter-spacing: .02em; }
+  .page-h p { margin: 0; font-size: 14px; opacity: .8; line-height: 1.4; }
+  .wall { display: flex; flex-wrap: wrap; justify-content: center; gap: 26px; }
+  .concept { width: min(390px, calc(100vw - 16px)); }
+  .concept h2 { margin: 0 0 4px; font-size: 17px; font-weight: 900; display: flex; gap: 8px; align-items: center; }
+  .concept h2 b { display: inline-grid; place-items: center; width: 28px; height: 28px; border-radius: 50%; background: var(--brass); color: var(--ink); font-size: 16px; }
+  .concept .pitch { margin: 0 0 10px; font-size: 13px; opacity: .8; line-height: 1.35; min-height: 54px; }
+
+  /* the phone */
+  .phone { position: relative; width: 100%; height: 844px; border-radius: 34px; overflow: hidden; outline: none;
+    background: radial-gradient(120% 70% at 50% 0%, var(--navy1), var(--navy2) 75%); box-shadow: 0 0 0 3px #1a1f38, 0 18px 50px rgba(0,0,0,.6);
+    user-select: none; -webkit-user-select: none; display: flex; flex-direction: column; }
+  .phone:focus-visible { box-shadow: 0 0 0 3px var(--brass), 0 18px 50px rgba(0,0,0,.6); }
+  .phone::before { content: ''; position: absolute; inset: 0; pointer-events: none; opacity: .35;
+    background: repeating-conic-gradient(from 0deg at 50% -10%, rgba(255,255,255,.06) 0 6deg, transparent 6deg 14deg); }
+  .top { position: relative; height: 58px; flex: none; display: flex; align-items: center; justify-content: center; padding: 0 14px; }
+  .back { position: absolute; left: 12px; top: 13px; height: 32px; padding: 0 12px; border-radius: 16px; border: 2px solid var(--cream); background: rgba(0,0,0,.25);
+    color: var(--cream); font-weight: 800; font-size: 12px; display: grid; place-items: center; }
+  .top { padding: 0 12px 0 92px; } .top h3 { margin: 0; font-size: 17px; font-weight: 900; letter-spacing: .02em; flex: 1; text-align: center; white-space: nowrap; }
+  .go { flex: none; margin: 0 auto 18px; width: 210px; height: 58px; border-radius: 18px; border: 0; font-weight: 900; font-size: 22px; color: var(--ink); cursor: pointer;
+    background: linear-gradient(#ffd766, var(--brass) 55%, var(--brass2)); box-shadow: 0 6px 0 #8a5a10, 0 10px 18px rgba(0,0,0,.4); }
+  .go:active { transform: translateY(3px); box-shadow: 0 3px 0 #8a5a10; }
+  button { font-family: inherit; }
+  .arrow { width: 34px; height: 34px; border-radius: 50%; border: 2px solid var(--line); background: rgba(255,255,255,.08); color: var(--cream); font-size: 18px; font-weight: 900;
+    cursor: pointer; display: grid; place-items: center; padding: 0; line-height: 1; }
+  .arrow:disabled { opacity: .25; cursor: default; }
+  .count { font-variant-numeric: tabular-nums; font-weight: 900; font-size: 13px; color: var(--brass); min-width: 40px; text-align: center; }
+  .label { font-size: 12px; font-weight: 900; letter-spacing: .12em; opacity: .85; }
+  .chips { display: flex; flex-wrap: wrap; gap: 6px; }
+  .chip { font-size: 11px; font-weight: 800; padding: 3px 8px; border-radius: 10px; background: rgba(255,255,255,.12); white-space: nowrap; }
+  .chip.b { background: var(--brass); color: var(--ink); }
+  .stars { color: var(--brass); letter-spacing: 1px; }
+  .clamp2 { display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
+  .clamp3 { display: -webkit-box; -webkit-line-clamp: 3; -webkit-box-orient: vertical; overflow: hidden; }
+
+  /* placeholder card art: a gradient, the big icon bobbing, a few props floating, a shine sweeping over */
+  .art { position: relative; overflow: hidden; border-radius: 14px; width: 100%; height: 100%; }
+  .art .big { position: absolute; left: 50%; top: 46%; font-size: 64px; transform: translate(-50%,-50%); animation: bob 2.6s ease-in-out infinite; filter: drop-shadow(0 6px 6px rgba(0,0,0,.35)); }
+  .art .prop { position: absolute; font-size: 22px; animation: float 4s ease-in-out infinite; opacity: .9; }
+  .art .shine { position: absolute; inset: -40%; background: linear-gradient(105deg, transparent 42%, rgba(255,255,255,.22) 50%, transparent 58%); animation: shine 5s linear infinite; }
+  .art.sm .big { font-size: 40px; } .art.sm .prop { font-size: 15px; }
+  .art.xs .big { font-size: 30px; } .art.xs .prop { display: none; }
+  @keyframes bob { 50% { transform: translate(-50%,-58%) rotate(-4deg); } }
+  @keyframes float { 50% { transform: translateY(-8px) rotate(8deg); } }
+  @keyframes shine { from { transform: translateX(-60%); } to { transform: translateX(60%); } }
+  @media (prefers-reduced-motion: reduce) { .art .big, .art .prop, .art .shine { animation: none; } }
+
+  /* ---------- A: peek carousel ---------- */
+  .A .body { flex: 1; display: flex; flex-direction: column; padding: 0 0 8px; min-height: 0; }
+  .A .row { display: flex; align-items: center; justify-content: space-between; padding: 0 16px; height: 40px; }
+  .A .row .nav { display: flex; align-items: center; gap: 6px; }
+  .A .row .hint { font-size: 11px; opacity: .6; font-weight: 700; }
+  .A .lane { position: relative; overflow: hidden; touch-action: pan-y; cursor: grab; flex: none; }
+  .A .lane.map { height: 190px; } .A .lane.game { height: 168px; }
+  .A .card { position: absolute; left: 50%; top: 6px; border-radius: 18px; padding: 5px; background: rgba(10,18,60,.75); border: 2px solid var(--line); transition: transform .35s cubic-bezier(.2,.8,.2,1), opacity .35s, border-color .2s; }
+  .A .lane.map .card { width: 270px; height: 176px; } .A .lane.game .card { width: 232px; height: 156px; }
+  .A .lane.drag .card { transition: none; }
+  .A .card.on { border-color: var(--brass); box-shadow: 0 0 0 3px rgba(245,194,66,.25), 0 10px 24px rgba(0,0,0,.4); }
+  .A .card .tag { position: absolute; right: 12px; top: 12px; z-index: 2; }
+  .A .dots { display: flex; justify-content: center; gap: 6px; height: 14px; align-items: center; }
+  .A .dots i { width: 7px; height: 7px; border-radius: 4px; background: rgba(255,255,255,.3); transition: width .25s, background .25s; cursor: pointer; }
+  .A .dots i.on { width: 22px; background: var(--brass); }
+  .A .info { padding: 6px 18px 0; text-align: center; }
+  .A .info h4 { margin: 0; font-size: 18px; font-weight: 900; }
+  .A .info p { margin: 3px 0 0; font-size: 13px; opacity: .8; line-height: 1.35; }
+  .A .info.place { height: 70px; } .A .info.game { height: 108px; }
+  .A .info .chips { justify-content: center; margin-top: 6px; }
+  .A .sep { height: 1px; margin: 4px 24px 0; background: var(--line); }
+
+  /* ---------- B: coverflow, one step at a time ---------- */
+  .B .steps { display: flex; margin: 0 16px; border-radius: 14px; background: rgba(0,0,0,.3); padding: 4px; flex: none; }
+  .B .steps button { flex: 1; height: 36px; border: 0; border-radius: 10px; background: none; color: var(--cream); font-weight: 900; font-size: 13px; cursor: pointer; opacity: .6; }
+  .B .steps button.on { background: var(--brass); color: var(--ink); opacity: 1; }
+  .B .stage { position: relative; height: 330px; perspective: 900px; overflow: hidden; touch-action: pan-y; cursor: grab; flex: none; margin-top: 10px; }
+  .B .cf { position: absolute; left: 50%; top: 12px; width: 210px; height: 300px; margin-left: -105px; border-radius: 20px; padding: 6px; background: #0d1648; border: 2px solid var(--line);
+    transition: transform .45s cubic-bezier(.2,.8,.2,1), opacity .45s; transform-style: preserve-3d; display: flex; flex-direction: column; }
+  .B .stage.drag .cf { transition: none; }
+  .B .cf.on { border-color: var(--brass); }
+  .B .cf .art { height: 200px; flex: none; }
+  .B .cf .nm { padding: 8px 6px 0; text-align: center; font-weight: 900; font-size: 15px; line-height: 1.15; }
+  .B .cf .ln { text-align: center; font-size: 11px; opacity: .75; padding: 3px 6px 0; }
+  .B .where { display: flex; align-items: center; justify-content: center; gap: 12px; height: 40px; flex: none; }
+  .B .where .count { font-size: 14px; min-width: 96px; }
+  .B .strip { display: flex; justify-content: center; gap: 7px; padding: 4px 12px; flex: none; flex-wrap: nowrap; }
+  .B .strip .th { width: 36px; height: 36px; border-radius: 10px; border: 2px solid transparent; overflow: hidden; cursor: pointer; padding: 0; opacity: .55; transition: opacity .2s, transform .2s; }
+  .B .strip .th.on { border-color: var(--brass); opacity: 1; transform: translateY(-3px); }
+  .B .panel { margin: 10px 16px 0; padding: 10px 14px; border-radius: 16px; background: rgba(10,18,60,.7); border: 1px solid var(--line); height: 112px; flex: none; }
+  .B .panel h4 { margin: 0 0 4px; font-size: 15px; font-weight: 900; color: var(--brass); }
+  .B .panel p { margin: 0 0 6px; font-size: 12.5px; line-height: 1.35; opacity: .85; }
+  .B .spacer { flex: 1; }
+
+  /* ---------- C: shelves + ticket ---------- */
+  .C .body { flex: 1; display: flex; flex-direction: column; min-height: 0; }
+  .C .shelf { flex: none; padding-top: 4px; }
+  .C .shead { display: flex; align-items: center; justify-content: space-between; padding: 0 14px 0 16px; height: 38px; }
+  .C .shead .t { display: flex; align-items: baseline; gap: 8px; min-width: 0; }
+  .C .shead .t .label { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; max-width: 220px; }
+  .C .shelf.act .shead .label { color: var(--brass); opacity: 1; }
+  .C .shead .n { font-size: 11px; font-weight: 900; background: rgba(255,255,255,.14); border-radius: 9px; padding: 2px 7px; }
+  .C .shead .nav { display: flex; gap: 6px; }
+  .C .scroller { position: relative; }
+  .C .lane { display: flex; gap: 10px; overflow-x: auto; scroll-snap-type: x mandatory; padding: 4px 16px 6px; scrollbar-width: none; cursor: grab; scroll-padding: 0 16px; }
+  .C .lane::-webkit-scrollbar { display: none; }
+  .C .lane.dragging { scroll-snap-type: none; cursor: grabbing; }
+  .C .scroller::after { content: ''; position: absolute; right: 0; top: 0; bottom: 0; width: 26px; pointer-events: none; background: linear-gradient(90deg, transparent, rgba(6,10,34,.85)); }
+  .C .tile { flex: none; scroll-snap-align: start; border-radius: 14px; padding: 4px; border: 2px solid var(--line); background: rgba(10,18,60,.75); cursor: pointer; color: var(--cream); text-align: left; }
+  .C .tile.on { border-color: var(--brass); box-shadow: 0 0 0 3px rgba(245,194,66,.25); }
+  .C .map .tile { width: 142px; } .C .map .tile .art { height: 76px; }
+  .C .game .tile { width: 118px; } .C .game .tile .art { height: 86px; }
+  .C .tile .nm { font-size: 11.5px; font-weight: 900; padding: 5px 3px 1px; line-height: 1.15; height: 31px; }
+  .C .tile .room { position: absolute; }
+  .C .bar { height: 4px; margin: 2px 16px 0; border-radius: 2px; background: rgba(255,255,255,.12); position: relative; overflow: hidden; }
+  .C .bar i { position: absolute; top: 0; bottom: 0; border-radius: 2px; background: var(--brass); }
+  .C .ticket { margin: 14px 16px 0; background: var(--cream); color: var(--ink); border-radius: 14px; padding: 12px 14px 12px; position: relative; flex: none;
+    -webkit-mask: radial-gradient(circle 10px at 0 62px, transparent 98%, #000) , radial-gradient(circle 10px at 100% 62px, transparent 98%, #000); -webkit-mask-composite: source-in; mask-composite: intersect;
+    mask: radial-gradient(circle 10px at 0 62px, transparent 98%, #000), radial-gradient(circle 10px at 100% 62px, transparent 98%, #000); }
+  .C .ticket .admit { font-size: 10px; font-weight: 900; letter-spacing: .2em; opacity: .55; }
+  .C .ticket .pair { display: flex; gap: 10px; align-items: center; height: 40px; }
+  .C .ticket .pair .art { width: 54px; height: 38px; flex: none; border-radius: 8px; }
+  .C .ticket .pair b { font-size: 15px; font-weight: 900; line-height: 1.1; }
+  .C .ticket .perf { border-top: 2px dashed rgba(11,18,54,.3); margin: 8px -4px 8px; }
+  .C .ticket .gm { display: flex; justify-content: space-between; align-items: baseline; gap: 8px; }
+  .C .ticket .gm b { font-size: 16px; font-weight: 900; }
+  .C .ticket p { margin: 4px 0 6px; font-size: 12.5px; line-height: 1.35; height: 51px; }
+  .C .ticket .chip { background: rgba(11,18,54,.1); }
+  .C .ticket .chip.b { background: var(--ink); color: var(--brass); }
+  .C .spacer { flex: 1; }
+
+  /* ---------- D: fruit machine ---------- */
+  .D .cab { margin: 0 12px; border-radius: 22px; padding: 10px 10px 12px; background: linear-gradient(#3a1a08, #1a0b04); border: 3px solid var(--brass2); box-shadow: inset 0 0 0 2px rgba(255,215,100,.3); flex: none; }
+  .D .marq { height: 44px; border-radius: 12px; background: #7a1010; display: grid; place-items: center; position: relative; overflow: hidden; }
+  .D .marq b { font-size: 16px; font-weight: 900; letter-spacing: .08em; color: #ffe08a; text-shadow: 0 0 8px #ff9a30; }
+  .D .bulbs { position: absolute; inset: 3px; border-radius: 10px; background: radial-gradient(circle, #ffd766 2px, transparent 3px) 0 0 / 14px 14px; -webkit-mask: linear-gradient(#000 4px, transparent 4px calc(100% - 4px), #000 calc(100% - 4px)); mask: linear-gradient(#000 4px, transparent 4px calc(100% - 4px), #000 calc(100% - 4px)); animation: blink 1s steps(2) infinite; }
+  @keyframes blink { 50% { background-position: 7px 0; } }
+  .D .reels { display: flex; gap: 10px; margin-top: 10px; }
+  .D .reelwrap { flex: 1; min-width: 0; display: flex; flex-direction: column; align-items: stretch; }
+  .D .rhead { display: flex; justify-content: space-between; align-items: center; height: 24px; padding: 0 4px; }
+  .D .reelwrap.act .rhead .label { color: var(--brass); opacity: 1; }
+  .D .win { position: relative; height: 290px; border-radius: 12px; overflow: hidden; background: #f3ead2; touch-action: none; cursor: grab; border: 3px solid #0a0a0a; }
+  .D .reelwrap.act .win { border-color: var(--brass); }
+  .D .strip { position: absolute; left: 0; right: 0; top: 0; transition: transform .35s cubic-bezier(.2,.9,.25,1.15); }
+  .D .win.drag .strip { transition: none; }
+  .D .sym { height: 106px; padding: 5px 6px; }
+  .D .sym .art { height: 70px; border-radius: 10px; }
+  .D .sym .nm { color: var(--ink); font-size: 11.5px; font-weight: 900; text-align: center; padding-top: 4px; line-height: 1.1; height: 26px; overflow: hidden; }
+  .D .win::before, .D .win::after { content: ''; position: absolute; left: 0; right: 0; height: 92px; z-index: 2; pointer-events: none; }
+  .D .win::before { top: 0; background: linear-gradient(rgba(0,0,0,.55), rgba(0,0,0,.05)); }
+  .D .win::after { bottom: 0; background: linear-gradient(rgba(0,0,0,.05), rgba(0,0,0,.55)); }
+  .D .pay { position: absolute; left: 0; right: 0; top: 92px; height: 106px; border-top: 3px solid #d01818; border-bottom: 3px solid #d01818; z-index: 3; pointer-events: none; }
+  .D .nudge { display: flex; gap: 8px; justify-content: center; margin-top: 8px; }
+  .D .nudge button { flex: 1; height: 36px; border-radius: 10px; border: 0; background: linear-gradient(#ffd766, var(--brass2)); color: var(--ink); font-weight: 900; font-size: 13px; cursor: pointer; box-shadow: 0 3px 0 #6a4008; }
+  .D .nudge button:disabled { opacity: .35; cursor: default; }
+  .D .spin { display: block; margin: 10px auto 0; width: 100%; height: 40px; border-radius: 12px; border: 2px solid #ffd766; background: #b01818; color: #ffe08a; font-weight: 900; font-size: 15px; letter-spacing: .1em; cursor: pointer; }
+  .D .plaque { margin: 10px 16px 0; padding: 9px 14px; border-radius: 14px; background: rgba(10,18,60,.7); border: 1px solid var(--line); height: 118px; flex: none; }
+  .D .plaque h4 { margin: 0; font-size: 15px; font-weight: 900; }
+  .D .plaque h4 span { color: var(--brass); }
+  .D .plaque p { margin: 4px 0 6px; font-size: 12.5px; line-height: 1.35; opacity: .85; }
+  .D .spacer { flex: 1; }
+</style>
+</head>
+<body>
+<div class="page-h">
+  <h1>Map &amp; game picker: 4 ideas</h1>
+  <p>The problem: today one big card fills the width, so nothing says there are 5 places and up to 8 games. Every phone below is live: swipe, drag with the mouse, tap the arrows or the cards, or click a phone and use the arrow keys. Real places, games and blurbs from the game; the card art is a placeholder.</p>
+</div>
+<div class="wall">
+  <section class="concept"><h2><b>A</b>Peek carousel</h2><p class="pitch">Today's screen, but the next cards peek in from both sides, with "2 / 5" counters and arrows, and the place and game on one screen.</p><div class="phone A" tabindex="0" id="A"></div></section>
+  <section class="concept"><h2><b>B</b>Card fan (coverflow)</h2><p class="pitch">A 3D fan of cards you flick through, with a strip of every option underneath, one step at a time: MAP, then GAME.</p><div class="phone B" tabindex="0" id="B"></div></section>
+  <section class="concept"><h2><b>C</b>Shelves + ticket</h2><p class="pitch">Two "Netflix" rows (maps, then the games at that map) with counts and cut-off tiles; your pick prints on a ticket.</p><div class="phone C" tabindex="0" id="C"></div></section>
+  <section class="concept"><h2><b>D</b>Fruit machine</h2><p class="pitch">Two pub fruit-machine reels, MAP and GAME, with the next options visible above and below. Nudge, or SPIN for a random night.</p><div class="phone D" tabindex="0" id="D"></div></section>
+</div>
+<script>
+// ---- the game's data (js/menu.js, 2.31.93) ----
+const PLACES = [
+  { id: 'pub', ico: '🍺', name: 'THE OYSTERFLEET', desc: "Ronnie's local and his work. The whole squad fits in.", bg: 'linear-gradient(160deg,#5a1a24,#2a1208)', props: ['🍺', '🎯', '📺', '🍟', '🎰'] },
+  { id: 'garden', ico: '🏡', name: "LEWIS'S HOUSE", desc: 'A sunny back garden. Ian is on the barbecue. Lewy is fetching plates.', bg: 'linear-gradient(160deg,#4aa8f0,#5a9a36)', props: ['🍔', '🌭', '🍗', '⚽', '🌻'] },
+  { id: 'shop', ico: '🛒', name: 'LIDL', desc: 'Aisles, the middle aisle, the bakery and a wall of MONSTOR.', bg: 'linear-gradient(160deg,#1e4ea8,#ffd400)', props: ['🛒', '🥐', '🥫', '🍩', '🧺'] },
+  { id: 'restaurant', ico: '🕯️', name: 'LA GRANDE PORTION', desc: 'Fancy dinner. Date night with Chloe (and the lads at the other tables).', bg: 'linear-gradient(160deg,#5a0f18,#1a0508)', props: ['🕯️', '🍷', '🦞', '🍰', '🎹'] },
+  { id: 'bedroom', ico: '🛏️', name: "RONNIE'S BEDROOM", desc: 'Where it all begins. Small, cosy, full of cans.', bg: 'linear-gradient(160deg,#3a2a6a,#1f4fbf)', props: ['🛏️', '🥫', '🎮', '🍕', '🥫'] },
+];
+const MODES = [
+  { id: 'everyone', ico: '👥', name: 'THE WHOLE SQUAD', line: 'Eat while the lads attack', desc: 'The main game. Everyone is here, taking turns to attack you while you eat. A countdown shows the next one.', stars: 3, who: 'Everyone' },
+  { id: 'sweep', ico: '🛒', name: 'SUPERMARKET SWEEP', line: '90 seconds, one trolley', desc: '90 seconds and a trolley in Lidl. Grab the most calories you can. Oliver and Aidan W are on security (Aidan W is slow: knee).', stars: 2, who: 'Oliver, Aidan W' },
+  { id: 'bbq', ico: '🍖', name: "IAN'S BARBECUE", line: "Dodge Ian's healthy burgers", desc: "Round Lewis's house. Ian WILL make you eat a healthy burger. Pinch his proper ones, get big, fight back.", stars: 2, who: 'Ian, Lewis + the lads' },
+  { id: 'date', ico: '💜', name: 'DATE NIGHT', tag: 'STORY MODE', line: "Eat when she's not looking", desc: "One night, one table, one girlfriend watching every bite. Ronnie's on a diet at La Grande Portion: get through the night film by film, eating only when Chloe looks away. Three catches and it's salad.", stars: 2, who: 'Chloe + the lads' },
+  { id: 'eatoff', ico: '⏱️', name: 'EAT-OFF', line: '60 seconds. Eat everything', desc: '60 seconds. Eat everything. On your own, or pass-and-play: who eats more?', stars: 1, who: '1 or 2 players' },
+  { id: 'runpub', ico: '🍺', name: 'RUN THE PUB', line: 'Serve the punters, stop the fights', desc: "Work behind the bar at the Oysterfleet with Aidan, Connor and Chloe. Serve the punters the right drinks, break up fights, catch runaway kids. Six-minute shift.", stars: 3, who: 'The staff, the locals' },
+  { id: 'imposter', ico: '🔪', name: 'IMPOSTER', line: 'Do your jobs. Trust nobody', desc: 'Among Us at the Oysterfleet: the faithful do jobs round the pub while the imposter picks them off one by one. Find a body? REPORT it.', stars: 3, who: '3-12 players', mp: true },
+  { id: 'boss', ico: '👹', name: 'BOSS FIGHT', line: 'Bring down a giant mate', desc: 'A GIANT one of the lads drops out of the sky. Eat to power up, throw food to bring them down. Three phases, a new boss every time.', stars: 3, who: 'Solo or together' },
+  { id: 'prophunt', ico: '🎭', name: 'PROP HUNT', line: 'Hide as a keg, a bin, a gnome', desc: 'Hide and seek where the hiders turn into things: a keg, a bin, a gnome. Seekers check anything that looks off, but the wrong thing costs them health.', stars: 3, who: '2-12 players', mp: true },
+  { id: 'snd', ico: '💣', name: 'SEARCH & DESTROY', line: 'Plant or defuse THE BOMB', desc: 'Two teams, one bomb, no respawns. Pick any gun you like every round, find ammo and perks, and plant or defuse THE BOMB. The squad fill empty seats as bots.', stars: 3, who: '1-12 players' },
+  { id: 'roam', ico: '🚶', name: 'FREE ROAM', line: 'Look round. Nobody attacks', desc: 'Have a look round and explore. Everyone is here, but nobody attacks you. No timer.', stars: 0, who: 'Everyone (no attacks)' },
+];
+const PLACE_MODES = { pub: ['everyone', 'runpub', 'imposter', 'boss', 'prophunt', 'snd', 'eatoff', 'roam'], bedroom: ['everyone', 'eatoff', 'roam'], shop: ['sweep', 'prophunt', 'snd', 'roam'], garden: ['bbq', 'boss', 'prophunt', 'snd', 'roam'], restaurant: ['date', 'roam'] };
+const VARIANTS = { runpub: '3 NIGHTS', eatoff: '1 OR 2 PLAYERS', imposter: '1 OR 2 IMPOSTERS', roam: 'SQUAD OR ALONE' };
+// placeholder art for the games (the places have their own colours above)
+const MODE_ART = {
+  everyone: ['#7a2a1a', '#2a0f08', ['🍔', '🍟', '🍕']], sweep: ['#1e4ea8', '#ffd400', ['🛒', '🥐', '🍩']], bbq: ['#e0662a', '#3f7a26', ['🍔', '🌭', '🥗']],
+  date: ['#6a1f6a', '#1a0518', ['🕯️', '🍷', '🥗']], eatoff: ['#c0392b', '#3a0a0a', ['🍗', '🍩', '🍕']], runpub: ['#5a1a24', '#c08020', ['🍻', '🧾', '🍺']],
+  imposter: ['#5a0a0a', '#050505', ['🔔', '🗳️', '🔦']], boss: ['#4a148c', '#e04020', ['💥', '🍕', '⚡']], prophunt: ['#2a6a3a', '#0a2a14', ['🛢️', '🗑️', '🪴']],
+  snd: ['#4a5a2a', '#0a0f08', ['🌶️', '⏳', '🎯']], roam: ['#2a7ab0', '#0a2a4a', ['👀', '🗺️', '🌳']],
+};
+const MODE = Object.fromEntries(MODES.map(m => [m.id, m]));
+const SPOTS = [[12, 16], [76, 14], [14, 70], [80, 68], [46, 80]];
+function art(it, cls = '') {
+  const isMode = !it.bg;
+  const bg = isMode ? `linear-gradient(160deg,${MODE_ART[it.id][0]},${MODE_ART[it.id][1]})` : it.bg;
+  const props = isMode ? MODE_ART[it.id][2] : it.props.slice(0, 5);
+  return `<div class="art ${cls}" style="background:${bg}"><span class="big">${it.ico}</span>${props.map((p, k) => `<span class="prop" style="left:${SPOTS[k][0]}%;top:${SPOTS[k][1]}%;animation-delay:-${k * .8}s">${p}</span>`).join('')}<i class="shine"></i></div>`;
+}
+const stars = (n) => n ? '★'.repeat(n) + '<span style="opacity:.3">' + '★'.repeat(3 - n) + '</span>' : '<span style="opacity:.6">CHILL</span>';
+const chips = (m) => `<div class="chips"><span class="chip">${m.who}</span>${m.mp ? '<span class="chip b">ROOM ONLY</span>' : ''}${m.tag ? `<span class="chip b">${m.tag}</span>` : ''}${VARIANTS[m.id] ? `<span class="chip">${VARIANTS[m.id]}</span>` : ''}<span class="chip stars">${stars(m.stars)}</span></div>`;
+const gamesAt = (p) => PLACE_MODES[p.id].map(id => MODE[id]);
+const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
+const $ = (r, s) => r.querySelector(s), $$ = (r, s) => [...r.querySelectorAll(s)];
+
+// drag / swipe on one axis (pointer events: touch, pen and mouse). live(off) while dragging; done(steps, tapEl) on release
+function dragger(el, axis, size, live, done) {
+  let st = null;
+  el.addEventListener('pointerdown', (e) => {
+    if (e.button > 0 || e.target.closest('button:not([data-i])')) return;
+    st = { p: axis === 'x' ? e.clientX : e.clientY, t: performance.now(), moved: false, d: 0 };
+    el.setPointerCapture(e.pointerId); el.closest('.phone').focus({ preventScroll: true });
+  });
+  el.addEventListener('pointermove', (e) => {
+    if (!st) return; st.d = (axis === 'x' ? e.clientX : e.clientY) - st.p;
+    if (Math.abs(st.d) > 6 && !st.moved) { st.moved = true; el.classList.add('drag'); }
+    if (st.moved) live(st.d);
+  });
+  const end = (e) => {
+    if (!st) return; const s = st; st = null; el.classList.remove('drag');
+    if (!s.moved) { const hit = document.elementFromPoint(e.clientX, e.clientY); return done(0, hit && hit.closest('[data-i]')); }
+    let steps = Math.round(-s.d / size());
+    if (!steps && Math.abs(s.d) > 24 && performance.now() - s.t < 350) steps = -Math.sign(s.d);    // a quick flick moves one
+    done(steps, null);
+  };
+  el.addEventListener('pointerup', end); el.addEventListener('pointercancel', end);
+  let wt = 0;
+  el.addEventListener('wheel', (e) => {
+    const d = axis === 'x' ? (Math.abs(e.deltaX) > Math.abs(e.deltaY) ? e.deltaX : (e.shiftKey ? e.deltaY : 0)) : e.deltaY;
+    if (!d) return; e.preventDefault(); const now = performance.now(); if (now - wt < 260) return; wt = now; done(Math.sign(d), null);
+  }, { passive: false });
+}
+
+// ======================= A: peek carousel =======================
+(function () {
+  const ph = document.getElementById('A');
+  let pi = 0, gi = 0, row = 0;
+  ph.innerHTML = `<div class="top"><span class="back">‹ BACK</span><h3>PICK A NIGHT OUT</h3></div>
+  <div class="body">
+    <div class="row"><span class="label">WHERE <span class="hint">· swipe ↔</span></span><span class="nav"><button class="arrow" data-a="0,-1" aria-label="previous place">‹</button><span class="count" id="Apc"></span><button class="arrow" data-a="0,1" aria-label="next place">›</button></span></div>
+    <div class="lane map"></div><div class="dots" id="Apd"></div>
+    <div class="info place"><h4></h4><p class="clamp2"></p></div>
+    <div class="sep"></div>
+    <div class="row"><span class="label">WHAT <span class="hint">· swipe ↔</span></span><span class="nav"><button class="arrow" data-a="1,-1" aria-label="previous game">‹</button><span class="count" id="Agc"></span><button class="arrow" data-a="1,1" aria-label="next game">›</button></span></div>
+    <div class="lane game"></div><div class="dots" id="Agd"></div>
+    <div class="info game"><h4></h4><p class="clamp2"></p><div class="pc"></div></div>
+  </div><button class="go">PLAY ➜</button>`;
+  const lanes = [$(ph, '.lane.map'), $(ph, '.lane.game')], W = [270 + 16, 232 + 14];
+  const lists = () => [PLACES, gamesAt(PLACES[pi])];
+  function build(r) {
+    const L = lists()[r];
+    lanes[r].innerHTML = L.map((it, k) => `<div class="card" data-i="${k}">${r && it.mp ? '<span class="chip b tag">ROOM</span>' : ''}${art(it, r ? 'sm' : '')}</div>`).join('');
+    $(ph, r ? '#Agd' : '#Apd').innerHTML = L.map((_, k) => `<i data-d="${k}"></i>`).join('');
+  }
+  function lay(r, off = 0) {
+    const L = lists()[r], i = r ? gi : pi, n = L.length;
+    if ((i === 0 && off > 0) || (i === n - 1 && off < 0)) off *= .35;     // rubber band at the ends
+    $$(lanes[r], '.card').forEach((c, k) => {
+      const x = (k - i) * W[r] + off, f = Math.min(Math.abs(x) / W[r], 1.5);
+      c.style.transform = `translateX(calc(-50% + ${x}px)) scale(${1 - Math.min(f, 1) * .12})`;
+      c.style.opacity = f > 1.45 ? 0 : 1 - Math.min(f, 1) * .4; c.classList.toggle('on', k === i);
+    });
+    $$(ph, (r ? '#Agd' : '#Apd') + ' i').forEach((d, k) => d.classList.toggle('on', k === i));
+    $(ph, r ? '#Agc' : '#Apc').textContent = `${i + 1} / ${n}`;
+    $$(ph, `[data-a^="${r},"]`).forEach(b => { b.disabled = b.dataset.a.endsWith('-1') ? i === 0 : i === n - 1; });
+    const it = L[i], box = $(ph, r ? '.info.game' : '.info.place');
+    if (r) { $(box, 'h4').textContent = it.name; box.querySelector('p').textContent = it.line + '. ' + it.desc; $(box, '.pc').innerHTML = chips(it); }
+    else { $(box, 'h4').textContent = it.name; box.querySelector('p').textContent = it.desc; }
+  }
+  function go(r, i) {
+    const n = lists()[r].length; i = clamp(i, 0, n - 1); row = r;
+    if (r === 0 && i !== pi) { const keep = gamesAt(PLACES[pi])[gi].id; pi = i; const g = gamesAt(PLACES[pi]).findIndex(m => m.id === keep); gi = Math.max(0, g); build(1); lay(1); }
+    else if (r === 1) gi = i;
+    lay(r);
+  }
+  [0, 1].forEach(r => dragger(lanes[r], 'x', () => W[r], (d) => lay(r, d), (s, hit) => go(r, hit ? +hit.dataset.i : (r ? gi : pi) + s)));
+  ph.addEventListener('click', (e) => {
+    const a = e.target.closest('[data-a]'); if (a) { const [r, d] = a.dataset.a.split(',').map(Number); go(r, (r ? gi : pi) + d); }
+    const d = e.target.closest('[data-d]'); if (d) go(d.parentElement.id === 'Agd' ? 1 : 0, +d.dataset.d);
+  });
+  ph.addEventListener('keydown', (e) => {
+    if (e.key === 'ArrowLeft' || e.key === 'ArrowRight') { go(row, (row ? gi : pi) + (e.key === 'ArrowLeft' ? -1 : 1)); e.preventDefault(); }
+    if (e.key === 'ArrowUp' || e.key === 'ArrowDown') { row = e.key === 'ArrowUp' ? 0 : 1; e.preventDefault(); }
+  });
+  build(0); build(1); lay(0); lay(1);
+  // a one-time nudge: the cards slide a little to show they move
+  setTimeout(() => { lay(0, -60); lay(1, -50); setTimeout(() => { lay(0); lay(1); }, 450); }, 900);
+})();
+
+// ======================= B: coverflow, a step at a time =======================
+(function () {
+  const ph = document.getElementById('B');
+  let step = 0, pi = 0, gi = 0;
+  ph.innerHTML = `<div class="top"><span class="back">‹ BACK</span><h3 id="Bt">WHERE ARE WE EATING?</h3></div>
+  <div class="steps"><button data-s="0" class="on">1 · MAP</button><button data-s="1">2 · GAME</button></div>
+  <div class="stage"></div>
+  <div class="where"><button class="arrow" data-a="-1" aria-label="previous">‹</button><span class="count" id="Bc"></span><button class="arrow" data-a="1" aria-label="next">›</button></div>
+  <div class="strip"></div>
+  <div class="panel"><h4></h4><p class="clamp3"></p><div class="pc"></div></div>
+  <div class="spacer"></div><button class="go" id="Bgo">NEXT ➜</button>`;
+  const stage = $(ph, '.stage'), SZ = 120;
+  const list = () => step ? gamesAt(PLACES[pi]) : PLACES, idx = () => step ? gi : pi;
+  function build() {
+    const L = list();
+    stage.innerHTML = L.map((it, k) => `<div class="cf" data-i="${k}">${step && it.mp ? '<span class="chip b" style="position:absolute;right:12px;top:12px;z-index:2">ROOM</span>' : ''}${art(it)}<div class="nm">${it.name}</div><div class="ln">${step ? it.line : PLACES[k].props.slice(0, 3).join(' ')}</div></div>`).join('');
+    $(ph, '.strip').innerHTML = L.map((it, k) => `<button class="th" data-t="${k}" aria-label="${it.name}">${art(it, 'xs')}</button>`).join('');
+    $$(ph, '.steps button').forEach(b => b.classList.toggle('on', +b.dataset.s === step));
+    $(ph, '#Bt').textContent = step ? 'WHAT ARE WE PLAYING?' : 'WHERE ARE WE EATING?';
+    $(ph, '#Bgo').textContent = step ? 'PLAY ➜' : 'NEXT ➜';
+  }
+  function lay(off = 0) {
+    const L = list(), i = idx(), n = L.length;
+    if ((i === 0 && off > 0) || (i === n - 1 && off < 0)) off *= .35;
+    $$(stage, '.cf').forEach((c, k) => {
+      const d = k - i + off / SZ, a = Math.abs(d), s = clamp(d, -1, 1);
+      c.style.transform = `translateX(${d * 92 + s * 40}px) translateZ(${-a * 120}px) rotateY(${-s * 48}deg)`;
+      c.style.zIndex = 100 - Math.round(a * 10); c.style.opacity = a > 3.2 ? 0 : 1 - Math.min(a, 3) * .18; c.classList.toggle('on', k === i);
+    });
+    $$(ph, '.th').forEach((t, k) => t.classList.toggle('on', k === i));
+    $(ph, '#Bc').textContent = `${step ? 'GAME' : 'MAP'} ${i + 1} OF ${n}`;
+    $$(ph, '[data-a]').forEach(b => { b.disabled = +b.dataset.a < 0 ? i === 0 : i === n - 1; });
+    const it = L[i], p = $(ph, '.panel');
+    $(p, 'h4').textContent = step ? `${it.name} · at ${PLACES[pi].name}` : it.name;
+    $(p, 'p').textContent = it.desc;
+    $(p, '.pc').innerHTML = step ? chips(it) : `<div class="chips"><span class="chip b">${PLACE_MODES[it.id].length} GAMES HERE</span></div>`;
+  }
+  function go(i) {
+    i = clamp(i, 0, list().length - 1);
+    if (step) gi = i; else if (i !== pi) { pi = i; gi = 0; }
+    lay();
+  }
+  function setStep(s) { step = s; build(); lay(); }
+  dragger(stage, 'x', () => SZ, lay, (s, hit) => go(hit ? +hit.dataset.i : idx() + s));
+  ph.addEventListener('click', (e) => {
+    const a = e.target.closest('[data-a]'); if (a) go(idx() + +a.dataset.a);
+    const t = e.target.closest('[data-t]'); if (t) go(+t.dataset.t);
+    const s = e.target.closest('[data-s]'); if (s) setStep(+s.dataset.s);
+    if (e.target.id === 'Bgo') setStep(step ? 0 : 1);      // (PLAY just goes back round in the mockup)
+  });
+  ph.addEventListener('keydown', (e) => {
+    if (e.key === 'ArrowLeft' || e.key === 'ArrowRight') { go(idx() + (e.key === 'ArrowLeft' ? -1 : 1)); e.preventDefault(); }
+    if (e.key === 'Enter' || e.key === 'ArrowDown') { if (!step) setStep(1); e.preventDefault(); }
+    if (e.key === 'Escape' || e.key === 'ArrowUp' || e.key === 'Backspace') { if (step) setStep(0); e.preventDefault(); }
+  });
+  build(); lay();
+})();
+
+// ======================= C: shelves + ticket =======================
+(function () {
+  const ph = document.getElementById('C');
+  let pi = 0, gi = 0, row = 0;
+  ph.innerHTML = `<div class="top"><span class="back">‹ BACK</span><h3>TONIGHT'S PLAN</h3></div>
+  <div class="body">
+    <div class="shelf map act"><div class="shead"><span class="t"><span class="label">MAPS</span><span class="n">${PLACES.length}</span></span><span class="nav"><button class="arrow" data-a="0,-1" aria-label="scroll maps left">‹</button><button class="arrow" data-a="0,1" aria-label="scroll maps right">›</button></span></div>
+      <div class="scroller"><div class="lane"></div></div><div class="bar"><i></i></div></div>
+    <div class="shelf game"><div class="shead"><span class="t"><span class="label" id="Cgl"></span><span class="n" id="Cgn"></span></span><span class="nav"><button class="arrow" data-a="1,-1" aria-label="scroll games left">‹</button><button class="arrow" data-a="1,1" aria-label="scroll games right">›</button></span></div>
+      <div class="scroller"><div class="lane"></div></div><div class="bar"><i></i></div></div>
+    <div class="ticket"><div class="admit">ADMIT ONE RONNIE</div><div class="pair" id="Cpm"></div><div class="perf"></div>
+      <div class="gm"><b id="Cgt"></b></div><p class="clamp3" id="Cgd"></p><div id="Cgc"></div></div>
+    <div class="spacer"></div>
+  </div><button class="go">PLAY ➜</button>`;
+  const shelves = $$(ph, '.shelf'), lanes = shelves.map(s => $(s, '.lane'));
+  function build(r) {
+    const L = r ? gamesAt(PLACES[pi]) : PLACES;
+    lanes[r].innerHTML = L.map((it, k) => `<button class="tile" data-i="${k}" style="position:relative">${r && it.mp ? '<span class="chip b" style="position:absolute;right:8px;top:8px;z-index:2">ROOM</span>' : ''}${art(it, 'sm')}<div class="nm">${it.name}</div></button>`).join('');
+    if (r) { $(ph, '#Cgl').textContent = 'GAMES AT ' + PLACES[pi].name; $(ph, '#Cgn').textContent = L.length; lanes[1].scrollLeft = 0; }
+    bar(r);
+  }
+  function bar(r) {
+    const l = lanes[r], b = $(shelves[r], '.bar i'), w = l.clientWidth / l.scrollWidth;
+    b.style.width = (Math.min(w, 1) * 100) + '%'; b.style.left = (l.scrollWidth > l.clientWidth ? l.scrollLeft / (l.scrollWidth - l.clientWidth) * (1 - w) * 100 : 0) + '%';
+  }
+  function show() {
+    $$(lanes[0], '.tile').forEach((t, k) => t.classList.toggle('on', k === pi));
+    $$(lanes[1], '.tile').forEach((t, k) => t.classList.toggle('on', k === gi));
+    shelves.forEach((s, r) => s.classList.toggle('act', r === row));
+    const p = PLACES[pi], m = gamesAt(p)[gi];
+    $(ph, '#Cpm').innerHTML = `${art(p, 'xs')}<b>${p.name}</b>`;
+    $(ph, '#Cgt').textContent = m.name;
+    $(ph, '#Cgd').textContent = m.desc; $(ph, '#Cgc').innerHTML = chips(m);
+  }
+  function into(r, k) {      // scroll a tile into view inside its own shelf only (not the page)
+    const l = lanes[r], t = l.children[k]; if (!t) return;
+    const x = t.offsetLeft - 16; if (x < l.scrollLeft || x + t.offsetWidth + 32 > l.scrollLeft + l.clientWidth) l.scrollTo({ left: x - (l.clientWidth - t.offsetWidth) / 2 + 16, behavior: 'smooth' });
+  }
+  function pick(r, k) {
+    row = r;
+    if (r === 0) { k = clamp(k, 0, PLACES.length - 1); if (k !== pi) { const keep = gamesAt(PLACES[pi])[gi].id; pi = k; gi = Math.max(0, gamesAt(PLACES[pi]).findIndex(m => m.id === keep)); build(1); into(1, gi); } }
+    else gi = clamp(k, 0, gamesAt(PLACES[pi]).length - 1);
+    show(); into(r, r ? gi : pi);
+  }
+  lanes.forEach((l, r) => {
+    l.addEventListener('scroll', () => bar(r), { passive: true });
+    let st = null, dragged = false;      // mouse drag (touch scrolls natively)
+    l.addEventListener('pointerdown', (e) => { ph.focus({ preventScroll: true }); row = r; shelves.forEach((s, q) => s.classList.toggle('act', q === r)); if (e.pointerType !== 'mouse') return; st = { x: e.clientX, s: l.scrollLeft }; dragged = false; });
+    window.addEventListener('pointermove', (e) => { if (!st) return; const d = e.clientX - st.x; if (Math.abs(d) > 5) { dragged = true; l.classList.add('dragging'); } if (dragged) l.scrollLeft = st.s - d; });
+    window.addEventListener('pointerup', () => { if (!st) return; st = null; if (dragged) { l.classList.remove('dragging'); const k = Math.round(l.scrollLeft / (l.children[0].offsetWidth + 10)); l.scrollTo({ left: k * (l.children[0].offsetWidth + 10), behavior: 'smooth' }); } });
+    l.addEventListener('click', (e) => { if (dragged) { dragged = false; return; } const t = e.target.closest('[data-i]'); if (t) pick(r, +t.dataset.i); });
+  });
+  ph.addEventListener('click', (e) => { const a = e.target.closest('[data-a]'); if (!a) return; const [r, d] = a.dataset.a.split(',').map(Number); const l = lanes[r]; l.scrollBy({ left: d * l.clientWidth * .8, behavior: 'smooth' }); });
+  ph.addEventListener('keydown', (e) => {
+    if (e.key === 'ArrowLeft' || e.key === 'ArrowRight') { pick(row, (row ? gi : pi) + (e.key === 'ArrowLeft' ? -1 : 1)); e.preventDefault(); }
+    if (e.key === 'ArrowUp' || e.key === 'ArrowDown') { row = e.key === 'ArrowUp' ? 0 : 1; show(); e.preventDefault(); }
+  });
+  build(0); build(1); show();
+})();
+
+// ======================= D: fruit machine =======================
+(function () {
+  const ph = document.getElementById('D');
+  let pi = 0, gi = 0, act = 0;
+  ph.innerHTML = `<div class="top"><span class="back">‹ BACK</span><h3>PICK A NIGHT OUT</h3></div>
+  <div class="cab"><div class="marq"><i class="bulbs"></i><b>RONNIE'S FRUIT MACHINE</b></div>
+    <div class="reels">${['MAP', 'GAME'].map((t, r) => `<div class="reelwrap${r ? '' : ' act'}"><div class="rhead"><span class="label">${t}</span><span class="count" id="Dc${r}"></span></div>
+      <div class="win" data-r="${r}"><div class="strip"></div><div class="pay"></div></div>
+      <div class="nudge"><button data-n="${r},-1" aria-label="${t} up">▲</button><button data-n="${r},1" aria-label="${t} down">▼</button></div></div>`).join('')}</div>
+    <button class="spin">🎰 SPIN FOR A RANDOM NIGHT</button></div>
+  <div class="plaque"><h4></h4><p class="clamp3"></p><div class="pc"></div></div>
+  <div class="spacer"></div><button class="go">PLAY ➜</button>`;
+  const wins = $$(ph, '.win'), H = 106, TOP = 92;
+  const list = (r) => r ? gamesAt(PLACES[pi]) : PLACES;
+  function build(r) { $(wins[r], '.strip').innerHTML = list(r).map((it, k) => `<div class="sym" data-i="${k}">${art(it, 'sm')}<div class="nm">${it.name}</div></div>`).join(''); }
+  function lay(r, off = 0, slow = 0) {
+    const i = r ? gi : pi, n = list(r).length, s = $(wins[r], '.strip');
+    if ((i === 0 && off > 0) || (i === n - 1 && off < 0)) off *= .35;
+    s.style.transitionDuration = slow ? slow + 's' : ''; s.style.transform = `translateY(${TOP - i * H + off}px)`;
+    $(ph, '#Dc' + r).textContent = `${i + 1}/${n}`;
+    $$(ph, `[data-n^="${r},"]`).forEach(b => { b.disabled = b.dataset.n.endsWith('-1') ? i === 0 : i === n - 1; });
+    $$(ph, '.reelwrap').forEach((w, q) => w.classList.toggle('act', q === act));
+    const p = PLACES[pi], m = gamesAt(p)[gi], pl = $(ph, '.plaque');
+    $(pl, 'h4').innerHTML = `${m.name} <span>at ${p.name}</span>`; $(pl, 'p').textContent = m.desc; $(pl, '.pc').innerHTML = chips(m);
+  }
+  function go(r, i, slow) {
+    act = r; i = clamp(i, 0, list(r).length - 1);
+    if (r === 0) { if (i !== pi) { const keep = gamesAt(PLACES[pi])[gi].id; pi = i; gi = Math.max(0, gamesAt(PLACES[pi]).findIndex(m => m.id === keep)); build(1); lay(1); } }
+    else gi = i;
+    lay(r, 0, slow);
+  }
+  wins.forEach((w, r) => dragger(w, 'y', () => H, (d) => { act = r; lay(r, d); }, (s, hit) => go(r, hit ? +hit.dataset.i : (r ? gi : pi) + s)));
+  ph.addEventListener('click', (e) => {
+    const n = e.target.closest('[data-n]'); if (n) { const [r, d] = n.dataset.n.split(',').map(Number); go(r, (r ? gi : pi) + d); }
+    if (e.target.closest('.spin')) spin();
+  });
+  function spin() {
+    let p; do { p = Math.floor(Math.random() * PLACES.length); } while (p === pi && Math.random() < .7);
+    pi = p; build(1); gi = Math.floor(Math.random() * gamesAt(PLACES[pi]).length);
+    lay(0, 0, 1.1); $(wins[1], '.strip').style.transitionDuration = '0s'; $(wins[1], '.strip').style.transform = `translateY(${TOP - (list(1).length - 1) * H}px)`;
+    requestAnimationFrame(() => requestAnimationFrame(() => lay(1, 0, 1.5)));
+  }
+  ph.addEventListener('keydown', (e) => {
+    if (e.key === 'ArrowUp' || e.key === 'ArrowDown') { go(act, (act ? gi : pi) + (e.key === 'ArrowUp' ? -1 : 1)); e.preventDefault(); }
+    if (e.key === 'ArrowLeft' || e.key === 'ArrowRight') { act = e.key === 'ArrowLeft' ? 0 : 1; lay(act); e.preventDefault(); }
+    if (e.key === ' ') { spin(); e.preventDefault(); }
+  });
+  build(0); build(1); lay(0); lay(1);
+})();
+</script>
+</body>
+</html>
