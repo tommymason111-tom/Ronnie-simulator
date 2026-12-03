@@ -16,8 +16,8 @@ export default async function () {
       RS.sim(0.2, 1 / 30); RS.renderer.render(RS.scene, RS.player.camera); RS.sim(1 / 30, 1 / 30);
       const KEEP = ['menu-btn', 'chat-btn', 'vc-bar', 'ink-film'];
       // what's showing on the screen: every element with a box, seen, not inside one of the kept ones
-      const shown = () => { const out = [];
-        for (const e of document.querySelectorAll('body *')) { if (e.closest('#' + KEEP.join(',#'))) continue; const cs = getComputedStyle(e); if (cs.visibility !== 'visible' || cs.display === 'none' || +cs.opacity < 0.05) continue;
+      const shown = (talk = true) => { const out = [];
+        for (const e of document.querySelectorAll('body *')) { if (e.closest('#' + KEEP.join(',#')) || (!talk && e.closest('#ron-cap,#atk-arrow'))) continue; const cs = getComputedStyle(e); if (cs.visibility !== 'visible' || cs.display === 'none' || +cs.opacity < 0.05) continue;
           let o = e, hid = false; for (; o; o = o.parentElement) { const c2 = getComputedStyle(o); if (c2.display === 'none' || +c2.opacity < 0.05) { hid = true; break; } } if (hid) continue;
           const q = e.getBoundingClientRect(); if (q.width < 3 || q.height < 3 || q.right < 0 || q.bottom < 0 || q.left > innerWidth || q.top > innerHeight) continue;
           if (e.tagName === 'CANVAS' && e.parentElement && e.parentElement.id === 'app' && !e.classList.contains('eatmeter')) continue;      // (the game itself, under the film)
@@ -25,7 +25,7 @@ export default async function () {
           out.push((e.id ? '#' + e.id : e.tagName.toLowerCase()) + (e.className && typeof e.className === 'string' ? '.' + e.className.trim().split(/\s+/).join('.') : '')); }
         return out.sort(); };
       const rect = (id) => { const e = document.getElementById(id); if (!e) return null; const q = e.getBoundingClientRect(); return q.width > 2 ? [q.left, q.top, q.right, q.bottom] : null; };
-      const before = shown(), wrist0 = RS.player.wrist.visible;
+      const before = shown(false), wrist0 = RS.player.wrist.visible;
       const D = RS.director, fx = D.g.fx, ben = RS.cast.find(c => c.id === 'ben');
       for (const o of RS.cast) if (o.state === 'act') o.state = 'idle';
       D.pending = null; D.launch({ c: ben, attack: { key: 'turkey' } });
@@ -42,7 +42,8 @@ export default async function () {
       const dur = fx.cut.dur; while (fx.inkFilm && t < 60) { RS.sim(0.1, 1 / 30); t += 0.1; }
       const bannerNow = RS.notes().some(n => n.k === 'banner');      // (the banner that waited: up as the film ends)
       RS.sim(3, 1 / 30); RS.renderer.render(RS.scene, RS.player.camera); RS.sim(1 / 30, 1 / 30); await new Promise(r => setTimeout(r, 900));      // (the buttons fade back in: a real-time CSS fade)
-      const after = shown(), notesAfter = RS.notes().map(n => n.k), bubbleAfter = talker && talker.bubble && talker.bubble.visible;
+      const after = shown(false),      // (Ronnie's spoken caption and the arrow to the next attacker come and go as the game goes on: not left behind by the film)
+      notesAfter = RS.notes().map(n => n.k), bubbleAfter = talker && talker.bubble && talker.bubble.visible;
       return { before, during, after, notes: notes.map(n => n.k), keep: keep.length, overlap, fz, wrist0, wrist1: RS.player.wrist.visible, inkClass: document.body.classList.contains('ink-film'), filmLeft: !!document.getElementById('ink-film'),
         bannerAfter: bannerNow, notesAfter, waiting, said, bubbleAfter, dur };
     });

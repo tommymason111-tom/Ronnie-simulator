@@ -17,9 +17,12 @@ const BEN = {
   flag: { w: 701, h: 1100, hands: { L: [373, 402], R: [181, 127] } },
   point: { w: 701, h: 1100, hands: { L: [464, 724], R: [266, 148] } },
 };
+// Ronnie, full body (the signed-off lineup figure, at the same scale as Ben's sprites: both 1.80 m), and where his hands are
+const RON = { w: 477, h: 1100, hands: { R: [44, 700], L: [434, 700] } };
 const imgs = {};
 export function preloadInkTurkey() {
   for (const k of Object.keys(BEN)) if (!imgs[k]) { const im = new Image(); im.src = `./assets/ink/ben_${k}.webp`; imgs[k] = im; }
+  if (!imgs.ron) { const im = new Image(); im.src = './assets/ink/ronnie_stand.webp'; imgs.ron = im; }
   face('ben');
 }
 const ready = (im) => im && im.complete && im.naturalWidth > 0;
@@ -99,7 +102,7 @@ function passport(x, y, rot, s = 1) {
 // Ben, full body (sprite), his feet at (x, footY), h tall; returns where his hands are
 function ben(pose, x, footY, h, extra = {}) {
   const S = BEN[pose], im = imgs[pose], k = h / S.h, w = S.w * k, x0 = x - w / 2, y0 = footY - h;
-  ell(x, footY - 2, w * 0.3, h * 0.025, 'rgba(27,18,38,0.35)', 0);
+  ell(x, footY - 2, w * 0.2, h * 0.02, 'rgba(27,18,38,0.35)', 0);
   if (ready(im)) g.drawImage(im, x0, y0, w, h);
   else { rr(x - w * 0.2, y0 + h * 0.2, w * 0.4, h * 0.8, 20, '#6e7062', 4); circ(x, y0 + h * 0.12, w * 0.16, '#f0bc9a', 4); }      // (until his picture's loaded)
   const hand = (s) => [x0 + S.hands[s][0] * k, y0 + S.hands[s][1] * k];
@@ -119,21 +122,36 @@ function sceneInvite(t, d, who) {
     for (let i = 0; i < (tall ? 7 : 14); i++) { const bx = 24 + i * (tall ? 54 : 66) + j * 18, bh = 50 + rnd(i + j * 9) * 30, col = ['#2e7d32', '#6a3a1a', '#c9a227', '#7a1f3d'][(i + j) % 4];
       rr(bx, sy - bh, 22, bh, 6, col, 3); rect(bx + 7, sy - bh - 14, 8, 16, col, 3); line([bx + 6, sy - bh + 8, bx + 6, sy - 10], 3, 'rgba(255,255,255,0.45)'); } }
   for (const lx of tall ? [100, 290] : [200, 760]) { line([lx, 0, lx, tall ? 120 : 40], 3); shape('#ffd27a', () => { g.moveTo(lx - 30, tall ? 150 : 70); g.lineTo(lx + 30, tall ? 150 : 70); g.lineTo(lx + 14, tall ? 120 : 40); g.lineTo(lx - 14, tall ? 120 : 40); g.closePath(); }, 4); }
-  // you, at the table, burger in front of you, frozen mid-bite (a shock mark)
-  const hs = tall ? 230 : 250, hx = tall ? 6 : 90, hy = tall ? LH - 400 : LH - 330, tableY = tall ? LH - 210 : LH - 120;
-  headshot(who, hx, hy, hs);
-  if (t > 0.35) { const k = back((t - 0.35) / 0.2); g.save(); g.translate(hx + hs * 0.82, hy + hs * 0.12); g.scale(k, k); line([0, 0, 0, -26], 6); line([-14, 4, -26, -14], 6); line([14, 4, 26, -14], 6); g.restore(); }
-  rect(-10, tableY, LW + 20, LH - tableY + 10, '#5a3220', 5); rect(-10, tableY, LW + 20, 18, '#7a4a2c', 5);
-  const bx = hx + hs * 0.5, by = tableY + 4;
-  ell(bx, by, 70, 14, '#f4f1ea', 4); shape('#d9933f', () => g.ellipse(bx, by - 26, 46, 26, 0, Math.PI, 0), 4); rect(bx - 48, by - 26, 96, 8, '#4caf3c', 3); rect(bx - 46, by - 18, 92, 10, '#5a2e14', 3); rr(bx - 46, by - 10, 92, 10, 4, '#d9933f', 3);
   // Ben slides in from the right, two passports up, speed lines behind him
-  const u = ease(t / 0.45), H = tall ? 520 : 470, fx = tall ? LW - 120 : LW - 250, x = fx + (1 - u) * (tall ? 380 : 600), fy = tall ? LH - 150 : LH - 30;
+  const u = ease(t / 0.45), H = tall ? 470 : 470, fx = tall ? LW - 114 : LW - 250, x = fx + (1 - u) * (tall ? 380 : 600), fy = tall ? LH - 80 : LH - 30;
+  const full = who === 'ronnie' && ready(imgs.ron);
+  if (full) {
+    // Ronnie, full body, standing at the bar beside him (the same size: they're both 1.80 m), burger in hand, frozen
+    rect(-10, fy - 6, LW + 20, LH - fy + 16, '#5a3220', 5);
+    const k = H / RON.h, w = RON.w * k, rx = tall ? 122 : fx - 300, x0 = rx - w / 2, y0 = fy - H;
+    ell(rx, fy - 2, w * 0.4, H * 0.025, 'rgba(27,18,38,0.35)', 0);
+    g.drawImage(imgs.ron, x0, y0, w, H);
+    const [hx, hy] = [x0 + RON.hands.R[0] * k, y0 + RON.hands.R[1] * k];
+    burger(hx + 6, hy + 4, tall ? 0.6 : 0.7);
+  } else {
+    // (anyone else: their headshot at the table, the burger in front of them)
+    const hs = tall ? 230 : 250, hx = tall ? 6 : 90, hy = tall ? LH - 400 : LH - 330, tableY = tall ? LH - 210 : LH - 120;
+    headshot(who, hx, hy, hs);
+    rect(-10, tableY, LW + 20, LH - tableY + 10, '#5a3220', 5); rect(-10, tableY, LW + 20, 18, '#7a4a2c', 5);
+    const bx = hx + hs * 0.5, by = tableY + 4; ell(bx, by, 70, 14, '#f4f1ea', 4); burger(bx, by - 2, 1);
+  }
   if (u < 1) speed(x + 70, fy - H * 0.8, 160, H * 0.6, 9, 1 - u);
   const B = ben('present', x, fy, H);
   const bob = Math.sin(t * 14) * 3;
-  passport(B.L[0] + 6, B.L[1] + 26 + bob, 0.18, tall ? 0.9 : 1); passport(B.R[0] - 6, B.R[1] + 26 - bob, -0.18, tall ? 0.9 : 1);
-  if (t > 0.55) bubble(`${NAME}. TURKEY. NOW.`, tall ? LW / 2 + 10 : fx - 250, tall ? 200 : 96, t - 0.55, { tx: x - 20, ty: B.top + 30, size: tall ? 26 : 28 });
-  caption('BEN HAS A PLAN', tall ? LW / 2 : LW / 2, tall ? LH - 80 : LH - 60, t - 0.2, LW - 40);
+  passport(B.L[0] + 6, B.L[1] + 26 + bob, 0.18, tall ? 0.85 : 1); passport(B.R[0] - 6, B.R[1] + 26 - bob, -0.18, tall ? 0.85 : 1);
+  // what he says: up top, at eye level (below PAUSE / CHAT / MIC), a tail down to him
+  if (t > 0.55) bubble(`${NAME}. TURKEY. NOW.`, tall ? LW / 2 : fx - 250, tall ? 150 : 70, t - 0.55, { maxW: LW - 30, tx: x - 10, ty: B.top + 20, size: tall ? 26 : 28 });
+}
+// a burger (bun, lettuce, patty), its bottom at (x, y)
+function burger(x, y, s) {
+  g.save(); g.translate(x, y); g.scale(s, s);
+  shape('#d9933f', () => g.ellipse(0, -26, 46, 26, 0, Math.PI, 0), 4); rect(-48, -26, 96, 8, '#4caf3c', 3); rect(-46, -18, 92, 10, '#5a2e14', 3); rr(-46, -10, 92, 10, 4, '#d9933f', 3);
+  g.restore();
 }
 // ---- 2. Off to Istanbul: the plane, big, you and Ben at the windows, over the domes and minarets at sunset
 function sceneFlight(t, d, who) {
@@ -171,7 +189,7 @@ function sceneFlight(t, d, who) {
 // ---- 3. The clinic, close up: your forehead, the surgeon's line drawn on low, 4,000 grafts going in, Ben: thumbs up
 function sceneClinic(t, d, who) {
   rect(0, 0, LW, LH, '#cfe8ee', 0); for (let x = 0; x < LW; x += 40) line([x, 0, x, LH], 2, 'rgba(27,18,38,0.12)'); for (let y = 0; y < LH; y += 40) line([0, y, LW, y], 2, 'rgba(27,18,38,0.12)');
-  const size = tall ? 560 : 520, hx = (LW - size) / 2 + (tall ? 0 : -110), hy = tall ? 60 : -30;
+  const size = tall ? 520 : 520, hx = (LW - size) / 2 + (tall ? 0 : -110), hy = tall ? 250 : -30;
   rr(hx + size * 0.2, hy + size * 0.74, size * 0.6, size * 0.4, 30, '#2f7d8a', 5);      // the chair's back
   headshot(who, hx, hy, size);
   const u = size / 512, lineY = hy + 178 * u, x0 = hx + 150 * u, x1 = hx + 362 * u;
@@ -184,19 +202,19 @@ function sceneClinic(t, d, who) {
     g.save(); g.translate(gx, gy); g.rotate(-0.7); rr(-6, -110, 12, 110, 5, '#e8eef4', 4); poly([-6, 0, 6, 0, 0, 16], '#b0b8c4', 3); ell(0, -120, 34, 26, '#5aa0e6', 4); g.restore(); }
   // the graft counter, racing up to 4,000
   const cnt = Math.min(4000, Math.round(4000 * ease((t - 0.3) / (d - 0.4))));
-  const bx = tall ? 122 : LW - 190, byy = tall ? LH - 250 : 150, bw2 = tall ? 100 : 120;
+  const bx = tall ? LW / 2 : LW - 330, byy = tall ? 186 : 170, bw2 = tall ? 100 : 120;
   rr(bx - bw2, byy - 46, bw2 * 2, 92, 14, '#111', 5); words('GRAFTS', bx, byy - 22, 20, '#7fffb0'); words(cnt.toLocaleString('en-GB'), bx, byy + 16, 44, '#7fffb0');
   // Ben in the corner: thumbs up (his headshot, popping up), "TRUST THE PROCESS"
-  const bk = back((t - 0.5) / 0.3), bs = tall ? 150 : 170, bxx = tall ? LW - bs - 4 : LW - bs - 30, byh = tall ? LH - 330 : LH - bs - 50;
+  const bk = back((t - 0.5) / 0.3), bs = tall ? 150 : 170, bxx = tall ? LW - bs - 4 : LW - bs - 30, byh = tall ? LH - 210 : LH - bs - 50;
   if (bk > 0) { g.save(); g.translate(bxx + bs / 2, byh + bs); g.scale(bk, bk); headshot('ben', -bs / 2, -bs, bs); g.restore();
     g.save(); g.translate(bxx + 6, byh + bs * 0.75); g.scale(bk, bk); rr(-14, -16, 30, 34, 10, '#f0bc9a', 4); rr(-6, -44, 14, 32, 7, '#f0bc9a', 4); g.restore(); }
-  caption('4,000 GRAFTS', tall ? LW / 2 : LW / 2 - 110, tall ? LH - 90 : LH - 60, t - 0.2, LW - 40);
+  caption('4,000 GRAFTS', tall ? LW / 2 : LW - 330, tall ? 96 : 66, t - 0.2, tall ? LW - 40 : 340);      // (up top, at eye level)
 }
 // ---- 4. The reveal: before / after, the new hair grows in, sparkles, Ben with the flag and the bill
 function sceneReveal(t, d, who) {
   rect(0, 0, LW, LH, '#22358a', 0); dots(0, 0, LW, LH, 'rgba(255,255,255,0.06)', 14, 3);
   // two panels: BEFORE (a pinned-up photo) and AFTER (the mirror)
-  const P = tall ? { b: [24, 96, 168, 200], a: [24, 336, 250, 290] } : { b: [40, 90, 240, 260], a: [330, 50, 360, 380] };
+  const P = tall ? { b: [24, 226, 150, 180], a: [24, 446, 250, 290] } : { b: [40, 90, 240, 260], a: [300, 50, 360, 380] };
   const [bxp, byp, bw, bh] = P.b, [ax, ay, aw, ah] = P.a;
   g.save(); g.translate(bxp + bw / 2, byp + bh / 2); g.rotate(-0.06); rect(-bw / 2, -bh / 2, bw, bh, PAPER, 5); headshot(who, -bw / 2 + 8, -bh / 2 + 8, bw - 16); words('BEFORE', 0, bh / 2 - 22, tall ? 24 : 30, '#c62828', { lw: 5 }); circ(0, -bh / 2 + 4, 7, '#e53935', 3); g.restore();
   rr(ax - 12, ay - 12, aw + 24, ah + 24, 20, '#c9a227', 6); rr(ax, ay, aw, ah, 12, '#bfe3f2', 4);
@@ -205,12 +223,13 @@ function sceneReveal(t, d, who) {
   words('AFTER', ax + aw / 2, ay + ah + (tall ? 36 : 40), tall ? 40 : 48, '#4caf3c', { lw: 7 });
   for (let i = 0; i < 6; i++) if (t > 0.6 + i * 0.08) sparkle(ax + rnd(i * 5) * aw, ay + rnd(i * 5 + 2) * ah * 0.6, 16 + rnd(i) * 10, t * 8 + i);
   // Ben, waving the flag, with the bill
-  const H = tall ? 360 : 400, x = tall ? LW - 66 : LW - 130, fy = tall ? LH - 54 : LH - 20;
+  const H = tall ? 380 : 360, x = tall ? LW - 66 : LW - 130, fy = tall ? LH - 40 : LH - 20;
   const B = ben('flag', x, fy, H);
   flagTR(B.R[0] - 2, B.R[1] - 30, tall ? 70 : 84, t * 10);
   passport(B.L[0] + 4, B.L[1] + 18, 0.3, tall ? 0.75 : 0.9);
-  if (t > 0.7) bubble(`THAT'S FOUR GRAND, ${NAME}`, tall ? 150 : 250, tall ? LH - 96 : LH - 50, t - 0.7, { maxW: tall ? 270 : 420, tx: x - 44, ty: B.top + H * 0.42, size: tall ? 20 : 24 });
-  caption('NEW HAIRLINE!', tall ? 286 : LW / 2, tall ? 196 : 24 + 30, t - 0.5, tall ? 190 : LW - 40);
+  // the words: up top, at eye level (below PAUSE / CHAT / MIC)
+  caption('NEW HAIRLINE!', tall ? LW / 2 : LW / 2, tall ? 96 : 24 + 30, t - 0.5, LW - 40);
+  if (t > 0.7) bubble(`THAT'S FOUR GRAND, ${NAME}`, tall ? 222 : 806, tall ? 172 : 112, t - 0.7, { maxW: tall ? 300 : 240, tx: x - 6, ty: B.top + 30, size: tall ? 20 : 22 });
 }
 
 const SCENES = [[0, 1.5, sceneInvite], [1.5, 3.0, sceneFlight], [3.0, 4.5, sceneClinic], [4.5, INK_TURKEY_LEN, sceneReveal]];
