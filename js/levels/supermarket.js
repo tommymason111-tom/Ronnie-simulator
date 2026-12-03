@@ -55,7 +55,7 @@ export function buildSupermarket(scene) {
   let seed = 11; const rnd = () => (seed = (seed * 16807) % 2147483647) / 2147483647;
 
   // ================================================================ shell
-  k.floor(-11, -14.7, 14.4, 14.7, tileTex('#e6e6e4', '#dcdcda', '#c2c2c0', 64), 0.002, 1.2);
+  k.floor(-11, -14.7, 14.4, 14.7, tileTex('#d2d1cd', '#c9c8c4', '#a9a8a4', 64), 0.002, 1.2);      // (light grey, a shade down from white: the lights' sheen shows in it)
   k.floor(3.4, -14.7, 8.5, -1.4, tileTex('#9a9a96', '#8e8e8a', '#6e6e6a', 64), 0.003, 1.5);          // stock room concrete
   { const t = tileTex('#b84a32', '#a8442e', '#7a2e1e', 48); t.wrapS = t.wrapT = THREE.RepeatWrapping;        // bake-off room: red quarry tiles (only behind the glass)
     const g = new THREE.ShapeGeometry(new THREE.Shape(INSIDE[2].map(([x, z]) => new THREE.Vector2(x, z)))); g.rotateX(Math.PI / 2);
@@ -120,8 +120,7 @@ export function buildSupermarket(scene) {
   R(11.2, 9.1, 14.3, 9.75, 0.25, 0.125, BLACK, { block: true });
   sign('FRESH FLOWERS £2.99 (RONNIE ATE THE DAFFODILS)', 2.4, 0.3, [12.8, 1.55, 9.1], [0, 0, 0], { bg: '#ffd400', fg: '#1e4ea8', border: null, size: 40 });
   // lights
-  for (let x = -9.5; x <= 2.5; x += 3) k.box(0.2, 0.05, 28.6, x, H - 0.04, 0, 0xffffff);
-  for (let x = 4.5; x <= 10.5; x += 3) k.box(0.2, 0.05, 5.0, x, H - 0.04, 11.9, 0xffffff);
+  // (the lights themselves: LED panels set into the ceiling grid, built after the aisles are widened: ceilingPanels below)
   for (let x = -9.5; x <= 2.5; x += 3) for (let z = -12; z <= 13; z += 5) k.pool(x, 0, z, 3.2, 0xf4f8ff);
   k.bakeLamps = []; for (let x = -9.5; x <= 2.5; x += 3) for (let z = -13.5; z <= 13.5; z += 2.25) k.bakeLamps.push([widenX(x), H - 0.06, z, 0.4, 5]);   // (the strip lights, for the baked light falloff)
   for (let x = 4.5; x <= 10.5; x += 3) for (const z of [10, 12, 14]) k.bakeLamps.push([widenX(x), H - 0.06, z, 0.4, 5]);
@@ -577,6 +576,7 @@ export function buildSupermarket(scene) {
     }
   }
   widenAisles(k, scene, sceneStart, stock, dorm);
+  ceilingPanels(k, scene);
   const sky = buildLidlExterior(k, scene, { x0: widenX(-11), logo: logoTex });
   shopAtlas(k, scene, cartons, WALL);
   stock.build(scene);
@@ -803,4 +803,50 @@ function shopAtlas(k, scene, cartons, WALL) {
   sets.forEach((st, i) => { if (!st.p.length) return; const g = new THREE.BufferGeometry();
     g.setAttribute('position', new THREE.Float32BufferAttribute(st.p, 3)); g.setAttribute('normal', new THREE.Float32BufferAttribute(st.n, 3)); g.setAttribute('uv', new THREE.Float32BufferAttribute(st.uv, 2)); g.setAttribute('color', new THREE.Float32BufferAttribute(st.c, 3));
     const m = new THREE.Mesh(g, mats[i]); m.name = i ? 'shop decals' : 'shop atlas'; m.receiveShadow = !i; m.renderOrder = i ? 2 : 0; scene.add(m); (k.bakeMeshes = k.bakeMeshes || []).push(m); });
+}
+
+// ---------------------------------------------------------------- LED ceiling panels + the floor's sheen
+// Rows of 600x1200 LED panels set into the ceiling's tile grid (one glowing mesh and one frame batch for the lot),
+// and their reflections in the polished floor: one quad per panel, placed in the vertex shader where a mirror in the
+// floor would show that panel from wherever the eye is (so it slides about as you walk, as a shiny floor does), soft
+// and smeared towards you. One draw for the whole shop, no real lights, no render-to-texture.
+function ceilingPanels(k, scene) {
+  const B = k.bounds, Y = B.y1 - 0.01, at = [];
+  const sx = (x) => B.x0 + 0.3 + 0.6 * Math.round((x - B.x0 - 0.3) / 0.6), sz = (z) => B.z0 + 0.6 + 1.2 * Math.round((z - B.z0 - 0.6) / 1.2);
+  for (let x = -9.5; x <= 2.5; x += 3) for (let z = -13.0; z <= 13.2; z += 2.4) at.push([sx(widenX(x)), sz(z)]);
+  for (let x = 4.5; x <= 10.5; x += 3) for (const z of [10.1, 12.5]) at.push([sx(widenX(x)), sz(z)]);
+  const lens = canvasTex(64, 128, (g, w, h) => {      // a diffuser: bright and even, a soft fall-off round its edge
+    g.fillStyle = '#dfe6ee'; g.fillRect(0, 0, w, h); const e = 7;
+    for (let i = 0; i < e; i++) { const t = i / e; g.fillStyle = `rgba(255,255,255,${0.25 + t * 0.75})`; g.fillRect(i + 2, i + 2, w - 2 * i - 4, h - 2 * i - 4); }
+    g.fillStyle = 'rgba(255,255,255,1)'; g.fillRect(e + 2, e + 2, w - 2 * e - 4, h - 2 * e - 4); }, { mips: false });
+  const P = [], UV = [];
+  for (const [x, z] of at) { const a = 0.27, b = 0.57;      // (wound to face down)
+    P.push(x - a, Y, z - b, x + a, Y, z - b, x + a, Y, z + b, x - a, Y, z - b, x + a, Y, z + b, x - a, Y, z + b); UV.push(0, 0, 1, 0, 1, 1, 0, 0, 1, 1, 0, 1);
+    k.box(0.6, 0.008, 1.2, x, B.y1 - 0.002, z, 0xd4d8dc); k.halo(x, Y - 0.05, z, 0.75, 0xeef4ff); }
+  const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(P, 3)); g.setAttribute('uv', new THREE.Float32BufferAttribute(UV, 2));
+  const m = new THREE.Mesh(g, new THREE.MeshBasicMaterial({ map: lens, color: 0xf6f9ff, side: THREE.DoubleSide, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -4 }));
+  m.name = 'led panels'; scene.add(m);
+  // the floor's sheen: each panel mirrored in the floor
+  const SP = [], SC = [], SL = [];
+  for (const [x, z] of at) for (const [u, v] of [[-1, -1], [1, -1], [1, 1], [-1, -1], [1, 1], [-1, 1]]) { SP.push(x, Y, z); SC.push(u, v); }
+  const sg = new THREE.BufferGeometry(); sg.setAttribute('position', new THREE.Float32BufferAttribute(SP, 3)); sg.setAttribute('corner', new THREE.Float32BufferAttribute(SC, 2));
+  sg.boundingSphere = new THREE.Sphere(new THREE.Vector3((B.x0 + B.x1) / 2, 0, (B.z0 + B.z1) / 2), Math.hypot(B.x1 - B.x0, B.z1 - B.z0));
+  const sm = new THREE.ShaderMaterial({ transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, fog: false,
+    uniforms: { k: { value: 0.34 } },
+    vertexShader: `attribute vec2 corner; varying vec2 vC; varying float vF;
+      void main() {
+        vec3 lamp = (modelMatrix * vec4(position, 1.0)).xyz, eye = cameraPosition, img = vec3(lamp.x, -lamp.y, lamp.z);
+        float t = eye.y / max(eye.y - img.y, 0.01);
+        vec3 c = eye + (img - eye) * t; c.y = 0.007;
+        vec2 dir = c.xz - eye.xz; float d = length(dir); dir = d > 0.01 ? dir / d : vec2(0.0, 1.0);
+        vec2 side = vec2(-dir.y, dir.x);
+        // the panel's own size seen in the mirror, smeared along the view (a polished, not glassy, floor)
+        float sx = 0.32 * t + 0.10, sl = (0.6 * t + 0.25) * (1.0 + d * 0.25);
+        vec2 p = c.xz + side * corner.x * sx + dir * corner.y * sl;
+        vC = corner; vF = clamp(d / (d + eye.y * 1.2), 0.25, 1.0);      // (stronger looking across the floor than straight down)
+        gl_Position = projectionMatrix * viewMatrix * vec4(p.x, 0.007, p.y, 1.0);
+      }`,
+    fragmentShader: `uniform float k; varying vec2 vC; varying float vF;
+      void main() { vec2 q = abs(vC); float a = (1.0 - smoothstep(0.35, 1.0, q.x)) * (1.0 - smoothstep(0.25, 1.0, q.y)); gl_FragColor = vec4(vec3(0.93, 0.96, 1.0) * a * k * vF, 1.0); }` });
+  const sheen = new THREE.Mesh(sg, sm); sheen.name = 'floor sheen'; sheen.frustumCulled = false; sheen.renderOrder = 1; scene.add(sheen);
 }

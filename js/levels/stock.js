@@ -113,6 +113,7 @@ const lathe = (pts, seg = 14) => new THREE.LatheGeometry(pts.map(([x, y]) => new
 // lo: the same products for further away (beyond LO_FAR): the same size, outline and pictures with fewer, bigger facets
 // on the rounding (a 6mm rounded corner or a pack's puff is under a pixel from there). Up close it's the full detail.
 export const LO_FAR = 6.5;
+const DEP = { milk: 0.12, cereal: 0.08, crisps: 0.1, pasta: 0.07, choc: 0.05, sweets: 0.075, toil: 0.075, bottle: 0.095, tube: 0.075 };      // (how far back the next row stands)
 function shapes(lo = false) {
   // boxes with properly rounded edges and corners (no hard-edged blocks on the shelves)
   const box = (w, h, d, r = Math.min(w, h, d) * 0.12) => { const g = new RoundedBoxGeometry(w, h, d, lo ? 1 : 2, r); g.translate(0, h / 2, 0); return g; };
@@ -196,10 +197,10 @@ export class Stock {
       while (z < r.z1 - 0.06) {
         if (block <= 0) { v = (v + 1 + Math.floor(rnd() * (nv - 1))) % nv; block = 3 + Math.floor(rnd() * 6); }   // a few of each design together, like a real shelf
         const d = D[base + v], w = d.w;
-        if (!r.full && rnd() < 0.06) { z += w * 2; block--; continue; }                                                          // sold out
-        const rows = base === 'tube' || base === 'meat' || base === 'froze' ? (base === 'tube' ? 2 : 3) : 1, deep = base === 'can' || base === 'tin' || base === 'jar' || base === 'milk' || base === 'yog' || base === 'wine' ? 2 : 1;
+        if (!r.full && rnd() < 0.03) { z += w * 2; block--; continue; }                                                          // sold out
+        const rows = base === 'tube' || base === 'meat' || base === 'froze' ? (base === 'tube' ? 2 : 3) : 1, deep = base === 'can' || base === 'tin' || base === 'jar' || base === 'milk' || base === 'yog' || base === 'wine' ? 3 : base === 'meat' || base === 'froze' || base === 'buy' || base === 'roll' || base === 'loaf' ? 1 : 2;      // (faced up and full right to the back: no bare shelf behind the front row)
         for (let k = 0; k < deep; k++) for (let st = 0; st < rows; st++) {
-          const dep = k * (base === 'milk' ? 0.12 : 0.085), jit = (rnd() - 0.5) * 0.01;
+          const dep = k * (base === 'milk' ? 0.12 : (DEP[base] || 0.085)), jit = (rnd() - 0.5) * 0.01;
           if (r.alongX) { Q.setFromAxisAngle(up, (r.face > 0 ? 0 : Math.PI) + (rnd() - 0.5) * 0.12); M.compose(V.set(z + jit, r.y + st * (d.stackY || 0), r.x - r.face * dep), Q, one); }
           else { Q.setFromAxisAngle(up, r.face * Math.PI / 2 + (rnd() - 0.5) * 0.12); M.compose(V.set(r.x - r.face * dep, r.y + st * (d.stackY || 0), z + jit), Q, one); }
           push(base + v, M.clone()); if (d.extra) push(d.extra, M.clone());

@@ -5,6 +5,7 @@
 import * as THREE from 'three';
 import { ROOM } from './config.js';
 import { part, merge, vcLambert, box, cyl } from './geo.js';
+import { bakeAO } from './levels/kit.js';
 import { canvasTex, signTex, wallTex, floorTex, stripesTex, beamTex, fitText, FONT } from './textures.js';
 
 const HW = ROOM.w / 2, HD = ROOM.d / 2, H = ROOM.h;
@@ -13,8 +14,10 @@ export function buildRoom(scene) {
   const colliders = [];   // axis-aligned boxes food can land on: {min, max}
   const blockers = [];    // solid furniture footprints (Tommy walks around them, his ragdoll collides with them)
   const parts = [];       // merged into one vertex-coloured mesh
+  const aoBoxes = [];     // (the solid boxes, for the baked contact shading: bakeAO)
   const addBox = (w, h, d, x, y, z, color, { collide = false, block = false, rot } = {}) => {
     parts.push(part(box(w, h, d), color, [x, y, z], rot || [0, 0, 0]));
+    if (!rot) aoBoxes.push({ min: [x - w / 2, y - h / 2, z - d / 2], max: [x + w / 2, y + h / 2, z + d / 2] });
     if (collide) colliders.push({ min: new THREE.Vector3(x - w / 2, y - h / 2, z - d / 2), max: new THREE.Vector3(x + w / 2, y + h / 2, z + d / 2) });
     if (block) blockers.push({ x0: x - w / 2, x1: x + w / 2, z0: z - d / 2, z1: z + d / 2, y1: y + h / 2 });
   };
@@ -187,7 +190,43 @@ export function buildRoom(scene) {
   const lampGlow = new THREE.Mesh(new THREE.CylinderGeometry(0.18, 0.18, 0.02, 20), new THREE.MeshBasicMaterial({ color: 0xfff1d6 }));
   lampGlow.position.set(0, H - 0.045, 0.3); scene.add(lampGlow);
 
-  // ---------------- merged static mesh ----------------
+  // ---------------- a proper rug, a beanbag, the bedside lamp, desk kit, laundry, pizza boxes ----------------
+  // a striped woven rug by the bed (the pizza rug lies half on it, as it would), fringed at the ends
+  { const rug2 = new THREE.Mesh(new THREE.PlaneGeometry(2.0, 1.25), new THREE.MeshLambertMaterial({ map: rugTex(), polygonOffset: true, polygonOffsetFactor: -1, polygonOffsetUnits: -1 }));
+    rug2.rotation.x = -Math.PI / 2; rug2.position.set(-1.05, 0.002, 0.45); scene.add(rug2); }
+  // the beanbag in the corner (Chelsea blue, squashed flat where Ronnie lives in it)
+  { const g = new THREE.SphereGeometry(0.42, 18, 12), p = g.attributes.position;
+    for (let i = 0; i < p.count; i++) { const y = p.getY(i); p.setY(i, y > 0 ? y * 0.55 - Math.max(0, 0.12 - Math.hypot(p.getX(i) + 0.08, p.getZ(i))) * 0.9 : y * 0.42); }
+    g.computeVertexNormals(); parts.push(part(g, 0x1c3f9a, [-1.95, 0.18, 1.85]));
+    blockers.push({ x0: -2.4, x1: -1.5, z0: 1.42, z1: 2.25, y1: 0.4 }); colliders.push({ min: new THREE.Vector3(-2.2, 0.3, 1.6), max: new THREE.Vector3(-1.7, 0.4, 2.1) }); }
+  // a bedside lamp: brass base, a warm glowing shade, its light on the wall behind
+  { const lx = -2.33, lz = -2.07;
+    parts.push(part(cyl(0.06, 0.07, 0.03, 14), 0xb08a3a, [lx, 0.515, lz]), part(cyl(0.012, 0.012, 0.26, 8), 0xb08a3a, [lx, 0.65, lz]));
+    const shade = new THREE.Mesh(new THREE.CylinderGeometry(0.075, 0.11, 0.15, 18, 1, true), new THREE.MeshBasicMaterial({ color: 0xffd9a0, side: THREE.DoubleSide }));
+    shade.position.set(lx, 0.82, lz); scene.add(shade);
+    const glowM = new THREE.MeshBasicMaterial({ map: glowTex(), color: 0xffb860, transparent: true, opacity: 0.55, blending: THREE.AdditiveBlending, depthWrite: false });
+    const wg = new THREE.Mesh(new THREE.PlaneGeometry(1.1, 1.1), glowM); wg.position.set(lx + 0.1, 0.95, -HD + 0.006); scene.add(wg);
+    const sg = new THREE.Mesh(new THREE.PlaneGeometry(1.1, 1.1), glowM); sg.position.set(-HW + 0.006, 0.95, lz + 0.1); sg.rotation.y = Math.PI / 2; scene.add(sg); }
+  // on the desk: keyboard, mouse, headphones, a mug, a console under the monitor
+  addBox(0.15, 0.02, 0.46, deskX - 0.12, 0.76, -0.62, 0x1a1a1e); addBox(0.13, 0.006, 0.42, deskX - 0.12, 0.772, -0.62, 0x3a3a46);
+  addBox(0.1, 0.025, 0.06, deskX - 0.12, 0.762, -0.25, 0x1a1a1e);
+  { const hp = new THREE.TorusGeometry(0.08, 0.012, 6, 16, Math.PI); parts.push(part(hp, 0x111111, [deskX + 0.05, 0.84, -1.05], [0, Math.PI / 2, 0]));
+    for (const dz of [-0.08, 0.08]) parts.push(part(cyl(0.035, 0.035, 0.03, 12), 0xb81d1d, [deskX + 0.05, 0.84 - 0.0, -1.05 + dz], [Math.PI / 2, 0, 0])); }
+  parts.push(part(cyl(0.04, 0.035, 0.1, 14), 0x034694, [deskX - 0.15, 0.8, -1.45]));
+  addBox(0.3, 0.06, 0.2, deskX + 0.08, 0.06 + 0.0, -0.95, 0x111111);
+  // a pile of laundry, and a stack of pizza boxes by the bed (lids not quite shut)
+  for (const [x, z, r, c] of [[0.75, 1.95, 0.22, 0x3a5a8a], [0.95, 2.02, 0.18, 0xdedede], [0.62, 2.07, 0.15, 0x2a2a2a], [0.88, 1.84, 0.14, 0xb81d1d]]) {
+    const g = new THREE.SphereGeometry(r, 10, 6); g.scale(1.2, 0.32, 1); parts.push(part(g, c, [x, r * 0.25, z])); }
+  for (let i = 0; i < 3; i++) addBox(0.42, 0.045, 0.42, -0.12 + (i % 2) * 0.03, 0.0225 + i * 0.047, -1.3 + i * 0.02, [0xc9a46c, 0xb8955e, 0xd1ad74][i], { rot: i === 2 ? [0.06, 0.2, 0] : null });
+  blockers.push({ x0: -0.34, x1: 0.12, z0: -1.53, z1: -1.07, y1: 0.15 });
+  // soft contact shadows on the floor under the furniture (one batch)
+  { const L = [[-1.0, -1.25, 1.55, 2.15], [HW - 0.33, -1.2, 0.8, 1.8], [HW - 0.3, 1.35, 0.8, 1.5], [bsx, -HD + 0.15, 1.15, 0.45], [-2.2, -1.95, 0.6, 0.6], [-1.95, 1.85, 0.95, 0.9], [0, -0.25, 0.55, 0.5], [cx, cz, 0.7, 0.7]];
+    const P = [], U = []; for (const [x, z, w, d] of L) { const a = w / 2 + 0.12, b = d / 2 + 0.12; P.push(x - a, 0.004, z + b, x + a, 0.004, z + b, x + a, 0.004, z - b, x - a, 0.004, z + b, x + a, 0.004, z - b, x - a, 0.004, z - b); U.push(0, 0, 1, 0, 1, 1, 0, 0, 1, 1, 0, 1); }
+    const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(P, 3)); g.setAttribute('uv', new THREE.Float32BufferAttribute(U, 2));
+    const sh = new THREE.Mesh(g, new THREE.MeshBasicMaterial({ map: shadowTex(), color: 0x000000, transparent: true, opacity: 0.5, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -2 }));
+    sh.renderOrder = 1; scene.add(sh); }
+  bakeAO(parts, aoBoxes, { reach: 0.28, strength: 0.5 });      // (corners, under the bed and the desk, inside the shelves: darkened once in the vertex colours)
+
   const staticMesh = new THREE.Mesh(merge(parts), vcLambert);
   scene.add(staticMesh);
 
@@ -248,6 +287,23 @@ export function buildRoom(scene) {
 }
 
 // ---------- helpers ----------
+// the rug by the bed: woven stripes in navy, cream and a brick red, a little pile texture, fringes at both ends
+function rugTex() {
+  return canvasTex(256, 160, (g, w, h) => {
+    g.fillStyle = '#e8dcc0'; g.fillRect(0, 0, w, h);
+    const bands = [['#1f3a6e', 14], ['#e8dcc0', 6], ['#a8402e', 5], ['#e8dcc0', 6], ['#1f3a6e', 4], ['#e8dcc0', 40], ['#1f3a6e', 4], ['#e8dcc0', 6], ['#a8402e', 5], ['#e8dcc0', 6], ['#1f3a6e', 14]];
+    const tot = bands.reduce((a, b) => a + b[1], 0); let x = 12;
+    for (const [c, n] of bands) { const bw = n / tot * (w - 24); g.fillStyle = c; g.fillRect(x, 6, bw + 0.5, h - 12); x += bw; }
+    g.fillStyle = 'rgba(31,58,110,0.85)'; for (let y = 22; y < h - 22; y += 18) for (let i = 0; i < 6; i++) { g.beginPath(); g.moveTo(w / 2 - 20 + i * 8, y); g.lineTo(w / 2 - 16 + i * 8, y + 8); g.lineTo(w / 2 - 12 + i * 8, y); g.fill(); }
+    for (let i = 0; i < 5000; i++) { g.fillStyle = Math.random() < 0.5 ? 'rgba(0,0,0,0.08)' : 'rgba(255,255,255,0.08)'; g.fillRect(Math.random() * w, Math.random() * h, 1, 2); }
+    g.strokeStyle = '#d8ccb0'; g.lineWidth = 1; for (let y = 8; y < h - 8; y += 3) { g.beginPath(); g.moveTo(0, y); g.lineTo(12, y + 1); g.moveTo(w - 12, y); g.lineTo(w, y + 1); g.stroke(); }
+  });
+}
+// a soft warm glow (lamp light on a wall)
+function glowTex() { return canvasTex(128, 128, (g, w, h) => { const r = g.createRadialGradient(w / 2, h / 2, 2, w / 2, h / 2, w / 2); r.addColorStop(0, 'rgba(255,255,255,1)'); r.addColorStop(0.35, 'rgba(255,255,255,0.35)'); r.addColorStop(1, 'rgba(255,255,255,0)'); g.fillStyle = r; g.fillRect(0, 0, w, h); }); }
+// a soft-edged rectangle of shade (alpha only)
+function shadowTex() { return canvasTex(64, 64, (g, w, h) => { g.filter = 'blur(7px)'; g.fillStyle = '#fff'; g.fillRect(14, 14, w - 28, h - 28); }); }
+
 const labelGeoCache = new Map();
 function label(scene, text, w, h, pos, rot, opts = {}) {
   const tex = opts.tex || signTex(text, {

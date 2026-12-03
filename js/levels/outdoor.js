@@ -137,7 +137,9 @@ function clump(k, x, y, z, r, greens = GREENS, cx = x, cy = y - 1, cz = z, jit =
 // a clipped hedge: box x0..x1, z0..z1, up to height h (base hidden by its own skirt of leaves)
 export function leafyHedge(k, x0, z0, x1, z1, h, opts = {}) {
   const step = opts.step || 0.22, r = opts.r || 0.15, core = opts.core ?? 0x2c5420;
-  k.box(x1 - x0 - 0.12, h - 0.1, z1 - z0 - 0.12, (x0 + x1) / 2, (h - 0.1) / 2, (z0 + z1) / 2, core);
+  // (coreTex: the core is printed with packed little leaves, so the gaps between the cards read as more hedge, not a green block)
+  if (opts.coreTex) k.texBox(x1 - x0 - 0.12, h - 0.1, z1 - z0 - 0.12, (x0 + x1) / 2, (h - 0.1) / 2, (z0 + z1) / 2, opts.coreTex, { tile: 0.8 });
+  else k.box(x1 - x0 - 0.12, h - 0.1, z1 - z0 - 0.12, (x0 + x1) / 2, (h - 0.1) / 2, (z0 + z1) / 2, core);
   const J = () => (rnd() - 0.5) * step * 0.7, mx = (x0 + x1) / 2, mz = (z0 + z1) / 2, S = 1.0;
   const G = opts.clean ? CLEAN : GREENS, jt = opts.clean ? 0.15 : 0.4;      // clean: a clipped hedge in one even green (no light and dark speckle)
   for (let x = x0 + step * S / 2; x < x1; x += step * S) for (let z = z0 + step * S / 2; z < z1; z += step * S) clump(k, x + J(), h - 0.05 + rnd() * 0.08, z + J(), r * (0.8 + rnd() * 0.5), G, x, -5, z, jt);    // the top

@@ -73,7 +73,7 @@ export function pubFloorAt(x, z) {
 export function buildPub(scene) {
   const sceneStart = scene.children.length; let patio = null;
   const k = new Kit(scene, { ...B, y1: REST_H });                      // (the restaurant's dining room is the tallest room)
-  k.bakeIn = (x, z) => (z < GZ - 0.02 && inside(x, z)) || inNewArea(x, z) || Math.hypot(x + 1.2, z - 31.4) < 3.7;   // (baked lamp light: the rooms, and under the garden bar's roof)
+  k.bakeIn = (x, z) => (z < GZ - 0.02 && inside(x, z)) || inNewArea(x, z) || Math.hypot(x + 1.2, z - 31.4) < 3.7 || Math.hypot(x - (GX0 + GX1 + 1.2), z - (31.4 + DW)) < 3.7;   // (the garden bar: where it's built, and where it ends up once the garden is shifted and mirrored, when the light is baked)   // (baked lamp light: the rooms, and under the garden bar's roof)
   const WALL = 0xeee6d6, PLASTER = 0xf2ecdf, DARKWOOD = 0x3a2416, WOOD = 0x4a2c18, REDLEATHER = 0x7a1f2a, BRASS = 0xc9a24a, CREAM = 0xe8dcc0, LIGHTWOOD = 0xc89a5a;
   const STEEL = 0xb8bcc2, DSTEEL = 0x8a9098, WHITE = 0xf8f8f6, PORCELAIN = 0xfbfbfb;
   const BRICK = oldBrickTex(), BOOKS = booksWallTex(), TNG = tngTex(), OAK = oakPanelTex();
@@ -1239,6 +1239,24 @@ export function buildPub(scene) {
     for (const [i, z] of [z0 + 2.2, z0 + 4.6].entries()) k.window(x1 - 0.1, 1.6, z, 1.8, 1.7, -Math.PI / 2, leadedTex(), { frame: WHITE, bars: 2 });      // (onto the passage beside it: leaded glass, not a street)
     k.light((x0 + x1) / 2, 2.5, (z0 + z1) / 2, 0xfff4e0, 4, 10);
     k.pool((x0 + x1) / 2, 0, (z0 + z1) / 2, 7, 0xfff8e8);
+    // SUN THROUGH THE GLASS: each back window throws its shape (panes, mullions, transom) across the floor, with a faint
+    // dusty shaft from the glass down to it. Drawn, not lit: a few additive quads (weather.js fades them with the sun).
+    { const D = [0.3, -0.62, -0.72], fy = 0.006, at = (x, y) => { const t = (y - fy) / -D[1]; return [x + D[0] * t, fy, z1 + D[2] * t]; };
+      const pane = canvasTex(256, 128, (g, w, h) => { g.fillStyle = '#000'; g.fillRect(0, 0, w, h); g.filter = 'blur(3px)'; g.fillStyle = '#fff';
+        const ty = h * (1 - 0.72), m = 5;      // (the transom, 72% up the glass; canvas y runs down)
+        for (let c = 0; c < 3; c++) { const a = c * w / 3 + m, b = (c + 1) * w / 3 - m; g.fillRect(a, m, b - a, ty - m * 1.5); g.fillRect(a, ty + m * 0.6, b - a, h - ty - m * 1.6); } }, { mips: true });
+      const shaft = canvasTex(64, 128, (g, w, h) => { for (let x = 0; x < w; x++) { const e = Math.sin(Math.PI * x / (w - 1)); const gr = g.createLinearGradient(0, 0, 0, h); gr.addColorStop(0, `rgba(255,255,255,${0.9 * e})`); gr.addColorStop(1, 'rgba(255,255,255,0)'); g.fillStyle = gr; g.fillRect(x, 0, 1, h); } });
+      const patchM = new THREE.MeshBasicMaterial({ map: pane, color: 0xffd9a0, transparent: true, opacity: 0.42, blending: THREE.AdditiveBlending, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -3, polygonOffsetUnits: -6 });
+      const shaftM = new THREE.MeshBasicMaterial({ map: shaft, color: 0xffe2b0, transparent: true, opacity: 0.11, blending: THREE.AdditiveBlending, depthWrite: false, side: THREE.DoubleSide });
+      const quads = (list) => { const P = [], U = []; for (const [a, b, c, d] of list) { P.push(...a, ...b, ...c, ...a, ...c, ...d); U.push(0, 0, 1, 0, 1, 1, 0, 0, 1, 1, 0, 1); }
+        const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(P, 3)); g.setAttribute('uv', new THREE.Float32BufferAttribute(U, 2)); g.computeVertexNormals(); return g; };
+      const patches = [], shafts = [];
+      for (const x of CONS_WIN) { const xa = x - 1.1, xb = x + 1.1;
+        patches.push([at(xa, WIN_Y0), at(xb, WIN_Y0), at(xb, WIN_Y1), at(xa, WIN_Y1)]);            // (u along the glass, v up it)
+        shafts.push([[xa, WIN_Y1, z1], [xb, WIN_Y1, z1], at(xb, WIN_Y1), at(xa, WIN_Y1)], [[xa, WIN_Y0, z1], [xb, WIN_Y0, z1], at(xb, WIN_Y0), at(xa, WIN_Y0)]); }
+      const pm = new THREE.Mesh(quads(patches), patchM), sm = new THREE.Mesh(quads(shafts), shaftM); pm.renderOrder = 3; sm.renderOrder = 5; pm.name = 'conservatory sun'; sm.name = 'conservatory sunbeams';
+      scene.add(pm, sm); (k.sunFx = k.sunFx || []).push(pm, sm);
+      k.bakeLamps = (k.bakeLamps || []).concat(CONS_WIN.map(x => [x + 0.5, 0.3, z1 - 1.6, 0.9, 3.2])); }      // (and the floor and furniture there a touch warmer and brighter, baked)
     k.label('THE CONSERVATORY — PLEASE DO NOT TAP ON THE GLASS (RONNIE: OR LICK IT)', 2.2, 0.4, [x0 + 0.12, 2.35, z1 - 1.8], [0, Math.PI / 2, 0], { bg: '#fff', fg: '#2e7d32', border: '#2e7d32', size: 36 });
     // plants in the corners
     for (const [x, z] of [[x1 - 0.4, z1 - 0.4], [COR_X1 + 0.48, z1 - 0.4]]) pottedPlant(k, x, z, { s: 1.0, pot: 0xb05a32 });
@@ -1492,7 +1510,7 @@ export function buildPub(scene) {
       if (umb !== null) parasol(x, z, y0, umb);
     };
     const barrel = (x, z) => { const g = new THREE.LatheGeometry([[0, 0], [0.26, 0], [0.31, 0.25], [0.32, 0.45], [0.31, 0.65], [0.26, 0.9], [0, 0.9]].map(([a, b]) => new THREE.Vector2(a, b)), 14); k.parts.push(part(g, 0x6a4024, [x, 0, z])); for (const y of [0.1, 0.32, 0.58, 0.8]) put(CYL(0.315, 0.315, 0.035, 14), 0x2a2a2a, x, z, 0, 0, y, 0); put(CYL(0.36, 0.36, 0.04, 14), 0x5a3a20, x, z, 0, 0, 0.92, 0); k.colliders.push({ min: new THREE.Vector3(x - 0.3, 0.88, z - 0.3), max: new THREE.Vector3(x + 0.3, 0.94, z + 0.3) }); blk(x - 0.33, z - 0.33, x + 0.33, z + 0.33, 0.94); k.spawns.push(new THREE.Vector3(x, 1.0, z)); };
-    const hedge = (x0, z0, x1, z1, h = 1.3) => leafyHedge(k, x0, z0, x1, z1, h, { step: 0.3, r: 0.2, core: 0x467438, clean: true });   // (fewer, bigger, evener cards: a clipped hedge, not noise)
+    const HEDGE = hedgeTex(), hedge = (x0, z0, x1, z1, h = 1.3) => leafyHedge(k, x0, z0, x1, z1, h, { step: 0.26, r: 0.17, core: 0x467438, clean: true, coreTex: HEDGE });   // (fewer, bigger, evener cards: a clipped hedge, not noise)
     const lattice = (x0, x1, z) => { R(x0, z - 0.03, x1, z + 0.03, 0.45, 0.225, FENCE); for (let x = x0; x < x1; x += 0.15) for (const sd of [1, -1]) k.box(0.02, 0.62, 0.012, x + 0.075, 0.27, z + sd * 0.02, 0x4a3a30, { rot: [0, 0, sd * 0.78] }); };
     const lampPost = (x, z, y0 = 0) => { k.cyl(0.04, 0.06, 2.6, x, 1.3 + y0, z, 0x111111, 8); k.cyl(0.12, 0.12, 0.1, x, 0.05 + y0, z, 0x111111, 10); for (const sd of [-1, 1]) { k.box(0.4, 0.03, 0.03, x + sd * 0.2, 2.55 + y0, z, 0x111111); k.cyl(0.07, 0.1, 0.18, x + sd * 0.38, 2.42 + y0, z, 0x1a1a1a, 8); k.lamp(x + sd * 0.38, 2.36 + y0, z, 0xfff0d0, 0.05); } blk(x - 0.08, z - 0.08, x + 0.08, z + 0.08, 2.7); };
     for (const x of [-8.6, -3.6, -1.6, 0.4, 2.4, 4.4]) bench(x, 18.95, Math.PI / 2, 0, x === 0.4 ? true : false);   // longways, out from the building: a clear walkway in front of them (none in front of the door)
@@ -1543,7 +1561,7 @@ export function buildPub(scene) {
     // ---- the outdoor bar: an octagon on a low platform, posts, a panelled counter with taps, a shingle roof
     { const gx = -1.2, gz = 31.4, RR = 3.2, top = 2.65, ang = (i) => i / 8 * Math.PI * 2 + Math.PI / 8;
       const plat = new THREE.CylinderGeometry(RR + 0.25, RR + 0.3, 0.15, 8); plat.rotateY(Math.PI / 8); k.parts.push(part(plat, 0x4a3a30, [gx, 0.075, gz]));
-      for (let i = 0; i < 8; i++) { const a = ang(i), px = gx + Math.cos(a) * RR, pz = gz + Math.sin(a) * RR; k.box(0.18, top, 0.18, px, top / 2, pz, 0x6a4a32, { block: true }); }
+      for (let i = 0; i < 8; i++) { const a = ang(i), px = gx + Math.cos(a) * RR, pz = gz + Math.sin(a) * RR; k.box(0.18, top, 0.18, px, top / 2, pz, 0x7e5836, { block: true }); }
       for (let i = 0; i < 8; i++) {
         const a0 = ang(i), a1 = ang(i + 1), x0 = gx + Math.cos(a0) * RR, z0 = gz + Math.sin(a0) * RR, x1 = gx + Math.cos(a1) * RR, z1 = gz + Math.sin(a1) * RR, mx = (x0 + x1) / 2, mz = (z0 + z1) / 2, L = Math.hypot(x1 - x0, z1 - z0), ry = Math.atan2(-(z1 - z0), x1 - x0);
         if (i === 0) {   // the open side, facing the river: a balustrade either side of the gap, steps
@@ -1553,10 +1571,10 @@ export function buildPub(scene) {
           k.box(L, 0.07, 0.1, mx, 1.05, mz, 0xb8885a, { rot: [0, ry, 0] }); for (let t = 0.1; t < 0.95; t += 0.08) k.box(0.04, 0.9, 0.04, x0 + (x1 - x0) * t, 0.6, z0 + (z1 - z0) * t, 0xb8885a);
           for (let t = 0; t <= 1; t += 0.1) { const px = x0 + (x1 - x0) * t, pz = z0 + (z1 - z0) * t; blk(px - 0.1, pz - 0.1, px + 0.1, pz + 0.1, 1.1); } continue; }
         // counter: panelled front, a dark top, shutters rolled up overhead
-        k.box(L, 1.05, 0.12, mx, 0.6, mz, 0x5a3e2a, { rot: [0, ry, 0] }); for (let t = 0.17; t < 0.95; t += 0.33) k.box(L * 0.26, 0.7, 0.02, x0 + (x1 - x0) * t + Math.cos(a0 + Math.PI / 8) * 0.07, 0.6, z0 + (z1 - z0) * t + Math.sin(a0 + Math.PI / 8) * 0.07, 0x7a5638, { rot: [0, ry, 0] });
+        k.box(L, 1.05, 0.12, mx, 0.6, mz, 0x7a5232, { rot: [0, ry, 0] }); for (let t = 0.17; t < 0.95; t += 0.33) k.box(L * 0.26, 0.7, 0.02, x0 + (x1 - x0) * t + Math.cos(a0 + Math.PI / 8) * 0.07, 0.6, z0 + (z1 - z0) * t + Math.sin(a0 + Math.PI / 8) * 0.07, 0x9a6c42, { rot: [0, ry, 0] });
         const ix = mx - Math.cos((a0 + a1) / 2) * 0.25, iz = mz - Math.sin((a0 + a1) / 2) * 0.25;
         k.box(L, 0.05, 0.55, ix + Math.cos((a0 + a1) / 2) * 0.05, 1.15, iz + Math.sin((a0 + a1) / 2) * 0.05, 0x2a1a10, { rot: [0, ry, 0] });
-        k.box(L - 0.1, 0.25, 0.08, mx, top - 0.18, mz, 0x2a1e18, { rot: [0, ry, 0] });
+        k.box(L - 0.1, 0.25, 0.08, mx, top - 0.18, mz, 0x5a3e26, { rot: [0, ry, 0] });
         k.colliders.push({ min: new THREE.Vector3(ix - 0.35, 1.12, iz - 0.35), max: new THREE.Vector3(ix + 0.35, 1.18, iz + 0.35) }); k.spawns.push(new THREE.Vector3(ix, 1.24, iz));
         for (let t = 0; t <= 1; t += 0.1) { const px = x0 + (x1 - x0) * t, pz = z0 + (z1 - z0) * t; blk(px - 0.15, pz - 0.15, px + 0.15, pz + 0.15, 1.2); }
         if (i % 2 === 0) for (let j = 0; j < 3; j++) { const tx = ix + (x1 - x0) * (j - 1) * 0.25, tz = iz + (z1 - z0) * (j - 1) * 0.25; k.cyl(0.015, 0.015, 0.3, tx, 1.33, tz, 0xd4af37, 8); k.box(0.05, 0.12, 0.03, tx, 1.52, tz, [0xc8102e, 0xffd400, 0x1f4fbf][j]); }
@@ -1575,9 +1593,15 @@ export function buildPub(scene) {
         for (let i = 0; i < up.length; i += 9) for (let j = 0; j < 3; j++) { const t = up[i + 3 + j]; up[i + 3 + j] = up[i + 6 + j]; up[i + 6 + j] = t; const tn = un[i + 3 + j]; un[i + 3 + j] = un[i + 6 + j]; un[i + 6 + j] = tn; }
         for (let i = 0; i < un.length; i++) un[i] = -un[i];
         { const uc = ug.attributes.color.array; for (let i = 0; i < uc.length; i++) uc[i] *= 2.3; }   // (fill: the lamps' light bouncing round under the roof; a down-facing face only sees the dark ground otherwise)
-        k.parts.push(ug); k.pool(gx, 0.16, gz, 6.5, 0xffd8a0); (k.bakeLamps = k.bakeLamps || []).push([gx, top - 0.4, gz, 1.6, 4.6]); }
+        k.parts.push(ug); k.pool(gx, 0.16, gz, 6.5, 0xffd8a0); (k.bakeLamps = k.bakeLamps || []).push([GX0 + GX1 - gx, top - 0.4, gz + DW, 1.6, 4.6]); }   // (baked after the garden is shifted and mirrored: where the bar ends up)
       k.cyl(0.05, 0.12, 0.4, gx, top + 2.45, gz, 0x5a5048, 8);
-      k.light(gx, 2.3, gz, 0xffd8a0, 2.5, 6);
+      // festoon lights: a sagging string of warm bulbs round the eaves, post to post (bulbs batched with the level's lamps)
+      for (let i = 0; i < 8; i++) { const a0 = ang(i), a1 = ang(i + 1), R2 = RR + 0.16, y0 = top - 0.1, sag = 0.28;
+        const P = (t) => [gx + (Math.cos(a0) * (1 - t) + Math.cos(a1) * t) * R2, y0 - sag * 4 * t * (1 - t), gz + (Math.sin(a0) * (1 - t) + Math.sin(a1) * t) * R2];
+        for (let j = 0; j < 6; j++) { const p0 = P(j / 6), p1 = P((j + 1) / 6), dx = p1[0] - p0[0], dy = p1[1] - p0[1], dz = p1[2] - p0[2], L = Math.hypot(dx, dz);
+          k.box(Math.hypot(L, dy), 0.008, 0.008, (p0[0] + p1[0]) / 2, (p0[1] + p1[1]) / 2, (p0[2] + p1[2]) / 2, 0x151515, { rot: [0, Math.atan2(-dz, dx), Math.atan2(dy, L)] }); }
+        for (const t of [0.17, 0.39, 0.61, 0.83]) { const [bx, by, bz] = P(t); k.box(0.012, 0.05, 0.012, bx, by - 0.02, bz, 0x151515); k.lamp(bx, by - 0.07, bz, 0xffcf7a, 0.032, true); } }
+      k.light(gx, 2.3, gz, 0xffd8a0, 3.6, 7); k.halo(gx, top - 0.3, gz, 2.4, 0xffc070);
     }
     // ---- the raised deck along the river: a step up, round tables with open parasols, planters, lamps, the railing
     flr(7.6, 22.6, GX1, GZ1 - 2, DECK, 0.6, 0.304); R(7.6, 22.6, GX1, GZ1 - 2, 0.3, 0.15, 0x3a2e28, { collide: true });
@@ -1651,6 +1675,8 @@ export function buildPub(scene) {
         if (signs.some(p => Math.hypot(p.x - x, p.z - z) < 0.9 && p.y > 0.8) || !k.clearInFront(f, a - w / 2 - 0.1, a + w / 2 + 0.1, 1.2, 2.3)) continue;
         const ry = f.axis === 'x' ? (f.dir > 0 ? Math.PI / 2 : -Math.PI / 2) : (f.dir > 0 ? 0 : Math.PI);
         box(a - w / 2 - 0.05, a + w / 2 + 0.05, y - h2 / 2 - 0.05, h2 + 0.1, 0.035, 0xb8923a);                                   // gilt frame
+        box(a - w / 2 - 0.02, a - w / 2, y - h2 / 2 - 0.02, h2 + 0.04, 0.045, 0xd8b45a); box(a + w / 2, a + w / 2 + 0.02, y - h2 / 2 - 0.02, h2 + 0.04, 0.045, 0xd8b45a);   // the frame's raised inner moulding
+        box(a - w / 2, a + w / 2, y - h2 / 2 - 0.02, 0.02, 0.045, 0xd8b45a); box(a - w / 2, a + w / 2, y + h2 / 2, 0.02, 0.045, 0xd8b45a);
         const off = f.c + f.dir * 0.0365, pos = f.axis === 'x' ? [off, y, a] : [a, y, off];
         k.label('painting', w, h2, pos, [0, ry, 0], { tex: art[n % art.length] });
         k.lamp(f.axis === 'x' ? f.c + f.dir * 0.12 : a, y + h2 / 2 + 0.14, f.axis === 'x' ? a : f.c + f.dir * 0.12, 0xffe0a8, 0.025, false);   // a little picture light
@@ -1689,6 +1715,7 @@ export function buildPub(scene) {
     spotCount: 40,
   });
   room.floorAt = pubFloorAt;
+  room.sunFx = k.sunFx || [];      // (weather.js: the sun through the conservatory's glass fades with the sun)
   room.indoors = (x, z) => z < GZ - 0.02 && inside(x, z);      // (weather.js: indoors = under the pub's roofs; the beer garden's out in it)
   room.skyRefs = { dome: sky.mesh.material };                    // (weather.js: the sun moves round this sky)
   for (const o of scene.children.slice(sceneStart)) if (o.isMesh || o.isInstancedMesh) { o.updateMatrix(); o.updateMatrixWorld(true); o.matrixAutoUpdate = false; }   // (static: no per-frame matrix work)
@@ -1936,6 +1963,20 @@ function oldBrickTex() {
   });
 }
 // leaded lights (small coloured diamonds) for the top row of the glazed screen
+// a clipped hedge's leaves, packed tight (the core of the beer garden's hedges: what shows between the leaf cards)
+let HEDGE_T = null;
+function hedgeTex() {
+  if (HEDGE_T) return HEDGE_T;
+  let sd = 5; const r = () => (sd = (sd * 16807) % 2147483647) / 2147483647;
+  return (HEDGE_T = canvasTex(256, 256, (g, w, h) => {
+    g.fillStyle = '#24421a'; g.fillRect(0, 0, w, h);
+    const C = ['#2f5a22', '#3a6a28', '#46782e', '#527f34', '#5e8c3a', '#3e6e2a', '#6e9a44'];
+    for (let i = 0; i < 2600; i++) { const x = r() * w, y = r() * h, s = 3 + r() * 4, a = r() * Math.PI;
+      for (const [ox, oy] of [[0, 0], [w, 0], [-w, 0], [0, h], [0, -h]]) { if (x + ox < -10 || x + ox > w + 10 || y + oy < -10 || y + oy > h + 10) continue;
+        g.fillStyle = 'rgba(10,25,8,0.35)'; g.beginPath(); g.ellipse(x + ox + 1, y + oy + 1.5, s, s * 0.55, a, 0, 7); g.fill();
+        g.fillStyle = C[Math.floor(Math.pow(i / 2600, 0.7) * C.length)]; g.beginPath(); g.ellipse(x + ox, y + oy, s, s * 0.55, a, 0, 7); g.fill(); } }
+  }));
+}
 function leadedTex() {
   if (leadedTex.t) return leadedTex.t;
   return (leadedTex.t = canvasTex(128, 96, (g, w, h) => {
@@ -1971,23 +2012,79 @@ function damaskTex() {
     motif(32, 48); motif(96, 48); motif(0, 144); motif(64, 144); motif(128, 144);
   });
 }
-// old oil paintings and prints for the walls
+// old oil paintings for the walls, painted here (all original): each picture is laid in as flat shapes, then repainted
+// in short brush strokes that follow its forms (the colour picked up from what's under them), varnished warm, cracked
+// a little, and darkened at the edges, like the real thing in a pub's gilt frames
+const PAINT_T = new Map();
 function paintingTex(i) {
-  return canvasTex(160, 128, (g, w, h) => {
-    const scenes = [
-      () => { const sky = g.createLinearGradient(0, 0, 0, h); sky.addColorStop(0, '#8aa0b0'); sky.addColorStop(1, '#d8c8a0'); g.fillStyle = sky; g.fillRect(0, 0, w, h); g.fillStyle = '#2a4a5a'; g.fillRect(0, h * 0.65, w, h); g.fillStyle = '#5a3a20'; g.beginPath(); g.moveTo(40, 80); g.lineTo(120, 80); g.lineTo(110, 92); g.lineTo(50, 92); g.fill(); g.fillStyle = '#f0e8d0'; g.beginPath(); g.moveTo(80, 30); g.lineTo(80, 78); g.lineTo(110, 78); g.fill(); g.beginPath(); g.moveTo(76, 36); g.lineTo(76, 78); g.lineTo(52, 78); g.fill(); },   // a sailing boat
-      () => { g.fillStyle = '#4a5a3a'; g.fillRect(0, 0, w, h); g.fillStyle = '#7a8a5a'; g.fillRect(0, h * 0.6, w, h); g.fillStyle = '#6a3a1a'; g.beginPath(); g.ellipse(70, 80, 28, 12, 0, 0, 7); g.fill(); g.fillRect(50, 85, 4, 18); g.fillRect(86, 85, 4, 18); g.beginPath(); g.ellipse(100, 70, 9, 8, 0, 0, 7); g.fill(); g.fillStyle = '#c84a2a'; g.fillRect(60, 56, 10, 18); g.beginPath(); g.arc(65, 52, 5, 0, 7); g.fill(); },   // a hunting scene
-      () => { g.fillStyle = '#d8c8a0'; g.fillRect(0, 0, w, h); g.fillStyle = '#7a3020'; g.fillRect(30, 40, 100, 70); g.fillStyle = '#3a2416'; g.beginPath(); g.moveTo(25, 40); g.lineTo(80, 14); g.lineTo(135, 40); g.fill(); g.fillStyle = '#f2d880'; for (const x of [42, 70, 98]) g.fillRect(x, 58, 16, 18); g.fillStyle = '#1b3a2a'; g.fillRect(60, 88, 40, 10); g.fillStyle = '#d4af37'; g.font = 'bold 8px Georgia'; g.textAlign = 'center'; g.fillText('OYSTERFLEET', 80, 96); },   // the pub, long ago
-      () => { const gr = g.createRadialGradient(80, 64, 10, 80, 64, 90); gr.addColorStop(0, '#6a4a3a'); gr.addColorStop(1, '#1a120c'); g.fillStyle = gr; g.fillRect(0, 0, w, h); g.fillStyle = '#e0b890'; g.beginPath(); g.ellipse(80, 56, 24, 30, 0, 0, 7); g.fill(); g.fillStyle = '#3a2416'; g.beginPath(); g.ellipse(80, 34, 24, 12, 0, 0, 7); g.fill(); g.fillStyle = '#2a2a3a'; g.beginPath(); g.ellipse(80, 128, 50, 40, 0, 0, 7); g.fill(); g.fillStyle = '#c9a24a'; g.font = 'italic 9px Georgia'; g.textAlign = 'center'; g.fillText('The Landlord, 1893', 80, 122); },   // a portrait
-      () => { g.fillStyle = '#e8dcc0'; g.fillRect(0, 0, w, h); g.fillStyle = '#2a1a10'; g.font = 'bold 16px Georgia'; g.textAlign = 'center'; g.fillText('OYSTER STOUT', 80, 40); g.font = 'italic 11px Georgia'; g.fillText('a meal in itself', 80, 60); const pint = () => { g.beginPath(); g.moveTo(62, 70); g.lineTo(98, 70); g.lineTo(94, 118); g.lineTo(66, 118); g.closePath(); };
-        g.fillStyle = '#1c0d0a'; pint(); g.fill(); g.fillStyle = 'rgba(120,30,20,0.55)'; g.fillRect(70, 84, 6, 30);                       // the stout (ruby where the light gets in)
-        g.fillStyle = '#fff6dc'; g.beginPath(); g.moveTo(62, 70); g.lineTo(98, 70); g.lineTo(97.3, 80); g.lineTo(62.7, 80); g.closePath(); g.fill();      // the creamy head
-        g.strokeStyle = '#2a1a10'; g.lineWidth = 1.5; pint(); g.stroke(); g.fillStyle = 'rgba(255,255,255,0.35)'; g.fillRect(90, 82, 2.5, 30); },   // an old advert
-      () => { g.fillStyle = '#9ab0c0'; g.fillRect(0, 0, w, h); g.fillStyle = '#5a7a4a'; g.beginPath(); g.moveTo(0, 90); g.quadraticCurveTo(50, 60, 100, 85); g.quadraticCurveTo(130, 95, w, 80); g.lineTo(w, h); g.lineTo(0, h); g.fill(); g.fillStyle = '#e8e4d8'; g.fillRect(100, 60, 18, 26); g.fillStyle = '#5a2a1a'; g.beginPath(); g.moveTo(96, 60); g.lineTo(109, 50); g.lineTo(122, 60); g.fill(); },   // a cottage
-    ];
-    scenes[i % scenes.length]();
-    for (let k = 0; k < 300; k++) { g.fillStyle = `rgba(${Math.random() < 0.5 ? '0,0,0' : '255,240,200'},0.05)`; g.fillRect(Math.random() * w, Math.random() * h, 2, 2); }   // old varnish
+  i %= 6; if (PAINT_T.has(i)) return PAINT_T.get(i);
+  let sd = 101 + i * 977; const r = () => (sd = (sd * 16807) % 2147483647) / 2147483647;
+  const W = 384, Hh = 288, base = document.createElement('canvas'); base.width = W; base.height = Hh;
+  const g = base.getContext('2d'), flow = [];      // flow: [x0, y0, x1, y1, angle]: the brush direction over a region (else diagonal)
+  const grad = (y0, y1, stops) => { const gr = g.createLinearGradient(0, y0, 0, y1); stops.forEach(([t, c]) => gr.addColorStop(t, c)); return gr; };
+  const blob = (x, y, rx, ry, c, a = 0) => { g.fillStyle = c; g.beginPath(); g.ellipse(x, y, rx, ry, a, 0, 7); g.fill(); };
+  const poly = (c, pts) => { g.fillStyle = c; g.beginPath(); pts.forEach(([x, y], j) => j ? g.lineTo(x, y) : g.moveTo(x, y)); g.closePath(); g.fill(); };
+  const hills = (y, amp, c, f = 0.02, ph = 0) => { g.fillStyle = c; g.beginPath(); g.moveTo(0, Hh); for (let x = 0; x <= W; x += 6) g.lineTo(x, y + Math.sin(x * f + ph) * amp + Math.sin(x * f * 2.7 + ph * 2) * amp * 0.4); g.lineTo(W, Hh); g.fill(); };
+  const clouds = (y0, y1, c, n = 7) => { for (let j = 0; j < n; j++) { const x = r() * W, y = y0 + r() * (y1 - y0); for (let q = 0; q < 6; q++) blob(x + (r() - 0.5) * 70, y + (r() - 0.5) * 14, 18 + r() * 26, 8 + r() * 10, c); } };
+  const tree = (x, y, R, trunk, leaf, light) => { g.fillStyle = trunk; g.fillRect(x - R * 0.08, y - R * 0.4, R * 0.16, R * 1.1); for (let q = 0; q < 14; q++) blob(x + (r() - 0.5) * R * 1.4, y - R * 0.7 + (r() - 0.5) * R, R * (0.3 + r() * 0.3), R * (0.25 + r() * 0.25), q > 9 ? light : leaf); };
+  [
+    () => {      // a ship off the cliffs at sunset
+      g.fillStyle = grad(0, Hh * 0.62, [[0, '#4a5a78'], [0.5, '#c88a5a'], [1, '#f2c27a']]); g.fillRect(0, 0, W, Hh); clouds(30, 120, 'rgba(120,80,90,0.55)'); blob(250, 150, 26, 26, '#ffe2a0');
+      g.fillStyle = grad(Hh * 0.6, Hh, [[0, '#6a7a7a'], [1, '#1e2e34']]); g.fillRect(0, Hh * 0.6, W, Hh); flow.push([0, Hh * 0.6, W, Hh, 0], [0, 0, W, Hh * 0.6, 0.15]);
+      for (let j = 0; j < 40; j++) blob(250 + (r() - 0.5) * 60, Hh * 0.62 + r() * 60, 10 + r() * 16, 1.5, 'rgba(255,220,150,0.6)');
+      poly('#3a3028', [[0, 90], [40, 100], [70, 140], [90, 175], [110, 185], [0, 200]]); poly('#5a4a36', [[0, 120], [30, 130], [60, 165], [80, 182], [0, 190]]);
+      poly('#2a1e18', [[150, 196], [210, 196], [200, 210], [160, 210]]); g.fillStyle = '#2a1e18'; g.fillRect(178, 120, 3, 78); g.fillRect(162, 140, 2, 56);
+      poly('#e8dcc4', [[181, 124], [210, 190], [181, 190]]); poly('#d8c8a8', [[163, 144], [164, 190], [140, 190]]); poly('#e0d0b0', [[181, 124], [181, 188], [160, 150]]); },
+    () => {      // cattle under an oak, hills, a big summer sky
+      g.fillStyle = grad(0, Hh * 0.6, [[0, '#6a88a8'], [1, '#d8d4c0']]); g.fillRect(0, 0, W, Hh); clouds(20, 110, 'rgba(250,246,236,0.8)', 9); flow.push([0, 0, W, Hh * 0.55, 0.1]);
+      hills(160, 14, '#7a8a6a', 0.015); hills(185, 10, '#5a7a3e', 0.02, 2); g.fillStyle = grad(190, Hh, [[0, '#6a8a3a'], [1, '#3a4a22']]); g.fillRect(0, 200, W, Hh);
+      tree(95, 170, 70, '#3a2a1a', '#2e4a22', '#5a7a32');
+      for (const [x, y, c, s2] of [[210, 230, '#e8e0d0', 1], [270, 238, '#5a3a22', 1.1], [175, 252, '#2a2018', 1.2]]) { blob(x, y, 30 * s2, 15 * s2, c); blob(x + 30 * s2, y - 8 * s2, 10 * s2, 8 * s2, c); for (const dx of [-20, -8, 10, 20]) { g.fillStyle = c; g.fillRect(x + dx * s2, y + 8 * s2, 4 * s2, 16 * s2); } if (c === '#e8e0d0') { blob(x - 5, y - 2, 9, 6, '#5a3a22'); blob(x + 14, y + 3, 7, 5, '#5a3a22'); } }
+      flow.push([0, 200, W, Hh, 0.05]); },
+    () => {      // a coaching inn at dusk, its windows lit
+      g.fillStyle = grad(0, Hh * 0.7, [[0, '#2a3048'], [0.6, '#7a5a6a'], [1, '#d89a6a']]); g.fillRect(0, 0, W, Hh); clouds(20, 90, 'rgba(60,50,70,0.6)', 5); flow.push([0, 0, W, Hh * 0.5, 0.05]);
+      g.fillStyle = '#3a2e26'; g.fillRect(0, 205, W, Hh); tree(40, 200, 60, '#1a140e', '#1e2a1a', '#2e3a22'); tree(345, 195, 55, '#1a140e', '#1e2a1a', '#2e3a22');
+      g.fillStyle = '#6a4a3a'; g.fillRect(100, 120, 190, 100); poly('#2e2420', [[90, 122], [195, 70], [300, 122]]); g.fillStyle = '#2a201c'; g.fillRect(150, 60, 14, 30); g.fillRect(240, 74, 14, 26);
+      for (const [x, y] of [[118, 140], [158, 140], [218, 140], [258, 140], [118, 180], [258, 180]]) { blob(x + 10, y + 12, 22, 20, 'rgba(255,190,90,0.25)'); g.fillStyle = '#ffd890'; g.fillRect(x, y, 20, 22); g.fillStyle = '#4a3428'; g.fillRect(x + 9, y, 2, 22); g.fillRect(x, y + 10, 20, 2); }
+      g.fillStyle = '#ffcf80'; g.fillRect(186, 176, 22, 44); g.fillStyle = '#c9a24a'; g.fillRect(210, 100, 30, 16); g.fillStyle = '#2a1a10'; g.fillRect(222, 116, 2, 8);
+      for (let j = 0; j < 30; j++) blob(197 + (r() - 0.5) * 50, 235 + r() * 40, 14, 3, 'rgba(255,200,110,0.3)'); },
+    () => {      // a portrait: a gentleman of the parish, whiskers and a red waistcoat
+      const gr = g.createRadialGradient(170, 110, 10, 190, 140, 230); gr.addColorStop(0, '#6a5038'); gr.addColorStop(1, '#140e0a'); g.fillStyle = gr; g.fillRect(0, 0, W, Hh);
+      poly('#1a1614', [[90, Hh], [110, 210], [150, 180], [240, 180], [280, 210], [300, Hh]]); poly('#8a2a20', [[160, Hh], [170, 200], [222, 200], [232, Hh]]); poly('#e8e0d0', [[180, 200], [196, 232], [212, 200]]);
+      g.fillStyle = '#d8b48a'; g.fillRect(184, 160, 24, 30); blob(196, 128, 38, 48, '#e0b890'); blob(178, 140, 14, 22, 'rgba(160,90,60,0.35)'); blob(214, 140, 14, 22, 'rgba(160,90,60,0.35)');
+      blob(196, 86, 40, 18, '#5a4a40'); blob(160, 145, 10, 26, '#6a5a50'); blob(232, 145, 10, 26, '#6a5a50');
+      blob(182, 122, 6, 3.5, '#f4ece0'); blob(210, 122, 6, 3.5, '#f4ece0'); blob(182, 122, 3, 3, '#2a2018'); blob(210, 122, 3, 3, '#2a2018'); g.strokeStyle = '#5a4030'; g.lineWidth = 3; g.beginPath(); g.moveTo(174, 113); g.lineTo(190, 112); g.moveTo(202, 112); g.lineTo(218, 113); g.stroke();
+      g.strokeStyle = '#a86a50'; g.lineWidth = 2.5; g.beginPath(); g.moveTo(196, 124); g.lineTo(192, 146); g.lineTo(199, 148); g.stroke(); blob(196, 160, 11, 3, '#9a4a3a'); blob(196, 175, 22, 10, 'rgba(110,90,80,0.5)');
+      flow.push([150, 70, 245, 200, 1.4], [0, 0, W, Hh, 0.9]); },
+    () => {      // still life: oysters, a lemon, a pint of stout, bread
+      const gr = g.createLinearGradient(0, 0, W, Hh); gr.addColorStop(0, '#3a2c1e'); gr.addColorStop(1, '#0e0a08'); g.fillStyle = gr; g.fillRect(0, 0, W, Hh);
+      g.fillStyle = '#5a3a22'; g.fillRect(0, 200, W, Hh); g.fillStyle = '#7a5232'; g.fillRect(0, 200, W, 6); flow.push([0, 200, W, Hh, 0]);
+      poly('#140a08', [[230, 70], [290, 70], [284, 196], [236, 196]]); g.fillStyle = 'rgba(140,40,20,0.5)'; g.fillRect(244, 110, 10, 80); poly('#f2e6c8', [[230, 70], [290, 70], [289, 88], [231, 88]]); g.fillStyle = 'rgba(255,255,255,0.4)'; g.fillRect(278, 92, 4, 90);
+      blob(150, 212, 92, 18, '#d8d4c8'); blob(150, 208, 80, 13, '#ece8dc');
+      for (const [x, y] of [[110, 204], [150, 210], [190, 204], [130, 196], [172, 196]]) { blob(x, y, 20, 10, '#6a6a5a'); blob(x, y - 1, 15, 7, '#d8cfb8'); blob(x + 2, y - 1, 8, 4, '#b8b0a0'); }
+      blob(70, 214, 26, 18, '#e8c030'); blob(64, 208, 10, 6, '#fff0a0'); blob(330, 218, 40, 22, '#b07a3a'); blob(322, 208, 26, 10, '#d8a860'); },
+    () => {      // a cottage by the river, willows, evening
+      g.fillStyle = grad(0, Hh * 0.55, [[0, '#7a90a8'], [1, '#f0d8a8']]); g.fillRect(0, 0, W, Hh); clouds(30, 100, 'rgba(255,236,210,0.7)', 6); flow.push([0, 0, W, Hh * 0.5, 0.08]);
+      hills(150, 10, '#6a7a6a', 0.012); g.fillStyle = '#5a7a3a'; g.fillRect(0, 165, W, 40);
+      g.fillStyle = grad(200, Hh, [[0, '#c8c0a0'], [1, '#3a4a4a']]); g.fillRect(0, 200, W, Hh); flow.push([0, 200, W, Hh, 0]);
+      g.fillStyle = '#e8e0cc'; g.fillRect(220, 140, 70, 46); poly('#7a5a3a', [[212, 142], [255, 112], [298, 142]]); g.fillStyle = '#3a2e26'; g.fillRect(250, 162, 12, 24); g.fillStyle = '#f2d080'; g.fillRect(230, 152, 12, 10); g.fillRect(270, 152, 12, 10);
+      tree(90, 180, 64, '#3a2e20', '#4a6a2a', '#7a9a42'); tree(340, 170, 44, '#3a2e20', '#3a5a26', '#6a8a3a');
+      for (let j = 0; j < 30; j++) blob(255 + (r() - 0.5) * 60, 215 + r() * 40, 12, 2, 'rgba(240,230,200,0.5)'); for (let j = 0; j < 20; j++) blob(90 + (r() - 0.5) * 70, 215 + r() * 30, 10, 2, 'rgba(60,90,40,0.5)'); },
+  ][i]();
+  const src = g.getImageData(0, 0, W, Hh).data;
+  const t = canvasTex(W, Hh, (c) => {
+    c.drawImage(base, 0, 0); c.lineCap = 'round'; c.globalAlpha = 0.6;
+    for (let n = 0; n < 16000; n++) {      // the brushwork
+      const x = r() * W, y = r() * Hh, o = ((y | 0) * W + (x | 0)) * 4, f = flow.find(([a, b, cc, d]) => x >= a && x < cc && y >= b && y < d), an = (f ? f[4] : 0.6) + (r() - 0.5) * 0.7, L = 1.5 + r() * 4, j = (r() - 0.5) * 18;
+      c.strokeStyle = `rgb(${src[o] + j},${src[o + 1] + j},${src[o + 2] + j * 0.8})`; c.lineWidth = 1 + r() * 1.8;
+      c.beginPath(); c.moveTo(x - Math.cos(an) * L, y - Math.sin(an) * L); c.lineTo(x + Math.cos(an) * L, y + Math.sin(an) * L); c.stroke(); }
+    c.globalAlpha = 1; c.globalCompositeOperation = 'multiply'; c.fillStyle = 'rgb(236,214,170)'; c.fillRect(0, 0, W, Hh);      // old varnish
+    const v = c.createRadialGradient(W / 2, Hh / 2, Hh * 0.35, W / 2, Hh / 2, W * 0.62); v.addColorStop(0, 'rgb(255,255,255)'); v.addColorStop(1, 'rgb(120,100,80)'); c.fillStyle = v; c.fillRect(0, 0, W, Hh);
+    c.globalCompositeOperation = 'source-over'; c.strokeStyle = 'rgba(30,20,10,0.16)'; c.lineWidth = 0.7;      // craquelure
+    for (let n = 0; n < 70; n++) { let x = r() * W, y = r() * Hh; c.beginPath(); c.moveTo(x, y); for (let q = 0; q < 5; q++) { x += (r() - 0.5) * 26; y += (r() - 0.5) * 26; c.lineTo(x, y); } c.stroke(); }
+    { const sh = c.createLinearGradient(0, 0, 0, Hh * 0.4); sh.addColorStop(0, 'rgba(255,250,235,0.07)'); sh.addColorStop(1, 'rgba(255,250,235,0)'); c.fillStyle = sh; c.fillRect(0, 0, W, Hh * 0.4); }      // (a soft sheen on the varnish, from the picture light)
   });
+  PAINT_T.set(i, t); return t;
 }
 
 // mirror everything added since `mark` across x = c2 / 2 (geometry, meshes, instances, colliders, blockers, spawns, lights)
@@ -2192,7 +2289,7 @@ function backLand(k, scene, gt) {
   along(-17.6, 10.24, -27.38, 10.24, 0, 1); along(-14.4, 5.16, -17.6, 10.24, 0.85, 0.53); along(-27.38, 10.24, -29.2, 6.74, -0.89, 0.46); along(-29.2, 3.24, -39.0, 3.24, 0, 1);
   along(X(195) - 0.1, 5.4, X(195) - 0.1, GZ - 0.3, -1, 0);
   // the deck's open side: a clipped hedge (the edge you can see is the edge you can't walk past)
-  leafyHedge(k, GX0 - 0.75, GZ + 0.25, GX0 - 0.05, 20.35, 1.15, { step: 0.3, r: 0.2, core: 0x467438, clean: true });
+  leafyHedge(k, GX0 - 0.75, GZ + 0.25, GX0 - 0.05, 20.35, 1.15, { step: 0.26, r: 0.17, core: 0x467438, clean: true, coreTex: hedgeTex() });
   // the stream ends in a sleeper wall, with bushes over it
   k.box(0.14, 0.32, 2.3, GX0 - 7.1, -0.12, 22.0, 0x3a2a20); leafyBall(k, GX0 - 7.6, 0.45, 21.2, 0.55, { n: 22, r: 0.2 }); leafyBall(k, GX0 - 7.5, 0.4, 23.6, 0.5, { n: 20, r: 0.18 });
   // trees
