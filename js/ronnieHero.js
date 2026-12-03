@@ -31,18 +31,14 @@ const smooth = (a, b, x) => { const t = Math.max(0, Math.min(1, (x - a) / (b - a
 // symmetrically about it, so the painted brows, lids and lips move with them:
 //   AU4  brow lowerer (corrugator): the inner brows drop and draw together, the outer brows barely move, a bunch forward, and two
 //        vertical creases between the brows (darkened in the colour, vCrease)
-//   AU7  lid tightener: the lower lids rise, the upper lids come down a touch (a hard glare, the eyes stay open)
+//   (the eyes themselves are left alone: the owner wants the opening the same size at every stage; only the brows move)
 //   AU23/24 lips tightened and pressed: the upper lip down, the lower up, the corners drawn down and in; the chin raiser (AU17) sets the jaw
 //   AU9/10 (top stage only): the nose wrinkles up (creases at its sides), the nostrils flare, the upper lip lifts, teeth showing
 // uFace: x = AU4/7, y = AU23/24/17, z = AU9/10. Nothing changes at 0.
 const ANGRY_GLSL = `{
   float dx = transformed.x - 0.005, ax = abs(dx), sx = dx < 0.0 ? -1.0 : 1.0, y0 = transformed.y, fr = smoothstep(0.17, 0.27, transformed.z); vec2 P = vec2(ax, y0);
-  vec2 b = (P - vec2(0.075, 0.676)) / vec2(0.060, 0.024); float brow = exp(-dot(b, b)), inner = smoothstep(0.12, 0.03, ax);
+  vec2 b = (P - vec2(0.075, 0.682)) / vec2(0.060, 0.016); float brow = exp(-dot(b, b)), inner = smoothstep(0.12, 0.03, ax);
   transformed.y -= brow * (0.006 + 0.022 * inner) * uFace.x * fr; transformed.x -= sx * brow * (0.004 + 0.014 * inner) * uFace.x * fr; transformed.z += brow * 0.004 * uFace.x * fr;
-  vec2 u = (P - vec2(0.085, 0.652)) / vec2(0.045, 0.011), l = (P - vec2(0.085, 0.628)) / vec2(0.045, 0.008);
-  vec2 o = (P - vec2(0.085, 0.658)) / vec2(0.055, 0.028); float drop = (0.006 + 0.022 * smoothstep(0.12, 0.03, ax)) * uFace.x * fr;
-  transformed.y -= exp(-dot(o, o)) * drop * 0.5;      // (the lid and the eye area come down with the brow: one piece, not a brow sliding over a fixed eye)
-  transformed.y -= exp(-dot(u, u)) * 0.002 * uFace.x * fr; transformed.y += exp(-dot(l, l)) * 0.0065 * uFace.x * fr;
   vec2 ul = (P - vec2(0.0, 0.478)) / vec2(0.075, 0.012), ll = (P - vec2(0.0, 0.452)) / vec2(0.075, 0.012), c = (P - vec2(0.074, 0.466)) / vec2(0.030, 0.020), ch = (P - vec2(0.0, 0.395)) / vec2(0.05, 0.03);
   transformed.y -= exp(-dot(ul, ul)) * 0.006 * uFace.y * fr; transformed.y += exp(-dot(ll, ll)) * 0.006 * uFace.y * fr;
   transformed.y -= exp(-dot(c, c)) * 0.010 * uFace.y * fr; transformed.x -= sx * exp(-dot(c, c)) * 0.004 * uFace.y * fr; transformed.y += exp(-dot(ch, ch)) * 0.007 * uFace.y * fr;
