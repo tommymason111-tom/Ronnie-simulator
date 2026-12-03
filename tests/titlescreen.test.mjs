@@ -118,6 +118,11 @@ async function homeRonnie(C, b) {
     await hm(() => { window.__homeRonnie.score = 4; }); await sleep(3500);
     C.ok(await hm(() => window.__homeRonnie.score) < 3, `${n}: he doesn't calm down`);
     await hm(() => { document.getElementById('rain').style.display = ''; });
+    // he looks at you: after your finger has gone down by the PLAY button and stopped, his head comes back square on (never stuck looking down)
+    await p.mouse.move(195, 800); await p.mouse.move(200, 805); await sleep(3500);
+    { const rot = await hm(() => { const b = window.ronnieHero._debug.bust; return [b.rotation.x, b.rotation.y]; }); C.ok(rot[0] <= 0.005 && Math.abs(rot[1]) < 0.03, `${n}: he's not looking at you (pitch ${rot[0].toFixed(3)}, turn ${rot[1].toFixed(3)})`); }
+    // the neck seam: every thin triangle of the ring round the neck takes one flat colour (no stray scraps of texture)
+    C.ok(await hm(() => { const g = window.ronnieHero._debug.geo, P = g.attributes.position, UV = g.attributes.uv; let n = 0, bad = 0; for (let a = 0; a < P.count; a += 3) { const y = (P.getY(a) + P.getY(a + 1) + P.getY(a + 2)) / 3; if (y > 0.288 && y < 0.306) { n++; if (UV.getX(a) !== UV.getX(a + 1) || UV.getY(a) !== UV.getY(a + 2)) bad++; } } return n > 100 && !bad; }), `${n}: the ring of triangles round his neck still carries its stray texture (the visible seam)`);
     // feeding by hand: drag onto his mouth = eaten (chomp), a flick too, broccoli is spat out
     const mouth = () => hm(() => window.ronnieHero.mouthScreen());
     const grab = async (glyph, how) => {

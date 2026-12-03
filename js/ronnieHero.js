@@ -26,17 +26,29 @@ const FOOD_SCALE = 2.0, TRAY_SCALE = 1.55;                                      
 const FOODS = ['burger', 'pizza', 'doughnut', 'hotdog', 'chicken', 'kebab', 'cookie', 'icecream', 'fries', 'sausageroll', 'taco', 'can'];
 const smooth = (a, b, x) => { const t = Math.max(0, Math.min(1, (x - a) / (b - a))); return t * t * (3 - 2 * t); };
 
-// ANGER, in the geometry (the scan has no blendshapes or face bones, only the head and the jaw): around each landmark (found by
-// picking points on the head: brows (+-.088, .676), eyes (+-.088, .640), mouth corners (+-.066, .459)) the vertices are pushed a
-// little, smoothly, so the painted brows, lids and lips move with them. uFace: x brows, y frown, z eyes. Nothing changes at 0.
+// ANGER, in the geometry (the scan has no blendshapes or face bones, only the head and the jaw), built from the FACS action units
+// for anger. The vertices around each landmark (found by picking points on the head; the face's midline is x .005) are moved,
+// symmetrically about it, so the painted brows, lids and lips move with them:
+//   AU4  brow lowerer (corrugator): the inner brows drop and draw together, the outer brows barely move, a bunch forward, and two
+//        vertical creases between the brows (darkened in the colour, vCrease)
+//   AU7  lid tightener: the lower lids rise, the upper lids come down a touch (a hard glare, the eyes stay open)
+//   AU23/24 lips tightened and pressed: the upper lip down, the lower up, the corners drawn down and in; the chin raiser (AU17) sets the jaw
+//   AU9/10 (top stage only): the nose wrinkles up (creases at its sides), the nostrils flare, the upper lip lifts, teeth showing
+// uFace: x = AU4/7, y = AU23/24/17, z = AU9/10. Nothing changes at 0.
 const ANGRY_GLSL = `{
-  float ax = abs(transformed.x), sx = transformed.x < 0.0 ? -1.0 : 1.0, fr = smoothstep(0.17, 0.27, transformed.z); vec2 P = vec2(ax, transformed.y); float ex = transformed.x < 0.0 ? 0.093 : 0.082, bx = transformed.x < 0.0 ? 0.096 : 0.092;
-  vec2 b = (P - vec2(bx, 0.676)) / vec2(0.056, 0.026); float brow = exp(-dot(b, b)), inner = smoothstep(0.13, 0.04, ax);
-  transformed.y -= brow * (0.012 + 0.024 * inner) * uFace.x * fr; transformed.x -= sx * brow * 0.016 * uFace.x * fr; transformed.z += brow * 0.004 * uFace.x * fr;
-  vec2 u = (P - vec2(ex, 0.652)) / vec2(0.036, 0.015), l = (P - vec2(ex, 0.627)) / vec2(0.034, 0.008);
-  transformed.y -= exp(-dot(u, u)) * 0.0075 * uFace.z * fr; transformed.y += exp(-dot(l, l)) * 0.004 * uFace.z * fr;
-  vec2 c = (P - vec2(0.066, 0.459)) / vec2(0.034, 0.022); float cor = exp(-dot(c, c));
-  transformed.y -= cor * 0.022 * uFace.y * fr; transformed.z -= cor * 0.008 * uFace.y * fr; transformed.x += sx * cor * 0.003 * uFace.y * fr;
+  float dx = transformed.x - 0.005, ax = abs(dx), sx = dx < 0.0 ? -1.0 : 1.0, y0 = transformed.y, fr = smoothstep(0.17, 0.27, transformed.z); vec2 P = vec2(ax, y0);
+  vec2 b = (P - vec2(0.075, 0.676)) / vec2(0.060, 0.024); float brow = exp(-dot(b, b)), inner = smoothstep(0.12, 0.03, ax);
+  transformed.y -= brow * (0.006 + 0.022 * inner) * uFace.x * fr; transformed.x -= sx * brow * (0.004 + 0.014 * inner) * uFace.x * fr; transformed.z += brow * 0.004 * uFace.x * fr;
+  vec2 u = (P - vec2(0.085, 0.652)) / vec2(0.045, 0.011), l = (P - vec2(0.085, 0.628)) / vec2(0.045, 0.008);
+  transformed.y -= exp(-dot(u, u)) * 0.0045 * uFace.x * fr; transformed.y += exp(-dot(l, l)) * 0.0065 * uFace.x * fr;
+  vec2 ul = (P - vec2(0.0, 0.478)) / vec2(0.075, 0.012), ll = (P - vec2(0.0, 0.452)) / vec2(0.075, 0.012), c = (P - vec2(0.074, 0.466)) / vec2(0.030, 0.020), ch = (P - vec2(0.0, 0.395)) / vec2(0.05, 0.03);
+  transformed.y -= exp(-dot(ul, ul)) * 0.006 * uFace.y * fr; transformed.y += exp(-dot(ll, ll)) * 0.006 * uFace.y * fr;
+  transformed.y -= exp(-dot(c, c)) * 0.010 * uFace.y * fr; transformed.x -= sx * exp(-dot(c, c)) * 0.004 * uFace.y * fr; transformed.y += exp(-dot(ch, ch)) * 0.007 * uFace.y * fr;
+  vec2 ns = (P - vec2(0.048, 0.583)) / vec2(0.022, 0.028), nr = (P - vec2(0.031, 0.530)) / vec2(0.016, 0.012);
+  transformed.y += exp(-dot(ns, ns)) * 0.006 * uFace.z * fr; transformed.x -= sx * exp(-dot(ns, ns)) * 0.003 * uFace.z * fr; transformed.x += sx * exp(-dot(nr, nr)) * 0.006 * uFace.z * fr;
+  transformed.y += exp(-dot(ul, ul)) * 0.010 * uFace.z * fr;
+  float cx = (ax - 0.018) / 0.008, cy = (y0 - 0.69) / 0.025, wx = (ax - 0.045) / 0.012, wy = (y0 - 0.60) / 0.03;
+  vCrease = fr * (uFace.x * exp(-cx * cx - cy * cy) + uFace.z * exp(-wx * wx - wy * wy));
 }`;
 export async function startHero(holder, { onTap, onEat, sfx } = {}) {
   const W = () => holder.clientWidth || 300, H = () => holder.clientHeight || 300;
@@ -58,7 +70,7 @@ export async function startHero(holder, { onTap, onEat, sfx } = {}) {
   const gltf = await new GLTFLoader().loadAsync('./assets/ronnie_head.glb');
   let src = null; gltf.scene.traverse(o => { if (!src && o.isMesh) src = o; });
   src.updateWorldMatrix(true, false);
-  const geo = cutLips(src.geometry.clone().applyMatrix4(src.matrixWorld));
+  const geo = healSeam(cutLips(src.geometry.clone().applyMatrix4(src.matrixWorld)));
   const old = src.material;
   const mat = new THREE.MeshStandardMaterial({ map: old.map, normalMap: old.normalMap || null, roughness: 0.75, metalness: 0 });
   // only his body fades out, right at the bottom of the shirt (the food never fades)
@@ -67,10 +79,10 @@ export async function startHero(holder, { onTap, onEat, sfx } = {}) {
   const faceU = { value: new THREE.Vector3(0, 0, 0) };      // his temper on his face: x brows (lowered, drawn in), y mouth corners (a frown), z eyes (lids narrowed)
   mat.onBeforeCompile = (sh) => {
     sh.vertexShader = sh.vertexShader.replace('#include <common>', '#include <common>\nvarying float vBodyY;').replace('#include <skinning_vertex>', '#include <skinning_vertex>\nvBodyY = transformed.y;\n' + ANGRY_GLSL);
-    sh.vertexShader = sh.vertexShader.replace('varying float vBodyY;', 'varying float vBodyY;\nuniform vec3 uFace;');
+    sh.vertexShader = sh.vertexShader.replace('varying float vBodyY;', 'varying float vBodyY;\nvarying float vCrease;\nuniform vec3 uFace;');
     sh.uniforms.uFace = faceU;
     sh.uniforms.uFade = fadeU;
-    sh.fragmentShader = sh.fragmentShader.replace('#include <common>', '#include <common>\nvarying float vBodyY;\nuniform vec2 uFade;').replace('#include <dithering_fragment>', '#include <dithering_fragment>\ngl_FragColor.a *= smoothstep(uFade.x, uFade.y, vBodyY);');
+    sh.fragmentShader = sh.fragmentShader.replace('#include <common>', '#include <common>\nvarying float vBodyY;\nvarying float vCrease;\nuniform vec2 uFade;').replace('#include <map_fragment>', '#include <map_fragment>\ndiffuseColor.rgb *= 1.0 - 0.38 * clamp(vCrease, 0.0, 1.0);').replace('#include <dithering_fragment>', '#include <dithering_fragment>\ngl_FragColor.a *= smoothstep(uFade.x, uFade.y, vBodyY);');
   };
 
   if (mat.map) mat.map.colorSpace = THREE.SRGBColorSpace;
@@ -113,7 +125,7 @@ export async function startHero(holder, { onTap, onEat, sfx } = {}) {
   const tray = SPOTS.map((p, i) => { const o = makeFood(nextType()); o.position.copy(p); o.userData.home = p; o.userData.pop = 1; return o; });
 
   // ---- animation state ----
-  let moodK = 0, moodT = 0, hangry = 0, spitT = 0, jawOpen = 0, jawTarget = 0, grind = 0, t = 0, eating = null, dragging = null, idleT = 2.5, lookX = 0, lookY = 0, nod = 0, talkT = 0;
+  let lookT = 0, moodK = 0, moodT = 0, hangry = 0, spitT = 0, jawOpen = 0, jawTarget = 0, grind = 0, t = 0, eating = null, dragging = null, idleT = 2.5, lookX = 0, lookY = 0, nod = 0, talkT = 0;
   const ray = new THREE.Raycaster(), ndc = new THREE.Vector2(), plane = new THREE.Plane(new THREE.Vector3(0, 0, 1), -0.38), hit = new THREE.Vector3();
 
   // eat: bring the food to his mouth, open, bite (a third disappears), chew, repeat, swallow
@@ -197,7 +209,7 @@ export async function startHero(holder, { onTap, onEat, sfx } = {}) {
   canvas.addEventListener('pointermove', (e) => {
     if (downAt) moved = Math.max(moved, Math.hypot(e.clientX - downAt.x, e.clientY - downAt.y));
     toNdc(e);
-    lookX = ndc.x; lookY = ndc.y;
+    lookX = ndc.x; lookY = ndc.y; lookT = t;
     if (!dragging) return;
     ray.setFromCamera(ndc, camera); if (ray.ray.intersectPlane(plane, hit)) dragging.position.lerp(hit, 0.7);
     dragging.rotation.set(dragging.userData.type === 'can' ? 0.15 : 0.85, 0.3, 0, 'YXZ');
@@ -517,7 +529,7 @@ export async function startHero(holder, { onTap, onEat, sfx } = {}) {
     // MOOD: the more annoyed he is, the redder he goes and the more he shakes with rage; hangry is a sickly green-yellow and a growl
     moodK += (moodT - moodK) * Math.min(1, dt * 3);
     { const m = Math.min(3, Math.max(0, moodK)) / 3, k = (v) => Math.min(1, Math.max(0, v)); mat.color.setRGB(1, 1 - 0.14 * m - 0.1 * hangry, 1 - 0.22 * m - 0.22 * hangry);
-      faceU.value.set(k(moodK / 2.2), k((moodK - 1.2) / 1.8), k((moodK - 0.7) / 2.3)); }
+      faceU.value.set(k(moodK / 2.0), k((moodK - 1.0) / 1.6), k((moodK - 2.2) / 0.7)); }
     if (moodK > 1.5) { const a = (moodK - 1.5) * 0.012; bust.rotation.z = Math.sin(t * 45) * a; bust.position.x = Math.sin(t * 61) * a * 0.8; } else { bust.rotation.z *= 0.8; bust.position.x *= 0.8; }
     if (spitT > 0) { spitT -= dt; jawTarget = 0.3; nod = -0.04; if (spitT <= 0) { jawTarget = 0; nod = 0; } }
     // jaw follows its target quickly but not instantly (muscle), slides forward a touch as it opens
@@ -525,7 +537,8 @@ export async function startHero(holder, { onTap, onEat, sfx } = {}) {
     jaw.rotation.set(jawOpen, grind, grind * 0.4);
     jaw.position.set(PIVOT.x, PIVOT.y - jawOpen * 0.01, PIVOT.z + jawOpen * 0.03);
     // head: breathing bob, looks at your finger/mouse, leans in for bites, nods to swallow
-    const ty = THREE.MathUtils.clamp(lookX, -1, 1) * 0.35, tx = -THREE.MathUtils.clamp(lookY - 0.1, -1, 1) * 0.15 + nod * 3;
+    if (t - lookT > 1.2) { lookX *= Math.max(0, 1 - dt * 2.5); lookY *= Math.max(0, 1 - dt * 2.5); }      // (he looks back at you when your finger stops moving)
+    const ty = THREE.MathUtils.clamp(lookX, -1, 1) * 0.22, tx = -THREE.MathUtils.clamp(lookY, -1, 1) * 0.07 - 0.035 + nod * 3;      // (square on to the screen: a touch up, never down)
     bust.rotation.y += (ty - bust.rotation.y) * Math.min(1, dt * 3);
     bust.rotation.x += (tx - bust.rotation.x) * Math.min(1, dt * 4);
     bust.position.y = Math.sin(t * 1.6) * 0.004;
@@ -570,8 +583,23 @@ export async function startHero(holder, { onTap, onEat, sfx } = {}) {
     mood(level, hg = 0) { moodT = level; hangry = hg; },
     get busy() { return !!eating; },
     eatNow() { if (!eating) eat(tray[0]); },
-    _debug: { faceU, pick(sx, sy) { const r = canvas.getBoundingClientRect(); ndc.set(((sx - r.left) / r.width) * 2 - 1, -((sy - r.top) / r.height) * 2 + 1); ray.setFromCamera(ndc, camera); const h = ray.intersectObject(head)[0]; return h ? head.worldToLocal(h.point.clone()).toArray() : null; }, mat, set open(v) { jawTarget = v; talkT = 99; jawOpen = v; }, camera, tray, bust, world, panel, renderer, MOUTH },
+    _debug: { geo, faceU, bust, pick(sx, sy) { const r = canvas.getBoundingClientRect(); ndc.set(((sx - r.left) / r.width) * 2 - 1, -((sy - r.top) / r.height) * 2 + 1); ray.setFromCamera(ndc, camera); const h = ray.intersectObject(head)[0]; return h ? head.worldToLocal(h.point.clone()).toArray() : null; }, mat, set open(v) { jawTarget = v; talkT = 99; jawOpen = v; }, camera, tray, bust, world, panel, renderer, MOUTH },
   };
+}
+
+// THE NECK SEAM: the scan's head and body are joined by a ring of thin zig-zag triangles round the neck and across the shoulders
+// (head-local y .288 to .306), and they are mapped to scraps of other texture, so a pale stitched line shows across the tee and the
+// neck. Each of those triangles takes one flat colour from the nearest texture position of the surface just above or below it, so the
+// skin runs on into skin and the tee into tee with no line. (Geometry untouched, nothing lost.)
+function healSeam(g) {
+  const P = g.attributes.position, UV = g.attributes.uv; if (!UV) return g;
+  const Y0 = 0.288, Y1 = 0.306, n = P.count / 3, band = [], cand = [];
+  for (let t = 0; t < n; t++) { const a = t * 3, y = (P.getY(a) + P.getY(a + 1) + P.getY(a + 2)) / 3;
+    if (y > Y0 && y < Y1) band.push(t); else if (y > Y0 - 0.05 && y < Y1 + 0.05) cand.push(a); }
+  for (const t of band) { const a = t * 3, cx = (P.getX(a) + P.getX(a + 1) + P.getX(a + 2)) / 3, cy = (P.getY(a) + P.getY(a + 1) + P.getY(a + 2)) / 3, cz = (P.getZ(a) + P.getZ(a + 1) + P.getZ(a + 2)) / 3;
+    let best = -1, bd = 1e9; for (const c of cand) { const dx = P.getX(c) - cx, dy = P.getY(c) - cy, dz = P.getZ(c) - cz, d = dx * dx + dy * dy + dz * dz; if (d < bd) { bd = d; best = c; } }
+    if (best >= 0) { const u = UV.getX(best), v = UV.getY(best); for (let k = 0; k < 3; k++) UV.setXY(a + k, u, v); } }
+  UV.needsUpdate = true; return g;
 }
 
 // ---------------------------------------------------------------------------
