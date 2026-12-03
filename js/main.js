@@ -550,6 +550,7 @@ const banner = new THREE.Sprite(new THREE.SpriteMaterial({ map: bannerTex, trans
 banner.renderOrder = 15; banner.visible = false; scene.add(banner);
 let bannerT = 0, bannerSlam = false;
 function showBanner(top, big) {
+  if (attackFx.inkFilm) return attackFx.whenClear(() => showBanner(top, big));      // (Ben's ink film is on: the banner waits for it)
   const g = bannerCanvas.getContext('2d'), w = 1024, h = 384;
   g.clearRect(0, 0, w, h);
   // developer mode: its own start-up message, as a terminal would print it
@@ -1641,6 +1642,7 @@ function frame(simDt) {
   // so it keeps running there
   const held = !!(attackFx.inCutscene && !net.connected);
   setHush(held);
+  { const ink = attackFx.inkFilm; for (const c of cast) if (c.bubble) { if (ink) { if (c.bubble.visible) { c.bubble.visible = false; c.inkHid = true; } } else if (c.inkHid) { c.inkHid = false; if (c.speakT > 0) c.bubble.visible = true; } } }      // (Ben's ink film: no speech bubbles over it, back after if still talking)
   if (held) { attackFx.update(dt); if (player.flatMode) { updateTouchUI(); touch.busy(true); } G.fpsFrames++; G.fpsT += dt; if (G.fpsT >= 1) { G.fps = Math.round(G.fpsFrames / G.fpsT); G.fpsFrames = 0; G.fpsT = 0; }
     if (simDt == null) renderer.render(scene, camera); return; }
   items.update(dt); foodDetail.update(dt, items.items, player.head);
@@ -1835,7 +1837,8 @@ renderer.setAnimationLoop(() => { if (window.__glLost) return; try { frame(); } 
 // ---------------- multiplayer: the room was set up on the menu (SOLO / MULTIPLAYER), this carries it on ----------------
 const net = (window.ronnieMP && window.ronnieMP.net) || new Net();
 function meterFace() { try { return net.connected && net.char ? net.char : 'ronnie'; } catch (e) { return 'ronnie'; } }      // (whose face the eat meter shows)
-onFaceLoad(() => { G.wristDirty = true; });      // (a face picture landed: redraw the meter so it's never left on the placeholder)
+onFaceLoad(() => { G.wristDirty = true; });
+attackFx.victim = () => { const id = meterFace(); return { id, name: id === 'ronnie' ? 'Ron' : (SQUAD[id] && SQUAD[id].name) || 'Ron' }; };      // (Ben's ink film is about you)      // (a face picture landed: redraw the meter so it's never left on the placeholder)
 net.char = net.char || (window.ronnieMP && window.ronnieMP.char().id) || 'ronnie';
 { const $ = (id) => document.getElementById(id);
   const chip = () => { const n = net.players.size + 1, re = net.status === 'reconnecting';

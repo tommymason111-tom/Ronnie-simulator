@@ -9,12 +9,15 @@
 import * as THREE from 'three';
 import { FONT, roundRect } from './textures.js';
 import { drawTurkey, OVERLAYS, setCanvas } from './cutscenes.js';
+import { InkTurkey, preloadInkTurkey } from './inkfilm.js';
 
 const _v = new THREE.Vector3();
 
 export class AttackFX {
   constructor(scene, camera, player) {
     this.scene = scene; this.camera = camera; this.player = player;
+    this.victim = () => ({ id: 'ronnie', name: 'Ron' });      // (whose film it is: main.js sets it to your character)
+    preloadInkTurkey();
     this.items = [];          // { obj, t, dur, update(t, obj), parent }
     this.parts = [];          // particles { sprite, vel, life, max }
     // the card
@@ -232,6 +235,8 @@ export class AttackFX {
   // view: 'pepsi' (screen fills with Pepsi Max), 'siu' (Portugal SIUUU)
   cutscene(kind, dur = 7) {
     this.endCutscene();
+    // Ben's trip, on a phone or a computer: the comic-ink film, a page of its own over the game (inkfilm.js)
+    if (kind === 'turkey' && !this.vr) { const v = this.victim(); this.cut = { kind, t: 0, dur, overlay: false, ink: new InkTurkey(v.id, v.name) }; this.cut.ink.draw(0); return; }
     const overlay = kind !== 'turkey';
     const cv = document.createElement('canvas'); cv.width = 1024; cv.height = 576;
     // a phone held upright: the film stays upright, full width, framed top and bottom (not turned on its side)
@@ -291,14 +296,19 @@ export class AttackFX {
     this.comeArrow.visible = !inFront;
     if (!inFront) { const a = Math.atan2(_v.y, _v.x), R = this.vr ? 0.2 : 0.14; this.comeArrow.position.set(Math.cos(a) * R, Math.sin(a) * R * 0.75 + 0.02, -0.8); this.comeArrow.rotation.set(0, 0, a - Math.PI / 2); this.comeArrow.scale.setScalar(1 + Math.sin(this.comeT * 10) * 0.12); }
   }
-  endCutscene() { if (!this.cut) return; this.camera.remove(this.cut.back); this.camera.remove(this.cut.screen); this.cut = null;
+  endCutscene() { if (!this.cut) return; const c = this.cut; this.cut = null; if (c.ink) c.ink.stop(); else { this.camera.remove(c.back); this.camera.remove(c.screen); }
+
     const w = this.player.wrist; if (w && this.hidWrist) { this.hidWrist = false; if (!document.body.classList.contains('gameover')) w.visible = true; } }
   get inCutscene() { return !!(this.cut && !this.cut.overlay); }
+  get inkFilm() { return !!(this.cut && this.cut.ink); }
+  // something that mustn't show over the ink film (a banner, a line in a bubble): run now, or when it's over
+  whenClear(f) { if (!this.inkFilm) return f(); (globalThis.RS_INKWAIT || (globalThis.RS_INKWAIT = [])).push(f); }      // (InkTurkey.stop runs them)
   updateCutscene(dt) {
     const c = this.cut; if (!c) return;
     c.t += dt;
     // on a screen, the Eat Meter box in the corner steps aside while a cut scene plays (it was drawn over their headlines)
     { const w = this.player.wrist; if (w && !this.vr && w.visible && w.parent === this.camera) { w.visible = false; this.hidWrist = true; } }
+    if (c.ink) { c.ink.draw(c.t); if (c.t >= c.dur) this.endCutscene(); return; }
     const fade = c.overlay ? 1 : Math.min(1, c.t / 0.35, (c.dur - c.t) / 0.4);
     if (c.overlay) {     // overlays exactly fill the view (phone screen or headset)
       const xr = this.player.renderer && this.player.renderer.xr.isPresenting;

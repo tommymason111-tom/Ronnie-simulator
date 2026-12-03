@@ -164,7 +164,8 @@ export class Character {
     if (globalThis.RS_HUSH) return false;      // (the warm-up before a game: nobody talks but the narrator)
     const isBank = !!(this.banks[bankOrText] || (this.cfg.globalBanks && BANKS[bankOrText]) || modeBank(this.cfg.id, globalThis.RS_MODE, bankOrText));
     const pri = priority ?? (isBank && BANKS[bankOrText] ? BANKS[bankOrText].pri : 3);
-    if (Character.sayGate && !Character.sayGate(this)) return false;      /* a mode can quiet the background (Date Night: only Chloe and whoever's in the film talk) */
+    if (Character.sayGate && !Character.sayGate(this)) return false;
+    if (globalThis.RS_INKFILM) { if (pri >= 4) (globalThis.RS_INKWAIT || (globalThis.RS_INKWAIT = [])).push(() => this.say(bankOrText, priority)); return false; }      // (Ben's ink film on the screen: no bubbles over it; the important lines wait for it to end)      /* a mode can quiet the background (Date Night: only Chloe and whoever's in the film talk) */
     if (!this.rag.mesh) return false;          // not here yet (still loading): no floating speech bubbles
     if ((this.speakT > 0.6 || this.voicePending) && pri < this.speakPri) return false;
     // only a couple of people talk at once (no wall of bubbles and voices, e.g. everyone greeting you as you join);
