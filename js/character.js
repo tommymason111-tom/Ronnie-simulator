@@ -356,16 +356,23 @@ export class Character {
   turnSteps(dt, dyaw) {}
   // each character can override this for their own idle (flexing, filming, holding a pint...)
   personalityPose(t) {}
-  // talking with their hands: both hands go, palms out on the big words, a nod or a head tilt now and then
+  // talking with their hands, on top of the idle's breathing and weight shift (setIdlePose runs first): the elbows stay
+  // in by the sides and the hands work in front of the belly, one hand leading at a time (it swaps every few seconds,
+  // the other hanging easy or chipping in), palms opening out on the big words; the shoulders rise and fall with each
+  // breath, a nod or a head tilt now and then. (It used to hold both arms out from the shoulders: an A-pose with hands)
   talkPose(t) {
-    const g = Math.sin(t * 5), g2 = Math.sin(t * 3.7 + 1), beat = Math.max(0, Math.sin(t * 2.3));
-    // (upper arms close in by the sides, elbows bent: the hands work at the belly, palms opening out on the beats, not
-    // held out stiff at the shoulder)
-    const out = 0.24 + 0.35 * (this.gait ? this.gait.heavy : 0);
-    this.rag.aim('uArmL', out + g2 * 0.06, -0.9, 0.28); this.rag.aim('lArmL', 0.18 + out * 0.5 + beat * 0.3, -0.12 + g * 0.18, 1);
-    if (Math.sin(t * 0.9) > -0.2) { this.rag.aim('uArmR', -out - g * 0.05, -0.92, 0.26); this.rag.aim('lArmR', -0.2 - out * 0.5 - beat * 0.25, -0.15 + g2 * 0.18, 1); }
-    this.rag.pose.chest.premultiply(_q.setFromAxisAngle(_v.set(0, 1, 0), g2 * 0.06));
-    this.headExtra = { yaw: Math.sin(t * 1.3) * 0.12, pitch: Math.sin(t * 6.1) * 0.05 + beat * 0.05 };
+    const r = this.rag, ph = this.idPhase || 0, hv = this.gait ? this.gait.heavy : 0;
+    const g = Math.sin(t * 5), g2 = Math.sin(t * 3.7 + 1), beat = Math.max(0, Math.sin(t * 2.3)), br = Math.sin(t * 1.5 + ph) * 0.03;
+    const lead = 0.5 + 0.5 * Math.sin(t * 1.15 + ph), wR = 0.25 + 0.75 * lead, wL = 0.15 + 0.6 * (1 - lead);      // (how much each hand's in it)
+    const tuck = 0.1 + 0.32 * hv, M = (a, c, w) => a + (c - a) * w;
+    const arm = (sd, w, gb, gg) => {      // sd: +1 left, -1 right
+      const U = sd > 0 ? 'uArmL' : 'uArmR', Lo = sd > 0 ? 'lArmL' : 'lArmR';
+      r.aim(U, sd * (tuck + 0.04 * w + gg * 0.04 * w), M(-1, -0.82, w) + br, M(0.1, 0.42, w));
+      r.aim(Lo, sd * M(0.06, 0.02 + gb * 0.4, w), M(-0.8, 0.02 + gg * 0.22, w), M(0.5, 1, w));
+    };
+    arm(1, wL, beat * 0.7, g2); arm(-1, wR, beat, g);
+    r.pose.chest.premultiply(_q.setFromAxisAngle(_v.set(0, 1, 0), g2 * 0.05 + (lead - 0.5) * 0.12)).premultiply(_q.setFromAxisAngle(_v.set(1, 0, 0), beat * 0.04));
+    this.headExtra = { yaw: Math.sin(t * 1.3) * 0.12 - (lead - 0.5) * 0.1, pitch: Math.sin(t * 6.1) * 0.05 + beat * 0.05 };
   }
   // Walking, jogging or sprinting, whatever speed they're really going (gait.js): planted feet that never slide, the
   // swing leg on real hip and knee curves (a high knee and a kicked-up heel at a sprint), the hips bobbing, dropping and

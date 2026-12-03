@@ -4,14 +4,17 @@ import * as THREE from 'three';
 import { canvasTex, FONT } from './textures.js';
 import { SpriteLayer } from './perf.js';
 
-const MAX_CRUMBS = 400;      // (crumbs that land stay on the floor a while: the oldest are reused first)
+const MAX_C = 400;      // (crumbs that land stay on the floor a while: the oldest are reused first)
 
 // CRUMBS: little rounded lumps (a smoothed 80-triangle ball, squashed and stretched a different way each, tumbling as
 // they fly), each a shade lighter or darker than its food's colour so a burst reads as real bits of the food, not
 // confetti. One instanced draw; hidden altogether when there are none.
+// o.scale: bigger lumps (juice.js's phone bite crumbs: 2.6x); o.max: how many; o.air: never lie on the floor (they're
+// thrown in the air in front of the face, for the screen: a 2.6x crumb lying about would look like a rock)
 export class Crumbs {
-  constructor(scene) {
-    const geo = new THREE.IcosahedronGeometry(0.0075, 1);
+  constructor(scene, o = {}) {
+    const MAX_CRUMBS = this.max = o.max || MAX_C; this.air = !!o.air;
+    const geo = new THREE.IcosahedronGeometry(0.0075 * (o.scale || 1), 1);
     this.mesh = new THREE.InstancedMesh(geo, new THREE.MeshLambertMaterial(), MAX_CRUMBS);
     this.mesh.instanceMatrix.setUsage(THREE.DynamicDrawUsage);
     this.mesh.frustumCulled = false; this.mesh.name = 'crumbs'; this.mesh.raycast = () => {};
@@ -32,6 +35,7 @@ export class Crumbs {
   }
 
   burst(pos, colors, count = 22, speed = 1.6, dir = null) {
+    const MAX_CRUMBS = this.max;
     for (let k = 0; k < count; k++) {
       const i = this.next; this.next = (this.next + 1) % MAX_CRUMBS;
       this.p[i * 3] = pos.x; this.p[i * 3 + 1] = pos.y; this.p[i * 3 + 2] = pos.z;
@@ -54,7 +58,7 @@ export class Crumbs {
   update(dt) {
     if (this.active <= 0) { this.mesh.visible = false; return; }
     this.active -= dt;
-    const m = this._m, R = this.rot; let dirty = false;
+    const m = this._m, R = this.rot, MAX_CRUMBS = this.max; let dirty = false;
     for (let i = 0; i < MAX_CRUMBS; i++) {
       if (this.life[i] <= 0) continue;
       this.life[i] -= dt;
@@ -66,7 +70,8 @@ export class Crumbs {
         R[i * 4] += R[i * 4 + 2] * dt; R[i * 4 + 1] += R[i * 4 + 3] * dt;
         if (this.p[j + 1] < 0.006) { this.p[j + 1] = 0.006; this.v[j + 1] *= -0.25; this.v[j] *= 0.5; this.v[j + 2] *= 0.5; R[i * 4 + 2] *= 0.4; R[i * 4 + 3] *= 0.4;
           // (settled on the floor: it stays there for a while, then shrinks away)
-          if (Math.abs(this.v[j + 1]) < 0.35) { this.rest[i] = 1; this.p[j + 1] = 0.004; R[i * 4] = 0; this.life[i] = 12 + Math.random() * 10; this.active = Math.max(this.active, this.life[i]); } }
+          if (this.air) this.life[i] = Math.min(this.life[i], 0.25);
+          else if (Math.abs(this.v[j + 1]) < 0.35) { this.rest[i] = 1; this.p[j + 1] = 0.004; R[i * 4] = 0; this.life[i] = 12 + Math.random() * 10; this.active = Math.max(this.active, this.life[i]); } }
       }
       const s = this.life[i] > 0 ? this.size[i] * Math.min(1, this.life[i] * (this.rest[i] ? 1 : 3)) : 0;
       this._s.set(s * this.sq[j], s * this.sq[j + 1] * (this.rest[i] ? 0.55 : 1), s * this.sq[j + 2]);

@@ -20,7 +20,7 @@ import { DomPanel } from './vrdom.js';
 import { FONT } from './textures.js';
 import { createPhysics } from './physics.js';
 import { setupTouch } from './touch.js';
-import { Director, MODES } from './modes.js';
+import { Director, MODES, kcalOf } from './modes.js';
 import { barStart } from './runpub.js';
 import { buildPub } from './levels/pub.js';
 import { buildSupermarket } from './levels/supermarket.js';
@@ -153,7 +153,7 @@ for (const gm of room.games || []) gm.words = words;
 const attackFx = new AttackFX(scene, camera, player);
 const tint = new Tint(camera);
 const foodDetail = new FoodDetail(scene);
-juice.init({ camera, player, renderer, crumbs, puffs, sauce, words, fx: attackFx, solo: () => { try { return !mp.on && player.flatMode; } catch (e) { return false; } } });
+juice.init({ camera, scene, rects: () => noteRects(), player, renderer, crumbs, puffs, sauce, words, fx: attackFx, solo: () => { try { return !mp.on && player.flatMode; } catch (e) { return false; } } });
 
 // ---------------- game state ----------------
 setAmbience(SEL.place, () => player.head);   // starts as soon as sound is allowed (first tap)
@@ -379,6 +379,7 @@ function bite(it, hand) {
   } else {
     it.obj.scale.setScalar(it.eatScale);
   }
+  juice.bite(it, kcalOf(it) * amount / (it.def.chonk || 1), CRUMB_COLORS[it.type] || CRUMB_COLORS.burger, G.combo, it.bitesLeft <= 0);      // (the chomp, the phone's big crumbs, the KCAL sticker)
 }
 
 // the last bite: what's left drops from your mouth (a wrapper, the crust, the bone, the empty box): throwable, and it lies

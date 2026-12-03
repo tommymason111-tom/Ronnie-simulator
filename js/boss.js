@@ -901,8 +901,17 @@ export class BossFight {
       case 'roar': case 'phase': {
         const kneel = st === 'phase' && k < 1.2, u = st === 'phase' ? clamp((k - 1.2) / 0.4, 0, 1) : clamp(k / 0.35, 0, 1), tr = Math.sin(this.t * 40) * 0.025 * u;
         if (kneel) { A('uLegL', 0.05, -0.2, 1); A('lLegL', 0, -1, 0.05); A('uLegR', -0.05, -1, -0.3); A('lLegR', 0, -0.2, -1); r.bob = -0.42 * r.height / 1.68; lean(0.55); A('uArmL', 0.3, -0.8, 0.5); A('uArmR', -0.3, -0.8, 0.5); A('lArmL', 0, -1, 0.3); A('lArmR', 0, -1, 0.3); lookPitch = 0.6; break; }
-        A('uArmL', 1, 0.35 * u - 0.25, 0.2); A('lArmL', 0.7, 0.8, 0.25 + tr); A('uArmR', -1, 0.35 * u - 0.25, 0.2); A('lArmR', -0.7, 0.8, 0.25 - tr); lean(-0.24 * u + tr); crouch(0.25);
-        lookPitch = -0.45 * u; break; }
+        // (two beats, not a held arms-up pose: a DOUBLE-BICEPS FLEX, squeezed twice with a twist of the chest to show
+        // each side, then the ROAR: hunched forward at you, fists clenched together in front of the belly, shaking, head
+        // up, with the roar itself and a jolt on the beat)
+        const kk = st === 'phase' ? k - 1.2 : k, b = ease((kk - 1.15) / 0.22), sq = Math.max(0, Math.sin(kk * Math.PI * 2 * 1.7)) * (1 - b), tw = Math.sin(kk * 3.4) * 0.16 * (1 - b);
+        const L = (a, c) => lerp(a, c, b), tB = tr * b * 1.6;
+        A('uArmL', L(1, 0.55) * u, L(-0.22 + 0.08 * sq, -0.55) * u - 0.9 * (1 - u), L(0.05, 0.6)); A('uArmR', -L(1, 0.55) * u, L(-0.22 + 0.08 * sq, -0.55) * u - 0.9 * (1 - u), L(0.05, 0.6));
+        A('lArmL', L(-0.12 - 0.12 * sq, -0.35) + tB, L(1, -0.35), L(0.08 + 0.22 * sq, 0.85)); A('lArmR', -L(-0.12 - 0.12 * sq, -0.35) - tB, L(1, -0.35), L(0.08 + 0.22 * sq, 0.85));
+        r.pose.chest.premultiply(_q.setFromAxisAngle(_Y, tw)); lean(L(-0.12 - 0.06 * sq, 0.38) * u + tB); crouch(L(0.2 + 0.08 * sq, 0.5));
+        lookPitch = L(-0.2, -0.5) * u;
+        if (st === 'roar') { if (kk >= 1.15 && !this.roarBeat) { this.roarBeat = true; sfx('roar', new THREE.Vector3(this.x, 1.5 * S, this.z), 1); this.shake(0.07, 0.7); } else if (kk < 1.15) this.roarBeat = false; }
+        break; }
       case 'idle': case 'tele': case 'slam': case 'throw': case 'summon': case 'win': {
         if (this.moving > 0.05 && st === 'idle') c.walkPose(dt, this.moving / S); else { c.setIdlePose(c.t); c.personalityPose && c.personalityPose(c.t); }
         lean(0.06);
