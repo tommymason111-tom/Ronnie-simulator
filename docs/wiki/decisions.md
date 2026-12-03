@@ -30,3 +30,4 @@
 - 2026-12-03: loading scenes and picker pictures: everything alive moves (no frozen people), everything in proportion (the plane must read bigger than a person). Game-mode pictures still animate only when selected.
 - 2026-12-03: FPS readout on the pre-game PLAY panel hidden unless tapped. Owner wants the pre-game PLAY screens (one per mode; Quest photo) improved: 5 design options in HTML, each shown for every mode (queued).
 - 2026-12-03: PLAY screens: no emojis at all, hand-drawn icons only.
+- 2026-12-03: background ambience per environment made with ElevenLabs sound effects, more realistic but much quieter; owner hears the options first before anything goes in the game.
