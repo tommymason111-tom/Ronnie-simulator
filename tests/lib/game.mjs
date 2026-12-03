@@ -15,8 +15,8 @@ export async function launch({ args = [] } = {}) {
   return chromium.launch({ args: ['--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--enable-precise-memory-info', '--disable-features=BlockInsecurePrivateNetworkRequests,PrivateNetworkAccessSendPreflights,LocalNetworkAccessChecks', '--no-proxy-server', ...args] });
 }
 // a page on http://game.local/ serving the repo; every crash report the game sends lands in page.crashes
-export async function newPage(browser, { width = 900, height = 560, mobile = false, xr = false, warm = false, tut = false, dsf = 1 } = {}) {
-  const ctx = await browser.newContext({ viewport: { width, height }, isMobile: mobile, hasTouch: mobile, deviceScaleFactor: dsf });
+export async function newPage(browser, { width = 900, height = 560, mobile = false, xr = false, warm = false, tut = false, dsf = 1, video = null } = {}) {
+  const ctx = await browser.newContext({ viewport: { width, height }, isMobile: mobile, hasTouch: mobile, deviceScaleFactor: dsf, ...(video ? { recordVideo: { dir: video, size: { width, height } } } : {}) });
   const page = await ctx.newPage(); page.errors = []; page.crashes = [];
   await ctx.routeWebSocket(/workers\.dev/, ws => ws.close());      // (nor its room server: a test's game always uses the local one)
   // (a room's games normally open with a WARM-UP until the host presses START: the tests of the modes themselves skip
