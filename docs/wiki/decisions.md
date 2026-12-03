@@ -59,3 +59,5 @@
 - 2026-12-03: (owner) places: the WHOLE building stays in the picture; the squad is as big as in GAME · EVERYONE by standing near the camera (perspective, `PERSP`/`upm` in js/howto.js); anyone at a door or a car stays that size. Arms are one continuous shape (js/inkfolk.js `arm`, tests/inkarms.test.mjs).
 
 - 2026-12-03: Owner approved the friends server deploy, profile photos as they are (no moderation yet). Deployed server/worker.js at 2279820 to ronnie-mp12 via API with keep_bindings secret_text; the CRASH_KEY, ELEVENLABS_KEY and ROOMS bindings are still there. /fr answers (403 "who are you" for an unknown key).
+
+- 2026-12-03: Owner picked "MONSTER everywhere" (text, can labels, voice lines), replacing the MONSTOR parody spelling, after being warned it matches the real Monster Energy brand. Queued behind the 3 running agents.
