@@ -559,12 +559,51 @@ function dog(g, x, y, h, w, dir = 1, kind = 'black') {      // a dog side on, tr
   if (!poo) { g.fillStyle = '#d02a3a'; g.fillRect(hx - h * 0.14, hy + h * 0.12, h * 0.1, h * 0.12); }      // (its collar)
   g.restore();
 }
-function trolley(g, x, y, h, dir = 1) {      // a shopping trolley side on, wheels on y, h tall (handle end towards -dir)
-  g.save(); g.translate(x, y); g.scale(dir, 1); g.strokeStyle = '#8a929c'; g.lineWidth = Math.max(0.6, h * 0.07);
-  g.beginPath(); g.moveTo(-h * 0.5, -h * 0.95); g.lineTo(h * 0.45, -h * 0.85); g.lineTo(h * 0.38, -h * 0.4); g.lineTo(-h * 0.36, -h * 0.4); g.closePath(); g.stroke();
-  g.beginPath(); g.moveTo(-h * 0.5, -h * 0.95); g.lineTo(-h * 0.62, -h * 1.02); g.moveTo(-h * 0.36, -h * 0.4); g.lineTo(-h * 0.4, -h * 0.08); g.moveTo(h * 0.36, -h * 0.4); g.lineTo(h * 0.36, -h * 0.08); g.stroke();
-  g.fillStyle = '#1e4ea8'; g.fillRect(-h * 0.7, -h * 1.06, h * 0.14, h * 0.08);
-  g.fillStyle = '#222'; for (const d of [-0.4, 0.36]) { g.beginPath(); g.arc(h * d, -h * 0.05, h * 0.06, 0, 7); g.fill(); }
+function trolley(g, x, y, h, dir = 1, food = false) { cart(g, x, y, h / 24, dir, food); }      // (h tall to the handle, wheels on y, handle end towards -dir)
+// a shopping trolley, side on, properly: the wire basket (a mesh you can see through, the far side's wires fainter), the
+// child seat folded at the back, the handle with its plastic grip, the frame and the bottom rack, four castor wheels (the
+// far two just behind the near two). Facing +x, the handle at the back (x < 0), the ground at y. s = 1: 24 tall to the
+// handle, 30 long. food: the shopping, in the basket (behind the front wires) and poking out over the top
+function cart(g, x, y, s, dir = 1, food = false) {
+  g.save(); g.translate(x, y); g.scale(dir * s, s);
+  const MET = '#9aa3ad', DK = '#5d6670', FAR = 'rgba(120,130,142,0.55)';
+  const T = [[1, -21], [25, -21.6]], B = [[4.5, -9], [22, -9]];      // (the basket's top edge, back to front, and its floor)
+  const basket = () => { g.beginPath(); g.moveTo(T[0][0], T[0][1]); g.lineTo(T[1][0], T[1][1]); g.lineTo(B[1][0], B[1][1]); g.lineTo(B[0][0], B[0][1]); g.closePath(); };
+  const wire = (x1, y1, x2, y2, w, c) => { g.strokeStyle = c; g.lineWidth = w; g.beginPath(); g.moveTo(x1, y1); g.lineTo(x2, y2); g.stroke(); };
+  const mesh = (c, w, off) => { g.save(); basket(); g.clip();
+    for (let X = 1 + off; X < 26; X += 1.5) wire(X, -23, X - 0.4, -8, w, c);
+    for (let Y = -20 + off; Y < -8.5; Y += 1.7) wire(0, Y, 26, Y - 0.25, w, c); g.restore(); };
+  g.lineCap = 'round'; g.lineJoin = 'round';
+  // the far castors and the far side of the frame (behind everything)
+  for (const wx of [4.2, 23.2]) { wire(wx - 0.4, -3.6, wx, -1.8, 0.45, FAR); g.fillStyle = '#3a3e44'; g.beginPath(); g.arc(wx, -1.6, 1.45, 0, 7); g.fill(); }
+  wire(2.2, -3.8, 24.6, -3.8, 0.45, FAR);
+  // the far side of the basket, seen through the near one
+  mesh(FAR, 0.22, 0.75);
+  // the shopping, sitting down in the basket, poking out over the top
+  if (food) { g.save(); g.beginPath(); g.rect(-2, -40, 30, 31); g.clip();
+    g.fillStyle = '#e9c27a'; g.save(); g.translate(8, -17); g.rotate(-0.55); rr(g, -1.4, -10, 2.8, 15, 1.4); g.fill(); g.strokeStyle = '#a0742e'; g.lineWidth = 0.3; for (let i = -7; i < 4; i += 2.4) { g.beginPath(); g.moveTo(-1, i); g.lineTo(1, i + 0.9); g.stroke(); } g.restore();      // (a baguette)
+    g.fillStyle = '#39ff14'; rr(g, 10.5, -25, 6, 14, 0.8); g.fill(); g.fillStyle = '#1a1a1a'; g.fillRect(11.2, -21, 4.6, 2.2); g.fillStyle = '#fff'; g.fillRect(11.6, -20.4, 3.6, 0.9);      // (a box of something green and fizzy)
+    g.fillStyle = '#c62828'; rr(g, 17.2, -22, 4, 10, 1.2); g.fill(); g.fillStyle = '#fff'; g.fillRect(17.2, -19, 4, 1.6); g.fillStyle = '#a03a1a'; g.fillRect(17.8, -24.2, 2.8, 2.4);      // (a bottle of pop)
+    g.fillStyle = '#d9a35a'; g.beginPath(); g.ellipse(9, -22.4, 4.2, 2.6, 0, Math.PI, 0); g.fill(); g.fillStyle = '#4caf3c'; g.fillRect(4.9, -22.6, 8.2, 0.8); g.fillStyle = '#5a2e14'; g.fillRect(5, -21.8, 8, 1.3); g.fillStyle = '#d9a35a'; rr(g, 5, -20.6, 8, 1.4, 0.6); g.fill();      // (a burger, its top over the rim)
+    g.fillStyle = '#ffd400'; rr(g, 3, -16, 7, 6, 1); g.fill(); g.fillStyle = '#1e4ea8'; g.fillRect(3, -13.8, 7, 1.2);      // (a bag of crisps, down at the bottom)
+    g.restore(); }
+  // the near side: the mesh in front of the shopping, the rim, the frame
+  mesh(MET, 0.3, 0);
+  g.strokeStyle = MET; g.lineWidth = 0.75; basket(); g.stroke();
+  wire(T[0][0], T[0][1] - 0.2, T[1][0], T[1][1] - 0.2, 1.0, '#b8c0c8');      // (the rim)
+  // the child seat, folded flat against the back of the basket (the red plastic flap, the leg holes' wires)
+  g.fillStyle = '#c62828'; rr(g, 0.4, -24.8, 5.2, 3.2, 0.8); g.fill(); g.strokeStyle = '#7a1414'; g.lineWidth = 0.3; rr(g, 0.4, -24.8, 5.2, 3.2, 0.8); g.stroke();
+  wire(1, -21.4, 1.6, -15, 0.4, DK); wire(5, -21.6, 5.4, -15.4, 0.4, DK); wire(1.6, -15, 5.4, -15.4, 0.4, DK);
+  // the handle: up and back from the basket, the plastic grip across its end
+  wire(1, -21, -3.6, -24.4, 0.8, MET); wire(1.2, -18, -3.6, -24.4, 0.6, MET);
+  g.fillStyle = '#1e4ea8'; rr(g, -5.6, -25.6, 3.2, 2.4, 1.1); g.fill(); g.fillStyle = 'rgba(255,255,255,0.35)'; g.fillRect(-5.2, -25.3, 2.4, 0.5);
+  // the frame: down from the basket to the chassis, the bottom rack, the chassis rail
+  wire(B[0][0], B[0][1], 2.4, -3.8, 0.8, MET); wire(B[1][0], B[1][1], 24.2, -3.8, 0.8, MET); wire(1.2, -18, 2.4, -3.8, 0.6, MET);
+  wire(1.6, -3.8, 25, -3.8, 0.9, MET);
+  for (let X = 5; X < 23; X += 2) wire(X, -6.2, X + 0.2, -3.8, 0.25, DK); wire(4, -6.2, 23, -6.2, 0.35, DK);
+  // the near castors: a swivel fork, a grey tyre, a hub
+  for (const wx of [3.4, 22.4]) { g.fillStyle = DK; g.fillRect(wx - 0.6, -4.2, 1.2, 1.4); wire(wx - 0.3, -3, wx + 0.5, -1.7, 0.5, DK);
+    g.fillStyle = '#26292e'; g.beginPath(); g.arc(wx + 0.5, -1.6, 1.6, 0, 7); g.fill(); g.fillStyle = '#8a929c'; g.beginPath(); g.arc(wx + 0.5, -1.6, 0.6, 0, 7); g.fill(); }
   g.restore();
 }
 const lidlLook = (id) => ({ ...SQ.LOOK[id], top: '#1b2f6e', top2: null, pat: null, long: 1, bare: 0, shorts: 0, bot: '#1a1a22', shoes: '#151515' });      // (Lidl staff: the navy top, black trousers)
@@ -1952,8 +1991,7 @@ const PLACE_LIFE = {
     // one of the lads right in front of us with a trolley (near the camera: as big as the game pictures' squad), rolling off
     // further when you tap
     const ks = 1.8 * upm('shop', 194) * BIG / 36; g.save(); g.translate(140, 194); g.scale(ks, ks); g.translate(-214, -192);
-    const tx = 214 + (k > 0.05 ? p * 30 : wob(t, 1, 3)); SQ.side(g, SQ.LOOK.ronnie, tx - 14, 192, 36, { dir: 1, w: (tx - 214) * Math.PI / (36 * 0.32), arms: 'push', mouth: Math.sin(t * 5) > 0 ? 'open' : 'smile' }); /* (pushing; his feet go only as far as the trolley does) */ g.strokeStyle = '#8a929c'; g.lineWidth = 1.6; g.beginPath(); g.moveTo(tx, 172); g.lineTo(tx + 22, 172); g.lineTo(tx + 18, 184); g.lineTo(tx + 4, 184); g.closePath(); g.stroke(); g.beginPath(); g.moveTo(tx, 172); g.lineTo(tx - 6, 166); g.stroke();
-    g.fillStyle = '#222'; for (const d of [6, 18]) { g.beginPath(); g.arc(tx + d, 188, 2.2, 0, 7); g.fill(); } g.fillStyle = '#39ff14'; rr(g, tx + 4, 164, 6, 9, 1); g.fill(); g.fillStyle = '#d9a35a'; g.beginPath(); g.ellipse(tx + 15, 169, 6, 3, 0, 0, 7); g.fill();
+    const tx = 214 + (k > 0.05 ? p * 30 : wob(t, 1, 3)); const rn = SQ.side(g, SQ.LOOK.ronnie, tx - 14, 192, 36, { dir: 1, w: (tx - 214) * Math.PI / (36 * 0.32), arms: 'push', mouth: Math.sin(t * 5) > 0 ? 'open' : 'smile' }); /* (pushing; his feet go only as far as the trolley does) */ { const cs = Math.max(0.7, Math.min(0.9, (192 - rn.n[1]) / 24.6)); cart(g, rn.n[0] + 4.2 * cs, 192, cs, 1, true); }      // (his trolley, its grip in his hands: the shopping in it)
     g.restore();
   },
   restaurant(g, W, H, { t }) {
@@ -2043,5 +2081,6 @@ function drawPic(cv, pic, ctx) {
   cv.dataset.v = (+cv.dataset.v || 0) + 1;      // (tells the headset panel it changed)
 }
 
-window.__howto = { drawHowPic, drawArt, zoomTo, PLACE_ZOOM, life: (g, kind, id, st) => { const lf = (kind === 'place' ? PLACE_LIFE : MODE_LIFE)[id]; if (lf) { ART = kind + '/' + id; g.save(); if (kind === 'place') zoomTo(g, id); try { lf(g, 320, 200, { t: 0, k: 0, p: 0, v: id, ...st }); } finally { g.restore(); ART = null; } } }, parts: { fig, burger, pint, car, RONNIE, SK }, MODE_IDS: Object.keys(MODE_ART), PLACE_IDS: Object.keys(PLACE_ART) };
+window.__howto = { drawHowPic, drawArt, zoomTo, PLACE_ZOOM, frontH: (id) => (PERSP[id] ? 1.8 * upm(id, 197) * BIG : 0),      // (frontH: how tall someone 1.8 m is at the front of a place's picture, stage units: the loading screen's walkers)
+  life: (g, kind, id, st) => { const lf = (kind === 'place' ? PLACE_LIFE : MODE_LIFE)[id]; if (lf) { ART = kind + '/' + id; g.save(); if (kind === 'place') zoomTo(g, id); try { lf(g, 320, 200, { t: 0, k: 0, p: 0, v: id, ...st }); } finally { g.restore(); ART = null; } } }, parts: { fig, burger, pint, car, RONNIE, SK }, MODE_IDS: Object.keys(MODE_ART), PLACE_IDS: Object.keys(PLACE_ART) };
 })();

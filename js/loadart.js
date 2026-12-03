@@ -147,12 +147,13 @@
     const P = window.__howto && window.__howto.parts, vw = innerWidth, vh = innerHeight, up = vh >= vw, out = OUTSIDE[S.place] || S.place === 'restaurant', sk = S.sky;
     const dark = OUTSIDE[S.place] ? Math.max(sk.night * 0.62, sk.grey * 0.3) : 0, night = OUTSIDE[S.place] || S.place === 'restaurant' ? Math.max(sk.night, S.place === 'restaurant' ? 1 : 0) : 0;
     // ---- where the picture goes: as wide as the phone (a little wider, so it can pan), or as tall as fits on a wide screen
-    const aw = Math.round(Math.min(vw * 1.42, vh * (up ? 0.52 : 0.84) * 1.6)), ah = Math.round(aw / 1.6);      // (the place fills the screen: little empty sky)
+    const aw = Math.round(Math.min(vw * (up ? 1.25 : 1.42), vh * (up ? 0.52 : 0.84) * 1.6)), ah = Math.round(aw / 1.6);      // (the place fills the screen: little empty sky; on a phone held upright the camera's slow drift shows its whole width)
     const gy = up ? Math.round(vh * 0.66) : Math.round(vh - Math.max(54, vh * 0.1)), ay = gy - ah, hz = ay + ah * (HZ[S.place] || 0.75);
-    const pan = aw > vw ? Math.min((aw - vw) / 2 - 1, aw * 0.08) : Math.min(vw * 0.02, 20);
+    const pan = aw > vw ? (up ? (aw - vw) / 2 - 1 : Math.min((aw - vw) / 2 - 1, aw * 0.08)) : Math.min(vw * 0.02, 20);      // (how far the camera drifts each way: CSS lscam)
     // (real sizes: each picture's px to a metre at its front edge, from its doors and storeys; people and cars in front of it are
     // that, a little nearer: Ronnie 1.8 m, a car 4.5 m; no plane, 2026-12-03)
-    const PXM = { pub: 13, garden: 19, shop: 19, restaurant: 29 }, mpx = aw / W * (PXM[S.place] || 18) * (((window.__howto.PLACE_ZOOM || {})[S.place] || {}).z || 1), rh = Math.round(Math.min(vh * 0.2, 1.8 * mpx * 1.12 * 1.5));      // (the walkers in front: 1.5x 2.31.118's, the owner 2026-12-03)
+    const PXM = { pub: 13, garden: 19, shop: 19, restaurant: 29 }, mpx = aw / W * (PXM[S.place] || 18) * (((window.__howto.PLACE_ZOOM || {})[S.place] || {}).z || 1), fpx = (window.__howto.frontH || (() => 0))(S.place) * aw / W * (((window.__howto.PLACE_ZOOM || {})[S.place] || {}).z || 1),
+      rh = Math.round(Math.min(vh * 0.19, fpx ? fpx * 0.95 : 1.8 * mpx * 1.12 * 1.5));      // (the walkers: as tall as the squad stood at the front of the picture, whom they walk past)
     // ---- the colours: the picture's own sky at its top edge and its ground at the bottom, dusk and night laid over them like the picture's
     let top = avgRow(bg, 2), bot = avgRow(bg, bg.height - 2);
     if (OUTSIDE[S.place] && sk.dusk > 0.05) { top = mix(top, [255, 120, 60], 0.22 * sk.dusk); bot = mix(bot, [255, 120, 60], 0.22 * sk.dusk); }
@@ -193,13 +194,13 @@
     const roadY = tall ? oy + band * 0.34 : 0;
     sprite(fore, ow, oh, (x) => foreground(x, S.place, ow, oh, oy, band, tall, roadY, bot, dark, night));
     // ---- a car going by (in the road in front on a phone; across the picture's own car park on a wide screen)
-    const car = sc.querySelector('.lscar'), cw = Math.round(Math.min(vw * 0.9, 4.5 * mpx * 1.25 * 1.5)), cy = tall ? gy + roadY - oy + 22 : gy + band * 0.62;
+    const car = sc.querySelector('.lscar'), cw = Math.round(Math.min(vw * 0.95, Math.max(4.5 * mpx * 1.25 * 1.5, rh / 1.8 * 4.5 * 1.05))), cy = tall ? gy + roadY - oy + 22 : gy + band * 0.62;      // (a real car's length next to the walkers)
     car.style.display = out && P && S.place !== 'grid' ? '' : 'none';
     if (out && P) { const colr = ['#c62828', '#1e4ea8', '#f2c200', '#2e7d32', '#f2f2f2'][Math.floor(Math.random() * 5)], s = cw / 68, chh = Math.ceil(26 * s), bw = dark > 0.3 ? Math.round(cw * 1.15) : 0;
       sprite($('ls-car'), cw + bw, chh, (x) => { x.save(); x.translate(cw / 2 + bw, chh - 1.5 * s); x.scale(-1, 1); P.car(x, 0, 0, colr, s, { lit: dark > 0.3 ? 1 : 0 }); x.restore(); dim(x, cw + bw, chh, dark * 0.45); });
       car.style.top = Math.round(cy - chh) + 'px'; car.style.setProperty('--cw', (cw + bw) + 'px'); }
     // ---- Ronnie with a burger (steaming) and a mate with the pints, walking past
-    const walkY = tall ? gy + band * 0.22 : vh - 6, ron = sc.querySelector('.lsron');
+    const walkY = gy - Math.round(ah * 0.02), ron = sc.querySelector('.lsron');      // (they walk in the scene, on the pavement in front of the place: not in a strip below it, the owner 2026-12-03)
     ron.style.display = 'none';      // (in the bedroom he's in bed, on the test grid he's T-posing: no walking past)
     if (P && OUTSIDE[S.place]) {      // (at La Grande Portion, Ronnie and Chloe are in the picture, walking in)
       // (two of the squad, js/inkfolk.js, cast for this place: one with a burger, one with the pints. Their sheets load first:
