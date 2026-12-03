@@ -22,6 +22,8 @@ After them: a fresh AAA review round 4.
 - Done: Ronnie's voice remade, 285 clips (2.31.83, 50df38e); loading screen simplified, 38 splash lines (2.31.84, 138ec91); Oysterfleet outside rebuilt from the owner's 3 uploaded photos with the hotel block and walkway on the right (2.31.85, 3dd447b).
 - Oysterfleet leftovers (2.31.85 agent): lettering sits on the tall block's side wall (photo has it on a lower block; staff parking bays in the way); walkway end overhangs the tall block's corner by ~1.7 m.
 
+- AAA review round 4 (2026-12-03, at 2.31.88): 4.9/10 (effects 3.6, post 4.3, materials 5.0, lighting 5.2, models 5.1, characters 5.3, UI 6.0 — UI fell because of overlaps under the owner's new no-overlap rule). Worst: La Grande Portion 3.6, Lewis's front 4.0, Date Night 4.3. Top 10 split into UI (1,2,3,8), WORLD (4–7 + pub chandeliers), FX/characters (9, 10). Full review was in the session scratchpad (aaa_round4.md; not kept).
+
 ## Small follow-ups (2026-12-04)
 - (2026-12-03) tests/ronniemodel crashes "reading 'bufferView'" in the glb reader (seen at 2.31.83; not yet checked on older code).
 - (2026-12-03) tests/loadscreen flaky under load at 2.31.84 (GO timeout also on older code; "slower with picture" timing; one "pint never moved" 0.08<0.1). Rerun on a quiet machine. docs/WHERE.md's loading-screen entry still mentions "the steps".
