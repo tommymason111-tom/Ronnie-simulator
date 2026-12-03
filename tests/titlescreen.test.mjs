@@ -50,7 +50,7 @@ export default async function () {
           for (let k = 0; k < 8; k++) { await p.evaluate(() => { window.__smpLog = []; window.menuSfx('chomp'); window.menuSfx('gulp'); }); await sleep(900); if (await p.evaluate(() => window.__smpLog.some(x => /^bite_home/.test(x)) && true)) break; }      // (the first of a sound fetches its recording)
           await p.evaluate(() => { window.__sfxLog = []; window.__smpLog = []; window.__blipLog.length = 0; window.menuSfx('chomp'); window.menuSfx('gulp'); }); await sleep(1200);
           const hs = await p.evaluate(() => ({ sfx: window.__sfxLog.slice(), smp: (window.__smpLog || []).slice(), saw: window.__blipLog.filter(x => x[0] === 'sawtooth').length }));
-          C.ok(hs.smp.some(k => /^bite_home_[1-4]$/.test(k)), `${n}: the home screen's bite isn't a recorded bite (${hs.sfx} / ${hs.smp})`);
+          C.ok(hs.smp.some(k => /^bite_home_1$/.test(k)), `${n}: the home screen's bite isn't a recorded bite (${hs.sfx} / ${hs.smp})`);
           C.ok(!hs.smp.some(k => /^gulp/.test(k)) && !hs.sfx.includes('gulp') && !hs.saw, `${n}: the swallow still makes a sound (${hs.smp}, ${hs.sfx}), or the old beeps play (${hs.saw} sawtooth)`);
           const pb = await p.evaluate(() => { const q = document.querySelector('.playbtn').getBoundingClientRect(); return [q.left + q.width / 2, q.top + q.height / 2]; });
           await p.touchscreen.tap(pb[0], pb[1]); await sleep(900);
@@ -81,7 +81,7 @@ async function homeRonnie(C, b) {
     // one chomp: each recording is one short bite, and a bite plays one of them once
     const durs = await p.evaluate(async () => { const m = await (await fetch('./assets/sfx/manifest.json')).json(), A = await import('./js/audio.js'), c = A.audioCtx(), out = [];
       for (let k = 1; k <= m.bite_home.n; k++) out.push((await c.decodeAudioData(await (await fetch(`./assets/sfx/bite_home_${k}.mp3`)).arrayBuffer())).duration); return out; });
-    C.ok(durs.length >= 2 && durs.length <= 3 && durs.every(d => d > 0.15 && d <= 0.37), `${n}: the bite clips aren't single short chomps (${durs.map(d => d.toFixed(2))} s)`);
+    C.ok(durs.length === 1 && durs.every(d => d > 0.15 && d <= 0.37), `${n}: the bite clips aren't single short chomps (${durs.map(d => d.toFixed(2))} s)`);
     for (let k = 0; k < 8; k++) { await hm(() => { window.__smpLog = []; window.menuSfx('chomp'); }); await sleep(900); if (await hm(() => window.__smpLog.some(x => /^bite_home/.test(x)))) break; }
     await hm(() => { window.__smpLog = []; window.menuSfx('chomp'); }); await sleep(700);
     const one = await hm(() => window.__smpLog.filter(k => /^bite_home/.test(k)).length);
