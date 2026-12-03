@@ -550,7 +550,7 @@ const banner = new THREE.Sprite(new THREE.SpriteMaterial({ map: bannerTex, trans
 banner.renderOrder = 15; banner.visible = false; scene.add(banner);
 let bannerT = 0, bannerSlam = false;
 function showBanner(top, big) {
-  if (attackFx.inkFilm) return attackFx.whenClear(() => showBanner(top, big));      // (Ben's ink film is on: the banner waits for it)
+  if (attackFx.inScene) return attackFx.whenClear(() => showBanner(top, big));      // (an attack's scene is on: the banner waits for it, js/attackscene.js)
   const g = bannerCanvas.getContext('2d'), w = 1024, h = 384;
   g.clearRect(0, 0, w, h);
   // developer mode: its own start-up message, as a terminal would print it
@@ -1643,7 +1643,7 @@ function frame(simDt) {
   // so it keeps running there
   const held = !!(attackFx.inCutscene && !net.connected);
   setHush(held);
-  { const ink = attackFx.inkFilm; for (const c of cast) if (c.bubble) { if (ink) { if (c.bubble.visible) { c.bubble.visible = false; c.inkHid = true; } } else if (c.inkHid) { c.inkHid = false; if (c.speakT > 0) c.bubble.visible = true; } } }      // (Ben's ink film: no speech bubbles over it, back after if still talking)
+  { const ink = attackFx.inScene; for (const c of cast) if (c.bubble) { if (ink) { if (c.bubble.visible) { c.bubble.visible = false; c.inkHid = true; } } else if (c.inkHid) { c.inkHid = false; if (c.speakT > 0) c.bubble.visible = true; } } }      // (Ben's ink film: no speech bubbles over it, back after if still talking)
   if (held) { attackFx.update(dt); if (player.flatMode) { updateTouchUI(); touch.busy(true); } G.fpsFrames++; G.fpsT += dt; if (G.fpsT >= 1) { G.fps = Math.round(G.fpsFrames / G.fpsT); G.fpsFrames = 0; G.fpsT = 0; }
     if (simDt == null) renderer.render(scene, camera); return; }
   items.update(dt); foodDetail.update(dt, items.items, player.head);
@@ -1669,7 +1669,7 @@ function frame(simDt) {
   try { powerups && powerups.update(dt, time); } catch (e) { window.__crash && window.__crash('frame', e, { where: 'powerups' }); console.error('powerups', e); }
   tvShows.update(dt, camera);
   attackFx.update(dt);
-  if (player.flatMode) { updateTouchUI(); touch.busy(!!(attackFx.cut && !attackFx.cut.overlay)); }
+  if (player.flatMode) { updateTouchUI(); touch.busy(!!(attackFx.cut && (!attackFx.cut.overlay || attackFx.inScene))); }
 
   // timers & tint
   if (G.locoT > 0) {

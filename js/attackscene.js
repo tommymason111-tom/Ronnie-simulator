@@ -7,7 +7,7 @@
 //   - and when it's over everything's back as it was.
 // SAFE: where the scene can put its words (clear of PAUSE / CHAT / MIC and the phone's notch and home bar), in the
 // scene's own units; text boxes drawn this frame are kept in TEXTS (tests/attackscene.test.mjs checks them).
-export const SAFE = { t: 0, b: 0, l: 0, r: 0 };
+export const SAFE = { t: 0, b: 0, l: 0, r: 0, k: 1, dpr: 1, base: 0 };
 export const TEXTS = [];
 export function sceneOn() { document.body.classList.add('atk-scene'); globalThis.RS_ATKSCENE = true; }
 export function sceneOff() {
@@ -46,19 +46,21 @@ export class SceneCanvas {
     const g = cv.getContext('2d'); g.setTransform(1, 0, 0, 1, 0, 0); g.clearRect(0, 0, pw, ph); g.setTransform(k * dpr, 0, 0, k * dpr, 0, 0);
     const i = insets(), band = buttonsBand();
     SAFE.t = Math.max(i.t + 8, band.bottom + 8) / k; SAFE.b = (i.b + 10) / k; SAFE.l = (i.l + 8) / k; SAFE.r = (i.r + 8) / k;
-    SAFE.k = k; SAFE.dpr = dpr; TEXTS.length = 0;
+    SAFE.k = k; SAFE.dpr = dpr; SAFE.base = k * dpr; TEXTS.length = 0;
     return { g, W, H };
   }
   stop() { this.cv.remove(); sceneOff(); }
 }
 // remember a line of text just drawn (for the tests): its box on the screen in CSS pixels, its size, how visible
-export function noteText(g, s, x, y, w, size, align, base = 'alphabetic') {
+let grp = 0;
+export function textGroup() { return ++grp; }
+export function noteText(g, s, x, y, w, size, align, base = 'alphabetic', gid = 0) {
   if (!globalThis.RS_ATKSCENE || String(s).length < 3) return;      // (a lone glyph: a note or a heart flying about, not words)
   const m = g.getTransform(), d = SAFE.dpr || 1, x0 = align === 'center' ? x - w / 2 : align === 'right' ? x - w : x;
   const y0 = base === 'middle' ? y - size * 0.5 : y - size * 0.8, y1 = base === 'middle' ? y + size * 0.5 : y + size * 0.2;
   const pts = [[x0, y0], [x0 + w, y0], [x0, y1], [x0 + w, y1]].map(([px, py]) => [(m.a * px + m.c * py + m.e) / d, (m.b * px + m.d * py + m.f) / d]);
   const xs = pts.map(p => p[0]), ys = pts.map(p => p[1]);
-  TEXTS.push({ s: String(s), x0: Math.min(...xs), x1: Math.max(...xs), y0: Math.min(...ys), y1: Math.max(...ys), px: size * Math.hypot(m.c, m.d) / d, a: g.globalAlpha });
+  TEXTS.push({ grp: gid || ++grp, q: pts.map(p => [p[0], p[1]]), s: String(s), x0: Math.min(...xs), x1: Math.max(...xs), y0: Math.min(...ys), y1: Math.max(...ys), px: size * Math.hypot(m.c, m.d) / d, a: g.globalAlpha });
 }
 // body.atk-scene: everything on the screen but the scene, PAUSE, CHAT, MIC (and the chat box you type in) steps aside;
 // paused, it's all back
@@ -67,3 +69,4 @@ const st = document.createElement('style');
 st.textContent = `body.atk-scene:not(.paused) > ${KEEP}, body.atk-scene:not(.paused) > ${KEEP} *,
 body.atk-scene:not(.paused) #app > :not(canvas:not(.eatmeter)), body.atk-scene:not(.paused) #app > .eatmeter { visibility: hidden !important; }`;
 document.head.appendChild(st);
+globalThis.__atkTexts = () => TEXTS.map(x => ({ ...x }));      // (tests/attackscene.test.mjs)

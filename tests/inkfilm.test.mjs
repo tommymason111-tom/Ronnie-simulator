@@ -35,7 +35,7 @@ export default async function () {
       // things that would pop up now: a banner, an important line from someone
       D.g.showBanner('TEST BANNER', 'WAITS');
       const talker = RS.cast.find(c => c.id !== 'ben' && c.rag && c.rag.mesh); let said = null; if (talker) said = talker.say('THIS WAITS FOR THE FILM', 5);
-      RS.sim(0.5, 1 / 30); const waiting = (globalThis.RS_INKWAIT || []).length;
+      RS.sim(0.5, 1 / 30); const waiting = (globalThis.RS_ATKWAIT || []).length;
       const during = shown(), notes = RS.notes().filter(n => n.k === 'banner' || /^speech/.test(n.k) || n.k === 'attack card'), keep = ['menu-btn', 'chat-btn', 'vc-bar'].map(rect).filter(Boolean);
       const film = document.getElementById('ink-film'), fz = film && getComputedStyle(film).zIndex;
       let overlap = 0; for (let i = 0; i < keep.length; i++) for (let j = i + 1; j < keep.length; j++) { const a = keep[i], c = keep[j]; if (a[0] < c[2] && a[2] > c[0] && a[1] < c[3] && a[3] > c[1]) overlap++; }
@@ -44,7 +44,7 @@ export default async function () {
       RS.sim(3, 1 / 30); RS.renderer.render(RS.scene, RS.player.camera); RS.sim(1 / 30, 1 / 30); await new Promise(r => setTimeout(r, 900));      // (the buttons fade back in: a real-time CSS fade)
       const after = shown(false),      // (Ronnie's spoken caption and the arrow to the next attacker come and go as the game goes on: not left behind by the film)
       notesAfter = RS.notes().map(n => n.k), bubbleAfter = talker && talker.bubble && talker.bubble.visible;
-      return { before, during, after, notes: notes.map(n => n.k), keep: keep.length, overlap, fz, wrist0, wrist1: RS.player.wrist.visible, inkClass: document.body.classList.contains('ink-film'), filmLeft: !!document.getElementById('ink-film'),
+      return { before, during, after, notes: notes.map(n => n.k), keep: keep.length, overlap, fz, wrist0, wrist1: RS.player.wrist.visible, inkClass: document.body.classList.contains('atk-scene'), filmLeft: !!document.getElementById('ink-film'),
         bannerAfter: bannerNow, notesAfter, waiting, said, bubbleAfter, dur };
     });
     if (r.never) { C.ok(false, 'Ben\'s ink film never started'); return C.fails; }

@@ -4,6 +4,7 @@
 //   drawSiu(g, t, dur)   — Lewis's Portugal "SIUUU" overlay
 // Everything is drawn on a 1024x576 canvas each frame.
 import { FONT } from './textures.js';
+import { SAFE, noteText, textGroup } from './attackscene.js';
 
 // canvas size: the Turkey film is always 16:9; overlays match the screen's shape
 // (tall on a phone held upright) so nothing gets squashed thin
@@ -18,11 +19,39 @@ const lerp = (a, b, t) => a + (b - a) * t;
 const rnd = (i) => { const x = Math.sin(i * 127.1 + 311.7) * 43758.5453; return x - Math.floor(x); };   // stable pseudo-random
 function rr(g, x, y, w, h, r) { g.beginPath(); g.moveTo(x + r, y); g.arcTo(x + w, y, x + w, y + h, r); g.arcTo(x + w, y + h, x, y + h, r); g.arcTo(x, y + h, x, y, r); g.arcTo(x, y, x + w, y, r); g.closePath(); }
 function grad(g, y0, y1, stops) { const gr = g.createLinearGradient(0, y0, 0, y1); stops.forEach(([o, c]) => gr.addColorStop(o, c)); return gr; }
+// DECO: the words are part of a picture (the little labels on Harry's phone's screen): drawn as they are, not laid out
+let DECO = false;
 function text(g, s, x, y, size, color, { weight = 900, align = 'center', stroke = '#111', lw = 0, maxW = 0 } = {}) {
-  let sz = size; g.textAlign = align; g.textBaseline = 'alphabetic';
-  do { g.font = `${weight} ${sz}px ${FONT}`; sz -= 2; } while (maxW && g.measureText(s).width > maxW && sz > 12);
-  if (lw) { g.lineJoin = 'round'; g.lineWidth = lw; g.strokeStyle = stroke; g.strokeText(s, x, y); }
-  g.fillStyle = color; g.fillText(s, x, y);
+  g.textAlign = align; g.textBaseline = 'alphabetic';
+  // on an attack scene's page (a phone or a computer, js/attackscene.js) the words always fit: inside the screen, clear of
+  // PAUSE / CHAT / MIC and the phone's notch and home bar (SAFE), shrunk to fit, then onto two lines rather than tiny
+  const on = globalThis.RS_ATKSCENE && SAFE.base && !DECO, m = on ? g.getTransform() : null, ks = on ? Math.hypot(m.a, m.b) / SAFE.base : 1;
+  let fitW = maxW, ay = 0;
+  if (on) { const ax = (m.a * x + m.c * y + m.e) / SAFE.base, L = SAFE.l, R = W - SAFE.r; ay = (m.b * x + m.d * y + m.f) / SAFE.base;
+    const room = align === 'center' ? 2 * Math.min(ax - L, R - ax) : align === 'right' ? ax - L : R - ax, lim = Math.max(60, room) / ks; fitW = fitW ? Math.min(fitW, lim) : lim; }
+  const least = on ? Math.max(14 / ks, size * 0.6) : 12, floor = on ? 14 / ks : 12;      // (how small it goes before it wraps; never below readable on a phone)
+  let lines = [String(s)], sz = size;
+  const fits = (ls, z) => { g.font = `${weight} ${z}px ${FONT}`; return !fitW || ls.every(l => g.measureText(l).width <= fitW); };
+  while (!fits(lines, sz) && sz > least) sz -= 2;
+  if (on && !fits(lines, sz) && lines[0].includes(' ')) {      // (onto two lines, or three: split evenly at spaces)
+    const words = lines[0].split(' ');
+    for (let n = 2; n <= 3; n++) { const per = lines[0].length / n, ls = []; let cur = '';
+      for (const w of words) { if (cur && (cur + ' ' + w).length > per * 1.15 && ls.length < n - 1) { ls.push(cur); cur = w; } else cur = cur ? cur + ' ' + w : w; } ls.push(cur);
+      let z = size; while (!fits(ls, z) && z > floor) z -= 2; lines = ls; sz = z; if (z >= least) break; } }
+  while (!fits(lines, sz) && sz > floor) sz -= 2;
+  g.font = `${weight} ${sz}px ${FONT}`;
+  const lh = sz * 1.08, down = on && ay < H / 2, y0 = down ? y : y - (lines.length - 1) * lh;      // (an extra line goes below a word up top, above one low down)
+  let dy = 0, dx = 0;
+  if (on) { const top = ay + (y0 - y - sz * 0.8) * ks, bot = ay + (y0 - y + (lines.length - 1) * lh + sz * 0.22) * ks;
+    if (top < SAFE.t) dy = (SAFE.t - top) / ks; else if (bot > H - SAFE.b) dy = (H - SAFE.b - bot) / ks;
+    const ax = (m.a * x + m.c * y + m.e) / SAFE.base, wd = Math.max(...lines.map(l => g.measureText(l).width)) * ks, x0 = align === 'center' ? ax - wd / 2 : align === 'right' ? ax - wd : ax;
+    if (x0 < SAFE.l) dx = (SAFE.l - x0) / ks; else if (x0 + wd > W - SAFE.r) dx = (W - SAFE.r - x0 - wd) / ks; }      // (and slid back onto the screen if it's off a side)
+  x += dx;
+  const gid = on ? textGroup() : 0;
+  lines.forEach((l, i) => { const ly = y0 + i * lh + dy;
+    if (lw) { g.lineJoin = 'round'; g.lineWidth = lw; g.strokeStyle = stroke; g.strokeText(l, x, ly); }
+    g.fillStyle = color; g.fillText(l, x, ly);
+    if (on) noteText(g, l, x, ly, g.measureText(l).width, sz, align, 'alphabetic', gid); });
 }
 function caption(g, big, small, t0, t) {
   const a = ease((t - t0) / 0.25);
@@ -308,7 +337,7 @@ export function drawPepsi(g, t, dur) {
   for (let i = 0; i < 5; i++) { const ix = 120 + i * 190 + Math.sin(t * 2 + i) * 20, iy = level + 30 + Math.sin(t * 3 + i * 2) * 6; if (iy > H) continue; g.save(); g.translate(ix, iy); g.rotate(Math.sin(t + i) * 0.4); g.fillStyle = 'rgba(220,240,255,0.55)'; rr(g, -26, -26, 52, 52, 8); g.fill(); g.strokeStyle = 'rgba(255,255,255,0.8)'; g.lineWidth = 3; rr(g, -26, -26, 52, 52, 8); g.stroke(); g.restore(); }
   // the label floating in it
   if (rise > 0.8 && drain < 0.6) {
-    g.save(); g.globalAlpha = Math.min(1, (rise - 0.8) * 5) * (1 - drain); g.translate(W / 2, H / 2 + Math.sin(t * 2) * 10); g.rotate(Math.sin(t * 1.3) * 0.05);
+    g.save(); g.globalAlpha = Math.min(1, (rise - 0.8) * 5) * (1 - drain); g.translate(W / 2, H / 2 + Math.sin(t * 2) * 10); g.rotate(Math.sin(t * 1.3) * 0.05); { const ls = Math.min(1, (W - 40) / 540); g.scale(ls, ls); }      // (the label fits a phone held upright)
     g.fillStyle = '#0b2fa8'; rr(g, -260, -70, 520, 140, 30); g.fill(); g.strokeStyle = '#fff'; g.lineWidth = 6; rr(g, -260, -70, 520, 140, 30); g.stroke();
     text(g, 'PEPSI MAX', 0, 18, 76, '#fff', { lw: 6, stroke: '#0b1a6a' }); text(g, 'NO SUGAR. NO MERCY.', 0, 56, 22, '#9ad4ff', { weight: 700 });
     g.restore();
@@ -344,6 +373,8 @@ export function drawSiu(g, t, dur) {
 
 // ------------------------------------------------------------------ overlays for the rest of the squad
 // Each is drawn over the game view (transparent where it should be), t = seconds in, dur = length.
+// the room an overlay's words have on an attack scene's page: below PAUSE / CHAT / MIC, above the phone's home bar
+const top = () => (globalThis.RS_ATKSCENE ? SAFE.t : 0), bottom = () => H - (globalThis.RS_ATKSCENE ? SAFE.b : 0);
 const fadeIO = (t, dur, a = 0.25, b = 0.4) => Math.max(0, Math.min(1, t / a, (dur - t) / b));
 function vignette(g, color, strength) {
   const gr = g.createRadialGradient(W / 2, H / 2, H * 0.25, W / 2, H / 2, W * 0.62);
@@ -443,8 +474,8 @@ export function drawDating(g, t, dur) {
   for (let n = 0; n < 10; n++) { const hx = n % 2 ? rnd(n) * W * 0.22 + 20 : W - rnd(n) * W * 0.22 - 20, hy = H + 30 - ((t * 70 + n * 80) % (H + 60)); g.globalAlpha = a * 0.8; text(g, n % 3 ? '\uE067' : '\uE028', hx + Math.sin(t * 2 + n) * 12, hy, 26, '#ff6b8b'); }
   g.globalAlpha = a;
   // the phone: about two-thirds of the screen's height, in the middle
-  const k = Math.min((H * 0.7) / 600, (W * 0.44) / 300), inn = ease(t / 0.35), out = ease((t - (dur - 0.35)) / 0.35);
-  g.save(); g.translate(W / 2 + Math.sin(t * 1.7) * 6, (H - 600 * k) / 2 - 10 + (1 - inn) * H * 0.8 + out * H * 0.8); g.rotate(Math.sin(t * 1.3) * 0.025 - 0.02); g.scale(k, k);
+  const port = H > W, k = Math.min((H * (port ? 0.76 : 0.7)) / 600, (W * (port ? 0.9 : 0.44)) / 300), inn = ease(t / 0.35), out = ease((t - (dur - 0.35)) / 0.35);
+  g.save(); g.translate(W / 2 + Math.sin(t * 1.7) * 6, (H - 600 * k) / 2 - 10 + (1 - inn) * H * 0.8 + out * H * 0.8); g.rotate(Math.sin(t * 1.3) * 0.025 - 0.02); g.scale(k, k); DECO = true;      // (its screen's labels: part of the picture)
   // body: frame, side buttons, glass
   g.shadowColor = 'rgba(0,0,0,0.5)'; g.shadowBlur = 30; g.shadowOffsetY = 12;
   const fr = g.createLinearGradient(-150, 0, 150, 0); fr.addColorStop(0, '#3a3a40'); fr.addColorStop(0.5, '#1a1a1e'); fr.addColorStop(1, '#3a3a40'); g.fillStyle = fr; rr(g, -150, 0, 300, 600, 44); g.fill();
@@ -504,6 +535,7 @@ export function drawDating(g, t, dur) {
     g.fillStyle = '#f6d6c4'; rr(g, -22, -142, 44, 50, 18); g.fill(); g.strokeStyle = 'rgba(160,100,80,0.5)'; g.lineWidth = 2; rr(g, -22, -142, 44, 50, 18); g.stroke(); g.restore(); }
   g.restore();
   // the caption under it
+  DECO = false;
   g.font = `900 22px ${FONT}`; const cap = chat ? 'HARRY\'S DATING HISTORY: 47 MATCHES · 0 REPLIES' : 'HARRY SAYS YES TO EVERYONE', cw = Math.min(W - 40, g.measureText(cap).width + 40);
   g.fillStyle = 'rgba(30,0,15,0.7)'; rr(g, W / 2 - cw / 2, H - 46, cw, 36, 18); g.fill(); text(g, cap, W / 2, H - 20, 20, '#fff', { lw: 4, maxW: W - 60 });
   g.restore();
@@ -557,11 +589,11 @@ export function drawOasis(g, t, dur) {
     g.fillStyle = gr; g.beginPath(); g.moveTo(-10, 0); g.lineTo(10, 0); g.lineTo(120, H); g.lineTo(-120, H); g.fill(); g.restore();
   }
   for (let i = 0; i < (big ? 22 : 14); i++) { const nx = (rnd(i) * W + t * 40 * (i % 2 ? 1 : -1)) % W, ny = H - ((t * (big ? 170 : 110) + i * 60) % H); text(g, i % 2 ? '\uE06E' : '\uE06E', nx, ny, 40 + (i % 3) * 10, ['#ffd400', '#7cff6a', '#ff6bd5'][i % 3], { lw: 5 }); }
-  text(g, 'DYLAN — LIVE AT THE OYSTERFLEET', W / 2, port ? 130 : 60, 34, '#fff', { lw: 7, maxW: W - 80 });      // (upright phone: clear of the PAUSE button)
+  text(g, 'DYLAN — LIVE AT THE OYSTERFLEET', W / 2, top() + 32, 34, '#fff', { lw: 7, maxW: W - 80 });      // (up top, under PAUSE / CHAT / MIC; two lines on a phone held upright)
   // a little cartoon Liam in the corner, doing what Dylan's doing out there
   liam(g, port ? W * 0.17 : W * 0.1, H - 128, port ? W * 0.36 : H * 0.42, k, t);      // (down in the corner: Dylan himself, out there, is the show)
   // PASSION, all the way past the top
-  { const px = port ? W / 2 - 150 : W - 330, py = port ? 160 : 92, pk = Math.min(1.1, k / 5.8);
+  { const px = W / 2 - 150, py = top() + (port ? 86 : 48), pk = Math.min(1.1, k / 5.8);
     g.fillStyle = 'rgba(0,0,0,0.55)'; rr(g, px, py, 300, 40, 12); g.fill();
     g.fillStyle = pk > 1 ? (Math.sin(t * 20) > 0 ? '#ff4f7b' : '#ffd400') : '#ff4f7b'; rr(g, px + 6, py + 6, 288 * Math.min(1, pk), 28, 9); g.fill();
     text(g, `PASSION ${Math.round(pk * 100)}%`, px + 150, py + 29, 22, '#fff', { lw: 5 }); }
@@ -569,18 +601,19 @@ export function drawOasis(g, t, dur) {
   const LY = [[0, 'Today is gonna be the day'], [1.2, 'that you put down the pie'], [2.3, 'because maybeeee...'], [3.4, 'YOU\'RE GONNA BE THE ONE'], [4.8, 'that eats ALL of me'], [5.8, 'AND AFTER ALL... YOU\'RE MY WONDERWAAALL']];
   let li = 0; for (let i = 0; i < LY.length; i++) if (k >= LY[i][0]) li = i;
   const l0 = LY[li][0], l1 = li + 1 < LY.length ? LY[li + 1][0] : 6.5, lk = Math.min(1, (k - l0) / (l1 - l0)), line = LY[li][1];
-  g.fillStyle = 'rgba(0,0,0,0.6)'; rr(g, 40, H - 120, W - 80, 86, 20); g.fill();
+  const by = bottom() - (port ? 152 : 120), ly = by + 56;      // (the lyrics box, with room under it for the last line)
+  g.fillStyle = 'rgba(0,0,0,0.6)'; rr(g, 40, by, W - 80, 86, 20); g.fill();
   let fs = 34; g.font = `900 ${fs}px ${FONT}`; while (g.measureText(line).width > W - 140 && fs > 16) { fs -= 2; g.font = `900 ${fs}px ${FONT}`; }
   const lw = g.measureText(line).width, lx = W / 2 - lw / 2;
-  text(g, line, W / 2, H - 64, fs, '#fff');
-  g.save(); g.beginPath(); g.rect(lx, H - 110, lw * lk, 70); g.clip(); text(g, line, W / 2, H - 64, fs, '#ffd400'); g.restore();
-  g.fillStyle = '#ff4f7b'; g.beginPath(); g.arc(lx + lw * lk, H - 108 - Math.abs(Math.sin(lk * Math.PI * 6)) * 24, 10, 0, 7); g.fill();
+  text(g, line, W / 2, ly, fs, '#fff');
+  g.save(); g.beginPath(); g.rect(lx, by + 10, lw * lk, 70); g.clip(); text(g, line, W / 2, ly, fs, '#ffd400'); g.restore();
+  g.fillStyle = '#ff4f7b'; g.beginPath(); g.arc(lx + lw * lk, by + 12 - Math.abs(Math.sin(lk * Math.PI * 6)) * 24, 10, 0, 7); g.fill();
   // the big note (on his haunches), the point, the finish
-  if (k > 3.7 && k < 4.7) bigWord(g, 'THE BIG NOTE!', W / 2, port ? H * 0.3 : H * 0.36, port ? 56 : 72, '#ffd400', '#5a0a3a', Math.sin(t * 30) * 0.04, 1 + Math.sin(t * 24) * 0.05);
+  if (k > 3.7 && k < 4.7) bigWord(g, 'THE BIG NOTE!', W / 2, port ? H * 0.3 : Math.max(H * 0.36, top() + 150), port ? 56 : 72, '#ffd400', '#5a0a3a', Math.sin(t * 30) * 0.04, 1 + Math.sin(t * 24) * 0.05);
   if (k > 4.85 && k < 5.5) bigWord(g, 'HE\'S POINTING AT YOU', W / 2, port ? H * 0.3 : H * 0.36, port ? 40 : 54, '#fff', '#3a0a5a', -0.05, 1);
   if (k > 5.85) { const f = Math.max(0, 1 - (k - 5.85) / 0.25); if (f > 0) { g.fillStyle = `rgba(255,255,255,${f * 0.5})`; g.fillRect(0, 0, W, H); }
     for (let i = 0; i < 40; i++) { const cx = rnd(i + 50) * W, cy = ((k - 5.85) * 420 + rnd(i + 90) * H * 0.6) % H; g.fillStyle = ['#ffd400', '#ff6bd5', '#7cff6a', '#6ad5ff'][i % 4]; g.save(); g.translate(cx, cy); g.rotate(t * 6 + i); g.fillRect(-6, -3, 12, 6); g.restore(); } }
-  text(g, 'YOU CAN\'T LEAVE UNTIL THE B-SIDES ARE DONE', W / 2, H - 14, 20, '#ccc', { weight: 700, maxW: W - 40 });
+  text(g, 'YOU CAN\'T LEAVE UNTIL THE B-SIDES ARE DONE', W / 2, bottom() - 12, 20, '#ccc', { weight: 700, maxW: W - 40 });
   g.restore();
 }
 // Liam (Dylan doing Liam): parka, mop top, round shades; at the mic stand with his hands behind his back, then the mic
@@ -636,12 +669,13 @@ export function drawRod(g, t, dur) {
   g.save(); g.translate(W / 2, H * 0.62); g.rotate(Math.sin(t * 10) * 0.2); g.strokeStyle = '#ccc'; g.lineWidth = 6; g.beginPath(); g.arc(0, 18, 18, -Math.PI, Math.PI * 0.6); g.stroke(); g.restore();
   // the weigh-in card
   const cx = 60 + (1 - ease((t - 0.3) / 0.4)) * -420;
-  g.save(); g.translate(cx, 90); g.rotate(-0.05);
+  const port = H > W, cy = Math.max(90, top() + 14);
+  g.save(); g.translate(cx, cy); g.rotate(-0.05);
   g.fillStyle = '#f5f0dc'; rr(g, 0, 0, 340, 230, 16); g.fill(); g.strokeStyle = '#5a3a1a'; g.lineWidth = 6; rr(g, 0, 0, 340, 230, 16); g.stroke();
   text(g, 'CATCH OF THE DAY', 170, 44, 28, '#1e5a7a'); text(g, 'SPECIES: RONNIE', 24, 92, 22, '#111', { align: 'left', weight: 700 });
   text(g, `WEIGHT: ${Math.round(lerp(40, 140, ease(t / 2)))} KG`, 24, 128, 22, '#111', { align: 'left', weight: 700 }); text(g, 'LOCATION: CANVEY LAKE', 24, 164, 22, '#111', { align: 'left', weight: 700 }); text(g, '(the lake is a disgrace)', 24, 196, 18, '#777', { align: 'left', weight: 700 });
   g.restore();
-  bigWord(g, 'HOOKED!', W - 260, 160, 84, '#ffd400', '#0d3a5a', 0.1, 1 + Math.sin(t * 8) * 0.04);
+  bigWord(g, 'HOOKED!', port ? W / 2 : W - 260, port ? cy + 330 : Math.max(160, top() + 100), 84, '#ffd400', '#0d3a5a', 0.1, 1 + Math.sin(t * 8) * 0.04);
   g.restore();
 }
 // Noah: the tackle. Impact burst, grass rushing up, rugby scoreboard
@@ -683,10 +717,11 @@ export function drawTrip(g, t, dur) {
 export function drawJig(g, t, dur) {
   g.clearRect(0, 0, W, H); const a = fadeIO(t, dur);
   g.save(); g.globalAlpha = a * 0.9;
-  g.fillStyle = '#169b62'; g.fillRect(0, 0, 70, H); g.fillStyle = '#ffffff'; g.fillRect(70, 0, 20, H); g.fillStyle = '#ff883e'; g.fillRect(W - 70, 0, 70, H); g.fillStyle = '#ffffff'; g.fillRect(W - 90, 0, 20, H);
+  const fw = H > W ? 34 : 70, fwh = H > W ? 10 : 20;      // (the flag down each side: narrower on a phone held upright)
+  g.fillStyle = '#169b62'; g.fillRect(0, 0, fw, H); g.fillStyle = '#ffffff'; g.fillRect(fw, 0, fwh, H); g.fillStyle = '#ff883e'; g.fillRect(W - fw, 0, fw, H); g.fillStyle = '#ffffff'; g.fillRect(W - fw - fwh, 0, fwh, H);
   for (let i = 0; i < 24; i++) { const sx = rnd(i) * W, sy = ((t * (140 + rnd(i + 3) * 80) + rnd(i + 1) * H) % (H + 60)) - 30; text(g, '\uE089', sx, sy, 34 + (i % 3) * 12, '#2ecc40', { lw: 4, stroke: '#0a4a1a' }); }
-  bigWord(g, 'JIG, RONNIE, JIG!', W / 2, 110 + Math.abs(Math.sin(t * 11)) * -20, 80, '#ffd400', '#0a4a1a', Math.sin(t * 5.5) * 0.06, 1);
-  text(g, '\uE06E THE IRISH WASHERWOMAN \uE06E  (Connor insists you know the steps)', W / 2, H - 24, 26, '#fff', { lw: 6, maxW: W - 200 });
+  bigWord(g, 'JIG, RONNIE, JIG!', W / 2, top() + 84 + Math.abs(Math.sin(t * 11)) * -20, 80, '#ffd400', '#0a4a1a', Math.sin(t * 5.5) * 0.06, 1);
+  text(g, '\uE06E THE IRISH WASHERWOMAN \uE06E  (Connor insists you know the steps)', W / 2, bottom() - 20, 26, '#fff', { lw: 6, maxW: W - 2 * (fw + fwh) - 20 });
   g.restore();
 }
 // Alfie: nutmegged. A spinning spiral and the ball rolling away
@@ -707,18 +742,19 @@ export function drawKnee(g, t, dur) {
   g.save(); g.globalAlpha = a;
   vignette(g, 'rgba(19,34,87,ALPHA)', 0.6);
   const cx = W - 300 + (1 - ease(t / 0.4)) * 400;
-  g.save(); g.translate(cx, 60); g.rotate(-0.04);
+  const port = H > W, ky = Math.max(60, top() + 12);
+  g.save(); g.translate(cx, ky); g.rotate(-0.04);
   g.fillStyle = '#fffdf2'; rr(g, 0, 0, 270, 400, 14); g.fill();
   text(g, 'KNEE UPDATE', 135, 40, 28, '#132257'); text(g, 'by Aidan W (patient)', 135, 66, 15, '#555', { weight: 700 });
   // the pain scale
   for (let i = 0; i < 10; i++) { const y = 340 - i * 24; g.fillStyle = `hsl(${120 - i * 12},80%,50%)`; rr(g, 30, y, 40, 20, 4); g.fill(); text(g, String(i + 1), 50, y + 15, 14, '#111'); }
   const lvl = Math.min(13, 1 + t * 4), y = 360 - lvl * 24;
   g.fillStyle = '#c62828'; g.beginPath(); g.moveTo(80, y); g.lineTo(100, y - 10); g.lineTo(100, y + 10); g.fill();
-  if (lvl > 10) text(g, Math.round(lvl) + '/10', 140, y + 6, 30, '#c62828');
+  if (lvl > 10) text(g, Math.round(lvl) + '/10', 140, Math.max(y + 6, 104), 30, '#c62828');      // (under the card's title)
   const notes = ['Can\'t walk \uE04B', 'Can sit \uE04A', 'Can hold cards \uE04A', 'Can watch Spurs \uE04B (emotional)'];
   notes.forEach((n, i) => { if (t > 0.6 + i * 0.6) text(g, n, 112, 130 + i * 34, 16, '#111', { align: 'left', weight: 700 }); });
   g.restore();
-  bigWord(g, 'MY KNEE!', 290, H / 2, 80, '#ffffff', '#132257', -0.08, 1 + Math.sin(t * 8) * 0.04);
+  bigWord(g, 'MY KNEE!', port ? W / 2 : 290, port ? ky + 500 : H / 2, 80, '#ffffff', '#132257', -0.08, 1 + Math.sin(t * 8) * 0.04);
   g.restore();
 }
 export const OVERLAYS = { knee: drawKnee, beer: drawBeer, dating: drawDating, diet: drawDiet, flash: drawFlash, oasis: drawOasis, rod: drawRod, tackle: drawTackle, trip: drawTrip, jig: drawJig, nutmeg: drawNutmeg, pepsi: drawPepsi, siu: drawSiu };

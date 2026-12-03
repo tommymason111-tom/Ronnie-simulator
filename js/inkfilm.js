@@ -2,12 +2,13 @@
 // of the loading and menu screens, with the ink characters (Ben's full-body sprites in assets/ink/, made by the art
 // tool's inksprites.mjs; your own character's ink headshot from faces.js). On a phone or a computer it's a page of its
 // own laid over the game (a DOM canvas at the screen's own pixels): upright on a phone (made for 390x844), wide on a
-// computer. Only PAUSE, CHAT and MIC stay on the screen (body.ink-film hides the rest), and the top band, where they
+// computer. Only PAUSE, CHAT and MIC stay on the screen (body.atk-scene hides the rest: js/attackscene.js), and the top band, where they
 // sit, only ever has sky or wall in it. In a headset it's still the old film on a screen (attackfx.js).
 // The same four beats and lines as the old film (cutscenes.js drawTurkey): Ben barges in with two passports, the plane
 // to Istanbul, the clinic (4,000 grafts), the before / after and the bill.
 import { FONT } from './textures.js';
 import { face } from './faces.js';
+import { sceneOn, sceneOff } from './attackscene.js';
 
 export const INK_TURKEY_LEN = 6.0;
 const INK = '#1b1226', PAPER = '#fff6e0';
@@ -240,7 +241,7 @@ export class InkTurkey {
     preloadInkTurkey(); face(who);
     this.who = who; this.name = String(name || 'RON').toUpperCase(); this.cv = document.createElement('canvas'); this.cv.id = 'ink-film';
     this.cv.style.cssText = 'position:fixed;left:0;top:0;width:100vw;height:100vh;width:100dvw;height:100dvh;z-index:19;pointer-events:none;background:#1b1226';
-    document.body.appendChild(this.cv); document.body.classList.add('ink-film'); globalThis.RS_INKFILM = true;
+    document.body.appendChild(this.cv); sceneOn();      // (only PAUSE / CHAT / MIC with it: js/attackscene.js)
   }
   draw(t) {
     const cv = this.cv, dpr = Math.min(3, window.devicePixelRatio || 1), W = Math.max(1, Math.round(cv.clientWidth * dpr)), H = Math.max(1, Math.round(cv.clientHeight * dpr));
@@ -261,12 +262,5 @@ export class InkTurkey {
       break;
     }
   }
-  stop() { this.cv.remove(); document.body.classList.remove('ink-film'); globalThis.RS_INKFILM = false;
-    const q = globalThis.RS_INKWAIT || []; globalThis.RS_INKWAIT = []; for (const f of q) try { f(); } catch (e) { console.warn(e); } }      // (what waited for the film: banners, notes, lines)
+  stop() { this.cv.remove(); sceneOff(); }      // (and what waited for it shows: banners, cards, lines)
 }
-// body.ink-film: everything on the screen but the film, PAUSE, CHAT, MIC (and the chat box) steps aside; paused, it's all back
-const st = document.createElement('style');
-st.textContent = `body.ink-film:not(.paused) > :not(#app):not(#ink-film):not(#menu-btn):not(#chat-btn):not(#vc-bar):not(#pause):not(#chat-box):not(script):not(style),
-body.ink-film:not(.paused) > :not(#app):not(#ink-film):not(#menu-btn):not(#chat-btn):not(#vc-bar):not(#pause):not(#chat-box):not(script):not(style) *,
-body.ink-film:not(.paused) #app > :not(canvas:not(.eatmeter)), body.ink-film:not(.paused) #app > .eatmeter { visibility: hidden !important; }`;
-document.head.appendChild(st);

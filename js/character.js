@@ -165,7 +165,7 @@ export class Character {
     const isBank = !!(this.banks[bankOrText] || (this.cfg.globalBanks && BANKS[bankOrText]) || modeBank(this.cfg.id, globalThis.RS_MODE, bankOrText));
     const pri = priority ?? (isBank && BANKS[bankOrText] ? BANKS[bankOrText].pri : 3);
     if (Character.sayGate && !Character.sayGate(this)) return false;
-    if (globalThis.RS_INKFILM) { if (pri >= 4) (globalThis.RS_INKWAIT || (globalThis.RS_INKWAIT = [])).push(() => this.say(bankOrText, priority)); return false; }      // (Ben's ink film on the screen: no bubbles over it; the important lines wait for it to end)      /* a mode can quiet the background (Date Night: only Chloe and whoever's in the film talk) */
+    if (globalThis.RS_ATKSCENE) { if (pri >= 4) (globalThis.RS_ATKWAIT || (globalThis.RS_ATKWAIT = [])).push(() => this.say(bankOrText, priority)); return false; }      // (Ben's ink film on the screen: no bubbles over it; the important lines wait for it to end)      /* a mode can quiet the background (Date Night: only Chloe and whoever's in the film talk) */
     if (!this.rag.mesh) return false;          // not here yet (still loading): no floating speech bubbles
     if ((this.speakT > 0.6 || this.voicePending) && pri < this.speakPri) return false;
     // only a couple of people talk at once (no wall of bubbles and voices, e.g. everyone greeting you as you join);
@@ -201,6 +201,7 @@ export class Character {
   // the bubble up, for as long as the line takes to say (or read)
   showLine(text, pri, dur = 0) {
     this.voicePending = false;
+    if (globalThis.RS_ATKSCENE) { (globalThis.RS_ATKWAIT || (globalThis.RS_ATKWAIT = [])).push(() => this.showLine(text, pri, dur)); return; }      // (a line whose clip arrived during an attack's scene: after it)
     this.drawBubble(text);
     this.bubble.visible = true;
     this.speakT = Math.max(2.2 + text.length * 0.055, dur + 0.6);
@@ -427,6 +428,7 @@ export class Character {
     if (this.netDriven) { this.netUpdate(dt); return; }
     if (this.slapCool > 0) this.slapCool -= dt;
     if (this.speakT > 0) { this.speakT -= dt; if (this.speakT <= 0) { this.bubble.visible = false; this.onSpeechEnd && this.onSpeechEnd(); } }
+    if (globalThis.RS_ATKSCENE && this.bubble && this.bubble.visible) { this.bubble.visible = false; this.inkHid = true; }      // (an attack's scene is on: no bubbles over it; main.js brings it back after)
     else this.quietT += dt;
 
     const pos = this.pos, playerHead = ctx.head; Gait.eye = playerHead;
@@ -606,6 +608,7 @@ export class Character {
   netUpdate(dt) {
     const r = this.rag, tg = this.netTarget;
     if (this.speakT > 0) { this.speakT -= dt; if (this.speakT <= 0) this.bubble.visible = false; }
+    if (globalThis.RS_ATKSCENE && this.bubble && this.bubble.visible) { this.bubble.visible = false; this.inkHid = true; }      // (an attack's scene is on: no bubbles over it; main.js brings it back after)
     if (tg && r.list) { const k = Math.min(1, dt * 14);
       if (r.mode !== 'anim') r.setMode('anim', 0);
       r.list.forEach((p, i) => { const a = tg[i]; if (!a) return; const b = p.body;
