@@ -25,6 +25,32 @@ export default async function () {
     for (const [k, frames] of Object.entries(pics)) { const f = frozen(frames); people += frames[0].length; C.ok(!f.length, `${k}: someone in the picture doesn't move: ${f.slice(0, 2).join(' | ')}`); }
     C.ok(pics['place/garden'][0].length >= 2 && pics['place/shop'][0].length >= 3 && pics['place/restaurant'].some(f => f.length >= 2), 'Lewis and Ian / Aidan O and Ollie / Ronnie and Chloe missing from their places');
     console.log(`  ${Object.keys(pics).length} pictures, ${people} people, all moving`);
+    // ---- the game-mode films (2026-12-03: "different camera angles and places in the map, more animations... proportioned
+    // correctly"): every game's picture is 2+ shots over its loop; in every shot the people move; and everyone in a shot with
+    // a scale (sc: pixels a metre at the ground line, shrinking to the horizon) is a person's height for where they stand
+    const films = await p.evaluate(() => {
+      const H = window.__howto, F = H.films(), out = {}, cv = document.createElement('canvas'); cv.width = 320; cv.height = 240;
+      for (const [id, f] of Object.entries(F)) { let t0 = 0; out[id] = { n: f.shots.length, shots: [] };
+        for (const s of f.shots) { const fr = [], seen = new Set(); let sc = null, giant = false;
+          for (const dt of [0.6, 1.3, 2.1, 2.9]) { window.__figLog = []; window.__shot = null; H.drawArt(cv, 'mode', id, { t: t0 + Math.min(dt, s.d - 0.6), sel: true }); fr.push(window.__figLog); if (window.__shot) { seen.add(window.__shot.n); sc = window.__shot.sc; giant = window.__shot.giant; } }
+          out[id].shots.push({ n: s.n, seen: [...seen], frames: fr, sc, giant }); t0 += s.d; }
+        out[id].T = f.T; }
+      window.__figLog = null; return out;
+    });
+    const ppmAt = (s, y) => (s.hz == null ? s.ppm : s.ppm * (y - s.hz) / (s.gy - s.hz));
+    let shots = 0;
+    for (const [id, f] of Object.entries(films)) {
+      C.ok(f.n >= 2 && f.shots.every(s => s.seen.length === 1 && s.seen[0] === s.n), `${id}: not a film of 2+ shots (${f.shots.map(s => s.n + '=' + s.seen.join('/')).join(', ')})`);
+      C.ok(f.T >= 8 && f.T <= 18, `${id}: its loop is ${f.T}s (8-18 s)`);
+      for (const s of f.shots) { shots++;
+        const fz = frozen(s.frames); C.ok(!fz.length, `${id} / ${s.n}: someone doesn't move: ${fz.slice(0, 2).join(' | ')}`);
+        if (!s.sc) continue;
+        for (const e of s.frames[0]) { const [k, v] = e.split(':'); if (k !== 'front' && k !== 'side') continue; const [, y, h] = v.split(',').map(Number), m = h / ppmAt(s.sc, y);
+          if (s.giant && (m > 3 || y <= (s.sc.hz ?? -1e9) + 1)) continue;      // (the giant, or it on its way down out of the sky)
+          C.ok(m > 0.9 && m < 2.2, `${id} / ${s.n}: someone ${m.toFixed(2)} m tall (${e.slice(0, 40)})`); } }
+    }
+    C.ok(Object.keys(films).length >= 11, 'films missing: ' + Object.keys(films).join(','));
+    console.log(`  ${Object.keys(films).length} game films, ${shots} shots`);
     // ---- the loading scenes
     for (const place of ['pub', 'garden', 'shop', 'restaurant', 'bedroom']) {
       const r = await p.evaluate(async (place) => {
