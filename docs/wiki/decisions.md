@@ -53,3 +53,4 @@
 - 2026-12-03: home screen: single quick chomp; food restyled to match; tap Ronnie = voiced bubble (finishes before next tap), escalating annoyance from tapping and from not being fed; food is fed by the player (no auto-eat), idle hint glows a food + 'Feed Ronnie'; smaller device row. Pub-sign logo options requested. Friends system: explained, design pending owner's choice.
 - 2026-12-03: owner: show changes first, push only when the owner says (agents commit locally, then wait).
 - 2026-12-03: friends v2: unique usernames (asked on first launch, changeable with cooldown) instead of friend codes; profile picture (squad ink face or own photo, small, server-stored); notifications tab top left (bell + badge) instead of middle-screen pop-ups. Not released; server deploy needs owner's yes.
+- 2026-12-03 (later): owner reversed 'show first': release as soon as tests pass again (it didn't save time). Server deploys still need the owner's yes.
