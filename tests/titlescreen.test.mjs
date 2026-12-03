@@ -123,39 +123,45 @@ async function homeRonnie(C, b) {
     { const rot = await hm(() => { const b = window.ronnieHero._debug.bust; return [b.rotation.x, b.rotation.y]; }); C.ok(rot[0] <= 0.005 && Math.abs(rot[1]) < 0.03, `${n}: he's not looking at you (pitch ${rot[0].toFixed(3)}, turn ${rot[1].toFixed(3)})`); }
     // the neck seam: every thin triangle of the ring round the neck takes one flat colour (no stray scraps of texture)
     C.ok(await hm(() => { const g = window.ronnieHero._debug.geo, P = g.attributes.position, UV = g.attributes.uv; let n = 0, bad = 0; for (let a = 0; a < P.count; a += 3) { const y = (P.getY(a) + P.getY(a + 1) + P.getY(a + 2)) / 3; if (y > 0.288 && y < 0.306) { n++; if (UV.getX(a) !== UV.getX(a + 1) || UV.getY(a) !== UV.getY(a + 2)) bad++; } } return n > 100 && !bad; }), `${n}: the ring of triangles round his neck still carries its stray texture (the visible seam)`);
-    // feeding by hand: drag onto his mouth = eaten (chomp), a flick too, broccoli is spat out
+    // the flat falling food is decoration only: a tap or drag on one grabs nothing, and it never catches a tap meant for a button under it
+    {
+      const el = await p.evaluateHandle(() => { const s = window.__homeDrop({ glyph: '\uE034', gutter: 'l', y0: 400 }); s.getAnimations().forEach(a => a.pause()); return s; }); await sleep(120);
+      const r = await el.evaluate(e => { const q = e.getBoundingClientRect(); return [q.left + q.width / 2, q.top + q.height / 2, getComputedStyle(e).pointerEvents, (document.elementFromPoint(q.left + q.width / 2, q.top + q.height / 2) || document.body).closest('#rain') ? 'rain' : 'other', Math.round(q.top)]; });
+      C.ok(r[2] === 'none' && r[3] === 'other', `${n}: a flat falling food can be hit (pointer-events ${r[2]}, under the finger: ${r[3]})`);
+      await hm(() => { window.__homeRonnie.fed = 0; }); await p.mouse.move(r[0], r[1]); await p.mouse.down(); await p.mouse.move(r[0] + 20, r[1] - 30, { steps: 4 }); await p.mouse.up(); await sleep(400);
+      C.ok(await hm(() => window.__homeRonnie.fed === 0 && !window.ronnieHero.busy && !document.querySelector('#rain span.held')), `${n}: a tap on a flat food piece grabbed something`);
+      await hm(() => { const r = document.getElementById('rain'); r.innerHTML = ''; });
+    }
+    // feeding by hand: the 3D pieces round him. Drag one onto his mouth = eaten (chomp), a flick too, broccoli is spat out
     const mouth = () => hm(() => window.ronnieHero.mouthScreen());
-    const grab = async (glyph, how) => {
-      const el = await p.evaluateHandle((g) => { const s = window.__homeDrop({ glyph: g, gutter: 'l', y0: 560 }); s.getAnimations().forEach(a => a.pause()); return s; }, glyph); await sleep(120);      // (held still: a slow test machine would let it fall away)
-      const r = await el.evaluate(e => { const q = e.getBoundingClientRect(); return [q.left + q.width / 2, q.top + q.height / 2]; }), m = await mouth();
-      if (how === 'drag') { await p.mouse.move(r[0], r[1]); await p.mouse.down(); }
-      if (how === 'drag') { for (let i = 1; i <= 10; i++) { await p.mouse.move(r[0] + (m.x - r[0]) * i / 10, r[1] + (m.y - r[1]) * i / 10); await sleep(30); } }
-      else { await el.evaluate(async (e, [x, y, mx, my]) => {      // (a very quick flick in the page itself: all in one frame)
-          const L = Math.hypot(mx - x, my - y), ux = (mx - x) / L, uy = (my - y) / L, fire = (t, px, py) => e.dispatchEvent(new PointerEvent(t, { bubbles: true, pointerId: 7, clientX: px, clientY: py }));
-          const q = e.getBoundingClientRect(); x = q.left + q.width / 2; y = q.top + q.height / 2; fire('pointerdown', x, y);
-          for (let i = 1; i <= 4; i++) { fire('pointermove', x + ux * 14 * i, y + uy * 14 * i); } fire('pointerup', x + ux * 56, y + uy * 56); }, [r[0], r[1], m.x, m.y]); await sleep(2200); return; }
-      await p.mouse.up(); await sleep(2200);
+    const free = async () => { for (let k = 0; k < 60; k++) { const t = await hm(() => window.ronnieHero.trayScreen().map((f, i) => ({ ...f, i }))); const f = t.find(x => x.free && x.type !== 'broccoli'); if (f) return f; await sleep(250); } return null; };
+    const grab = async (how, bad) => {
+      let f = await free(); if (!f) return false;
+      if (bad) { await hm((i) => window.ronnieHero._debug.setFood(i, 'broccoli'), f.i); await sleep(150); f = (await hm(() => window.ronnieHero.trayScreen().map((q, i) => ({ ...q, i })))).find(x => x.i === f.i); }
+      const m = await mouth();
+      if (how === 'drag') { await p.mouse.move(f.x, f.y); await p.mouse.down(); for (let i = 1; i <= 10; i++) { await p.mouse.move(f.x + (m.x - f.x) * i / 10, f.y + (m.y - f.y) * i / 10); await sleep(30); } await p.mouse.up(); }
+      else { await p.mouse.move(f.x, f.y); await p.mouse.down();      // (a very quick flick in the page itself: all in one frame)
+        await p.evaluate(([x, y, mx, my]) => { const L = Math.hypot(mx - x, my - y), ux = (mx - x) / L, uy = (my - y) / L, c = document.elementFromPoint(x, y), fire = (t, px, py) => c.dispatchEvent(new PointerEvent(t, { bubbles: true, pointerId: 1, clientX: px, clientY: py }));
+          for (let i = 1; i <= 4; i++) fire('pointermove', x + ux * 14 * i, y + uy * 14 * i); fire('pointerup', x + ux * 56, y + uy * 56); }, [f.x, f.y, m.x, m.y]); }
+      await sleep(2200); return true;
     };
     const base = await hm(() => window.ronnieHero._debug.world.children.length);
     for (const how of ['drag', 'flick']) {
       await hm(() => { window.__homeSfx = []; window.__homeRonnie.fed = 0; window.__homeRonnie.talkUntil = 0; });
-      await grab('\uE000', how);
-      C.ok(await hm(() => window.__homeRonnie.fed === 1 && window.__homeSfx.includes('bite_home')), `${n}: a ${how}ged burger on his mouth wasn't eaten with a chomp (${await hm(() => JSON.stringify(window.__homeRonnie.lastRelease))})`);
+      C.ok(await grab(how), `${n}: no food to pick up round him`);
+      C.ok(await hm(() => window.__homeRonnie.fed === 1 && window.__homeSfx.includes('bite_home')), `${n}: a ${how}ged food on his mouth wasn't eaten with a chomp`);
       await sleep(1500);
     }
     await p.waitForFunction((b) => window.ronnieHero._debug.world.children.length <= b && !window.ronnieHero.busy, base, { timeout: 12000 }).catch(() => {});
-    C.ok(await hm(() => window.ronnieHero._debug.world.children.length) === base, `${n}: wrappers or crumbs were left behind after he'd eaten (${await hm(() => window.ronnieHero._debug.world.children.length)} things in his scene, ${base} before)`);
+    C.ok(await hm(() => window.ronnieHero._debug.world.children.length) <= base, `${n}: wrappers or crumbs were left behind after he'd eaten (${await hm(() => window.ronnieHero._debug.world.children.length)} things in his scene, ${base} before)`);
     await hm(() => { window.__homeSfx = []; window.__homeRonnie.fed = 0; window.__homeRonnie.talkUntil = 0; window.__homeRonnie.log.length = 0; });
-    await grab('\uE03C', 'drag');
+    await grab('drag', true);
     await p.waitForFunction(() => window.__homeRonnie.log.some(l => l.key === 'home.spit'), null, { timeout: 8000 }).catch(() => {});
-    C.ok(await hm(() => window.__homeSfx.includes('bleurgh') && window.__homeRonnie.fed === 0 && window.__homeRonnie.log.some(l => l.key === 'home.spit')), `${n}: broccoli wasn't spat out with a disgusted line ${await hm(() => JSON.stringify([window.__homeSfx, window.__homeRonnie.fed, window.__homeRonnie.log.map(l => l.key), window.__homeRonnie.lastRelease]))}`);
-    await hm(() => { window.__homeSfx = []; }); await p.touchscreen.tap(tg[0], tg[1]);      // (and dropping one anywhere else feeds nothing)
-    await hm(() => { window.__homeRonnie.fed = 0; });
-    {
-      const el = await p.evaluateHandle(() => window.__homeDrop({ glyph: '\uE033', gutter: 'l', y0: 300 })); await sleep(100);
-      const r = await el.evaluate(e => { const q = e.getBoundingClientRect(); return [q.left + q.width / 2, q.top + q.height / 2]; });
-      await p.mouse.move(r[0], r[1]); await p.mouse.down(); await p.mouse.move(r[0] + 10, r[1] + 40, { steps: 4 }); await sleep(700); await p.mouse.up(); await sleep(600);
-      C.ok(await hm(() => window.__homeRonnie.fed === 0), `${n}: food dropped away from his mouth was eaten`);
+    C.ok(await hm(() => window.__homeSfx.includes('bleurgh') && window.__homeRonnie.fed === 0 && window.__homeRonnie.log.some(l => l.key === 'home.spit')), `${n}: broccoli wasn't spat out with a disgusted line`);
+    await hm(() => { window.__homeSfx = []; window.__homeRonnie.fed = 0; });
+    {      // (and letting go of one away from his mouth feeds nothing)
+      const f = await free(); await p.mouse.move(f.x, f.y); await p.mouse.down(); await p.mouse.move(f.x + 10, f.y + 40, { steps: 4 }); await sleep(700); await p.mouse.up(); await sleep(600);
+      C.ok(await hm(() => window.__homeRonnie.fed === 0), `${n}: food let go away from his mouth was eaten`);
     }
     // the hint
     await hm(() => { const H = window.__homeRonnie; H.hint = null; H.lastTouch = performance.now() - 9000; });
@@ -164,7 +170,7 @@ async function homeRonnie(C, b) {
       const boxes = { face: { left: h.left + h.width * 0.3, right: h.left + h.width * 0.7, top: h.top, bottom: h.top + h.height * 0.9 } };
       for (const s of ['#logo', '#cog', '#lb-open', '.playbtn', '#start .tagline', '#devrow', '.smallrow']) { const e = document.querySelector(s); if (e) boxes[s] = e.getBoundingClientRect(); }
       const bad = Object.entries(boxes).filter(([, b]) => q.left < b.right && b.left < q.right && q.top < b.bottom && b.top < q.bottom).map(e => e[0]);
-      return { on: t.classList.contains('on'), text: t.textContent, bad, glow: !!document.querySelector('#rain span.glow') }; });
+      return { on: t.classList.contains('on'), text: t.textContent, bad, glow: !!window.ronnieHero.hintScreen() }; });
     C.ok(hint && hint.on && hint.glow && /feed/i.test(hint.text), `${n}: no glowing food and FEED RONNIE hint after 8s (${JSON.stringify(hint)})`);
     C.ok(hint && !hint.bad.length, `${n}: the hint sits on ${hint && hint.bad}`);
     if (process.env.SHOT_DIR) await p.screenshot({ path: process.env.SHOT_DIR + '/home_v2.png' });

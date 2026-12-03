@@ -515,15 +515,13 @@ if (typeof CanvasRenderingContext2D !== 'undefined' && !CanvasRenderingContext2D
     if (!HM.hint && now - HM.lastTouch > 8000) showHint();
   }, 250);
   // FEEDING: food comes in by being dragged or flicked onto his mouth (nothing flies in by itself)
-  const mouthXY = () => { try { const m = window.ronnieHero && window.ronnieHero.mouthScreen && window.ronnieHero.mouthScreen(); if (m && isFinite(m.x)) return m; } catch (e) {} const r = $('.herobox').getBoundingClientRect(); return { x: r.left + r.width / 2, y: r.top + r.height * 0.6, r: 50 }; };
-  const TYPE = { '': 'burger', '': 'pizza', '': 'doughnut', '': 'hotdog', '': 'fries', '': 'can', '': 'chicken', '': 'kebab', '': 'cookie' };
-  window.__homeFeed = (glyph) => fed(glyph); window.__homeDrop = (o) => drop(o);      // (the tests)
-  function fed(glyph) {
+  // (the 3D food round him is what he's fed with: ronnieHero.js turns a dragged or flicked piece into his bite and calls these)
+  window.__homeFeed = (type, bad) => fed(type, bad);
+  window.menuFed = (type) => fed(type, false); window.menuSpit = () => fed('broccoli', true); window.menuTouch = () => { HM.lastTouch = performance.now(); };
+  function fed(type, bad) {
     const now = performance.now(); HM.lastTouch = now; HM.lastFeed = now; HM.hangry = false;
-    if (glyph === '') { HM.score = Math.min(12, HM.score + 1); setStage(); if (window.ronnieHero && window.ronnieHero.spit) window.ronnieHero.spit(); bleurghSfx(); const r = $('.herobox').getBoundingClientRect(); pop(r.left + r.width / 2, r.top + r.height * 0.7, 'BLEURGH!', '#7cff6a'); if (!talking()) speak('home.spit'); return 'spit'; }
+    if (bad) { HM.score = Math.min(12, HM.score + 1); setStage(); bleurghSfx(); const r = $('.herobox').getBoundingClientRect(); pop(r.left + r.width / 2, r.top + r.height * 0.7, 'BLEURGH!', '#7cff6a'); if (!talking()) speak('home.spit'); return 'spit'; }
     HM.fed++; HM.score = Math.max(0, HM.score - 2); setStage();
-    if (window.ronnieHero && window.ronnieHero.feed && window.ronnieHero.feed(TYPE[glyph] || 'burger')) { /* (his own bite plays the chomp when his jaw closes) */ }
-    else { chompSfx(); const hr = $('#hero'); hr.classList.remove('gobble'); void hr.getBoundingClientRect(); hr.classList.add('gobble'); crumbs(hr); window.menuNom && window.menuNom(); }
     if (!talking() && (HM.fed % 3 === 1 || Math.random() < 0.25)) setTimeout(() => { if (!talking()) speak('home.happy'); }, 900);
     return 'ate';
   }
@@ -531,16 +529,16 @@ if (typeof CanvasRenderingContext2D !== 'undefined' && !CanvasRenderingContext2D
   const avoid = () => [$('.herobox') && (() => { const r = $('.herobox').getBoundingClientRect(); return { left: r.left + r.width * 0.3, right: r.left + r.width * 0.7, top: r.top, bottom: r.top + r.height * 0.9 }; })(), ...['#logo', '#cog', '#lb-open', '.playbtn', '#start .tagline', '#devrow', '.smallrow', '#ronnie-says.on'].map(q => { const e = document.querySelector(q); return e && e.offsetParent !== null ? e.getBoundingClientRect() : null; })].filter(Boolean);
   const hit = (a, b, pad = 3) => a.left < b.right + pad && b.left < a.right + pad && a.top < b.bottom + pad && b.top < a.bottom + pad;
   function showHint() {
-    if (!titleOn() || HM.hint) return; HM.lastTouch = performance.now();
-    const left = true, food = drop({ gutter: left ? 'l' : 'r', y0: Math.max(190, Math.min(innerHeight * 0.3, 300)), glow: true }); if (!food) return;
+    const H = window.ronnieHero; if (!titleOn() || HM.hint || !H || !H.hintFood || !H.hintFood(true)) return; HM.lastTouch = performance.now();
     const tag = document.createElement('div'); tag.id = 'feed-hint'; tag.textContent = 'FEED RONNIE'; tag.setAttribute('aria-hidden', 'true'); document.body.appendChild(tag);
-    HM.hint = { food, tag, t0: performance.now(), shown: 0 }; HM.hintCount = (HM.hintCount || 0) + 1;
-    const end = () => { tag.remove(); HM.hint = null; };
+    HM.hint = { tag, t0: performance.now(), shown: 0 }; HM.hintCount = (HM.hintCount || 0) + 1;
+    const end = () => { tag.remove(); if (HM.hint && HM.hint.tag === tag) HM.hint = null; H.hintFood(false); };
     const step = () => { const h = HM.hint; if (!h || h.tag !== tag) return tag.remove();
-      if (performance.now() - h.t0 > 3600 || !food.isConnected || food.classList.contains('held') || !titleOn()) return end();
-      const r = food.getBoundingClientRect(), tw = tag.offsetWidth, th = tag.offsetHeight; let x = r.left + r.width / 2 - tw / 2; x = Math.max(4, Math.min(innerWidth - tw - 4, x)); const y = r.top - th - 4;
-      tag.style.left = x + 'px'; tag.style.top = y + 'px'; const box = { left: x, right: x + tw, top: y, bottom: y + th };
-      const ok = y > 4 && !avoid().some(a => hit(a, box)); tag.classList.toggle('on', ok); if (ok) h.shown = performance.now(); HM.hintVisible = ok;
+      if (performance.now() - h.t0 > 3600 || !titleOn() || H.busy) return end();
+      const p = H.hintScreen(); if (!p) return end(); const tw = tag.offsetWidth, th = tag.offsetHeight, av = avoid();
+      let ok = false; for (const [cx, cy] of [[p.x - tw / 2, p.y + p.r + 4], [p.x - tw / 2, p.y - p.r - th - 4]]) { const x = Math.max(4, Math.min(innerWidth - tw - 4, cx)), box = { left: x, right: x + tw, top: cy, bottom: cy + th };
+        if (cy > 4 && cy + th < innerHeight - 4 && !av.some(a => hit(a, box))) { tag.style.left = x + 'px'; tag.style.top = cy + 'px'; ok = true; break; } }
+      tag.classList.toggle('on', ok); if (ok) h.shown = performance.now(); HM.hintVisible = ok;
       requestAnimationFrame(step); };
     requestAnimationFrame(step); setTimeout(() => { if (HM.hint && HM.hint.tag === tag) end(); }, 4000);
   }
@@ -582,43 +580,23 @@ if (typeof CanvasRenderingContext2D !== 'undefined' && !CanvasRenderingContext2D
     const st = ['#000 0px']; for (const [a, b] of bands) st.push(`#000 ${a - 14}px`, `transparent ${a}px`, `transparent ${b}px`, `#000 ${b + 14}px`);
     const m = bands.length ? `linear-gradient(to bottom, ${st.join(', ')})` : 'none'; rain.style.maskImage = m; rain.style.webkitMaskImage = m; };
   addEventListener('resize', () => { maskKey = ''; maskRain(); });
-  // food behind Ronnie's picture (the 3D box covers the whole middle): a touch there that isn't on a button grabs the food under the finger
-  start.addEventListener('pointerdown', (e) => {
-    if (current !== 'title' || e.target.closest('button, a, input, select, label, .playbtn, [data-go], .smallrow, #devrow')) return;
-    let best = null, bd = 1e9; for (const sp of rain.children) { if (sp.classList.contains('held')) continue; const r = sp.getBoundingClientRect(), d = Math.hypot(e.clientX - (r.left + r.width / 2), e.clientY - (r.top + r.height / 2)); if (d < 30 && d < bd) { bd = d; best = sp; } }
-    if (best && best._grab) { e.stopPropagation(); best._grab(e); } }, true);
-  function drop(o = {}) {
+  // THE FALLING FOOD IS DECORATION (the owner): flat pictures that rain down behind everything. They take no touches at all
+  // (pointer-events none in the CSS), so they never block a tap or a grab meant for something else. Only the 3D food round Ronnie is
+  // grabbable (ronnieHero.js).
+  function drop() {
     if (start.classList.contains('gone') || document.hidden || getComputedStyle(rain).display === 'none') return null;      // (nothing piles up while it can't fall)
     maskRain();
-    const s = document.createElement('span'), f = o.glyph || FOOD[Math.floor(Math.random() * FOOD.length)];
-    s.textContent = f; s.style.left = o.gutter ? (o.gutter === 'l' ? 4 + Math.random() * 8 : 80 + Math.random() * 8) + '%' : (4 + Math.random() * 88) + '%';
-    if (o.glow) s.classList.add('glow');
-    const dur = o.gutter ? 9 : 5 + Math.random() * 5, H = innerHeight + 140, spin = (Math.random() < 0.5 ? -1 : 1) * (360 + Math.random() * 360), y0 = o.y0 || 0;
-    let an = null, drag = null;
-    const fall = (fromY) => { if (an) an.cancel(); s.style.top = '-70px'; const left = Math.max(0.15, (H - fromY) / H);
-      an = s.animate([{ transform: `translateY(${fromY}px) rotate(0deg)` }, { transform: `translateY(${H}px) rotate(${spin}deg)` }], { duration: dur * 1000 * left, easing: 'linear', fill: 'forwards' });
-      an.onfinish = () => s.remove(); clearTimeout(s._rm); s._rm = setTimeout(() => s.remove(), dur * 1000 * left + 500); };
-    // grab it: it follows your finger; let go on his mouth (or flick it at his mouth) to feed him; anywhere else it carries on falling
-    s._grab = (e) => {
-      e.preventDefault(); HM.lastTouch = performance.now(); const r = s.getBoundingClientRect(); if (an) an.cancel(); an = null; clearTimeout(s._rm);
-      s.classList.add('held'); s.classList.remove('glow'); s.style.top = (r.top + r.height / 2 - s.offsetHeight / 2) + 'px'; s.style.left = (r.left + r.width / 2 - s.offsetWidth / 2) + 'px'; s.style.transform = 'none';
-      drag = { dx: e.clientX - (r.left + r.width / 2), dy: e.clientY - (r.top + r.height / 2), pts: [[performance.now(), e.clientX, e.clientY]] }; try { s.setPointerCapture(e.pointerId); } catch (er) {} };
-    s.addEventListener('pointerdown', (e) => { e.stopPropagation(); s._grab(e); });
-    s.addEventListener('pointermove', (e) => { if (!drag) return; HM.lastTouch = performance.now(); s.style.left = (e.clientX - drag.dx - s.offsetWidth / 2) + 'px'; s.style.top = (e.clientY - drag.dy - s.offsetHeight / 2) + 'px';
-      drag.pts.push([performance.now(), e.clientX, e.clientY]); if (drag.pts.length > 6) drag.pts.shift(); });
-    const release = (e) => { if (!drag) return; const d = drag; drag = null; s.classList.remove('held'); HM.lastTouch = performance.now();
-      const r = s.getBoundingClientRect(), cx = r.left + r.width / 2, cy = r.top + r.height / 2, m = mouthXY(), b = d.pts[d.pts.length - 1], a = d.pts.find(q => b[0] - q[0] <= 300 && q !== b) || d.pts[0], dt = Math.max(16, b[0] - a[0]) / 1000;
-      const vx = (b[1] - a[1]) / dt, vy = (b[2] - a[2]) / dt, sp = Math.hypot(vx, vy), dist = Math.hypot(m.x - cx, m.y - cy);
-      const eat = () => { s.remove(); fed(f); };
-      if (dist <= m.r * 1.15) return eat();
-      HM.lastRelease = { sp: Math.round(sp), dist: Math.round(dist), r: Math.round(m.r) };
-      if (sp > 450) { const tt = ((m.x - cx) * vx + (m.y - cy) * vy) / (sp * sp), px = cx + vx * tt, py = cy + vy * tt;      // (a flick: does its line pass his mouth?)
-        HM.lastRelease.tt = Math.round(tt * 100) / 100; HM.lastRelease.miss = Math.round(Math.hypot(px - m.x, py - m.y)); if (tt > 0 && tt < 1.2 && Math.hypot(px - m.x, py - m.y) <= m.r * 1.3) { s.style.transition = 'left .16s ease-in, top .16s ease-in'; s.style.left = (m.x - s.offsetWidth / 2) + 'px'; s.style.top = (m.y - s.offsetHeight / 2) + 'px'; setTimeout(eat, 170); return; } }
-      fall(Math.max(-70, cy - 20) + 70); };
-    s.addEventListener('pointerup', release); s.addEventListener('pointercancel', release);
-    rain.appendChild(s); fall(y0 + 70);
+    const s = document.createElement('span'), f = FOOD[Math.floor(Math.random() * FOOD.length)];
+    s.textContent = f; s.style.left = (4 + Math.random() * 88) + '%';
+    const dur = 5 + Math.random() * 5;
+    // (each piece falls by the Web Animations API, in pixels from above the top to below the bottom, and goes when it lands:
+    // a CSS animation in vh could stall or be cut to nothing by a reduce-motion rule, leaving the food bunched along the top)
+    rain.appendChild(s); const H = innerHeight + 140, spin = (Math.random() < 0.5 ? -1 : 1) * (360 + Math.random() * 360);
+    const an = s.animate([{ transform: 'translateY(0) rotate(0deg)' }, { transform: `translateY(${H}px) rotate(${spin}deg)` }], { duration: dur * 1000, easing: 'linear', fill: 'forwards' });
+    an.onfinish = () => s.remove(); setTimeout(() => s.remove(), dur * 1000 + 500);
     return s;
   }
+  window.__homeDrop = () => drop();      // (the tests)
   for (let i = 0; i < 6; i++) setTimeout(() => drop(), i * 400);
   setInterval(() => drop(), 900);
   function pop(x, y, txt, color) { const p = document.createElement('b'); p.className = 'popword'; p.textContent = txt; p.style.left = x + 'px'; p.style.top = y + 'px'; p.style.color = color; document.body.appendChild(p); setTimeout(() => p.remove(), 900); }
