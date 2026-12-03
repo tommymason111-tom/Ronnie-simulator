@@ -22,3 +22,4 @@
 - 2026-12-03: the loading scene's camera stays still (no panning); things in the picture move instead. Walking characters must not look like they have 4 legs.
 - 2026-12-03: from pickers2.html the owner chose M1 (big map picture + filmstrip) and G1 (two-across mode tiles). M1: games clearer, text centred. G1: mode pictures redrawn much more detailed, fitting the box with nothing cut off. 4 variations of each requested: docs/mockups/pickers3.html.
 - 2026-12-03: final picker: maps = M1 V3 pub sign with V4's two-column games list (player counts) at the bottom; games = G1 V2 4:3 cards with fewer emojis, pictures still until tapped (only the selected one animates), the selected game's options (difficulty etc.) come up at the bottom. Replaces the card fan.
+- 2026-12-03: no bomb on any map's loading screen (the Oysterfleet's S&D loading scene had one at 2.31.97); the in-game S&D bomb stays.
