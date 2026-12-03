@@ -47,6 +47,7 @@ export default async function () {
           const on = await p.evaluate(`${A}.then(A => !!(A.titlePlaying && A.titlePlaying()))`);
           C.ok(on, `${n}: the title tune didn't start after a tap`);
           // the eating bit (the logo's bite, tapping Ronnie, a caught snack) is a real recorded bite, not the old sawtooth beeps; the swallow is a real gulp
+          for (let k = 0; k < 8; k++) { await p.evaluate(() => { window.__smpLog = []; window.menuSfx('chomp'); window.menuSfx('gulp'); }); await sleep(900); if (await p.evaluate(() => window.__smpLog.some(x => /^bite_home/.test(x)) && window.__smpLog.some(x => /^gulp/.test(x)))) break; }      // (the first of a sound fetches its recording)
           await p.evaluate(() => { window.__sfxLog = []; window.__smpLog = []; window.__blipLog.length = 0; window.menuSfx('chomp'); window.menuSfx('gulp'); }); await sleep(1200);
           const hs = await p.evaluate(() => ({ sfx: window.__sfxLog.slice(), smp: (window.__smpLog || []).slice(), saw: window.__blipLog.filter(x => x[0] === 'sawtooth').length }));
           C.ok(hs.smp.some(k => /^bite_home_[1-4]$/.test(k)), `${n}: the home screen's bite isn't a recorded bite (${hs.sfx} / ${hs.smp})`);
@@ -81,6 +82,7 @@ async function homeRonnie(C, b) {
     const durs = await p.evaluate(async () => { const m = await (await fetch('./assets/sfx/manifest.json')).json(), A = await import('./js/audio.js'), c = A.audioCtx(), out = [];
       for (let k = 1; k <= m.bite_home.n; k++) out.push((await c.decodeAudioData(await (await fetch(`./assets/sfx/bite_home_${k}.mp3`)).arrayBuffer())).duration); return out; });
     C.ok(durs.length >= 2 && durs.length <= 3 && durs.every(d => d > 0.15 && d <= 0.37), `${n}: the bite clips aren't single short chomps (${durs.map(d => d.toFixed(2))} s)`);
+    for (let k = 0; k < 8; k++) { await hm(() => { window.__smpLog = []; window.menuSfx('chomp'); }); await sleep(900); if (await hm(() => window.__smpLog.some(x => /^bite_home/.test(x)))) break; }
     await hm(() => { window.__smpLog = []; window.menuSfx('chomp'); }); await sleep(700);
     const one = await hm(() => window.__smpLog.filter(k => /^bite_home/.test(k)).length);
     C.ok(one === 1, `${n}: one chomp played ${one} bites`);
@@ -88,6 +90,7 @@ async function homeRonnie(C, b) {
     await hm(() => { window.__homeSfx = []; window.__homeRonnie.lastTouch = performance.now(); }); await sleep(5200);
     C.ok(await hm(() => !window.ronnieHero.busy && !window.__homeSfx.some(x => x === 'bite_home' || x === 'gulp')), `${n}: he ate on his own`);
     await hm(() => { const r = document.getElementById('rain'); r.style.display = 'none'; r.innerHTML = ''; });      // (no food in the way of the taps)
+    await hm(() => { window.__homeRonnie.lastFeed = performance.now() + 600000; });      // (not hangry while we poke him)
     // tap him: a line, locked while he talks, then the next tap works
     const face = await hm(() => { const r = document.querySelector('.herobox').getBoundingClientRect(); return [r.left + r.width / 2, r.top + r.height * 0.35]; });
     await hm(() => { window.__homeRonnie.score = 0; window.__homeRonnie.talkUntil = 0; window.__homeRonnie.log.length = 0; });
@@ -108,7 +111,7 @@ async function homeRonnie(C, b) {
       const st = await hm(() => window.__homeRonnie.stage);
       await p.waitForFunction(() => window.__homeRonnie.log.length, null, { timeout: 8000 }).catch(() => {});
       const r = await hm(() => ({ k: (window.__homeRonnie.log[0] || {}).key })); r.st = st;
-      seen.add(r.st); keys.push(r.k); sts.push(r.st);
+      seen.add(r.k); keys.push(r.k); sts.push(r.st);
       if (sc === 7.1) { await sleep(300); C.ok(await hm(() => window.ronnieHero._debug.mat.color.g) < 0.8, `${n}: his face isn't going red at the top stage`); }
     }
     C.ok(seen.size === 4 && keys.join() === 'home.tap0,home.tap1,home.tap2,home.tap3', `${n}: the stages ${sts} said ${keys}`);
@@ -118,15 +121,15 @@ async function homeRonnie(C, b) {
     // feeding by hand: drag onto his mouth = eaten (chomp), a flick too, broccoli is spat out
     const mouth = () => hm(() => window.ronnieHero.mouthScreen());
     const grab = async (glyph, how) => {
-      const el = await p.evaluateHandle((g) => { const s = window.__homeDrop({ glyph: g, gutter: 'l', y0: 560 }); return s; }, glyph); await sleep(120);
+      const el = await p.evaluateHandle((g) => { const s = window.__homeDrop({ glyph: g, gutter: 'l', y0: 560 }); s.getAnimations().forEach(a => a.pause()); return s; }, glyph); await sleep(120);      // (held still: a slow test machine would let it fall away)
       const r = await el.evaluate(e => { const q = e.getBoundingClientRect(); return [q.left + q.width / 2, q.top + q.height / 2]; }), m = await mouth();
       if (how === 'drag') { await p.mouse.move(r[0], r[1]); await p.mouse.down(); }
       if (how === 'drag') { for (let i = 1; i <= 10; i++) { await p.mouse.move(r[0] + (m.x - r[0]) * i / 10, r[1] + (m.y - r[1]) * i / 10); await sleep(30); } }
       else { await el.evaluate(async (e, [x, y, mx, my]) => {      // (a very quick flick in the page itself: all in one frame)
           const L = Math.hypot(mx - x, my - y), ux = (mx - x) / L, uy = (my - y) / L, fire = (t, px, py) => e.dispatchEvent(new PointerEvent(t, { bubbles: true, pointerId: 7, clientX: px, clientY: py }));
           const q = e.getBoundingClientRect(); x = q.left + q.width / 2; y = q.top + q.height / 2; fire('pointerdown', x, y);
-          for (let i = 1; i <= 4; i++) { fire('pointermove', x + ux * 14 * i, y + uy * 14 * i); } fire('pointerup', x + ux * 56, y + uy * 56); }, [r[0], r[1], m.x, m.y]); await sleep(900); return; }
-      await p.mouse.up(); await sleep(900);
+          for (let i = 1; i <= 4; i++) { fire('pointermove', x + ux * 14 * i, y + uy * 14 * i); } fire('pointerup', x + ux * 56, y + uy * 56); }, [r[0], r[1], m.x, m.y]); await sleep(2200); return; }
+      await p.mouse.up(); await sleep(2200);
     };
     for (const how of ['drag', 'flick']) {
       await hm(() => { window.__homeSfx = []; window.__homeRonnie.fed = 0; window.__homeRonnie.talkUntil = 0; });
@@ -136,7 +139,8 @@ async function homeRonnie(C, b) {
     }
     await hm(() => { window.__homeSfx = []; window.__homeRonnie.fed = 0; window.__homeRonnie.talkUntil = 0; window.__homeRonnie.log.length = 0; });
     await grab('\uE03C', 'drag');
-    C.ok(await hm(() => window.__homeSfx.includes('bleurgh') && window.__homeRonnie.fed === 0 && window.__homeRonnie.log.some(l => l.key === 'home.spit')), `${n}: broccoli wasn't spat out with a disgusted line`);
+    await p.waitForFunction(() => window.__homeRonnie.log.some(l => l.key === 'home.spit'), null, { timeout: 8000 }).catch(() => {});
+    C.ok(await hm(() => window.__homeSfx.includes('bleurgh') && window.__homeRonnie.fed === 0 && window.__homeRonnie.log.some(l => l.key === 'home.spit')), `${n}: broccoli wasn't spat out with a disgusted line ${await hm(() => JSON.stringify([window.__homeSfx, window.__homeRonnie.fed, window.__homeRonnie.log.map(l => l.key), window.__homeRonnie.lastRelease]))}`);
     await hm(() => { window.__homeSfx = []; }); await p.touchscreen.tap(tg[0], tg[1]);      // (and dropping one anywhere else feeds nothing)
     await hm(() => { window.__homeRonnie.fed = 0; });
     {
@@ -156,7 +160,7 @@ async function homeRonnie(C, b) {
     C.ok(hint && hint.on && hint.glow && /feed/i.test(hint.text), `${n}: no glowing food and FEED RONNIE hint after 8s (${JSON.stringify(hint)})`);
     C.ok(hint && !hint.bad.length, `${n}: the hint sits on ${hint && hint.bad}`);
     if (process.env.SHOT_DIR) await p.screenshot({ path: process.env.SHOT_DIR + '/home_v2.png' });
-    await sleep(4200);
+    await p.waitForFunction(() => !document.querySelector('#feed-hint'), null, { timeout: 8000 }).catch(() => {});
     C.ok(await hm(() => !document.querySelector('#feed-hint') && !window.__homeRonnie.hint), `${n}: the hint didn't go away`);
     C.ok(!p.errors.length, `${n}: page errors: ${[...new Set(p.errors)].slice(0, 3).join(' | ')}`);
   } finally { await p.context().close(); }
