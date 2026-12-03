@@ -46,3 +46,4 @@
 - 2026-12-03: comic-ink Ronnie/Chloe feedback: bigger cartoon heads (easy to identify), trouser top joined to the legs (no separate hip piece), faces visible when walking sideways (only hidden when they turn their backs).
 - 2026-12-03: comic-ink round 3: heads always face the viewer even when the body turns; clean faces (no stray lines), features fixed to the head; no pure side views, people turn 3/4 at most (back view only when going away); Ronnie's hair is near-skinhead (no quiff).
 - 2026-12-03: (2.31.109) in-game HUD restyled navy/brass/cream with a muted accent per mode; no emojis anywhere (js/icons.js, drawn icons); attacker direction arrow under the attack card. js/howto.js still pending in tests/noemoji.
+- 2026-12-03: comic-ink Chloe signed off ('perfect'). Ronnie fixes: natural back-of-head (applies to every character in this style), hair the same colour as his beard, slightly longer crop with the hairline/sideburns visible down the sides, better ears.
