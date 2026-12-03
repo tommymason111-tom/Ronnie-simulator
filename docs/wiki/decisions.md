@@ -20,3 +20,4 @@
 - 2026-12-03: the fan's map pictures are too small; owner wants 5 map-scroll options and 5 game-mode picker options (most modes visible at once) as HTML: docs/mockups/pickers2.html. Solo-only maps are not shown in a multiplayer room's map picker.
 - 2026-12-03: NO VINDALOO anywhere in the game, menus, loading screens or voice lines (owner: "as I've said before" — it wasn't in this wiki until now). Search & Destroy's bomb becomes a plain bomb ("THE BOMB", normal bomb look).
 - 2026-12-03: the loading scene's camera stays still (no panning); things in the picture move instead. Walking characters must not look like they have 4 legs.
+- 2026-12-03: from pickers2.html the owner chose M1 (big map picture + filmstrip) and G1 (two-across mode tiles). M1: games clearer, text centred. G1: mode pictures redrawn much more detailed, fitting the box with nothing cut off. 4 variations of each requested: docs/mockups/pickers3.html.
