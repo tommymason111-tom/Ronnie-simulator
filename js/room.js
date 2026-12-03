@@ -5,7 +5,7 @@
 import * as THREE from 'three';
 import { ROOM } from './config.js';
 import { part, merge, vcLambert, box, cyl } from './geo.js';
-import { bakeAO } from './levels/kit.js';
+import { bakeAO, bakeLight } from './levels/kit.js';
 import { canvasTex, signTex, wallTex, floorTex, stripesTex, beamTex, fitText, FONT } from './textures.js';
 
 const HW = ROOM.w / 2, HD = ROOM.d / 2, H = ROOM.h;
@@ -56,6 +56,19 @@ export function buildRoom(scene) {
     wallPiece(w, 0, wy0, HW, zc, -Math.PI / 2);
     wallPiece(w, wy1, H, HW, zc, -Math.PI / 2); }
 
+  // a white picture rail and coving round the room, and a soft shadow line over the skirting
+  // (each wall: along x or z, the wall's plane, which way the room is; depth t out of the wall)
+  const strip = (alongX, c, dir, a0, a1, y, h, t, col) => { const L = a1 - a0, m = (a0 + a1) / 2, o = c + dir * t / 2; if (alongX) addBox(L, h, t, m, y, o, col); else addBox(t, h, L, o, y, m, col); };
+  for (const [alongX, c, dir] of [[true, -HD, 1], [true, HD, -1], [false, -HW, 1], [false, HW, -1]]) {
+    const a0 = alongX ? -HW : -HD, a1 = -a0;
+    if (alongX || dir > 0) strip(alongX, c, dir, a0, a1, 2.16, 0.035, 0.025, 0xf6f1e6);                                     // picture rail
+    else for (const [p, q] of [[-HD, wz0 - 0.07], [wz1 + 0.07, HD]]) strip(alongX, c, dir, p, q, 2.16, 0.035, 0.025, 0xf6f1e6);   // (not across the window)
+    strip(alongX, c, dir, a0, a1, H - 0.035, 0.07, 0.055, 0xf8f4ea);                                                       // coving
+    strip(alongX, c, dir, a0, a1, 0.115, 0.03, 0.008, 0xb4a48a);                                                           // the shadow line over the skirting
+  }
+  // the ceiling light: a fabric drum shade on a flex in the middle of the room
+  addBox(0.012, 0.4, 0.012, 0, H - 0.2, 0.3, 0xeeeeee); parts.push(part(cyl(0.07, 0.07, 0.03, 12), 0xf2f2ee, [0, H - 0.015, 0.3]));
+  parts.push(part(new THREE.CylinderGeometry(0.2, 0.22, 0.24, 18, 1, true), 0xe8d8b8, [0, H - 0.5, 0.3]));
   // skirting boards
   const skirt = 0xf3ece0;
   addBox(ROOM.w, 0.1, 0.02, 0, 0.05, -HD + 0.01, skirt);
@@ -129,6 +142,16 @@ export function buildRoom(scene) {
 
   // ---------------- wardrobe (right, front) ----------------
   addBox(0.6, 2.1, 1.3, HW - 0.3, 1.05, 1.35, 0x8b6a4a, { block: true });
+  // its joinery, so it isn't a blank slab: a plinth, a cornice, a frame round the doors (and round the mirror), raised
+  // panels on the sides, a split between the doors and two brass knobs
+  { const fx = HW - 0.6, z0 = 0.7, z1 = 2.0, WOOD = 0x8b6a4a, DK = 0x5e4430, LT = 0xa8845e;
+    addBox(0.64, 0.09, 1.34, HW - 0.3, 0.045, 1.35, DK); addBox(0.68, 0.07, 1.38, HW - 0.3, 2.135, 1.35, LT); addBox(0.66, 0.03, 1.36, HW - 0.3, 2.085, 1.35, DK);
+    for (const z of [z0 + 0.03, z1 - 0.03]) addBox(0.02, 1.95, 0.06, fx - 0.01, 1.07, z, LT);                       // door stiles
+    addBox(0.02, 0.05, 1.3, fx - 0.01, 2.02, 1.35, LT); addBox(0.02, 0.05, 1.3, fx - 0.01, 0.12, 1.35, LT);        // rails
+    for (const [ww, hh, y, z] of [[0.6, 0.04, 2.07, 1.35], [0.6, 0.04, 1.13, 1.35], [0.04, 0.98, 1.6, 1.07], [0.04, 0.98, 1.6, 1.63]]) addBox(0.025, hh, ww, fx - 0.012, y, z, LT);   // the mirror's frame
+    for (const z of [1.0, 1.7]) parts.push(part(cyl(0.022, 0.022, 0.03, 10), 0xc9a24a, [fx - 0.03, 1.2, z], [0, 0, Math.PI / 2]));   // knobs
+    for (const z of [z0 - 0.006, z1 + 0.006]) for (const y of [0.62, 1.55]) {                                       // raised panels on both sides
+      addBox(0.44, 0.78, 0.012, HW - 0.3, y, z, DK); addBox(0.38, 0.72, 0.02, HW - 0.3, y, z, LT); addBox(0.32, 0.66, 0.026, HW - 0.3, y, z, WOOD); } }
   label(scene, 'drawers', 0.56, 1.0, [HW - 0.602, 0.6, 1.35], [0, -Math.PI / 2, 0], { tex: drawersTex() });
   // mirror on the wardrobe door
   const mirror = new THREE.Mesh(new THREE.PlaneGeometry(0.5, 0.9), new THREE.MeshPhongMaterial({ color: 0xbfd4e6, emissive: 0x2a3540, shininess: 120, specular: 0xffffff }));
@@ -185,10 +208,6 @@ export function buildRoom(scene) {
   const rug = new THREE.Mesh(new THREE.CircleGeometry(0.9, 40), new THREE.MeshLambertMaterial({ map: pizzaRugTex(), transparent: false }));
   rug.rotation.x = -Math.PI / 2; rug.position.set(0.35, 0.003, 0.75); scene.add(rug);
 
-  // ceiling lamp
-  addBox(0.4, 0.04, 0.4, 0, H - 0.02, 0.3, 0xffffff);
-  const lampGlow = new THREE.Mesh(new THREE.CylinderGeometry(0.18, 0.18, 0.02, 20), new THREE.MeshBasicMaterial({ color: 0xfff1d6 }));
-  lampGlow.position.set(0, H - 0.045, 0.3); scene.add(lampGlow);
 
   // ---------------- a proper rug, a beanbag, the bedside lamp, desk kit, laundry, pizza boxes ----------------
   // a striped woven rug by the bed (the pizza rug lies half on it, as it would), fringed at the ends
@@ -227,6 +246,7 @@ export function buildRoom(scene) {
     sh.renderOrder = 1; scene.add(sh); }
   bakeAO(parts, aoBoxes, { reach: 0.28, strength: 0.5 });      // (corners, under the bed and the desk, inside the shelves: darkened once in the vertex colours)
 
+  bakeLight(parts.map(g => ({ g })), [[HW - 0.2, 1.5, -1.2, 1.3, 3.4], [0, H - 0.55, 0.3, 0.9, 3.2]], () => true, { base: 0.7, gain: 0.7 });      // (lighter near the window and under the ceiling light, a little shade in the far corners)
   const staticMesh = new THREE.Mesh(merge(parts), vcLambert);
   scene.add(staticMesh);
 
@@ -256,6 +276,12 @@ export function buildRoom(scene) {
   scene.add(beams);
   const stripes = new THREE.Mesh(new THREE.PlaneGeometry(1.6, 1.3), new THREE.MeshBasicMaterial({ map: stripesTex(), transparent: true, opacity: 0.7, blending: THREE.AdditiveBlending, depthWrite: false }));
   stripes.rotation.x = -Math.PI / 2; stripes.position.set(0.95, 0.006, wzc + 0.1); scene.add(stripes);
+  // the daylight pool the window throws across the floor (soft, under the hard stripes), and the warm glow of the shade
+  const pool = new THREE.Mesh(new THREE.PlaneGeometry(3.0, 2.2), new THREE.MeshBasicMaterial({ map: glowTex(), color: 0xffd9a0, transparent: true, opacity: 0.32, blending: THREE.AdditiveBlending, depthWrite: false }));
+  pool.rotation.x = -Math.PI / 2; pool.position.set(1.1, 0.004, wzc + 0.2); scene.add(pool);
+  const shadeGlow = new THREE.Mesh(new THREE.PlaneGeometry(1.4, 1.4), new THREE.MeshBasicMaterial({ map: glowTex(), color: 0xffd8a0, transparent: true, opacity: 0.22, blending: THREE.AdditiveBlending, depthWrite: false }));
+  shadeGlow.rotation.x = Math.PI / 2; shadeGlow.position.set(0, H - 0.01, 0.3); scene.add(shadeGlow);
+  { const b = new THREE.Mesh(new THREE.CircleGeometry(0.19, 18), new THREE.MeshBasicMaterial({ color: 0xfff0d0 })); b.rotation.x = -Math.PI / 2; b.position.set(0, H - 0.61, 0.3); scene.add(b); }   // the lit underside of the shade
 
   const dustN = 70, dp = new Float32Array(dustN * 3);
   for (let i = 0; i < dustN; i++) { dp[i * 3] = 1.2 + Math.random() * 1.2; dp[i * 3 + 1] = 0.4 + Math.random() * 1.6; dp[i * 3 + 2] = wzc - 0.8 + Math.random() * 1.6; }
@@ -275,7 +301,7 @@ export function buildRoom(scene) {
   let t = 0;
   return {
     colliders, blockers, spawns, tommySpots, hemi, sun,
-    sunFx: [stripes, dust, ...beams.children.map(p => p.children[0])],      // (weather.js: the sunbeams fade with the sun)
+    sunFx: [stripes, pool, dust, ...beams.children.map(p => p.children[0])],      // (weather.js: the sunbeams fade with the sun)
     bounds: { x0: -HW, x1: HW, z0: -HD, z1: HD, y1: H },
     update(dt) {
       t += dt;

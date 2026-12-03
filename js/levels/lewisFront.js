@@ -19,7 +19,11 @@ export function buildLewisFront(k, scene, { HX1, HZ1, TOP, roofMat, roofEnd }) {
   const C = (rt, rb, h, x, y, z, c, seg = 8) => { const g = new THREE.CylinderGeometry(rt, rb, h, seg); g.translate(x, y, z); parts.push(part(g, c)); };
   const FZ = HZ1 + 0.1;                                    // Lewis's front face
   // a white uPVC window on the front (z = fz, facing +z): glass with nets, frame, mullions, the top-hung openers, a sill
+  const refl = [];      // (the glass over every window's nets: one see-through mesh that reflects the sky)
   const win = (x0, x1, y0, y1, fz, panes = 2, nets = true) => { const w = x1 - x0, h = y1 - y0, cx = (x0 + x1) / 2, cy = (y0 + y1) / 2;
+    for (const [ww, hh, xx, yy] of [[w + 0.36, 0.1, cx, y1 + 0.09], [0.1, h + 0.1, x0 - 0.13, cy], [0.1, h + 0.1, x1 + 0.13, cy]]) B(ww, hh, 0.05, xx, yy, fz + 0.025, 0xfaf6ec);   // the render surround, standing proud
+    B(w + 0.06, 0.05, 0.012, cx, y1 + 0.02, fz + 0.006, 0x8a8478); B(0.04, h, 0.012, x0 - 0.06, cy, fz + 0.006, 0xa09a8c);                          // the reveal's shadow (head and one side)
+    if (nets !== null) { const g = new THREE.PlaneGeometry(w - 0.04, h - 0.04); g.translate(cx, cy, fz + 0.03); refl.push(g); }
     if (nets !== null) B(w, h, 0.02, cx, cy, fz + 0.01, nets ? NET : GLASS); if (nets !== null) B(w * 0.96, h * 0.25, 0.02, cx, y1 - h * 0.15, fz + 0.02, GLASS);
     for (const [ww, hh, xx, yy] of [[w + 0.08, 0.07, cx, y1], [w + 0.08, 0.07, cx, y0], [0.07, h, x0, cy], [0.07, h, x1, cy], [w, 0.05, cx, y1 - h * 0.3]]) B(ww, hh, 0.07, xx, yy, fz + 0.035, WHITE);
     for (let i = 1; i < panes; i++) B(0.06, h, 0.07, x0 + i * w / panes, cy, fz + 0.035, WHITE);
@@ -104,5 +108,20 @@ export function buildLewisFront(k, scene, { HX1, HZ1, TOP, roofMat, roofEnd }) {
   // hedges along the far side of the road, so there's no edge
   leafyHedge(k, -30, KERB + 8.4, 24, KERB + 9.4, 1.8);
 
+  // street-level dressing: a painted plinth along the foot of the houses, the wheelie bins on the drive, a little gate in
+  // the fence's gap, and the pavement's slab joints
+  for (const [a, b, z] of [[-6.6, 1.55, FZ], [2.65, HX1 + 0.1, FZ], [-12.6, -7.55, HZ1 + 0.01], [-6.45, -6.6, HZ1 + 0.01]]) if (b > a) { B(b - a, 0.32, 0.05, (a + b) / 2, 0.16, z + 0.025, 0x6e6c66); B(b - a, 0.03, 0.07, (a + b) / 2, 0.33, z + 0.035, 0x8a8880); }
+  for (const [i, x] of [HX1 + 2.9, HX1 + 3.6, HX1 + 4.3].entries()) { const z = HZ1 + 0.9, lid = [0x2e6a3a, 0x1f4f9f, 0x5a4a3a][i];
+    B(0.58, 0.95, 0.7, x, 0.52, z, 0x2a2c2e); B(0.62, 0.06, 0.76, x, 1.02, z + 0.02, lid); B(0.5, 0.04, 0.04, x, 0.98, z - 0.38, 0x1a1a1a);
+    for (const dx of [-0.24, 0.24]) C(0.1, 0.1, 0.05, x + dx, 0.1, z - 0.3, 0x111111, 10); B(0.05, 0.9, 0.05, x, 0.5, z + 0.36, 0x232527); }
+  { const ga = 1.6, gb = 2.6; B(gb - ga, 0.04, 0.04, (ga + gb) / 2, 0.95, FEN, 0x2a2a2a); B(gb - ga, 0.04, 0.04, (ga + gb) / 2, 0.2, FEN, 0x2a2a2a);
+    for (let x = ga + 0.06; x < gb; x += 0.11) B(0.02, 0.8, 0.02, x, 0.58, FEN, 0x2a2a2a); for (let x = ga + 0.06; x < gb; x += 0.11) { const sp = new THREE.ConeGeometry(0.02, 0.07, 4); sp.translate(x, 1.0, FEN); parts.push(part(sp, 0x2a2a2a)); } }
+  for (let x = -33; x < 26; x += 0.9) B(0.02, 0.005, KERB - FEN - 0.1, x, 0.102, (FEN + KERB) / 2, 0x86827a);
+  B(60, 0.005, 0.02, -4, 0.102, (FEN + KERB) / 2, 0x86827a);
+
   scene.add(new THREE.Mesh(mergeGeometries(parts, false), new THREE.MeshLambertMaterial({ vertexColors: true })));
+  // the glass: a soft sky gradient with a diagonal sheen, half see-through so the nets still show behind
+  const RT = canvasTex(128, 128, (g, w, h) => { const gr = g.createLinearGradient(0, 0, 0, h); gr.addColorStop(0, '#dfeaf4'); gr.addColorStop(0.45, '#9fb4c6'); gr.addColorStop(1, '#4a5a68'); g.fillStyle = gr; g.fillRect(0, 0, w, h);
+    g.fillStyle = 'rgba(255,255,255,0.35)'; g.beginPath(); g.moveTo(w * 0.15, h); g.lineTo(w * 0.45, h); g.lineTo(w * 0.95, 0); g.lineTo(w * 0.65, 0); g.fill(); });
+  scene.add(new THREE.Mesh(mergeGeometries(refl, false), new THREE.MeshLambertMaterial({ map: RT, emissive: 0x4a5866, emissiveMap: RT, transparent: true, opacity: 0.55, depthWrite: false })));
 }

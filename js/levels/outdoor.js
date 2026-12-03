@@ -50,7 +50,7 @@ const WATER_VS = `varying vec3 vW;
 void main() { vec4 w = modelMatrix * vec4(position, 1.0); vW = w.xyz; vec4 mvPosition = viewMatrix * w; gl_Position = projectionMatrix * mvPosition;
 #include <fog_vertex>
 }`;
-const WATER_FS = `uniform float uTime; uniform vec3 uDeep, uShallow, uSun, uSkyH, uSkyZ; uniform float uFlow, uScale, uGlint, uDim; varying vec3 vW;      // (uSkyH/Z, uGlint, uDim: the sky it reflects, the sun glints, the light on it: weather.js)
+const WATER_FS = `uniform float uTime; uniform vec3 uDeep, uShallow, uSun, uSkyH, uSkyZ; uniform float uFlow, uScale, uGlint, uDim, uRipple, uSkyK; varying vec3 vW;      // (uSkyH/Z, uGlint, uDim: the sky it reflects, the sun glints, the light on it: weather.js)
 #include <fog_pars_fragment>
 ` + NOISE + `
   void main() {
@@ -61,13 +61,13 @@ const WATER_FS = `uniform float uTime; uniform vec3 uDeep, uShallow, uSun, uSkyH
     float h0 = fbm3(q * 1.7) + 0.5 * fbm3(q2 * 2.4);
     float hx = fbm3((q + vec2(e, 0.0)) * 1.7) + 0.5 * fbm3((q2 + vec2(e, 0.0)) * 2.4);
     float hz = fbm3((q + vec2(0.0, e)) * 1.7) + 0.5 * fbm3((q2 + vec2(0.0, e)) * 2.4);
-    vec3 n = normalize(vec3((h0 - hx) * 1.6, 1.0, (h0 - hz) * 1.6));
+    vec3 n = normalize(vec3((h0 - hx) * uRipple, 1.0, (h0 - hz) * uRipple));
     vec3 v = normalize(cameraPosition - vW);
     float fres = 0.04 + 0.96 * pow(1.0 - max(dot(n, v), 0.0), 5.0);
     vec3 r = reflect(-v, n);
     vec3 sky = mix(uSkyH, uSkyZ, pow(max(r.y, 0.0), 0.6));
     vec3 body = mix(uDeep, uShallow, 0.35 + 0.4 * h0) * uDim;
-    vec3 col = mix(body, sky, clamp(fres * 1.15, 0.0, 0.85));
+    vec3 col = mix(body, sky, clamp(fres * 1.15 * uSkyK, 0.0, 0.85));
     float spec = pow(max(dot(r, normalize(uSun)), 0.0), 220.0);
     col += vec3(1.0, 0.95, 0.8) * spec * 2.2 * uGlint;
     col += vec3(0.9) * smoothstep(0.72, 0.9, h0) * 0.06;                  // a few bright crests
@@ -76,9 +76,9 @@ const WATER_FS = `uniform float uTime; uniform vec3 uDeep, uShallow, uSun, uSkyH
     #include <fog_fragment>
   }`;
 const waters = [];
-export function waterMaterial({ deep = 0x1e3a3a, shallow = 0x4a7a72, flow = 0.05, scale = 0.6, sun = [-0.4, 0.55, 0.7] } = {}) {
+export function waterMaterial({ deep = 0x1e3a3a, shallow = 0x4a7a72, flow = 0.05, scale = 0.6, sun = [-0.4, 0.55, 0.7], ripple = 1.6, sky = 1 } = {}) {
   const m = new THREE.ShaderMaterial({ fog: true, uniforms: { ...THREE.UniformsUtils.clone(THREE.UniformsLib.fog), uTime: { value: 0 }, uDeep: { value: new THREE.Color(deep) }, uShallow: { value: new THREE.Color(shallow) }, uSun: { value: new THREE.Vector3(...sun) }, uFlow: { value: flow }, uScale: { value: scale },
-      uSkyH: { value: new THREE.Color().setRGB(0.74, 0.86, 0.97, THREE.LinearSRGBColorSpace) }, uSkyZ: { value: new THREE.Color().setRGB(0.3, 0.52, 0.86, THREE.LinearSRGBColorSpace) }, uGlint: { value: 1 }, uDim: { value: 1 } },
+      uSkyH: { value: new THREE.Color().setRGB(0.74, 0.86, 0.97, THREE.LinearSRGBColorSpace) }, uSkyZ: { value: new THREE.Color().setRGB(0.3, 0.52, 0.86, THREE.LinearSRGBColorSpace) }, uGlint: { value: 1 }, uDim: { value: 1 }, uRipple: { value: ripple }, uSkyK: { value: sky } },
     vertexShader: WATER_VS, fragmentShader: WATER_FS, side: THREE.DoubleSide });
   waters.push(m); return m;
 }
@@ -100,7 +100,7 @@ function leafMat() {
     const ox = (cell % 2) * 128, oy = Math.floor(cell / 2) * 128, broad = cell < 2;
     for (let i = 0; i < (broad ? 95 : 140); i++) {
       const a = r() * 6.283, rr = Math.sqrt(r()) * 50, cx = ox + 64 + Math.cos(a) * rr, cy = oy + 64 + Math.sin(a) * rr * 0.9;
-      const len = broad ? 11 + r() * 9 : 8 + r() * 6, wid = broad ? 5 + r() * 4 : 2.5 + r() * 2, v = 150 + Math.floor(r() * 105), ang = a + (r() - 0.5) * 1.8;
+      const len = broad ? 11 + r() * 9 : 8 + r() * 6, wid = broad ? 5 + r() * 4 : 2.5 + r() * 2, v = 175 + Math.floor(r() * 80), ang = a + (r() - 0.5) * 1.8;
       g.save(); g.translate(cx, cy); g.rotate(ang); g.fillStyle = `rgb(${v - 10},${v},${v - 30})`;
       g.beginPath(); g.moveTo(0, 0); g.quadraticCurveTo(wid, len * 0.45, 0, len); g.quadraticCurveTo(-wid, len * 0.45, 0, 0); g.fill();
       g.strokeStyle = 'rgba(40,60,20,0.35)'; g.lineWidth = 0.8; g.beginPath(); g.moveTo(0, 1); g.lineTo(0, len - 1); g.stroke(); g.restore();
@@ -118,21 +118,24 @@ function leafMat() {
 }
 const _cq = new THREE.Quaternion(), _ce = new THREE.Euler(), _cv = new THREE.Vector3(), _cn = new THREE.Vector3(), _cm = new THREE.Matrix4();
 // one leaf card at (x,y,z), size s, facing a random way, lit as if its normal were n (out of the crown, a bit up)
-function card(k, x, y, z, s, col, nx, ny, nz) {
+function card(k, x, y, z, s, col, nx, ny, nz, tip = 0) {
   const cell = Math.floor(rnd() * 4), u0 = (cell % 2) * 0.5, v0 = Math.floor(cell / 2) * 0.5;
   const g = new THREE.PlaneGeometry(s, s); g.deleteAttribute('normal');
   _cm.compose(_cv.set(x, y, z), _cq.setFromEuler(_ce.set((rnd() - 0.5) * 1.2, rnd() * 6.283, (rnd() - 0.5) * 1.2)), _cn.set(1, 1, 1)); g.applyMatrix4(_cm);
   const uv = g.attributes.uv; for (let i = 0; i < uv.count; i++) uv.setXY(i, u0 + uv.getX(i) * 0.5, v0 + uv.getY(i) * 0.5);
   const n = g.attributes.position.count, N = new Float32Array(n * 3), C = new Float32Array(n * 3), cc = new THREE.Color(col);
-  _cn.set(nx, ny + 0.45, nz).normalize(); for (let i = 0; i < n; i++) { N.set([_cn.x, _cn.y, _cn.z], i * 3); C.set([cc.r, cc.g, cc.b], i * 3); }
+  _cn.set(nx, ny + 0.45, nz).normalize(); const P = g.attributes.position;
+  for (let i = 0; i < n; i++) { N.set([_cn.x, _cn.y, _cn.z], i * 3);
+    const t = tip ? THREE.MathUtils.clamp(((P.getX(i) - x) * nx + (P.getY(i) - y) * ny + (P.getZ(i) - z) * nz) / (s * 0.5), -1, 1) : 0, f = 1 + tip * t;   // (tip: the corner out of the clump lighter, the one into it darker)
+    C.set([cc.r * f, cc.g * f, cc.b * f], i * 3); }
   g.setAttribute('normal', new THREE.BufferAttribute(N, 3)); g.setAttribute('color', new THREE.BufferAttribute(C, 3));
   const m = leafMat(); k.cards = k.cards || new Map(); (k.cards.get(m) || k.cards.set(m, []).get(m)).push(g);
 }
-function clump(k, x, y, z, r, greens = GREENS, cx = x, cy = y - 1, cz = z, jit = 0.4) {
-  const col = shade(greens[Math.floor(rnd() * greens.length)], 1.35 + rnd() * jit);      // (the picture's leaves are pale and gappy: a brighter tint gives the old clumps' green)
+function clump(k, x, y, z, r, greens = GREENS, cx = x, cy = y - 1, cz = z, jit = 0.4, tone = 1, tip = 0) {
+  const col = shade(greens[Math.floor(rnd() * greens.length)], (1.35 + rnd() * jit) * tone);      // (the picture's leaves are pale and gappy: a brighter tint gives the old clumps' green)
   const dx = x - cx, dy = y - cy, dz = z - cz, l = Math.hypot(dx, dy, dz) || 1;
-  card(k, x, y, z, r * 2.7, col, dx / l, dy / l, dz / l);
-  card(k, x + (rnd() - 0.5) * r * 0.5, y + (rnd() - 0.5) * r * 0.4, z + (rnd() - 0.5) * r * 0.5, r * 2.3, shade(col, 0.9), dx / l, dy / l, dz / l);
+  card(k, x, y, z, r * 2.7, col, dx / l, dy / l, dz / l, tip);
+  card(k, x + (rnd() - 0.5) * r * 0.5, y + (rnd() - 0.5) * r * 0.4, z + (rnd() - 0.5) * r * 0.5, r * 2.3, shade(col, 0.9), dx / l, dy / l, dz / l, tip);
 }
 // a clipped hedge: box x0..x1, z0..z1, up to height h (base hidden by its own skirt of leaves)
 export function leafyHedge(k, x0, z0, x1, z1, h, opts = {}) {
@@ -141,11 +144,13 @@ export function leafyHedge(k, x0, z0, x1, z1, h, opts = {}) {
   if (opts.coreTex) k.texBox(x1 - x0 - 0.12, h - 0.1, z1 - z0 - 0.12, (x0 + x1) / 2, (h - 0.1) / 2, (z0 + z1) / 2, opts.coreTex, { tile: 0.8 });
   else k.box(x1 - x0 - 0.12, h - 0.1, z1 - z0 - 0.12, (x0 + x1) / 2, (h - 0.1) / 2, (z0 + z1) / 2, core);
   const J = () => (rnd() - 0.5) * step * 0.7, mx = (x0 + x1) / 2, mz = (z0 + z1) / 2, S = 1.0;
-  const G = opts.clean ? CLEAN : GREENS, jt = opts.clean ? 0.15 : 0.4;      // clean: a clipped hedge in one even green (no light and dark speckle)
-  for (let x = x0 + step * S / 2; x < x1; x += step * S) for (let z = z0 + step * S / 2; z < z1; z += step * S) clump(k, x + J(), h - 0.05 + rnd() * 0.08, z + J(), r * (0.8 + rnd() * 0.5), G, x, -5, z, jt);    // the top
+  const G = opts.clean ? CLEAN : GREENS, jt = opts.clean ? 0.06 : 0.4, tip = opts.clean ? 0.32 : 0.2;      // clean: a clipped hedge in one even green (no light and dark speckle)
+  // tone: darker toward the foot (baked occlusion), a touch lighter on the sunlit top, in soft patches a metre or so across (not per-leaf noise)
+  const tone = (x, y, z) => (0.62 + 0.38 * Math.pow(THREE.MathUtils.clamp(y / h, 0, 1), 0.7)) * (1 + 0.07 * Math.sin(x * 2.3 + z * 1.7) * Math.sin(z * 2.9 - x * 0.8));
+  for (let x = x0 + step * S / 2; x < x1; x += step * S) for (let z = z0 + step * S / 2; z < z1; z += step * S) clump(k, x + J(), h - 0.05 + rnd() * 0.08, z + J(), r * (0.8 + rnd() * 0.5), G, x, -5, z, jt, tone(x, h, z) * 1.08, tip);    // the top
   for (let y = 0.12; y < h - 0.05; y += step * 0.9 * S) {
-    for (let x = x0 + step * S / 2; x < x1; x += step * S) for (const z of [z0 + 0.03, z1 - 0.03]) clump(k, x + J(), y + J(), z + J() * 0.3, r * (0.8 + rnd() * 0.5), G, x, y - 0.3, mz, jt);
-    for (let z = z0 + step * S / 2; z < z1; z += step * S) for (const x of [x0 + 0.03, x1 - 0.03]) clump(k, x + J() * 0.3, y + J(), z + J(), r * (0.8 + rnd() * 0.5), G, mx, y - 0.3, z, jt);
+    for (let x = x0 + step * S / 2; x < x1; x += step * S) for (const z of [z0 + 0.03, z1 - 0.03]) clump(k, x + J(), y + J(), z + J() * 0.3, r * (0.8 + rnd() * 0.5), G, x, y - 0.3, mz, jt, tone(x, y, z), tip);
+    for (let z = z0 + step * S / 2; z < z1; z += step * S) for (const x of [x0 + 0.03, x1 - 0.03]) clump(k, x + J() * 0.3, y + J(), z + J(), r * (0.8 + rnd() * 0.5), G, mx, y - 0.3, z, jt, tone(x, y, z), tip);
   }
   k.blockers.push({ x0, x1, z0, z1, y1: h }); (k.foliage = k.foliage || []).push([x0, z0, x1, z1]);      // (foliage footprints: tests/foliagewalls checks none pokes through a wall)
 }

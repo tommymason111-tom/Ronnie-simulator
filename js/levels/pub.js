@@ -30,6 +30,7 @@ const S = 0.024;
 const X = (px) => (px - 600) * S, Z = (py) => (py - 975) * S;
 const GZ = Z(1645), GZ1 = GZ + 26, GX0 = -10, GX1 = X(1045);          // the beer garden behind the pub (metres)
 const CONS_WIN = [-6.85, -4.1, -1.35, 1.4], WIN_Y0 = 0.75, WIN_Y1 = 2.45;   // the conservatory's windows (centres, sill, head)
+const LANTERN = [-7.9, 8.55, 2.35, 15.5], LANTERN_UP = 0.28, LANTERN_RISE = 1.25;   // the conservatory's glass roof lantern: the hole in the ceiling [x0, z0, x1, z1], its upstand, and the pitch up to the ridge
 // a corridor down the left of the conservatory, from the pub to a back door out on to the deck
 const COR_X0 = -9.72, COR_X1 = -8.32, PIL2_X = COR_X1 + 0.08 + 0.28, BDOOR = [-9.45, -8.55], BDOOR_H = 2.2;
 // every opening in the back wall of the conservatory + corridor: [x0, x1, bottom, top]
@@ -137,9 +138,10 @@ export function buildPub(scene) {
     for (let i = 0; i < P.length; i++) { const a2 = P[i], b2 = P[(i + 1) % P.length], ia = inS(a2), ib = inS(b2); if (ia) out.push(a2); if (ia !== ib) { const t = (PUBX - a2[0]) / (b2[0] - a2[0]); out.push([PUBX, a2[1] + t * (b2[1] - a2[1])]); } } return out; };
   const PUB_ROOF = clipX(ROOF, true), KITCHEN_W = clipX(REST.kitchen, false);
   const underRoof = (x, z) => inPoly(PUB_ROOF, x, z) || LOW.some(n => inPoly(REST[n], x, z)) || (KITCHEN_W.length > 2 && inPoly(KITCHEN_W, x, z));
-  { const shapes = [PUB_ROOF, ...LOW.map(n => REST[n]), ...(KITCHEN_W.length > 2 ? [KITCHEN_W] : [])].map(P => new THREE.Shape(P.map(([x, z]) => new THREE.Vector2(x, z))));   // ceiling (the building only: sky over the garden;
+  { const shapes = [PUB_ROOF, ...LOW.map(n => REST[n]), ...(KITCHEN_W.length > 2 ? [KITCHEN_W] : [])].map(P => new THREE.Shape(P.map(([x, z]) => new THREE.Vector2(x, z))));
+    { const [a, b, c, d] = LANTERN; shapes[0].holes.push(new THREE.Path([new THREE.Vector2(a, b), new THREE.Vector2(c, b), new THREE.Vector2(c, d), new THREE.Vector2(a, d)])); }   // ceiling (the building only: sky over the garden;
     const g = mergeGeometries(shapes.map(sh => { const q = new THREE.ShapeGeometry(sh); q.deleteAttribute('uv'); return q; }), false); g.rotateX(Math.PI / 2);
-    const m = new THREE.Mesh(g, new THREE.MeshLambertMaterial({ color: 0xf2ede2, emissive: 0x968e7e })); m.position.y = H; scene.add(m);
+    const m = new THREE.Mesh(g, new THREE.MeshLambertMaterial({ color: 0xf2ede2, emissive: 0x968e7e })); m.position.y = H; scene.add(m);      // (with the conservatory's lantern cut out of it: see the glass roof further down)
     // and a solid ceiling at 3m everywhere but the dining room, so thrown food bounces off it
     const inMain = (x, z) => { let c = false; const P = REST.main; for (let i = 0, j = P.length - 1; i < P.length; j = i++) { const [xi, zi] = P[i], [xj, zj] = P[j]; if ((zi > z) !== (zj > z) && x < (xj - xi) * (z - zi) / (zj - zi) + xi) c = !c; } return c; };
     for (let z = B.z0; z < GZ; z += 1) { let a0 = null; for (let x = B.x0; x <= X(1045) + 1; x += 1) { const solid = x < X(1045) && underRoof(x + 0.5, z + 0.5) && !inMain(x + 0.5, z + 0.5) && !inMain(x, z) && !inMain(x + 1, z + 1) && !inMain(x + 1, z) && !inMain(x, z + 1);
@@ -1257,6 +1259,52 @@ export function buildPub(scene) {
       const pm = new THREE.Mesh(quads(patches), patchM), sm = new THREE.Mesh(quads(shafts), shaftM); pm.renderOrder = 3; sm.renderOrder = 5; pm.name = 'conservatory sun'; sm.name = 'conservatory sunbeams';
       scene.add(pm, sm); (k.sunFx = k.sunFx || []).push(pm, sm);
       k.bakeLamps = (k.bakeLamps || []).concat(CONS_WIN.map(x => [x + 0.5, 0.3, z1 - 1.6, 0.9, 3.2])); }      // (and the floor and furniture there a touch warmer and brighter, baked)
+    // THE GLASS ROOF: a pitched roof lantern over the middle of the conservatory (the ceiling's cut away under it), white
+    // uPVC glazing bars, a ridge, glazed gable ends, and pale sky-tinted panes you see the sky through. Bars are plain boxes
+    // merged with the level; the glass is one see-through mesh.
+    { const [la, lb, lc, ld] = LANTERN, y0 = H + LANTERN_UP, zm = (lb + ld) / 2, half = (ld - lb) / 2, yr = y0 + LANTERN_RISE, pitch = Math.atan2(LANTERN_RISE, half), slope = Math.hypot(half, LANTERN_RISE);
+      // the upstand (white kerb, inside faces) round the hole
+      R(la - 0.06, lb - 0.06, lc + 0.06, lb, LANTERN_UP, H + LANTERN_UP / 2, WHITE); R(la - 0.06, ld, lc + 0.06, ld + 0.06, LANTERN_UP, H + LANTERN_UP / 2, WHITE);
+      R(la - 0.06, lb, la, ld, LANTERN_UP, H + LANTERN_UP / 2, WHITE); R(lc, lb, lc + 0.06, ld, LANTERN_UP, H + LANTERN_UP / 2, WHITE);
+      R(la - 0.1, lb - 0.1, lc + 0.1, lb - 0.04, 0.06, H - 0.03, WHITE); R(la - 0.1, ld + 0.04, lc + 0.1, ld + 0.1, 0.06, H - 0.03, WHITE);   // trim where the ceiling meets it
+      R(la - 0.1, lb - 0.04, la - 0.04, ld + 0.04, 0.06, H - 0.03, WHITE); R(lc + 0.04, lb - 0.04, lc + 0.1, ld + 0.04, 0.06, H - 0.03, WHITE);
+      // ridge and eaves
+      k.box(lc - la, 0.12, 0.09, (la + lc) / 2, yr, zm, WHITE); k.box(lc - la, 0.07, 0.1, (la + lc) / 2, y0, lb + 0.02, WHITE); k.box(lc - la, 0.07, 0.1, (la + lc) / 2, y0, ld - 0.02, WHITE);
+      // rafters (glazing bars) down both slopes
+      const nr = Math.round((lc - la) / 0.68);
+      for (let i = 0; i <= nr; i++) { const x = la + (lc - la) * i / nr, w = i === 0 || i === nr ? 0.08 : 0.045;
+        k.box(w, 0.06, slope, x, (y0 + yr) / 2, lb + half / 2, WHITE, { rot: [-pitch, 0, 0] }); k.box(w, 0.06, slope, x, (y0 + yr) / 2, ld - half / 2, WHITE, { rot: [pitch, 0, 0] }); }
+      // a purlin half way up each slope
+      k.box(lc - la, 0.05, 0.05, (la + lc) / 2, (y0 + yr) / 2, lb + half / 2, WHITE); k.box(lc - la, 0.05, 0.05, (la + lc) / 2, (y0 + yr) / 2, ld - half / 2, WHITE);
+      // gable ends: a vertical bar or two in each glazed triangle
+      for (const x of [la, lc]) for (const t of [-0.5, 0, 0.5]) { const zz = zm + t * half, hh = LANTERN_RISE * (1 - Math.abs(t)); if (hh > 0.05) k.box(0.05, hh, 0.05, x, y0 + hh / 2, zz, WHITE); }
+      // the glass: both slopes and both gables, one mesh
+      const P = [], q = (...v) => P.push(...v.flat());
+      q([la, y0, lb], [lc, y0, lb], [lc, yr, zm], [la, y0, lb], [lc, yr, zm], [la, yr, zm]);
+      q([la, y0, ld], [la, yr, zm], [lc, yr, zm], [la, y0, ld], [lc, yr, zm], [lc, y0, ld]);
+      for (const x of [la, lc]) q([x, y0, lb], [x, yr, zm], [x, y0, ld]);
+      const gg = new THREE.BufferGeometry(); gg.setAttribute('position', new THREE.Float32BufferAttribute(P, 3)); gg.computeVertexNormals();
+      const gm = new THREE.Mesh(gg, new THREE.MeshLambertMaterial({ color: 0xd8eef8, emissive: 0x6a8aa0, transparent: true, opacity: 0.2, depthWrite: false, side: THREE.DoubleSide }));
+      gm.renderOrder = 4; gm.name = 'conservatory roof glass'; scene.add(gm);
+      k.halo((la + lc) / 2, H - 0.2, zm, 6, 0x5a6a80);      // (a soft daylight glow down from the glass)
+      // hanging baskets between the windows, on chains from the ceiling
+      for (const x of [-5.47, -2.72, 0.03]) { const z = z1 - 0.3;
+        k.cyl(0.006, 0.006, 0.5, x, H - 0.25, z, 0x333333, 4); k.cyl(0.2, 0.13, 0.16, x, H - 0.58, z, 0x8a6a3a, 12);
+        leafyBall(k, x, H - 0.5, z, 0.22, { n: 40, r: 0.07 });
+        for (let i = 0; i < 9; i++) { const a = i * 2.4, rr = 0.18 + (i % 3) * 0.05; k.box(0.05, 0.05, 0.05, x + Math.cos(a) * rr, H - 0.62 + (i % 4) * 0.08, z + Math.sin(a) * rr, [0xe0407a, 0xb050d0, 0xffffff, 0xff8a30][i % 4]); }
+        for (let i = 0; i < 5; i++) { const a = i * 1.26 + 0.3; k.box(0.025, 0.35 + (i % 3) * 0.1, 0.025, x + Math.cos(a) * 0.2, H - 0.82 - (i % 3) * 0.05, z + Math.sin(a) * 0.2, 0x3e7030); } }
+      // a wicker table and two wicker armchairs by the right-hand window
+      { const wk = canvasTex(64, 64, (g, w, h) => { g.fillStyle = '#b48a52'; g.fillRect(0, 0, w, h); for (let y = 0; y < h; y += 8) for (let x = 0; x < w; x += 8) { g.fillStyle = ((x + y) / 8) % 2 ? '#d2aa6e' : '#9a7444'; g.fillRect(x + 1, y + 1, 6, 6); } });
+        const tx = 1.2, tz = 14.55;
+        k.cyl(0.36, 0.36, 0.04, tx, 0.62, tz, 0xe6dcc6, 18, { collide: true, block: true }); k.cyl(0.2, 0.28, 0.6, tx, 0.3, tz, 0xb48a52, 12);
+        k.spawns.push(new THREE.Vector3(tx, 0.7, tz));
+        for (const sd of [-1, 1]) { const cx = tx + sd * 0.85;
+          k.texBox(0.62, 0.38, 0.62, cx, 0.19, tz, wk, { tile: 0.2, block: true });                      // the seat
+          k.box(0.56, 0.08, 0.56, cx, 0.42, tz, 0x4a7a5a);                                               // a green cushion
+          k.texBox(0.1, 0.55, 0.66, cx + sd * 0.31, 0.62, tz, wk, { tile: 0.2 });                        // the back
+          for (const ez of [-0.31, 0.31]) k.texBox(0.6, 0.22, 0.08, cx, 0.5, tz + ez, wk, { tile: 0.2 });   // the arms
+          k.seats.push({ x: cx, z: tz, yaw: sd > 0 ? -Math.PI / 2 : Math.PI / 2, h: 0.46 }); } }
+    }
     k.label('THE CONSERVATORY — PLEASE DO NOT TAP ON THE GLASS (RONNIE: OR LICK IT)', 2.2, 0.4, [x0 + 0.12, 2.35, z1 - 1.8], [0, Math.PI / 2, 0], { bg: '#fff', fg: '#2e7d32', border: '#2e7d32', size: 36 });
     // plants in the corners
     for (const [x, z] of [[x1 - 0.4, z1 - 0.4], [COR_X1 + 0.48, z1 - 0.4]]) pottedPlant(k, x, z, { s: 1.0, pot: 0xb05a32 });
@@ -1268,10 +1316,11 @@ export function buildPub(scene) {
   clad(X(195) + 0.08, Z(610), X(195) + 0.1, Z(960), BRICK, H - RAISE, 0.9, RAISE);
   for (const [za, zb] of [[Z(1035), Z(1090)], [Z(1145), Z(1305)]]) R(X(195) + 0.06, za, X(195) + 0.12, zb, 0.06, 0.95, DARKWOOD);   // dado rail (not across the restaurant doorway)
   // ceiling spotlights everywhere (in the rooms), iron chandeliers, red wall lights
-  for (let x = B.x0 + 1; x < B.x1; x += 2) for (let z = B.z0 + 1; z < GZ; z += 2) if (inside(x, z) && !inRestaurant(x, z) && z < GZ) k.lamp(x, H - 0.01, z, 0xfffbe8, 0.035, true, 'down');
-  // antler chandeliers (black antlers, little black drum shades), as in the photo
+  for (let x = B.x0 + 1; x < B.x1; x += 2) for (let z = B.z0 + 1; z < GZ; z += 2) if (inside(x, z) && !inRestaurant(x, z) && z < GZ && !(x > LANTERN[0] - 0.3 && x < LANTERN[2] + 0.3 && z > LANTERN[1] - 0.3 && z < LANTERN[3] + 0.3)) k.lamp(x, H - 0.01, z, 0xfffbe8, 0.035, true, 'down');
+  // antler chandeliers (dark bronze antlers, little dark drum shades lit warm inside), as in the photo
+  const shadeIn = [];      // (the lit insides of every drum shade: one mesh, drawn without lighting, so the shades glow rather than read as black blobs)
   const antler = (x, z, y0 = 0) => {
-    const y = H - 0.62 + y0, BLK = 0x1c1612;
+    const y = H - 0.62 + y0, BLK = 0x5a4030;
     k.cyl(0.006, 0.006, 0.5, x, H - 0.25, z, 0x111111, 4); k.parts.push(part(new THREE.SphereGeometry(0.07, 10, 8), BLK, [x, y, z], [0, 0, 0], [1, 0.8, 1]));
     for (let i = 0; i < 6; i++) {
       const a = i / 6 * Math.PI * 2 + 0.3, ca = Math.cos(a), sa = Math.sin(a);
@@ -1280,15 +1329,19 @@ export function buildPub(scene) {
       for (const [t, l] of [[0.35, 0.12], [0.6, 0.1], [0.85, 0.08]]) { const tx = x + ca * (0.2 + Math.cos(Math.PI * 0.75 * t) * 0.2) * 0.6, tz = z + sa * (0.2 + Math.cos(Math.PI * 0.75 * t) * 0.2) * 0.6; k.parts.push(part(new THREE.ConeGeometry(0.008, l, 5), BLK, [tx, y + Math.sin(Math.PI * 0.75 * t) * 0.18 + l / 2, tz], [ca * 0.4, 0, -sa * 0.4])); }
       const ex = x + ca * 0.4, ez = z + sa * 0.4;
       k.cyl(0.02, 0.02, 0.05, ex, y + 0.08, ez, BLK, 8); k.cyl(0.006, 0.006, 0.05, ex, y + 0.13, ez, 0xf5f0dc, 4);
-      k.parts.push(part(new THREE.CylinderGeometry(0.055, 0.075, 0.1, 12, 1, true), 0x141414, [ex, y + 0.17, ez]));               // black drum shade
+      k.parts.push(part(new THREE.CylinderGeometry(0.055, 0.075, 0.1, 12, 1, true), 0x3a302a, [ex, y + 0.17, ez]));               // dark drum shade
+      { const g = new THREE.CylinderGeometry(0.053, 0.073, 0.098, 12, 1, true); g.translate(ex, y + 0.17, ez); shadeIn.push(g); }
+      k.parts.push(part(new THREE.TorusGeometry(0.075, 0.005, 4, 16), 0xc9a24a, [ex, y + 0.12, ez], [Math.PI / 2, 0, 0]));          // a brass rim on its lower edge
       k.lamp(ex, y + 0.14, ez, 0xffd8a0, 0.03);
     }
     k.pool(x, 0, z, 3.0, 0xffc070);
   };
   const chandelier = (x, z) => antler(x, z);
+  const flushShades = () => { if (!shadeIn.length) return; const m = new THREE.Mesh(mergeGeometries(shadeIn, false), new THREE.MeshBasicMaterial({ color: 0xffc27a, side: THREE.BackSide })); m.name = 'chandelier shades'; scene.add(m); shadeIn.length = 0; };
   const greenPendant = (x, z) => { k.cyl(0.004, 0.004, 0.9, x, H - 0.45, z, 0x111111, 4); k.parts.push(part(new THREE.CylinderGeometry(0.03, 0.17, 0.13, 16, 1, true), 0x1f7a3a, [x, H - 0.95, z])); k.cyl(0.03, 0.03, 0.04, x, H - 0.88, z, 0xc9a24a, 8); k.lamp(x, H - 1.0, z, 0xfff0c0, 0.05); k.pool(x, 0.76, z, 1.4, 0xffe0a0); };
   for (const [x, z] of [[X(370), Z(1065) - 0.5], [X(430), Z(1065) - 0.5], [X(370), Z(1065) + 0.49]]) greenPendant(x, z);
   [[X(300), Z(760)], [X(400), Z(870)], [X(580), Z(1000)], [X(400), Z(1150)], [X(600), Z(1180)], [X(820), Z(780)]].forEach(([x, z], i) => i < 5 && chandelier(x, z));
+  flushShades();
   for (const [x, z, ry] of [[X(195) + 0.1, Z(1100) + 0.5, 1], [X(195) + 0.1, Z(1250), 1], [X(195) + 0.1, Z(700), 1]]) { k.lamp(x + 0.08, 2.05, z, 0xff5040, 0.07); k.box(0.12, 0.14, 0.12, x + 0.06, 2.05, z, 0x8a1a1a); }
   // warm candles and pools of light on every table
   for (const [x, z] of candles) { const y = pubFloorAt(x, z); k.cyl(0.025, 0.025, 0.1, x + 0.2, 0.83 + y, z, 0xf5f0dc, 8); k.lamp(x + 0.2, 0.9 + y, z, 0xffb050, 0.018); k.pool(x, 0.76 + y, z, 1.3, 0xffd090); }
@@ -1521,7 +1574,7 @@ export function buildPub(scene) {
     flr(GX0, 19.4, GX1, 20.02, SLATE, 0.6, 0.003); flr(GX0, 21.98, GX1, 22.9, SLATE, 0.6, 0.003);   // slate chippings either side of the water
     for (const z of [19.95, 22.05]) R(GX0, z - 0.06, GX1 + 7, z + 0.06, 0.25, -0.12, 0x3a3a34);   // the stream's sides
     { const wt = canvasTex(256, 128, (g, w, h) => { const gr = g.createLinearGradient(0, 0, 0, h); gr.addColorStop(0, '#5ab83a'); gr.addColorStop(1, '#3a9a2a'); g.fillStyle = gr; g.fillRect(0, 0, w, h); for (let i = 0; i < 300; i++) { g.fillStyle = `rgba(${Math.random() < 0.5 ? '200,240,140' : '30,90,20'},0.25)`; g.beginPath(); g.ellipse(Math.random() * w, Math.random() * h, 2 + Math.random() * 6, 1 + Math.random() * 2, 0, 0, 7); g.fill(); } }); wt.wrapS = wt.wrapT = THREE.RepeatWrapping; wt.repeat.set(10, 1);
-      const m = new THREE.Mesh(new THREE.PlaneGeometry(GX1 - GX0 + 7, 1.7), waterMaterial({ deep: 0x1e3a12, shallow: 0x5a8a28, flow: 0.18, scale: 0.9 })); m.rotation.x = -Math.PI / 2; m.position.set((GX0 + GX1 + 7) / 2, -0.12, 21.0); scene.add(m); }
+      const m = new THREE.Mesh(new THREE.PlaneGeometry(GX1 - GX0 + 7, 1.7), waterMaterial({ deep: 0x16300e, shallow: 0x4e8028, flow: 0.22, scale: 2.1, ripple: 2.6, sky: 1.35 })); m.rotation.x = -Math.PI / 2; m.position.set((GX0 + GX1 + 7) / 2, -0.12, 21.0); scene.add(m); }
     for (const z of [20.12, 21.88]) { R(GX0, z - 0.1, GX1 + 7, z + 0.1, 0.22, -0.02, 0x3a2a20); for (let x = GX0 + 0.5; x < GX1 + 7; x += 1.6) if (!BRIDGES.some(b => x > b - 0.1 && x < b + 1.7)) k.cyl(0.07, 0.08, 0.5, x, 0.1, z + (z < 21 ? -0.05 : 0.05), 0x1a1a1a, 8); }
     blk(GX0, 19.5, -6.4, 22.8, 1.0); blk(-4.8, 19.5, 5.4, 22.8, 1.0); blk(7.0, 19.5, GX1, 22.8, 1.0);
     for (let i = 0; i < 18; i++) { const x = GX0 + 0.6 + i * 1.15 + ((i * 7) % 3) * 0.2, z = i % 2 ? 20.25 : 21.75; if (BRIDGES.some(b => x > b - 0.4 && x < b + 2.0)) continue; for (let j = 0; j < 7; j++) k.box(0.02, 0.6 + ((i + j) % 3) * 0.2, 0.05, x + (j - 3) * 0.04, 0.3, z, 0x6a9a3a, { rot: [((j * 3) % 5 - 2) * 0.1, j, ((j * 7) % 5 - 2) * 0.12] }); }
@@ -1571,29 +1624,30 @@ export function buildPub(scene) {
           k.box(L, 0.07, 0.1, mx, 1.05, mz, 0xb8885a, { rot: [0, ry, 0] }); for (let t = 0.1; t < 0.95; t += 0.08) k.box(0.04, 0.9, 0.04, x0 + (x1 - x0) * t, 0.6, z0 + (z1 - z0) * t, 0xb8885a);
           for (let t = 0; t <= 1; t += 0.1) { const px = x0 + (x1 - x0) * t, pz = z0 + (z1 - z0) * t; blk(px - 0.1, pz - 0.1, px + 0.1, pz + 0.1, 1.1); } continue; }
         // counter: panelled front, a dark top, shutters rolled up overhead
-        k.box(L, 1.05, 0.12, mx, 0.6, mz, 0x7a5232, { rot: [0, ry, 0] }); for (let t = 0.17; t < 0.95; t += 0.33) k.box(L * 0.26, 0.7, 0.02, x0 + (x1 - x0) * t + Math.cos(a0 + Math.PI / 8) * 0.07, 0.6, z0 + (z1 - z0) * t + Math.sin(a0 + Math.PI / 8) * 0.07, 0x9a6c42, { rot: [0, ry, 0] });
+        k.box(L, 1.05, 0.12, mx, 0.6, mz, 0x9a6a40, { rot: [0, ry, 0] }); for (let t = 0.17; t < 0.95; t += 0.33) k.box(L * 0.26, 0.7, 0.02, x0 + (x1 - x0) * t + Math.cos(a0 + Math.PI / 8) * 0.07, 0.6, z0 + (z1 - z0) * t + Math.sin(a0 + Math.PI / 8) * 0.07, 0xb8844e, { rot: [0, ry, 0] });
         const ix = mx - Math.cos((a0 + a1) / 2) * 0.25, iz = mz - Math.sin((a0 + a1) / 2) * 0.25;
-        k.box(L, 0.05, 0.55, ix + Math.cos((a0 + a1) / 2) * 0.05, 1.15, iz + Math.sin((a0 + a1) / 2) * 0.05, 0x2a1a10, { rot: [0, ry, 0] });
+        k.box(L, 0.05, 0.55, ix + Math.cos((a0 + a1) / 2) * 0.05, 1.15, iz + Math.sin((a0 + a1) / 2) * 0.05, 0x6a4628, { rot: [0, ry, 0] });
         k.box(L - 0.1, 0.25, 0.08, mx, top - 0.18, mz, 0x5a3e26, { rot: [0, ry, 0] });
         k.colliders.push({ min: new THREE.Vector3(ix - 0.35, 1.12, iz - 0.35), max: new THREE.Vector3(ix + 0.35, 1.18, iz + 0.35) }); k.spawns.push(new THREE.Vector3(ix, 1.24, iz));
         for (let t = 0; t <= 1; t += 0.1) { const px = x0 + (x1 - x0) * t, pz = z0 + (z1 - z0) * t; blk(px - 0.15, pz - 0.15, px + 0.15, pz + 0.15, 1.2); }
         if (i % 2 === 0) for (let j = 0; j < 3; j++) { const tx = ix + (x1 - x0) * (j - 1) * 0.25, tz = iz + (z1 - z0) * (j - 1) * 0.25; k.cyl(0.015, 0.015, 0.3, tx, 1.33, tz, 0xd4af37, 8); k.box(0.05, 0.12, 0.03, tx, 1.52, tz, [0xc8102e, 0xffd400, 0x1f4fbf][j]); }
       }
       // inside: the back fridges and a till in the middle, bottles, lights under the roof
-      { const cg = new THREE.CylinderGeometry(0.9, 0.9, 1.0, 8); cg.rotateY(Math.PI / 8); k.parts.push(part(cg, 0x2a2420, [gx, 0.6, gz])); const tg = new THREE.CylinderGeometry(0.95, 0.95, 0.05, 8); tg.rotateY(Math.PI / 8); k.parts.push(part(tg, 0x1a1a1a, [gx, 1.13, gz]));
+      { const cg = new THREE.CylinderGeometry(0.9, 0.9, 1.0, 8); cg.rotateY(Math.PI / 8); k.parts.push(part(cg, 0x6a4a30, [gx, 0.6, gz])); const tg = new THREE.CylinderGeometry(0.95, 0.95, 0.05, 8); tg.rotateY(Math.PI / 8); k.parts.push(part(tg, 0x4a3424, [gx, 1.13, gz]));
         for (let i = 0; i < 16; i++) { const a = i / 16 * Math.PI * 2; k.cyl(0.03, 0.03, 0.24, gx + Math.cos(a) * 0.75, 1.27, gz + Math.sin(a) * 0.75, [0x2e5a2a, 0x8a4a1a, 0xd4a017, 0xe8e8e8][i % 4], 8); }
         blk(gx - 0.95, gz - 0.95, gx + 0.95, gz + 0.95, 1.2); for (let i = 0; i < 8; i++) { const a = ang(i) + Math.PI / 8; k.lamp(gx + Math.cos(a) * (RR - 0.4), top - 0.05, gz + Math.sin(a) * (RR - 0.4), 0xffe2a8, 0.05); } }
       // the roof: an octagonal cone of dark shingles, a ring beam, a finial
-      const sh = canvasTex(256, 256, (g, w, h) => { g.fillStyle = '#4a4440'; g.fillRect(0, 0, w, h); for (let y = 0; y < h; y += 14) for (let x = (y / 14 % 2) * 10; x < w; x += 20) { g.fillStyle = ['#3e3834', '#56504a', '#4a443e', '#3a3632'][(x * 3 + y) % 4]; g.fillRect(x + 1, y + 1, 18, 12); g.fillStyle = 'rgba(0,0,0,0.35)'; g.fillRect(x, y + 12, 20, 2); } }); sh.wrapS = sh.wrapT = THREE.RepeatWrapping; sh.repeat.set(6, 3);
+      const sh = canvasTex(256, 256, (g, w, h) => { g.fillStyle = '#6a5446'; g.fillRect(0, 0, w, h); for (let y = 0; y < h; y += 14) for (let x = (y / 14 % 2) * 10; x < w; x += 20) { g.fillStyle = ['#8a6c54', '#9c7c60', '#7e624c', '#a48466'][(x * 3 + y * 7) % 4]; g.fillRect(x + 1, y + 1, 18, 12); g.fillStyle = 'rgba(255,235,200,0.18)'; g.fillRect(x + 1, y + 1, 18, 2); g.fillStyle = 'rgba(30,18,10,0.4)'; g.fillRect(x, y + 12, 20, 2); } }); sh.wrapS = sh.wrapT = THREE.RepeatWrapping; sh.repeat.set(6, 3);
       const roof = new THREE.ConeGeometry(RR + 0.75, 2.3, 8, 1, false); roof.rotateY(Math.PI / 8);
-      const rm = new THREE.Mesh(roof, new THREE.MeshLambertMaterial({ map: sh, side: THREE.DoubleSide })); rm.position.set(gx, top + 1.15, gz); scene.add(rm);
-      const ring = new THREE.CylinderGeometry(RR + 0.1, RR + 0.1, 0.18, 8, 1, true); ring.rotateY(Math.PI / 8); k.parts.push(part(ring, 0x5a4030, [gx, top - 0.05, gz]));
+      const rm = new THREE.Mesh(roof, new THREE.MeshLambertMaterial({ map: sh, emissive: 0x3a4048, emissiveMap: sh })); rm.position.set(gx, top + 1.15, gz); scene.add(rm);      // (a sky-tinted fill: the cone's steep north side only sees the sky, never a black silhouette)
+      const ring = new THREE.CylinderGeometry(RR + 0.1, RR + 0.1, 0.18, 8, 1, true); ring.rotateY(Math.PI / 8); k.parts.push(part(ring, 0xa8784a, [gx, top - 0.05, gz]));
+      { const fa = new THREE.CylinderGeometry(RR + 0.77, RR + 0.77, 0.16, 8, 1, true); fa.rotateY(Math.PI / 8); k.parts.push(part(fa, 0xc89a62, [gx, top - 0.06, gz])); }      // the eave fascia: a warm wood band round the roof's edge
       // the boarded ceiling under the shingles (pale pine, facing down: lit by the bar's own lamps, never a black hole)
-      { const cg = new THREE.ConeGeometry(RR + 0.7, 2.2, 8, 4, true); cg.rotateY(Math.PI / 8); const ug = part(cg, 0xd8b07a, [gx, top + 1.1, gz]), up = ug.attributes.position.array, un = ug.attributes.normal.array;
-        for (let i = 0; i < up.length; i += 9) for (let j = 0; j < 3; j++) { const t = up[i + 3 + j]; up[i + 3 + j] = up[i + 6 + j]; up[i + 6 + j] = t; const tn = un[i + 3 + j]; un[i + 3 + j] = un[i + 6 + j]; un[i + 6 + j] = tn; }
-        for (let i = 0; i < un.length; i++) un[i] = -un[i];
-        { const uc = ug.attributes.color.array; for (let i = 0; i < uc.length; i++) uc[i] *= 2.3; }   // (fill: the lamps' light bouncing round under the roof; a down-facing face only sees the dark ground otherwise)
-        k.parts.push(ug); k.pool(gx, 0.16, gz, 6.5, 0xffd8a0); (k.bakeLamps = k.bakeLamps || []).push([GX0 + GX1 - gx, top - 0.4, gz + DW, 1.6, 4.6]); }   // (baked after the garden is shifted and mirrored: where the bar ends up)
+      { const cg = new THREE.ConeGeometry(RR + 0.7, 2.2, 8, 4, true); cg.rotateY(Math.PI / 8);
+        const bt = canvasTex(256, 128, (g, w, h) => { g.fillStyle = '#e0bc86'; g.fillRect(0, 0, w, h); for (let y = 0; y < h; y += 10) { g.fillStyle = ['#d8b07a', '#e6c08a', '#dcb680'][(y / 10) % 3]; g.fillRect(0, y, w, 9); g.fillStyle = 'rgba(90,55,25,0.45)'; g.fillRect(0, y + 9, w, 1); } g.fillStyle = '#8a5a32'; g.fillRect(0, 0, 10, h); g.fillRect(w - 4, 0, 4, h); });   // pine boards, a rafter at each corner
+        bt.wrapS = bt.wrapT = THREE.RepeatWrapping; bt.repeat.set(8, 3);
+        const um = new THREE.Mesh(cg, new THREE.MeshLambertMaterial({ map: bt, side: THREE.BackSide, emissive: 0xe0b47c, emissiveMap: bt })); um.position.set(gx, top + 1.1, gz); scene.add(um);   // (lit by the bar's own lamps and festoons: never a black hole)
+        k.pool(gx, 0.16, gz, 6.5, 0xffd8a0); (k.bakeLamps = k.bakeLamps || []).push([GX0 + GX1 - gx, top - 0.4, gz + DW, 1.6, 4.6]); }   // (baked after the garden is shifted and mirrored: where the bar ends up)
       k.cyl(0.05, 0.12, 0.4, gx, top + 2.45, gz, 0x5a5048, 8);
       // festoon lights: a sagging string of warm bulbs round the eaves, post to post (bulbs batched with the level's lamps)
       for (let i = 0; i < 8; i++) { const a0 = ang(i), a1 = ang(i + 1), R2 = RR + 0.16, y0 = top - 0.1, sag = 0.28;

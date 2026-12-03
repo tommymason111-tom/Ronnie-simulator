@@ -20,23 +20,23 @@ const H = 3.4;
 
 export function buildRestaurant(scene) {
   const k = new Kit(scene, { x0: -12, x1: 12, z0: -9, z1: 9, y1: H });
-  const RED = 0x5a0f18, GOLD = 0xd4af37, CLOTH = 0xf5f0e8, CHAIR = 0x3a0a10, VELVET = 0x7a1020, DARK = 0x2a1208, GLASS = 0xbfe3f0, CREAM = 0xf3ead6;
+  k.bakeIn = () => true;      // (baked falloff from the chandeliers, sconces and candles: it's all indoors)
+  k.bakeLamps = [];
+  const RED = 0x8a2a30, GOLD = 0xd4af37, CLOTH = 0xf5f0e8, CHAIR = 0x5a1a1e, VELVET = 0x9a1c2c, DARK = 0x4a2412, GLASS = 0xbfe3f0, CREAM = 0xf3ead6;
   const R = (x0, z0, x1, z1, h, y, color, opts) => k.box(Math.abs(x1 - x0), h, Math.abs(z1 - z0), (x0 + x1) / 2, y ?? h / 2, (z0 + z1) / 2, color, opts);
   const T2 = 0.08;
   const wallX = (x, z0, z1, h = H, c = RED) => R(x - T2, z0 - T2, x + T2, z1 + T2, h, h / 2, c, { collide: true, block: true });
   const wallZ = (z, x0, x1, h = H, c = RED) => R(x0 - T2, z - T2, x1 + T2, z + T2, h, h / 2, c, { collide: true, block: true });
-  const sign = (t, w, h, pos, rot, o = {}) => k.label(t, w, h, pos, rot, o);
+  const marks = [], sign = (t, w, h, pos, rot, o = {}) => { marks.push({ x: pos[0], y: pos[1], z: pos[2], w, h }); return k.label(t, w, h, pos, rot, o); };
 
   // ================================================================ shell
-  k.floor(-12, -9, 12, 9, woodTex('#4a2a16'), 0.002, 1.5);
-  k.floor(-6, -5.2, 6, 5.0, carpetTex('#4a0a14', '#3a0810', '#b8862e'), 0.003, 1.4);        // dining room carpet
-  k.floor(6.5, 5.2, 12, 9, carpetTex('#1a1a1a', '#2a2a2a', '#d4af37'), 0.004, 1.0);          // foyer
-  k.ceiling(0x3a1a1a, 0x1a0a0a);
+  k.floor(-12, -9, 12, 9, woodTex('#6e4426'), 0.002, 1.5);
+  k.floor(-6, -5.2, 6, 5.0, carpetTex('#7a1a26', '#5e121c', '#c89a3e'), 0.003, 1.4);        // dining room carpet
+  k.floor(6.5, 5.2, 12, 9, carpetTex('#2e2622', '#40342c', '#d4af37'), 0.004, 1.0);          // foyer
+  restCeiling(scene);
   wallZ(-9, -12, 12); wallZ(9, -12, 12); wallX(-12, -9, 9); wallX(12, -9, 9);
-  for (const z of [-8.9, 8.9]) R(-11.9, z - 0.01, 11.9, z + 0.01, 0.08, 1.0, GOLD);
-  for (const x of [-11.9, 11.9]) R(x - 0.01, -8.9, x + 0.01, 8.9, 0.08, 1.0, GOLD);
   // gold-framed paintings round the walls (the big one is of food)
-  const painting = (x, z, ry, w, h, tex) => { k.box(w + 0.12, h + 0.12, 0.04, x, 1.9, z, GOLD, { rot: [0, ry, 0] }); k.label('art', w, h, [x + Math.sin(ry) * 0.025, 1.9, z + Math.cos(ry) * 0.025], [0, ry, 0], { tex }); };
+  const painting = (x, z, ry, w, h, tex) => { marks.push({ x, y: 1.9, z, w: w + 0.3, h }); k.box(w + 0.12, h + 0.12, 0.04, x, 1.9, z, GOLD, { rot: [0, ry, 0] }); k.label('art', w, h, [x + Math.sin(ry) * 0.025, 1.9, z + Math.cos(ry) * 0.025], [0, ry, 0], { tex }); };
   painting(-11.92 + 0.02, 6.5, Math.PI / 2, 1.4, 1.0, paintTex(0)); painting(-11.92 + 0.02, -3.0, Math.PI / 2, 1.2, 0.9, paintTex(1)); painting(0, 8.92 - 0.02, Math.PI, 1.8, 1.1, paintTex(2));
 
   // ================================================================ kitchen + the pass (north)
@@ -64,7 +64,10 @@ export function buildRestaurant(scene) {
   // ================================================================ private dining room (west, behind glass)
   wallZ(-0.2, -12, -6.2, H, RED);                                                        // its south wall
   R(-6.2, -6.2, -6.0, -1.5, 0.9, 0.45, RED, { collide: true, block: true });               // low wall...
-  R(-6.15, -6.2, -6.05, -1.5, H - 0.9, 0.9 + (H - 0.9) / 2, GLASS);                       // ...with glass above
+  { const gh = H - 0.9, gm = new THREE.Mesh(new THREE.PlaneGeometry(4.7, gh), new THREE.MeshLambertMaterial({ color: GLASS, transparent: true, opacity: 0.18, depthWrite: false, side: THREE.DoubleSide }));   // ...with glass above (see-through)
+    gm.position.set(-6.1, 0.9 + gh / 2, -3.85); gm.rotation.y = Math.PI / 2; gm.renderOrder = 2; scene.add(gm);
+    for (let z = -6.2; z <= -1.5; z += 4.7 / 4) R(-6.13, z - 0.03, -6.07, z + 0.03, gh, 0.9 + gh / 2, GOLD);       // gilt mullions
+    R(-6.14, -6.2, -6.06, -1.5, 0.05, 2.3, GOLD); }
   R(-6.2, -1.6, -6.0, -1.45, H, H / 2, GOLD, { block: true });                             // gold door post
   R(-6.15, -1.45, -6.05, -0.2, H - 2.3, 2.3 + (H - 2.3) / 2, RED);                        // over the doorway
   k.table(-9.1, -3.2, 1.0, 4.4, { cloth: CLOTH, chairs: 4, chairColor: CHAIR, seat: VELVET, spots: 3 });
@@ -150,6 +153,36 @@ export function buildRestaurant(scene) {
   k.label('lobsters', 1.5, 0.7, [5.4, 1.15, 6.08], [0, Math.PI, 0], { tex: tankTex(), glow: true });
   sign('LOBSTERS: RONNIE HAS NAMED ALL OF THEM. AND EATEN TWO.', 1.5, 0.3, [5.4, 1.7, 6.08], [0, Math.PI, 0], { bg: '#0d47a1', fg: '#fff', border: null, size: 36 });
 
+  // ================================================================ wall dressing: cream panelled wainscot, gold dado rail,
+  // oxblood damask above, a cream cornice, and a brass sconce every few metres (its glow baked into the wall round it)
+  { const lower = panelTex(), upper = damaskTex();
+    for (const [x, z] of [[-9, 8.86], [-6, 8.86], [11.9, -2.0]]) marks.push({ x, y: 2.0, z, w: x > 11 ? 7.2 : 1.6, h: 1.4 });   // (the windows and the wine wall)
+    const faces = k.wallFaces({ colors: new Set([RED]), minH: H - 0.05, inside: (x, z) => x > -12 && x < 12 && z > -6.2 && z < 9 });
+    for (const f of faces) {
+      const box = (a, b, y0, h, depth, color, tex, tile) => { const cx = (a + b) / 2, L = b - a, o = f.c + f.dir * depth / 2;
+        if (tex) { if (f.axis === 'x') k.texBox(depth, h, L, o, y0 + h / 2, cx, tex, { tile }); else k.texBox(L, h, depth, cx, y0 + h / 2, o, tex, { tile }); }
+        else if (f.axis === 'x') k.box(depth, h, L, o, y0 + h / 2, cx, color); else k.box(L, h, depth, cx, y0 + h / 2, o, color); };
+      box(f.a0, f.a1, 0, 0.14, 0.035, 0x3a1c10);                                                   // skirting
+      box(f.a0, f.a1, 0.14, 0.82, 0.012, 0, lower, 0.6);                                           // cream panelling
+      box(f.a0, f.a1, 0.94, 0.05, 0.04, GOLD); box(f.a0, f.a1, 0.99, 0.02, 0.025, 0xf0e2c0);      // gold dado rail
+      box(f.a0, f.a1, 1.01, H - 1.2, 0.004, 0, upper, 0.7);                                        // damask paper
+      box(f.a0, f.a1, H - 0.19, 0.06, 0.04, GOLD); box(f.a0, f.a1, H - 0.13, 0.13, 0.08, 0xf2e6c8);   // cornice
+      if (f.a1 - f.a0 < 1.2) continue;
+      const n2 = Math.max(1, Math.floor((f.a1 - f.a0) / 2.8));
+      for (let i = 0; i < n2; i++) {
+        const a = f.a0 + (f.a1 - f.a0) * (i + 0.5) / n2, x = f.axis === 'x' ? f.c : a, z = f.axis === 'x' ? a : f.c;
+        if (marks.some(m => Math.hypot(m.x - x, m.z - z) < m.w / 2 + 0.35 && m.y + m.h / 2 > 1.7 && m.y - m.h / 2 < 2.5) || !k.clearInFront(f, a - 0.15, a + 0.15, 1.8, 2.5, 0.3)) continue;
+        const at = (d) => f.axis === 'x' ? [f.c + f.dir * d, a] : [a, f.c + f.dir * d];
+        const [bx, bz] = at(0.03); k.box(f.axis === 'x' ? 0.03 : 0.12, 0.22, f.axis === 'x' ? 0.12 : 0.03, bx, 2.05, bz, GOLD);       // brass back plate
+        const [ax, az] = at(0.09); k.box(f.axis === 'x' ? 0.12 : 0.025, 0.025, f.axis === 'x' ? 0.025 : 0.12, ax, 2.02, az, GOLD);   // arm
+        const [sx, sz] = at(0.15); k.cyl(0.055, 0.085, 0.13, sx, 2.14, sz, 0xf6dcb0, 12);                                        // silk shade
+        k.lamp(sx, 2.12, sz, 0xffc880, 0.035);
+        k.bakeLamps.push([sx, 2.3, sz, 0.75, 2.4], [sx, 1.5, sz, 0.35, 1.6]);
+        k.pool(sx, 0.01, sz, 1.1, 0x6a3818);                                                                                       // a faint warm spill on the floor under it
+      }
+    }
+  }
+
   // ================================================================ lighting: chandeliers, wall sconces
   const chandelier = (x, z, r = 0.45) => {
     const y = H - 0.8;
@@ -157,7 +190,7 @@ export function buildRestaurant(scene) {
     for (let i = 0; i < 8; i++) { const a = i / 8 * Math.PI * 2; k.lamp(x + Math.cos(a) * r, y + 0.05, z + Math.sin(a) * r, 0xffe6a8, 0.05); }
     k.lamp(x, y - 0.15, z, 0xffe6a8, 0.22);
   };
-  [[-3.5, -3.5], [3.5, -3.5], [0, 0.6], [-6.5, 2.6], [6.5, 2.6], [-3, 4.0], [3, 4.0]].forEach(([x, z]) => chandelier(x, z));
+  [[-3.5, -3.5], [3.5, -3.5], [0, 0.6], [-6.5, 2.6], [6.5, 2.6], [-3, 4.0], [3, 4.0]].forEach(([x, z]) => { chandelier(x, z); k.bakeLamps.push([x, H - 0.9, z, 1.3, 6.5]); });
   for (let x = -10; x < 6; x += 3) k.lamp(x, 2.2, 8.85, 0xffc070, 0.08);
 
   // ================================================================ more jokes
@@ -175,11 +208,9 @@ export function buildRestaurant(scene) {
 
   // ================================================================ windows, panelling, candlelight
   for (const [i, x] of [-9, -6].entries()) k.window(x, 2.05, 8.86, 1.2, 1.0, Math.PI, streetViewTex(i + 6), { frame: 0xd4af37, bars: 1, curtains: 0x7a1020 });
-  // dark wood wainscot with a gold rail round the dining room walls
-  for (const [x0, z0, x1, z1] of [[-11.9, -0.1, -11.86, 5.5], [11.86, -5.6, 11.9, 4.9]]) { k.box(Math.max(0.04, x1 - x0), 1.0, Math.max(0.04, z1 - z0), (x0 + x1) / 2, 0.5, (z0 + z1) / 2, 0x2a1208); k.box(Math.max(0.05, x1 - x0) + 0.01, 0.04, Math.max(0.05, z1 - z0), (x0 + x1) / 2, 1.02, (z0 + z1) / 2, GOLD); }
   // coffered ceiling: gold-edged beams
-  for (let x = -6; x <= 6; x += 3) k.box(0.14, 0.14, 11, x, H - 0.07, -0.2, 0x3a1a10);
-  for (let z = -5; z <= 5; z += 2.5) k.box(12, 0.14, 0.14, 0, H - 0.07, z, 0x3a1a10);
+  for (let x = -6; x <= 6; x += 3) k.box(0.14, 0.14, 11, x, H - 0.07, -0.2, 0xb08a4a);
+  for (let z = -5; z <= 5; z += 2.5) k.box(12, 0.14, 0.14, 0, H - 0.07, z, 0xb08a4a);
   // candlelight: a warm pool on every table, chandelier light on the carpet, two real warm lights
   for (const [x, z] of [[DATE_TABLE.x, DATE_TABLE.z], ...DINER_TABLES]) k.pool(x, 0.77, z, 1.2, 0xffb060);
   for (let x = -10.5; x < 6; x += 3.0) k.pool(x + 1.5, 0.77, 7.15, 1.0, 0xffb060);
@@ -188,7 +219,7 @@ export function buildRestaurant(scene) {
   k.light(0, 2.4, 0.6, 0xffc070, 5, 8, 0.25); k.light(9.5, 2.2, -2, 0xffa050, 4, 6); k.light(-9.1, 2.2, -3.2, 0xffd090, 3, 5);
   return k.finish({
     name: 'La Grande Portion',
-    sky: 0xffd9b0, ground: 0x3a1010, hemiI: 1.25, sun: 0xffc890, sunI: 0.45, sunPos: [2, 10, 4], ambient: 0.3,
+    sky: 0xffd9b0, ground: 0x6a3a28, hemiI: 1.45, sun: 0xffc890, sunI: 0.5, sunPos: [2, 10, 4], ambient: 0.48,
     start: { x: DATE_TABLE.x, z: DATE_TABLE.z + 1.05, yaw: 0 },
     board: { x: -3.0, y: 1.38, z: 8.86, ry: Math.PI },
     startFood: ['burger', 'pizza', 'doughnut', 'burger', 'pizza', 'doughnut', 'burger', 'pizza', 'doughnut', 'burger', 'pizza', 'doughnut', 'doughnut', 'doughnut', 'can', 'burger'],
@@ -197,6 +228,46 @@ export function buildRestaurant(scene) {
 }
 
 const GOLD_HEX = '#d4af37';
+
+// the ceiling: pale gold coffers (one plane, one texture), lit from within a touch so it reads warm, not black
+function restCeiling(scene) {
+  const t = canvasTex(256, 256, (g, w, h) => {
+    g.fillStyle = '#cfb47a'; g.fillRect(0, 0, w, h);                                   // the beams between coffers
+    g.fillStyle = '#e6d3a2'; g.fillRect(18, 18, w - 36, h - 36);                       // the coffer's sloped sides
+    g.fillStyle = '#b8955a'; g.beginPath(); g.moveTo(18, h - 18); g.lineTo(w - 18, h - 18); g.lineTo(w - 46, h - 46); g.lineTo(46, h - 46); g.fill();
+    g.beginPath(); g.moveTo(w - 18, 18); g.lineTo(w - 18, h - 18); g.lineTo(w - 46, h - 46); g.lineTo(w - 46, 46); g.fill();
+    g.fillStyle = '#efe0b8'; g.fillRect(46, 46, w - 92, h - 92);                       // the flat back
+    g.strokeStyle = '#c9a24a'; g.lineWidth = 4; g.strokeRect(58, 58, w - 116, h - 116);  // gilt bead
+    g.fillStyle = '#d4af37'; g.beginPath(); g.arc(w / 2, h / 2, 16, 0, 7); g.fill();   // rosette
+    g.fillStyle = '#f3e4b0'; for (let i = 0; i < 8; i++) { const a = i / 8 * Math.PI * 2; g.beginPath(); g.arc(w / 2 + Math.cos(a) * 22, h / 2 + Math.sin(a) * 22, 6, 0, 7); g.fill(); }
+    g.strokeStyle = 'rgba(90,60,20,0.5)'; g.lineWidth = 2; g.strokeRect(17, 17, w - 34, h - 34);
+  });
+  t.wrapS = t.wrapT = THREE.RepeatWrapping; t.repeat.set(24 / 1.5, 18 / 1.5);
+  const m = new THREE.Mesh(new THREE.PlaneGeometry(24, 18), new THREE.MeshLambertMaterial({ map: t, emissive: 0x6a5030, emissiveMap: t }));
+  m.rotation.x = Math.PI / 2; m.position.set(0, H, 0); scene.add(m);
+}
+// cream raised-panel wainscot (0.6m a panel)
+function panelTex() {
+  return canvasTex(128, 128, (g, w, h) => {
+    g.fillStyle = '#eadcbc'; g.fillRect(0, 0, w, h);
+    g.fillStyle = '#f8eed6'; g.fillRect(14, 14, w - 28, 4); g.fillRect(14, 14, 4, h - 28);          // lit top/left bevel
+    g.fillStyle = '#b8a47e'; g.fillRect(14, h - 18, w - 28, 4); g.fillRect(w - 18, 14, 4, h - 28);  // shaded bottom/right bevel
+    g.fillStyle = '#e2d2ae'; g.fillRect(18, 18, w - 36, h - 36);
+    g.fillStyle = 'rgba(120,90,50,0.35)'; g.fillRect(0, 0, 2, h);
+  });
+}
+// oxblood damask wallpaper
+function damaskTex() {
+  return canvasTex(128, 128, (g, w, h) => {
+    g.fillStyle = '#8a2a30'; g.fillRect(0, 0, w, h);
+    g.fillStyle = 'rgba(210,140,110,0.22)';
+    for (const [cx, cy] of [[w / 2, h / 2], [0, 0], [w, 0], [0, h], [w, h]]) {
+      g.beginPath(); g.ellipse(cx, cy, 14, 26, 0, 0, 7); g.fill();
+      g.beginPath(); g.ellipse(cx - 16, cy + 6, 6, 12, 0.6, 0, 7); g.fill(); g.beginPath(); g.ellipse(cx + 16, cy + 6, 6, 12, -0.6, 0, 7); g.fill();
+    }
+    g.fillStyle = 'rgba(60,10,14,0.25)'; g.fillRect(0, 0, w, 1);
+  });
+}
 
 function nameTex() {
   return canvasTex(1024, 170, (g, w, h) => {
