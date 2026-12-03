@@ -1753,8 +1753,11 @@ export function buildPub(scene) {
       else { const t = BR.clone(); t.needsUpdate = true; t.wrapS = t.wrapT = THREE.RepeatWrapping; t.repeat.set(L / 1.2, EH / 1.2); const m = new THREE.Mesh(new THREE.PlaneGeometry(L, EH), new THREE.MeshLambertMaterial({ map: t })); m.position.set(cx + nx * 0.02, EH / 2, cz + nz * 0.02); m.rotation.y = Math.atan2(nx, nz); scene.add(m); } };
     face(-10.2, -16.08, -4.44, -16.08, 0, -1); face(-4.44, -16.08, -4.44, -15.12, 1, 0); face(-4.44, -15.12, 0.36, -15.12, 0, -1); face(0.36, -15.12, 0.36, -12.24, 1, 0);
     face(0.36, -12.24, 2.28, -14.16, -0.7, -0.7); face(2.28, -14.16, 4.2, -14.16, 0, -1); face(5.64, -13.2, 5.64, -11.28, 1, 0); face(5.64, -11.28, 3.72, -8.88, 0.78, 0.62);
-    face(6.12, -8.88, 6.12, -6.84, 1, 0); face(6.12, -6.84, X(1045), -6.84, 0, -1); face(X(1045), -6.84, X(1045), 7.92, 1, 0); face(-16.7, -14.45, -10.2, -14.45, 0, -1); face(-10.2, -14.45, -10.2, -16.08, -1, 0);
+    face(6.12, -8.88, 6.12, -6.84, 1, 0); face(6.12, -6.84, X(1045), -6.84, 0, -1); face(X(1045), -6.84, X(1045), 8.1, 1, 0); face(-16.7, -14.45, -10.2, -14.45, 0, -1); face(-10.2, -14.45, -10.2, -16.08, -1, 0);
     face(4.68, 15.48, 9.0, 15.48, 0, 1); face(9.0, 7.92, 9.0, 15.48, 1, 0);      // (the gambling room's outside walls)
+    // (and round the gambling room's outside corners, where the rooms' wallpaper showed outside: the back room's back wall
+    // beside it, and the end of the conservatory's side wall beyond its back wall)
+    face(8.9, 7.92, X(1045) + 0.2, 7.92, 0, 1); face(4.68, 15.4, 4.68, GZ + 0.2, 1, 0);
   }
   k.splitX = -14.0;                                   // (the restaurant's furniture merges separately from the pub's, so it can be skipped)
   dorm.build(scene);
@@ -2053,7 +2056,7 @@ function leadedTex() {
 
 // embossed anaglypta below the dado, painted deep burgundy
 function anaglyptaTex() {
-  return canvasTex(128, 128, (g, w, h) => {
+  return Object.assign(canvasTex(128, 128, (g, w, h) => {
     g.fillStyle = '#5a1a22'; g.fillRect(0, 0, w, h);
     for (let y = 0; y < h; y += 32) for (let x = 0; x < w; x += 32) {
       const ox = x + 16, oy = y + 16;
@@ -2061,11 +2064,11 @@ function anaglyptaTex() {
       g.strokeStyle = 'rgba(0,0,0,0.35)'; g.beginPath(); g.arc(ox + 1, oy + 1, 10, 0, 7); g.stroke();
       g.fillStyle = 'rgba(255,200,190,0.15)'; g.beginPath(); g.moveTo(ox, oy - 5); g.lineTo(ox + 5, oy); g.lineTo(ox, oy + 5); g.lineTo(ox - 5, oy); g.fill();
     }
-  });
+  }), { name: 'wallpaper' });      // (named: ceiling.test.mjs checks no wallpaper faces outdoors)
 }
 // cream damask wallpaper
 function damaskTex() {
-  return canvasTex(128, 192, (g, w, h) => {
+  return Object.assign(canvasTex(128, 192, (g, w, h) => {
     g.fillStyle = '#efe4cc'; g.fillRect(0, 0, w, h);
     for (let i = 0; i < 600; i++) { g.fillStyle = `rgba(150,120,80,${Math.random() * 0.05})`; g.fillRect(Math.random() * w, Math.random() * h, 2, 2); }
     const motif = (cx, cy) => { g.fillStyle = 'rgba(180,150,100,0.32)'; g.beginPath(); g.ellipse(cx, cy, 14, 26, 0, 0, 7); g.fill();
@@ -2073,7 +2076,7 @@ function damaskTex() {
       g.fillStyle = 'rgba(180,150,100,0.32)'; for (const s of [-1, 1]) { g.beginPath(); g.ellipse(cx + s * 16, cy - 10, 6, 12, s * 0.6, 0, 7); g.fill(); g.beginPath(); g.ellipse(cx + s * 14, cy + 16, 5, 9, -s * 0.5, 0, 7); g.fill(); }
       g.beginPath(); g.arc(cx, cy - 32, 4, 0, 7); g.fill(); g.beginPath(); g.arc(cx, cy + 32, 4, 0, 7); g.fill(); };
     motif(32, 48); motif(96, 48); motif(0, 144); motif(64, 144); motif(128, 144);
-  });
+  }), { name: 'wallpaper' });      // (named: ceiling.test.mjs checks no wallpaper faces outdoors)
 }
 // old oil paintings for the walls, painted here (all original): each picture is laid in as flat shapes, then repainted
 // in short brush strokes that follow its forms (the colour picked up from what's under them), varnished warm, cracked

@@ -4,6 +4,7 @@
 // ground outside (not indoors, not right by a wall) casts a ray up; a flat downward face 2.2 to 4.6 m up is a ceiling,
 // and it fails if a ray from somewhere walkable (inside or out) reaches it unblocked, unless it's one of the real
 // canopies listed in ROOFS. (Spots inside solid neighbouring houses never see a walkable spot, so they don't count.)
+// Also: no room's wallpaper seen from outside (a level ray from outdoor ground hitting it).
 // The bedroom and La Grande Portion are indoors only (their windows show painted views), so they have nothing to check.
 // PLACES=pub,shop,garden
 import fs from 'fs';
@@ -67,11 +68,32 @@ export default async function () {
           const roof = allowed(x, z); if (roof) { used.add(roof[4]); seen.push([x, z]); continue; }
           bad.push({ at: [x, z, +y.toFixed(2)], from });
         }
-        return { cands: cands.length, stand: stand.length, seen: seen.length, bad, used: [...used] };
+        // and no room's wallpaper facing outdoors: level rays at eye height, 48 ways, from outdoor ground (where you can
+        // stand, and any open ground with sky over it, e.g. the lawn beside the pub); glass counts as in the way (a room
+        // seen through a window is fine). The back room's back wall showed its damask round the gambling room's outside
+        // corner (2.31.112)
+        const all = []; RS.scene.traverse(o => { const g = o.geometry; if (o.isMesh && !o.isSkinnedMesh && g && g.attributes.position && g.attributes.position.array && (!g.index || g.index.array) && !(o.material && o.material.isShaderMaterial)) { for (let q = o; q; q = q.parent) if (!q.visible) return; all.push(o); } });
+        const paper = all.filter(o => [].concat(o.material).some(m => m && m.map && m.map.name === 'wallpaper'));
+        const papered = [], dir = new T.Vector3(), eyes = stand.filter(([sx, sz]) => !nearIn(sx, sz));
+        for (let x = Math.floor(B.x0); x <= B.x1; x += 1) for (let z = Math.floor(B.z0); z <= B.z1; z += 1) {
+          if (nearIn(x, z)) continue; rc.set(v.set(x, 1.6, z), up); rc.far = 40; if (rc.intersectObjects(meshes, false).length) continue;
+          rc.set(v.set(x, 1.6, z), dir.set(0, -1, 0)); rc.far = 3; const g0 = rc.intersectObjects(meshes, false)[0]; if (!g0 || g0.point.y > 0.5) continue;
+          eyes.push([x, z]); }
+        for (const [sx, sz] of eyes) {
+          for (let a = 0; a < 48; a++) {
+            rc.set(v.set(sx, 1.6, sz), dir.set(Math.cos(a / 48 * Math.PI * 2), 0, Math.sin(a / 48 * Math.PI * 2))); rc.far = 15;
+            if (!rc.intersectObjects(paper, false).length) continue;      // (cheap first: does this way meet any wallpaper at all?)
+            const h = rc.intersectObjects(all, false)[0]; if (!h) continue; const m = Array.isArray(h.object.material) ? h.object.material[0] : h.object.material;
+            let inRoom = false; for (let t = 0.05; t <= 1.0 && !inRoom; t += 0.05) inRoom = ind(h.point.x - dir.x * t, h.point.z - dir.z * t);      // (a room's own wall seen through its open door or window is fine)
+            if (m && m.map && m.map.name === 'wallpaper' && !inRoom) { papered.push({ at: [h.point.x, h.point.y, h.point.z].map(q => +q.toFixed(1)), from: [+sx.toFixed(1), +sz.toFixed(1)] }); break; }
+          }
+        }
+        return { cands: cands.length, stand: stand.length, seen: seen.length, bad, used: [...used], papered };
       }, ROOFS[place] || []);
       if (r.skip) { C.ok(false, `${place}: no indoors() or walking grid to test with`); await p.context().close(); continue; }
       console.log(`  ${place}: ${r.cands} spots under something flat, ${r.seen} under the real canopies (${r.used.join(', ') || 'none'}), ${r.bad.length} ceiling outside`);
       C.ok(!r.bad.length, `${place}: ceiling outside the building at ${r.bad.length} spots (x, z, height; seen from x, z): ${JSON.stringify(r.bad.slice(0, +(process.env.NBAD || 8)))}`);
+      C.ok(!r.papered.length, `${place}: wallpaper showing outdoors at ${r.papered.length} spots (x, y, z; seen from x, z): ${JSON.stringify([...new Map(r.papered.map(q => [q.at.join(), q])).values()].slice(0, +(process.env.NBAD || 6)))}`);
       C.ok(!p.errors.length, `${place}: errors: ` + p.errors.slice(0, 3).join(' | '));
       await p.context().close();
     }
