@@ -112,10 +112,10 @@ Sheets: `scratchpad/remodel/pub/` (before / after close-ups per group, `consiste
 - [x] Back room: kegs, crates — pub.js `racking`, `gasPanel` — 2 → 5 — done (2.31.182): pallet racking (slotted uprights on base plates tied to the wall, box beams, wire decks), bottle crates (slotted walls, hand holds, divider grid, bottles with crown caps), taped cardboard cases with printed panels and hand holes; the gas board on stand-offs (regulators, gauges with dials and needles, knobs, a manifold), the gas lines in a steel tray
 
 ## Outside
-- [ ] Deck, railings, lattice, footbridge — pub.js garden block — 2 → 3 — material (2.31.142)
+- [ ] Deck, railings, lattice, footbridge — pub.js garden block, `railPart` — 2 → 4 — 2.31.187: the railings rebuilt (a handrail with a rounded top, a bottom rail, square balusters, posts with chamfered caps and balls, one at each end, corners sharing a post); the picnic benches' stretchers meet their bearers; deck, lattice and footbridge still to do
 - [ ] Parasols — pub.js `parasol` — 2 → 4 — done (2.31.150): canopy panels sagging between ribs, scalloped valance, finial; pole with ground plate, crank, runner, hub
 - [x] Barrels — pub.js `barrel` — 3 → 5 — done (2.31.156): twenty staves each its own shade, hoops riding the bulge with rivets, a round top with a rounded edge
-- [ ] Octagonal outdoor bar — pub.js garden block — 2 → 3 — material (2.31.142)
+- [x] Octagonal outdoor bar — pub.js `outdoorBar` — 2 → 5 — done (2.31.187): a platform with a nosing, plinth blocks, chamfered posts with capitals carrying a solid octagonal ring beam, knee braces, a balustrade either side of the open front, panelled counters (raised panels, a thick rounded top, a drip shelf) under roller-shutter boxes, beer fonts, the back counter with bottles; trees round the garden have a lathe trunk with a root flare and boughs growing out of it; two timber planters (posts with ball finials, boards, capping, soil, leafy plants, flowers on stems)
 - [ ] Smoking shelter — pub.js garden block — 2 → 3 — material (2.31.142)
 - [x] Cars — carpark.js `car` — 3 → 5 — done (2.31.150): bonnet and tumblehome, raked screens, rubber seals, wraparound bumpers with chrome, grille slats, lamps with reflectors and indicators, tyres with sidewalls and tread, alloys with spokes, nuts and caps, exhaust, fuel flap
 - [ ] Barrier, ticket machine, bins, bottle bank, trolley — carpark.js — 2 → 3 — material (2.31.142)
