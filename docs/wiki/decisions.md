@@ -78,3 +78,14 @@
   - Emotes: Join in ("show me the examples; don't like the 'I love you lads' one"); Two-person emotes ("show me the options").
   - End of game: Till roll; Match of the Day ("skippable, but not for the first few seconds; show a countdown with animation for when you can skip").
   - Mode moments: Boss: in the gob; Imposter: pint votes; Eat-Off: last ten.
+
+- 2026-12-04: Owner wants a full detail pass.
+  - Every food: checked and remodelled.
+  - Every item in every multiplayer map: remodelled individually in much more detail.
+  - Then a per-room audit of every map: many angles; nothing jittering or overlapping; nothing through walls or floors; no gaps.
+  - Plan:
+    - tests/mapaudit.test.mjs (audit and fix).
+    - One remodel agent per map, in turn: pub, then Lidl (shop), Lewis's (garden), La Grande Portion (restaurant), bedroom.
+    - A checklist per map in docs/remodel/<place>.md, so the work survives restarts.
+    - The food agent does the all-foods remodel after the bite-stutter fix.
+  - At most 3 agents at once.
