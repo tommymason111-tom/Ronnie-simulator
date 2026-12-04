@@ -22,14 +22,13 @@ export function buildLewisFront(k, scene, { HX1, HZ1, TOP, roofMat, roofEnd }) {
   // a white uPVC window on the front (z = fz, facing +z): glass with nets, frame, mullions, the top-hung openers, a sill
   const refl = [];      // (the glass over every window's nets: one see-through mesh that reflects the sky)
   const win = (x0, x1, y0, y1, fz, panes = 2, nets = true) => { const w = x1 - x0, h = y1 - y0, cx = (x0 + x1) / 2, cy = (y0 + y1) / 2;
-    for (const [ww, hh, xx, yy] of [[w + 0.36, 0.1, cx, y1 + 0.09], [0.1, h + 0.1, x0 - 0.13, cy], [0.1, h + 0.1, x1 + 0.13, cy]]) B(ww, hh, 0.05, xx, yy, fz + 0.025, 0xfaf6ec);   // the render surround, standing proud
-    B(w + 0.06, 0.05, 0.012, cx, y1 + 0.02, fz + 0.006, 0x8a8478); B(0.04, h, 0.012, x0 - 0.06, cy, fz + 0.006, 0xa09a8c);                          // the reveal's shadow (head and one side)
+    for (const [ww, hh, xx, yy] of [[w + 0.27, 0.1, cx, y1 + 0.085], [0.1, h + 0.06, x0 - 0.085, cy + 0.005], [0.1, h + 0.06, x1 + 0.085, cy + 0.005]]) B(ww, hh, 0.054, xx, yy, fz + 0.027, 0xfaf6ec);   // the render surround, standing proud, hard up to the frame (sides down to the sill)
     if (nets !== null) { const g = new THREE.PlaneGeometry(w - 0.04, h - 0.04); g.translate(cx, cy, fz + 0.03); refl.push(g); }
     if (nets !== null) B(w, h, 0.02, cx, cy, fz + 0.01, nets ? NET : GLASS); if (nets !== null) B(w * 0.96, h * 0.25, 0.02, cx, y1 - h * 0.15, fz + 0.02, GLASS);
     for (const [ww, hh, xx, yy] of [[w + 0.08, 0.07, cx, y1], [w + 0.08, 0.07, cx, y0], [0.07, h, x0, cy], [0.07, h, x1, cy], [w, 0.05, cx, y1 - h * 0.3]]) B(ww, hh, 0.07, xx, yy, fz + 0.035, WHITE);
     for (let i = 1; i < panes; i++) B(0.06, h, 0.07, x0 + i * w / panes, cy, fz + 0.035, WHITE);
     if (nets !== null) for (let i = 0; i < panes; i++) { const g = new THREE.BoxGeometry(w / panes - 0.1, h * 0.27, 0.04); g.translate(0, -h * 0.135, 0); g.rotateX(-0.35); g.translate(x0 + (i + 0.5) * w / panes, y1 - 0.04, fz + 0.06); parts.push(part(g, WHITE)); }   // openers, tipped out
-    B(w + 0.16, 0.05, 0.12, cx, y0 - 0.05, fz + 0.06, WHITE); };
+    B(w + 0.27, 0.05, 0.12, cx, y0 - 0.05, fz + 0.06, WHITE); };      // the sill, as wide as the surround over it
 
   // ---------------------------------------------------------------- Lewis's front: windows, door, porch canopy, baskets
   win(-5.6, -3.4, 0.9, 2.15, FZ, 3, null);                 // (the living room's real window: just its frame, you see in and out)
@@ -53,8 +52,8 @@ export function buildLewisFront(k, scene, { HX1, HZ1, TOP, roofMat, roofEnd }) {
 
   // ---------------------------------------------------------------- the neighbours: white next door, then red brick
   { const fz = HZ1 + 0.002;   // (on the wall: 0.01 left everything 1cm off it)
-    win(-11.6, -9.6, 0.9, 2.15, fz, 3); win(-11.3, -9.8, 3.3, 4.45, fz); win(-8.6, -7.4, 3.3, 4.45, fz); win(-8.4, -7.6, 1.3, 2.1, fz, 1);
-    B(1.0, 2.05, 0.04, -7.0, 1.025, fz + 0.02, WHITE); B(5.6, 0.05, 0.7, -9.6, 2.42, fz + 0.35, 0x5a5a58); B(5.6, 0.14, 0.04, -9.6, 2.38, fz + 0.71, WHITE);
+    win(-11.6, -9.6, 0.9, 2.15, fz, 3); win(-11.3, -9.8, 3.3, 4.45, fz); win(-8.6, -7.4, 3.3, 4.45, fz); win(-8.38, -7.58, 1.3, 2.1, fz, 1);      // (its surround meets the door frame)
+    B(1.0, 2.05, 0.04, -6.94, 1.025, fz + 0.02, WHITE); B(5.6, 0.05, 0.7, -9.6, 2.42, fz + 0.35, 0x5a5a58); B(5.6, 0.14, 0.04, -9.6, 2.38, fz + 0.71, WHITE);
     // the red brick house on the end (its own walls, roof running on from the terrace)
     const X0 = -18.6, X1 = -12.6, D = HZ1 - 2;
     const bt = brickTex(); bt.wrapS = bt.wrapT = THREE.RepeatWrapping; bt.repeat.set((X1 - X0) / 1.2, TOP / 1.2);

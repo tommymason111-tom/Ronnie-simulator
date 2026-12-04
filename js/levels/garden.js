@@ -563,7 +563,8 @@ export function buildGarden(scene) {
   // ---- the potted garden by the back door (pots everywhere: terracotta, green and blue glazed), a purple chair, a black plastic chair
   { const POT = [0xb8603a, 0xa8552f, 0x8fb070, 0x3a6a9a, 0xc87a4a, 0xd0c8b8], LEAF = [0x3f8a2e, 0x4a9a34, 0x356a26, 0x5aa83a];
     const pot = (x, z, s, col) => { flowerPot(k, x, z, s, col); potSoil(k, x, 0.25 * s, z, 0.145 * s);
-      const kind = rnd(); if (kind < 0.45) { leafyBall(k, x, 0.38 * s, z, 0.13 * s, { n: 14, r: 0.055 * s }); for (let i = 0; i < 6; i++) k.parts.push(part(sph(0.03 * s, 4, 3), [0xff6a3a, 0xff3a6a, 0xffffff, 0xb05aff, 0xffb03a][Math.floor(rnd() * 5)], [x + (rnd() - 0.5) * 0.2 * s, 0.4 * s + rnd() * 0.1 * s, z + (rnd() - 0.5) * 0.2 * s])); }
+      const kind = rnd(); if (kind < 0.45) { leafyBall(k, x, 0.38 * s, z, 0.13 * s, { n: 14, r: 0.055 * s }); for (let i = 0; i < 6; i++) { const c = [0xff6a3a, 0xff3a6a, 0xffffff, 0xb05aff, 0xffb03a][Math.floor(rnd() * 5)], dx = (rnd() - 0.5) * 0.2 * s, dy = 0.02 * s + rnd() * 0.1 * s, dz = (rnd() - 0.5) * 0.2 * s, f = 0.115 * s / Math.hypot(dx, dy, dz);
+        k.parts.push(part(sph(0.03 * s, 4, 3), c, [x + dx * f, 0.38 * s + dy * f, z + dz * f])); } }      // (the flowers on the ball of leaves, not hanging in the air)
       else if (kind < 0.75) { spikyPlant(k, x, 0.25 * s, z, s, LEAF); rnd(); }   // spiky
       else { k.cyl(0.012 * s, 0.015 * s, 0.6 * s, x, 0.55 * s, z, 0x5a3a20, 5); leafyBall(k, x, 0.95 * s, z, 0.19 * s, { n: 22, r: 0.07 * s }); } };   // a little shrub (a ball of leaf cards on a stem)
     for (const [x, z, sc] of [[-0.35, 1.0, 1.1], [-0.65, 0.7, 0.8], [-0.3, 0.45, 1.3], [-0.85, 1.2, 0.9], [-1.05, 0.55, 0.7], [1.3, 1.0, 1.0], [1.55, 0.6, 0.8], [1.35, 0.35, 1.2], [1.75, 1.2, 0.7],
@@ -1019,7 +1020,7 @@ export function buildGarden(scene) {
   lawnmower(k, 2.6, -9.2); wateringCan(k, 1.85, -8.0);
   // a few butterflies (animated in room.update)
   const flutter = [];
-  { const wingG = new THREE.PlaneGeometry(0.05, 0.04); wingG.translate(0.025, 0, 0);
+  { const wingG = (function butterflyWing() { const g = new THREE.PlaneGeometry(0.05, 0.04); g.translate(0.025, 0, 0); return g; })();
     for (let i = 0; i < 7; i++) {
       const col = [0xffffff, 0xffd400, 0xff7a1a, 0x7ab0ff][i % 4], m = new THREE.MeshLambertMaterial({ color: col, side: THREE.DoubleSide });
       const b = new THREE.Group(), w1 = new THREE.Mesh(wingG, m), w2 = new THREE.Mesh(wingG, m); w2.scale.x = -1; b.add(w1, w2);
