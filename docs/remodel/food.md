@@ -19,16 +19,16 @@ Rating = close / far, before -> after. Far shapes: all made from the close-ups n
 | fries | 5 | 2->4 | done (2.31.131) | done (far from close-up) | |
 | onionrings | 4 | 1->4 | done (2.31.138) | done (far from close-up) | |
 | churros | 4 | 1->4 | done (2.31.138) | done (far from close-up) | |
-| doughnut | 3->4 | 2->4 | done (2.31.143) | done (far from close-up) | |
-| hotdog | 3->4 | 2->4 | done (2.31.143) | done (far from close-up) | |
-| kebab | 3->4 | 1->4 | done (2.31.143) | done (far from close-up) | also food-gun projectile |
+| doughnut | 3->5 | 2->4 | done (2.31.154): fried pores, icing bubbles | done (far from close-up) | |
+| hotdog | 3->5 | 2->4 | done (2.31.154): grill marks along its length (capsule fix), onions and sauces on top of the sausage, flour and freckles on the roll | done (far from close-up) | |
+| kebab | 3->5 | 1->4 | done (2.31.154): grease on the paper, chilli flakes and parsley | done (far from close-up) | also food-gun projectile |
 | chicken | 3->5 | 2->4 | done (2.31.143) | done (far from close-up) | |
-| cookie | 2->4 | 2->4 | done (2.31.143) | done (far from close-up) | |
+| cookie | 2->5 | 2->4 | done (2.31.154): lighter glossy chunks, small chips, melted puddles, brown sugar, sugar crystals | done (far from close-up) | |
 | icecream | 3->4 | 2->4 | done (2.31.143) | done (far from close-up) | |
 | sausageroll | 3->5 | 2->4 | done (2.31.143) | done (far from close-up) | |
 | nuggets | 3->5 | 1->4 | done (2.31.143) | done (far from close-up) | |
-| pasty | 3->4 | 1->4 | done (2.31.143) | done (far from close-up) | |
-| burrito | 2->4 | 2->4 | done (2.31.143) | done (far from close-up) | |
+| pasty | 3->5 | 1->4 | done (2.31.154): blisters, thicker egg wash, flour on the base, second slit, gravy run | done (far from close-up) | |
+| burrito | 2->5 | 2->4 | done (2.31.154): toasted spots and crinkles now show (capsule had no middle rings), foil rim, marker scrawl, filling bits | done (far from close-up) | |
 | waffle | 2->5 | 1->4 | done (2.31.143) | done (far from close-up) | |
 | pancakes | 2->5 | 1->4 | done (2.31.143) | done (far from close-up) | |
 | cupcake | 3->5 | 1->4 | done (2.31.143) | done (far from close-up) | |
