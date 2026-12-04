@@ -123,3 +123,6 @@
     - Bump and normal detail, colour patches, worn patches and tufts.
   - Physics: walking must still look right. Either a heightfield matching the bumps, or bumps small enough that feet don't visibly float or sink. Check this with fake players walking.
   - Done by the Lewis's agent when it resumes, as its first job. Map agents leave grass and ground surfaces alone until then.
+- 2026-12-04: Lidl remodel done, 2.31.158–165. Its map-audit list is at 0.
+  - Left at 3–4 because the builders are shared with other maps: shelf products (stock.js), floors (kit.js `floor`) and downlights (kit.js `lamp`).
+  - These go to one shared-builders pass after the map remodels, so every map gets them at once.
