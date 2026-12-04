@@ -220,3 +220,20 @@ Sheets: `scratchpad/remodel/garden/` (`before/`, `after-N/`, `beforeafter-N.png`
 ## Map audit
 Before: 226 garden entries in `tests/mapaudit_known.json` (float 44, gap 42, into 20, overlap 63, through 35, zfight 22).
 After batch 1 (2.31.163): 179 (227 listed before, counting a duplicate). Walls keep square edges (`noEase`), so their entries didn't move.
+Part 4 (2026-12-04): 2.31.185 (the cabin) 72 -> 56; 2.31.189 (the front and the street) 56 -> 38. The ones fixed were
+pruned from the list by hand (never with MAPAUDIT_BASELINE).
+
+## What's left after 2.31.189 (part 4 stopped here, at a clean push)
+- Rows still below 5 (20): inside wall skins and inside walls; the floors; the front door's inside face and the hall
+  window; the patio and path; the fence-top trellis and concrete posts; the boundary fence panels; the soil strips and
+  flower bed; the halfway trellis; the scroll bracket, lantern and basket; the butterflies; the neighbours' houses over
+  the fences; the garage walls, felt roofs, door, stains and store window; the loo walls, window, flush pipe and chain.
+  Round bushes / hedges (outdoor.js) are for the shared pass.
+- The 38 known audit entries left are nearly all in the garage and loo block (garden.js ~605-705: walls through walls
+  where the runs cross, the fence's capping and rails running through the garage's side wall at x 6.43-6.56, the store
+  roof joists in the walls), the boundary `fence` meeting the house walls (z 2) and the side-path bits by it (x -6.46),
+  plus a few loose boxes (a float at 6.1,1.3,-1.7 from garden.js:711, the lawnmower's handle, two by the patio
+  at 1.97,y,-3.4/-0.9, the rb box at 2.2,0.4,1.5). Do them with the garage / loo / fence rows: rebuilding those blocks
+  clears most of them.
+- Budget: garden sun shadow casters 143 of 145 and shadow-map draws 142 of 150 after 2.31.189 (the front now in the
+  merged furniture). Keep new parts in k.parts.
