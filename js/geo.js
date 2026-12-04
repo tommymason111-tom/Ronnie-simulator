@@ -59,10 +59,18 @@ export function* solidPiecesSteps(g, late = () => false) {
   }
   return { kid, comp, pieces };
 }
-export function sealSolid(geo) {
+export function sealSolid(geo, keepPairs = false) {
   const g = geo.index ? geo.toNonIndexed() : geo, pos = g.attributes.position, nor = g.attributes.normal;
   const { pieces } = solidPieces(g), flip = [], twin = [];
-  for (const c of pieces.values()) { if (c.open) twin.push(...c.tris); else if (c.v < -0.2 * c.va) flip.push(...c.tris); }
+  for (const c of pieces.values()) { if (c.open) twin.push(...c.tris); else if (c.v < -0.2 * c.va) flip.push(...c.tris); else if (keepPairs && c.v < 0.05 * c.va) for (const t of c.tris) twin.push(t); }
+  // (keepPairs, for a shape simplified from another (foods.js farSteps): a closed piece too thin to tell inside from out
+  // is drawn both sides too.
+  // keepPairs: a triangle that already has one back to back with it is two-sided as it is: its twin would sit on its
+  // partner and fight it for the same pixels)
+  if (keepPairs && twin.length) { const kp = (i) => Math.round(pos.getX(i) * 1e5) + ':' + Math.round(pos.getY(i) * 1e5) + ':' + Math.round(pos.getZ(i) * 1e5);
+    const tk = (a, b, c) => (a < b && a < c) ? a + '|' + b + '|' + c : (b < c) ? b + '|' + c + '|' + a : c + '|' + a + '|' + b, keys = new Set();
+    for (let t = 0; t < pos.count / 3; t++) keys.add(tk(kp(t * 3), kp(t * 3 + 1), kp(t * 3 + 2)));
+    const keep = twin.filter(t => !keys.has(tk(kp(t * 3), kp(t * 3 + 2), kp(t * 3 + 1)))); twin.length = 0; twin.push(...keep); }
   const A = new THREE.Vector3(), B = new THREE.Vector3(), C = new THREE.Vector3(), X = new THREE.Vector3(), O = new THREE.Vector3();
   if (!flip.length && !twin.length) return g;
   const names = Object.keys(g.attributes), swap = (attr, i, j) => { for (let k = 0; k < attr.itemSize; k++) { const a = attr.array[i * attr.itemSize + k]; attr.array[i * attr.itemSize + k] = attr.array[j * attr.itemSize + k]; attr.array[j * attr.itemSize + k] = a; } };

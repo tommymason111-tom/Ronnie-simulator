@@ -33,7 +33,7 @@ export default async function () {
         for (let y = 0; y < N; y++) im.data.set(buf.subarray((N - 1 - y) * N * 4, (N - y) * N * 4), y * N * 4); g.putImageData(im, 0, 0); return c.toDataURL(); };
       for (const [type, def] of Object.entries(FOODS)) {
         if (def.prop || def.drink || def.poop) continue;
-        const it = RS.items.spawn(type, V), lod = it.obj.children.find(c => c.isLOD), levels = lod ? lod.levels.map(l => l.object) : []; if (!lod) it.obj.traverse(o => { if (o.isMesh) levels.push(o); });
+        const it = RS.items.spawn(type, V); flushCuts(); const lod = it.obj.children.find(c => c.isLOD), levels = lod ? lod.levels.map(l => l.object) : []; if (!lod) it.obj.traverse(o => { if (o.isMesh) levels.push(o); });
         const stages = def.bites >= 2 && it.shapes.length ? def.bites : 1;
         for (let k = 0; k < stages; k++) { if (stages > 1) { it.setBites(def.bites - k); flushCuts(); }
           levels.forEach((m, l) => { if (!m.isMesh || !m.geometry) return; A.geometry = B.geometry = m.geometry; let worst = 0, wi = 0, food = 0;

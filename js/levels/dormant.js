@@ -2,7 +2,7 @@
 // lying about. Drawn instanced (a few draw calls for hundreds of them); the moment you reach for one
 // it turns into a real item you can eat, grab or throw.
 import * as THREE from 'three';
-import { itemParts } from '../foods.js';
+import { itemParts, DISTANT_M } from '../foods.js';
 
 const _zero = new THREE.Matrix4().makeScale(0, 0, 0), _m = new THREE.Matrix4(), _q = new THREE.Quaternion(), _e = new THREE.Euler(), _s = new THREE.Vector3(1, 1, 1), _w = new THREE.Vector3();
 
@@ -18,7 +18,10 @@ export class Dormant {
       const g = groups.get(key); e.group = g; e.index = g.list.length; g.list.push(e);
     }
     for (const g of groups.values()) {
-      g.meshes = g.parts.map(([geo, mat]) => { const im = new THREE.InstancedMesh(geo, mat, g.list.length); scene.add(im); return im; });
+      g.meshes = g.parts.map(([geo, mat]) => { const im = new THREE.InstancedMesh(geo, mat, g.list.length); scene.add(im);
+        // (a patch far across the room is drawn with the food's lighter distant shape, once foods.js has made it)
+        im.onBeforeRender = (r, sc, cam) => { const dg = geo.userData.distant; if (!dg || !im.boundingSphere) return; _w.setFromMatrixPosition(cam.matrixWorld); const far = _w.distanceTo(im.boundingSphere.center) - im.boundingSphere.radius > DISTANT_M; im.geometry = far ? dg : geo; };
+        return im; });
       g.list.forEach((e, i) => { _m.compose(e.pos, _q.setFromEuler(_e.set(...e.rot)), _s); for (const im of g.meshes) im.setMatrixAt(i, _m); });
       for (const im of g.meshes) { im.instanceMatrix.needsUpdate = true; im.computeBoundingSphere(); }
     }

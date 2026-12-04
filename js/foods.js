@@ -599,19 +599,105 @@ function* biteCutSteps(geo, type, frac, late) {
 const cutJobs = [], waiting = new Set(); let cutDeadline = 0; const late = () => performance.now() > cutDeadline;
 function queueCut(type, geo, taken, bites, urgent) {
   let a = biteCache.get(geo); if (!a) biteCache.set(geo, a = []); if (a[taken]) return;
-  let k = cutJobs.findIndex(j => j.geo === geo && j.taken === taken); if (k < 0) { cutJobs.push({ geo, type, taken, bites, steps: null }); k = cutJobs.length - 1; }
+  let k = cutJobs.findIndex(j => !j.make && j.geo === geo && j.taken === taken); if (k < 0) { cutJobs.push({ geo, type, taken, bites, steps: null }); k = cutJobs.length - 1; }
   if (urgent && k > 0) cutJobs.unshift(cutJobs.splice(k, 1)[0]);
 }
 // work on the queue for up to ms; true while there's more to do
 export function pumpCuts(ms) {
   const t0 = performance.now(); cutDeadline = t0 + ms; let done = 0;
-  while (cutJobs.length && !late()) { const j = cutJobs[0]; if (!j.steps) j.steps = biteCutSteps(j.geo, j.type, j.taken / j.bites, late);
-    const r = j.steps.next(); if (r.done) { cutJobs.shift(); biteCache.get(j.geo)[j.taken] = r.value; done++; } }
+  while (cutJobs.length && !late()) { const j = cutJobs[0]; if (!j.steps) j.steps = j.make ? j.make() : biteCutSteps(j.geo, j.type, j.taken / j.bites, late);
+    const r = j.steps.next(); if (r.done) { cutJobs.shift(); if (j.done) j.done(r.value); else biteCache.get(j.geo)[j.taken] = r.value; done++; } }
   if (done) for (const it of [...waiting]) it.setBites(it.bitesLeft);
   const spent = performance.now() - t0; if (spent > biteStats.slice) biteStats.slice = spent; if (spent > 0.05 && biteStats.slices.push(spent) > 4000) biteStats.slices.shift();
   return cutJobs.length > 0;
 }
 export const flushCuts = () => { while (pumpCuts(1e9)); };      // (all of them now: tests)
+// THE FAR SHAPE IS THE CLOSE-UP, SIMPLIFIED: once a food's detailed shape is made, its far-away shape (what you see past
+// HI_NEAR, in the shop displays, the food guns' shots and Prop Hunt) is made from it, so every food looks the same from
+// any distance and as detailed as the screen can show (no hand-made blocks). The close-up's points are gathered into a
+// grid of FAR_CELLS across (each cell's point is the average of what's in it, weighted by area, its colour likewise)
+// and only the triangles that still span three cells are kept: the same shape, colours and layers in ~1-3k triangles.
+// Made a slice at a time on the cut queue, then swapped into the far shape in place (every mesh, batch and shot using
+// it changes with it), its bitten stages made again from the new shape. (tests/farshape)
+const FAR_CELLS = 32, FAR_TRIS = 1000, FAR_RICH = 2500, FAR_DISTANT = 300; export const DISTANT_M = 9;      // (RICH: the fast food built of many small parts, which needs more to keep its layers and toppings apart)
+const RICH = new Set(['burger', 'pizza', 'doughnut', 'hotdog', 'fries', 'kebab', 'taco', 'crisps', 'choc', 'icecream', 'nuggets', 'onionrings', 'waffle', 'pancakes', 'churros', 'cupcake']);
+function* farSteps(hi, late, budget = FAR_TRIS) {
+  const P = hi.attributes.position.array, Cl = hi.attributes.color.array, n = P.length / 3, Nm = new Float32Array(n * 3);
+  if (!hi.boundingBox) hi.computeBoundingBox(); const lo = hi.boundingBox.min, sz = hi.boundingBox.getSize(new THREE.Vector3());
+  // (a two-sided sheet (a carton's red outside and card inside, drawn back to back) keeps its two sides apart: the side of
+  // each back-to-back pair that faces in goes in its own cells, so neither side's colour mixes into the other)
+  const kp = (i) => Math.round(P[i * 3] * 1e5) + ':' + Math.round(P[i * 3 + 1] * 1e5) + ':' + Math.round(P[i * 3 + 2] * 1e5);
+  const tk = (a, b, c) => (a < b && a < c) ? a + '|' + b + '|' + c : (b < c) ? b + '|' + c + '|' + a : c + '|' + a + '|' + b, keys = new Set(), tkey = [];
+  for (let t = 0; t < n / 3; t++) { if (!(t & 2047) && late()) yield; const a = kp(t * 3), b = kp(t * 3 + 1), c = kp(t * 3 + 2); tkey.push([a, b, c]); keys.add(tk(a, b, c)); }
+  const ctr = hi.boundingBox.getCenter(new THREE.Vector3()), face = new Uint8Array(n);
+  for (let t = 0; t < n / 3; t++) { if (!(t & 2047) && late()) yield; const [a, b, c] = tkey[t]; if (!keys.has(tk(a, c, b))) continue;
+    const o = t * 9, ux = P[o + 3] - P[o], uy = P[o + 4] - P[o + 1], uz = P[o + 5] - P[o + 2], vx = P[o + 6] - P[o], vy = P[o + 7] - P[o + 1], vz = P[o + 8] - P[o + 2];
+    const fx = uy * vz - uz * vy, fy = uz * vx - ux * vz, fz = ux * vy - uy * vx, mx = (P[o] + P[o + 3] + P[o + 6]) / 3 - ctr.x, my = (P[o + 1] + P[o + 4] + P[o + 7]) / 3 - ctr.y, mz = (P[o + 2] + P[o + 5] + P[o + 8]) / 3 - ctr.z;
+    if (fx * mx + fy * my + fz * mz < 0) face[t * 3] = face[t * 3 + 1] = face[t * 3 + 2] = 1; }
+  for (let t = 0; t < n / 3; t++) { const o = t * 9, ux = P[o + 3] - P[o], uy = P[o + 4] - P[o + 1], uz = P[o + 5] - P[o + 2], vx = P[o + 6] - P[o], vy = P[o + 7] - P[o + 1], vz = P[o + 8] - P[o + 2];
+    const fx = uy * vz - uz * vy, fy = uz * vx - ux * vz, fz = ux * vy - uy * vx, l = Math.hypot(fx, fy, fz) || 1; for (let q = 0; q < 3; q++) { Nm[o + q * 3] = fx / l; Nm[o + q * 3 + 1] = fy / l; Nm[o + q * 3 + 2] = fz / l; } }
+  const cid = new Int32Array(n); let nc = 0, tris = [];
+  for (let cells = FAR_CELLS; ; ) {      // (coarser till it's within FAR_TRIS)
+    const cell = Math.max(sz.x, sz.y, sz.z) / cells || 1, NX = Math.ceil(sz.x / cell) + 2, NY = Math.ceil(sz.y / cell) + 2, ids = new Map(); nc = 0;
+    for (let i = 0; i < n; i++) { if (!(i & 4095) && late()) yield; const k = (Math.floor((P[i * 3] - lo.x) / cell) + NX * (Math.floor((P[i * 3 + 1] - lo.y) / cell) + NY * Math.floor((P[i * 3 + 2] - lo.z) / cell))) * 2 + face[i];
+      let c = ids.get(k); if (c === undefined) ids.set(k, c = nc++); cid[i] = c; }
+    const seen = new Set(); tris = [];
+    for (let t = 0; t < n / 3; t++) { if (!(t & 2047) && late()) yield; let a = cid[t * 3], b = cid[t * 3 + 1], c = cid[t * 3 + 2]; if (a === b || b === c || a === c) continue;
+      if (b < a && b < c) { const x = a; a = b; b = c; c = x; } else if (c < a && c < b) { const x = c; c = b; b = a; a = x; }      // (same way round, smallest first)
+      const key = a + ',' + b + ',' + c; if (seen.has(key)) continue; seen.add(key); tris.push(a, b, c); }
+    if (tris.length / 3 <= budget || cells <= 8) break;
+    cells = Math.max(8, Math.floor(cells * Math.sqrt(budget / (tris.length / 3)) * 0.95)); }
+  // each cell's point and colour come from its outermost surface (along the way the cell faces), so what's hidden inside
+  // (a twin's far side, a layer tucked under another) never shows through
+  const acc = new Float64Array(nc * 7), fn = new Float64Array(nc * 3), cn = new Float64Array(nc * 3), smax = new Float64Array(nc).fill(-Infinity), wt = new Float64Array(n / 3);
+  for (let t = 0; t < n / 3; t++) { if (!(t & 2047) && late()) yield; const a = t * 9;
+    const ux = P[a + 3] - P[a], uy = P[a + 4] - P[a + 1], uz = P[a + 5] - P[a + 2], vx = P[a + 6] - P[a], vy = P[a + 7] - P[a + 1], vz = P[a + 8] - P[a + 2];
+    const w = wt[t] = Math.hypot(uy * vz - uz * vy, uz * vx - ux * vz, ux * vy - uy * vx) * 0.5 + 1e-12;
+    for (let q = 0; q < 3; q++) { const i = t * 3 + q, c = cid[i] * 3; cn[c] += Nm[i * 3] * w; cn[c + 1] += Nm[i * 3 + 1] * w; cn[c + 2] += Nm[i * 3 + 2] * w; } }
+  const outer = (i) => { const c = cid[i] * 3; return P[i * 3] * cn[c] + P[i * 3 + 1] * cn[c + 1] + P[i * 3 + 2] * cn[c + 2]; };
+  for (let c = 0; c < nc; c++) { const l = Math.hypot(cn[c * 3], cn[c * 3 + 1], cn[c * 3 + 2]) || 1; cn[c * 3] /= l; cn[c * 3 + 1] /= l; cn[c * 3 + 2] /= l; }
+  for (let i = 0; i < n; i++) { if (!(i & 4095) && late()) yield; const o = outer(i); if (o > smax[cid[i]]) smax[cid[i]] = o; }
+  // (softly: by area, less the deeper under the outermost it is, so a few seeds on a bun don't colour it white, but a
+  // bun under its icing is gone)
+  const band = Math.max(sz.x, sz.y, sz.z) / FAR_CELLS * 0.06;
+  for (let t = 0; t < n / 3; t++) { if (!(t & 2047) && late()) yield;
+    for (let q = 0; q < 3; q++) { const i = t * 3 + q, c = cid[i] * 7, d = (smax[cid[i]] - outer(i)) / band; if (d > 4) continue; const w = wt[t] * Math.exp(-d);
+      for (let e = 0; e < 3; e++) { acc[c + e] += P[i * 3 + e] * w; acc[c + 3 + e] += Cl[i * 3 + e] * w; } acc[c + 6] += w; } }
+  const at = (c, e) => acc[c * 7 + e] / acc[c * 7 + 6], fnv = [];
+  for (let k = 0; k < tris.length; k += 3) { if (!(k & 4095) && late()) yield; const [a, b, c] = [tris[k], tris[k + 1], tris[k + 2]];
+    const ux = at(b, 0) - at(a, 0), uy = at(b, 1) - at(a, 1), uz = at(b, 2) - at(a, 2), vx = at(c, 0) - at(a, 0), vy = at(c, 1) - at(a, 1), vz = at(c, 2) - at(a, 2);
+    const nx = uy * vz - uz * vy, ny = uz * vx - ux * vz, nz = ux * vy - uy * vx;
+    fnv.push(nx, ny, nz); for (const q of [a, b, c]) { fn[q * 3] += nx; fn[q * 3 + 1] += ny; fn[q * 3 + 2] += nz; } }
+  // (a fold: a triangle the averaging turned to face against most of its neighbours: drawn both sides, so its back never shows)
+  const T3 = tris.length / 3, edgeT = new Map(), fold = new Uint8Array(T3), ek2 = (u, v) => u < v ? u * 1e7 + v : v * 1e7 + u; let nf = 0;
+  for (let j = 0; j < T3; j++) { if (!(j & 4095) && late()) yield; for (let e = 0; e < 3; e++) { const key = ek2(tris[j * 3 + e], tris[j * 3 + (e + 1) % 3]); let l = edgeT.get(key); if (!l) edgeT.set(key, l = []); l.push(j); } }
+  for (let j = 0; j < T3; j++) { if (!(j & 4095) && late()) yield; let agree = 0, dis = 0; const lj = Math.hypot(fnv[j * 3], fnv[j * 3 + 1], fnv[j * 3 + 2]) || 1;
+    for (let e = 0; e < 3; e++) for (const o of edgeT.get(ek2(tris[j * 3 + e], tris[j * 3 + (e + 1) % 3]))) { if (o === j) continue; const d = (fnv[j * 3] * fnv[o * 3] + fnv[j * 3 + 1] * fnv[o * 3 + 1] + fnv[j * 3 + 2] * fnv[o * 3 + 2]) / (lj * (Math.hypot(fnv[o * 3], fnv[o * 3 + 1], fnv[o * 3 + 2]) || 1)); if (d > 0.2) agree++; else if (d < -0.2) dis++; }
+    let odd = false; for (let e = 0; e < 3; e++) if (edgeT.get(ek2(tris[j * 3 + e], tris[j * 3 + (e + 1) % 3])).length !== 2) odd = true;      // (or on a ragged edge, where pieces meet unevenly)
+    if (dis > agree || odd) { fold[j] = 1; nf++; } }
+  const m = tris.length, pos = new Float32Array((m + nf * 3) * 3), col = new Float32Array((m + nf * 3) * 3), nor = new Float32Array((m + nf * 3) * 3);
+  for (let k = 0; k < m; k++) { if (!(k & 4095) && late()) yield; const c = tris[k], f = Math.floor(k / 3) * 3, fl = Math.hypot(fnv[f], fnv[f + 1], fnv[f + 2]) || 1, sl = Math.hypot(fn[c * 3], fn[c * 3 + 1], fn[c * 3 + 2]) || 1;
+    const smooth = (fn[c * 3] * fnv[f] + fn[c * 3 + 1] * fnv[f + 1] + fn[c * 3 + 2] * fnv[f + 2]) / (sl * fl) > 0.5;      // (smooth unless it's a crease or a thin sheet's other side)
+    for (let e = 0; e < 3; e++) { pos[k * 3 + e] = at(c, e); col[k * 3 + e] = at(c, 3 + e); nor[k * 3 + e] = smooth ? fn[c * 3 + e] / sl : fnv[f + e] / fl; } }
+  for (let j = 0, w = m; j < T3; j++) if (fold[j]) for (const q of [0, 2, 1]) { for (let e = 0; e < 3; e++) { pos[w * 3 + e] = pos[(j * 3 + q) * 3 + e]; col[w * 3 + e] = col[(j * 3 + q) * 3 + e]; nor[w * 3 + e] = -nor[(j * 3 + q) * 3 + e]; } w++; }
+  const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.BufferAttribute(pos, 3)); g.setAttribute('normal', new THREE.BufferAttribute(nor, 3)); g.setAttribute('color', new THREE.BufferAttribute(col, 3));
+  if (late()) yield;
+  return g;
+}
+const farQueued = new Set();
+function queueFar(type, hi) {
+  if (farQueued.has(type) || !geoCache[type] || geoCache[type].userData.fromClose) return; farQueued.add(type);
+  cutJobs.push({ make: () => farSteps(hi, late, RICH.has(type) ? FAR_RICH : FAR_TRIS), geo: null, done: (g) => {
+    const old = geoCache[type], fresh = sealSolid(g, true); if (!old) return;
+    for (const k of Object.keys(old.attributes)) old.deleteAttribute(k); for (const k of Object.keys(fresh.attributes)) old.setAttribute(k, fresh.attributes[k]); old.setIndex(fresh.index);
+    old.computeBoundingSphere(); old.computeBoundingBox(); old.userData.fromClose = true; old.dispose();      // (in place: the renderer uploads the new one)
+    // and a lighter one still for shop displays far across the room (levels/dormant.js swaps a patch to it past DISTANT_M)
+    cutJobs.push({ make: () => farSteps(hi, late, FAR_DISTANT), geo: null, done: (d) => { old.userData.distant = sealSolid(d, true); } });
+    // its bitten stages were of the old shape: made again (any cut of it under way starts over)
+    biteCache.delete(old); piecesMemo.delete(old);
+    const redo = cutJobs.filter(j => !j.make && j.geo === old); for (const j of redo) { cutJobs.splice(cutJobs.indexOf(j), 1); queueCut(j.type, old, j.taken, j.bites, false); }
+  } });
+}
 // the shape with this many bites taken out of it (0: the whole thing); null while it's still being made
 export function biteGeo(type, geo, taken, bites) {
   if (taken <= 0 || taken >= bites) return geo;
@@ -748,7 +834,7 @@ function foodMatStandIns(scene) {
 }
 const sizedMesh = (type, v) => {
   let m = meshFor(type, v);
-  if (HIALL[type]) { const lod = new THREE.LOD(); lod.addLevel(new THREE.Mesh(hiCache[type] || (hiCache[type] = sealSolid(solidOnly(HIALL[type](), type))), foodMat), 0); lod.addLevel(m, HI_NEAR); m = lod; }
+  if (HIALL[type]) { const lod = new THREE.LOD(); lod.addLevel(new THREE.Mesh(hiCache[type] || (hiCache[type] = sealSolid(solidOnly(HIALL[type](), type))), foodMat), 0); lod.addLevel(m, HI_NEAR); m = lod; queueFar(type, hiCache[type]); }
   else if (type === 'pint') { const lod = new THREE.LOD(); lod.addLevel(new THREE.Mesh(pintGeo(), vcLambert), 0); lod.addLevel(m, HI_NEAR); m = lod; }      // (the detailed pint close up: pint.js)
   const k = bigFor(FOODS[type]); if (k !== 1) m.scale.multiplyScalar(k); return m; };
 // THE GLOW round food you can pick up: one soft warm halo per item, gently pulsing. All of them are drawn together, as
@@ -774,7 +860,7 @@ export function billboardLayer(scene, map, opacity, max, blending = THREE.Normal
   scene.add(im); return im;
 }
 export const foodGlow = (t) => { HALO_MAT.opacity = 0.34 + Math.sin(t * 2.6) * 0.12; };
-const _bc = new THREE.Vector3(), _bp = new THREE.Vector3();
+const _bc = new THREE.Vector3(), _bp = new THREE.Vector3(), _bfr = new THREE.Frustum(), _bpm = new THREE.Matrix4(), _bsp = new THREE.Sphere();
 const HALO_MAX = 2048, _hm = new THREE.Matrix4(), _hp = new THREE.Vector3(), _hq = new THREE.Quaternion(), _hs = new THREE.Vector3();
 function haloLayer(scene) {
   const im = new THREE.InstancedMesh(new THREE.PlaneGeometry(1, 1), HALO_MAT, HALO_MAX);
@@ -863,6 +949,7 @@ export class ItemManager {
   syncDraw(camera) {
     const B = this.batches; for (const b of B.values()) b.n = 0;
     const cam = _bc.setFromMatrixPosition(camera.matrixWorld), zoom = camera.zoom || 1;
+    _bfr.setFromProjectionMatrix(_bpm.multiplyMatrices(camera.projectionMatrix, camera.matrixWorldInverse));      // (only what this camera can see goes in: the batches draw every copy they're given)
     for (const it of this.items) {
       const o = it.obj; if (it.dead || !o.parent) continue;
       let vis = true; for (let q = o; q; q = q.parent) if (!q.visible) { vis = false; break; } if (!vis) continue;
@@ -874,6 +961,7 @@ export class ItemManager {
         else if (c.isMesh && !c.isInstancedMesh) m = c;
         if (!m || !isFoodMat(m.material) || !m.geometry) { if (c.isLOD && m) m.visible = true; continue; }      // (any other kind of material: drawn as it was)
         m.visible = false; m.userData.bv = true; m.updateWorldMatrix(true, false);
+        if (!m.geometry.boundingSphere) m.geometry.computeBoundingSphere(); if (!_bfr.intersectsSphere(_bsp.copy(m.geometry.boundingSphere).applyMatrix4(m.matrixWorld))) continue;
         let b = B.get(m.geometry); if (!b) B.set(m.geometry, b = { im: null, n: 0, cap: 0 });
         if (b.n >= b.cap) this.growBatch(b, m.geometry, Math.max(8, b.cap * 2), m.material);
         b.im.setMatrixAt(b.n++, m.matrixWorld);

@@ -7,49 +7,49 @@ clean: `tests/seethrough`, `tests/bites`, `tests/bitehitch`. Close-up = `js/food
 `js/foods.js` (`meshFor`, also the food guns' burger/kebab via `itemParts`); the home-screen tray uses the same `Item`s.
 Sheets: `scratchpad/food/remodel/` (`allsheet.mjs` + `allpage.py`).
 
-Rating = close / far, before -> after. Status: todo / done (version).
+Rating = close / far, before -> after. Far shapes: all made from the close-ups now (foods.js `farSteps`), so they rate one below their close-up at most (simplified, ~25px on screen). Status: todo / done (version).
 
 | food | rating close | rating far | close-up | far | notes |
 |---|---|---|---|---|---|
-| burger | 5 | 2 | done (2.31.138) | todo | also food-gun projectile |
-| pizza | 5 | 1 | done (2.31.138) | todo | |
-| crisps | 5 | 1 | done (2.31.138) | todo | |
-| choc | 5 | 1 | done (2.31.138) | todo | |
-| taco | 5 | 1 | done (2.31.131) | todo | far is a block of colours |
-| fries | 5 | 2 | done (2.31.131) | todo | |
-| onionrings | 4 | 1 | done (2.31.138) | todo | |
-| churros | 4 | 1 | done (2.31.138) | todo | |
-| doughnut | 3->4 | 2 | done (2.31.143) | todo | |
-| hotdog | 3->4 | 2 | done (2.31.143) | todo | |
-| kebab | 3->4 | 1 | done (2.31.143) | todo | also food-gun projectile |
-| chicken | 3->5 | 2 | done (2.31.143) | todo | |
-| cookie | 2->4 | 2 | done (2.31.143) | todo | |
-| icecream | 3->4 | 2 | done (2.31.143) | todo | |
-| sausageroll | 3->5 | 2 | done (2.31.143) | todo | |
-| nuggets | 3->5 | 1 | done (2.31.143) | todo | |
-| pasty | 3->4 | 1 | done (2.31.143) | todo | |
-| burrito | 2->4 | 2 | done (2.31.143) | todo | |
-| waffle | 2->5 | 1 | done (2.31.143) | todo | |
-| pancakes | 2->5 | 1 | done (2.31.143) | todo | |
-| cupcake | 3->5 | 1 | done (2.31.143) | todo | |
-| broccoli | 3->5 | 2 | done (2.31.144) | todo | fruit & veg in foodveg.js |
-| carrot | 4 | 1 | todo | todo | |
-| celery | 3->4 | 1 | done (2.31.144) | todo | |
-| sprout | 3 | 1 | todo | todo | |
-| apple | 4 | 2 | todo | todo | |
-| pear | 4 | 2 | todo | todo | |
-| orange | 4 | 2 | todo | todo | |
-| banana | 3 | 2 | todo | todo | |
-| tomato | 4 | 2 | todo | todo | |
-| cucumber | 3->4 | 2 | done (2.31.144) | todo | |
-| pepper | 4 | 2 | todo | todo | |
-| cauliflower | 4 | 2 | todo | todo | |
-| croissant | 4 | 2 | todo | todo | Lidl bakery |
-| baguette | 4 | 3 | todo | todo | |
-| muffin | 3->4 | 2 | done (2.31.144) | todo | |
-| painchoc | 3 | 2 | todo (flakes tried and dropped in 2.31.144: looked like bacon bits) | todo | |
-| swirl | 3->4 | 2 | done (2.31.144) | todo | |
-| icedbun | 3->4 | 3 | done (2.31.144) | todo | |
-| pretzel | 3->4 | 2 | done (2.31.144) | todo | |
+| burger | 5 | 2->4 | done (2.31.138) | done (far from close-up) | also food-gun projectile |
+| pizza | 5 | 1->4 | done (2.31.138) | done (far from close-up) | |
+| crisps | 5 | 1->4 | done (2.31.138) | done (far from close-up) | |
+| choc | 5 | 1->4 | done (2.31.138) | done (far from close-up) | |
+| taco | 5 | 1->4 | done (2.31.131) | done (far from close-up) | far is a block of colours |
+| fries | 5 | 2->4 | done (2.31.131) | done (far from close-up) | |
+| onionrings | 4 | 1->4 | done (2.31.138) | done (far from close-up) | |
+| churros | 4 | 1->4 | done (2.31.138) | done (far from close-up) | |
+| doughnut | 3->4 | 2->4 | done (2.31.143) | done (far from close-up) | |
+| hotdog | 3->4 | 2->4 | done (2.31.143) | done (far from close-up) | |
+| kebab | 3->4 | 1->4 | done (2.31.143) | done (far from close-up) | also food-gun projectile |
+| chicken | 3->5 | 2->4 | done (2.31.143) | done (far from close-up) | |
+| cookie | 2->4 | 2->4 | done (2.31.143) | done (far from close-up) | |
+| icecream | 3->4 | 2->4 | done (2.31.143) | done (far from close-up) | |
+| sausageroll | 3->5 | 2->4 | done (2.31.143) | done (far from close-up) | |
+| nuggets | 3->5 | 1->4 | done (2.31.143) | done (far from close-up) | |
+| pasty | 3->4 | 1->4 | done (2.31.143) | done (far from close-up) | |
+| burrito | 2->4 | 2->4 | done (2.31.143) | done (far from close-up) | |
+| waffle | 2->5 | 1->4 | done (2.31.143) | done (far from close-up) | |
+| pancakes | 2->5 | 1->4 | done (2.31.143) | done (far from close-up) | |
+| cupcake | 3->5 | 1->4 | done (2.31.143) | done (far from close-up) | |
+| broccoli | 3->5 | 2->4 | done (2.31.144) | done (far from close-up) | fruit & veg in foodveg.js |
+| carrot | 4 | 1->4 | todo | done (far from close-up) | |
+| celery | 3->4 | 1->4 | done (2.31.144) | done (far from close-up) | |
+| sprout | 3 | 1->4 | todo | done (far from close-up) | |
+| apple | 4 | 2->4 | todo | done (far from close-up) | |
+| pear | 4 | 2->4 | todo | done (far from close-up) | |
+| orange | 4 | 2->4 | todo | done (far from close-up) | |
+| banana | 3 | 2->4 | todo | done (far from close-up) | |
+| tomato | 4 | 2->4 | todo | done (far from close-up) | |
+| cucumber | 3->4 | 2->4 | done (2.31.144) | done (far from close-up) | |
+| pepper | 4 | 2->4 | todo | done (far from close-up) | |
+| cauliflower | 4 | 2->4 | todo | done (far from close-up) | |
+| croissant | 4 | 2->4 | todo | done (far from close-up) | Lidl bakery |
+| baguette | 4 | 3->4 | todo | done (far from close-up) | |
+| muffin | 3->4 | 2->4 | done (2.31.144) | done (far from close-up) | |
+| painchoc | 3 | 2->4 | todo (flakes tried and dropped in 2.31.144: looked like bacon bits) | done (far from close-up) | |
+| swirl | 3->4 | 2->4 | done (2.31.144) | done (far from close-up) | |
+| icedbun | 3->4 | 3->4 | done (2.31.144) | done (far from close-up) | |
+| pretzel | 3->4 | 2->4 | done (2.31.144) | done (far from close-up) | |
 | scotch egg (launcher projectile) | ? | - | check | - | sndkit.js |
 | leftovers: wrapper, crust, bone, chipbox | - | ? | - | check | |
