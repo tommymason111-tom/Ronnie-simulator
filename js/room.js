@@ -84,7 +84,7 @@ export function buildRoom(scene) {
   addBox(0.08, wy1 - wy0, 0.06, HW - 0.04, (wy0 + wy1) / 2, wz1 + 0.03, 0xffffff);
   addBox(0.04, wy1 - wy0, 0.04, HW - 0.03, (wy0 + wy1) / 2, wzc, 0xffffff);
   for (let i = 0; i < 9; i++) // half-open blinds, tilted slats
-    addBox(0.06, 0.008, ww, HW - 0.1, wy1 - 0.06 - i * 0.12, wzc, 0xfdf6e8, { rot: [Math.PI / 5, 0, 0] });
+    addBox(0.06, 0.008, ww, HW - 0.1, wy1 - 0.06 - i * 0.12, wzc, 0xfdf6e8, { rot: [0, 0, Math.PI / 5] });      // (tilted about their length, not end to end)
 
   const street = new THREE.Mesh(new THREE.PlaneGeometry(4.5, 3.2), new THREE.MeshBasicMaterial({ map: streetTex() }));
   street.position.set(HW + 1.2, 1.5, wzc); street.rotation.y = -Math.PI / 2; scene.add(street);
@@ -98,24 +98,24 @@ export function buildRoom(scene) {
   addBox(bedW - 0.04, 0.02, bedL - 0.1, bedX, 0.505, bedZc + 0.02, 0xf2f2f2, { collide: true });
   addBox(0.62, 0.12, 0.38, bedX - 0.3, 0.57, -HD + 0.3, 0xffffff);                         // pillows
   addBox(0.55, 0.11, 0.36, bedX + 0.33, 0.565, -HD + 0.3, 0xffffff);
-  addBox(0.06, 0.07, bedL * 0.62, bedX - bedW / 2 + 0.03, 0.56, bedZ1 - bedL * 0.31, 0xffffff); // duvet stripe
+  addBox(0.06, 0.07, bedL * 0.62 - 0.004, bedX - bedW / 2 + 0.032, 0.56, bedZ1 - bedL * 0.31, 0xffffff); // duvet stripe (2mm in from the duvet's side and ends: no flicker)
   label(scene, 'RONNIE CRATER\nDO NOT FALL IN', 0.5, 0.25, [bedX, 0.572, -0.85], [-Math.PI / 2, 0, 0], { bg: '#1f4fbf', fg: '#ffffff', border: '#ffffff' });
   label(scene, 'Midnight Snack Storage', 0.5, 0.16, [bedX - 0.3, 0.632, -HD + 0.3], [-Math.PI / 2, 0, 0], { bg: '#ffffff', fg: '#c0392b', border: null });
 
   // bedside table + framed photo of Tommy
   addBox(0.45, 0.5, 0.42, -2.2, 0.25, -1.95, 0x7a5535, { collide: true, block: true });
-  addBox(0.2, 0.25, 0.03, -2.2, 0.63, -2.0, 0x2a2a2a, { rot: [-0.2, 0.6, 0] });
-  label(scene, 'TOMMY\n\nTo Ronnie, from your older, better mate x', 0.17, 0.22, [-2.188, 0.632, -1.983], [-0.2, 0.6, 0], { bg: '#f7e9d0', fg: '#333', border: '#c9a227', size: 40 });
+  addBox(0.2, 0.25, 0.03, -2.13, 0.63, -2.0, 0x2a2a2a, { rot: [-0.2, 0.6, 0] });      // (clear of the lamp's shade)
+  label(scene, 'TOMMY\n\nTo Ronnie, from your older, better mate x', 0.17, 0.22, [-2.118, 0.632, -1.983], [-0.2, 0.6, 0], { bg: '#f7e9d0', fg: '#333', border: '#c9a227', size: 40 });
 
   // ---------------- under-bed box + dead scales ----------------
-  addBox(0.5, 0.12, 0.35, -0.6, 0.06, -0.15, 0x9c7b52);
-  label(scene, 'EMERGENCY SNACKS (DAY 1 OF 1)', 0.46, 0.1, [-0.6, 0.06, 0.026], [0, 0, 0], { bg: '#e6cfa3', fg: '#222', border: null, size: 44 });
+  addBox(0.5, 0.12, 0.35, -0.62, 0.06, -0.15, 0x9c7b52);      // (slid half under the bed; its side clear of the bed's, no flicker)
+  label(scene, 'EMERGENCY SNACKS (DAY 1 OF 1)', 0.46, 0.1, [-0.62, 0.06, 0.026], [0, 0, 0], { bg: '#e6cfa3', fg: '#222', border: null, size: 44 });
 
   // ---------------- snack station (right in front of you) ----------------
   addBox(0.06, 0.82, 0.06, 0, 0.41, -0.25, 0x333333);
   addBox(0.36, 0.03, 0.36, 0, 0.015, -0.25, 0x333333);
   addBox(0.62, 0.04, 0.5, 0, 0.84, -0.25, 0xd8d0c4, { collide: true, block: true });
-  label(scene, "RONNIE'S SNACK STATION", 0.6, 0.1, [0, 0.79, 0.0], [0, 0, 0], { bg: '#ffcc00', fg: '#111', border: null, size: 56 });
+  label(scene, "RONNIE'S SNACK STATION", 0.6, 0.1, [0, 0.79, 0.003], [0, 0, 0], { bg: '#ffcc00', fg: '#111', border: null, size: 56 });
   // plate on the station
   parts.push(part(cyl(0.16, 0.13, 0.015, 24), 0xffffff, [0, 0.868, -0.25]));
 
@@ -149,7 +149,7 @@ export function buildRoom(scene) {
     for (const z of [z0 + 0.03, z1 - 0.03]) addBox(0.02, 1.95, 0.06, fx - 0.01, 1.07, z, LT);                       // door stiles
     addBox(0.02, 0.05, 1.3, fx - 0.01, 2.02, 1.35, LT); addBox(0.02, 0.05, 1.3, fx - 0.01, 0.12, 1.35, LT);        // rails
     for (const [ww, hh, y, z] of [[0.6, 0.04, 2.07, 1.35], [0.6, 0.04, 1.13, 1.35], [0.04, 0.98, 1.6, 1.07], [0.04, 0.98, 1.6, 1.63]]) addBox(0.025, hh, ww, fx - 0.012, y, z, LT);   // the mirror's frame
-    for (const z of [1.0, 1.7]) parts.push(part(cyl(0.022, 0.022, 0.03, 10), 0xc9a24a, [fx - 0.03, 1.2, z], [0, 0, Math.PI / 2]));   // knobs
+    for (const z of [1.0, 1.7]) parts.push(part(cyl(0.022, 0.022, 0.03, 10), 0xc9a24a, [fx - 0.015, 1.2, z], [0, 0, Math.PI / 2]));   // knobs
     for (const z of [z0 - 0.006, z1 + 0.006]) for (const y of [0.62, 1.55]) {                                       // raised panels on both sides
       addBox(0.44, 0.78, 0.012, HW - 0.3, y, z, DK); addBox(0.38, 0.72, 0.02, HW - 0.3, y, z, LT); addBox(0.32, 0.66, 0.026, HW - 0.3, y, z, WOOD); } }
   label(scene, 'drawers', 0.56, 1.0, [HW - 0.602, 0.6, 1.35], [0, -Math.PI / 2, 0], { tex: drawersTex() });
@@ -228,16 +228,16 @@ export function buildRoom(scene) {
     const sg = new THREE.Mesh(new THREE.PlaneGeometry(1.1, 1.1), glowM); sg.position.set(-HW + 0.006, 0.95, lz + 0.1); sg.rotation.y = Math.PI / 2; scene.add(sg); }
   // on the desk: keyboard, mouse, headphones, a mug, a console under the monitor
   addBox(0.15, 0.02, 0.46, deskX - 0.12, 0.76, -0.62, 0x1a1a1e); addBox(0.13, 0.006, 0.42, deskX - 0.12, 0.772, -0.62, 0x3a3a46);
-  addBox(0.1, 0.025, 0.06, deskX - 0.12, 0.762, -0.25, 0x1a1a1e);
-  { const hp = new THREE.TorusGeometry(0.08, 0.012, 6, 16, Math.PI); parts.push(part(hp, 0x111111, [deskX + 0.05, 0.84, -1.05], [0, Math.PI / 2, 0]));
-    for (const dz of [-0.08, 0.08]) parts.push(part(cyl(0.035, 0.035, 0.03, 12), 0xb81d1d, [deskX + 0.05, 0.84 - 0.0, -1.05 + dz], [Math.PI / 2, 0, 0])); }
+  addBox(0.1, 0.025, 0.06, deskX + 0.01, 0.762, -0.47, 0x1a1a1e);      // (the mouse: on the desk, not off its end)
+  { const hp = new THREE.TorusGeometry(0.08, 0.012, 6, 16, Math.PI); parts.push(part(hp, 0x111111, [deskX + 0.05, 0.785, -1.05], [0, Math.PI / 2, 0]));
+    for (const dz of [-0.08, 0.08]) parts.push(part(cyl(0.035, 0.035, 0.03, 12), 0xb81d1d, [deskX + 0.05, 0.785, -1.05 + dz], [Math.PI / 2, 0, 0])); }
   parts.push(part(cyl(0.04, 0.035, 0.1, 14), 0x034694, [deskX - 0.15, 0.8, -1.45]));
   addBox(0.3, 0.06, 0.2, deskX + 0.08, 0.06 + 0.0, -0.95, 0x111111);
   // a pile of laundry, and a stack of pizza boxes by the bed (lids not quite shut)
   for (const [x, z, r, c] of [[0.75, 1.95, 0.22, 0x3a5a8a], [0.95, 2.02, 0.18, 0xdedede], [0.62, 2.07, 0.15, 0x2a2a2a], [0.88, 1.84, 0.14, 0xb81d1d]]) {
     const g = new THREE.SphereGeometry(r, 10, 6); g.scale(1.2, 0.32, 1); parts.push(part(g, c, [x, r * 0.25, z])); }
-  for (let i = 0; i < 3; i++) addBox(0.42, 0.045, 0.42, -0.12 + (i % 2) * 0.03, 0.0225 + i * 0.047, -1.3 + i * 0.02, [0xc9a46c, 0xb8955e, 0xd1ad74][i], { rot: i === 2 ? [0.06, 0.2, 0] : null });
-  blockers.push({ x0: -0.34, x1: 0.12, z0: -1.53, z1: -1.07, y1: 0.15 });
+  for (let i = 0; i < 3; i++) addBox(0.42, 0.045, 0.42, -0.09 + (i % 2) * 0.03, 0.0225 + i * 0.047, -1.3 + i * 0.02, [0xc9a46c, 0xb8955e, 0xd1ad74][i], { rot: i === 2 ? [0.06, 0.2, 0] : null });
+  blockers.push({ x0: -0.31, x1: 0.15, z0: -1.53, z1: -1.07, y1: 0.15 });
   // soft contact shadows on the floor under the furniture (one batch)
   { const L = [[-1.0, -1.25, 1.55, 2.15], [HW - 0.33, -1.2, 0.8, 1.8], [HW - 0.3, 1.35, 0.8, 1.5], [bsx, -HD + 0.15, 1.15, 0.45], [-2.2, -1.95, 0.6, 0.6], [-1.95, 1.85, 0.95, 0.9], [0, -0.25, 0.55, 0.5], [cx, cz, 0.7, 0.7]];
     const P = [], U = []; for (const [x, z, w, d] of L) { const a = w / 2 + 0.12, b = d / 2 + 0.12; P.push(x - a, 0.004, z + b, x + a, 0.004, z + b, x + a, 0.004, z - b, x - a, 0.004, z + b, x + a, 0.004, z - b, x - a, 0.004, z - b); U.push(0, 0, 1, 0, 1, 1, 0, 0, 1, 1, 0, 1); }
@@ -251,7 +251,8 @@ export function buildRoom(scene) {
   scene.add(staticMesh);
 
   // ---------------- MONSTER cans all over the floor (one instanced draw call) ----------------
-  scatterCans(scene, blockers);
+  // (cans keep off the furniture, the low shelves and the console box too)
+  scatterCans(scene, [...blockers, ...colliders.filter(c => c.min.y < 0.3).map(c => ({ x0: c.min.x, x1: c.max.x, z0: c.min.z, z1: c.max.z })), { x0: 1.35, x1: 1.85, z0: 1.775, z1: 2.025 }]);
 
   // ---------------- lighting ----------------
   // Warm morning sun through the blinds #FFD9A0, soft blue sky fill #9DB7FF (section 33).
@@ -354,12 +355,14 @@ function scatterCans(scene, blockers) {
   const count = 70;
   const im = new THREE.InstancedMesh(geo, vcLambert, count);
   const m = new THREE.Matrix4(), q = new THREE.Quaternion(), e = new THREE.Euler(), p = new THREE.Vector3(), s = new THREE.Vector3(1, 1, 1);
-  let n = 0, tries = 0;
+  let n = 0, tries = 0; const placed = [];
   while (n < count && tries++ < 3000) {
     const x = (Math.random() - 0.5) * 4.7, z = (Math.random() - 0.5) * 4.2;
     if (Math.hypot(x - 0.1, z - 0.4) < 1.0) continue;               // keep your standing spot clear
     if (Math.hypot(x + 2.0, z - 0.9) < 0.6) continue;               // keep the doorway clear for Tommy
-    if (blockers.some(b => x > b.x0 - 0.04 && x < b.x1 + 0.04 && z > b.z0 - 0.04 && z < b.z1 + 0.04)) continue;
+    if (blockers.some(b => x > b.x0 - 0.1 && x < b.x1 + 0.1 && z > b.z0 - 0.1 && z < b.z1 + 0.1)) continue;      // (a can lying down is 15cm long: clear of the furniture)
+    if ((x > 0.3 && x < 1.25 && z > 1.55) || Math.hypot(x - 1.45, z + 1.15) < 0.5) continue;      // (nor in the laundry pile or the gaming chair's feet)
+    if (placed.some(([a, c]) => Math.hypot(a - x, c - z) < 0.17)) continue; placed.push([x, z]);   // (nor in each other)
     const standing = Math.random() < 0.2;
     p.set(x, standing ? 0.075 : 0.033, z);
     e.set(standing ? 0 : Math.PI / 2, Math.random() * Math.PI * 2, 0, 'YXZ');
