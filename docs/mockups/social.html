@@ -190,42 +190,20 @@
   .ecard .fb { margin: 10px 0 0; }
   .estrip { display: flex; flex-direction: column; gap: 14px; padding: 4px 12px 10px; }
   @media (min-width: 800px) { .estrip { flex-direction: row; flex-wrap: wrap; } }
-  .sw2 { width: 100%; height: calc(150px * var(--k, 1)); position: relative; overflow: hidden; border-radius: 12px; }
-  .stg { position: absolute; left: 0; top: 0; width: 330px; height: 150px; transform: scale(var(--k, 1)); transform-origin: 0 0; overflow: hidden; border-radius: 12px; border: 2px solid rgba(240,180,64,.5);
-         background: linear-gradient(#22358a 0%, #121c5c 68%, #3a2a16 68%, #2a1e10 100%); }
-  .stg .lab { position: absolute; left: 8px; bottom: 7px; font: 900 9.5px Arial, sans-serif; letter-spacing: .06em; color: rgba(255,243,214,.75); z-index: 5; }
-  .stg .pop { position: absolute; font: 900 14px var(--font); color: var(--brass); -webkit-text-stroke: 1px #111; white-space: nowrap; z-index: 6; opacity: 0; }
-  .jp { position: absolute; right: 8px; bottom: 6px; z-index: 6; display: flex; align-items: center; gap: 5px; font: 900 10px Arial, sans-serif; color: #111; background: #f5c242; border-radius: 12px; padding: 3px 9px 3px 4px; border: 2px solid #111; animation: jpp 1.2s ease-in-out infinite alternate; }
-  .jp i { width: 14px; height: 14px; border-radius: 50%; border: 2.5px solid #111; border-right-color: transparent; }
-  @keyframes jpp { to { transform: scale(1.08); } }
-  .fg { position: absolute; top: 20px; width: 34px; height: 88px; transform-origin: 17px 88px; }
-  .fg i, .fg b { position: absolute; display: block; }
-  .fg .hd { left: 3px; top: 0; width: 28px; height: 28px; border-radius: 50%; border: 2px solid var(--c); background: #111 center / cover no-repeat; z-index: 3; }
-  .fg .bd { left: 6px; top: 27px; width: 22px; height: 32px; border-radius: 10px 10px 6px 6px; background: var(--c); z-index: 2; }
-  .fg .al, .fg .ar { top: 29px; width: 6px; height: 27px; border-radius: 3px; background: var(--c); filter: brightness(.78); transform-origin: 3px 3px; z-index: 4; }
-  .fg .al { left: 2px; transform: rotate(14deg); } .fg .ar { right: 2px; transform: rotate(-14deg); }
-  .fg .ll, .fg .lr { top: 57px; width: 8px; height: 31px; border-radius: 3px; background: #1b2340; transform-origin: 4px 0; z-index: 1; }
-  .fg .ll { left: 8px; } .fg .lr { right: 8px; }
-  .fg.big .bd { left: 1px; width: 32px; border-radius: 14px 14px 10px 10px; } .fg.big .al { left: -3px; } .fg.big .ar { right: -3px; }
-  .pt { left: -4px; top: 22px; width: 14px; height: 18px; border-radius: 2px 2px 4px 4px; background: linear-gradient(#fff 0 22%, #3a1a08 22% 100%); border: 1.5px solid rgba(255,255,255,.7); }
-  .torch { left: -1px; top: 24px; width: 8px; height: 8px; border-radius: 50%; background: #fff6b0; box-shadow: 0 0 8px 4px rgba(255,240,140,.8); }
-  .phn { left: -3px; top: 22px; width: 12px; height: 8px; border-radius: 2px; background: #111; border: 1px solid #888; }
-  .gtr { left: -6px; top: 36px; width: 46px; height: 14px; border-radius: 8px 3px 3px 8px; background: #8a4a1c; border: 1.5px solid #111; transform: rotate(-22deg); z-index: 5 !important; }
-  .burst { position: absolute; width: 30px; height: 30px; z-index: 7; opacity: 0; background: radial-gradient(circle, #fff 0 25%, #f0b440 26% 45%, transparent 46%); }
-  .flash { position: absolute; inset: 0; background: #fff; opacity: 0; z-index: 8; pointer-events: none; }
-  .fridge { position: absolute; right: 12px; top: 34px; width: 34px; height: 72px; border-radius: 4px; background: #e9eef5; border: 2px solid #8a94a8; }
-  .fridge::before { content: ""; position: absolute; left: 0; right: 0; top: 24px; height: 2px; background: #8a94a8; }
-  .fridge::after { content: ""; position: absolute; right: 4px; top: 30px; width: 3px; height: 14px; background: #8a94a8; border-radius: 2px; }
-  .rec { position: absolute; left: 8px; top: 20px; z-index: 6; display: flex; align-items: center; gap: 4px; font: 900 9px Arial, sans-serif; color: #fff; }
-  .rec i { width: 8px; height: 8px; border-radius: 50%; background: #ff3b3b; animation: blink 1s steps(2) infinite; }
-  @keyframes blink { 50% { opacity: 0; } }
-  .ctr { position: absolute; right: 8px; top: 6px; z-index: 6; height: 16px; overflow: hidden; font: 900 11px/16px Arial, sans-serif; color: var(--sage); }
-  .ctr span { display: block; animation: ctr 4s steps(4) infinite; }
-  @keyframes ctr { to { transform: translateY(-64px); } }
-  .polar { position: absolute; right: 14px; bottom: -70px; width: 74px; height: 66px; background: #fff; border-radius: 3px; padding: 4px 4px 0; z-index: 9; box-shadow: 0 4px 10px #0008; transform: rotate(6deg); }
-  .polar .pp { display: flex; gap: 2px; background: #22358a; height: 40px; align-items: center; justify-content: center; }
-  .polar .pp i { position: static; width: 22px; height: 22px; border-radius: 50%; background: center / cover; display: block; }
-  .polar small { display: block; font: 800 7px Arial, sans-serif; color: #333; text-align: center; margin-top: 3px; }
+  /* ---- stop motion previews ---- */
+  .sm { margin: 0 0 4px; }
+  .smv { position: relative; width: 100%; aspect-ratio: 330 / 150; border-radius: 12px; overflow: hidden; border: 2px solid rgba(240,180,64,.45); cursor: pointer; -webkit-tap-highlight-color: transparent; background: #121c5c; }
+  .smv svg { position: absolute; left: 0; top: 0; width: 100%; height: 100%; display: none; }
+  .smv svg.on { display: block; }
+  .smc { position: absolute; left: 8px; top: 6px; font: 900 11px system-ui, sans-serif; color: var(--navy2); background: var(--brass); border-radius: 9px; padding: 2px 8px; z-index: 3; }
+  .smp { position: absolute; right: 8px; top: 6px; font: 900 10px system-ui, sans-serif; letter-spacing: .06em; color: var(--cream); background: rgba(3,5,15,.8); border: 1.5px solid var(--cream); border-radius: 9px; padding: 2px 7px; z-index: 3; display: none; }
+  .smv.paused .smp { display: block; }
+  .smcap { margin-top: 6px; min-height: 2.8em; font: 800 13px/1.4 system-ui, sans-serif; color: var(--cream); }
+  .smcap span { display: none; } .smcap span.on { display: block; }
+  .smd { display: flex; gap: 4px; margin-top: 4px; }
+  .smd button { flex: 1; height: 26px; border: 0; background: none; padding: 0; position: relative; cursor: pointer; }
+  .smd button::after { content: ""; position: absolute; left: 0; right: 0; top: 10px; height: 6px; border-radius: 3px; background: rgba(255,243,214,.22); }
+  .smd button.on::after { background: var(--brass); }
   /* the shared how-it-starts strip for two-person emotes */
   .how { display: flex; gap: 10px; overflow-x: auto; padding: 4px 12px 10px; -webkit-overflow-scrolling: touch; }
   .how > div { flex: none; width: 220px; background: #0b1130; border: 1.5px solid var(--line); border-radius: 12px; padding: 8px; font-size: 12.5px; line-height: 1.35; }
@@ -241,148 +219,6 @@
   @keyframes spin { to { transform: rotate(360deg); } }
   .hang { margin: 24px auto 30px; text-align: center; font: 900 22px var(--font); color: #ff6b6b; -webkit-text-stroke: 1px #111; transform: rotate(-4deg); }
   .hang small { display: block; font: italic 700 11px Arial, sans-serif; color: var(--cream); -webkit-text-stroke: 0; margin-top: 4px; transform: rotate(4deg); }
-
-  /* ---- the animations (each preview's own) ---- */
-  /* conga */
-  .a-conga .ln { position: absolute; left: 0; top: 0; width: 330px; height: 150px; animation: cmv 6s ease-in-out infinite alternate; }
-  @keyframes cmv { from { transform: translateX(-8px); } to { transform: translateX(44px); } }
-  .a-conga .fg { animation: sway .45s ease-in-out infinite alternate; }
-  .a-conga .fg:nth-child(2n) { animation-delay: -.45s; }
-  .a-conga .fg .al { transform: rotate(-78deg); } .a-conga .fg .ar { transform: rotate(-88deg); }
-  .a-conga .fg .lr { animation: kick .45s ease-in-out infinite alternate; }
-  .a-conga .fg.new { animation: joinin 6s ease-out infinite, sway .45s ease-in-out infinite alternate; }
-  @keyframes sway { from { transform: rotate(-7deg); } to { transform: rotate(7deg); } }
-  @keyframes kick { from { transform: rotate(0); } to { transform: rotate(-35deg); } }
-  @keyframes joinin { 0%, 35% { opacity: 0; translate: -30px 0; } 50%, 100% { opacity: 1; translate: 0 0; } }
-  .a-conga .pop { left: 70px; top: 4px; animation: popin 3s ease-out infinite; }
-  @keyframes popin { 0%, 40% { opacity: 0; transform: scale(.5); } 50%, 85% { opacity: 1; transform: scale(1); } 100% { opacity: 0; } }
-  /* split the g */
-  .a-g .fg .ar { animation: sip 4s ease-in-out infinite; }
-  @keyframes sip { 0%, 20% { transform: rotate(-60deg); } 35%, 65% { transform: rotate(-168deg); } 80%, 100% { transform: rotate(-60deg); } }
-  .a-g .fg .pt { animation: lvl 4s ease-in-out infinite; }
-  @keyframes lvl { 0%, 35% { background: linear-gradient(#fff 0 22%, #3a1a08 22% 100%); } 65%, 100% { background: linear-gradient(transparent 0 46%, #fff 46% 58%, #3a1a08 58% 100%); } }
-  .a-g .fg.rn .pt { animation: lvl2 4s ease-in-out infinite; }
-  @keyframes lvl2 { 0%, 35% { background: linear-gradient(#fff 0 22%, #3a1a08 22% 100%); } 60%, 100% { background: transparent; } }
-  .a-g .tag { position: absolute; top: 2px; font: 900 8.5px Arial, sans-serif; padding: 2px 5px; border-radius: 6px; background: var(--cream); color: var(--navy); white-space: nowrap; opacity: 0; animation: tg 4s ease-out infinite; z-index: 7; }
-  .a-g .tag.ok { background: var(--sage); color: #111; } .a-g .tag.bad { background: #ff6b6b; color: #111; }
-  @keyframes tg { 0%, 66% { opacity: 0; transform: translateY(6px); } 72%, 95% { opacity: 1; transform: none; } 100% { opacity: 0; } }
-  /* wonderwall terrace */
-  .a-ww .fg.fan { animation: sway 1.1s ease-in-out infinite alternate; }
-  .a-ww .fg.fan:nth-child(2n) { animation-delay: -1.1s; }
-  .a-ww .fg.fan .al { transform: rotate(155deg); } .a-ww .fg.fan .ar { transform: rotate(-155deg); }
-  .a-ww .fg.dyl .ar { animation: strum .18s ease-in-out infinite alternate; }
-  @keyframes strum { from { transform: rotate(-30deg); } to { transform: rotate(-62deg); } }
-  .a-ww .fg.dyl .al { transform: rotate(-70deg); }
-  .a-ww .fg.dyl { animation: bob .36s ease-in-out infinite alternate; }
-  @keyframes bob { to { transform: translateY(-4px); } }
-  .a-ww .pop { left: 104px; top: 4px; color: var(--cream); font-size: 12px; animation: drift 3s ease-in-out infinite; }
-  @keyframes drift { 0% { opacity: 0; transform: translateY(8px); } 30%, 70% { opacity: 1; } 100% { opacity: 0; transform: translateY(-4px); } }
-  /* scrum */
-  .a-scrum .fg.l { animation: pushl 3.6s ease-in-out infinite; } .a-scrum .fg.r { animation: pushr 3.6s ease-in-out infinite; }
-  .a-scrum .fg.l .al, .a-scrum .fg.l .ar { transform: rotate(-95deg); } .a-scrum .fg.r .al, .a-scrum .fg.r .ar { transform: rotate(95deg); }
-  @keyframes pushl { 0% { transform: rotate(0); } 15%, 30% { transform: rotate(52deg) translateX(0); } 40% { transform: rotate(52deg) translateX(8px); } 50% { transform: rotate(52deg) translateX(-6px); } 62% { transform: rotate(52deg) translateX(10px); } 72%, 92% { transform: rotate(88deg) translate(12px, 0); } 100% { transform: rotate(0); } }
-  @keyframes pushr { 0% { transform: rotate(0); } 15%, 30% { transform: rotate(-52deg) translateX(0); } 40% { transform: rotate(-52deg) translateX(8px); } 50% { transform: rotate(-52deg) translateX(-6px); } 62% { transform: rotate(-52deg) translateX(10px); } 72%, 92% { transform: rotate(-88deg) translate(-12px, 0); } 100% { transform: rotate(0); } }
-  .a-scrum .pop { left: 92px; top: 10px; animation: pp2 3.6s ease-out infinite; }
-  @keyframes pp2 { 0%, 70% { opacity: 0; transform: scale(.6); } 76%, 94% { opacity: 1; transform: scale(1); } 100% { opacity: 0; } }
-  /* honest reaction */
-  .a-hr .zm { position: absolute; inset: 0; animation: zoom 4s ease-in-out infinite; transform-origin: 50% 60%; }
-  @keyframes zoom { 0%, 30% { transform: scale(1); } 40%, 85% { transform: scale(1.18); } 100% { transform: scale(1); } }
-  .a-hr .fg .hd { animation: stare 4s ease-in-out infinite; }
-  .a-hr .fg:nth-child(2n) .hd { animation-name: stare2; }
-  @keyframes stare { 0%, 25% { transform: rotate(-18deg) translateX(-3px); } 35%, 88% { transform: none; filter: saturate(.4) contrast(1.2); } 100% { transform: rotate(-18deg) translateX(-3px); } }
-  @keyframes stare2 { 0%, 25% { transform: rotate(16deg) translateX(3px); } 35%, 88% { transform: none; filter: saturate(.4) contrast(1.2); } 100% { transform: rotate(16deg) translateX(3px); } }
-  .a-hr .vig { position: absolute; inset: 0; z-index: 5; pointer-events: none; animation: vig 4s ease-in-out infinite; }
-  @keyframes vig { 0%, 30% { box-shadow: inset 0 0 0 0 #000; } 40%, 85% { box-shadow: inset 0 0 50px 22px #000; } 100% { box-shadow: inset 0 0 0 0 #000; } }
-  /* siuuu */
-  .a-siu .fg { animation: siu 3.4s ease-in-out infinite; }
-  .a-siu .fg .al { animation: siual 3.4s ease-in-out infinite; } .a-siu .fg .ar { animation: siuar 3.4s ease-in-out infinite; }
-  @keyframes siu { 0% { transform: translateX(-26px); } 25% { transform: translateX(0); } 40% { transform: translate(0, -34px) rotateY(180deg); } 55% { transform: translate(0, -10px) rotateY(360deg); } 62%, 90% { transform: none; } 100% { transform: translateX(-26px); } }
-  @keyframes siual { 0%, 55% { transform: rotate(14deg); } 62%, 90% { transform: rotate(45deg); } 100% { transform: rotate(14deg); } }
-  @keyframes siuar { 0%, 55% { transform: rotate(-14deg); } 62%, 90% { transform: rotate(-45deg); } 100% { transform: rotate(-14deg); } }
-  .a-siu .pop { left: 116px; top: 6px; font-size: 20px; animation: pp3 3.4s ease-out infinite; }
-  @keyframes pp3 { 0%, 60% { opacity: 0; transform: scale(.4); } 64% { opacity: 1; transform: scale(1.25); } 70%, 88% { opacity: 1; transform: scale(1); } 100% { opacity: 0; } }
-  /* irish jig */
-  .a-jig .fg { animation: hop .3s ease-in-out infinite alternate; }
-  .a-jig .fg:nth-child(2n) { animation-delay: -.3s; }
-  .a-jig .fg .al { transform: rotate(80deg); } .a-jig .fg .ar { transform: rotate(-80deg); }
-  .a-jig .fg .ll { animation: jl .3s ease-in-out infinite alternate; } .a-jig .fg .lr { animation: jr .3s ease-in-out infinite alternate; }
-  @keyframes hop { to { transform: translateY(-6px); } }
-  @keyframes jl { from { transform: rotate(0); } to { transform: rotate(32deg); } }
-  @keyframes jr { from { transform: rotate(-32deg); } to { transform: rotate(0); } }
-  .a-jig .back { opacity: .7; filter: brightness(.7); }
-  /* mexican wave */
-  .a-wave .fg { animation: wv 2.6s ease-in-out infinite; }
-  .a-wave .fg .al { animation: wal 2.6s ease-in-out infinite; } .a-wave .fg .ar { animation: war 2.6s ease-in-out infinite; }
-  .a-wave .fg.rn, .a-wave .fg.rn .al, .a-wave .fg.rn .ar { animation-duration: 2.6s; animation-timing-function: cubic-bezier(.7,0,.9,.4); }
-  @keyframes wv { 0%, 8%, 32%, 100% { transform: none; } 18% { transform: translateY(-12px); } }
-  @keyframes wal { 0%, 6%, 32%, 100% { transform: rotate(14deg); } 16%, 22% { transform: rotate(165deg); } }
-  @keyframes war { 0%, 6%, 32%, 100% { transform: rotate(-14deg); } 16%, 22% { transform: rotate(-165deg); } }
-  /* two-person: high five */
-  .d-hf .fg.a { animation: hf5a 3.2s ease-in-out infinite; } .d-hf .fg.b { animation: hf5b 3.2s ease-in-out infinite; }
-  @keyframes hf5a { 0%, 10% { transform: none; } 30%, 60% { transform: translateX(22px); } 80%, 100% { transform: none; } }
-  @keyframes hf5b { 0%, 10% { transform: none; } 30%, 60% { transform: translateX(-22px); } 80%, 100% { transform: none; } }
-  @keyframes hfa { 0%, 10% { transform: none; } 30%, 60% { transform: translateX(46px); } 80%, 100% { transform: none; } }
-  @keyframes hfb { 0%, 10% { transform: none; } 30%, 60% { transform: translateX(-46px); } 80%, 100% { transform: none; } }
-  .d-hf .fg.a .ar { animation: hfar 3.2s ease-in-out infinite; } .d-hf .fg.b .al { animation: hfbl 3.2s ease-in-out infinite; }
-  @keyframes hfar { 0%, 25% { transform: rotate(-14deg); } 36% { transform: rotate(-120deg); } 42%, 55% { transform: rotate(-158deg); } 70%, 100% { transform: rotate(-14deg); } }
-  @keyframes hfbl { 0%, 25% { transform: rotate(14deg); } 36% { transform: rotate(120deg); } 42%, 55% { transform: rotate(158deg); } 70%, 100% { transform: rotate(14deg); } }
-  .d-hf .burst { left: 150px; top: 10px; animation: bst 3.2s ease-out infinite; }
-  @keyframes bst { 0%, 40% { opacity: 0; transform: scale(.3); } 43% { opacity: 1; transform: scale(1.5); } 55% { opacity: 0; transform: scale(2.2); } 100% { opacity: 0; } }
-  .d-hf .pop { left: 136px; top: 2px; font-size: 13px; animation: pp4 3.2s ease-out infinite; }
-  @keyframes pp4 { 0%, 41% { opacity: 0; } 44%, 62% { opacity: 1; } 70%, 100% { opacity: 0; } }
-  /* cheers */
-  .d-ch .fg.a { animation: hfa 3.6s ease-in-out infinite; } .d-ch .fg.b { animation: hfb 3.6s ease-in-out infinite; }
-  .d-ch .fg.a .ar { animation: cha 3.6s ease-in-out infinite; } .d-ch .fg.b .al { animation: chb 3.6s ease-in-out infinite; }
-  @keyframes cha { 0%, 25% { transform: rotate(-30deg); } 36%, 44% { transform: rotate(-92deg); } 55%, 70% { transform: rotate(-168deg); } 85%, 100% { transform: rotate(-30deg); } }
-  @keyframes chb { 0%, 25% { transform: rotate(30deg); } 36%, 44% { transform: rotate(92deg); } 55%, 70% { transform: rotate(168deg); } 85%, 100% { transform: rotate(30deg); } }
-  .d-ch .burst { left: 150px; top: 34px; animation: bst2 3.6s ease-out infinite; }
-  @keyframes bst2 { 0%, 36% { opacity: 0; transform: scale(.3); } 39% { opacity: 1; transform: scale(1.3); } 48% { opacity: 0; transform: scale(2); } 100% { opacity: 0; } }
-  /* chest bump */
-  .d-cb .fg.a { animation: cba 3.4s ease-in-out infinite; } .d-cb .fg.b { animation: cbb 3.4s ease-in-out infinite; }
-  @keyframes cba { 0%, 10% { transform: none; } 30% { transform: translate(40px, -18px); } 38% { transform: translate(46px, -6px); } 50%, 80% { transform: translate(40px, 0); } 100% { transform: none; } }
-  @keyframes cbb { 0%, 10% { transform: none; } 30% { transform: translate(-40px, -18px); } 38% { transform: translate(-30px, -10px); } 55% { transform: translate(110px, -50px) rotate(80deg); } 62% { transform: translate(140px, 10px) rotate(100deg); opacity: 1; } 75% { opacity: 0; transform: translate(140px, 10px) rotate(100deg); } 76% { opacity: 0; transform: none; } 92%, 100% { opacity: 1; transform: none; } }
-  .d-cb .burst { left: 150px; top: 22px; animation: bst3 3.4s ease-out infinite; }
-  @keyframes bst3 { 0%, 34% { opacity: 0; transform: scale(.3); } 37% { opacity: 1; transform: scale(1.6); } 46% { opacity: 0; transform: scale(2.3); } 100% { opacity: 0; } }
-  .d-cb .pop { left: 210px; top: 6px; font-size: 13px; animation: pp5 3.4s ease-out infinite; }
-  @keyframes pp5 { 0%, 50% { opacity: 0; } 55%, 72% { opacity: 1; } 80%, 100% { opacity: 0; } }
-  /* piggyback */
-  .d-pb .pair { position: absolute; left: 0; top: 0; width: 330px; height: 150px; animation: pbm 4s ease-in-out infinite; }
-  @keyframes pbm { 0%, 35% { transform: none; } 80% { transform: translateX(110px); } 100% { transform: translateX(110px); } }
-  .d-pb .fg.a { animation: wob .3s ease-in-out infinite alternate; }
-  @keyframes wob { from { transform: rotate(-4deg); } to { transform: rotate(5deg); } }
-  .d-pb .fg.b { animation: pbb 4s ease-in-out infinite; }
-  @keyframes pbb { 0%, 8% { transform: none; } 20% { transform: translate(28px, -44px); } 30%, 100% { transform: translate(38px, -32px); } }
-  .d-pb .fg.b .ll { animation: pbl 4s ease-in-out infinite; } .d-pb .fg.b .lr { animation: pbr 4s ease-in-out infinite; }
-  @keyframes pbl { 0%, 20% { transform: none; } 30%, 100% { transform: rotate(-60deg); } }
-  @keyframes pbr { 0%, 20% { transform: none; } 30%, 100% { transform: rotate(-80deg); } }
-  .d-pb .fg.b .ar { animation: wave .35s ease-in-out infinite alternate; }
-  @keyframes wave { from { transform: rotate(-140deg); } to { transform: rotate(-175deg); } }
-  .d-pb .fg.a .al, .d-pb .fg.a .ar { transform: rotate(-50deg); }
-  /* headlock */
-  .d-hl .fg.a { animation: hla 3.6s ease-in-out infinite; } .d-hl .fg.b { animation: hlb 3.6s ease-in-out infinite; }
-  @keyframes hla { 0%, 10% { transform: none; } 30%, 80% { transform: translateX(34px); } 100% { transform: none; } }
-  @keyframes hlb { 0%, 22% { transform: none; } 32%, 80% { transform: translate(-30px, 0) rotate(-62deg); } 100% { transform: none; } }
-  .d-hl .fg.a .ar { animation: hlar 3.6s ease-in-out infinite; }
-  @keyframes hlar { 0%, 22% { transform: rotate(-14deg); } 32%, 80% { transform: rotate(-96deg); } 100% { transform: rotate(-14deg); } }
-  .d-hl .fg.a .al { animation: rub 3.6s linear infinite; }
-  @keyframes rub { 0%, 30% { transform: rotate(14deg); } 34%, 38%, 42%, 46%, 50%, 54%, 58%, 62%, 66%, 70%, 74% { transform: rotate(-112deg); } 36%, 40%, 44%, 48%, 52%, 56%, 60%, 64%, 68%, 72%, 76% { transform: rotate(-128deg); } 82%, 100% { transform: rotate(14deg); } }
-  .d-hl .fg.b .al, .d-hl .fg.b .ar { animation: flail .2s ease-in-out infinite alternate; }
-  @keyframes flail { from { transform: rotate(30deg); } to { transform: rotate(-30deg); } }
-  .d-hl .pop { left: 70px; top: 4px; font-size: 11px; color: var(--cream); animation: pp6 3.6s ease-out infinite; }
-  @keyframes pp6 { 0%, 36% { opacity: 0; } 42%, 78% { opacity: 1; } 86%, 100% { opacity: 0; } }
-  /* selfie */
-  .d-sf .fg.a { animation: lna 4s ease-in-out infinite; } .d-sf .fg.b { animation: lnb 4s ease-in-out infinite; }
-  @keyframes lna { 0%, 10% { transform: none; } 25%, 75% { transform: translateX(16px) rotate(10deg); } 90%, 100% { transform: none; } }
-  @keyframes lnb { 0%, 10% { transform: none; } 25%, 75% { transform: translateX(-16px) rotate(-10deg); } 90%, 100% { transform: none; } }
-  .d-sf .fg.a .ar { animation: sfar 4s ease-in-out infinite; }
-  @keyframes sfar { 0%, 12% { transform: rotate(-14deg); } 25%, 75% { transform: rotate(-150deg); } 90%, 100% { transform: rotate(-14deg); } }
-  .d-sf .fg.b .al { animation: peace 4s ease-in-out infinite; }
-  @keyframes peace { 0%, 15% { transform: rotate(14deg); } 28%, 75% { transform: rotate(140deg); } 90%, 100% { transform: rotate(14deg); } }
-  .d-sf .flash { animation: fl 4s ease-out infinite; }
-  @keyframes fl { 0%, 44% { opacity: 0; } 46% { opacity: .9; } 56%, 100% { opacity: 0; } }
-  .d-sf .polar { animation: pol 4s ease-out infinite; }
-  @keyframes pol { 0%, 50% { transform: translateY(0) rotate(6deg); } 62%, 92% { transform: translateY(-86px) rotate(6deg); } 100% { transform: translateY(0) rotate(6deg); } }
-  @media (prefers-reduced-motion: reduce) { .stg * { animation-duration: 6s !important; } }
 </style>
 </head>
 <body>
@@ -522,46 +358,165 @@ const LOBBY = [
 
 // ===== JOIN IN
 const JOIN = [
-  { id: 'conga', t: 'THE CONGA', icon: 'feet', a: 'a-conga', who: 'ronnie', d: 'Anyone starts it from the emote wheel (a new emote everyone has).', j: 'Anyone within 8 m gets JOIN IN. You grab the back of the line, and the leader steers.', h: "The line snakes after the leader, hips going. Every five that join, the narrator counts it (<i>\"The conga is now six men long. Nobody knows where it's going.\"</i>). If Ronnie's leading, it always ends at the nearest food.",
-    stage: () => `<div class="ln">${['dylan', 'harry', 'chloe', 'lewis', 'ronnie'].map((id, i) => fig(id, 16 + i * 42, i === 0 ? 'new' : (id === 'ronnie' ? 'big' : ''))).join('')}</div><div class="fridge"></div><div class="pop">RON-NIE! RON-NIE!</div><div class="lab">CONGA x5 · +1 JOINED</div>` },
-  { id: 'splitg', t: 'SPLIT THE G, ALL TOGETHER', icon: 'pint', a: 'a-g', who: 'aidan', d: "Aidan O's SPLIT THE G.", j: 'Anyone nearby. Joiners get a pint for the emote. Connor always counts himself in.', h: "Aidan counts down from three and everyone sips at once. Each person gets a verdict over their head: SPLIT IT, OVER or UNDER. Ronnie's pint is always just GONE. Aidan: <i>\"That's a lovely pint. That WAS a lovely pint.\"</i>",
-    stage: () => [['aidan', 'SPLIT IT', 'ok'], ['connor', 'UNDER', 'bad'], ['ronnie', 'GONE', ''], ['noah', 'OVER', 'bad']].map(([id, v, c], i) => fig(id, 50 + i * 62, id === 'ronnie' ? 'big rn' : '', '', '<b class="pt"></b>') + `<span class="tag ${c}" style="left:${42 + i * 62}px">${v}</span>`).join('') + '<div class="lab">3... 2... 1... SIP</div>' },
-  { id: 'wonderwall', t: 'WONDERWALL TERRACE', icon: 'note', a: 'a-ww', who: 'dylan', d: "Dylan's WONDERWALL (air guitar).", j: 'Anyone nearby. They put their arms up and sway, phone torches on, like the end of a gig.', h: "Dylan strums harder as the crowd grows. No real song, just Dylan's air guitar noise and a lot of lads going <i>\"woahhh\"</i>. Five or more, and the lights in the room dim for it.",
-    stage: () => fig('lewis', 30, 'fan', '<b class="torch"></b>', '<b class="torch"></b>') + fig('chloe', 82, 'fan', '<b class="torch"></b>', '<b class="torch"></b>') + fig('dylan', 148, 'dyl', '', '<b class="gtr"></b>') + fig('connor', 214, 'fan', '<b class="torch"></b>', '<b class="torch"></b>') + fig('ethan', 266, 'fan', '<b class="torch"></b>', '<b class="torch"></b>') + '<div class="pop">woahhh... woahhh...</div><div class="lab">DYLAN + 4</div>' },
-  { id: 'scrum', t: 'SCRUM DOWN', icon: 'rugby', a: 'a-scrum', who: 'noah', d: "Noah's SCRUM DOWN.", j: 'Anyone nearby binds on, picking a side. The bigger side pushes the other one back.', h: "Both sides lean in and heave back and forth. With six or more, it always collapses into a pile with Noah at the bottom: <i>\"PROPS DON'T FLY!\"</i> If Ronnie joins, his side wins. Every time.",
-    stage: () => fig('noah', 100, 'l big') + fig('lewis', 66, 'l') + fig('alfie', 32, 'l') + fig('ronnie', 196, 'r big') + fig('harry', 232, 'r') + fig('ian', 266, 'r') + `<div class="pop">PROPS DON'T FLY!</div><div class="lab">3 v 3</div>` },
-  { id: 'honest', t: 'MY HONEST REACTION, EVERYONE', icon: 'camera', a: 'a-hr', who: 'oliver', d: "Oliver's MY HONEST REACTION.", j: 'Anyone Oliver\'s phone can see. Joiners turn to the camera and stare.', h: "The camera slowly zooms in on a row of dead-eyed faces. The more join, the longer and more awkward the stare. Oliver's follower count goes up the whole time: <i>\"It's trending. Nobody knows why.\"</i>",
-    stage: () => `<div class="zm">${['ronnie', 'chloe', 'oliver', 'aidan', 'ben'].map((id, i) => fig(id, 40 + i * 54, id === 'ronnie' ? 'big' : '')).join('')}</div><div class="vig"></div><div class="rec"><i></i>LIVE</div><div class="ctr"><span>12,401<br>12,988<br>14,210<br>19,766<br>12,401</span></div>` },
-  { id: 'siu', t: 'SIUUU IN SYNC', icon: 'star', a: 'a-siu', who: 'lewis', d: "Lewis's SIUUU.", j: 'Anyone nearby. Joiners get timed into Lewis\'s jump so everyone lands together.', h: "A run-up, a spin in the air and one big landing together, with the shout getting louder for each one in. Ronnie's landing shakes the room and knocks the nearest drink over.",
-    stage: () => ['ethan', 'lewis', 'alfie', 'ronnie'].map((id, i) => fig(id, 50 + i * 66, id === 'ronnie' ? 'big' : '')).join('') + '<div class="pop">SIUUU!</div><div class="lab">LEWIS + 3</div>' },
-  { id: 'jig', t: 'THE IRISH JIG RING', icon: 'flower', a: 'a-jig', who: 'connor', d: "Connor's IRISH JIG.", j: 'Anyone nearby links arms into a ring round Connor. Aidan O, if he\'s there, joins straight away.', h: "The ring goes round, faster with each one who joins, until someone falls out (the slowest, or Ronnie, who's stopped for a snack). Connor: <i>\"Back home they'd have you on a farm.\"</i>",
-    stage: () => fig('harry', 70, 'back') + fig('ian', 150, 'back') + fig('alfie', 230, 'back') + fig('aidan', 40) + fig('connor', 110) + fig('chloe', 190) + fig('ronnie', 262, 'big') + '<div class="lab">RING OF 7 · GETTING FASTER</div>' },
-  { id: 'wave', t: 'THE MEXICAN WAVE', icon: 'crowd', a: 'a-wave', who: 'tommy', d: 'Anyone, from the emote wheel (a new emote everyone has).', j: 'Everyone in the room, not just nearby: it moves through the room from whoever started it. Your turn comes up on your EMOTE button.', h: "Arms up, one after another, round the whole room. Make it all the way round and everyone gets a cheer. Ronnie's turn is always late: <i>\"He's got a lot to lift.\"</i>",
-    stage: () => ['tommy', 'lewis', 'chloe', 'harry', 'noah', 'ronnie', 'ethan', 'ian'].map((id, i) => fig(id, 12 + i * 39, id === 'ronnie' ? 'big rn' : '', '', '', `animation-delay:${(i * 0.16 + (id === 'ronnie' ? 0.35 : 0)).toFixed(2)}s`)).join('') + '<div class="lab">ROUND THE ROOM</div>' },
+  { id: 'conga', t: 'THE CONGA', icon: 'feet', a: 'a-conga', who: 'ronnie', d: 'Anyone starts it from the emote wheel (a new emote everyone has).', j: 'Anyone within 8 m gets JOIN IN. You grab the back of the line, and the leader steers.', h: "The line snakes after the leader, hips going. Every five that join, the narrator counts it (<i>\"The conga is now six men long. Nobody knows where it's going.\"</i>). If Ronnie's leading, it always ends at the nearest food." },
+  { id: 'splitg', t: 'SPLIT THE G, ALL TOGETHER', icon: 'pint', a: 'a-g', who: 'aidan', d: "Aidan O's SPLIT THE G.", j: 'Anyone nearby. Joiners get a pint for the emote. Connor always counts himself in.', h: "Aidan counts down from three and everyone sips at once. Each person gets a verdict over their head: SPLIT IT, OVER or UNDER. Ronnie's pint is always just GONE. Aidan: <i>\"That's a lovely pint. That WAS a lovely pint.\"</i>" },
+  { id: 'wonderwall', t: 'WONDERWALL TERRACE', icon: 'note', a: 'a-ww', who: 'dylan', d: "Dylan's WONDERWALL (air guitar).", j: 'Anyone nearby. They put their arms up and sway, phone torches on, like the end of a gig.', h: "Dylan strums harder as the crowd grows. No real song, just Dylan's air guitar noise and a lot of lads going <i>\"woahhh\"</i>. Five or more, and the lights in the room dim for it." },
+  { id: 'scrum', t: 'SCRUM DOWN', icon: 'rugby', a: 'a-scrum', who: 'noah', d: "Noah's SCRUM DOWN.", j: 'Anyone nearby binds on, picking a side. The bigger side pushes the other one back.', h: "Both sides lean in and heave back and forth. With six or more, it always collapses into a pile with Noah at the bottom: <i>\"PROPS DON'T FLY!\"</i> If Ronnie joins, his side wins. Every time." },
+  { id: 'honest', t: 'MY HONEST REACTION, EVERYONE', icon: 'camera', a: 'a-hr', who: 'oliver', d: "Oliver's MY HONEST REACTION.", j: 'Anyone Oliver\'s phone can see. Joiners turn to the camera and stare.', h: "The camera slowly zooms in on a row of dead-eyed faces. The more join, the longer and more awkward the stare. Oliver's follower count goes up the whole time: <i>\"It's trending. Nobody knows why.\"</i>" },
+  { id: 'siu', t: 'SIUUU IN SYNC', icon: 'star', a: 'a-siu', who: 'lewis', d: "Lewis's SIUUU.", j: 'Anyone nearby. Joiners get timed into Lewis\'s jump so everyone lands together.', h: "A run-up, a spin in the air and one big landing together, with the shout getting louder for each one in. Ronnie's landing shakes the room and knocks the nearest drink over." },
+  { id: 'jig', t: 'THE IRISH JIG RING', icon: 'flower', a: 'a-jig', who: 'connor', d: "Connor's IRISH JIG.", j: 'Anyone nearby links arms into a ring round Connor. Aidan O, if he\'s there, joins straight away.', h: "The ring goes round, faster with each one who joins, until someone falls out (the slowest, or Ronnie, who's stopped for a snack). Connor: <i>\"Back home they'd have you on a farm.\"</i>" },
+  { id: 'wave', t: 'THE MEXICAN WAVE', icon: 'crowd', a: 'a-wave', who: 'tommy', d: 'Anyone, from the emote wheel (a new emote everyone has).', j: 'Everyone in the room, not just nearby: it moves through the room from whoever started it. Your turn comes up on your EMOTE button.', h: "Arms up, one after another, round the whole room. Make it all the way round and everyone gets a cheer. Ronnie's turn is always late: <i>\"He's got a lot to lift.\"</i>" },
 ];
 
 // ===== TWO-PERSON
 const DUO = [
-  { id: 'highfive', t: 'HIGH FIVE', icon: 'hand', a: 'd-hf', s: 'Pick HIGH FIVE in the WITH A MATE ring. On the Quest, just hold your real hand up to theirs.', b: 'Both step in, slap at head height, and a SLAP lands with a star. Ronnie\'s hand is greasy: the other one wipes theirs on their top afterwards.', x: "Left hanging: your hand stays up, tumbleweed, the narrator: <i>\"Nothing. Absolutely nothing.\"</i>",
-    stage: () => fig('lewis', 106, 'a') + fig('ronnie', 190, 'b big') + '<div class="burst"></div><div class="pop">SLAP!</div><div class="lab">LEWIS + RONNIE</div>' },
-  { id: 'cheers', t: 'CHEERS', icon: 'pint', a: 'd-ch', s: 'Both need a pint in hand (or pick one up from the bar). Pick CHEERS in the WITH A MATE ring.', b: "Glasses clink, foam goes everywhere, both take a long sip. With Ronnie, his sip finishes both pints. Aidan O always says <i>\"let it settle first\"</i> before the clink.", x: 'If nobody answers, you cheers the air and drink alone.',
-    stage: () => fig('aidan', 106, 'a', '', '<b class="pt"></b>') + fig('connor', 190, 'b', '<b class="pt" style="left:-4px"></b>') + '<div class="burst"></div><div class="lab">AIDAN O + CONNOR</div>' },
-  { id: 'chestbump', t: 'CHEST BUMP', icon: 'boom', a: 'd-cb', s: 'Pick CHEST BUMP in the WITH A MATE ring. Works best with a run-up.', b: "Both run and jump into each other. The one with the bigger belly wins and the other flies off. Ronnie wins every time. Noah: <i>\"I BOUNCED. Like a bouncy castle full of gravy.\"</i>", x: 'If they don\'t answer, you bump the air and land on your face.',
-    stage: () => fig('ronnie', 106, 'a big') + fig('lewis', 190, 'b') + '<div class="burst"></div><div class="pop">BOUNCED!</div><div class="lab">RONNIE + LEWIS</div>' },
-  { id: 'piggyback', t: 'PIGGYBACK', icon: 'runner', a: 'd-pb', s: 'Pick PIGGYBACK in the WITH A MATE ring. You choose RIDE or CARRY.', b: "The rider jumps on and the carrier walks you about (they steer, you wave). If the carrier's smaller than the rider, their legs wobble, and with Ronnie up top they give out after five steps.", x: "If they don't answer, you jump on nobody and land in a heap.",
-    stage: () => `<div class="pair">${fig('noah', 70, 'a big', '', '')}${fig('dylan', 28, 'b')}</div><div class="lab">NOAH CARRIES DYLAN</div>` },
-  { id: 'headlock', t: 'HEADLOCK AND A NOOGIE', icon: 'fist', a: 'd-hl', s: 'Pick HEADLOCK in the WITH A MATE ring. They can wriggle free by mashing a button.', b: "You tuck their head under your arm and rub their hair; they flail. If it's Ben: <i>\"MIND THE HAIRLINE! I paid for that in Turkey!\"</i>", x: "If they don't answer, you headlock the air.",
-    stage: () => fig('connor', 110, 'a') + fig('ben', 186, 'b') + '<div class="pop">MIND THE HAIRLINE!</div><div class="lab">CONNOR + BEN</div>' },
-  { id: 'selfie', t: 'THE SELFIE', icon: 'camera', a: 'd-sf', s: 'Pick SELFIE in the WITH A MATE ring.', b: "Both lean in, flash, and a snap of the two of you pops up on both screens (top-right, a few seconds), with a caption: <i>\"Posted. 3 likes. One was Oliver.\"</i> If Oliver's in it, his followers go up.", x: 'If they don\'t answer, you take a selfie alone. The caption: <i>"0 likes."</i>',
-    stage: () => fig('oliver', 120, 'a', '', '<b class="phn"></b>') + fig('harry', 176, 'b') + `<div class="flash"></div><div class="polar"><div class="pp"><i style="background-image:url('${FACE('oliver')}')"></i><i style="background-image:url('${FACE('harry')}')"></i></div><small>3 likes. One was Oliver.</small></div><div class="lab">OLIVER + HARRY H</div>` },
+  { id: 'highfive', t: 'HIGH FIVE', icon: 'hand', a: 'd-hf', s: 'Pick HIGH FIVE in the WITH A MATE ring. On the Quest, just hold your real hand up to theirs.', b: 'Both step in, slap at head height, and a SLAP lands with a star. Ronnie\'s hand is greasy: the other one wipes theirs on their top afterwards.', x: "Left hanging: your hand stays up, tumbleweed, the narrator: <i>\"Nothing. Absolutely nothing.\"</i>" },
+  { id: 'cheers', t: 'CHEERS', icon: 'pint', a: 'd-ch', s: 'Both need a pint in hand (or pick one up from the bar). Pick CHEERS in the WITH A MATE ring.', b: "Glasses clink, foam goes everywhere, both take a long sip. With Ronnie, his sip finishes both pints. Aidan O always says <i>\"let it settle first\"</i> before the clink.", x: 'If nobody answers, you cheers the air and drink alone.' },
+  { id: 'chestbump', t: 'CHEST BUMP', icon: 'boom', a: 'd-cb', s: 'Pick CHEST BUMP in the WITH A MATE ring. Works best with a run-up.', b: "Both run and jump into each other. The one with the bigger belly wins and the other flies off. Ronnie wins every time. Noah: <i>\"I BOUNCED. Like a bouncy castle full of gravy.\"</i>", x: 'If they don\'t answer, you bump the air and land on your face.' },
+  { id: 'piggyback', t: 'PIGGYBACK', icon: 'runner', a: 'd-pb', s: 'Pick PIGGYBACK in the WITH A MATE ring. You choose RIDE or CARRY.', b: "The rider jumps on and the carrier walks you about (they steer, you wave). If the carrier's smaller than the rider, their legs wobble, and with Ronnie up top they give out after five steps.", x: "If they don't answer, you jump on nobody and land in a heap." },
+  { id: 'headlock', t: 'HEADLOCK AND A NOOGIE', icon: 'fist', a: 'd-hl', s: 'Pick HEADLOCK in the WITH A MATE ring. They can wriggle free by mashing a button.', b: "You tuck their head under your arm and rub their hair; they flail. If it's Ben: <i>\"MIND THE HAIRLINE! I paid for that in Turkey!\"</i>", x: "If they don't answer, you headlock the air." },
+  { id: 'selfie', t: 'THE SELFIE', icon: 'camera', a: 'd-sf', s: 'Pick SELFIE in the WITH A MATE ring.', b: "Both lean in, flash, and a snap of the two of you pops up on both screens (top-right, a few seconds), with a caption: <i>\"Posted. 3 likes. One was Oliver.\"</i> If Oliver's in it, his followers go up.", x: 'If they don\'t answer, you take a selfie alone. The caption: <i>"0 likes."</i>' },
 ];
 
-// a little figure: a face on a body; la / ra go in its left / right arm (a pint, a torch, a phone)
-function fig(id, x, cls = '', la = '', ra = '', style = '') {
-  return `<div class="fg ${cls}" style="left:${x}px;--c:${col(id)};${style}"><i class="ll"></i><i class="lr"></i><i class="bd"></i><i class="al">${la}</i><i class="ar">${ra}</i><i class="hd" style="background-image:url('${FACE(id)}')"></i></div>`;
+// ===== stop motion: each emote is 4-5 drawn frames (SVG, 330 x 150) that play on a loop
+const INK = '#111', BR = '#f0b440', CR = '#fff3d6';
+let uid = 0;
+// a squad member: feet at (x, y). o: s scale, la/ra arm raise (0 down, 90 out, 180 up), lh/rh held item, rot lean/lie about the feet, flip, bw body width, lg leg spread, dy lift
+function M(id, x, o = {}) {
+  const s = o.s || 1, y = o.y == null ? 122 : o.y, bw = o.bw || (id === 'ronnie' ? 14 : 9), la = o.la == null ? 12 : o.la, ra = o.ra == null ? 12 : o.ra, lg = o.lg == null ? 5 : o.lg, c = col(id), k = 'c' + (++uid);
+  const arm = (side, a, it) => `<g transform="translate(${side * (bw - 1)} -42) rotate(${side < 0 ? a : -a})"><line x1="0" y1="0" x2="0" y2="19" stroke="${INK}" stroke-width="7" stroke-linecap="round"/><line x1="0" y1="0" x2="0" y2="19" stroke="${c}" stroke-width="4" stroke-linecap="round"/><g transform="translate(0 19)">${it || ''}</g></g>`;
+  return `<g transform="translate(${x} ${y - (o.dy || 0)}) rotate(${o.rot || 0}) scale(${(o.flip ? -1 : 1) * s} ${s})">`
+    + `<line x1="-4" y1="-20" x2="${-4 - lg}" y2="0" stroke="${INK}" stroke-width="7" stroke-linecap="round"/><line x1="4" y1="-20" x2="${4 + lg}" y2="0" stroke="${INK}" stroke-width="7" stroke-linecap="round"/>`
+    + arm(-1, la, o.lh)
+    + `<rect x="${-bw}" y="-48" width="${bw * 2}" height="30" rx="9" fill="${c}" stroke="${INK}" stroke-width="2.5"/>`
+    + `<clipPath id="${k}"><circle cx="0" cy="-58" r="12"/></clipPath><circle cx="0" cy="-58" r="12" fill="#111"/><image href="${FACE(id)}" x="-12" y="-70" width="24" height="24" clip-path="url(#${k})" preserveAspectRatio="xMidYMid slice"/><circle cx="0" cy="-58" r="12" fill="none" stroke="${INK}" stroke-width="2.5"/><circle cx="0" cy="-58" r="10.6" fill="none" stroke="${c}" stroke-width="1.6"/>`
+    + arm(1, ra, o.rh) + `</g>`;
 }
-// (a figure's own delay goes to its arms too, so the wave lines up)
-const stage = (a, inner, join) => `<div class="sw2"><div class="stg ${a}">${inner}${join ? `<div class="jp"><i></i>JOIN IN</div>` : ''}</div></div>`;
+const T = (x, y, t, o = {}) => `<text x="${x}" y="${y}" text-anchor="${o.a || 'middle'}" transform="rotate(${o.r || 0} ${x} ${y})" style="font:900 ${o.z || 13}px Arial Black,Impact,Arial,sans-serif;fill:${o.c || BR};stroke:${INK};stroke-width:${(o.z || 13) / 4}px;paint-order:stroke;stroke-linejoin:round">${t}</text>`;
+const PILL = (x, y, t) => `<g transform="translate(${x} ${y})"><rect x="-4" y="-9" width="${t.length * 6.2 + 28}" height="18" rx="9" fill="${BR}" stroke="${INK}" stroke-width="2"/><circle cx="6" cy="0" r="5" fill="none" stroke="${INK}" stroke-width="2.5" stroke-dasharray="20 8"/><text x="16" y="4" style="font:900 9.5px Arial,sans-serif;fill:${INK}">${t}</text></g>`;
+const BURST = (x, y, r = 16, c = BR) => { let p = ''; for (let i = 0; i < 16; i++) { const a = i * Math.PI / 8, rr = i % 2 ? r * .55 : r; p += (i ? 'L' : 'M') + (x + Math.cos(a) * rr).toFixed(1) + ' ' + (y + Math.sin(a) * rr).toFixed(1); } return `<path d="${p}Z" fill="${c}" stroke="${INK}" stroke-width="2.2" stroke-linejoin="round"/>`; };
+const PINT = (rot = 0, full = 1) => `<g transform="rotate(${rot})"><path d="M-5 -13 h10 l-2 14 h-6z" fill="${full ? '#f0b440' : 'rgba(255,243,214,.35)'}" stroke="${INK}" stroke-width="1.8"/>${full ? `<path d="M-5.5 -13 q5.5 -6 11 0z" fill="#fff" stroke="${INK}" stroke-width="1.5"/>` : ''}</g>`;
+const PHONE = (rot = 0) => `<g transform="rotate(${rot})"><rect x="-4" y="-12" width="8" height="13" rx="2" fill="#333" stroke="${INK}" stroke-width="1.6"/><rect x="-2.5" y="-10" width="5" height="8" fill="#9fd8ff"/></g>`;
+const TORCH = '<circle r="3.4" fill="#fff6a0" stroke="#111" stroke-width="1.4"/><path d="M-3 -2 L-17 -34 L17 -34 L3 -2Z" fill="rgba(255,244,150,.38)"/>';
+const ROLL = '<g transform="rotate(-70)"><rect x="-9" y="-3.5" width="18" height="7" rx="3.5" fill="#d9901a" stroke="#111" stroke-width="1.6"/></g>';
+const SPEECH = (x, y, t, w) => `<g><rect x="${x - w / 2}" y="${y - 10}" width="${w}" height="19" rx="9" fill="${CR}" stroke="${INK}" stroke-width="2"/><text x="${x}" y="${y + 3.5}" text-anchor="middle" style="font:800 9px Arial,sans-serif;fill:${INK}">${t}</text></g>`;
+const MOTION = (x, y, n = 3, dir = 1) => Array.from({ length: n }, (_, i) => `<line x1="${x - dir * i * 7}" y1="${y + i * 6 - 6}" x2="${x - dir * (i * 7 + 12)}" y2="${y + i * 6 - 6}" stroke="${CR}" stroke-width="2.2" stroke-linecap="round" opacity=".7"/>`).join('');
+const DARK = (a) => `<rect x="0" y="0" width="330" height="150" fill="#02030c" opacity="${a}"/>`;
+const ring = (n, cx, cy, rx, ry, ids, o = {}) => ids.slice(0, n).map((id, i) => { const t = (i / n) * Math.PI * 2 + (o.ph || 0), sn = Math.sin(t); return { id, x: cx + Math.cos(t) * rx, y: cy + sn * ry, k: sn }; }).sort((a, b) => a.k - b.k).map(p => M(p.id, p.x, { y: p.y, s: .78 + .22 * (p.k + 1) / 2, la: 80, ra: 80, lg: 6 + (o.kick || 0) })).join('');
+const WV = ['tommy', 'lewis', 'chloe', 'aidan', 'noah', 'ronnie', 'harry'];
+const wave = (up, half) => WV.map((id, i) => M(id, 28 + i * 45, { s: .86, la: up.includes(i) ? 170 : half === i ? 100 : 12, ra: up.includes(i) ? 170 : half === i ? 100 : 12, dy: up.includes(i) ? 3 : 0 })).join('');
+const L5 = ['connor', 'aidan', 'ronnie', 'chloe', 'ben', 'lewis'];
+const SNAP = (a, b, line) => `<g transform="translate(262 16) rotate(5)"><rect width="62" height="76" fill="${CR}" stroke="${INK}" stroke-width="2.4"/>${a ? `<image href="${FACE(a)}" x="5" y="6" width="25" height="25"/>` : ''}${b ? `<image href="${FACE(b)}" x="32" y="6" width="25" height="25"/>` : ''}<text x="31" y="48" text-anchor="middle" style="font:800 8px Arial,sans-serif;fill:${INK}">Posted.</text><text x="31" y="60" text-anchor="middle" style="font:800 8px Arial,sans-serif;fill:#c62828">${line}</text></g>`;
+
+const FR = {
+  conga: [
+    ['Ronnie picks CONGA on the wheel and starts shuffling.', M('ronnie', 110, { la: 55, ra: 55, lg: 8 }) + M('lewis', 255, { flip: 1 }) + M('chloe', 295) + T(110, 38, 'CONGA!', { r: -5 })],
+    ['Lewis and Chloe get a JOIN IN pill and grab on behind.', M('chloe', 76, { ra: 85, la: 20 }) + M('lewis', 118, { ra: 85, la: 20 }) + M('ronnie', 170, { la: 55, ra: 55, lg: 8 }) + PILL(232, 30, 'JOIN IN')],
+    ['The line snakes round the room, hips going.', '<path d="M30 112 Q90 70 150 112 T270 100" fill="none" stroke="rgba(255,243,214,.3)" stroke-width="3" stroke-dasharray="3 7"/>' + [['chloe', 45, 122, -8], ['lewis', 100, 112, 7], ['aidan', 155, 120, -8], ['noah', 210, 110, 7], ['ronnie', 268, 120, -6]].map(([id, x, y, r]) => M(id, x, { y, rot: r, s: .9, la: 60, ra: 60, lg: 8 })).join('')],
+    ['Ronnie spots a pasty. The whole line follows him to it.', [['chloe', 30], ['lewis', 72], ['aidan', 114], ['noah', 156], ['ronnie', 206]].map(([id, x]) => M(id, x, { s: .9, la: 150, ra: 150 })).join('') + '<ellipse cx="288" cy="116" rx="20" ry="10" fill="#d9901a" stroke="#111" stroke-width="2.4"/>' + T(288, 92, 'PASTY', { z: 10 }) + T(130, 24, 'OI OI OI!', { r: -3 })],
+  ],
+  splitg: [
+    ['Aidan O starts SPLIT THE G. Pint out.', M('aidan', 165, { rh: PINT(), ra: 100 }) + T(165, 28, 'SPLIT THE G', { z: 15 })],
+    ['Mates join in and get a pint. Aidan counts: 3, 2, 1.', [['connor', 60], ['aidan', 130], ['chloe', 200], ['ronnie', 270]].map(([id, x]) => M(id, x, { rh: PINT(), ra: 105 })).join('') + T(165, 30, '3', { z: 26 })],
+    ['Everyone sips at once.', [['connor', 60], ['aidan', 130], ['chloe', 200], ['ronnie', 270]].map(([id, x]) => M(id, x, { rh: PINT(-80), ra: 150, rot: -3 })).join('') + T(165, 28, 'GULP', { z: 18 })],
+    ['Verdicts pop up. Ronnie\'s pint is just GONE.', [['connor', 60, 'OVER'], ['aidan', 130, 'SPLIT IT'], ['chloe', 200, 'UNDER']].map(([id, x, v]) => M(id, x, { rh: PINT(0), ra: 40 }) + SPEECH(x, 32, v, 54)).join('') + M('ronnie', 270, { rh: PINT(0, 0), ra: 40 }) + SPEECH(270, 32, 'GONE', 44)],
+  ],
+  wonderwall: [
+    ['Dylan starts the air guitar. Just him, strumming.', M('dylan', 165, { la: 70, ra: 40, lg: 7 }) + '<rect x="146" y="78" width="46" height="9" rx="4" fill="#d9901a" stroke="#111" stroke-width="2" transform="rotate(-18 165 82)"/>' + T(165, 26, 'WOAH...', { r: -4 })],
+    ['A few lads join in: arms up, swaying, torches on.', DARK(.3) + [['lewis', 70], ['dylan', 165], ['chloe', 260]].map(([id, x], i) => M(id, x, { la: 165, ra: 165, rot: i % 2 ? 5 : -5, rh: TORCH })).join('')],
+    ['Five or more and the room lights dim. Torches everywhere.', DARK(.6) + [['lewis', 40], ['noah', 105], ['dylan', 165], ['chloe', 225], ['ronnie', 285]].map(([id, x], i) => M(id, x, { s: .9, la: 165, ra: 165, rot: i % 2 ? 6 : -6, rh: TORCH, lh: i % 2 ? '' : TORCH })).join('')],
+    ['Dylan strums harder as the crowd grows: "woahhh".', DARK(.5) + [['lewis', 50], ['noah', 105], ['chloe', 225], ['ronnie', 285]].map(([id, x], i) => M(id, x, { s: .85, la: 165, ra: 165, rot: i % 2 ? -5 : 5, rh: TORCH })).join('') + M('dylan', 165, { dy: 10, la: 70, ra: 30, lg: 9 }) + T(165, 28, 'WOAHHH!', { z: 17, r: 3 })],
+  ],
+  scrum: [
+    ['Noah calls SCRUM DOWN.', M('noah', 165, { la: 160, ra: 160 }) + [['lewis', 60], ['aidan', 105], ['ronnie', 225], ['connor', 270]].map(([id, x]) => M(id, x, { s: .9 })).join('') + T(165, 30, 'SCRUM DOWN!', { z: 15 })],
+    ['Two sides bind on, heads down, shoulders locked.', [['lewis', 78], ['aidan', 112]].map(([id, x]) => M(id, x, { rot: 26, la: 40, ra: 40, lg: 9 })).join('') + [['connor', 252], ['ronnie', 218]].map(([id, x]) => M(id, x, { rot: -26, la: 40, ra: 40, lg: 9 })).join('')],
+    ['They heave back and forth. The bigger side pushes the other back.', [['lewis', 105], ['aidan', 140]].map(([id, x]) => M(id, x, { rot: 34, la: 40, ra: 40, lg: 11 })).join('') + [['connor', 262], ['ronnie', 226]].map(([id, x]) => M(id, x, { rot: -30, la: 40, ra: 40, lg: 9 })).join('') + T(70, 52, '&gt;&gt;&gt;', { z: 16 }) + MOTION(210, 100, 2, 1)],
+    ['Six or more and it collapses into a pile. "PROPS DON\'T FLY!"', M('noah', 150, { rot: 90, y: 122 }) + M('lewis', 190, { rot: -90, y: 108 }) + M('ronnie', 150, { rot: 90, y: 96, bw: 14 }) + M('aidan', 210, { rot: -90, y: 80 }) + M('connor', 120, { rot: 90, y: 70 }) + T(165, 34, "PROPS DON'T FLY!", { z: 13, r: -3 })],
+  ],
+  honest: [
+    ['Oliver holds up his phone and starts filming.', M('oliver', 52, { rh: PHONE(90), ra: 95 }) + [['harry', 190], ['aidan', 240], ['noah', 290]].map(([id, x]) => M(id, x, { s: .8 })).join('') + PILL(92, 28, 'FILMING')],
+    ['Mates join in and turn to the camera. Dead-eyed.', '<rect x="100" y="14" width="224" height="118" fill="none" stroke="#fff3d6" stroke-width="2" stroke-dasharray="14 8" opacity=".6"/><circle cx="114" cy="28" r="4" fill="#ff5252"/>' + M('oliver', 40, { rh: PHONE(90), ra: 95, s: .85 }) + [['harry', 160], ['aidan', 220], ['noah', 280]].map(([id, x]) => M(id, x, { s: .9 })).join('')],
+    ['The camera zooms in on the row. The stare gets longer.', '<g transform="translate(-80 -40) scale(1.3)">' + [['harry', 150], ['aidan', 205], ['noah', 260]].map(([id, x]) => M(id, x, { s: .9 })).join('') + '</g><rect x="4" y="4" width="322" height="142" fill="none" stroke="#fff3d6" stroke-width="3" opacity=".6"/><circle cx="20" cy="20" r="5" fill="#ff5252"/>' + T(52, 24, 'REC', { z: 10, a: 'start', c: '#fff3d6' })],
+    ['Followers climb. "It\'s trending. Nobody knows why."', M('oliver', 52, { rh: PHONE(90), ra: 95 }) + [['harry', 190], ['aidan', 240], ['noah', 290]].map(([id, x]) => M(id, x, { s: .8 })).join('') + `<rect x="90" y="18" width="130" height="30" rx="8" fill="${CR}" stroke="${INK}" stroke-width="2"/><text x="155" y="30" text-anchor="middle" style="font:900 9px Arial,sans-serif;fill:${INK}">FOLLOWERS</text><text x="155" y="43" text-anchor="middle" style="font:900 13px Arial,sans-serif;fill:#2e7d32">+48,213 UP</text>`],
+  ],
+  siu: [
+    ['Lewis takes a run-up.', M('lewis', 60, { rot: 14, la: 40, ra: 30, lg: 9 }) + MOTION(34, 100, 3, 1) + [['ronnie', 220], ['chloe', 270]].map(([id, x]) => M(id, x, { s: .9 })).join('')],
+    ['The others get timed into the jump with him: JOIN IN.', [['lewis', 100], ['ronnie', 165], ['chloe', 230]].map(([id, x]) => M(id, x, { la: 60, ra: 60, lg: 10 })).join('') + PILL(222, 30, 'JOIN IN') + T(120, 40, '3...2...1', { z: 12 })],
+    ['Up and spinning, all in the air together.', [['lewis', 90, 42], ['aidan', 165, 54], ['chloe', 240, 42]].map(([id, x, dy], i) => M(id, x, { dy, la: 160, ra: 160, rot: i ? 14 : -14, lg: 3 })).join('') + T(165, 28, 'SIUUU', { z: 20 }) + '<ellipse cx="165" cy="126" rx="110" ry="4" fill="#000" opacity=".35"/>'],
+    ['One big landing together. Ronnie\'s shakes the room and knocks a drink over.', [['lewis', 60], ['aidan', 115]].map(([id, x]) => M(id, x, { la: 70, ra: 70, lg: 14 })).join('') + M('ronnie', 178, { la: 70, ra: 70, lg: 16 }) + '<rect x="250" y="94" width="26" height="4" fill="#8a5a2a" stroke="#111" stroke-width="2"/><line x1="263" y1="98" x2="263" y2="122" stroke="#111" stroke-width="3"/><g transform="translate(284 104) rotate(78)">' + PINT() + '</g>' + T(178, 26, 'BOOM', { z: 18 })],
+  ],
+  jig: [
+    ['Connor starts the IRISH JIG, arms folded, legs flying.', M('connor', 165, { la: 45, ra: 45, lg: 14, dy: 6 }) + T(165, 30, 'DIDDLY DIDDLY', { z: 12, r: -3 })],
+    ['Aidan O joins straight away. Arms linked.', M('connor', 135, { la: 70, ra: 70, lg: 14 }) + M('aidan', 195, { la: 70, ra: 70, lg: 14, dy: 6 }) + PILL(220, 28, 'JOIN IN')],
+    ['More link in. The ring goes round, faster each time.', '<ellipse cx="165" cy="100" rx="125" ry="26" fill="none" stroke="#fff3d6" stroke-width="2" stroke-dasharray="4 8" opacity=".45"/>' + ring(6, 165, 100, 105, 14, L5, { kick: 5 }) + T(165, 26, 'FASTER!', { z: 15 })],
+    ['Ronnie stops for a snack and falls out of the ring.', ring(5, 120, 100, 85, 12, ['connor', 'aidan', 'chloe', 'ben', 'lewis'], { kick: 5, ph: .6 }) + M('ronnie', 285, { rh: ROLL, ra: 150, rot: 16 }) + T(285, 38, 'SNACK', { z: 12 })],
+  ],
+  wave: [
+    ['Tommy starts the wave: arms up.', wave([0]) + T(165, 26, 'MEXICAN WAVE', { z: 14 })],
+    ['It rolls along the row, one after another.', wave([1, 2])],
+    ['On round the room.', wave([3, 4])],
+    ['Ronnie\'s turn is late: he\'s got a lot to lift.', wave([6], 5) + T(165, 28, 'ANY SECOND NOW...', { z: 11 })],
+    ['All the way round and everyone cheers.', wave([0, 1, 2, 3, 4, 5, 6]) + T(165, 28, 'WOOOO!', { z: 20 }) + BURST(30, 60, 11) + BURST(300, 66, 11)],
+  ],
+  highfive: [
+    ['Tommy picks HIGH FIVE. Lewis gets the pill.', M('tommy', 90) + M('lewis', 240, { flip: 1 }) + PILL(160, 34, 'HIGH FIVE?')],
+    ['Lewis says yes. Both step in, hands up.', M('tommy', 125, { ra: 150 }) + M('lewis', 205, { flip: 1, ra: 150 })],
+    ['SLAP at head height, and a star.', M('tommy', 140, { ra: 175 }) + M('lewis', 190, { flip: 1, ra: 175 }) + BURST(165, 28, 17) + T(165, 21, 'SLAP', { z: 9, c: '#111' })],
+    ['If it was Ronnie, Lewis wipes his hand on his top after.', M('ronnie', 100) + M('lewis', 210, { flip: 1, la: 40, ra: 70, rot: -3 }) + T(215, 40, 'EW', { z: 15 })],
+    ['No answer: Tommy stays left hanging.', M('tommy', 120, { ra: 170 }) + T(210, 70, '...', { z: 20 }) + SPEECH(210, 24, '"Nothing. Absolutely nothing."', 150)],
+  ],
+  cheers: [
+    ['Aidan picks CHEERS. Tommy gets the pill, pint in hand.', M('aidan', 95, { rh: PINT(), ra: 100 }) + M('tommy', 235, { flip: 1, rh: PINT(), ra: 100 }) + PILL(150, 32, 'CHEERS?')],
+    ['Aidan: "Let it settle first." Pints come together.', M('aidan', 115, { rh: PINT(), ra: 105 }) + M('tommy', 215, { flip: 1, rh: PINT(), ra: 105 }) + SPEECH(165, 24, 'Let it settle first.', 106)],
+    ['CLINK. Foam goes everywhere.', M('aidan', 135, { rh: PINT(), ra: 110 }) + M('tommy', 195, { flip: 1, rh: PINT(), ra: 110 }) + BURST(165, 62, 17, '#fff') + T(165, 28, 'CLINK', { z: 16 })],
+    ['Both take a long sip. With Ronnie, his sip finishes both.', M('aidan', 110, { rh: PINT(-70), ra: 150 }) + M('ronnie', 215, { flip: 1, rh: PINT(-70, 0), ra: 150 }) + T(165, 28, 'GLUG GLUG', { z: 14 })],
+    ['No answer: you cheers the air and drink alone.', M('aidan', 140, { rh: PINT(), ra: 110 }) + T(215, 70, '...', { z: 20 }) + T(165, 28, 'CLINK?', { z: 14 })],
+  ],
+  chestbump: [
+    ['Noah picks CHEST BUMP. Ronnie gets the pill.', M('noah', 50, { rot: 6 }) + M('ronnie', 280, { flip: 1 }) + PILL(120, 34, 'CHEST BUMP?')],
+    ['Both take a run-up.', M('noah', 90, { rot: 14, la: 40, ra: 40, lg: 9 }) + M('ronnie', 240, { flip: 1, rot: -14, la: 40, ra: 40, lg: 9 }) + MOTION(66, 100, 3, 1) + MOTION(264, 100, 3, -1)],
+    ['They jump and meet in the middle.', M('noah', 135, { dy: 22, rot: 16, la: 70, ra: 70 }) + M('ronnie', 195, { flip: 1, dy: 22, rot: -16, la: 70, ra: 70 }) + BURST(165, 64, 20) + T(165, 22, 'BOOM', { z: 16 })],
+    ['The bigger belly wins. Noah flies off: "I BOUNCED."', M('ronnie', 150, { lg: 8 }) + M('noah', 252, { dy: 42, rot: 110, la: 100, ra: 100 }) + MOTION(232, 70, 3, 1) + T(250, 28, 'I BOUNCED', { z: 11 })],
+    ['No answer: you bump the air and land on your face.', M('noah', 160, { rot: 90, y: 118 }) + T(240, 108, 'OOF', { z: 14 })],
+  ],
+  piggyback: [
+    ['Chloe picks PIGGYBACK, then RIDE or CARRY. Lewis gets the pill.', M('chloe', 80) + M('lewis', 235, { flip: 1 }) + PILL(140, 34, 'RIDE OR CARRY?')],
+    ['She runs up and jumps on his back.', M('lewis', 165, { rot: 5, la: 50, ra: 50, lg: 7 }) + M('chloe', 160, { y: 94, dy: 8, la: 140, ra: 140, lg: 8 })],
+    ['The carrier walks about. The rider steers and waves.', M('lewis', 165, { la: 40, ra: 40, lg: 9 }) + M('chloe', 163, { y: 88, la: 170, ra: 20, lg: 9 }) + MOTION(120, 100, 3, 1)],
+    ['With Ronnie up top, the legs give out after five steps.', M('lewis', 165, { y: 126, s: .9, la: 60, ra: 60, lg: 20, rot: 4 }) + M('ronnie', 163, { y: 92, la: 150, ra: 150, lg: 10 }) + T(165, 24, '5 STEPS...', { z: 14 }) + BURST(214, 112, 10)],
+    ['No answer: you jump on nobody and land in a heap.', M('chloe', 170, { rot: 90, y: 118 }) + T(240, 100, 'THUD', { z: 15 })],
+  ],
+  headlock: [
+    ['Lewis picks HEADLOCK. Ben gets the pill.', M('lewis', 80) + M('ben', 250, { flip: 1 }) + PILL(140, 34, 'HEADLOCK?')],
+    ['Lewis tucks Ben\'s head under his arm.', M('lewis', 150, { ra: 80, la: 60 }) + M('ben', 190, { rot: -70, y: 100, lg: 8, la: 70, ra: 70 })],
+    ['Noogie! Ben flails. "MIND THE HAIRLINE!"', M('lewis', 150, { ra: 120, la: 60, rot: 4 }) + M('ben', 190, { rot: -70, y: 100, lg: 12, la: 110, ra: 150 }) + MOTION(160, 44, 3, 1) + SPEECH(165, 18, 'MIND THE HAIRLINE!', 118)],
+    ['Ben mashes the button and wriggles free.', M('lewis', 110, { rot: 14, la: 70, ra: 70 }) + M('ben', 215, { flip: 1, la: 160, ra: 160 }) + PILL(228, 24, 'MASH!')],
+    ['No answer: you headlock the air.', M('lewis', 150, { ra: 120, la: 60, rot: 8 }) + T(230, 70, '...', { z: 20 })],
+  ],
+  selfie: [
+    ['Oliver picks SELFIE. Harry gets the pill.', M('oliver', 70) + M('harry', 260, { flip: 1 }) + PILL(140, 34, 'SELFIE?')],
+    ['Both lean in cheek to cheek, phone up.', M('oliver', 140, { rot: 8, ra: 140, rh: PHONE(), la: 30 }) + M('harry', 192, { flip: 1, rot: -8, la: 30 })],
+    ['FLASH.', M('oliver', 140, { rot: 8, ra: 140, rh: PHONE(), la: 30 }) + M('harry', 192, { flip: 1, rot: -8, la: 30 }) + '<rect x="0" y="0" width="330" height="150" fill="#fff" opacity=".85"/>' + T(165, 76, 'SNAP', { z: 26 })],
+    ['The snap pops up on both screens: "Posted. 3 likes."', M('oliver', 100, { rot: 4, la: 30 }) + M('harry', 160, { flip: 1, rot: -4, la: 30 }) + SNAP('oliver', 'harry', '3 likes')],
+    ['No answer: a selfie alone. 1 like. It was Oliver.', M('oliver', 120, { rot: 8, ra: 140, rh: PHONE(), la: 30 }) + SNAP('oliver', null, '1 like')],
+  ],
+};
+// the player: frames stacked, one shown at a time, 0.6 s each, tap to pause
+const BG = '<defs><linearGradient id="bgg" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#22358a"/><stop offset=".68" stop-color="#121c5c"/></linearGradient></defs><rect width="330" height="150" fill="url(#bgg)"/><rect y="123" width="330" height="27" fill="#2a1e10"/><line x1="0" y1="123" x2="330" y2="123" stroke="#f0b440" stroke-width="2" opacity=".5"/>';
+const sm = (id) => { const f = FR[id]; return `<div class="sm" data-n="${f.length}" data-i="0"><div class="smv" role="button" tabindex="0" aria-label="Stop motion: tap to pause or play">${f.map((x, i) => `<svg viewBox="0 0 330 150" class="fr${i ? '' : ' on'}">${BG}${x[1]}</svg>`).join('')}<span class="smc">1 / ${f.length}</span><span class="smp">PAUSED</span></div>`
+  + `<div class="smcap">${f.map((x, i) => `<span class="${i ? '' : 'on'}">${x[0]}</span>`).join('')}</div><div class="smd">${f.map((x, i) => `<button type="button" data-f="${i}" aria-label="Frame ${i + 1}" class="${i ? '' : 'on'}"></button>`).join('')}</div></div>`; };
+function runSM(el) {
+  const n = +el.dataset.n, fr = el.querySelectorAll('.fr'), cp = el.querySelectorAll('.smcap span'), dt = el.querySelectorAll('.smd button'), cn = el.querySelector('.smc'), box = el.querySelector('.smv');
+  let i = 0, paused = false, vis = true, t = null;
+  const show = (k) => { i = (k + n) % n; fr.forEach((f, j) => f.classList.toggle('on', j === i)); cp.forEach((f, j) => f.classList.toggle('on', j === i)); dt.forEach((f, j) => f.classList.toggle('on', j === i)); cn.textContent = (i + 1) + ' / ' + n; el.dataset.i = i; };
+  const tick = () => { clearTimeout(t); if (!paused && vis) t = setTimeout(() => { show(i + 1); tick(); }, i === n - 1 ? 1000 : 620); };
+  const setP = (p) => { paused = p; box.classList.toggle('paused', p); tick(); };
+  box.addEventListener('click', () => setP(!paused));
+  box.addEventListener('keydown', (e) => { if (e.key === ' ' || e.key === 'Enter') { e.preventDefault(); setP(!paused); } });
+  dt.forEach(b => b.addEventListener('click', () => { show(+b.dataset.f); setP(true); }));
+  if ('IntersectionObserver' in window) new IntersectionObserver((es) => { vis = es[es.length - 1].isIntersecting; tick(); }, { threshold: .15 }).observe(el);
+  if (window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches) setP(true); else tick();
+}
 
 // ===== the page
 const main = document.getElementById('main'), idx = document.getElementById('idx');
@@ -594,9 +549,9 @@ h += `<div class="opt"><h3>ANYTHING ELSE ON THE LOBBY</h3>${fbAny('chat')}</div>
 // 2. join in
 h += `<section class="it" id="s-join" style="--ac:#f0b440"><h2><span class="sw"></span>2. Join in</h2>
 <p class="ask">You said: "Show me the examples you have, I don't like the I love you lads one."</p>
-<p>When someone does one of these near you, a <b>JOIN IN</b> pill sits on your EMOTE button for 3 s, with a ring counting down (top-right of each preview). Tap it and you do it with them, in time. Nothing goes in the middle of the screen. Each preview loops.</p>
+<p>When someone does one of these near you, a <b>JOIN IN</b> pill sits on your EMOTE button for 3 s, with a ring counting down (top-right of each preview). Tap it and you do it with them, in time. Nothing goes in the middle of the screen. Each is a stop motion of a few frames that loops: tap it to pause, tap a bar to jump to a frame.</p>
 <div class="estrip">`;
-for (const e of JOIN) h += `<div class="ecard"><h4>${ic(e.icon, '#f0b440')}${e.t}</h4>${stage(e.a, e.stage(), true)}<dl><dt>STARTED BY</dt><dd>${e.d}</dd><dt>WHO JOINS IN</dt><dd>${e.j}</dd><dt>WHAT HAPPENS</dt><dd>${e.h}</dd></dl>${fbVote('join', e.id, e.t)}</div>`;
+for (const e of JOIN) h += `<div class="ecard"><h4>${ic(e.icon, '#f0b440')}${e.t}</h4>${sm(e.id)}<dl><dt>STARTED BY</dt><dd>${e.d}</dd><dt>WHO JOINS IN</dt><dd>${e.j}</dd><dt>WHAT HAPPENS</dt><dd>${e.h}</dd></dl>${fbVote('join', e.id, e.t)}</div>`;
 h += `</div><div class="opt"><h3>ANYTHING ELSE ON JOIN IN</h3>${fbAny('join')}</div></section>`;
 
 // 3. two-person
@@ -608,11 +563,10 @@ h += `<section class="it" id="s-duo" style="--ac:#7dd3fc"><h2><span class="sw"><
   <div><b class="hh">2 · THEY GET ASKED</b><div class="prom">${face('tommy', 34)}<div>TOMMY<em>HIGH FIVE?</em></div><span class="rg"></span></div>A pill on <b>their</b> EMOTE button (bottom right, never the middle) for 5 s. Tap to say yes. Ignoring it is a no.</div>
   <div><b class="hh">3 · YES, OR LEFT HANGING</b><div class="hang">LEFT HANGING<small>"Nothing. Absolutely nothing."</small></div>Yes: you both walk the last step into place and it plays for both, with the camera pulling back to show you both. No answer: you're left hanging, and everyone nearby sees it.</div>
 </div><div class="estrip">`;
-for (const e of DUO) h += `<div class="ecard"><h4>${ic(e.icon, '#7dd3fc')}${e.t}</h4>${stage(e.a, e.stage(), false)}<dl><dt>HOW IT STARTS</dt><dd>${e.s}</dd><dt>WHAT BOTH DO</dt><dd>${e.b}</dd><dt>IF THEY DON'T ANSWER</dt><dd>${e.x}</dd></dl>${fbVote('duo', e.id, e.t)}</div>`;
+for (const e of DUO) h += `<div class="ecard"><h4>${ic(e.icon, '#7dd3fc')}${e.t}</h4>${sm(e.id)}<dl><dt>HOW IT STARTS</dt><dd>${e.s}</dd><dt>WHAT BOTH DO</dt><dd>${e.b}</dd><dt>IF THEY DON'T ANSWER</dt><dd>${e.x}</dd></dl>${fbVote('duo', e.id, e.t)}</div>`;
 h += `</div><div class="opt"><h3>ANYTHING ELSE ON TWO-PERSON EMOTES</h3>${fbAny('duo')}</div></section>`;
 main.innerHTML = h;
-// (the wave: each figure's arms follow its own delay)
-document.querySelectorAll('.a-wave .fg').forEach(f => { const d = f.style.animationDelay; f.querySelectorAll('.al,.ar').forEach(a => { a.style.animationDelay = d; }); });
+document.querySelectorAll(".sm").forEach(runSM);
 
 function scale() { const w = Math.min(390, window.innerWidth - 24), r = document.documentElement.style;
   r.setProperty('--cw', w + 'px'); r.setProperty('--s', (w / 390).toFixed(4));
