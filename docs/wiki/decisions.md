@@ -180,3 +180,6 @@
   - "more clear when you hit someone, maybe with small hit markers and also the enemy players body reacting or moving slightly to the hit." Small hit markers at the crosshair; the enemy's body flinches where it was hit.
   - "Search and destroy currently lags quite a bit too so fix this." Find the cause on a phone and fix it without lowering quality.
   - "make the Lidl spawn in the opposite corner to the entrance rather than the break room."
+- 2026-12-04: Uneven ground done in 2.31.168 (js/levels/ground.js; feet follow `room.floorAt`). Lewis's remodel paused at 2.31.176.
+  - Garden audit known list: 99. 84 checklist rows still below 5: cabin, front of the house and street, house shell, fridge, roof, fences, incinerator and the items at 4.
+  - Queue, in order: S&D (running), emote stop-motion, Lewis's part 3, La Grande Portion, bedroom, shared builders.
