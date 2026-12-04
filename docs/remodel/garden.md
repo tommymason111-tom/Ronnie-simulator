@@ -174,31 +174,31 @@ Sheets: `scratchpad/remodel/garden/` (`before/`, `after-N/`, `beforeafter-N.png`
 - [x] Loo rolls, bucket, broom, cobweb, bare bulb — garden.js loo block — 1 → 5 — done: `looRoll`, `mopBucket`, `broom`, `cobweb` (into the room), `bareBulb` (rose, flex, holder, filament) (2.31.172)
 
 ## The cabin
-- [ ] Walls (clad outside, boards inside), plinth, floor — garden.js cabin block — 3/1 → ? — todo
-- [ ] Front window, nets, sill — garden.js cabin front — 2 → ? — todo
-- [ ] Double doors (panels, glazing bars, hinges), frame, threshold — garden.js cabin front — 3 → ? — todo
-- [ ] Floral curtains, tie-backs, doormat, paving slabs — garden.js cabin front — 2/1 → ? — todo
-- [ ] Security light — garden.js cabin front — 1 → ? — todo
-- [ ] Diamond lattice panel and posts — garden.js lattice block — 3 → ? — todo
-- [ ] Terracotta pot at the corner — garden.js after the lattice — 1 → ? — todo
-- [ ] Boarded ceiling, ridge beam, ties, wall plates — garden.js cabin ceiling — 2 → ? — todo
-- [ ] Roof, scalloped bargeboards, finial — garden.js cabin roof — 3 → ? — todo
+- [x] Walls (clad outside, boards inside), plinth, floor — garden.js cabin block — 3/1 → 5 — done, gardenfit4 `cabinShell` (chamfered plinth, splash band, corner boards, drip boards, quadrant skirting, door bar) (2.31.185)
+- [x] Front window, nets, sill — garden.js cabin front — 2 → 5 — done, gardenfit4 `cabinWindow` (trim, drip cap, net wire on cup hooks) (2.31.185)
+- [x] Double doors (panels, glazing bars, hinges), frame, threshold — garden.js cabin front — 3 → 5 — done, gardenfit4 `cabinDoors` (lined frame, stops, oak sill with weather bar, beaded panes, fielded panels, lever, drop bolt) (2.31.185)
+- [x] Floral curtains, tie-backs, doormat, paving slabs — garden.js cabin front — 2/1 → 5 — done, gardenfit4 `cabinCurtains` (pleated cloth, pole, rings, tassels), `doormat`, `pavingSlab` (slabs no longer stretched) (2.31.185)
+- [x] Security light — garden.js cabin front — 1 → 5 — done, gardenfit4 `floodlight` (2.31.185)
+- [x] Diamond lattice panel and posts — garden.js lattice block — 3 → 5 — done, gardenfit4 `lattice` (framed, nailed, posts on soil or spurs) (2.31.185)
+- [x] Terracotta pot at the corner — garden.js after the lattice — 1 → 5 — done, gardenfit `flowerPot` with soil and a spiky plant (2.31.185)
+- [x] Boarded ceiling, ridge beam, ties, wall plates — garden.js cabin ceiling — 2 → 5 — done, gardenfit4 `cabinCeiling` (plates on the side walls, ties split at the partition) (2.31.185)
+- [x] Roof, scalloped bargeboards, finial — garden.js cabin roof — 3 → 5 — done, gardenfit4 `cabinRoof` (felt laps, drip trim, ridge capping, bargeboards under the slab, turned finial) (2.31.185)
 - [x] Spare room table — kit.js `Kit.table` (garden: gardenfit.js) — 2 → 5 — done, gardenfit `table` (2.31.163)
 - [x] Spare room chair, purple chair, black chair — kit.js `Kit.chair` — 5 → 5 — done (2.31.142)
 - [x] Big cupboard along the back — garden.js spare room — 1 → 5 — done, `cabinet` (2.31.163)
-- [ ] TV wall: studs, plywood, socket, consumer unit, cable — garden.js TV wall block — 2 → ? — todo
+- [x] TV wall: studs, plywood, socket, consumer unit, cable — garden.js TV wall block — 2 → 5 — done, gardenfit4 `tvWall` (noggins, screws, plug and lead, consumer unit on a backboard, fused spur, clipped cable) (2.31.185)
 - [x] Wall TV — furniture.js `tv` (wall) — 3 → 5 — done, furniture.js `tv` (2.31.163)
-- [ ] Dartboard cabinet, doors, chalkboards, chalk, oche — garden.js darts block — 2 → ? — todo
+- [x] Dartboard cabinet, doors, chalkboards, chalk, oche — garden.js darts block — 2 → 5 — done, gardenfit4 `dartCabinet` (moulded carcass, framed doors, chalk trays, knobs, hinges, raised oche) (2.31.185)
 - [x] High table for the darts — kit.js `Kit.table` round (garden: gardenfit.js) — 2 → 5 — done, gardenfit `table` round (2.31.163)
 - [x] Cabin sofa with throw — furniture.js `sofa` — 4 → 5 — done, furniture.js `sofa`, fringed throw (2.31.163)
 - [x] Cream armchair — furniture.js `sofa` — 4 → 5 — done, furniture.js `sofa` (2.31.163)
 - [x] Round table — kit.js `Kit.table` round (garden: gardenfit.js) — 2 → 5 — done, gardenfit `table` round (2.31.163)
-- [ ] Black stool — garden.js stool line — 1 → ? — todo
-- [ ] Grey coffee table, phones, card machine, marshmallow bowl, lightbox — garden.js coffee table block — 1/2 → ? — todo
-- [ ] Fluffy rug — garden.js `fluffTex` — 3 → ? — todo
-- [ ] The mess (cans, bottles, pizza boxes, crisps) — clutter.js — 4 → ? — todo
-- [ ] Bin, beer crates, bin bags — garden.js mess block — 1/1/2 → ? — todo
-- [ ] Festoon lights, fairy lights, LED strip — garden.js lights block — 3 → ? — todo
+- [x] Black stool — garden.js stool line — 1 → 5 — done, gardenfit4 `barStool` (2.31.185)
+- [x] Grey coffee table, phones, card machine, marshmallow bowl, lightbox — garden.js coffee table block — 1/2 → 5 — done, gardenfit4 `coffeeTable`, `phone`, `cardMachine`, `sweetBowl`, `lightboxCase` (2.31.185)
+- [x] Fluffy rug — garden.js `fluffTex` — 3 → 5 — done, `fluffTex` plus a bound edge (gardenfit4 `rugEdge`) (2.31.185)
+- [x] The mess (cans, bottles, pizza boxes, crisps) — clutter.js — 4 → 5 — done, clutter.js ring pulls, crimped crown caps, pizza boxes with lips, vents and flaps (2.31.185)
+- [x] Bin, beer crates, bin bags — garden.js mess block — 1/1/2 → 5 — done, gardenfit4 `pedalBin`, `crate` (bottle cells), `binBags` (knotted) (2.31.185)
+- [x] Festoon lights, fairy lights, LED strip — garden.js lights block — 3 → 5 — done, gardenfit4 `festoonHolder`, cup hooks, `ledChannels` on the wall faces (the strip was inside the walls) (2.31.185)
 
 ## The front and the street (lewisFront.js)
 - [ ] Front windows (surrounds, frames, openers, nets, sills) — `win` — 3 → ? — todo

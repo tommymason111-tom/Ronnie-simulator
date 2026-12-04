@@ -5,6 +5,7 @@
 // Everything is instanced, so a cabin full of rubbish is only a handful of draw calls.
 import * as THREE from 'three';
 import { canvasTex } from '../textures.js';
+import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 
 const BRANDS = [
   { name: 'MONSTER', bg: '#111', fg: '#7cff3a', band: '#2a2a2a' },
@@ -18,14 +19,42 @@ const BRANDS = [
 function canGeo() {
   // profile from the middle of the base outwards and up: dome, chamfer, body, shoulder, neck, rim, lid
   const P = [[0, 0.004], [0.02, 0.0], [0.03, 0.003], [0.033, 0.012], [0.033, 0.104], [0.028, 0.115], [0.0265, 0.121], [0.0275, 0.123], [0.024, 0.121], [0, 0.119]];
-  return new THREE.LatheGeometry(P.map(([x, y]) => new THREE.Vector2(x, y)), 20);
+  return new THREE.LatheGeometry(P.map(([x, y]) => new THREE.Vector2(x, y)), 28);
 }
-function tabGeo() { const g = new THREE.BoxGeometry(0.012, 0.0015, 0.02); g.translate(0, 0.1205, 0.004); return g; }
+// the ring pull: the rivet in the middle of the lid, the tongue over the opening, the finger ring behind
+function tabGeo() {
+  const rivet = new THREE.CylinderGeometry(0.0022, 0.0026, 0.0016, 10); rivet.translate(0, 0.1208, 0);
+  const tongue = new THREE.BoxGeometry(0.009, 0.0012, 0.012); tongue.translate(0, 0.1207, 0.007);
+  const ringG = new THREE.TorusGeometry(0.0062, 0.0014, 4, 14); ringG.scale(1, 1.25, 1); ringG.rotateX(Math.PI / 2); ringG.translate(0, 0.1209, -0.006);
+  const g = mergeGeometries([rivet, tongue, ringG].map(x => x.toNonIndexed()), false); [rivet, tongue, ringG].forEach(x => x.dispose()); return g;
+}
 function bottleGeo() {
   const P = [[0, 0.003], [0.026, 0], [0.031, 0.006], [0.031, 0.13], [0.029, 0.15], [0.016, 0.185], [0.0115, 0.2], [0.0115, 0.232], [0.0135, 0.236], [0.0125, 0.242], [0, 0.242]];
   return new THREE.LatheGeometry(P.map(([x, y]) => new THREE.Vector2(x, y)), 16);
 }
-function capGeo() { const g = new THREE.CylinderGeometry(0.0145, 0.0145, 0.008, 14); g.translate(0, 0.243, 0); return g; }
+// a crown cap: the crimped skirt (21 flutes) under a domed top
+function capGeo() {
+  const g = new THREE.LatheGeometry([[0.0148, 0], [0.0152, 0.004], [0.0142, 0.0068], [0.0128, 0.0078], [0.006, 0.0082], [0, 0.0082]].map(([x, y]) => new THREE.Vector2(x, y)), 42), q = g.attributes.position;
+  for (let i = 0; i < q.count; i++) { const y = q.getY(i); if (y > 0.0066) continue; const a = Math.atan2(q.getZ(i), q.getX(i)), f = 1 + 0.09 * Math.max(0, Math.cos(a * 21)) * (1 - y / 0.0066); q.setX(i, q.getX(i) * f); q.setZ(i, q.getZ(i) * f); }
+  g.computeVertexNormals(); g.translate(0, 0.239, 0); return g;
+}
+// a box with extra card bits (lips, vents, flaps) kept on the box's side material (index 0); the box's faces keep theirs
+function withExtras(base, extras) {
+  const b = base.toNonIndexed(), ex = mergeGeometries(extras.map(x => x.toNonIndexed()), false), g = mergeGeometries([b, ex], false);
+  g.clearGroups(); for (const gr of b.groups) g.addGroup(gr.start, gr.count, gr.materialIndex); g.addGroup(b.attributes.position.count, ex.attributes.position.count, 0);
+  [base, b, ex, ...extras].forEach(x => x.dispose()); return g;
+}
+const bx = (w, h, d, x, y, z) => { const g = new THREE.BoxGeometry(w, h, d); g.translate(x, y, z); return g; };
+// the pizza box shut: the lid's overhanging lip all round, the air vents punched in the sides, the tuck flap's crease
+function pizzaBoxGeo() {
+  const ex = [bx(0.404, 0.007, 0.005, 0, 0.0185, 0.1995), bx(0.404, 0.007, 0.005, 0, 0.0185, -0.1995), bx(0.005, 0.007, 0.394, 0.1995, 0.0185, 0), bx(0.005, 0.007, 0.394, -0.1995, 0.0185, 0),
+    bx(0.36, 0.0015, 0.003, 0, 0.0229, 0.188)];
+  for (const sx of [-1, 1]) for (const z of [-0.1, 0.1]) ex.push(bx(0.003, 0.007, 0.03, sx * 0.2012, 0.002, z));
+  return withExtras(new THREE.BoxGeometry(0.4, 0.045, 0.4), ex);
+}
+// the open box's tray with its walls, and the lid with its tuck flap hanging off the front
+function pizzaTrayGeo() { return withExtras(new THREE.BoxGeometry(0.4, 0.03, 0.4), [bx(0.4, 0.014, 0.005, 0, 0.021, 0.1975), bx(0.4, 0.014, 0.005, 0, 0.021, -0.1975), bx(0.005, 0.014, 0.39, 0.1975, 0.021, 0), bx(0.005, 0.014, 0.39, -0.1975, 0.021, 0)]); }
+function pizzaLidGeo() { return withExtras(new THREE.BoxGeometry(0.4, 0.006, 0.4), [bx(0.38, 0.004, 0.035, 0, -0.004, 0.214), bx(0.004, 0.03, 0.38, 0.198, -0.015, 0), bx(0.004, 0.03, 0.38, -0.198, -0.015, 0)]); }
 function crispGeo() {
   const g = new THREE.BoxGeometry(0.15, 0.04, 0.22, 6, 2, 14), p = g.attributes.position;
   for (let i = 0; i < p.count; i++) {
@@ -144,7 +173,7 @@ export class Clutter {
     const cardT = card(), cardM = lam(cardT, { roughness: 0.9 });
     const lidMats = [cardM, cardM, lam(pizzaLidTex(), { roughness: 0.85 }), cardM, cardM, cardM];
     const inMats = [cardM, cardM, lam(pizzaInsideTex(), { roughness: 0.8 }), cardM, cardM, cardM];
-    const BOX = new THREE.BoxGeometry(0.4, 0.045, 0.4), TRAY = new THREE.BoxGeometry(0.4, 0.03, 0.4), LID = new THREE.BoxGeometry(0.4, 0.006, 0.4);
+    const BOX = pizzaBoxGeo(), TRAY = pizzaTrayGeo(), LID = pizzaLidGeo();
     const M = new THREE.Matrix4(), Q = new THREE.Quaternion(), E = new THREE.Euler(), S = new THREE.Vector3(1, 1, 1), V = new THREE.Vector3(), L = new THREE.Matrix4();
     for (const it of this.list) {
       const ent = { kind: it.kind, pos: new THREE.Vector3(it.x, it.y, mapZ(it.z)), parts: [] }; this.entries.push(ent);
