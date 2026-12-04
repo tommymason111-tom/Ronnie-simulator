@@ -38,20 +38,22 @@ export function buildLewisFront(k, scene, { HX1, HZ1, TOP, roofMat, roofEnd }) {
   B(1.0, 2.05, 0.03, 2.1, 1.025, FZ + 0.03, WHITE); for (const [hh, yy] of [[0.55, 0.45], [0.55, 1.2]]) B(0.7, hh, 0.02, 2.1, yy, FZ + 0.05, 0xe2e2dc);
   { const g = new THREE.CircleGeometry(0.28, 16, 0, Math.PI); g.translate(2.1, 1.62, FZ + 0.06); parts.push(part(g, GLASS)); B(0.6, 0.04, 0.03, 2.1, 1.62, FZ + 0.065, WHITE);
     for (const a of [0.6, 1.57, 2.5]) { const s = new THREE.BoxGeometry(0.025, 0.28, 0.02); s.translate(0, 0.14, 0); s.rotateZ(a - Math.PI / 2); s.translate(2.1, 1.62, FZ + 0.07); parts.push(part(s, WHITE)); } }
-  B(0.06, 0.06, 0.03, 2.5, 1.0, FZ + 0.07, 0xc9a24a); B(0.18, 0.05, 0.02, 2.1, 1.3, FZ + 0.07, 0xc9a24a);      // handle, letterbox
+  B(0.06, 0.06, 0.03, 2.5, 1.0, FZ + 0.06, 0xc9a24a); B(0.18, 0.05, 0.02, 2.1, 1.3, FZ + 0.07, 0xc9a24a);      // handle, letterbox
   B(1.3, 0.1, 0.35, 2.1, 0.05, FZ + 0.17, CONC);                                                            // the step
   // the flat porch canopy right along the ground floor
   B(9.6, 0.05, 0.75, -1.3, 2.42, FZ + 0.38, 0x5a5a58); B(9.6, 0.14, 0.04, -1.3, 2.38, FZ + 0.75, WHITE); B(9.6, 0.02, 0.72, -1.3, 2.32, FZ + 0.37, 0xe8e8e2);
   // hanging baskets either side of the door
   for (const x of [1.25, 2.95]) { B(0.03, 0.03, 0.3, x, 2.05, FZ + 0.15, 0x1a1a1a); const bk = new THREE.SphereGeometry(0.15, 10, 5, 0, Math.PI * 2, Math.PI / 2, Math.PI / 2); bk.translate(x, 1.86, FZ + 0.3); parts.push(part(bk, 0x2a2a2a));
+    for (const a of [0, 2.1, 4.2]) { const p = new THREE.Vector3(x + Math.cos(a) * 0.14, 1.86, FZ + 0.3 + Math.sin(a) * 0.14), q = new THREE.Vector3(x, 2.035, FZ + 0.3), d = q.clone().sub(p), g = new THREE.CylinderGeometry(0.003, 0.003, d.length(), 4);
+      g.applyQuaternion(new THREE.Quaternion().setFromUnitVectors(new THREE.Vector3(0, 1, 0), d.normalize())); g.translate((p.x + q.x) / 2, (p.y + q.y) / 2, (p.z + q.z) / 2); parts.push(part(g, 0x1a1a1a)); }   // (the basket's chains up to the bracket)
     for (let i = 0; i < 12; i++) { const g = new THREE.IcosahedronGeometry(0.045, 0); g.translate(x + Math.cos(i * 2.4) * 0.12, 1.88 + (i % 3) * 0.03, FZ + 0.3 + Math.sin(i * 2.4) * 0.12); parts.push(part(g, [0xf2c418, 0xe8457a, 0x3f8a32, 0xf4f4f4][i % 4])); } }
   for (const x of [HX1 - 0.15, -4.4]) C(0.04, 0.04, TOP - 0.15, x, (TOP - 0.15) / 2, FZ + 0.08, WHITE);            // downpipes (white on the front)
   B(0.5, 0.4, 0.15, -6.0, 0.3, FZ + 0.08, 0xe0e0dc);                                                         // the meter box
 
   // ---------------------------------------------------------------- the neighbours: white next door, then red brick
-  { const fz = HZ1 + 0.01;
+  { const fz = HZ1 + 0.002;   // (on the wall: 0.01 left everything 1cm off it)
     win(-11.6, -9.6, 0.9, 2.15, fz, 3); win(-11.3, -9.8, 3.3, 4.45, fz); win(-8.6, -7.4, 3.3, 4.45, fz); win(-8.4, -7.6, 1.3, 2.1, fz, 1);
-    B(1.0, 2.05, 0.04, -7.0, 1.025, fz + 0.02, WHITE); B(5.6, 0.05, 0.7, -9.6, 2.42, fz + 0.36, 0x5a5a58); B(5.6, 0.14, 0.04, -9.6, 2.38, fz + 0.71, WHITE);
+    B(1.0, 2.05, 0.04, -7.0, 1.025, fz + 0.02, WHITE); B(5.6, 0.05, 0.7, -9.6, 2.42, fz + 0.35, 0x5a5a58); B(5.6, 0.14, 0.04, -9.6, 2.38, fz + 0.71, WHITE);
     // the red brick house on the end (its own walls, roof running on from the terrace)
     const X0 = -18.6, X1 = -12.6, D = HZ1 - 2;
     const bt = brickTex(); bt.wrapS = bt.wrapT = THREE.RepeatWrapping; bt.repeat.set((X1 - X0) / 1.2, TOP / 1.2);
@@ -88,7 +90,7 @@ export function buildLewisFront(k, scene, { HX1, HZ1, TOP, roofMat, roofEnd }) {
   // the wooden side gate and fence between the house and the drive
   { const x0 = HX1 + 0.12, x1 = HX1 + 2.0, z = HZ1 - 0.3;
     B(x1 - x0, 1.8, 0.05, (x0 + x1) / 2, 0.9, z, 0x7a5434); for (let x = x0 + 0.05; x < x1; x += 0.12) B(0.015, 1.8, 0.06, x, 0.9, z + 0.01, 0x5e3e24);
-    for (const y of [0.3, 1.5]) B(x1 - x0, 0.1, 0.04, (x0 + x1) / 2, y, z + 0.04, 0x6a4628); B(0.18, 0.03, 0.03, x0 + 0.15, 1.0, z + 0.07, 0x111111);
+    for (const y of [0.3, 1.5]) B(x1 - x0, 0.1, 0.04, (x0 + x1) / 2, y, z + 0.04, 0x6a4628); B(0.18, 0.03, 0.03, x0 + 0.15, 1.0, z + 0.055, 0x111111);
     B(0.1, 1.9, 0.1, x1 + 0.05, 0.95, z, 0x5a3a20); B(0.05, 1.8, FEN - z, x1 + 0.1, 0.9, (z + FEN) / 2, 0x7a5434); }
   // the block-paved drive and the brown garage on the right
   { const BL = canvasTex(256, 256, (g, w, h) => { g.fillStyle = '#6a5a52'; g.fillRect(0, 0, w, h); const cols = ['#a87a62', '#9a6e58', '#b4866c', '#8e6450', '#a0745e'];

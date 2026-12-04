@@ -28,15 +28,15 @@ export function buildGarage(k, scene, R, rnd) {
   for (let y = 1.1; y < 2.05; y += 0.06) for (let z = -5.38; z < -3.6; z += 0.06) k.box(0.002, 0.012, 0.012, 6.283, y, z, 0x8a6a48);
   // the tools on it: hammers, a saw, spanners in a row, screwdrivers, pliers, a tape measure, a drill
   const tool = (fn) => fn();
-  tool(() => { k.box(0.02, 0.3, 0.03, 6.255, 1.7, -5.2, 0x6a3a1a); k.box(0.03, 0.04, 0.12, 6.255, 1.86, -5.2, 0x333333); });                 // claw hammer
-  tool(() => { k.box(0.02, 0.26, 0.03, 6.255, 1.69, -5.05, 0xd32f2f); k.box(0.03, 0.05, 0.1, 6.255, 1.84, -5.05, 0x555555); });               // club hammer
+  tool(() => { k.box(0.02, 0.3, 0.03, 6.275, 1.7, -5.2, 0x6a3a1a); k.box(0.03, 0.04, 0.12, 6.275, 1.86, -5.2, 0x333333); });                 // claw hammer
+  tool(() => { k.box(0.02, 0.26, 0.03, 6.275, 1.69, -5.05, 0xd32f2f); k.box(0.03, 0.05, 0.1, 6.275, 1.84, -5.05, 0x555555); });               // club hammer
   tool(() => { const g = new THREE.BufferGeometry().setFromPoints([0, 0, 0, 0, 0.1, 0, 0, 0.06, 0.45, 0, 0.0, 0.45].reduce((a, v, i) => (i % 3 === 0 ? a.push(new THREE.Vector3()) : 0, a[a.length - 1].setComponent(i % 3, v), a), []));
-    g.setIndex([0, 1, 2, 0, 2, 3]); g.computeVertexNormals(); P(g, 0xc0c4c8, 6.260, 1.45, -4.95); P(rb(0.03, 0.12, 0.14, 0.02), 0xd84315, 6.255, 1.5, -5.0); });   // saw
-  for (let i = 0; i < 8; i++) { const h = 0.12 + i * 0.02; k.box(0.012, h, 0.022, 6.260, 1.95 - h / 2, -4.6 + i * 0.05, STEEL); k.cyl(0.018, 0.018, 0.012, 6.260, 1.95 - h - 0.01, -4.6 + i * 0.05, STEEL, 10); }   // spanners
-  for (let i = 0; i < 6; i++) { k.cyl(0.014, 0.016, 0.1, 6.255, 1.55, -4.15 + i * 0.05, [0xd32f2f, 0xffd400, 0x1e5aa8][i % 3], 8); k.cyl(0.004, 0.004, 0.12, 6.255, 1.44, -4.15 + i * 0.05, STEEL, 6); }   // screwdrivers
-  k.box(0.02, 0.16, 0.025, 6.255, 1.3, -4.45, 0xd32f2f); k.box(0.02, 0.16, 0.025, 6.255, 1.3, -4.4, 0xd32f2f); k.box(0.02, 0.06, 0.03, 6.255, 1.4, -4.425, STEEL);   // pliers
-  P(rb(0.05, 0.08, 0.08, 0.015), 0xffd400, 6.235, 1.3, -4.2);                                              // tape measure
-  P(rb(0.08, 0.2, 0.06, 0.02), 0x1e7a3a, 6.225, 1.32, -3.85); P(rb(0.08, 0.07, 0.18, 0.02), 0x1e7a3a, 6.225, 1.46, -3.9); k.cyl(0.008, 0.008, 0.08, 6.225, 1.46, -4.03, STEEL, 6);   // cordless drill
+    g.setIndex([0, 1, 2, 0, 2, 3]); g.computeVertexNormals(); P(g, 0xc0c4c8, 6.280, 1.45, -4.95); P(rb(0.03, 0.12, 0.14, 0.02), 0xd84315, 6.275, 1.5, -5.0); });   // saw
+  for (let i = 0; i < 8; i++) { const h = 0.12 + i * 0.02; k.box(0.012, h, 0.022, 6.280, 1.95 - h / 2, -4.6 + i * 0.05, STEEL); k.cyl(0.018, 0.018, 0.012, 6.280, 1.95 - h - 0.01, -4.6 + i * 0.05, STEEL, 10); }   // spanners
+  for (let i = 0; i < 6; i++) { k.cyl(0.014, 0.016, 0.1, 6.275, 1.55, -4.15 + i * 0.05, [0xd32f2f, 0xffd400, 0x1e5aa8][i % 3], 8); k.cyl(0.004, 0.004, 0.12, 6.275, 1.44, -4.15 + i * 0.05, STEEL, 6); }   // screwdrivers
+  k.box(0.02, 0.16, 0.025, 6.275, 1.3, -4.45, 0xd32f2f); k.box(0.02, 0.16, 0.025, 6.275, 1.3, -4.4, 0xd32f2f); k.box(0.02, 0.06, 0.03, 6.275, 1.4, -4.425, STEEL);   // pliers
+  P(rb(0.05, 0.08, 0.08, 0.015), 0xffd400, 6.255, 1.3, -4.2);                                              // tape measure
+  P(rb(0.08, 0.2, 0.06, 0.02), 0x1e7a3a, 6.245, 1.32, -3.85); P(rb(0.08, 0.07, 0.18, 0.02), 0x1e7a3a, 6.245, 1.46, -3.9); k.cyl(0.008, 0.008, 0.08, 6.245, 1.46, -4.03, STEEL, 6);   // cordless drill
   // on the bench: a toolbox, a jar of screws, a can of WD-40-ish, a Lewis protein shaker, sandpaper
   P(rb(0.45, 0.2, 0.22, 0.02), 0xc62828, 6.05, 1.01, -4.55); P(new THREE.BoxGeometry(0.3, 0.03, 0.03), DARK, 6.05, 1.14, -4.55);
   k.cyl(0.04, 0.04, 0.1, 5.95, 0.96, -3.85, 0xdde8ee, 12); k.cyl(0.042, 0.042, 0.02, 5.95, 1.02, -3.85, 0xd32f2f, 12);
@@ -85,7 +85,7 @@ export function buildGarage(k, scene, R, rnd) {
     k.blockers.push({ x0: bx - 0.7, x1: bx + 0.65, z0: bz - 0.95, z1: bz + 0.95, y1: 1.1 });
     // dumbbells on a little rack, kettlebells on the floor
     R(4.55, -2.78, 5.45, -2.5, 0.03, 0.4, DARK); for (const x of [4.6, 5.4]) k.box(0.04, 0.4, 0.28, x, 0.2, -2.64, DARK); k.blockers.push({ x0: 4.55, x1: 5.45, z0: -2.78, z1: -2.46, y1: 0.5 });
-    for (let i = 0; i < 4; i++) { const x = 4.72 + i * 0.18, r = 0.045 + i * 0.008; for (const s of [-1, 1]) P(cyl(r, r, 0.05, 6), 0x222222, x, 0.45 + r, -2.64 + s * 0.08, [Math.PI / 2, 0, 0]); P(cyl(0.015, 0.015, 0.12, 6), STEEL, x, 0.45 + r, -2.64, [Math.PI / 2, 0, 0]); }
+    for (let i = 0; i < 4; i++) { const x = 4.72 + i * 0.18, r = 0.045 + i * 0.008; for (const s of [-1, 1]) P(cyl(r, r, 0.05, 6), 0x222222, x, 0.415 + r, -2.64 + s * 0.08, [Math.PI / 2, 0, 0]); P(cyl(0.015, 0.015, 0.12, 6), STEEL, x, 0.415 + r, -2.64, [Math.PI / 2, 0, 0]); }
     for (const [x, z, s] of [[3.9, -3.0, 1], [4.15, -2.85, 0.8]]) { k.parts.push(part(new THREE.SphereGeometry(0.11 * s, 12, 9), 0x222222, [x, 0.1 * s, z])); k.parts.push(part(new THREE.TorusGeometry(0.06 * s, 0.015 * s, 6, 14, Math.PI), 0x222222, [x, 0.2 * s, z])); }
     for (let i = 0; i < 3; i++) P(cyl(0.22, 0.22, 0.04, 20), [0x111111, 0x1e5aa8, 0xc62828][i], 6.32, 0.25 + i * 0.03, -3.35, [0, 0, Math.PI / 2 - 0.12]);   // spare plates leaning
     // punch bag hanging from a ceiling bracket

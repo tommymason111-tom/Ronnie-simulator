@@ -199,6 +199,7 @@ export function car(k, scene, { x, z, ry = 0, col, kind = 'hatch', plate = 'AB12
     box(0.012, bodyH * 0.8, 0.012, sx * (W / 2 + 0.002), ride + bodyH * 0.5, cabZ - cabL * 0.05, 0x222222);   // shut lines
     box(0.012, bodyH * 0.8, 0.012, sx * (W / 2 + 0.002), ride + bodyH * 0.5, cabZ + cabL * 0.42, 0x222222);
     box(0.14, 0.09, 0.2, sx * (W / 2 + 0.06), ride + bodyH + 0.08, cabZ + cabL / 2 - 0.15, col);   // mirrors
+    box(0.13, 0.03, 0.05, sx * (W / 2 - 0.055), ride + bodyH + 0.05, cabZ + cabL / 2 - 0.15, 0x1a1a1a);   // (on a stalk from the door: they hung in the air beside it)
     box(0.11, 0.07, 0.015, sx * (W / 2 + 0.06), ride + bodyH + 0.08, cabZ + cabL / 2 - 0.26, 0x8ea6ba);
     for (const wz of [L / 2 - 0.75, -L / 2 + 0.75]) {
       const tyre = new THREE.CylinderGeometry(0.32, 0.32, 0.22, 20); tyre.rotateZ(Math.PI / 2); b(tyre, 0x151515, sx * (W / 2 - 0.08), 0.32, wz);
