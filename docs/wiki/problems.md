@@ -11,3 +11,4 @@
 - 2026-12-03: an agent working in the main checkout ran a commit that swept in another agent's in-progress file deletions (49ab514 removed bite_home_*.mp3). Briefs must say: work in your own worktree, and 'git add' only your own files (never 'commit -a').
 
 - 2026-12-03: From 2.31.105 the menu saved Aidan O as `aidano`, but squad.js only knows `aidan`, so other players saw a stand-in body (Ronnie head on a capsule). Fixed in 2.31.125: the id is mapped, the stand-in is removed, and joining from outside the menus always goes through WHO ARE YOU?. Rule: a character id the menu saves must exist in squad.js (tests/friends.test.mjs FR_ONLY=pick).
+- 2026-12-04: 2.31.145 shipped with a broken update note, and the game wouldn't start. The cause was running lint before the version bump. Always bump the version first, then run lint, then push. Fixed in 2.31.146.
