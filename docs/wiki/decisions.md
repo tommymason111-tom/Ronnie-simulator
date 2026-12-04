@@ -89,3 +89,5 @@
     - A checklist per map in docs/remodel/<place>.md, so the work survives restarts.
     - The food agent does the all-foods remodel after the bite-stutter fix.
   - At most 3 agents at once.
+
+- 2026-12-04: Owner rule: no difference in detail within a map (or between foods). Every object is raised to the level of the most detailed one. Each remodel keeps 1-5 ratings in its checklist and makes a side-by-side consistency sheet.
