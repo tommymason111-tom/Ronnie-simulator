@@ -30,19 +30,19 @@ Status: `todo` · `done (2.31.x)` = remodelled.
 Sheets: `scratchpad/remodel/garden/` (`before/`, `after-N/`, `beforeafter-N.png`, `consistency-N.png` per release).
 
 ## Everywhere
-- [ ] What every part is made of (surface.js material: grain, weave, metal, glaze, paint, stone) — garden.js `tagRange` before finish — 1 → ? — todo
-- [ ] Eased edges on every small box (chamfered, catches the light) — garden.js / gardenfit.js `ease` — 1 → ? — todo
-- [ ] Relief on the textured surfaces (render, brick, pebbledash, boards, tiles, carpet, paving) — surface.js `reliefFromMaps` — 3 → ? — todo
+- [x] What every part is made of (surface.js material: grain, weave, metal, glaze, paint, stone) — garden.js `tagRange` before finish — 1 → 5 — done, gardenfit.js `tagAll` (pale creams paint, not pine) (2.31.160)
+- [x] Eased edges on every small box (chamfered, catches the light) — garden.js / gardenfit.js `ease` — 1 → 5 — done, gardenfit.js `ease` (walls keep square edges) (2.31.160)
+- [x] Relief on the textured surfaces (render, brick, pebbledash, boards, tiles, carpet, paving) — surface.js `reliefFromMaps` — 3 → 5 — done, `reliefFromMaps` on the house (2.31.160)
 
 ## House: shell
 - [ ] Outer walls, cream render — garden.js `wallRun` (RENDER_T) — 3 → ? — todo
 - [ ] Inside wall skins (painted) — garden.js `wallRun` inColor — 2 → ? — todo
 - [ ] Floors: dining boards, kitchen tiles, carpet — garden.js `k.floor` — 3 → ? — todo
-- [ ] Skirting boards and coving — garden.js `trim` — 1 → ? — todo
-- [ ] Door architraves — garden.js `arch` — 1 → ? — todo
+- [x] Skirting boards and coving — garden.js `trim` — 1 → 5 — done, `trimRun`: torus skirting, cove (2.31.160)
+- [x] Door architraves — garden.js `arch` — 1 → 5 — done, `architrave`: plinth blocks, bead (2.31.160)
 - [ ] Back windows (frames, mullion, sills, top-light openers) — garden.js `glaze` + openers — 2 → ? — todo
 - [ ] Upstairs windows with nets — garden.js upstairs block — 2 → ? — todo
-- [ ] Back door frame, back step, doormats — garden.js back-door block — 1 → ? — todo
+- [ ] Back door frame, back step, doormats — garden.js back-door block — 1 → 4 — part, coir mats with borders (`doormat`); frame and step still eased boxes (2.31.160)
 - [ ] Front door (inside face), hall window — garden.js front door line — 1 → ? — todo
 - [ ] Ceiling — garden.js `ceil` — 1 → ? — todo
 - [ ] Hipped roof, soffits, fascias, ridge tiles, gutter — garden.js roof block — 3/1 → ? — todo
@@ -51,65 +51,65 @@ Sheets: `scratchpad/remodel/garden/` (`before/`, `after-N/`, `beforeafter-N.png`
 - [ ] Weathering streaks on the render — garden.js outside block — 2 → ? — todo
 - [ ] Inside walls (dining | kitchen | living | hall) — garden.js `wallRun` (t 0.12) — 2 → ? — todo
 - [ ] Wallpaper, dado rails, tongue-and-groove panelling — garden.js `paper`, `tngTex` — 3/1 → ? — todo
-- [ ] Light switches and sockets — garden.js `sw` — 1 → ? — todo
-- [ ] Ceiling lights (pendant shade, hall light, lamps) — garden.js `k.lamp`, pendant line — 1 → ? — todo
+- [x] Light switches and sockets — garden.js `sw` — 1 → 5 — done, `switchPlate`: rocker, double socket, screws (2.31.160)
+- [x] Ceiling lights (pendant shade, hall light, lamps) — garden.js `k.lamp`, pendant line — 1 → 5 — done, `pendant`: rose, flex, lathe shades (2.31.160)
 
 ## House: kitchen
-- [ ] Base units, carcasses and worktops — garden.js kitchen block `R(...)` — 1 → ? — todo
-- [ ] Unit fronts (doors, drawers, handles, plinth) — furniture.js `unitFronts` — 2 → ? — todo
-- [ ] Peninsula / island — garden.js island line — 2 → ? — todo
-- [ ] Sink and tap — garden.js sink line — 1 → ? — todo
-- [ ] Wall cupboards — garden.js kitchen details — 1 → ? — todo
+- [ ] Base units, carcasses and worktops — garden.js kitchen block `R(...)` — 1 → 4 — part, split round the cooker, bullnose edges (`worktopEdge`) (2.31.160)
+- [x] Unit fronts (doors, drawers, handles, plinth) — furniture.js `unitFronts` — 2 → 5 — done, shaker fronts, bar handles on stand-offs (furniture.js) (2.31.160)
+- [ ] Peninsula / island — garden.js island line — 2 → 4 — part, shaker fronts round it (2.31.160)
+- [x] Sink and tap — garden.js sink line — 1 → 5 — done, `sink`: bowl, drainer ribs, plug, swan-neck mixer (2.31.160)
+- [x] Wall cupboards — garden.js kitchen details — 1 → 5 — done, `cabinet` wall units, shaker doors (2.31.160)
 - [ ] Tiled splashback — garden.js `SPL` — 3 → ? — todo
-- [ ] Cooker: oven door, hob, extractor hood — garden.js cooker block — 1 → ? — todo
-- [ ] Microwave, toaster, kettle, kitchen roll — garden.js kitchen details — 1 → ? — todo
+- [x] Cooker: oven door, hob, extractor hood — garden.js cooker block — 1 → 5 — done, `cooker`, `hood` (2.31.160)
+- [x] Microwave, toaster, kettle, kitchen roll — garden.js kitchen details — 1 → 5 — done, `microwave`, `toaster`, `kettle`, `kitchenRoll` (2.31.160)
 - [ ] Fridge (open: carcass, shelves, drawers, door shelves, handle) — garden.js fridge block — 2 → ? — todo
 - [ ] Fridge contents (milk, juice, cans, cheese, eggs, cake, pizza box, ham, shakes, door bottles, jars, butter) — garden.js fridge block — 2 → ? — todo
 
 ## House: dining room
-- [ ] Dining table — kit.js `Kit.table` (garden: `gardenfit.js`) — 2 → ? — todo
+- [x] Dining table — kit.js `Kit.table` (garden: `gardenfit.js`) — 2 → 5 — done, gardenfit `table`: moulded top, apron, turned legs (2.31.160)
 - [x] Dining chairs with pads — kit.js `Kit.chair` — 5 → 5 — done (2.31.142, the pub remodel)
-- [ ] Sideboard — garden.js `R(-6.4, 3.0 …)` — 1 → ? — todo
-- [ ] Chest of drawers (lamp, photos on top) — garden.js chest block — 3 → ? — todo
-- [ ] Tall corner cupboard (boxes on top) — garden.js cupboard block — 3 → ? — todo
-- [ ] Pendant shade, table runner, fruit bowl, candlesticks — garden.js dining details — 1/2 → ? — todo
+- [x] Sideboard — garden.js `R(-6.4, 3.0 …)` — 1 → 5 — done, `cabinet`: panelled doors, drawers, cove (2.31.160)
+- [x] Chest of drawers (lamp, photos on top) — garden.js chest block — 3 → 5 — done, `cabinet` (2.31.160)
+- [x] Tall corner cupboard (boxes on top) — garden.js cupboard block — 3 → 5 — done, `cabinet` with cornice (2.31.160)
+- [ ] Pendant shade, table runner, fruit bowl, candlesticks — garden.js dining details — 1/2 → 4 — part, pendant done; runner, bowl, candlesticks still simple (2.31.160)
 - [ ] Standing photo frame, wall clock — garden.js `fam`/clock — 1/2 → ? — todo
-- [ ] Radiators (columns, headers, valves, brackets) — garden.js `rad` — 3 → ? — todo
-- [ ] Curtains, tie-backs, rails, brackets — garden.js `curtain` — 2 → ? — todo
-- [ ] Picture frames (street views, family photos) — garden.js `pic`, `fam` — 2 → ? — todo
+- [x] Radiators (columns, headers, valves, brackets) — garden.js `rad` — 3 → 5 — done, `radiator` (2.31.160)
+- [x] Curtains, tie-backs, rails, brackets — garden.js `curtain` — 2 → 5 — done, `curtain`: pleated, pole, finials, rings, tie-back (2.31.160)
+- [x] Picture frames (street views, family photos) — garden.js `pic`, `fam` — 2 → 5 — done, `frame`: moulded bars, gilt slip, mount (2.31.160)
 
 ## House: living room and hall
-- [ ] L sofa (base, seat and back cushions, arms, feet, pillows) — furniture.js `sofa` — 4 → ? — todo
+- [x] L sofa (base, seat and back cushions, arms, feet, pillows) — furniture.js `sofa` — 4 → 5 — done, piping, buttons, scroll arms, turned feet (furniture.js) (2.31.160)
 - [ ] The L's corner piece — garden.js after `sofa` — 2 → ? — todo
-- [ ] Armchair — furniture.js `sofa` (seats 1) — 4 → ? — todo
-- [ ] Side table, TV unit, speakers, games console — garden.js living block — 1 → ? — todo
-- [ ] Corner TV (screen, bezel, stand, soundbar) — furniture.js `tv` — 3 → ? — todo
-- [ ] Rug, coffee table, remotes, mug — garden.js living details — 1 → ? — todo
-- [ ] Floor lamp, potted plant, wall shelves with ornaments — garden.js living details — 1/2 → ? — todo
-- [ ] Hall mirror, carp plaque, key rack, HOME sign — garden.js wall details — 1/2 → ? — todo
+- [x] Armchair — furniture.js `sofa` (seats 1) — 4 → 5 — done, furniture.js `sofa` (2.31.160)
+- [ ] Side table, TV unit, speakers, games console — garden.js living block — 1 → 4 — part, cabinets done; speakers, console still simple (2.31.160)
+- [x] Corner TV (screen, bezel, stand, soundbar) — furniture.js `tv` — 3 → 5 — done, bezel, back, neck, oval foot, grille soundbar (2.31.160)
+- [x] Rug, coffee table, remotes, mug — garden.js living details — 1 → 5 — done, `rug`, `table`, `remote`, `mug` (2.31.160)
+- [x] Floor lamp, potted plant, wall shelves with ornaments — garden.js living details — 1/2 → 5 — done, `floorLamp`, `houseplant`, `shelves` (2.31.160)
+- [x] Hall mirror, carp plaque, key rack, HOME sign — garden.js wall details — 1/2 → 5 — done, `mirror`, `frame`, `keyRack`, `plank` (2.31.160)
 - [ ] Stairs (treads, risers) — garden.js stairs loop — 1 → ? — todo
-- [ ] Stair runner with brass rods — furniture.js `stairRunner` — 3 → ? — todo
-- [ ] Banister (newel post, handrail, spindles) — garden.js banister block — 2 → ? — todo
-- [ ] Coats on hooks, shoe rack and shoes, doormat — garden.js hall block — 1 → ? — todo
+- [x] Stair runner with brass rods — furniture.js `stairRunner` — 3 → 5 — done, wrapped nosings, rods in brackets, finials (2.31.160)
+- [x] Banister (newel post, handrail, spindles) — garden.js banister block — 2 → 5 — done, `banister`: moulded rail, turned spindles, panelled newel (2.31.160)
+- [x] Coats on hooks, shoe rack and shoes, doormat — garden.js hall block — 1 → 5 — done, `coat`, `shoeRack`, `doormat` (2.31.160)
 
 ## Patio
 - [ ] Concrete patio and path — garden.js `k.floor(CONCRETE)` — 3 → ? — todo
-- [ ] Barbecue (barrel smoker, firebox, chimney, grate, legs, shelf, wheels) — garden.js barbecue block — 3 → ? — todo
+- [x] Barbecue (barrel smoker, firebox, chimney, grate, legs, shelf, wheels) — garden.js barbecue block — 3 → 5 — done, `bbqDetails`: bands, firebox lid, damper, wheels, thermometer, tools (2.31.160)
 - [ ] Terracotta and glazed pots with soil and plants — garden.js `pot`, gardenprops `potSoil`, `spikyPlant` — 3 → ? — todo
 - [ ] Big pots with clipped cones — garden.js line after the cool box — 3 → ? — todo
 - [x] Purple painted chair — kit.js `Kit.chair` — 5 → 5 — done (2.31.142)
-- [ ] Black plastic garden chair — garden.js `pb` block — 1 → ? — todo
-- [ ] Pallets against the garage — garden.js pallets loop — 1 → ? — todo
+- [x] Black plastic garden chair — garden.js `pb` block — 1 → 5 — done, `plasticChair` (2.31.160)
+- [x] Pallets against the garage — garden.js pallets loop — 1 → 5 — done, `pallet`: boards, stringers, nails (2.31.160)
 - [ ] Hose reel (on its frame) — gardenprops.js `hoseReel` — 4 → ? — todo
-- [ ] Hose reel on the house wall — garden.js back-of-house line — 1 → ? — todo
-- [ ] Traffic cone — garden.js cone line — 2 → ? — todo
-- [ ] Buckets — garden.js `bucket` — 2 → ? — todo
-- [ ] Bistro table — garden.js bistro block — 2 → ? — todo
-- [ ] Rusty bistro chair — garden.js bistro block — 3 → ? — todo
-- [ ] Cool box — garden.js `R(5.4, 1.2 …)` — 1 → ? — todo
-- [ ] Outside light over the back door — garden.js back-of-house line — 1 → ? — todo
-- [ ] Wheelie bins — furniture.js `wheelieBin` — 3 → ? — todo
-- [ ] Side gate (boards, ledges, latch) — garden.js gate lines — 1 → ? — todo
+- [x] Hose reel on the house wall — garden.js back-of-house line — 1 → 5 — done, `wallReel` (2.31.160)
+- [x] Traffic cone — garden.js cone line — 2 → 5 — done, `trafficCone` (2.31.160)
+- [x] Buckets — garden.js `bucket` — 2 → 5 — done, `bucket` (2.31.160)
+- [x] Bistro table — garden.js bistro block — 2 → 5 — done, `bistroTable` (2.31.160)
+- [ ] Rusty bistro chair — garden.js bistro block — 3 → 4 — part, rings added (2.31.160)
+- [x] Cool box — garden.js `R(5.4, 1.2 …)` — 1 → 5 — done, `coolBox` (2.31.160)
+- [x] Outside light over the back door — garden.js back-of-house line — 1 → 5 — done, `wallLantern` (2.31.160)
+- [ ] Wheelie bins — furniture.js `wheelieBin` — 3 → 4 — part, ribs, rim, lid lip, hinges, hubs (furniture.js; Prop Hunt's bin too) (2.31.160)
+- [x] Side gate (boards, ledges, latch) — garden.js gate lines — 1 → 5 — done, `sideGate`: boards, ledges, brace, T-hinges, ring latch (2.31.160)
 - [ ] Next door's back (render, windows, door, pipes) — garden.js NEXT DOOR block — 2 → ? — todo
 - [ ] Fence top trellis and concrete posts by the houses — garden.js trellis-top lines — 2 → ? — todo
 
@@ -183,16 +183,16 @@ Sheets: `scratchpad/remodel/garden/` (`before/`, `after-N/`, `beforeafter-N.png`
 - [ ] Terracotta pot at the corner — garden.js after the lattice — 1 → ? — todo
 - [ ] Boarded ceiling, ridge beam, ties, wall plates — garden.js cabin ceiling — 2 → ? — todo
 - [ ] Roof, scalloped bargeboards, finial — garden.js cabin roof — 3 → ? — todo
-- [ ] Spare room table — kit.js `Kit.table` (garden: gardenfit.js) — 2 → ? — todo
+- [x] Spare room table — kit.js `Kit.table` (garden: gardenfit.js) — 2 → 5 — done, gardenfit `table` (2.31.160)
 - [x] Spare room chair, purple chair, black chair — kit.js `Kit.chair` — 5 → 5 — done (2.31.142)
-- [ ] Big cupboard along the back — garden.js spare room — 1 → ? — todo
+- [x] Big cupboard along the back — garden.js spare room — 1 → 5 — done, `cabinet` (2.31.160)
 - [ ] TV wall: studs, plywood, socket, consumer unit, cable — garden.js TV wall block — 2 → ? — todo
-- [ ] Wall TV — furniture.js `tv` (wall) — 3 → ? — todo
+- [x] Wall TV — furniture.js `tv` (wall) — 3 → 5 — done, furniture.js `tv` (2.31.160)
 - [ ] Dartboard cabinet, doors, chalkboards, chalk, oche — garden.js darts block — 2 → ? — todo
-- [ ] High table for the darts — kit.js `Kit.table` round (garden: gardenfit.js) — 2 → ? — todo
-- [ ] Cabin sofa with throw — furniture.js `sofa` — 4 → ? — todo
-- [ ] Cream armchair — furniture.js `sofa` — 4 → ? — todo
-- [ ] Round table — kit.js `Kit.table` round (garden: gardenfit.js) — 2 → ? — todo
+- [x] High table for the darts — kit.js `Kit.table` round (garden: gardenfit.js) — 2 → 5 — done, gardenfit `table` round (2.31.160)
+- [x] Cabin sofa with throw — furniture.js `sofa` — 4 → 5 — done, furniture.js `sofa`, fringed throw (2.31.160)
+- [x] Cream armchair — furniture.js `sofa` — 4 → 5 — done, furniture.js `sofa` (2.31.160)
+- [x] Round table — kit.js `Kit.table` round (garden: gardenfit.js) — 2 → 5 — done, gardenfit `table` round (2.31.160)
 - [ ] Black stool — garden.js stool line — 1 → ? — todo
 - [ ] Grey coffee table, phones, card machine, marshmallow bowl, lightbox — garden.js coffee table block — 1/2 → ? — todo
 - [ ] Fluffy rug — garden.js `fluffTex` — 3 → ? — todo
@@ -214,7 +214,7 @@ Sheets: `scratchpad/remodel/garden/` (`before/`, `after-N/`, `beforeafter-N.png`
 - [ ] Pavement, kerb, road markings, slab joints — street block — 2 → ? — todo
 - [ ] Lamp post — street block — 2 → ? — todo
 - [x] Parked car — carpark.js `car` — 5 → 5 — done (2.31.150, the pub remodel)
-- [ ] Wheelie bins on the drive — bins block — 1 → ? — todo
+- [ ] Wheelie bins on the drive — bins block — 1 → 4 — part, ribs, rim, lid lip, hinges, hubs (furniture.js; Prop Hunt's bin too) (2.31.160)
 - [ ] Round bushes, hedges — outdoor.js `leafyBall`, `leafyHedge` — 4 → ? — todo
 
 ## Map audit
