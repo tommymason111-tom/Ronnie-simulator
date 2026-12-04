@@ -25,20 +25,20 @@ remodel on), `js/levels/stock.js` (the products), `js/levels/lidlExterior.js` (o
 Sheets: `scratchpad/remodel/shop/` (`before/`, `after-N/`, `beforeafter-N.png`, `consistency-N.png` per release).
 
 ## Shelving and fridges
-- [ ] Tall double-sided gondola runs — supermarket.js `shelf` — 2 → ? — todo
-- [ ] Wall shelving (alcohol) — supermarket.js `wallShelf` — 2 → ? — todo
-- [ ] Shelf-edge price strips — `shelf` / `chiller` / `freezerBank` texBox — 3 → ? — todo
-- [ ] Open multideck chillers on the back wall (MILK, CHEESE…) — supermarket.js `chiller` — 2 → ? — todo
-- [ ] Glass-door fridge and freezer banks (freezers, meat island, dairy) — supermarket.js `freezerBank` — 3 → ? — todo
-- [ ] MONSTER fridge — supermarket.js MONSTER block — 3 → ? — todo
-- [ ] Middle-aisle wire basket bins — supermarket.js `baskets` — 3 → ? — todo
-- [ ] Middle-aisle price cards on sticks — `baskets` — 2 → ? — todo
-- [ ] Aisle-end stacks on pallets, price boards on poles — supermarket.js `endStack` — 2 → ? — todo
-- [ ] Veg crate island (black crates on stands) — supermarket.js `crates` — 2 → ? — todo
-- [ ] Fruit & veg wall: angled tiers, crates, mirror — supermarket.js veg-wall block — 2 → ? — todo
+- [x] Tall double-sided gondola runs — supermarket.js `shelf` — 2 → 5 — done (2.31.158): base deck with brushed kick plates, a panel per bay and row, slotted uprights, decks per bay on cantilever brackets, ticket channels, end panels, a header with blue fascias and a rounded capping
+- [x] Wall shelving (alcohol) — supermarket.js `wallShelf` — 2 → 5 — done (2.31.158): the same, one-sided, stood off the wall (it ran into it)
+- [x] Shelf-edge price strips — `shelf` / `chiller` / `freezerBank` texBox — 3 → 5 — done (2.31.158): held in their ticket channels (lips top and bottom)
+- [x] Open multideck chillers on the back wall (MILK, CHEESE…) — supermarket.js `chiller` — 2 → 5 — done (2.31.158): stepped end panels with steel edge trims, perforated liner, well with louvred kick grille, steel bumper and acrylic riser, canopy with diffuser, air-curtain honeycomb and night blind, shelves with brackets, channels, acrylic fences and LED strips, header board on posts; no longer runs into the MONSTER fridge
+- [x] Glass-door fridge and freezer banks (freezers, meat island, dairy) — supermarket.js `freezerBank` — 3 → 5 — done (2.31.158): framed doors (stiles, rails, glazing bead, gaskets), chrome handles on stand-offs, hinges, LED bars in the mullions, wire shelves with channels, louvred plinth, header with a light line
+- [x] MONSTER fridge — supermarket.js MONSTER block — 3 → 5 — done (2.31.158): the same doors in black, the green-lit liner, the lit header box
+- [x] Middle-aisle wire basket bins — supermarket.js `baskets` — 3 → 5 — done (2.31.158): round wire throughout (mesh floor, uprights, rails, divider), a heavy rim with rounded corners, a steel frame on legs over the black plinth
+- [x] Middle-aisle price cards on sticks — `baskets` — 2 → 5 — done (2.31.158): backing board, clip, round stick, clamp on the rim
+- [x] Aisle-end stacks on pallets, price boards on poles — supermarket.js `endStack` — 2 → 5 — done (2.31.158): display pallet (bottom boards, blocks, stringers, deck boards with grain), cardboard layer pad, framed board on a clamped pole
+- [x] Veg crate island (black crates on stands) — supermarket.js `crates` — 2 → 5 — done (2.31.158): steel display table (rolled-edge tray, skirts, legs on feet, kick), plastic crates with rims, ribs, corner posts and handle holes; long veg kept inside them
+- [x] Fruit & veg wall: angled tiers, crates, mirror — supermarket.js veg-wall block — 2 → 5 — done (2.31.158): steel stand, uprights, shelves on brackets, real crates, the mirror in a frame
 - [ ] Products on the shelves (cereal, crisps, tins, bottles, cans, jars, wine, milk, meat, choc, toiletries, rolls, special buys, frozen) — stock.js `shapes` — 4 → ? — todo
-- [ ] Hanging aisle signs on wires — supermarket.js `hang` — 2 → ? — todo
-- [ ] MIDDLE OF LIDL banner — supermarket.js — 2 → ? — todo
+- [x] Hanging aisle signs on wires — supermarket.js `hang` — 2 → 5 — done (2.31.158): ceiling cups, wires, grippers, the board in an aluminium frame
+- [x] MIDDLE OF LIDL banner — supermarket.js — 2 → 5 — done (2.31.158): the same hanging fittings
 
 ## The bakery
 - [ ] Bakery bins (wooden, three trays, perspex lips) — supermarket.js bakery loop — 2 → ? — todo
@@ -70,8 +70,8 @@ Sheets: `scratchpad/remodel/shop/` (`before/`, `after-N/`, `beforeafter-N.png`, 
 
 ## Staff only: the doorway and the stock room
 - [ ] STAFF ONLY doorway: strip curtain, steel jambs, buffers, sign box, keypad, hazard tape — supermarket.js — 3 → ? — todo
-- [ ] Cage trolley of stock — supermarket.js staff-door block — 2 → ? — todo
-- [ ] Tall bin by the door — staff-door block — 2 → ? — todo
+- [x] Cage trolley of stock — supermarket.js staff-door block — 2 → 5 — done (2.31.158): a roll cage: deck on four castors (plates, forks, tyres, hubs), round posts, mesh back and sides, top rail, a bar across the front; moved clear of the dairy fridges
+- [x] Tall bin by the door — staff-door block — 2 → 5 — done (2.31.158): turned body with beads, base ring, domed lid with its swing flap; moved clear of the veg wall
 - [ ] Pallets of stock — supermarket.js `pallet` — 2 → ? — todo
 - [ ] Pallet racking — stock-room block — 2 → ? — todo
 - [ ] Roll cages — stock-room block — 2 → ? — todo
@@ -106,4 +106,4 @@ Sheets: `scratchpad/remodel/shop/` (`before/`, `after-N/`, `beforeafter-N.png`, 
 - [ ] Hedge, trees, fence — `buildLidlExterior` (outdoor.js) — 3 → ? — todo
 
 ## Map audit
-Shop entries in `tests/mapaudit_known.json`: 65 at the start (2.31.153).
+Shop entries in `tests/mapaudit_known.json`: 65 at the start (2.31.153). 43 after 2.31.158.
