@@ -117,3 +117,9 @@
   - The known audit list for the garden is at 179.
   - Queue: Lewis's resumes after the HUD agent, ahead of La Grande Portion.
   - Batch 1 ran MAPAUDIT_BASELINE because eased edges re-keyed old entries. Next time, check the diff against the old list instead.
+- 2026-12-04: Owner: grass and ground must not be perfectly flat. "It's not mountains or anything overly but when the grass is 100% flat it doesn't look real", "or even just make it look not flat completely".
+  - Plan: one shared ground pass (js/levels/ground.js) for every grassy or outdoor ground: garden, lewisFront, garage, pub's beer garden, carpark and outdoor.
+    - Gentle bumps of a few cm, smoothed to flat near walls, paths, paving and props.
+    - Bump and normal detail, colour patches, worn patches and tufts.
+  - Physics: walking must still look right. Either a heightfield matching the bumps, or bumps small enough that feet don't visibly float or sink. Check this with fake players walking.
+  - Done by the Lewis's agent when it resumes, as its first job. Map agents leave grass and ground surfaces alone until then.
