@@ -778,8 +778,8 @@ export class Player {
     if (state.dev) {      // developer mode: a terminal prompt, green on black, with a blinking cursor
       const t = '>_ DEVELOPER MODE' + (Math.floor(performance.now() / 500) % 2 ? ' █' : ''); g.fillStyle = 'rgba(0,10,2,0.88)'; roundRect(g, 4, 6, 420, 54, 10); g.fill(); g.strokeStyle = '#39ff14'; g.lineWidth = 3; roundRect(g, 4, 6, 420, 54, 10); g.stroke();
       g.textAlign = 'left'; g.textBaseline = 'middle'; g.font = '900 32px "Courier New", monospace'; g.shadowColor = '#39ff14'; g.shadowBlur = 10; g.fillStyle = '#39ff14'; g.fillText(t, 18, 34); g.shadowBlur = 0;
-    } else { const t = (state.title || '').toUpperCase(); g.textAlign = 'left'; g.textBaseline = 'middle'; let f = 40; do { g.font = `900 ${f}px ${FONT}`; f -= 2; } while (g.measureText(t).width > w - (state.atkDeg != null ? 100 : 40) && f > 16);
-      g.lineWidth = 8; g.strokeStyle = '#060a22'; g.lineJoin = 'round'; g.strokeText(t, 14, 32); g.fillStyle = '#f0b440'; g.fillText(t, 14, 32);
+    } else { const t = (state.title || '').toUpperCase(); g.textAlign = 'left'; g.textBaseline = 'middle'; const meterHead = !state.pub && !state.imp && !state.custom && !(state.extras && state.extras.box); let f = meterHead ? 28 : 40; do { g.font = `900 ${f}px ${FONT}`; f -= 2; } while (g.measureText(t).width > w - (state.atkDeg != null ? 100 : 40) && f > 16);      // (the eat meter's mode name is small, over the top: 2.31.x)
+      g.lineWidth = meterHead ? 6 : 8; g.strokeStyle = '#060a22'; g.lineJoin = 'round'; g.strokeText(t, 14, 32); g.fillStyle = '#f0b440'; g.fillText(t, 14, 32);
       g.fillStyle = state.accent || '#f0b440'; g.globalAlpha = 0.85; roundRect(g, 16, 54, Math.min(w - 40, g.measureText(t).width), 4, 2); g.fill(); g.globalAlpha = 1; }
     if (state.atkDeg != null) {      // (someone's attacking you: an arrow at them, top right; main.js attackArrow)
       g.save(); g.translate(w - 36, 32); g.fillStyle = 'rgba(6,10,34,0.9)'; g.beginPath(); g.arc(0, 0, 28, 0, Math.PI * 2); g.fill(); g.lineWidth = 3; g.strokeStyle = '#e0584f'; g.stroke();
@@ -813,22 +813,25 @@ export class Player {
     const tx = 218, tw = 512 - 12 - tx, edge = (t, x, y, col, lw = 9) => { g.lineWidth = lw; g.strokeStyle = 'rgba(6,10,34,0.9)'; g.strokeText(t, x, y); g.fillStyle = col; g.fillText(t, x, y); };
     g.textAlign = 'left';
     { g.font = `900 56px ${FONT}`; const t = window.Icons.CODE.burger + ' ' + (state.eaten || 0); edge(t, tx, 52, '#fff7e6', 10);
-      if (state.combo) { const c = state.combo, ct = 'x' + c.n, x0 = tx + g.measureText(t).width + 16; g.font = `900 32px ${FONT}`; const pw = g.measureText(ct).width + 30;
-        if (x0 + pw <= 512 - 4) { g.fillStyle = hudCol(c.col); roundRect(g, x0, 32, pw, 42, 21); g.fill(); g.lineWidth = 4; g.strokeStyle = '#060a22'; roundRect(g, x0, 32, pw, 42, 21); g.stroke();
-          g.fillStyle = '#060a22'; g.textAlign = 'center'; g.fillText(ct, x0 + pw / 2, 54); g.textAlign = 'left'; } } }
+    }
     { const t = state.name.toUpperCase(); let f = 34; do { g.font = `900 ${f}px ${FONT}`; f -= 2; } while (g.measureText(t).width > tw && f > 16); edge(t, tx, 116, ringCol === '#f0b440' ? '#f0b440' : ringCol, 8); }
-    if (state.combo) { const by = 152, bh = 12, left = Math.max(0, Math.min(1, state.combo.left));
+    { const by = 146, bh = 12, cb = state.combo, left = cb ? Math.max(0, Math.min(1, cb.left)) : (state.max ? 1 : k2);      // (the thin bar: the combo running down, else the progress to the next size)
       g.fillStyle = 'rgba(6,10,34,0.75)'; roundRect(g, tx - 2, by - 2, tw + 4, bh + 4, (bh + 4) / 2); g.fill();
       g.lineWidth = 2; g.strokeStyle = 'rgba(246,231,200,0.4)'; roundRect(g, tx, by, tw, bh, bh / 2); g.stroke();
-      if (left > 0.01) { const gr = g.createLinearGradient(tx, 0, tx + tw, 0); gr.addColorStop(0, '#d9901a'); gr.addColorStop(1, '#ffd27a'); g.fillStyle = gr; roundRect(g, tx, by, Math.max(bh, tw * left), bh, bh / 2); g.fill(); }
-    } else { g.font = `900 30px ${FONT}`; edge(state.max ? 'MAXED OUT' : `${Math.round(state.chonk)} / ${state.next}`, tx, 166, 'rgba(246,231,200,0.85)', 8); }
+      if (left > 0.01) { const gr = g.createLinearGradient(tx, 0, tx + tw, 0); gr.addColorStop(0, cb ? '#d9901a' : '#b88a2a'); gr.addColorStop(1, cb ? '#ffd27a' : '#e8c46a'); g.fillStyle = gr; roundRect(g, tx, by, Math.max(bh, tw * left), bh, bh / 2); g.fill(); }
+      const st = state.max ? 'MAXED OUT' : `${Math.round(state.chonk)} / ${state.next} TO SIZE ${state.stage + 2}`, tt = (cb ? 'COMBO \u00B7 ' : '') + st;
+      let f2 = 24; do { g.font = `900 ${f2}px ${FONT}`; f2 -= 2; } while (g.measureText(tt).width > tw && f2 > 14); edge(tt, tx, 186, 'rgba(246,231,200,0.9)', 7); }
     // under it all (when the mode has something to add): a power-up's timer, the mode's chips, or its line
     const fy = 240;
+    let cx0 = 14;
+    if (state.combo && !(state.loco > 0) && !(state.stout > 0)) { const c = state.combo, ct = 'x' + c.n + ' COMBO'; g.font = `900 32px ${FONT}`; const pw = g.measureText(ct).width + 30;      // (the combo chip under the meter)
+      g.fillStyle = hudCol(c.col); roundRect(g, 14, fy - 24, pw, 46, 23); g.fill(); g.lineWidth = 4; g.strokeStyle = '#060a22'; roundRect(g, 14, fy - 24, pw, 46, 23); g.stroke();
+      g.fillStyle = '#060a22'; g.textAlign = 'center'; g.fillText(ct, 14 + pw / 2, fy + 1); g.textAlign = 'left'; cx0 = 14 + pw + 12; }
     if (state.loco > 0) { g.font = `900 34px ${FONT}`; edge(`MANGO LOCO MODE x3 · ${state.loco.toFixed(1)}s`, 14, fy, '#ff9a1f');
     } else if (state.stout > 0) { g.font = `900 34px ${FONT}`; edge(`STOUT MODE x2 · ${state.stout.toFixed(1)}s`, 14, fy, '#f3e6c8');
     } else if (state.extras && state.extras.chips) { const ch = state.extras.chips.filter(c => !String(c.t).startsWith(window.Icons.CODE.burger + ' '));      // (what's eaten is on the meter already)
-      if (ch.length) this.drawChips(g, 14, fy - 6, w - 28, ch);
-    } else if (state.modeLine) { let size = 32; g.font = `900 ${size}px ${FONT}`; while (g.measureText(state.modeLine).width > w - 28 && size > 14) { size -= 2; g.font = `900 ${size}px ${FONT}`; } edge(state.modeLine, 14, fy, '#f0b440', 8); }
+      if (ch.length) this.drawChips(g, cx0, fy - 6, w - cx0 - 14, ch);
+    } else if (state.modeLine) { let size = 32; g.font = `900 ${size}px ${FONT}`; while (g.measureText(state.modeLine).width > w - cx0 - 14 && size > 14) { size -= 2; g.font = `900 ${size}px ${FONT}`; } edge(state.modeLine, cx0, fy, '#f0b440', 8); }
     if (!this.flatMode || window.__devMode) { g.textAlign = 'right'; g.font = `900 24px ${FONT}`;      // (the frame rate: in a headset, or developer mode; on a phone it's just clutter)
       g.fillStyle = state.fps >= 70 ? '#a8d08d' : state.fps >= 60 ? '#ffd27a' : '#ff4d4d';
       g.fillText(`${state.fps} fps`, w - 30, 296); }
