@@ -869,10 +869,10 @@ export function buildPub(scene) {
     for (const z of [z0 + 1.6, z0 + 3.5, z0 + 5.4]) for (const x of [x0 + 0.1, x0 + 0.6]) R(x - 0.025, z - 0.025, x + 0.025, z + 0.025, 2.2, 1.1, 0xff8a1f);
     blk(x0 + 0.08, z0 + 1.58, x0 + 0.62, z0 + 5.42, 2.2);
     let ci = 0; for (const y of [0.12, 0.77, 1.42]) for (let z = z0 + 1.7; z < z0 + 5.2; z += 0.42, ci++) { const t = ci % 4;
-      if (t === 0) { R(x0 + 0.14, z, x0 + 0.56, z + 0.36, 0.26, y + 0.15, 0x1e6a32); for (let i = 0; i < 6; i++) k.cyl(0.028, 0.028, 0.08, x0 + 0.2 + (i % 3) * 0.12, y + 0.32, z + 0.1 + Math.floor(i / 3) * 0.16, 0x1e4a1e, 6); }   // crates of bottles
-      else if (t === 1) R(x0 + 0.14, z, x0 + 0.56, z + 0.36, 0.3, y + 0.17, 0xc8a070);                                   // cases
-      else if (t === 2) { R(x0 + 0.14, z, x0 + 0.56, z + 0.36, 0.28, y + 0.16, 0xd8202a); R(x0 + 0.13, z + 0.08, x0 + 0.14, z + 0.28, 0.1, y + 0.16, 0xffd400); }   // crisps
-      else R(x0 + 0.14, z, x0 + 0.56, z + 0.36, 0.32, y + 0.18, 0x7a1a2a); }                                                // wine
+      if (t === 0) { R(x0 + 0.14, z, x0 + 0.56, z + 0.36, 0.26, y + 0.13, 0x1e6a32); for (let i = 0; i < 6; i++) k.cyl(0.028, 0.028, 0.08, x0 + 0.2 + (i % 3) * 0.12, y + 0.30, z + 0.1 + Math.floor(i / 3) * 0.16, 0x1e4a1e, 6); }   // crates of bottles (on the shelves: they stood 2cm above them)
+      else if (t === 1) R(x0 + 0.14, z, x0 + 0.56, z + 0.36, 0.3, y + 0.15, 0xc8a070);                                   // cases
+      else if (t === 2) { R(x0 + 0.14, z, x0 + 0.56, z + 0.36, 0.28, y + 0.14, 0xd8202a); R(x0 + 0.13, z + 0.08, x0 + 0.14, z + 0.28, 0.1, y + 0.14, 0xffd400); }   // crisps
+      else R(x0 + 0.14, z, x0 + 0.56, z + 0.36, 0.32, y + 0.16, 0x7a1a2a); }                                                // wine
     // the gas lines and regulator panel (CO2 and mixed gas) on the end wall, a line to each keg
     R(x1 - 0.14, z0 + 0.1, x1 - 0.1, z0 + 1.4, 0.8, 1.7, 0xe8e8e8);
     for (let i = 0; i < 6; i++) { k.cyl(0.04, 0.04, 0.05, x1 - 0.16, 1.85, z0 + 0.25 + i * 0.2, 0xc8ccd0, 10); k.cyl(0.03, 0.03, 0.01, x1 - 0.185, 1.85, z0 + 0.25 + i * 0.2, 0xffffff, 10); }
@@ -1527,13 +1527,14 @@ export function buildPub(scene) {
   const shadeIn = [];      // (the lit insides of every drum shade: one mesh, drawn without lighting, so the shades glow rather than read as black blobs)
   const antler = (x, z, y0 = 0) => {
     const y = H - 0.62 + y0, BLK = 0x5a4030;
-    k.cyl(0.006, 0.006, 0.5, x, H - 0.25, z, 0x111111, 4); k.parts.push(part(new THREE.SphereGeometry(0.07, 10, 8), BLK, [x, y, z], [0, 0, 0], [1, 0.8, 1]));
+    k.cyl(0.006, 0.006, H - y - 0.04, x, (H + y + 0.04) / 2, z, 0x111111, 4); k.parts.push(part(new THREE.SphereGeometry(0.07, 10, 8), BLK, [x, y, z], [0, 0, 0], [1, 0.8, 1]));   // (the rod down into the hub)
     for (let i = 0; i < 6; i++) {
       const a = i / 6 * Math.PI * 2 + 0.3, ca = Math.cos(a), sa = Math.sin(a);
       const arc = new THREE.TorusGeometry(0.2, 0.016, 5, 10, Math.PI * 0.75); arc.rotateY(-a); k.parts.push(part(arc, BLK, [x + ca * 0.02, y - 0.02, z + sa * 0.02], [0, 0, 0], [1, 0.9, 1]));
       // tines branching up off each antler
       for (const [t, l] of [[0.35, 0.12], [0.6, 0.1], [0.85, 0.08]]) { const tx = x + ca * (0.2 + Math.cos(Math.PI * 0.75 * t) * 0.2) * 0.6, tz = z + sa * (0.2 + Math.cos(Math.PI * 0.75 * t) * 0.2) * 0.6; k.parts.push(part(new THREE.ConeGeometry(0.008, l, 5), BLK, [tx, y + Math.sin(Math.PI * 0.75 * t) * 0.18 + l / 2, tz], [ca * 0.4, 0, -sa * 0.4])); }
       const ex = x + ca * 0.4, ez = z + sa * 0.4;
+      { const t = Math.atan2(0.075, 0.18); k.parts.push(part(new THREE.CylinderGeometry(0.009, 0.009, 0.2, 6), BLK, [x + ca * 0.31, y + 0.0175, z + sa * 0.31], [0, -a, t - Math.PI / 2])); }   // the arm from the antler's tip up to the candle cup
       // the arm out from the antler's root to the candle cup (a curved iron tube)
       { const cv = new THREE.QuadraticBezierCurve3(new THREE.Vector3(0.2, -0.02, 0), new THREE.Vector3(0.36, -0.03, 0), new THREE.Vector3(0.4, 0.058, 0));
         const arm = new THREE.TubeGeometry(cv, 8, 0.011, 6); arm.rotateY(-a); Pt(arm, BLK, KM, 0.45, x, y, z); }
@@ -1801,9 +1802,12 @@ export function buildPub(scene) {
     const HEDGE = hedgeTex(), hedge = (x0, z0, x1, z1, h = 1.3) => leafyHedge(k, x0, z0, x1, z1, h, { step: 0.26, r: 0.17, core: 0x467438, clean: true, coreTex: HEDGE });   // (fewer, bigger, evener cards: a clipped hedge, not noise)
     const lattice = (x0, x1, z) => { R(x0, z - 0.03, x1, z + 0.03, 0.45, 0.225, FENCE); for (let x = x0; x < x1; x += 0.15) for (const sd of [1, -1]) k.box(0.02, 0.62, 0.012, x + 0.075, 0.27, z + sd * 0.02, 0x4a3a30, { rot: [0, 0, sd * 0.78] }); };
     const lampPost = (x, z, y0 = 0) => { k.cyl(0.04, 0.06, 2.6, x, 1.3 + y0, z, 0x111111, 8); k.cyl(0.12, 0.12, 0.1, x, 0.05 + y0, z, 0x111111, 10); for (const sd of [-1, 1]) { k.box(0.4, 0.03, 0.03, x + sd * 0.2, 2.55 + y0, z, 0x111111); k.cyl(0.07, 0.1, 0.18, x + sd * 0.38, 2.42 + y0, z, 0x1a1a1a, 8); k.lamp(x + sd * 0.38, 2.36 + y0, z, 0xfff0d0, 0.05); } blk(x - 0.08, z - 0.08, x + 0.08, z + 0.08, 2.7); };
-    for (const x of [-8.6, -3.6, -1.6, 0.4, 2.4, 4.4]) bench(x, 18.95, Math.PI / 2, 0, x === 0.4 ? true : false);   // longways, out from the building: a clear walkway in front of them (none in front of the door)
+    // (these straddle the line the garden is widened at, z 19.3: they stay where they are, whole; without keepZ the
+    // far end of each, its legs and end grain, was moved 1m away from the rest: tests/mapaudit)
+    const keepZ = (f) => { const m0 = k.parts.length; f(); for (let i = m0; i < k.parts.length; i++) k.parts[i].userData.keepZ = true; };
+    keepZ(() => { for (const x of [-8.6, -3.6, -1.6, 0.4, 2.4, 4.4]) bench(x, 18.95, Math.PI / 2, 0, x === 0.4 ? true : false); });   // longways, out from the building: a clear walkway in front of them (none in front of the door)
     for (const [x, c] of []) { R(x - 0.3, 19.68, x + 0.3, 20.28, 0.42, 0.21, c, { collide: true, block: true }); R(x - 0.3, 19.68, x + 0.3, 20.28, 0.05, 0.445, 0xffffff); }
-    { const px = 8.85, pz = 19.3; roundT(px, pz); const pm = new THREE.MeshLambertMaterial({ color: 0xc8189a }); MM.compose(V3.set(px, 2.05, pz), QQ.identity(), S1); k.instance(openG, pm, MM.clone()); MM.compose(V3.set(px, 0, pz), QQ.identity(), S1); k.instance(poleG, poleM, MM.clone()); }
+    { const px = 8.85, pz = 19.3; keepZ(() => roundT(px, pz)); const pm = new THREE.MeshLambertMaterial({ color: 0xc8189a }); MM.compose(V3.set(px, 2.05, pz), QQ.identity(), S1); k.instance(openG, pm, MM.clone()); MM.compose(V3.set(px, 0, pz), QQ.identity(), S1); k.instance(poleG, poleM, MM.clone()); }
     lampPost(7.4, 19.0);
     // ---- the stream: slate chippings, sleeper edges, bright green water, mooring posts, reeds; the bridge over it
     flr(GX0, 19.4, GX1, 20.02, SLATE, 0.6, 0.003); flr(GX0, 21.98, GX1, 22.9, SLATE, 0.6, 0.003);   // slate chippings either side of the water
@@ -2471,7 +2475,7 @@ function patioControl(room, P) {
 // move everything of the garden beyond z = zc back by dz (to widen the deck without re-laying the whole garden)
 function shiftGarden(k, scene, mark, zc, dz) {
   const T = new THREE.Matrix4().makeTranslation(0, 0, dz), c = new THREE.Vector3();
-  for (let i = mark.p; i < k.parts.length; i++) { const g = k.parts[i]; g.computeBoundingBox(); g.boundingBox.getCenter(c); if (c.z > zc) { g.applyMatrix4(T); g.computeBoundingBox(); g.computeBoundingSphere(); } }
+  for (let i = mark.p; i < k.parts.length; i++) { const g = k.parts[i]; if (g.userData.keepZ) continue; g.computeBoundingBox(); g.boundingBox.getCenter(c); if (c.z > zc) { g.applyMatrix4(T); g.computeBoundingBox(); g.computeBoundingSphere(); } }
   { const lc = leafCards(k); for (let i = mark.cd; i < lc.length; i++) { const g = lc[i]; g.computeBoundingBox(); g.boundingBox.getCenter(c); if (c.z > zc) g.applyMatrix4(T); } }
   for (const o of scene.children.slice(mark.o)) if (o.position.z > zc) o.position.z += dz;
   for (let i = mark.c; i < k.colliders.length; i++) { const cc = k.colliders[i]; if ((cc.min.z + cc.max.z) / 2 > zc) { cc.min.z += dz; cc.max.z += dz; } }

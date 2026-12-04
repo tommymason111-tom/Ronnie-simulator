@@ -74,8 +74,10 @@ export function buildLidlExterior(k, scene, { x0, logo }) {
     B(0.05, 0.05, tz1 - tz0, tx0, 1.0, (tz0 + tz1) / 2, STEEL);
     for (const z of [tz0 + 0.55, tz1 - 0.55]) for (let x = tx0 + 0.5; x < tx1 - 0.3; x += 0.32) {
       B(0.5, 0.42, 0.04, x, 0.72, z - 0.28, 0xa8aeb4); B(0.5, 0.42, 0.04, x, 0.72, z + 0.28, 0xa8aeb4); B(0.04, 0.42, 0.56, x - 0.24, 0.72, z, 0xa8aeb4);
-      B(0.03, 0.04, 0.6, x + 0.3, 1.0, z, BLUE); B(0.02, 0.5, 0.02, x, 0.25, z - 0.25, 0x6a7076); B(0.02, 0.5, 0.02, x, 0.25, z + 0.25, 0x6a7076); }
-    k.label('TROLLEYS', 0.9, 0.22, [tx0 - 0.03, 1.25, (tz0 + tz1) / 2], [0, -Math.PI / 2, 0], { bg: '#1e4ea8', fg: '#ffd400', border: null, size: 70 });
+      B(0.03, 0.04, 0.6, x + 0.3, 1.0, z, BLUE); B(0.02, 0.52, 0.02, x, 0.26, z - 0.25, 0x6a7076); B(0.02, 0.52, 0.02, x, 0.26, z + 0.25, 0x6a7076);   // handle, legs up to the basket
+      for (const s of [-1, 1]) B(0.08, 0.08, 0.02, x + 0.27, 0.95, z + s * 0.27, 0x6a7076); }   // (the handle's arms from the basket: it hung in the air)
+    B(0.02, 0.24, 0.94, tx0 - 0.015, 1.14, (tz0 + tz1) / 2, 0x1e4ea8);   // (a board on the rail for the sign: it floated over it)
+    k.label('TROLLEYS', 0.9, 0.22, [tx0 - 0.03, 1.14, (tz0 + tz1) / 2], [0, -Math.PI / 2, 0], { bg: '#1e4ea8', fg: '#ffd400', border: null, size: 70 });
   }
 
   // ---------------------------------------------------------------- the car park
