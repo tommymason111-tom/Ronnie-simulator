@@ -40,19 +40,21 @@ export const sph = (r, ws = 12, hs = 8) => new THREE.SphereGeometry(r, ws, hs);
 // (cheese, lettuce, a wrapper, a tube's open end) gets a back, so it isn't invisible from behind. (tests/seethrough)
 // (the pieces of a merged, unindexed shape: triangles joined by a shared edge. Each piece: its triangles, whether
 // its skin is closed, and its volume (negative: inside-out; about none: a sheet with a back))
-export function solidPieces(g) {
+export const solidPieces = (g) => { const it = solidPiecesSteps(g); let r = it.next(); while (!r.done) r = it.next(); return r.value; };
+// (worked out a slice at a time: it yields whenever late() says the frame's time is up)
+export function* solidPiecesSteps(g, late = () => false) {
   const pos = g.attributes.position, T = pos.count / 3, keys = new Map(), kid = new Int32Array(pos.count), Q = 1e5;
-  for (let i = 0; i < pos.count; i++) { const k = Math.round(pos.getX(i) * Q) + ',' + Math.round(pos.getY(i) * Q) + ',' + Math.round(pos.getZ(i) * Q); let v = keys.get(k); if (v === undefined) keys.set(k, v = keys.size); kid[i] = v; }
+  for (let i = 0; i < pos.count; i++) { if (!(i & 1023) && late()) yield; const x = Math.round(pos.getX(i) * Q), y = Math.round(pos.getY(i) * Q), z = Math.round(pos.getZ(i) * Q), k = Math.max(Math.abs(x), Math.abs(y), Math.abs(z)) < 65000 ? (x + 65536) * 17179869184 + (y + 65536) * 131072 + (z + 65536) : x + ',' + y + ',' + z; let v = keys.get(k); if (v === undefined) keys.set(k, v = keys.size); kid[i] = v; }
   const par = new Int32Array(T).map((_, i) => i), find = (a) => { while (par[a] !== a) { par[a] = par[par[a]]; a = par[a]; } return a; };
   const edges = new Map(), ek = (a, b) => a < b ? a * 4194304 + b : b * 4194304 + a, comp = new Int32Array(T).fill(-1);
-  for (let t = 0; t < T; t++) { const a = kid[t * 3], b = kid[t * 3 + 1], c = kid[t * 3 + 2]; if (a === b || b === c || a === c) continue; comp[t] = t;
+  for (let t = 0; t < T; t++) { if (!(t & 511) && late()) yield; const a = kid[t * 3], b = kid[t * 3 + 1], c = kid[t * 3 + 2]; if (a === b || b === c || a === c) continue; comp[t] = t;
     for (const e of [ek(a, b), ek(b, c), ek(c, a)]) { const o = edges.get(e); if (o) { o.n++; par[find(t)] = find(o.t); } else edges.set(e, { n: 1, t }); } }
-  const pieces = new Map(); for (let t = 0; t < T; t++) if (comp[t] >= 0) { const r = comp[t] = find(t); let c = pieces.get(r); if (!c) pieces.set(r, c = { tris: [], open: false, v: 0, va: 0 }); c.tris.push(t); }
-  for (const o of edges.values()) if (o.n % 2) pieces.get(find(o.t)).open = true;
+  const pieces = new Map(); for (let t = 0; t < T; t++) { if (!(t & 1023) && late()) yield; if (comp[t] >= 0) { const r = comp[t] = find(t); let c = pieces.get(r); if (!c) pieces.set(r, c = { tris: [], open: false, v: 0, va: 0 }); c.tris.push(t); } }
+  { let w = 0; for (const o of edges.values()) { if (!(++w & 2047) && late()) yield; if (o.n % 2) pieces.get(find(o.t)).open = true; } }
   const A = new THREE.Vector3(), B = new THREE.Vector3(), C = new THREE.Vector3(), X = new THREE.Vector3(), O = new THREE.Vector3();
-  for (const c of pieces.values()) {
+  let w = 0; for (const c of pieces.values()) { if (late()) yield;
     O.set(0, 0, 0); for (const t of c.tris) O.add(A.fromBufferAttribute(pos, t * 3)); O.divideScalar(c.tris.length);
-    for (const t of c.tris) { A.fromBufferAttribute(pos, t * 3).sub(O); B.fromBufferAttribute(pos, t * 3 + 1).sub(O); C.fromBufferAttribute(pos, t * 3 + 2).sub(O); const v = A.dot(X.crossVectors(B, C)); c.v += v; c.va += Math.abs(v); }
+    for (const t of c.tris) { if (!(++w & 1023) && late()) yield; A.fromBufferAttribute(pos, t * 3).sub(O); B.fromBufferAttribute(pos, t * 3 + 1).sub(O); C.fromBufferAttribute(pos, t * 3 + 2).sub(O); const v = A.dot(X.crossVectors(B, C)); c.v += v; c.va += Math.abs(v); }
     c.solid = !c.open && c.v > 0.05 * c.va;
   }
   return { kid, comp, pieces };

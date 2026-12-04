@@ -16,7 +16,7 @@ export default async function () {
   try {
     const p = await newPage(b, { width: 390, height: 844, mobile: true });
     await startGame(p, { place: 'pub', mode: 'roam' });
-    const r = await p.evaluate(async (wantShots) => { RS.renderer.setAnimationLoop(null); const { FOODS } = await import('/js/config.js');
+    const r = await p.evaluate(async (wantShots) => { RS.renderer.setAnimationLoop(null); const { FOODS } = await import('/js/config.js'), { flushCuts } = await import('/js/foods.js');
       const T = RS.THREE, R = RS.renderer, N = 192, rt = new T.WebGLRenderTarget(N, N), buf = new Uint8Array(N * N * 4);
       const scene = new T.Scene(), cam = new T.PerspectiveCamera(30, 1, 0.001, 10);
       const front = new T.MeshBasicMaterial({ color: 0x808080 }), back = new T.MeshBasicMaterial({ color: 0xff00ff, side: T.BackSide, polygonOffset: true, polygonOffsetFactor: 2, polygonOffsetUnits: 8 });
@@ -35,7 +35,7 @@ export default async function () {
         if (def.prop || def.drink || def.poop) continue;
         const it = RS.items.spawn(type, V), lod = it.obj.children.find(c => c.isLOD), levels = lod ? lod.levels.map(l => l.object) : []; if (!lod) it.obj.traverse(o => { if (o.isMesh) levels.push(o); });
         const stages = def.bites >= 2 && it.shapes.length ? def.bites : 1;
-        for (let k = 0; k < stages; k++) { if (stages > 1) it.setBites(def.bites - k);
+        for (let k = 0; k < stages; k++) { if (stages > 1) { it.setBites(def.bites - k); flushCuts(); }
           levels.forEach((m, l) => { if (!m.isMesh || !m.geometry) return; A.geometry = B.geometry = m.geometry; let worst = 0, wi = 0, food = 0;
             dirs.forEach((d, i) => { const [f, n] = view(m.geometry, d); food = Math.max(food, n); if (f > worst) { worst = f; wi = i; } });
             const key = `${type} ${l ? 'far' : 'close'} bite${k}`; out[key] = { worst, food, dir: dirs[wi].toArray().map(v => +v.toFixed(2)) };

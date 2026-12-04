@@ -11,14 +11,14 @@ export default async function () {
   try {
     const p = await newPage(b, { width: 390, height: 844, mobile: true });
     await startGame(p, { place: 'pub', mode: 'roam' });
-    const r = await p.evaluate(async () => { RS.renderer.setAnimationLoop(null); const { FOODS } = await import('/js/config.js');
+    const r = await p.evaluate(async () => { RS.renderer.setAnimationLoop(null); const { FOODS } = await import('/js/config.js'), { flushCuts } = await import('/js/foods.js');
       const out = {}, T = RS.THREE, V = new T.Vector3(0, -50, 0);
       for (const [type, def] of Object.entries(FOODS)) {
         if (def.prop || def.drink || def.poop) continue;
         const it = RS.items.spawn(type, V), lod = it.obj.children.find(c => c.isLOD), levels = lod ? lod.levels.map(l => l.object) : [it.obj.children[0]];
         const o = { bites: def.bites, levels: levels.length, shapes: it.shapes.length, stages: [] };
         if (def.bites >= 2) {
-          for (let k = 1; k < def.bites; k++) { it.setBites(def.bites - k); const st = [];
+          for (let k = 1; k < def.bites; k++) { it.setBites(def.bites - k); flushCuts(); const st = [];
             for (const m of levels) { const sh = it.shapes.find(([mm]) => mm === m); if (!sh) { st.push(-1); continue; }
               const g = m.geometry; st.push(g !== sh[1] ? g.userData.bitten || 0 : 0); }      // (how many of its points the bite took)
             o.stages.push(st); }
