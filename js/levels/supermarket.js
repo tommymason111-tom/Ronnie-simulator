@@ -17,7 +17,7 @@ import { Dormant } from './dormant.js';
 import { buildLidlExterior } from './lidlExterior.js';
 import { part } from '../geo.js';
 import { bev, tagRange, guessKind, reliefFromMaps, WOOD, METAL, GLAZE, PAINT, STONE } from './surface.js';
-import { frame, FACE, gondola, multideck, headerBoard, glassDoors, wireBins, cardOnStick, pallet as palletFit, crate, hangingSign, bracket, rollCage, tallBin, MD_TOP, COL, selfCheckout, queueRail, tillCounter, swivelChair, basketStack, trolley, tillPole, magRack, glassScreen, flowerStand, doorFrame, swingGate, bakeryBin, wickerBasket, bakeryGlazing, deckOven as deckOvenFit, rackOven, provingCabinet, rackTrolley, bakeBench, benchDough, flourSack, cartonTape, packLoad, palletRack, palletTruck, staffTable, mugAndWrapper, lockerBank, stripDoorKit } from './shopfit.js';
+import { frame, FACE, gondola, multideck, headerBoard, glassDoors, wireBins, cardOnStick, pallet as palletFit, crate, hangingSign, bracket, rollCage, tallBin, MD_TOP, COL, selfCheckout, queueRail, tillCounter, swivelChair, basketStack, trolley, tillPole, magRack, glassScreen, flowerStand, doorFrame, swingGate, bakeryBin, wickerBasket, bakeryGlazing, deckOven as deckOvenFit, rackOven, provingCabinet, rackTrolley, bakeBench, benchDough, flourSack, cartonTape, packLoad, palletRack, palletTruck, staffTable, mugAndWrapper, lockerBank, stripDoorKit, wallDressing, firePoint, snapFrame, cctvDome, shopWindows } from './shopfit.js';
 
 const H = 4.0;
 // what the shop's own colours are made of (anything else is guessed from its colour: surface.js guessKind)
@@ -103,7 +103,7 @@ export function buildSupermarket(scene) {
     for (let z = -14.7; z < 14.7 - 1e-6; z += C) { let s = null;
       for (let x = -11; x < 14.4 + C; x += C) { const solid = x < 14.4 && !inside(x + C / 2, z + C / 2); if (solid && s === null) s = x; if (!solid && s !== null) { blk(s, z, Math.min(x, 14.4), Math.min(z + C, 14.7), H); s = null; } } } }
   // the front wall onto the foyer: entrance (z 9.5..11.7) and exit (z 12.6..14.4) gaps
-  wallX(11, G2[1], 9.5); wallX(11, 11.7, 12.6); wallX(11, 14.4, 14.7);
+  wallX(11, G2[1], 9.5); wallX(11, 11.7, 12.6); wallX(11, 14.4, 14.54);
   for (const [z0, z1] of [[9.5, 11.7], [12.6, 14.4]]) { R(10.92, z0, 11.08, z1, H - 2.4, 2.4 + (H - 2.4) / 2, WALL); doorFrame(frame(k, 11, (z0 + z1) / 2, FACE.nx), z1 - z0, z0 < 10 ? 0.35 : 0); }
   sign('ENTRANCE', 1.4, 0.3, [10.88, 2.6, 10.6], [0, -Math.PI / 2, 0], BS); sign('EXIT', 1.0, 0.3, [10.88, 2.6, 13.5], [0, -Math.PI / 2, 0], { ...BS, bg: '#fff', fg: '#1e4ea8' });
   sign('NO ENTRY', 0.6, 0.25, [11.095, 2.7, 13.5], [0, Math.PI / 2, 0], { bg: '#c62828', fg: '#fff', border: null, size: 60 });
@@ -121,16 +121,15 @@ export function buildSupermarket(scene) {
   k.bakeLamps = []; for (let x = -9.5; x <= 2.5; x += 3) for (let z = -13.5; z <= 13.5; z += 2.25) k.bakeLamps.push([widenX(x), H - 0.06, z, 0.4, 5]);   // (the strip lights, for the baked light falloff)
   for (let x = 4.5; x <= 10.5; x += 3) for (const z of [10, 12, 14]) k.bakeLamps.push([widenX(x), H - 0.06, z, 0.4, 5]);
   for (const [x, z] of [[5.5, 11], [8.5, 11.5], [12.7, 11.8]]) k.pool(x, 0, z, 3, 0xf4f8ff);
-  R(-10.92, -14.6, -10.9, 14.6, 0.25, 2.9, BLUE); R(-10.92, -14.6, -10.9, 14.6, 0.08, 2.72, YEL);
-  R(-10.9, 14.6, 10.9, 14.62, 0.25, 3.1, BLUE); R(-10.9, 14.6, 10.9, 14.62, 0.08, 2.92, YEL);
+  R(-10.92, -14.6, -10.916, 14.6, 0.25, 2.9, BLUE); R(-10.92, -14.6, -10.916, 14.6, 0.08, 2.72, YEL);      // (painted on)
+  R(-10.916, 14.616, 10.9, 14.62, 0.25, 3.1, BLUE); R(-10.916, 14.616, 10.9, 14.62, 0.08, 2.92, YEL);
   // tall windows all along the front: floor to head height, the car park outside
   { // (real glass: the car park outside is built in 3D, lidlExterior.js)
     for (let x = -10.6; x < 10.6; x += 2.4) {
       const w = Math.min(2.3, 10.8 - x - 0.05), cx = x + w / 2;
-      glass(cx, 1.1, 14.59, w, 2.15, Math.PI);
-      R(x - 0.04, 14.52, x + 0.04, 14.62, 2.25, 1.12, BLACK);
+      glass(cx, 1.1, 14.59, w, 2.15, Math.PI); ghost(x - 0.04, 0, 14.52, x + 0.04, 2.1, 14.62);
     }
-    R(-10.9, 14.5, 10.9, 14.62, 0.08, 2.22, BLACK); R(-10.9, 14.5, 10.9, 14.62, 0.06, 0.03, BLACK);
+    shopWindows(frame(k, 0, 14.57, FACE.nz), 21.8, [...Array(Math.ceil(21.2 / 2.4)).keys()].map(i => -(-10.6 + i * 2.4)));      // mullions, caps, gaskets, head, sill
   }
 
   // ================================================================ shelving
@@ -525,27 +524,30 @@ export function buildSupermarket(scene) {
   { const signs = scene.children.filter(o => o.isMesh && o.userData.sign).map(o => o.position.clone());
     const posters = [0, 1, 2, 3, 4].map(lidlPosterTex);
     const faces = k.wallFaces({ colors: new Set([WALL]), minH: H - 0.05, inside: (x, z) => inside(x, z) && !(x > 11 && z > 9), skip: (f) => f.axis === 'z' && f.c > 14.4 });
-    let n = 0;
+    let n = 0; const later = [];      // (the dressing's ghosts go in after every face is dressed: clearInFront must see the bare walls)
     for (const f of faces) {
-      const box = (a, b, y0, h, depth, color) => { const cx = (a + b) / 2, L = b - a, o = f.c + f.dir * depth / 2; if (f.axis === 'x') k.box(depth, h, L, o, y0 + h / 2, cx, color); else k.box(L, h, depth, cx, y0 + h / 2, o, color); };
       const at = (a, d) => f.axis === 'x' ? [f.c + f.dir * d, a] : [a, f.c + f.dir * d];
-      box(f.a0, f.a1, 0, 0.12, 0.02, 0x6a6e74);                                                       // kick strip
-      box(f.a0, f.a1, 0.82, 0.1, 0.045, 0xb8bcc2); box(f.a0, f.a1, 0.85, 0.035, 0.05, BLUE);           // bumper rail with a blue line
-      if (f.a1 - f.a0 > 1.2) for (const a of [f.a0 + 0.03, f.a1 - 0.03]) box(a - 0.03, a + 0.03, 0, 1.4, 0.03, 0xc8ccd0);   // steel corner guards
+      // (a frame on the face: +z out of the wall; la(a) is where a point along the wall lies in it)
+      const mid = (f.a0 + f.a1) / 2, sg = f.axis === 'x' ? (f.dir > 0 ? -1 : 1) : (f.dir > 0 ? 1 : -1), la = (a) => sg * (a - mid);
+      const put = f.axis === 'x' ? frame(k, f.c, mid, f.dir > 0 ? FACE.px : FACE.nx) : frame(k, mid, f.c, f.dir > 0 ? FACE.pz : FACE.nz);
+      const gh = (a, b, y0, h, depth) => { const o0 = f.c, o1 = f.c + f.dir * depth; later.push(() => { if (f.axis === 'x') ghost(Math.min(o0, o1), y0, a, Math.max(o0, o1), y0 + h, b); else ghost(a, y0, Math.min(o0, o1), b, y0 + h, Math.max(o0, o1)); }); };
+      wallDressing(put, f.a1 - f.a0, f.a1 - f.a0 > 1.2);      // kick strip, the bumper rail with its blue insert, steel corner guards
+      gh(f.a0, f.a1, 0, 0.12, 0.02); gh(f.a0, f.a1, 0.82, 0.1, 0.045); gh(f.a0, f.a1, 0.85, 0.035, 0.05);
+      if (f.a1 - f.a0 > 1.2) for (const a of [f.a0 + 0.03, f.a1 - 0.03]) gh(a - 0.03, a + 0.03, 0, 1.4, 0.03);
       if (f.a1 - f.a0 < 2.5) continue;
       for (let a = f.a0 + 1.4; a < f.a1 - 1.0; a += 4.2) {
         const [x, z] = at(a, 0); if (signs.some(p => Math.hypot(p.x - x, p.z - z) < 1.1 && p.y > 1.0) || !k.clearInFront(f, a - 0.6, a + 0.6, 0.1, 2.6)) continue;
         const ry = f.axis === 'x' ? (f.dir > 0 ? Math.PI / 2 : -Math.PI / 2) : (f.dir > 0 ? 0 : Math.PI);
-        if (n % 3 === 2) {                       // the fire point: an extinguisher on a stand, its sign above
-          const [px, pz] = at(a, 0.18); k.box(0.3, 0.04, 0.3, px, 0.02, pz, 0x222222); k.cyl(0.065, 0.065, 0.5, px, 0.3, pz, 0xd32f2f, 12); k.cyl(0.03, 0.03, 0.06, px, 0.58, pz, 0x222222, 8);
-          box(a - 0.15, a + 0.15, 1.15, 0.3, 0.012, 0xffffff); const [sx, sz] = at(a, 0.0125); k.label('FIRE POINT', 0.28, 0.28, [sx, 1.3, sz], [0, ry, 0], { bg: '#c62828', fg: '#fff', border: null, size: 60 });
+        if (n % 3 === 1) {                       // the fire point: an extinguisher on a stand, its sign above
+          firePoint(put, la(a)); const [sx, sz] = at(a, 0.0125); k.label('FIRE POINT', 0.28, 0.28, [sx, 1.3, sz], [0, ry, 0], { bg: '#c62828', fg: '#fff', border: null, size: 60 });
         } else {                                  // a poster in a silver snap frame
-          box(a - 0.47, a + 0.47, 1.25, 1.26, 0.02, 0xc8ccd0); const [sx, sz] = at(a, 0.0205); k.label('poster', 0.88, 1.2, [sx, 1.88, sz], [0, ry, 0], { tex: posters[n % posters.length] });
+          snapFrame(put, la(a), 1.88, 0.88, 1.2); const [sx, sz] = at(a, 0.0205); k.label('poster', 0.88, 1.2, [sx, 1.88, sz], [0, ry, 0], { tex: posters[n % posters.length] });
         }
-        if (n % 4 === 1) { const [cx, cz] = at(a + 1.6, 0.12); k.parts.push(part(new THREE.SphereGeometry(0.08, 10, 6, 0, Math.PI * 2, 0, Math.PI / 2), 0x222222, [cx, H - 0.02, cz], [Math.PI, 0, 0])); k.box(0.2, 0.02, 0.2, cx, H - 0.01, cz, 0xeeeeee); }   // CCTV dome
+        if (n % 4 === 1) cctvDome(put, la(a + 1.6), 0.12, H);      // a CCTV dome
         n++;
       }
     }
+    for (const g of later) g();
   }
   widenAisles(k, scene, sceneStart, stock, dorm);
   ceilingPanels(k, scene);

@@ -83,15 +83,15 @@ Sheets: `scratchpad/remodel/shop/` (`before/`, `after-N/`, `beforeafter-N.png`, 
 
 ## Walls, floors, ceiling, lights, safety kit
 - [ ] Plain walls, front wall, corner pillars — supermarket.js `wallX` / `wallZ` — 1 → ? — todo
-- [ ] Wall dressing: kick strip, bumper rail, corner guards — supermarket.js wall-dressing block — 2 → ? — todo
-- [ ] Blue and yellow stripes along the walls — supermarket.js lights block — 2 → ? — todo
+- [x] Wall dressing: kick strip, bumper rail, corner guards — supermarket.js wall-dressing block — 2 → 5 — done (2.31.162): a kick moulding with a rounded top, the bumper rail as a rounded profile with a blue insert and end caps, steel angle guards screwed to the wall ends
+- [x] Blue and yellow stripes along the walls — supermarket.js lights block — 2 → 5 — done (2.31.162): painted bands flush on the wall (they were boxes standing off it)
 - [ ] Floors: shop tiles (with the sheen), stock-room concrete, quarry tiles, foyer, mat — kit.js `floor` — 3 → ? — todo
 - [ ] Ceiling tiles and LED panels — `shopAtlas` / `ceilingPanels` — 3 → ? — todo
 - [ ] Downlights (bake-off, stock room) — kit.js `Kit.lamp` 'down' — 4 → ? — todo
-- [ ] Front windows: mullions, head and sill — supermarket.js windows block — 2 → ? — todo
-- [ ] Posters in snap frames — wall-dressing block — 2 → ? — todo
-- [ ] Fire points (extinguisher on a stand) — wall-dressing block — 2 → ? — todo
-- [ ] CCTV domes — wall-dressing block — 2 → ? — todo
+- [x] Front windows: mullions, head and sill — supermarket.js windows block — 2 → 5 — done (2.31.162): box-section mullions with pressure caps and black gaskets either side of the glass, the head with an inner trim, the sill with a sloped cill; the front wall no longer runs through the side wall
+- [x] Posters in snap frames — wall-dressing block — 2 → 5 — done (2.31.162): a backing board and four rounded silver snap profiles
+- [x] Fire points (extinguisher on a stand) — wall-dressing block — 2 → 5 — done (2.31.162): a stand with a tray and cradle, a turned extinguisher with its label band, black band, valve, lever, hose and horn, the sign board above (there was no fire point in the shop before; now one in the stock room)
+- [x] CCTV domes — wall-dressing block — 2 → 5 — done (2.31.162): a base plate, a trim ring and a smoked half-dome
 
 ## Outside (lidlExterior.js)
 - [ ] The box: cladding, roof, parapet, plinth — `buildLidlExterior` — 3 → ? — todo
@@ -106,4 +106,4 @@ Sheets: `scratchpad/remodel/shop/` (`before/`, `after-N/`, `beforeafter-N.png`, 
 - [ ] Hedge, trees, fence — `buildLidlExterior` (outdoor.js) — 3 → ? — todo
 
 ## Map audit
-Shop entries in `tests/mapaudit_known.json`: 65 at the start (2.31.153). 43 after 2.31.158. 40 after 2.31.159. 25 after 2.31.160. 20 after 2.31.161.
+Shop entries in `tests/mapaudit_known.json`: 65 at the start (2.31.153). 43 after 2.31.158. 40 after 2.31.159. 25 after 2.31.160. 20 after 2.31.161. 13 after 2.31.162 (two bakery-corner junctions allowlisted).

@@ -785,3 +785,58 @@ export function stripDoorKit(put, W, kx, ky) {
   put(bev(0.07, 0.03, 0.004, 0.002), 0x445566, GLAZE, 0.9, kx, ky + 0.05, 0.131);
   for (let r = 0; r < 4; r++) for (let c = 0; c < 3; c++) put(bev(0.016, 0.014, 0.006, 0.002), 0xb8bcc2, METAL, 0.6, kx + (c - 1) * 0.022, ky + 0.01 - r * 0.02, 0.131);
 }
+
+// ---------------------------------------------------------------- the walls
+// a wall's dressing along a face (L long, the frame's +z out of the wall): a kick strip with a rounded top, the bumper
+// rail (a rounded grey profile with a blue insert and end caps), steel angle guards at its ends if it's long enough
+export function wallDressing(put, L, guards) {
+  put(moulding([[0, 0], [0.02, 0], [0.02, 0.105], [0.012, 0.117], [0, 0.12]], L), 0x6a6e74, PAINT, 0.35, 0, 0, 0);
+  put(moulding([[0, 0], [0.03, 0.004], [0.042, 0.016], [0.045, 0.03], [0.045, 0.07], [0.042, 0.084], [0.03, 0.096], [0, 0.1]], L - 0.004), 0xb8bcc2, PAINT, 0.45, 0, 0.82, 0);
+  put(bev(L - 0.04, 0.03, 0.006, 0.002), COL.BLUE, PAINT, 0.45, 0, 0.87, 0.0465);
+  for (const e of [-1, 1]) put(bev(0.02, 0.1, 0.05, 0.009), 0x8a8e94, PAINT, 0.4, e * (L / 2 - 0.01), 0.87, 0.025);
+  if (guards) for (const e of [-1, 1]) { const a = e * (L / 2 - 0.03);
+    put(bev(0.06, 1.4, 0.03, 0.004), 0xc8ccd0, METAL, 0.7, a, 0.7, 0.015);
+    for (const y of [0.15, 0.7, 1.25]) put(rod(0.006, 0.003, 'z', 8), 0x8a8e94, METAL, 0.6, a, y, 0.0315); }
+}
+// a fire point at lx (the frame's +z out of the wall): a stand with a tray and a cradle, the extinguisher (turned body,
+// foot ring, the instruction label, a black band, the valve, its lever, the hose and horn), the sign board above (its
+// print is supermarket.js's, 0.0125 out)
+export function firePoint(put, a) {
+  put(bev(0.3, 0.03, 0.26, 0.006), 0x222222, PAINT, 0.3, a, 0.015, 0.16);
+  put(bev(0.03, 0.62, 0.02, 0.004), 0x222222, PAINT, 0.3, a, 0.31, 0.04);
+  { const g = new THREE.TorusGeometry(0.07, 0.008, 6, 20); g.rotateX(Math.PI / 2); put(g, 0x222222, PAINT, 0.3, a, 0.42, 0.18); }
+  put(bev(0.03, 0.02, 0.07, 0.004), 0x222222, PAINT, 0.3, a, 0.42, 0.085);
+  put(turned([[0, 0], [0.058, 0], [0.062, 0.006], [0.062, 0.02], [0.066, 0.03], [0.066, 0.45], [0.06, 0.49], [0.04, 0.515], [0.018, 0.525], [0, 0.525]], 18), 0xd32f2f, PAINT, 0.6, a, 0.03, 0.18);
+  put(rod(0.0675, 0.14, 'y', 18), 0xf4f0e0, PAINT, 0.3, a, 0.26, 0.18); put(rod(0.0675, 0.04, 'y', 18), 0x111111, PAINT, 0.4, a, 0.43, 0.18);
+  put(rod(0.016, 0.03, 'y', 10), 0x777b80, METAL, 0.6, a, 0.57, 0.18); put(bev(0.05, 0.04, 0.03, 0.006), 0x222222, PAINT, 0.4, a, 0.6, 0.18);
+  put(bev(0.09, 0.01, 0.02, 0.003), 0x9aa0a6, METAL, 0.6, a + 0.03, 0.63, 0.18, [0, 0, 0.25]); put(bev(0.08, 0.008, 0.02, 0.003), 0x9aa0a6, METAL, 0.6, a + 0.03, 0.61, 0.18);
+  { const g = new THREE.TorusGeometry(0.1, 0.008, 6, 14, Math.PI * 0.9); g.rotateZ(-Math.PI * 0.5); put(g, 0x111111, PAINT, 0.3, a + 0.07, 0.5, 0.18); }
+  put(turned([[0.008, 0], [0.012, 0.0], [0.022, 0.07], [0.018, 0.07], [0.006, 0.004]], 10), 0x111111, PAINT, 0.3, a + 0.075, 0.33, 0.18);
+  put(bev(0.3, 0.3, 0.012, 0.004), 0xffffff, PAINT, 0.3, a, 1.3, 0.006);
+}
+// a poster's silver snap frame (the poster w x h at height y, lx a): a backing board, four rounded profile bars
+export function snapFrame(put, a, y, w, h) {
+  put(bev(w + 0.02, h + 0.02, 0.02, 0.003), 0xe8e8e8, PAINT, 0.3, a, y, 0.01);
+  for (const e of [-1, 1]) { put(bev(w + 0.06, 0.03, 0.024, 0.009), 0xc8ccd0, METAL, 0.75, a, y + e * (h / 2 + 0.015), 0.012);
+    put(bev(0.03, h, 0.024, 0.009), 0xc8ccd0, METAL, 0.75, a + e * (w / 2 + 0.015), y, 0.012); }
+}
+// a CCTV dome on the ceiling (y the ceiling): its base plate, a trim ring, the smoked dome
+export function cctvDome(put, a, lz, y) {
+  put(rod(0.1, 0.015, 'y', 18), 0xeeeeee, PAINT, 0.4, a, y - 0.0075, lz);
+  { const g = new THREE.TorusGeometry(0.083, 0.008, 6, 22); g.rotateX(Math.PI / 2); put(g, 0xdddddd, PAINT, 0.4, a, y - 0.02, lz); }
+  put(new THREE.SphereGeometry(0.078, 16, 8, 0, Math.PI * 2, 0, Math.PI / 2), 0x1a1c20, GLAZE, 0.95, a, y - 0.02, lz, [Math.PI, 0, 0]);
+}
+// the front windows' frames (along x, centred, the frame's +z into the shop; the glass, the frame's z -0.02, is
+// supermarket.js's): box-section mullions at xs with pressure caps inside and gaskets either side of the glass, the head
+// with its inner trim, the sill with a sloped inner cill
+export function shopWindows(put, L, xs) {
+  for (const a of xs) {
+    put(bev(0.08, 2.12, 0.1, 0.006), COL.BLACK, METAL, 0.45, a, 1.12, 0);
+    put(bev(0.05, 2.12, 0.015, 0.004), 0x3a3c40, METAL, 0.45, a, 1.12, 0.0575);
+    for (const s of [-1, 1]) for (const z of [-0.031, -0.009]) put(bev(0.006, 2.1, 0.006, 0.002), 0x111111, PAINT, 0.15, a + s * 0.043, 1.12, z);
+  }
+  put(bev(L, 0.08, 0.12, 0.006), COL.BLACK, METAL, 0.45, 0, 2.22, 0.01);
+  put(bev(L, 0.02, 0.025, 0.004), 0x3a3c40, METAL, 0.45, 0, 2.17, 0.0575);
+  put(bev(L, 0.06, 0.12, 0.006), COL.BLACK, METAL, 0.45, 0, 0.03, 0.01);
+  put(moulding([[0, 0], [0.05, 0], [0.05, 0.01], [0, 0.03]], L), 0x3a3c40, METAL, 0.45, 0, 0.06, 0.02);
+}
