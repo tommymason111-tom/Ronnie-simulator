@@ -27,21 +27,21 @@ Builders: `js/levels/restaurant.js` (the place: what things do: colliders, block
 Sheets: `scratchpad/remodel/restaurant/` (`before/`, `after-N/`, `beforeafter-N.png`, `consistency-N.png`).
 
 ## The dining room
-- [ ] Round diners' tables and the date table (cloths to the floor) — kit.js `Kit.table` round — 2 → ? — todo
+- [x] Round diners' tables and the date table (cloths to the floor) — kit.js `Kit.table` round — 2 → 5 — done (2.31.181): restfit `clothTable`: a cast-iron pedestal on four scrolled feet with brass pads under an oak top; the linen cloth draped over it in soft folds with a rolled edge and a hem (outer and inner faces); a laid place at every chair (gilt charger, rimmed plate with a gilt line, folded napkin, knife, fork, spoon, wine glass, tumbler; Ronnie's napkin is missing)
 - [x] Dining chairs — kit.js `Kit.chair` — 5 → 5 — done (2.31.142, the pub remodel)
-- [ ] Table candles (one on every table, the booths too) — restaurant.js candle loops — 2 → ? — todo
-- [ ] The date table's rose in a bud vase — restaurant.js date block — 2 → ? — todo
-- [ ] Low planter screens — restaurant.js `planter` — 1 → ? — todo
-- [ ] Dessert trolley — restaurant.js trolley block — 1 → ? — todo
-- [ ] Grand piano — restaurant.js piano block — 1 → ? — todo
+- [x] Table candles (one on every table, the booths too) — restaurant.js candle loops — 2 → 5 — done (2.31.181): restfit `candle`: a turned brass candlestick, a wax candle with drips and a wick, set between the places
+- [x] The date table's rose in a bud vase — restaurant.js date block — 2 → 5 — done (2.31.181): restfit `roseVase`: a cut-glass bud vase, a stem with two leaves, a rose of cupped petals
+- [x] Low planter screens — restaurant.js `planter` — 1 → 5 — done (2.31.181): restfit `planter`: an oak trough (recessed plinth, corner posts with brass caps, fielded panels all round, a moulded rim), soil, a clipped box hedge (outdoor.js leaves)
+- [x] Dessert trolley — restaurant.js trolley block — 1 → 5 — done (2.31.181): restfit `dessertTrolley`: brass tube frame, marble shelves on brass trays, a spindled gallery round the top, ball finials, a curved push handle, two big spoked wheels and two castors, the sign on a framed board
+- [x] Grand piano — restaurant.js piano block — 1 → 5 — done (2.31.181): restfit `grandPiano`: the real curved case (rim, bottom, spruce soundboard, gilt iron frame, strings, tuning pins), the lid propped open on its stick, key bed and cheek blocks, 52 white and 36 black keys, fallboard, music desk, three turned legs on brass castor cups, the lyre and its pedals; turned to face the room
 - [x] Pianist's stool — kit.js `Kit.stool` — 5 → 5 — done (2.31.142)
-- [ ] Lobster tank and its cabinet — restaurant.js tank block — 2 → ? — todo
-- [ ] Chandeliers — restaurant.js `chandelier` — 2 → ? — todo
+- [x] Lobster tank and its cabinet — restaurant.js tank block — 2 → 5 — done (2.31.181): restfit `lobsterTank`: an oak cabinet with doors, a framed tank with real glass (one see-through sheet with the private room's, no draws added), gravel, rocks, weed, an air stone with bubbles and its airline, the lobsters printed on the back, a deep hood with brass trims carrying the sign
+- [x] Chandeliers — restaurant.js `chandelier` — 2 → 5 — done (2.31.181): restfit `chandelier`: plaster ceiling rose, canopy, a chain, a turned brass stem, eight scrolled arms with drip pans and candle sleeves, crystal drops, a glass globe in a brass cage with a finial
 
 ## Booths along the back
-- [ ] Velvet banquette (back and seat) — restaurant.js booths block — 1 → ? — todo
-- [ ] Booth dividers — restaurant.js booths block — 1 → ? — todo
-- [ ] Booth tables (cloths) — kit.js `Kit.table` — 2 → ? — todo
+- [x] Velvet banquette (back and seat) — restaurant.js booths block — 1 → 5 — done (2.31.181): restfit `banquette`: recessed plinth, oak seat front with a gilt bead, buttoned seat cushions between the dividers, channel-tufted backs, an oak shell with a moulded cap
+- [x] Booth dividers — restaurant.js booths block — 1 → 5 — done (2.31.181): restfit `boothDivider`: an oak frame with posts and rails, fielded panels low and buttoned velvet panels high on both faces, a moulded cap, a brass finial and coat hooks
+- [x] Booth tables (cloths) — kit.js `Kit.table` — 2 → 5 — done (2.31.181): restfit `clothTable`: turned oak legs on brass feet, aprons, the draped cloth, two places laid
 - [x] Booth chairs — kit.js `Kit.chair` — 5 → 5 — done (2.31.142)
 - [ ] Wall lights over the booths — restaurant.js `k.lamp` row — 2 → ? — todo
 - [ ] Windows on the street (frames, curtains) — kit.js `window` — 3 → ? — todo
@@ -56,7 +56,7 @@ Sheets: `scratchpad/remodel/restaurant/` (`before/`, `after-N/`, `beforeafter-N.
 
 ## The private dining room
 - [ ] Glass screen: low wall, glazing, gilt mullions, door post, header — restaurant.js private block — 2 → ? — todo
-- [ ] The long table (cloth) — kit.js `Kit.table` — 2 → ? — todo
+- [x] The long table (cloth) — kit.js `Kit.table` — 2 → 5 — done (2.31.181): restfit `clothTable`: the same, a place laid at all nine chairs
 - [x] Its chairs — kit.js `Kit.chair` — 5 → 5 — done (2.31.142)
 - [ ] Pendant over the table — restaurant.js private block — 2 → ? — todo
 - [ ] Sideboard — restaurant.js private block — 1 → ? — todo
@@ -88,4 +88,4 @@ Sheets: `scratchpad/remodel/restaurant/` (`before/`, `after-N/`, `beforeafter-N.
 - [ ] Glowing bulbs (candles, sconces, chandeliers) — kit.js `Kit.lamp` — 4 → ? — shared pass
 
 ## Map audit
-Restaurant entries in `tests/mapaudit_known.json`: 0 at the start (2.31.153).
+Restaurant entries in `tests/mapaudit_known.json`: 0 at the start (2.31.153). 0 after 2.31.181.

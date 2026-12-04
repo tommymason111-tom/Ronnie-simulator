@@ -10,7 +10,9 @@
 //   the open kitchen pass (heat lamps, plates waiting to go out) and the
 //     dessert trolley, which Chloe must not see you near.
 import * as THREE from 'three';
+import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import { Kit, woodTex, carpetTex, canvasTex, FONT, streetViewTex } from './kit.js';
+import { clothTable, place, candle, roseVase, planter, dessertTrolley, grandPiano, lobsterTank, chandelier as chandelierFit, banquette, boothDivider } from './restfit.js';
 
 export const DATE_TABLE = { x: 0, z: 0.6 };
 // the other diners' round tables; 4 chairs each at angle i/4*2PI + 0.4 (radius 0.85)
@@ -27,6 +29,7 @@ export function buildRestaurant(scene) {
   const T2 = 0.08;
   const wallX = (x, z0, z1, h = H, c = RED) => R(x - T2, z0 - T2, x + T2, z1 + T2, h, h / 2, c, { collide: true, block: true });
   const wallZ = (z, x0, x1, h = H, c = RED) => R(x0 - T2, z - T2, x1 + T2, z + T2, h, h / 2, c, { collide: true, block: true });
+  const glass = [], pane = (w, h, x, y, z, ry) => glass.push(new THREE.PlaneGeometry(w, h).rotateY(ry).translate(x, y, z));      // (every see-through pane: one sheet, one draw)
   const marks = [], sign = (t, w, h, pos, rot, o = {}) => { marks.push({ x: pos[0], y: pos[1], z: pos[2], w, h }); return k.label(t, w, h, pos, rot, o); };
 
   // ================================================================ shell
@@ -64,14 +67,13 @@ export function buildRestaurant(scene) {
   // ================================================================ private dining room (west, behind glass)
   wallZ(-0.2, -12, -6.2, H, RED);                                                        // its south wall
   R(-6.2, -6.2, -6.0, -1.5, 0.9, 0.45, RED, { collide: true, block: true });               // low wall...
-  { const gh = H - 0.9, gm = new THREE.Mesh(new THREE.PlaneGeometry(4.7, gh), new THREE.MeshLambertMaterial({ color: GLASS, transparent: true, opacity: 0.18, depthWrite: false, side: THREE.DoubleSide }));   // ...with glass above (see-through)
-    gm.position.set(-6.1, 0.9 + gh / 2, -3.85); gm.rotation.y = Math.PI / 2; gm.renderOrder = 2; scene.add(gm);
+  { const gh = H - 0.9; pane(4.7, gh, -6.1, 0.9 + gh / 2, -3.85, Math.PI / 2);   // ...with glass above (see-through)
     for (let z = -6.2; z <= -1.5; z += 4.7 / 4) R(-6.13, z - 0.03, -6.07, z + 0.03, gh, 0.9 + gh / 2, GOLD);       // gilt mullions
     R(-6.14, -6.2, -6.06, -1.5, 0.05, 2.3, GOLD); }
   R(-6.2, -1.6, -6.0, -1.45, H, H / 2, GOLD, { block: true });                             // gold door post
   R(-6.15, -1.45, -6.05, -0.2, H - 2.3, 2.3 + (H - 2.3) / 2, RED);                        // over the doorway
-  k.table(-9.1, -3.2, 1.0, 4.4, { cloth: CLOTH, chairs: 4, chairColor: CHAIR, seat: VELVET, spots: 3 });
-  k.chair(-9.1, -5.75, Math.PI, CHAIR, VELVET);
+  clothTable(k, -9.1, -3.2, 1.0, 4.4, { cloth: CLOTH, chairs: 4, chairColor: CHAIR, seat: VELVET, spots: 3, places: true });
+  k.chair(-9.1, -5.75, Math.PI, CHAIR, VELVET); place(k, -9.1, 0.763, -5.2, Math.PI);
   k.cyl(0.01, 0.01, 0.8, -9.1, H - 0.4, -3.2, GOLD, 6); k.lamp(-9.1, H - 0.95, -3.2, 0xffe6a8, 0.32);
   R(-11.9, -5.6, -11.5, -0.8, 0.9, 0.45, DARK, { collide: true, block: true });           // sideboard
   k.spawns.push(new THREE.Vector3(-11.7, 1.0, -4.5), new THREE.Vector3(-11.7, 1.0, -2.0));
@@ -112,47 +114,45 @@ export function buildRestaurant(scene) {
   sign('DRESS CODE: SMART. RONNIE\'S TROUSERS: STRAINED.', 1.4, 0.35, [11.88, 1.9, 7.2], [0, -Math.PI / 2, 0], { bg: '#f5f0e6', fg: '#5a0f18', border: GOLD_HEX, size: 36 });
 
   // ================================================================ booths along the back (south)
-  R(-11.9, 8.3, 6.42, 8.92, 1.15, 0.575, VELVET, { block: true });
-  R(-11.9, 7.75, 6.42, 8.35, 0.45, 0.225, DARK, { block: true }); R(-11.9, 7.75, 6.42, 8.35, 0.12, 0.5, VELVET);
-  for (let x = -10.5; x < 6; x += 3.0) {
-    R(x - 0.06, 7.2, x + 0.06, 8.9, 1.5, 0.75, DARK, { block: true });                        // booth dividers
+  const BOOTHS = []; for (let x = -10.5; x < 6; x += 3.0) BOOTHS.push(x);
+  banquette(k, -11.9, 6.42, 7.75, 8.9, BOOTHS);                                             // (the banquette and its dividers: one fitting)
+  for (const x of BOOTHS) boothDivider(k, x, 7.2, 8.88, 1.5);
+  for (const x of BOOTHS) {
     const cx = Math.min(x + 1.5, (x + 0.06 + 6.42) / 2);   // (the last booth stops at the foyer wall)
-    k.table(cx, 7.15, 1.4, 0.75, { cloth: CLOTH, chairs: 0, spots: 1 });
+    clothTable(k, cx, 7.15, 1.4, 0.75, { cloth: CLOTH, chairs: 0, spots: 1, places: [[cx - 0.3, 6.92, Math.PI], [cx + 0.3, 6.92, Math.PI]] });
     k.chair(cx - 0.3, 6.42, Math.PI, CHAIR, VELVET); k.chair(cx + 0.3, 6.42, Math.PI, CHAIR, VELVET);
-    k.cyl(0.02, 0.02, 0.18, cx + 0.2, 0.85, 7.0, 0xfff3d0, 8); k.lamp(cx + 0.2, 0.96, 7.0, 0xffb84d, 0.03);
+    k.lamp(cx, candle(k, cx, 0.763, 7.38), 7.38, 0xffb84d, 0.03);
   }
 
   // ================================================================ main dining room
   // low planter screens break the room into smaller areas (gaps to walk through)
-  const planter = (x0, z0, x1, z1) => { R(x0, z0, x1, z1, 0.6, 0.3, DARK, { collide: true, block: true }); R(x0 + 0.04, z0 + 0.04, x1 - 0.04, z1 - 0.04, 0.45, 0.82, 0x2e6b2e); };
-  planter(-6.0, -1.9, -4.2, -1.5); planter(-2.6, -2.9, -1.2, -2.5); planter(1.2, -2.9, 2.6, -2.5); planter(4.2, -1.9, 6.0, -1.5);
-  planter(-6.0, 3.3, -4.4, 3.7); planter(4.4, 3.3, 6.0, 3.7);
+  planter(k, -6.0, -1.9, -4.2, -1.5); planter(k, -2.6, -2.9, -1.2, -2.5); planter(k, 1.2, -2.9, 2.6, -2.5); planter(k, 4.2, -1.9, 6.0, -1.5);
+  planter(k, -6.0, 3.3, -4.4, 3.7); planter(k, 4.4, 3.3, 6.0, 3.7);
   // the date table (round, for two) with a rose and two candles
-  k.table(DATE_TABLE.x, DATE_TABLE.z, 1.0, 1.0, { round: true, cloth: CLOTH, chairs: 0, spots: 1 });
+  clothTable(k, DATE_TABLE.x, DATE_TABLE.z, 1.0, 1.0, { round: true, cloth: CLOTH, chairs: 0, spots: 1, places: [[DATE_TABLE.x, DATE_TABLE.z - 0.33, Math.PI], [DATE_TABLE.x, DATE_TABLE.z + 0.33, 0, { bare: true }]] });   // (Ronnie's napkin: gone)
   k.chair(DATE_TABLE.x, DATE_TABLE.z - 0.75, Math.PI, CHAIR, VELVET);
   k.chair(DATE_TABLE.x, DATE_TABLE.z + 0.78, 0, CHAIR, VELVET);
-  k.cyl(0.03, 0.04, 0.12, DATE_TABLE.x - 0.2, 0.82, DATE_TABLE.z, 0xbfe3f0, 8); k.cyl(0.035, 0.035, 0.04, DATE_TABLE.x - 0.2, 0.9, DATE_TABLE.z, 0xc8102e, 8);
+  roseVase(k, DATE_TABLE.x - 0.2, 0.763, DATE_TABLE.z);
   // the other diners' tables, in little groups between the planters
   const tables = DINER_TABLES;
   for (const [x, z] of tables) {
-    k.table(x, z, 1.1, 1.1, { round: true, cloth: CLOTH, chairs: 0, spots: 1 });
-    for (let i = 0; i < 4; i++) { const a = i / 4 * Math.PI * 2 + 0.4; k.chair(x + Math.sin(a) * 0.85, z + Math.cos(a) * 0.85, a, CHAIR); }
+    const A = [0, 1, 2, 3].map(i => i / 4 * Math.PI * 2 + 0.4);
+    clothTable(k, x, z, 1.1, 1.1, { round: true, cloth: CLOTH, chairs: 0, spots: 1, places: A.map(a => [x + Math.sin(a) * 0.36, z + Math.cos(a) * 0.36, a]) });
+    for (const a of A) k.chair(x + Math.sin(a) * 0.85, z + Math.cos(a) * 0.85, a, CHAIR);
   }
-  for (const [x, z] of [[DATE_TABLE.x, DATE_TABLE.z], ...tables]) { k.cyl(0.02, 0.02, 0.18, x + 0.18, 0.85, z - 0.15, 0xfff3d0, 8); k.lamp(x + 0.18, 0.96, z - 0.15, 0xffb84d, 0.03); }
+  for (const [x, z, dx, dz] of [[DATE_TABLE.x, DATE_TABLE.z, 0.18, -0.15], ...tables.map(([x, z]) => [x, z, 0.185, 0.075])]) k.lamp(x + dx, candle(k, x + dx, 0.763, z + dz), z + dz, 0xffb84d, 0.03);   // (a candle between the places)
   // dessert trolley (Date Night: grab from it while Chloe isn't looking)
-  R(2.75, -2.15, 4.15, -1.45, 0.85, 0.425, GOLD, { collide: true, block: true });
+  dessertTrolley(k, 2.75, -2.15, 4.15, -1.45, 0.85);
   for (const dx of [-0.45, 0, 0.45]) k.spawns.push(new THREE.Vector3(3.45 + dx, 0.95, -1.8));
-  for (const dx of [-0.5, 0.5]) k.cyl(0.08, 0.08, 0.04, 3.45 + dx, 0.05, -1.8, 0x111111, 10);
-  sign('DESSERT TROLLEY (NOT FOR RONNIE)', 1.2, 0.25, [3.45, 0.55, -1.44], [0, 0, 0], { bg: '#3a0a10', fg: '#d4af37', border: null, size: 40 });
+  sign('DESSERT TROLLEY (NOT FOR RONNIE)', 1.2, 0.25, [3.45, 0.55, -1.4425], [0, 0, 0], { bg: '#3a0a10', fg: '#d4af37', border: null, size: 40 });
   // grand piano in the corner (with a pianist's empty stool)
-  k.cyl(0.85, 0.85, 0.3, -9.6, 0.85, 2.9, 0x0a0a0a, 20, { collide: true, block: true });
-  for (const [dx, dz] of [[-0.5, -0.4], [0.5, -0.4], [0, 0.6]]) k.cyl(0.05, 0.05, 0.7, -9.6 + dx, 0.35, 2.9 + dz, 0x0a0a0a, 6);
-  R(-9.7, 1.8, -8.6, 2.1, 0.06, 0.75, 0xffffff); k.stool(-9.35, 1.45, 0x111111, 0x333333, 0.5);      // (the table by the piano a little way off: one of its chairs was in the keyboard)
+  grandPiano(k, -9.95, 2.05); k.stool(-9.95, 1.5, 0x111111, 0x333333, 0.5);      // (keyboard toward the room; the table by the piano a little way off)
   sign('THE PIANIST QUIT AFTER RONNIE REQUESTED "THE CHEESEBURGER SONG" 40 TIMES', 1.6, 0.4, [-11.88, 2.3, 2.9], [0, Math.PI / 2, 0], { bg: '#1a0508', fg: '#d4af37', border: GOLD_HEX, size: 36 });
   // lobster tank (glowing)
-  R(4.6, 5.95, 6.2, 6.15, 0.75, 0.375, DARK, { block: true }); R(4.62, 5.97, 6.18, 6.13, 0.7, 1.1, 0x0d3a5a);   // (cabinet, the tank on it)
-  k.label('lobsters', 1.5, 0.7, [5.4, 1.1, 5.958], [0, Math.PI, 0], { tex: tankTex(), glow: true });
-  sign('LOBSTERS: RONNIE HAS NAMED ALL OF THEM. AND EATEN TWO.', 1.5, 0.3, [5.4, 1.6, 5.958], [0, Math.PI, 0], { bg: '#0d47a1', fg: '#fff', border: null, size: 36 });
+  lobsterTank(k, 4.6, 5.8, 6.2, 6.15);                                                    // (cabinet, the tank on it, the hood; the lobsters printed on its back)
+  k.label('lobsters', 1.5, 0.7, [5.4, 1.1, 6.118], [0, Math.PI, 0], { tex: tankTex(), glow: true });
+  pane(1.55, 0.64, 5.4, 1.07, 5.812, 0); for (const x of [4.612, 6.188]) pane(0.3, 0.64, x, 1.07, 5.975, Math.PI / 2);
+  sign('LOBSTERS: RONNIE HAS NAMED ALL OF THEM. AND EATEN TWO.', 1.5, 0.28, [5.4, 1.6, 5.786], [0, Math.PI, 0], { bg: '#0d47a1', fg: '#fff', border: null, size: 36 });
 
   // ================================================================ wall dressing: cream panelled wainscot, gold dado rail,
   // oxblood damask above, a cream cornice, and a brass sconce every few metres (its glow baked into the wall round it)
@@ -185,11 +185,10 @@ export function buildRestaurant(scene) {
   }
 
   // ================================================================ lighting: chandeliers, wall sconces
-  const chandelier = (x, z, r = 0.45) => {
-    const y = H - 0.8;
-    k.cyl(0.01, 0.01, 0.8, x, H - 0.4, z, GOLD, 6); k.cyl(0.08, 0.05, 0.15, x, y, z, GOLD, 10);
-    for (let i = 0; i < 8; i++) { const a = i / 8 * Math.PI * 2; k.lamp(x + Math.cos(a) * r, y + 0.05, z + Math.sin(a) * r, 0xffe6a8, 0.05); }
-    k.lamp(x, y - 0.15, z, 0xffe6a8, 0.22);
+  const chandelier = (x, z) => {
+    const L = chandelierFit(k, x, z, H - 0.8, H), g = L.pop();
+    for (const [lx, ly, lz] of L) k.lamp(lx, ly, lz, 0xffe6a8, 0.035);
+    k.lamp(g[0], g[1], g[2], 0xffe6a8, 0.085, false); k.halo(g[0], g[1], g[2], 1.6, 0xffe6a8);      // (the globe: the old big glow round it)
   };
   [[-3.5, -3.5], [3.5, -3.5], [0, 0.6], [-6.5, 2.6], [6.5, 2.6], [-3, 4.0], [3, 4.0]].forEach(([x, z]) => { chandelier(x, z); k.bakeLamps.push([x, H - 0.9, z, 1.3, 6.5]); });
   for (let x = -10; x < 6; x += 3) k.lamp(x, 2.2, 8.85, 0xffc070, 0.08);
@@ -218,6 +217,7 @@ export function buildRestaurant(scene) {
   for (const [x, z] of [[-3.5, -3.5], [3.5, -3.5], [0, 0.6], [-6.5, 2.6], [6.5, 2.6], [-3, 4.0], [3, 4.0]]) k.pool(x, 0, z, 3.4, 0xffd090);
   k.pool(-9.1, 0.77, -3.2, 3.0, 0xffe0a0); k.pool(11.1, 1.11, -2, 4, 0xffb050);
   k.light(0, 2.4, 0.6, 0xffc070, 5, 8, 0.25); k.light(9.5, 2.2, -2, 0xffa050, 4, 6); k.light(-9.1, 2.2, -3.2, 0xffd090, 3, 5);
+  { const gm = new THREE.Mesh(mergeGeometries(glass, false), new THREE.MeshLambertMaterial({ color: GLASS, transparent: true, opacity: 0.18, depthWrite: false, side: THREE.DoubleSide })); gm.renderOrder = 2; scene.add(gm); }
   return k.finish({
     name: 'La Grande Portion',
     sky: 0xffd9b0, ground: 0x6a3a28, hemiI: 1.45, sun: 0xffc890, sunI: 0.5, sunPos: [2, 10, 4], ambient: 0.48,
