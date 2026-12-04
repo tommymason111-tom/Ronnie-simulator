@@ -16,7 +16,7 @@ import { sp, bev, moulding, turned, meshOf, WOOD, METAL, GLAZE, PAINT, STONE } f
 import { frame, FACE, rod, trolley } from './shopfit.js';
 
 export function buildLidlExterior(k, scene, { x0, logo }) {
-  const parts = [], clad = [], ek = { parts };
+  const parts = [], clad = [], panes = [], ek = { parts };      // (panes: the see-through glass of the doors)
   // a part in the shop's surface material (S), a box (SB), a rounded box (SV), a turned shape (TU)
   const S = (geo, col, kind, gloss, x, y, z, rot = [0, 0, 0]) => parts.push(sp(geo, col, kind, [x, y, z], rot, { gloss }));
   const SB = (w, h, d, x, y, z, col, kind = PAINT, gloss) => S(new THREE.BoxGeometry(w, h, d), col, kind, gloss, x, y, z);
@@ -85,7 +85,7 @@ export function buildLidlExterior(k, scene, { x0, logo }) {
     SV(0.2, 0.22, 2.7, 0.02, XR + 0.17, dy + 0.11, dz, 0x2e3237, METAL, 0.5); SV(0.06, 0.04, 0.14, 0.01, XR + 0.22, dy - 0.02, dz, 0x1a1c1e, PAINT, 0.6);
     const y0 = PV + 0.012;      // (the leaves slide in front of the fixed panes, on the threshold)
     for (const s of [-1, 1]) { const za = dz, zb = dz + s * 1.25, zc = (za + zb) / 2, w = Math.abs(zb - za), lx = XR + 0.13;
-      SB(0.012, dy - y0 - 0.2, w - 0.1, lx, y0 + 0.12 + (dy - y0 - 0.2) / 2, zc, 0x24323e, GLAZE, 0.95);
+      { const g = new THREE.PlaneGeometry(w - 0.1, dy - y0 - 0.2); g.rotateY(Math.PI / 2); g.translate(lx, y0 + 0.12 + (dy - y0 - 0.2) / 2, zc); panes.push(g); }      // (real glass: the foyer's behind it)
       for (const z of [za + s * 0.025, zb - s * 0.025]) SV(0.06, dy - y0, 0.05, 0.006, lx, (y0 + dy) / 2, z, ALU, METAL, 0.6);
       SV(0.06, 0.12, w - 0.1, 0.006, lx, y0 + 0.06, zc, ALU, METAL, 0.6); SV(0.06, 0.08, w - 0.1, 0.006, lx, dy - 0.04, zc, ALU, METAL, 0.6); }
     SV(0.18, 0.012, 2.42, 0.004, XR + 0.16, PV + 0.006, dz, 0x8a8e94, METAL, 0.55);
@@ -238,6 +238,7 @@ export function buildLidlExterior(k, scene, { x0, logo }) {
 
   // ---------------------------------------------------------------- finish: one mesh of parts, one of cladding, the sky
   scene.add(meshOf(parts));
+  { const m = new THREE.Mesh(mergeGeometries(panes, false), new THREE.MeshLambertMaterial({ color: 0xd8f0f8, transparent: true, opacity: 0.16, depthWrite: false, side: THREE.DoubleSide })); m.renderOrder = 3; scene.add(m); }
   const CLAD = canvasTex(256, 256, (g, w, h) => { g.fillStyle = '#e6e9eb'; g.fillRect(0, 0, w, h);
     for (let r = 0; r < 4; r++) { g.fillStyle = r % 2 ? '#e0e3e6' : '#eceef0'; g.fillRect(0, r * 64 + 2, w, 60); g.fillStyle = 'rgba(120,128,136,0.55)'; g.fillRect(0, r * 64, w, 2); g.fillStyle = 'rgba(0,0,0,0.12)'; g.fillRect(0, r * 64 + 2, w, 3);
       g.fillStyle = 'rgba(120,128,136,0.4)'; for (let x = (r % 2) * 64; x < w; x += 128) g.fillRect(x, r * 64, 2, 64); } });

@@ -63,7 +63,7 @@ Sheets: `scratchpad/remodel/shop/` (`before/`, `after-N/`, `beforeafter-N.png`, 
 
 ## The foyer
 - [x] Entrance / exit frames, door glass, exit-lane barrier — supermarket.js front-wall block — 2 → 5 — done (2.31.159): box-section jambs with seals, transom, the door operator's housing with end caps and a motion sensor, threshold, framed glass side screens; the exit: a rail and a one-way gate standing open
-- [ ] Foyer doors out to the car park — kit.js `window` — 3 → ? — todo
+- [x] Foyer doors out to the car park — kit.js `window` — 3 → 5 — done (2.31.165): the painted car-park picture is gone: the foyer wall is open (lined, a ramp up to the paving) onto the real sliding doors outside, with see-through glass both ways
 - [x] Flower buckets and flowers, the stand — supermarket.js foyer — 2 → 5 — done (2.31.159): a stepped steel stand with slatted wooden tops and nosings; tapered pails with rolled rims and water, kraft sleeves, stems with leaves, daisies, tulips and roses (the buckets stood inside the old stand)
 - [x] Shopping trolleys nested in the foyer — supermarket.js — 1 → 5 — done (2.31.159): real trolleys nested in two rows: chassis on castors, tapered wire baskets, child-seat flaps, handles with grips
 - [x] Stacked shopping baskets — supermarket.js — 1 → 5 — done (2.31.159): twelve nested baskets with slotted sides, rims and folding handles
@@ -82,11 +82,11 @@ Sheets: `scratchpad/remodel/shop/` (`before/`, `after-N/`, `beforeafter-N.png`, 
 - [x] Cardboard boxes (printed from the shop's atlas) — `carton` / `shopAtlas` — 3 → 5 — done (2.31.161): taped up along the top and down the ends
 
 ## Walls, floors, ceiling, lights, safety kit
-- [ ] Plain walls, front wall, corner pillars — supermarket.js `wallX` / `wallZ` — 1 → ? — todo
+- [x] Plain walls, front wall, corner pillars — supermarket.js `wallX` / `wallZ` — 1 → 5 — done (2.31.165): painted walls with the wall dressing (part 5) and now the ceiling's wall angle along their tops
 - [x] Wall dressing: kick strip, bumper rail, corner guards — supermarket.js wall-dressing block — 2 → 5 — done (2.31.162): a kick moulding with a rounded top, the bumper rail as a rounded profile with a blue insert and end caps, steel angle guards screwed to the wall ends
 - [x] Blue and yellow stripes along the walls — supermarket.js lights block — 2 → 5 — done (2.31.162): painted bands flush on the wall (they were boxes standing off it)
 - [ ] Floors: shop tiles (with the sheen), stock-room concrete, quarry tiles, foyer, mat — kit.js `floor` — 3 → ? — todo
-- [ ] Ceiling tiles and LED panels — `shopAtlas` / `ceilingPanels` — 3 → ? — todo
+- [x] Ceiling tiles and LED panels — `shopAtlas` / `ceilingPanels` — 3 → 5 — done (2.31.165): a real suspended-ceiling grid (main runners and cross tees on the tile lines, stopping at walls and the bakery's slanted header); LED panels in aluminium frames with the diffuser set in
 - [ ] Downlights (bake-off, stock room) — kit.js `Kit.lamp` 'down' — 4 → ? — todo
 - [x] Front windows: mullions, head and sill — supermarket.js windows block — 2 → 5 — done (2.31.162): box-section mullions with pressure caps and black gaskets either side of the glass, the head with an inner trim, the sill with a sloped cill; the front wall no longer runs through the side wall
 - [x] Posters in snap frames — wall-dressing block — 2 → 5 — done (2.31.162): a backing board and four rounded silver snap profiles

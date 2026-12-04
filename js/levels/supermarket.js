@@ -16,7 +16,7 @@ import { Kit, tileTex, canvasTex, FONT, streetViewTex } from './kit.js';
 import { Dormant } from './dormant.js';
 import { buildLidlExterior } from './lidlExterior.js';
 import { part } from '../geo.js';
-import { bev, tagRange, guessKind, reliefFromMaps, WOOD, METAL, GLAZE, PAINT, STONE } from './surface.js';
+import { bev, moulding, tagRange, guessKind, reliefFromMaps, WOOD, METAL, GLAZE, PAINT, STONE } from './surface.js';
 import { frame, FACE, gondola, multideck, headerBoard, glassDoors, wireBins, cardOnStick, pallet as palletFit, crate, hangingSign, bracket, rollCage, tallBin, MD_TOP, COL, selfCheckout, queueRail, tillCounter, swivelChair, basketStack, trolley, tillPole, magRack, glassScreen, flowerStand, doorFrame, swingGate, bakeryBin, wickerBasket, bakeryGlazing, deckOven as deckOvenFit, rackOven, provingCabinet, rackTrolley, bakeBench, benchDough, flourSack, cartonTape, packLoad, palletRack, palletTruck, staffTable, mugAndWrapper, lockerBank, stripDoorKit, wallDressing, firePoint, snapFrame, cctvDome, shopWindows } from './shopfit.js';
 
 const H = 4.0;
@@ -110,8 +110,13 @@ export function buildSupermarket(scene) {
   queueRail(k, 10.63, 12.7, 10.63, 13.1); swingGate(frame(k, 10.63, 14.3, FACE.nz), 0.7); blk(9.9, 14.25, 10.68, 14.36, 1.05);      // the exit: a rail, a one-way gate standing open
   k.blockers.push({ x0: 10.55, x1: 10.7, z0: 12.62, z1: 13.1, y1: 1.0 });
   // the foyer: glass doors out to the car park, flowers along the wall
-  wallZ(9.0, 11, 14.4); wallX(14.4, 9.0, 14.7);
-  k.window(14.36, 1.3, 11.8, 2.6, 2.4, -Math.PI / 2, carParkTex(2), { frame: BLACK, bars: 1 });
+  // (the doors themselves are the outside's: lidlExterior.js; here the wall is open to them, lined, with a ramp up to the paving)
+  wallZ(9.0, 11, 14.4); wallX(14.4, 9.0, 10.47); wallX(14.4, 13.13, 14.7); R(14.32, 10.55, 14.48, 13.05, H - 2.6, (H + 2.6) / 2, WALL);
+  { const put = frame(k, 14.32, 11.8, FACE.px);      // (+z out through the opening; x along the wall, towards -z)
+    for (const e of [-1, 1]) put(bev(0.02, 2.6, 0.25, 0.004), 0x3a3c40, METAL, 0.45, e * 1.24, 1.3, 0.125);
+    put(bev(2.46, 0.02, 0.25, 0.004), 0x3a3c40, METAL, 0.45, 0, 2.59, 0.125);
+    put(moulding([[0, 0], [0.28, 0], [0.28, 0.12], [0.26, 0.12]], 2.46), 0x8a8e94, METAL, 0.5, 0, 0, 0); }
+  k.colliders.push({ min: new THREE.Vector3(14.32, 0, 10.55), max: new THREE.Vector3(14.6, 2.6, 13.05) }); blk(14.32, 10.55, 14.6, 13.05, 2.6);
   sign('LIDL', 2.2, 0.55, [14.305, 3.0, 11.8], [0, -Math.PI / 2, 0], { tex: logoTex(), glow: true });
   flowerStand(frame(k, 12.75, 9.425, 0), 3.1, 9); blk(11.2, 9.1, 14.3, 9.75, 0.3); ghost(11.2, 0, 9.1, 14.3, 0.1, 9.75);
   sign('FRESH FLOWERS £2.99 (RONNIE ATE THE DAFFODILS)', 2.4, 0.3, [12.8, 1.55, 9.1], [0, 0, 0], { bg: '#ffd400', fg: '#1e4ea8', border: null, size: 40 });
@@ -348,7 +353,7 @@ export function buildSupermarket(scene) {
     const dx = bx - ax, dz = bz - az, L = Math.hypot(dx, dz), ux = dx / L, uz = dz / L, nx = -uz, nz = ux, ry = Math.atan2(-dz, dx);
     // the glass screen (with a header above it), a blue BAKERY band, bins along the front
     glass((ax + bx) / 2, 1.4, (az + bz) / 2, L, 2.8, ry);
-    k.box(L + 0.1, H - 2.8, 0.16, (ax + bx) / 2, 2.8 + (H - 2.8) / 2, (az + bz) / 2, WALL, { rot: [0, ry, 0] });
+    k.box(L + 0.1, H - 2.8, 0.16, (ax + bx) / 2, 2.8 + (H - 2.8) / 2, (az + bz) / 2, WALL, { rot: [0, ry, 0] }); (k.ceilCuts ||= []).push([ax, az, bx, bz, 0.08]);      // (the ceiling grid stops at it)
     bakeryGlazing(frame(k, (ax + bx) / 2, (az + bz) / 2, ry), L, Math.min(1.2, L), rP(ux, uz));      // shoe, head, posts with beads, the fascia
     for (const [px, pz] of ax === G0[0] ? [[ax, az], [bx, bz]] : [[bx, bz]]) { k.box(0.34, H, 0.34, px, H / 2, pz, WALL, { rot: [0, Math.PI / 4, 0] }); k.box(0.36, 0.3, 0.36, px, 3.0, pz, BLUE, { rot: [0, Math.PI / 4, 0] }); blk(px - 0.2, pz - 0.2, px + 0.2, pz + 0.2, H); }   // the corners
     for (let s = 0; s <= L; s += 0.18) { const x = ax + ux * s, z = az + uz * s; blk(x - 0.1, z - 0.1, x + 0.1, z + 0.1, H); }
@@ -532,6 +537,7 @@ export function buildSupermarket(scene) {
       const put = f.axis === 'x' ? frame(k, f.c, mid, f.dir > 0 ? FACE.px : FACE.nx) : frame(k, mid, f.c, f.dir > 0 ? FACE.pz : FACE.nz);
       const gh = (a, b, y0, h, depth) => { const o0 = f.c, o1 = f.c + f.dir * depth; later.push(() => { if (f.axis === 'x') ghost(Math.min(o0, o1), y0, a, Math.max(o0, o1), y0 + h, b); else ghost(a, y0, Math.min(o0, o1), b, y0 + h, Math.max(o0, o1)); }); };
       wallDressing(put, f.a1 - f.a0, f.a1 - f.a0 > 1.2);      // kick strip, the bumper rail with its blue insert, steel corner guards
+      put(bev(f.a1 - f.a0, 0.013, 0.024, 0.002), 0xe8eaec, PAINT, 0.4, 0, H - 0.0175, 0.012);      // the ceiling's wall angle (the grid's tees rest on it)
       gh(f.a0, f.a1, 0, 0.12, 0.02); gh(f.a0, f.a1, 0.82, 0.1, 0.045); gh(f.a0, f.a1, 0.85, 0.035, 0.05);
       if (f.a1 - f.a0 > 1.2) for (const a of [f.a0 + 0.03, f.a1 - 0.03]) gh(a - 0.03, a + 0.03, 0, 1.4, 0.03);
       if (f.a1 - f.a0 < 2.5) continue;
@@ -573,25 +579,6 @@ export function buildSupermarket(scene) {
   return room;
 }
 
-function carParkTex(seed) {
-  const t = canvasTex(512, 384, (g, w, h) => {
-    let s = seed * 97 + 13; const r = () => (s = (s * 16807) % 2147483647) / 2147483647;
-    const sky = g.createLinearGradient(0, 0, 0, h * 0.45); sky.addColorStop(0, '#8fc4ec'); sky.addColorStop(1, '#dceefa'); g.fillStyle = sky; g.fillRect(0, 0, w, h * 0.45);
-    for (let i = 0; i < 4; i++) { g.fillStyle = 'rgba(255,255,255,0.85)'; g.beginPath(); g.ellipse(r() * w, 30 + r() * 60, 50 + r() * 40, 12, 0, 0, 7); g.fill(); }
-    for (let x = 0; x < w; x += 18) { g.fillStyle = ['#3e6b34', '#4f7f3c', '#355c2c'][(x / 18 | 0) % 3]; g.beginPath(); g.arc(x, h * 0.42, 22 + r() * 14, Math.PI, 0); g.fill(); }        // trees beyond
-    g.fillStyle = '#8a8a86'; g.fillRect(0, h * 0.42, w, 10);                                                                                                // the kerb
-    g.fillStyle = '#4a4c50'; g.fillRect(0, h * 0.44, w, h * 0.56);                                                                                        // tarmac
-    g.strokeStyle = '#f2f2f0'; g.lineWidth = 3; for (let x = -40; x < w + 40; x += 70) { g.beginPath(); g.moveTo(x, h * 0.5); g.lineTo(x - 30, h * 0.72); g.stroke(); g.beginPath(); g.moveTo(x + 20, h * 0.78); g.lineTo(x - 20, h); g.stroke(); }
-    const car = (x, y, sc, col) => { g.fillStyle = col; g.beginPath(); g.roundRect(x - 34 * sc, y - 14 * sc, 68 * sc, 18 * sc, 6 * sc); g.fill(); g.beginPath(); g.roundRect(x - 20 * sc, y - 26 * sc, 40 * sc, 14 * sc, 6 * sc); g.fill();
-      g.fillStyle = '#a8c8e0'; g.fillRect(x - 16 * sc, y - 23 * sc, 14 * sc, 9 * sc); g.fillRect(x + 2 * sc, y - 23 * sc, 14 * sc, 9 * sc); g.fillStyle = '#111'; for (const dx of [-20, 20]) { g.beginPath(); g.arc(x + dx * sc, y + 4 * sc, 7 * sc, 0, 7); g.fill(); } };
-    const cols = ['#c62828', '#1565c0', '#eeeeee', '#212121', '#9e9e9e', '#2e7d32', '#f9a825', '#6d4c41'];
-    for (let i = 0; i < 6; i++) car(30 + i * 85 + r() * 20, h * 0.62, 0.8, cols[Math.floor(r() * cols.length)]);
-    for (let i = 0; i < 4; i++) car(60 + i * 120 + r() * 30, h * 0.92, 1.3, cols[Math.floor(r() * cols.length)]);
-    g.fillStyle = '#555'; for (const x of [140, 400]) { g.fillRect(x, h * 0.2, 4, h * 0.3); g.fillRect(x - 14, h * 0.2, 30, 5); }                        // lamp posts
-    g.fillStyle = '#1e4ea8'; g.fillRect(w * 0.7, h * 0.47, 60, 30); g.fillStyle = '#ffd400'; g.fillRect(w * 0.7 + 4, h * 0.47 + 4, 52, 8);            // trolley shelter
-  });
-  t.userData.view = { lamps: [[140 / 512, 0.2], [400 / 512, 0.2]] }; return t;      // (weather.js: the weather and the time of day out of the window; its lamps light up at night)
-}
 function ovenTex() {
   return canvasTex(256, 96, (g, w, h) => {
     const gr = g.createLinearGradient(0, 0, 0, h); gr.addColorStop(0, '#3a1a0a'); gr.addColorStop(1, '#ff8a2a'); g.fillStyle = gr; g.fillRect(0, 0, w, h);
@@ -796,10 +783,26 @@ function ceilingPanels(k, scene) {
     g.fillStyle = '#dfe6ee'; g.fillRect(0, 0, w, h); const e = 7;
     for (let i = 0; i < e; i++) { const t = i / e; g.fillStyle = `rgba(255,255,255,${0.25 + t * 0.75})`; g.fillRect(i + 2, i + 2, w - 2 * i - 4, h - 2 * i - 4); }
     g.fillStyle = 'rgba(255,255,255,1)'; g.fillRect(e + 2, e + 2, w - 2 * e - 4, h - 2 * e - 4); }, { mips: false });
+  // the suspended ceiling's grid on the tile lines (main runners along z, cross tees along x), stopping at the walls and
+  // anything else that meets the ceiling
+  const fp = frame(k, 0, 0, 0), top = B.y1, solid = (k.boxRec || []).filter(r => r.max[1] >= top - 0.02 && r.min[1] < top - 0.05);
+  const runs = (c, a0, a1, alongZ) => { let cut = [[a0, a1]];
+    for (const r of solid) { const [f0, f1, b0, b1] = alongZ ? [r.min[0], r.max[0], r.min[2], r.max[2]] : [r.min[2], r.max[2], r.min[0], r.max[0]];
+      if (c <= f0 - 0.012 || c >= f1 + 0.012) continue;
+      cut = cut.flatMap(([u, v]) => (b1 <= u || b0 >= v) ? [[u, v]] : [[u, b0], [b1, v]].filter(([p, q]) => q - p > 0.05)); }
+    for (const [ax, az, bx, bz, h] of k.ceilCuts || []) {      // (slanted headers: where the line crosses one)
+      const L = Math.hypot(bx - ax, bz - az), dx = (bx - ax) / L, dz = (bz - az) / L, [p0, p1, q0, dp, dq] = alongZ ? [ax, bx, az, dx, dz] : [az, bz, ax, dz, dx];
+      if (Math.abs(dp) < 0.05 || c < Math.min(p0, p1) - 0.1 || c > Math.max(p0, p1) + 0.1) continue;
+      const m = q0 + (c - p0) / dp * dq, w = (h + 0.012 * Math.abs(dq)) / Math.abs(dp) + 0.002;
+      cut = cut.flatMap(([u, v]) => (m + w <= u || m - w >= v) ? [[u, v]] : [[u, m - w], [m + w, v]].filter(([p, q]) => q - p > 0.05)); }
+    return cut; };
+  for (let x = B.x0 + 0.6; x < B.x1 - 0.05; x += 0.6) for (const [u, v] of runs(x, B.z0, B.z1, true)) fp(bev(0.024, 0.01, v - u, 0.002), 0xe8eaec, PAINT, 0.4, x, top - 0.006, (u + v) / 2);
+  for (let z = B.z0 + 0.6; z < B.z1 - 0.05; z += 0.6) for (const [u, v] of runs(z, B.x0, B.x1, false)) fp(bev(v - u, 0.008, 0.024, 0.002), 0xe8eaec, PAINT, 0.4, (u + v) / 2, top - 0.005, z);
   const P = [], UV = [];
   for (const [x, z] of at) { const a = 0.27, b = 0.57;      // (wound to face down)
     P.push(x - a, Y, z - b, x + a, Y, z - b, x + a, Y, z + b, x - a, Y, z - b, x + a, Y, z + b, x - a, Y, z + b); UV.push(0, 0, 1, 0, 1, 1, 0, 0, 1, 1, 0, 1);
-    k.box(0.6, 0.008, 1.2, x, B.y1 - 0.002, z, 0xd4d8dc); k.halo(x, Y - 0.05, z, 0.75, 0xeef4ff); }
+    for (const e of [-1, 1]) { fp(bev(0.018, 0.012, 1.176, 0.003), 0xd4d8dc, METAL, 0.55, x + e * 0.279, B.y1 - 0.007, z); fp(bev(0.54, 0.012, 0.018, 0.003), 0xd4d8dc, METAL, 0.55, x, B.y1 - 0.007, z + e * 0.579); }      // (its aluminium frame, the diffuser set in it)
+    k.halo(x, Y - 0.05, z, 0.75, 0xeef4ff); }
   const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(P, 3)); g.setAttribute('uv', new THREE.Float32BufferAttribute(UV, 2));
   const m = new THREE.Mesh(g, new THREE.MeshBasicMaterial({ map: lens, color: 0xf6f9ff, side: THREE.DoubleSide, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -4 }));
   m.name = 'led panels'; scene.add(m);
