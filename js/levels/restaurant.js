@@ -49,8 +49,8 @@ export function buildRestaurant(scene) {
   sign('SERVICE! (RONNIE: THAT DOES NOT MEAN YOU)', 1.8, 0.3, [0, 2.1, -6.08], [0, 0, 0], { bg: '#111', fg: '#ffd400', border: null, size: 44, glow: true });
   // the kitchen behind: ranges, steel counters, a chef's hat on a hook, steam glow
   R(-11.9, -8.9, 6.1, -8.2, 0.92, 0.46, 0xb8bcc2, { collide: true, block: true });
-  for (let x = -10.5; x < 5; x += 2.2) { k.cyl(0.13, 0.13, 0.02, x, 0.94, -8.55, 0x222222, 12); k.cyl(0.13, 0.13, 0.02, x + 0.5, 0.94, -8.55, 0x222222, 12); k.cyl(0.12, 0.12, 0.18, x, 1.03, -8.55, 0x9aa0a8, 12); k.lamp(x + 0.25, 1.2, -8.5, 0xffffff, 0.12); }
-  R(-11.9, -8.9, 6.1, -8.7, 0.4, 2.4, 0x8a9098);
+  for (let x = -10.5; x < 5; x += 2.2) { k.cyl(0.13, 0.13, 0.02, x, 0.93, -8.55, 0x222222, 12); k.cyl(0.13, 0.13, 0.02, x + 0.5, 0.93, -8.55, 0x222222, 12); k.cyl(0.12, 0.12, 0.18, x, 1.03, -8.55, 0x9aa0a8, 12); k.lamp(x + 0.25, 1.2, -8.5, 0xffffff, 0.12); }
+  R(-11.9, -8.92, 6.1, -8.72, 0.4, 2.4, 0x8a9098);
   R(-4.0, -7.6, 0.0, -6.9, 0.92, 0.46, 0xb8bcc2, { collide: true, block: true });
   for (let x = -3.6; x < 0; x += 0.8) k.spawns.push(new THREE.Vector3(x, 1.0, -7.25));
   for (let x = -10.5; x < 5; x += 3) k.spawns.push(new THREE.Vector3(x + 1.1, 1.0, -8.5));
@@ -76,19 +76,19 @@ export function buildRestaurant(scene) {
   R(-11.9, -5.6, -11.5, -0.8, 0.9, 0.45, DARK, { collide: true, block: true });           // sideboard
   k.spawns.push(new THREE.Vector3(-11.7, 1.0, -4.5), new THREE.Vector3(-11.7, 1.0, -2.0));
   // a three-tier birthday cake on the private table
-  for (const [r, y] of [[0.22, 0.86], [0.16, 0.98], [0.1, 1.09]]) k.cyl(r, r, 0.12, -9.1, y, -1.7, 0xfff0f5, 18);
+  for (const [r, y] of [[0.22, 0.82], [0.16, 0.94], [0.1, 1.05]]) k.cyl(r, r, 0.12, -9.1, y, -1.7, 0xfff0f5, 18);
   sign("PRIVATE FUNCTION: RONNIE'S BIRTHDAY. GUESTS: RONNIE. CAKE PORTIONS: RONNIE.", 2.4, 0.5, [-9.0, 2.4, -0.3], [0, Math.PI, 0], { bg: '#1a0508', fg: '#d4af37', border: GOLD_HEX, size: 40 });
-  sign("PRIVATE DINING ROOM", 1.6, 0.3, [-6.25, 2.7, -3.2], [0, -Math.PI / 2, 0], { bg: '#1a0508', fg: '#d4af37', border: null, size: 50 });
+  sign("PRIVATE DINING ROOM", 1.6, 0.3, [-6.135, 2.7, -3.2], [0, -Math.PI / 2, 0], { bg: '#1a0508', fg: '#d4af37', border: null, size: 50 });
 
   // ================================================================ wine bar + lounge (east)
   R(10.8, -5.6, 11.6, 1.6, 1.08, 0.54, DARK, { collide: true, block: true });            // bar counter
   R(10.7, -5.7, 11.7, 1.7, 0.05, 1.1, 0x1a0a04, { collide: true });
-  R(10.68, -5.6, 10.72, 1.6, 0.04, 1.16, GOLD);
+  R(10.68, -5.6, 10.72, 1.6, 0.04, 1.145, GOLD);
   for (let z = -5.0; z <= 1.2; z += 1.0) k.stool(10.2, z, VELVET, GOLD);
   for (let z = -5.2; z <= 1.2; z += 1.6) k.spawns.push(new THREE.Vector3(11.1, 1.2, z));
   k.label('wine', 7.0, 2.0, [11.9 - 0.02, 1.9, -2.0], [0, -Math.PI / 2, 0], { tex: wineTex(), glow: true });
   for (let z = -5; z <= 1; z += 2) { k.cyl(0.006, 0.006, 0.9, 10.6, H - 0.45, z, 0x222222, 4); k.lamp(10.6, H - 1.0, z, 0xffb050, 0.14); }
-  sign("WINE LIST: RED, WHITE, AND WHATEVER RONNIE HASN'T FINISHED", 2.4, 0.4, [11.88, 3.05, -2.0], [0, -Math.PI / 2, 0], { bg: '#1a0508', fg: '#d4af37', border: GOLD_HEX, size: 40 });
+  sign("WINE LIST: RED, WHITE, AND WHATEVER RONNIE HASN'T FINISHED", 2.4, 0.4, [11.87, 3.05, -2.0], [0, -Math.PI / 2, 0], { bg: '#1a0508', fg: '#d4af37', border: GOLD_HEX, size: 40 });
   // lounge: armchairs round low tables, half-screened by a planter
   const armchair = (x, z, ry) => { k.box(0.75, 0.42, 0.75, x, 0.21, z, VELVET, { rot: [0, ry, 0], block: true }); k.seats.push({ x: x - Math.sin(ry) * 0.06, z: z - Math.cos(ry) * 0.06, yaw: ry + Math.PI, h: 0.42 }); k.box(0.75, 0.55, 0.16, x + Math.sin(ry) * 0.3, 0.6, z + Math.cos(ry) * 0.3, VELVET, { rot: [0, ry, 0] }); };
   for (const [x, z] of [[8.0, 2.6], [8.0, -4.2]]) {
@@ -112,13 +112,14 @@ export function buildRestaurant(scene) {
   sign('DRESS CODE: SMART. RONNIE\'S TROUSERS: STRAINED.', 1.4, 0.35, [11.88, 1.9, 7.2], [0, -Math.PI / 2, 0], { bg: '#f5f0e6', fg: '#5a0f18', border: GOLD_HEX, size: 36 });
 
   // ================================================================ booths along the back (south)
-  R(-11.9, 8.3, 6.4, 8.92, 1.15, 0.575, VELVET, { block: true });
-  R(-11.9, 7.75, 6.4, 8.35, 0.45, 0.225, DARK, { block: true }); R(-11.9, 7.75, 6.4, 8.35, 0.12, 0.5, VELVET);
+  R(-11.9, 8.3, 6.42, 8.92, 1.15, 0.575, VELVET, { block: true });
+  R(-11.9, 7.75, 6.42, 8.35, 0.45, 0.225, DARK, { block: true }); R(-11.9, 7.75, 6.42, 8.35, 0.12, 0.5, VELVET);
   for (let x = -10.5; x < 6; x += 3.0) {
     R(x - 0.06, 7.2, x + 0.06, 8.9, 1.5, 0.75, DARK, { block: true });                        // booth dividers
-    k.table(x + 1.5, 7.15, 1.4, 0.75, { cloth: CLOTH, chairs: 0, spots: 1 });
-    k.chair(x + 1.2, 6.42, Math.PI, CHAIR, VELVET); k.chair(x + 1.8, 6.42, Math.PI, CHAIR, VELVET);
-    k.cyl(0.02, 0.02, 0.18, x + 1.7, 0.86, 7.0, 0xfff3d0, 8); k.lamp(x + 1.7, 0.97, 7.0, 0xffb84d, 0.03);
+    const cx = Math.min(x + 1.5, (x + 0.06 + 6.42) / 2);   // (the last booth stops at the foyer wall)
+    k.table(cx, 7.15, 1.4, 0.75, { cloth: CLOTH, chairs: 0, spots: 1 });
+    k.chair(cx - 0.3, 6.42, Math.PI, CHAIR, VELVET); k.chair(cx + 0.3, 6.42, Math.PI, CHAIR, VELVET);
+    k.cyl(0.02, 0.02, 0.18, cx + 0.2, 0.85, 7.0, 0xfff3d0, 8); k.lamp(cx + 0.2, 0.96, 7.0, 0xffb84d, 0.03);
   }
 
   // ================================================================ main dining room
@@ -130,28 +131,28 @@ export function buildRestaurant(scene) {
   k.table(DATE_TABLE.x, DATE_TABLE.z, 1.0, 1.0, { round: true, cloth: CLOTH, chairs: 0, spots: 1 });
   k.chair(DATE_TABLE.x, DATE_TABLE.z - 0.75, Math.PI, CHAIR, VELVET);
   k.chair(DATE_TABLE.x, DATE_TABLE.z + 0.78, 0, CHAIR, VELVET);
-  k.cyl(0.03, 0.04, 0.12, DATE_TABLE.x - 0.2, 0.84, DATE_TABLE.z, 0xbfe3f0, 8); k.cyl(0.035, 0.035, 0.04, DATE_TABLE.x - 0.2, 0.93, DATE_TABLE.z, 0xc8102e, 8);
+  k.cyl(0.03, 0.04, 0.12, DATE_TABLE.x - 0.2, 0.82, DATE_TABLE.z, 0xbfe3f0, 8); k.cyl(0.035, 0.035, 0.04, DATE_TABLE.x - 0.2, 0.9, DATE_TABLE.z, 0xc8102e, 8);
   // the other diners' tables, in little groups between the planters
   const tables = DINER_TABLES;
   for (const [x, z] of tables) {
     k.table(x, z, 1.1, 1.1, { round: true, cloth: CLOTH, chairs: 0, spots: 1 });
     for (let i = 0; i < 4; i++) { const a = i / 4 * Math.PI * 2 + 0.4; k.chair(x + Math.sin(a) * 0.85, z + Math.cos(a) * 0.85, a, CHAIR); }
   }
-  for (const [x, z] of [[DATE_TABLE.x, DATE_TABLE.z], ...tables]) { k.cyl(0.02, 0.02, 0.18, x + 0.18, 0.86, z - 0.15, 0xfff3d0, 8); k.lamp(x + 0.18, 0.97, z - 0.15, 0xffb84d, 0.03); }
+  for (const [x, z] of [[DATE_TABLE.x, DATE_TABLE.z], ...tables]) { k.cyl(0.02, 0.02, 0.18, x + 0.18, 0.85, z - 0.15, 0xfff3d0, 8); k.lamp(x + 0.18, 0.96, z - 0.15, 0xffb84d, 0.03); }
   // dessert trolley (Date Night: grab from it while Chloe isn't looking)
-  R(3.3, -2.15, 4.7, -1.45, 0.85, 0.425, GOLD, { collide: true, block: true });
-  for (const dx of [-0.45, 0, 0.45]) k.spawns.push(new THREE.Vector3(4.0 + dx, 0.95, -1.8));
-  for (const dx of [-0.5, 0.5]) k.cyl(0.08, 0.08, 0.04, 4.0 + dx, 0.05, -1.8, 0x111111, 10);
-  sign('DESSERT TROLLEY (NOT FOR RONNIE)', 1.2, 0.25, [4.0, 0.55, -1.44], [0, 0, 0], { bg: '#3a0a10', fg: '#d4af37', border: null, size: 40 });
+  R(2.75, -2.15, 4.15, -1.45, 0.85, 0.425, GOLD, { collide: true, block: true });
+  for (const dx of [-0.45, 0, 0.45]) k.spawns.push(new THREE.Vector3(3.45 + dx, 0.95, -1.8));
+  for (const dx of [-0.5, 0.5]) k.cyl(0.08, 0.08, 0.04, 3.45 + dx, 0.05, -1.8, 0x111111, 10);
+  sign('DESSERT TROLLEY (NOT FOR RONNIE)', 1.2, 0.25, [3.45, 0.55, -1.44], [0, 0, 0], { bg: '#3a0a10', fg: '#d4af37', border: null, size: 40 });
   // grand piano in the corner (with a pianist's empty stool)
   k.cyl(0.85, 0.85, 0.3, -9.6, 0.85, 2.9, 0x0a0a0a, 20, { collide: true, block: true });
   for (const [dx, dz] of [[-0.5, -0.4], [0.5, -0.4], [0, 0.6]]) k.cyl(0.05, 0.05, 0.7, -9.6 + dx, 0.35, 2.9 + dz, 0x0a0a0a, 6);
   R(-9.7, 1.8, -8.6, 2.1, 0.06, 0.75, 0xffffff); k.stool(-9.35, 1.45, 0x111111, 0x333333, 0.5);      // (the table by the piano a little way off: one of its chairs was in the keyboard)
   sign('THE PIANIST QUIT AFTER RONNIE REQUESTED "THE CHEESEBURGER SONG" 40 TIMES', 1.6, 0.4, [-11.88, 2.3, 2.9], [0, Math.PI / 2, 0], { bg: '#1a0508', fg: '#d4af37', border: GOLD_HEX, size: 36 });
   // lobster tank (glowing)
-  R(4.6, 6.1, 6.2, 6.3, 0.75, 0.375, DARK, { block: true });
-  k.label('lobsters', 1.5, 0.7, [5.4, 1.15, 6.08], [0, Math.PI, 0], { tex: tankTex(), glow: true });
-  sign('LOBSTERS: RONNIE HAS NAMED ALL OF THEM. AND EATEN TWO.', 1.5, 0.3, [5.4, 1.7, 6.08], [0, Math.PI, 0], { bg: '#0d47a1', fg: '#fff', border: null, size: 36 });
+  R(4.6, 5.95, 6.2, 6.15, 0.75, 0.375, DARK, { block: true }); R(4.62, 5.97, 6.18, 6.13, 0.7, 1.1, 0x0d3a5a);   // (cabinet, the tank on it)
+  k.label('lobsters', 1.5, 0.7, [5.4, 1.1, 5.958], [0, Math.PI, 0], { tex: tankTex(), glow: true });
+  sign('LOBSTERS: RONNIE HAS NAMED ALL OF THEM. AND EATEN TWO.', 1.5, 0.3, [5.4, 1.6, 5.958], [0, Math.PI, 0], { bg: '#0d47a1', fg: '#fff', border: null, size: 36 });
 
   // ================================================================ wall dressing: cream panelled wainscot, gold dado rail,
   // oxblood damask above, a cream cornice, and a brass sconce every few metres (its glow baked into the wall round it)
@@ -173,9 +174,9 @@ export function buildRestaurant(scene) {
         const a = f.a0 + (f.a1 - f.a0) * (i + 0.5) / n2, x = f.axis === 'x' ? f.c : a, z = f.axis === 'x' ? a : f.c;
         if (marks.some(m => Math.hypot(m.x - x, m.z - z) < m.w / 2 + 0.35 && m.y + m.h / 2 > 1.7 && m.y - m.h / 2 < 2.5) || !k.clearInFront(f, a - 0.15, a + 0.15, 1.8, 2.5, 0.3)) continue;
         const at = (d) => f.axis === 'x' ? [f.c + f.dir * d, a] : [a, f.c + f.dir * d];
-        const [bx, bz] = at(0.03); k.box(f.axis === 'x' ? 0.03 : 0.12, 0.22, f.axis === 'x' ? 0.12 : 0.03, bx, 2.05, bz, GOLD);       // brass back plate
+        const [bx, bz] = at(0.019); k.box(f.axis === 'x' ? 0.03 : 0.12, 0.22, f.axis === 'x' ? 0.12 : 0.03, bx, 2.05, bz, GOLD);       // brass back plate
         const [ax, az] = at(0.09); k.box(f.axis === 'x' ? 0.12 : 0.025, 0.025, f.axis === 'x' ? 0.025 : 0.12, ax, 2.02, az, GOLD);   // arm
-        const [sx, sz] = at(0.15); k.cyl(0.055, 0.085, 0.13, sx, 2.14, sz, 0xf6dcb0, 12);                                        // silk shade
+        const [sx, sz] = at(0.15); k.cyl(0.055, 0.085, 0.13, sx, 2.14, sz, 0xf6dcb0, 12); k.cyl(0.014, 0.014, 0.08, sx, 2.06, sz, GOLD, 8);   // silk shade on its socket
         k.lamp(sx, 2.12, sz, 0xffc880, 0.035);
         k.bakeLamps.push([sx, 2.3, sz, 0.75, 2.4], [sx, 1.5, sz, 0.35, 1.6]);
         k.pool(sx, 0.01, sz, 1.1, 0x6a3818);                                                                                       // a faint warm spill on the floor under it
@@ -207,7 +208,7 @@ export function buildRestaurant(scene) {
   for (const [t, w, h, pos, rot, o] of jokes) sign(t, w, h, pos, rot, o);
 
   // ================================================================ windows, panelling, candlelight
-  for (const [i, x] of [-9, -6].entries()) k.window(x, 2.05, 8.86, 1.2, 1.0, Math.PI, streetViewTex(i + 6), { frame: 0xd4af37, bars: 1, curtains: 0x7a1020 });
+  for (const [i, x] of [-9, -6].entries()) k.window(x, 2.05, 8.9, 1.2, 1.0, Math.PI, streetViewTex(i + 6), { frame: 0xd4af37, bars: 1, curtains: 0x7a1020 });
   // coffered ceiling: gold-edged beams
   for (let x = -6; x <= 6; x += 3) k.box(0.14, 0.14, 11, x, H - 0.07, -0.2, 0xb08a4a);
   for (let z = -5; z <= 5; z += 2.5) k.box(12, 0.14, 0.14, 0, H - 0.07, z, 0xb08a4a);

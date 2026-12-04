@@ -57,7 +57,7 @@ export class Kit {
         let free = [[a0, a1]];
         for (const o of L) {
           if (o === r || o.max[1] - o.min[1] < 1.2 || o.min[1] > 0.5) continue;
-          const touches = dir > 0 ? (o.min[n] > c - 0.03 && o.min[n] < c + 0.1 && o.max[n] > c + 0.004) : (o.max[n] < c + 0.03 && o.max[n] > c - 0.1 && o.min[n] < c - 0.004);
+          const touches = dir > 0 ? (o.min[n] < c + 0.1 && o.max[n] > c + 0.004) : (o.max[n] > c - 0.1 && o.min[n] < c - 0.004);   // (against it, or a wall crossing it)
           if (!touches) continue;
           const b0 = o.min[al], b1 = o.max[al]; if (b1 <= a0 || b0 >= a1) continue;
           free = free.flatMap(([u, v]) => (b1 <= u || b0 >= v) ? [[u, v]] : [[u, Math.max(u, b0)], [Math.min(v, b1), v]].filter(([p, q]) => q - p > 1e-3));
@@ -282,7 +282,7 @@ export class Kit {
     for (let i = 1; i <= bars; i++) put(0.03, h, 0.04, -w / 2 + w * i / (bars + 1), 0, 0.02, frame);
     put(w, 0.03, 0.04, 0, 0, 0.02, frame);
     put(w + 0.3, 0.05, 0.22, 0, -h / 2 - 0.1, 0.1, frame);                 // sill
-    if (curtains) { put(0.28, h + 0.5, 0.06, -w / 2 - 0.22, 0.1, 0.1, curtains); put(0.28, h + 0.5, 0.06, w / 2 + 0.22, 0.1, 0.1, curtains); put(w + 0.9, 0.06, 0.06, 0, h / 2 + 0.4, 0.12, 0x2a1a10); }
+    if (curtains) { put(0.28, h + 0.5, 0.06, -w / 2 - 0.22, 0.1, 0.1, curtains); put(0.28, h + 0.5, 0.06, w / 2 + 0.22, 0.1, 0.1, curtains); put(w + 0.9, 0.06, 0.06, 0, h / 2 + 0.37, 0.12, 0x2a1a10); for (const sx of [-1, 1]) put(0.03, 0.03, 0.16, sx * (w / 2 + 0.38), h / 2 + 0.37, 0.06, 0x2a1a10); }   // (rail on the curtains' tops, on brackets from the wall)
     this.halo(x + s * 0.2, y, z + c * 0.2, Math.max(w, h) * 1.1, 0x9ab8ff);
   }
   // any repeated mesh (e.g. light glows): batched into one instanced draw call per geometry+material
