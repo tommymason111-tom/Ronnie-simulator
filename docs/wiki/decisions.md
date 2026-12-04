@@ -130,3 +130,18 @@
   - Every place's loading scene should come alive across the whole picture: clouds, smoke, lights, signs, birds, people, traffic, foliage and so on. It must not be one moving car on a still picture.
   - Remove the flying burger.
   - The camera stays still (2.31.128) and nobody appears twice.
+- 2026-12-04: Owner: improve the character models and movement ("weird jittery and bits stretch have sharp edges or are see through or not natural"). They approved the skeleton plan plus the 10 extras, and gave permission to "find and download needed files". They believe the scans are in GitHub.
+  - Findings so far:
+    - assets/squad/*.glb are single meshes with no skeleton (glTF-Transform, about 18–70k verts).
+    - ragdoll.js auto-skins them at load to 11 rigid bones, using the hand-set `bind` points in squad.js. That causes the stretching, the sharp folds and the see-through joints.
+    - The local clone is shallow. Unshallow it to look for the original scans in history (squad glbs added around 2026-12-02; Tommy's 2026-11-09).
+  - Tools:
+    - Blender runs here as `pip install bpy` (5.3, cp313).
+    - Hosts added to the Default environment: quaternius.com, github.com, objects.githubusercontent.com, codeload.github.com, mocap.cs.cmu.edu, Google Drive and opengameart.org.
+  - Animation sources: CC0 or free-to-use only (Quaternius, CMU mocap). Mixamo is out: it needs the owner's Adobe account and its files can't sit in a public repo.
+  - Plan:
+    - A real skeleton with smooth weights, twist bones, a clean-up of the scans, and a CC0 animation library retargeted onto it.
+    - Blending and foot IK, a jitter fix, belly and hair springs, look-at, blinking and chewing, ragdoll on the new skeleton.
+    - A model check test.
+    - Ronnie first as the trial, then the rest.
+  - Queued after the loading screens.
