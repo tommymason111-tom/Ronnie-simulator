@@ -19,7 +19,7 @@ export function buildGarage(k, scene, R, rnd) {
   k.lamp(4.3, 2.39, -4.0, 0xf4fbff, 0.035, true);
 
   // ================= the workbench along the right wall, pegboard of tools above =================
-  R(5.75, -5.45, 6.38, -3.55, 0.06, 0.88, WOOD, { collide: true });                               // thick wooden top
+  R(5.75, -5.45, 6.288, -3.55, 0.06, 0.88, WOOD, { collide: true });                               // thick wooden top
   for (const z of [-5.4, -3.6]) for (const x of [5.8, 6.33]) k.box(0.06, 0.85, 0.06, x, 0.425, z, 0x6a4a2a);
   R(5.78, -5.42, 6.36, -3.58, 0.03, 0.25, 0x7a5a3a); k.blockers.push({ x0: 5.72, x1: 6.4, z0: -5.48, z1: -3.52, y1: 0.92 });   // lower shelf
   P(rb(0.22, 0.12, 0.14), 0x3a3a3a, 6.15, 0.97, -5.15); P(new THREE.BoxGeometry(0.14, 0.06, 0.06), 0x555555, 6.15, 1.06, -5.15);   // a vice
