@@ -472,6 +472,11 @@ export function icecreamHi() {
   const flake = new THREE.CylinderGeometry(0.006, 0.006, 0.055, 24, 24); { const pp = flake.attributes.position; for (let i = 0; i < pp.count; i++) { const a = Math.atan2(pp.getZ(i), pp.getX(i)), r0 = Math.hypot(pp.getX(i), pp.getZ(i)), r = r0 * (0.72 + Math.abs(Math.sin(a * 5 + pp.getY(i) * 300)) * 0.38); if (r0 > 1e-5) { pp.setX(i, Math.cos(a) * r); pp.setZ(i, Math.sin(a) * r); } } flake.computeVertexNormals(); }
   p.push(surf(paint(part(flake, 0x6a3a1a, [0.012, 0.085, -0.004], [0.1, 0, -0.35]), (c, v) => { if (noise(v.x, v.y, v.z, 900) > 0.3) c.setHex(0x8a5228); }), 0.35, 0.8));
   p.push(surf(part(sph(0.0075, 24, 16), 0xc8102e, [-0.004, 0.091, 0.004]), 0.95, 0), surf(part(tube([[-0.004, 0.098, 0.004], [-0.002, 0.106, 0.002], [0.003, 0.112, 0.001]], 0.0009, 12, 6), 0x3a5a1a), 0.4, 0.2));
+  // the pink scoop's drips running down the cone, and crushed nuts on the top scoop
+  for (const [a, len] of [[0.6, 0.016], [2.4, 0.011], [4.1, 0.02]]) { const pts = []; for (let k = 0; k <= 6; k++) { const t = k / 6, y = 0.019 - t * len, r = 0.026 * (y + 0.0755) / 0.095 + 0.0012, b = a + Math.sin(t * 3) * 0.05; pts.push([Math.cos(b) * r, y, Math.sin(b) * r]); }
+    p.push(surf(part(tube(pts, 0.0016, 20, 6), 0xffc0d8), 0.55, 0.08), surf(part(sph(0.0021, 10, 8), 0xffc0d8, pts[6]), 0.55, 0.08)); }
+  for (let i = 0; i < 30; i++) { const th = rnd() * 1.0, ph = rnd() * 6.28, s = rr(0.0012, 0.0022), d = [Math.sin(th) * Math.cos(ph), Math.cos(th), Math.sin(th) * Math.sin(ph)];
+    p.push(surf(part(new THREE.BoxGeometry(s, s * 0.7, s * 0.8), i % 3 ? 0xd8b078 : 0xb07a40, [d[0] * 0.0265, 0.062 + d[1] * 0.0265, d[2] * 0.0265], [rnd() * 3, rnd() * 3, rnd() * 3]), 0.2, 0.6)); }
   return merge(p);
 }
 // ---------------------------------------------------------------- SAUSAGE ROLL (along x)
@@ -564,10 +569,12 @@ export function onionringsHi() {
   // the rings: thick craggy batter, golden with darker crisp peaks and pale crevices, a few crumbs stuck on; one has
   // cracked open to show the soft white onion inside
   const place = [[-0.026, 0.0, -0.008, 0.019], [0.022, 0.0, 0.01, 0.021], [0.004, 0.0, -0.016, 0.017], [-0.006, 0.009, 0.006, 0.02], [0.03, 0.009, -0.012, 0.016], [-0.03, 0.01, 0.014, 0.017], [0.006, 0.018, -0.002, 0.018]];
+  const r0 = p.length;
   place.forEach(([x, y, z, R], i) => { const ring = lumpy(lumpy(new THREE.TorusGeometry(R, 0.0072, 20, 64), 0.0017, 200), 0.0007, 700);
     p.push(surf(paint(part(ring, 0xe0a040, [x, y - 0.002, z], [Math.PI / 2 + rr(-0.3, 0.3), rr(0, 3), rr(-0.25, 0.25)]), (c, v) => { const n = noise(v.x, v.y, v.z, 350), m = noise(v.x, v.y, v.z, 900);
       if (n > 0.3) c.lerp(C(0xa8601c), (n - 0.3) * 1.4); else if (n < -0.35) c.lerp(C(0xf6d080), 0.55); if (m > 0.55) c.lerp(C(0x7a4010), 0.5); }), 0.45, 1.0));
     if (i === 6) p.push(surf(part(new THREE.TorusGeometry(R, 0.004, 10, 16, 0.5), 0xf4f0dc, [x, y - 0.002 + 0.0045, z], [Math.PI / 2, 0, 0.3]), 0.7, 0.05)); });
+  for (const q of p.slice(r0)) p.push(...specks(q, 14, 0.0006, 0x2a1a0a, () => true, rnd).map(s2 => surf(s2, 0.3, 0.4)));   // cracked black pepper
   for (let i = 0; i < 24; i++) { const [x, y, z, R] = place[i % place.length], a = rnd() * Math.PI * 2; p.push(surf(part(lumpy(new THREE.IcosahedronGeometry(rr(0.0012, 0.002), 1), 0.0004, 900), 0xc88a30, [x + Math.cos(a) * R, y + 0.004, z + Math.sin(a) * R * 0.9]), 0.3, 1)); }
   // salt flakes
   for (let i = 0; i < 30; i++) { const [x, y, z, R] = place[i % place.length], a = rnd() * Math.PI * 2; p.push(surf(part(box(0.0009, 0.0009, 0.0009), 0xffffff, [x + Math.cos(a) * R, y + 0.0055, z + Math.sin(a) * R], [rnd(), rnd(), rnd()]), 0.8, 0)); }
@@ -685,6 +692,7 @@ export function churrosHi() {
   // the churros: star-ridged sticks, a little bent, rounded fried ends, golden with darker ridge tips, rolled in
   // cinnamon sugar
   const star = new THREE.Shape(); for (let i = 0; i < 16; i++) { const a = i / 16 * Math.PI * 2, r = i % 2 ? 0.0052 : 0.0074; i ? star.lineTo(Math.cos(a) * r, Math.sin(a) * r) : star.moveTo(Math.cos(a) * r, Math.sin(a) * r); }
+  const c0 = p.length;
   for (let i = 0; i < 5; i++) { const L = rr(0.095, 0.118), st = new THREE.ExtrudeGeometry(star, { depth: L, bevelEnabled: true, bevelThickness: 0.004, bevelSize: 0.0015, bevelSegments: 3, steps: 24 }); st.rotateX(-Math.PI / 2);
     const bend = rr(-1, 1), ph = rnd() * 6;
     { const pp = st.attributes.position; for (let k = 0; k < pp.count; k++) { const y = pp.getY(k); pp.setX(k, pp.getX(k) + Math.sin(y / L * Math.PI) * 0.006 * bend + Math.sin(y * 30 + ph) * 0.0008); pp.setZ(k, pp.getZ(k) + Math.sin(y * 21 + ph) * 0.0006); } st.computeVertexNormals(); }
@@ -692,6 +700,7 @@ export function churrosHi() {
     p.push(surf(paint(part(st, 0xdc9e4c, [ox, -0.052, oz], [Math.sin(a) * 0.14, rnd() * 3, -Math.cos(a) * 0.14]), (c, v) => { const r = Math.hypot(v.x - ox, v.z - oz);
       c.lerp(C(0xe0a852), Math.max(0, noise(v.x, v.y, v.z, 300)) * 0.6); if (r > 0.0071) darken(c, 0.14); if (v.y > 0.05) darken(c, (v.y - 0.05) * 3);
       if (noise(v.x, v.y, v.z, 900) > 0.25) c.lerp(C(0xf4e6c8), 0.55); if (noise(v.x, v.y, v.z, 1400) > 0.6) c.lerp(C(0x8a4a1a), 0.5); }), 0.3, 0.9)); }
+  for (const q of p.slice(c0, c0 + 5)) { p.push(...specks(q, 45, 0.0006, 0xfff8e8, (v) => v.y > -0.004, rnd, 0.7).map(s2 => surf(s2, 0.95, 0.05))); p.push(...specks(q, 30, 0.0005, 0x8a4a1a, (v) => v.y > -0.004, rnd).map(s2 => surf(s2, 0.2, 0.5))); }   // sugar crystals and cinnamon
   for (let i = 0; i < 40; i++) { const a = rnd() * Math.PI * 2, y = rr(0.0, 0.05); p.push(surf(part(box(0.0011, 0.0011, 0.0011), 0xfff8e8, [Math.cos(a) * 0.016, y, Math.sin(a) * 0.014], [rnd(), rnd(), rnd()]), 0.7, 0)); }
   // a pot of chocolate to dip in: glossy, a swirl on top, a drip down the side
   p.push(...parts2(new THREE.CylinderGeometry(0.0145, 0.012, 0.017, 32, 1, true), 0xffffff, [0.041, -0.0505, 0.01], [0, 0, 0], [1, 1, 1], (c, v, i) => { if (i) c.setHex(0xe8e0d0); else if (Math.abs(v.y + 0.046) < 0.002) c.setHex(0xd32f2f); }).map(q => surf(q, 0.3, 0.1)));

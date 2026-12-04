@@ -353,6 +353,9 @@ export function muffinHi() {
   for (let i = 0; i < 22; i++) { const a = rnd() * Math.PI * 2, r = Math.sqrt(rnd()) * 0.034, s = rr(0.0028, 0.0045), mel = i % 3 === 0;
     p.push(surf(paint(part(lumpy(new THREE.IcosahedronGeometry(s, 2), s * 0.15, 900), 0x2a120a, [Math.cos(a) * r, yAt(r) - s * (mel ? 0.55 : 0.2), Math.sin(a) * r], [rnd() * 3, rnd() * 3, rnd() * 3], mel ? [1.8, 0.5, 1.6] : [1.2, 0.85, 1]), (c, v) => c.lerp(C(0x4a2412), Math.max(0, noise(v.x, v.y, v.z, 1500)) * 0.5)), mel ? 0.9 : 0.6, 0.05)); }
   for (let i = 0; i < 70; i++) { const a = rnd() * Math.PI * 2, r = Math.sqrt(rnd()) * 0.033, s = rr(0.0007, 0.0012); p.push(surf(part(new THREE.BoxGeometry(s, s, s), 0xf6f0e0, [Math.cos(a) * r, yAt(r) + 0.0002, Math.sin(a) * r], [rnd() * 3, rnd() * 3, rnd() * 3]), 0.7, 0.1)); }
+  // the dome split open in the oven, the paler cake showing in the cracks
+  for (const [a0, len] of [[0.4, 0.034], [2.2, 0.022]]) { const pts = []; for (let k = 0; k <= 10; k++) { const t = k / 10 - 0.5, x = Math.cos(a0) * t * len - Math.sin(a0) * Math.sin(k * 1.7) * 0.0015, z = Math.sin(a0) * t * len + Math.cos(a0) * Math.sin(k * 1.7) * 0.0015; pts.push([x, yAt(Math.hypot(x, z)) - 0.0002, z]); }
+    p.push(surf(paint(part(tube(pts, 0.0019, 40, 6), 0x9a6436), (c, v) => c.lerp(C(0xb8804a), Math.max(0, noise(v.x, v.y, v.z, 900)) * 0.6)), 0.1, 1)); }
   return merge(p);
 }
 // ---------------------------------------------------------------- PAIN AU CHOCOLAT (along x, chocolate out of both ends)
@@ -398,6 +401,8 @@ export function swirlHi() {
   { const zz = []; for (let i = 0; i <= 8; i++) { const z = -0.03 + i * 0.0075, x = (i % 2 ? 1 : -1) * Math.sqrt(Math.max(0, 0.034 ** 2 - z * z)) * 0.8; zz.push([x, 0.0115 + 0.003 * (1 - Math.hypot(x, z) / 0.045) + 0.0016, z]); }
     p.push(surf(part(tube(zz, 0.001, 100, 6), 0xfdf8ee), 0.85, 0.05)); }
   for (let i = 0; i < 90; i++) { const a = rnd() * Math.PI * 2, r = rr(0.006, 0.038), s = rr(0.0006, 0.001); p.push(surf(part(new THREE.BoxGeometry(s, s, s), [0xe8c890, 0x6a3010, 0xfff4e0][i % 3], [Math.cos(a) * r, 0.0085 + rr(0, 0.004), Math.sin(a) * r], [rnd() * 3, rnd() * 3, rnd() * 3]), 0.7, 0.1)); }
+  // raisins tucked in the grooves between the coils
+  for (let i = 0; i < 12; i++) { const th = rr(0.12, 0.78) * T, rc = r0 + k * th + w * 0.95, s = rr(0.0022, 0.003); p.push(surf(paint(part(lumpy(sph(s, 12, 8), s * 0.25, 1800), 0x3a1424, [Math.cos(th) * rc, 0.0055, Math.sin(th) * rc], [rnd() * 3, rnd() * 3, 0], [1.3, 0.75, 1]), (c, v) => c.lerp(C(0x5a2a3a), Math.max(0, noise(v.x, v.y, v.z, 2000)) * 0.6)), 0.7, 0.4)); }
   return merge(p);
 }
 // ---------------------------------------------------------------- ICED FINGER BUN (along x, white icing, a cherry)
@@ -435,9 +440,10 @@ export function pretzelHi() {
     if (v.z > 0.03 && v.y > 0.004 && Math.abs(Math.sin(v.x * 180)) < 0.35) c.lerp(C(0xe8c088), 0.7);   // the split along the belly, paler inside
   }), 0.55, 0.3));
   // coarse salt on top
-  for (let i = 0; i < 26; i++) { const u = rnd(); curve.getPointAt(u, P); const s = rr(0.0011, 0.0019); p.push(surf(part(new THREE.BoxGeometry(s, s, s), 0xfbfbf6, [P.x + rr(-0.002, 0.002), P.y + rad(u) * 0.85 - s * 0.2, P.z + rr(-0.002, 0.002)], [rnd() * 3, rnd() * 3, rnd() * 3]), 0.7, 0.0)); }
+  for (let i = 0; i < 48; i++) { const u = rnd(); curve.getPointAt(u, P); const s = rr(0.0011, 0.0019); p.push(surf(part(new THREE.BoxGeometry(s, s, s), 0xfbfbf6, [P.x + rr(-0.002, 0.002), P.y + rad(u) * 0.85 - s * 0.2, P.z + rr(-0.002, 0.002)], [rnd() * 3, rnd() * 3, rnd() * 3]), 0.7, 0.0)); }
   // a few big flakes of salt as well, and a deeper lye-baked shine along the arms
   for (let i = 0; i < 14; i++) { const u = rnd(); curve.getPointAt(u, P); const s = rr(0.0022, 0.003); p.push(surf(part(new THREE.OctahedronGeometry(s, 0), 0xffffff, [P.x + rr(-0.002, 0.002), P.y + rad(u) * 0.85 - s * 0.1, P.z + rr(-0.002, 0.002)], [rnd() * 3, rnd() * 3, rnd() * 3], [1, 0.6, 1]), 0.85, 0.05)); }
+  p.push(...specks(p[0], 50, 0.0009, 0x4a200a, (v) => v.y > 0, rnd, 0.3).map(q => surf(q, 0.7, 0.3)));   // dark blisters in the lye crust
   return merge(p);
 }
 

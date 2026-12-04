@@ -17,14 +17,14 @@ Rating = close / far, before -> after. Far shapes: all made from the close-ups n
 | choc | 5 | 1->4 | done (2.31.138) | done (far from close-up) | |
 | taco | 5 | 1->4 | done (2.31.131) | done (far from close-up) | far is a block of colours |
 | fries | 5 | 2->4 | done (2.31.131) | done (far from close-up) | |
-| onionrings | 4 | 1->4 | done (2.31.138) | done (far from close-up) | |
-| churros | 4 | 1->4 | done (2.31.138) | done (far from close-up) | |
+| onionrings | 4->5 | 1->4 | done (2.31.155): cracked black pepper | done (far from close-up) | |
+| churros | 4->5 | 1->4 | done (2.31.155): sugar crystals and cinnamon | done (far from close-up) | |
 | doughnut | 3->5 | 2->4 | done (2.31.154): fried pores, icing bubbles | done (far from close-up) | |
 | hotdog | 3->5 | 2->4 | done (2.31.154): grill marks along its length (capsule fix), onions and sauces on top of the sausage, flour and freckles on the roll | done (far from close-up) | |
 | kebab | 3->5 | 1->4 | done (2.31.154): grease on the paper, chilli flakes and parsley | done (far from close-up) | also food-gun projectile |
 | chicken | 3->5 | 2->4 | done (2.31.143) | done (far from close-up) | |
 | cookie | 2->5 | 2->4 | done (2.31.154): lighter glossy chunks, small chips, melted puddles, brown sugar, sugar crystals | done (far from close-up) | |
-| icecream | 3->4 | 2->4 | done (2.31.143) | done (far from close-up) | |
+| icecream | 3->5 | 2->4 | done (2.31.155): drips down the cone, crushed nuts | done (far from close-up) | |
 | sausageroll | 3->5 | 2->4 | done (2.31.143) | done (far from close-up) | |
 | nuggets | 3->5 | 1->4 | done (2.31.143) | done (far from close-up) | |
 | pasty | 3->5 | 1->4 | done (2.31.154): blisters, thicker egg wash, flour on the base, second slit, gravy run | done (far from close-up) | |
@@ -46,10 +46,10 @@ Rating = close / far, before -> after. Far shapes: all made from the close-ups n
 | cauliflower | 4 | 2->4 | todo | done (far from close-up) | |
 | croissant | 4->5 | 2->4 | done (2.31.151): the layers as real grooves, uneven egg wash | done (far from close-up) | Lidl bakery |
 | baguette | 4 | 3->4 | todo | done (far from close-up) | |
-| muffin | 3->4 | 2->4 | done (2.31.144) | done (far from close-up) | |
+| muffin | 3->5 | 2->4 | done (2.31.155): the dome's cracks | done (far from close-up) | |
 | painchoc | 3->5 | 2->4 | done (2.31.151): the side and end layers as real ridges, egg wash, chocolate drip | done (far from close-up) | |
-| swirl | 3->4 | 2->4 | done (2.31.144) | done (far from close-up) | |
+| swirl | 3->5 | 2->4 | done (2.31.155): raisins in the grooves | done (far from close-up) | |
 | icedbun | 3->5 | 3->4 | done (2.31.144, 2.31.152): coconut scatter | done (far from close-up) | |
-| pretzel | 3->4 | 2->4 | done (2.31.144) | done (far from close-up) | |
+| pretzel | 3->5 | 2->4 | done (2.31.155): more salt, dark lye blisters | done (far from close-up) | |
 | scotch egg (launcher projectile) | 4 | - | checked: knobbly breadcrumb, toasted patches, big crumbs (in flight only) | - | sndkit.js projGeo |
 | leftovers: wrapper, crust, bone, chipbox | - | 2->4 | - | done (2.31.151): creased greasy wrapper, blistered crust, knobbly bone, printed greasy chip box with a chip, crumbs, ketchup | props, one shape |
