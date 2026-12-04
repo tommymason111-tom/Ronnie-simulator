@@ -396,6 +396,7 @@ export class RunPub {
       if (thrown) { this.thrown = (this.thrown || 0) + 1; this.rating -= 0.08; c.say(R(['Did you just THROW that at me?!', 'Is this how you serve everyone?!', 'Half of it\'s on my shirt now!', 'I\'m leaving a review about this.', 'Charming. Absolutely charming.']), 4); }
       else { this.rating += 0.05 + quick * 0.12; c.say('thanks', 3); }
     } else { this.wrong++; this.served++; const pay = o.price * (thrown ? 0.25 : 0.5); this.pay(pay, where, '+£' + pay.toFixed(2) + ' (WRONG DRINK)'); this.rating -= 0.1; c.say(R(['That\'s not what I asked for!', 'I said ' + o.name.toLowerCase() + '! ...go on then.', 'Are you even listening, Ronnie?']), 4); }
+    if (!byStaff) { const tb = this.tab || (this.tab = []); tb.push({ n: (this.tabN = (this.tabN || 0) + 1), icon: o.icon, guin: o.guin, name: rp.kidBooze && it && !it.def.booze ? 'SOFT DRINK' : o.name, who: c.name, bad: !!(rp.kidBooze && it && it.def.booze) || !!(it && !rp.kidBooze && !o.ok(it)) }); if (tb.length > 3) tb.shift(); }      // (the top-left BAR TAB: the last three you poured, tlhud.js)
     rp.drinks++; rp.phase = 'served'; rp.servedT = 1.8; this.dropTag(c); rp.fuming = false;
     if (!c.prop) { c.prop = makeProp('pint', c.rag.height / 1.68); this.g.scene.add(c.prop); (this.added || (this.added = [])).push(c.prop); }
     c.activity = null;

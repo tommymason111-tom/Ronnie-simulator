@@ -514,6 +514,8 @@ export class BbqMode {
     if (!P.flatMode) { const pl = this.pill(this.state()); if (pl) chips.splice(1, 0, { t: pl.replace(/^\S+ /, ''), c: '#ff6b6b', pulse: /FORC|RUN/.test(pl) }); }      // (a headset has no red bar at the top: it's on the wrist)
     return { chips };
   }
+  // the top-left GRILL CLOCK on a phone or a computer (tlhud.js)
+  tlState() { return { ko: this.stats.ko, kos: KOS_TO_WIN, hits: this.hits || 0, need: this.need || 15, fought: this.stats.fought || 0, fed: Math.min(FEEDS_TO_LOSE, this.stats.fed || 0), feeds: FEEDS_TO_LOSE, gaveUp: !!this.gaveUp, force: this.phase === 'force' }; }
   hudLine() { return `Ian KO ${this.stats.ko}/${KOS_TO_WIN} · ${(this.pill(this.state()) || '').replace(/^\S+ /, '')}`; }
   // (host) someone's been force-fed: three times and that's the game. Five knock-downs and Ian gives up: that's the game too
   fedOne(id) { if (!this.host) return; const m = this.fedBy || (this.fedBy = new Map()), n = (m.get(id) || 0) + 1; m.set(id, n);

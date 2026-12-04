@@ -57,6 +57,7 @@ import { createReadyCheck } from './readycheck.js';      // (READY CHECK before 
 import { TVs } from './tv.js';
 import { TVShows } from './tvshows.js';
 import { SquadMember as SquadMemberMP, SQUAD as SQUAD_MP } from './squad.js';
+import { TopLeftHud } from './tlhud.js';      // (each game's own top-left box on a phone or a computer: SWEEP, BARBECUE, DATE NIGHT, RUN THE PUB)
 import { EatOffHud } from './eatoffhud.js';      // (THE EAT-OFF's countdown and counters, in place of the top-left box)
 import * as quality from './quality.js';      // (QUALITY TIERS: the device's tier, the settings' QUALITY, the frame-rate watch)
 import { setupWeather } from './weather.js';      // (weather and the time of day; importing it also readies every shader for it)
@@ -854,8 +855,27 @@ function hudExtras() {
 function eatOffVs() { const d = director, me = Math.round((d.stats && d.stats.chonk) || 0);
   if (d.mode === 'chonkoff2' && d.player2 && d.player2.stage === 2) return { me, them: d.player2.p1 || 0, name: 'PLAYER 1' };
   if (d.mode === 'chonkoffr' && d.rkLive && d.rkLive.size) { let b = null; for (const r of d.rkLive.values()) if (!b || r.s > b.s) b = r; return { me, them: b.s, name: b.n.toUpperCase() }; }
+  if (d.mode === 'chonkoff' || d.mode === 'chonkoff2') { let best = 0; try { best = +(localStorage.getItem('rs_best_chonkoff') || 0) || 0; } catch (e) {} return { me, them: best, name: 'YOUR BEST' }; }      // (on your own: your best ever, the score to beat)
   return null; }
+// RANKED EAT-OFF: everyone in the room in order (the top-left ladder, eatoffhud.js)
+function eatOffRows() { const d = director; if (d.mode !== 'chonkoffr' || !net.connected) return null; const me = Math.round((d.stats && d.stats.chonk) || 0);
+  const rows = [{ n: 'YOU', s: me, c: meterFace(), me: true }]; for (const [id, q] of net.players) { const r = d.rkLive && d.rkLive.get(id); rows.push({ n: r ? r.n : String(q.name || 'Player').slice(0, 16), s: r ? r.s : 0, c: q.char || 'ronnie' }); }      // (everyone in the room from the start, on 0 until their first score comes in)
+  return rows.sort((a, b) => b.s - a.s || (a.me ? -1 : 1)); }
 const eoHud = new EatOffHud();
+// THE TOP-LEFT BOX, game by game (tlhud.js, the owner's picks): what it shows, or null (the eat meter, or the game's own)
+const tlHud = new TopLeftHud();
+function tlState() {
+  const d = director; if (!player.flatMode || renderer.xr.isPresenting || warm || window.__devMode || window.__devPending || !d.running || G.over) return null;
+  const t = Math.max(0, d.timeLeft || 0), m = d.mode, total = (MODES[m] && MODES[m].time) || 0;
+  if (m === 'sweep' && d.sweep) { const o = d.cast.find(c => c.id === 'oliver'), dd = o && !o.down ? (o.distToPlayer ?? 99) : 99;
+    return { kind: 'sweep', kcal: d.sweep.total, items: d.sweep.items, caught: d.sweep.caught || 0, t, total, sec: dd < 1.2 ? 5 : dd < 2.2 ? 4 : dd < 3.6 ? 3 : dd < 5.5 ? 2 : dd < 9 ? 1 : 0 }; }
+  if (m === 'bbq' && d.bbqm && d.bbqm.tlState) return { kind: 'bbq', t, total, ...d.bbqm.tlState() };
+  if (m === 'date' && d.date && d.date.state === 'play') { const dn = d.date, c = Math.min(3, dn.catches || 0);
+    if (c > (G.dnC ?? c)) G.dnBust = 1.6; G.dnC = c;
+    return { kind: 'date', t, look: dn.look !== false, warn: !!dn.warned, bust: G.dnBust > 0, strikes: c, k: dn.look !== false ? Math.min(1, (c + 0.35) / 3) : Math.max(0, (dn.t || 0) / (dn.awayDur || 4)) }; }
+  if (m === 'runpub' && d.runpub) { const rp = d.runpub, nm = PAUSE_MODES[d.fullMode] ? PAUSE_MODES[d.fullMode][1] : 'RUN THE PUB';
+    return { kind: 'pub', t, total, night: (nm.split(' · ')[1] || 'FRIDAY NIGHT'), money: G.moneyShown ?? rp.money, rating: rp.rating || 0, served: rp.served || 0, waiting: rp.punters ? rp.punters.filter(c => c.rp && c.rp.phase === 'waiting').length : 0, tab: rp.tab || [] }; }
+  return null; }
 function hostNewGame(id) { if (window.__rc && net.connected && net.host && net.players.size) { setPaused(false); window.__rc.begin(id); return; } startForAll(id); }
 function startForAll(id) { warm = null; newGame(id); if (net.connected && net.host) net.send({ t: 'restart', mode: id }); warmUI.draw(); }
 function startFlat() {
@@ -1115,8 +1135,10 @@ body.flat.mpon #chat-log { display: flex; }
   //   middle:       the NEXT ATTACK pill and the hints go below whichever columns they'd otherwise run into
   const corners4 = [[-0.05, -0.0375], [0.05, -0.0375], [-0.05, 0.0375], [0.05, 0.0375]]      /* (the box: 0.1 x 0.075, its 512x384 picture) */.map(([x, y]) => new THREE.Vector3(x, y, 0));
   const R = (el) => { if (!el) return null; const cs = getComputedStyle(el); if (cs.display === 'none' || cs.visibility === 'hidden') return null; const r = el.getBoundingClientRect(); return r.width > 2 && r.height > 2 ? r : null; };
-  const meterRect = () => { if (!player.wrist || !player.wrist.visible) return null; let x0 = 1e9, y0 = 1e9, x1 = -1e9, y1 = -1e9; player.wrist.updateMatrixWorld();
-    for (const c of corners4) { v.copy(c).applyMatrix4(player.wrist.matrixWorld).project(camera); const sx = (v.x + 1) / 2 * innerWidth, sy = (1 - v.y) / 2 * innerHeight; x0 = Math.min(x0, sx); x1 = Math.max(x1, sx); y0 = Math.min(y0, sy); y1 = Math.max(y1, sy); }
+  const meterRect = () => { { const tl = document.getElementById('tl-hud'), eo = document.getElementById('eo-hud'), r = (tl && tl.classList.contains('on') && R(tl)) || (document.body.classList.contains('eo-on') && R(eo)); if (r) return { left: r.left, right: r.right, top: r.top, bottom: r.bottom }; }      // (a game's own top-left box, tlhud.js, stands in for the eat meter)
+    if (!player.wrist || !player.wrist.visible) return null; let x0 = 1e9, y0 = 1e9, x1 = -1e9, y1 = -1e9; player.wrist.updateMatrixWorld();
+    const u = player.wristUsed || [1, 1];      // (how much of the box is drawn on: FREE ROAM's little face, the meter without chips)
+    for (const c of corners4) { v.set(c.x < 0 ? -0.05 : -0.05 + 0.1 * u[0], c.y > 0 ? 0.0375 : 0.0375 - 0.075 * u[1], 0).applyMatrix4(player.wrist.matrixWorld).project(camera); const sx = (v.x + 1) / 2 * innerWidth, sy = (1 - v.y) / 2 * innerHeight; x0 = Math.min(x0, sx); x1 = Math.max(x1, sx); y0 = Math.min(y0, sy); y1 = Math.max(y1, sy); }
     return isFinite(x0) ? { left: x0, right: x1, top: y0, bottom: y1 } : null; };
   const over = (a, b) => a && b && a.left < b.right && a.right > b.left && a.top < b.bottom && a.bottom > b.top;
   const inset = (k) => { const d = document.createElement('div'); d.style.cssText = `position:fixed;visibility:hidden;padding-${k}:env(safe-area-inset-${k})`; document.body.appendChild(d); const v = parseFloat(getComputedStyle(d)['padding' + k[0].toUpperCase() + k.slice(1)]) || 0; d.remove(); return v; };
@@ -1127,6 +1149,10 @@ body.flat.mpon #chat-log { display: flex; }
     const cb = document.getElementById('chat-btn'); const cl = cb && cb.querySelector('.cb-l'); if (cl) cl.textContent = c ? '' : ' CHAT'; if (cb) cb.setAttribute('aria-label', 'Chat');
     window.__vcDraw && window.__vcDraw(); };
   const layout = () => {
+    // (THE EAT-OFF's box on a phone in a room: shrunk just enough to clear the corner's buttons, never under 0.7)
+    { const eo = document.getElementById('eo-hud'); if (eo && document.body.classList.contains('eo-on')) { if (eo.style.getPropertyValue('--eos')) eo.style.removeProperty('--eos'); const r = R(eo);
+      const hit = r ? ['menu-btn', 'chat-btn', 'vc-bar'].map(id => R(document.getElementById(id))).filter(b => b && b.left < r.right && b.right > r.left && b.top < r.bottom && b.bottom > r.top) : [];
+      if (hit.length) { const s0 = parseFloat(getComputedStyle(eo).getPropertyValue('--eos')) || 1; eo.style.setProperty('--eos', Math.max(0.7, s0 * (Math.min(...hit.map(b => b.left)) - 6 - r.left) / r.width).toFixed(3)); } } }
     const m = meterRect(), narrow = innerWidth < 760 || innerHeight < 500, gap = 6, $ = (id) => document.getElementById(id);      // (a phone either way up)
     const put = (el, x, y) => { el.style.left = x + 'px'; el.style.top = y + 'px'; el.style.right = 'auto'; el.style.transform = 'none'; };
     const unput = (el) => { el.style.left = ''; el.style.top = ''; el.style.right = ''; el.style.transform = ''; };
@@ -1155,21 +1181,24 @@ body.flat.mpon #chat-log { display: flex; }
         const mb = R($('menu-btn')), rowT = mb ? mb.top : Math.max(10, safeT()), rowH = mb ? mb.height : cr0.height, upright = compact && !side && innerHeight > innerWidth;
         if (!upright) { let cx = Math.round(innerWidth / 2 - cr0.width / 2); if (m && cx < m.right + gap) cx = Math.round(m.right + gap); if (cx + cr0.width > rightLeft - gap) cx = Math.round(rightLeft - gap - cr0.width);
           put(chip, cx, Math.round(rowT + (rowH - cr0.height) / 2)); }
-        else if (!m) put(chip, Math.round(Math.max(10, safeL())), Math.round(rowT + (rowH - cr0.height) / 2));      // (no top-left box: the room code takes that corner)
+        else if (!m) { const bl = R($('fr-bell')), bx = bl && bl.left < 80 && bl.top < rowT + rowH ? bl.right + gap : 0; put(chip, Math.round(Math.max(10, safeL(), bx)), Math.round(rowT + (rowH - cr0.height) / 2)); }      // (beside the friends bell if that's in the corner)      // (no top-left box: the room code takes that corner)
         else put(chip, Math.round(innerWidth - Math.max(10, safeR()) - cr0.width), Math.round(rightBottom));
         let cr = drop(chip); if (cr) { placed.push(cr); if (upright && m) rightBottom = Math.max(rightBottom, cr.bottom + gap); if (upright && !m) chipLeftB = cr.bottom + gap; if (pop && R(pop)) put(pop, Math.max(6, Math.min(cr.left, innerWidth - R(pop).width - 6)), cr.bottom + 4); } }
       else if (chip) { unput(chip); if (pop) unput(pop); } }
-    // THE EAT-OFF's clock and counters (eatoffhud.js): top centre; beside anything it would sit on (the room chip on a
-    // phone on its side), else under it. The middle's lanes then go below it
-    { const eo = $('eo-hud'); let er = R(eo);
-      if (er) { const w = er.width, x0 = Math.max(10, safeL()), xMax = rightLeft - gap - w; let x = Math.round(Math.min(Math.max(innerWidth / 2 - w / 2, x0), Math.max(x0, xMax)));
-        put(eo, x, Math.round(Math.max(8, safeT()))); er = R(eo); const hit = placed.find(p => over(er, p));
-        if (hit && hit.left - gap - w >= x0) { put(eo, Math.round(hit.left - gap - w), Math.round(Math.max(8, safeT()))); er = R(eo); }
-        if (placed.find(p => over(er, p))) er = drop(eo); if (er) placed.push(er); } }
+    // (THE EAT-OFF's box, eatoffhud.js, is the top-left box: meterRect() above, and everything goes under it)
     // the Boss Fight's health bar: along the top, under the corner's buttons on a phone (they're a row now: it gets the width)
     const bh = $('boss-hud'); let bhr = null;
-    if (bh) { if (bh.dataset.top0 === undefined) bh.dataset.top0 = bh.style.top || ''; bh.style.top = bh.dataset.top0; bhr = R(bh);
-      if (bhr) { const hit = placed.find(p => over(bhr, p)); if (hit) { bh.style.top = (Math.max(...placed.filter(p => over(bhr, p)).map(p => p.bottom)) + gap) + 'px'; bhr = R(bh); } placed.push(bhr); } }      // (under the corner's buttons only if it would sit on them: on its side a phone has the width for both)
+    if (bh) { if (bh.dataset.top0 === undefined) bh.dataset.top0 = bh.style.top || ''; bh.style.top = bh.dataset.top0;
+      // (on a phone the boss's name and bars sit beside the corner's buttons and the co-op strip goes full width under them)
+      const rsv = compact && rightLeft < innerWidth ? Math.max(0, Math.round(innerWidth - rightLeft + gap - Math.max(8, safeR()))) + 'px' : '0px'; if (bh.style.getPropertyValue('--bhr') !== rsv) bh.style.setProperty('--bhr', rsv);
+      bhr = R(bh);
+      if (bhr) { const head = R(bh.querySelector('.bh-head')) || bhr, hits = placed.filter(p => over(head, p));
+        if (hits.length) { bh.style.top = (Math.max(...hits.map(p => p.bottom)) + gap) + 'px'; bhr = R(bh); }      // (under the corner's buttons only if its name and bars would sit on them)
+        // (the co-op strip and the rest step down just past the buttons, not the whole bar)
+        const tm = bh.querySelector('.bh-team'), cur = parseFloat(bh.style.getPropertyValue('--bht')) || 0; let tr = R(tm);
+        if (tr) { const th = placed.filter(p => p.left < tr.right && p.right > tr.left && p.top < tr.bottom + cur && p.bottom > tr.top - cur), need = th.length ? Math.max(0, Math.max(...th.map(p => p.bottom)) + gap - (tr.top - cur)) : 0;
+          if (Math.abs(need - cur) > 0.5) { bh.style.setProperty('--bht', need + 'px'); bhr = R(bh); } }
+        placed.push(bhr); } }
     // then the left column, under the Eat Meter: a game's own panel (Imposter's jobs, Prop Hunt's feed, Run the Pub's
     // events), the room chip, the chat lines. Anything that would land on something already there steps down below it
     for (const id of ['sd-top', 'sd-left']) { const r = R($(id)); if (r) placed.push(r); }      // (Search & Destroy's score bar and notes: they place themselves, and nothing goes on them)
@@ -1183,9 +1212,9 @@ body.flat.mpon #chat-log { display: flex; }
       for (const [el, left] of [[rpE, m8], [rpO, m8 + half + gap]]) { if (!el || !R(el)) continue; put(el, left, top); el.style.width = half + 'px'; el.style.maxHeight = cap + 'px'; el.style.overflow = 'hidden'; el.style.boxSizing = 'border-box'; el.dataset.tight = '1'; placed.push(R(el)); }
       y = Math.max(y, top + cap + gap); }
     else for (const el of [rpO, rpE]) if (el && el.dataset.tight) { el.dataset.tight = ''; el.style.width = ''; el.style.maxHeight = ''; el.style.overflow = ''; if (el === rpO) { el.style.width = 'min(230px,52vw)'; unput(el); el.style.right = 'max(10px,env(safe-area-inset-right))'; el.style.top = '62px'; } }
-    for (const id of ['imp-tasks', 'ph-feed', 'rp-events']) { const el = $(id); if (!el) continue; if (id === 'rp-events' && (tight || R($('rp-orders')))) continue;      /* (Run the Pub's TO DO: placed by layout on an upright phone (beside ORDERS), otherwise by pubjobs.js (under ORDERS). Both moving it, it jumped between the two: the flicker) */ if (!narrow || side) { unput(el); const r0 = R(el); if (r0) placed.push(r0); continue; } /* (on its side, a phone's left edge is the joystick's: these keep their own place) */ if (!R(el)) continue; put(el, x, y); const r = drop(el); if (r) { y = r.bottom + gap; placed.push(r); } }
+    for (const id of ['ph-top', 'imp-tasks', 'ph-feed', 'rp-events']) { const el = $(id); if (!el) continue; if (id === 'rp-events' && (tight || R($('rp-orders')))) continue;      /* (Run the Pub's TO DO: placed by layout on an upright phone (beside ORDERS), otherwise by pubjobs.js (under ORDERS). Both moving it, it jumped between the two: the flicker) */ if (!narrow || side) { unput(el); const r0 = R(el) && drop(el); if (r0) placed.push(r0); continue; } /* (on its side, a phone's left edge is the joystick's: these keep their own place) */ if (!R(el)) continue; put(el, x, y); const r = drop(el); if (r) { y = r.bottom + gap; placed.push(r); } }
     // (a mode's small map, minimap.js: under the box; on a phone on its side there's no room above SPRINT there, so it goes beside the box, the box's height)
-    { const el = $('mm-mini'), upr = true; if (el && R(el) && upr) { el.style.width = el.style.height = '96px'; put(el, Math.round(innerWidth - Math.max(10, safeR()) - 96), Math.round(rightBottom + 2)); const r2 = R(el); if (r2) { placed.push(r2); rightBottom = r2.bottom + gap; }
+    { const el = $('mm-mini'), upr = true; if (el && R(el) && upr) { el.style.width = el.style.height = '96px'; put(el, Math.round(innerWidth - Math.max(10, safeR()) - 96), Math.round(rightBottom + 2)); const r2 = drop(el); if (r2) { placed.push(r2); rightBottom = r2.bottom + gap; }
         { const fd = $('sd-feed'); if (fd && R(fd)) { fd.style.top = Math.round(rightBottom) + 'px'; fd.style.right = Math.max(12, safeR() + 4) + 'px'; fd.style.left = 'auto';
           { const am = R($('sd-ammo')), fr = R(fd); if (am && fr && over(fr, am)) fd.style.right = Math.round(innerWidth - am.left + gap) + 'px'; } } } }      // (top right, under the corner's buttons; Search & Destroy's kill feed under the map; on a phone on its side, the ammo box is just below the map: the feed steps left of it)
       else if (el && R(el)) { el.style.width = el.style.height = ''; put(el, x, y); let r2 = R(el); const ctl = ['btn-sprint', 'btn-emote', 'btn-crouch', 'knob'].map(i => R($(i))).filter(Boolean);
@@ -1206,7 +1235,7 @@ body.flat.mpon #chat-log { display: flex; }
     const lane = (el) => { if (!el) return; if (el.dataset.top0 === undefined) el.dataset.top0 = el.style.top; el.style.top = el.dataset.top0; let r = R(el); if (!r) return;
       if (r.top < mid) { el.style.top = mid + 'px'; r = R(el); }
       r = drop(el) || r; mid = r.bottom + gap; placed.push(r); };
-    for (const id of ['warm-bar', 'ph-top', 'nextAttack', 'imp-alert', 'hint', 'dev-tag']) lane($(id));
+    for (const id of ['warm-bar', 'nextAttack', 'imp-alert', 'hint', 'dev-tag']) lane($(id));      // (PROP HUNT's card is top left now, in the column above)
   };
   window.__layoutHud = layout;
   setInterval(() => { try { if (player.flatMode && !document.hidden && document.body.classList.contains('flat')) layout(); } catch (e) {} }, 300);      // (as well as from the game loop: some modes' loops don't come by here every frame)
@@ -1729,11 +1758,11 @@ function frame(simDt) {
   if (!!warm !== !!globalThis.RS_HUSH) { globalThis.RS_HUSH = !!warm; if (!warm && player.wrist && player.flatMode) player.wrist.visible = true; }
   if (warm && player.wrist && player.flatMode && player.wrist.visible) player.wrist.visible = false;
   // (the Boss Fight has its own big health bar: the top-left box would only say the same again, so it's not shown)
-  if (player.wrist && player.flatMode && !G.over) { const hide = !!(director.boss || director.prophunt || (/^chonkoff/.test(director.mode) && !warm));      // (THE EAT-OFF: its own clock and counters instead, eatoffhud.js)
+  if (player.wrist && player.flatMode && !G.over) { const tl = tlState(); if (G.dnBust > 0) G.dnBust -= dt; tlHud.update(tl); const hide = !!(tl || director.mode === 'date' || director.boss || director.prophunt || (/^chonkoff/.test(director.mode) && !warm));      // (THE EAT-OFF: its own clock and counters instead, eatoffhud.js)
     if (hide) { if (player.wrist.visible) { player.wrist.visible = false; G.meterHid = true; } } else if (G.meterHid) { player.wrist.visible = true; G.meterHid = false; } }
   { const d = director, eo = /^chonkoff/.test(d.mode) && player.flatMode && !renderer.xr.isPresenting && !warm,      /* (developer mode's test rooms too: the owner tries it there) */ vs = eo ? eatOffVs() : null, tier = G.combo >= 2 && time - G.comboAt < COMBO_GAP ? comboTier(G.combo) : null;
     eoHud.update(dt, { on: eo, running: d.running && d.timeLeft > 0, t: d.timeLeft || 0, total: (MODES[d.mode] && MODES[d.mode].time) || 60, eaten: G.eaten, kcal: (d.stats && d.stats.kcal) || 0, type: d.lastAte, combo: tier ? G.combo : 0, comboCol: tier && tier[1],
-      stage: `${d.mode === 'chonkoff2' && d.player2 ? 'PLAYER ' + d.player2.stage + ' · ' : ''}SIZE ${G.stage + 1} · ${stageNameOf(G.stage).toUpperCase()}`, me: vs && vs.me, them: vs ? vs.them : null, themName: vs && vs.name }); }
+      stage: `${d.mode === 'chonkoff2' && d.player2 ? 'PLAYER ' + d.player2.stage + ' · ' : ''}SIZE ${G.stage + 1} · ${stageNameOf(G.stage).toUpperCase()}`, me: vs ? vs.me : Math.round((d.stats && d.stats.chonk) || 0), them: vs ? vs.them : null, themName: vs && vs.name, meFace: meterFace(), themFace: null, rows: eo ? eatOffRows() : null }); }
   attackArrow();
   { const fid = meterFace(); if (fid !== G.meterFaceId) { G.meterFaceId = fid; face(fid); G.wristDirty = true; } }      // (the eat meter's face: fetched as soon as you're who you are)
   if (G.wristDirty && G.wristT <= 0) {
@@ -1749,6 +1778,7 @@ function frame(simDt) {
       imp: director.imposter ? director.imposter.hudState() : null,
       custom: director.prophunt ? (g2, w, h) => director.prophunt.drawWrist(g2, w, h) : null,      // (PROP HUNT draws its own wrist)
       extras: hudExtras(),      // (what this mode shows under the meter, or a box of its own: SWEEP, BOSS FIGHT)
+      mini: director.mode === 'roam' && player.flatMode && !renderer.xr.isPresenting && !warm && !window.__devMode && !window.__devPending,      // (FREE ROAM on a screen: just the face and what you've eaten)
       atkDeg: G.atkWd ?? null, accent: window.PlayPoster ? window.PlayPoster.info(director.fullMode || director.mode).ac : null,      // (the attacker arrow, in a headset; the mode's own accent)
     });
   }
@@ -2310,14 +2340,16 @@ function meshCorners(m, f) { m.updateWorldMatrix(true, true); let any = false;
 function meshBox(m) { let x0 = 1e9, y0 = 1e9, x1 = -1e9, y1 = -1e9, ok = true; const W = innerWidth, H = innerHeight;
   const any = meshCorners(m, (v) => { v.project(camera); if (v.z > 1) { ok = false; return false; } const x = (v.x + 1) / 2 * W, y = (1 - v.y) / 2 * H; x0 = Math.min(x0, x); x1 = Math.max(x1, x); y0 = Math.min(y0, y); y1 = Math.max(y1, y); });
   return any && ok ? { x0, y0, x1, y1 } : null; }
+// the eat meter's box on the screen: only the part that's drawn on (FREE ROAM's little face is a corner of it)
+function wristBox() { const r = meshBox(player.wrist), u = player.wristUsed; if (!r || !u || !player.flatMode || renderer.xr.isPresenting) return r; return { x0: r.x0, y0: r.y0, x1: r.x0 + (r.x1 - r.x0) * u[0], y1: r.y0 + (r.y1 - r.y0) * u[1] }; }
 const noteHit = (a, b, m = 4) => a.x0 < b.x1 + m && a.x1 > b.x0 - m && a.y0 < b.y1 + m && a.y1 > b.y0 - m;
 const CARD_AVOID = ['menu-btn', 'chat-btn', 'mm-mini', 'btn-sprint', 'btn-emote', 'btn-eat', 'btn-throw', 'knob', 'vc-bar', 'net-stats', 'pause-voice'];
-const NOTE_DOM = ['eo-clock', 'eo-side', 'nextAttack', 'hint', 'imp-alert', 'ph-top', 'ph-pop', 'pu', 'pu-hud', 'warm-bar', 'boss-hud', 'rp-jobpop', 'rp-note', 'rp-orders', 'rp-events', 'imp-tasks', 'ph-feed', 'mp-chip', 'chat-log'];
+const NOTE_DOM = ['tl-hud', 'eo-hud', 'nextAttack', 'hint', 'imp-alert', 'ph-top', 'ph-pop', 'pu', 'pu-hud', 'warm-bar', 'boss-hud', 'rp-jobpop', 'rp-note', 'rp-orders', 'rp-events', 'imp-tasks', 'ph-feed', 'mp-chip', 'chat-log'];
 // the page's boxes that a card or banner must not sit on (the corner's buttons, the touch buttons, the panels and pills, the eat meter)
 function noteObstacles() { const obs = [];
   for (const id of [...CARD_AVOID, ...NOTE_DOM]) { const e = document.getElementById(id); if (!e || !e.getClientRects().length) continue; const c = getComputedStyle(e); if (c.visibility === 'hidden' || +c.opacity < 0.2) continue; const q = e.getBoundingClientRect(); if (q.width > 2 && q.height > 2) obs.push({ x0: q.left, y0: q.top, x1: q.right, y1: q.bottom }); }
   for (const e of document.querySelectorAll('#dn .dn-title.on, #dn .dn-ready.on, #dn .dn-res.on')) { const q = e.getBoundingClientRect(); if (q.width > 2 && q.height > 2) obs.push({ x0: q.left, y0: q.top, x1: q.right, y1: q.bottom }); }
-  if (player.wrist && player.wrist.visible) { const q = meshBox(player.wrist); if (q) obs.push(q); }
+  if (player.wrist && player.wrist.visible) { const q = wristBox(); if (q) obs.push(q); }
   return obs; }
 // a box that's already been slid up by up0 px: the smallest slide (up, or down first) that leaves it on the screen and clear of obs -> { up, r }
 function slideClear(r, up0, obs, downFirst) { const H = innerHeight, base = { x0: r.x0, x1: r.x1, y0: r.y0 + up0, y1: r.y1 + up0 }, at = (u) => ({ x0: base.x0, x1: base.x1, y0: base.y0 - u, y1: base.y1 - u }), ok = (u) => { const b = at(u); return b.y0 >= 2 && b.y1 <= H - 2 && !obs.some(q => noteHit(b, q, 14)); };
@@ -2337,8 +2369,8 @@ function arbitrateNotes() {
     if (r) placed.push(r); if (now && now !== r) placed.push(now); }
   if (banner.visible && document.querySelector('#dn .dn-title.on')) { banner.visible = false; bannerT = 0; }      // (Date Night's film title card says it already)
   if (banner.visible) { let r = noteBox(banner, banner.scale.x, banner.scale.y);
-    if (r) { const gx = (r.x1 - r.x0) * 0.1, gy = (r.y1 - r.y0) * 0.1, sl = slideClear({ x0: r.x0 - gx, x1: r.x1 + gx, y0: r.y0 - gy, y1: r.y1 + gy }, banner.userData.nudge ? banner.userData.nudge * r.ppm : 0, noteObstacles(), true); banner.userData.nudge = sl.up / r.ppm; r = sl.r; placed.push(r); } }
-  if (player.wrist && player.wrist.visible) { const r = meshBox(player.wrist); if (r) placed.push(r); }
+    if (r) { const gx = (r.x1 - r.x0) * 0.1, gy = (r.y1 - r.y0) * 0.1, sl = slideClear({ x0: r.x0 - gx, x1: r.x1 + gx, y0: r.y0 - gy, y1: r.y1 + gy }, banner.userData.nudge ? banner.userData.nudge * r.ppm : 0, noteObstacles(), true); banner.userData.nudge = sl.up / r.ppm; const was = r; r = sl.r; placed.push(r); placed.push(was); } }      // (a slide only moves the banner next frame: keep clear of where it is now too)
+  if (player.wrist && player.wrist.visible) { const r = wristBox(); if (r) placed.push(r); }
   for (const sg of SIGNS) if (sg.visible && sg.parent && sg.parent.visible) { const r = noteBox(sg, sg.scale.x, sg.scale.y); if (r) placed.push(r); }      // (the bar's name signs: GUINNESS TAP: a bubble or word never sits on one)
   for (const id of [...NOTE_DOM, 'menu-btn', 'chat-btn', 'vc-bar']) { const e = document.getElementById(id); if (!e || !e.getClientRects().length) continue; const c = getComputedStyle(e); if (c.visibility === 'hidden' || +c.opacity < 0.2) continue; const r = e.getBoundingClientRect(); if (r.width > 2 && r.height > 2) placed.push({ x0: r.left, y0: r.top, x1: r.right, y1: r.bottom }); }
   // the floating words, oldest first: slide up clear of everything placed; no room (or off the top), they go quickly
@@ -2390,10 +2422,10 @@ function noteRects() {
   mesh('attack card', attackFx.card); if (attackFx.cdMesh && player.flatMode === false) mesh('countdown', attackFx.cdMesh);
   for (const w of words.live) if (w.t / w.life < 0.85) sprite('word', w.s, w.s.scale.x * 0.92, w.s.scale.y * 0.8);      // (the text in the picture, not its empty margins)
   for (const c of cast) if (c.bubble && c.bubble.visible) sprite('speech ' + c.id, c.bubble, c.bubble.scale.x * 0.9, c.bubble.scale.y * 0.85);
-  if (player.wrist && player.wrist.visible && player.flatMode) mesh('eat meter', player.wrist);
+  if (player.wrist && player.wrist.visible && player.flatMode && visibleUp(player.wrist)) { const r = wristBox(); if (r) out.push({ k: 'eat meter', ...r }); }
   for (const sg of SIGNS) sprite('sign', sg, sg.scale.x, sg.scale.y);
   if (G.over && director.receipt && director.receipt.visible && !renderer.xr.isPresenting) { out.length = 0; mesh('receipt', director.receipt); }      // (it's drawn over everything in the world: a banner or bubble left behind it can't be seen)
-  for (const id of ['nextAttack', 'hint', 'imp-alert', 'ph-top', 'ph-pop', 'pu', 'pu-hud', 'warm-bar', 'boss-hud', 'rp-jobpop', 'rp-note']) { const e = document.getElementById(id); if (!e || !e.getClientRects().length) continue; const c = getComputedStyle(e); if (c.visibility === 'hidden' || +c.opacity < 0.2) continue; const r = e.getBoundingClientRect(); if (r.width > 2 && r.height > 2) out.push({ k: '#' + id, x0: r.left, y0: r.top, x1: r.right, y1: r.bottom }); }
+  for (const id of ['tl-hud', 'nextAttack', 'hint', 'imp-alert', 'ph-top', 'ph-pop', 'pu', 'pu-hud', 'warm-bar', 'boss-hud', 'rp-jobpop', 'rp-note']) { const e = document.getElementById(id); if (!e || !e.getClientRects().length) continue; const c = getComputedStyle(e); if (c.visibility === 'hidden' || +c.opacity < 0.2) continue; const r = e.getBoundingClientRect(); if (r.width > 2 && r.height > 2) out.push({ k: '#' + id, x0: r.left, y0: r.top, x1: r.right, y1: r.bottom }); }
   return out.filter(r => r.x1 > 0 && r.x0 < W && r.y1 > 0 && r.y0 < H);
 }
 window.RS = { atkArrow: atkState, juice, crumbs, sauce, puffs, foodDetail, biteStats, notes: () => noteRects(), bite: (it) => { G.lastBite = -99; bite(it, null); }, drink: (it, dt) => drinkUpdate(it, null, dt), showBanner: (a, b) => showBanner(a, b), attackFx, words, warm: () => warm && warm.mode, warmStart: () => warmStart(), hudExtras: () => hudExtras(), emoteCamAt: () => { const c = emoteCam(); return c ? c.position.toArray() : null; }, selfBody: () => selfBody, onFrame: [], vrPanels: () => ({ pause: vrPause.panel, dev: vrDev.menu.panel }), resetSelfBody: () => { if (selfBody) { selfBody.dispose(); selfBody = null; } }, emoteCamSpot, newGame: (m) => newGame(m), time: () => time, room, roomSpawns: () => room.spawns, floorAt: room.floorAt, powerups, net, mp, music, tvs, tvShows, THREE, G, player, items, tommy, cast, director, addChonk, scene, renderer, physics, startFlat, shot: () => { renderer.render(scene, emoteCam() || camera); return renderer.domElement.toDataURL('image/jpeg', 0.8); }, sim: (secs, step = 1 / 30) => { for (let t = 0; t < secs; t += step) frame(step); } };   // (sim: run the game without drawing, for tests)

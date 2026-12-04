@@ -24,6 +24,7 @@ import { roomNum } from './roomopts.js';
 import { ImpReplay } from './impreplay.js';
 import { caseFile, lineUp } from './impscreens.js';      // (the vote and the end card: the case file look)
 import { svg } from './menuart.js';
+import { faceHTML } from './tlhud.js';      // (the crew roster's faces)
 import { EjectFilm, FILM_T } from './impeject.js';
 
 // (the host's room options set some of these at the start of each game: roomopts.js)
@@ -538,10 +539,16 @@ body.imposter.flat #imp-ui { display: flex; }
 #imp-ui button b { font-size: 30px; display: block; } #imp-ui button[hidden] { display: none; } #imp-ui button.off { filter: grayscale(1) brightness(0.55); }
 #imp-ui .use { background: #2a6df4; } #imp-ui .rep { background: #f4511e; } #imp-ui .kill { background: #c62828; width: 100px; height: 100px; } #imp-ui .sab { background: #6a1b9a; } #imp-ui .vent { background: #4e342e; } #imp-ui .map, #imp-ui .spec { background: #37474f; width: 70px; height: 70px; font-size: 11px; }
 body.imposter.flat .imp-hide-flat { display: none !important; }
-#imp-tasks { position: fixed; left: max(10px, env(safe-area-inset-left)); top: max(46px, calc(env(safe-area-inset-top) + 40px)); z-index: 44; width: min(300px, 46vw); background: rgba(8,10,24,0.82); border: 3px solid #4fc3ff; border-radius: 14px; padding: 8px 10px; color: #fff; font: 700 12px Arial; pointer-events: none; display: none; }
-body.imposter.flat #imp-tasks { display: block; } #imp-tasks.imp { border-color: #ff3b3b; } #imp-tasks.ghost { border-color: #9fb3d9; } #imp-tasks.sab { box-shadow: 0 0 0 3px #ff3b3b; }
-#imp-tasks h5 { margin: 0 0 4px; font: 900 15px 'Arial Black', Arial; display: flex; justify-content: space-between; gap: 6px; } #imp-tasks h5 small { font: 900 11px Arial; color: #c9d3ff; align-self: center; }
-#imp-tasks .bar { height: 14px; border-radius: 7px; background: #2b3350; position: relative; overflow: hidden; margin: 2px 0 6px; } #imp-tasks .bar i { position: absolute; inset: 0 auto 0 0; background: #a8d08d; } #imp-tasks .bar span { position: absolute; inset: 0; text-align: center; font: 900 10px Arial; line-height: 14px; text-shadow: 0 1px 2px #000; }
+#imp-tasks { position: fixed; left: max(10px, env(safe-area-inset-left)); top: max(46px, calc(env(safe-area-inset-top) + 40px)); z-index: 44; width: min(372px, 46vw); box-sizing: border-box; background: linear-gradient(180deg, rgba(34,53,138,.94), rgba(18,29,88,.94) 55%, rgba(6,10,34,.94)); border: 2px solid rgba(240,180,64,.85); border-radius: 12px; padding: 6px 9px 7px; color: #fff3d6; font: 700 12px Arial; pointer-events: none; display: none; box-shadow: 0 4px 12px rgba(0,0,0,.45); }
+body.imposter.flat #imp-tasks { display: block; } #imp-tasks.imp { border-color: #ff5252; } #imp-tasks.ghost { border-color: #9fb3d9; } #imp-tasks.sab { box-shadow: 0 0 0 3px #ff3b3b, 0 4px 12px rgba(0,0,0,.45); }
+@media (max-aspect-ratio: 1/1) { body.compact-ui #imp-tasks { width: min(372px, calc(100vw - 20px)); } }
+@media (max-height: 500px) { #imp-tasks { padding: 4px 8px 5px; width: min(340px, 40vw); } #imp-tasks .crew { gap: 3px; } #imp-tasks p { margin: 0; line-height: 1.15; } #imp-tasks .crew { margin: 1px 0 3px; } #imp-tasks h5 { margin-bottom: 2px; } }      /* (a phone on its side: tighter lines, so the list ends above SPRINT) */
+/* (2.31.171, the owner's pick: docs/mockups/topleft.html option 1 CREW ROSTER: who you are and the crew left, everyone's face (out: greyed and crossed; your fellow imposter ringed red), the squad's jobs bar, then your own jobs) */
+#imp-tasks h5 { margin: 0 0 4px; font: 900 11px 'Arial Black', Arial; letter-spacing: .05em; display: flex; justify-content: space-between; gap: 6px; } #imp-tasks h5 small { font: 900 10px Arial; color: #c9d3ff; align-self: center; white-space: nowrap; }
+#imp-tasks .crew { display: flex; flex-wrap: wrap; gap: 5px; margin: 2px 0 5px; } #imp-tasks .crew .m { position: relative; display: inline-flex; } #imp-tasks .crew .m.out .tl-fc { filter: grayscale(1) brightness(.5); }
+#imp-tasks .crew .m .x { position: absolute; inset: 3px; display: grid; place-items: center; } #imp-tasks .crew .m .x svg { width: 100%; height: 100%; }
+#imp-tasks .jb { display: flex; align-items: center; gap: 6px; font: 900 10px 'Arial Black', Arial; letter-spacing: .04em; margin: 0 0 4px; white-space: nowrap; }
+#imp-tasks .bar { flex: 1; height: 8px; border-radius: 4px; background: rgba(255,243,214,.18); position: relative; overflow: hidden; } #imp-tasks .bar i { position: absolute; inset: 0 auto 0 0; background: #a8d08d; border-radius: 4px; transition: width .4s; }
 #imp-tasks p { margin: 2px 0; line-height: 1.25; } #imp-tasks p.d { color: #a8d08d; text-decoration: line-through; } #imp-tasks p.note { color: #ff8a8a; font-weight: 900; } #imp-tasks .sabl { margin-top: 5px; background: #b00; border-radius: 8px; padding: 3px 6px; font: 900 12px Arial; text-align: center; }
 #imp-ui .cd { position: absolute; font: 900 34px "Arial Black", Arial; } #imp-ui button { position: relative; }
 #imp-splash { position: fixed; inset: 0; z-index: 66; display: none; align-items: center; justify-content: center; flex-direction: column; background: radial-gradient(circle, rgba(0,0,0,0.55), rgba(0,0,0,0.92)); color: #fff; text-align: center; pointer-events: none; font-family: "Arial Black", Arial; }
@@ -905,15 +912,20 @@ body.imposter.flat #imp-tasks { display: block; } #imp-tasks.imp { border-color:
     if ((this.taskT = (this.taskT || 0) - 1) > 0) return; this.taskT = 8;
     const st = this.hudState(), el = this.tasksEl, esc = (t) => String(t).replace(/</g, '&lt;');
     el.className = st.role === 'IMPOSTER' ? 'imp' : st.role === 'GHOST' ? 'ghost' : ''; if (st.sab) el.classList.add('sab');
-    let h;
+    let h, crewH = '';
     if (!st.role) h = `<h5>\uE019 IMPOSTER</h5><p>${esc(st.msg || 'GETTING READY...')}</p>`;
-    else { const k = Math.min(100, Math.round(st.bar.done / Math.max(1, st.bar.total) * 100));
-      h = `<h5>${st.role === 'GHOST' ? '\uE07F GHOST' : st.role === 'IMPOSTER' ? '<span style="color:#ff5252">\uE019 IMPOSTER</span>' : '<span style="color:#4fc3ff">\uE0A0 THE FAITHFUL</span>'}<small>${st.meeting !== null ? '\uE076 ' + st.meeting + 's' : st.kill !== null ? (st.kill > 0 ? '\uE042 ' + st.kill + 's' : '\uE042 READY') : st.alive + '/' + st.total + ' alive'}</small></h5>`
-        + `<div class="bar"><i style="width:${k}%"></i><span>TOTAL JOBS ${st.bar.done}/${st.bar.total}</span></div>`
+    else { const k = Math.min(100, Math.round(st.bar.done / Math.max(1, st.bar.total) * 100)), I = window.Icons, crew = st.crew || [], left = crew.filter(c => c.alive).length;
+      const mates = crew.filter(c => c.imp && !c.me).map(c => esc(String(c.name).split(' ')[0]).toUpperCase());
+      const who = st.role === 'GHOST' ? '<span style="color:#9fb3d9">\uE07F YOU\'RE A GHOST</span>' : st.role === 'IMPOSTER' ? `<span style="color:#ff5252">\uE019 ${mates.length ? 'YOU + ' + mates.join(' + ') + ' · IMPOSTERS' : 'YOU\'RE THE IMPOSTER'}</span>` : '<span style="color:#a8d08d">\uE0A0 YOU ARE FAITHFUL</span>';
+      const sz = crew.length > 9 ? (innerHeight < 500 ? 22 : 24) : 28;
+      h = `<h5>${who}<small>${st.meeting !== null ? '\uE076 MEETING ' + st.meeting + 's' : st.kill !== null ? (st.kill > 0 ? '\uE042 KILL IN ' + st.kill + 's' : '\uE042 KILL READY') : `CREW LEFT ${left}/${crew.length}`}</small></h5>`
+        + '<div class="crew"></div>'; crewH = `${crew.map(c => `<span class="m${c.alive ? '' : ' out'}">${faceHTML(c.char, sz, c.alive ? (c.imp && !c.me ? '2px solid #ff5252' : c.me ? '2px solid #fff3d6' : '2px solid #f0b440') : '2px solid #555')}${c.alive ? '' : `<span class="x">${I ? I.svg('cross', '#ff5252') : ''}</span>`}</span>`).join('')}`;
+      h += `<div class="jb"><span>SQUAD JOBS</span><div class="bar"><i style="width:${k}%"></i></div><span>${k}%</span></div>`
         + (st.imp ? '<p class="note">Kill the faithful. Fake jobs to look busy:</p>' : '')
         + st.tasks.map(t => `<p class="${t.done ? 'd' : ''}">${t.done ? '\uE04A' : '•'} <b>${esc(t.room)}</b>: ${esc(t.name)}</p>`).join('')
         + (st.sab ? `<div class="sabl">\uE05A ${esc(st.sab)} \uE05A</div>` : ''); }
-    if (h !== this.tasksHtml) { this.tasksHtml = h; el.innerHTML = h; }
+    if (h !== this.tasksHtml) { this.tasksHtml = h; const keep = el.querySelector('.crew'); el.innerHTML = h; const c = el.querySelector('.crew'); if (c && keep) c.replaceWith(keep); }
+    { const c = el.querySelector('.crew'); if (c && c.__h !== crewH) { c.__h = crewH; c.innerHTML = crewH; } }      // (the faces only when someone's out or in: not every second, or the pictures flicker)
   }
   drawButtons(me, alive) {
     const n = this.near(), B = this.B, play = this.phase === 'play', imp = this.amImp();
@@ -931,7 +943,8 @@ body.imposter.flat #imp-tasks { display: block; } #imp-tasks.imp { border-color:
       bar: this.bar, tasks: me ? me.tasks.map(id => ({ name: TASK[id].name, room: TASK[id].room, done: me.done.has(id) })) : [],
       kill: me && me.imp && me.alive ? Math.ceil(Math.max(0, this.killCD)) : null, meeting: this.phase === 'meeting' ? left : null,
       sab: this.sab ? (this.sab.until ? `\uE049 KEG! ${Math.max(0, Math.ceil(this.sab.until - now()))}s` : '\uE09B LIGHTS OUT') : null,
-      alive: [...this.players.values()].filter(p => p.alive).length, total: this.players.size };
+      alive: [...this.players.values()].filter(p => p.alive).length, total: this.players.size,
+      crew: [...this.players.values()].map(p => ({ name: p.name, char: p.char || 'ronnie', alive: p.alive && !p.left, imp: !!p.imp, me: p.id === this.me })) };      // (the top-left CREW ROSTER: everyone's face; imp is only ever set for your fellow imposters)
   }
   // THE KILL: the knife comes in from the killer's side, two stabs (a flash of the blade, blood, a word), then it's pulled
   // out and goes. ~1.1s, over the body as it drops

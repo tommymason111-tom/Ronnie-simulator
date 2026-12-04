@@ -778,6 +778,7 @@ export class Player {
     if (state.dev) {      // developer mode: a terminal prompt, green on black, with a blinking cursor
       const t = '>_ DEVELOPER MODE' + (Math.floor(performance.now() / 500) % 2 ? ' █' : ''); g.fillStyle = 'rgba(0,10,2,0.88)'; roundRect(g, 4, 6, 420, 54, 10); g.fill(); g.strokeStyle = '#39ff14'; g.lineWidth = 3; roundRect(g, 4, 6, 420, 54, 10); g.stroke();
       g.textAlign = 'left'; g.textBaseline = 'middle'; g.font = '900 32px "Courier New", monospace'; g.shadowColor = '#39ff14'; g.shadowBlur = 10; g.fillStyle = '#39ff14'; g.fillText(t, 18, 34); g.shadowBlur = 0;
+    } else if (state.mini) { this.drawMini(g, state); this.wristUsed = [0.36, 0.48]; this.wristTex.needsUpdate = true; return;      // (FREE ROAM on a screen: the owner's pick, just the face)
     } else { const t = (state.title || '').toUpperCase(); g.textAlign = 'left'; g.textBaseline = 'middle'; const meterHead = !state.pub && !state.imp && !state.custom && !(state.extras && state.extras.box); let f = meterHead ? 28 : 40; do { g.font = `900 ${f}px ${FONT}`; f -= 2; } while (g.measureText(t).width > w - (state.atkDeg != null ? 100 : 40) && f > 16);      // (the eat meter's mode name is small, over the top: 2.31.x)
       g.lineWidth = meterHead ? 6 : 8; g.strokeStyle = '#060a22'; g.lineJoin = 'round'; g.strokeText(t, 14, 32); g.fillStyle = '#f0b440'; g.fillText(t, 14, 32);
       g.fillStyle = state.accent || '#f0b440'; g.globalAlpha = 0.85; roundRect(g, 16, 54, Math.min(w - 40, g.measureText(t).width), 4, 2); g.fill(); g.globalAlpha = 1; }
@@ -785,10 +786,10 @@ export class Player {
       g.save(); g.translate(w - 36, 32); g.fillStyle = 'rgba(6,10,34,0.9)'; g.beginPath(); g.arc(0, 0, 28, 0, Math.PI * 2); g.fill(); g.lineWidth = 3; g.strokeStyle = '#e0584f'; g.stroke();
       g.rotate(state.atkDeg * Math.PI / 180); g.beginPath(); g.moveTo(0, -20); g.lineTo(14, 16); g.lineTo(0, 9); g.lineTo(-14, 16); g.closePath(); g.fillStyle = '#f0b440'; g.fill(); g.lineWidth = 2.5; g.strokeStyle = '#060a22'; g.stroke(); g.restore(); }
     g.save(); g.translate(0, 64);
-    if (state.pub) { this.drawPubBox(g, w, h, state); g.restore(); this.wristTex.needsUpdate = true; return; }
-    if (state.imp) { this.drawImpBox(g, w, h, state.imp); g.restore(); this.wristTex.needsUpdate = true; return; }
-    if (state.custom) { state.custom(g, w, h); g.restore(); this.wristTex.needsUpdate = true; return; }      // (a mode that draws its own: PROP HUNT)
-    if (state.extras && state.extras.box) { this.drawStatBox(g, w, h, state.extras.box, state.fps); g.restore(); this.wristTex.needsUpdate = true; return; }      // (SWEEP, BOSS FIGHT)
+    if (state.pub) { this.wristUsed = [1, 1];  this.drawPubBox(g, w, h, state); g.restore(); this.wristTex.needsUpdate = true; return; }
+    if (state.imp) { this.wristUsed = [1, 1];  this.drawImpBox(g, w, h, state.imp); g.restore(); this.wristTex.needsUpdate = true; return; }
+    if (state.custom) { this.wristUsed = [1, 1];  state.custom(g, w, h); g.restore(); this.wristTex.needsUpdate = true; return; }      // (a mode that draws its own: PROP HUNT)
+    if (state.extras && state.extras.box) { this.wristUsed = [1, 1];  this.drawStatBox(g, w, h, state.extras.box, state.fps); g.restore(); this.wristTex.needsUpdate = true; return; }      // (SWEEP, BOSS FIGHT)
     // THE EAT METER (2.31.113, the owner's pick from docs/mockups/eatmeter2.html: option 1 laid out with option 3's
     // lettering): your face in a brass ring that fills up to the next size, the size number on the ring; beside it the
     // food you've eaten (with the combo, while one runs), the size's name under that, and a thin bar under the name for
@@ -819,10 +820,9 @@ export class Player {
       g.fillStyle = 'rgba(6,10,34,0.75)'; roundRect(g, tx - 2, by - 2, tw + 4, bh + 4, (bh + 4) / 2); g.fill();
       g.lineWidth = 2; g.strokeStyle = 'rgba(246,231,200,0.4)'; roundRect(g, tx, by, tw, bh, bh / 2); g.stroke();
       if (left > 0.01) { const gr = g.createLinearGradient(tx, 0, tx + tw, 0); gr.addColorStop(0, cb ? '#d9901a' : '#b88a2a'); gr.addColorStop(1, cb ? '#ffd27a' : '#e8c46a'); g.fillStyle = gr; roundRect(g, tx, by, Math.max(bh, tw * left), bh, bh / 2); g.fill(); }
-      const st = state.max ? 'MAXED OUT' : `${Math.round(state.chonk)} / ${state.next} TO SIZE ${state.stage + 2}`, tt = (cb ? 'COMBO \u00B7 ' : '') + st;
-      let f2 = 24; do { g.font = `900 ${f2}px ${FONT}`; f2 -= 2; } while (g.measureText(tt).width > tw && f2 > 14); edge(tt, tx, 186, 'rgba(246,231,200,0.9)', 7); }
+      }      // (no words under the bar: the owner's note on the top-left HUD picks, 2026-12-04)
     // under it all (when the mode has something to add): a power-up's timer, the mode's chips, or its line
-    const fy = 240;
+    const fy = 214;
     let cx0 = 14;
     if (state.combo && !(state.loco > 0) && !(state.stout > 0)) { const c = state.combo, ct = 'x' + c.n + ' COMBO'; g.font = `900 32px ${FONT}`; const pw = g.measureText(ct).width + 30;      // (the combo chip under the meter)
       g.fillStyle = hudCol(c.col); roundRect(g, 14, fy - 24, pw, 46, 23); g.fill(); g.lineWidth = 4; g.strokeStyle = '#060a22'; roundRect(g, 14, fy - 24, pw, 46, 23); g.stroke();
@@ -832,11 +832,26 @@ export class Player {
     } else if (state.extras && state.extras.chips) { const ch = state.extras.chips.filter(c => !String(c.t).startsWith(window.Icons.CODE.burger + ' '));      // (what's eaten is on the meter already)
       if (ch.length) this.drawChips(g, cx0, fy - 6, w - cx0 - 14, ch);
     } else if (state.modeLine) { let size = 32; g.font = `900 ${size}px ${FONT}`; while (g.measureText(state.modeLine).width > w - cx0 - 14 && size > 14) { size -= 2; g.font = `900 ${size}px ${FONT}`; } edge(state.modeLine, cx0, fy, '#f0b440', 8); }
+    this.wristUsed = [1, (state.combo || state.loco > 0 || state.stout > 0 || (state.extras && state.extras.chips) || state.modeLine) ? 0.76 : 0.6];      // (how much of the box is drawn on: main.js layout puts things under that)
     if (!this.flatMode || window.__devMode) { g.textAlign = 'right'; g.font = `900 24px ${FONT}`;      // (the frame rate: in a headset, or developer mode; on a phone it's just clutter)
       g.fillStyle = state.fps >= 70 ? '#a8d08d' : state.fps >= 60 ? '#ffd27a' : '#ff4d4d';
       g.fillText(`${state.fps} fps`, w - 30, 296); }
     g.restore();
     this.wristTex.needsUpdate = true;
+  }
+  // FREE ROAM's meter (the owner's pick, docs/mockups/topleft.html option 1 "just the face"): a small face ring that
+  // fills to the next size, and a brass badge with what you've eaten. No mode name, nothing else.
+  drawMini(g, state) {
+    const cx = 74, cy = 74, R = 62, RW = 16, k2 = Math.max(0, Math.min(1, state.fill)), ringCol = state.glow ? `rgb(255,${Math.round(190 + 20 * state.glow)},${Math.round(70 + 40 * state.glow)})` : '#f0b440';
+    g.beginPath(); g.arc(cx, cy, R, 0, Math.PI * 2); g.lineWidth = RW + 8; g.strokeStyle = 'rgba(6,10,34,0.88)'; g.stroke(); g.lineWidth = RW; g.strokeStyle = 'rgba(246,231,200,0.22)'; g.stroke();
+    g.fillStyle = '#16226a'; g.beginPath(); g.arc(cx, cy, R - RW / 2, 0, Math.PI * 2); g.fill();
+    this.faceShown = drawFace(g, state.face, cx, cy, R - RW / 2 - 2) ? state.face : null;
+    if (!this.faceShown) { g.font = `900 ${R}px ${FONT}`; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillStyle = '#f6e7c8'; g.fillText(window.Icons.CODE.faceHappy, cx, cy + 4); }
+    if (k2 > 0.005) { g.beginPath(); g.arc(cx, cy, R, -Math.PI / 2, -Math.PI / 2 + Math.PI * 2 * k2); g.lineWidth = RW; g.lineCap = 'round'; g.strokeStyle = ringCol; g.stroke(); g.lineCap = 'butt'; }
+    if (state.flash > 0) { g.beginPath(); g.arc(cx, cy, R, 0, Math.PI * 2); g.lineWidth = RW; g.strokeStyle = `rgba(255,236,190,${0.9 * state.flash})`; g.stroke(); }
+    const t = String(state.eaten || 0); g.font = `900 36px ${FONT}`; const bw = Math.max(52, g.measureText(t).width + 30), bx = cx + R * 0.62, by = cy + R * 0.66;
+    g.fillStyle = '#f0b440'; roundRect(g, bx - 8, by - 24, bw, 48, 24); g.fill(); g.lineWidth = 5; g.strokeStyle = '#060a22'; roundRect(g, bx - 8, by - 24, bw, 48, 24); g.stroke();
+    g.fillStyle = '#060a22'; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText(t, bx - 8 + bw / 2, by + 2); g.textAlign = 'left';
   }
   // a row of rounded chips (the clock, BUSTED hearts...): shrunk to fit; a pulsing one breathes
   drawChips(g, x, y, maxW, chips) {

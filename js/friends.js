@@ -384,10 +384,12 @@ function placeBell() {
   if (inGame()) { const pb = document.getElementById('menu-btn'), pr = pb && pb.checkVisibility && pb.checkVisibility() ? pb.getBoundingClientRect() : null;
     const ty = pr ? Math.max(4, pr.top + (pr.height - h) / 2) : top0;
     for (let x = (pr ? pr.left : W) - w - M; x > W * 0.5; x -= 8) spots.push([x, ty]);
-    const m = (window.RS && window.RS.notes ? window.RS.notes() : []).find(n => /^eat meter/.test(n.k));
+    const tb = ['tl-hud', 'eo-hud'].map(id => document.getElementById(id)).find(e => e && e.checkVisibility && e.checkVisibility()), tr = tb && tb.getBoundingClientRect();      // (a game's own top-left box, tlhud.js / eatoffhud.js)
+    const m = tr ? { x0: tr.left, y1: tr.bottom } : (window.RS && window.RS.notes ? window.RS.notes() : []).find(n => /^eat meter/.test(n.k));
     if (m) for (let y = m.y1 + M; y < H * 0.3; y += 8) spots.push([Math.max(M, m.x0), y]); }
   for (let y = top0; y < H * 0.3; y += 8) spots.push([M + 4, y]);
   for (let x = M + 4; x < W * 0.3; x += 8) spots.push([x, top0]);
+  if (inGame()) { const pb = document.getElementById('menu-btn'), pr = pb && pb.checkVisibility && pb.checkVisibility() ? pb.getBoundingClientRect() : null; if (pr) for (let y = pr.bottom + M; y < H * 0.3; y += 8) spots.push([W - w - M - 4, y]); }      // (last: down the right side, under the corner's buttons)
   const best = spots.find(([x, y]) => free(x, y) && !mid(x, y)) || [M + 4, top0];
   bell.style.left = Math.round(best[0]) + 'px'; bell.style.top = Math.round(best[1]) + 'px'; bell._placed = true;
   if (notesEl) posNotes();

@@ -489,7 +489,7 @@ export class DateNight {
       // flailing about while she's watching gives you away (VR)
       if (this.grace <= 0 && P.hands.some(h => h.tracked && h.speed > 1.6)) this.busted('table');
       if (this.t <= 0 && this.probation <= 0) {
-        this.look = false; this.warned = false; this.t = rr(2.6, 4.6);
+        this.look = false; this.warned = false; this.t = rr(2.6, 4.6); this.awayDur = this.t;      // (awayDur: the top-left box's EAT NOW bar runs down over it)
         c.lookOverride = Math.random() < 0.5 ? 1.25 : -1.25;
         c.say(R(['Ooh, is that the waiter?', 'Just checking my phone, babe.', '...anyway.', 'Is that a pigeon? Inside?', 'That painting looks like a sausage roll.', 'Is that Harry? Why is Harry here?']), 2);
       }

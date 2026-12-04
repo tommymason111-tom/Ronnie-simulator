@@ -112,6 +112,11 @@
   - Search & Destroy: option 1, "only the top bit with the score, just improve it to make it a bit better".
   - Free roam, with the squad and just you: option 1.
   - Build these in one HUD agent together with the button picks once they're in. If the button picks are late, build the HUD on its own at the next free agent slot.
+- 2026-12-04: Top-left HUD picks built, 2.31.171 (js/tlhud.js; docs/WHERE.md has the map). Calls made where the mockup left room:
+  - Run the Pub's tab lists the last three drinks poured (and who for), not the waiting orders: the ORDERS panel already shows those.
+  - Date Night's suspicion bar fills with strikes while she's watching, and drains as the eat window runs out while she's away.
+  - The 1-player eat-off's score to beat is your own best (rs_best_chonkoff); 2 players is player 1's score.
+  - Screenshots in headless Chromium at 1280x720 can miss the DOM eat meter: frames take over 300ms there, so wristDomSync hides it. Not a game bug.
 - 2026-12-04: Lewis's remodel paused after batch 1, 2.31.163 (the house inside and the patio).
   - Batch 2 is written but not applied: docs/remodel/garden_wip/garden2.js, wired in by edit10.py.
   - The known audit list for the garden is at 179.

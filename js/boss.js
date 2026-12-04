@@ -25,6 +25,7 @@ import { FOODS, STAGES, pickJunk } from './config.js';
 import { sfx, bossMusic, loadSfx } from './audio.js';
 import { juice } from './juice.js';
 import { FONT, roundRect } from './textures.js';
+import { faceHTML } from './tlhud.js';      // (the co-op strip's faces)
 const BOSS_FOOD = 2;      // (the food in the BOSS FIGHT: twice the usual size, so it reads as ammo for a giant, and it's easy to see, grab and hit with)
 
 const _v = new THREE.Vector3(), _v2 = new THREE.Vector3(), _v3 = new THREE.Vector3(), _q = new THREE.Quaternion(), _X = new THREE.Vector3(1, 0, 0), _Y = new THREE.Vector3(0, 1, 0), _Z = new THREE.Vector3(0, 0, 1);
@@ -171,47 +172,46 @@ class Numbers {
 
 // ---------------------------------------------------------------- the on-screen bits (phone / computer)
 const CSS = `
-#boss-hud { position: fixed; left: 50%; top: calc(max(8px, env(safe-area-inset-top)) + 4px); transform: translateX(-50%); width: min(560px, calc(100vw - 260px)); min-width: 300px; z-index: 21; pointer-events: none; display: none; font-family: "Arial Black", Arial, sans-serif; color: #fff; text-shadow: 0 2px 0 #000; }
+#boss-hud { position: fixed; left: 50%; top: calc(max(8px, env(safe-area-inset-top)) + 4px); transform: translateX(-50%); width: min(620px, calc(100vw - 260px)); min-width: 300px; z-index: 21; pointer-events: none; display: none; font-family: "Arial Black", Arial, sans-serif; color: #fff3d6; text-shadow: 0 2px 0 #000; }
 body.flat #boss-hud.on { display: block; } body.gameover #boss-hud, body.boss-cine #boss-hud { display: none !important; }
-body.boss-cine #touch, body.boss-cine #mp-chip, body.boss-cine #chat-log, body.boss-cine #vc-list, body.boss-cine #warm-bar { visibility: hidden !important; }
-#boss-hud .bh-say { margin: 6px auto 0; width: fit-content; max-width: 100%; text-align: center; font: italic 700 14px Arial, sans-serif; padding: 4px 12px; border-radius: 10px; background: rgba(0,0,0,0.62); display: none; }
+#boss-hud .bh-say { margin: 6px auto 0; width: fit-content; max-width: 100%; text-align: center; font: italic 700 14px Arial, sans-serif; padding: 4px 12px; border-radius: 10px; background: rgba(6,10,34,0.8); border: 1.5px solid rgba(240,180,64,.5); display: none; }
 #boss-hud .bh-say.on { display: block; } #boss-hud .bh-say b { font: 900 13px "Arial Black", Arial, sans-serif; color: var(--bc, #f0b440); font-style: normal; margin-right: 6px; }
-#boss-hud .bh-top { display: flex; align-items: flex-end; gap: 8px; margin-bottom: 3px; }
-#boss-hud .bh-face { width: 40px; height: 40px; border-radius: 50%; border: 3px solid var(--bc, #f0b440); object-fit: cover; background: #222; flex: none; box-shadow: 0 2px 0 #000; }
-#boss-hud .bh-name { font-size: 22px; line-height: 1; letter-spacing: 1px; color: #fff; white-space: nowrap; }
-#boss-hud .bh-title { font-size: 11px; color: var(--bc, #f0b440); letter-spacing: 1px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-#boss-hud .bh-ph { margin-left: auto; font-size: 12px; padding: 3px 8px; border-radius: 8px; background: rgba(0,0,0,0.6); border: 2px solid var(--bc, #f0b440); white-space: nowrap; flex: none; }
-#boss-hud .bh-bar { position: relative; height: 22px; border-radius: 11px; background: rgba(10,10,20,0.78); border: 3px solid #111; box-shadow: 0 0 0 2px rgba(255,255,255,0.55), 0 3px 0 rgba(0,0,0,0.4); overflow: hidden; }
-#boss-hud .bh-bar i { position: absolute; left: 0; top: 0; bottom: 0; border-radius: 8px; }
-#boss-hud .bh-trail { background: #fff3b0; transition: width .5s ease-out .25s; }
-#boss-hud .bh-fill { background: linear-gradient(180deg, #ff5a5a, #c00 55%, #7a0000); }
-#boss-hud.ph2 .bh-fill { background: linear-gradient(180deg, #ffb13b, #e8590c 55%, #8a2a00); }
-#boss-hud.ph3 .bh-fill { background: linear-gradient(180deg, #e879f9, #a21caf 55%, #4a044e); }
-#boss-hud .bh-bar b { position: absolute; top: 0; bottom: 0; width: 3px; background: rgba(0,0,0,0.6); }
-#boss-hud .bh-hp { position: absolute; inset: 0; display: flex; align-items: center; justify-content: center; font-size: 12px; letter-spacing: 1px; }
-#boss-hud.low .bh-bar { animation: bhlow .5s infinite alternate; } @keyframes bhlow { to { box-shadow: 0 0 0 2px #fff, 0 0 14px #ff2a2a; } }
-#boss-hud.hit .bh-bar { animation: bhhit .18s; } @keyframes bhhit { 0% { transform: translateX(-4px); } 50% { transform: translateX(4px); } 100% { transform: none; } }
-#boss-hud.shield .bh-fill { filter: grayscale(0.7) brightness(1.4); }
-#boss-hud .bh-me { display: flex; justify-content: center; gap: 10px; margin-top: 5px; font-size: 13px; }
-#boss-hud .bh-me .bh-st { display: inline-flex; flex-direction: column; align-items: center; background: rgba(0,0,0,0.6); padding: 2px 9px 3px; border-radius: 9px; white-space: nowrap; line-height: 1.1; }
-#boss-hud .bh-me .bh-st small { font: 900 9.5px Arial, sans-serif; letter-spacing: 1px; color: #c9d3ff; text-shadow: none; }      /* (a little label over each: whose health, whose power) */
+/* THE BOSS FIGHT's bar (2.31.171, the owner's pick: docs/mockups/topleft.html option 2 THREE PHASES): the boss's face and
+   name, a bar for each phase stacked (the one being fought bright, the ones done empty, the ones to come dim), and the
+   co-op strip full width under it: everyone's face and hearts, your power */
+#boss-hud .bh-head { display: flex; align-items: center; gap: 9px; margin-right: var(--bhr, 0px); }
+#boss-hud .bh-face { width: 46px; height: 46px; border-radius: 50%; border: 3px solid #ff3b3b; object-fit: cover; background: #2a3570; flex: none; box-shadow: 0 3px 0 #000, 0 0 12px rgba(255,59,59,.45); }
+#boss-hud .bh-main { flex: 1; min-width: 0; }
+#boss-hud .bh-nm { display: flex; align-items: baseline; gap: 8px; }
+#boss-hud .bh-name { font-size: 18px; line-height: 1; letter-spacing: .5px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; min-width: 0; }
+#boss-hud .bh-hp { font: 900 10px Arial, sans-serif; letter-spacing: 1px; color: #c9d3ff; white-space: nowrap; }
+#boss-hud .bh-ph { margin-left: auto; font-size: 11px; letter-spacing: 1px; color: #ff6b6b; white-space: nowrap; flex: none; }
+#boss-hud.shield .bh-ph { color: #9fd8ff; }
+#boss-hud .bh-bars { display: flex; flex-direction: column; gap: 3px; margin-top: 4px; }
+#boss-hud .bh-p { position: relative; height: 7px; border-radius: 4px; background: rgba(255,243,214,.15); overflow: hidden; box-shadow: inset 0 0 0 1px rgba(0,0,0,.5); transition: height .3s, opacity .3s; }
+#boss-hud .bh-p i { position: absolute; left: 0; top: 0; bottom: 0; border-radius: inherit; }
+#boss-hud .bh-p .tr { background: #fff3b0; transition: width .5s ease-out .25s; }
+#boss-hud .bh-p .fl { background: var(--pc); transition: width .15s; }
+#boss-hud .bh-p[data-p="1"] { --pc: linear-gradient(180deg, #ff5a5a, #c8323c); } #boss-hud .bh-p[data-p="2"] { --pc: linear-gradient(180deg, #ffb13b, #e8590c); } #boss-hud .bh-p[data-p="3"] { --pc: linear-gradient(180deg, #e879f9, #a21caf); }
+#boss-hud .bh-p.now { height: 11px; box-shadow: inset 0 0 0 1px rgba(0,0,0,.5), 0 0 0 1.5px rgba(255,243,214,.6); }
+#boss-hud .bh-p.later { opacity: .45; } #boss-hud .bh-p.done { opacity: .35; }
+#boss-hud.low .bh-p.now { animation: bhlow .5s infinite alternate; } @keyframes bhlow { to { box-shadow: 0 0 0 1.5px #fff, 0 0 12px #ff2a2a; } }
+#boss-hud.hit .bh-bars { animation: bhhit .18s; } @keyframes bhhit { 0% { transform: translateX(-4px); } 50% { transform: translateX(4px); } 100% { transform: none; } }
+#boss-hud.shield .bh-p .fl { filter: grayscale(0.7) brightness(1.4); }
+#boss-hud .bh-team { display: flex; align-items: center; gap: 10px; margin-top: calc(8px + var(--bht, 0px)); padding: 5px 9px; flex-wrap: nowrap; overflow: hidden; }
+#boss-hud .bh-mate { display: inline-flex; align-items: center; gap: 3px; flex: none; } #boss-hud .bh-mate.out { opacity: .45; filter: grayscale(1); }
+#boss-hud .bh-mate .hs { display: inline-flex; gap: 1px; font-size: 10px; } #boss-hud .bh-mate .hs .tl-ic svg { width: 11px; height: 11px; }
+#boss-hud .bh-mate small { font: 900 10px Arial, sans-serif; color: #ff8a80; }
+#boss-hud .bh-pow { margin-left: auto; flex: none; }
 #boss-hud .bh-warn { margin: 6px auto 0; width: fit-content; max-width: 100%; text-align: center; font-size: 14px; padding: 5px 12px; border-radius: 11px; background: rgba(200,0,0,0.88); border: 2px solid #f0b440; display: none; animation: bhwarn .35s infinite alternate; }
 #boss-hud .bh-warn.on { display: block; } #boss-hud .bh-warn.good { background: rgba(0,140,40,0.9); } @keyframes bhwarn { to { transform: scale(1.06); } }
-@media (max-aspect-ratio: 1/1) { #boss-hud { width: calc(100vw - 20px); min-width: 0; } #boss-hud .bh-name { font-size: 19px; } #boss-hud .bh-face { width: 34px; height: 34px; } }
-/* a phone (either way up): the card is one row and the bar; nothing says the same thing twice */
-body.compact-ui #boss-hud { display: none; grid-template-columns: 1fr auto; grid-template-areas: "top me" "bar bar" "warn warn" "say say"; column-gap: 6px; align-items: center; }
-body.compact-ui.flat #boss-hud.on { display: grid; }
-body.compact-ui #boss-hud .bh-top { grid-area: top; align-items: center; gap: 6px; margin: 0 0 4px; min-width: 0; }
-body.compact-ui #boss-hud .bh-me { grid-area: me; margin: 0 0 4px; gap: 4px; font-size: 11px; justify-content: flex-end; }
-body.compact-ui #boss-hud .bh-me .bh-st { padding: 1px 6px 2px; } body.compact-ui #boss-hud .bh-me .bh-st small { font-size: 8.5px; }
-body.compact-ui #boss-hud .bh-bar { grid-area: bar; height: 18px; } body.compact-ui #boss-hud .bh-hp { font-size: 11px; }
-body.compact-ui #boss-hud .bh-warn { grid-area: warn; font-size: 12px; padding: 4px 10px; margin-top: 5px; }
-body.compact-ui #boss-hud .bh-say { grid-area: say; font-size: 12px; padding: 3px 10px; margin-top: 5px; }
+body.compact-ui #boss-hud { left: max(8px, env(safe-area-inset-left)); transform: none; width: calc(100vw - 16px - env(safe-area-inset-left) - env(safe-area-inset-right)); min-width: 0; top: max(8px, env(safe-area-inset-top)); }
+body.compact-ui #boss-hud .bh-face { width: 40px; height: 40px; } body.compact-ui #boss-hud .bh-name { font-size: 16px; }
+body.compact-ui #boss-hud .bh-warn { font-size: 12px; padding: 4px 10px; margin-top: 5px; } body.compact-ui #boss-hud .bh-say { font-size: 12px; padding: 3px 10px; margin-top: 5px; }
 body.compact-ui #boss-hud .bh-warn.on ~ .bh-say { display: none; }      /* (a warning up: the quote waits) */
-body.compact-ui #boss-hud .bh-title { display: none; }
-body.compact-ui #boss-hud .bh-face { width: 28px; height: 28px; border-width: 2px; }
-body.compact-ui #boss-hud .bh-name { font-size: 16px; }
-body.compact-ui #boss-hud .bh-ph { margin-left: 4px; font-size: 10px; padding: 2px 6px; }
+@media (max-height: 500px) { #boss-hud .bh-team { margin-top: 5px; padding: 3px 8px; } #boss-hud .bh-face { width: 34px; height: 34px; } }
+body.boss-cine #touch, body.boss-cine #mp-chip, body.boss-cine #chat-log, body.boss-cine #vc-list, body.boss-cine #warm-bar { visibility: hidden !important; }
+/* a phone (either way up): the card is one row and the bar; nothing says the same thing twice */
 body.compact-ui.ui-boss #mp-chip { display: none !important; }
 body.compact-ui.ui-boss #chat-log > :nth-last-child(n+3) { display: none; }
 #boss-over { position: fixed; inset: 0; z-index: 44; display: none; align-items: center; justify-content: center; pointer-events: none; font-family: "Arial Black", Arial, sans-serif; text-align: center; color: #fff; overflow: hidden; }
@@ -1120,9 +1120,9 @@ export class BossFight {
   buildHud() {
     const mk = (id) => { let el = document.getElementById(id); if (!el) { el = document.createElement('div'); el.id = id; document.body.appendChild(el); } el.className = ''; return el; };
     this.hudEl = mk('boss-hud'); this.introEl = mk('boss-intro'); this.overEl = mk('boss-over');
-    this.hudEl.innerHTML = '<div class="bh-top"><img class="bh-face" alt=""><div style="min-width:0"><div class="bh-name"></div><div class="bh-title"></div></div><div class="bh-ph"></div></div><div class="bh-bar"><i class="bh-trail"></i><i class="bh-fill"></i><b style="left:33.3%"></b><b style="left:66.6%"></b><span class="bh-hp"></span></div><div class="bh-me"><span class="bh-st"><small>YOUR HEALTH</small><span class="bh-hearts"></span></span><span class="bh-st"><small>YOUR POWER</small><span class="bh-pow"></span></span></div><div class="bh-warn"></div><div class="bh-say"></div>';
+    this.hudEl.innerHTML = '<div class="bh-head"><img class="bh-face" alt=""><div class="bh-main"><div class="bh-nm"><span class="bh-name"></span><span class="bh-hp"></span><span class="bh-ph"></span></div><div class="bh-bars">' + [1, 2, 3].map(p => `<div class="bh-p" data-p="${p}"><i class="tr"></i><i class="fl"></i></div>`).join('') + '</div></div></div><div class="bh-team tl-pn"></div><div class="bh-warn"></div><div class="bh-say"></div>';
     const q = (s) => this.hudEl.querySelector(s);
-    this.ui = { face: q('.bh-face'), name: q('.bh-name'), title: q('.bh-title'), ph: q('.bh-ph'), fill: q('.bh-fill'), trail: q('.bh-trail'), hp: q('.bh-hp'), hearts: q('.bh-hearts'), pow: q('.bh-pow'), warn: q('.bh-warn'), say: q('.bh-say') };
+    this.ui = { face: q('.bh-face'), name: q('.bh-name'), ph: q('.bh-ph'), hp: q('.bh-hp'), bars: [...this.hudEl.querySelectorAll('.bh-p')], team: q('.bh-team'), warn: q('.bh-warn'), say: q('.bh-say') };
     // in the headset: a bar over its head
     const cv = document.createElement('canvas'); cv.width = 512; cv.height = 128; const tex = new THREE.CanvasTexture(cv); tex.colorSpace = THREE.SRGBColorSpace;
     this.bar3 = new THREE.Sprite(new THREE.SpriteMaterial({ map: tex, transparent: true, depthWrite: false })); this.bar3.renderOrder = 12; this.bar3.visible = false; this.bar3.userData = { cv, tex }; this.g.scene.add(this.bar3);
@@ -1132,34 +1132,33 @@ export class BossFight {
     this.hudEl.classList.toggle('on', !!this.id && !this.inIntro && !this.ended);
     if (!this.id) return;
     if (this.sayT > 0) this.sayT -= dt;
-    const key = [this.id, this.hp, this.mx, this.ph, this.hearts, this.power, this.out > 0 ? Math.ceil(this.out) : 0, this.shielded, this.warnT > 0 ? this.warnText : '', this.sayT > 0 ? this.sayText : ''].join('|');
+    const key = [this.id, this.hp, this.mx, this.ph, this.hearts, this.mpOn ? [...this.players.values()].map(q => q.hp + (q.out ? 'o' : '')).join('') + (this.g.net ? this.g.net.players.size : '') : '', this.power, this.out > 0 ? Math.ceil(this.out) : 0, this.shielded, this.warnT > 0 ? this.warnText : '', this.sayT > 0 ? this.sayText : ''].join('|');
     if (this.hudHit > 0) { this.hudHit -= dt; if (!this.hudEl.classList.contains('hit')) this.hudEl.classList.add('hit'); } else this.hudEl.classList.remove('hit');
     if (key !== this.hudKey) {
       this.hudKey = key; const pct = this.pct * 100;
       if (ui.face.dataset.id !== this.id) { ui.face.dataset.id = this.id; ui.face.src = portrait(this.id); this.hudEl.style.setProperty('--bc', d.color); }
-      ui.name.textContent = d.name; ui.title.textContent = d.title; ui.ph.textContent = this.shielded && this.st === 'phase' ? '\uE097 PHASE ' + this.ph : 'PHASE ' + this.ph;
-      ui.fill.style.width = pct.toFixed(1) + '%'; ui.trail.style.width = pct.toFixed(1) + '%'; ui.hp.textContent = `${Math.ceil(this.hp)} / ${this.mx}`;
-      this.hudEl.classList.toggle('ph2', this.ph === 2); this.hudEl.classList.toggle('ph3', this.ph === 3); this.hudEl.classList.toggle('low', pct < 15 && pct > 0); this.hudEl.classList.toggle('shield', this.shielded);
-      ui.hearts.textContent = this.out > 0 ? `\uE061 OUT · ${Math.ceil(this.out)}s` : '\uE028'.repeat(this.hearts) + '\uE068'.repeat(MAX_HEARTS - this.hearts);
-      ui.pow.textContent = `\uE010 x${this.power.toFixed(1)}`;      // (the label over it says YOUR POWER)
+      ui.name.textContent = d.name; ui.ph.textContent = this.shielded && this.st === 'phase' ? '\uE097 PHASE ' + this.ph : 'PHASE ' + this.ph; ui.hp.textContent = `${Math.ceil(this.hp)} / ${this.mx}`;
+      // (a bar per phase: phase 1 is the top third of its health, phase 3 the last)
+      ui.bars.forEach((el, i) => { const k = Math.max(0, Math.min(1, (this.pct - (2 - i) / 3) * 3)), w = (k * 100).toFixed(1) + '%'; el.firstChild.style.width = w; el.lastChild.style.width = w;
+        el.classList.toggle('now', i + 1 === this.ph); el.classList.toggle('done', i + 1 < this.ph); el.classList.toggle('later', i + 1 > this.ph); });
+      this.hudEl.classList.toggle('low', pct < 15 && pct > 0); this.hudEl.classList.toggle('shield', this.shielded);
+      ui.team.innerHTML = this.teamHtml();
       const on = this.warnT > 0 && this.warnText; ui.warn.classList.toggle('on', !!on); ui.warn.classList.toggle('good', !!this.warnGood); if (on) ui.warn.textContent = this.warnText;
       const sy = this.sayT > 0 && this.sayText; ui.say.classList.toggle('on', !!sy); if (sy) ui.say.innerHTML = `<b>${esc(d.name)}</b>“${esc(this.sayText)}”`;
       this.drawBar3();
     }
-    // portrait phones: under the Eat Meter box in the corner (it takes the top of the screen)
     this.placeHud();
     // the headset's bar: over its head
     this.bar3.visible = !!(xr && this.c && !this.over && !this.inIntro);
     if (this.bar3.visible) { const h = this.drawn(this.c.rag.pos('head', _v)); this.bar3.position.set(h.x, h.y + 0.55 * this.S, h.z); this.bar3.scale.set(2.6, 0.65, 1); }
   }
-  placeHud() {
-    const cam = this.g.camera, asp = cam.aspect, key = asp.toFixed(3) + ':' + cam.fov.toFixed(1) + ':' + innerHeight;
-    if (key === this.hudPlace) return; this.hudPlace = key;
-    if (asp >= 1) { this.hudEl.style.top = ''; return; }
-    const hh = 0.3 * Math.tan(THREE.MathUtils.degToRad(cam.fov / 2)), hw = hh * asp, sc = Math.min(1.25, hw * 1.12 / 0.1);
-    const below = (0.075 * sc + 0.024) / (2 * hh) * innerHeight;
-    this.hudEl.style.top = Math.round(below + 6) + 'px';
-  }
+  placeHud() { if (this.hudPlace !== 'top') { this.hudPlace = 'top'; this.hudEl.style.top = ''; } }      // (along the top, beside the corner's buttons: main.js layout keeps it off them)
+  // the co-op strip: everyone's face and hearts (yours first), knocked out greyed with their seconds; your power
+  teamHtml() {
+    const I = window.Icons, hs = (n) => `<span class="hs">${Array.from({ length: MAX_HEARTS }, (_, i) => `<span class="tl-ic">${I ? I.svg(i < n ? 'heart' : 'heartEmpty', '#ff6b6b') : ''}</span>`).join('')}</span>`, net = this.g.net;
+    const me = (net && net.connected && net.char) || 'ronnie', rows = [{ c: me, hp: this.hearts, out: this.out > 0 ? Math.ceil(this.out) : 0 }];
+    if (this.mpOn && net) for (const [id, q] of net.players) { const ps = this.players.get(id); rows.push({ c: q.char || 'ronnie', hp: ps ? ps.hp : MAX_HEARTS, out: ps && ps.out ? 1 : 0 }); }
+    return rows.slice(0, 6).map(r => `<span class="bh-mate${r.out ? ' out' : ''}">${faceHTML(r.c, 22, '1.5px solid #f0b440')}${r.out && r === rows[0] ? `<small>OUT ${r.out}s</small>` : hs(r.hp)}</span>`).join('') + `<span class="tl-pl bh-pow">${I ? `<span class="tl-ic">${I.svg('flex', '#f0b440')}</span>` : ''}x${this.power.toFixed(1)}</span>`; }
   drawBar3() {
     const { cv, tex } = this.bar3.userData, g = cv.getContext('2d'), d = this.def, w = 512;
     g.clearRect(0, 0, w, 128);
