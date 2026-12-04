@@ -33,3 +33,50 @@ export const vcPhong = new THREE.MeshPhongMaterial({ vertexColors: true, shinine
 export const box = (w, h, d) => new THREE.BoxGeometry(w, h, d);
 export const cyl = (rt, rb, h, seg = 16) => new THREE.CylinderGeometry(rt, rb, h, seg);
 export const sph = (r, ws = 12, hs = 8) => new THREE.SphereGeometry(r, ws, hs);
+
+// NO SEE-THROUGH: make a merged shape solid from every side. Its pieces are found again (triangles joined by a shared
+// edge). A closed piece facing inwards (drawn inside-out: you'd see through its near side to the inside of its far
+// side, and anything inside it, like seeds through the bottom of a bun) is turned the right way out; an open sheet
+// (cheese, lettuce, a wrapper, a tube's open end) gets a back, so it isn't invisible from behind. (tests/seethrough)
+// (the pieces of a merged, unindexed shape: triangles joined by a shared edge. Each piece: its triangles, whether
+// its skin is closed, and its volume (negative: inside-out; about none: a sheet with a back))
+export function solidPieces(g) {
+  const pos = g.attributes.position, T = pos.count / 3, keys = new Map(), kid = new Int32Array(pos.count), Q = 1e5;
+  for (let i = 0; i < pos.count; i++) { const k = Math.round(pos.getX(i) * Q) + ',' + Math.round(pos.getY(i) * Q) + ',' + Math.round(pos.getZ(i) * Q); let v = keys.get(k); if (v === undefined) keys.set(k, v = keys.size); kid[i] = v; }
+  const par = new Int32Array(T).map((_, i) => i), find = (a) => { while (par[a] !== a) { par[a] = par[par[a]]; a = par[a]; } return a; };
+  const edges = new Map(), ek = (a, b) => a < b ? a * 4194304 + b : b * 4194304 + a, comp = new Int32Array(T).fill(-1);
+  for (let t = 0; t < T; t++) { const a = kid[t * 3], b = kid[t * 3 + 1], c = kid[t * 3 + 2]; if (a === b || b === c || a === c) continue; comp[t] = t;
+    for (const e of [ek(a, b), ek(b, c), ek(c, a)]) { const o = edges.get(e); if (o) { o.n++; par[find(t)] = find(o.t); } else edges.set(e, { n: 1, t }); } }
+  const pieces = new Map(); for (let t = 0; t < T; t++) if (comp[t] >= 0) { const r = comp[t] = find(t); let c = pieces.get(r); if (!c) pieces.set(r, c = { tris: [], open: false, v: 0, va: 0 }); c.tris.push(t); }
+  for (const o of edges.values()) if (o.n % 2) pieces.get(find(o.t)).open = true;
+  const A = new THREE.Vector3(), B = new THREE.Vector3(), C = new THREE.Vector3(), X = new THREE.Vector3(), O = new THREE.Vector3();
+  for (const c of pieces.values()) {
+    O.set(0, 0, 0); for (const t of c.tris) O.add(A.fromBufferAttribute(pos, t * 3)); O.divideScalar(c.tris.length);
+    for (const t of c.tris) { A.fromBufferAttribute(pos, t * 3).sub(O); B.fromBufferAttribute(pos, t * 3 + 1).sub(O); C.fromBufferAttribute(pos, t * 3 + 2).sub(O); const v = A.dot(X.crossVectors(B, C)); c.v += v; c.va += Math.abs(v); }
+    c.solid = !c.open && c.v > 0.05 * c.va;
+  }
+  return { kid, comp, pieces };
+}
+export function sealSolid(geo) {
+  const g = geo.index ? geo.toNonIndexed() : geo, pos = g.attributes.position, nor = g.attributes.normal;
+  const { pieces } = solidPieces(g), flip = [], twin = [];
+  for (const c of pieces.values()) { if (c.open) twin.push(...c.tris); else if (c.v < -0.2 * c.va) flip.push(...c.tris); }
+  const A = new THREE.Vector3(), B = new THREE.Vector3(), C = new THREE.Vector3(), X = new THREE.Vector3(), O = new THREE.Vector3();
+  if (!flip.length && !twin.length) return g;
+  const names = Object.keys(g.attributes), swap = (attr, i, j) => { for (let k = 0; k < attr.itemSize; k++) { const a = attr.array[i * attr.itemSize + k]; attr.array[i * attr.itemSize + k] = attr.array[j * attr.itemSize + k]; attr.array[j * attr.itemSize + k] = a; } };
+  // (a turned piece's normals follow its faces, unless they already pointed out)
+  const faceN = (t) => { A.fromBufferAttribute(pos, t * 3); B.fromBufferAttribute(pos, t * 3 + 1); C.fromBufferAttribute(pos, t * 3 + 2); return X.subVectors(C, B).cross(O.subVectors(A, B)); };
+  const agree = (list) => { let s = 0; if (nor) for (const t of list) { const f = faceN(t); for (let k = 0; k < 3; k++) s += f.x * nor.getX(t * 3 + k) + f.y * nor.getY(t * 3 + k) + f.z * nor.getZ(t * 3 + k); } return s; };
+  for (const t of flip) for (const n of names) swap(g.attributes[n], t * 3, t * 3 + 2);
+  if (nor && agree(flip) < 0) for (const t of flip) for (let k = 0; k < 3; k++) { const i = t * 3 + k; nor.setXYZ(i, -nor.getX(i), -nor.getY(i), -nor.getZ(i)); }
+  if (twin.length) {
+    if (nor && agree(twin) < 0) for (const t of twin) for (let k = 0; k < 3; k++) { const i = t * 3 + k; nor.setXYZ(i, -nor.getX(i), -nor.getY(i), -nor.getZ(i)); }
+    const n0 = pos.count, out = new THREE.BufferGeometry();
+    for (const n of names) { const a = g.attributes[n], s = a.itemSize, arr = new a.array.constructor((n0 + twin.length * 3) * s); arr.set(a.array);
+      twin.forEach((t, j) => { for (let k = 0; k < 3; k++) { const src = (t * 3 + (2 - k)) * s, dst = (n0 + j * 3 + k) * s; for (let q = 0; q < s; q++) arr[dst + q] = n === 'normal' ? -a.array[src + q] : a.array[src + q]; } });
+      out.setAttribute(n, new THREE.BufferAttribute(arr, s, a.normalized)); }
+    out.computeBoundingSphere(); out.computeBoundingBox(); return out;
+  }
+  for (const n of names) g.attributes[n].needsUpdate = true;
+  g.computeBoundingSphere(); return g;
+}

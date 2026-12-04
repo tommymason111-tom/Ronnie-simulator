@@ -295,16 +295,16 @@ tommy.onTripAnnounce = (t) => director.announce(t, 'trip');
 tommy.cardUp = () => !!(attackFx && attackFx.cardT >= 0);      // (his throw waits till the attack card's gone)
 tommy.canTrip = () => director.canAttack(tommy, 'trip');   // he waits his turn like everyone else
 
-const SNACK_SFX = { burger: 'chomp', pizza: 'chomp', doughnut: 'squish', hotdog: 'munch', fries: 'crunch', kebab: 'chomp', chicken: 'crunch', taco: 'crunch', crisps: 'crunch', choc: 'snap', cookie: 'crunch', icecream: 'lick', sausageroll: 'munch', croissant: 'munch', baguette: 'munch', muffin: 'squish', painchoc: 'munch', swirl: 'lick', icedbun: 'squish', pretzel: 'crunch', nuggets: 'crunch', pasty: 'munch', onionrings: 'crunch', burrito: 'munch', waffle: 'crunch', pancakes: 'squish', churros: 'crunch', cupcake: 'squish', baconbap: 'munch' };
+const SNACK_SFX = { burger: 'chomp', pizza: 'chomp', doughnut: 'squish', hotdog: 'munch', fries: 'crunch', kebab: 'chomp', chicken: 'crunch', taco: 'crunch', crisps: 'crunch', choc: 'snap', cookie: 'crunch', icecream: 'lick', sausageroll: 'munch', croissant: 'munch', baguette: 'munch', muffin: 'squish', painchoc: 'munch', swirl: 'lick', icedbun: 'squish', pretzel: 'crunch', nuggets: 'crunch', pasty: 'munch', onionrings: 'crunch', burrito: 'munch', waffle: 'crunch', pancakes: 'squish', churros: 'crunch', cupcake: 'squish'};
 const SNACK_WORD = { burger: ['CHOMP!', 'MUNCH!', 'NOM!'], pizza: ['CRUNCH!', 'MUNCH!'], doughnut: ['SQUISH!', 'NOM NOM!'],
   hotdog: ['CHOMP!', 'DOG DOWN!'], fries: ['CRUNCH!', 'CHIPPY!'], kebab: ['DONER!', 'CHOMP!', '3AM VIBES!'], chicken: ['CRUNCH!', 'FINGER LICKIN!'], taco: ['CRUNCH!', 'TACO TIME!'],
   crisps: ['CRUNCH!', 'RUSTLE!'], choc: ['SNAP!', 'NOM!'], cookie: ['CRUNCH!', 'NOM!'], icecream: ['BRAIN FREEZE!', 'SLURP!'], sausageroll: ['FLAKY!', 'CHOMP!'],
   croissant: ['FLAKY!', 'OUI OUI!'], baguette: ['CRUNCH!', 'OH LA LA!'], muffin: ['SQUISH!', 'CHOC!'], painchoc: ['FLAKY!', 'MAGNIFIQUE!'], swirl: ['SWIRL!', 'NOM!'], icedbun: ['STICKY!', 'NOM!'], pretzel: ['TWISTED!', 'CRUNCH!'],
   nuggets: ['NUGGIES!', 'CRUNCH!'], pasty: ['PROPER PASTY!', 'CHOMP!'], onionrings: ['RING RING!', 'CRUNCH!'], burrito: ['BURRITO!', 'CHOMP!'], waffle: ['WAFFLE!', 'CRUNCH!'],
-  pancakes: ['STACKED!', 'SYRUPY!'], churros: ['OLE!', 'CRUNCH!'], cupcake: ['SQUISH!', 'SPRINKLES!'], baconbap: ['BACON!', 'BAP!'] };
+  pancakes: ['STACKED!', 'SYRUPY!'], churros: ['OLE!', 'CRUNCH!'], cupcake: ['SQUISH!', 'SPRINKLES!'] };
 const CRUMB_COLORS = {
   nuggets: [0xd9902e, 0xf0c070, 0xa86020], pasty: [0xe0a050, 0xf2cf90, 0x8a5a3a], onionrings: [0xe0a040, 0xf6d080, 0xfaf6e8], burrito: [0xf2dcae, 0x5a2a1a, 0xd8352a, 0x6fbf3f],
-  waffle: [0xe0a050, 0xd8102e, 0xfffcf4], pancakes: [0xe8b060, 0x9a4a10, 0x2a2a6a], churros: [0xc98a3a, 0xf4e6c8, 0x3a1a08], cupcake: [0xffb0d8, 0xc98a4a, 0x3fa3ff], baconbap: [0xe8c890, 0xd9707a, 0xf6e6d8],
+  waffle: [0xe0a050, 0xd8102e, 0xfffcf4], pancakes: [0xe8b060, 0x9a4a10, 0x2a2a6a], churros: [0xc98a3a, 0xf4e6c8, 0x3a1a08], cupcake: [0xffb0d8, 0xc98a4a, 0x3fa3ff],
   burger: [0xd9933f, 0x5a2e14, 0x4caf3c, 0xffc21a, 0xe0a04a],
   pizza: [0xf2b233, 0xc9852f, 0xb3261e, 0xffe08a],
   doughnut: [0xff6fae, 0xd9a05b, 0x3fc1ff, 0xfff04a, 0xffffff],

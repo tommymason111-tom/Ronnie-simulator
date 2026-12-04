@@ -89,7 +89,7 @@ const ATTACKS = {
 const ANNOUNCE_T = 2;
 // what each thing's worth in calories: the Supermarket Sweep's score (the trolley's total), the eat-off's calorie counter
 export const kcalOf = (it) => KCAL[it.type] ?? Math.round((it.def.chonk || 0) * 25);
-export const KCAL = { nuggets: 430, pasty: 480, onionrings: 380, burrito: 600, waffle: 310, pancakes: 520, churros: 360, cupcake: 300, baconbap: 450, spirit: 230, can: 160, burger: 550, pizza: 290, doughnut: 260, hotdog: 330, fries: 420, kebab: 900, chicken: 380, taco: 230, crisps: 180, choc: 250, cookie: 210, icecream: 270, sausageroll: 330, pint: 210, shake: 320, beer: 150, croissant: 230, baguette: 650, muffin: 420, painchoc: 280, swirl: 340, icedbun: 300, pretzel: 290 };
+export const KCAL = { nuggets: 430, pasty: 480, onionrings: 380, burrito: 600, waffle: 310, pancakes: 520, churros: 360, cupcake: 300, spirit: 230, can: 160, burger: 550, pizza: 290, doughnut: 260, hotdog: 330, fries: 420, kebab: 900, chicken: 380, taco: 230, crisps: 180, choc: 250, cookie: 210, icecream: 270, sausageroll: 330, pint: 210, shake: 320, beer: 150, croissant: 230, baguette: 650, muffin: 420, painchoc: 280, swirl: 340, icedbun: 300, pretzel: 290 };
 const kc = (n) => Math.round(n).toLocaleString('en-GB') + ' kcal';
 const TROLLEY_PARTS = 12;
 // a shopping trolley (the basket is open on top so you can see what's in it)

@@ -5,7 +5,7 @@
 import * as THREE from 'three';
 import { billboardLayer } from './foods.js';
 
-const HOT = new Set(['burger', 'pizza', 'hotdog', 'kebab', 'chicken', 'pasty', 'sausageroll', 'nuggets', 'fries', 'burrito', 'waffle', 'pancakes', 'baconbap', 'churros', 'coffee']);
+const HOT = new Set(['burger', 'pizza', 'hotdog', 'kebab', 'chicken', 'pasty', 'sausageroll', 'nuggets', 'fries', 'burrito', 'waffle', 'pancakes', 'churros', 'coffee']);
 const COLD = new Set(['can', 'beer', 'cider', 'soft', 'shake']);
 const NEAR = 2.6, MAXHOT = 4, PUFFS = 5, MAXCOLD = 3, DROPS = 16, COOL = 150;
 const _p = new THREE.Vector3(), _w = new THREE.Vector3(), _q = new THREE.Quaternion(), _s = new THREE.Vector3(), _m = new THREE.Matrix4(), _l = new THREE.Matrix4(), _c = new THREE.Color(0xdff3ff);

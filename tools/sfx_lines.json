@@ -20,7 +20,6 @@
 {"id": "bite_pancakes", "grp": "food", "prompt": "one bite of a stack of fluffy pancakes soaked in syrup, soft sticky wet mouth sound", "seconds": 0.7, "variants": 2},
 {"id": "bite_churros", "grp": "food", "prompt": "one bite of a churro, crisp fried sugary dough crunch, mouth sound", "seconds": 0.6, "variants": 2},
 {"id": "bite_cupcake", "grp": "food", "prompt": "one bite of a cupcake, soft sponge and thick creamy icing, soft smacking mouth sound", "seconds": 0.6, "variants": 2},
-{"id": "bite_baconbap", "grp": "food", "prompt": "one bite of a bacon roll, soft floury bap and crispy bacon crackle, mouth sound", "seconds": 0.7, "variants": 2},
 {"id": "bite_croissant", "grp": "food", "prompt": "one bite of a fresh croissant, delicate flaky pastry layers crackling, mouth sound", "seconds": 0.6, "variants": 2},
 {"id": "bite_baguette", "grp": "food", "prompt": "one bite tearing a piece off a crusty baguette, hard crust cracking loudly then chewy bread, mouth sound", "seconds": 0.8, "variants": 2},
 {"id": "bite_muffin", "grp": "food", "prompt": "one bite of a chocolate muffin, soft dense crumbly cake, muffled mouth sound", "seconds": 0.6, "variants": 2},

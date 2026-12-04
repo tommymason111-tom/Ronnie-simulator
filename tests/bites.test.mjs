@@ -20,9 +20,7 @@ export default async function () {
         if (def.bites >= 2) {
           for (let k = 1; k < def.bites; k++) { it.setBites(def.bites - k); const st = [];
             for (const m of levels) { const sh = it.shapes.find(([mm]) => mm === m); if (!sh) { st.push(-1); continue; }
-              const a = sh[1].attributes.position, g = m.geometry, q = g.attributes.position; let moved = 0;
-              if (g !== sh[1]) for (let i = 0; i < a.count; i++) if (Math.abs(a.getX(i) - q.getX(i)) + Math.abs(a.getY(i) - q.getY(i)) + Math.abs(a.getZ(i) - q.getZ(i)) > 1e-5) moved++;
-              st.push(moved); }
+              const g = m.geometry; st.push(g !== sh[1] ? g.userData.bitten || 0 : 0); }      // (how many of its points the bite took)
             o.stages.push(st); }
           it.setBites(def.bites); o.whole = levels.every(m => { const sh = it.shapes.find(([mm]) => mm === m); return sh && m.geometry === sh[1]; });
         }
@@ -31,11 +29,11 @@ export default async function () {
       return out; });
     const types = Object.keys(r), one = types.filter(t => r[t].bites < 2);
     console.log(`  bites: ${types.length} foods, ${types.length - one.length} with bite stages; eaten in one go: ${one.join(', ')}`);
-    C.ok(types.length >= 41, `only ${types.length} foods checked (FOODS missing?)`);
+    C.ok(types.length >= 40, `only ${types.length} foods checked (FOODS missing?)`);
     for (const t of types) { const o = r[t]; if (o.bites < 2) continue;
       C.ok(o.shapes === o.levels, `${t}: ${o.shapes} of its ${o.levels} shapes (close-up and far) take bites`);
       o.stages.forEach((st, k) => st.forEach((n, l) => {
-        C.ok(n > 0, `${t}: bite ${k + 1} shows no bite on its ${l ? 'far' : 'close-up'} shape (${n} points moved)`);
+        C.ok(n > 0, `${t}: bite ${k + 1} shows no bite on its ${l ? 'far' : 'close-up'} shape (${n} points bitten off)`);
         if (k) C.ok(n >= o.stages[k - 1][l], `${t}: bite ${k + 1} is smaller than bite ${k} on its ${l ? 'far' : 'close-up'} shape (${n} < ${o.stages[k - 1][l]})`); }));
       C.ok(o.whole, `${t}: a fresh one still has a bite out of it`); }
     C.ok(!p.errors.length, 'page errors: ' + [...new Set(p.errors)].slice(0, 4).join(' | '));

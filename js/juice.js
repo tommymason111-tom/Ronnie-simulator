@@ -29,7 +29,7 @@ const K = 0xd8261c, MU = 0xffc20e, MAYO = 0xf6f0de, BBQ = 0x6a2a12, CHOC = 0x4a2
 export const SAUCES = {
   burger: [K, MU, K], hotdog: [K, MU], kebab: [0xd8352a, MAYO], pizza: [0xc8261c, 0xffd65a], taco: [0xc8301c, 0x7cb342, MAYO], burrito: [0xc8301c, 0x7cb342, MAYO],
   fries: [K, MAYO], nuggets: [BBQ, 0xe8501c], chicken: [BBQ, 0xe8501c], pancakes: [SYRUP, 0xc06a18], waffle: [SYRUP, 0xd8102e], doughnut: [0xff6fae, 0xfff0f6],
-  icecream: [0xffc0d8, 0xfff3d6], choc: [CHOC], muffin: [CHOC], painchoc: [CHOC], churros: [CHOC], cupcake: [0xffb0d8, 0xfff0f6], baconbap: [BROWN, K],
+  icecream: [0xffc0d8, 0xfff3d6], choc: [CHOC], muffin: [CHOC], painchoc: [CHOC], churros: [CHOC], cupcake: [0xffb0d8, 0xfff0f6],
   icedbun: [0xfff8f0], tomato: [0xe53935], orange: [0xffa020], swirl: [0x7a4018], sausageroll: [BROWN],
 };
 // (the bite: the phone's big crumbs, the bite-mark rings, the foods being punched, the calorie sticker, the FOV kick)
