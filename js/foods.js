@@ -448,7 +448,7 @@ export const LEFTOVER = { burger: 'wrapper', hotdog: 'wrapper', kebab: 'wrapper'
 const BITE_FROM = { pizza: [0, 0, -1], choc: [-1, 0, 0], crisps: [0, 1, 0], croissant: [0, 0, -1], icecream: [0, 1, 0], cupcake: [0, 1, 0], fries: [0, 1, 0], nuggets: [0, 1, 0], onionrings: [0, 1, 0], burrito: [1, 0, 0], chicken: [1, 0, 0] };
 export const biteable = (def) => !!def && def.bites >= 2 && !def.drink && !def.prop && !def.veg && !def.poop;
 const biteCache = new WeakMap();      // shape -> its bitten stages (by bites taken)
-export const biteStats = { built: 0, slice: 0 };      // (slice: the longest a frame spent cutting)
+export const biteStats = { built: 0, slice: 0, slices: [] };      // (slice: the longest a frame spent cutting; slices: each frame's, the last few thousand)
 const _bv = new THREE.Vector3(), _bn = new THREE.Vector3(), INSIDE = new THREE.Color(0xf6e3bd), _bcol = new THREE.Color();
 // The bite is a real cut: every triangle inside the mouth is taken away, the ones it crosses are trimmed along it, and
 // each solid piece (bun, patty, sausage...) gets a face over the hole it leaves, the colour of its inside. So a bitten
@@ -456,7 +456,7 @@ const _bv = new THREE.Vector3(), _bn = new THREE.Vector3(), INSIDE = new THREE.C
 // mouth's curve is made of narrow flat strips (MOUTH of them), and everything is cut along the strips' edges first, so
 // every cut edge and the face over it meet exactly: nothing to see through along the seam.
 const INSIDE_OF = { crisps: 0xe8b43a };      // (what's inside, where it isn't the food's own colour: a bag of crisps is full of crisps)
-const MOUTH = 28, piecesMemo = new WeakMap();
+const MOUTH = 28, OUTB = 32768, blockPool = [], piecesMemo = new WeakMap();      // (blockPool: the cuts' working space, kept and reused: less for the garbage collector)
 function* biteCutSteps(geo, type, frac, late) {
   const src = geo.index ? geo.toNonIndexed() : geo, names = Object.keys(src.attributes), S = names.map(n => src.attributes[n]), P = names.indexOf('position'), N = names.indexOf('normal'), Cc = names.indexOf('color');
   const pos = src.attributes.position;
@@ -479,7 +479,7 @@ function* biteCutSteps(geo, type, frac, late) {
   // keep the side of a polygon where val <= 0 (and say where it was cut)
   const clip = (poly, val, cut) => { const out = []; for (let k = 0; k < poly.length; k++) { const u = poly[k], w = poly[(k + 1) % poly.length], fu = val(u), fw = val(w);
     if (fu <= 0) out.push(u); if ((fu <= 0) !== (fw <= 0)) { const m = lerpV(u, w, val); out.push(m); if (cut) cut.push(m); } } return out; };
-  const { kid, comp, pieces } = piecesMemo.get(geo) || piecesMemo.set(geo, yield* solidPiecesSteps(src, late)).get(geo), out = names.map(() => []), push = (v) => v.forEach((a, k) => { for (const x of a) out[k].push(x); });
+  const { kid, comp, pieces } = piecesMemo.get(geo) || piecesMemo.set(geo, yield* solidPiecesSteps(src, late)).get(geo), out = names.map(() => ({ done: [], cur: blockPool.pop() || new Float32Array(OUTB), n: 0 })), push = (v) => v.forEach((a, k) => { const o = out[k]; for (const x of a) { if (o.n === OUTB) { o.done.push(o.cur); o.cur = blockPool.pop() || new Float32Array(OUTB); o.n = 0; } o.cur[o.n++] = x; } });      // (in fixed blocks: never one big copy as it grows)
   const key = (v) => Math.round(v[P][0] * 1e6) + ',' + Math.round(v[P][1] * 1e6) + ',' + Math.round(v[P][2] * 1e6);
   const segs = new Map(), TN = pos.count / 3, PA = new Float32Array(pos.count), PP = new Float32Array(pos.count), kind = new Uint8Array(TN);      // (0 kept whole, 1 near the bite, 2 bitten off)
   let inside = 0;
@@ -494,7 +494,7 @@ function* biteCutSteps(geo, type, frac, late) {
   // (the strips' edges cut across an edge, from its low end up: the same points whichever triangle works them out)
   const edgePts = (u, w) => { const lowFirst = pOf(u) <= pOf(w), L0 = lowFirst ? u : w, H0 = lowFirst ? w : u, p0 = pOf(L0), p1 = pOf(H0), o = []; let cur = L0;
     for (let k = 1; k < MOUTH; k++) { const pk = KN[k]; if (pk <= p0 || pk >= p1) continue; cur = lerpV(cur, H0, (v) => pOf(v) - pk); o.push(cur); } return lowFirst ? o : o.reverse(); };
-  const whole = S.map(a => new Float32Array(TN * 3 * a.itemSize)); let nw = 0;
+  const whole = new Uint32Array(TN); let nw = 0;
   const fan = (q) => { for (let k = 1; k + 1 < q.length; k++) { push(q[0]); push(q[k]); push(q[k + 1]); } };
   for (let t = 0; t < TN; t++) {
     if (kind[t] && !(t & 3) && late() || !(t & 1023) && late()) yield;
@@ -502,7 +502,7 @@ function* biteCutSteps(geo, type, frac, late) {
     const i = t * 3;
     if (kind[t] === 0) {
       // kept whole; a neighbour of the bite gets the points its bitten neighbour was cut at along their shared edge
-      if (nearV[kid[i]] + nearV[kid[i + 1]] + nearV[kid[i + 2]] < 2 || !near.has(ek(i, i + 1)) && !near.has(ek(i + 1, i + 2)) && !near.has(ek(i + 2, i))) { for (let n = 0; n < S.length; n++) { const a = S[n], sz = a.itemSize * 3; whole[n].set(a.array.subarray(i * a.itemSize, i * a.itemSize + sz), nw * sz); } nw++; continue; }
+      if (nearV[kid[i]] + nearV[kid[i + 1]] + nearV[kid[i + 2]] < 2 || !near.has(ek(i, i + 1)) && !near.has(ek(i + 1, i + 2)) && !near.has(ek(i + 2, i))) { whole[nw++] = t; continue; }      // (copied straight from the source at the end)
       const tri = [vAt(i), vAt(i + 1), vAt(i + 2)], q = []; for (let k = 0; k < 3; k++) { q.push(tri[k]); if (near.has(ek(i + k, i + (k + 1) % 3))) q.push(...edgePts(tri[k], tri[(k + 1) % 3])); }
       fan(q); continue;
     }
@@ -548,10 +548,17 @@ function* biteCutSteps(geo, type, frac, late) {
     }
   }
   const g = new THREE.BufferGeometry();
-  for (let k = 0; k < names.length; k++) { const sz = S[k].itemSize, n0 = nw * 3 * sz, arr = new Float32Array(n0 + out[k].length), src2 = out[k]; arr.set(whole[k].subarray(0, n0)); if (late()) yield;
-    for (let i = 0; i < src2.length; i++) { if (!(i & 16383) && late()) yield; arr[n0 + i] = src2[i]; } g.setAttribute(names[k], new THREE.BufferAttribute(arr, sz, S[k].normalized)); }
-  if (late()) yield;
-  g.userData.bitten = inside; g.computeBoundingSphere(); g.computeBoundingBox(); biteStats.built++;
+  for (let k = 0; k < names.length; k++) { const sz = S[k].itemSize, n0 = nw * 3 * sz, o = out[k], arr = new Float32Array(n0 + o.done.length * OUTB + o.n); if (late()) yield;
+    const sa = S[k].array, s3 = sz * 3; for (let w = 0, o2 = 0; w < nw; w++) { if (!(w & 4095) && late()) yield; for (let q = 0, i0 = whole[w] * s3; q < s3; q++) arr[o2++] = sa[i0 + q]; }
+    let at = n0; for (const blk of o.done) { arr.set(blk, at); at += OUTB; blockPool.push(blk); if (late()) yield; } arr.set(o.cur.subarray(0, o.n), at); blockPool.push(o.cur);
+    g.setAttribute(names[k], new THREE.BufferAttribute(arr, sz, S[k].normalized)); }
+  // (its bounds, the same as three.js would work out, a slice at a time)
+  const gp = g.attributes.position.array, bmin = new THREE.Vector3(Infinity, Infinity, Infinity), bmax = new THREE.Vector3(-Infinity, -Infinity, -Infinity);
+  for (let i = 0; i < gp.length; i += 3) { if (!(i & 32767) && late()) yield; _bv.set(gp[i], gp[i + 1], gp[i + 2]); bmin.min(_bv); bmax.max(_bv); }
+  g.boundingBox = new THREE.Box3(bmin, bmax); const sc = g.boundingBox.getCenter(new THREE.Vector3()); let r2 = 0;
+  for (let i = 0; i < gp.length; i += 3) { if (!(i & 32767) && late()) yield; const x = gp[i] - sc.x, y = gp[i + 1] - sc.y, z = gp[i + 2] - sc.z, q = x * x + y * y + z * z; if (q > r2) r2 = q; }
+  g.boundingSphere = new THREE.Sphere(sc, Math.sqrt(r2));
+  g.userData.bitten = inside; biteStats.built++;
   return g;
 }
 // THE CUTS ARE MADE A SLICE AT A TIME, never in one go: a real cut of a detailed food is a lot of work (a quarter of a
@@ -570,7 +577,7 @@ export function pumpCuts(ms) {
   while (cutJobs.length && !late()) { const j = cutJobs[0]; if (!j.steps) j.steps = biteCutSteps(j.geo, j.type, j.taken / j.bites, late);
     const r = j.steps.next(); if (r.done) { cutJobs.shift(); biteCache.get(j.geo)[j.taken] = r.value; done++; } }
   if (done) for (const it of [...waiting]) it.setBites(it.bitesLeft);
-  const spent = performance.now() - t0; if (spent > biteStats.slice) biteStats.slice = spent;
+  const spent = performance.now() - t0; if (spent > biteStats.slice) biteStats.slice = spent; if (spent > 0.05 && biteStats.slices.push(spent) > 4000) biteStats.slices.shift();
   return cutJobs.length > 0;
 }
 export const flushCuts = () => { while (pumpCuts(1e9)); };      // (all of them now: tests)
@@ -933,7 +940,7 @@ export class ItemManager {
     return best;
   }
 
-  update(dt) { this.update1(dt); this.updateHalos(); pumpCuts(waiting.size ? 6 : 2.5); }
+  update(dt) { this.update1(dt); this.updateHalos(); pumpCuts(waiting.size ? 5 : 2.5); }
   update1(dt) {
     if (this.clientMode) { for (const it of this.items) { it.age += dt; if (it.spawnScale < 1) { it.spawnScale = Math.min(1, it.spawnScale + dt * 4); } if (it.obj.scale.x < 0.05 && !it.heldBy) it.obj.scale.setScalar(Math.max(0.05, it.spawnScale) * it.eatScale); if (it.netMirror && !it.heldBy) it.prev.copy(it.pos); else if (!it.netMirror) {} } this.items.filter(it => !it.netMirror && !it.heldBy).forEach(() => {}); }
     // big places never run dry: top up with random junk food every so often
