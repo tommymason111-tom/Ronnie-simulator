@@ -103,6 +103,9 @@ document.getElementById('app').appendChild(renderer.domElement);
 // While it's gone nothing is drawn at all: the 3D models' data was handed to the graphics card and let go of (to save a
 // phone's memory), so a context that comes back empty can't be filled again, and every frame drawn then threw
 window.__glLost = false;
+// (the context is lost at once but its 'lost' event comes a moment later: a shader first used in between asked WebGL
+// for its log, got null instead of text, and three.js threw "Cannot read properties of null (reading 'trim')")
+{ const gl = renderer.getContext(); for (const f of ['getShaderInfoLog', 'getProgramInfoLog']) { const o = gl[f].bind(gl); gl[f] = (x) => o(x) ?? ''; } }
 renderer.domElement.addEventListener('webglcontextlost', (e) => { e.preventDefault(); window.__glLost = true; console.warn('graphics context lost'); }, false);
 renderer.domElement.addEventListener('webglcontextrestored', () => { window.__glLost = true;      // (a phone that dropped the graphics while the game was in the background: start again, back in your room, or the same place and game)
   try { if (net.connected && net.code) { location.href = location.pathname + '?lobby=' + encodeURIComponent(net.code) + '&u=' + Date.now(); return; } if (room && room.placeId && director.fullMode) { location.href = location.pathname + '?go=1&place=' + encodeURIComponent(room.placeId) + '&mode=' + encodeURIComponent(director.fullMode) + '&u=' + Date.now(); return; } } catch (e) {} location.reload(); }, false);

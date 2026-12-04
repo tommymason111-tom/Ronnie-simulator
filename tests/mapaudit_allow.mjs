@@ -25,4 +25,5 @@ export const ALLOW = [
   { place: 'pub', type: 'zfight', a: 'dressSeg@pub\\.js|halfDress@pub\\.js|< paper@pub\\.js|lintel@pub\\.js', either: true, max: 0.005, why: "hairlines (under 50cm2) where a moulding's or a paper's cut end or back lies in the plane of the face it stops against, behind the moulding" },
   { place: 'pub', type: ['overlap', 'through'], a: 'lintel@pub\\.js', b: 'clad@pub\\.js', either: true, max: 0.02, why: "a doorway's architrave plinth blocks are fixed over the brick slips beside it" },
   { place: 'pub', type: ['overlap', 'into', 'through', 'zfight'], a: 'darkPost@pub\\.js', either: true, max: 0.09, why: 'the dark posts stand at the ends and corners of the half walls and panel walls: the walls (and a pillar) run into them, as in a real framed partition' },
+  { place: 'pub', type: 'overlap', near: [-10.35, 1.05, -5.95, 0.2], max: 0.1, why: "the kitchen pass's cutlery caddy: knives, forks and spoons jumbled in their pots lean on each other" },
 ];

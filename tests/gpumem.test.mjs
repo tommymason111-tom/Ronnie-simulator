@@ -13,6 +13,13 @@ const PHONE = { width: 390, height: 844, mobile: true };
 // pictures (full-size surface detail on everyone: ~4MB more a character, ~40MB with a full S&D room) and the peak
 // swung 300-380MB on how many bots happened to have been drawn yet)
 const IPHONE = 'Mozilla/5.0 (iPhone; CPU iPhone OS 18_0 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/18.0 Mobile/15E148 Safari/604.1';
+// The context goes at once but its 'lost' event comes a moment later: a shader first used in between got null logs from
+// WebGL and three.js threw "Cannot read properties of null (reading 'trim')" (seen once in the lost-context load below).
+// Lose it and draw a new material in the same moment; returns the error thrown, or ''.
+const lostDraw = (p) => p.evaluate(() => { const T = RS.THREE, r = RS.renderer, cam = new T.PerspectiveCamera(60, 1, 0.1, 100);
+  const m = new T.Mesh(new T.BoxGeometry(), new T.MeshLambertMaterial({ color: 0x123456 })); m.material.defines = { RS_LOST_DRAW: 1 }; m.frustumCulled = false; m.position.set(0, 0, -3);
+  const sc = new T.Scene(); sc.add(m); r.getContext().getExtension('WEBGL_lose_context').loseContext();
+  try { r.render(sc, cam); return ''; } catch (e) { return String(e && e.message); } });
 const asIphone = (p) => p.addInitScript((ua) => { Object.defineProperty(Navigator.prototype, 'userAgent', { get: () => ua }); }, IPHONE);
 
 export default async function () {
@@ -30,6 +37,8 @@ export default async function () {
       C.ok(r.M.peakBuf <= B_BUF * 1e6, `S&D pub load's shapes are over ${B_BUF}MB ${at}`);
       C.ok(r.mem.textures <= 190 && r.mem.geometries <= 680, `too many textures / geometries on the chip ${at}`);
       C.ok(!p.errors.length, `page errors: ${p.errors.slice(0, 3).join(' | ')}`);
+      const thrown = await lostDraw(p);
+      C.ok(!thrown, `a shader first used between the context going and its 'lost' event threw: ${thrown}`);
       await p.context().close(); }
     // the context lost in the middle of a load, then given back: the page starts itself again and gets into the game
     { const p = await newPage(b, PHONE); let loads = 0; p.on('framenavigated', f => { if (f === p.mainFrame()) loads++; });
