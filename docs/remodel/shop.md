@@ -1,0 +1,109 @@
+# Remodel: Lidl (place `shop`)
+
+Every item the shop builds, one line each, with its builder (file: function / block), its detail rating before and
+now, and its status. This file is how the remodel survives a restart: update it as each item lands, commit with it.
+
+**Detail rating (1–5)** (the same scale as `docs/remodel/pub.md`):
+1. raw boxes / cylinders, one flat colour each;
+2. a few sub-parts, flat colours;
+3. proper sub-parts and some shaping (turned, rounded), but flat colours or raw edges;
+4. real proportions, rounded / bevelled edges, all the sub-parts, a real material (grain, weave, pebble, brushing,
+   shine, relief);
+5. 4 plus the fine detail: joints, welts, buttons, mouldings, hardware, wear.
+
+**Target: 5 for every item** (the owner, 2026-12-04: no item plainer than the most detailed thing on the map). The
+shop's most detailed things before the remodel: the staff-room chairs (kit.js `Kit.chair`, remodelled for the pub at
+2.31.142) and the cars outside (carpark.js `car`, 2.31.150), both 5. Walls, floors, ceilings, trims and outside count
+too. Food on the shelves and in the crates (dormant produce, bakery, magazines, Lidl bags: foods.js) belongs to the
+food remodel, not this list. Signs and printed labels (kit.js `label`) are flat prints: skipped, as in the pub.
+
+Status: `todo` · `done (2.31.x)` = remodelled.
+
+Builders: `js/levels/supermarket.js` (the shop), `js/levels/shopfit.js` (the shop's detailed fixtures, from the
+remodel on), `js/levels/stock.js` (the products), `js/levels/lidlExterior.js` (outside), kit.js / carpark.js (shared).
+
+Sheets: `scratchpad/remodel/shop/` (`before/`, `after-N/`, `beforeafter-N.png`, `consistency-N.png` per release).
+
+## Shelving and fridges
+- [ ] Tall double-sided gondola runs — supermarket.js `shelf` — 2 → ? — todo
+- [ ] Wall shelving (alcohol) — supermarket.js `wallShelf` — 2 → ? — todo
+- [ ] Shelf-edge price strips — `shelf` / `chiller` / `freezerBank` texBox — 3 → ? — todo
+- [ ] Open multideck chillers on the back wall (MILK, CHEESE…) — supermarket.js `chiller` — 2 → ? — todo
+- [ ] Glass-door fridge and freezer banks (freezers, meat island, dairy) — supermarket.js `freezerBank` — 3 → ? — todo
+- [ ] MONSTER fridge — supermarket.js MONSTER block — 3 → ? — todo
+- [ ] Middle-aisle wire basket bins — supermarket.js `baskets` — 3 → ? — todo
+- [ ] Middle-aisle price cards on sticks — `baskets` — 2 → ? — todo
+- [ ] Aisle-end stacks on pallets, price boards on poles — supermarket.js `endStack` — 2 → ? — todo
+- [ ] Veg crate island (black crates on stands) — supermarket.js `crates` — 2 → ? — todo
+- [ ] Fruit & veg wall: angled tiers, crates, mirror — supermarket.js veg-wall block — 2 → ? — todo
+- [ ] Products on the shelves (cereal, crisps, tins, bottles, cans, jars, wine, milk, meat, choc, toiletries, rolls, special buys, frozen) — stock.js `shapes` — 4 → ? — todo
+- [ ] Hanging aisle signs on wires — supermarket.js `hang` — 2 → ? — todo
+- [ ] MIDDLE OF LIDL banner — supermarket.js — 2 → ? — todo
+
+## The bakery
+- [ ] Bakery bins (wooden, three trays, perspex lips) — supermarket.js bakery loop — 2 → ? — todo
+- [ ] Baguette baskets — bakery loop — 1 → ? — todo
+- [ ] Glass screen, header wall, chrome posts, corner pillars — bakery loop — 2 → ? — todo
+- [ ] Deck ovens — supermarket.js `deckOven` — 2 → ? — todo
+- [ ] Rack oven and proving cabinet — bake-off block — 1 → ? — todo
+- [ ] Rack trolleys of trays — supermarket.js `rack` — 2 → ? — todo
+- [ ] Stainless bench, dough balls, rolling pin — bake-off block — 2 → ? — todo
+- [ ] Flour sacks — bake-off block — 1 → ? — todo
+
+## The front: checkouts, tills, magazines
+- [ ] Self-checkout kiosks — supermarket.js `kiosk` — 3 → ? — todo
+- [ ] Chrome queue rails — supermarket.js `RAIL` — 3 → ? — todo
+- [ ] Till counters (conveyor, divider, bagging well, screen) — supermarket.js tills loop — 2 → ? — todo
+- [ ] Cashier's seat — tills loop — 1 → ? — todo
+- [ ] Till number poles — tills loop — 2 → ? — todo
+- [ ] Queue-side sweet shelves — tills loop — 3 → ? — todo
+- [ ] Magazine shelves — supermarket.js `magShelf` + the end unit — 2 → ? — todo
+- [ ] Glass screen by the exit lane — supermarket.js — 3 → ? — todo
+- [ ] Customer-service / bagging-area boards — supermarket.js — 2 → ? — todo
+
+## The foyer
+- [ ] Entrance / exit frames, door glass, exit-lane barrier — supermarket.js front-wall block — 2 → ? — todo
+- [ ] Foyer doors out to the car park — kit.js `window` — 3 → ? — todo
+- [ ] Flower buckets and flowers, the stand — supermarket.js foyer — 2 → ? — todo
+- [ ] Shopping trolleys nested in the foyer — supermarket.js — 1 → ? — todo
+- [ ] Stacked shopping baskets — supermarket.js — 1 → ? — todo
+
+## Staff only: the doorway and the stock room
+- [ ] STAFF ONLY doorway: strip curtain, steel jambs, buffers, sign box, keypad, hazard tape — supermarket.js — 3 → ? — todo
+- [ ] Cage trolley of stock — supermarket.js staff-door block — 2 → ? — todo
+- [ ] Tall bin by the door — staff-door block — 2 → ? — todo
+- [ ] Pallets of stock — supermarket.js `pallet` — 2 → ? — todo
+- [ ] Pallet racking — stock-room block — 2 → ? — todo
+- [ ] Roll cages — stock-room block — 2 → ? — todo
+- [ ] Pallet truck — stock-room block — 1 → ? — todo
+- [ ] Staff table and mug — stock-room block — 1 → ? — todo
+- [x] Staff chairs — kit.js `Kit.chair` — 5 → 5 — done (2.31.142, the pub remodel)
+- [ ] Lockers — stock-room block — 1 → ? — todo
+- [ ] Cardboard boxes (printed from the shop's atlas) — `carton` / `shopAtlas` — 3 → ? — todo
+
+## Walls, floors, ceiling, lights, safety kit
+- [ ] Plain walls, front wall, corner pillars — supermarket.js `wallX` / `wallZ` — 1 → ? — todo
+- [ ] Wall dressing: kick strip, bumper rail, corner guards — supermarket.js wall-dressing block — 2 → ? — todo
+- [ ] Blue and yellow stripes along the walls — supermarket.js lights block — 2 → ? — todo
+- [ ] Floors: shop tiles (with the sheen), stock-room concrete, quarry tiles, foyer, mat — kit.js `floor` — 3 → ? — todo
+- [ ] Ceiling tiles and LED panels — `shopAtlas` / `ceilingPanels` — 3 → ? — todo
+- [ ] Downlights (bake-off, stock room) — kit.js `Kit.lamp` 'down' — 4 → ? — todo
+- [ ] Front windows: mullions, head and sill — supermarket.js windows block — 2 → ? — todo
+- [ ] Posters in snap frames — wall-dressing block — 2 → ? — todo
+- [ ] Fire points (extinguisher on a stand) — wall-dressing block — 2 → ? — todo
+- [ ] CCTV domes — wall-dressing block — 2 → ? — todo
+
+## Outside (lidlExterior.js)
+- [ ] The box: cladding, roof, parapet, plinth — `buildLidlExterior` — 3 → ? — todo
+- [ ] Glazing, corner doors — `buildLidlExterior` — 2 → ? — todo
+- [ ] Canopy and its columns — `buildLidlExterior` — 2 → ? — todo
+- [ ] Logo pylons — `buildLidlExterior` — 2 → ? — todo
+- [ ] Bollards — `buildLidlExterior` — 2 → ? — todo
+- [ ] Trolley bay and its trolleys — `buildLidlExterior` — 2 → ? — todo
+- [ ] Car park: tarmac, lines, kerbs, paving — `buildLidlExterior` — 3 → ? — todo
+- [ ] Lamp posts — `buildLidlExterior` — 2 → ? — todo
+- [x] Cars — carpark.js `car` — 5 → 5 — done (2.31.150, the pub remodel)
+- [ ] Hedge, trees, fence — `buildLidlExterior` (outdoor.js) — 3 → ? — todo
+
+## Map audit
+Shop entries in `tests/mapaudit_known.json`: 65 at the start (2.31.153).
