@@ -39,13 +39,13 @@ Sheets: `scratchpad/remodel/pub/` (before / after close-ups per group, `consiste
 - [x] Staff-room chair — kit.js `Kit.chair` — 2 → 5 — done (2.31.142): shaped seat, turned splayed legs, stretchers, bent rail, turned spindles, posts
 - [x] Beer-garden picnic bench — pub.js garden `bench` — 3 → 5 — done (2.31.150): every board real wood with its grain along it, galvanised bolts in metal
 - [x] Beer-garden round table with curved seats — pub.js garden `roundT` / `arcSeat` — 3 → 5 — done (2.31.150): grain on every board, metal bolts
-- [ ] Restaurant chairs / banquettes — oysterRestaurant.js — 2 → 3 — material (2.31.142)
+- [x] Restaurant chairs / banquettes — oysterRestaurant.js `chair` — 2 → 5 — done (2.31.182): a dished seat, turned front legs, raked back legs, turned stretchers, a shaped apron, the curved top rail tapering to its ends, a mid rail with slats, a tie-on seat pad with a button and ties (one chair per wood colour, every chair an instanced copy: the detail costs no memory per chair)
 
 ## Tables
 - [x] Dark oak pub table — pub.js `tableTop` / `table` — 2 → 5 — done (2.31.142): rounded varnished top, cove lip, four apron rails with beads, tapered chamfered legs, top blocks, glides
 - [x] Small two-seater (cross foot) — pub.js `smallTable` — 2 → 5 — done (2.31.142): turned cast column, collar, arched cross foot with pads
 - [x] Tall poseur table — pub.js `tallTable` — 3 → 5 — done (2.31.142): rounded-edge top, cove under it, domed cast base with pads
-- [ ] Table dressing: beer mats, salt & pepper, cutlery pot, tent card — pub.js `tableTop`, `tentCard`; foods.js `beermatGeo`, `condimentGeo` — 2 → 3 — material (2.31.142)
+- [x] Table dressing: beer mats, salt & pepper, cutlery pot, tent card — pub.js `tableTop`, `tentCard`; foods.js `beermatGeo`, `condimentGeo` — 2 → 5 — done (2.31.182): beer mats of pulp board with a printed border, panel and a star roundel; squeeze bottles (shoulder, label band, flip cap, nozzle), a vinegar bottle with a screw cap, glass salt and pepper with the salt or pepper in them under chrome dome caps with holes
 - [x] Staff-room table — pub.js staff room block — 1 → 5 — done (2.31.150): laminate top with an edge band, two steel pedestals on splayed feet with glides
 
 ## The bar
@@ -76,7 +76,7 @@ Sheets: `scratchpad/remodel/pub/` (before / after close-ups per group, `consiste
 - [x] Green pendants — pub.js `greenPendant` — 2 → 5 — done (2.31.145): enamel billiard shade, rolled rim, white inside, brass gallery, ceiling cup
 - [x] Wall sconces — pub.js `sconceGlow` + callers — 2 → 5 — done (2.31.145): turned backplate, flared shade with a brass rim
 - [x] Table candles — pub.js candles block — 2 → 5 — done (2.31.145): church candle with a melted dip and wick, ribbed glass holder, brass dish
-- [ ] Back-bar arch lamps, DJ light bar — pub.js `backBar`, DJ block — 2 → 4 — 2.31.178: the arch spotlights 5 (turned backplate, arm, brass shade, lens); DJ light bar still to do
+- [x] Back-bar arch lamps, DJ light bar — pub.js `backBar`, `djBooth` — 2 → 5 — done (2.31.182): the whole DJ booth: a console on a recessed plinth with aluminium trims and a pink LED kick, turntables (feet, strobe-dotted platters, grooved records, S tone arms with counterweights, headshells, buttons, target lights, pitch faders), the mixer (knobs with pointers, faders, crossfader, LED meters), headphones, monitor speakers (corner caps, woofers with trim rings and screws, horn tweeters, ports), a truss hung on wires with par cans in yokes
 - [x] Garden lamp posts — pub.js `lampPost` — 2 → 5 — done (2.31.156): fluted cast base, tapering column with collars, crossarm with scrolls, lanterns with caps, glass and frames
 - [ ] Car-park lamp posts, the red lamp — carpark.js — 2 → 3 — material (2.31.142)
 
@@ -98,18 +98,18 @@ Sheets: `scratchpad/remodel/pub/` (before / after close-ups per group, `consiste
 - [x] Fruit machines — pub.js `machine` — 3 → 5 — done (2.31.145): rounded cabinet, inset side panels, brass payout tray, chrome lever in a boss
 - [x] Big TVs — pub.js `tv` — 1 → 5 — done (2.31.145): slim bezel, deeper back, wall bracket, chin strip, standby light
 - [x] Framed pictures — pub.js `pictureAt` — 2 → 5 — done (2.31.167): bevelled gilt frame and fillet, hung on chains from picture-rail hooks, a brass picture light (backplate, swan neck, hood with end caps)
-- [ ] Mirror, clock, dartboard, fire — pub.js — 2 → 3 — material (2.31.142)
+- [x] Mirror, clock, dartboard, fire — pub.js toilets `sinks`, kitchen — 2 → 5 — done (2.31.182): the toilets' mirrors in brushed-steel frames on chrome caps; the kitchen clock in a black case with a chrome bezel and a boss (there is no dartboard or fire in the pub any more)
 - [x] DJ booth: decks, mixer, speakers — pub.js DJ block — 1 → 5 — done (2.31.145): aluminium edge, turntables (platter, record, arm, pitch fader), mixer, woofers, tweeter
 - [ ] Fig tree, potted plants — outdoor.js `figTree`, `pottedPlant` — 3 → 3 — todo
-- [ ] White dresser, console table — pub.js dresser block — 2 → 3 — material (2.31.142)
-- [ ] Booking podium, coat hooks, coats, door mat — pub.js entrance block — 2 → 3 — material (2.31.142)
+- [x] White dresser, console table — pub.js `dresser` — 2 → 5 — done (2.31.182): a painted base on a plinth (drawers with cup handles, raised-and-fielded doors, a moulded top), the rack (shaped sides, tongue-and-groove back, shelves with lips and plate grooves, a cornice) with plates and mugs on hooks, an oak menu box with menus, a pump bottle of hand gel, the telly in a slim bezel on its wall plate; the wall light that sat in front of the telly moved along
+- [x] Booking podium, coat hooks, coats, door mat — pub.js `waitSign`, `coatRack`, `brollyStand` — 2 → 5 — done (2.31.182): the "please wait" sign on a turned brass pole and cast foot in a gilt frame; a coir mat in a rubber border; the waiting bench is a booth bench like the bar's, the photos over it in moulded frames on chains; a moulded coat board with brass double hooks, a hat shelf on scrolled brackets, coats with sleeves, cuffs, collars or hoods, lapels, buttons and holes, pocket flaps and hanging loops, a fringed scarf, a flat cap, a bobble hat, a brolly; a spun-brass umbrella stand
 - [ ] Signs (labels) — kit.js `label` — skip (flat printed signs)
 
 ## Kitchen, toilets, staff and back rooms
 - [ ] Kitchen — pub.js kitchen block — 2 → 3 — material (2.31.142)
 - [x] Toilets: cubicles, toilets, sinks, urinals, dividers, dryers — pub.js `cubicles`, `toilet`, `sinks`, `urinal`, `divider`, `dryer` — 2 → 5 — done (2.31.150): close-coupled toilets (cistern, push button, shaped pan, seat, raised lid on hinges, valve), vessel basins with mixer taps on a stone top over shaker doors, hand dryers, chrome cubicle feet, headrail, levers, VACANT indicators, coat hooks, loo rolls, grab rails on flanges, urinal grates
 - [x] Staff room: table, lockers, sofa, counter — pub.js staff room block — 1 → 5 — done (2.31.150): lockers (vents, number plates, handles, padlocks, plinth), kettle counter (doors, handles, wood worktop, kettle, mugs, coffee jar), a cushioned sofa with rolled arms
-- [ ] Back room: kegs, crates — pub.js back room block — 2 → 4 — done (2.31.150): real kegs (chimes, rolling rings, coupler), gas cylinders with valves; crates still plain
+- [x] Back room: kegs, crates — pub.js `racking`, `gasPanel` — 2 → 5 — done (2.31.182): pallet racking (slotted uprights on base plates tied to the wall, box beams, wire decks), bottle crates (slotted walls, hand holds, divider grid, bottles with crown caps), taped cardboard cases with printed panels and hand holes; the gas board on stand-offs (regulators, gauges with dials and needles, knobs, a manifold), the gas lines in a steel tray
 
 ## Outside
 - [ ] Deck, railings, lattice, footbridge — pub.js garden block — 2 → 3 — material (2.31.142)

@@ -411,19 +411,36 @@ function spiritGeo(v) {
 const condGeos = [];
 function condimentGeo(v) {
   if (condGeos[v]) return condGeos[v];
-  const p = [];
-  if (v === 0 || v === 1) { const c = v ? 0x5a2a14 : 0xc8102e; p.push(part(cyl(0.028, 0.03, 0.13, 12), c, [0, 0.03, 0])); p.push(part(cyl(0.029, 0.029, 0.06, 12), v ? 0xd4af37 : 0xf4f4f0, [0, 0.03, 0])); p.push(part(cyl(0.012, 0.022, 0.03, 10), c, [0, 0.11, 0])); p.push(part(cyl(0.014, 0.014, 0.02, 8), 0xf4f4f0, [0, 0.13, 0])); }
-  else if (v === 2) { p.push(part(cyl(0.024, 0.026, 0.12, 12), 0x6a3a14, [0, 0.025, 0])); p.push(part(cyl(0.025, 0.025, 0.05, 12), 0xf0e0b0, [0, 0.02, 0])); p.push(part(cyl(0.01, 0.018, 0.03, 8), 0x6a3a14, [0, 0.1, 0])); p.push(part(cyl(0.011, 0.011, 0.02, 8), 0x222222, [0, 0.12, 0])); }
-  else { const c = v === 3 ? 0xf4f4f4 : 0x3a3a3a; p.push(part(cyl(0.016, 0.018, 0.075, 10), 0xdfeff2, [0, 0.0, 0])); p.push(part(cyl(0.015, 0.015, 0.05, 10), c, [0, -0.008, 0])); p.push(part(cyl(0.017, 0.017, 0.02, 10), 0xc0c4c8, [0, 0.045, 0])); }
+  const p = [], L = (pts, c, y = 0, seg = 14) => p.push(part(turned(pts, seg), c, [0, y, 0]));
+  if (v === 0 || v === 1) {   // (2.31.182) a squeeze bottle: the body narrowing to a shoulder, a label band, the flip cap and its nozzle
+    const c = v ? 0x5a2a14 : 0xc8102e;
+    L([[0, 0], [0.026, 0], [0.03, 0.005], [0.03, 0.095], [0.026, 0.12], [0.016, 0.135], [0.015, 0.14], [0, 0.14]], c, -0.035);
+    L([[0.028, 0], [0.0302, 0], [0.0302, 0.055], [0.028, 0.055]], v ? 0xd4af37 : 0xf4f4f0, -0.005); L([[0.028, 0], [0.0304, 0], [0.0304, 0.004], [0.028, 0.004]], c, 0.018);
+    L([[0, 0], [0.017, 0], [0.018, 0.004], [0.018, 0.02], [0.013, 0.026], [0, 0.026]], 0xf4f4f0, 0.105, 12);
+    L([[0, 0], [0.005, 0], [0.004, 0.012], [0, 0.013]], 0xf4f4f0, 0.131, 8);
+  } else if (v === 2) {   // a vinegar bottle: brown glass, a cream label, a black screw cap
+    L([[0, 0], [0.024, 0], [0.026, 0.005], [0.026, 0.085], [0.02, 0.1], [0.011, 0.118], [0.01, 0.135], [0, 0.135]], 0x6a3a14, -0.035);
+    L([[0.024, 0], [0.0262, 0], [0.0262, 0.05], [0.024, 0.05]], 0xf0e0b0, -0.01); L([[0, 0], [0.012, 0], [0.012, 0.022], [0.009, 0.025], [0, 0.025]], 0x222222, 0.098, 10);
+  } else {   // salt and pepper: a glass body with the salt (or pepper) in it, a chrome dome cap with holes
+    const c = v === 3 ? 0xf4f4f4 : 0x3a3a3a;
+    L([[0, 0], [0.017, 0], [0.018, 0.004], [0.016, 0.03], [0.0165, 0.055], [0.0175, 0.06], [0, 0.06]], 0xdfeff2, -0.0375);
+    L([[0, 0], [0.0145, 0], [0.0135, 0.03], [0, 0.031]], c, -0.034);
+    L([[0, 0], [0.0178, 0], [0.0178, 0.009], [0.015, 0.016], [0.008, 0.0205], [0, 0.021]], 0xc0c4c8, 0.0225, 14);
+    for (let i = 0; i < (v === 3 ? 1 : 5); i++) { const a = i * 1.2566, r = v === 3 ? 0 : 0.006; p.push(part(cyl(0.0018, 0.0018, 0.002, 6), 0x111111, [Math.cos(a) * r, 0.0433, Math.sin(a) * r])); }
+  }
   return (condGeos[v] = merge(p));
 }
-// beer mats: square coasters in the brewery colours (lie flat, centred)
+// beer mats: square coasters in the brewery colours (lie flat, centred): pulp board with rounded corners, a printed
+// border, a panel, a roundel with a star in it (no brewery's name)
 const MATC = [[0xc8202a, 0xffffff], [0x1e6a32, 0xffffff], [0x1f4fbf, 0xffd400], [0x111111, 0xd4af37], [0xf2e8d0, 0x7a1f24], [0xffd400, 0xc8202a]];
 const matGeos = [];
+const STAR = (() => { const s = new THREE.Shape(); for (let i = 0; i < 10; i++) { const a = i / 10 * Math.PI * 2 + Math.PI / 2, r = i % 2 ? 0.0065 : 0.015; s[i ? 'lineTo' : 'moveTo'](Math.cos(a) * r, Math.sin(a) * r); } s.closePath();
+  const g = new THREE.ExtrudeGeometry(s, { depth: 0.0011, bevelEnabled: false }); g.deleteAttribute('uv'); g.rotateX(-Math.PI / 2); return g; })();
 function beermatGeo(v) {
   if (matGeos[v]) return matGeos[v];
   const [a, b] = MATC[v % MATC.length];
-  return (matGeos[v] = merge([part(box(0.095, 0.003, 0.095), a), part(box(0.075, 0.002, 0.075), b, [0, 0.0015, 0]), part(box(0.06, 0.0025, 0.06), a, [0, 0.002, 0]), part(cyl(0.012, 0.012, 0.003, 10), b, [0, 0.0025, 0])]));
+  return (matGeos[v] = merge([part(bev(0.095, 0.003, 0.095, 0.0012, 2), a), part(bev(0.08, 0.001, 0.08, 0.0004, 1), b, [0, 0.0014, 0]), part(bev(0.07, 0.0012, 0.07, 0.0005, 1), a, [0, 0.0018, 0]),
+    part(turned([[0.019, 0], [0.024, 0], [0.024, 0.0008], [0.019, 0.0008], [0.019, 0]], 24), b, [0, 0.0024, 0]), part(STAR.clone(), b, [0, 0.0021, 0])]));
 }
 // the pub's honey-pine wheelback chair (stands on y = -0.3: the item is a 0.3 ball for physics), facing -z. Made like the
 // real thing: a dished saddle seat rounded off at the back, four turned legs splayed out with an H stretcher, two turned

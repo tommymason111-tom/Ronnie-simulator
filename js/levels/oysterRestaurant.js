@@ -10,8 +10,9 @@ import * as THREE from 'three';
 import { part } from '../geo.js';
 import { RoundedBoxGeometry } from 'three/addons/geometries/RoundedBoxGeometry.js';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
-import { canvasTex, tileTex, streetViewTex } from './kit.js';
+import { canvasTex, tileTex, streetViewTex, bakeAO } from './kit.js';
 import { pottedPlant } from './outdoor.js';
+import { sp, bev, cushion, turned, mergeTagged, surfMat, WOOD as KW, FABRIC as KF } from './surface.js';
 
 const H = 3.0, T = 0.08;
 export const REST_H = 4.2;          // the main dining room is taller than the rest of the building
@@ -235,19 +236,42 @@ export function buildRestaurant(k, scene, { chairsAt = [], tables = [] } = {}) {
   dress(ke[0], 'kitchen'); dress(ke[1], 'kitchen'); dress(ke[2], 'kitchen', [[0.77, 1.92, 2.2]]); dress(ke[3], 'kitchen'); dress(ke[4], 'kitchen', [KDOOR_K]);
 
   // ---------------------------------------------------------------- the dining chairs (honey wood, curved top rail, slatted back)
+  // (2.31.182, the remodel) a dished seat, turned front legs, raked back legs, turned stretchers, a shaped apron, the
+  // curved top rail and a mid rail with slats between them, a tie-on seat pad
   let cn = 0;
+  const LW = (geo, color, x, z, ry, lx, ly, lz, rx = 0, rz = 0, ry0 = 0, kind = KW, gloss = 0.45) => { geo.rotateZ(rz); geo.rotateX(rx); geo.rotateY(ry0); geo.translate(lx, ly, lz); geo.rotateY(ry); geo.translate(x, 0, z); into.push(sp(geo, color, kind, [0, 0, 0], [0, 0, 0], { gloss })); };
+  let into = null;
+  const SEAT = () => { const g = new RoundedBoxGeometry(0.44, 0.045, 0.43, 2, 0.014), p = g.attributes.position;      // dished a touch
+    for (let i = 0; i < p.count; i++) if (p.getY(i) > 0.01) { const u = p.getX(i) / 0.22, v = p.getZ(i) / 0.215; p.setY(i, p.getY(i) - 0.008 * Math.max(0, 1 - u * u) * Math.max(0, 1 - v * v)); }
+    g.computeVertexNormals(); return g; };
+  const FLEG = () => turned([[0, 0], [0.016, 0], [0.018, 0.03], [0.014, 0.08], [0.02, 0.15], [0.022, 0.19], [0.016, 0.235], [0.019, 0.29], [0.019, 0.43], [0, 0.445]], 10);
+  const STR = (len) => { const g = turned([[0, 0], [0.01, 0], [0.012, 0.04], [0.014, len / 2], [0.012, len - 0.04], [0.01, len], [0, len]], 8); g.translate(0, -len / 2, 0); return g; };
+  // (one chair is built per wood colour and every chair is a copy of it, drawn instanced: 80-odd detailed chairs in
+  // a few shapes' memory; its floor shading baked into the shape)
+  const chairShapes = new Map(), CM = new THREE.Matrix4(), CQ = new THREE.Quaternion(), CV = new THREE.Vector3(), C1 = new THREE.Vector3(1, 1, 1);
   const chair = (x, z, ry) => {
     const C = HONEY[cn++ % 3];
-    L(new RoundedBoxGeometry(0.44, 0.045, 0.43, 1, 0.014), C, x, z, ry, 0, 0.465, 0);
-    for (const sx of [-1, 1]) L(new THREE.BoxGeometry(0.04, 0.45, 0.04), C, x, z, ry, sx * 0.19, 0.225, -0.18, -0.03);                     // front legs
-    for (const sx of [-1, 1]) L(new THREE.BoxGeometry(0.04, 0.98, 0.042), C, x, z, ry, sx * 0.19, 0.48, 0.19, 0.07);                       // back legs, raked
-    for (const sx of [-1, 1]) L(new THREE.BoxGeometry(0.022, 0.022, 0.36), C, x, z, ry, sx * 0.19, 0.17, 0.0);                             // side stretchers
-    L(new THREE.BoxGeometry(0.36, 0.022, 0.022), C, x, z, ry, 0, 0.13, 0.0);
-    L(new THREE.BoxGeometry(0.36, 0.06, 0.03), C, x, z, ry, 0, 0.42, -0.19);                                                                 // seat rail
-    { const g = new THREE.BoxGeometry(0.44, 0.075, 0.03, 6, 1, 1), p = g.attributes.position; for (let i = 0; i < p.count; i++) { const t = p.getX(i) / 0.22; p.setZ(i, p.getZ(i) + 0.035 * t * t); } g.computeVertexNormals(); L(g, C, x, z, ry, 0, 0.93, 0.245, 0.07); }   // curved top rail
-    L(new THREE.BoxGeometry(0.38, 0.03, 0.025), C, x, z, ry, 0, 0.6, 0.225, 0.07);
-    for (const t of [-0.12, -0.04, 0.04, 0.12]) L(new THREE.BoxGeometry(0.045, 0.3, 0.014), C, x, z, ry, t, 0.755, 0.235 + Math.abs(t) * 0.04, 0.07);   // slats
+    if (!chairShapes.has(C)) { into = []; chairShape(C); bakeAO(into, [{ min: [999, 0, 999], max: [1000, 1, 1000] }]); chairShapes.set(C, mergeTagged(into)); into = null; }
+    k.instance(chairShapes.get(C), surfMat, CM.compose(CV.set(x, 0, z), CQ.setFromAxisAngle(THREE.Object3D.DEFAULT_UP, ry), C1));
     k.blockers.push({ x0: x - 0.24, x1: x + 0.24, z0: z - 0.24, z1: z + 0.24, y1: 0.5 }); chairsAt.push([x, z, ry]); if (k.seats) k.seats.push({ x, z, yaw: ry + Math.PI, h: 0.49 }); if (curT) curT.seats.push([x, z]);
+  };
+  const chairShape = (C) => { const x = 0, z = 0, ry = 0, CD = new THREE.Color(C).multiplyScalar(0.85).getHex();
+    LW(SEAT(), C, x, z, ry, 0, 0.465, 0, 0, 0, 0, KW, 0.55);                                                                         // the seat
+    for (const sx of [-1, 1]) LW(FLEG(), C, x, z, ry, sx * 0.19, 0, -0.18);                                                         // turned front legs
+    for (const sx of [-1, 1]) LW(bev(0.04, 0.98, 0.042, 0.008), C, x, z, ry, sx * 0.19, 0.48, 0.19, 0.07);                              // back legs, raked
+    for (const sx of [-1, 1]) LW(STR(0.37).rotateX(Math.PI / 2), C, x, z, ry, sx * 0.19, 0.17, 0.0);                                    // turned side stretchers...
+    LW(STR(0.37).rotateZ(Math.PI / 2), C, x, z, ry, 0, 0.13, 0.0);                                                                       // ...and the cross one
+    { const s = new THREE.Shape(); s.moveTo(-0.18, 0); s.lineTo(0.18, 0); s.lineTo(0.18, -0.06); s.quadraticCurveTo(0.09, -0.035, 0, -0.045); s.quadraticCurveTo(-0.09, -0.035, -0.18, -0.06); s.lineTo(-0.18, 0);
+      const g = new THREE.ExtrudeGeometry(s, { depth: 0.022, bevelEnabled: true, bevelThickness: 0.003, bevelSize: 0.003, bevelSegments: 1, curveSegments: 6 }); g.deleteAttribute('uv'); g.translate(0, 0, -0.011);
+      LW(g, C, x, z, ry, 0, 0.445, -0.19); }                                                                                              // the shaped apron
+    for (const sx of [-1, 1]) LW(bev(0.022, 0.05, 0.34, 0.004), CD, x, z, ry, sx * 0.19, 0.42, 0.0);                                    // side rails
+    { const g = new THREE.BoxGeometry(0.44, 0.075, 0.03, 8, 1, 1), p = g.attributes.position; for (let i = 0; i < p.count; i++) { const t = p.getX(i) / 0.22; p.setZ(i, p.getZ(i) + 0.035 * t * t); p.setY(i, p.getY(i) * (1 - 0.25 * t * t)); } g.computeVertexNormals(); LW(g, C, x, z, ry, 0, 0.93, 0.245, 0.07, 0, 0, KW, 0.55); }   // curved top rail, tapering to its ends
+    LW(bev(0.38, 0.03, 0.025, 0.008), C, x, z, ry, 0, 0.6, 0.225, 0.07);                                                                 // the mid rail
+    for (const t of [-0.12, -0.04, 0.04, 0.12]) LW(bev(0.045, 0.31, 0.014, 0.005), C, x, z, ry, t, 0.755, 0.235 + Math.abs(t) * 0.04, 0.07);   // slats
+    // a tie-on seat pad: a buttoned cushion, two ties round the back legs
+    LW(cushion(0.38, 0.03, 0.36, 0.014, 0.008), 0x6a1e24, x, z, ry, 0, 0.503, 0.01, 0, 0, 0, KF, 0.1);
+    LW(new THREE.CylinderGeometry(0.008, 0.008, 0.006, 8), 0x4a1418, x, z, ry, 0, 0.523, 0.01, 0, 0, 0, KF, 0.1);
+    for (const sx of [-1, 1]) LW(new THREE.TorusGeometry(0.026, 0.004, 4, 10), 0x6a1e24, x, z, ry, sx * 0.19, 0.53, 0.19, Math.PI / 2, 0, 0, KF, 0.1);
   };
   // ---------------------------------------------------------------- a laid place: plate, folded napkin, knife, fork, spoon, wine glass, water glass
   const setting = (px, pz, fx, fz, y) => {
