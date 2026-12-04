@@ -194,3 +194,15 @@
   - Queue: test-health agent (now), then Lewis's part 4, bedroom, shared builders.
 - 2026-12-04: Lobby player cards: the owner picked variation 3, AUTO-SHRINKING NAME (docs/mockups/playercards.html). It keeps the centred tiles; a long name wraps to 2 lines and shrinks, never below 9px, and is never cut off. This goes in the lobby build with chat option 2 (capped feed). The lobby build still waits on the button picks (buttons.html).
 - 2026-12-04: The bedroom is off the map picker (owner: "not delete but just not playable"), 2.31.186. menu.js `OFF = ['bedroom']`; the code stays and a `?go=1&place=bedroom` link or dev mode's map picker still opens it, for tests. No bedroom remodel. The detail pass ends with La Grande Portion, then the shared builders.
+- 2026-12-04: Owner request, characters:
+  - Research the 12 principles of animation in immense detail and follow every one of them, both in how characters move and in the models themselves.
+  - Rigs get 30x the bones and moving parts of the old body. The old ragdoll skin had about 11–16 bones, so the target is about 480 or more per character, with face, fingers, twist and corrective bones and soft parts (belly, chins, cheeks). The Ronnie trial has 32.
+  - More detailed body parts, so nothing stretches or passes through another part.
+  - If needed, split each person into body parts, show the parts separated (an exploded sheet per person), and rebuild them with joins nobody could spot.
+  - This counts as approval to go past the Ronnie trial.
+  - Plan:
+    1. docs/characters/animation_principles.md (the research, plus an audit of today's animation against each principle);
+    2. exploded sheets per person;
+    3. Ronnie rebuilt and rigged first, measured with the trial's stretch and see-through numbers;
+    4. then the rest of the squad.
+  - Far characters keep the existing size-on-screen detail levels, with full detail when scoped in.
