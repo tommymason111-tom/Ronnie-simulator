@@ -201,21 +201,21 @@ Sheets: `scratchpad/remodel/garden/` (`before/`, `after-N/`, `beforeafter-N.png`
 - [x] Festoon lights, fairy lights, LED strip — garden.js lights block — 3 → 5 — done, gardenfit4 `festoonHolder`, cup hooks, `ledChannels` on the wall faces (the strip was inside the walls) (2.31.185)
 
 ## The front and the street (lewisFront.js)
-- [ ] Front windows (surrounds, frames, openers, nets, sills) — `win` — 3 → ? — todo
-- [ ] Front door with fanlight, letterbox, handle, step — door block — 3 → ? — todo
-- [ ] Porch canopy — canopy line — 1 → ? — todo
-- [ ] Hanging baskets by the door — basket block — 2 → ? — todo
-- [ ] Downpipes, meter box, plinth — front lines — 1 → ? — todo
-- [ ] Neighbours: next door, the brick end house, roof, chimneys and pots — neighbours block — 3/2 → ? — todo
-- [ ] Front lawns, stepping slabs, path — front gardens block — 1 → ? — todo
-- [ ] Front fence (concrete posts, red boards, lattice), the little iron gate — fence block — 3/2 → ? — todo
-- [ ] Wooden side gate and fence — side gate block — 2 → ? — todo
-- [ ] Block-paved drive, the brown garage and its door — drive block — 3/2 → ? — todo
-- [ ] Pavement, kerb, road markings, slab joints — street block — 2 → ? — todo
-- [ ] Lamp post — street block — 2 → ? — todo
+- [x] Front windows (surrounds, frames, openers, nets, sills) — `win` — 3 → 5 — done, lewisFront `win` (beads and gaskets round each light, pleated nets, openers on friction stays, trickle vents, sill end caps and drip groove, streaks; brick soldier courses on the end house) (2.31.189)
+- [x] Front door with fanlight, letterbox, handle, step — door block — 3 → 5 — done, lewisFront `door` (frame, threshold, fielded panels, moulded fanlight with radial bars, letterbox, lever and cylinder, hinges; a bullnosed, worn step) (2.31.189)
+- [x] Porch canopy — canopy line — 1 → 5 — done, lewisFront `canopy` (vented soffit, felt with laps, lead flashing, drip trim, fascia, gutter and downpipe, gallows brackets) (2.31.189)
+- [x] Hanging baskets by the door — basket block — 2 → 5 — done, lewisFront `basket` (scrolled bracket, wire frame, coir liner, soil, trailing lobelia) (2.31.189)
+- [x] Downpipes, meter box, plinth — front lines — 1 → 5 — done, gardenfit3 `downpipeRun` / `pipeRun` with clips (the left one moved off the upstairs window, onto the canopy), a GRP meter box, the plinth with a drip and algae (2.31.189)
+- [x] Neighbours: next door, the brick end house, roof, chimneys and pots — neighbours block — 3/2 → 5 — done, the same `win`/`door`/`canopy`; brick chimneys in the house's brick texture with oversailing courses, flaunching, lead aprons and turned pots; ridge and hip tiles, fascia and gutter (2.31.189)
+- [x] Front lawns, stepping slabs, path — front gardens block — 1 → 5 — done, `groundPatch` lawns, gardenfit4 `pavingSlab` stepping slabs, a gravel strip with timber edging (2.31.189)
+- [x] Front fence (concrete posts, red boards, lattice), the little iron gate — fence block — 3/2 → 5 — done, slotted posts with weathered caps, gravel boards, feather-edge boards, real diamond laths; a wrought-iron gate with spears, scrolls, hinges and latch (2.31.189)
+- [x] Wooden side gate and fence — side gate block — 2 → 5 — done, ledged and braced gate with T-hinges and a Suffolk latch, `closeboard` panels and the side fences (2.31.189)
+- [x] Block-paved drive, the brown garage and its door — drive block — 3/2 → 5 — done, edging kerb, oil stain, weeds; prefab garage with cover strips, piers, corrugated roof with moss, a ribbed up-and-over door with T-handle, seal and a dent (2.31.189)
+- [x] Pavement, kerb, road markings, slab joints — street block — 2 → 5 — done, real slabs on bedding, kerbs in lengths (half-battered), centre dashes, a road gully and a cover (2.31.189)
+- [x] Lamp post — street block — 2 → 5 — done, flared base with access door, tapered column, collar, swan neck, lantern with its bowl (2.31.189)
 - [x] Parked car — carpark.js `car` — 5 → 5 — done (2.31.150, the pub remodel)
 - [x] Wheelie bins on the drive — bins block — 1 → 5 — done, the same `wheelieBin` detail (2.31.180)
-- [ ] Round bushes, hedges — outdoor.js `leafyBall`, `leafyHedge` — 4 → ? — todo
+- [ ] Round bushes, hedges — outdoor.js `leafyBall`, `leafyHedge` — 4 → ? — shared pass (outdoor.js is used by every outdoor map)
 
 ## Map audit
 Before: 226 garden entries in `tests/mapaudit_known.json` (float 44, gap 42, into 20, overlap 63, through 35, zfight 22).

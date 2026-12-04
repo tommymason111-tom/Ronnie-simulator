@@ -316,7 +316,7 @@ export function buildGarden(scene) {
     fasciaRun(k, 'x', HZ0 - 0.1, xa, xb, y0 - 0.16, -1, 0.25); fasciaRun(k, 'z', HX1 + 0.1, za, zb, y0 - 0.16, 1, 0.25); fasciaRun(k, 'x', HZ1 + 0.1, xa + hip + 0.215, xb, y0 - 0.16, 1, 0.25);
     gutterRun(k, 'x', HZ0 - 0.1, xa + 0.05, xb - 0.3, y0 - 0.04, -1, 0.26, [-12.45, -7.6, -6.15, -1.25]);
     gutterRun(k, 'z', HX1 + 0.1, za + 0.3, zb - 0.3, y0 - 0.04, 1, 0.26, []);
-    { const f0 = xa + hip + 0.2, f1 = xb - 0.3, fm = (f0 + f1) / 2; gutterRun(k, 'x', HZ1 + 0.1, f0, f1, y0 - 0.04, 1, 0.26, [HX1 - 0.15, -4.4].map((a) => 2 * fm - a), 0xf4f4f0); }
+    { const f0 = xa + hip + 0.2, f1 = xb - 0.3, fm = (f0 + f1) / 2; gutterRun(k, 'x', HZ1 + 0.1, f0, f1, y0 - 0.04, 1, 0.26, [HX1 - 0.15, -3.0].map((a) => 2 * fm - a), 0xf4f4f0); }
     ridgeRun(k, [-6.305, y0 + R2, mz], [xb - hip, y0 + R2, mz]); ridgeRun(k, [-12.285, y0 + R2 + 0.025, mz], [-6.935, y0 + R2 + 0.025, mz]);
     for (const z of [za, zb]) ridgeRun(k, [xb - hip * 0.05, y0 + R2 * 0.05, z + (mz - z) * 0.05], [xb - hip, y0 + R2, mz]);      // (hips start a little up the slope, over the walls)
     for (const [x, h, up] of [[-1.0, 1.4, 0], [-9.5, 1.2, 0.025]]) aerial(k, x, y0 + R2 + up + 0.08, mz, h);
