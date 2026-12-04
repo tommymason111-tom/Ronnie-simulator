@@ -57,31 +57,41 @@ export default async function () {
     }
     C.ok(Object.keys(scenes).length >= 11 && scenes.date, 'game pictures missing: ' + Object.keys(scenes).join(','));
     console.log(`  ${Object.keys(scenes).length} game pictures, one scene each`);
-    // ---- the loading scenes
+    // ---- the loading scenes (2026-12-04: "the only thing moving is a car at the front, the rest is just an image"; "people
+    // the same size", like Ronnie and Chloe at La Grande Portion). Everything that moves is on the compositor (a canvas drawn
+    // once, moved by Web Animations), so it keeps going while the level is built: lots of it, all over the picture
     for (const place of ['pub', 'garden', 'shop', 'restaurant', 'bedroom']) {
       const r = await p.evaluate(async (place) => {
         window.__lsShow(place, 'roam'); window.__ls('place');
+        await new Promise(r => setTimeout(r, 200)); for (let i = 0; i < 40 && InkFolk.pending(); i++) await new Promise(r => setTimeout(r, 100)); await new Promise(r => setTimeout(r, 150));
         const c = document.createElement('canvas'); c.width = 320; c.height = 200; window.__figLog = []; window.__howto.drawArt(c, 'place', place, { t: 0, still: true }); const still = window.__figLog.slice();
         const frames = []; for (let i = 0; i < 5; i++) { await new Promise(r => setTimeout(r, 230)); window.__figLog = []; LoadArt._frame(); frames.push(window.__figLog); }
-        window.__figLog = null; const $ = (s) => document.querySelector('#loadscreen ' + s), anim = (s) => { const e = $(s); return !!e && getComputedStyle(e).animationName !== 'none'; };
-        const casts = []; for (let sd = 1; sd <= 30; sd++) { InkFolk.reseed(sd); window.dispatchEvent(new Event('inkfolk'));      // (cast again and again: a duplicate is luck of the draw)
-          window.__inkLog = []; LoadArt._frame(); casts.push({ sd, pic: window.__inkLog.slice(), walkers: $('.lsron').style.display !== 'none' || LoadArt.walkers ? (LoadArt.walkers || []).slice() : [] }); }
-        window.__inkLog = null; InkFolk.reseed(1); window.dispatchEvent(new Event('inkfolk'));
-        const cam = ['.lsart', '.lsfar', '.lsfore'].filter(anim), art = $('.lsart').getBoundingClientRect();
-        const ron = $('.lsron'), shown = ron && ron.style.display !== 'none', car = document.getElementById('ls-car'), pl = $('.lsplane'), r = $('.lsron .fig.r');
-        return { still, frames, shown, walk: shown ? anim('.lsron') && anim('.lsron .fig canvas') : true, carShown: $('.lscar').style.display !== 'none', carAnim: anim('.lscar'), plShown: pl.style.display !== 'none', plAnim: anim('.lsplane'),
-          casts, cam, artIn: art.left >= -1 && art.right <= innerWidth + 1, carW: parseFloat(car.style.width), ronH: r ? parseFloat(r.style.height) : 0, plLen: +pl.dataset.len };
+        window.__figLog = null; const $ = (s) => document.querySelector('#loadscreen ' + s), $$ = (s) => [...document.querySelectorAll('#loadscreen ' + s)];
+        const moving = (e) => e.getAnimations({ subtree: true }).some(a => a.playState === 'running');
+        const casts = []; for (let sd = 1; sd <= 30; sd++) { InkFolk.reseed(sd); LoadArt.start(document.getElementById('ls-art'), place, 'roam');      // (cast again and again: a duplicate is luck of the draw)
+          window.__inkLog = []; LoadArt._frame(); casts.push({ sd, pic: window.__inkLog.slice(), walkers: (LoadArt.walkers || []).slice() }); }
+        window.__inkLog = null; InkFolk.reseed(1); LoadArt.start(document.getElementById('ls-art'), place, 'roam'); await new Promise(r => setTimeout(r, 300));
+        const cam = ['.lsart', '.lsfar', '.lsfore'].filter(s => $(s) && moving($(s))), art = $('.lsart').getBoundingClientRect();
+        // (what moves, and where: the middles of everything animated, in the picture's quarters across and halves down)
+        const acts = $$('.lsact .lsa').filter(moving), cells = new Set();
+        for (const e of acts) { const q = e.getBoundingClientRect(), x = (q.left + q.width / 2 - art.left) / art.width, y = (q.top + q.height / 2 - art.top) / art.height; if (x > -0.05 && x < 1.05 && y > -0.6 && y < 1.6) cells.add(Math.min(3, Math.max(0, Math.floor(x * 4))) + (y < 0.55 ? 'u' : 'd')); }
+        const people = $$('.lsact .who'), cars = $$('.lsact .car');
+        return { still, frames, casts, cam, artIn: art.left >= -1 && art.right <= innerWidth + 1, artH: art.height, n: acts.length, cells: [...cells], people: (LoadArt.people || []).map(q => q.h), who: people.length,
+          peopleMove: people.every(moving), cars: cars.map(e => ({ w: e.getBoundingClientRect().width, moving: moving(e) })) };
       }, place);
       C.ok(!r.still.length, `${place} loading: people drawn into the still background (frozen): ${r.still.slice(0, 2).join(' | ')}`);
       const f = frozen(r.frames); C.ok(!f.length, `${place} loading: someone doesn't move: ${f.slice(0, 2).join(' | ')}`);
-      C.ok(r.walk, `${place} loading: the walkers aren't walking`);
-      if (r.carShown) { C.ok(r.carAnim, `${place} loading: the car isn't moving`); if (r.shown) C.ok(r.carW > r.ronH * 1.9, `${place} loading: the car (${r.carW}px) is too short next to Ronnie (${r.ronH}px)`); }
-      // (2026-12-03: "two of the same person": each person once in a scene, the picture's people and the walkers together;
-      // and the camera stays still, the whole building in view: only the people and things in it move)
-      const twice = r.casts.map(c => { const all = [...c.pic, ...(r.shown ? c.walkers : [])]; return { ...c, dup: all.filter((w, i) => all.indexOf(w) !== i) }; }).filter(c => c.dup.length);
-      C.ok(!twice.length, `${place} loading: the same person twice in the scene (${twice.length} casts of 30): ` + twice.slice(0, 2).map(c => `seed ${c.sd}: ${c.dup.join(',')} (picture ${c.pic.join('+')}, walking past ${c.walkers.join('+')})`).join('; '));
+      C.ok(r.who >= 1 && r.peopleMove, `${place} loading: nobody in the scene, or someone in it isn't moving (${r.who} people)`);
+      C.ok(r.n >= 8 && r.cells.length >= 6, `${place} loading: not enough moving across the picture: ${r.n} moving things, in ${r.cells.length} of 8 parts of it (${r.cells.join(' ')})`);
+      // (everyone the same size: Ronnie at La Grande Portion is about half the picture's height; real heights, a little spread)
+      const hmin = Math.min(...r.people), hmax = Math.max(...r.people);
+      C.ok(r.people.length && hmax / hmin < 1.2 && hmin > r.artH * 0.4 && hmax < r.artH * 0.6, `${place} loading: people of different sizes, or not La Grande Portion's size: ${r.people.map(Math.round).join(', ')}px in a ${Math.round(r.artH)}px picture`);
+      for (const c of r.cars) { C.ok(c.moving, `${place} loading: a car isn't moving`); C.ok(c.w > hmax * 2.2, `${place} loading: a car (${Math.round(c.w)}px) is too short next to the people (${Math.round(hmax)}px)`); }
+      // (2026-12-03: "two of the same person": each person once in a scene; and the camera stays still, the whole building in view)
+      const twice = r.casts.map(c => { const all = [...c.pic, ...c.walkers]; return { ...c, dup: all.filter((w, i) => all.indexOf(w) !== i) }; }).filter(c => c.dup.length);
+      C.ok(!twice.length, `${place} loading: the same person twice in the scene (${twice.length} casts of 30): ` + twice.slice(0, 2).map(c => `seed ${c.sd}: ${c.dup.join(',')} (picture ${c.pic.join('+')}, in the scene ${c.walkers.join('+')})`).join('; '));
       C.ok(!r.cam.length && r.artIn, `${place} loading: the camera moves (${r.cam.join(', ')}) or the building is cut off at the sides`);
-      C.ok(!r.plShown, `${place} loading: the plane is back (the owner, 2026-12-03: no planes, the scene is the building)`);
+      console.log(`  ${place}: ${r.n} moving things over ${r.cells.length}/8 of the picture, ${r.people.length} people ${Math.round(hmin)}-${Math.round(hmax)}px, ${r.cars.length} cars`);
     }
     C.ok(!p.errors.length, 'page errors: ' + [...new Set(p.errors)].slice(0, 3).join(' | '));
   } finally { await b.close(); }

@@ -17,13 +17,15 @@ export default async function () {
     // each layout, phone and computer, a few places and modes
     for (const [w, h, mob] of [[390, 844, true], [1280, 720, false], [844, 390, true]]) {
       await p.setViewportSize({ width: w, height: h });
-      for (const [place, mode] of [['pub', 'imposter2'], ['shop', 'sweep'], ['restaurant', 'chonkoff2']]) {
+      for (const [place, mode] of [['pub', 'imposter2'], ['shop', 'sweep'], ['restaurant', 'chonkoff2'], ['garden', 'everyone'], ['bedroom', 'roam']]) {
         const r = await p.evaluate(async ({ place, mode }) => {
           window.__lsShow(place, mode); window.__ls('place'); await new Promise(r => setTimeout(r, 600));
           const ls = document.getElementById('loadscreen'), vw = innerWidth, vh = innerHeight, bad = [];
           for (const el of ls.querySelectorAll('.lscard, .lsp, .lsh, .lsbar, .lst')) { const q = el.getBoundingClientRect();
             if (vh > vw && q.width && q.bottom > vh * 0.3 && q.top < vh * 0.7) bad.push(el.className + ' is over the middle of the screen');      // (upright: only the picture may be there)
             if (q.width && (q.left < -1 || q.right > vw + 1 || q.top < -1 || q.bottom > vh + 1)) bad.push(el.className + ' off screen'); if (el.scrollWidth > el.clientWidth + 2 && getComputedStyle(el).overflow !== 'visible') bad.push(el.className + ' cut off'); }
+          // (nothing in the scene goes over the pint or the funny line: everything that moves keeps above the pint, 2026-12-04)
+          const barR = ls.querySelector('.lsbar').getBoundingClientRect(); for (const e of ls.querySelectorAll('.lsact > .lsa')) { const q = e.getBoundingClientRect(); if (q.width && q.bottom > barR.top + 2 && q.right > 0 && q.left < vw) bad.push(`a moving ${e.className} goes over the pint (${Math.round(q.bottom)} > ${Math.round(barR.top)})`); }
           const anims = new Set(); for (const a of document.getAnimations()) { if (!ls.contains(a.effect.target)) continue; for (const k of a.effect.getKeyframes()) for (const prop in k) if (!['offset', 'easing', 'composite', 'computedOffset'].includes(prop)) anims.add(prop); }
           const seen = [document.getElementById('ls-hint').textContent]; let same = 0; for (let i = 0; i < 40; i++) { window.__lsShow(place, mode); const t = document.getElementById('ls-hint').textContent; if (t === seen[seen.length - 1]) same++; seen.push(t); }
           const splash = seen[0], inPool = seen.every(t => window.__splash.includes(t)), tooLong = Math.max(...seen.map(t => t.length)), parts = ls.querySelectorAll('.lschips, .lssteps, #ls-chips, #ls-steps').length;

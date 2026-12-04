@@ -161,3 +161,8 @@
   - 29 items still below 5: back bar, bottles, MONSTER fridge, snacks, ale board, canopy, arch lamps, floors, doors, kitchen, kegs, restaurant chairs, décor, signs, and everything outside and in the car park.
   - Queue: loading screens (running), then characters, then the pub part 3, La Grande Portion, the bedroom and the shared builders.
   - hudoverlap at 844×390 (#rp-events against the attack card) is with the HUD agent.
+- 2026-12-04: Loading screens redone (2.31.170). Finding: the level build holds the page up in one go (~50 s in a software test, seconds on a phone), so anything the page draws froze; only CSS/compositor motion kept going, hence "only the car moves".
+  - Rule from now on: everything that moves on the loading screen is a canvas drawn once and moved by Web Animations (transform/opacity only). loadart.js `SCENES` holds each place's moving parts; the canvas picture keeps only the lit windows, weather and mode touch.
+  - Everyone is one size: La Grande Portion's Ronnie and Chloe (about half the picture's height, `PEOPLE`), real heights at half the spread. On a phone held upright, cars go along the road in front at the people's size; on a wide screen a car goes along the picture's own road at the building's size.
+  - Nothing moves over the pint or the funny line; props in front stand clear of them.
+  - Flying burger (THE WHOLE SQUAD's touch) removed. A cast bug fixed in inkfolk.js: a negative seed left holes in the cast, so someone was missing.

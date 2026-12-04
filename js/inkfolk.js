@@ -30,7 +30,8 @@
   function hash(s) { let h = 2166136261; for (let i = 0; i < s.length; i++) { h ^= s.charCodeAt(i); h = Math.imul(h, 16777619); } return h >>> 0; }
   function castFor(scene, role) {
     let C = CASTS[scene];
-    if (!C) { let s = (hash(scene) ^ seed) % 2147483646 + 1; const r = () => (s = (s * 16807) % 2147483647) / 2147483647;
+    if (!C) { let s = ((hash(scene) ^ seed) >>> 0) % 2147483646 + 1;      // (>>> 0: a negative seed shuffled holes into the pool, and someone went missing)
+      const r = () => (s = (s * 16807) % 2147483647) / 2147483647;
       const fixed = FIXED[scene] || {}, used = new Set(Object.values(fixed)), pool = ALL.filter(w => !used.has(w));
       for (let i = pool.length - 1; i > 0; i--) { const j = Math.floor(r() * (i + 1)); [pool[i], pool[j]] = [pool[j], pool[i]]; }
       C = CASTS[scene] = { map: { ...fixed }, pool, n: 0 }; }

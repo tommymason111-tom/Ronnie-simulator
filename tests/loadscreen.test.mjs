@@ -28,6 +28,10 @@ export default async function () {
     C.ok(new Set(roam.map(([, a]) => a.hash)).size === roam.length, 'two places draw the same loading picture');
     C.ok(!/bomb/i.test(readFileSync(new URL('../js/loadart.js', import.meta.url), 'utf8').replace(/\/\/.*$/gm, '')), 'the loading picture draws a bomb (the owner does not want one on any loading screen)');
     console.log(`  ${roam.length} places, ${Object.keys(art).length} place/mode pictures drawn`);
+    // (2026-12-04, the owner: "a random burger flying across the screen, remove this": THE WHOLE SQUAD's picture is the place's own)
+    const same = await p.evaluate(async () => { const cv = document.getElementById('ls-art'), px = () => { LoadArt._frame(); return Array.from(cv.getContext('2d').getImageData(0, 0, cv.width, cv.height).data.filter((_, i) => i % 52 === 0)).join(); };
+      window.__lsShow('pub', 'roam'); const a = px(); window.__lsShow('pub', 'everyone'); const b = px(); return a === b; });
+    C.ok(same, 'THE WHOLE SQUAD draws something over the pub on the loading screen (the flying burger is back?)');
     C.ok(!p.errors.length, 'page errors (pictures): ' + [...new Set(p.errors)].slice(0, 3).join(' | '));
     await p.context().close();
 
