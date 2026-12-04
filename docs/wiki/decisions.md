@@ -183,3 +183,4 @@
 - 2026-12-04: Uneven ground done in 2.31.168 (js/levels/ground.js; feet follow `room.floorAt`). Lewis's remodel paused at 2.31.176.
   - Garden audit known list: 99. 84 checklist rows still below 5: cabin, front of the house and street, house shell, fridge, roof, fences, incinerator and the items at 4.
   - Queue, in order: S&D (running), emote stop-motion, Lewis's part 3, La Grande Portion, bedroom, shared builders.
+- 2026-12-04: Real skeletons for the squad, Ronnie first (`docs/characters/plan.md`). Motion only from CC0 (Quaternius UAL) or free-for-commercial-use (CMU mocap) sources, credited in `assets/models/CREDITS.md`; never Mixamo. No higher-detail scans exist in the history: the scans are already shown at full detail on phones (HIGH tier). The rigged body keeps the same ragdoll (11 physics parts), so poses, emotes, seats and falls carry over; roll out one character at a time (`tools/rig/chars.json`, `rig` in squad.js, `tests/rig.test.mjs`).

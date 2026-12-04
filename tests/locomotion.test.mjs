@@ -122,7 +122,8 @@ export default async function () {
         r.fat = 1; c.heavy = 1; c.active = false;
         const bi = (n) => D.findIndex(d => d.name === n), hipY = r.parts.uLegL.def.a.y, hz = r.parts.uLegL.def.a.z;
         const share = (i, set) => { let t = 0; for (let j = 0; j < 4; j++) if (set.includes(si.getComponent(i, j))) t += sw.getComponent(i, j); return t; };
-        const TH = [bi('uLegL'), bi('uLegR')], TO = [bi('pelvis'), bi('chest')], thighV = [], bellyV = [];
+        const rb = (...ns) => ns.map(n => M.skeleton.bones.findIndex(x => x.name === n)).filter(k => k >= 0);      // (a rigged body's in-between bones: js/rig.js)
+        const TH = [bi('uLegL'), bi('uLegR'), ...rb('thigh_twist_l', 'thigh_twist_r')], TO = [bi('pelvis'), bi('chest'), ...rb('spine_01', 'spine_02')], thighV = [], bellyV = [];
         for (let i = 0; i < ps.count; i++) { const y = ps.getY(i), z = ps.getZ(i); if (z < hz) continue;
           if (share(i, TH) > 0.9 && y > hipY - 0.15 * kH && y < hipY + 0.05 * kH) thighV.push(i);
           else if (share(i, TO) > 0.9 && y > hipY + 0.12 * kH && y < hipY + 0.35 * kH && nr.getZ(i) > 0.3) bellyV.push(i); }

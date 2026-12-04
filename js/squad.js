@@ -15,6 +15,7 @@ import { sfx } from './audio.js';
 import { canvasTex, FONT } from './textures.js';
 import { seatInfo, sitLegs, seatArms, smoothPose } from './seating.js';
 import { playClip, fadeOut, poseAt } from './punteranims.js';
+import { modelFor } from './rig.js';
 
 const _v = new THREE.Vector3(), _v2 = new THREE.Vector3(), _q = new THREE.Quaternion(), _m = new THREE.Matrix4(), _lq = new THREE.Quaternion(), _lx = new THREE.Vector3(1, 0, 0);
 // how long each signature move lasts (seconds)
@@ -33,6 +34,8 @@ export const SQUAD = {
   ronnie: {
     name: 'Ronnie', color: '#ffd400', voicePitch: 0.85, playerOnly: true,
     model: './assets/squad/ronnie.glb', modelBody: { h: 1.80, girth: 1.3, bind: { sh: [0.21, 1.44, 0.01], el: [0.52, 1.44, 0.02], ha: [0.89, 1.43, 0.03], hipX: 0.095, hipY: 0.9, kneeY: 0.47, neckY: 1.53, topY: 1.80, headZ: 0.01, chestW: 0.22, chestD: 0.17, pelvisW: 0.17, arm: 0.055, leg: 0.08 } },
+    // his rigged model (tools/rig: a real skeleton, smooth weights; js/rig.js), its bind = the rig's joints (tools/rig/chars.json)
+    rig: { on: true, model: './assets/squad/ronnie_rig.glb', bind: { sh: [0.20, 1.44, -0.05], el: [0.50, 1.445, -0.05], ha: [0.89, 1.427, 0.02], hipX: 0.10, hipY: 0.9, kneeY: 0.47, neckY: 1.55, topY: 1.80, headZ: 0, zOff: -0.01, chestW: 0.22, chestD: 0.17, pelvisW: 0.17, arm: 0.055, leg: 0.08 } },
     body: { h: 1.80, sw: 1.05, girth: 1.3, limb: 1.0 },
     look: { skin: SKIN.fair, hair: { style: 'short', color: 0x1a1410 }, top: 0x8ab4e0, sleeves: 'short', bottom: 0x8a8a8a, legs: 'shorts', shoes: 0xf5f5f5 },
     banks: { hit: ['Oi!'], slap: ['OI!'] }, title: '', fail: '',
@@ -604,13 +607,14 @@ const SAT_ACTS = new Set(['phone', 'drink', 'chat', 'watch', 'waiter']);
 export class SquadMember extends Character {
   constructor(scene, room, physics, id, spawn, game) {
     const def = SQUAD[id];
-    super(scene, room, physics, { id, name: def.name, color: def.color, body: def.model ? def.modelBody : def.body, banks: def.banks, spawn, voicePitch: def.voicePitch, koMul: def.koMul || 1, chatterEvery: 20 + Math.random() * 10, enterDelay: Math.random() * 1.5 });
+    const mf = def.model ? modelFor(def) : null;
+    super(scene, room, physics, { id, name: def.name, color: def.color, body: mf ? mf.body : def.body, banks: def.banks, spawn, voicePitch: def.voicePitch, koMul: def.koMul || 1, chatterEvery: 20 + Math.random() * 10, enterDelay: Math.random() * 1.5 });
     this.def = def;
     this.game = game;
     this.title = def.title;
     this.failLine = def.fail;
     if (def.model) {          // their real 3D model, skinned onto the ragdoll at load time
-      this.rag.loadModel(def.model).catch((e) => {
+      this.rag.loadModel(mf.url).catch((e) => {
         console.warn(def.name + ' model failed, using stylised body', e);
         this.rag.setMesh(buildBody(this.rag, def.look), new THREE.MeshLambertMaterial({ vertexColors: true }));
       });

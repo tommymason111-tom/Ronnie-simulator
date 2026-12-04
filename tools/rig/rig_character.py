@@ -1,0 +1,426 @@
+# Rig a scanned character: a real humanoid skeleton (spine chain, twist bones, hands, fingers, feet, toes) with smooth
+# automatic weights from Blender (bone heat), written into a copy of the character's own .glb as a skinned mesh.
+#
+#   pip install bpy            (Blender 5.3 as a Python module, cp313)
+#   python3 tools/rig/rig_character.py ronnie            (writes chars.json's "out", e.g. assets/squad/ronnie_rig.glb)
+#   python3 tools/rig/rig_character.py ronnie --measure  (prints the model's cross-sections, to place the joints)
+#
+# What it does (docs/characters/plan.md has the why):
+#  1. reads the model's own .glb (positions, normals, UVs, textures: all kept exactly as they are, same vertex order)
+#  2. welds a copy of the surface (texture seams split points that are really one: the weights must be one too)
+#  3. builds the skeleton from chars.json's joints (game frame: metres, facing +Z, his left +X; Blender is Z-up)
+#  4. Blender's automatic weights (bone heat: smooth falloff along the surface, nothing bleeding across a gap)
+#  5. fixes the joints: the head rigid above the jaw (the face never bends), the middle finger its own bone (as the old
+#     auto-skin had it, for the emotes), a few passes of weight smoothing between neighbouring bones only, four bones a
+#     point at most, normalised
+#  6. writes the weights onto the original points (by position) and saves a skinned .glb: JOINTS_0/WEIGHTS_0, a skin,
+#     the joint nodes (a proper hierarchy, usable in any viewer), and the rig's description in the skin's extras
+#     (bone names, heads, tails, the game's bone order) for js/rig.js.
+# The bone order is the game's: the ragdoll's 11 parts first (ragdoll.js partDefs order), then the hand / finger / foot
+# bones in the order ragdoll.js makes them, then the rig's own (spine, neck, twist bones, toes).
+import json, math, os, struct, sys
+import numpy as np
+
+ROOT = os.path.abspath(os.path.join(os.path.dirname(__file__), '..', '..'))
+CFG = json.load(open(os.path.join(os.path.dirname(__file__), 'chars.json')))
+
+
+def read_glb(path):
+    b = open(path, 'rb').read()
+    jl = struct.unpack('<I', b[12:16])[0]
+    js = json.loads(b[20:20 + jl])
+    o = 20 + jl
+    bl = struct.unpack('<I', b[o:o + 4])[0]
+    return js, bytearray(b[o + 8:o + 8 + bl])
+
+
+def accessor(js, binb, i):
+    a = js['accessors'][i]; bv = js['bufferViews'][a['bufferView']]
+    n = {'SCALAR': 1, 'VEC2': 2, 'VEC3': 3, 'VEC4': 4, 'MAT4': 16}[a['type']]
+    dt = {5126: np.float32, 5123: np.uint16, 5125: np.uint32, 5121: np.uint8}[a['componentType']]
+    off = bv.get('byteOffset', 0) + a.get('byteOffset', 0); stride = bv.get('byteStride', 0)
+    isz = np.dtype(dt).itemsize * n
+    if stride and stride != isz:
+        raw = np.frombuffer(bytes(binb[off:off + stride * a['count']]), dtype=np.uint8).reshape(a['count'], stride)[:, :isz]
+        return np.frombuffer(raw.tobytes(), dtype=dt).reshape(a['count'], n)
+    return np.frombuffer(bytes(binb[off:off + isz * a['count']]), dtype=dt).reshape(a['count'], n).copy()
+
+
+def bones_for(J):
+    m = lambda a, b: [(a[i] + b[i]) / 2 for i in range(3)]
+    R = lambda p: [-p[0], p[1], p[2]]
+    side = []
+    for s, f in (('l', lambda p: p), ('r', R)):
+        sh, el, wr, kn, tip = f(J['shoulder']), f(J['elbow']), f(J['wrist']), f(J['knuckle']), f(J['tip'])
+        hip, knee, ank, ball, toe = f(J['hip']), f(J['knee']), f(J['ankle']), f(J['ball']), f(J['toe'])
+        sc, acr = f(J['sternoclavicular']), f(J['acromion'])
+        side.append(dict(s=s, sc=sc, acr=acr, sh=sh, el=el, wr=wr, kn=kn, tip=tip, hip=hip, knee=knee, ank=ank, ball=ball, toe=toe, ua=m(sh, el), fa=m(el, wr), th=m(hip, knee)))
+    L, Rr = side
+    B = [  # name, head, tail, parent, the ragdoll part it rides on (js/rig.js)
+        ('hips', J['pelvis'], J['waist'], None),
+        ('chest', J['spine2'], J['neck'], 'spine_02'),
+        ('head', J['head'], J['top'], 'neck'),
+        ('upperarm_l', L['ua'], L['el'], 'upperarm_twist_l'), ('forearm_l', L['fa'], L['wr'], 'forearm_twist_l'),
+        ('upperarm_r', Rr['ua'], Rr['el'], 'upperarm_twist_r'), ('forearm_r', Rr['fa'], Rr['wr'], 'forearm_twist_r'),
+        ('thigh_l', L['th'], L['knee'], 'thigh_twist_l'), ('shin_l', L['knee'], L['ank'], 'thigh_l'),
+        ('thigh_r', Rr['th'], Rr['knee'], 'thigh_twist_r'), ('shin_r', Rr['knee'], Rr['ank'], 'thigh_r'),
+        ('hand_l', L['wr'], L['kn'], 'forearm_l'), ('hand_r', Rr['wr'], Rr['kn'], 'forearm_r'),
+        ('fingers_l', L['kn'], L['tip'], 'hand_l'), ('middle_l', L['kn'], L['tip'], 'hand_l'),
+        ('fingers_r', Rr['kn'], Rr['tip'], 'hand_r'), ('middle_r', Rr['kn'], Rr['tip'], 'hand_r'),
+        ('foot_l', L['ank'], L['ball'], 'shin_l'), ('foot_r', Rr['ank'], Rr['ball'], 'shin_r'),
+        ('spine_01', J['waist'], J['spine1'], 'hips'), ('spine_02', J['spine1'], J['spine2'], 'spine_01'),
+        ('neck', J['neck'], J['head'], 'chest'),
+        ('upperarm_twist_l', L['sh'], L['ua'], 'chest'), ('upperarm_twist_r', Rr['sh'], Rr['ua'], 'chest'),
+        ('forearm_twist_l', L['el'], L['fa'], 'upperarm_l'), ('forearm_twist_r', Rr['el'], Rr['fa'], 'upperarm_r'),
+        ('thigh_twist_l', L['hip'], L['th'], 'hips'), ('thigh_twist_r', Rr['hip'], Rr['th'], 'hips'),
+        ('toe_l', L['ball'], L['toe'], 'foot_l'), ('toe_r', Rr['ball'], Rr['toe'], 'foot_r'),
+        # (the collarbones: the top of the shoulder and the trapezius ride with the chest, not the arm)
+        ('clavicle_l', L['sc'], L['acr'], 'chest'), ('clavicle_r', Rr['sc'], Rr['acr'], 'chest'),
+    ]
+    return [dict(name=n, head=[float(v) for v in h], tail=[float(v) for v in t], parent=p) for n, h, t, p in B]
+
+
+def measure(P):
+    x, y, z = P.T
+    print('arm (x: y-span z-span y z)')
+    for X in np.arange(0.16, 0.92, 0.02):
+        m = (np.abs(x - X) < 0.006) & (y > 1.15)
+        if m.sum() > 4: print(f'  {X:.2f} {np.ptp(y[m]):.3f} {np.ptp(z[m]):.3f} {y[m].mean():.3f} {z[m].mean():.3f}')
+    print('leg (y: x0 x1 z0 z1), left')
+    for Y in np.arange(0.0, 1.0, 0.03):
+        m = (np.abs(y - Y) < 0.006) & (x > 0.01)
+        if m.sum() > 4: print(f'  {Y:.2f} {x[m].min():.3f} {x[m].max():.3f} {z[m].min():.3f} {z[m].max():.3f}')
+    print('trunk (y: x0 x1 z0 z1)')
+    for Y in np.arange(0.85, 1.82, 0.04):
+        m = (np.abs(y - Y) < 0.006) & (np.abs(x) < 0.32)
+        if m.sum() > 4: print(f'  {Y:.2f} {x[m].min():.3f} {x[m].max():.3f} {z[m].min():.3f} {z[m].max():.3f}')
+
+
+SH_R, HIP_R, SH_PASSES = 0.14, 0.2, 100      # the smoothing round the shoulders and hips: its reach round the joint (m), and how far it spreads
+ARMPIT = 0.13      # (how far below the shoulder joint that reaches)
+TWIST_R = {'upperarm': 0.1, 'forearm': 0.08, 'thigh': 0.13}      # (and round where each twist bone hands over)
+
+
+def weights(P, idx, bones, J):
+    """Bone-heat weights on the welded surface. P: (n,3) game frame, idx: triangles. Returns (n,4) joints, (n,4) weights."""
+    import bpy, bmesh
+    from mathutils import Vector
+    for o in list(bpy.data.objects): bpy.data.objects.remove(o)
+    key = np.round(P * 1e5).astype(np.int64)
+    uniq, inv = np.unique(key, axis=0, return_inverse=True); inv = inv.reshape(-1)
+    W = np.zeros((len(uniq), 3)); W[inv] = P
+    tris = inv[idx.reshape(-1, 3)]
+    tris = tris[(tris[:, 0] != tris[:, 1]) & (tris[:, 1] != tris[:, 2]) & (tris[:, 0] != tris[:, 2])]
+    bl = lambda p: (p[0], -p[2], p[1])                     # game (Y up, +Z forward) -> Blender (Z up, -Y forward)
+    me = bpy.data.meshes.new('body'); me.from_pydata([bl(p) for p in W], [], [tuple(int(i) for i in t) for t in tris]); me.update()
+    ob = bpy.data.objects.new('body', me); bpy.context.scene.collection.objects.link(ob)
+    arm = bpy.data.armatures.new('rig'); ao = bpy.data.objects.new('rig', arm); bpy.context.scene.collection.objects.link(ao)
+    bpy.context.view_layer.objects.active = ao; ao.select_set(True)
+    bpy.ops.object.mode_set(mode='EDIT')
+    eb = {}
+    for b in bones:
+        e = arm.edit_bones.new(b['name']); e.head = Vector(bl(b['head'])); e.tail = Vector(bl(b['tail']))
+        e.use_deform = b['name'] not in ('middle_l', 'middle_r')   # (split off the fingers afterwards)
+        eb[b['name']] = e
+    for b in bones:
+        if b['parent']: eb[b['name']].parent = eb[b['parent']]
+    bpy.ops.object.mode_set(mode='OBJECT')
+    for o in bpy.context.selected_objects: o.select_set(False)
+    ob.select_set(True); ao.select_set(True); bpy.context.view_layer.objects.active = ao
+    bpy.ops.object.parent_set(type='ARMATURE_AUTO')
+    names = [b['name'] for b in bones]; ix = {n: i for i, n in enumerate(names)}
+    n = len(W); M = np.zeros((n, len(names)))
+    for v in me.vertices:
+        for g in v.groups:
+            nm = ob.vertex_groups[g.group].name
+            if nm in ix: M[v.index, ix[nm]] = g.weight
+    unweighted = int((M.sum(1) < 1e-6).sum())
+    print('heat weights: %d points, %d with no weight' % (n, unweighted))
+    # points heat missed (inside folds): the nearest bone segment
+    seg = lambda p, a, b: np.linalg.norm(p - (a + np.clip(((p - a) @ (b - a)) / max(1e-9, (b - a) @ (b - a)), 0, 1)[:, None] * (b - a)), axis=1)
+    if unweighted:
+        miss = np.where(M.sum(1) < 1e-6)[0]
+        D = np.stack([seg(W[miss], np.array(b['head']), np.array(b['tail'])) if b['name'] not in ('middle_l', 'middle_r') else np.full(len(miss), 9.0) for b in bones], 1)
+        M[miss, D.argmin(1)] = 1
+    # neighbours on the welded surface
+    nb = [set() for _ in range(n)]
+    for a, b, c in tris: nb[a].update((b, c)); nb[b].update((a, c)); nb[c].update((a, b))
+    par = {b['name']: b['parent'] for b in bones}
+    adj = np.eye(len(names), dtype=bool)
+    for nm, p in par.items():
+        if p: adj[ix[nm], ix[p]] = adj[ix[p], ix[nm]] = True
+    # a few passes of smoothing, only between bones that are joined (never across a gap: an arm and the side of the chest)
+    for it in range(3):
+        M2 = M.copy()
+        for v in range(n):
+            main = M[v].argmax(); acc = M[v].copy(); k = 1
+            for q in nb[v]:
+                acc += M[q] * adj[main]; k += 1
+            M2[v] = acc / max(1e-9, acc.sum())
+        M = M2
+    # the thighs never own the belly, the hips or the buttocks: above the crease where the leg meets the body
+    # (lower at the back, under the buttocks) their share goes to the hips
+    hp = ix['hips']; hipY = J['hip'][1]; hz = J['hip'][2]
+    for s in ('l', 'r'):
+        for nm in ('thigh_twist_' + s, 'thigh_' + s):
+            k = ix[nm]; back = np.clip(-(W[:, 2] - hz) / 0.15, 0, 1); front = np.clip((W[:, 2] - hz) / 0.15, 0, 1)
+            yc = hipY - 0.02 - 0.10 * back - 0.03 * front
+            f = np.clip((yc + 0.06 - W[:, 1]) / 0.12, 0, 1); f = f * f * (3 - 2 * f)
+            take = M[:, k] * (1 - f); M[:, k] -= take; M[:, hp] += take
+    # the arms never own the side of the chest below the armpit (they used to swing it down with them): in from the
+    # armpit their share goes to the chest (or the spine below it)
+    shX, shY = abs(J['shoulder'][0]), J['shoulder'][1]; apX = shX + 0.045
+    for s in ('l', 'r'):
+        for nm in ('upperarm_twist_' + s, 'upperarm_' + s):
+            k = ix[nm]; ax = np.abs(W[:, 0])
+            f = np.clip((ax - (apX - 0.03)) / 0.05, 0, 1); f = f * f * (3 - 2 * f)
+            low = np.clip((shY - 0.02 - W[:, 1]) / 0.05, 0, 1)
+            keep = 1 - low * (1 - f)
+            take = M[:, k] * (1 - keep); M[:, k] -= take
+            u = np.clip((W[:, 1] - (J['spine2'][1] - 0.08)) / 0.16, 0, 1); u = u * u * (3 - 2 * u)      # (chest above, the spine below: blended)
+            M[:, ix['chest']] += take * u; M[:, ix['spine_02']] += take * (1 - u)
+    # the shoulders: lowering an arm from the T-pose turns it 80 degrees about the shoulder joint, and the heat weights
+    # hand the top of the shoulder from the collarbone to the arm over a centimetre or two (a few points on a dense scan):
+    # the sleeve's top tore open there. Smoothed over a hand's width round each shoulder joint instead (along the surface,
+    # so never across to the side of the chest), fading out at the edge of that patch: the turn spreads over the shoulder
+    # the seam joining the legs of the shorts below the crotch (scanned touching): found once the weights are settled
+    # (each point on one leg or the other), and never smoothed across from here on (it's cut, and each leg capped: crotch_caps)
+    side = np.array([(1 if nm.endswith('_l') else -1) if nm.split('_')[0] in ('thigh', 'shin', 'foot', 'toe') else 0 for nm in names], float)
+    legside = (M @ side) / np.maximum(1e-9, M.sum(1)); tl = legside[tris]
+    seam = (tl.max(1) > 0.6) & (tl.min(1) < -0.6); stris = tris[~seam]
+    e = np.concatenate([stris[:, [0, 1]], stris[:, [1, 2]], stris[:, [2, 0]]]); e = np.concatenate([e, e[:, ::-1]])
+    cnt = np.bincount(e[:, 0], minlength=n).astype(float)
+    sw = np.zeros(n)
+    for sx in (1, -1):
+        sj = np.array([sx * shX, shY, J['shoulder'][2]]); d = np.linalg.norm(W - sj, axis=1)
+        k = np.clip((SH_R - d) / (SH_R * 0.45), 0, 1); k = k * k * (3 - 2 * k)
+        k *= np.clip((W[:, 1] - (shY - ARMPIT)) / 0.04, 0, 1)       # (down into the armpit, no further)
+        sw = np.maximum(sw, k)
+    # (and the same round the hips, down the shorts: a leg swinging forward or turning out sheared the front of them)
+    for sx in (1, -1):
+        hj = np.array([sx * abs(J['hip'][0]), J['hip'][1], J['hip'][2]]); d = np.linalg.norm(W - hj, axis=1)
+        k = np.clip((HIP_R - d) / (HIP_R * 0.45), 0, 1); sw = np.maximum(sw, k * k * (3 - 2 * k))
+    # (and where each twist bone hands over to its limb, half-way down the upper arm, the forearm and the thigh: a turned
+    # wrist or a planted foot under a turning body twisted the limb in one step there)
+    for bb in bones:
+        if '_twist_' not in bb['name']: continue
+        R = TWIST_R[bb['name'].split('_')[0]]; d = np.linalg.norm(W - np.array(bb['tail']), axis=1)
+        k = np.clip((R - d) / (R * 0.45), 0, 1); sw = np.maximum(sw, k * k * (3 - 2 * k))
+    on = np.where(sw > 0)[0]; slot = np.full(n, -1); slot[on] = np.arange(len(on))
+    eo = e[slot[e[:, 0]] >= 0]; to = slot[eo[:, 0]]
+    for it in range(SH_PASSES):
+        S = np.zeros((len(on), M.shape[1])); np.add.at(S, to, M[eo[:, 1]])
+        avg = (M[on] + S) / (1 + cnt[on])[:, None]
+        M[on] += sw[on, None] * (avg - M[on])
+    M /= np.maximum(1e-9, M.sum(1, keepdims=True))
+    # the head is rigid above the jaw: the face never bends (a short band across the neck blends with the neck bone)
+    hd, nk = ix['head'], ix['neck']
+    hy = J['head'][1]; hz = J['head'][2]
+    r = np.hypot(W[:, 0], W[:, 2] - hz)
+    inhead = (r < 0.15) & (np.abs(W[:, 0]) < 0.15)
+    hi = hy + 0.035; lo = hy - 0.02
+    top = inhead & (W[:, 1] >= hi)
+    M[top] = 0; M[top, hd] = 1
+    band = inhead & (W[:, 1] > lo) & (W[:, 1] < hi) & (M[:, hd] + M[:, nk] > 0.5)
+    t = (W[band, 1] - lo) / (hi - lo); t = t * t * (3 - 2 * t)
+    M[band] = 0; M[band, hd] = t; M[band, nk] = 1 - t
+    # the middle finger: its own bone (the old auto-skin's split, ragdoll.js splitFingers): across the hand from the
+    # little finger (0) to the index (1), 0.5..0.73 is the middle finger, past the knuckles
+    for s in ('l', 'r'):
+        f, md, hb = ix['fingers_' + s], ix['middle_' + s], ix['hand_' + s]
+        b = next(bb for bb in bones if bb['name'] == 'fingers_' + s)
+        a0, a1 = np.array(b['head']), np.array(b['tail']); along = (a1 - a0) / np.linalg.norm(a1 - a0)
+        fing = np.where(M[:, f] > 0.02)[0]
+        if not len(fing): continue
+        wz = W[fing, 2]; z0, z1 = wz.min(), wz.max(); un = (wz - z0) / max(1e-6, z1 - z0)
+        mid = fing[(un > 0.5) & (un < 0.73)]
+        M[mid, md] = M[mid, f]; M[mid, f] = 0
+    # four bones a point, normalised
+    J4 = np.argsort(-M, 1)[:, :4]; W4 = np.take_along_axis(M, J4, 1); W4[W4 < 0.01] = 0
+    W4 /= W4.sum(1, keepdims=True)
+    return J4[inv], W4[inv], legside[inv], inv
+
+
+def crotch_caps(P, N, UV, T, J4, W4, names, inv, sc):
+    """The legs of a broad body's shorts touch in the scan and were scanned as one: a seam of triangles joins the left
+    leg to the right below the crotch, and a step pulled it into a sheet between the legs (dark, stretched). The seam is
+    cut, and each leg's opening closed with a cap of its own (a fan from its middle), carried by that leg.
+    Returns (triangles kept: bool per T row, new points: P, N, UV, J4, W4, new triangles in the extended numbering)."""
+    t = sc[T]      # (which leg each point is on, from the heat weights before any smoothing)
+    web = (t.max(1) > 0.6) & (t.min(1) < -0.6)
+    keep = ~web
+    if not web.any(): return keep, None
+    key = lambda a, b: (a, b) if a < b else (b, a)
+    gone = {key(inv[x], inv[y]) for tr in T[web] for x, y in ((tr[0], tr[1]), (tr[1], tr[2]), (tr[2], tr[0]))}
+    count = {}
+    for tr in T[keep]:
+        for x, y in ((tr[0], tr[1]), (tr[1], tr[2]), (tr[2], tr[0])):
+            k = key(inv[x], inv[y]); count[k] = count.get(k, 0) + 1
+    # the opening's edges, each as its kept triangle runs (so the cap, running the other way, faces out with it)
+    nxt = {}
+    for tr in T[keep]:
+        for x, y in ((tr[0], tr[1]), (tr[1], tr[2]), (tr[2], tr[0])):
+            k = key(inv[x], inv[y])
+            if k in gone and count[k] == 1: nxt.setdefault(inv[x], []).append((x, y))
+    n0 = len(P); NP, NN, NUV, NJ, NW, tris = [], [], [], [], [], []
+    def cap_one(loop):      # a fan from the middle of an open run of edges, closed across its two ends
+            vs = np.array([x for x, _ in loop] + [loop[-1][1]]); c = P[vs].mean(0)
+            m = np.zeros(len(names)); np.add.at(m, J4[vs].reshape(-1), W4[vs].reshape(-1)); j4 = np.argsort(-m)[:4]; w4 = m[j4] / max(1e-9, m[j4].sum())
+            ring = loop + [(loop[-1][1], loop[0][0])]
+            nrm = np.zeros(3)
+            for x, y in ring: nrm += np.cross(P[x] - P[y], c - P[y])
+            nrm /= max(1e-9, np.linalg.norm(nrm))
+            near = vs[np.argmin(np.linalg.norm(P[vs] - c, axis=1))]
+            vi = n0 + len(NP); NP.append(c); NN.append(nrm); NUV.append(UV[near]); NJ.append(j4); NW.append(w4)
+            for x, y in ring: tris.append((y, x, vi))
+    seen = set()
+    for start in list(nxt):
+        for e0 in nxt[start]:
+            if e0 in seen: continue
+            loop, e = [], e0
+            while e not in seen:
+                seen.add(e); loop.append(e)
+                cand = [c for c in nxt.get(inv[e[1]], []) if c not in seen]
+                if not cand: break
+                e = cand[0]
+            if len(loop) < 3: continue
+            # (one opening runs round both legs: split it where it crosses from one leg to the other, a cap each)
+            lab = np.sign([sc[x] + sc[y] for x, y in loop]); L = len(loop)
+            lab = np.array([np.sign(lab[[(i + d) % L for d in range(-3, 4)]].sum()) or lab[i] for i in range(L)])
+            ch = [i for i in range(L) if lab[i] != lab[i - 1]]
+            if ch: loop = loop[ch[0]:] + loop[:ch[0]]; lab = np.concatenate([lab[ch[0]:], lab[:ch[0]]])
+            runs, cur = [], [loop[0]]
+            for i in range(1, L):
+                if lab[i] == lab[i - 1]: cur.append(loop[i])
+                else: runs.append(cur); cur = [loop[i]]
+            runs.append(cur)
+            for run in runs:
+                if len(run) >= 3: cap_one(run)
+    print('crotch: %d seam triangles cut, %d openings capped with %d triangles' % (web.sum(), len(NP), len(tris)))
+    return keep, dict(P=np.array(NP, np.float32), N=np.array(NN, np.float32), UV=np.array(NUV, np.float32), J4=np.array(NJ), W4=np.array(NW), tris=np.array(tris, np.int64))
+
+
+def compact(js, binb):
+    """Only what's still used goes in the file (replaced points, weights and triangles leave their old copies behind)."""
+    used = set()
+    for m in js['meshes']:
+        for pr in m['primitives']:
+            used.update(pr['attributes'].values())
+            if 'indices' in pr: used.add(pr['indices'])
+            for tg in pr.get('targets', []): used.update(tg.values())
+    for sk in js.get('skins', []):
+        if 'inverseBindMatrices' in sk: used.add(sk['inverseBindMatrices'])
+    for an in js.get('animations', []):
+        for sm in an['samplers']: used.update((sm['input'], sm['output']))
+    amap = {o: n for n, o in enumerate(sorted(used))}
+    js['accessors'] = [js['accessors'][o] for o in sorted(used)]
+    for m in js['meshes']:
+        for pr in m['primitives']:
+            pr['attributes'] = {k: amap[v] for k, v in pr['attributes'].items()}
+            if 'indices' in pr: pr['indices'] = amap[pr['indices']]
+            if 'targets' in pr: pr['targets'] = [{k: amap[v] for k, v in tg.items()} for tg in pr['targets']]
+    for sk in js.get('skins', []):
+        if 'inverseBindMatrices' in sk: sk['inverseBindMatrices'] = amap[sk['inverseBindMatrices']]
+    for an in js.get('animations', []):
+        for sm in an['samplers']: sm['input'], sm['output'] = amap[sm['input']], amap[sm['output']]
+    views = sorted({a['bufferView'] for a in js['accessors'] if 'bufferView' in a} | {im['bufferView'] for im in js.get('images', []) if 'bufferView' in im})
+    out = bytearray(); vmap = {}
+    for o in views:
+        bv = js['bufferViews'][o]
+        while len(out) % 4: out.append(0)
+        st = bv.get('byteOffset', 0); data = binb[st:st + bv['byteLength']]; bv['byteOffset'] = len(out); out.extend(data); vmap[o] = len(vmap)
+    js['bufferViews'] = [js['bufferViews'][o] for o in views]
+    for a in js['accessors']:
+        if 'bufferView' in a: a['bufferView'] = vmap[a['bufferView']]
+    for im in js.get('images', []):
+        if 'bufferView' in im: im['bufferView'] = vmap[im['bufferView']]
+    return out
+
+
+def write_glb(src, out, J4, W4, bones, rig, cut=None, extra=None):
+    js, binb = read_glb(src)
+    def add(arr, comp, typ, normalized=False, target=None):
+        while len(binb) % 4: binb.append(0)
+        off = len(binb); data = arr.tobytes(); binb.extend(data)
+        bv = {'buffer': 0, 'byteOffset': off, 'byteLength': len(data)}
+        if target: bv['target'] = target
+        js['bufferViews'].append(bv)
+        acc = {'bufferView': len(js['bufferViews']) - 1, 'componentType': comp, 'count': int(arr.shape[0]), 'type': typ}
+        if normalized: acc['normalized'] = True
+        js['accessors'].append(acc); return len(js['accessors']) - 1
+    # weights as bytes adding up to exactly 255
+    q = np.floor(W4 * 255 + 0.5).astype(np.int32)
+    q[:, 0] += 255 - q.sum(1)
+    prim = js['meshes'][0]['primitives'][0]
+    if extra is not None:       # (new points: the crotch caps)
+        for nm, k in (('POSITION', 'P'), ('NORMAL', 'N'), ('TEXCOORD_0', 'UV')):
+            if nm not in prim['attributes']: continue
+            arr = np.concatenate([accessor(js, binb, prim['attributes'][nm]), extra[k]]).astype(np.float32)
+            i = add(arr, 5126, {2: 'VEC2', 3: 'VEC3'}[arr.shape[1]], target=34962)
+            if nm == 'POSITION': js['accessors'][i]['min'] = [float(v) for v in arr.min(0)]; js['accessors'][i]['max'] = [float(v) for v in arr.max(0)]
+            prim['attributes'][nm] = i
+    prim['attributes']['JOINTS_0'] = add(J4.astype(np.uint8), 5121, 'VEC4', target=34962)
+    prim['attributes']['WEIGHTS_0'] = add(q.astype(np.uint8), 5121, 'VEC4', True, target=34962)
+    if cut is not None:
+        prim['indices'] = add(cut.astype(np.uint16 if cut.max() < 65536 else np.uint32).reshape(-1, 1), 5123 if cut.max() < 65536 else 5125, 'SCALAR', target=34963)
+    # the joints: a hierarchy of nodes at the bones' heads (no rotation in the rest pose), inverse binds = minus the head
+    names = [b['name'] for b in bones]; base = len(js['nodes'])
+    for b in bones:
+        h = np.array(b['head']); ph = np.array(next(x for x in bones if x['name'] == b['parent'])['head']) if b['parent'] else np.zeros(3)
+        js['nodes'].append({'name': b['name'], 'translation': [float(v) for v in (h - ph)]})
+    for i, b in enumerate(bones):
+        kids = [base + j for j, c in enumerate(bones) if c['parent'] == b['name']]
+        if kids: js['nodes'][base + i]['children'] = kids
+    ibm = np.zeros((len(bones), 16), np.float32)
+    for i, b in enumerate(bones):
+        m = np.eye(4, dtype=np.float32); m[:3, 3] = -np.array(b['head']); ibm[i] = m.T.reshape(-1)   # (column-major)
+    skin = {'joints': [base + i for i in range(len(bones))], 'inverseBindMatrices': add(ibm, 5126, 'MAT4'), 'skeleton': base + names.index('hips'), 'extras': {'rig': rig}}
+    js['skins'] = [skin]
+    mesh_node = next(i for i, nd in enumerate(js['nodes']) if 'mesh' in nd)
+    js['nodes'][mesh_node]['skin'] = 0
+    js['nodes'][mesh_node]['extras'] = {'rig': rig}      # (three.js's loader gives the mesh this as userData.rig)
+    sc = js['scenes'][js.get('scene', 0)]; sc['nodes'] = sc['nodes'] + [base + names.index('hips')]
+    binb = compact(js, binb)
+    js['buffers'][0]['byteLength'] = len(binb)
+    jb = json.dumps(js, separators=(',', ':')).encode()
+    while len(jb) % 4: jb += b' '
+    while len(binb) % 4: binb.append(0)
+    total = 12 + 8 + len(jb) + 8 + len(binb)
+    with open(out, 'wb') as f:
+        f.write(struct.pack('<III', 0x46546C67, 2, total)); f.write(struct.pack('<II', len(jb), 0x4E4F534A)); f.write(jb)
+        f.write(struct.pack('<II', len(binb), 0x004E4942)); f.write(bytes(binb))
+    print('wrote', out, '%.2f MB' % (total / 1e6))
+
+
+def main():
+    args = [a for a in sys.argv[1:] if not a.startswith('--')]
+    who = args[0] if args else 'ronnie'; C = CFG[who]
+    src = os.path.join(ROOT, C['src']); out = os.path.join(ROOT, C['out'])
+    js, binb = read_glb(src)
+    prim = js['meshes'][0]['primitives'][0]
+    P = accessor(js, binb, prim['attributes']['POSITION']).astype(np.float64)
+    idx = accessor(js, binb, prim['indices']).reshape(-1).astype(np.int64)
+    if '--measure' in sys.argv: measure(P); return
+    J = C['joints']; bones = bones_for(J)
+    J4, W4, legside, inv = weights(P, idx, bones, J)
+    # the middle finger comes away from the fingers either side of it past the knuckles (scanned fingers are joined up)
+    names = [b['name'] for b in bones]; T = idx.reshape(-1, 3); keep = np.ones(len(T), bool)
+    for s in ('l', 'r'):
+        md = names.index('middle_' + s); kn = np.array(J['knuckle']) * ([1, 1, 1] if s == 'l' else [-1, 1, 1])
+        ismid = (J4[:, 0] == md) & (W4[:, 0] > 0.5)
+        past = np.abs(P[:, 0]) > abs(kn[0]) + 0.012
+        tm = ismid[T]; tp = past[T].all(1)
+        keep &= ~(tm.any(1) & ~tm.all(1) & tp)
+    print('middle finger cut: %d triangles' % (~keep).sum())
+    prim0 = prim['attributes']
+    N = accessor(js, binb, prim0['NORMAL']); UV = accessor(js, binb, prim0['TEXCOORD_0'])
+    keep2, ex = crotch_caps(P, N, UV, T, J4, W4, names, inv, legside)
+    idx2 = T[keep & keep2].reshape(-1)
+    if ex is not None:
+        idx2 = np.concatenate([idx2, ex['tris'].reshape(-1)]); J4 = np.concatenate([J4, ex['J4']]); W4 = np.concatenate([W4, ex['W4']])
+    rig = {'v': 1, 'who': who, 'joints': J, 'bones': [{'name': b['name'], 'head': b['head'], 'tail': b['tail'], 'parent': b['parent']} for b in bones]}
+    write_glb(src, out, J4, W4, bones, rig, cut=idx2, extra=ex)
+
+
+if __name__ == '__main__':
+    main()

@@ -87,8 +87,10 @@ export default async function () {
         let lod = null; const multi = ch.length && ch[0].levels.length > 1;
         if (multi) { const rag = [...RS.cast].map(x => x.rag).find(rg => rg && rg.qlod && rg.qlod.levels.length > 1);
           if (rag) { const pb = rag.parts.pelvis.body, was = pb.position.clone(), cp = cam.getWorldPosition(new RS.THREE.Vector3());
-            const at = (d) => { pb.position.set(cp.x + d, cp.y - 0.6, cp.z); Q.frame(1 / 30, false, cam); render(); return rag.mesh.geometry.index.count / 3; };
-            lod = { near: at(0.8), far: at(30), back: at(0.8) }; pb.position.copy(was); } }
+            const at = (d, c = cam) => { pb.position.set(cp.x + d, cp.y - 0.6, cp.z); Q.frame(1 / 30, false, c); render(); return rag.mesh.geometry.index.count / 3; };
+            // (and through a scope, the same 30 m away: a narrow view, as Search & Destroy's sights make; the near model at once)
+            const scope = cam.clone(); scope.fov = 6; scope.updateProjectionMatrix();
+            lod = { near: at(0.8), far: at(30), scoped: at(30, scope), unscoped: at(30), back: at(0.8) }; pb.position.copy(was); } }
         // a tier change mid-game (one step down and back up): still no shader
         const others = { ultra: 'high', high: 'medium', medium: 'low', low: 'medium' };
         Q.setChoice(others[q]); for (let i = 0; i < 30; i++) { RS.sim(1 / 30); Q.frame(1 / 30, false, cam); render(); }
@@ -110,6 +112,7 @@ export default async function () {
       if (q === 'ultra') c.ok(tris[tag] > baseAvg * 3, `${tag}: ULTRA's characters are smoothed (${tris[tag]} triangles vs ${baseAvg})`);
       if (q === 'medium' || q === 'low') c.ok(tris[tag] < baseAvg * 0.75, `${tag}: ${q.toUpperCase()}'s characters are lighter (${tris[tag]} vs ${baseAvg})`);
       if (q !== 'high') c.ok(r.lod && r.lod.far < r.lod.near && r.lod.back === r.lod.near, `${tag}: the level of detail switches by distance and back (${JSON.stringify(r.lod)})`);
+      if (q !== 'high') c.ok(r.lod && r.lod.scoped === r.lod.near && r.lod.unscoped === r.lod.far, `${tag}: someone far away seen through a scope gets the near model, on that frame, and the far one again after (${JSON.stringify(r.lod)})`);
       const PR = { ultra: [1.25, 2], high: [0, 1.75], medium: [0, 1.25], low: [0, 1] }[q];
       c.ok(Math.abs(r.pr - Math.min(PR[1], Math.max(PR[0], r.dpr))) < 1e-3, `${tag}: picture resolution ${r.pr} (screen ${r.dpr})`);
       if (place === 'garden') c.ok(r.shadowMap === { ultra: 4096, high: 2048, medium: 1024, low: 512 }[q], `${tag}: sun shadow map ${r.shadowMap}`);

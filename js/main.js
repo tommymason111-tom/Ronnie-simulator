@@ -30,6 +30,7 @@ import { buildSupermarket } from './levels/supermarket.js';
 import { buildRestaurant } from './levels/restaurant.js';
 import { preloadModels, FLOOR } from './ragdoll.js';
 import { SQUAD } from './squad.js';
+import { modelFor } from './rig.js';
 import { buildGarden } from './levels/garden.js';
 import { buildPlan, MapView } from './minimap.js';
 import { Net, newCode } from './net.js';
@@ -64,7 +65,7 @@ import { setupWeather } from './weather.js';      // (weather and the time of da
 
 // start downloading everyone's 3D model now, while the menu is still up
 const MEDIA_ON = false;      // the DJ booth / music and the TVs (off for now)
-const MODEL_LOAD = preloadModels(['./assets/tommy.glb', ...Object.values(SQUAD).filter(d => !d.playerOnly).map(d => d.model).filter(Boolean)], (k, n) => window.LoadArt && window.LoadArt.bar.step(0.04 + 0.34 * k / n, 0.04 + 0.34 * Math.min(1, (k + 1) / n), 4));   // (Ronnie's body only loads if someone plays as him)
+const MODEL_LOAD = preloadModels(['./assets/tommy.glb', ...Object.values(SQUAD).filter(d => !d.playerOnly && d.model).map(d => modelFor(d).url)], (k, n) => window.LoadArt && window.LoadArt.bar.step(0.04 + 0.34 * k / n, 0.04 + 0.34 * Math.min(1, (k + 1) / n), 4));   // (Ronnie's body only loads if someone plays as him)
 // wait for the start screen: where are we playing, and what mode?
 const SEL = await (window.ronnieMenu || Promise.resolve({ place: 'pub', mode: 'everyone' }));
 // ...and make sure everyone's actually arrived before the game starts (so nobody's invisible)
@@ -280,7 +281,7 @@ function openBag(bag) {
 function holdingMsg(it) { const n = (it.def.label || it.type).replace(/^Bottle off the back bar$/, 'bottle').toLowerCase(), a = /^[aeiou]/.test(n) ? 'an' : 'a';
   const t = `You're already holding ${/s$/.test(n) && !/ss$/.test(n) ? 'some' : a} ${n}!`; touch.hint(t); words.show(t.toUpperCase(), player.head.clone().addScaledVector(player.fwd, 0.8).add({ x: 0, y: -0.15, z: 0 }), '#f0b440', 0.07 * player.scale, 1.4); }
 player.onBlocked = (it) => holdingMsg(it);
-player.onRelease = (it, h, sp) => { if (sp > 1.2 || h && h.isFlat) track('throws'); if (sp > 2.5) sfx('throw', it.pos, Math.min(1, sp / 6)); if (sp > 1.2) try { mp.swing(h && h.handedness === 'left' ? 'L' : 'R'); } catch (e) {} };
+player.onRelease = (it, h, sp) => { if (sp > 1.2 || h && h.isFlat) track('throws'); if (sp > 2.5) sfx('throw', it.pos, Math.min(1, sp / 6)); if (sp > 1.2) try { mp.swing(h && h.handedness === 'left' ? 'L' : 'R', 'throw'); } catch (e) {} };
 
 // anyone throwing anything at Ronnie
 function onThrow(start, vel, type, who, spec) {
@@ -2208,6 +2209,10 @@ class SquadPuppet {
           const fc = 1.6 + 6 * f.v, a = 1 - Math.exp(-dt * 2 * Math.PI * fc); ft.lerp(h, a); } }
       const hv = h.distanceTo(this.prevH[side]) / Math.max(dt, 1e-3); this.prevH[side].copy(h);
       const atMouth = h.distanceTo(head) < 0.28, swinging = !pose.flat && hv > 2.2;
+      // (a rigged body (js/rig.js) eats with a motion-captured hand to the mouth, a phone player's hand only)
+      // (and the IK takes the hand the last bit to the mouth, its elbow well out: round the belly, not through it)
+      if (pose.flat && side === 'R' && r.clips) { if (atMouth && !r.clips.busy()) r.clips.play('eat', 1.6);
+        if (r.clips.busy()) { this.armW[side] = 0; const k = r.clips.reach(); if (k > 0.01) { this.ikDt = dt; this.reachArm(side, atMouth ? h : _b.copy(head).addScaledVector(this.fwd(), 0.1 * (pose.s || 1)).add(_c.set(0, -0.09 * (pose.s || 1), 0)), k, 1.5); } continue; } }
       const punching = this.swingT > 0 && (side === (this.swingSide || 'R') || !pose.flat);
       if (!pose.flat || atMouth || swinging || punching || (this.gunArm && side === 'R')) this.armT[side] = 0.45;
       else this.armT[side] -= dt;
@@ -2238,7 +2243,7 @@ class SquadPuppet {
   fwd() { return new THREE.Vector3(Math.sin(this.yaw), 0, Math.cos(this.yaw)); }
   handPos() { return this.rh.clone(); }
   // two-bone reach: put the palm on the target, with the elbow bending down and out like a real arm
-  reachArm(side, target, w) {
+  reachArm(side, target, w, out = 0.6) {
     const r = this.c.rag, U = r.parts['uArm' + side], L = r.parts['lArm' + side], kH = r.height / 1.68, Yax = new THREE.Vector3(0, 1, 0);
     // the shoulder: where the animation last put the upper arm (not where the physics has carried it on to since)
     const q = r.animQuat('uArm' + side, new THREE.Quaternion());
@@ -2247,7 +2252,7 @@ class SquadPuppet {
     const toT = target.clone().sub(S), D = THREE.MathUtils.clamp(toT.length(), Math.abs(L1 - L2) + 0.02, L1 + L2 - 0.005), dir = toT.normalize();
     const a = (L1 * L1 - L2 * L2 + D * D) / (2 * D), hh = Math.sqrt(Math.max(0, L1 * L1 - a * a));
     const fwd = this.fwd(), outw = new THREE.Vector3(side === 'L' ? 1 : -1, 0, 0).applyAxisAngle(Yax, this.yaw);
-    const hint = new THREE.Vector3(0, -1, 0).addScaledVector(outw, 0.6).addScaledVector(fwd, -0.35);         // elbows go down, out and back
+    const hint = new THREE.Vector3(0, -1, 0).addScaledVector(outw, out).addScaledVector(fwd, -0.35);         // elbows go down, out and back
     const perp = hint.addScaledVector(dir, -hint.dot(dir)); if (perp.lengthSq() < 1e-6) perp.copy(outw); perp.normalize();
     const E = S.clone().addScaledVector(dir, a).addScaledVector(perp, hh), T = S.clone().addScaledVector(dir, D);
     let du = E.clone().sub(S).applyAxisAngle(Yax, -this.yaw).normalize(), dl = T.clone().sub(E).applyAxisAngle(Yax, -this.yaw).normalize();
@@ -2257,7 +2262,9 @@ class SquadPuppet {
     ik[side] = { u: du.clone(), l: dl.clone() };
     for (const [n, d] of [['uArm' + side, du], ['lArm' + side, dl]]) { const rest = r.pose[n].clone(); r.aim(n, d.x, d.y, d.z); r.pose[n].copy(rest.slerp(r.pose[n], w)); }
   }
-  swing(side = 'R') { this.swingT = 0.38; this.swingSide = side; }
+  swing(side = 'R', kind = '') { this.swingT = 0.38; this.swingSide = side;
+    // (a rigged body (js/rig.js) throws with a motion-captured overhand throw, its right arm: the clip is right-handed)
+    if (kind === 'throw' && side === 'R' && this.c.rag.clips && this.c.rag.clips.play('throw', 1.15)) this.swingT = 0; }
   // NAME TAG: their character's face, their name, who they're playing as (and if they're the host), how big they've
   // got (the pips along the bottom), how good their connection is (the bars), and a green glow while they're talking
   drawTag() { const x = this.tagC.getContext('2d'), p = this.p, nm = (p.name || 'PLAYER').toUpperCase(), W = 400, H = 120; this.tagName = p.name; this.tagKey = this.tagState(); x.clearRect(0, 0, W, H);

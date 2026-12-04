@@ -106,14 +106,20 @@ function setLevels(rag, tier) {
   if (rag.mesh && rag.mesh.geometry !== q.levels[0].geo) rag.mesh.geometry = q.levels[0].geo;
 }
 const _cp = new THREE.Vector3();
-function updateLods(camPos) {
+// The level is picked by how big the person is on the screen, not how far away they are: a camera zoomed in (a scope or
+// aimed sights in Search & Destroy: a narrower view) makes them bigger, so they get the near model, on the frame it
+// zooms (this runs just before the picture's drawn). A normal or wide view (60 degrees or more, every headset) is as before.
+const FOV_REF = Math.tan(THREE.MathUtils.degToRad(60) / 2);
+export const zoomK = (cam) => (cam && cam.isPerspectiveCamera ? Math.min(1, Math.tan(THREE.MathUtils.degToRad(cam.fov) / 2) / FOV_REF) / (cam.zoom || 1) : 1);
+function updateLods(camPos, cam) {
+  const zk = zoomK(cam);
   for (const rag of RAGS) {
     const q = rag.qlod;
     if (!rag.group.parent || !q) { RAGS.delete(rag); if (q) for (const g of [q.base, q.sub, ...q.dec.values()]) if (g) { g.userData.keep = false; g.dispose(); } continue; }      // (gone: let its shapes go)
     if (q.tier !== geoTier() && !q.pending) continue;
     if (!rag.mesh || q.levels.length < 2) continue;
     const pb = rag.parts && rag.parts.pelvis && rag.parts.pelvis.body; if (!pb) continue;
-    const d = Math.hypot(pb.position.x - camPos.x, pb.position.y - camPos.y, pb.position.z - camPos.z) / Math.max(0.6, (rag.height || 1.75) / 1.75);
+    const d = zk * Math.hypot(pb.position.x - camPos.x, pb.position.y - camPos.y, pb.position.z - camPos.z) / Math.max(0.6, (rag.height || 1.75) / 1.75);
     let i = q.cur;
     while (i < q.levels.length - 1 && d > q.levels[i].far * 1.08) i++;      // (a little either way of the line: no flicking back and forth on it)
     while (i > 0 && d < q.levels[i - 1].far * 0.92) i--;
@@ -577,7 +583,7 @@ export function frame(simDt, busy, cam) {
   if (!R) return;
   if (relevel.length) relevelStep();
   const c = cam || R.camera; c.getWorldPosition(_cp);
-  updateLods(_cp); updateCasters(_cp); updateBlobs();
+  updateLods(_cp, c); updateCasters(_cp); updateBlobs();
   if (simDt != null) return;      // (a test stepping the game by hand: no real frames to time)
   const t = now(), dt = W.last ? (t - W.last) / 1000 : 0; W.last = t;
   if (S.choice !== 'auto' || busy || document.hidden) { W.list.length = 0; W.sum = 0; W.grace = Math.max(W.grace || 0, 2); return; }

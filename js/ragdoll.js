@@ -28,6 +28,7 @@ function toFloat(geo) { for (const k of Object.keys(geo.attributes)) { const a =
   return geo; }
 import { characterGroup, GROUP } from './physics.js';
 import { skinCaps, charGeo, charMat, shellGeo } from './quality.js';      // (QUALITY TIERS: quality.js)
+import { rigOf, bindRig, syncRig } from './rig.js';      // (a model with its own skeleton)
 
 // Every model is downloaded once (shared by every character that uses it), started as early as possible
 // (while you're still on the menu), and retried if the connection drops, so nobody turns up invisible.
@@ -387,6 +388,9 @@ export class Ragdoll {
     };
 
     charMat(mat);      // (ULTRA's skin and cloth detail: quality.js)
+    // a model with its own skeleton (tools/rig: smooth weights, twist bones): no cutting into pieces, its bones ride on
+    // the parts (rig.js)
+    const rig = rigOf(src); if (rig) { bindRig(this, rig, geo); this.rigged = true; this.finishModel(geo, mat, false); return; }
 
     // ---- automatic skinning: weight each vertex by closeness to each bone segment ----
     const pos = geo.attributes.position, n = pos.count;
@@ -558,9 +562,12 @@ export class Ragdoll {
     geo.setAttribute('skinIndex', new THREE.Uint16BufferAttribute(sk.skinIndex, 4));
     geo.setAttribute('skinWeight', new THREE.Float32BufferAttribute(sk.skinWeight, 4));
 
+    this.finishModel(geo, mat, true);
+  }
+  finishModel(geo, mat, makeBones) {
     // ---- one bone per body, all siblings, bind = T-pose ----
-    this.bones = this.defs.map(d => { const b = new THREE.Bone(); b.position.copy(d.center); this.group.add(b); return b; });
-    for (const eb of this.extraBones || []) { const b = new THREE.Bone(); b.position.copy(this.parts[eb.name].def.center); this.group.add(b); this.bones.push(b); }
+    if (makeBones) { this.bones = this.defs.map(d => { const b = new THREE.Bone(); b.position.copy(d.center); this.group.add(b); return b; });
+      for (const eb of this.extraBones || []) { const b = new THREE.Bone(); b.position.copy(this.parts[eb.name].def.center); this.group.add(b); this.bones.push(b); } }
     this.addBellyMorph(geo);
     this.mesh = new THREE.SkinnedMesh(charGeo(this, geo), mat);      // (the tier's levels of detail: quality.js)
     this.mesh.frustumCulled = false;
@@ -773,7 +780,7 @@ export class Ragdoll {
     // (only the torso's own skin swells forwards and down: the belly's push is shared out by how much each point is skinned
     // to the pelvis and chest. The tops of the thighs used to get it too, and since it rides along with the thigh, a high
     // knee (a sprint, sitting down) turned that forward push upwards, straight through the shirt: a big tear at the hips)
-    const si = geo.attributes.skinIndex, sw = geo.attributes.skinWeight, torso = new Set(['pelvis', 'chest'].map(n => this.defs.findIndex(d => d.name === n)));
+    const si = geo.attributes.skinIndex, sw = geo.attributes.skinWeight, torso = new Set(this.rig ? this.rig.torso : ['pelvis', 'chest'].map(n => this.defs.findIndex(d => d.name === n)));
     const torsoShare = (i) => { if (!si || !sw) return 1; let t = 0; for (let j = 0; j < 4; j++) if (torso.has(si.getComponent(i, j))) t += sw.getComponent(i, j); return t; };
     for (let i = 0; i < pos.count; i++) {
       v.fromBufferAttribute(pos, i); if (v.y < y0 - 0.12 * kH || v.y > y1 - 0.05 * kH) continue;
@@ -1157,6 +1164,7 @@ export class Ragdoll {
       if (this.handHide[eb.name]) { const w = ax ? ax.wrist : this.parts[eb.name].def.b; _hm.multiply(_hm3.makeTranslation(w.x, w.y, w.z).multiply(_pmR.makeScale(0.001, 0.001, 0.001)).multiply(_pmT.makeTranslation(-w.x, -w.y, -w.z))); }
       _hm.multiply(_hm2.makeTranslation(c.x, c.y, c.z)); _hm.decompose(bone.position, bone.quaternion, bone.scale);
     });
+    if (this.rig) syncRig(this);      // (the rig's own bones: spine, neck, twists, toes)
     this.applyScale();
     this.cullBounds();
   }

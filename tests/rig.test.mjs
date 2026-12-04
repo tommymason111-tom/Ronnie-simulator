@@ -1,0 +1,163 @@
+// RIGGED BODIES (js/rig.js, tools/rig/, docs/characters/plan.md): a character with a real skeleton (Ronnie first) is
+// checked against the old auto-skinned body, both as other players see them, on an upright phone. In every pose (standing,
+// walking, running, turning, eating, throwing, a ragdoll fall) the rigged skin must not:
+//   - TEAR: skin pulled to more than 2.5x its size in the model, where it can be seen (red over a picture of the body
+//     alone: the old body's torn crotch, sleeve fins and shoulder spikes)
+//   - SEE-THROUGH: the inside of the skin showing (a hole, or skin folded inside out: magenta in the same picture)
+//   - JITTER: a bone shaking from frame to frame while walking steadily (what's left after a smooth curve through its path)
+// and it must play its clips (walk, eat, throw: the hand reaches the mouth). The numbers for the old body are printed too.
+import fs from 'node:fs';
+import { launch, newPage, startGame, checker } from './lib/game.mjs';
+
+// (limits: fractions of the body as seen; mm. The old body: 3-9% torn standing to running, 13% in a fall, 0.4-0.7% inside
+// showing; the rigged one at 2.31.x: 0.3-1.2%, 2.7% in a fall, 0.1-0.2%)
+const STRETCH = 2.5, MAX_TORN = 0.015, MAX_TORN_FALL = 0.04, MAX_INSIDE = 0.004, MAX_JITTER = 3.0, MOUTH = 0.27;
+export default async function () {
+  const C = checker('rig'), b = await launch();
+  try {
+    const p = await newPage(b, { width: 390, height: 844, mobile: true });
+    await startGame(p, { place: 'grid', mode: 'roam', dev: true });
+    const r = await p.evaluate(async ([STRETCH, SHOW]) => {
+      RS.renderer.setAnimationLoop(null);
+      const T = RS.THREE, out = { poses: {}, jitter: {}, clips: {} };
+      const mk = (rig, x) => { sessionStorage.setItem('rs_rig', rig ? '1' : '0'); const av = RS.net.makeAvatar({ id: 'rigt' + (rig ? 'R' : 'O'), name: rig ? 'RIG' : 'OLD', char: 'ronnie' }); av.x0 = x; return av; };
+      const P = RS.player.head, fw = new T.Vector3(RS.player.fwd.x, 0, RS.player.fwd.z).normalize(), side = new T.Vector3(-fw.z, 0, fw.x);
+      const c0 = P.clone().addScaledVector(fw, 4); c0.y = 0;
+      const list = [mk(false, -0.8), mk(true, 0.8)]; sessionStorage.removeItem('rs_rig');
+      for (let i = 0; i < 600 && !list.every(a => a.c.rag.mesh); i++) await new Promise(res => setTimeout(res, 50));
+      out.loaded = list.map(a => !!a.c.rag.mesh); out.rigged = list.map(a => !!a.c.rag.rig);
+      if (!list[1].c.rag.rig) return out;
+      for (let i = 0; i < 200 && !list[1].c.rag.clips; i++) await new Promise(res => setTimeout(res, 50));      // (its clips: a file of their own)
+      // drive both as a remote player: standing, walking at v m/s along fw, turning, eating (the hand to the mouth)
+      let t = 0; const dt = 1 / 60, base0 = c0.clone();
+      const step = (n, o = {}) => { for (let f = 0; f < n; f++) { RS.sim(dt, dt); t += dt; if (o.v) base0.addScaledVector(fw, -o.v * dt);
+        for (const av of list) {
+          const base = base0.clone().addScaledVector(side, av.x0), yaw = Math.atan2(-fw.x, -fw.z) + (o.turn ? t * o.turn : 0);
+          const q = new T.Quaternion().setFromEuler(new T.Euler(0, yaw - Math.PI, 0, 'YXZ')), hh = base.clone(); hh.y = 1.62;
+          const rh = hh.clone().add(new T.Vector3(0.2, -0.55, 0.1));
+          if (o.eat) rh.copy(hh).addScaledVector(new T.Vector3(Math.sin(yaw), 0, Math.cos(yaw)), 0.12).add(new T.Vector3(0, -0.08, 0));
+          av.update(dt, { t: 'p', c: 'ronnie', h: hh.toArray(), q: q.toArray(), l: hh.clone().add(new T.Vector3(-0.2, -0.55, 0.1)).toArray(), rh: rh.toArray(), s: 1, st: 0, flat: 1 });
+        } } };
+      // the skin as it's drawn (skinned on the CPU here, exactly as the GPU does), against the model it was made from
+      const _v = new T.Vector3(), _a = new T.Vector3(), _b = new T.Vector3(), _n0 = new T.Vector3(), _n1 = new T.Vector3(), _m = new T.Matrix4(), _q = new T.Quaternion(), _s = new T.Vector3(), _p = new T.Vector3();
+      const skin = (av) => {
+        const m = av.c.rag.mesh, g = m.geometry, B = g.attributes.position, n = B.count, ix = g.index.array, sk = m.skeleton, si = g.attributes.skinIndex, sw = g.attributes.skinWeight;
+        let top = m; while (top.parent) top = top.parent; top.updateMatrixWorld(true); for (const bn of sk.bones) { let o = bn; while (o.parent) o = o.parent; if (o !== top) o.updateMatrixWorld(true); }
+        sk.update();
+        const X = new Float32Array(n * 3); for (let i = 0; i < n; i++) { m.getVertexPosition(i, _v); X[i * 3] = _v.x; X[i * 3 + 1] = _v.y; X[i * 3 + 2] = _v.z; }
+        // each bone's turn from the model to now (in the skin's own space), and its size (a part shrunk away on purpose,
+        // like a hidden hand or finger, is left out)
+        const R = [], SC = []; sk.bones.forEach((bn, k) => { _m.copy(m.bindMatrixInverse).multiply(bn.matrixWorld).multiply(sk.boneInverses[k]).multiply(m.bindMatrix); _m.decompose(_p, _q, _s); R.push(_q.clone()); SC.push(Math.min(_s.x, _s.y, _s.z)); });
+        const main = (v) => { let bk = 0, bw = -1; for (let k = 0; k < 4; k++) { const w = sw.getComponent(v, k); if (w > bw) { bw = w; bk = si.getComponent(v, k); } } return bk; };
+        const MAIN = new Int16Array(n); for (let v = 0; v < n; v++) MAIN[v] = main(v);
+        const his = [], los = [], tri = [], tris = ix.length / 3; let folded = 0, counted = 0; const where = { stretched: {}, folded: {} };
+        const edge = (i, j, P) => Math.hypot(P[i * 3] - P[j * 3], P[i * 3 + 1] - P[j * 3 + 1], P[i * 3 + 2] - P[j * 3 + 2]);
+        const flagged = [], torn = [], BA = B.array, nm = (k) => sk.bones[k].name || ('#' + k);
+        for (let t3 = 0; t3 < ix.length; t3 += 3) {
+          const a = ix[t3], b2 = ix[t3 + 1], c = ix[t3 + 2]; let hi = 0, lo = Infinity, ok = true;
+          if (SC[MAIN[a]] < 0.5 || SC[MAIN[b2]] < 0.5 || SC[MAIN[c]] < 0.5) continue;
+          for (const [i, j] of [[a, b2], [b2, c], [c, a]]) { const l0 = edge(i, j, BA); if (l0 < 2e-4) { ok = false; break; } const k = edge(i, j, X) / l0; hi = Math.max(hi, k); lo = Math.min(lo, k); }
+          if (!ok) continue;
+          counted++; his.push(hi); los.push(lo); tri.push(t3);
+          // turned over? its normal now, against its normal in the model turned by its main bone
+          _a.set(BA[b2 * 3] - BA[a * 3], BA[b2 * 3 + 1] - BA[a * 3 + 1], BA[b2 * 3 + 2] - BA[a * 3 + 2]); _b.set(BA[c * 3] - BA[a * 3], BA[c * 3 + 1] - BA[a * 3 + 1], BA[c * 3 + 2] - BA[a * 3 + 2]); _n0.crossVectors(_a, _b);
+          _a.set(X[b2 * 3] - X[a * 3], X[b2 * 3 + 1] - X[a * 3 + 1], X[b2 * 3 + 2] - X[a * 3 + 2]); _b.set(X[c * 3] - X[a * 3], X[c * 3 + 1] - X[a * 3 + 1], X[c * 3 + 2] - X[a * 3 + 2]); _n1.crossVectors(_a, _b);
+          if (_n0.lengthSq() < 1e-14 || _n1.lengthSq() < 1e-14) continue;
+          _n0.normalize().applyQuaternion(R[MAIN[a]]); if (_n0.dot(_n1.normalize()) < -0.2) { folded++; const w = nm(MAIN[a]); where.folded[w] = (where.folded[w] || 0) + 1; if (SHOW) flagged.push(t3, 1); }
+        }
+        // (the body's overall size can be scaled: stretch is measured against the middle triangle's)
+        const med = [...his].sort((x, y) => x - y)[his.length >> 1] || 1;
+        let stretched = 0, worst = 0; his.forEach((k, t) => { const e = k / med; if (e > STRETCH) { stretched++; torn.push(tri[t]); if (SHOW) flagged.push(tri[t], 0); const w = nm(MAIN[ix[tri[t]]]); where.stretched[w] = (where.stretched[w] || 0) + 1; } worst = Math.max(worst, e); });
+        const best = (o) => Object.entries(o).sort((x, y) => y[1] - x[1]).slice(0, 4).map(([k, v]) => k + ':' + v).join(' ');
+        if (SHOW) show(av, m, X, ix, flagged);
+        last = { X, ix, torn, mw: m.matrixWorld.clone() };
+        return { tornTris: stretched / counted, folded: folded / counted, worst: +worst.toFixed(2), where: 'stretched ' + best(where.stretched) + ' / folded ' + best(where.folded) };
+      };
+      // (RIG_SHOT=<folder>: pictures of each pose with the stretched triangles red and the turned-over ones blue)
+      out.shots = []; let poseName = '', last = null;
+      const show = (av, m, X, ix, fl) => { const pos = new Float32Array(fl.length / 2 * 9), col = new Float32Array(fl.length / 2 * 9);
+        for (let k = 0; k < fl.length; k += 2) for (let j = 0; j < 3; j++) { const v = ix[fl[k] + j], o = (k / 2 * 3 + j) * 3; pos[o] = X[v * 3]; pos[o + 1] = X[v * 3 + 1]; pos[o + 2] = X[v * 3 + 2]; col.set(fl[k + 1] ? [0.1, 0.3, 1] : [1, 0.1, 0.1], o); }
+        const g = new T.BufferGeometry(); g.setAttribute('position', new T.BufferAttribute(pos, 3)); g.setAttribute('color', new T.BufferAttribute(col, 3));
+        const ov = new T.Mesh(g, new T.MeshBasicMaterial({ vertexColors: true, side: T.DoubleSide, depthTest: false, transparent: true, opacity: 0.85 })); ov.matrixAutoUpdate = false; ov.matrix.copy(m.matrixWorld); ov.renderOrder = 99; RS.scene.add(ov);
+        for (const o of list) o.c.rag.group.visible = o === av;
+        const pb = av.c.rag.parts.chest.body.position, tg = new T.Vector3(pb.x, pb.y - 0.25, pb.z);
+        for (const [k, a] of [['front', 0], ['back', Math.PI]]) { const yaw = av.c.rag.yaw + a, cm = new T.PerspectiveCamera(36, 390 / 844, 0.05, 50); cm.position.set(tg.x + Math.sin(yaw) * 3.6, tg.y + 0.3, tg.z + Math.cos(yaw) * 3.6); cm.lookAt(tg);
+          RS.renderer.render(RS.scene, cm); out.shots.push([poseName + '_' + (av.c.rag.rig ? 'rig' : 'old') + '_' + k, RS.renderer.domElement.toDataURL('image/png')]); }
+        for (const o of list) o.c.rag.group.visible = true; RS.scene.remove(ov); g.dispose(); };
+      // SEE-THROUGH, as drawn: the body alone, its outside white and its inside (a back face) magenta, from the front,
+      // both sides and the back. Any magenta is the inside of the skin showing: a hole, or the skin folded inside out
+      const rt = new T.WebGLRenderTarget(240, 520), px = new Uint8Array(240 * 520 * 4);
+      const inside = new T.MeshBasicMaterial({ side: T.DoubleSide, fog: false });
+      inside.onBeforeCompile = (sh) => { sh.fragmentShader = sh.fragmentShader.replace('#include <dithering_fragment>', '#include <dithering_fragment>\n gl_FragColor = gl_FrontFacing ? vec4(1.0) : vec4(1.0, 0.0, 1.0, 1.0);'); };
+      const seeThrough = (av) => { const rag = av.c.rag, m = rag.mesh, mat = m.material, parent = rag.group.parent, sc = new T.Scene(); sc.add(rag.group); m.material = inside;
+        // (the eyes, shoes and anything else worn are left out: the skin alone)
+        const hid = []; rag.group.traverse(o => { if (o !== m && o.isMesh && o.visible) { o.visible = false; hid.push(o); } });
+        // (and the torn triangles over it in red, where they can be seen)
+        const { X, ix, torn, mw } = last, tp = new Float32Array(torn.length * 9); torn.forEach((t3, k) => { for (let j = 0; j < 3; j++) tp.set([X[ix[t3 + j] * 3], X[ix[t3 + j] * 3 + 1], X[ix[t3 + j] * 3 + 2]], (k * 3 + j) * 3); });
+        const tg0 = new T.BufferGeometry(); tg0.setAttribute('position', new T.BufferAttribute(tp, 3));
+        const ov = new T.Mesh(tg0, new T.MeshBasicMaterial({ color: 0xff0000, side: T.DoubleSide, fog: false, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -4 })); ov.matrixAutoUpdate = false; ov.matrix.copy(mw); ov.renderOrder = 2; sc.add(ov);
+        const pb = rag.parts.chest.body.position, tg = new T.Vector3(pb.x, pb.y - 0.3, pb.z); let back = 0, body = 0, red = 0;
+        for (const a of [0, Math.PI / 2, Math.PI, -Math.PI / 2]) { const yaw = rag.yaw + a, cm = new T.PerspectiveCamera(30, 240 / 520, 0.05, 50); cm.position.set(tg.x + Math.sin(yaw) * 4.2, tg.y + 0.4, tg.z + Math.cos(yaw) * 4.2); cm.lookAt(tg);
+          RS.renderer.setRenderTarget(rt); RS.renderer.setClearColor(0x000000, 0); RS.renderer.clear(); RS.renderer.render(sc, cm); RS.renderer.readRenderTargetPixels(rt, 0, 0, 240, 520, px); RS.renderer.setRenderTarget(null);
+          for (let i = 0; i < px.length; i += 4) { if (!px[i + 3]) continue; body++; if (px[i] > 200 && px[i + 1] < 60 && px[i + 2] > 200) back++; else if (px[i] > 200 && px[i + 1] < 60 && px[i + 2] < 60) red++; }
+          if (SHOW) { const cv = document.createElement('canvas'); cv.width = 240; cv.height = 520; const cx = cv.getContext('2d'), id = cx.createImageData(240, 520);
+            for (let y = 0; y < 520; y++) for (let x = 0; x < 240; x++) { const si = ((519 - y) * 240 + x) * 4, di = (y * 240 + x) * 4; const on = px[si + 3]; id.data.set(on ? [px[si], px[si + 1], px[si + 2], 255] : [40, 60, 90, 255], di); }
+            cx.putImageData(id, 0, 0); out.shots.push([poseName + '_' + (rag.rig ? 'rig' : 'old') + '_seen' + Math.round(a * 57), cv.toDataURL('image/png')]); } }
+        for (const o of hid) o.visible = true; m.material = mat; if (parent) parent.add(rag.group); tg0.dispose();
+        return { inside: back / Math.max(1, body), torn: red / Math.max(1, body) }; };
+      const pose = (name) => { poseName = name; out.poses[name] = list.map(av => { const k = skin(av); return Object.assign(k, seeThrough(av)); }); };
+      step(40); pose('stand');
+      // walking steadily: every bone's path, its jitter what's left after a smooth curve through it (a 5-frame quadratic fit)
+      step(60, { v: 1.3 });
+      const tracks = list.map(av => av.c.rag.mesh.skeleton.bones.map(() => []));
+      for (let f = 0; f < 90; f++) { step(1, { v: 1.3 }); list.forEach((av, i) => av.c.rag.mesh.skeleton.bones.forEach((bn, k) => tracks[i][k].push(bn.getWorldPosition(new T.Vector3())))); }
+      pose('walk');
+      out.jitter = tracks.map((tr, i) => { const bones = list[i].c.rag.mesh.skeleton.bones;
+        const each = tr.map((pts, k) => { let s = 0, n = 0;
+          for (let f = 2; f < pts.length - 2; f++) { const sm = new T.Vector3(); [-3, 12, 17, 12, -3].forEach((w, j) => sm.addScaledVector(pts[f - 2 + j], w / 35)); s += sm.distanceToSquared(pts[f]); n++; }
+          return [bones[k].name || '#' + k, +(Math.sqrt(s / n) * 1000).toFixed(2)]; }).sort((x, y) => y[1] - x[1]);
+        return { mm: each[0][1], bone: each[0][0], top: each.slice(0, 4).map(x => x.join(' ')).join(', ') }; });
+      { const L = list[1].c.rag.clips; out.clips.walking = L ? ['idle', 'walk', 'jog', 'run'].filter(n => L.acts[n]).map(n => n + ' ' + L.acts[n].getEffectiveWeight().toFixed(2)) : null; }
+      step(30, { v: 3.4 }); pose('run');
+      step(40); step(30, { turn: 3 }); pose('turn');
+      step(30);
+      // eating: the clip plays, and the hand gets to the mouth
+      // (the hand and the head: the middle of the skin each one carries, as drawn)
+      const ra = list[1].c.rag, rm = ra.mesh, sk1 = rm.skeleton, g1 = rm.geometry, bi = (nm) => sk1.bones.indexOf(sk1.getBoneByName(nm));
+      const carried = (k) => { const out = [], si = g1.attributes.skinIndex, sw = g1.attributes.skinWeight; for (let i = 0; i < si.count; i += 3) { let bk = 0, bw = -1; for (let j = 0; j < 4; j++) if (sw.getComponent(i, j) > bw) { bw = sw.getComponent(i, j); bk = si.getComponent(i, j); } if (bk === k) out.push(i); } return out; };
+      const HV = carried(bi('hand_r')), FV = carried(bi('head'));
+      const mid = (vs) => { const c = new T.Vector3(); for (const i of vs) c.add(rm.getVertexPosition(i, _v)); return c.divideScalar(vs.length || 1); };
+      let near = 9;
+      for (let f = 0; f < 50; f++) { step(1, { eat: 1 }); if (f % 3) continue; let top = rm; while (top.parent) top = top.parent; top.updateMatrixWorld(true); sk1.update(); near = Math.min(near, mid(HV).distanceTo(mid(FV))); if (f === 30) pose('eat'); }
+      out.clips.eat = { nearMouth: +near.toFixed(2) };
+      step(60);
+      for (const av of list) av.swing('R', 'throw');
+      out.clips.throwing = !!(ra.clips && ra.clips.busy());
+      step(14); pose('throw'); step(60);
+      // a fall: ragdoll, pushed over forwards
+      for (const av of list) { av.down = 3; av.c.rag.setMode('ragdoll'); av.c.rag.parts.chest.body.velocity.set(fw.x * 3, 1, fw.z * 3); }
+      step(45); pose('fall');
+      return out;
+    }, [STRETCH, !!process.env.RIG_SHOT]);
+    console.log(`  loaded ${r.loaded} rigged ${r.rigged}`);
+    if (process.env.RIG_SHOT) { fs.mkdirSync(process.env.RIG_SHOT, { recursive: true }); for (const [n, u] of r.shots || []) fs.writeFileSync(`${process.env.RIG_SHOT}/${n}.png`, Buffer.from(u.split(',')[1], 'base64')); }
+    C.ok(r.loaded && r.loaded.every(Boolean) && r.rigged && r.rigged[1] && !r.rigged[0], `both bodies load, the rigged one with its skeleton (${JSON.stringify(r.rigged)})`);
+    if (r.rigged && r.rigged[1]) {
+      for (const [name, [old, rig]] of Object.entries(r.poses)) {
+        const pc = (x) => (x * 100).toFixed(2) + '%';
+        console.log(`  ${name}: torn ${pc(old.torn)} -> ${pc(rig.torn)} of the body seen (${pc(old.tornTris)} -> ${pc(rig.tornTris)} of triangles, worst ${old.worst}x -> ${rig.worst}x), turned over ${pc(old.folded)} -> ${pc(rig.folded)}, inside showing ${pc(old.inside)} -> ${pc(rig.inside)}`);
+        if (process.env.RIG_WHERE) console.log(`    old ${old.where}\n    rig ${rig.where}`);
+        C.ok(rig.torn <= (name === 'fall' ? MAX_TORN_FALL : MAX_TORN), `${name}: ${pc(rig.torn)} of the rigged skin as seen is pulled past ${STRETCH}x its size (torn; at most ${pc(name === 'fall' ? MAX_TORN_FALL : MAX_TORN)})`);
+        C.ok(rig.inside <= MAX_INSIDE, `${name}: the inside of the rigged skin shows on ${pc(rig.inside)} of it (see-through or inside out; at most ${pc(MAX_INSIDE)})`);
+      }
+      const [jo, jr] = r.jitter;
+      console.log(`  jitter walking: old ${jo.top}; rigged ${jr.top}; walk clips ${r.clips.walking}; eat ${JSON.stringify(r.clips.eat)}; throwing ${r.clips.throwing}`);
+      C.ok(jr.mm <= MAX_JITTER, `a rigged bone shakes while walking steadily: ${jr.mm}mm (${jr.bone}; at most ${MAX_JITTER}mm)`);
+      C.ok(r.clips.walking && r.clips.walking.some(w => /^(walk|jog)/.test(w) && +w.split(' ')[1] > 0.3), `the walk clips play while walking (${r.clips.walking})`);
+      C.ok(r.clips.eat.nearMouth < MOUTH, `eating: the hand gets to the mouth (its palm ${r.clips.eat.nearMouth}m from the middle of the head; at most ${MOUTH})`);
+      C.ok(r.clips.throwing, 'a throw plays the throwing clip');
+    }
+    C.ok(!p.errors.length, `errors: ${p.errors.slice(0, 3).join(' | ')}`);
+  } finally { await b.close(); }
+  return C.fails;
+}

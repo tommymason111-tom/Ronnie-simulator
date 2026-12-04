@@ -102,8 +102,8 @@ export class MPSync {
     const warm = this.voiceWarm && this.voiceWarm(text); if (warm && warm.then) warm.then(send); else send(); return true; }
   on_chat(m, p) { const s0 = String(m.s || '').slice(0, 90); if (!s0) return; if (this.chatRecvGate && !this.chatRecvGate(m, p)) return; const s = m.g ? '\uE07F ' + s0 : s0; if (p && p.avatar && p.avatar.chat) p.avatar.chat(s); this.onChat && this.onChat(s, p); }
   // you swung at something (slap, punch, throw): your character's arm goes for everyone else too
-  swing(side = 'R') { if (!this.net.connected) return; const n = performance.now(); if (n - (this.swingAt || 0) < 150) return; this.swingAt = n; this.net.send({ t: 'swing', s: side }); }
-  on_swing(m, p) { p && p.avatar && p.avatar.swing && p.avatar.swing(m.s || 'R'); }
+  swing(side = 'R', kind = '') { if (!this.net.connected) return; const n = performance.now(); if (n - (this.swingAt || 0) < 150) return; this.swingAt = n; this.net.send(kind ? { t: 'swing', s: side, k: kind } : { t: 'swing', s: side }); }      // (kind 'throw': a rigged body throws, js/rig.js)
+  on_swing(m, p) { p && p.avatar && p.avatar.swing && p.avatar.swing(m.s || 'R', m.k === 'throw' ? 'throw' : ''); }
   // hit sounds: sent to everyone, played where it happened (so you hear the ones near you louder)
   sfxOut(n, p, v = 1) { if (!this.net.connected) return; const t = performance.now(), at = this.sfxAt || (this.sfxAt = {}); if (t - (at[n] || 0) < 60) return; at[n] = t; this.net.send({ t: 'sfx', n, p: [q2(p.x), q2(p.y), q2(p.z)], v: q2(v) }); }
   on_sfx(m) { if (!['splat', 'thwack', 'boing', 'whoosh', 'slap', 'punch', 'throw'].includes(m.n)) return; sfx(m.n, new THREE.Vector3(...m.p), m.v || 1); }

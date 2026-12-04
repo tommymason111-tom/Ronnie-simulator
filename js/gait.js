@@ -163,6 +163,7 @@ export class Gait {
     if (this.frame !== r.frameNo) { this.frame = r.frameNo; this.advance(clamp(dt, 0, 0.1)); }
     this.poseBody(walking);
     this.solve();
+    if (r.clips) r.clips.apply(this, dt);      // (a rigged body's motion-captured chest, head and arms: rig.js)
   }
 
   // the body's scale as drawn (a player's stage, a boss): the planning's done as drawn, the legs solved in the body

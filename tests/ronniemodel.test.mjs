@@ -56,8 +56,10 @@ export default async function () {
   try {
     // the files
     const dir = path.join(ROOT, 'assets/squad'), files = fs.readdirSync(dir).filter(f => f.endsWith('.glb'));
-    const info = Object.fromEntries(files.map(f => [f.replace('.glb', ''), glbInfo(path.join(dir, f))])), ron = info.ronnie, others = Object.entries(info).filter(([k]) => k !== 'ronnie');
+    const info = Object.fromEntries(files.map(f => [f.replace('.glb', ''), glbInfo(path.join(dir, f))])), ron = info.ronnie, others = Object.entries(info).filter(([k]) => k !== 'ronnie' && !k.endsWith('_rig'));      // (ronnie_rig.glb: his own scan, rigged: js/rig.js)
     const maxOf = (k) => Math.max(...others.map(([, v]) => v[k]));
+    // his rigged model (tools/rig/rig_character.py) is the same scan: as detailed, its pictures as big, as light on a phone
+    if (info.ronnie_rig) { const rr = info.ronnie_rig; C.ok(rr.tris >= ron.tris - 200 && rr.map >= ron.map && rr.normal >= ron.normal && rr.bytes < ron.bytes * 1.3, `ronnie_rig.glb is the same scan as ronnie.glb (${rr.tris} triangles, colour ${rr.map}, normal ${rr.normal}, ${(rr.bytes / 1048576).toFixed(2)}MB)`); }
     console.log(`    ronnie.glb: ${ron.tris} triangles, colour ${ron.map}, normal ${ron.normal}, ${(ron.bytes / 1048576).toFixed(2)}MB (the others: up to ${maxOf('tris')} triangles, colour ${maxOf('map')}, normal ${maxOf('normal')})`);
     C.ok(ron.tris >= 2 * maxOf('tris'), `ronnie.glb has ${ron.tris} triangles: not well over the other squad members' (up to ${maxOf('tris')})`);
     C.ok(ron.map >= 2048 && ron.map >= maxOf('map'), `ronnie.glb's colour picture is ${ron.map}: smaller than 2048 or than another squad member's (${maxOf('map')})`);
