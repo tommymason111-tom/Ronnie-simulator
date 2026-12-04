@@ -159,7 +159,7 @@ export function buildRestaurant(k, scene, { chairsAt = [], tables = [] } = {}) {
     const gs = gaps.filter(g => g[1] > from && g[0] < to).sort((p, q) => p[0] - q[0]);
     let s = from;
     for (const [g0, g1, top] of gs) { if (g0 > s) wallBox(e, s, g0, 0, TOPH, color, s === 0 ? T : 0, 0); if (top != null && top < TOPH) wallBox(e, g0, g1, top, TOPH, color, 0, 0); s = g1;
-      for (const sd of [g0, g1]) { const [x, z] = e.at(sd); if (axisX(e)) k.box(0.05, top ?? H, 2 * T + 0.03, x, (top ?? H) / 2, z, DARK); else if (axisZ(e)) k.box(2 * T + 0.03, top ?? H, 0.05, x, (top ?? H) / 2, z, DARK); else k.box(0.05, top ?? H, 2 * T + 0.03, x, (top ?? H) / 2, z, DARK, { rot: [0, e.ry, 0] }); } }
+      for (const sd of [g0, g1]) { const [x, z] = e.at(sd); if (axisX(e)) k.box(0.05, top ?? H, 2 * T + 0.028, x, (top ?? H) / 2, z, DARK); else if (axisZ(e)) k.box(2 * T + 0.028, top ?? H, 0.05, x, (top ?? H) / 2, z, DARK); else k.box(0.05, top ?? H, 2 * T + 0.028, x, (top ?? H) / 2, z, DARK, { rot: [0, e.ry, 0] }); } }
     if (to > s) wallBox(e, s, to, 0, TOPH, color, s === 0 ? T : 0, to === e.len ? T : 0);
   };
   // dress a wall face: style 'cream' (the dining room), 'green' (the side room), 'tile' (toilets), 'kitchen'
@@ -173,7 +173,7 @@ export function buildRestaurant(k, scene, { chairsAt = [], tables = [] } = {}) {
     if (to > s) runs.push([s, to]);
     for (const [a, b] of runs) {
       if (style === 'tile') { slab(e, a, b, 0, 1.5, T, 0.012, 0, WTILE, 0.5); slab(e, a, b, 1.5, 0.04, T, 0.025, 0xd8d8d4); slab(e, a, b, 1.54, H - 1.6, T, 0.004, 0xf4efe6); slab(e, a, b, H - 0.1, 0.1, T, 0.05, 0xf7f2e6); continue; }
-      if (style === 'kitchen') { slab(e, a, b, 0, 1.8, T, 0.012, 0, KTILE, 0.3); slab(e, a, b, 0, 0.1, T, 0.03, 0x9aa0a8); slab(e, a, b, 1.8, H - 1.8, T, 0.004, 0xf4f4f0); continue; }
+      if (style === 'kitchen') { slab(e, a, b, 0, 1.8, T, 0.012, 0, KTILE, 0.3); slab(e, a + 0.002, b - 0.002, 0, 0.1, T, 0.03, 0x9aa0a8); slab(e, a, b, 1.8, H - 1.8, T, 0.004, 0xf4f4f0); continue; }
       const st = STY[style];
       slab(e, a, b, 0, 0.18, T, 0.025, st.skirt);                                                   // skirting
       slab(e, a, b, 0.18, 0.74, T, 0.01, st.panel);                                                 // panelled dado
@@ -189,7 +189,7 @@ export function buildRestaurant(k, scene, { chairsAt = [], tables = [] } = {}) {
     }
     // architraves round the doorways
     for (const [g0, g1, top] of gaps) { if (top == null || g1 < from || g0 > to) continue; const c = style === 'tile' || style === 'kitchen' ? 0xf4f2ec : DARK;
-      slab(e, g0 - 0.09, g0, 0, top + 0.09, T, 0.03, c); slab(e, g1, g1 + 0.09, 0, top + 0.09, T, 0.03, c); slab(e, g0 - 0.09, g1 + 0.09, top, 0.09, T, 0.03, c); }
+      slab(e, g0 - 0.09, g0 + 0.002, 0, top + 0.09, T, 0.03, c); slab(e, g1 - 0.002, g1 + 0.09, 0, top + 0.09, T, 0.03, c); slab(e, g0 - 0.09, g1 + 0.09, top, 0.09, T, 0.03, c); }
   };
 
   // ---- the main dining room
@@ -213,7 +213,7 @@ export function buildRestaurant(k, scene, { chairsAt = [], tables = [] } = {}) {
   wall(se[0]); wall(se[2]); wall(se[3]);
   dress(se[0], 'green'); dress(se[1], 'green', [[2.94, 7.98, 2.6]]); dress(se[2], 'green'); dress(se[3], 'green');
   // the grand opening between them: fluted cream pilasters, a moulded head
-  for (const z of [0.3, -4.74]) for (const sx of [-1, 1]) { const x = -29.2 + sx * 0.13, zz = z + (z > -2 ? 0.14 : -0.14);
+  for (const z of [0.3, -4.74]) for (const sx of [-1, 1]) { const x = -29.2 + sx * 0.13, zz = z + (z > -2 ? 0.14 : -0.2);
     k.box(0.1, 2.6, 0.32, x, 1.3, zz, 0xf3ecdc); k.box(0.12, 0.2, 0.36, x, 0.1, zz, 0xe8dfca); k.box(0.12, 0.14, 0.38, x, 2.55, zz, 0xf7f2e6);
     for (let i = -1; i <= 1; i++) k.box(0.104, 2.1, 0.02, x, 1.35, zz + i * 0.08, 0xe2d8c2); }
   for (const sx of [-1, 1]) { k.box(0.06, 0.24, 5.4, -29.2 + sx * 0.12, 2.72, -2.22, 0xf7f2e6); k.box(0.03, 0.06, 5.4, -29.2 + sx * 0.15, 2.62, -2.22, BRASS); }
@@ -429,10 +429,10 @@ export function buildRestaurant(k, scene, { chairsAt = [], tables = [] } = {}) {
     // the wine wall: dark shelving up to the cornice, bottles on every shelf, warm strip lights
     const sz0 = z0 + 0.05, sz1 = z1 - 0.15, bays = Math.round((sz1 - sz0) / 0.62), bw = (sz1 - sz0) / bays;
     R(wx - 0.035, sz0, wx - 0.01, sz1, H - 1.05, 1.0 + (H - 1.05) / 2, 0xb07a44);   // a warm lit back panel
-    for (let i = 0; i <= bays; i++) R(wx - 0.36, sz0 + i * bw - 0.02, wx - 0.01, sz0 + i * bw + 0.02, H - 1.05, 1.0 + (H - 1.05) / 2, MAH);
+    for (let i = 0; i <= bays; i++) R(wx - 0.36, sz0 + i * bw - 0.02, wx - 0.012, sz0 + i * bw + 0.02, H - 1.05, 1.0 + (H - 1.05) / 2, MAH);
     let bn = 0;
     for (let sh = 0; sh < 6; sh++) { const y = 1.0 + sh * 0.32;
-      R(wx - 0.36, sz0, wx - 0.01, sz1, 0.025, y, MAH); R(wx - 0.365, sz0, wx - 0.355, sz1, 0.012, y + 0.29, 0xffd890); k.lamp(wx - 0.3, y + 0.28, (sz0 + sz1) / 2 - 2, 0xffd890, 0.02); k.lamp(wx - 0.3, y + 0.28, (sz0 + sz1) / 2 + 2, 0xffd890, 0.02);   // shelf and its light strip
+      R(wx - 0.358, sz0, wx - 0.012, sz1, 0.025, y, MAH); R(wx - 0.365, sz0, wx - 0.355, sz1, 0.012, y + 0.29, 0xffd890); k.lamp(wx - 0.3, y + 0.28, (sz0 + sz1) / 2 - 2, 0xffd890, 0.02); k.lamp(wx - 0.3, y + 0.28, (sz0 + sz1) / 2 + 2, 0xffd890, 0.02);   // shelf and its light strip
       k.pool(wx - 0.2, y + 0.02, (sz0 + sz1) / 2, 0.5, 0xffc070);
       for (let b = 0; b < bays; b++) for (let i = 0; i < 6; i++) { const z = sz0 + b * bw + 0.07 + i * (bw - 0.14) / 5, col = [0x2a5a22, 0x6a1020, 0xd8c890, 0xe8a0a8, 0x5a0a18, 0x3a6a2a, 0xe0d8a0][(bn++ * 3 + sh) % 7];
         P(new THREE.CylinderGeometry(0.036, 0.036, 0.2, 8), col, [wx - 0.18, y + 0.115, z]); P(new THREE.CylinderGeometry(0.013, 0.03, 0.07, 8), col, [wx - 0.18, y + 0.25, z]); P(new THREE.CylinderGeometry(0.014, 0.014, 0.025, 6), [0xd4af37, 0x8a1a1a, 0x111111][bn % 3], [wx - 0.18, y + 0.29, z]);

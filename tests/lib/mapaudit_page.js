@@ -22,12 +22,18 @@
     const A = globalThis.__rsAudit, RS = window.RS, T = RS.THREE, scene = RS.scene;
     scene.updateMatrixWorld(true);
     const frameIds = new Map(), frameList = [], fid = (s) => { if (!frameIds.has(s)) { frameIds.set(s, frameList.length); frameList.push(s); } return frameIds.get(s); };
-    const pieces = [], chunks = []; let nTri = 0;
+    const pieces = [], chunks = [], tufts = []; let nTri = 0;
     const v = new T.Vector3(), M = new T.Matrix4(), IM = new T.Matrix4(), col = new T.Color();
     let meshId = 0;
     scene.traverse(o => {
       if (!o.isMesh || o.isSkinnedMesh || !o.geometry || !o.geometry.attributes.position) return;
       const hid = hidden(o);
+      if (o.userData.foliage && !hid) {      // (foliage isn't checked as level pieces, but where the grass tufts stand is: never indoors)
+        const g = o.geometry, pos = g.attributes.position, idx = g.index; o.updateMatrixWorld(true);
+        for (const r of A.ranges.get(g) || []) { const fr = parseFrames(r.src); if (!fr.length || !/^grassTufts@levels\/outdoor\.js/.test(fr[0])) continue;
+          const bb = [Infinity, Infinity, Infinity, -Infinity, -Infinity, -Infinity];
+          for (let k = 0; k < r.n; k++) { const vi = idx ? idx.getX(r.s + k) : r.s + k; v.fromBufferAttribute(pos, vi).applyMatrix4(o.matrixWorld); const q = [v.x, v.y, v.z]; for (let a = 0; a < 3; a++) { if (q[a] < bb[a]) bb[a] = q[a]; if (q[a] > bb[a + 3]) bb[a + 3] = q[a]; } }
+          if (isFinite(bb[0])) tufts.push({ bb, fr: fr.map(fid) }); } }
       const mats = Array.isArray(o.material) ? o.material : [o.material], m0 = mats[0] || {};
       if (o.userData.foliage || (m0.transparent && m0.depthWrite === false && (m0.isMeshBasicMaterial || m0.blending === 2 || !m0.opacity || m0.opacity > 0.9)) || m0.isShaderMaterial && !m0.lights) return;      // (glows and halos out; glass in)
       const g = o.geometry, pos = g.attributes.position, idx = g.index, cAttr = g.attributes.color;
@@ -54,7 +60,7 @@
     // where people can stand (the walkable grid, with the floor height): what the checks measure how visible a problem is from
     const N = room.nav, eyes = [];
     if (N) for (let j = 0; j < N.nz; j++) for (let i = 0; i < N.nx; i++) if (N.free[j * N.nx + i]) { const x = N.x0 + (i + 0.5) * N.cell, z = N.z0 + (j + 0.5) * N.cell; eyes.push(+x.toFixed(2), +(((room.floorAt && room.floorAt(x, z)) || 0) + 1.6).toFixed(2), +z.toFixed(2)); }
-    return { pieces, frames: frameList, tris: b64(all), eyes, bounds: { x0: b.x0, x1: b.x1, z0: b.z0, z1: b.z1, y1: b.y1 } };
+    return { pieces, tufts, frames: frameList, tris: b64(all), eyes, bounds: { x0: b.x0, x1: b.x1, z0: b.z0, z1: b.z1, y1: b.y1 } };
   };
   // the rooms: the walkable grid, shrunk by a cell so doorways come apart, in pieces of 4-connected cells
   MA.rooms = function ({ max = 12, minCells = 14 } = {}) {

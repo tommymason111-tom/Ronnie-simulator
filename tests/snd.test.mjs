@@ -137,12 +137,16 @@ async function maps(b, place, C) {
     // the pub's pillars (the one with the fruit machine by the bar, and the rest) and its TV walls: nobody gets hit through them
     if (place === 'pub') { const wb = await ev(p, () => { const s = T.s(), Th = RS.THREE, me = s.mine(), out = [], e = T.enemies().find(f => f.bot); s.botsFrozen = true; if (!e) return ['no bot'];
       const pairs = [], pil = RS.room.colliders.filter(c => Math.abs(c.max.x - c.min.x - 0.56) < 0.02 && Math.abs(c.max.z - c.min.z - 0.56) < 0.02 && c.max.y - c.min.y > 2);
-      for (const c of pil) { const cx = (c.min.x + c.max.x) / 2, cz = (c.min.z + c.max.z) / 2; for (const [dx, dz] of [[1, 0], [0, 1], [0.7, 0.7]]) pairs.push(['pillar ' + cx.toFixed(1), cx - dx * 1.6, cz - dz * 1.6, cx + dx * 1.6, cz + dz * 1.6]); }
-      for (const t of (RS.room.tvs || []).filter(t => Math.abs(t.n.z) > 0.9)) pairs.push(['tv wall ' + t.c.x.toFixed(1), t.c.x + t.n.x * 1.4, t.c.z + t.n.z * 1.4, t.c.x - t.n.x * 1.6, t.c.z - t.n.z * 1.6]);
+      // both ends of each line where someone can stand (a half wall can run on a pillar's centre line: stood in it, I'd be put somewhere else); the line still crosses the pillar
+      for (const c of pil) { const cx = (c.min.x + c.max.x) / 2, cz = (c.min.z + c.max.z) / 2; for (const [dx, dz] of [[1, 0], [0, 1], [0.7, 0.7]]) { const tries = [];
+        for (const o of [0, 0.15, -0.15]) for (const d of [1.6, 1.3, 2]) { const ox = -dz * o, oz = dx * o; tries.push([cx + ox - dx * d, cz + oz - dz * d, cx + ox + dx * d, cz + oz + dz * d]); }
+        pairs.push(['pillar ' + cx.toFixed(1), tries]); } }
+      for (const t of (RS.room.tvs || []).filter(t => Math.abs(t.n.z) > 0.9)) pairs.push(['tv wall ' + t.c.x.toFixed(1), [[t.c.x + t.n.x * 1.4, t.c.z + t.n.z * 1.4, t.c.x - t.n.x * 1.6, t.c.z - t.n.z * 1.6]]]);
       const b = s.bots.get(e.id), G = s.curG();
-      for (const [name, ax, az, bx, bz] of pairs) { T.stand(ax, az); b.x = bx; b.z = bz; b.alive = true; e.alive = true; e.hp = 150; me.alive = true; me.hp = 150; me.ar = 0; T.step(0.1);
+      for (const [name, tries] of pairs) { let ax, az, bx, bz, ok = false; for (const t of tries) { [ax, az, bx, bz] = t; const at = (x, z) => { T.stand(x, z); return Math.hypot(RS.player.head.x - x, RS.player.head.z - z) < 0.15; }; if (at(bx, bz) && at(ax, az)) { ok = true; break; } }
+        if (!ok) { out.push(name + ': nowhere to stand either side (' + tries.length + ' tried, ' + [RS.player.head.x, RS.player.head.z].map(v => v.toFixed(2)) + ')'); continue; } b.x = bx; b.z = bz; b.alive = true; e.alive = true; e.hp = 150; me.alive = true; me.hp = 150; me.ar = 0; T.step(0.1);
         const h = s.headOf(e.id, new Th.Vector3()), P = RS.player.head, dir = new Th.Vector3(h.x - P.x, h.y - 0.4 - P.y, h.z - P.z), L = dir.length(); dir.normalize();
-        const tr = s.trace(P.clone(), dir, L + 1, G); if (tr.hit) out.push(name + ': my shot hit');
+        const tr = s.trace(P.clone(), dir, L + 1, G); if (tr.hit) out.push(name + ': my shot hit (' + [ax, az, bx, bz].map(v => v.toFixed(2)) + ')');
         b.yaw = Math.atan2(-(P.x - b.x), -(P.z - b.z)); b.target = s.me; b.skill = 1; for (let i = 0; i < 20; i++) { b.mag = 30; s.botFire(b, s.F.get(e.id), s.curG(), new Th.Vector3(P.x, P.y, P.z), L); }
         s.H.hits = {}; s.load(e.id).P = 'monstor'; s.hostHit(e.id, { v: s.me, d: 10, g: 'monstor', z: 0 }); T.step(0.1); if (me.hp < 150) out.push(name + ': I was hit (' + me.hp + ')'); }
       s.botsFrozen = false; me.hp = 150; return out.length ? out : ['ok ' + pairs.length]; });

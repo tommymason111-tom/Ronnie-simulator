@@ -212,7 +212,7 @@ export function buildExterior(k, scene, { blk }) {
   // ---------------------------------------------------------------- downpipes, the name, the plaque
   const pipe = (x, z, yTop) => { const g = new THREE.CylinderGeometry(0.04, 0.04, yTop, 8); g.translate(x, yTop / 2, z); col(g, BLACK);
     for (let y = 0.6; y < yTop; y += 1.2) B(0.1, 0.04, 0.1, x, y, z, BLACK); const sh = new THREE.CylinderGeometry(0.05, 0.04, 0.2, 8); sh.rotateX(-0.6); sh.translate(x, 0.12, z); col(sh, BLACK); };
-  for (const [x, z, yt] of [[HX0 + 0.06, HZ0 - 0.1, 5.25], [HX1 - 0.06, HZ0 - 0.1, 5.25], [6.07, -14.33, 7.9], [6.2, -6.92, 5.25], [10.62, -6.92, 5.25], [10.76, 7.86, 5.25], [-9.66, 7.98, 5.25]]) pipe(x, z, yt);
+  for (const [x, z, yt] of [[HX0 + 0.06, HZ0 - 0.1, 5.25], [HX1 - 0.06, HZ0 - 0.1, 5.25], [6.07, -14.33, 7.9], [6.29, -7.01, 5.25], [10.62, -6.92, 5.25], [10.76, 7.86, 5.25], [-9.9, 7.98, 5.25]]) pipe(x, z, yt);
   // OYSTERFLEET / HOTEL / PUB & RESTAURANT in gold serif capitals on the tall block's side, the first floor facing the car park (left of the porch, as in the photos)
   { const t = canvasTex(1024, 512, (g, w, h) => { g.clearRect(0, 0, w, h); g.textAlign = 'center'; g.textBaseline = 'middle'; g.shadowColor = 'rgba(0,0,0,0.6)'; g.shadowOffsetY = 4; g.shadowBlur = 4;
       const gold = g.createLinearGradient(0, 0, 0, h); gold.addColorStop(0, '#f2d27a'); gold.addColorStop(0.5, '#c9a24a'); gold.addColorStop(1, '#e8c46a'); g.fillStyle = gold;

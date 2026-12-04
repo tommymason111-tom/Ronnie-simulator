@@ -81,23 +81,23 @@ Sheets: `scratchpad/remodel/pub/` (before / after close-ups per group, `consiste
 - [ ] Car-park lamp posts, the red lamp — carpark.js — 2 → 3 — material (2.31.142)
 
 ## Walls, floors, ceilings and trims
-- [ ] Plan walls, lintels, dark door frames — pub.js `WX`, `WZ`, `WD`, `lintel` — 1 → 2 — material (2.31.142)
-- [ ] Wall dressing: skirting, anaglypta dado, dado rail, damask, cornice — pub.js wall-dressing block — 3 → 4 — material + relief (2.31.142)
-- [ ] Tongue-and-groove panel walls — pub.js `panelWall` — 3 → 4 — material + relief (2.31.142)
-- [ ] Half walls with brass rail — pub.js HALF block — 2 → 3 — material (2.31.142)
-- [ ] Raised-area riser and steps — pub.js raised block — 2 → 3 — material (2.31.142)
-- [ ] Brick pillars — pub.js `pillar` — 3 → 4 — material + relief (2.31.142)
+- [x] Plan walls, lintels, dark door frames — pub.js `WX`, `WZ`, `WD`, `lintel` — 1 → 5 — done (2.31.167): bevelled oak linings, a mitred moulded architrave on both faces on plinth blocks, a brass threshold strip with screws; the restaurant side's architrave sits on its panelling
+- [x] Wall dressing: skirting, anaglypta dado, dado rail, damask, cornice — pub.js wall-dressing block — 3 → 5 — done (2.31.167): moulded runs (torus skirting, rounded dado rail, picture rail, coved cornice) stopping at the architraves, the papers as skins carried over the doorways, brass wall lamps with pleated shades
+- [x] Tongue-and-groove panel walls — pub.js `panelWall` — 3 → 5 — done (2.31.167): moulded capping, skirtings both faces, dark posts, a boxed-in bulkhead over
+- [x] Half walls with brass rail — pub.js `halfDress` — 2 → 5 — done (2.31.167): moulded capping, skirtings, fielded panels in moulded frames both faces, turned brass stanchions, a tube rail with ball ends
+- [x] Raised-area riser and steps — pub.js raised block — 2 → 5 — done (2.31.167): bevelled riser across the step, bullnosed edge, a tread with a brass L-nosing, anti-slip grooves and screws
+- [x] Brick pillars — pub.js `pillar` — 3 → 5 — done (2.31.167): a stepped moulded capital and stone plinth (flat-faced square mouldings), up/down drum lights on brass backplates with rings and lenses
 - [x] Dark posts — pub.js posts — 1 → 5 — done (2.31.156): stop-chamfered posts with plinth blocks and moulded caps
-- [ ] Oak beams, cream bulkheads — pub.js beams block — 2 → 4 — done (2.31.156): rounded beam with a bead under the bulkheads
+- [x] Oak beams, cream bulkheads — pub.js `bulkhead` — 2 → 5 — done (2.31.167): tongue-and-groove casing, rounded oak beam with beads both edges, a cove where it meets the ceiling; runs stop at the walls, the pillar and the brick telly wall
 - [ ] Floors: carpet, slate, quarry tiles, stone, concrete, boards — kit.js `floor`, pub.js `flr` — 2 → 3 — relief (2.31.142)
-- [ ] Ceilings — pub.js ceiling block — 1 → 1 — todo
-- [ ] Windows into the conservatory, leaded lights — pub.js `winWall` — 2 → 3 — material (2.31.142)
-- [ ] Doors: front, back (half glazed), toilets, kitchen — pub.js — 2 → 3 — material (2.31.142)
+- [x] Ceilings — pub.js ceiling block — 1 → 5 — done (2.31.167): stippled plaster with swirls (relief), ceiling roses with bead rings and a leaf boss under the pendants, smoke alarms (vents, test button, red light), air-conditioning cassettes (louvres, grille), a loft hatch; downlights kept clear of walls, bulkheads and the restaurant
+- [x] Windows into the conservatory, leaded lights — pub.js `winWall`, `CONS_WIN` — 2 → 5 — done (2.31.167): fielded panelled half wall, bullnosed sill, bevelled mullions, transom, glazing beads, leaded arches; the conservatory's uPVC frames with beads, lever handles, trickle vents, a drip bar, a rounded inside sill and an architrave
+- [ ] Doors: front, back (half glazed), toilets, kitchen — pub.js — 2 → 4 — 2.31.167: back door 5 (frame in the opening on the threshold, architrave, panelled half-glazed leaf with beads, kick plate, push bar, hinges, closer, door stop); front doors bevelled, opening outwards, closers outside; office door with handle, keyhole, hinges. Toilet and kitchen door leaves still to do
 
 ## Decor and fittings
 - [x] Fruit machines — pub.js `machine` — 3 → 5 — done (2.31.145): rounded cabinet, inset side panels, brass payout tray, chrome lever in a boss
 - [x] Big TVs — pub.js `tv` — 1 → 5 — done (2.31.145): slim bezel, deeper back, wall bracket, chin strip, standby light
-- [ ] Framed pictures — pub.js wall dressing, `paintingTex` — 2 → 3 — material (2.31.142)
+- [x] Framed pictures — pub.js `pictureAt` — 2 → 5 — done (2.31.167): bevelled gilt frame and fillet, hung on chains from picture-rail hooks, a brass picture light (backplate, swan neck, hood with end caps)
 - [ ] Mirror, clock, dartboard, fire — pub.js — 2 → 3 — material (2.31.142)
 - [x] DJ booth: decks, mixer, speakers — pub.js DJ block — 1 → 5 — done (2.31.145): aluminium edge, turntables (platter, record, arm, pitch fader), mixer, woofers, tweeter
 - [ ] Fig tree, potted plants — outdoor.js `figTree`, `pottedPlant` — 3 → 3 — todo

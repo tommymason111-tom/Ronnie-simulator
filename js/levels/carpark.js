@@ -80,7 +80,7 @@ export function buildCarPark(k, scene, { brick }) {
   const wall = (x0, z0, x1, z1, h = 0.95) => { const L = Math.hypot(x1 - x0, z1 - z0), along = Math.abs(x1 - x0) > Math.abs(z1 - z0);
     k.texBox(along ? L : 0.25, h, along ? 0.25 : L, (x0 + x1) / 2, h / 2, (z0 + z1) / 2, brick, { tile: 0.9 }); k.box(along ? L + 0.06 : 0.33, 0.07, along ? 0.33 : L + 0.06, (x0 + x1) / 2, h + 0.035, (z0 + z1) / 2, 0xb8b0a4); blk(x0 - 0.15, z0 - 0.15, x1 + 0.15, z1 + 0.15, h);
     for (let s = 0; s <= L + 0.01; s += 3.0) { const x = x0 + (x1 - x0) * s / L, z = z0 + (z1 - z0) * s / L; k.texBox(0.36, h + 0.15, 0.36, x, (h + 0.15) / 2, z, brick, { tile: 0.9 }); k.box(0.42, 0.08, 0.42, x, h + 0.19, z, 0xb8b0a4); } };
-  wall(0.5, -21.75, 7.2, -21.75); wall(7.2, -21.75, 7.2, -23.85); wall(16.55, -23.85, 16.55, -6.95); wall(10.68, -6.92, 16.55, -6.92); wall(0.42, -21.75, 0.42, -15.2);
+  wall(0.5, -21.75, 7.2, -21.75); wall(7.2, -21.75, 7.2, -23.85); wall(16.55, -23.85, 16.55, -6.95); wall(10.98, -6.92, 16.55, -6.92); wall(0.42, -21.75, 0.42, -15.2);
   leafyHedge(k, 0.6, -23.8, 7.0, -22.0, 1.4); leafyHedge(k, 16.75, -23.6, 17.5, -7.2, 1.7);
   const tree = (x, z, h = 4.5, r = 1.5) => { k.cyl(0.13, 0.18, h, x, h / 2, z, 0x4a3524, 10); for (let i = 0; i < 6; i++) { const a = i * 1.05; leafyBall(k, x + Math.cos(a) * r * 0.45, h + Math.sin(i * 2.1) * 0.3, z + Math.sin(a) * r * 0.45, r * 0.62, { n: 30, r: 0.16 }); } leafyBall(k, x, h + 0.55, z, r * 0.7, { n: 30, r: 0.16 }); blk(x - 0.25, z - 0.25, x + 0.25, z + 0.25, 3); };
   tree(-2.5, -20.5); tree(-8.5, -21.0, 5.0, 1.8); tree(-13.5, -19.5, 4.8, 1.6);
@@ -175,6 +175,27 @@ export function buildCarPark(k, scene, { brick }) {
 // pillars in the body colour, black trim, wheels with tyres and alloys, lights front and back, number plates (white
 // front, yellow back), mirrors, door handles and shut lines, wipers. Lewis's: the passenger window put through (a hole
 // with jagged edges of glass left in the frame), glass all over the floor and the seat, and a note taped over it
+// every number plate on one picture (four across, eight down, each with a 4px edge drawn out from its own border so
+// the smaller mips don't bleed the next plate in): one texture and one material for all the cars, not two each
+const PL_W = 256, PL_H = 56, PL_PAD = 4, PL_COLS = 4, PL_ROWS = 8;
+let PLATES = null;
+function plateSlot(draw) {
+  if (!PLATES || PLATES.n >= PL_COLS * PL_ROWS) {
+    const c = document.createElement('canvas'); c.width = PL_COLS * (PL_W + 2 * PL_PAD); c.height = PL_ROWS * (PL_H + 2 * PL_PAD);
+    const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 4;
+    const A = PLATES = { c, g: c.getContext('2d'), t, mat: new THREE.MeshLambertMaterial({ map: t }), n: 0 };
+    Promise.resolve().then(() => { if (PLATES === A) PLATES = null; });      // (one picture per level build: then only the texture holds the canvas, so it can go once it's on the chip)
+  }
+  const one = document.createElement('canvas'); one.width = PL_W; one.height = PL_H; draw(one.getContext('2d'), PL_W, PL_H);
+  const n = PLATES.n++, cw = PL_W + 2 * PL_PAD, ch = PL_H + 2 * PL_PAD, x = (n % PL_COLS) * cw + PL_PAD, y = Math.floor(n / PL_COLS) * ch + PL_PAD, g = PLATES.g, P = PL_PAD;
+  g.drawImage(one, 0, 0, 1, PL_H, x - P, y, P, PL_H); g.drawImage(one, PL_W - 1, 0, 1, PL_H, x + PL_W, y, P, PL_H);   // the edges, drawn out
+  g.drawImage(one, 0, 0, PL_W, 1, x - P, y - P, PL_W + 2 * P, P); g.drawImage(one, 0, PL_H - 1, PL_W, 1, x - P, y + PL_H, PL_W + 2 * P, P);
+  g.drawImage(one, x, y); PLATES.t.needsUpdate = true;
+  const geo = new THREE.PlaneGeometry(0.52, 0.115), uv = geo.attributes.uv, W2 = PLATES.c.width, H2 = PLATES.c.height;
+  for (let i = 0; i < uv.count; i++) uv.setXY(i, (x + uv.getX(i) * PL_W) / W2, 1 - (y + (1 - uv.getY(i)) * PL_H) / H2);
+  return geo;
+}
+
 export function car(k, scene, { x, z, ry = 0, col, kind = 'hatch', plate = 'AB12 CDE', smashed = false }, P) {
   const M = new THREE.Matrix4().compose(new THREE.Vector3(x, 0, z), new THREE.Quaternion().setFromAxisAngle(new THREE.Vector3(0, 1, 0), ry), new THREE.Vector3(1, 1, 1));
   const L = kind === 'suv' ? 4.5 : kind === 'hatch' ? 3.95 : 4.6, W = kind === 'suv' ? 1.86 : 1.76, ride = kind === 'suv' ? 0.42 : 0.3, bodyH = kind === 'suv' ? 0.78 : 0.62;
@@ -243,9 +264,9 @@ export function car(k, scene, { x, z, ry = 0, col, kind = 'hatch', plate = 'AB12
   if (kind === 'suv' || kind === 'estate') for (const sx of [-1, 1]) bc(new THREE.BoxGeometry(0.04, 0.04, cabL * 0.9, 1, 1, 4).translate(sx * (W / 2 - 0.2), ride + bodyH + cabH - 0.02, cabZ), 0x9aa0a6, METAL, 0.7);   // roof rails
   bc(new THREE.CylinderGeometry(0.006, 0.01, 0.2, 6).translate(0.3, ride + bodyH + cabH + 0.06, cabZ - cabL * 0.4), 0x111111, PAINT, 0.4);   // aerial
   // number plates
-  const pl = (yellow) => canvasTex(256, 56, (g, w, h) => { g.fillStyle = yellow ? '#f6c90e' : '#f4f4f0'; g.fillRect(0, 0, w, h); g.fillStyle = '#1d4fa0'; g.fillRect(0, 0, 22, h); g.fillStyle = '#ffd700'; g.font = '700 12px Arial'; g.textAlign = 'center'; g.fillText('UK', 11, h - 8); g.fillStyle = '#111'; g.font = '700 38px "Arial Narrow", Arial'; g.textBaseline = 'middle'; g.fillText(plate, w / 2 + 10, h / 2 + 2); });
+  const pl = (yellow) => plateSlot((g, w, h) => { g.fillStyle = yellow ? '#f6c90e' : '#f4f4f0'; g.fillRect(0, 0, w, h); g.fillStyle = '#1d4fa0'; g.fillRect(0, 0, 22, h); g.fillStyle = '#ffd700'; g.font = '700 12px Arial'; g.textAlign = 'center'; g.fillText('UK', 11, h - 8); g.fillStyle = '#111'; g.font = '700 38px "Arial Narrow", Arial'; g.textBaseline = 'middle'; g.fillText(plate, w / 2 + 10, h / 2 + 2); });
   for (const [lz, yellow, face] of [[L / 2 + 0.03, false, 0], [-L / 2 - 0.03, true, Math.PI]]) {
-    const m = new THREE.Mesh(new THREE.PlaneGeometry(0.52, 0.115), new THREE.MeshLambertMaterial({ map: pl(yellow) })); const p = new THREE.Vector3(0, ride + 0.24, lz).applyMatrix4(M); m.position.copy(p); m.rotation.y = ry + face; scene.add(m); }
+    const m = new THREE.Mesh(pl(yellow), PLATES.mat); const p = new THREE.Vector3(0, ride + 0.24, lz).applyMatrix4(M); m.position.copy(p); m.rotation.y = ry + face; scene.add(m); }
   // it's solid: you walk round it, food bounces off it
   const cx = Math.cos(ry), sz = Math.sin(ry), hw = Math.abs(cx) * W / 2 + Math.abs(sz) * L / 2, hd = Math.abs(sz) * W / 2 + Math.abs(cx) * L / 2;
   k.blockers.push({ x0: x - hw - 0.05, x1: x + hw + 0.05, z0: z - hd - 0.05, z1: z + hd + 0.05, y1: ride + bodyH + cabH });

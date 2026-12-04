@@ -95,6 +95,7 @@ function grid(L, cell = 1) {
 
 export function analyse(d, { jitter = null } = {}) {
   const all = decode(d), F = d.frames;
+  const TUFTS = (d.tufts || []).map(t => ({ bb: t.bb, fr: t.fr.map(i => F[i]) }));
   const L = d.pieces.map(p => prep(p, all, F)).filter(P => !P.fr.some(f => VEG.test(f)) && !(P.basic && P.fr.some(f => /flushInstances/.test(f))));
   // objects
   const keyOf = L.map(P => objKey(P.fr));
@@ -244,6 +245,19 @@ export function analyse(d, { jitter = null } = {}) {
       }
     }
   }
+  // INDOOR GRASS: a tuft of long grass standing under a ceiling (grass coming up through a building's floor). A ceiling:
+  // a flat piece (or a thin slab) at least 60cm each way and 0.8m2, 1.9-8m over the tuft's foot, right over it and 15cm round
+  { const ceil = L.filter(P => { const th = P.thin, dx = P.bb[3] - P.bb[0], dz = P.bb[5] - P.bb[2]; const n = th ? th.n : P.flat ? P.planes[0] : null; return n && Math.abs(n[1]) > 0.9 && (!th || th.t <= 0.6) && Math.min(dx, dz) >= 0.6 && dx * dz >= 0.8; });
+    const over = (C, x, z) => { const t = C.tri; for (let i = 0; i < t.length; i += 9) {      // (a face of it right over the point, not just its box)
+      const ax = t[i], az = t[i + 2], bx = t[i + 3], bz = t[i + 5], cx = t[i + 6], cz = t[i + 8], d = (bz - cz) * (ax - cx) + (cx - bx) * (az - cz); if (Math.abs(d) < 1e-9) continue;
+      const l1 = ((bz - cz) * (x - cx) + (cx - bx) * (z - cz)) / d, l2 = ((cz - az) * (x - cx) + (ax - cx) * (z - cz)) / d; if (l1 >= 0 && l2 >= 0 && l1 + l2 <= 1) return true; } return false; };
+    const done = new Set();
+    for (const T of TUFTS) { const b = T.bb, x = (b[0] + b[3]) / 2, z = (b[2] + b[5]) / 2, key = x.toFixed(2) + ',' + z.toFixed(2); if (done.has(key)) continue;
+      for (const j of G.near([x, b[1] + 1.9, z, x, b[1] + 8, z])) { const C = L[j]; if (ceil.indexOf(C) < 0) continue; const c = C.bb;
+        if (x < c[0] || x > c[3] || z < c[2] || z > c[5] || c[1] < b[1] + 1.9 || c[1] > b[1] + 8 || ![[0, 0], [0.15, 0], [-0.15, 0], [0, 0.15], [0, -0.15]].every(([u, w]) => over(C, x + u, z + w))) continue;
+        done.add(key); const k = objKey(T.fr);
+        problems.push({ type: 'grass', what: 'indoors', a: { name: k.name, where: k.where, piece: short(T.fr[0] || '') }, b: { name: C.k.name, where: C.k.where, piece: short(C.fr[0] || '') }, at: [+x.toFixed(3), +b[1].toFixed(3), +z.toFixed(3)], size: +(b[4] - b[1]).toFixed(4), n: 1, box: b.map(v => +v.toFixed(3)) });
+        break; } } }
   // JITTER: loose things (food, drinks) still moving after 3s on their own, or come to rest inside the level
   if (jitter) {
     for (const m of jitter.moving || []) problems.push({ type: 'jitter', a: { name: m.name, where: 'item ' + m.name, piece: '' }, b: null, at: m.at, size: m.path, n: 1, turn: m.turn, box: [m.at[0] - 0.1, m.at[1] - 0.1, m.at[2] - 0.1, m.at[0] + 0.1, m.at[1] + 0.1, m.at[2] + 0.1] });

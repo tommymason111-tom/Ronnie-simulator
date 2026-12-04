@@ -16,5 +16,11 @@ export const ALLOW = [
   { place: 'shop', type: ['into', 'through', 'overlap'], a: 'buildSupermarket@supermarket\\.js', b: 'wallX@supermarket\\.js', either: true, near: [3.4, 3.0, 2.65, 0.4], max: 0.2, why: "the bakery's corner pillar stands in the shop wall where the glazing meets it (a column bonded into the wall)" },
   { place: 'shop', type: ['into', 'through', 'overlap'], a: 'buildSupermarket@supermarket\\.js', b: 'wallX@supermarket\\.js', either: true, near: [11.0, 3.2, 8.17, 0.8], max: 0.2, why: "the bakery's corner pillar and the header over its glazing are bonded into the front wall at the far corner" },
   // ---- the pub (pub.js)
+  { place: 'pub', type: ['overlap', 'into', 'through'], a: '< paper@pub\\.js', either: true, why: "the wall papers are 3-4mm skins on the walls: anything fixed to or crossing a wall meets them too (the wall itself is checked)" },
+  { place: 'pub', type: ['into', 'overlap'], near: [4.6, 1.5, 16.08, 0.9], max: 0.1, why: 'the short wall beside the garden doorway is bonded into the side wall it meets' },
+  { place: 'pub', type: ['overlap', 'into', 'through'], a: 'slab@oysterRestaurant\\.js:\\d+ < dress@oysterRestaurant', either: true, max: 0.08, why: "the restaurant's wall dressing (tiles, skirting, papers) runs on into the walls it meets, to their centre lines, as on the restaurant map" },
+  { place: 'pub', type: 'overlap', near: [-29.27, 2.48, 0.3, 0.4], max: 0.03, why: "the restaurant's grand opening: the fluted pilaster's moulded cap is built round the door post at the opening's edge" },
+  { place: 'pub', type: 'zfight', a: 'dressSeg@pub\\.js|halfDress@pub\\.js|< paper@pub\\.js|lintel@pub\\.js', either: true, max: 0.005, why: "hairlines (under 50cm2) where a moulding's or a paper's cut end or back lies in the plane of the face it stops against, behind the moulding" },
+  { place: 'pub', type: ['overlap', 'through'], a: 'lintel@pub\\.js', b: 'clad@pub\\.js', either: true, max: 0.02, why: "a doorway's architrave plinth blocks are fixed over the brick slips beside it" },
   { place: 'pub', type: ['overlap', 'into', 'through', 'zfight'], a: 'darkPost@pub\\.js', either: true, max: 0.09, why: 'the dark posts stand at the ends and corners of the half walls and panel walls: the walls (and a pillar) run into them, as in a real framed partition' },
 ];
