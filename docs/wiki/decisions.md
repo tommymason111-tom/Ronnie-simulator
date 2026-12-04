@@ -126,3 +126,7 @@
 - 2026-12-04: Lidl remodel done, 2.31.158–165. Its map-audit list is at 0.
   - Left at 3–4 because the builders are shared with other maps: shelf products (stock.js), floors (kit.js `floor`) and downlights (kit.js `lamp`).
   - These go to one shared-builders pass after the map remodels, so every map gets them at once.
+- 2026-12-04: Owner, with a screenshot of the pub's loading screen: "Fix all the loading screens, this one for example the only thing moving is a car at the front, the rest is just an image. There is also a random burger flying across the screen so remove this. All loading pages should have moving parts across the whole thing not just one car."
+  - Every place's loading scene should come alive across the whole picture: clouds, smoke, lights, signs, birds, people, traffic, foliage and so on. It must not be one moving car on a still picture.
+  - Remove the flying burger.
+  - The camera stays still (2.31.128) and nobody appears twice.

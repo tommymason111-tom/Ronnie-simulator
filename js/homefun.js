@@ -8,14 +8,12 @@ const HM = () => window.__homeRonnie || {};
 const hero = () => window.ronnieHero;
 const titleOn = () => { const st = $('#start'), sc = $('#start .screen[data-s="title"]'); return !!st && !st.classList.contains('gone') && !!sc && sc.classList.contains('on') && !document.hidden; };
 
-const F = window.homeFun = { asleep: false, act: performance.now(), sleepAfter: 40000, shakes: 0, rare: 0, buzzes: [] };
+const F = window.homeFun = { asleep: false, act: performance.now(), sleepAfter: 40000, shakes: 0, buzzes: [] };
 
 const css = document.createElement('style');
 css.textContent = `
   .zzz { position: absolute; z-index: 3; pointer-events: none; font: 900 20px "Arial Black", Arial, sans-serif; color: #dfe8ff; -webkit-text-stroke: 1.5px #111; text-shadow: 0 2px 0 rgba(0,0,0,.35); animation: zzzUp 2.6s ease-out forwards; }
   @keyframes zzzUp { 0% { opacity: 0; transform: translate(0, 0) scale(.6); } 15% { opacity: 1; } 100% { opacity: 0; transform: translate(26px, -70px) scale(1.5) rotate(12deg); } }
-  #rain span.rare { filter: drop-shadow(0 0 6px #ffd84a) drop-shadow(0 0 14px #fff2a0); animation: rareGlint 0.7s ease-in-out infinite alternate; }
-  @keyframes rareGlint { from { opacity: .75; } to { opacity: 1; } }
 `;
 document.head.appendChild(css);
 
@@ -25,7 +23,7 @@ const pop = (txt, color) => { const r = $('.herobox').getBoundingClientRect(), p
 // ---- feeding hooks (menu.js fed() calls these)
 F.fed = (type) => {
   F.act = performance.now(); F.wake();
-  if (type === 'rare') { F.rare++; buzz([30, 40, 70]); pop('GOLDEN!', '#ffd84a'); } else buzz(25);
+  buzz(25);
 };
 F.spat = () => { F.act = performance.now(); F.wake(); buzz(60); };
 

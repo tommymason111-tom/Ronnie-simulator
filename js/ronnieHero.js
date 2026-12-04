@@ -121,15 +121,8 @@ export async function startHero(holder, { onTap, onEat, onFeed, onSpit, onGrab, 
   // ---- food: a few bits floating round him that you can drag to his mouth ----
   const SPOTS = [new THREE.Vector3(-0.31, 0.27, 0.32), new THREE.Vector3(0.31, 0.29, 0.32), new THREE.Vector3(0.34, 0.74, 0.2)];
   let fi = Math.floor(Math.random() * FOODS.length);
-  let fc = 0; const nextType = () => (++fc % 7 === 0 ? 'broccoli' : (Math.random() < 0.1 ? 'rare' : FOODS[fi++ % FOODS.length]));      // (now and then a bad one: he spits it out)
-  const rareBits = [];      // (the sparkles on the golden piece)
-  const makeFood = (type) => { const it = new Item(type === 'rare' ? 'burger' : type); const o = it.obj;
-    if (type === 'rare') {      // THE RARE ONE: gold, glowing, with sparkles going round it
-      o.traverse(m => { if (m.isMesh && m.material && m.material.color) { m.material = m.material.clone(); const c = m.material.color; if (m.name !== 'ink') { c.lerp(new THREE.Color(0xffc93c), 0.7); if (m.material.emissive) m.material.emissive.setRGB(0.5, 0.33, 0.04); } if ('metalness' in m.material) { m.material.metalness = 0.5; m.material.roughness = 0.35; } } });
-      const g = new THREE.Group(); g.name = 'sparkles'; const sm = new THREE.MeshBasicMaterial({ color: 0xfff4b0, transparent: true, depthWrite: false, blending: THREE.AdditiveBlending });
-      for (let k = 0; k < 7; k++) { const q = new THREE.Mesh(new THREE.OctahedronGeometry(0.1, 0), sm); const a = k / 7 * 6.283; q.position.set(Math.cos(a) * 0.55, (k % 3 - 1) * 0.3, Math.sin(a) * 0.55); q.userData.ph = k * 1.3; g.add(q); }
-      o.add(g); o.userData.spark = g; rareBits.push(o);
-    }
+  let fc = 0; const nextType = () => (++fc % 7 === 0 ? 'broccoli' : FOODS[fi++ % FOODS.length]);      // (now and then a bad one: he spits it out)
+  const makeFood = (type) => { const it = new Item(type); const o = it.obj;      // (no golden food: the owner took it out)
     if (it.halo) o.remove(it.halo); for (const h of it.outline || []) h.visible = false; if (o.children[0]) o.children[0].scale.setScalar(1);   // (no in-game glow or extra size on the title screen)
     o.scale.setScalar(TRAY_SCALE); o.userData.type = type; o.userData.bites = type === 'can' ? 1 : 3; world.add(o); return o; };
   const tray = SPOTS.map((p, i) => { const o = makeFood(nextType()); o.position.copy(p); o.userData.home = p; o.userData.pop = 1; return o; });
@@ -575,7 +568,6 @@ export async function startHero(holder, { onTap, onEat, onFeed, onSpit, onGrab, 
     bust.rotation.x += (tx - bust.rotation.x) * Math.min(1, dt * 4);
     bust.position.y = Math.sin(t * (1.6 - 0.9 * sleepK)) * (0.004 + 0.007 * sleepK) + knock.x.x * 0.02; bust.scale.y = 1 + 0.012 * sleepK * Math.sin(t * 0.9);      // (asleep: slow deep breaths)
     bust.rotation.z += knock.z.x;
-    for (let ri = rareBits.length - 1; ri >= 0; ri--) { const o = rareBits[ri], g = o.userData.spark; if (!o.parent) { rareBits.splice(ri, 1); continue; } g.rotation.y = t * 2.2; g.children.forEach((q, k) => { const z = Math.max(0, Math.sin(t * 5 + q.userData.ph)); q.scale.setScalar(0.2 + z); q.rotation.z = t * 3 + k; }); }
     if (hinted) { const k = 0.5 + 0.5 * Math.sin(t * 7); for (const m of hinted.mats) m.emissive.setRGB(0.55 * k, 0.4 * k, 0.08 * k); hinted.o.scale.setScalar(TRAY_SCALE * (1 + 0.1 * k)); }
     // tray food bobs and spins; new food pops in
     for (const o of tray) {

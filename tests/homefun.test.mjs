@@ -1,7 +1,7 @@
 // THE HOME SCREEN'S EXTRAS (js/homefun.js), on an upright phone (390x844):
 //   - a bite buzzes the phone; no growth bar, belly, cracks or shatter
 //   - left alone he falls asleep (eyes shut, zzz) and a tap wakes him; a tap on him knocks him back
-//   - the golden rare food turns up now and then (but only now and then)
+//   - no golden food (the owner took it out)
 //   - shaking the phone (or R) makes the food rain harder
 import { launch, newPage, sleep, checker } from './lib/game.mjs';
 
@@ -21,7 +21,6 @@ export default async function () {
     await ev(() => { window.__buzz = []; navigator.vibrate = (x) => { window.__buzz.push(x); return true; }; window.homeFun.buzzes.length = 0; });
     await ev(() => window.menuFed('burger')); await sleep(300);
     C.ok(await ev(() => window.__buzz.length > 0), `${n}: eating didn't buzz the phone`);
-    await ev(() => window.menuFed('rare')); await sleep(500);
     C.ok(await ev(() => !document.getElementById('grow') && !document.getElementById('cracks') && !document.getElementById('shatter') && window.homeFun.growth === undefined && window.ronnieHero.belly === undefined), `${n}: the growth bar, cracks, shatter or belly are still there`);
 
     // a tap knocks him back, from where he was hit
@@ -46,19 +45,10 @@ export default async function () {
     C.ok(await ev(() => window.ronnieHero._debug.sleepK) < 0.1, `${n}: his eyes didn't open`);
     C.ok(await ev(() => !document.querySelector('.zzz')), `${n}: zzz left after he woke`);
 
-    // the rare food: now and then, not often; and you can feed it
+    // no golden food any more (the owner took it out): never in the tray, never in the rain
     const types = await ev(() => window.ronnieHero._debug.nextTypes(600));
-    const rare = types.filter(t => t === 'rare').length;
-    C.ok(rare >= 10 && rare < 120, `${n}: golden rare food came up ${rare} times in 600 (wanted now and then)`);
-    await ev(() => window.ronnieHero._debug.setFood(0, 'rare')); await sleep(300);
-    C.ok(await ev(() => window.ronnieHero.trayScreen()[0].type) === 'rare', `${n}: the golden piece isn't in the tray`);
-    await ev(() => { window.__buzz.length = 0; });
-    {
-      const t = await ev(() => window.ronnieHero.trayScreen()[0]), mm = await ev(() => window.ronnieHero.mouthScreen());
-      await p.mouse.move(t.x, t.y); await p.mouse.down(); for (let i = 1; i <= 10; i++) { await p.mouse.move(t.x + (mm.x - t.x) * i / 10, t.y + (mm.y - t.y) * i / 10); await sleep(40); } await p.mouse.up();
-      await p.waitForFunction(() => window.homeFun.rare >= 1, null, { timeout: 6000 }).catch(() => {});
-      C.ok(await ev(() => window.homeFun.rare >= 1), `${n}: feeding the golden piece didn't count`);
-    }
+    C.ok(!types.includes('rare'), `${n}: a golden piece still turns up in the tray`);
+    C.ok(await ev(() => !document.querySelector('#rain span.rare')), `${n}: a golden piece in the falling food`);
     await sleep(2500);
     // the flat rain stays decoration (golden ones included)
     await ev(() => { document.getElementById('rain').style.display = ''; });

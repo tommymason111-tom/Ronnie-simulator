@@ -623,7 +623,7 @@ export function whackGame(o) {
       if (!this.spot && (this.spawnT -= dt) <= 0) {
         const fast = (PARTS[this.part][3] || [1, 0.65, 1, 0.45][this.part] || 0.6) * (1 - this.lvl * 0.2); this.spawnT = rr(0.45, 0.75) * fast;
         const free = [0, 1, 2].filter(i => !this.slots[i]);
-        if (free.length) { const i = R(free), r = Math.random(), bad = r < 0.22 + this.part * 0.03, gold = !bad && this.part >= 1 && r > 0.85;
+        if (free.length) { const i = R(free), r = Math.random(), bad = r < 0.22 + this.part * 0.03, gold = false;      // (no golden food: the owner took it out)
           this.slots[i] = { e: bad ? BAD : gold ? (o.gold || '\uE035') : R(FOOD), bad, gold, t: rr(0.7, 1.05) * (this.part === PARTS.length - 1 ? 0.8 : 1), c: gold ? 18 : R([7, 8, 9, 10]) }; } }
       this.buttons = this.slots.map((s, i) => this.spot ? { icon: '\uE0A3', label: 'FREEZE!', sub: ['LEFT', 'MIDDLE', 'RIGHT'][i], col: '#ff9e9e', off: false } : s ? { icon: s.e, label: s.bad ? (o.badLabel || 'BROCCOLI!') : s.gold ? 'GOLDEN!' : 'GRAB!', sub: ['LEFT', 'MIDDLE', 'RIGHT'][i], col: s.bad ? '#a8d08d' : s.gold ? '#ffb020' : '#f0b440', hot: !s.bad } : { icon: '·', label: 'EMPTY', sub: ['LEFT', 'MIDDLE', 'RIGHT'][i], col: '#777', off: true });
       this.danger = this.spot ? 1 : 0.2; this.status = this.spot ? (o.freezeText || 'EVERYONE\'S LOOKING AT YOU! FREEZE!') : (o.goText || 'GRAB THE FOOD. NOT THE BROCCOLI');
