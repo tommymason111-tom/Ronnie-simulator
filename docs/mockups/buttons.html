@@ -3,16 +3,19 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Ronnie Simulator: touch buttons per game mode (5 layouts each)</title>
-<!-- A mockup only (not loaded by the game). The in-game touch buttons of every game mode on a phone held upright
-     (390x844): NOW is a real screenshot of the game (docs/mockups/buttons/now_<mode>.webp, taken 2026-12-04 at the
-     2.31.x live branch), then five ways to lay the same buttons out, drawn in HTML on a 390x844 frame.
+<title>Ronnie Simulator: touch buttons per game mode (5 layouts each, round 2)</title>
+<!-- A mockup only (not loaded by the game). Round 2 (owner, 2026-12-04: round 1's five templates looked the same in
+     every mode): every mode now has five layouts of its own, built round that mode's play and its real buttons
+     (read from its code: touch.js, sndui.js, prophunt.js, imposter.js, datenight.js/dngames.js, runpub.js, boss.js,
+     bbqmode.js, eatoffhud.js, modes.js sweep). A button marked NEW wraps something the game already does by tapping
+     the world or does on its own (e.g. SERVE = tapping the punter, PUNCH = tapping the boss up close), so it's a
+     proposal. NOW is a real 390x844 touch screenshot (docs/mockups/buttons/now_<mode>.webp).
      Every option keeps the middle (x 30-70%, y 30-70%, the dashed box) clear, overlaps nothing, keeps the joystick on
-     the left and PAUSE / CHAT / MIC in their top-right corner row. The layouts are worked out by the script below
-     (each button takes the first free spot of its option's pattern), and window.__check() proves the rules hold.
-     Picks and comments are kept in this browser (localStorage rs_btnmock_v1); COPY MY COMMENTS copies them as text. -->
+     the left and PAUSE / CHAT / MIC in the top-right corner row: window.__check() proves it for all of them.
+     Picks and comments are kept in this browser (localStorage rs_btnmock_v1); COPY MY COMMENTS copies them as text.
+     ?shot=<mode> shows one mode in a row for a screenshot (no comment boxes, nothing sticky). -->
 <style>
-  :root { --navy1:#22358a; --navy2:#060a22; --brass:#f0b440; --brass2:#d9901a; --cream:#fff3d6; --sage:#a8d08d;
+  :root { --navy1:#22358a; --navy2:#060a22; --brass:#f0b440; --brass2:#d9901a; --cream:#fff3d6; --red:#d8432a;
           --font:"Arial Black", Impact, "Helvetica Neue", Arial, sans-serif; }
   * { box-sizing: border-box; }
   html, body { margin: 0; background: #03050f; color: var(--cream); font-family: system-ui, -apple-system, "Segoe UI", Roboto, Arial, sans-serif; }
@@ -30,7 +33,7 @@
   .card { background: linear-gradient(#0d1540, #070b26); border: 2px solid var(--navy1); border-radius: 14px; padding: 10px; display: flex; flex-direction: column; gap: 8px; }
   .card.picked { border-color: var(--brass); box-shadow: 0 0 0 2px rgba(240,180,64,.35); }
   .card h3 { margin: 0; font: 900 13px var(--font); color: var(--brass); letter-spacing: .4px; }
-  .card h3 small { color: var(--cream); opacity: .7; font: 700 11px system-ui, Arial; margin-left: 4px; }
+  .card h3 small { color: var(--cream); opacity: .8; font: 900 11px var(--font); margin-left: 4px; }
   .card .why { font-size: 12.5px; line-height: 1.38; margin: 0; opacity: .92; }
   .card .why b { color: var(--brass); }
   .fw { width: 100%; max-width: 300px; margin: 0 auto; aspect-ratio: 390 / 844; position: relative; border-radius: 22px; overflow: hidden; border: 3px solid #2a2f45; background: #000; }
@@ -40,30 +43,54 @@
   .ph .bgf { position: absolute; left: -50%; right: -50%; top: 44%; height: 90%; transform: perspective(300px) rotateX(58deg); transform-origin: 50% 0; opacity: .55; }
   .ph .shade { position: absolute; inset: 0; background: linear-gradient(rgba(0,0,0,.25), rgba(0,0,0,0) 30%, rgba(0,0,0,.35)); }
   .ph .zone { position: absolute; border: 2px dashed rgba(255,243,214,.35); background: rgba(255,243,214,.05); border-radius: 6px; display: flex; align-items: center; justify-content: center; color: rgba(255,243,214,.35); font: 900 13px var(--font); letter-spacing: 1px; }
-  .ph .b, .ph .fx { position: absolute; display: flex; flex-direction: column; align-items: center; justify-content: center; text-align: center; color: var(--cream); line-height: 1.02; }
-  .ph .b { border-radius: 50%; background: radial-gradient(circle at 40% 30%, #2d44a8, #0b1442 75%); border: 4px solid var(--brass); box-shadow: 0 4px 0 rgba(0,0,0,.45); font-size: 11px; }
-  .ph .b.pri { background: radial-gradient(circle at 40% 30%, #fff3d6, #e8cf9c 70%); color: #2a1a05; border-color: var(--brass2); font-size: 15px; }
-  .ph .b.pill { border-radius: 22px; flex-direction: row; gap: 5px; font-size: 12px; }
-  .ph .b.chip { border-radius: 10px; flex-direction: row; gap: 5px; font-size: 14px; background: rgba(6,10,34,.85); border-width: 2px; }
-  .ph .b.ctx { border-style: dashed; background: rgba(11,20,66,.72); }
-  .ph .b.ctx.pri { background: rgba(255,243,214,.8); }
-  .ph .b.prompt { border-radius: 26px; flex-direction: row; gap: 8px; font-size: 15px; background: linear-gradient(#f6c860, #d9901a); color: #2a1a05; border-color: var(--cream); box-shadow: 0 0 16px rgba(240,180,64,.7), 0 4px 0 rgba(0,0,0,.45); }
-  .ph .b.prompt em { font: 700 9px Arial, sans-serif; font-style: normal; opacity: .8; display: block; }
-  .ph .b.more { background: #0b1442; font-size: 18px; }
-  .ph .b em { font: 700 8px Arial, sans-serif; font-style: normal; opacity: .75; margin-top: 1px; max-width: 78%; line-height: 1.05; }
-  .ph .b svg { width: 42%; height: auto; max-height: 34px; stroke: currentColor; fill: none; stroke-width: 2.4; stroke-linecap: round; stroke-linejoin: round; margin-bottom: 2px; flex: 0 0 auto; }
-  .ph .b.pill svg, .ph .b.chip svg, .ph .b.prompt svg { width: 20px; height: 20px; margin: 0; }
-  .ph .b.corner { border-width: 3px; }
-  .ph .b.corner svg { width: 24px; }
-  .ph .fx { border-radius: 10px; background: rgba(6,10,34,.78); border: 2px solid rgba(240,180,64,.7); font-size: 11px; color: var(--cream); padding: 4px; }
-  .ph .fx small { font: 700 9px Arial, sans-serif; opacity: .75; }
-  .ph .fx.ring { border-radius: 50%; border-width: 5px; font-size: 22px; }
-  .ph .fx.cap { font: italic 700 12px Arial, sans-serif; text-align: left; align-items: flex-start; padding: 6px 10px; }
-  .ph .joy { position: absolute; border-radius: 50%; border: 3px solid rgba(255,243,214,.55); background: rgba(6,10,34,.35); }
-  .ph .joy::after { content: ''; position: absolute; left: 50%; top: 50%; width: 46%; height: 46%; transform: translate(-50%,-50%); border-radius: 50%; background: #f2e8d2; }
-  .ph .joy.push { box-shadow: 0 0 0 8px rgba(240,180,64,.25); border-color: var(--brass); }
-  .ph .wheel { position: absolute; pointer-events: none; }
-  .ph .lbl { position: absolute; font: 700 10px Arial, sans-serif; color: var(--brass); text-shadow: 0 1px 2px #000; white-space: nowrap; }
+  .ph .e { position: absolute; display: flex; flex-direction: column; align-items: center; justify-content: center; text-align: center; color: var(--cream); line-height: 1.02; }
+  .ph .c { border-radius: 50%; background: radial-gradient(circle at 40% 30%, #2d44a8, #0b1442 75%); border: 4px solid var(--brass); box-shadow: 0 4px 0 rgba(0,0,0,.45); }
+  .ph .pri { background: radial-gradient(circle at 40% 30%, #fff3d6, #e8cf9c 70%); color: #2a1a05; border-color: var(--brass2); }
+  .ph .red { background: radial-gradient(circle at 40% 30%, #ff7a4a, #b8260e 75%); border-color: var(--cream); }
+  .ph .ctx { border-style: dashed; background: rgba(11,20,66,.72); }
+  .ph .pri.ctx { background: rgba(255,243,214,.82); }
+  .ph .red.ctx { background: rgba(184,38,14,.75); }
+  .ph .r { border-radius: 16px; background: linear-gradient(#22358a, #0b1442); border: 3px solid var(--brass); box-shadow: 0 4px 0 rgba(0,0,0,.45); flex-direction: row; gap: 6px; }
+  .ph .r.pri { background: linear-gradient(#fff3d6, #e8cf9c); }
+  .ph .r.red { background: linear-gradient(#ff7a4a, #b8260e); }
+  .ph .r.pill { border-radius: 24px; }
+  .ph .r.tall { flex-direction: column; border-radius: 22px; }
+  .ph .r.pad { flex-direction: column; border: 3px dashed rgba(240,180,64,.85); background: rgba(34,53,138,.38); border-radius: 26px; box-shadow: none; padding: 8px; }
+  .ph .r.track { border-radius: 30px; background: linear-gradient(90deg, rgba(240,180,64,.85) 0 38%, rgba(11,20,66,.8) 38%); }
+  .ph .r.prompt { border-radius: 26px; background: linear-gradient(#f6c860, #d9901a); color: #2a1a05; border-color: var(--cream); box-shadow: 0 0 16px rgba(240,180,64,.7), 0 4px 0 rgba(0,0,0,.45); }
+  .ph .r.card3 { flex-direction: column; border-radius: 14px; }
+  .ph .r.strip { justify-content: space-around; background: rgba(6,10,34,.82); border-width: 2px; }
+  .ph .r.strip span { font: 900 10px var(--font); padding: 6px 4px; border-radius: 8px; background: #22358a; }
+  .ph .r.strip span:first-child { background: var(--brass); color: #2a1a05; }
+  .ph .r.ctx { border-style: dashed; }
+  .ph .i { border-radius: 10px; background: rgba(6,10,34,.8); border: 2px solid rgba(240,180,64,.7); font-size: 11px; padding: 4px 6px; }
+  .ph .i small { font: 700 9px Arial, sans-serif; opacity: .8; margin-top: 2px; }
+  .ph .i.list { align-items: flex-start; justify-content: flex-start; text-align: left; padding: 8px; }
+  .ph .i.list small { display: block; margin-top: 4px; font-size: 10px; line-height: 1.35; white-space: pre-line; }
+  .ph .i.warn { background: rgba(184,38,14,.85); border-color: var(--cream); }
+  .ph .i.vbar { padding: 4px 2px; font-size: 9px; background: linear-gradient(0deg, rgba(240,180,64,.85) 0 55%, rgba(6,10,34,.8) 55%); color: #2a1a05; justify-content: flex-end; }
+  .ph .i.hbar { justify-content: flex-start; align-items: center; flex-direction: row; background: linear-gradient(90deg, rgba(216,67,42,.85) 0 70%, rgba(6,10,34,.8) 70%); }
+  .ph .i.ring2 { border-radius: 50%; border-width: 6px; font-size: 22px; }
+  .ph .i.cap { font: italic 700 12px Arial, sans-serif; text-align: left; align-items: flex-start; padding: 6px 10px; }
+  .ph .t { font: 700 10px Arial, sans-serif; color: var(--brass); text-shadow: 0 1px 2px #000; text-align: center; }
+  .ph .j { border-radius: 50%; border: 3px solid rgba(255,243,214,.55); background: rgba(6,10,34,.35); }
+  .ph .j::after { content: ''; position: absolute; left: 50%; top: 50%; width: 46%; height: 46%; transform: translate(-50%,-50%); border-radius: 50%; background: #f2e8d2; }
+  .ph .j.push { box-shadow: 0 0 0 6px rgba(240,180,64,.28) inset; border-color: var(--brass); }
+  .ph .j.float { border-radius: 24px; border: 2px dashed rgba(255,243,214,.45); background: rgba(6,10,34,.2); justify-content: flex-end; padding-bottom: 6px; font: 700 9px Arial, sans-serif; color: rgba(255,243,214,.7); }
+  .ph .j.float::after { width: 64px; height: 64px; box-shadow: 0 0 0 14px rgba(255,243,214,.18); }
+  .ph .ringed { border-radius: 50%; padding: 9px; background: conic-gradient(var(--brass) 0 68%, rgba(6,10,34,.75) 68%); border: 0; box-shadow: 0 4px 0 rgba(0,0,0,.45); }
+  .ph .ringed.redring { background: conic-gradient(var(--red) 0 40%, rgba(6,10,34,.75) 40%); }
+  .ph .ringed > .in { width: 100%; height: 100%; border-radius: 50%; display: flex; flex-direction: column; align-items: center; justify-content: center; background: radial-gradient(circle at 40% 30%, #fff3d6, #e8cf9c 70%); color: #2a1a05; }
+  .ph .ringed.redring > .in { background: radial-gradient(circle at 40% 30%, #ff7a4a, #b8260e 75%); color: var(--cream); }
+  .ph .ringed > .in i { font: 700 9px Arial, sans-serif; font-style: normal; margin-top: 2px; opacity: .85; }
+  .ph .e em { font: 700 8px Arial, sans-serif; font-style: normal; opacity: .8; margin-top: 1px; max-width: 86%; line-height: 1.05; }
+  .ph .e .nw { position: absolute; top: -7px; right: -4px; font: 900 8px var(--font); background: #3fae4a; color: #fff; border-radius: 6px; padding: 1px 4px; border: 1px solid #fff; }
+  .ph .e svg { width: 38%; height: auto; max-height: 34px; stroke: currentColor; fill: none; stroke-width: 2.4; stroke-linecap: round; stroke-linejoin: round; margin-bottom: 2px; flex: 0 0 auto; }
+  .ph .r svg, .ph .i svg { width: 22px; height: 22px; margin: 0; }
+  .ph .r.tall svg, .ph .r.pad svg, .ph .r.card3 svg { width: 34px; height: 34px; margin-bottom: 4px; }
+  .ph .corner { border-width: 3px; }
+  .ph .corner svg { width: 24px; }
+  .ph .wheel { position: absolute; border-radius: 50%; background: radial-gradient(circle, transparent 40%, rgba(34,53,138,.45) 41%, rgba(6,10,34,.55) 70%, transparent 71%); pointer-events: none; }
   .pick { display: flex; align-items: center; gap: 8px; font: 900 12px var(--font); color: var(--cream); cursor: pointer; }
   .pick input { width: 20px; height: 20px; accent-color: #f0b440; }
   textarea.cm { width: 100%; min-height: 58px; resize: vertical; border-radius: 8px; border: 2px solid var(--navy1); background: #050820; color: var(--cream); font: 15px system-ui, -apple-system, Arial; padding: 7px; }
@@ -78,12 +105,20 @@
   #fallback p { margin: 0 0 8px; font-size: 13px; }
   #fallback textarea { width: 100%; height: 45vh; font: 14px ui-monospace, Menlo, monospace; background: #050820; color: var(--cream); border: 1px solid var(--navy1); border-radius: 8px; padding: 8px; -webkit-user-select: text; user-select: text; }
   #fallback button { margin-top: 10px; font: 900 13px var(--font); padding: 10px 16px; border-radius: 20px; border: 2px solid var(--brass); background: #0b1442; color: var(--cream); }
+  /* ?shot=<mode>: one mode, NOW and the five options in a row, for a screenshot */
+  body.shot { padding: 0; width: 1780px; }
+  body.shot header.top, body.shot nav.idx, body.shot #copyBar, body.shot textarea.cm, body.shot .pick { display: none !important; }
+  body.shot section.mode { max-width: none; padding: 14px 14px 16px; }
+  body.shot section.mode h2 { font-size: 30px; }
+  body.shot section.mode .what { font-size: 15px; }
+  body.shot .cards { grid-template-columns: repeat(6, 1fr); gap: 12px; }
+  body.shot .card .why { font-size: 13px; }
 </style>
 </head>
 <body>
 <header class="top">
   <h1>TOUCH BUTTONS: EVERY GAME MODE, 5 WAYS EACH</h1>
-  <p>A phone held upright (390x844). <b>NOW</b> is a real screenshot of the game today; options 1 to 5 are the same buttons laid out five ways: <b>1 thumb arc</b>, <b>2 split left/right</b>, <b>3 corner stack</b>, <b>4 context buttons</b>, <b>5 radial wheel</b>.</p>
+  <p>A phone held upright (390x844). <b>NOW</b> is a real screenshot of the game today. Options 1 to 5 are five different layouts made for <b>that mode's</b> play, using its real buttons. Buttons marked <b>NEW</b> turn something you do now by tapping the world (or that happens on its own) into a button.</p>
   <p>Every option keeps the dashed middle box (x 30-70%, y 30-70%) clear, overlaps nothing, keeps the joystick on the left and PAUSE / CHAT / MIC in the top-right row. Dashed buttons only show when they're needed (the small line says when). Tick <b>Pick</b> for the one you want per mode, write on any option, then press <b>COPY MY COMMENTS</b> and paste it back. Your picks and notes stay saved on this device.</p>
 </header>
 <nav class="idx" id="idx"></nav>
@@ -94,7 +129,6 @@
 (function () {
 'use strict';
 var W = 390, H = 844, ZONE = { x: 117, y: 253, w: 156, h: 338 };
-// icons: tiny line drawings (24x24), no emojis
 var IC = {
   eat: '<circle cx="12" cy="12" r="8"/><path d="M15 5a3 3 0 0 0 4 4"/><path d="M8 12h8"/>',
   throw: '<path d="M4 18c3-9 9-12 15-12"/><path d="M14 3l5 3-3 5"/>',
@@ -127,230 +161,300 @@ var IC = {
   hide: '<path d="M3 12s4-7 9-7 9 7 9 7-4 7-9 7-9-7-9-7z"/><path d="M4 4l16 16"/>',
   natural: '<circle cx="12" cy="8" r="4"/><path d="M5 21c1-5 13-5 14 0"/>',
   more: '<circle cx="6" cy="12" r="1.5"/><circle cx="12" cy="12" r="1.5"/><circle cx="18" cy="12" r="1.5"/>',
-  ammo: '<path d="M8 20V9l2-5 2 5v11zM14 20V9l2-5 2 5v11z"/>'
+  ammo: '<path d="M8 20V9l2-5 2 5v11zM14 20V9l2-5 2 5v11z"/>',
+  grab: '<path d="M6 11V7a2 2 0 0 1 4 0v4M10 10V5a2 2 0 0 1 4 0v5M14 10V7a2 2 0 0 1 4 0v7a7 7 0 0 1-7 7 6 6 0 0 1-6-5l-1-4a2 2 0 0 1 3-1l1 2"/>',
+  trolley: '<path d="M3 4h3l2 11h11l2-8H7"/><circle cx="10" cy="19" r="1.5"/><circle cx="17" cy="19" r="1.5"/>',
+  punch: '<rect x="5" y="8" width="13" height="10" rx="3"/><path d="M9 8V6M12 8V5M15 8V6M5 13H3"/>',
+  serve: '<path d="M4 15h16"/><path d="M6 15a6 6 0 0 1 12 0"/><path d="M12 7V5"/><path d="M3 19h18"/>',
+  pour: '<path d="M7 3h8v4l-2 2v2"/><path d="M8 13h8l-1 8H9z"/>',
+  bell: '<path d="M6 16V11a6 6 0 0 1 12 0v5l2 2H4z"/><path d="M10 20a2 2 0 0 0 4 0"/>',
+  vote: '<path d="M4 12l5 5L20 6"/>',
+  ping: '<circle cx="12" cy="12" r="2"/><path d="M8 8a6 6 0 0 0 0 8M16 8a6 6 0 0 1 0 8M5 5a10 10 0 0 0 0 14M19 5a10 10 0 0 1 0 14"/>',
+  wink: '<path d="M5 10h4"/><circle cx="16" cy="10" r="2"/><path d="M8 16c2 2 6 2 8 0"/>',
+  shh: '<path d="M12 4v16"/><path d="M6 12h3M15 12h3"/>',
+  stash: '<rect x="4" y="9" width="16" height="11" rx="2"/><path d="M4 13h16M9 9V6h6v3"/>',
+  dodge: '<path d="M4 12h10"/><path d="M10 6l6 6-6 6"/><path d="M19 5v14"/>',
+  list: '<path d="M8 6h12M8 12h12M8 18h12M4 6h.01M4 12h.01M4 18h.01"/>',
+  clock: '<circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 3"/>'
 };
-var svg = function (k) { return '<svg viewBox="0 0 24 24">' + (IC[k] || '') + '</svg>'; };
+var svg = function (k) { return k ? '<svg viewBox="0 0 24 24">' + (IC[k] || '') + '</svg>' : ''; };
+var ext = function (a, b) { for (var k in b) a[k] = b[k]; return a; };
+// the pieces: P primary (cream round), S secondary (navy round), X red round, C dashed (only when needed), R a shaped
+// button (pill / tall / pad / track / prompt / card3 / strip), I a readout or panel, T a small label, J the joystick
+function P(t, ic, x, y, d, o) { return ext({ ty: 'c', cls: 'pri', t: t, ic: ic, x: x, y: y, w: d, h: d }, o || {}); }
+function S(t, ic, x, y, d, o) { return ext({ ty: 'c', cls: '', t: t, ic: ic, x: x, y: y, w: d, h: d }, o || {}); }
+function X(t, ic, x, y, d, o) { return ext({ ty: 'c', cls: 'red', t: t, ic: ic, x: x, y: y, w: d, h: d }, o || {}); }
+function C(t, ic, x, y, d, when, o) { return ext({ ty: 'c', cls: 'ctx', t: t, ic: ic, x: x, y: y, w: d, h: d, when: when }, o || {}); }
+function R(t, ic, x, y, w, h, cls, o) { return ext({ ty: 'r', cls: cls || '', t: t, ic: ic, x: x, y: y, w: w, h: h }, o || {}); }
+function I(t, sub, x, y, w, h, cls) { return { ty: 'i', cls: cls || '', t: t, sub: sub, x: x, y: y, w: w, h: h }; }
+function T(t, x, y, w, h) { return { ty: 't', t: t, x: x, y: y, w: w, h: h }; }
+function J(x, y, d, v, lbl) { return { ty: 'j', v: v || '', x: x, y: y, w: d, h: d, t: lbl || '' }; }
+function JF(x, y, w, h, lbl) { return { ty: 'j', v: 'float', x: x, y: y, w: w, h: h, t: lbl || 'DRAG ANYWHERE HERE' }; }
+var JS = function () { return J(22, 714, 102); };
+var SPR = function (y) { return R('SPRINT', 'sprint', 22, y || 664, 102, 38, 'pill'); };
+var NEW = { nw: 1 };
 
-// THE MODES: each one's own top-of-screen bits (box = the top-left box, fx = other fixed HUD) and its buttons in order of importance.
-// size xl/l/m/s (round), pill (SPRINT), chip (a readout); grp: act (right thumb) or move (left thumb); ess: always needed;
-// when: shown only then (dashed). bg: the scene's colours.
-var TL = function (h, t, s) { return { x: 6, y: 6, w: 188, h: h || 96, t: t || 'EAT METER', s: s || 'the top-left box' }; };
 var MODES = [
-  { id: 'everyone', name: 'THE WHOLE SQUAD', place: 'pub', what: 'The main game: eat, throw, dodge the squad\'s attacks. EAT is the big brass button, THROW the navy one, SPRINT and EMOTE (rooms) by the joystick.',
-    box: TL(96), fx: [{ x: 104, y: 150, w: 182, h: 34, t: 'NEXT ATTACK IN 4' }],
-    btn: [{ k: 'eat', t: 'EAT', size: 'xl', ess: 1 }, { k: 'throw', t: 'THROW', size: 'l', ess: 1 }, { k: 'sprint', t: 'SPRINT', size: 'pill', grp: 'move', ess: 1 }, { k: 'emote', t: 'EMOTE', size: 's', grp: 'move', when: 'in a room' }] },
-  { id: 'roam', name: 'FREE ROAM', place: 'pub', what: 'Walk about, nobody attacks. Same buttons as the Whole Squad plus the minimap (MAP) under the corner row.',
-    box: TL(96), fx: [{ x: 286, y: 76, w: 96, h: 96, t: 'MAP', s: 'minimap', ring: 0 }],
-    btn: [{ k: 'eat', t: 'EAT', size: 'xl', ess: 1 }, { k: 'throw', t: 'THROW', size: 'l', ess: 1 }, { k: 'sprint', t: 'SPRINT', size: 'pill', grp: 'move', ess: 1 }, { k: 'emote', t: 'EMOTE', size: 's', grp: 'move', when: 'in a room' }] },
-  { id: 'sweep', name: 'SUPERMARKET SWEEP', place: 'shop', what: 'Grab into the trolley by walking into things: no EAT or THROW, only SPRINT (and EMOTE in a room). The options differ in where the run button lives.',
-    box: TL(96, 'TROLLEY', '0:90 · 0 kcal'), fx: [],
-    btn: [{ k: 'sprint', t: 'SPRINT', size: 'pill', grp: 'move', ess: 1, solo: 1 }, { k: 'emote', t: 'EMOTE', size: 's', grp: 'move', when: 'in a room' }] },
-  { id: 'bbq', name: 'IAN\'S BARBECUE', place: 'garden', what: 'Eat to get big enough to fight Ian back, throw his healthy burgers away. EAT, THROW, SPRINT, EMOTE.',
-    box: TL(110, 'EAT METER', 'IAN chips'), fx: [],
-    btn: [{ k: 'eat', t: 'EAT', size: 'xl', ess: 1 }, { k: 'throw', t: 'THROW', size: 'l', ess: 1 }, { k: 'sprint', t: 'SPRINT', size: 'pill', grp: 'move', ess: 1 }, { k: 'emote', t: 'EMOTE', size: 's', grp: 'move', when: 'in a room' }] },
-  { id: 'date', name: 'DATE NIGHT', place: 'restaurant', nojoy: 1, what: 'Sat at the table: no joystick. Each moment gives two or three choice buttons (EAT / ACT NATURAL, GRAB &amp; EAT / STASH IT, HOLD TO HIDE). NOW shows the opening film; the buttons sit along the bottom bar under the caption.',
-    box: TL(70, 'EAT NOW', 'Chloe\'s looking?'), fx: [{ x: 12, y: 604, w: 366, h: 44, t: 'RONNIE: I\'m a changed man, babe.', cap: 1 }],
-    btn: [{ k: 'eat', t: 'EAT', size: 'xl', ess: 1 }, { k: 'natural', t: 'ACT NATURAL', size: 'l', ess: 1 }, { k: 'hide', t: 'HOLD TO HIDE', size: 'l', when: 'a waiter comes' }] },
-  { id: 'chonkoff', name: 'THE EAT-OFF', place: 'bedroom', what: '60 seconds, eat everything. No top-left box: the countdown ring is top centre, EATEN and KCAL down the left. EAT, THROW, SPRINT.',
-    box: null, fx: [{ x: 147, y: 78, w: 96, h: 96, t: '42', ring: 1 }, { x: 6, y: 78, w: 118, h: 64, t: 'EATEN 14', s: '3,240 KCAL' }],
-    btn: [{ k: 'eat', t: 'EAT', size: 'xl', ess: 1 }, { k: 'throw', t: 'THROW', size: 'l', ess: 1 }, { k: 'sprint', t: 'SPRINT', size: 'pill', grp: 'move', ess: 1 }, { k: 'emote', t: 'EMOTE', size: 's', grp: 'move', when: 'in a room' }] },
-  { id: 'runpub', name: 'RUN THE PUB', place: 'pub', what: 'Behind the bar. No food, so EAT only comes back as DRINK (a drink in your hand) or COKE/FANTA (the soda gun), THROW only while you hold something.',
-    box: TL(150, 'ORDERS', '3 waiting'), fx: [],
-    btn: [{ k: 'drink', t: 'DRINK', size: 'xl', when: 'a drink in hand' }, { k: 'throw', t: 'THROW', size: 'l', when: 'holding something' }, { k: 'sprint', t: 'SPRINT', size: 'pill', grp: 'move', ess: 1 }, { k: 'emote', t: 'EMOTE', size: 's', grp: 'move', when: 'in a room' }] },
-  { id: 'boss', name: 'BOSS FIGHT', place: 'garden', what: 'Mostly throwing, so THROW is the big button and EAT the small one. No EMOTE. The boss\'s health bar runs across the top.',
-    box: TL(96, 'BOSS BOX', 'power / food'), fx: [{ x: 20, y: 112, w: 350, h: 26, t: 'BIG LEWIS ▮▮▮▮▮▮▮▮▯▯' }],
-    btn: [{ k: 'throw', t: 'THROW', size: 'xl', ess: 1 }, { k: 'eat', t: 'EAT', size: 'l', ess: 1 }, { k: 'sprint', t: 'SPRINT', size: 'pill', grp: 'move', ess: 1 }] },
-  { id: 'snd', name: 'SEARCH &amp; DESTROY', place: 'shop', what: 'Guns only. FIRE, AIM, RELOAD, CROUCH and the ammo count all the time; PLANT/DEFUSE/TAKE at a site or the bomb, SHOP in buy time, SWAP with two guns, VIEW/WATCH when you\'re out.',
-    box: TL(70, 'HP 100 · ARMOUR', 'round 1 · 0:12'), fx: [{ x: 288, y: 76, w: 94, h: 94, t: 'MAP', s: 'minimap' }],
-    btn: [{ k: 'fire', t: 'FIRE', size: 'xl', ess: 1 }, { k: 'ammo', t: '12 / 48', size: 'chip', ess: 1 }, { k: 'aim', t: 'AIM', size: 'm', ess: 1 }, { k: 'reload', t: 'RELOAD', size: 'm', ess: 1 },
-      { k: 'plant', t: 'PLANT', size: 'l', when: 'at a site / the bomb' }, { k: 'shop', t: 'SHOP', size: 's', when: 'buy time' }, { k: 'swap', t: 'SWAP', size: 's', when: 'two guns' }, { k: 'view', t: 'VIEW', size: 's', when: 'you\'re out' },
-      { k: 'sprint', t: 'SPRINT', size: 'pill', grp: 'move', ess: 1 }, { k: 'crouch', t: 'CROUCH', size: 'm', grp: 'move', ess: 1 }] },
-  { id: 'phhide', name: 'PROP HUNT: HIDER', place: 'pub', what: 'Turn into things and stay hidden. BECOME, JUMP, LOCK, TAUNT all round; SWAP while you have swaps left; WATCH once you\'re found; START for the host before the round. (NOW: the room before the host starts.)',
-    box: TL(70, 'HIDER', '2 swaps'), fx: [{ x: 118, y: 80, w: 154, h: 28, t: 'PROP HUNT 1:45' }],
-    btn: [{ k: 'become', t: 'BECOME', size: 'xl', ess: 1 }, { k: 'lock', t: 'LOCK', size: 'm', ess: 1 }, { k: 'taunt', t: 'TAUNT', size: 'm', ess: 1 }, { k: 'swap', t: 'SWAP', size: 's', when: 'swaps left' }, { k: 'view', t: 'WATCH', size: 's', when: 'found' }, { k: 'start', t: 'START', size: 'l', when: 'host, pre-round' },
-      { k: 'sprint', t: 'SPRINT', size: 'pill', grp: 'move', ess: 1 }, { k: 'jump', t: 'JUMP', size: 'm', grp: 'move', ess: 1 }] },
-  { id: 'phseek', name: 'PROP HUNT: SEEKER', place: 'pub', what: 'Find the props. SHOOT is the big red one today; AIM and FLASH beside it; JUMP and SPRINT for moving; WATCH when you\'re out.',
-    box: TL(70, 'SEEKER', '4 hiders left'), fx: [{ x: 118, y: 80, w: 154, h: 28, t: 'PROP HUNT 1:45' }],
-    btn: [{ k: 'fire', t: 'SHOOT', size: 'xl', ess: 1 }, { k: 'aim', t: 'AIM', size: 'm', ess: 1 }, { k: 'flash', t: 'FLASH', size: 'm', ess: 1 }, { k: 'view', t: 'WATCH', size: 's', when: 'you\'re out' },
-      { k: 'sprint', t: 'SPRINT', size: 'pill', grp: 'move', ess: 1 }, { k: 'jump', t: 'JUMP', size: 'm', grp: 'move', ess: 1 }] },
-  { id: 'impcrew', name: 'IMPOSTER: CREW', place: 'pub', what: 'Do your jobs, find the imposter. USE (jobs) and MAP all the time; REPORT next to a body; WATCH once you\'re out. The jobs list is the top-left box.',
-    box: TL(130, 'JOBS', '3 of 6 done'), fx: [],
-    btn: [{ k: 'use', t: 'USE', size: 'xl', ess: 1 }, { k: 'map', t: 'MAP', size: 'm', ess: 1 }, { k: 'report', t: 'REPORT', size: 'l', when: 'by a body' }, { k: 'view', t: 'WATCH', size: 's', when: 'you\'re out' },
-      { k: 'sprint', t: 'SPRINT', size: 'pill', grp: 'move', ess: 1 }] },
-  { id: 'impimp', name: 'IMPOSTER: IMPOSTER', place: 'pub', what: 'The imposter\'s set: KILL (with its cooldown), USE to fake jobs, SABOTAGE, MAP; TRAP DOOR by a hatch; REPORT by a body.',
-    box: TL(130, 'FAKE JOBS', 'kill ready in 12'), fx: [],
-    btn: [{ k: 'kill', t: 'KILL', size: 'xl', ess: 1 }, { k: 'use', t: 'USE', size: 'l', ess: 1 }, { k: 'sab', t: 'SABOTAGE', size: 'm', ess: 1 }, { k: 'map', t: 'MAP', size: 'm', ess: 1 }, { k: 'vent', t: 'TRAP DOOR', size: 'm', when: 'by a hatch' }, { k: 'report', t: 'REPORT', size: 'm', when: 'by a body' },
-      { k: 'sprint', t: 'SPRINT', size: 'pill', grp: 'move', ess: 1 }] }
+ { id: 'everyone', name: 'THE WHOLE SQUAD', place: 'pub', now: 'everyone',
+   what: 'Eat and grow while the squad take turns to attack you. Real buttons: EAT, THROW, SPRINT, EMOTE (in a room); the eat meter top left and the NEXT ATTACK countdown.',
+   opts: [
+    { name: 'EAT FIRST', why: '<b>Eating is the game, so EAT is the biggest thing on screen</b>, right under the resting thumb. THROW is a smaller reach left of it for the odd broccoli; SPRINT sits right on top of the stick for running from an attack.',
+      items: [I('EAT METER', 'size 3 · 72/90 · x3', 6, 6, 188, 96), I('NEXT ATTACK IN 4', '', 104, 150, 182, 34), P('EAT', 'eat', 258, 704, 120), S('THROW', 'throw', 176, 746, 72), SPR(), C('EMOTE', 'emote', 136, 664, 56, 'in a room'), JS()] },
+    { name: 'WARNING ON THE THUMB', why: '<b>The attack countdown wraps EAT</b>, so you see an attack coming without looking up. When the red ring closes, let go and run: SPRINT is the pill right by the stick.',
+      items: [I('EAT METER', 'size 3 · 72/90 · x3', 6, 6, 188, 96), P('EAT', 'eat', 250, 690, 132, { ring: 'TOMMY IN 4', ringCls: 'redring' }), R('THROW', 'throw', 146, 782, 96, 44, 'pill'), SPR(), C('EMOTE', 'emote', 318, 620, 56, 'in a room'), JS()] },
+    { name: 'RIGHT-EDGE RAIL', why: '<b>EAT and THROW as two tall bars down the right edge</b>: the thumb slides between them without lifting. The bottom middle stays open to watch the squad walk up.',
+      items: [I('EAT METER', 'size 3 · 72/90 · x3', 6, 6, 188, 96), I('NEXT ATTACK IN 4', '', 104, 150, 182, 34), R('EAT', 'eat', 300, 600, 82, 118, 'tall pri'), R('THROW', 'throw', 300, 726, 82, 104, 'tall'), S('SPRINT', 'sprint', 38, 626, 72), C('EMOTE', 'emote', 312, 516, 56, 'in a room'), JS()] },
+    { name: 'THE METER IS THE BUTTON', why: '<b>The eat meter moves into a ring round EAT</b>, so the top-left corner only has to show who attacks next. One glance at your thumb tells you how close the next size is.',
+      items: [I('NEXT: TOMMY IN 4', 'the attack countdown', 6, 6, 188, 52), P('EAT', 'eat', 246, 684, 134, { ring: 'SIZE 3 · 72/90' }), S('THROW', 'throw', 166, 752, 70), S('SPRINT', 'sprint', 132, 642, 58), C('EMOTE', 'emote', 196, 640, 46, 'room'), JS()] },
+    { name: 'FLICK PAD', why: '<b>One big pad for the right thumb: tap to EAT, flick up to THROW.</b> The left side is a free stick (put your thumb down anywhere), and a double tap on it sprints. Fewest things to aim at while being attacked.',
+      items: [I('EAT METER', 'size 3 · 72/90 · x3', 6, 6, 188, 96), I('NEXT ATTACK IN 4', '', 104, 150, 182, 34), R('TAP = EAT', 'eat', 262, 600, 120, 232, 'pad', { sub: 'FLICK UP = THROW', nw: 1 }), JF(8, 642, 140, 194), T('DOUBLE-TAP THE STICK = SPRINT', 8, 606, 170, 26), C('EMOTE', 'emote', 182, 770, 56, 'in a room')] }
+   ] },
+ { id: 'roam', name: 'FREE ROAM', place: 'pub', now: 'roam',
+   what: 'Have a look round, nobody attacks. Real buttons: EAT, THROW, SPRINT, EMOTE, and the minimap (MAP) under the corner row. The owner\'s steer: keep it minimal.',
+   opts: [
+    { name: 'BARE', why: '<b>Just the stick and EAT.</b> THROW only shows while you\'re holding food, the minimap shrinks to a corner dot. It\'s a walk round: the screen should be the pub, not buttons.',
+      items: [I('MAP', '', 318, 76, 64, 64), P('EAT', 'eat', 290, 740, 86), C('THROW', 'throw', 204, 762, 66, 'holding food'), SPR(), JS()] },
+    { name: 'FADE AWAY', why: '<b>Buttons fade out after a few seconds of walking</b> and come back when you touch the right side. Drawn faded: a small ••• is all that stays. Tourist mode.',
+      items: [I('MAP', '', 318, 76, 64, 64), S('', 'more', 318, 770, 60), C('EAT', 'eat', 236, 694, 74, 'touch the right'), J(30, 736, 84), T('BUTTONS COME BACK WHEN YOU TOUCH HERE', 150, 800, 160, 34)] },
+    { name: 'HANG OUT', why: '<b>In a room, Free Roam is for messing about with mates</b>, so EMOTE is the big button and EAT the smaller one. CHAT and MIC are already in the corner.',
+      items: [I('MAP', '', 286, 76, 96, 96), P('EMOTE', 'emote', 288, 740, 90), S('EAT', 'eat', 204, 766, 66), C('THROW', 'throw', 306, 652, 60, 'holding food'), SPR(), JS()] },
+    { name: 'EXPLORER', why: '<b>The map is the main thing</b>: a bigger minimap bottom right you can tap to drop a waypoint. EAT and THROW tuck to its left.',
+      items: [I('MAP', 'tap = waypoint', 256, 632, 126, 126), S('EAT', 'eat', 178, 762, 66), C('THROW', 'throw', 278, 772, 58, 'holding'), SPR(), JS()] },
+    { name: 'ONE THUMB', why: '<b>Everything on the left</b>, so you can roam with the phone in one hand: EAT and THROW sit right above the stick, push the stick to its edge to sprint. The right side is empty.',
+      items: [I('MAP', '', 318, 76, 64, 64), S('EAT', 'eat', 22, 616, 74), C('THROW', 'throw', 106, 640, 58, 'holding'), J(22, 714, 102, 'push'), T('PUSH TO THE EDGE = SPRINT', 6, 820, 170, 16)] }
+   ] },
+ { id: 'sweep', name: 'SUPERMARKET SWEEP', place: 'shop', now: 'sweep',
+   what: '90 seconds, one trolley: grab the most calories, dodge Oliver. Today there are no EAT or THROW buttons (you grab by walking into things) and only SPRINT; the top-left box is the trolley.',
+   opts: [
+    { name: 'GRAB BUTTON', why: '<b>A real GRAB button</b> (NEW: picks up what you\'re looking at instead of bumping into it), with a long SPRINT bar beside it. The two things you do all sweep, one under each part of the thumb.',
+      items: [I('TROLLEY', '0:90 · 0 kcal', 6, 6, 188, 70), P('GRAB', 'grab', 270, 712, 108, NEW), R('SPRINT', 'sprint', 132, 776, 128, 50, 'pill'), JS()] },
+    { name: 'TROLLEY METER', why: '<b>The trolley fills up the right edge</b> as you grab, with the kcal on it, so you can see you\'re winning. Grabbing stays automatic; SPRINT is the one big button.',
+      items: [I('0:58', 'left', 6, 6, 120, 52), I('3,240', 'KCAL', 330, 270, 52, 300, 'vbar'), P('SPRINT', 'sprint', 286, 736, 96), JS()] },
+    { name: 'BEST BUYS LIST', why: '<b>A short list down the left of the most-calorie things nearby</b> (NEW), ticked off as they go in the trolley. GRAB pops up when you\'re next to one.',
+      items: [I('TROLLEY', '0:58 · 12 items', 6, 6, 188, 70), I('BEST BUYS', 'Lasagne 2,100\nFrozen pizza 1,300\nCrisps 1,200\nDoughnuts 900', 6, 300, 104, 160, 'list'), C('GRAB', 'grab', 280, 720, 96, 'next to one'), SPR(), JS()] },
+    { name: 'DODGE OLIVER', why: '<b>Oliver is the danger</b>, so a warning chip shows where he is (just under the middle), and SPRINT is the big button to get away. GRAB is the smaller pop-up.',
+      items: [I('TROLLEY', '0:58 · 3,240 kcal', 6, 6, 188, 70), I('OLIVER BEHIND YOU', '', 130, 604, 160, 34, 'warn'), P('SPRINT', 'sprint', 282, 720, 100), C('GRAB', 'grab', 192, 750, 72, 'next to one'), JS()] },
+    { name: 'HOLD TO RUN', why: '<b>SPRINT becomes a long hold bar</b> across the bottom (the bar is your stamina), with the trolley count on top. Steer with the left thumb, hold with the right.',
+      items: [I('0:58', 'left', 6, 6, 120, 52), I('TROLLEY 12', '3,240 kcal', 150, 716, 120, 46), C('GRAB', 'grab', 290, 698, 72, 'next to one'), R('HOLD TO RUN', 'sprint', 140, 778, 244, 54, 'track'), JS()] }
+   ] },
+ { id: 'bbq', name: 'IAN\'S BARBECUE', place: 'garden', now: 'bbq',
+   what: 'Round Lewis\'s. Ian forces healthy burgers on you: get big enough and fight back (slaps, punches and thrown food that land are HITS, 10 to 15 and he goes down). Today: EAT, THROW, SPRINT, EMOTE; fighting is by tapping Ian.',
+   opts: [
+    { name: 'EAT TO FIGHT', why: '<b>Eat to grow, then a red FIGHT button lights up</b> (NEW: the tap on Ian as a button) once you\'re big enough. Until then it\'s not there, so you don\'t try too early.',
+      items: [I('EAT METER', 'IAN 6/15 hits', 6, 6, 188, 96), P('EAT', 'eat', 268, 712, 108), C('FIGHT', 'punch', 184, 666, 78, 'big enough', { cls: 'ctx red', nw: 1 }), S('THROW', 'throw', 196, 762, 62), SPR(), JS()] },
+    { name: 'FIGHT METER', why: '<b>FIGHT is the big button, ringed with Ian\'s hits</b> (6 of 15). EAT moves to second place. For when you\'re already big and it\'s a scrap.',
+      items: [I('SIZE 5', 'big enough to fight', 6, 6, 188, 60), X('FIGHT', 'punch', 250, 690, 130, { ring: 'IAN 6/15', nw: 1 }), S('EAT', 'eat', 160, 748, 76), S('THROW', 'throw', 316, 616, 60), S('SPRINT', 'sprint', 40, 632, 62), JS()] },
+    { name: 'THROW IT BACK', why: '<b>Ian throws burgers, you throw them back</b>: THROW is the big one, EAT next to it, FIGHT pops up when he\'s close.',
+      items: [I('EAT METER', 'IAN 6/15 hits', 6, 6, 188, 96), P('THROW', 'throw', 270, 712, 106), S('EAT', 'eat', 188, 756, 70), C('FIGHT', 'punch', 308, 626, 64, 'Ian close', { cls: 'ctx red', nw: 1 }), SPR(), JS()] },
+    { name: 'MASH TO FIGHT', why: '<b>When Ian gets close a wide MASH bar appears</b> right under the middle: hammer it to slap him off. The rest of the time it\'s eat and throw.',
+      items: [I('EAT METER', 'IAN 6/15 hits', 6, 6, 188, 96), R('MASH! FIGHT IAN', 'punch', 128, 604, 254, 56, 'prompt', { nw: 1 }), P('EAT', 'eat', 284, 726, 96), S('THROW', 'throw', 200, 756, 66), SPR(), JS()] },
+    { name: 'EAT LEFT, FIGHT RIGHT', why: '<b>Each thumb has a job</b>: the left one walks and eats (EAT just above the stick), the right one fights and throws. Push the stick to the edge to sprint.',
+      items: [I('IAN', '6 of 15 hits', 6, 6, 188, 60), S('EAT', 'eat', 22, 612, 84), X('FIGHT', 'punch', 272, 714, 104, NEW), C('THROW', 'throw', 190, 750, 66, 'holding'), J(22, 714, 102, 'push'), T('PUSH TO THE EDGE = SPRINT', 6, 820, 170, 16)] }
+   ] },
+ { id: 'date', name: 'DATE NIGHT', place: 'restaurant', now: 'date', nojoy: 1,
+   what: 'Sat at the table: no joystick. Eat when Chloe looks away; 3 catches and it\'s salad. Each moment has 2 or 3 buttons (EAT / ACT NATURAL, GRAB &amp; EAT / STASH IT, HOLD TO HIDE, WINK / SHH / POINT to distract), with the caption bar along the bottom.',
+   opts: [
+    { name: 'TRAFFIC LIGHT', why: '<b>A big eye readout across the top says if Chloe\'s looking</b> (green: go). EAT is the big one bottom right, ACT NATURAL bottom left, HIDE pops up in between when a waiter comes.',
+      items: [I('LOOKING AWAY · 2s', 'go go go', 60, 142, 270, 56), I('RONNIE: I\'m a changed man, babe.', '', 12, 604, 366, 44, 'cap'), P('EAT', 'eat', 266, 700, 110), S('ACT NATURAL', 'natural', 16, 716, 96), C('HIDE', 'hide', 150, 726, 84, 'a waiter comes')] },
+    { name: 'SNEAK SLIDER', why: '<b>Eating quietly is a slow slide</b>: drag along the bar to sneak a bite; go too fast and she hears. ACT NATURAL and HOLD TO HIDE sit above it.',
+      items: [I('EAT NOW', 'Chloe\'s looking?', 6, 6, 188, 60), R('ACT NATURAL', 'natural', 16, 662, 150, 62, ''), R('HOLD TO HIDE', 'hide', 224, 662, 150, 62, 'ctx'), R('SLIDE SLOWLY TO SNEAK A BITE', 'eat', 16, 748, 358, 64, 'track', NEW)] },
+    { name: 'DISTRACT HER', why: '<b>The distraction moves (WINK, SHH, POINT) are a row of small buttons</b> on the left, EAT is the big one: point, she looks, you eat.',
+      items: [I('EAT NOW', 'Chloe\'s looking?', 6, 6, 188, 60), I('RONNIE: I\'m a changed man, babe.', '', 12, 604, 366, 44, 'cap'), S('WINK', 'wink', 14, 680, 64), S('SHH', 'shh', 86, 720, 64), S('POINT', 'natural', 158, 760, 64), P('EAT', 'eat', 270, 716, 104)] },
+    { name: 'UNDER THE TABLE', why: '<b>Two big thumbs</b>: the left holds to HIDE the food, the right EATS. STASH IT (pocket it for later) pops up in the middle. Feels like doing it under the table.',
+      items: [I('EAT NOW', 'Chloe\'s looking?', 6, 6, 188, 60), I('RONNIE: I\'m a changed man, babe.', '', 12, 604, 366, 44, 'cap'), S('HOLD TO HIDE', 'hide', 14, 676, 118), P('EAT', 'eat', 258, 676, 118), R('STASH IT', 'stash', 140, 760, 110, 52, 'ctx')] },
+    { name: 'CHOICE CARDS', why: '<b>Each moment\'s choices are cards</b> across the bottom, like a menu: big, labelled, and the right number every time (2 or 3). The caption becomes a strip with Chloe\'s eyes.',
+      items: [I('CHLOE: LOOKING AWAY', 'eat now', 12, 610, 366, 44), R('EAT', 'eat', 12, 704, 116, 124, 'card3 pri'), R('ACT NATURAL', 'natural', 137, 704, 116, 124, 'card3'), R('STASH IT', 'stash', 262, 704, 116, 124, 'card3 ctx')] }
+   ] },
+ { id: 'chonkoff', name: 'THE EAT-OFF', place: 'bedroom', now: 'chonkoff',
+   what: '60 seconds, eat everything. No top-left box: a countdown ring top centre, EATEN and KCAL on the left. EAT, THROW, SPRINT. It\'s all about speed.',
+   opts: [
+    { name: 'GIANT EAT', why: '<b>The biggest EAT in the game</b>, with the combo just above it. THROW is tiny (you rarely need it), SPRINT is a pill by the stick.',
+      items: [I('42', '', 147, 78, 96, 96, 'ring2'), I('EATEN 14', '3,240 KCAL', 6, 78, 118, 64), I('x3 COMBO', '', 264, 628, 112, 38), P('EAT', 'eat', 236, 680, 144), S('THROW', 'throw', 160, 776, 52), SPR(), JS()] },
+    { name: 'MASH PAD', why: '<b>Half the screen is the EAT button</b>: mash it anywhere on the right. No aiming, just speed. THROW tucks above it on the edge.',
+      items: [I('42', '', 147, 78, 96, 96, 'ring2'), I('EATEN 14', '3,240 KCAL', 6, 78, 118, 64), R('MASH TO EAT', 'eat', 196, 602, 186, 232, 'pad', { sub: 'taps: 7 a second' }), C('THROW', 'throw', 310, 520, 62, 'holding'), SPR(), JS()] },
+    { name: 'COMBO RING', why: '<b>The combo timer runs round EAT</b>: keep eating before it empties to keep the x3. The countdown stays top centre.',
+      items: [I('42', '', 147, 78, 96, 96, 'ring2'), I('EATEN 14', '3,240 KCAL', 6, 78, 118, 64), P('EAT', 'eat', 250, 690, 130, { ring: 'x3 COMBO' }), S('THROW', 'throw', 172, 754, 66), S('SPRINT', 'sprint', 38, 628, 64), JS()] },
+    { name: 'TWO EAT BUTTONS', why: '<b>Alternate thumbs to eat faster</b>: EAT on both sides, left above the stick, right in the corner. Push the stick to its edge to sprint.',
+      items: [I('42', '', 147, 78, 96, 96, 'ring2'), I('EATEN 14', '3,240 KCAL', 6, 78, 118, 64), S('EAT', 'eat', 22, 606, 90, { cls: 'pri' }), P('EAT', 'eat', 270, 712, 106), S('THROW', 'throw', 190, 768, 60), J(22, 714, 102, 'push'), T('PUSH TO THE EDGE = SPRINT', 6, 820, 170, 16)] },
+    { name: 'CLOCK ON THE THUMB', why: '<b>The 60-second countdown wraps EAT</b>, and the top shows a big EATEN count instead. You never look away from the food.',
+      items: [I('EATEN 14', '3,240 KCAL', 120, 78, 150, 70), P('EAT', 'eat', 240, 680, 140, { ring: '0:42' }), S('THROW', 'throw', 166, 766, 62), SPR(), JS()] }
+   ] },
+ { id: 'runpub', name: 'RUN THE PUB', place: 'pub', now: 'runpub',
+   what: 'Behind the bar at the Oysterfleet: pour, serve, keep the orders moving, break up the fights. No food, so EAT only shows as DRINK or COKE/FANTA (the soda gun), THROW while holding something; you serve by tapping the punter. ("Wipe the bar" is only the empty orders card\'s words: there\'s no wiping job to give a button.)',
+   opts: [
+    { name: 'BAR STATIONS', why: '<b>POUR is the big button at a tap</b> (NEW: the pour as a button), SERVE next to it once a drink is in your hand (NEW: the tap on the punter). Orders stay top left.',
+      items: [I('ORDERS', 'Ian: Guinness 0:12\nNoah: Coke 0:30\nDylan: Lager 0:04', 6, 6, 188, 150, 'list'), C('POUR', 'pour', 270, 712, 106, 'at a tap', { cls: 'pri ctx', nw: 1 }), C('SERVE', 'serve', 180, 740, 80, 'drink in hand', { nw: 1 }), C('THROW', 'throw', 316, 626, 58, 'holding'), SPR(), JS()] },
+    { name: 'ORDER TICKETS', why: '<b>Orders as tickets along the top</b>, oldest first, going red as they wait. SERVE is the big button, POUR beside it, BREAK IT UP when a fight starts.',
+      items: [I('GUINNESS', 'Ian · 0:12', 6, 74, 120, 58), I('COKE', 'Noah · 0:30', 134, 74, 120, 58, 'warn'), I('LAGER', 'Dylan · 0:04', 262, 74, 120, 58), P('SERVE', 'serve', 270, 712, 106, NEW), S('POUR', 'pour', 186, 754, 72, NEW), C('BREAK IT UP', 'punch', 296, 616, 80, 'a fight', { nw: 1 }), SPR(), JS()] },
+    { name: 'HANDS FULL', why: '<b>A card shows what\'s in your hand</b> (here a pint of Guinness), and the buttons round it are what you can do with it: SERVE, DRINK, THROW.',
+      items: [I('ORDERS', '3 waiting', 6, 6, 188, 60), I('PINT OF GUINNESS', 'in your hand', 128, 772, 124, 56), P('SERVE', 'serve', 272, 712, 104, NEW), C('DRINK', 'drink', 304, 624, 66, 'a drink in hand'), C('THROW', 'throw', 186, 690, 64, 'holding'), SPR(), JS()] },
+    { name: 'SODA GUN', why: '<b>The soda gun as a proper trigger</b>: pick COKE or FANTA on the right edge, hold POUR. Fast for the soft-drink rush.',
+      items: [I('ORDERS', 'Coke · Fanta · Coke', 6, 6, 188, 96), R('COKE', 'drink', 286, 600, 96, 56, ''), R('FANTA', 'drink', 286, 664, 96, 56, 'ctx'), P('POUR', 'pour', 288, 738, 92, NEW), C('SERVE', 'serve', 196, 752, 76, 'drink in hand', { nw: 1 }), S('SPRINT', 'sprint', 36, 628, 64), JS()] },
+    { name: 'TROUBLE ALERTS', why: '<b>Trouble stacks down the left</b> (a fight, an old boy asleep, walk-outs), and one glowing BREAK IT UP bar appears when you\'re near it. Serving is the big button.',
+      items: [I('ORDERS', '3 waiting', 6, 6, 188, 60), I('FIGHT!', 'by the pool table', 6, 290, 104, 58, 'warn'), I('OLD BOY ASLEEP', 'snug', 6, 356, 104, 58), R('BREAK IT UP', 'punch', 128, 606, 254, 52, 'prompt ctx', { nw: 1 }), P('SERVE', 'serve', 278, 690, 100, NEW), C('THROW', 'throw', 196, 742, 64, 'holding'), SPR(), JS()] }
+   ] },
+ { id: 'boss', name: 'BOSS FIGHT', place: 'garden', now: 'boss',
+   what: 'A giant mate. Eat to power up, throw food to bring them down, punch up close (a tap on them), dodge the slams. Today THROW is the big button, EAT the small one, plus SPRINT; the boss bar is across the top.',
+   opts: [
+    { name: 'THROW CANNON', why: '<b>THROW is huge, aim is the camera</b>: drag anywhere to look, the big button fires. EAT is the smaller one, SPRINT is by the stick for dodging.',
+      items: [I('BOSS BOX', 'power / food', 6, 6, 188, 96), I('BIG LEWIS', '', 20, 112, 350, 26, 'hbar'), P('THROW', 'throw', 256, 700, 124), S('EAT', 'eat', 176, 762, 66), SPR(), JS()] },
+    { name: 'DRAG TO AIM', why: '<b>Aim and throw with one move</b>: drag on the pad to aim the arc, let go to throw. Like Angry Birds against a giant mate.',
+      items: [I('BOSS BOX', 'power / food', 6, 6, 188, 96), I('BIG LEWIS', '', 20, 112, 350, 26, 'hbar'), R('DRAG TO AIM', 'throw', 250, 600, 132, 232, 'pad', { sub: 'LET GO TO THROW', nw: 1 }), S('EAT', 'eat', 166, 760, 70), S('DODGE', 'dodge', 38, 628, 66, NEW), JS()] },
+    { name: 'DODGE BUTTON', why: '<b>A real DODGE</b> (NEW: a quick sideways dash) above the stick, because a slam is what kills you. THROW and PUNCH on the right.',
+      items: [I('BOSS BOX', 'power / food', 6, 6, 188, 96), I('BIG LEWIS', '', 20, 112, 350, 26, 'hbar'), S('DODGE', 'dodge', 28, 608, 84, NEW), P('THROW', 'throw', 270, 712, 108), S('EAT', 'eat', 190, 764, 62), C('PUNCH', 'punch', 304, 624, 66, 'up close', { cls: 'ctx red', nw: 1 }), JS()] },
+    { name: 'AMMO BELT', why: '<b>The food you\'re carrying is a belt above THROW</b>, so you know when to eat or pick up more. PUNCH pops up when you\'re close enough.',
+      items: [I('BOSS BOX', 'power', 6, 6, 188, 60), I('BIG LEWIS', '', 20, 74, 350, 26, 'hbar'), I('FOOD x5 · PIE · PIZZA · CAKE', '', 176, 628, 206, 40), P('THROW', 'throw', 276, 714, 104), S('EAT', 'eat', 188, 740, 72), C('PUNCH', 'punch', 304, 552, 62, 'up close', { cls: 'ctx red', nw: 1 }), SPR(), JS()] },
+    { name: 'SLAM WARNING', why: '<b>The boss bar runs down the right edge</b> and a SLAM warning drops in at the top, so the top of the screen is free to look up at the boss. THROW and EAT below.',
+      items: [I('BOSS BOX', 'power / food', 6, 6, 188, 96), I('SLAM INCOMING', '', 100, 150, 190, 36, 'warn'), I('LEWIS', '', 346, 150, 34, 430, 'vbar'), P('THROW', 'throw', 262, 712, 112), S('EAT', 'eat', 180, 756, 70), SPR(), JS()] }
+   ] },
+ { id: 'snd', name: 'SEARCH &amp; DESTROY', place: 'shop', now: 'snd',
+   what: 'A shooter: two teams, one bomb (THE VINDALOO). Real buttons: FIRE, AIM, RELOAD, CROUCH, SPRINT and the ammo count all the time; PLANT / DEFUSE / TAKE at a site, the bomb or a gun on the floor; SHOP in buy time; SWAP with two guns; VIEW / WATCH when you\'re out. Minimap top right.',
+   opts: [
+    { name: 'CLASSIC SHOOTER', why: '<b>The layout every phone shooter uses</b>: big FIRE, AIM above it, RELOAD and CROUCH in a row, ammo by FIRE. SHOP and SWAP live up top where you use them between fights.',
+      items: [I('HP 100 · ARMOUR', 'round 1 · 0:12', 6, 6, 188, 70), I('MAP', '', 288, 76, 94, 94), S('SHOP', 'shop', 6, 84, 52), C('SWAP', 'swap', 64, 84, 52, 'two guns'), X('FIRE', 'fire', 282, 724, 96), S('AIM', 'aim', 310, 640, 64), I('12 / 48', 'PISTOL', 188, 720, 86, 38), S('RELOAD', 'reload', 200, 768, 60), S('CROUCH', 'crouch', 132, 768, 58), C('PLANT', 'plant', 210, 638, 78, 'at a site'), SPR(), JS()] },
+    { name: 'TWO-THUMB FIRE', why: '<b>FIRE on both sides</b>, so you can shoot while strafing with the left thumb or aiming with the right. Push the stick to its edge to sprint.',
+      items: [I('HP 100 · ARMOUR', 'round 1 · 0:12', 6, 6, 188, 70), I('MAP', '', 288, 76, 94, 94), X('FIRE', 'fire', 24, 604, 74), X('FIRE', 'fire', 278, 718, 100), S('AIM', 'aim', 194, 764, 66), S('RELOAD', 'reload', 306, 636, 62), I('12 / 48', '', 190, 690, 80, 34), S('CROUCH', 'crouch', 130, 640, 54), C('PLANT', 'plant', 300, 554, 70, 'at a site'), J(22, 714, 102, 'push'), T('PUSH TO THE EDGE = SPRINT', 6, 820, 170, 16)] },
+    { name: 'AMMO RING', why: '<b>The ammo count is a ring round FIRE</b> (tap the ring when it\'s empty to RELOAD), so you never run dry by surprise. PLANT moves to the left edge.',
+      items: [I('HP 100 · ARMOUR', 'round 1 · 0:12', 6, 6, 188, 70), I('MAP', '', 288, 76, 94, 94), X('FIRE', 'fire', 248, 688, 132, { ring: '12 / 48', ringCls: 'redring' }), S('RELOAD', 'reload', 178, 636, 58), S('AIM', 'aim', 172, 770, 60), S('CROUCH', 'crouch', 320, 610, 58), C('PLANT', 'plant', 6, 470, 100, 'at a site'), SPR(), JS()] },
+    { name: 'HOLD-TO-PLANT BAR', why: '<b>At a site, a long HOLD TO PLANT (or DEFUSE) bar slides in</b> above the buttons and fills as you hold. The bomb is the whole point of S&amp;D, so it gets the biggest prompt.',
+      items: [I('HP 100 · ARMOUR', 'round 1 · 0:12', 6, 6, 188, 70), I('MAP', '', 288, 76, 94, 94), R('HOLD TO PLANT', 'plant', 128, 606, 254, 56, 'track ctx'), X('FIRE', 'fire', 282, 714, 98), S('RELOAD', 'reload', 204, 756, 64), S('AIM', 'aim', 204, 678, 64), S('CROUCH', 'crouch', 132, 700, 58), I('12/48', '', 132, 782, 64, 34), SPR(), JS()] },
+    { name: 'GUN RACK', why: '<b>Your guns live in a rack on the right edge</b>: tap one to SWAP, tap SHOP in buy time. FIRE, AIM and RELOAD stay a tight cluster under the thumb.',
+      items: [I('HP 100 · ARMOUR', 'round 1 · 0:12', 6, 6, 188, 70), I('MAP', '', 288, 76, 94, 94), I('GUNS', 'PISTOL 12/48\nSMG 30/90\n+ SHOP (buy time)', 284, 300, 98, 150, 'list'), X('FIRE', 'fire', 276, 716, 104), S('AIM', 'aim', 196, 766, 62), S('RELOAD', 'reload', 306, 630, 62), S('CROUCH', 'crouch', 132, 644, 56), C('PLANT', 'plant', 190, 666, 70, 'site'), SPR(604), JS()] }
+   ] },
+ { id: 'phhide', name: 'PROP HUNT: HIDER', place: 'pub', now: 'prophunt',
+   what: 'Turn into things and stay hidden. Real hider buttons: BECOME, LOCK, TAUNT (points), SWAP (a few each round), JUMP, SPRINT; WATCH once found; START for the host. (NOW: the room before the host starts.)',
+   opts: [
+    { name: 'PROP PICKER', why: '<b>BECOME shows what you\'ll turn into</b> (here a CHAIR) before you tap it. LOCK and TAUNT next to it, JUMP above the stick.',
+      items: [I('HIDER', '2 swaps', 6, 6, 188, 60), I('PROP HUNT 1:45', '', 118, 80, 154, 28), P('BECOME', 'become', 248, 696, 128, { ring: 'CHAIR' }), S('LOCK', 'lock', 170, 756, 66), S('TAUNT', 'taunt', 318, 614, 60), S('JUMP', 'jump', 38, 630, 62), C('SWAP', 'swap', 174, 672, 56, 'swaps left'), JS()] },
+    { name: 'STAY STILL', why: '<b>Once you\'re hidden you mostly sit still</b>, so LOCK is a tall switch on the right edge you can\'t miss. BECOME and TAUNT sit next to it.',
+      items: [I('HIDER', '2 swaps', 6, 6, 188, 60), I('PROP HUNT 1:45', '', 118, 80, 154, 28), R('LOCK', 'lock', 300, 600, 82, 228, 'tall pri'), S('BECOME', 'become', 204, 752, 80), S('TAUNT', 'taunt', 214, 670, 62), SPR(), JS()] },
+    { name: 'TAUNT FOR POINTS', why: '<b>Taunting is how hiders score</b>, so TAUNT is the big button with its cooldown ring. BECOME is the second button.',
+      items: [I('HIDER', '+150 points', 6, 6, 188, 60), I('PROP HUNT 1:45', '', 118, 80, 154, 28), P('TAUNT', 'taunt', 250, 690, 130, { ring: 'READY' }), S('BECOME', 'become', 164, 756, 76), S('LOCK', 'lock', 318, 612, 58), C('SWAP', 'swap', 178, 676, 54, 'swaps'), S('JUMP', 'jump', 40, 628, 62), JS()] },
+    { name: 'SEEKERS COMING', why: '<b>A seeker radar on the right edge</b> (how close the nearest seeker is) tells you when to keep still and when to run. BECOME is the main button.',
+      items: [I('HIDER', '2 swaps', 6, 6, 188, 60), I('SEEKER', 'NEAR · 6m', 290, 300, 92, 120, 'warn'), P('BECOME', 'become', 276, 716, 102), S('LOCK', 'lock', 198, 760, 64), S('TAUNT', 'taunt', 304, 630, 64), C('SWAP', 'swap', 202, 682, 56, 'swaps'), S('JUMP', 'jump', 40, 620, 64), JS()] },
+    { name: 'OBJECT STRIP', why: '<b>A strip of nearby things to become</b> (NEW) just under the middle: tap one to turn into it, no aiming at it. LOCK and TAUNT under the thumb.',
+      items: [I('HIDER', '2 swaps', 6, 6, 188, 60), I('PROP HUNT 1:45', '', 118, 80, 154, 28), R('', '', 128, 606, 254, 60, 'strip', { html: '<span>CHAIR</span><span>BIN</span><span>PINT</span><span>PLANT</span>', nw: 1 }), P('LOCK', 'lock', 284, 724, 96), S('TAUNT', 'taunt', 196, 756, 66), SPR(), JS()] }
+   ] },
+ { id: 'phseek', name: 'PROP HUNT: SEEKER', place: 'pub', now: 'prophunt',
+   what: 'Find the props. Real seeker buttons: SHOOT (hits a prop), AIM, FLASH, JUMP, SPRINT; WATCH when you\'re out. Clues come on their own when nobody\'s found for a while (a noise, then the area, then a sparkle).',
+   opts: [
+    { name: 'SHOOT FIRST', why: '<b>SHOOT is the big red one</b>, AIM and FLASH round it, JUMP above the stick. Simple and fast.',
+      items: [I('SEEKER', '4 hiders left', 6, 6, 188, 60), I('PROP HUNT 1:45', '', 118, 80, 154, 28), X('SHOOT', 'fire', 278, 716, 100), S('AIM', 'aim', 196, 758, 66), S('FLASH', 'flash', 310, 632, 60), S('JUMP', 'jump', 40, 628, 62), JS()] },
+    { name: 'SUSPECT METER', why: '<b>A meter on the right edge warms up when you aim at something that\'s a hider</b> (NEW), so shots aren\'t pure guesses. SHOOT and FLASH below.',
+      items: [I('SEEKER', '4 hiders left', 6, 6, 188, 60), I('WARM', '', 334, 290, 46, 290, 'vbar'), X('SHOOT', 'fire', 270, 710, 108), S('FLASH', 'flash', 188, 754, 66), S('AIM', 'aim', 192, 670, 60), SPR(), JS()] },
+    { name: 'CLUE BUTTON', why: '<b>Ask for the clue yourself</b> (NEW): a PING bar lights up when one\'s ready (noise, then area, then sparkle), instead of it just happening.',
+      items: [I('SEEKER', '4 hiders left', 6, 6, 188, 60), I('PROP HUNT 1:45', '', 118, 80, 154, 28), R('PING', 'ping', 128, 606, 150, 52, 'prompt ctx', { nw: 1 }), X('SHOOT', 'fire', 286, 722, 94), S('AIM', 'aim', 200, 768, 62), S('FLASH', 'flash', 300, 620, 58), S('JUMP', 'jump', 40, 628, 60), JS()] },
+    { name: 'SHOOT ON THE MOVE', why: '<b>SHOOT on both sides</b> to search while you walk: the left thumb steers and shoots, the right aims and shoots. Push the stick to its edge to sprint.',
+      items: [I('SEEKER', '4 hiders left', 6, 6, 188, 60), X('SHOOT', 'fire', 24, 600, 86), X('SHOOT', 'fire', 276, 716, 100), S('FLASH', 'flash', 196, 760, 64), S('AIM', 'aim', 312, 630, 60), J(22, 714, 102, 'push'), T('PUSH TO THE EDGE = SPRINT', 6, 820, 170, 16)] },
+    { name: 'TORCH SWEEP', why: '<b>FLASH is the big one</b> (flush them out) and SHOOT is a hold bar along the bottom, so a stray tap doesn\'t waste a shot.',
+      items: [I('SEEKER', '4 hiders left', 6, 6, 188, 60), I('PROP HUNT 1:45', '', 118, 80, 154, 28), P('FLASH', 'flash', 290, 664, 90), S('AIM', 'aim', 210, 690, 62), R('HOLD TO SHOOT', 'fire', 140, 772, 242, 56, 'track'), SPR(), JS()] }
+   ] },
+ { id: 'impcrew', name: 'IMPOSTER: CREW', place: 'pub', now: 'imposter',
+   what: 'Do your jobs, find the imposter, vote them out. Real crew buttons: USE (jobs), MAP, REPORT (by a body), WATCH once you\'re out, SPRINT; ring the LAST ORDERS bell for a meeting; the vote happens at the meeting. Jobs list top left.',
+   opts: [
+    { name: 'USE AND REPORT', why: '<b>USE is the big button, REPORT a red one beside it</b> that only shows by a body. MAP is small on the edge. Clean, and it\'s what you do 90% of the game.',
+      items: [I('JOBS 3 OF 6', 'Fix the barrel (cellar)\nCount the empties\nChange the bulbs\nSort the bookings', 6, 6, 188, 130, 'list'), P('USE', 'use', 276, 716, 100), C('REPORT', 'report', 186, 740, 80, 'by a body', { cls: 'ctx red' }), S('MAP', 'map', 318, 628, 56), SPR(), JS()] },
+    { name: 'NEXT JOB ARROW', why: '<b>A strip just under the middle says your next job and where</b> (NEW), so you never open the map to find it. USE, MAP and REPORT below.',
+      items: [I('JOBS', '3 of 6', 6, 6, 188, 60), I('NEXT: FIX THE BARREL · 12m', '', 128, 606, 254, 40), P('USE', 'use', 270, 712, 104), S('MAP', 'map', 190, 760, 60), C('REPORT', 'report', 196, 668, 64, 'body', { cls: 'ctx red' }), SPR(), JS()] },
+    { name: 'LAST ORDERS BELL', why: '<b>The meeting bell is a button</b> (NEW: ring it from anywhere instead of walking to the bell), with how many you have left. Good for a crew who want to talk.',
+      items: [I('JOBS 3 OF 6', 'Fix the barrel (cellar)\nCount the empties\nChange the bulbs\nSort the bookings', 6, 6, 188, 130, 'list'), S('MAP', 'map', 6, 146, 56), X('BELL', 'bell', 304, 556, 72, { sub: '1 left', nw: 1 }), P('USE', 'use', 276, 720, 100), C('REPORT', 'report', 188, 748, 76, 'by a body', { cls: 'ctx red' }), S('SPRINT', 'sprint', 40, 628, 62), JS()] },
+    { name: 'THE VOTE', why: '<b>At the meeting the bottom becomes the vote</b>: everyone\'s face in a grid, SKIP and VOTE under it, the talk above. No walking, so no stick.',
+      nojoy: 1, items: [I('MEETING', '0:74 to talk', 6, 6, 188, 60), I('', true, 6, 600, 378, 170, 'list'), R('SKIP', 'more', 6, 780, 180, 50, ''), R('VOTE', 'vote', 198, 780, 186, 50, 'pri')] },
+    { name: 'ONE SMART BUTTON', why: '<b>One button that changes</b>: USE, then REPORT by a body, then WATCH once you\'re out. The rest of the screen is the pub.',
+      items: [I('JOBS', '3 of 6', 6, 6, 188, 60), I('MAP', '', 318, 76, 64, 64), P('USE', 'use', 256, 700, 124, { sub: 'turns into REPORT by a body' }), C('WATCH', 'view', 182, 764, 60, 'you\'re out'), J(22, 714, 102, 'push'), T('PUSH TO THE EDGE = SPRINT', 6, 820, 170, 16)] }
+   ] },
+ { id: 'impimp', name: 'IMPOSTER: IMPOSTER', place: 'pub', now: 'imposter',
+   what: 'The imposter\'s set: KILL (with its cooldown), USE to fake jobs, SABOTAGE (LIGHTS OUT or KEG PRESSURE), TRAP DOOR by a hatch, REPORT by a body, MAP, SPRINT.',
+   opts: [
+    { name: 'KNIFE HAND', why: '<b>KILL is the big button, ringed with its cooldown</b>. USE, SABOTAGE and TRAP DOOR round it; REPORT (self-report) above the stick.',
+      items: [I('FAKE JOBS', 'kill ready in 12', 6, 6, 188, 70), S('MAP', 'map', 6, 84, 52), X('KILL', 'kill', 250, 690, 130, { ring: 'READY IN 12', ringCls: 'redring' }), S('USE', 'use', 170, 756, 66), S('SABOTAGE', 'sab', 316, 610, 60), C('TRAP DOOR', 'vent', 178, 670, 62, 'by a hatch'), C('REPORT', 'report', 24, 606, 64, 'by a body'), J(22, 714, 102, 'push')] },
+    { name: 'CREW DISGUISE', why: '<b>Looks like the crew\'s screen</b> (USE big, REPORT beside it) so someone glancing at your phone learns nothing. KILL is the smaller button next to USE.',
+      items: [I('JOBS 3 OF 6', 'Fix the barrel (cellar)\nCount the empties\nChange the bulbs\nSort the bookings', 6, 6, 188, 130, 'list'), S('SABOTAGE', 'sab', 6, 146, 60), S('MAP', 'map', 74, 146, 56), P('USE', 'use', 276, 716, 100), X('KILL', 'kill', 188, 742, 76), C('REPORT', 'report', 310, 628, 62, 'body'), C('TRAP DOOR', 'vent', 202, 660, 64, 'hatch'), SPR(), JS()] },
+    { name: 'SABOTAGE MENU', why: '<b>The sabotages sit open on the right edge</b> (LIGHTS OUT, KEG PRESSURE, with their cooldown), so you can time one with a kill.',
+      items: [I('FAKE JOBS', 'kill ready in 12', 6, 6, 188, 70), I('SABOTAGE', 'LIGHTS OUT\nKEG PRESSURE\nready in 8', 288, 300, 94, 150, 'list'), X('KILL', 'kill', 276, 716, 100), S('USE', 'use', 196, 756, 66), C('TRAP DOOR', 'vent', 310, 626, 60, 'hatch'), C('REPORT', 'report', 200, 676, 60, 'body'), SPR(), JS()] },
+    { name: 'KILL ON THE MOVE', why: '<b>KILL sits above the stick</b>, so you can kill without stopping and walk off in the same move. USE on the right keeps the act going.',
+      items: [I('FAKE JOBS', 'kill ready in 12', 6, 6, 188, 70), S('MAP', 'map', 318, 76, 64), X('KILL', 'kill', 24, 600, 90), P('USE', 'use', 274, 714, 102), S('SABOTAGE', 'sab', 196, 760, 62), C('TRAP DOOR', 'vent', 310, 628, 60, 'hatch'), C('REPORT', 'report', 130, 642, 58, 'body'), JS()] },
+    { name: 'COOLDOWN BAR', why: '<b>The kill cooldown is a bar up the right edge</b>, full when you can kill. KILL big, USE and SABOTAGE beside it, REPORT up top.',
+      items: [I('FAKE JOBS', '3 of 6', 6, 6, 188, 70), C('REPORT', 'report', 6, 84, 58, 'body'), I('KILL', '', 346, 270, 34, 300, 'vbar'), X('KILL', 'kill', 270, 712, 106), S('USE', 'use', 186, 760, 66), S('SABOTAGE', 'sab', 186, 676, 62), C('TRAP DOOR', 'vent', 296, 614, 62, 'hatch'), SPR(), JS()] }
+   ] }
 ];
-var NOWIMG = { everyone: 'everyone', roam: 'roam', sweep: 'sweep', bbq: 'bbq', date: 'date', chonkoff: 'chonkoff', runpub: 'runpub', boss: 'boss', snd: 'snd', phhide: 'prophunt', phseek: 'prophunt', impcrew: 'imposter', impimp: 'imposter' };
+// the vote grid's faces
+MODES.forEach(function (m) { m.opts.forEach(function (o) { o.items.forEach(function (it) { if (it.ty === 'i' && it.sub === true) { it.sub = ''; it.html = '<div style="display:grid;grid-template-columns:repeat(6,1fr);gap:6px;width:100%">' + ['RONNIE', 'TOMMY', 'NOAH', 'AIDAN', 'HARRY', 'ETHAN', 'CONNOR', 'LEWIS', 'IAN', 'CHLOE', 'DYLAN', 'BEN'].map(function (n, i) { return '<span style="height:68px;border-radius:8px;background:' + (i === 1 ? '#f0b440;color:#2a1a05' : '#22358a') + ';font:900 8px var(--font);display:flex;align-items:flex-end;justify-content:center;padding-bottom:4px">' + n + '</span>'; }).join('') + '</div>'; } }); }); });
+
 var BG = { pub: ['#6b4a2e', '#3a2414', '#8a8a8a', '#5a5a5a'], shop: ['#c9d4dc', '#7d8f9c', '#d8d8d0', '#a8a8a0'], garden: ['#7fb0d8', '#4f7a3a', '#5e8f3e', '#3f6a2a'], restaurant: ['#7a3a2a', '#3a1a12', '#e8e0d0', '#c0b8a8'], bedroom: ['#5a4a7a', '#2a2040', '#7a5a40', '#5a3f2a'] };
-var OPTS = [
-  { n: 1, name: 'THUMB ARC', why: function (m) { return '<b>Everything under one thumb.</b> The main button sits in the corner where the right thumb rests and the rest fan round it at an equal reach, so you never look down. ' + (m.nojoy ? 'The choices curve up from the corner.' : 'SPRINT and the other moving buttons curve round the joystick the same way.'); } },
-  { n: 2, name: 'SPLIT LEFT / RIGHT', why: function (m) { return '<b>Each thumb has a job.</b> Right thumb acts (a tidy two-column grid), left thumb moves and reacts: ' + (m.nojoy ? 'with no joystick at the table, one choice goes under each thumb.' : 'SPRINT, JUMP, CROUCH and the pop-up buttons stack above the joystick, so the right thumb never leaves its main button.'); } },
-  { n: 3, name: 'CORNER STACK', why: function (m) { return '<b>The most screen left to look at.</b> All the buttons are one size and line up down the right edge (a second column only if needed), so the bottom middle is open view. Easy to learn: same order every game.'; } },
-  { n: 4, name: 'CONTEXT BUTTONS', why: function (m) { return '<b>Only what you can do now.</b> The must-haves stay; everything else shares one glowing prompt above them that changes to what you can do right now' + (m.ctxList ? ' (here: ' + m.ctxList + ')' : '') + '. Cleanest screen, nothing to hunt for.'; } },
-  { n: 5, name: 'RADIAL WHEEL', why: function (m) { return '<b>One big button, the rest one swipe away.</b> The main button stays big; the ••• button opens a wheel round it (drawn open here) for the rest. Fewest buttons on screen, room to grow' + (m.nojoy ? '.' : '; push the joystick to its edge to SPRINT.'); } }
-];
+var CORNER = [{ k: 'mic', x: 206 }, { k: 'chat', x: 266 }, { k: 'pause', x: 326 }];
 
-// ---- layout: each button takes the first free spot in its option's pattern ----
-function hit(a, b, g) { g = g || 0; return a.x < b.x + b.w + g && b.x < a.x + a.w + g && a.y < b.y + b.h + g && b.y < a.y + a.h + g; }
-function inScreen(r) { return r.x >= 4 && r.y >= 4 && r.x + r.w <= W - 4 && r.y + r.h <= H - 6; }
-var DIM = { xl: 100, l: 84, m: 66, s: 56 };
-function dims(it, opt) {
-  if (it.as === 'prompt') return [186, 54];
-  if (it.size === 'pill') return opt === 3 || opt === 5 ? [64, 64] : (it.solo ? [124, 52] : [96, 40]);
-  if (it.size === 'chip') return [100, 34];
-  if (opt === 3) return it.pri ? [86, 86] : [64, 64];
-  if (opt === 5 && !it.pri && it.grp !== 'move' && it.k !== 'more') return [58, 58];
-  var d = DIM[it.size] || 66; return [d, d];
+function fsFor(it) {
+  var d = Math.min(it.w, it.h), n = (it.t || '').length, f;
+  if (it.ty === 'c') f = d >= 120 ? 17 : d >= 96 ? 15 : d >= 76 ? 12.5 : d >= 62 ? 10.5 : 9;
+  else f = it.h >= 100 ? 15 : it.h >= 50 ? 14 : 12;
+  if (it.ty === 'c' && n > 6) f = Math.max(8, f - (n > 10 ? 3.5 : 2));
+  return f;
 }
-var CORNER = [{ k: 'mic', t: '', x: 206 }, { k: 'chat', t: '', x: 266 }, { k: 'pause', t: '', x: 326 }];
-var JOY = { x: 22, y: 714, w: 102, h: 102, cx: 73, cy: 765 };
-function arcCands(cx, cy, r0, a0, a1, step) { var out = []; for (var R = r0; R < 420; R += 6) for (var a = a0; a1 > a0 ? a <= a1 : a >= a1; a += (a1 > a0 ? step : -step)) out.push([cx + R * Math.cos(a * Math.PI / 180), cy + R * Math.sin(a * Math.PI / 180)]); return out; }
-function colCands(xs, yTop, yBot, step) { var out = []; xs.forEach(function (x) { for (var y = yBot; y >= yTop; y -= step) out.push([x, y]); }); return out; }
-function gridCands(xs, yTop, yBot, step) { var out = []; for (var y = yBot; y >= yTop; y -= step) xs.forEach(function (x) { out.push([x, y]); }); return out; }
-
-function layout(m, opt) {
-  var fixed = [], placed = [], extra = [];
-  fixed.push({ x: ZONE.x, y: ZONE.y, w: ZONE.w, h: ZONE.h, zone: 1 });
-  CORNER.forEach(function (c) { fixed.push({ x: c.x, y: 10, w: 54, h: 54, corner: c }); });
-  if (m.box) fixed.push({ x: m.box.x, y: m.box.y, w: m.box.w, h: m.box.h, box: m.box });
-  (m.fx || []).forEach(function (f) { fixed.push({ x: f.x, y: f.y, w: f.w, h: f.h, fx: f }); });
-  if (!m.nojoy) fixed.push({ x: JOY.x, y: JOY.y, w: JOY.w, h: JOY.h, joy: 1 });
-  var all = function () { return fixed.concat(placed); };
-  function put(it, cands) {
-    var d = dims(it, opt);
-    for (var i = 0; i < cands.length; i++) {
-      var r = { x: Math.round(cands[i][0] - d[0] / 2), y: Math.round(cands[i][1] - d[1] / 2), w: d[0], h: d[1], it: it };
-      if (!inScreen(r)) continue;
-      var bad = all().some(function (o) { return hit(r, o, o.zone ? 0 : 8); });
-      if (!bad) { placed.push(r); return r; }
-    }
-    // never fails silently: scan the bottom band
-    var c2 = gridCands([340, 290, 240, 190, 140, 90, 40], 100, 830, 6);
-    for (var j = 0; j < c2.length; j++) { var r2 = { x: Math.round(c2[j][0] - d[0] / 2), y: Math.round(c2[j][1] - d[1] / 2), w: d[0], h: d[1], it: it }; if (inScreen(r2) && !all().some(function (o) { return hit(r2, o, o.zone ? 0 : 8); })) { placed.push(r2); return r2; } }
-    console.warn('no room for ' + m.id + ' ' + it.t + ' in option ' + opt); return null;
-  }
-  var items = m.btn.map(function (b, i) { var o = {}; for (var k in b) o[k] = b[k]; o.grp = o.grp || 'act'; o.pri = (i === 0 && o.grp === 'act'); return o; });
-  var acts = items.filter(function (i) { return i.grp === 'act'; }), moves = items.filter(function (i) { return i.grp === 'move'; });
-  var pri = acts[0], rest = acts.slice(1);
-  var priC = [[328, 776]], pr;
-  var joyArc = function (d) { return arcCands(JOY.cx, JOY.cy, 51 + 10 + d / 2, -92, 8, 3); };
-  if (opt === 1) {
-    if (pri) { pr = put(pri, priC); }
-    var pc = pr ? [pr.x + pr.w / 2, pr.y + pr.h / 2] : [328, 776];
-    rest.forEach(function (it) { var d = dims(it, 1)[0]; put(it, arcCands(pc[0], pc[1], (pr ? pr.w / 2 : 0) + 10 + d / 2, 182, 278, 3)); });
-    moves.forEach(function (it) { var d = dims(it, 1)[0]; put(it, m.nojoy ? arcCands(60, 780, 10, -90, 0, 5) : joyArc(d)); });
-  } else if (opt === 2) {
-    if (m.nojoy) {      // one choice per thumb
-      if (pri) put(pri, [[328, 776]]); rest.forEach(function (it, i) { put(it, i === 0 ? [[62, 776]].concat(colCands([62], 120, 760, 6)) : colCands([62, 140], 120, 700, 6)); });
-    } else {
-      if (pri) put(pri, priC);
-      rest.filter(function (i) { return !i.when; }).forEach(function (it) { put(it, gridCands([328, 232], 140, 790, 6)); });
-      var left = moves.concat(rest.filter(function (i) { return !!i.when; }));
-      left.forEach(function (it) { var d = dims(it, 2); put(it, colCands([6 + d[0] / 2, 6 + d[0] / 2 + 80], 150, 700 - d[1] / 2, 4)); });
-    }
-  } else if (opt === 3) {
-    if (pri) put(pri, [[384 - 43, 834 - 43]]);
-    rest.forEach(function (it) { var d = dims(it, 3); put(it, colCands([384 - 43, 384 - 43 - 80, 384 - 43 - 160], 180, 834 - d[1] / 2, 4)); });
-    moves.forEach(function (it) { var d = dims(it, 3); put(it, m.nojoy ? colCands([6 + d[0] / 2], 150, 834 - d[1] / 2, 4) : colCands([6 + d[0] / 2, 6 + d[0] / 2 + 74], 150, 702 - d[1] / 2, 4).concat(joyArc(d[0]))); });
-  } else if (opt === 4) {
-    var ess = rest.filter(function (i) { return i.ess; }), ctx = rest.filter(function (i) { return !i.ess; });
-    if (pri && !pri.ess) { ctx.unshift(pri); pri = null; }
-    if (pri) pr = put(pri, priC);
-    if (ctx.length) { var p = { k: ctx[0].k, t: ctx[0].t, as: 'prompt', size: 'l', grp: 'act', alts: ctx.slice(1).map(function (c) { return c.t; }), when: ctx[0].when }; put(p, gridCands([195, 230, 160], 600, 700, 4)); }
-    var pc4 = pr ? [pr.x + pr.w / 2, pr.y + pr.h / 2] : [328, 776];
-    ess.forEach(function (it) { var d = dims(it, 4)[0]; put(it, arcCands(pc4[0], pc4[1], (pr ? pr.w / 2 : 0) + 10 + d / 2, 182, 278, 3)); });
-    moves.forEach(function (it) { var d = dims(it, 4)[0]; put(it, joyArc(d)); });
-  } else if (opt === 5) {
-    if (pri) pr = put(pri, priC);
-    var pc5 = pr ? [pr.x + pr.w / 2, pr.y + pr.h / 2] : [328, 776];
-    var wheelItems = rest.filter(function (i) { return i.size !== 'chip'; });
-    rest.filter(function (i) { return i.size === 'chip'; }).forEach(function (it) { put(it, arcCands(pc5[0], pc5[1], 60, 180, 200, 2)); });
-    moves.forEach(function (it) { if (!(it.size === 'pill' && !it.solo)) put(it, joyArc(dims(it, 5)[0])); });
-    if (wheelItems.length > 1) {
-      var more = { k: 'more', t: '', size: 's', grp: 'act' }; put(more, arcCands(pc5[0], pc5[1], (pr ? pr.w / 2 : 40) + 36, 268, 250, 3));
-      var Rw = 0; wheelItems.forEach(function (it) { var r = put(it, arcCands(pc5[0], pc5[1], 124, 182, 282, 2)); if (r) Rw = Math.max(Rw, Math.hypot(r.x + r.w / 2 - pc5[0], r.y + r.h / 2 - pc5[1]) + 38); });
-      extra.push({ wheel: 1, cx: pc5[0], cy: pc5[1], R: Rw, r0: (pr ? pr.w / 2 : 40) + 6 });
-    } else wheelItems.forEach(function (it) { put(it, arcCands(pc5[0], pc5[1], 100, 182, 278, 3)); });
-    if (!m.nojoy && moves.some(function (i) { return i.size === 'pill' && !i.solo; })) extra.push({ push: 1 });
-  }
-  return { fixed: fixed, placed: placed, extra: extra };
+function itemHTML(it) {
+  var st = 'left:' + it.x + 'px;top:' + it.y + 'px;width:' + it.w + 'px;height:' + it.h + 'px;font-size:' + fsFor(it) + 'px';
+  var nw = it.nw ? '<span class="nw">NEW</span>' : '', when = it.when ? '<em>' + it.when + '</em>' : '', sub = it.sub ? '<em>' + it.sub + '</em>' : '';
+  if (it.ty === 'j') return '<div class="e j ' + it.v + '" style="' + st + '">' + (it.v === 'float' ? it.t : '') + '</div>';
+  if (it.ty === 't') return '<div class="e t" style="' + st + (it.h <= 16 ? ';white-space:nowrap;font-size:9.5px' : '') + '">' + it.t + '</div>';
+  if (it.ty === 'i') return '<div class="e i ' + it.cls + '" style="' + st + '">' + (it.html || ('<b>' + it.t + '</b>' + (it.sub ? '<small>' + it.sub + '</small>' : ''))) + '</div>';
+  if (it.ty === 'c' && it.ring) return '<div class="e ringed ' + (it.ringCls || '') + '" style="' + st + '"><div class="in ' + it.cls + '">' + svg(it.ic) + '<span>' + it.t + '</span><i>' + it.ring + '</i></div>' + nw + '</div>';
+  if (it.ty === 'c') return '<div class="e c ' + it.cls + '" style="' + st + '">' + svg(it.ic) + (it.t ? '<span>' + it.t + '</span>' : '') + (it.w >= 60 ? when || sub : '') + nw + '</div>';
+  var inner = it.html || (svg(it.ic) + '<span>' + it.t + (it.sub ? '<em style="display:block">' + it.sub + '</em>' : '') + (it.when ? '<em style="display:block">' + it.when + '</em>' : '') + '</span>');
+  return '<div class="e r ' + it.cls + '" style="' + st + '">' + inner + nw + '</div>';
 }
-
-function btnHTML(r) {
-  var it = r.it, d = r.w, cls = 'b', inner;
-  if (it.as === 'prompt') { cls += ' prompt'; inner = svg(it.k) + '<span>' + it.t + '<em>' + (it.alts && it.alts.length ? 'or ' + it.alts.join(' / ') : 'when ' + it.when) + '</em></span>'; }
-  else if (it.k === 'more') { cls += ' more'; inner = svg('more'); }
-  else if (it.size === 'chip') { cls += ' chip'; inner = svg('ammo') + it.t; }
-  else if (it.size === 'pill' && r.w > r.h) { cls += ' pill'; inner = svg(it.k) + it.t; }
-  else { inner = svg(it.k) + '<span>' + it.t + '</span>' + (it.when && d >= 64 ? '<em>' + it.when + '</em>' : ''); }
-  if (it.pri) cls += ' pri'; if (it.when && it.as !== 'prompt') cls += ' ctx';
-  var fs = it.pri ? (d >= 96 ? 16 : 13) : (d < 60 ? 9 : d < 70 ? 10.5 : 12); if (it.t.length > 7 && it.size !== 'pill' && it.size !== 'chip' && !it.as) fs = Math.max(8, fs - (it.t.length > 10 ? 3.5 : 2));
-  return '<div class="' + cls + '" style="left:' + r.x + 'px;top:' + r.y + 'px;width:' + r.w + 'px;height:' + r.h + 'px;font-size:' + fs + 'px">' + inner + '</div>';
-}
-function frameHTML(m, opt, L) {
-  var bg = BG[m.place], h = '<div class="ph"><div class="bgw" style="background:linear-gradient(' + bg[0] + ',' + bg[1] + ')"></div><div class="bgf" style="background:repeating-linear-gradient(90deg,' + bg[2] + ' 0 40px,' + bg[3] + ' 40px 80px),' + bg[2] + ';background-blend-mode:multiply"></div><div class="shade"></div>';
-  L.extra.forEach(function (e) { if (!e.wheel) return; var R = Math.round(e.R), x0 = e.cx - R, y0 = e.cy - R, zx = ZONE.x - x0, zy = ZONE.y - y0;
-    h += '<div class="wheel" style="left:' + x0 + 'px;top:' + y0 + 'px;width:' + 2 * R + 'px;height:' + 2 * R + 'px;background:radial-gradient(circle at 50% 50%,transparent ' + e.r0 + 'px,rgba(6,10,34,.6) ' + (e.r0 + 2) + 'px,rgba(34,53,138,.5) ' + (R - 2) + 'px,transparent ' + R + 'px);clip-path:path(evenodd,\'M0 0H' + (R + 46) + 'V' + 2 * R + 'H0Z M' + zx + ' ' + zy + 'h' + ZONE.w + 'v' + ZONE.h + 'h-' + ZONE.w + 'Z\')"></div>'; });
-  L.fixed.forEach(function (f) {
-    var st = 'left:' + f.x + 'px;top:' + f.y + 'px;width:' + f.w + 'px;height:' + f.h + 'px';
-    if (f.zone) h += '<div class="zone" style="' + st + '">KEEP CLEAR</div>';
-    else if (f.corner) h += '<div class="b corner" style="' + st + '">' + svg(f.corner.k) + '</div>';
-    else if (f.box) h += '<div class="fx" style="' + st + '">' + f.box.t + '<small>' + f.box.s + '</small></div>';
-    else if (f.fx) h += '<div class="fx' + (f.fx.ring ? ' ring' : '') + (f.fx.cap ? ' cap' : '') + '" style="' + st + '">' + f.fx.t + (f.fx.s ? '<small>' + f.fx.s + '</small>' : '') + '</div>';
-    else if (f.joy) h += '<div class="joy' + (L.extra.some(function (e) { return e.push; }) ? ' push' : '') + '" style="' + st + '"></div>';
-  });
-  if (L.extra.some(function (e) { return e.push; })) h += '<div class="lbl" style="left:22px;top:822px">PUSH TO THE EDGE = SPRINT</div>';
-  L.placed.forEach(function (r) { h += btnHTML(r); });
+function frameHTML(m, o) {
+  var bg = BG[m.place], h = '<div class="ph"><div class="bgw" style="background:linear-gradient(' + bg[0] + ',' + bg[1] + ')"></div><div class="bgf" style="background:repeating-linear-gradient(90deg,' + bg[2] + ' 0 40px,' + bg[3] + ' 40px 80px)"></div><div class="shade"></div>';
+  h += '<div class="zone" style="left:' + ZONE.x + 'px;top:' + ZONE.y + 'px;width:' + ZONE.w + 'px;height:' + ZONE.h + 'px">KEEP CLEAR</div>';
+  CORNER.forEach(function (c) { h += '<div class="e c corner" style="left:' + c.x + 'px;top:10px;width:54px;height:54px">' + svg(c.k) + '</div>'; });
+  o.items.forEach(function (it) { h += itemHTML(it); });
   return h + '</div>';
 }
 
 // ---- comments: saved in this browser ----
-var KEY = 'rs_btnmock_v1', S = { picks: {}, notes: {} };
-try { S = JSON.parse(localStorage.getItem(KEY)) || S; S.picks = S.picks || {}; S.notes = S.notes || {}; } catch (e) {}
-var save = function () { try { localStorage.setItem(KEY, JSON.stringify(S)); } catch (e) {} };
+var KEY = 'rs_btnmock_v1', S0 = { picks: {}, notes: {} }, ST = S0;
+try { ST = JSON.parse(localStorage.getItem(KEY)) || S0; ST.picks = ST.picks || {}; ST.notes = ST.notes || {}; } catch (e) {}
+var save = function () { try { localStorage.setItem(KEY, JSON.stringify(ST)); } catch (e) {} };
 var plain = function (s) { var d = document.createElement('div'); d.innerHTML = s; return d.textContent; };
+var shot = (location.search.match(/[?&]shot=([a-z]+)/) || [])[1];
+if (shot) document.body.classList.add('shot');
 
-var main = document.getElementById('main'), idx = document.getElementById('idx'), FR = [];
+var main = document.getElementById('main'), idx = document.getElementById('idx');
 MODES.forEach(function (m) {
-  var ctx = m.btn.filter(function (b) { return !b.ess; }); m.ctxList = ctx.map(function (b) { return b.t; }).join(', ');
+  if (shot && m.id !== shot) return;
   var a = document.createElement('a'); a.href = '#m-' + m.id; a.innerHTML = m.name; a.dataset.m = m.id; idx.appendChild(a);
   var sec = document.createElement('section'); sec.className = 'mode'; sec.id = 'm-' + m.id;
   var h = '<h2>' + m.name + '</h2><p class="what">' + m.what + '</p><div class="cards">';
-  h += '<div class="card"><h3>NOW <small>the game today</small></h3><div class="fw"><img loading="lazy" alt="' + plain(m.name) + ' now" src="buttons/now_' + NOWIMG[m.id] + '.webp"></div><p class="why">Real screenshot, 390x844 with touch. CHAT and MIC show in a room.</p>' +
+  h += '<div class="card"><h3>NOW <small>the game today</small></h3><div class="fw"><img loading="' + (shot ? 'eager' : 'lazy') + '" alt="' + plain(m.name) + ' now" src="buttons/now_' + m.now + '.webp"></div><p class="why">Real screenshot, 390x844 with touch. CHAT and MIC show in a room.</p>' +
     '<textarea class="cm" data-k="' + m.id + '_0" placeholder="Anything about how it is now..."></textarea></div>';
-  OPTS.forEach(function (o) {
-    var L = layout(m, o.n); FR.push({ mode: m.id, opt: o.n, L: L });
-    h += '<div class="card" data-m="' + m.id + '" data-o="' + o.n + '"><h3>OPTION ' + o.n + ' <small>' + o.name + '</small></h3><div class="fw">' + frameHTML(m, o.n, L) + '</div><p class="why">' + o.why(m) + '</p>' +
-      '<label class="pick"><input type="radio" name="pick-' + m.id + '" value="' + o.n + '"> PICK OPTION ' + o.n + '</label>' +
-      '<textarea class="cm" data-k="' + m.id + '_' + o.n + '" placeholder="Comment on option ' + o.n + '..."></textarea></div>';
+  m.opts.forEach(function (o, i) {
+    var n = i + 1;
+    h += '<div class="card" data-m="' + m.id + '" data-o="' + n + '"><h3>OPTION ' + n + ' <small>' + o.name + '</small></h3><div class="fw">' + frameHTML(m, o) + '</div><p class="why">' + o.why + '</p>' +
+      '<label class="pick"><input type="radio" name="pick-' + m.id + '" value="' + n + '"> PICK OPTION ' + n + '</label>' +
+      '<textarea class="cm" data-k="' + m.id + '_' + n + '" placeholder="Comment on option ' + n + '..."></textarea></div>';
   });
   sec.innerHTML = h + '</div>'; main.appendChild(sec);
 });
-// scale each drawn phone to its card
 function fit() { document.querySelectorAll('.fw').forEach(function (w) { var p = w.querySelector('.ph'); if (p) p.style.setProperty('--s', (w.clientWidth / W).toFixed(4)); }); }
 fit(); window.addEventListener('resize', fit); if (window.ResizeObserver) new ResizeObserver(fit).observe(document.body);
-// restore + keep
 function marks() {
-  document.querySelectorAll('.card[data-o]').forEach(function (c) { c.classList.toggle('picked', String(S.picks[c.dataset.m]) === c.dataset.o); });
-  idx.querySelectorAll('a').forEach(function (a) { a.classList.toggle('pk', !!S.picks[a.dataset.m]); });
+  document.querySelectorAll('.card[data-o]').forEach(function (c) { c.classList.toggle('picked', String(ST.picks[c.dataset.m]) === c.dataset.o); });
+  idx.querySelectorAll('a').forEach(function (a) { a.classList.toggle('pk', !!ST.picks[a.dataset.m]); });
 }
 document.querySelectorAll('input[type=radio]').forEach(function (r) {
-  var m = r.name.slice(5); if (String(S.picks[m]) === r.value) r.checked = true;
-  r.addEventListener('change', function () { if (r.checked) { S.picks[m] = +r.value; save(); marks(); } });
+  var m = r.name.slice(5); if (String(ST.picks[m]) === r.value) r.checked = true;
+  r.addEventListener('change', function () { if (r.checked) { ST.picks[m] = +r.value; save(); marks(); } });
 });
-document.querySelectorAll('textarea.cm').forEach(function (t) { t.value = S.notes[t.dataset.k] || ''; t.addEventListener('input', function () { if (t.value.trim()) S.notes[t.dataset.k] = t.value; else delete S.notes[t.dataset.k]; save(); }); });
+document.querySelectorAll('textarea.cm').forEach(function (t) { t.value = ST.notes[t.dataset.k] || ''; t.addEventListener('input', function () { if (t.value.trim()) ST.notes[t.dataset.k] = t.value; else delete ST.notes[t.dataset.k]; save(); }); });
 marks();
 
 function commentText() {
   var out = [];
   MODES.forEach(function (m) {
-    var nm = plain(m.name);
-    if (S.picks[m.id]) out.push(nm + ' — picked option ' + S.picks[m.id] + ' (' + OPTS[S.picks[m.id] - 1].name.toLowerCase() + ')');
-    for (var n = 0; n <= 5; n++) { var t = (S.notes[m.id + '_' + n] || '').trim(); if (t) out.push(nm + ' / ' + (n ? 'option ' + n : 'now') + ': ' + t.replace(/\s*\n\s*/g, ' ')); }
+    var nm = plain(m.name), p = ST.picks[m.id];
+    if (p && m.opts[p - 1]) out.push(nm + ' — picked option ' + p + ' (' + m.opts[p - 1].name.toLowerCase() + ')');
+    for (var n = 0; n <= 5; n++) { var t = (ST.notes[m.id + '_' + n] || '').trim(); if (t) out.push(nm + ' / ' + (n ? 'option ' + n + ' (' + m.opts[n - 1].name.toLowerCase() + ')' : 'now') + ': ' + t.replace(/\s*\n\s*/g, ' ')); }
   });
-  return out.length ? 'Touch buttons mockup (docs/mockups/buttons.html)\n' + out.join('\n') : '';
+  return out.length ? 'Touch buttons mockup, round 2 (docs/mockups/buttons.html)\n' + out.join('\n') : '';
 }
 window.__commentText = commentText;
 var msg = document.getElementById('copyMsg'), fb = document.getElementById('fallback'), fbt = document.getElementById('fbText');
@@ -372,19 +476,23 @@ document.getElementById('copyBtn').addEventListener('click', function () {
 });
 document.getElementById('fbClose').addEventListener('click', function () { fb.classList.remove('on'); });
 
-// the rules, checked: nothing in the middle box, nothing overlapping, everything on screen, joystick left
+// the rules, checked for every option: nothing in the middle box, nothing overlapping (the corner row included),
+// everything on screen, the joystick on the left (where there is one)
 window.__check = function () {
-  var bad = [];
-  FR.forEach(function (f) {
-    var items = f.L.fixed.filter(function (r) { return !r.zone; }).concat(f.L.placed), z = f.L.fixed[0];
-    f.L.placed.forEach(function (r) { if (hit(r, z)) bad.push(f.mode + '/' + f.opt + ' ' + r.it.t + ' in the middle'); if (!inScreen(r)) bad.push(f.mode + '/' + f.opt + ' ' + r.it.t + ' off screen'); });
-    for (var i = 0; i < items.length; i++) for (var j = i + 1; j < items.length; j++) if (hit(items[i], items[j])) bad.push(f.mode + '/' + f.opt + ' overlap ' + (items[i].it ? items[i].it.t : 'fixed') + ' x ' + (items[j].it ? items[j].it.t : 'fixed'));
-    var m = MODES.filter(function (x) { return x.id === f.mode; })[0], need = m.btn.length;
-    var got = f.L.placed.filter(function (r) { return r.it.k !== 'more'; }), named = {};
-    got.forEach(function (r) { named[r.it.t] = 1; if (r.it.alts) r.it.alts.forEach(function (t) { named[t] = 1; }); });
-    m.btn.forEach(function (b) { if (!named[b.t] && !(f.opt === 5 && b.size === 'pill' && !b.solo)) bad.push(f.mode + '/' + f.opt + ' missing ' + b.t); });
-  });
-  return { frames: FR.length, bad: bad };
+  var bad = [], hit = function (a, b) { return a.x < b.x + b.w && b.x < a.x + a.w && a.y < b.y + b.h && b.y < a.y + a.h; }, n = 0;
+  MODES.forEach(function (m) { m.opts.forEach(function (o, i) {
+    n++; var tag = m.id + '/' + (i + 1) + ' ', rs = o.items.slice();
+    CORNER.forEach(function (c) { rs.push({ x: c.x, y: 10, w: 54, h: 54, t: 'CORNER ' + c.k }); });
+    rs.forEach(function (r) {
+      if (hit(r, ZONE)) bad.push(tag + (r.t || r.ty) + ' in the middle');
+      if (r.x < 4 || r.y < 4 || r.x + r.w > W - 4 || r.y + r.h > H - 4) bad.push(tag + (r.t || r.ty) + ' off screen');
+    });
+    for (var a = 0; a < rs.length; a++) for (var b = a + 1; b < rs.length; b++) if (hit(rs[a], rs[b])) bad.push(tag + 'overlap ' + (rs[a].t || rs[a].ty) + ' x ' + (rs[b].t || rs[b].ty));
+    var js = o.items.filter(function (r) { return r.ty === 'j'; });
+    if (!m.nojoy && !o.nojoy && !js.length) bad.push(tag + 'no joystick');
+    js.forEach(function (j) { if (j.x + j.w / 2 > W / 2) bad.push(tag + 'joystick not on the left'); });
+  }); });
+  return { frames: n, bad: bad };
 };
 })();
 </script>
