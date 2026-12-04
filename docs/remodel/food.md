@@ -53,3 +53,5 @@ Rating = close / far, before -> after. Far shapes: all made from the close-ups n
 | pretzel | 3->5 | 2->4 | done (2.31.155): more salt, dark lye blisters | done (far from close-up) | |
 | scotch egg (launcher projectile) | 4 | - | checked: knobbly breadcrumb, toasted patches, big crumbs (in flight only) | - | sndkit.js projGeo |
 | leftovers: wrapper, crust, bone, chipbox | - | 2->4 | - | done (2.31.151): creased greasy wrapper, blistered crust, knobbly bone, printed greasy chip box with a chip, crumbs, ketchup | props, one shape |
+
+Final consistency sheet (2.31.157, all foods side by side, same scale and lighting): `scratchpad/food/remodel/consistency_all5.png`. Every food is rated 5. Only the scotch egg projectile (a gun round, `js/sndkit.js` `projGeo`) is still a 4.
