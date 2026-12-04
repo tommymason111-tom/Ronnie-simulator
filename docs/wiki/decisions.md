@@ -152,3 +152,6 @@
 - 2026-12-04: Owner, on the loading screens: people are different sizes. At Lidl someone is massive at the front and small behind. "I like the la grand portion as it's simple and both Ronnie and Chloe are the same size. Keep the same sort of style as this with the building size or what's in view and then have people the same size as them also."
   - La Grande Portion's loading scene is the model to follow: a simple scene, the building at that scale, and everyone the same size as Ronnie and Chloe there.
   - Apply this to every place, together with the earlier brief: movement across the whole scene and no flying burger.
+- 2026-12-04: Owner: "people far away should be in detail if you scope in on your weapon at them."
+  - Choose a character's level of detail by its size on screen (allowing for the camera's zoom), not by distance. Scoping in, e.g. in Search & Destroy, then shows the full model.
+  - The full model must be swapped in on the frame the scope opens, with no pop-in. Part of the character remodel; the model check test covers it.
