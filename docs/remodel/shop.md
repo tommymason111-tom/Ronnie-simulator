@@ -51,22 +51,22 @@ Sheets: `scratchpad/remodel/shop/` (`before/`, `after-N/`, `beforeafter-N.png`, 
 - [ ] Flour sacks — bake-off block — 1 → ? — todo
 
 ## The front: checkouts, tills, magazines
-- [ ] Self-checkout kiosks — supermarket.js `kiosk` — 3 → ? — todo
-- [ ] Chrome queue rails — supermarket.js `RAIL` — 3 → ? — todo
-- [ ] Till counters (conveyor, divider, bagging well, screen) — supermarket.js tills loop — 2 → ? — todo
-- [ ] Cashier's seat — tills loop — 1 → ? — todo
-- [ ] Till number poles — tills loop — 2 → ? — todo
-- [ ] Queue-side sweet shelves — tills loop — 3 → ? — todo
-- [ ] Magazine shelves — supermarket.js `magShelf` + the end unit — 2 → ? — todo
-- [ ] Glass screen by the exit lane — supermarket.js — 3 → ? — todo
-- [ ] Customer-service / bagging-area boards — supermarket.js — 2 → ? — todo
+- [x] Self-checkout kiosks — supermarket.js `kiosk` — 3 → 5 — done (2.31.159): plinth, body with a blue band and service door, steel top, flatbed scanner and tower, screen on a stand with its VESA plate and housing, payment terminal with a keypad, receipt printer, basket shelf with a ribbed mat, bagging plate, bag hooks, status light
+- [x] Chrome queue rails — supermarket.js `RAIL` — 3 → 5 — done (2.31.159): turned posts on domed flanges with collars and ball tops, round rails with end caps; the UNEXPECTED ITEM sign in a framed housing clamped to a post (it ran through one); stood off the wall
+- [x] Till counters (conveyor, divider, bagging well, screen) — supermarket.js tills loop — 2 → 5 — done (2.31.159): counter with steel nosings and kick, belt with ribs, rollers and side guards, divider tray, scanner, packing well with lips and a divider, till screen on a pole, drawer, printer, card terminal
+- [x] Cashier's seat — tills loop — 1 → 5 — done (2.31.159): a swivel chair: five-star base on castors, gas lift, padded seat and back
+- [x] Till number poles — tills loop — 2 → 5 — done (2.31.159): flange, round pole, collar, a lightbox in an aluminium frame; Oliver's board clamped to till 3's pole
+- [x] Queue-side sweet shelves — tills loop — 3 → 5 — done (2.31.159): a little one-sided gondola (the same uprights, brackets, ticket channels with prices, back panel, header)
+- [x] Magazine shelves — supermarket.js `magShelf` + the end unit — 2 → 5 — done (2.31.159): plinth with kick plates, spine panels, slotted uprights, decks on brackets, wire fences, ticket channels with prices, end panels, rounded capping
+- [x] Glass screen by the exit lane — supermarket.js — 3 → 5 — done (2.31.159): floor shoe, posts on flanges with ball tops, patch clamps, capping channel and a round handrail
+- [x] Customer-service / bagging-area boards — supermarket.js — 2 → 5 — done (2.31.159): the customer-service board hung on wires in an aluminium frame (its rods stopped short of it); the bagging-area sign in its housing on the rail
 
 ## The foyer
-- [ ] Entrance / exit frames, door glass, exit-lane barrier — supermarket.js front-wall block — 2 → ? — todo
+- [x] Entrance / exit frames, door glass, exit-lane barrier — supermarket.js front-wall block — 2 → 5 — done (2.31.159): box-section jambs with seals, transom, the door operator's housing with end caps and a motion sensor, threshold, framed glass side screens; the exit: a rail and a one-way gate standing open
 - [ ] Foyer doors out to the car park — kit.js `window` — 3 → ? — todo
-- [ ] Flower buckets and flowers, the stand — supermarket.js foyer — 2 → ? — todo
-- [ ] Shopping trolleys nested in the foyer — supermarket.js — 1 → ? — todo
-- [ ] Stacked shopping baskets — supermarket.js — 1 → ? — todo
+- [x] Flower buckets and flowers, the stand — supermarket.js foyer — 2 → 5 — done (2.31.159): a stepped steel stand with slatted wooden tops and nosings; tapered pails with rolled rims and water, kraft sleeves, stems with leaves, daisies, tulips and roses (the buckets stood inside the old stand)
+- [x] Shopping trolleys nested in the foyer — supermarket.js — 1 → 5 — done (2.31.159): real trolleys nested in two rows: chassis on castors, tapered wire baskets, child-seat flaps, handles with grips
+- [x] Stacked shopping baskets — supermarket.js — 1 → 5 — done (2.31.159): twelve nested baskets with slotted sides, rims and folding handles
 
 ## Staff only: the doorway and the stock room
 - [ ] STAFF ONLY doorway: strip curtain, steel jambs, buffers, sign box, keypad, hazard tape — supermarket.js — 3 → ? — todo
@@ -106,4 +106,4 @@ Sheets: `scratchpad/remodel/shop/` (`before/`, `after-N/`, `beforeafter-N.png`, 
 - [ ] Hedge, trees, fence — `buildLidlExterior` (outdoor.js) — 3 → ? — todo
 
 ## Map audit
-Shop entries in `tests/mapaudit_known.json`: 65 at the start (2.31.153). 43 after 2.31.158.
+Shop entries in `tests/mapaudit_known.json`: 65 at the start (2.31.153). 43 after 2.31.158. 40 after 2.31.159.
