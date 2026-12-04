@@ -12,14 +12,15 @@
 import * as THREE from 'three';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import { Kit, woodTex, carpetTex, canvasTex, FONT, streetViewTex } from './kit.js';
-import { clothTable, place, candle, roseVase, planter, dessertTrolley, grandPiano, lobsterTank, chandelier as chandelierFit, banquette, boothDivider, pass, passPlate, kitchenRange, prepTable, swingDoor, glassScreen, pendant, cake, barCounter, wineWall, clubChair, pedestalTable, lectern, stanchion, rope, waitingBench, cloakroom, ghost } from './restfit.js';
-import { cabinet, architrave } from './gardenfit.js';
+import { clothTable, place, candle, roseVase, planter, dessertTrolley, grandPiano, lobsterTank, chandelier as chandelierFit, banquette, boothDivider, pass, passPlate, kitchenRange, prepTable, swingDoor, glassScreen, pendant, cake, barCounter, wineWall, clubChair, pedestalTable, lectern, stanchion, rope, waitingBench, cloakroom, ghost, wallDress, sconce, giltFrame, CANVAS_OUT, sashWindow, cofferPlan, cofferedCeiling } from './restfit.js';
+import { cabinet, architrave, curtain } from './gardenfit.js';
 
 export const DATE_TABLE = { x: 0, z: 0.6 };
 // the other diners' round tables; 4 chairs each at angle i/4*2PI + 0.4 (radius 0.85)
 export const DINER_TABLES = [[-3.5, -4.3], [3.5, -4.3], [-8.0, 1.2], [-4.0, 1.0], [4.0, 1.0], [-8.5, 4.2], [-3.0, 4.4], [3.0, 4.4], [-1.5, -1.0]];      // Ronnie sits at z + 0.8, Chloe at z - 0.75
 
 const H = 3.4;
+const BOOTH_X = [-10.5, -7.5, -4.5, -1.5, 1.5, 4.5];      // (the booth dividers along the back wall)
 
 export function buildRestaurant(scene) {
   const k = new Kit(scene, { x0: -12, x1: 12, z0: -9, z1: 9, y1: H });
@@ -38,10 +39,19 @@ export function buildRestaurant(scene) {
   k.floor(-6, -5.2, 6, 5.0, carpetTex('#7a1a26', '#5e121c', '#c89a3e'), 0.003, 1.4);        // dining room carpet
   k.floor(6.5, 5.2, 12, 9, carpetTex('#2e2622', '#40342c', '#d4af37'), 0.004, 1.0);          // foyer
   restCeiling(scene);
+  // the coffered ceiling's grid (1.5m coffers wherever they keep clear of the walls); the chandeliers and pendants hang
+  // from it (under a beam or a boss: from its soffit). Built at the end, round them
+  const ceil = cofferPlan(H, { x0: -12, z0: -9, nx: 16, nz: 12, cell: 1.5, walls: [[-12.08, -9.08, 12.08, -8.92], [-12.08, 8.92, 12.08, 9.08], [-12.08, -9.08, -11.92, 9.08], [11.92, -9.08, 12.08, 9.08],
+    [-12.08, -6.3, 6.28, -6.1], [6.12, -9.08, 6.28, -6.12], [-12.08, -0.28, -6.0, -0.12], [-6.2, -6.2, -6.0, -0.12], [6.42, 5.12, 6.58, 9.08], [6.42, 5.12, 12.08, 5.3]] });
+  const hung = [];      // (where the chandeliers and pendants hang: no coffer rosettes there)
   wallZ(-9, -12, 12); wallZ(9, -12, 12); wallX(-12, -9, 9); wallX(12, -9, 9);
-  // gold-framed paintings round the walls (the big one is of food)
-  const painting = (x, z, ry, w, h, tex) => { marks.push({ x, y: 1.9, z, w: w + 0.3, h }); k.box(w + 0.12, h + 0.12, 0.04, x, 1.9, z, GOLD, { rot: [0, ry, 0] }); k.label('art', w, h, [x + Math.sin(ry) * 0.025, 1.9, z + Math.cos(ry) * 0.025], [0, ry, 0], { tex }); };
-  painting(-11.92 + 0.02, 6.5, Math.PI / 2, 1.4, 1.0, paintTex(0)); painting(-11.92 + 0.02, -3.0, Math.PI / 2, 1.2, 0.9, paintTex(1)); painting(0, 8.92 - 0.02, Math.PI, 1.8, 1.1, paintTex(2));
+  // gilt-framed paintings round the walls (the big one is of food, under a picture light), hung from the picture rail
+  const painting = (axis, c, a, d, w, h, tex, light = false) => {
+    const ry = axis === 'x' ? (d > 0 ? 0 : Math.PI) : (d > 0 ? Math.PI / 2 : -Math.PI / 2), o = 0.0045 + CANVAS_OUT, x = axis === 'x' ? a : c + d * o, z = axis === 'x' ? c + d * o : a;
+    marks.push({ x: axis === 'x' ? a : c, y: 1.9 + 0.12, z: axis === 'x' ? c : a, w: w + 0.45, h: h + 0.6 });
+    for (const [bx, by, bz] of giltFrame(k, axis, c, a, 1.9, w, h, d, { light })) k.lamp(bx, by, bz, 0xffe0a0, 0.012, false);
+    k.label('art', w, h, [x, 1.9, z], [0, ry, 0], { tex }); };
+  painting('z', -11.92, 6.5, 1, 1.4, 1.0, paintTex(0)); painting('z', -11.92, -3.0, 1, 1.2, 0.9, paintTex(1)); painting('x', 8.92, 0, -1, 1.8, 1.1, paintTex(2), true);
 
   // ================================================================ kitchen + the pass (north)
   wallZ(-6.2, -12, -2.0); wallZ(-6.2, 2.0, 4.3); R(4.3, -6.3, 6.2, -6.1, H - 2.2, 2.2 + (H - 2.2) / 2, RED);   // pass opening at x -2..2, kitchen door at 4.3..6.2
@@ -73,7 +83,7 @@ export function buildRestaurant(scene) {
   R(-6.15, -1.45, -6.05, -0.2, H - 2.3, 2.3 + (H - 2.3) / 2, RED);                        // over the doorway
   clothTable(k, -9.1, -3.2, 1.0, 4.4, { cloth: CLOTH, chairs: 4, chairColor: CHAIR, seat: VELVET, spots: 3, places: true });
   k.chair(-9.1, -5.75, Math.PI, CHAIR, VELVET); place(k, -9.1, 0.763, -5.2, Math.PI);
-  { const py = pendant(k, -9.1, -3.2, H - 1.05, H); k.lamp(-9.1, py, -3.2, 0xffe6a8, 0.1, false); k.halo(-9.1, py, -3.2, 1.6, 0xffe6a8); }
+  { const py = pendant(k, -9.0, -3.0, H - 1.05, ceil.at(-9.0, -3.0)); k.lamp(-9.0, py, -3.0, 0xffe6a8, 0.1, false); k.halo(-9.0, py, -3.0, 1.6, 0xffe6a8); hung.push([-9.0, -3.0]); }   // (from the boss where the beams cross)
   cabinet(k, { x: -11.7, z: -3.2, ry: -Math.PI / 2, w: 4.8, d: 0.4, h: 0.9, col: DARK, rows: [[0.18, 4, 'drawer'], [0, 4, 'door']], knobCol: GOLD }); ghost(k, -11.9, 0, -5.6, -11.5, 0.9, -0.8);   // sideboard
   k.spawns.push(new THREE.Vector3(-11.7, 1.0, -4.5), new THREE.Vector3(-11.7, 1.0, -2.0));
   // a three-tier birthday cake on the private table
@@ -87,7 +97,7 @@ export function buildRestaurant(scene) {
   for (let z = -5.2; z <= 1.2; z += 1.6) k.spawns.push(new THREE.Vector3(11.1, 1.2, z));
   wineWall(k, 11.92, -5.5, 1.5, 1.2, 2.9);                                                    // the wine wall: a rack of bottles
   for (let z = -5.0; z <= 1.0; z += 1.0) { k.lamp(11.72, 2.89, z, 0xffb050, 0.02); k.pool(11.82, 2.0, z, 1.4, 0x6a3a14); }      // (little lights under its cornice)
-  for (let z = -5; z <= 1; z += 2) { const py = pendant(k, 10.6, z, H - 1.15, H, 0.15, 0xd89a4a); k.lamp(10.6, py, z, 0xffb050, 0.05, false); k.halo(10.6, py, z, 1.1, 0xffb050); }
+  for (let z = -5; z <= 1; z += 2) { const py = pendant(k, 10.5, z, H - 1.15, ceil.at(10.5, z), 0.15, 0xd89a4a); k.lamp(10.5, py, z, 0xffb050, 0.05, false); k.halo(10.5, py, z, 1.1, 0xffb050); hung.push([10.5, z]); }   // (from the ceiling's border beam)
   sign("WINE LIST: RED, WHITE, AND WHATEVER RONNIE HASN'T FINISHED", 2.4, 0.4, [11.87, 3.05, -2.0], [0, -Math.PI / 2, 0], { bg: '#1a0508', fg: '#d4af37', border: GOLD_HEX, size: 40 });
   // lounge: armchairs round low tables, half-screened by a planter
   const armchair = (x, z, ry) => { clubChair(k, x, z, ry, VELVET); k.blockers.push({ x0: x - 0.39, x1: x + 0.39, z0: z - 0.39, z1: z + 0.39, y1: 0.42 }); k.seats.push({ x: x - Math.sin(ry) * 0.06, z: z - Math.cos(ry) * 0.06, yaw: ry + Math.PI, h: 0.42 }); };
@@ -112,7 +122,7 @@ export function buildRestaurant(scene) {
   sign('DRESS CODE: SMART. RONNIE\'S TROUSERS: STRAINED.', 1.4, 0.35, [11.88, 1.9, 7.2], [0, -Math.PI / 2, 0], { bg: '#f5f0e6', fg: '#5a0f18', border: GOLD_HEX, size: 36 });
 
   // ================================================================ booths along the back (south)
-  const BOOTHS = []; for (let x = -10.5; x < 6; x += 3.0) BOOTHS.push(x);
+  const BOOTHS = BOOTH_X;
   banquette(k, -11.9, 6.42, 7.75, 8.9, BOOTHS);                                             // (the banquette and its dividers: one fitting)
   for (const x of BOOTHS) boothDivider(k, x, 7.2, 8.88, 1.5);
   for (const x of BOOTHS) {
@@ -152,45 +162,6 @@ export function buildRestaurant(scene) {
   pane(1.55, 0.64, 5.4, 1.07, 5.812, 0); for (const x of [4.612, 6.188]) pane(0.3, 0.64, x, 1.07, 5.975, Math.PI / 2);
   sign('LOBSTERS: RONNIE HAS NAMED ALL OF THEM. AND EATEN TWO.', 1.5, 0.28, [5.4, 1.6, 5.786], [0, Math.PI, 0], { bg: '#0d47a1', fg: '#fff', border: null, size: 36 });
 
-  // ================================================================ wall dressing: cream panelled wainscot, gold dado rail,
-  // oxblood damask above, a cream cornice, and a brass sconce every few metres (its glow baked into the wall round it)
-  { const lower = panelTex(), upper = damaskTex();
-    for (const [x, z] of [[-9, 8.86], [-6, 8.86], [11.9, -2.0]]) marks.push({ x, y: 2.0, z, w: x > 11 ? 7.2 : 1.6, h: 1.4 });   // (the windows and the wine wall)
-    const faces = k.wallFaces({ colors: new Set([RED]), minH: H - 0.05, inside: (x, z) => x > -12 && x < 12 && z > -6.2 && z < 9 });
-    for (const f of faces) {
-      const box = (a, b, y0, h, depth, color, tex, tile) => { const cx = (a + b) / 2, L = b - a, o = f.c + f.dir * depth / 2;
-        if (tex) { if (f.axis === 'x') k.texBox(depth, h, L, o, y0 + h / 2, cx, tex, { tile }); else k.texBox(L, h, depth, cx, y0 + h / 2, o, tex, { tile }); }
-        else if (f.axis === 'x') k.box(depth, h, L, o, y0 + h / 2, cx, color); else k.box(L, h, depth, cx, y0 + h / 2, o, color); };
-      box(f.a0, f.a1, 0, 0.14, 0.035, 0x3a1c10);                                                   // skirting
-      box(f.a0, f.a1, 0.14, 0.82, 0.012, 0, lower, 0.6);                                           // cream panelling
-      box(f.a0, f.a1, 0.94, 0.05, 0.04, GOLD); box(f.a0, f.a1, 0.99, 0.02, 0.025, 0xf0e2c0);      // gold dado rail
-      box(f.a0, f.a1, 1.01, H - 1.2, 0.004, 0, upper, 0.7);                                        // damask paper
-      box(f.a0, f.a1, H - 0.19, 0.06, 0.04, GOLD); box(f.a0, f.a1, H - 0.13, 0.13, 0.08, 0xf2e6c8);   // cornice
-      if (f.a1 - f.a0 < 1.2) continue;
-      const n2 = Math.max(1, Math.floor((f.a1 - f.a0) / 2.8));
-      for (let i = 0; i < n2; i++) {
-        const a = f.a0 + (f.a1 - f.a0) * (i + 0.5) / n2, x = f.axis === 'x' ? f.c : a, z = f.axis === 'x' ? a : f.c;
-        if (marks.some(m => Math.hypot(m.x - x, m.z - z) < m.w / 2 + 0.35 && m.y + m.h / 2 > 1.7 && m.y - m.h / 2 < 2.5) || !k.clearInFront(f, a - 0.15, a + 0.15, 1.8, 2.5, 0.3)) continue;
-        const at = (d) => f.axis === 'x' ? [f.c + f.dir * d, a] : [a, f.c + f.dir * d];
-        const [bx, bz] = at(0.019); k.box(f.axis === 'x' ? 0.03 : 0.12, 0.22, f.axis === 'x' ? 0.12 : 0.03, bx, 2.05, bz, GOLD);       // brass back plate
-        const [ax, az] = at(0.09); k.box(f.axis === 'x' ? 0.12 : 0.025, 0.025, f.axis === 'x' ? 0.025 : 0.12, ax, 2.02, az, GOLD);   // arm
-        const [sx, sz] = at(0.15); k.cyl(0.055, 0.085, 0.13, sx, 2.14, sz, 0xf6dcb0, 12); k.cyl(0.014, 0.014, 0.08, sx, 2.06, sz, GOLD, 8);   // silk shade on its socket
-        k.lamp(sx, 2.12, sz, 0xffc880, 0.035);
-        k.bakeLamps.push([sx, 2.3, sz, 0.75, 2.4], [sx, 1.5, sz, 0.35, 1.6]);
-        k.pool(sx, 0.01, sz, 1.1, 0x6a3818);                                                                                       // a faint warm spill on the floor under it
-      }
-    }
-  }
-
-  // ================================================================ lighting: chandeliers, wall sconces
-  const chandelier = (x, z) => {
-    const L = chandelierFit(k, x, z, H - 0.8, H), g = L.pop();
-    for (const [lx, ly, lz] of L) k.lamp(lx, ly, lz, 0xffe6a8, 0.035);
-    k.lamp(g[0], g[1], g[2], 0xffe6a8, 0.085, false); k.halo(g[0], g[1], g[2], 1.6, 0xffe6a8);      // (the globe: the old big glow round it)
-  };
-  [[-3.5, -3.5], [3.5, -3.5], [0, 0.6], [-6.5, 2.6], [6.5, 2.6], [-3, 4.0], [3, 4.0]].forEach(([x, z]) => { chandelier(x, z); k.bakeLamps.push([x, H - 0.9, z, 1.3, 6.5]); });
-  for (let x = -10; x < 6; x += 3) k.lamp(x, 2.2, 8.85, 0xffc070, 0.08);
-
   // ================================================================ more jokes
   const jokes = [
     ['LA GRANDE PORTION', 6, 1.0, [0, 2.75, -6.33], [0, 0, 0], { tex: nameTex(), glow: true }],
@@ -204,11 +175,44 @@ export function buildRestaurant(scene) {
   ];
   for (const [t, w, h, pos, rot, o] of jokes) sign(t, w, h, pos, rot, o);
 
-  // ================================================================ windows, panelling, candlelight
-  for (const [i, x] of [-9, -6].entries()) k.window(x, 2.05, 8.9, 1.2, 1.0, Math.PI, streetViewTex(i + 6), { frame: 0xd4af37, bars: 1, curtains: 0x7a1020 });
-  // coffered ceiling: gold-edged beams
-  for (let x = -6; x <= 6; x += 3) k.box(0.14, 0.14, 11, x, H - 0.07, -0.2, 0xb08a4a);
-  for (let z = -5; z <= 5; z += 2.5) k.box(12, 0.14, 0.14, 0, H - 0.07, z, 0xb08a4a);
+  // ================================================================ wall dressing (restfit wallDress: skirting, fielded wainscot, a
+  // gilt dado rail, damask paper, a picture rail, a dentilled cornice) and a brass sconce every few metres (its glow baked
+  // into the wall round it); the back wall over the booths has its own lights, one on each divider
+  { const upper = damaskTex();
+    for (const [x, z] of [[-9, 8.86], [-6, 8.86], [11.9, -2.0]]) marks.push({ x, y: 2.0, z, w: x > 11 ? 7.2 : 1.6, h: 1.4 });   // (the windows and the wine wall)
+    const faces = k.wallFaces({ colors: new Set([RED]), minH: H - 0.05, inside: (x, z) => x > -12 && x < 12 && z > -6.2 && z < 9 });
+    const light = (bulbs) => { for (const [sx, sy, sz] of bulbs) { k.lamp(sx, sy, sz, 0xffc880, 0.035); k.bakeLamps.push([sx, sy + 0.18, sz, 0.75, 2.4], [sx, sy - 0.62, sz, 0.35, 1.6]); k.pool(sx, 0.01, sz, 1.1, 0x6a3818); } };
+    for (const f of faces) {
+      wallDress(k, f, H, upper);
+      if (f.a1 - f.a0 < 1.2 || (f.axis === 'z' && f.c > 8.8 && f.a0 < 6.4)) continue;
+      const n2 = Math.max(1, Math.floor((f.a1 - f.a0) / 2.8));
+      for (let i = 0; i < n2; i++) {
+        const a = f.a0 + (f.a1 - f.a0) * (i + 0.5) / n2, x = f.axis === 'x' ? f.c : a, z = f.axis === 'x' ? a : f.c;
+        if (marks.some(m => Math.hypot(m.x - x, m.z - z) < m.w / 2 + 0.35 && m.y + m.h / 2 > 1.7 && m.y - m.h / 2 < 2.5) || !k.clearInFront(f, a - 0.15, a + 0.15, 1.8, 2.5, 0.3)) continue;
+        light(sconce(k, f.axis === 'x' ? 'z' : 'x', f.c, a, 1.95, f.dir));
+      }
+    }
+    for (const x of BOOTH_X) light(sconce(k, 'x', 8.92, x, 1.95, -1, { arms: 2, span: 0.2 }));   // (over each booth divider, a light either side)
+  }
+
+  // ================================================================ lighting: chandeliers, wall sconces
+  const chandelier = (x, z) => {
+    const L = chandelierFit(k, x, z, H - 0.8, ceil.at(x, z)), g = L.pop();      // (from a beam's soffit where one runs over it)
+    for (const [lx, ly, lz] of L) k.lamp(lx, ly, lz, 0xffe6a8, 0.035);
+    k.lamp(g[0], g[1], g[2], 0xffe6a8, 0.085, false); k.halo(g[0], g[1], g[2], 1.6, 0xffe6a8);      // (the globe: the old big glow round it)
+  };
+  [[-3.5, -3.5], [3.5, -3.5], [0, 0.6], [-6.5, 2.6], [6.5, 2.6], [-3, 4.0], [3, 4.0]].forEach(([x, z]) => { chandelier(x, z); k.bakeLamps.push([x, H - 0.9, z, 1.3, 6.5]); hung.push([x, z]); });
+
+  // ================================================================ windows, candlelight, the coffered ceiling
+  // box sash windows on the street (restfit sashWindow; the street a picture behind them), velvet curtains on a pole
+  for (const [i, x] of [-9, -6].entries()) {
+    const view = new THREE.Mesh(new THREE.PlaneGeometry(1.2, 1.0), new THREE.MeshBasicMaterial({ map: streetViewTex(i + 6), color: 0xdddddd }));
+    view.position.set(x, 2.05, 8.92 - 0.006); view.rotation.y = Math.PI; scene.add(view);
+    for (const [w, h, gx, gy, gz, ry] of sashWindow(k, 'x', 8.92, x, 2.05, 1.2, 1.0, -1)) pane(w, h, gx, gy, gz, ry);
+    curtain(k, 'x', 8.92, x - 0.6, x + 0.6, -1, 0x7a1020, { top: 2.74, bottom: 1.32, ty: 1.78 });
+    k.halo(x, 2.05, 8.92 - 0.2, 1.32, 0x9ab8ff);
+  }
+  cofferedCeiling(k, ceil, hung);
   // candlelight: a warm pool on every table, chandelier light on the carpet, two real warm lights
   for (const [x, z] of [[DATE_TABLE.x, DATE_TABLE.z], ...DINER_TABLES]) k.pool(x, 0.77, z, 1.2, 0xffb060);
   for (let x = -10.5; x < 6; x += 3.0) k.pool(x + 1.5, 0.77, 7.15, 1.0, 0xffb060);
@@ -228,32 +232,16 @@ export function buildRestaurant(scene) {
 
 const GOLD_HEX = '#d4af37';
 
-// the ceiling: pale gold coffers (one plane, one texture), lit from within a touch so it reads warm, not black
+// the ceiling: warm plaster (one plane, a faint trowelled texture), lit from within a touch so it reads warm, not black;
+// the coffers, beams and rosettes are modelled (restfit cofferedCeiling)
 function restCeiling(scene) {
-  const t = canvasTex(256, 256, (g, w, h) => {
-    g.fillStyle = '#cfb47a'; g.fillRect(0, 0, w, h);                                   // the beams between coffers
-    g.fillStyle = '#e6d3a2'; g.fillRect(18, 18, w - 36, h - 36);                       // the coffer's sloped sides
-    g.fillStyle = '#b8955a'; g.beginPath(); g.moveTo(18, h - 18); g.lineTo(w - 18, h - 18); g.lineTo(w - 46, h - 46); g.lineTo(46, h - 46); g.fill();
-    g.beginPath(); g.moveTo(w - 18, 18); g.lineTo(w - 18, h - 18); g.lineTo(w - 46, h - 46); g.lineTo(w - 46, 46); g.fill();
-    g.fillStyle = '#efe0b8'; g.fillRect(46, 46, w - 92, h - 92);                       // the flat back
-    g.strokeStyle = '#c9a24a'; g.lineWidth = 4; g.strokeRect(58, 58, w - 116, h - 116);  // gilt bead
-    g.fillStyle = '#d4af37'; g.beginPath(); g.arc(w / 2, h / 2, 16, 0, 7); g.fill();   // rosette
-    g.fillStyle = '#f3e4b0'; for (let i = 0; i < 8; i++) { const a = i / 8 * Math.PI * 2; g.beginPath(); g.arc(w / 2 + Math.cos(a) * 22, h / 2 + Math.sin(a) * 22, 6, 0, 7); g.fill(); }
-    g.strokeStyle = 'rgba(90,60,20,0.5)'; g.lineWidth = 2; g.strokeRect(17, 17, w - 34, h - 34);
+  const t = canvasTex(128, 128, (g, w, h) => {
+    g.fillStyle = '#efe0b8'; g.fillRect(0, 0, w, h);
+    for (let i = 0; i < 60; i++) { const x = (i * 53) % w, y = (i * 37 + (i % 7) * 11) % h; g.fillStyle = i % 2 ? 'rgba(255,250,230,0.10)' : 'rgba(150,120,70,0.06)'; g.beginPath(); g.ellipse(x, y, 10 + (i % 5) * 3, 5 + (i % 3) * 2, i, 0, 7); g.fill(); }
   });
   t.wrapS = t.wrapT = THREE.RepeatWrapping; t.repeat.set(24 / 1.5, 18 / 1.5);
   const m = new THREE.Mesh(new THREE.PlaneGeometry(24, 18), new THREE.MeshLambertMaterial({ map: t, emissive: 0x6a5030, emissiveMap: t }));
   m.rotation.x = Math.PI / 2; m.position.set(0, H, 0); scene.add(m);
-}
-// cream raised-panel wainscot (0.6m a panel)
-function panelTex() {
-  return canvasTex(128, 128, (g, w, h) => {
-    g.fillStyle = '#eadcbc'; g.fillRect(0, 0, w, h);
-    g.fillStyle = '#f8eed6'; g.fillRect(14, 14, w - 28, 4); g.fillRect(14, 14, 4, h - 28);          // lit top/left bevel
-    g.fillStyle = '#b8a47e'; g.fillRect(14, h - 18, w - 28, 4); g.fillRect(w - 18, 14, 4, h - 28);  // shaded bottom/right bevel
-    g.fillStyle = '#e2d2ae'; g.fillRect(18, 18, w - 36, h - 36);
-    g.fillStyle = 'rgba(120,90,50,0.35)'; g.fillRect(0, 0, 2, h);
-  });
 }
 // oxblood damask wallpaper
 function damaskTex() {

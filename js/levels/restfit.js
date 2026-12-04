@@ -7,9 +7,11 @@
 //   place()       a laid place: gilt charger, rimmed plate, napkin, knife, fork, spoon, wine glass and tumbler
 //   candle()      a brass candlestick with a dripping candle (returns where the flame goes)
 //   and one builder per thing: rose vase, planter, dessert trolley, grand piano, lobster tank, chandelier, booths
+//   the shell: wallDress() (skirting, wainscot, dado, paper, picture rail, cornice), sconce(), giltFrame(),
+//   sashWindow(), cofferPlan() / cofferedCeiling()
 import * as THREE from 'three';
 import { sp, bev, turned, cushion, WOOD, FABRIC, METAL, GLAZE, PAINT, STONE } from './surface.js';
-import { put, rodG, ring, shade, framedFront, cabinet } from './gardenfit.js';
+import { put, rodG, ring, shade, framedFront, cabinet, onWall, faceRy, mould } from './gardenfit.js';
 import { leafyHedge } from './outdoor.js';
 
 const V3 = (x, y, z) => new THREE.Vector3(x, y, z), UP = V3(0, 1, 0), X1 = V3(1, 0, 0), Z1 = V3(0, 0, 1);
@@ -555,7 +557,7 @@ export function waitingBench(k, x0, x1, z0, z1) {
   P(bev(L, 0.62, 0.04, 0.01), RC.OAK, WOOD, 0, 0.78, d / 2 - 0.03, [0, 0, 0], { gloss: 0.45 });
   P(cushion(L - 0.1, 0.5, 0.06, 0.03, 0.0), V, FABRIC, 0, 0.78, d / 2 - 0.08, [0, 0, 0], { gloss: 0.15 });
   for (let i = 0; i < Math.round(L / 0.25); i++) for (let j = 0; j < 2; j++) P(new THREE.SphereGeometry(0.009, 6, 4), shade(V, 0.6), FABRIC, -L / 2 + 0.15 + i * 0.25 + (j ? 0.125 : 0), 0.68 + j * 0.2, d / 2 - 0.11, [0, 0, 0], { gloss: 0.2 });
-  k.blockers.push({ x0, x1, z0, z1, y1: 0.45 }); ghost(k, x0, 0, z0, x1, 0.45, z1);
+  k.blockers.push({ x0, x1, z0, z1, y1: 0.45 }); ghost(k, x0, 0, z0, x1, 0.45, z1); ghost(k, x1 - 0.05, 0.45, z0, x1, 1.09, z1);
 }
 // the cloakroom: an open oak wardrobe at x0..x1, z0..z1 (open toward +x): sides, back, plinth, a cornice, a hat shelf
 // with a bowler on it, a brass rail with coats on wooden hangers
@@ -576,4 +578,216 @@ export function cloakroom(k, x0, x1, z0, z1, h, coats) {
     P(g, col, FABRIC, lx, yt - 0.49, 0.02, [0, 0, 0], { gloss: 0.1 });
     P(new THREE.CylinderGeometry(0.06, 0.075, 0.06, 10).scale(1, 1, 0.6), col, FABRIC, lx, yt, 0.02, [0, 0, 0], { gloss: 0.1 }); });
   k.blockers.push({ x0, x1, z0, z1, y1: h }); ghost(k, x0, 0, z0, x1, h, z1);
+}
+
+// ---------------------------------------------------------------------------------------------------- the room's shell
+// a profile swept round a w x h rectangle in the local x-y plane, facing -z (a picture frame, a window casing, a
+// coffer's moulding, a raised field): prof [[inset, out]] from the back of the outer edge over the face (inset in from
+// the outer edge, out toward -z); the corners come out mitred. A point given twice makes a crisp edge there. fill:
+// close the middle with a flat at the last point
+export function rectSweep(w, h, prof, { fill = false } = {}) {
+  const P = [], I = [];
+  const rows = prof.map(([ins, out]) => { const a = w / 2 - ins, b = h / 2 - ins; return [[-a, -b, -out], [a, -b, -out], [a, b, -out], [-a, b, -out]]; });
+  for (let s = 0; s < 4; s++) {
+    const base = P.length / 3;
+    for (let i = 0; i < prof.length; i++) P.push(...rows[i][s], ...rows[i][(s + 1) % 4]);
+    for (let i = 0; i < prof.length - 1; i++) { const A = base + i * 2, B = A + 1, A2 = A + 2, B2 = A + 3; I.push(A, B2, B, A, A2, B2); }
+  }
+  if (fill) { const r = rows[prof.length - 1], base = P.length / 3; for (const v of r) P.push(...v); I.push(base, base + 2, base + 1, base, base + 3, base + 2); }
+  const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(P, 3)); g.setIndex(I); g.computeVertexNormals(); return g;
+}
+// a wall's frame (gardenfit's onWall: axis the wall runs along, c its face, a along it, d the way it faces): the placer
+// (local x along the wall, y up, -z into the room) and where a local point is in the world
+const wallFrame = (k, axis, c, a, d) => { const ry = faceRy(axis, d), x = axis === 'x' ? a : c, z = axis === 'x' ? c : a, cs = Math.cos(ry), sn = Math.sin(ry);
+  return [onWall(k, axis, c, a, d), (lx, y, lz) => [x + lx * cs + lz * sn, y, z - lx * sn + lz * cs]]; };
+const PAPER = 0.0045;      // (the damask paper's face: what's fixed to the wall sits on it)
+const SKIRT = [[0, 0], [0.024, 0], [0.024, 0], [0.024, 0.13], [0.022, 0.138], [0.017, 0.142], [0.017, 0.15], [0.02, 0.158], [0.02, 0.166], [0.014, 0.176], [0.01, 0.188], [0.006, 0.196], [0.006, 0.2], [0, 0.2]];
+const DADO = [[0, 0], [0.01, 0], [0.016, 0.006], [0.018, 0.014], [0.026, 0.022], [0.03, 0.034], [0.028, 0.046], [0.02, 0.054], [0.02, 0.06], [0.014, 0.066], [0, 0.07]];
+const PRAIL = [[0, 0], [0.008, 0], [0.012, 0.004], [0.02, 0.012], [0.022, 0.022], [0.016, 0.03], [0.016, 0.036], [0, 0.04]];
+const CORNICE = [[0, 0], [0.012, 0], [0.016, 0.005], [0.018, 0.012], [0.022, 0.02], [0.022, 0.03], [0.022, 0.075], [0.05, 0.075], [0.056, 0.08], [0.058, 0.085], [0.058, 0.085], [0.058, 0.12],
+  [0.062, 0.124], [0.07, 0.132], [0.085, 0.15], [0.1, 0.172], [0.115, 0.195], [0.125, 0.214], [0.132, 0.228], [0.136, 0.236], [0.136, 0.24], [0, 0.24]];
+const PANEL_MOULD = [[0, 0], [0, 0.004], [0.004, 0.01], [0.009, 0.013], [0.014, 0.012], [0.018, 0.008], [0.02, 0.004], [0.02, 0]];
+const FIELD = [[0, 0], [0, 0.004], [0.004, 0.006], [0.004, 0.006], [0.04, 0.015], [0.04, 0.015], [0.044, 0.017]];
+// the dressing on one wall face (kit.wallFaces' face: axis its normal): a moulded oak skirting, fielded wainscot
+// panels (stiles, rails, raised fields in moulded frames) to a gilt moulded dado rail, the damask paper, a moulded
+// picture rail, a dentilled cornice with a gilt bead. Behind anything standing against the wall from the floor to over
+// the dado (a banquette, the sideboard) the wainscot stops.
+export function wallDress(k, f, H, paper, { tile = 0.7, cream = 0xeadcbc, dado = 0.92, rail = 2.9 } = {}) {
+  const axis = f.axis === 'x' ? 'z' : 'x', CR = 0xf2e6c8, B = 0.004;
+  // each band stops where something stands in it (a banquette, the sideboard, the pass counter, a doorway's header)
+  const n = f.axis === 'x' ? 0 : 2, al = f.axis === 'x' ? 2 : 0;
+  const items = (k.boxRec || []).filter(o => f.dir > 0 ? (o.max[n] > f.c + 0.002 && o.min[n] < f.c + 0.15) : (o.min[n] < f.c - 0.002 && o.max[n] > f.c - 0.15));
+  const runsFor = (y0, y1, dep) => { let r = [[f.a0, f.a1]];
+    for (const o of items) { if (o.max[1] <= y0 || o.min[1] >= y1 || (f.dir > 0 ? o.min[n] - f.c : f.c - o.max[n]) >= dep) continue; const u = o.min[al], v = o.max[al];
+      r = r.flatMap(([p, q]) => (v <= p || u >= q) ? [[p, q]] : [[p, u], [v, q]].filter(([s2, t]) => t - s2 > 0.05)); }
+    return r; };
+  const along = (r0, r1) => wallFrame(k, axis, f.c, (r0 + r1) / 2, f.dir)[0];
+  for (const [r0, r1] of runsFor(0, dado + 0.07, 0.045)) {
+    const rl = r1 - r0, Q = along(r0, r1);
+    Q(new THREE.BoxGeometry(rl, dado + 0.02, 0.012), cream, PAINT, 0, (dado + 0.02) / 2, -0.006, [0, 0, 0], { gloss: 0.35 });            // the boarding behind the panels
+    mould(Q, 0x3a1c10, WOOD, SKIRT, rl, 0, 0, -0.012, 0, { gloss: 0.45 });                                                           // the skirting
+    Q(bev(rl, 0.1, 0.02, 0.004), cream, PAINT, 0, 0.25, -0.022, [0, 0, 0], { gloss: 0.4, grain: X1 });                                  // bottom rail
+    Q(bev(rl, 0.1, 0.02, 0.004), cream, PAINT, 0, dado - 0.05, -0.022, [0, 0, 0], { gloss: 0.4, grain: X1 });                           // top rail
+    const np = Math.max(1, Math.round(rl / 0.62)), bay = rl / np, sw = 0.08, ph = dado - 0.4;
+    for (let i = 0; i <= np; i++) { const sx = -rl / 2 + i * bay + (i === 0 ? sw / 2 : i === np ? -sw / 2 : 0);
+      Q(bev(sw, ph + 0.002, 0.02, 0.004), cream, PAINT, sx, 0.3 + ph / 2, -0.022, [0, 0, 0], { gloss: 0.4, grain: UP }); }          // stiles
+    for (let i = 0; i < np; i++) { const pw = bay - sw, px = -rl / 2 + (i + 0.5) * bay, py = 0.3 + ph / 2;
+      if (pw < 0.12) continue;
+      Q(rectSweep(pw, ph, PANEL_MOULD), shade(cream, 1.04), PAINT, px, py, -0.012, [0, 0, 0], { gloss: 0.4 });                        // the panel's moulding
+      Q(rectSweep(pw - 0.05, ph - 0.05, FIELD, { fill: true }), cream, PAINT, px, py, -0.012, [0, 0, 0], { gloss: 0.4 }); }          // the raised field
+    mould(Q, RC.GILT, METAL, DADO, rl, 0, dado, -0.012, 0, { gloss: 0.75 });                                                           // the dado rail
+  }
+  const ph2 = H - 0.31 - dado, py2 = dado + 0.07 + ph2 / 2;
+  for (const [r0, r1] of runsFor(dado + 0.07, H - 0.24, 0.005)) { const l2 = r1 - r0, m2 = (r0 + r1) / 2;      // the damask paper
+    if (f.axis === 'x') k.texBox(B, ph2, l2, f.c + f.dir * B / 2, py2, m2, paper, { tile }); else k.texBox(l2, ph2, B, m2, py2, f.c + f.dir * B / 2, paper, { tile }); }
+  for (const [r0, r1] of runsFor(rail, rail + 0.04, 0.03)) mould(along(r0, r1), CR, PAINT, PRAIL, r1 - r0, 0, rail, -B, 0, { gloss: 0.35 });   // the picture rail
+  for (const [r0, r1] of runsFor(H - 0.24, H, 0.14)) { const Q = along(r0, r1), l2 = r1 - r0;
+    mould(Q, CR, PAINT, CORNICE, l2, 0, H - 0.24, 0, 0, { gloss: 0.25 });                                                                    // the cornice
+    Q(new THREE.CylinderGeometry(0.006, 0.006, l2, 8).rotateZ(Math.PI / 2), RC.GILT, METAL, 0, H - 0.122, -0.057, [0, 0, 0], { gloss: 0.8 });   // its gilt bead
+    const nd = Math.floor((l2 - 0.02) / 0.05);
+    for (let i = 0; i < nd; i++) Q(new THREE.BoxGeometry(0.024, 0.042, 0.028), CR, PAINT, -l2 / 2 + 0.035 + i * (l2 - 0.07) / Math.max(1, nd - 1), H - 0.187, -0.036, [0, 0, 0], { gloss: 0.25 }); }   // the dentils
+}
+// a brass wall light (onWall's axis/c/a/d; y the back plate's centre): a cast oval plate with a beaded rim, a knop
+// above and a drop below, one or two scrolled arms (a curl under each) to a drip pan and a candle sleeve, a pleated silk
+// shade with brass rims on a carrier and a finial. Returns the bulbs (world)
+export function sconce(k, axis, c, a, y, d, { arms = 1, span = 0.2, out = 0.15, silk = 0xf6dcb0 } = {}) {
+  const [P, W] = wallFrame(k, axis, c, a, d), Bc = RC.BRASS, o = { gloss: 0.85 }, bulbs = [];
+  P(lath([[0, 0], [0.048, 0], [0.048, 0.004], [0.042, 0.01], [0.03, 0.016], [0.014, 0.02], [0, 0.021]], 20).rotateX(-Math.PI / 2).scale(1, 1.75, 1), Bc, METAL, 0, y, -PAPER, [0, 0, 0], o);
+  for (let i = 0; i < 18; i++) { const t = i / 18 * Math.PI * 2; P(new THREE.SphereGeometry(0.0045, 6, 4), shade(Bc, 1.08), METAL, Math.cos(t) * 0.046, y + Math.sin(t) * 0.0805, -PAPER - 0.004, [0, 0, 0], o); }
+  P(lath([[0, 0], [0.008, 0], [0.012, 0.008], [0.006, 0.016], [0.01, 0.024], [0.004, 0.032], [0, 0.036]], 10), Bc, METAL, 0, y + 0.07, -PAPER - 0.012, [0, 0, 0], o);
+  P(lath([[0, 0], [0.008, 0], [0.012, 0.01], [0.006, 0.02], [0.009, 0.03], [0, 0.046]], 10).rotateX(Math.PI), Bc, METAL, 0, y - 0.07, -PAPER - 0.012, [0, 0, 0], o);
+  P(lath([[0.018, 0], [0.02, 0.006], [0.014, 0.014], [0.012, 0.02], [0, 0.02]], 12).rotateX(-Math.PI / 2), Bc, METAL, 0, y, -PAPER - 0.016, [0, 0, 0], o);      // the arm's collar
+  for (const s of arms === 2 ? [-1, 1] : [0]) {
+    const ex = s * span, cy = y + 0.035, cz = -out;
+    const cv = new THREE.CatmullRomCurve3([V3(0, y, -0.028), V3(ex * 0.25, y - 0.045, -out * 0.35), V3(ex * 0.7, y - 0.055, -out * 0.75), V3(ex, y - 0.02, cz), V3(ex, cy - 0.004, cz)]);
+    P(new THREE.TubeGeometry(cv, 20, 0.0075, 7), Bc, METAL, 0, 0, 0, [0, 0, 0], o);
+    { const p = cv.getPoint(0.45); P(new THREE.TorusGeometry(0.016, 0.0035, 5, 12, Math.PI * 1.5), Bc, METAL, p.x, p.y - 0.018, p.z, [0, s ? Math.atan2(-out, ex) : Math.PI / 2, 0], o); }   // the curl under it
+    P(lath([[0.006, 0], [0.03, 0.004], [0.034, 0.011], [0.028, 0.013], [0.016, 0.015], [0.013, 0.024], [0.013, 0.026], [0, 0.026]], 16), Bc, METAL, ex, cy, cz, [0, 0, 0], o);    // drip pan
+    P(new THREE.CylinderGeometry(0.0115, 0.0115, 0.07, 10), RC.WAX, PAINT, ex, cy + 0.06, cz, [0, 0, 0], { gloss: 0.3 });                         // candle sleeve
+    const sy = cy + 0.075, n = 22, g = new THREE.CylinderGeometry(0.046, 0.078, 0.11, n * 2, 1, true), q = g.attributes.position;
+    for (let i = 0; i < q.count; i++) { const t = Math.atan2(q.getZ(i), q.getX(i)), f2 = 1 + 0.035 * Math.cos(t * n); q.setX(i, q.getX(i) * f2); q.setZ(i, q.getZ(i) * f2); } g.computeVertexNormals();
+    P(g, silk, FABRIC, ex, sy + 0.055, cz, [0, 0, 0], { gloss: 0.1 });
+    const g2 = g.clone().scale(0.975, 1, 0.975); g2.setIndex(Array.from(g2.index.array).reverse()); g2.computeVertexNormals(); P(g2, shade(silk, 1.05), FABRIC, ex, sy + 0.055, cz, [0, 0, 0], { gloss: 0.1 });
+    P(ring(0.081, 0.003, 32, 4).rotateX(Math.PI / 2), Bc, METAL, ex, sy, cz, [0, 0, 0], o); P(ring(0.048, 0.003, 24, 4).rotateX(Math.PI / 2), Bc, METAL, ex, sy + 0.11, cz, [0, 0, 0], o);
+    for (let i = 0; i < 3; i++) P(new THREE.CylinderGeometry(0.002, 0.002, 0.046, 4).rotateZ(Math.PI / 2).translate(0.023, 0, 0), Bc, METAL, ex, sy + 0.108, cz, [0, i * Math.PI * 2 / 3, 0], o);   // the carrier
+    P(lath([[0, 0], [0.008, 0], [0.01, 0.008], [0.004, 0.016], [0, 0.022]], 10), Bc, METAL, ex, sy + 0.108, cz, [0, 0, 0], o);                     // its finial
+    bulbs.push(W(ex, cy + 0.11, cz));
+  }
+  return bulbs;
+}
+// a gilt picture frame (onWall's axis/c/a/d; y the picture's centre, w x h the picture): a swept moulding (an outer
+// bead, a scotia, a raised ogee, a hollow, a sight bead) with pearls round the sight, shells on the corners, a cartouche
+// crest, a brass title plate; hung by two cords from a hook on the picture rail. light: a brass picture light over it
+// (returns its bulbs). The canvas goes CANVAS_OUT off the wall, behind the sight bead
+export const CANVAS_OUT = 0.024;
+export function giltFrame(k, axis, c, a, y, w, h, d, { rail = 2.9, light = false } = {}) {
+  const [P, W] = wallFrame(k, axis, c, a, d), G = RC.GILT, o = { gloss: 0.75 }, Bw = 0.09, ow = w + 2 * Bw, oh = h + 2 * Bw, out = [];
+  P(rectSweep(ow, oh, [[0, 0], [0, 0], [0, 0.03], [0.006, 0.038], [0.014, 0.042], [0.02, 0.04], [0.026, 0.034], [0.034, 0.036], [0.044, 0.048], [0.054, 0.054], [0.062, 0.05], [0.07, 0.04], [0.076, 0.034], [0.082, 0.036], [0.086, 0.032], [0.09, 0.026], [0.09, 0.026], [0.09, 0.0]]),
+    G, METAL, 0, y, -PAPER, [0, 0, 0], o);
+  for (const [L2, horiz] of [[w + 0.016, true], [h + 0.016, false]]) { const nn = Math.round(L2 / 0.024);      // pearls round the sight
+    for (const s of [-1, 1]) for (let i = 0; i < nn; i++) { const t = -L2 / 2 + (i + 0.5) * L2 / nn;
+      P(new THREE.SphereGeometry(0.0055, 6, 4), shade(G, 1.1), METAL, horiz ? t : s * (w / 2 + 0.012), horiz ? y + s * (h / 2 + 0.012) : y + t, -PAPER - 0.035, [0, 0, 0], o); } }
+  for (const [sx, sy] of [[-1, -1], [1, -1], [1, 1], [-1, 1]]) { const cx = sx * (ow / 2 - 0.04), cy = y + sy * (oh / 2 - 0.04), base = Math.atan2(-sy, -sx);      // shells on the corners
+    for (let i = -3; i <= 3; i++) { const t = base + i * 0.3; P(new THREE.SphereGeometry(0.008, 6, 4).scale(1, 3.2, 0.9), shade(G, 1.04), METAL, cx + Math.cos(t) * 0.022, cy + Math.sin(t) * 0.022, -PAPER - 0.05, [0, 0, t - Math.PI / 2], o); }
+    P(new THREE.SphereGeometry(0.012, 8, 6).scale(1, 1, 0.7), G, METAL, cx, cy, -PAPER - 0.052, [0, 0, 0], o); }
+  { const cy = y + oh / 2 + 0.03;      // the crest: an oval cartouche with leaves either side
+    P(lath([[0, 0], [0.05, 0], [0.05, 0.006], [0.042, 0.014], [0.026, 0.02], [0, 0.022]], 18).rotateX(-Math.PI / 2).scale(1, 0.75, 1), G, METAL, 0, cy, -PAPER - 0.02, [0, 0, 0], o);
+    P(ring(0.05, 0.005, 24, 5).scale(1, 0.75, 1), shade(G, 1.08), METAL, 0, cy, -PAPER - 0.022, [0, 0, 0], o);
+    for (const s of [-1, 1]) for (let i = 0; i < 4; i++) P(new THREE.SphereGeometry(0.009, 6, 4).scale(1, 2.8, 0.8), shade(G, 1.03), METAL, s * (0.065 + i * 0.03), cy - 0.012 - i * 0.004, -PAPER - 0.03, [0, 0, s * (1.2 + i * 0.12)], o); }
+  P(bev(0.16, 0.03, 0.004, 0.0015), RC.BRASS, METAL, 0, y - oh / 2 + 0.045, -PAPER - 0.05, [0, 0, 0], { gloss: 0.9 });                   // the title plate
+  const hy = rail + 0.03, ty = y + oh / 2 - 0.03;      // the hook on the picture rail, the cords down behind the frame
+  P(new THREE.TorusGeometry(0.014, 0.003, 5, 10, Math.PI * 1.3), RC.BRASS, METAL, 0, hy, -PAPER - 0.024, [0, Math.PI / 2, Math.PI * 0.35], { gloss: 0.85 });
+  P(new THREE.CylinderGeometry(0.003, 0.003, 0.05, 5), RC.BRASS, METAL, 0, hy - 0.035, -PAPER - 0.032, [0, 0, 0], { gloss: 0.85 });
+  for (const s of [-1, 1]) k.parts.push(sp(rodG(W(0, hy - 0.06, -PAPER - 0.032), W(s * (w / 2 + 0.02), ty, -PAPER - 0.01), 0.0022, 5), 0xb8a070, FABRIC, [0, 0, 0], [0, 0, 0], { gloss: 0.3 }));
+  if (light) {      // a brass picture light: a round plate, a curved arm, a long hood with the bulbs under it
+    const ly = y + oh / 2 + 0.16, hl = Math.min(0.8, w * 0.55);
+    P(lath([[0, 0], [0.03, 0], [0.03, 0.006], [0.018, 0.014], [0, 0.016]], 16).rotateX(-Math.PI / 2), RC.BRASS, METAL, 0.12, ly, -PAPER, [0, 0, 0], o);
+    const cv = new THREE.CatmullRomCurve3([V3(0.12, ly, -0.012), V3(0.12, ly + 0.04, -0.07), V3(0.12, ly + 0.03, -0.15), V3(0.12, ly - 0.005, -0.19)]);
+    P(new THREE.TubeGeometry(cv, 14, 0.006, 6), RC.BRASS, METAL, 0, 0, 0, [0, 0, 0], o);
+    const hd = new THREE.CylinderGeometry(0.04, 0.04, hl, 18, 1, true, 0, Math.PI).rotateZ(Math.PI / 2);
+    P(hd, RC.BRASS, METAL, 0, ly - 0.02, -0.2, [-0.5, 0, 0], o);
+    const hd2 = hd.clone(); hd2.setIndex(Array.from(hd2.index.array).reverse()); hd2.computeVertexNormals(); P(hd2, 0xf3e6c0, PAINT, 0, ly - 0.02, -0.2, [-0.5, 0, 0], { gloss: 0.5 });
+    for (const s of [-1, 1]) P(new THREE.CircleGeometry(0.04, 12, 0, Math.PI).rotateY(s * Math.PI / 2), RC.BRASS, METAL, s * hl / 2, ly - 0.02, -0.2, [-0.5, 0, 0], o);
+    for (const t of [-0.3, 0, 0.3]) out.push(W(t * hl, ly - 0.035, -0.205));
+  }
+  return out;
+}
+// a box sash window (onWall's axis/c/a/d; the opening centred at y, w x h; the street a picture behind it): a deep
+// moulded casing with a gilt bead, an oak window board with a bullnose on two turned brackets, the two sashes (stiles,
+// rails, meeting rails, glazing bars, the top sash's horns), a brass fastener and sash lifts. Returns each sash's pane
+// as [w, h, x, y, z, ry] (world) for the see-through sheet
+export function sashWindow(k, axis, c, a, y, w, h, d, { paint = 0xf2ead8 } = {}) {
+  const [P, W] = wallFrame(k, axis, c, a, d), o = { gloss: 0.45 }, y0 = y - h / 2, y1 = y + h / 2, ry = faceRy(axis, d), glass = [];
+  const CB = 0.1, CAS = [[0, 0], [0, 0.02], [0.006, 0.026], [0.012, 0.026], [0.012, 0.026], [0.016, 0.03], [0.02, 0.04], [0.03, 0.05], [0.045, 0.058], [0.06, 0.062], [0.075, 0.064], [0.086, 0.065], [0.09, 0.06], [0.094, 0.066], [0.1, 0.066], [0.1, 0.066], [0.1, 0]];
+  P(rectSweep(w + 2 * CB, h + 2 * CB, CAS), paint, PAINT, 0, y, -PAPER, [0, 0, 0], o);
+  for (const [L2, hz] of [[w + 0.12, true], [h + 0.12, false]]) for (const s of [-1, 1]) {      // the gilt bead round the casing
+    const g = new THREE.CylinderGeometry(0.005, 0.005, L2, 8); if (hz) g.rotateZ(Math.PI / 2);
+    P(g, RC.GILT, METAL, hz ? 0 : s * (w / 2 + 0.06), hz ? y + s * (h / 2 + 0.06) : y, -PAPER - 0.062, [0, 0, 0], { gloss: 0.8 }); }
+  const bw = w + 2 * CB + 0.08, by = y0 - 0.018;      // the window board, two turned brackets under its horns
+  P(bev(bw, 0.03, 0.096, 0.012, 2), RC.OAK, WOOD, 0, by, -PAPER - 0.048, [0, 0, 0], { gloss: 0.5, grain: X1 });
+  for (const s of [-1, 1]) P(lath([[0, 0], [0.018, 0], [0.024, 0.014], [0.016, 0.03], [0.02, 0.05], [0.01, 0.07], [0, 0.075]], 10).scale(0.9, 1, 0.75).rotateX(Math.PI), RC.OAK, WOOD, s * (w / 2 + CB - 0.01), by - 0.015, -PAPER - 0.03, [0, 0, 0], { gloss: 0.45 });
+  const mid = y + 0.01, sash = (sy0, sy1, lz, top) => {      // a sash: the top one behind, the bottom one in front; three panes over two
+    const sw2 = 0.045, tr = top ? 0.05 : 0.03, br = top ? 0.03 : 0.07, sh2 = sy1 - sy0, cy = (sy0 + sy1) / 2, dz = 0.03;
+    for (const s of [-1, 1]) P(bev(sw2, sh2 + (top ? 0.045 : 0), dz, 0.004), paint, PAINT, s * (w / 2 - sw2 / 2), cy - (top ? 0.0225 : 0), lz, [0, 0, 0], { ...o, grain: UP });
+    P(bev(w - 2 * sw2 + 0.002, tr, dz, 0.004), paint, PAINT, 0, sy1 - tr / 2, lz, [0, 0, 0], { ...o, grain: X1 });
+    P(bev(w - 2 * sw2 + 0.002, br, dz + (top ? 0 : 0.004), 0.004), paint, PAINT, 0, sy0 + br / 2, lz, [0, 0, 0], { ...o, grain: X1 });
+    const gx0 = -w / 2 + sw2, gx1 = w / 2 - sw2, gy0 = sy0 + br, gy1 = sy1 - tr;
+    for (const t of [1 / 3, 2 / 3]) P(bev(0.016, gy1 - gy0 + 0.002, 0.022, 0.003), paint, PAINT, gx0 + (gx1 - gx0) * t, (gy0 + gy1) / 2, lz, [0, 0, 0], { ...o, grain: UP });
+    P(bev(gx1 - gx0 + 0.002, 0.016, 0.022, 0.003), paint, PAINT, 0, (gy0 + gy1) / 2, lz, [0, 0, 0], { ...o, grain: X1 });
+    if (top) for (const s of [-1, 1]) P(lath([[0, 0], [0.014, 0], [0.02, 0.012], [0.014, 0.024], [0, 0.03]], 8).scale(1, 1, 0.7).rotateX(Math.PI), paint, PAINT, s * (w / 2 - sw2 / 2), sy0 - 0.045, lz, [0, 0, 0], o);   // the horns
+    const [gx, gy, gz] = W(0, (gy0 + gy1) / 2, lz); glass.push([gx1 - gx0, gy1 - gy0, gx, gy, gz, ry]);
+  };
+  sash(mid - 0.016, y1, -PAPER - 0.02, true); sash(y0, mid + 0.016, -PAPER - 0.052, false);
+  P(bev(0.05, 0.006, 0.026, 0.002), RC.BRASS, METAL, -0.02, mid + 0.019, -PAPER - 0.052, [0, 0, 0], { gloss: 0.9 });                   // the fastener on the meeting rail
+  P(new THREE.TorusGeometry(0.016, 0.0035, 5, 10, Math.PI), RC.BRASS, METAL, -0.02, mid + 0.023, -PAPER - 0.052, [-Math.PI / 2, 0, 0], { gloss: 0.9 });
+  for (const s of [-1, 1]) P(new THREE.TorusGeometry(0.014, 0.003, 5, 10, Math.PI), RC.BRASS, METAL, s * w / 4, y0 + 0.035, -PAPER - 0.0735, [-Math.PI / 2, 0, 0], { gloss: 0.9 });   // the lifts
+  return glass;
+}
+// a coffered ceiling: a grid of cells (cell metres square, nx x nz from x0, z0), a cell coffered where it keeps m clear
+// of every wall (walls: [x0, z0, x1, z1] boxes that reach the ceiling). plan.at(x, z): the ceiling a fitting there
+// hangs from (under a beam or a boss: their soffit)
+export function cofferPlan(H, { x0, z0, nx, nz, cell, walls, m = 0.15 }) {
+  const hit = (a0, b0, a1, b1) => walls.some(([u0, v0, u1, v1]) => a0 < u1 && a1 > u0 && b0 < v1 && b1 > v0), on = [];
+  for (let i = 0; i < nx; i++) { on[i] = []; for (let j = 0; j < nz; j++) { const cx0 = x0 + i * cell, cz0 = z0 + j * cell; on[i][j] = !hit(cx0 - m, cz0 - m, cx0 + cell + m, cz0 + cell + m); } }
+  const In = (i, j) => i >= 0 && j >= 0 && i < nx && j < nz && on[i][j], D = 0.16, DB = 0.18, hw = 0.14;
+  const segX = [], segZ = [], nodes = new Map();      // beams along x (grid line j, cell i), along z (grid line i, cell j); where they cross
+  for (let j = 0; j <= nz; j++) for (let i = 0; i < nx; i++) if (In(i, j) || In(i, j - 1)) segX.push([i, j]);
+  for (let i = 0; i <= nx; i++) for (let j = 0; j < nz; j++) if (In(i, j) || In(i - 1, j)) segZ.push([i, j]);
+  for (const [i, j] of segX) { nodes.set(i + ',' + j, [i, j]); nodes.set(i + 1 + ',' + j, [i + 1, j]); } for (const [i, j] of segZ) { nodes.set(i + ',' + j, [i, j]); nodes.set(i + ',' + (j + 1), [i, j + 1]); }
+  const X = (i) => x0 + i * cell, Z = (j) => z0 + j * cell;
+  const at = (x, z, r = 0.13) => {
+    for (const [i, j] of nodes.values()) if (Math.abs(X(i) - x) < hw + r && Math.abs(Z(j) - z) < hw + r) return H - DB;
+    for (const [i, j] of segX) if (Math.abs(Z(j) - z) < hw + r && x > X(i) - 0.01 && x < X(i + 1) + 0.01) return H - D;
+    for (const [i, j] of segZ) if (Math.abs(X(i) - x) < hw + r && z > Z(j) - 0.01 && z < Z(j + 1) + 0.01) return H - D;
+    return H; };
+  return { H, nx, nz, cell, In, segX, segZ, nodes, X, Z, at, D, DB };
+}
+const BEAM = [[-0.14, 0], [-0.12, -0.004], [-0.108, -0.012], [-0.102, -0.024], [-0.1, -0.036], [-0.1, -0.036], [-0.1, -0.13], [-0.1, -0.13], [-0.094, -0.14], [-0.086, -0.146], [-0.084, -0.152], [-0.076, -0.158], [-0.07, -0.16], [-0.07, -0.16],
+  [0.07, -0.16], [0.07, -0.16], [0.076, -0.158], [0.084, -0.152], [0.086, -0.146], [0.094, -0.14], [0.1, -0.13], [0.1, -0.13], [0.1, -0.036], [0.1, -0.036], [0.102, -0.024], [0.108, -0.012], [0.12, -0.004], [0.14, 0]];
+const COFFER = [[0, 0], [0, 0], [0, 0.012], [0.006, 0.018], [0.012, 0.03], [0.02, 0.038], [0.03, 0.042], [0.04, 0.042], [0.046, 0.036], [0.05, 0.03], [0.05, 0.03], [0.06, 0.014], [0.068, 0.008], [0.07, 0]];
+// build it: moulded beams with gilt beads along every cell edge (the outer ones are the border), a boss with a gilt
+// rosette where they cross, in each coffer a moulded frame with a gilt bead and a rosette (none where a fitting hangs)
+export function cofferedCeiling(k, plan, fixtures = [], { col = 0xe8d6a8, frame = 0xf0e2bc } = {}) {
+  const { H, cell, segX, segZ, nodes, X, Z, In, nx, nz } = plan, G = RC.GILT, o = { gloss: 0.3 }, P = put(k, 0, 0, 0);
+  const shp = new THREE.Shape(BEAM.map(([u, v]) => new THREE.Vector2(u, v)));
+  const beam = (L) => { const g = new THREE.ExtrudeGeometry(shp, { depth: L, bevelEnabled: false, curveSegments: 2 }); g.deleteAttribute('uv'); g.translate(0, 0, -L / 2); return g; };   // (its section in x-y, its length along z)
+  const runs = (segs, key, along) => { const by = new Map(); for (const s of segs) { if (!by.has(s[key])) by.set(s[key], []); by.get(s[key]).push(s[along]); }
+    const out = []; for (const [line, list] of by) { list.sort((p, q) => p - q); let s0 = list[0], p = list[0];
+      for (const v of [...list.slice(1), Infinity]) { if (v === p + 1) { p = v; continue; } out.push([line, s0, p + 1]); s0 = v; p = v; } } return out; };
+  for (const [j, i0, i1] of runs(segX, 1, 0)) { const a = X(i0) - 0.1, b = X(i1) + 0.1, L = b - a, z = Z(j);
+    P(beam(L).rotateY(Math.PI / 2), col, PAINT, (a + b) / 2, H, z, [0, 0, 0], o);
+    for (const s of [-1, 1]) P(new THREE.CylinderGeometry(0.007, 0.007, L - 0.02, 8).rotateZ(Math.PI / 2), G, METAL, (a + b) / 2, H - 0.13, z + s * 0.1, [0, 0, 0], { gloss: 0.8 }); }
+  for (const [i, j0, j1] of runs(segZ, 0, 1)) { const a = Z(j0) - 0.1, b = Z(j1) + 0.1, L = b - a, x = X(i);
+    P(beam(L), col, PAINT, x, H, (a + b) / 2, [0, 0, 0], o);
+    for (const s of [-1, 1]) P(new THREE.CylinderGeometry(0.007, 0.007, L - 0.02, 8).rotateX(Math.PI / 2), G, METAL, x + s * 0.1, H - 0.13, (a + b) / 2, [0, 0, 0], { gloss: 0.8 }); }
+  const near = (x, z, r) => fixtures.some(([fx, fz]) => Math.hypot(fx - x, fz - z) < r);
+  const rosette = (x, y, z, r) => { P(lath([[r, 0], [r, -0.006], [r * 0.8, -0.014], [r * 0.45, -0.02], [r * 0.3, -0.03], [0, -0.034]], 16), G, METAL, x, y, z, [0, 0, 0], { gloss: 0.75 });
+    for (let i = 0; i < 8; i++) { const t = i / 8 * Math.PI * 2; P(new THREE.SphereGeometry(r * 0.28, 6, 4).scale(1, 0.35, 2.2), shade(G, 1.06), METAL, x + Math.sin(t) * r * 0.62, y - 0.012, z + Math.cos(t) * r * 0.62, [0, t, 0], { gloss: 0.75 }); } };
+  for (const [i, j] of nodes.values()) { const x = X(i), z = Z(j);
+    P(bev(0.26, 0.04, 0.26, 0.008, 2), col, PAINT, x, H - plan.D, z, [0, 0, 0], o);
+    if (!near(x, z, 0.3)) rosette(x, H - plan.DB, z, 0.08); }
+  for (let i = 0; i < nx; i++) for (let j = 0; j < nz; j++) { if (!In(i, j)) continue; const cx = X(i) + cell / 2, cz = Z(j) + cell / 2, iw = cell - 0.28;
+    P(rectSweep(iw, iw, COFFER).rotateX(-Math.PI / 2), frame, PAINT, cx, H, cz, [0, 0, 0], o);
+    P(rectSweep(iw - 0.14, iw - 0.14, [[0, 0], [0, 0.006], [0.006, 0.012], [0.012, 0.006], [0.012, 0]]).rotateX(-Math.PI / 2), G, METAL, cx, H, cz, [0, 0, 0], { gloss: 0.8 });
+    if (!near(cx, cz, 0.55)) rosette(cx, H, cz, 0.12); }
 }

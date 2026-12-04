@@ -10,10 +10,9 @@ export const ALLOW = [
   // ---- Ronnie's bedroom (room.js)
   { place: 'bedroom', type: 'overlap', a: 'buildRoom@room.js:9[0-9]', b: 'buildRoom@room.js:1[01][0-9]', near: [-0.87, 0.12, -0.3, 0.3], why: "the EMERGENCY SNACKS box is slid half under the bed (its base is one solid block)" },
   // ---- the restaurant (restaurant.js)
-  { place: 'restaurant', type: ['overlap', 'through', 'into'], a: '< box@restaurant\\.js', either: true, max: 0.15, why: 'the wall dressing (skirting, panelling, paper, cornice) runs on a few cm into the pass counter, a doorway header or the glass screen at a wall end, hidden inside it' },
+  { place: 'restaurant', type: ['overlap', 'through', 'into'], a: 'wallDress@restfit\\.js', either: true, max: 0.15, why: 'the wall dressing (skirting, panelling, paper, cornice) runs on a few cm into the pass counter, a doorway header or the glass screen at a wall end, hidden inside it' },
   { place: 'restaurant', type: ['into', 'overlap'], near: [6.12, 3.29, -6.21, 0.3], why: 'the header over the kitchen door is bonded into the wall beside it' },
   { place: 'restaurant', type: ['into', 'overlap'], near: [-6.07, 2.15, -6.2, 0.4], why: "the private dining room's low wall is bonded into the kitchen wall" },
-  { place: 'restaurant', type: 'overlap', near: [-6.07, 3.31, -1.525, 0.3], why: 'a ceiling beam rests on the top of the gold door post' },
   { place: 'restaurant', type: 'gap', near: [6.59, 1.0, 8.2, 0.3], why: 'the cloakroom cupboard stands against the skirting board, so its back is 2cm off the wall' },
   // ---- Lidl (supermarket.js)
   { place: 'shop', type: ['into', 'through', 'overlap'], a: 'buildSupermarket@supermarket\\.js', b: 'wallX@supermarket\\.js', either: true, near: [3.4, 3.0, 2.65, 0.4], max: 0.2, why: "the bakery's corner pillar stands in the shop wall where the glazing meets it (a column bonded into the wall)" },

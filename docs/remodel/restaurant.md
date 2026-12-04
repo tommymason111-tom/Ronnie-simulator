@@ -19,10 +19,7 @@ the paintings' pictures (kit.js `label`, canvas prints) are flat prints: skipped
 frames and boards are items). Shared builders left to the later shared pass that covers every map: kit.js `floor`
 (the floors) and kit.js `Kit.lamp` (the glowing bulbs).
 
-**Left after 2.31.183 (batch 3, the room's shell):** the wall dressing (moulded skirting, fielded wainscot panels, a
-moulded dado rail and cornice in place of restaurant.js's boxes), the brass sconces and the booths' wall lights, the
-gilt picture frames, the coffered ceiling and its beams, and the windows (a restfit frame and curtains in place of
-kit.js `window`). Everything else is done; the floors and `Kit.lamp` wait for the shared pass.
+**Done at 2.31.188 (batch 3, the room's shell).** Every item is at 5 except the shared-pass rows (floors, `Kit.lamp`) and the flat prints.
 
 Status: `todo` · `done (2.31.x)` = remodelled · `shared pass` = left to the shared pass.
 
@@ -48,8 +45,8 @@ Sheets: `scratchpad/remodel/restaurant/` (`before/`, `after-N/`, `beforeafter-N.
 - [x] Booth dividers — restaurant.js booths block — 1 → 5 — done (2.31.181): restfit `boothDivider`: an oak frame with posts and rails, fielded panels low and buttoned velvet panels high on both faces, a moulded cap, a brass finial and coat hooks
 - [x] Booth tables (cloths) — kit.js `Kit.table` — 2 → 5 — done (2.31.181): restfit `clothTable`: turned oak legs on brass feet, aprons, the draped cloth, two places laid
 - [x] Booth chairs — kit.js `Kit.chair` — 5 → 5 — done (2.31.142)
-- [ ] Wall lights over the booths — restaurant.js `k.lamp` row — 2 → ? — todo
-- [ ] Windows on the street (frames, curtains) — kit.js `window` — 3 → ? — todo
+- [x] Wall lights over the booths — restaurant.js `k.lamp` row — 2 → 5 — done (2.31.188): restfit `sconce` (two arms) over each booth divider: a cast oval back plate with a beaded rim, a knop and a drop, scrolled arms with curls, drip pans, candle sleeves, pleated silk shades with brass rims, carriers and finials
+- [x] Windows on the street (frames, curtains) — kit.js `window` — 3 → 5 — done (2.31.188): restfit `sashWindow`: a deep moulded casing with a gilt bead, an oak window board on turned brackets, two sashes (stiles, rails, meeting rails, glazing bars, horns) glazed in the see-through sheet, a brass fastener and sash lifts; gardenfit `curtain`: pleated velvet on a pole with rings, finials, brackets and tie-backs
 
 ## The pass and the kitchen
 - [x] The pass counter and its bulkhead — restaurant.js pass block — 1 → 5 — done (2.31.183): restfit `pass`: a stainless counter (carcass, brushed panels, a recessed kick, a raised marine edge on the top), a chrome gantry on turned posts, a ticket rail with the orders clipped on
@@ -83,14 +80,14 @@ Sheets: `scratchpad/remodel/restaurant/` (`before/`, `after-N/`, `beforeafter-N.
 - [x] Cloakroom cupboard and the coats — restaurant.js foyer block — 1 → 5 — done (2.31.183): restfit `cloakroom`: an open oak wardrobe (sides, back, plinth, cornice), a hat shelf with a bowler on it, a brass rail with coats on wooden hangers
 
 ## Walls, ceiling, floors
-- [ ] Walls (oxblood) — restaurant.js `wallX` / `wallZ` — 1 → ? — todo (dressed by the wall dressing)
-- [ ] Wall dressing: skirting, panelled wainscot, dado rail, damask, cornice — restaurant.js wall-dressing block — 2 → ? — todo
-- [ ] Brass wall sconces — restaurant.js wall-dressing block — 3 → ? — todo
-- [ ] Gilt picture frames (the pictures are prints) — restaurant.js `painting` — 1 → ? — todo
+- [x] Walls (oxblood) — restaurant.js `wallX` / `wallZ` — 1 → 5 — done (2.31.188): covered by the wall dressing
+- [x] Wall dressing: skirting, panelled wainscot, dado rail, damask, cornice — restaurant.js wall-dressing block — 2 → 5 — done (2.31.188): restfit `wallDress`: a moulded oak skirting, fielded wainscot (boarding, stiles, rails, raised fields in moulded frames), a gilt moulded dado rail, the damask paper (a print), a moulded picture rail, a coved cornice with a dentil course and a gilt bead; each band stops at whatever stands in it
+- [x] Brass wall sconces — restaurant.js wall-dressing block — 3 → 5 — done (2.31.188): restfit `sconce` (one arm), as the booth lights
+- [x] Gilt picture frames (the pictures are prints) — restaurant.js `painting` — 1 → 5 — done (2.31.188): restfit `giltFrame`: a swept moulding with mitred corners (bead, scotia, ogee, hollow, sight bead), pearls round the sight, corner shells, a cartouche crest, a brass title plate, cords to a hook on the picture rail; a brass picture light over the big one
 - [ ] Sign boards (the jokes are prints) — kit.js `label` — skip (flat printed signs)
-- [ ] Coffered ceiling and its beams — restaurant.js `restCeiling` + beams — 2 → ? — todo
+- [x] Coffered ceiling and its beams — restaurant.js `restCeiling` + beams — 2 → 5 — done (2.31.188): restfit `cofferPlan` / `cofferedCeiling`: 1.5m coffers wherever they clear the walls, moulded beams with gilt beads, bosses with gilt rosettes where they cross, a moulded frame with a gilt bead and a rosette in each coffer; the chandeliers and pendants hang from the beams' soffits where they meet one; the ceiling between is plain plaster
 - [ ] Floors: boards, dining carpet, foyer carpet — kit.js `floor` — 3 → ? — shared pass
 - [ ] Glowing bulbs (candles, sconces, chandeliers) — kit.js `Kit.lamp` — 4 → ? — shared pass
 
 ## Map audit
-Restaurant entries in `tests/mapaudit_known.json`: 0 at the start (2.31.153). 0 after 2.31.181. 0 after 2.31.183.
+Restaurant entries in `tests/mapaudit_known.json`: 0 at the start (2.31.153). 0 after 2.31.181. 0 after 2.31.183. 0 after 2.31.188.
