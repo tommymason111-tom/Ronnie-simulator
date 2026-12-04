@@ -1,0 +1,283 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Ronnie Simulator: lobby player cards, 6 variations</title>
+<!-- A mockup only (not loaded by the game). Lobby chat option 2 (capped feed, 3 lines) was picked; the player cards' names got cut off,
+     so here are 6 card layouts where a long name ("BIG CHUNGUS THE THIRD") is never cut. Picks stay in this browser (localStorage). -->
+<script src="../../js/icons.js"></script>
+<style>
+  :root { --navy:#14204f; --navy1:#22358a; --navy2:#060a22; --brass:#f0b440; --brass2:#d9901a; --cream:#fff3d6; --paper:#fbefd2; --sage:#a8d08d; --red:#ff5252; --orange:#ff8a3d; --line:rgba(255,243,214,.2);
+          --font:"Arial Black", Impact, "Helvetica Neue", Arial, sans-serif; --cw:366px; --s:.94; }
+  * { box-sizing: border-box; }
+  html, body { margin: 0; background: #03050f; color: var(--cream); font-family: system-ui, -apple-system, "Segoe UI", Roboto, Arial, sans-serif; -webkit-text-size-adjust: 100%; }
+  body { padding: 0 0 60px; }
+  svg { display: block; flex: none; overflow: visible; }
+  .top { position: sticky; top: 0; z-index: 30; background: rgba(3,5,15,.96); border-bottom: 1px solid var(--line); }
+  .top-row { display: flex; align-items: center; gap: 8px; padding: 8px 10px 4px; }
+  .top-row h1 { flex: 1; min-width: 0; margin: 0; font: 900 14px system-ui, sans-serif; letter-spacing: .03em; color: var(--brass); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  #copy { flex: none; font: 900 13px system-ui, sans-serif; letter-spacing: .03em; color: var(--navy2); background: var(--brass); border: 0; border-radius: 10px; padding: 9px 12px; box-shadow: 0 3px 0 var(--brass2); cursor: pointer; }
+  #copy:active, .bigcopy:active { transform: translateY(2px); box-shadow: 0 1px 0 var(--brass2); }
+  .idx { display: flex; gap: 6px; overflow-x: auto; padding: 4px 10px 8px; -webkit-overflow-scrolling: touch; }
+  .idx a { flex: none; display: flex; align-items: center; gap: 5px; font: 800 12px system-ui, sans-serif; color: var(--cream); text-decoration: none; background: #0d1540; border: 1.5px solid var(--line); border-left: 4px solid var(--ac); border-radius: 8px; padding: 6px 9px; white-space: nowrap; }
+  .idx a.done { border-color: var(--brass); border-left-color: var(--ac); }
+  .idx a.done::after { content: ""; width: 7px; height: 7px; border-radius: 50%; background: var(--brass); }
+  .intro { max-width: 860px; margin: 0 auto; padding: 14px 12px 0; font-size: 14px; line-height: 1.45; opacity: .92; }
+  .intro b { color: var(--brass); }
+  section.it { padding-top: 24px; scroll-margin-top: 92px; }
+  section.it > h2 { margin: 0 12px 4px; font: 900 22px system-ui, sans-serif; display: flex; align-items: center; gap: 8px; }
+  section.it > h2 .sw { width: 14px; height: 14px; border-radius: 4px; background: var(--ac); flex: none; }
+  section.it > p, .ask { margin: 0 12px 8px; font-size: 13.5px; opacity: .85; line-height: 1.4; max-width: 820px; }
+  .ask { font-style: italic; color: #ffe3a6; }
+  .ul { margin: 0 12px 10px; padding: 0 0 0 18px; font-size: 13px; line-height: 1.4; max-width: 820px; opacity: .88; }
+  .ul b { color: var(--brass); }
+  .opt { margin: 18px 0 0; padding: 12px 0 4px; border-top: 1px solid var(--line); }
+  .opt > h3 { margin: 0 12px 2px; font: 900 16px system-ui, sans-serif; color: var(--brass); letter-spacing: .02em; }
+  .opt.now > h3 { color: #9fd8ff; }
+  .opt > .why { margin: 0 12px 6px; font-size: 13px; line-height: 1.38; opacity: .85; max-width: 820px; }
+  .opt > .why b { color: var(--cream); }
+  .strip { display: flex; gap: 16px; overflow-x: auto; padding: 4px 12px 10px; scroll-snap-type: x mandatory; -webkit-overflow-scrolling: touch; }
+  .col { flex: none; width: var(--cw); scroll-snap-align: start; }
+  .col > .cap { font: 900 12px system-ui, sans-serif; color: var(--cream); margin: 0 0 4px 2px; letter-spacing: .04em; opacity: .8; }
+  .swipe { margin: 0 12px 2px; font: 800 11px system-ui, sans-serif; color: #9fd8ff; letter-spacing: .04em; }
+  .fb { display: flex; flex-direction: column; gap: 6px; margin: 6px 12px 0; padding: 8px; background: #0b1130; border: 1.5px solid var(--line); border-radius: 12px; max-width: 520px; }
+  .fb.picked { border-color: var(--brass); }
+  .fb label.one { display: flex; align-items: center; gap: 8px; font: 800 14px system-ui, sans-serif; cursor: pointer; }
+  .fb input[type=radio] { width: 22px; height: 22px; accent-color: var(--brass); margin: 0; flex: none; }
+  .fb .seg { display: flex; gap: 6px; }
+  .fb .seg label { flex: 1; display: flex; align-items: center; justify-content: center; gap: 6px; font: 900 13px system-ui, sans-serif; padding: 7px 4px; border-radius: 9px; border: 1.5px solid var(--line); cursor: pointer; }
+  .fb .seg label.on { border-color: var(--brass); background: rgba(240,180,64,.16); }
+  .fb .seg input { width: 18px; height: 18px; }
+  .fb textarea { width: 100%; min-height: 60px; resize: vertical; font: 16px system-ui, sans-serif; color: var(--cream); background: #050816; border: 1.5px solid var(--line); border-radius: 8px; padding: 8px; }
+  .fb textarea::placeholder { color: rgba(255,243,214,.4); }
+  .bigcopy { display: block; margin: 26px auto 0; font: 900 16px system-ui, sans-serif; color: var(--navy2); background: var(--brass); border: 0; border-radius: 12px; padding: 14px 22px; box-shadow: 0 4px 0 var(--brass2); cursor: pointer; }
+  #toast { position: fixed; left: 50%; bottom: 18px; transform: translateX(-50%); z-index: 50; background: var(--brass); color: var(--navy2); font: 900 14px system-ui, sans-serif; padding: 10px 16px; border-radius: 12px; display: none; box-shadow: 0 4px 16px #0009; }
+  #toast.on { display: block; }
+  #copybox { position: fixed; inset: 0; z-index: 60; background: rgba(0,0,0,.75); display: none; align-items: center; justify-content: center; padding: 16px; }
+  #copybox.on { display: flex; }
+  #copybox .in { width: 100%; max-width: 520px; background: #0d1540; border: 2px solid var(--brass); border-radius: 14px; padding: 12px; display: flex; flex-direction: column; gap: 8px; }
+  #copybox p { margin: 0; font-size: 14px; line-height: 1.35; }
+  #copybox textarea { width: 100%; height: 260px; font: 15px ui-monospace, Menlo, monospace; color: var(--cream); background: #050816; border: 1.5px solid var(--line); border-radius: 8px; padding: 8px; }
+  #copybox .btns { display: flex; gap: 8px; }
+  #copybox button { flex: 1; font: 900 14px system-ui, sans-serif; border: 0; border-radius: 10px; padding: 10px; cursor: pointer; }
+  #cb-sel { background: var(--brass); color: var(--navy2); } #cb-close { background: #22358a; color: var(--cream); }
+  .midtog { display: inline-flex; align-items: center; gap: 6px; font: 800 12px system-ui, sans-serif; margin: 6px 12px 0; padding: 6px 10px; border-radius: 9px; border: 1.5px solid rgba(255,82,82,.7); background: rgba(255,82,82,.1); color: #ffd0d0; cursor: pointer; }
+  .midtog input { width: 18px; height: 18px; margin: 0; accent-color: #ff5252; }
+
+  /* ===== a whole phone: 390 x 844, scaled to the column ===== */
+  .pw { position: relative; width: var(--cw); height: calc(844px * var(--s)); }
+  .ph { position: absolute; left: 0; top: 0; width: 390px; height: 844px; transform: scale(var(--s)); transform-origin: 0 0; border-radius: 34px; overflow: hidden;
+        background: radial-gradient(130% 60% at 50% 0%, #2b40b4 0%, #17247c 45%, #0b1342 100%); box-shadow: 0 0 0 2px #2a2f45, 0 10px 30px rgba(0,0,0,.6); font-family: Arial, sans-serif; color: #fff; }
+  .ph img.shot { width: 390px; height: 844px; display: block; }
+  .ph .a { position: absolute; }
+  .ph .ic { width: 1em; height: 1em; }
+  .mid { position: absolute; left: 117px; top: 253px; width: 156px; height: 338px; border: 2px dashed rgba(255,82,82,.85); background: rgba(255,82,82,.08); z-index: 20; display: none; font: 800 9px system-ui, sans-serif; color: #ffb0b0; letter-spacing: .08em; justify-content: center; padding-top: 3px; pointer-events: none; }
+  body.showmid .mid { display: flex; }
+  /* the lobby's chrome (shared by every option) */
+  .lb-bar { left: 0; top: 0; width: 390px; height: 66px; background: rgba(6,10,34,.6); border-bottom: 2px solid rgba(240,180,64,.35); }
+  .lb-leave { left: 8px; top: 10px; width: 88px; height: 46px; border-radius: 12px; border: 2px solid rgba(255,243,214,.55); background: rgba(0,0,0,.3); display: flex; align-items: center; justify-content: center; gap: 5px; font: 900 13px Arial, sans-serif; }
+  .lb-leave .ic { font-size: 18px; }
+  .lb-tool { top: 9px; width: 52px; height: 48px; border-radius: 13px; border: 2px solid #5b7cff; background: #1c2a7a; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 2px; font: 900 8.5px Arial, sans-serif; letter-spacing: .03em; color: #c9d3ff; }
+  .lb-tool .ic { font-size: 21px; }
+  .lb-tool .bdg { position: absolute; top: -7px; right: -7px; min-width: 20px; height: 20px; padding: 0 5px; border-radius: 10px; background: #ff3b3b; color: #fff; font: 900 12px/16px Arial, sans-serif; border: 2px solid #fff; text-align: center; }
+  .lb-bell { left: 10px; top: 86px; width: 38px; height: 38px; border-radius: 50%; border: 2px solid var(--brass); background: rgba(6,10,34,.7); display: flex; align-items: center; justify-content: center; }
+  .lb-bell .ic { font-size: 20px; }
+  .lb-code { left: 56px; top: 76px; width: 174px; }
+  .lb-code small { display: block; font: 900 9px Arial, sans-serif; letter-spacing: .08em; color: #c9d3ff; }
+  .lb-code b { display: block; font: 900 40px/1.05 var(--font); letter-spacing: 7px; color: var(--brass); -webkit-text-stroke: 1.5px #111; margin-top: 2px; }
+  .lb-rdy { left: 236px; top: 78px; width: 144px; height: 58px; border-radius: 12px; border: 2px solid var(--orange); background: rgba(0,0,0,.35); padding: 6px 8px; }
+  .lb-rdy b { display: flex; align-items: center; justify-content: space-between; font: 900 12px var(--font); color: var(--brass); white-space: nowrap; }
+  .lb-rdy b .ic { font-size: 12px; }
+  .lb-rdy .pips { display: flex; gap: 3px; margin-top: 6px; }
+  .lb-rdy .pips i { width: 7px; height: 9px; border-radius: 2px; background: rgba(255,255,255,.2); }
+  .lb-rdy .pips i.on { background: var(--sage); }
+  .lb-rdy small { display: block; margin-top: 4px; font: 800 8.5px Arial, sans-serif; color: #ffcfa8; letter-spacing: .04em; white-space: nowrap; }
+  .lb-go { left: 0; top: 788px; width: 390px; height: 56px; background: linear-gradient(#ffd36a, #f0b440); color: var(--navy2); display: flex; align-items: center; justify-content: center; gap: 8px; font: 900 22px var(--font); box-shadow: 0 -6px 18px rgba(0,0,0,.45); }
+  .lb-go .ic { font-size: 22px; }
+  /* player cards */
+  .cd { background: rgba(28,44,140,.94); border: 2.5px solid var(--c); border-radius: 14px; display: flex; flex-direction: column; align-items: center; padding: 6px 5px; overflow: hidden; }
+  .cd.rdy { box-shadow: 0 0 0 2px var(--sage), 0 0 12px rgba(168,208,141,.45); }
+  .fcw { position: relative; flex: none; }
+  .fc { display: block; border-radius: 50%; border: 2.5px solid var(--c); background: #111 center / cover no-repeat; }
+  .tick { position: absolute; left: -5px; top: -4px; width: 18px; height: 18px; border-radius: 50%; background: var(--sage); border: 2px solid #111; display: flex; align-items: center; justify-content: center; }
+  .tick .ic { font-size: 11px; }
+  .sdot { position: absolute; right: -8px; top: -5px; width: 20px; height: 17px; border-radius: 8px 8px 8px 2px; background: var(--cream); border: 2px solid #111; display: flex; align-items: center; justify-content: center; gap: 1.5px; }
+  .sdot i { width: 3px; height: 3px; border-radius: 50%; background: var(--navy); }
+  .cd .nm { font: 900 13px/1.1 var(--font); margin-top: 3px; white-space: nowrap; max-width: 100%; overflow: hidden; text-overflow: ellipsis; }
+  .chip { display: inline-block; margin-top: 3px; font: 900 8.5px Arial, sans-serif; letter-spacing: .06em; padding: 2px 6px; border-radius: 6px; white-space: nowrap; }
+  .chip.r { background: var(--sage); color: #111; } .chip.w { background: rgba(255,138,61,.2); color: #ffc49a; border: 1px solid rgba(255,138,61,.6); } .chip.h { background: var(--brass); color: #111; } .chip.t { background: var(--cream); color: var(--navy); }
+  .cd.talk .fc { animation: tring 1s ease-in-out infinite alternate; }
+  @keyframes tring { from { box-shadow: 0 0 0 2px var(--cream), 0 0 6px var(--brass); } to { box-shadow: 0 0 0 4px var(--brass), 0 0 16px var(--brass); } }
+  .cd.lit { border-color: var(--brass); background: rgba(70,58,20,.95); }
+  .hint { font: 700 11px Arial, sans-serif; color: #c9d3ff; text-align: center; }
+  .lb-in { left: 10px; width: 294px; height: 40px; border-radius: 10px; background: #fff; color: #8a8fa8; font: 700 14px Arial, sans-serif; display: flex; align-items: center; padding: 0 12px; }
+  .lb-send { width: 70px; height: 40px; border-radius: 10px; background: var(--sage); color: #111; font: 900 14px Arial, sans-serif; display: flex; align-items: center; justify-content: center; }
+  /* option 1: the newest message lives on the sender's card */
+  .c1 { align-items: stretch; padding: 5px; }
+  .c1 .hd1 { display: flex; align-items: center; gap: 5px; min-width: 0; }
+  .c1 .hd1 > div { min-width: 0; display: flex; flex-direction: column; align-items: flex-start; }
+  .c1 .nm { margin: 0; font-size: 12px; }
+  .c1 .chip { margin-top: 2px; }
+  .bub { margin-top: 5px; flex: 1; min-height: 0; position: relative; background: var(--cream); color: var(--navy); border-radius: 3px 9px 9px 9px; padding: 4px 6px; font: 700 10.5px/1.27 Arial, sans-serif; }
+  .bub span { display: -webkit-box; -webkit-line-clamp: 4; -webkit-box-orient: vertical; overflow: hidden; }
+  .bub.new { box-shadow: 0 0 0 2px var(--brass); animation: bpop .5s cubic-bezier(.3,1.6,.5,1); }
+  .bub.old { opacity: .5; }
+  .bub .plus { position: absolute; right: 3px; bottom: 2px; font: 900 8px Arial, sans-serif; background: var(--navy); color: var(--cream); border-radius: 5px; padding: 1px 4px; }
+  .nobub { margin-top: 5px; flex: 1; border-radius: 9px; border: 1.5px dashed rgba(255,255,255,.18); display: flex; align-items: center; justify-content: center; font: 800 9px Arial, sans-serif; color: rgba(201,211,255,.55); letter-spacing: .05em; }
+  @keyframes bpop { from { transform: scale(.7); opacity: 0; } }
+  /* option 2: a capped feed above CHOOSE THE GAME */
+  .feed { left: 10px; width: 370px; bottom: 64px; border-radius: 14px; background: rgba(6,10,34,.92); border: 2px solid rgba(168,208,141,.7); padding: 7px 8px 8px; }
+  .feed .fh { display: flex; align-items: center; gap: 6px; height: 24px; }
+  .feed .fh > b { font: 900 11px var(--font); color: var(--sage); letter-spacing: .05em; }
+  .feed .more { margin-left: auto; font: 900 10px Arial, sans-serif; background: var(--brass); color: #111; border-radius: 9px; padding: 4px 8px; white-space: nowrap; }
+  .feed .say { font: 900 10px Arial, sans-serif; background: #22358a; color: var(--cream); border: 1.5px solid #5b7cff; border-radius: 9px; padding: 3px 8px; white-space: nowrap; }
+  .feed .fh .say:first-of-type { margin-left: auto; }
+  .feed .more + .say { margin-left: 0; }
+  .fr { display: flex; gap: 7px; align-items: flex-start; height: 38px; margin-top: 4px; }
+  .fr .fc { width: 26px; height: 26px; border-width: 2px; margin-top: 2px; }
+  .fr p { margin: 0; flex: 1; min-width: 0; font: 700 12px/1.3 Arial, sans-serif; color: #fff; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
+  .fr p b { color: var(--brass); margin-right: 4px; }
+  .fr.o1 { opacity: .55; } .fr.o2 { opacity: .8; }
+  .fr.n { animation: bpop .4s ease-out; }
+  .back { color: #9fd8ff; font: 800 13px system-ui, sans-serif; }
+  .vh { font-size: 13px; opacity: .85; line-height: 1.4; }
+  /* ===== the 6 variations: names always wrap or shrink, never cut ===== */
+  .pc .cd .nm { white-space: normal; overflow: visible; text-overflow: clip; overflow-wrap: anywhere; margin: 0; text-align: left; min-width: 0; }
+  .pc .cd { align-items: stretch; padding: 5px 6px; }
+  .pc .chip { align-self: flex-start; }
+  .pc .nmbox { min-width: 0; flex: 1; display: flex; flex-direction: column; align-items: flex-start; justify-content: center; }
+  /* 1: picture left, name right, two columns */
+  .v1 .cd { flex-direction: row; align-items: center; gap: 8px; padding: 4px 8px; }
+  .v1 .cd .nm { font-size: 13px; }
+  /* 2: compact list, one row each */
+  .v2 .cd { flex-direction: row; align-items: center; gap: 8px; padding: 2px 8px; border-radius: 10px; border-width: 2px; }
+  .v2 .cd .nm { font-size: 14px; flex: 1; }
+  .v2 .chip { margin: 0; flex: none; align-self: center; }
+  /* 3: auto-shrinking name (JS fits it to two lines) */
+  .v3 .cd { align-items: center; }
+  .v3 .cd .nm { text-align: center; width: 100%; display: flex; align-items: center; justify-content: center; overflow: hidden; }
+  .v3 .cd .chip { align-self: center; }
+  /* 4: picture in the corner, name big */
+  .v4 .cd { padding: 6px; }
+  .v4 .cd .fcw { position: absolute; right: 5px; top: 5px; }
+  .v4 .cd .nm { font-size: 11.5px; padding-right: 38px; min-height: 36px; overflow-wrap: break-word; }
+  .v4 .cd .chip { margin-top: auto; }
+  /* 5: name banner under a big picture */
+  .v5 .cd { padding: 0; }
+  .v5 .cd .ph5 { flex: 1; min-height: 0; background: #111 center top / cover no-repeat; position: relative; }
+  .v5 .cd .ph5 .tick { left: 5px; top: 5px; }
+  .v5 .cd .ph5 .chip { position: absolute; right: 4px; bottom: 4px; margin: 0; }
+  .v5 .cd .ban { background: var(--c); padding: 3px 5px; min-height: 34px; display: flex; flex-direction: column; justify-content: center; }
+  .v5 .cd .nm { font-size: 12px; color: #111; text-align: center; }
+  /* 6: name on top, picture and status underneath */
+  .v6 .cd .nm { font-size: 13px; min-height: 30px; }
+  .v6 .cd .low { display: flex; align-items: center; gap: 8px; margin-top: auto; }
+  .v6 .cd .chip { margin: 0; align-self: center; }
+</style>
+</head>
+<body>
+<div class="top">
+  <div class="top-row"><h1>LOBBY PLAYER CARDS · 6 VARIATIONS</h1><button id="copy" type="button">COPY MY COMMENTS</button></div>
+</div>
+<div class="intro">
+  You picked chat <b>option 2, the capped feed (3 lines)</b>. Names were getting cut off on the cards, so here are six card layouts for a full 12-player lobby. One name is deliberately silly: <b>BIG CHUNGUS THE THIRD</b>. Nothing is cut and nothing needs to be centred. Swipe sideways, pick one, leave a note, then press <b>COPY MY COMMENTS</b> and paste it to Claude.
+  <br><a class="back" href="social.html#s-chat">Back to the lobby chat options</a>
+</div>
+<main id="main"></main>
+<button class="bigcopy" id="copy2" type="button">COPY MY COMMENTS</button>
+<div id="toast"></div>
+<div id="copybox"><div class="in">
+  <p id="cb-msg">Your phone blocked copying. The text is selected below: press and hold it, then Copy.</p>
+  <textarea id="cb-text"></textarea>
+  <div class="btns"><button id="cb-sel" type="button">SELECT ALL</button><button id="cb-close" type="button">CLOSE</button></div>
+</div></div>
+<script>
+(function () {
+const I = window.Icons;
+const ic = (k, col) => I.svg(I.ICONS[k] ? k : 'star', col || '#fff3d6', 'ic');
+const esc = (s) => String(s).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
+const FACE = (id) => '../../assets/portraits/' + id + '.webp';
+const P = {
+  tommy: ['TOMMY', '#f0c040'], ronnie: ['RONNIE', '#ffd400'], lewis: ['LEWIS', '#E8303A'], chloe: ['CHLOE', '#B57BFF'], harry: ['HARRY H', '#7A1F3D'],
+  aidan: ['AIDAN O', '#2E7D32'], noah: ['NOAH', '#C62828'], oliver: ['OLIVER', '#00B8D4'], dylan: ['DYLAN', '#FF6D00'], connor: ['CONNOR', '#C8102E'],
+  ethan: ['ETHAN', '#FEBE10'], ian: ['BIG CHUNGUS THE THIRD', '#6B8E23'],
+};
+const ROOM = Object.keys(P);
+const READY = new Set(['tommy', 'lewis', 'chloe', 'aidan', 'noah', 'connor']);
+const nm = (id) => P[id][0], col = (id) => P[id][1];
+const MSGS = [['chloe', 'Ronnie babe, you said one sausage roll. I can hear the second one. I can HEAR it.'],
+  ['ian', 'Big Chungus has arrived. Nobody panic. Everybody panic a little.'], ['ronnie', 'Two secs. Finishing a pasty. Then another pasty. Then ready.']];
+const TX = { CHAT: 106, INVITE: 162, LINK: 218, FRIENDS: 274, OPTIONS: 330 };
+const tool = (k, l, b) => `<div class="a lb-tool" style="left:${TX[l]}px">${ic(k, '#fff3d6')}${l}${b ? `<span class="bdg">${b}</span>` : ''}</div>`;
+function chrome() {
+  const pips = ROOM.map(id => `<i class="${READY.has(id) ? 'on' : ''}"></i>`).join('');
+  return `<div class="a lb-bar"></div><div class="a lb-leave">${ic('door')}LEAVE</div>`
+    + tool('chat', 'CHAT', 3) + tool('plane', 'INVITE') + tool('key', 'LINK') + tool('people', 'FRIENDS') + tool('gear', 'OPTIONS')
+    + `<div class="a lb-bell">${ic('bell', '#f0b440')}</div><div class="a lb-code"><small>ROOM CODE · TELL YOUR MATES</small><b>VXYT</b></div>`
+    + `<div class="a lb-rdy"><b>${READY.size} / 12 READY ${ic('down', '#f0b440')}</b><div class="pips">${pips}</div><small>6 WAITING · TAP FOR WHO</small></div>`
+    + `<div class="a lb-go">CHOOSE THE GAME ${ic('right', '#060a22')}</div>`;
+}
+const face = (id, sz, extra = '') => `<span class="fcw"><i class="fc" style="width:${sz}px;height:${sz}px;--c:${col(id)};background-image:url('${FACE(id)}')"></i>${extra}</span>`;
+const chipOf = (id) => id === 'tommy' ? '<span class="chip h">HOST · YOU</span>' : READY.has(id) ? '<span class="chip r">READY</span>' : '<span class="chip w">WAITING</span>';
+const tickOf = (id) => READY.has(id) ? `<span class="tick">${ic('tick', '#111')}</span>` : '';
+const tickS = (id) => READY.has(id) ? `<span class="tick" style="width:14px;height:14px;left:-4px;top:-4px">${ic('tick', '#111')}</span>` : '';
+function grid(y0, h, cb, cols, gap) {
+  const w = (370 - gap * (cols - 1)) / cols;
+  return ROOM.map((id, i) => { const x = 10 + (i % cols) * (w + gap), y = y0 + Math.floor(i / cols) * (h + gap);
+    return `<div class="a cd${READY.has(id) ? ' rdy' : ''}" style="left:${x}px;top:${y}px;width:${w}px;height:${h}px;--c:${col(id)}">${cb(id)}</div>`; }).join('');
+}
+const feed = () => {
+  const rows = MSGS.map(([id, t], k) => `<div class="fr ${['o1', 'o2', ''][k]}">${face(id, 26)}<p><b>${esc(nm(id))}</b>${esc(t)}</p></div>`).join('');
+  return `<div class="a feed"><div class="fh"><b>ROOM CHAT</b><span class="more">+3 MORE · OPEN</span><span class="say">SAY SOMETHING</span></div>${rows}</div>`;
+};
+const nmEl = (id) => `<span class="nm">${esc(nm(id))}</span>`;
+const V = [
+  { t: 'PICTURE LEFT, NAME RIGHT', w: 'Two columns of six. A small face on the left, the name beside it, allowed to wrap onto as many lines as it needs. Status tag under the name. Everything left-aligned.',
+    f: () => grid(146, 64, id => `${face(id, 40, tickOf(id))}<div class="nmbox">${nmEl(id)}${chipOf(id)}</div>`, 2, 8) },
+  { t: 'COMPACT LIST', w: 'One row per player, 12 short rows. The name gets the whole width, so even the long one sits on a single line. Status tag at the right end. Leaves the most room for the chat.',
+    f: () => grid(142, 34, id => `${face(id, 24, tickS(id))}${nmEl(id)}${chipOf(id)}`, 1, 4) },
+  { t: 'AUTO-SHRINKING NAME', w: 'The usual centred tile, but the name shrinks (and wraps to two lines) until all of it fits. Short names stay big; BIG CHUNGUS THE THIRD gets smaller. Never below 9pt.',
+    f: () => grid(146, 100, id => `${face(id, 44, tickOf(id))}${nmEl(id)}${chipOf(id)}`, 3, 8) },
+  { t: 'PICTURE IN THE CORNER', w: 'The name takes the top-left, big and left-aligned, wrapping to two or three lines. The face sits in the top-right corner. The status tag is pinned bottom-left.',
+    f: () => grid(146, 100, id => `${face(id, 32, tickOf(id))}${nmEl(id)}${chipOf(id)}`, 3, 8) },
+  { t: 'NAME BANNER UNDER THE PICTURE', w: "A big portrait fills the top of the tile, with a banner in the player's own colour underneath carrying the name (two lines allowed). The READY / WAITING tag sits on the picture.",
+    f: () => grid(146, 100, id => `<div class="ph5" style="background-image:url('${FACE(id)}')">${tickOf(id)}${chipOf(id)}</div><div class="ban">${nmEl(id)}</div>`, 3, 8) },
+  { t: 'NAME ON TOP, FACE AND STATUS BELOW', w: 'The name runs across the top of the tile at full width, wrapping to two lines. Underneath, the face sits on the left with the status tag beside it.',
+    f: () => grid(146, 100, id => `${nmEl(id)}<div class="low">${face(id, 34, tickOf(id))}${chipOf(id)}</div>`, 3, 8) },
+];
+const main = document.getElementById('main');
+let h = '<section class="it" id="s-cards" style="--ac:#a8d08d"><h2><span class="sw"></span>Lobby player cards</h2><p>All six keep the capped feed from option 2 and show 12 players, 6 ready. Swipe sideways.</p><div class="strip">';
+V.forEach((v, i) => { h += `<div class="col"><div class="cap">${i + 1} · ${v.t}</div><div class="pw pc"><div class="ph v${i + 1}">${chrome()}${v.f()}${feed()}</div></div><div class="vh" style="margin:6px 2px">${v.w}</div>`
+  + `<div class="fb" style="margin:6px 0 0" data-n="${i + 1}"><label class="one"><input type="radio" name="pick-cards" value="${i + 1}"> Pick variation ${i + 1}</label><textarea placeholder="Comments on variation ${i + 1}..."></textarea></div></div>`; });
+h += '</div></section>';
+main.innerHTML = h;
+// variation 3: shrink the name until it fits in two lines
+document.querySelectorAll('.v3 .nm').forEach(el => { let s = 13; el.style.font = `900 ${s}px/1.05 var(--font)`; el.style.height = '28px';
+  while ((el.scrollWidth > el.clientWidth + 0.5 || el.scrollHeight > el.clientHeight + 0.5) && s > 9) { s -= .5; el.style.fontSize = s + 'px'; } });
+// picks and comments
+const KEY = 'rs_playercards_v1';
+let st = {}; try { st = JSON.parse(localStorage.getItem(KEY) || '{}') || {}; } catch (e) { st = {}; }
+st.c = st.c || {}; const save = () => { try { localStorage.setItem(KEY, JSON.stringify(st)); } catch (e) {} };
+const mark = () => document.querySelectorAll('.fb').forEach(fb => fb.classList.toggle('picked', !!fb.querySelector('input:checked')));
+document.querySelectorAll('.fb').forEach(fb => { const n = fb.dataset.n, ta = fb.querySelector('textarea'), r = fb.querySelector('input');
+  if (st.pick == n) r.checked = true; if (st.c[n]) ta.value = st.c[n];
+  r.addEventListener('change', () => { st.pick = +n; save(); mark(); });
+  ta.addEventListener('input', () => { st.c[n] = ta.value; save(); }); });
+mark();
+const toast = (m) => { const t = document.getElementById('toast'); t.textContent = m; t.classList.add('on'); setTimeout(() => t.classList.remove('on'), 2200); };
+function copy() {
+  const parts = []; if (st.pick) parts.push('picked player cards variation ' + st.pick + ' (' + V[st.pick - 1].t + ')');
+  V.forEach((v, i) => { const t = (st.c[i + 1] || '').trim(); if (t) parts.push('variation ' + (i + 1) + ': ' + t); });
+  if (!parts.length) { toast('Nothing to copy yet: pick a variation or leave a comment'); return; }
+  const text = 'Lobby player cards: ' + parts.join('. ');
+  const fallback = () => { const ta = document.getElementById('cb-text'); ta.value = text; document.getElementById('copybox').classList.add('on'); ta.focus(); ta.select(); };
+  if (navigator.clipboard && navigator.clipboard.writeText) navigator.clipboard.writeText(text).then(() => toast('Copied. Paste it to Claude.'), fallback); else fallback();
+}
+document.getElementById('copy').onclick = document.getElementById('copy2').onclick = copy;
+document.getElementById('cb-sel').onclick = () => document.getElementById('cb-text').select();
+document.getElementById('cb-close').onclick = () => document.getElementById('copybox').classList.remove('on');
+})();
+</script>
+</body>
+</html>
