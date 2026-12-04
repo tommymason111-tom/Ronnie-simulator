@@ -33,10 +33,10 @@ export default async function () {
     const map = () => p.evaluate(() => ({ cur: (document.querySelector('#place-track .scene.cur') || {}).dataset.id, sign: document.querySelector('.mp-sign').textContent, ths: [...document.querySelectorAll('.mp-th')].filter(t => !t.hidden).length,
       on: (document.querySelector('.mp-th.on') || {}).dataset.id, games: [...document.querySelectorAll('.mp-games li')].map(l => l.textContent), glab: document.querySelector('.mp-games .glab').textContent }));
     let m = await map();
-    C.ok(m.cur === 'pub' && /THE OYSTERFLEET\s*MAP 1 OF 5/.test(m.sign) && m.ths === 5 && m.on === 'pub', `the map picker's sign and strip: ${JSON.stringify(m)}`);
+    C.ok(m.cur === 'pub' && /THE OYSTERFLEET\s*MAP 1 OF 4/.test(m.sign) && m.ths === 4 && m.on === 'pub', `the map picker's sign and strip: ${JSON.stringify(m)}`);
     C.ok(m.games.length === 5 && /^5 GAMES AT THE OYSTERFLEET$/.test(m.glab) && m.games.every(g => /\d–\d+$/.test(g)) && m.games.some(g => /RUN THE PUB/.test(g)), `the map's games menu (with players): ${JSON.stringify(m)}`);
     await p.evaluate(() => document.querySelector('.mp-ar[data-d="1"]').click()); await sleep(500);
-    m = await map(); C.ok(m.cur === 'garden' && /MAP 2 OF 5/.test(m.sign) && m.on === 'garden' && m.games.some(g => /BARBECUE/.test(g)), `the › arrow didn't step the map: ${JSON.stringify(m)}`);
+    m = await map(); C.ok(m.cur === 'garden' && /MAP 2 OF 4/.test(m.sign) && m.on === 'garden' && m.games.some(g => /BARBECUE/.test(g)), `the › arrow didn't step the map: ${JSON.stringify(m)}`);
     // the next map peeks in on the right behind the frame (small, faded), the last one on the left; none at the ends; clear of the sign, strip and text
     const peek = () => p.evaluate(() => { const g = ['.l', '.r'].map(c => document.querySelector('.mp-ghost' + c)), fr = document.querySelector('.mp-frame').getBoundingClientRect(), vis = g.filter(x => !x.hidden),
       out = { ids: g.map(x => x.hidden ? '-' : x.dataset.id), vis: vis.length, bad: [] };
@@ -57,7 +57,7 @@ export default async function () {
     await swipe(120); m = await map(); C.ok(m.cur === 'garden', `a swipe back didn't step back: ${m.cur}`);
     await p.keyboard.press('ArrowLeft'); await sleep(400); m = await map(); C.ok(m.cur === 'pub', `the arrow key didn't step the map: ${m.cur}`);
     await p.evaluate(() => document.querySelector('.mp-th[data-id="restaurant"]').click()); await sleep(400); m = await map();
-    C.ok(m.cur === 'restaurant' && /MAP 4 OF 5/.test(m.sign), `tapping the strip didn't pick the map: ${JSON.stringify(m)}`);
+    C.ok(m.cur === 'restaurant' && /MAP 4 OF 4/.test(m.sign), `tapping the strip didn't pick the map: ${JSON.stringify(m)}`);
     await p.evaluate(() => document.querySelector('.mp-th[data-id="pub"]').click()); await sleep(400);
     // menu clicks never sound the same twice running (waveform and pitch change each click)
     await p.evaluate(() => { for (let k = 0; k < 30; k++) document.querySelector('.mp-ar[data-d="1"]:not(:disabled)') ? document.querySelector('.mp-ar[data-d="1"]:not(:disabled)').click() : document.querySelector('.mp-ar[data-d="-1"]').click(); });
