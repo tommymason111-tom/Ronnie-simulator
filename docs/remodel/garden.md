@@ -95,8 +95,8 @@ Sheets: `scratchpad/remodel/garden/` (`before/`, `after-N/`, `beforeafter-N.png`
 ## Patio
 - [ ] Concrete patio and path — garden.js `k.floor(CONCRETE)` — 3 → ? — todo
 - [x] Barbecue (barrel smoker, firebox, chimney, grate, legs, shelf, wheels) — garden.js barbecue block — 3 → 5 — done, `bbqDetails`: bands, firebox lid, damper, wheels, thermometer, tools (2.31.163)
-- [ ] Terracotta and glazed pots with soil and plants — garden.js `pot`, gardenprops `potSoil`, `spikyPlant` — 3 → ? — todo
-- [ ] Big pots with clipped cones — garden.js line after the cool box — 3 → ? — todo
+- [x] Terracotta and glazed pots with soil and plants — garden.js `pot`, gardenprops `potSoil`, `spikyPlant` — 3 → 5 — done, `flowerPot`: rolled rims, drainage feet, glaze, soil (2.31.169)
+- [x] Big pots with clipped cones — garden.js line after the cool box — 3 → 5 — done, `flowerPot` (the big ones) (2.31.169)
 - [x] Purple painted chair — kit.js `Kit.chair` — 5 → 5 — done (2.31.142)
 - [x] Black plastic garden chair — garden.js `pb` block — 1 → 5 — done, `plasticChair` (2.31.163)
 - [x] Pallets against the garage — garden.js pallets loop — 1 → 5 — done, `pallet`: boards, stringers, nails (2.31.163)
@@ -115,25 +115,25 @@ Sheets: `scratchpad/remodel/garden/` (`before/`, `after-N/`, `beforeafter-N.png`
 
 ## Garden
 - [x] Lawn, tufts of longer grass — ground.js `groundPatch`, outdoor.js `grassTufts` — 3 → 5 — done: gentle rises and dips (flat by paving, walls and props), blade texture with a normal map, dry and lush patches, worn spots, mowing stripes; feet follow it (`room.floorAt`) (2.31.166)
-- [ ] Stepping stones — garden.js `STONES` — 2 → ? — todo
-- [ ] Timber edging across the lawn — garden.js `R(B.x0, -6.66 …)` — 1 → ? — todo
-- [ ] Boundary fences (panels, rails, capping, posts) — garden.js `fence` — 3 → ? — todo
+- [x] Stepping stones — garden.js `STONES` — 2 → 5 — done, `stepStone`: worn edges, pitted tops, set into the turf (2.31.169)
+- [x] Timber edging across the lawn — garden.js `R(B.x0, -6.66 …)` — 1 → 5 — done, `lawnEdging`: boards with butt joints, stakes, nails; stops at the trellis post (2.31.169)
+- [ ] Boundary fences (panels, rails, capping, posts) — garden.js `fence` — 3 → 4 — part, post caps (`postCap`) and concrete gravel boards (`gravelBoards`); the panels are still the old boards (2.31.169)
 - [ ] Soil strips and the flower bed (blooms, bushes) — garden.js `bed`, `bloom` — 2 → ? — todo
-- [ ] Daisies and clover, clover tufts — garden.js daisy loops — 2/1 → ? — todo
+- [x] Daisies and clover, clover tufts — garden.js daisy loops — 2/1 → 5 — done, `daisy` and `clover`: petals, eyes, leaves, trefoils, flower heads, set on the bumpy lawn, never on paving (2.31.169)
 - [ ] Trellis at the halfway line (posts, uprights, rails, twigs) — garden.js trellis block — 2 → ? — todo
 - [ ] Scroll bracket, solar lantern, hanging basket — garden.js trellis block — 2 → ? — todo
-- [ ] Table tennis table (top, lines, frame, legs, net, posts, score stand) — garden.js table tennis block — 2 → ? — todo
+- [x] Table tennis table (top, lines, frame, legs, net, posts, score stand) — garden.js table tennis block — 2 → 5 — done, `pingPongTable`: edged top and lines, aluminium trim, folding undercarriage, braces, wheels, net clamps and mesh (2.31.169)
 - [ ] Sun loungers with towels — gardenprops.js `lounger` — 4 → ? — todo
-- [ ] Can and magazine between the loungers — garden.js lounger lines — 1 → ? — todo
+- [x] Can and magazine between the loungers — garden.js lounger lines — 1 → 5 — done, `drinksCan` and `magazine` (2.31.169)
 - [ ] Bird bath with robin — gardenprops.js `birdBath` — 4 → ? — todo
 - [ ] Gnome — gardenprops.js `gnome` — 4 → ? — todo
 - [ ] Football — gardenprops.js `football` — 4 → ? — todo
-- [ ] Solar lights along the stones — garden.js solar lights loop — 2 → ? — todo
+- [x] Solar lights along the stones — garden.js solar lights loop — 2 → 5 — done, `solarLight`: stake, body, panel, frosted head (2.31.169)
 - [ ] Lawnmower — gardenprops.js `lawnmower` — 4 → ? — todo
 - [ ] Watering can — gardenprops.js `wateringCan` — 4 → ? — todo
 - [ ] Wheelbarrow — gardenprops.js `wheelbarrow` — 4 → ? — todo
 - [ ] Garden tools against the garage — gardenprops.js `gardenTools` — 4 → ? — todo
-- [ ] Incinerator (rust, air holes, lid, chimney, straw) — garden.js incinerator block — 3 → ? — todo
+- [ ] Incinerator (rust, air holes, lid, chimney, straw) — garden.js incinerator block — 3 → 4 — part, the green cones round it are proper grass clumps (`grassClump`); the bin itself is unchanged (2.31.169)
 - [ ] Butterflies — garden.js `flutter` — 2 → ? — todo
 - [ ] Neighbours' houses over the fences, trees beyond — garden.js world block — 2/1 → ? — todo
 
@@ -168,8 +168,8 @@ Sheets: `scratchpad/remodel/garden/` (`before/`, `after-N/`, `beforeafter-N.png`
 ## The outside loo
 - [ ] Grimy walls, damp patches, ceiling — garden.js loo block — 2 → ? — todo
 - [ ] Frosted window, frame, sill — garden.js loo block — 2 → ? — todo
-- [ ] Toilet pan and seat — garden.js loo block — 1 → ? — todo
-- [ ] High-level cistern, brackets, flush pipe, chain, pull — garden.js loo block — 2 → ? — todo
+- [x] Toilet pan and seat — garden.js loo block — 1 → 5 — done, `looPan`: pedestal, bowl, water, seat, the lid up against the flush pipe (2.31.169)
+- [ ] High-level cistern, brackets, flush pipe, chain, pull — garden.js loo block — 2 → 4 — part, `cistern` (ribbed, scrolled brackets, lever); the flush pipe and chain are still simple (2.31.169)
 - [ ] Ladder — garden.js loo block — 1 → ? — todo
 - [ ] Loo rolls, bucket, broom, cobweb, bare bulb — garden.js loo block — 1 → ? — todo
 

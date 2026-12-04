@@ -640,3 +640,167 @@ export function bistroTable(k, x, z, col = 0x1c1c1c) {
     P(ring(0.06, 0.006, 12, 4, Math.PI * 0.9), col, METAL, Math.sin(a) * 0.08, 0.6, Math.cos(a) * 0.08, [0, a + Math.PI / 2, 0], o); }  // brackets under the top
   k.blockers.push({ x0: x - 0.3, x1: x + 0.3, z0: z - 0.3, z1: z + 0.3, y1: 0.73 });
 }
+
+
+// ---------------------------------------------------------------------------------------------------- the garden
+// a flower pot: a tapered body on a foot ring, a rolled rim band, the soil level sunk inside (potSoil sits at 0.25 s)
+export function flowerPot(k, x, z, s, col) {
+  const P = put(k, x, z, 0), dk = shade(col, 0.85);
+  P(turned([[0, 0], [0.1 * s, 0], [0.108 * s, 0.006 * s], [0.104 * s, 0.016 * s], [0.112 * s, 0.022 * s], [0.152 * s, 0.232 * s], [0.168 * s, 0.236 * s], [0.172 * s, 0.25 * s], [0.172 * s, 0.284 * s], [0.164 * s, 0.292 * s], [0.152 * s, 0.288 * s], [0.146 * s, 0.26 * s], [0.14 * s, 0.245 * s], [0, 0.245 * s]], 24),
+    col, col === 0xd0c8b8 || col === 0x3a6a9a || col === 0x8fb070 ? GLAZE : STONE, 0, 0, 0, [0, 0, 0], { gloss: col === 0xb8603a || col === 0xa8552f || col === 0xc87a4a ? 0.08 : 0.75 });
+  P(ring(0.172 * s, 0.003 * s, 24, 4), dk, STONE, 0, 0.236 * s, 0, [Math.PI / 2, 0, 0], { gloss: 0.1 });       // the line under the rim
+}
+// a stepping stone: a worn irregular slab, a little proud of the lawn
+export function stepStone(k, x, z, r, col, seed = 0) {
+  const g = turned([[0, 0], [r + 0.02, 0], [r + 0.015, 0.03], [r, 0.045], [r - 0.02, 0.05], [0, 0.052]], 18), q = g.attributes.position;
+  for (let i = 0; i < q.count; i++) { const a = Math.atan2(q.getZ(i), q.getX(i)), f = 1 + 0.07 * Math.sin(a * 3 + seed) + 0.04 * Math.sin(a * 7 + seed * 2.3); q.setX(i, q.getX(i) * f); q.setZ(i, q.getZ(i) * f * 0.92); }
+  g.computeVertexNormals(); k.parts.push(sp(g, col, STONE, [x, 0, z], [0, seed, 0], { gloss: 0.08 }));
+}
+// a solar garden light: a stake, a stem, a frosted lens, a cap with its little solar panel
+export function solarLight(k, x, z) {
+  const P = put(k, x, z, 0), BK = 0x1a1a1a;
+  P(turned([[0, 0], [0.008, 0.06], [0.012, 0.08], [0.012, 0.3], [0, 0.3]], 8), BK, PAINT, 0, 0, 0, [0, 0, 0], { gloss: 0.5 });
+  P(turned([[0.012, 0.3], [0.035, 0.31], [0.04, 0.315], [0, 0.315]], 14), BK, PAINT, 0, 0, 0, [0, 0, 0], { gloss: 0.5 });
+  P(turned([[0.032, 0.315], [0.036, 0.33], [0.036, 0.36], [0.034, 0.365]], 14), 0xf4f0e0, GLAZE, 0, 0, 0, [0, 0, 0], { gloss: 0.9 });
+  P(turned([[0.045, 0.36], [0.05, 0.37], [0.046, 0.385], [0, 0.39]], 16), BK, PAINT, 0, 0, 0, [0, 0, 0], { gloss: 0.5 });
+  P(bev(0.05, 0.004, 0.05, 0.002), 0x1a2a4a, GLAZE, 0, 0.39, 0, [0, 0, 0], { gloss: 0.95 });
+  for (const t of [-1, 1]) P(bev(0.05, 0.0015, 0.002, 0.0005), 0x8a9aaa, METAL, 0, 0.3925, t * 0.008);
+}
+// a fence post cap: a pyramid weathering cap on a square post top (x, y = the post's top, z)
+export function postCap(k, x, y, z, w, col) {
+  k.parts.push(sp(bev(w + 0.03, 0.02, w + 0.03, 0.005), col, WOOD, [x, y + 0.01, z], [0, 0, 0], { gloss: 0.2 }));
+  k.parts.push(sp(new THREE.ConeGeometry((w + 0.03) * 0.72, 0.05, 4, 1).rotateY(Math.PI / 4), col, WOOD, [x, y + 0.045, z], [0, 0, 0], { gloss: 0.2 }));
+}
+// an old toilet pan (front toward local -z): a footed pedestal, the bowl with its rim and the water in it, a wooden
+// seat and the lid up against the cistern pipe, hinges, the bolts at the foot
+export function looPan(k, x, z, ry, col = 0xd8d0b4, wood = 0x6a4a2a) {
+  const P = put(k, x, z, ry), o = { gloss: 0.8 };
+  P(turned([[0, 0], [0.14, 0], [0.145, 0.012], [0.11, 0.05], [0.1, 0.2], [0.13, 0.3], [0, 0.3]], 20).scale(1, 1, 1.15), col, GLAZE, 0, 0, 0.02, [0, 0, 0], o);
+  P(turned([[0.0, 0.28], [0.16, 0.3], [0.2, 0.38], [0.205, 0.41], [0.19, 0.415], [0.15, 0.36], [0.06, 0.3], [0, 0.29]], 24).scale(1, 1, 1.18), col, GLAZE, 0, 0, -0.02, [0, 0, 0], o);
+  P(new THREE.CylinderGeometry(0.075, 0.075, 0.004, 16).scale(1, 1, 1.2), 0xb8b898, GLAZE, 0, 0.33, -0.03, [0, 0, 0], { gloss: 0.95 });      // the water
+  const seat = new THREE.TorusGeometry(0.17, 0.028, 6, 24); seat.rotateX(Math.PI / 2); seat.scale(1, 0.5, 1.18); P(seat, wood, WOOD, 0, 0.43, -0.02, [0, 0, 0], { gloss: 0.45 });
+  P(bev(0.38, 0.03, 0.46, 0.02, 2).rotateX(-1.4), wood, WOOD, 0, 0.666, 0.24, [0, 0, 0], { gloss: 0.45, grain: UP });                                   // the lid, up
+  for (const t of [-1, 1]) { P(bev(0.03, 0.02, 0.05, 0.006), 0xb0b4b8, METAL, t * 0.1, 0.43, 0.2, [0, 0, 0], { gloss: 0.8 });           // hinges
+    P(new THREE.CylinderGeometry(0.012, 0.012, 0.012, 8), 0xb0b4b8, METAL, t * 0.12, 0.006, 0.0, [0, 0, 0], { gloss: 0.8 }); }               // the bolt caps
+  k.blockers.push({ x0: x - 0.22, x1: x + 0.22, z0: z - 0.22, z1: z + 0.22, y1: 0.45 });
+}
+// an old cast-iron high-level cistern (front toward local -z), ribbed, on scrolled brackets, a lever arm
+export function cistern(k, x, y, z, ry, col = 0x2a3a2e) {
+  const P = put(k, x, z, ry, y), o = { gloss: 0.4 };
+  P(bev(0.46, 0.24, 0.2, 0.02, 2), col, METAL, 0, 0, 0, [0, 0, 0], o);
+  P(bev(0.48, 0.03, 0.22, 0.01, 2), shade(col, 0.8), METAL, 0, 0.13, 0, [0, 0, 0], o);
+  for (let i = 0; i < 5; i++) P(bev(0.012, 0.18, 0.012, 0.004), shade(col, 1.15), METAL, -0.16 + i * 0.08, 0, -0.105, [0, 0, 0], o);
+  P(bev(0.22, 0.04, 0.04, 0.01), shade(col, 1.15), METAL, 0, -0.08, -0.105, [0, 0, 0], o);
+  for (const t of [-1, 1]) P(ring(0.06, 0.012, 10, 4, Math.PI / 2), 0x222222, METAL, t * 0.17, -0.12, 0.02, [0, Math.PI / 2, Math.PI], { gloss: 0.4 });
+}
+// a daisy: a star of petals (white, or lilac at the tips) slightly cupped round a domed yellow eye, on a short stem,
+// over a little rosette of leaves flat to the lawn
+export function daisy(k, x, z, col = 0xffffff, s = 1, y = 0) {
+  const P = put(k, x, z, (x * 13.7 + z * 7.1) % 6.28, y), h = (0.018 + ((x * 31.3 + z * 17.9) % 1 + 1) % 1 * 0.025) * s;
+  const st = new THREE.CircleGeometry(0.017 * s, 24), q = st.attributes.position;
+  for (let i = 1; i < q.count; i++) { const f = (i % 2) ? 1 : 0.42; q.setXY(i, q.getX(i) * f, q.getY(i) * f); }
+  st.rotateX(-Math.PI / 2); for (let i = 1; i < q.count; i++) q.setY(i, Math.hypot(q.getX(i), q.getZ(i)) * 0.18);
+  st.computeVertexNormals();
+  P(st, col, PLAIN, 0, h, 0, [0.15, 0, 0.1], { gloss: 0.15 });
+  P(new THREE.SphereGeometry(0.0055 * s, 8, 3, 0, Math.PI * 2, 0, Math.PI / 2).scale(1, 0.7, 1), 0xf2c418, PLAIN, 0, h + 0.001, 0, [0.15, 0, 0.1], { gloss: 0.2 });
+  P(new THREE.CylinderGeometry(0.0012 * s, 0.0016 * s, h, 4).translate(0, h / 2, 0), 0x4a8a2e, PLAIN, 0, 0, 0, [0.1, 0, 0.06]);
+  for (let i = 0; i < 4; i++) { const a = i * 1.57 + 0.4, g = new THREE.CircleGeometry(0.009 * s, 7).scale(1.9, 0.8, 1); g.rotateX(-Math.PI / 2); g.translate(0.014 * s, 0, 0); g.rotateY(a);
+    P(g, i % 2 ? 0x4e8e30 : 0x3e7a26, PLAIN, 0, 0.004, 0, [0, 0, 0], { gloss: 0.2 }); }
+}
+// a clump of clover: trefoils (three round leaflets with the pale chevron, on thin stalks) at a few heights, and now and
+// then a white-pink flower head
+export function clover(k, x, z, s = 1, y = 0, seed = 0) {
+  const P = put(k, x, z, seed, y); let sd = Math.floor(seed * 1000) % 2147483646 + 1; const r = () => (sd = (sd * 16807) % 2147483647) / 2147483647;
+  const n = 4 + Math.floor(r() * 5);
+  for (let i = 0; i < n; i++) { const a = r() * 6.28, d = r() * 0.05 * s, lx = Math.cos(a) * d, lz = Math.sin(a) * d, h = (0.012 + r() * 0.03) * s, c = [0x3e8a2c, 0x4a9634, 0x377a26][i % 3];
+    P(new THREE.CylinderGeometry(0.0009 * s, 0.0012 * s, h, 3).translate(0, h / 2, 0), 0x5a8a3a, PLAIN, lx, 0, lz, [(r() - 0.5) * 0.5, 0, (r() - 0.5) * 0.5]);
+    for (let j = 0; j < 3; j++) { const b = r() * 0.4 + j * 2.094, g = new THREE.CircleGeometry(0.0075 * s, 8).scale(1, 0.85, 1); g.rotateX(-Math.PI / 2 + 0.15); g.translate(0.0072 * s, 0, 0); g.rotateY(b);
+      P(g, c, PLAIN, lx, h, lz, [0, 0, 0], { gloss: 0.25 });
+      const ch = new THREE.CircleGeometry(0.0028 * s, 5).scale(1.4, 0.5, 1); ch.rotateX(-Math.PI / 2); ch.translate(0.0068 * s, 0.0006, 0); ch.rotateY(b); P(ch, 0x9acb7a, PLAIN, lx, h, lz); }
+  }
+  if (r() < 0.3) { const h = 0.05 * s; P(new THREE.CylinderGeometry(0.001, 0.0012, h, 3).translate(0, h / 2, 0), 0x5a8a3a, PLAIN, 0.02, 0, 0);
+    P(new THREE.SphereGeometry(0.008 * s, 7, 5), 0xf0e4ea, FABRIC, 0.02, h + 0.006, 0, [0, 0, 0], { gloss: 0.1 }); P(new THREE.SphereGeometry(0.006 * s, 6, 3, 0, 6.29, Math.PI / 2, Math.PI / 2), 0xd8a8b8, FABRIC, 0.02, h + 0.005, 0); }
+}
+// a clump of longer grass: tapered blades fanning out from a tight base, bent over at the tips
+export function grassClump(k, x, z, h = 0.14, y = 0, seed = 0, cols = [0x4a8a2e, 0x5a9a36, 0x6aa040, 0x3e7a26]) {
+  const P = put(k, x, z, seed, y); let sd = Math.floor(seed * 1000) % 2147483646 + 1; const r = () => (sd = (sd * 16807) % 2147483647) / 2147483647;
+  for (let i = 0; i < 9; i++) { const L = h * (0.6 + r() * 0.6), g = new THREE.ConeGeometry(0.004, L, 3).translate(0, L / 2, 0).scale(1.8, 1, 0.35);
+    const pos = g.attributes.position; for (let v = 0; v < pos.count; v++) { const t = pos.getY(v) / L; pos.setX(v, pos.getX(v) + t * t * L * 0.35); }
+    g.computeVertexNormals(); P(g, cols[i % cols.length], PLAIN, (r() - 0.5) * 0.02, 0, (r() - 0.5) * 0.02, [(r() - 0.5) * 0.5, r() * 6.28, (r() - 0.5) * 0.4], { gloss: 0.2 }); }
+}
+// a drinks can on its side or standing: the domed base, the body, the necked shoulder, the rolled rim, the lid with its
+// ring-pull (ry: which way the tab faces)
+export function drinksCan(k, x, y, z, col, ry = 0, lying = false) {
+  const P = put(k, x, z, ry, y), R = 0.033, H = 0.122, rot = lying ? [0, 0, Math.PI / 2] : [0, 0, 0], ly = lying ? R : 0;
+  const prof = [[0, 0.004], [0.022, 0.0], [0.029, 0.002], [R, 0.01], [R, H - 0.016], [0.028, H - 0.004], [0.027, H - 0.001], [0.0275, H], [0.026, H + 0.0015], [0.024, H - 0.002], [0, H - 0.002]];
+  const g = turned(prof, 24); if (lying) g.translate(0, -R, 0);
+  P(g, col, METAL, 0, ly, 0, rot, { gloss: 0.7 });
+  const tab = bev(0.012, 0.0012, 0.02, 0.0005); tab.translate(0, H - 0.0005, 0.006); if (lying) tab.translate(0, -R, 0);
+  P(tab, 0xc8ccd0, METAL, 0, ly, 0, rot, { gloss: 0.8 });
+  const top = turned([[0, H - 0.002], [0.024, H - 0.002], [0.024, H - 0.0015], [0, H - 0.0015]], 20); if (lying) top.translate(0, -R, 0); P(top, 0xb8bcc0, METAL, 0, ly, 0, rot, { gloss: 0.8 });
+}
+// a magazine left open on the lawn: the cover, the block of pages a shade smaller, a dog-eared corner, a spine
+export function magazine(k, x, z, ry, col = 0xfff176) {
+  const P = put(k, x, z, ry);
+  P(bev(0.28, 0.004, 0.4, 0.0015), col, PAPER(), 0, 0.002, 0, [0, 0, 0], { gloss: 0.6 });
+  P(bev(0.272, 0.007, 0.392, 0.002), 0xf4f0e6, PAPER(), 0.002, 0.0055, 0, [0, 0, 0], { gloss: 0.15 });
+  P(bev(0.006, 0.012, 0.4, 0.002), shade(col, 0.8), PAPER(), -0.138, 0.006, 0, [0, 0, 0], { gloss: 0.5 });
+  P(bev(0.04, 0.002, 0.04, 0.0008), shade(col, 0.9), PAPER(), 0.118, 0.011, 0.18, [0.5, 0.78, 0], { gloss: 0.5 });
+}
+const PAPER = () => PLAIN;
+// an outdoor table tennis table (cx, cz: its middle; top: the playing surface; L along x): the blue top with its white
+// lines and an aluminium edge band, the steel undercarriage of each folding half (tube frame, legs on rubber feet, a
+// brace and struts, a pair of wheels), the hinge brackets in the middle, and the net: clamp posts with knobs, the black
+// mesh of cords and its white tape along the top
+export function pingPongTable(k, cx, cz, top, L, W, BLUE = 0x1f5fb8) {
+  const P = put(k, cx, cz, 0), ST = 0x2a2c30, AL = 0xa8acb0, WH = 0xf4f4f4, o = { gloss: 0.5 };
+  P(bev(L, 0.025, W, 0.004, 2), BLUE, PAINT, 0, top - 0.0125, 0, [0, 0, 0], { gloss: 0.45 });
+  for (const s of [-1, 1]) { P(bev(L - 0.004, 0.0015, 0.02, 0.0005), WH, PAINT, 0, top + 0.0005, s * (W / 2 - 0.012), [0, 0, 0], o); P(bev(0.02, 0.0015, W - 0.004, 0.0005), WH, PAINT, s * (L / 2 - 0.012), top + 0.0005, 0, [0, 0, 0], o); }
+  P(bev(L - 0.04, 0.0012, 0.003, 0.0004), WH, PAINT, 0, top + 0.0004, 0, [0, 0, 0], o);                                                        // the centre line
+  for (const s of [-1, 1]) { P(bev(L + 0.012, 0.04, 0.008, 0.003), AL, METAL, 0, top - 0.018, s * (W / 2 + 0.004), [0, 0, 0], { gloss: 0.7 }); P(bev(0.008, 0.04, W + 0.012, 0.003), AL, METAL, s * (L / 2 + 0.004), top - 0.018, 0, [0, 0, 0], { gloss: 0.7 }); }
+  // the undercarriage, each half
+  const fy = top - 0.04, legX = L / 2 - 0.3, legZ = W / 2 - 0.15;
+  for (const sx of [-1, 1]) {
+    for (const sz of [-1, 1]) P(bev(L / 2 - 0.12, 0.03, 0.03, 0.006), ST, METAL, sx * (L / 4 + 0.02), fy, sz * (W / 2 - 0.08), [0, 0, 0], o);       // the side rails of its frame
+    for (const ex of [0.08, L / 2 - 0.06]) P(bev(0.03, 0.03, W - 0.16, 0.006), ST, METAL, sx * ex, fy, 0, [0, 0, 0], o);                       // and its ends
+    for (const sz of [-1, 1]) {
+      const lx = sx * legX, lz = sz * legZ;
+      P(new THREE.CylinderGeometry(0.02, 0.022, fy - 0.03, 12), ST, METAL, lx, (fy - 0.03) / 2 + 0.03, lz, [0, 0, 0], o);                        // the leg
+      P(bev(0.06, 0.02, 0.06, 0.006), ST, METAL, lx, fy - 0.025, lz, [0, 0, 0], o);                                                               // its bracket under the frame
+      P(turned([[0, 0], [0.03, 0], [0.032, 0.008], [0.026, 0.03], [0, 0.03]], 12), 0x161616, LEATHER, lx, 0, lz, [0, 0, 0], { gloss: 0.15 });  // a rubber foot
+    }
+    P(new THREE.CylinderGeometry(0.013, 0.013, 2 * legZ, 10), ST, METAL, sx * legX, 0.25, 0, [Math.PI / 2, 0, 0], o);                            // the brace between the legs
+    for (const sz of [-1, 1]) { const g = new THREE.CylinderGeometry(0.01, 0.01, Math.hypot(legX - 0.1, fy - 0.25), 8); P(g, ST, METAL, sx * (legX + 0.1) / 2, (fy + 0.25) / 2, sz * legZ, [0, 0, sx * Math.atan2(legX - 0.1, fy - 0.25)], o); }   // the diagonal struts
+    for (const sz of [-1, 1]) { const wx = sx * (L / 2 - 0.1), wz = sz * (W / 2 - 0.04);                                                       // a wheel at each outer corner
+      P(new THREE.TorusGeometry(0.045, 0.016, 8, 18), 0x141414, LEATHER, wx, 0.062, wz, [0, 0, 0], { gloss: 0.2 });
+      P(new THREE.CylinderGeometry(0.03, 0.03, 0.03, 14), 0x8a8e94, METAL, wx, 0.062, wz, [Math.PI / 2, 0, 0], { gloss: 0.6 });
+      P(bev(0.012, fy - 0.07, 0.04, 0.004), ST, METAL, wx, (fy + 0.07) / 2, wz - sz * 0.03, [0, 0, 0], o); }
+  }
+  for (const sz of [-1, 0, 1]) P(bev(0.2, 0.035, 0.04, 0.006), 0x3a3c40, METAL, 0, fy - 0.0325, sz * (W / 2 - 0.2), [0, 0, 0], o);            // the hinge brackets
+  // the net
+  const nh = 0.1525, NW = W + 0.3;
+  for (const s of [-1, 1]) { const z = s * (W / 2 + 0.15);
+    P(bev(0.022, nh + 0.02, 0.022, 0.005), 0x111111, METAL, 0, top + nh / 2 + 0.004, z, [0, 0, 0], o);
+    P(bev(0.05, 0.05, 0.13, 0.008), 0x111111, METAL, 0, top - 0.02, s * (W / 2 + 0.07), [0, 0, 0], o);                                         // the clamp round the table's edge
+    P(new THREE.CylinderGeometry(0.018, 0.018, 0.022, 10), 0x1a1a1a, METAL, 0, top - 0.056, s * (W / 2 + 0.05), [0, 0, 0], { gloss: 0.3 });      // its knob
+  }
+  for (let i = 0; i <= 8; i++) P(bev(0.002, 0.002, NW - 0.03, 0.0008), 0x0c0c0c, FABRIC, 0, top + 0.006 + i * (nh - 0.025) / 8, 0, [0, 0, 0], { gloss: 0.05 });   // the mesh: cords along...
+  for (let z = -NW / 2 + 0.03; z < NW / 2 - 0.02; z += 0.025) P(bev(0.002, nh - 0.02, 0.002, 0.0008), 0x0c0c0c, FABRIC, 0, top + (nh - 0.02) / 2 + 0.004, z, [0, 0, 0], { gloss: 0.05 });   // ...and down
+  P(bev(0.008, 0.016, NW - 0.02, 0.003), WH, FABRIC, 0, top + nh - 0.006, 0, [0, 0, 0], { gloss: 0.1 });                                         // the tape
+}
+// timber lawn edging: boards on edge with butt joints, square stakes driven in on the garden side, two nails each
+export function lawnEdging(k, x0, x1, z, H = 0.08, col = 0x6a4a2a) {
+  const n = Math.max(1, Math.round((x1 - x0) / 1.8)), seg = (x1 - x0) / n;
+  for (let i = 0; i < n; i++) { const cx = x0 + (i + 0.5) * seg;
+    k.parts.push(sp(bev(seg - 0.004, H, 0.022, 0.004), shade(col, 0.94 + (i % 3) * 0.05), WOOD, [cx, H / 2, z], [0, 0, 0], { gloss: 0.15, grain: X1 })); }
+  for (let i = 0; i <= n; i++) { const x = Math.min(x1 - 0.03, Math.max(x0 + 0.03, x0 + i * seg)), zz = z - 0.026;
+    k.parts.push(sp(bev(0.03, H + 0.015, 0.03, 0.004), shade(col, 0.82), WOOD, [x, (H + 0.015) / 2, zz], [0, 0, 0], { gloss: 0.12, grain: UP }));
+    for (const dx of [-0.008, 0.008]) k.parts.push(sp(new THREE.CylinderGeometry(0.003, 0.003, 0.003, 6).rotateX(Math.PI / 2), 0x5a5a5a, METAL, [x + dx, H * 0.55, z - 0.0115], [0, 0, 0], { gloss: 0.4 })); }
+}
+// a run of close-boarded fence's concrete gravel boards (axis 'x': the fence runs along x at z = c; 'z': along z at x = c;
+// side +1 / -1: the garden's face), one between each pair of posts, against the panel's face
+export function gravelBoards(k, axis, c, a0, a1, side, step = 1.8) {
+  const ry = axis === 'x' ? 0 : Math.PI / 2;
+  for (let t = 0; t < a1 - a0 - 0.12; t += step) { const s0 = a0 + t + 0.052, s1 = Math.min(a1, a0 + t + step) - 0.052, L = s1 - s0, m = (s0 + s1) / 2;
+    k.parts.push(sp(bev(L, 0.15, 0.028, 0.006), 0x9e9a90, STONE, axis === 'x' ? [m, 0.075, c + 0.056 * side] : [c + 0.056 * side, 0.075, m], [0, ry, 0], { gloss: 0.08 })); }
+}
