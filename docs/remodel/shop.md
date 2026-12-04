@@ -41,14 +41,14 @@ Sheets: `scratchpad/remodel/shop/` (`before/`, `after-N/`, `beforeafter-N.png`, 
 - [x] MIDDLE OF LIDL banner — supermarket.js — 2 → 5 — done (2.31.158): the same hanging fittings
 
 ## The bakery
-- [ ] Bakery bins (wooden, three trays, perspex lips) — supermarket.js bakery loop — 2 → ? — todo
-- [ ] Baguette baskets — bakery loop — 1 → ? — todo
-- [ ] Glass screen, header wall, chrome posts, corner pillars — bakery loop — 2 → ? — todo
-- [ ] Deck ovens — supermarket.js `deckOven` — 2 → ? — todo
-- [ ] Rack oven and proving cabinet — bake-off block — 1 → ? — todo
-- [ ] Rack trolleys of trays — supermarket.js `rack` — 2 → ? — todo
-- [ ] Stainless bench, dough balls, rolling pin — bake-off block — 2 → ? — todo
-- [ ] Flour sacks — bake-off block — 1 → ? — todo
+- [x] Bakery bins (wooden, three trays, perspex lips) — supermarket.js bakery loop — 2 → 5 — done (2.31.160): kick plinth, a base cupboard with a raised panel and pull, oak sides with rounded fronts, oak top with a blue fascia, trays on runners with rims and perspex lips; moved clear of the corner pillars
+- [x] Baguette baskets — bakery loop — 1 → 5 — done (2.31.160): wicker baskets: woven bands in and out, stakes, rolled rims, a floor
+- [x] Glass screen, header wall, chrome posts, corner pillars — bakery loop — 2 → 5 — done (2.31.160): floor shoe and head channel, glazing posts with beads, the BAKERY fascia between aluminium trims; all stopping at the corner pillars (they ran into them)
+- [x] Deck ovens — supermarket.js `deckOven` — 2 → 5 — done (2.31.160): stand on legs with an undershelf, door frames round each deck, handles on stand-offs, deck read-outs, the control panel with dials, a steam hood and flue; off the wall
+- [x] Rack oven and proving cabinet — bake-off block — 1 → 5 — done (2.31.160): the rack oven's door (window frame, hinges, long handle), control column with screen and buttons, hood and kick; the proving cabinet on castors with a glazed door (stiles, rails, gasket, handle, hinges), trays of dough behind misted glass, its control strip
+- [x] Rack trolleys of trays — supermarket.js `rack` — 2 → 5 — done (2.31.160): square-tube frame on castors, runners each side, baking trays with rims, a push bar
+- [x] Stainless bench, dough balls, rolling pin — bake-off block — 2 → 5 — done (2.31.160): a top with a rolled edge and upstand, round legs on bullet feet, rails and an undershelf; soft dough balls on flour, a turned rolling pin lying down (it stood up through the bench), a scraper
+- [x] Flour sacks — bake-off block — 1 → 5 — done (2.31.160): soft paper sacks with folded, stitched tops, corner ears and a blue band
 
 ## The front: checkouts, tills, magazines
 - [x] Self-checkout kiosks — supermarket.js `kiosk` — 3 → 5 — done (2.31.159): plinth, body with a blue band and service door, steel top, flatbed scanner and tower, screen on a stand with its VESA plate and housing, payment terminal with a keypad, receipt printer, basket shelf with a ribbed mat, bagging plate, bag hooks, status light
@@ -106,4 +106,4 @@ Sheets: `scratchpad/remodel/shop/` (`before/`, `after-N/`, `beforeafter-N.png`, 
 - [ ] Hedge, trees, fence — `buildLidlExterior` (outdoor.js) — 3 → ? — todo
 
 ## Map audit
-Shop entries in `tests/mapaudit_known.json`: 65 at the start (2.31.153). 43 after 2.31.158. 40 after 2.31.159.
+Shop entries in `tests/mapaudit_known.json`: 65 at the start (2.31.153). 43 after 2.31.158. 40 after 2.31.159. 25 after 2.31.160.
