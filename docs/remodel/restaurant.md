@@ -19,6 +19,11 @@ the paintings' pictures (kit.js `label`, canvas prints) are flat prints: skipped
 frames and boards are items). Shared builders left to the later shared pass that covers every map: kit.js `floor`
 (the floors) and kit.js `Kit.lamp` (the glowing bulbs).
 
+**Left after 2.31.183 (batch 3, the room's shell):** the wall dressing (moulded skirting, fielded wainscot panels, a
+moulded dado rail and cornice in place of restaurant.js's boxes), the brass sconces and the booths' wall lights, the
+gilt picture frames, the coffered ceiling and its beams, and the windows (a restfit frame and curtains in place of
+kit.js `window`). Everything else is done; the floors and `Kit.lamp` wait for the shared pass.
+
 Status: `todo` · `done (2.31.x)` = remodelled · `shared pass` = left to the shared pass.
 
 Builders: `js/levels/restaurant.js` (the place: what things do: colliders, blockers, seats, spawns, signs, lights),
