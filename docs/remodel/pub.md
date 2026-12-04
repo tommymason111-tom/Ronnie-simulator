@@ -23,7 +23,7 @@ is the remodelled wheelback chair / the food at 5). Walls, floors, ceilings, tri
 Status: `todo` · `material (2.31.142)` = only the shared material so far · `done (2.31.x)` = remodelled.
 
 Perf: before (2.31.139) pub 466 draws from the start spot (budget 490); gpumem S&D pub peak 307MB (textures 253MB,
-buffers 54MB). 2.31.142: 466 draws; peak 333–341MB (textures 252–261MB, buffers 80MB). 2.31.145: 469 draws; peak 324–331MB (textures 254–259MB, buffers 70–72MB).
+buffers 54MB). 2.31.142: 466 draws; peak 333–341MB (textures 252–261MB, buffers 80MB). 2.31.145: 469 draws; peak 324–331MB (textures 254–259MB, buffers 70–72MB). 2.31.150: 458 draws; peak 344MB (textures 254MB, buffers 89MB).
 
 Sheets: `scratchpad/remodel/pub/` (before / after close-ups per group, `consistency-N.png` per release).
 
@@ -33,8 +33,8 @@ Sheets: `scratchpad/remodel/pub/` (before / after close-ups per group, `consiste
 - [x] Red leather booth bench — pub.js `bench` — 1 → 5 — done (2.31.142): recessed kick, oak base with bead, welted cushions, channel back, capping rail, end panels
 - [x] Gambling-room bar stool — kit.js `Kit.stool` — 2 → 5 — done (2.31.142): domed buttoned seat, welt, trim ring, turned column, foot ring on spokes, domed base
 - [x] Staff-room chair — kit.js `Kit.chair` — 2 → 5 — done (2.31.142): shaped seat, turned splayed legs, stretchers, bent rail, turned spindles, posts
-- [ ] Beer-garden picnic bench — pub.js garden `bench` — 3 → 4 — material (2.31.142)
-- [ ] Beer-garden round table with curved seats — pub.js garden `roundT` / `arcSeat` — 3 → 4 — material (2.31.142)
+- [x] Beer-garden picnic bench — pub.js garden `bench` — 3 → 5 — done (2.31.150): every board real wood with its grain along it, galvanised bolts in metal
+- [x] Beer-garden round table with curved seats — pub.js garden `roundT` / `arcSeat` — 3 → 5 — done (2.31.150): grain on every board, metal bolts
 - [ ] Restaurant chairs / banquettes — oysterRestaurant.js — 2 → 3 — material (2.31.142)
 
 ## Tables
@@ -42,7 +42,7 @@ Sheets: `scratchpad/remodel/pub/` (before / after close-ups per group, `consiste
 - [x] Small two-seater (cross foot) — pub.js `smallTable` — 2 → 5 — done (2.31.142): turned cast column, collar, arched cross foot with pads
 - [x] Tall poseur table — pub.js `tallTable` — 3 → 5 — done (2.31.142): rounded-edge top, cove under it, domed cast base with pads
 - [ ] Table dressing: beer mats, salt & pepper, cutlery pot, tent card — pub.js `tableTop`, `tentCard`; foods.js `beermatGeo`, `condimentGeo` — 2 → 3 — material (2.31.142)
-- [ ] Staff-room table — pub.js staff room block — 1 → 2 — material (2.31.142)
+- [x] Staff-room table — pub.js staff room block — 1 → 5 — done (2.31.150): laminate top with an edge band, two steel pedestals on splayed feet with glides
 
 ## The bar
 - [x] Bar counter: carcass, raised & fielded panels, plinth — pub.js `counter` — 3 → 5 — done (2.31.145): raised and fielded panels with ovolo frames, plinth
@@ -103,17 +103,17 @@ Sheets: `scratchpad/remodel/pub/` (before / after close-ups per group, `consiste
 
 ## Kitchen, toilets, staff and back rooms
 - [ ] Kitchen — pub.js kitchen block — 2 → 3 — material (2.31.142)
-- [ ] Toilets: cubicles, toilets, sinks, urinals, dividers, dryers — pub.js `cubicles`, `toilet`, `sinks`, `urinal`, `divider`, `dryer` — 2 → 3 — material (2.31.142)
-- [ ] Staff room: table, lockers, sofa, counter — pub.js staff room block — 1 → 2 — material (2.31.142)
-- [ ] Back room: kegs, crates — pub.js back room block — 2 → 3 — material (2.31.142)
+- [x] Toilets: cubicles, toilets, sinks, urinals, dividers, dryers — pub.js `cubicles`, `toilet`, `sinks`, `urinal`, `divider`, `dryer` — 2 → 5 — done (2.31.150): close-coupled toilets (cistern, push button, shaped pan, seat, raised lid on hinges, valve), vessel basins with mixer taps on a stone top over shaker doors, hand dryers, chrome cubicle feet, headrail, levers, VACANT indicators, coat hooks, loo rolls, grab rails on flanges, urinal grates
+- [x] Staff room: table, lockers, sofa, counter — pub.js staff room block — 1 → 5 — done (2.31.150): lockers (vents, number plates, handles, padlocks, plinth), kettle counter (doors, handles, wood worktop, kettle, mugs, coffee jar), a cushioned sofa with rolled arms
+- [ ] Back room: kegs, crates — pub.js back room block — 2 → 4 — done (2.31.150): real kegs (chimes, rolling rings, coupler), gas cylinders with valves; crates still plain
 
 ## Outside
 - [ ] Deck, railings, lattice, footbridge — pub.js garden block — 2 → 3 — material (2.31.142)
-- [ ] Parasols — pub.js `parasol` — 2 → 2 — todo (instanced)
+- [ ] Parasols — pub.js `parasol` — 2 → 4 — done (2.31.150): canopy panels sagging between ribs, scalloped valance, finial; pole with ground plate, crank, runner, hub
 - [ ] Barrels — pub.js `barrel` — 3 → 4 — material (2.31.142)
 - [ ] Octagonal outdoor bar — pub.js garden block — 2 → 3 — material (2.31.142)
 - [ ] Smoking shelter — pub.js garden block — 2 → 3 — material (2.31.142)
-- [ ] Cars — carpark.js `car` — 3 → 4 — material (2.31.142)
+- [x] Cars — carpark.js `car` — 3 → 5 — done (2.31.150): bonnet and tumblehome, raked screens, rubber seals, wraparound bumpers with chrome, grille slats, lamps with reflectors and indicators, tyres with sidewalls and tread, alloys with spokes, nuts and caps, exhaust, fuel flap
 - [ ] Barrier, ticket machine, bins, bottle bank, trolley — carpark.js — 2 → 3 — material (2.31.142)
 - [ ] Pub sign, boards, planters, low walls — carpark.js — 2 → 3 — material (2.31.142)
 - [ ] Exterior: brick, boarding, roofs, gutters, windows, porch — oysterExterior.js — 3 → 3 — relief on brick/boards/tiles (2.31.142)
