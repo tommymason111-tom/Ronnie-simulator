@@ -7,6 +7,8 @@ import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import { canvasTex, signTex, signFits, fitText, FONT } from '../textures.js';
 import { NavGrid } from '../nav.js';
 import { GlowBatch } from './glow.js';
+import { meshOf, sp, cushion, guessKind, WOOD, PAINT, FABRIC, LEATHER, METAL } from './surface.js';
+import { RoundedBoxGeometry } from 'three/addons/geometries/RoundedBoxGeometry.js';
 
 export class Kit {
   constructor(scene, bounds) {
@@ -208,20 +210,39 @@ export class Kit {
   // ry = direction the chair faces (0 = toward -z); every part is rotated with it,
   // so chairs round a round table look right at any angle
   chair(x, z, ry, color = 0x5a3a22, seat = null) {
-    const c = Math.cos(ry), s = Math.sin(ry);
-    const at = (lx, lz) => [x + lx * c + lz * s, z - lx * s + lz * c];      // local (x right, z back) -> world
-    const rb = (w, h, d, lx, y, lz, col) => { const [px, pz] = at(lx, lz); this.box(w, h, d, px, y, pz, col, { rot: [0, ry, 0] }); };
-    rb(0.42, 0.05, 0.42, 0, 0.45, 0, color); this.seats.push({ x, z, yaw: ry + Math.PI, h: seat ? 0.515 : 0.475 });
-    if (seat) rb(0.38, 0.05, 0.38, 0, 0.49, 0, seat);                  // padded seat
-    rb(0.44, 0.07, 0.05, 0, 0.92, 0.2, color);                          // curved top rail
-    for (const t of [-0.15, -0.05, 0.05, 0.15]) rb(0.025, 0.42, 0.025, t, 0.7, 0.2, color);   // spindles
-    for (const a of [-1, 1]) for (const b of [-1, 1]) rb(0.04, 0.44, 0.04, a * 0.17, 0.22, b * 0.17, 0x2a1a10);
+    // a spindle-back chair: a shaped seat with a rounded front, turned legs splayed a touch with side stretchers, two back
+    // posts, a bent top rail, four turned spindles; a buttoned pad if it has one. Wood if it's brown, painted if not.
+    const c = Math.cos(ry), s = Math.sin(ry), dark = new THREE.Color(color).multiplyScalar(0.7).getHex(), [kind, gloss] = guessKind(color), K = kind === WOOD ? WOOD : PAINT, G = kind === WOOD ? 0.4 : 0.35;
+    const P = (geo, col, lx, y, lz, rot = [0, 0, 0], kd = K, gl = G, grain = null) => this.parts.push(sp(geo, col, kd, [x + lx * c + lz * s, y, z - lx * s + lz * c], [rot[0], ry + rot[1], rot[2]], { gloss: gl, grain }));
+    const X1 = new THREE.Vector3(1, 0, 0), Y1 = new THREE.Vector3(0, 1, 0);
+    { const g = new RoundedBoxGeometry(0.42, 0.04, 0.41, 2, 0.014), q = g.attributes.position; for (let i = 0; i < q.count; i++) { const lz = q.getZ(i); if (lz > 0) q.setX(i, q.getX(i) * (1 - 0.12 * (lz / 0.205) ** 3)); } g.computeVertexNormals();
+      P(g, color, 0, 0.45, 0, [0, 0, 0], K, G, X1); }
+    this.seats.push({ x, z, yaw: ry + Math.PI, h: seat ? 0.515 : 0.475 });
+    if (seat) { P(cushion(0.37, 0.045, 0.36, 0.018, 0.008), seat, 0, 0.49, 0, [0, 0, 0], FABRIC, 0.08, X1); P(new THREE.SphereGeometry(0.008, 6, 4), new THREE.Color(seat).multiplyScalar(0.7).getHex(), 0, 0.52, 0, [0, 0, 0], FABRIC, 0.1); }
+    { const g = new RoundedBoxGeometry(0.44, 0.07, 0.035, 2, 0.012), q = g.attributes.position; for (let i = 0; i < q.count; i++) { const lx = q.getX(i); q.setZ(i, q.getZ(i) - 0.16 * lx * lx); } g.computeVertexNormals();
+      P(g, color, 0, 0.92, 0.21, [-0.06, 0, 0], K, G, X1); }                                                      // bent top rail
+    const SP = [[0.009, 0], [0.012, 0.05], [0.0095, 0.15], [0.008, 0.3], [0.0075, 0.42]];
+    for (const t of [-0.15, -0.05, 0.05, 0.15]) { const g = new THREE.LatheGeometry(SP.map(([r, yy]) => new THREE.Vector2(r, yy)), 7); g.translate(0, -0.21, 0); P(g, color, t, 0.68, 0.2, [-0.06, 0, 0], K, G, Y1); }
+    const LG = [[0.016, 0], [0.019, 0.04], [0.021, 0.2], [0.017, 0.24], [0.021, 0.28], [0.02, 0.43]];
+    for (const a of [-1, 1]) for (const b of [-1, 1]) { const g = new THREE.LatheGeometry(LG.map(([r, yy]) => new THREE.Vector2(r, yy)), 8); g.translate(0, -0.43, 0); P(g, 0x2a1a10, a * 0.17, 0.43, b * 0.17, [-b * 0.05, 0, a * 0.05], kind === WOOD ? WOOD : PAINT, 0.35, Y1); }
+    for (const a of [-1, 1]) { const g = new THREE.CylinderGeometry(0.009, 0.009, 0.36, 7); g.rotateX(Math.PI / 2); P(g, 0x2a1a10, a * 0.18, 0.16, 0, [0, 0, 0], kind === WOOD ? WOOD : PAINT, 0.35, new THREE.Vector3(0, 0, 1)); }
+    { const g = new THREE.CylinderGeometry(0.009, 0.009, 0.37, 7); g.rotateZ(Math.PI / 2); P(g, 0x2a1a10, 0, 0.16, 0, [0, 0, 0], kind === WOOD ? WOOD : PAINT, 0.35, X1); }
+    for (const a of [-1, 1]) P(new RoundedBoxGeometry(0.035, 0.5, 0.035, 1, 0.01), dark, a * 0.19, 0.69, 0.2, [-0.06, 0, 0], K, G, Y1);   // back posts
   }
   stool(x, z, color = 0x7a1f24, metal = 0x222222, h = 0.75) {
-    this.cyl(0.18, 0.17, 0.1, x, h, z, color, 16);                    // padded leather seat
-    this.cyl(0.185, 0.185, 0.02, x, h - 0.05, z, metal, 16);            // trim ring
-    this.cyl(0.03, 0.05, h - 0.03, x, (h - 0.03) / 2, z, metal, 8);
-    this.cyl(0.14, 0.14, 0.015, x, 0.3, z, metal, 12);                  // foot ring
+    // a bar stool: a domed buttoned seat with a welt round it, a polished trim ring, a turned column, a foot ring on
+    // three spokes, a weighted domed base on the floor
+    const P = (geo, col, kind, gloss, y, rot = [0, 0, 0]) => this.parts.push(sp(geo, col, kind, [x, y, z], rot, { gloss }));
+    const g = new THREE.LatheGeometry([[0, 0], [0.17, 0], [0.18, 0.02], [0.182, 0.06], [0.17, 0.09], [0.12, 0.11], [0, 0.118]].map(([r, yy]) => new THREE.Vector2(r, yy)), 24);
+    P(g, color, LEATHER, 0.5, h - 0.05);                                                                   // the seat
+    { const t = new THREE.TorusGeometry(0.181, 0.007, 6, 28); t.rotateX(Math.PI / 2); P(t, new THREE.Color(color).multiplyScalar(0.7).getHex(), LEATHER, 0.45, h - 0.01); }   // its welt
+    P(new THREE.SphereGeometry(0.012, 8, 6), new THREE.Color(color).multiplyScalar(0.7).getHex(), LEATHER, 0.6, h + 0.065);
+    P(new THREE.CylinderGeometry(0.185, 0.18, 0.025, 24), metal, METAL, 0.8, h - 0.06);                     // trim ring
+    P(new THREE.CylinderGeometry(0.06, 0.08, 0.04, 16), metal, METAL, 0.7, h - 0.09);
+    P(new THREE.LatheGeometry([[0.03, 0], [0.034, 0.05], [0.028, 0.2], [0.026, h - 0.2], [0.032, h - 0.13], [0.034, h - 0.105]].map(([r, yy]) => new THREE.Vector2(r, yy)), 12), metal, METAL, 0.75, 0.0);
+    { const t = new THREE.TorusGeometry(0.15, 0.011, 8, 28); t.rotateX(Math.PI / 2); P(t, metal, METAL, 0.8, 0.3); }   // foot ring
+    for (let i = 0; i < 3; i++) { const sg = new THREE.CylinderGeometry(0.008, 0.008, 0.12, 6); sg.rotateZ(Math.PI / 2); sg.translate(0.09, 0, 0); P(sg, metal, METAL, 0.7, 0.3, [0, i * Math.PI * 2 / 3, 0]); }
+    P(new THREE.LatheGeometry([[0, 0], [0.2, 0], [0.2, 0.012], [0.15, 0.035], [0.05, 0.05], [0, 0.05]].map(([r, yy]) => new THREE.Vector2(r, yy)), 24), metal, METAL, 0.7, 0);   // domed base
     this.blockers.push({ x0: x - 0.18, x1: x + 0.18, z0: z - 0.18, z1: z + 0.18, y1: 0.78 });
   }
   // a warm glowing lamp (no real light: just an emissive shade); batched in finish()
@@ -320,7 +341,7 @@ export class Kit {
       L.push(...(this.bakeLamps || []));
       for (const { l } of this.lights || []) L.push([l.position.x, l.position.y, l.position.z, THREE.MathUtils.clamp(l.intensity / 4, 0.4, 1.5), Math.max(4.5, l.distance * 0.8)]);
       bakeLight(this.parts.map(g => ({ g })).concat((this.texMeshes || []).concat(this.bakeMeshes || []).filter(m => m.parent && m.geometry.attributes.color).map(m => (m.updateMatrixWorld(true), { g: m.geometry, M: m.matrixWorld }))), L, this.bakeIn); }
-    for (const list of cells.values()) this.scene.add(new THREE.Mesh(merge(list), vcLambert));
+    for (const list of cells.values()) this.scene.add(meshOf(list));      // (the surface material if anything in the patch says what it's made of: surface.js)
     this.parts = []; cells.clear();
     // see-through leaf cards (outdoor.js foliage): one mesh for the whole level (one draw: they're all cheap cut-outs)
     for (const [mat, list] of this.cards || []) { if (!list.length) continue;

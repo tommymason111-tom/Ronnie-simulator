@@ -46,18 +46,18 @@ export function sweep(scene, extra) {
 // the chip as 16-bit numbers instead of 32-bit ones (the level's colours and normals are a third of its ~125MB of shapes
 // on the chip; 16 bits is finer than the screen can show either: the picture's identical)
 function compact(g) {
-  for (const [k, T, lo] of [['normal', Int16Array, -1], ['color', Uint16Array, 0]]) { const a = g.attributes[k];
-    if (!a || a.isInterleavedBufferAttribute || !(a.array instanceof Float32Array) || a.itemSize !== 3) continue;
+  for (const [k, T, lo, n] of [['normal', Int16Array, -1, 3], ['color', Uint16Array, 0, 3], ['surf', Int16Array, -1, 4]]) { const a = g.attributes[k];
+    if (!a || a.isInterleavedBufferAttribute || !(a.array instanceof Float32Array) || a.itemSize !== n) continue;
     const s = a.array, max = T === Int16Array ? 32767 : 65535; let ok = true; for (let i = 0; i < s.length; i++) if (!(s[i] >= lo && s[i] <= 1)) { ok = false; break; }
     if (!ok) continue;      // (a colour over 1, a normal that isn't one: kept as it is)
     const d = new T(s.length); for (let i = 0; i < s.length; i++) d[i] = Math.round(s[i] * max);
-    const na = new THREE.BufferAttribute(d, 3, true); na.name = a.name; g.setAttribute(k, na); }
+    const na = new THREE.BufferAttribute(d, n, true); na.name = a.name; g.setAttribute(k, na); }
   share(g);
 }
 // ...and every corner that's exactly the same as one before it (same place, normal, colour, uv) sent once, with a list of
 // which corners each triangle uses: the level's boxes and cylinders repeat ~40% of their corners (~20MB less on the
 // chip at the pub; the same triangles in the same order: the picture's identical)
-const SHARE = ['position', 'normal', 'color', 'uv', 'uv1'];
+const SHARE = ['position', 'normal', 'color', 'uv', 'uv1', 'surf'];      // (surf: what a part is made of, levels/surface.js)
 function share(g) {
   const keys = Object.keys(g.attributes), A = keys.map(k => g.attributes[k]), P = g.attributes.position;
   if (g.index || !P || !keys.every(k => SHARE.includes(k)) || A.some(a => !a.array || a.isInterleavedBufferAttribute || a.isInstancedBufferAttribute) || (g.morphAttributes && Object.keys(g.morphAttributes).length)) return;

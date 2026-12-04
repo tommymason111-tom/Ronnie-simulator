@@ -19,6 +19,7 @@ import { part, merge, vcLambert, cyl as CYL } from '../geo.js';
 import { RoundedBoxGeometry } from 'three/addons/geometries/RoundedBoxGeometry.js';
 import { streetViewTex } from './kit.js';
 import { Dormant } from './dormant.js';
+import { meshOf, sp, tag, tagRange, guessKind, reliefFromMaps, bev, moulding, turned as lathe, cushion, WOOD as KW, FABRIC as KF, LEATHER as KL, METAL as KM, GLAZE as KG, PAINT as KP, STONE as KS } from './surface.js';
 import { skyDome, waterMaterial, updateOutdoor, leafyHedge, leafyBall, pottedPlant, figTree, terrace, HAZE, grassTufts } from './outdoor.js';
 import { REST, REST_BOUNDS, REST_H, inRestaurant, inNewArea, buildRestaurant } from './oysterRestaurant.js';
 import { buildCarPark, inCarPark } from './carpark.js';
@@ -28,6 +29,10 @@ import { Kit, carpetTex, tileTex, canvasTex, FONT, brickTex, booksWallTex, tngTe
 const H = 3.0;
 const S = 0.024;
 const X = (px) => (px - 600) * S, Z = (py) => (py - 975) * S;
+// what the pub's own colours are made of (anything else is guessed from its colour: surface.js guessKind)
+const KNOWN = new Map([[0xfbfbfb, [5, 0.85]], [0xf8f8f6, [5, 0.75]], [0x7a1f2a, [3, 0.5]], [0x7a1f24, [3, 0.5]], [0xd8b07a, [3, 0.45]], [0xb88e5a, [3, 0.4]],
+  [0xeee6d6, [6, 0.12]], [0xf2ecdf, [6, 0.12]], [0xe9dcc6, [6, 0.12]], [0x1a1a1a, [6, 0.35]], [0x111111, [6, 0.35]], [0x222222, [6, 0.35]], [0x161616, [6, 0.4]],
+  [0xb8bcc2, [4, 0.6]], [0x8a9098, [4, 0.55]], [0xc8ccd2, [4, 0.65]], [0xd8dce0, [4, 0.8]], [0xc8ccd0, [4, 0.7]], [0x9aa0a6, [4, 0.55]], [0xc9a24a, [4, 0.7]], [0xb87333, [4, 0.6]], [0xd4af37, [4, 0.7]]]);
 const GZ = Z(1645), GZ1 = GZ + 26, GX0 = -10, GX1 = X(1045);          // the beer garden behind the pub (metres)
 const CONS_WIN = [-6.85, -4.1, -1.35, 1.4], WIN_Y0 = 0.75, WIN_Y1 = 2.45;   // the conservatory's windows (centres, sill, head)
 const LANTERN = [-7.9, 8.55, 2.35, 15.5], LANTERN_UP = 0.28, LANTERN_RISE = 1.25;   // the conservatory's glass roof lantern: the hole in the ceiling [x0, z0, x1, z1], its upstand, and the pitch up to the ridge
@@ -245,6 +250,12 @@ export function buildPub(scene) {
   // splat, a wide curved top rail) round dark oak tables with red beer mats, salt & pepper and a cutlery pot
   const PINE = [0xd49a52, 0xcc9048, 0xd8a25c], PINE_D = 0xb07a38, OAKTOP = 0x4a2412, OAKEDGE = 0x3a1a0c;
   const put = (geo, color, x, z, ry, lx, y, lz, rx = 0, rz = 0, ry0 = 0) => { geo.rotateZ(rz); geo.rotateX(rx); geo.rotateY(ry0); geo.translate(lx, y, lz); geo.rotateY(ry); geo.translate(x, 0, z); k.parts.push(part(geo, color)); };
+  // ...and says what it's made of (surface.js): the grain along the shape's longest side as made, turned with it
+  const XA = new THREE.Vector3(1, 0, 0), YA = new THREE.Vector3(0, 1, 0), ZA = new THREE.Vector3(0, 0, 1);
+  const putS = (geo, color, kind, gloss, x, z, ry, lx, y, lz, rx = 0, rz = 0, ry0 = 0, grain = null) => { geo.computeBoundingBox(); const sz = geo.boundingBox.getSize(new THREE.Vector3());
+    const g = (grain || (sz.x >= sz.y && sz.x >= sz.z ? XA : sz.y >= sz.z ? YA : ZA)).clone().applyAxisAngle(ZA, rz).applyAxisAngle(XA, rx).applyAxisAngle(YA, ry0 + ry);
+    put(geo, color, x, z, ry, lx, y, lz, rx, rz, ry0); tag(k.parts[k.parts.length - 1], kind, gloss, g); };
+  const rodX = (r, L, seg = 8) => { const g = new THREE.CylinderGeometry(r, r, L, seg); g.rotateZ(Math.PI / 2); return g; }, rodZ = (r, L, seg = 8) => { const g = new THREE.CylinderGeometry(r, r, L, seg); g.rotateX(Math.PI / 2); return g; };
   const turned = (h, r) => new THREE.LatheGeometry([[0, 0], [r * 0.8, 0], [r * 0.9, h * 0.06], [r * 0.8, h * 0.14], [r * 1.1, h * 0.2], [r * 0.85, h * 0.27], [r * 0.95, h * 0.45], [r * 1.12, h * 0.52], [r * 0.9, h * 0.58], [r * 0.95, h * 0.9], [r * 1.0, h], [0, h]].map(([a, b]) => new THREE.Vector2(a, b)), 7);
   const bent = (w, h, d, bend) => { const g = new THREE.BoxGeometry(w, h, d, 6, 1, 1), p = g.attributes.position; for (let i = 0; i < p.count; i++) { const x = p.getX(i) / (w / 2); p.setZ(i, p.getZ(i) + bend * x * x); } g.computeVertexNormals(); return g; };
   let chairN = 0; const chairsAt = [], barSpots = [];
@@ -256,8 +267,12 @@ export function buildPub(scene) {
     dorm.add('chair', x, 0.3, z, ry, v, 0, 0, { r: 0.38, onWake: () => { const i = chairsAt.indexOf(seat); if (i >= 0) chairsAt.splice(i, 1); k.room && k.room.takenBlocker && k.room.takenBlocker(blk2); } });
   };
   const tableTop = (x, z, w, d, y = 0.76) => {
-    put(new RoundedBoxGeometry(w, 0.045, d, 2, 0.012), OAKTOP, x, z, 0, 0, y - 0.022, 0);
-    put(new THREE.BoxGeometry(w - 0.1, 0.07, d - 0.1), OAKEDGE, x, z, 0, 0, y - 0.08, 0);                                // apron
+    // the top: thick oak, its edges rounded, varnished (the grain along its length), a cove moulding under the edge
+    putS(bev(w, 0.04, d, 0.014, 2), OAKTOP, KW, 0.5, x, z, 0, 0, y - 0.02, 0, 0, 0, 0, w >= d ? XA : ZA);
+    putS(bev(w - 0.03, 0.014, d - 0.03, 0.006, 1), OAKEDGE, KW, 0.4, x, z, 0, 0, y - 0.045, 0, 0, 0, 0, w >= d ? XA : ZA);
+    // the apron: four rails (a bead along the bottom of each), set in from the edge, joined at the legs
+    for (const sd of [-1, 1]) { putS(bev(w - 0.16, 0.075, 0.022, 0.004), OAKEDGE, KW, 0.35, x, z, 0, 0, y - 0.09, sd * (d / 2 - 0.08)); putS(rodX(0.006, w - 0.18, 6), OAKTOP, KW, 0.4, x, z, 0, 0, y - 0.128, sd * (d / 2 - 0.08 + 0.008));
+      putS(bev(0.022, 0.075, d - 0.16, 0.004), OAKEDGE, KW, 0.35, x, z, 0, sd * (w / 2 - 0.08), y - 0.09, 0); putS(rodZ(0.006, d - 0.18, 6), OAKTOP, KW, 0.4, x, z, 0, sd * (w / 2 - 0.08 + 0.008), y - 0.128, 0); }
     k.colliders.push({ min: new THREE.Vector3(x - w / 2, y - 0.05, z - d / 2), max: new THREE.Vector3(x + w / 2, y, z + d / 2) });
     k.blockers.push({ x0: x - w / 2, x1: x + w / 2, z0: z - d / 2, z1: z + d / 2, y1: y });
     // a red beer mat or two, salt & pepper, a little cutlery pot
@@ -280,23 +295,37 @@ export function buildPub(scene) {
   };
   const table = (x, z, w = 1.2, d = 0.8, chairs = 1) => {
     tableTop(x, z, w, d);
-    for (const sx of [-1, 1]) for (const sz of [-1, 1]) put(new THREE.BoxGeometry(0.065, 0.69, 0.065), OAKEDGE, x, z, 0, sx * (w / 2 - 0.09), 0.345, sz * (d / 2 - 0.09));
-    for (const sx of [-1, 1]) for (const sz of [-1, 1]) put(CYL(0.034, 0.03, 0.02, 8), 0x2a1408, x, z, 0, sx * (w / 2 - 0.09), 0.01, sz * (d / 2 - 0.09));
+    for (const sx of [-1, 1]) for (const sz of [-1, 1]) { const g = bev(0.066, 0.62, 0.066, 0.008, 1), q = g.attributes.position;      // square legs, tapering to the foot, the arrises chamfered
+      for (let j = 0; j < q.count; j++) { const t = (0.31 - q.getY(j)) / 0.62; q.setX(j, q.getX(j) * (1 - 0.28 * t)); q.setZ(j, q.getZ(j) * (1 - 0.28 * t)); } g.computeVertexNormals();
+      putS(g, OAKEDGE, KW, 0.35, x, z, 0, sx * (w / 2 - 0.09), 0.36, sz * (d / 2 - 0.09));
+      putS(bev(0.072, 0.06, 0.072, 0.01, 1), OAKEDGE, KW, 0.4, x, z, 0, sx * (w / 2 - 0.09), 0.695, sz * (d / 2 - 0.09)); }      // the square block at the top, into the apron
+    for (const sx of [-1, 1]) for (const sz of [-1, 1]) putS(CYL(0.026, 0.024, 0.05, 10), 0x2a1408, KP, 0.3, x, z, 0, sx * (w / 2 - 0.09), 0.025, sz * (d / 2 - 0.09));      // the foot, a glide under it
     const alongX = w >= d, len = alongX ? w : d;
     for (let i = 0; i < chairs; i++) for (const side of [-1, 1]) { const t = (i + 0.5) / chairs - 0.5;
       pubChair(alongX ? x + t * len : x + side * (w / 2 + 0.3), alongX ? z + side * (d / 2 + 0.3) : z + t * len, alongX ? (side > 0 ? 0 : Math.PI) : (side > 0 ? Math.PI / 2 : -Math.PI / 2)); }
   };
   // tall poseur tables (dark round top on a black turned pedestal) with cream leather button-back bar chairs (photo)
   const LEATHER = 0xd8b07a, LEATHER_D = 0xb88e5a, BLACKW = 0x1a1410;
+  // the bar chair: four tapering black legs on brass ferrules, an iron footrest, a buttoned seat cushion with a welt round
+  // it, the curved diamond-tufted back (deep dimples at the buttons) on a black shell and two black stays
+  const BLEG = [[0.016, 0], [0.019, 0.03], [0.023, 0.1], [0.022, 0.35], [0.019, 0.65], [0.02, 0.72], [0.02, 0.74]];
   const barChair = (x, z, ry) => {
-    for (const [sx, sz] of [[-1, -1], [1, -1], [-1, 1], [1, 1]]) { const g = new THREE.CylinderGeometry(0.018, 0.024, 0.74, 8); g.translate(0, 0.37, 0); put(g, BLACKW, x, z, ry, sx * 0.19, 0, sz * 0.19, sz * 0.05, -sx * 0.05); }
-    for (const [w, d, lx, lz] of [[0.42, 0.025, 0, -0.2], [0.42, 0.025, 0, 0.2], [0.025, 0.42, -0.2, 0], [0.025, 0.42, 0.2, 0]]) put(new THREE.BoxGeometry(w, 0.025, d), 0x2a2420, x, z, ry, lx, 0.3, lz);   // the footrest
-    put(new RoundedBoxGeometry(0.5, 0.11, 0.48, 3, 0.04), LEATHER, x, z, ry, 0, 0.79, -0.01);                                     // padded seat
-    put(new THREE.BoxGeometry(0.46, 0.03, 0.44), BLACKW, x, z, ry, 0, 0.73, 0);
-    const back = new THREE.BoxGeometry(0.5, 0.48, 0.09, 16, 8, 1), bp = back.attributes.position;                              // curved, button-tufted back (enough segments that the curve is really there, so the buttons sit in it)
-    for (let i = 0; i < bp.count; i++) { const xx = bp.getX(i) / 0.25; bp.setZ(i, bp.getZ(i) + 0.05 * xx * xx); } back.computeVertexNormals();
-    put(back, LEATHER, x, z, ry, 0, 1.12, 0.22, -0.12);
-    for (let r = 0; r < 3; r++) for (let c = 0; c < 4; c++) { const bx = -0.165 + c * 0.11 + (r % 2) * 0.055; if (Math.abs(bx) > 0.2) continue; put(new THREE.SphereGeometry(0.009, 6, 4), LEATHER_D, x, z, ry, bx, 1.0 + r * 0.12, 0.17 + 0.05 * (bx / 0.25) ** 2 - (1.0 + r * 0.12 - 1.12) * 0.12); }
+    for (const [sx, sz] of [[-1, -1], [1, -1], [-1, 1], [1, 1]]) { putS(lathe(BLEG, 10), BLACKW, KP, 0.45, x, z, ry, sx * 0.19, 0, sz * 0.19, sz * 0.05, -sx * 0.05);
+      putS(new THREE.CylinderGeometry(0.0175, 0.019, 0.035, 10), BRASS, KM, 0.75, x, z, ry, sx * 0.19, 0.0175, sz * 0.19); }
+    for (const [g, lx, lz] of [[rodX(0.011, 0.4), 0, -0.2], [rodX(0.011, 0.4), 0, 0.2], [rodZ(0.011, 0.4), -0.2, 0], [rodZ(0.011, 0.4), 0.2, 0]]) putS(g, 0x2a2420, KM, 0.5, x, z, ry, lx, 0.3, lz);   // the footrest
+    putS(cushion(0.49, 0.1, 0.47, 0.04, 0.016), LEATHER, KL, 0.5, x, z, ry, 0, 0.79, -0.01, 0, 0, 0, XA);                    // padded seat
+    for (const [g, lx, lz] of [[rodX(0.006, 0.42, 6), 0, -0.245], [rodX(0.006, 0.42, 6), 0, 0.225], [rodZ(0.006, 0.4, 6), -0.245, -0.01], [rodZ(0.006, 0.4, 6), 0.245, -0.01]]) putS(g, LEATHER_D, KL, 0.4, x, z, ry, lx, 0.81, lz);   // the welt
+    putS(bev(0.47, 0.03, 0.45, 0.008), BLACKW, KP, 0.4, x, z, ry, 0, 0.73, 0);
+    const BTN = []; for (let r = 0; r < 3; r++) for (let c = 0; c < 4; c++) { const bx = -0.165 + c * 0.11 + (r % 2) * 0.055; if (Math.abs(bx) <= 0.2) BTN.push([bx, -0.12 + r * 0.12]); }
+    const back = new THREE.BoxGeometry(0.5, 0.48, 0.09, 26, 16, 1), bp = back.attributes.position;                                // curved and diamond-tufted (dimpled in at every button)
+    for (let i = 0; i < bp.count; i++) { const bx = bp.getX(i), by = bp.getY(i), xx = bx / 0.25; let zz = bp.getZ(i);
+      if (zz < 0) { let d = 0; for (const [ux, uy] of BTN) d = Math.max(d, Math.exp(-((bx - ux) ** 2 + (by - uy) ** 2) / 0.0012)); const ex = Math.min(1, (0.25 - Math.abs(bx)) / 0.03, (0.24 - Math.abs(by)) / 0.03); zz += 0.022 * d + 0.012 * (1 - Math.max(0, ex)); }
+      bp.setZ(i, zz + 0.05 * xx * xx); } back.computeVertexNormals();
+    putS(back, LEATHER, KL, 0.5, x, z, ry, 0, 1.12, 0.22, -0.12, 0, 0, XA);
+    { const sh = new THREE.BoxGeometry(0.5, 0.48, 0.015, 16, 1, 1), q = sh.attributes.position; for (let i = 0; i < q.count; i++) { const xx = q.getX(i) / 0.25; q.setZ(i, q.getZ(i) + 0.05 * xx * xx); } sh.computeVertexNormals();
+      putS(sh, BLACKW, KP, 0.4, x, z, ry, 0, 1.12, 0.262, -0.12, 0, 0, XA); }                                                     // the black shell behind
+    for (const sx of [-1, 1]) putS(bev(0.035, 0.32, 0.03, 0.008), BLACKW, KP, 0.45, x, z, ry, sx * 0.2, 0.92, 0.215, -0.12);      // the stays
+    for (const [bx, by] of BTN) { const yy = 1.12 + by, zb = 0.22 - 0.045 + 0.022 + 0.05 * (bx / 0.25) ** 2 - by * 0.12; putS(new THREE.SphereGeometry(0.01, 8, 6), LEATHER_D, KL, 0.6, x, z, ry, bx, yy, zb); }
     k.blockers.push({ x0: x - 0.27, x1: x + 0.27, z0: z - 0.27, z1: z + 0.27, y1: 0.85 });
   };
   const menuCard = (() => { const t = canvasTex(128, 192, (g, w, h) => { g.fillStyle = '#141414'; g.fillRect(0, 0, w, h); g.strokeStyle = '#c9a24a'; g.lineWidth = 3; g.strokeRect(6, 6, w - 12, h - 12); g.fillStyle = '#e8d8b0'; g.font = '700 30px Georgia, serif'; g.textAlign = 'center'; g.fillText('BAR', w / 2, 70); g.fillText('FOOD', w / 2, 104); g.font = '400 14px Georgia, serif'; g.fillText('MENU', w / 2, 130); g.font = '400 11px Georgia, serif'; g.fillText('ask about pies', w / 2, 168); }); return t; })();
@@ -304,9 +333,11 @@ export function buildPub(scene) {
     put(new THREE.BoxGeometry(0.12, 0.17, 0.004), 0x141414, x, z, ry, 0, y + 0.085, 0);
     for (const sd of [1, -1]) k.label('menu', 0.11, 0.16, [x + s3 * sd * 0.003, y + 0.085, z + c * sd * 0.003], [0, ry + (sd < 0 ? Math.PI : 0), 0], { tex: menuCard }); };
   const tallTable = (x, z) => {
-    put(CYL(0.32, 0.32, 0.04, 24), 0x2a1810, x, z, 0, 0, 1.04, 0); put(CYL(0.325, 0.31, 0.03, 24), 0x1a0e08, x, z, 0, 0, 1.005, 0);
+    putS(lathe([[0, 0], [0.3, 0], [0.315, 0.004], [0.322, 0.015], [0.322, 0.026], [0.315, 0.036], [0.3, 0.04], [0, 0.04]], 32), 0x2a1810, KW, 0.55, x, z, 0, 0, 1.02, 0, 0, 0, 0, XA);   // the top, its edge rounded
+    putS(lathe([[0, 0], [0.24, 0], [0.29, 0.012], [0.31, 0.03], [0, 0.03]], 28), 0x1a0e08, KW, 0.4, x, z, 0, 0, 0.99, 0, 0, 0, 0, XA);
     const col = new THREE.LatheGeometry([[0, 0.06], [0.05, 0.06], [0.045, 0.12], [0.06, 0.18], [0.04, 0.26], [0.045, 0.6], [0.06, 0.66], [0.04, 0.72], [0.045, 0.94], [0.07, 0.97], [0.07, 0.99], [0, 0.99]].map(([a, b]) => new THREE.Vector2(a, b)), 12);
-    put(col, 0x161616, x, z, 0, 0, 0, 0); put(CYL(0.26, 0.28, 0.06, 20), 0x161616, x, z, 0, 0, 0.03, 0);
+    putS(col, 0x161616, KP, 0.45, x, z, 0, 0, 0, 0); putS(lathe([[0, 0], [0.28, 0], [0.28, 0.012], [0.25, 0.03], [0.14, 0.055], [0.06, 0.065], [0, 0.065]], 28), 0x161616, KP, 0.5, x, z, 0, 0, 0, 0);
+    for (let j = 0; j < 4; j++) { const a = j * Math.PI / 2 + Math.PI / 4; putS(CYL(0.02, 0.02, 0.008, 8), 0x2a2a2a, KP, 0.2, x + Math.sin(a) * 0.24, z + Math.cos(a) * 0.24, 0, 0, 0.004, 0); }
     k.colliders.push({ min: new THREE.Vector3(x - 0.3, 1.0, z - 0.3), max: new THREE.Vector3(x + 0.3, 1.06, z + 0.3) });
     k.blockers.push({ x0: x - 0.3, x1: x + 0.3, z0: z - 0.3, z1: z + 0.3, y1: 1.06 });
     put(new THREE.BoxGeometry(0.095, 0.003, 0.095), 0xc8202a, x, z, 0.4, 0.12, 1.062, -0.08); put(new THREE.BoxGeometry(0.07, 0.003, 0.07), 0xffffff, x, z, 0.4, 0.12, 1.064, -0.08);
@@ -318,16 +349,35 @@ export function buildPub(scene) {
   // a small two-seater on a black pedestal (cross foot), as along the panelled wall in the photo
   const smallTable = (x, z, alongX) => {
     tableTop(x, z, 0.7, 0.7);
-    put(CYL(0.035, 0.035, 0.68, 8), 0x161616, x, z, 0, 0, 0.36, 0); put(CYL(0.08, 0.08, 0.04, 10), 0x161616, x, z, 0, 0, 0.7, 0);
-    for (const a of [0, Math.PI / 2]) put(new THREE.BoxGeometry(0.62, 0.035, 0.06), 0x161616, x, z, a, 0, 0.02, 0);
+    putS(lathe([[0.045, 0], [0.05, 0.03], [0.034, 0.08], [0.03, 0.2], [0.038, 0.26], [0.03, 0.32], [0.028, 0.56], [0.036, 0.62], [0.04, 0.66]], 12), 0x161616, KP, 0.45, x, z, 0, 0, 0.03, 0);
+    putS(lathe([[0.04, 0], [0.09, 0.005], [0.09, 0.03], [0.05, 0.04]], 16), 0x161616, KP, 0.45, x, z, 0, 0, 0.68, 0);
+    for (const a of [0, Math.PI / 2]) { const g = bev(0.62, 0.04, 0.055, 0.012, 1), q = g.attributes.position; for (let j = 0; j < q.count; j++) { const t = Math.abs(q.getX(j)) / 0.31; q.setY(j, q.getY(j) * (1 - 0.4 * t) + 0.025 * (1 - t * t)); } g.computeVertexNormals();
+      putS(g, 0x161616, KP, 0.45, x, z, a, 0, 0.022, 0); for (const e of [-1, 1]) putS(CYL(0.03, 0.032, 0.012, 10), 0x2a2a2a, KP, 0.2, x, z, a, e * 0.29, 0.006, 0); }
     for (const side of [-1, 1]) pubChair(alongX ? x + side * 0.62 : x, alongX ? z : z + side * 0.62, alongX ? (side > 0 ? Math.PI / 2 : -Math.PI / 2) : (side > 0 ? 0 : Math.PI));
     candles.push([x, z]);
   };
   const candles = [];
   // a leather booth bench against a wall: along z at x (dir = which way it faces), or along x at z
+  // a leather booth bench against a wall: along z at x = c (dir = which way it faces), or along x at z = c. A dark oak base
+  // on a recessed kick with a bead along its top, seat cushions (rounded, a welt along the front), the back in vertical
+  // channels (fluted rolls) on a dark frame, a moulded oak capping rail on top, oak end panels
   const bench = (alongZ, c, a0, a1, dir) => {
-    if (alongZ) { R(c, a0, c + dir * 0.48, a1, 0.45, 0.225, DARKWOOD, { block: true }); R(c, a0, c + dir * 0.48, a1, 0.1, 0.5, REDLEATHER); R(c, a0, c + dir * 0.12, a1, 0.95, 0.475, REDLEATHER, { block: true }); for (let a = a0 + 0.5; a < a1; a += 0.5) R(c + dir * 0.12 - 0.01, a - 0.01, c + dir * 0.12 + 0.01, a + 0.01, 0.5, 0.75, 0x5a1520); }
-    else { R(a0, c, a1, c + dir * 0.48, 0.45, 0.225, DARKWOOD, { block: true }); R(a0, c, a1, c + dir * 0.48, 0.1, 0.5, REDLEATHER); R(a0, c, a1, c + dir * 0.12, 0.95, 0.475, REDLEATHER, { block: true }); for (let a = a0 + 0.5; a < a1; a += 0.5) R(a - 0.01, c + dir * 0.12 - 0.01, a + 0.01, c + dir * 0.12 + 0.01, 0.5, 0.75, 0x5a1520); }
+    const o = alongZ ? [dir, 0] : [0, dir], ry = Math.atan2(o[0], o[1]), u = [Math.cos(ry), -Math.sin(ry)], mid = (a0 + a1) / 2, L = a1 - a0, b0 = alongZ ? [c, mid] : [mid, c];
+    const P = (geo, col, kind, gloss, sA, y, d, rx = 0, grain = null) => { const px = b0[0] + u[0] * sA + o[0] * d, pz = b0[1] + u[1] * sA + o[1] * d; k.parts.push(sp(geo, col, kind, [px, y, pz], [rx, ry, 0], { gloss, grain })); };
+    const lo = c + dir * 0.48, [q0, q1] = [Math.min(c, lo), Math.max(c, lo)], [w0, w1] = [Math.min(c, c + dir * 0.12), Math.max(c, c + dir * 0.12)];
+    if (alongZ) { k.blockers.push({ x0: q0, x1: q1, z0: a0, z1: a1, y1: 0.45 }, { x0: w0, x1: w1, z0: a0, z1: a1, y1: 0.95 }); } else { k.blockers.push({ x0: a0, x1: a1, z0: q0, z1: q1, y1: 0.45 }, { x0: a0, x1: a1, z0: w0, z1: w1, y1: 0.95 }); }
+    P(bev(L, 0.07, 0.4, 0.004), 0x1a0e08, KP, 0.25, 0, 0.035, 0.2);                                                            // the kick, set back
+    P(bev(L, 0.38, 0.44, 0.012, 2), DARKWOOD, KW, 0.35, 0, 0.26, 0.22);                                                         // the oak base
+    { const g = new THREE.CylinderGeometry(0.009, 0.009, L - 0.02, 8); g.rotateZ(Math.PI / 2); P(g, 0x2a180c, KW, 0.4, 0, 0.43, 0.44); }   // its bead
+    const n = Math.max(1, Math.round(L / 0.62)), sw = L / n;
+    for (let i = 0; i < n; i++) { const sA = -L / 2 + sw * (i + 0.5);
+      P(cushion(sw - 0.014, 0.1, 0.44, 0.035, 0.014), REDLEATHER, KL, 0.5, sA, 0.5, 0.25, 0, XA);                          // seat cushion
+      const g = new THREE.CylinderGeometry(0.006, 0.006, sw - 0.06, 6); g.rotateZ(Math.PI / 2); P(g, 0x5a1520, KL, 0.45, sA, 0.535, 0.468); }   // the welt along its front
+    P(bev(L, 0.44, 0.06, 0.01), DARKWOOD, KW, 0.3, 0, 0.76, 0.03);                                                               // the frame behind the back
+    const m = Math.max(2, Math.round(L / 0.17)), fw = L / m;
+    for (let i = 0; i < m; i++) P(bev(fw - 0.008, 0.4, 0.1, 0.04, 1), REDLEATHER, KL, 0.5, -L / 2 + fw * (i + 0.5), 0.76, 0.1, -0.1, YA);   // channels
+    P(bev(L + 0.02, 0.045, 0.15, 0.018, 2), DARKWOOD, KW, 0.45, 0, 0.975, 0.07);                                                // capping rail
+    for (const e of [-1, 1]) P(bev(0.035, 0.97, 0.47, 0.01), DARKWOOD, KW, 0.35, e * (L / 2 - 0.0175), 0.485, 0.24, 0, YA);   // end panels
   };
   // a booth table: table against the bench, chairs on the open side facing in
   const boothTable = (x, z, alongZ, dir) => {
@@ -1767,6 +1817,7 @@ export function buildPub(scene) {
     gt.wrapS = gt.wrapT = THREE.RepeatWrapping; gt.repeat.set(80, 80);
     const gm = new THREE.Mesh(new THREE.PlaneGeometry(240, 240), new THREE.MeshLambertMaterial({ map: gt })); gm.rotation.x = -Math.PI / 2; gm.position.set(0, -0.33, 30); scene.add(gm);
     backLand(k, scene, gt); }   // the land all round
+  tagRange(k, 0, (hex) => guessKind(hex, KNOWN));      // (every part says what it's made of: surface.js; the ones built with sp() already do)
   const room = k.finish({
     name: 'The Oysterfleet',
     sky: 0xffe2c0, ground: 0x5e4032, hemiI: 1.4, sun: 0xffe8c8, sunI: 0.6, sunPos: [-6, 10, 5], ambient: 0.26,
@@ -1786,6 +1837,7 @@ export function buildPub(scene) {
   room.skyRefs = { dome: sky.mesh.material };                    // (weather.js: the sun moves round this sky)
   for (const o of scene.children.slice(sceneStart)) if (o.isMesh || o.isInstancedMesh) { o.updateMatrix(); o.updateMatrixWorld(true); o.matrixAutoUpdate = false; }   // (static: no per-frame matrix work)
   if (patio) room.patio = patioControl(room, patio);
+  room.reliefMats = reliefFromMaps(scene.children.slice(sceneStart));      // (brick, tiles, carpet, boards get a relief from their own pictures: surface.js)
   room.chairsAt = chairsAt; room.diningTables = diningTables; room.dormant = dorm; room.tvs = tvs; k.room = room;
   room.barSpots = barSpots.concat([-6.4, -4.6, -2.8, -1.0, 0.8].map(z => ({ x: -18.1, z, yaw: Math.PI / 2 })));   // (the pub bar, and the restaurant's)
   // From the pub you can only see the restaurant down the corridor, through its doorway in the pub's left wall:
@@ -2203,7 +2255,8 @@ function buildLake(k, scene) {
 const leafCards = (k) => (k.cards && [...k.cards.values()][0]) || [];      // (outdoor.js's leaf cards, merged at the end like k.parts)
 function takePatio(k, scene, m) {
   const e = m.end, parts = k.parts.splice(m.p, e.p - m.p);
-  const mesh = new THREE.Mesh(merge(parts), vcLambert); mesh.name = 'patio furniture'; scene.add(mesh);
+  for (const g of parts) if (!g.attributes.surf) { const c = g.attributes.color; tag(g, ...[].concat(guessKind(new THREE.Color(c.getX(0), c.getY(0), c.getZ(0)).getHex(), KNOWN))); }
+  const mesh = meshOf(parts); mesh.name = 'patio furniture'; scene.add(mesh);
   const inst = [];
   { const lc = leafCards(k), cards = lc.splice(m.cd, e.cd - m.cd), mat = k.cards && [...k.cards.keys()][0];      // (the planters' leaves go with them)
     if (cards.length) { const lm = new THREE.Mesh(merge(cards), mat); lm.customDepthMaterial = mat.userData.depth; lm.castShadow = lm.receiveShadow = true; lm.onBeforeRender = mat.userData.tick; lm.name = 'patio leaves'; scene.add(lm); inst.push(lm); } }
