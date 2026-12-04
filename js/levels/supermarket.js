@@ -17,7 +17,7 @@ import { Dormant } from './dormant.js';
 import { buildLidlExterior } from './lidlExterior.js';
 import { part } from '../geo.js';
 import { bev, tagRange, guessKind, reliefFromMaps, WOOD, METAL, GLAZE, PAINT, STONE } from './surface.js';
-import { frame, FACE, gondola, multideck, headerBoard, glassDoors, wireBins, cardOnStick, pallet as palletFit, crate, hangingSign, bracket, rollCage, tallBin, MD_TOP } from './shopfit.js';
+import { frame, FACE, gondola, multideck, headerBoard, glassDoors, wireBins, cardOnStick, pallet as palletFit, crate, hangingSign, bracket, rollCage, tallBin, MD_TOP, COL, selfCheckout, queueRail, tillCounter, swivelChair, basketStack, trolley, tillPole, magRack, glassScreen, flowerStand, doorFrame, swingGate } from './shopfit.js';
 
 const H = 4.0;
 // what the shop's own colours are made of (anything else is guessed from its colour: surface.js guessKind)
@@ -109,22 +109,16 @@ export function buildSupermarket(scene) {
       for (let x = -11; x < 14.4 + C; x += C) { const solid = x < 14.4 && !inside(x + C / 2, z + C / 2); if (solid && s === null) s = x; if (!solid && s !== null) { blk(s, z, Math.min(x, 14.4), Math.min(z + C, 14.7), H); s = null; } } } }
   // the front wall onto the foyer: entrance (z 9.5..11.7) and exit (z 12.6..14.4) gaps
   wallX(11, G2[1], 9.5); wallX(11, 11.7, 12.6); wallX(11, 14.4, 14.7);
-  for (const [z0, z1] of [[9.5, 11.7], [12.6, 14.4]]) { R(10.92, z0, 11.08, z1, H - 2.4, 2.4 + (H - 2.4) / 2, WALL); R(10.9, z0, 11.1, z1, 0.06, 2.37, BLACK); for (const z of [z0 + 0.04, z1 - 0.04]) R(10.92, z - 0.04, 11.08, z + 0.04, 2.4, 1.2, BLACK); }
-  for (const [z0, z1] of [[9.5, 9.85], [11.35, 11.7]]) R(10.97, z0, 11.03, z1, 2.3, 1.15, 0xbfe0ee);
+  for (const [z0, z1] of [[9.5, 11.7], [12.6, 14.4]]) { R(10.92, z0, 11.08, z1, H - 2.4, 2.4 + (H - 2.4) / 2, WALL); doorFrame(frame(k, 11, (z0 + z1) / 2, FACE.nx), z1 - z0, z0 < 10 ? 0.35 : 0); }
   sign('ENTRANCE', 1.4, 0.3, [10.88, 2.6, 10.6], [0, -Math.PI / 2, 0], BS); sign('EXIT', 1.0, 0.3, [10.88, 2.6, 13.5], [0, -Math.PI / 2, 0], { ...BS, bg: '#fff', fg: '#1e4ea8' });
   sign('NO ENTRY', 0.6, 0.25, [11.095, 2.7, 13.5], [0, Math.PI / 2, 0], { bg: '#c62828', fg: '#fff', border: null, size: 60 });
-  R(10.6, 12.62, 10.66, 14.38, 0.06, 1.0, STEEL); for (const z of [12.65, 13.5, 14.35]) R(10.6, z - 0.03, 10.66, z + 0.03, 1.0, 0.5, STEEL);
+  queueRail(k, 10.63, 12.7, 10.63, 13.1); swingGate(frame(k, 10.63, 14.3, FACE.nz), 0.7); blk(9.9, 14.25, 10.68, 14.36, 1.05);      // the exit: a rail, a one-way gate standing open
   k.blockers.push({ x0: 10.55, x1: 10.7, z0: 12.62, z1: 13.1, y1: 1.0 });
   // the foyer: glass doors out to the car park, flowers along the wall
   wallZ(9.0, 11, 14.4); wallX(14.4, 9.0, 14.7);
   k.window(14.36, 1.3, 11.8, 2.6, 2.4, -Math.PI / 2, carParkTex(2), { frame: BLACK, bars: 1 });
   sign('LIDL', 2.2, 0.55, [14.305, 3.0, 11.8], [0, -Math.PI / 2, 0], { tex: logoTex(), glow: true });
-  for (let i = 0; i < 9; i++) {
-    const x = 11.4 + i * 0.33, z = 9.35 + (i % 2) * 0.28, y = (i % 2) * 0.25;
-    k.cyl(0.13, 0.11, 0.28, x, y + 0.14, z, 0x2a2c30, 10);
-    for (let j = 0; j < 7; j++) { const a = j * 0.9 + i, r = 0.06 + (j % 3) * 0.03; k.box(0.008, 0.45, 0.008, x + Math.cos(a) * r * 0.5, y + 0.45, z + Math.sin(a) * r * 0.5, 0x3a7a2a); k.parts.push(...[]); k.cyl(0.04, 0.03, 0.05, x + Math.cos(a) * r, y + 0.68 + (j % 2) * 0.05, z + Math.sin(a) * r, [0xe91e63, 0xffeb3b, 0xffffff, 0xff7043, 0xab47bc][(i + j) % 5], 7); }
-  }
-  R(11.2, 9.1, 14.3, 9.75, 0.25, 0.125, BLACK, { block: true });
+  flowerStand(frame(k, 12.75, 9.425, 0), 3.1, 9); blk(11.2, 9.1, 14.3, 9.75, 0.3); ghost(11.2, 0, 9.1, 14.3, 0.1, 9.75);
   sign('FRESH FLOWERS £2.99 (RONNIE ATE THE DAFFODILS)', 2.4, 0.3, [12.8, 1.55, 9.1], [0, 0, 0], { bg: '#ffd400', fg: '#1e4ea8', border: null, size: 40 });
   // lights
   // (the lights themselves: LED panels set into the ceiling grid, built after the aisles are widened: ceilingPanels below)
@@ -431,78 +425,57 @@ export function buildSupermarket(scene) {
   }
 
   // ================================================================ front: self checkouts (silver rails), tills, magazines
-  const RAIL = (x0, z0, x1, z1) => {
-    const L = Math.hypot(x1 - x0, z1 - z0), along = Math.abs(x1 - x0) > Math.abs(z1 - z0), n = Math.max(1, Math.round(L / 1.2));
-    for (let i = 0; i <= n; i++) { const t = i / n; k.cyl(0.025, 0.025, 1.0, x0 + (x1 - x0) * t, 0.5, z0 + (z1 - z0) * t, CHROME, 10); k.cyl(0.05, 0.05, 0.02, x0 + (x1 - x0) * t, 0.01, z0 + (z1 - z0) * t, CHROME, 10); }
-    for (const y of [0.45, 1.0]) k.box(along ? L : 0.04, 0.04, along ? 0.04 : L, (x0 + x1) / 2, y, (z0 + z1) / 2, CHROME);
-    blk(Math.min(x0, x1) - 0.05, Math.min(z0, z1) - 0.05, Math.max(x0, x1) + 0.05, Math.max(z0, z1) + 0.05, 1.0);
-  };
-  RAIL(-11, 5.27, -7.67, 5.27);
-  k.box(2.7, 0.45, 0.02, -9.3, 2.4, 5.29, 0xffffff);
-  sign('CUSTOMER SERVICE (RONNIE: PLEASE STOP ASKING FOR THE MANAGER\'S LUNCH)', 2.6, 0.35, [-9.3, 2.4, 5.3015], [0, 0, 0], { bg: '#fff', fg: '#1e4ea8', border: '#ffd400', size: 36 });
-  k.box(0.02, 1.0, 0.02, -10.2, H - 0.5, 5.3, 0x333333); k.box(0.02, 1.0, 0.02, -8.4, H - 0.5, 5.3, 0x333333);
-  RAIL(-9.93, 6.6, -7.13, 6.6); RAIL(-7.13, 6.6, -7.13, 7.8); RAIL(-7.13, 7.8, -4.93, 7.8); RAIL(-4.93, 7.8, -4.93, 12.33); RAIL(-11, 7.8, -8.33, 7.8);
+  const RAIL = (x0, z0, x1, z1, panel) => { queueRail(k, x0, z0, x1, z1, panel); blk(Math.min(x0, x1) - 0.05, Math.min(z0, z1) - 0.05, Math.max(x0, x1) + 0.05, Math.max(z0, z1) + 0.05, 1.0); };
+  RAIL(-10.86, 5.27, -7.67, 5.27);
+  hangingSign(k, -9.3, 5.3, 2.6, 0, H, 2.4, 0.42, 0xffffff);      // (hung on wires like the aisle signs)
+  sign('CUSTOMER SERVICE (RONNIE: PLEASE STOP ASKING FOR THE MANAGER\'S LUNCH)', 2.6, 0.35, [-9.3, 2.4, 5.312], [0, 0, 0], { bg: '#fff', fg: '#1e4ea8', border: '#ffd400', size: 36 });
+  RAIL(-9.93, 6.6, -7.13, 6.6); RAIL(-7.13, 6.6, -7.13, 7.8); RAIL(-7.13, 7.8, -4.93, 7.8); RAIL(-4.93, 7.8, -4.93, 12.33, { a: 10.0 - 10.065, w: 1.9, h: 0.36, y: 0.73, side: -1, col: 0x111133 }); RAIL(-10.86, 7.8, -8.33, 7.8);
   const kiosk = (x, z, dir) => {      // dir: which way the customer stands (+x or -x of it)
-    const yaw = dir > 0 ? Math.PI / 2 : -Math.PI / 2, T = 0.32, at = (lx, lz) => [x + dir * lz, z - dir * lx];
-    const P = (geo, col, lx, y, lz, tilt = 0) => { geo.rotateX(-tilt); geo.rotateY(yaw); const [px, pz] = at(lx, lz); geo.translate(px, y, pz); k.parts.push(part(geo, col)); };
-    R(x - 0.3, z - 0.2, x + 0.3, z + 0.2, 0.88, 0.44, 0xe6e6e4, { block: true, collide: true });                                   // the scanner unit
-    P(new THREE.BoxGeometry(0.34, 0.02, 0.28), 0x111111, 0, 0.895, 0.02); P(new THREE.BoxGeometry(0.3, 0.012, 0.24), 0x3a6a8a, 0, 0.902, 0.02);   // scanner glass
-    P(new THREE.BoxGeometry(0.05, 0.42, 0.05), 0x666a70, 0, 1.1, -0.18);                                                           // the screen's stand
-    P(new THREE.BoxGeometry(0.46, 0.34, 0.04), BLACK, 0, 1.42, -0.17, T);                                                          // the screen, facing you, leaning back a little
+    const yaw = dir > 0 ? Math.PI / 2 : -Math.PI / 2, T = 0.32, put = frame(k, x, z, yaw), at = put.at;
+    selfCheckout(put, T); col(x - 0.3, 0, z - 0.2, x + 0.3, 0.88, z + 0.2); ghost(x - 0.3, 0, z - 0.2, x + 0.3, 0.88, z + 0.2);
     { const m = k.label('scan', 0.42, 0.3, [0, 0, 0], [0, 0, 0], { tex: kioskTex(), glow: true }); const [px, pz] = at(0, -0.17 + 0.022 * Math.cos(T)); m.position.set(px, 1.42 + 0.022 * Math.sin(T), pz); m.rotation.order = 'YXZ'; m.rotation.set(-T, yaw, 0); }
-    P(new THREE.BoxGeometry(0.1, 0.06, 0.02), 0x222222, 0.14, 1.05, 0.2); P(new THREE.BoxGeometry(0.08, 0.004, 0.06), 0x2a2a2a, 0.15, 0.885, 0.14);   // card reader, receipt slot
-    // a shelf to put your basket/shopping down on one side, the bagging area with a bag on the other
-    P(new THREE.BoxGeometry(0.42, 0.04, 0.4), 0xb8bcc2, -0.45, 0.62, 0.02); P(new THREE.BoxGeometry(0.04, 0.6, 0.36), 0x9aa0a6, -0.65, 0.3, 0.02);
     k.colliders.push({ min: new THREE.Vector3(Math.min(...[at(-0.66, -0.18)[0], at(-0.24, 0.22)[0]]), 0.6, Math.min(at(-0.66, -0.18)[1], at(-0.24, 0.22)[1])), max: new THREE.Vector3(Math.max(at(-0.66, -0.18)[0], at(-0.24, 0.22)[0]), 0.64, Math.max(at(-0.66, -0.18)[1], at(-0.24, 0.22)[1])) });
-    P(new THREE.BoxGeometry(0.42, 0.03, 0.4), 0xd0d2d4, 0.45, 0.8, 0.02); P(new THREE.BoxGeometry(0.42, 0.8, 0.04), 0xc8cacc, 0.45, 0.4, -0.18);
-    for (const lx of [0.27, 0.63]) P(new THREE.BoxGeometry(0.02, 0.4, 0.02), 0x9aa0a6, lx, 1.0, -0.15); P(new THREE.BoxGeometry(0.38, 0.02, 0.02), 0x9aa0a6, 0.45, 1.2, -0.15);   // bag hooks
     blk(Math.min(at(-0.68, -0.22)[0], at(0.68, 0.22)[0]), Math.min(at(-0.68, -0.22)[1], at(0.68, 0.22)[1]), Math.max(at(-0.68, -0.22)[0], at(0.68, 0.22)[0]), Math.max(at(-0.68, -0.22)[1], at(0.68, 0.22)[1]), 0.9);
     k.spawns.push(new THREE.Vector3(at(-0.45, 0.02)[0], 0.7, at(-0.45, 0.02)[1]));
-    { const [px, pz] = at(0.45, 0.02); dorm.add('lidlbag', px, 0.815 + 0.16, pz, yaw); }
+    { const [px, pz] = at(0.45, 0.02); dorm.add('lidlbag', px, 0.821 + 0.16, pz, yaw); }
   };
   for (const z of [9.0, 10.4, 11.8, 13.2]) kiosk(-10.4, z, 1);
   for (const z of [9.0, 10.4, 11.8]) kiosk(-5.65, z, -1);
   hang('SELF CHECKOUTS', -8.0, 10.6, 2.4, 0);
-  k.box(0.02, 0.36, 1.9, -4.93, 0.73, 10.0, 0x111133);
-  sign('UNEXPECTED ITEM IN BAGGING AREA: RONNIE', 1.8, 0.3, [-4.9185, 0.73, 10.0], [0, Math.PI / 2, 0], { bg: '#003', fg: '#ff5252', border: null, size: 34, glow: true });
+  sign('UNEXPECTED ITEM IN BAGGING AREA: RONNIE', 1.8, 0.3, [-4.8735, 0.73, 10.0], [0, Math.PI / 2, 0], { bg: '#003', fg: '#ff5252', border: null, size: 34, glow: true });
   [[-3.45, '3'], [-0.99, '2'], [1.53, '1']].forEach(([x, n]) => {
-    R(x - 0.4, 7.15, x + 0.4, 12.3, 0.85, 0.425, BLACK, { collide: true, block: true });
-    R(x - 0.3, 7.25, x + 0.3, 10.6, 0.02, 0.86, 0x111111); R(x - 0.32, 10.6, x + 0.32, 10.62, 0.06, 0.88, 0x555555);
-    R(x - 0.38, 10.7, x + 0.38, 12.25, 0.03, 0.865, 0x8a8e94);
-    R(x - 1.0, 10.7, x - 0.45, 11.4, 0.85, 0.425, 0x3a3c40, { block: true }); R(x - 0.95, 10.8, x - 0.5, 11.3, 0.3, 1.0, BLACK);       // the cashier's seat
-    k.box(0.32, 0.22, 0.05, x - 0.25, 1.15, 10.55, BLACK); k.box(0.28, 0.18, 0.01, x - 0.25, 1.15, 10.52, 0x2a6ad8);
-    k.cyl(0.025, 0.025, 1.9, x + 0.3, 1.8, 7.2, 0x888888, 6);
-    k.box(0.46, 0.46, 0.02, x + 0.3, 2.85, 7.195, 0x1e4ea8);
-    sign(n, 0.42, 0.42, [x + 0.3, 2.85, 7.2065], [0, 0, 0], { bg: '#1e4ea8', fg: '#ffd400', border: '#ffd400', size: 200 });
-    sign(n, 0.42, 0.42, [x + 0.3, 2.85, 7.1835], [0, Math.PI, 0], { bg: '#1e4ea8', fg: '#ffd400', border: '#ffd400', size: 200 });
+    tillCounter(k, x, 7.15, 12.3, 10.6); col(x - 0.4, 0, 7.15, x + 0.4, 0.85, 12.3); blk(x - 0.4, 7.15, x + 0.4, 12.3, 0.85); ghost(x - 0.4, 0, 7.15, x + 0.4, 0.85, 12.3);
+    swivelChair(frame(k, x - 0.725, 11.05, FACE.px)); blk(x - 1.0, 10.7, x - 0.45, 11.4, 1.0);       // the cashier's seat
+    tillPole(k, x + 0.345, 7.2, 0.862, 2.85, n === '3' ? { w: 0.9, h: 0.3, y: 2.35 } : null);      // (till 3 has Oliver's board on it too)
+    sign(n, 0.42, 0.42, [x + 0.345, 2.85, 7.2115], [0, 0, 0], { bg: '#1e4ea8', fg: '#ffd400', border: '#ffd400', size: 200 });
+    sign(n, 0.42, 0.42, [x + 0.345, 2.85, 7.1885], [0, Math.PI, 0], { bg: '#1e4ea8', fg: '#ffd400', border: '#ffd400', size: 200 });
     k.spawns.push(new THREE.Vector3(x, 0.95, 8.0), new THREE.Vector3(x, 0.95, 9.2));
-    R(x + 0.5, 7.15, x + 0.85, 8.2, 1.3, 0.65, WHITE, { collide: true, block: true });                                                // sweets by the queue
-    // three real shelves on the queue side (the packs used to stand in mid-air in front of it, over a thin coloured strip):
-    // a ledge out from the unit, brackets under it, the coloured price rail along its front edge, the packs sat on top
-    for (const [i, y] of [0.45, 0.8, 1.15].entries()) { const top = y - 0.05;
-      R(x + 0.85, 7.2, x + 1.05, 8.15, 0.02, top - 0.01, LEDGE, { collide: true });
-      for (const bz of [7.24, 8.11]) R(x + 0.85, bz - 0.01, x + 1.0, bz + 0.01, 0.05, top - 0.045, SHELF);
-      R(x + 1.04, 7.2, x + 1.06, 8.15, 0.06, top + 0.005, [RED, YEL, 0x8e24aa][i]);
-      stock.addRun(['choc', 'sweets', 'choc'][i], x + 0.95, top, 7.22, 8.13, 1); }
-    blk(x + 0.85, 7.2, x + 1.06, 8.15, 1.2);
-    dorm.add('lidlbag', x - 0.1, 0.88 + 0.16, 11.9, 0.2); dorm.add('lidlbag', x + 0.15, 0.88 + 0.16, 11.45, -0.3);
+    // sweets by the queue: a little one-sided gondola, four shelves on brackets, prices in their channels
+    gondola(k, x + 0.675, 7.15, 8.2, { sides: [1], spine: 0.175, shelf: 0.375, base: 0.375, H: 1.2, levels: [0.1, 0.35, 0.7, 1.05], back: true });
+    col(x + 0.5, 0, 7.15, x + 0.85, 1.37, 8.2); ghost(x + 0.52, 0, 7.15, x + 0.83, 1.2, 8.2);
+    [0.1, 0.35, 0.7, 1.05].forEach((y, i) => { col(x + 0.85, y - 0.0125, 7.15, x + 1.05, y + 0.015, 8.2);
+      k.texBox(0.005, 0.033, 0.95, x + 1.0665, y - 0.0075, 7.675, PRICES, { tile: 0.5 });
+      stock.addRun(['sweets', 'choc', 'sweets', 'choc'][i], x + 0.95, y + 0.016, 7.22, 8.13, 1); });
+    blk(x + 0.5, 7.15, x + 1.06, 8.2, 1.37);
+    dorm.add('lidlbag', x - 0.19, 0.89 + 0.16, 11.9, 0.2); dorm.add('lidlbag', x + 0.19, 0.89 + 0.16, 11.45, -0.3);
   });
-  k.box(0.94, 0.34, 0.02, -3.15, 2.35, 7.215, 0xffffff);
-  sign('TILL 3: OLIVER (FILMING YOU)', 0.9, 0.3, [-3.15, 2.35, 7.2265], [0, 0, 0], { bg: '#fff', fg: '#1e4ea8', border: '#ffd400', size: 40 });
+  sign('TILL 3: OLIVER (FILMING YOU)', 0.9, 0.3, [-3.105, 2.35, 7.2435], [0, 0, 0], { bg: '#fff', fg: '#1e4ea8', border: '#ffd400', size: 40 });
   // magazines: proper shelving (four sloping shelves, a magazine every 20cm, all of them throwable)
   const magShelf = (x0, x1, z, sides) => {      // along x at z, faces -z and/or +z
     const len = x1 - x0, xc = (x0 + x1) / 2;
-    R(x0, z - 0.06, x1, z + 0.06, 1.55, 0.775, SHELF, { collide: true }); R(x0, z - 0.3, x1, z + 0.3, 0.1, 0.05, BLACK);
-    for (const side of sides) [0.35, 0.7, 1.05, 1.4].forEach((y, i) => {
-      R(x0, z + side * 0.06, x1, z + side * 0.28, 0.02, y, LEDGE, { collide: true }); R(x0, z + side * 0.27, x1, z + side * 0.29, 0.05, y + 0.03, CHROME);
+    magRack(frame(k, xc, z, 0), len, sides); col(x0, 0, z - 0.06, x1, 1.55, z + 0.06); ghost(x0, 0, z - 0.06, x1, 1.55, z + 0.06);
+    for (const side of sides) [0.35, 0.7, 1.05, 1.4].forEach((y) => {
+      col(x0, y - 0.01, z + side * 0.06, x1, y + 0.01, z + side * 0.28);
+      k.texBox(len - 0.08, 0.033, 0.005, xc, y - 0.0125, z + side * 0.2915, PRICES, { tile: 0.5 });      // (in the shelf's ticket channel)
       for (let x = x0 + 0.12; x < x1 - 0.08; x += 0.2) dorm.add('magazine', x, y + 0.02, z + side * 0.17, 0, Math.floor(rnd() * 8), side * 0.35, 0);
     });
     blk(x0, z - 0.3, x1, z + 0.3, 1.55);
   };
   magShelf(3.45, 7.0, 12.2, [1]);                 // magazines on the exit-lane side only
-  { const x = 3.4, z0 = 8.3, z1 = 12.1;      // along the end of the tills, facing into the entrance and exit side
-    R(x - 0.06, z0, x + 0.06, z1, 1.55, 0.775, SHELF, { collide: true }); R(x - 0.06, z0, x + 0.3, z1, 0.1, 0.05, BLACK);
-    [0.35, 0.7, 1.05, 1.4].forEach(y => { R(x + 0.06, z0, x + 0.28, z1, 0.02, y, LEDGE, { collide: true }); R(x + 0.27, z0, x + 0.29, z1, 0.05, y + 0.03, CHROME);
+  { const x = 3.4, z0 = 8.3, z1 = 12.1, zc = (z0 + z1) / 2, len = z1 - z0;      // along the end of the tills, facing into the entrance and exit side
+    magRack(frame(k, x, zc, FACE.px), len, [1]); col(x - 0.06, 0, z0, x + 0.06, 1.55, z1); ghost(x - 0.06, 0, z0, x + 0.06, 1.55, z1);
+    [0.35, 0.7, 1.05, 1.4].forEach(y => { col(x + 0.06, y - 0.01, z0, x + 0.28, y + 0.01, z1);
+      k.texBox(0.005, 0.033, len - 0.08, x + 0.2915, y - 0.0125, zc, PRICES, { tile: 0.5 });
       for (let z = z0 + 0.12; z < z1 - 0.08; z += 0.2) dorm.add('magazine', x + 0.17, y + 0.02, z, 0, Math.floor(rnd() * 8), 0, -0.35); });
     blk(x - 0.06, z0, x + 0.3, z1, 1.55);
   }
@@ -510,8 +483,7 @@ export function buildSupermarket(scene) {
   // a clear glass screen (head height) between the entrance and the exit lane, up to the magazines
   { const x0 = 7.05, x1 = 10.85, z = 12.2;
     glass((x0 + x1) / 2, 0.95, z, x1 - x0, 1.8, 0);
-    R(x0, z - 0.03, x1, z + 0.03, 0.05, 1.85, CHROME); R(x0, z - 0.03, x1, z + 0.03, 0.05, 0.03, CHROME);
-    for (let x = x0; x <= x1 + 1e-3; x += (x1 - x0) / 3) R(x - 0.025, z - 0.025, x + 0.025, z + 0.025, 1.88, 0.94, CHROME);
+    glassScreen(frame(k, (x0 + x1) / 2, z, 0), x1 - x0, 1.85);
     blk(x0, z - 0.06, x1, z + 0.06, 1.9);
   }
   sign('EXIT — RECEIPTS ARE CHECKED. RONNIE\'S RECEIPT IS 4 METRES LONG.', 2.6, 0.35, [8.0, 2.65, 14.61], [0, Math.PI, 0], { bg: '#fff', fg: '#111', border: '#1e4ea8', size: 36 });
@@ -552,9 +524,9 @@ export function buildSupermarket(scene) {
     ['TROLLEY £1 COIN. RONNIE\'S TROLLEY NEEDS A MORTGAGE.', 1.4, 0.35, [12.7, 2.3, 14.58], [0, Math.PI, 0], { bg: '#fff', fg: '#1e4ea8', border: '#ffd400', size: 36 }],
   ];
   for (const [t, w, h, pos, rot, o] of jokes) sign(t, w, h, pos, rot, o);
-  for (let i = 0; i < 5; i++) { const z = 13.0 + i * 0.3; R(13.2, z - 0.13, 14.2, z + 0.13, 0.04, 0.95, 0x9aa0a8); R(13.2, z - 0.13, 13.25, z + 0.13, 0.9, 0.5, 0x9aa0a8); R(14.12, z - 0.14, 14.22, z + 0.14, 0.05, 1.0, BLUE); }
-  blk(13.1, 12.8, 14.35, 14.6, 1.1);
-  for (let i = 0; i < 4; i++) R(11.3, 14.1, 11.9, 14.5, 0.22, 0.12 + i * 0.22, i % 2 ? YEL : BLUE);
+  for (const x of [13.33, 13.88]) { const put = frame(k, x, 13.78, FACE.nz); for (const lz of [-0.3, 0, 0.3]) trolley(put, lz); }      // two rows of three, nested
+  blk(13.05, 12.8, 14.2, 14.6, 1.1);
+  basketStack(frame(k, 11.6, 14.3, 0), 12, [BLUE, YEL]);
   blk(11.25, 14.05, 11.95, 14.55, 1);
 
   // ---------------- the walls: a grey kick strip, a blue-and-grey bumper rail at trolley height, steel corner guards

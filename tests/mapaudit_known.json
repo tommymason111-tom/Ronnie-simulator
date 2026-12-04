@@ -931,8 +931,6 @@
 ],
 "shop": [
   ["gap","B@lidlExterior.js < buildLidlExterior@lidlExterior.js","B@lidlExterior.js < buildLidlExterior@lidlExterior.js",14.6,1.2,11.8],
-  ["into/wall","cyl@kit.js < RAIL@supermarket.js < buildSupermarket@supermarket.js","box@kit.js < R@supermarket.js < wallX@supermarket.js < buildSupermarket@supermarket.js",-18.6,1,5.2],
-  ["into/wall","cyl@kit.js < RAIL@supermarket.js < buildSupermarket@supermarket.js","box@kit.js < R@supermarket.js < wallX@supermarket.js < buildSupermarket@supermarket.js",-18.6,1,7.8],
   ["into/wall","box@kit.js < buildSupermarket@supermarket.js","box@kit.js < R@supermarket.js < wallX@supermarket.js < buildSupermarket@supermarket.js",11,3.8,8.2],
   ["into/wall","box@kit.js < buildSupermarket@supermarket.js","box@kit.js < R@supermarket.js < wallX@supermarket.js < buildSupermarket@supermarket.js",3.4,2.8,2.6],
   ["into/wall","box@kit.js < buildSupermarket@supermarket.js","box@kit.js < R@supermarket.js < wallX@supermarket.js < buildSupermarket@supermarket.js",11,2.8,8.2],
@@ -965,7 +963,6 @@
   ["zfight","B@lidlExterior.js < buildLidlExterior@lidlExterior.js","CB@lidlExterior.js < buildLidlExterior@lidlExterior.js",-18.4,3.6,14.8],
   ["zfight","@supermarket.js < shopAtlas@supermarket.js < buildSupermarket@supermarket.js","box@kit.js < R@supermarket.js < buildSupermarket@supermarket.js",5.4,0.2,-8.6],
   ["zfight","@supermarket.js < shopAtlas@supermarket.js < buildSupermarket@supermarket.js","box@kit.js < R@supermarket.js < buildSupermarket@supermarket.js",5.4,0.2,-7.4],
-  ["zfight","box@kit.js < R@supermarket.js < buildSupermarket@supermarket.js","box@kit.js < R@supermarket.js < wallX@supermarket.js < buildSupermarket@supermarket.js",11,1.6,14.4],
   ["zfight","box@kit.js < box@supermarket.js < buildSupermarket@supermarket.js","box@kit.js < box@supermarket.js < buildSupermarket@supermarket.js",6.8,1,6.8],
   ["zfight","box@kit.js < box@supermarket.js < buildSupermarket@supermarket.js","box@kit.js < box@supermarket.js < buildSupermarket@supermarket.js",9.6,1.4,7.8],
   ["zfight","B@lidlExterior.js < buildLidlExterior@lidlExterior.js","CB@lidlExterior.js < buildLidlExterior@lidlExterior.js",-18.8,0.2,-15],

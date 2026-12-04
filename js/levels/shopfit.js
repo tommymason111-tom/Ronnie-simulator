@@ -76,7 +76,9 @@ export function gondola(k, x, z0, z1, { sides = [-1, 1], spine = 0.25, shelf = 0
   const w0 = Math.min(...sides) < 0 ? -base : -spine, w1 = Math.max(...sides) > 0 ? base : spine, wc = x + (w0 + w1) / 2, ww = w1 - w0;
   const put = frame(k, wc, zc, FACE.px);
   put(bev(L, 0.085, ww - 0.03, 0.01), COL.BLACK, PAINT, 0.3, 0, 0.0425, 0);
-  const sw = back ? spine * 2 : spine * 2, sx = x - wc;
+  // a plain back panel on a side with no shelves (a one-sided run you can see behind)
+  if (back) for (const s of [-1, 1]) if (!sides.includes(s)) frame(k, x, zc, s > 0 ? FACE.px : FACE.nx)(bev(L - 0.05, H - 0.1, 0.02, 0.004), COL.SHELF, PAINT, 0.3, 0, 0.1 + (H - 0.1) / 2, spine - 0.01);
+  const sw = spine * 2, sx = x - wc;
   put(bev(L, 0.17, sw, 0.012), COL.SHELF, PAINT, 0.35, 0, H + 0.085, sx);
   { const g = rod(sw / 2 + 0.006, L, 'x', 12); g.scale(1, 0.4, 1); put(g, COL.WHITE, PAINT, 0.45, 0, H + 0.17, sx); }
   for (const e of [-1, 1]) {
@@ -235,9 +237,9 @@ export function crate(put, lx, lz, w, d, y, h = 0.12, col = 0x2a2c30) {
 
 // ---------------------------------------------------------------- signs
 // a hanging sign: ceiling plates, wires, grippers, the board in an aluminium frame (its print is supermarket.js's)
-export function hangingSign(k, x, z, w, ry, y1, boardY, boardH = 0.49) {
+export function hangingSign(k, x, z, w, ry, y1, boardY, boardH = 0.49, col = COL.BLUE) {
   const put = frame(k, x, z, ry);
-  put(bev(w + 0.04, boardH, 0.02, 0.006), COL.BLUE, PAINT, 0.4, 0, boardY, 0);
+  put(bev(w + 0.04, boardH, 0.02, 0.006), col, PAINT, 0.4, 0, boardY, 0);
   for (const e of [-1, 1]) { put(bev(w + 0.064, 0.012, 0.03, 0.004), 0xc8ccd0, METAL, 0.65, 0, boardY + e * (boardH / 2 + 0.006), 0);
     put(bev(0.012, boardH + 0.036, 0.03, 0.004), 0xc8ccd0, METAL, 0.65, e * (w / 2 + 0.026), boardY, 0); }
   const top = boardY + boardH / 2 + 0.012;
@@ -316,7 +318,9 @@ export function selfCheckout(put, T, body = 0xe6e6e4) {
 }
 // a chrome queue barrier from (x0, z0) to (x1, z1): turned posts on domed base flanges with collars and ball tops,
 // round tube rails with end caps and bracket collars
-export function queueRail(k, x0, z0, x1, z1) {
+// panel: a sign housing hung on the rail ({ a: where along it, w, h, y, side: which face, col }), clamped to the posts
+// behind it (its print is supermarket.js's, 0.0565 out on that side)
+export function queueRail(k, x0, z0, x1, z1, panel = null) {
   const L = Math.hypot(x1 - x0, z1 - z0), n = Math.max(1, Math.round(L / 1.2)), ry = Math.atan2(-(z1 - z0), x1 - x0), put = frame(k, (x0 + x1) / 2, (z0 + z1) / 2, ry);
   const POST = turned([[0.06, 0], [0.06, 0.006], [0.045, 0.014], [0.03, 0.024], [0.024, 0.03], [0.024, 0.04], [0.021, 0.05], [0.021, 0.96], [0.024, 0.97], [0.024, 0.99], [0.018, 1.0]], 14);
   for (let i = 0; i <= n; i++) { const a = -L / 2 + L * i / n;
@@ -324,6 +328,13 @@ export function queueRail(k, x0, z0, x1, z1) {
     for (const y of [0.45, 0.98]) put(rod(0.028, 0.05, 'y', 12), 0xc8ccd0, METAL, 0.8, a, y, 0); }
   for (const y of [0.45, 0.98]) { put(rod(0.018, L, 'x', 10), COL.CHROME, METAL, 0.85, 0, y, 0);
     for (const e of [-1, 1]) put(new THREE.SphereGeometry(0.02, 10, 6), COL.CHROME, METAL, 0.85, e * L / 2, y, 0); }
+  if (panel) { const { a, w, h, y, side, col } = panel, f = side * 0.04;
+    put(bev(w + 0.04, h + 0.04, 0.03, 0.008), col, PAINT, 0.4, a, y, f);
+    for (const e of [-1, 1]) { put(bev(w + 0.064, 0.012, 0.034, 0.004), 0xc8ccd0, METAL, 0.65, a, y + e * (h / 2 + 0.026), f);
+      put(bev(0.012, h + 0.064, 0.034, 0.004), 0xc8ccd0, METAL, 0.65, a + e * (w / 2 + 0.026), y, f); }
+    for (let i = 0; i <= n; i++) { const pa = -L / 2 + L * i / n; if (Math.abs(pa - a) < w / 2)
+      for (const e of [-1, 1]) put(bev(0.06, 0.03, 0.05, 0.006), 0x555a60, METAL, 0.5, pa, y + e * (h / 2 - 0.04), side * 0.012); }
+  }
 }
 // a till: the black counter with steel nosings and kick, the conveyor (belt with ribs, rollers, side guards), the
 // customer divider bar in its tray, the flatbed scanner, the packing well with its lips, the cashier's swivel chair,
@@ -400,4 +411,128 @@ export function trolley(put, lz0 = 0) {
   for (const e of [-1, 1]) put(rod(0.01, 0.2, 'y', 8), 0x8a8e94, METAL, 0.6, e * 0.24, y1 + 0.08, lz0 + L / 2 + 0.03, [-0.35, 0, 0]);
   put(rod(0.02, 0.5, 'x', 12), 0x1e4ea8, PAINT, 0.5, 0, y1 + 0.18, lz0 + L / 2 + 0.1);
   for (const e of [-1, 1]) put(rod(0.022, 0.02, 'x', 12), 0xffd400, PAINT, 0.4, e * 0.24, y1 + 0.18, lz0 + L / 2 + 0.1);
+}
+// a till number on its pole (at x, z, standing on y0): a flange, the round pole, a collar, the lightbox at by in an
+// aluminium frame (its print is supermarket.js's, 0.0115 either side); board: a name board ({ w, h, y, col }) clamped
+// to the pole's +z side (its print 0.0435 out)
+export function tillPole(k, x, z, y0, by, board = null) {
+  const put = frame(k, x, z, 0), top = by - 0.25;
+  put(rod(0.03, 0.008, 'y', 14), 0x8a8e94, METAL, 0.6, 0, y0 + 0.004, 0);
+  put(rod(0.022, top - y0, 'y', 12), 0x9a9ea4, METAL, 0.6, 0, (y0 + top) / 2, 0);
+  put(rod(0.03, 0.04, 'y', 12), 0x8a8e94, METAL, 0.6, 0, top - 0.02, 0);
+  put(bev(0.46, 0.46, 0.02, 0.004), COL.BLUE, PAINT, 0.4, 0, by, 0);
+  for (const e of [-1, 1]) { put(bev(0.5, 0.022, 0.034, 0.005), 0xc8ccd0, METAL, 0.65, 0, by + e * 0.241, 0);
+    put(bev(0.022, 0.46, 0.034, 0.005), 0xc8ccd0, METAL, 0.65, e * 0.239, by, 0); }
+  if (board) { const { w, h, y, col = COL.WHITE } = board;
+    put(bev(w + 0.04, h + 0.04, 0.02, 0.006), col, PAINT, 0.4, 0, y, 0.032);
+    for (const e of [-1, 1]) put(bev(w + 0.05, 0.014, 0.024, 0.004), 0xc8ccd0, METAL, 0.65, 0, y + e * (h / 2 + 0.027), 0.032);
+    for (const e of [-1, 1]) put(bev(0.07, 0.03, 0.03, 0.006), 0x666a70, METAL, 0.55, 0, y + e * (h / 2 - 0.05), 0.012); }
+}
+// a magazine rack along x (L long), shelves on its sides (-1 / +1 in z): a plinth with brushed kick plates, the spine
+// (a panel per bay and row, or a plain back), slotted uprights, decks on brackets with a wire fence along the front and a
+// ticket channel under it, end panels and a rounded top capping
+export function magRack(put, L, sides, levels = [0.35, 0.7, 1.05, 1.4], H = 1.55) {
+  const nb = Math.max(1, Math.round(L / 0.9)), bw = L / nb, b0 = sides.includes(-1) ? -0.3 : -0.06, b1 = sides.includes(1) ? 0.3 : 0.06;
+  put(bev(L, 0.09, b1 - b0 - 0.02, 0.008), COL.BLACK, PAINT, 0.3, 0, 0.045, (b0 + b1) / 2);
+  for (const s of sides) put(bev(L - 0.004, 0.06, 0.012, 0.003), 0x3a3c40, METAL, 0.45, 0, 0.04, s * 0.29);
+  for (const s of [-1, 1]) {
+    const r = s < 0 ? [0, Math.PI, 0] : null;
+    if (!sides.includes(s)) { put(bev(L - 0.03, H - 0.09, 0.02, 0.004), COL.SHELF, PAINT, 0.3, 0, 0.09 + (H - 0.09) / 2, s * 0.05); continue; }
+    const rows = 3, rh = (H - 0.09) / rows;
+    for (let b = 0; b < nb; b++) for (let i = 0; i < rows; i++)
+      put(bev(bw - 0.05, rh - 0.008, 0.02, 0.004), COL.SHELF, PAINT, 0.3, -L / 2 + (b + 0.5) * bw, 0.09 + (i + 0.5) * rh, s * 0.05);
+    for (let b = 0; b <= nb; b++) { const a = Math.min(L / 2 - 0.045, Math.max(-L / 2 + 0.045, -L / 2 + b * bw));
+      put(bev(0.04, H - 0.1, 0.03, 0.006), COL.STEEL, METAL, 0.55, a, 0.09 + (H - 0.1) / 2, s * 0.045);
+      put(slots(1, Math.floor((H - 0.3) / 0.05), 0.008, 0.026, 0, 0.05), COL.DARK, PAINT, 0.1, a, 0.15 + (H - 0.3) / 2, s * 0.0612, r); }
+    for (const y of levels) {
+      for (let b = 0; b < nb; b++) put(bev(bw - 0.012, 0.02, 0.21, 0.004), COL.LEDGE, PAINT, 0.4, -L / 2 + (b + 0.5) * bw, y, s * 0.17);
+      for (let b = 0; b <= nb; b++) { const a = Math.min(L / 2 - 0.06, Math.max(-L / 2 + 0.06, -L / 2 + b * bw));
+        put(bracket(0.19, 0.08, 0.008), COL.STEEL, METAL, 0.5, a, y - 0.01, s * 0.06, r); }
+      put(moulding(CHANNEL, L - 0.06), COL.SHELF, METAL, 0.45, 0, y - 0.035, s * 0.275, r);
+      put(rod(0.005, L - 0.06, 'x', 8), COL.CHROME, METAL, 0.8, 0, y + 0.075, s * 0.262);
+      for (let a = -L / 2 + 0.06; a <= L / 2 - 0.059; a += (L - 0.12) / Math.round((L - 0.12) / 0.15)) put(rod(0.003, 0.065, 'y', 6), COL.CHROME, METAL, 0.8, a, y + 0.0425, s * 0.262);
+    }
+  }
+  for (const e of [-1, 1]) put(bev(0.025, H + 0.06, b1 - b0, 0.008), COL.WHITE, PAINT, 0.4, e * (L / 2 - 0.0125), (H + 0.06) / 2, (b0 + b1) / 2);
+  put(bev(L - 0.05, 0.05, 0.14, 0.01), COL.SHELF, PAINT, 0.35, 0, H + 0.025, 0);
+  { const g = rod(0.075, L - 0.05, 'x', 12); g.scale(1, 0.35, 1); put(g, COL.WHITE, PAINT, 0.45, 0, H + 0.05, 0); }
+}
+// a glass screen's fittings along x (L long, H tall): a floor shoe, four posts on base flanges with ball tops, patch
+// clamps holding the glass, a capping channel and a round handrail (the glass itself is supermarket.js's)
+export function glassScreen(put, L, H) {
+  put(bev(L, 0.07, 0.05, 0.008), 0x9aa0a6, METAL, 0.55, 0, 0.035, 0);
+  put(bev(L, 0.04, 0.03, 0.006), COL.CHROME, METAL, 0.8, 0, H + 0.02, 0);
+  put(rod(0.02, L + 0.05, 'x', 12), COL.CHROME, METAL, 0.85, 0, H + 0.06, 0);
+  for (let i = 0; i <= 3; i++) { const a = -L / 2 + L * i / 3;
+    put(rod(0.05, 0.012, 'y', 14), COL.CHROME, METAL, 0.8, a, 0.006, 0);
+    put(rod(0.025, H + 0.04, 'y', 12), COL.CHROME, METAL, 0.85, a, (H + 0.04) / 2, 0);
+    put(new THREE.SphereGeometry(0.03, 12, 8), COL.CHROME, METAL, 0.85, a, H + 0.08, 0);
+    for (const y of [0.45, H - 0.35]) put(bev(0.1, 0.06, 0.04, 0.01), COL.CHROME, METAL, 0.85, a, y, 0); }
+}
+// a stepped flower stand (L long, front +z): two steel steps with slatted wooden tops and nosings, a kick recess; n
+// buckets of flowers on it, alternately on the back (high) and front (low) step. Each bucket: a tapered pail with a
+// rolled rim, water, a kraft-paper sleeve round the bunch, stems with leaves, and daisies, tulips or roses on top.
+const BLOOMS = [0xe91e63, 0xffeb3b, 0xffffff, 0xff7043, 0x9c27b0, 0xc62828];
+export function flowerStand(put, L, n) {
+  for (const [lz, h] of [[-0.16, 0.3], [0.16, 0.1]]) {
+    put(bev(L, h - 0.012, 0.32, 0.008), COL.BLACK, PAINT, 0.35, 0, (h - 0.012) / 2, lz);
+    for (let i = 0; i < 4; i++) put(bev(L - 0.03, 0.012, 0.072, 0.003), 0x9a7048, WOOD, 0.3, 0, h - 0.006, lz - 0.12 + i * 0.08);
+    put(bev(L, 0.012, 0.016, 0.003), 0x9aa0a6, METAL, 0.6, 0, h - 0.006, lz + 0.154);
+  }
+  put(bev(L - 0.04, 0.025, 0.01, 0.003), COL.DARK, PAINT, 0.2, 0, 0.0125, 0.326);
+  const PAIL = turned([[0, 0], [0.1, 0], [0.104, 0.006], [0.128, 0.27], [0.135, 0.274], [0.135, 0.284], [0.127, 0.284], [0.122, 0.276], [0.097, 0.012], [0, 0.012]], 16);
+  const SLEEVE = turned([[0.055, 0], [0.13, 0.36], [0.126, 0.36], [0.051, 0]], 12);
+  const TULIP = turned([[0, 0], [0.012, 0.004], [0.022, 0.02], [0.022, 0.04], [0.016, 0.055], [0.011, 0.05], [0.015, 0.038], [0.014, 0.015], [0, 0.008]], 8);
+  for (let i = 0; i < n; i++) {
+    const back = i % 2 === 0, lx = -L / 2 + 0.2 + i * (L - 0.4) / (n - 1), lz = back ? -0.16 : 0.16, y = back ? 0.3 : 0.1, kind = i % 3, c0 = BLOOMS[i % BLOOMS.length], c1 = BLOOMS[(i + 2) % BLOOMS.length];
+    put(PAIL.clone(), [0x2a2c30, 0x1e4ea8, 0x3a3c40][i % 3], PAINT, 0.5, lx, y, lz);
+    put(rod(0.121, 0.004, 'y', 16), 0x6a8a9a, GLAZE, 0.9, lx, y + 0.2, lz);
+    put(SLEEVE.clone(), 0xc9a46a, PAINT, 0.15, lx, y + 0.14, lz);
+    for (let j = 0; j < 11; j++) {
+      const a = j * 0.9 + i, r = j ? 0.03 + (j % 4) * 0.018 : 0, bx = lx + Math.cos(a) * r, bz = lz + Math.sin(a) * r, top = y + 0.62 + (j % 2) * 0.05, tilt = r * 2.2;
+      const sx = lx + Math.cos(a) * r * 0.35, sz = lz + Math.sin(a) * r * 0.35, sl = Math.hypot(bx - sx, top - y - 0.15, bz - sz);
+      const stem = rod(0.004, sl, 'y', 5); stem.rotateX(Math.sin(a) * tilt); stem.rotateZ(-Math.cos(a) * tilt);
+      put(stem, 0x3a7a2a, PAINT, 0.2, (bx + sx) / 2, (top + y + 0.15) / 2, (bz + sz) / 2);
+      { const lf = new THREE.SphereGeometry(0.03, 6, 4); lf.scale(0.25, 1, 0.08); lf.rotateZ(0.5); lf.rotateY(-a); put(lf, 0x4a8a32, PAINT, 0.3, (bx + sx) / 2 + Math.cos(a) * 0.012, y + 0.46, (bz + sz) / 2 + Math.sin(a) * 0.012); }
+      const col = j % 2 ? c0 : c1;
+      if (kind === 0) {                  // daisies: a ring of petals round a yellow middle
+        put(new THREE.SphereGeometry(0.011, 8, 6), j % 2 ? 0x8a5a1a : 0xffc107, PAINT, 0.3, bx, top + 0.006, bz);
+        for (let p = 0; p < 7; p++) { const pa = p * Math.PI * 2 / 7, g = new THREE.SphereGeometry(0.02, 6, 4); g.scale(1, 0.18, 0.45); g.translate(0.022, 0, 0); g.rotateZ(0.25); g.rotateY(pa); put(g, col, PAINT, 0.3, bx, top, bz); }
+      } else if (kind === 1) put(TULIP.clone().scale(1.3, 1.3, 1.3), col, PAINT, 0.45, bx, top - 0.01, bz);      // tulips: a closed cup
+      else { const g = new THREE.SphereGeometry(0.03, 8, 6); g.scale(1, 0.85, 1); put(g, col, PAINT, 0.35, bx, top + 0.012, bz);      // roses: a head in its sepals, rolled petals
+        const g2 = new THREE.TorusGeometry(0.017, 0.006, 4, 10); g2.rotateX(Math.PI / 2); put(g2, new THREE.Color(col).multiplyScalar(0.75).getHex(), PAINT, 0.35, bx, top + 0.03, bz);
+        const g3 = new THREE.ConeGeometry(0.02, 0.02, 6, 1, true); g3.rotateX(Math.PI); put(g3, 0x3a7a2a, PAINT, 0.2, bx, top - 0.01, bz); }
+    }
+  }
+}
+// an automatic door opening in a front wall (L wide, the frame turned so +z is the shop side): aluminium box-section
+// jambs with rubber seals, the transom, the door operator's housing with its end caps and motion sensor, a steel
+// threshold, and a framed glass side screen (sw wide) inside each jamb
+export function doorFrame(put, L, sw) {
+  const AL = 0x2a2c30;
+  for (const e of [-1, 1]) {
+    put(bev(0.08, 2.4, 0.17, 0.006), AL, METAL, 0.5, e * (L / 2 - 0.045), 1.2, 0);      // (proud of the wall, so no face lies on its)
+    put(bev(0.012, 2.3, 0.03, 0.004), 0x111111, PAINT, 0.15, e * (L / 2 - 0.086), 1.16, 0);
+    if (sw) { const c = e * (L / 2 - 0.08 - sw / 2);
+      put(bev(sw, 2.26, 0.012, 0.003), 0xbfe0ee, GLAZE, 0.9, c, 1.17, 0);
+      for (const y of [0.05, 2.29]) put(bev(sw, 0.06, 0.05, 0.005), AL, METAL, 0.5, c, y, 0);
+      put(bev(0.05, 2.3, 0.05, 0.005), AL, METAL, 0.5, c - e * (sw / 2 - 0.025), 1.17, 0); }
+  }
+  put(bev(L, 0.06, 0.2, 0.006), AL, METAL, 0.5, 0, 2.37, 0);
+  put(bev(L - 0.04, 0.18, 0.16, 0.014), 0x9aa0a6, METAL, 0.55, 0, 2.25, 0.18);
+  for (const e of [-1, 1]) put(bev(0.02, 0.19, 0.17, 0.006), AL, PAINT, 0.4, e * (L / 2 - 0.03), 2.25, 0.18);
+  put(bev(0.12, 0.03, 0.06, 0.008), 0x222222, PAINT, 0.4, 0, 2.145, 0.2); put(rod(0.012, 0.006, 'y', 10), 0x4a1010, GLAZE, 0.9, 0, 2.128, 0.2);
+  put(bev(L, 0.008, 0.2, 0.002), 0x9aa0a6, METAL, 0.6, 0, 0.004, 0);
+}
+// a one-way exit gate standing open: the hinge post (base flange, collars, ball top) and the leaf (a round-tube frame
+// with two bars and a sprung hinge), lying along +x of the frame
+export function swingGate(put, len) {
+  put(rod(0.05, 0.012, 'y', 14), COL.CHROME, METAL, 0.8, 0, 0.006, 0);
+  put(rod(0.025, 1.02, 'y', 12), COL.CHROME, METAL, 0.85, 0, 0.51, 0);
+  put(new THREE.SphereGeometry(0.03, 12, 8), COL.CHROME, METAL, 0.85, 0, 1.04, 0);
+  for (const y of [0.3, 0.9]) put(rod(0.034, 0.06, 'y', 12), 0x555a60, METAL, 0.5, 0, y, 0);
+  for (const y of [0.3, 0.9]) put(rod(0.016, len - 0.04, 'x', 10), COL.CHROME, METAL, 0.85, len / 2 + 0.02, y, 0);
+  put(rod(0.016, 0.62, 'y', 10), COL.CHROME, METAL, 0.85, len, 0.6, 0);
+  put(rod(0.01, 0.6, 'y', 8), COL.CHROME, METAL, 0.85, len * 0.5, 0.6, 0);
+  put(new THREE.SphereGeometry(0.02, 10, 6), COL.CHROME, METAL, 0.85, len, 0.92, 0);
 }
