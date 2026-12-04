@@ -17,7 +17,7 @@ import { Dormant } from './dormant.js';
 import { buildLidlExterior } from './lidlExterior.js';
 import { part } from '../geo.js';
 import { bev, tagRange, guessKind, reliefFromMaps, WOOD, METAL, GLAZE, PAINT, STONE } from './surface.js';
-import { frame, FACE, gondola, multideck, headerBoard, glassDoors, wireBins, cardOnStick, pallet as palletFit, crate, hangingSign, bracket, rollCage, tallBin, MD_TOP, COL, selfCheckout, queueRail, tillCounter, swivelChair, basketStack, trolley, tillPole, magRack, glassScreen, flowerStand, doorFrame, swingGate, bakeryBin, wickerBasket, bakeryGlazing, deckOven as deckOvenFit, rackOven, provingCabinet, rackTrolley, bakeBench, benchDough, flourSack } from './shopfit.js';
+import { frame, FACE, gondola, multideck, headerBoard, glassDoors, wireBins, cardOnStick, pallet as palletFit, crate, hangingSign, bracket, rollCage, tallBin, MD_TOP, COL, selfCheckout, queueRail, tillCounter, swivelChair, basketStack, trolley, tillPole, magRack, glassScreen, flowerStand, doorFrame, swingGate, bakeryBin, wickerBasket, bakeryGlazing, deckOven as deckOvenFit, rackOven, provingCabinet, rackTrolley, bakeBench, benchDough, flourSack, cartonTape, packLoad, palletRack, palletTruck, staffTable, mugAndWrapper, lockerBank, stripDoorKit } from './shopfit.js';
 
 const H = 4.0;
 // what the shop's own colours are made of (anything else is guessed from its colour: surface.js guessKind)
@@ -41,7 +41,7 @@ export function buildSupermarket(scene) {
   const WALL = 0xe2dfd8, BLUE = 0x1e4ea8, YEL = 0xffd400, RED = 0xe53935, SHELF = 0xc6c9cd, LEDGE = 0xdadcdf, BLACK = 0x26282c, STEEL = 0xa8aeb6, CHROME = 0xd8dce0, WHITE = 0xfafafa;
   const R = (x0, z0, x1, z1, h, y, color, opts) => k.box(Math.abs(x1 - x0), h, Math.abs(z1 - z0), (x0 + x1) / 2, y ?? h / 2, (z0 + z1) / 2, color, opts);
   const cartons = [];      // (cardboard boxes: their solid box as usual, drawn printed from the shop's atlas: see shopAtlas)
-  const carton = (...a) => { R(...a); k.parts.pop(); cartons.push({ r: k.boxRec[k.boxRec.length - 1], col: a[6] }); };
+  const carton = (...a) => { R(...a); k.parts.pop(); const r = k.boxRec[k.boxRec.length - 1]; cartons.push({ r, col: a[6] }); cartonTape(k, r.min, r.max); };      // (taped up)
   const T2 = 0.08;
   const wallX = (x, z0, z1, h = H, c = WALL) => R(x - T2, z0 - T2, x + T2, z1 + T2, h, h / 2, c, { collide: true, block: true });
   const wallZ = (z, x0, x1, h = H, c = WALL) => R(x0 - T2, z - T2, x1 + T2, z + T2, h, h / 2, c, { collide: true, block: true });
@@ -80,20 +80,15 @@ export function buildSupermarket(scene) {
   // a lit sign box over it, notices, a keypad, yellow-and-black hazard tape on the floor, a cage trolley and a bin by it
   { const sx = 3.32, za = -5.3, zb = -3.9, STL = 0xa8aeb6;
     const stripMat = new THREE.MeshLambertMaterial({ color: 0xcfe8f0, transparent: true, opacity: 0.55, side: THREE.DoubleSide, depthWrite: false });
-    const sg = new THREE.PlaneGeometry(0.2, 2.18);
-    for (let i = 0, z = za + 0.08; z < zb - 0.08; z += 0.13, i++) { const m = new THREE.Mesh(sg, stripMat); m.position.set(3.4 + (i % 2 ? 0.012 : -0.012), 1.17, z + 0.06); m.rotation.y = Math.PI / 2 + Math.sin(i * 1.7) * 0.18; m.rotation.z = Math.sin(i * 2.3) * 0.02; m.renderOrder = 3; scene.add(m); }
-    R(3.3, za, 3.5, zb, 0.06, 2.28, 0x777c84);                                                                  // the strip rail
-    for (const z of [za, zb]) { R(3.28, z - 0.06, 3.52, z + 0.06, 2.3, 1.15, STL); R(3.22, z - 0.05, 3.28, z + 0.05, 0.8, 0.5, 0xffd400); }   // steel jambs, yellow buffers
-    R(3.27, za - 0.06, 3.53, zb + 0.06, 0.08, 2.34, STL);
-    for (const z of [za + 0.03, zb - 0.03]) for (const y of [0.3, 0.8]) R(3.2, z - 0.025, 3.28, z + 0.025, 0.05, y, 0x3a3c40);   // corner guards
+    const sg = new THREE.PlaneGeometry(0.2, 2.06);      // (a strip from each clip on the rail)
+    for (let i = 0, z = -5.108; z < -4.08; z += 0.13, i++) { const m = new THREE.Mesh(sg, stripMat); m.position.set(3.4 + (i % 2 ? 0.012 : -0.012), 1.105, z); m.rotation.y = Math.PI / 2 + Math.sin(i * 1.7) * 0.18; m.rotation.z = Math.sin(i * 2.3) * 0.02; m.renderOrder = 3; scene.add(m); }
+    stripDoorKit(frame(k, 3.4, -4.6, FACE.nx), 1.236, zb + 0.22 + 4.6, 1.35);      // jambs, buffers, head, strip rail and clips, the sign box, the keypad (the opening: the wall ends, -5.22 .. -3.98)
     // hazard tape across the floor at the threshold
     const tape = canvasTex(256, 32, (g, w, h) => { for (let x = -32; x < w + 32; x += 32) { g.fillStyle = '#ffd400'; g.beginPath(); g.moveTo(x, 0); g.lineTo(x + 16, 0); g.lineTo(x + 32, h); g.lineTo(x + 16, h); g.fill(); g.fillStyle = '#111'; g.beginPath(); g.moveTo(x + 16, 0); g.lineTo(x + 32, 0); g.lineTo(x + 48, h); g.lineTo(x + 32, h); g.fill(); } });
     k.label('tape', zb - za, 0.1, [3.2, 0.006, (za + zb) / 2], [-Math.PI / 2, 0, Math.PI / 2], { tex: tape });
-    // the lit sign box over the door
-    R(3.18, za + 0.05, 3.3, zb - 0.05, 0.36, 2.62, 0xc62828);
     // notices and a keypad beside it
-    k.box(0.06, 0.16, 0.1, 3.29, 1.35, zb + 0.22, 0x2a2a2a); k.box(0.01, 0.1, 0.07, 3.255, 1.36, zb + 0.22, 0x445566); k.lamp(3.25, 1.43, zb + 0.22, 0x39ff14, 0.01, false);
-    blk(3.2, za - 0.08, 3.55, za + 0.06, H); blk(3.2, zb - 0.06, 3.55, zb + 0.08, H);
+    k.lamp(3.25, 1.43, zb + 0.22, 0x39ff14, 0.01, false);
+    blk(3.17, za - 0.08, 3.55, -5.16, H); blk(3.17, -4.04, 3.55, zb + 0.08, H);
     // a cage trolley of stock waiting by the door, a tall bin
     const cz = za - 0.33, cp = frame(k, 2.975, cz, FACE.nx);      // (its open front to the shop)
     rollCage(cp, 0.54, 0.55, 1.45); col(2.7, 0.12, cz - 0.27, 3.25, 0.15, cz + 0.27);
@@ -488,21 +483,24 @@ export function buildSupermarket(scene) {
   sign('STAFF ONLY (YES, RONNIE, THAT MEANS YOU)', 1.3, 0.32, [3.175, 2.62, -4.6], [0, -Math.PI / 2, 0], { bg: '#c62828', fg: '#fff', border: null, size: 44, glow: true });
   k.box(0.02, 0.4, 0.3, 3.31, 1.5, -3.9 + 0.62, 0xffffff); sign('AUTHORISED PERSONNEL ONLY · HI-VIS BEYOND THIS POINT', 0.28, 0.38, [3.297, 1.5, -3.9 + 0.62], [0, -Math.PI / 2, 0], { bg: '#fff', fg: '#c62828', border: '#c62828', size: 40 });
   k.box(0.02, 0.32, 0.3, 3.31, 1.5, -5.3 - 0.35, 0x1e4ea8); sign('CAUTION: FORKLIFTS & RONNIES', 0.28, 0.3, [3.297, 1.5, -5.3 - 0.35], [0, -Math.PI / 2, 0], { bg: '#ffd400', fg: '#111', border: '#111', size: 40 });
-  const pallet = (x, z, c, h) => { R(x - 0.6, z - 0.5, x + 0.6, z + 0.5, 0.14, 0.07, 0xc8a070, { collide: true }); (c === 0xc8a070 ? carton : R)(x - 0.55, z - 0.45, x + 0.55, z + 0.45, h, 0.14 + h / 2, c, { collide: true, block: true }); k.spawns.push(new THREE.Vector3(x, 0.14 + h + 0.08, z)); };
+  const pallet = (x, z, c, h) => {      // a pallet, and on it a load of boxes (2 x 2 a layer, taped) or of shrink-wrapped packs
+    const pp = frame(k, x, z, 0); palletFit(pp, 0, 0, 1.2, 1.0, 0, 0.144); col(x - 0.6, 0, z - 0.5, x + 0.6, 0.144, z + 0.5);
+    if (c === 0xc8a070) { const n = Math.max(1, Math.round(h / 0.32)), lh = h / n;
+      for (let i = 0; i < n; i++) for (let a = 0; a < 2; a++) for (let b = 0; b < 2; b++) carton(x - 0.547 + a * 0.55, z - 0.447 + b * 0.45, x - 0.003 + a * 0.55, z - 0.003 + b * 0.45, lh - 0.003, 0.144 + i * lh + (lh - 0.003) / 2, [0xc8a070, 0xd6b48a, 0xb8905a][(i + a + b) % 3]);
+    } else packLoad(pp, 1.1, 0.9, h, 0.144, c);
+    col(x - 0.55, 0.144, z - 0.45, x + 0.55, 0.144 + h, z + 0.45); blk(x - 0.6, z - 0.5, x + 0.6, z + 0.5, 0.144 + h); k.spawns.push(new THREE.Vector3(x, 0.144 + h + 0.08, z)); };
   pallet(5.0, -13.6, 0xc8a070, 1.1); pallet(6.6, -13.6, 0x39a845, 0.9); pallet(7.4, -11.0, 0xc8a070, 1.4); pallet(5.0, -11.0, 0xe8e8e8, 0.8);
-  sign('MONSTER: 4,000 CANS. ORDERED BY: ???. DRUNK BY: ONE MAN.', 1.0, 0.4, [6.6, 0.6, -13.145], [0, 0, 0], { bg: '#111', fg: '#39ff14', border: '#39ff14', size: 36, glow: true });
-  for (const z of [-8.4, -7.2]) { R(5.4, z - 0.35, 6.2, z + 0.35, 0.04, 0.2, 0x777777); for (const dx of [-0.38, 0.38]) R(5.8 + dx - 0.02, z - 0.35, 5.8 + dx + 0.02, z + 0.35, 1.6, 0.9, 0x777777); carton(5.4, z - 0.3, 6.2, z + 0.3, 0.9, 0.67, 0xd6b48a, { block: true }); }
-  R(7.4, -6.6, 8.3, -6.1, 0.12, 0.12, RED); R(7.4, -6.6, 7.5, -6.1, 1.1, 0.6, RED);
-  for (const y of [0.1, 1.0, 1.9, 2.8]) R(8.0, -12.4, 8.42, -4.8, 0.05, y, 0xff8a1f, { collide: true });
-  for (const z of [-12.4, -8.6, -4.8]) R(7.98, z - 0.04, 8.44, z + 0.04, 3.0, 1.5, 0x1e4ea8);
-  for (let z = -12.2; z < -5.0; z += 0.55) for (const y of [0.13, 1.03, 1.93]) carton(8.03, z, 8.4, z + 0.45, 0.4 + ((z * 7 + y) % 0.3), y + 0.22, [0xc8a070, 0xd6b48a, 0xb8905a][Math.abs(Math.round(z * 3 + y)) % 3]);
+  sign('MONSTER: 4,000 CANS. ORDERED BY: ???. DRUNK BY: ONE MAN.', 1.0, 0.4, [6.6, 0.6, -13.1515], [0, 0, 0], { bg: '#111', fg: '#39ff14', border: '#39ff14', size: 36, glow: true });
+  for (const z of [-8.4, -7.2]) { rollCage(frame(k, 5.8, z, FACE.nx), 0.7, 0.8, 1.5); col(5.4, 0.12, z - 0.35, 6.2, 0.15, z + 0.35); carton(5.43, z - 0.3, 6.17, z + 0.3, 0.9, 0.601, 0xd6b48a); blk(5.38, z - 0.37, 6.22, z + 0.37, 1.7); }      // roll cages of stock
+  palletTruck(frame(k, 6.92, -6.35, 0)); blk(6.85, -6.62, 7.98, -6.08, 0.2);
+  palletRack(frame(k, 8.21, -8.6, FACE.nx), 7.6, 0.42, [0.1, 1.0, 1.9, 2.8], 2); for (const y of [0.1, 1.0, 1.9, 2.8]) col(8.0, y - 0.025, -12.4, 8.42, y + 0.025, -4.8);
+  for (let z = -12.2; z < -5.0; z += 0.55) for (const y of [0.13, 1.03, 1.93]) if (![-12.36, -8.6, -4.84].some(u => z < u + 0.07 && z + 0.45 > u - 0.07)) carton(8.03, z, 8.4, z + 0.45, 0.4 + ((z * 7 + y) % 0.3), y + (0.4 + ((z * 7 + y) % 0.3)) / 2, [0xc8a070, 0xd6b48a, 0xb8905a][Math.abs(Math.round(z * 3 + y)) % 3]);
   blk(7.95, -12.4, 8.5, -4.8, 3);
-  R(4.0, -3.4, 5.4, -2.4, 0.04, 0.74, 0xe0e0e0, { collide: true }); R(4.65, -2.95, 4.75, -2.85, 0.72, 0.36, 0x333333); blk(4.0, -3.4, 5.4, -2.4, 0.76);
+  { const tp = frame(k, 4.7, -2.9, 0); staffTable(tp, 1.4, 1.0); mugAndWrapper(tp, [0.5, 0.3], [-0.55, 0.3], 0.76); } col(4.0, 0.72, -3.4, 5.4, 0.76, -2.4); blk(4.0, -3.4, 5.4, -2.4, 0.76);
   k.chair(4.3, -3.8, 0, 0x1e4ea8); k.chair(5.1, -3.8, 0, 0x1e4ea8);
   k.spawns.push(new THREE.Vector3(4.4, 0.84, -2.9), new THREE.Vector3(5.1, 0.84, -2.9));
-  k.cyl(0.07, 0.08, 0.22, 5.2, 0.87, -2.6, 0xeeeeee, 10);
-  for (let x = 7.2; x < 8.4; x += 0.4) R(x, -2.0, x + 0.38, -1.55, 1.9, 0.95, 0x607d8b, { block: true });
-  sign("OLIVER'S LOCKER: CONTAINS ONE (1) EMERGENCY SANDWICH. IT'S GONE. RONNIE.", 0.36, 0.5, [7.4, 1.4, -2.01], [0, Math.PI, 0], { bg: '#fff', fg: '#111', border: null, size: 30 });
+  lockerBank(frame(k, 7.79, -1.775, FACE.nz), 3, 0.4, 0.45, 1.9); blk(7.19, -2.02, 8.39, -1.55, 2.02); ghost(7.19, 0, -2.0, 8.39, 1.9, -1.55);
+  sign("OLIVER'S LOCKER: CONTAINS ONE (1) EMERGENCY SANDWICH. IT'S GONE. RONNIE.", 0.36, 0.5, [7.4, 1.4, -2.0175], [0, Math.PI, 0], { bg: '#fff', fg: '#111', border: null, size: 30 });
   sign('STAFF ROTA — Oliver: tills · Oliver: filming customers · Aidan W: sitting down (knee) · Ronnie: BANNED', 1.3, 0.7, [3.5, 1.6, -2.6], [0, Math.PI / 2, 0], { bg: '#fffde7', fg: '#111', border: '#1e4ea8', size: 34 });
   sign('BAKE-OFF →', 0.8, 0.25, [6.5, 2.4, -1.5], [0, Math.PI, 0], { bg: '#fff3e0', fg: '#8a4a10', border: null, size: 50 });
   for (let z = -13; z < -2; z += 4) k.lamp(6.0, H - 0.1, z, 0xffffff, 0.08, true, 'down');

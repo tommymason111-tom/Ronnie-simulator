@@ -677,3 +677,111 @@ export function flourSack(put) {
   for (const e of [-1, 1]) { const ear = new THREE.SphereGeometry(0.03, 8, 6); ear.scale(1.3, 0.6, 0.7); put(ear, 0xd8c8a8, PAINT, 0.1, e * 0.18, 0.56, 0); }
   put(bev(0.404, 0.06, 0.304, 0.07, 3), 0x1e4ea8, PAINT, 0.2, 0, 0.32, 0);
 }
+
+// ---------------------------------------------------------------- the stock room
+// brown tape over a cardboard box (min/max its corners, printed from the shop's atlas): along its top the long way and
+// down both ends
+export function cartonTape(k, [x0, y0, z0], [x1, y1, z1]) {
+  const alongX = x1 - x0 >= z1 - z0, put = frame(k, (x0 + x1) / 2, (z0 + z1) / 2, alongX ? 0 : FACE.px), L = alongX ? x1 - x0 : z1 - z0, dn = Math.min(0.08, (y1 - y0) * 0.3);
+  put(bev(L + 0.003, 0.0015, 0.05, 0.0006), 0xb08a50, PAINT, 0.55, 0, y1 + 0.00075, 0);
+  for (const e of [-1, 1]) put(bev(0.0015, dn, 0.05, 0.0006), 0xb08a50, PAINT, 0.55, e * (L / 2 + 0.00075), y1 - dn / 2, 0);
+}
+// shrink-wrapped packs on a pallet (w x d, h tall from y0): a cardboard tray under each layer, rounded packs 2 x 3 on it
+export function packLoad(put, w, d, h, y0, col) {
+  const n = Math.max(1, Math.round(h / 0.16)), lh = h / n, hi = new THREE.Color(col).lerp(new THREE.Color(0xffffff), 0.35).getHex();
+  for (let i = 0; i < n; i++) { const y = y0 + i * lh;
+    put(bev(w, 0.02, d, 0.004), 0xb8905a, PAINT, 0.15, 0, y + 0.01, 0);
+    for (let a = 0; a < 2; a++) for (let b = 0; b < 3; b++) { const px = -w / 4 + a * w / 2, pz = -d / 3 + b * d / 3;
+      put(bev(w / 2 - 0.006, lh - 0.026, d / 3 - 0.006, 0.025, 2), col, GLAZE, 0.55, px, y + 0.02 + (lh - 0.02) / 2, pz);
+      put(bev(w / 2 - 0.04, 0.004, d / 3 - 0.04, 0.002), hi, GLAZE, 0.8, px, y + lh - 0.004, pz); } }
+}
+// pallet racking along x (L long, D deep, its front at +z): upright frames (slotted posts on base plates, horizontal and
+// diagonal bracing), box beams front and back at each level with their end connectors, wire mesh decks, a yellow
+// column guard on each front post
+export function palletRack(put, L, D, levels, nb, H = 3.0) {
+  const bw = L / nb, BL = 0x1e4ea8, OR = 0xff8a1f;
+  for (let b = 0; b <= nb; b++) { const a = Math.min(L / 2 - 0.04, Math.max(-L / 2 + 0.04, -L / 2 + b * bw));
+    for (const e of [-1, 1]) { put(bev(0.08, H, 0.06, 0.006), BL, PAINT, 0.45, a, H / 2, e * (D / 2 - 0.03));
+      put(slots(1, Math.floor((H - 0.2) / 0.05), 0.012, 0.03, 0, 0.05), COL.DARK, PAINT, 0.1, a, H / 2, e * (D / 2 - 0.03) + e * 0.0312, e < 0 ? [0, Math.PI, 0] : null);
+      put(bev(0.14, 0.008, 0.06, 0.002), 0x777b80, METAL, 0.45, a, 0.004, e * (D / 2 - 0.03)); }
+    for (let y = 0.3; y < H - 0.1; y += 0.6) put(bev(0.03, 0.03, D - 0.12, 0.004), BL, PAINT, 0.45, a, y, 0);
+    for (let y = 0.3; y < H - 0.65; y += 0.6) { const g = bev(0.025, Math.hypot(0.6, D - 0.12), 0.025, 0.004); put(g, BL, PAINT, 0.45, a, y + 0.3, 0, [Math.atan2(D - 0.12, 0.6) * ((y / 0.6) % 2 < 1 ? 1 : -1), 0, 0]); }
+    put(moulding([[0, 0], [0.1, 0], [0.1, 0.4], [0.09, 0.4], [0.09, 0.01], [0, 0.01]], 0.12), COL.YEL, PAINT, 0.45, a, 0, D / 2, null);
+  }
+  for (const y of levels) for (let b = 0; b < nb; b++) { const c = -L / 2 + (b + 0.5) * bw, bl = bw - 0.08;
+    for (const e of [-1, 1]) { put(bev(bl, 0.1, 0.05, 0.006), OR, PAINT, 0.45, c, y - 0.05 + 0.025, e * (D / 2 - 0.025));
+      for (const s of [-1, 1]) put(bev(0.012, 0.14, 0.05, 0.003), 0x777b80, METAL, 0.45, c + s * (bl / 2 - 0.006), y - 0.025, e * (D / 2 - 0.025)); }
+    if (y < 0.3) continue;
+    for (let z = -D / 2 + 0.07; z <= D / 2 - 0.069; z += (D - 0.14) / 4) put(rod(0.004, bl, 'x', 4, true), 0x9aa0a6, METAL, 0.5, c, y + 0.022, z);
+    for (let x = -bl / 2 + 0.05; x <= bl / 2 - 0.049; x += 0.1) put(rod(0.003, D - 0.1, 'z', 4, true), 0x9aa0a6, METAL, 0.5, c + x, y + 0.026, 0);
+    for (const x of [-bl / 3, 0, bl / 3]) put(bev(0.03, 0.03, D - 0.1, 0.003), 0x8a9096, METAL, 0.45, c + x, y + 0.005, 0);
+  }
+}
+// a hand pallet truck (its forks along +x from lx 0, 0.9 long): two forks (channels with tapered tips, load rollers, entry
+// rollers), the chassis with the hydraulic pump, two steering wheels, the tiller with its loop handle and release lever
+export function palletTruck(put, col = 0xc62828) {
+  const FL = 0.78;
+  for (const e of [-1, 1]) { const z = e * 0.17;
+    put(bev(FL, 0.06, 0.16, 0.008), col, PAINT, 0.45, 0.12 + FL / 2, 0.05, z);
+    put(moulding([[0, 0], [0.16, 0], [0.16, 0.02], [0, 0.06]], 0.16), col, PAINT, 0.45, 0.12 + FL, 0.02, z, [0, Math.PI / 2, 0]);
+    put(rod(0.03, 0.06, 'z', 12), 0xe8e0c8, PAINT, 0.35, 0.12 + FL - 0.05, 0.03, z); put(rod(0.012, 0.064, 'z', 8), 0x777b80, METAL, 0.5, 0.12 + FL - 0.05, 0.03, z);
+    put(rod(0.016, 0.14, 'z', 10), 0x333333, PAINT, 0.3, 0.2, 0.016, z); }
+  put(bev(0.18, 0.12, 0.52, 0.012), col, PAINT, 0.45, 0.06, 0.1, 0);
+  put(rod(0.05, 0.22, 'y', 14), 0x333333, PAINT, 0.4, -0.02, 0.26, 0); put(rod(0.035, 0.08, 'y', 12), COL.CHROME, METAL, 0.8, -0.02, 0.41, 0);
+  for (const e of [-1, 1]) { put(rod(0.075, 0.05, 'z', 16), 0xe8e0c8, PAINT, 0.35, -0.04, 0.075, e * 0.06); put(rod(0.025, 0.054, 'z', 10), 0x777b80, METAL, 0.5, -0.04, 0.075, e * 0.06); }
+  const T = 0.35, tl = 1.05, tx = -0.02 - Math.sin(T) * tl / 2, ty = 0.45 + Math.cos(T) * tl / 2;
+  put(rod(0.016, tl, 'y', 10), col, PAINT, 0.45, tx, ty, 0, [0, 0, T]);
+  const hx = -0.02 - Math.sin(T) * tl, hy = 0.45 + Math.cos(T) * tl;
+  { const g = new THREE.TorusGeometry(0.09, 0.014, 8, 20); g.rotateY(Math.PI / 2); put(g, 0x222222, PAINT, 0.3, hx - Math.sin(T) * 0.09, hy + Math.cos(T) * 0.09, 0, [0, 0, T]); }
+  put(bev(0.025, 0.012, 0.06, 0.004), 0x777b80, METAL, 0.5, hx + 0.01, hy - 0.02, 0, [0, 0, T]);
+}
+// a canteen table (w x d, its top at 0.76): a laminate top with a grey edge band, an apron, square legs on levelling feet
+export function staffTable(put, w, d) {
+  put(bev(w, 0.03, d, 0.004), 0xf0f0ee, PAINT, 0.35, 0, 0.745, 0);
+  put(bev(w + 0.004, 0.012, d + 0.004, 0.004), 0x8a8e94, PAINT, 0.35, 0, 0.736, 0);
+  for (const e of [-1, 1]) { put(bev(w - 0.12, 0.06, 0.02, 0.004), 0x8a8e94, METAL, 0.45, 0, 0.7, e * (d / 2 - 0.06)); put(bev(0.02, 0.06, d - 0.12, 0.004), 0x8a8e94, METAL, 0.45, e * (w / 2 - 0.06), 0.7, 0); }
+  for (const a of [-1, 1]) for (const e of [-1, 1]) { put(bev(0.04, 0.7, 0.04, 0.005), 0x8a8e94, METAL, 0.5, a * (w / 2 - 0.05), 0.38, e * (d / 2 - 0.05));
+    put(rod(0.018, 0.03, 'y', 10), 0x222222, PAINT, 0.3, a * (w / 2 - 0.05), 0.015, e * (d / 2 - 0.05)); }
+}
+// a mug of tea (its foot at y): a turned body, the tea in it, a handle; an empty sandwich wedge pack, its lid flipped open
+export function mugAndWrapper(put, [mx, mz], [sx, sz], y) {
+  put(turned([[0, 0], [0.036, 0], [0.04, 0.004], [0.04, 0.095], [0.036, 0.095], [0.036, 0.008], [0, 0.008]], 16), 0xeeeeee, GLAZE, 0.7, mx, y, mz);
+  put(rod(0.036, 0.002, 'y', 16), 0x6a3a1a, GLAZE, 0.8, mx, y + 0.075, mz);
+  { const g = new THREE.TorusGeometry(0.025, 0.006, 6, 12, Math.PI); g.rotateZ(-Math.PI / 2); put(g, 0xeeeeee, GLAZE, 0.7, mx + 0.04, y + 0.05, mz); }
+  const W = [[0, 0], [0.13, 0], [0, 0.065]], pk = (h) => { const g = new THREE.ExtrudeGeometry(new THREE.Shape(W.map(([a, b]) => new THREE.Vector2(a, b))), { depth: h, bevelEnabled: false }); g.rotateX(-Math.PI / 2); return g; };
+  put(pk(0.065), 0xe8e8e8, GLAZE, 0.6, sx, y, sz + 0.03, [0, 0.4, 0]);
+  put(pk(0.004), 0xcfe8f2, GLAZE, 0.9, sx + 0.02, y + 0.07, sz - 0.04, [0.9, 0.4, 0]);
+}
+// a bank of n steel lockers (each w wide, d deep, h tall, front at +z): a plinth, each body, its door with vent slots
+// top and bottom, a handle and lock, hinges, and a sloping top
+export function lockerBank(put, n, w, d, h) {
+  const L = n * w;
+  put(bev(L, 0.08, d - 0.04, 0.006), COL.DARK, PAINT, 0.2, 0, 0.04, -0.02);
+  for (let i = 0; i < n; i++) { const c = -L / 2 + (i + 0.5) * w;
+    put(bev(w - 0.004, h - 0.08, d, 0.006), 0x546e7a, PAINT, 0.4, c, 0.08 + (h - 0.08) / 2, 0);
+    put(bev(w - 0.03, h - 0.12, 0.016, 0.006), 0x607d8b, PAINT, 0.45, c, 0.08 + (h - 0.08) / 2, d / 2 + 0.008);
+    for (const y of [0.22, h - 0.12]) put(slots(1, 5, w - 0.12, 0.008, 0, 0.018), 0x263238, PAINT, 0.1, c, y, d / 2 + 0.0165);
+    put(bev(0.024, 0.12, 0.02, 0.006), 0xb8bcc2, METAL, 0.7, c + w / 2 - 0.05, h * 0.52, d / 2 + 0.026); put(rod(0.012, 0.008, 'z', 10), 0xd8b040, METAL, 0.8, c + w / 2 - 0.05, h * 0.52 + 0.1, d / 2 + 0.02);
+    for (const y of [0.3, h - 0.3]) put(rod(0.008, 0.06, 'y', 8), 0x80868c, METAL, 0.5, c - w / 2 + 0.018, y, d / 2 + 0.012); }
+  { const g = moulding([[0, 0], [d, 0], [0, 0.12]], L); put(g, 0x546e7a, PAINT, 0.4, 0, h, -d / 2, null); }
+}
+// the STAFF ONLY doorway's fittings (the frame turned so +z is the shop side, the opening W wide along x between the
+// wall ends): steel channel jambs with yellow buffer rails on brackets and angle guards, the head, the strip rail with
+// a clip per strip, the sign box (its print 0.225 out) in its frame, the keypad (keys, screen, its LED) at kx
+export function stripDoorKit(put, W, kx, ky) {
+  const ST = 0xa8aeb6;
+  for (const e of [-1, 1]) { const a = e * (W / 2 - 0.03);
+    put(bev(0.06, 2.22, 0.24, 0.006), ST, METAL, 0.55, a, 1.11, 0);
+    put(bev(0.012, 2.2, 0.2, 0.003), 0x8a9096, METAL, 0.5, a - e * 0.036, 1.1, 0);
+    for (const y of [0.25, 0.75]) put(bev(0.03, 0.05, 0.06, 0.006), 0x3a3c40, METAL, 0.45, a, y, 0.145);
+    put(bev(0.07, 0.8, 0.06, 0.025, 2), COL.YEL, PAINT, 0.45, a, 0.5, 0.2);
+  }
+  put(bev(W, 0.08, 0.26, 0.006), ST, METAL, 0.55, 0, 2.26, 0);
+  put(bev(W - 0.12, 0.05, 0.08, 0.006), 0x777c84, METAL, 0.5, 0, 2.195, 0);
+  for (let x = -W / 2 + 0.11; x < W / 2 - 0.1; x += 0.13) put(bev(0.03, 0.04, 0.03, 0.004), 0x9aa0a6, METAL, 0.5, x, 2.155, 0);
+  put(bev(1.36, 0.36, 0.14, 0.012), 0xc62828, PAINT, 0.4, 0, 2.62, 0.15);
+  for (const e of [-1, 1]) put(bev(1.38, 0.014, 0.145, 0.004), 0xc8ccd0, METAL, 0.65, 0, 2.62 + e * 0.187, 0.1525);
+  put(bev(0.1, 0.16, 0.05, 0.008), 0x2a2a2a, PAINT, 0.35, kx, ky, 0.105);
+  put(bev(0.07, 0.03, 0.004, 0.002), 0x445566, GLAZE, 0.9, kx, ky + 0.05, 0.131);
+  for (let r = 0; r < 4; r++) for (let c = 0; c < 3; c++) put(bev(0.016, 0.014, 0.006, 0.002), 0xb8bcc2, METAL, 0.6, kx + (c - 1) * 0.022, ky + 0.01 - r * 0.02, 0.131);
+}
