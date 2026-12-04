@@ -3,18 +3,17 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Ronnie Simulator: the top-left box, 5 ways for every game mode</title>
-<!-- A mockup only (not loaded by the game). The top-left of the screen in play (player.js drawWrist, main.js hudExtras
-     and each mode's own HUD) for every game mode: NOW is a real 390x844 phone screenshot of the game at 2.31.13x (the
-     top third), then 5 options in the family of THE WHOLE SQUAD eat meter (docs/mockups/eatmeter2.html, the owner's
-     pick): a face in a ring, a thin bar, heavy lettering, navy / brass / cream. Each option is drawn on the top third of
-     a 390-wide phone over a faint copy of that mode's scene, with the PAUSE corner, the caption line under the middle
-     and the top of the middle 30-70% zone marked so you can see it keeps clear. Faces are the game's ink headshots
-     (assets/portraits/ink); icons are the game's own (js/icons.js); no emojis. Picks and comments stay in this browser
-     (localStorage); COPY MY COMMENTS copies a plain-text summary. -->
+<title>Ronnie Simulator: each mode's HUD, 5 ways (round 2)</title>
+<!-- A mockup only (not loaded by the game). Round 2 of the in-play HUD box per game mode. THE WHOLE SQUAD's pick is
+     option 1 of round 1 (ring and stack, shown here as CHOSEN). Every other mode gets 5 designs of its own, made for
+     what that game needs you to know at a glance (a till for the pub, a versus bar for the eat-off, a full-width boss
+     bar...), placed wherever suits it. All of them keep clear of the corner buttons (PAUSE, and CHAT / MIC in a room),
+     the caption line or the room chip, and the middle 30-70% of the screen (marked in red). NOW is a real 390x844 phone
+     screenshot of the game (the top third). Faces are the game's ink headshots (assets/portraits/ink); icons are the
+     game's own (js/icons.js); no emojis. Picks and comments stay in this browser (localStorage). -->
 <script src="../../js/icons.js"></script>
 <style>
-  :root { --navy:#14204f; --navy1:#22358a; --navy2:#060a22; --brass:#f0b440; --brass2:#d9901a; --cream:#fff3d6; --sage:#a8d08d; --red:#ff5252; --line:rgba(255,243,214,.2);
+  :root { --navy:#14204f; --navy1:#22358a; --navy2:#060a22; --brass:#f0b440; --brass2:#d9901a; --cream:#fff3d6; --paper:#fbefd2; --sage:#a8d08d; --red:#ff5252; --line:rgba(255,243,214,.2);
           --font:"Arial Black", Impact, "Helvetica Neue", Arial, sans-serif; }
   * { box-sizing: border-box; }
   html, body { margin: 0; background: #03050f; color: var(--cream); font-family: system-ui, -apple-system, "Segoe UI", Roboto, Arial, sans-serif; -webkit-text-size-adjust: 100%; }
@@ -33,8 +32,7 @@
 
   .intro { max-width: 860px; margin: 0 auto; padding: 14px 12px 0; font-size: 14px; line-height: 1.45; opacity: .9; }
   .intro b { color: var(--brass); }
-  .intro ol { margin: 6px 0 0; padding-left: 20px; } .intro li { margin: 2px 0; }
-  .key { display: inline-flex; align-items: center; gap: 4px; margin-right: 8px; font-size: 12px; }
+  .key { display: inline-flex; align-items: center; gap: 4px; font-size: 12px; }
   .key i { width: 14px; height: 10px; display: inline-block; border: 1.5px dashed rgba(255,82,82,.9); background: rgba(255,82,82,.15); }
 
   section.mode { padding-top: 22px; scroll-margin-top: 92px; }
@@ -45,6 +43,8 @@
   .col { flex: none; width: var(--cw, 366px); scroll-snap-align: start; }
   .col > .cap { font: 900 13px system-ui, sans-serif; color: var(--brass); margin: 0 0 2px 2px; letter-spacing: .03em; }
   .col.now > .cap { color: #9fd8ff; }
+  .col.chosen > .cap { color: var(--sage); }
+  .col.chosen > .cap::after { content: " · CHOSEN"; background: var(--sage); color: var(--navy2); border-radius: 6px; padding: 1px 6px; margin-left: 4px; }
   .col > .why { font-size: 12px; opacity: .75; margin: 0 0 6px 2px; line-height: 1.3; min-height: 48px; }
   .pw { position: relative; width: var(--cw, 366px); height: calc(281px * var(--s, .94)); }
   .fb { display: flex; flex-direction: column; gap: 6px; margin-top: 8px; padding: 8px; background: #0b1130; border: 1.5px solid var(--line); border-radius: 12px; }
@@ -53,7 +53,6 @@
   .fb input[type=radio] { width: 22px; height: 22px; accent-color: var(--brass); margin: 0; }
   .fb textarea { width: 100%; min-height: 64px; resize: vertical; font: 16px system-ui, sans-serif; color: var(--cream); background: #050816; border: 1.5px solid var(--line); border-radius: 8px; padding: 8px; }
   .fb textarea::placeholder { color: rgba(255,243,214,.4); }
-  .col.now .fb { opacity: .9; }
 
   #toast { position: fixed; left: 50%; bottom: 18px; transform: translateX(-50%); z-index: 50; background: var(--brass); color: var(--navy2); font: 900 14px system-ui, sans-serif; padding: 10px 16px; border-radius: 12px; display: none; box-shadow: 0 4px 16px #0009; }
   #toast.on { display: block; }
@@ -70,108 +69,45 @@
   .phone { position: absolute; left: 0; top: 0; width: 390px; height: 281px; transform: scale(var(--s, .94)); transform-origin: 0 0; border-radius: 34px 34px 6px 6px; overflow: hidden; background: #111; box-shadow: 0 0 0 2px #2a2f45, 0 10px 30px rgba(0,0,0,.6); font-family: var(--font); color: var(--cream); }
   .phone > img.shot { position: absolute; left: 0; top: 0; width: 390px; height: 281px; display: block; }
   .phone > .scene { position: absolute; inset: -12px; background-size: 414px 305px; background-position: 0 0; filter: blur(7px) brightness(.55) saturate(.8); }
-  /* the no-go zones: PAUSE (and CHAT / MIC in a room) top right, the caption line, the top of the middle 30-70% */
-  .zone { position: absolute; border: 1.5px dashed rgba(255,82,82,.75); background: rgba(255,82,82,.08); border-radius: 10px; font: 800 8px system-ui, sans-serif; color: rgba(255,170,170,.9); letter-spacing: .06em; display: flex; align-items: flex-end; justify-content: center; padding-bottom: 2px; }
-  .zone.corner { left: 202px; top: 8px; width: 182px; height: 60px; }
-  .zone.chip { left: 8px; top: 16px; width: 146px; height: 88px; }
-  .phone.room .tl { top: 110px; }
-  .zone.cap { left: 60px; top: 146px; width: 270px; height: 38px; }
-  .zone.mid { left: 117px; top: 253px; width: 156px; height: 40px; border-radius: 0; align-items: flex-start; padding-top: 3px; }
-  .tl { position: absolute; left: 10px; top: 14px; }
+  .zone { position: absolute; border: 1.5px dashed rgba(255,82,82,.75); background: rgba(255,82,82,.08); border-radius: 10px; font: 800 8px system-ui, sans-serif; color: rgba(255,170,170,.9); letter-spacing: .06em; display: flex; align-items: flex-end; justify-content: center; padding-bottom: 2px; text-align: center; }
+  .zone.mid { border-radius: 0; align-items: flex-start; padding-top: 3px; }
+  .tl { position: absolute; inset: 0; pointer-events: none; }
+  .b { position: absolute; }
   .phone .ic { width: 1em; height: 1em; }
 
-  /* shared parts */
-  .ring { position: relative; flex: none; }
-  .ring > svg { position: absolute; inset: 0; width: 100%; height: 100%; transform: rotate(-90deg); }
-  .ring .face { position: absolute; border-radius: 50%; overflow: hidden; background: #2a3570; }
-  .ring .face img { width: 100%; height: 100%; object-fit: cover; display: block; }
-  .badge { position: absolute; display: flex; align-items: center; justify-content: center; border-radius: 50%; background: var(--brass); color: var(--navy2); border: 2px solid var(--navy2); font: 900 12px var(--font); }
-  .lt { font: 900 11px var(--font); letter-spacing: .05em; text-transform: uppercase; color: var(--brass); white-space: nowrap; }
-  .pill { display: inline-flex; align-items: center; gap: 3px; font: 900 10px var(--font); letter-spacing: .04em; padding: 2px 7px; border-radius: 999px; background: var(--brass); color: var(--navy2); white-space: nowrap; }
-  .pill.red { background: var(--red); color: #fff; } .pill.sage { background: var(--sage); color: var(--navy2); } .pill.navy { background: rgba(10,14,40,.88); color: var(--cream); border: 1.5px solid rgba(240,180,64,.6); }
-  .tbar { position: relative; height: 5px; border-radius: 3px; background: rgba(255,243,214,.2); overflow: hidden; }
-  .tbar b { position: absolute; left: 0; top: 0; bottom: 0; border-radius: 3px; background: var(--bc, var(--brass)); }
-  .chips { display: flex; flex-wrap: wrap; gap: 4px; }
-  .chip { display: inline-flex; align-items: center; gap: 4px; font: 900 10px var(--font); letter-spacing: .03em; padding: 3px 7px 3px 4px; border-radius: 8px; background: rgba(10,14,40,.88); border: 1.5px solid rgba(240,180,64,.45); color: var(--cc, var(--cream)); white-space: nowrap; }
-  .chip .ic { font-size: 14px; }
-  .shadow { text-shadow: 0 2px 0 #000, 0 0 6px rgba(0,0,0,.7); }
+  /* the shared language: faces, panels, pills, heavy lettering */
+  .fc { display: inline-block; flex: none; border-radius: 50%; overflow: hidden; background: #2a3570; vertical-align: middle; }
+  .fc img { width: 100%; height: 100%; object-fit: cover; display: block; }
+  .pn { background: rgba(10,14,40,.9); border: 2px solid rgba(240,180,64,.65); border-radius: 12px; box-shadow: 0 4px 12px rgba(0,0,0,.45); }
+  .cr { background: var(--paper); color: var(--navy); border: 2px solid var(--navy); border-radius: 8px; box-shadow: 0 4px 0 rgba(0,0,0,.35); }
+  .row { display: flex; align-items: center; gap: 6px; }
+  .col2 { display: flex; flex-direction: column; gap: 3px; }
+  .H { font: 900 22px var(--font); line-height: 1; white-space: nowrap; }
+  .L { font: 900 10px var(--font); letter-spacing: .06em; text-transform: uppercase; white-space: nowrap; }
+  .S { font: 800 9px Arial, sans-serif; letter-spacing: .06em; white-space: nowrap; }
+  .br { color: var(--brass); } .rd { color: var(--red); } .sg { color: var(--sage); } .nv { color: var(--navy); }
+  .pl { display: inline-flex; align-items: center; justify-content: center; gap: 4px; font: 900 10px var(--font); letter-spacing: .04em; padding: 3px 8px; border-radius: 999px; background: rgba(10,14,40,.9); border: 1.5px solid rgba(240,180,64,.55); color: var(--cream); white-space: nowrap; }
+  .pl .ic { font-size: 14px; }
+  .sh { text-shadow: 0 2px 0 #000, 0 0 6px rgba(0,0,0,.7); }
+  .bar { position: relative; border-radius: 4px; background: rgba(255,243,214,.18); overflow: hidden; }
+  .bar > b { position: absolute; left: 0; top: 0; bottom: 0; border-radius: inherit; }
 
-  /* 1: RING AND STACK (today's, tidied: everything on one panel) */
-  .o1 .tl { display: flex; flex-direction: column; gap: 4px; }
-  .o1 .mn { font: 900 11px var(--font); letter-spacing: .06em; color: var(--brass); border-bottom: 2px solid var(--brass); align-self: flex-start; padding-bottom: 1px; }
-  .o1 .row { display: flex; align-items: center; gap: 8px; }
-  .o1 .st { display: flex; flex-direction: column; gap: 2px; min-width: 0; width: 116px; }
-  .o1 .big { display: flex; flex-wrap: wrap; align-items: center; gap: 0 4px; font: 900 20px var(--font); line-height: 1; }
-  .o1 .big .ic { font-size: 20px; } .o1 .big small { font-size: 11px; color: var(--brass); }
-  .o1 .sub { font: 800 9px Arial, sans-serif; letter-spacing: .06em; opacity: .85; }
-
-  /* 2: CAPSULE (one navy pill with the face inside, a segmented bar under it) */
-  .o2 .cap2 { display: flex; align-items: center; gap: 6px; width: 186px; height: 62px; padding: 0 12px 0 4px; border-radius: 31px; background: rgba(10,14,40,.9); border: 2.5px solid var(--brass); box-shadow: 0 4px 12px rgba(0,0,0,.5); }
-  .o2 .cap2 .mid { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 1px; }
-  .o2 .cap2 .big { display: flex; align-items: baseline; gap: 4px; font: 900 19px var(--font); white-space: nowrap; line-height: 1; }
-  .o2 .cap2 .big small { font-size: 10px; color: var(--brass); }
-  .o2 .cap2 .lt { font-size: 9px; white-space: normal; line-height: 1.05; }
-  .o2 .coin { width: 36px; height: 36px; flex: none; border-radius: 50%; background: radial-gradient(circle at 35% 30%, #ffe08a, var(--brass) 55%, var(--brass2)); color: var(--navy2); display: flex; flex-direction: column; align-items: center; justify-content: center; font: 900 13px var(--font); line-height: 1; box-shadow: 0 0 0 2px var(--navy2); }
-  .o2 .coin small { font-size: 6px; letter-spacing: .04em; }
-  .o2 .segs { display: flex; gap: 2px; width: 160px; margin: 5px 0 0 14px; }
-  .o2 .segs i { flex: 1; height: 6px; border-radius: 2px; background: rgba(255,243,214,.22); box-shadow: 0 1px 0 #000; }
-  .o2 .segs i.on { background: var(--bc, var(--brass)); }
-  .o2 .chips { margin: 5px 0 0 6px; width: 186px; }
-
-  /* 3: MEDAL (a big ring, the lettering arched under it, the number on a brass coin, chips stacked beside it) */
-  .o3 .tl { display: flex; gap: 6px; align-items: flex-start; }
-  .o3 .med { position: relative; width: 90px; height: 108px; flex: none; }
-  .o3 .med .ring { position: absolute; left: 8px; top: 0; }
-  .o3 .med .arc { position: absolute; left: 0; top: 0; width: 90px; height: 108px; }
-  .o3 .cr { display: flex; align-items: center; gap: 4px; }
-  .o3 .coin3 { flex: none; min-width: 28px; height: 26px; padding: 0 5px; border-radius: 13px; font-size: 11px !important; background: radial-gradient(circle at 35% 30%, #ffe08a, var(--brass) 55%, var(--brass2)); color: var(--navy2); display: flex; align-items: center; justify-content: center; font: 900 14px var(--font); border: 2px solid var(--navy2); }
-  .o3 .side { display: flex; flex-direction: column; gap: 4px; padding-top: 6px; width: 96px; }
-  .o3 .side .big { display: flex; flex-wrap: wrap; align-items: baseline; gap: 0 3px; font: 900 19px var(--font); line-height: 1; }
-  .o3 .side .big small { font-size: 10px; color: var(--brass); margin-left: 2px; }
-
-  /* 4: PAPER CARD (a cream card like the tickets: navy header, two stats, a bar with quarter marks) */
-  .o4 .card4 { width: 184px; border-radius: 10px; overflow: hidden; background: #fbefd2; color: var(--navy); box-shadow: 0 4px 0 rgba(0,0,0,.35), 0 6px 16px rgba(0,0,0,.4); border: 2px solid var(--navy); }
-  .o4 .hd4 { display: flex; align-items: center; gap: 6px; background: var(--navy); color: var(--brass); padding: 4px 6px; font: 900 10px var(--font); letter-spacing: .06em; }
-  .o4 .hd4 .fc { width: 22px; height: 22px; border-radius: 50%; overflow: hidden; border: 1.5px solid var(--brass); flex: none; }
-  .o4 .hd4 .fc img { width: 100%; height: 100%; object-fit: cover; display: block; }
-  .o4 .hd4 span { flex: 1; min-width: 0; line-height: 1.15; }
-  .o4 .bd4 { display: flex; gap: 6px; padding: 6px 8px 4px; align-items: center; }
-  .o4 .bd4 .big { flex: 1; min-width: 0; font: 900 21px var(--font); white-space: nowrap; line-height: .95; }
-  .o4 .bd4 .big small { display: block; font: 900 8px Arial, sans-serif; letter-spacing: .12em; color: var(--ac); }
-  .o4 .bd4 .two { display: flex; flex-direction: column; gap: 3px; align-items: flex-end; }
-  .o4 .bd4 .two span { display: flex; align-items: center; gap: 3px; font: 900 10px var(--font); white-space: nowrap; }
-  .o4 .bd4 .two .ic { font-size: 14px; }
-  .o4 .qb { position: relative; height: 7px; margin: 2px 8px 7px; border-radius: 4px; background: rgba(20,32,79,.18); overflow: hidden; }
-  .o4 .qb b { position: absolute; left: 0; top: 0; bottom: 0; background: var(--bc, var(--ac)); }
-  .o4 .qb::after { content: ""; position: absolute; inset: 0; background: repeating-linear-gradient(90deg, transparent 0 calc(25% - 1px), rgba(20,32,79,.6) calc(25% - 1px) 25%); }
-  .o4 .lab4 { margin: 4px 0 0 2px; }
-
-  /* 5: BANNER AND GAUGE (face ring + an upright gauge, the lettering on a brass ribbon underneath) */
-  .o5 .tl { display: flex; flex-direction: column; gap: 6px; }
-  .o5 .r5 { display: flex; gap: 6px; align-items: center; }
-  .o5 .gauge { width: 12px; height: 62px; border-radius: 6px; background: rgba(10,14,40,.85); border: 2px solid var(--brass); position: relative; overflow: hidden; flex: none; }
-  .o5 .gauge b { position: absolute; left: 0; right: 0; bottom: 0; background: var(--bc, var(--brass)); }
-  .o5 .nums { display: flex; flex-direction: column; gap: 2px; width: 100px; }
-  .o5 .nums .big { display: flex; flex-wrap: wrap; align-items: center; gap: 0 4px; font: 900 20px var(--font); line-height: 1; }
-  .o5 .nums .big .ic { font-size: 22px; } .o5 .nums .big small { font-size: 10px; color: var(--brass); }
-  .o5 .rib { align-self: flex-start; position: relative; background: var(--brass); color: var(--navy2); font: 900 12px var(--font); letter-spacing: .06em; padding: 4px 16px; clip-path: polygon(0 0, 100% 0, calc(100% - 8px) 50%, 100% 100%, 0 100%, 8px 50%); }
+  /* THE WHOLE SQUAD: the chosen ring and stack (round 1, option 1) */
+  .ws { display: flex; flex-direction: column; gap: 4px; left: 10px; top: 14px; }
+  .ws .mn { font: 900 11px var(--font); letter-spacing: .06em; color: var(--brass); border-bottom: 2px solid var(--brass); align-self: flex-start; padding-bottom: 1px; }
+  .ws .st { display: flex; flex-direction: column; gap: 2px; width: 116px; }
+  .ws .big { display: flex; align-items: center; gap: 4px; font: 900 20px var(--font); line-height: 1; }
+  .ws .big .ic { font-size: 20px; }
 </style>
 </head>
 <body>
 <div class="top">
-  <div class="top-row"><h1>TOP-LEFT BOX · 5 WAYS PER MODE</h1><button id="copy" type="button">COPY MY COMMENTS</button></div>
+  <div class="top-row"><h1>EACH MODE'S HUD · ROUND 2</h1><button id="copy" type="button">COPY MY COMMENTS</button></div>
   <nav class="idx" id="idx"></nav>
 </div>
 <div class="intro">
-  The top left of the screen in play, for <b>every mode</b>: first <b>NOW</b> (a real phone screenshot, the top third), then 5 options in the family of THE WHOLE SQUAD eat meter (face in a ring, thin bar, heavy lettering, navy, brass and cream), each showing what that mode needs. Swipe sideways through each mode.
-  <ol>
-    <li><b>Ring and stack:</b> today's meter, tidied: mode name, face ring, the number, the lettering, a thin bar.</li>
-    <li><b>Capsule:</b> one navy pill with the face inside, a brass coin, a segmented bar and chips under it.</li>
-    <li><b>Medal:</b> a bigger ring with the lettering arched under it and the number on a brass coin.</li>
-    <li><b>Paper card:</b> a small cream card like the tickets: navy header, the big stat, a bar with quarter marks.</li>
-    <li><b>Banner and gauge:</b> the face with an upright gauge beside it and the lettering on a brass ribbon.</li>
-  </ol>
-  <span class="key"><i></i> keep-clear zones: PAUSE (and CHAT / MIC in a room), the caption line (the room chip instead, in a room), the top of the middle 30-70%.</span><br>
+  Round 2. THE WHOLE SQUAD keeps its pick (<b>ring and stack</b>, marked CHOSEN). Every other mode now has <b>5 designs of its own</b>, made for what that game needs you to see at a glance: a till for the pub, a versus bar for the eat-off, a full-width health bar for the boss, and so on. They sit wherever suits the mode. Each mode starts with <b>NOW</b> (a real phone screenshot, the top third). Swipe sideways through each mode.<br>
+  <span class="key"><i></i> keep-clear zones: PAUSE (and CHAT / MIC in a room), the caption line (the room chip and bell, in a room), the middle 30-70%.</span><br>
   Pick one per mode and leave notes under any option; they're saved on this device. Then press <b>COPY MY COMMENTS</b> and paste them to Claude.
 </div>
 <main id="modes"></main>
@@ -184,108 +120,316 @@
 <script>
 (function () {
 const I = window.Icons;
-const ic = (k, col) => I.svg(k, col || '#fff3d6', 'ic');
+const ic = (k, col) => I.svg(I.ICONS[k] ? k : 'star', col || '#fff3d6', 'ic');
 const esc = (s) => String(s).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
 const FACE = (id) => (window.__IMG && window.__IMG['face_' + id]) || ('../../assets/portraits/ink/' + id + '.webp');
 const SHOT = (id) => (window.__IMG && window.__IMG['shot_' + id]) || ('topleft/' + id + '.jpg');
-const RED = '#ff5252', SAGE = '#a8d08d', BRASS = '#f0b440';
-// one moment of each mode: face (whose ink headshot), ring (0-1: what the ring fills to) and its badge, big (+ its icon and
-// unit), lab (the heavy lettering), sub (a small line), bar (0-1, colour, label), pill (one call-out), chips ([icon, text, colour])
+const BR = '#f0b440', RD = '#ff5252', SG = '#a8d08d', CR = '#fff3d6', NV = '#14204f';
+
+// --- little builders
+// a piece: absolutely placed (x, y, width, height), its own style, what's in it
+const P = (x, y, w, h, st, inner, cls = '') => `<div class="b ${cls}" style="left:${x}px;top:${y}px;${w ? `width:${w}px;` : ''}${h ? `height:${h}px;` : ''}${st || ''}">${inner}</div>`;
+const F = (id, s, bd = '2px solid #f0b440', extra = '') => `<span class="fc" style="width:${s}px;height:${s}px;border:${bd};${extra}"><img alt="" src="${FACE(id)}"></span>`;
+const ringSVG = (k, col, w, track = 'rgba(255,243,214,.2)', fill = 'rgba(10,14,40,.85)') => { const r = 50 - w / 2, c = 2 * Math.PI * r;
+  return `<svg viewBox="0 0 100 100" style="position:absolute;inset:0;width:100%;height:100%;transform:rotate(-90deg)"><circle cx="50" cy="50" r="${r}" fill="${fill}" stroke="${track}" stroke-width="${w}"/><circle cx="50" cy="50" r="${r}" fill="none" stroke="${col}" stroke-width="${w}" stroke-linecap="round" stroke-dasharray="${(c * k).toFixed(1)} ${c.toFixed(1)}"/></svg>`; };
+const RING = (k, s, col, w, inner) => `<div style="position:relative;width:${s}px;height:${s}px">${ringSVG(k, col, w)}<div style="position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center">${inner}</div></div>`;
+const BAR = (k, h, col, bg) => `<div class="bar" style="height:${h}px;${bg ? 'background:' + bg : ''}"><b style="width:${(k * 100).toFixed(1)}%;background:${col}"></b></div>`;
+const stars = (n, col = BR, off = 'rgba(255,243,214,.3)', sz = 13) => `<span class="row" style="gap:1px;font-size:${sz}px">${[0, 1, 2, 3, 4].map(i => ic(i < Math.floor(n) ? 'star' : 'starOff', i < Math.floor(n) ? col : off) + (n - i > 0 && n - i < 1 ? `<span style="margin-left:-${sz}px;width:${sz / 2}px;overflow:hidden;display:inline-block">${ic('star', col)}</span>` : '')).join('')}</span>`;
+const pips = (n, of, on, offc = 'rgba(255,243,214,.22)', s = 9, gap = 3) => `<span class="row" style="gap:${gap}px">${Array.from({ length: of }, (_, i) => `<i style="width:${s}px;height:${s}px;border-radius:50%;background:${i < n ? on : offc};display:inline-block;box-shadow:0 1px 0 #000"></i>`).join('')}</span>`;
+
+// ===== every mode: its moment (made-up numbers in each game's own words), its zones, and its 5 designs =====
+// zones: room = in a room (PAUSE, CHAT and MIC top right; the room chip and the bell top left)
 const MODES = [
-  { id: 'everyone', name: 'THE WHOLE SQUAD', ac: '#e8b04a', now: 'Face ring (size progress) with the size number, burger + eaten, the size name, a thin combo bar. The attack call is the caption line under the middle.',
-    face: 'ronnie', ring: .8, badge: '3', bigIc: 'burger', big: '14', lab: 'CHUNKY RONNIE', sub: '72 / 90 TO SIZE 4', bar: [.6, BRASS, 'COMBO'], pill: ['x3 COMBO', ''], chips: [] },
-  { id: 'sweep', name: 'SUPERMARKET SWEEP', ac: '#5aa0e0', now: 'Its own box: IN YOUR TROLLEY, the calories, the items and the 90-second clock bar.',
-    face: 'ronnie', ring: .94, ringCol: '#5aa0e0', badge: '1:25', bigIc: 'trolley', big: '2,455', unit: 'kcal', lab: 'IN YOUR TROLLEY', sub: '7 ITEMS', bar: [.94, '#5aa0e0', '1:25 LEFT'], pill: null, chips: [['guard', 'SECURITY CLOSE', RED]] },
-  { id: 'bbq', name: "IAN'S BARBECUE", ac: '#e0773a', now: 'Shot in the opening (Ian on his way): no box yet. In play it is the eat meter with the clock and KO IAN · HITS chips under it, and the red Ian bar top centre.',
-    face: 'ian', ring: .6, ringCol: '#e0773a', badge: '1/5', bigIc: 'flex', big: '9/15', unit: 'HITS', lab: 'KO IAN 1/5', sub: 'CHUNKY RONNIE · SIZE 3', bar: [.72, BRASS, '2:10 LEFT'], pill: ['IAN CHASING', 'red'], chips: [['clock', '2:10', '#fff']] },
-  { id: 'date', name: 'DATE NIGHT', ac: '#c46ad8', now: 'Shot during a film: just the film label. In play it is the eat meter with the clock, the three strikes and EAT NOW! / LOOKING! chips.',
-    face: 'chloe', ring: .55, ringCol: '#c46ad8', badge: '2:40', bigIc: 'eye', big: 'EAT NOW!', bigCol: SAGE, lab: 'STRIKES', strikes: 1, sub: "SHE'S LOOKING AT THE MENU", bar: [.55, '#c46ad8', '2:40 LEFT'], pill: null, chips: [] },
-  { id: 'chonkoff', name: 'EAT-OFF · 1 PLAYER', ac: '#e39a35', now: 'No top-left box on a phone: the eat-off has its own countdown ring top centre and EATEN / KCAL counters.',
-    face: 'ronnie', ring: .7, ringCol: SAGE, badge: '42', bigIc: 'burger', big: '18', unit: 'EATEN', lab: 'BEAT 22', sub: '3,120 KCAL', bar: [.7, SAGE, '42 SECONDS'], pill: null, chips: [['fries', '3,120 kcal', '#ff7a2f']] },
-  { id: 'chonkoff2', name: 'EAT-OFF · 2 PLAYERS', ac: '#e39a35', now: 'No top-left box on a phone (the eat-off HUD is top centre); player two sees the score to beat.',
-    face: 'ronnie', ring: .45, ringCol: '#ffb020', badge: '27', bigIc: 'burger', big: '21', unit: 'EATEN', lab: 'PLAYER 2', sub: 'PLAYER 1 ATE 24', bar: [.45, '#ffb020', '27 SECONDS'], pill: ['3 BEHIND', 'red'], chips: [['pass', 'P1 24 · YOU 21', RED]] },
-  { id: 'chonkoffr', name: 'RANKED EAT-OFF', ac: '#cd8a4a', now: 'No top-left box on a phone (the eat-off HUD is top centre); in a ranked room it shows you against the leader.',
-    face: 'tommy', ring: .22, ringCol: RED, badge: '13', bigIc: 'burger', big: '26', unit: 'EATEN', lab: 'YOU LEAD', sub: 'TOMMY 24 · RATING 1,240', bar: [.22, RED, '13 SECONDS'], pill: ['1ST', 'sage'], chips: [['medal', 'RATING 1,240', BRASS]] },
-  { id: 'runpub1', name: 'RUN THE PUB · QUIET NIGHT', ac: '#c9713a', now: 'No eat meter: its own box (TIME LEFT, TAKINGS, SERVED with star rating, who is waiting), then TO DO and ORDERS panels under it.',
-    face: 'aidan', ring: .3, ringCol: SAGE, badge: '4:12', bigIc: 'coin', big: '£6.20', unit: 'TAKINGS', lab: 'QUIET NIGHT', sub: 'SERVED 3 · 4 STARS', bar: [.3, SAGE, 'SHIFT 4:12 LEFT'], pill: null, chips: [['pint', '1 ORDER', '#fff']] },
-  { id: 'runpub', name: 'RUN THE PUB · FRIDAY NIGHT', ac: '#c9713a', now: 'No eat meter: its own box (TIME LEFT, TAKINGS, SERVED with star rating, who is waiting), then TO DO and ORDERS panels under it.',
-    face: 'aidan', ring: .62, ringCol: BRASS, badge: '2:18', bigIc: 'coin', big: '£14.50', unit: 'TAKINGS', lab: 'FRIDAY NIGHT', sub: 'SERVED 6 · 3.5 STARS', bar: [.62, BRASS, 'SHIFT 2:18 LEFT'], pill: ['FIGHT!', 'red'], chips: [['pint', '3 ORDERS', '#fff']] },
-  { id: 'runpub3', name: 'RUN THE PUB · CUP FINAL', ac: '#c9713a', now: 'No eat meter: its own box (TIME LEFT, TAKINGS, SERVED with star rating, who is waiting), then TO DO and ORDERS panels under it.',
-    face: 'aidan', ring: .85, ringCol: RED, badge: '0:54', bigIc: 'coin', big: '£31.00', unit: 'TAKINGS', lab: 'CUP FINAL', sub: 'SERVED 11 · 3 STARS', bar: [.85, RED, 'SHIFT 0:54 LEFT'], pill: ['RAMMED', 'red'], chips: [['pint', '5 ORDERS', RED]] },
-  { id: 'imposter', name: 'IMPOSTER · 1 IMPOSTER', ac: '#d8464a', now: 'Its own JOBS list top left (imposter.js #imp-tasks): your role and each job, ticked off.',
-    face: 'ronnie', ring: .4, ringCol: SAGE, badge: '2/5', bigIc: 'spanner', big: '2/5', unit: 'JOBS', lab: 'THE FAITHFUL', sub: 'NEXT: CHANGE THE BARREL', bar: [.55, SAGE, 'THE SQUAD 55%'], pill: null, chips: [['bell', 'MEETING READY', BRASS]] },
-  { id: 'imposter2', name: 'IMPOSTER · 2 IMPOSTERS', ac: '#d8464a', now: 'Its own JOBS list top left (imposter.js #imp-tasks), as for one imposter; shown here as an imposter.',
-    face: 'ronnie', ring: .5, ringCol: RED, badge: '20s', bigIc: 'knife', big: 'IMPOSTER', bigCol: RED, unit: '', lab: '2 OF YOU', sub: 'KILL READY IN 20s · PARTNER: HARRY', bar: [.5, RED, 'KILL 20s'], pill: null, chips: [['spanner', 'FAKE: WIPE TABLES', '#fff']] },
-  { id: 'boss', name: 'BOSS FIGHT', ac: '#c8323c', now: 'No top-left box (the boss health bar is its own, top centre); the box has the boss health, hearts and POWER.',
-    face: 'lewis', ring: .64, ringCol: '#ff3b3b', badge: '64%', bigIc: 'monster', big: '64%', unit: 'HEALTH', lab: 'GIANT LEWIS', sub: 'PHASE 2', bar: [.64, '#ff3b3b', 'BOSS HEALTH'], pill: null, chips: [['heart', 'x3', '#ff6b6b'], ['flex', 'POWER x1.4', BRASS]] },
-  { id: 'prophunt', name: 'PROP HUNT', ac: '#9a7ae0', now: 'No eat meter: the room chip and bell top left, then a round and timer pill (R1/4 · HIDING 0:08), your prop and how many are left, with faces.',
-    face: 'ronnie', ring: .62, ringCol: '#9a7ae0', badge: 'R1/4', bigIc: 'magnifier', big: '3/4', unit: 'LEFT', lab: 'SEEKER', sub: '1 FOUND · TAUNT IN 20s', bar: [.62, '#9a7ae0', '2:30 LEFT'], pill: null, chips: [['horn', '+40 TAUNTS', BRASS]] },
-  { id: 'snd', name: 'SEARCH & DESTROY', ac: '#e0832a', now: 'A DEFENDING / GUARD A + B tag top left and the score and clock top centre; in a round its box has team and round, health, armour, the ammo chip, perks and the bomb.',
-    face: 'ronnie', ring: .8, ringCol: '#ff9f1c', badge: 'R3', bigIc: 'heart', big: '80', unit: 'HP', lab: 'ATTACK · 2–1', sub: 'ARMOUR 50', bar: [.8, '#ff9f1c', '1:12 LEFT'], pill: ['BOMB', ''], chips: [['blaster', '12/36', '#fff']] },
-  { id: 'roam', name: 'FREE ROAM · WITH THE SQUAD', ac: '#6cc0e0', now: 'The eat meter with an EATEN chip; nothing counts down.',
-    face: 'ronnie', ring: .3, badge: '2', bigIc: 'burger', big: '6', lab: 'LITTLE RONNIE', sub: 'NO TIMER · NO ATTACKS', bar: null, pill: null, chips: [] },
-  { id: 'roam0', name: 'FREE ROAM · JUST YOU', ac: '#6cc0e0', now: 'The eat meter with an EATEN chip; the place to yourself.',
-    face: 'ronnie', ring: .3, badge: '2', bigIc: 'burger', big: '6', lab: 'LITTLE RONNIE', sub: 'JUST YOU', bar: null, pill: null, chips: [] },
-];
-const OPTS = [
-  ['RING AND STACK', "Today's meter, tidied: mode name over a face ring, then the number, the lettering and a thin bar beside it."],
-  ['CAPSULE', 'One navy pill with brass edge: face inside on the left, the number in the middle, a brass coin on the right; a segmented bar and chips under it.'],
-  ['MEDAL', 'A bigger ring with the lettering arched round the bottom like a medal, the number on a brass coin, the stats stacked beside it.'],
-  ['PAPER CARD', 'A little cream card like the tickets: navy header with the face, one big stat, two small ones, a bar with quarter marks.'],
-  ['BANNER AND GAUGE', 'The face ring with an upright gauge beside it, the big number, and the lettering on a brass ribbon underneath.'],
+  { id: 'everyone', name: 'THE WHOLE SQUAD', ac: '#e8b04a', fam: 'ws', now: 'Face ring (size progress) with the size number, burger + eaten, the size name, a thin combo bar.' },
+  { id: 'sweep', name: 'SUPERMARKET SWEEP', ac: '#5aa0e0', fam: 'sweep', now: 'Its own box: IN YOUR TROLLEY, the calories, the items and the 90-second clock bar.' },
+  { id: 'bbq', name: "IAN'S BARBECUE", ac: '#e0773a', fam: 'bbq', now: 'Shot in the opening (Ian on his way): no box yet. In play: the eat meter with the clock and KO IAN · HITS chips, and a red Ian bar top centre.' },
+  { id: 'date', name: 'DATE NIGHT', ac: '#c46ad8', fam: 'date', now: 'Shot during a film: just the film label. In play: the eat meter with the clock, three strikes and EAT NOW! / LOOKING! chips.' },
+  { id: 'chonkoff', name: 'EAT-OFF · 1 PLAYER', ac: '#e39a35', fam: 'eat', now: 'No top-left box on a phone: a 60s countdown ring top centre, then EATEN and KCAL counters.',
+    me: 18, them: 22, them_n: 'YOUR BEST', them_f: null, t: 42, kcal: '3,120', rows: [['trophy', 'YOUR BEST', 22], ['ronnie', 'YOU', 18, 1], ['clock', 'LAST GO', 15]] },
+  { id: 'chonkoff2', name: 'EAT-OFF · 2 PLAYERS', ac: '#e39a35', fam: 'eat', now: 'The same eat-off HUD top centre; player two plays against PLAYER 1\'s score.',
+    me: 21, them: 24, them_n: 'PLAYER 1', them_f: 'tommy', me_n: 'PLAYER 2', t: 27, kcal: '3,480', rows: [['tommy', 'PLAYER 1', 24], ['ronnie', 'PLAYER 2 (YOU)', 21, 1]] },
+  { id: 'chonkoffr', name: 'RANKED EAT-OFF', ac: '#cd8a4a', fam: 'eat', room: 1, now: 'In a room: the countdown ring and EATEN / KCAL top centre, under the room chip and bell.',
+    me: 26, them: 24, them_n: 'TOMMY', them_f: 'tommy', t: 13, kcal: '4,410', rating: '1,240', rows: [['ronnie', 'YOU', 26, 1], ['tommy', 'TOMMY', 24], ['alfie', 'ALFIE', 19], ['harry', 'HARRY', 15]] },
+  { id: 'runpub1', name: 'RUN THE PUB · QUIET NIGHT', ac: '#c9713a', fam: 'pub', now: 'Its own box: TIME LEFT, TAKINGS, SERVED with stars, who is waiting; TO DO and ORDERS panels under it.',
+    night: 'QUIET NIGHT', time: '4:12', k: .7, take: '£6.20', served: 3, rate: 4, orders: [['pint', 'LAGER', 'OLD DAVE', .8]] },
+  { id: 'runpub', name: 'RUN THE PUB · FRIDAY NIGHT', ac: '#c9713a', fam: 'pub', now: 'Its own box: TIME LEFT, TAKINGS, SERVED with stars, who is waiting; TO DO and ORDERS panels under it.',
+    night: 'FRIDAY NIGHT', time: '2:18', k: .38, take: '£14.50', served: 6, rate: 3.5, orders: [['pint', 'LAGER', 'OLD DAVE', .7], ['wine', 'WINE', 'SUE', .45], ['bottle', 'ALCOPOP', 'KEV', .2]] },
+  { id: 'runpub3', name: 'RUN THE PUB · CUP FINAL', ac: '#c9713a', fam: 'pub', now: 'Its own box: TIME LEFT, TAKINGS, SERVED with stars, who is waiting; TO DO and ORDERS panels under it.',
+    night: 'CUP FINAL', time: '0:54', k: .15, take: '£31.00', served: 11, rate: 3, orders: [['pint', 'GUINNESS', 'DENNIS', .5], ['pint', 'LAGER', 'BAZ', .25], ['can', 'MONSTER', 'NOAH', .1]] },
+  { id: 'imposter', name: 'IMPOSTER · 1 IMPOSTER', ac: '#d8464a', fam: 'imp', room: 1, now: 'Under the room chip and bell: your role card, then a JOBS list (imposter.js #imp-tasks).',
+    role: 'FAITHFUL', crew: [['ronnie', 1], ['tommy', 1], ['harry', 0], ['alfie', 1], ['noah', 1], ['ben', 1], ['dylan', 0], ['ethan', 1]], jobs: [['CHANGE THE BARREL', 1], ['WIPE THE TABLES', 1], ['EMPTY THE BINS', 0], ['FIX THE JUKEBOX', 0], ['RESTOCK CRISPS', 0]], squad: .55 },
+  { id: 'imposter2', name: 'IMPOSTER · 2 IMPOSTERS', ac: '#d8464a', fam: 'imp', room: 1, now: 'Under the room chip and bell: your role card, then a JOBS list; shown here as one of the two imposters.',
+    role: 'IMPOSTER', partner: 'harry', kill: 20, sab: .7, crew: [['ronnie', 1], ['tommy', 1], ['harry', 1], ['alfie', 0], ['noah', 1], ['ben', 0], ['dylan', 1], ['ethan', 1]], jobs: [['WIPE THE TABLES', 0], ['EMPTY THE BINS', 0], ['FIX THE JUKEBOX', 0]], squad: .4 },
+  { id: 'boss', name: 'BOSS FIGHT', ac: '#c8323c', fam: 'boss', now: 'The boss name, PHASE, YOUR HEALTH hearts and YOUR POWER, then a full-width red bar (900 / 900) and a warning strip.' },
+  { id: 'prophunt', name: 'PROP HUNT', ac: '#9a7ae0', fam: 'ph', room: 1, now: 'Room chip and bell top left; a round and timer pill (R1/4 · HIDING 0:08), your prop and how many are left, with faces.' },
+  { id: 'snd', name: 'SEARCH & DESTROY', ac: '#e0832a', fam: 'snd', now: 'A DEFENDING / GUARD A + B tag top left and the score and clock top centre; the map top right.' },
+  { id: 'roam', name: 'FREE ROAM · WITH THE SQUAD', ac: '#6cc0e0', fam: 'roam', who: 'WITH THE SQUAD', now: 'The eat meter (face ring, eaten, size name) with the mode name over it, and the map.' },
+  { id: 'roam0', name: 'FREE ROAM · JUST YOU', ac: '#6cc0e0', fam: 'roam', who: 'JUST YOU', now: 'The eat meter with the mode name over it, and the map; nobody else about.' },
 ];
 
-// --- parts
-const ringSVG = (k, col, w) => { const r = 50 - w / 2, c = 2 * Math.PI * r; return `<svg viewBox="0 0 100 100"><circle cx="50" cy="50" r="${r}" fill="rgba(10,14,40,.85)" stroke="rgba(255,243,214,.2)" stroke-width="${w}"/><circle cx="50" cy="50" r="${r}" fill="none" stroke="${col}" stroke-width="${w}" stroke-linecap="round" stroke-dasharray="${(c * k).toFixed(1)} ${c.toFixed(1)}"/></svg>`; };
-const ring = (m, size, w, badge) => { const inset = Math.round(size * w / 100) + 2; return `<div class="ring" style="width:${size}px;height:${size}px">${ringSVG(m.ring, m.ringCol || BRASS, w)}<div class="face" style="inset:${inset}px"><img alt="" src="${FACE(m.face)}"></div>${badge ? `<span class="badge" style="${badge}">${esc(m.badge)}</span>` : ''}</div>`; };
-const bigTxt = (m, cls = 'big', iconOn = true) => `<div class="${cls}" style="${m.bigCol ? 'color:' + m.bigCol : ''}">${iconOn ? ic(m.bigIc, m.bigCol || '#fff3d6') : ''}<span>${esc(m.big)}</span>${m.unit ? `<small>${esc(m.unit)}</small>` : ''}</div>`;
-const pill = (m) => m.pill ? `<span class="pill ${m.pill[1]}">${esc(m.pill[0])}</span>` : '';
-const strikes = (m) => m.strikes != null ? `<span style="display:inline-flex;gap:3px;margin-left:4px">${[0, 1, 2].map(i => `<span style="width:14px;height:14px;border-radius:4px;display:inline-flex;align-items:center;justify-content:center;font:900 10px Arial;background:${i < m.strikes ? RED : 'rgba(255,243,214,.2)'};color:#fff">${i < m.strikes ? 'X' : ''}</span>`).join('')}</span>` : '';
-const chips = (m) => m.chips.length ? `<div class="chips">${m.chips.map(([k, t, c]) => `<span class="chip" style="--cc:${c}">${ic(k, c)}${esc(t)}</span>`).join('')}</div>` : '';
-const tbar = (m, w) => m.bar ? `<div class="tbar" style="width:${w}px;--bc:${m.bar[1]}"><b style="width:${m.bar[0] * 100}%"></b></div>` : '';
+// what each design is, per kind of game
+const NAMES = {
+  sweep: [['RECEIPT', 'A till receipt that grows as you grab: each item and its calories, the total at the bottom. The clock and security sit beside it.'],
+    ['TROLLEY GAUGE', 'A drawn trolley that fills with brass as the calories go up, the total beside it, and the time as a full-width bar.'],
+    ['SHOPPING LIST', 'A notepad list of the big-calorie grabs, ticked off as you get them, with a round clock beside it.'],
+    ['PRICE TAG', 'A shelf price tag with the calories as the price, a round time sticker, and a security meter under it.'],
+    ['CLOCK FIRST', 'The time is the big thing: a ring round your face, the calories and an item pip per grab beside it.']],
+  bbq: [['THREAT DIAL', "A speedometer of Ian's mood, from calm to force-feeding, Ian's face at the pivot; KO pips and hits beside it."],
+    ['WANTED POSTER', "Ian on a wanted poster with his knock-downs; how many times you've been fed beside it."],
+    ['HEAT STRIP', 'A tall heat bar down the left edge for how close Ian is; his face and what he is doing at the top.'],
+    ['RON vs IAN', 'A scoreboard: Ronnie and Ian face to face, burgers dodged against times fed, the threat as a bar under it.'],
+    ['GRILL CLOCK', 'The clock on a grill, dodged burgers counted next to it, five KO stars for Ian.']],
+  date: [['THE EYE', "Chloe's eye closing as she gets suspicious; the three wine glasses are your strikes."],
+    ['SUSPICION BAR', "Chloe's face with a bar from heart to eye: how close she is to catching you."],
+    ['CLAPPERBOARD', 'A film clapperboard: the film, the time on the scene, and your strikes as takes.'],
+    ['THE TABLE', 'You and Chloe across the table with where she is looking right now.'],
+    ['ONE PILL', 'Just one big pill: EAT NOW (green) or LOOKING (red), the time, suspicion dots under it.']],
+  eat: [['TUG OF WAR', 'A versus bar: you on one side, the score to beat on the other, the 60s clock in the middle.'],
+    ['SCORECARD', 'A boxing scorecard: you against them in two columns, eaten and calories.'],
+    ['PLATE STACK', 'Your plates stack up as you eat (one plate every two), with the target and a small clock.'],
+    ['STOPWATCH', 'A stopwatch: the ring is the 60 seconds, your eaten count in the middle.'],
+    ['LADDER', 'A small leaderboard: where you are right now, with faces.']],
+  pub: [['THE TILL', 'A brass till with a green LED screen: the takings big, the shift time and your stars under it.'],
+    ['BAR TAB', 'A paper bar tab: each order and who it is for, the takings and your stars at the bottom.'],
+    ['PINT CLOCK', 'A pint glass drains as the shift runs down; takings, stars and orders waiting beside it.'],
+    ['TICKET RAIL', "Each order as a ticket on a rail, with the punter's patience; takings, time and stars on a strip under."],
+    ['CHALKBOARD', "The pub's chalkboard in a wooden frame: tonight's time, takings, served and stars."]],
+  imp: [['CREW ROSTER', 'A row of everyone\'s faces, the ones out greyed and crossed; the squad\'s jobs bar under it.'],
+    ['CLIPBOARD', 'A clipboard with your jobs ticked off (an imposter sees their fake jobs and the kill timer).'],
+    ['THE METER', 'One big meter: the squad\'s jobs for the faithful; for an imposter, sabotage charge and the kill ring.'],
+    ['ROLE BADGE', 'A shield with your role on it; jobs, crew left and the meeting bell stacked beside it.'],
+    ['PUB MAP', 'A little plan of the pub with your jobs pinned on it and the next one named.']],
+  boss: [['FIGHTING GAME', 'Portrait, name and phase over a full-width bar with phase notches and a white chunk where the last hit was; the co-op strip under the caption.'],
+    ['THREE PHASES', 'Three stacked bars, one per phase, with the boss name; the co-op strip full width under it.'],
+    ['CHUNKS', 'The bar in 20 chunks (the ones just lost flash white) with the damage number; hearts and power under it.'],
+    ['BANNER', 'The boss name on a brass ribbon over a full-width bar with the % inside, phase markers under it.'],
+    ['TEAM DAMAGE', 'A slim bar along the top, then a card per player: face, hearts and the damage each has done.']],
+  ph: [['HOURGLASS', 'An hourglass for the seek time; what you are and how many are still hidden beside it.'],
+    ['PROP LINE-UP', 'Every hider as a card: their face and their prop, crossed out when found; the timer under it.'],
+    ['HOT AND COLD', 'A ring that goes from cold blue to hot red as a seeker gets closer, the time in the middle.'],
+    ['ROUND TRACKER', 'The rounds as pips, then a big clock and the hiders left.'],
+    ['DISGUISE CARD', 'A card with your prop on it, DON\'T MOVE, and the next taunt.']],
+  snd: [['SCOREBAR', 'Team scores either side of the round clock, top centre, alive pips under each; health and ammo top left.'],
+    ['TEAM ROWS', 'Two rows, attack and defence, with their score and who is left alive; the clock and your gun under it.'],
+    ['THE BOMB', 'The bomb in a fuse ring: who has it and where to plant it, with the score and clock beside it.'],
+    ['LOADOUT', 'Your gun, ammo, health and armour on one strip, with the score and clock under it.'],
+    ['DOG TAGS', "A dog tag per team with how many are left; the clock and your ammo under them."]],
+  roam: [['JUST THE FACE', 'Only a small face ring with what you have eaten. Nothing else.'],
+    ['ONE LINE', 'One quiet line of text: the mode and what you have eaten.'],
+    ['PLACE STAMP', 'A brass outline stamp: where you are and who is about.'],
+    ['SIZE PIPS', 'Ten little pips for the ten sizes and your size name.'],
+    ['ONLY WHEN YOU EAT', 'Nothing at all, until you eat: then a +1 chip for three seconds.']],
+};
 
-const OPT = [
-  // 1 ring and stack
-  (m) => `<div class="tl"><div class="mn shadow">${esc(m.name)}</div>
-    <div class="row">${ring(m, 62, 10, 'left:-4px;bottom:-4px;min-width:22px;height:22px;padding:0 4px;border-radius:11px')}
-      <div class="st">${bigTxt(m)}<div style="display:flex;align-items:center;gap:4px"><span class="lt shadow">${esc(m.lab)}</span>${strikes(m)}</div>${tbar(m, 116)}<div class="sub shadow">${esc(m.bar ? m.bar[2] + ' · ' : '')}${esc(m.sub)}</div></div></div>
-    ${m.pill || m.chips.length ? `<div class="chips">${pill(m)}${m.chips.map(([k, t, c]) => `<span class="chip" style="--cc:${c}">${ic(k, c)}${esc(t)}</span>`).join('')}</div>` : ''}</div>`,
-  // 2 capsule
-  (m) => { const n = 10, on = Math.round((m.bar ? m.bar[0] : m.ring) * n);
-    return `<div class="tl"><div class="cap2">${ring(m, 54, 9, '')}<div class="mid">${bigTxt(m, 'big', false)}<div style="display:flex;align-items:center;gap:3px;min-width:0"><span class="lt">${esc(m.lab)}</span>${strikes(m)}</div></div><span class="coin">${esc(m.badge)}</span></div>
-    <div class="segs" style="--bc:${m.bar ? m.bar[1] : (m.ringCol || BRASS)}">${Array.from({ length: n }, (_, i) => `<i class="${i < on ? 'on' : ''}"></i>`).join('')}</div>
-    <div class="chips">${pill(m)}${m.chips.map(([k, t, c]) => `<span class="chip" style="--cc:${c}">${ic(k, c)}${esc(t)}</span>`).join('')}<span class="chip" style="--cc:#fff3d6">${esc(m.bar ? m.bar[2] : m.sub)}</span></div></div>`; },
-  // 3 medal
-  (m) => { const id = 'arc' + Math.random().toString(36).slice(2, 7), L = m.lab.length, fs = L > 12 ? 9 : 11;
-    return `<div class="tl"><div class="med">${ring(m, 74, 9, '')}
-      <svg class="arc" viewBox="0 0 90 108"><defs><path id="${id}" d="M 6 60 A 39 39 0 0 0 84 60"/></defs><text font-family="Arial Black, Arial, sans-serif" font-weight="900" font-size="${fs}" letter-spacing="1" fill="#f0b440" stroke="#060a22" stroke-width="3" paint-order="stroke" text-anchor="middle"><textPath href="#${id}" startOffset="50%">${esc(m.lab)}</textPath></text></svg></div>
-      <div class="side"><div class="cr"><span class="coin3">${esc(m.badge)}</span><span class="lt shadow" style="color:#fff3d6;font-size:8px;white-space:normal;line-height:1.1">${esc(m.sub)}</span></div>${bigTxt(m, 'big shadow', false)}${strikes(m)}${pill(m) ? `<div>${pill(m)}</div>` : ''}${tbar(m, 94)}${m.chips.map(([k, t, c]) => `<span class="chip" style="--cc:${c};align-self:flex-start">${ic(k, c)}${esc(t)}</span>`).join('')}</div></div>`; },
-  // 4 paper card
-  (m) => `<div class="tl"><div class="card4"><div class="hd4"><span class="fc"><img alt="" src="${FACE(m.face)}"></span><span>${esc(m.name)}</span></div>
-      <div class="bd4"><div class="big" style="${m.bigCol ? 'color:' + (m.bigCol === SAGE ? '#3d7a2a' : '#c0282d') : ''}"><small>${esc(m.lab)}</small>${esc(m.big)}${m.unit ? `<span style="font-size:10px;margin-left:3px">${esc(m.unit)}</span>` : ''}</div>
-        <div class="two"><span>${ic('clock', '#14204f')}${esc(m.badge)}</span>${m.chips[0] ? `<span>${ic(m.chips[0][0], '#14204f')}${esc(m.chips[0][1])}</span>` : `<span>${ic(m.bigIc, '#14204f')}${esc(m.sub.split(' · ')[0])}</span>`}</div></div>
-      ${m.bar ? `<div class="qb" style="--bc:${m.bar[1]}"><b style="width:${m.bar[0] * 100}%"></b></div>` : `<div class="qb"><b style="width:${m.ring * 100}%"></b></div>`}</div>
-      <div class="lab4">${pill(m)}${strikes(m)}</div></div>`,
-  // 5 banner and gauge
-  (m) => `<div class="tl"><div class="r5">${ring(m, 64, 10, '')}<div class="gauge" style="--bc:${m.bar ? m.bar[1] : (m.ringCol || BRASS)}"><b style="height:${(m.bar ? m.bar[0] : m.ring) * 100}%"></b></div>
-      <div class="nums">${bigTxt(m, 'big shadow')}<span class="lt shadow" style="color:#fff3d6;font-size:9px">${esc(m.bar ? m.bar[2] : m.sub)}</span>${pill(m) ? `<div>${pill(m)}</div>` : ''}${strikes(m)}</div></div>
-      <div class="rib">${esc(m.lab)}</div>${chips(m)}</div>`,
+// zones: corner (PAUSE; CHAT and MIC too in a room), caption line or the room chip + bell, the middle 30-70%
+const zones = (m) => (m.room ? '<div class="zone" style="left:202px;top:8px;width:182px;height:60px">PAUSE · CHAT · MIC</div><div class="zone" style="left:8px;top:16px;width:146px;height:88px">ROOM CHIP · BELL</div>'
+  : '<div class="zone" style="left:318px;top:8px;width:66px;height:60px">PAUSE</div><div class="zone" style="left:60px;top:146px;width:270px;height:38px">CAPTION LINE</div>')
+  + '<div class="zone mid" style="left:117px;top:253px;width:156px;height:40px">MIDDLE 30-70%</div>';
+
+const D = {};
+// THE WHOLE SQUAD (chosen)
+D.ws = [() => P(10, 14, 0, 0, '', `<div class="ws" style="display:flex;flex-direction:column;gap:4px"><div class="mn sh">THE WHOLE SQUAD</div>
+  <div class="row" style="gap:8px"><div style="position:relative">${RING(.8, 62, BR, 10, F('ronnie', 48, '0'))}<span class="pl" style="position:absolute;left:-4px;bottom:-4px;background:${BR};color:#060a22;border:2px solid #060a22;padding:1px 6px">3</span></div>
+  <div class="st"><div class="big sh">${ic('burger')}<span>14</span></div><span class="L br sh">CHUNKY RONNIE</span>${BAR(.6, 5, BR)}<span class="S sh">COMBO · 72 / 90 TO SIZE 4</span></div></div>
+  <div><span class="pl" style="background:${BR};color:#060a22">x3 COMBO</span></div></div>`)];
+
+// SUPERMARKET SWEEP
+D.sweep = [
+  () => P(10, 12, 146, 128, 'background:#fffdf6;color:#222;padding:7px 9px 12px;clip-path:polygon(0 0,100% 0,100% 94%,92% 100%,84% 94%,76% 100%,68% 94%,60% 100%,52% 94%,44% 100%,36% 94%,28% 100%,20% 94%,12% 100%,4% 94%,0 100%);box-shadow:0 4px 10px #0008;font:700 10px ui-monospace,Menlo,monospace',
+      `<div style="text-align:center;font-weight:900;letter-spacing:.12em">LIDL · TILL 3</div><div style="border-top:1px dashed #999;margin:3px 0"></div>${[['MONSTER x2', 420], ['PORK PIE', 380], ['DOUGHNUTS', 960], ['4 MORE', 695]].map(([a, b]) => `<div style="display:flex;justify-content:space-between"><span>${a}</span><span>${b}</span></div>`).join('')}<div style="border-top:1px dashed #999;margin:3px 0"></div><div style="display:flex;justify-content:space-between;font-weight:900;font-size:12px"><span>TOTAL</span><span>2,455</span></div><div style="text-align:right;font-size:9px">kcal · 7 ITEMS</div>`)
+    + P(166, 14, 146, 0, 'padding:6px 8px', `<div class="row"><span style="font-size:16px">${ic('clock')}</span><span class="L">TILL SHUTS</span><span class="H" style="font-size:17px">1:25</span></div><div style="margin-top:4px">${BAR(.94, 5, '#5aa0e0')}</div>`, 'pn')
+    + P(166, 66, 0, 0, '', `<span class="pl" style="border-color:${RD};color:${RD}">${ic('guard', RD)}SECURITY CLOSE</span>`),
+  () => P(10, 12, 96, 82, '', `<svg viewBox="0 0 96 82" width="96" height="82"><defs><clipPath id="trb"><path d="M14 8 H90 L80 50 H22 Z"/></clipPath></defs><rect x="0" y="0" width="96" height="82" fill="none"/><path d="M2 4 H14 L24 58 H82" fill="none" stroke="#fff3d6" stroke-width="5" stroke-linecap="round" stroke-linejoin="round"/><path d="M14 8 H90 L80 50 H22 Z" fill="rgba(10,14,40,.9)" stroke="#fff3d6" stroke-width="4"/><rect x="0" y="${8 + 42 * (1 - .62)}" width="96" height="60" fill="#f0b440" clip-path="url(#trb)"/><path d="M14 8 H90 L80 50 H22 Z" fill="none" stroke="#14204f" stroke-width="1.5" stroke-dasharray="2 5"/><circle cx="32" cy="70" r="7" fill="#14204f" stroke="#fff3d6" stroke-width="3"/><circle cx="74" cy="70" r="7" fill="#14204f" stroke="#fff3d6" stroke-width="3"/></svg>`)
+    + P(114, 16, 0, 0, '', `<div class="H sh" style="font-size:30px">2,455<span class="L br" style="font-size:12px;margin-left:4px">KCAL</span></div><div class="L sh" style="margin-top:3px">7 ITEMS · IN YOUR TROLLEY</div>`)
+    + P(114, 66, 0, 0, '', `<span class="pl" style="border-color:${RD};color:${RD}">${ic('guard', RD)}SECURITY CLOSE</span>`)
+    + P(10, 104, 372, 18, '', `<div class="bar" style="height:18px;border:2px solid #5aa0e0;background:rgba(10,14,40,.85)"><b style="width:94%;background:linear-gradient(90deg,#2f6fae,#5aa0e0)"></b><span class="L" style="position:absolute;left:8px;top:2px">${'1:25 LEFT'}</span></div>`),
+  () => P(10, 12, 150, 126, 'background:#fffbe9;color:#26304f;border-radius:4px;padding:8px 10px 8px 22px;box-shadow:0 4px 10px #0008;background-image:linear-gradient(90deg,transparent 15px,#e06060 15px,#e06060 17px,transparent 17px),repeating-linear-gradient(transparent 0 21px,#bcd0ee 21px 22px);font:italic 700 13px Georgia,serif',
+      `<div style="font:900 10px var(--font);letter-spacing:.1em;margin-bottom:4px">SHOPPING LIST</div>${[['MONSTER', 1], ['PORK PIES', 1], ['DOUGHNUTS', 1], ['CAKE', 0]].map(([t, d]) => `<div class="row" style="height:22px;gap:5px"><span style="font-size:13px">${ic(d ? 'tick' : 'dot', d ? '#3d7a2a' : '#9aa4c0')}</span><span style="${d ? 'text-decoration:line-through;opacity:.65' : ''}">${t}</span></div>`).join('')}`)
+    + P(168, 14, 64, 64, '', RING(.94, 64, '#5aa0e0', 10, `<span class="H" style="font-size:15px">1:25</span><span class="S">LEFT</span>`))
+    + P(168, 86, 0, 0, '', `<div class="H sh" style="font-size:18px">2,455 <span class="L br">KCAL</span></div><div class="S sh">7 ITEMS</div>`),
+  () => P(10, 12, 196, 72, 'background:#f5c242;color:#14204f;border-radius:6px 30px 30px 6px;border:3px solid #14204f;padding:6px 10px 6px 34px;box-shadow:0 4px 0 #000a',
+      `<span style="position:absolute;left:10px;top:24px;width:14px;height:14px;border-radius:50%;background:#2a2030;border:2px solid #14204f"></span><div class="L">IN YOUR TROLLEY</div><div class="H" style="font-size:32px">2,455<span class="L" style="font-size:11px;margin-left:3px">KCAL</span></div><div class="S">7 ITEMS · WAS 0</div>`)
+    + P(216, 14, 62, 62, 'border-radius:50%;background:#5aa0e0;border:3px solid #fff3d6;display:flex;flex-direction:column;align-items:center;justify-content:center;transform:rotate(-8deg);box-shadow:0 3px 0 #000a', `<span class="H" style="font-size:17px">1:25</span><span class="S">LEFT</span>`)
+    + P(10, 94, 196, 26, 'padding:3px 8px', `<div class="row" style="height:100%"><span style="font-size:15px">${ic('guard', RD)}</span><span class="L">SECURITY</span>${pips(4, 5, RD, 'rgba(255,243,214,.2)', 9, 3)}<span class="L rd">CLOSE</span></div>`, 'pn'),
+  () => P(10, 12, 96, 96, '', RING(.94, 96, '#5aa0e0', 9, `${F('ronnie', 50, '0')}<span class="H" style="font-size:16px;margin-top:2px">1:25</span>`))
+    + P(114, 16, 0, 0, '', `<div class="L br sh">IN YOUR TROLLEY</div><div class="H sh" style="font-size:28px;margin-top:2px">2,455 <span class="L" style="font-size:11px">KCAL</span></div>`)
+    + P(114, 66, 0, 0, '', `<div class="row" style="gap:3px">${Array.from({ length: 7 }, () => `<span style="font-size:17px">${ic('trolley', '#5aa0e0')}</span>`).join('')}</div><div class="S sh" style="margin-top:3px">7 ITEMS</div>`),
 ];
 
+// IAN'S BARBECUE
+const dial = (k) => { const a = Math.PI * (1 - k), x = 75 + 58 * Math.cos(a), y = 78 - 58 * Math.sin(a);
+  const seg = (a0, a1, c) => { const p = (t) => [75 + 62 * Math.cos(Math.PI * (1 - t)), 78 - 62 * Math.sin(Math.PI * (1 - t))]; const [x0, y0] = p(a0), [x1, y1] = p(a1); return `<path d="M${x0.toFixed(1)} ${y0.toFixed(1)} A62 62 0 0 1 ${x1.toFixed(1)} ${y1.toFixed(1)}" stroke="${c}" stroke-width="14" fill="none"/>`; };
+  return `<svg viewBox="0 0 150 86" width="150" height="86">${seg(0, .25, '#7fbf5f')}${seg(.25, .5, '#f0b440')}${seg(.5, .75, '#ff8a3a')}${seg(.75, 1, '#ff3b3b')}<line x1="75" y1="78" x2="${x.toFixed(1)}" y2="${y.toFixed(1)}" stroke="#fff3d6" stroke-width="4" stroke-linecap="round"/></svg>`; };
+D.bbq = [
+  () => P(10, 10, 150, 96, '', dial(.72) + `<span style="position:absolute;left:57px;top:60px">${F('ian', 36, '3px solid #fff3d6')}</span>`) + P(10, 110, 150, 0, 'text-align:center', `<span class="pl" style="border-color:${RD};color:${RD}">IAN: CHASING YOU</span>`)
+    + P(170, 14, 0, 0, '', `<span class="pl">${ic('clock')}2:10</span>`) + P(170, 44, 0, 0, '', `<div class="L sh">KO IAN</div><div style="margin-top:3px">${pips(1, 5, SG, 'rgba(255,243,214,.22)', 12, 4)}</div>`)
+    + P(170, 82, 128, 0, '', `<div class="S sh">HITS 9 / 15</div><div style="margin-top:3px">${BAR(.6, 6, SG)}</div>`),
+  () => P(10, 10, 118, 132, 'background:#f1dcae;color:#3a2410;border:3px solid #5a3a1a;border-radius:3px;padding:6px;text-align:center;box-shadow:0 4px 10px #0008',
+      `<div style="font:900 17px Georgia,serif;letter-spacing:.12em">WANTED</div><div style="margin:4px auto;width:58px;height:58px;border:2px solid #5a3a1a;background:#e6cc98">${F('ian', 54, '0', 'border-radius:0')}</div><div style="font:900 11px Georgia,serif">IAN · TOFU MAN</div><div style="font:900 10px var(--font);margin-top:3px">KO 1 / 5</div>`)
+    + P(138, 14, 0, 0, '', `<span class="pl">${ic('clock')}2:10</span>`)
+    + P(138, 46, 0, 0, '', `<div class="L sh">FED BY IAN</div><div class="row" style="gap:3px;margin-top:3px;font-size:18px">${ic('salad', RD)}${ic('salad', 'rgba(255,243,214,.3)')}${ic('salad', 'rgba(255,243,214,.3)')}</div><div class="S sh" style="margin-top:2px">3 AND YOU LOSE</div>`)
+    + P(138, 106, 0, 0, '', `<span class="pl" style="border-color:${SG};color:${SG}">DODGED 12</span>`),
+  () => P(8, 12, 22, 232, 'border-radius:11px;border:2px solid #fff3d6;background:linear-gradient(#ff3b3b,#ff8a3a 35%,#f0b440 65%,#7fbf5f);box-shadow:0 3px 8px #0009', `<span style="position:absolute;left:0;right:0;top:${232 * .28}px;height:6px;background:#fff3d6;border-radius:3px;box-shadow:0 0 0 2px #060a22"></span>`)
+    + P(38, 12, 46, 46, '', F('ian', 46, '3px solid #ff3b3b')) + P(90, 16, 0, 0, '', `<div class="L sh rd">IAN IS CHASING</div><div class="S sh" style="margin-top:3px">HE'S 4 METRES AWAY</div>`)
+    + P(90, 44, 0, 0, '', `<span class="pl">${ic('clock')}2:10</span>`)
+    + P(38, 74, 0, 0, '', `<span class="pl" style="color:${SG};border-color:${SG}">KO IAN 1/5</span>`) + P(130, 74, 0, 0, '', `<span class="pl">HITS 9/15</span>`)
+    + P(38, 196, 0, 0, '', `<span class="pl" style="color:${SG};border-color:${SG}">${ic('salad', SG)}DODGED 12</span>`),
+  () => P(10, 12, 300, 66, 'padding:6px 10px', `<div class="row" style="justify-content:space-between;height:100%">${F('ronnie', 46)}<div class="col2" style="align-items:center"><div class="row"><span class="H sg">12</span><span class="S">DODGED</span><span class="H" style="color:#fff3d6;opacity:.5">·</span><span class="H rd">1</span><span class="S">FED</span></div><span class="pl">${ic('clock')}2:10 · KO IAN 1/5</span></div>${F('ian', 46, '2px solid #ff3b3b')}</div>`, 'pn')
+    + P(10, 86, 300, 0, '', `<div class="row" style="gap:3px">${Array.from({ length: 10 }, (_, i) => `<i style="flex:1;height:8px;border-radius:2px;background:${i < 7 ? (i < 4 ? '#f0b440' : '#ff3b3b') : 'rgba(255,243,214,.2)'}"></i>`).join('')}</div><div class="S sh" style="margin-top:3px">IAN'S THREAT: HIGH</div>`),
+  () => P(10, 12, 86, 86, 'border-radius:50%;border:4px solid #f0b440;background:repeating-linear-gradient(#2a2a2a 0 6px,#555 6px 9px);box-shadow:0 4px 10px #000a;display:flex;align-items:center;justify-content:center', `<span class="H" style="font-size:20px;background:rgba(10,14,40,.85);padding:3px 6px;border-radius:6px">2:10</span>`)
+    + P(104, 16, 0, 0, '', `<div class="row"><span style="font-size:22px">${ic('burger')}</span><span class="H sh" style="font-size:26px">12</span><span class="L sh">DODGED</span></div>`)
+    + P(104, 52, 0, 0, '', `<div class="L sh">KO IAN</div><div style="margin-top:2px">${stars(1, '#ff8a3a', 'rgba(255,243,214,.3)', 16)}</div>`)
+    + P(104, 92, 200, 0, '', `<div class="S sh">HITS 9 / 15 TO KNOCK HIM DOWN</div><div style="margin-top:3px">${BAR(.6, 6, '#ff8a3a')}</div>`),
+];
+
+// DATE NIGHT
+const eye = (s) => `<svg viewBox="0 0 110 60" width="110" height="60"><defs><clipPath id="eyc"><path d="M4 30 Q55 -12 106 30 Q55 72 4 30 Z"/></clipPath></defs><path d="M4 30 Q55 -12 106 30 Q55 72 4 30 Z" fill="#fff3d6"/><g clip-path="url(#eyc)"><circle cx="55" cy="30" r="17" fill="#6a3a8a"/><circle cx="55" cy="30" r="8" fill="#060a22"/><rect x="0" y="-2" width="110" height="${(64 * (1 - s) * .5).toFixed(0)}" fill="#c46ad8"/></g><path d="M4 30 Q55 -12 106 30 Q55 72 4 30 Z" fill="none" stroke="#060a22" stroke-width="3"/></svg>`;
+const glasses = (n) => `<span class="row" style="gap:4px;font-size:22px">${[0, 1, 2].map(i => i < n ? `<span style="position:relative">${ic('wine', 'rgba(255,243,214,.35)')}<span style="position:absolute;inset:0">${ic('cross', RD)}</span></span>` : ic('wine', '#c46ad8')).join('')}</span>`;
+D.date = [
+  () => P(10, 12, 110, 60, '', eye(.45)) + P(10, 80, 110, 0, 'text-align:center', `<span class="L sh">SUSPICION 45%</span>`)
+    + P(130, 14, 0, 0, '', `<div class="S sh">STRIKES</div>${glasses(1)}`) + P(130, 64, 0, 0, '', `<span class="pl">${ic('clock')}2:40</span>`)
+    + P(130, 96, 0, 0, '', `<span class="pl" style="background:${SG};color:#060a22;border-color:${SG};font-size:12px">${ic('eyes', '#060a22')}EAT NOW!</span>`),
+  () => P(10, 12, 290, 60, 'padding:6px 10px', `<div class="row" style="height:100%;gap:8px">${F('chloe', 44, '2px solid #c46ad8')}<div style="flex:1"><div class="L">CHLOE'S SUSPICION</div><div class="row" style="margin-top:5px;gap:4px"><span style="font-size:15px">${ic('heart', '#ff7ab0')}</span><div style="flex:1">${BAR(.45, 9, 'linear-gradient(90deg,#ff7ab0,#c46ad8,#ff3b3b)')}</div><span style="font-size:15px">${ic('eye', RD)}</span></div></div></div>`, 'pn')
+    + P(10, 80, 0, 0, '', `<span class="pl">STRIKES <span style="color:${RD}">X</span> <span style="opacity:.35">X X</span></span>`) + P(130, 80, 0, 0, '', `<span class="pl">${ic('clock')}2:40</span>`)
+    + P(204, 80, 0, 0, '', `<span class="pl" style="background:${SG};color:#060a22;border-color:${SG}">EAT NOW!</span>`),
+  () => P(10, 12, 176, 120, 'border-radius:6px;overflow:hidden;box-shadow:0 4px 10px #000a;border:2px solid #060a22', `<div style="height:20px;background:repeating-linear-gradient(-45deg,#111 0 12px,#fff3d6 12px 24px);transform:skewY(-3deg);transform-origin:left"></div><div style="background:#2b2f3a;height:92px;padding:6px 10px;font:700 12px 'Chalkboard SE','Comic Sans MS',cursive;color:#fff3d6;display:flex;flex-direction:column;gap:3px"><div class="row" style="justify-content:space-between"><span>FILM 1</span><span>DATE NIGHT</span></div><div class="row" style="justify-content:space-between"><span>SCENE</span><span style="font:900 18px var(--font)">2:40</span></div><div class="row" style="justify-content:space-between"><span>TAKE</span><span style="color:${RD}">2 (1 STRIKE)</span></div></div>`)
+    + P(196, 14, 0, 0, '', `<span class="pl" style="background:${SG};color:#060a22;border-color:${SG}">${ic('clapper', '#060a22')}ACTION: EAT</span>`) + P(196, 46, 0, 0, '', `<span class="S sh">SUSPICION</span><div style="width:100px;margin-top:3px">${BAR(.45, 6, '#c46ad8')}</div>`),
+  () => P(10, 12, 230, 92, 'padding:8px 10px', `<div class="row" style="justify-content:space-between">${F('ronnie', 42)}<div class="col2" style="align-items:center;flex:1"><span class="L">SHE'S LOOKING AT</span><span class="H" style="font-size:16px;color:${SG}">THE MENU</span><span style="font-size:20px">${ic('menu', SG)}</span></div>${F('chloe', 42, '2px solid #c46ad8')}</div>`, 'pn')
+    + P(10, 112, 0, 0, '', `<span class="pl">${ic('clock')}2:40</span>`) + P(84, 112, 0, 0, '', `<span class="pl">STRIKES 1/3</span>`),
+  () => P(10, 12, 236, 44, 'border-radius:22px;background:#a8d08d;border:3px solid #060a22;box-shadow:0 4px 0 #000a;padding:0 14px;color:#060a22', `<div class="row" style="height:100%;justify-content:space-between"><span class="row"><span style="font-size:22px">${ic('eyes', '#060a22')}</span><span class="H" style="font-size:22px">EAT NOW!</span></span><span class="H" style="font-size:18px">2:40</span></div>`)
+    + P(14, 64, 0, 0, '', `<div class="row">${pips(4, 10, '#c46ad8', 'rgba(255,243,214,.25)', 8, 3)}<span class="S sh">SUSPICION</span></div>`) + P(14, 82, 0, 0, '', `<span class="S sh">STRIKES <span style="color:${RD}">X</span> <span style="opacity:.4">X X</span></span>`),
+];
+
+// THE EAT-OFF (1P, 2P, ranked): Y moves down under the room chip in a room
+D.eat = [
+  (m) => { const Y = m.room ? 110 : 12, k = m.me / (m.me + m.them), them = m.them_f ? F(m.them_f, 36, '2px solid #ff5252') : `<span style="width:36px;height:36px;border-radius:50%;background:#2a3570;border:2px solid #ff5252;display:inline-flex;align-items:center;justify-content:center;font-size:20px">${ic('trophy', BR)}</span>`;
+    return P(10, Y, 300, 54, 'padding:4px 8px', `<div class="row" style="height:100%;gap:6px">${F('ronnie', 36)}<span class="H" style="font-size:20px">${m.me}</span><div style="flex:1;position:relative"><div class="bar" style="height:12px;background:#ff5252"><b style="width:${(k * 100).toFixed(0)}%;background:${BR}"></b></div><span style="position:absolute;left:50%;top:-4px;width:2px;height:20px;background:#fff3d6"></span></div><span class="H" style="font-size:20px">${m.them}</span>${them}</div>`, 'pn')
+      + P(10, Y + 62, 0, 0, '', `<span class="pl" style="border-color:${m.t <= 15 ? RD : SG};color:${m.t <= 15 ? RD : SG}">${ic('clock', m.t <= 15 ? RD : SG)}${m.t}s</span>`) + P(80, Y + 62, 0, 0, '', `<span class="pl">${esc(m.them_n)} ${m.them}</span>`); },
+  (m) => { const Y = m.room ? 110 : 12;
+    return P(10, Y, 196, 106, '', `<div style="background:#14204f;color:#f0b440;padding:3px 8px" class="row L"><span style="flex:1">ROUND 1</span>${ic('clock', BR)}<span>0:${String(m.t).padStart(2, '0')}</span></div><div style="display:grid;grid-template-columns:1fr 1fr;text-align:center;padding:4px 6px;gap:2px 6px"><span class="L">${m.me_n || 'YOU'}</span><span class="L">${esc(m.them_n)}</span><span class="H" style="font-size:28px">${m.me}</span><span class="H" style="font-size:28px;color:#8a2030">${m.them}</span><span class="S">${m.kcal} KCAL</span><span class="S">EATEN</span></div>`, 'cr')
+      + (m.rating ? P(214, Y + 4, 0, 0, '', `<span class="pl">${ic('medal', BR)}${m.rating}</span>`) : ''); },
+  (m) => { const Y = m.room ? 110 : 12, n = Math.ceil(m.me / 2);
+    return P(10, Y, 72, 4 + n * 6 + 10, '', Array.from({ length: n }, (_, i) => `<i style="position:absolute;left:${(i % 2) * 3}px;bottom:${i * 6}px;width:64px;height:12px;border-radius:50%;background:#fff3d6;border:2px solid #14204f;box-shadow:inset 0 -3px 0 #d8cdb0"></i>`).join(''))
+      + P(90, Y + 2, 0, 0, '', `<div class="H sh" style="font-size:30px">${m.me}</div><div class="L br sh">EATEN</div><div class="S sh" style="margin-top:3px">${m.them > m.me ? 'BEAT ' + m.them : 'AHEAD OF ' + esc(m.them_n) + ' (' + m.them + ')'}</div>`)
+      + P(90, Y + 62, 40, 40, '', RING(m.t / 60, 40, m.t <= 15 ? RD : SG, 12, `<span class="H" style="font-size:12px">${m.t}</span>`)); },
+  (m) => { const Y = m.room ? 110 : 18;
+    return P(10, Y + 8, 96, 96, '', `<span style="position:absolute;left:40px;top:-10px;width:16px;height:10px;background:#f0b440;border-radius:3px 3px 0 0;border:2px solid #060a22"></span>${RING(m.t / 60, 96, m.t <= 15 ? RD : SG, 10, `<span class="H" style="font-size:30px">${m.me}</span><span class="S">EATEN</span><span class="L br">${m.t}s</span>`)}`)
+      + P(114, Y + 12, 0, 0, '', `<span class="pl" style="color:#ff7a2f;border-color:#ff7a2f">${ic('fire', '#ff7a2f')}${m.kcal} KCAL</span>`) + P(114, Y + 42, 0, 0, '', `<span class="pl">${m.me >= m.them ? ic('crown', BR) : ''}${esc(m.them_n)} ${m.them}</span>`); },
+  (m) => { const Y = m.room ? 110 : 12;
+    return P(10, Y, 182, m.rows.length * 25 + 8, 'padding:4px', m.rows.map(([f, n, s, me], i) => `<div class="row" style="height:25px;padding:0 6px;border-radius:7px;${me ? 'background:#f0b440;color:#060a22' : ''}"><span class="L" style="width:12px">${i + 1}</span>${/^(trophy|clock)$/.test(f) ? `<span style="font-size:18px">${ic(f, me ? NV : BR)}</span>` : F(f, 18, '1px solid #fff3d6')}<span class="L" style="flex:1">${esc(n)}</span><span class="H" style="font-size:14px">${s}</span></div>`).join(''), 'pn')
+      + P(200, Y + 2, 0, 0, '', `<span class="pl" style="border-color:${m.t <= 15 ? RD : SG};color:${m.t <= 15 ? RD : SG}">${ic('clock', m.t <= 15 ? RD : SG)}${m.t}s</span>`); },
+];
+
+// RUN THE PUB
+D.pub = [
+  (m) => P(10, 12, 182, 108, 'background:linear-gradient(#f5c242,#d9901a);border:3px solid #060a22;border-radius:10px;padding:7px;box-shadow:0 4px 0 #000a', `<div style="background:#0a1a0e;border:2px solid #060a22;border-radius:4px;padding:3px 8px;color:#7dff8a;font:700 11px ui-monospace,Menlo,monospace;text-shadow:0 0 6px #3dff5a"><div class="row" style="justify-content:space-between"><span>TAKINGS</span><span>${m.night}</span></div><div style="font-size:27px;font-weight:900;text-align:right">${m.take}</div></div><div class="row" style="justify-content:space-between;margin-top:5px;color:#14204f"><span class="L">${ic('clock', NV)}</span><span class="H" style="font-size:16px">${m.time}</span><span>${stars(m.rate, '#14204f', 'rgba(20,32,79,.3)', 12)}</span></div><div class="S nv" style="margin-top:2px">SERVED ${m.served}</div>`)
+    + P(200, 14, 0, 0, '', `<span class="pl">${ic('pint', BR)}${m.orders.length} WAITING</span>`),
+  (m) => P(10, 12, 168, 38 + m.orders.length * 17 + 40, 'background:#fffbe9;color:#26304f;padding:7px 9px;box-shadow:0 4px 10px #0008;clip-path:polygon(0 4px,6% 0,12% 4px,18% 0,24% 4px,30% 0,36% 4px,42% 0,48% 4px,54% 0,60% 4px,66% 0,72% 4px,78% 0,84% 4px,90% 0,96% 4px,100% 0,100% 100%,0 100%);font:italic 700 12px Georgia,serif',
+      `<div style="font:900 10px var(--font);letter-spacing:.08em">TAB · ${m.night}</div><div style="border-top:1.5px solid #26304f;margin:3px 0 4px"></div>${m.orders.map(([k, d, w]) => `<div class="row" style="height:17px;gap:4px"><span style="font-size:13px">${ic(k, NV)}</span><span>${d}</span><span style="flex:1;border-bottom:1.5px dotted #9aa4c0"></span><span style="font-size:10px">${w}</span></div>`).join('')}<div style="border-top:1.5px solid #26304f;margin:5px 0 3px"></div><div class="row" style="justify-content:space-between;font:900 14px var(--font)"><span>TAKINGS</span><span>${m.take}</span></div><div style="margin-top:3px">${stars(m.rate, '#d9901a', 'rgba(20,32,79,.25)', 12)}</div>`)
+    + P(186, 14, 0, 0, '', `<span class="pl">${ic('clock')}${m.time} LEFT</span>`) + P(186, 44, 0, 0, '', `<span class="S sh">SERVED ${m.served}</span>`),
+  (m) => P(10, 12, 58, 96, '', `<svg viewBox="0 0 58 96" width="58" height="96"><defs><clipPath id="pg${m.id}"><path d="M4 4 H54 L47 92 H11 Z"/></clipPath></defs><path d="M4 4 H54 L47 92 H11 Z" fill="rgba(255,243,214,.15)"/><g clip-path="url(#pg${m.id})"><rect x="0" y="${(4 + 88 * (1 - m.k)).toFixed(0)}" width="58" height="${(88 * m.k + 4).toFixed(0)}" fill="#d9901a"/><rect x="0" y="${(4 + 88 * (1 - m.k) - 8).toFixed(0)}" width="58" height="9" fill="#fff3d6"/></g><path d="M4 4 H54 L47 92 H11 Z" fill="none" stroke="#fff3d6" stroke-width="3"/></svg>`)
+    + P(10, 114, 58, 0, 'text-align:center', `<span class="H sh" style="font-size:15px">${m.time}</span>`)
+    + P(78, 14, 0, 0, '', `<div class="L br sh">TAKINGS</div><div class="H sh" style="font-size:28px">${m.take}</div><div style="margin-top:3px">${stars(m.rate, BR, 'rgba(255,243,214,.3)', 15)}</div>`)
+    + P(78, 82, 0, 0, '', `<span class="pl">${ic('pint', BR)}${m.orders.length} WAITING · ${m.served} SERVED</span>`),
+  (m) => P(10, 12, 300, 4, 'background:#d9901a;border-radius:2px;box-shadow:0 2px 0 #000a', '')
+    + m.orders.map(([k, d, w, pat], i) => P(14 + i * 98, 18, 90, 62, 'background:#fffdf6;color:#14204f;border-radius:2px 2px 6px 6px;padding:5px 6px;box-shadow:0 3px 6px #0008;border-top:4px solid #888', `<div class="row" style="gap:4px"><span style="font-size:16px">${ic(k, NV)}</span><span class="L">${d}</span></div><div class="S" style="margin:3px 0">${w}</div>${BAR(pat, 5, pat < .3 ? RD : pat < .6 ? BR : '#3d7a2a', 'rgba(20,32,79,.15)')}`)).join('')
+    + P(10, 88, 300, 30, 'padding:0 10px', `<div class="row" style="height:100%;justify-content:space-between"><span class="H" style="font-size:16px">${m.take}</span><span class="row L">${ic('clock')}${m.time}</span>${stars(m.rate, BR, 'rgba(255,243,214,.3)', 13)}</div>`, 'pn'),
+  (m) => P(10, 12, 188, 132, 'background:#24302a;border:6px solid #7a4a22;border-radius:6px;box-shadow:0 4px 10px #000a;padding:6px 10px;color:#f4f1e6;font:700 13px "Chalkboard SE","Comic Sans MS",cursive;display:flex;flex-direction:column;gap:2px',
+      `<div style="text-align:center;font-size:14px;text-decoration:underline">${m.night}</div><div class="row" style="justify-content:space-between"><span>Time left</span><span style="font-size:16px">${m.time}</span></div><div class="row" style="justify-content:space-between"><span>Takings</span><span style="font-size:16px;color:#ffe08a">${m.take}</span></div><div class="row" style="justify-content:space-between"><span>Served</span><span>${m.served}</span></div><div class="row" style="justify-content:space-between"><span>Waiting</span><span>${m.orders.length}</span></div><div style="text-align:center">${stars(m.rate, '#f4f1e6', 'rgba(244,241,230,.25)', 13)}</div>`),
+];
+
+// IMPOSTER (in a room: everything under the room chip and bell)
+D.imp = [
+  (m) => P(10, 110, 372, 60, 'padding:5px 8px', `<div class="L ${m.role === 'IMPOSTER' ? 'rd' : 'sg'}" style="margin-bottom:3px">${m.role === 'IMPOSTER' ? 'YOU + HARRY · IMPOSTERS' : 'YOU ARE FAITHFUL'} · CREW LEFT ${m.crew.filter(c => c[1]).length}/${m.crew.length}</div><div class="row" style="gap:7px">${m.crew.map(([f, a]) => `<span style="position:relative">${F(f, 32, a ? (f === m.partner ? '2px solid #ff5252' : '2px solid #f0b440') : '2px solid #555', a ? '' : 'filter:grayscale(1) brightness(.5)')}${a ? '' : `<span style="position:absolute;inset:4px;font-size:24px">${ic('cross', RD)}</span>`}</span>`).join('')}</div>`, 'pn')
+    + P(10, 178, 372, 0, '', `<div class="row"><span class="L sh">SQUAD JOBS</span><div style="flex:1">${BAR(m.squad, 8, SG)}</div><span class="L sh">${Math.round(m.squad * 100)}%</span></div>`),
+  (m) => P(10, 112, 176, 44 + m.jobs.length * 19, 'background:#fbefd2;color:#14204f;border:3px solid #7a4a22;border-radius:6px;padding:16px 9px 6px;box-shadow:0 4px 10px #000a',
+      `<span style="position:absolute;left:58px;top:-8px;width:54px;height:14px;background:linear-gradient(#ffe08a,#d9901a);border:2px solid #060a22;border-radius:4px"></span><div class="L" style="margin-bottom:3px">${m.role === 'IMPOSTER' ? 'FAKE JOBS (LOOK BUSY)' : 'YOUR JOBS ' + m.jobs.filter(j => j[1]).length + '/' + m.jobs.length}</div>${m.jobs.map(([t, d]) => `<div class="row" style="height:19px;gap:5px;font:700 11px Arial,sans-serif"><span style="font-size:14px">${ic(d ? 'tick' : 'dot', d ? '#3d7a2a' : '#9aa4c0')}</span><span style="${d ? 'text-decoration:line-through;opacity:.6' : ''}">${t}</span></div>`).join('')}`)
+    + (m.role === 'IMPOSTER' ? P(196, 114, 56, 56, '', RING(1 - m.kill / 30, 56, RD, 12, `<span style="font-size:20px">${ic('knife', RD)}</span><span class="S">${m.kill}s</span>`)) : P(196, 114, 0, 0, '', `<span class="pl">${ic('bell', BR)}MEETING READY</span>`)),
+  (m) => m.role === 'IMPOSTER'
+    ? P(10, 112, 250, 56, 'padding:6px 10px', `<div class="row" style="justify-content:space-between"><span class="L rd">SABOTAGE CHARGE</span><span class="L">${Math.round(m.sab * 100)}%</span></div><div class="bar" style="height:14px;margin-top:6px;border:2px solid #ff5252"><b style="width:${m.sab * 100}%;background:repeating-linear-gradient(-45deg,#ff5252 0 8px,#060a22 8px 14px)"></b></div>`, 'pn')
+      + P(270, 112, 56, 56, '', RING(1 - m.kill / 30, 56, RD, 12, `<span style="font-size:20px">${ic('knife', RD)}</span><span class="S">${m.kill}s</span>`)) + P(10, 176, 0, 0, '', `<span class="pl">SQUAD JOBS ${Math.round(m.squad * 100)}% (STOP THEM AT 100)</span>`)
+    : P(10, 112, 300, 60, 'padding:6px 10px', `<div class="row" style="justify-content:space-between"><span class="L sg">THE SQUAD'S JOBS</span><span class="H" style="font-size:16px">${Math.round(m.squad * 100)}%</span></div><div class="row" style="gap:3px;margin-top:6px">${Array.from({ length: 10 }, (_, i) => `<i style="flex:1;height:14px;border-radius:3px;background:${i < m.squad * 10 ? SG : 'rgba(255,243,214,.2)'}"></i>`).join('')}</div>`, 'pn')
+      + P(10, 180, 0, 0, '', `<span class="pl">YOU 2/5 · ${ic('bell', BR)}MEETING READY</span>`),
+  (m) => P(10, 110, 84, 100, `background:${m.role === 'IMPOSTER' ? '#8a1f2a' : '#22358a'};border:0;clip-path:polygon(50% 0,100% 12%,100% 60%,50% 100%,0 60%,0 12%);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:3px`, `${F('ronnie', 38, '2px solid #f0b440')}<span class="L" style="font-size:9px">${m.role}</span>`)
+    + P(102, 114, 0, 0, '', `<div class="col2"><span class="pl">${m.role === 'IMPOSTER' ? ic('knife', RD) + 'KILL IN ' + m.kill + 's' : ic('spanner', SG) + 'JOBS 2/5'}</span><span class="pl">${ic('people', BR)}CREW LEFT ${m.crew.filter(c => c[1]).length}/${m.crew.length}</span><span class="pl">${ic('bell', BR)}${m.role === 'IMPOSTER' ? 'PARTNER: HARRY' : 'MEETING READY'}</span></div>`),
+  (m) => P(10, 110, 168, 112, 'background:#e9dcc0;border:3px solid #14204f;border-radius:6px;box-shadow:0 4px 10px #000a;background-image:linear-gradient(#14204f 2px,transparent 2px),linear-gradient(90deg,#14204f 2px,transparent 2px);background-size:56px 56px;background-position:-2px -2px',
+      [[30, 24, 1], [100, 30, 1], [130, 80, 0], [50, 76, 0], [86, 56, 0]].slice(0, m.jobs.length).map(([x, y, d], i) => `<span style="position:absolute;left:${x}px;top:${y}px;width:16px;height:16px;border-radius:50% 50% 50% 0;transform:rotate(-45deg);background:${m.role === 'IMPOSTER' ? '#9aa4c0' : d ? '#3d7a2a' : i === 2 ? '#ff5252' : '#f0b440'};border:2px solid #060a22"></span>`).join('') + `<span style="position:absolute;left:66px;top:88px;font-size:14px">${ic('person', NV)}</span>`)
+    + P(186, 114, 0, 0, '', `<div class="col2"><span class="L sh">${m.role === 'IMPOSTER' ? 'BLEND IN AT' : 'NEXT JOB'}</span><span class="H sh" style="font-size:15px">EMPTY THE BINS</span><span class="S sh">IN THE BEER GARDEN</span></div>`)
+    + P(186, 178, 0, 0, '', `<span class="pl">${m.role === 'IMPOSTER' ? ic('knife', RD) + 'KILL ' + m.kill + 's' : 'JOBS 2/5'}</span>`),
+];
+
+// BOSS FIGHT: a full-width health bar (under the PAUSE corner when it spans the whole screen)
+const team = [['ronnie', 3, 312], ['tommy', 2, 248], ['alfie', 3, 190], ['noah', 1, 96]];
+const hearts = (n, sz = 12) => `<span class="row" style="gap:1px;font-size:${sz}px">${[0, 1, 2].map(i => ic(i < n ? 'heart' : 'heartEmpty', i < n ? '#ff6b6b' : 'rgba(255,243,214,.35)')).join('')}</span>`;
+D.boss = [
+  () => P(8, 74, 374, 0, '', `<div class="row" style="gap:8px">${F('lewis', 50, '3px solid #ff3b3b')}<div style="flex:1"><div class="row" style="justify-content:space-between"><span class="H sh" style="font-size:18px">GIANT LEWIS</span><span class="pl" style="border-color:#ff3b3b">PHASE 2 / 3</span></div><div class="bar" style="height:18px;margin-top:5px;border:2px solid #060a22;background:#3a0d12"><b style="width:70%;background:#fff3d6;border-radius:0"></b><b style="width:64%;background:linear-gradient(#ff6b6b,#c8323c);border-radius:0"></b><i style="position:absolute;left:33.3%;top:0;bottom:0;width:2px;background:#060a22"></i><i style="position:absolute;left:66.6%;top:0;bottom:0;width:2px;background:#060a22"></i></div></div></div>`)
+    + P(8, 192, 374, 30, 'padding:0 8px', `<div class="row" style="height:100%;justify-content:space-between">${team.map(([f, h]) => `<span class="row" style="gap:3px">${F(f, 20, '1.5px solid #f0b440')}${hearts(h, 10)}</span>`).join('')}</div>`, 'pn'),
+  () => P(8, 12, 300, 0, '', `<div class="row" style="gap:8px">${F('lewis', 40, '3px solid #ff3b3b')}<div style="flex:1"><div class="row" style="justify-content:space-between"><span class="H sh" style="font-size:16px">GIANT LEWIS</span><span class="L rd sh">PHASE 2</span></div>${[[1, '#7a1f2a', 'P1'], [.92, '#c8323c', 'P2'], [0, '#ff6b6b', 'P3']].map(([k, c]) => `<div class="bar" style="height:6px;margin-top:3px;background:rgba(255,243,214,.15)"><b style="width:${k * 100}%;background:${c}"></b></div>`).join('')}</div></div>`)
+    + P(8, 76, 374, 34, 'padding:0 8px', `<div class="row" style="height:100%;justify-content:space-between">${team.map(([f, h]) => `<span class="row" style="gap:3px">${F(f, 22, '1.5px solid #f0b440')}${hearts(h, 10)}</span>`).join('')}<span class="pl" style="padding:2px 6px">${ic('flex', BR)}x1.4</span></div>`, 'pn'),
+  () => P(8, 12, 300, 54, '', `<div class="row" style="gap:8px">${F('lewis', 54, '3px solid #ff3b3b')}<div><div class="H sh" style="font-size:20px">GIANT LEWIS</div><div class="row" style="margin-top:4px"><span class="pl" style="background:#ff3b3b;border-color:#ff3b3b">-25</span><span class="L sh">576 / 900</span></div></div></div>`)
+    + P(8, 76, 374, 26, '', `<div class="row" style="gap:2px;height:100%">${Array.from({ length: 20 }, (_, i) => `<i style="flex:1;height:100%;border-radius:3px;border:1.5px solid #060a22;background:${i < 13 ? 'linear-gradient(#ff6b6b,#c8323c)' : i === 13 ? '#fff3d6' : 'rgba(255,243,214,.15)'}"></i>`).join('')}</div>`)
+    + P(8, 110, 0, 0, '', `<span class="pl">YOU ${hearts(3, 12)}</span>`) + P(110, 110, 0, 0, '', `<span class="pl">${ic('flex', BR)}POWER x1.4</span>`),
+  () => P(40, 12, 240, 34, 'background:#f0b440;color:#060a22;clip-path:polygon(0 0,100% 0,calc(100% - 14px) 50%,100% 100%,0 100%,14px 50%);display:flex;align-items:center;justify-content:center;gap:8px', `${F('lewis', 26, '2px solid #060a22')}<span class="H" style="font-size:17px">GIANT LEWIS</span>`)
+    + P(8, 76, 374, 24, '', `<div class="bar" style="height:24px;border:2px solid #fff3d6;background:#3a0d12;border-radius:12px"><b style="width:64%;background:linear-gradient(#ff6b6b,#c8323c)"></b><span class="H" style="position:absolute;left:0;right:0;top:3px;text-align:center;font-size:14px">64%</span></div>`)
+    + P(8, 104, 374, 0, '', `<div class="row" style="justify-content:space-around"><span class="L" style="opacity:.45">PHASE 1</span><span class="L rd sh">PHASE 2</span><span class="L" style="opacity:.45">PHASE 3</span></div>`)
+    + P(8, 118, 0, 0, '', `<span class="pl">YOU ${hearts(3, 12)}</span>`) + P(110, 118, 0, 0, '', `<span class="pl">${ic('flex', BR)}x1.4</span>`),
+  () => P(8, 12, 300, 30, '', `<div class="row" style="justify-content:space-between"><span class="L sh">${F('lewis', 18, '1.5px solid #ff3b3b')} GIANT LEWIS · PHASE 2</span><span class="H sh" style="font-size:15px">64%</span></div><div class="bar" style="height:8px;margin-top:4px;background:#3a0d12"><b style="width:64%;background:#ff3b3b"></b></div>`)
+    + P(8, 76, 374, 62, '', `<div class="row" style="gap:6px;height:100%">${team.map(([f, h, d], i) => `<div class="pn" style="flex:1;height:100%;padding:4px;display:flex;flex-direction:column;align-items:center;gap:2px;${i === 0 ? 'border-color:#f0b440;background:rgba(34,53,138,.92)' : ''}">${F(f, 22, '1.5px solid #f0b440')}${hearts(h, 9)}<span class="S">${d} DMG</span></div>`).join('')}</div>`),
+];
+
+// PROP HUNT (a hider, in a room)
+D.ph = [
+  () => P(12, 110, 56, 92, '', `<svg viewBox="0 0 56 92" width="56" height="92"><rect x="2" y="0" width="52" height="7" rx="2" fill="#d9901a"/><rect x="2" y="85" width="52" height="7" rx="2" fill="#d9901a"/><path d="M8 7 H48 L30 46 L48 85 H8 L26 46 Z" fill="rgba(255,243,214,.18)" stroke="#fff3d6" stroke-width="2.5"/><path d="M14 18 H42 L30 44 L26 44 Z" fill="#f0b440"/><path d="M28 50 L40 80 H16 Z" fill="#f0b440" opacity=".55"/></svg>`)
+    + P(10, 206, 0, 0, '', `<span class="H sh" style="font-size:16px">2:30</span>`)
+    + P(78, 114, 0, 0, '', `<div class="col2"><span class="L sh br">SEEKERS ARE LOOKING</span><span class="H sh" style="font-size:18px">YOU: A KEG</span><span class="pl">${ic('mask', BR)}3 / 4 STILL HIDDEN</span><span class="pl">${ic('horn', BR)}TAUNT IN 20s (+40)</span></div>`),
+  () => P(10, 110, 372, 58, '', `<div class="row" style="gap:6px;height:100%">${[['ronnie', 'barrel', 'A KEG', 1, 1], ['tommy', 'bin', 'A BIN', 1], ['alfie', 'chair', 'A CHAIR', 0], ['harry', 'flower', 'A PLANT', 1]].map(([f, k, n, ok, me]) => `<div class="pn" style="flex:1;height:100%;padding:4px;display:flex;align-items:center;gap:4px;${me ? 'border-color:#9a7ae0' : ''};${ok ? '' : 'opacity:.45'}">${F(f, 24, '1.5px solid #f0b440')}<div class="col2"><span style="font-size:18px">${ic(k, ok ? BR : '#888')}</span><span class="S" style="font-size:8px">${ok ? n : 'FOUND'}</span></div></div>`).join('')}</div>`)
+    + P(10, 176, 0, 0, '', `<span class="pl" style="border-color:#9a7ae0">R1/4 · SEEKING 2:30</span>`),
+  () => P(10, 110, 92, 92, '', `<div style="position:relative;width:92px;height:92px;border-radius:50%;background:conic-gradient(#ff3b3b 0 25%,#f0b440 25% 45%,#5aa0e0 45% 100%);padding:9px"><div style="width:100%;height:100%;border-radius:50%;background:rgba(10,14,40,.92);display:flex;flex-direction:column;align-items:center;justify-content:center"><span class="H" style="font-size:18px">2:30</span><span class="S rd">WARM</span></div></div>`)
+    + P(110, 116, 0, 0, '', `<div class="col2"><span class="L sh">NEAREST SEEKER</span><span class="H sh rd" style="font-size:18px">6 METRES</span><span class="pl">${ic('barrel', BR)}A KEG · 3/4 HIDDEN</span></div>`),
+  () => P(10, 110, 0, 0, '', `<div class="row" style="gap:5px">${['R1', 'R2', 'R3', 'R4'].map((r, i) => `<span class="pl" style="${i === 0 ? 'background:#9a7ae0;color:#060a22;border-color:#9a7ae0' : 'opacity:.55'}">${r}</span>`).join('')}</div>`)
+    + P(10, 140, 0, 0, '', `<div class="row" style="gap:10px"><span class="H sh" style="font-size:38px">2:30</span><div class="col2"><span class="L sh br">SEEKING</span><span class="L sh">3 / 4 LEFT</span></div></div>`),
+  () => P(10, 110, 156, 104, 'padding:8px 10px;display:flex;gap:8px;align-items:center', `<span style="font-size:52px">${ic('barrel', NV)}</span><div class="col2"><span class="L">YOU ARE</span><span class="H" style="font-size:18px">A KEG</span><span class="L" style="color:#c0282d">DON'T MOVE</span><span class="S">TAUNT IN 20s</span></div>`, 'cr')
+    + P(176, 114, 0, 0, '', `<span class="pl">${ic('clock')}2:30</span>`) + P(176, 144, 0, 0, '', `<span class="pl">3/4 HIDDEN</span>`),
+];
+
+// SEARCH AND DESTROY
+const tc = { A: '#ff7a3a', D: '#4aa8ff' };
+D.snd = [
+  () => P(80, 12, 232, 44, 'padding:0', `<div class="row" style="height:100%;gap:0"><div style="flex:1;height:100%;background:${tc.A};display:flex;align-items:center;justify-content:center;border-radius:10px 0 0 10px" class="H">2</div><div style="width:84px;text-align:center"><div class="H" style="font-size:20px">1:12</div><div class="S">R3 · FIRST TO 4</div></div><div style="flex:1;height:100%;background:${tc.D};display:flex;align-items:center;justify-content:center;border-radius:0 10px 10px 0" class="H">1</div></div>`, 'pn')
+    + P(80, 62, 232, 0, '', `<div class="row" style="justify-content:space-between">${pips(3, 5, tc.A)}${pips(4, 5, tc.D)}</div>`)
+    + P(10, 84, 180, 46, 'padding:5px 8px', `<div class="row"><span style="font-size:14px">${ic('heart', RD)}</span><div style="flex:1">${BAR(.8, 7, SG)}</div><span class="L">80</span></div><div class="row" style="margin-top:4px"><span style="font-size:15px">${ic('gun', CR)}</span><span class="H" style="font-size:15px">12</span><span class="S">/ 36</span><span class="pl" style="margin-left:auto;border-color:${tc.A}">ATTACK</span></div>`, 'pn'),
+  () => P(10, 12, 262, 66, 'padding:5px 8px', [['ATTACK', 2, 3, tc.A, 1], ['DEFENCE', 1, 4, tc.D]].map(([n, s, a, c, me]) => `<div class="row" style="height:26px;gap:6px"><span style="width:6px;height:20px;background:${c};border-radius:3px"></span><span class="L" style="width:96px">${n}${me ? ' (YOU)' : ''}</span><span class="H" style="font-size:18px;width:22px">${s}</span>${pips(a, 5, c)}</div>`).join(''), 'pn')
+    + P(10, 86, 0, 0, '', `<span class="pl">${ic('clock')}1:12 · R3</span>`) + P(112, 86, 0, 0, '', `<span class="pl">${ic('gun')}12/36 · ${ic('heart', RD)}80</span>`),
+  () => P(10, 12, 86, 86, '', RING(.6, 86, '#ff9f1c', 9, `<span style="font-size:32px">${ic('bomb', '#ff9f1c')}</span><span class="L">YOU</span>`))
+    + P(104, 14, 0, 0, '', `<div class="col2"><span class="L sh" style="color:#ff9f1c">YOU HAVE THE BOMB</span><span class="H sh" style="font-size:18px">PLANT AT A OR B</span><span class="pl">2 - 1 · R3 · ${ic('clock')}1:12</span></div>`)
+    + P(104, 86, 0, 0, '', `<span class="pl">${ic('gun')}12/36</span>`),
+  () => P(10, 12, 300, 50, 'padding:4px 10px', `<div class="row" style="height:100%;gap:10px"><span style="font-size:30px">${ic('blaster', CR)}</span><div class="col2"><span class="H" style="font-size:22px">12<span class="S" style="margin-left:3px">/ 36</span></span><span class="S">SMG</span></div><div style="flex:1" class="col2"><div class="row" style="gap:4px"><span style="font-size:12px">${ic('heart', RD)}</span><div style="flex:1">${BAR(.8, 7, SG)}</div><span class="S">80</span></div><div class="row" style="gap:4px"><span style="font-size:12px">${ic('shield', '#9fd8ff')}</span><div style="flex:1">${BAR(.5, 7, '#9fd8ff')}</div><span class="S">50</span></div></div></div>`, 'pn')
+    + P(10, 70, 0, 0, '', `<span class="pl" style="border-color:${tc.A}">ATTACK 2 - 1 · R3</span>`) + P(150, 70, 0, 0, '', `<span class="pl">${ic('clock')}1:12</span>`),
+  () => [['ATTACK', 3, tc.A, '2'], ['DEFENCE', 4, tc.D, '1']].map(([n, a, c, s], i) => P(10 + i * 118, 12, 110, 64, `background:linear-gradient(#cfd6e0,#8e98a8);color:#14204f;border-radius:16px 16px 22px 22px;border:2px solid #060a22;padding:6px 8px 6px 22px;box-shadow:0 3px 0 #000a`, `<span style="position:absolute;left:7px;top:26px;width:9px;height:9px;border-radius:50%;background:#2a2030"></span><div class="L" style="color:${c};text-shadow:0 1px 0 #000">${n}</div><div class="H" style="font-size:22px">${s}</div><div class="S">${a} LEFT</div>`)).join('')
+    + P(10, 84, 0, 0, '', `<span class="pl">${ic('clock')}1:12 · R3</span>`) + P(110, 84, 0, 0, '', `<span class="pl">${ic('gun')}12/36</span>`),
+];
+
+// FREE ROAM: minimal
+D.roam = [
+  (m) => P(10, 14, 0, 0, '', `<div style="position:relative">${RING(.3, 44, BR, 10, F('ronnie', 32, '0'))}<span class="pl" style="position:absolute;right:-12px;bottom:-4px;padding:1px 5px;background:${BR};color:#060a22">6</span></div>`),
+  (m) => P(10, 18, 0, 0, '', `<span class="L sh" style="opacity:.85">${ic('burger')} FREE ROAM · ${m.who} · 6 EATEN</span>`).replace(`<span class="L sh" style="opacity:.85">`, `<span class="L sh row" style="opacity:.85;gap:4px">`),
+  (m) => P(10, 14, 0, 0, 'border:2px solid #f0b440;border-radius:10px;padding:5px 10px;background:rgba(10,14,40,.35)', `<div class="L br sh">THE OYSTERFLEET</div><div class="S sh" style="margin-top:2px">${m.who === 'JUST YOU' ? 'NOBODY ABOUT · JUST YOU' : 'THE SQUAD IS ABOUT · NOBODY ATTACKS'}</div>`),
+  (m) => P(10, 16, 0, 0, '', `<div>${pips(2, 10, BR, 'rgba(255,243,214,.3)', 10, 4)}</div><div class="L sh" style="margin-top:4px">LITTLE RONNIE · SIZE 2</div>`),
+  (m) => P(10, 14, 0, 0, '', `<span class="pl" style="border-style:dashed;opacity:.9">${ic('burger', BR)}+1 · 6 EATEN</span>`) + P(10, 42, 0, 0, '', `<span class="S sh" style="opacity:.6">(GONE AFTER 3 SECONDS)</span>`),
+];
+
+// ===== the page
 const main = document.getElementById('modes'), idx = document.getElementById('idx');
-const ROOMS = /^(imposter|imposter2|prophunt|chonkoffr)$/;
-const zones = (m) => '<div class="zone corner">PAUSE · CHAT · MIC</div>' + (ROOMS.test(m.id) ? '<div class="zone chip">ROOM CHIP · BELL</div>' : '<div class="zone cap">CAPTION LINE</div>') + '<div class="zone mid">MIDDLE 30-70%</div>';
 let html = '', nav = '';
+const phone = (m, inner, cls = '') => `<div class="pw"><div class="phone ${cls}"><div class="scene" style="background-image:url('${SHOT(m.id)}')"></div>${zones(m)}<div class="tl">${inner}</div></div></div>`;
+const fb = (m, n) => `<div class="fb" data-m="${m.id}" data-n="${n}"><label><input type="radio" name="pick-${m.id}" value="${n}"> Pick option ${n}</label><textarea placeholder="Comments on option ${n}..." aria-label="Comments on option ${n} for ${esc(m.name)}"></textarea></div>`;
 for (const m of MODES) {
   nav += `<a href="#m-${m.id}" data-m="${m.id}" style="--ac:${m.ac}">${esc(m.name)}</a>`;
   html += `<section class="mode" id="m-${m.id}" style="--ac:${m.ac}"><h2><span class="sw"></span>${esc(m.name)}</h2><p>NOW: ${esc(m.now)}</p><div class="strip">
-    <div class="col now"><div class="cap">NOW (the game today)</div><div class="why">A real 390x844 screenshot, the top third.</div>
-      <div class="pw"><div class="phone"><img class="shot" alt="${esc(m.name)} now" src="${SHOT(m.id)}"></div></div></div>`;
-  OPT.forEach((f, i) => { const n = i + 1;
-    html += `<div class="col"><div class="cap">OPTION ${n} · ${OPTS[i][0]}</div><div class="why">${OPTS[i][1]}</div>
-      <div class="pw"><div class="phone o${n}${ROOMS.test(m.id) ? ' room' : ''}"><div class="scene" style="background-image:url('${SHOT(m.id)}')"></div>${zones(m)}${f(m)}</div></div>
-      <div class="fb" data-m="${m.id}" data-n="${n}"><label><input type="radio" name="pick-${m.id}" value="${n}"> Pick option ${n}</label>
-      <textarea placeholder="Comments on option ${n}..." aria-label="Comments on option ${n} for ${esc(m.name)}"></textarea></div></div>`; });
+    <div class="col now"><div class="cap">NOW (the game today)</div><div class="why">A real 390x844 screenshot, the top third.</div><div class="pw"><div class="phone"><img class="shot" alt="${esc(m.name)} now" src="${SHOT(m.id)}"></div></div></div>`;
+  if (m.fam === 'ws') html += `<div class="col chosen"><div class="cap">OPTION 1 · RING AND STACK</div><div class="why">The owner's pick from round 1: being built into the game now.</div>${phone(m, D.ws[0](m))}${fb(m, 1)}</div>`;
+  else D[m.fam].forEach((f, i) => { const n = i + 1, [t, w] = NAMES[m.fam][i];
+    html += `<div class="col"><div class="cap">OPTION ${n} · ${t}</div><div class="why">${w}</div>${phone(m, f(m))}${fb(m, n)}</div>`; });
   html += '</div></section>';
 }
 main.innerHTML = html; idx.innerHTML = nav;
@@ -294,7 +438,7 @@ function scale() { const w = Math.min(390, window.innerWidth - 24); document.doc
 scale(); window.addEventListener('resize', scale);
 
 // picks and comments, kept in localStorage
-const KEY = 'rs_topleft_v1';
+const KEY = 'rs_topleft_v2';
 let st = {}; try { st = JSON.parse(localStorage.getItem(KEY) || '{}') || {}; } catch (e) { st = {}; }
 const save = () => { try { localStorage.setItem(KEY, JSON.stringify(st)); } catch (e) {} };
 const ent = (id) => (st[id] = st[id] || { pick: 0, c: {} });
@@ -317,7 +461,7 @@ function summary() {
     if (e.pick) parts.push('picked option ' + e.pick);
     for (let n = 1; n <= 5; n++) { const t = ((e.c || {})[n] || '').trim().replace(/\s*\n\s*/g, ' '); if (t) parts.push('option ' + n + ': ' + t); }
     if (parts.length) out.push(m.name + ' — ' + parts.join(' / ')); }
-  return out.length ? 'Top-left box mockups (docs/mockups/topleft.html)\n' + out.join('\n') : '';
+  return out.length ? 'Mode HUD mockups, round 2 (docs/mockups/topleft.html)\n' + out.join('\n') : '';
 }
 const toast = (t) => { const el = document.getElementById('toast'); el.textContent = t; el.classList.add('on'); clearTimeout(toast.h); toast.h = setTimeout(() => el.classList.remove('on'), 2200); };
 const box = document.getElementById('copybox'), boxTa = document.getElementById('cb-text');
