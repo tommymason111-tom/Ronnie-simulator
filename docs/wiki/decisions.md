@@ -171,3 +171,7 @@
   - Everyone is one size: La Grande Portion's Ronnie and Chloe (about half the picture's height, `PEOPLE`), real heights at half the spread. On a phone held upright, cars go along the road in front at the people's size; on a wide screen a car goes along the picture's own road at the building's size.
   - Nothing moves over the pint or the funny line; props in front stand clear of them.
   - Flying burger (THE WHOLE SQUAD's touch) removed. A cast bug fixed in inkfolk.js: a negative seed left holes in the cast, so someone was missing.
+- 2026-12-04: Owner: "Turn the emote options into a html to view with a stop motion for each showing what could happen. Only a few frames each."
+  - Rework docs/mockups/social.html's Join in and two-person emotes so each has a few-frame stop-motion (3–5 frames) of what happens.
+  - Keep the BUILD IT / MAYBE / NO picks, the comments and COPY.
+  - Queued for the next free agent slot.
