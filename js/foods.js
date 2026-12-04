@@ -373,9 +373,38 @@ const SPIRITS = [[0xdfeef2, 0xf4f4f4, 0xc0c0c0], [0xb8741a, 0xf4e6c8, 0x2a1a0a],
 const spiritGeos = [];
 function spiritGeo(v) {
   if (spiritGeos[v]) return spiritGeos[v];
-  const [glass, label, cap] = SPIRITS[v % SPIRITS.length], wine = v >= 4, p = [];
-  if (wine) { p.push(part(cyl(0.036, 0.036, 0.19, 14), glass, [0, -0.025, 0])); p.push(part(cyl(0.013, 0.036, 0.05, 14), glass, [0, 0.095, 0])); p.push(part(cyl(0.013, 0.013, 0.08, 10), glass, [0, 0.16, 0])); p.push(part(cyl(0.015, 0.015, 0.04, 10), cap, [0, 0.19, 0])); p.push(part(cyl(0.037, 0.037, 0.08, 14), label, [0, -0.04, 0])); }
-  else { p.push(part(box(0.075, 0.18, 0.05), glass, [0, -0.03, 0])); p.push(part(cyl(0.014, 0.03, 0.04, 10), glass, [0, 0.08, 0])); p.push(part(cyl(0.013, 0.013, 0.05, 10), glass, [0, 0.12, 0])); p.push(part(cyl(0.016, 0.016, 0.03, 10), cap, [0, 0.155, 0])); p.push(part(box(0.077, 0.08, 0.052), label, [0, -0.04, 0])); p.push(part(box(0.06, 0.012, 0.053), cap, [0, 0.01, 0])); }
+  // (2.31.175, the remodel) turned glass with a kicked-in base and a rolled lip, a printed label with a gilt band and
+  // a neck label, a ribbed screw cap or a foil capsule; the whisky is a square shouldered bottle with bevelled corners.
+  // Every part is a closed solid (no open tubes).
+  const [glass, label, cap] = SPIRITS[v % SPIRITS.length], wine = v >= 4, p = [], T = (pts, seg = 16) => turned(pts, seg);
+  const ring = (r, y, h, col, seg = 16) => p.push(part(T([[0, 0], [r, 0], [r + 0.0008, h * 0.3], [r + 0.0008, h * 0.7], [r, h], [0, h]], seg), col, [0, y, 0]));
+  if (wine) {
+    p.push(part(T([[0, -0.12], [0.031, -0.12], [0.035, -0.116], [0.036, -0.11], [0.036, 0.06], [0.034, 0.085], [0.024, 0.115], [0.0145, 0.135], [0.0135, 0.15], [0.0135, 0.2], [0, 0.2]]), glass, [0, 0, 0]));
+    p.push(part(T([[0, 0], [0.0365, 0], [0.0368, 0.004], [0.0368, 0.086], [0.0365, 0.09], [0, 0.09]]), label, [0, -0.095, 0]));          // the label
+    ring(0.0368, -0.025, 0.006, cap); ring(0.0368, -0.09, 0.004, cap);                                                                     // printed bands top and bottom
+    p.push(part(T([[0, 0], [0.0148, 0], [0.015, 0.004], [0.015, 0.052], [0.0145, 0.056], [0.008, 0.058], [0, 0.058]], 14), cap, [0, 0.148, 0]));   // the foil capsule
+    ring(0.0153, 0.154, 0.004, 0xd4af37, 14); ring(0.0153, 0.192, 0.003, 0xd4af37, 14);
+    p.push(part(T([[0, 0], [0.0362, 0], [0.0365, 0.002], [0.0365, 0.02], [0.0362, 0.022], [0, 0.022]]), 0xf4ecd8, [0, 0.025, 0]));        // a neck-ward strip label
+  } else if (v % 6 === 1) {
+    // the whisky: square, bevelled corners, a short neck, a wide black cap with ridges
+    const sq = (w, d, h, r, col, y) => p.push(part(bev(w, h, d, r, 2), col, [0, y, 0]));
+    sq(0.074, 0.05, 0.17, 0.008, glass, -0.035);
+    p.push(part(T([[0.026, 0], [0.026, 0.008], [0.02, 0.02], [0.0145, 0.03], [0.0145, 0.05], [0.0155, 0.052], [0.0155, 0.056], [0, 0.056]], 14), glass, [0, 0.048, 0]));
+    p.push(part(T([[0, 0], [0.018, 0], [0.0185, 0.002], [0.0185, 0.026], [0.017, 0.03], [0, 0.03]], 18), cap, [0, 0.096, 0]));
+    for (let i = 0; i < 12; i++) { const a = i / 12 * Math.PI * 2; p.push(part(box(0.002, 0.024, 0.003), 0x333333, [Math.sin(a) * 0.0186, 0.11, Math.cos(a) * 0.0186], [0, a, 0])); }   // the cap's ridges
+    sq(0.0755, 0.0515, 0.075, 0.008, label, -0.05); sq(0.076, 0.052, 0.008, 0.003, cap, -0.008);                                            // the label and its band
+    sq(0.03, 0.0518, 0.02, 0.002, 0xd4af37, -0.03);                                                                                         // a gilt seal on the front
+  } else {
+    // vodka, gin, rum: round, a long shoulder, a ribbed screw cap
+    const R = v % 6 === 3 ? 0.038 : 0.033, Ht = v % 6 === 3 ? 0.05 : 0.07;
+    p.push(part(T([[0, -0.12], [R - 0.004, -0.12], [R, -0.116], [R + 0.001, -0.11], [R + 0.001, Ht], [R - 0.003, Ht + 0.02], [0.019, Ht + 0.045], [0.0135, Ht + 0.062], [0.0135, 0.125], [0.015, 0.127], [0.015, 0.131], [0, 0.131]]), glass, [0, 0, 0]));
+    p.push(part(T([[0, 0], [R + 0.0015, 0], [R + 0.0018, 0.004], [R + 0.0018, 0.082], [R + 0.0015, 0.086], [0, 0.086]]), label, [0, -0.095, 0]));
+    ring(R + 0.0018, -0.02, 0.006, cap); ring(R + 0.0018, -0.093, 0.004, cap);
+    p.push(part(T([[0, 0], [0.0165, 0], [0.017, 0.003], [0.017, 0.024], [0.0155, 0.028], [0, 0.028]], 18), cap, [0, 0.128, 0]));
+    for (let i = 0; i < 12; i++) { const a = i / 12 * Math.PI * 2; p.push(part(box(0.002, 0.02, 0.003), cap === 0x1a1a1a ? 0x333333 : 0xaaaaaa, [Math.sin(a) * 0.0171, 0.141, Math.cos(a) * 0.0171], [0, a, 0])); }
+    ring(0.0172, 0.128, 0.004, cap === 0xd4af37 ? 0xb8923a : 0x888888, 18);                                                              // the tamper ring
+    p.push(part(T([[0, 0], [0.0142, 0], [0.0146, 0.003], [0.0146, 0.02], [0.0142, 0.023], [0, 0.023]], 14), label, [0, Ht + 0.07, 0]));    // the neck label
+  }
   return (spiritGeos[v] = merge(p));
 }
 // condiments: ketchup, brown sauce, malt vinegar, salt, pepper (stand on y = -0.035)

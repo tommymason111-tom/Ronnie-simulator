@@ -53,21 +53,21 @@ Sheets: `scratchpad/remodel/pub/` (before / after close-ups per group, `consiste
 - [x] Bar top, nosing, drip mats — pub.js `counter` — 2 → 5 — done (2.31.145): glossy rounded nosing with a cove moulding under it
 - [x] Foot rail, posts, brackets — pub.js `counter` — 2 → 5 — done (2.31.145): brass rail with ball ends, flanged posts, collars, round brackets
 - [x] Underbar: fridges, keg bays, sink, ice well, cupboards, speed rail, racks — pub.js `counter` — 3 → 5 — done (2.31.156): brushed steel top with a marine edge, framed doors with raised panels and bar handles on stand-offs, framed fridge doors, real kegs with couplers, a sink with a strainer and swan-neck tap, nonic pint glasses draining on the mat
-- [ ] Counter corner joints — pub.js `joint` — 2 → 3 — material (2.31.142)
+- [x] Counter corner joints — pub.js `joint` — 2 → 5 — done (2.31.178): every fill with its material (oak, polished top, steel), the plinth carried round, the brass foot rail drawn once the corners are known (`drawRail`) and bent round on its own post, ball ends only at the two open ends
 - [x] Beer fonts — pub.js `font` — 2 → 5 — done (2.31.145): T-bar font, taps with handles, brand-less badges with rims, grilled drip tray
 - [x] Hand pumps with clips — pub.js `pump` — 2 → 5 — done (2.31.145): brass flange, turned wood handle, pump clip, swan neck
 - [x] Till — pub.js after `pump` — 1 → 4 — done (2.31.145): EPOS screen on a stand, cash drawer, card reader
-- [ ] Drip trays, glass stacks, shakers on the top — pub.js `for (const b of [bar1, bar4])` — 2 → 4 — done (2.31.156): nested pint-glass towers; shakers and garnish trays still plain
-- [ ] Back bar: counter, fridges, metro tiles, optics, arched panelling, brick piers — pub.js `backBar`, `bottle` — 3 → 4 — material (2.31.142)
-- [ ] Back-bar spirit bottles (dormant `spirit`) — foods.js `spiritGeo` — 2 → 2 — todo
+- [x] Drip trays, glass stacks, shakers on the top — pub.js `garnish` — 2 → 5 — done (2.31.178): garnish tray with six wells and a smoked lid propped open, lemon and lime slices (rind, flesh, segments), a Boston shaker (tin with a rolled rim, the glass upside down in it), a Hawthorne strainer
+- [x] Back bar: counter, fridges, metro tiles, optics, arched panelling, brick piers — pub.js `backBar`, `bottleFridge`, `fieldDoor`, `well`, `bottle` — 3 → 5 — done (2.31.178): recessed plinth, bottle fridges (moulded door frames, gaskets, handles on stand-offs, hinges, louvred kick, wire shelves, lit back, LED strip, read-out), raised-and-fielded cupboard doors with brass knobs, a polished top with a bullnose and cove cut round the wells, chrome tile trims, an oak optics rail, optics in clips with measures, valves and push bars, moulded elliptical arches with keystones, shelves on scrolled brackets, stone caps and bases on the brick piers
+- [x] Back-bar spirit bottles (dormant `spirit`) — foods.js `spiritGeo` — 2 → 5 — done (2.31.178): turned glass with a kicked base and rolled lip, labels with printed bands, neck labels, ribbed screw caps with tamper rings; the whisky square with bevelled corners and a gilt seal; wine with foil capsules
 - [x] Underbar bottles (instanced) — pub.js `drawBottles` — 2 → 5 — done (2.31.145): turned bottles with labels and caps (3 instanced draws)
-- [ ] Back-bar fit-out: sinks, washer, ice, bin, mixers, racks, till — pub.js after `backBar` calls — 2 → 3 — material (2.31.142)
+- [x] Back-bar fit-out: sinks, washer, ice, bin, mixers, racks, till — pub.js `well`, `washerFront`, `backBarKit` — 2 → 5 — done (2.31.178): a double sink let into the top (rim, bowls, wastes with strainers, a swan-neck mixer), the glass washer built in (door, window, racked glasses, display, buttons, handle), an ice well with cubes and a scoop, cordials with speed pourers, a slotted glass rack with handholds, folded and draped bar towels with stripes and fringe, the EPOS till (drawer, screen on a stand, printer and roll, card reader), a ribbed bottle bin
 - [x] Glass washer station — pub.js glass-washer block — 2 → 5 — done (2.31.156): steel top with upstand and marine edge, door with window, display and buttons, handle on stand-offs, racked pints inside, cupboards, feet, ribbed mat, dirty pints with dregs
-- [ ] MONSTER fridge — pub.js MONSTER block — 3 → 3 — material (2.31.142)
+- [x] MONSTER fridge — pub.js `monsterFridge` — 3 → 5 — done (2.31.178): cabinet on levelling feet, louvred kick, LED strips, wire shelves with price strips and tags, necked cans with rims and ring pulls, two doors in moulded frames with gaskets, bar handles on stand-offs, hinge pins, a header box with chrome trims. The coffee counter under the machine is an oak cabinet now (fielded doors, knobs, a polished top), clear of the underbar and the wall
 - [x] Coffee machine and counter — pub.js after the MONSTER block — 1 → 5 — done (2.31.145): espresso machine: group heads, portafilters, steam wands, gauges, cup rail
-- [ ] Bar snacks (crisp boxes, trays, radio) — pub.js `barSnacks` — 2 → 2 — todo (own textured mesh)
-- [ ] Ale board on a post — pub.js `bar1.at(5.0, -0.3)` — 1 → 2 — material (2.31.142)
-- [ ] Bar canopy — pub.js canopy block — 2 → 3 — material (2.31.142)
+- [x] Bar snacks (crisp boxes, trays, radio) — pub.js `barSnacks` — 2 → 5 — done (2.31.178): display boxes with sloped sides and corrugated cut edges, printed headers and lids, packets standing in them; pressed trays with rolled rims and a cork mat; the radio's leatherette case, chrome face ring, ridged knobs, strap handle on lugs, feet and a telescopic aerial
+- [x] Ale board on a post — pub.js ale board block — 1 → 5 — done (2.31.178): blackboard in a moulded oak frame, chalk ledge with chalk, brass plate with bolts, turned oak post on a cast-iron foot
+- [x] Bar canopy — pub.js `fascia` — 2 → 5 — done (2.31.178): oak capping with a bead, a coved cornice at the ceiling, scrolled brackets; the soffit stops at the walls' faces
 
 ## Lighting
 - [x] Ribbed glass globe pendants — pub.js `globe` — 3 → 5 — done (2.31.145): ceiling rose, braided flex, spun copper gallery, 8 ribs, band, finial
@@ -76,7 +76,7 @@ Sheets: `scratchpad/remodel/pub/` (before / after close-ups per group, `consiste
 - [x] Green pendants — pub.js `greenPendant` — 2 → 5 — done (2.31.145): enamel billiard shade, rolled rim, white inside, brass gallery, ceiling cup
 - [x] Wall sconces — pub.js `sconceGlow` + callers — 2 → 5 — done (2.31.145): turned backplate, flared shade with a brass rim
 - [x] Table candles — pub.js candles block — 2 → 5 — done (2.31.145): church candle with a melted dip and wick, ribbed glass holder, brass dish
-- [ ] Back-bar arch lamps, DJ light bar — pub.js `backBar`, DJ block — 2 → 3 — material (2.31.142)
+- [ ] Back-bar arch lamps, DJ light bar — pub.js `backBar`, DJ block — 2 → 4 — 2.31.178: the arch spotlights 5 (turned backplate, arm, brass shade, lens); DJ light bar still to do
 - [x] Garden lamp posts — pub.js `lampPost` — 2 → 5 — done (2.31.156): fluted cast base, tapering column with collars, crossarm with scrolls, lanterns with caps, glass and frames
 - [ ] Car-park lamp posts, the red lamp — carpark.js — 2 → 3 — material (2.31.142)
 
