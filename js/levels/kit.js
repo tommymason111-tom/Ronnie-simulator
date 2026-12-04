@@ -252,8 +252,8 @@ export class Kit {
     this.lamps = this.lamps || new Map();
     if (!this.lamps.has(color)) this.lamps.set(color, []);
     if (fit === 'down') {
-      this.cyl(size * 2.0, size * 1.9, 0.022, x, y - 0.006, z, 0xdcdcd6, 14);         // the white trim ring
-      this.cyl(size * 1.35, size * 1.35, 0.02, x, y - 0.012, z, 0x8a8a86, 10);        // the dark reflector step inside it
+      this.parts.push(sp(new THREE.LatheGeometry([[size * 1.35, 0], [size * 2.0, 0], [size * 1.95, 0.008], [size * 1.7, 0.014], [size * 1.4, 0.016]].map(([r, yy]) => new THREE.Vector2(r, yy)), 20), 0xdcdcd6, PAINT, [x, y - 0.017, z], [0, 0, 0], { gloss: 0.35 }));   // the bevelled white trim
+      this.parts.push(sp(new THREE.LatheGeometry([[size * 1.2, 0], [size * 1.38, 0.0], [size * 1.38, 0.016]].map(([r, yy]) => new THREE.Vector2(r, yy)), 18), 0x9a9a96, METAL, [x, y - 0.024, z], [0, 0, 0], { gloss: 0.8 }));   // the reflector inside it
       this.lamps.get(color).push([x, y - 0.024, z, size * 1.2, 0.18]);                 // the lens: a flat disc
     } else this.lamps.get(color).push([x, y, z, size]);
   }

@@ -23,7 +23,7 @@ is the remodelled wheelback chair / the food at 5). Walls, floors, ceilings, tri
 Status: `todo` · `material (2.31.142)` = only the shared material so far · `done (2.31.x)` = remodelled.
 
 Perf: before (2.31.139) pub 466 draws from the start spot (budget 490); gpumem S&D pub peak 307MB (textures 253MB,
-buffers 54MB). 2.31.142: 466 draws; peak 333–341MB (textures 252–261MB, buffers 80MB).
+buffers 54MB). 2.31.142: 466 draws; peak 333–341MB (textures 252–261MB, buffers 80MB). 2.31.145: 469 draws; peak 324–331MB (textures 254–259MB, buffers 70–72MB).
 
 Sheets: `scratchpad/remodel/pub/` (before / after close-ups per group, `consistency-N.png` per release).
 
@@ -45,33 +45,33 @@ Sheets: `scratchpad/remodel/pub/` (before / after close-ups per group, `consiste
 - [ ] Staff-room table — pub.js staff room block — 1 → 2 — material (2.31.142)
 
 ## The bar
-- [ ] Bar counter: carcass, raised & fielded panels, plinth — pub.js `counter` — 3 → 4 — material (2.31.142)
-- [ ] Bar top, nosing, drip mats — pub.js `counter` — 2 → 3 — material (2.31.142)
-- [ ] Foot rail, posts, brackets — pub.js `counter` — 2 → 3 — material (2.31.142)
+- [x] Bar counter: carcass, raised & fielded panels, plinth — pub.js `counter` — 3 → 5 — done (2.31.145): raised and fielded panels with ovolo frames, plinth
+- [x] Bar top, nosing, drip mats — pub.js `counter` — 2 → 5 — done (2.31.145): glossy rounded nosing with a cove moulding under it
+- [x] Foot rail, posts, brackets — pub.js `counter` — 2 → 5 — done (2.31.145): brass rail with ball ends, flanged posts, collars, round brackets
 - [ ] Underbar: fridges, keg bays, sink, ice well, cupboards, speed rail, racks — pub.js `counter` — 3 → 4 — material (2.31.142)
 - [ ] Counter corner joints — pub.js `joint` — 2 → 3 — material (2.31.142)
-- [ ] Beer fonts — pub.js `font` — 2 → 3 — material (2.31.142)
-- [ ] Hand pumps with clips — pub.js `pump` — 2 → 3 — material (2.31.142)
-- [ ] Till — pub.js after `pump` — 1 → 2 — material (2.31.142)
+- [x] Beer fonts — pub.js `font` — 2 → 5 — done (2.31.145): T-bar font, taps with handles, brand-less badges with rims, grilled drip tray
+- [x] Hand pumps with clips — pub.js `pump` — 2 → 5 — done (2.31.145): brass flange, turned wood handle, pump clip, swan neck
+- [x] Till — pub.js after `pump` — 1 → 4 — done (2.31.145): EPOS screen on a stand, cash drawer, card reader
 - [ ] Drip trays, glass stacks, shakers on the top — pub.js `for (const b of [bar1, bar4])` — 2 → 3 — material (2.31.142)
 - [ ] Back bar: counter, fridges, metro tiles, optics, arched panelling, brick piers — pub.js `backBar`, `bottle` — 3 → 4 — material (2.31.142)
 - [ ] Back-bar spirit bottles (dormant `spirit`) — foods.js `spiritGeo` — 2 → 2 — todo
-- [ ] Underbar bottles (instanced) — pub.js `drawBottles` — 2 → 2 — todo
+- [x] Underbar bottles (instanced) — pub.js `drawBottles` — 2 → 5 — done (2.31.145): turned bottles with labels and caps (3 instanced draws)
 - [ ] Back-bar fit-out: sinks, washer, ice, bin, mixers, racks, till — pub.js after `backBar` calls — 2 → 3 — material (2.31.142)
 - [ ] Glass washer station — pub.js glass-washer block — 2 → 3 — material (2.31.142)
 - [ ] MONSTER fridge — pub.js MONSTER block — 3 → 3 — material (2.31.142)
-- [ ] Coffee machine and counter — pub.js after the MONSTER block — 1 → 2 — material (2.31.142)
+- [x] Coffee machine and counter — pub.js after the MONSTER block — 1 → 5 — done (2.31.145): espresso machine: group heads, portafilters, steam wands, gauges, cup rail
 - [ ] Bar snacks (crisp boxes, trays, radio) — pub.js `barSnacks` — 2 → 2 — todo (own textured mesh)
 - [ ] Ale board on a post — pub.js `bar1.at(5.0, -0.3)` — 1 → 2 — material (2.31.142)
 - [ ] Bar canopy — pub.js canopy block — 2 → 3 — material (2.31.142)
 
 ## Lighting
-- [ ] Ribbed glass globe pendants — pub.js `globe` — 3 → 4 — material (2.31.142)
-- [ ] Recessed downlights — kit.js `Kit.lamp` (`'down'`) — 2 → 3 — material (2.31.142)
-- [ ] Antler chandeliers — pub.js `antler` — 3 → 4 — material (2.31.142)
-- [ ] Green pendants — pub.js `greenPendant` — 2 → 3 — material (2.31.142)
-- [ ] Wall sconces — pub.js `sconceGlow` + callers — 2 → 3 — material (2.31.142)
-- [ ] Table candles — pub.js candles block — 2 → 3 — material (2.31.142)
+- [x] Ribbed glass globe pendants — pub.js `globe` — 3 → 5 — done (2.31.145): ceiling rose, braided flex, spun copper gallery, 8 ribs, band, finial
+- [x] Recessed downlights — kit.js `Kit.lamp` (`'down'`) — 2 → 4 — done (2.31.145): bevelled trim ring, reflector
+- [x] Antler chandeliers — pub.js `antler` — 3 → 5 — done (2.31.145): candle cups with drip pans
+- [x] Green pendants — pub.js `greenPendant` — 2 → 5 — done (2.31.145): enamel billiard shade, rolled rim, white inside, brass gallery, ceiling cup
+- [x] Wall sconces — pub.js `sconceGlow` + callers — 2 → 5 — done (2.31.145): turned backplate, flared shade with a brass rim
+- [x] Table candles — pub.js candles block — 2 → 5 — done (2.31.145): church candle with a melted dip and wick, ribbed glass holder, brass dish
 - [ ] Back-bar arch lamps, DJ light bar — pub.js `backBar`, DJ block — 2 → 3 — material (2.31.142)
 - [ ] Garden lamp posts — pub.js `lampPost` — 2 → 3 — material (2.31.142)
 - [ ] Car-park lamp posts, the red lamp — carpark.js — 2 → 3 — material (2.31.142)
@@ -91,11 +91,11 @@ Sheets: `scratchpad/remodel/pub/` (before / after close-ups per group, `consiste
 - [ ] Doors: front, back (half glazed), toilets, kitchen — pub.js — 2 → 3 — material (2.31.142)
 
 ## Decor and fittings
-- [ ] Fruit machines — pub.js `machine` — 3 → 3 — material (2.31.142)
-- [ ] Big TVs — pub.js `tv` — 1 → 2 — material (2.31.142)
+- [x] Fruit machines — pub.js `machine` — 3 → 5 — done (2.31.145): rounded cabinet, inset side panels, brass payout tray, chrome lever in a boss
+- [x] Big TVs — pub.js `tv` — 1 → 5 — done (2.31.145): slim bezel, deeper back, wall bracket, chin strip, standby light
 - [ ] Framed pictures — pub.js wall dressing, `paintingTex` — 2 → 3 — material (2.31.142)
 - [ ] Mirror, clock, dartboard, fire — pub.js — 2 → 3 — material (2.31.142)
-- [ ] DJ booth: decks, mixer, speakers — pub.js DJ block — 1 → 2 — material (2.31.142)
+- [x] DJ booth: decks, mixer, speakers — pub.js DJ block — 1 → 5 — done (2.31.145): aluminium edge, turntables (platter, record, arm, pitch fader), mixer, woofers, tweeter
 - [ ] Fig tree, potted plants — outdoor.js `figTree`, `pottedPlant` — 3 → 3 — todo
 - [ ] White dresser, console table — pub.js dresser block — 2 → 3 — material (2.31.142)
 - [ ] Booking podium, coat hooks, coats, door mat — pub.js entrance block — 2 → 3 — material (2.31.142)
