@@ -19,18 +19,16 @@ export async function launch({ args = [] } = {}) {
 export const VR_ON = process.env.VR === '1' || /export const VR_ENABLED = true/.test(fs.readFileSync(path.join(ROOT, 'js/config.js'), 'utf8'));
 export function vrSkip(name) { if (VR_ON) return false; console.log(`skip ${name}: VR disabled (config VR_ENABLED is false; VR=1 runs it with the rs_vr dev toggle)`); return true; }
 // a page on http://game.local/ serving the repo; every crash report the game sends lands in page.crashes
-export async function newPage(browser, { width = 900, height = 560, mobile = false, xr = false, warm = false, tut = false, dsf = 1, video = null, uname = false } = {}) {
+export async function newPage(browser, { width = 900, height = 560, mobile = false, xr = false, warm = false, dsf = 1, video = null, uname = false } = {}) {
   const ctx = await browser.newContext({ viewport: { width, height }, isMobile: mobile, hasTouch: mobile, deviceScaleFactor: dsf, ...(video ? { recordVideo: { dir: video, size: { width, height } } } : {}) });
   const page = await ctx.newPage(); page.errors = []; page.crashes = [];
   await ctx.routeWebSocket(/workers\.dev/, ws => ws.close());      // (nor its room server: a test's game always uses the local one)
   // (a room's games normally open with a WARM-UP until the host presses START: the tests of the modes themselves skip
   // it, so they start straight into the mode as before; warmup.test.mjs tests the warm-up, with { warm: true })
   if (!warm) await page.addInitScript(() => { try { sessionStorage.setItem('rs_nowarm', '1'); } catch (e) {} });
-  // (and the coach's in-play tutorial, tutorial.js: tutorial.test.mjs has it, with { tut: true })
   // (and the username prompt, js/friends.js: friends.test.mjs has it, with { uname: true })
   if (!uname) await page.addInitScript(() => { try { sessionStorage.setItem('rs_nouname', '1'); } catch (e) {} });
   if (xr || process.env.VR === '1') await page.addInitScript(() => { try { sessionStorage.setItem('rs_vr', '1'); } catch (e) {} });      // (VR's dev toggle: VR is paused)
-  if (!tut) await page.addInitScript(() => { try { sessionStorage.setItem('rs_notut', '1'); } catch (e) {} });
   page.on('pageerror', e => page.errors.push('pageerror: ' + e.message));
   page.on('console', m => { const t = m.text(); if (m.type() === 'error' && !/Failed to load resource|net::ERR|WebSocket connection|Navigated away from page/.test(t)) page.errors.push('console: ' + t.slice(0, 300)); });
   await page.route('**/*', async (r) => {

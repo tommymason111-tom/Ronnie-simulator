@@ -24,7 +24,7 @@ export default async function () {
   const C = checker('hudlayout'), host = await startRoomHost(), b = await launch();
   try {
     for (const [W, H] of VIEWS) for (const pm of LIST) { const [place, mode] = pm.split('/');
-      const p = await newPage(b, { width: W, height: H, mobile: true, warm: !!process.env.WARM, tut: !process.env.NOTUT });      // (the coach's hint too: it has to fit in with the rest)
+      const p = await newPage(b, { width: W, height: H, mobile: true, warm: !!process.env.WARM });
       try {
         await p.addInitScript(() => { try { sessionStorage.setItem('rs_devmp_ok', '1'); } catch (e) {} });
         await p.goto(`http://game.local/index.html?devmp=2&relay=${encodeURIComponent(host.url)}`, { timeout: 240000 });

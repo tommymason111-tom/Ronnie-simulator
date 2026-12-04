@@ -21,7 +21,7 @@ const RELATED = {
   rumble: { why: 'a deep rumble building up (the boss charging, the crowd before the throw)', in: ['boss.js', 'impeject.js'] },
   body_fall: { why: 'a body hitting the floor (a kill in Imposter, the thrown-out player landing)', in: ['imposter.js', 'impeject.js'] },
   stamp: { why: 'a rubber stamp coming down (an order stamped, the beer mat stamped on the verdict)', in: ['impgames.js:order', 'impeject.js'] },
-  award: { why: 'a prize landing: an award stamped on the receipt, the coach\'s ALL DONE', in: ['modes.js', 'tutorial.js'] },
+  award: { why: 'a prize landing: an award stamped on the receipt', in: ['modes.js'] },
   flip: { why: 'a burger flipped on a grill (the Imposter grill job, Ian at his barbecue)', in: ['impgames.js:grill', 'bbqmode.js'] },
   warn: { why: 'a warning: someone\'s about to catch you (Ian closing in, Chloe turning round)', in: ['bbqmode.js', 'datenight.js', 'dngames.js'] },
   victory: { why: 'winning: the Imposter game, seeing Ian off for good', in: ['imposter.js', 'bbqmode.js'] },

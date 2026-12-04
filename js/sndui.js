@@ -539,7 +539,7 @@ export const UI = {
   feedKill(K, V, ico, hs, as) { const n = (f) => `<span class="${f.team}">${esc(f.name.replace(/^\uE027 /, '\uE027'))}</span>`; const ass = as && as.length ? ` <small>+ ${as.map(a => esc(a.name.replace(/^\uE027 /, ''))).join(', ')}</small>` : '';
     this.feed(K ? `${n(K)}${ass} ${ico}${hs ? '\uE06A' : ''} ${n(V)}` : `${ico} ${n(V)}`, (K && K.id === this.me) || V.id === this.me || (as || []).some(a => a.id === this.me)); },
   // (scr: a menu-type screen, the round's end or the death recap, rather than a passing popup; ms 0: up until something else shuts it)
-  splash(col, html, ms, scr) { const sp = this.splashEl; if (!sp) return; if (scr) this.only(scr); this.scr = scr || null; sp.style.color = col; sp.innerHTML = `<div>${html}</div>`; sp.classList.toggle('scr', !!scr); sp.classList.remove('on'); void sp.offsetWidth; sp.classList.add('on'); clearTimeout(this.splashT); if (ms !== 0) this.splashT = setTimeout(() => { sp.classList.remove('on'); this.scr = null; }, ms || 2500); },
+  splash(col, html, ms, scr) { const sp = this.splashEl; if (!sp) return; if (scr) this.only(scr); this.scr = scr || null; sp.style.color = col; sp.style.setProperty('--sp-ac', sp.style.color); sp.innerHTML = `<div>${html}</div>`; sp.classList.toggle('scr', !!scr); sp.classList.remove('on'); void sp.offsetWidth; sp.classList.add('on'); clearTimeout(this.splashT); if (ms !== 0) this.splashT = setTimeout(() => { sp.classList.remove('on'); this.scr = null; }, ms || 2500); },
   // ONE SCREEN AT A TIME: a menu-type screen (the shop, the scoreboard, the round's end, the death recap) shuts whichever
   // other one is up as it opens, never stacks on it; PAUSE is over them all (body.paused hides them, CSS)
   only(k) {

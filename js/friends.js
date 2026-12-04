@@ -450,7 +450,7 @@ document.addEventListener('click', async (e) => { const b = e.target.closest && 
 
 // ---- settings: USERNAME, PICTURE & BACKUP
 function settingsBtn() {
-  const after = document.getElementById('set-tut'); if (!after || document.getElementById('set-friends')) return;
+  const after = document.getElementById('set-food'); if (!after || document.getElementById('set-friends')) return;
   const b = document.createElement('button'); b.className = 'midbtn'; b.id = 'set-friends'; b.type = 'button'; b.dataset.ic = 'multi'; b.textContent = 'USERNAME, PICTURE & BACKUP';
   b.addEventListener('click', () => { const x = document.getElementById('set-close'); if (x) x.click(); open('profile'); }); after.after(b);
 }

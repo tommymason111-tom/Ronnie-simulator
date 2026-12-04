@@ -1032,7 +1032,7 @@ body.prophunt.flat #ph-feed { display: flex; } #ph-feed div { background: rgba(1
   toast(s) { this.g.words && this.g.words.show(s, this.g.player.head.clone().addScaledVector(this.g.player.fwd, 0.8).add({ x: 0, y: 0.1, z: 0 }), '#f0b440', 0.07, 1.4); this.pop(s, '#f0b440'); }
   pop(s, col) { const e = this.popEl; e.textContent = s; e.style.color = col || '#fff'; e.className = ''; void e.offsetWidth; e.className = 'on'; }
   feed(html) { const d = document.createElement('div'); d.innerHTML = html; this.feedEl.prepend(d); while (this.feedEl.children.length > 4) this.feedEl.lastChild.remove(); setTimeout(() => d.classList.add('old'), 6000); setTimeout(() => d.remove(), 7200); }
-  splash(col, html, ms) { const sp = this.splashEl; sp.style.color = col; sp.innerHTML = `<i class="rays"></i><div>${html}</div>`; sp.classList.add('on'); clearTimeout(this.splashT); this.splashT = setTimeout(() => sp.classList.remove('on'), ms || 3000); }
+  splash(col, html, ms) { const sp = this.splashEl; sp.style.color = col; sp.style.setProperty('--sp-ac', sp.style.color); sp.innerHTML = `<i class="rays"></i><div>${html}</div>`; sp.classList.add('on'); clearTimeout(this.splashT); this.splashT = setTimeout(() => sp.classList.remove('on'), ms || 3000); }
   foundToast(T, S, kn) { const e = this.foundEl; e.innerHTML = `<img src="./assets/portraits/${esc(T.char || 'ronnie')}.webp"><div><b>FOUND! ${esc(T.name.toUpperCase())}</b><small>was ${esc(kn.toLowerCase())} · spotted by ${esc(S ? S.name : 'a seeker')}</small></div>`; e.className = ''; void e.offsetWidth; e.className = 'on'; }
   lockFx(on) { const e = this.lockEl; e.textContent = on ? '\uE05D' : '\uE05E'; e.className = ''; void e.offsetWidth; e.className = 'on'; }
   showRole() {

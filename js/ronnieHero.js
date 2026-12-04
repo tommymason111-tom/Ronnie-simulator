@@ -50,8 +50,6 @@ const ANGRY_GLSL = `{
   // SLEEP (uFace.w): the eyes close. The vertices round each eye squash down onto the line of the lid, so the painted eye shrinks to a slit, and the lid is shaded
   vec2 se = vec2((ax - 0.09) / 0.034, (y0 - 0.637) / 0.02); float sg = exp(-dot(se, se)) * uFace.w * fr;
   transformed.y = mix(transformed.y, 0.631 + (y0 - 0.631) * 0.1, sg);
-  // HIS BELLY (uBelly 0..1): the chest and shoulders fill out the more he's fed
-  float bw = smoothstep(0.30, 0.06, y0); transformed.x = 0.005 + (transformed.x - 0.005) * (1.0 + 0.5 * uBelly * bw); transformed.z += 0.07 * uBelly * bw * smoothstep(0.0, 0.2, transformed.z);
   vCrease = fr * (uFace.x * exp(-cx * cx - cy * cy) + uFace.z * exp(-wx * wx - wy * wy)) + 0.9 * sg;
 }`;
 export async function startHero(holder, { onTap, onEat, onFeed, onSpit, onGrab, sfx } = {}) {
@@ -80,12 +78,12 @@ export async function startHero(holder, { onTap, onEat, onFeed, onSpit, onGrab, 
   // only his body fades out, right at the bottom of the shirt (the food never fades)
   mat.transparent = true;
   const fadeU = { value: new THREE.Vector2(-1, -0.9) };
-  const faceU = { value: new THREE.Vector4(0, 0, 0, 0) }, bellyU = { value: 0 };      // his temper on his face: x brows (lowered, drawn in), y mouth corners (a frown), z eyes (lids narrowed)
+  const faceU = { value: new THREE.Vector4(0, 0, 0, 0) };      // his temper on his face: x brows (lowered, drawn in), y mouth corners (a frown), z eyes (lids narrowed)
   mat.onBeforeCompile = (sh) => {
     sh.vertexShader = sh.vertexShader.replace('#include <common>', '#include <common>\nvarying float vBodyY;').replace('#include <skinning_vertex>', '#include <skinning_vertex>\nvBodyY = transformed.y;\n' + ANGRY_GLSL);
-    sh.vertexShader = sh.vertexShader.replace('varying float vBodyY;', 'varying float vBodyY;\nvarying float vCrease;\nuniform vec4 uFace;\nuniform float uBelly;');
+    sh.vertexShader = sh.vertexShader.replace('varying float vBodyY;', 'varying float vBodyY;\nvarying float vCrease;\nuniform vec4 uFace;');
     sh.vertexShader = sh.vertexShader.replace('varying float vBodyY;', 'varying float vBodyY;\nattribute vec4 aClean;\nvarying vec4 vClean;').replace('#include <begin_vertex>', '#include <begin_vertex>\nvClean = aClean;');
-    sh.uniforms.uFace = faceU; sh.uniforms.uBelly = bellyU;
+    sh.uniforms.uFace = faceU;
     sh.uniforms.uFade = fadeU;
     sh.fragmentShader = sh.fragmentShader.replace('#include <common>', '#include <common>\nvarying float vBodyY;\nvarying float vCrease;\nvarying vec4 vClean;\nuniform vec2 uFade;').replace('#include <normal_fragment_maps>', '#include <normal_fragment_maps>\nnormal = normalize(mix(normal, nonPerturbedNormal, vClean.a));').replace('#include <map_fragment>', '#include <map_fragment>\ndiffuseColor.rgb = mix(diffuseColor.rgb, vClean.rgb * (1.0 + 0.07 * (fract(sin(dot(floor(vMapUv * 1024.0), vec2(12.9898, 78.233))) * 43758.5453) - 0.5)), vClean.a);\ndiffuseColor.rgb *= 1.0 - 0.38 * clamp(vCrease, 0.0, 1.0);').replace('#include <dithering_fragment>', '#include <dithering_fragment>\ngl_FragColor.a *= smoothstep(uFade.x, uFade.y, vBodyY);');
   };
@@ -100,12 +98,6 @@ export async function startHero(holder, { onTap, onEat, onFeed, onSpit, onGrab, 
   head.add(rootBone); head.bind(new THREE.Skeleton([rootBone, jaw]));
   head.frustumCulled = false;
   const bust = new THREE.Group(); bust.add(head); world.add(bust);
-  // HIS BELLY: a round bulge in a shirt-grey, rising into view at the bottom of the picture (fading out with the rest of him)
-  const bellyMat = new THREE.MeshStandardMaterial({ color: 0x535860, roughness: 0.95 });
-  bellyMat.onBeforeCompile = (sh) => { sh.uniforms.uFade = fadeU; sh.vertexShader = sh.vertexShader.replace('#include <common>', '#include <common>\nvarying float vWY;').replace('#include <begin_vertex>', '#include <begin_vertex>\nvWY = (modelMatrix * vec4(position, 1.0)).y;');
-    sh.fragmentShader = sh.fragmentShader.replace('#include <common>', '#include <common>\nvarying float vWY;\nuniform vec2 uFade;').replace('#include <dithering_fragment>', '#include <dithering_fragment>\ngl_FragColor.a *= smoothstep(uFade.x, uFade.y, vWY) * smoothstep(-0.1, 0.35, normalize(vNormal).z);'); };
-  bellyMat.transparent = true;
-  const belly = new THREE.Mesh(new THREE.SphereGeometry(1, 32, 20), bellyMat); belly.visible = false; belly.renderOrder = 1; world.add(belly);
   geo.computeBoundingBox(); const BOTTOM_Y = geo.boundingBox.min.y;
 
   // ---- inside the mouth ----
@@ -143,7 +135,7 @@ export async function startHero(holder, { onTap, onEat, onFeed, onSpit, onGrab, 
   const tray = SPOTS.map((p, i) => { const o = makeFood(nextType()); o.position.copy(p); o.userData.home = p; o.userData.pop = 1; return o; });
 
   // ---- animation state ----
-  const knock = { x: { x: 0, v: 0 }, y: { x: 0, v: 0 }, z: { x: 0, v: 0 } }; let asleep = false, sleepK = 0, bellyT = 0;
+  const knock = { x: { x: 0, v: 0 }, y: { x: 0, v: 0 }, z: { x: 0, v: 0 } }; let asleep = false, sleepK = 0;
   let dragPts = [], lookT = 0, moodK = 0, moodT = 0, hangry = 0, spitT = 0, jawOpen = 0, jawTarget = 0, grind = 0, t = 0, eating = null, dragging = null, idleT = 2.5, lookX = 0, lookY = 0, nod = 0, talkT = 0;
   const ray = new THREE.Raycaster(), ndc = new THREE.Vector2(), plane = new THREE.Plane(new THREE.Vector3(0, 0, 1), -0.38), hit = new THREE.Vector3();
 
@@ -575,8 +567,6 @@ export async function startHero(holder, { onTap, onEat, onFeed, onSpit, onGrab, 
     jaw.position.set(PIVOT.x, PIVOT.y - jawOpen * 0.01, PIVOT.z + jawOpen * 0.03);
     // head: breathing bob, looks at your finger/mouse, leans in for bites, nods to swallow
     if (t - lookT > 1.2) { lookX *= Math.max(0, 1 - dt * 2.5); lookY *= Math.max(0, 1 - dt * 2.5); }      // (he looks back at you when your finger stops moving)
-    bellyU.value += (bellyT - bellyU.value) * Math.min(1, dt * 2);
-    belly.visible = bellyU.value > 0.03; if (belly.visible) { const k = bellyU.value, br = Math.sin(t * (1.6 - 0.9 * sleepK)) * 0.004; belly.scale.set(0.1 + 0.26 * k, 0.04 + 0.22 * k, 0.1 + 0.12 * k); belly.position.set(0, 0.02 * k + br, 0.1 + 0.05 * k); }      // (the fuller he is, the more of him there is)
     sleepK += ((asleep ? 1 : 0) - sleepK) * Math.min(1, dt * (asleep ? 1.6 : 7)); faceU.value.w = sleepK; 
     for (const a of ['x', 'y', 'z']) { const k = knock[a]; k.v += (-k.x * 160 - k.v * 11) * dt; k.x += k.v * dt; }      // (the knock-back: a spring, so he wobbles back to square)
     if (asleep) { lookX *= 0.9; lookY *= 0.9; }
@@ -624,7 +614,6 @@ export async function startHero(holder, { onTap, onEat, onFeed, onSpit, onGrab, 
     knock(nx = 0, ny = 0) { knockFrom(nx, ny); },
     sleep(on) { asleep = !!on; },
     get asleep() { return asleep; },
-    belly(g) { bellyT = Math.max(0, Math.min(1, g)); },
     // where his mouth is on the screen (the page's pixels), for the drag-and-flick feeding
     mouthScreen: () => mouthPx(),
     // the pieces round him you can feed him, and a glow on one of them (the hint): hintFood(true) picks a free one, hintScreen() says where it is
@@ -638,7 +627,7 @@ export async function startHero(holder, { onTap, onEat, onFeed, onSpit, onGrab, 
     mood(level, hg = 0) { moodT = level; hangry = hg; },
     get busy() { return !!eating; },
     eatNow() { if (!eating) eat(tray[0]); },
-    _debug: { get knock() { return Math.max(Math.abs(knock.x.x), Math.abs(knock.y.x), Math.abs(knock.z.x)); }, get sleepK() { return sleepK; }, get bellyU() { return bellyU.value; }, nextTypes: (n) => { const r = []; for (let k = 0; k < n; k++) r.push(nextType()); return r; }, setFood(i, type) { const old = tray[i]; world.remove(old); const n = makeFood(type); n.userData.home = old.userData.home; n.position.copy(old.userData.home); n.userData.pop = 1; n.scale.setScalar(TRAY_SCALE); tray[i] = n; return n; }, geo, faceU, bust, pick(sx, sy) { const r = canvas.getBoundingClientRect(); ndc.set(((sx - r.left) / r.width) * 2 - 1, -((sy - r.top) / r.height) * 2 + 1); ray.setFromCamera(ndc, camera); const h = ray.intersectObject(head)[0]; return h ? head.worldToLocal(h.point.clone()).toArray() : null; }, mat, set open(v) { jawTarget = v; talkT = 99; jawOpen = v; }, camera, tray, world, panel, renderer, MOUTH },
+    _debug: { get knock() { return Math.max(Math.abs(knock.x.x), Math.abs(knock.y.x), Math.abs(knock.z.x)); }, get sleepK() { return sleepK; }, nextTypes: (n) => { const r = []; for (let k = 0; k < n; k++) r.push(nextType()); return r; }, setFood(i, type) { const old = tray[i]; world.remove(old); const n = makeFood(type); n.userData.home = old.userData.home; n.position.copy(old.userData.home); n.userData.pop = 1; n.scale.setScalar(TRAY_SCALE); tray[i] = n; return n; }, geo, faceU, bust, pick(sx, sy) { const r = canvas.getBoundingClientRect(); ndc.set(((sx - r.left) / r.width) * 2 - 1, -((sy - r.top) / r.height) * 2 + 1); ray.setFromCamera(ndc, camera); const h = ray.intersectObject(head)[0]; return h ? head.worldToLocal(h.point.clone()).toArray() : null; }, mat, set open(v) { jawTarget = v; talkT = 99; jawOpen = v; }, camera, tray, world, panel, renderer, MOUTH },
   };
 }
 

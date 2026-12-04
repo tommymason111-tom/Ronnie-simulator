@@ -1,4 +1,4 @@
-// THE PLAY SCREEN (the fight poster, js/playposter.js): every game draws its poster with a still picture (not blank),
+// THE PLAY SCREEN (the fight poster, js/playposter.js): every game draws its poster with no picture (data-noart),
 // its name and the "vs" strap; no emoji anywhere on it (hand-drawn icons only); nothing on it overlaps anything else,
 // is cut off or needs scrolling on an upright phone, a phone on its side and a computer; the FPS box stays hidden;
 // on a Quest (IWER) PLAY IN VR shows and every button is hit where it's drawn; PLAY still starts the game.
@@ -37,10 +37,8 @@ function inspect() {
   if (ui.querySelectorAll('#ui-chips svg').length !== 3) bad.push('the tape has no icons');
   if (ui.querySelectorAll('.ui-tools svg').length !== 3) bad.push('the tools have no icons');
   if (!ui.querySelector('#ui-place svg')) bad.push('no place icon');
-  // the picture: drawn, not blank
-  const cv = document.getElementById('ui-art'), d = cv.getContext('2d').getImageData(0, 0, cv.width, cv.height).data; let lo = 1e9, hi = -1, cols = new Set();
-  for (let i = 0; i < d.length; i += 4 * 97) { const v = d[i] + d[i + 1] + d[i + 2]; lo = Math.min(lo, v); hi = Math.max(hi, v); cols.add(d[i] >> 4 << 8 | d[i + 1] >> 4 << 4 | d[i + 2] >> 4); }
-  if (hi - lo < 120 || cols.size < 12) bad.push(`the picture looks blank (${hi - lo}, ${cols.size} colours)`);
+  // no picture on any ticket (every mode, like RUN THE PUB): the frame is hidden and the ticket says so
+  if (ui.dataset.noart !== '1' || shown(ui.querySelector('.ui-frame'))) bad.push('the ticket has a picture (it should have none)');
   const fps = document.getElementById('net-stats'); if (fps && fps.offsetParent && getComputedStyle(fps).display !== 'none' && getComputedStyle(fps).visibility !== 'hidden') bad.push('the FPS box is showing');
   return { bad, name: document.getElementById('ui-mode').textContent, vs: document.getElementById('ui-vs').textContent };
 }

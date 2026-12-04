@@ -236,21 +236,25 @@ function wordTex(word, color, style) {
       f = 84; g.font = `900 ${f}px ${FONT}`; while (Math.max(...lines.map(l => g.measureText(l).width)) > w - 36 && f > 22) { f -= 3; g.font = `900 ${f}px ${FONT}`; } }
     const lh = f * 1.05, y0 = h / 2 - (lines.length - 1) * lh / 2, sw = Math.max(8, f * 0.22);
     // readable on anything: a soft dark shadow round the whole word (lifts it off mid-tone walls, brick, grass), a thick
-    // black outline, then the letters themselves. Yellow (the old default) was nearly invisible against its own white
-    // edge (1.4:1) and washed out on the cream walls; white on black is 18.9:1. Other colours (green for good, red for
-    // bad) keep their colour but get the same black outline instead of a white one.
-    const fill = /^#ff[cde]/i.test(color) || color === '#f0b440' ? '#ffffff' : color;
+    // navy outline, then the letters in the game's theme (2.31.131): cream for plain words, brass for the coloured ones
+    // (good news, bonuses, a mode's own colour), red only for damage and danger. The navy outline keeps all of them
+    // readable on any wall (cream on navy 13:1, brass on navy 9:1).
+    const NAVY = '#0b1238', CREAM = '#f6e7c8', BRASS = '#f0b440', RED = '#ff5252';
+    const cc = /^#[0-9a-f]{6}$/i.test(color) ? [1, 3, 5].map(i => parseInt(color.slice(i, i + 2), 16)) : [255, 255, 255];
+    const danger = cc[0] > 200 && cc[1] < 125 && cc[2] < 120;      // (#ff5252, #ff3a3a, #ff5a36, #FF6D00: damage, a warning)
+    const plain = Math.min(...cc) > 215 || /^#ff[cde]/i.test(color) || color.toLowerCase() === BRASS;
+    const fill = danger ? RED : plain ? CREAM : BRASS;
     if (pop) {      // (white on gold, or the colour on white: the ring's what makes a +N read as a score at a glance)
-      const ring = fill === '#ffffff' ? '#ffb300' : '#ffffff';
+      const ring = fill === CREAM ? BRASS : CREAM;
       lines.forEach((l, i) => { const y = y0 + i * lh, gr = g.createLinearGradient(0, y - f * 0.45, 0, y + f * 0.4);
-        gr.addColorStop(0, '#ffffff'); gr.addColorStop(0.45, fill === '#ffffff' ? '#ffffff' : fill); gr.addColorStop(1, fill === '#ffffff' ? '#ffe680' : fill);
+        gr.addColorStop(0, '#fffaf0'); gr.addColorStop(0.45, fill); gr.addColorStop(1, fill === CREAM ? '#e8c987' : fill);
         g.save(); g.shadowColor = 'rgba(0,0,0,0.7)'; g.shadowBlur = sw * 1.2; g.shadowOffsetY = sw * 0.35; g.lineWidth = sw * 2.5; g.strokeStyle = ring; g.strokeText(l, w / 2, y); g.restore();
-        g.lineWidth = sw * 1.25; g.strokeStyle = '#000'; g.strokeText(l, w / 2, y); g.fillStyle = gr; g.fillText(l, w / 2, y); });
+        g.lineWidth = sw * 1.25; g.strokeStyle = NAVY; g.strokeText(l, w / 2, y); g.fillStyle = gr; g.fillText(l, w / 2, y); });
       return;
     }
     lines.forEach((l, i) => { const y = y0 + i * lh;
-      g.save(); g.shadowColor = 'rgba(0,0,0,0.85)'; g.shadowBlur = sw * 1.4; g.lineWidth = sw * 1.15; g.strokeStyle = '#000'; g.strokeText(l, w / 2, y); g.restore();
-      g.lineWidth = sw; g.strokeStyle = '#000'; g.strokeText(l, w / 2, y); g.fillStyle = fill; g.fillText(l, w / 2, y); });
+      g.save(); g.shadowColor = 'rgba(0,0,0,0.85)'; g.shadowBlur = sw * 1.4; g.lineWidth = sw * 1.15; g.strokeStyle = NAVY; g.strokeText(l, w / 2, y); g.restore();
+      g.lineWidth = sw; g.strokeStyle = NAVY; g.strokeText(l, w / 2, y); g.fillStyle = fill; g.fillText(l, w / 2, y); });
   }, { mips: false });
   wordTexCache.set(key, t);
   // (a long game says a lot of different words: only the last 150 are kept ready; older ones are let go)

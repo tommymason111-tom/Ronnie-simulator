@@ -52,7 +52,6 @@ import { Imposter } from './imposter.js';
 import { BossFight } from './boss.js';      // (BOSS FIGHT)
 import { PropHunt } from './prophunt.js';
 import { SearchDestroy } from './snd.js';      // (SEARCH AND DESTROY)
-import './tutorial.js';      // (THE COACH: the in-play tutorial, the first time you play each mode)
 import { svg as iconSvg, theme as modeTheme } from './menuart.js';      // (the modes' own screens: drawn icons, each mode's look)
 import { createReadyCheck } from './readycheck.js';      // (READY CHECK before a room's new game)      // (PROP HUNT)
 import { TVs } from './tv.js';
@@ -1187,7 +1186,8 @@ body.flat.mpon #chat-log { display: flex; }
     for (const id of ['imp-tasks', 'ph-feed', 'rp-events']) { const el = $(id); if (!el) continue; if (id === 'rp-events' && (tight || R($('rp-orders')))) continue;      /* (Run the Pub's TO DO: placed by layout on an upright phone (beside ORDERS), otherwise by pubjobs.js (under ORDERS). Both moving it, it jumped between the two: the flicker) */ if (!narrow || side) { unput(el); const r0 = R(el); if (r0) placed.push(r0); continue; } /* (on its side, a phone's left edge is the joystick's: these keep their own place) */ if (!R(el)) continue; put(el, x, y); const r = drop(el); if (r) { y = r.bottom + gap; placed.push(r); } }
     // (a mode's small map, minimap.js: under the box; on a phone on its side there's no room above SPRINT there, so it goes beside the box, the box's height)
     { const el = $('mm-mini'), upr = true; if (el && R(el) && upr) { el.style.width = el.style.height = '96px'; put(el, Math.round(innerWidth - Math.max(10, safeR()) - 96), Math.round(rightBottom + 2)); const r2 = R(el); if (r2) { placed.push(r2); rightBottom = r2.bottom + gap; }
-        { const fd = $('sd-feed'); if (fd && R(fd)) { fd.style.top = Math.round(rightBottom) + 'px'; fd.style.right = Math.max(12, safeR() + 4) + 'px'; fd.style.left = 'auto'; } } }      // (top right, under the corner's buttons; Search & Destroy's kill feed under the map)
+        { const fd = $('sd-feed'); if (fd && R(fd)) { fd.style.top = Math.round(rightBottom) + 'px'; fd.style.right = Math.max(12, safeR() + 4) + 'px'; fd.style.left = 'auto';
+          { const am = R($('sd-ammo')), fr = R(fd); if (am && fr && over(fr, am)) fd.style.right = Math.round(innerWidth - am.left + gap) + 'px'; } } } }      // (top right, under the corner's buttons; Search & Destroy's kill feed under the map; on a phone on its side, the ammo box is just below the map: the feed steps left of it)
       else if (el && R(el)) { el.style.width = el.style.height = ''; put(el, x, y); let r2 = R(el); const ctl = ['btn-sprint', 'btn-emote', 'btn-crouch', 'knob'].map(i => R($(i))).filter(Boolean);
       if (r2 && m && ctl.some(c => over(r2, c))) { const sz = Math.round(Math.max(64, Math.min(r2.width, m.bottom - m.top))); el.style.width = el.style.height = sz + 'px'; put(el, Math.round(m.right + gap), Math.round(m.top)); r2 = R(el); if (r2) placed.push(r2); }
       else if (r2) { y = r2.bottom + gap; placed.push(r2); } } }
@@ -1207,15 +1207,6 @@ body.flat.mpon #chat-log { display: flex; }
       if (r.top < mid) { el.style.top = mid + 'px'; r = R(el); }
       r = drop(el) || r; mid = r.bottom + gap; placed.push(r); };
     for (const id of ['warm-bar', 'ph-top', 'nextAttack', 'imp-alert', 'hint', 'dev-tag']) lane($(id));
-    // THE COACH's hint (tutorial.js): along the bottom just above the touch buttons, narrower beside a tall one (S&D's
-    // ammo) if it has to be; if it'd still reach into the middle of the screen (y 30-70%), under the banners at the top
-    { const tu = $('tut'); let r = R(tu); if (r) { const ctl = ['btn-sprint', 'btn-emote', 'btn-crouch', 'btn-eat', 'btn-throw', 'knob', 'sd-ammo'].map(i => R($(i))).filter(Boolean), x0 = Math.max(10, safeL());
-      const fit = (w) => { tu.style.width = w ? w + 'px' : ''; tu.style.left = x0 + 'px'; tu.style.transform = 'none'; tu.style.bottom = 'auto'; const q = tu.getBoundingClientRect(), on = ctl.filter(c => c.left < q.right && c.right > q.left);
-        return { on, top: Math.min(innerHeight - 12, ...on.map(c => c.top)) - gap - q.height }; };
-      let f = fit(0); const tall = f.on.filter(c => c.top - gap - r.height < innerHeight * 0.7);
-      if (f.top < innerHeight * 0.7 && tall.length) { const w = Math.min(...tall.map(c => c.left)) - gap - x0; if (w >= 220) f = fit(w); }
-      if (f.top < innerHeight * 0.7) { fit(0); tu.style.top = Math.round(mid) + 'px'; } else tu.style.top = Math.round(f.top) + 'px';
-      r = drop(tu); if (r) placed.push(r); } }
   };
   window.__layoutHud = layout;
   setInterval(() => { try { if (player.flatMode && !document.hidden && document.body.classList.contains('flat')) layout(); } catch (e) {} }, 300);      // (as well as from the game loop: some modes' loops don't come by here every frame)
