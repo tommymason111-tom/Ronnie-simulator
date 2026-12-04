@@ -60,6 +60,8 @@ async function onePlace(place, WHO) {
       return { built: R.info.programs.length - n0, total: R.info.programs.length }; });
     await H.waitForFunction(() => window.__shaderWarm, null, { timeout: 60000 }).catch(() => {});
     const base = {}; for (const p of pages) base[p.pname] = (await shot(p)).total;
+    // (the reel is only up ~2.3s, from 3.3s after START: watch for it from now, so a slow map's range checks can't make us miss it)
+    for (const p of pages) await ev(p, () => { window.__reelSeen = false; new MutationObserver(() => { if (document.querySelector('#ph-reel.on')) window.__reelSeen = true; }).observe(document.body, { subtree: true, attributes: true, childList: true, attributeFilter: ['class'] }); });
     // the host presses START (the button on the screen)
     C.ok(await ev(H, () => { const bt = document.querySelector('#ph-ui .start'); return bt && !bt.hidden; }), 'the host has no START button');
     await ev(H, () => document.querySelector('#ph-ui .start').dispatchEvent(new PointerEvent('pointerdown', { bubbles: true })));
@@ -98,7 +100,7 @@ async function onePlace(place, WHO) {
     // then SWAP spins again for something else: two a round, the count on its badge
     const kinds = {};
     for (const [n, i] of hiders.entries()) { const p = pages[i];
-      if (n === 0) { const reel = await p.waitForFunction(() => document.querySelector('#ph-reel.on'), null, { timeout: 15000, polling: 100 }).then(() => true, () => false);
+      if (n === 0) { const reel = await p.waitForFunction(() => window.__reelSeen || document.querySelector('#ph-reel.on'), null, { timeout: 15000, polling: 100 }).then(() => true, () => false);
         C.ok(reel, `${p.pname}: the reel didn't spin to deal a prop`); }
       const k0 = await p.waitForFunction(() => { const m = RS.director.prophunt, me = m.mine(); return me && me.kind && !m.reelOn ? me.kind : null; }, null, { timeout: 20000, polling: 200 }).then(h => h.jsonValue(), () => null);
       C.ok(!!k0, `${p.pname}: wasn't dealt a prop`);

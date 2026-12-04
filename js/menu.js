@@ -475,12 +475,12 @@ if (typeof CanvasRenderingContext2D !== 'undefined' && !CanvasRenderingContext2D
     } catch (e) {}
     try { if (navigator.vibrate && (!navigator.userActivation || navigator.userActivation.hasBeenActive)) navigator.vibrate(8); } catch (e) {}      // (only once they've touched the page: before that the browser refuses, and says so)
   }
-  // the home screen's eating sounds are the game's own recordings (audio.js sfx: 'bite_home' is 4 real bites, a different one each time with a
+  // the home screen's eating sounds are the game's own recordings (the recording set bite_home is 4 real bites, a different one each time with a
   // slight pitch change; 'bleurgh' for the bad snack (no gulp: the owner took the swallow sound out)), through the sound mix. The old beeps are only the fallback
   // for a browser that can't play them.
-  const homeSfx = (name, vol, fall) => import('./audio.js').then(A => { A.initAudio(); const c = A.audioCtx(); if (!c || c.state !== 'running') { try { fall(); } catch (e) {} if (c) c.resume().catch(() => {}); return; } A.sfx(name === 'bite_home' ? 'chomp' : name, null, vol, name === 'bite_home' ? name : null); try { if (navigator.vibrate && (!navigator.userActivation || navigator.userActivation.hasBeenActive)) navigator.vibrate(8); } catch (e) {} }).catch(() => { try { fall(); } catch (e) {} });
-  const chompSfx = () => { window.__homeSfx = (window.__homeSfx || []).concat('bite_home'); homeSfx('bite_home', 0.8, () => { blip(180, 0.07, 'sawtooth', 0.08); setTimeout(() => blip(140, 0.06, 'sawtooth', 0.07), 90); }); };
-  const bleurghSfx = () => { window.__homeSfx = (window.__homeSfx || []).concat('bleurgh'); homeSfx('bleurgh', 0.8, () => blip(110, 0.2, 'sawtooth', 0.06)); };
+  const homeSfx = (name, rec, vol, fall) => (navigator.userActivation && !navigator.userActivation.hasBeenActive ? Promise.reject() : import('./audio.js')).then(A => { A.initAudio(); const c = A.audioCtx(); if (!c || c.state !== 'running') { try { fall(); } catch (e) {} if (c) c.resume().catch(() => {}); return; } A.sfx(name, null, vol, rec); try { if (navigator.vibrate && (!navigator.userActivation || navigator.userActivation.hasBeenActive)) navigator.vibrate(8); } catch (e) {} }).catch(() => { try { fall(); } catch (e) {} });
+  const chompSfx = () => { window.__homeSfx = (window.__homeSfx || []).concat('bite_home'); homeSfx('chomp', 'bite_home', 0.8, () => { blip(180, 0.07, 'sawtooth', 0.08); setTimeout(() => blip(140, 0.06, 'sawtooth', 0.07), 90); }); };
+  const bleurghSfx = () => { window.__homeSfx = (window.__homeSfx || []).concat('bleurgh'); homeSfx('bleurgh', null, 0.8, () => blip(110, 0.2, 'sawtooth', 0.06)); };
 
   // ---------------------------------------------------------------- scrolling on phones
   // Some phones don't scroll a menu page (the character list) when you drag it. If a drag doesn't move the page by

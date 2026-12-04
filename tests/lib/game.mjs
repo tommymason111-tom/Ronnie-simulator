@@ -53,7 +53,7 @@ export async function newPage(browser, { width = 900, height = 560, mobile = fal
 // straight into a place and mode, playing flat; resolves when the game is running
 export async function startGame(page, { place = 'pub', mode = 'roam', dev = false, extra = '' } = {}) {
   if (dev) await page.addInitScript(() => { try { sessionStorage.setItem('rs_dev', '1'); } catch (e) {} });      // (set before the page starts: loading it twice left the first load's half-done requests failing, in WebKit)
-  await page.goto(`http://game.local/index.html?go=1&place=${place}&mode=${mode}${extra}`);
+  await page.goto(`http://game.local/index.html?go=1&place=${place}&mode=${mode}${extra}`, { timeout: 180000 });      // (the 30s default timed out under load: the game is judged by 'ready' below)
   try { await page.waitForFunction(() => window.RS && document.body.classList.contains('ready'), null, { timeout: 180000 }); }
   catch (e) { const st = await page.evaluate(() => JSON.stringify({ url: location.href, rs: !!window.RS, ready: document.body.classList.contains('ready'), body: document.body.className, load: (document.querySelector('#loadscreen') || {}).className, lsText: ((document.querySelector('#loadscreen') || {}).textContent || '').replace(/\s+/g, ' ').slice(0, 160), screen: (document.querySelector('#start .screen.on') || {}).dataset })).catch(x => 'no page: ' + x.message);
     throw new Error(`game never got ready (${place}/${mode}): ${st} errors: ${page.errors.slice(0, 3).join(' | ')}`); }
