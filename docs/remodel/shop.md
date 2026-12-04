@@ -69,17 +69,17 @@ Sheets: `scratchpad/remodel/shop/` (`before/`, `after-N/`, `beforeafter-N.png`, 
 - [x] Stacked shopping baskets — supermarket.js — 1 → 5 — done (2.31.159): twelve nested baskets with slotted sides, rims and folding handles
 
 ## Staff only: the doorway and the stock room
-- [ ] STAFF ONLY doorway: strip curtain, steel jambs, buffers, sign box, keypad, hazard tape — supermarket.js — 3 → ? — todo
+- [x] STAFF ONLY doorway: strip curtain, steel jambs, buffers, sign box, keypad, hazard tape — supermarket.js — 3 → 5 — done (2.31.161): steel channel jambs with liners against the wall ends, yellow buffer rails on brackets, the head (below the wall, which it ran into), the strip rail with a clip per strip, the lit sign box in an aluminium frame, a keypad with keys and a screen
 - [x] Cage trolley of stock — supermarket.js staff-door block — 2 → 5 — done (2.31.158): a roll cage: deck on four castors (plates, forks, tyres, hubs), round posts, mesh back and sides, top rail, a bar across the front; moved clear of the dairy fridges
 - [x] Tall bin by the door — staff-door block — 2 → 5 — done (2.31.158): turned body with beads, base ring, domed lid with its swing flap; moved clear of the veg wall
-- [ ] Pallets of stock — supermarket.js `pallet` — 2 → ? — todo
-- [ ] Pallet racking — stock-room block — 2 → ? — todo
-- [ ] Roll cages — stock-room block — 2 → ? — todo
-- [ ] Pallet truck — stock-room block — 1 → ? — todo
-- [ ] Staff table and mug — stock-room block — 1 → ? — todo
+- [x] Pallets of stock — supermarket.js `pallet` — 2 → 5 — done (2.31.161): real pallets (boards, blocks, stringers) under boxes stacked 2 x 2 a layer, or shrink-wrapped packs on cardboard trays
+- [x] Pallet racking — stock-room block — 2 → 5 — done (2.31.161): upright frames (slotted posts on base plates, horizontal and diagonal bracing), box beams with connectors, wire mesh decks, column guards; boxes sit on the beams (they floated) and clear of the uprights
+- [x] Roll cages — stock-room block — 2 → 5 — done (2.31.161): the roll cages from the shop floor (castors, mesh, rails)
+- [x] Pallet truck — stock-room block — 1 → 5 — done (2.31.161): forks with tapered tips, load and entry rollers, the chassis and hydraulic pump, steering wheels, the tiller with its loop handle and release lever; moved out from under the racking
+- [x] Staff table and mug — stock-room block — 1 → 5 — done (2.31.161): a laminate top with an edge band, apron, square legs on levelling feet; a mug of tea with a handle (it was the size of a flask) and Oliver's empty sandwich pack
 - [x] Staff chairs — kit.js `Kit.chair` — 5 → 5 — done (2.31.142, the pub remodel)
-- [ ] Lockers — stock-room block — 1 → ? — todo
-- [ ] Cardboard boxes (printed from the shop's atlas) — `carton` / `shopAtlas` — 3 → ? — todo
+- [x] Lockers — stock-room block — 1 → 5 — done (2.31.161): a plinth, bodies, doors with vent slots, handles and locks, hinges, a sloping top
+- [x] Cardboard boxes (printed from the shop's atlas) — `carton` / `shopAtlas` — 3 → 5 — done (2.31.161): taped up along the top and down the ends
 
 ## Walls, floors, ceiling, lights, safety kit
 - [ ] Plain walls, front wall, corner pillars — supermarket.js `wallX` / `wallZ` — 1 → ? — todo
@@ -106,4 +106,4 @@ Sheets: `scratchpad/remodel/shop/` (`before/`, `after-N/`, `beforeafter-N.png`, 
 - [ ] Hedge, trees, fence — `buildLidlExterior` (outdoor.js) — 3 → ? — todo
 
 ## Map audit
-Shop entries in `tests/mapaudit_known.json`: 65 at the start (2.31.153). 43 after 2.31.158. 40 after 2.31.159. 25 after 2.31.160.
+Shop entries in `tests/mapaudit_known.json`: 65 at the start (2.31.153). 43 after 2.31.158. 40 after 2.31.159. 25 after 2.31.160. 20 after 2.31.161.
