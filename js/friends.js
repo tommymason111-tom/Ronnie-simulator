@@ -367,8 +367,13 @@ function pulse() { if (!bell) drawBell(); if (!bell) return; bell.classList.remo
 // again every 2s and on a resize, as the HUD changes, so it goes back to its first choice once that's clear)
 function hudBoxes() {
   const W = innerWidth, H = innerHeight, out = [];
-  for (const e of document.body.querySelectorAll('*')) {
-    if (e.closest('#fr-bell, #fr-notes, .frm, canvas, #loadscreen, #boot') || !e.checkVisibility || !e.checkVisibility({ opacityProperty: true, visibilityProperty: true })) continue;
+  // (walked as a tree: a part of the page that isn't drawn at all (display: none: the menus while playing, most of the page)
+  // is passed over whole, not every element in it measured one by one, which was a hitch every 2s in a game)
+  const NF = window.NodeFilter, wk = document.createTreeWalker(document.body, NF.SHOW_ELEMENT, { acceptNode: (e) => {
+    if (/^(fr-bell|fr-notes|loadscreen|boot)$/.test(e.id) || e.tagName === 'CANVAS' || (e.classList && e.classList.contains('frm')) || !e.checkVisibility) return NF.FILTER_REJECT;
+    if (!e.checkVisibility()) return getComputedStyle(e).display === 'contents' ? NF.FILTER_SKIP : NF.FILTER_REJECT;      // (display: contents has no box of its own, but its children do: S&D's button rows)
+    return e.checkVisibility({ opacityProperty: true, visibilityProperty: true }) ? NF.FILTER_ACCEPT : NF.FILTER_SKIP; } });
+  for (let e = wk.nextNode(); e; e = wk.nextNode()) {
     const r = e.getBoundingClientRect(); if (r.width < 4 || r.height < 4 || r.width * r.height > 0.45 * W * H || r.bottom < 0 || r.top > H) continue;
     const cs = getComputedStyle(e), text = [...e.childNodes].some(n => n.nodeType === 3 && n.textContent.trim());
     if (text || /IMG|BUTTON|SVG|INPUT/i.test(e.tagName) || cs.backgroundImage !== 'none' || !/rgba\(0, 0, 0, 0\)|transparent/.test(cs.backgroundColor) || parseFloat(cs.borderTopWidth) > 0) out.push(r); }

@@ -296,11 +296,14 @@ export class Character {
   dropHeld() { if (this.heldItem) this.heldItem.visible = false; }
 
   // A light hit: an animated recoil away from the hit (no ragdoll)
-  flinch(dir, amount = 0.7) {
+  // (extra: an optional (pose, f) => {} run after the lean each frame of it, f = { x, z, amount, t }: Search & Destroy's
+  // hit reactions, where on the body the shot landed: snd.js hitReact)
+  flinch(dir, amount = 0.7, extra = null) {
     _v.copy(dir); _v.y = 0;
     if (_v.lengthSq() < 1e-6) _v.set(0, 0, -1);
-    _v.normalize().applyAxisAngle(_v2.set(0, 1, 0), -this.rag.yaw);     // into their own frame
-    this.flinchDir = { x: _v.x, z: _v.z, amount, t: 0 };
+    const wx = _v.normalize().x, wz = _v.z;      // (the world's way, for the step back)
+    _v.applyAxisAngle(_v2.set(0, 1, 0), -this.rag.yaw);     // into their own frame
+    this.flinchDir = { x: _v.x, z: _v.z, wx, wz, amount, t: 0, extra };
   }
   applyFlinch(dt) {
     const f = this.flinchDir;
@@ -313,7 +316,8 @@ export class Character {
     _q.setFromAxisAngle(_v.set(f.z, 0, -f.x).normalize(), a);
     this.rag.pose.chest.premultiply(_q);
     this.rag.pose.head.premultiply(_q).premultiply(_q);
-    this.rag.root.x += f.x * 0.25 * dt * k * 6; this.rag.root.z += f.z * 0.25 * dt * k * 6;   // step back a touch
+    this.rag.root.x += f.wx * 0.25 * dt * k * 6; this.rag.root.z += f.wz * 0.25 * dt * k * 6;   // step back a touch (along the shot, in the world)
+    if (f.extra) try { f.extra(this.rag.pose, f); } catch (e) { f.extra = null; }
   }
 
   // ---------------- poses (target directions in their own frame, +Z = forward) ----------------

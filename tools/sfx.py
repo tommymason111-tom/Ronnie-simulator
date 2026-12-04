@@ -6,7 +6,7 @@
   python3 tools/sfx.py --only bite_           just the ids starting with this (or a group's name: --only guns)
   python3 tools/sfx.py --manifest             only rewrite assets/sfx/manifest.json from the files that are there
 
-tools/sfx_lines.json: [{"id", "grp", "prompt", "seconds", "variants", "gain"?, "raw"?}]. Each variant is its own
+tools/sfx_lines.json: [{"id", "grp", "prompt", "seconds", "variants", "gain"?, "raw"?, "src"?}] ("src": a CC0 recording cut by hand, only listed). Each variant is its own
 generation of the same prompt: assets/sfx/<id>_<n>.mp3 (mono, silence trimmed off both ends, levelled with ffmpeg).
 A file that's there is never made again (delete it to redo it), so a rerun costs nothing.
 The API key comes from ELEVENLABS_API_KEY (or, in a Claude cloud session, the environment adds it on the way out).
@@ -59,7 +59,7 @@ def main():
     lines = json.load(open(os.path.join(ROOT, 'tools/sfx_lines.json')))
     ids = [l['id'] for l in lines]; assert len(ids) == len(set(ids)), 'two lines share an id'
     only = a[a.index('--only') + 1] if '--only' in a else ''
-    todo = [(l, v) for l in lines if l['id'].startswith(only) or l['grp'] == only for v in variants(l) if not os.path.exists(os.path.join(OUT, v + '.mp3'))]
+    todo = [(l, v) for l in lines if not l.get('src') and (l['id'].startswith(only) or l['grp'] == only) for v in variants(l) if not os.path.exists(os.path.join(OUT, v + '.mp3'))]      # (a line with a "src" is a recording from elsewhere (CC0, assets/sfx/CREDITS.md): never generated, only listed)
     print(f'{len(todo)} files to make, {sum(l["seconds"] for l, _ in todo):.0f} seconds of sound')
     if '--plan' in a or '--manifest' in a:
         if '--manifest' in a: print(len(manifest(lines)), 'sounds in the manifest')

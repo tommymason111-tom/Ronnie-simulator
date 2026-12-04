@@ -8,6 +8,14 @@
 import * as THREE from 'three';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 
+// THE SCREEN'S SIZE WITHOUT LAYING THE PAGE OUT: reading innerWidth / innerHeight makes the browser lay the whole page out
+// first whenever anything on it has changed, and a busy HUD (Search & Destroy's, every frame) changes something every
+// frame, so each read cost a layout. These are kept from the last resize instead (the same numbers).
+let _vw = typeof innerWidth === 'number' ? innerWidth : 0, _vh = typeof innerHeight === 'number' ? innerHeight : 0;
+if (typeof addEventListener === 'function') { const f = () => { _vw = innerWidth; _vh = innerHeight; }; addEventListener('resize', f); addEventListener('orientationchange', f); try { window.visualViewport && window.visualViewport.addEventListener('resize', f); } catch (e) {} }
+export const viewW = () => _vw, viewH = () => _vh;
+
+
 const regrouped = new Map();      // geometry uuid + which material each part uses -> the rearranged copy (shared)
 export function mergeMaterialGroups(root) {
   let saved = 0;

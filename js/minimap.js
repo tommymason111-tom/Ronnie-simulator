@@ -122,7 +122,7 @@ export class MapView {
     g.save(); g.translate(N / 2, N / 2 + N * 0.12); g.rotate(yaw); g.scale(k / pl.ppm, k / pl.ppm); const h = R * 1.5 * pl.ppm, cx = (P.x - pl.x0) * pl.ppm, cz = (P.z - pl.z0) * pl.ppm, sx = Math.max(0, cx - h), sz = Math.max(0, cz - h), sw = Math.min(pl.cv.width, cx + h) - sx, sh = Math.min(pl.cv.height, cz + h) - sz;      // (only the bit round you: a whole level's picture every tenth of a second is wasted work on a phone)
     if (sw > 0 && sh > 0) g.drawImage(pl.cv, sx, sz, sw, sh, sx - cx, sz - cz, sw, sh); g.restore();
     const to = (x, z) => { const dx = (x - P.x) * k, dz = (z - P.z) * k, c2 = Math.cos(yaw), s2 = Math.sin(yaw); return [N / 2 + dx * c2 - dz * s2, N / 2 + N * 0.12 + dx * s2 + dz * c2]; };
-    const took = [];
+    const took = []; g.font = `900 ${Math.round(11 * 2.2)}px "Arial Black", Arial, sans-serif`;      // (the sites' letters' font set once, outside each mark's save/restore: a new font on a canvas that's on the page makes the browser work out the page's styles first, every mark, every tenth of a second)
     for (const m of marks) { if (m.k === 'me') continue; let [u, v] = to(m.x, m.z); const edge = m.k === 'site' || m.k === 'bomb'; const inR = u > 8 && u < N - 8 && v > 8 && v < N - 8;
       if (!inR) { if (!edge) continue; u = Math.max(20, Math.min(N - 20, u)); v = Math.max(20, Math.min(N - 20, v)); for (let k = 0; k < 4 && took.some(([a, b]) => Math.abs(a - u) < 36 && Math.abs(b - v) < 36); k++) { if (u <= 20 || u >= N - 20) v += v + 40 > N - 20 ? -40 : 40; else u += u + 40 > N - 20 ? -40 : 40; } took.push([u, v]); }
       this.mark(g, m, u, v, 2.2, 0); }

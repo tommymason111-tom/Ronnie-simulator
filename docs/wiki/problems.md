@@ -15,3 +15,5 @@
 - 2026-12-04: Lobby: the friends bell sits on top of the CHAT sheet's title (docs/mockups/social/now_chat.png). Fix it with the lobby build once the owner picks from social.html.
 - 2026-12-04: Version clashes are frequent with 3 agents pushing; 2.31.171 and .172 were both taken while my tests ran. Always re-read origin's GAME_VERSION right before pushing.
 - 2026-12-04: Already failing on origin, not caused by the background-sound fix: `soundstart` ("sound started before any tap") and `sounds` (`bite_home` in menu.js:469 isn't a sound in audio.js; `chomp` is also used in menu.js). Both come from the home-screen sounds. Not yet fixed.
+- 2026-12-04: S&D lagged on phones mostly from CSS `body:has(#sd-pick.on)`-style rules: any class/text change anywhere then restyled the whole page (~425 elements, ~20ms a frame at 4x slowdown, 3-4 times a frame via innerWidth/getBoundingClientRect/canvas font reads). Fixed 2.31.179 (body classes, `viewW()`/`viewH()`); never put a `:has()` on body/html. `tests/perfsnd.test.mjs` guards it.
+- 2026-12-04: players and S&D bots (main.js Avatar) never ran `applyFlinch`, so hit flinches were invisible; fixed 2.31.179.

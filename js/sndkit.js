@@ -124,8 +124,9 @@ export const MAPS = {
   // each round; the two are about as far from the sites), the defenders from the far end of the beer garden; the sites
   // are where the pub meets the garden (everything funnels through the passage)
   pub:    { att: [9.65, -19.55], att2: [-28.15, 1.75], def: [0.05, 38.05], A: [3.95, 14.05, 2.0], B: [-5.95, 19.15, 2.4], team: 5, names: { A: 'THE PASSAGE', B: 'THE BEER GARDEN' }, spawnNames: { att: 'THE CAR PARK', att2: 'THE BACK OF THE RESTAURANT', def: 'THE BOTTOM OF THE GARDEN' } },
-  // Lidl: the attackers come in the entrance, the defenders from the back of the stock room
-  shop:   { att: [12.78, 10.35], def: [4.68, -12.75], A: [-4.02, 0.15, 2.4], B: [-6.12, -10.05, 2.4], team: 5, names: { A: 'THE MIDDLE AISLES', B: 'THE BACK AISLE' }, spawnNames: { att: 'THE ENTRANCE', def: 'THE STOCK ROOM' } },
+  // Lidl: the attackers come in the entrance, the defenders from the far corner of the shop floor, opposite it (by the
+  // freezers; the owner, 2026-12-04: not the stock room / break room)
+  shop:   { att: [12.78, 10.35], def: [-17.0, -12.6], A: [-4.02, 0.15, 2.4], B: [-6.12, -10.05, 2.4], team: 5, names: { A: 'THE MIDDLE AISLES', B: 'THE BACK AISLE' }, spawnNames: { att: 'THE ENTRANCE', def: 'THE FREEZERS' } },
   // Lewis's: the attackers come out of the living room, the defenders from the summer house at the bottom of the garden
   garden: { att: [-0.35, 9.15], def: [-3.65, -16.35], A: [3.55, -6.15, 2.2], B: [-3.05, -11.55, 2.6], team: 4, names: { A: 'THE PATIO', B: 'THE LAWN' }, spawnNames: { att: 'THE LIVING ROOM', def: 'THE SUMMER HOUSE' } },
 };

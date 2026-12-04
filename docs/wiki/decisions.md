@@ -189,3 +189,4 @@
   - Join in: build MY HONEST REACTION (everyone) and SIUUU IN SYNC.
   - Two-person: build HIGH FIVE and CHEST BUMP. How they start (owner): "Rather than choosing who to do it with you should start the emote and then someone can come near you within a radius and it will give you them the option to do it with them". You start the emote on your own and hold the pose; anyone who comes within a radius gets a prompt to join in.
   - The interactivity build, these included, starts once the owner has picked the button layouts (buttons.html), as they asked.
+- 2026-12-04: S&D: every shot its own sound (real CC0 gunshots, your own vs distant), hit markers + body flinch on hits; Lidl's defenders spawn in the far corner opposite the entrance (THE FREEZERS), not the stock room / break room (2.31.179).

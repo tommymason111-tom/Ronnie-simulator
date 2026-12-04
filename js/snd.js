@@ -56,6 +56,19 @@ const finite = (...v) => v.every(n => typeof n === 'number' && isFinite(n));
 const v3ok = (v) => Array.isArray(v) && v.length === 3 && v.every(n => typeof n === 'number' && isFinite(n) && Math.abs(n) < 1e4);
 const other = (t) => t === 'R' ? 'B' : 'R';
 // every cell that can be walked to from a spot (side to side only: nav.path never cuts a corner, so it's the same set)
+// A HIT, WHERE IT LANDED (the owner: "the enemy players body reacting or moving slightly to the hit"): on top of the
+// flinch's lean away and step back (character.js flinch), the head snaps back for a headshot, the shoulder on the side
+// that was hit jerks back for a body shot, the hips buckle and they fold over for a leg. Fast in (50ms), eased out (~0.3s)
+const _hq = new THREE.Quaternion(), _ha = new THREE.Vector3(), _hy = new THREE.Vector3(0, 1, 0);
+function hitKick(z, side) {
+  return (pose, f) => {
+    const t = f.t, k = t < 0.05 ? t / 0.05 : Math.max(0, 1 - (t - 0.05) / 0.3); if (k <= 0) return;
+    const e = k * k * (3 - 2 * k), ax = _ha.set(f.z, 0, -f.x); if (ax.lengthSq() < 1e-6) ax.set(1, 0, 0); ax.normalize();      // (ax: the lean's own axis, away from the shot)
+    if (z === 1) { if (pose.head) pose.head.premultiply(_hq.setFromAxisAngle(ax, 0.3 * e)).premultiply(_hq.setFromAxisAngle(_hy, side * 0.2 * e)); }
+    else if (z === 2) { if (pose.pelvis) pose.pelvis.premultiply(_hq.setFromAxisAngle(_hy, side * 0.22 * e)); if (pose.chest) pose.chest.premultiply(_hq.setFromAxisAngle(ax, -0.25 * e)); }
+    else { if (pose.chest) pose.chest.premultiply(_hq.setFromAxisAngle(_hy, side * 0.32 * e)); if (pose.head) pose.head.premultiply(_hq.setFromAxisAngle(ax, 0.08 * e)); }
+  };
+}
 function reachable(nav, p) {
   const out = new Uint8Array(nav.free.length), s = nav.nearestFree(p[0], p[1]); if (s < 0) return out; const q = [s]; out[s] = 1;
   while (q.length) { const k = q.pop(), i = k % nav.nx, j = (k - i) / nav.nx;
@@ -540,9 +553,9 @@ export class SearchDestroy {
     if (by === this.me || v === this.me) { this.dmgLog.push({ by, v, d, z, g: G.id, t: this.clock }); if (this.dmgLog.length > 60) this.dmgLog.shift(); }
     if (at) { const p = at.clone().add({ x: 0, y: hs ? 0 : z === 2 ? -1.1 : -0.5, z: 0 }); this.burst(p, hs ? [0xff2020, 0xffd400, 0xffffff] : [G.splat || 0xc62828, G.tr || 0xff5252], hs ? 14 : 8, 1.4); this.splatFloor(at, G, false);
       if (v !== this.me) this.g.words && this.g.words.show((hs ? '\uE06A ' : '') + Math.round(d), at.clone().add({ x: 0, y: 0.35, z: 0 }), hs ? '#f0b440' : z === 2 ? '#c3cad6' : '#fff', 0.14, 0.8); }
-    this.hitReact(v, Array.isArray(m.p) && m.p.length === 3 && finite(...m.p) ? new THREE.Vector3(...m.p) : this.headOf(by, new THREE.Vector3()), z);
+    { const hp = Array.isArray(m.p) && m.p.length === 3 && finite(...m.p) ? new THREE.Vector3(...m.p) : null, sh = this.headOf(by, new THREE.Vector3()); this.hitReact(v, sh || hp, z, hp); }      // (pushed away from the shooter, reacting where it landed)
     if (v === this.me) this.hurt(d, m.p, hs, by);
-    if (by === this.me && v !== this.me) { this.hitMarker(false, hs); sfx(hs ? 'sd_headshot' : 'sd_hitmark', null, 0.8); track('sdDmg', d); }
+    if (by === this.me && v !== this.me) { this.hitMarker(false, hs); sfx(hs ? 'sd_headshot' : 'sd_hitmark', null, 0.55); track('sdDmg', d); }      // (the marker and its tick: sndui hitMarker; the thwack of it landing under them)
   }
   killed(m) {
     const v = String(m.v), V = this.F.get(v); if (!V) return; V.alive = false; V.hp = 0; V.d = (V.d || 0) + 1; V.acting = null; const by = String(m.by || ''), K = this.F.get(by), hs = !!m.hs;
@@ -635,7 +648,7 @@ export class SearchDestroy {
     if (!v3ok(m.a) || !v3ok(m.b)) return; const f = this.F.get(id); if (!f || !f.alive) return; const a = new THREE.Vector3(...m.a), b = new THREE.Vector3(...m.b); if (a.distanceTo(b) > 140) return;
     const G = GUNS[Number(m.g)] || GUN[f.gun] || GUN[FREE_GUN]; f.shotT = this.clock;
     const n = clamp(Number(m.n) || 1, 1, 5); for (let i = 0; i < n; i++) { const e = i ? b.clone().add({ x: (Math.random() - 0.5) * 0.8, y: (Math.random() - 0.5) * 0.5, z: (Math.random() - 0.5) * 0.8 }) : b; this.tracer(a, e, G, false); }
-    const dir = b.clone().sub(a).normalize(); this.flash(a, G, dir); this.kick[id] = 1; sfx(G.sfx, a, 0.8);
+    const dir = b.clone().sub(a).normalize(); this.flash(a, G, dir); this.kick[id] = 1; this.shotSnd(G, a, id);
     // (where it ended: a mark if that's a wall or the floor, not someone)
     const tr = this.trace(a, dir, a.distanceTo(b) + 0.3, null); if (tr.holes.length && tr.holes[0][0].distanceTo(b) < 0.4) this.impact(tr.holes[0][0], tr.holes[0][1], G);
   }
@@ -874,10 +887,13 @@ export class SearchDestroy {
     for (let i = a; i < this.allies.length; i++) this.allies[i].visible = false;
   }
   // someone hit (everyone's game): their body reacts to where (a head snaps back, a body shot staggers, a leg buckles)
-  hitReact(v, from, z) {
+  hitReact(v, from, z, hitAt) {
     const av = this.avatar(v), at = this.headOf(v, new THREE.Vector3()); if (!av || !av.c || !av.c.flinch || !at || v === this.me) return;
     const dir = from ? at.clone().sub(from) : new THREE.Vector3(0, 0, 1); dir.y = 0; if (dir.lengthSq() < 1e-6) dir.set(0, 0, 1); dir.normalize();
-    try { av.c.flinch(dir, z === 1 ? 1.8 : z === 2 ? 0.55 : 1.1); } catch (e) {}
+    // (where it landed, in their own frame: which side of them, so the right shoulder jerks for a hit on the right)
+    const r = av.c.rag, p = hitAt && isFinite(hitAt.x) ? hitAt : null, yaw = r && isFinite(r.yaw) ? r.yaw : 0;
+    const side = p ? Math.sign((p.x - at.x) * Math.cos(yaw) - (p.z - at.z) * Math.sin(yaw)) || 1 : Math.random() < 0.5 ? -1 : 1;
+    try { av.c.flinch(dir, z === 1 ? 1.0 : z === 2 ? 0.45 : 0.6, hitKick(z, side)); } catch (e) {}
   }
   // down for good this round: a ragdoll falling the way the shot pushed them (it stays down till the next round)
   fall(v, from, z) {

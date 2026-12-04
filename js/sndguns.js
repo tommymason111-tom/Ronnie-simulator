@@ -21,7 +21,7 @@ const smooth = (k) => { k = clamp(k, 0, 1); return k * k * (3 - 2 * k); };
 const span = (f, a, b) => smooth((f - a) / (b - a));       // 0 before a, 1 after b, eased between
 const bump = (f, a, b) => f <= a || f >= b ? 0 : Math.sin((f - a) / (b - a) * Math.PI);      // 0 -> 1 -> 0 between a and b
 const SLEEVE = { R: 0xff5a3d, B: 0x3da5ff };
-const _q = new THREE.Quaternion(), _q2 = new THREE.Quaternion(), _e = new THREE.Euler(), _v = new THREE.Vector3(), _w = new THREE.Vector3(), _m4 = new THREE.Matrix4(), _up = new THREE.Vector3(0, 1, 0);
+const _aimRc = new THREE.Raycaster(), _aimXY = new THREE.Vector2(), _q = new THREE.Quaternion(), _q2 = new THREE.Quaternion(), _e = new THREE.Euler(), _v = new THREE.Vector3(), _w = new THREE.Vector3(), _m4 = new THREE.Matrix4(), _up = new THREE.Vector3(0, 1, 0);
 let flashMat = null, fGeo = null, pliers = null, bombG = null;
 
 // the closest a ray gets to a segment: { t along the ray, d² apart } (for the bodies' hit capsules)
@@ -118,11 +118,12 @@ export const GUNSYS = {
       if (n < 4 || G.pellets < 2) for (const [q, nn] of tr.holes) this.impact(q, nn, G); }
     // what everyone sees: the tracer(s), the flash, the bang; your own gun kicks and spits out an empty
     for (let i = 0; i < Math.min(ends.length, 5); i++) this.tracer(from, ends[i], G, true);
-    this.flash(from, G, ray.direction); this.vmFlash(); sfx(G.sfx, null, 0.85); this.kick[this.me] = 1; this.recoil(G); track('sdShots');
+    this.flash(from, G, ray.direction); this.vmFlash(); this.shotSnd(G); this.kick[this.me] = 1; this.recoil(G); track('sdShots');
     if (!G.cycle && G.rtype !== 'cyl' && G.rtype !== 'shell') this.ejectCasing(G);
     this.my.bloom = Math.min(G.bloomMax || 0, this.my.bloom + (G.bloom || 0)) || this.my.bloom; this.my.shotN++; this.my.lastShot = t;
     for (const h of P.hands || []) if (h.handedness === 'right') h.pulse && h.pulse(G.pellets > 1 || G.dmg > 50 ? 1 : 0.45, 50);
     this.net.send({ t: 'sdShot', a: [r2(from.x), r2(from.y), r2(from.z)], b: [r2(ends[0].x), r2(ends[0].y), r2(ends[0].z)], g: G.i, n: Math.min(5, ends.length) });
+    if (hits.size) { let hs = false; for (const e of hits.values()) if (e.z === 1) hs = true; this.hitMarker && this.hitMarker(false, hs, true); }      // (the hit marker the moment it lands: the host's word follows)
     for (const [id, e] of hits) this.ask('sdHit', { v: id, d: Math.round(Math.min(e.d, G.dmg * G.pellets * G.hs * 1.5)), hs: e.z === 1 ? 1 : 0, z: e.z, g: G.id, p: [r2(e.p.x), r2(e.p.y), r2(e.p.z)] });
     for (const i of glass) this.ask('sdGlass', { i });
     if (mates && t > (this.mateT || 0)) { this.mateT = t + 1.2; this.pop('\uE05B THAT\'S YOUR TEAM-MATE!', '#4fc3ff'); this.mateHit && this.mateHit(); }
@@ -135,11 +136,12 @@ export const GUNSYS = {
     const from = this.muzzle(ray), jit = (d0, sp) => { const d = d0.clone(); if (sp > 0) { const u = new THREE.Vector3().crossVectors(d, Math.abs(d.y) < 0.95 ? _up : new THREE.Vector3(1, 0, 0)).normalize(), w = new THREE.Vector3().crossVectors(d, u), a = Math.random() * 6.28, r = Math.sqrt(Math.random()) * sp; d.addScaledVector(u, Math.cos(a) * r).addScaledVector(w, Math.sin(a) * r).normalize(); } return d; };
     if (G.proj) { const v = jit(ray.direction, spread).multiplyScalar(G.proj.speed); if (G.proj.grav > 5) v.y += 2.2;      // (a lob: aimed a little up)
       this.addProj(G, from, v, this.me); this.net.send({ t: 'sdProj', a: [r2(from.x), r2(from.y), r2(from.z)], v: [r2(v.x), r2(v.y), r2(v.z)], g: G.i });
-      this.flash(from, G, ray.direction); this.vmFlash(); sfx(G.sfx, null, 0.9); }
+      this.flash(from, G, ray.direction); this.vmFlash(); this.shotSnd(G); }
     else { const hits = new Map(), glass = new Set(); let mates = 0;
       for (let n = 0; n < 3; n++) { const d = jit(ray.direction, spread), tr = this.trace(ray.origin, d, G.range, G); if (tr.glass >= 0) glass.add(tr.glass);
         if (tr.hit && tr.hit.mate) mates++; else if (tr.hit) { const e = hits.get(tr.hit.id) || { d: 0, z: tr.hit.z, p: tr.hit.point }; e.d += G.dmg / 3 * falloff(G, tr.hit.t) * (tr.hit.z === 1 ? G.hs : 1) * (this.perk('dmg') ? 1.5 : 1); hits.set(tr.hit.id, e); } }
       this.spray(from, ray.direction, G); if (t > (this.flameSndT || 0)) { this.flameSndT = t + 0.2; sfx(G.sfx, null, 0.7); this.net.send({ t: 'sdShot', a: [r2(from.x), r2(from.y), r2(from.z)], b: [r2(from.x + ray.direction.x * G.range), r2(from.y + ray.direction.y * G.range), r2(from.z + ray.direction.z * G.range)], g: G.i, n: 1 }); }
+      if (hits.size) this.hitMarker && this.hitMarker(false, false, true);
       for (const [id, e] of hits) this.ask('sdHit', { v: id, d: Math.max(1, Math.round(e.d)), hs: e.z === 1 ? 1 : 0, z: e.z, g: G.id, p: [r2(e.p.x), r2(e.p.y), r2(e.p.z)] });
       for (const i of glass) this.ask('sdGlass', { i }); if (mates && t > (this.mateT || 0)) { this.mateT = t + 1.2; this.pop('\uE05B THAT\'S YOUR TEAM-MATE!', '#4fc3ff'); } }
     this.kick[this.me] = 1; this.recoil(G); this.my.lastShot = t; track('sdShots');
@@ -183,7 +185,7 @@ export const GUNSYS = {
   },
   stuckTick(dt) { if (!this.stuck) return; this.stuck = this.stuck.filter(s2 => { s2.t += dt; if (s2.t > 6) { this.grp.remove(s2.m); return false; } return true; }); },
   // someone else's egg or chip (or a bot's): just to see (their own game does the damage)
-  remoteProj(id, m) { const G = GUNS[Number(m.g)], f = this.F.get(id); if (!G || !G.proj || !f || !f.alive) return; const a = new THREE.Vector3(...m.a), v = new THREE.Vector3(...m.v); if (v.length() > 200) return; this.addProj(G, a, v, id); this.flash(a, G, v.clone().normalize()); sfx(G.sfx, a, 0.8); f.shotT = this.clock; this.kick[id] = 1; },
+  remoteProj(id, m) { const G = GUNS[Number(m.g)], f = this.F.get(id); if (!G || !G.proj || !f || !f.alive) return; const a = new THREE.Vector3(...m.a), v = new THREE.Vector3(...m.v); if (v.length() > 200) return; this.addProj(G, a, v, id); this.flash(a, G, v.clone().normalize()); this.shotSnd(G, a, id); f.shotT = this.clock; this.kick[id] = 1; },
   // how wide the shots go right now: the gun's own, aimed or not, how much it's bloomed, and moving
   spreadNow(G = this.curG()) {
     const P = this.g.player, k = smooth(this.my.adsK), moving = P.flatMove ? Math.hypot(P.flatMove.x, P.flatMove.z) > 0.2 : false;
@@ -221,6 +223,16 @@ export const GUNSYS = {
       const ang = d.normalize().angleTo(ray.direction); if (ang > 0.05 * Math.max(0.6, Math.min(1.5, 8 / L))) continue; if (!this.canSee(ray.origin, h)) continue; if (!best || ang < best.ang) best = { id, t: L, z: 0, hs: false, ang, point: h.clone() }; }
     return best;
   },
+  // THE BANG: every shot its own (the owner: "I need a sound to happen for each individual shot or it just blends into
+  // one"). Real recordings (assets/sfx/CREDITS.md): yours is the close-up crack with the body and the open-air tail under it;
+  // anyone else's is the same gun heard from further off (its own recording), duller the further away (a low-pass) and
+  // quieter (the panner). Each wanders a little in pitch and loudness, and a new shot pulls the last one's tail down
+  // (choke), so a fast gun is a run of shots, not a wash
+  shotSnd(G, at, id) {
+    if (!at) return sfx(G.sfx, null, 0.85, null, { vv: 0.18, choke: 'me' });
+    const h = this.g.player && this.g.player.head, d = h ? Math.hypot(at.x - h.x, at.y - h.y, at.z - h.z) : 10;
+    return sfx(G.sfx, at, 0.8, G.sfx + '_far', { vv: 0.2, lp: d < 8 ? 0 : 16000 / (1 + (d - 8) / 7), choke: 'p' + id });
+  },
   aimRay(sx, sy) {
     const P = this.g.player, ray = new THREE.Ray();
     if (this.g.renderer.xr.isPresenting) { const h = (P.hands || []).find(h => h.source && h.handedness === 'right' && h.ctrl) || (P.hands || []).find(h => h.ctrl); if (!h) return null;
@@ -228,9 +240,9 @@ export const GUNSYS = {
       if (this.vrGun && this.vrGun.parent) { this.vrGun.updateMatrixWorld(true); this.vrGun.getWorldPosition(ray.origin); this.vrGun.getWorldQuaternion(_q); }
       else { h.ctrl.getWorldPosition(ray.origin); h.ctrl.getWorldQuaternion(_q); }
       ray.direction.set(0, 0, -1).applyQuaternion(_q); return ray; }
-    const cam = this.g.camera, rc = new THREE.Raycaster(), cvr = this.g.renderer.domElement.getBoundingClientRect();
-    const nx = sx == null ? 0 : ((sx - cvr.left) / cvr.width) * 2 - 1, ny = sy == null ? 0 : -((sy - cvr.top) / cvr.height) * 2 + 1;
-    cam.updateMatrixWorld(); rc.setFromCamera({ x: nx, y: ny }, cam); return rc.ray;
+    const cam = this.g.camera, rc = _aimRc, cvr = sx == null && sy == null ? null : this.g.renderer.domElement.getBoundingClientRect();      // (the canvas is only measured for a point off the middle: measuring it laid the page out every frame)
+    const nx = !cvr || sx == null ? 0 : ((sx - cvr.left) / cvr.width) * 2 - 1, ny = !cvr || sy == null ? 0 : -((sy - cvr.top) / cvr.height) * 2 + 1;
+    cam.updateMatrixWorld(); _aimXY.set(nx, ny); rc.setFromCamera(_aimXY, cam); return ray.copy(rc.ray);
   },
   muzzle(ray) {
     const g = this.vGun && this.vGun.visible ? this.vGun : this.vrGun && this.vrGun.parent && this.vrGun.visible ? this.vrGun : null;

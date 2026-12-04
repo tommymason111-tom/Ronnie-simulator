@@ -10,6 +10,7 @@ import { track } from './awards.js';
 import { rr, txt } from './impgames.js';
 import { MapView } from './minimap.js';
 import { svg } from './menuart.js';      // (drawn icons on its menus, not emoji)
+import { viewW, viewH } from './perf.js';      // (the screen's size without a layout)
 import { HP, GUNS, GUN, PRIMARIES, SIDEARMS, FREE_GUN, gunBars, drawGunArt, foodGuns, PERKS, money, newGun, TEAMS, SDW } from './sndkit.js';
 
 // (the teams' names, the kill verbs and the multi-kill calls: sndkit.js, food or not)
@@ -65,10 +66,13 @@ body.snd.flat #sd-top { display: flex; } #sd-top .bar { display: flex; align-ite
 #sd-cross { position: fixed; left: 50%; top: 50%; width: 0; height: 0; z-index: 41; pointer-events: none; display: none; } body.snd.flat #sd-cross.on { display: block; }
 #sd-cross .t { position: absolute; background: #fff; box-shadow: 0 0 2px #000, 0 0 1px #000; } #sd-cross .t.u, #sd-cross .t.d { width: 2px; height: 9px; left: -1px; } #sd-cross .t.l, #sd-cross .t.r { width: 9px; height: 2px; top: -1px; }
 #sd-cross .dot { position: absolute; width: 4px; height: 4px; left: -2px; top: -2px; border-radius: 50%; background: #ff3b3b; box-shadow: 0 0 2px #000; }
-#sd-hm { position: absolute; left: -16px; top: -16px; width: 32px; height: 32px; opacity: 0; } #sd-hm::before, #sd-hm::after { content: ''; position: absolute; left: 14px; top: 0; width: 4px; height: 32px; background: linear-gradient(#fff 0 35%, transparent 35% 65%, #fff 65%); }
-#sd-hm::before { transform: rotate(45deg); } #sd-hm::after { transform: rotate(-45deg); } #sd-hm.on { animation: sdhm .35s ease-out; } #sd-hm.kill::before, #sd-hm.kill::after { background: linear-gradient(#ff2020 0 35%, transparent 35% 65%, #ff2020 65%); } #sd-hm.kill.on { animation: sdhm .6s ease-out; }
-#sd-hm.hs::before, #sd-hm.hs::after { background: linear-gradient(#f0b440 0 35%, transparent 35% 65%, #f0b440 65%); }
-@keyframes sdhm { 0% { opacity: 1; transform: scale(1.4); } 100% { opacity: 0; transform: scale(1); } }
+#sd-hm { position: fixed; left: 50%; top: 50%; width: 0; height: 0; z-index: 42; pointer-events: none; }      /* (THE HIT MARKER: its own, in the middle, so it shows aimed in and scoped too (it was part of the crosshair, which hides then)) */
+#sd-hm i { position: absolute; left: -1.5px; top: -11px; width: 3px; height: 7px; border-radius: 1px; background: #fff; box-shadow: 0 0 0 1px rgba(0,0,0,0.75); opacity: 0; transform-origin: 1.5px 11px; }
+#sd-hm i:nth-child(1) { transform: rotate(45deg); } #sd-hm i:nth-child(2) { transform: rotate(135deg); } #sd-hm i:nth-child(3) { transform: rotate(225deg); } #sd-hm i:nth-child(4) { transform: rotate(315deg); }
+#sd-hm.on i { animation: sdhm .28s ease-out; } #sd-hm.hs i { background: #ffd23a; height: 9px; top: -14px; transform-origin: 1.5px 14px; } #sd-hm.hs.on i { animation-duration: .4s; }
+#sd-hm.kill i { background: #ff2d2d; width: 4px; left: -2px; height: 10px; top: -16px; transform-origin: 2px 16px; } #sd-hm.kill.on i { animation: sdhmk .55s ease-out; }
+@keyframes sdhm { 0% { opacity: 1; scale: 1.45; } 25% { opacity: 1; scale: 1; } 100% { opacity: 0; scale: 1; } }
+@keyframes sdhmk { 0% { opacity: 1; scale: 1.7; } 25% { opacity: 1; scale: 1; } 70% { opacity: 1; } 100% { opacity: 0; scale: 1.1; } }
 #sd-dir { position: fixed; left: 50%; top: 50%; width: 0; height: 0; z-index: 41; pointer-events: none; } #sd-dir .arc { position: absolute; left: -70px; top: -70px; width: 140px; height: 140px; transition: opacity 1.1s; }
 #sd-dir .arc::before { content: ''; position: absolute; left: 40px; top: -8px; width: 60px; height: 24px; border-radius: 50% 50% 0 0 / 100% 100% 0 0; border-top: 7px solid rgba(255,30,30,0.9); filter: drop-shadow(0 0 4px #f00); }
 #sd-vig { position: fixed; inset: 0; pointer-events: none; z-index: 40; opacity: 0; transition: opacity .3s; background: radial-gradient(ellipse at center, rgba(0,0,0,0) 45%, rgba(170,0,0,0.6) 100%); } #sd-vig.on { opacity: 1; animation: sdbeat 1.1s infinite; } #sd-vig.crit { background: radial-gradient(ellipse at center, rgba(0,0,0,0) 28%, rgba(120,0,0,0.55) 70%, rgba(60,0,0,0.92) 100%); animation-duration: .7s; }
@@ -83,7 +87,7 @@ body.snd.flat #sd-top { display: flex; } #sd-top .bar { display: flex; align-ite
 #sd-count { position: fixed; left: 50%; top: calc(30vh - 36px); transform: translate(-50%, -50%); z-index: 62; pointer-events: none; font: 900 56px "Arial Black", Arial, sans-serif; color: #fff; text-shadow: 0 6px 0 rgba(0,0,0,0.5), 0 0 24px #ff9f1c; opacity: 0; } #sd-count.on { animation: sdcount .9s ease-out forwards; }
 @keyframes sdcount { 0% { opacity: 0; transform: translate(-50%, -50%) scale(2); } 20% { opacity: 1; transform: translate(-50%, -50%) scale(1); } 100% { opacity: 0; transform: translate(-50%, -50%) scale(0.7); } }
 #sd-left { position: fixed; left: max(8px, env(safe-area-inset-left)); top: calc(max(10px, env(safe-area-inset-top)) + 50px); z-index: 43; display: none; flex-direction: column; gap: 3px; align-items: flex-start; pointer-events: none; max-width: calc(29vw - 8px); font: 900 10px "Arial Black", Arial, sans-serif; color: #fff; }
-body.snd.flat #sd-left { display: flex; } body.snd #chat-log { max-width: 27vw !important; }      /* (the chat lines keep to the left edge: the middle stays clear) */ body:has(#sd-splash.on) #sd-left, body:has(#sd-splash.on) #mm-mini, body.sd-picking #sd-left, body.sd-scoped #sd-left { visibility: hidden; }
+body.snd.flat #sd-left { display: flex; } body.snd #chat-log { max-width: 27vw !important; }      /* (the chat lines keep to the left edge: the middle stays clear) */ body.sd-splash-on #sd-left, body.sd-splash-on #mm-mini, body.sd-picking #sd-left, body.sd-scoped #sd-left { visibility: hidden; }
 @media (max-aspect-ratio: 1/1) { body.compact-ui #sd-left { top: calc(max(10px, env(safe-area-inset-top)) + 116px); } }      /* (an upright phone: the notes go under the score bar, which needs the width) */
 #sd-note { display: flex; flex-direction: column; gap: 3px; align-items: flex-start; max-width: 100%; } #sd-note span { font-size: 10px !important; padding: 2px 8px !important; max-width: 100%; overflow: hidden; text-overflow: ellipsis; box-sizing: border-box; }
 #sd-feed { position: fixed; right: max(12px, calc(env(safe-area-inset-right) + 4px)); top: 170px; z-index: 43; display: none; flex-direction: column; gap: 2px; align-items: flex-end; pointer-events: none; font: 900 9px "Arial Black", Arial, sans-serif; color: #fff; max-width: calc(30vw - 8px); } body.snd.flat #sd-feed { display: flex; } body.sd-picking #sd-feed, body.sd-scoped #sd-feed { visibility: hidden; } #sd-feed > div { max-width: calc(30vw - 8px) !important; box-sizing: border-box; min-width: 0; }
@@ -220,9 +224,15 @@ export const UI = {
       const room = new THREE.Mesh(new THREE.SphereGeometry(1.6, 16, 10), new THREE.MeshBasicMaterial({ map: new THREE.CanvasTexture(dark), transparent: true, depthTest: false, depthWrite: false, side: THREE.DoubleSide })), card = new THREE.Mesh(new THREE.PlaneGeometry(0.8, 0.4), new THREE.MeshBasicMaterial({ map: tx, transparent: true, depthTest: false, depthWrite: false }));
       room.renderOrder = 998; card.renderOrder = 999; card.position.set(0, 0, -1.2); this.coverVR = new THREE.Group(); this.coverVR.add(room, card); this.coverVR.traverse(o => { o.frustumCulled = false; }); this.coverVR.visible = false; this.g.camera.add(this.coverVR); }
     this.covering = true; this.coverTick(this.g.renderer.xr.isPresenting);
-    this.topEl = el('sd-top'); this.crossEl = el('sd-cross'); this.crossEl.innerHTML = '<i class="t u"></i><i class="t d"></i><i class="t l"></i><i class="t r"></i><i class="dot"></i><i id="sd-hm"></i><i class="nf">\uE05B TEAM-MATE</i>'; this.hmEl = this.crossEl.querySelector('#sd-hm');
+    this.topEl = el('sd-top'); this.crossEl = el('sd-cross'); this.crossEl.innerHTML = '<i class="t u"></i><i class="t d"></i><i class="t l"></i><i class="t r"></i><i class="dot"></i><i class="nf">\uE05B TEAM-MATE</i>'; this.hmEl = el('sd-hm'); this.hmEl.innerHTML = '<i></i><i></i><i></i><i></i>';
     this.dirEl = el('sd-dir'); this.vigEl = el('sd-vig'); this.flashEl = el('sd-flash'); this.deadEl = el('sd-dead'); this.progEl = el('sd-prog'); this.progEl.innerHTML = '<div class="ring"><b>\uE026</b></div><span>PLANTING</span>';
     this.popEl = el('sd-pop'); this.multiEl = el('sd-multi'); this.countEl = el('sd-count'); this.feedEl = el('sd-feed'); this.leftEl = el('sd-left'); this.noteEl = document.createElement('div'); this.noteEl.id = 'sd-note'; this.leftEl.append(this.noteEl); this.hpEl = el('sd-hp'); this.hpEl.innerHTML = '<span>\uE028 <b>150</b></span><s><u></u></s><em></em>'; this.splashEl = el('sd-splash'); this.tintEl = el('sd-tint'); this.scopeEl = el('sd-scope'); this.scopeEl.innerHTML = '<i class="rg"></i><i class="h"></i><i class="v"></i>' + [-3, -2, -1, 1, 2, 3].map(k => `<i class="tk" style="transform:translate(${k * 7}vmin,0)"><b style="left:-1px;top:-6px;width:2px;height:12px"></b></i><i class="tk" style="transform:translate(0,${k * 7}vmin)"><b style="left:-6px;top:-1px;width:12px;height:2px"></b></i>`).join('') + '<i class="md"></i><i class="dt"></i><i class="rd">ZOOM ×3.6</i>'; this.adotEl = el('sd-adot'); this.marksEl = el('sd-marks'); this.pickEl = el('sd-pick'); this.boardEl = el('sd-board'); this.endEl = el('sd-end');
+    // (the shop, the scoreboard and the round's splash being up is mirrored onto the body as sd-pick-on / sd-board-on /
+    // sd-splash-on, for the rules that move other things out of their way. Those rules were body:has(#sd-pick.on): with
+    // a :has() on the body, every class or text change anywhere on the page (the HUD's numbers, every frame) made the
+    // browser restyle the whole page, three or four times a frame: most of S&D's lag on a phone (2.31.x, tests/sndperf))
+    this.onObs = new MutationObserver(() => { for (const [e, k] of [[this.pickEl, 'sd-pick-on'], [this.boardEl, 'sd-board-on'], [this.splashEl, 'sd-splash-on']]) { const on = !!e && e.classList.contains('on'); if (document.body.classList.contains(k) !== on) document.body.classList.toggle(k, on); } });
+    for (const e of [this.pickEl, this.boardEl, this.splashEl]) this.onObs.observe(e, { attributes: true, attributeFilter: ['class'] });
     ['pointerdown', 'touchstart', 'mousedown', 'wheel'].forEach(k => this.pickEl.addEventListener(k, (e) => e.stopPropagation()));
     // the score bar: held, the scoreboard
     this.topEl.addEventListener('pointerdown', (e) => { if (!e.target.closest || !e.target.closest('.bar')) return; e.stopPropagation(); e.preventDefault(); try { this.topEl.setPointerCapture(e.pointerId); } catch (er) {} this.showBoard(true); });
@@ -255,8 +265,8 @@ export const UI = {
   coverOff() { this.covering = false; this.coverTick(false); },
   disposeUI() {
     if (this.map) { this.map.dispose(); this.map = null; }
-    for (const e of [this.teamsEl, this.leftEl, this.hpEl, this.ui, this.style, this.topEl, this.crossEl, this.dirEl, this.vigEl, this.flashEl, this.deadEl, this.progEl, this.popEl, this.multiEl, this.countEl, this.feedEl, this.splashEl, this.tintEl, this.scopeEl, this.adotEl, this.marksEl, this.pickEl, this.boardEl, this.endEl, this.crouchEl]) e && e.remove();
-    document.body.classList.remove('snd', 'sd-touch', 'sd-alive', 'sd-over', 'sd-again', 'sd-picking', 'sd-teams', 'sd-scoped', 'sd-team-R', 'sd-team-B', 'sd-menu'); clearInterval(this.againT); window.removeEventListener('keydown', this.onKey, true); window.removeEventListener('keyup', this.onKey, true);
+    for (const e of [this.teamsEl, this.leftEl, this.hpEl, this.ui, this.style, this.topEl, this.crossEl, this.dirEl, this.vigEl, this.flashEl, this.deadEl, this.progEl, this.popEl, this.multiEl, this.countEl, this.feedEl, this.splashEl, this.tintEl, this.scopeEl, this.adotEl, this.marksEl, this.pickEl, this.boardEl, this.endEl, this.crouchEl, this.hmEl]) e && e.remove();
+    if (this.onObs) { this.onObs.disconnect(); this.onObs = null; } document.body.classList.remove('snd', 'sd-touch', 'sd-alive', 'sd-over', 'sd-again', 'sd-picking', 'sd-teams', 'sd-scoped', 'sd-team-R', 'sd-team-B', 'sd-menu', 'sd-pick-on', 'sd-board-on', 'sd-splash-on'); clearInterval(this.againT); window.removeEventListener('keydown', this.onKey, true); window.removeEventListener('keyup', this.onKey, true);
     const cv = this.g.renderer.domElement; cv.removeEventListener('pointerdown', this.onMouse); window.removeEventListener('pointerup', this.onMouseUp); cv.removeEventListener('contextmenu', this.onCtx); cv.removeEventListener('wheel', this.onWheel);
     clearInterval(this.pickTimer); clearTimeout(this.amT); clearTimeout(this.boardT); if (this.pv) this.g.camera.remove(this.pv.g); if (this.coverVR) this.g.camera.remove(this.coverVR);
   },
@@ -487,7 +497,7 @@ export const UI = {
     const key = list.map(m => m.k).join(); if (key !== this.marksKey) { this.marksKey = key; el.innerHTML = list.map(m => `<div class="${m.k}"><i></i><b>${m.t}</b><span></span></div>`).join(''); }
     if (!list.length) return; const fn = this.feedEl ? this.feedEl.childElementCount : 0; if (fn !== this.marksFeedN) { this.marksFeedN = fn; this.marksN = 0; }      /* (a new feed line: measure again now) */
     if (!(this.marksN > 0)) { this.marksN = 20; let bt = 0; for (const q of ['#sd-top', '.hud-top', '#mp-chip']) { const e = document.querySelector(q), r = e && e.offsetParent !== null && e.getBoundingClientRect(); if (r && r.width && r.top < innerHeight * 0.4) bt = Math.max(bt, r.bottom); } this.marksTop = bt; this.marksBtns = [...document.querySelectorAll('#sd-ui button, #sd-ui .aim, #sd-ui .act, #sd-top > *, #sd-feed > *')].map(e => e.offsetParent !== null && e.getBoundingClientRect()).filter(r => r && r.width); } this.marksN--;      // (below the score bar and the top buttons, measured now and then)
-    const W = innerWidth, H = innerHeight, x0 = 34, x1 = W - 34, y0 = Math.max(Math.min(H * 0.3, 170), (this.marksTop || 0) + 24), y1 = H - (W < H && W <= 700 ? 330 : 120), my = this.g.player.head, v = new THREE.Vector3(); cam.updateMatrixWorld();
+    const W = viewW(), H = viewH(), x0 = 34, x1 = W - 34, y0 = Math.max(Math.min(H * 0.3, 170), (this.marksTop || 0) + 24), y1 = H - (W < H && W <= 700 ? 330 : 120), my = this.g.player.head, v = new THREE.Vector3(); cam.updateMatrixWorld();
     const took = []; list.forEach((m, i) => { const d = el.children[i]; if (!d) return; v.copy(m.p).project(cam); const behind = v.z > 1; let x = (v.x * 0.5 + 0.5) * W, y = (-v.y * 0.5 + 0.5) * H; if (behind) { x = W - x; y = y1; }
       const off = behind || x < x0 || x > x1 || y < y0 || y > y1; if (off) { const cx = W / 2, cy = (y0 + y1) / 2, dx = x - cx, dy = y - cy, k = Math.min((x1 - cx) / Math.max(1e-3, Math.abs(dx)), (y1 - cy) / Math.max(1e-3, Math.abs(dy)), 1); x = cx + dx * k; y = cy + dy * k; }
       const clear = () => { for (let pass = 0; pass < 3; pass++) for (const r of this.marksBtns || []) if (x > r.left - 24 && x < r.right + 24 && y > r.top - 46 && y < r.bottom + 18) y = r.top < H / 2 ? r.bottom + 20 : r.top - 48; };      /* (a marker is ~26px box + its distance underneath: never on a touch button, the top bar or the feed) */
@@ -579,7 +589,16 @@ export const UI = {
     this.splash(...this.endShown, 0, 'end');
     if (mvp && mvp.id === this.me) { sfx('sd_mvp', null, 0.9); track('sdMvp'); }
   },
-  hitMarker(kill, hs) { const e = this.hmEl; if (!e) return; const c = (kill ? 'kill ' : '') + (hs ? 'hs ' : ''); e.className = c; void e.offsetWidth; e.className = c + 'on'; const P = this.g.player; for (const h of P.hands || []) if (h.handedness === 'right') h.pulse && h.pulse(kill ? 1 : 0.5, kill ? 120 : 40); },
+  // THE HIT MARKER: four little ticks round the middle and a dry tick in your ear, white for a hit, gold for a headshot,
+  // bigger and red for a kill (owner, 2026-12-04: "more clear when you hit someone"). `guess`: your own shot has just
+  // landed on someone (shown at once, not a round trip later); the host's word on it then only shows again if it's more
+  // (a headshot it didn't guess, a kill). -> true if it showed
+  hitMarker(kill, hs, guess) { const e = this.hmEl; if (!e) return false; const now = performance.now();
+    if (!guess && !kill && now - (this.hmGuess || 0) < 450 && (!hs || this.hmGuessHs)) return false;
+    if (guess) { this.hmGuess = now; this.hmGuessHs = !!hs; }
+    const c = (kill ? 'kill ' : '') + (hs ? 'hs ' : ''); e.className = c; void e.offsetWidth; e.className = c + 'on';
+    if (now - (this.hmTickT || 0) > 55 || kill) { this.hmTickT = now; sfx(kill ? 'sd_hittick_kill' : hs ? 'sd_hittick_hs' : 'sd_hittick', null, kill ? 0.9 : 0.75); }
+    const P = this.g.player; for (const h of P.hands || []) if (h.handedness === 'right') h.pulse && h.pulse(kill ? 1 : 0.5, kill ? 120 : 40); return true; },
   // shot: a red flash, an arc pointing at whoever did it, a jolt
   hurt(d, p, hs, by) {
     this.flashEl.className = ''; void this.flashEl.offsetWidth; this.flashEl.className = 'on'; sfx('sd_hurt', null, 0.9);

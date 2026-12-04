@@ -38,7 +38,7 @@ import { MPSync } from './mpsync.js';
 import { foodGlow, warmFood, LEFTOVER, biteStats } from './foods.js';
 import { FoodDetail } from './fooddetail.js';      // (steam off hot food, condensation on cold drinks)
 import { EMOTES, CHAR_EMOTES, EmotePlayer, emoteInfo } from './emotes.js';
-import { mergeMaterialGroups, atlasSigns } from './perf.js';
+import { mergeMaterialGroups, atlasSigns, viewW, viewH } from './perf.js';
 import { warmShaders, learnShaders } from './shaderwarm.js';
 import { track, trackMax } from './awards.js';
 import { roomNum, setOpts } from './roomopts.js';
@@ -1094,7 +1094,7 @@ const chatUI = (() => {
   const st = document.createElement('style'); st.textContent = `
 /* (PAUSE, CHAT and VOICE stay on top in the corner, over Search & Destroy's full-screen shop and scoreboard too, whose tops
    start under them on a phone) */
-body:has(#sd-pick.on) :is(#menu-btn, #chat-btn, #vc-bar), body:has(#sd-board.on) :is(#menu-btn, #chat-btn, #vc-bar) { z-index: 62 !important; }
+body.sd-pick-on :is(#menu-btn, #chat-btn, #vc-bar), body.sd-board-on :is(#menu-btn, #chat-btn, #vc-bar) { z-index: 62 !important; }
 body.compact-ui #sd-pick.on { padding-top: calc(max(10px, env(safe-area-inset-top)) + 50px) !important; }
 #chat-btn { position: fixed; top: calc(max(10px, env(safe-area-inset-top)) + 40px); right: max(10px, env(safe-area-inset-right)); z-index: 20; display: none; font: 900 12px Arial, sans-serif; padding: 8px 12px; border-radius: 12px; border: 0; background: rgba(0,0,0,0.6); color: #fff; }
 body.flat.mpon #chat-btn { display: block; }
@@ -2237,6 +2237,7 @@ class SquadPuppet {
     // hand tracking: their real fingers (sent only by players using it): how bent the fingers are, and the middle one
     if (!em && pose.fc && r.handPose) for (const [side, o] of [['R', 0], ['L', 5]]) { const hp = r.handPose['lArm' + side], s5 = pose.fc.slice(o, o + 5); if (!hp || s5[1] === '-') continue;
       const d = (i) => pose.fcv && pose.fcv[o + i] != null ? pose.fcv[o + i] : (s5.charCodeAt(i) - 48) / 9, curl = (d(1) + d(3) + d(4)) / 3, mid = d(2); hp.curl += (curl - hp.curl) * Math.min(1, dt * 15); hp.mid += (mid - hp.mid) * Math.min(1, dt * 15); hp.netF = r.frameNo; }      // (netF: gait.js leaves these fingers alone)
+    if (!em && c.flinchDir) c.applyFlinch(dt);      // (a hit: the flinch, leaning off the shot, on top of the pose (Search & Destroy: snd.js hitReact); it was only ever applied to the squad, so a player never showed it)
     r.animate(dt); r.sync(); if (em) this.emote.place(); c.fx.position.set(this.pos.x, 0, this.pos.z); this.placeTag();
   }
   headPos() { return this.c.headPos(new THREE.Vector3()); }
@@ -2335,7 +2336,7 @@ class SquadPuppet {
 const _nv = new THREE.Vector3(), _np = new THREE.Vector3(), _ncp = new THREE.Vector3(), _nr = new THREE.Vector3(), _nside = new THREE.Vector3();
 function noteBox(o, w, h) {      // a sprite / small plane facing the camera: its box on the screen (null: off the screen)
   o.getWorldPosition(_np); _nv.copy(_np).project(camera); if (_nv.z > 1) return null;
-  const W = innerWidth, H = innerHeight, d = Math.max(0.05, _ncp.distanceTo(_np)), ppm = H / (2 * Math.tan(camera.fov * Math.PI / 360) * d), cx = (_nv.x + 1) / 2 * W, cy = (1 - _nv.y) / 2 * H;
+  const W = viewW(), H = viewH(), d = Math.max(0.05, _ncp.distanceTo(_np)), ppm = H / (2 * Math.tan(camera.fov * Math.PI / 360) * d), cx = (_nv.x + 1) / 2 * W, cy = (1 - _nv.y) / 2 * H;
   return { x0: cx - w * ppm / 2, x1: cx + w * ppm / 2, y0: cy - h * ppm / 2, y1: cy + h * ppm / 2, ppm };
 }
 // (the corners of each mesh's own box, not the world-aligned box round it: the eat meter and the card are stuck to a tilting
@@ -2344,7 +2345,7 @@ function meshCorners(m, f) { m.updateWorldMatrix(true, true); let any = false;
   m.traverse(o => { if (!o.isMesh || !o.geometry || !o.visible) return; if (!o.geometry.boundingBox) o.geometry.computeBoundingBox(); const bb = o.geometry.boundingBox; if (!bb || bb.isEmpty()) return;
     for (const X of [bb.min.x, bb.max.x]) for (const Y of [bb.min.y, bb.max.y]) for (const Z of [bb.min.z, bb.max.z]) { _nv.set(X, Y, Z).applyMatrix4(o.matrixWorld); any = true; if (f(_nv) === false) return; } });
   return any; }
-function meshBox(m) { let x0 = 1e9, y0 = 1e9, x1 = -1e9, y1 = -1e9, ok = true; const W = innerWidth, H = innerHeight;
+function meshBox(m) { let x0 = 1e9, y0 = 1e9, x1 = -1e9, y1 = -1e9, ok = true; const W = viewW(), H = viewH();
   const any = meshCorners(m, (v) => { v.project(camera); if (v.z > 1) { ok = false; return false; } const x = (v.x + 1) / 2 * W, y = (1 - v.y) / 2 * H; x0 = Math.min(x0, x); x1 = Math.max(x1, x); y0 = Math.min(y0, y); y1 = Math.max(y1, y); });
   return any && ok ? { x0, y0, x1, y1 } : null; }
 // the eat meter's box on the screen: only the part that's drawn on (FREE ROAM's little face is a corner of it)
@@ -2359,7 +2360,7 @@ function noteObstacles() { const obs = [];
   if (player.wrist && player.wrist.visible) { const q = wristBox(); if (q) obs.push(q); }
   return obs; }
 // a box that's already been slid up by up0 px: the smallest slide (up, or down first) that leaves it on the screen and clear of obs -> { up, r }
-function slideClear(r, up0, obs, downFirst) { const H = innerHeight, base = { x0: r.x0, x1: r.x1, y0: r.y0 + up0, y1: r.y1 + up0 }, at = (u) => ({ x0: base.x0, x1: base.x1, y0: base.y0 - u, y1: base.y1 - u }), ok = (u) => { const b = at(u); return b.y0 >= 2 && b.y1 <= H - 2 && !obs.some(q => noteHit(b, q, 14)); };
+function slideClear(r, up0, obs, downFirst) { const H = viewH(), base = { x0: r.x0, x1: r.x1, y0: r.y0 + up0, y1: r.y1 + up0 }, at = (u) => ({ x0: base.x0, x1: base.x1, y0: base.y0 - u, y1: base.y1 - u }), ok = (u) => { const b = at(u); return b.y0 >= 2 && b.y1 <= H - 2 && !obs.some(q => noteHit(b, q, 14)); };
   let best = 0; if (!ok(0)) for (let d = 8, f = false; d <= H && !f; d += 8) for (const u of downFirst ? [-d, d] : [d, -d]) if (ok(u)) { best = u; f = true; break; }
   return { up: best, r: at(best) }; }
 function arbitrateNotes() {
@@ -2370,7 +2371,7 @@ function arbitrateNotes() {
   if (card) { if (banner.visible) { banner.visible = false; bannerT = 0; } const h = document.getElementById('hint'); if (h && h.classList.contains('on')) h.classList.remove('on');
     // (the card may sit in the middle, but never on anything: if it would be, it slides up or down to the nearest clear place)
     let r = meshBox(attackFx.card); const now = r;
-    if (r && !renderer.xr.isPresenting) { const ppm = innerHeight / (2 * Math.tan(camera.fov * Math.PI / 360) * 0.75), sl = slideClear(r, (attackFx.cardNudge || 0) * ppm, noteObstacles(), false); attackFx.cardNudge = sl.up / ppm; r = sl.r; }
+    if (r && !renderer.xr.isPresenting) { const ppm = viewH() / (2 * Math.tan(camera.fov * Math.PI / 360) * 0.75), sl = slideClear(r, (attackFx.cardNudge || 0) * ppm, noteObstacles(), false); attackFx.cardNudge = sl.up / ppm; r = sl.r; }
     // (a slide only moves the card next frame, so this frame it's still where it was: the bubbles and words keep clear of
     // both places, or one drawn this frame sat on the card for a frame: Tommy's bubble on a computer, 2.31.119)
     if (r) placed.push(r); if (now && now !== r) placed.push(now); }
@@ -2383,8 +2384,8 @@ function arbitrateNotes() {
   // the floating words, oldest first: slide up clear of everything placed; no room (or off the top), they go quickly
   for (const w of words.live) { if (w.t / w.life > 0.85) continue; let r = noteBox(w.s, w.s.scale.x * 0.92, w.s.scale.y * 0.8); if (!r) continue;
     // (an upright phone: never in the middle of the screen either (the owner's rule): DOG DOWN! sat 44% down)
-    const ws = innerHeight > innerWidth ? [...placed, { x0: innerWidth * 0.3, x1: innerWidth * 0.7, y0: innerHeight * 0.3, y1: innerHeight * 0.7 }] : placed;
-    const y0w = w.s.position.y, nb = () => noteBox(w.s, w.s.scale.x * 0.92, w.s.scale.y * 0.8), bad = (r) => !r || r.y0 < 0 || r.y1 > innerHeight || ws.some(q => noteHit(r, q));
+    const ws = viewH() > viewW() ? [...placed, { x0: viewW() * 0.3, x1: viewW() * 0.7, y0: viewH() * 0.3, y1: viewH() * 0.7 }] : placed;
+    const y0w = w.s.position.y, nb = () => noteBox(w.s, w.s.scale.x * 0.92, w.s.scale.y * 0.8), bad = (r) => !r || r.y0 < 0 || r.y1 > viewH() || ws.some(q => noteHit(r, q));
     for (let k = 0; k < 6; k++) { let up = 0; for (const q of ws) if (noteHit(r, q)) up = Math.max(up, r.y1 - q.y0 + 6); if (!up) break; w.s.position.y += up / r.ppm; r = nb(); if (!r) break; }
     // (no room above (the top's busy: the eat-off's clock and counters, where CHOMP! landed behind the clock): just
     // under what's in the way instead, if that's clear)
@@ -2393,7 +2394,7 @@ function arbitrateNotes() {
     placed.push(r); }
   // the speech bubbles, nearest first: up over what's in the way; still in the way, they wait out of sight this frame
   const bub = cast.filter(c => c.bubble && c.bubble.visible).sort((a, b) => _ncp.distanceToSquared(a.bubble.position) - _ncp.distanceToSquared(b.bubble.position));
-  const right = _nr.setFromMatrixColumn(camera.matrixWorld, 0).setY(0).normalize(), W = innerWidth, H = innerHeight;
+  const right = _nr.setFromMatrixColumn(camera.matrixWorld, 0).setY(0).normalize(), W = viewW(), H = viewH();
   // (an upright phone: the middle of the screen stays clear (the owner's rule), so a bubble there rises above it)
   const midBox = H > W ? { x0: W * 0.3, x1: W * 0.7, y0: H * 0.3, y1: H * 0.7 } : null;
   for (const c of bub) { const s = c.bubble; s.userData.lift = 0; s.userData.shrink = 1; (s.userData.side || (s.userData.side = new THREE.Vector3())).set(0, 0, 0); s.userData.place && s.userData.place(_ncp); let r = noteBox(s, s.scale.x * 0.9, s.scale.y * 0.85); if (!r) continue;
