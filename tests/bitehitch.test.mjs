@@ -13,8 +13,10 @@ export default async function () {
   const C = checker('bitehitch'), b = await launch();
   try {
     const p = await newPage(b, { width: 390, height: 844, mobile: true });
-    const cdp = await p.context().newCDPSession(p); await cdp.send('Emulation.setCPUThrottlingRate', { rate: 4 });
+    // (slowed once it's loaded: loading the pub 4x slower takes about the whole of startGame's 3 minutes on the test
+    // machine, and the load isn't what's measured here)
     await startGame(p, { place: 'pub', mode: 'roam' });
+    const cdp = await p.context().newCDPSession(p); await cdp.send('Emulation.setCPUThrottlingRate', { rate: 4 });
     const r = await p.evaluate(async () => {
       const F = await import('/js/foods.js'), T = RS.THREE, frame = () => new Promise(res => requestAnimationFrame(res));
       const types = ['burger', 'fries', 'taco', 'pizza', 'crisps', 'onionrings', 'choc', 'churros', 'doughnut', 'hotdog'];

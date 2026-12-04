@@ -179,13 +179,15 @@ export function cucumberHi() {
   p.push(surf(paint(part(g, 0x1f4f1c), (c, v) => {
     const a = Math.atan2(v.y, v.x), n = noise(v.x, v.y, v.z, 160);
     c.lerp(C(0x5f8f3a), Math.max(0, Math.sin(a * 9 + n * 2)) * 0.45 + Math.max(0, v.z - 0.06) * 6);
-    if (noise(v.x, v.y, v.z, 900) > 0.7) c.lerp(C(0xc8d890), 0.5);                                      // little pale warts
+    if (noise(v.x, v.y, v.z, 900) > 0.7) c.lerp(C(0xc8d890), 0.5);
+    if (v.y < -0.012) c.lerp(C(0xb8c070), sstep(-0.012, -0.02, v.y) * 0.55 * sstep(0.085, 0.03, Math.abs(v.z)));   // the pale patch where it lay on the ground                                      // little pale warts
   }), 0.5, 0.4));
   p.push(surf(part(cyl(0.0035, 0.0045, 0.01, 8), 0x8a9a4a, [0, 0, -0.098], [Math.PI / 2, 0, 0]), 0.15, 0.6));
   // raised warts with pale tips all over, and the dried blossom scar at the far end
   for (let i = 0; i < 140; i++) { const z = rr(-0.085, 0.085), a = rnd() * Math.PI * 2, R = 0.0198 * Math.sqrt(Math.max(0.05, 1 - (Math.max(0, Math.abs(z) - 0.06) / 0.035) ** 2));
     p.push(surf(paint(part(new THREE.ConeGeometry(0.0014, 0.0016, 6), 0x2f5f2a, [Math.cos(a) * R, Math.sin(a) * R, z], [0, 0, a - Math.PI / 2]), (c, v) => { if (Math.hypot(v.x, v.y) > R + 0.0008) c.setHex(0xd8e4b0); }), 0.4, 0.2)); }
   p.push(surf(paint(part(lumpy(sph(0.0035, 10, 8), 0.0006, 900), 0x8a8a4a, [0, 0, 0.0952], [0, 0, 0], [1, 1, 0.4]), (c, v) => darken(c, Math.max(0, noise(v.x, v.y, v.z, 2000)) * 0.4)), 0.2, 0.8));
+  p.push(...specks(p[0], 90, 0.0008, 0x6a9a4a, () => true, rnd, 0.3).map(q => surf(q, 0.2, 0.3)));   // a bloom of paler wax
   return merge(p);
 }
 // ---------------------------------------------------------------- PEPPER (a red bell pepper, stalk up)
@@ -238,7 +240,13 @@ export function carrotHi() {
   for (let i = 0; i < 6; i++) { const a = i / 6 * Math.PI * 2 + rr(-0.3, 0.3), sp = rr(0.006, 0.014), L = rr(0.035, 0.05);
     const tip = [Math.cos(a) * sp * 2, Math.sin(a) * sp * 2, -0.07 - L];
     p.push(surf(part(tube([[Math.cos(a) * 0.003, Math.sin(a) * 0.003, -0.068], [Math.cos(a) * sp, Math.sin(a) * sp, -0.07 - L * 0.5], tip], 0.0013, 10, 5), 0x4a9a3a), 0.3, 0.3));
-    for (let k = 0; k < 3; k++) { const t = 0.55 + k * 0.2; p.push(surf(part(sph(0.004, 8, 5), [0x3f8f2d, 0x2e7d32, 0x55a83f][k], [tip[0] * t, tip[1] * t, -0.07 - L * t], [rnd() * 3, a, 0], [1.6, 0.3, 0.8]), 0.3, 0.4)); } }
+    for (let k = 0; k < 6; k++) { const t = 0.42 + k * 0.115; p.push(surf(part(sph(0.004 - k * 0.0003, 8, 5), [0x3f8f2d, 0x2e7d32, 0x55a83f][k % 3], [tip[0] * t + (k % 2 ? 0.002 : -0.002), tip[1] * t, -0.07 - L * t], [rnd() * 3, a, 0], [1.6, 0.3, 0.8]), 0.3, 0.4)); } }
+  // fine root hairs, the little pits they grow from, and a bit of soil left near the top
+  { const q = p[0].attributes.position, nm = p[0].attributes.normal, P = new THREE.Vector3(), N = new THREE.Vector3();
+    for (let i = 0, n = 0; n < 18 && i < 400; i++) { const j = Math.floor(rnd() * q.count); P.fromBufferAttribute(q, j); if (P.z < -0.04 || P.z > 0.06) continue; N.fromBufferAttribute(nm, j).normalize(); n++;
+      const L = rr(0.002, 0.005); p.push(surf(part(tube([[P.x - N.x * 0.0005, P.y - N.y * 0.0005, P.z], [P.x + N.x * L * 0.5, P.y + N.y * L * 0.5, P.z + L * 0.2], [P.x + N.x * L, P.y + N.y * L, P.z + L * 0.5]], 0.00022, 6, 3), 0xf0d0a0), 0.1, 0.5)); } }
+  p.push(...specks(p[0], 70, 0.0007, 0xc8581a, () => true, rnd, 0.4).map(q => surf(q, 0.2, 0.6)));
+  p.push(...specks(p[0], 25, 0.0009, 0x6a4a2a, (v) => v.z < -0.05, rnd, 0.5).map(q => surf(q, 0.05, 1)));
   return merge(p);
 }
 // ---------------------------------------------------------------- CELERY (a stick along z, its leaves at -z)
@@ -256,6 +264,12 @@ export function celeryHi() {
   // flat-leaf celery leaves on the stalk tips, and the cut end's ring of fibres
   for (let i = 0; i < 5; i++) { const x = (i - 2) * 0.006, y = 0.004 + (i % 2) * 0.004; p.push(...leaf(0.022, 0.016, [0x4f9a2f, 0x5aa83a, 0x468a28][i % 3], [x * 1.4, y + 0.003, -0.114], [-Math.PI / 2 + rr(-0.4, 0.4), rr(-0.6, 0.6), rr(-0.5, 0.5)], 0.35)); }
   for (let i = 0; i < 12; i++) { const ph = i / 12 * Math.PI * 2, r = 0.0118 * (1 - 0.6 * Math.max(0, Math.sin(ph)) ** 3); p.push(surf(part(sph(0.0011, 6, 4), 0x8ab85a, [Math.cos(ph) * r * 1.1, Math.sin(ph) * r, 0.1002], [0, 0, 0], [1, 1, 0.3]), 0.3, 0.2)); }
+  // the stringy fibres standing proud along the ribs, pale flecks and a few brown scars
+  for (let j = 0; j < 12; j++) { const ph = j / 12 * Math.PI * 2; if (Math.sin(ph) > 0.3) continue; const pts = [];
+    for (let k = 0; k <= 12; k++) { const uu = 0.03 + 0.94 * k / 12, z = -0.1 + 0.2 * uu, r = (0.0125 + 0.0022 * uu) * 1.06 * (1 - 0.6 * Math.max(0, Math.sin(ph)) ** 3); pts.push([Math.cos(ph) * r * 1.15, Math.sin(ph) * r, z]); }
+    p.push(surf(part(tube(pts, 0.0005, 40, 4), 0xc0dc90), 0.4, 0.2)); }
+  p.push(...specks(p[0], 60, 0.0006, 0xd8e8b0, () => true, rnd).map(q => surf(q, 0.3, 0.2)));
+  p.push(...specks(p[0], 7, 0.0013, 0x8a7a3a, (v) => v.z > -0.08, rnd, 0.3).map(q => surf(q, 0.05, 0.8)));
   return merge(p);
 }
 // ---------------------------------------------------------------- BRUSSELS SPROUT (layered leaves)
@@ -280,6 +294,9 @@ export function sproutHi() {
   }
   // the cut stalk: pale green, its cut face white-green
   p.push(surf(paint(part(cyl(0.0065, 0.0085, 0.012, 14), 0xc5e1a5, [0, -0.026, 0]), (c, v) => { if (v.y < -0.031) { c.setHex(0xe6f0d0); } else c.lerp(C(0x8ab860), Math.max(0, noise(v.x, v.y, v.z, 900)) * 0.4); }), 0.2, 0.4));
+  // yellowing flecks on the outer leaves and a few brown marks on the loose one
+  for (const k of [13, 15, 17]) p.push(...specks(p[k], 8, 0.0026, 0x9cc058, () => true, rnd, 0.15).map(q => surf(q, 0.3, 0.3)));
+  p.push(...specks(p[19], 6, 0.0014, 0x8a7a3a, () => true, rnd, 0.3).map(q => surf(q, 0.1, 0.8)));
   return merge(p);
 }
 // ---------------------------------------------------------------- CAULIFLOWER (white curd in its green leaves)
@@ -296,6 +313,11 @@ export function cauliflowerHi() {
     const g = lumpy(new THREE.IcosahedronGeometry(r, 4), r * 0.12, 0.6 / r);
     p.push(surf(paint(part(g, 0xf3ecd2, [x, y, z], [0, 0, 0], [1, 0.85, 1]), (c, v) => { const d = Math.hypot(v.x - x, (v.y - y) / 0.85, v.z - z) / r; darken(c, Math.max(0, 0.93 - d) * 1.1); if (noise(v.x, v.y, v.z, 350) > 0.4) c.lerp(C(0xe8dca8), 0.4); }), 0.12, 1.0));
   }
+  // fine knobbles on the curd, a couple of brown spots, and thick pale midribs up the leaves
+  const curd = p.slice(-13); for (const q of curd) { p.push(...specks(q, 20, 0.0012, 0xfaf4dc, () => true, rnd, 0.6).map(s2 => surf(s2, 0.12, 1.0))); }
+  for (const q of [curd[0], curd[4]]) p.push(...specks(q, 2, 0.002, 0xa08a50, () => true, rnd, 0.3).map(s2 => surf(s2, 0.1, 0.8)));
+  for (let i = 0; i < 5; i++) { const pts = []; for (let k = 0; k <= 8; k++) { const th = Math.PI * (0.45 + 0.45 * k / 8), ph = 0.8, r = 0.0438; pts.push(new THREE.Vector3(-r * Math.cos(ph) * Math.sin(th), r * Math.cos(th) - 0.004, r * Math.sin(ph) * Math.sin(th)).applyAxisAngle(new THREE.Vector3(0, 1, 0), i * 1.26).toArray()); }
+    p.push(surf(part(tube(pts, 0.0014, 24, 5), 0xd8ecc0), 0.3, 0.3)); }
   return merge(p);
 }
 
@@ -338,6 +360,8 @@ export function baguetteHi() {
     else if (k !== null && k < 1.5) darken(c, 0.32);                              // its ear, baked darker
     else if (v.y > 0.01 && noise(v.x, v.y, v.z, 700) > 0.62) c.lerp(C(0xf3ead8), 0.45);   // a dusting of flour
   }), 0.12, 1.0));
+  p.push(...specks(p[0], 60, 0.0012, 0x7a4416, (v) => v.y > 0, rnd, 0.35).map(q => surf(q, 0.2, 0.9)));   // dark crust blisters
+  p.push(...specks(p[0], 40, 0.001, 0xf3ead8, (v) => v.y > 0.005, rnd, 0.3).map(q => surf(q, 0.02, 1.0)));  // flour
   return merge(p);
 }
 // ---------------------------------------------------------------- CHOCOLATE MUFFIN (in its paper case)
