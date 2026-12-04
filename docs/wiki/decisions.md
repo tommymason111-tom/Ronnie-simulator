@@ -175,3 +175,8 @@
   - Rework docs/mockups/social.html's Join in and two-person emotes so each has a few-frame stop-motion (3–5 frames) of what happens.
   - Keep the BUILD IT / MAYBE / NO picks, the comments and COPY.
   - Queued for the next free agent slot.
+- 2026-12-04: Owner, on Search & Destroy (one agent, next free slot, ahead of the emote stop-motion):
+  - "The gun sounds don't sound real, I need a sound to happen for each individual shot or it just blends into one." Every shot gets its own clear, punchy sound, and fast fire must not blur into one. CC0 recordings are allowed (credit them in assets/sfx/CREDITS.md).
+  - "more clear when you hit someone, maybe with small hit markers and also the enemy players body reacting or moving slightly to the hit." Small hit markers at the crosshair; the enemy's body flinches where it was hit.
+  - "Search and destroy currently lags quite a bit too so fix this." Find the cause on a phone and fix it without lowering quality.
+  - "make the Lidl spawn in the opposite corner to the entrance rather than the break room."
