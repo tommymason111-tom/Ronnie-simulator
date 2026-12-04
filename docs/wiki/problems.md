@@ -12,3 +12,5 @@
 
 - 2026-12-03: From 2.31.105 the menu saved Aidan O as `aidano`, but squad.js only knows `aidan`, so other players saw a stand-in body (Ronnie head on a capsule). Fixed in 2.31.125: the id is mapped, the stand-in is removed, and joining from outside the menus always goes through WHO ARE YOU?. Rule: a character id the menu saves must exist in squad.js (tests/friends.test.mjs FR_ONLY=pick).
 - 2026-12-04: 2.31.145 shipped with a broken update note, and the game wouldn't start. The cause was running lint before the version bump. Always bump the version first, then run lint, then push. Fixed in 2.31.146.
+- 2026-12-04: Lobby: the friends bell sits on top of the CHAT sheet's title (docs/mockups/social/now_chat.png). Fix it with the lobby build once the owner picks from social.html.
+- 2026-12-04: Version clashes are frequent with 3 agents pushing; 2.31.171 and .172 were both taken while my tests ran. Always re-read origin's GAME_VERSION right before pushing.
