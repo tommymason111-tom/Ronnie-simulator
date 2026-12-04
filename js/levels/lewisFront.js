@@ -12,6 +12,7 @@ import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import { canvasTex, brickTex } from './kit.js';
 import { car } from './carpark.js';
 import { leafyBall, leafyHedge } from './outdoor.js';
+import { groundPatch } from './ground.js';
 
 export function buildLewisFront(k, scene, { HX1, HZ1, TOP, roofMat, roofEnd }) {
   const parts = [], WHITE = 0xf4f4f0, CONC = 0x9e9c94, GLASS = 0x34404a, NET = 0xe6e6de, BRICKC = 0x8a4632;
@@ -73,7 +74,9 @@ export function buildLewisFront(k, scene, { HX1, HZ1, TOP, roofMat, roofEnd }) {
 
   // ---------------------------------------------------------------- the front gardens, the fence, the pavement, the road
   const FEN = HZ1 + 5.0, KERB = FEN + 1.8;
-  B(HX1 + 18.6, 0.02, FEN - FZ, (HX1 - 18.6) / 2, 0.005, (FZ + FEN) / 2, 0x5a8a34);                         // lawns
+  // the lawns (ground.js: gentle rises and dips, flat at the house, the fence, the slabs, the path and round the bushes)
+  groundPatch(k, { x0: -18.6, z0: FZ, x1: HX1 + 0.1, z1: FEN, y: 0.012, amp: 0.05, seed: 9, edge: 0.3, tile: 1.4, stripes: 0.6, worn: [[2.1, (FZ + FEN) / 2, 0.9]],
+    flat: [{ x0: 1.55, z0: FZ, x1: 2.65, z1: FEN, pad: 0.25 }, { x0: -7.1, z0: FZ, x1: -6.1, z1: FZ + 0.45, pad: 0.25 }, { x: -6.0, z: HZ1 + 1.7, r: 0.6, pad: 0.3 }, { x: -14.5, z: HZ1 + 1.4, r: 0.45, pad: 0.3 }] });
   for (let z = FZ + 0.6; z < FEN - 0.3; z += 0.75) B(0.75, 0.03, 0.55, 2.1 + ((z * 7) % 1 - 0.5) * 0.15, 0.015, z, 0xa8a49a);   // stepping slabs to the door
   B(1.0, 0.03, 0.35, -6.6, 0.015, FZ + 0.25, 0x3a3a3a);                                                     // the dark strip of path along the front
   leafyBall(k, -6.0, 0.65, HZ1 + 1.7, 0.7, { n: 40, r: 0.14 });                                             // the round bush

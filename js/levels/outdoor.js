@@ -3,6 +3,7 @@
 // foliage (hedges and trees covered in hundreds of overlapping leaf clumps, not smooth shapes).
 import * as THREE from 'three';
 import { part } from '../geo.js';
+import { groundPatch } from './ground.js';
 
 // ---- the sky: a big sphere that follows the camera, drawn behind everything
 const SKY_VS = `varying vec3 vDir; void main() { vDir = normalize(position); vec4 p = modelViewMatrix * vec4(position, 1.0); gl_Position = projectionMatrix * p; gl_Position.z = gl_Position.w * 0.99999; }`;
@@ -188,7 +189,7 @@ export function grassTufts(k, x0, z0, x1, z1, n, { y = 0, keep = () => true, col
   for (let i = 0; i < n; i++) { const x = x0 + rnd() * (x1 - x0), z = z0 + rnd() * (z1 - z0); if (!keep(x, z)) continue;
     const s = 0.12 + rnd() * 0.12, a0 = rnd() * Math.PI; cc.set(col).multiplyScalar(1.2 + rnd() * 0.35);
     for (const a of [a0, a0 + Math.PI / 2]) {     // two crossed cards a tuft, their feet just in the lawn
-      const g = new THREE.PlaneGeometry(s * 1.3, s); g.deleteAttribute('normal'); g.translate(0, s / 2 - 0.01, 0); g.rotateY(a); g.translate(x, y, z);
+      const g = new THREE.PlaneGeometry(s * 1.3, s); g.deleteAttribute('normal'); g.translate(0, s / 2 - 0.01, 0); g.rotateY(a); g.translate(x, typeof y === 'function' ? y(x, z) : y, z);
       const nv = g.attributes.position.count; g.setAttribute('normal', new THREE.Float32BufferAttribute(new Float32Array(nv * 3).map((_, j) => j % 3 === 1 ? 1 : 0), 3));
       g.setAttribute('color', new THREE.Float32BufferAttribute(new Float32Array(nv * 3).map((_, j) => [cc.r, cc.g, cc.b][j % 3]), 3)); const g2 = g.clone(); g2.index.array.reverse(); list.push(g, g2); } }
 }
@@ -306,7 +307,9 @@ export function terrace(k, scene, { ox, oz, ry = 0, n = 5, w = 5.0, D = 7.5, eav
     } else { win(cx - w * 0.2, 1.5, 1.5, 1.2); door(cx + w * 0.28, rnd() < 0.4 ? 'patio' : 'door'); }
     if (rnd() < 0.3) { B(0.06, 0.4, 0.06, x0 + 0.6, eave - 0.5, -0.05, 0x333333); P(new THREE.CylinderGeometry(0.28, 0.28, 0.04, 16), 0xe8e8e8, x0 + 0.6, eave - 0.2, -0.12, Math.PI / 2 - 0.4); }   // a satellite dish
     // the back garden: lawn, a patio by the house, the fences, a shed or a trampoline, a washing line, shrubs
-    B(w - 0.1, 0.02, garden, cx, 0.012, -garden / 2, [0x5a8a36, 0x4e7e30, 0x648e3a][Math.floor(rnd() * 3)]);
+    { const a = new THREE.Vector3(x0 + 0.05, 0, 0).applyMatrix4(M4), b = new THREE.Vector3(x0 + w - 0.05, 0, -garden).applyMatrix4(M4), t = [0xffffff, 0xeef4e4, 0xf8f4ea][Math.floor(rnd() * 3)];   // the lawn (ground.js: it only rises, so nothing standing on it shows a gap)
+      groundPatch(k, { x0: Math.min(a.x, b.x), z0: Math.min(a.z, b.z), x1: Math.max(a.x, b.x), z1: Math.max(a.z, b.z), y: 0.022, step: 0.25, amp: 0.035, bias: 0, seed: 20 + i + Math.round(ox), edge: 0.25, tint: t, tile: 1.4,
+        flat: [(() => { const c = new THREE.Vector3(x0, 0, -2.2 - (ext ? 2.6 : 0)).applyMatrix4(M4), d = new THREE.Vector3(x0 + w, 0, 0).applyMatrix4(M4); return { x0: Math.min(c.x, d.x), z0: Math.min(c.z, d.z), x1: Math.max(c.x, d.x), z1: Math.max(c.z, d.z), pad: 0.4 }; })()] }); }   // (flat by the patio and the extension)
     B(w - 0.1, 0.03, 2.2, cx, 0.02, -1.1 - (ext ? 2.6 : 0), 0xb0a89a);
     for (let z = -garden + 0.1; z < -0.3; z += 1.83) { B(0.04, 1.8, 1.8, x0, 0.92, z + 0.9, 0x7a5a3a); B(0.1, 1.9, 0.1, x0, 0.95, z, 0x5a4028); for (let s = 0.1; s < 1.8; s += 0.15) B(0.06, 1.75, 0.012, x0 + 0.03, 0.9, z + s, 0x6a4c30); }
     const r = rnd();

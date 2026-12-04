@@ -12,6 +12,7 @@ import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import { canvasTex } from './kit.js';
 import { car } from './carpark.js';
 import { leafyHedge, leafyBall, skyDome } from './outdoor.js';
+import { groundPatch } from './ground.js';
 import { sp, bev, moulding, turned, meshOf, WOOD, METAL, GLAZE, PAINT, STONE } from './surface.js';
 import { frame, FACE, rod, trolley } from './shopfit.js';
 
@@ -177,7 +178,8 @@ export function buildLidlExterior(k, scene, { x0, logo }) {
   TAR.wrapS = TAR.wrapT = THREE.RepeatWrapping; TAR.repeat.set(24, 16);
   const PX0 = XL - 14, PX1 = XR + 24, PZ0 = ZB - 4, PZ1 = ZF + 34;
   { const g = new THREE.PlaneGeometry(PX1 - PX0, PZ1 - PZ0); g.rotateX(-Math.PI / 2); const m = new THREE.Mesh(g, new THREE.MeshLambertMaterial({ map: TAR })); m.position.set((PX0 + PX1) / 2, -0.01, (PZ0 + PZ1) / 2); scene.add(m); }
-  { const g = new THREE.PlaneGeometry(400, 400); g.rotateX(-Math.PI / 2); const m = new THREE.Mesh(g, new THREE.MeshLambertMaterial({ color: 0x5e8a3a })); m.position.set(0, -0.04, 0); scene.add(m); }
+  // the fields round about (ground.js: rough grass in long gentle swells, only rising, flat under the car park's edge)
+  groundPatch(k, { x0: -200, z0: -200, x1: 200, z1: 200, y: -0.04, step: 4, amp: 0.14, bias: 0, wave: 7, seed: 51, edge: 0, kind: 'rough', tile: 1.6, flat: [{ x0: PX0, z0: PZ0, x1: PX1, z1: PZ1, pad: 6 }] });
   // painted lines (the bay lines 4mm thick, the long lines across their ends 6mm, so they don't fight where they cross)
   const line = (xa, za, xb, zb, c = LINE, w = 0.1, t = 0.004) => { const L = Math.hypot(xb - xa, zb - za), g = new THREE.BoxGeometry(w, t, L); g.rotateY(Math.atan2(xb - xa, zb - za)); g.translate((xa + xb) / 2, t / 2, (za + zb) / 2); parts.push(sp(g, c, PAINT, undefined, undefined, { gloss: 0.3 })); };
   // rows of bays: the first along the front (disabled bays by the doors), then back-to-back rows over the aisle

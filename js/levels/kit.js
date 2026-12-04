@@ -9,6 +9,7 @@ import { NavGrid } from '../nav.js';
 import { GlowBatch } from './glow.js';
 import { meshOf, sp, cushion, guessKind, WOOD, PAINT, FABRIC, LEATHER, METAL } from './surface.js';
 import { RoundedBoxGeometry } from 'three/addons/geometries/RoundedBoxGeometry.js';
+import { flushGround } from './ground.js';
 
 export class Kit {
   constructor(scene, bounds) {
@@ -320,6 +321,7 @@ export class Kit {
       const L = f.a1 - f.a0, m = (f.a0 + f.a1) / 2;
       for (const [h, t, y] of [[0.1, 0.016, 0.05], [0.014, 0.009, 0.107]]) { const c = f.c + f.dir * t / 2; if (f.axis === 'x') this.box(t, h, L, c, y, m, skirt.color); else this.box(L, h, t, m, y, c, skirt.color); }
     }
+    flushGround(this);      // (the level's lawns and verges, one mesh each kind: ground.js)
     this.flushInstances();
     this.mergeTexBoxes();
     this.zfixed = this.separateCoplanar();

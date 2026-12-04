@@ -10,6 +10,7 @@ import { RoundedBoxGeometry } from 'three/addons/geometries/RoundedBoxGeometry.j
 import { canvasTex, tileTex } from './kit.js';
 import { tag, bev, turned, PAINT, GLAZE, METAL, LEATHER } from './surface.js';
 import { terrace, leafyHedge, leafyBall } from './outdoor.js';
+import { groundPatch } from './ground.js';
 
 // the walkable car park (and the front of the pub): metres, pub coordinates
 export const CARPARK = [[0.5, -21.7], [7.2, -21.7], [7.2, -23.9], [16.5, -23.9], [16.5, -6.95], [6.12, -6.95], [6.12, -8.88], [3.72, -8.88], [5.64, -11.28], [5.64, -13.2], [4.2, -14.16], [2.28, -14.16], [0.36, -12.24], [0.36, -15.12], [0.5, -15.12]];
@@ -29,7 +30,7 @@ export function buildCarPark(k, scene, { brick }) {
   const TARMAC = canvasTex(256, 256, (g, w, h) => { g.fillStyle = '#3d3f43'; g.fillRect(0, 0, w, h); for (let i = 0; i < 5000; i++) { const v = 40 + Math.floor(Math.random() * 50); g.fillStyle = `rgb(${v},${v},${v + 3})`; g.fillRect(Math.random() * w, Math.random() * h, 1.5, 1.5); }
     g.strokeStyle = 'rgba(20,20,22,0.5)'; g.lineWidth = 1; for (let i = 0; i < 3; i++) { g.beginPath(); let x = Math.random() * w, y = Math.random() * h; g.moveTo(x, y); for (let j = 0; j < 8; j++) { x += (Math.random() - 0.5) * 40; y += (Math.random() - 0.5) * 40; g.lineTo(x, y); } g.stroke(); } });
   const ROAD = canvasTex(256, 256, (g, w, h) => { g.fillStyle = '#35373b'; g.fillRect(0, 0, w, h); for (let i = 0; i < 5000; i++) { const v = 36 + Math.floor(Math.random() * 44); g.fillStyle = `rgb(${v},${v},${v + 2})`; g.fillRect(Math.random() * w, Math.random() * h, 1.5, 1.5); } });
-  const FLAGS = tileTex('#a8a39a', '#9d978d', '#7f7a72', 64), GRASS = canvasTex(128, 128, (g, w, h) => { g.fillStyle = '#5e8a3a'; g.fillRect(0, 0, w, h); for (let i = 0; i < 1400; i++) { g.fillStyle = ['#4e7a30', '#6e9a44', '#557f34', '#7aa04c'][i % 4]; g.fillRect(Math.random() * w, Math.random() * h, 2, 3); } });
+  const FLAGS = tileTex('#a8a39a', '#9d978d', '#7f7a72', 64);
   // (the land round about sits a little low: a solid bed under the tarmac and the road so there's no step to see)
   const bed = (x0, z0, x1, z1, col = 0x3a3c40) => B(x1 - x0, 0.36, z1 - z0, (x0 + x1) / 2, -0.18, (z0 + z1) / 2, col);
   bed(0.4, -23.95, 16.6, -14.1); bed(5.6, -14.2, 16.6, -6.9); bed(-16.6, -24.1, 0.5, -14.4, 0x4e6a30); bed(16.5, -32.6, 30, 18, 0x4e6a30); bed(-60, -33, 60, -23.9, 0x35373b);
@@ -45,7 +46,8 @@ export function buildCarPark(k, scene, { brick }) {
   { const tri = new THREE.Shape([[3.72, -8.88], [5.64, -11.28], [5.64, -8.88]].map(([x, z]) => new THREE.Vector2(x, -z))); const g = new THREE.ShapeGeometry(tri); g.rotateX(-Math.PI / 2); g.translate(0, 0.008, 0); P(g, 0x9d978d); }
   B(5.3, 0.04, 0.14, 3.05, 0.02, -15.17, 0x8a8680); B(0.14, 0.04, 5.4, 6.25, 0.02, -11.55, 0x8a8680);
   // the verge over to the left (in front of the toilets and the restaurant): grass, a hedge, trees
-  k.floor(-16.6, -24.0, 0.5, -15.1, GRASS, -0.004, 2); k.floor(0.45, -23.95, 7.2, -21.7, GRASS, -0.004, 2);
+  // (ground.js: rough grass that only rises off the solid bed under it, flat at the kerbs and the pavement)
+  for (const [x0, z0, x1, z1, seed] of [[-16.6, -24.0, 0.5, -15.1, 31], [0.45, -23.95, 7.2, -21.7, 32]]) groundPatch(k, { x0, z0, x1, z1, y: -0.004, step: 0.25, amp: 0.035, bias: 0, seed, edge: 0.3, kind: 'rough', tile: 1.6 });
   // the road: two lanes, a dashed white line, double yellows along our side, the kerbs and pavements both sides
   k.floor(-60, -31.2, 60, -25.2, ROAD, 0.003, 4); k.floor(-60, -25.2, 60, -23.95, FLAGS, 0.12, 0.6); k.floor(-60, -32.6, 60, -31.2, FLAGS, 0.12, 0.6);
   B(120, 0.12, 0.14, 0, 0.06, -25.2, 0x8a8680); B(120, 0.12, 0.14, 0, 0.06, -31.2, 0x8a8680); B(120, 0.12, 1.3, 0, 0.06, -24.6, 0x9d978d); B(120, 0.12, 1.4, 0, 0.06, -31.9, 0x9d978d);

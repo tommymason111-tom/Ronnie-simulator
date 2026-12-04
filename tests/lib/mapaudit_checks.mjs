@@ -227,6 +227,9 @@ export function analyse(d, { jitter = null } = {}) {
       let nx = uy * wz - uz * wy, ny = uz * wx - ux * wz, nz = ux * wy - uy * wx; const l = Math.hypot(nx, ny, nz); if (l < 1e-9) continue; if ((nx * q[0] + ny * q[1] + nz * q[2]) / l < 0.9999) continue; if (Math.abs(q[0] * t[i] + q[1] * t[i + 1] + q[2] * t[i + 2] - q[3]) > TOL.zf * 2) continue; out.push(i); } return out; };
     const basis = (q) => { const a = Math.abs(q[0]) < 0.9 ? [1, 0, 0] : [0, 1, 0]; let u = [q[1] * a[2] - q[2] * a[1], q[2] * a[0] - q[0] * a[2], q[0] * a[1] - q[1] * a[0]]; const l = Math.hypot(...u); u = u.map(x => x / l); const v = [q[1] * u[2] - q[2] * u[1], q[2] * u[0] - q[0] * u[2], q[0] * u[1] - q[1] * u[0]]; return [u, v]; };
     const clip = (poly, a, b) => { const out = []; for (let i = 0; i < poly.length; i++) { const p = poly[i], r = poly[(i + 1) % poly.length], cr = (s) => (b[0] - a[0]) * (s[1] - a[1]) - (b[1] - a[1]) * (s[0] - a[0]), cp = cr(p), cq = cr(r); if (cp >= 0) out.push(p); if ((cp >= 0) !== (cq >= 0)) { const t = cp / (cp - cq); out.push([p[0] + (r[0] - p[0]) * t, p[1] + (r[1] - p[1]) * t]); } } return out; };
+    const hAt = (P, i, u, v, q, cx, cy) => { const t = P.tri, ux = t[i + 3] - t[i], uy = t[i + 4] - t[i + 1], uz = t[i + 5] - t[i + 2], wx = t[i + 6] - t[i], wy = t[i + 7] - t[i + 1], wz = t[i + 8] - t[i + 2];      // (how far along q the triangle's own plane is, over the point (cx, cy) of the u, v plane)
+      const n = [uy * wz - uz * wy, uz * wx - ux * wz, ux * wy - uy * wx], d = n[0] * t[i] + n[1] * t[i + 1] + n[2] * t[i + 2], dot = (a) => n[0] * a[0] + n[1] * a[1] + n[2] * a[2];
+      return (d - cx * dot(u) - cy * dot(v)) / dot(q); };
     const area = (p) => { let s = 0; for (let i = 0; i < p.length; i++) { const a = p[i], b = p[(i + 1) % p.length]; s += a[0] * b[1] - b[0] * a[1]; } return s / 2; };
     const tri2 = (P, i, u, v) => { const t = P.tri, pts = [0, 3, 6].map(o => [t[i + o] * u[0] + t[i + o + 1] * u[1] + t[i + o + 2] * u[2], t[i + o] * v[0] + t[i + o + 1] * v[1] + t[i + o + 2] * v[2]]); return area(pts) < 0 ? pts.reverse() : pts; };
     for (let i = 0; i < L.length; i++) {
@@ -239,7 +242,9 @@ export function analyse(d, { jitter = null } = {}) {
         for (const qa of A.planes) for (const qb of B.planes) {
           if (qa[0] * qb[0] + qa[1] * qb[1] + qa[2] * qb[2] < 0.9999 || Math.abs(qa[3] - qb[3]) > TOL.zf || Math.min(qa[4], qb[4]) < TOL.zfArea) continue;
           const [u, v] = basis(qa), ta = faceTris(A, qa), tb = faceTris(B, qb); let s = 0, at = null;
-          for (const x of ta) { const pa = tri2(A, x, u, v); for (const y of tb) { let poly = tri2(B, y, u, v); for (let e = 0; e < 3 && poly.length; e++) poly = clip(poly, pa[e], pa[(e + 1) % 3]); if (poly.length > 2) { const ar = area(poly); if (ar > 1e-7) { s += ar; if (!at) { const cx = poly.reduce((m, p) => m + p[0], 0) / poly.length, cy = poly.reduce((m, p) => m + p[1], 0) / poly.length; at = [0, 1, 2].map(k => u[k] * cx + v[k] * cy + qa[k] * qa[3]); } } } } }
+          for (const x of ta) { const pa = tri2(A, x, u, v); for (const y of tb) { let poly = tri2(B, y, u, v); for (let e = 0; e < 3 && poly.length; e++) poly = clip(poly, pa[e], pa[(e + 1) % 3]); if (poly.length > 2) { const ar = area(poly); if (ar > 1e-7) { const cx = poly.reduce((m, p) => m + p[0], 0) / poly.length, cy = poly.reduce((m, p) => m + p[1], 0) / poly.length;
+            if (Math.abs(hAt(A, x, u, v, qa, cx, cy) - hAt(B, y, u, v, qa, cx, cy)) > TOL.zf) continue;
+            s += ar; if (!at) at = [0, 1, 2].map(k => u[k] * cx + v[k] * cy + qa[k] * qa[3]); } } } }      // (only where the two faces really meet: nearly level planes far from the origin can match offsets yet sit centimetres apart, e.g. a gently bumpy lawn)
           if (s > TOL.zfArea && !hiddenFace(at, qa, A, B)) add('zfight', A, B, at, s);
         }
       }

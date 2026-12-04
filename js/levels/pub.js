@@ -23,6 +23,7 @@ import { meshOf, sp, tag, tagRange, guessKind, reliefFromMaps, bev, moulding, tu
 import { skyDome, waterMaterial, updateOutdoor, leafyHedge, leafyBall, pottedPlant, figTree, terrace, HAZE, grassTufts } from './outdoor.js';
 import { REST, REST_BOUNDS, REST_H, inRestaurant, inNewArea, buildRestaurant } from './oysterRestaurant.js';
 import { buildCarPark, inCarPark } from './carpark.js';
+import { groundPatch } from './ground.js';
 import { buildExterior, photoBrickTex } from './oysterExterior.js';
 import { Kit, carpetTex, tileTex, canvasTex, FONT, brickTex, booksWallTex, tngTex, oakPanelTex, woodTex } from './kit.js';
 
@@ -2243,10 +2244,10 @@ export function buildPub(scene) {
   dorm.build(scene);
   const sky = skyDome(scene);
   scene.fog = new THREE.Fog(HAZE.clone(), 1e4, 2e4);                 // haze outdoors only (set as you go out: see onBeforeRender)
-  { const gt = canvasTex(256, 256, (g, w, h) => { g.fillStyle = '#5e8a3a'; g.fillRect(0, 0, w, h); for (let i = 0; i < 2200; i++) { g.fillStyle = ['#4e7a30', '#6e9a44', '#557f34', '#7aa04c', '#486e2c'][i % 5]; g.fillRect(Math.random() * w, Math.random() * h, 2, 3 + Math.random() * 3); } });
-    gt.wrapS = gt.wrapT = THREE.RepeatWrapping; gt.repeat.set(80, 80);
-    const gm = new THREE.Mesh(new THREE.PlaneGeometry(240, 240), new THREE.MeshLambertMaterial({ map: gt })); gm.rotation.x = -Math.PI / 2; gm.position.set(0, -0.33, 30); scene.add(gm);
-    backLand(k, scene, gt); }   // the land all round
+  // the land all round (ground.js: long gentle swells, rough grass), flat under the lake and the land behind the restaurant
+  groundPatch(k, { x0: -120, z0: -90, x1: 120, z1: 150, y: -0.33, step: 3, amp: 0.16, bias: 0, wave: 7, seed: 41, edge: 0, kind: 'rough', tile: 1.6,
+    flat: [{ x0: -60, z0: 14, x1: -8, z1: 64, pad: 4 }, { x0: REST_BOUNDS.x0, z0: 2.5, x1: GX0 + 0.05, z1: 34, pad: 3 }] });
+  backLand(k, scene);
   tagRange(k, 0, (hex) => guessKind(hex, KNOWN));      // (every part says what it's made of: surface.js; the ones built with sp() already do)
   const room = k.finish({
     name: 'The Oysterfleet',
@@ -2833,17 +2834,18 @@ function barSnacks(k, R, W, zs, zt, zr) {
 // lower), from the restaurant's back walls to the deck, the end of the stream and the lake, a grass bank sloping down
 // under the lake's muddy shore. Shrubs along the walls, a hedge along the deck's open side, a couple of trees, long grass.
 // Nobody walks here (it's outside the rooms: solid on the plan), so the hedge is the visible edge of the deck.
-function backLand(k, scene, gt) {
+function backLand(k, scene) {
   const X0 = REST_BOUNDS.x0, X1 = GX0 + 0.05, Z0 = 2.5, Z1 = 34, NX = 40, NZ = 42;
   const lakeR = (x, z) => Math.hypot((x + 34) / 23, (z - 39) / 22);       // (buildLake's shore, without its wobble)
   const inStream = (x, z) => x > GX0 - 7.15 && z > 20.8 && z < 23.2;      // (the stream's channel past the deck: shifted 1m by the wider deck)
   const ht = (x, z, edge) => { if (edge) return -0.33; if (inStream(x, z)) return -0.35; if (x > -12.25 && z > 17.4) return -0.06;   // (under the reedy bank strip)
     const r = lakeR(x, z); return r < 1 ? -0.45 : r < 1.12 ? -0.45 + 0.44 * (r - 1) / 0.12 : -0.01; };
-  const g = new THREE.PlaneGeometry(1, 1, NX, NZ), P = g.attributes.position, U = g.attributes.uv;
-  for (let i = 0; i < P.count; i++) { const ix = i % (NX + 1), iz = Math.floor(i / (NX + 1)), x = X0 + (X1 - X0) * ix / NX, z = Z0 + (Z1 - Z0) * iz / NZ;
-    P.setXYZ(i, x, ht(x, z, ix === 0 || iz === NZ), z); U.setXY(i, x / 240, z / 240); }
-  g.computeVertexNormals();
-  const m = new THREE.Mesh(g, new THREE.MeshLambertMaterial({ map: gt })); m.name = 'back land'; m.receiveShadow = true; scene.add(m);
+  // (ground.js: the bank's shape with gentle bumps of a few cm on top, flat at the edges, the stream, the lake's shore, the
+  // reedy bank, under the restaurant and the pub)
+  const flat = [{ x0: X(195) - 0.3, z0: Z0 - 1, x1: X1 + 1, z1: GZ, pad: 0.6 }, { x0: -12.25, z0: 17.4, x1: X1 + 1, z1: Z1 + 1, pad: 0.6 }, { x0: GX0 - 7.15, z0: 20.8, x1: X1 + 1, z1: 23.2, pad: 0.6 },
+    ...Object.values(REST).map(P2 => ({ x0: Math.min(...P2.map(q => q[0])), z0: Math.min(...P2.map(q => q[1])), x1: Math.max(...P2.map(q => q[0])), z1: Math.max(...P2.map(q => q[1])), pad: 0.5 }))];
+  const bl = groundPatch(k, { x0: X0, z0: Z0, x1: X1, z1: Z1, nx: NX, nz: NZ, y: (x, z) => ht(x, z, Math.abs(x - X0) < 1e-3 || Math.abs(z - Z1) < 1e-3), amp: 0.05, bias: 0.3, seed: 43, edge: { x0: 0.8, x1: 0.6, z1: 0.8 },
+    mask: (x, z) => THREE.MathUtils.smoothstep(lakeR(x, z), 1.14, 1.3), flat, kind: 'rough', tile: 1.6 });
   let sd = 7; const r = () => (sd = (sd * 16807) % 2147483647) / 2147483647;
   const restIn = (x, z) => Object.values(REST).some(P2 => inPoly(P2, x, z));
   // shrubs along the restaurant's back walls and down the side of the pub, kept under the windows
@@ -2858,5 +2860,5 @@ function backLand(k, scene, gt) {
   for (const [x, z, R] of [[-21.5, 14.5, 2.0], [-33.5, 9.0, 2.3], [-13.2, 13.2, 1.5]]) { k.cyl(0.16, 0.24, 3.0, x, 1.5, z, 0x5a4030, 8); leafyBall(k, x, 3.6, z, R); leafyBall(k, x + R * 0.4, 3.2, z - R * 0.3, R * 0.6); }
   // long grass over it (never in the water, or in any building: the restaurant, its entrance corridor, the pub; 25cm clear of their walls)
   const inBuilding = (x, z) => [[0, 0], [0.25, 0], [-0.25, 0], [0, 0.25], [0, -0.25]].some(([u, w]) => restIn(x + u, z + w) || inside(x + u, z + w));
-  grassTufts(k, X0 + 1, Z0, X1 - 0.8, 26, 520, { y: -0.01, col: 0x6a9a3a, keep: (x, z) => !inBuilding(x, z) && !inStream(x, z) && lakeR(x, z) > 1.14 && !(x > -12.25 && z > 17.4) && !(x > X(195) - 0.3 && z < GZ) });
+  grassTufts(k, X0 + 1, Z0, X1 - 0.8, 26, 520, { y: (x, z) => -0.01 + bl.at(x, z), col: 0x6a9a3a, keep: (x, z) => !inBuilding(x, z) && !inStream(x, z) && lakeR(x, z) > 1.14 && !(x > -12.25 && z > 17.4) && !(x > X(195) - 0.3 && z < GZ) });
 }

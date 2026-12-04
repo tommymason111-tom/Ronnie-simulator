@@ -29,6 +29,7 @@ import { tngTex } from './kit.js'; import { castsShadow } from '../perf.js';
 import { leafyBall, leafyCone, grassTufts } from './outdoor.js';
 import { ease, tagAll, table, cabinet, trimRun, architrave, frame, curtain as drape, radiator, switchPlate, pendant, sink, cooker, hood, microwave, toaster, kettle, kitchenRoll, worktopEdge, rug, floorLamp, houseplant, shelves, coat, shoeRack, remote, mug, doormat, mirror, plank, keyRack, banister, plasticChair, trafficCone, bucket as pail, coolBox, pallet, bbqDetails, wallLantern, wallReel, sideGate, bistroTable } from './gardenfit.js';
 import { reliefFromMaps } from './surface.js';
+import { groundPatch } from './ground.js';
 import { wheelbarrow, lawnmower, wateringCan, lounger, birdBath, gnome, football, gardenTools, hoseReel, potSoil, spikyPlant } from './gardenprops.js';
 
 export const BBQ_SPOT = { x: -4.8, z: 0.35 };        // the grill (Ian stands behind it, his back to the house)
@@ -107,8 +108,9 @@ export function buildGarden(scene) {
   const clouds = new THREE.Mesh(new THREE.SphereGeometry(34, 48, 24, 0, Math.PI * 2, 0, Math.PI * 0.52), new THREE.MeshBasicMaterial({ map: cloudTex(), side: THREE.BackSide, transparent: true, depthWrite: false, fog: false }));
   clouds.renderOrder = -98; clouds.frustumCulled = false; skyRig.add(clouds);
   sky.onBeforeRender = (r, sc, cam) => { _skyV.setFromMatrixPosition(cam.matrixWorld); if (skyRig.position.distanceToSquared(_skyV) > 1e-6) { skyRig.position.copy(_skyV); skyRig.updateMatrixWorld(true); } };
-  const ground = new THREE.Mesh(new THREE.PlaneGeometry(140, 140), new THREE.MeshLambertMaterial({ color: 0x5f8f3a }));
-  ground.rotation.x = -Math.PI / 2; ground.position.y = -0.01; scene.add(ground);
+  // the land round about (ground.js: rough grass in long gentle swells; under the lawn's dips, flat near the houses)
+  groundPatch(k, { x0: -70, z0: -70, x1: 70, z1: 70, y: -0.035, step: 3.5, amp: 0.12, bias: 0, wave: 6, seed: 61, edge: 0, kind: 'rough', tile: 1.6, flat: [{ x0: -25, z0: -21, x1: 25, z1: 30, pad: 4 }] });
+  const ground = null;
   for (const [x, z, w, h, c] of [[-6, -23, 10, 6.5, 0x9a5a3a], [6, -23, 9, 6, 0xa86a48], [-12.5, -9, 6, 6, 0x8a4a32], [12.5, -6, 6, 6.2, 0xb07a52], [12.5, 7, 6, 5.8, 0xa45c3c]]) {
     const unit = { p0: k.parts.length, s0: scene.children.length, z }; units.push(unit);   // (moves as one in stretchGarden)
     R(x - w / 2, z - 2.5, x + w / 2, z + 2.5, h, h / 2, c);
@@ -127,7 +129,6 @@ export function buildGarden(scene) {
 
   // ---------------- ground: lawn, grey concrete patio, stepping stones ----------------
   const CONCRETE = tileTex('#a7a7a3', '#a1a19d', '#84847f', 128);
-  k.floor(B.x0, B.z0, B.x1, 2, grassTex(), 0.002, 2.5);
   k.floor(B.x0, 0.55, B.x1, 2, CONCRETE, 0.006, 2.4);              // a strip of old concrete along the back of the house
   k.floor(1.0, -4.3, 2.1, 0.55, CONCRETE, 0.0062, 2.4);             // the path down the side of the garage
   // stepping stones from the patio to the cabin door
@@ -982,7 +983,8 @@ export function buildGarden(scene) {
   }
   for (let i = 0; i < 70; i++) { const x = B.x0 + 0.9 + rnd() * 8.0, z = -10.6 + rnd() * 9.6; if ((x > 1.9 && z > -5.75) || (x > 4.0 && z > -8.45 && z < -5.8)) continue; k.cyl(0.0, 0.05, 0.1, x, 0.05, z, LEAF[i % 4], 5); }   // tufts
   // solar lights along the stepping stones
-  for (const [x, z] of [[1.0, -3.9], [-0.3, -5.0], [-1.6, -6.3], [0.3, -7.9], [1.5, -9.0], [2.3, -10.2]]) { k.cyl(0.012, 0.012, 0.32, x, 0.16, z, 0x222222, 6); k.cyl(0.04, 0.05, 0.05, x, 0.34, z, 0x111111, 8); k.lamp(x, 0.39, z, 0xfff8e0, 0.03, false); }
+  const SOLAR = [[1.0, -3.9], [-0.3, -5.0], [-1.6, -6.3], [0.3, -7.9], [1.5, -9.0], [2.3, -10.2]];
+  for (const [x, z] of SOLAR) { k.cyl(0.012, 0.012, 0.32, x, 0.16, z, 0x222222, 6); k.cyl(0.04, 0.05, 0.05, x, 0.34, z, 0x111111, 8); k.lamp(x, 0.39, z, 0xfff8e0, 0.03, false); }
   smooth.push([sm, mark()]);
   // the back of the house: hanging baskets, outside light, drainpipe, chimney, step, hose reel
   wallLantern(k, 0.5, 2.3, 1.894); k.lamp(0.5, 2.28, 1.77, 0xfff4d0, 0.05, false);
@@ -1044,8 +1046,37 @@ export function buildGarden(scene) {
   // borders) stretch; the stepping stones, solar lights and daisies spread out evenly along the lawn.
   stretchGarden();
   plantsAndWillow();
+  // the lawn (ground.js): gentle rises and dips of a few cm, mowing stripes, dry and worn patches; dead flat under and
+  // round everything that stands on it (the buildings, the paths and paving, the edging, the beds, the furniture, the
+  // stones, the little things), and at the fences. People stand on it (room.floorAt); the daisies are set onto it.
+  const lawn = (() => {
+    const flat = [
+      { x0: B.x0, z0: 0.55, x1: B.x1, z1: 2.5, pad: 0.3 },                  // the concrete along the back of the house
+      { x0: 2.1, z0: F(-8.25), x1: 6.6, z1: -0.3, pad: 0.35 },               // the garage, the loo and the shed
+      { x0: -4.6, z0: F(-16.25), x1: 5.05, z1: F(-11), pad: 0.4 },           // the cabin
+      { x0: 1.0, z0: -4.3, x1: 2.1, z1: 0.55, pad: 0.3 },                    // the path down the side of the garage
+      { x0: B.x0, z0: F(-6.66), x1: 2.1, z1: F(-6.54), pad: 0.3 },           // the timber edging
+      { x0: B.x0, z0: F(-16.35), x1: B.x0 + 0.34, z1: 1.3, pad: 0.3 },       // the strip of soil along the left fence
+      { x0: 5.95, z0: F(-10.9), x1: B.x1, z1: F(-8.6), pad: 0.3 },           // the bed behind the garage
+    ];
+    const inLawn = (x0, z0, x1, z1) => x1 > B.x0 - 1 && x0 < B.x1 + 1 && z1 > F(B.z0) - 1 && z0 < 1;
+    for (const b of k.blockers) { if (!inLawn(b.x0, b.z0, b.x1, b.z1)) continue; const w = b.x1 - b.x0, d = b.z1 - b.z0, h = b.y1 ?? 2;
+      const shaded = h >= 0.35 && h <= 1.25 && w <= 2.4 && d <= 2.4 && w >= 0.25 && d >= 0.25 && Math.max(w, d) <= Math.min(w, d) * 2.6, e = shaded ? (Math.max(w, d) * 1.45 + 0.25 - Math.min(w, d)) / 2 : 0.08;   // (kit.js finish lays a contact shadow under these)
+      flat.push({ x0: b.x0 - e, z0: b.z0 - e, x1: b.x1 + e, z1: b.z1 + e, pad: 0.35 }); }
+    for (const c of k.colliders) if (c.min.y < 0.15 && inLawn(c.min.x, c.min.z, c.max.x, c.max.z)) flat.push({ x0: c.min.x - 0.06, z0: c.min.z - 0.06, x1: c.max.x + 0.06, z1: c.max.z + 0.06, pad: 0.3 });
+    for (const [x, z, r] of STONES) flat.push({ x, z: Gs(z), r: r + 0.04, pad: 0.25 });
+    for (const [x, z] of SOLAR) flat.push({ x, z: Gs(z), r: 0.06, pad: 0.2 });
+    for (const [x, z, r] of [[-5.95, -7.7, 0.14], [-3.9, -9.86, 0.12], [1.85, -8.0, 0.25], [-4.05, -4.2, 0.05], [-4.05, -5.4, 0.25], [-2.4, -0.75, 0.4]]) flat.push({ x, z: F(z), r, pad: 0.25 });   // the gnome, the football, the watering can, the can and the magazine, the purple chair
+    const worn = [[TT.x - TL / 2 - 0.55, F(TT.z), 0.75], [TT.x + TL / 2 + 0.55, F(TT.z), 0.75], [2.7, F(-10.86) + 1.9, 0.7], [-4.05, F(-4.7) - 0.75, 0.6], [-1.5, F(-9.2), 0.5]];   // the table tennis ends, the cabin doors, the loungers, the bird bath
+    for (let i = 1; i < STONES.length; i++) { const [ax, az] = STONES[i - 1], [bx, bz] = STONES[i]; worn.push([(ax + bx) / 2, (Gs(az) + Gs(bz)) / 2, 0.32]); }      // (trodden between the stones)
+    const under = [[2.1, -5.6, B.x1, -0.3], [-4.5, F(-16.2), 5.0, F(-11)]].map(([x0, z0, x1, z1]) => [x0 + 0.12, z0 + 0.12, x1 - 0.12, z1 - 0.12]);      // (no lawn at all under the garage, the loo and the cabin floors)
+    return groundPatch(k, { x0: B.x0, z0: F(B.z0), x1: B.x1, z1: 0.7, y: 0.002, amp: 0.05, seed: 4, edge: { x0: 0.45, x1: 0.45, z0: 0.45 }, flat, worn, stripes: 0.6, tile: 1.4,
+      keep: (x, z) => !under.some(([x0, z0, x1, z1]) => x > x0 && x < x1 && z > z0 && z < z1) });
+  })();
+  lawn.drape(k.parts, { maxH: 0.12, maxW: 0.12 });
   // tufts of longer grass over the lawn: round the edges, the furniture and the fence feet, never on the stepping stones
-  grassTufts(k, B.x0 + 0.1, F(-11) + 0.1, B.x1 - 0.1, 0.45, 420, { y: 0.002, col: 0x86b04a, keep: (x, z) => !(x > 2.0 && z > F(-8.4)) && !STONES.some(([sx, sz, r]) => Math.hypot(x - sx, z - F(sz)) < r + 0.12) && Math.abs(z - F(-6.6)) > 0.1 && !k.blockers.some(b => x > b.x0 - 0.1 && x < b.x1 + 0.1 && z > b.z0 - 0.1 && z < b.z1 + 0.1) });
+  grassTufts(k, B.x0 + 0.1, F(-11) + 0.2, B.x1 - 0.1, 0.36, 420, { y: (x, z) => 0.002 + lawn.at(x, z), col: 0x86b04a, keep: (x, z) => !(x > 1.9 && z > F(-8.5)) && !STONES.some(([sx, sz, r]) => Math.hypot(x - sx, z - Gs(sz)) < r + 0.12) && Math.abs(z - F(-6.6)) > 0.1 && !k.blockers.some(b => x > b.x0 - 0.17 && x < b.x1 + 0.17 && z > b.z0 - 0.17 && z < b.z1 + 0.17)
+    && !k.colliders.some(c => c.min.y < 0.15 && x > c.min.x - 0.12 && x < c.max.x + 0.12 && z > c.min.z - 0.12 && z < c.max.z + 0.12) });      // (nor on the paving slabs)
   clutter.build(scene, F);
   ease(k); tagAll(k);      // (eased edges on every small box, and what every part is made of: gardenfit.js)
   const room = k.finish({
@@ -1058,13 +1089,13 @@ export function buildGarden(scene) {
   });
   // a lovely summer's day: warm low-ish sun with real soft shadows, a light haze in the distance
   room.shadows = true;
+  room.floorAt = lawn.at;      // (the lawn's rises and dips: people stand on them, ground.js)
   room.reliefMats = reliefFromMaps(scene.children.slice(sceneStart));      // (render, brick, boards, tiles, carpet and paving get a relief from their own pictures: surface.js)
   const sun = room.sun; sun.castShadow = true;
   sun.target.position.set(0, 0, -4); scene.add(sun.target); sun.position.set(8, 16, -9);
   Object.assign(sun.shadow.camera, { left: -19, right: 19, top: 19, bottom: -19, near: 2, far: 55 }); sun.shadow.camera.updateProjectionMatrix();
   sun.shadow.mapSize.set(2048, 2048); sun.shadow.bias = -0.0004; sun.shadow.normalBias = 0.03; sun.shadow.radius = 3;
-  scene.traverse(o => { if (o.isMesh && o !== sky && o !== ground) { o.castShadow = castsShadow(o); o.receiveShadow = true; } });      // (not the tiny bits: perf.js)
-  ground.receiveShadow = true;
+  scene.traverse(o => { if (o.isMesh && o !== sky && !o.userData.ground) { o.castShadow = castsShadow(o); o.receiveShadow = true; } });      // (not the tiny bits: perf.js)
   scene.fog = new THREE.Fog(0xcfe0ee, 22, 40);                                   // summer haze, fading the far edge into the sky
   // the sun itself, glowing in the sky
   { const sp = new THREE.Sprite(new THREE.SpriteMaterial({ map: sunGlowTex(), color: 0xfff6e0, transparent: true, depthWrite: false, fog: false }));
@@ -1284,12 +1315,5 @@ function skyTex() {
     const sun = g.createRadialGradient(380, 70, 4, 380, 70, 50); sun.addColorStop(0, 'rgba(255,255,230,1)'); sun.addColorStop(0.3, 'rgba(255,250,200,0.8)'); sun.addColorStop(1, 'rgba(255,250,200,0)'); g.fillStyle = sun; g.fillRect(320, 10, 120, 120);
     g.fillStyle = 'rgba(255,255,255,0.85)';
     for (const [x, y, s] of [[60, 60, 1], [180, 90, 0.8], [270, 50, 1.1], [450, 110, 0.7], [120, 120, 0.6]]) for (const [dx, dy, r] of [[0, 0, 16], [16, -6, 18], [34, 0, 14], [18, 6, 15]]) { g.beginPath(); g.arc(x + dx * s, y + dy * s, r * s, 0, 7); g.fill(); }
-  });
-}
-function grassTex() {
-  return canvasTex(256, 256, (g, w, h) => {
-    g.fillStyle = '#5e8e34'; g.fillRect(0, 0, w, h);
-    for (let i = 0; i < 6; i++) { const x = Math.random() * w, y = Math.random() * h, r = 20 + Math.random() * 40, gr = g.createRadialGradient(x, y, 0, x, y, r); gr.addColorStop(0, 'rgba(176,168,96,0.55)'); gr.addColorStop(1, 'rgba(176,168,96,0)'); g.fillStyle = gr; g.fillRect(x - r, y - r, r * 2, r * 2); }   // dry patches
-    for (let i = 0; i < 3600; i++) { g.fillStyle = ['#4e7e2a', '#6a9a3c', '#58883a', '#7aa648', '#8a9a50'][i % 5]; g.fillRect(Math.random() * w, Math.random() * h, 1.5, 4 + Math.random() * 3); }
   });
 }

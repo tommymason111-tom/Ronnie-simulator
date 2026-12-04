@@ -114,7 +114,7 @@ Sheets: `scratchpad/remodel/garden/` (`before/`, `after-N/`, `beforeafter-N.png`
 - [ ] Fence top trellis and concrete posts by the houses — garden.js trellis-top lines — 2 → ? — todo
 
 ## Garden
-- [ ] Lawn, tufts of longer grass — garden.js `grassTex`, outdoor.js `grassTufts` — 3 → ? — todo
+- [x] Lawn, tufts of longer grass — ground.js `groundPatch`, outdoor.js `grassTufts` — 3 → 5 — done: gentle rises and dips (flat by paving, walls and props), blade texture with a normal map, dry and lush patches, worn spots, mowing stripes; feet follow it (`room.floorAt`) (2.31.166)
 - [ ] Stepping stones — garden.js `STONES` — 2 → ? — todo
 - [ ] Timber edging across the lawn — garden.js `R(B.x0, -6.66 …)` — 1 → ? — todo
 - [ ] Boundary fences (panels, rails, capping, posts) — garden.js `fence` — 3 → ? — todo
