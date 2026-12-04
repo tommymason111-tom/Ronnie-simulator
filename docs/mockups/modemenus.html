@@ -1,0 +1,425 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Ronnie Simulator: the start ticket, 5 ways for every game mode</title>
+<!-- A mockup only (not loaded by the game). The start "ticket" before each game (index.html #ui, js/playposter.js),
+     redone five ways per mode, all built on the live THE WHOLE SQUAD ticket's top-left header (back button, then
+     LIVE AND HUNGRY over the place). Data copied from js/playposter.js INFO and js/main.js PAUSE_MODES at 2.31.136.
+     The pictures in modemenus/ are the game's own mode pictures (js/howto.js drawArt, one still frame each). RUN THE PUB
+     has no picture in any option (the owner, 2.31.129). Icons are the game's own (js/icons.js); no emojis.
+     Picks and comments are kept in this browser (localStorage); COPY MY COMMENTS copies a plain-text summary. -->
+<script src="../../js/icons.js"></script>
+<style>
+  :root { --navy:#14204f; --navy1:#22358a; --navy2:#060a22; --brass:#f5c242; --brass2:#d9901a; --cream:#fff3d6; --paper:#fbefd2; --ink:#1b1433; --line:rgba(255,243,214,.2); }
+  * { box-sizing: border-box; }
+  html, body { margin: 0; background: #03050f; color: var(--cream); font-family: system-ui, -apple-system, "Segoe UI", Roboto, Arial, sans-serif; -webkit-text-size-adjust: 100%; }
+  body { padding: 0 0 60px; }
+  svg { display: block; flex: none; overflow: visible; }
+
+  /* the sticky top: the mode index and COPY MY COMMENTS */
+  .top { position: sticky; top: 0; z-index: 30; background: rgba(3,5,15,.96); border-bottom: 1px solid var(--line); }
+  .top-row { display: flex; align-items: center; gap: 8px; padding: 8px 10px 4px; }
+  .top-row h1 { flex: 1; min-width: 0; margin: 0; font: 900 14px system-ui, sans-serif; letter-spacing: .03em; color: var(--brass); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  #copy { flex: none; font: 900 13px system-ui, sans-serif; letter-spacing: .03em; color: var(--navy2); background: var(--brass); border: 0; border-radius: 10px; padding: 9px 12px; box-shadow: 0 3px 0 var(--brass2); cursor: pointer; }
+  #copy:active { transform: translateY(2px); box-shadow: 0 1px 0 var(--brass2); }
+  .idx { display: flex; gap: 6px; overflow-x: auto; padding: 4px 10px 8px; scrollbar-width: thin; -webkit-overflow-scrolling: touch; }
+  .idx a { flex: none; display: flex; align-items: center; gap: 5px; font: 800 11px system-ui, sans-serif; color: var(--cream); text-decoration: none; background: #0d1540; border: 1.5px solid var(--line); border-left: 4px solid var(--ac); border-radius: 8px; padding: 5px 8px; white-space: nowrap; }
+  .idx a.done { border-color: var(--brass); border-left-color: var(--ac); }
+  .idx a.done::after { content: ""; width: 7px; height: 7px; border-radius: 50%; background: var(--brass); }
+
+  .intro { max-width: 860px; margin: 0 auto; padding: 14px 12px 0; font-size: 14px; line-height: 1.45; opacity: .9; }
+  .intro b { color: var(--brass); }
+  .intro ol { margin: 6px 0 0; padding-left: 20px; }
+  .intro li { margin: 2px 0; }
+
+  section.mode { padding-top: 22px; scroll-margin-top: 92px; }
+  section.mode > h2 { margin: 0 12px 2px; font: 900 21px system-ui, sans-serif; color: var(--cream); display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+  section.mode > h2 .sw { width: 14px; height: 14px; border-radius: 4px; background: var(--ac); flex: none; }
+  section.mode > p { margin: 0 12px 8px; font-size: 13px; opacity: .75; line-height: 1.35; }
+  .strip { display: flex; gap: 18px; overflow-x: auto; padding: 4px 12px 10px; scroll-snap-type: x mandatory; -webkit-overflow-scrolling: touch; }
+  .col { flex: none; width: var(--cw, 366px); scroll-snap-align: start; }
+  .col > .cap { font: 900 13px system-ui, sans-serif; color: var(--brass); margin: 0 0 2px 2px; letter-spacing: .03em; }
+  .col > .why { font-size: 12px; opacity: .75; margin: 0 0 6px 2px; line-height: 1.3; min-height: 48px; }
+  .pw { position: relative; width: var(--cw, 366px); height: calc(844px * var(--s, .94)); }
+  .fb { display: flex; flex-direction: column; gap: 6px; margin-top: 8px; padding: 8px; background: #0b1130; border: 1.5px solid var(--line); border-radius: 12px; }
+  .fb.picked { border-color: var(--brass); }
+  .fb label { display: flex; align-items: center; gap: 8px; font: 800 14px system-ui, sans-serif; cursor: pointer; }
+  .fb input[type=radio] { width: 22px; height: 22px; accent-color: var(--brass); margin: 0; }
+  .fb textarea { width: 100%; min-height: 64px; resize: vertical; font: 16px system-ui, sans-serif; color: var(--cream); background: #050816; border: 1.5px solid var(--line); border-radius: 8px; padding: 8px; }
+  .fb textarea::placeholder { color: rgba(255,243,214,.4); }
+
+  #toast { position: fixed; left: 50%; bottom: 18px; transform: translateX(-50%); z-index: 50; background: var(--brass); color: var(--navy2); font: 900 14px system-ui, sans-serif; padding: 10px 16px; border-radius: 12px; display: none; box-shadow: 0 4px 16px #0009; }
+  #toast.on { display: block; }
+  #copybox { position: fixed; inset: 0; z-index: 60; background: rgba(0,0,0,.75); display: none; align-items: center; justify-content: center; padding: 16px; }
+  #copybox.on { display: flex; }
+  #copybox .in { width: 100%; max-width: 520px; background: #0d1540; border: 2px solid var(--brass); border-radius: 14px; padding: 12px; display: flex; flex-direction: column; gap: 8px; }
+  #copybox p { margin: 0; font-size: 14px; line-height: 1.35; }
+  #copybox textarea { width: 100%; height: 260px; font: 15px ui-monospace, Menlo, monospace; color: var(--cream); background: #050816; border: 1.5px solid var(--line); border-radius: 8px; padding: 8px; }
+  #copybox .btns { display: flex; gap: 8px; }
+  #copybox button { flex: 1; font: 900 14px system-ui, sans-serif; border: 0; border-radius: 10px; padding: 10px; cursor: pointer; }
+  #cb-sel { background: var(--brass); color: var(--navy2); }
+  #cb-close { background: #22358a; color: var(--cream); }
+
+  /* ===== the phone: 390 x 844, the level behind (a stand-in), the ticket over it ===== */
+  .phone { position: absolute; left: 0; top: 0; width: 390px; height: 844px; transform: scale(var(--s, .94)); transform-origin: 0 0; border-radius: 34px; overflow: hidden;
+    background: radial-gradient(120% 60% at 50% 0%, #4a3a2a 0%, #2a2030 40%, #0b0d1a 100%); box-shadow: 0 0 0 2px #2a2f45, 0 10px 30px rgba(0,0,0,.6); color: var(--navy); font-family: "Arial Black", "Helvetica Neue", Arial, sans-serif; }
+  .phone::before { content: ""; position: absolute; left: 0; right: 0; top: 0; height: 30px; background: linear-gradient(#000a, #0000); z-index: 0; }
+  .phone .ic { width: 1em; height: 1em; }
+  .phone h3 { margin: 0; font-weight: 900; text-transform: uppercase; line-height: .98; letter-spacing: -.01em; overflow-wrap: normal; }
+  .phone button { font-family: inherit; cursor: pointer; }
+  .pic { display: block; width: 100%; aspect-ratio: 16 / 9; object-fit: cover; }
+  .rb { flex: none; display: flex; align-items: center; justify-content: center; border-radius: 50%; padding: 0; }
+
+  /* ---------- OPTION 1: TEAR-OFF TICKET (the live layout, with a real stub down the right) ---------- */
+  .o1 .card { position: absolute; left: 10px; right: 10px; top: 46px; bottom: 18px; background: var(--paper); border-radius: 16px; display: flex; box-shadow: 0 8px 24px #000a; }
+  .o1 .main { flex: 1; min-width: 0; padding: 16px 14px 14px; display: flex; flex-direction: column; justify-content: space-between; }
+  .o1 .hd { display: flex; align-items: center; gap: 10px; }
+  .o1 .hd .rb { width: 42px; height: 42px; border: 2.5px solid var(--navy); background: transparent; font-size: 22px; }
+  .o1 .hd .t { min-width: 0; }
+  .o1 .hd small { display: block; font: 900 10px Arial, sans-serif; letter-spacing: .16em; color: var(--ac); }
+  .o1 .hd b { display: flex; align-items: center; gap: 5px; font-size: 15px; letter-spacing: .03em; white-space: nowrap; }
+  .o1 .hd b .ic { font-size: 20px; }
+  .o1 .frame { border: 3px solid var(--navy); border-radius: 8px; overflow: hidden; box-shadow: 5px 5px 0 var(--ac); margin-right: 5px; }
+  .o1 h3 { font-size: 44px; color: var(--navy); text-shadow: 3px 3px 0 var(--ac); }
+  .o1 .vs { align-self: flex-start; background: var(--ac); color: #fff; font: 900 13px Arial, sans-serif; letter-spacing: .05em; padding: 5px 10px; transform: skewX(-8deg); }
+  .o1 .chips { border-top: 2px dashed rgba(20,32,79,.35); border-bottom: 2px dashed rgba(20,32,79,.35); padding: 4px 0; }
+  .o1 .chips div { display: flex; align-items: center; gap: 10px; padding: 5px 0; font: 900 14px Arial, sans-serif; letter-spacing: .03em; text-transform: uppercase; }
+  .o1 .chips div + div { border-top: 1px solid rgba(20,32,79,.15); }
+  .o1 .chips .ic { font-size: 28px; }
+  .o1 .play { height: 70px; border: 0; border-radius: 12px; background: var(--navy); color: var(--brass); display: flex; align-items: center; justify-content: center; gap: 10px; font-size: 34px; letter-spacing: .06em; box-shadow: 0 5px 0 #070c26; }
+  .o1 .play .ic { font-size: 30px; }
+  .o1 .tools { display: flex; gap: 8px; }
+  .o1 .tools button { flex: 1; min-width: 0; height: 46px; border: 2px solid var(--navy); border-radius: 10px; background: transparent; color: var(--navy); display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 2px; font: 900 9px Arial, sans-serif; letter-spacing: .04em; }
+  .o1 .tools .ic { font-size: 18px; }
+  .o1 .stub { width: 64px; flex: none; position: relative; border-left: 3px dashed rgba(20,32,79,.4); display: flex; flex-direction: column; align-items: center; justify-content: space-between; padding: 22px 0 18px; background: color-mix(in srgb, var(--ac) 16%, var(--paper)); border-radius: 0 16px 16px 0; }
+  .o1 .stub::before, .o1 .stub::after { content: ""; position: absolute; left: -12px; width: 20px; height: 20px; border-radius: 50%; background: #1a1622; }
+  .o1 .stub::before { top: -10px; } .o1 .stub::after { bottom: -10px; }
+  .o1 .stub .v { writing-mode: vertical-rl; transform: rotate(180deg); font-size: 22px; letter-spacing: .14em; color: var(--navy); }
+  .o1 .stub .n { width: 50px; height: 50px; border-radius: 50%; border: 2.5px solid var(--ac); color: var(--ac); display: flex; align-items: center; justify-content: center; font: 900 11px Arial, sans-serif; text-align: center; transform: rotate(-12deg); }
+  .o1 .stub .bar { width: 30px; height: 120px; background: repeating-linear-gradient(0deg, var(--navy) 0 3px, transparent 3px 5px, var(--navy) 5px 6px, transparent 6px 9px); }
+
+  /* ---------- OPTION 2: NIGHT POSTER (navy, full-bleed picture, round PLAY in the thumb zone) ---------- */
+  .o2 .card { position: absolute; inset: 44px 0 0 0; background: linear-gradient(#0f1a4a, #060a22 70%); border-top: 4px solid var(--brass); border-radius: 22px 22px 0 0; display: flex; flex-direction: column; justify-content: space-between; padding-bottom: 22px; color: var(--cream); }
+  .o2 .hd { display: flex; align-items: center; gap: 10px; padding: 12px 14px 10px; }
+  .o2 .ros { width: 56px; height: 56px; border-radius: 50%; flex: none; display: flex; align-items: center; justify-content: center; font-size: 30px;
+    background: radial-gradient(circle, var(--brass) 0 58%, var(--brass2) 59% 64%, var(--brass) 65%); box-shadow: 0 0 0 3px var(--ink), 0 0 0 6px var(--brass); }
+  .o2 .hd .t { flex: 1; min-width: 0; }
+  .o2 .hd small { display: block; font: 900 10px Arial, sans-serif; letter-spacing: .18em; color: var(--ac); }
+  .o2 .hd b { display: flex; align-items: center; gap: 5px; font-size: 16px; letter-spacing: .03em; white-space: nowrap; color: var(--cream); }
+  .o2 .hd b .ic { font-size: 20px; }
+  .o2 .hd .rb { width: 42px; height: 42px; background: transparent; border: 2px solid var(--line); font-size: 20px; }
+  .o2 .pic { clip-path: polygon(0 0, 100% 0, 100% 92%, 95% 100%, 90% 92%, 85% 100%, 80% 92%, 75% 100%, 70% 92%, 65% 100%, 60% 92%, 55% 100%, 50% 92%, 45% 100%, 40% 92%, 35% 100%, 30% 92%, 25% 100%, 20% 92%, 15% 100%, 10% 92%, 5% 100%, 0 92%); }
+  .o2 h3 { padding: 0 14px; text-align: center; font-size: 46px; color: var(--cream); text-shadow: 0 3px 0 var(--ac), 0 6px 0 #000; }
+  .o2 .vs { background: var(--ac); color: #fff; text-align: center; font: 900 14px Arial, sans-serif; letter-spacing: .08em; padding: 7px 10px; box-shadow: 0 -2px 0 var(--brass) inset, 0 2px 0 var(--brass) inset; }
+  .o2 .chips { display: flex; justify-content: space-around; padding: 0 8px; }
+  .o2 .chips div { width: 104px; display: flex; flex-direction: column; align-items: center; gap: 6px; font: 900 11px Arial, sans-serif; letter-spacing: .05em; text-transform: uppercase; text-align: center; color: var(--cream); }
+  .o2 .chips .md { width: 60px; height: 60px; border-radius: 50%; background: var(--cream); border: 3px solid var(--ac); display: flex; align-items: center; justify-content: center; font-size: 34px; }
+  .o2 .prow { display: flex; align-items: center; justify-content: center; gap: 22px; }
+  .o2 .side { display: flex; flex-direction: column; align-items: center; gap: 5px; width: 76px; font: 900 10px Arial, sans-serif; letter-spacing: .05em; color: var(--cream); background: none; border: 0; }
+  .o2 .side .rb { width: 54px; height: 54px; border: 2px solid var(--line); font-size: 24px; background: #0d1540; }
+  .o2 .play { width: 132px; height: 132px; border-radius: 50%; border: 0; background: radial-gradient(circle at 40% 35%, #ffe08a, var(--brass) 45%, var(--brass2)); box-shadow: 0 0 0 4px var(--ink), 0 0 0 9px var(--brass), 0 8px 0 9px #000; display: flex; flex-direction: column; align-items: center; justify-content: center; color: var(--navy); font-size: 30px; letter-spacing: .04em; gap: 2px; }
+  .o2 .play .ic { font-size: 34px; }
+  .o2 .play small { font: 900 9px Arial, sans-serif; letter-spacing: .16em; }
+
+  /* ---------- OPTION 3: SPLIT BOARD (title first, picture and details side by side) ---------- */
+  .o3 .card { position: absolute; left: 10px; right: 10px; top: 46px; bottom: 18px; background: var(--paper); border-radius: 14px; border-left: 12px solid var(--ac); padding: 16px 14px 14px 14px; display: flex; flex-direction: column; justify-content: space-between; box-shadow: 0 8px 24px #000a; }
+  .o3 .hd { display: flex; align-items: center; gap: 10px; padding: 4px 0; }
+  .o3 .hd .rb { width: 42px; height: 42px; border: 0; background: var(--navy); font-size: 22px; }
+  .o3 .hd .t { flex: 1; min-width: 0; }
+  .o3 .hd small { display: block; font: 900 10px Arial, sans-serif; letter-spacing: .16em; opacity: .7; }
+  .o3 .hd b { display: flex; align-items: center; gap: 5px; font-size: 15px; white-space: nowrap; }
+  .o3 .hd b .ic { font-size: 20px; }
+  .o3 .stamp { width: 64px; height: 64px; flex: none; border-radius: 50%; border: 3px double var(--ac); color: var(--ac); display: flex; align-items: center; justify-content: center; text-align: center; font: 900 11px Arial, sans-serif; letter-spacing: .06em; transform: rotate(10deg); line-height: 1.15; }
+  .o3 h3 { font-size: 52px; color: var(--navy); }
+  .o3 .vs { align-self: flex-start; font: 900 14px Arial, sans-serif; letter-spacing: .08em; color: var(--navy); border-bottom: 5px solid var(--ac); padding-bottom: 3px; }
+  .o3 .desc { font: 700 15px Arial, sans-serif; line-height: 1.3; color: #3a3550; }
+  .o3 .split { display: flex; gap: 10px; align-items: stretch; }
+  .o3 .split .frame { flex: 1.25; min-width: 0; border: 3px solid var(--navy); border-radius: 10px; overflow: hidden; }
+  .o3 .split .frame .pic { height: 100%; aspect-ratio: auto; }
+  .o3 .chips { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 6px; }
+  .o3 .split.noart .chips { flex-direction: row; }
+  .o3 .chips div { flex: 1; display: flex; align-items: center; gap: 7px; background: var(--navy); color: var(--cream); border-radius: 8px; padding: 6px 7px; font: 900 11px Arial, sans-serif; letter-spacing: .03em; text-transform: uppercase; line-height: 1.15; }
+  .o3 .split.noart .chips div { flex-direction: column; text-align: center; padding: 10px 6px; }
+  .o3 .chips .ic { font-size: 26px; }
+  .o3 .play { height: 72px; border: 3px solid var(--navy); border-radius: 14px; background: var(--brass); color: var(--navy); display: flex; align-items: center; justify-content: space-between; padding: 0 8px 0 22px; font-size: 36px; letter-spacing: .06em; box-shadow: 0 5px 0 var(--navy); }
+  .o3 .play i { width: 52px; height: 52px; border-radius: 50%; background: var(--navy); display: flex; align-items: center; justify-content: center; font-size: 28px; }
+  .o3 .tools { display: flex; border: 2px solid var(--navy); border-radius: 12px; overflow: hidden; }
+  .o3 .tools button { flex: 1; min-width: 0; height: 44px; border: 0; background: transparent; color: var(--navy); display: flex; align-items: center; justify-content: center; gap: 5px; font: 900 10px Arial, sans-serif; letter-spacing: .03em; }
+  .o3 .tools button + button { border-left: 2px solid var(--navy); }
+  .o3 .tools .ic { font-size: 18px; }
+
+  /* ---------- OPTION 4: PROGRAMME (a menu card: arched picture, serif type, ON THE MENU list) ---------- */
+  .o4 .card { position: absolute; left: 12px; right: 12px; top: 44px; bottom: 16px; background: var(--paper); border: 3px solid var(--navy); border-radius: 6px; box-shadow: inset 0 0 0 6px var(--paper), inset 0 0 0 8px var(--brass2), 0 8px 24px #000a; padding: 0 22px 20px; display: flex; flex-direction: column; justify-content: space-between; font-family: Georgia, "Times New Roman", serif; }
+  .o4 .orn { position: absolute; width: 10px; height: 10px; background: var(--brass2); transform: rotate(45deg); }
+  .o4 .orn.oa { left: 12px; bottom: 12px; } .o4 .orn.ob { right: 12px; bottom: 12px; } .o4 .orn.oc { right: 12px; top: 12px; }
+  .o4 .hd { display: flex; align-items: flex-start; gap: 10px; }
+  .o4 .rib { width: 50px; height: 70px; flex: none; background: var(--navy); color: var(--brass); display: flex; align-items: flex-start; justify-content: center; padding-top: 12px; font-size: 26px; clip-path: polygon(0 0, 100% 0, 100% 100%, 50% 82%, 0 100%); }
+  .o4 .hd .t { flex: 1; min-width: 0; padding-top: 14px; }
+  .o4 .hd small { display: block; font: italic 13px Georgia, serif; color: var(--ac); }
+  .o4 .hd b { display: flex; align-items: center; gap: 5px; font: 700 17px Georgia, serif; letter-spacing: .06em; white-space: nowrap; }
+  .o4 .hd b .ic { font-size: 20px; }
+  .o4 .hd .rb { width: 38px; height: 38px; margin-top: 14px; background: transparent; border: 1.5px solid var(--navy); font-size: 18px; }
+  .o4 .arch { width: 250px; align-self: center; border: 4px solid var(--navy); border-radius: 125px 125px 6px 6px; overflow: hidden; box-shadow: 0 0 0 3px var(--paper), 0 0 0 5px var(--brass2); }
+  .o4 .arch .pic { aspect-ratio: 5 / 4; }
+  .o4 h3 { font-family: Georgia, "Times New Roman", serif; font-weight: 700; text-align: center; font-size: 38px; letter-spacing: .04em; line-height: 1.02; color: var(--navy); }
+  .o4 .vs { display: flex; align-items: center; gap: 8px; font: italic 700 14px Georgia, serif; color: var(--ac); text-align: center; }
+  .o4 .vs::before, .o4 .vs::after { content: ""; flex: 1; height: 1.5px; background: var(--navy); opacity: .5; }
+  .o4 .menu h4 { margin: 0 0 4px; text-align: center; font: 700 11px Georgia, serif; letter-spacing: .3em; opacity: .7; }
+  .o4 .menu div { display: flex; align-items: center; gap: 6px; padding: 3px 0; font: 700 16px Georgia, serif; }
+  .o4 .menu div i { flex: 1; border-bottom: 2px dotted rgba(20,32,79,.45); transform: translateY(4px); }
+  .o4 .menu .ic { font-size: 24px; }
+  .o4 .play { height: 74px; border: 0; background: var(--navy); color: var(--brass); box-shadow: inset 0 0 0 3px var(--navy), inset 0 0 0 5px var(--brass), 0 4px 0 #070c26; border-radius: 6px; display: flex; flex-direction: column; align-items: center; justify-content: center; font: 700 34px Georgia, serif; letter-spacing: .2em; }
+  .o4 .play small { font: 700 10px Georgia, serif; letter-spacing: .3em; opacity: .85; }
+  .o4 .tools { display: flex; justify-content: center; gap: 6px; }
+  .o4 .tools button { display: flex; align-items: center; gap: 4px; border: 0; background: none; color: var(--navy); font: 700 12px Georgia, serif; letter-spacing: .05em; padding: 6px 4px; text-decoration: underline; text-underline-offset: 3px; }
+  .o4 .tools .ic { font-size: 16px; }
+
+  /* ---------- OPTION 5: STICKER SHEET (picture up top, a cream sheet with stickers, a huge PLAY at the thumb) ---------- */
+  .o5 .bar5 { position: absolute; left: 0; right: 0; top: 30px; height: 64px; display: flex; align-items: center; gap: 10px; padding: 0 12px; background: var(--navy); color: var(--cream); border-bottom: 3px solid var(--brass); }
+  .o5 .bar5 .rb { width: 42px; height: 42px; background: var(--brass); border: 0; font-size: 22px; }
+  .o5 .bar5 .t { flex: 1; min-width: 0; }
+  .o5 .bar5 small { display: block; font: 900 10px Arial, sans-serif; letter-spacing: .16em; color: var(--brass); }
+  .o5 .bar5 b { display: flex; align-items: center; gap: 5px; font-size: 15px; white-space: nowrap; }
+  .o5 .bar5 b .ic { font-size: 20px; }
+  .o5 .bar5 .snd { width: 40px; height: 40px; background: transparent; border: 2px solid var(--line); font-size: 20px; }
+  .o5 .hero { position: absolute; left: 0; right: 0; top: 97px; height: 250px; }
+  .o5 .hero .pic { height: 100%; aspect-ratio: auto; }
+  .o5 .sheet { position: absolute; left: 0; right: 0; top: 330px; bottom: 0; background: var(--paper); border-radius: 26px 26px 0 0; padding: 12px 16px 20px; display: flex; flex-direction: column; justify-content: space-between; box-shadow: 0 -6px 20px #0008; }
+  .o5.noart .sheet { top: 108px; }
+  .o5 .handle { width: 54px; height: 5px; border-radius: 3px; background: rgba(20,32,79,.25); align-self: center; }
+  .o5 .stk { align-self: flex-start; max-width: 100%; background: var(--ac); border: 4px solid #fff; border-radius: 10px; padding: 6px 12px 8px; box-shadow: 3px 4px 0 rgba(0,0,0,.25); transform: rotate(-2deg); margin-left: 4px; }
+  .o5 h3 { font-size: 40px; color: #fff; text-shadow: 2px 2px 0 var(--navy); }
+  .o5 .vs { font: 900 14px Arial, sans-serif; letter-spacing: .06em; color: var(--navy); padding-left: 6px; }
+  .o5 .chips { display: flex; flex-wrap: wrap; gap: 10px 8px; padding: 0 4px; }
+  .o5 .chips div { display: flex; align-items: center; gap: 6px; background: #fff; border: 2.5px solid var(--navy); border-radius: 999px; padding: 4px 11px 4px 5px; font: 900 12px Arial, sans-serif; letter-spacing: .03em; text-transform: uppercase; box-shadow: 2px 2px 0 var(--ac); }
+  .o5 .chips div:nth-child(2) { transform: rotate(1.5deg); } .o5 .chips div:nth-child(3) { transform: rotate(-1.5deg); }
+  .o5 .chips .ic { font-size: 24px; }
+  .o5 .play { height: 92px; border: 0; border-radius: 22px; background: linear-gradient(#ffd468, var(--brass) 55%, var(--brass2)); color: var(--navy); display: flex; align-items: center; justify-content: center; gap: 12px; font-size: 44px; letter-spacing: .06em; box-shadow: 0 6px 0 var(--navy); position: relative; }
+  .o5 .play .ic { font-size: 40px; }
+  .o5 .play small { position: absolute; right: 14px; top: 50%; transform: translateY(-50%) rotate(-8deg); font: 900 9px Arial, sans-serif; letter-spacing: .1em; background: var(--navy); color: var(--brass); padding: 4px 6px; border-radius: 4px; line-height: 1.2; text-align: center; }
+  .o5 .tools { display: flex; justify-content: space-between; gap: 10px; }
+  .o5 .tools button { flex: 1; height: 42px; border: 2px solid var(--navy); border-radius: 999px; background: transparent; color: var(--navy); display: flex; align-items: center; justify-content: center; gap: 6px; font: 900 11px Arial, sans-serif; letter-spacing: .05em; }
+  .o5 .tools .ic { font-size: 18px; }
+</style>
+</head>
+<body>
+<div class="top">
+  <div class="top-row"><h1>START TICKETS · 5 WAYS PER MODE</h1><button id="copy" type="button">COPY MY COMMENTS</button></div>
+  <nav class="idx" id="idx"></nav>
+</div>
+<div class="intro">
+  The ticket you see before each game, redone <b>5 ways for every mode</b>, all built on THE WHOLE SQUAD ticket's top-left header (back button, then LIVE AND HUNGRY over the place). Swipe sideways through each mode's options.
+  <ol>
+    <li><b>Option 1, Tear-off ticket:</b> today's layout, tidied, with a real tear-off stub down the right.</li>
+    <li><b>Option 2, Night poster:</b> navy, the picture edge to edge, a big round PLAY in the thumb zone.</li>
+    <li><b>Option 3, Split board:</b> the name first, then the picture and the details side by side.</li>
+    <li><b>Option 4, Programme:</b> a posh menu card: arched picture, serif type, ON THE MENU.</li>
+    <li><b>Option 5, Sticker sheet:</b> picture up top, a cream sheet of stickers, a huge PLAY.</li>
+  </ol>
+  Pick one per mode and leave notes under any option; they're saved on this device. Then press <b>COPY MY COMMENTS</b> and paste them to Claude. RUN THE PUB has no picture in any option (as asked in 2.31.129).
+</div>
+<main id="modes"></main>
+<div id="toast"></div>
+<div id="copybox"><div class="in">
+  <p id="cb-msg">Your phone blocked copying. The text is selected below: press and hold it, then Copy.</p>
+  <textarea id="cb-text"></textarea>
+  <div class="btns"><button id="cb-sel" type="button">SELECT ALL</button><button id="cb-close" type="button">CLOSE</button></div>
+</div></div>
+<script>
+(function () {
+const I = window.Icons;
+const ic = (k, col) => I.svg(k, col || '#14204f', 'ic');
+const icp = (cp, col) => ic(I.NAMES[cp - 0xE000] || 'star', col);
+const esc = (s) => String(s).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
+const PLACES = { pub: ['THE OYSTERFLEET', 'pint'], shop: ['LIDL', 'trolley'], garden: ["LEWIS'S HOUSE", 'house'], restaurant: ['LA GRANDE PORTION', 'candle'] };
+// js/playposter.js INFO + js/main.js PAUSE_MODES (name, icon, line), in the game picker's order
+const F = {
+  everyone: [['burger', 'Eat it all'], ['forks', 'Squad attacks'], ['sizes', '10 sizes']],
+  runpub: [['clock', '6 min shift'], ['pint', 'Pour the drinks'], ['coin', 'Earn tips']],
+  eat1: [['clock', '60 seconds'], ['fries', 'Eat everything'], ['trophy', 'Beat your best']],
+  imp: [['knife', 'Find the imposter'], ['spanner', 'Do your jobs'], ['bell', 'Call a meeting']],
+  roam: [['feet', 'Explore'], ['dove', 'No attacks'], ['infinity', 'No timer']],
+};
+const MODES = [
+  { id: 'everyone', name: 'THE WHOLE SQUAD', cp: 0xE009, place: 'pub', art: 'everyone', ac: '#e8b04a', vs: 'RONNIE vs THE WHOLE SQUAD', stub: 'SOLO', f: F.everyone, line: 'Everyone takes turns attacking you while you eat' },
+  { id: 'sweep', name: 'SUPERMARKET SWEEP', cp: 0xE00C, place: 'shop', art: 'sweep', ac: '#5aa0e0', vs: 'RONNIE vs OLIVER AND AIDAN W', stub: 'SOLO', f: [['clock', '90 seconds'], ['trolley', 'Fill the trolley'], ['guard', 'Dodge security']], line: 'Grab the most calories. Dodge security' },
+  { id: 'bbq', name: "IAN'S BARBECUE", cp: 0xE035, place: 'garden', art: 'bbq', ac: '#e0773a', vs: 'RONNIE vs IAN (AND HIS TOFU)', stub: 'SOLO', f: [['grill', 'Off the grill'], ['salad', 'Fight off Ian'], ['flex', 'Get big']], line: "Get big enough to fight off Ian's healthy burgers" },
+  { id: 'date', name: 'DATE NIGHT', cp: 0xE069, place: 'restaurant', art: 'date', ac: '#c46ad8', vs: "RONNIE vs CHLOE'S EYES", stub: 'STORY', tag: 'STORY MODE', f: [['eye', 'When she looks away'], ['strikes', '3 strikes'], ['wine', 'Date night']], line: 'Story mode: one night out, film by film' },
+  { id: 'chonkoff', name: 'EAT-OFF · 1 PLAYER', cp: 0xE00B, place: 'pub', art: 'eatoff', ac: '#e39a35', vs: 'RONNIE vs THE CLOCK', stub: '1P', f: F.eat1, line: '60 seconds. Eat everything' },
+  { id: 'chonkoff2', name: 'EAT-OFF · 2 PLAYERS', cp: 0xE02C, place: 'pub', art: 'eatoff', ac: '#e39a35', vs: 'PLAYER 1 vs PLAYER 2', stub: '2P', f: [['clock', '60s each'], ['pass', 'Pass and play'], ['trophy', 'Most eaten wins']], line: 'Pass-and-play: who eats more?' },
+  { id: 'chonkoffr', name: 'RANKED EAT-OFF', cp: 0xE015, place: 'pub', art: 'eatoff', ac: '#cd8a4a', vs: 'EVERYONE vs EVERYONE', stub: 'ROOM', room: 1, f: [['clock', '60 seconds'], ['crowd', 'Everyone at once'], ['medal', 'Your rating']], line: 'Everyone at once, 60 seconds: your online rating is on the line' },
+  { id: 'runpub1', name: 'RUN THE PUB · QUIET NIGHT', cp: 0xE084, place: 'pub', art: null, ac: '#c9713a', vs: 'RONNIE vs A QUIET NIGHT', stub: 'SOLO', f: F.runpub, line: 'Easy: a few regulars, plenty of patience' },
+  { id: 'runpub', name: 'RUN THE PUB · FRIDAY NIGHT', cp: 0xE017, place: 'pub', art: null, ac: '#c9713a', vs: 'RONNIE vs FRIDAY NIGHT', stub: 'SOLO', f: F.runpub, line: 'Behind the bar: serve the punters, sort out the trouble' },
+  { id: 'runpub3', name: 'RUN THE PUB · CUP FINAL', cp: 0xE062, place: 'pub', art: null, ac: '#c9713a', vs: 'RONNIE vs THE CUP FINAL', stub: 'SOLO', f: F.runpub, line: 'Hard: rammed, impatient, kicking off. Big tips though' },
+  { id: 'imposter', name: 'IMPOSTER · 1 IMPOSTER', cp: 0xE019, place: 'pub', art: 'imposter', ac: '#d8464a', vs: 'THE FAITHFUL vs THE IMPOSTER', stub: '3-12', room: 1, f: F.imp, line: 'Multiplayer: do your jobs, find the imposter, vote them out' },
+  { id: 'imposter2', name: 'IMPOSTER · 2 IMPOSTERS', cp: 0xE019, place: 'pub', art: 'imposter', ac: '#d8464a', vs: 'THE FAITHFUL vs TWO IMPOSTERS', stub: '3-12', room: 1, f: F.imp, line: 'Multiplayer: two imposters among you (5+ players)' },
+  { id: 'boss', name: 'BOSS FIGHT', cp: 0xE022, place: 'pub', art: 'boss', ac: '#c8323c', vs: 'THE SQUAD vs A GIANT MATE', stub: 'CO-OP', f: [['monster', 'Giant boss'], ['throw', 'Throw food'], ['coop', 'Solo or co-op']], line: 'A giant mate: eat to power up, throw food to bring them down' },
+  { id: 'prophunt', name: 'PROP HUNT', cp: 0xE01C, place: 'pub', art: 'prophunt', ac: '#9a7ae0', vs: 'HIDERS vs SEEKERS', stub: '2-12', room: 1, f: [['mask', 'Become anything'], ['magnifier', 'Find the hiders'], ['horn', 'Taunt for points']], line: 'Multiplayer: hide as a keg, a bin, a gnome... seekers find them' },
+  { id: 'snd', name: 'SEARCH & DESTROY', cp: 0xE026, place: 'pub', art: 'snd', ac: '#e0832a', vs: 'ATTACKERS vs DEFENDERS', stub: '1-12', room: 1, f: [['blaster', 'Buy guns'], ['bomb', 'Plant or defuse'], ['robot', 'Bots fill teams']], line: 'Multiplayer: two teams, one bomb: buy a gun, plant or defuse the bomb' },
+  { id: 'roam', name: 'FREE ROAM · WITH THE SQUAD', cp: 0xE07A, place: 'pub', art: 'roam', ac: '#6cc0e0', vs: 'RONNIE vs NOBODY AT ALL', stub: 'SOLO', f: F.roam, line: "Have a look round. Everyone's about, nobody attacks" },
+  { id: 'roam0', name: 'FREE ROAM · JUST YOU', cp: 0xE079, place: 'pub', art: 'roam', ac: '#6cc0e0', vs: 'RONNIE vs NOBODY AT ALL', stub: 'SOLO', f: F.roam, line: 'The place to yourself: no NPCs at all' },
+];
+const OPTS = [
+  ['TEAR-OFF TICKET', "Today's layout, tidied: picture, name, strap, the three things as a list, and a real tear-off stub (ADMIT, barcode) down the right."],
+  ['NIGHT POSTER', 'Navy and brass. A rosette badge top left, the picture edge to edge with a torn edge, medallions, and a big round PLAY between HOW TO PLAY and SOUND.'],
+  ['SPLIT BOARD', 'The name comes first, with the one-line pitch. Picture and the three things sit side by side. ADMIT stamp top right; PLAY bar with a round arrow.'],
+  ['PROGRAMME', 'A posh menu card: a ribbon tab top left, an arched picture, serif type, ON THE MENU with dotted leaders, and tools as plain links.'],
+  ['STICKER SHEET', 'Navy bar on top, the picture as a hero, then a cream sheet: the name as a sticker, sticker tags, and a huge brass PLAY at thumb height.'],
+];
+
+// the shared bits
+const kicker = (m) => m.tag || 'LIVE AND HUNGRY';
+const placeB = (m, col) => `<b>${ic(PLACES[m.place][1], col)}<span>${esc(PLACES[m.place][0])}</span></b>`;
+const stubTxt = (m) => m.room && /^(SOLO|1P|2P|STORY)$/.test(m.stub) ? 'ROOM' : m.stub;
+const img = (m) => `<img class="pic" alt="" src="modemenus/${m.art}.jpg">`;
+const chipsList = (m, wrap, col) => m.f.map(([k, t]) => wrap(ic(k, col), esc(t))).join('');
+const tools3 = (wrap) => [['book', 'HOW TO PLAY'], ['speaker', 'SOUND'], ['swap', 'CHANGE']].map(([k, t]) => wrap(k, t)).join('');
+
+const OPT = [
+  // 1: tear-off ticket
+  (m) => `<div class="card"><div class="main">
+      <div class="hd b"><button class="rb">${ic('back')}</button><div class="t"><small>${kicker(m)}</small>${placeB(m)}</div></div>
+      ${m.art ? `<div class="frame b">${img(m)}</div>` : ''}
+      <h3 class="b fit" data-max="44" data-lines="${m.art ? 2 : 3}">${esc(m.name)}</h3>
+      <div class="vs b">${esc(m.vs)}</div>
+      <div class="chips b">${chipsList(m, (i, t) => `<div>${i}<span>${t}</span></div>`)}</div>
+      <button class="play b">${ic('play', '#f5c242')}<span>PLAY</span></button>
+      <div class="tools b">${tools3((k, t) => `<button>${ic(k)}<span>${t}</span></button>`)}</div>
+    </div><div class="stub b"><span class="n">ADMIT<br>${stubTxt(m)}</span><span class="v">ADMIT ONE</span><span class="bar"></span></div></div>`,
+  // 2: night poster
+  (m) => `<div class="card">
+      <div class="hd b"><span class="ros">${icp(m.cp)}</span><div class="t"><small>${kicker(m)}</small>${placeB(m, '#fff3d6')}</div><button class="rb">${ic('swap', '#fff3d6')}</button></div>
+      ${m.art ? `<div class="b">${img(m)}</div>` : ''}
+      <h3 class="b fit" data-max="46" data-lines="2">${esc(m.name)}</h3>
+      <div class="vs b">${esc(m.vs)}</div>
+      <div class="chips b">${chipsList(m, (i, t) => `<div><span class="md">${i}</span><span>${t}</span></div>`)}</div>
+      <div class="prow b"><button class="side"><span class="rb">${ic('book', '#fff3d6')}</span>HOW TO PLAY</button>
+        <button class="play">${ic('play')}<span>PLAY</span><small>ADMIT ${stubTxt(m)}</small></button>
+        <button class="side"><span class="rb">${ic('speaker', '#fff3d6')}</span>SOUND</button></div>
+    </div>`,
+  // 3: split board
+  (m) => `<div class="card">
+      <div class="hd b"><button class="rb">${ic('back', '#fff3d6')}</button><div class="t"><small>${kicker(m)}</small>${placeB(m)}</div><span class="stamp">ADMIT<br>${stubTxt(m)}</span></div>
+      <h3 class="b fit" data-max="52" data-lines="${m.art ? 2 : 3}">${esc(m.name)}</h3>
+      <div class="vs b">${esc(m.vs)}</div>
+      <div class="desc b">${esc(m.line)}</div>
+      <div class="split b${m.art ? '' : ' noart'}">${m.art ? `<div class="frame">${img(m)}</div>` : ''}<div class="chips">${chipsList(m, (i, t) => `<div>${i}<span>${t}</span></div>`, '#14204f')}</div></div>
+      <button class="play b"><span>PLAY</span><i>${ic('play', '#f5c242')}</i></button>
+      <div class="tools b">${tools3((k, t) => `<button>${ic(k)}<span>${t}</span></button>`)}</div>
+    </div>`,
+  // 4: programme
+  (m) => `<div class="card"><span class="orn oa"></span><span class="orn ob"></span><span class="orn oc"></span>
+      <div class="hd b"><span class="rib">${icp(m.cp, '#f5c242')}</span><div class="t"><small>${m.tag ? 'Story mode, at' : 'Tonight, at'}</small>${placeB(m)}</div><button class="rb">${ic('back')}</button></div>
+      ${m.art ? `<div class="arch b">${img(m)}</div>` : ''}
+      <h3 class="b fit" data-max="38" data-lines="${m.art ? 2 : 3}">${esc(m.name)}</h3>
+      <div class="vs b">${esc(m.vs)}</div>
+      <div class="menu b"><h4>ON THE MENU</h4>${chipsList(m, (i, t) => `<div><span>${t}</span><i></i>${i}</div>`)}</div>
+      <button class="play b"><span>PLAY</span><small>ADMIT · ${stubTxt(m)}</small></button>
+      <div class="tools b">${tools3((k, t) => `<button>${ic(k)}<span>${t}</span></button>`)}</div>
+    </div>`,
+  // 5: sticker sheet
+  (m) => `<div class="bar5 b"><button class="rb">${ic('back')}</button><div class="t"><small>${kicker(m)}</small>${placeB(m, '#fff3d6')}</div><button class="rb snd">${ic('speaker', '#fff3d6')}</button></div>
+      ${m.art ? `<div class="hero b">${img(m)}</div>` : ''}
+      <div class="sheet"><span class="handle"></span>
+        <div class="stk b"><h3 class="fit" data-max="40" data-lines="2">${esc(m.name)}</h3></div>
+        <div class="vs b">${esc(m.vs)}</div>
+        <div class="chips b">${chipsList(m, (i, t) => `<div>${i}<span>${t}</span></div>`)}</div>
+        <button class="play b">${ic('play')}<span>PLAY</span><small>ADMIT<br>${stubTxt(m)}</small></button>
+        <div class="tools b">${[['book', 'HOW TO PLAY'], ['swap', 'CHANGE']].map(([k, t]) => `<button>${ic(k)}<span>${t}</span></button>`).join('')}</div>
+      </div>`,
+];
+
+// build the page
+const main = document.getElementById('modes'), idx = document.getElementById('idx');
+let html = '', nav = '';
+for (const m of MODES) {
+  nav += `<a href="#m-${m.id}" data-m="${m.id}" style="--ac:${m.ac}">${esc(m.name)}</a>`;
+  html += `<section class="mode" id="m-${m.id}" style="--ac:${m.ac}"><h2><span class="sw"></span>${esc(m.name)}</h2><p>${esc(m.line)}. ${esc(PLACES[m.place][0])}.${m.art ? '' : ' No picture (as asked).'}</p><div class="strip">`;
+  OPT.forEach((f, i) => {
+    const n = i + 1;
+    html += `<div class="col"><div class="cap">OPTION ${n} · ${OPTS[i][0]}</div><div class="why">${OPTS[i][1]}</div>
+      <div class="pw"><div class="phone o${n}${m.art ? '' : ' noart'}" style="--ac:${m.ac}">${f(m)}</div></div>
+      <div class="fb" data-m="${m.id}" data-n="${n}"><label><input type="radio" name="pick-${m.id}" value="${n}"> Pick option ${n}</label>
+      <textarea placeholder="Comments on option ${n}..." aria-label="Comments on option ${n} for ${esc(m.name)}"></textarea></div></div>`;
+  });
+  html += '</div></section>';
+}
+main.innerHTML = html; idx.innerHTML = nav;
+
+// fit each title: the biggest size that keeps it to its lines without any word overflowing
+function fit() {
+  document.querySelectorAll('.phone .fit').forEach(el => {
+    const na = !!el.closest('.noart'), max = Math.round(+el.dataset.max * (na ? 1.25 : 1)), lines = +el.dataset.lines + (na && el.dataset.lines === '2' ? 1 : 0);
+    for (let s = max; s >= 18; s -= 1) {
+      el.style.fontSize = s + 'px';
+      const lh = parseFloat(getComputedStyle(el).lineHeight) || s;
+      if (el.scrollWidth <= el.clientWidth + 1 && el.scrollHeight <= lh * (lines + 0.45)) break;
+    }
+  });
+}
+// scale the phones to the screen (390 wide on a big screen, a little less on a phone)
+function scale() {
+  const w = Math.min(390, window.innerWidth - 24);
+  document.documentElement.style.setProperty('--cw', w + 'px');
+  document.documentElement.style.setProperty('--s', (w / 390).toFixed(4));
+}
+scale(); fit(); window.addEventListener('resize', scale);
+if (document.fonts && document.fonts.ready) document.fonts.ready.then(fit);
+
+// picks and comments, kept in localStorage
+const KEY = 'rs_modemenus_v1';
+let st = {}; try { st = JSON.parse(localStorage.getItem(KEY) || '{}') || {}; } catch (e) { st = {}; }
+const save = () => { try { localStorage.setItem(KEY, JSON.stringify(st)); } catch (e) {} };
+const ent = (id) => (st[id] = st[id] || { pick: 0, c: {} });
+function mark() {
+  document.querySelectorAll('.fb').forEach(fb => fb.classList.toggle('picked', fb.querySelector('input').checked));
+  idx.querySelectorAll('a').forEach(a => { const e = st[a.dataset.m]; a.classList.toggle('done', !!(e && (e.pick || Object.values(e.c).some(t => t.trim())))); });
+}
+document.querySelectorAll('.fb').forEach(fb => {
+  const id = fb.dataset.m, n = +fb.dataset.n, r = fb.querySelector('input'), ta = fb.querySelector('textarea'), e = st[id];
+  if (e) { r.checked = e.pick === n; ta.value = (e.c && e.c[n]) || ''; }
+  r.addEventListener('change', () => { if (r.checked) { ent(id).pick = n; save(); mark(); } });
+  ta.addEventListener('input', () => { ent(id).c[n] = ta.value; save(); mark(); });
+});
+mark();
+
+// COPY MY COMMENTS: a plain-text summary, only modes with a pick or a comment
+function summary() {
+  const out = [];
+  for (const m of MODES) {
+    const e = st[m.id]; if (!e) continue;
+    const parts = [];
+    if (e.pick) parts.push('picked option ' + e.pick);
+    for (let n = 1; n <= 5; n++) { const t = ((e.c || {})[n] || '').trim().replace(/\s*\n\s*/g, ' '); if (t) parts.push('option ' + n + ': ' + t); }
+    if (parts.length) out.push(m.name + ' — ' + parts.join(' / '));
+  }
+  return out.length ? 'Start ticket mockups (docs/mockups/modemenus.html)\n' + out.join('\n') : '';
+}
+const toast = (t) => { const el = document.getElementById('toast'); el.textContent = t; el.classList.add('on'); clearTimeout(toast.h); toast.h = setTimeout(() => el.classList.remove('on'), 2200); };
+const box = document.getElementById('copybox'), boxTa = document.getElementById('cb-text');
+function selectBox() { boxTa.focus(); boxTa.select(); try { boxTa.setSelectionRange(0, boxTa.value.length); } catch (e) {} }
+function showBox(t, msg) { boxTa.value = t; document.getElementById('cb-msg').textContent = msg; box.classList.add('on'); selectBox(); }
+function legacyCopy(t) {
+  // iOS Safari: a real (not hidden) textarea, a selection range, then execCommand
+  const ta = document.createElement('textarea'); ta.value = t; ta.setAttribute('readonly', '');
+  ta.style.cssText = 'position:fixed;top:0;left:0;width:1px;height:1px;opacity:0;font-size:16px;';
+  document.body.appendChild(ta); ta.focus(); ta.select(); try { ta.setSelectionRange(0, t.length); } catch (e) {}
+  let ok = false; try { ok = document.execCommand('copy'); } catch (e) { ok = false; }
+  document.body.removeChild(ta); return ok;
+}
+document.getElementById('copy').addEventListener('click', () => {
+  const t = summary();
+  if (!t) { toast('Nothing to copy yet: pick an option or leave a comment'); return; }
+  window.__lastCopy = t;
+  const fallback = () => { if (legacyCopy(t)) toast('Copied'); else showBox(t, 'Your phone blocked copying. The text is selected below: press and hold it, then Copy.'); };
+  if (navigator.clipboard && navigator.clipboard.writeText && window.isSecureContext) navigator.clipboard.writeText(t).then(() => toast('Copied'), fallback);
+  else fallback();
+});
+document.getElementById('cb-sel').addEventListener('click', selectBox);
+document.getElementById('cb-close').addEventListener('click', () => box.classList.remove('on'));
+})();
+</script>
+</body>
+</html>
