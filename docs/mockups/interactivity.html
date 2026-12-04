@@ -1,0 +1,362 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Ronnie Simulator: 10 places to add bounce (interactivity and animation ideas)</title>
+<!-- A proposal only (not loaded by the game). Ten areas of the game with the most to gain from better animation and
+     interactivity, each with 3-4 options to pick from. "Today" lines come from the code at 2.31.136 (js/juice.js,
+     js/hold.js, js/belly.js, js/main.js stageUp, js/player.js flatThrow, js/attackfx.js, js/powerups.js,
+     js/punterlife.js, js/menu.js lobby, js/emotes.js, js/modes.js + js/awards.js receipt, each mode's file).
+     Tick "Want this", leave a comment, then COPY MY COMMENTS and paste it back. Comments are saved on this device
+     (localStorage rs_mock_interactivity). No emojis: the little moving sketches are plain CSS and SVG. -->
+<style>
+  :root { --navy1:#22358a; --navy2:#060a22; --navy3:#0d1540; --brass:#f5c242; --brass2:#d9901a; --cream:#fff3d6; --ink:#1b1433; --line:rgba(255,243,214,.2); --red:#e0433a; --green:#4fbf6a; }
+  * { box-sizing: border-box; }
+  html, body { margin: 0; background: var(--navy2); color: var(--cream); font-family: system-ui, -apple-system, "Segoe UI", Roboto, Arial, sans-serif; -webkit-text-size-adjust: 100%; }
+  body { padding: 0 0 110px; }
+  header { padding: 20px 14px 10px; max-width: 760px; margin: 0 auto; }
+  header h1 { margin: 0 0 6px; font-size: 25px; line-height: 1.1; font-weight: 900; color: var(--brass); letter-spacing: .01em; }
+  header p { margin: 0 0 8px; font-size: 14.5px; line-height: 1.42; opacity: .88; }
+  .key { display: flex; gap: 6px; flex-wrap: wrap; margin: 8px 0 0; }
+  .key span { font: 800 11px system-ui, sans-serif; border: 1.5px solid var(--line); border-radius: 10px; padding: 3px 8px; }
+  nav.toc { display: flex; gap: 6px; overflow-x: auto; padding: 8px 12px 10px; max-width: 760px; margin: 0 auto; scrollbar-width: none; }
+  nav.toc a { flex: none; color: var(--cream); text-decoration: none; font: 800 12px system-ui, sans-serif; background: var(--navy3); border: 1.5px solid var(--line); border-radius: 14px; padding: 6px 10px; }
+  nav.toc a .n { color: var(--brass); margin-right: 4px; }
+
+  section.area { max-width: 760px; margin: 18px auto 0; padding: 0 10px; }
+  .ah { background: linear-gradient(160deg, var(--navy1), var(--navy3)); border: 2px solid var(--brass2); border-radius: 18px 18px 0 0; padding: 12px 14px 10px; }
+  .ah h2 { margin: 0; font-size: 20px; font-weight: 900; color: var(--brass); display: flex; gap: 9px; align-items: center; line-height: 1.15; }
+  .ah h2 b { flex: none; background: var(--brass); color: var(--navy2); border-radius: 50%; width: 30px; height: 30px; display: grid; place-items: center; font-size: 16px; }
+  .ah .today { margin: 7px 0 0; font-size: 13.5px; line-height: 1.38; opacity: .9; }
+  .ah .today i { color: var(--brass); font-style: normal; font-weight: 800; letter-spacing: .05em; font-size: 11px; margin-right: 4px; }
+  .opts { border: 2px solid var(--brass2); border-top: 0; border-radius: 0 0 18px 18px; background: #0a1030; overflow: hidden; }
+  .opt { padding: 12px 14px 12px; border-top: 1px solid var(--line); }
+  .opt:first-child { border-top: 0; }
+  .opt .top { display: flex; gap: 12px; align-items: flex-start; }
+  .opt .txt { flex: 1; min-width: 0; }
+  .opt h3 { margin: 0 0 4px; font-size: 16.5px; font-weight: 900; line-height: 1.2; color: var(--cream); }
+  .opt h3 .L { color: var(--brass); margin-right: 5px; }
+  .opt p { margin: 0; font-size: 14px; line-height: 1.42; opacity: .92; }
+  .tags { display: flex; gap: 5px; flex-wrap: wrap; margin: 7px 0 0; }
+  .tags span { font: 800 10.5px system-ui, sans-serif; border-radius: 8px; padding: 2px 7px; border: 1.5px solid var(--line); }
+  .tags .eS { background: #1f5a2f; border-color: #3a9b55; }
+  .tags .eM { background: #6a4a0e; border-color: var(--brass2); }
+  .tags .eL { background: #6b1d1a; border-color: var(--red); }
+  .note { margin: 6px 0 0; font-size: 12.5px; line-height: 1.38; color: #cfd6ff; opacity: .85; }
+  .note b { color: var(--brass); font-weight: 800; }
+
+  /* the comment tools */
+  .cmt { margin: 10px 0 0; display: grid; gap: 6px; }
+  .want { display: inline-flex; align-items: center; gap: 8px; font: 800 13px system-ui, sans-serif; cursor: pointer; user-select: none; -webkit-user-select: none; padding: 4px 0; }
+  .want input { width: 22px; height: 22px; accent-color: var(--brass); margin: 0; }
+  .opt.on { background: rgba(245,194,66,.08); box-shadow: inset 4px 0 0 var(--brass); }
+  .cmt textarea { width: 100%; min-height: 44px; resize: vertical; font: 16px system-ui, sans-serif; color: var(--ink); background: var(--cream); border: 2px solid transparent; border-radius: 10px; padding: 7px 9px; }
+  .cmt textarea:focus { outline: none; border-color: var(--brass); }
+
+  .copybar { position: fixed; left: 0; right: 0; bottom: 0; z-index: 50; padding: 10px 12px calc(10px + env(safe-area-inset-bottom)); background: rgba(6,10,34,.95); border-top: 2px solid var(--brass2); display: flex; gap: 10px; align-items: center; justify-content: center; }
+  .copybar button { font: 900 15px system-ui, sans-serif; letter-spacing: .04em; color: var(--navy2); background: linear-gradient(var(--brass), var(--brass2)); border: 0; border-radius: 14px; padding: 13px 18px; box-shadow: 0 3px 0 #8a5a0c; cursor: pointer; }
+  .copybar button:active { transform: translateY(2px); box-shadow: 0 1px 0 #8a5a0c; }
+  .copybar small { font: 700 12px system-ui, sans-serif; opacity: .8; min-width: 70px; }
+  #toast { position: fixed; left: 50%; bottom: 84px; transform: translateX(-50%) translateY(20px); opacity: 0; transition: .25s; background: var(--green); color: #04140a; font: 800 14px system-ui, sans-serif; border-radius: 12px; padding: 8px 14px; z-index: 60; pointer-events: none; white-space: nowrap; }
+  #toast.show { opacity: 1; transform: translateX(-50%) translateY(0); }
+  #fallback { position: fixed; inset: 0; z-index: 70; background: rgba(3,5,15,.88); display: none; align-items: center; justify-content: center; padding: 16px; }
+  #fallback.show { display: flex; }
+  #fallback .box { width: 100%; max-width: 520px; background: var(--navy3); border: 2px solid var(--brass); border-radius: 16px; padding: 14px; }
+  #fallback h4 { margin: 0 0 6px; color: var(--brass); font-size: 16px; }
+  #fallback p { margin: 0 0 8px; font-size: 13.5px; opacity: .9; }
+  #fallback textarea { width: 100%; height: 46vh; font: 14px ui-monospace, Menlo, monospace; color: var(--ink); background: var(--cream); border-radius: 10px; border: 0; padding: 8px; }
+  #fallback button { margin-top: 8px; font: 900 14px system-ui, sans-serif; background: var(--brass); color: var(--navy2); border: 0; border-radius: 12px; padding: 10px 16px; }
+
+  /* the sketches: little looping pictures, 96x96 */
+  .sk { flex: none; width: 96px; height: 96px; border-radius: 14px; background: radial-gradient(circle at 50% 35%, #26307a, #0b1035); border: 1.5px solid var(--line); position: relative; overflow: hidden; }
+  .sk svg { width: 100%; height: 100%; display: block; }
+  .sk .lab { position: absolute; left: 0; right: 0; bottom: 3px; text-align: center; font: 900 9px system-ui, sans-serif; letter-spacing: .06em; color: var(--brass); }
+  @media (prefers-reduced-motion: reduce) { .sk * { animation-play-state: paused !important; } }
+
+  /* 1 bite chunks */
+  .bun { fill: #d8902f; } .bite1 { animation: bite1 3s infinite steps(1); } .bite2 { animation: bite2 3s infinite steps(1); } .bite3 { animation: bite3 3s infinite steps(1); }
+  @keyframes bite1 { 0%,24% { opacity: 0 } 25%,100% { opacity: 1 } }
+  @keyframes bite2 { 0%,49% { opacity: 0 } 50%,100% { opacity: 1 } }
+  @keyframes bite3 { 0%,74% { opacity: 0 } 75%,100% { opacity: 1 } }
+  .burg { transform-origin: 48px 46px; animation: punch 0.75s infinite; }
+  @keyframes punch { 0%,100% { transform: scale(1) } 8% { transform: scale(.9) } 22% { transform: scale(1.04) } }
+  /* cheese string */
+  .cheese { stroke-dasharray: 60; animation: string 2.2s infinite ease-in; }
+  @keyframes string { 0% { stroke-dashoffset: 60 } 45% { stroke-dashoffset: 0 } 70% { stroke-dashoffset: 0; opacity: 1 } 72%,100% { opacity: 0 } }
+  .slice { animation: pull 2.2s infinite ease-in; }
+  @keyframes pull { 0% { transform: translateY(0) } 45%,100% { transform: translateY(26px) } }
+  /* 2 button ping */
+  .btn { animation: ping 2.4s infinite cubic-bezier(.3,.6,.5,1); }
+  @keyframes ping { 0%,20% { transform: translate(0,0) rotate(0) } 45% { transform: translate(26px,-30px) rotate(300deg) } 62% { transform: translate(36px,8px) rotate(520deg) } 75% { transform: translate(22px,-6px) rotate(640deg) } 100% { transform: translate(16px,22px) rotate(720deg) } }
+  .shirt { animation: strain 2.4s infinite; transform-origin: 48px 60px; }
+  @keyframes strain { 0%,18% { transform: scaleX(1) } 19% { transform: scaleX(1.08) } 30%,100% { transform: scaleX(1.03) } }
+  /* sweat */
+  .drop { animation: drip 1.6s infinite ease-in; } .drop.d2 { animation-delay: .8s }
+  @keyframes drip { 0% { transform: translateY(-6px); opacity: 0 } 15% { opacity: 1 } 100% { transform: translateY(40px); opacity: 0 } }
+  /* 3 wind up and arc */
+  .charge { animation: charge 2.6s infinite linear; transform-origin: 14px 84px; }
+  @keyframes charge { 0% { transform: scaleX(0) } 55% { transform: scaleX(1) } 56%,100% { transform: scaleX(0) } }
+  .arc { stroke-dasharray: 3 5; animation: arcIn 2.6s infinite linear; }
+  @keyframes arcIn { 0% { opacity: .15 } 55% { opacity: 1 } 56%,100% { opacity: 0 } }
+  .proj { offset-path: path('M14 70 Q48 6 84 66'); animation: fly 2.6s infinite; }
+  @keyframes fly { 0%,55% { offset-distance: 0%; opacity: 0 } 56% { opacity: 1 } 90% { offset-distance: 100%; opacity: 1 } 100% { offset-distance: 100%; opacity: 0 } }
+  .splat { transform-origin: 84px 68px; animation: splat 2.6s infinite; }
+  @keyframes splat { 0%,88% { transform: scale(0) } 92% { transform: scale(1.3) } 100% { transform: scale(1) } }
+  /* 4 mash */
+  .mash { transform-origin: 48px 70px; animation: mash .22s infinite alternate; }
+  @keyframes mash { from { transform: scale(1) } to { transform: scale(.86) } }
+  .pint { animation: drain 2.8s infinite linear; transform-origin: 48px 46px; }
+  @keyframes drain { 0% { transform: scaleY(1) } 90% { transform: scaleY(0.05) } 100% { transform: scaleY(1) } }
+  .warn { animation: warn 1.2s infinite; }
+  @keyframes warn { 0%,100% { opacity: .2 } 50% { opacity: 1 } }
+  /* 5 ring */
+  .ring { stroke-dasharray: 176; animation: ring 4s infinite linear; transform: rotate(-90deg); transform-origin: 48px 44px; }
+  @keyframes ring { 0% { stroke-dashoffset: 0 } 75% { stroke: #ff9a1f } 85%,100% { stroke-dashoffset: 176; stroke: #e0433a } }
+  .eat { animation: eatflash 4s infinite; }
+  @keyframes eatflash { 0%,74% { opacity: 1 } 78% { opacity: .4 } 82% { opacity: 1 } 86% { opacity: .4 } 90%,100% { opacity: 1 } }
+  /* 6 heads turning */
+  .eye { animation: look 3s infinite ease-in-out; } .eye.b { animation-delay: .25s } .eye.c { animation-delay: .5s }
+  @keyframes look { 0%,20% { transform: translateX(-3px) } 35%,80% { transform: translateX(3px) } 100% { transform: translateX(-3px) } }
+  .phone { animation: phone 3s infinite; }
+  @keyframes phone { 0%,40% { transform: translateY(14px); opacity: 0 } 50%,85% { transform: translateY(0); opacity: 1 } 100% { transform: translateY(14px); opacity: 0 } }
+  .flash { animation: flash 3s infinite; }
+  @keyframes flash { 0%,62% { opacity: 0 } 64% { opacity: 1 } 70%,100% { opacity: 0 } }
+  /* 7 ready stamp */
+  .stamp { transform-origin: 48px 48px; animation: stamp 2.4s infinite; }
+  @keyframes stamp { 0%,30% { transform: scale(2.4) rotate(-14deg); opacity: 0 } 40% { transform: scale(.92) rotate(-10deg); opacity: 1 } 46%,90% { transform: scale(1) rotate(-10deg); opacity: 1 } 100% { opacity: 0 } }
+  .card { animation: thud 2.4s infinite; }
+  @keyframes thud { 0%,38% { transform: translateY(0) } 41% { transform: translateY(3px) } 46%,100% { transform: translateY(0) } }
+  /* 8 join pill */
+  .join { transform-origin: 48px 78px; animation: join 2.6s infinite; }
+  @keyframes join { 0%,15% { transform: scale(0) } 25% { transform: scale(1.15) } 32%,80% { transform: scale(1) } 90%,100% { transform: scale(0) } }
+  .dancer { animation: dance .5s infinite alternate ease-in-out; } .dancer.b { animation-delay: .25s }
+  @keyframes dance { from { transform: translateY(0) rotate(-6deg) } to { transform: translateY(-5px) rotate(6deg) } }
+  /* 9 till roll */
+  .roll { animation: print 3.6s infinite steps(6); }
+  @keyframes print { 0% { transform: translateY(-60px) } 70%,100% { transform: translateY(0) } }
+  .award { transform-origin: 48px 74px; animation: award 3.6s infinite; }
+  @keyframes award { 0%,72% { transform: scale(2) rotate(8deg); opacity: 0 } 80% { transform: scale(.95) rotate(-6deg); opacity: 1 } 84%,100% { transform: scale(1) rotate(-6deg); opacity: 1 } }
+  /* 10 boss mouth */
+  .jaw { animation: jaw 2s infinite; transform-origin: 48px 54px; }
+  @keyframes jaw { 0%,30% { transform: translateY(0) } 45%,70% { transform: translateY(9px) } 85%,100% { transform: translateY(0) } }
+  .food { offset-path: path('M8 90 Q20 40 48 60'); animation: chuck 2s infinite; }
+  @keyframes chuck { 0%,35% { offset-distance: 0%; opacity: 0 } 40% { opacity: 1 } 62% { offset-distance: 100%; opacity: 1 } 64%,100% { opacity: 0; offset-distance: 100% } }
+  .crit { transform-origin: 70px 22px; animation: crit 2s infinite; }
+  @keyframes crit { 0%,62% { transform: scale(0) } 70% { transform: scale(1.2) } 78%,92% { transform: scale(1) } 100% { transform: scale(0) } }
+</style>
+</head>
+<body>
+<header>
+  <h1>10 places to add bounce</h1>
+  <p>Ten bits of the game with the most to gain from better animation and more to do with your thumbs, each with 3 or 4 ways to do it. Every "Today" line is what the code does now (2.31.136). Phone and PC come first; VR is paused, so VR notes are only there when something would need changing for it later.</p>
+  <p>Tick <b>Want this</b> on anything you like, add a comment if you want it changed, then press <b>COPY MY COMMENTS</b> at the bottom and paste it back. Your ticks and comments stay on this phone.</p>
+  <div class="tags"><span class="eS">EFFORT S: a day or less</span><span class="eM">M: a few days</span><span class="eL">L: a week or more</span></div>
+</header>
+<nav class="toc" id="toc"></nav>
+<main id="areas"></main>
+
+<div class="copybar"><small id="count">0 picked</small><button id="copy" type="button">COPY MY COMMENTS</button></div>
+<div id="toast">Copied</div>
+<div id="fallback" role="dialog" aria-modal="true">
+  <div class="box">
+    <h4>Copy these lines</h4>
+    <p>Your phone didn't let the page copy by itself. The text is selected: press and hold on it, then tap Copy (or select all first).</p>
+    <textarea id="fbtext" readonly></textarea>
+    <button id="fbclose" type="button">DONE</button>
+  </div>
+</div>
+
+<script>
+// ---- the sketches (small looping SVGs; no emojis) ----
+const SK = {
+  bite: `<svg viewBox="0 0 96 96"><g class="burg"><circle cx="48" cy="46" r="26" class="bun"/><rect x="22" y="44" width="52" height="7" fill="#6a2a12"/><rect x="24" y="40" width="48" height="4" fill="#7cb342"/>
+    <g fill="#0b1035"><g class="bite1"><circle cx="72" cy="30" r="9"/><circle cx="76" cy="42" r="9"/></g><g class="bite2"><circle cx="66" cy="54" r="9"/><circle cx="72" cy="64" r="10"/><circle cx="62" cy="22" r="9"/></g>
+    <g class="bite3"><circle cx="52" cy="70" r="10"/><circle cx="56" cy="34" r="10"/><circle cx="58" cy="46" r="11"/></g></g></g><text x="48" y="90" text-anchor="middle" font-size="9" font-weight="900" fill="#f5c242">CHOMP</text></svg>`,
+  cheese: `<svg viewBox="0 0 96 96"><rect x="34" y="6" width="28" height="10" rx="5" fill="#e88"/><text x="48" y="14" text-anchor="middle" font-size="7" font-weight="900" fill="#300">MOUTH</text>
+    <path class="cheese" d="M48 16 C44 30 52 40 48 60" stroke="#ffd65a" stroke-width="3" fill="none"/><g class="slice"><path d="M30 44 L66 44 L48 74 Z" fill="#ffcf4a"/><circle cx="44" cy="52" r="3" fill="#c8261c"/><circle cx="53" cy="56" r="3" fill="#c8261c"/></g></svg>`,
+  button: `<svg viewBox="0 0 96 96"><path class="shirt" d="M18 40 Q48 20 78 40 L80 92 L16 92 Z" fill="#1f4fbf"/><path d="M48 34 L48 92" stroke="#15398c" stroke-width="2"/><ellipse cx="48" cy="74" rx="14" ry="10" fill="#f1c4a6"/>
+    <g class="btn"><circle cx="48" cy="56" r="5" fill="#fff3d6" stroke="#888"/><circle cx="46.5" cy="55" r="1" fill="#555"/><circle cx="49.5" cy="57" r="1" fill="#555"/></g><text x="72" y="16" font-size="9" font-weight="900" fill="#f5c242">PING</text></svg>`,
+  sweat: `<svg viewBox="0 0 96 96"><circle cx="48" cy="50" r="28" fill="#f1c4a6"/><circle cx="38" cy="46" r="3" fill="#222"/><circle cx="58" cy="46" r="3" fill="#222"/><ellipse cx="48" cy="62" rx="7" ry="5" fill="#7a2a2a"/>
+    <path class="drop" d="M24 30 q3 6 0 9 q-3 -3 0 -9" fill="#9fd8ff"/><path class="drop d2" d="M72 26 q3 6 0 9 q-3 -3 0 -9" fill="#9fd8ff"/><text x="48" y="92" text-anchor="middle" font-size="8" font-weight="900" fill="#f5c242">WHEEZE</text></svg>`,
+  arc: `<svg viewBox="0 0 96 96"><path class="arc" d="M14 70 Q48 6 84 66" stroke="#fff3d6" stroke-width="2.4" fill="none"/><ellipse cx="84" cy="70" rx="10" ry="3" fill="none" stroke="#f5c242" stroke-width="1.5"/>
+    <circle class="proj" r="5" fill="#d8902f"/><g class="splat"><circle cx="84" cy="68" r="6" fill="#d8261c"/><circle cx="76" cy="64" r="2" fill="#d8261c"/><circle cx="92" cy="63" r="2" fill="#d8261c"/></g>
+    <rect x="14" y="80" width="40" height="6" rx="3" fill="#0b1035" stroke="#fff3d6" stroke-width="1"/><rect class="charge" x="14" y="80" width="40" height="6" rx="3" fill="#f5c242"/></svg>`,
+  mash: `<svg viewBox="0 0 96 96"><rect x="36" y="12" width="24" height="40" rx="3" fill="none" stroke="#fff3d6" stroke-width="2"/><rect class="pint" x="38" y="14" width="20" height="36" fill="#f6b21b"/>
+    <g class="mash"><circle cx="48" cy="72" r="15" fill="#f5c242"/><text x="48" y="76" text-anchor="middle" font-size="8" font-weight="900" fill="#060a22">MASH</text></g></svg>`,
+  warn: `<svg viewBox="0 0 96 96"><rect x="0" y="0" width="12" height="96" fill="#e0433a" class="warn"/><circle cx="26" cy="54" r="10" fill="#111"/><rect x="18" y="62" width="16" height="26" rx="6" fill="#111"/>
+    <text x="26" y="36" text-anchor="middle" font-size="22" font-weight="900" fill="#e0433a" class="warn">!</text><text x="46" y="54" font-size="9" font-weight="900" fill="#fff3d6">psssht</text></svg>`,
+  ring: `<svg viewBox="0 0 96 96"><circle cx="48" cy="44" r="28" fill="none" stroke="#0b1035" stroke-width="6"/><circle class="ring" cx="48" cy="44" r="28" fill="none" stroke="#f5c242" stroke-width="6" stroke-linecap="round"/>
+    <g class="eat"><circle cx="48" cy="44" r="21" fill="#d9901a"/><text x="48" y="48" text-anchor="middle" font-size="11" font-weight="900" fill="#060a22">EAT</text></g><text x="48" y="90" text-anchor="middle" font-size="8" font-weight="900" fill="#f5c242">HOOVER</text></svg>`,
+  gawp: `<svg viewBox="0 0 96 96"><g><circle cx="20" cy="50" r="11" fill="#e8b48f"/><circle class="eye" cx="17" cy="48" r="2" fill="#111"/><circle class="eye" cx="24" cy="48" r="2" fill="#111"/></g>
+    <g><circle cx="48" cy="44" r="11" fill="#c98e6a"/><circle class="eye b" cx="45" cy="42" r="2" fill="#111"/><circle class="eye b" cx="52" cy="42" r="2" fill="#111"/></g>
+    <g><circle cx="76" cy="50" r="11" fill="#f1c4a6"/><circle class="eye c" cx="73" cy="48" r="2" fill="#111"/><circle class="eye c" cx="80" cy="48" r="2" fill="#111"/></g>
+    <g class="phone"><rect x="40" y="62" width="16" height="24" rx="3" fill="#222" stroke="#fff3d6"/><circle class="flash" cx="48" cy="66" r="4" fill="#fff"/></g></svg>`,
+  stamp: `<svg viewBox="0 0 96 96"><g class="card"><rect x="18" y="14" width="60" height="68" rx="8" fill="#22358a" stroke="#f5c242" stroke-width="2"/><circle cx="48" cy="40" r="13" fill="#f1c4a6"/><rect x="30" y="58" width="36" height="8" rx="3" fill="#fff3d6"/></g>
+    <g class="stamp"><rect x="16" y="38" width="64" height="20" rx="4" fill="none" stroke="#4fbf6a" stroke-width="3"/><text x="48" y="53" text-anchor="middle" font-size="13" font-weight="900" fill="#4fbf6a">READY</text></g></svg>`,
+  join: `<svg viewBox="0 0 96 96"><g class="dancer"><circle cx="30" cy="30" r="8" fill="#f1c4a6"/><rect x="24" y="38" width="12" height="22" rx="5" fill="#1f4fbf"/></g>
+    <g class="dancer b"><circle cx="64" cy="30" r="8" fill="#c98e6a"/><rect x="58" y="38" width="12" height="22" rx="5" fill="#d8261c"/></g>
+    <g class="join"><rect x="26" y="68" width="44" height="18" rx="9" fill="#f5c242"/><text x="48" y="81" text-anchor="middle" font-size="11" font-weight="900" fill="#060a22">JOIN IN</text></g></svg>`,
+  till: `<svg viewBox="0 0 96 96"><rect x="16" y="4" width="64" height="12" rx="3" fill="#333"/><rect x="22" y="12" width="52" height="3" fill="#000"/>
+    <clipPath id="tc"><rect x="20" y="14" width="56" height="82"/></clipPath><g clip-path="url(#tc)"><g class="roll"><path d="M22 14 L74 14 L74 88 L70 92 L66 88 L62 92 L58 88 L54 92 L50 88 L46 92 L42 88 L38 92 L34 88 L30 92 L26 88 L22 92 Z" fill="#fff3d6"/>
+    <g fill="#555"><rect x="28" y="22" width="30" height="3"/><rect x="62" y="22" width="8" height="3"/><rect x="28" y="30" width="24" height="3"/><rect x="62" y="30" width="8" height="3"/><rect x="28" y="38" width="34" height="3"/><rect x="62" y="38" width="8" height="3"/><rect x="28" y="48" width="42" height="4" fill="#111"/></g></g></g>
+    <g class="award"><circle cx="48" cy="74" r="12" fill="none" stroke="#d8261c" stroke-width="2.5"/><text x="48" y="77" text-anchor="middle" font-size="7" font-weight="900" fill="#d8261c">BIN LID</text></g></svg>`,
+  boss: `<svg viewBox="0 0 96 96"><circle cx="48" cy="40" r="30" fill="#c98e6a"/><circle cx="36" cy="30" r="4" fill="#111"/><circle cx="60" cy="30" r="4" fill="#111"/><rect x="30" y="20" width="12" height="3" fill="#3a2010" transform="rotate(14 36 22)"/><rect x="54" y="20" width="12" height="3" fill="#3a2010" transform="rotate(-14 60 22)"/>
+    <rect x="34" y="46" width="28" height="8" rx="3" fill="#3a0a0a"/><g class="jaw"><rect x="34" y="50" width="28" height="8" rx="3" fill="#c98e6a"/></g><circle class="food" r="5" fill="#d8902f"/>
+    <g class="crit"><path d="M70 10 l4 8 9 1 -7 6 2 9 -8 -5 -8 5 2 -9 -7 -6 9 -1 z" fill="#f5c242"/></g><text x="48" y="90" text-anchor="middle" font-size="8" font-weight="900" fill="#f5c242">IN THE GOB</text></svg>`,
+};
+
+// ---- the ten areas ----
+const AREAS = [
+ { id: 'eat', name: 'Eating and biting',
+   today: 'Each bite throws crumbs up from under the mouth, flashes a white bite-mark ring, punches the food\'s scale and flies a "+145 KCAL" sticker to the counter (juice.js bite); held food sits in the fist (hold.js). The food itself never changes shape until the last bite shrinks it away.',
+   opts: [
+    { n: 'Real bite marks', sk: 'bite', e: 'M', d: 'The food actually loses a mouth-shaped chunk every chomp: a burger goes full, crescent, crust, gone. You can see exactly how much is left, and the last bite is a tiny sad crust that Ronnie posts in whole.', note: '<b>Phone/perf:</b> 3 pre-cut versions per food shape (round, long, slice) swapped per bite; no extra draw calls.' },
+    { n: 'Food fights back', sk: 'cheese', e: 'M', d: 'Each food has its own last-bite moment: pizza cheese strings from the slice to your mouth and snaps, the hotdog\'s sausage slides out the bun and Ronnie slurps it like spaghetti, the kebab drips down your wrist, a Monster can crumples in your fist.', note: '<b>Perf:</b> one short scripted move per food family, reusing the sauce drops from juice.js.' },
+    { n: 'The gulp', e: 'S', d: 'After the last bite a lump visibly travels down: the view dips and swallows, a comic GULP word pops beside the counter, and the belly in view gives a little bounce as it lands. A big food (a whole pizza) gets a longer, more worrying gulp and a burp.', note: '<b>Phone:</b> word sits by the counter, off the middle of the screen. <b>VR later:</b> no view dip, belly bounce only.' },
+    { n: 'Chomp rhythm', e: 'M', d: 'A faint ring pulses on the EAT button in time with Ronnie\'s chewing; tapping on the beat gives a PERFECT CHOMP (gold ring, fatter crumbs, a bit more KCAL) and a streak of them builds a CLEAN PLATE combo. Mashing still works, it\'s just messier.', note: '<b>Phone:</b> the ring lives on the EAT button only.' },
+   ] },
+ { id: 'grow', name: 'Ronnie\'s body as he grows',
+   today: 'A stage-up gets a slow-mo beat, a belly bounce, a gold flash and a slammed STAGE banner (main.js stageUp); the belly you look down at rides out of the T-shirt and rips by stage (belly.js). Between stage-ups, nothing about how Ronnie moves or feels changes.',
+   opts: [
+    { n: 'Button off', sk: 'button', e: 'S', d: 'At the shirt-split stage a button pings off with a twang, ricochets round the room as a real object and smacks someone: Tommy rubs his eye ("That nearly had my eye out, Ron"), a punter\'s pint gets a splash. Anyone can pick the button up and throw it back.', note: '<b>Perf:</b> one tiny physics body for a few seconds.' },
+    { n: 'Heavy breathing', sk: 'sweat', e: 'S', d: 'The bigger he gets, the heavier the walk: a slower, deeper camera bob, a wheeze after sprinting, sweat drops running in from the edge of the screen at stages 5 and 6, and SPRINT\'s button looks out of puff when it\'s tired.', note: '<b>Phone:</b> sweat stays at the screen edges. <b>VR later:</b> no camera bob; breathing sound and sweat on the visor edge only.' },
+    { n: 'The floor knows', e: 'M', d: 'From stage 4 every step lands: a thud, the glasses on the nearest table rattle, a beer mat jumps, the floorboards creak, and the punters by you look down at the floor and then at you. At stage 6 a picture falls off the wall.', note: '<b>Perf:</b> only props within a few metres get nudged, and only on a footstep.' },
+    { n: 'Belly drum', e: 'M', d: 'Look down and tap the belly (or click it on PC) to slap it: it wobbles with proper jelly physics and makes a drum sound. Tap a rhythm and the squad nearby joins in with a chant; a long enough solo earns the BELLY DRUMMER award.', note: '<b>Phone:</b> a tap on the belly only counts when you\'re looking down, so it never fights with EAT or looking about.' },
+   ] },
+ { id: 'throw', name: 'Picking up and throwing',
+   today: 'THROW sends the held food straight ahead at one fixed power, tumbling end over end (player.js flatThrow). There\'s no aim line, no wind-up, and nothing thrown at you can be caught.',
+   opts: [
+    { n: 'Wind-up throw', sk: 'arc', e: 'M', d: 'Hold THROW and Ronnie\'s arm pulls back into view, the food trembles and the button fills; let go to launch. A quick tap is still a lob, a full hold is a fastball that knocks Tommy\'s hat off.', note: '<b>Phone:</b> the same button, hold then let go. <b>PC:</b> hold the mouse button.' },
+    { n: 'Chalk arc', e: 'S', d: 'While you wind up, a dotted chalk line shows where it\'ll land, with a little target ring on the floor (or a red ring if it\'s on someone\'s head). It wobbles slightly, so it guides you without being perfect.', note: '<b>Perf:</b> one line of 20 points, drawn only while holding.' },
+    { n: 'Catch it in your gob', e: 'M', d: 'Food flying at you (Harry\'s CATCH AND EAT, a mate\'s throw, Ian\'s barbecue) flashes a ring as it arrives: tap EAT in time and Ronnie catches it in his mouth with a slow-mo beat and a CAUGHT! word. Miss and it bounces off your forehead.', note: '<b>Multiplayer:</b> the catcher\'s game decides, like grabs do now.' },
+    { n: 'Splat stickers', e: 'M', d: 'Food that hits a person leaves its mark for 20 seconds: ketchup across Tommy\'s face, mustard down the bouncer, a pizza slice stuck to Oliver\'s phone mid-livestream. They play a wipe-it-off move and give you a look.', note: '<b>Perf:</b> one small decal per person, recycled.' },
+   ] },
+ { id: 'attack', name: 'Squad attacks',
+   today: 'An attack card slams in (each with its own colours, entrance and particles: attackfx.js), then the scene plays: Aidan\'s pint, Ben\'s Turkey ink film, Connor\'s jig, Dylan\'s gig. You only watch; the "fail" lines in squad.js are never earned.',
+   opts: [
+    { n: 'Fight back', sk: 'mash', e: 'L', d: 'Every attack gets one themed thing to do while it plays: mash EAT to down Aidan\'s pint faster, swipe to bat Chloe\'s salad bowl away, hold steady through Connor\'s jig. Win it and the attack ends early with its fail line on the card: "tackled Ronnie. Bounced off."', note: '<b>Phone:</b> the prompt sits on the EAT button, and the scene keeps the screen as it does now.' },
+    { n: 'See it coming', sk: 'warn', e: 'M', d: 'A second and a half before an attack, the attacker gives themselves away: a silhouette at the screen edge, a red "!" over their head and their own sound (Ethan\'s Pepsi Max psssht, Lewis\'s gym grunt). Turn and face them in time and you get a DODGED! and half the attack.', note: '<b>Phone:</b> the warning sits at the edge it\'s coming from.' },
+    { n: 'Cards with faces', e: 'M', d: 'The attack card shows the attacker doing their bit, not a still: Oliver filming you with the record light blinking, Lewis flexing, Ben grinning with new teeth. Their mouth moves with their line.', note: '<b>Perf:</b> 2-3 frame loops drawn into the card\'s canvas, like the howto art.' },
+    { n: 'The rap sheet', e: 'S', d: 'After each attack a polaroid of the moment drops into the corner and slides off; at the end of the game they\'re pinned to the receipt: "AIDAN GOT YOU 3 TIMES. YOU DRANK ALL 3."', note: '<b>Phone:</b> the polaroid uses the corner the HUD isn\'t in.' },
+   ] },
+ { id: 'pow', name: 'Power-ups',
+   today: 'A glowing orb with a spinning ring and a beam turns up (powerups.js); walk into it, the narrator calls it, and HOOVER MODE, DOUBLE CHONK, FOOD RAIN or SUPER SPEED runs for a while with no clear sign of how long is left.',
+   opts: [
+    { n: 'Draining ring', sk: 'ring', e: 'S', d: 'A ring in the power\'s colour wraps the EAT button and drains as it runs, flashing for the last three seconds, then a sad deflating trombone when it\'s gone. You always know how long you\'ve got.', note: '<b>Phone:</b> on the button only, nothing new on screen.' },
+    { n: 'Transformation beat', e: 'S', d: 'Grabbing one gets half a second of pose: the screen rims in its colour, the name stamps in at the top, and the world reacts. On HOOVER every bit of food in the room visibly leans towards you; on SUPER SPEED Ronnie\'s legs blur like a cartoon.', note: '<b>Phone:</b> the stamp sits top centre, like the banners.' },
+    { n: 'Hoover tornado', e: 'M', d: 'HOOVER MODE gets a visible suction cone in front of you: food stretches like spaghetti as it\'s sucked in, beer mats and napkins get dragged in too, and a punter\'s toupee lifts off.', note: '<b>Perf:</b> one see-through cone; the stretched food is a scale, not new meshes.' },
+    { n: 'Orbs with legs', e: 'M', d: 'Now and then an orb grows little legs and legs it when you get close, so you have to chase it round the pub. In a room, two players arriving together get a three-second tap-off to see who gets it.', note: '<b>Multiplayer:</b> the host already decides who gets an orb; the tap-off adds one message.' },
+   ] },
+ { id: 'world', name: 'The world reacting',
+   today: 'Run the Pub\'s punters have about 80 keyframed moves and react to each other (claps, groans: punterlife.js react), but nobody anywhere reacts to Ronnie eating, growing or hurling food.',
+   opts: [
+    { n: 'Gawpers', sk: 'gawp', e: 'M', d: 'People near Ronnie turn their heads to watch a big bite; one gets a phone out and films (a little camera flash), someone whispers "is that the lad off TikTok?" At stage 6 a whole table stops talking.', note: '<b>Perf:</b> head turns only on the 3-4 nearest people, using the moves punterlife.js already has.' },
+    { n: 'Ronnie chant', e: 'S', d: 'A big combo or a stage-up starts a "RON-NIE, RON-NIE" chant with table bangs; it gets louder the longer the combo runs and dies out in a disappointed "awww" if you drop it.', note: '<b>Voices:</b> a pre-made crowd clip, never live speech.' },
+    { n: 'Tommy\'s face', e: 'S', d: 'Tommy and the squad pull a face at what you\'re doing: disgust at the kebab, awe at a ten-bite combo, a slow head shake at stage 5. Not a line, just the face and a body move, so it can happen a lot without getting old.', note: '<b>Perf:</b> faces.js already moves their faces.' },
+    { n: 'Collateral', e: 'M', d: 'From stage 5 Ronnie knocks things about just by moving: chairs scrape aside, a pint slides off a table edge and smashes, a stool spins. The barman sweeps up after you with a sigh.', note: '<b>Perf:</b> only nearby props wake up, then go back to sleep.' },
+   ] },
+ { id: 'lobby', name: 'The lobby while waiting',
+   today: 'Character cards pop into a 12-place grid with ready ticks, chat and the host\'s options (menu.js lobby); in a room\'s warm-up everyone walks the map with no clock. You can\'t do anything to each other while you wait.',
+   opts: [
+    { n: 'Ready slam', sk: 'stamp', e: 'S', d: 'I\'M READY slams a green READY stamp onto your card with a thud and your character\'s one-liner. The last one not ready gets a spotlight and a drum roll: "WAITING ON... HARRY".', note: '<b>Phone:</b> all on the card; the drum roll goes in the count line.' },
+    { n: 'Poke a mate', e: 'S', d: 'Tap someone\'s card to poke them: their card wobbles on their screen, their phone buzzes (Android) and chat says "Ian poked you". Three pokes in a row turn into a slap. Limited so nobody can spam it.', note: '<b>Server:</b> one new message, rate-limited the same as chat.' },
+    { n: 'Chat from the card', e: 'S', d: 'A chat message pops up as a speech bubble from the sender\'s card for a few seconds, as well as going in the log, so the lobby feels like a room of people talking rather than a list.', note: '<b>Phone:</b> bubbles stay inside their own card\'s space, never on top of another card.' },
+    { n: 'Warm-up toys', e: 'M', d: 'In the warm-up the map has a couple of toys out: keepy-uppy with a scotch egg (counter over your head), the dartboard, a crisp-eating stand with a ten-second best. The lads have something to fight over before the game.', note: '<b>Perf:</b> only in warm-up, removed when the game starts.' },
+   ] },
+ { id: 'emote', name: 'Emotes and social bits',
+   today: 'The emote wheel has default emotes and 4 per character (Oliver\'s MY HONEST REACTION, Ben\'s plane), done with the whole body for everyone (emotes.js). It\'s one person at a time and nobody can answer one.',
+   opts: [
+    { n: 'Join in', sk: 'join', e: 'M', d: 'When someone emotes near you, a JOIN IN pill pops up for three seconds. Join and you do it with them, in time: a conga line that grows as people join, a group "I LOVE YOU LADS", everyone doing Oliver\'s honest reaction together.', note: '<b>Phone:</b> the pill sits on the emote button. <b>Net:</b> one join message.' },
+    { n: 'Two-person emotes', e: 'L', d: 'Emotes aimed at someone: a high five, cheers with your pints, a headlock, a piggyback. They get a prompt; accept and both of you walk into place and play it together. Leave them hanging and they get a LEFT HANGING sting.', note: '<b>Net/perf:</b> both bodies are already synced; this needs a pairing message and lined-up moves.' },
+    { n: 'Quick reactions', e: 'S', d: 'A strip of five tiny reactions (laughing face, sick face, clap, eyes, pint) that float a drawn icon over your head without stopping what you\'re doing: emotes for the middle of a game.', note: '<b>Phone:</b> the strip opens off the emote button; icons are drawn, not emojis.' },
+    { n: 'Squad photo', e: 'M', d: 'One emote pulls everyone nearby into a group pose, counts down "3, 2, 1", flashes, and the photo goes on everyone\'s end-of-game receipt. Someone always blinks.', note: '<b>Perf:</b> one render to a small picture.' },
+   ] },
+ { id: 'end', name: 'End of game',
+   today: 'The game freezes and the receipt (score lines, three awards at the bottom: awards.js drawReceipt) appears in front of you in one go, with PLAY AGAIN and RETURN TO LOBBY under it.',
+   opts: [
+    { n: 'Till roll', sk: 'till', e: 'S', d: 'The receipt prints out of a till line by line with a chattering printer sound, each number rolling up as it prints; the total lands with a ka-ching and the awards thunk on like rubber stamps.', note: '<b>Phone:</b> same size and place as now; a tap skips to the end.' },
+    { n: 'The podium', e: 'M', d: 'In a room, the top three stand on a podium at their final size before the receipts: the winner does their own emote, second place claps sarcastically, and last place is shown alone, eating a sad salad.', note: '<b>Perf:</b> a small scene built once at game end.' },
+    { n: 'Match of the Day', e: 'L', d: 'Three short replays before the receipt: biggest bite, the attack that hurt most, the best throw, each with the narrator\'s commentary and a slow-mo zoom. A "pundit" panel of squad faces pulls faces at it.', note: '<b>Perf:</b> records positions only (a few KB), replayed with the real models, like impreplay.js.' },
+    { n: 'Tear and share', e: 'S', d: 'Tap the receipt to tear it off with a rip sound; it becomes a picture you can send to the group chat straight from the phone\'s share sheet.', note: '<b>Phone:</b> iPhone and Android share sheets both work from a web page.' },
+   ] },
+ { id: 'modes', name: 'Mode moments',
+   today: 'Each mode has its own screens and big moments (Imposter\'s THROWN OUT film, Prop Hunt taunts, the Boss\'s telegraphed moves, the Eat-Off\'s ring countdown, Ian\'s barbecue), but the in-between moments in each are mostly flat.',
+   opts: [
+    { n: 'Boss: in the gob', sk: 'boss', e: 'M', d: 'In the boss\'s last phase his mouth drops open between moves; land food in it for a CRIT: his cheeks bulge, he chokes, staggers and coughs up a sausage. Lewis as the boss also has to swallow protein powder.', note: '<b>Perf:</b> one target on the boss\'s jaw.' },
+    { n: 'Prop Hunt: nervous props', e: 'S', d: 'A hider that moves gives a tiny squash and wobble, like a jelly; taunting makes the prop hop and pop a drawn speech bubble ("QUACK"). Seekers get a real reason to watch the furniture.', note: '<b>Perf:</b> a scale on the prop, no new meshes.' },
+    { n: 'Imposter: pint votes', e: 'M', d: 'Votes land as pints filling up next to each name, one glug at a time; the last second holds on a drum roll and Tommy flips a beer mat with the answer before the THROWN OUT film.', note: '<b>Phone:</b> the vote list stays where it is now; the pints sit in each row.' },
+    { n: 'Eat-Off: last ten', e: 'S', d: 'The last ten seconds of an Eat-Off: your rival\'s face chomps in a corner bubble, the countdown ring shakes, the crowd counts down with it, and TIME! is a boxing bell with Ronnie frozen mid-bite.', note: '<b>Phone:</b> the rival bubble goes in a free corner, nothing in the middle.' },
+   ] },
+];
+
+// ---- build the page ----
+const esc = (s) => String(s).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
+const KEY = 'rs_mock_interactivity';
+let store = {};
+try { store = JSON.parse(localStorage.getItem(KEY) || '{}') || {}; } catch (e) { store = {}; }
+const save = () => { try { localStorage.setItem(KEY, JSON.stringify(store)); } catch (e) { /* private mode: still works this visit */ } };
+const L = 'ABCD';
+document.getElementById('toc').innerHTML = AREAS.map((a, i) => `<a href="#a-${a.id}"><span class="n">${i + 1}</span>${esc(a.name)}</a>`).join('');
+document.getElementById('areas').innerHTML = AREAS.map((a, i) => `
+  <section class="area" id="a-${a.id}">
+    <div class="ah"><h2><b>${i + 1}</b>${esc(a.name)}</h2><p class="today"><i>TODAY</i>${esc(a.today)}</p></div>
+    <div class="opts">${a.opts.map((o, j) => { const id = a.id + '.' + j; return `
+      <div class="opt" data-id="${id}">
+        <div class="top">
+          <div class="txt"><h3><span class="L">${L[j]}</span>${esc(o.n)}</h3><p>${esc(o.d)}</p>
+            <div class="tags"><span class="e${o.e}">EFFORT ${o.e}</span></div>
+            ${o.note ? `<p class="note">${o.note}</p>` : ''}</div>
+          ${o.sk ? `<div class="sk" aria-hidden="true">${SK[o.sk]}</div>` : ''}
+        </div>
+        <div class="cmt">
+          <label class="want"><input type="checkbox" data-w="${id}"> Want this</label>
+          <textarea data-c="${id}" rows="2" placeholder="Comment (optional)"></textarea>
+        </div>
+      </div>`; }).join('')}</div>
+  </section>`).join('');
+
+const countEl = document.getElementById('count');
+const refresh = () => {
+  let n = 0;
+  document.querySelectorAll('.opt').forEach(el => { const s = store[el.dataset.id] || {}; el.classList.toggle('on', !!s.w); if (s.w) n++; });
+  countEl.textContent = n + ' picked';
+};
+document.querySelectorAll('[data-w]').forEach(cb => { const s = store[cb.dataset.w]; cb.checked = !!(s && s.w);
+  cb.addEventListener('change', () => { const s = store[cb.dataset.w] || (store[cb.dataset.w] = {}); s.w = cb.checked; save(); refresh(); }); });
+document.querySelectorAll('[data-c]').forEach(ta => { const s = store[ta.dataset.c]; ta.value = (s && s.c) || '';
+  ta.addEventListener('input', () => { const s = store[ta.dataset.c] || (store[ta.dataset.c] = {}); s.c = ta.value; save(); }); });
+refresh();
+
+// ---- COPY MY COMMENTS ----
+function lines() {
+  const out = [];
+  AREAS.forEach(a => a.opts.forEach((o, j) => { const s = store[a.id + '.' + j] || {}; const c = (s.c || '').trim().replace(/\s*\n\s*/g, ' ');
+    if (!s.w && !c) return;
+    out.push(`${a.name.toUpperCase()} — ${o.n}: ${s.w ? 'want' : 'not ticked'}${c ? ' / ' + c : ''}`); }));
+  return out.join('\n');
+}
+const toast = (t, bad) => { const el = document.getElementById('toast'); el.textContent = t; el.style.background = bad ? 'var(--brass)' : ''; el.classList.add('show'); clearTimeout(toast.t); toast.t = setTimeout(() => el.classList.remove('show'), 1800); };
+function legacyCopy(text) {      // (older iPhone Safari: a selected textarea and execCommand, inside the tap)
+  const ta = document.createElement('textarea'); ta.value = text; ta.setAttribute('readonly', ''); ta.contentEditable = 'true';
+  Object.assign(ta.style, { position: 'fixed', top: '0', left: '0', opacity: '0', fontSize: '16px' });
+  document.body.appendChild(ta); const r = document.createRange(); r.selectNodeContents(ta); const sel = window.getSelection(); sel.removeAllRanges(); sel.addRange(r);
+  ta.setSelectionRange(0, text.length); let ok = false; try { ok = document.execCommand('copy'); } catch (e) { ok = false; }
+  sel.removeAllRanges(); ta.remove(); return ok;
+}
+function showFallback(text) {      // (nothing could copy: show it, selected, to copy by hand)
+  const fb = document.getElementById('fallback'), ta = document.getElementById('fbtext'); ta.value = text; fb.classList.add('show');
+  setTimeout(() => { ta.focus(); ta.setSelectionRange(0, text.length); ta.select(); }, 30);
+}
+document.getElementById('fbclose').addEventListener('click', () => document.getElementById('fallback').classList.remove('show'));
+document.getElementById('copy').addEventListener('click', () => {
+  const text = lines(); window.__lastCopy = text;
+  if (!text) { toast('Tick or comment on something first', true); return; }
+  const n = text.split('\n').length, done = () => toast('Copied ' + n + ' line' + (n > 1 ? 's' : ''));
+  const fallback = () => { if (legacyCopy(text)) done(); else showFallback(text); };
+  if (navigator.clipboard && window.isSecureContext) navigator.clipboard.writeText(text).then(done, fallback);
+  else fallback();
+});
+</script>
+</body>
+</html>
