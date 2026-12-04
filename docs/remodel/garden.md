@@ -139,10 +139,10 @@ Sheets: `scratchpad/remodel/garden/` (`before/`, `after-N/`, `beforeafter-N.png`
 
 ## Garage (outside) and the shed
 - [ ] Garage walls, pebbledash, brick plinth — garden.js garage block — 3 → ? — todo
-- [ ] Felt roofs, fascia, gutter, downpipes — garden.js garage block — 1 → ? — todo
+- [ ] Felt roofs, fascia, gutter, downpipes — garden.js garage block — 1 → 4 — part, a half-round `gutter` with stop ends and brackets, round `downpipe`s with collars, offsets and shoes; the felt roofs are unchanged (2.31.174)
 - [ ] Garage door leaf, frame, threshold — garden.js `leaf`, frame line — 1 → ? — todo
-- [ ] Outside light, meter box, air bricks, tap — garden.js garage outside block — 1/2 → ? — todo
-- [ ] Hanging baskets on brackets — garden.js garage outside block — 2 → ? — todo
+- [x] Outside light, meter box, air bricks, tap — garden.js garage outside block — 1/2 → 5 — done: a caged `bulkhead` light, a `meterBox` with its window, lock and duct, terracotta `airBrick`s in the plinth, a brass `outsideTap` with a hose connector (2.31.174)
+- [x] Hanging baskets on brackets — garden.js garage outside block — 2 → 5 — done, `hangingBasket`: scrolled brackets, chains, wire basket with liner, trailing flowers (2.31.174)
 - [ ] Stains, crack, moss — garden.js garage outside block — 2 → ? — todo
 - [ ] Store window at the back — garden.js `glaze('x', ZB …)` — 2 → ? — todo
 - [x] Shed: clapboard, gables, felt roof, bargeboards, window, door, hinges — garden.js shed block — 2 → 5 — done, `shedTrim`: corner boards, bargeboards with finials, a white window frame and sill on the wall, a ledged door with T-hinges, hasp and padlock (2.31.172)

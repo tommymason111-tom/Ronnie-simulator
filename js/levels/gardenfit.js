@@ -877,3 +877,68 @@ export function shedTrim(k, { x0, x1, z0, z1, eave, ridge, col = 0x6f9380, win, 
     S(bev(0.14, 0.035, 0.006, 0.002), 0x8a8e92, METAL, [xc + w / 2 - 0.08, y0 + h / 2 + 0.08, z - 0.025], [0, 0, 0], { gloss: 0.6 });
     S(bev(0.035, 0.045, 0.015, 0.006), 0xb08a30, METAL, [xc + w / 2 - 0.04, y0 + h / 2 + 0.03, z - 0.0475], [0, 0, 0], { gloss: 0.75 }); S(new THREE.TorusGeometry(0.012, 0.003, 4, 10, Math.PI), 0xb0b4b8, METAL, [xc + w / 2 - 0.04, y0 + h / 2 + 0.055, z - 0.0475], [0, 0, 0], { gloss: 0.8 }); }
 }
+// ---------------------------------------------------------------------------------------------------- the garage outside (batch 4)
+// (all on a wall facing -x at x = wx: things stand out from it toward -x)
+// a round downpipe: the pipe, its collars and brackets with screws, the offset at the top to the gutter, the shoe at the foot
+export function downpipe(k, wx, z, top, col = 0x1e1e1e, off = 0.1) {
+  const S = (g, kind, pos, rot = [0, 0, 0], o = { gloss: 0.45 }) => k.parts.push(sp(g, col, kind, pos, rot, o)), x = wx - off;
+  S(new THREE.CylinderGeometry(0.034, 0.034, top - 0.16, 12), PAINT, [x, (top - 0.16) / 2 + 0.06, z]);
+  for (const y of [0.6, 1.3, top - 0.35]) { S(new THREE.CylinderGeometry(0.038, 0.038, 0.035, 12), PAINT, [x, y, z]); S(bev(off - 0.03, 0.025, 0.03, 0.006), PAINT, [wx - (off - 0.03) / 2, y, z]);
+    for (const s of [-1, 1]) k.parts.push(sp(new THREE.CylinderGeometry(0.004, 0.004, 0.004, 6).rotateZ(Math.PI / 2), 0x6a6a6a, METAL, [wx - 0.004, y, z + s * 0.025])); }
+  S(new THREE.CylinderGeometry(0.034, 0.034, 0.16, 12), PAINT, [x - 0.04, top - 0.08, z], [0, 0, 0.5]);
+  S(new THREE.CylinderGeometry(0.034, 0.04, 0.1, 12), PAINT, [x - 0.02, 0.05, z], [0, 0, -0.6]);
+}
+// a half-round gutter along a fascia (along z at x = wx, the fascia's face), its stop ends and the brackets under it
+export function gutter(k, wx, y, z0, z1, col = 0x1e1e1e) {
+  const L = z1 - z0, g = new THREE.CylinderGeometry(0.055, 0.055, L, 12, 1, true, 0, Math.PI); g.rotateX(Math.PI / 2); g.rotateZ(Math.PI / 2);
+  k.parts.push(sp(g, col, PAINT, [wx - 0.06, y, (z0 + z1) / 2], [0, 0, 0], { gloss: 0.5 }));
+  k.parts.push(sp(new THREE.TorusGeometry(0.055, 0.006, 4, 12, Math.PI).rotateZ(Math.PI), col, PAINT, [wx - 0.06, y, z0], [0, 0, 0], { gloss: 0.5 }));
+  for (const z of [z0, z1]) k.parts.push(sp(new THREE.CircleGeometry(0.055, 12, Math.PI, Math.PI), col, PAINT, [wx - 0.06, y, z], [0, z === z0 ? Math.PI : 0, 0], { gloss: 0.5 }));
+  for (let z = z0 + 0.3; z < z1 - 0.1; z += 0.8) k.parts.push(sp(new THREE.TorusGeometry(0.058, 0.006, 4, 10, Math.PI).rotateZ(Math.PI).rotateY(Math.PI / 2), col, PAINT, [wx - 0.06, y, z], [0, Math.PI / 2, 0], { gloss: 0.5 }));
+}
+// an electricity meter box: the cream cabinet, its hinged door with a recessed lock and the window to the meter, the
+// cable duct down into the ground
+export function meterBox(k, wx, y, z) {
+  const S = (g, c, kind, dx, dy, dz, o = { gloss: 0.4 }) => k.parts.push(sp(g, c, kind, [wx + dx, y + dy, z + dz], [0, 0, 0], o));
+  S(bev(0.12, 0.45, 0.32, 0.02, 2), 0xd8d4cc, PAINT, -0.06, 0, 0); S(bev(0.012, 0.41, 0.28, 0.006), 0xccc8c0, PAINT, -0.124, 0, 0);
+  S(bev(0.006, 0.08, 0.12, 0.003), 0x6a7a80, GLAZE, -0.131, 0.08, 0, { gloss: 0.9 }); S(new THREE.CylinderGeometry(0.014, 0.014, 0.01, 10).rotateZ(Math.PI / 2), 0x333333, METAL, -0.132, -0.08, 0.1, { gloss: 0.6 });
+  S(bev(0.07, y - 0.24, 0.08, 0.01), 0x9a968e, PAINT, -0.05, -(y - 0.24) / 2 - 0.225, 0);
+}
+// an air brick: the terracotta block with its grid of square holes
+export function airBrick(k, wx, y, z) {
+  k.parts.push(sp(bev(0.02, 0.075, 0.215, 0.004), 0x8a5a42, STONE, [wx - 0.01, y, z], [0, 0, 0], { gloss: 0.1 }));
+  for (let i = 0; i < 6; i++) for (let j = 0; j < 2; j++) k.parts.push(sp(bev(0.004, 0.022, 0.022, 0.002), 0x1a1210, STONE, [wx - 0.021, y - 0.016 + j * 0.032, z - 0.085 + i * 0.034]));
+}
+// an outside tap: the backplate, the body with its spout and hose connector, a crosshead handle, a drip on the wall
+export function outsideTap(k, wx, y, z) {
+  const S = (g, c, kind, dx, dy, dz, rot = [0, 0, 0], o = { gloss: 0.75 }) => k.parts.push(sp(g, c, kind, [wx + dx, y + dy, z + dz], rot, o)), BR = 0xb08a3a;
+  S(new THREE.CylinderGeometry(0.03, 0.03, 0.012, 14).rotateZ(Math.PI / 2), BR, METAL, -0.006, 0, 0);
+  S(new THREE.CylinderGeometry(0.018, 0.018, 0.08, 12).rotateZ(Math.PI / 2), BR, METAL, -0.05, 0, 0);
+  S(new THREE.CylinderGeometry(0.014, 0.012, 0.06, 10), BR, METAL, -0.085, -0.035, 0);
+  S(new THREE.CylinderGeometry(0.016, 0.016, 0.03, 10), 0x2a7a2a, PAINT, -0.085, -0.075, 0, [0, 0, 0], { gloss: 0.5 });
+  S(new THREE.CylinderGeometry(0.008, 0.008, 0.04, 8), BR, METAL, -0.05, 0.035, 0);
+  for (const r of [0, Math.PI / 2]) S(bev(0.012, 0.01, 0.07, 0.004), 0xc8c8c8, METAL, -0.05, 0.058, 0, [0, r, 0]);
+}
+// a bulkhead outside light: the black cast body, the ribbed lens, its cage bars
+export function bulkhead(k, wx, y, z) {
+  const S = (g, c, kind, dx, dy, dz, rot = [0, 0, 0], o = { gloss: 0.5 }) => k.parts.push(sp(g, c, kind, [wx + dx, y + dy, z + dz], rot, o));
+  S(bev(0.06, 0.2, 0.15, 0.02, 2), 0x1a1a1a, METAL, -0.03, 0, 0); S(bev(0.03, 0.15, 0.11, 0.02, 2), 0xf8f0d0, GLAZE, -0.07, 0, 0, [0, 0, 0], { gloss: 0.9 });
+  for (const dz of [-0.03, 0, 0.03]) S(bev(0.008, 0.16, 0.008, 0.002), 0x1a1a1a, METAL, -0.088, 0, dz);
+  for (const dy of [-0.05, 0.05]) S(bev(0.008, 0.008, 0.12, 0.002), 0x1a1a1a, METAL, -0.088, dy, 0);
+}
+// a hanging basket on its scrolled wall bracket: the bracket arm and scroll, three chains to a wire basket with a moss
+// liner and soil, trailing petunias and lobelia over the edge
+export function hangingBasket(k, wx, y, z, seed = 1) {
+  let sd = seed * 7919 + 1; const r = () => (sd = (sd * 16807) % 2147483647) / 2147483647;
+  const S = (g, c, kind, pos, rot = [0, 0, 0], o = { gloss: 0.3 }) => k.parts.push(sp(g, c, kind, pos, rot, o)), BK = 0x1a1a1a, bx = wx - 0.4, by = y - 0.3;
+  S(bev(0.4, 0.02, 0.015, 0.004), BK, METAL, [wx - 0.2, y, z]); S(bev(0.012, 0.12, 0.05, 0.003), BK, METAL, [wx - 0.006, y - 0.04, z]);
+  S(new THREE.TorusGeometry(0.06, 0.006, 4, 14, Math.PI * 1.5), BK, METAL, [wx - 0.1, y - 0.06, z], [0, 0, Math.PI * 0.25]);
+  for (let i = 0; i < 3; i++) { const a = i * 2.094; k.parts.push(sp(rodG([wx - 0.4, y - 0.01, z], [bx + Math.cos(a) * 0.15, by + 0.1, z + Math.sin(a) * 0.15], 0.002, 3), 0x555555, METAL)); }
+  S(new THREE.SphereGeometry(0.155, 14, 7, 0, Math.PI * 2, Math.PI / 2, Math.PI / 2), 0x5a4a2a, FABRIC, [bx, by + 0.1, z], [0, 0, 0], { gloss: 0.05 });
+  for (let i = 0; i < 6; i++) S(new THREE.TorusGeometry(0.155 * Math.cos(i * 0.25), 0.003, 3, 18), BK, METAL, [bx, by + 0.1 - Math.sin(i * 0.25) * 0.155, z], [Math.PI / 2, 0, 0]);
+  S(new THREE.CircleGeometry(0.145, 16), 0x3a2a1a, PLAIN, [bx, by + 0.095, z], [-Math.PI / 2, 0, 0]);
+  const FL = [0xff4f7b, 0xffffff, 0x9a4aff, 0xffd400, 0x3a5ad8];
+  for (let i = 0; i < 34; i++) { const a = r() * 6.28, rr = 0.04 + r() * 0.11, hang = rr > 0.11 ? r() * 0.14 : 0, px = bx + Math.cos(a) * (rr + hang * 0.35), pz = z + Math.sin(a) * (rr + hang * 0.35), py = by + 0.12 - hang;
+    S(new THREE.SphereGeometry(0.03, 6, 4).scale(1, 0.6, 1), [0x3f8a2e, 0x4a9a34, 0x356a26][i % 3], PLAIN, [px, py, pz], [r(), r(), 0], { gloss: 0.2 });
+    if (i % 3) { const c = FL[i % FL.length], f = new THREE.CircleGeometry(0.022, 5); S(f, c, FABRIC, [px, py + 0.02, pz], [-Math.PI / 2 + (r() - 0.5), r() * 6, 0], { gloss: 0.15 }); S(new THREE.SphereGeometry(0.005, 5, 3), 0xffe070, PLAIN, [px, py + 0.024, pz]); } }
+}

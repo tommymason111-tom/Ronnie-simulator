@@ -27,7 +27,7 @@ import { part, sph, cyl } from '../geo.js';
 import { photoSlot } from '../portraits.js';
 import { tngTex } from './kit.js'; import { castsShadow } from '../perf.js';
 import { leafyBall, leafyCone, grassTufts } from './outdoor.js';
-import { ease, tagAll, table, cabinet, trimRun, architrave, frame, curtain as drape, radiator, switchPlate, pendant, sink, cooker, hood, microwave, toaster, kettle, kitchenRoll, worktopEdge, rug, floorLamp, houseplant, shelves, coat, shoeRack, remote, mug, doormat, mirror, plank, keyRack, banister, plasticChair, trafficCone, bucket as pail, coolBox, pallet, bbqDetails, wallLantern, wallReel, sideGate, bistroTable, flowerPot, stepStone, solarLight, postCap, looPan, cistern, daisy, clover, grassClump, drinksCan, magazine, pingPongTable, lawnEdging, gravelBoards, looRoll, broom, bareBulb, cobweb, ladder, mopBucket, shedTrim } from './gardenfit.js';
+import { ease, tagAll, table, cabinet, trimRun, architrave, frame, curtain as drape, radiator, switchPlate, pendant, sink, cooker, hood, microwave, toaster, kettle, kitchenRoll, worktopEdge, rug, floorLamp, houseplant, shelves, coat, shoeRack, remote, mug, doormat, mirror, plank, keyRack, banister, plasticChair, trafficCone, bucket as pail, coolBox, pallet, bbqDetails, wallLantern, wallReel, sideGate, bistroTable, flowerPot, stepStone, solarLight, postCap, looPan, cistern, daisy, clover, grassClump, drinksCan, magazine, pingPongTable, lawnEdging, gravelBoards, looRoll, broom, bareBulb, cobweb, ladder, mopBucket, shedTrim, downpipe, gutter, meterBox, airBrick, outsideTap, bulkhead, hangingBasket } from './gardenfit.js';
 import { reliefFromMaps } from './surface.js';
 import { groundPatch } from './ground.js';
 import { wheelbarrow, lawnmower, wateringCan, lounger, birdBath, gnome, football, gardenTools, hoseReel, potSoil, spikyPlant } from './gardenprops.js';
@@ -638,23 +638,21 @@ export function buildGarden(scene) {
     for (const [z0, z1] of [[ZB - 0.1, -4.2], [-3.2, GZ1 + 0.1]]) k.texBox(0.03, 0.25, z1 - z0, OX - 0.01, 0.125, (z0 + z1) / 2, BR, { tile: 0.6 });
     k.texBox(GX1 - GX0 + 0.2, 0.25, 0.03, (GX0 + GX1) / 2, 0.125, OZ + 0.01, BR, { tile: 0.6 });
     // fascia board, gutter and two downpipes
-    k.box(0.03, 0.18, GZ1 - ZB + 0.3, GX0 - 0.17, GH - 0.03, (ZB + GZ1) / 2, 0x2a2a2a); k.box(0.1, 0.08, GZ1 - ZB + 0.3, GX0 - 0.23, GH - 0.1, (ZB + GZ1) / 2, 0x1e1e1e);
+    k.box(0.03, 0.18, GZ1 - ZB + 0.3, GX0 - 0.17, GH - 0.03, (ZB + GZ1) / 2, 0x2a2a2a); gutter(k, GX0 - 0.185, GH - 0.08, ZB - 0.15, GZ1 + 0.15);
     k.box(GX1 - GX0 + 0.35, 0.18, 0.03, (GX0 + GX1) / 2, GH - 0.03, GZ1 + 0.17, 0x2a2a2a);
-    for (const z of [ZB + 0.15, -2.6]) { k.cyl(0.035, 0.035, GH - 0.2, GX0 - 0.2, (GH - 0.2) / 2, z, 0x1e1e1e, 8); k.box(0.1, 0.04, 0.08, GX0 - 0.2, 0.05, z, 0x1e1e1e); for (const y of [0.6, 1.4, 2.1]) k.box(0.1, 0.03, 0.03, GX0 - 0.15, y, z, 0x1e1e1e); }
+    for (const z of [ZB + 0.15, -2.6]) downpipe(k, OX - 0.006, z, GH - 0.08, 0x1e1e1e, 0.1);      // (collars, brackets, the offset and the shoe: gardenfit.js)
     // the toilet's window sill outside, a door frame and threshold for the garage door
     k.box(0.16, 0.05, 0.84, GX0 - 0.17, 1.27, -1.4, 0xbab4a8);
     for (const z of [-4.24, -3.16]) k.box(0.06, 2.05, 0.08, GX0 - 0.12, 1.02, z, 0xf2f2ee); k.box(0.06, 0.08, 1.16, GX0 - 0.12, 2.04, -3.7, 0xf2f2ee); k.box(0.2, 0.04, 1.0, GX0 - 0.15, 0.02, -3.7, 0x8a8a8a);
     // an outside light over the door (with a little glow), a meter box, air bricks, an outside tap
-    k.box(0.08, 0.2, 0.14, GX0 - 0.15, 2.25, -3.7, 0x1a1a1a); k.box(0.02, 0.14, 0.1, GX0 - 0.2, 2.24, -3.7, 0xf8f0d0); k.lamp(GX0 - 0.21, 2.24, -3.7, 0xfff4d0, 0.03, true);
-    k.box(0.12, 0.45, 0.32, GX0 - 0.16, 0.75, -5.1, 0xd8d4cc); k.box(0.01, 0.4, 0.27, GX0 - 0.225, 0.75, -5.1, 0xc8c4bc); k.box(0.02, 0.04, 0.04, GX0 - 0.23, 0.75, -4.97, 0x333333);
-    for (const z of [-5.5, -2.9, -0.8]) { k.box(0.02, 0.07, 0.22, OX - 0.033, 0.17, z, 0x6a6a66); for (let i = 0; i < 4; i++) k.box(0.005, 0.04, 0.03, OX - 0.045, 0.17, z - 0.075 + i * 0.05, 0x222222); }
-    k.box(0.06, 0.08, 0.08, GX0 - 0.14, 0.55, -2.25, 0x9a9a9a); k.box(0.03, 0.03, 0.1, GX0 - 0.17, 0.6, -2.25, 0x3a8a3a); k.cyl(0.012, 0.012, 0.08, GX0 - 0.19, 0.5, -2.25, 0x9a9a9a, 6);
+    bulkhead(k, OX - 0.006, 2.25, -3.7); k.lamp(GX0 - 0.21, 2.24, -3.7, 0xfff4d0, 0.03, true);
+    meterBox(k, OX - 0.006, 0.75, -5.1);
+    for (const z of [-5.5, -2.9, -0.8]) airBrick(k, OX - 0.024, 0.17, z);      // (in the brick plinth's face)
+    outsideTap(k, OX - 0.006, 0.55, -1.35);      // (under the loo window, clear of the pallets)
     // garden tools leant against the wall: a spade, a fork, a rake, a broom
     gardenTools(k, GX0, [-5.75, -5.55, -5.3]);
     // hanging baskets of trailing plants on brackets either side of the door
-    for (const z of [-5.75, -2.8]) { k.box(0.35, 0.02, 0.02, GX0 - 0.27, 1.9, z, 0x1a1a1a); k.cyl(0.003, 0.003, 0.25, GX0 - 0.42, 1.76, z, 0x333333, 4);
-      k.parts.push(part(new THREE.SphereGeometry(0.15, 10, 6, 0, Math.PI * 2, Math.PI / 2, Math.PI / 2), 0x5a3a20, [GX0 - 0.42, 1.62, z]));
-      for (let i = 0; i < 16; i++) { const a = rnd() * 6.28, r = rnd() * 0.16; k.parts.push(part(sph(0.03, 4, 3), i % 3 ? [0xff4f7b, 0xffffff, 0x9a4aff, 0xffd400][i % 4] : 0x3f8a2e, [GX0 - 0.42 + Math.cos(a) * r, 1.62 + 0.02 - rnd() * 0.18, z + Math.sin(a) * r])); } }
+    for (const [i, z] of [-5.75, -2.8].entries()) { hangingBasket(k, OX - 0.006, 1.9, z, i + 3); for (let j = 0; j < 48; j++) rnd(); }   // (the old flowers' draws, so the level's rnd() runs on as before)      // (scrolled brackets, chains, a wire basket, trailing flowers: gardenfit.js)
     // weathering: rain stains under the gutter, a crack, a bit of moss on the plinth
     for (let i = 0; i < 9; i++) { const z = ZB + 0.3 + rnd() * (GZ1 - ZB - 0.6); if (z > -4.3 && z < -3.1) continue; k.box(0.004, 0.3 + rnd() * 0.6, 0.06 + rnd() * 0.08, OX - 0.008, GH - 0.25 - rnd() * 0.2, z, 0x9a968a); }
     for (let i = 0; i < 6; i++) k.box(0.004, 0.08, 0.02, OX - 0.009, 1.0 + i * 0.07, -2.0 + Math.sin(i * 1.7) * 0.03, 0x6a665e, { rot: [0.4 * Math.sin(i), 0, 0] });
