@@ -17,7 +17,7 @@ import { Dormant } from './dormant.js';
 import { buildLidlExterior } from './lidlExterior.js';
 import { part } from '../geo.js';
 import { bev, tagRange, guessKind, reliefFromMaps, WOOD, METAL, GLAZE, PAINT, STONE } from './surface.js';
-import { frame, FACE, gondola, multideck, headerBoard, glassDoors, wireBins, cardOnStick, pallet as palletFit, crate, hangingSign, bracket, rollCage, tallBin, MD_TOP, COL, selfCheckout, queueRail, tillCounter, swivelChair, basketStack, trolley, tillPole, magRack, glassScreen, flowerStand, doorFrame, swingGate } from './shopfit.js';
+import { frame, FACE, gondola, multideck, headerBoard, glassDoors, wireBins, cardOnStick, pallet as palletFit, crate, hangingSign, bracket, rollCage, tallBin, MD_TOP, COL, selfCheckout, queueRail, tillCounter, swivelChair, basketStack, trolley, tillPole, magRack, glassScreen, flowerStand, doorFrame, swingGate, bakeryBin, wickerBasket, bakeryGlazing, deckOven as deckOvenFit, rackOven, provingCabinet, rackTrolley, bakeBench, benchDough, flourSack } from './shopfit.js';
 
 const H = 4.0;
 // what the shop's own colours are made of (anything else is guessed from its colour: surface.js guessKind)
@@ -347,33 +347,30 @@ export function buildSupermarket(scene) {
   const BAKE_NAME = { croissant: 'CROISSANT 39p', painchoc: 'PAIN AU CHOC 45p', muffin: 'CHOC MUFFIN 69p', swirl: 'CINNAMON SWIRL 55p', icedbun: 'ICED BUN 49p', pretzel: 'PRETZEL 59p', doughnut: 'DOUGHNUT 35p', cookie: 'COOKIE 29p', sausageroll: 'SAUSAGE ROLL 49p', baguette: 'BAGUETTE 45p' };
   const bakeTags = {};
   const bakeTag = (t) => bakeTags[t] || (bakeTags[t] = canvasTex(256, 64, (g, w, h) => { g.fillStyle = '#ffd400'; g.fillRect(0, 0, w, h); g.fillStyle = '#1e4ea8'; g.font = `900 30px ${FONT}`; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText(BAKE_NAME[t], w / 2, h / 2 + 2, w - 10); }));
-  const WOODB = 0xc49a62, WOODD = 0x8a5a2a;
   let bi = 0;
+  // how far the corner pillars (diamonds, 0.34 square turned 45 degrees) reach along a line going (ux, uz), and a margin
+  const rP = (ux, uz) => { const t = Math.atan2(uz, ux) - Math.PI / 4; return 0.17 / Math.max(Math.abs(Math.cos(t)), Math.abs(Math.sin(t))) + 0.05; };
   for (const [[ax, az], [bx, bz]] of [[G0, G1], [G1, G2]]) {
     const dx = bx - ax, dz = bz - az, L = Math.hypot(dx, dz), ux = dx / L, uz = dz / L, nx = -uz, nz = ux, ry = Math.atan2(-dz, dx);
     // the glass screen (with a header above it), a blue BAKERY band, bins along the front
     glass((ax + bx) / 2, 1.4, (az + bz) / 2, L, 2.8, ry);
     k.box(L + 0.1, H - 2.8, 0.16, (ax + bx) / 2, 2.8 + (H - 2.8) / 2, (az + bz) / 2, WALL, { rot: [0, ry, 0] });
-    k.box(L, 0.3, 0.02, (ax + bx) / 2 + nx * 0.09, 3.0, (az + bz) / 2 + nz * 0.09, BLUE, { rot: [0, ry, 0] });
-    for (let t = 0; t <= L; t += Math.min(1.2, L)) k.box(0.06, 2.8, 0.06, ax + ux * t, 1.4, az + uz * t, CHROME);
+    bakeryGlazing(frame(k, (ax + bx) / 2, (az + bz) / 2, ry), L, Math.min(1.2, L), rP(ux, uz));      // shoe, head, posts with beads, the fascia
+    for (const [px, pz] of ax === G0[0] ? [[ax, az], [bx, bz]] : [[bx, bz]]) { k.box(0.34, H, 0.34, px, H / 2, pz, WALL, { rot: [0, Math.PI / 4, 0] }); k.box(0.36, 0.3, 0.36, px, 3.0, pz, BLUE, { rot: [0, Math.PI / 4, 0] }); blk(px - 0.2, pz - 0.2, px + 0.2, pz + 0.2, H); }   // the corners
     for (let s = 0; s <= L; s += 0.18) { const x = ax + ux * s, z = az + uz * s; blk(x - 0.1, z - 0.1, x + 0.1, z + 0.1, H); }
     sign('BAKERY', 1.6, 0.4, [(ax + bx) / 2 + nx * 0.11, 3.0, (az + bz) / 2 + nz * 0.11], [0, ry, 0], BS);
-    for (let t = 0.5; t < L - 0.45; t += 0.66) {
+    for (let t = 0.55; t < L - 0.45; t += 0.66) {      // (clear of the corner pillars)
       const x = ax + ux * t + nx * 0.3, z = az + uz * t + nz * 0.3, at = (lx, lz) => [x + ux * lx + nx * lz, z + uz * lx + nz * lz];
-      const box = (w, h, d, lx, y, lz, col, opts) => { const [px, pz] = at(lx, lz); k.box(w, h, d, px, y, pz, col, { rot: [0, ry, 0], ...opts }); };
-      box(0.62, 1.42, 0.06, 0, 0.71, -0.22, WOODD);                                                                  // back board
-      for (const s of [-1, 1]) box(0.03, 1.42, 0.5, s * 0.3, 0.71, 0, WOODB);                                       // sides
-      box(0.62, 0.3, 0.5, 0, 0.15, 0, WOODD);                                                                       // base
+      const put = frame(k, x, z, ry);
       blk(x - 0.32, z - 0.32, x + 0.32, z + 0.32, 1.42);
       if (bi % 5 === 4) {           // a tall basket of baguettes standing up
-        box(0.56, 0.5, 0.44, 0, 0.55, 0, 0xb08050);
+        bakeryBin(put, []); wickerBasket(put, 0.54, 0.46, 0.42, 0.3);
         for (let i = 0; i < 6; i++) { const [px, pz] = at(-0.2 + (i % 3) * 0.2, -0.08 + Math.floor(i / 3) * 0.16); dorm.add('baguette', px, 0.85 + (i % 2) * 0.05, pz, ry, 0, 0, Math.PI / 2 - 0.15 + (i % 3) * 0.1); }
-        sign('tag', 0.3, 0.075, [at(0, 0.226)[0], 0.62, at(0, 0.226)[1]], [0, ry, 0], { tex: bakeTag('baguette') });
+        sign('tag', 0.3, 0.075, [at(0, 0.2195)[0], 0.62, at(0, 0.2195)[1]], [0, ry, 0], { tex: bakeTag('baguette') });
       } else {
+        bakeryBin(put, [0.35, 0.78, 1.2]);
         [0.35, 0.78, 1.2].forEach((y, ti) => {
           const type = BAKE_TYPES[(bi * 3 + ti) % BAKE_TYPES.length], h = BAKE_SIZE[type] || 0.03;
-          box(0.56, 0.02, 0.44, 0, y, 0, 0xf2e6d0);                                                                  // tray
-          box(0.56, 0.06, 0.012, 0, y + 0.04, 0.225, 0xcfe8f2);                                                       // a low perspex lip
           k.colliders.push({ min: new THREE.Vector3(x - 0.2, y - 0.02, z - 0.2), max: new THREE.Vector3(x + 0.2, y + 0.012, z + 0.2) });
           for (let i = 0; i < 6; i++) { const [px, pz] = at(-0.18 + (i % 3) * 0.18, -0.1 + Math.floor(i / 3) * 0.2); dorm.add(type, px, y + 0.012 + h + (i % 2) * 0.004, pz, ry + (rnd() - 0.5) * 0.6, 0); }
           sign('tag', 0.3, 0.055, [at(0, 0.2335)[0], y + 0.04, at(0, 0.2335)[1]], [0, ry, 0], { tex: bakeTag(type) });
@@ -383,40 +380,36 @@ export function buildSupermarket(scene) {
     }
     k.lamp((ax + bx) / 2 + nx * 0.6, 2.4, (az + bz) / 2 + nz * 0.6, 0xffd8a0, 0.08);
   }
-  for (const [px, pz] of [G0, G1, G2]) { k.box(0.34, H, 0.34, px, H / 2, pz, WALL, { rot: [0, Math.PI / 4, 0] }); k.box(0.36, 0.3, 0.36, px, 3.0, pz, BLUE, { rot: [0, Math.PI / 4, 0] }); blk(px - 0.2, pz - 0.2, px + 0.2, pz + 0.2, H); }   // corners joined up
   sign('IN-STORE BAKERY — FRESH EVERY 2 HOURS (RONNIE: EVERY 2 MINUTES)', 3.4, 0.36, [8.9, 3.45, 7.74], [0, Math.atan2(-(G2[1] - G1[1]), G2[0] - G1[0]), 0], { bg: '#fff3e0', fg: '#8a4a10', border: '#ffd400', size: 40, glow: true });
   for (const [x, z] of [[4.4, 5.6], [8.5, 9.1]]) k.pool(x, 0, z, 2.4, 0xffd8a0);
   // the bake-off room: deck ovens glowing, rack trolleys of trays, a proving cabinet, the bench, flour
   { const STEEL2 = 0xc8ccd2, oven = ovenTex();
     const deckOven = (x, z, ry) => {
       const c = Math.cos(ry), s = Math.sin(ry), at = (lx, lz) => [x + lx * c + lz * s, z - lx * s + lz * c];
-      k.box(1.3, 1.9, 0.9, x, 0.95, z, STEEL2, { rot: [0, ry, 0] });
-      for (const y of [0.5, 1.0, 1.5]) { const [px, pz] = at(0, 0.455); k.label('oven', 1.1, 0.36, [px, y, pz], [0, ry, 0], { tex: oven, glow: true }); const [hx, hz] = at(0, 0.48); k.box(0.9, 0.025, 0.03, hx, y + 0.22, hz, 0x333333, { rot: [0, ry, 0] }); k.halo(px + s * 0.1, y, pz + c * 0.1, 0.9, 0xff9a40); }
-      const [px, pz] = at(0.5, 0.46); k.box(0.12, 0.2, 0.02, px, 1.8, pz, 0x111111, { rot: [0, ry, 0] });
+      deckOvenFit(frame(k, x, z, ry)); { const p0 = at(-0.65, -0.41), p1 = at(0.65, 0.45); ghost(Math.min(p0[0], p1[0]), 0.28, Math.min(p0[1], p1[1]), Math.max(p0[0], p1[0]), 1.9, Math.max(p0[1], p1[1])); }
+      for (const y of [0.5, 1.0, 1.5]) { const [px, pz] = at(0, 0.455); k.label('oven', 1.1, 0.36, [px, y, pz], [0, ry, 0], { tex: oven, glow: true }); k.halo(px + s * 0.1, y, pz + c * 0.1, 0.9, 0xff9a40); }
       blk(x - 0.65, z - 0.65, x + 0.65, z + 0.65, 1.9);
     };
     deckOven(8.0, 0.0, -Math.PI / 2); deckOven(8.0, 1.5, -Math.PI / 2); deckOven(8.0, 3.0, -Math.PI / 2);
     deckOven(9.75, 5.12, 0);
     // a rack oven (tall, the door open a crack) and a proving cabinet against the stock-room wall
-    R(3.6, -1.32, 4.9, -0.2, 2.4, 1.2, STEEL2, { block: true }); k.label('oven', 0.7, 1.6, [4.25, 1.1, -0.19], [0, 0, 0], { tex: oven, glow: true }); k.halo(4.25, 1.1, 0.0, 1.4, 0xff9a40);
-    R(5.1, -1.32, 5.9, -0.6, 2.0, 1.0, STEEL2, { block: true }); R(5.15, -0.6, 5.85, -0.58, 1.7, 1.0, 0xcfe8f2);
-    sign('PROVING', 0.5, 0.1, [5.5, 1.925, -0.595], [0, 0, 0], { bg: '#fff', fg: '#111', border: null, size: 50 });
+    rackOven(frame(k, 4.25, -0.76, 0)); blk(3.6, -1.32, 4.9, -0.2, 2.62); ghost(3.6, 0.1, -1.32, 4.9, 2.4, -0.2);
+    k.label('oven', 0.7, 1.6, [4.1, 1.1, -0.1685], [0, 0, 0], { tex: oven, glow: true }); k.halo(4.1, 1.1, 0.0, 1.4, 0xff9a40);      // (the window in its door)
+    provingCabinet(frame(k, 5.5, -0.96, 0)); blk(5.1, -1.32, 5.9, -0.6, 2.0); ghost(5.1, 0.1, -1.32, 5.9, 2.0, -0.6);
+    sign('PROVING', 0.5, 0.1, [5.5, 1.925, -0.5865], [0, 0, 0], { bg: '#fff', fg: '#111', border: null, size: 50 });
     // rack trolleys of trays (the bread on them is real too)
     const rack = (x, z, types) => {
-      for (const dx of [-0.3, 0.3]) for (const dz of [-0.35, 0.35]) k.box(0.025, 1.75, 0.025, x + dx, 0.9, z + dz, STEEL2);
-      for (let i = 0; i < 9; i++) { const y = 0.2 + i * 0.17; R(x - 0.3, z - 0.35, x + 0.3, z + 0.35, 0.012, y, 0x6a6e74, { collide: true });
+      rackTrolley(frame(k, x, z, 0), [...Array(9).keys()].map(i => 0.2 + i * 0.17));
+      for (let i = 0; i < 9; i++) { const y = 0.2 + i * 0.17; col(x - 0.3, y - 0.006, z - 0.35, x + 0.3, y + 0.006, z + 0.35);
         if (i % 2 === 0) { const type = types[(i / 2) % types.length]; for (let j = 0; j < 6; j++) dorm.add(type, x - 0.18 + (j % 3) * 0.18, y + 0.006 + (BAKE_SIZE[type] || 0.03), z - 0.2 + Math.floor(j / 3) * 0.3, rnd() * 6.28, 0); } }
-      for (const dx of [-0.25, 0.25]) for (const dz of [-0.3, 0.3]) k.cyl(0.03, 0.03, 0.04, x + dx, 0.03, z + dz, 0x222222, 8);
-      blk(x - 0.33, z - 0.38, x + 0.33, z + 0.38, 1.8);
+      blk(x - 0.36, z - 0.41, x + 0.36, z + 0.41, 1.8);
     };
     rack(5.0, 1.5, ['croissant', 'painchoc', 'muffin']); rack(6.6, 3.4, ['swirl', 'icedbun', 'pretzel']); rack(9.3, 6.6, ['doughnut', 'croissant', 'cookie']);
     // the stainless bench with dough, a rolling pin, flour, baguettes cooling
-    R(5.6, -0.1, 7.2, 0.6, 0.04, 0.9, STEEL2, { collide: true }); for (const [x, z] of [[5.65, -0.05], [7.15, -0.05], [5.65, 0.55], [7.15, 0.55]]) k.box(0.04, 0.88, 0.04, x, 0.44, z, STEEL2);
-    R(5.7, 0.0, 7.1, 0.5, 0.02, 0.4, STEEL2); blk(5.6, -0.1, 7.2, 0.6, 0.92);
-    k.parts.push(...[]);
-    for (let i = 0; i < 3; i++) k.cyl(0.08, 0.09, 0.05, 5.9 + i * 0.25, 0.945, 0.2, 0xf4e6c8, 14);          // dough balls
-    k.cyl(0.025, 0.025, 0.42, 6.7, 0.945, 0.3, 0xc8a070, 10); for (let i = 0; i < 4; i++) dorm.add('baguette', 6.2 + i * 0.05, 0.945, 0.45 - i * 0.06, 0.2, 0);
-    for (const [x, z] of [[3.7, 1.6], [3.7, 2.1], [4.15, 1.75]]) { k.box(0.4, 0.55, 0.3, x, 0.28, z, 0xe8dcc0, { rot: [0, 0.3, 0] }); k.box(0.36, 0.08, 0.26, x, 0.6, z, 0xd8c8a8, { rot: [0, 0.3, 0] }); }
+    { const bp = frame(k, 6.4, 0.25, 0); bakeBench(bp, 1.6, 0.7); benchDough(bp, [[-0.5, -0.15], [-0.25, -0.15], [0, -0.15]], [0.35, -0.22], [-0.65, 0.15]); }
+    col(5.6, 0.88, -0.1, 7.2, 0.92, 0.6); blk(5.6, -0.1, 7.2, 0.6, 0.92); ghost(5.6, 0.88, -0.1, 7.2, 0.92, 0.6);
+    for (let i = 0; i < 4; i++) dorm.add('baguette', 6.2 + i * 0.05, 0.945, 0.45 - i * 0.06, 0.2, 0);
+    for (const [x, z] of [[3.7, 1.6], [3.7, 2.1], [4.15, 1.75]]) flourSack(frame(k, x, z, 0.3));
     blk(3.5, 1.4, 4.4, 2.3, 0.7);
     sign('BAKE-OFF — RONNIE IS NOT ALLOWED BEHIND THE GLASS', 2.0, 0.3, [5.8, 2.6, -1.3], [0, 0, 0], { bg: '#fff3e0', fg: '#8a4a10', border: '#ffd400', size: 38 });
     for (const [x, z] of [[5.5, 1.0], [8.2, 1.5], [9.8, 6.2]]) { k.lamp(x, H - 0.05, z, 0xfff1d8, 0.1, true, 'down'); k.pool(x, 0, z, 2.6, 0xffd8a0); }

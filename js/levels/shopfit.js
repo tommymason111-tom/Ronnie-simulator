@@ -536,3 +536,144 @@ export function swingGate(put, len) {
   put(rod(0.01, 0.6, 'y', 8), COL.CHROME, METAL, 0.85, len * 0.5, 0.6, 0);
   put(new THREE.SphereGeometry(0.02, 10, 6), COL.CHROME, METAL, 0.85, len, 0.92, 0);
 }
+
+// ---------------------------------------------------------------- the bakery
+const OAK = 0xc49a62, OAKD = 0x8a5a2a, STEEL2 = 0xc8ccd2;
+// a swivel castor under a plate at (lx, lz): the plate, the fork, the tyre (r) and its hub; the deck sits at 2r + 0.03
+export function castor(put, lx, lz, r = 0.035) {
+  put(bev(0.06, 0.008, 0.06, 0.003), 0x80868c, METAL, 0.5, lx, 2 * r + 0.026, lz);
+  for (const s of [-1, 1]) put(bev(0.005, r + 0.02, 0.026, 0.002), 0x80868c, METAL, 0.5, lx + s * 0.015, r + 0.012, lz);
+  put(rod(r, 0.022, 'x', 16), 0x222222, PAINT, 0.25, lx, r, lz); put(rod(r * 0.45, 0.026, 'x', 10), 0xb8bcc2, METAL, 0.6, lx, r, lz);
+}
+// a bakery bin (0.62 wide, 0.5 deep, its front at +z): a kick plinth, the base cupboard with a raised panel, oak sides
+// with rounded fronts, a dark back, an oak top with a blue fascia; trays at the heights given, each on runners, with a
+// rim and a perspex lip at the front (its price tag is supermarket.js's, 0.2335 out)
+export function bakeryBin(put, trays) {
+  put(bev(0.58, 0.07, 0.44, 0.006), COL.DARK, PAINT, 0.2, 0, 0.035, -0.02);
+  put(bev(0.56, 0.23, 0.46, 0.01), OAKD, WOOD, 0.3, 0, 0.185, -0.01);
+  put(bev(0.48, 0.17, 0.02, 0.012), OAK, WOOD, 0.35, 0, 0.19, 0.225);
+  put(rod(0.008, 0.08, 'x', 8), COL.CHROME, METAL, 0.8, 0, 0.25, 0.245);
+  for (const s of [-1, 1]) put(bev(0.03, 1.42, 0.5, 0.012), OAK, WOOD, 0.35, s * 0.295, 0.71, 0);
+  put(bev(0.56, 1.42, 0.04, 0.006), OAKD, WOOD, 0.3, 0, 0.71, -0.23);
+  put(bev(0.66, 0.035, 0.52, 0.012), OAK, WOOD, 0.35, 0, 1.4375, 0);
+  put(bev(0.6, 0.07, 0.016, 0.004), COL.BLUE, PAINT, 0.4, 0, 1.385, 0.24);
+  for (const y of trays) {
+    put(bev(0.56, 0.02, 0.44, 0.004), 0xf2e6d0, PAINT, 0.4, 0, y, 0);
+    for (const s of [-1, 1]) { put(bev(0.012, 0.016, 0.44, 0.003), 0xe6d8bc, PAINT, 0.4, s * 0.274, y + 0.018, 0); put(bev(0.012, 0.012, 0.46, 0.003), 0x9aa0a6, METAL, 0.5, s * 0.274, y - 0.016, 0); }
+    put(bev(0.56, 0.016, 0.012, 0.003), 0xe6d8bc, PAINT, 0.4, 0, y + 0.018, -0.214);
+    put(bev(0.56, 0.06, 0.012, 0.004), 0xcfe8f2, GLAZE, 0.9, 0, y + 0.04, 0.225);
+  }
+}
+// a wicker basket (w x d, h tall, its floor at y0): woven bands (alternate shades, in and out), stakes, a rolled rim
+export function wickerBasket(put, w, h, d, y0) {
+  const n = Math.round(h / 0.04), bh = h / n;
+  put(bev(w - 0.02, 0.02, d - 0.02, 0.005), 0x8a5a2a, WOOD, 0.2, 0, y0 + 0.01, 0);
+  for (let i = 0; i < n; i++) { const y = y0 + (i + 0.5) * bh, c = i % 2 ? 0xb08050 : 0x9a6a3a, o = i % 2 ? 0.004 : 0;
+    for (const e of [-1, 1]) { put(bev(w, bh - 0.004, 0.014, 0.005), c, WOOD, 0.25, 0, y, e * (d / 2 - 0.007 + o));
+      put(bev(0.014, bh - 0.004, d - 0.03, 0.005), c, WOOD, 0.25, e * (w / 2 - 0.007 + o), y, 0); } }
+  for (const e of [-1, 1]) {
+    for (let a = -w / 2 + 0.05; a < w / 2 - 0.02; a += 0.07) put(rod(0.004, h, 'y', 5), 0x7a4a22, WOOD, 0.2, a, y0 + h / 2, e * (d / 2 + 0.004));
+    put(rod(0.014, w, 'x', 8), 0xa87440, WOOD, 0.3, 0, y0 + h + 0.006, e * (d / 2 - 0.004));
+    put(rod(0.014, d, 'z', 8), 0xa87440, WOOD, 0.3, e * (w / 2 - 0.004), y0 + h + 0.006, 0); }
+}
+// the bakery's glazing along x (L long; the glass is supermarket.js's): a floor shoe and a head channel, glazing
+// posts with beads, the BAKERY fascia (its print 0.11 out on +z) between aluminium trims
+export function bakeryGlazing(put, L, postEvery, inset = 0) {
+  const S = L - 2 * inset, n = Math.max(1, Math.round(S / postEvery));      // (stopping short of the corner pillars at either end)
+  put(bev(S, 0.06, 0.06, 0.006), 0x9aa0a6, METAL, 0.55, 0, 0.03, 0);
+  put(bev(S, 0.05, 0.06, 0.006), 0x9aa0a6, METAL, 0.55, 0, 2.775, 0);
+  for (let j = 0; j <= n; j++) { const a = -S / 2 + S * j / n, e = j === 0 ? 1 : j === n ? -1 : 0;
+    put(bev(0.06, 2.8, 0.06, 0.01), COL.CHROME, METAL, 0.8, a + e * 0.03, 1.4, 0);
+    for (const s of [-1, 1]) if (s !== -e) put(bev(0.012, 2.7, 0.012, 0.003), 0x333333, PAINT, 0.2, a + e * 0.03 + s * 0.036, 1.4, 0); }
+  put(bev(S, 0.42, 0.028, 0.006), COL.BLUE, PAINT, 0.4, 0, 3.0, 0.095);
+  for (const e of [-1, 1]) put(bev(S, 0.014, 0.03, 0.004), 0xc8ccd0, METAL, 0.65, 0, 3.0 + e * 0.217, 0.096);
+}
+// a deck oven (front at +z, 1.3 wide): a stand on legs with an undershelf, the steel body, three decks each with a
+// door frame round its window (the glowing window is supermarket.js's, 0.455 out), a handle on stand-offs, dividers,
+// the control panel with dials and read-outs, a steam hood and its flue
+export function deckOven(put) {
+  for (const a of [-1, 1]) for (const e of [-1, 1]) { put(bev(0.05, 0.27, 0.05, 0.006), STEEL2, METAL, 0.55, a * 0.6, 0.145, e * 0.38); put(rod(0.03, 0.012, 'y', 10), 0x333333, PAINT, 0.3, a * 0.6, 0.006, e * 0.38); }
+  put(bev(1.22, 0.02, 0.78, 0.004), 0xb8bcc2, METAL, 0.5, 0, 0.09, 0);
+  put(bev(1.3, 1.62, 0.86, 0.02), STEEL2, METAL, 0.55, 0, 1.09, 0.02);
+  [0.5, 1.0, 1.5].forEach((y, i) => {
+    for (const e of [-1, 1]) { put(bev(1.18, 0.03, 0.02, 0.006), 0x3a3c40, METAL, 0.5, 0, y + e * 0.195, 0.46); put(bev(0.03, 0.42, 0.02, 0.006), 0x3a3c40, METAL, 0.5, e * 0.575, y, 0.46); }
+    put(rod(0.012, 0.9, 'x', 10), COL.CHROME, METAL, 0.85, 0, y + 0.22, 0.5); for (const e of [-1, 1]) put(rod(0.008, 0.05, 'z', 8), COL.CHROME, METAL, 0.85, e * 0.4, y + 0.22, 0.475);
+    if (i) put(bev(1.3, 0.02, 0.02, 0.004), 0x555a60, METAL, 0.5, 0, y - 0.25, 0.46);
+    put(bev(0.045, 0.05, 0.012, 0.004), 0x111111, PAINT, 0.3, 0.62, y + 0.22, 0.456); put(bev(0.03, 0.02, 0.004, 0.002), 0xff5a1a, GLAZE, 0.9, 0.62, y + 0.22, 0.463);
+  });
+  put(bev(0.2, 0.14, 0.02, 0.006), 0x111111, PAINT, 0.3, 0.45, 1.82, 0.46);
+  for (let i = 0; i < 3; i++) put(rod(0.012, 0.02, 'z', 10), 0xd8d8d8, PAINT, 0.4, 0.4 + i * 0.05, 1.79, 0.475);
+  put(bev(0.1, 0.025, 0.004, 0.002), 0x3a8a3a, GLAZE, 0.9, 0.45, 1.86, 0.472);
+  put(bev(1.34, 0.08, 0.9, 0.012), 0xb8bcc2, METAL, 0.55, 0, 1.94, 0.02);
+  put(rod(0.06, 0.4, 'y', 14), 0x9aa0a6, METAL, 0.5, -0.4, 2.18, -0.25); put(rod(0.065, 0.03, 'y', 14), 0x80868c, METAL, 0.5, -0.4, 2.38, -0.25);
+}
+// a rack oven (front at +z: 1.3 wide, 1.12 deep, 2.4 tall): the body on a kick, its door (the glowing window is
+// supermarket.js's, 0.5915 out) in a frame with hinges and a long handle, the control column, the hood on top
+export function rackOven(put) {
+  put(bev(1.3, 0.1, 1.08, 0.006), COL.DARK, PAINT, 0.2, 0, 0.05, -0.02);
+  put(bev(1.3, 2.3, 1.12, 0.02), STEEL2, METAL, 0.55, 0, 1.25, 0);
+  put(bev(0.9, 2.0, 0.03, 0.01), 0xb8bcc2, METAL, 0.6, -0.15, 1.1, 0.575);
+  for (const e of [-1, 1]) { put(bev(0.74, 0.04, 0.012, 0.004), 0x3a3c40, METAL, 0.5, -0.15, 1.1 + e * 0.82, 0.594); put(bev(0.04, 1.68, 0.012, 0.004), 0x3a3c40, METAL, 0.5, -0.15 + e * 0.37, 1.1, 0.594); }
+  for (const y of [0.4, 1.8]) put(rod(0.018, 0.12, 'y', 10), 0x80868c, METAL, 0.6, -0.61, y, 0.575);
+  put(rod(0.015, 1.1, 'y', 10), COL.CHROME, METAL, 0.85, 0.24, 1.1, 0.64); for (const y of [0.6, 1.6]) put(rod(0.01, 0.06, 'z', 8), COL.CHROME, METAL, 0.85, 0.24, y, 0.61);
+  put(bev(0.26, 2.1, 0.02, 0.006), 0xa8aeb6, METAL, 0.5, 0.5, 1.15, 0.57);
+  put(bev(0.2, 0.3, 0.012, 0.006), 0x111111, PAINT, 0.3, 0.5, 1.6, 0.584); put(bev(0.14, 0.06, 0.004, 0.002), 0x3a8aca, GLAZE, 0.9, 0.5, 1.68, 0.591);
+  for (let r = 0; r < 2; r++) for (let c = 0; c < 3; c++) put(bev(0.035, 0.025, 0.006, 0.003), [0x2e7d32, 0xd8d8d8, 0xc62828][c], PAINT, 0.4, 0.45 + c * 0.05, 1.56 - r * 0.05, 0.592);
+  put(rod(0.03, 0.02, 'z', 12), 0xc62828, PAINT, 0.4, 0.5, 1.3, 0.59);
+  put(bev(1.36, 0.22, 1.18, 0.02), 0xb8bcc2, METAL, 0.55, 0, 2.51, 0); put(bev(1.2, 0.012, 0.04, 0.003), COL.DARK, PAINT, 0.2, 0, 2.43, 0.59);
+}
+// a proving cabinet (front at +z: 0.8 wide, 0.72 deep): the body on castors, a glazed door (stiles, rails, the
+// misted glass, gasket, handle, hinges), tray runners behind the glass, the control strip on top (its label is
+// supermarket.js's, 0.0135 out from the strip)
+export function provingCabinet(put) {
+  for (const a of [-1, 1]) for (const e of [-1, 1]) castor(put, a * 0.32, e * 0.28);
+  put(bev(0.8, 1.9, 0.72, 0.016), STEEL2, METAL, 0.55, 0, 1.05, 0);
+  put(bev(0.66, 1.56, 0.006, 0.002), 0xcfe8f2, GLAZE, 0.9, 0, 1.0, 0.365);
+  for (let i = 0; i < 9; i++) { put(bev(0.6, 0.03, 0.002, 0.001), 0x9fb2ba, GLAZE, 0.6, 0, 0.36 + i * 0.16, 0.3685); put(bev(0.5, 0.012, 0.002, 0.001), 0xe8dcc0, PAINT, 0.1, 0, 0.385 + i * 0.16, 0.3685); }      // trays of dough, misted
+  for (const e of [-1, 1]) { put(bev(0.74, 0.06, 0.03, 0.008), 0xb8bcc2, METAL, 0.6, 0, 1.0 + e * 0.81, 0.372); put(bev(0.06, 1.68, 0.03, 0.008), 0xb8bcc2, METAL, 0.6, e * 0.34, 1.0, 0.372);
+    put(bev(0.012, 1.58, 0.01, 0.003), 0x222222, PAINT, 0.2, e * 0.31, 1.0, 0.371); }
+  put(rod(0.012, 0.5, 'y', 10), COL.CHROME, METAL, 0.85, 0.3, 1.05, 0.42); for (const y of [0.85, 1.25]) put(rod(0.008, 0.04, 'z', 8), COL.CHROME, METAL, 0.85, 0.3, y, 0.398);
+  for (const y of [0.35, 1.65]) put(rod(0.014, 0.1, 'y', 10), 0x80868c, METAL, 0.6, -0.375, y, 0.37);
+  put(bev(0.6, 0.14, 0.012, 0.004), 0xe8eaec, PAINT, 0.35, 0, 1.925, 0.366);
+  put(bev(0.1, 0.05, 0.004, 0.002), 0xd84315, GLAZE, 0.9, 0.22, 1.925, 0.373);
+}
+// a rack trolley of baking trays (0.6 x 0.7): square-tube posts, runners each side, trays with rims at the heights
+// given, a top frame with a push bar, castors
+export function rackTrolley(put, trays) {
+  for (const a of [-1, 1]) for (const e of [-1, 1]) { put(bev(0.025, 1.7, 0.025, 0.004), STEEL2, METAL, 0.6, a * 0.33, 0.95, e * 0.37); castor(put, a * 0.3, e * 0.33, 0.03); }
+  for (const e of [-1, 1]) { put(bev(0.69, 0.025, 0.025, 0.004), STEEL2, METAL, 0.6, 0, 0.1, e * 0.37); put(bev(0.69, 0.025, 0.025, 0.004), STEEL2, METAL, 0.6, 0, 1.79, e * 0.37);
+    put(bev(0.025, 0.025, 0.72, 0.004), STEEL2, METAL, 0.6, e * 0.33, 0.1, 0); put(bev(0.025, 0.025, 0.72, 0.004), STEEL2, METAL, 0.6, e * 0.33, 1.79, 0); }
+  put(rod(0.012, 0.6, 'x', 10), COL.CHROME, METAL, 0.8, 0, 1.6, 0.4); for (const e of [-1, 1]) put(rod(0.008, 0.035, 'z', 8), COL.CHROME, METAL, 0.8, e * 0.25, 1.6, 0.385);
+  for (const y of trays) {
+    for (const e of [-1, 1]) put(bev(0.05, 0.01, 0.74, 0.002), 0xa8aeb6, METAL, 0.5, e * 0.31, y - 0.011, 0);
+    put(bev(0.6, 0.012, 0.7, 0.003), 0x6a6e74, METAL, 0.45, 0, y, 0);
+    for (const e of [-1, 1]) { put(bev(0.6, 0.018, 0.008, 0.003), 0x5a5e64, METAL, 0.45, 0, y + 0.012, e * 0.346); put(bev(0.008, 0.018, 0.69, 0.003), 0x5a5e64, METAL, 0.45, e * 0.296, y + 0.012, 0); }
+  }
+}
+// a stainless bench (w x d, its top at 0.92): a top with a rolled front edge and an upstand at the back, round legs on
+// bullet feet, cross rails and an undershelf with turned-down edges
+export function bakeBench(put, w, d) {
+  put(bev(w, 0.04, d, 0.008), STEEL2, METAL, 0.6, 0, 0.9, 0);
+  put(rod(0.016, w, 'x', 10), STEEL2, METAL, 0.6, 0, 0.896, d / 2);
+  put(bev(w, 0.08, 0.012, 0.004), STEEL2, METAL, 0.6, 0, 0.96, -d / 2 + 0.006);
+  for (const a of [-1, 1]) for (const e of [-1, 1]) { put(rod(0.02, 0.86, 'y', 12), STEEL2, METAL, 0.6, a * (w / 2 - 0.05), 0.45, e * (d / 2 - 0.05));
+    put(turned([[0, 0], [0.022, 0], [0.024, 0.01], [0.02, 0.04], [0, 0.04]], 10), 0x9aa0a6, METAL, 0.6, a * (w / 2 - 0.05), 0, e * (d / 2 - 0.05)); }
+  put(bev(w - 0.1, 0.02, d - 0.1, 0.004), 0xb8bcc2, METAL, 0.55, 0, 0.4, 0);
+  for (const e of [-1, 1]) { put(bev(w - 0.1, 0.03, 0.01, 0.003), 0xb8bcc2, METAL, 0.55, 0, 0.39, e * (d / 2 - 0.05)); put(rod(0.012, d - 0.1, 'z', 8), STEEL2, METAL, 0.6, e * (w / 2 - 0.05), 0.15, 0); }
+}
+// dough balls with flour round them, a rolling pin with its handles, a dough scraper (in the bench's frame, on its top)
+export function benchDough(put, spots, pin, scraper) {
+  for (const [lx, lz] of spots) { const g = new THREE.SphereGeometry(0.085, 14, 8); g.scale(1, 0.5, 1); put(g, 0xf4e6c8, PAINT, 0.15, lx, 0.92 + 0.0425, lz);
+    put(rod(0.12, 0.002, 'y', 14), 0xfaf6ee, PAINT, 0.05, lx, 0.921, lz); }
+  const [px, pz] = pin;
+  put(turned([[0, 0], [0.012, 0], [0.012, 0.08], [0.008, 0.085], [0.024, 0.09], [0.026, 0.11], [0.026, 0.37], [0.024, 0.39], [0.008, 0.395], [0.012, 0.4], [0.012, 0.48], [0, 0.48]], 12), 0xc8a070, WOOD, 0.3, px + 0.24, 0.946, pz, [0, 0, Math.PI / 2]);
+  const [sx, sz] = scraper; put(bev(0.12, 0.002, 0.1, 0.001), 0xd8dce0, METAL, 0.7, sx, 0.921, sz); put(bev(0.12, 0.022, 0.03, 0.006), 0x222222, PAINT, 0.3, sx, 0.931, sz - 0.065);
+}
+// a flour sack (front at +z): a bulging paper sack, its stitched, folded top with the ears at the corners, a blue band
+export function flourSack(put) {
+  put(bev(0.4, 0.5, 0.3, 0.07, 3), 0xe8dcc0, PAINT, 0.1, 0, 0.25, 0);
+  put(bev(0.36, 0.08, 0.24, 0.02), 0xd8c8a8, PAINT, 0.1, 0, 0.53, 0);
+  put(bev(0.36, 0.006, 0.245, 0.002), 0x8a7a5a, PAINT, 0.1, 0, 0.545, 0);
+  for (const e of [-1, 1]) { const ear = new THREE.SphereGeometry(0.03, 8, 6); ear.scale(1.3, 0.6, 0.7); put(ear, 0xd8c8a8, PAINT, 0.1, e * 0.18, 0.56, 0); }
+  put(bev(0.404, 0.06, 0.304, 0.07, 3), 0x1e4ea8, PAINT, 0.2, 0, 0.32, 0);
+}
