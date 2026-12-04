@@ -1608,8 +1608,8 @@ const PLACE_ART = {
   // THE OYSTERFLEET from its car park: black weatherboarding over a brick ground floor, orange tiled roofs, the gold lettering
   // on the boards, the little maroon "O Hotel & Pub" porch with flower barrels, the long wing to the right with its row of
   // white windows, and the maroon sign out by the road
-  pub(g, W, H, { t, k, p }) {
-    sky(g, W, H, ['#4f8fe0', '#9fcaf5', '#dcecfb']); cloud(g, ((t * 5) % 400) - 60, 22, 22); cloud(g, ((t * 3 + 230) % 400) - 60, 14, 15);
+  pub(g, W, H, { t, k, p, still }) {
+    if (!still) sky(g, W, H, ['#4f8fe0', '#9fcaf5', '#dcecfb']); if (!still) { cloud(g, ((t * 5) % 400) - 60, 22, 22); cloud(g, ((t * 3 + 230) % 400) - 60, 14, 15); }      // (clear skies on the loading screen: the owner, 2026-12-04)
     const tiles = (x0, y0, x1, y1) => { g.save(); g.clip(); g.strokeStyle = 'rgba(120,40,10,0.35)'; g.lineWidth = 1; for (let y = y0 + 4; y < y1; y += 4) { g.beginPath(); g.moveTo(x0, y); g.lineTo(x1, y); g.stroke(); } g.restore(); };      // (inside the roof just filled)
     const boards = (x, y, w, h) => { g.fillStyle = '#1d2024'; g.fillRect(x, y, w, h); g.fillStyle = 'rgba(255,255,255,0.07)'; for (let yy = y + 3; yy < y + h; yy += 4) g.fillRect(x, yy, w, 1); };
     const brick = (x, y, w, h) => { g.fillStyle = '#c98a5a'; g.fillRect(x, y, w, h); g.fillStyle = 'rgba(90,40,20,0.22)'; for (let yy = y + 3; yy < y + h; yy += 4) { g.fillRect(x, yy, w, 0.8); for (let xx = x + ((yy - y) / 4 % 2) * 4; xx < x + w; xx += 8) g.fillRect(xx, yy - 3, 0.8, 3); } };
@@ -1651,8 +1651,8 @@ const PLACE_ART = {
   },
   // LEWIS'S HOUSE from the front: the right-hand white end-of-terrace, a brown roof with two chimneys, white windows, the flat
   // porch canopy, the white door with its fanlight and hanging baskets, the lawn, the red lattice-topped fence, the garage
-  garden(g, W, H, { t, k, p }) {
-    sky(g, W, H, ['#4f86d8', '#9cc6ef', '#e6eef8']); cloud(g, ((t * 6) % 400) - 60, 26, 20); cloud(g, ((t * 4 + 210) % 400) - 60, 16, 14);
+  garden(g, W, H, { t, k, p, still }) {
+    if (!still) sky(g, W, H, ['#4f86d8', '#9cc6ef', '#e6eef8']); if (!still) { cloud(g, ((t * 6) % 400) - 60, 26, 20); cloud(g, ((t * 4 + 210) % 400) - 60, 16, 14); }      // (clear skies on the loading screen: the owner, 2026-12-04)
     const win = (x, y, w, h) => { g.fillStyle = '#ffffff'; g.fillRect(x - 2, y - 2, w + 4, h + 4); g.fillStyle = '#9ab7cc'; g.fillRect(x, y, w, h); g.fillStyle = '#f2efe8'; g.fillRect(x + 1, y + 1, w * 0.3, h - 2); g.fillRect(x + w * 0.7 - 1, y + 1, w * 0.3, h - 2); g.fillStyle = '#ffffff'; g.fillRect(x + w / 2 - 0.8, y, 1.6, h); g.fillRect(x, y + h * 0.3, w, 1.4); };
     // the neighbours' brick end on the far left
     g.fillStyle = '#a8553c'; g.fillRect(0, 70, 22, 88); g.fillStyle = 'rgba(0,0,0,0.12)'; for (let y = 74; y < 158; y += 5) g.fillRect(0, y, 22, 1); g.fillStyle = '#5a3a2e'; g.beginPath(); g.moveTo(0, 60); g.lineTo(26, 60); g.lineTo(26, 70); g.lineTo(0, 70); g.fill();
@@ -1689,8 +1689,8 @@ const PLACE_ART = {
     if (k > 0.2) shout(g, 'ALRIGHT!', 186, 96, 16, '#ffd400');      // (Lewis and Ian, the cars and the dogs are its life: they move)
   },
   // LIDL: the white-grey clad box with its flat canopy, the glass corner front, the logo on its pylons, the car park
-  shop(g, W, H, { t, k, p }) {
-    sky(g, W, H, ['#2f7fe0', '#7cb8f2', '#cfe6fb']); cloud(g, ((t * 6 + 40) % 400) - 60, 30, 24); cloud(g, ((t * 4 + 240) % 400) - 60, 18, 16);
+  shop(g, W, H, { t, k, p, still }) {
+    if (!still) sky(g, W, H, ['#2f7fe0', '#7cb8f2', '#cfe6fb']); if (!still) { cloud(g, ((t * 6 + 40) % 400) - 60, 30, 24); cloud(g, ((t * 4 + 240) % 400) - 60, 18, 16); }      // (clear skies on the loading screen: the owner, 2026-12-04)
     g.fillStyle = '#3c6e3a'; for (let i = 0; i < 6; i++) { g.beginPath(); g.arc(8 + i * 14, 98 + (i % 2) * 3, 10, 0, 7); g.fill(); g.beginPath(); g.arc(300 + (i % 3) * 10, 96 + (i % 2) * 3, 9, 0, 7); g.fill(); }
     // the box: grey cladding panels, a flat roof, the canopy over the front
     g.fillStyle = '#d6d9de'; g.beginPath(); g.moveTo(30, 76); g.lineTo(196, 66); g.lineTo(306, 74); g.lineTo(306, 150); g.lineTo(30, 150); g.fill();

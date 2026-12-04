@@ -46,9 +46,11 @@
   const OUTSIDE = { pub: 1, garden: 1, shop: 1 };
   function overlay(S, t, p) {
     const k = S.sky, out = OUTSIDE[S.place], dark = out ? Math.max(k.night * 0.62, k.grey * 0.3) : 0;
+    g.save(); g.globalCompositeOperation = 'source-atop';      // (tints only the place itself: its sky is clear, the page's sky shows through, 2026-12-04)
     if (out && k.dusk > 0.05) { g.fillStyle = `rgba(255,120,60,${0.22 * k.dusk})`; g.fillRect(0, 0, W, H); }
     if (dark > 0.01) { const gr = g.createLinearGradient(0, 0, 0, H); gr.addColorStop(0, `rgba(6,10,40,${Math.min(0.85, dark * 1.25)})`); gr.addColorStop(1, `rgba(6,10,40,${dark})`); g.fillStyle = gr; g.fillRect(0, 0, W, H);
-      if (k.night > 0.5 && k.grey < 0.5) { g.fillStyle = `rgba(255,255,240,${k.night - 0.4})`; const r = seeded(7); for (let i = 0; i < 30; i++) g.fillRect(r() * W, r() * 40, 1, 1); } }
+    }
+    g.restore();
     const wins = WINS[S.place] || [];
     for (let i = 0; i < wins.length; i++) { const [x, y, w, h] = wins[i], on = clamp((p - S.order[i]) / 0.05, 0, 1); if (!on) continue;
       if (S.place === 'bedroom') { g.fillStyle = `hsl(${(i * 30 + t * 60) % 360},90%,${45 + on * 20}%)`; g.fillRect(x + 1, y, w - 2, h); g.fillStyle = `hsla(${(i * 30 + t * 60) % 360},90%,60%,${0.12 * on})`; g.fillRect(x, y + h, w, 24); continue; }
@@ -87,8 +89,8 @@
     if (k.rain || k.hail) { g.beginPath(); const n = 40 + 50 * (k.rain || 0.6), r = seeded(3); for (let i = 0; i < n; i++) { const x = (r() * (W + 40) + t * 60) % (W + 40) - 20, y = (r() * H + t * (k.hail ? 260 : 380)) % H; g.moveTo(x, y); g.lineTo(x - 3, y + (k.hail ? 3 : 9)); }
       g.strokeStyle = k.hail ? 'rgba(240,250,255,0.9)' : 'rgba(200,220,255,0.55)'; g.lineWidth = k.hail ? 2 : 1; g.stroke(); }
     if (k.snow) { const r = seeded(5); g.fillStyle = 'rgba(255,255,255,0.9)'; for (let i = 0; i < 60; i++) { const y = (r() * H + t * 22) % H, x = (r() * W + Math.sin(t + i) * 8 + W) % W; g.fillRect(x, y, 2, 2); } }
-    if (k.storm && (t % 5) < 0.12) { g.fillStyle = 'rgba(255,255,255,0.5)'; g.fillRect(0, 0, W, H); }
-    if (k.fog) { g.fillStyle = 'rgba(220,224,232,0.45)'; g.fillRect(0, 0, W, H); }
+    if (k.storm && (t % 5) < 0.12) { g.save(); g.globalCompositeOperation = 'source-atop'; g.fillStyle = 'rgba(255,255,255,0.5)'; g.fillRect(0, 0, W, H); g.restore(); }
+    if (k.fog) { g.save(); g.globalCompositeOperation = 'source-atop'; g.fillStyle = 'rgba(220,224,232,0.45)'; g.fillRect(0, 0, W, H); g.restore(); }
   }
 
   // ---------------------------------------------------------------- running it
@@ -105,7 +107,7 @@
   function draw(now) {
     const t = (now - t0) / 1000, p = bar.prog(now);
     try {
-      g = cv.getContext('2d'); g.setTransform(1, 0, 0, 1, 0, 0); g.drawImage(bg, 0, 0); g.save(); g.setTransform(k, 0, 0, k, 0, 0); g.lineJoin = 'round';
+      g = cv.getContext('2d'); g.setTransform(1, 0, 0, 1, 0, 0); g.clearRect(0, 0, cv.width, cv.height); g.drawImage(bg, 0, 0); g.save(); g.setTransform(k, 0, 0, k, 0, 0); g.lineJoin = 'round';
       g.beginPath(); if (S.vr && g.roundRect) g.roundRect(0, 0, W, H, 14); else g.rect(0, 0, W, H); g.clip(); life(S, t);
       if (S.mode === 'boss' && Math.sin(t * 3.2) > 0.97) g.translate(Math.sin(t * 90) * 1.5, 0);      // (his stomp shakes it)
       g.save(); window.__howto.zoomTo(g, S.place); overlay(S, t, p); g.restore(); g.save(); g.scale(W / 360, H / 240); modeFx(S, t, S.mode); g.restore(); weather(S, t); g.restore();
@@ -146,14 +148,16 @@
     const ay = gy - ah, hz = ay + ah * (HZ[S.place] || 0.75);
     const pan = 0;      // (the camera stays still: only the people and things in the scene move, the owner 2026-12-03)
     // ---- the colours: the picture's own sky at its top edge and its ground at the bottom, dusk and night laid over them like the picture's
-    let top = avgRow(bg, 2), bot = avgRow(bg, bg.height - 2);
+    // (the outdoor pictures are drawn with a clear, see-through sky, so the page's sky takes their own clear-sky blue: 2026-12-04)
+    const CLEAR = { pub: [79, 143, 224], garden: [79, 134, 216], shop: [47, 127, 224] };
+    let top = CLEAR[S.place] ? CLEAR[S.place].slice() : avgRow(bg, 2), bot = avgRow(bg, bg.height - 2);
     if (OUTSIDE[S.place] && sk.dusk > 0.05) { top = mix(top, [255, 120, 60], 0.22 * sk.dusk); bot = mix(bot, [255, 120, 60], 0.22 * sk.dusk); }
     top = mix(top, NIGHTC, Math.min(0.85, dark * 1.25)); bot = mix(bot, NIGHTC, dark);
     ls.style.setProperty('--sky1', rgb(top)); ls.style.setProperty('--sky0', rgb(mix(top, [12, 22, 70], out ? 0.38 : 0.25))); ls.style.setProperty('--gnd', rgb(bot)); ls.style.setProperty('--gnd2', rgb(mix(bot, [0, 0, 0], 0.5)));
     ls.style.setProperty('--ay', (ay + ah * 0.1) + 'px'); ls.style.setProperty('--gy', gy + 'px');
     // ---- the picture itself, faded into the sky at the top (and into the scene at the sides on a wide screen)
     const art = sc.querySelector('.lsart'); Object.assign(art.style, { left: Math.round((vw - aw) / 2) + 'px', top: ay + 'px', width: aw + 'px', height: ah + 'px' }); art.style.setProperty('--pa', pan.toFixed(1) + 'px');
-    const mk = aw < vw - 2 ? 'linear-gradient(180deg, transparent, #000 16%), linear-gradient(90deg, transparent, #000 8%, #000 92%, transparent)' : 'linear-gradient(180deg, transparent, #000 16%)';
+    const mk = aw < vw - 2 ? 'linear-gradient(180deg, transparent, #000 3%), linear-gradient(90deg, transparent, #000 8%, #000 92%, transparent)' : 'linear-gradient(180deg, transparent, #000 3%)';
     art.style.webkitMaskImage = art.style.maskImage = mk; art.style.webkitMaskComposite = 'source-in'; art.style.maskComposite = 'intersect';
     sc.querySelector('.lsground').style.top = (gy - 1) + 'px';
     // ---- the sky's things
@@ -161,7 +165,7 @@
     const sun = sc.querySelector('.lssun'), moon = night > 0.5, room = ay > 110;
     sun.style.display = out && room && sk.grey < 0.45 ? 'block' : 'none'; sun.classList.toggle('moon', moon); Object.assign(sun.style, { right: '9%', top: Math.round(Math.max(up ? 0.045 * vh + 78 : 12, ay * 0.52)) + 'px' });
     const cl = out ? (sk.grey > 0.3 ? 'rgba(200,206,216,0.95)' : `rgba(255,255,255,${0.92 - night * 0.65})`) : 'transparent';
-    sc.querySelectorAll('.lscl').forEach((c, i) => { c.style.setProperty('--cl', cl); c.style.top = Math.round(up ? cardB + 4 + (i ? Math.max(0, ay - cardB - 100) * 0.7 : 0) : vh * (i ? 0.2 : 0.06)) + 'px'; c.style.display = out ? '' : 'none'; });
+    sc.querySelectorAll('.lscl').forEach((c, i) => { c.style.setProperty('--cl', cl); c.style.top = Math.round(up ? cardB + 4 + (i ? Math.max(0, ay - cardB - 100) * 0.7 : 0) : vh * (i ? 0.2 : 0.06)) + 'px'; c.style.display = 'none'; });      // (clear skies, no clouds: the owner, 2026-12-04)
     // (no plane any more: the owner, 2026-12-03, "make each scene focus on the building"; just the birds)
     const birds = sc.querySelector('.lsbirds'); let b2 = sc.querySelector('.lsbirds.b2'); if (!b2) { b2 = birds.cloneNode(true); b2.classList.add('b2'); b2.style.animationDuration = '34s'; b2.style.animationDelay = '-23s'; birds.after(b2); }      // (two flocks, at different times)
     for (const [e, y] of [[birds, up ? ay * 0.72 : vh * 0.28], [b2, up ? Math.max(cardB + 60, ay * 0.5) : vh * 0.16]]) { e.style.display = out && night <= 0.6 ? '' : 'none'; e.style.top = Math.round(y) + 'px'; }
