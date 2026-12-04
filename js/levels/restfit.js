@@ -310,6 +310,7 @@ export function boothDivider(k, x, z0, z1, h = 1.5) {
 export function pass(k, x0, x1, z0, z1, h, lampsAt, gantry = 1.86) {
   const x = (x0 + x1) / 2, z = (z0 + z1) / 2, w = x1 - x0, d = z1 - z0, P = put(k, x, z, 0), S = 0xc0c4ca, C = 0xd8dce0;
   P(bev(w - 0.02, 0.1, d - 0.06, 0.006), 0x3a3c40, METAL, 0, 0.05, 0, [0, 0, 0], { gloss: 0.4 });
+  P(bev(w - 0.02, h - 0.1, d - 0.024, 0.004), S, METAL, 0, 0.08 + (h - 0.1) / 2, 0, [0, 0, 0], { gloss: 0.5 });
   for (const s of [-1, 1]) { const n = Math.round(w / 0.5); for (let i = 0; i < n; i++) P(bev(w / n - 0.006, h - 0.16, 0.012, 0.003), S, METAL, -w / 2 + (i + 0.5) * w / n, 0.1 + (h - 0.16) / 2, s * (d / 2 - 0.006), [0, 0, 0], { gloss: 0.6, grain: UP }); }
   P(bev(w, 0.04, d, 0.006), C, METAL, 0, h - 0.02, 0, [0, 0, 0], { gloss: 0.75, grain: X1 });
   for (const s of [-1, 1]) P(bev(w, 0.012, 0.012, 0.004), C, METAL, 0, h + 0.006, s * (d / 2 - 0.006), [0, 0, 0], { gloss: 0.8 });
@@ -335,7 +336,7 @@ export function kitchenRange(k, x0, x1, zb, d, h, burnersAt) {
   const x = (x0 + x1) / 2, w = x1 - x0, zc = zb + d / 2, P = put(k, x, zc, Math.PI), S = 0xb8bcc2, C = 0xd0d4da, BL = 0x1a1a1c;
   P(bev(w, 0.1, d - 0.08, 0.006), 0x3a3c40, METAL, 0, 0.05, 0.04, [0, 0, 0], { gloss: 0.4 });
   const n = Math.round(w / 0.6), uw = w / n;
-  P(bev(w - 0.02, h - 0.12, d - 0.06, 0.004), S, METAL, 0, 0.1 + (h - 0.12) / 2 - 0.02, 0.03, [0, 0, 0], { gloss: 0.5 });
+  P(bev(w - 0.02, h - 0.12, d - 0.02, 0.004), S, METAL, 0, 0.1 + (h - 0.12) / 2 - 0.02, 0.01, [0, 0, 0], { gloss: 0.5 });
   for (let i = 0; i < n; i++) { const lx = -w / 2 + (i + 0.5) * uw, oven = i % 3 === 1;
     P(bev(uw - 0.006, h - 0.17, 0.02, 0.004), S, METAL, lx, 0.1 + (h - 0.17) / 2, -d / 2 + 0.01, [0, 0, 0], { gloss: 0.6, grain: UP });
     if (oven) { P(bev(uw - 0.14, 0.26, 0.006, 0.003), BL, GLAZE, lx, 0.48, -d / 2 - 0.002, [0, 0, 0], { gloss: 0.9 }); P(new THREE.CylinderGeometry(0.009, 0.009, uw - 0.16, 8).rotateZ(Math.PI / 2), C, METAL, lx, 0.7, -d / 2 - 0.04, [0, 0, 0], { gloss: 0.9 });
@@ -354,10 +355,11 @@ export function kitchenRange(k, x0, x1, zb, d, h, burnersAt) {
     P(lath([[0, 0], [0.014, 0], [0.018, 0.012], [0.008, 0.02], [0, 0.022]], 8), BL, PAINT, lx, h + 0.23, 0, [0, 0, 0], { gloss: 0.4 });
     for (const t of [-1, 1]) P(new THREE.TorusGeometry(0.025, 0.006, 5, 10, Math.PI), 0x9aa0a8, METAL, lx + t * 0.135, h + 0.18, 0, [0, 0, t * Math.PI / 2], { gloss: 0.8 }); }
   // the canopy: a sloped front, a lip, baffle filters inside
-  const cy = 2.2; P(bev(w, 0.42, 0.02, 0.006), S, METAL, 0, cy + 0.21, d / 2 - 0.01, [0, 0, 0], { gloss: 0.6 });
-  { const sh = new THREE.Shape([V2(0, 0), V2(0.9, 0), V2(0.9, 0.08), V2(0.4, 0.42), V2(0, 0.42)]), g = new THREE.ExtrudeGeometry(sh, { depth: w, bevelEnabled: false }); g.rotateY(Math.PI / 2); g.translate(-w / 2, 0, 0); g.scale(1, 1, -1); g.translate(0, 0, d / 2);
+  const cy = 2.2; P(bev(w, 0.42, 0.04, 0.006), S, METAL, 0, cy + 0.21, d / 2, [0, 0, 0], { gloss: 0.6 });
+  { const sh = new THREE.Shape([V2(0, 0), V2(0.9, 0), V2(0.9, 0.08), V2(0.4, 0.42), V2(0, 0.42)]), g = new THREE.ExtrudeGeometry(sh, { depth: w, bevelEnabled: false }); g.rotateY(Math.PI / 2); g.translate(-w / 2, 0, 0); g.translate(0, 0, d / 2);
     P(g, S, METAL, 0, cy, 0, [0, 0, 0], { gloss: 0.6, grain: X1 }); }
-  for (let i = 0; i < Math.floor(w / 0.5); i++) P(bev(0.48, 0.3, 0.012, 0.003), 0x8a9098, METAL, -w / 2 + 0.25 + i * 0.5, cy + 0.12, d / 2 - 0.55, [0.6, 0, 0], { gloss: 0.7 });
+  for (let i = 0; i < Math.floor(w / 0.5); i++) { P(bev(0.48, 0.012, 0.42, 0.003), 0x8a9098, METAL, -w / 2 + 0.25 + i * 0.5, cy - 0.006, d / 2 - 0.4, [0, 0, 0], { gloss: 0.7, grain: X1 });
+    for (let j = 0; j < 5; j++) P(bev(0.46, 0.006, 0.012, 0.002), 0x6a7078, METAL, -w / 2 + 0.25 + i * 0.5, cy - 0.015, d / 2 - 0.56 + j * 0.08, [0, 0, 0], { gloss: 0.6 }); }
   k.colliders.push({ min: V3(x0, 0, zb), max: V3(x1, h, zb + d) }); k.blockers.push({ x0, x1, z0: zb, z1: zb + d, y1: h }); ghost(k, x0, 0, zb, x1, h, zb + d);
 }
 // a stainless prep table (x0..x1, z0..z1, top at h): the top, round legs on bullet feet, an undershelf, chopping
@@ -408,10 +410,10 @@ export function glassScreen(k, x, z0, z1, top, zp, zd, dh = 2.3) {
   Pp(bev(0.18, top - 0.45, 0.15, 0.01), G, METAL, 0, 0.2 + (top - 0.45) / 2, 0, [0, 0, 0], { gloss: 0.7 });
   for (const s of [-1, 1]) for (let i = 0; i < 4; i++) Pp(new THREE.CylinderGeometry(0.012, 0.012, top - 0.55, 6), shade(G, 0.8), METAL, s * 0.084, 0.25 + (top - 0.55) / 2, -0.05 + i * 0.033, [0, 0, 0], { gloss: 0.6 });
   Pp(bev(0.24, 0.25, 0.2, 0.012, 2), G, METAL, 0, top - 0.125, 0, [0, 0, 0], { gloss: 0.7 });
-  // the doorway's architrave (both faces)
-  for (const s of [-1, 1]) { const Pa = put(k, x + s * 0.06, (zp + zd) / 2, s > 0 ? -Math.PI / 2 : Math.PI / 2), w = Math.abs(zd - zp) - 0.1, e = Math.sign(zd - zp);
-    Pa(bev(w + 0.12, 0.08, 0.02, 0.006, 2), G, METAL, 0, dh - 0.04, -0.01, [0, 0, 0], { gloss: 0.7 });
-    Pa(bev(0.07, dh, 0.02, 0.006, 2), G, METAL, (s > 0 ? -e : e) * (w / 2 + 0.025), dh / 2, -0.01, [0, 0, 0], { gloss: 0.7 }); }
+  // the doorway's head trim (both faces of the header, from the pilaster to the wall) and a bead under it
+  { const za = zp + Math.sign(zd - zp) * 0.075, w = Math.abs(zd - za), Pa = put(k, x, (za + zd) / 2, Math.PI / 2);
+    for (const s of [-1, 1]) Pa(bev(w, 0.09, 0.02, 0.006, 2), G, METAL, 0, dh + 0.045, s * 0.06, [0, 0, 0], { gloss: 0.7 });
+    Pa(new THREE.CylinderGeometry(0.008, 0.008, w, 8).rotateZ(Math.PI / 2), G, METAL, 0, dh + 0.006, 0, [0, 0, 0], { gloss: 0.85 }); }
 }
 // a pendant over a table: a ceiling rose, a brass rod with a ball joint, a pleated silk drum shade with brass rims on
 // a spider; returns the bulb's y (the glow sits in the shade)
@@ -451,9 +453,9 @@ export function cake(k, x, y, z) {
 // between pilasters), a recessed plinth, a brass foot rail on brackets, a thick mahogany top with an arm-rest roll and
 // a gilt bead under it
 export function barCounter(k, x0, x1, z0, z1, h) {
-  const x = (x0 + x1) / 2, z = (z0 + z1) / 2, L = z1 - z0, d = x1 - x0, P = put(k, x, z, -Math.PI / 2), O = RC.OAK, M = 0x3a140a, G = 0.45;
+  const x = (x0 + x1) / 2, z = (z0 + z1) / 2, L = z1 - z0, d = x1 - x0, P = put(k, x, z, Math.PI / 2), O = RC.OAK, M = 0x3a140a, G = 0.45;
   P(bev(L - 0.04, 0.1, d - 0.12, 0.006), RC.DARKOAK, WOOD, 0, 0.05, 0.05, [0, 0, 0], { gloss: 0.3, grain: X1 });
-  P(bev(L - 0.02, h - 0.15, d - 0.08, 0.006), O, WOOD, 0, 0.1 + (h - 0.15) / 2, 0.02, [0, 0, 0], { gloss: G, grain: UP });
+  P(bev(L - 0.02, h - 0.15, d - 0.04, 0.006), O, WOOD, 0, 0.1 + (h - 0.15) / 2, 0, [0, 0, 0], { gloss: G, grain: UP });
   const n = Math.round(L / 0.9), bw = L / n;
   for (let i = 0; i < n; i++) framedFront(P, O, WOOD, -L / 2 + (i + 0.5) * bw, 0.1 + (h - 0.15) / 2, -d / 2 + 0.02, bw - 0.1, h - 0.3, { rail: 0.07, gloss: G });
   for (let i = 0; i <= n; i++) P(bev(0.08, h - 0.15, 0.03, 0.008, 2), shade(O, 0.85), WOOD, -L / 2 + i * bw + (i === 0 ? 0.04 : i === n ? -0.04 : 0), 0.1 + (h - 0.15) / 2, -d / 2 + 0.005, [0, 0, 0], { gloss: G, grain: UP });
@@ -461,14 +463,14 @@ export function barCounter(k, x0, x1, z0, z1, h) {
   P(new THREE.CylinderGeometry(0.035, 0.035, L + 0.1, 14).rotateZ(Math.PI / 2), M, WOOD, 0, h - 0.025, -d / 2 - 0.08, [0, 0, 0], { gloss: 0.6, grain: X1 });                  // arm-rest roll
   P(new THREE.CylinderGeometry(0.006, 0.006, L, 8).rotateZ(Math.PI / 2), RC.GILT, METAL, 0, h - 0.056, -d / 2 - 0.006, [0, 0, 0], { gloss: 0.85 });
   P(new THREE.CylinderGeometry(0.025, 0.025, L - 0.2, 14).rotateZ(Math.PI / 2), RC.BRASS, METAL, 0, 0.2, -d / 2 - 0.16, [0, 0, 0], { gloss: 0.9 });                          // foot rail
-  for (let i = 0; i <= n; i++) { const lx = -L / 2 + 0.1 + i * (L - 0.2) / n; P(new THREE.TubeGeometry(new THREE.CatmullRomCurve3([V3(0, 0.2, -0.16), V3(0, 0.24, -0.1), V3(0, 0.28, -0.03)]), 6, 0.012, 6), RC.BRASS, METAL, lx, 0, -d / 2, [0, 0, 0], { gloss: 0.9 });
-    P(lath([[0, 0], [0.03, 0], [0.03, 0.01], [0, 0.012]], 10).rotateX(-Math.PI / 2), RC.BRASS, METAL, lx, 0.28, -d / 2 - 0.02, [0, 0, 0], { gloss: 0.9 }); }
+  for (let i = 0; i <= n; i++) { const lx = -L / 2 + 0.1 + i * (L - 0.2) / n; P(new THREE.TubeGeometry(new THREE.CatmullRomCurve3([V3(0, 0.2, -0.16), V3(0, 0.24, -0.1), V3(0, 0.28, 0.003)]), 6, 0.012, 6), RC.BRASS, METAL, lx, 0, -d / 2, [0, 0, 0], { gloss: 0.9 });
+    P(lath([[0, 0], [0.03, 0], [0.03, 0.01], [0, 0.012]], 10).rotateX(-Math.PI / 2), RC.BRASS, METAL, lx, 0.28, -d / 2 + 0.004, [0, 0, 0], { gloss: 0.9 }); }
   k.colliders.push({ min: V3(x0 - 0.1, h - 0.05, z0 - 0.06), max: V3(x1 + 0.1, h, z1 + 0.06) }); k.blockers.push({ x0, x1, z0, z1, y1: h }); ghost(k, x0, 0, z0, x1, h, z1);
 }
 // the wine wall: an oak rack against the wall at x (facing -x), z0..z1, y0..y1: a dark back, shelves and dividers
 // making cubbies, a bottle lying in each with its neck and foil out, side pilasters, a cornice and a plinth
 export function wineWall(k, x, z0, z1, y0, y1, cell = 0.12) {
-  const zc = (z0 + z1) / 2, L = z1 - z0, H = y1 - y0, P = put(k, x, zc, -Math.PI / 2), O = 0x5a2e16, D = 0.3;
+  const zc = (z0 + z1) / 2, L = z1 - z0, H = y1 - y0, D = 0.3, P = put(k, x - D, zc, Math.PI / 2), O = 0x5a2e16;      // (local z: 0 the front, D the wall)
   P(bev(L, H, 0.02, 0.004), 0x1e0e06, WOOD, 0, y0 + H / 2, D - 0.01, [0, 0, 0], { gloss: 0.3, grain: UP });
   const nc = Math.round(L / cell), nr = Math.round(H / cell), cw = L / nc, ch = H / nr;
   for (let j = 0; j <= nr; j++) P(bev(L, 0.012, D - 0.02, 0.003), O, WOOD, 0, y0 + j * ch, D / 2 - 0.01, [0, 0, 0], { gloss: 0.35, grain: X1 });
@@ -512,17 +514,17 @@ export function pedestalTable(k, x, z, r = 0.4, h = 0.475) {
 
 // ---------------------------------------------------------------------------------------------------- the foyer
 // the maître d's lectern at (x, z): a panelled oak body on a plinth, a sloped desk falling toward +z (the book on it is
-// restaurant.js's label) with a brass book stop, a brass reading lamp with a green glass shade
+// restaurant.js's label) with a brass book stop, a pen ledge at the top with a brass bell on it
 export function lectern(k, x, z, w = 0.6, d = 0.5, h = 1.0) {
   const P = put(k, x, z, 0), O = RC.OAK;
   P(bev(w + 0.04, 0.08, d + 0.04, 0.008), RC.DARKOAK, WOOD, 0, 0.04, 0, [0, 0, 0], { gloss: 0.4, grain: X1 });
   P(bev(w, h - 0.1, d, 0.008), O, WOOD, 0, 0.08 + (h - 0.1) / 2, 0, [0, 0, 0], { gloss: 0.45, grain: UP });
   for (const s of [-1, 1]) framedFront(put(k, x, z + s * d / 2, s > 0 ? Math.PI : 0), O, WOOD, 0, 0.55, 0, w - 0.1, 0.7, { rail: 0.06, gloss: 0.45 });
-  { const sh = new THREE.Shape([V2(-d / 2 - 0.03, 0), V2(d / 2 + 0.06, 0), V2(d / 2 + 0.06, 0.03), V2(-d / 2 - 0.03, 0.12)]), g = new THREE.ExtrudeGeometry(sh, { depth: w + 0.06, bevelEnabled: false });
-    g.rotateY(-Math.PI / 2); g.translate(-(w + 0.06) / 2, 0, 0); g.scale(-1, 1, 1); P(g, shade(O, 1.1), WOOD, 0, h - 0.02, 0, [0, 0, 0], { gloss: 0.5, grain: X1 }); }
+  { const sh = new THREE.Shape([V2(-d / 2 - 0.03, 0), V2(d / 2 + 0.06, 0), V2(d / 2 + 0.06, 0.03), V2(-d / 2 - 0.03, 0.03 + (d + 0.09) * Math.tan(0.35))]), g = new THREE.ExtrudeGeometry(sh, { depth: w + 0.06, bevelEnabled: false });
+    g.rotateY(-Math.PI / 2); g.translate((w + 0.06) / 2, 0, 0); P(g, shade(O, 1.1), WOOD, 0, h - 0.02, 0, [0, 0, 0], { gloss: 0.5, grain: X1 }); }
   P(bev(w + 0.06, 0.03, 0.012, 0.004), RC.BRASS, METAL, 0, h + 0.02, d / 2 + 0.066, [0, 0, 0], { gloss: 0.85 });
-  P(lath([[0, 0], [0.05, 0], [0.05, 0.012], [0.012, 0.02], [0.01, 0.24], [0, 0.24]], 12), RC.BRASS, METAL, w / 2 - 0.07, h + 0.09, -d / 2 + 0.06, [0, 0, 0], { gloss: 0.85 });
-  P(new THREE.CylinderGeometry(0.035, 0.06, 0.16, 14, 1, true).rotateZ(Math.PI / 2), 0x1b5e20, GLAZE, w / 2 - 0.13, h + 0.33, -d / 2 + 0.06, [0, 0, 0], { gloss: 0.9 });
+  { const yb = h + 0.01 + (d + 0.09) * Math.tan(0.35); P(bev(w + 0.06, 0.02, 0.07, 0.006), shade(O, 1.1), WOOD, 0, yb + 0.01, -d / 2 - 0.0, [0, 0, 0], { gloss: 0.5, grain: X1 });   // the pen ledge at the top, a brass bell on it
+    P(lath([[0, 0], [0.03, 0], [0.03, 0.006], [0.026, 0.01], [0.024, 0.03], [0.012, 0.042], [0.004, 0.044], [0.004, 0.054], [0, 0.056]], 14), RC.BRASS, METAL, w / 2 - 0.07, yb + 0.02, -d / 2, [0, 0, 0], { gloss: 0.9 }); }
   k.blockers.push({ x0: x - w / 2, x1: x + w / 2, z0: z - d / 2, z1: z + d / 2, y1: h }); ghost(k, x - w / 2, 0, z - d / 2, x + w / 2, h, z + d / 2);
 }
 // a rope stanchion: weighted domed base, turned column, a ball top with a ring for the rope hooks
@@ -545,11 +547,11 @@ export function rope(k, a, b, y, sag = 0.13) {
 // the waiting bench along the wall (x0..x1 deep, z0..z1 long; the seat faces -x): turned legs, an oak rail, a
 // buttoned velvet seat, a buttoned back panel in an oak frame against the wall
 export function waitingBench(k, x0, x1, z0, z1) {
-  const zc = (z0 + z1) / 2, L = z1 - z0, d = x1 - x0, P = put(k, (x0 + x1) / 2, zc, -Math.PI / 2), V = RC.VELVET;
+  const zc = (z0 + z1) / 2, L = z1 - z0, d = x1 - x0, P = put(k, (x0 + x1) / 2, zc, Math.PI / 2), V = RC.VELVET;
   for (const a of [-1, 1]) for (const b of [-1, 0, 1]) P(lath([[0.018, 0], [0.024, 0.03], [0.02, 0.08], [0.028, 0.18], [0.022, 0.24], [0.026, 0.3], [0.026, 0.32]], 10), RC.DARKOAK, WOOD, b * (L / 2 - 0.08), 0, a * (d / 2 - 0.1), [0, 0, 0], { gloss: 0.5 });
   P(bev(L - 0.04, 0.08, d - 0.04, 0.008), RC.OAK, WOOD, 0, 0.32 + 0.04, 0, [0, 0, 0], { gloss: 0.45, grain: X1 });
   P(cushion(L - 0.06, 0.08, d - 0.06, 0.03, 0.02), V, FABRIC, 0, 0.44, -0.01, [0, 0, 0], { gloss: 0.15, grain: X1 });
-  for (let i = 0; i < Math.round(L / 0.3); i++) P(new THREE.SphereGeometry(0.009, 6, 4), shade(V, 0.6), FABRIC, -L / 2 + 0.15 + i * 0.3, 0.502, -0.01, [0, 0, 0], { gloss: 0.2 });
+  for (let i = 0; i < Math.round(L / 0.3); i++) P(new THREE.SphereGeometry(0.009, 6, 4), shade(V, 0.6), FABRIC, -L / 2 + 0.15 + i * 0.3, 0.484, -0.01, [0, 0, 0], { gloss: 0.2 });
   P(bev(L, 0.62, 0.04, 0.01), RC.OAK, WOOD, 0, 0.78, d / 2 - 0.03, [0, 0, 0], { gloss: 0.45 });
   P(cushion(L - 0.1, 0.5, 0.06, 0.03, 0.0), V, FABRIC, 0, 0.78, d / 2 - 0.08, [0, 0, 0], { gloss: 0.15 });
   for (let i = 0; i < Math.round(L / 0.25); i++) for (let j = 0; j < 2; j++) P(new THREE.SphereGeometry(0.009, 6, 4), shade(V, 0.6), FABRIC, -L / 2 + 0.15 + i * 0.25 + (j ? 0.125 : 0), 0.68 + j * 0.2, d / 2 - 0.11, [0, 0, 0], { gloss: 0.2 });

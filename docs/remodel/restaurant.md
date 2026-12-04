@@ -47,35 +47,35 @@ Sheets: `scratchpad/remodel/restaurant/` (`before/`, `after-N/`, `beforeafter-N.
 - [ ] Windows on the street (frames, curtains) — kit.js `window` — 3 → ? — todo
 
 ## The pass and the kitchen
-- [ ] The pass counter and its bulkhead — restaurant.js pass block — 1 → ? — todo
-- [ ] Heat lamps over the pass — restaurant.js pass block — 2 → ? — todo
-- [ ] Plates waiting on the pass — restaurant.js pass block — 1 → ? — todo
-- [ ] Kitchen range run (counter, burners, pots, splashback) — restaurant.js kitchen block — 1 → ? — todo
-- [ ] Kitchen prep island — restaurant.js kitchen block — 1 → ? — todo
-- [ ] Kitchen swing doors (propped open) — restaurant.js kitchen block — 1 → ? — todo
+- [x] The pass counter and its bulkhead — restaurant.js pass block — 1 → 5 — done (2.31.183): restfit `pass`: a stainless counter (carcass, brushed panels, a recessed kick, a raised marine edge on the top), a chrome gantry on turned posts, a ticket rail with the orders clipped on
+- [x] Heat lamps over the pass — restaurant.js pass block — 2 → 5 — done (2.31.183): restfit `pass`: black housings with polished reflectors hung under the gantry
+- [x] Plates waiting on the pass — restaurant.js pass block — 1 → 5 — done (2.31.183): restfit `passPlate`: rimmed white china with a gilt line
+- [x] Kitchen range run (counter, burners, pots, splashback) — restaurant.js kitchen block — 1 → 5 — done (2.31.183): restfit `kitchenRange`: stainless base units with bar-handled doors and windowed ovens, a thick top with an upstand, burners with cast pan supports and caps, control knobs, stock pots with lids and handles, the extraction canopy (sloped front, back plate, baffle filters)
+- [x] Kitchen prep island — restaurant.js kitchen block — 1 → 5 — done (2.31.183): restfit `prepTable`: a stainless top, round legs on bullet feet, an undershelf, chopping boards and a knife block
+- [x] Kitchen swing doors (propped open) — restaurant.js kitchen block — 1 → 5 — done (2.31.183): restfit `swingDoor`: a framed, panelled leaf with a porthole window in a chrome ring, a kick plate, a push plate and three hinges
 
 ## The private dining room
-- [ ] Glass screen: low wall, glazing, gilt mullions, door post, header — restaurant.js private block — 2 → ? — todo
+- [x] Glass screen: low wall, glazing, gilt mullions, door post, header — restaurant.js private block — 2 → 5 — done (2.31.183): restfit `glassScreen`: a panelled dado with a skirting on both faces, a moulded oak capping with gilt beads, gilt glazing bars and head rails, a fluted pilaster door post with base and cap, the doorway's trim
 - [x] The long table (cloth) — kit.js `Kit.table` — 2 → 5 — done (2.31.181): restfit `clothTable`: the same, a place laid at all nine chairs
 - [x] Its chairs — kit.js `Kit.chair` — 5 → 5 — done (2.31.142)
-- [ ] Pendant over the table — restaurant.js private block — 2 → ? — todo
-- [ ] Sideboard — restaurant.js private block — 1 → ? — todo
-- [ ] Ronnie's birthday cake (three tiers) — restaurant.js private block — 1 → ? — todo (a prop built here, not a food)
+- [x] Pendant over the table — restaurant.js private block — 2 → 5 — done (2.31.183): restfit `pendant`: a ceiling rose, a brass rod with a ball joint, a pleated silk drum shade with brass rims on a spider
+- [x] Sideboard — restaurant.js private block — 1 → 5 — done (2.31.183): gardenfit `cabinet`: drawers over doors with brass knobs, a plinth and a moulded top
+- [x] Ronnie's birthday cake (three tiers) — restaurant.js private block — 1 → 5 — done (2.31.183): restfit `cake`: three iced tiers on a silver stand, piped borders and swags, sugar roses, candles with flames
 
 ## The wine bar and the lounge
-- [ ] Bar counter (front, top, brass rail) — restaurant.js bar block — 2 → ? — todo
+- [x] Bar counter (front, top, brass rail) — restaurant.js bar block — 2 → 5 — done (2.31.183): restfit `barCounter`: fielded oak panels between pilasters, a recessed plinth, a thick mahogany top with an arm-rest roll and a gilt bead, a brass foot rail on brackets with rosettes (now facing the room)
 - [x] Bar stools — kit.js `Kit.stool` — 5 → 5 — done (2.31.142)
-- [ ] Wine wall (a printed picture of a rack) — restaurant.js `wineTex` label — 2 → ? — todo
-- [ ] Pendants over the bar — restaurant.js bar block — 2 → ? — todo
-- [ ] Velvet armchairs — restaurant.js `armchair` — 1 → ? — todo
-- [ ] Low pedestal tables — restaurant.js lounge block — 2 → ? — todo
+- [x] Wine wall (a printed picture of a rack) — restaurant.js `wineTex` label — 2 → 5 — done (2.31.183): restfit `wineWall`: an oak rack of cubbies with a bottle lying in each (neck and foil out), side pilasters, a cornice and a plinth (the printed picture is gone)
+- [x] Pendants over the bar — restaurant.js bar block — 2 → 5 — done (2.31.183): restfit `pendant`: the same pendant with amber drum shades
+- [x] Velvet armchairs — restaurant.js `armchair` — 1 → 5 — done (2.31.183): restfit `clubChair`: a velvet club chair: turned bun feet, a piped base, a buttoned seat cushion, rolled arms with piped ends, a deep-buttoned back with a rolled top
+- [x] Low pedestal tables — restaurant.js lounge block — 2 → 5 — done (2.31.183): restfit `pedestalTable`: a marble top with a brass edge band, a turned oak column, three scrolled feet
 
 ## The foyer
-- [ ] Foyer walls and the archway (gold trim) — restaurant.js foyer block — 2 → ? — todo
-- [ ] Maître d' podium and the book — restaurant.js foyer block — 1 → ? — todo
-- [ ] Velvet rope stanchions and ropes — restaurant.js foyer block — 2 → ? — todo
-- [ ] Waiting bench — restaurant.js foyer block — 1 → ? — todo
-- [ ] Cloakroom cupboard and the coats — restaurant.js foyer block — 1 → ? — todo
+- [x] Foyer walls and the archway (gold trim) — restaurant.js foyer block — 2 → 5 — done (2.31.183): gardenfit `architrave`: moulded gilt architraves with plinth blocks and a bead on both faces of the archway (the wall dressing stops at them)
+- [x] Maître d' podium and the book — restaurant.js foyer block — 1 → 5 — done (2.31.183): restfit `lectern`: a panelled oak lectern on a plinth, a sloped desk with a brass book stop, a pen ledge with a brass bell; the book lies open on the slope
+- [x] Velvet rope stanchions and ropes — restaurant.js foyer block — 2 → 5 — done (2.31.183): restfit `stanchion` / `rope`: weighted domed bases, turned columns, ball tops with rings; sagging velvet ropes on brass snap hooks
+- [x] Waiting bench — restaurant.js foyer block — 1 → 5 — done (2.31.183): restfit `waitingBench`: turned legs, an oak rail, a buttoned velvet seat, a buttoned back in an oak frame against the wall
+- [x] Cloakroom cupboard and the coats — restaurant.js foyer block — 1 → 5 — done (2.31.183): restfit `cloakroom`: an open oak wardrobe (sides, back, plinth, cornice), a hat shelf with a bowler on it, a brass rail with coats on wooden hangers
 
 ## Walls, ceiling, floors
 - [ ] Walls (oxblood) — restaurant.js `wallX` / `wallZ` — 1 → ? — todo (dressed by the wall dressing)
@@ -88,4 +88,4 @@ Sheets: `scratchpad/remodel/restaurant/` (`before/`, `after-N/`, `beforeafter-N.
 - [ ] Glowing bulbs (candles, sconces, chandeliers) — kit.js `Kit.lamp` — 4 → ? — shared pass
 
 ## Map audit
-Restaurant entries in `tests/mapaudit_known.json`: 0 at the start (2.31.153). 0 after 2.31.181.
+Restaurant entries in `tests/mapaudit_known.json`: 0 at the start (2.31.153). 0 after 2.31.181. 0 after 2.31.183.
