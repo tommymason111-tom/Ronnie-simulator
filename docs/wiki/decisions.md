@@ -92,3 +92,9 @@
 
 - 2026-12-04: Owner rule: no difference in detail within a map (or between foods). Every object is raised to the level of the most detailed one. Each remodel keeps 1-5 ratings in its checklist and makes a side-by-side consistency sheet.
 - 2026-12-04: The map audit (`tests/mapaudit.test.mjs`, 2.31.153) is in. Problems that aren't fixed yet are listed in `tests/mapaudit_known.json`: pub 797, garden 227, shop 65; restaurant and bedroom have none. Each map's remodel agent must get its place to 0, either by fixing the problem or by allowlisting it with a reason in `tests/mapaudit_allow.mjs`. It must not use MAPAUDIT_BASELINE to hide real problems.
+- 2026-12-04: The owner allows 3D models from the internet ("Yes you can use models on internet").
+  - Licences: CC0, public domain or CC-BY only, because the repo is public.
+  - Credit each model in `assets/models/CREDITS.md` with its source and licence.
+  - No real brand logos or text: strip them or replace them.
+  - The models must match the game's look and stay within the perf/gpumem budgets.
+  - Hosts already allowed: polyhaven, kenney.nl, poly.pizza.
