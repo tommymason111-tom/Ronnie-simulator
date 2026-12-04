@@ -145,3 +145,7 @@
     - A model check test.
     - Ronnie first as the trial, then the rest.
   - Queued after the loading screens.
+- 2026-12-04: Owner, on the characters: "Use higher models where possible I want these on phone at least."
+  - Use the highest-detail character models available: the original scans if they turn up in history, otherwise the current ones refined.
+  - Phones get them too. A lighter version only far away, never a cut-down phone version up close.
+  - Keep performance with smarter fixes, not lower detail.
