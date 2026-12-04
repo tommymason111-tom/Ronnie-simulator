@@ -31,12 +31,31 @@ function hookWake() { if (wakeHooked) return; wakeHooked = true;
   // every tap until the sound is really going: start it (a browser only lets sound start from a tap), resume it, and
   // (iPhone) get the silent loop playing, which also failed if the first try wasn't in a tap: that was the silent first load
   const wake = (e) => { try { if (!ctx) { if (e && e.type !== 'pageshow' && e.type !== 'visibilitychange') initAudio(); return; } if (ctx.state !== 'running' && ctx.state !== 'closed') ctx.resume(); if (silentLoop && silentLoop.paused) silentLoop.play().catch(() => {}); } catch (e) {} };
-  document.addEventListener('visibilitychange', () => { if (!document.hidden) wake({ type: 'visibilitychange' }); });
-  window.addEventListener('pageshow', wake);
+  document.addEventListener('visibilitychange', () => { if (document.hidden) goAway(); else { comeBack(); wake({ type: 'visibilitychange' }); } });
+  window.addEventListener('pagehide', goAway);
+  window.addEventListener('pageshow', (e) => { comeBack(); wake(e); });
   for (const ev of ['pointerdown', 'touchend', 'keydown']) window.addEventListener(ev, wake, { capture: true, passive: true }); }
 // everything muffled (0 none .. 1 as if underwater): near death in Search & Destroy, your ears ringing
 let muffleF = null;
 export function setMuffle(k) { if (!muffleF || !ctx) return; k = Math.max(0, Math.min(1, +k || 0)); muffleF.frequency.setTargetAtTime(20000 * Math.pow(500 / 20000, k), ctx.currentTime, 0.08); }
+// OFF THE PAGE (the owner, 2026-12-04): switching app, going to the home screen or locking an iPhone silences everything
+// (the sounds, the player's own music, the TV, voice chat, the silent loop that keeps an iPhone's sound on) and it all
+// carries on by itself the moment the page is back. Every media element that has ever played is known (play is wrapped),
+// the ones playing are paused and remembered, and anything asked to start while away waits for the return.
+const MEDIA = new Set(), HELD = new Set(); let away = false;
+if (typeof HTMLMediaElement !== 'undefined' && !HTMLMediaElement.prototype.play.__rs) {
+  const play0 = HTMLMediaElement.prototype.play;
+  const play = function () { MEDIA.add(this); if (away) { HELD.add(this); return Promise.resolve(); } return play0.apply(this, arguments); };
+  play.__rs = true; HTMLMediaElement.prototype.play = play;
+}
+function goAway() { if (away) return; away = true;
+  try { if (ctx && ctx.state === 'running') ctx.suspend(); } catch (e) {}
+  for (const el of MEDIA) { if (!el.paused && !el.ended) { HELD.add(el); try { el.pause(); } catch (e) {} } else if (!el.isConnected && el.paused && !el.srcObject) MEDIA.delete(el); } }
+function comeBack() { if (!away) return; away = false;
+  try { if (ctx && ctx.state !== 'running' && ctx.state !== 'closed') ctx.resume().catch(() => {}); } catch (e) {}
+  for (const el of HELD) { try { const r = el.play(); if (r && r.catch) r.catch(() => {}); } catch (e) {} }
+  HELD.clear(); }
+export const awayNow = () => away;      // (the tests)
 if (typeof window !== 'undefined') hookWake();      // from page load: the very first tap anywhere starts the sound
 export function initAudio() {
   hookWake();
@@ -44,6 +63,7 @@ export function initAudio() {
   const AC = window.AudioContext || window.webkitAudioContext;
   if (!AC) return;
   ctx = new AC();
+  { const r0 = ctx.resume.bind(ctx); ctx.resume = () => away ? Promise.resolve() : r0(); }      // (nothing wakes the sound while the page is off screen: goAway)
   const comp = ctx.createDynamicsCompressor();
   comp.threshold.value = -12; comp.ratio.value = 6;
   master = ctx.createGain(); master.gain.value = 0.8;

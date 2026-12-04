@@ -14,3 +14,4 @@
 - 2026-12-04: 2.31.145 shipped with a broken update note, and the game wouldn't start. The cause was running lint before the version bump. Always bump the version first, then run lint, then push. Fixed in 2.31.146.
 - 2026-12-04: Lobby: the friends bell sits on top of the CHAT sheet's title (docs/mockups/social/now_chat.png). Fix it with the lobby build once the owner picks from social.html.
 - 2026-12-04: Version clashes are frequent with 3 agents pushing; 2.31.171 and .172 were both taken while my tests ran. Always re-read origin's GAME_VERSION right before pushing.
+- 2026-12-04: Already failing on origin, not caused by the background-sound fix: `soundstart` ("sound started before any tap") and `sounds` (`bite_home` in menu.js:469 isn't a sound in audio.js; `chomp` is also used in menu.js). Both come from the home-screen sounds. Not yet fixed.
