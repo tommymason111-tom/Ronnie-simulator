@@ -98,3 +98,17 @@
   - No real brand logos or text: strip them or replace them.
   - The models must match the game's look and stay within the perf/gpumem budgets.
   - Hosts already allowed: polyhaven, kenney.nl, poly.pizza.
+- 2026-12-04: The owner's top-left HUD picks (docs/mockups/topleft.html, round 2). Their words are in quotes.
+  - Whole Squad: option 1, "lose the text under the line where it says combo 72/90".
+  - Supermarket Sweep: option 4, "make it slightly better".
+  - Ian's Barbecue: option 5, "a bit better design".
+  - Date Night: option 2. Make it clearer when to eat: "the whole top box turning green saying eat now rather than just a small tag underneath".
+  - Eat-Off, 1 player and 2 players: option 1, "improve the timer ui to make it bigger and clearer", with more animation in the moving bar at the top.
+  - Ranked Eat-Off: option 5.
+  - Run the Pub, all three nights: option 2, "make time more clear".
+  - Imposter, 1 and 2 imposters: option 1.
+  - Boss Fight: option 2.
+  - Prop Hunt: option 5.
+  - Search & Destroy: option 1, "only the top bit with the score, just improve it to make it a bit better".
+  - Free roam, with the squad and just you: option 1.
+  - Build these in one HUD agent together with the button picks once they're in. If the button picks are late, build the HUD on its own at the next free agent slot.
