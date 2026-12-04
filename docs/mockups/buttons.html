@@ -1,0 +1,392 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Ronnie Simulator: touch buttons per game mode (5 layouts each)</title>
+<!-- A mockup only (not loaded by the game). The in-game touch buttons of every game mode on a phone held upright
+     (390x844): NOW is a real screenshot of the game (docs/mockups/buttons/now_<mode>.webp, taken 2026-12-04 at the
+     2.31.x live branch), then five ways to lay the same buttons out, drawn in HTML on a 390x844 frame.
+     Every option keeps the middle (x 30-70%, y 30-70%, the dashed box) clear, overlaps nothing, keeps the joystick on
+     the left and PAUSE / CHAT / MIC in their top-right corner row. The layouts are worked out by the script below
+     (each button takes the first free spot of its option's pattern), and window.__check() proves the rules hold.
+     Picks and comments are kept in this browser (localStorage rs_btnmock_v1); COPY MY COMMENTS copies them as text. -->
+<style>
+  :root { --navy1:#22358a; --navy2:#060a22; --brass:#f0b440; --brass2:#d9901a; --cream:#fff3d6; --sage:#a8d08d;
+          --font:"Arial Black", Impact, "Helvetica Neue", Arial, sans-serif; }
+  * { box-sizing: border-box; }
+  html, body { margin: 0; background: #03050f; color: var(--cream); font-family: system-ui, -apple-system, "Segoe UI", Roboto, Arial, sans-serif; }
+  body { padding: 0 0 90px; }
+  header.top { padding: 18px 14px 6px; max-width: 1500px; margin: 0 auto; }
+  header.top h1 { font: 900 22px var(--font); color: var(--brass); margin: 0 0 6px; letter-spacing: .5px; }
+  header.top p { margin: 4px 0; font-size: 14px; line-height: 1.4; opacity: .9; }
+  nav.idx { position: sticky; top: 0; z-index: 20; background: rgba(6,10,34,.96); border-bottom: 2px solid var(--brass2); display: flex; gap: 6px; overflow-x: auto; padding: 8px 10px; -webkit-overflow-scrolling: touch; }
+  nav.idx a { flex: 0 0 auto; color: var(--cream); text-decoration: none; font: 900 11px var(--font); padding: 7px 10px; border-radius: 16px; border: 2px solid var(--navy1); background: #0b1236; white-space: nowrap; }
+  nav.idx a.pk { border-color: var(--brass); color: var(--brass); }
+  section.mode { max-width: 1500px; margin: 0 auto; padding: 22px 12px 6px; scroll-margin-top: 52px; }
+  section.mode h2 { font: 900 19px var(--font); color: var(--brass); margin: 0 0 4px; }
+  section.mode .what { font-size: 13px; opacity: .85; margin: 0 0 12px; line-height: 1.4; }
+  .cards { display: grid; grid-template-columns: repeat(auto-fill, minmax(250px, 1fr)); gap: 14px; }
+  .card { background: linear-gradient(#0d1540, #070b26); border: 2px solid var(--navy1); border-radius: 14px; padding: 10px; display: flex; flex-direction: column; gap: 8px; }
+  .card.picked { border-color: var(--brass); box-shadow: 0 0 0 2px rgba(240,180,64,.35); }
+  .card h3 { margin: 0; font: 900 13px var(--font); color: var(--brass); letter-spacing: .4px; }
+  .card h3 small { color: var(--cream); opacity: .7; font: 700 11px system-ui, Arial; margin-left: 4px; }
+  .card .why { font-size: 12.5px; line-height: 1.38; margin: 0; opacity: .92; }
+  .card .why b { color: var(--brass); }
+  .fw { width: 100%; max-width: 300px; margin: 0 auto; aspect-ratio: 390 / 844; position: relative; border-radius: 22px; overflow: hidden; border: 3px solid #2a2f45; background: #000; }
+  .fw img { width: 100%; height: 100%; display: block; object-fit: cover; }
+  .ph { position: absolute; left: 0; top: 0; width: 390px; height: 844px; transform-origin: 0 0; transform: scale(var(--s, .6)); overflow: hidden; font-family: var(--font); }
+  .ph .bgw { position: absolute; inset: 0 0 50% 0; }
+  .ph .bgf { position: absolute; left: -50%; right: -50%; top: 44%; height: 90%; transform: perspective(300px) rotateX(58deg); transform-origin: 50% 0; opacity: .55; }
+  .ph .shade { position: absolute; inset: 0; background: linear-gradient(rgba(0,0,0,.25), rgba(0,0,0,0) 30%, rgba(0,0,0,.35)); }
+  .ph .zone { position: absolute; border: 2px dashed rgba(255,243,214,.35); background: rgba(255,243,214,.05); border-radius: 6px; display: flex; align-items: center; justify-content: center; color: rgba(255,243,214,.35); font: 900 13px var(--font); letter-spacing: 1px; }
+  .ph .b, .ph .fx { position: absolute; display: flex; flex-direction: column; align-items: center; justify-content: center; text-align: center; color: var(--cream); line-height: 1.02; }
+  .ph .b { border-radius: 50%; background: radial-gradient(circle at 40% 30%, #2d44a8, #0b1442 75%); border: 4px solid var(--brass); box-shadow: 0 4px 0 rgba(0,0,0,.45); font-size: 11px; }
+  .ph .b.pri { background: radial-gradient(circle at 40% 30%, #fff3d6, #e8cf9c 70%); color: #2a1a05; border-color: var(--brass2); font-size: 15px; }
+  .ph .b.pill { border-radius: 22px; flex-direction: row; gap: 5px; font-size: 12px; }
+  .ph .b.chip { border-radius: 10px; flex-direction: row; gap: 5px; font-size: 14px; background: rgba(6,10,34,.85); border-width: 2px; }
+  .ph .b.ctx { border-style: dashed; background: rgba(11,20,66,.72); }
+  .ph .b.ctx.pri { background: rgba(255,243,214,.8); }
+  .ph .b.prompt { border-radius: 26px; flex-direction: row; gap: 8px; font-size: 15px; background: linear-gradient(#f6c860, #d9901a); color: #2a1a05; border-color: var(--cream); box-shadow: 0 0 16px rgba(240,180,64,.7), 0 4px 0 rgba(0,0,0,.45); }
+  .ph .b.prompt em { font: 700 9px Arial, sans-serif; font-style: normal; opacity: .8; display: block; }
+  .ph .b.more { background: #0b1442; font-size: 18px; }
+  .ph .b em { font: 700 8px Arial, sans-serif; font-style: normal; opacity: .75; margin-top: 1px; max-width: 78%; line-height: 1.05; }
+  .ph .b svg { width: 42%; height: auto; max-height: 34px; stroke: currentColor; fill: none; stroke-width: 2.4; stroke-linecap: round; stroke-linejoin: round; margin-bottom: 2px; flex: 0 0 auto; }
+  .ph .b.pill svg, .ph .b.chip svg, .ph .b.prompt svg { width: 20px; height: 20px; margin: 0; }
+  .ph .b.corner { border-width: 3px; }
+  .ph .b.corner svg { width: 24px; }
+  .ph .fx { border-radius: 10px; background: rgba(6,10,34,.78); border: 2px solid rgba(240,180,64,.7); font-size: 11px; color: var(--cream); padding: 4px; }
+  .ph .fx small { font: 700 9px Arial, sans-serif; opacity: .75; }
+  .ph .fx.ring { border-radius: 50%; border-width: 5px; font-size: 22px; }
+  .ph .fx.cap { font: italic 700 12px Arial, sans-serif; text-align: left; align-items: flex-start; padding: 6px 10px; }
+  .ph .joy { position: absolute; border-radius: 50%; border: 3px solid rgba(255,243,214,.55); background: rgba(6,10,34,.35); }
+  .ph .joy::after { content: ''; position: absolute; left: 50%; top: 50%; width: 46%; height: 46%; transform: translate(-50%,-50%); border-radius: 50%; background: #f2e8d2; }
+  .ph .joy.push { box-shadow: 0 0 0 8px rgba(240,180,64,.25); border-color: var(--brass); }
+  .ph .wheel { position: absolute; pointer-events: none; }
+  .ph .lbl { position: absolute; font: 700 10px Arial, sans-serif; color: var(--brass); text-shadow: 0 1px 2px #000; white-space: nowrap; }
+  .pick { display: flex; align-items: center; gap: 8px; font: 900 12px var(--font); color: var(--cream); cursor: pointer; }
+  .pick input { width: 20px; height: 20px; accent-color: #f0b440; }
+  textarea.cm { width: 100%; min-height: 58px; resize: vertical; border-radius: 8px; border: 2px solid var(--navy1); background: #050820; color: var(--cream); font: 15px system-ui, -apple-system, Arial; padding: 7px; }
+  textarea.cm:focus { outline: none; border-color: var(--brass); }
+  #copyBar { position: fixed; right: 12px; bottom: 12px; z-index: 30; display: flex; gap: 8px; align-items: center; }
+  #copyBtn { font: 900 14px var(--font); color: #2a1a05; background: linear-gradient(#f6c860, #d9901a); border: 3px solid var(--cream); border-radius: 26px; padding: 12px 18px; box-shadow: 0 4px 0 rgba(0,0,0,.5); cursor: pointer; }
+  #copyMsg { font: 700 12px system-ui, Arial; background: rgba(6,10,34,.95); border: 1px solid var(--brass); padding: 6px 9px; border-radius: 8px; display: none; }
+  #fallback { position: fixed; inset: 0; z-index: 40; background: rgba(0,0,0,.8); display: none; align-items: center; justify-content: center; padding: 16px; }
+  #fallback.on { display: flex; }
+  #fallback .box { background: #0d1540; border: 2px solid var(--brass); border-radius: 14px; padding: 14px; width: 100%; max-width: 560px; }
+  #fallback h4 { margin: 0 0 8px; font: 900 15px var(--font); color: var(--brass); }
+  #fallback p { margin: 0 0 8px; font-size: 13px; }
+  #fallback textarea { width: 100%; height: 45vh; font: 14px ui-monospace, Menlo, monospace; background: #050820; color: var(--cream); border: 1px solid var(--navy1); border-radius: 8px; padding: 8px; -webkit-user-select: text; user-select: text; }
+  #fallback button { margin-top: 10px; font: 900 13px var(--font); padding: 10px 16px; border-radius: 20px; border: 2px solid var(--brass); background: #0b1442; color: var(--cream); }
+</style>
+</head>
+<body>
+<header class="top">
+  <h1>TOUCH BUTTONS: EVERY GAME MODE, 5 WAYS EACH</h1>
+  <p>A phone held upright (390x844). <b>NOW</b> is a real screenshot of the game today; options 1 to 5 are the same buttons laid out five ways: <b>1 thumb arc</b>, <b>2 split left/right</b>, <b>3 corner stack</b>, <b>4 context buttons</b>, <b>5 radial wheel</b>.</p>
+  <p>Every option keeps the dashed middle box (x 30-70%, y 30-70%) clear, overlaps nothing, keeps the joystick on the left and PAUSE / CHAT / MIC in the top-right row. Dashed buttons only show when they're needed (the small line says when). Tick <b>Pick</b> for the one you want per mode, write on any option, then press <b>COPY MY COMMENTS</b> and paste it back. Your picks and notes stay saved on this device.</p>
+</header>
+<nav class="idx" id="idx"></nav>
+<main id="main"></main>
+<div id="copyBar"><span id="copyMsg"></span><button id="copyBtn" type="button">COPY MY COMMENTS</button></div>
+<div id="fallback"><div class="box"><h4>YOUR COMMENTS</h4><p>Copying was blocked by this browser: the text is selected below. Press and hold it, then Copy.</p><textarea id="fbText" readonly></textarea><button type="button" id="fbClose">CLOSE</button></div></div>
+<script>
+(function () {
+'use strict';
+var W = 390, H = 844, ZONE = { x: 117, y: 253, w: 156, h: 338 };
+// icons: tiny line drawings (24x24), no emojis
+var IC = {
+  eat: '<circle cx="12" cy="12" r="8"/><path d="M15 5a3 3 0 0 0 4 4"/><path d="M8 12h8"/>',
+  throw: '<path d="M4 18c3-9 9-12 15-12"/><path d="M14 3l5 3-3 5"/>',
+  sprint: '<path d="M5 6l6 6-6 6"/><path d="M12 6l6 6-6 6"/>',
+  emote: '<circle cx="12" cy="12" r="9"/><path d="M8 14c2 3 6 3 8 0"/><path d="M9 9h.01M15 9h.01"/>',
+  pause: '<path d="M9 5v14M15 5v14"/>',
+  chat: '<path d="M4 5h16v11H9l-5 4z"/>',
+  mic: '<rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5 11a7 7 0 0 0 14 0M12 18v3"/>',
+  map: '<path d="M3 6l6-2 6 2 6-2v14l-6 2-6-2-6 2z"/><path d="M9 4v14M15 6v14"/>',
+  use: '<path d="M8 13V5a2 2 0 0 1 4 0v6"/><path d="M12 10a2 2 0 0 1 4 0v3"/><path d="M16 12a2 2 0 0 1 4 0v3a6 6 0 0 1-6 6h-2a6 6 0 0 1-6-6v-2"/>',
+  report: '<path d="M12 3l9 17H3z"/><path d="M12 10v4M12 17h.01"/>',
+  kill: '<path d="M5 5l14 14M19 5L5 19"/>',
+  fire: '<circle cx="12" cy="12" r="7"/><path d="M12 2v5M12 17v5M2 12h5M17 12h5"/>',
+  aim: '<circle cx="12" cy="12" r="8"/><circle cx="12" cy="12" r="2"/>',
+  reload: '<path d="M20 12a8 8 0 1 1-3-6.2"/><path d="M20 4v5h-5"/>',
+  crouch: '<path d="M6 9l6 6 6-6"/><path d="M5 20h14"/>',
+  shop: '<path d="M3 4h3l2 11h11l2-8H7"/><circle cx="10" cy="19" r="1.5"/><circle cx="17" cy="19" r="1.5"/>',
+  plant: '<circle cx="11" cy="14" r="7"/><path d="M15 8l3-3M18 5l2 1"/>',
+  swap: '<path d="M4 8h14l-4-4M20 16H6l4 4"/>',
+  view: '<path d="M2 12s4-7 10-7 10 7 10 7-4 7-10 7S2 12 2 12z"/><circle cx="12" cy="12" r="3"/>',
+  become: '<path d="M12 3l2 6 6 1-5 4 2 6-5-3-5 3 2-6-5-4 6-1z"/>',
+  jump: '<path d="M12 20V5M6 11l6-6 6 6"/>',
+  lock: '<rect x="5" y="11" width="14" height="9" rx="2"/><path d="M8 11V8a4 4 0 0 1 8 0v3"/>',
+  taunt: '<path d="M4 10v4h4l5 4V6L8 10z"/><path d="M16 9a4 4 0 0 1 0 6M19 6a8 8 0 0 1 0 12"/>',
+  flash: '<path d="M13 2L5 14h6l-1 8 8-12h-6z"/>',
+  start: '<path d="M7 4l13 8-13 8z"/>',
+  drink: '<path d="M6 4h12l-2 16H8z"/><path d="M7 9h10"/>',
+  sab: '<circle cx="12" cy="12" r="3"/><path d="M12 2v4M12 18v4M2 12h4M18 12h4M5 5l3 3M16 16l3 3M19 5l-3 3M8 16l-3 3"/>',
+  vent: '<rect x="4" y="6" width="16" height="12" rx="1"/><path d="M4 10h16M4 14h16"/>',
+  hide: '<path d="M3 12s4-7 9-7 9 7 9 7-4 7-9 7-9-7-9-7z"/><path d="M4 4l16 16"/>',
+  natural: '<circle cx="12" cy="8" r="4"/><path d="M5 21c1-5 13-5 14 0"/>',
+  more: '<circle cx="6" cy="12" r="1.5"/><circle cx="12" cy="12" r="1.5"/><circle cx="18" cy="12" r="1.5"/>',
+  ammo: '<path d="M8 20V9l2-5 2 5v11zM14 20V9l2-5 2 5v11z"/>'
+};
+var svg = function (k) { return '<svg viewBox="0 0 24 24">' + (IC[k] || '') + '</svg>'; };
+
+// THE MODES: each one's own top-of-screen bits (box = the top-left box, fx = other fixed HUD) and its buttons in order of importance.
+// size xl/l/m/s (round), pill (SPRINT), chip (a readout); grp: act (right thumb) or move (left thumb); ess: always needed;
+// when: shown only then (dashed). bg: the scene's colours.
+var TL = function (h, t, s) { return { x: 6, y: 6, w: 188, h: h || 96, t: t || 'EAT METER', s: s || 'the top-left box' }; };
+var MODES = [
+  { id: 'everyone', name: 'THE WHOLE SQUAD', place: 'pub', what: 'The main game: eat, throw, dodge the squad\'s attacks. EAT is the big brass button, THROW the navy one, SPRINT and EMOTE (rooms) by the joystick.',
+    box: TL(96), fx: [{ x: 104, y: 150, w: 182, h: 34, t: 'NEXT ATTACK IN 4' }],
+    btn: [{ k: 'eat', t: 'EAT', size: 'xl', ess: 1 }, { k: 'throw', t: 'THROW', size: 'l', ess: 1 }, { k: 'sprint', t: 'SPRINT', size: 'pill', grp: 'move', ess: 1 }, { k: 'emote', t: 'EMOTE', size: 's', grp: 'move', when: 'in a room' }] },
+  { id: 'roam', name: 'FREE ROAM', place: 'pub', what: 'Walk about, nobody attacks. Same buttons as the Whole Squad plus the minimap (MAP) under the corner row.',
+    box: TL(96), fx: [{ x: 286, y: 76, w: 96, h: 96, t: 'MAP', s: 'minimap', ring: 0 }],
+    btn: [{ k: 'eat', t: 'EAT', size: 'xl', ess: 1 }, { k: 'throw', t: 'THROW', size: 'l', ess: 1 }, { k: 'sprint', t: 'SPRINT', size: 'pill', grp: 'move', ess: 1 }, { k: 'emote', t: 'EMOTE', size: 's', grp: 'move', when: 'in a room' }] },
+  { id: 'sweep', name: 'SUPERMARKET SWEEP', place: 'shop', what: 'Grab into the trolley by walking into things: no EAT or THROW, only SPRINT (and EMOTE in a room). The options differ in where the run button lives.',
+    box: TL(96, 'TROLLEY', '0:90 · 0 kcal'), fx: [],
+    btn: [{ k: 'sprint', t: 'SPRINT', size: 'pill', grp: 'move', ess: 1, solo: 1 }, { k: 'emote', t: 'EMOTE', size: 's', grp: 'move', when: 'in a room' }] },
+  { id: 'bbq', name: 'IAN\'S BARBECUE', place: 'garden', what: 'Eat to get big enough to fight Ian back, throw his healthy burgers away. EAT, THROW, SPRINT, EMOTE.',
+    box: TL(110, 'EAT METER', 'IAN chips'), fx: [],
+    btn: [{ k: 'eat', t: 'EAT', size: 'xl', ess: 1 }, { k: 'throw', t: 'THROW', size: 'l', ess: 1 }, { k: 'sprint', t: 'SPRINT', size: 'pill', grp: 'move', ess: 1 }, { k: 'emote', t: 'EMOTE', size: 's', grp: 'move', when: 'in a room' }] },
+  { id: 'date', name: 'DATE NIGHT', place: 'restaurant', nojoy: 1, what: 'Sat at the table: no joystick. Each moment gives two or three choice buttons (EAT / ACT NATURAL, GRAB &amp; EAT / STASH IT, HOLD TO HIDE). NOW shows the opening film; the buttons sit along the bottom bar under the caption.',
+    box: TL(70, 'EAT NOW', 'Chloe\'s looking?'), fx: [{ x: 12, y: 604, w: 366, h: 44, t: 'RONNIE: I\'m a changed man, babe.', cap: 1 }],
+    btn: [{ k: 'eat', t: 'EAT', size: 'xl', ess: 1 }, { k: 'natural', t: 'ACT NATURAL', size: 'l', ess: 1 }, { k: 'hide', t: 'HOLD TO HIDE', size: 'l', when: 'a waiter comes' }] },
+  { id: 'chonkoff', name: 'THE EAT-OFF', place: 'bedroom', what: '60 seconds, eat everything. No top-left box: the countdown ring is top centre, EATEN and KCAL down the left. EAT, THROW, SPRINT.',
+    box: null, fx: [{ x: 147, y: 78, w: 96, h: 96, t: '42', ring: 1 }, { x: 6, y: 78, w: 118, h: 64, t: 'EATEN 14', s: '3,240 KCAL' }],
+    btn: [{ k: 'eat', t: 'EAT', size: 'xl', ess: 1 }, { k: 'throw', t: 'THROW', size: 'l', ess: 1 }, { k: 'sprint', t: 'SPRINT', size: 'pill', grp: 'move', ess: 1 }, { k: 'emote', t: 'EMOTE', size: 's', grp: 'move', when: 'in a room' }] },
+  { id: 'runpub', name: 'RUN THE PUB', place: 'pub', what: 'Behind the bar. No food, so EAT only comes back as DRINK (a drink in your hand) or COKE/FANTA (the soda gun), THROW only while you hold something.',
+    box: TL(150, 'ORDERS', '3 waiting'), fx: [],
+    btn: [{ k: 'drink', t: 'DRINK', size: 'xl', when: 'a drink in hand' }, { k: 'throw', t: 'THROW', size: 'l', when: 'holding something' }, { k: 'sprint', t: 'SPRINT', size: 'pill', grp: 'move', ess: 1 }, { k: 'emote', t: 'EMOTE', size: 's', grp: 'move', when: 'in a room' }] },
+  { id: 'boss', name: 'BOSS FIGHT', place: 'garden', what: 'Mostly throwing, so THROW is the big button and EAT the small one. No EMOTE. The boss\'s health bar runs across the top.',
+    box: TL(96, 'BOSS BOX', 'power / food'), fx: [{ x: 20, y: 112, w: 350, h: 26, t: 'BIG LEWIS ▮▮▮▮▮▮▮▮▯▯' }],
+    btn: [{ k: 'throw', t: 'THROW', size: 'xl', ess: 1 }, { k: 'eat', t: 'EAT', size: 'l', ess: 1 }, { k: 'sprint', t: 'SPRINT', size: 'pill', grp: 'move', ess: 1 }] },
+  { id: 'snd', name: 'SEARCH &amp; DESTROY', place: 'shop', what: 'Guns only. FIRE, AIM, RELOAD, CROUCH and the ammo count all the time; PLANT/DEFUSE/TAKE at a site or the bomb, SHOP in buy time, SWAP with two guns, VIEW/WATCH when you\'re out.',
+    box: TL(70, 'HP 100 · ARMOUR', 'round 1 · 0:12'), fx: [{ x: 288, y: 76, w: 94, h: 94, t: 'MAP', s: 'minimap' }],
+    btn: [{ k: 'fire', t: 'FIRE', size: 'xl', ess: 1 }, { k: 'ammo', t: '12 / 48', size: 'chip', ess: 1 }, { k: 'aim', t: 'AIM', size: 'm', ess: 1 }, { k: 'reload', t: 'RELOAD', size: 'm', ess: 1 },
+      { k: 'plant', t: 'PLANT', size: 'l', when: 'at a site / the bomb' }, { k: 'shop', t: 'SHOP', size: 's', when: 'buy time' }, { k: 'swap', t: 'SWAP', size: 's', when: 'two guns' }, { k: 'view', t: 'VIEW', size: 's', when: 'you\'re out' },
+      { k: 'sprint', t: 'SPRINT', size: 'pill', grp: 'move', ess: 1 }, { k: 'crouch', t: 'CROUCH', size: 'm', grp: 'move', ess: 1 }] },
+  { id: 'phhide', name: 'PROP HUNT: HIDER', place: 'pub', what: 'Turn into things and stay hidden. BECOME, JUMP, LOCK, TAUNT all round; SWAP while you have swaps left; WATCH once you\'re found; START for the host before the round. (NOW: the room before the host starts.)',
+    box: TL(70, 'HIDER', '2 swaps'), fx: [{ x: 118, y: 80, w: 154, h: 28, t: 'PROP HUNT 1:45' }],
+    btn: [{ k: 'become', t: 'BECOME', size: 'xl', ess: 1 }, { k: 'lock', t: 'LOCK', size: 'm', ess: 1 }, { k: 'taunt', t: 'TAUNT', size: 'm', ess: 1 }, { k: 'swap', t: 'SWAP', size: 's', when: 'swaps left' }, { k: 'view', t: 'WATCH', size: 's', when: 'found' }, { k: 'start', t: 'START', size: 'l', when: 'host, pre-round' },
+      { k: 'sprint', t: 'SPRINT', size: 'pill', grp: 'move', ess: 1 }, { k: 'jump', t: 'JUMP', size: 'm', grp: 'move', ess: 1 }] },
+  { id: 'phseek', name: 'PROP HUNT: SEEKER', place: 'pub', what: 'Find the props. SHOOT is the big red one today; AIM and FLASH beside it; JUMP and SPRINT for moving; WATCH when you\'re out.',
+    box: TL(70, 'SEEKER', '4 hiders left'), fx: [{ x: 118, y: 80, w: 154, h: 28, t: 'PROP HUNT 1:45' }],
+    btn: [{ k: 'fire', t: 'SHOOT', size: 'xl', ess: 1 }, { k: 'aim', t: 'AIM', size: 'm', ess: 1 }, { k: 'flash', t: 'FLASH', size: 'm', ess: 1 }, { k: 'view', t: 'WATCH', size: 's', when: 'you\'re out' },
+      { k: 'sprint', t: 'SPRINT', size: 'pill', grp: 'move', ess: 1 }, { k: 'jump', t: 'JUMP', size: 'm', grp: 'move', ess: 1 }] },
+  { id: 'impcrew', name: 'IMPOSTER: CREW', place: 'pub', what: 'Do your jobs, find the imposter. USE (jobs) and MAP all the time; REPORT next to a body; WATCH once you\'re out. The jobs list is the top-left box.',
+    box: TL(130, 'JOBS', '3 of 6 done'), fx: [],
+    btn: [{ k: 'use', t: 'USE', size: 'xl', ess: 1 }, { k: 'map', t: 'MAP', size: 'm', ess: 1 }, { k: 'report', t: 'REPORT', size: 'l', when: 'by a body' }, { k: 'view', t: 'WATCH', size: 's', when: 'you\'re out' },
+      { k: 'sprint', t: 'SPRINT', size: 'pill', grp: 'move', ess: 1 }] },
+  { id: 'impimp', name: 'IMPOSTER: IMPOSTER', place: 'pub', what: 'The imposter\'s set: KILL (with its cooldown), USE to fake jobs, SABOTAGE, MAP; TRAP DOOR by a hatch; REPORT by a body.',
+    box: TL(130, 'FAKE JOBS', 'kill ready in 12'), fx: [],
+    btn: [{ k: 'kill', t: 'KILL', size: 'xl', ess: 1 }, { k: 'use', t: 'USE', size: 'l', ess: 1 }, { k: 'sab', t: 'SABOTAGE', size: 'm', ess: 1 }, { k: 'map', t: 'MAP', size: 'm', ess: 1 }, { k: 'vent', t: 'TRAP DOOR', size: 'm', when: 'by a hatch' }, { k: 'report', t: 'REPORT', size: 'm', when: 'by a body' },
+      { k: 'sprint', t: 'SPRINT', size: 'pill', grp: 'move', ess: 1 }] }
+];
+var NOWIMG = { everyone: 'everyone', roam: 'roam', sweep: 'sweep', bbq: 'bbq', date: 'date', chonkoff: 'chonkoff', runpub: 'runpub', boss: 'boss', snd: 'snd', phhide: 'prophunt', phseek: 'prophunt', impcrew: 'imposter', impimp: 'imposter' };
+var BG = { pub: ['#6b4a2e', '#3a2414', '#8a8a8a', '#5a5a5a'], shop: ['#c9d4dc', '#7d8f9c', '#d8d8d0', '#a8a8a0'], garden: ['#7fb0d8', '#4f7a3a', '#5e8f3e', '#3f6a2a'], restaurant: ['#7a3a2a', '#3a1a12', '#e8e0d0', '#c0b8a8'], bedroom: ['#5a4a7a', '#2a2040', '#7a5a40', '#5a3f2a'] };
+var OPTS = [
+  { n: 1, name: 'THUMB ARC', why: function (m) { return '<b>Everything under one thumb.</b> The main button sits in the corner where the right thumb rests and the rest fan round it at an equal reach, so you never look down. ' + (m.nojoy ? 'The choices curve up from the corner.' : 'SPRINT and the other moving buttons curve round the joystick the same way.'); } },
+  { n: 2, name: 'SPLIT LEFT / RIGHT', why: function (m) { return '<b>Each thumb has a job.</b> Right thumb acts (a tidy two-column grid), left thumb moves and reacts: ' + (m.nojoy ? 'with no joystick at the table, one choice goes under each thumb.' : 'SPRINT, JUMP, CROUCH and the pop-up buttons stack above the joystick, so the right thumb never leaves its main button.'); } },
+  { n: 3, name: 'CORNER STACK', why: function (m) { return '<b>The most screen left to look at.</b> All the buttons are one size and line up down the right edge (a second column only if needed), so the bottom middle is open view. Easy to learn: same order every game.'; } },
+  { n: 4, name: 'CONTEXT BUTTONS', why: function (m) { return '<b>Only what you can do now.</b> The must-haves stay; everything else shares one glowing prompt above them that changes to what you can do right now' + (m.ctxList ? ' (here: ' + m.ctxList + ')' : '') + '. Cleanest screen, nothing to hunt for.'; } },
+  { n: 5, name: 'RADIAL WHEEL', why: function (m) { return '<b>One big button, the rest one swipe away.</b> The main button stays big; the ••• button opens a wheel round it (drawn open here) for the rest. Fewest buttons on screen, room to grow' + (m.nojoy ? '.' : '; push the joystick to its edge to SPRINT.'); } }
+];
+
+// ---- layout: each button takes the first free spot in its option's pattern ----
+function hit(a, b, g) { g = g || 0; return a.x < b.x + b.w + g && b.x < a.x + a.w + g && a.y < b.y + b.h + g && b.y < a.y + a.h + g; }
+function inScreen(r) { return r.x >= 4 && r.y >= 4 && r.x + r.w <= W - 4 && r.y + r.h <= H - 6; }
+var DIM = { xl: 100, l: 84, m: 66, s: 56 };
+function dims(it, opt) {
+  if (it.as === 'prompt') return [186, 54];
+  if (it.size === 'pill') return opt === 3 || opt === 5 ? [64, 64] : (it.solo ? [124, 52] : [96, 40]);
+  if (it.size === 'chip') return [100, 34];
+  if (opt === 3) return it.pri ? [86, 86] : [64, 64];
+  if (opt === 5 && !it.pri && it.grp !== 'move' && it.k !== 'more') return [58, 58];
+  var d = DIM[it.size] || 66; return [d, d];
+}
+var CORNER = [{ k: 'mic', t: '', x: 206 }, { k: 'chat', t: '', x: 266 }, { k: 'pause', t: '', x: 326 }];
+var JOY = { x: 22, y: 714, w: 102, h: 102, cx: 73, cy: 765 };
+function arcCands(cx, cy, r0, a0, a1, step) { var out = []; for (var R = r0; R < 420; R += 6) for (var a = a0; a1 > a0 ? a <= a1 : a >= a1; a += (a1 > a0 ? step : -step)) out.push([cx + R * Math.cos(a * Math.PI / 180), cy + R * Math.sin(a * Math.PI / 180)]); return out; }
+function colCands(xs, yTop, yBot, step) { var out = []; xs.forEach(function (x) { for (var y = yBot; y >= yTop; y -= step) out.push([x, y]); }); return out; }
+function gridCands(xs, yTop, yBot, step) { var out = []; for (var y = yBot; y >= yTop; y -= step) xs.forEach(function (x) { out.push([x, y]); }); return out; }
+
+function layout(m, opt) {
+  var fixed = [], placed = [], extra = [];
+  fixed.push({ x: ZONE.x, y: ZONE.y, w: ZONE.w, h: ZONE.h, zone: 1 });
+  CORNER.forEach(function (c) { fixed.push({ x: c.x, y: 10, w: 54, h: 54, corner: c }); });
+  if (m.box) fixed.push({ x: m.box.x, y: m.box.y, w: m.box.w, h: m.box.h, box: m.box });
+  (m.fx || []).forEach(function (f) { fixed.push({ x: f.x, y: f.y, w: f.w, h: f.h, fx: f }); });
+  if (!m.nojoy) fixed.push({ x: JOY.x, y: JOY.y, w: JOY.w, h: JOY.h, joy: 1 });
+  var all = function () { return fixed.concat(placed); };
+  function put(it, cands) {
+    var d = dims(it, opt);
+    for (var i = 0; i < cands.length; i++) {
+      var r = { x: Math.round(cands[i][0] - d[0] / 2), y: Math.round(cands[i][1] - d[1] / 2), w: d[0], h: d[1], it: it };
+      if (!inScreen(r)) continue;
+      var bad = all().some(function (o) { return hit(r, o, o.zone ? 0 : 8); });
+      if (!bad) { placed.push(r); return r; }
+    }
+    // never fails silently: scan the bottom band
+    var c2 = gridCands([340, 290, 240, 190, 140, 90, 40], 100, 830, 6);
+    for (var j = 0; j < c2.length; j++) { var r2 = { x: Math.round(c2[j][0] - d[0] / 2), y: Math.round(c2[j][1] - d[1] / 2), w: d[0], h: d[1], it: it }; if (inScreen(r2) && !all().some(function (o) { return hit(r2, o, o.zone ? 0 : 8); })) { placed.push(r2); return r2; } }
+    console.warn('no room for ' + m.id + ' ' + it.t + ' in option ' + opt); return null;
+  }
+  var items = m.btn.map(function (b, i) { var o = {}; for (var k in b) o[k] = b[k]; o.grp = o.grp || 'act'; o.pri = (i === 0 && o.grp === 'act'); return o; });
+  var acts = items.filter(function (i) { return i.grp === 'act'; }), moves = items.filter(function (i) { return i.grp === 'move'; });
+  var pri = acts[0], rest = acts.slice(1);
+  var priC = [[328, 776]], pr;
+  var joyArc = function (d) { return arcCands(JOY.cx, JOY.cy, 51 + 10 + d / 2, -92, 8, 3); };
+  if (opt === 1) {
+    if (pri) { pr = put(pri, priC); }
+    var pc = pr ? [pr.x + pr.w / 2, pr.y + pr.h / 2] : [328, 776];
+    rest.forEach(function (it) { var d = dims(it, 1)[0]; put(it, arcCands(pc[0], pc[1], (pr ? pr.w / 2 : 0) + 10 + d / 2, 182, 278, 3)); });
+    moves.forEach(function (it) { var d = dims(it, 1)[0]; put(it, m.nojoy ? arcCands(60, 780, 10, -90, 0, 5) : joyArc(d)); });
+  } else if (opt === 2) {
+    if (m.nojoy) {      // one choice per thumb
+      if (pri) put(pri, [[328, 776]]); rest.forEach(function (it, i) { put(it, i === 0 ? [[62, 776]].concat(colCands([62], 120, 760, 6)) : colCands([62, 140], 120, 700, 6)); });
+    } else {
+      if (pri) put(pri, priC);
+      rest.filter(function (i) { return !i.when; }).forEach(function (it) { put(it, gridCands([328, 232], 140, 790, 6)); });
+      var left = moves.concat(rest.filter(function (i) { return !!i.when; }));
+      left.forEach(function (it) { var d = dims(it, 2); put(it, colCands([6 + d[0] / 2, 6 + d[0] / 2 + 80], 150, 700 - d[1] / 2, 4)); });
+    }
+  } else if (opt === 3) {
+    if (pri) put(pri, [[384 - 43, 834 - 43]]);
+    rest.forEach(function (it) { var d = dims(it, 3); put(it, colCands([384 - 43, 384 - 43 - 80, 384 - 43 - 160], 180, 834 - d[1] / 2, 4)); });
+    moves.forEach(function (it) { var d = dims(it, 3); put(it, m.nojoy ? colCands([6 + d[0] / 2], 150, 834 - d[1] / 2, 4) : colCands([6 + d[0] / 2, 6 + d[0] / 2 + 74], 150, 702 - d[1] / 2, 4).concat(joyArc(d[0]))); });
+  } else if (opt === 4) {
+    var ess = rest.filter(function (i) { return i.ess; }), ctx = rest.filter(function (i) { return !i.ess; });
+    if (pri && !pri.ess) { ctx.unshift(pri); pri = null; }
+    if (pri) pr = put(pri, priC);
+    if (ctx.length) { var p = { k: ctx[0].k, t: ctx[0].t, as: 'prompt', size: 'l', grp: 'act', alts: ctx.slice(1).map(function (c) { return c.t; }), when: ctx[0].when }; put(p, gridCands([195, 230, 160], 600, 700, 4)); }
+    var pc4 = pr ? [pr.x + pr.w / 2, pr.y + pr.h / 2] : [328, 776];
+    ess.forEach(function (it) { var d = dims(it, 4)[0]; put(it, arcCands(pc4[0], pc4[1], (pr ? pr.w / 2 : 0) + 10 + d / 2, 182, 278, 3)); });
+    moves.forEach(function (it) { var d = dims(it, 4)[0]; put(it, joyArc(d)); });
+  } else if (opt === 5) {
+    if (pri) pr = put(pri, priC);
+    var pc5 = pr ? [pr.x + pr.w / 2, pr.y + pr.h / 2] : [328, 776];
+    var wheelItems = rest.filter(function (i) { return i.size !== 'chip'; });
+    rest.filter(function (i) { return i.size === 'chip'; }).forEach(function (it) { put(it, arcCands(pc5[0], pc5[1], 60, 180, 200, 2)); });
+    moves.forEach(function (it) { if (!(it.size === 'pill' && !it.solo)) put(it, joyArc(dims(it, 5)[0])); });
+    if (wheelItems.length > 1) {
+      var more = { k: 'more', t: '', size: 's', grp: 'act' }; put(more, arcCands(pc5[0], pc5[1], (pr ? pr.w / 2 : 40) + 36, 268, 250, 3));
+      var Rw = 0; wheelItems.forEach(function (it) { var r = put(it, arcCands(pc5[0], pc5[1], 124, 182, 282, 2)); if (r) Rw = Math.max(Rw, Math.hypot(r.x + r.w / 2 - pc5[0], r.y + r.h / 2 - pc5[1]) + 38); });
+      extra.push({ wheel: 1, cx: pc5[0], cy: pc5[1], R: Rw, r0: (pr ? pr.w / 2 : 40) + 6 });
+    } else wheelItems.forEach(function (it) { put(it, arcCands(pc5[0], pc5[1], 100, 182, 278, 3)); });
+    if (!m.nojoy && moves.some(function (i) { return i.size === 'pill' && !i.solo; })) extra.push({ push: 1 });
+  }
+  return { fixed: fixed, placed: placed, extra: extra };
+}
+
+function btnHTML(r) {
+  var it = r.it, d = r.w, cls = 'b', inner;
+  if (it.as === 'prompt') { cls += ' prompt'; inner = svg(it.k) + '<span>' + it.t + '<em>' + (it.alts && it.alts.length ? 'or ' + it.alts.join(' / ') : 'when ' + it.when) + '</em></span>'; }
+  else if (it.k === 'more') { cls += ' more'; inner = svg('more'); }
+  else if (it.size === 'chip') { cls += ' chip'; inner = svg('ammo') + it.t; }
+  else if (it.size === 'pill' && r.w > r.h) { cls += ' pill'; inner = svg(it.k) + it.t; }
+  else { inner = svg(it.k) + '<span>' + it.t + '</span>' + (it.when && d >= 64 ? '<em>' + it.when + '</em>' : ''); }
+  if (it.pri) cls += ' pri'; if (it.when && it.as !== 'prompt') cls += ' ctx';
+  var fs = it.pri ? (d >= 96 ? 16 : 13) : (d < 60 ? 9 : d < 70 ? 10.5 : 12); if (it.t.length > 7 && it.size !== 'pill' && it.size !== 'chip' && !it.as) fs = Math.max(8, fs - (it.t.length > 10 ? 3.5 : 2));
+  return '<div class="' + cls + '" style="left:' + r.x + 'px;top:' + r.y + 'px;width:' + r.w + 'px;height:' + r.h + 'px;font-size:' + fs + 'px">' + inner + '</div>';
+}
+function frameHTML(m, opt, L) {
+  var bg = BG[m.place], h = '<div class="ph"><div class="bgw" style="background:linear-gradient(' + bg[0] + ',' + bg[1] + ')"></div><div class="bgf" style="background:repeating-linear-gradient(90deg,' + bg[2] + ' 0 40px,' + bg[3] + ' 40px 80px),' + bg[2] + ';background-blend-mode:multiply"></div><div class="shade"></div>';
+  L.extra.forEach(function (e) { if (!e.wheel) return; var R = Math.round(e.R), x0 = e.cx - R, y0 = e.cy - R, zx = ZONE.x - x0, zy = ZONE.y - y0;
+    h += '<div class="wheel" style="left:' + x0 + 'px;top:' + y0 + 'px;width:' + 2 * R + 'px;height:' + 2 * R + 'px;background:radial-gradient(circle at 50% 50%,transparent ' + e.r0 + 'px,rgba(6,10,34,.6) ' + (e.r0 + 2) + 'px,rgba(34,53,138,.5) ' + (R - 2) + 'px,transparent ' + R + 'px);clip-path:path(evenodd,\'M0 0H' + (R + 46) + 'V' + 2 * R + 'H0Z M' + zx + ' ' + zy + 'h' + ZONE.w + 'v' + ZONE.h + 'h-' + ZONE.w + 'Z\')"></div>'; });
+  L.fixed.forEach(function (f) {
+    var st = 'left:' + f.x + 'px;top:' + f.y + 'px;width:' + f.w + 'px;height:' + f.h + 'px';
+    if (f.zone) h += '<div class="zone" style="' + st + '">KEEP CLEAR</div>';
+    else if (f.corner) h += '<div class="b corner" style="' + st + '">' + svg(f.corner.k) + '</div>';
+    else if (f.box) h += '<div class="fx" style="' + st + '">' + f.box.t + '<small>' + f.box.s + '</small></div>';
+    else if (f.fx) h += '<div class="fx' + (f.fx.ring ? ' ring' : '') + (f.fx.cap ? ' cap' : '') + '" style="' + st + '">' + f.fx.t + (f.fx.s ? '<small>' + f.fx.s + '</small>' : '') + '</div>';
+    else if (f.joy) h += '<div class="joy' + (L.extra.some(function (e) { return e.push; }) ? ' push' : '') + '" style="' + st + '"></div>';
+  });
+  if (L.extra.some(function (e) { return e.push; })) h += '<div class="lbl" style="left:22px;top:822px">PUSH TO THE EDGE = SPRINT</div>';
+  L.placed.forEach(function (r) { h += btnHTML(r); });
+  return h + '</div>';
+}
+
+// ---- comments: saved in this browser ----
+var KEY = 'rs_btnmock_v1', S = { picks: {}, notes: {} };
+try { S = JSON.parse(localStorage.getItem(KEY)) || S; S.picks = S.picks || {}; S.notes = S.notes || {}; } catch (e) {}
+var save = function () { try { localStorage.setItem(KEY, JSON.stringify(S)); } catch (e) {} };
+var plain = function (s) { var d = document.createElement('div'); d.innerHTML = s; return d.textContent; };
+
+var main = document.getElementById('main'), idx = document.getElementById('idx'), FR = [];
+MODES.forEach(function (m) {
+  var ctx = m.btn.filter(function (b) { return !b.ess; }); m.ctxList = ctx.map(function (b) { return b.t; }).join(', ');
+  var a = document.createElement('a'); a.href = '#m-' + m.id; a.innerHTML = m.name; a.dataset.m = m.id; idx.appendChild(a);
+  var sec = document.createElement('section'); sec.className = 'mode'; sec.id = 'm-' + m.id;
+  var h = '<h2>' + m.name + '</h2><p class="what">' + m.what + '</p><div class="cards">';
+  h += '<div class="card"><h3>NOW <small>the game today</small></h3><div class="fw"><img loading="lazy" alt="' + plain(m.name) + ' now" src="buttons/now_' + NOWIMG[m.id] + '.webp"></div><p class="why">Real screenshot, 390x844 with touch. CHAT and MIC show in a room.</p>' +
+    '<textarea class="cm" data-k="' + m.id + '_0" placeholder="Anything about how it is now..."></textarea></div>';
+  OPTS.forEach(function (o) {
+    var L = layout(m, o.n); FR.push({ mode: m.id, opt: o.n, L: L });
+    h += '<div class="card" data-m="' + m.id + '" data-o="' + o.n + '"><h3>OPTION ' + o.n + ' <small>' + o.name + '</small></h3><div class="fw">' + frameHTML(m, o.n, L) + '</div><p class="why">' + o.why(m) + '</p>' +
+      '<label class="pick"><input type="radio" name="pick-' + m.id + '" value="' + o.n + '"> PICK OPTION ' + o.n + '</label>' +
+      '<textarea class="cm" data-k="' + m.id + '_' + o.n + '" placeholder="Comment on option ' + o.n + '..."></textarea></div>';
+  });
+  sec.innerHTML = h + '</div>'; main.appendChild(sec);
+});
+// scale each drawn phone to its card
+function fit() { document.querySelectorAll('.fw').forEach(function (w) { var p = w.querySelector('.ph'); if (p) p.style.setProperty('--s', (w.clientWidth / W).toFixed(4)); }); }
+fit(); window.addEventListener('resize', fit); if (window.ResizeObserver) new ResizeObserver(fit).observe(document.body);
+// restore + keep
+function marks() {
+  document.querySelectorAll('.card[data-o]').forEach(function (c) { c.classList.toggle('picked', String(S.picks[c.dataset.m]) === c.dataset.o); });
+  idx.querySelectorAll('a').forEach(function (a) { a.classList.toggle('pk', !!S.picks[a.dataset.m]); });
+}
+document.querySelectorAll('input[type=radio]').forEach(function (r) {
+  var m = r.name.slice(5); if (String(S.picks[m]) === r.value) r.checked = true;
+  r.addEventListener('change', function () { if (r.checked) { S.picks[m] = +r.value; save(); marks(); } });
+});
+document.querySelectorAll('textarea.cm').forEach(function (t) { t.value = S.notes[t.dataset.k] || ''; t.addEventListener('input', function () { if (t.value.trim()) S.notes[t.dataset.k] = t.value; else delete S.notes[t.dataset.k]; save(); }); });
+marks();
+
+function commentText() {
+  var out = [];
+  MODES.forEach(function (m) {
+    var nm = plain(m.name);
+    if (S.picks[m.id]) out.push(nm + ' — picked option ' + S.picks[m.id] + ' (' + OPTS[S.picks[m.id] - 1].name.toLowerCase() + ')');
+    for (var n = 0; n <= 5; n++) { var t = (S.notes[m.id + '_' + n] || '').trim(); if (t) out.push(nm + ' / ' + (n ? 'option ' + n : 'now') + ': ' + t.replace(/\s*\n\s*/g, ' ')); }
+  });
+  return out.length ? 'Touch buttons mockup (docs/mockups/buttons.html)\n' + out.join('\n') : '';
+}
+window.__commentText = commentText;
+var msg = document.getElementById('copyMsg'), fb = document.getElementById('fallback'), fbt = document.getElementById('fbText');
+function say(t) { msg.textContent = t; msg.style.display = 'block'; clearTimeout(say.t); say.t = setTimeout(function () { msg.style.display = 'none'; }, 2600); }
+function showFallback(text) { fbt.value = text; fb.classList.add('on'); setTimeout(function () { fbt.focus(); fbt.setSelectionRange(0, text.length); fbt.select(); }, 30); }
+function execCopy(text) {
+  var ta = document.createElement('textarea'); ta.value = text; ta.setAttribute('readonly', ''); ta.style.cssText = 'position:fixed;top:0;left:0;opacity:0;font-size:16px';
+  document.body.appendChild(ta); var ok = false;
+  try { var range = document.createRange(); range.selectNodeContents(ta); var sel = window.getSelection(); sel.removeAllRanges(); sel.addRange(range); ta.setSelectionRange(0, text.length); ok = document.execCommand('copy'); } catch (e) { ok = false; }
+  document.body.removeChild(ta); return ok;
+}
+document.getElementById('copyBtn').addEventListener('click', function () {
+  var text = commentText();
+  if (!text) { say('Nothing yet: pick an option or write a comment first.'); return; }
+  var done = function () { window.__copied = text; say('Copied ' + (text.split('\n').length - 1) + ' lines. Paste them back to Claude.'); };
+  if (navigator.clipboard && navigator.clipboard.writeText && window.isSecureContext) {
+    navigator.clipboard.writeText(text).then(done, function () { if (execCopy(text)) done(); else showFallback(text); });
+  } else if (execCopy(text)) done(); else showFallback(text);
+});
+document.getElementById('fbClose').addEventListener('click', function () { fb.classList.remove('on'); });
+
+// the rules, checked: nothing in the middle box, nothing overlapping, everything on screen, joystick left
+window.__check = function () {
+  var bad = [];
+  FR.forEach(function (f) {
+    var items = f.L.fixed.filter(function (r) { return !r.zone; }).concat(f.L.placed), z = f.L.fixed[0];
+    f.L.placed.forEach(function (r) { if (hit(r, z)) bad.push(f.mode + '/' + f.opt + ' ' + r.it.t + ' in the middle'); if (!inScreen(r)) bad.push(f.mode + '/' + f.opt + ' ' + r.it.t + ' off screen'); });
+    for (var i = 0; i < items.length; i++) for (var j = i + 1; j < items.length; j++) if (hit(items[i], items[j])) bad.push(f.mode + '/' + f.opt + ' overlap ' + (items[i].it ? items[i].it.t : 'fixed') + ' x ' + (items[j].it ? items[j].it.t : 'fixed'));
+    var m = MODES.filter(function (x) { return x.id === f.mode; })[0], need = m.btn.length;
+    var got = f.L.placed.filter(function (r) { return r.it.k !== 'more'; }), named = {};
+    got.forEach(function (r) { named[r.it.t] = 1; if (r.it.alts) r.it.alts.forEach(function (t) { named[t] = 1; }); });
+    m.btn.forEach(function (b) { if (!named[b.t] && !(f.opt === 5 && b.size === 'pill' && !b.solo)) bad.push(f.mode + '/' + f.opt + ' missing ' + b.t); });
+  });
+  return { frames: FR.length, bad: bad };
+};
+})();
+</script>
+</body>
+</html>
