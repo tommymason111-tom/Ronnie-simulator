@@ -106,6 +106,8 @@ export function orangeHi() {
   }), 0.45, 1.0));
   for (let i = 0; i < 5; i++) { const a = i / 5 * Math.PI * 2; p.push(surf(part(sph(0.004, 8, 6), 0x5a6a22, [Math.cos(a) * 0.0035, 0.0342, Math.sin(a) * 0.0035], [0, -a, 0], [1.5, 0.35, 0.8]), 0.25, 0.4)); }
   p.push(surf(part(cyl(0.0022, 0.0026, 0.004, 8), 0x6a5a22, [0, 0.036, 0]), 0.15, 0.6));
+  p.push(...specks(g, 160, 0.0005, 0xd86a08, (v) => v.y > -0.03, 0.5, 0.6));                                                      // the peel's oil pits
+  { const lf = leaf(0.024, 0.012, 0x2f6e22, [0.001, 0.0372, 0.001], [-1.42, 0.6, 0.1], -0.15); for (const q of lf) paint(q, (c, v) => darken(c, Math.max(0, noise(v.x, v.y, v.z, 600)) * 0.15)); p.push(...lf); }   // a leaf left on the stalk
   return merge(p);
 }
 // ---------------------------------------------------------------- BANANA (curved in x-y: tip at +x, stalk at -x)
@@ -204,6 +206,9 @@ export function pepperHi() {
   p.push(surf(paint(part(body, 0xc4160f), (c, v) => { const a = Math.atan2(v.z, v.x); darken(c, Math.max(0, -Math.cos(4 * a)) * 0.22); c.lerp(C(0xe0301a), Math.max(0, noise(v.x, v.y, v.z, 80)) * 0.3); if (v.y > 0.028 && Math.hypot(v.x, v.z) < 0.014) darken(c, 0.25); }), 0.92, 0.05));
   p.push(surf(part(cyl(0.0105, 0.0085, 0.004, 14), 0x2e6d22, [0, 0.0315, 0]), 0.4, 0.4));
   p.push(surf(paint(part(tube([[0, 0.031, 0], [0.0005, 0.04, 0], [0.003, 0.047, 0.001], [0.008, 0.052, 0.002]], 0.0042, 14, 8), 0x3a7a28), (c, v) => { if (v.y > 0.049) c.lerp(C(0x8a9a5a), 0.6); }), 0.35, 0.5));
+  // the calyx: five short thick points round the stalk, curling down onto the shoulders; the stalk's ridges
+  for (let i = 0; i < 5; i++) { const a = i / 5 * Math.PI * 2 + 0.3; p.push(surf(paint(part(sph(0.0045, 10, 6), 0x2e6d22, [Math.cos(a) * 0.0098, 0.0318, Math.sin(a) * 0.0098], [0, -a, -0.35], [1.8, 0.4, 0.9]), (c, v) => c.lerp(C(0x4a8a2a), Math.max(0, noise(v.x, v.y, v.z, 700)) * 0.5)), 0.4, 0.4)); }
+  for (let i = 0; i < 6; i++) { const a = i / 6 * Math.PI * 2; p.push(surf(part(tube([[Math.cos(a) * 0.0040, 0.034, Math.sin(a) * 0.0040], [Math.cos(a) * 0.0041 + 0.0005, 0.04, Math.sin(a) * 0.0041], [Math.cos(a) * 0.0036 + 0.003, 0.047, Math.sin(a) * 0.0036 + 0.001]], 0.0009, 10, 4), 0x2e6a20), 0.4, 0.4)); }
   return merge(p);
 }
 // ---------------------------------------------------------------- BROCCOLI (still cross, still has his googly eyes)
@@ -418,6 +423,10 @@ export function icedbunHi() {
   for (let i = 0; i < 40; i++) { const x = rr(-0.06, 0.06), a = rr(-2.6, -0.5), R = 0.0262 * Math.sqrt(Math.max(0.05, 1 - (Math.max(0, Math.abs(x) - 0.04) / 0.026) ** 2)), s = rr(0.0006, 0.0011);
     p.push(surf(part(new THREE.BoxGeometry(s, s * 0.6, s), 0xfaf4e6, [x, Math.sin(a) * R * 0.8, Math.cos(a) * R], [rnd() * 3, rnd() * 3, 0]), 0.1, 0.5)); }
   p.push(surf(part(new THREE.TorusGeometry(0.0062, 0.0011, 8, 24), 0xfff4ea, [0, 0.0228, 0], [Math.PI / 2, 0, 0]), 0.8, 0.05));
+  // a scatter of desiccated coconut over the icing
+  for (let i = 0; i < 140; i++) { const x = rr(-0.058, 0.058), a = rr(-0.75, 0.75), R = 0.0276 * Math.sqrt(Math.max(0.05, 1 - (Math.max(0, Math.abs(x) - 0.04) / 0.026) ** 2)), s = rr(0.0012, 0.0022);
+    if (Math.hypot(x, Math.sin(a) * R) < 0.008) continue;
+    p.push(surf(part(new THREE.BoxGeometry(s, 0.00035, 0.0005), rnd() < 0.3 ? 0xf2e8d0 : 0xfffcf4, [x, Math.cos(a) * R * 0.8 + 0.0002, Math.sin(a) * R], [rr(-0.4, 0.4), rnd() * 3, -Math.sin(a) * 0.6]), 0.2, 0.3)); }
   return merge(p);
 }
 // ---------------------------------------------------------------- PRETZEL (flat, the knot)
