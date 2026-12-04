@@ -19,19 +19,19 @@ Rating = close / far, before -> after. Status: todo / done (version).
 | fries | 5 | 2 | done (2.31.131) | todo | |
 | onionrings | 4 | 1 | done (2.31.138) | todo | |
 | churros | 4 | 1 | done (2.31.138) | todo | |
-| doughnut | 3 | 2 | todo | todo | |
-| hotdog | 3 | 2 | todo | todo | |
-| kebab | 3 | 1 | todo | todo | also food-gun projectile |
-| chicken | 3 | 2 | todo | todo | |
-| cookie | 2 | 2 | todo | todo | |
-| icecream | 3 | 2 | todo | todo | |
-| sausageroll | 3 | 2 | todo | todo | |
-| nuggets | 3 | 1 | todo | todo | |
-| pasty | 3 | 1 | todo | todo | |
-| burrito | 2 | 2 | todo | todo | |
-| waffle | 2 | 1 | todo | todo | |
-| pancakes | 2 | 1 | todo | todo | |
-| cupcake | 3 | 1 | todo | todo | |
+| doughnut | 3->4 | 2 | done (2.31.143) | todo | |
+| hotdog | 3->4 | 2 | done (2.31.143) | todo | |
+| kebab | 3->4 | 1 | done (2.31.143) | todo | also food-gun projectile |
+| chicken | 3->5 | 2 | done (2.31.143) | todo | |
+| cookie | 2->4 | 2 | done (2.31.143) | todo | |
+| icecream | 3->4 | 2 | done (2.31.143) | todo | |
+| sausageroll | 3->5 | 2 | done (2.31.143) | todo | |
+| nuggets | 3->5 | 1 | done (2.31.143) | todo | |
+| pasty | 3->4 | 1 | done (2.31.143) | todo | |
+| burrito | 2->4 | 2 | done (2.31.143) | todo | |
+| waffle | 2->5 | 1 | done (2.31.143) | todo | |
+| pancakes | 2->5 | 1 | done (2.31.143) | todo | |
+| cupcake | 3->5 | 1 | done (2.31.143) | todo | |
 | broccoli | 3 | 2 | todo | todo | fruit & veg in foodveg.js |
 | carrot | 4 | 1 | todo | todo | |
 | celery | 3 | 1 | todo | todo | |

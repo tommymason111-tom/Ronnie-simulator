@@ -184,38 +184,50 @@ export function pizzaHi() {
 
 // ---------------------------------------------------------------- DOUGHNUT (flat, in the x-z plane)
 export function doughnutHi() {
-  S(31); const p = [];
-  const dough = lumpy(new THREE.TorusGeometry(0.04, 0.021, 18, 48), 0.0008, 90); dough.rotateX(Math.PI / 2);
-  p.push(paint(part(dough, 0xd9a05b), (c, v) => { const r = Math.hypot(v.x, v.z); if (Math.abs(v.y) < 0.004) c.lerp(new THREE.Color(0xf5d8a0), 0.7); else if (r > 0.055 || r < 0.026) darken(c, 0.1); darken(c, noise(v.x, v.y, v.z, 160) * 0.06); }));
-  // icing on the top half, with drips down the outside and inside
-  const ic = new THREE.TorusGeometry(0.0402, 0.0222, 16, 64, Math.PI * 2); ic.rotateX(Math.PI / 2);
-  { const pp = ic.attributes.position; const keep = []; for (let i = 0; i < pp.count; i++) { const x = pp.getX(i), y = pp.getY(i), z = pp.getZ(i), a = Math.atan2(z, x), drip = 0.004 + Math.max(0, Math.sin(a * 7) * Math.sin(a * 3 + 1)) * 0.009; if (y < -drip + 0.003) pp.setY(i, Math.max(y, -drip + 0.003)); } ic.computeVertexNormals(); }
-  p.push(paint(part(ic, 0xff6fae, [0, 0.0012, 0]), (c, v) => { if (v.y > 0.012) c.lerp(new THREE.Color(0xffa8cf), 0.4); }));
+  S(31); const p = [], C = (h) => new THREE.Color(h), V = (x, y, z) => new THREE.Vector3(x, y, z);
+  // the dough: a soft fried ring, the pale proving band round its middle, golden top and bottom, little air bubbles
+  const dough = lumpy(lumpy(new THREE.TorusGeometry(0.04, 0.021, 36, 96), 0.0008, 90), 0.0003, 420); dough.rotateX(Math.PI / 2);
+  p.push(surf(paint(part(dough, 0xd9a05b), (c, v) => { const r = Math.hypot(v.x, v.z);
+    if (Math.abs(v.y) < 0.0045 + noise(v.x, 0, v.z, 200) * 0.0015) c.lerp(C(0xf8e2b0), 0.75); else { c.lerp(C(0xb87430), Math.max(0, Math.abs(v.y) - 0.012) * 40); if (r > 0.055 || r < 0.026) darken(c, 0.08); }
+    if (noise(v.x, v.y, v.z, 900) > 0.6) darken(c, 0.12); }), 0.2, 0.7));
+  // strawberry icing on the top half: thick, glossy, a rounded edge with drips down the outside and into the hole
+  const ic = new THREE.TorusGeometry(0.0404, 0.0224, 32, 128); ic.rotateX(Math.PI / 2);
+  { const pp = ic.attributes.position; for (let i = 0; i < pp.count; i++) { const x = pp.getX(i), y = pp.getY(i), z = pp.getZ(i), a = Math.atan2(z, x), r = Math.hypot(x, z), out = r > 0.04 ? 1 : -1;
+    const lim = 0.004 - Math.max(0, Math.sin(a * 7) * Math.sin(a * 3 + 1)) * 0.011 * (out > 0 ? 1 : 0.5); if (y < lim) { const ox = x - Math.cos(a) * 0.0404, oz = z - Math.sin(a) * 0.0404, L = Math.hypot(ox, y, oz) || 1, k = 0.0178 / L; pp.setXYZ(i, Math.cos(a) * 0.0404 + ox * k, y * k, Math.sin(a) * 0.0404 + oz * k); } } ic.computeVertexNormals(); }      // (below its edge the icing tucks inside the dough: a real thickness, never a sheet)
+  p.push(surf(paint(part(ic, 0xff6fae, [0, 0.0012, 0]), (c, v) => { if (v.y > 0.014) c.lerp(C(0xffa8cf), 0.35); darken(c, noise(v.x, v.y, v.z, 300) * 0.04); }), 0.85, 0.03));
+  // a zig-zag of chocolate across it, then sprinkles lying on the icing
+  { const pts = []; for (let i = 0; i <= 26; i++) { const a = i / 26 * Math.PI * 2, r = 0.04 + (i % 2 ? 0.012 : -0.012); pts.push([Math.cos(a) * r, 0.0236 * Math.sqrt(Math.max(0, 1 - ((r - 0.04) / 0.0236) ** 2)) + 0.0014, Math.sin(a) * r]); }
+    p.push(surf(part(tube(pts, 0.0012, 260, 6), 0x4a2410), 0.9, 0.02)); }
   const cols = [0xffffff, 0x3fc1ff, 0xfff04a, 0x7cff6a, 0xff4040, 0xff9a1a, 0xb070ff];
-  for (let i = 0; i < 70; i++) { const a = rnd() * Math.PI * 2, r = 0.04 + (rnd() - 0.5) * 0.03, y = 0.021 * Math.sqrt(Math.max(0, 1 - ((r - 0.04) / 0.022) ** 2)) + 0.0035;
-    p.push(part(new THREE.CapsuleGeometry(0.0011, 0.0055, 2, 4), cols[i % cols.length], [Math.cos(a) * r, y, Math.sin(a) * r], [Math.PI / 2, rnd() * 6, rnd() * 6])); }
+  for (let i = 0; i < 130; i++) { const a = rnd() * Math.PI * 2, d = (rnd() - 0.5) * 0.036, r = 0.04 + d, h = 0.0236 * Math.sqrt(Math.max(0, 1 - (d / 0.0236) ** 2)) + 0.0013;
+    const n = V(Math.cos(a) * d, Math.sqrt(Math.max(0, 0.0236 ** 2 - d * d)), Math.sin(a) * d).normalize(), s = new THREE.CapsuleGeometry(0.0009, rr(0.003, 0.006), 2, 5); s.rotateZ(Math.PI / 2);
+    p.push(surf(part(onSurface(s, V(Math.cos(a) * r, h, Math.sin(a) * r), n, rnd() * 6), cols[i % cols.length]), 0.6, 0)); }
   return merge(p);
 }
-
 // ---------------------------------------------------------------- HOT DOG (along x)
 export function hotdogHi() {
-  S(41); const p = [];
-  // a split, toasted bun: two halves either side of the sausage
+  S(41); const p = [], C = (h) => new THREE.Color(h);
+  // a soft finger roll split along the top and opened out: golden crust, pale floury ends, the soft white inside
   for (const sd of [-1, 1]) {
-    const half = new THREE.CapsuleGeometry(0.02, 0.115, 6, 16); half.rotateZ(Math.PI / 2);
-    p.push(paint(part(lumpy(half, 0.0008, 70), 0xe2a24e, [0, -0.008, sd * 0.012], [0, 0, 0], [1, 0.95, 0.9]), (c, v) => { if (v.y > 0.004 && v.z * sd < 0.012) c.lerp(new THREE.Color(0xf6dfae), 0.6); else darken(c, Math.max(0, v.y + 0.006) * 4); }));
+    const half = new THREE.CapsuleGeometry(0.02, 0.115, 10, 32); half.rotateZ(Math.PI / 2);
+    p.push(surf(paint(part(lumpy(lumpy(half, 0.0008, 70), 0.0003, 400), 0xe2a24e, [0, -0.008, sd * 0.012], [sd * 0.08, 0, 0], [1, 0.95, 0.9]), (c, v) => {
+      if (v.y > 0.002 && v.z * sd < 0.012) { c.setHex(0xf8e8c8); darken(c, noise(v.x, v.y, v.z, 800) * 0.08); return; }
+      c.lerp(C(0xc8782a), Math.max(0, v.y + 0.008) * 30 * 0.4); if (Math.abs(v.x) > 0.068) c.lerp(C(0xf0d8a8), 0.5); darken(c, noise(v.x, v.y, v.z, 200) * 0.06); }), 0.25, 0.6));
   }
-  // the sausage: glossy, ends rounded, grill marks across it
-  const dog = new THREE.CapsuleGeometry(0.0135, 0.14, 8, 18); dog.rotateZ(Math.PI / 2);
-  p.push(paint(part(dog, 0xa8442a, [0, 0.01, 0]), (c, v) => { if (Math.abs(Math.sin(v.x * 140 + v.z * 40)) > 0.9 && v.y > 0.012) darken(c, 0.55); if (v.y > 0.02) c.lerp(new THREE.Color(0xc86a40), 0.3); }));
-  // fried onions, a mustard zig-zag and a line of ketchup
-  for (let i = 0; i < 26; i++) p.push(part(tube([[0, 0, 0], [rr(-0.004, 0.004), 0.0015, 0.004], [rr(-0.006, 0.006), 0.0005, 0.009]], 0.0011, 4, 4), 0xc88a3a, [rr(-0.06, 0.06), 0.02 + rr(0, 0.004), rr(-0.008, 0.004)], [0, rnd() * 6, 0]));
-  const zig = []; for (let i = 0; i <= 14; i++) zig.push([-0.065 + i * 0.0093, 0.0245 + (i % 2) * 0.0008, (i % 2 ? 0.007 : -0.007)]);
-  p.push(part(tube(zig, 0.0019, 80, 6), 0xffcf1a));
-  p.push(part(tube([[-0.06, 0.024, 0.0015], [-0.02, 0.0252, -0.001], [0.02, 0.0252, 0.001], [0.06, 0.024, -0.0015]], 0.0016, 30, 6), 0xd42a1e));
+  // the sausage: a gentle curve, tight glossy skin, browned with grill bars, twisted ends
+  const dog = new THREE.CapsuleGeometry(0.0135, 0.14, 12, 32, 40); dog.rotateZ(Math.PI / 2);
+  { const q = dog.attributes.position; for (let k = 0; k < q.count; k++) { const x = q.getX(k), e = Math.max(0, Math.abs(x) - 0.072) / 0.012; q.setY(k, q.getY(k) * (1 - e * 0.25) + (x / 0.08) ** 2 * -0.004 + 0.004); q.setZ(k, q.getZ(k) * (1 - e * 0.25)); } dog.computeVertexNormals(); }
+  p.push(surf(paint(part(dog, 0xa8442a, [0, 0.01, 0]), (c, v) => { c.lerp(C(0x7a2a18), Math.max(0, noise(v.x, v.y, v.z, 120)) * 0.5); if (v.y > 0.02) c.lerp(C(0xc86a40), 0.25);
+    if (Math.abs(Math.sin(v.x * 150 + v.z * 40)) > 0.92 && v.y > 0.012) darken(c, 0.6); if (Math.abs(v.x) > 0.078) darken(c, 0.3); }), 0.62, 0.15));
+  // fried onions, a zig-zag of mustard and a line of ketchup with blobs
+  for (let i = 0; i < 40; i++) { const x0 = rr(-0.06, 0.06), pts = []; for (let k = 0; k <= 5; k++) pts.push([x0 + Math.cos(k * 1.3 + i) * 0.004 + k * 0.0015, 0.021 + rr(0, 0.004) + Math.sin(k) * 0.001, rr(-0.008, 0.006)]);
+    p.push(surf(paint(part(tube(pts, 0.0011, 12, 5), 0xc88a3a), (c, v) => { if (noise(v.x, v.y, v.z, 900) > 0.2) c.setHex(0x9a5a1a); }), 0.55, 0.2)); }
+  const zig = []; for (let i = 0; i <= 16; i++) zig.push([-0.066 + i * 0.00825, 0.0248 + (i % 2) * 0.0008, (i % 2 ? 0.0075 : -0.0075)]);
+  p.push(surf(part(tube(zig, 0.0019, 120, 8), 0xffcf1a), 0.85, 0.02));
+  p.push(surf(part(tube([[-0.062, 0.024, 0.0015], [-0.03, 0.0256, -0.001], [0, 0.0258, 0.001], [0.03, 0.0256, -0.001], [0.062, 0.024, -0.0015]], 0.0017, 60, 8), 0xd42a1e), 0.9, 0.02));
+  for (const x of [-0.064, 0.064]) p.push(surf(part(sph(0.0028, 10, 8), 0xd42a1e, [x, 0.0238, 0]), 0.9, 0.02));
   return merge(p);
 }
-
 // ---------------------------------------------------------------- CHIPS (a carton of fries, upright)
 export function friesHi() {
   S(51); const p = [];
@@ -253,43 +265,55 @@ export function friesHi() {
 
 // ---------------------------------------------------------------- DONER KEBAB in pitta, in its paper (upright)
 export function kebabHi() {
-  S(61); const p = [];
-  // the paper wrapper (open top) with a blue stripe, and foil peeking out
-  const paper = new THREE.CylinderGeometry(0.041, 0.032, 0.085, 28, 4, true);
-  { const pp = paper.attributes.position; for (let i = 0; i < pp.count; i++) { const x = pp.getX(i), y = pp.getY(i), z = pp.getZ(i), a = Math.atan2(z, x); pp.setY(i, y + (y > 0 ? Math.sin(a * 3) * 0.006 : 0)); pp.setZ(i, z * 0.72); } paper.computeVertexNormals(); }
-  p.push(...parts2(paper, 0xf5f5f0, [0, -0.032, 0], [0, 0, 0], [1, 1, 1], (c, v) => { if (Math.abs(v.y + 0.012) < 0.005) c.setHex(0x1565c0); if (noise(v.x, v.y, v.z, 200) > 0.7) darken(c, 0.06); }));
-  p.push(part(new THREE.CylinderGeometry(0.0415, 0.04, 0.008, 28, 1, true), 0xc8ccd0, [0, -0.074, 0], [0, 0, 0], [1, 1, 0.72]));
-  // the pitta: a puffy half-moon pocket, opened at the top
-  // the pitta: two curved, toasted sides standing up out of the paper, the filling packed in between
-  for (const th of [0, Math.PI]) { const side = lumpy(new THREE.CylinderGeometry(0.05, 0.05, 0.095, 24, 6, true, th - 0.75, 1.5), 0.0012, 90);
-    p.push(...parts2(side, 0xf0d8a0, [0, 0.026, 0], [0, 0, 0], [1, 1, 0.42], (c, v, i) => { darken(c, Math.max(0, noise(v.x, v.y, v.z, 120)) * 0.18 + (i ? 0.08 : 0)); if (noise(v.x, v.y, v.z, 300) > 0.72) darken(c, 0.35); if (v.y > 0.068) darken(c, 0.12); })); }
-  // the meat: dozens of thin curled shavings, browned edges
-  for (let i = 0; i < 46; i++) {
-    const a = rr(-1.2, 1.2), w = rr(0.014, 0.026), y = rr(0.03, 0.068), z = rr(-0.012, 0.012), x = rr(-0.026, 0.026);
-    const sl = new THREE.PlaneGeometry(w, rr(0.008, 0.014), 4, 2); { const pp = sl.attributes.position; for (let k = 0; k < pp.count; k++) pp.setZ(k, Math.sin(pp.getX(k) / w * 3) * 0.003); sl.computeVertexNormals(); }
-    p.push(paint(part(sl, 0x8a4a28, [x, y, z], [rr(-1.2, 1.2), a, rr(-0.6, 0.6)]), (c, v) => { if (noise(v.x, v.y, v.z, 400) > 0.3) darken(c, 0.3); else c.lerp(new THREE.Color(0xb0703c), 0.4); }));
+  S(61); const p = [], C = (h) => new THREE.Color(h);
+  // the paper wrapper (open top, a wavy torn edge) printed with a blue band and a little red star, crinkled, foil inside it
+  const paper = new THREE.CylinderGeometry(0.041, 0.032, 0.085, 64, 12, true);
+  { const pp = paper.attributes.position; for (let i = 0; i < pp.count; i++) { const x = pp.getX(i), y = pp.getY(i), z = pp.getZ(i), a = Math.atan2(z, x), cr = noise(x, y, z, 260) * 0.0012;
+    pp.setXYZ(i, x + Math.cos(a) * cr, y + (y > 0 ? Math.sin(a * 3) * 0.006 + Math.sin(a * 17) * 0.0008 : 0), (z + Math.sin(a) * cr) * 0.72); } paper.computeVertexNormals(); }
+  p.push(...parts2(paper, 0xf5f5f0, [0, -0.032, 0], [0, 0, 0], [1, 1, 1], (c, v, i) => { if (i) { c.setHex(0xe8e4dc); return; }
+    if (Math.abs(v.y + 0.012) < 0.005) c.setHex(0x1565c0); if (Math.abs(v.y + 0.012) < 0.0012) c.setHex(0xffffff);
+    if (Math.hypot(v.x - 0.0, v.y + 0.032) < 0.007 && v.z > 0) c.setHex(0xd32f2f); if (noise(v.x, v.y, v.z, 200) > 0.6) darken(c, 0.07); }).map(q => surf(q, 0.25, 0.3)));
+  const foil = new THREE.CylinderGeometry(0.0418, 0.0405, 0.01, 64, 2, true); { const q = foil.attributes.position; for (let k = 0; k < q.count; k++) { const a = Math.atan2(q.getZ(k), q.getX(k)); q.setY(k, q.getY(k) + (q.getY(k) > 0 ? Math.sin(a * 23) * 0.0015 : 0)); } foil.computeVertexNormals(); }
+  p.push(...parts2(foil, 0xc8ccd0, [0, -0.074, 0], [0, 0, 0], [1, 1, 0.72], (c, v) => c.lerp(C(0xf4f6f8), Math.max(0, noise(v.x, v.y, v.z, 400)) * 0.7)).map(q => surf(q, 0.95, 0.4)));
+  // the pitta: two curved, toasted sides standing up out of the paper, charred spots, puffed edges
+  for (const th of [0, Math.PI]) { const side = lumpy(new THREE.CylinderGeometry(0.05, 0.05, 0.095, 48, 14, true, th - 0.75, 1.5), 0.0012, 90);
+    p.push(...parts2(side, 0xf0d8a0, [0, 0.026, 0], [0, 0, 0], [1, 1, 0.42], (c, v, i) => { if (i) { c.setHex(0xf6e8c8); return; } darken(c, Math.max(0, noise(v.x, v.y, v.z, 120)) * 0.2); if (noise(v.x, v.y, v.z, 300) > 0.68) c.lerp(C(0x5a3014), 0.6); if (v.y > 0.066) darken(c, 0.15); }).map(q => surf(q, 0.15, 0.8))); }
+  // the meat: curled shavings off the spit, thick in the middle, crisp charred edges, glistening
+  for (let i = 0; i < 64; i++) {
+    const w = rr(0.014, 0.026), h = rr(0.008, 0.014), y = rr(0.028, 0.07), z = rr(-0.012, 0.012), x = rr(-0.027, 0.027);
+    const sl = new THREE.BoxGeometry(w, h, 0.0016, 8, 4, 1); { const pp = sl.attributes.position; for (let k = 0; k < pp.count; k++) { const u = pp.getX(k) / w, t = pp.getY(k) / h; pp.setZ(k, pp.getZ(k) * (1 - Math.abs(t) * 0.6) + Math.sin(u * 3) * 0.003 + t * t * 0.002); } sl.computeVertexNormals(); }
+    p.push(surf(paint(part(sl, 0x8a4a28, [x, y, z], [rr(-1.2, 1.2), rr(-1.2, 1.2), rr(-0.6, 0.6)]), (c, v) => { const n = noise(v.x, v.y, v.z, 400); if (n > 0.3) c.lerp(C(0x3a1a0a), 0.6); else c.lerp(C(0xb0703c), 0.45); }), 0.55, 0.6));
   }
-  // salad: shredded lettuce, red cabbage, onion, tomato
-  for (let i = 0; i < 30; i++) p.push(part(box(rr(0.012, 0.022), 0.0012, 0.003), [0x7cc84a, 0x9fdc6a, 0x6a2a6e, 0xf2eef0][i % 4], [rr(-0.028, 0.028), rr(0.058, 0.078), rr(-0.012, 0.012)], [rr(0, 3), rr(0, 3), rr(0, 3)]));
-  for (let i = 0; i < 5; i++) p.push(part(new THREE.CylinderGeometry(0.008, 0.008, 0.003, 14), 0xd8352a, [rr(-0.022, 0.022), rr(0.064, 0.074), rr(-0.01, 0.01)], [rr(-1, 1), 0, rr(-1, 1)]));
+  // salad: curly lettuce shreds, red cabbage, white onion rings, tomato slices, cucumber, and pickled green chillies
+  for (let i = 0; i < 34; i++) { const len = rr(0.012, 0.022), st = new THREE.PlaneGeometry(len, rr(0.0022, 0.0035), 6, 1); { const q = st.attributes.position; for (let k = 0; k < q.count; k++) q.setZ(k, Math.sin(q.getX(k) / len * 7 + i) * 0.0018); }
+    p.push(...parts2(st, [0x7cc84a, 0x9fdc6a, 0x6a2a6e, 0x8a3a8e][i % 4], [rr(-0.028, 0.028), rr(0.06, 0.078), rr(-0.012, 0.012)], [rr(0, 3), rr(0, 3), rr(0, 3)], [1, 1, 1], (c, v) => c.lerp(C(0xf0f8e8), Math.max(0, noise(v.x, v.y, v.z, 900)) * 0.4)).map(q => surf(q, 0.55, 0.1))); }
+  for (let i = 0; i < 4; i++) p.push(surf(part(new THREE.TorusGeometry(rr(0.006, 0.009), 0.0011, 6, 24), 0xf6f0f4, [rr(-0.022, 0.022), rr(0.068, 0.078), rr(-0.01, 0.01)], [rr(0.8, 2.2), rr(0, 3), 0]), 0.6, 0.05));
+  for (let i = 0; i < 5; i++) { const x = rr(-0.022, 0.022), y = rr(0.064, 0.075), z = rr(-0.01, 0.01), rx = rr(-1, 1), rz = rr(-1, 1);
+    p.push(surf(paint(part(new THREE.CylinderGeometry(0.008, 0.008, 0.003, 24), 0xd8352a, [x, y, z], [rx, 0, rz]), (c, v) => { const r = Math.hypot(v.x - x, v.z - z); if (r < 0.0065 && r > 0.002) c.setHex(0xf06a4a); }), 0.85, 0.05)); }
+  for (let i = 0; i < 3; i++) { const x = rr(-0.02, 0.02), y = rr(0.066, 0.076); p.push(surf(paint(part(new THREE.CylinderGeometry(0.0075, 0.0075, 0.0025, 24), 0x2e6a1e, [x, y, rr(-0.008, 0.008)], [rr(-1, 1), 0, rr(-1, 1)]), (c, v) => { if (Math.hypot(v.x - x, v.y - y) < 0.0062) c.setHex(0xd8ecb0); }), 0.8, 0.05)); }
+  for (let i = 0; i < 2; i++) p.push(surf(paint(part(lumpy(new THREE.CapsuleGeometry(0.0035, 0.022, 4, 10), 0.0005, 400), 0x8ab02a, [rr(-0.015, 0.015), 0.072, rr(-0.006, 0.006)], [rr(1, 2), rr(0, 3), 0]), (c, v) => { if (noise(v.x, v.y, v.z, 500) > 0.4) c.lerp(C(0xc8d860), 0.5); }), 0.8, 0.1));
   // chilli sauce and garlic sauce drizzled over the top
-  for (const [col, off] of [[0xd8261a, 0], [0xfaf6e8, 0.006]]) { const pts = []; for (let i = 0; i <= 10; i++) pts.push([-0.03 + i * 0.006, 0.077 + Math.sin(i * 1.3 + off * 300) * 0.003, Math.sin(i * 1.9 + off * 500) * 0.009]); p.push(part(tube(pts, 0.0018, 40, 5), col)); }
+  for (const [col, off] of [[0xd8261a, 0], [0xfaf6e8, 0.006]]) { const pts = []; for (let i = 0; i <= 14; i++) pts.push([-0.031 + i * 0.0044, 0.078 + Math.sin(i * 1.3 + off * 300) * 0.003, Math.sin(i * 1.9 + off * 500) * 0.009]); p.push(surf(part(tube(pts, 0.0019, 70, 8), col), 0.88, 0.02)); }
   return merge(p);
 }
-
 // ---------------------------------------------------------------- FRIED CHICKEN drumstick (meat at +z, bone to -z)
 export function chickenHi() {
-  S(71); const p = [];
-  const meat = lumpy(new THREE.SphereGeometry(0.035, 40, 30), 0.0035, 150);
-  p.push(paint(part(meat, 0xc7782a, [0, 0, 0.02], [0, 0, 0], [1, 0.85, 1.42]), (c, v) => { const n = noise(v.x, v.y, v.z, 220); if (n > 0.3) darken(c, 0.25); else if (n < -0.4) c.lerp(new THREE.Color(0xe8a050), 0.5); }));
-  // crispy bits stuck on
-  for (let i = 0; i < 26; i++) { const th = rnd() * Math.PI, ph = rnd() * Math.PI * 2; const v = new THREE.Vector3(Math.sin(th) * Math.cos(ph) * 0.035, Math.cos(th) * 0.03, Math.sin(th) * Math.sin(ph) * 0.048 + 0.02); p.push(part(new THREE.IcosahedronGeometry(rr(0.003, 0.006), 0), rnd() < 0.5 ? 0xa85d1c : 0xd08a3a, [v.x, v.y, v.z])); }
-  // the bone, with its knobbly end
-  p.push(part(lathe([[0.0075, 0], [0.0068, 0.02], [0.0072, 0.04], [0.0095, 0.055], [0, 0.056]], 14), 0xf3ead8, [0, 0, -0.03], [-Math.PI / 2, 0, 0]));
-  p.push(part(sph(0.009, 12, 8), 0xf6efe2, [0.004, 0, -0.084]), part(sph(0.008, 12, 8), 0xf6efe2, [-0.004, 0.001, -0.083]));
+  S(71); const p = [], C = (h) => new THREE.Color(h);
+  // the drumstick: thick at the meaty end, narrowing to the bone; deep craggy crunchy coating, golden to red-brown,
+  // with glistening oily patches and loose crunchy flakes stuck all over
+  const meat = new THREE.SphereGeometry(0.035, 72, 54);
+  { const q = meat.attributes.position; for (let k = 0; k < q.count; k++) { const z = q.getZ(k), t = Math.max(0, -z / 0.035); q.setX(k, q.getX(k) * (1 - t * 0.45)); q.setY(k, q.getY(k) * (1 - t * 0.45)); } }
+  const coat = lumpy(lumpy(lumpy(meat, 0.0035, 150), 0.0014, 420), 0.0005, 1100);
+  p.push(surf(paint(part(coat, 0xc7782a, [0, 0, 0.02], [0, 0, 0], [1, 0.85, 1.42]), (c, v) => { const n = noise(v.x, v.y, v.z, 220), m = noise(v.x, v.y, v.z, 700);
+    if (n > 0.3) c.lerp(C(0x8a3e14), (n - 0.3) * 1.5); else if (n < -0.4) c.lerp(C(0xe8a858), 0.55); if (m > 0.5) c.lerp(C(0xf0b860), 0.4); if (m < -0.6) darken(c, 0.25); }), 0.5, 1.0));
+  for (let i = 0; i < 46; i++) { const th = rnd() * Math.PI, ph = rnd() * Math.PI * 2, s = rr(0.0025, 0.0055), sx = Math.sin(th) * Math.cos(ph), sy = Math.cos(th), sz = Math.sin(th) * Math.sin(ph), t = Math.max(0, -sz);
+    p.push(surf(paint(part(lumpy(new THREE.IcosahedronGeometry(s, 1), s * 0.3, 900), rnd() < 0.5 ? 0xa85d1c : 0xd08a3a, [sx * 0.035 * (1 - t * 0.45), sy * 0.0297 * (1 - t * 0.45), sz * 0.0497 + 0.02], [rnd(), rnd(), rnd()], [1.3, 0.6, 1]), (c, v) => darken(c, noise(v.x, v.y, v.z, 900) * 0.2)), 0.45, 1)); }
+  // the bone: ivory, a little rough, a knobbly knuckle of two lumps with cartilage
+  p.push(surf(paint(part(lumpy(lathe([[0.0075, 0], [0.0068, 0.02], [0.0066, 0.03], [0.0072, 0.04], [0.0095, 0.055], [0, 0.056]], 28), 0.0003, 500), 0xf3ead8, [0, 0, -0.03], [-Math.PI / 2, 0, 0]), (c, v) => { c.lerp(C(0xd8c8a8), Math.max(0, noise(v.x, v.y, v.z, 300)) * 0.5); }), 0.3, 0.5));
+  p.push(surf(part(lumpy(sph(0.009, 20, 14), 0.0005, 400), 0xf6efe2, [0.004, 0, -0.084]), 0.45, 0.3), surf(part(lumpy(sph(0.008, 20, 14), 0.0005, 400), 0xf6efe2, [-0.004, 0.001, -0.083]), 0.45, 0.3));
+  p.push(surf(part(sph(0.0045, 12, 8), 0xeae2f0, [0, 0.003, -0.09]), 0.7, 0.1));
   return merge(p);
 }
-
 // ---------------------------------------------------------------- TACO (a hard shell folded along x, open at the top)
 export function tacoHi() {
   // the shell: a round tortilla folded into a U (a rounded bottom, sides flaring a little), so its rim is high in the
@@ -395,75 +419,116 @@ export function chocHi() {
 
 // ---------------------------------------------------------------- COOKIE (flat disc)
 export function cookieHi() {
-  S(111); const p = [];
-  const dome = lathe([[0, 0.0075], [0.025, 0.007], [0.04, 0.0045], [0.046, 0.0], [0.044, -0.0055], [0, -0.006]].reverse(), 40);
-  { const pp = dome.attributes.position; for (let i = 0; i < pp.count; i++) { const x = pp.getX(i), z = pp.getZ(i), a = Math.atan2(z, x), k = 1 + Math.sin(a * 5) * 0.04 + Math.sin(a * 11) * 0.02; pp.setX(i, x * k); pp.setZ(i, z * k); } }
-  p.push(paint(part(lumpy(dome, 0.0012, 130), 0xc98b4a), (c, v) => { const r = Math.hypot(v.x, v.z); c.lerp(new THREE.Color(0x9a5a28), Math.max(0, (r - 0.034) / 0.012) * 0.6); if (Math.abs(noise(v.x, 0, v.z, 160)) < 0.04 && v.y > 0.004) darken(c, 0.35); }));
-  for (let i = 0; i < 14; i++) { const a = rnd() * Math.PI * 2, r = Math.sqrt(rnd()) * 0.036, s = rr(0.0025, 0.0045); p.push(part(lumpy(new THREE.IcosahedronGeometry(s, 1), s * 0.2, 600), 0x3b2412, [Math.cos(a) * r, 0.0068 - (r / 0.046) ** 2 * 0.003, Math.sin(a) * r], [rnd(), rnd(), rnd()], [1, 0.6, 1])); }
-  for (let i = 0; i < 12; i++) { const a = rnd() * Math.PI * 2, r = 0.045; p.push(part(sph(0.0015, 4, 3), 0xb07a3a, [Math.cos(a) * r, -0.006, Math.sin(a) * r])); }   // crumbs
+  S(111); const p = [], C = (h) => new THREE.Color(h);
+  // a chunky chocolate-chip cookie: domed and cracked on top, golden in the middle, browned crisp edges, half-melted
+  // chocolate chunks pushing up through it, flakes of sea salt
+  const dome = lathe([[0, 0.0078], [0.012, 0.0077], [0.025, 0.007], [0.035, 0.0055], [0.042, 0.003], [0.046, 0.0], [0.0455, -0.003], [0.044, -0.0055], [0, -0.006]].reverse(), 96);
+  { const pp = dome.attributes.position; for (let i = 0; i < pp.count; i++) { const x = pp.getX(i), z = pp.getZ(i), a = Math.atan2(z, x), k = 1 + Math.sin(a * 5) * 0.04 + Math.sin(a * 11) * 0.02 + Math.sin(a * 23) * 0.006; pp.setX(i, x * k); pp.setZ(i, z * k);
+    if (pp.getY(i) > 0.002) { const cr = Math.abs(noise(x, 0, z, 160)); if (cr < 0.05) pp.setY(i, pp.getY(i) - (0.05 - cr) * 0.03); } } }
+  p.push(surf(paint(part(lumpy(lumpy(dome, 0.0011, 130), 0.0004, 500), 0xc98b4a), (c, v) => { const r = Math.hypot(v.x, v.z);
+    c.lerp(C(0xe0a860), Math.max(0, 1 - r / 0.03) * 0.4); c.lerp(C(0x8a4a1c), Math.max(0, (r - 0.034) / 0.012) * 0.65); if (v.y < -0.004) c.lerp(C(0x7a4018), 0.5);
+    if (Math.abs(noise(v.x, 0, v.z, 160)) < 0.04 && v.y > 0.003) c.lerp(C(0xf0c888), 0.55); darken(c, noise(v.x, v.y, v.z, 900) * 0.07); }), 0.15, 0.9));
+  for (let i = 0; i < 18; i++) { const a = rnd() * Math.PI * 2, r = Math.sqrt(rnd()) * 0.038, s = rr(0.0028, 0.005);
+    p.push(surf(paint(part(lumpy(new THREE.IcosahedronGeometry(s, 2), s * 0.22, 600), 0x3b2412, [Math.cos(a) * r, 0.0068 - (r / 0.046) ** 2 * 0.004, Math.sin(a) * r], [rnd(), rnd(), rnd()], [1.2, 0.6, 1]), (c, v) => { if (noise(v.x, v.y, v.z, 900) > 0.3) c.setHex(0x52301a); }), 0.8, 0.1)); }
+  for (let i = 0; i < 10; i++) { const a = rnd() * Math.PI * 2, r = Math.sqrt(rnd()) * 0.03; p.push(surf(part(box(0.0016, 0.0009, 0.0014), 0xffffff, [Math.cos(a) * r, 0.0079 - (r / 0.046) ** 2 * 0.004, Math.sin(a) * r], [rnd(), rnd(), rnd()]), 0.9, 0)); }
+  for (let i = 0; i < 14; i++) { const a = rnd() * Math.PI * 2, r = 0.0455; p.push(surf(part(lumpy(new THREE.IcosahedronGeometry(rr(0.0012, 0.002), 1), 0.0004, 900), 0xb07a3a, [Math.cos(a) * r, rr(-0.006, -0.003), Math.sin(a) * r]), 0.1, 1)); }
   return merge(p);
 }
-
 // ---------------------------------------------------------------- ICE CREAM cone (upright)
 export function icecreamHi() {
-  S(121); const p = [];
-  const cone = new THREE.ConeGeometry(0.026, 0.095, 24, 10, true); cone.rotateX(Math.PI);
-  p.push(paint(part(cone, 0xd9a05b, [0, -0.028, 0]), (c, v) => { const a = Math.atan2(v.z, v.x), t = v.y * 140; if (Math.abs(Math.sin(a * 6 + t)) > 0.9 || Math.abs(Math.sin(a * 6 - t)) > 0.9) darken(c, 0.32); }));   // waffle diamonds
-  p.push(part(new THREE.TorusGeometry(0.0255, 0.003, 8, 28), 0xc48a4a, [0, 0.019, 0], [Math.PI / 2, 0, 0]));
-  // two scoops, textured, with a melting drip
-  for (const [y, s, col] of [[0.032, 0.03, 0xffc0d8], [0.062, 0.026, 0xfff3d6]]) p.push(paint(part(lumpy(sph(s, 28, 20), s * 0.07, 160), col, [0, y, 0]), (c, v) => darken(c, noise(v.x, v.y, v.z, 300) * 0.05)));
-  p.push(part(tube([[0.026, 0.024, 0.006], [0.028, 0.012, 0.007], [0.0265, 0.004, 0.0075]], 0.004, 10, 8), 0xffc0d8));
-  // chocolate sauce over the top, sprinkles, a flake and a cherry
-  { const pts = []; for (let i = 0; i <= 18; i++) { const a = i * 0.7; pts.push([Math.cos(a) * 0.016 * (1 - i / 30), 0.084 - i * 0.0012, Math.sin(a) * 0.016 * (1 - i / 30)]); } p.push(part(tube(pts, 0.0028, 60, 6), 0x5a2a12)); }
-  for (let i = 0; i < 26; i++) { const th = rnd() * 1.1, ph = rnd() * 6.28; p.push(part(new THREE.CapsuleGeometry(0.001, 0.004, 2, 4), [0xff4040, 0x3fc1ff, 0xfff04a, 0x7cff6a, 0xffffff][i % 5], [Math.sin(th) * Math.cos(ph) * 0.026, 0.062 + Math.cos(th) * 0.026, Math.sin(th) * Math.sin(ph) * 0.026], [rnd() * 3, rnd() * 3, 0])); }
-  const flake = new THREE.CylinderGeometry(0.006, 0.006, 0.055, 8, 6); { const pp = flake.attributes.position; for (let i = 0; i < pp.count; i++) { const a = Math.atan2(pp.getZ(i), pp.getX(i)), r = 0.006 * (0.75 + Math.abs(Math.sin(a * 4 + pp.getY(i) * 300)) * 0.35); pp.setX(i, Math.cos(a) * r); pp.setZ(i, Math.sin(a) * r); } flake.computeVertexNormals(); }
-  p.push(part(flake, 0x6a3a1a, [0.012, 0.085, -0.004], [0.1, 0, -0.35]));
-  p.push(part(sph(0.0075, 14, 10), 0xc8102e, [-0.004, 0.091, 0.004]), part(tube([[-0.004, 0.098, 0.004], [-0.002, 0.106, 0.002], [0.003, 0.112, 0.001]], 0.0009, 8, 4), 0x3a5a1a));
+  S(121); const p = [], C = (h) => new THREE.Color(h);
+  // the wafer cone: a raised diamond grid pressed into it, toasted on the ridges, a rolled rim
+  const cone = new THREE.ConeGeometry(0.026, 0.095, 96, 48, true); cone.rotateX(Math.PI);
+  { const q = cone.attributes.position; for (let k = 0; k < q.count; k++) { const x = q.getX(k), y = q.getY(k), z = q.getZ(k), a = Math.atan2(z, x), t = y * 140, g = Math.max(Math.abs(Math.sin(a * 6 + t)), Math.abs(Math.sin(a * 6 - t)));
+    const r = Math.hypot(x, z), k2 = r > 1e-5 ? (r + (g > 0.88 ? 0.0009 : 0) * (r / 0.026)) / r : 1; q.setX(k, x * k2); q.setZ(k, z * k2); } cone.computeVertexNormals(); }
+  p.push(...parts2(cone, 0xd9a05b, [0, -0.028, 0], [0, 0, 0], [1, 1, 1], (c, v, i) => { if (i) { c.setHex(0xe8c088); return; } const a = Math.atan2(v.z, v.x), t = (v.y + 0.028) * 140;
+    if (Math.abs(Math.sin(a * 6 + t)) > 0.88 || Math.abs(Math.sin(a * 6 - t)) > 0.88) c.lerp(C(0x9a5a20), 0.55); darken(c, noise(v.x, v.y, v.z, 500) * 0.06); }).map(q => surf(q, 0.15, 0.7)));
+  p.push(surf(paint(part(new THREE.TorusGeometry(0.0255, 0.003, 12, 64), 0xc48a4a, [0, 0.019, 0], [Math.PI / 2, 0, 0]), (c, v) => darken(c, noise(v.x, v.y, v.z, 400) * 0.1)), 0.2, 0.6));
+  // two scoops with the scoop's ridges in them and a lip where they sit, melting down the side
+  for (const [y, s, col] of [[0.032, 0.03, 0xffc0d8], [0.062, 0.026, 0xfff3d6]]) {
+    const sc = sph(s, 64, 48); { const q = sc.attributes.position; for (let k = 0; k < q.count; k++) { const x = q.getX(k), yy = q.getY(k), z = q.getZ(k), a = Math.atan2(z, x), rib = Math.sin(a * 9 + yy * 300) * 0.0007 * Math.max(0, yy / s + 0.2);
+      const lip = yy < -s * 0.45 ? 1.06 : 1; q.setXYZ(k, x * lip + Math.cos(a) * rib, yy, z * lip + Math.sin(a) * rib); } }
+    p.push(surf(paint(part(lumpy(sc, s * 0.05, 160), col, [0, y, 0]), (c, v) => { darken(c, noise(v.x, v.y, v.z, 300) * 0.05); if (col === 0xfff3d6 && noise(v.x, v.y, v.z, 900) > 0.6) c.setHex(0x2a1a10); }), 0.4, 0.25));
+  }
+  p.push(surf(part(tube([[0.026, 0.024, 0.006], [0.028, 0.012, 0.007], [0.0265, 0.004, 0.0075]], 0.004, 16, 10), 0xffc0d8), 0.5, 0.1), surf(part(sph(0.0045, 12, 8), 0xffc0d8, [0.0265, 0.003, 0.0075]), 0.5, 0.1));
+  // chocolate sauce over the top, sprinkles, a flaky chocolate flake and a glossy cherry
+  { const pts = []; for (let i = 0; i <= 24; i++) { const a = i * 0.7; pts.push([Math.cos(a) * 0.018 * (1 - i / 34), 0.085 - i * 0.0011, Math.sin(a) * 0.018 * (1 - i / 34)]); } p.push(surf(part(tube(pts, 0.0028, 120, 8), 0x5a2a12), 0.92, 0.02)); }
+  for (let i = 0; i < 40; i++) { const th = rnd() * 1.2, ph = rnd() * 6.28; p.push(surf(part(new THREE.CapsuleGeometry(0.001, 0.004, 2, 5), [0xff4040, 0x3fc1ff, 0xfff04a, 0x7cff6a, 0xffffff][i % 5], [Math.sin(th) * Math.cos(ph) * 0.0262, 0.062 + Math.cos(th) * 0.0262, Math.sin(th) * Math.sin(ph) * 0.0262], [rnd() * 3, rnd() * 3, 0]), 0.6, 0)); }
+  const flake = new THREE.CylinderGeometry(0.006, 0.006, 0.055, 24, 24); { const pp = flake.attributes.position; for (let i = 0; i < pp.count; i++) { const a = Math.atan2(pp.getZ(i), pp.getX(i)), r0 = Math.hypot(pp.getX(i), pp.getZ(i)), r = r0 * (0.72 + Math.abs(Math.sin(a * 5 + pp.getY(i) * 300)) * 0.38); if (r0 > 1e-5) { pp.setX(i, Math.cos(a) * r); pp.setZ(i, Math.sin(a) * r); } } flake.computeVertexNormals(); }
+  p.push(surf(paint(part(flake, 0x6a3a1a, [0.012, 0.085, -0.004], [0.1, 0, -0.35]), (c, v) => { if (noise(v.x, v.y, v.z, 900) > 0.3) c.setHex(0x8a5228); }), 0.35, 0.8));
+  p.push(surf(part(sph(0.0075, 24, 16), 0xc8102e, [-0.004, 0.091, 0.004]), 0.95, 0), surf(part(tube([[-0.004, 0.098, 0.004], [-0.002, 0.106, 0.002], [0.003, 0.112, 0.001]], 0.0009, 12, 6), 0x3a5a1a), 0.4, 0.2));
   return merge(p);
 }
-
 // ---------------------------------------------------------------- SAUSAGE ROLL (along x)
 export function sausageRollHi() {
-  // one solid piece: flaky pastry (layered, glazed, with the scored slashes painted into the top), cut flat at both
-  // ends showing the sausagemeat inside a ring of pastry layers
-  S(131); const p = [], CUT = 0.068, R0 = 0.0275;
-  const body = new THREE.CylinderGeometry(R0, R0, CUT * 2, 32, 60, false); body.rotateZ(Math.PI / 2);
-  { const pp = body.attributes.position, v = new THREE.Vector3(); for (let i = 0; i < pp.count; i++) { v.fromBufferAttribute(pp, i); const e = Math.max(0, Math.abs(v.x) - (CUT - 0.006)) / 0.006;
-      const k = 1 - 0.12 * e * e; v.y *= k; v.z *= k; pp.setXYZ(i, v.x, v.y, v.z); } body.computeVertexNormals(); }        // (rounded edges at the ends)
-  p.push(paint(part(lumpy(body, 0.0006, 140), 0xe8b25a, [0, 0, 0], [0, 0, 0], [1, 0.86, 1]), (c, v) => {
+  // one solid piece: flaky puff pastry (risen in layers you can see down the sides, glazed and shiny on top, scored with
+  // three slashes cut into it, the odd flake lifting off), cut flat at both ends showing the sausagemeat, flecked with
+  // herbs and pepper, inside a ring of pastry layers
+  S(131); const p = [], C = (h) => new THREE.Color(h), CUT = 0.068, R0 = 0.0275;
+  const body = new THREE.CylinderGeometry(R0, R0, CUT * 2, 96, 120, false); body.rotateZ(Math.PI / 2);
+  { const pp = body.attributes.position, v = new THREE.Vector3(); for (let i = 0; i < pp.count; i++) { v.fromBufferAttribute(pp, i); const e = Math.max(0, Math.abs(v.x) - (CUT - 0.006)) / 0.006, k = 1 - 0.12 * e * e;
+      const a = Math.atan2(v.y, v.z), side = Math.abs(Math.cos(a)), layers = Math.sin(a * 70) * 0.00035 * side, slash = v.y > 0.015 && Math.abs(((v.x + 0.05 + v.z * 0.35) % 0.03 + 0.03) % 0.03 - 0.015) < 0.002 && Math.abs(v.x) < 0.052 ? -0.0016 : 0;
+      const rr0 = Math.hypot(v.y, v.z), kk = rr0 > 1e-6 ? (rr0 + layers + slash) / rr0 : 1; v.y *= k * kk; v.z *= k * kk; pp.setXYZ(i, v.x, v.y, v.z); } body.computeVertexNormals(); }
+  p.push(surf(paint(part(lumpy(body, 0.0005, 140), 0xe8b25a, [0, 0, 0], [0, 0, 0], [1, 0.86, 1]), (c, v) => {
     if (Math.abs(v.x) > CUT - 0.0005) return;
-    c.setHex(noise(v.x, v.y, v.z, 300) > 0.4 ? 0xf0c070 : 0xe8b25a);
-    if (v.y > 0.012) darken(c, (v.y - 0.012) * 9);
-    if (v.y > 0.015 && Math.abs(((v.x + 0.05 + v.z * 0.35) % 0.02 + 0.02) % 0.02 - 0.01) < 0.0018 && Math.abs(v.x) < 0.052) c.setHex(0x9a5e22); }));     // the slashes
+    c.setHex(noise(v.x, v.y, v.z, 300) > 0.4 ? 0xf0c070 : 0xe8b25a); const a = Math.atan2(v.y, v.z);
+    if (Math.abs(Math.cos(a)) > 0.5 && Math.sin(a * 70) > 0.6) c.lerp(C(0xfae0a8), 0.5);      // the layers
+    if (v.y > 0.012) c.lerp(C(0xb86a20), Math.min(1, (v.y - 0.012) * 50)); if (v.y < -0.016) c.lerp(C(0xd89848), 0.5);
+    if (v.y > 0.014 && Math.abs(((v.x + 0.05 + v.z * 0.35) % 0.03 + 0.03) % 0.03 - 0.015) < 0.0022 && Math.abs(v.x) < 0.052) c.setHex(0xf6d498); }), 0.42, 0.55));      // the slashes, paler inside
+  for (let i = 0; i < 10; i++) { const x = rr(-0.055, 0.055), a = rr(0.3, 2.8); p.push(surf(paint(part(lumpy(new THREE.BoxGeometry(rr(0.004, 0.008), 0.0008, rr(0.003, 0.006), 4, 1, 4), 0.0004, 600), 0xe8b25a, [x, Math.sin(a) * R0 * 0.86 + 0.0003, Math.cos(a) * R0], [Math.cos(a) * 0.6, rnd() * 3, 0]), (c, v) => { if (v.y > 0.012) c.lerp(C(0xb86a20), 0.6); }), 0.4, 0.5)); }
   const rCut = R0 * 0.88;
   for (const sd of [-1, 1]) {
-    const disc = new THREE.RingGeometry(0.0001, rCut, 32, 10);
+    const disc = new THREE.RingGeometry(0.0001, rCut, 64, 24);
     p.push(paint(part(disc, 0xc98a70, [sd * (CUT + 0.0003), 0.0006, 0], [0, sd * Math.PI / 2, 0], [1, 0.86, 1]), (c, v) => { const r = Math.hypot(v.y, v.z) / rCut;
-      if (r > 0.66) { c.setHex(0xf6dca0); if (Math.floor(r * 14) % 2) darken(c, 0.12); } else if (noise(v.x, v.y, v.z, 500) > 0.5) c.setHex(0x8a5a40); }));
+      if (r > 0.68) { c.setHex(0xf6dca0); if (Math.floor(r * 18) % 2) darken(c, 0.14); if (r > 0.95) c.setHex(0xc87a30); }
+      else { const n = noise(v.x, v.y, v.z, 500); if (n > 0.45) c.setHex(0x9a6248); else if (n < -0.5) c.setHex(0xe0a890); if (noise(v.x, v.y, v.z, 1500) > 0.7) c.setHex(0x3a5a1a); if (noise(v.x, v.y, v.z, 1700) > 0.75) c.setHex(0x2a2018); } }));
   }
   return merge(p);
 }
-
 // ================================================================ NEW FOODS
 // ---------------------------------------------------------------- CHICKEN NUGGETS in a box with a dip (upright box)
 export function nuggetsHi() {
-  S(141); const p = [];
-  const bx = new THREE.BoxGeometry(0.09, 0.05, 0.06, 6, 4, 4); p.push(paint(part(bx, 0xd32f2f, [0, -0.025, 0]), (c, v) => { if (v.y > -0.006) c.setHex(0xffd21a); if (Math.abs(v.z) > 0.029 && Math.abs(v.y + 0.025) < 0.008 && Math.abs(v.x) < 0.03) c.setHex(0xffffff); }));
-  const lid = new THREE.BoxGeometry(0.09, 0.003, 0.06); p.push(part(lid, 0xd32f2f, [0, 0.02, -0.042], [-1.1, 0, 0]));
-  for (let i = 0; i < 6; i++) { const n = lumpy(new THREE.SphereGeometry(0.016, 20, 14), 0.0018, 260); p.push(paint(part(n, 0xd9902e, [-0.028 + (i % 3) * 0.028, 0.006 + Math.floor(i / 3) * 0.008, -0.012 + Math.floor(i / 3) * 0.022], [rnd(), rnd() * 3, rnd()], [1.25, 0.65, 1]), (c, v) => { if (noise(v.x, v.y, v.z, 400) > 0.35) darken(c, 0.25); })); }
-  p.push(part(new THREE.CylinderGeometry(0.014, 0.012, 0.014, 20), 0xffffff, [0.052, -0.04, 0.032]), part(new THREE.CylinderGeometry(0.0125, 0.0125, 0.002, 20), 0xc0521a, [0.052, -0.0335, 0.032]));
+  S(141); const p = [], C = (h) => new THREE.Color(h);
+  // the box: printed card, red with a yellow band and a white panel, folded edges, the lid flipped open behind
+  const bx = new THREE.BoxGeometry(0.09, 0.05, 0.06, 36, 20, 24); { const q = bx.attributes.position; for (let k = 0; k < q.count; k++) { const x = q.getX(k), y = q.getY(k), z = q.getZ(k); q.setY(k, y + (y > 0.024 ? Math.cos(x * 40) * 0.0012 : 0)); q.setX(k, x * (1 + (y + 0.025) * 0.6)); q.setZ(k, z * (1 + (y + 0.025) * 0.6)); } bx.computeVertexNormals(); }
+  p.push(surf(paint(part(bx, 0xd32f2f, [0, -0.025, 0]), (c, v) => { if (v.y > -0.008) c.setHex(0xffd21a); if (Math.abs(v.y + 0.008) < 0.0012) c.setHex(0xffffff);
+    if (Math.abs(v.z) > 0.029 && Math.abs(v.y + 0.028) < 0.009 && Math.abs(v.x) < 0.03) { c.setHex(0xffffff); if (Math.abs(v.y + 0.028) < 0.003 && Math.sin(v.x * 800) > 0) c.setHex(0xd32f2f); }
+    darken(c, Math.max(0, noise(v.x, v.y, v.z, 300) - 0.6) * 0.3); }), 0.3, 0.2));
+  { const lidG = new THREE.BoxGeometry(0.096, 0.06, 0.0016, 24, 16, 1); { const q = lidG.attributes.position; for (let k = 0; k < q.count; k++) q.setZ(k, q.getZ(k) + Math.cos(q.getX(k) * 40) * 0.0004); lidG.computeVertexNormals(); }
+    // (a card lid with thickness: printed red with a yellow band on the side facing you, plain card on the other)
+    p.push(surf(paint(part(lidG, 0xd32f2f, [0, 0.027, -0.044], [-0.45, 0, 0]), (c, v) => { const d = (v.y - 0.027) * 0.435 + (v.z + 0.044) * 0.9, h = (v.y - 0.027) * 0.9 - (v.z + 0.044) * 0.435;
+      if (d < -0.0004) c.setHex(0xe6d2b0); else if (Math.abs(h - 0.012) < 0.005) c.setHex(0xffd21a); darken(c, Math.max(0, noise(v.x, v.y, v.z, 300) - 0.6) * 0.3); }), 0.3, 0.2)); }
+  // the nuggets: six classic shapes (the ball, the bell, the boot, the bow-tie), craggy golden breadcrumb, a few darker bits
+  const shapes = [[1.25, 0.65, 1], [1.4, 0.6, 0.9], [1.1, 0.7, 1.25], [1.3, 0.62, 1.05], [1.2, 0.66, 1.15], [1.45, 0.58, 0.95]];
+  for (let i = 0; i < 6; i++) { const n = new THREE.SphereGeometry(0.016, 40, 28); { const q = n.attributes.position; for (let k = 0; k < q.count; k++) { const x = q.getX(k), z = q.getZ(k), a = Math.atan2(z, x), w = 1 + Math.sin(a * (2 + i % 3) + i) * 0.12; q.setX(k, x * w); q.setZ(k, z * w); } }
+    const g = lumpy(lumpy(n, 0.0018, 260), 0.0006, 800);
+    p.push(surf(paint(part(g, 0xd9902e, [-0.028 + (i % 3) * 0.028, 0.006 + Math.floor(i / 3) * 0.008, -0.012 + Math.floor(i / 3) * 0.022], [rnd(), rnd() * 3, rnd()], shapes[i]), (c, v) => { const m = noise(v.x, v.y, v.z, 400);
+      if (m > 0.35) c.lerp(C(0xa8601c), 0.55); else if (m < -0.35) c.lerp(C(0xf0c070), 0.5); if (noise(v.x, v.y, v.z, 1200) > 0.6) darken(c, 0.2); }), 0.35, 1)); }
+  // a pot of barbecue sauce, its foil lid peeled back
+  p.push(...parts2(new THREE.CylinderGeometry(0.014, 0.012, 0.014, 32, 1, true), 0xffffff, [0.052, -0.04, 0.032], [0, 0, 0], [1, 1, 1], (c, v, i) => { if (i) c.setHex(0xf0e8e0); }).map(q => surf(q, 0.4, 0.1)));
+  p.push(surf(part(new THREE.CylinderGeometry(0.012, 0.012, 0.0015, 32), 0xf0e8e0, [0.052, -0.0465, 0.032]), 0.3, 0.1));
+  const sauce = new THREE.CylinderGeometry(0.0133, 0.0122, 0.008, 32, 1); { const q = sauce.attributes.position; for (let k = 0; k < q.count; k++) if (q.getY(k) > 0) q.setY(k, q.getY(k) + Math.sin(Math.atan2(q.getZ(k), q.getX(k)) * 2 + Math.hypot(q.getX(k), q.getZ(k)) * 600) * 0.0005); sauce.computeVertexNormals(); }
+  p.push(surf(part(sauce, 0x5a1e0e, [0.052, -0.0385, 0.032]), 0.92, 0.02));
+  const lid = new THREE.CircleGeometry(0.0145, 32); lid.rotateX(-Math.PI / 2); { const q = lid.attributes.position; for (let k = 0; k < q.count; k++) q.setY(k, noise(q.getX(k), 0, q.getZ(k), 600) * 0.0008); lid.computeVertexNormals(); }
+  p.push(...parts2(lid, 0xd0d4d8, [0.052 + 0.008, -0.03, 0.032 + 0.012], [-0.4, 0, 1.2], [1, 1, 1], (c, v, i) => { if (i) c.setHex(0xe8e8e8); else if (Math.hypot(v.x - 0.06, v.z - 0.044) < 0.006) c.setHex(0xd32f2f); }).map(q => surf(q, 0.9, 0.3)));
   return merge(p);
 }
 // ---------------------------------------------------------------- CORNISH PASTY (flat, crimp along the top)
 export function pastyHi() {
-  S(151); const p = [];
-  const body = new THREE.SphereGeometry(0.05, 40, 24, 0, Math.PI); body.rotateX(-Math.PI / 2); body.rotateY(Math.PI / 2);
-  { const pp = body.attributes.position; for (let i = 0; i < pp.count; i++) { pp.setY(i, pp.getY(i) * 0.62); pp.setZ(i, pp.getZ(i) * 0.6); } }
-  p.push(paint(part(lumpy(body, 0.0012, 90), 0xe0a050, [0, -0.012, 0], [0, 0, 0], [1.25, 1, 1]), (c, v) => { darken(c, Math.max(0, v.y + 0.0) * 6 + noise(v.x, v.y, v.z, 180) * 0.08); if (v.y < -0.008) c.lerp(new THREE.Color(0xf2cf90), 0.4); }));
-  // the crimp: a rope of little twisted folds along the top
-  for (let i = 0; i < 22; i++) { const t = i / 21, a = Math.PI * t, x = Math.cos(a) * 0.06, y = -0.012 + Math.sin(a) * 0.032;
-    p.push(paint(part(lumpy(new THREE.SphereGeometry(0.0065, 10, 8), 0.0006, 400), 0xd08a3a, [x, y + 0.004, 0], [0, 0, a + 0.8], [1.3, 0.75, 0.9]), (c, v) => darken(c, Math.max(0, noise(v.x, v.y, v.z, 300)) * 0.25))); }
-  p.push(part(new THREE.CircleGeometry(0.003, 10), 0x5a3418, [0.012, 0.012, 0.0305]));    // steam hole
+  // a proper Cornish pasty: a closed D of short pastry, egg-washed glossy brown on top fading to pale underneath, blistered,
+  // the hand-crimped rope along the top (a twist every fold), a steam slit with gravy bubbled out of it
+  S(151); const p = [], C = (h) => new THREE.Color(h);
+  const body = new THREE.SphereGeometry(1, 96, 48);
+  { const pp = body.attributes.position; for (let i = 0; i < pp.count; i++) { const x = pp.getX(i), y = pp.getY(i), z = pp.getZ(i), yy = y < 0 ? y * 0.08 : y;
+    pp.setXYZ(i, x * 0.0625, -0.012 + yy * 0.031, z * 0.03 * (1 - 0.3 * Math.max(0, y))); } body.computeVertexNormals(); }
+  p.push(surf(paint(part(lumpy(lumpy(body, 0.0011, 90), 0.0004, 420), 0xe0a050), (c, v) => {
+    c.lerp(C(0xa8601c), Math.min(1, Math.max(0, v.y + 0.006) * 40) * 0.7); if (v.y < -0.009) c.lerp(C(0xf2cf90), 0.55);
+    if (noise(v.x, v.y, v.z, 300) > 0.55) darken(c, 0.15); if (noise(v.x, v.y, v.z, 900) > 0.6) c.lerp(C(0xf6d8a0), 0.4); }), 0.42, 0.6));
+  for (let i = 0; i < 30; i++) { const t = i / 29, a = Math.PI * (0.04 + 0.92 * t), x = Math.cos(a) * 0.0605, y = -0.012 + 0.031 * Math.sqrt(Math.max(0, 1 - (x / 0.0625) ** 2));
+    const f = lumpy(new THREE.SphereGeometry(0.0058, 16, 12), 0.0005, 500); f.scale(1.35, 0.75, 0.9); f.rotateY(0.6);
+    p.push(surf(paint(part(f, 0xd08a3a, [x, y + 0.0025, 0], [0, 0, a - Math.PI / 2 + 0.8]), (c, v) => { c.lerp(C(0x9a5418), Math.max(0, noise(v.x, v.y, v.z, 300)) * 0.6); if (v.y > 0.019) darken(c, 0.12); }), 0.4, 0.6)); }
+  const slit = new THREE.CapsuleGeometry(0.0014, 0.007, 4, 8); slit.rotateZ(Math.PI / 2); p.push(surf(part(slit, 0x3a1c0a, [0.014, 0.0105, 0.0205], [0.5, 0, 0.25], [1, 1, 0.5]), 0.6, 0.2));
+  p.push(surf(part(lumpy(sph(0.0026, 10, 8), 0.0004, 600), 0x5a2a12, [0.018, 0.0085, 0.022], [0, 0, 0], [1.3, 0.8, 0.6]), 0.9, 0.05));
   return merge(p);
 }
 // ---------------------------------------------------------------- ONION RINGS in a paper tray (flat)
@@ -489,48 +554,92 @@ export function onionringsHi() {
 }
 // ---------------------------------------------------------------- BURRITO in foil (along x)
 export function burritoHi() {
-  // one solid piece: the rolled tortilla (cut flat at the bitten end), foil wrapped tight round the back half, and the
-  // filling showing across the cut end, painted on (rice, beans, beef, peppers, sour cream)
-  S(171); const p = [];
-  const tort = new THREE.CapsuleGeometry(0.028, 0.12, 8, 24); tort.rotateZ(Math.PI / 2);
+  // the rolled tortilla (cut flat at the bitten end, toasted on the griddle with brown spots and a flap seam spiralling
+  // round), foil wrapped tight and crinkled round the back half, and the filling packed across the cut end: rice, black
+  // beans, beef, peppers, sweetcorn, cheese and soured cream
+  S(171); const p = [], C = (h) => new THREE.Color(h);
   const CUT = 0.068;
+  const tort = new THREE.CapsuleGeometry(0.028, 0.12, 16, 64, 24); tort.rotateZ(Math.PI / 2);
   { const pp = tort.attributes.position; for (let i = 0; i < pp.count; i++) if (pp.getX(i) > CUT) pp.setX(i, CUT); tort.computeVertexNormals(); }
-  p.push(paint(part(lumpy(tort, 0.0006, 60), 0xf2dcae), (c, v) => { if (noise(v.x, v.y, v.z, 220) > 0.7) c.lerp(new THREE.Color(0x9a6a30), 0.5);
-  }));
-  const foil = new THREE.CylinderGeometry(0.0292, 0.0292, 0.075, 28, 10, true); foil.rotateZ(Math.PI / 2);
-  { const pp = foil.attributes.position; for (let i = 0; i < pp.count; i++) { const n = noise(pp.getX(i), pp.getY(i), pp.getZ(i), 260) * 0.0012; pp.setY(i, pp.getY(i) * (1 + n * 25)); pp.setZ(i, pp.getZ(i) * (1 + n * 25)); } foil.computeVertexNormals(); }
-  p.push(paint(part(foil, 0xcfd4d8, [-0.04, 0, 0]), (c, v) => darken(c, -0.1 + noise(v.x, v.y, v.z, 300) * 0.15)));
-  // the cut end: a slightly domed disc of filling exactly over the cut
+  p.push(surf(paint(part(lumpy(lumpy(tort, 0.0006, 60), 0.0002, 500), 0xf2dcae), (c, v) => { if (noise(v.x, v.y, v.z, 220) > 0.62) c.lerp(C(0x9a6a30), 0.55); if (noise(v.x, v.y, v.z, 700) > 0.7) c.lerp(C(0x5a3a18), 0.5);
+    const a = Math.atan2(v.y, v.z); if (Math.abs(((a + v.x * 40) % 6.283 + 6.283) % 6.283 - 3) < 0.05) darken(c, 0.25); }), 0.15, 0.6));
+  // the foil: a closed skin a touch bigger than the tortilla, crinkled, its open edge across the middle
+  const foil = new THREE.CapsuleGeometry(0.0293, 0.12, 16, 64, 24); foil.rotateZ(Math.PI / 2);
+  { const pp = foil.attributes.position; for (let i = 0; i < pp.count; i++) { let x = pp.getX(i); if (x > -0.004) x = -0.004; const n = noise(x, pp.getY(i), pp.getZ(i), 260) * 0.03 + noise(x, pp.getY(i), pp.getZ(i), 900) * 0.012, k = x > -0.006 ? 1 : 1 + n;
+    pp.setXYZ(i, x, pp.getY(i) * k, pp.getZ(i) * k); } foil.computeVertexNormals(); }
+  p.push(surf(paint(part(foil, 0xcfd4d8), (c, v) => { darken(c, -0.1 + noise(v.x, v.y, v.z, 300) * 0.15); c.lerp(C(0xf8fafc), Math.max(0, noise(v.x, v.y, v.z, 900)) * 0.6); }), 0.95, 0.5));
   const rCut = Math.sqrt(Math.max(0, 0.028 ** 2 - Math.max(0, CUT - 0.06) ** 2));
-  const end = new THREE.RingGeometry(0.0001, rCut * 0.98, 32, 12); { const pp = end.attributes.position; for (let i = 0; i < pp.count; i++) { const r = Math.hypot(pp.getX(i), pp.getY(i)); pp.setZ(i, (1 - (r / rCut) ** 2) * 0.004 + noise(pp.getX(i), pp.getY(i), 0, 500) * 0.0008); } end.computeVertexNormals(); }
-  p.push(paint(part(end, 0xffffff, [CUT + 0.0004, 0, 0], [0, Math.PI / 2, 0]), (c, v) => { const k = noise(v.y, v.z, 0.3, 1400), j = noise(v.z, v.y, 1, 1900);
-    c.setHex(k > 0.35 ? 0x5a2a1a : k < -0.35 ? 0x7a3b1a : j > 0.4 ? 0xd8352a : j < -0.45 ? 0x6fbf3f : 0xfaf3e0); }));
+  // (the filling's face: a closed lens, domed out a little, with plenty of rings so the filling shows as bits, not stripes)
+  const RE = rCut * 0.97, end = lathe([[0, 0.0035], ...Array.from({ length: 24 }, (_, k) => { const r = RE * (k + 1) / 24; return [r, 0.0005 + (1 - (r / RE) ** 2) * 0.003]; }), [RE, -0.001], [0, -0.001]], 128); end.rotateZ(-Math.PI / 2);
+  p.push(surf(paint(part(lumpy(end, 0.0004, 500), 0xffffff, [CUT - 0.0004, 0, 0]), (c, v) => { if (v.x < CUT) { c.setHex(0xf2dcae); return; }
+    const k = noise(v.y, v.z, 0.3, 330), j = noise(v.z, v.y, 1, 470), m = noise(v.y, v.z, 2, 600);
+    c.setHex(k > 0.55 ? 0x6a3220 : k < -0.6 ? 0x2a2020 : j > 0.6 ? 0xe0402e : j < -0.65 ? 0x6fbf3f : m > 0.6 ? 0xffd21a : m < -0.6 ? 0xfff8e8 : 0xf6eed8); }), 0.5, 0.4));
   return merge(p);
 }
 // ---------------------------------------------------------------- BELGIAN WAFFLE with strawberries and cream (flat)
 export function waffleHi() {
-  S(181); const p = [];
-  p.push(paint(part(new THREE.BoxGeometry(0.1, 0.012, 0.1, 1, 1, 1), 0xe0a050, [0, -0.006, 0]), (c, v) => darken(c, 0.1)));
-  // the grid: raised walls round deep pockets
-  for (let i = 0; i <= 5; i++) { p.push(part(box(0.1, 0.006, 0.006), 0xe8ac58, [0, 0.003, -0.05 + i * 0.02])); p.push(part(box(0.006, 0.006, 0.1), 0xe8ac58, [-0.05 + i * 0.02, 0.003, 0])); }
-  for (let i = 0; i < 5; i++) for (let j = 0; j < 5; j++) p.push(part(box(0.014, 0.001, 0.014), 0xc0803a, [-0.04 + i * 0.02, 0.0002, -0.04 + j * 0.02]));
-  // cream, strawberries, a dusting of sugar, maple syrup running into the squares
-  p.push(paint(part(lumpy(new THREE.ConeGeometry(0.018, 0.024, 18, 4), 0.0012, 300), 0xfffcf4, [0.012, 0.017, 0.01]), (c, v) => darken(c, noise(v.x, v.y, v.z, 400) * 0.04)));
-  for (const [x, z] of [[-0.025, -0.02], [0.03, -0.028], [-0.015, 0.03]]) { const s = lathe([[0, -0.009], [0.006, -0.006], [0.0085, 0.001], [0.007, 0.006], [0, 0.008]], 16); p.push(paint(part(s, 0xd8102e, [x, 0.013, z], [0, 0, 1.4]), (c, v) => { if (noise(v.x, v.y, v.z, 900) > 0.6) c.setHex(0xffe080); })); p.push(part(new THREE.ConeGeometry(0.006, 0.004, 6), 0x3a8a2a, [x - 0.009, 0.013, z], [0, 0, 1.4])); }
-  for (let i = 0; i < 9; i++) p.push(part(box(0.016, 0.0014, 0.016), 0xa04a10, [-0.04 + (i % 3) * 0.04, 0.0014, -0.04 + Math.floor(i / 3) * 0.04]));
-  for (let i = 0; i < 60; i++) p.push(part(sph(0.0009, 3, 2), 0xffffff, [rr(-0.048, 0.048), 0.0065, rr(-0.048, 0.048)]));
+  // a Belgian waffle: one solid slab with real deep pockets pressed into it (crisp golden walls, darker toasty pockets,
+  // browned edges), icing sugar dusted over, maple syrup pooled glossy in some of the squares, a piped star of whipped
+  // cream and halved strawberries
+  S(181); const p = [], C = (h) => new THREE.Color(h);
+  const g = new THREE.BoxGeometry(0.1, 0.018, 0.1, 100, 2, 100), cell = 0.02, wall = 0.0026;
+  const inPocket = (x, z) => { const u = Math.abs(((x + 0.05) % cell + cell) % cell - cell / 2), w = Math.abs(((z + 0.05) % cell + cell) % cell - cell / 2), e = cell / 2 - wall;
+    return Math.max(0, Math.min(1, (e - u) / 0.0012)) * Math.max(0, Math.min(1, (e - w) / 0.0012)); };
+  { const q = g.attributes.position; for (let i = 0; i < q.count; i++) { let x = q.getX(i), y = q.getY(i), z = q.getZ(i);
+      if (y > 0.0089 && Math.abs(x) < 0.0499 && Math.abs(z) < 0.0499) y -= inPocket(x, z) * 0.0055;
+      const ex = Math.max(0, Math.abs(x) - 0.046) / 0.004, ez = Math.max(0, Math.abs(z) - 0.046) / 0.004, e = Math.max(ex, ez);      // (soft rounded rim)
+      if (y > 0) y -= e * e * 0.002; else y += e * e * 0.0015;
+      q.setXYZ(i, x * (1 - ex * ez * 0.04), y, z * (1 - ex * ez * 0.04)); } g.computeVertexNormals(); }
+  p.push(surf(paint(part(lumpy(g, 0.0003, 500), 0xe8ac58, [0, -0.003, 0]), (c, v) => { const pk = inPocket(v.x, v.z), top = v.y > -0.0005;
+    if (top && pk > 0.5) c.lerp(C(0xb8742c), 0.6 * pk); else if (top) c.lerp(C(0xf2c070), 0.35);
+    if (Math.max(Math.abs(v.x), Math.abs(v.z)) > 0.046 || v.y < -0.0105) c.lerp(C(0xa8601c), 0.45);
+    darken(c, Math.max(0, noise(v.x, v.y, v.z, 400)) * 0.15);
+    if (top && pk < 0.4 && noise(v.x, v.y, v.z, 2600) > 0.55) c.lerp(C(0xffffff), 0.8);      // (icing sugar on the walls)
+    if (top && pk > 0.5 && noise(v.x * 0.5, 0, v.z * 0.5, 60) > 0.35) c.setHex(0xa04a10); }), 0.35, 0.7));      // (syrup in some squares)
+  // syrup pools: thin glossy lenses sitting in those squares
+  for (let i = -2; i <= 2; i++) for (let j = -2; j <= 2; j++) { const x = i * cell, z = j * cell; if (noise(x * 0.5, 0, z * 0.5, 60) <= 0.35) continue;
+    const pool = new THREE.SphereGeometry(0.0072, 16, 8); pool.scale(1, 0.12, 1); p.push(surf(part(pool, 0xa04a10, [x, 0.0009, z]), 0.95, 0.02)); }
+  // whipped cream, piped as a star: ridged, swirled, a soft peak
+  const cr = new THREE.LatheGeometry(Array.from({ length: 24 }, (_, k) => { const t = k / 23; return new THREE.Vector2(Math.max(0.0005, 0.017 * Math.pow(1 - t, 0.8) * (1 + Math.sin(t * 9) * 0.06)), t * 0.024); }), 64);
+  { const q = cr.attributes.position; for (let i = 0; i < q.count; i++) { const x = q.getX(i), z = q.getZ(i), y = q.getY(i), a = Math.atan2(z, x) + y * 120, k = 1 + Math.cos(a * 7) * 0.09; q.setX(i, x * k); q.setZ(i, z * k); } cr.computeVertexNormals(); }
+  p.push(surf(paint(part(cr, 0xfffcf4, [0.012, 0.0055, 0.01]), (c, v) => darken(c, Math.max(0, noise(v.x, v.y, v.z, 400)) * 0.08)), 0.45, 0.2));
+  // strawberries, halved: red outside with seeds, pale centre and red rim on the cut face
+  for (const [x, z, r] of [[-0.026, -0.02, 0.3], [0.03, -0.028, 1.9], [-0.016, 0.03, 3.6], [0.034, 0.03, 5]]) {
+    const s = lathe([[0, -0.011], [0.005, -0.0095], [0.0085, -0.004], [0.0092, 0.002], [0.0072, 0.007], [0.0001, 0.0085]], 24); s.scale(1, 1, 0.5);
+    { const q = s.attributes.position; for (let i = 0; i < q.count; i++) if (q.getZ(i) < 0) q.setZ(i, 0); s.computeVertexNormals(); }
+    p.push(surf(paint(part(s, 0xd8102e, [x, 0.0075, z], [Math.PI / 2 - 0.15, r, 0]), (c, v) => { const lz = (v.x - x) * 0, n = noise(v.x, v.y, v.z, 1500); void lz;
+      if (v.y > 0.0068) { const d = Math.hypot(v.x - x, v.z - z); c.setHex(d < 0.0045 ? 0xffd6d0 : d < 0.0062 ? 0xf46a72 : 0xd8102e); } else if (n > 0.55) c.setHex(0xffe080); }), 0.75, 0.1));
+    p.push(surf(part(new THREE.ConeGeometry(0.004, 0.003, 7), 0x3a8a2a, [x - Math.sin(r) * 0.0105, 0.008, z - Math.cos(r) * 0.0105], [Math.PI / 2, r, 0]), 0.3, 0.2)); }
   return merge(p);
 }
 // ---------------------------------------------------------------- PANCAKE STACK with butter, syrup, blueberries (flat)
 export function pancakesHi() {
-  S(191); const p = [];
-  for (let k = 0; k < 4; k++) { const pc = lumpy(new THREE.CylinderGeometry(0.046, 0.046, 0.009, 36, 2), 0.0012, 70);
-    p.push(paint(part(pc, 0xe8b060, [rr(-0.002, 0.002), -0.02 + k * 0.0095, rr(-0.002, 0.002)]), (c, v) => { const y = v.y - (-0.02 + k * 0.0095); if (Math.abs(y) > 0.003) darken(c, 0.25 + noise(v.x, 0, v.z, 160) * 0.15); else c.lerp(new THREE.Color(0xf6dca8), 0.4); })); }
-  p.push(part(lumpy(new THREE.BoxGeometry(0.018, 0.009, 0.016, 2, 2, 2), 0.0006, 300), 0xfff2a0, [0.002, 0.0215, 0], [0.1, 0.4, 0.05]));
-  // syrup over the top and running down the sides
-  const sy = new THREE.CylinderGeometry(0.04, 0.04, 0.0015, 36); p.push(part(sy, 0x9a4a10, [0, 0.0185, 0]));
-  for (let i = 0; i < 7; i++) { const a = i * 0.9 + 0.3, L = rr(0.008, 0.03); p.push(part(tube([[Math.cos(a) * 0.043, 0.018, Math.sin(a) * 0.043], [Math.cos(a) * 0.047, 0.018 - L / 2, Math.sin(a) * 0.047], [Math.cos(a) * 0.047, 0.018 - L, Math.sin(a) * 0.047]], 0.0022, 8, 6), 0x9a4a10)); }
-  for (let i = 0; i < 7; i++) { const a = rnd() * 6.28, r = rr(0.01, 0.034); p.push(part(sph(0.0045, 10, 8), 0x2a2a6a, [Math.cos(a) * r, 0.022, Math.sin(a) * r])); }
+  // a stack of four fluffy American pancakes: soft rounded edges, golden-brown tops with the lacy lighter rings and
+  // freckles you get off the griddle, pale cake showing round the sides, a little out of line; maple syrup pooled on top
+  // and running down in drips that end in drops, a pat of butter melting into it, fresh blueberries with their crowns
+  S(191); const p = [], C = (h) => new THREE.Color(h);
+  for (let k = 0; k < 4; k++) { const R = 0.046 - (k % 2) * 0.0012, h = 0.0045, y0 = -0.02 + k * 0.0095, ox = rr(-0.002, 0.002), oz = rr(-0.002, 0.002);
+    const pts = []; for (let i = 0; i <= 16; i++) { const a = -Math.PI / 2 + Math.PI * i / 16; pts.push([R - h + Math.cos(a) * h, Math.sin(a) * h * (a > 0 ? 1 : 0.8)]); }
+    const pc = lathe([[0, -h * 0.8], ...pts, [0, h]], 72);
+    p.push(surf(paint(part(lumpy(lumpy(pc, 0.0007, 70), 0.0002, 600), 0xe8b060, [ox, y0, oz], [rr(-0.03, 0.03), 0, rr(-0.03, 0.03)]), (c, v) => {
+      const y = v.y - y0, r = Math.hypot(v.x - ox, v.z - oz);
+      if (Math.abs(y) > 0.0033 && r < R - 0.002) { c.setHex(0xb8702a); const ring = Math.sin(r * 900 + noise(v.x, 0, v.z, 200) * 4); if (ring > 0.6) c.lerp(C(0xd89a4a), 0.6); if (noise(v.x, 0, v.z, 1400) > 0.6) darken(c, 0.25); }
+      else c.lerp(C(0xf6dca8), 0.5 + noise(v.x, v.y, v.z, 500) * 0.1); }), 0.25, 0.7)); }
+  // syrup: a glossy domed pool on top, drips down the sides with a drop on the end
+  const pool = lathe([[0, 0.0018], [0.028, 0.0016], [0.037, 0.0008], [0.04, 0], [0.0385, -0.0008], [0, -0.0008]], 72);
+  { const q = pool.attributes.position; for (let i = 0; i < q.count; i++) { const a = Math.atan2(q.getZ(i), q.getX(i)), k = 1 + Math.sin(a * 5 + 1) * 0.07 + Math.sin(a * 3) * 0.05; q.setX(i, q.getX(i) * k); q.setZ(i, q.getZ(i) * k); } pool.computeVertexNormals(); }
+  p.push(surf(part(pool, 0xa04a10, [0, 0.0172, 0]), 0.95, 0.02));
+  for (let i = 0; i < 7; i++) { const a = i * 0.9 + 0.3, L = rr(0.01, 0.032), r0 = 0.0445;
+    p.push(surf(part(tube([[Math.cos(a) * (r0 - 0.004), 0.0175, Math.sin(a) * (r0 - 0.004)], [Math.cos(a) * (r0 + 0.0012), 0.0165, Math.sin(a) * (r0 + 0.0012)], [Math.cos(a) * (r0 + 0.0016), 0.017 - L * 0.6, Math.sin(a) * (r0 + 0.0016)], [Math.cos(a) * (r0 + 0.0014), 0.017 - L, Math.sin(a) * (r0 + 0.0014)]], 0.0017, 16, 8), 0xa04a10), 0.95, 0.02));
+    p.push(surf(part(sph(0.0026, 10, 8), 0xa04a10, [Math.cos(a) * (r0 + 0.0014), 0.017 - L - 0.001, Math.sin(a) * (r0 + 0.0014)], [0, 0, 0], [1, 1.3, 1]), 0.95, 0.02)); }
+  // the butter: a pat going soft at the bottom edges, a glossy melted puddle round it
+  const bt = new THREE.BoxGeometry(0.018, 0.008, 0.016, 8, 4, 8); { const q = bt.attributes.position; for (let i = 0; i < q.count; i++) { const y = q.getY(i), s = 1 + Math.max(0, -y) * 30; q.setX(i, q.getX(i) * s); q.setZ(i, q.getZ(i) * s); if (y > 0) { q.setX(i, q.getX(i) * 0.92); q.setZ(i, q.getZ(i) * 0.92); } } }
+  p.push(surf(part(lumpy(bt, 0.0004, 300), 0xfff0a0, [0.002, 0.023, 0], [0.05, 0.4, 0.03]), 0.6, 0.1));
+  const melt = new THREE.SphereGeometry(0.0145, 24, 8); melt.scale(1, 0.08, 1); p.push(surf(part(melt, 0xffe070, [0.002, 0.019, 0]), 0.95, 0.02));
+  // blueberries: dusty bloom over deep blue, a star-shaped crown on top
+  for (let i = 0; i < 8; i++) { const a = rnd() * 6.28, r = rr(0.014, 0.034), x = Math.cos(a) * r, z = Math.sin(a) * r, b = new THREE.SphereGeometry(0.0046, 20, 14);
+    { const q = b.attributes.position; for (let k = 0; k < q.count; k++) { const yy = q.getY(k); if (yy > 0.0034) { const aa = Math.atan2(q.getZ(k), q.getX(k)); q.setY(k, yy - 0.0012 * (1 + Math.cos(aa * 5)) * 0.5); } } b.computeVertexNormals(); }
+    p.push(surf(paint(part(b, 0x2a2a6a, [x, 0.0215, z], [rnd(), 0, rnd() * 0.5], [1, 0.88, 1]), (c, v) => { c.lerp(C(0x6a78a8), Math.max(0, noise(v.x, v.y, v.z, 1800)) * 0.5); if (v.y > 0.0245) c.setHex(0x1a1a3a); }), 0.3, 0.2)); }
   return merge(p);
 }
 // ---------------------------------------------------------------- CHURROS in a cup with chocolate (upright cup)
@@ -564,17 +673,30 @@ export function churrosHi() {
 }
 // ---------------------------------------------------------------- CUPCAKE (upright)
 export function cupcakeHi() {
-  S(211); const p = [];
-  const case_ = new THREE.CylinderGeometry(0.03, 0.024, 0.032, 48, 1, true); { const pp = case_.attributes.position; for (let i = 0; i < pp.count; i++) { const a = Math.atan2(pp.getZ(i), pp.getX(i)), k = 1 + (Math.floor(a / (Math.PI * 2) * 48) % 2) * 0.05; pp.setX(i, pp.getX(i) * k); pp.setZ(i, pp.getZ(i) * k); } case_.computeVertexNormals(); }
-  p.push(part(case_, 0x3fa3ff, [0, -0.022, 0]), part(new THREE.CircleGeometry(0.024, 24), 0x2a80d0, [0, -0.038, 0], [Math.PI / 2, 0, 0]));
-  p.push(paint(part(lumpy(sph(0.031, 28, 14), 0.0015, 120), 0xc98a4a, [0, -0.004, 0], [0, 0, 0], [1, 0.45, 1]), (c, v) => darken(c, 0.1)));
-  // a piped swirl of frosting: stacked, shrinking rings, ending in a peak
-  for (let k = 0; k < 5; k++) p.push(part(new THREE.TorusGeometry(0.025 - k * 0.0045, 0.0085 - k * 0.0008, 12, 32), 0xffb0d8, [0, 0.008 + k * 0.0085, 0], [Math.PI / 2, 0, k * 0.6]));
-  p.push(part(new THREE.ConeGeometry(0.007, 0.014, 12), 0xffb0d8, [0, 0.054, 0]));
-  for (let i = 0; i < 30; i++) { const a = rnd() * 6.28, y = rr(0.01, 0.045), r = 0.03 - (y - 0.01) * 0.6; p.push(part(new THREE.CapsuleGeometry(0.001, 0.004, 2, 4), [0xff4040, 0x3fc1ff, 0xfff04a, 0x7cff6a, 0xffffff][i % 5], [Math.cos(a) * r, y, Math.sin(a) * r], [rnd() * 3, rnd() * 3, 0])); }
-  p.push(part(sph(0.0065, 14, 10), 0xc8102e, [0, 0.064, 0]), part(tube([[0, 0.07, 0], [0.002, 0.078, 0.001], [0.006, 0.084, 0]], 0.0008, 8, 4), 0x3a5a1a));
+  // a closed pleated paper case (ridged, printed with a pattern, a crisp rolled rim), the sponge risen over the rim with a
+  // golden crumb, a tall piped star swirl of strawberry frosting (real ridges, tapering to a peak), rainbow sprinkles, and a
+  // glossy cherry with its stalk
+  S(211); const p = [], C = (h) => new THREE.Color(h);
+  const cs = new THREE.CylinderGeometry(0.03, 0.024, 0.032, 192, 6, false);
+  { const q = cs.attributes.position; for (let i = 0; i < q.count; i++) { const x = q.getX(i), z = q.getZ(i), r = Math.hypot(x, z); if (r < 0.02 && Math.abs(q.getY(i)) > 0.0159) continue; const a = Math.atan2(z, x), k = 1 + Math.abs(Math.sin(a * 24)) * 0.05; q.setX(i, x * k); q.setZ(i, z * k); } cs.computeVertexNormals(); }
+  p.push(surf(paint(part(cs, 0x3fa3ff, [0, -0.022, 0]), (c, v) => { const a = Math.atan2(v.z, v.x); if (Math.sin(a * 24) > 0) darken(c, 0.12); if (Math.sin(a * 6 + v.y * 300) > 0.85) c.setHex(0xffffff); if (v.y < -0.0375) c.setHex(0x2a80d0); }), 0.2, 0.3));
+  p.push(surf(part(new THREE.TorusGeometry(0.0312, 0.0012, 8, 96), 0x2a80d0, [0, -0.0062, 0], [Math.PI / 2, 0, 0]), 0.3, 0.2));
+  p.push(surf(paint(part(lumpy(lumpy(sph(0.032, 48, 24), 0.0016, 120), 0.0005, 600), 0xc98a4a, [0, -0.005, 0], [0, 0, 0], [1, 0.45, 1]), (c, v) => { if (noise(v.x, v.y, v.z, 700) > 0.5) c.lerp(C(0xa8642a), 0.5); if (noise(v.x, v.y, v.z, 1800) > 0.55) c.lerp(C(0xe8b878), 0.5); }), 0.2, 0.8));
+  // the frosting: a tube spiralling up and in, star nozzle ridges round it, getting thinner to the peak
+  const turns = 3.2, pts = []; for (let i = 0; i <= 160; i++) { const t = i / 160, a = t * turns * Math.PI * 2, r = 0.024 * (1 - t) ** 0.9 + 0.001; pts.push(new THREE.Vector3(Math.cos(a) * r, 0.006 + t * 0.042, Math.sin(a) * r)); }
+  const RS = 24, TS = 320, fr = new THREE.TubeGeometry(new THREE.CatmullRomCurve3(pts), TS, 1, RS, false);
+  { const q = fr.attributes.position, nn = fr.attributes.normal; for (let i = 0; i < q.count; i++) { const ti = Math.floor(i / (RS + 1)), j = i % (RS + 1), t = ti / TS, r = (0.0088 - t * 0.0055) * (1 + Math.cos(j / RS * Math.PI * 2 * 8) * 0.12);
+      q.setXYZ(i, q.getX(i) - nn.getX(i) + nn.getX(i) * r, q.getY(i) - nn.getY(i) + nn.getY(i) * r, q.getZ(i) - nn.getZ(i) + nn.getZ(i) * r); } fr.computeVertexNormals(); }
+  const pink = (c, v) => { c.lerp(C(0xffd0e6), Math.max(0, noise(v.x, v.y, v.z, 900)) * 0.4); };
+  p.push(surf(paint(part(fr, 0xffa8d4), pink), 0.55, 0.1));
+  p.push(surf(paint(part(sph(0.0088, 16, 12), 0xffa8d4, [pts[0].x, pts[0].y, pts[0].z]), pink), 0.55, 0.1));
+  p.push(surf(paint(part(new THREE.ConeGeometry(0.0034, 0.008, 16), 0xffa8d4, [pts[160].x, pts[160].y + 0.0035, pts[160].z]), pink), 0.55, 0.1));
+  for (let i = 0; i < 46; i++) { const t = rr(0.05, 0.85), a = t * turns * Math.PI * 2 + rr(-0.3, 0.3), r = 0.024 * (1 - t) ** 0.9 + 0.001 + (0.0088 - t * 0.0055) * 0.9;
+    p.push(surf(part(new THREE.CapsuleGeometry(0.0009, 0.004, 2, 6), [0xff4040, 0x3fc1ff, 0xfff04a, 0x7cff6a, 0xffffff, 0xff8ad8][i % 6], [Math.cos(a) * r, 0.006 + t * 0.042 + 0.004, Math.sin(a) * r], [rnd() * 3, rnd() * 3, 0]), 0.6, 0.05)); }
+  const ch = new THREE.SphereGeometry(0.0066, 24, 16); { const q = ch.attributes.position; for (let k = 0; k < q.count; k++) { const y = q.getY(k), r = Math.hypot(q.getX(k), q.getZ(k)); if (y > 0.004) q.setY(k, y - (1 - r / 0.0066) * 0.0018); } ch.computeVertexNormals(); }
+  p.push(surf(paint(part(ch, 0xc8102e, [0, 0.0585, 0]), (c, v) => { if (noise(v.x, v.y, v.z, 900) > 0.55) c.lerp(C(0xff5a6a), 0.4); }), 0.92, 0.02));
+  p.push(surf(part(tube([[0, 0.063, 0], [0.002, 0.071, 0.001], [0.006, 0.078, 0]], 0.0008, 12, 6), 0x3a5a1a), 0.3, 0.2));
   return merge(p);
 }
-
 export const HI = { burger: burgerHi, pizza: pizzaHi, doughnut: doughnutHi, hotdog: hotdogHi, fries: friesHi, kebab: kebabHi, chicken: chickenHi, taco: tacoHi, crisps: crispsHi, choc: chocHi, cookie: cookieHi, icecream: icecreamHi, sausageroll: sausageRollHi,
   nuggets: nuggetsHi, pasty: pastyHi, onionrings: onionringsHi, burrito: burritoHi, waffle: waffleHi, pancakes: pancakesHi, churros: churrosHi, cupcake: cupcakeHi };
