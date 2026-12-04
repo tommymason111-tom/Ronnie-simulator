@@ -8,6 +8,7 @@
 // (ADD SONGS) and they're kept on that device. The library below names them; any other song can be added too.
 import * as THREE from 'three';
 import { initAudio, musicBus } from './audio.js';
+import { sp, bev, meshOf, PLAIN, FABRIC, LEATHER, METAL, PAINT } from './levels/surface.js';
 
 export const LIBRARY = [
   { key: 'supersonic', title: 'Supersonic (Remastered)', artist: 'Oasis', c: '#e53935' },
@@ -49,22 +50,38 @@ const dbMetas = async () => { const db = await DB(); return new Promise((res) =>
 // ---- where the music comes from in each place
 const STATIONS = {
   pub: { name: 'DJ BOOTH', button: [-1.26, 1.2, -8.47], source: [-1.26, 1.4, -8.5], speakers: [] },           // (the booth already has its speakers)
-  garden: { name: 'HI-FI', button: [-6.22, 1.3, 10.72], source: [-5.9, 1.0, 11.4], speakers: [[-6.22, 0, 10.72, Math.PI * 0.75, 1.0], [-5.22, 0, 11.72, Math.PI * 0.75, 1.0]] },   // either side of Lewis's corner telly, facing into the room
+  garden: { name: 'HI-FI', button: [-6.15, 1.3, 10.45], source: [-5.9, 1.0, 11.4], speakers: [[-6.15, 0, 10.45, Math.PI * 0.75, 1.0], [-5.22, 0, 11.5, Math.PI * 0.75, 1.0]] },   // either side of Lewis's corner telly, facing into the room
   restaurant: { name: 'SPEAKER', button: [-2.2, 1.3, -8.55], source: [-2.2, 2.2, -8.6], speakers: [[-2.2, 0, -8.62, 0, 1.15], [2.2, 0, -8.62, 0, 1.15]] },
   grid: { name: 'SPEAKER', button: [1.2, 1.3, 19.7], source: [1.2, 1.4, 19.7], speakers: [[1.2, 0, 19.75, Math.PI, 1.0]] },     // (the test grid: one speaker by the back wall)
-  bedroom: { name: 'SPEAKER', button: [2.18, 1.3, -0.62], source: [2.18, 1.0, -0.62], speakers: [[2.18, 0, -0.62, -Math.PI / 2, 0.95]] },     // on the end of the desk
+  bedroom: { name: 'SPEAKER', button: [2.27, 1.3, -1.84], source: [2.27, 1.0, -1.84], speakers: [[2.27, 0, -1.84, -Math.PI / 2, 0.95]] },     // on the far end of the desk (clear of the monitor)
   shop: { name: 'TANNOY', button: [11.35, 1.35, 8.35], source: null, intercom: [11.35, 8.35, Math.PI / 2], ceiling: true },
 };
 const BLACK = 0x161616;
 function speakerMesh(h = 1.1) {
-  const g = new THREE.Group(), m = (c) => new THREE.MeshLambertMaterial({ color: c });
-  const cab = new THREE.Mesh(new THREE.BoxGeometry(0.34, h, 0.3), m(BLACK)); cab.position.y = h / 2; g.add(cab);
+  // the cabinet as one mesh (a rounded vinyl-wrapped box, a felt baffle, a moulded surround and a cast basket round
+  // each driver with its four bolts, a flared bass port, a plain badge plate, terminals on the back); the
+  // cones and dust caps move with the beat, so they're their own
+  const g = new THREE.Group(), L = [], F = 0.151, o = { gloss: 0.3 };
+  const S = (geo, c, kind, pos, rot = [0, 0, 0], oo = o) => L.push(sp(geo, c, kind, pos, rot, oo));
+  S(bev(0.34, h, 0.3, 0.014, 2), BLACK, PAINT, [0, h / 2, 0], [0, 0, 0], { gloss: 0.25 });
+  S(bev(0.316, h - 0.03, 0.006, 0.002), 0x1e1e20, FABRIC, [0, h / 2, F - 0.002], [0, 0, 0], { gloss: 0.05 });
   const cones = [];
-  const cone = (r, y) => { const ring = new THREE.Mesh(new THREE.CylinderGeometry(r, r, 0.02, 24), m(0x2a2a2a)); ring.rotation.x = Math.PI / 2; ring.position.set(0, y, 0.152); g.add(ring);
+  const cone = (r, y) => {
+    S(new THREE.TorusGeometry(r + 0.004, 0.012, 8, 32), 0x2a2a2a, LEATHER, [0, y, F + 0.004], [0, 0, 0], { gloss: 0.35 });
+    S(new THREE.TorusGeometry(r + 0.024, 0.007, 6, 32), 0x3a3a3c, METAL, [0, y, F + 0.002], [0, 0, 0], { gloss: 0.6 });
+    for (let i = 0; i < 4; i++) { const a = Math.PI / 4 + i * Math.PI / 2;
+      S(new THREE.CylinderGeometry(0.006, 0.006, 0.004, 8).rotateX(Math.PI / 2), 0x8a8a8c, METAL, [Math.cos(a) * (r + 0.036), y + Math.sin(a) * (r + 0.036), F + 0.003], [0, 0, 0], { gloss: 0.8 }); }
     const c = new THREE.Mesh(new THREE.ConeGeometry(r * 0.82, r * 0.35, 24, 1, true), new THREE.MeshLambertMaterial({ color: 0x3a3a3a, side: THREE.DoubleSide })); c.rotation.x = -Math.PI / 2; c.position.set(0, y, 0.15); g.add(c);
-    const dust = new THREE.Mesh(new THREE.SphereGeometry(r * 0.22, 12, 8), m(0x555555)); dust.scale.z = 0.5; dust.position.set(0, y, 0.162); g.add(dust); cones.push(c, dust); };
+    const dust = new THREE.Mesh(new THREE.SphereGeometry(r * 0.22, 12, 8), new THREE.MeshLambertMaterial({ color: 0x555555 })); dust.scale.z = 0.5; dust.position.set(0, y, 0.162); g.add(dust); cones.push(c, dust); };
   cone(0.12, h * 0.32); cone(0.05, h * 0.72);
-  const led = new THREE.Mesh(new THREE.SphereGeometry(0.008, 8, 6), new THREE.MeshBasicMaterial({ color: 0x29b6f6 })); led.position.set(0.12, h - 0.05, 0.152); g.add(led);
+  if (h > 0.6) { const py = h * 0.1 + 0.03;      // the bass port under the woofer: a flared mouth round a dark tube
+    S(new THREE.TorusGeometry(0.032, 0.008, 8, 24), 0x242424, PAINT, [0, py, F + 0.002], [0, 0, 0], { gloss: 0.4 });
+    S(new THREE.CircleGeometry(0.032, 20), 0x050505, PLAIN, [0, py, F - 0.004], [0, 0, 0], { gloss: 0 }); }
+  S(bev(0.07, 0.016, 0.004, 0.0015), 0x9a9a9c, METAL, [0, h * 0.72 + 0.1, F + 0.002], [0, 0, 0], { gloss: 0.8 });     // a plain badge plate
+  S(bev(0.1, 0.07, 0.006, 0.002), 0x222222, PAINT, [0, h * 0.25, -F - 0.001], [0, 0, 0], { gloss: 0.4 });          // the terminal plate on the back
+  for (const [x, c] of [[-0.025, 0xc62828], [0.025, 0x1a1a1a]]) S(new THREE.CylinderGeometry(0.008, 0.008, 0.02, 10).rotateX(Math.PI / 2), c, PAINT, [x, h * 0.25, -F - 0.012], [0, 0, 0], { gloss: 0.6 });
+  g.add(meshOf(L));
+  const led = new THREE.Mesh(new THREE.SphereGeometry(0.008, 8, 6), new THREE.MeshBasicMaterial({ color: 0x29b6f6 })); led.position.set(0.12, h - 0.05, F + 0.002); g.add(led);
   g.cones = cones; g.led = led; return g;
 }
 

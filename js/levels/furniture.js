@@ -162,5 +162,10 @@ export function wheelieBin(k, { x, z, ry = 0, col = 0x1a1a1a, lidCol = null }) {
     P(cyl(0.055, 0.06, 0.054, 12), 0x3a3a3a, lx, 0.1, 0.32, [0, 0, Math.PI / 2]); P(cyl(0.02, 0.02, 0.058, 8), 0x8a8a8a, lx, 0.1, 0.32, [0, 0, Math.PI / 2]); }   // hubs
   P(rbox(0.5, 0.06, 0.1, 0.02), dk, 0, 0.06, -0.3);                                                            // the front foot
   P(new THREE.BoxGeometry(0.16, 0.12, 0.005), 0xf4f4f4, 0, 0.75, -0.344);                                     // the house number
+  // the fine bits (inside its outline: Prop Hunt's bin): treads round the tyres, a hinge pin, ribs on the lid, scuffs on the foot
+  for (const lx of [-0.27, 0.27]) for (let i = 0; i < 18; i++) { const a = i / 18 * Math.PI * 2, g = new THREE.BoxGeometry(0.05, 0.01, 0.018).rotateX(a).translate(0, Math.cos(a) * 0.102, Math.sin(a) * 0.102); P(g, 0x0a0a0a, lx, 0.1, 0.32); }
+  P(cyl(0.009, 0.009, 0.52, 8), 0x8a8a8a, 0, 1.0, 0.38, [0, 0, Math.PI / 2]);
+  for (const lx of [-0.15, 0.15]) P(rbox(0.03, 0.012, 0.6, 0.004), shade(lc, 1.08), lx, 1.05, -0.02);
+  for (const lx of [-0.18, 0.05, 0.2]) P(rbox(0.05 + Math.abs(lx) * 0.1, 0.012, 0.004, 0.002), shade(col, 1.5), lx, 0.06, -0.351);
   k.blockers.push({ x0: x - 0.38, x1: x + 0.38, z0: z - 0.4, z1: z + 0.4, y1: 1.05 });
 }

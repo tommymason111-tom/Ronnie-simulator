@@ -6,6 +6,7 @@ import { RoundedBoxGeometry } from 'three/addons/geometries/RoundedBoxGeometry.j
 
 const _a = new THREE.Vector3(), _b = new THREE.Vector3(), _up = new THREE.Vector3(0, 1, 0), _q = new THREE.Quaternion(), _e = new THREE.Euler();
 const P = (k, g, col, pos = [0, 0, 0], rot = [0, 0, 0], scl = [1, 1, 1]) => { k.parts.push(part(g, col, pos, rot, scl)); };
+const shadeOf = (c, f) => new THREE.Color(c).multiplyScalar(f).getHex();
 // a round tube from a to b
 export function rod(k, a, b, r, col, seg = 8) {
   _a.set(...a); _b.set(...b); const d = _b.clone().sub(_a), L = d.length(); if (L < 1e-4) return;
@@ -46,6 +47,12 @@ export function wheelbarrow(k, wx, wz) {
     rod(k, [wx + s * 0.29, 0.62, wz + 0.75], [wx + s * 0.3, 0.66, wz + 0.92], 0.024, 0x111111);
     rod(k, [hx, y0 - 0.02, wz + 0.22], [wx + s * 0.27, 0.02, wz + 0.28], 0.014, T); P(k, new THREE.BoxGeometry(0.05, 0.015, 0.1), T, [wx + s * 0.27, 0.008, wz + 0.29]); }
   rod(k, [wx - 0.24, y0 - 0.03, wz + 0.25], [wx + 0.24, y0 - 0.03, wz + 0.25], 0.012, T);
+  // the fine bits: tread blocks round the tyre and its valve, bolt heads at the fork, ribbed grips, rust at the rim's corners
+  for (let i = 0; i < 24; i++) { const a = i / 24 * Math.PI * 2; P(k, new THREE.BoxGeometry(0.07, 0.012, 0.018), 0x141414, [wx, 0.19 + Math.cos(a) * 0.196, wz0 + Math.sin(a) * 0.196], [a, 0, 0]); }
+  P(k, new THREE.CylinderGeometry(0.004, 0.004, 0.025, 6), 0x2a2a2a, [wx + 0.027, 0.315, wz0], [0, 0, Math.PI / 2]);
+  for (const s of [-1, 1]) { P(k, new THREE.SphereGeometry(0.018, 8, 6), 0x5a5e64, [wx + s * 0.16, y0 + 0.02, wz - 0.3]);
+    for (const t of [0.25, 0.5, 0.75]) P(k, new THREE.TorusGeometry(0.025, 0.003, 4, 14), 0x050505, [wx + s * (0.29 + 0.01 * t), 0.62 + 0.04 * t, wz + 0.75 + 0.17 * t], [-0.23, 0, 0]); }
+  { const rr = 0.5 * Math.SQRT1_2 + 0.01; for (const [ax, az] of [[-1, -1], [1, -1], [1, 1], [-1, 1]]) P(k, new THREE.SphereGeometry(0.019, 8, 6), 0x8a5a32, [wx + ax * rr * 0.72, y0 + 0.3, wz - 0.05 + az * rr], [0, 0, 0], [1, 0.8, 1]); }
   k.blockers.push({ x0: wx - 0.38, x1: wx + 0.38, z0: wz - 0.82, z1: wz + 0.95, y1: 0.75 });
 }
 
@@ -64,6 +71,14 @@ export function lawnmower(k, x, z) {
   for (const s of [-1, 1]) { rod(k, [x + s * 0.2, 0.2, z + 0.2], [x + s * 0.2, 0.62, z + 0.62], 0.013, 0x3a3a3a); rod(k, [x + s * 0.2, 0.62, z + 0.62], [x + s * 0.2, 0.92, z + 0.88], 0.013, 0x3a3a3a); }
   rod(k, [x - 0.2, 0.92, z + 0.88], [x + 0.2, 0.92, z + 0.88], 0.018, 0x111111); rod(k, [x - 0.18, 0.88, z + 0.84], [x + 0.18, 0.88, z + 0.84], 0.009, 0xc62828);   // grip, and the safety bar
   rod(k, [x + 0.2, 0.75, z + 0.73], [x + 0.06, 0.38, z - 0.1], 0.004, 0x111111, 4);                            // the cable
+  // the fine bits: a pull-start cord to its grip on the handle, height levers and hubcaps at the wheels, folding knobs,
+  // vents in the deck
+  rod(k, [x - 0.06, 0.36, z - 0.015], [x - 0.2, 0.55, z + 0.55], 0.0025, 0xd8d8d0, 4); P(k, new RoundedBoxGeometry(0.03, 0.03, 0.09, 2, 0.01), 0x111111, [x - 0.2, 0.55, z + 0.55], [0.8, 0, 0]);
+  for (const [dx, dz] of [[-0.25, -0.24], [0.25, -0.24], [-0.25, 0.2], [0.25, 0.2]]) { const s = Math.sign(dx);
+    P(k, new THREE.CylinderGeometry(0.03, 0.03, 0.006, 14), 0xc8ccd0, [x + dx + s * 0.0165, 0.085, z + dz], [0, 0, Math.PI / 2]);
+    rod(k, [x + s * 0.222, 0.2, z + dz + 0.04], [x + s * 0.235, 0.29, z + dz + 0.08], 0.006, 0x3a3a3a, 6); P(k, new THREE.SphereGeometry(0.013, 8, 6), 0x111111, [x + s * 0.235, 0.29, z + dz + 0.08]); }
+  for (const s of [-1, 1]) P(k, new THREE.CylinderGeometry(0.022, 0.022, 0.02, 8), 0x111111, [x + s * 0.22, 0.62, z + 0.62], [0, 0, Math.PI / 2]);
+  for (let i = 0; i < 4; i++) P(k, new THREE.BoxGeometry(0.06, 0.004, 0.012), 0x5a1212, [x - 0.15 + (i % 2) * 0.3, 0.221, z - 0.24 + Math.floor(i / 2) * 0.03]);
   k.blockers.push({ x0: x - 0.32, x1: x + 0.32, z0: z - 0.36, z1: z + 0.95, y1: 0.45 });
 }
 // a plastic watering can: the body, its rounded shoulder, a long spout with the rose on the end, a handle over the top
@@ -74,6 +89,12 @@ export function wateringCan(k, x, z, col = 0x2e7d32) {
   P(k, new THREE.CylinderGeometry(0.044, 0.044, 0.006, 14), 0x1b5e20, [x, 0.39, z - 0.46], [-0.85, 0, 0]);
   P(k, new THREE.TorusGeometry(0.11, 0.013, 8, 16, Math.PI), col, [x, 0.26, z + 0.01], [0, Math.PI / 2, 0]);
   rod(k, [x, 0.17, z + 0.12], [x, 0.3, z + 0.13], 0.012, col);
+  // the fine bits: the rose's holes, the stay to the spout, moulding lines round the body, a rim round the filler
+  { const th = -0.85, ax = new THREE.Vector3(0, Math.cos(th), Math.sin(th)), pp = new THREE.Vector3(0, -Math.sin(th), Math.cos(th)), c = new THREE.Vector3(x, 0.39, z - 0.46).addScaledVector(ax, 0.003);
+    for (let i = 0; i < 9; i++) { const r = i === 0 ? 0 : i < 4 ? 0.014 : 0.028, a = i * 2.1; const q = c.clone().addScaledVector(pp, Math.sin(a) * r); q.x += Math.cos(a) * r; P(k, new THREE.SphereGeometry(0.0035, 6, 4), 0x0f3d12, [q.x, q.y, q.z]); } }
+  rod(k, [x, 0.2, z - 0.115], [x, 0.21, z - 0.262], 0.006, col, 6);
+  for (const y of [0.06, 0.16]) P(k, new THREE.TorusGeometry(0.1205, 0.003, 4, 24), shadeOf(col, 0.8), [x, y, z], [Math.PI / 2, 0, 0]);
+  P(k, new THREE.TorusGeometry(0.04, 0.006, 6, 16), shadeOf(col, 0.85), [x, 0.272, z], [Math.PI / 2, 0, 0]);
 }
 // a reclining sun lounger: a white tubular frame on four legs with little wheels at the head, a slatted seat and a
 // propped-up slatted back, and a striped towel laid along it. Head toward -z. (Its top is a collider and a blocker.)
@@ -91,6 +112,11 @@ export function lounger(k, x, z, towel) {
   for (let i = 0; i < 8; i++) P(k, new THREE.BoxGeometry(0.52, 0.012, 0.15), i % 2 ? towel : 0xffffff, [x, top + 0.03, z - 0.45 + i * 0.15]);
   for (let i = 0; i < 4; i++) P(k, new THREE.BoxGeometry(0.52, 0.012, 0.15), i % 2 ? 0xffffff : towel, [x, top + 0.07 + 0.106 * i, z - 0.6 - 0.106 * i], [0.785, 0, 0]);
   P(k, new THREE.BoxGeometry(0.52, 0.12, 0.012), towel, [x, top - 0.03, z + 0.73]);
+  // the fine bits: rubber feet, rivets at the joints, the notched rack the prop sits in, a fringe on the towel
+  for (const s of [-1, 1]) { P(k, new THREE.CylinderGeometry(0.02, 0.02, 0.025, 10), 0x3a3a3a, [x + s * 0.3, 0.0125, z + 0.85]);
+    for (const zz of [-0.55, -0.45, 0.85]) P(k, new THREE.SphereGeometry(0.02, 8, 6), 0xd8d8d8, [x + s * 0.3, top, z + zz]);
+    for (let i = 0; i < 4; i++) P(k, new THREE.BoxGeometry(0.012, 0.025, 0.012), 0xcfcfcf, [x + s * 0.3, top - 0.022, z - 0.32 + i * 0.05]); }
+  for (let i = 0; i < 12; i++) P(k, new THREE.BoxGeometry(0.008, 0.03, 0.004), i % 2 ? towel : 0xffffff, [x - 0.24 + i * 0.0436, top - 0.105, z + 0.73]);
   k.colliders.push({ min: new THREE.Vector3(x - 0.33, top - 0.03, z - 0.6), max: new THREE.Vector3(x + 0.33, top + 0.04, z + 0.95) });
   k.blockers.push({ x0: x - 0.33, x1: x + 0.33, z0: z - 1.1, z1: z + 0.95, y1: top + 0.04 });
 }
@@ -106,6 +132,14 @@ export function birdBath(k, x, z) {
   P(k, new THREE.SphereGeometry(0.026, 8, 6), 0x6a4a32, [bx + 0.04, by + 0.035, z]); P(k, new THREE.ConeGeometry(0.007, 0.022, 6), 0x2a2a2a, [bx + 0.07, by + 0.035, z], [0, 0, -Math.PI / 2]);
   P(k, new THREE.BoxGeometry(0.05, 0.008, 0.03), 0x4a3424, [bx - 0.06, by + 0.01, z], [0, 0, 0.4]);
   for (const s of [-1, 1]) rod(k, [bx, by - 0.03, z + s * 0.01], [bx, by - 0.055, z + s * 0.012], 0.003, 0x3a2a1a, 4);
+  // the fine bits: moss round the foot and the rim, a ring on the water and a leaf floating, a moulding under the
+  // bowl, the robin's eye and wing
+  for (let i = 0; i < 5; i++) { const a = i * 1.37; P(k, new THREE.SphereGeometry(0.03, 8, 5), [0x5a7a2a, 0x6a8a32, 0x4a6a24][i % 3], [x + Math.cos(a) * 0.17, 0.062, z + Math.sin(a) * 0.17], [0, a, 0], [1.3, 0.3, 0.9]); }
+  for (let i = 0; i < 3; i++) { const a = 2 + i * 1.9; P(k, new THREE.SphereGeometry(0.025, 8, 5), 0x5a7a2a, [x + Math.cos(a) * 0.32, 0.85, z + Math.sin(a) * 0.32], [0, a, 0], [1.2, 0.3, 0.8]); }
+  P(k, new THREE.TorusGeometry(0.15, 0.002, 4, 32), 0x9ad0e8, [x, 0.8235, z], [Math.PI / 2, 0, 0]); P(k, new THREE.SphereGeometry(0.02, 8, 4), 0x8a6a2a, [x - 0.1, 0.823, z + 0.05], [0, 0.5, 0], [1.4, 0.12, 0.7]);
+  P(k, new THREE.TorusGeometry(0.115, 0.01, 6, 24), S, [x, 0.69, z], [Math.PI / 2, 0, 0]);
+  for (const s of [-1, 1]) P(k, new THREE.SphereGeometry(0.005, 6, 4), 0x050505, [bx + 0.055, by + 0.045, z + s * 0.022]);
+  P(k, new THREE.SphereGeometry(0.03, 8, 6), 0x4a3424, [bx - 0.01, by + 0.005, z + 0.03], [0, 0, 0.3], [1.3, 0.7, 0.35]);
   k.blockers.push({ x0: x - 0.3, x1: x + 0.3, z0: z - 0.3, z1: z + 0.3, y1: 0.86 });
 }
 // a garden gnome: boots, blue tunic with a belt and buckle, mittens, a white beard, a big nose, a floppy red hat
@@ -122,6 +156,13 @@ export function gnome(k, x, z, ry = 0) {
   for (const s of [-1, 1]) P(k, new THREE.SphereGeometry(0.008, 6, 4), 0x1a1a1a, at(s * 0.022, 0.285, 0.05));
   P(k, new THREE.ConeGeometry(0.065, 0.14, 16), 0xd32f2f, at(0, 0.36, -0.005)); P(k, new THREE.ConeGeometry(0.03, 0.08, 12), 0xd32f2f, at(0, 0.45, -0.035), [-0.6, ry, 0]);
   P(k, new THREE.TorusGeometry(0.06, 0.008, 6, 18), 0xb02020, at(0, 0.3, 0), [Math.PI / 2, 0, 0]);
+  // the fine bits: buttons down the tunic, rosy cheeks, eyebrows, thumbs on the mittens, chips in the paint, moss on the base
+  for (const y of [0.14, 0.165, 0.19]) { const r = 0.08 - (y - 0.1) / 0.07 * 0.01; P(k, new THREE.SphereGeometry(0.007, 6, 4), 0x1a1a1a, at(0, y, r - 0.002)); }
+  for (const s of [-1, 1]) { P(k, new THREE.SphereGeometry(0.015, 8, 6), 0xf09a8a, at(s * 0.032, 0.25, 0.043));
+    P(k, new THREE.BoxGeometry(0.022, 0.006, 0.008), 0xf4f4f4, at(s * 0.022, 0.3, 0.05), [0, ry, -s * 0.2]);
+    P(k, new THREE.SphereGeometry(0.009, 6, 4), 0xc8a030, at(s * 0.045, 0.13, 0.075)); }
+  for (const [dx, y, dz] of [[0.03, 0.34, 0.045], [-0.04, 0.37, 0.025]]) P(k, new THREE.SphereGeometry(0.008, 6, 4), 0xe8d8c8, at(dx, y, dz), [0, 0, 0], [1, 1, 0.4]);
+  P(k, new THREE.SphereGeometry(0.03, 8, 5), 0x5a7a2a, at(0.07, 0.03, -0.04), [0, 0, 0], [1.2, 0.25, 0.9]);
 }
 // a football: white with black pentagon patches (on the twelve points of an icosahedron)
 export function football(k, x, z, R = 0.11) {
@@ -129,6 +170,10 @@ export function football(k, x, z, R = 0.11) {
   const ico = new THREE.IcosahedronGeometry(1, 0), pa = ico.attributes.position, seen = [];
   for (let i = 0; i < pa.count; i++) { const v = new THREE.Vector3().fromBufferAttribute(pa, i).normalize(); if (seen.some(s => s.distanceTo(v) < 0.01)) continue; seen.push(v);
     const g = new THREE.CylinderGeometry(R * 0.34, R * 0.34, 0.004, 5); g.translate(0, R + 0.0005, 0); g.applyQuaternion(_q.setFromUnitVectors(_up, v)); g.translate(x, R, z); k.parts.push(part(g, 0x111111)); }
+  // the fine bits: a stitched seam round every patch, the valve, a grass stain
+  for (const v of seen) { const g = new THREE.TorusGeometry(R * 0.37, 0.0012, 3, 20); g.rotateX(Math.PI / 2); g.translate(0, Math.sqrt(R * R - (R * 0.37) ** 2) + 0.0006, 0); g.applyQuaternion(_q.setFromUnitVectors(_up, v)); g.translate(x, R, z); k.parts.push(part(g, 0x8a8a8a)); }
+  P(k, new THREE.CylinderGeometry(0.004, 0.004, 0.004, 8), 0x2a2a2a, [x + R * 0.6, R + R * 0.8, z], [0, 0, -0.64]);
+  P(k, new THREE.SphereGeometry(0.03, 8, 5), 0x7a9a4a, [x - R * 0.7, R * 0.3, z + R * 0.68], [0, 0.8, 0], [1, 1, 0.2]);
 }
 // garden tools leant against a wall (at x = wx, leaning into it): spade, fork, rake, each with a turned ash shaft,
 // a D-handle or a knob, and a proper steel head
@@ -147,6 +192,11 @@ export function gardenTools(k, wx, zs) {
     P(k, new THREE.SphereGeometry(0.02, 8, 6), ASH, [t[0] + 0.01, t[1] + 0.01, z]);
     P(k, new THREE.BoxGeometry(0.03, 0.025, 0.4), STEEL, [wx - 0.35, 0.09, z]); rod(k, [wx - 0.33, 0.28, z], [wx - 0.35, 0.1, z - 0.12], 0.006, STEEL, 4); rod(k, [wx - 0.33, 0.28, z], [wx - 0.35, 0.1, z + 0.12], 0.006, STEEL, 4);
     for (let i = 0; i < 12; i++) rod(k, [wx - 0.35, 0.08, z - 0.18 + i * 0.033], [wx - 0.36, 0.01, z - 0.18 + i * 0.033], 0.004, STEEL, 4); }
+  // the fine bits: rivets through the sockets, mud on the spade and the fork, a dark worn band where the hand goes
+  for (const z of zs.slice(0, 2)) { for (const s of [-1, 1]) P(k, new THREE.SphereGeometry(0.005, 6, 4), 0x6a7078, [wx - 0.325, 0.33, z + s * 0.019]);
+    const t = (0.85 - 0.28) / (1.18 - 0.28); rod(k, [wx - 0.32 + Math.sin(lean) * 1.15 * t, 0.28 + 0.9 * t, z], [wx - 0.32 + Math.sin(lean) * 1.15 * (t + 0.12), 0.28 + 0.9 * (t + 0.12), z], 0.0168, 0x7a4a24, 8); }
+  for (const dz of [-0.05, 0.04]) P(k, new THREE.SphereGeometry(0.03, 8, 5), 0x4a3424, [wx - 0.33, 0.05, zs[0] + dz], [0, 0, 0], [0.5, 0.6, 1]);
+  for (let i = 0; i < 4; i++) P(k, new THREE.SphereGeometry(0.011, 6, 4), 0x4a3424, [wx - 0.334, 0.04, zs[1] - 0.075 + i * 0.05]);
 }
 // a hose reel: a green drum between two wheels on a frame with a handle, the hose wound round it (rings of tube) and
 // its end with the spray gun hanging off. Axle along x.
@@ -158,6 +208,12 @@ export function hoseReel(k, x, y, z) {
   rod(k, [x + 0.15, y, z], [x + 0.24, y + 0.05, z], 0.01, 0x1b5e20); rod(k, [x + 0.24, y + 0.05, z], [x + 0.24, y + 0.16, z], 0.014, 0xf0c000);   // the crank
   rod(k, [x - 0.06, y - 0.12, z - 0.02], [x - 0.15, 0.02, z - 0.35], 0.011, 0x3a8a3a);
   P(k, new RoundedBoxGeometry(0.05, 0.16, 0.04, 2, 0.012), 0xf0c000, [x - 0.17, 0.05, z - 0.4], [1.4, 0, 0]);   // spray gun
+  // the fine bits: caps on the drum's hubs, rubber feet, a brass connector where the hose comes off, the gun's nozzle and trigger
+  for (const s of [-1, 1]) { P(k, new THREE.CylinderGeometry(0.03, 0.03, 0.01, 14), 0xf0c000, [x + s * 0.145, y, z], [0, 0, Math.PI / 2]);
+    for (const dz of [-0.18, 0.18]) P(k, new THREE.CylinderGeometry(0.018, 0.018, 0.02, 8), 0x111111, [x + s * 0.17, 0.01, z + dz]); }
+  P(k, new THREE.CylinderGeometry(0.016, 0.016, 0.03, 10), 0xc8a040, [x - 0.06, y - 0.12, z - 0.02], [-0.3, 0, 0.4]);
+  P(k, new THREE.CylinderGeometry(0.012, 0.016, 0.03, 10), 0x1a1a1a, [x - 0.17, 0.05 - 0.016, z - 0.4 - 0.094], [1.4, 0, 0]);
+  P(k, new THREE.BoxGeometry(0.015, 0.02, 0.05), 0x1a1a1a, [x - 0.17, 0.075, z - 0.4]);
 }
 // soil in the top of a pot (radius r at height y): dark earth with a bit of a mound and a few bits of bark
 export function potSoil(k, x, y, z, r) {
