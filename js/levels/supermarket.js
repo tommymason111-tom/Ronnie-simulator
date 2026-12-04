@@ -16,8 +16,13 @@ import { Kit, tileTex, canvasTex, FONT, streetViewTex } from './kit.js';
 import { Dormant } from './dormant.js';
 import { buildLidlExterior } from './lidlExterior.js';
 import { part } from '../geo.js';
+import { bev, tagRange, guessKind, reliefFromMaps, WOOD, METAL, GLAZE, PAINT, STONE } from './surface.js';
+import { frame, FACE, gondola, multideck, headerBoard, glassDoors, wireBins, cardOnStick, pallet as palletFit, crate, hangingSign, bracket, rollCage, tallBin, MD_TOP } from './shopfit.js';
 
 const H = 4.0;
+// what the shop's own colours are made of (anything else is guessed from its colour: surface.js guessKind)
+const KNOWN = new Map([[0xe2dfd8, [6, 0.15]], [0xc6c9cd, [6, 0.35]], [0xdadcdf, [6, 0.4]], [0x26282c, [6, 0.3]], [0xfafafa, [6, 0.45]], [0xd8dce0, [4, 0.8]], [0xa8aeb6, [4, 0.6]],
+  [0xc8ccd2, [4, 0.65]], [0x9aa0a6, [4, 0.6]], [0x9aa0a8, [4, 0.6]], [0x888888, [4, 0.55]], [0x777777, [4, 0.5]], [0xe8dcc0, [2, 0.05]], [0xd8c8a8, [2, 0.05]], [0x1e4ea8, [6, 0.4]], [0xffd400, [6, 0.4]]]);
 // the angled bakery line (glass, with the bins in front of it) and the rooms
 const G0 = [3.4, 2.62], G1 = [6.96, 7.1], G2 = [11.0, 8.17];
 const INSIDE = [
@@ -42,10 +47,13 @@ export function buildSupermarket(scene) {
   const wallZ = (z, x0, x1, h = H, c = WALL) => R(x0 - T2, z - T2, x1 + T2, z + T2, h, h / 2, c, { collide: true, block: true });
   const sign = (t, w, h, pos, rot, o = {}) => k.label(t, w, h, pos, rot, o);
   const blk = (x0, z0, x1, z1, y1 = 2) => k.blockers.push({ x0, x1, z0, z1, y1 });
+  const col = (x0, y0, z0, x1, y1, z1) => k.colliders.push({ min: new THREE.Vector3(Math.min(x0, x1), y0, Math.min(z0, z1)), max: new THREE.Vector3(Math.max(x0, x1), y1, Math.max(z0, z1)) });
+  // (a fixture made of detailed parts has no plain box: this records its solid core, so the walls' dressing stops at it
+  // and the baked shading sees it, as it did the old box)
+  const ghost = (x0, y0, z0, x1, y1, z1) => (k.boxRec = k.boxRec || []).push({ g: {}, color: -1, off: [0, 0, 0], min: [Math.min(x0, x1), y0, Math.min(z0, z1)], max: [Math.max(x0, x1), y1, Math.max(z0, z1)] });
   const BS = { bg: '#1e4ea8', fg: '#ffd400', border: '#ffd400', size: 54 };
   const hang = (t, x, z, w = 2.2, ry = 0) => {
-    for (const dx of [-w / 2 + 0.15, w / 2 - 0.15]) k.box(0.01, 0.75, 0.01, x + Math.cos(ry) * dx, H - 0.38, z - Math.sin(ry) * dx, 0x333333);
-    k.box(w + 0.04, 0.49, 0.02, x, H - 0.98, z, 0x1e4ea8, { rot: [0, ry, 0] });                                  // the sign board itself
+    hangingSign(k, x, z, w, ry, H, H - 0.98);                                                                    // wires, grippers, the board in its frame
     sign(t, w, 0.45, [x + Math.sin(ry) * 0.012, H - 0.98, z + Math.cos(ry) * 0.012], [0, ry, 0], BS);
     sign(t, w, 0.45, [x - Math.sin(ry) * 0.012, H - 0.98, z - Math.cos(ry) * 0.012], [0, ry + Math.PI, 0], BS);
   };
@@ -87,12 +95,11 @@ export function buildSupermarket(scene) {
     k.box(0.06, 0.16, 0.1, 3.29, 1.35, zb + 0.22, 0x2a2a2a); k.box(0.01, 0.1, 0.07, 3.255, 1.36, zb + 0.22, 0x445566); k.lamp(3.25, 1.43, zb + 0.22, 0x39ff14, 0.01, false);
     blk(3.2, za - 0.08, 3.55, za + 0.06, H); blk(3.2, zb - 0.06, 3.55, zb + 0.08, H);
     // a cage trolley of stock waiting by the door, a tall bin
-    const cz = za - 0.55; R(2.7, cz - 0.35, 3.25, cz + 0.35, 0.05, 0.12, 0x777777); for (const [dx, dz] of [[-0.25, -0.33], [0.25, -0.33], [-0.25, 0.33], [0.25, 0.33]]) k.box(0.02, 1.55, 0.02, 2.975 + dx, 0.9, cz + dz, 0x888888);
-    for (let y = 0.3; y < 1.7; y += 0.18) { k.box(0.52, 0.015, 0.015, 2.975, y, cz - 0.33, 0x888888); k.box(0.015, 0.015, 0.66, 2.73, y, cz, 0x888888); }
-    for (let i = 0; i < 6; i++) carton(2.76 + (i % 2) * 0.24, cz - 0.3 + Math.floor(i / 2) * 0.0, 2.98 + (i % 2) * 0.24, cz + 0.3, 0.3, 0.3 + Math.floor(i / 2) * 0.32, [0xc8a070, 0xd6b48a, 0xb8905a][i % 3]);
-    for (const [dx, dz] of [[-0.22, -0.3], [0.22, -0.3], [-0.22, 0.3], [0.22, 0.3]]) k.cyl(0.03, 0.03, 0.05, 2.975 + dx, 0.03, cz + dz, 0x222222, 8);
-    blk(2.68, cz - 0.37, 3.27, cz + 0.37, 1.7);
-    k.cyl(0.17, 0.15, 0.85, 3.08, 0.425, zb + 0.55, 0x2a2a2a, 12, { block: true }); k.cyl(0.18, 0.18, 0.04, 3.08, 0.86, zb + 0.55, 0x1e4ea8, 12);
+    const cz = za - 0.33, cp = frame(k, 2.975, cz, FACE.nx);      // (its open front to the shop)
+    rollCage(cp, 0.54, 0.55, 1.45); col(2.7, 0.12, cz - 0.27, 3.25, 0.15, cz + 0.27);
+    for (let i = 0; i < 6; i++) carton(2.73 + (i % 2) * 0.26, cz - 0.22, 2.97 + (i % 2) * 0.26, cz + 0.22, 0.3, 0.301 + Math.floor(i / 2) * 0.302, [0xc8a070, 0xd6b48a, 0xb8905a][i % 3]);
+    blk(2.68, cz - 0.29, 3.27, cz + 0.29, 1.7);
+    tallBin(frame(k, 3.03, zb + 0.11, FACE.nx)); blk(2.85, zb - 0.07, 3.21, zb + 0.29, 0.96); ghost(2.89, 0, zb - 0.02, 3.17, 0.8, zb + 0.24);
   }
   wallZ(-1.4, 3.4, 6.0); wallZ(-1.4, 7.0, 8.5); R(6.0, -1.48, 7.0, -1.32, H - 2.2, 2.2 + (H - 2.2) / 2, WALL);    // stock room | bake-off room (door)
   wallX(8.5, -14.7, 4.6); wallZ(4.6, 8.5, 11); wallX(11, 4.6, G2[1]);
@@ -142,61 +149,67 @@ export function buildSupermarket(scene) {
   // a tall double-sided gondola run along z
   const shelf = (x, z0, z1, left, right) => {
     const len = z1 - z0, zc = (z0 + z1) / 2;
-    k.box(0.5, 1.8, len, x, 0.9, zc, SHELF, { collide: true, block: true });
-    k.box(1.1, 0.1, len, x, 0.05, zc, BLACK);
+    gondola(k, x, z0, z1, { levels: LEVELS });
+    col(x - 0.25, 0, z0, x + 0.25, 1.8, z1); blk(x - 0.25, z0, x + 0.25, z1, 1.8); ghost(x - 0.22, 0, z0, x + 0.22, 1.8, z1);
     for (const [side, cats] of [[-1, left], [1, right]]) {
       LEVELS.forEach((y, li) => {
-        k.box(0.3, 0.03, len, x + side * 0.4, y, zc, LEDGE, { collide: true });
-        k.texBox(0.006, 0.04, len, x + side * 0.553, y - 0.005, zc, PRICES, { tile: 0.5 });
-        stock.addRun(cats[li], x + side * 0.37, y + 0.016, z0 + 0.05, z1 - 0.05, side);
+        col(x + side * 0.25, y - 0.0125, z0, x + side * 0.55, y + 0.015, z1);
+        k.texBox(0.005, 0.033, len - 0.01, x + side * 0.5665, y - 0.0075, zc, PRICES, { tile: 0.5 });      // (in the shelf's ticket channel)
+        stock.addRun(cats[li], x + side * 0.41, y + 0.016, z0 + 0.05, z1 - 0.05, side);      // (two rows deep, clear of the spine)
       });
       for (let z = z0 + 0.4; z < z1 - 0.3; z += 0.55) for (const y of [0.62, 1.12, 1.57]) k.spawns.push(new THREE.Vector3(x + side * 0.45, y, z + (y > 1 ? 0.2 : 0)));
-      R(x + side * 0.25 - 0.004, z0, x + side * 0.25 + 0.004, z1, 0.14, 1.95, BLUE);
     }
     k.blockers.push({ x0: x - 0.56, x1: x + 0.56, z0, z1, y1: 1.8 });
   };
   const wallShelf = (x, z0, z1, dir, cats) => {
     const len = z1 - z0, zc = (z0 + z1) / 2;
-    k.box(0.12, 2.0, len, x, 1.0, zc, SHELF, { collide: true }); k.box(0.55, 0.1, len, x + dir * 0.27, 0.05, zc, BLACK);
-    LEVELS.forEach((y, li) => { k.box(0.4, 0.03, len, x + dir * 0.26, y, zc, LEDGE, { collide: true }); k.texBox(0.006, 0.04, len, x + dir * 0.463, y - 0.005, zc, PRICES, { tile: 0.5 }); stock.addRun(cats[li], x + dir * 0.3, y + 0.016, z0 + 0.05, z1 - 0.05, dir); });
+    gondola(k, x, z0, z1, { sides: [dir], spine: 0.06, shelf: 0.46, base: 0.545, H: 2.0, levels: LEVELS });
+    col(x - 0.06, 0, z0, x + 0.06, 2.0, z1); ghost(x - 0.06, 0, z0, x + 0.06, 2.0, z1);
+    LEVELS.forEach((y, li) => { col(x + dir * 0.06, y - 0.0125, z0, x + dir * 0.46, y + 0.015, z1); k.texBox(0.005, 0.033, len - 0.01, x + dir * 0.4765, y - 0.0075, zc, PRICES, { tile: 0.5 }); stock.addRun(cats[li], x + dir * 0.3, y + 0.016, z0 + 0.05, z1 - 0.05, dir); });
     for (let z = z0 + 0.4; z < z1 - 0.3; z += 0.55) for (const y of [0.62, 1.12, 1.57]) k.spawns.push(new THREE.Vector3(x + dir * 0.36, y, z));
     k.blockers.push({ x0: Math.min(x, x + dir * 0.48), x1: Math.max(x, x + dir * 0.48), z0, z1, y1: 2 });
   };
   // an open multideck chiller along x (facing +z/-z) or along z (facing +x/-x); `tiers` 4 (tall) or 3 (low island)
-  const chiller = (along, c, a0, a1, dir, cats, tag, { low = false } = {}) => {
-    const len = a1 - a0, ac = (a0 + a1) / 2, P = (o, w, h, d, y, col, opts) => along === 'x' ? k.box(len * w, h, d, ac, y, c + dir * o, col, opts) : k.box(d, h, len * w, c + dir * o, y, ac, col, opts);
-    const TOP = low ? 1.25 : 2.1, tiers = low ? [0.35, 0.72, 1.05] : [0.35, 0.75, 1.15, 1.55];
-    P(0.05, 1, TOP, 0.1, TOP / 2, BLACK); P(0.35, 1, 0.3, 0.6, 0.15, BLACK, { collide: true });
-    if (!low) { P(0.32, 1, 0.12, 0.66, 2.1, BLACK); P(0.6, 1, 0.03, 0.06, 2.02, 0xeaf6ff); }
+  const chiller = (along, c, a0, a1, dir, cats, tag) => {
+    const len = a1 - a0, ac = (a0 + a1) / 2, ry = along === 'x' ? (dir > 0 ? FACE.pz : FACE.nz) : (dir > 0 ? FACE.px : FACE.nx);
+    const W = (o, a) => along === 'x' ? [a, c + dir * o] : [c + dir * o, a];      // (a spot: o out from the back, a along)
+    const box2 = (o0, o1, y0, y1, fn) => { const [xa, za] = W(o0, a0), [xb, zb] = W(o1, a1); fn(xa, y0, za, xb, y1, zb); };
+    const TOP = MD_TOP, tiers = [0.35, 0.75, 1.15, 1.55];
+    const [mx, mz] = W(0, ac); multideck(k, mx, mz, ry, len, tiers);
+    box2(0, 0.06, 0, TOP - 0.1, ghost);      // (under 2.2m: not taken for a wall by the skirting) box2(0.06, 0.66, 0, 0.3, (...b) => { ghost(...b); col(...b); });
     tiers.forEach((y, li) => {
-      P(0.33 - li * (low ? 0.06 : 0), 1, 0.025, 0.52 - li * (low ? 0.12 : 0), y, 0xe8ecef, { collide: true });
-      const pc = c + dir * (0.6 - li * (low ? 0.12 : 0)), pz = y - 0.005, run = 0.3 - li * (low ? 0.06 : 0);
-      if (along === 'x') { k.texBox(len, 0.04, 0.006, ac, pz, pc, PRICES, { tile: 0.5 }); stock.addRunX(cats[li], c + dir * run, y + 0.013, a0 + 0.05, a1 - 0.05, dir); }
-      else { k.texBox(0.006, 0.04, len, pc, pz, ac, PRICES, { tile: 0.5 }); stock.addRun(cats[li], c + dir * run, y + 0.013, a0 + 0.05, a1 - 0.05, dir); }
+      box2(0.08, 0.58, y - 0.011, y + 0.011, col);
+      const pc = c + dir * 0.5965, pz = y - 0.0105, run = 0.3;
+      if (along === 'x') { k.texBox(len - 0.1, 0.033, 0.005, ac, pz, pc, PRICES, { tile: 0.5 }); stock.addRunX(cats[li], c + dir * run, y + 0.013, a0 + 0.05, a1 - 0.05, dir); }
+      else { k.texBox(0.005, 0.033, len - 0.1, pc, pz, ac, PRICES, { tile: 0.5 }); stock.addRun(cats[li], c + dir * run, y + 0.013, a0 + 0.05, a1 - 0.05, dir); }
       for (let a = a0 + 0.35; a < a1 - 0.3; a += 0.6) k.spawns.push(along === 'x' ? new THREE.Vector3(a, y + 0.07, c + dir * (run + 0.12)) : new THREE.Vector3(c + dir * (run + 0.12), y + 0.07, a));
     });
-    if (!low) for (let a = a0 + 1; a < a1; a += 2) k.lamp(along === 'x' ? a : c + dir * 0.5, 1.98, along === 'x' ? c + dir * 0.5 : a, 0xe0f4ff, 0.05, false);
+    for (let a = a0 + 1; a < a1; a += 2) k.lamp(along === 'x' ? a : c + dir * 0.5, 1.98, along === 'x' ? c + dir * 0.5 : a, 0xe0f4ff, 0.05, false);
     if (along === 'x') blk(a0, Math.min(c, c + dir * 0.68), a1, Math.max(c, c + dir * 0.68), TOP); else blk(Math.min(c, c + dir * 0.68), a0, Math.max(c, c + dir * 0.68), a1, TOP);
-    if (tag && !low) { P(0.63, Math.min(1, 2.4 / len), 0.36, 0.03, 2.33, BLUE); for (const o of [-1.0, 1.0]) if (along === 'x') k.box(0.02, 0.3, 0.02, ac + o, 2.3, c + dir * 0.63, 0x888888); else k.box(0.02, 0.3, 0.02, c + dir * 0.63, 2.3, ac + o, 0x888888);
-      if (along === 'x') sign(tag, 2.2, 0.32, [ac, 2.33, c + dir * 0.6475], [0, dir > 0 ? 0 : Math.PI, 0], BS); else sign(tag, 2.2, 0.32, [c + dir * 0.6475, 2.33, ac], [0, dir * Math.PI / 2, 0], BS); }
+    if (tag) { const bw = Math.min(len - 0.2, 2.4); headerBoard(k, mx, mz, ry, bw, 0.36, TOP, 0.6);
+      const [sx, sz] = W(0.6 + 0.0165, ac); sign(tag, bw - 0.2, 0.32, [sx, TOP + 0.28, sz], [0, ry, 0], BS); }
   };
   // a stack of drinks / crisps / chocolate on a pallet at an aisle end, with a price board on a pole
   const STACKS = { can: ['KOLA 24 CANS £6.99', 0.125, 6], bottle: ['KOLA 2L 2 FOR £3', 0.32, 3], crisps: ['CRISPS MULTIPACK £1.49', 0.27, 3], choc: ['CHOCOLATE 3 FOR £2', 0.17, 4], wine: ['WINE £4.99', 0.345, 2] };
   const endStack = (x, z, cat, dir) => {      // a slim stack of boxes/packs against the end of an aisle (dir: which way it faces)
     const [txt, lh] = STACKS[cat], layers = Math.max(2, Math.min(4, Math.floor(0.62 / (lh + 0.008)))), cz = z + dir * 0.17;
-    R(x - 0.48, cz - 0.16, x + 0.48, cz + 0.16, 0.06, 0.03, 0xc8a070);
-    R(x - 0.47, cz - 0.15, x + 0.47, cz + 0.15, 0.02, 0.07, 0xd6b48a, { collide: true });
+    const put = frame(k, x, cz, dir > 0 ? FACE.pz : FACE.nz);
+    palletFit(put, 0, 0, 0.96, 0.32, 0, 0.08); col(x - 0.47, 0.06, cz - 0.15, x + 0.47, 0.08, cz + 0.15); ghost(x - 0.48, 0, cz - 0.16, x + 0.48, 0.08, cz + 0.16);
     stock.addStack(cat, x, cz, 0.88, 0.26, 0.08, layers, lh + 0.008, dir, cat === 'bottle' ? 0.1 : cat === 'can' ? 0.072 : cat === 'crisps' ? 0.11 : 0.1);
     const top = 0.09 + layers * (lh + 0.008);
-    R(x - 0.47, cz - 0.15, x + 0.47, cz + 0.15, 0.004, top, 0xe8f0f4);
-    k.box(0.02, 0.26, 0.02, x, top + 0.02, cz, 0x888888); k.box(0.52, 0.24, 0.02, x, top + 0.2, cz, 0xffd400); sign(txt, 0.5, 0.22, [x, top + 0.2, cz + dir * 0.0115], [0, dir > 0 ? 0 : Math.PI, 0], { bg: '#ffd400', fg: '#1e4ea8', border: null, size: 40 });
+    // a cardboard layer pad on top, the price board on a pole clamped to it in an aluminium frame
+    put(bev(0.94, 0.008, 0.3, 0.003), 0xd2b080, PAINT, 0.1, 0, top + 0.004, 0);
+    put(new THREE.CylinderGeometry(0.009, 0.009, 0.3, 8), 0x888c92, METAL, 0.6, 0, top + 0.15, -0.012); put(bev(0.06, 0.012, 0.05, 0.004), 0x333333, PAINT, 0.3, 0, top + 0.014, -0.012);
+    put(bev(0.52, 0.24, 0.02, 0.008), 0xffd400, PAINT, 0.35, 0, top + 0.2, 0);
+    for (const e of [-1, 1]) { put(bev(0.544, 0.012, 0.026, 0.004), 0xc8ccd0, METAL, 0.65, 0, top + 0.2 + e * 0.126, 0); put(bev(0.012, 0.264, 0.026, 0.004), 0xc8ccd0, METAL, 0.65, e * 0.266, top + 0.2, 0); }
+    sign(txt, 0.5, 0.22, [x, top + 0.2, cz + dir * 0.0115], [0, dir > 0 ? 0 : Math.PI, 0], { bg: '#ffd400', fg: '#1e4ea8', border: null, size: 40 });
     k.spawns.push(new THREE.Vector3(x, top + 0.1, cz));
     blk(x - 0.48, cz - 0.16, x + 0.48, cz + 0.16, top);
   };
 
   // ---- back wall: MILK, then more fridges
   chiller('x', -14.62, -10.9, -6.1, 1, ['milk', 'milk', 'milk', 'yog'], 'MILK');
-  chiller('x', -14.62, -6.0, 3.25, 1, ['meat', 'yog', 'jar', 'yog'], 'CHEESE, HAM & YOGHURTS');
+  chiller('x', -14.62, -6.0, 2.65, 1, ['meat', 'yog', 'jar', 'yog'], 'CHEESE, HAM & YOGHURTS');
   sign('MILK: 4 PINTS FOR £1.45 (RONNIE: "IS THAT ONE SERVING?")', 2.4, 0.4, [-8.5, 2.75, -14.61], [0, 0, 0], { bg: '#fff', fg: '#1e4ea8', border: '#ffd400', size: 40 });
   // ---- top half: all low, so you can see right over it
   const ZA0 = -12.3, ZA1 = -5.9, ZB0 = -3.5, ZB1 = 3.5;
@@ -212,24 +225,17 @@ export function buildSupermarket(scene) {
   };
   // tall upright freezers with glass doors: shelves of frozen food lit inside, a frosty glow, handles, a header strip
   const freezerBank = (x, z0, z1, dir, cats = ['froze', 'froze', 'froze', 'froze']) => {      // a bank against x (its back), doors facing dir (+1 / -1 along x)
-    const D = 0.72, H2 = 2.15, len = z1 - z0, zc = (z0 + z1) / 2, fx = x + dir * D;
-    R(Math.min(x, fx), z0, Math.max(x, fx), z1, 0.12, 0.06, BLACK);                                         // plinth
-    R(Math.min(x, fx), z0, Math.max(x, fx), z1, 0.08, H2 + 0.04, WHITE);                                     // top
-    R(Math.min(x, x + dir * 0.06), z0, Math.max(x, x + dir * 0.06), z1, H2, H2 / 2, 0xe8eef2);               // back
-    for (const z of [z0, z1]) R(Math.min(x, fx), z - 0.03, Math.max(x, fx), z + 0.03, H2, H2 / 2, WHITE);   // ends
-    [0.35, 0.78, 1.21, 1.64].forEach((y, li) => { R(Math.min(x, fx - dir * 0.08), z0 + 0.04, Math.max(x, fx - dir * 0.08), z1 - 0.04, 0.025, y, 0xd8e4ea, { collide: true });
+    const D = 0.72, H2 = 2.15, len = z1 - z0, zc = (z0 + z1) / 2, fx = x + dir * D, SH = [0.35, 0.78, 1.21, 1.64], TO = D - 0.1;
+    glassDoors(k, x, zc, dir > 0 ? FACE.px : FACE.nx, len, D, H2, { shelves: SH, shelfTo: TO });
+    ghost(x, 0, z0, x + dir * 0.06, H2, z1); ghost(x, 0, z0, fx, 0.12, z1); ghost(x, H2, z0, fx, H2 + 0.08, z1);
+    SH.forEach((y, li) => { col(x, y - 0.0125, z0 + 0.05, x + dir * (TO - 0.02), y + 0.0125, z1 - 0.05);
       stock.addRun(cats[li], x + dir * 0.35, y + 0.013, z0 + 0.08, z1 - 0.08, dir); if (cats[li] !== 'milk') stock.addRun(cats[li], x + dir * 0.18, y + 0.013, z0 + 0.08, z1 - 0.08, dir);
-      k.texBox(0.006, 0.035, len - 0.08, fx - dir * 0.08, y - 0.005, zc, PRICES, { tile: 0.5 });
+      k.texBox(0.005, 0.033, len - 0.1, x + dir * (TO - 0.02 + 0.0165), y - 0.0075, zc, PRICES, { tile: 0.5 });
       for (let z = z0 + 0.4; z < z1 - 0.3; z += 0.7) k.spawns.push(new THREE.Vector3(x + dir * 0.45, y + 0.08, z)); });
-    // the glass doors: frames, mullions, handles, frosty glass
-    const nd = Math.max(1, Math.round(len / 0.75)), dw = len / nd;
-    const g = new THREE.Mesh(new THREE.PlaneGeometry(len - 0.06, H2 - 0.18), glassMat); g.position.set(fx + dir * 0.005, 0.09 + (H2 - 0.18) / 2 + 0.03, zc); g.rotation.y = dir * Math.PI / 2; g.renderOrder = 3; scene.add(g);
-    for (let i = 0; i <= nd; i++) R(fx - 0.025, z0 + i * dw - 0.025, fx + 0.025, z0 + i * dw + 0.025, H2 - 0.1, H2 / 2 + 0.03, 0x2a2c30);
-    for (const y of [0.13, H2 - 0.03]) R(fx - 0.025, z0, fx + 0.025, z1, 0.05, y, 0x2a2c30);
-    for (let i = 0; i < nd; i++) k.box(0.03, 0.55, 0.025, fx + dir * 0.04, 1.1, z0 + i * dw + dw - 0.09, 0xc8ccd0);
+    // the glass in the doors (one pane for the bank: the frames hold it)
+    const dh = H2 - 0.125, g = new THREE.Mesh(new THREE.PlaneGeometry(len - 0.06, dh - 0.06), glassMat); g.position.set(fx + dir * 0.016, 0.12 + dh / 2, zc); g.rotation.y = dir * Math.PI / 2; g.renderOrder = 3; scene.add(g);
     for (let z = z0 + 0.4; z < z1; z += 0.9) k.lamp(fx - dir * 0.06, H2 - 0.12, z, 0xe0f4ff, 0.05, false);
     k.pool(fx + dir * 0.8, 0, zc, Math.min(4, len), 0xdff2ff);
-    R(Math.min(fx, fx + dir * 0.02), z0, Math.max(fx, fx + dir * 0.02), z1, 0.18, H2 + 0.15, BLUE);           // header strip
     blk(Math.min(x, fx) - 0.02, z0, Math.max(x, fx) + 0.02, z1, H2 + 0.1);
   };
   freezerBank(-10.95, -13.6, -6.2, 1);
@@ -238,25 +244,18 @@ export function buildSupermarket(scene) {
   // the MIDDLE AISLE: wire basket bins on a low plinth, special buys tipped in, price cards on sticks
   const CARDS = ['AIR FRYER £39.99', 'DRILL SET £24.99', 'SNORKEL SET £9.99', 'HEATED BLANKET £29.99', 'SLOW COOKER £19.99', 'SKI GOGGLES £12.99', 'WELDING MASK £14.99', 'PRESSURE WASHER £59.99', 'KITCHEN ROLL 4 £1.99', 'PADDLING POOL £7.99'];
   const cardTex = CARDS.map(t => canvasTex(256, 128, (g, w, h) => { g.fillStyle = '#ffd400'; g.fillRect(0, 0, w, h); g.fillStyle = '#1e4ea8'; g.fillRect(0, 0, w, 30); g.fillStyle = '#fff'; g.font = `900 20px ${FONT}`; g.textAlign = 'center'; g.fillText('MIDDLE OF LIDL', w / 2, 22); const [name, price] = [t.slice(0, t.lastIndexOf(' ')), t.slice(t.lastIndexOf(' ') + 1)]; g.fillStyle = '#1e4ea8'; g.font = `900 22px ${FONT}`; g.fillText(name, w / 2, 58, w - 12); g.fillStyle = '#e53935'; g.font = `900 40px ${FONT}`; g.fillText(price, w / 2, 106); }));
-  const WIRE = 0x9aa0a8;
   const baskets = (x, z0, z1) => {
     const len = z1 - z0, zc = (z0 + z1) / 2, W = 1.1, FL = 0.42, TOPY = 0.92;
-    R(x - W / 2, z0, x + W / 2, z1, 0.12, 0.06, BLACK);                                                         // plinth
-    R(x - W / 2 + 0.03, z0 + 0.03, x + W / 2 - 0.03, z1 - 0.03, 0.3, 0.27, 0x4a4e54);                          // frame under the bins
     const n = Math.max(2, Math.round(len / 1.25)), bl = len / n;
+    wireBins(k, x, z0, z1, n, { W, FL, TOPY }); ghost(x - W / 2, 0, z0, x + W / 2, 0.12, z1);
     for (let i = 0; i < n; i++) {
       const b0 = z0 + i * bl + 0.03, b1 = b0 + bl - 0.06, bc = (b0 + b1) / 2;
-      R(x - W / 2 + 0.03, b0, x + W / 2 - 0.03, b1, 0.012, FL, WIRE, { collide: true });                      // mesh floor
-      for (const y of [FL + 0.16, FL + 0.33, TOPY]) { R(x - W / 2 + 0.02, b0, x - W / 2 + 0.035, b1, 0.012, y, WIRE); R(x + W / 2 - 0.035, b0, x + W / 2 - 0.02, b1, 0.012, y, WIRE); R(x - W / 2 + 0.02, b0, x + W / 2 - 0.02, b0 + 0.015, 0.012, y, WIRE); R(x - W / 2 + 0.02, b1 - 0.015, x + W / 2 - 0.02, b1, 0.012, y, WIRE); }
-      for (let z = b0; z <= b1 + 1e-3; z += 0.08) for (const sx of [-1, 1]) k.box(0.008, TOPY - FL, 0.008, x + sx * (W / 2 - 0.028), (FL + TOPY) / 2, z, WIRE);       // the wire uprights
-      for (let xx = x - W / 2 + 0.03; xx <= x + W / 2 - 0.02; xx += 0.08) for (const zz of [b0 + 0.008, b1 - 0.008]) k.box(0.008, TOPY - FL, 0.008, xx, (FL + TOPY) / 2, zz, WIRE);
-      R(x - 0.008, b0, x + 0.008, b1, TOPY - FL, (FL + TOPY) / 2, WIRE);                                        // divider down the middle
+      col(x - W / 2 + 0.03, FL - 0.006, b0, x + W / 2 - 0.03, FL + 0.006, b1);                                 // mesh floor
       for (const side of [-1, 1]) {
         const cat = ['buy', 'buy', 'roll', 'buy', 'buy'][Math.floor(rnd() * 5)];
         stock.addStack(cat, x + side * 0.27, bc, 0.44, bl - 0.16, FL + 0.01, cat === 'roll' ? 2 : 2, cat === 'roll' ? 0.25 : 0.33, side, cat === 'roll' ? 0.2 : 0.3);
         const tex = cardTex[Math.floor(rnd() * cardTex.length)];
-        k.box(0.012, 0.5, 0.012, x + side * (W / 2 - 0.05), TOPY + 0.2, bc, 0x666666);
-        k.box(0.012, 0.19, 0.36, x + side * (W / 2 - 0.05), TOPY + 0.42, bc, 0xffd400);                                     // the card's stiff backing
+        cardOnStick(k, x + side * (W / 2 - 0.05), TOPY, bc, side > 0 ? FACE.px : FACE.nx);
         sign('card', 0.34, 0.17, [x + side * (W / 2 - 0.05 + 0.0075), TOPY + 0.42, bc], [0, side * Math.PI / 2, 0], { tex });
         k.spawns.push(new THREE.Vector3(x + side * 0.27, TOPY + 0.15, bc + (rnd() - 0.5) * 0.4));
       }
@@ -270,24 +269,21 @@ export function buildSupermarket(scene) {
   freezerBank(3.32, -11.9, -6.0, -1, ['yog', 'milk', 'meat', 'jar']);                   // dairy, salads & ready meals: glass-door fridges
   // the MONSTER fridge: black cabinet, lit green inside, three shelves packed with real cans behind a glass door
   { const x1 = 3.32, x0 = 2.7, z0 = -14.0, z1 = -12.3, zc = (z0 + z1) / 2, FH = 2.0;
-    R(x0, z0, x1, z1, 0.12, 0.06, BLACK); R(x0, z0, x1, z1, 0.1, FH - 0.05, BLACK);                                  // plinth, top
-    R(x1 - 0.05, z0, x1, z1, FH, FH / 2, 0x0e2a12); for (const z of [z0 + 0.03, z1 - 0.03]) R(x0, z - 0.03, x1, z + 0.03, FH, FH / 2, BLACK);
-    [0.16, 0.6, 1.04, 1.48].forEach(y => { R(x0 + 0.05, z0 + 0.06, x1 - 0.05, z1 - 0.06, 0.02, y, 0x9aa0a6, { collide: true });
+    const SH = [0.16, 0.6, 1.04, 1.48], D = x1 - x0, dh = FH - 0.125;
+    glassDoors(k, x1, zc, FACE.nx, z1 - z0, D, FH, { shelves: SH, shelfTo: D - 0.03, body: BLACK, liner: 0x0e2a12, header: 0x0a0a0a, doors: 2, frameCol: 0x111111, hdrH: 0.28 });
+    ghost(x1 - 0.06, 0, z0, x1, FH, z1); ghost(x0, 0, z0, x1, 0.12, z1);
+    SH.forEach(y => { col(x0 + 0.05, y - 0.0125, z0 + 0.06, x1 - 0.02, y + 0.0125, z1 - 0.06);
       stock.addRun('can', x0 + 0.3, y + 0.012, z0 + 0.1, z1 - 0.1, -1);
       for (let z = z0 + 0.3; z < z1 - 0.2; z += 0.4) k.spawns.push(new THREE.Vector3(x0 + 0.2, y + 0.1, z)); });
     for (const y of [0.45, 0.9, 1.35, 1.8]) k.lamp(x0 + 0.08, y, zc, 0x6aff4a, 0.05, false);
-    const gl = new THREE.Mesh(new THREE.PlaneGeometry(z1 - z0 - 0.12, FH - 0.25), glassMat); gl.position.set(x0 - 0.005, 0.12 + (FH - 0.25) / 2, zc); gl.rotation.y = -Math.PI / 2; gl.renderOrder = 3; scene.add(gl);
-    for (const z of [z0 + 0.03, zc, z1 - 0.03]) R(x0 - 0.03, z - 0.03, x0, z + 0.03, FH - 0.15, FH / 2, 0x111111);
-    for (const y of [0.13, FH - 0.12]) R(x0 - 0.03, z0, x0, z1, 0.05, y, 0x111111);
-    for (const z of [zc - 0.08, zc + 0.08]) k.box(0.03, 0.6, 0.025, x0 - 0.05, 1.05, z, 0xc8ccd0);
-    R(x0 - 0.04, z0, x0, z1, 0.28, FH + 0.1, BLACK);
+    const gl = new THREE.Mesh(new THREE.PlaneGeometry(z1 - z0 - 0.06, dh - 0.06), glassMat); gl.position.set(x0 - 0.016, 0.12 + dh / 2, zc); gl.rotation.y = -Math.PI / 2; gl.renderOrder = 3; scene.add(gl);
     const hdr = canvasTex(512, 96, (g, w, h) => { g.fillStyle = '#0a0a0a'; g.fillRect(0, 0, w, h); g.fillStyle = '#39ff14'; g.font = `900 64px ${FONT}`; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText('MONSTER', w / 2, h / 2 + 2); g.strokeStyle = '#39ff14'; g.lineWidth = 4; g.strokeRect(6, 6, w - 12, h - 12); });
-    k.label('MONSTER', z1 - z0 - 0.1, 0.24, [x0 - 0.045, FH + 0.1, zc], [0, -Math.PI / 2, 0], { tex: hdr, glow: true });
+    k.label('MONSTER', z1 - z0 - 0.1, 0.24, [x0 - 0.0315, FH + 0.2, zc], [0, -Math.PI / 2, 0], { tex: hdr, glow: true });
     blk(x0 - 0.06, z0, x1, z1, FH + 0.2);
   }
   k.pool(2.5, 0, -13.1, 2.4, 0x9fffb0);
   // ---- bottom half: alcohol, toiletries, chocolate sweets & crisps, veg
-  wallShelf(-10.95, ZB0, ZB1, 1, ['can', 'wine', 'wine', 'bottle']);
+  wallShelf(-10.86, ZB0, ZB1, 1, ['can', 'wine', 'wine', 'bottle']);
   shelf(AX, ZB0, ZB1, ['wine', 'bottle', 'wine', 'wine'], ['toil', 'toil', 'roll', 'toil']);
   shelf(BX, ZB0, ZB1, ['toil', 'roll', 'toil', 'toil'], ['choc', 'sweets', 'crisps', 'choc']);
   shelf(CX, ZB0, ZB1, ['crisps', 'choc', 'sweets', 'crisps'], ['cereal', 'loaf', 'tube', 'cereal']);
@@ -299,6 +295,7 @@ export function buildSupermarket(scene) {
   // fruit and veg: black crates on stands, the produce itself real (pick it up... it's veg, Ronnie)
   const PRODUCE = { apple: 0.036, orange: 0.037, pear: 0.04, tomato: 0.03, pepper: 0.04, banana: 0.04, cucumber: 0.025, carrot: 0.03, broccoli: 0.05, cauliflower: 0.05, celery: 0.04, sprout: 0.02 };
   const fillCrate = (type, cx, cz, w, d, y, tilt = 0, rotY = 0) => {
+    const m = { celery: 0.06, cucumber: 0.05, carrot: 0.035, banana: 0.04 }[type] || 0; w -= 2 * m; d -= 2 * m;      // (long ones turn any way: kept clear of the crate's sides)
     const r = PRODUCE[type] || 0.04, step = r * 2.05, nx = Math.max(1, Math.floor(w / step)), nz = Math.max(1, Math.floor(d / step));
     for (let i = 0; i < nx; i++) for (let j = 0; j < nz; j++) {
       const lx = -w / 2 + step * (i + 0.5), lz = -d / 2 + step * (j + 0.5), c = Math.cos(rotY), s = Math.sin(rotY);
@@ -306,26 +303,39 @@ export function buildSupermarket(scene) {
     }
   };
   const crates = (x, z, w, d, types, rows) => {
-    R(x - w / 2, z - d / 2, x + w / 2, z + d / 2, 0.66, 0.33, BLACK, { collide: true, block: true });
+    // a black steel display table: a top tray with a rolled edge, skirt panels, legs on levelling feet, a shelf below
+    const put = frame(k, x, z, FACE.pz);
+    put(bev(w, 0.04, d, 0.008), BLACK, PAINT, 0.35, 0, 0.64, 0);
+    for (const e of [-1, 1]) { put(bev(w - 0.02, 0.5, 0.012, 0.004), 0x2e3034, PAINT, 0.35, 0, 0.37, e * (d / 2 - 0.016)); put(bev(0.012, 0.5, d - 0.04, 0.004), 0x2e3034, PAINT, 0.35, e * (w / 2 - 0.016), 0.37, 0); }
+    for (const a of [-1, 1]) for (const e of [-1, 1]) { put(bev(0.04, 0.6, 0.04, 0.008), BLACK, PAINT, 0.4, a * (w / 2 - 0.02), 0.32, e * (d / 2 - 0.02)); put(new THREE.CylinderGeometry(0.022, 0.026, 0.02, 10), 0x444444, METAL, 0.5, a * (w / 2 - 0.02), 0.01, e * (d / 2 - 0.02)); }
+    put(bev(w - 0.06, 0.1, 0.008, 0.003), 0x18191b, PAINT, 0.3, 0, 0.07, d / 2 - 0.03); put(bev(w - 0.06, 0.1, 0.008, 0.003), 0x18191b, PAINT, 0.3, 0, 0.07, -d / 2 + 0.03);
+    col(x - w / 2, 0, z - d / 2, x + w / 2, 0.66, z + d / 2); blk(x - w / 2, z - d / 2, x + w / 2, z + d / 2, 0.66); ghost(x - w / 2 + 0.02, 0.02, z - d / 2 + 0.02, x + w / 2 - 0.02, 0.62, z + d / 2 - 0.02);
     const cw = w / 2, cd = d / rows;
     types.forEach((t, i) => { const cx = x - w / 4 + (i % 2) * cw, cz = z - d / 2 + cd / 2 + Math.floor(i / 2) * cd;
-      R(cx - cw / 2 + 0.03, cz - cd / 2 + 0.03, cx + cw / 2 - 0.03, cz + cd / 2 - 0.03, 0.02, 0.67, 0x3a3c40, { collide: true });
-      for (const [a, b, c2, d2] of [[-1, -1, 1, -1], [-1, 1, 1, 1], [-1, -1, -1, 1], [1, -1, 1, 1]]) R(cx + a * (cw / 2 - 0.03), cz + b * (cd / 2 - 0.03), cx + c2 * (cw / 2 - 0.03) + 0.015, cz + d2 * (cd / 2 - 0.03) + 0.015, 0.12, 0.74, 0x2a2c30);
-      fillCrate(t, cx, cz, cw - 0.12, cd - 0.12, 0.68); });
-    k.texBox(w, 0.05, 0.006, x, 0.66, z + d / 2 + 0.003, PRICES, { tile: 0.5 }); k.texBox(w, 0.05, 0.006, x, 0.66, z - d / 2 - 0.003, PRICES, { tile: 0.5 });
+      crate(put, cx - x, cz - z, cw - 0.04, cd - 0.04, 0.66, 0.13);
+      col(cx - cw / 2 + 0.03, 0.66, cz - cd / 2 + 0.03, cx + cw / 2 - 0.03, 0.68, cz + cd / 2 - 0.03);
+      fillCrate(t, cx, cz, cw - 0.16, cd - 0.16, 0.68); });
+    k.texBox(w - 0.02, 0.034, 0.005, x, 0.64, z + d / 2 + 0.0025, PRICES, { tile: 0.5 }); k.texBox(w - 0.02, 0.034, 0.005, x, 0.64, z - d / 2 - 0.0025, PRICES, { tile: 0.5 });
   };
   crates(0.95, -2.3, 0.95, 2.0, ['broccoli', 'carrot', 'cauliflower', 'pepper', 'cucumber', 'tomato'], 3);
   crates(0.95, 0.15, 0.95, 2.0, ['sprout', 'celery', 'pepper', 'carrot', 'broccoli', 'tomato'], 3);
   crates(0.95, 2.45, 0.95, 1.6, ['apple', 'orange', 'banana', 'pear'], 2);
   // the fruit & veg wall along the right-hand wall: three angled tiers of crates under a mirror
   { const x = 3.32, z0 = -3.6, z1 = 2.4, types = ['apple', 'orange', 'banana', 'pear', 'tomato', 'pepper', 'carrot', 'broccoli', 'cucumber', 'cauliflower'];
-    R(x - 0.75, z0, x, z1, 0.3, 0.15, BLACK, { block: true }); blk(x - 0.8, z0, x, z1, 1.6);
+    // a black steel stand: base, uprights every bay, three shelves stepping back up the wall, crates on each
+    const put = frame(k, x, (z0 + z1) / 2, FACE.nx), L = z1 - z0;      // (lz: out from the wall, -x; lx: +z)
+    put(bev(L, 0.3, 0.75, 0.01), BLACK, PAINT, 0.35, 0, 0.15, 0.375); put(bev(L - 0.02, 0.06, 0.012, 0.004), 0x18191b, PAINT, 0.3, 0, 0.05, 0.75);
+    k.blockers.push({ x0: x - 0.75, x1: x, z0, z1, y1: 0.3 }); blk(x - 0.8, z0, x, z1, 1.6); ghost(x - 0.75, 0, z0, x, 0.3, z1); ghost(x - 0.03, 0, z0, x, 1.6, z1 + 0.35);
+    for (let a = -L / 2 + 0.02; a <= L / 2 - 0.02 + 1e-3; a += (L - 0.04) / 5) put(bev(0.04, 1.2, 0.04, 0.008), BLACK, PAINT, 0.4, a, 0.9, 0.02);
     [[0.42, 0.7], [0.82, 0.5], [1.2, 0.3]].forEach(([y, d], ti) => {
-      R(x - d - 0.05, z0, x, z1, 0.04, y - 0.02, 0x2a2c30, { collide: true });
-      k.texBox(0.006, 0.05, z1 - z0, x - d - 0.055, y - 0.02, (z0 + z1) / 2, PRICES, { tile: 0.5 });
-      for (let z = z0, i = ti * 3; z < z1 - 0.3; z += 0.6, i++) { for (const [a0, b0, a1, b1] of [[x - d - 0.02, z + 0.03, x - 0.02, z + 0.05], [x - d - 0.02, z + 0.55, x - 0.02, z + 0.57], [x - d - 0.02, z + 0.03, x - d, z + 0.57], [x - 0.04, z + 0.03, x - 0.02, z + 0.57]]) R(a0, b0, a1, b1, 0.1, y + 0.05, 0x3a3c40); fillCrate(types[i % types.length], x - d / 2 - 0.02, z + 0.3, d - 0.1, 0.48, y + 0.02); }
+      put(bev(L, 0.04, d + 0.05, 0.008), 0x2a2c30, PAINT, 0.35, 0, y - 0.02, (d + 0.05) / 2); col(x - d - 0.05, y - 0.04, z0, x, y, z1);
+      for (let a = -L / 2 + 0.3; a < L / 2; a += (L - 0.6) / 4) put(bracket(d, 0.12, 0.012), BLACK, PAINT, 0.4, a, y - 0.04, 0);
+      k.texBox(0.005, 0.03, z1 - z0 - 0.02, x - d - 0.0528, y - 0.02, (z0 + z1) / 2, PRICES, { tile: 0.5 });
+      for (let z = z0, i = ti * 3; z < z1 - 0.3; z += 0.6, i++) { crate(put, z + 0.3 - (z0 + z1) / 2, d / 2 + 0.02, 0.54, d, y, 0.1); fillCrate(types[i % types.length], x - d / 2 - 0.02, z + 0.3, d - 0.14, 0.44, y + 0.02); }
     });
-    k.label('mirror', z1 - z0, 0.6, [x - 0.02, 1.85, (z0 + z1) / 2], [0, -Math.PI / 2, 0], { tex: mirrorTex(), glow: true });
+    // the mirror in a black frame over the top shelf
+    put(bev(L, 0.68, 0.03, 0.01), BLACK, PAINT, 0.4, 0, 1.85, 0.015);
+    k.label('mirror', z1 - z0 - 0.06, 0.6, [x - 0.0315, 1.85, (z0 + z1) / 2], [0, -Math.PI / 2, 0], { tex: mirrorTex(), glow: true });
     sign('FRESH FRUIT & VEG — RONNIE HAS NEVER BEEN IN THIS SECTION', 3.2, 0.35, [x - 0.03, 2.45, (z0 + z1) / 2], [0, -Math.PI / 2, 0], { bg: '#2e7d32', fg: '#fff', border: '#ffd400', size: 40 });
     k.spawns.push(new THREE.Vector3(x - 0.3, 1.45, -1.0));
   }
@@ -334,9 +344,8 @@ export function buildSupermarket(scene) {
   hang('FREEZERS', -9.0, -9.1, 1.8, 0); hang('MIDDLE AISLE', (AX + BX) / 2, -9.1, 2.0, 0); hang('MIDDLE AISLE', (BX + CX) / 2, -9.1, 2.0, 0); hang('FRESH MEAT', 2.2, -9.1, 1.6, 0);
   hang('ALCOHOL', -9.2, 0, 1.8, 0); hang('TOILETRIES', (AX + BX) / 2, 0, 1.8, 0); hang('CHOCOLATE, SWEETS & CRISPS', (BX + CX) / 2, 0, 2.6, 0); hang('FRUIT & VEG', 2.1, 0, 1.6, 0);
   { const t = canvasTex(1024, 256, (g, w, h) => { g.fillStyle = '#ffd400'; g.fillRect(0, 0, w, h); g.fillStyle = '#1e4ea8'; g.fillRect(0, 0, w, 40); g.fillRect(0, h - 40, w, 40); g.fillStyle = '#1e4ea8'; g.font = `900 110px ${FONT}`; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText('MIDDLE OF LIDL', w / 2, h / 2 + 4); });
-    const mx = (BX + CX) / 2, mz = -11.4; for (const dx of [-1.6, 1.6]) k.box(0.012, 0.5, 0.012, mx + dx, H - 0.25, mz, 0x333333);
-    k.box(3.68, 0.94, 0.03, mx, H - 0.95, mz, 0x1e4ea8);
-    for (const ry of [0, Math.PI]) sign('MIDDLE OF LIDL', 3.6, 0.9, [mx, H - 0.95, mz + (ry ? -0.0165 : 0.0165)], [0, ry, 0], { tex: t, glow: true }); }
+    const mx = (BX + CX) / 2, mz = -11.4; hangingSign(k, mx, mz, 3.64, 0, H, H - 0.95, 0.94);
+    for (const ry of [0, Math.PI]) sign('MIDDLE OF LIDL', 3.6, 0.9, [mx, H - 0.95, mz + (ry ? -0.0115 : 0.0115)], [0, ry, 0], { tex: t, glow: true }); }
 
   // ================================================================ the bakery: bins in front of the glass, the bake-off room behind
   const BAKE_TYPES = ['croissant', 'painchoc', 'muffin', 'swirl', 'icedbun', 'pretzel', 'doughnut', 'cookie', 'sausageroll'];
@@ -581,6 +590,7 @@ export function buildSupermarket(scene) {
   shopAtlas(k, scene, cartons, WALL);
   stock.build(scene);
   dorm.build(scene);
+  tagRange(k, 0, (hex) => guessKind(hex, KNOWN));      // (every part says what it's made of: surface.js; the ones built with sp() already do)
   const room = k.finish({
     name: 'Lidl',
     sky: 0xf4f8ff, ground: 0x8a8884, hemiI: 1.85, sun: 0xfff4e4, sunI: 1.2, sunPos: [5, 10, 3], ambient: 0.4,      // (less flat fill, more of a warm key from one side: the shelves get a lit side and a shadow side)
@@ -590,6 +600,7 @@ export function buildSupermarket(scene) {
     spotCount: 36, skirt: { color: 0x7c7f82 },
   });
   room.dormant = dorm;
+  room.reliefMats = reliefFromMaps(scene.children.slice(sceneStart));      // (tiles, concrete, the ceiling get a relief from their own pictures: surface.js)
   room.skyRefs = { dome: sky.mesh.material };                    // (weather.js: the sun moves round the sky out of the windows)
   { const XL = widenX(-11) - 0.25; room.indoors = (x, z) => x > XL && x < 14.6 && z > -14.95 && z < 14.78; room.ambZone = (x, z) => room.indoors(x, z) ? 'lidl' : 'lidlcarpark'; }      // (weather.js: indoors = inside the shop's box; the car park and the front are out in it)
   for (const o of scene.children.slice(sceneStart)) if (o.isMesh || o.isInstancedMesh) { o.updateMatrix(); o.updateMatrixWorld(true); o.matrixAutoUpdate = false; }   // (static: no per-frame matrix work)

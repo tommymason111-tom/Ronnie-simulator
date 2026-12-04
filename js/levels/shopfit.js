@@ -1,0 +1,403 @@
+// LIDL'S FIXTURES IN DETAIL (the shop remodel: docs/remodel/shop.md). The shop's shelving, fridges, freezers, bins,
+// pallets, crates and signs, each built from its real parts (uprights with their slots, cantilever brackets, ticket
+// channels that hold the price strips, door frames, handles on stand-offs, round wire, deck boards with their grain...)
+// and each part saying what it's made of (surface.js): one merged mesh per patch as before, so no draws added.
+// Only what you see is made here: supermarket.js keeps what things do (colliders, blockers, stock, spawns, signs).
+// Every builder works in a local frame: x along the fixture, z out of its front, y up (see frame()).
+import * as THREE from 'three';
+import { sp, bev, moulding, turned, WOOD, METAL, GLAZE, PAINT } from './surface.js';
+
+// a local frame at (x, z) turned ry about y: put(geo, colour, kind, gloss, lx, y, lz, rot) places a part, rot turning
+// it in the frame first; put.at(lx, lz) gives the world spot
+export function frame(k, x, z, ry = 0) {
+  const c = Math.cos(ry), s = Math.sin(ry), E = new THREE.Euler(), M = new THREE.Matrix4();
+  const at = (lx, lz) => [x + lx * c + lz * s, z - lx * s + lz * c];
+  const put = (geo, col, kind, gloss, lx, y, lz, rot = null) => {
+    if (rot && (rot[0] || rot[1] || rot[2])) geo.applyMatrix4(M.makeRotationFromEuler(E.set(rot[0], rot[1], rot[2])));
+    const [px, pz] = at(lx, lz); k.parts.push(sp(geo, col, kind, [px, y, pz], [0, ry, 0], { gloss }));
+  };
+  put.at = at; put.ry = ry; put.k = k; return put;
+}
+// which way a frame turns so that its front (+z) faces a world direction: +z, -z, +x, -x
+export const FACE = { pz: 0, nz: Math.PI, px: Math.PI / 2, nx: -Math.PI / 2 };
+
+// ---------------------------------------------------------------- shapes
+export const rod = (r, L, axis = 'y', seg = 8, open = false) => { const g = new THREE.CylinderGeometry(r, r, L, seg, 1, open); if (axis === 'x') g.rotateZ(Math.PI / 2); else if (axis === 'z') g.rotateX(Math.PI / 2); return g; };
+// a ticket channel (the C-shaped strip along a shelf's front that the price tickets slide into): its back at z = 0,
+// bottom at y = 0, 45mm tall, lips 20mm out; the ticket strip sits in the recess at z 0.0135 .. 0.0195
+export const CHANNEL = [[0, 0], [0.019, 0], [0.021, 0.002], [0.021, 0.005], [0.013, 0.006], [0.013, 0.039], [0.021, 0.04], [0.021, 0.043], [0.019, 0.045], [0, 0.045]];
+// a half-round bumper / nosing 40mm tall, 28mm out
+const NOSE = [[0, 0], [0.012, 0.002], [0.022, 0.008], [0.028, 0.02], [0.022, 0.032], [0.012, 0.038], [0, 0.04]];
+// rows of little dark slots (perforations, the slots up an upright): quads facing +z, centred on 0
+function slots(nx, ny, w, h, px, py) {
+  const P = [], N = [];
+  for (let i = 0; i < nx; i++) for (let j = 0; j < ny; j++) {
+    const x0 = (i - (nx - 1) / 2) * px - w / 2, y0 = (j - (ny - 1) / 2) * py - h / 2, x1 = x0 + w, y1 = y0 + h;
+    P.push(x0, y0, 0, x1, y0, 0, x1, y1, 0, x0, y0, 0, x1, y1, 0, x0, y1, 0); for (let q = 0; q < 6; q++) N.push(0, 0, 1);
+  }
+  const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(P, 3)); g.setAttribute('normal', new THREE.Float32BufferAttribute(N, 3)); return g;
+}
+// a flat triangle-ish bracket in the y-z plane (out along z, down along y), t thick
+export const bracket = (out, drop, t) => moulding([[0, 0], [out, 0], [out, -0.012], [0.02, -drop], [0, -drop]], t);
+
+export const COL = { SHELF: 0xc6c9cd, LEDGE: 0xdadcdf, BLACK: 0x26282c, DARK: 0x1a1b1e, STEEL: 0xa8aeb6, CHROME: 0xd8dce0, WHITE: 0xf4f5f6, BLUE: 0x1e4ea8, YEL: 0xffd400, LINER: 0xdfe3e7, PINE: 0xc8a070 };
+
+// ---------------------------------------------------------------- shelving
+// A gondola run along z at x, z0..z1 (sides: which faces have shelves, -1 / +1 in x). spine: half its thickness;
+// shelf: how far out the shelves reach; base: how far out the base deck reaches; H: the spine's height; levels: the
+// shelves' heights (the first sits on the base deck). Double-sided (the aisles) or one-sided against a wall.
+export function gondola(k, x, z0, z1, { sides = [-1, 1], spine = 0.25, shelf = 0.55, base = 0.55, H = 1.8, levels = [0.1, 0.55, 1.05, 1.5], back = false } = {}) {
+  const L = z1 - z0, zc = (z0 + z1) / 2, nb = Math.max(1, Math.round(L / 1.0)), bw = L / nb;
+  for (const s of sides) {
+    const put = frame(k, x, zc, s > 0 ? FACE.px : FACE.nx);      // (lx runs along z: -z for +x, +z for -x; symmetrical)
+    // the base deck's kick plate, brushed, a toe recess above the floor
+    put(bev(L - 0.004, 0.075, 0.014, 0.004), 0x3a3c40, METAL, 0.45, 0, 0.0475, base - 0.007);
+    put(bev(L - 0.01, 0.012, 0.02, 0.003), COL.DARK, PAINT, 0.2, 0, 0.006, base - 0.03);
+    // the spine: a panel per bay and row between the uprights
+    const rows = 3, rh = (H - 0.1) / rows;
+    for (let b = 0; b < nb; b++) for (let r = 0; r < rows; r++)
+      put(bev(bw - 0.05, rh - 0.008, 0.02, 0.004), COL.SHELF, PAINT, 0.3, -L / 2 + (b + 0.5) * bw, 0.1 + (r + 0.5) * rh, spine - 0.01);
+    // slotted uprights at every bay end
+    for (let b = 0; b <= nb; b++) { const a = Math.min(L / 2 - 0.0225, Math.max(-L / 2 + 0.0225, -L / 2 + b * bw));
+      put(bev(0.045, H - 0.08, 0.03, 0.006), COL.STEEL, METAL, 0.55, a, 0.06 + (H - 0.08) / 2, spine - 0.005);
+      put(slots(1, Math.floor((H - 0.3) / 0.05), 0.008, 0.026, 0, 0.05), COL.DARK, PAINT, 0.1, a, 0.15 + (H - 0.3) / 2, spine + 0.0112); }
+    // shelves: a deck per bay, cantilever brackets under it, the ticket channel along the front
+    levels.forEach((y, li) => {
+      const dep = shelf - spine;
+      for (let b = 0; b < nb; b++) put(bev(bw - 0.012, 0.025, dep - 0.004, 0.005), COL.LEDGE, PAINT, 0.4, -L / 2 + (b + 0.5) * bw, y + 0.0025, spine + dep / 2);
+      put(moulding(CHANNEL, L - 0.004), COL.SHELF, METAL, 0.45, 0, y - 0.03, shelf);
+      if (li) for (let b = 0; b <= nb; b++) { const a = Math.min(L / 2 - 0.03, Math.max(-L / 2 + 0.03, -L / 2 + b * bw));
+        put(bracket(dep - 0.03, 0.1, 0.008), COL.STEEL, METAL, 0.5, a, y - 0.01, spine); }
+    });
+    // the header: a blue fascia either side of the top panel
+    put(bev(L - 0.004, 0.14, 0.012, 0.004), COL.BLUE, PAINT, 0.4, 0, H + 0.08, spine + 0.006);
+  }
+  // the base deck, the top panel with a rounded capping, end panels with half-round caps
+  const w0 = Math.min(...sides) < 0 ? -base : -spine, w1 = Math.max(...sides) > 0 ? base : spine, wc = x + (w0 + w1) / 2, ww = w1 - w0;
+  const put = frame(k, wc, zc, FACE.px);
+  put(bev(L, 0.085, ww - 0.03, 0.01), COL.BLACK, PAINT, 0.3, 0, 0.0425, 0);
+  const sw = back ? spine * 2 : spine * 2, sx = x - wc;
+  put(bev(L, 0.17, sw, 0.012), COL.SHELF, PAINT, 0.35, 0, H + 0.085, sx);
+  { const g = rod(sw / 2 + 0.006, L, 'x', 12); g.scale(1, 0.4, 1); put(g, COL.WHITE, PAINT, 0.45, 0, H + 0.17, sx); }
+  for (const e of [-1, 1]) {
+    put(bev(0.025, H + 0.12, sw + 0.02, 0.008), COL.WHITE, PAINT, 0.4, e * (L / 2 - 0.0125), (H + 0.12) / 2, sx);
+    put(bev(0.03, 0.08, ww - 0.04, 0.008), COL.BLACK, PAINT, 0.3, e * (L / 2 - 0.015), 0.04, 0);
+  }
+}
+
+// An open multideck chiller run along a line: (cx, cz) the middle of its back, front facing ry (FACE), length L.
+// Black outside, a perforated grey liner, an end panel either end with the classic stepped profile, the well with its
+// louvred kick grille and a steel bumper, the canopy with a light diffuser, the air-curtain grille and a night blind,
+// shelves with brackets, ticket channels, acrylic fences and LED strips; uprights between the bays.
+export const MD_TOP = 2.2;
+export function multideck(k, cx, cz, ry, L, tiers) {
+  const put = frame(k, cx, cz, ry), nb = Math.max(1, Math.round(L / 1.25)), bw = L / nb, T = MD_TOP;
+  put(bev(L, T, 0.06, 0.008), COL.BLACK, PAINT, 0.35, 0, T / 2, 0.03);                                   // the outer back
+  put(bev(L - 0.08, T - 0.5, 0.02, 0.004), COL.LINER, PAINT, 0.3, 0, 0.3 + (T - 0.5) / 2, 0.07);        // the liner
+  // perforations: a band of slots under every shelf (the air comes back in through them)
+  for (const y of tiers) put(slots(Math.floor((L - 0.2) / 0.03), 3, 0.012, 0.006, 0.03, 0.014), 0x6a6e74, PAINT, 0.1, 0, y + 0.09, 0.0815);
+  // the end panels
+  const PROF = [[0, 0], [0.68, 0], [0.68, 0.3], [0.65, 0.34], [0.62, 0.42], [0.62, 1.86], [0.65, 1.95], [0.7, 2.0], [0.71, 2.1], [0.7, 2.18], [0.66, T], [0, T]];
+  for (const e of [-1, 1]) { put(moulding(PROF, 0.04), COL.BLACK, PAINT, 0.4, e * (L / 2 - 0.02), 0, 0);
+    put(moulding([[0.6, 0.42], [0.625, 0.42], [0.625, 1.86], [0.6, 1.86]], 0.042), COL.CHROME, METAL, 0.75, e * (L / 2 - 0.02), 0, 0); }   // a steel edge trim
+  // the well: deck, louvred kick grille, the bumper, an acrylic riser along its top
+  put(bev(L - 0.08, 0.3, 0.6, 0.01), COL.BLACK, PAINT, 0.35, 0, 0.15, 0.36);
+  put(bev(L - 0.1, 0.13, 0.012, 0.004), COL.DARK, PAINT, 0.2, 0, 0.09, 0.665);
+  for (const y of [0.045, 0.07, 0.095, 0.12]) put(rod(0.005, L - 0.14, 'x', 6), 0x55585e, METAL, 0.5, 0, y, 0.674);
+  put(moulding(NOSE, L - 0.08), COL.CHROME, METAL, 0.8, 0, 0.2, 0.66);
+  put(bev(L - 0.1, 0.08, 0.008, 0.003), 0xcfe8f0, GLAZE, 0.9, 0, 0.34, 0.655);
+  // the canopy: body, diffuser, honeycomb air grille, the rolled-up night blind in its cassette
+  put(bev(L - 0.08, 0.2, 0.66, 0.02), COL.BLACK, PAINT, 0.4, 0, 2.1, 0.36);
+  put(bev(L - 0.12, 0.012, 0.09, 0.004), 0xf4fbff, GLAZE, 0.6, 0, 1.995, 0.6);
+  put(bev(L - 0.12, 0.01, 0.07, 0.003), 0x2a2c30, PAINT, 0.1, 0, 1.996, 0.47);
+  { const g = slots(Math.floor((L - 0.2) / 0.02), 3, 0.012, 0.012, 0.02, 0.02); g.rotateX(Math.PI / 2); put(g, 0x0e0f10, PAINT, 0.05, 0, 1.9895, 0.47); }
+  put(rod(0.028, L - 0.14, 'x', 12), 0x9aa0a6, METAL, 0.55, 0, 1.96, 0.66);
+  put(bev(L - 0.12, 0.01, 0.03, 0.003), 0x6a6e74, METAL, 0.5, 0, 1.93, 0.69);                               // the blind's pull bar
+  // shelves
+  tiers.forEach((y) => {
+    put(bev(L - 0.1, 0.022, 0.5, 0.005), 0xe8ecef, PAINT, 0.4, 0, y, 0.33);
+    put(moulding(CHANNEL, L - 0.1), COL.SHELF, METAL, 0.45, 0, y - 0.033, 0.58);
+    put(bev(L - 0.1, 0.05, 0.004, 0.0015), 0xd6eef6, GLAZE, 0.9, 0, y + 0.036, 0.574);                       // acrylic fence
+    put(bev(L - 0.14, 0.008, 0.02, 0.003), 0xffffff, GLAZE, 0.6, 0, y - 0.016, 0.55);                         // LED strip
+    for (let b = 1; b < nb; b++) put(bracket(0.46, 0.08, 0.006), COL.STEEL, METAL, 0.5, -L / 2 + b * bw, y - 0.011, 0.08);
+  });
+  for (let b = 1; b < nb; b++) put(bev(0.04, T - 0.55, 0.02, 0.005), COL.STEEL, METAL, 0.5, -L / 2 + b * bw, 0.3 + (T - 0.55) / 2, 0.09);
+}
+// the board over a fixture on two posts (the sign on it is supermarket.js's): w wide, its bottom at y0, standing at lz
+export function headerBoard(k, cx, cz, ry, w, h, y0, lz, posts = 2) {
+  const put = frame(k, cx, cz, ry);
+  put(bev(w, h, 0.03, 0.01), COL.BLUE, PAINT, 0.4, 0, y0 + 0.1 + h / 2, lz);
+  for (const e of [-1, 1]) { put(bev(w + 0.012, 0.012, 0.034, 0.004), 0xc8ccd0, METAL, 0.65, 0, y0 + 0.1 + (e > 0 ? h : 0) + e * 0.006, lz);
+    put(bev(0.012, h + 0.024, 0.034, 0.004), 0xc8ccd0, METAL, 0.65, e * (w / 2 + 0.006), y0 + 0.1 + h / 2, lz); }
+  for (let i = 0; i < posts; i++) { const a = posts > 1 ? (i / (posts - 1) - 0.5) * Math.min(w - 0.3, 2.0) : 0;
+    put(rod(0.008, 0.11, 'y', 8), 0x888c92, METAL, 0.6, a, y0 + 0.055, lz); put(rod(0.02, 0.008, 'y', 10), 0x888c92, METAL, 0.6, a, y0 + 0.004, lz); }
+}
+
+// A bank of glass-door fridges or freezers: its back at (cx, cz), facing ry, L long, D deep, H2 tall. Plinth with a
+// louvred kick grille, a top with a blue header, white end panels, the liner, wire shelves with ticket channels, and
+// a framed door per bay: stiles, rails, gaskets, a chrome handle on stand-offs, hinges, an LED bar inside each mullion.
+// o: { shelves (heights), shelfTo (how far out they reach), body, liner, header, doors (how many), frameCol }
+export function glassDoors(k, cx, cz, ry, L, D, H2, { shelves = [], shelfTo = D - 0.1, body = COL.WHITE, liner = 0xe8eef2, header = COL.BLUE, doors = null, frameCol = 0x2a2c30, top = true, hdrH = 0.18 } = {}) {
+  const put = frame(k, cx, cz, ry), nd = doors || Math.max(1, Math.round(L / 0.75)), dw = L / nd;
+  put(bev(L, 0.12, D - 0.04, 0.008), COL.BLACK, PAINT, 0.3, 0, 0.06, (D - 0.04) / 2);
+  put(bev(L - 0.04, 0.085, 0.01, 0.003), COL.DARK, PAINT, 0.2, 0, 0.06, D - 0.035);
+  for (const y of [0.035, 0.06, 0.085]) put(rod(0.004, L - 0.08, 'x', 6), 0x55585e, METAL, 0.5, 0, y, D - 0.028);
+  put(bev(L, H2 - 0.12, 0.06, 0.006), liner, PAINT, 0.35, 0, 0.12 + (H2 - 0.12) / 2, 0.03);
+  for (const e of [-1, 1]) put(bev(0.05, H2 + 0.08, D + 0.01, 0.01), body, PAINT, 0.45, e * (L / 2 - 0.025), (H2 + 0.08) / 2, (D + 0.01) / 2);
+  if (top) put(bev(L, 0.08, D, 0.012), body, PAINT, 0.45, 0, H2 + 0.04, D / 2);
+  put(bev(L, hdrH, 0.03, 0.006), header, PAINT, 0.45, 0, H2 + hdrH / 2 + (top ? 0.06 : -0.02), D + 0.015);
+  put(bev(L - 0.04, 0.012, 0.02, 0.004), 0xf4fbff, GLAZE, 0.6, 0, H2 - 0.02 + (top ? 0.06 : -0.02) - 0.006, D + 0.012);
+  // wire shelves: a deck of wires on two bearers, a front rod, the ticket channel
+  for (const y of shelves) {
+    put(bev(L - 0.1, 0.012, shelfTo - 0.04, 0.004), 0xd8e4ea, METAL, 0.45, 0, y + 0.0065, 0.02 + (shelfTo - 0.04) / 2);
+    { const g = slots(Math.floor((L - 0.14) / 0.025), 1, 0.005, shelfTo - 0.08, 0.025, 1); g.rotateX(-Math.PI / 2); put(g, 0x6a7076, PAINT, 0.1, 0, y + 0.0135, 0.02 + (shelfTo - 0.04) / 2); }      // (the gaps between the wires)
+    put(moulding(CHANNEL, L - 0.1), COL.SHELF, METAL, 0.45, 0, y - 0.03, shelfTo - 0.02);
+  }
+  // the doors
+  const FD = 0.04, fz = D + FD / 2, dh = H2 - 0.125;
+  for (let i = 0; i < nd; i++) {
+    const a0 = -L / 2 + i * dw, ac = a0 + dw / 2, hinge = i % 2 ? 1 : -1;
+    for (const e of [-1, 1]) put(bev(0.042, dh, FD, 0.008), frameCol, PAINT, 0.5, ac + e * (dw / 2 - 0.024), 0.12 + dh / 2, fz);
+    put(bev(dw - 0.09, 0.07, FD, 0.008), frameCol, PAINT, 0.5, ac, 0.12 + 0.035, fz);
+    put(bev(dw - 0.09, 0.05, FD, 0.008), frameCol, PAINT, 0.5, ac, 0.12 + dh - 0.025, fz);
+    put(bev(dw - 0.1, 0.004, 0.006, 0.0015), 0x111111, PAINT, 0.2, ac, 0.12 + 0.072, fz + 0.012);           // the glazing bead
+    put(bev(0.01, dh - 0.02, 0.03, 0.003), 0x111214, PAINT, 0.15, a0 + (i ? 0 : 0.005), 0.12 + dh / 2, fz - 0.004);   // the gasket between doors
+    put(bev(0.022, dh - 0.3, 0.012, 0.004), 0xf4fbff, GLAZE, 0.6, ac + hinge * (dw / 2 - 0.024), 0.12 + dh / 2, D - 0.02);   // LED bar inside the mullion
+    for (const y of [0.15, 0.12 + dh - 0.03]) put(rod(0.007, 0.05, 'y', 8), 0x9aa0a6, METAL, 0.6, ac + hinge * (dw / 2 - 0.024), y, fz + 0.026);   // hinges
+    const hx = ac - hinge * (dw / 2 - 0.08);
+    put(rod(0.012, 0.6, 'y', 10), COL.CHROME, METAL, 0.85, hx, 1.1, fz + 0.06);
+    for (const y of [-0.26, 0.26]) put(rod(0.007, 0.045, 'z', 8), COL.CHROME, METAL, 0.85, hx, 1.1 + y, fz + 0.036);
+    for (const y of [-0.3, 0.3]) put(new THREE.SphereGeometry(0.012, 10, 6), COL.CHROME, METAL, 0.85, hx, 1.1 + y, fz + 0.06);
+  }
+}
+
+// ---------------------------------------------------------------- the middle aisle's wire bins
+// A run of wire bins along z at x (z0..z1, W wide): a black plinth, a steel frame on feet, then per bin a mesh floor
+// of round wire, uprights all round and down the middle, two rails, a heavy rim with rounded corners.
+export function wireBins(k, x, z0, z1, n, { W = 1.1, FL = 0.42, TOPY = 0.92 } = {}) {
+  const L = z1 - z0, put = frame(k, x, (z0 + z1) / 2, FACE.px), WIRE = 0x9aa0a8, bl = L / n;      // (lx: world -z; lz: world +x)
+  put(bev(L, 0.12, W, 0.012), COL.BLACK, PAINT, 0.3, 0, 0.06, 0);
+  put(bev(L - 0.06, 0.012, W - 0.04, 0.003), 0x34373c, METAL, 0.4, 0, 0.124, 0);
+  for (const e of [-1, 1]) put(bev(L - 0.06, 0.05, 0.04, 0.006), 0x4a4e54, METAL, 0.45, 0, FL - 0.03, e * (W / 2 - 0.05));
+  for (let i = 0; i <= n; i++) for (const e of [-1, 1]) put(bev(0.04, FL - 0.17, 0.04, 0.006), 0x4a4e54, METAL, 0.45, Math.min(L / 2 - 0.04, Math.max(-L / 2 + 0.04, -L / 2 + i * bl)), 0.13 + (FL - 0.17) / 2, e * (W / 2 - 0.05));
+  const H = TOPY - FL;
+  for (let i = 0; i < n; i++) {
+    const a0 = -L / 2 + i * bl + 0.03, a1 = a0 + bl - 0.06, ac = (a0 + a1) / 2, len = a1 - a0, hw = W / 2 - 0.028;
+    for (let a = a0 + 0.04; a < a1 - 0.02; a += 0.06) put(rod(0.003, 2 * hw, 'z', 5, true), WIRE, METAL, 0.55, a, FL + 0.007, 0);
+    for (let w = -hw + 0.03; w < hw - 0.01; w += 0.08) put(rod(0.003, len, 'x', 5, true), WIRE, METAL, 0.55, ac, FL + 0.001, w);
+    for (let a = a0; a <= a1 + 1e-3; a += 0.08) for (const w of [-hw, 0, hw]) put(rod(0.0028, H, 'y', 5, true), WIRE, METAL, 0.55, a, FL + H / 2, w);
+    for (let w = -hw + 0.08; w < hw - 0.04; w += 0.08) for (const a of [a0, a1]) put(rod(0.0028, H, 'y', 5, true), WIRE, METAL, 0.55, a, FL + H / 2, w);
+    for (const y of [FL + 0.16, FL + 0.33]) { for (const w of [-hw, 0, hw]) put(rod(0.0035, len, 'x', 5, true), WIRE, METAL, 0.55, ac, y, w); for (const a of [a0, a1]) put(rod(0.0035, 2 * hw, 'z', 5, true), WIRE, METAL, 0.55, a, y, 0); }
+    // the rim: a heavy round wire, corners rounded off
+    for (const w of [-hw, hw]) put(rod(0.007, len - 0.04, 'x', 8, true), WIRE, METAL, 0.6, ac, TOPY, w);
+    for (const a of [a0, a1]) put(rod(0.007, 2 * hw - 0.04, 'z', 8, true), WIRE, METAL, 0.6, a, TOPY, 0);
+    put(rod(0.006, len, 'x', 8, true), WIRE, METAL, 0.6, ac, TOPY, 0);
+    for (const a of [a0 + 0.02, a1 - 0.02]) for (const w of [-hw + 0.02, hw - 0.02]) { const g = new THREE.TorusGeometry(0.02, 0.007, 6, 8, Math.PI / 2); g.rotateX(Math.PI / 2); g.rotateY((a > ac ? (w > 0 ? 0 : Math.PI / 2) : (w > 0 ? -Math.PI / 2 : Math.PI))); put(g, WIRE, METAL, 0.6, a, TOPY, w); }
+    for (const a of [a0, a1]) for (const w of [-hw, hw]) put(rod(0.006, H, 'y', 6), WIRE, METAL, 0.6, a, FL + H / 2, w);
+  }
+}
+// a price card on a stick clipped to a bin's rim: backing board, the clip, the stick and its clamp (the print is a sign)
+export function cardOnStick(k, x, y, z, ry) {
+  const put = frame(k, x, z, ry);
+  put(bev(0.36, 0.19, 0.012, 0.005), COL.YEL, PAINT, 0.4, 0, y + 0.42, 0);
+  put(bev(0.05, 0.03, 0.022, 0.004), 0x333333, PAINT, 0.4, 0, y + 0.31, -0.002);
+  put(rod(0.006, 0.36, 'y', 8), 0x666666, METAL, 0.55, 0, y + 0.12, -0.012);
+  put(bev(0.03, 0.03, 0.05, 0.005), 0x333333, PAINT, 0.4, 0, y, 0.008);
+}
+
+// ---------------------------------------------------------------- pallets, crates
+// a pallet in the frame, its middle at (lx, lz), y0 its bottom: bottom boards, blocks, stringers, top deck boards with
+// gaps, the grain along each board; h its height (a full pallet 0.144, a display dolly 0.08)
+export function pallet(put, lx, lz, w, d, y0 = 0, h = 0.144, col = COL.PINE) {
+  const tb = h * 0.15, bk = h - tb * 2 - h * 0.14, sb = h * 0.14, dark = new THREE.Color(col).multiplyScalar(0.86).getHex();
+  for (const e of [-1, 0, 1]) put(bev(w, tb, 0.1, 0.003), dark, WOOD, 0.15, lx, y0 + tb / 2, lz + e * (d / 2 - 0.05));
+  for (const a of [-1, 0, 1]) for (const e of [-1, 0, 1]) put(bev(0.1, bk, 0.1, 0.004), dark, WOOD, 0.12, lx + a * (w / 2 - 0.05), y0 + tb + bk / 2, lz + e * (d / 2 - 0.05));
+  for (const a of [-1, 0, 1]) put(bev(0.1, sb, d, 0.003), col, WOOD, 0.15, lx + a * (w / 2 - 0.05), y0 + tb + bk + sb / 2, lz);
+  const nb = Math.max(3, Math.round(d / 0.14)), pb = d / nb;
+  for (let i = 0; i < nb; i++) put(bev(w, tb, pb - 0.018, 0.003), i % 2 ? col : new THREE.Color(col).multiplyScalar(1.04).getHex(), WOOD, 0.15, lx, y0 + h - tb / 2, lz - d / 2 + (i + 0.5) * pb);
+}
+// a plastic produce crate, its floor's bottom at y, w x d, walls h tall: floor, walls, a rolled rim, ribs outside, the
+// handle holes in the short ends, rounded corner posts
+export function crate(put, lx, lz, w, d, y, h = 0.12, col = 0x2a2c30) {
+  const t = 0.01, rim = new THREE.Color(col).multiplyScalar(1.25).getHex(), hole = 0x0c0c0e;
+  put(bev(w - 0.01, 0.02, d - 0.01, 0.004), col, PAINT, 0.35, lx, y + 0.01, lz);
+  for (const e of [-1, 1]) { put(bev(w - 0.02, h, t, 0.003), col, PAINT, 0.35, lx, y + h / 2, lz + e * (d / 2 - t / 2)); put(bev(t, h, d - 0.02, 0.003), col, PAINT, 0.35, lx + e * (w / 2 - t / 2), y + h / 2, lz); }
+  for (const e of [-1, 1]) { put(bev(w, 0.014, 0.018, 0.005), rim, PAINT, 0.4, lx, y + h - 0.007, lz + e * (d / 2 - 0.009)); put(bev(0.018, 0.014, d, 0.005), rim, PAINT, 0.4, lx + e * (w / 2 - 0.009), y + h - 0.007, lz); }
+  for (const a of [-1, 1]) for (const e of [-1, 1]) put(rod(0.012, h, 'y', 8), col, PAINT, 0.35, lx + a * (w / 2 - 0.012), y + h / 2, lz + e * (d / 2 - 0.012));
+  for (const e of [-1, 1]) {
+    for (let a = -w / 2 + 0.07; a < w / 2 - 0.05; a += 0.07) put(bev(0.008, h - 0.03, 0.006, 0.002), col, PAINT, 0.35, lx + a, y + h / 2 - 0.005, lz + e * (d / 2 + 0.002));
+    for (let a = -d / 2 + 0.07; a < d / 2 - 0.05; a += 0.07) put(bev(0.006, h - 0.03, 0.008, 0.002), col, PAINT, 0.35, lx + e * (w / 2 + 0.002), y + h / 2 - 0.005, lz + a);
+  }
+  const [hw, hd] = w <= d ? [w, 0] : [0, d];      // (the handle holes go in the short ends)
+  for (const e of [-1, 1]) if (hw) put(bev(Math.min(0.09, hw * 0.4), 0.026, 0.004, 0.008), hole, PAINT, 0.1, lx, y + h - 0.035, lz + e * (d / 2 + 0.0025));
+    else put(bev(0.004, 0.026, Math.min(0.09, hd * 0.4), 0.008), hole, PAINT, 0.1, lx + e * (w / 2 + 0.0025), y + h - 0.035, lz);
+}
+
+// ---------------------------------------------------------------- signs
+// a hanging sign: ceiling plates, wires, grippers, the board in an aluminium frame (its print is supermarket.js's)
+export function hangingSign(k, x, z, w, ry, y1, boardY, boardH = 0.49) {
+  const put = frame(k, x, z, ry);
+  put(bev(w + 0.04, boardH, 0.02, 0.006), COL.BLUE, PAINT, 0.4, 0, boardY, 0);
+  for (const e of [-1, 1]) { put(bev(w + 0.064, 0.012, 0.03, 0.004), 0xc8ccd0, METAL, 0.65, 0, boardY + e * (boardH / 2 + 0.006), 0);
+    put(bev(0.012, boardH + 0.036, 0.03, 0.004), 0xc8ccd0, METAL, 0.65, e * (w / 2 + 0.026), boardY, 0); }
+  const top = boardY + boardH / 2 + 0.012;
+  for (const e of [-1, 1]) { const a = e * (w / 2 - 0.15);
+    put(rod(0.0015, y1 - top - 0.04, 'y', 4), 0x555555, METAL, 0.6, a, (y1 + top) / 2 - 0.02, 0);
+    put(rod(0.006, 0.035, 'y', 8), 0x888c92, METAL, 0.7, a, top + 0.0175, 0);
+    put(turned([[0.03, 0], [0.03, 0.004], [0.012, 0.01], [0.006, 0.03]], 12), 0xe8e8e8, PAINT, 0.4, a, y1, 0, [Math.PI, 0, 0]);
+  }
+}
+
+// ---------------------------------------------------------------- the back of the shop
+// a roll cage (w along x, d deep, h tall above its deck): a galvanised deck on four castors (swivel plate, fork,
+// tyre, hub), round corner posts, mesh on the back and both sides (wires, rails), a top rail, a bar across the open front
+export function rollCage(put, w, d, h) {
+  const G = 0x9aa0a6, W2 = 0xb0b6bc, y0 = 0.15;
+  put(bev(w, 0.03, d, 0.006), G, METAL, 0.5, 0, y0 - 0.015, 0);
+  for (const e of [-1, 1]) put(bev(w - 0.04, 0.03, 0.03, 0.004), 0x80868c, METAL, 0.45, 0, y0 - 0.045, e * (d / 2 - 0.05));
+  for (const a of [-1, 1]) for (const e of [-1, 1]) { const lx = a * (w / 2 - 0.06), lz = e * (d / 2 - 0.06);
+    put(bev(0.07, 0.008, 0.07, 0.003), 0x80868c, METAL, 0.5, lx, y0 - 0.064, lz);
+    for (const s of [-1, 1]) put(bev(0.006, 0.05, 0.03, 0.002), 0x80868c, METAL, 0.5, lx + s * 0.018, y0 - 0.093, lz);
+    put(rod(0.045, 0.024, 'x', 16), 0x222222, PAINT, 0.25, lx, 0.045, lz); put(rod(0.018, 0.03, 'x', 10), 0xb8bcc2, METAL, 0.6, lx, 0.045, lz); }
+  for (const a of [-1, 1]) for (const e of [-1, 1]) put(rod(0.012, h, 'y', 10), W2, METAL, 0.6, a * (w / 2 - 0.012), y0 + h / 2, e * (d / 2 - 0.012));
+  for (const e of [-1, 1]) { put(rod(0.01, w, 'x', 8), W2, METAL, 0.6, 0, y0 + h, e * (d / 2 - 0.012)); put(rod(0.01, d, 'z', 8), W2, METAL, 0.6, e * (w / 2 - 0.012), y0 + h, 0); }
+  for (let y = y0 + 0.15; y < y0 + h - 0.05; y += 0.15) { put(rod(0.0035, w, 'x', 5, true), W2, METAL, 0.55, 0, y, -d / 2 + 0.012); for (const e of [-1, 1]) put(rod(0.0035, d, 'z', 5, true), W2, METAL, 0.55, e * (w / 2 - 0.012), y, 0); }
+  for (let a = -w / 2 + 0.06; a < w / 2 - 0.03; a += 0.06) put(rod(0.003, h, 'y', 5, true), W2, METAL, 0.55, a, y0 + h / 2, -d / 2 + 0.012);
+  for (let a = -d / 2 + 0.06; a < d / 2 - 0.03; a += 0.06) for (const e of [-1, 1]) put(rod(0.003, h, 'y', 5, true), W2, METAL, 0.55, e * (w / 2 - 0.012), y0 + h / 2, a);
+  put(rod(0.01, w, 'x', 8), 0xffd400, PAINT, 0.4, 0, y0 + h * 0.55, d / 2 - 0.012);
+}
+// a tall round bin: tapered body with beads, a base ring, a domed lid with its swing flap
+export function tallBin(put, col = 0x2a2a2a, lid = COL.BLUE) {
+  put(turned([[0, 0], [0.15, 0], [0.153, 0.02], [0.155, 0.03], [0.16, 0.3], [0.163, 0.31], [0.163, 0.32], [0.166, 0.8], [0.172, 0.81], [0.172, 0.83], [0.165, 0.84], [0, 0.84]], 20), col, PAINT, 0.35, 0, 0, 0);
+  { const g = new THREE.TorusGeometry(0.152, 0.008, 6, 20); g.rotateX(Math.PI / 2); put(g, 0x111111, PAINT, 0.3, 0, 0.01, 0); }
+  put(turned([[0.178, 0], [0.178, 0.035], [0.165, 0.06], [0.12, 0.1], [0.05, 0.12], [0, 0.122]], 20), lid, PAINT, 0.45, 0, 0.835, 0);
+  put(bev(0.18, 0.08, 0.012, 0.005), 0x162f66, PAINT, 0.4, 0, 0.9, 0.14, [-0.65, 0, 0]);
+}
+
+// ---------------------------------------------------------------- the front of the shop
+// a self-checkout (the customer stands at +z): a body on a dark plinth with a blue band and a service door, a steel
+// top with the flatbed scanner and a scanner tower, the screen on its stand (VESA plate, rear housing), a payment
+// terminal with its keypad on an arm, the receipt printer, a basket shelf with a ribbed mat, the bagging platform with
+// its weighing plate, back panel and bag hooks, a status light on a pole. T: the screen's lean back.
+export function selfCheckout(put, T, body = 0xe6e6e4) {
+  put(bev(0.36, 0.06, 0.54, 0.008), COL.DARK, PAINT, 0.2, 0, 0.03, 0);
+  put(bev(0.4, 0.8, 0.6, 0.02), body, PAINT, 0.35, 0, 0.46, 0);
+  put(bev(0.402, 0.05, 0.602, 0.01), COL.BLUE, PAINT, 0.4, 0, 0.78, 0);
+  put(bev(0.3, 0.56, 0.008, 0.004), 0xdadad8, PAINT, 0.35, 0, 0.4, 0.3); put(rod(0.008, 0.012, 'z', 10), 0x777777, METAL, 0.6, 0.12, 0.5, 0.306);
+  put(bev(0.42, 0.02, 0.62, 0.006), 0xc8ccd0, METAL, 0.6, 0, 0.87, 0);
+  put(bev(0.34, 0.012, 0.3, 0.004), 0x111111, PAINT, 0.3, 0, 0.884, 0.02); put(bev(0.3, 0.006, 0.24, 0.002), 0x3a6a8a, GLAZE, 0.9, 0, 0.891, 0.02);
+  put(bev(0.34, 0.13, 0.07, 0.02), 0x2a2a2a, PAINT, 0.4, 0, 0.945, -0.13); put(bev(0.26, 0.07, 0.004, 0.003), 0x0a1a24, GLAZE, 0.9, 0, 0.95, -0.094);
+  put(rod(0.022, 0.42, 'y', 12), 0x666a70, METAL, 0.55, 0, 1.1, -0.18);
+  put(bev(0.09, 0.09, 0.03, 0.006), 0x444448, METAL, 0.5, 0, 1.4, -0.205, [-T, 0, 0]);
+  put(bev(0.3, 0.22, 0.04, 0.02), 0x1e1f22, PAINT, 0.35, 0, 1.42 - 0.035 * Math.sin(T), -0.17 - 0.035 * Math.cos(T), [-T, 0, 0]);
+  put(bev(0.46, 0.34, 0.04, 0.012), COL.BLACK, PAINT, 0.45, 0, 1.42, -0.17, [-T, 0, 0]);
+  // the payment terminal on its arm: body, little screen, a 4x3 keypad
+  put(rod(0.012, 0.14, 'y', 8), 0x555555, METAL, 0.5, 0.14, 0.95, 0.2);
+  put(bev(0.09, 0.15, 0.03, 0.01), 0x222222, PAINT, 0.4, 0.14, 1.07, 0.2, [-0.5, 0, 0]);
+  put(bev(0.06, 0.035, 0.004, 0.002), 0x2a4a6a, GLAZE, 0.9, 0.14, 1.07 + 0.04 * Math.cos(0.5), 0.2 + 0.016 + 0.04 * Math.sin(0.5) * 0, [-0.5, 0, 0]);
+  for (let r = 0; r < 4; r++) for (let c = 0; c < 3; c++) { const dy = -0.012 - r * 0.016, a = 0.5, yy = 1.07 + dy * Math.cos(a), zz = 0.2 + 0.016 - dy * Math.sin(a);
+    put(bev(0.014, 0.01, 0.005, 0.002), r === 3 ? [0xc62828, 0xd8d8d8, 0x2e7d32][c] : 0x9a9ea4, PAINT, 0.4, 0.14 + (c - 1) * 0.02, yy, zz, [-a, 0, 0]); }
+  put(bev(0.12, 0.03, 0.08, 0.01), 0xf0f0ee, PAINT, 0.4, 0.15, 0.895, 0.14); put(bev(0.08, 0.004, 0.01, 0.002), 0x111111, PAINT, 0.1, 0.15, 0.911, 0.14);
+  // the basket shelf, its bracket and a ribbed rubber mat
+  put(bev(0.42, 0.03, 0.4, 0.006), 0xb8bcc2, METAL, 0.6, -0.45, 0.615, 0.02);
+  for (let i = 0; i < 8; i++) put(bev(0.012, 0.006, 0.36, 0.002), 0x2a2a2a, PAINT, 0.2, -0.62 + i * 0.048, 0.633, 0.02);
+  put(bev(0.04, 0.6, 0.36, 0.008), 0x9aa0a6, METAL, 0.55, -0.65, 0.3, 0.02);
+  put(bracket(0.4, 0.12, 0.01), 0x9aa0a6, METAL, 0.5, -0.24, 0.6, -0.18);
+  // the bagging area: platform with its weighing plate, the back panel, bag hooks on a rail
+  put(bev(0.42, 0.03, 0.4, 0.006), 0xd0d2d4, METAL, 0.5, 0.45, 0.8, 0.02); put(bev(0.38, 0.006, 0.34, 0.002), 0xb0b4b8, METAL, 0.65, 0.45, 0.818, 0.03);
+  put(bev(0.42, 0.8, 0.04, 0.01), 0xc8cacc, PAINT, 0.4, 0.45, 0.4, -0.18);
+  for (const lx of [0.27, 0.63]) put(rod(0.01, 0.42, 'y', 8), 0x9aa0a6, METAL, 0.6, lx, 1.0, -0.15);
+  put(rod(0.01, 0.4, 'x', 8), 0x9aa0a6, METAL, 0.6, 0.45, 1.2, -0.15);
+  for (const lx of [0.32, 0.58]) { put(rod(0.005, 0.09, 'z', 6), 0x9aa0a6, METAL, 0.6, lx, 1.2, -0.105); put(rod(0.005, 0.03, 'y', 6), 0x9aa0a6, METAL, 0.6, lx, 1.21, -0.062); }
+  // the status light
+  put(rod(0.012, 0.86, 'y', 8), 0x777b80, METAL, 0.55, 0.19, 1.31, -0.27);
+  [0x2e7d32, 0xf9a825, 0xc62828].forEach((c, i) => put(rod(0.026, 0.045, 'y', 12), c, GLAZE, 0.7, 0.19, 1.765 + i * 0.047, -0.27));
+  put(rod(0.028, 0.012, 'y', 12), 0x333333, PAINT, 0.4, 0.19, 1.912, -0.27);
+}
+// a chrome queue barrier from (x0, z0) to (x1, z1): turned posts on domed base flanges with collars and ball tops,
+// round tube rails with end caps and bracket collars
+export function queueRail(k, x0, z0, x1, z1) {
+  const L = Math.hypot(x1 - x0, z1 - z0), n = Math.max(1, Math.round(L / 1.2)), ry = Math.atan2(-(z1 - z0), x1 - x0), put = frame(k, (x0 + x1) / 2, (z0 + z1) / 2, ry);
+  const POST = turned([[0.06, 0], [0.06, 0.006], [0.045, 0.014], [0.03, 0.024], [0.024, 0.03], [0.024, 0.04], [0.021, 0.05], [0.021, 0.96], [0.024, 0.97], [0.024, 0.99], [0.018, 1.0]], 14);
+  for (let i = 0; i <= n; i++) { const a = -L / 2 + L * i / n;
+    put(POST.clone(), COL.CHROME, METAL, 0.85, a, 0, 0); put(new THREE.SphereGeometry(0.026, 12, 8), COL.CHROME, METAL, 0.85, a, 1.012, 0);
+    for (const y of [0.45, 0.98]) put(rod(0.028, 0.05, 'y', 12), 0xc8ccd0, METAL, 0.8, a, y, 0); }
+  for (const y of [0.45, 0.98]) { put(rod(0.018, L, 'x', 10), COL.CHROME, METAL, 0.85, 0, y, 0);
+    for (const e of [-1, 1]) put(new THREE.SphereGeometry(0.02, 10, 6), COL.CHROME, METAL, 0.85, e * L / 2, y, 0); }
+}
+// a till: the black counter with steel nosings and kick, the conveyor (belt with ribs, rollers, side guards), the
+// customer divider bar in its tray, the flatbed scanner, the packing well with its lips, the cashier's swivel chair,
+// the side screen, the till screen on its pole, the cash drawer, the receipt printer, the card terminal on a swivel.
+// Built along z from z0 (the queue end) to z1 at x; the cashier sits at -x.
+export function tillCounter(k, x, z0, z1, belt1) {
+  const L = z1 - z0, zc = (z0 + z1) / 2, put = frame(k, x, zc, FACE.px);      // (lx: world -z; lz: world +x)
+  const lzz = (z) => zc - z;      // (world z to lx)
+  put(bev(L, 0.8, 0.8, 0.02), COL.BLACK, PAINT, 0.35, 0, 0.45, 0);
+  put(bev(L - 0.02, 0.05, 0.76, 0.006), 0x3a3c40, METAL, 0.45, 0, 0.025, 0);
+  for (const e of [-1, 1]) put(moulding(NOSE, L), COL.CHROME, METAL, 0.75, 0, 0.83, e * 0.4, e > 0 ? null : [0, Math.PI, 0]);
+  put(bev(L, 0.012, 0.8, 0.004), 0x1f2023, PAINT, 0.45, 0, 0.856, 0);
+  // the conveyor
+  const bL = belt1 - z0 - 0.1, bc = lzz(z0 + 0.05 + bL / 2);
+  put(bev(bL, 0.02, 0.56, 0.006), 0x141414, PAINT, 0.25, bc, 0.87, 0);
+  { const g = slots(Math.floor(bL / 0.05), 1, 0.006, 0.54, 0.05, 1); g.rotateX(-Math.PI / 2); put(g, 0x262626, PAINT, 0.1, bc, 0.8805, 0); }
+  for (const e of [-1, 1]) { put(rod(0.022, 0.58, 'z', 12), 0x8a8e94, METAL, 0.6, bc + e * bL / 2, 0.868, 0); put(bev(bL + 0.06, 0.035, 0.02, 0.006), 0xc8ccd0, METAL, 0.7, bc, 0.885, e * 0.3); }
+  put(moulding([[0, 0], [0.025, 0], [0, 0.05]], 0.58), 0x8a8e94, PAINT, 0.4, lzz(belt1 - 0.02), 0.88, -0.29, [0, Math.PI / 2, 0]);
+  // the scanner, the packing well and its lips, a pivoting divider
+  put(bev(0.34, 0.01, 0.3, 0.004), 0x111111, PAINT, 0.3, lzz(belt1 + 0.06), 0.861, -0.05); put(bev(0.3, 0.004, 0.24, 0.002), 0x3a6a8a, GLAZE, 0.9, lzz(belt1 + 0.06), 0.867, -0.05);
+  const pL = z1 - belt1 - 0.35, pc = lzz(z1 - 0.05 - pL / 2);
+  put(bev(pL, 0.03, 0.74, 0.006), 0x8a8e94, METAL, 0.6, pc, 0.875, 0);
+  for (const e of [-1, 1]) put(bev(pL, 0.05, 0.02, 0.006), 0xc8ccd0, METAL, 0.7, pc, 0.9, e * 0.37);
+  put(bev(0.02, 0.05, 0.74, 0.006), 0xc8ccd0, METAL, 0.7, pc - pL / 2, 0.9, 0);
+  put(rod(0.01, pL - 0.1, 'x', 8), 0xd8dce0, METAL, 0.8, pc, 0.94, 0); put(rod(0.012, 0.05, 'y', 8), 0x666666, METAL, 0.6, pc - pL / 2 + 0.05, 0.915, 0);
+  // the till screen on its pole (facing the cashier's side and the queue), drawer, printer, card terminal
+  const ts = lzz(belt1 - 0.05);
+  put(rod(0.018, 0.2, 'y', 10), 0x555555, METAL, 0.55, ts, 0.96, -0.25);
+  put(bev(0.32, 0.22, 0.05, 0.012), COL.BLACK, PAINT, 0.45, ts, 1.15, -0.25); put(bev(0.28, 0.18, 0.004, 0.003), 0x2a6ad8, GLAZE, 0.8, ts, 1.15, -0.226);
+  put(bev(0.42, 0.11, 0.012, 0.004), 0x2a2c30, PAINT, 0.4, lzz(belt1 + 0.4), 0.7, -0.406); put(bev(0.12, 0.014, 0.01, 0.004), 0x888888, METAL, 0.6, lzz(belt1 + 0.4), 0.7, -0.416);
+  put(bev(0.13, 0.08, 0.16, 0.012), 0x2a2a2a, PAINT, 0.4, lzz(belt1 + 0.2), 0.9, -0.3); put(bev(0.09, 0.004, 0.012, 0.002), 0xf0f0f0, PAINT, 0.2, lzz(belt1 + 0.2), 0.941, -0.3);
+  put(rod(0.01, 0.16, 'y', 8), 0x555555, METAL, 0.5, lzz(belt1 + 0.25), 0.94, 0.32);
+  put(bev(0.08, 0.14, 0.03, 0.01), 0x222222, PAINT, 0.4, lzz(belt1 + 0.25), 1.06, 0.32, [0, Math.PI / 2, 0.4]);
+}
+// the cashier's swivel chair (sitting facing +lz in the frame): five-star base on castors, gas lift, seat, back
+export function swivelChair(put, col = 0x2a2c30) {
+  for (let i = 0; i < 5; i++) { const a = i * Math.PI * 2 / 5, c = Math.cos(a), s = Math.sin(a);
+    put(bev(0.28, 0.025, 0.04, 0.008), 0x222222, PAINT, 0.4, c * 0.14, 0.07, s * 0.14, [0, -a, 0]);
+    put(new THREE.SphereGeometry(0.025, 10, 6), 0x111111, PAINT, 0.3, c * 0.27, 0.028, s * 0.27); }
+  put(rod(0.03, 0.06, 'y', 12), 0x222222, PAINT, 0.4, 0, 0.09, 0); put(rod(0.018, 0.26, 'y', 12), 0xb8bcc2, METAL, 0.8, 0, 0.24, 0); put(rod(0.03, 0.12, 'y', 12), 0x222222, PAINT, 0.4, 0, 0.38, 0);
+  put(bev(0.44, 0.08, 0.42, 0.035), col, 2, 0.08, 0, 0.47, 0);
+  put(bev(0.05, 0.3, 0.03, 0.008), 0x222222, PAINT, 0.4, 0, 0.6, -0.21);
+  put(bev(0.4, 0.3, 0.06, 0.03), col, 2, 0.08, 0, 0.82, -0.22);
+}
+// shopping baskets stacked (n), each a tapered plastic tub with slots round its sides and two folding handles
+export function basketStack(put, n, cols) {
+  for (let i = 0; i < n; i++) { const y = i * 0.055, col = cols[i % cols.length], dark = new THREE.Color(col).multiplyScalar(0.75).getHex();
+    put(bev(0.38, 0.012, 0.26, 0.004), col, PAINT, 0.4, 0, y + 0.006, 0);
+    for (const e of [-1, 1]) { put(bev(0.44, 0.2, 0.012, 0.004), col, PAINT, 0.4, 0, y + 0.11, e * 0.15, [e * 0.14, 0, 0]); put(bev(0.012, 0.2, 0.3, 0.004), col, PAINT, 0.4, e * 0.21, y + 0.11, 0, [0, 0, -e * 0.14]); }
+    for (const e of [-1, 1]) { put(bev(0.47, 0.016, 0.02, 0.006), col, PAINT, 0.45, 0, y + 0.212, e * 0.165); put(bev(0.02, 0.016, 0.34, 0.006), col, PAINT, 0.45, e * 0.235, y + 0.212, 0); }
+    for (const e of [-1, 1]) for (let a = -0.15; a <= 0.151; a += 0.05) put(bev(0.03, 0.1, 0.004, 0.002), dark, PAINT, 0.2, a, y + 0.11, e * (0.15 + 0.0075), [e * 0.14, 0, 0]);
+    if (i === n - 1) for (const e of [-1, 1]) { put(rod(0.008, 0.3, 'x', 8), 0x222222, PAINT, 0.4, 0, y + 0.225, e * 0.17); }
+  }
+}
+// a shopping trolley (handle at -lz... at +lz: you push it towards -lz): chassis rails on four castors, a wire basket
+// that tapers to the front, a child-seat flap, the handle bar with a blue grip; nested ones sit 0.3 apart
+export function trolley(put, lz0 = 0) {
+  const W2 = 0xb8bcc2, L = 0.9;
+  for (const e of [-1, 1]) put(rod(0.012, 0.72, 'z', 8), 0x8a8e94, METAL, 0.6, e * 0.2, 0.12, lz0 - 0.02);
+  put(rod(0.012, 0.4, 'x', 8), 0x8a8e94, METAL, 0.6, 0, 0.12, lz0 - 0.36);
+  for (const a of [-1, 1]) for (const e of [-1, 1]) { const lx = a * (e > 0 ? 0.21 : 0.19), lz = lz0 + e * 0.34;
+    put(rod(0.006, 0.07, 'y', 6), 0x555555, METAL, 0.5, lx, 0.085, lz); put(rod(0.05, 0.03, 'x', 14), 0x222222, PAINT, 0.25, lx, 0.05, lz); put(rod(0.015, 0.034, 'x', 8), 0xc62828, PAINT, 0.4, lx, 0.05, lz); }
+  for (const e of [-1, 1]) put(rod(0.012, 0.7, 'y', 8), 0x8a8e94, METAL, 0.6, e * 0.22, 0.47, lz0 + 0.38, [e * 0.0, 0, 0]);
+  // the basket: floor, sides (tapering in towards the front), front, rims
+  const y0 = 0.42, y1 = 0.86, by = (y0 + y1) / 2, h = y1 - y0;
+  put(bev(0.4, 0.008, L - 0.1, 0.003), W2, METAL, 0.55, 0, y0, lz0 - 0.03);
+  for (const e of [-1, 1]) { put(rod(0.008, L, 'z', 8), W2, METAL, 0.6, e * 0.25, y1, lz0); put(rod(0.006, L - 0.1, 'z', 6), W2, METAL, 0.6, e * 0.21, y0, lz0 - 0.03); }
+  for (let a = -L / 2 + 0.05; a <= L / 2; a += 0.05) for (const e of [-1, 1]) put(rod(0.003, h + 0.01, 'y', 4, true), W2, METAL, 0.55, e * 0.23, by, lz0 + a, [0, 0, e * 0.09]);
+  for (const y of [y0 + 0.15, y0 + 0.3]) for (const e of [-1, 1]) put(rod(0.003, L, 'z', 4, true), W2, METAL, 0.55, e * (0.21 + (y - y0) / h * 0.04), y, lz0);
+  for (let a = -0.22; a <= 0.221; a += 0.04) put(rod(0.003, h, 'y', 4, true), W2, METAL, 0.55, a, by, lz0 - L / 2 + 0.01, [0.12, 0, 0]);
+  put(rod(0.008, 0.5, 'x', 8), W2, METAL, 0.6, 0, y1, lz0 - L / 2 + 0.03); put(rod(0.008, 0.5, 'x', 8), W2, METAL, 0.6, 0, y1, lz0 + L / 2);
+  // child-seat flap at the back, the handle and its grip
+  put(bev(0.4, 0.3, 0.012, 0.004), 0x1e4ea8, PAINT, 0.45, 0, y1 - 0.16, lz0 + L / 2 - 0.02, [-0.15, 0, 0]);
+  for (const e of [-1, 1]) put(rod(0.01, 0.2, 'y', 8), 0x8a8e94, METAL, 0.6, e * 0.24, y1 + 0.08, lz0 + L / 2 + 0.03, [-0.35, 0, 0]);
+  put(rod(0.02, 0.5, 'x', 12), 0x1e4ea8, PAINT, 0.5, 0, y1 + 0.18, lz0 + L / 2 + 0.1);
+  for (const e of [-1, 1]) put(rod(0.022, 0.02, 'x', 12), 0xffd400, PAINT, 0.4, e * 0.24, y1 + 0.18, lz0 + L / 2 + 0.1);
+}
