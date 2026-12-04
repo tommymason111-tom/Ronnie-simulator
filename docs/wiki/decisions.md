@@ -65,3 +65,5 @@
 - 2026-12-03: VR is PAUSED, not removed. Hide VR behind a flag and keep the code. Don't optimise for VR or run VR tests for now. Done in 2.31.135: `js/config.js` `VR_ENABLED = false` (+ `vrOn()`); the dev toggle is `sessionStorage rs_vr = '1'` (dev panel, MULTIPLAYER tab); the vr/vrroom tests skip unless `VR=1`; `tests/vroff.test.mjs` proves nothing asks navigator.xr with it off.
 - 2026-12-03: Don't resize Noah's 3D model (it stays 1.73).
 - 2026-12-03: Attacks should carry less text. No text strip at the bottom: one short line at the top, under the corner buttons, saying what's happening, with the animation visible underneath.
+
+- 2026-12-04: All start tickets should look alike, with no pictures, like RUN THE PUB in 2.31.129. Queued for when the paused jobs resume. "The UI in the top left" means each mode's in-game top-left HUD (e.g. the whole-squad eat meter), not the tickets; mockup is docs/mockups/topleft.html.
