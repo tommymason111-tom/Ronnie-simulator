@@ -8,6 +8,7 @@
 import * as THREE from 'three';
 import { mergeVertices } from 'three/addons/utils/BufferGeometryUtils.js';
 import { part, sph, cyl } from './geo.js';
+import { specks } from './foodfx.js';
 import { merge, surf, noise, lumpy, paint, darken, tube, S, rnd, rr, parts2 } from './foodmodels.js';
 
 const C = (h) => new THREE.Color(h);
@@ -47,16 +48,6 @@ function leaf(len, wid, col, pos, rot, curl = 0.3) {
   return parts2(g, col, pos, rot, [1, 1, 1], (c, v, i) => { if (i) darken(c, 0.15); }).map(q => surf(q, 0.35, 0.2));
 }
 
-// tiny flat specks stuck on a surface (an apple's pale pores, a pear's freckles, a tomato's gold flecks): n points picked
-// off the piece's own surface, each a flattened dot lying on it
-const _up = new THREE.Vector3(0, 1, 0), _nv = new THREE.Vector3();
-function specks(g, n, size, col, ok = () => true, gloss = 0.5, bump = 0.2) {
-  const q = g.attributes.position, nm = g.attributes.normal, out = []; let tries = 0;
-  while (out.length < n && tries++ < n * 40) { const i = Math.floor(rnd() * q.count); _p.fromBufferAttribute(q, i); if (!ok(_p)) continue; _nv.fromBufferAttribute(nm, i).normalize();
-    const s = size * rr(0.6, 1.25), d = new THREE.SphereGeometry(s, 6, 3); d.scale(rr(0.8, 1.5), 0.25, 1); d.rotateY(rnd() * 3); d.applyQuaternion(_q.setFromUnitVectors(_up, _nv)); d.translate(_p.x, _p.y, _p.z);
-    out.push(surf(part(d, col), gloss, bump)); }
-  return out;
-}
 // ---------------------------------------------------------------- APPLE
 export function appleHi() {
   S(301); const p = [];
@@ -72,7 +63,7 @@ export function appleHi() {
   }), 0.62, 0.12));
   p.push(surf(part(tube([[0, 0.022, 0], [0.0008, 0.032, 0], [0.004, 0.042, 0.001], [0.007, 0.046, 0.002]], 0.0017, 12, 6), 0x5b3a1e), 0.2, 0.5));
   p.push(...leaf(0.026, 0.012, 0x3f8f2d, [0.004, 0.04, 0.001], [0.3, 0, -1.25], 0.25));
-  p.push(...specks(body, 90, 0.0006, 0xe8d898, (v) => Math.hypot(v.x, v.z) > 0.012, 0.55, 0.1));                                    // pale pores
+  p.push(...specks(body, 90, 0.0006, 0xe8d898, (v) => Math.hypot(v.x, v.z) > 0.012, rnd).map(q => surf(q, 0.55, 0.1)));                                    // pale pores
   for (let i = 0; i < 5; i++) { const a = i / 5 * Math.PI * 2; p.push(surf(part(sph(0.0022, 8, 6), 0x4a3a1e, [Math.cos(a) * 0.002, -0.0298, Math.sin(a) * 0.002], [0, -a, 0], [1.5, 0.4, 0.6]), 0.1, 0.8)); }   // the dry calyx underneath
   return merge(p);
 }
@@ -90,7 +81,7 @@ export function pearHi() {
     if (v.y > 0.036) c.lerp(C(0x8a7a3a), (v.y - 0.036) * 40);                                           // russet round the top
   }), 0.3, 0.35));
   p.push(surf(part(tube([[0.004, 0.043, 0], [0.0045, 0.052, 0], [0.007, 0.06, 0.001], [0.011, 0.066, 0.002]], 0.0019, 12, 6), 0x5b3a1e), 0.2, 0.6));
-  p.push(...specks(body, 80, 0.0006, 0x7a5a2a, () => true, 0.2, 0.5));                                                                // brown freckles
+  p.push(...specks(body, 80, 0.0006, 0x7a5a2a, () => true, rnd).map(q => surf(q, 0.2, 0.5)));                                                                // brown freckles
   for (let i = 0; i < 5; i++) { const a = i / 5 * Math.PI * 2; p.push(surf(part(sph(0.0024, 8, 6), 0x3a2a14, [Math.cos(a) * 0.0022 + 0.0, -0.0452, Math.sin(a) * 0.0022], [0, -a, 0], [1.5, 0.4, 0.6]), 0.1, 0.8)); }   // the dry calyx underneath
   return merge(p);
 }
@@ -106,7 +97,7 @@ export function orangeHi() {
   }), 0.45, 1.0));
   for (let i = 0; i < 5; i++) { const a = i / 5 * Math.PI * 2; p.push(surf(part(sph(0.004, 8, 6), 0x5a6a22, [Math.cos(a) * 0.0035, 0.0342, Math.sin(a) * 0.0035], [0, -a, 0], [1.5, 0.35, 0.8]), 0.25, 0.4)); }
   p.push(surf(part(cyl(0.0022, 0.0026, 0.004, 8), 0x6a5a22, [0, 0.036, 0]), 0.15, 0.6));
-  p.push(...specks(g, 160, 0.0005, 0xd86a08, (v) => v.y > -0.03, 0.5, 0.6));                                                      // the peel's oil pits
+  p.push(...specks(g, 160, 0.0005, 0xd86a08, (v) => v.y > -0.03, rnd).map(q => surf(q, 0.5, 0.6)));                                                      // the peel's oil pits
   { const lf = leaf(0.024, 0.012, 0x2f6e22, [0.001, 0.0372, 0.001], [-1.42, 0.6, 0.1], -0.15); for (const q of lf) paint(q, (c, v) => darken(c, Math.max(0, noise(v.x, v.y, v.z, 600)) * 0.15)); p.push(...lf); }   // a leaf left on the stalk
   return merge(p);
 }
@@ -164,7 +155,7 @@ export function tomatoHi() {
     if (v.y < 0 && r < 0.007) c.lerp(C(0xf09070), sstep(0.007, 0.002, r) * 0.55);                                            // the blossom scar
     if (v.y < -0.018 && r < 0.016 && Math.abs(Math.sin(3 * a)) < 0.1) c.lerp(C(0xf06a40), 0.35);                             // fine star lines underneath
     darken(c, Math.max(0, n) * 0.1); }), 0.85, 0.05));
-  p.push(...specks(body, 45, 0.00055, 0xf0b850, (v) => v.y > -0.022, 0.6, 0.1));                                                  // gold flecks under the skin
+  p.push(...specks(body, 45, 0.00055, 0xf0b850, (v) => v.y > -0.022, rnd).map(q => surf(q, 0.6, 0.1)));                                                  // gold flecks under the skin
   // the calyx: six long pointed sepals, rising off the stalk then curling down onto the skin, paler at the tips
   for (let i = 0; i < 6; i++) { const a = i / 6 * Math.PI * 2 + rr(-0.15, 0.15), len = rr(0.014, 0.018), wid = 0.0044;
     const sh = new THREE.Shape(); sh.moveTo(-wid * 0.5, 0); sh.quadraticCurveTo(-wid * 0.7, len * 0.35, 0, len); sh.quadraticCurveTo(wid * 0.7, len * 0.35, wid * 0.5, 0); sh.lineTo(-wid * 0.5, 0);
