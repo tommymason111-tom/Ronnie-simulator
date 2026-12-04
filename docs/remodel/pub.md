@@ -23,7 +23,11 @@ is the remodelled wheelback chair / the food at 5). Walls, floors, ceilings, tri
 Status: `todo` · `material (2.31.142)` = only the shared material so far · `done (2.31.x)` = remodelled.
 
 Perf: before (2.31.139) pub 466 draws from the start spot (budget 490); gpumem S&D pub peak 307MB (textures 253MB,
-buffers 54MB). 2.31.142: 466 draws; peak 333–341MB (textures 252–261MB, buffers 80MB). 2.31.145: 469 draws; peak 324–331MB (textures 254–259MB, buffers 70–72MB). 2.31.150: 458 draws; peak 344MB (textures 254MB, buffers 89MB).
+buffers 54MB). 2.31.142: 466 draws; peak 333–341MB (textures 252–261MB, buffers 80MB). 2.31.145: 469 draws; peak 324–331MB (textures 254–259MB, buffers 70–72MB). 2.31.150: 458 draws; peak 344MB (textures 254MB, buffers 89MB). 2.31.156: 456 draws; peak 327MB (textures 250MB, buffers 77MB).
+
+Map audit (`PLACE=pub node run.mjs mapaudit`): no new problems from the remodel; 2.31.156 cut the pub's known list from
+797 to 699 (the cars and parasols placed, the reeds out of the stream, the remodelled parts' own fits). The posts that
+the half walls run into are allowed (`tests/mapaudit_allow.mjs`).
 
 Sheets: `scratchpad/remodel/pub/` (before / after close-ups per group, `consistency-N.png` per release).
 
@@ -48,17 +52,17 @@ Sheets: `scratchpad/remodel/pub/` (before / after close-ups per group, `consiste
 - [x] Bar counter: carcass, raised & fielded panels, plinth — pub.js `counter` — 3 → 5 — done (2.31.145): raised and fielded panels with ovolo frames, plinth
 - [x] Bar top, nosing, drip mats — pub.js `counter` — 2 → 5 — done (2.31.145): glossy rounded nosing with a cove moulding under it
 - [x] Foot rail, posts, brackets — pub.js `counter` — 2 → 5 — done (2.31.145): brass rail with ball ends, flanged posts, collars, round brackets
-- [ ] Underbar: fridges, keg bays, sink, ice well, cupboards, speed rail, racks — pub.js `counter` — 3 → 4 — material (2.31.142)
+- [x] Underbar: fridges, keg bays, sink, ice well, cupboards, speed rail, racks — pub.js `counter` — 3 → 5 — done (2.31.156): brushed steel top with a marine edge, framed doors with raised panels and bar handles on stand-offs, framed fridge doors, real kegs with couplers, a sink with a strainer and swan-neck tap, nonic pint glasses draining on the mat
 - [ ] Counter corner joints — pub.js `joint` — 2 → 3 — material (2.31.142)
 - [x] Beer fonts — pub.js `font` — 2 → 5 — done (2.31.145): T-bar font, taps with handles, brand-less badges with rims, grilled drip tray
 - [x] Hand pumps with clips — pub.js `pump` — 2 → 5 — done (2.31.145): brass flange, turned wood handle, pump clip, swan neck
 - [x] Till — pub.js after `pump` — 1 → 4 — done (2.31.145): EPOS screen on a stand, cash drawer, card reader
-- [ ] Drip trays, glass stacks, shakers on the top — pub.js `for (const b of [bar1, bar4])` — 2 → 3 — material (2.31.142)
+- [ ] Drip trays, glass stacks, shakers on the top — pub.js `for (const b of [bar1, bar4])` — 2 → 4 — done (2.31.156): nested pint-glass towers; shakers and garnish trays still plain
 - [ ] Back bar: counter, fridges, metro tiles, optics, arched panelling, brick piers — pub.js `backBar`, `bottle` — 3 → 4 — material (2.31.142)
 - [ ] Back-bar spirit bottles (dormant `spirit`) — foods.js `spiritGeo` — 2 → 2 — todo
 - [x] Underbar bottles (instanced) — pub.js `drawBottles` — 2 → 5 — done (2.31.145): turned bottles with labels and caps (3 instanced draws)
 - [ ] Back-bar fit-out: sinks, washer, ice, bin, mixers, racks, till — pub.js after `backBar` calls — 2 → 3 — material (2.31.142)
-- [ ] Glass washer station — pub.js glass-washer block — 2 → 3 — material (2.31.142)
+- [x] Glass washer station — pub.js glass-washer block — 2 → 5 — done (2.31.156): steel top with upstand and marine edge, door with window, display and buttons, handle on stand-offs, racked pints inside, cupboards, feet, ribbed mat, dirty pints with dregs
 - [ ] MONSTER fridge — pub.js MONSTER block — 3 → 3 — material (2.31.142)
 - [x] Coffee machine and counter — pub.js after the MONSTER block — 1 → 5 — done (2.31.145): espresso machine: group heads, portafilters, steam wands, gauges, cup rail
 - [ ] Bar snacks (crisp boxes, trays, radio) — pub.js `barSnacks` — 2 → 2 — todo (own textured mesh)
@@ -73,7 +77,7 @@ Sheets: `scratchpad/remodel/pub/` (before / after close-ups per group, `consiste
 - [x] Wall sconces — pub.js `sconceGlow` + callers — 2 → 5 — done (2.31.145): turned backplate, flared shade with a brass rim
 - [x] Table candles — pub.js candles block — 2 → 5 — done (2.31.145): church candle with a melted dip and wick, ribbed glass holder, brass dish
 - [ ] Back-bar arch lamps, DJ light bar — pub.js `backBar`, DJ block — 2 → 3 — material (2.31.142)
-- [ ] Garden lamp posts — pub.js `lampPost` — 2 → 3 — material (2.31.142)
+- [x] Garden lamp posts — pub.js `lampPost` — 2 → 5 — done (2.31.156): fluted cast base, tapering column with collars, crossarm with scrolls, lanterns with caps, glass and frames
 - [ ] Car-park lamp posts, the red lamp — carpark.js — 2 → 3 — material (2.31.142)
 
 ## Walls, floors, ceilings and trims
@@ -83,8 +87,8 @@ Sheets: `scratchpad/remodel/pub/` (before / after close-ups per group, `consiste
 - [ ] Half walls with brass rail — pub.js HALF block — 2 → 3 — material (2.31.142)
 - [ ] Raised-area riser and steps — pub.js raised block — 2 → 3 — material (2.31.142)
 - [ ] Brick pillars — pub.js `pillar` — 3 → 4 — material + relief (2.31.142)
-- [ ] Dark posts — pub.js posts — 1 → 2 — material (2.31.142)
-- [ ] Oak beams, cream bulkheads — pub.js beams block — 2 → 3 — material + relief (2.31.142)
+- [x] Dark posts — pub.js posts — 1 → 5 — done (2.31.156): stop-chamfered posts with plinth blocks and moulded caps
+- [ ] Oak beams, cream bulkheads — pub.js beams block — 2 → 4 — done (2.31.156): rounded beam with a bead under the bulkheads
 - [ ] Floors: carpet, slate, quarry tiles, stone, concrete, boards — kit.js `floor`, pub.js `flr` — 2 → 3 — relief (2.31.142)
 - [ ] Ceilings — pub.js ceiling block — 1 → 1 — todo
 - [ ] Windows into the conservatory, leaded lights — pub.js `winWall` — 2 → 3 — material (2.31.142)
@@ -110,7 +114,7 @@ Sheets: `scratchpad/remodel/pub/` (before / after close-ups per group, `consiste
 ## Outside
 - [ ] Deck, railings, lattice, footbridge — pub.js garden block — 2 → 3 — material (2.31.142)
 - [ ] Parasols — pub.js `parasol` — 2 → 4 — done (2.31.150): canopy panels sagging between ribs, scalloped valance, finial; pole with ground plate, crank, runner, hub
-- [ ] Barrels — pub.js `barrel` — 3 → 4 — material (2.31.142)
+- [x] Barrels — pub.js `barrel` — 3 → 5 — done (2.31.156): twenty staves each its own shade, hoops riding the bulge with rivets, a round top with a rounded edge
 - [ ] Octagonal outdoor bar — pub.js garden block — 2 → 3 — material (2.31.142)
 - [ ] Smoking shelter — pub.js garden block — 2 → 3 — material (2.31.142)
 - [x] Cars — carpark.js `car` — 3 → 5 — done (2.31.150): bonnet and tumblehome, raked screens, rubber seals, wraparound bumpers with chrome, grille slats, lamps with reflectors and indicators, tyres with sidewalls and tread, alloys with spokes, nuts and caps, exhaust, fuel flap

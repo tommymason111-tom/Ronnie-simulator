@@ -140,14 +140,14 @@ export function buildCarPark(k, scene, { brick }) {
 
   // ---------------------------------------------------------------- the cars
   const cars = [
-    { x: 3.93, z: -19.35, ry: Math.PI, col: 0x2a5aa8, kind: 'hatch', plate: 'RN21 OYS' },
-    { x: 6.07, z: -19.35, ry: Math.PI, col: 0xb8bcc2, kind: 'saloon', plate: 'GU19 PNT' },
-    { x: 14.25, z: -20.65, ry: Math.PI / 2, col: 0x1a1a1c, kind: 'suv', plate: 'BD70 KFC' },
-    { x: 14.25, z: -18.15, ry: Math.PI / 2, col: 0xf2f2f0, kind: 'hatch', plate: 'WH23 HAM' },
-    { x: 14.25, z: -13.15, ry: Math.PI / 2, col: 0x2e5a3a, kind: 'estate', plate: 'LF66 YNW' },
-    { x: 14.25, z: -10.65, ry: Math.PI / 2, col: 0x8a1a24, kind: 'saloon', plate: 'CF18 PAL' },
+    { x: 3.93, z: -19.22, ry: Math.PI, col: 0x2a5aa8, kind: 'hatch', plate: 'RN21 OYS' },
+    { x: 6.07, z: -19.22, ry: Math.PI, col: 0xb8bcc2, kind: 'saloon', plate: 'GU19 PNT' },
+    { x: 14.05, z: -20.65, ry: Math.PI / 2, col: 0x1a1a1c, kind: 'suv', plate: 'BD70 KFC' },
+    { x: 14.05, z: -18.15, ry: Math.PI / 2, col: 0xf2f2f0, kind: 'hatch', plate: 'WH23 HAM' },
+    { x: 14.05, z: -13.15, ry: Math.PI / 2, col: 0x2e5a3a, kind: 'estate', plate: 'LF66 YNW' },
+    { x: 14.05, z: -10.65, ry: Math.PI / 2, col: 0x8a1a24, kind: 'saloon', plate: 'CF18 PAL' },
     { x: LEWIS_CAR.x, z: LEWIS_CAR.z, ry: -Math.PI / 2, col: 0xc8102e, kind: 'hatch', plate: 'LE7 WIS', smashed: true },
-    { x: 8.35, z: -8.43, ry: -Math.PI / 2, col: 0x3a3e44, kind: 'saloon', plate: 'ST4 FF1' },
+    { x: 8.62, z: -8.43, ry: -Math.PI / 2, col: 0x3a3e44, kind: 'saloon', plate: 'ST4 FF1' },
   ];
   for (const c of cars) car(k, scene, c, P);
   // a lone trolley someone's left in the empty bay
@@ -202,7 +202,7 @@ export function car(k, scene, { x, z, ry = 0, col, kind = 'hatch', plate = 'AB12
   // black rubber seals round them
   for (const sx of [-1, 1]) for (const [zc, len] of [[cabZ + cabL * 0.22, cabL * 0.38], [cabZ - cabL * 0.22, cabL * 0.36]]) { if (smashed && sx === -1 && zc > cabZ) continue;
     bc(new THREE.BoxGeometry(0.02, cabH * 0.66, len, 1, 2, 2).translate(sx * (W / 2 - 0.068), gy, zc), GL, GLAZE, 0.95);
-    bc(new THREE.BoxGeometry(0.026, 0.022, len + 0.02, 1, 1, 2).translate(sx * (W / 2 - 0.066), gy - cabH * 0.34, zc), 0x111111, PAINT, 0.3); }
+    bc(new THREE.BoxGeometry(0.036, 0.022, len + 0.02, 1, 1, 2).translate(sx * (W / 2 - 0.067), gy - cabH * 0.33, zc), 0x111111, PAINT, 0.3); }
   if (smashed) { { const g = new THREE.BoxGeometry(W - 0.22, cabH * 0.85, 0.03); g.rotateX(-0.55); b(g, GL, 0, gy + 0.02, cabZ + cabL / 2 - 0.02, GLAZE, 0.95); }
     { const g = new THREE.BoxGeometry(W - 0.24, cabH * 0.78, 0.03); g.rotateX(0.5); b(g, GL, 0, gy, cabZ - cabL / 2 + 0.02, GLAZE, 0.95); } }
   else { bc(new THREE.BoxGeometry(W - 0.22, cabH * 0.74, 0.02, 4, 4, 1).translate(0, gy + 0.01, cabZ + cabL / 2 + 0.008), GL, GLAZE, 0.95);      // (the cabin's shape rakes them)
@@ -234,7 +234,7 @@ export function car(k, scene, { x, z, ry = 0, col, kind = 'hatch', plate = 'AB12
       for (let s2 = 0; s2 < 5; s2++) { const g = bev(0.02, 0.15, 0.04, 0.008); g.translate(0, 0.1, 0); g.rotateX(s2 * Math.PI * 2 / 5); b(g, 0xc8ccd2, sx * (W / 2 + 0.03), 0.32, wz, METAL, 0.9);
         const n = new THREE.CylinderGeometry(0.008, 0.008, 0.012, 6); n.rotateZ(Math.PI / 2); n.translate(0, 0.035, 0); n.rotateX(s2 * Math.PI * 2 / 5 + 0.63); b(n, 0xe0e4e8, sx * (W / 2 + 0.042), 0.32, wz, METAL, 0.95); }
       { const g = new THREE.CylinderGeometry(0.026, 0.026, 0.01, 14); g.rotateZ(Math.PI / 2); b(g, 0x222222, sx * (W / 2 + 0.044), 0.32, wz, PAINT, 0.6); }
-      const arch = new THREE.CylinderGeometry(0.37, 0.37, 0.05, 16, 1, false, -Math.PI / 2, Math.PI); arch.rotateZ(Math.PI / 2); b(arch, 0x111111, sx * (W / 2 - 0.02), 0.33, wz, PAINT, 0.2);
+      const arch = new THREE.CylinderGeometry(0.37, 0.37, 0.05, 16, 1, false, -Math.PI / 2, Math.PI); arch.rotateZ(Math.PI / 2); b(arch, 0x111111, sx * (W / 2 - 0.02), 0.372, wz, PAINT, 0.2);
     }
   }
   for (const sx of [-0.25, 0.25]) { const g = new THREE.BoxGeometry(0.02, 0.015, 0.5); g.rotateY(sx * 1.6); b(g, 0x111111, sx * 0.9, ride + bodyH + 0.02, cabZ + cabL / 2 + 0.12, PAINT, 0.3); }   // wipers

@@ -12,4 +12,6 @@ export const ALLOW = [
   { place: 'restaurant', type: ['into', 'overlap'], near: [-6.07, 2.15, -6.2, 0.4], why: "the private dining room's low wall is bonded into the kitchen wall" },
   { place: 'restaurant', type: 'overlap', near: [-6.07, 3.31, -1.525, 0.3], why: 'a ceiling beam rests on the top of the gold door post' },
   { place: 'restaurant', type: 'gap', near: [6.59, 1.0, 8.2, 0.3], why: 'the cloakroom cupboard stands against the skirting board, so its back is 2cm off the wall' },
+  // ---- the pub (pub.js)
+  { place: 'pub', type: ['overlap', 'into', 'through', 'zfight'], a: 'darkPost@pub\\.js', either: true, max: 0.09, why: 'the dark posts stand at the ends and corners of the half walls and panel walls: the walls (and a pillar) run into them, as in a real framed partition' },
 ];
