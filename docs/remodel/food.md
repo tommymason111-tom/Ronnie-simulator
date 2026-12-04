@@ -35,21 +35,21 @@ Rating = close / far, before -> after. Far shapes: all made from the close-ups n
 | broccoli | 3->5 | 2->4 | done (2.31.144) | done (far from close-up) | fruit & veg in foodveg.js |
 | carrot | 4 | 1->4 | todo | done (far from close-up) | |
 | celery | 3->4 | 1->4 | done (2.31.144) | done (far from close-up) | |
-| sprout | 3 | 1->4 | todo | done (far from close-up) | |
-| apple | 4 | 2->4 | todo | done (far from close-up) | |
-| pear | 4 | 2->4 | todo | done (far from close-up) | |
+| sprout | 3->4 | 1->4 | done (2.31.151): both sides of every leaf drawn, soft veins, a loose outer leaf, cut stalk | done (far from close-up) | |
+| apple | 4->5 | 2->4 | done (2.31.151): stronger streaks, pale pores, dry calyx | done (far from close-up) | |
+| pear | 4->5 | 2->4 | done (2.31.151): brown freckles, dry calyx | done (far from close-up) | |
 | orange | 4 | 2->4 | todo | done (far from close-up) | |
-| banana | 3 | 2->4 | todo | done (far from close-up) | |
-| tomato | 4 | 2->4 | todo | done (far from close-up) | |
+| banana | 3->5 | 2->4 | done (2.31.151): five ridges, streaks, bruise, sugar spots with halos, sticker, tip nub, collar and fibrous stalk end | done (far from close-up) | |
+| tomato | 4->5 | 2->4 | done (2.31.151): six curled sepals, knuckled stalk, pale shoulder star, gold flecks | done (far from close-up) | |
 | cucumber | 3->4 | 2->4 | done (2.31.144) | done (far from close-up) | |
 | pepper | 4 | 2->4 | todo | done (far from close-up) | |
 | cauliflower | 4 | 2->4 | todo | done (far from close-up) | |
-| croissant | 4 | 2->4 | todo | done (far from close-up) | Lidl bakery |
+| croissant | 4->5 | 2->4 | done (2.31.151): the layers as real grooves, uneven egg wash | done (far from close-up) | Lidl bakery |
 | baguette | 4 | 3->4 | todo | done (far from close-up) | |
 | muffin | 3->4 | 2->4 | done (2.31.144) | done (far from close-up) | |
-| painchoc | 3 | 2->4 | todo (flakes tried and dropped in 2.31.144: looked like bacon bits) | done (far from close-up) | |
+| painchoc | 3->5 | 2->4 | done (2.31.151): the side and end layers as real ridges, egg wash, chocolate drip | done (far from close-up) | |
 | swirl | 3->4 | 2->4 | done (2.31.144) | done (far from close-up) | |
 | icedbun | 3->4 | 3->4 | done (2.31.144) | done (far from close-up) | |
 | pretzel | 3->4 | 2->4 | done (2.31.144) | done (far from close-up) | |
-| scotch egg (launcher projectile) | ? | - | check | - | sndkit.js |
-| leftovers: wrapper, crust, bone, chipbox | - | ? | - | check | |
+| scotch egg (launcher projectile) | 4 | - | checked: knobbly breadcrumb, toasted patches, big crumbs (in flight only) | - | sndkit.js projGeo |
+| leftovers: wrapper, crust, bone, chipbox | - | 2->4 | - | done (2.31.151): creased greasy wrapper, blistered crust, knobbly bone, printed greasy chip box with a chip, crumbs, ketchup | props, one shape |

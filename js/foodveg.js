@@ -47,6 +47,16 @@ function leaf(len, wid, col, pos, rot, curl = 0.3) {
   return parts2(g, col, pos, rot, [1, 1, 1], (c, v, i) => { if (i) darken(c, 0.15); }).map(q => surf(q, 0.35, 0.2));
 }
 
+// tiny flat specks stuck on a surface (an apple's pale pores, a pear's freckles, a tomato's gold flecks): n points picked
+// off the piece's own surface, each a flattened dot lying on it
+const _up = new THREE.Vector3(0, 1, 0), _nv = new THREE.Vector3();
+function specks(g, n, size, col, ok = () => true, gloss = 0.5, bump = 0.2) {
+  const q = g.attributes.position, nm = g.attributes.normal, out = []; let tries = 0;
+  while (out.length < n && tries++ < n * 40) { const i = Math.floor(rnd() * q.count); _p.fromBufferAttribute(q, i); if (!ok(_p)) continue; _nv.fromBufferAttribute(nm, i).normalize();
+    const s = size * rr(0.6, 1.25), d = new THREE.SphereGeometry(s, 6, 3); d.scale(rr(0.8, 1.5), 0.25, 1); d.rotateY(rnd() * 3); d.applyQuaternion(_q.setFromUnitVectors(_up, _nv)); d.translate(_p.x, _p.y, _p.z);
+    out.push(surf(part(d, col), gloss, bump)); }
+  return out;
+}
 // ---------------------------------------------------------------- APPLE
 export function appleHi() {
   S(301); const p = [];
@@ -55,13 +65,15 @@ export function appleHi() {
   p.push(surf(paint(part(body, 0xc41c1c), (c, v) => {
     const a = Math.atan2(v.z, v.x), h = (v.y + 0.031) / 0.062, n = noise(v.x, v.y, v.z, 140);
     const streak = 0.5 + 0.5 * Math.sin(a * 11 + n * 4 + v.y * 30), side = 0.5 + 0.5 * Math.cos(a - 2.4);
-    c.lerp(C(0xe0802a), (0.15 + 0.35 * streak * streak) * side * (0.5 + 0.5 * (1 - h))); c.lerp(C(0xd8b040), side * side * 0.25 * (1 - h));
+    c.lerp(C(0xe0802a), (0.1 + 0.55 * streak ** 3) * side * (0.5 + 0.5 * (1 - h))); c.lerp(C(0xd8b040), side * side * 0.25 * (1 - h));
     if (Math.hypot(v.x, v.z) < 0.012 && v.y > 0.02) c.lerp(C(0xb8a040), 0.55);           // the stalk's hollow, yellowy
     if (Math.hypot(v.x, v.z) < 0.009 && v.y < -0.026) c.lerp(C(0x6a5a2a), 0.5);           // the bottom's dry bit
     darken(c, Math.max(0, n) * 0.18);
   }), 0.62, 0.12));
   p.push(surf(part(tube([[0, 0.022, 0], [0.0008, 0.032, 0], [0.004, 0.042, 0.001], [0.007, 0.046, 0.002]], 0.0017, 12, 6), 0x5b3a1e), 0.2, 0.5));
   p.push(...leaf(0.026, 0.012, 0x3f8f2d, [0.004, 0.04, 0.001], [0.3, 0, -1.25], 0.25));
+  p.push(...specks(body, 90, 0.0006, 0xe8d898, (v) => Math.hypot(v.x, v.z) > 0.012, 0.55, 0.1));                                    // pale pores
+  for (let i = 0; i < 5; i++) { const a = i / 5 * Math.PI * 2; p.push(surf(part(sph(0.0022, 8, 6), 0x4a3a1e, [Math.cos(a) * 0.002, -0.0298, Math.sin(a) * 0.002], [0, -a, 0], [1.5, 0.4, 0.6]), 0.1, 0.8)); }   // the dry calyx underneath
   return merge(p);
 }
 // ---------------------------------------------------------------- PEAR
@@ -78,6 +90,8 @@ export function pearHi() {
     if (v.y > 0.036) c.lerp(C(0x8a7a3a), (v.y - 0.036) * 40);                                           // russet round the top
   }), 0.3, 0.35));
   p.push(surf(part(tube([[0.004, 0.043, 0], [0.0045, 0.052, 0], [0.007, 0.06, 0.001], [0.011, 0.066, 0.002]], 0.0019, 12, 6), 0x5b3a1e), 0.2, 0.6));
+  p.push(...specks(body, 80, 0.0006, 0x7a5a2a, () => true, 0.2, 0.5));                                                                // brown freckles
+  for (let i = 0; i < 5; i++) { const a = i / 5 * Math.PI * 2; p.push(surf(part(sph(0.0024, 8, 6), 0x3a2a14, [Math.cos(a) * 0.0022 + 0.0, -0.0452, Math.sin(a) * 0.0022], [0, -a, 0], [1.5, 0.4, 0.6]), 0.1, 0.8)); }   // the dry calyx underneath
   return merge(p);
 }
 // ---------------------------------------------------------------- ORANGE
@@ -96,35 +110,71 @@ export function orangeHi() {
 }
 // ---------------------------------------------------------------- BANANA (curved in x-y: tip at +x, stalk at -x)
 export function bananaHi() {
-  S(331); const p = [], R = 0.07, cy = -0.05;
+  S(331); const p = [], R = 0.07, cy = -0.05, s5 = Math.PI / 5;
   const at = (u) => { const a = 0.78 + 1.6 * u; return [Math.cos(a), Math.sin(a)]; };
-  const pent = (ph) => { const s = Math.PI / 5, m = ((ph % (2 * s)) + 2 * s) % (2 * s) - s; return Math.cos(s) / Math.cos(m); };
+  const pent = (ph) => { const m = ((ph % (2 * s5)) + 2 * s5) % (2 * s5) - s5; return Math.cos(s5) / Math.cos(m); };
   const rad = (u) => 0.0165 * Math.sqrt(Math.min(1, 0.12 + u / 0.08) * Math.min(1, u / 0.012)) * (1 - 0.52 * sstep(0.72, 1, u)) * (u > 0.975 ? Math.sqrt(Math.max(0, (1 - u) / 0.025)) : 1);
-  const g = sweep(64, 30, (u, v) => {
-    const [ca, sa] = at(u), ph = v * Math.PI * 2, r = rad(u) * (0.55 * pent(ph + 0.3) + 0.45);
-    return [ca * (R + Math.cos(ph) * r), cy + sa * (R + Math.cos(ph) * r), Math.sin(ph) * r];
-  });
+  // a point on the skin at u along, ph round (0 = the outside of the curve), lifted `out` off it
+  const where = (u, ph, out = 0) => { const [ca, sa] = at(u), r = rad(u) * (0.55 * pent(ph + 0.3) + 0.45) + out; return [ca * (R + Math.cos(ph) * r), cy + sa * (R + Math.cos(ph) * r), Math.sin(ph) * r]; };
+  const g = sweep(120, 40, (u, v) => where(u, v * Math.PI * 2));
   p.push(surf(paint(part(g, 0xf2d23a), (c, v) => {
-    const a = Math.atan2(v.y - cy, v.x), u = (a - 0.78) / 1.6, n = noise(v.x, v.y, v.z, 300);
+    const a = Math.atan2(v.y - cy, v.x), u = (a - 0.78) / 1.6, ph = Math.atan2(v.z, Math.hypot(v.x, v.y - cy) - R), n = noise(v.x, v.y, v.z, 300);
+    const m = ((ph + 0.3) % (2 * s5) + 2 * s5) % (2 * s5) - s5, edge = sstep(s5 * 0.7, s5, Math.abs(m));
     c.lerp(C(0xe8c028), Math.max(0, noise(v.x, v.y, v.z, 60)) * 0.5);
-    if (u > 0.78) c.lerp(C(0x9bb83a), sstep(0.78, 1, u) * 0.75);                                         // green towards the stalk
-    if (u < 0.02) c.lerp(C(0x7a6a3a), sstep(0.02, 0.004, u) * 0.8);                                              // the black tip
-    if (n > 0.74) c.lerp(C(0x7a5a24), 0.5);                                                             // sugar spots
-  }), 0.28, 0.25));
-  // the stalk, carrying on from the neck: square-ish, green-brown, its cut end darker
-  const [ca, sa] = at(1), tx = -sa, ty = ca, sx = ca * R, sy = cy + sa * R;
-  p.push(surf(paint(part(cyl(0.0042, 0.0058, 0.02, 6), 0x7a8a3a, [sx + tx * 0.007, sy + ty * 0.007, 0], [0, 0, Math.atan2(ty, tx) - Math.PI / 2]), (c, v) => { if ((v.x - sx) * tx + (v.y - sy) * ty > 0.014) c.setHex(0x4a3a1e); }), 0.15, 0.6));
+    c.lerp(C(0xb8a830), edge * 0.5);                                                                   // the five ridges, duller and greener
+    c.lerp(C(0xfae27a), (1 - edge) * Math.max(0, Math.cos(ph)) * 0.22);                               // the faces between them, paler
+    darken(c, (0.5 + 0.5 * Math.sin(ph * 46 + n * 3)) * 0.06);                                         // fine streaks lengthways
+    if (u > 0.78) c.lerp(C(0x9bb83a), sstep(0.78, 1, u) * 0.75);                                       // green towards the stalk
+    if (u < 0.03) c.lerp(C(0x4a3a1e), sstep(0.03, 0.006, u) * 0.9);                                    // the black tip
+    const br = noise(v.x + 3, v.y, v.z, 70); if (br > 0.5) c.lerp(C(0xa07a34), Math.min(0.45, (br - 0.5) * 2));   // a soft bruise
+    const sp = noise(v.x, v.y, v.z, 420); if (sp > 0.62) c.lerp(C(0x4a2a10), Math.min(0.9, (sp - 0.62) * 7)); else if (sp > 0.52) c.lerp(C(0xb88a34), 0.3);  // sugar spots with their halo
+  }), 0.3, 0.25));
+  // the dry brown nub at the tip
+  { const [ca, sa] = at(0.012); p.push(surf(paint(part(lumpy(sph(0.0026, 10, 8), 0.0004, 900), 0x3a2a14, [ca * R, cy + sa * R, 0]), (c, v) => darken(c, Math.max(0, noise(v.x, v.y, v.z, 2000)) * 0.4)), 0.1, 0.9)); }
+  // the stalk, carrying on from the neck: square-ish, green-brown, a collar where it starts, its cut end dry and fibrous
+  const [ca, sa] = at(1), tx = -sa, ty = ca, sx = ca * R, sy = cy + sa * R, ang = Math.atan2(ty, tx) - Math.PI / 2;
+  p.push(surf(paint(part(cyl(0.0042, 0.0058, 0.02, 6, 3), 0x7a8a3a, [sx + tx * 0.007, sy + ty * 0.007, 0], [0, 0, ang]), (c, v) => { const d = (v.x - sx) * tx + (v.y - sy) * ty;
+    if (d > 0.0165) c.setHex(0x5a4a26).lerp(C(0x8a7a48), Math.max(0, noise(v.x, v.y, v.z, 3000))); else { c.lerp(C(0x5a6a2a), Math.max(0, noise(v.x, v.y, v.z, 500)) * 0.6); if (d > 0.012) c.lerp(C(0x6a5a2a), 0.4); } }), 0.15, 0.7));
+  p.push(surf(part(cyl(0.0056, 0.0072, 0.003, 10), 0x8a9a3a, [sx + tx * 0.0005, sy + ty * 0.0005, 0], [0, 0, ang]), 0.2, 0.5));
+  // a sticker: a blue oval with a white rim and a yellow band of tiny lettering (no brand), stuck on the curve
+  { const u0 = 0.4, p0 = 0.85, du = 0.055, dp = 0.42, N = 30, out = 0.0003, F = [], cF = [], B = [], cB = [];
+    const disk = (a, b) => [a * Math.sqrt(1 - b * b / 2), b * Math.sqrt(1 - a * a / 2)];
+    const col = (x, y) => { const e = Math.hypot(x, y); if (e > 0.84) return 0xf4f4ee; if (Math.abs(y) < 0.2 && Math.abs(x) < 0.6) return (Math.sin(x * 52) > 0.3 && Math.abs(y) < 0.11) ? 0x17337a : 0xf6d02e; return e < 0.78 ? 0x1d5cc0 : 0x174a9a; };
+    const [c0, s0] = at(u0), spine = new THREE.Vector3(c0 * R, cy + s0 * R, 0), V = (i, j) => { const [x, y] = disk(-1 + 2 * i / N, -1 + 2 * j / N); return [new THREE.Vector3(...where(u0 + x * du, p0 + y * dp, out)), x, y]; };
+    const e1 = new THREE.Vector3(), e2 = new THREE.Vector3(), cen = new THREE.Vector3();
+    for (let i = 0; i < N; i++) for (let j = 0; j < N; j++) for (const tri of [[V(i, j), V(i + 1, j), V(i + 1, j + 1)], [V(i, j), V(i + 1, j + 1), V(i, j + 1)]]) {
+      e1.subVectors(tri[1][0], tri[0][0]); e2.subVectors(tri[2][0], tri[0][0]); cen.copy(tri[0][0]).add(tri[1][0]).add(tri[2][0]).divideScalar(3).sub(spine);
+      const ord = e1.cross(e2).dot(cen) > 0 ? [0, 1, 2] : [0, 2, 1];
+      for (const k of ord) { const [P, x, y] = tri[k], cc = C(col(x, y)); F.push(P.x, P.y, P.z); cF.push(cc.r, cc.g, cc.b); }
+      for (const k of [ord[0], ord[2], ord[1]]) { const P = tri[k][0]; B.push(P.x, P.y, P.z); cB.push(0.86, 0.86, 0.82); } }
+    for (const [pp, cc, gl] of [[F, cF, 0.75], [B, cB, 0.2]]) { const sg = new THREE.BufferGeometry(); sg.setAttribute('position', new THREE.Float32BufferAttribute(pp, 3)); sg.setAttribute('color', new THREE.Float32BufferAttribute(cc, 3)); sg.computeVertexNormals(); p.push(surf(sg, gl, 0.05)); } }
   return merge(p);
 }
 // ---------------------------------------------------------------- TOMATO
 export function tomatoHi() {
   S(341); const p = [];
-  const body = turn([[0, -0.0255], [0.012, -0.027], [0.024, -0.023], [0.031, -0.012], [0.033, 0.002], [0.031, 0.014], [0.024, 0.0225], [0.012, 0.0265], [0.004, 0.0245], [0, 0.0235]], 36, 56,
+  const body = turn([[0, -0.0255], [0.012, -0.027], [0.024, -0.023], [0.031, -0.012], [0.033, 0.002], [0.031, 0.014], [0.024, 0.0225], [0.012, 0.0265], [0.004, 0.0245], [0, 0.0235]], 36, 64,
     (a, y) => 1 + 0.035 * Math.cos(6 * a) * sstep(-0.02, 0.02, y));
-  p.push(surf(paint(part(body, 0xd8231e), (c, v) => { const r = Math.hypot(v.x, v.z); if (v.y > 0.015) c.lerp(C(0xe8501e), (v.y - 0.015) * 40 * 0.5); if (v.y < 0 && r < 0.006) c.lerp(C(0xf09070), 0.5); darken(c, Math.max(0, noise(v.x, v.y, v.z, 120)) * 0.08); }), 0.85, 0.05));
-  for (let i = 0; i < 6; i++) { const a = i / 6 * Math.PI * 2 + 0.2;
-    p.push(surf(paint(part(sph(0.0045, 10, 6), 0x2e6d22, [Math.cos(a) * 0.0075, 0.0245 - 0.001, Math.sin(a) * 0.0075], [0, -a, -0.25], [2.4, 0.3, 0.75]), (c, v) => { if (Math.hypot(v.x, v.z) > 0.01) c.lerp(C(0x4a8a2a), 0.4); }), 0.3, 0.3)); }
-  p.push(surf(part(tube([[0, 0.024, 0], [0, 0.03, 0], [0.002, 0.034, 0.001]], 0.0017, 8, 6), 0x3a6a22), 0.25, 0.5));
+  p.push(surf(paint(part(body, 0xd8231e), (c, v) => { const r = Math.hypot(v.x, v.z), a = Math.atan2(v.z, v.x), n = noise(v.x, v.y, v.z, 120);
+    if (v.y > 0.015) c.lerp(C(0xe8501e), (v.y - 0.015) * 40 * 0.5);
+    if (v.y > 0.012 && r < 0.022) c.lerp(C(0xf0a040), Math.max(0, Math.cos(6 * a + n * 0.8)) ** 4 * sstep(0.022, 0.009, r) * 0.6);   // the pale star on the shoulders
+    if (v.y > 0.02 && r < 0.014) c.lerp(C(0x8a9a2a), sstep(0.014, 0.004, r) * 0.35);                                         // still a bit green round the stalk
+    if (v.y < 0 && r < 0.007) c.lerp(C(0xf09070), sstep(0.007, 0.002, r) * 0.55);                                            // the blossom scar
+    if (v.y < -0.018 && r < 0.016 && Math.abs(Math.sin(3 * a)) < 0.1) c.lerp(C(0xf06a40), 0.35);                             // fine star lines underneath
+    darken(c, Math.max(0, n) * 0.1); }), 0.85, 0.05));
+  p.push(...specks(body, 45, 0.00055, 0xf0b850, (v) => v.y > -0.022, 0.6, 0.1));                                                  // gold flecks under the skin
+  // the calyx: six long pointed sepals, rising off the stalk then curling down onto the skin, paler at the tips
+  for (let i = 0; i < 6; i++) { const a = i / 6 * Math.PI * 2 + rr(-0.15, 0.15), len = rr(0.014, 0.018), wid = 0.0044;
+    const sh = new THREE.Shape(); sh.moveTo(-wid * 0.5, 0); sh.quadraticCurveTo(-wid * 0.7, len * 0.35, 0, len); sh.quadraticCurveTo(wid * 0.7, len * 0.35, wid * 0.5, 0); sh.lineTo(-wid * 0.5, 0);
+    const g = new THREE.ShapeGeometry(sh, 10), q = g.attributes.position;
+    for (let k = 0; k < q.count; k++) { const x = q.getX(k), t = q.getY(k) / len; q.setZ(k, Math.abs(x) * 0.3 + 0.009 * t - 0.0085 * t * t + Math.sin(t * 6 + i) * 0.0005); }
+    g.rotateX(-Math.PI / 2); g.rotateY(a);
+    p.push(...parts2(g, 0x2e6d22, [0, 0.0248, 0], [0, 0, 0], [1, 1, 1], (c, v, j) => { const r = Math.hypot(v.x, v.z); c.lerp(C(0x5a9a34), sstep(0.004, 0.016, r) * 0.5); darken(c, Math.max(0, noise(v.x, v.y, v.z, 900)) * 0.25 + (j ? 0.2 : 0)); }).map(q2 => surf(q2, 0.3, 0.4))); }
+  // the stalk: a short bent stub with a knuckle, its cut end paler
+  const st = [[0, 0.0245, 0], [0, 0.029, 0], [0.0008, 0.033, 0.0004], [0.003, 0.0365, 0.0012]];
+  p.push(surf(paint(part(tube(st, 0.0017, 12, 8), 0x3a6a22), (c, v) => c.lerp(C(0x6a8a3a), Math.max(0, noise(v.x, v.y, v.z, 1500)) * 0.5)), 0.25, 0.6));
+  p.push(surf(part(sph(0.0023, 10, 8), 0x3a6a22, [0.0004, 0.0312, 0.0002], [0, 0, 0], [1, 0.8, 1]), 0.25, 0.6));
+  p.push(surf(part(sph(0.0017, 10, 6), 0x9ab870, [0.003, 0.0365, 0.0012], [0, 0, -0.9], [1, 0.35, 1]), 0.1, 0.9));
   return merge(p);
 }
 // ---------------------------------------------------------------- CUCUMBER (along z, stalk end at -z)
@@ -216,19 +266,24 @@ export function celeryHi() {
 export function sproutHi() {
   S(401); const p = [];
   p.push(surf(paint(part(sph(0.0205, 28, 20), 0x9ccc65), (c, v) => c.lerp(C(0xc8e08a), Math.max(0, noise(v.x, v.y, v.z, 160)) * 0.5)), 0.35, 0.3));
-  // leaves wrapped from the stalk up over the top, each one further out than the last, their edges curling away
-  for (let i = 0; i < 9; i++) {
-    const r = 0.0212 + i * 0.0009, t0 = 0.12 + i * 0.085, tl = Math.PI - t0 - 0.35, pw = rr(1.9, 2.4);
-    const g = new THREE.SphereGeometry(r, 22, 14, 0, pw, t0, tl), q = g.attributes.position;
+  // leaves wrapped from the stalk up over the top, each one further out than the last, their edges curling away, veins
+  // fanning out from the base; both sides drawn (the inside of a leaf is paler), the outermost one peeling loose
+  for (let i = 0; i < 10; i++) {
+    const loose = i === 9, r = loose ? 0.0262 : 0.0212 + i * 0.0009, t0 = loose ? 0.95 : 0.12 + i * 0.085, tl = Math.PI - t0 - (loose ? 0.5 : 0.35), pw = loose ? 2.2 : rr(1.9, 2.4);
+    const g = new THREE.SphereGeometry(r, 30, 16, 0, pw, t0, tl), q = g.attributes.position;
     for (let k = 0; k < q.count; k++) { const x = q.getX(k), y = q.getY(k), z = q.getZ(k), th = Math.acos(Math.max(-1, Math.min(1, y / r))), ph = Math.atan2(-z, x);
-      const edge = Math.max(0, 1 - (th - t0) / 0.25) + Math.max(0, 1 - Math.min(Math.abs(ph), Math.abs(ph - pw)) / 0.3) * 0.5, s = 1 + edge * 0.03; q.setXYZ(k, x * s, y * s, z * s); }
-    const piece = paint(part(g, [0x6a9e2f, 0x7cb342, 0x5a8e2a][i % 3]), (c, v) => {
-      const th = Math.acos(Math.max(-1, Math.min(1, v.y / r))); c.lerp(C(0xb8d888), Math.max(0, 1 - (th - t0) / 0.18) * 0.6);     // the pale curled edge
-      if (Math.abs(Math.sin(Math.atan2(v.z, v.x) * 7)) < 0.12) c.lerp(C(0xc8e0a0), 0.45);                                   // veins
-      darken(c, Math.max(0, noise(v.x, v.y, v.z, 300)) * 0.15); });
-    xf(piece, [0, 0, 0], [rr(-0.12, 0.12), i * 2.4, rr(-0.12, 0.12)]); p.push(surf(piece, 0.4, 0.35));
+      const edge = Math.max(0, 1 - (th - t0) / 0.25) + Math.max(0, 1 - Math.min(Math.abs(ph), Math.abs(ph - pw)) / 0.3) * 0.5, s = 1 + edge * (loose ? 0.12 : 0.03); q.setXYZ(k, x * s, y * s, z * s); }
+    const col = [0x6a9e2f, 0x7cb342, 0x5a8e2a][i % 3], pieces = parts2(g, loose ? 0x4e8a28 : col, [0, 0, 0], [0, 0, 0], [1, 1, 1], (c, v, j) => {
+      const th = Math.acos(Math.max(-1, Math.min(1, v.y / Math.hypot(v.x, v.y, v.z)))), a = Math.atan2(v.z, v.x);
+      if (j) { c.lerp(C(0xd0e8a8), 0.55); return; }                                                                           // the leaf's pale inside
+      c.lerp(C(0xb8d888), Math.max(0, 1 - (th - t0) / 0.18) * 0.6);                                                          // the pale curled edge
+      const vn = Math.abs(Math.sin(a * 9 + (th - t0) * 2)); if (vn < 0.3) c.lerp(C(0xc8e49a), (1 - vn / 0.3) * 0.3);                                         // veins
+      darken(c, Math.max(0, noise(v.x, v.y, v.z, 300)) * 0.12 + sstep(0.6, 2.4, th) * 0.12); });
+    const rot = loose ? [0.25, 4.1, 0.1] : [rr(-0.12, 0.12), i * 2.4, rr(-0.12, 0.12)];
+    for (const piece of pieces) { xf(piece, [0, 0, 0], rot); p.push(surf(piece, 0.45, 0.35)); }
   }
-  p.push(surf(paint(part(cyl(0.0065, 0.0085, 0.012, 10), 0xc5e1a5, [0, -0.026, 0]), (c, v) => { if (v.y < -0.031) c.setHex(0xe0ecc8); }), 0.2, 0.4));
+  // the cut stalk: pale green, its cut face white-green
+  p.push(surf(paint(part(cyl(0.0065, 0.0085, 0.012, 14), 0xc5e1a5, [0, -0.026, 0]), (c, v) => { if (v.y < -0.031) { c.setHex(0xe6f0d0); } else c.lerp(C(0x8ab860), Math.max(0, noise(v.x, v.y, v.z, 900)) * 0.4); }), 0.2, 0.4));
   return merge(p);
 }
 // ---------------------------------------------------------------- CAULIFLOWER (white curd in its green leaves)
@@ -253,15 +308,21 @@ export function croissantHi() {
   S(501); const p = [], K = 9, R = 0.035, A = Math.PI * 1.15;
   for (let i = 0; i < K; i++) {
     const t = i / (K - 1), a = (0.03 + 0.94 * t) * A, s = 0.0215 * (0.42 + 0.58 * Math.sin(Math.PI * t) ** 0.8), len = i === 0 || i === K - 1 ? 0.016 : 0.0135;
-    const g = part(lumpy(new THREE.SphereGeometry(1, 26, 18), 0.025, 6), 0xd88a2e);
+    // each roll: the pastry's layers as real grooves running round it (the light catches every one), a few lifting at the edge
+    const sg = lumpy(new THREE.SphereGeometry(1, 34, 24), 0.025, 6), q = sg.attributes.position, ph = rr(0, 6);
+    for (let k = 0; k < q.count; k++) { const x = q.getX(k), y = q.getY(k), z = q.getZ(k), ring = Math.atan2(y, z), w = Math.sin(ring * 4 + x * 2 + ph);
+      const f = 1 - 0.055 * Math.max(0, w) ** 8 + 0.018 * Math.max(0, -w) ** 2 * (y > 0 ? 1 : 0.4) + 0.012 * noise(x, y, z, 9); q.setXYZ(k, x * f, y * f, z * f); }
+    sg.computeVertexNormals();
+    const g = part(sg, 0xd88a2e);
     paint(g, (c, v) => {
-      const ring = Math.atan2(v.y, v.z);                                         // round the roll: the layers' lines
+      const ring = Math.atan2(v.y, v.z), w = Math.sin(ring * 4 + v.x * 2 + ph);
       if (v.y > 0.1) c.lerp(C(0xa8581a), v.y * 0.55); else c.lerp(C(0xf0c070), Math.min(1, -v.y + 0.1) * 0.55);
-      if (Math.abs(Math.sin(ring * 4 + v.x * 2)) > 0.88) darken(c, 0.16);
+      if (w > 0.75) c.lerp(C(0xf2c27a), (w - 0.75) * 2.2); else if (w < -0.6 && v.y > 0) darken(c, 0.12);   // pale dough deep in each groove, browner ridges
       if (Math.abs(v.x) > 0.82) c.lerp(C(0xf2cc80), (Math.abs(v.x) - 0.82) * 3.5);    // the paler dough where each roll tucks into the next
+      if (v.y > 0.4 && noise(v.x, v.y, v.z, 14) > 0.45) darken(c, 0.14);              // the egg wash browned unevenly
     });
     xf(g, [R * Math.cos(a), 0.0015, R * Math.sin(a)], [0, -(a + Math.PI / 2), 0], [len, s * 0.78, s]);
-    p.push(surf(g, 0.45, 0.6));
+    p.push(surf(g, 0.5, 0.6));
   }
   const m = merge(p); m.rotateY(Math.PI * 0.07 + Math.PI); m.translate(0, 0, 0.012); return m;
 }
@@ -301,16 +362,25 @@ export function muffinHi() {
 // ---------------------------------------------------------------- PAIN AU CHOCOLAT (along x, chocolate out of both ends)
 export function painchocHi() {
   S(531); const p = [];
-  const g = roundBox(0.104, 0.032, 0.056, 0.01, 30, 10, 16);
-  { const q = g.attributes.position; for (let i = 0; i < q.count; i++) { const x = q.getX(i), y = q.getY(i), z = q.getZ(i); if (y > 0) q.setY(i, y + 0.007 * Math.max(0, 1 - (x / 0.052) ** 2) * Math.max(0, 1 - (z / 0.028) ** 2)); } g.computeVertexNormals(); }
+  const g = roundBox(0.104, 0.032, 0.056, 0.01, 40, 30, 20);
+  // the top bulges; the sides are stacked pastry layers pushed in and out (real ridges); the top's scored and egg-washed
+  { const q = g.attributes.position; for (let i = 0; i < q.count; i++) { let x = q.getX(i), y = q.getY(i), z = q.getZ(i);
+      if (y > 0) y += 0.007 * Math.max(0, 1 - (x / 0.052) ** 2) * Math.max(0, 1 - (z / 0.028) ** 2);
+      if (y < 0.013) { const hx = x - Math.max(-0.042, Math.min(0.042, x)), hz = z - Math.max(-0.018, Math.min(0.018, z)), L = Math.hypot(hx, hz);
+        if (L > 1e-6) { const s = Math.sin((y + 0.002) * 1100 + noise(x, y + 0.002, z, 120) * 2), o = 0.0006 * s; x += hx / L * o; z += hz / L * o; } }
+      q.setXYZ(i, x, y, z); } g.computeVertexNormals(); }
   const top = 0.016;
   p.push(surf(paint(part(g, 0xd08a34, [0, 0.002, 0]), (c, v) => {
-    if (v.y > top - 0.002) { c.lerp(C(0xa8581a), Math.min(1, (v.y - top + 0.002) * 60) * 0.6); if (Math.abs(Math.sin((v.x + v.z * 0.7) * 240)) > 0.9) darken(c, 0.2); }
+    if (v.y > top - 0.002) { c.lerp(C(0xa8581a), Math.min(1, (v.y - top + 0.002) * 60) * 0.6); if (Math.abs(Math.sin((v.x + v.z * 0.7) * 240)) > 0.9) darken(c, 0.2);
+      if (noise(v.x, v.y, v.z, 30) > 0.4) darken(c, 0.12); }   // the egg wash browned unevenly
     else { const s = Math.sin(v.y * 1100 + noise(v.x, v.y, v.z, 120) * 2); c.lerp(s > 0.3 ? C(0xf0c47a) : C(0xb8702a), 0.55); }   // the laminated layers on the sides and ends
-  }), 0.4, 0.7));
+  }), 0.45, 0.7));
   for (const sd of [-1, 1]) for (const y of [-0.004, 0.007]) p.push(surf(paint(part(roundBox(0.012, 0.0055, 0.022, 0.0018, 4, 2, 4), 0x3a1a0a, [sd * 0.052, y, 0]), (c, v) => c.lerp(C(0x5a2a12), Math.max(0, noise(v.x, v.y, v.z, 400)) * 0.5)), 0.55, 0.1));
+  // chocolate melted out of one end, running down in a glossy drip
+  p.push(surf(part(lumpy(sph(0.0042, 14, 10), 0.0004, 700), 0x3a1a0a, [0.0545, -0.005, 0.005], [0, 0, 0], [0.55, 1.7, 1]), 0.9, 0.05));
+  p.push(surf(part(sph(0.003, 10, 8), 0x3a1a0a, [0.0543, -0.0105, 0.005], [0, 0, 0], [0.6, 0.7, 1]), 0.9, 0.05));
   // the rolled spiral showing at each end
-  for (const sd of [-1, 1]) { const pts = []; for (let i = 0; i <= 60; i++) { const t = i / 60 * Math.PI * 5, r = 0.002 + t * 0.0013; pts.push([sd * 0.0522, 0.002 + Math.sin(t) * r * 0.55, Math.cos(t) * r]); }
+  for (const sd of [-1, 1]) { const pts = []; for (let i = 0; i <= 60; i++) { const t = i / 60 * Math.PI * 5, r = 0.002 + t * 0.0013; pts.push([sd * 0.0529, 0.002 + Math.sin(t) * r * 0.55, Math.cos(t) * r]); }
     p.push(surf(part(tube(pts, 0.00055, 120, 4), 0x9a5218), 0.3, 0.3)); }
   return merge(p);
 }
