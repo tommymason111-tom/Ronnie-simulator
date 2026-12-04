@@ -155,3 +155,9 @@
 - 2026-12-04: Owner: "people far away should be in detail if you scope in on your weapon at them."
   - Choose a character's level of detail by its size on screen (allowing for the camera's zoom), not by distance. Scoping in, e.g. in Search & Destroy, then shows the full model.
   - The full model must be swapped in on the frame the scope opens, with no pop-in. Part of the character remodel; the model check test covers it.
+- 2026-12-04: Pub remodel paused at 2.31.167.
+  - Done: walls, ceilings, windows, pillars, beams and pictures at 5. The grass in the corridor is fixed, and the new map-audit check `grass` fails on any grass tuft under a ceiling.
+  - Map-audit known list for the pub: 422, down from 699.
+  - 29 items still below 5: back bar, bottles, MONSTER fridge, snacks, ale board, canopy, arch lamps, floors, doors, kitchen, kegs, restaurant chairs, décor, signs, and everything outside and in the car park.
+  - Queue: loading screens (running), then characters, then the pub part 3, La Grande Portion, the bedroom and the shared builders.
+  - hudoverlap at 844×390 (#rp-events against the attack card) is with the HUD agent.
