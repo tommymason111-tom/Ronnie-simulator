@@ -882,18 +882,6 @@
   ["zfight","texBox@kit.js < clad@pub.js < buildPub@pub.js","box@kit.js < R@pub.js < buildPub@pub.js",-14.4,1.8,-4]
 ],
 "shop": [
-  ["gap","B@lidlExterior.js < buildLidlExterior@lidlExterior.js","B@lidlExterior.js < buildLidlExterior@lidlExterior.js",14.6,1.2,11.8],
-  ["into/wall","B@lidlExterior.js < buildLidlExterior@lidlExterior.js","CB@lidlExterior.js < buildLidlExterior@lidlExterior.js",-4.6,0.2,-15],
-  ["overlap","B@lidlExterior.js < buildLidlExterior@lidlExterior.js","B@lidlExterior.js < buildLidlExterior@lidlExterior.js",12.6,3.4,14.8],
-  ["through/wall","B@lidlExterior.js < buildLidlExterior@lidlExterior.js","box@kit.js < R@supermarket.js < wallX@supermarket.js < buildSupermarket@supermarket.js",-18.4,2.2,14.8],
-  ["through/wall","B@lidlExterior.js < buildLidlExterior@lidlExterior.js","box@kit.js < R@supermarket.js < wallX@supermarket.js < buildSupermarket@supermarket.js",14.4,2.2,14.8],
-  ["through/ceiling","B@lidlExterior.js < buildLidlExterior@lidlExterior.js","B@lidlExterior.js < buildLidlExterior@lidlExterior.js",-9.6,5,14.6],
-  ["through/ceiling","B@lidlExterior.js < buildLidlExterior@lidlExterior.js","B@lidlExterior.js < buildLidlExterior@lidlExterior.js",12.6,5,14.6],
-  ["zfight","B@lidlExterior.js < buildLidlExterior@lidlExterior.js","CB@lidlExterior.js < buildLidlExterior@lidlExterior.js",-18.4,3.6,14.8],
-  ["zfight","B@lidlExterior.js < buildLidlExterior@lidlExterior.js","CB@lidlExterior.js < buildLidlExterior@lidlExterior.js",-18.8,0.2,-15],
-  ["zfight","line@lidlExterior.js < buildLidlExterior@lidlExterior.js","line@lidlExterior.js < buildLidlExterior@lidlExterior.js",6.2,0,23.8],
-  ["zfight","line@lidlExterior.js < buildLidlExterior@lidlExterior.js","line@lidlExterior.js < buildLidlExterior@lidlExterior.js",11.2,0,23.8],
-  ["zfight","line@lidlExterior.js < buildLidlExterior@lidlExterior.js","line@lidlExterior.js < buildLidlExterior@lidlExterior.js",13.6,0,23.8],
-  ["zfight","B@lidlExterior.js < buildLidlExterior@lidlExterior.js","B@lidlExterior.js < buildLidlExterior@lidlExterior.js",2.4,1,15.8]
+
 ]
 }

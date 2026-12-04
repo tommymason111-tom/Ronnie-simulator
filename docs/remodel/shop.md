@@ -94,16 +94,16 @@ Sheets: `scratchpad/remodel/shop/` (`before/`, `after-N/`, `beforeafter-N.png`, 
 - [x] CCTV domes — wall-dressing block — 2 → 5 — done (2.31.162): a base plate, a trim ring and a smoked half-dome
 
 ## Outside (lidlExterior.js)
-- [ ] The box: cladding, roof, parapet, plinth — `buildLidlExterior` — 3 → ? — todo
-- [ ] Glazing, corner doors — `buildLidlExterior` — 2 → ? — todo
-- [ ] Canopy and its columns — `buildLidlExterior` — 2 → ? — todo
-- [ ] Logo pylons — `buildLidlExterior` — 2 → ? — todo
-- [ ] Bollards — `buildLidlExterior` — 2 → ? — todo
-- [ ] Trolley bay and its trolleys — `buildLidlExterior` — 2 → ? — todo
-- [ ] Car park: tarmac, lines, kerbs, paving — `buildLidlExterior` — 3 → ? — todo
-- [ ] Lamp posts — `buildLidlExterior` — 2 → ? — todo
+- [x] The box: cladding, roof, parapet, plinth — `buildLidlExterior` — 3 → 5 — done (2.31.163): a rounded aluminium coping with drip lips, a chamfered plinth, folded corner flashings with screws, downpipes (hopper, brackets, a gully with a grate), extract cowls on the roof; the front cladding now stands in front of the shop's wall (it ran into it)
+- [x] Glazing, corner doors — `buildLidlExterior` — 2 → 5 — done (2.31.163): box-section mullions with pressure caps, a sill rail and cill; sliding doors in aluminium frames under an operator box with a sensor, on a threshold plate; the small logo on a panel
+- [x] Canopy and its columns — `buildLidlExterior` — 2 → 5 — done (2.31.163): a fascia with its grey band and coping, panel joints and recessed downlights underneath, turned steel columns on bolted base plates with cap plates
+- [x] Logo pylons — `buildLidlExterior` — 2 → 5 — done (2.31.163): a rounded box in an aluminium frame, up on two steel posts with base plates and braces back to the roof (the stems went through the roof)
+- [x] Bollards — `buildLidlExterior` — 2 → 5 — done (2.31.163): turned stainless with a domed top, a reflective band and a bolted flange
+- [x] Trolley bay and its trolleys — `buildLidlExterior` — 2 → 5 — done (2.31.163): turned posts on flanges, rails round three sides, two rows of the shop's own detailed trolleys nested up, the sign on clamps
+- [x] Car park: tarmac, lines, kerbs, paving — `buildLidlExterior` — 3 → 5 — done (2.31.163): 600 slab paving with joints, half-battered kerbs, bay lines that stop at the cross lines (they fought) and give way to the disabled bays, painted arrows, gully grates
+- [x] Lamp posts — `buildLidlExterior` — 2 → 5 — done (2.31.163): a concrete collar, a tapered pole with a base shroud and access door, curved arms, lanterns with lenses
 - [x] Cars — carpark.js `car` — 5 → 5 — done (2.31.150, the pub remodel)
-- [ ] Hedge, trees, fence — `buildLidlExterior` (outdoor.js) — 3 → ? — todo
+- [x] Hedge, trees, fence — `buildLidlExterior` (outdoor.js) — 3 → 5 — done (2.31.163): turned trunks with flare and branches, staked and tied; a green weldmesh fence behind the hedge (the hedge is outdoor.js's leafy hedge; the grass and ground are left to the shared ground pass)
 
 ## Map audit
-Shop entries in `tests/mapaudit_known.json`: 65 at the start (2.31.153). 43 after 2.31.158. 40 after 2.31.159. 25 after 2.31.160. 20 after 2.31.161. 13 after 2.31.162 (two bakery-corner junctions allowlisted).
+Shop entries in `tests/mapaudit_known.json`: 65 at the start (2.31.153). 43 after 2.31.158. 40 after 2.31.159. 25 after 2.31.160. 20 after 2.31.161. 13 after 2.31.162 (two bakery-corner junctions allowlisted). 0 after 2.31.163.
