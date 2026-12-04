@@ -139,6 +139,10 @@ export function cucumberHi() {
     if (noise(v.x, v.y, v.z, 900) > 0.7) c.lerp(C(0xc8d890), 0.5);                                      // little pale warts
   }), 0.5, 0.4));
   p.push(surf(part(cyl(0.0035, 0.0045, 0.01, 8), 0x8a9a4a, [0, 0, -0.098], [Math.PI / 2, 0, 0]), 0.15, 0.6));
+  // raised warts with pale tips all over, and the dried blossom scar at the far end
+  for (let i = 0; i < 140; i++) { const z = rr(-0.085, 0.085), a = rnd() * Math.PI * 2, R = 0.0198 * Math.sqrt(Math.max(0.05, 1 - (Math.max(0, Math.abs(z) - 0.06) / 0.035) ** 2));
+    p.push(surf(paint(part(new THREE.ConeGeometry(0.0014, 0.0016, 6), 0x2f5f2a, [Math.cos(a) * R, Math.sin(a) * R, z], [0, 0, a - Math.PI / 2]), (c, v) => { if (Math.hypot(v.x, v.y) > R + 0.0008) c.setHex(0xd8e4b0); }), 0.4, 0.2)); }
+  p.push(surf(paint(part(lumpy(sph(0.0035, 10, 8), 0.0006, 900), 0x8a8a4a, [0, 0, 0.0952], [0, 0, 0], [1, 1, 0.4]), (c, v) => darken(c, Math.max(0, noise(v.x, v.y, v.z, 2000)) * 0.4)), 0.2, 0.8));
   return merge(p);
 }
 // ---------------------------------------------------------------- PEPPER (a red bell pepper, stalk up)
@@ -169,6 +173,12 @@ export function broccoliHi() {
     p.push(surf(part(sph(0.005, 10, 8), 0x000000, [s * 0.012, 0.029, 0.04]), 0.95, 0));
     p.push(surf(part(new THREE.CapsuleGeometry(0.0022, 0.013, 3, 8).rotateZ(Math.PI / 2), 0x0b2a0b, [s * 0.013, 0.045, 0.036], [0, 0, s * -0.5]), 0.3, 0.3));
   }
+  // the florets: each head a dome of tight little buds (hundreds of beads, mixed greens, a few yellowing) over its lumpy base
+  blobs.forEach(([x, y, z, r], bi) => { const n = Math.round(r * 2600);
+    for (let i = 0; i < n; i++) { const u = rnd(), th = Math.acos(1 - u * 1.25), ph = rnd() * Math.PI * 2, d = [Math.sin(th) * Math.cos(ph), Math.cos(th), Math.sin(th) * Math.sin(ph)], br = r * rr(0.13, 0.2), rr0 = r * (0.97 + rr(-0.04, 0.03)), bx = x + d[0] * rr0, by = y + d[1] * rr0, bz = z + d[2] * rr0;
+      if (Math.min(Math.hypot(bx - 0.013, by - 0.034, bz - 0.032), Math.hypot(bx + 0.013, by - 0.034, bz - 0.032)) < 0.017) continue;      // (keep his eyes clear)
+      p.push(surf(paint(part(new THREE.IcosahedronGeometry(br, 1), [0x2f6a22, 0x3a7a2a, 0x24561c, 0x447f30][i % 4], [x + d[0] * rr0, y + d[1] * rr0, z + d[2] * rr0], [rnd() * 3, rnd() * 3, 0]),
+        (c, v) => { if (noise(v.x, v.y, v.z, 1600) > 0.75) c.lerp(C(0x9aa83a), 0.4); }), 0.12, 0.9)); } });
   return merge(p);
 }
 // ---------------------------------------------------------------- CARROT (along z: tip at +z, leaves at -z)
@@ -197,6 +207,9 @@ export function celeryHi() {
   for (let i = 0; i < 5; i++) { const x = (i - 2) * 0.006, y = 0.004 + (i % 2) * 0.004;
     p.push(surf(part(tube([[x * 0.4, 0.002, -0.096], [x, y, -0.106], [x * 1.4, y + 0.003, -0.114]], 0.0016, 6, 5), 0x8abf4a), 0.3, 0.3));
     p.push(surf(paint(part(lumpy(new THREE.IcosahedronGeometry(0.009, 2), 0.0022, 400), 0x4f9a2f, [x * 1.5, y + 0.004, -0.12], [rnd(), rnd(), rnd()], [1, 0.35, 1.2]), (c, v) => c.lerp(C(0x7ac04a), Math.max(0, noise(v.x, v.y, v.z, 500)) * 0.6)), 0.3, 0.5)); }
+  // flat-leaf celery leaves on the stalk tips, and the cut end's ring of fibres
+  for (let i = 0; i < 5; i++) { const x = (i - 2) * 0.006, y = 0.004 + (i % 2) * 0.004; p.push(...leaf(0.022, 0.016, [0x4f9a2f, 0x5aa83a, 0x468a28][i % 3], [x * 1.4, y + 0.003, -0.114], [-Math.PI / 2 + rr(-0.4, 0.4), rr(-0.6, 0.6), rr(-0.5, 0.5)], 0.35)); }
+  for (let i = 0; i < 12; i++) { const ph = i / 12 * Math.PI * 2, r = 0.0118 * (1 - 0.6 * Math.max(0, Math.sin(ph)) ** 3); p.push(surf(part(sph(0.0011, 6, 4), 0x8ab85a, [Math.cos(ph) * r * 1.1, Math.sin(ph) * r, 0.1002], [0, 0, 0], [1, 1, 0.3]), 0.3, 0.2)); }
   return merge(p);
 }
 // ---------------------------------------------------------------- BRUSSELS SPROUT (layered leaves)
@@ -275,10 +288,14 @@ export function muffinHi() {
   S(521); const p = [];
   p.push(surf(paint(part(turn([[0, -0.03], [0.0235, -0.03], [0.0245, -0.0285], [0.0285, 0.0], [0.031, 0.011], [0.0312, 0.012]], 24, 96, (a) => 1 + 0.028 * Math.cos(28 * a)), 0xf2efe6), (c, v) => { const a = Math.atan2(v.z, v.x); darken(c, Math.max(0, -Math.cos(28 * a)) * 0.14); if (v.y < -0.0295) darken(c, 0.1); }), 0.15, 0.3));
   const top = lumpy(turn([[0, 0.0405], [0.012, 0.0395], [0.025, 0.035], [0.034, 0.026], [0.0385, 0.016], [0.037, 0.0095], [0.031, 0.0072], [0.026, 0.0068], [0, 0.0068]], 30, 56), 0.0016, 150);
-  p.push(surf(paint(part(top, 0x4a2410), (c, v) => { const n = noise(v.x, v.y, v.z, 190); if (n > 0.35) darken(c, 0.35); else c.lerp(C(0x70401e), Math.max(0, -n) * 0.7); }), 0.12, 1.0));
+  p.push(surf(paint(part(top, 0x5a3018), (c, v) => { const n = noise(v.x, v.y, v.z, 190); if (n > 0.35) darken(c, 0.3); else c.lerp(C(0x8a5428), Math.max(0, -n) * 0.75); if (noise(v.x, v.y, v.z, 900) > 0.55) c.lerp(C(0x9a6434), 0.4); }), 0.12, 1.0));
   const yAt = (r) => 0.0068 + 0.0337 * Math.sqrt(Math.max(0, 1 - (r / 0.0385) ** 2));
   for (let i = 0; i < 16; i++) { const a = rnd() * Math.PI * 2, r = Math.sqrt(rnd()) * 0.032, s = rr(0.0035, 0.0055);
     p.push(surf(part(new THREE.IcosahedronGeometry(s, 0), 0x2a120a, [Math.cos(a) * r, yAt(r) - s * 0.25, Math.sin(a) * r], [rnd() * 3, rnd() * 3, rnd() * 3], [1.2, 0.8, 1]), 0.6, 0.1)); }
+  // the chips: chunky, some half-melted into glossy pools on the crust, and a crunch of coarse sugar on top
+  for (let i = 0; i < 22; i++) { const a = rnd() * Math.PI * 2, r = Math.sqrt(rnd()) * 0.034, s = rr(0.0028, 0.0045), mel = i % 3 === 0;
+    p.push(surf(paint(part(lumpy(new THREE.IcosahedronGeometry(s, 2), s * 0.15, 900), 0x2a120a, [Math.cos(a) * r, yAt(r) - s * (mel ? 0.55 : 0.2), Math.sin(a) * r], [rnd() * 3, rnd() * 3, rnd() * 3], mel ? [1.8, 0.5, 1.6] : [1.2, 0.85, 1]), (c, v) => c.lerp(C(0x4a2412), Math.max(0, noise(v.x, v.y, v.z, 1500)) * 0.5)), mel ? 0.9 : 0.6, 0.05)); }
+  for (let i = 0; i < 70; i++) { const a = rnd() * Math.PI * 2, r = Math.sqrt(rnd()) * 0.033, s = rr(0.0007, 0.0012); p.push(surf(part(new THREE.BoxGeometry(s, s, s), 0xf6f0e0, [Math.cos(a) * r, yAt(r) + 0.0002, Math.sin(a) * r], [rnd() * 3, rnd() * 3, rnd() * 3]), 0.7, 0.1)); }
   return merge(p);
 }
 // ---------------------------------------------------------------- PAIN AU CHOCOLAT (along x, chocolate out of both ends)
@@ -292,6 +309,9 @@ export function painchocHi() {
     else { const s = Math.sin(v.y * 1100 + noise(v.x, v.y, v.z, 120) * 2); c.lerp(s > 0.3 ? C(0xf0c47a) : C(0xb8702a), 0.55); }   // the laminated layers on the sides and ends
   }), 0.4, 0.7));
   for (const sd of [-1, 1]) for (const y of [-0.004, 0.007]) p.push(surf(paint(part(roundBox(0.012, 0.0055, 0.022, 0.0018, 4, 2, 4), 0x3a1a0a, [sd * 0.052, y, 0]), (c, v) => c.lerp(C(0x5a2a12), Math.max(0, noise(v.x, v.y, v.z, 400)) * 0.5)), 0.55, 0.1));
+  // the rolled spiral showing at each end
+  for (const sd of [-1, 1]) { const pts = []; for (let i = 0; i <= 60; i++) { const t = i / 60 * Math.PI * 5, r = 0.002 + t * 0.0013; pts.push([sd * 0.0522, 0.002 + Math.sin(t) * r * 0.55, Math.cos(t) * r]); }
+    p.push(surf(part(tube(pts, 0.00055, 120, 4), 0x9a5218), 0.3, 0.3)); }
   return merge(p);
 }
 // ---------------------------------------------------------------- CINNAMON SWIRL (flat, a coil of dough)
@@ -308,6 +328,10 @@ export function swirlHi() {
   // the icing drizzled over the top, zig-zagging
   const zz = []; for (let i = 0; i <= 8; i++) { const x = -0.03 + i * 0.0075, z = (i % 2 ? 1 : -1) * Math.sqrt(Math.max(0, 0.034 ** 2 - x * x)) * 0.85; zz.push([x, 0.0115 + 0.003 * (1 - Math.hypot(x, z) / 0.045) + 0.0008, z]); }
   p.push(surf(part(tube(zz, 0.0012, 100, 6), 0xfdf8ee), 0.85, 0.05));
+  // more icing: a second drizzle across the first, and cinnamon sugar glittering in the grooves
+  { const zz = []; for (let i = 0; i <= 8; i++) { const z = -0.03 + i * 0.0075, x = (i % 2 ? 1 : -1) * Math.sqrt(Math.max(0, 0.034 ** 2 - z * z)) * 0.8; zz.push([x, 0.0115 + 0.003 * (1 - Math.hypot(x, z) / 0.045) + 0.0016, z]); }
+    p.push(surf(part(tube(zz, 0.001, 100, 6), 0xfdf8ee), 0.85, 0.05)); }
+  for (let i = 0; i < 90; i++) { const a = rnd() * Math.PI * 2, r = rr(0.006, 0.038), s = rr(0.0006, 0.001); p.push(surf(part(new THREE.BoxGeometry(s, s, s), [0xe8c890, 0x6a3010, 0xfff4e0][i % 3], [Math.cos(a) * r, 0.0085 + rr(0, 0.004), Math.sin(a) * r], [rnd() * 3, rnd() * 3, rnd() * 3]), 0.7, 0.1)); }
   return merge(p);
 }
 // ---------------------------------------------------------------- ICED FINGER BUN (along x, white icing, a cherry)
@@ -320,6 +344,10 @@ export function icedbunHi() {
   { const q = ice.attributes.position; for (let i = 0; i < q.count; i++) { const x = q.getX(i), z = q.getZ(i), y = q.getY(i), drip = 0.004 - 0.0065 * Math.max(0, Math.sin(x * 150 + z * 40) * Math.sin(x * 61 + 1)) - (Math.abs(z) > 0 ? 0 : 0); if (y < drip) { const s = 0.94; q.setXYZ(i, x * s, drip, z * s); } } ice.computeVertexNormals(); }
   p.push(surf(part(ice, 0xfffaf2), 0.78, 0.04));
   p.push(surf(part(sph(0.0062, 16, 12), 0xc8101e, [0, 0.0262, 0]), 0.95, 0.02));
+  // the bun's floury underside and a few crumbs, little air pockets showing through the icing's edge, a cherry stalk dimple
+  for (let i = 0; i < 40; i++) { const x = rr(-0.06, 0.06), a = rr(-2.6, -0.5), R = 0.0262 * Math.sqrt(Math.max(0.05, 1 - (Math.max(0, Math.abs(x) - 0.04) / 0.026) ** 2)), s = rr(0.0006, 0.0011);
+    p.push(surf(part(new THREE.BoxGeometry(s, s * 0.6, s), 0xfaf4e6, [x, Math.sin(a) * R * 0.8, Math.cos(a) * R], [rnd() * 3, rnd() * 3, 0]), 0.1, 0.5)); }
+  p.push(surf(part(new THREE.TorusGeometry(0.0062, 0.0011, 8, 24), 0xfff4ea, [0, 0.0228, 0], [Math.PI / 2, 0, 0]), 0.8, 0.05));
   return merge(p);
 }
 // ---------------------------------------------------------------- PRETZEL (flat, the knot)
@@ -338,6 +366,8 @@ export function pretzelHi() {
   }), 0.55, 0.3));
   // coarse salt on top
   for (let i = 0; i < 26; i++) { const u = rnd(); curve.getPointAt(u, P); const s = rr(0.0011, 0.0019); p.push(surf(part(new THREE.BoxGeometry(s, s, s), 0xfbfbf6, [P.x + rr(-0.002, 0.002), P.y + rad(u) * 0.85 - s * 0.2, P.z + rr(-0.002, 0.002)], [rnd() * 3, rnd() * 3, rnd() * 3]), 0.7, 0.0)); }
+  // a few big flakes of salt as well, and a deeper lye-baked shine along the arms
+  for (let i = 0; i < 14; i++) { const u = rnd(); curve.getPointAt(u, P); const s = rr(0.0022, 0.003); p.push(surf(part(new THREE.OctahedronGeometry(s, 0), 0xffffff, [P.x + rr(-0.002, 0.002), P.y + rad(u) * 0.85 - s * 0.1, P.z + rr(-0.002, 0.002)], [rnd() * 3, rnd() * 3, rnd() * 3], [1, 0.6, 1]), 0.85, 0.05)); }
   return merge(p);
 }
 

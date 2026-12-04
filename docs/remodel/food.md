@@ -32,24 +32,24 @@ Rating = close / far, before -> after. Status: todo / done (version).
 | waffle | 2->5 | 1 | done (2.31.143) | todo | |
 | pancakes | 2->5 | 1 | done (2.31.143) | todo | |
 | cupcake | 3->5 | 1 | done (2.31.143) | todo | |
-| broccoli | 3 | 2 | todo | todo | fruit & veg in foodveg.js |
+| broccoli | 3->5 | 2 | done (2.31.144) | todo | fruit & veg in foodveg.js |
 | carrot | 4 | 1 | todo | todo | |
-| celery | 3 | 1 | todo | todo | |
+| celery | 3->4 | 1 | done (2.31.144) | todo | |
 | sprout | 3 | 1 | todo | todo | |
 | apple | 4 | 2 | todo | todo | |
 | pear | 4 | 2 | todo | todo | |
 | orange | 4 | 2 | todo | todo | |
 | banana | 3 | 2 | todo | todo | |
 | tomato | 4 | 2 | todo | todo | |
-| cucumber | 3 | 2 | todo | todo | |
+| cucumber | 3->4 | 2 | done (2.31.144) | todo | |
 | pepper | 4 | 2 | todo | todo | |
 | cauliflower | 4 | 2 | todo | todo | |
 | croissant | 4 | 2 | todo | todo | Lidl bakery |
 | baguette | 4 | 3 | todo | todo | |
-| muffin | 3 | 2 | todo | todo | |
-| painchoc | 3 | 2 | todo | todo | |
-| swirl | 3 | 2 | todo | todo | |
-| icedbun | 3 | 3 | todo | todo | |
-| pretzel | 3 | 2 | todo | todo | |
+| muffin | 3->4 | 2 | done (2.31.144) | todo | |
+| painchoc | 3 | 2 | todo (flakes tried and dropped in 2.31.144: looked like bacon bits) | todo | |
+| swirl | 3->4 | 2 | done (2.31.144) | todo | |
+| icedbun | 3->4 | 3 | done (2.31.144) | todo | |
+| pretzel | 3->4 | 2 | done (2.31.144) | todo | |
 | scotch egg (launcher projectile) | ? | - | check | - | sndkit.js |
 | leftovers: wrapper, crust, bone, chipbox | - | ? | - | check | |
