@@ -28,9 +28,10 @@ const sigOf = (o, m) => {
   return t + (m.map ? 'm' : '') + (m.vertexColors ? 'v' : '') + (m.side === THREE.DoubleSide ? 'd' : '') + (m.side === THREE.BackSide ? 'b' : '') + (m.transparent && t !== 'S' ? 't' : '') + (o.isInstancedMesh ? 'i' : '') + (o.isInstancedMesh && o.instanceColor ? 'c' : '') + (m.alphaTest > 0 ? 'a' : '') + (m.fog === false ? 'f0' : '') + (m.toneMapped === false ? 'n' : '');
 };
 let tex = null;
+function probeTex() { if (!tex) { const c = document.createElement('canvas'); c.width = c.height = 4; tex = new THREE.CanvasTexture(c); tex.colorSpace = THREE.SRGBColorSpace; tex.userData.keep = true; } return tex; }
 function probe(sig) {
   const t = sig[0], has = (c) => sig.slice(1).includes(c), f0 = sig.includes('f0');
-  if (!tex) { const c = document.createElement('canvas'); c.width = c.height = 4; tex = new THREE.CanvasTexture(c); tex.colorSpace = THREE.SRGBColorSpace; tex.userData.keep = true; }
+  probeTex();
   const o = { side: has('d') ? THREE.DoubleSide : has('b') ? THREE.BackSide : THREE.FrontSide, vertexColors: has('v'), alphaTest: has('a') ? 0.5 : 0, transparent: has('t'), toneMapped: !has('n') }; if (has('m')) o.map = tex; if (f0) o.fog = false;
   let obj, mat;
   if (t === 'S') { mat = new THREE.SpriteMaterial({ map: has('m') ? tex : null, fog: !f0 }); obj = new THREE.Sprite(mat); }
@@ -83,9 +84,13 @@ export async function warmShaders(renderer, scene, camera) {
   if (renderer.shadowMap.enabled && !renderer.xr.isPresenting) {
     // (stand-ins that cast shadows too, one for each kind of shadow program: plain, instanced, a body with a skeleton,
     // and cut-out pictures (alpha test), each one- and two-sided: whatever turns up mid-game casting a shadow)
+    // (and plain pictures: three.js hands the caster's picture and side to its one shared shadow material, so they're programs
+    // of their own there too. That material only picks a new program when the kind of thing changes (plain, instanced,
+    // skeleton), so the kinds take turns here: one after another of the same kind would all reuse the first one's program,
+    // and the rest were built mid-game. The picture is made here if no stand-in above needed one)
     const sg = new THREE.Group(); sg.position.copy(grp.position); scene.add(sg);
-    for (const kind of ['m', 'i', 's']) for (const cut of [false, true]) for (const side of [THREE.FrontSide, THREE.DoubleSide]) {
-      const mat = new THREE.MeshLambertMaterial({ side, map: cut ? (tex || null) : null, alphaTest: cut ? 0.5 : 0, vertexColors: false }); mat.userData.keep = true; KEEP.push(mat);
+    for (const cut of [0, 1, 2]) for (const side of [THREE.FrontSide, THREE.DoubleSide]) for (const kind of ['m', 'i', 's']) {
+      const mat = new THREE.MeshLambertMaterial({ side, map: cut ? probeTex() : null, alphaTest: cut === 2 ? 0.5 : 0, vertexColors: false }); mat.userData.keep = true; KEEP.push(mat);
       const g = new THREE.BoxGeometry(0.01, 0.01, 0.01); let o;
       if (kind === 'i') { o = new THREE.InstancedMesh(g, mat, 1); o.setMatrixAt(0, new THREE.Matrix4()); }
       else if (kind === 's') { const n = g.attributes.position.count; g.setAttribute('skinIndex', new THREE.Uint16BufferAttribute(new Array(n * 4).fill(0), 4)); g.setAttribute('skinWeight', new THREE.Float32BufferAttribute(new Array(n * 4).fill(0).map((v, k) => k % 4 ? 0 : 1), 4));

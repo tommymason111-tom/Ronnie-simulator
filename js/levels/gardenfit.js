@@ -859,13 +859,13 @@ export function mopBucket(k, x, z, col = 0x2a5a8a) {
 }
 // the shed's joinery: corner boards up each corner, scalloped-free plain bargeboards with a finial, a four-pane window
 // in a frame with its sill and putty lines, the ledged door with T-hinges, a hasp and padlock
-export function shedTrim(k, { x0, x1, z0, z1, eave, ridge, col = 0x6f9380, win, door }) {
+export function shedTrim(k, { x0, x1, z0, z1, eave, ridge, col = 0x6f9380, win, door, front = true }) {      // (front: false when the z1 end is against a wall)
   const S = (g, c, kind, pos, rot = [0, 0, 0], o = {}) => k.parts.push(sp(g, c, kind, pos, rot, o));
-  for (const x of [x0, x1]) for (const z of [z0, z1]) { const ox = x === x0 ? -1 : 1, oz = z === z0 ? -1 : 1;
+  for (const x of [x0, x1]) for (const z of front ? [z0, z1] : [z0]) { const ox = x === x0 ? -1 : 1, oz = z === z0 ? -1 : 1;
     S(bev(0.022, eave - 0.12, 0.08, 0.004), col, WOOD, [x + ox * 0.011, (eave + 0.12) / 2, z - oz * 0.04], [0, 0, 0], { gloss: 0.25, grain: UP });      // on the side
     S(bev(0.08, eave - 0.12, 0.022, 0.004), col, WOOD, [x - ox * 0.04, (eave + 0.12) / 2, z + oz * 0.011], [0, 0, 0], { gloss: 0.25, grain: UP }); }  // on the end
   const half = (x1 - x0) / 2 + 0.15, rise = (ridge - eave) * half / ((x1 - x0) / 2), sl = Math.hypot(half, rise), ang = Math.atan2(rise, half), cx = (x0 + x1) / 2;
-  for (const z of [z0 - 0.165, z1 + 0.165]) { for (const s of [-1, 1]) S(bev(sl, 0.13, 0.025, 0.005), col, WOOD, [cx + s * sl / 2 * Math.cos(ang), (eave + ridge) / 2 - 0.05, z], [0, 0, -s * ang], { gloss: 0.25 });
+  for (const z of front ? [z0 - 0.165, z1 + 0.165] : [z0 - 0.165]) { for (const s of [-1, 1]) S(bev(sl, 0.13, 0.025, 0.005), col, WOOD, [cx + s * sl / 2 * Math.cos(ang), (eave + ridge) / 2 - 0.05, z], [0, 0, -s * ang], { gloss: 0.25 });
     S(bev(0.05, 0.25, 0.045, 0.01), col, WOOD, [cx, ridge - 0.02, z], [0, 0, 0], { gloss: 0.25 }); S(new THREE.ConeGeometry(0.035, 0.08, 4).rotateY(Math.PI / 4), col, WOOD, [cx, ridge + 0.14, z], [0, 0, 0], { gloss: 0.25 }); }
   if (win) { const { x, zc, y, w, h } = win, F = 0xf2f0e8;      // (a window in the x = x wall, facing -x)
     for (const [ww, hh, dz, dy] of [[w + 0.06, 0.05, 0, h / 2 + 0.025], [w + 0.06, 0.05, 0, -h / 2 - 0.025], [0.05, h, -w / 2 - 0.0, 0], [0.05, h, w / 2, 0], [0.035, h, 0, 0], [w, 0.035, 0, 0]]) S(bev(0.04, hh, ww, 0.006), F, PAINT, [x - 0.025, y + dy, zc + dz], [0, 0, 0], { gloss: 0.35 });

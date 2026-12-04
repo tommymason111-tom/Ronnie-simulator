@@ -1,0 +1,286 @@
+// LEWIS'S HOUSE, PART 5 OF THE REMODEL (docs/remodel/garden.md): the garage shell and the outside loo, the fences and
+// trellises, the patio, the flower bed, the butterflies, the neighbours, the floors and inside walls, the hall. Same
+// rules as gardenfit.js / gardenfit3.js / gardenfit4.js: every part says what it's made of (surface.js), and it all
+// merges into the level's furniture (k.parts), so nothing here adds a material, a draw or a shadow caster; the few
+// things repeated hundreds of times (fence boards) are one instanced shape each.
+//   render:  bellBead() (the bellcast bead over a plinth), arris() (a rounded render corner), dpc(), crack(), moss()
+//   roofs:   feltRoof() (mineral felt in laid strips, lap beads, drip trims, a patch, moss, the ball that went over)
+//   doors:   ledgedDoor() (boarded, ledged and braced, T-hinges, a thumb latch, chipped paint), doorCasing()
+//   the loo: dampSkin() (a painted wall with rising damp and a salt tide mark, blooms, mould, flaking paint),
+//            joistCeiling(), cisternWorks() (bearers, the flush pipe with its clips and cone, the lever, the chain)
+import * as THREE from 'three';
+import { sp, bev, turned, WOOD, FABRIC, METAL, GLAZE, PAINT, STONE } from './surface.js';
+import { put, onWall, rodG, ring, shade, mould } from './gardenfit.js';
+import { pipeRun, pipeClip } from './gardenfit3.js';
+
+const V3 = (x, y, z) => new THREE.Vector3(x, y, z), UP = V3(0, 1, 0), XA = V3(1, 0, 0), ZA = V3(0, 0, 1);
+const lath = (pts, seg = 16) => turned(pts, seg);
+const rotX = (g) => g.rotateX(Math.PI / 2), rotZ = (g) => g.rotateZ(Math.PI / 2);
+let _sd = 53; const rnd = () => (_sd = (_sd * 16807) % 2147483647) / 2147483647;
+export const reseed5 = (s) => { _sd = s; };
+// a cheap smooth noise (for the stains and the damp): two octaves of value noise on a hashed grid
+const hash = (i, j) => { const s = Math.sin(i * 127.1 + j * 311.7) * 43758.5453; return s - Math.floor(s); };
+function vnoise(x, y) { const i = Math.floor(x), j = Math.floor(y), fx = x - i, fy = y - j, u = fx * fx * (3 - 2 * fx), v = fy * fy * (3 - 2 * fy);
+  return (hash(i, j) * (1 - u) + hash(i + 1, j) * u) * (1 - v) + (hash(i, j + 1) * (1 - u) + hash(i + 1, j + 1) * u) * v; }
+export const noise2 = (x, y) => vnoise(x, y) * 0.65 + vnoise(x * 2.7 + 5.1, y * 2.7 + 1.3) * 0.35;
+// recolour the last part pushed, corner by corner: fn(worldPos, color) sets the colour
+export function recolour(k, fn) {
+  const g = k.parts[k.parts.length - 1], pa = g.attributes.position, ca = g.attributes.color, p = V3(0, 0, 0), c = new THREE.Color();
+  for (let i = 0; i < pa.count; i++) { p.fromBufferAttribute(pa, i); c.setRGB(ca.getX(i), ca.getY(i), ca.getZ(i)); fn(p, c); ca.setXYZ(i, c.r, c.g, c.b); }
+  ca.needsUpdate = true;
+}
+
+// ---------------------------------------------------------------------------------------------------- render
+// the galvanised bellcast bead over a plinth: a rounded kick out from the render and a drip under it (wall axis/c,
+// a0..a1 along it, at height y, d the way out of the face)
+export function bellBead(k, axis, c, a0, a1, y, d, col = 0xd8d4ca) {
+  const P = onWall(k, axis, c, (a0 + a1) / 2, d);
+  mould(P, col, PAINT, [[0, 0], [0.006, -0.002], [0.016, -0.008], [0.022, -0.016], [0.024, -0.02], [0.02, -0.021], [0.012, -0.012], [0, -0.006]], a1 - a0, 0, y, 0, 0, { gloss: 0.3 });
+  P(bev(a1 - a0, 0.004, 0.004, 0.0015), shade(col, 0.8), METAL, 0, y - 0.019, -0.022, [0, 0, 0], { gloss: 0.5 });      // (the galvanised nose)
+}
+// a rounded render corner (the angle bead under it shows as a crisp, slightly paler arris), y0..y1 at x, z
+export function arris(k, x, z, y0, y1, col = 0xe6e0d4, r = 0.012) {
+  k.parts.push(sp(new THREE.CylinderGeometry(r, r, y1 - y0, 10), col, STONE, [x, (y0 + y1) / 2, z], [0, 0, 0], { gloss: 0.1, grain: UP }));
+}
+// the damp-proof course: a black bitumen line peeking out of a brick plinth's mortar
+export function dpc(k, axis, c, a0, a1, y, d) {
+  onWall(k, axis, c, (a0 + a1) / 2, d)(bev(a1 - a0, 0.008, 0.006, 0.002), 0x141414, PAINT, 0, y, -0.002, [0, 0, 0], { gloss: 0.5 });
+}
+// a settlement crack in render: a jagged dark line through points [a, y] along the face (proud a hair), with a pale lip
+export function crack(k, axis, c, pts, d) {
+  for (let i = 1; i < pts.length; i++) { const [a, y] = pts[i - 1], [b, y2] = pts[i], m = (a + b) / 2, L = Math.hypot(b - a, y2 - y), ang = Math.atan2(y2 - y, b - a) * (axis === 'x' ? (d > 0 ? -1 : 1) : (d > 0 ? 1 : -1));
+    const P = onWall(k, axis, c, m, d), w = 0.0035 * (1.3 - i / pts.length);
+    P(bev(L + 0.003, w, 0.003, 0.001), 0x3a3630, STONE, 0, (y + y2) / 2, -0.0015, [0, 0, ang], { gloss: 0.05 });
+    P(bev(L * 0.8, 0.002, 0.002, 0.0008), 0xeae4d8, STONE, 0, (y + y2) / 2 + w * 0.8, -0.001, [0, 0, ang], { gloss: 0.1 }); }
+}
+// a cushion of moss on a ledge or in a joint: a few domed lumps, darker at the heart, with sporophyte hairs
+export function moss(k, x, y, z, s = 1, seed = 0) {
+  let sd = 1 + Math.abs(Math.floor(seed * 9973)) % 100000; const rnd = () => (sd = (sd * 16807) % 2147483647) / 2147483647;
+  const G = [0x3f6a2e, 0x4a7a34, 0x56862e, 0x37602a];
+  for (let i = 0; i < 5; i++) { const a = rnd() * 6.28, r = rnd() * 0.022 * s, R = (0.012 + rnd() * 0.014) * s;
+    const g = new THREE.SphereGeometry(R, 8, 5, 0, Math.PI * 2, 0, Math.PI / 2); g.scale(1, 0.55, 1);
+    k.parts.push(sp(g, G[i % 4], FABRIC, [x + Math.cos(a) * r, y, z + Math.sin(a) * r], [0, 0, 0], { gloss: 0.05 })); }
+  for (let i = 0; i < 4; i++) { const a = rnd() * 6.28, r = rnd() * 0.012 * s;
+    k.parts.push(sp(rodG([x + Math.cos(a) * r, y + 0.004, z + Math.sin(a) * r], [x + Math.cos(a) * (r + 0.004), y + 0.016 * s, z + Math.sin(a) * (r + 0.004)], 0.0007, 3), 0x8a6a2a, FABRIC, [0, 0, 0], [0, 0, 0], { gloss: 0.1 })); }
+}
+
+// ---------------------------------------------------------------------------------------------------- the felt roof
+// a flat roof finished in green-grey mineral felt over the deck (top at y): strips laid across x in `strip` widths,
+// a lap bead down each joint, a drip trim round the edges (out past the deck, `drip` edges: 'x0','x1','z0','z1'),
+// a bitumen-edged patch or two, moss in the low corner, lichen spots, and the ball that went over the fence
+export function feltRoof(k, { x0, x1, z0, z1, y, strip = 1.0, drip = ['x0', 'z0', 'z1'], patches = [], ball = null, seed = 7 }) {
+  reseed5(seed);
+  const F = 0x4a5048, o = { gloss: 0.12 }, n = Math.max(1, Math.round((x1 - x0) / strip)), sw = (x1 - x0) / n, L = z1 - z0, zm = (z0 + z1) / 2;
+  for (let i = 0; i < n; i++) { const xm = x0 + sw * (i + 0.5);
+    k.parts.push(sp(bev(sw - 0.002, 0.006, L, 0.002), shade(F, 0.92 + rnd() * 0.14), STONE, [xm, y + 0.003, zm], [0, 0, 0], o));
+    if (i > 0) k.parts.push(sp(rotX(new THREE.CylinderGeometry(0.006, 0.006, L - 0.02, 6, 1, false, 0, Math.PI)).rotateZ(Math.PI / 2), shade(F, 0.8), STONE, [x0 + sw * i, y + 0.006, zm], [0, 0, 0], o)); }
+  // drip trims: a felt-covered welt turned down over the edge, an aluminium drip under it
+  const trim = (alongX, c, a0, a1, s) => { const len = a1 - a0, m = (a0 + a1) / 2, at = (out, yy, w, h, d, col, kind, oo) => k.parts.push(sp(alongX ? bev(len, h, d, 0.002) : bev(d, h, len, 0.002), col, kind, alongX ? [m, yy, c + s * out] : [c + s * out, yy, m], [0, 0, 0], oo));
+    at(0.012, y - 0.02, len, 0.05, 0.024, shade(F, 0.85), STONE, o);
+    at(0.03, y - 0.05, len, 0.03, 0.012, 0xb8bcc0, METAL, { gloss: 0.55 }); };
+  if (drip.includes('x0')) trim(false, x0, z0, z1, -1);
+  if (drip.includes('x1')) trim(false, x1, z0, z1, 1);
+  if (drip.includes('z0')) trim(true, z0, x0, x1, -1);
+  if (drip.includes('z1')) trim(true, z1, x0, x1, 1);
+  // repairs: a square of newer felt, its edges dressed with black bitumen
+  for (const [px, pz, w, d] of patches) { k.parts.push(sp(bev(w, 0.004, d, 0.0015), shade(F, 0.7), STONE, [px, y + 0.0085, pz], [0, (rnd() - 0.5) * 0.2, 0], { gloss: 0.18 }));
+    k.parts.push(sp(bev(w + 0.05, 0.002, d + 0.05, 0.001), 0x161616, PAINT, [px, y + 0.0065, pz], [0, 0, 0], { gloss: 0.6 })); }
+  // lichen: pale rosettes scattered over the granules
+  for (let i = 0; i < 22; i++) { const g = new THREE.CircleGeometry(0.01 + rnd() * 0.022, 9); g.rotateX(-Math.PI / 2);
+    k.parts.push(sp(g, [0x8a9476, 0x9a9870, 0x7a8a6a][i % 3], FABRIC, [x0 + 0.1 + rnd() * (x1 - x0 - 0.2), y + 0.0072 + (i % 3) * 0.0003, z0 + 0.1 + rnd() * (L - 0.2)], [0, 0, 0], { gloss: 0.05 })); }
+  // moss along the low (x0) edge where the water sits
+  for (let i = 0; i < 9; i++) moss(k, x0 + 0.06 + rnd() * 0.12, y + 0.006, z0 + 0.2 + rnd() * (L - 0.4), 1.2 + rnd() * 0.8, seed + i);
+  if (ball) { const [bx, bz, col] = ball;      // (a tennis ball, its felt seam)
+    k.parts.push(sp(new THREE.SphereGeometry(0.033, 14, 10), col, FABRIC, [bx, y + 0.039, bz], [0, 0, 0], { gloss: 0.05 }));
+    k.parts.push(sp(ring(0.0332, 0.0022, 24, 4), 0xf4f4ec, FABRIC, [bx, y + 0.039, bz], [0.5, 0.3, 0.9], { gloss: 0.1 })); }
+}
+
+// ---------------------------------------------------------------------------------------------------- doors
+// a ledged and braced boarded door (w x h, centred at lx 0 on the placer, bottom at y0): tongue-and-groove boards with
+// their V joints, three ledges and two braces on the back (+z), T-hinges on the hinge edge (side: -1 / +1 local x),
+// a thumb latch on the face (-z) and its bar inside, a rim lock, chipped paint, grime along the foot
+export function ledgedDoor(P, w, h, { col = 0x2e5a3a, side = -1, lz = 0, y0 = 0, worn = 1, seed = 3 } = {}) {
+  reseed5(seed);
+  const T = 0.021, n = Math.max(4, Math.round(w / 0.105)), bw = w / n, o = { gloss: 0.32 }, IR = 0x1c1c1c;
+  for (let i = 0; i < n; i++) P(bev(bw - 0.003, h, T, 0.0035), shade(col, 0.94 + rnd() * 0.1), PAINT, -w / 2 + bw * (i + 0.5), y0 + h / 2, lz, [0, 0, 0], { grain: UP, ...o });
+  const LD = 0.024, lz2 = lz + T / 2 + LD / 2, ys = [0.18, h / 2, h - 0.18];
+  for (const y of ys) P(bev(w - 0.05, 0.11, LD, 0.006), shade(col, 0.9), PAINT, 0, y0 + y, lz2, [0, 0, 0], { grain: XA, ...o });
+  for (let j = 0; j < 2; j++) { const ya = ys[j] + 0.06, yb = ys[j + 1] - 0.06, dx = w - 0.16, len = Math.hypot(dx, yb - ya), ang = Math.atan2(yb - ya, dx) * -side;
+    P(bev(len, 0.095, LD - 0.002, 0.005), shade(col, 0.88), PAINT, 0, y0 + (ya + yb) / 2, lz2, [0, 0, ang], { grain: XA, ...o }); }
+  // T-hinges: a tapered strap along each top and bottom ledge, the knuckle at the edge, screws
+  for (const y of [ys[0], ys[2]]) { const sx = side * (w / 2 - 0.2);
+    P(bev(0.4, 0.034, 0.004, 0.0015), IR, METAL, sx, y0 + y, lz2 + LD / 2 + 0.002, [0, 0, 0], { gloss: 0.35 });
+    P(new THREE.CylinderGeometry(0.009, 0.009, 0.09, 10), IR, METAL, side * (w / 2 + 0.004), y0 + y, lz2 + LD / 2 - 0.004, [0, 0, 0], { gloss: 0.35 });
+    for (const t of [-0.15, -0.05, 0.05, 0.15]) P(lath([[0.005, 0], [0.003, 0.0025], [0, 0.003]], 6).rotateX(Math.PI / 2), 0x3a3a3a, METAL, sx + t, y0 + y, lz2 + LD / 2 + 0.004, [0, 0, 0], { gloss: 0.5 }); }
+  // the thumb latch on the face: a bent grip between two cusps, the thumb press through the door, the bar and keep inside
+  { const lx = -side * (w / 2 - 0.1), y = y0 + 1.0, fz = lz - T / 2;
+    for (const dy of [-0.09, 0.09]) P(bev(0.03, 0.05, 0.004, 0.0015), IR, METAL, lx, y + dy, fz - 0.002, [0, 0, 0], { gloss: 0.35 });
+    P(ring(0.075, 0.006, 12, 5, Math.PI).rotateX(-Math.PI / 2).rotateZ(Math.PI / 2).scale(1, 1, 0.5), IR, METAL, lx, y, fz - 0.002, [0, 0, 0], { gloss: 0.4 });
+    P(bev(0.012, 0.03, 0.03, 0.003), IR, METAL, lx, y + 0.085, fz - 0.016, [0.4, 0, 0], { gloss: 0.4 });
+    P(bev(0.18, 0.012, 0.006, 0.002), IR, METAL, lx + side * 0.06, y + 0.07, lz + T / 2 + 0.004, [0, 0, 0], { gloss: 0.4 });
+    // a rim lock on the back, its knob, the keyhole on the face
+    P(bev(0.15, 0.1, 0.022, 0.004), 0x2a2a2a, METAL, lx + side * 0.02, y - 0.12, lz + T / 2 + 0.011, [0, 0, 0], { gloss: 0.45 });
+    P(lath([[0.018, 0], [0.02, 0.006], [0.016, 0.018], [0.006, 0.022], [0, 0.023]], 12).rotateX(Math.PI / 2), 0xb08a3a, METAL, lx + side * 0.04, y - 0.12, lz + T / 2 + 0.022, [0, 0, 0], { gloss: 0.8 });
+    P(bev(0.006, 0.016, 0.003, 0.001), 0x0a0a0a, METAL, lx + side * 0.04, y - 0.15, fz - 0.0015); }
+  // wear: chips through the paint to the grey wood, a dirty band along the foot, scuffs from feet and the wheelbarrow
+  for (let i = 0; i < 9 * worn; i++) { const cw = 0.01 + rnd() * 0.035, ch = 0.006 + rnd() * 0.02;
+    P(bev(cw, ch, 0.002, 0.0008), [0x9a8a72, 0xb8a888, 0x7a6a58][i % 3], WOOD, -w / 2 + 0.03 + rnd() * (w - 0.06), y0 + (i < 5 ? 0.03 + rnd() * 0.25 : 0.4 + rnd() * (h - 0.5)), lz - T / 2 - 0.0008, [0, 0, (rnd() - 0.5) * 0.6], { gloss: 0.1 }); }
+  P(bev(w - 0.004, 0.12, 0.002, 0.0008), shade(col, 0.62), PAINT, 0, y0 + 0.065, lz - T / 2 - 0.0006, [0, 0, 0], { gloss: 0.12 });
+  for (let i = 0; i < 3; i++) P(bev(0.06 + rnd() * 0.08, 0.008, 0.002, 0.0008), 0x3a3a34, PAINT, -w / 2 + 0.1 + rnd() * (w - 0.2), y0 + 0.14 + rnd() * 0.12, lz - T / 2 - 0.0012, [0, 0, (rnd() - 0.5) * 0.3], { gloss: 0.1 });
+}
+// a timber door frame in a hole (wall axis/c, a0..a1, h high, t thick, `out` the outside's way): jambs and head in the
+// outer half of the reveal with stop beads on their inner edge, three butt hinges on the hinge side (hinge: -1 / +1
+// local x), the latch keep, and an oak threshold across the full depth with a weather bar
+export function doorCasing(k, axis, c, a0, a1, h, out, { t = 0.2, col = 0xf2f0ea, hinge = 1 } = {}) {
+  const W = a1 - a0, P = onWall(k, axis, c, (a0 + a1) / 2, out), FW = 0.058, FD = 0.1, fz = -t / 2 + FD / 2, o = { gloss: 0.4 };
+  for (const s of [-1, 1]) { P(bev(FW, h - 0.03, FD, 0.005), col, PAINT, s * (W / 2 - FW / 2), (h - 0.03) / 2 + 0.03, fz, [0, 0, 0], { grain: UP, ...o });
+    P(bev(0.012, h - 0.09, 0.036, 0.003), shade(col, 0.95), PAINT, s * (W / 2 - FW - 0.006), (h - 0.09) / 2 + 0.03, fz + FD / 2 - 0.018, [0, 0, 0], o); }
+  P(bev(W, FW, FD, 0.005), col, PAINT, 0, h - FW / 2, fz, [0, 0, 0], { grain: XA, ...o });
+  P(bev(W - 2 * FW, 0.012, 0.036, 0.003), shade(col, 0.95), PAINT, 0, h - FW - 0.006, fz + FD / 2 - 0.018, [0, 0, 0], o);
+  for (const y of [0.22, h / 2, h - 0.25]) { P(bev(0.004, 0.09, 0.028, 0.001), 0x2a2a2a, METAL, hinge * (W / 2 - FW - 0.002), y, fz + FD / 2 - 0.016, [0, 0, 0], { gloss: 0.5 });
+    P(new THREE.CylinderGeometry(0.0065, 0.0065, 0.09, 10), 0x2a2a2a, METAL, hinge * (W / 2 - FW - 0.004), y, fz + FD / 2 + 0.002, [0, 0, 0], { gloss: 0.5 }); }
+  P(bev(0.004, 0.12, 0.024, 0.001), 0x2a2a2a, METAL, -hinge * (W / 2 - FW - 0.002), 1.0, fz + FD / 2 - 0.02, [0, 0, 0], { gloss: 0.5 });
+  P(bev(W - 0.004, 0.03, t + 0.03, 0.006), 0x8a6a42, WOOD, 0, 0.015, -0.015, [0, 0, 0], { gloss: 0.3, grain: XA });          // the oak threshold, nosed out over the step
+  P(bev(W - 2 * FW, 0.018, 0.016, 0.004), 0x9a9a9a, METAL, 0, 0.039, fz - 0.01, [0, 0, 0], { gloss: 0.55 });                   // the weather bar
+  for (let i = 0; i < 4; i++) P(bev(0.08 + rnd() * 0.15, 0.001, 0.05, 0.0005), 0x6a5236, WOOD, (rnd() - 0.5) * (W - 0.3), 0.0302, (rnd() - 0.5) * 0.08, [0, 0, 0], { gloss: 0.2 });   // (worn patches)
+}
+
+// ---------------------------------------------------------------------------------------------------- the loo
+// a damp painted wall face (axis/c, a0..a1 along it, y0..y1, d the way into the room), one vertex-coloured sheet:
+// rising damp up to a wavy tide mark with a white salt line along it, damp blooms ([a, y, r]) with their dark rings,
+// grime low down, black mould spreading from the top corners (corners: the a values of the room's corners)
+export function dampSkin(k, axis, c, a0, a1, y0, y1, d, { base = 0x77716a, blooms = [], tide = 0.46, corners = [], top = 2.5, seed = 1, off = 0.004 } = {}) {
+  const L = a1 - a0, nx = Math.max(1, Math.ceil(L / 0.075)), ys = [];      // (a square-ish grid: tall cells streak the colour into folds)
+  for (let v = 0.075; v < 2.9; v += 0.075) if (v > y0 + 0.01 && v < y1 - 0.01) ys.push(+v.toFixed(3));
+  ys.unshift(y0); ys.push(y1);
+  const pos = [], idx = [];
+  for (let j = 0; j < ys.length; j++) for (let i = 0; i <= nx; i++) pos.push(-L / 2 + L * i / nx, ys[j], 0);
+  for (let j = 0; j < ys.length - 1; j++) for (let i = 0; i < nx; i++) { const p = j * (nx + 1) + i, q = p + nx + 1; idx.push(p, p + 1, q, p + 1, q + 1, q); }
+  const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); g.setIndex(idx); g.computeVertexNormals();
+  g.rotateY(Math.PI);      // (faces local -z: into the room)
+  onWall(k, axis, c, (a0 + a1) / 2, d)(g, base, PAINT, 0, 0, -off, [0, 0, 0], { gloss: 0.06 });
+  const B = new THREE.Color(base), DAMP = new THREE.Color(0x5a5244), SALT = new THREE.Color(0xd8d4c8), MOULD = new THREE.Color(0x26281e), q = new THREE.Color();
+  recolour(k, (p, col) => {
+    const a = axis === 'x' ? p.x : p.z, y = p.y, n = noise2(a * 1.3 + seed * 7, y * 1.3), n2 = noise2(a * 11 + seed, y * 11 + 3);
+    col.copy(B).multiplyScalar(0.93 + n * 0.1);
+    const tY = tide + 0.06 * Math.sin(a * 2.3 + seed) + 0.035 * Math.sin(a * 6.1 + seed * 2) + (n - 0.5) * 0.08;
+    if (y < tY) col.lerp(DAMP, Math.min(1, 0.45 + (tY - y) * 0.9) * (0.75 + n * 0.25));
+    else if (y < tY + 0.05) col.lerp(SALT, 0.55 * (1 - (y - tY) / 0.05) * (0.6 + n2 * 0.4));
+    for (const [ba, by, r] of blooms) { const dd = Math.hypot((a - ba) / r, (y - by) / (r * 1.2)) + (n2 - 0.5) * 0.25;
+      if (dd < 1) col.lerp(DAMP, 0.5 * (1 - dd * dd)); else if (dd < 1.12) col.lerp(q.copy(DAMP).multiplyScalar(0.8), 0.35); }
+    if (y < 0.14) col.multiplyScalar(0.78 + y * 1.5);
+    for (const ca of corners) { const f = Math.max(0, 1 - Math.hypot((a - ca) / 0.55, (top - y) / 0.5)); if (f > 0 && n2 > 0.62 - f * 0.4) col.lerp(MOULD, Math.min(0.85, f * 1.4)); }
+  });
+}
+// flaking paint: a patch where the paint has gone and the brick shows, a curled pale rim round it (on a wall face)
+export function flake(k, axis, c, a, y, d, w, h, base = 0x77716a) {
+  const P = onWall(k, axis, c, a, d);
+  P(bev(w, h, 0.003, 0.001), 0x8a4a34, STONE, 0, y, -0.0055, [0, 0, 0], { gloss: 0.06 });
+  for (let i = 0; i < Math.round(w / 0.03); i++) P(bev(0.018, h * 0.4, 0.002, 0.0006), 0x6a6a64, STONE, -w / 2 + 0.01 + i * 0.03, y + ((i % 2) - 0.5) * h * 0.2, -0.0075, [0, 0, 0], { gloss: 0.05 });   // (the mortar lines)
+  for (const s of [-1, 1]) P(bev(w + 0.012, 0.006, 0.004, 0.0015), shade(base, 1.25), PAINT, 0, y + s * h / 2, -0.007, [s * 0.4, 0, 0], { gloss: 0.1 });
+  for (const s of [-1, 1]) P(bev(0.006, h + 0.006, 0.004, 0.0015), shade(base, 1.25), PAINT, s * w / 2, y, -0.007, [0, s * 0.4, 0], { gloss: 0.1 });
+}
+// an open ceiling: joists across (along z) every `step` from x0 to x1, the deck boards over them (top at y), a wall plate
+// at each end, a few nails, and a cobweb strand or two between them
+export function joistCeiling(k, x0, x1, z0, z1, y, { step = 0.4, skip = [], col = 0x6a5a48, deck = 0x7a6852 } = {}) {
+  const L = z1 - z0, zm = (z0 + z1) / 2, o = { gloss: 0.15 };
+  for (let x = x0 + 0.005; x < x1 - 0.015; x += 0.15) { const xe = Math.min(x + 0.146, x1 - 0.005); k.parts.push(sp(bev(xe - x, 0.018, L, 0.003), shade(deck, 0.88 + ((x * 37) % 1) * 0.2), WOOD, [(x + xe) / 2, y - 0.009, zm], [0, 0, 0], { grain: ZA, ...o })); }
+  for (let x = x0 + step / 2; x < x1 - 0.1; x += step) { if (skip.some(s => Math.abs(s - x) < 0.06)) continue;
+    k.parts.push(sp(bev(0.05, 0.12, L, 0.004), shade(col, 0.9 + ((x * 13) % 1) * 0.2), WOOD, [x, y - 0.018 - 0.06, zm], [0, 0, 0], { grain: ZA, ...o })); }
+  for (const z of [z0 + 0.03, z1 - 0.03]) k.parts.push(sp(bev(x1 - x0 - 0.01, 0.06, 0.06, 0.004), shade(col, 0.8), WOOD, [(x0 + x1) / 2, y - 0.018 - 0.15, z], [0, 0, 0], { grain: XA, ...o }));
+}
+// the cistern's works: two cast bearers off the wall under it, the flush pipe down the wall in clips and into the
+// back of the pan through a rubber cone, the lever arm and its pull chain (oval links, turned and alternating) with a
+// china pull. Wall face at x = wx (the wall along z, the room toward -x); cx the cistern's middle (x), cz its middle
+// (z), cy its bottom; pan: [x, y, z] where the pipe goes in
+export function cisternWorks(k, { wx, cx, cz, cy, pan, chainZ, chainBottom = 1.42, pipeX }) {
+  const IR = 0x2a2a28, o = { gloss: 0.4 };
+  for (const z of [cz - 0.16, cz + 0.16]) {       // bearers: a plate on the wall, an arm under the cistern, a scroll under the arm
+    k.parts.push(sp(bev(0.008, 0.16, 0.045, 0.002), IR, METAL, [wx - 0.004, cy - 0.06, z], [0, 0, 0], o));
+    k.parts.push(sp(bev(wx - cx + 0.12, 0.025, 0.03, 0.004), IR, METAL, [(wx + cx - 0.12) / 2, cy - 0.0125, z], [0, 0, 0], o));
+    k.parts.push(sp(ring(0.075, 0.007, 14, 4, Math.PI / 2), IR, METAL, [wx - 0.079, cy - 0.1, z], [0, 0, 0], o));
+    for (const dy of [-0.11, -0.01]) k.parts.push(sp(lath([[0.006, 0], [0.004, 0.003], [0, 0.0035]], 6).rotateZ(Math.PI / 2), 0x5a5a56, METAL, [wx - 0.0115, cy - 0.06 + dy * 0.5 - 0.03, z], [0, 0, 0], { gloss: 0.5 })); }
+  // the flush pipe: off the cistern's foot, down the wall, out and into the pan
+  const px = pipeX, r = 0.019, PC = 0x3a3a36;
+  pipeRun(k, [[px, cy + 0.01, cz], [px, pan[1] + 0.14, cz], [pan[0] + 0.04, pan[1] + 0.02, pan[2]], [pan[0], pan[1], pan[2]]], r, PC, { kind: METAL, gloss: 0.45 });
+  k.parts.push(sp(lath([[r + 0.004, 0], [r + 0.01, 0.025], [r + 0.022, 0.05], [r + 0.02, 0.056], [0, 0.056]], 14).rotateZ(Math.PI / 2), 0x161616, PAINT, [pan[0] + 0.03, pan[1], pan[2]], [0, 0, 0], { gloss: 0.3 }));   // (the rubber cone)
+  k.parts.push(sp(lath([[r + 0.006, 0], [r + 0.006, 0.03], [0, 0.03]], 14), PC, METAL, [px, cy - 0.015, cz], [0, 0, 0], o));     // (the cistern's outlet nut)
+  for (const y of [0.85, 1.55]) pipeClip(k, 'z', wx, cz, y, -1, r, wx - px, IR);
+  // the lever: a cast arm from the cistern's side, its pivot boss, out to the chain
+  const lz0 = cz - 0.23, lx = cx - 0.06, ty = cy + 0.1;
+  k.parts.push(sp(new THREE.CylinderGeometry(0.016, 0.016, 0.02, 12).rotateX(Math.PI / 2), IR, METAL, [lx, ty, lz0 - 0.01], [0, 0, 0], o));
+  k.parts.push(sp(rodG([lx, ty, lz0 - 0.01], [lx - 0.01, ty - 0.02, chainZ], 0.007, 8), IR, METAL, [0, 0, 0], [0, 0, 0], o));
+  k.parts.push(sp(new THREE.SphereGeometry(0.01, 10, 6), IR, METAL, [lx - 0.01, ty - 0.02, chainZ], [0, 0, 0], o));
+  // the chain: oval links, each turned a quarter from the last, down to the pull
+  const top = ty - 0.03, step = 0.019, nL = Math.floor((top - chainBottom) / step);
+  for (let i = 0; i < nL; i++) { const g = new THREE.TorusGeometry(0.0085, 0.0016, 4, 10); g.scale(0.75, 1.35, 1);
+    k.parts.push(sp(g, 0x9a9a90, METAL, [lx - 0.01, top - i * step - 0.006, chainZ], [0, i % 2 ? Math.PI / 2 : 0, 0], { gloss: 0.7 })); }
+  const by = top - nL * step;
+  k.parts.push(sp(lath([[0, 0], [0.009, 0.004], [0.016, 0.02], [0.02, 0.05], [0.018, 0.075], [0.011, 0.088], [0.006, 0.094], [0.004, 0.1], [0, 0.102]], 14).rotateX(Math.PI), 0xf0e8d0, GLAZE, [lx - 0.01, by + 0.004, chainZ], [0, 0, 0], { gloss: 0.85 }));
+  k.parts.push(sp(ring(0.016, 0.0025, 12, 4), 0x2a4a8a, GLAZE, [lx - 0.01, by - 0.04, chainZ], [Math.PI / 2, 0, 0], { gloss: 0.9 }));      // (the blue band round it)
+}
+// the store behind the garage, as seen through its window (in its back wall, at z0): a concrete floor, slatted shelves
+// on the far wall with tins and pots, old flowerpots stacked, a sack of compost, a deckchair folded against the side
+// wall, a bike wheel on a nail (x0..x1, z0..z1 inside the walls; xa..xb the part you see)
+export function storeInside(k, { x0, x1, z0, z1, xa = x0 + 0.2, xb = x0 + 2.0 }) {
+  reseed5(91);
+  k.parts.push(sp(bev(x1 - x0 - 0.004, 0.06, z1 - z0 - 0.004, 0.004), 0x6a6862, STONE, [(x0 + x1) / 2, 0.03, (z0 + z1) / 2], [0, 0, 0], { gloss: 0.06 }));
+  const sz = z1 - 0.2, o = { gloss: 0.15 };
+  for (const x of [xa, xb]) k.parts.push(sp(bev(0.03, 1.6, 0.03, 0.004), 0x4a3a2a, WOOD, [x, 0.86, sz], [0, 0, 0], { grain: UP, ...o }));
+  for (const y of [0.5, 1.05, 1.55]) { k.parts.push(sp(bev(xb - xa + 0.06, 0.022, 0.34, 0.004), 0x5a4a36, WOOD, [(xa + xb) / 2, y, sz], [0, 0, 0], { grain: XA, ...o }));
+    for (let x = xa + 0.12; x < xb - 0.1; x += 0.16 + rnd() * 0.14) { const r = 0.05 + rnd() * 0.03, h = 0.08 + rnd() * 0.1, zz = sz - 0.06 + rnd() * 0.1;
+      k.parts.push(sp(new THREE.CylinderGeometry(r, r, h, 14), [0x6a7a8a, 0x8a3a2a, 0xb8b0a0, 0x3a4a3a][Math.floor(rnd() * 4)], METAL, [x, y + 0.011 + h / 2, zz], [0, 0, 0], { gloss: 0.4 }));
+      k.parts.push(sp(new THREE.CylinderGeometry(r + 0.003, r + 0.003, 0.008, 14), 0x8a8a84, METAL, [x, y + 0.011 + h + 0.004, zz], [0, 0, 0], { gloss: 0.5 })); } }
+  for (let i = 0; i < 5; i++) k.parts.push(sp(lath([[0, 0], [0.07, 0], [0.095, 0.11], [0.1, 0.12], [0, 0.12]], 14), 0xa85a32, STONE, [xb + 0.35, 0.06 + i * 0.03, z0 + 0.45], [0, 0, 0], { gloss: 0.08 }));
+  k.parts.push(sp(bev(0.45, 0.24, 0.32, 0.08, 2), 0x2a5a2a, FABRIC, [xb + 0.4, 0.18, sz - 0.5], [0, 0.4, 0], { gloss: 0.3 }));
+  for (const s of [-1, 1]) k.parts.push(sp(bev(0.03, 1.1, 0.025, 0.006), 0x9a7a52, WOOD, [x0 + 0.07, 0.61, z0 + 0.6 + s * 0.22], [0, 0, 0.12], { grain: UP, ...o }));
+  k.parts.push(sp(bev(0.01, 0.8, 0.42, 0.004), 0x3a6aa8, FABRIC, [x0 + 0.06, 0.62, z0 + 0.6], [0, 0, 0.12], { gloss: 0.1 }));
+  const wz = (z0 + z1) / 2 + 0.1;
+  k.parts.push(sp(new THREE.TorusGeometry(0.3, 0.018, 6, 28), 0x1a1a1a, PAINT, [x0 + 0.03, 1.45, wz], [0, Math.PI / 2, 0], { gloss: 0.3 }));
+  k.parts.push(sp(new THREE.TorusGeometry(0.28, 0.006, 4, 28), 0xa8a8a8, METAL, [x0 + 0.03, 1.45, wz], [0, Math.PI / 2, 0], { gloss: 0.7 }));
+  for (let i = 0; i < 12; i++) { const a = i / 12 * Math.PI * 2; k.parts.push(sp(rodG([x0 + 0.03, 1.45, wz], [x0 + 0.03, 1.45 + Math.sin(a) * 0.28, wz + Math.cos(a) * 0.28], 0.0015, 4), 0xb8b8b8, METAL, [0, 0, 0], [0, 0, 0], { gloss: 0.7 })); }
+  k.parts.push(sp(new THREE.CylinderGeometry(0.004, 0.004, 0.08, 6).rotateZ(Math.PI / 2), 0x8a8a8a, METAL, [x0 + 0.04, 1.74, wz], [0, 0, 0], { gloss: 0.6 }));
+}
+// a fascia board along a wall's eaves (axis/c the wall face, a0..a1, d out of it): a moulded board standing `off` out
+// from the face, its top at y, and a soffit strip back to the wall over s0..s1 (default the board's length)
+export function fasciaBoard(k, axis, c, a0, a1, y, d, off = 0.074, col = 0x2a2a2a, s0 = a0, s1 = a1) {
+  const P = onWall(k, axis, c, (a0 + a1) / 2, d), o = { gloss: 0.4 };
+  mould(P, col, PAINT, [[0, 0], [0.02, 0], [0.024, 0.006], [0.024, 0.15], [0.03, 0.162], [0.03, 0.18], [0, 0.18]], a1 - a0, 0, y - 0.18, -off + 0.03, 0, o);
+  if (s1 - s0 > 0.01) onWall(k, axis, c, (s0 + s1) / 2, d)(bev(s1 - s0, 0.012, off - 0.031, 0.003), shade(col, 1.1), PAINT, 0, y - 0.16, -(off - 0.031) / 2 - 0.0005, [0, 0, 0], o);
+}
+
+// ---------------------------------------------------------------------------------------------------- textured faces
+// a textured sheet on a wall face (pebbledash, a brick plinth) with its own colour at every corner, multiplied into the
+// picture: rain streaks, algae, splash-back dirt drawn into it (colour(a, y, c) sets c). axis/c the face's plane, a0..a1
+// along it, y0..y1, d the way it faces, holes [[s0, s1, y0, y1]] left out, `tile` the picture's size, step/ystep the
+// grid. One mesh in world coordinates at the origin (so the level's own merge joins it to the others with its material)
+export function tintedSheet(k, mat, { axis, c, a0, a1, y0, y1, d, holes = [], tile = 0.8, step = 0.04, ystep = 0.06, colour = null }) {
+  const cuts = (lo, hi, st, extra) => { const v = new Set([lo, hi]); for (let t = lo + st; t < hi - st * 0.3; t += st) v.add(+t.toFixed(4)); for (const e of extra) if (e > lo && e < hi) v.add(e); return [...v].sort((p, q) => p - q); };
+  const A = cuts(a0, a1, step, holes.flatMap(h => [h[0], h[1]])), Y = cuts(y0, y1, ystep, holes.flatMap(h => [h[2], h[3]]));
+  const pos = [], uv = [], col = [], idx = [], C = new THREE.Color();
+  for (const y of Y) for (const a of A) { pos.push(axis === 'x' ? a : c, y, axis === 'x' ? c : a); uv.push(a / tile, y / tile); C.setRGB(1, 1, 1); if (colour) colour(a, y, C); col.push(C.r, C.g, C.b); }
+  const n = A.length, flip = (axis === 'x') === (d > 0);
+  for (let j = 0; j < Y.length - 1; j++) for (let i = 0; i < n - 1; i++) {
+    const am = (A[i] + A[i + 1]) / 2, ym = (Y[j] + Y[j + 1]) / 2; if (holes.some(h => am > h[0] && am < h[1] && ym > h[2] && ym < h[3])) continue;
+    const p = j * n + i, q = p + n; if (flip) idx.push(p, p + 1, q, p + 1, q + 1, q); else idx.push(p, q, p + 1, p + 1, q, q + 1); }
+  const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); g.setAttribute('uv', new THREE.Float32BufferAttribute(uv, 2));
+  g.setAttribute('color', new THREE.Float32BufferAttribute(col, 3)); g.setIndex(idx); g.computeVertexNormals();
+  const m = new THREE.Mesh(g, mat); k.scene.add(m); (k.texMeshes = k.texMeshes || []).push(m);
+  return m;
+}
+// the colour of weathered render at (a, y): mottled, rain streaks down from `top` under each [a, len, w], green algae
+// round each downpipe shoe (shoes: a), splash-back dirt over the plinth, dirty runs under sill ends (sills: [a, y])
+export function weathering({ streaks = [], top = 2.4, shoes = [], sills = [], plinth = 0.25, seed = 1 } = {}) {
+  const G = new THREE.Color(0.62, 0.7, 0.5), D = new THREE.Color(0.55, 0.53, 0.48);
+  return (a, y, c) => {
+    const n = noise2(a * 2.3 + seed, y * 2.3), n2 = noise2(a * 9 + seed * 3, y * 9);
+    c.multiplyScalar(0.94 + n * 0.1);
+    for (const [sa, len, w] of streaks) { const dx = Math.abs(a - sa) / (w / 2 * (0.75 + 0.5 * noise2(y * 5 + sa * 3, sa))), t = (y - (top - len)) / len;
+      if (dx < 1 && t > 0 && y < top) c.lerp(D, 0.55 * (1 - dx * dx) * Math.pow(Math.min(1, t), 0.6)); }
+    for (const [sa, sy] of sills) { const dx = Math.abs(a - sa) / (0.035 * (0.7 + n2 * 0.6)), t = (y - (sy - 0.55)) / 0.55;
+      if (dx < 1 && t > 0 && y < sy) c.lerp(D, 0.5 * (1 - dx) * t); }
+    for (const sa of shoes) { const f = 1 - Math.hypot((a - sa) / 0.4, (y - plinth * 0.5) / 0.55) - (n2 - 0.5) * 0.3; if (f > 0) c.lerp(G, Math.min(0.6, f * 0.9)); }
+    if (y > plinth - 0.01 && y < plinth + 0.3) c.multiplyScalar(1 - 0.12 * (1 - (y - plinth) / 0.3) * (0.6 + n2 * 0.6));
+    if (y < plinth) { c.multiplyScalar(0.86 + y / plinth * 0.12); if (n2 > 0.66) c.lerp(G, (n2 - 0.66) * 1.6); }
+  };
+}

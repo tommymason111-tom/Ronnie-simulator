@@ -34,6 +34,7 @@ import { wheelbarrow, lawnmower, wateringCan, lounger, birdBath, gnome, football
 import { windowUnit, pipeRun, pipeClip, gutterRun, downpipeRun, wallTap, streak, ridgeRun, fasciaRun, aerial, doorFrame, doorLeaf, backStep, smokeAlarm, loftHatch, stippleTex, stairDress, runner, fruitBowl, candlestick, standFrame, clockCase, sofaReturn, gamesConsole, fridge, fridgeFood, fridgeDoor } from './gardenfit3.js';
 import { put, onWall, mould, rodG } from './gardenfit.js';
 import { cabinShell, cabinWindow, cabinDoors, cabinCurtains, pavingSlab, floodlight, lattice, cabinCeiling, cabinRoof, tvWall, dartCabinet, barStool, coffeeTable, phone, cardMachine, sweetBowl, lightboxCase, rugEdge, pedalBin, crate, binBags, festoonHolder, ledChannels } from './gardenfit4.js';
+import { bellBead, arris, dpc, crack, moss, feltRoof, ledgedDoor, doorCasing, dampSkin, flake, joistCeiling, cisternWorks, storeInside, fasciaBoard, tintedSheet, weathering } from './gardenfit5.js';
 import { sp, bev, tagRange, PAINT as K_PAINT, WOOD as K_WOOD, STONE as K_STONE, METAL as K_METAL } from './surface.js';
 
 export const BBQ_SPOT = { x: -4.8, z: 0.35 };        // the grill (Ian stands behind it, his back to the house)
@@ -144,15 +145,16 @@ export function buildGarden(scene) {
   // timber edging across the lawn (the line on the plan)
   lawnEdging(k, B.x0 + 0.305, B.x0 + 1.95, -6.6); lawnEdging(k, B.x0 + 2.05, 2.1, -6.6);      // (from the soil strip along the fence, either side of the trellis's second post)
   // ---------------- fences + the side gate ----------------
-  const fence = (x0, z0, x1, z1) => {
+  const fence = (x0, z0, x1, z1, endPost = false) => {
     const len = Math.hypot(x1 - x0, z1 - z0), along = Math.abs(x1 - x0) > Math.abs(z1 - z0);
     { const ax0 = Math.min(x0, x1), az0 = Math.min(z0, z1) - (along ? 0.04 : 0), ax1 = Math.max(x0, x1) + (along ? 0 : 0.04), az1 = Math.max(z0, z1) + (along ? 0.04 : 0);
       k.texBox(ax1 - ax0, 1.8, az1 - az0, (ax0 + ax1) / 2, 0.9, (az0 + az1) / 2, fenceTex(), { tile: 0.9, collide: true, block: true });
       for (const y of [0.3, 1.5]) along ? k.box(len, 0.08, 0.03, (x0 + x1) / 2, y, (z0 + z1) / 2 + 0.055, 0x6a4424) : k.box(0.03, 0.08, len, (x0 + x1) / 2 + 0.055, y, (z0 + z1) / 2, 0x6a4424);   // rails
       along ? k.box(len, 0.04, 0.14, (x0 + x1) / 2, 1.82, (z0 + z1) / 2, 0x5a3a20) : k.box(0.14, 0.04, len, (x0 + x1) / 2, 1.82, (z0 + z1) / 2, 0x5a3a20); }   // capping rail
     for (let t = 0; t <= len; t += 1.8) { const px = x0 + (x1 - x0) * t / len, pz = z0 + (z1 - z0) * t / len; k.box(0.1, 1.95, 0.1, px, 0.975, pz, DARKWOOD); postCap(k, px, 1.95, pz, 0.1, DARKWOOD); }
+    if (endPost) { k.box(0.1, 1.95, 0.1, x1, 0.975, z1, DARKWOOD); postCap(k, x1, 1.95, z1, 0.1, DARKWOOD); }
   };
-  fence(B.x0, B.z0, B.x1, B.z0); fence(B.x0, B.z0, B.x0, 2); fence(B.x1, B.z0, B.x1, B.z1);
+  fence(B.x0, B.z0, B.x1, B.z0); fence(B.x0, B.z0, B.x0, 2); fence(B.x1, B.z0, B.x1, -6.1); fence(B.x1, -0.15, B.x1, 11.6, true);      // (the garage's side wall is the boundary between)
   gravelBoards(k, 'x', B.z0, B.x0, B.x1, 1); gravelBoards(k, 'z', B.x1, B.z0, -10.95, -1);      // (concrete gravel boards along the foot)
   sideGate(k, 5.525, 2.0, 1.85, 1.85, 0, 0x7a4e2a, DARKWOOD);                                          // side gate: boards, ledges and brace, hinges, latch
   k.colliders.push({ min: new THREE.Vector3(4.6, 0.08, 1.97), max: new THREE.Vector3(6.45, 1.85, 2.03) }); k.blockers.push({ x0: 4.6, x1: 6.45, z0: 1.97, z1: 2.03, y1: 1.85 });
@@ -606,44 +608,67 @@ export function buildGarden(scene) {
   for (const x of [-6.1, -4.4, -0.4, 1.5]) { flowerPot(k, x, 1.6, 1.3, 0xb05a32); potSoil(k, x, 0.325, 1.6, 0.18); leafyCone(k, x, 0.335, 1.6, 0.26, 0.66); }   // (clear of the house wall)   // (clipped cones of leaf cards)
 
   // ======================================================== THE GARAGE + OUTDOOR TOILET (x 2.1..6.5, z -5.6..-0.3), the little green shed behind
-  const GX0 = 2.1, GX1 = B.x1, GZ0 = -5.6, GZ1 = -0.3, GH = 2.5;
+  const GX0 = 2.1, GX1 = B.x1, GZ0 = -5.6, GZ1 = -0.3, GH = 2.5, ZB = -5.95;      // (ZB: the store's back wall, past the stretch line so it lands just short of the shed)
   k.floor(GX0, GZ0, GX1, -2.4, tileTex('#6c6b66', '#66655f', '#4e4d49', 128), 0.007, 2);
   k.floor(GX0, -2.4, GX1, GZ1, tileTex('#5e5a54', '#57534d', '#3e3b37', 128), 0.007, 1.6);         // the outside loo: old stained concrete
-  wallRun('z', GX0, GZ0, GZ1, GH, [[-4.2, -3.2, 0, 2.0], [-1.75, -1.05, 1.3, 1.85]], { color: RENDER, inColor: 0x9a958b, inSign: 1 });
-  wallRun('x', GZ0, GX0, GX1, GH, [], { color: RENDER, inColor: 0x9a958b, inSign: 1 });
+  // the walls butt, never cross: the lawn-side and fence-side walls run the full length (round the corners), the back,
+  // the partition and the patio end fit between them; each run split at the partition, so the garage's grubby inner
+  // skin stops there (the loo's own damp walls are below)
+  wallRun('z', GX0, GZ0, -2.46, GH, [[-4.2, -3.2, 0, 2.0]], { color: RENDER, inColor: 0x9a958b, inSign: 1 });
+  wallRun('z', GX0, -2.46, GZ1 + 0.1, GH, [[-1.75, -1.05, 1.3, 1.85]], { color: RENDER });
+  wallRun('x', GZ0, GX0 + 0.1, GX1 - 0.2, GH, [], { color: RENDER, inColor: 0x9a958b, inSign: 1 });
   // the garage runs on further back toward the shed (a store at the back, no way in): side walls, back wall with a window, roof
-  { const ZB = -5.95;      // (past the stretch line, so it lands just short of the shed)
-    k.box(0.2, GH, GZ0 - ZB, GX0, GH / 2, (GZ0 + ZB) / 2, RENDER, { collide: true, block: true }); k.box(0.2, GH, GZ0 - ZB, GX1 - 0.1, GH / 2, (GZ0 + ZB) / 2, RENDER, { collide: true, block: true });
-    wallRun('x', ZB, GX0 - 0.1, GX1, GH, [[4.4, 5.6, 1.1, 1.9]], { color: RENDER });
-    glaze('x', ZB, 4.4, 5.6, 1.1, 1.9, WHITE, { sillIn: false }); k.box(1.2, 0.8, 0.02, 5.0, 1.5, ZB + 0.11, 0x2a2622);   // dusty dark store behind the glass
-    k.box(GX1 - GX0 + 0.25, 0.07, GZ0 - ZB, (GX0 + GX1 - 0.05) / 2, GH + 0.04, (GZ0 + ZB) / 2, 0x3a3a3a);   // roof carries on
-    k.box(GX1 - GX0 + 0.25, 0.07, 0.3, (GX0 + GX1 - 0.05) / 2, GH + 0.04, ZB - 0.05, 0x3a3a3a); }
-  wallRun('x', GZ1, GX0, GX1, GH, [], { color: RENDER, inColor: 0x9a958b, inSign: -1 });
-  wallRun('z', GX1 - 0.1, GZ0, GZ1, GH, [], { color: RENDER, inColor: 0x9a958b, inSign: -1 });
-  wallRun('x', -2.4, GX0, GX1, GH, [[2.6, 3.4, 0, 2.0]], { color: RENDER, t: 0.12 });                // garage | toilet (the loo's only door is in here)
+  { k.box(0.2, GH, GZ0 - ZB + 0.1, GX0, GH / 2, (GZ0 + ZB - 0.1) / 2, RENDER, { collide: true, block: true }); k.box(0.2, GH, GZ0 - ZB + 0.1, GX1 - 0.1, GH / 2, (GZ0 + ZB - 0.1) / 2, RENDER, { collide: true, block: true });
+    wallRun('x', ZB, GX0 + 0.1, GX1 - 0.2, GH, [[2.5, 3.7, 1.1, 1.9]], { color: RENDER });
+    glaze('x', ZB, 2.5, 3.7, 1.1, 1.9, WHITE, { sillIn: false });      // (the dusty store behind it: storeInside, once the garden is stretched)
+    for (let x = GX0 - 0.15; x < GX1 + 0.05 - 1e-6; x += 0.23) R(x, ZB - 0.14, Math.min(x + 0.23, GX1 + 0.05), GZ0 - 0.15, 0.12, GH + 0.06, 0x3a3a3a); }   // roof deck over the store (narrow boards, so they stretch with it)
+  wallRun('x', GZ1, GX0 + 0.1, GX1 - 0.2, GH, [], { color: RENDER });
+  wallRun('z', GX1 - 0.1, GZ0, -2.46, GH, [], { color: RENDER, inColor: 0x9a958b, inSign: -1 });
+  wallRun('z', GX1 - 0.1, -2.46, GZ1 + 0.1, GH, [], { color: RENDER });
+  wallRun('x', -2.4, GX0 + 0.1, GX1 - 0.2, GH, [[2.6, 3.4, 0, 2.0]], { color: RENDER, t: 0.12 });                // garage | toilet (the loo's only door is in here)
   for (const [a, b] of [[GX0 + 0.1, 2.6], [3.4, GX1 - 0.2]]) k.box(b - a, GH, 0.01, (a + b) / 2, GH / 2, -2.4 - 0.067, 0x9a958b); k.box(0.8, GH - 2.0, 0.01, 3.0, (GH + 2.0) / 2, -2.4 - 0.067, 0x9a958b);   // garage side of it, grubby too
-  R(GX0 - 0.15, GZ0 - 0.15, GX1 + 0.05, GZ1 + 0.15, 0.12, GH + 0.06, 0x3a3a3a);                         // flat felt roof
-  { const gc = new THREE.Mesh(new THREE.PlaneGeometry(GX1 - GX0, GZ1 - GZ0), new THREE.MeshBasicMaterial({ color: 0x8a867c })); gc.rotation.x = Math.PI / 2; gc.position.set((GX0 + GX1) / 2, GH - 0.005, (GZ0 + GZ1) / 2); scene.add(gc); }
-  leaf('z', GX0, -4.2, -3.2, 1, 0x2e5a3a); leaf('x', -2.4, 2.6, 3.4, 1, 0x5a4a3a);
-  k.label('GARAGE', 0.6, 0.16, [GX0 - 0.11, 2.2, -3.7], [0, -Math.PI / 2, 0], { bg: '#2e5a3a', fg: '#fff', border: null, size: 44 });
+  R(GX0 - 0.15, GZ0 - 0.15, GX1 + 0.05, GZ1 + 0.15, 0.12, GH + 0.06, 0x3a3a3a);                         // the flat roof's deck
+  // the mineral felt on it, laid in strips with lap beads, drip trims, a patch, moss and lichen, and a lost tennis ball
+  feltRoof(k, { x0: GX0 - 0.15, x1: GX1 + 0.05, z0: ZB - 0.14, z1: GZ1 + 0.15, y: GH + 0.12, drip: ['x0', 'x1', 'z0', 'z1'], patches: [[3.6, -1.6, 0.5, 0.4], [5.3, -4.3, 0.35, 0.6]], ball: [4.8, -2.7, 0xd8e830], seed: 17 });
+  { const gc = new THREE.Mesh(new THREE.PlaneGeometry(GX1 - GX0, -2.4 - GZ0), new THREE.MeshBasicMaterial({ color: 0x8a867c })); gc.rotation.x = Math.PI / 2; gc.position.set((GX0 + GX1) / 2, GH - 0.005, (GZ0 - 2.4) / 2); scene.add(gc); }
+  // the doors: the garage's (painted green) and the loo's (old varnish), ledged and braced, hung open in timber frames
+  doorCasing(k, 'z', GX0, -4.2, -3.2, 2.0, -1, { t: 0.2, col: 0xf2f2ee, hinge: 1 });
+  ledgedDoor(put(k, 2.11 + 0.439, -4.13, Math.PI), 0.878, 1.908, { col: 0x2e5a3a, side: 1, y0: 0.032, seed: 5 });
+  doorCasing(k, 'x', -2.4, 2.6, 3.4, 2.0, -1, { t: 0.12, col: 0x8a7a62, hinge: -1 });
+  ledgedDoor(put(k, 2.67, -2.35 + 0.339, -Math.PI / 2), 0.678, 1.908, { col: 0x5a4a3a, side: -1, y0: 0.032, worn: 0.6, seed: 9 });
+  k.label('GARAGE', 0.6, 0.16, [GX0 - 0.116, 2.2, -3.7], [0, -Math.PI / 2, 0], { bg: '#2e5a3a', fg: '#fff', border: null, size: 44 });
   k.label('BOG', 0.4, 0.16, [3.0, 2.2, -2.47], [0, Math.PI, 0], { bg: '#fff', fg: '#111', border: '#111', size: 44 });
-  // ---- the garage outside: pebbledash render, a brick plinth course, fascia + gutter + downpipes, sills, a light, a meter box,
-  // air bricks, garden tools leant against it, an outside tap, a few hanging pots, stains and cracks ----
-  { const DASH = pebbleTex(), ZB = -5.95, BR = brickTex(), OX = GX0 - 0.105, OZ = GZ1 + 0.105;
-    // pebbledash panels on the lawn side (around the door and the toilet window) and the patio end
-    const sideX = (z0, z1, y0, y1) => k.texBox(0.012, y1 - y0, z1 - z0, OX, (y0 + y1) / 2, (z0 + z1) / 2, DASH, { tile: 0.8 });
-    sideX(ZB - 0.1, -4.2, 0.25, GH); sideX(-4.2, -3.2, 2.0, GH); sideX(-3.2, -1.75, 0.25, GH); sideX(-1.75, -1.05, 0.25, 1.3); sideX(-1.75, -1.05, 1.85, GH); sideX(-1.05, GZ1 + 0.1, 0.25, GH);
-    k.texBox(GX1 - GX0 + 0.2, GH - 0.25, 0.012, (GX0 + GX1) / 2, 0.25 + (GH - 0.25) / 2, OZ, DASH, { tile: 0.8 });
-    // brick plinth course along the bottom
-    for (const [z0, z1] of [[ZB - 0.1, -4.2], [-3.2, GZ1 + 0.1]]) k.texBox(0.03, 0.25, z1 - z0, OX - 0.01, 0.125, (z0 + z1) / 2, BR, { tile: 0.6 });
-    k.texBox(GX1 - GX0 + 0.2, 0.25, 0.03, (GX0 + GX1) / 2, 0.125, OZ + 0.01, BR, { tile: 0.6 });
-    // fascia board, gutter and two downpipes
-    k.box(0.03, 0.18, GZ1 - ZB + 0.3, GX0 - 0.17, GH - 0.03, (ZB + GZ1) / 2, 0x2a2a2a); gutter(k, GX0 - 0.185, GH - 0.08, ZB - 0.15, GZ1 + 0.15);
-    k.box(GX1 - GX0 + 0.35, 0.18, 0.03, (GX0 + GX1) / 2, GH - 0.03, GZ1 + 0.17, 0x2a2a2a);
+  // ---- the garage outside: pebbledash render (rain streaks under the gutter, algae by the downpipe shoes, splash-back
+  // dirt and runs under the sill drawn into it), a brick plinth with its DPC and a bellcast bead over it, rounded
+  // corners, fascia + gutter + downpipes, a light, a meter box, air bricks, garden tools, an outside tap, hanging
+  // baskets, a crack from the window, moss along the foot ----
+  { const DASH = pebbleTex(), BR = brickTex(), OX = GX0 - 0.105, OZ = GZ1 + 0.105, FX = GX0 - 0.1105, FZ = GZ1 + 0.1105, PX = FX - 0.0185, PZ = FZ + 0.0185;
+    const dashM = new THREE.MeshLambertMaterial({ map: DASH, vertexColors: true }), brickM = new THREE.MeshLambertMaterial({ map: BR, vertexColors: true });
+    DASH.wrapS = DASH.wrapT = BR.wrapS = BR.wrapT = THREE.RepeatWrapping;
+    // (the level's rnd() runs on as before: the old stains' and moss's draws are used for the new ones)
+    const streaks = [], mossAt = [];
+    for (let i = 0; i < 9; i++) { const z = ZB + 0.3 + rnd() * (GZ1 - ZB - 0.6); if (z > -4.3 && z < -3.1) continue; const len = 0.3 + rnd() * 0.6, w = 0.06 + rnd() * 0.08; rnd(); streaks.push([z, len, w]); }
+    for (let i = 0; i < 14; i++) { const h = 0.03 + rnd() * 0.06, d = 0.05 + rnd() * 0.15; rnd(); const z = ZB + rnd() * (GZ1 - ZB); mossAt.push([z, 0.7 + h * 5 + d * 2]); }
+    const sideW = weathering({ streaks, top: GH - 0.13, shoes: [ZB + 0.15, -2.6], sills: [[-1.82, 1.28], [-0.98, 1.28]], seed: 3 });
+    tintedSheet(k, dashM, { axis: 'z', c: FX, a0: ZB - 0.1, a1: FZ, y0: 0.25, y1: GH, d: -1, holes: [[-4.2, -3.2, 0, 2.0], [-1.75, -1.05, 1.3, 1.85]], colour: sideW });
+    tintedSheet(k, dashM, { axis: 'x', c: FZ, a0: FX, a1: GX1 - 0.05, y0: 0.25, y1: GH, d: 1, colour: weathering({ streaks: [[3.1, 0.5, 0.1], [4.6, 0.8, 0.12], [5.9, 0.4, 0.08]], top: GH - 0.13, seed: 5 }) });
+    tintedSheet(k, brickM, { axis: 'z', c: PX, a0: ZB - 0.1, a1: PZ, y0: 0, y1: 0.235, d: -1, holes: [[-4.2, -3.2, 0, 0.25]], tile: 0.6, step: 0.06, ystep: 0.05, colour: weathering({ shoes: [ZB + 0.15, -2.6], seed: 7 }) });
+    tintedSheet(k, brickM, { axis: 'x', c: PZ, a0: PX, a1: GX1 - 0.05, y0: 0, y1: 0.235, d: 1, tile: 0.6, step: 0.06, ystep: 0.05, colour: weathering({ seed: 9 }) });
+    for (const z of [-4.2, -3.2]) k.parts.push(sp(bev(0.0185, 0.235, 0.004, 0.001), 0x9a5a44, K_STONE, [PX + 0.00925, 0.1175, z + (z < -4 ? 0.002 : -0.002)], [0, 0, 0], { gloss: 0.08 }));   // (the plinth's returns at the door)
+    dpc(k, 'z', PX, ZB - 0.1, -4.2, 0.16, -1); dpc(k, 'z', PX, -3.2, PZ, 0.16, -1); dpc(k, 'x', PZ, PX, GX1 - 0.05, 0.16, 1);
+    bellBead(k, 'z', FX, ZB - 0.1, -4.2, 0.25, -1); bellBead(k, 'z', FX, -3.2, FZ, 0.25, -1); bellBead(k, 'x', FZ, FX - 0.024, GX1 - 0.05, 0.25, 1);
+    arris(k, FX, FZ, 0.25, GH); arris(k, FX, ZB - 0.1, 0.25, GH);
+    for (const z of [-4.2, -3.2]) arris(k, FX + 0.005, z, 0.03, 2.0, 0xe6e0d4, 0.01);
+    k.parts.push(sp(new THREE.CylinderGeometry(0.01, 0.01, 1.0, 10).rotateX(Math.PI / 2), 0xe6e0d4, K_STONE, [FX + 0.005, 2.0, -3.7], [0, 0, 0], { gloss: 0.1 }));
+    for (const z of [-1.75, -1.05]) arris(k, FX + 0.005, z, 1.3, 1.85, 0xe6e0d4, 0.01);
+    k.parts.push(sp(new THREE.CylinderGeometry(0.01, 0.01, 0.7, 10).rotateX(Math.PI / 2), 0xe6e0d4, K_STONE, [FX + 0.005, 1.85, -1.4], [0, 0, 0], { gloss: 0.1 }));
+    crack(k, 'z', FX, [[-1.76, 1.3], [-1.79, 1.21], [-1.77, 1.13], [-1.84, 1.02], [-1.88, 0.93], [-1.86, 0.85], [-1.93, 0.73], [-1.97, 0.63], [-1.96, 0.56]], -1);
+    // fascia boards, the gutter and two downpipes
+    fasciaBoard(k, 'z', FX, ZB - 0.174, FZ + 0.074, GH + 0.06, -1, 0.074, 0x2a2a2a, ZB - 0.1, FZ);
+    fasciaBoard(k, 'x', FZ, FX - 0.044, GX1 + 0.05, GH + 0.06, 1, 0.074, 0x2a2a2a, FX, GX1 - 0.05);
+    fasciaBoard(k, 'x', ZB - 0.1, FX - 0.044, 4.05, GH + 0.06, -1, 0.074, 0x2a2a2a, FX, 4.05);      // (not over the shed's roof)
+    gutter(k, GX0 - 0.185, GH - 0.08, ZB - 0.15, GZ1 + 0.15);
     for (const z of [ZB + 0.15, -2.6]) downpipe(k, OX - 0.006, z, GH - 0.08, 0x1e1e1e, 0.1);      // (collars, brackets, the offset and the shoe: gardenfit.js)
-    // the toilet's window sill outside, a door frame and threshold for the garage door
-    k.box(0.16, 0.05, 0.84, GX0 - 0.17, 1.27, -1.4, 0xbab4a8);
-    for (const z of [-4.24, -3.16]) k.box(0.06, 2.05, 0.08, GX0 - 0.12, 1.02, z, 0xf2f2ee); k.box(0.06, 0.08, 1.16, GX0 - 0.12, 2.04, -3.7, 0xf2f2ee); k.box(0.2, 0.04, 1.0, GX0 - 0.15, 0.02, -3.7, 0x8a8a8a);
     // an outside light over the door (with a little glow), a meter box, air bricks, an outside tap
     bulkhead(k, OX - 0.006, 2.25, -3.7); k.lamp(GX0 - 0.21, 2.24, -3.7, 0xfff4d0, 0.03, true);
     meterBox(k, OX - 0.006, 0.75, -5.1);
@@ -653,62 +678,59 @@ export function buildGarden(scene) {
     gardenTools(k, GX0, [-5.75, -5.55, -5.3]);
     // hanging baskets of trailing plants on brackets either side of the door
     for (const [i, z] of [-5.75, -2.8].entries()) { hangingBasket(k, OX - 0.006, 1.9, z, i + 3); for (let j = 0; j < 48; j++) rnd(); }   // (the old flowers' draws, so the level's rnd() runs on as before)      // (scrolled brackets, chains, a wire basket, trailing flowers: gardenfit.js)
-    // weathering: rain stains under the gutter, a crack, a bit of moss on the plinth
-    for (let i = 0; i < 9; i++) { const z = ZB + 0.3 + rnd() * (GZ1 - ZB - 0.6); if (z > -4.3 && z < -3.1) continue; k.box(0.004, 0.3 + rnd() * 0.6, 0.06 + rnd() * 0.08, OX - 0.008, GH - 0.25 - rnd() * 0.2, z, 0x9a968a); }
-    for (let i = 0; i < 6; i++) k.box(0.004, 0.08, 0.02, OX - 0.009, 1.0 + i * 0.07, -2.0 + Math.sin(i * 1.7) * 0.03, 0x6a665e, { rot: [0.4 * Math.sin(i), 0, 0] });
-    for (let i = 0; i < 14; i++) k.box(0.012, 0.03 + rnd() * 0.06, 0.05 + rnd() * 0.15, OX - 0.03, 0.24 + rnd() * 0.04, ZB + rnd() * (GZ1 - ZB), [0x3f6a2e, 0x4a7a34][i % 2]);
+    // moss along the foot of the plinth (never in the doorway)
+    for (const [i, [z, s]] of mossAt.entries()) if (!(z > -4.3 && z < -3.1)) moss(k, PX - 0.065, 0.006, z, s, i + 1);
   }
   buildGarage(k, scene, R, rnd);                                                                // workbench + tools, shelving, freezer, Lewy's gym, Ian's fishing gear (garage.js)
   k.light(4.3, 2.3, -4.0, 0xf0f2e8, 1.6, 5.5);   // a dimmer, grubbier garage (not as dark as the loo)
   // the little green shed behind the garage: sage clapboard, apex felt roof, a dusty window
-  { const SX0 = 4.25, SX1 = 6.4, SZ0 = -8.25, SZ1 = -5.95, EAVE = 1.95, RIDGE = 2.45;
+  { const SX0 = 4.25, SX1 = 6.4, SZ0 = -8.25, SZ1 = ZB - 0.1, EAVE = 1.95, RIDGE = 2.45;
     const SHED = canvasTex(256, 256, (g, w, h) => {
       g.fillStyle = '#8fb3a0'; g.fillRect(0, 0, w, h);
       for (let y = 0; y < h; y += 32) { g.fillStyle = 'rgba(0,0,0,0.22)'; g.fillRect(0, y + 28, w, 4); g.fillStyle = 'rgba(255,255,255,0.12)'; g.fillRect(0, y, w, 3); }
       for (let i = 0; i < 300; i++) { g.fillStyle = `rgba(${Math.random() < 0.5 ? '0,0,0' : '255,255,255'},0.04)`; g.fillRect(Math.random() * w, Math.random() * h, 6, 2); }
     });
     k.texBox(SX1 - SX0, EAVE, SZ1 - SZ0, (SX0 + SX1) / 2, EAVE / 2, (SZ0 + SZ1) / 2, SHED, { tile: 1.6, collide: true, block: true });
-    k.box(SX1 - SX0 + 0.04, 0.12, SZ1 - SZ0 + 0.04, (SX0 + SX1) / 2, 0.06, (SZ0 + SZ1) / 2, 0x6a7a6a);   // weathered bottom board
+    k.box(SX1 - SX0 + 0.04, 0.12, SZ1 - SZ0 + 0.02, (SX0 + SX1) / 2, 0.06, (SZ0 + SZ1 - 0.02) / 2, 0x6a7a6a);   // weathered bottom board
     // gable ends
     const gs = new THREE.Shape([new THREE.Vector2(-(SX1 - SX0) / 2, 0), new THREE.Vector2((SX1 - SX0) / 2, 0), new THREE.Vector2(0, RIDGE - EAVE)]);
-    for (const z of [SZ0, SZ1]) { const m = new THREE.Mesh(new THREE.ShapeGeometry(gs), new THREE.MeshLambertMaterial({ color: 0x8fb3a0, side: THREE.DoubleSide })); m.position.set((SX0 + SX1) / 2, EAVE, z); scene.add(m); m.castShadow = m.receiveShadow = true; }
+    k.parts.push(sp(new THREE.ShapeGeometry(gs), 0x8fb3a0, K_WOOD, [(SX0 + SX1) / 2, EAVE, SZ0], [0, Math.PI, 0], { gloss: 0.2, grain: new THREE.Vector3(1, 0, 0) }));      // (the back one: the front's against the store's wall)
     // the roof: grey-green felt, overhanging, with a fascia board
     const half = (SX1 - SX0) / 2 + 0.15, ang = Math.atan2(RIDGE - EAVE, (SX1 - SX0) / 2), sl = Math.hypot(half, (RIDGE - EAVE) * half / ((SX1 - SX0) / 2));
-    for (const s of [-1, 1]) k.box(sl, 0.06, SZ1 - SZ0 + 0.3, (SX0 + SX1) / 2 + s * sl / 2 * Math.cos(ang), (EAVE + RIDGE) / 2 + 0.02, (SZ0 + SZ1) / 2, 0x55605a, { rot: [0, 0, -s * ang] });
-    for (const z of [SZ0 - 0.15, SZ1 + 0.15]) for (const s of [-1, 1]) k.box(sl, 0.12, 0.03, (SX0 + SX1) / 2 + s * sl / 2 * Math.cos(ang), (EAVE + RIDGE) / 2 - 0.04, z, 0x7fa390, { rot: [0, 0, -s * ang] });
+    for (const s of [-1, 1]) k.box(sl, 0.06, SZ1 - SZ0 + 0.1, (SX0 + SX1) / 2 + s * sl / 2 * Math.cos(ang), (EAVE + RIDGE) / 2 + 0.02, (SZ0 - 0.15 + SZ1 - 0.05) / 2, 0x55605a, { rot: [0, 0, -s * ang] });
+    for (const z of [SZ0 - 0.15]) for (const s of [-1, 1]) k.box(sl, 0.12, 0.03, (SX0 + SX1) / 2 + s * sl / 2 * Math.cos(ang), (EAVE + RIDGE) / 2 - 0.04, z, 0x7fa390, { rot: [0, 0, -s * ang] });
     // window on the garden side (brown frame, dark dusty glass) and a door on the back gable
     k.box(0.01, 0.62, 1.1, SX0 - 0.005, 1.45, (SZ0 + SZ1) / 2 + 0.25, 0x2a2420);
-    shedTrim(k, { x0: SX0, x1: SX1, z0: SZ0, z1: SZ1, eave: EAVE, ridge: RIDGE, win: { x: SX0, zc: (SZ0 + SZ1) / 2 + 0.25, y: 1.45, w: 1.1, h: 0.62 }, door: { xc: SX0 + 0.75, z: SZ0, w: 0.75, h: 1.655 } });      // corner boards, bargeboards, finials, the window frame, the ledged door (gardenfit.js)
+    shedTrim(k, { x0: SX0, x1: SX1, z0: SZ0, z1: SZ1, eave: EAVE, ridge: RIDGE, win: { x: SX0, zc: (SZ0 + SZ1) / 2 + 0.25, y: 1.45, w: 1.1, h: 0.62 }, door: { xc: SX0 + 0.75, z: SZ0, w: 0.75, h: 1.655 }, front: false });      // corner boards, bargeboards, finials, the window frame, the ledged door (gardenfit.js)
   }
   // the outside toilet: in through the door from the garage; the frosted window on the right-hand wall as you
   // come in, the loo opposite it on the far wall with the old high-level cistern and pull chain, a ladder stood behind it
-  { const GRIME = 0x77716a, DIRT = 0x5c5750, WZ0 = -1.75, WZ1 = -1.05, TX = GX1 - 0.2 - 0.42, TZ = -1.4;
-    const zIn = -2.4 + 0.067, xL = GX0 + 0.113, xR = GX1 - 0.213, zF = GZ1 - 0.113;
-    // grubby inside faces (all leave the doorway and the window open)
-    for (const [a, b] of [[GX0 + 0.1, 2.6], [3.4, GX1 - 0.2]]) k.box(b - a, GH, 0.01, (a + b) / 2, GH / 2, zIn, GRIME);
-    k.box(0.8, GH - 2.0, 0.01, 3.0, (GH + 2.0) / 2, zIn, GRIME);                                            // above the door
-    for (const [a, b] of [[-2.4 + 0.06, WZ0], [WZ1, GZ1 - 0.1]]) k.box(0.01, GH, b - a, xL, GH / 2, (a + b) / 2, GRIME);
-    k.box(0.01, 1.3, WZ1 - WZ0, xL, 0.65, (WZ0 + WZ1) / 2, GRIME); k.box(0.01, GH - 1.85, WZ1 - WZ0, xL, (GH + 1.85) / 2, (WZ0 + WZ1) / 2, GRIME);
-    k.box(0.01, GH, 2.1, xR, GH / 2, -1.35, GRIME); k.box(GX1 - GX0 - 0.3, GH, 0.01, (GX0 + GX1 - 0.1) / 2, GH / 2, zF, GRIME);
-    for (let i = 0; i < 26; i++) { const x = GX0 + 0.3 + rnd() * 3.8; if (x > 2.45 && x < 3.55) continue; k.box(0.1 + rnd() * 0.4, 0.05 + rnd() * 0.3, 0.005, x, 0.1 + rnd() * 2.2, zIn + 0.006, [DIRT, 0x6a5e48, 0x4e4a44][i % 3]); }   // damp patches
-    for (let i = 0; i < 14; i++) k.box(0.005, 0.05 + rnd() * 0.3, 0.1 + rnd() * 0.4, xR - 0.006, 0.1 + rnd() * 2.2, -2.3 + rnd() * 1.9, [DIRT, 0x6a5e48][i % 2]);
-    const lc = new THREE.Mesh(new THREE.PlaneGeometry(GX1 - GX0 - 0.2, 2.1), new THREE.MeshBasicMaterial({ color: 0x4a4740 }));
-    lc.rotation.x = Math.PI / 2; lc.position.set((GX0 + GX1 - 0.1) / 2, GH - 0.012, -1.35); scene.add(lc);
-    // the frosted window (you can't see through it either way)
-    const wm = (Math.PI / 2), fz = (WZ0 + WZ1) / 2;
-    for (const [x, r] of [[GX0 + 0.02, wm], [GX0 - 0.02, -wm]]) { const fw = new THREE.Mesh(new THREE.PlaneGeometry(WZ1 - WZ0, 0.55), new THREE.MeshBasicMaterial({ map: frostedTex(), color: 0xc8d0c8 })); fw.position.set(x, 1.575, fz); fw.rotation.y = r; scene.add(fw); }
-    for (const x of [GX0 - 0.09, GX0 + 0.09]) { k.box(0.04, 0.05, WZ1 - WZ0 + 0.06, x, 1.85, fz, 0xd8d0b8); k.box(0.04, 0.05, WZ1 - WZ0 + 0.06, x, 1.3, fz, 0xd8d0b8); k.box(0.04, 0.6, 0.05, x, 1.575, WZ0, 0xd8d0b8); k.box(0.04, 0.6, 0.05, x, 1.575, WZ1, 0xd8d0b8); }
-    k.box(0.18, 0.03, WZ1 - WZ0 + 0.2, GX0 + 0.15, 1.28, fz, 0xd8d0b8);                                     // sill
+  { const GRIME = 0x77716a, WZ0 = -1.75, WZ1 = -1.05, TX = GX1 - 0.2 - 0.42, TZ = -1.4;
+    const zIn = -2.4 + 0.067, xR = GX1 - 0.213, zF = GZ1 - 0.113;
+    const LX0 = GX0 + 0.1, LX1 = GX1 - 0.2, LZ0 = -2.34, LZ1 = GZ1 - 0.1;      // (the loo's four wall faces)
+    // damp, grubby painted walls (the old patches' draws place the blooms, so the level's rnd() runs on as before)
+    const bloomsP = [], bloomsR = [];
+    for (let i = 0; i < 26; i++) { const x = GX0 + 0.3 + rnd() * 3.8; if (x > 2.45 && x < 3.55) continue; const w = 0.1 + rnd() * 0.4, h = 0.05 + rnd() * 0.3, y = 0.1 + rnd() * 2.2; if (w > 0.28) bloomsP.push([x, y, (w + h) * 0.45]); }
+    for (let i = 0; i < 14; i++) { const h = 0.05 + rnd() * 0.3, d = 0.1 + rnd() * 0.4, y = 0.1 + rnd() * 2.2, z = -2.3 + rnd() * 1.9; if (d > 0.3) bloomsR.push([z, y, (d + h) * 0.45]); }
+    const dw = { base: GRIME, top: GH };
+    for (const [a, b, y0, y1] of [[LX0, 2.6, 0, GH], [3.4, LX1, 0, GH], [2.6, 3.4, 2.0, GH]]) dampSkin(k, 'x', -2.4 + 0.06, a, b, y0, y1, 1, { ...dw, blooms: bloomsP, corners: [LX0, LX1], seed: 1 });
+    for (const [a, b, y0, y1] of [[LZ0, WZ0, 0, GH], [WZ1, LZ1, 0, GH], [WZ0, WZ1, 0, 1.3], [WZ0, WZ1, 1.85, GH]]) dampSkin(k, 'z', LX0, a, b, y0, y1, 1, { ...dw, corners: [LZ0, LZ1], seed: 2, tide: 0.5 });
+    dampSkin(k, 'z', LX1, LZ0, LZ1, 0, GH, -1, { ...dw, blooms: bloomsR, corners: [LZ0, LZ1], seed: 3, tide: 0.55 });
+    dampSkin(k, 'x', LZ1, LX0, LX1, 0, GH, -1, { ...dw, blooms: [[5.2, 0.9, 0.3], [2.9, 1.7, 0.22]], corners: [LX0, LX1], seed: 4, tide: 0.4 });
+    for (const [x, y, w, h] of [[4.1, 0.62, 0.22, 0.12], [5.6, 1.15, 0.16, 0.1], [3.7, 1.95, 0.3, 0.14]]) flake(k, 'x', -2.4 + 0.06, x, y, 1, w, h, GRIME);
+    flake(k, 'z', LX1, -0.9, 0.7, -1, 0.26, 0.15, GRIME); flake(k, 'x', LZ1, 3.3, 1.1, -1, 0.2, 0.12, GRIME);
+    // the ceiling: joists across under the roof deck, boarded over (the bulb hangs between two)
+    joistCeiling(k, LX0, LX1, LZ0 + 0.005, LZ1 - 0.005, GH, { skip: [4.2] });
+    // the frosted window: a painted timber casement with a top opener, its sill outside and window board in, and the
+    // frosted glass (you can't see through it either way)
+    windowUnit(k, 'z', GX0, WZ0, WZ1, 1.3, 1.85, { out: -1, t: 0.2, col: 0xd8d0b8, panes: 1, top: 0.2, open: 'top', vent: false, inCol: 0xd8d0b8 });
+    { const fw = new THREE.Mesh(new THREE.PlaneGeometry(WZ1 - WZ0, 0.55), new THREE.MeshBasicMaterial({ map: frostedTex(), color: 0xc8d0c8, side: THREE.DoubleSide, transparent: true, opacity: 0.94, depthWrite: false })); fw.position.set(GX0 - 0.036, 1.575, (WZ0 + WZ1) / 2); fw.rotation.y = Math.PI / 2; scene.add(fw); }
     // the loo itself, against the far wall, facing the window: yellowed bowl, wooden seat (lid up)
     looPan(k, TX, TZ, Math.PI / 2);                                                                     // (pedestal, bowl, water, seat, the lid up, hinges: gardenfit.js)
-    // high-level cistern on brackets, the long flush pipe down to the bowl, the pull chain
+    // high-level cistern on its bearers, the long flush pipe down to the bowl, the lever and the pull chain
     const WX = xR - 0.1;
     cistern(k, WX, 2.22, TZ, Math.PI / 2);
-    for (const z of [TZ - 0.17, TZ + 0.17]) k.box(0.2, 0.03, 0.03, WX + 0.02, 2.08, z, 0x222222);
-    k.cyl(0.022, 0.022, 1.7, WX + 0.04, 1.23, TZ, 0x3a3a36, 8); k.box(WX + 0.04 - TX - 0.1, 0.04, 0.04, (TX + 0.1 + WX + 0.04) / 2, 0.42, TZ, 0x3a3a36);
-    k.box(0.02, 0.02, 0.22, WX - 0.08, 2.13, TZ - 0.18, 0x222222);
-    for (let i = 0; i < 14; i++) k.box(0.008, 0.045, 0.008, WX - 0.08, 2.1 - i * 0.05, TZ - 0.29, 0x8a8a80);
-    k.box(0.04, 0.1, 0.04, WX - 0.08, 1.37, TZ - 0.29, 0xe8e0c8);                                         // pull handle
+    cisternWorks(k, { wx: LX1 - 0.004, cx: WX, cz: TZ, cy: 2.1, pan: [TX + 0.225, 0.385, TZ], chainZ: TZ - 0.29, chainBottom: 1.42, pipeX: WX + 0.04 });
     // the ladder stood up behind the loo, against the far wall
     { const LZ = TZ - 0.6;      // to the left of the loo as you face it, leaning on the far wall
       ladder(k, xR - 0.18 + 1.2 * Math.sin(0.12), LZ, 0, 2.45, 0.38, -0.12); }      // (aluminium stiles and rungs: gardenfit.js)
@@ -716,10 +738,10 @@ export function buildGarden(scene) {
     for (let i = 0; i < 2; i++) looRoll(k, xR - 0.12, i * 0.1, -0.55, i * 0.7);
     looRoll(k, 5.3, 0, -0.75, 0.3, true);
     mopBucket(k, 2.5, -0.6); broom(k, 2.31, -0.6, Math.PI / 2 + 0.2, 0.15);
-    cobweb(k, xR - 0.006, GH - 0.02, zF - 0.006, 0.42, -1);
+    cobweb(k, xR - 0.006, GH - 0.2, zF - 0.006, 0.42, -1);
     k.label('', 0.62, 0.62, [4.7, 1.5, zIn + 0.012], [0, 0, 0], { tex: harrySignTex() });               // the Harry incident
     k.label('PLEASE DON\'T, RONNIE', 0.5, 0.18, [4.4, 1.6, zF - 0.008], [0, Math.PI, 0], { bg: '#e8e0c8', fg: '#8a1a1a', border: '#8a1a1a', size: 40 });
-    bareBulb(k, 4.2, GH - 0.01, -1.35, 0.22); k.lamp(4.2, GH - 0.34, -1.35, 0xffd890, 0.035);   // bare bulb
+    bareBulb(k, 4.2, GH - 0.017, -1.35, 0.22); k.lamp(4.2, GH - 0.358, -1.35, 0xffd890, 0.035);   // bare bulb
   }
   // the wheelbarrow behind the garage
   wheelbarrow(k, 4.7, -9.1);      // (clear of the lawn's stretch line at -10)
@@ -1005,6 +1027,7 @@ export function buildGarden(scene) {
   // middle line. Things beyond each cut slide back; long things that cross a cut (fences, floors,
   // borders) stretch; the stepping stones, solar lights and daisies spread out evenly along the lawn.
   stretchGarden();
+  storeInside(k, { x0: GX0 + 0.1, x1: GX1 - 0.2, z0: F(ZB) + 0.1, z1: GZ0 - 0.1, xa: 2.45, xb: 3.75 });      // (the store behind the garage, seen through its window: built where it ends up)
   plantsAndWillow();
   // the lawn (ground.js): gentle rises and dips of a few cm, mowing stripes, dry and worn patches; dead flat under and
   // round everything that stands on it (the buildings, the paths and paving, the edging, the beds, the furniture, the

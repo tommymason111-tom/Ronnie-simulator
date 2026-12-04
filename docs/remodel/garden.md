@@ -138,13 +138,13 @@ Sheets: `scratchpad/remodel/garden/` (`before/`, `after-N/`, `beforeafter-N.png`
 - [ ] Neighbours' houses over the fences, trees beyond — garden.js world block — 2/1 → ? — todo
 
 ## Garage (outside) and the shed
-- [ ] Garage walls, pebbledash, brick plinth — garden.js garage block — 3 → ? — todo
-- [ ] Felt roofs, fascia, gutter, downpipes — garden.js garage block — 1 → 4 — part, a half-round `gutter` with stop ends and brackets, round `downpipe`s with collars, offsets and shoes; the felt roofs are unchanged (2.31.174)
-- [ ] Garage door leaf, frame, threshold — garden.js `leaf`, frame line — 1 → ? — todo
+- [x] Garage walls, pebbledash, brick plinth — garden.js garage block — 3 → 5 — done, gardenfit5 `tintedSheet` + `weathering` (pebbledash and brick with rain streaks under the gutter, algae by the downpipe shoes, splash-back dirt and runs under the sill ends painted into them), `dpc`, `bellBead` over the plinth, `arris` corners and reveals; the walls butt instead of crossing (2.31.192)
+- [x] Felt roofs, fascia, gutter, downpipes — garden.js garage block — 1 → 5 — done, gardenfit5 `feltRoof` (mineral felt in strips with lap beads, welted drip trims, two bitumen-edged patches, lichen, moss along the low edge, a lost tennis ball), `fasciaBoard` (moulded, with soffits), the store's deck in narrow boards so it stretches with it (2.31.192)
+- [x] Garage door leaf, frame, threshold — garden.js `leaf`, frame line — 1 → 5 — done, gardenfit5 `ledgedDoor` (boards, ledges, braces, T-hinges, thumb latch, rim lock, chipped paint, grime), `doorCasing` (stop beads, butt hinges, keep, oak threshold, weather bar); the loo's door the same (2.31.192)
 - [x] Outside light, meter box, air bricks, tap — garden.js garage outside block — 1/2 → 5 — done: a caged `bulkhead` light, a `meterBox` with its window, lock and duct, terracotta `airBrick`s in the plinth, a brass `outsideTap` with a hose connector (2.31.174)
 - [x] Hanging baskets on brackets — garden.js garage outside block — 2 → 5 — done, `hangingBasket`: scrolled brackets, chains, wire basket with liner, trailing flowers (2.31.174)
-- [ ] Stains, crack, moss — garden.js garage outside block — 2 → ? — todo
-- [ ] Store window at the back — garden.js `glaze('x', ZB …)` — 2 → ? — todo
+- [x] Stains, crack, moss — garden.js garage outside block — 2 → 5 — done, stains painted into the pebbledash (`weathering`), a jagged `crack` from the loo window with a pale lip, `moss` cushions with spore stalks along the plinth's foot (2.31.192)
+- [x] Store window at the back — garden.js `glaze('x', ZB …)` — 2 → 5 — done, moved out from behind the shed (it was buried in it); `windowUnit`, and a store you can see into (gardenfit5 `storeInside`: floor, shelves of tins, pots, compost, a deckchair, a bike wheel on a nail); the shed's front gable no longer pokes into the store (2.31.192)
 - [x] Shed: clapboard, gables, felt roof, bargeboards, window, door, hinges — garden.js shed block — 2 → 5 — done, `shedTrim`: corner boards, bargeboards with finials, a white window frame and sill on the wall, a ledged door with T-hinges, hasp and padlock (2.31.172)
 
 ## Garage (inside)
@@ -166,10 +166,10 @@ Sheets: `scratchpad/remodel/garden/` (`before/`, `after-N/`, `beforeafter-N.png`
 - [x] Tyres, extension reel — garage.js last lines — 2/1 → 5 — done: stacked tyres with tread; an extension reel with sockets and handle (2.31.172)
 
 ## The outside loo
-- [ ] Grimy walls, damp patches, ceiling — garden.js loo block — 2 → ? — todo
-- [ ] Frosted window, frame, sill — garden.js loo block — 2 → ? — todo
+- [x] Grimy walls, damp patches, ceiling — garden.js loo block — 2 → 5 — done, gardenfit5 `dampSkin` (rising damp to a wavy tide mark with a salt line, blooms, mould from the top corners, grime low down), `flake` (paint gone to the brick), `joistCeiling` (joists, deck boards, wall plates) (2.31.192)
+- [x] Frosted window, frame, sill — garden.js loo block — 2 → 5 — done, `windowUnit` (painted timber, a top opener, sloped sill, window board) round one frosted pane (2.31.192)
 - [x] Toilet pan and seat — garden.js loo block — 1 → 5 — done, `looPan`: pedestal, bowl, water, seat, the lid up against the flush pipe (2.31.169)
-- [ ] High-level cistern, brackets, flush pipe, chain, pull — garden.js loo block — 2 → 4 — part, `cistern` (ribbed, scrolled brackets, lever); the flush pipe and chain are still simple (2.31.169)
+- [x] High-level cistern, brackets, flush pipe, chain, pull — garden.js loo block — 2 → 5 — done, gardenfit5 `cisternWorks`: cast bearers with scrolls, the flush pipe in clips with its outlet nut and a rubber cone into the pan, the lever on its boss, a chain of alternating oval links, a china pull with a blue band (2.31.192)
 - [x] Ladder — garden.js loo block — 1 → 5 — done, `ladder`: aluminium stiles, ridged rungs, rubber feet, end caps (2.31.172)
 - [x] Loo rolls, bucket, broom, cobweb, bare bulb — garden.js loo block — 1 → 5 — done: `looRoll`, `mopBucket`, `broom`, `cobweb` (into the room), `bareBulb` (rose, flex, holder, filament) (2.31.172)
 
@@ -222,18 +222,13 @@ Before: 226 garden entries in `tests/mapaudit_known.json` (float 44, gap 42, int
 After batch 1 (2.31.163): 179 (227 listed before, counting a duplicate). Walls keep square edges (`noEase`), so their entries didn't move.
 Part 4 (2026-12-04): 2.31.185 (the cabin) 72 -> 56; 2.31.189 (the front and the street) 56 -> 38. The ones fixed were
 pruned from the list by hand (never with MAPAUDIT_BASELINE).
+Part 5 (2026-12-04): 2.31.192 (garage and loo) 38 -> 14.
 
-## What's left after 2.31.189 (part 4 stopped here, at a clean push)
-- Rows still below 5 (20): inside wall skins and inside walls; the floors; the front door's inside face and the hall
+## What's left after 2.31.192 (part 5, batch 1)
+- Rows still below 5 (12): inside wall skins and inside walls; the floors; the front door's inside face and the hall
   window; the patio and path; the fence-top trellis and concrete posts; the boundary fence panels; the soil strips and
-  flower bed; the halfway trellis; the scroll bracket, lantern and basket; the butterflies; the neighbours' houses over
-  the fences; the garage walls, felt roofs, door, stains and store window; the loo walls, window, flush pipe and chain.
+  flower bed; the halfway trellis; the scroll bracket, lantern and basket; the butterflies; the neighbours' houses.
   Round bushes / hedges (outdoor.js) are for the shared pass.
-- The 38 known audit entries left are nearly all in the garage and loo block (garden.js ~605-705: walls through walls
-  where the runs cross, the fence's capping and rails running through the garage's side wall at x 6.43-6.56, the store
-  roof joists in the walls), the boundary `fence` meeting the house walls (z 2) and the side-path bits by it (x -6.46),
-  plus a few loose boxes (a float at 6.1,1.3,-1.7 from garden.js:711, the lawnmower's handle, two by the patio
-  at 1.97,y,-3.4/-0.9, the rb box at 2.2,0.4,1.5). Do them with the garage / loo / fence rows: rebuilding those blocks
-  clears most of them.
-- Budget: garden sun shadow casters 143 of 145 and shadow-map draws 142 of 150 after 2.31.189 (the front now in the
-  merged furniture). Keep new parts in k.parts.
+- 14 known audit entries: the fence by the house walls (z 2, x -6.4), the shed eave over the right fence (6.6,2,-9),
+  the lawnmower handle, the rb chair, the incinerator, the kitchen's walls (4.4,y,3.6..8, -0.6,y,2), a gap at 2.2,2,12.
+- Budget: garden sun shadow casters 136 of 145 and shadow-map draws 135 of 150 after 2.31.192 (was 143 / 142).
