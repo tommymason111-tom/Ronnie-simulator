@@ -1,0 +1,345 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Ronnie Simulator: the top-left box, 5 ways for every game mode</title>
+<!-- A mockup only (not loaded by the game). The top-left of the screen in play (player.js drawWrist, main.js hudExtras
+     and each mode's own HUD) for every game mode: NOW is a real 390x844 phone screenshot of the game at 2.31.13x (the
+     top third), then 5 options in the family of THE WHOLE SQUAD eat meter (docs/mockups/eatmeter2.html, the owner's
+     pick): a face in a ring, a thin bar, heavy lettering, navy / brass / cream. Each option is drawn on the top third of
+     a 390-wide phone over a faint copy of that mode's scene, with the PAUSE corner, the caption line under the middle
+     and the top of the middle 30-70% zone marked so you can see it keeps clear. Faces are the game's ink headshots
+     (assets/portraits/ink); icons are the game's own (js/icons.js); no emojis. Picks and comments stay in this browser
+     (localStorage); COPY MY COMMENTS copies a plain-text summary. -->
+<script src="../../js/icons.js"></script>
+<style>
+  :root { --navy:#14204f; --navy1:#22358a; --navy2:#060a22; --brass:#f0b440; --brass2:#d9901a; --cream:#fff3d6; --sage:#a8d08d; --red:#ff5252; --line:rgba(255,243,214,.2);
+          --font:"Arial Black", Impact, "Helvetica Neue", Arial, sans-serif; }
+  * { box-sizing: border-box; }
+  html, body { margin: 0; background: #03050f; color: var(--cream); font-family: system-ui, -apple-system, "Segoe UI", Roboto, Arial, sans-serif; -webkit-text-size-adjust: 100%; }
+  body { padding: 0 0 60px; }
+  svg { display: block; flex: none; overflow: visible; }
+
+  .top { position: sticky; top: 0; z-index: 30; background: rgba(3,5,15,.96); border-bottom: 1px solid var(--line); }
+  .top-row { display: flex; align-items: center; gap: 8px; padding: 8px 10px 4px; }
+  .top-row h1 { flex: 1; min-width: 0; margin: 0; font: 900 14px system-ui, sans-serif; letter-spacing: .03em; color: var(--brass); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  #copy { flex: none; font: 900 13px system-ui, sans-serif; letter-spacing: .03em; color: var(--navy2); background: var(--brass); border: 0; border-radius: 10px; padding: 9px 12px; box-shadow: 0 3px 0 var(--brass2); cursor: pointer; }
+  #copy:active { transform: translateY(2px); box-shadow: 0 1px 0 var(--brass2); }
+  .idx { display: flex; gap: 6px; overflow-x: auto; padding: 4px 10px 8px; scrollbar-width: thin; -webkit-overflow-scrolling: touch; }
+  .idx a { flex: none; display: flex; align-items: center; gap: 5px; font: 800 11px system-ui, sans-serif; color: var(--cream); text-decoration: none; background: #0d1540; border: 1.5px solid var(--line); border-left: 4px solid var(--ac); border-radius: 8px; padding: 5px 8px; white-space: nowrap; }
+  .idx a.done { border-color: var(--brass); border-left-color: var(--ac); }
+  .idx a.done::after { content: ""; width: 7px; height: 7px; border-radius: 50%; background: var(--brass); }
+
+  .intro { max-width: 860px; margin: 0 auto; padding: 14px 12px 0; font-size: 14px; line-height: 1.45; opacity: .9; }
+  .intro b { color: var(--brass); }
+  .intro ol { margin: 6px 0 0; padding-left: 20px; } .intro li { margin: 2px 0; }
+  .key { display: inline-flex; align-items: center; gap: 4px; margin-right: 8px; font-size: 12px; }
+  .key i { width: 14px; height: 10px; display: inline-block; border: 1.5px dashed rgba(255,82,82,.9); background: rgba(255,82,82,.15); }
+
+  section.mode { padding-top: 22px; scroll-margin-top: 92px; }
+  section.mode > h2 { margin: 0 12px 2px; font: 900 21px system-ui, sans-serif; display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+  section.mode > h2 .sw { width: 14px; height: 14px; border-radius: 4px; background: var(--ac); flex: none; }
+  section.mode > p { margin: 0 12px 8px; font-size: 13px; opacity: .75; line-height: 1.35; max-width: 820px; }
+  .strip { display: flex; gap: 18px; overflow-x: auto; padding: 4px 12px 10px; scroll-snap-type: x mandatory; -webkit-overflow-scrolling: touch; }
+  .col { flex: none; width: var(--cw, 366px); scroll-snap-align: start; }
+  .col > .cap { font: 900 13px system-ui, sans-serif; color: var(--brass); margin: 0 0 2px 2px; letter-spacing: .03em; }
+  .col.now > .cap { color: #9fd8ff; }
+  .col > .why { font-size: 12px; opacity: .75; margin: 0 0 6px 2px; line-height: 1.3; min-height: 48px; }
+  .pw { position: relative; width: var(--cw, 366px); height: calc(281px * var(--s, .94)); }
+  .fb { display: flex; flex-direction: column; gap: 6px; margin-top: 8px; padding: 8px; background: #0b1130; border: 1.5px solid var(--line); border-radius: 12px; }
+  .fb.picked { border-color: var(--brass); }
+  .fb label { display: flex; align-items: center; gap: 8px; font: 800 14px system-ui, sans-serif; cursor: pointer; }
+  .fb input[type=radio] { width: 22px; height: 22px; accent-color: var(--brass); margin: 0; }
+  .fb textarea { width: 100%; min-height: 64px; resize: vertical; font: 16px system-ui, sans-serif; color: var(--cream); background: #050816; border: 1.5px solid var(--line); border-radius: 8px; padding: 8px; }
+  .fb textarea::placeholder { color: rgba(255,243,214,.4); }
+  .col.now .fb { opacity: .9; }
+
+  #toast { position: fixed; left: 50%; bottom: 18px; transform: translateX(-50%); z-index: 50; background: var(--brass); color: var(--navy2); font: 900 14px system-ui, sans-serif; padding: 10px 16px; border-radius: 12px; display: none; box-shadow: 0 4px 16px #0009; }
+  #toast.on { display: block; }
+  #copybox { position: fixed; inset: 0; z-index: 60; background: rgba(0,0,0,.75); display: none; align-items: center; justify-content: center; padding: 16px; }
+  #copybox.on { display: flex; }
+  #copybox .in { width: 100%; max-width: 520px; background: #0d1540; border: 2px solid var(--brass); border-radius: 14px; padding: 12px; display: flex; flex-direction: column; gap: 8px; }
+  #copybox p { margin: 0; font-size: 14px; line-height: 1.35; }
+  #copybox textarea { width: 100%; height: 260px; font: 15px ui-monospace, Menlo, monospace; color: var(--cream); background: #050816; border: 1.5px solid var(--line); border-radius: 8px; padding: 8px; }
+  #copybox .btns { display: flex; gap: 8px; }
+  #copybox button { flex: 1; font: 900 14px system-ui, sans-serif; border: 0; border-radius: 10px; padding: 10px; cursor: pointer; }
+  #cb-sel { background: var(--brass); color: var(--navy2); } #cb-close { background: #22358a; color: var(--cream); }
+
+  /* ===== the phone's top third: 390 x 281 ===== */
+  .phone { position: absolute; left: 0; top: 0; width: 390px; height: 281px; transform: scale(var(--s, .94)); transform-origin: 0 0; border-radius: 34px 34px 6px 6px; overflow: hidden; background: #111; box-shadow: 0 0 0 2px #2a2f45, 0 10px 30px rgba(0,0,0,.6); font-family: var(--font); color: var(--cream); }
+  .phone > img.shot { position: absolute; left: 0; top: 0; width: 390px; height: 281px; display: block; }
+  .phone > .scene { position: absolute; inset: -12px; background-size: 414px 305px; background-position: 0 0; filter: blur(7px) brightness(.55) saturate(.8); }
+  /* the no-go zones: PAUSE (and CHAT / MIC in a room) top right, the caption line, the top of the middle 30-70% */
+  .zone { position: absolute; border: 1.5px dashed rgba(255,82,82,.75); background: rgba(255,82,82,.08); border-radius: 10px; font: 800 8px system-ui, sans-serif; color: rgba(255,170,170,.9); letter-spacing: .06em; display: flex; align-items: flex-end; justify-content: center; padding-bottom: 2px; }
+  .zone.corner { left: 202px; top: 8px; width: 182px; height: 60px; }
+  .zone.chip { left: 8px; top: 16px; width: 146px; height: 88px; }
+  .phone.room .tl { top: 110px; }
+  .zone.cap { left: 60px; top: 146px; width: 270px; height: 38px; }
+  .zone.mid { left: 117px; top: 253px; width: 156px; height: 40px; border-radius: 0; align-items: flex-start; padding-top: 3px; }
+  .tl { position: absolute; left: 10px; top: 14px; }
+  .phone .ic { width: 1em; height: 1em; }
+
+  /* shared parts */
+  .ring { position: relative; flex: none; }
+  .ring > svg { position: absolute; inset: 0; width: 100%; height: 100%; transform: rotate(-90deg); }
+  .ring .face { position: absolute; border-radius: 50%; overflow: hidden; background: #2a3570; }
+  .ring .face img { width: 100%; height: 100%; object-fit: cover; display: block; }
+  .badge { position: absolute; display: flex; align-items: center; justify-content: center; border-radius: 50%; background: var(--brass); color: var(--navy2); border: 2px solid var(--navy2); font: 900 12px var(--font); }
+  .lt { font: 900 11px var(--font); letter-spacing: .05em; text-transform: uppercase; color: var(--brass); white-space: nowrap; }
+  .pill { display: inline-flex; align-items: center; gap: 3px; font: 900 10px var(--font); letter-spacing: .04em; padding: 2px 7px; border-radius: 999px; background: var(--brass); color: var(--navy2); white-space: nowrap; }
+  .pill.red { background: var(--red); color: #fff; } .pill.sage { background: var(--sage); color: var(--navy2); } .pill.navy { background: rgba(10,14,40,.88); color: var(--cream); border: 1.5px solid rgba(240,180,64,.6); }
+  .tbar { position: relative; height: 5px; border-radius: 3px; background: rgba(255,243,214,.2); overflow: hidden; }
+  .tbar b { position: absolute; left: 0; top: 0; bottom: 0; border-radius: 3px; background: var(--bc, var(--brass)); }
+  .chips { display: flex; flex-wrap: wrap; gap: 4px; }
+  .chip { display: inline-flex; align-items: center; gap: 4px; font: 900 10px var(--font); letter-spacing: .03em; padding: 3px 7px 3px 4px; border-radius: 8px; background: rgba(10,14,40,.88); border: 1.5px solid rgba(240,180,64,.45); color: var(--cc, var(--cream)); white-space: nowrap; }
+  .chip .ic { font-size: 14px; }
+  .shadow { text-shadow: 0 2px 0 #000, 0 0 6px rgba(0,0,0,.7); }
+
+  /* 1: RING AND STACK (today's, tidied: everything on one panel) */
+  .o1 .tl { display: flex; flex-direction: column; gap: 4px; }
+  .o1 .mn { font: 900 11px var(--font); letter-spacing: .06em; color: var(--brass); border-bottom: 2px solid var(--brass); align-self: flex-start; padding-bottom: 1px; }
+  .o1 .row { display: flex; align-items: center; gap: 8px; }
+  .o1 .st { display: flex; flex-direction: column; gap: 2px; min-width: 0; width: 116px; }
+  .o1 .big { display: flex; flex-wrap: wrap; align-items: center; gap: 0 4px; font: 900 20px var(--font); line-height: 1; }
+  .o1 .big .ic { font-size: 20px; } .o1 .big small { font-size: 11px; color: var(--brass); }
+  .o1 .sub { font: 800 9px Arial, sans-serif; letter-spacing: .06em; opacity: .85; }
+
+  /* 2: CAPSULE (one navy pill with the face inside, a segmented bar under it) */
+  .o2 .cap2 { display: flex; align-items: center; gap: 6px; width: 186px; height: 62px; padding: 0 12px 0 4px; border-radius: 31px; background: rgba(10,14,40,.9); border: 2.5px solid var(--brass); box-shadow: 0 4px 12px rgba(0,0,0,.5); }
+  .o2 .cap2 .mid { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 1px; }
+  .o2 .cap2 .big { display: flex; align-items: baseline; gap: 4px; font: 900 19px var(--font); white-space: nowrap; line-height: 1; }
+  .o2 .cap2 .big small { font-size: 10px; color: var(--brass); }
+  .o2 .cap2 .lt { font-size: 9px; white-space: normal; line-height: 1.05; }
+  .o2 .coin { width: 36px; height: 36px; flex: none; border-radius: 50%; background: radial-gradient(circle at 35% 30%, #ffe08a, var(--brass) 55%, var(--brass2)); color: var(--navy2); display: flex; flex-direction: column; align-items: center; justify-content: center; font: 900 13px var(--font); line-height: 1; box-shadow: 0 0 0 2px var(--navy2); }
+  .o2 .coin small { font-size: 6px; letter-spacing: .04em; }
+  .o2 .segs { display: flex; gap: 2px; width: 160px; margin: 5px 0 0 14px; }
+  .o2 .segs i { flex: 1; height: 6px; border-radius: 2px; background: rgba(255,243,214,.22); box-shadow: 0 1px 0 #000; }
+  .o2 .segs i.on { background: var(--bc, var(--brass)); }
+  .o2 .chips { margin: 5px 0 0 6px; width: 186px; }
+
+  /* 3: MEDAL (a big ring, the lettering arched under it, the number on a brass coin, chips stacked beside it) */
+  .o3 .tl { display: flex; gap: 6px; align-items: flex-start; }
+  .o3 .med { position: relative; width: 90px; height: 108px; flex: none; }
+  .o3 .med .ring { position: absolute; left: 8px; top: 0; }
+  .o3 .med .arc { position: absolute; left: 0; top: 0; width: 90px; height: 108px; }
+  .o3 .cr { display: flex; align-items: center; gap: 4px; }
+  .o3 .coin3 { flex: none; min-width: 28px; height: 26px; padding: 0 5px; border-radius: 13px; font-size: 11px !important; background: radial-gradient(circle at 35% 30%, #ffe08a, var(--brass) 55%, var(--brass2)); color: var(--navy2); display: flex; align-items: center; justify-content: center; font: 900 14px var(--font); border: 2px solid var(--navy2); }
+  .o3 .side { display: flex; flex-direction: column; gap: 4px; padding-top: 6px; width: 96px; }
+  .o3 .side .big { display: flex; flex-wrap: wrap; align-items: baseline; gap: 0 3px; font: 900 19px var(--font); line-height: 1; }
+  .o3 .side .big small { font-size: 10px; color: var(--brass); margin-left: 2px; }
+
+  /* 4: PAPER CARD (a cream card like the tickets: navy header, two stats, a bar with quarter marks) */
+  .o4 .card4 { width: 184px; border-radius: 10px; overflow: hidden; background: #fbefd2; color: var(--navy); box-shadow: 0 4px 0 rgba(0,0,0,.35), 0 6px 16px rgba(0,0,0,.4); border: 2px solid var(--navy); }
+  .o4 .hd4 { display: flex; align-items: center; gap: 6px; background: var(--navy); color: var(--brass); padding: 4px 6px; font: 900 10px var(--font); letter-spacing: .06em; }
+  .o4 .hd4 .fc { width: 22px; height: 22px; border-radius: 50%; overflow: hidden; border: 1.5px solid var(--brass); flex: none; }
+  .o4 .hd4 .fc img { width: 100%; height: 100%; object-fit: cover; display: block; }
+  .o4 .hd4 span { flex: 1; min-width: 0; line-height: 1.15; }
+  .o4 .bd4 { display: flex; gap: 6px; padding: 6px 8px 4px; align-items: center; }
+  .o4 .bd4 .big { flex: 1; min-width: 0; font: 900 21px var(--font); white-space: nowrap; line-height: .95; }
+  .o4 .bd4 .big small { display: block; font: 900 8px Arial, sans-serif; letter-spacing: .12em; color: var(--ac); }
+  .o4 .bd4 .two { display: flex; flex-direction: column; gap: 3px; align-items: flex-end; }
+  .o4 .bd4 .two span { display: flex; align-items: center; gap: 3px; font: 900 10px var(--font); white-space: nowrap; }
+  .o4 .bd4 .two .ic { font-size: 14px; }
+  .o4 .qb { position: relative; height: 7px; margin: 2px 8px 7px; border-radius: 4px; background: rgba(20,32,79,.18); overflow: hidden; }
+  .o4 .qb b { position: absolute; left: 0; top: 0; bottom: 0; background: var(--bc, var(--ac)); }
+  .o4 .qb::after { content: ""; position: absolute; inset: 0; background: repeating-linear-gradient(90deg, transparent 0 calc(25% - 1px), rgba(20,32,79,.6) calc(25% - 1px) 25%); }
+  .o4 .lab4 { margin: 4px 0 0 2px; }
+
+  /* 5: BANNER AND GAUGE (face ring + an upright gauge, the lettering on a brass ribbon underneath) */
+  .o5 .tl { display: flex; flex-direction: column; gap: 6px; }
+  .o5 .r5 { display: flex; gap: 6px; align-items: center; }
+  .o5 .gauge { width: 12px; height: 62px; border-radius: 6px; background: rgba(10,14,40,.85); border: 2px solid var(--brass); position: relative; overflow: hidden; flex: none; }
+  .o5 .gauge b { position: absolute; left: 0; right: 0; bottom: 0; background: var(--bc, var(--brass)); }
+  .o5 .nums { display: flex; flex-direction: column; gap: 2px; width: 100px; }
+  .o5 .nums .big { display: flex; flex-wrap: wrap; align-items: center; gap: 0 4px; font: 900 20px var(--font); line-height: 1; }
+  .o5 .nums .big .ic { font-size: 22px; } .o5 .nums .big small { font-size: 10px; color: var(--brass); }
+  .o5 .rib { align-self: flex-start; position: relative; background: var(--brass); color: var(--navy2); font: 900 12px var(--font); letter-spacing: .06em; padding: 4px 16px; clip-path: polygon(0 0, 100% 0, calc(100% - 8px) 50%, 100% 100%, 0 100%, 8px 50%); }
+</style>
+</head>
+<body>
+<div class="top">
+  <div class="top-row"><h1>TOP-LEFT BOX · 5 WAYS PER MODE</h1><button id="copy" type="button">COPY MY COMMENTS</button></div>
+  <nav class="idx" id="idx"></nav>
+</div>
+<div class="intro">
+  The top left of the screen in play, for <b>every mode</b>: first <b>NOW</b> (a real phone screenshot, the top third), then 5 options in the family of THE WHOLE SQUAD eat meter (face in a ring, thin bar, heavy lettering, navy, brass and cream), each showing what that mode needs. Swipe sideways through each mode.
+  <ol>
+    <li><b>Ring and stack:</b> today's meter, tidied: mode name, face ring, the number, the lettering, a thin bar.</li>
+    <li><b>Capsule:</b> one navy pill with the face inside, a brass coin, a segmented bar and chips under it.</li>
+    <li><b>Medal:</b> a bigger ring with the lettering arched under it and the number on a brass coin.</li>
+    <li><b>Paper card:</b> a small cream card like the tickets: navy header, the big stat, a bar with quarter marks.</li>
+    <li><b>Banner and gauge:</b> the face with an upright gauge beside it and the lettering on a brass ribbon.</li>
+  </ol>
+  <span class="key"><i></i> keep-clear zones: PAUSE (and CHAT / MIC in a room), the caption line (the room chip instead, in a room), the top of the middle 30-70%.</span><br>
+  Pick one per mode and leave notes under any option; they're saved on this device. Then press <b>COPY MY COMMENTS</b> and paste them to Claude.
+</div>
+<main id="modes"></main>
+<div id="toast"></div>
+<div id="copybox"><div class="in">
+  <p id="cb-msg">Your phone blocked copying. The text is selected below: press and hold it, then Copy.</p>
+  <textarea id="cb-text"></textarea>
+  <div class="btns"><button id="cb-sel" type="button">SELECT ALL</button><button id="cb-close" type="button">CLOSE</button></div>
+</div></div>
+<script>
+(function () {
+const I = window.Icons;
+const ic = (k, col) => I.svg(k, col || '#fff3d6', 'ic');
+const esc = (s) => String(s).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
+const FACE = (id) => (window.__IMG && window.__IMG['face_' + id]) || ('../../assets/portraits/ink/' + id + '.webp');
+const SHOT = (id) => (window.__IMG && window.__IMG['shot_' + id]) || ('topleft/' + id + '.jpg');
+const RED = '#ff5252', SAGE = '#a8d08d', BRASS = '#f0b440';
+// one moment of each mode: face (whose ink headshot), ring (0-1: what the ring fills to) and its badge, big (+ its icon and
+// unit), lab (the heavy lettering), sub (a small line), bar (0-1, colour, label), pill (one call-out), chips ([icon, text, colour])
+const MODES = [
+  { id: 'everyone', name: 'THE WHOLE SQUAD', ac: '#e8b04a', now: 'Face ring (size progress) with the size number, burger + eaten, the size name, a thin combo bar. The attack call is the caption line under the middle.',
+    face: 'ronnie', ring: .8, badge: '3', bigIc: 'burger', big: '14', lab: 'CHUNKY RONNIE', sub: '72 / 90 TO SIZE 4', bar: [.6, BRASS, 'COMBO'], pill: ['x3 COMBO', ''], chips: [] },
+  { id: 'sweep', name: 'SUPERMARKET SWEEP', ac: '#5aa0e0', now: 'Its own box: IN YOUR TROLLEY, the calories, the items and the 90-second clock bar.',
+    face: 'ronnie', ring: .94, ringCol: '#5aa0e0', badge: '1:25', bigIc: 'trolley', big: '2,455', unit: 'kcal', lab: 'IN YOUR TROLLEY', sub: '7 ITEMS', bar: [.94, '#5aa0e0', '1:25 LEFT'], pill: null, chips: [['guard', 'SECURITY CLOSE', RED]] },
+  { id: 'bbq', name: "IAN'S BARBECUE", ac: '#e0773a', now: 'Shot in the opening (Ian on his way): no box yet. In play it is the eat meter with the clock and KO IAN · HITS chips under it, and the red Ian bar top centre.',
+    face: 'ian', ring: .6, ringCol: '#e0773a', badge: '1/5', bigIc: 'flex', big: '9/15', unit: 'HITS', lab: 'KO IAN 1/5', sub: 'CHUNKY RONNIE · SIZE 3', bar: [.72, BRASS, '2:10 LEFT'], pill: ['IAN CHASING', 'red'], chips: [['clock', '2:10', '#fff']] },
+  { id: 'date', name: 'DATE NIGHT', ac: '#c46ad8', now: 'Shot during a film: just the film label. In play it is the eat meter with the clock, the three strikes and EAT NOW! / LOOKING! chips.',
+    face: 'chloe', ring: .55, ringCol: '#c46ad8', badge: '2:40', bigIc: 'eye', big: 'EAT NOW!', bigCol: SAGE, lab: 'STRIKES', strikes: 1, sub: "SHE'S LOOKING AT THE MENU", bar: [.55, '#c46ad8', '2:40 LEFT'], pill: null, chips: [] },
+  { id: 'chonkoff', name: 'EAT-OFF · 1 PLAYER', ac: '#e39a35', now: 'No top-left box on a phone: the eat-off has its own countdown ring top centre and EATEN / KCAL counters.',
+    face: 'ronnie', ring: .7, ringCol: SAGE, badge: '42', bigIc: 'burger', big: '18', unit: 'EATEN', lab: 'BEAT 22', sub: '3,120 KCAL', bar: [.7, SAGE, '42 SECONDS'], pill: null, chips: [['fries', '3,120 kcal', '#ff7a2f']] },
+  { id: 'chonkoff2', name: 'EAT-OFF · 2 PLAYERS', ac: '#e39a35', now: 'No top-left box on a phone (the eat-off HUD is top centre); player two sees the score to beat.',
+    face: 'ronnie', ring: .45, ringCol: '#ffb020', badge: '27', bigIc: 'burger', big: '21', unit: 'EATEN', lab: 'PLAYER 2', sub: 'PLAYER 1 ATE 24', bar: [.45, '#ffb020', '27 SECONDS'], pill: ['3 BEHIND', 'red'], chips: [['pass', 'P1 24 · YOU 21', RED]] },
+  { id: 'chonkoffr', name: 'RANKED EAT-OFF', ac: '#cd8a4a', now: 'No top-left box on a phone (the eat-off HUD is top centre); in a ranked room it shows you against the leader.',
+    face: 'tommy', ring: .22, ringCol: RED, badge: '13', bigIc: 'burger', big: '26', unit: 'EATEN', lab: 'YOU LEAD', sub: 'TOMMY 24 · RATING 1,240', bar: [.22, RED, '13 SECONDS'], pill: ['1ST', 'sage'], chips: [['medal', 'RATING 1,240', BRASS]] },
+  { id: 'runpub1', name: 'RUN THE PUB · QUIET NIGHT', ac: '#c9713a', now: 'No eat meter: its own box (TIME LEFT, TAKINGS, SERVED with star rating, who is waiting), then TO DO and ORDERS panels under it.',
+    face: 'aidan', ring: .3, ringCol: SAGE, badge: '4:12', bigIc: 'coin', big: '£6.20', unit: 'TAKINGS', lab: 'QUIET NIGHT', sub: 'SERVED 3 · 4 STARS', bar: [.3, SAGE, 'SHIFT 4:12 LEFT'], pill: null, chips: [['pint', '1 ORDER', '#fff']] },
+  { id: 'runpub', name: 'RUN THE PUB · FRIDAY NIGHT', ac: '#c9713a', now: 'No eat meter: its own box (TIME LEFT, TAKINGS, SERVED with star rating, who is waiting), then TO DO and ORDERS panels under it.',
+    face: 'aidan', ring: .62, ringCol: BRASS, badge: '2:18', bigIc: 'coin', big: '£14.50', unit: 'TAKINGS', lab: 'FRIDAY NIGHT', sub: 'SERVED 6 · 3.5 STARS', bar: [.62, BRASS, 'SHIFT 2:18 LEFT'], pill: ['FIGHT!', 'red'], chips: [['pint', '3 ORDERS', '#fff']] },
+  { id: 'runpub3', name: 'RUN THE PUB · CUP FINAL', ac: '#c9713a', now: 'No eat meter: its own box (TIME LEFT, TAKINGS, SERVED with star rating, who is waiting), then TO DO and ORDERS panels under it.',
+    face: 'aidan', ring: .85, ringCol: RED, badge: '0:54', bigIc: 'coin', big: '£31.00', unit: 'TAKINGS', lab: 'CUP FINAL', sub: 'SERVED 11 · 3 STARS', bar: [.85, RED, 'SHIFT 0:54 LEFT'], pill: ['RAMMED', 'red'], chips: [['pint', '5 ORDERS', RED]] },
+  { id: 'imposter', name: 'IMPOSTER · 1 IMPOSTER', ac: '#d8464a', now: 'Its own JOBS list top left (imposter.js #imp-tasks): your role and each job, ticked off.',
+    face: 'ronnie', ring: .4, ringCol: SAGE, badge: '2/5', bigIc: 'spanner', big: '2/5', unit: 'JOBS', lab: 'THE FAITHFUL', sub: 'NEXT: CHANGE THE BARREL', bar: [.55, SAGE, 'THE SQUAD 55%'], pill: null, chips: [['bell', 'MEETING READY', BRASS]] },
+  { id: 'imposter2', name: 'IMPOSTER · 2 IMPOSTERS', ac: '#d8464a', now: 'Its own JOBS list top left (imposter.js #imp-tasks), as for one imposter; shown here as an imposter.',
+    face: 'ronnie', ring: .5, ringCol: RED, badge: '20s', bigIc: 'knife', big: 'IMPOSTER', bigCol: RED, unit: '', lab: '2 OF YOU', sub: 'KILL READY IN 20s · PARTNER: HARRY', bar: [.5, RED, 'KILL 20s'], pill: null, chips: [['spanner', 'FAKE: WIPE TABLES', '#fff']] },
+  { id: 'boss', name: 'BOSS FIGHT', ac: '#c8323c', now: 'No top-left box (the boss health bar is its own, top centre); the box has the boss health, hearts and POWER.',
+    face: 'lewis', ring: .64, ringCol: '#ff3b3b', badge: '64%', bigIc: 'monster', big: '64%', unit: 'HEALTH', lab: 'GIANT LEWIS', sub: 'PHASE 2', bar: [.64, '#ff3b3b', 'BOSS HEALTH'], pill: null, chips: [['heart', 'x3', '#ff6b6b'], ['flex', 'POWER x1.4', BRASS]] },
+  { id: 'prophunt', name: 'PROP HUNT', ac: '#9a7ae0', now: 'No eat meter: the room chip and bell top left, then a round and timer pill (R1/4 · HIDING 0:08), your prop and how many are left, with faces.',
+    face: 'ronnie', ring: .62, ringCol: '#9a7ae0', badge: 'R1/4', bigIc: 'magnifier', big: '3/4', unit: 'LEFT', lab: 'SEEKER', sub: '1 FOUND · TAUNT IN 20s', bar: [.62, '#9a7ae0', '2:30 LEFT'], pill: null, chips: [['horn', '+40 TAUNTS', BRASS]] },
+  { id: 'snd', name: 'SEARCH & DESTROY', ac: '#e0832a', now: 'A DEFENDING / GUARD A + B tag top left and the score and clock top centre; in a round its box has team and round, health, armour, the ammo chip, perks and the bomb.',
+    face: 'ronnie', ring: .8, ringCol: '#ff9f1c', badge: 'R3', bigIc: 'heart', big: '80', unit: 'HP', lab: 'ATTACK · 2–1', sub: 'ARMOUR 50', bar: [.8, '#ff9f1c', '1:12 LEFT'], pill: ['BOMB', ''], chips: [['blaster', '12/36', '#fff']] },
+  { id: 'roam', name: 'FREE ROAM · WITH THE SQUAD', ac: '#6cc0e0', now: 'The eat meter with an EATEN chip; nothing counts down.',
+    face: 'ronnie', ring: .3, badge: '2', bigIc: 'burger', big: '6', lab: 'LITTLE RONNIE', sub: 'NO TIMER · NO ATTACKS', bar: null, pill: null, chips: [] },
+  { id: 'roam0', name: 'FREE ROAM · JUST YOU', ac: '#6cc0e0', now: 'The eat meter with an EATEN chip; the place to yourself.',
+    face: 'ronnie', ring: .3, badge: '2', bigIc: 'burger', big: '6', lab: 'LITTLE RONNIE', sub: 'JUST YOU', bar: null, pill: null, chips: [] },
+];
+const OPTS = [
+  ['RING AND STACK', "Today's meter, tidied: mode name over a face ring, then the number, the lettering and a thin bar beside it."],
+  ['CAPSULE', 'One navy pill with brass edge: face inside on the left, the number in the middle, a brass coin on the right; a segmented bar and chips under it.'],
+  ['MEDAL', 'A bigger ring with the lettering arched round the bottom like a medal, the number on a brass coin, the stats stacked beside it.'],
+  ['PAPER CARD', 'A little cream card like the tickets: navy header with the face, one big stat, two small ones, a bar with quarter marks.'],
+  ['BANNER AND GAUGE', 'The face ring with an upright gauge beside it, the big number, and the lettering on a brass ribbon underneath.'],
+];
+
+// --- parts
+const ringSVG = (k, col, w) => { const r = 50 - w / 2, c = 2 * Math.PI * r; return `<svg viewBox="0 0 100 100"><circle cx="50" cy="50" r="${r}" fill="rgba(10,14,40,.85)" stroke="rgba(255,243,214,.2)" stroke-width="${w}"/><circle cx="50" cy="50" r="${r}" fill="none" stroke="${col}" stroke-width="${w}" stroke-linecap="round" stroke-dasharray="${(c * k).toFixed(1)} ${c.toFixed(1)}"/></svg>`; };
+const ring = (m, size, w, badge) => { const inset = Math.round(size * w / 100) + 2; return `<div class="ring" style="width:${size}px;height:${size}px">${ringSVG(m.ring, m.ringCol || BRASS, w)}<div class="face" style="inset:${inset}px"><img alt="" src="${FACE(m.face)}"></div>${badge ? `<span class="badge" style="${badge}">${esc(m.badge)}</span>` : ''}</div>`; };
+const bigTxt = (m, cls = 'big', iconOn = true) => `<div class="${cls}" style="${m.bigCol ? 'color:' + m.bigCol : ''}">${iconOn ? ic(m.bigIc, m.bigCol || '#fff3d6') : ''}<span>${esc(m.big)}</span>${m.unit ? `<small>${esc(m.unit)}</small>` : ''}</div>`;
+const pill = (m) => m.pill ? `<span class="pill ${m.pill[1]}">${esc(m.pill[0])}</span>` : '';
+const strikes = (m) => m.strikes != null ? `<span style="display:inline-flex;gap:3px;margin-left:4px">${[0, 1, 2].map(i => `<span style="width:14px;height:14px;border-radius:4px;display:inline-flex;align-items:center;justify-content:center;font:900 10px Arial;background:${i < m.strikes ? RED : 'rgba(255,243,214,.2)'};color:#fff">${i < m.strikes ? 'X' : ''}</span>`).join('')}</span>` : '';
+const chips = (m) => m.chips.length ? `<div class="chips">${m.chips.map(([k, t, c]) => `<span class="chip" style="--cc:${c}">${ic(k, c)}${esc(t)}</span>`).join('')}</div>` : '';
+const tbar = (m, w) => m.bar ? `<div class="tbar" style="width:${w}px;--bc:${m.bar[1]}"><b style="width:${m.bar[0] * 100}%"></b></div>` : '';
+
+const OPT = [
+  // 1 ring and stack
+  (m) => `<div class="tl"><div class="mn shadow">${esc(m.name)}</div>
+    <div class="row">${ring(m, 62, 10, 'left:-4px;bottom:-4px;min-width:22px;height:22px;padding:0 4px;border-radius:11px')}
+      <div class="st">${bigTxt(m)}<div style="display:flex;align-items:center;gap:4px"><span class="lt shadow">${esc(m.lab)}</span>${strikes(m)}</div>${tbar(m, 116)}<div class="sub shadow">${esc(m.bar ? m.bar[2] + ' · ' : '')}${esc(m.sub)}</div></div></div>
+    ${m.pill || m.chips.length ? `<div class="chips">${pill(m)}${m.chips.map(([k, t, c]) => `<span class="chip" style="--cc:${c}">${ic(k, c)}${esc(t)}</span>`).join('')}</div>` : ''}</div>`,
+  // 2 capsule
+  (m) => { const n = 10, on = Math.round((m.bar ? m.bar[0] : m.ring) * n);
+    return `<div class="tl"><div class="cap2">${ring(m, 54, 9, '')}<div class="mid">${bigTxt(m, 'big', false)}<div style="display:flex;align-items:center;gap:3px;min-width:0"><span class="lt">${esc(m.lab)}</span>${strikes(m)}</div></div><span class="coin">${esc(m.badge)}</span></div>
+    <div class="segs" style="--bc:${m.bar ? m.bar[1] : (m.ringCol || BRASS)}">${Array.from({ length: n }, (_, i) => `<i class="${i < on ? 'on' : ''}"></i>`).join('')}</div>
+    <div class="chips">${pill(m)}${m.chips.map(([k, t, c]) => `<span class="chip" style="--cc:${c}">${ic(k, c)}${esc(t)}</span>`).join('')}<span class="chip" style="--cc:#fff3d6">${esc(m.bar ? m.bar[2] : m.sub)}</span></div></div>`; },
+  // 3 medal
+  (m) => { const id = 'arc' + Math.random().toString(36).slice(2, 7), L = m.lab.length, fs = L > 12 ? 9 : 11;
+    return `<div class="tl"><div class="med">${ring(m, 74, 9, '')}
+      <svg class="arc" viewBox="0 0 90 108"><defs><path id="${id}" d="M 6 60 A 39 39 0 0 0 84 60"/></defs><text font-family="Arial Black, Arial, sans-serif" font-weight="900" font-size="${fs}" letter-spacing="1" fill="#f0b440" stroke="#060a22" stroke-width="3" paint-order="stroke" text-anchor="middle"><textPath href="#${id}" startOffset="50%">${esc(m.lab)}</textPath></text></svg></div>
+      <div class="side"><div class="cr"><span class="coin3">${esc(m.badge)}</span><span class="lt shadow" style="color:#fff3d6;font-size:8px;white-space:normal;line-height:1.1">${esc(m.sub)}</span></div>${bigTxt(m, 'big shadow', false)}${strikes(m)}${pill(m) ? `<div>${pill(m)}</div>` : ''}${tbar(m, 94)}${m.chips.map(([k, t, c]) => `<span class="chip" style="--cc:${c};align-self:flex-start">${ic(k, c)}${esc(t)}</span>`).join('')}</div></div>`; },
+  // 4 paper card
+  (m) => `<div class="tl"><div class="card4"><div class="hd4"><span class="fc"><img alt="" src="${FACE(m.face)}"></span><span>${esc(m.name)}</span></div>
+      <div class="bd4"><div class="big" style="${m.bigCol ? 'color:' + (m.bigCol === SAGE ? '#3d7a2a' : '#c0282d') : ''}"><small>${esc(m.lab)}</small>${esc(m.big)}${m.unit ? `<span style="font-size:10px;margin-left:3px">${esc(m.unit)}</span>` : ''}</div>
+        <div class="two"><span>${ic('clock', '#14204f')}${esc(m.badge)}</span>${m.chips[0] ? `<span>${ic(m.chips[0][0], '#14204f')}${esc(m.chips[0][1])}</span>` : `<span>${ic(m.bigIc, '#14204f')}${esc(m.sub.split(' · ')[0])}</span>`}</div></div>
+      ${m.bar ? `<div class="qb" style="--bc:${m.bar[1]}"><b style="width:${m.bar[0] * 100}%"></b></div>` : `<div class="qb"><b style="width:${m.ring * 100}%"></b></div>`}</div>
+      <div class="lab4">${pill(m)}${strikes(m)}</div></div>`,
+  // 5 banner and gauge
+  (m) => `<div class="tl"><div class="r5">${ring(m, 64, 10, '')}<div class="gauge" style="--bc:${m.bar ? m.bar[1] : (m.ringCol || BRASS)}"><b style="height:${(m.bar ? m.bar[0] : m.ring) * 100}%"></b></div>
+      <div class="nums">${bigTxt(m, 'big shadow')}<span class="lt shadow" style="color:#fff3d6;font-size:9px">${esc(m.bar ? m.bar[2] : m.sub)}</span>${pill(m) ? `<div>${pill(m)}</div>` : ''}${strikes(m)}</div></div>
+      <div class="rib">${esc(m.lab)}</div>${chips(m)}</div>`,
+];
+
+const main = document.getElementById('modes'), idx = document.getElementById('idx');
+const ROOMS = /^(imposter|imposter2|prophunt|chonkoffr)$/;
+const zones = (m) => '<div class="zone corner">PAUSE · CHAT · MIC</div>' + (ROOMS.test(m.id) ? '<div class="zone chip">ROOM CHIP · BELL</div>' : '<div class="zone cap">CAPTION LINE</div>') + '<div class="zone mid">MIDDLE 30-70%</div>';
+let html = '', nav = '';
+for (const m of MODES) {
+  nav += `<a href="#m-${m.id}" data-m="${m.id}" style="--ac:${m.ac}">${esc(m.name)}</a>`;
+  html += `<section class="mode" id="m-${m.id}" style="--ac:${m.ac}"><h2><span class="sw"></span>${esc(m.name)}</h2><p>NOW: ${esc(m.now)}</p><div class="strip">
+    <div class="col now"><div class="cap">NOW (the game today)</div><div class="why">A real 390x844 screenshot, the top third.</div>
+      <div class="pw"><div class="phone"><img class="shot" alt="${esc(m.name)} now" src="${SHOT(m.id)}"></div></div></div>`;
+  OPT.forEach((f, i) => { const n = i + 1;
+    html += `<div class="col"><div class="cap">OPTION ${n} · ${OPTS[i][0]}</div><div class="why">${OPTS[i][1]}</div>
+      <div class="pw"><div class="phone o${n}${ROOMS.test(m.id) ? ' room' : ''}"><div class="scene" style="background-image:url('${SHOT(m.id)}')"></div>${zones(m)}${f(m)}</div></div>
+      <div class="fb" data-m="${m.id}" data-n="${n}"><label><input type="radio" name="pick-${m.id}" value="${n}"> Pick option ${n}</label>
+      <textarea placeholder="Comments on option ${n}..." aria-label="Comments on option ${n} for ${esc(m.name)}"></textarea></div></div>`; });
+  html += '</div></section>';
+}
+main.innerHTML = html; idx.innerHTML = nav;
+
+function scale() { const w = Math.min(390, window.innerWidth - 24); document.documentElement.style.setProperty('--cw', w + 'px'); document.documentElement.style.setProperty('--s', (w / 390).toFixed(4)); }
+scale(); window.addEventListener('resize', scale);
+
+// picks and comments, kept in localStorage
+const KEY = 'rs_topleft_v1';
+let st = {}; try { st = JSON.parse(localStorage.getItem(KEY) || '{}') || {}; } catch (e) { st = {}; }
+const save = () => { try { localStorage.setItem(KEY, JSON.stringify(st)); } catch (e) {} };
+const ent = (id) => (st[id] = st[id] || { pick: 0, c: {} });
+function mark() {
+  document.querySelectorAll('.fb').forEach(fb => fb.classList.toggle('picked', fb.querySelector('input').checked));
+  idx.querySelectorAll('a').forEach(a => { const e = st[a.dataset.m]; a.classList.toggle('done', !!(e && (e.pick || Object.values(e.c).some(t => t.trim())))); });
+}
+document.querySelectorAll('.fb').forEach(fb => {
+  const id = fb.dataset.m, n = +fb.dataset.n, r = fb.querySelector('input'), ta = fb.querySelector('textarea'), e = st[id];
+  if (e) { r.checked = e.pick === n; ta.value = (e.c && e.c[n]) || ''; }
+  r.addEventListener('change', () => { if (r.checked) { ent(id).pick = n; save(); mark(); } });
+  ta.addEventListener('input', () => { ent(id).c[n] = ta.value; save(); mark(); });
+});
+mark();
+
+// COPY MY COMMENTS: a plain-text summary, only modes with a pick or a comment
+function summary() {
+  const out = [];
+  for (const m of MODES) { const e = st[m.id]; if (!e) continue; const parts = [];
+    if (e.pick) parts.push('picked option ' + e.pick);
+    for (let n = 1; n <= 5; n++) { const t = ((e.c || {})[n] || '').trim().replace(/\s*\n\s*/g, ' '); if (t) parts.push('option ' + n + ': ' + t); }
+    if (parts.length) out.push(m.name + ' — ' + parts.join(' / ')); }
+  return out.length ? 'Top-left box mockups (docs/mockups/topleft.html)\n' + out.join('\n') : '';
+}
+const toast = (t) => { const el = document.getElementById('toast'); el.textContent = t; el.classList.add('on'); clearTimeout(toast.h); toast.h = setTimeout(() => el.classList.remove('on'), 2200); };
+const box = document.getElementById('copybox'), boxTa = document.getElementById('cb-text');
+function selectBox() { boxTa.focus(); boxTa.select(); try { boxTa.setSelectionRange(0, boxTa.value.length); } catch (e) {} }
+function showBox(t, msg) { boxTa.value = t; document.getElementById('cb-msg').textContent = msg; box.classList.add('on'); selectBox(); }
+function legacyCopy(t) {
+  const ta = document.createElement('textarea'); ta.value = t; ta.setAttribute('readonly', '');
+  ta.style.cssText = 'position:fixed;top:0;left:0;width:1px;height:1px;opacity:0;font-size:16px;';
+  document.body.appendChild(ta); ta.focus(); ta.select(); try { ta.setSelectionRange(0, t.length); } catch (e) {}
+  let ok = false; try { ok = document.execCommand('copy'); } catch (e) { ok = false; }
+  document.body.removeChild(ta); return ok;
+}
+document.getElementById('copy').addEventListener('click', () => {
+  const t = summary();
+  if (!t) { toast('Nothing to copy yet: pick an option or leave a comment'); return; }
+  const fallback = () => { if (legacyCopy(t)) toast('Copied'); else showBox(t, 'Your phone blocked copying. The text is selected below: press and hold it, then Copy.'); };
+  if (navigator.clipboard && navigator.clipboard.writeText && window.isSecureContext) navigator.clipboard.writeText(t).then(() => toast('Copied'), fallback);
+  else fallback();
+});
+document.getElementById('cb-sel').addEventListener('click', selectBox);
+document.getElementById('cb-close').addEventListener('click', () => box.classList.remove('on'));
+})();
+</script>
+</body>
+</html>
