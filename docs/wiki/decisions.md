@@ -69,3 +69,12 @@
 - 2026-12-04: All start tickets should look alike, with no pictures, like RUN THE PUB in 2.31.129. Queued for when the paused jobs resume. "The UI in the top left" means each mode's in-game top-left HUD (e.g. the whole-squad eat meter), not the tickets; mockup is docs/mockups/topleft.html.
 
 - 2026-12-04: Top-left HUD: the owner picked option 1 "ring and stack" for THE WHOLE SQUAD (being built). Every other mode gets its own mode-specific design, not one shared template, and need not sit top left. Boss Fight keeps a full-width health bar across the top. The owner reads options more easily as PNG sheets than as HTML in the app.
+
+- 2026-12-04: Interactivity picks from docs/mockups/interactivity.html (owner's own words kept). HOLD: don't build any of these until the owner has commented on the other mockups.
+  - Body as he grows: The floor knows; Belly drum.
+  - Picking up and throwing: Wind-up throw; Chalk arc ("make it very feint").
+  - World reacting: Gawpers; Ronnie chant ("make this chant sound with ElevenLabs, sounds like lots of people doing it"); Collateral.
+  - Lobby while waiting: Ready slam; Poke a mate; Chat from the card ("improve the overall lobby UI; stop the lobby getting overcrowded with people speaking; test several people talking at once with longish messages and SHOW the owner first").
+  - Emotes: Join in ("show me the examples; don't like the 'I love you lads' one"); Two-person emotes ("show me the options").
+  - End of game: Till roll; Match of the Day ("skippable, but not for the first few seconds; show a countdown with animation for when you can skip").
+  - Mode moments: Boss: in the gob; Imposter: pint votes; Eat-Off: last ten.
