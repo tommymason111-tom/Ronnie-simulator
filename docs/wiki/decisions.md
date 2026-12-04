@@ -112,3 +112,8 @@
   - Search & Destroy: option 1, "only the top bit with the score, just improve it to make it a bit better".
   - Free roam, with the squad and just you: option 1.
   - Build these in one HUD agent together with the button picks once they're in. If the button picks are late, build the HUD on its own at the next free agent slot.
+- 2026-12-04: Lewis's remodel paused after batch 1, 2.31.163 (the house inside and the patio).
+  - Batch 2 is written but not applied: docs/remodel/garden_wip/garden2.js, wired in by edit10.py.
+  - The known audit list for the garden is at 179.
+  - Queue: Lewis's resumes after the HUD agent, ahead of La Grande Portion.
+  - Batch 1 ran MAPAUDIT_BASELINE because eased edges re-keyed old entries. Next time, check the diff against the old list instead.
