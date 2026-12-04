@@ -27,7 +27,7 @@ import { part, sph, cyl } from '../geo.js';
 import { photoSlot } from '../portraits.js';
 import { tngTex } from './kit.js'; import { castsShadow } from '../perf.js';
 import { leafyBall, leafyCone, grassTufts } from './outdoor.js';
-import { ease, tagAll, table, cabinet, trimRun, architrave, frame, curtain as drape, radiator, switchPlate, pendant, sink, cooker, hood, microwave, toaster, kettle, kitchenRoll, worktopEdge, rug, floorLamp, houseplant, shelves, coat, shoeRack, remote, mug, doormat, mirror, plank, keyRack, banister, plasticChair, trafficCone, bucket as pail, coolBox, pallet, bbqDetails, wallLantern, wallReel, sideGate, bistroTable, flowerPot, stepStone, solarLight, postCap, looPan, cistern, daisy, clover, grassClump, drinksCan, magazine, pingPongTable, lawnEdging, gravelBoards } from './gardenfit.js';
+import { ease, tagAll, table, cabinet, trimRun, architrave, frame, curtain as drape, radiator, switchPlate, pendant, sink, cooker, hood, microwave, toaster, kettle, kitchenRoll, worktopEdge, rug, floorLamp, houseplant, shelves, coat, shoeRack, remote, mug, doormat, mirror, plank, keyRack, banister, plasticChair, trafficCone, bucket as pail, coolBox, pallet, bbqDetails, wallLantern, wallReel, sideGate, bistroTable, flowerPot, stepStone, solarLight, postCap, looPan, cistern, daisy, clover, grassClump, drinksCan, magazine, pingPongTable, lawnEdging, gravelBoards, looRoll, broom, bareBulb, cobweb, ladder, mopBucket, shedTrim } from './gardenfit.js';
 import { reliefFromMaps } from './surface.js';
 import { groundPatch } from './ground.js';
 import { wheelbarrow, lawnmower, wateringCan, lounger, birdBath, gnome, football, gardenTools, hoseReel, potSoil, spikyPlant } from './gardenprops.js';
@@ -679,11 +679,8 @@ export function buildGarden(scene) {
     for (const s of [-1, 1]) k.box(sl, 0.06, SZ1 - SZ0 + 0.3, (SX0 + SX1) / 2 + s * sl / 2 * Math.cos(ang), (EAVE + RIDGE) / 2 + 0.02, (SZ0 + SZ1) / 2, 0x55605a, { rot: [0, 0, -s * ang] });
     for (const z of [SZ0 - 0.15, SZ1 + 0.15]) for (const s of [-1, 1]) k.box(sl, 0.12, 0.03, (SX0 + SX1) / 2 + s * sl / 2 * Math.cos(ang), (EAVE + RIDGE) / 2 - 0.04, z, 0x7fa390, { rot: [0, 0, -s * ang] });
     // window on the garden side (brown frame, dark dusty glass) and a door on the back gable
-    k.box(0.02, 0.72, 1.22, SX0 - 0.01, 1.45, (SZ0 + SZ1) / 2 + 0.25, 0x8a5a32);
-    k.box(0.02, 0.62, 1.1, SX0 - 0.02, 1.45, (SZ0 + SZ1) / 2 + 0.25, 0x2a2420);
-    k.box(0.04, 0.03, 1.25, SX0 - 0.03, 1.08, (SZ0 + SZ1) / 2 + 0.25, 0x8fb3a0);
-    k.box(0.75, 1.655, 0.02, SX0 + 0.75, 0.9475, SZ0 - 0.01, 0x84a894); k.cyl(0.02, 0.02, 0.06, SX0 + 1.0, 0.95, SZ0 - 0.04, 0x222222, 6);
-    for (const y of [0.35, 1.45]) k.box(0.7, 0.04, 0.02, SX0 + 0.75, y, SZ0 - 0.025, 0x333333);     // hinges
+    k.box(0.01, 0.62, 1.1, SX0 - 0.005, 1.45, (SZ0 + SZ1) / 2 + 0.25, 0x2a2420);
+    shedTrim(k, { x0: SX0, x1: SX1, z0: SZ0, z1: SZ1, eave: EAVE, ridge: RIDGE, win: { x: SX0, zc: (SZ0 + SZ1) / 2 + 0.25, y: 1.45, w: 1.1, h: 0.62 }, door: { xc: SX0 + 0.75, z: SZ0, w: 0.75, h: 1.655 } });      // corner boards, bargeboards, finials, the window frame, the ledged door (gardenfit.js)
   }
   // the outside toilet: in through the door from the garage; the frosted window on the right-hand wall as you
   // come in, the loo opposite it on the far wall with the old high-level cistern and pull chain, a ladder stood behind it
@@ -716,16 +713,15 @@ export function buildGarden(scene) {
     k.box(0.04, 0.1, 0.04, WX - 0.08, 1.37, TZ - 0.29, 0xe8e0c8);                                         // pull handle
     // the ladder stood up behind the loo, against the far wall
     { const LZ = TZ - 0.6;      // to the left of the loo as you face it, leaning on the far wall
-      for (const z of [LZ - 0.19, LZ + 0.19]) k.box(0.04, 2.45, 0.05, xR - 0.18, 1.2, z, 0x8a8a8a, { rot: [0, 0, 0.12] });
-      for (let i = 0; i < 7; i++) k.box(0.03, 0.025, 0.38, xR - 0.18 - (0.25 + i * 0.3 - 1.2) * Math.tan(0.12), 0.25 + i * 0.3, LZ, 0x7a7a7a); }   // (rungs between the leaning rails)
+      ladder(k, xR - 0.18 + 1.2 * Math.sin(0.12), LZ, 0, 2.45, 0.38, -0.12); }      // (aluminium stiles and rungs: gardenfit.js)
     // bits and bobs: loo rolls, a bucket, a broom, a cobweb, the sign
-    for (let i = 0; i < 2; i++) k.cyl(0.055, 0.055, 0.1, xR - 0.12, 0.05 + i * 0.1, -0.55, 0xe8e4d8, 10);
-    k.cyl(0.055, 0.055, 0.1, 5.3, 0.055, -0.75, 0xe8e4d8, 10);
-    k.cyl(0.14, 0.11, 0.3, 2.5, 0.15, -0.6, 0x2a5a8a, 12); k.box(0.03, 1.3, 0.03, 2.3, 0.65, -0.5, 0x6a4a2a, { rot: [0.15, 0, 0.12] }); k.box(0.28, 0.08, 0.1, 2.31, 0.05, -0.42, 0x3a2a1a);
-    for (let i = 0; i < 6; i++) k.box(0.002, 0.002, 0.45, GX1 - 0.35, GH - 0.08 - i * 0.03, -0.55 - i * 0.03, 0xdddddd, { rot: [0, 0.8, 0] });
+    for (let i = 0; i < 2; i++) looRoll(k, xR - 0.12, i * 0.1, -0.55, i * 0.7);
+    looRoll(k, 5.3, 0, -0.75, 0.3, true);
+    mopBucket(k, 2.5, -0.6); broom(k, 2.31, -0.6, Math.PI / 2 + 0.2, 0.15);
+    cobweb(k, xR - 0.006, GH - 0.02, zF - 0.006, 0.42, -1);
     k.label('', 0.62, 0.62, [4.7, 1.5, zIn + 0.012], [0, 0, 0], { tex: harrySignTex() });               // the Harry incident
     k.label('PLEASE DON\'T, RONNIE', 0.5, 0.18, [4.4, 1.6, zF - 0.008], [0, Math.PI, 0], { bg: '#e8e0c8', fg: '#8a1a1a', border: '#8a1a1a', size: 40 });
-    k.cyl(0.003, 0.003, 0.3, 4.2, GH - 0.16, -1.35, 0x111111, 4); k.lamp(4.2, GH - 0.34, -1.35, 0xffd890, 0.035);   // bare bulb
+    bareBulb(k, 4.2, GH - 0.01, -1.35, 0.22); k.lamp(4.2, GH - 0.34, -1.35, 0xffd890, 0.035);   // bare bulb
   }
   // the wheelbarrow behind the garage
   wheelbarrow(k, 4.7, -9.1);      // (clear of the lawn's stretch line at -10)

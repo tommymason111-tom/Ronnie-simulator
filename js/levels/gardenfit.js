@@ -804,3 +804,76 @@ export function gravelBoards(k, axis, c, a0, a1, side, step = 1.8) {
   for (let t = 0; t < a1 - a0 - 0.12; t += step) { const s0 = a0 + t + 0.052, s1 = Math.min(a1, a0 + t + step) - 0.052, L = s1 - s0, m = (s0 + s1) / 2;
     k.parts.push(sp(bev(L, 0.15, 0.028, 0.006), 0x9e9a90, STONE, axis === 'x' ? [m, 0.075, c + 0.056 * side] : [c + 0.056 * side, 0.075, m], [0, ry, 0], { gloss: 0.08 })); }
 }
+// ---------------------------------------------------------------------------------------------------- the loo and the shed (batch 3)
+// a loo roll: the paper roll (a loose tail hanging), its card core showing at the ends
+export function looRoll(k, x, y, z, ry = 0, lying = false) {
+  const P = put(k, x, z, ry, y), rot = lying ? [0, 0, Math.PI / 2] : [0, 0, 0], ly = lying ? 0.055 : 0.05;
+  P(turned([[0.022, -0.05], [0.052, -0.05], [0.055, -0.046], [0.055, 0.046], [0.052, 0.05], [0.022, 0.05], [0.022, -0.05]], 20), 0xeee8da, FABRIC, 0, ly, 0, rot, { gloss: 0.05 });
+  P(new THREE.CylinderGeometry(0.021, 0.021, 0.098, 14, 1, true), 0xa8865a, PLAIN, 0, ly, 0, rot, { gloss: 0.05 });
+  if (!lying) P(bev(0.06, 0.04, 0.002, 0.0008), 0xeee8da, FABRIC, 0.0, 0.03, 0.055, [0.1, 0, 0]);
+}
+// a soft broom stood on its head against the wall: the wooden stock, the bristles in tufts, the varnished handle
+export function broom(k, x, z, ry, lean = 0.15) {
+  const P = put(k, x, z, ry);
+  P(bev(0.28, 0.04, 0.06, 0.012), 0x8a5a2a, WOOD, 0, 0.1, 0, [0, 0, 0], { gloss: 0.3, grain: X1 });
+  for (let i = 0; i < 9; i++) for (const s of [-1, 1]) P(new THREE.CylinderGeometry(0.009, 0.006, 0.08, 6), 0x2a2018, FABRIC, -0.12 + i * 0.03, 0.04, s * 0.012, [0, 0, 0], { gloss: 0.05 });
+  P(new THREE.CylinderGeometry(0.013, 0.013, 1.3, 10), 0x6a4a2a, WOOD, 0, 0.12 + 0.65 * Math.cos(lean), -0.65 * Math.sin(lean), [-lean, 0, 0], { gloss: 0.45, grain: UP });
+  P(bev(0.05, 0.04, 0.04, 0.008), 0x8a8e92, METAL, 0, 0.13, 0, [-lean, 0, 0], { gloss: 0.6 });
+}
+// a bare bulb on its flex: the ceiling rose, the twisted flex, the bakelite lampholder and shade ring, the bulb with its
+// filament (the glow is the level's lamp)
+export function bareBulb(k, x, y, z, drop = 0.3) {
+  const P = put(k, x, z, 0, y);
+  P(turned([[0, 0], [0.04, 0], [0.042, -0.01], [0.03, -0.025], [0.008, -0.03], [0, -0.03]], 16), 0xe8e4d8, PLAIN, 0, 0, 0, [0, 0, 0], { gloss: 0.4 });
+  P(new THREE.CylinderGeometry(0.003, 0.003, drop, 5), 0x1a1a1a, PLAIN, 0, -drop / 2 - 0.03, 0);
+  P(turned([[0, 0], [0.016, 0], [0.018, -0.01], [0.018, -0.055], [0.014, -0.06], [0, -0.06]], 14), 0x2a1a10, PLAIN, 0, -drop - 0.03, 0, [0, 0, 0], { gloss: 0.6 });
+  P(turned([[0, 0], [0.013, 0], [0.012, -0.012], [0.03, -0.045], [0.034, -0.075], [0.026, -0.1], [0, -0.108]], 16), 0xfff4d8, GLAZE, 0, -drop - 0.09, 0, [0, 0, 0], { gloss: 0.95 });
+}
+// a cobweb across a corner: radial threads from the corner and the spiral rungs between them (the corner at x, y, z;
+// it spans into -x (along the wall at z) and toward +z)
+export function cobweb(k, x, y, z, s = 0.4, dz = 1) {
+  const ends = []; for (let i = 0; i < 6; i++) { const a = i / 5 * Math.PI / 2; ends.push([x - Math.cos(a) * s, y - Math.sin(a) * s * 0.55, z + dz * Math.sin(a) * s * 0.8]); }
+  for (const e of ends) k.parts.push(sp(rodG([x, y, z], e, 0.0006, 3), 0xdcdcdc, PLAIN, [0, 0, 0], [0, 0, 0], { gloss: 0.3 }));
+  for (const f of [0.3, 0.5, 0.7, 0.88]) for (let i = 0; i < 5; i++) { const a = ends[i], b = ends[i + 1], p = (e) => [x + (e[0] - x) * f, y + (e[1] - y) * f - 0.01 * f, z + (e[2] - z) * f];
+    k.parts.push(sp(rodG(p(a), p(b), 0.0005, 3), 0xd4d4d4, PLAIN, [0, 0, 0], [0, 0, 0], { gloss: 0.3 })); }
+}
+// an aluminium ladder leant on a wall (x, z: its foot centre; ry: which way it faces; lean: off upright): box-section
+// stiles with rubber feet and end caps, ridged rungs riveted through
+export function ladder(k, x, z, ry, H = 2.45, W = 0.38, lean = 0.12) {
+  const P = put(k, x, z, ry), AL = 0xa8acb0, up = (t) => [Math.sin(lean) * H * t, Math.cos(lean) * H * t];
+  for (const s of [-1, 1]) { const [lx, ly] = up(0.5);
+    P(bev(0.025, H, 0.06, 0.004), AL, METAL, lx, ly, s * W / 2, [0, 0, -lean], { gloss: 0.65 });
+    P(bev(0.04, 0.05, 0.07, 0.01), 0x1a1a1a, LEATHER, 0.005, 0.025, s * W / 2, [0, 0, 0], { gloss: 0.15 });
+    const [tx, ty] = up(1); P(bev(0.03, 0.03, 0.065, 0.008), 0x2a2a2a, LEATHER, tx, ty, s * W / 2, [0, 0, -lean], { gloss: 0.2 }); }
+  for (let i = 0; i < 8; i++) { const t = (i + 0.7) / 8.4, [lx, ly] = up(t);
+    P(new THREE.CylinderGeometry(0.016, 0.016, W, 10), shade(AL, 0.92), METAL, lx, ly, 0, [Math.PI / 2, 0, 0], { gloss: 0.6 });
+    for (let r = 0; r < 3; r++) P(new THREE.TorusGeometry(0.0165, 0.0012, 3, 12), 0x8a8e92, METAL, lx, ly, -W / 2 + 0.08 + r * 0.11, [0, 0, 0], { gloss: 0.5 }); }
+}
+// a plastic mop bucket: tapered tub with a rim and pour lip, the wire handle in its lugs, a wringer basket clipped on
+export function mopBucket(k, x, z, col = 0x2a5a8a) {
+  const P = put(k, x, z, 0.4);
+  P(turned([[0, 0], [0.1, 0], [0.108, 0.01], [0.135, 0.27], [0.142, 0.28], [0.142, 0.3], [0.128, 0.295], [0.122, 0.04], [0, 0.04]], 22), col, PAINT, 0, 0, 0, [0, 0, 0], { gloss: 0.5 });
+  for (const s of [-1, 1]) P(bev(0.02, 0.04, 0.03, 0.006), shade(col, 0.85), PAINT, s * 0.14, 0.26, 0);
+  P(new THREE.TorusGeometry(0.15, 0.003, 4, 20, Math.PI), 0x9aa0a4, METAL, 0, 0.27, 0, [0, Math.PI / 2, 0], { gloss: 0.7 });
+  P(bev(0.12, 0.1, 0.08, 0.01), 0xffd400, PAINT, 0, 0.27, 0.09, [0, 0, 0], { gloss: 0.5 });
+}
+// the shed's joinery: corner boards up each corner, scalloped-free plain bargeboards with a finial, a four-pane window
+// in a frame with its sill and putty lines, the ledged door with T-hinges, a hasp and padlock
+export function shedTrim(k, { x0, x1, z0, z1, eave, ridge, col = 0x6f9380, win, door }) {
+  const S = (g, c, kind, pos, rot = [0, 0, 0], o = {}) => k.parts.push(sp(g, c, kind, pos, rot, o));
+  for (const x of [x0, x1]) for (const z of [z0, z1]) { const ox = x === x0 ? -1 : 1, oz = z === z0 ? -1 : 1;
+    S(bev(0.022, eave - 0.12, 0.08, 0.004), col, WOOD, [x + ox * 0.011, (eave + 0.12) / 2, z - oz * 0.04], [0, 0, 0], { gloss: 0.25, grain: UP });      // on the side
+    S(bev(0.08, eave - 0.12, 0.022, 0.004), col, WOOD, [x - ox * 0.04, (eave + 0.12) / 2, z + oz * 0.011], [0, 0, 0], { gloss: 0.25, grain: UP }); }  // on the end
+  const half = (x1 - x0) / 2 + 0.15, rise = (ridge - eave) * half / ((x1 - x0) / 2), sl = Math.hypot(half, rise), ang = Math.atan2(rise, half), cx = (x0 + x1) / 2;
+  for (const z of [z0 - 0.165, z1 + 0.165]) { for (const s of [-1, 1]) S(bev(sl, 0.13, 0.025, 0.005), col, WOOD, [cx + s * sl / 2 * Math.cos(ang), (eave + ridge) / 2 - 0.05, z], [0, 0, -s * ang], { gloss: 0.25 });
+    S(bev(0.05, 0.25, 0.045, 0.01), col, WOOD, [cx, ridge - 0.02, z], [0, 0, 0], { gloss: 0.25 }); S(new THREE.ConeGeometry(0.035, 0.08, 4).rotateY(Math.PI / 4), col, WOOD, [cx, ridge + 0.14, z], [0, 0, 0], { gloss: 0.25 }); }
+  if (win) { const { x, zc, y, w, h } = win, F = 0xf2f0e8;      // (a window in the x = x wall, facing -x)
+    for (const [ww, hh, dz, dy] of [[w + 0.06, 0.05, 0, h / 2 + 0.025], [w + 0.06, 0.05, 0, -h / 2 - 0.025], [0.05, h, -w / 2 - 0.0, 0], [0.05, h, w / 2, 0], [0.035, h, 0, 0], [w, 0.035, 0, 0]]) S(bev(0.04, hh, ww, 0.006), F, PAINT, [x - 0.025, y + dy, zc + dz], [0, 0, 0], { gloss: 0.35 });
+    S(bev(0.07, 0.03, w + 0.14, 0.008), F, PAINT, [x - 0.035, y - h / 2 - 0.065, zc], [0, 0, 0], { gloss: 0.35 }); }
+  if (door) { const { xc, z, y0 = 0.12, w, h } = door, D = shade(col, 0.95);      // (a door in the z = z wall, facing -z)
+    for (let i = 0; i < 6; i++) S(bev(w / 6 - 0.004, h, 0.02, 0.003), shade(D, 0.96 + (i % 2) * 0.06), WOOD, [xc - w / 2 + (i + 0.5) * w / 6, y0 + h / 2, z - 0.012], [0, 0, 0], { gloss: 0.25, grain: UP });
+    for (const y of [0.25, h / 2, h - 0.2]) S(bev(w - 0.06, 0.1, 0.02, 0.004), D, WOOD, [xc, y0 + y, z - 0.03], [0, 0, 0], { gloss: 0.25, grain: X1 });
+    for (const y of [0.25, h - 0.2]) { S(bev(0.32, 0.03, 0.005, 0.0015), 0x1a1a1a, METAL, [xc - w / 2 + 0.16, y0 + y, z - 0.0425], [0, 0, 0], { gloss: 0.4 }); S(bev(0.03, 0.08, 0.005, 0.0015), 0x1a1a1a, METAL, [xc - w / 2 - 0.01, y0 + y, z - 0.0425], [0, 0, 0], { gloss: 0.4 }); }
+    S(bev(0.14, 0.035, 0.006, 0.002), 0x8a8e92, METAL, [xc + w / 2 - 0.08, y0 + h / 2 + 0.08, z - 0.025], [0, 0, 0], { gloss: 0.6 });
+    S(bev(0.035, 0.045, 0.015, 0.006), 0xb08a30, METAL, [xc + w / 2 - 0.04, y0 + h / 2 + 0.03, z - 0.0475], [0, 0, 0], { gloss: 0.75 }); S(new THREE.TorusGeometry(0.012, 0.003, 4, 10, Math.PI), 0xb0b4b8, METAL, [xc + w / 2 - 0.04, y0 + h / 2 + 0.055, z - 0.0475], [0, 0, 0], { gloss: 0.8 }); }
+}

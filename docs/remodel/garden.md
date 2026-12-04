@@ -145,33 +145,33 @@ Sheets: `scratchpad/remodel/garden/` (`before/`, `after-N/`, `beforeafter-N.png`
 - [ ] Hanging baskets on brackets — garden.js garage outside block — 2 → ? — todo
 - [ ] Stains, crack, moss — garden.js garage outside block — 2 → ? — todo
 - [ ] Store window at the back — garden.js `glaze('x', ZB …)` — 2 → ? — todo
-- [ ] Shed: clapboard, gables, felt roof, bargeboards, window, door, hinges — garden.js shed block — 2 → ? — todo
+- [x] Shed: clapboard, gables, felt roof, bargeboards, window, door, hinges — garden.js shed block — 2 → 5 — done, `shedTrim`: corner boards, bargeboards with finials, a white window frame and sill on the wall, a ledged door with T-hinges, hasp and padlock (2.31.172)
 
 ## Garage (inside)
-- [ ] Strip light — garage.js top — 1 → ? — todo
-- [ ] Workbench (top, legs, shelf), vice — garage.js workbench block — 1/2 → ? — todo
-- [ ] Pegboard and the tools on it — garage.js pegboard block — 2 → ? — todo
-- [ ] Things on the bench (toolbox, jar, can, shaker, sandpaper) — garage.js bench block — 2 → ? — todo
-- [ ] Tool chest and crate under the bench — garage.js — 2/1 → ? — todo
-- [ ] Metal shelving — garage.js shelving block — 1 → ? — todo
-- [ ] Boxes, tubs, protein tubs, spray cans, screenwash on the shelves — garage.js shelving block — 2 → ? — todo
-- [ ] Chest freezer — garage.js freezer block — 3 → ? — todo
-- [ ] Gym: mat, weights bench, rack, barbell and plates — garage.js gym block — 1/2 → ? — todo
-- [ ] Dumbbell rack, dumbbells, kettlebells, spare plates — garage.js gym block — 2/3 → ? — todo
-- [ ] Punch bag and bracket — garage.js gym block — 3 → ? — todo
-- [ ] Fishing rods, rack, reels — garage.js fishing block — 2 → ? — todo
-- [ ] Waders, landing net, keep net — garage.js fishing block — 3/2/1 → ? — todo
-- [ ] Tackle box, bait tub, folding chair, wellies — garage.js fishing block — 2/1/1/3 → ? — todo
-- [ ] Bike hung from the ceiling — garage.js bike block — 2 → ? — todo
-- [ ] Tyres, extension reel — garage.js last lines — 2/1 → ? — todo
+- [x] Strip light — garage.js top — 1 → 5 — done: batten, diffuser, end caps, the pull cord (2.31.172)
+- [x] Workbench (top, legs, shelf), vice — garage.js workbench block — 1/2 → 5 — done: boarded top with bolts, apron, legs and rails, lower shelf; a cast vice with jaws, screw and tommy bar (2.31.172)
+- [x] Pegboard and the tools on it — garage.js pegboard block — 2 → 5 — done: holed board on battens, hooks, hammer, saws, screwdrivers, spanners, pliers, drill (2.31.172)
+- [x] Things on the bench (toolbox, jar, can, shaker, sandpaper) — garage.js bench block — 2 → 5 — done: toolbox, a jar of screws, can, shaker, sandpaper (2.31.172)
+- [x] Tool chest and crate under the bench — garage.js — 2/1 → 5 — done: drawer chest with handles; a bottle crate with bottles (2.31.172)
+- [x] Metal shelving — garage.js shelving block — 1 → 5 — done: boltless slotted-angle shelving with feet, beams and chipboard decks, off the wall (2.31.172)
+- [x] Boxes, tubs, protein tubs, spray cans, screenwash on the shelves — garage.js shelving block — 2 → 5 — done: card boxes with flaps, tape and labels, tubs with lids and bands, spray cans, screenwash jerrycans (2.31.172)
+- [x] Chest freezer — garage.js freezer block — 3 → 5 — done: rounded cabinet, lid seal, handle, hinges, thermostat lights, kick grille (2.31.172)
+- [x] Gym: mat, weights bench, rack, barbell and plates — garage.js gym block — 1/2 → 5 — done: rubber tiles, padded bench, rack, bar with collars and plates (2.31.172)
+- [x] Dumbbell rack, dumbbells, kettlebells, spare plates — garage.js gym block — 2/3 → 5 — done: rack, hex dumbbells, kettlebells, spare plates (2.31.172)
+- [x] Punch bag and bracket — garage.js gym block — 3 → 5 — done: stitched bag, top cap, swivel, four chains, the ceiling bracket (2.31.172)
+- [x] Fishing rods, rack, reels — garage.js fishing block — 2 → 5 — done: rack with notches and foot tray, rods with guides, reels and handles (2.31.172)
+- [x] Waders, landing net, keep net — garage.js fishing block — 3/2/1 → 5 — done: waders on their hook, a landing net with hoop and mesh, a folded keep net (2.31.172)
+- [x] Tackle box, bait tub, folding chair, wellies — garage.js fishing block — 2/1/1/3 → 5 — done: cantilever tackle box, bait tub, folding chair, wellies with tread and buckles (2.31.172)
+- [x] Bike hung from the ceiling — garage.js bike block — 2 → 5 — done: spoked wheels with tyres, frame, saddle, bars, chainring and cranks, on hooks (2.31.172)
+- [x] Tyres, extension reel — garage.js last lines — 2/1 → 5 — done: stacked tyres with tread; an extension reel with sockets and handle (2.31.172)
 
 ## The outside loo
 - [ ] Grimy walls, damp patches, ceiling — garden.js loo block — 2 → ? — todo
 - [ ] Frosted window, frame, sill — garden.js loo block — 2 → ? — todo
 - [x] Toilet pan and seat — garden.js loo block — 1 → 5 — done, `looPan`: pedestal, bowl, water, seat, the lid up against the flush pipe (2.31.169)
 - [ ] High-level cistern, brackets, flush pipe, chain, pull — garden.js loo block — 2 → 4 — part, `cistern` (ribbed, scrolled brackets, lever); the flush pipe and chain are still simple (2.31.169)
-- [ ] Ladder — garden.js loo block — 1 → ? — todo
-- [ ] Loo rolls, bucket, broom, cobweb, bare bulb — garden.js loo block — 1 → ? — todo
+- [x] Ladder — garden.js loo block — 1 → 5 — done, `ladder`: aluminium stiles, ridged rungs, rubber feet, end caps (2.31.172)
+- [x] Loo rolls, bucket, broom, cobweb, bare bulb — garden.js loo block — 1 → 5 — done: `looRoll`, `mopBucket`, `broom`, `cobweb` (into the room), `bareBulb` (rose, flex, holder, filament) (2.31.172)
 
 ## The cabin
 - [ ] Walls (clad outside, boards inside), plinth, floor — garden.js cabin block — 3/1 → ? — todo
