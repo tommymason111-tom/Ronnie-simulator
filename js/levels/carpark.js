@@ -33,7 +33,7 @@ export function buildCarPark(k, scene, { brick }) {
   const FLAGS = tileTex('#a8a39a', '#9d978d', '#7f7a72', 64);
   // (the land round about sits a little low: a solid bed under the tarmac and the road so there's no step to see)
   const bed = (x0, z0, x1, z1, col = 0x3a3c40) => B(x1 - x0, 0.36, z1 - z0, (x0 + x1) / 2, -0.18, (z0 + z1) / 2, col);
-  bed(0.4, -23.95, 16.6, -14.1); bed(5.6, -14.2, 16.6, -6.9); bed(-16.6, -24.1, 0.5, -14.4, 0x4e6a30); bed(16.5, -32.6, 30, 18, 0x4e6a30); bed(-60, -33, 60, -23.9, 0x35373b);
+  bed(0.4, -23.95, 16.6, -14.1); bed(5.6, -14.2, 16.6, -6.9); bed(-16.6, -24.1, 0.5, -14.385, 0x4e6a30); bed(16.5, -32.6, 30, 18, 0x4e6a30); bed(-60, -33, 60, -23.9, 0x35373b);
   k.floor(0.45, -21.7, 16.55, -14.12, TARMAC, 0.004, 3);  k.floor(5.6, -14.2, 16.55, -6.9, TARMAC, 0.004, 3);
   // the pavement along the pub's front and round to the door: stone flags, a kerb on the car park side
   // (block paving, like the photo: red-brown pavers in herringbone, a darker border)
@@ -44,7 +44,7 @@ export function buildCarPark(k, scene, { brick }) {
   k.floor(0.36, -15.15, 5.7, -14.12, BLOCKS, 0.008, 1.6); k.floor(5.6, -14.25, 6.25, -8.88, BLOCKS, 0.008, 1.6); k.floor(7.25, -23.9, 16.5, -21.75, BLOCKS, 0.006, 1.6);
   { const tri = new THREE.Shape([[0.36, -12.24], [2.28, -14.16], [0.36, -14.16]].map(([x, z]) => new THREE.Vector2(x, -z))); const g = new THREE.ShapeGeometry(tri); g.rotateX(-Math.PI / 2); g.translate(0, 0.008, 0); P(g, 0x9d978d); }
   { const tri = new THREE.Shape([[3.72, -8.88], [5.64, -11.28], [5.64, -8.88]].map(([x, z]) => new THREE.Vector2(x, -z))); const g = new THREE.ShapeGeometry(tri); g.rotateX(-Math.PI / 2); g.translate(0, 0.008, 0); P(g, 0x9d978d); }
-  B(5.3, 0.04, 0.14, 3.05, 0.02, -15.17, 0x8a8680); B(0.14, 0.04, 5.21, 6.25, 0.02, -11.645, 0x8a8680);
+  B(5.22, 0.04, 0.14, 3.09, 0.02, -15.17, 0x8a8680); B(0.14, 0.04, 5.21, 6.25, 0.02, -11.645, 0x8a8680);
   // the verge over to the left (in front of the toilets and the restaurant): grass, a hedge, trees
   // (ground.js: rough grass that only rises off the solid bed under it, flat at the kerbs and the pavement)
   for (const [x0, z0, x1, z1, seed] of [[-16.6, -24.0, 0.5, -15.1, 31], [0.45, -23.95, 7.2, -21.7, 32]]) groundPatch(k, { x0, z0, x1, z1, y: -0.004, step: 0.25, amp: 0.035, bias: 0, seed, edge: 0.3, kind: 'rough', tile: 1.6 });
@@ -82,7 +82,7 @@ export function buildCarPark(k, scene, { brick }) {
   const wall = (x0, z0, x1, z1, h = 0.95) => { const L = Math.hypot(x1 - x0, z1 - z0), along = Math.abs(x1 - x0) > Math.abs(z1 - z0);
     k.texBox(along ? L : 0.25, h, along ? 0.25 : L, (x0 + x1) / 2, h / 2, (z0 + z1) / 2, brick, { tile: 0.9 }); k.box(along ? L + 0.06 : 0.33, 0.07, along ? 0.33 : L + 0.06, (x0 + x1) / 2, h + 0.035, (z0 + z1) / 2, 0xb8b0a4); blk(x0 - 0.15, z0 - 0.15, x1 + 0.15, z1 + 0.15, h);
     for (let s = 0; s <= L + 0.01; s += 3.0) { const x = x0 + (x1 - x0) * s / L, z = z0 + (z1 - z0) * s / L; k.texBox(0.36, h + 0.15, 0.36, x, (h + 0.15) / 2, z, brick, { tile: 0.9 }); k.box(0.42, 0.08, 0.42, x, h + 0.19, z, 0xb8b0a4); } };
-  wall(0.5, -21.75, 7.2, -21.75); wall(7.2, -21.75, 7.2, -23.85); wall(16.55, -23.85, 16.55, -6.95); wall(10.98, -6.92, 16.55, -6.92); wall(0.42, -21.75, 0.42, -15.2);
+  wall(0.5, -21.75, 7.2, -21.75); wall(7.2, -21.75, 7.2, -23.77); wall(16.55, -23.77, 16.55, -6.95); wall(10.98, -6.92, 16.55, -6.92); wall(0.42, -21.75, 0.42, -15.27);
   leafyHedge(k, 0.6, -23.8, 7.0, -22.0, 1.4); leafyHedge(k, 16.75, -23.6, 17.5, -7.2, 1.7);
   const tree = (x, z, h = 4.5, r = 1.5) => { k.cyl(0.13, 0.18, h, x, h / 2, z, 0x4a3524, 10); for (let i = 0; i < 6; i++) { const a = i * 1.05; leafyBall(k, x + Math.cos(a) * r * 0.45, h + Math.sin(i * 2.1) * 0.3, z + Math.sin(a) * r * 0.45, r * 0.62, { n: 30, r: 0.16 }); } leafyBall(k, x, h + 0.55, z, r * 0.7, { n: 30, r: 0.16 }); blk(x - 0.25, z - 0.25, x + 0.25, z + 0.25, 3); };
   tree(-2.5, -20.5); tree(-8.5, -21.0, 5.0, 1.8); tree(-13.5, -19.5, 4.8, 1.6);
@@ -165,7 +165,7 @@ export function buildCarPark(k, scene, { brick }) {
     for (const dx of [-0.5, 0.5]) { S(bev(0.1, 1.9, 0.1, 0.012), DK, PAINT, 0.35, [6.35 + dx, 0.95, -23.4]); S(turned([[0.065, 0], [0.065, 0.02], [0.03, 0.05], [0, 0.06]], 4).rotateY(Math.PI / 4), DK, PAINT, 0.4, [6.35 + dx, 1.9, -23.4]); }
     for (const [dz, ry] of [[0.04, 0], [-0.04, Math.PI]]) board('THE OYSTERFLEET\nVACANCIES\nCHEF\n(MUST NOT EAT THE STOCK)', 6.35, -23.4 + dz, ry, 0.95, 0.95, 1.35, { bg: '#121212', fg: '#f4f0e6', border: '#c9a24a', size: 44 });
     // the low walls along the pavement (brick, a black sleeper edge to the bed) and the shrubs under the sign
-    k.texBox(6.6, 0.42, 0.24, 3.85, 0.21, -23.98, brick, { tile: 0.9 }); S(bev(6.47, 0.06, 0.32, 0.015, 2), 0xb8b0a4, STONE, 0.12, [3.785, 0.45, -23.98]);   // (stopped at the pier)
+    k.texBox(6.47, 0.42, 0.24, 3.785, 0.21, -23.83, brick, { tile: 0.9 }); S(bev(6.47, 0.06, 0.32, 0.015, 2), 0xb8b0a4, STONE, 0.12, [3.785, 0.45, -23.83]);   // (stopped at the pier)
     for (const [w, d, x, z] of [[4.2, 0.18, -2.2, -23.86], [0.18, 1.5, -4.25, -23.1]]) for (let i = 0; i < 2; i++) S(bev(w, 0.155, d, 0.012), [0x1a1a1a, 0x221e1a][i], 1, 0.15, [x, 0.08 + i * 0.16, z]);   // sleepers, two high
     leafyBall(k, 2.55, 0.55, -22.75, 0.6, { n: 40, r: 0.14 }); leafyBall(k, 6.05, 0.5, -22.65, 0.5, { n: 30, r: 0.13 });
     leafyBall(k, -1.2, 0.5, -23.1, 0.55, { n: 34, r: 0.13 });
@@ -223,9 +223,9 @@ export function buildCarPark(k, scene, { brick }) {
     k.label('OYSTERFLEET STORES · NEWS · OFF LICENCE · OPEN TIL LATE', 8.4, 0.55, [x, 3.0, z + 0.17], [0, 0, 0], { bg: '#1b6a3a', fg: '#fff', border: null, size: 60 });
     for (let i = 0; i < 4; i++) k.box(1.9, 0.9, 0.03, x - 3.15 + i * 2.1, 2.1, z + 0.08, 0x9aa0a6); k.halo(x, 2.6, z + 0.6, 2.5, 0xfff4d0); }
   // street lamps along the road, a bus stop, a couple of cars parked on the far side
-  for (let x = -40; x <= 40; x += 13) { k.cyl(0.06, 0.09, 5.6, x, 2.8, -32.0, 0x3a3e44, 8); k.box(0.07, 0.07, 1.2, x, 5.5, -31.45, 0x3a3e44); k.box(0.5, 0.12, 0.25, x, 5.45, -30.9, 0x2a2e34); k.box(0.42, 0.03, 0.2, x, 5.38, -30.9, 0xfff4d0); k.halo(x, 5.3, -30.9, 1.4, 0xfff0c0); }
-  { const x = -6, z = -32.2; k.box(3.2, 0.06, 1.3, x, 2.45, z, 0x2a2e34); for (const dx of [-1.5, 1.5]) k.cyl(0.04, 0.04, 2.45, x + dx, 1.22, z - 0.5, 0x2a2e34, 8); k.box(3.1, 2.1, 0.03, x, 1.3, z - 0.62, 0x8ea6ba); k.box(2.4, 0.06, 0.3, x, 0.45, z - 0.4, 0x6a6e74);
-    k.cyl(0.04, 0.04, 2.8, x + 2.2, 1.4, z + 0.5, 0x6a6e74, 8); k.box(0.45, 0.45, 0.04, x + 2.2, 2.6, z + 0.5, 0xd32f2f); k.label('BUS', 0.36, 0.14, [x + 2.2, 2.6, z + 0.53], [0, 0, 0], { bg: '#d32f2f', fg: '#fff', border: null, size: 80 }); }
+  for (let x = -40; x <= 40; x += 13) { k.cyl(0.06, 0.09, 5.48, x, 2.86, -32.0, 0x3a3e44, 8); k.box(0.07, 0.07, 1.2, x, 5.5, -31.45, 0x3a3e44); k.box(0.5, 0.12, 0.25, x, 5.45, -30.9, 0x2a2e34); k.box(0.42, 0.03, 0.2, x, 5.38, -30.9, 0xfff4d0); k.halo(x, 5.3, -30.9, 1.4, 0xfff0c0); }
+  { const x = -6, z = -32.2; k.box(3.2, 0.06, 1.3, x, 2.45, z, 0x2a2e34); for (const dx of [-1.5, 1.5]) k.cyl(0.04, 0.04, 2.45, x + dx, 1.22, z - 0.5, 0x2a2e34, 8); k.box(3.1, 2.1, 0.03, x, 1.3, z - 0.62, 0x8ea6ba); k.box(3.0, 0.06, 0.3, x, 0.45, z - 0.4, 0x6a6e74);
+    k.cyl(0.04, 0.04, 2.68, x + 2.2, 1.46, z + 0.5, 0x6a6e74, 8); k.box(0.45, 0.45, 0.04, x + 2.2, 2.6, z + 0.5, 0xd32f2f); k.label('BUS', 0.36, 0.14, [x + 2.2, 2.6, z + 0.53], [0, 0, 0], { bg: '#d32f2f', fg: '#fff', border: null, size: 80 }); }
   for (const c of [{ x: -20, z: -30.2, ry: Math.PI / 2, col: 0x6a7a8a, kind: 'hatch', plate: 'KE12 BAB' }, { x: 2, z: -30.2, ry: Math.PI / 2, col: 0xd8c08a, kind: 'estate', plate: 'MU62 FTR' }, { x: 26, z: -26.2, ry: -Math.PI / 2, col: 0x5a1a4a, kind: 'saloon', plate: 'BU66 OFF' }]) car(k, scene, c, P);
 }
 

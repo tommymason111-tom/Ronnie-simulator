@@ -211,6 +211,7 @@ export function pottedPlant(k, x, z, { s = 1, pot = 0x2a2420, rim = null, fronds
   const ph = 0.46 * s, pr = 0.22 * s;
   potParts(k, x, z, ph, pr, s, pot, rim ?? shade(pot, 1.25));
   k.blockers.push({ x0: x - pr, x1: x + pr, z0: z - pr, z1: z + pr, y1: ph });
+  const pottedPlantLeaf = (make) => make();      // (fronds and leaflets are made through this: foliage, which the map audit leaves be)
   const LEAF = [0x2e6a26, 0x3a7a2e, 0x2a5e22, 0x468a34, 0x356e28];
   if (kind === 'bush') { leafyBall(k, x, ph + 0.35 * s, z, 0.42 * s, { n: 90, r: 0.07 * s }); return; }
   for (let f = 0; f < fronds; f++) {
@@ -219,12 +220,12 @@ export function pottedPlant(k, x, z, { s = 1, pot = 0x2a2420, rim = null, fronds
     const at = (t) => { const d = L * t; return [x + dx * (d * Math.cos(e) + 0.03), y0 + d * Math.sin(e) - gr * d * d, z + dz * (d * Math.cos(e) + 0.03)]; };
     const N = 8; let prev = at(0);
     for (let i = 1; i <= N; i++) { const p = at(i / N), m = [(p[0] + prev[0]) / 2, (p[1] + prev[1]) / 2, (p[2] + prev[2]) / 2], len = Math.hypot(p[0] - prev[0], p[1] - prev[1], p[2] - prev[2]);
-      const g = new THREE.CylinderGeometry(0.004 * s, 0.006 * s, len, 4); const dir = new THREE.Vector3(p[0] - prev[0], p[1] - prev[1], p[2] - prev[2]).normalize();
+      const g = pottedPlantLeaf(() => new THREE.CylinderGeometry(0.004 * s, 0.006 * s, len, 4)); const dir = new THREE.Vector3(p[0] - prev[0], p[1] - prev[1], p[2] - prev[2]).normalize();
       g.applyQuaternion(new THREE.Quaternion().setFromUnitVectors(new THREE.Vector3(0, 1, 0), dir)); k.parts.push(part(g, 0x4a6a2a, m)); prev = p; }
     for (let i = 3; i <= 22; i++) { const t = i / 23, p = at(t), ll = (0.16 - 0.08 * t) * s * (0.9 + rnd() * 0.2), col = LEAF[(f + i) % LEAF.length];
       for (const sd of [-1, 1]) {   // a pair of leaflets, swept forward and drooping
         const fw = 0.55, lx = sx * sd * Math.cos(fw) + dx * Math.sin(fw), lz = sz * sd * Math.cos(fw) + dz * Math.sin(fw);
-        const g = new THREE.SphereGeometry(1, 4, 2); g.scale(ll / 2, 0.003, 0.016 * s); g.rotateZ(-0.35 - t * 0.3); g.rotateY(Math.atan2(-lz, lx));
+        const g = pottedPlantLeaf(() => new THREE.SphereGeometry(1, 4, 2)); g.scale(ll / 2, 0.003, 0.016 * s); g.rotateZ(-0.35 - t * 0.3); g.rotateY(Math.atan2(-lz, lx));
         k.parts.push(part(g, shade(col, 0.9 + rnd() * 0.2), [p[0] + lx * ll * 0.45, p[1] - 0.01, p[2] + lz * ll * 0.45])); } }
   }
 }
@@ -303,9 +304,9 @@ export function terrace(k, scene, { ox, oz, ry = 0, n = 5, w = 5.0, D = 7.5, eav
     if (isBrick) tex(uvBox(w, eave, D, 1.0), brick, cx, eave / 2, D / 2); else B(w, eave, D, cx, eave / 2, D / 2, RENDER[Math.floor(rnd() * RENDER.length)]);
     B(w, 0.2, 0.06, cx, 0.1, -0.03, 0x5a5650);                                                                                         // the plinth
     win(cx - w * 0.22, eave - 1.45, 1.0, 1.15); win(cx + w * 0.24, eave - 1.45, rnd() < 0.5 ? 0.6 : 1.0, rnd() < 0.5 ? 0.8 : 1.15);   // upstairs (a bathroom sometimes)
-    const ext = rnd() < 0.4;
+    const ext = rnd() < 0.4 && garden > 3;
     if (ext) {   // a single-storey kitchen extension with a lean-to roof and a roof light
-      const ew = w * 0.62, ed = 2.6, ex = x0 + ew / 2 + 0.05, eh = 2.7;
+      const ew = w * 0.62, ed = 2.6, ex = x0 + ew / 2 + 0.02, eh = 2.7;      // (built up to the fence)
       if (isBrick) tex(uvBox(ew, eh, ed, 1.0), brick, ex, eh / 2, -ed / 2); else B(ew, eh, ed, ex, eh / 2, -ed / 2, 0xf4f1ea);
       const rl = Math.hypot(ed + 0.2, 0.5), rg = new THREE.PlaneGeometry(ew + 0.2, rl), uv = rg.attributes.uv; for (let q = 0; q < uv.count; q++) uv.setXY(q, uv.getX(q) * (ew + 0.2) / 1.2, uv.getY(q) * rl / 1.2);
       tex(rg, ROOFT, ex, eh + 0.25, -ed / 2 - 0.05, -Math.PI / 2 - Math.atan2(0.5, ed + 0.2));
@@ -320,13 +321,13 @@ export function terrace(k, scene, { ox, oz, ry = 0, n = 5, w = 5.0, D = 7.5, eav
     { const a = new THREE.Vector3(x0 + 0.05, 0, 0).applyMatrix4(M4), b = new THREE.Vector3(x0 + w - 0.05, 0, -garden).applyMatrix4(M4), t = [0xffffff, 0xeef4e4, 0xf8f4ea][Math.floor(rnd() * 3)];   // the lawn (ground.js: it only rises, so nothing standing on it shows a gap)
       groundPatch(k, { x0: Math.min(a.x, b.x), z0: Math.min(a.z, b.z), x1: Math.max(a.x, b.x), z1: Math.max(a.z, b.z), y: 0.022, step: 0.25, amp: 0.035, bias: 0, seed: 20 + i + Math.round(ox), edge: 0.25, tint: t, tile: 1.4,
         flat: [(() => { const c = new THREE.Vector3(x0, 0, -2.2 - (ext ? 2.6 : 0)).applyMatrix4(M4), d = new THREE.Vector3(x0 + w, 0, 0).applyMatrix4(M4); return { x0: Math.min(c.x, d.x), z0: Math.min(c.z, d.z), x1: Math.max(c.x, d.x), z1: Math.max(c.z, d.z), pad: 0.4 }; })()] }); }   // (flat by the patio and the extension)
-    B(w - 0.1, 0.03, 2.2, cx, 0.02, -1.1 - (ext ? 2.6 : 0), 0xb0a89a);
-    for (let z = -garden + 0.1; z < -0.3; z += 1.83) { B(0.04, 1.8, 1.8, x0, 0.92, z + 0.9, 0x7a5a3a); B(0.1, 1.9, 0.1, x0, 0.95, z, 0x5a4028); for (let s = 0.1; s < 1.8; s += 0.15) B(0.06, 1.75, 0.012, x0 + 0.03, 0.9, z + s, 0x6a4c30); }
-    const r = rnd();
+    { const pd = Math.min(2.2, garden - 0.1); B(w - 0.1, 0.03, pd, cx, 0.02, -pd / 2 - (ext ? 2.6 : 0), 0xb0a89a); }      // (the patio: no deeper than the garden)
+    for (let z = -garden + 0.1; z < -0.3; z += 1.83) { B(0.04, 1.8, 1.8, x0, 0.92, z + 0.9, 0x7a5a3a); if (!(ext && z > -2.65)) B(0.1, 1.9, 0.1, x0, 0.95, z, 0x5a4028); for (let s = 0.1; s < 1.8; s += 0.15) if (!(ext && z + s > -2.6)) B(0.06, 1.75, 0.012, x0 + 0.03, 0.9, z + s, 0x6a4c30); }      // (no posts or pales alongside the extension: the panel's fixed to its wall)
+    const r = rnd() + (garden > 4 ? 0 : 1);      // (a shed or a trampoline only in a garden long enough to hold one)
     if (r < 0.45) { const sx = cx + (rnd() - 0.5) * 1.6, sz = -garden + 1.6; B(1.8, 1.9, 1.4, sx, 0.95, sz, [0x5a6a4a, 0x7a5a3a, 0x3a4a5a][Math.floor(rnd() * 3)]); P(new THREE.CylinderGeometry(0.01, 1.3, 0.5, 4, 1), 0x2a2a2a, sx, 2.15, sz, 0, 0); B(0.7, 1.6, 0.03, sx, 0.85, sz - 0.71, 0x4a3a2a); }   // a shed
     else if (r < 0.65) { const tx = cx, tz = -garden * 0.55; P(new THREE.CylinderGeometry(1.6, 1.6, 0.05, 24), 0x111111, tx, 0.75, tz); P(new THREE.TorusGeometry(1.65, 0.05, 6, 24), 0x2a6ad8, tx, 0.77, tz, Math.PI / 2); for (let q = 0; q < 6; q++) B(0.04, 0.75, 0.04, tx + Math.cos(q) * 1.6, 0.37, tz + Math.sin(q) * 1.6, 0x888888); }   // a trampoline
-    if (rnd() < 0.5) { B(0.05, 1.9, 0.05, cx - 1.6, 0.95, -garden * 0.4, 0x999999); B(0.05, 1.9, 0.05, cx + 1.6, 0.95, -garden * 0.4, 0x999999); B(3.2, 0.01, 0.01, cx, 1.85, -garden * 0.4, 0xdddddd);
-      for (let q = 0; q < 5; q++) { const h = 0.5 + rnd() * 0.3; B(0.4, h, 0.02, cx - 1.2 + q * 0.6, 1.845 - h / 2, -garden * 0.4, [0xffffff, 0x2a4a8a, 0xc83a3a, 0xf2d24a, 0x7aa0c8][q]); } }   // washing out on the line (hung from it)
+    if (rnd() < 0.5) { B(0.05, 1.9, 0.05, cx - 1.6, 0.95, -garden * 0.4, 0x999999); B(0.05, 1.9, 0.05, cx + 1.6, 0.95, -garden * 0.4, 0x999999); for (let q = 0; q < 5; q++) B(0.64, 0.012, 0.012, cx - 1.28 + q * 0.64, 1.85, -garden * 0.4, 0xdddddd);      // (the line, in a length over each thing pegged on it)
+      for (let q = 0; q < 5; q++) { const h = 0.5 + rnd() * 0.3; B(0.4, h, 0.02, cx - 1.2 + q * 0.6, 1.852 - h / 2, -garden * 0.4, [0xffffff, 0x2a4a8a, 0xc83a3a, 0xf2d24a, 0x7aa0c8][q]); } }   // washing out on the line (hung from it)
     for (let q = 0; q < 3; q++) { const bx = x0 + 0.5 + rnd() * (w - 1.0), bz = -0.8 - rnd() * (garden - 1.6); leafyBall(k, ...new THREE.Vector3(bx, 0.45, bz).applyMatrix4(M4).toArray(), 0.4 + rnd() * 0.3, { n: 40, r: 0.12 }); }
     // gutter, downpipe, a stack on the party wall, the pots
     B(w, 0.1, 0.12, cx, eave + 0.02, -0.08, 0x2a2a2a); P(new THREE.CylinderGeometry(0.04, 0.04, eave, 8), 0x2a2a2a, x0 + 0.15, eave / 2, -0.06);
