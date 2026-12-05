@@ -36,20 +36,20 @@ Sheets: `scratchpad/remodel/garden/` (`before/`, `after-N/`, `beforeafter-N.png`
 
 ## House: shell
 - [x] Outer walls, cream render — garden.js `wallRun` (RENDER_T) — 3 → 5 — done, a plinth band with a bellcast bead, rain streaks fading down from the sills and gutter (2.31.180)
-- [ ] Inside wall skins (painted) — garden.js `wallRun` inColor — 2 → ? — todo
-- [ ] Floors: dining boards, kitchen tiles, carpet — garden.js `k.floor` — 3 → ? — todo
+- [x] Inside wall skins (painted) — garden.js `wallRun` inColor — 2 → 5 — done, gardenfit6 `paintSkin` on every inside face (roller laps, the brush cut-in under the ceiling, shading into the corners, the hoover's knocks over the skirting, the sofa's and the armchair's rubs, grubby hands round the switches and doorways, a cleaner patch and an empty hook where a picture hung); the old 1cm skin boxes are gone, so nothing pokes through them (2.31.201)
+- [x] Floors: dining boards, kitchen tiles, carpet — garden.js `k.floor` — 3 → 5 — done, gardenfit6 `boardFloor` (each board its own tone, staggered butt joints with their nails, a worn path from the kitchen round the table, dust along the walls), `tileFloor` (each tile its own tone, one from another batch, one cracked corner to corner with a chip, a dulled path, grime along the units), carpet on `floorSheet` (traffic lanes, darker along the skirting, a tea stain by the sofa), `doorBar` where floors meet (oak T-bar, brass and aluminium strips). kit.js `floor` itself stays for the shared pass (2.31.201)
 - [x] Skirting boards and coving — garden.js `trim` — 1 → 5 — done, `trimRun`: torus skirting, cove (2.31.163)
 - [x] Door architraves — garden.js `arch` — 1 → 5 — done, `architrave`: plinth blocks, bead (2.31.163)
 - [x] Back windows (frames, mullion, sills, top-light openers) — garden.js `glaze` + openers — 2 → 5 — done, gardenfit3.js `windowUnit`: rounded uPVC frames, beads and gaskets, top-hung sashes with lever handles, trickle vents, sloped sills with drips and end caps, window boards (2.31.180)
 - [x] Upstairs windows with nets — garden.js upstairs block — 2 → 5 — done, `windowUnit` (top openers), nets behind (2.31.180)
 - [x] Back door frame, back step, doormats — garden.js back-door block — 1 → 5 — done, `doorFrame` (rebate stops, butt hinges, keep, ribbed threshold, weather bar), `doorLeaf` hung open, `backStep` (bullnose, wear, a chip) (2.31.180)
-- [ ] Front door (inside face), hall window — garden.js front door line — 1 → ? — todo
+- [x] Front door (inside face), hall window — garden.js front door line — 1 → 5 — done, gardenfit6 `frontDoorIn`: the frame filling the hole (it showed a gap over the door) with gaskets, the leaf with two fielded panels, the fanlight's obscure glass in its bead with the radial bars, the letterbox's brush cowl, lever on a backplate and a thumb-turn, hinge knuckles, a brush strip, the door chain; an architrave; the key rack moved off the frame (2.31.201)
 - [x] Ceiling — garden.js `ceil` — 1 → 5 — done, Artex stipple (`stippleTex`), `loftHatch`, two `smokeAlarm`s (2.31.180)
 - [x] Hipped roof, soffits, fascias, ridge tiles, gutter — garden.js roof block — 3/1 → 5 — done, `fasciaRun` (moulded, soffit vents), `gutterRun` (half-round, brackets, unions, outlets), `ridgeRun` (half-round ridge and hip tiles on mortar) (2.31.180)
 - [x] TV aerials — garden.js roof block — 2 → 5 — done, `aerial` (mast, clamps, boom, dipole box, directors, reflector, coax) (2.31.180)
 - [x] Downpipes with brackets and shoes, waste and overflow pipes, outside tap — garden.js outside block — 2 → 5 — done, `downpipeRun` (swan necks, sockets, clips, shoes, gullies), `pipeRun` waste and overflow with clips, `wallTap` (2.31.180)
 - [x] Weathering streaks on the render — garden.js outside block — 2 → 5 — done, `streak` (vertex-colour fades under sills and at random) (2.31.180)
-- [ ] Inside walls (dining | kitchen | living | hall) — garden.js `wallRun` (t 0.12) — 2 → ? — todo
+- [x] Inside walls (dining | kitchen | living | hall) — garden.js `wallRun` (t 0.12) — 2 → 5 — done, painted skins both sides (`paintSkin`), corner beads on the two free ends (`wallEnd`), a hairline crack over the dining room door (`hairCrack`); they stop at the outer walls' faces now (they ran into them) (2.31.201)
 - [x] Wallpaper, dado rails, tongue-and-groove panelling — garden.js `paper`, `tngTex` — 3/1 → 5 — done, moulded dado rails (torus and fillets) (2.31.180)
 - [x] Light switches and sockets — garden.js `sw` — 1 → 5 — done, `switchPlate`: rocker, double socket, screws (2.31.163)
 - [x] Ceiling lights (pendant shade, hall light, lamps) — garden.js `k.lamp`, pendant line — 1 → 5 — done, `pendant`: rose, flex, lathe shades (2.31.163)
@@ -229,3 +229,12 @@ Part 5 (2026-12-04): 2.31.192 (garage and loo) 38 -> 14; 2.31.194 (the fences, t
   window. Round bushes / hedges (outdoor.js) are for the shared pass.
 - 5 known audit entries, all the house's inside walls: the kitchen's walls (4.4,y,3.6..8, -0.6,y,2), a gap at 2.2,2,12.
 - Budget: garden sun shadow casters 123 of 145 and shadow-map draws 126 of 150 after 2.31.196 (143 / 142 before part 5).
+
+## Part 6 (2.31.201): the last rows
+- Every row is at 5 (round bushes / hedges in outdoor.js stay for the shared pass, kit.js `floor` too).
+- Map audit: the last 5 known entries fixed (the inside walls stop at the outer walls' faces; the 1cm skin boxes things
+  poked through are now flat painted skins; the front door's frame fills its hole); the armchair moved 7cm off the
+  short wall it was 6cm into. Garden known list 5 -> 0, nothing allowed for it.
+- Budget: sun shadow casters still 123 of 145, shadow-map draws 126 (everything new is in `k.parts`; the floors are
+  one mesh each, as before). The garden's own dice (garden.js `rnd`) are untouched: gardenfit6 has its own.
+

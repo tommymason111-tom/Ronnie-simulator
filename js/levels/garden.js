@@ -35,6 +35,7 @@ import { windowUnit, pipeRun, pipeClip, gutterRun, downpipeRun, wallTap, streak,
 import { put, onWall, mould, rodG } from './gardenfit.js';
 import { cabinShell, cabinWindow, cabinDoors, cabinCurtains, pavingSlab, floodlight, lattice, cabinCeiling, cabinRoof, tvWall, dartCabinet, barStool, coffeeTable, phone, cardMachine, sweetBowl, lightboxCase, rugEdge, pedalBin, crate, binBags, festoonHolder, ledChannels } from './gardenfit4.js';
 import { bellBead, arris, dpc, crack, moss, feltRoof, ledgedDoor, doorCasing, dampSkin, flake, joistCeiling, cisternWorks, storeInside, fasciaBoard, tintedSheet, weathering, timberPost, concretePost, fencePanels, trellisPanel, scrollBracket, solarLantern, basketFrame, concreteBays, soilTop, flower, wingTex, wingGeo, farHouse, conifer } from './gardenfit5.js';
+import { paintSkin, wallEnd, hairCrack, pictureHook, boardFloor, tileFloor, floorSheet, pathWear, doorBar, frontDoorIn } from './gardenfit6.js';
 import { sp, bev, tagRange, PAINT as K_PAINT, WOOD as K_WOOD, STONE as K_STONE, METAL as K_METAL } from './surface.js';
 
 export const BBQ_SPOT = { x: -4.8, z: 0.35 };        // the grill (Ian stands behind it, his back to the house)
@@ -282,22 +283,39 @@ export function buildGarden(scene) {
   // ======================================================== THE HOUSE (x -6.5..4.5, z 2..12)
   let room_photos;
   const HX0 = -6.5, HX1 = 4.5, HZ0 = 2, HZ1 = 12, CEIL = 2.6, TOP = 5.4;
-  // floors: wood in the dining room, tiles in the kitchen, carpet in the living room / hall
-  k.floor(HX0, HZ0, -0.6, 7.2, woodTex('#8a5a32'), 0.004, 1.4);
-  k.floor(-0.6, HZ0, HX1, 6.4, tileTex('#e8e4dc', '#dcd8d0', '#b0aaa0', 64), 0.004, 0.8);
-  k.floor(HX0, 7.2, -0.6, HZ1, carpetTex('#8a8070', '#9a9080', '#7a7060'), 0.004, 1.2);
-  k.floor(-0.6, 6.4, HX1, HZ1, carpetTex('#8a8070', '#9a9080', '#7a7060'), 0.0041, 1.2);
+  // floors: wood in the dining room, tiles in the kitchen, carpet in the living room / hall (gardenfit6: each board and
+  // tile its own tone, butt joints and nails, a cracked tile, worn paths where people walk, dust in along the walls)
+  boardFloor(k, HX0, HZ0, -0.6, 7.2, woodTex('#8a5a32'), { y: 0.004, repeat: 1.4, seed: 3,
+    wear: (x, z) => Math.max(pathWear([[-0.6, 2.9], [-2.4, 3.0], [-3.35, 4.2], [-3.3, 5.6], [-2.6, 6.6], [-2.4, 7.2]], 0.5)(x, z), pathWear([[-4.6, 7.2], [-5.3, 6.4], [-5.25, 4.6]], 0.4)(x, z) * 0.7),
+    walls: [['x', HZ0 + 0.1, HX0, -0.6], ['z', HX0 + 0.1, HZ0, 7.2], ['z', -0.66, HZ0, 7.2]] });
+  tileFloor(k, -0.6, HZ0, HX1, 6.4, tileTex('#e8e4dc', '#dcd8d0', '#b0aaa0', 64), { y: 0.004, repeat: 0.8, sz: 0.2, seed: 5, odd: [11, 4], cracked: [6, 9],
+    wear: (x, z) => Math.max(pathWear([[-0.5, 2.9], [0.4, 4.7], [3.3, 4.9], [3.6, 6.4]], 0.45)(x, z), pathWear([[3.3, 4.9], [3.35, 2.95], [2.4, 2.95]], 0.4)(x, z)),
+    walls: [['z', 3.9, 2.15, 6.3], ['x', 2.5, 1.0, 3.8], ['x', 5.75, 1.35, 3.86], ['z', -0.54, HZ0, 5.7], ['x', HZ0 + 0.1, -0.6, 1.0]] });
+  { const CARPET = carpetTex('#8a8070', '#9a9080', '#7a7060'), STAIN = new THREE.Color(0.86, 0.74, 0.62);
+    const worn = (x, z) => Math.max(pathWear([[2.1, 11.6], [2.1, 8.6], [3.9, 6.6]], 0.42)(x, z), pathWear([[1.15, 7.05], [0.2, 7.7], [-1.0, 9.4], [-2.6, 9.6]], 0.45)(x, z), pathWear([[-3.6, 7.2], [-2.7, 9.0]], 0.4)(x, z) * 0.8);
+    const pile = (x, z, c) => { const w = worn(x, z), e = Math.min(Math.abs(x - HX0) - 0.1, Math.abs(z - HZ1) - 0.1, Math.abs(x - 1.15) - 0.06, Math.abs(x - HX1) - 0.1);
+      c.setScalar(0.95 + Math.sin(x * 3.1 + z * 0.7) * 0.015 + Math.sin(z * 4.3 - x) * 0.012).lerp(STAIN, 0).multiplyScalar(1 + w * 0.1);
+      if (w > 0) c.lerp(new THREE.Color(0.94, 0.92, 0.9), w * 0.18);
+      if (e < 0.12) c.multiplyScalar(0.84 + Math.max(0, e) * 1.33);
+      const st = 1 - Math.hypot((x + 1.55) / 0.13, (z - 10.45) / 0.09); if (st > 0) c.multiply(STAIN.clone().lerp(new THREE.Color(1, 1, 1), 1 - Math.min(1, st * 2.5))); };      // (a tea stain by the sofa)
+    floorSheet(k, HX0, 7.2, -0.6, HZ1, CARPET, { y: 0.004, repeat: 1.2, step: 0.2, colour: pile });
+    floorSheet(k, -0.6, 6.4, HX1, HZ1, CARPET, { y: 0.0041, repeat: 1.2, step: 0.2, colour: pile }); }
+  doorBar(k, 'z', -0.6, 2.4, 3.4, 0.12, 'oak');                                                    // boards | tiles in the dining-kitchen doorway
+  doorBar(k, 'x', 7.2, HX0 + 0.1, -2.2, 0.03, 'brass');                                            // boards | carpet, dining | living
+  doorBar(k, 'x', 6.4, 3.4, HX1 - 0.1, 0.04, 'ali', 0.0041);                                       // tiles | carpet, kitchen | hall
+  doorBar(k, 'z', 1.15, 6.6, 7.5, 0.04, 'brass', 0.0041);                                          // carpet | carpet in the living room door
   // outer walls: cream painted render outside (like the photo), painted inside, two storeys tall
   const RENDER_T = renderTex();
-  wallRun('x', HZ0, HX0 - 0.1, HX1 + 0.1, TOP, [[-4.9, -2.7, 0.9, 2.15], [0.0, 1.0, 0, 2.1], [1.9, 3.6, 1.0, 2.15], [-4.9, -2.7, 3.3, 4.5], [2.2, 3.1, 3.4, 4.4]], { tex: RENDER_T, inColor: PAINT, inSign: 1 });
-  wallRun('x', HZ1, HX0 - 0.1, HX1 + 0.1, TOP, [[-5.6, -3.4, 0.9, 2.15], [1.6, 2.6, 0, 2.1]], { tex: RENDER_T, inColor: PAINT, inSign: -1 });
-  wallRun('z', HX0, HZ0, HZ1, TOP, [[8.5, 10, 1.0, 2.1]], { tex: RENDER_T, inColor: PAINT, inSign: 1 });
-  wallRun('z', HX1, HZ0, HZ1, TOP, [], { tex: RENDER_T, inColor: PAINT, inSign: -1 });
+  wallRun('x', HZ0, HX0 - 0.1, HX1 + 0.1, TOP, [[-4.9, -2.7, 0.9, 2.15], [0.0, 1.0, 0, 2.1], [1.9, 3.6, 1.0, 2.15], [-4.9, -2.7, 3.3, 4.5], [2.2, 3.1, 3.4, 4.4]], { tex: RENDER_T });
+  wallRun('x', HZ1, HX0 - 0.1, HX1 + 0.1, TOP, [[-5.6, -3.4, 0.9, 2.15], [1.6, 2.6, 0, 2.1]], { tex: RENDER_T });
+  wallRun('z', HX0, HZ0, HZ1, TOP, [[8.5, 10, 1.0, 2.1]], { tex: RENDER_T });
+  wallRun('z', HX1, HZ0, HZ1, TOP, [], { tex: RENDER_T });
   glaze('x', HZ0, -4.9, -2.7, 0.9, 2.15, WHITE, { top: 0.35 }); glaze('x', HZ0, 1.9, 3.6, 1.0, 2.15, WHITE, { top: 0.35 });
   glaze('x', HZ1, -5.6, -3.4, 0.9, 2.15, WHITE, { out: 1, panes: 3, top: 0.35 }); glaze('z', HX0, 8.5, 10, 1.0, 2.1, WHITE, { top: 0.3 });
   // upstairs: a double window with top openers (left, over the dining room) and a single one (over the kitchen), net curtains behind
   for (const [a, b, y0, y1] of [[-4.9, -2.7, 3.3, 4.5], [2.2, 3.1, 3.4, 4.4]]) { const g = new THREE.Mesh(new THREE.PlaneGeometry(b - a, y1 - y0), new THREE.MeshLambertMaterial({ map: laceTex(), color: 0xf0f0ea })); g.position.set((a + b) / 2, (y0 + y1) / 2, HZ0 + 0.06); g.rotation.y = Math.PI; scene.add(g); glaze('x', HZ0, a, b, y0, y1, WHITE, { top: 0.3, sillIn: false, panes: b - a > 1.2 ? 2 : 1 }); }
-  R(1.6, HZ1 - 0.06, 2.6, HZ1 + 0.06, 2.05, 1.025, 0xf4f4f0); k.cyl(0.03, 0.03, 0.06, 2.45, 1.0, HZ1 - 0.09, 0xd4af37, 8);   // front door (shut, white uPVC like the photo)
+  frontDoorIn(k, { x0: 1.6, x1: 2.6, zi: HZ1 - 0.1, zo: HZ1 + 0.1, zl: HZ1 + 0.105, H: 2.1, fy: 1.54, R: 0.28 });   // front door from the hall (shut, white uPVC like the photo; its outside: lewisFront.js)
+  k.colliders.push({ min: new THREE.Vector3(1.6, 0, HZ1 - 0.1), max: new THREE.Vector3(2.6, 2.1, HZ1 + 0.1) });
   // ceiling + roof
   const ceil = new THREE.Mesh(new THREE.PlaneGeometry(HX1 - HX0, HZ1 - HZ0), new THREE.MeshBasicMaterial({ color: 0xfaf8f4, map: (() => { const t = stippleTex(canvasTex); t.wrapS = t.wrapT = THREE.RepeatWrapping; t.repeat.set(5, 5); return t; })() }));
   ceil.rotation.x = Math.PI / 2; ceil.position.set((HX0 + HX1) / 2, CEIL, (HZ0 + HZ1) / 2); scene.add(ceil);
@@ -321,9 +339,9 @@ export function buildGarden(scene) {
     for (const [x, h, up] of [[-1.0, 1.4, 0], [-9.5, 1.2, 0.025]]) aerial(k, x, y0 + R2 + up + 0.08, mz, h);
   }
   // inside walls: dining | kitchen (door near the window), kitchen | living room
-  wallRun('z', -0.6, HZ0, 6.4, CEIL, [[2.4, 3.4, 0, 2.05]], { color: PAINT, t: 0.12 });
+  wallRun('z', -0.6, HZ0 + 0.1, 6.4, CEIL, [[2.4, 3.4, 0, 2.05]], { color: PAINT, t: 0.12 });
   wallRun('x', 6.4, -0.6, 3.4, CEIL, [], { color: PAINT, t: 0.12 });
-  wallRun('z', 1.15, 6.4, HZ1, CEIL, [[6.6, 7.5, 0, 2.05]], { color: PAINT, t: 0.12 });              // living room | hallway (behind the L sofa), doorway at the far end
+  wallRun('z', 1.15, 6.4, HZ1 - 0.1, CEIL, [[6.6, 7.5, 0, 2.05]], { color: PAINT, t: 0.12 });              // living room | hallway (behind the L sofa), doorway at the far end
   k.lamp(2.3, 2.45, 9.0, 0xfff4e0, 0.1);                                                              // hall light                                // kitchen | living room: solid (into the kitchen via the dining room)
   // --- kitchen: worktops round the side and back, sink, fridge, island bar with stools
   const TOP_C = 0x2a2a2e, UNIT = 0xf2f2ee;
@@ -376,7 +394,28 @@ export function buildGarden(scene) {
   // a short wall off the end of the dining/kitchen wall into the room, with the armchair backed against it, facing the TV
   wallRun('x', 7.2, -2.2, -0.54, CEIL, [], { color: PAINT, t: 0.12 });
   wallRun('z', -0.6, 6.34, 7.26, CEIL, [], { color: PAINT, t: 0.12 });                               // ...joined to the kitchen wall (no gap at the corner)                               // dining | living: a short wall out from the kitchen corner (the rest stays open)
-  { const ax = -1.35, az = 7.78, ry = Math.atan2(-(-5.9 - ax), -(11.4 - az));
+  // the painted skins on every inside face (gardenfit6 paintSkin: roller laps, the cut-in under the ceiling, shading into
+  // the corners, scuffs, grubby hands round the switches and doors, a cleaner patch where a picture hung), the corner
+  // beads on the short walls' free ends, a hairline crack over the dining room door, an empty picture hook
+  { const S = (axis, c, a0, a1, d, seed, o = {}) => paintSkin(k, axis, c, a0, a1, 0, CEIL, d, { base: PAINT, seed, ...o });
+    S('x', HZ0 + 0.1, HX0 + 0.1, -0.66, 1, 1, { holes: [[-4.9, -2.7, 0.9, 2.15]] });                                        // dining, back wall
+    S('x', HZ0 + 0.1, -0.54, HX1 - 0.1, 1, 2, { holes: [[0.0, 1.0, 0, 2.1], [1.9, 3.6, 1.0, 2.15]] });                       // kitchen, back wall
+    S('x', HZ1 - 0.1, HX0 + 0.1, 1.09, -1, 3, { holes: [[-5.6, -3.4, 0.9, 2.15]], scuffs: [[-2.5, 0.8, 0.55, 0.12], [-0.4, 0.82, 0.4, 0.1]], prints: [[-0.2, 0.3]] });   // living, front wall (the sofa's back rubs)
+    S('x', HZ1 - 0.1, 1.21, HX1 - 0.1, -1, 4, { holes: [[1.6, 2.6, 0, 2.1]], prints: [[2.75, 1.2]] });                       // hall, front wall
+    S('z', HX0 + 0.1, HZ0 + 0.1, HZ1 - 0.1, 1, 5, { holes: [[8.5, 10, 1.0, 2.1]] });                                       // dining | living, side wall
+    S('z', HX1 - 0.1, HZ0 + 0.1, HZ1 - 0.1, -1, 6, { ghosts: [[7.3, 7.72, 1.45, 1.95]], scuffs: [[9.9, 0.9, 0.32, 0.26], [11.1, 0.45, 0.45, 0.16]] });   // kitchen | hall, side wall
+    S('z', -0.66, HZ0 + 0.1, 7.14, -1, 7, { holes: [[2.4, 3.4, 0, 2.05]], ghosts: [[6.5, 6.9, 1.3, 1.72]], prints: [[3.55, 1.2]] });   // dining side of the kitchen wall
+    S('z', -0.54, HZ0 + 0.1, 6.34, 1, 8, { holes: [[2.4, 3.4, 0, 2.05]], prints: [[3.55, 1.2]] });                          // kitchen side
+    S('z', -0.54, 6.46, 7.26, 1, 9);                                                                                       // its short end into the living room
+    S('x', 6.34, -0.54, 3.4, -1, 10);                                                                                      // kitchen | living + hall
+    S('x', 6.46, -0.54, 1.09, 1, 11); S('x', 6.46, 1.21, 3.4, 1, 12);
+    S('z', 1.09, 6.46, HZ1 - 0.1, -1, 13, { holes: [[6.6, 7.5, 0, 2.05]], prints: [[7.65, 1.2]] });                          // living | hall
+    S('z', 1.21, 6.46, HZ1 - 0.1, 1, 14, { holes: [[6.6, 7.5, 0, 2.05]] });
+    S('x', 7.14, -2.2, -0.66, -1, 15, { scuffs: [[-1.6, 0.35, 0.5, 0.18]] }); S('x', 7.26, -2.2, -0.54, 1, 16, { scuffs: [[-1.4, 0.78, 0.6, 0.14]] });   // the short wall (the armchair's back)
+    wallEnd(k, 'x', 7.2, -2.2, 0.12, CEIL); wallEnd(k, 'x', 6.4, 3.4, 0.12, CEIL);
+    hairCrack(k, 'z', -0.66, [[3.52, 2.21], [3.57, 2.31], [3.54, 2.4], [3.62, 2.5]], -1);
+    pictureHook(k, 'z', HX1 - 0.1, 7.51, 1.93, -1); pictureHook(k, 'z', -0.66, 6.7, 1.69, -1); }
+  { const ax = -1.35, az = 7.85, ry = Math.atan2(-(-5.9 - ax), -(11.4 - az));      // (its back just clear of the short wall: it was 6cm into it)
     sofa(k, { x: ax, z: az, len: 0.95, depth: 0.85, ry, color: 0x6a3a2a, seats: 1, pillows: 1 }); k.spawns.push(new THREE.Vector3(ax, 0.6, az)); }
   cabinet(k, { x: -6.1, z: 8.2, ry: -Math.PI / 2, w: 0.8, d: 0.6, h: 0.6, col: 0x5a3a22, rows: [[0.15, 1, 'drawer'], [0, 1, 'door']], legs: true }); k.spawns.push(new THREE.Vector3(-6.1, 0.66, 8.2));   // side table
   cabinet(k, { x: -5.98, z: 11.47, ry: -Math.PI / 2, w: 0.78, d: 0.78, h: 0.5, col: 0x3a2a1a, rows: [[0, 2, 'door']], handle: 'bar', knobCol: 0x9aa0a6 });   // TV unit
@@ -418,7 +457,7 @@ export function buildGarden(scene) {
     trim('z', 1.21, 6.46, 6.6, 1); trim('z', 1.21, 7.5, HZ1 - 0.1, 1); trim('x', HZ1 - IN, 1.21, 1.6, -1); trim('x', HZ1 - IN, 2.6, 3.4, -1); trim('x', 6.46, 1.21, 3.4, 1);
     // door architraves on the inside openings
     const arch = (axis, c, a0, a1, t = 0.12) => architrave(k, axis, c, a0, a1, 2.05, t, SKIRT);
-    arch('z', -0.6, 2.4, 3.4); arch('z', 1.15, 6.6, 7.5); architrave(k, 'x', HZ0 + 0.106, 0.0, 1.0, 2.1, 0, SKIRT, [1]);
+    arch('z', -0.6, 2.4, 3.4); arch('z', 1.15, 6.6, 7.5); architrave(k, 'x', HZ0 + 0.106, 0.0, 1.0, 2.1, 0, SKIRT, [1]); architrave(k, 'x', HZ1 - 0.106, 1.6, 2.6, 2.1, 0, SKIRT, [-1]);
     // feature wallpaper on the living room's side wall (above a dado rail) and in the hall
     const paper = (seed) => canvasTex(256, 256, (g, w, h) => { g.fillStyle = seed ? '#d8d0bc' : '#cfd8cc'; g.fillRect(0, 0, w, h);
       g.strokeStyle = seed ? 'rgba(150,120,80,0.35)' : 'rgba(90,120,90,0.35)'; g.lineWidth = 3;
@@ -458,7 +497,7 @@ export function buildGarden(scene) {
       k.parts.push(part(new THREE.ConeGeometry(0.1, 0.14, 4), 0x5a6a2a, [1.27, 1.95, fz + 0.3], [Math.PI / 2, 0, 0], [0.3, 1, 1]));
       k.box(0.005, 0.05, 0.3, 1.242, 1.81, fz, 0xc9a24a); k.label("IAN'S CARP, 23LB 4OZ", 0.28, 0.045, [1.2455, 1.81, fz], [0, Math.PI / 2, 0], { bg: '#c9a24a', fg: '#2a1a10', border: null, size: 40 }); }
     plank(k, 'z', -0.54, 4.6, 2.12, 0.5, 0.16, 1); k.label("HOME", 0.46, 0.13, [-0.517, 2.12, 4.6], [0, Math.PI / 2, 0], { bg: '#f4ece0', fg: '#3a2a1a', border: null, size: 80 });
-    keyRack(k, 'x', HZ1 - 0.106, 1.6, 1.45, -1);
+    keyRack(k, 'x', HZ1 - 0.106, 3.05, 1.45, -1);
     mirror(k, 'z', 1.219, 10.45, 1.45, 0.52, 0.92, 1);                                                   // hall mirror
     clockCase(k, 'z', -0.66, 4.6, 1.95, -1, 0.17);
     { const cm = new THREE.Mesh(new THREE.CircleGeometry(0.15, 24), new THREE.MeshLambertMaterial({ map: clockTex() })); cm.position.set(-0.673, 1.95, 4.6); cm.rotation.y = -Math.PI / 2; scene.add(cm); }
