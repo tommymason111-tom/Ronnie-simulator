@@ -220,3 +220,26 @@ The scans we have are drawn at full detail on phones already (the HIGH tier show
   - The exploded sheet takes `--light` (dark clothes) and `--worn` (clothes left on their parts: Harry is dressed
     head to foot). A scan whose arms already hang has them swung out a little instead of lowered from a T-pose
     (`docs/mockups/bodyparts/harry_rig.png`).
+
+## Smooth cuts (2.31.x, the owner 2026-12-05: the parts' edges were "jagged, sharp")
+
+Each body part used to be whichever triangles' points mostly followed its bones, so the edge between two parts zigzagged
+along the scan's triangles (a sawtooth with spikes, plain on the exploded sheets). Now every rigged body's parts are cut
+along smooth lines, after the weights are made, in `tools/rig/rig_character.py` `smooth_cuts` (called from `detail.py`;
+`recut_glb(<glb>)` cuts a finished rig in place):
+
+- The trunk is cut level: pelvis / belly halfway between the hips and the waist (+3 cm), belly / chest halfway between
+  spine 1 and 2. Every other join (neck, shoulders, elbows, wrists, fingers, hips, knees, ankles) is a plane fitted to
+  its loop (a robust fit; the shoulder's plane leans 0.35 along the arm). Points near the plane are relabelled to its side.
+- Edges that cross the plane are cut: a point already near it is moved onto it (if no triangle gets thin or flips),
+  otherwise the edge is split. Cut points close together (4 mm or 30% of an edge) are one point, and one within 3 mm of a
+  triangle's other corner is that corner, so no hair-thin triangle is left to be pulled apart.
+- A new or moved point takes the blend of its edge's two ends' skin weights, so the body bends exactly as before; the
+  joins are seamless (the same points either side). Triangle count +1-3%; bones unchanged.
+- The labels ship in the glb: `rig.parts` and `rig.tpart` (one a triangle, base64), on `rag.rig` at runtime; the
+  exploded sheets (`tools/rig/exploded.mjs`) use them.
+- Checked by `tools/rig/cutcheck.mjs` (sharp turns a metre of join, spikes, slivers) in `tests/rig.test.mjs`: uncut,
+  21-46 turns a metre and 440-1000 spikes; cut, 3.5-8.6 and 6-77. The rig test's tearing, inside showing and stretch
+  stay as they were (sums over the poses within a few %; Connor, Chloe and Ian a little better, Ben a little worse).
+- The fall pose is a free ragdoll and lands differently run to run: Harry's old and new bodies both sometimes show
+  0.39-0.46% inside there (limit 0.40%), so a lone fall failure is that, not the cuts.

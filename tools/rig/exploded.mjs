@@ -22,7 +22,7 @@ await startGame(p, { place: 'grid', mode: 'roam', dev: true });
 const who = only || await p.evaluate(async () => Object.keys((await import('./js/squad.js')).SQUAD));
 const joins = {};
 for (const w of who) {
-  const r = await p.evaluate(async ([w, RIG, BG, WORN]) => {
+  const r = await p.evaluate(async ([w, RIG, BG, WORN, SC]) => {
     RS.renderer.setAnimationLoop(null);
     const T = RS.THREE;
     sessionStorage.setItem('rs_rig', RIG ? '1' : '0');
@@ -37,8 +37,8 @@ for (const w of who) {
     // the parts, with the trunk cut into neck / chest / belly by height and depth
     const sh = D.find(d => d.name === 'uArmL').a, hd = D.find(d => d.name === 'head').a, pel = D.find(d => d.name === 'pelvis'), ch = D.find(d => d.name === 'chest');
     const bellyY = (pel.center.y + ch.center.y) / 2 + 0.04, cz = ch.center.z;
-    const label = new Array(n);
-    for (let v = 0; v < n; v++) { let L = nameOf(part[v]); const y = P.getY(v), z = P.getZ(v), x = P.getX(v);
+    const label = new Array(n), OWN = rag.rig && rag.rig.tpart;
+    for (let v = 0; v < n && !OWN; v++) { let L = nameOf(part[v]); const y = P.getY(v), z = P.getZ(v), x = P.getX(v);
       if (L === 'chest' || L === 'belly' || L === 'neck') L = y > sh.y + 0.03 && Math.abs(x) < 0.11 ? 'neck' : (y < bellyY && z > cz - 0.02 ? 'belly' : 'chest');
       if (L === 'head' && y < hd.y - 0.01) L = 'neck';
       label[v] = L; }
@@ -54,10 +54,15 @@ for (const w of who) {
     const sk = new Float32Array(n); for (let v = 0; v < n; v++) sk[v] = isSkin(col(v)) ? 1 : 0;
     const nb = Array.from({ length: n }, () => []); for (let t = 0; t < ix.length; t += 3) { const a = ix[t], b2 = ix[t + 1], c = ix[t + 2]; nb[a].push(b2, c); nb[b2].push(a, c); nb[c].push(a, b2); }
     let s2 = sk; for (let it = 0; it < 6; it++) { const s3 = new Float32Array(n); for (let v = 0; v < n; v++) { let s = s2[v], k = 1; for (const q of nb[v]) { s += s2[q]; k++; } s3[v] = s / k; } s2 = s3; }
-    if (!WORN) for (let v = 0; v < n; v++) if (s2[v] < 0.4 && cloth[label[v]]) label[v] = cloth[label[v]];
+    // (a rebuilt body names its own parts, one a triangle, cut along smooth joins: rig_character.smooth_cuts)
+    const TP = OWN ? Uint8Array.from(atob(OWN), ch => ch.charCodeAt(0)) : null, PN = OWN ? rag.rig.parts : null;
+    if (TP && TP.length !== ix.length / 3) return { err: 'parts ' + TP.length + ' vs ' + ix.length / 3 + ' triangles' };
+    if (TP) for (let t = 0; t < ix.length; t += 3) for (let k = 0; k < 3; k++) label[ix[t + k]] = label[ix[t + k]] || PN[TP[t / 3]];
+    if (!WORN && !TP) for (let v = 0; v < n; v++) if (s2[v] < 0.4 && cloth[label[v]]) label[v] = cloth[label[v]];
     // pieces: each triangle to the label most of its corners have
     const pieces = new Map();
-    for (let t = 0; t < ix.length; t += 3) { const L = [label[ix[t]], label[ix[t + 1]], label[ix[t + 2]]]; const k = L[1] === L[2] ? L[1] : L[0]; if (!pieces.has(k)) pieces.set(k, []); pieces.get(k).push(ix[t], ix[t + 1], ix[t + 2]); }
+    for (let t = 0; t < ix.length; t += 3) { const L = [label[ix[t]], label[ix[t + 1]], label[ix[t + 2]]]; let k = L[1] === L[2] ? L[1] : L[0];
+      if (TP) { k = PN[TP[t / 3]]; if (!WORN) { const cl = (s2[ix[t]] + s2[ix[t + 1]] + s2[ix[t + 2]]) / 3 < 0.4; if (cl && cloth[k]) k = cloth[k]; } } if (!pieces.has(k)) pieces.set(k, []); pieces.get(k).push(ix[t], ix[t + 1], ix[t + 2]); }
     // (a rebuilt body: its skin bones, each drawn as a dot on the piece of skin it sits on, coloured by its kind)
     const dots = [];
     if (rag.rig && rag.rig.skin) { const k = rag.rig.skin, inv = m.skeleton.boneInverses, Mx = new T.Matrix4(), hp = new T.Vector3();
@@ -93,7 +98,7 @@ for (const w of who) {
       const bb = new T.Box3().setFromObject(root), cen = bb.getCenter(new T.Vector3()), size = bb.getSize(new T.Vector3());
       const aspect = PW / PH, hh = Math.max(size.y / 2, size.x / 2 / aspect) * 1.06;
       const cam = new T.OrthographicCamera(-hh * aspect, hh * aspect, hh, -hh, 0.01, 20); cam.position.set(cen.x, cen.y, 6); cam.lookAt(cen.x, cen.y, 0);
-      const R = RS.renderer, W2 = PW * 2, H2 = PH * 2, rt = new T.WebGLRenderTarget(W2, H2), buf = new Uint8Array(W2 * H2 * 4); rt.texture.colorSpace = T.SRGBColorSpace;
+      const R = RS.renderer, W2 = PW * SC, H2 = PH * SC, rt = new T.WebGLRenderTarget(W2, H2), buf = new Uint8Array(W2 * H2 * 4); rt.texture.colorSpace = T.SRGBColorSpace;
       R.setRenderTarget(rt); R.render(sc, cam); R.readRenderTargetPixels(rt, 0, 0, W2, H2, buf); R.setRenderTarget(null);
       const cv = document.createElement('canvas'); cv.width = W2; cv.height = H2; const cx = cv.getContext('2d'), id = cx.createImageData(W2, H2);
       for (let y = 0; y < H2; y++) id.data.set(buf.subarray((H2 - 1 - y) * W2 * 4, (H2 - y) * W2 * 4), y * W2 * 4);
@@ -122,8 +127,8 @@ for (const w of who) {
     step(30); rag.setMode('ragdoll'); rag.parts.chest.body.velocity.set(0, 1, -3); step(45); measure('fall');
     av.remove && av.remove(); if (rag.group.parent) rag.group.parent.remove(rag.group);
     const top = Object.entries(tally).sort((a, c) => c[1] - a[1]).slice(0, 12);
-    return { pc: [...pieces].map(([k, t]) => k + ":" + t.length / 3).join(", "), body: bodyP, cloth: clothP, parts: labels.map(l => l.k), joins: top, tris: ix.length / 3, bones: rag.bones.length };
-  }, [w, RIG, BG, WORN]);
+    return { pc: [...pieces].map(([k, t]) => { let lo = 9, hi = -9; for (const v of t) { lo = Math.min(lo, P.getY(v)); hi = Math.max(hi, P.getY(v)); } return k + ":" + t.length / 3 + " y " + lo.toFixed(3) + "-" + hi.toFixed(3); }).join(", ") + " tris " + ix.length / 3 + " own " + !!TP + " geo " + (g === m.geometry), body: bodyP, cloth: clothP, parts: labels.map(l => l.k), joins: top, tris: ix.length / 3, bones: rag.bones.length };
+  }, [w, RIG, BG, WORN, Math.max(2, +process.env.SHEET_SCALE || 2)]);
   if (r.err) { console.log(w, r.err); continue; }
   if (process.env.PIECES) console.log('pieces', r.pc);
   // the sheet: the picture, the labels and a title, as an upright phone screen
@@ -140,7 +145,7 @@ ${RIG ? `<div style="position:absolute;right:10px;top:560px;font-size:8.5px;opac
 <img src="${r.cloth.png}" style="position:absolute;left:0;top:574px;width:390px;height:190px">
 ${tags(r.body.lab, 56)}${tags(r.cloth.lab, 574)}
 <div style="position:absolute;left:0;bottom:0;width:390px;height:58px;padding:6px 14px;box-sizing:border-box;font-weight:500;font-size:9.5px;opacity:.85">worst joins (triangles pulled past 2.5x): ${r.joins.slice(0, 3).map(([k, v]) => k + ' ' + v).join(', ') || 'none'}</div></body></html>`;
-  const pg = await b.newPage({ viewport: { width: 390, height: 844 } }); await pg.setContent(html); await pg.screenshot({ path: path.join(out, w + (RIG ? '_rig' : '') + '.png') }); await pg.close();
+  const pg = await b.newPage({ viewport: { width: 390, height: 844 }, deviceScaleFactor: +process.env.SHEET_SCALE || 1 }); await pg.setContent(html); await pg.screenshot({ path: path.join(out, w + (RIG ? '_rig' : '') + '.png') }); await pg.close();
   joins[w + (RIG ? '_rig' : '')] = { parts: r.parts, bones: r.bones, tris: r.tris, joins: r.joins };
   console.log(w, r.parts.length, 'parts', r.bones, 'bones;', r.joins.slice(0, 4).map(([k, v]) => k + ' ' + v).join(', '));
 }

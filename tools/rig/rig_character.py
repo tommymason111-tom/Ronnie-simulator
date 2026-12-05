@@ -705,6 +705,347 @@ def all_cuts(P, N, UV, T, J4, W4, names, inv, legside, J, mid=None):
     return keep, out
 
 
+# ---- SMOOTH CUTS (docs/characters/plan.md, "Smooth cuts"): the body's parts (head, neck, chest, belly, pelvis, upper
+# arms, forearms, hands, fingers, thighs, shins, feet) meet along smooth loops, not along the scan's triangle edges.
+# Each part is where its drivers' weights are most; between two parts the join is a plane fitted to where they meet
+# (through the joint, square to the limb, or level across the trunk), the triangles it crosses split along it, a point
+# within SNAP of the plane (of its edge's length) taken as on it (no slivers), so every join is an even ring of points
+# shared by both parts (one skin: the same weights either side). Labels per triangle go in the rig (rig.parts, rig.tpart).
+PART_OF = [('upperarm_twist_', 'upper arm'), ('upperarm_', 'upper arm'), ('forearm_twist_', 'forearm'), ('forearm_', 'forearm'),
+           ('hand_', 'hand'), ('fingers_', 'fingers'), ('middle_', 'fingers'), ('thigh_twist_', 'thigh'), ('thigh_', 'thigh'),
+           ('shin_', 'shin'), ('foot_', 'foot'), ('toe_', 'foot')]
+TRUNK_OF = {'hips': 'pelvis', 'spine_01': 'belly', 'spine_02': 'chest', 'chest': 'chest', 'neck': 'neck', 'head': 'head', 'clavicle_l': 'chest', 'clavicle_r': 'chest'}
+SNAP = E('SNAP', 0.5)          # a point this close to the plane (of its edge) is moved onto it ...
+SNAP_M = E('SNAP_M', 0.05)     # ... if that's no further than this (m) ...
+MIN_EDGE = E('MIN_EDGE', 0.002)  # no cut closer than this (m) to a point ...
+MIN_T = E('MIN_T', 0.0)          # ... nor than this share of its edge
+CORNER_REL = E('CORNER_REL', 0.25)  # a cut point nearer a triangle's other corner than this share of its edge is that corner,
+CORNER_M = E('CORNER_M', 0.003)     # up to this far (the triangle across that edge folds by as much)
+MERGE_M = E('MERGE_M', 0.004)   # two cut points across one triangle closer than this (m) are one ...
+MERGE_REL = E('MERGE_REL', 0.3)  # ... or than this share of the shorter edge they're on
+MIN_ANG = E('MIN_ANG', 15.0)    # ... and leaves no triangle round it with an angle under this (degrees), nor turned over
+CUT_BAND = E('CUT_BAND', 0.06)  # the most (m) a join moves from where the weights put it
+CUTS = E('CUTS', 1)
+CUT_SKIP = [x for x in E('CUT_SKIP', '').split(',') if x]     # parts left as the weights have them (e.g. 'head')
+
+
+def unit(v): v = np.asarray(v, float); return v / max(1e-9, np.linalg.norm(v))
+
+
+def part_names(names):
+    out = []
+    for nm in names:
+        if nm in TRUNK_OF: out.append(TRUNK_OF[nm]); continue
+        for pre, lab in PART_OF:
+            if nm.startswith(pre): out.append(lab + ' ' + nm[-1].upper()); break
+        else: out.append(nm)
+    parts = sorted(set(out)); return parts, np.array([parts.index(x) for x in out])
+
+
+def smooth_cuts(P, N, UV, T, J4, W4, names, J, kind=None, carry=None):
+    """(new points P, N, UV, J4, W4; the triangles; each triangle's part; the parts' names). kind: points that never weld
+    together (a patch's and the skin it's tucked under) differ in it. carry: (joints, weights) a point, the skin's own
+    weights: a new point takes the blend of its edge's two ends (so the skin moves as it did: the same weights either side
+    of a join, and nothing about the rig changes)."""
+    from scipy.sparse import coo_matrix
+    from scipy.sparse.csgraph import dijkstra, connected_components
+    parts, gof = part_names(names); NG, ND, n = len(parts), len(names), len(P)
+    key = np.round(P * 1e5).astype(np.int64)
+    if kind is not None: key = np.concatenate([key, kind[:, None]], 1)
+    _, winv = np.unique(key, axis=0, return_inverse=True); winv = winv.reshape(-1); nw = winv.max() + 1
+    X = np.zeros((nw, 3)); np.add.at(X, winv, P); X /= np.bincount(winv, minlength=nw)[:, None]
+    CW = np.zeros((nw, ND)); np.add.at(CW, (np.repeat(winv, 4), J4.reshape(-1)), W4.reshape(-1)); CW /= np.maximum(1e-9, CW.sum(1, keepdims=True))
+    GW = np.zeros((nw, NG)); np.add.at(GW.T, gof, CW.T)
+    Tw = winv[T]; E2 = np.concatenate([Tw[:, [0, 1]], Tw[:, [1, 2]], Tw[:, [2, 0]]]); E2 = np.unique(np.sort(E2[E2[:, 0] != E2[:, 1]], 1), axis=0)
+    if not is_tpose(J): E2 = E2[~(arm_seam(CW, E2, names) & (X[E2, 1] < J['shoulder'][1] - CUT_BELOW).all(1))]      # (where arm and side lay touching)
+    el = np.linalg.norm(X[E2[:, 0]] - X[E2[:, 1]], axis=1) + 1e-7
+    G = coo_matrix((np.concatenate([el, el]), (np.concatenate([E2[:, 0], E2[:, 1]]), np.concatenate([E2[:, 1], E2[:, 0]]))), shape=(nw, nw)).tocsr()
+    # (each part's weight smoothed a little along the surface first: the 8-bit, four-a-point weights are speckled)
+    A = coo_matrix((np.ones(2 * len(E2)), (np.concatenate([E2[:, 0], E2[:, 1]]), np.concatenate([E2[:, 1], E2[:, 0]]))), shape=(nw, nw)).tocsr()
+    deg = np.asarray(A.sum(1)).reshape(-1) + 1
+    for _ in range(4): GW = (GW + A @ GW) / deg[:, None]
+    lab = GW.argmax(1)
+    ns, sc_ = connected_components(coo_matrix((np.ones(len(E2)), (E2[:, 0], E2[:, 1])), shape=(nw, nw)), directed=False)
+    ssize = np.bincount(sc_, minlength=ns)[sc_]
+    def islands(lab):          # (a stray bit of one part inside another goes to the part round it; a separate piece of
+        for _ in range(3):     # skin, like a patch, split by a join is two parts, not strays)
+            same = lab[E2[:, 0]] == lab[E2[:, 1]]; e = E2[same]
+            nc, cc = connected_components(coo_matrix((np.ones(len(e)), (e[:, 0], e[:, 1])), shape=(nw, nw)), directed=False)
+            size = np.bincount(cc, minlength=nc); big = np.zeros(NG, int)
+            for g in range(NG):
+                m = cc[lab == g]
+                if len(m): big[g] = size[np.bincount(m).argmax()]
+            small = (size[cc] < np.maximum(1, 0.2 * big[lab])) & (size[cc] < 0.25 * ssize)
+            if not small.any(): break
+            d = E2[~same]; votes = np.zeros((nw, NG))
+            for a, b in ((0, 1), (1, 0)):
+                f = small[d[:, a]]; np.add.at(votes, (d[f, a], lab[d[f, b]]), 1)
+            ch = small & (votes.sum(1) > 0); lab[ch] = votes[ch].argmax(1)
+        return lab
+    lab = islands(lab)
+    planes = {}
+    # (the trunk: pelvis, belly and chest by level planes, from the joints: the belt line half-way from the crotch to the
+    # waist and a little up, under the chest half-way between the spine's two joints. The weights' own line between the
+    # spine bones wanders, and the belly's bone barely shows on some)
+    gi = {g: i for i, g in enumerate(parts)}; tri3 = [gi[g] for g in ('pelvis', 'belly', 'chest')]
+    yP = (J['pelvis'][1] + J['waist'][1]) / 2 + 0.03; yC = (J['spine1'][1] + J['spine2'][1]) / 2 + float(os.environ.get('YC_OFF', 0))
+    if CUTS:
+        t3 = np.isin(lab, tri3); y = X[:, 1]
+        lab[t3] = np.where(y[t3] < yP, gi['pelvis'], np.where(y[t3] < yC, gi['belly'], gi['chest']))
+        lab = islands(lab)
+        up = np.array([0.0, 1.0, 0.0])
+        planes[tuple(sorted((gi['pelvis'], gi['belly'])))] = (np.array([0, yP, 0.0]), up if gi['belly'] > gi['pelvis'] else -up)
+        planes[tuple(sorted((gi['belly'], gi['chest'])))] = (np.array([0, yC, 0.0]), up if gi['chest'] > gi['belly'] else -up)
+    if CUTS:
+        cent = np.array([X[lab == g].mean(0) if (lab == g).any() else np.zeros(3) for g in range(NG)])
+        for _ in range(2):
+            pairs = {}
+            for a, b in E2[lab[E2[:, 0]] != lab[E2[:, 1]]]:
+                k = (min(lab[a], lab[b]), max(lab[a], lab[b])); pairs.setdefault(k, []).extend((a, b))
+            for (ga, gb), vs in sorted(pairs.items()):
+                vs = np.unique(vs)
+                if len(vs) < 10 or ((ga, gb) in planes and ga in tri3 and gb in tri3): continue
+                if CUT_SKIP and (parts[ga].split(' ')[0] in CUT_SKIP or parts[gb].split(' ')[0] in CUT_SKIP): continue
+                Q = X[vs]; c = Q.mean(0); want = unit(cent[gb] - cent[ga]); fixed = None
+                # (the shoulder: square to the arm's line out of the body, tipped by the arm's own line: a T-posed arm's
+                # join is upright, a hanging arm's runs from the top of the shoulder down and in to the armpit)
+                pa, pb = parts[ga], parts[gb]
+                if {pa[:9], pb[:9]} == {'chest', 'upper arm'} or {pa, pb[:9]} == {'chest', 'upper arm'} or {pb, pa[:9]} == {'chest', 'upper arm'}:
+                    sx = 1 if (pa + pb).endswith('L') else -1; sh, el = np.array(J['shoulder'], float), np.array(J['elbow'], float)
+                    fixed = unit(np.array([sx, 0.0, 0.0]) + 0.35 * unit((el - sh) * [sx, 1, 1]))
+                    if pa.startswith('upper arm'): fixed = -fixed
+                for it in range(3):          # (a plane through the join, robust to strays: refitted without the furthest)
+                    u, s_, vt = np.linalg.svd(Q - c); nrm = vt[2] * (1 if vt[2] @ want >= 0 else -1)
+                    if nrm @ want < math.cos(math.radians(40)): nrm = want
+                    if fixed is not None: nrm = fixed
+                    d = (Q - c) @ nrm; keep = np.abs(d) <= max(0.004, np.percentile(np.abs(d), 85))
+                    if keep.sum() < 8: break
+                    c = Q[keep].mean(0)
+                d = (Q - c) @ nrm
+                band = min(CUT_BAND, max(0.012, 1.5 * np.percentile(np.abs(d), 95)))
+                R = np.max(np.linalg.norm(Q - c, axis=1)) + 0.02
+                near = dijkstra(G, indices=vs, limit=2 * band, directed=False, min_only=True)
+                m = np.isfinite(near) & np.isin(lab, (ga, gb)) & (np.linalg.norm(X - c, axis=1) < R)
+                dd = (X - c) @ nrm; m &= np.abs(dd) < band
+                lab[m] = np.where(dd[m] > 0, gb, ga); planes[(ga, gb)] = (c, nrm)
+                if os.environ.get('CUT_DEBUG'): print('  join %s / %s: %d points, band %.3f, R %.3f, n %s, %d relabelled' % (pa if fixed is not None else parts[ga], parts[gb], len(vs), band, R, np.round(nrm, 2), m.sum()))
+            lab = islands(lab)
+        # (what's left of a join off its plane, out of the band: the part on the wrong side of it grown over, point by
+        # point along the join, near the join only)
+        for _ in range(40):
+            ch = 0
+            for a, b in E2[lab[E2[:, 0]] != lab[E2[:, 1]]]:
+                ga, gb = lab[a], lab[b]; k = (min(ga, gb), max(ga, gb))
+                if k not in planes: continue
+                c, nrm = planes[k]; da, db = (X[a] - c) @ nrm, (X[b] - c) @ nrm
+                if da * db < 0: continue
+                side = k[1] if da > 0 else k[0]
+                for v in (a, b):
+                    if lab[v] != side: lab[v] = side; ch += 1
+            if not ch: break
+        lab = islands(lab)
+        t3 = np.isin(lab, tri3); lab[t3] = np.where(y[t3] < yP, gi['pelvis'], np.where(y[t3] < yC, gi['belly'], gi['chest']))
+    # ---- the cut: every edge between two parts that their plane crosses is split there (or a point near it is on it)
+    on = np.zeros(nw, bool); cutp = {}
+    P, N, UV = P.copy(), N.copy(), UV.copy(); moved = np.zeros(n, bool)
+    CJ, CWt = (np.asarray(carry[0]), np.asarray(carry[1], float)) if carry is not None else (J4, W4.astype(float))
+    def blend(p, q, t):
+        d = {}
+        for j, w in zip(CJ[p], CWt[p]): d[int(j)] = d.get(int(j), 0) + (1 - t) * w
+        for j, w in zip(CJ[q], CWt[q]): d[int(j)] = d.get(int(j), 0) + t * w
+        top = sorted(d.items(), key=lambda kv: -kv[1])[:4]; top += [(0, 0.0)] * (4 - len(top)); sw = sum(w for _, w in top) or 1
+        return [j for j, _ in top], [w / sw for _, w in top]
+    mvJ, mvW = {}, {}
+    def crossings():
+        out = []
+        for a, b in E2[lab[E2[:, 0]] != lab[E2[:, 1]]]:
+            ga, gb = lab[a], lab[b]; k = (min(ga, gb), max(ga, gb))
+            if k not in planes or on[a] or on[b]: continue
+            c, nrm = planes[k]; da, db = (X[a] - c) @ nrm, (X[b] - c) @ nrm
+            if da * db >= 0: continue
+            out.append((a, b, da / (da - db))); out.append((b, a, db / (db - da)))
+        return out
+    # (a point close to its join is moved onto it, along the edge the join crosses: no sliver of a triangle either side,
+    # and the point stays on the skin, its texture and weights carried along that edge)
+    if os.environ.get('CUT_ONLY'):      # (debugging: only the joins named, e.g. CUT_ONLY='belly/chest')
+        want = os.environ['CUT_ONLY'].split(',')
+        for k in list(planes):
+            if parts[k[0]] + '/' + parts[k[1]] not in want: del planes[k]
+    best = {}
+    for a, b, t in crossings():
+        if t < SNAP and t * np.linalg.norm(X[b] - X[a]) < SNAP_M and (a not in best or t < best[a][1]): best[a] = (b, t)
+    ue = {}
+    for tri in T:
+        for x, y in ((tri[0], tri[1]), (tri[1], tri[2]), (tri[2], tri[0])): ue.setdefault((winv[x], winv[y]), []).append((x, y)); ue.setdefault((winv[y], winv[x]), []).append((y, x))
+    copies = {}
+    for v in range(n): copies.setdefault(winv[v], []).append(v)
+    wt = {}
+    for ti, tri in enumerate(Tw):
+        for v in set(tri.tolist()): wt.setdefault(v, []).append(ti)
+    def minang(p0, p1, p2):
+        e = [p1 - p0, p2 - p1, p0 - p2]; L = [np.linalg.norm(x) + 1e-12 for x in e]
+        return min(math.acos(max(-1, min(1, -(e[i] @ e[(i + 1) % 3]) / (L[i] * L[(i + 1) % 3])))) for i in range(3))
+    def ok_move(a, tgt):     # (never a triangle round it made thin or turned over by the move)
+        for ti in wt.get(a, []):
+            tri = Tw[ti]
+            if len(set(tri.tolist())) < 3: continue
+            q0 = [X[v] for v in tri]; q1 = [tgt if v == a else X[v] for v in tri]
+            n0 = np.cross(q0[1] - q0[0], q0[2] - q0[0]); n1 = np.cross(q1[1] - q1[0], q1[2] - q1[0])
+            if n1 @ n0 <= 0.3 * (n0 @ n0) and n0 @ n0 > 0: return False
+            if minang(*q1) < min(math.radians(MIN_ANG), minang(*q0)): return False
+        return True
+    for a, (b, t) in sorted(best.items()):
+        if on[b]: continue
+        tgt = X[a] * (1 - t) + X[b] * t; Ca = CW[a] * (1 - t) + CW[b] * t
+        if not ok_move(a, tgt): continue
+        for v in copies[a]:
+            u = next((y for x, y in ue.get((a, b), []) if x == v), None)
+            P[v] = tgt
+            if u is not None:
+                UV[v] = UV[v] * (1 - t) + UV[u] * t; nn = N[v] * (1 - t) + N[u] * t; N[v] = nn / max(1e-9, np.linalg.norm(nn))
+            mvJ[v], mvW[v] = blend(v, u if u is not None else copies[b][0], t); moved[v] = True
+        X[a] = tgt; CW[a] = Ca; on[a] = True
+    # (a cut that would land within MIN_EDGE of a point (where that point couldn't be moved onto it) goes through the
+    # point instead: no hair-thin edge)
+    for a, b, t in crossings():
+        if (t * np.linalg.norm(X[a] - X[b]) < MIN_EDGE or t < MIN_T) and not on[b]: on[a] = True
+    for a, b, t in crossings(): cutp[(a, b)] = t
+    if os.environ.get('CUT_DEBUG'):
+        left = {}
+        for a, b in E2[lab[E2[:, 0]] != lab[E2[:, 1]]]:
+            k = (min(lab[a], lab[b]), max(lab[a], lab[b]))
+            if (a, b) not in cutp and not (on[a] or on[b]): left[k] = left.get(k, 0) + 1
+        print('  joins not on their plane:', {parts[k[0]] + '/' + parts[k[1]] + ('' if k in planes else ' (no plane)'): v for k, v in left.items()})
+    # (two cut points closer than MERGE_M across one triangle (a sliver the join crosses lengthwise) are one point: the
+    # same place and weights, so no hair-thin triangle between them is pulled apart as the body bends)
+    ck = lambda a, b: (a, b) if a < b else (b, a)
+    cpos = {k: X[k[0]] * (1 - cutp[k]) + X[k[1]] * cutp[k] for k in cutp if k[0] < k[1]}
+    par = {k: k for k in cpos}
+    def find(k):
+        while par[k] != k: par[k] = par[par[k]]; k = par[k]
+        return k
+    for tri in Tw:
+        ks = [ck(tri[i], tri[(i + 1) % 3]) for i in range(3)]; ks = [k for k in ks if k in cpos]
+        for i in range(len(ks)):
+            for j in range(i + 1, len(ks)):
+                lim = max(MERGE_M, MERGE_REL * min(np.linalg.norm(X[ks[i][0]] - X[ks[i][1]]), np.linalg.norm(X[ks[j][0]] - X[ks[j][1]])))
+                if np.linalg.norm(cpos[ks[i]] - cpos[ks[j]]) < lim: par[find(ks[i])] = find(ks[j])
+    groups = {}
+    for k in cpos: groups.setdefault(find(k), []).append(k)
+    gpos, gwt = {}, {}
+    # (a cut point very near a triangle's other corner (a sliver crossed along) is that corner: same place, same weights;
+    # kept to a few mm, as the triangle across the cut edge folds by that much)
+    for tri in Tw:
+        for i in range(3):
+            k = ck(tri[i], tri[(i + 1) % 3]); o = tri[(i + 2) % 3]
+            if k in cpos and o not in k and np.linalg.norm(cpos[k] - X[o]) < max(MIN_EDGE, min(CORNER_M, CORNER_REL * np.linalg.norm(X[k[0]] - X[k[1]]))):
+                r = find(k); gpos[r] = X[o].copy(); gwt[r] = ([int(j) for j in CJ[copies[o][0]]], [float(w) for w in CWt[copies[o][0]]])
+    for r, ks in groups.items():
+        if len(ks) < 2 or r in gpos: continue
+        gpos[r] = np.mean([cpos[k] for k in ks], 0); d = {}
+        for k in ks:
+            j_, w_ = blend(copies[k[0]][0], copies[k[1]][0], cutp[k])
+            for j, w in zip(j_, w_): d[j] = d.get(j, 0) + w / len(ks)
+        top = sorted(d.items(), key=lambda kv: -kv[1])[:4]; top += [(0, 0.0)] * (4 - len(top)); sw = sum(w for _, w in top) or 1
+        gwt[r] = ([j for j, _ in top], [w / sw for _, w in top])
+    # new points per (unwelded) edge
+    newP, newN, newUV, newJ, newW, nid = [], [], [], [], [], {}
+    def mid(p, q):
+        k = (p, q) if p < q else (q, p)
+        if k in nid: return nid[k]
+        t = cutp[(winv[k[0]], winv[k[1]])]; i = n + len(newP); nid[k] = i; r = find(ck(winv[k[0]], winv[k[1]]))
+        newP.append(gpos[r] if r in gpos else P[k[0]] * (1 - t) + P[k[1]] * t); nn = N[k[0]] * (1 - t) + N[k[1]] * t; newN.append(nn / max(1e-9, np.linalg.norm(nn)))
+        newUV.append(UV[k[0]] * (1 - t) + UV[k[1]] * t); j_, w_ = gwt[r] if r in gwt else blend(k[0], k[1], t); newJ.append(j_); newW.append(w_); return i
+    vlab = lab[winv]; von = on[winv]
+    outT, outL = [], []
+    def tlabel(tri, fallback):
+        for v in tri:
+            if v < n and not von[v]: return vlab[v]
+        return fallback
+    for tri in T:
+        a, b, c = int(tri[0]), int(tri[1]), int(tri[2])
+        fb = np.bincount(vlab[[a, b, c]]).argmax()
+        cs = [(winv[x], winv[y]) in cutp for x, y in ((a, b), (b, c), (c, a))]
+        k = sum(cs)
+        if k == 0: outT.append((a, b, c)); outL.append(tlabel((a, b, c), fb)); continue
+        # (rotated so the cut edges come first in a fixed pattern)
+        vv = [a, b, c]
+        if k == 1:
+            r = cs.index(True); x, y, z = vv[r], vv[(r + 1) % 3], vv[(r + 2) % 3]; m = mid(x, y)
+            pieces = [(x, m, z), (m, y, z)]
+        elif k == 2:
+            r = cs.index(False); x, y, z = vv[(r + 2) % 3], vv[r], vv[(r + 1) % 3]      # (z-x and x-y cut: x alone)
+            m1, m2 = mid(x, y), mid(z, x)
+            P1, P2 = (newP[m1 - n] if m1 >= n else P[m1]), (newP[m2 - n] if m2 >= n else P[m2])
+            pieces = [(x, m1, m2)] + ([(m1, y, z), (m1, z, m2)] if np.linalg.norm(P1 - P[z]) <= np.linalg.norm(P2 - P[y]) else [(m1, y, m2), (y, z, m2)])
+        else:
+            mab, mbc, mca = mid(a, b), mid(b, c), mid(c, a)
+            pieces = [(a, mab, mca), (b, mbc, mab), (c, mca, mbc), (mab, mbc, mca)]
+        for pc in pieces: outT.append(pc); outL.append(tlabel(pc, fb))
+    m = len(newP)
+    # (a triangle squeezed to nothing by merged points goes)
+    AP = np.concatenate([P, np.array(newP).reshape(-1, 3)]); TT = np.array(outT, np.int64).reshape(-1, 3)
+    el3 = np.stack([np.linalg.norm(AP[TT[:, i]] - AP[TT[:, (i + 1) % 3]], axis=1) for i in range(3)], 1)
+    keepT = el3.min(1) > 1e-7; outT = [tuple(x) for x in TT[keepT]]; outL = list(np.array(outL)[keepT])
+    mv = np.where(moved)[0]
+    J4n = np.array(newJ + [mvJ[v] for v in mv], np.int64).reshape(-1, 4); W4n = np.array(newW + [mvW[v] for v in mv], float).reshape(-1, 4)
+    print('smooth cuts: %d joins, %d points moved onto them, %d new points, %d -> %d triangles' % (len(planes), len(mv), m, len(T), len(outT)))
+    return dict(P=np.array(newP, np.float32).reshape(-1, 3), N=np.array(newN, np.float32).reshape(-1, 3), UV=np.array(newUV, np.float32).reshape(-1, 2),
+                J4=J4n[:m].astype(np.int64), W4=W4n[:m].astype(np.float32), tris=np.array(outT, np.int64), tlab=np.array(outL, np.uint8), parts=parts,
+                moved=dict(v=mv, P=P[mv], N=N[mv], UV=UV[mv], J4=J4n[m:].astype(np.int64), W4=W4n[m:].astype(np.float32)))
+
+
+def recut_glb(path, out=None, force=False):
+    """smooth_cuts on a finished detailed rig (<who>_rig.glb): its parts' joins cut smooth in place, every new or moved
+    point carrying the skin's own weights from its edge's ends, so the rig moves exactly as it did. The parts come from
+    the drivers' weights (each skin bone's drivers, rig.bones[k].c, by its share of the point)."""
+    import base64
+    js, binb = read_glb(path); pr = js['meshes'][0]['primitives'][0]; A = pr['attributes']
+    node = next(nd for nd in js['nodes'] if 'mesh' in nd); rig = node['extras']['rig']
+    if rig.get('tpart') and not force: print(path, 'already cut'); return
+    P = accessor(js, binb, A['POSITION']).astype(np.float64); N = accessor(js, binb, A['NORMAL']).astype(np.float64)
+    UV = accessor(js, binb, A['TEXCOORD_0']).astype(np.float64); T = accessor(js, binb, pr['indices']).reshape(-1, 3).astype(np.int64)
+    SJ = accessor(js, binb, A['JOINTS_0']).astype(np.int64); SW = accessor(js, binb, A['WEIGHTS_0']).astype(np.float64) / 255.0
+    B = rig['bones']; ND = rig.get('drivers', len(B)); names = [b['name'] for b in B[:ND]]
+    C = np.zeros((len(B), ND))
+    for k, b in enumerate(B):
+        if k < ND: C[k, k] = 1
+        else:
+            for j, w in b.get('c', []): C[k, j] += w
+    DW = np.einsum('nk,nkd->nd', SW, C[SJ]); J4 = np.argsort(-DW, 1)[:, :4]; W4 = np.take_along_axis(DW, J4, 1); W4 /= np.maximum(1e-9, W4.sum(1, keepdims=True))
+    sc = smooth_cuts(P, N, UV, T, J4, W4, names, rig['joints'], None, carry=(SJ, SW))
+    mv = sc['moved']; P[mv['v']] = mv['P']; N[mv['v']] = mv['N']; UV[mv['v']] = mv['UV']; SJ[mv['v']] = mv['J4']; SW[mv['v']] = mv['W4']
+    P = np.concatenate([P, sc['P']]); N = np.concatenate([N, sc['N']]); UV = np.concatenate([UV, sc['UV']])
+    SJ = np.concatenate([SJ, sc['J4']]); SW = np.concatenate([SW, sc['W4']]); Tn = sc['tris'].reshape(-1)
+    def add(arr, comp, typ, normalized=False, target=None):
+        while len(binb) % 4: binb.append(0)
+        off = len(binb); data = arr.tobytes(); binb.extend(data)
+        bv = {'buffer': 0, 'byteOffset': off, 'byteLength': len(data)}
+        if target: bv['target'] = target
+        js['bufferViews'].append(bv)
+        acc = {'bufferView': len(js['bufferViews']) - 1, 'componentType': comp, 'count': int(arr.shape[0]), 'type': typ}
+        if normalized: acc['normalized'] = True
+        js['accessors'].append(acc); return len(js['accessors']) - 1
+    i = add(P.astype(np.float32), 5126, 'VEC3', target=34962); js['accessors'][i]['min'] = [float(v) for v in P.min(0)]; js['accessors'][i]['max'] = [float(v) for v in P.max(0)]; A['POSITION'] = i
+    A['NORMAL'] = add(N.astype(np.float32), 5126, 'VEC3', target=34962); A['TEXCOORD_0'] = add(UV.astype(np.float32), 5126, 'VEC2', target=34962)
+    A['JOINTS_0'] = add(SJ.astype(np.uint8), 5121, 'VEC4', target=34962) if SJ.max() < 256 else add(SJ.astype(np.uint16), 5123, 'VEC4', target=34962)
+    q = np.floor(SW * 255 + 0.5).astype(np.int32); q[:, 0] += 255 - q.sum(1)
+    A['WEIGHTS_0'] = add(q.astype(np.uint8), 5121, 'VEC4', True, target=34962)
+    big = Tn.max() >= 65536; pr['indices'] = add(Tn.astype(np.uint32 if big else np.uint16).reshape(-1, 1), 5125 if big else 5123, 'SCALAR', target=34963)
+    rig['parts'] = sc['parts']; rig['tpart'] = base64.b64encode(sc['tlab'].tobytes()).decode()
+    for sk in js.get('skins', []):
+        if 'extras' in sk and 'rig' in sk['extras']: sk['extras']['rig'] = rig
+    binb = compact(js, binb); js['buffers'][0]['byteLength'] = len(binb)
+    jb = json.dumps(js, separators=(',', ':')).encode()
+    while len(jb) % 4: jb += b' '
+    while len(binb) % 4: binb.append(0)
+    total = 12 + 8 + len(jb) + 8 + len(binb)
+    with open(out or path, 'wb') as f:
+        f.write(struct.pack('<III', 0x46546C67, 2, total)); f.write(struct.pack('<II', len(jb), 0x4E4F534A)); f.write(jb)
+        f.write(struct.pack('<II', len(binb), 0x004E4942)); f.write(bytes(binb))
+    print('wrote', out or path, '%.2f MB' % (total / 1e6))
+
+
 def compact(js, binb):
     """Only what's still used goes in the file (replaced points, weights and triangles leave their old copies behind)."""
     used = set()
@@ -757,10 +1098,11 @@ def write_glb(src, out, J4, W4, bones, rig, cut=None, extra=None):
     q = np.floor(W4 * 255 + 0.5).astype(np.int32)
     q[:, 0] += 255 - q.sum(1)
     prim = js['meshes'][0]['primitives'][0]
-    if extra is not None:       # (new points: the crotch caps)
+    if extra is not None:       # (new points: the crotch caps; and points moved: extra['moved'], smooth_cuts)
         for nm, k in (('POSITION', 'P'), ('NORMAL', 'N'), ('TEXCOORD_0', 'UV')):
             if nm not in prim['attributes']: continue
             arr = np.concatenate([accessor(js, binb, prim['attributes'][nm]), extra[k]]).astype(np.float32)
+            if extra.get('moved') is not None: arr[extra['moved']['v']] = extra['moved'][k]
             i = add(arr, 5126, {2: 'VEC2', 3: 'VEC3'}[arr.shape[1]], target=34962)
             if nm == 'POSITION': js['accessors'][i]['min'] = [float(v) for v in arr.min(0)]; js['accessors'][i]['max'] = [float(v) for v in arr.max(0)]
             prim['attributes'][nm] = i

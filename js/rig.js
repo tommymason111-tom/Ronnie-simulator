@@ -117,7 +117,7 @@ export function bindRig(rag, rig, geo) {
     else if (P.kind === 'toe') { o.foot = rag.extraBones.findIndex(e => e.kind === 'foot' && e.name === P.foot) + D.length; o.ball = head.clone(); o.owner = P.foot; }
     own.push(o);
   }
-  rag.rig = { names, own, centre: names.map((nm, i) => rag.bones[i].position.clone()), torso: ['hips', 'chest', 'spine_01', 'spine_02'].map(n => names.indexOf(n)).filter(i => i >= 0), coarse, nd: ND };
+  rag.rig = { names, own, centre: names.map((nm, i) => rag.bones[i].position.clone()), torso: ['hips', 'chest', 'spine_01', 'spine_02'].map(n => names.indexOf(n)).filter(i => i >= 0), coarse, nd: ND, parts: rig.parts, tpart: rig.tpart };      // (parts/tpart: the body's parts, one a triangle, cut along smooth joins: tools/rig/exploded.mjs)
   if (ND < names.length) bindSkin(rag, rig);
   useClips(rag);
 }

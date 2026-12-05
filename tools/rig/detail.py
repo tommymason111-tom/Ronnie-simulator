@@ -304,14 +304,39 @@ def main():
     # (a hem (rig_character.hems) goes exactly as the edge it hangs from: rigid with it, never stretched across)
     if ex is not None and (ex['copy'] == 5).any():
         hi = np.where(ex['copy'] == 5)[0]; J4n[len(P) + hi] = J4n[ex['src'][hi]]; W4n[len(P) + hi] = W4n[ex['src'][hi]]
+    # ---- the parts' joins cut smooth (rig_character.smooth_cuts): the triangles each join crosses split along it, the
+    # new points carrying the skin's weights from their edge's ends (the rig itself is made on the scan as it was)
+    UVa = np.concatenate([UV, ex['UV']]) if ex is not None else UV
+    kind0 = np.concatenate([np.zeros(len(P), np.int64), ex['copy'].astype(np.int64)]) if ex is not None else np.zeros(len(P), np.int64)
+    sc = RC.smooth_cuts(Pa, Na, UVa, T2, J4, W4, names, J, kind0, carry=(J4n, W4n))
+    if ex is None: ex = {k: np.zeros((0,) + v.shape[1:], v.dtype) for k, v in (('P', Pa), ('N', Na), ('UV', UVa), ('J4', J4), ('W4', W4))}; ex['copy'] = np.zeros(0, np.int64); ex['src'] = np.zeros(0, np.int64)
+    k6 = len(sc['P'])
+    for k in ('P', 'N', 'UV'): ex[k] = np.concatenate([ex[k], sc[k].astype(ex[k].dtype)])
+    ex['copy'] = np.concatenate([ex['copy'], np.full(k6, 6, np.int64)]); ex['src'] = np.concatenate([ex['src'], np.full(k6, -1, np.int64)])
+    T2 = sc['tris']; J4n = np.concatenate([J4n, sc['J4']]); W4n = np.concatenate([W4n, sc['W4']])
+    Pa = np.concatenate([Pa, sc['P']]); Na = np.concatenate([Na, sc['N']])
+    mv = sc['moved']; Pa[mv['v']] = mv['P']; Na[mv['v']] = mv['N']; J4n[mv['v']] = mv['J4']; W4n[mv['v']] = mv['W4']; ex['moved'] = mv
     # ---- the file: the original points (and the crotch caps), the cut triangles, the drivers + the skin bones
     # (a character's own springs, where theirs differ from Ronnie's: chars.json "soft", e.g. {"chest": [2.0, 0.3, 0.005]}
     # for a firm chest that a fast throw would otherwise swing into a fold)
     soft = {**SOFT, **C.get('soft', {})}
-    rig = {'v': 2, 'who': who, 'joints': J, 'drivers': ND, 'soft': soft,
+    import base64
+    rig = {'v': 2, 'who': who, 'joints': J, 'drivers': ND, 'soft': soft, 'parts': sc['parts'], 'tpart': base64.b64encode(sc['tlab'].tobytes()).decode(),
            'bones': [{'name': b['name'], 'head': b['head'], 'tail': b['tail'], 'parent': b['parent']} for b in bones] +
                     [{'name': b['name'], 'head': [round(x, 5) for x in b['head']], 'parent': b['parent'], 'kind': b['kind'], 'c': b['c'], 'n': b['n'], **({'p': b['p']} if b['p'] else {})} for b in allb]}
     allbones = bones + [dict(name=b['name'], head=b['head'], tail=b['tail'], parent=b['parent']) for b in allb]
+    # (a hem's normals: the way its triangles face (they were given the way out of the part's centre line, which is the
+    # other way on most of them, so a hem that shows was lit as if from behind: dark))
+    if ex is not None and (ex['copy'] == 5).any():
+        Tt = T2.reshape(-1, 3); fn = np.cross(Pa[Tt[:, 1]] - Pa[Tt[:, 0]], Pa[Tt[:, 2]] - Pa[Tt[:, 0]])
+        hp = np.zeros(len(Pa), bool); hp[len(P) + np.where(ex['copy'] == 5)[0]] = True; ht = hp[Tt].any(1)
+        acc = np.zeros_like(Pa); np.add.at(acc, Tt[ht].reshape(-1), np.repeat(fn[ht], 3, 0))
+        hv = np.where(hp)[0]; L = np.linalg.norm(acc[hv], axis=1); ok = L > 1e-12
+        Na = Na.copy(); Na[hv[ok]] = acc[hv[ok]] / L[ok, None]; ex['N'] = Na[len(P):len(P) + len(ex['N'])].astype(ex['N'].dtype)
+    if os.environ.get('NORMAL_DEBUG'):
+        kd = np.concatenate([np.full(len(P), -1), ex['copy']]); Tt = T2.reshape(-1, 3)
+        fn = np.cross(Pa[Tt[:, 1]] - Pa[Tt[:, 0]], Pa[Tt[:, 2]] - Pa[Tt[:, 0]]); dd = (fn * Na[Tt].mean(1)).sum(1); kt = kd[Tt].max(1)
+        print('normals against winding, by kind:', {int(k): '%d/%d' % ((dd[kt == k] < 0).sum(), (kt == k).sum()) for k in np.unique(kt)})
     RC.write_glb(src, out, J4n, W4n, allbones, rig, cut=T2.reshape(-1), extra=ex)
     print('bones: %d drivers + %d skin bones + %d tongue = %d' % (ND, K, len(tongue), ND + len(allb)))
 

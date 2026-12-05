@@ -6,12 +6,19 @@
 //   - SEE-THROUGH: the inside of the skin showing (a hole, or skin folded inside out: magenta in the same picture)
 //   - JITTER: a bone shaking from frame to frame while walking steadily (what's left after a smooth curve through its path)
 // and it must play its clips (walk, eat, throw: the hand reaches the mouth). The numbers for the old body are printed too.
+// Its parts (head, chest, belly, upper arms...) must meet on smooth clean lines, as the exploded sheets show them
+// (tools/rig/cutcheck.mjs, docs/characters/plan.md "Smooth cuts"): not a sawtooth along the triangles (the owner,
+// 2026-12-05: "jagged, sharp" at the belly, chest, legs and arms).
 import fs from 'node:fs';
 import { launch, newPage, startGame, checker } from './lib/game.mjs';
+import { jagged } from '../tools/rig/cutcheck.mjs';
 
 // (limits: fractions of the body as seen; mm. The old body: 3-9% torn standing to running, 13% in a fall, 0.4-0.7% inside
 // showing; the rigged one at 2.31.x: 0.3-1.2%, 2.7% in a fall, 0.1-0.2%)
 const SHAKE_1PC = ['ronnie', 'connor'], MAX_SKIN99 = 2.0;
+// (jagged joins: sharp turns a metre of join, and spikes (triangles with two edges on a join). Uncut, the rigs had
+// 21-46 a metre and 440-1000 spikes; cut smooth (2.31.x), 3.5-8.6 and 6-77)
+const MAX_CORNERS_M = 12, MAX_TEETH = 120;
 const STRETCH = 2.5, MAX_TORN = 0.015, MAX_TORN_FALL = 0.04, MAX_INSIDE = 0.004, MAX_JITTER = 3.0, MOUTH = 0.27;
 // (every squad member with a rig, one after another; RIG_WHO=ronnie,ethan for some. Ronnie is also checked against his
 // 32-bone trial; everyone else against their old body: the detailed rig must beat it in every pose)
@@ -22,7 +29,15 @@ const STRETCH = 2.5, MAX_TORN = 0.015, MAX_TORN_FALL = 0.04, MAX_INSIDE = 0.004,
 const SQUAD_SRC = fs.readFileSync(new URL('../js/squad.js', import.meta.url), 'utf8');
 const RIGGED = [...SQUAD_SRC.matchAll(/^\s{2}(\w+): \{/gm)].map(m => m[1]).filter(w => new RegExp(`assets/squad/${w}_rig\\.glb`).test(SQUAD_SRC));
 export default async function () {
-  const C = checker('rig'), b = await launch();
+  const C = checker('rig');
+  for (const WHO of (process.env.RIG_WHO ? process.env.RIG_WHO.split(',') : RIGGED)) {
+    const j = jagged(new URL(`../assets/squad/${WHO}_rig.glb`, import.meta.url).pathname);
+    console.log(`  ${WHO} joins: ${j.own ? 'cut' : 'not cut'}, ${j.len.toFixed(1)} m, ${j.perM.toFixed(1)} sharp corners a metre, ${j.teeth} spikes, ${j.slivers} slivers`);
+    C.ok(j.own, `${WHO}: the rig has no parts of its own (rig.tpart): its parts were never cut smooth (tools/rig/rig_character.py recut_glb)`);
+    C.ok(j.perM <= MAX_CORNERS_M, `${WHO}: the joins between body parts turn sharply ${j.perM.toFixed(1)} times a metre (jagged; at most ${MAX_CORNERS_M})`);
+    C.ok(j.teeth <= MAX_TEETH, `${WHO}: ${j.teeth} triangles stick out of one body part into the next (spikes on the joins; at most ${MAX_TEETH})`);
+  }
+  const b = await launch();
   try {
   for (const WHO of (process.env.RIG_WHO ? process.env.RIG_WHO.split(',') : RIGGED)) {
     const TRIAL = WHO === 'ronnie', TN = TRIAL ? '32-bone trial' : 'old body';
