@@ -153,7 +153,8 @@ export function syncRig(rag) {
     M.multiply(_m.makeTranslation(o.head.x, o.head.y, o.head.z));
     M.decompose(bone.position, bone.quaternion, bone.scale);
   }
-  if (R.skin) syncSkin(rag);
+  if (R.skin) { const k = R.skin; k.simN = (k.simN || 0) + 1; hookSkin(rag);
+    if (ss('rs_rigall') === '1') workSkin(rag); else k.dirty = true; }      // (rs_rigall: every body now, seen or not: tests)
 }
 
 // ================================================================= THE SKIN BONES (a detailed rig: tools/rig/detail.py)
@@ -174,6 +175,55 @@ export function syncRig(rag) {
 //     blinks, the brows lifting with the jaw; chins and cheeks on springs too
 //   - the FINGERS: each finger's curl spread over its three joints (the tip curls in last: an arc, not a board on a hinge)
 //   - BREATHING: the chest and belly rise and fall, quicker and deeper after running
+// ---- OUT OF VIEW: a detailed body's skin bones, springs and face are worked out only when something is about to draw it
+// (the view, each eye in a headset, a scope's view, a shadow, a mirror): three.js updates a skinned body's skeleton just
+// before its first draw of a frame, and only for bodies that pass its view test, so the work hangs there. With twelve
+// players, the ones behind you cost nothing; the ones you see are worked out in full, every frame, from that frame's
+// pose (never a stale one). Its driving bones still move every frame (the game and the physics need them). A body
+// that comes back into view starts its springs again from where its skin is (no jump).
+// (three.js updates a skeleton once per frame number, and a shadow pass and the next frame's view share one, so each
+// drawing of the body checks too: worked out then, and the bones' picture sent again)
+function hookSkin(rag) {
+  const m = rag.mesh, sk = m && m.skeleton; if (!sk) return;
+  if (sk.__rigSkin !== rag) { sk.__rigSkin = rag; const up = sk.update;
+    // (the skin bones' bind is a plain move to their head, so their picture for the graphics chip is their matrix with
+    // that move worked in: 9 sums, not three.js's full 4x4 product for each of 800 bones)
+    const inv = sk.boneInverses, nb = sk.bones.length, it = new Float32Array(nb * 3), plain = new Uint8Array(nb);
+    for (let i = 0; i < nb; i++) { const e = inv[i].elements; it.set([e[12], e[13], e[14]], i * 3);
+      plain[i] = (Math.abs(e[0] - 1) + Math.abs(e[5] - 1) + Math.abs(e[10] - 1) + Math.abs(e[1]) + Math.abs(e[2]) + Math.abs(e[4]) + Math.abs(e[6]) + Math.abs(e[8]) + Math.abs(e[9]) + Math.abs(e[3]) + Math.abs(e[7]) + Math.abs(e[11]) + Math.abs(e[15] - 1)) < 1e-6 ? 1 : 0; }
+    sk.update = function () { const k = rag.rig && rag.rig.skin; if (!k || this.bones.length !== nb) return up.call(this);
+      if (k.dirty || (k.cheap && !SHADOW)) workSkin(rag, SHADOW);
+      const B = this.bones, M = this.boneMatrices;
+      for (let i = 0; i < nb; i++) { const e = B[i].matrixWorld.elements, o = i * 16;
+        if (!plain[i]) { _om.multiplyMatrices(B[i].matrixWorld, inv[i]).toArray(M, o); continue; }
+        const tx = it[i * 3], ty = it[i * 3 + 1], tz = it[i * 3 + 2];
+        M[o] = e[0]; M[o + 1] = e[1]; M[o + 2] = e[2]; M[o + 3] = 0; M[o + 4] = e[4]; M[o + 5] = e[5]; M[o + 6] = e[6]; M[o + 7] = 0; M[o + 8] = e[8]; M[o + 9] = e[9]; M[o + 10] = e[10]; M[o + 11] = 0;
+        M[o + 12] = e[0] * tx + e[4] * ty + e[8] * tz + e[12]; M[o + 13] = e[1] * tx + e[5] * ty + e[9] * tz + e[13]; M[o + 14] = e[2] * tx + e[6] * ty + e[10] * tz + e[14]; M[o + 15] = 1; }
+      if (this.boneTexture !== null) this.boneTexture.needsUpdate = true; }; }
+  if (rag.__rigHooked === m) return; rag.__rigHooked = m;
+  rag.group.traverse(o => { if (!o.isSkinnedMesh || o.__rigHook) return; o.__rigHook = true; const ob = o.onBeforeRender, os = o.onBeforeShadow;
+    const chk = (me, sh) => { const k = rag.rig && rag.rig.skin; if (k && (k.dirty || (k.cheap && !sh))) { workSkin(rag, sh); me.skeleton.update(); } };
+    o.onBeforeRender = function (...a) { shadowHook(a[0]); chk(this, false); return ob.apply(this, a); };
+    o.onBeforeShadow = function (...a) { shadowHook(a[0]); chk(this, true); return os.apply(this, a); }; });
+}
+// A body only its shadow is drawn of this frame (it's out of view, its shadow may not be): three.js draws what's in view
+// first, then the shadows, so a skin still to be worked out in the shadow pass belongs to a body out of view. Its skin is
+// worked out without the face's and the soft parts' small moves (a shadow doesn't show them); if a view draws it after
+// all (a scope, the other eye), it's worked out again in full first.
+let SHADOW = false;
+function shadowHook(r) { const sm = r && r.shadowMap; if (!sm || sm.__rigWrap) return; sm.__rigWrap = true; const rn = sm.render;
+  sm.render = function (...a) { SHADOW = true; try { return rn.apply(this, a); } finally { SHADOW = false; } }; }
+// (window.__rigStat: how many bodies' skins were worked out and the time it took, for tests/perf)
+// (shadow: how many of them for a shadow alone)
+const STAT = (typeof window !== 'undefined') ? (window.__rigStat = { n: 0, ms: 0, shadow: 0 }) : { n: 0, ms: 0, shadow: 0 };
+function workSkin(rag, shadowOnly) {
+  const k = rag.rig.skin, t0 = performance.now(); k.dirty = false; k.cheap = !!shadowOnly;
+  if (shadowOnly) { k.cheapN = k.simN; STAT.shadow++; }
+  else { if (k.doneN !== k.simN - 1) k.sp.on = false;      // (not worked out in full last frame: the springs start again here)
+    k.doneN = k.simN; }
+  syncSkin(rag, k.cheap); rigWorld(rag);
+  STAT.n++; STAT.ms += performance.now() - t0;
+}
 const DQ = { blend: 0, soft: 1, corr: 2, face: 3, finger: 4 };
 function bindSkin(rag, rig) {
   const B = rig.bones, ND = rig.drivers, K = B.length - ND, names = B.map(b => b.name), J = rig.joints;
@@ -193,6 +243,16 @@ function bindSkin(rag, rig) {
     if (b.kind === 'corr') { const key = p.joint.join('|'); if (!(key in jkey)) { jkey[key] = joints.length; joints.push(p.joint.map(boneIdx)); } k.corrJ[j] = jkey[key]; k.gain[j] = p.gain || 0; }
     if (b.kind === 'finger') { k.fseg[j] = p.seg; k.fmid[j] = p.mid ? 1 : 0; k.fside[j] = 'lArm' + (p.side === 'l' ? 'L' : 'R'); }
   }
+  // (the bones by the work they need: syncSkin runs one tight pass for each)
+  const ix = (f) => Int16Array.from([...Array(K).keys()].filter(f));
+  k.iBlend = ix(j => k.kind[j] !== DQ.finger); k.iFace = ix(j => k.kind[j] === DQ.face); k.iFinger = ix(j => k.kind[j] === DQ.finger);
+  // (and the blended ones packed by how many drivers each has, fewest first: the blend's inner loop then runs the same
+  // number of times bone after bone, with no empty slots to skip)
+  { const cnt = (j) => { let c = 0; for (let q = 0; q < 4; q++) if (k.dw[j * 4 + q] > 0) c++; return c; };
+    const ord = [...k.iBlend].filter(j => cnt(j) > 0).sort((a, b) => cnt(a) - cnt(b) || a - b), tot = ord.reduce((s, j) => s + cnt(j), 0);
+    k.pJ = Int16Array.from(ord); k.pC = Uint8Array.from(ord.map(cnt)); k.pD = new Int16Array(tot); k.pW = new Float32Array(tot); let o = 0;
+    for (const j of ord) for (let q = 0; q < 4; q++) if (k.dw[j * 4 + q] > 0) { k.pD[o] = k.di[j * 4 + q] * 8; k.pW[o] = k.dw[j * 4 + q]; o++; } }
+  k.iPush = ix(j => k.kind[j] === DQ.corr || k.breath[j]); k.iSpring = ix(j => k.spring[j] >= 0); k.t3 = new Float32Array(K * 3);
   const S = springs.length;
   k.sp = { f: new Float32Array(springs.map(s => s[0])), z: new Float32Array(springs.map(s => s[1])), max: new Float32Array(springs.map(s => s[2])), x: new Float32Array(S * 3), v: new Float32Array(S * 3), pt: new Float32Array(S * 3), on: false };
   k.joints = joints; k.jang = new Float32Array(joints.length);
@@ -209,12 +269,13 @@ function bindSkin(rag, rig) {
 const _A = new Float32Array(9), _t = new Float32Array(3), _R2 = new Float32Array(9), _sm = new THREE.Matrix4(), _sp = new THREE.Vector3(), _sq = new THREE.Quaternion(), _ss = new THREE.Vector3();
 const _fq = new THREE.Quaternion(), _fm = new THREE.Matrix4(), _fm2 = new THREE.Matrix4();
 const smooth = (x) => (x <= 0 ? 0 : x >= 1 ? 1 : x * x * (3 - 2 * x));
-function syncSkin(rag) {
+function syncSkin(rag, cheap) {
   const k = rag.rig.skin, R = rag.rig, ND = k.ND, K = k.K, dq = k.dq, dm = k.dm, dt = Math.min(1 / 15, Math.max(0, rag.lastDt || 1 / 60));
   // ---- the drivers
   for (let i = 0; i < ND; i++) {
-    moveOf(rag, i, _sm); const e = _sm.elements; dm.set(e, i * 16);
-    _sm.decompose(_sp, _sq, _ss); k.scaled[i] = (Math.abs(_ss.x - 1) > 1e-3 || Math.abs(_ss.y - 1) > 1e-3 || Math.abs(_ss.z - 1) > 1e-3) ? 1 : 0;
+    // (its turn and scale are the bone's own: moveOf only shifts it by the bind point, so no need to take the matrix apart)
+    moveOf(rag, i, _sm); const e = _sm.elements; dm.set(e, i * 16); const bs = rag.bones[i].scale; _sq.copy(rag.bones[i].quaternion);
+    k.scaled[i] = (Math.abs(bs.x - 1) > 1e-3 || Math.abs(bs.y - 1) > 1e-3 || Math.abs(bs.z - 1) > 1e-3) ? 1 : 0;
     const qx = _sq.x, qy = _sq.y, qz = _sq.z, qw = _sq.w, tx = e[12], ty = e[13], tz = e[14], o = i * 8;
     dq[o] = qx; dq[o + 1] = qy; dq[o + 2] = qz; dq[o + 3] = qw;
     dq[o + 4] = 0.5 * (tx * qw + ty * qz - tz * qy); dq[o + 5] = 0.5 * (-tx * qz + ty * qw + tz * qx); dq[o + 6] = 0.5 * (tx * qy - ty * qx + tz * qw); dq[o + 7] = -0.5 * (tx * qx + ty * qy + tz * qz);
@@ -222,6 +283,8 @@ function syncSkin(rag) {
   // ---- the joints' bends (for the correctives)
   for (let j = 0; j < k.joints.length; j++) { const [a, b] = k.joints[j]; if (a < 0 || b < 0) { k.jang[j] = 0; continue; }
     _fq.copy(rag.bones[a].quaternion).invert().multiply(rag.bones[b].quaternion); k.jang[j] = Math.min(2.2, 2 * Math.acos(Math.min(1, Math.abs(_fq.w)))); }
+  // (once a frame, however many times the skin is worked out in it)
+  if (k.stateN !== k.simN) { k.stateN = k.simN;
   // ---- the face: the jaw opens as the food comes up (before it gets there), chews after; blinks; the brows lift with the jaw
   const F = k.face, cl = rag.clips; let jawT = 0;
   if (cl && cl.cur === 'eat') { const f = cl.curT / cl.curDur; jawT = smooth((f - 0.08) / 0.2) * 0.85; if (f > 0.5) { F.chew = 1.6; jawT = 0.35 + 0.3 * Math.sin(cl.curT * 13.8); } }
@@ -231,91 +294,137 @@ function syncSkin(rag) {
   F.nextBlink -= dt; if (F.nextBlink <= 0) { F.bt = 0; F.nextBlink = 2.5 + Math.random() * 3.5; }
   if (F.bt >= 0) { F.bt += dt; F.blink = F.bt < 0.07 ? smooth(F.bt / 0.07) : smooth(1 - (F.bt - 0.07) / 0.11); if (F.bt > 0.18) { F.bt = -1; F.blink = 0; } }
   if (rag.mode === 'ragdoll') F.blink = 1;
-  const jawA = F.jaw * 0.09, cj = Math.cos(jawA), sj = Math.sin(jawA);
+  k.jawA = F.jaw * 0.09;
   // ---- breathing: about 14 a minute standing, quicker and deeper after running (how hard he's been going, eased)
   const Bz = k.breath0, pb = rag.bones[0].position; let sp = 0;
   if (Bz.last && dt > 0) sp = Math.hypot(pb.x - Bz.last.x, pb.z - Bz.last.z) / dt; (Bz.last || (Bz.last = new THREE.Vector3())).copy(pb);
   Bz.e += (Math.min(1, sp / 4) - Bz.e) * Math.min(1, dt / (sp > 1 ? 4 : 10));
-  Bz.ph += dt * 2 * Math.PI * (0.23 + 0.35 * Bz.e); const breath = Math.sin(Bz.ph) * (1 + 1.2 * Bz.e);
-  // ---- each skin bone
-  const L = k.local, sp2 = k.sp, H = k.head, NN = k.n;
-  for (let j = 0; j < K; j++) {
-    const kind = k.kind[j], hx = H[j * 3], hy = H[j * 3 + 1], hz = H[j * 3 + 2];
-    let px = hx, py = hy, pz = hz;      // (the bone's head, after its own move in the bind pose: the jaw, a blink)
-    let pre = null;                      // (its own turn in the bind pose, before the body's: 3x3)
-    if (kind === DQ.finger) {
-      // the hand's move, then the finger's curl over its three joints (knuckle, middle, end), each about the hand's width
-      const side = k.fside[j], ax = rag.handAxes && rag.handAxes[side], hp = rag.handPose && rag.handPose[side], hb = k.hand[side];
-      moveOf(rag, hb, _fm); const curl = hp ? (k.fmid[j] ? hp.mid : hp.curl) : 0;
-      if (ax && curl) { const th = curl * 1.55 * ax.curlSign, seg = k.fseg[j], Lf = k.flen, fr = [0.45, 0.33, 0.22];
-        for (let s = 0; s <= seg; s++) { const pv = _sp.copy(ax.knuckle).addScaledVector(ax.along, s === 0 ? 0 : s === 1 ? 0.38 * Lf : 0.68 * Lf); _fm.multiply(pivot(_fm2, pv, _fq.setFromAxisAngle(ax.width, th * fr[s]))); } }
-      const e = _fm.elements; _A[0] = e[0]; _A[1] = e[1]; _A[2] = e[2]; _A[3] = e[4]; _A[4] = e[5]; _A[5] = e[6]; _A[6] = e[8]; _A[7] = e[9]; _A[8] = e[10]; _t[0] = e[12]; _t[1] = e[13]; _t[2] = e[14];
+  Bz.ph += dt * 2 * Math.PI * (0.23 + 0.35 * Bz.e); k.br = Math.sin(Bz.ph) * (1 + 1.2 * Bz.e); }
+  const F = k.face, jawA = k.jawA, breath = k.br;
+  // ---- the fingers' moves: each hand's, then its curl over the three joints (the middle finger's own curl, the rest's):
+  // twelve matrices a body, worked out once here, not once for every finger bone
+  const FC = k.fc || (k.fc = { lArmL: Array.from({ length: 6 }, () => new THREE.Matrix4()), lArmR: Array.from({ length: 6 }, () => new THREE.Matrix4()) });
+  for (const side of ['lArmL', 'lArmR']) {
+    const ax = rag.handAxes && rag.handAxes[side], hp = rag.handPose && rag.handPose[side], hb = k.hand[side], C6 = FC[side]; if (hb < 0) continue;
+    moveOf(rag, hb, _fm);
+    for (let mid = 0; mid < 2; mid++) { const curl = hp ? (mid ? hp.mid : hp.curl) : 0; _fm2.copy(_fm);
+      for (let sg = 0; sg < 3; sg++) {
+        if (ax && curl) { const th = curl * 1.55 * ax.curlSign, Lf = k.flen, fr = [0.45, 0.33, 0.22]; const pv = _sp.copy(ax.knuckle).addScaledVector(ax.along, sg === 0 ? 0 : sg === 1 ? 0.38 * Lf : 0.68 * Lf);
+          _fm2.multiply(pivot(_sm, pv, _fq.setFromAxisAngle(ax.width, th * fr[sg]))); }
+        C6[mid * 3 + sg].copy(_fm2); } }
+  }
+  // ---- each skin bone, in tight passes (one kind of work each: the JIT keeps every loop simple and fast)
+  const L = k.local, T3 = k.t3, H = k.head, NN = k.n, DW = k.dw, DI = k.di, SC = k.scaled;
+  let anyScaled = 0; for (let i = 0; i < ND; i++) anyScaled |= SC[i];      // (usually none: no bone needs the check then)
+  // 1. the drivers' blend (dual quaternions; matrices when one of them is scaled), and where the bone's head goes
+  const IB = k.iBlend;
+  if (!anyScaled) {      // (the usual case: no driver scaled, every bone a dual-quaternion blend)
+    const PJ = k.pJ, PC = k.pC, PD = k.pD, PW = k.pW; let p = 0;
+    for (let ii = 0; ii < PJ.length; ii++) {
+      const j = PJ[ii], c = PC[ii], o = j * 12, h3 = j * 3, o0 = PD[p], w0 = PW[p];
+      const rx = dq[o0], ry = dq[o0 + 1], rz = dq[o0 + 2], rw = dq[o0 + 3];
+      let bx = w0 * rx, by = w0 * ry, bz = w0 * rz, bw = w0 * rw, ex = w0 * dq[o0 + 4], ey = w0 * dq[o0 + 5], ez = w0 * dq[o0 + 6], ew = w0 * dq[o0 + 7];
+      for (let q = 1; q < c; q++) { const m = PD[p + q], w = (dq[m] * rx + dq[m + 1] * ry + dq[m + 2] * rz + dq[m + 3] * rw) < 0 ? -PW[p + q] : PW[p + q];
+        bx += w * dq[m]; by += w * dq[m + 1]; bz += w * dq[m + 2]; bw += w * dq[m + 3]; ex += w * dq[m + 4]; ey += w * dq[m + 5]; ez += w * dq[m + 6]; ew += w * dq[m + 7]; }
+      p += c;
+      const l = 1 / (Math.sqrt(bx * bx + by * by + bz * bz + bw * bw) || 1); bx *= l; by *= l; bz *= l; bw *= l; ex *= l; ey *= l; ez *= l; ew *= l;
+      const tx = 2 * (-ew * bx + ex * bw - ey * bz + ez * by), ty = 2 * (-ew * by + ex * bz + ey * bw - ez * bx), tz = 2 * (-ew * bz - ex * by + ey * bx + ez * bw);
+      const x2 = bx + bx, y2 = by + by, z2 = bz + bz, xx = bx * x2, xy = bx * y2, xz = bx * z2, yy = by * y2, yz = by * z2, zz = bz * z2, wx = bw * x2, wy = bw * y2, wz = bw * z2;
+      const a0 = 1 - (yy + zz), a1 = xy + wz, a2 = xz - wy, a3 = xy - wz, a4 = 1 - (xx + zz), a5 = yz + wx, a6 = xz + wy, a7 = yz - wx, a8 = 1 - (xx + yy);
+      L[o] = a0; L[o + 1] = a1; L[o + 2] = a2; L[o + 3] = a3; L[o + 4] = a4; L[o + 5] = a5; L[o + 6] = a6; L[o + 7] = a7; L[o + 8] = a8; T3[h3] = tx; T3[h3 + 1] = ty; T3[h3 + 2] = tz;
+      const px = H[h3], py = H[h3 + 1], pz = H[h3 + 2];
+      L[o + 9] = a0 * px + a3 * py + a6 * pz + tx; L[o + 10] = a1 * px + a4 * py + a7 * pz + ty; L[o + 11] = a2 * px + a5 * py + a8 * pz + tz;
+    }
+  } else for (let ii = 0; ii < IB.length; ii++) {
+    const j = IB[ii], j4 = j * 4, o = j * 12, h3 = j * 3;
+    let a0, a1, a2, a3, a4, a5, a6, a7, a8, tx, ty, tz, scaled = 0;
+    if (anyScaled) for (let q = 0; q < 4; q++) if (DW[j4 + q] > 0 && SC[DI[j4 + q]]) scaled = 1;
+    if (scaled) {
+      a0 = a1 = a2 = a3 = a4 = a5 = a6 = a7 = a8 = tx = ty = tz = 0;
+      for (let q = 0; q < 4; q++) { const w = DW[j4 + q]; if (!(w > 0)) continue; const m = DI[j4 + q] * 16;
+        a0 += w * dm[m]; a1 += w * dm[m + 1]; a2 += w * dm[m + 2]; a3 += w * dm[m + 4]; a4 += w * dm[m + 5]; a5 += w * dm[m + 6]; a6 += w * dm[m + 8]; a7 += w * dm[m + 9]; a8 += w * dm[m + 10]; tx += w * dm[m + 12]; ty += w * dm[m + 13]; tz += w * dm[m + 14]; }
     } else {
-      // the drivers' blend: dual quaternions, or matrices when one is scaled
-      let scaled = 0; for (let q = 0; q < 4; q++) if (k.dw[j * 4 + q] > 0 && k.scaled[k.di[j * 4 + q]]) scaled = 1;
-      if (scaled) {
-        _A.fill(0); _t.fill(0);
-        for (let q = 0; q < 4; q++) { const w = k.dw[j * 4 + q]; if (!(w > 0)) continue; const o = k.di[j * 4 + q] * 16;
-          _A[0] += w * dm[o]; _A[1] += w * dm[o + 1]; _A[2] += w * dm[o + 2]; _A[3] += w * dm[o + 4]; _A[4] += w * dm[o + 5]; _A[5] += w * dm[o + 6]; _A[6] += w * dm[o + 8]; _A[7] += w * dm[o + 9]; _A[8] += w * dm[o + 10]; _t[0] += w * dm[o + 12]; _t[1] += w * dm[o + 13]; _t[2] += w * dm[o + 14]; }
-      } else {
-        let bx = 0, by = 0, bz = 0, bw = 0, ex = 0, ey = 0, ez = 0, ew = 0, o0 = -1;
-        for (let q = 0; q < 4; q++) { const w0 = k.dw[j * 4 + q]; if (!(w0 > 0)) continue; const o = k.di[j * 4 + q] * 8; if (o0 < 0) o0 = o;
-          const w = (dq[o] * dq[o0] + dq[o + 1] * dq[o0 + 1] + dq[o + 2] * dq[o0 + 2] + dq[o + 3] * dq[o0 + 3]) < 0 ? -w0 : w0;
-          bx += w * dq[o]; by += w * dq[o + 1]; bz += w * dq[o + 2]; bw += w * dq[o + 3]; ex += w * dq[o + 4]; ey += w * dq[o + 5]; ez += w * dq[o + 6]; ew += w * dq[o + 7]; }
-        const l = Math.hypot(bx, by, bz, bw) || 1; bx /= l; by /= l; bz /= l; bw /= l; ex /= l; ey /= l; ez /= l; ew /= l;
-        _t[0] = 2 * (-ew * bx + ex * bw - ey * bz + ez * by); _t[1] = 2 * (-ew * by + ex * bz + ey * bw - ez * bx); _t[2] = 2 * (-ew * bz - ex * by + ey * bx + ez * bw);
-        const x2 = bx + bx, y2 = by + by, z2 = bz + bz, xx = bx * x2, xy = bx * y2, xz = bx * z2, yy = by * y2, yz = by * z2, zz = bz * z2, wx = bw * x2, wy = bw * y2, wz = bw * z2;
-        _A[0] = 1 - (yy + zz); _A[1] = xy + wz; _A[2] = xz - wy; _A[3] = xy - wz; _A[4] = 1 - (xx + zz); _A[5] = yz + wx; _A[6] = xz + wy; _A[7] = yz - wx; _A[8] = 1 - (xx + yy);
-      }
-      // the face's own moves, in the bind pose: the jaw turns about its hinge (x axis), lids and brows slide
-      if (kind === DQ.face) {
-        const f = k.jaw[j]; if (f && jawA) { const a = jawA * f, c = Math.cos(a), s = Math.sin(a), hy0 = k.hinge.y, hz0 = k.hinge.z, dy = hy - hy0, dz = hz - hz0;
-          py = hy0 + dy * c - dz * s; pz = hz0 + dy * s + dz * c; pre = _R2; _R2[0] = 1; _R2[1] = 0; _R2[2] = 0; _R2[3] = 0; _R2[4] = c; _R2[5] = s; _R2[6] = 0; _R2[7] = -s; _R2[8] = c; }
-        py += -0.0026 * k.blink[j] * F.blink + 0.003 * k.brow[j] * F.brow;
-      }
+      let bx = 0, by = 0, bz = 0, bw = 0, ex = 0, ey = 0, ez = 0, ew = 0, o0 = -1;
+      for (let q = 0; q < 4; q++) { const w0 = DW[j4 + q]; if (!(w0 > 0)) continue; const m = DI[j4 + q] * 8; if (o0 < 0) o0 = m;
+        const w = (dq[m] * dq[o0] + dq[m + 1] * dq[o0 + 1] + dq[m + 2] * dq[o0 + 2] + dq[m + 3] * dq[o0 + 3]) < 0 ? -w0 : w0;
+        bx += w * dq[m]; by += w * dq[m + 1]; bz += w * dq[m + 2]; bw += w * dq[m + 3]; ex += w * dq[m + 4]; ey += w * dq[m + 5]; ez += w * dq[m + 6]; ew += w * dq[m + 7]; }
+      const l = 1 / (Math.sqrt(bx * bx + by * by + bz * bz + bw * bw) || 1); bx *= l; by *= l; bz *= l; bw *= l; ex *= l; ey *= l; ez *= l; ew *= l;
+      tx = 2 * (-ew * bx + ex * bw - ey * bz + ez * by); ty = 2 * (-ew * by + ex * bz + ey * bw - ez * bx); tz = 2 * (-ew * bz - ex * by + ey * bx + ez * bw);
+      const x2 = bx + bx, y2 = by + by, z2 = bz + bz, xx = bx * x2, xy = bx * y2, xz = bx * z2, yy = by * y2, yz = by * z2, zz = bz * z2, wx = bw * x2, wy = bw * y2, wz = bw * z2;
+      a0 = 1 - (yy + zz); a1 = xy + wz; a2 = xz - wy; a3 = xy - wz; a4 = 1 - (xx + zz); a5 = yz + wx; a6 = xz + wy; a7 = yz - wx; a8 = 1 - (xx + yy);
     }
-    // the bone's matrix: A x pre (its turn), and where its head goes: A p + t, plus pushes along the skin's normal (turned)
-    const o = j * 12, nx = NN[j * 3], ny = NN[j * 3 + 1], nz = NN[j * 3 + 2];
-    let X = _A[0] * px + _A[3] * py + _A[6] * pz + _t[0], Y = _A[1] * px + _A[4] * py + _A[7] * pz + _t[1], Z = _A[2] * px + _A[5] * py + _A[8] * pz + _t[2];
-    let push = 0;
-    if (kind === DQ.corr) push += k.gain[j] * k.jang[k.corrJ[j]];
-    if (k.breath[j]) push += k.breath[j] * breath * 0.5;
-    if (push) { X += push * (_A[0] * nx + _A[3] * ny + _A[6] * nz); Y += push * (_A[1] * nx + _A[4] * ny + _A[7] * nz); Z += push * (_A[2] * nx + _A[5] * ny + _A[8] * nz); }
-    // a soft part: its spring chases that spot
-    const si = k.spring[j];
-    if (si >= 0 && dt > 0) {
-      const s3 = si * 3, x = sp2.x, v = sp2.v, pt = sp2.pt;
-      if (!sp2.on || Math.hypot(x[s3] - X, x[s3 + 1] - Y, x[s3 + 2] - Z) > 0.3) { x[s3] = X; x[s3 + 1] = Y; x[s3 + 2] = Z; v[s3] = v[s3 + 1] = v[s3 + 2] = 0; pt[s3] = X; pt[s3 + 1] = Y; pt[s3 + 2] = Z; }
-      const w = 2 * Math.PI * sp2.f[si], kk = w * w, cc = 2 * sp2.z[si] * w, mx = sp2.max[si];
-      const vpx = (X - pt[s3]) / dt, vpy = (Y - pt[s3 + 1]) / dt, vpz = (Z - pt[s3 + 2]) / dt; pt[s3] = X; pt[s3 + 1] = Y; pt[s3 + 2] = Z;
-      const n = Math.max(1, Math.ceil(dt * 120)), h = dt / n;
-      for (let it = 0; it < n; it++) {
-        const ax2 = kk * (X - x[s3]) - cc * (v[s3] - vpx), ay2 = kk * (Y - x[s3 + 1]) - cc * (v[s3 + 1] - vpy), az2 = kk * (Z - x[s3 + 2]) - cc * (v[s3 + 2] - vpz);
-        v[s3] += ax2 * h; v[s3 + 1] += ay2 * h; v[s3 + 2] += az2 * h; x[s3] += v[s3] * h; x[s3 + 1] += v[s3 + 1] * h; x[s3 + 2] += v[s3 + 2] * h;
-      }
-      let ox = x[s3] - X, oy = x[s3 + 1] - Y, oz = x[s3 + 2] - Z; const ol = Math.hypot(ox, oy, oz);
-      if (ol > mx) { const f = mx / ol; ox *= f; oy *= f; oz *= f; x[s3] = X + ox; x[s3 + 1] = Y + oy; x[s3 + 2] = Z + oz; v[s3] = vpx; v[s3 + 1] = vpy; v[s3 + 2] = vpz; }
-      X += ox; Y += oy; Z += oz;
+    L[o] = a0; L[o + 1] = a1; L[o + 2] = a2; L[o + 3] = a3; L[o + 4] = a4; L[o + 5] = a5; L[o + 6] = a6; L[o + 7] = a7; L[o + 8] = a8; T3[h3] = tx; T3[h3 + 1] = ty; T3[h3 + 2] = tz;
+    const px = H[h3], py = H[h3 + 1], pz = H[h3 + 2];
+    L[o + 9] = a0 * px + a3 * py + a6 * pz + tx; L[o + 10] = a1 * px + a4 * py + a7 * pz + ty; L[o + 11] = a2 * px + a5 * py + a8 * pz + tz;
+  }
+  // 2. the face's own moves, in the bind pose: the jaw turns about its hinge (x axis), lids and brows slide
+  const IF = k.iFace, hy0 = k.hinge.y, hz0 = k.hinge.z;
+  if (!cheap) for (let ii = 0; ii < IF.length; ii++) {
+    const j = IF[ii], o = j * 12, h3 = j * 3, hx = H[h3], hy = H[h3 + 1], hz = H[h3 + 2];
+    let py = hy, pz = hz; const f = k.jaw[j];
+    if (f && jawA) { const a = jawA * f, c = Math.cos(a), sn = Math.sin(a), dy = hy - hy0, dz = hz - hz0; py = hy0 + dy * c - dz * sn; pz = hz0 + dy * sn + dz * c;
+      // (its turn: A x the jaw's, about x)
+      for (let r = 0; r < 3; r++) { const b1 = L[o + 3 + r], b2 = L[o + 6 + r]; L[o + 3 + r] = b1 * c + b2 * sn; L[o + 6 + r] = -b1 * sn + b2 * c; } }
+    py += -0.0026 * k.blink[j] * F.blink + 0.003 * k.brow[j] * F.brow;
+    if (f && jawA) {      // (A has turned: the head's place from the bind pose's A, which is the turned one times the jaw's inverse)
+      const a = jawA * f, c = Math.cos(a), sn = Math.sin(a), y2 = py * c + pz * sn, z2 = -py * sn + pz * c;
+      L[o + 9] = L[o] * hx + L[o + 3] * y2 + L[o + 6] * z2 + T3[h3]; L[o + 10] = L[o + 1] * hx + L[o + 4] * y2 + L[o + 7] * z2 + T3[h3 + 1]; L[o + 11] = L[o + 2] * hx + L[o + 5] * y2 + L[o + 8] * z2 + T3[h3 + 2];
+    } else { L[o + 9] = L[o] * hx + L[o + 3] * py + L[o + 6] * pz + T3[h3]; L[o + 10] = L[o + 1] * hx + L[o + 4] * py + L[o + 7] * pz + T3[h3 + 1]; L[o + 11] = L[o + 2] * hx + L[o + 5] * py + L[o + 8] * pz + T3[h3 + 2]; }
+  }
+  // 3. the fingers: their hand's move and curl (worked out above), then where the head goes
+  const IG = k.iFinger;
+  for (let ii = 0; ii < IG.length; ii++) {
+    const j = IG[ii], o = j * 12, h3 = j * 3, e = FC[k.fside[j]][k.fmid[j] * 3 + k.fseg[j]].elements, px = H[h3], py = H[h3 + 1], pz = H[h3 + 2];
+    L[o] = e[0]; L[o + 1] = e[1]; L[o + 2] = e[2]; L[o + 3] = e[4]; L[o + 4] = e[5]; L[o + 5] = e[6]; L[o + 6] = e[8]; L[o + 7] = e[9]; L[o + 8] = e[10];
+    L[o + 9] = e[0] * px + e[4] * py + e[8] * pz + e[12]; L[o + 10] = e[1] * px + e[5] * py + e[9] * pz + e[13]; L[o + 11] = e[2] * px + e[6] * py + e[10] * pz + e[14];
+  }
+  // 4. pushes along the skin's normal (turned): the correctives by their joint's bend, breathing
+  const IP = k.iPush, GAIN = k.gain, JANG = k.jang, CJ = k.corrJ, BRE = k.breath, KIND = k.kind;
+  for (let ii = 0; ii < IP.length; ii++) {
+    const j = IP[ii], o = j * 12, n3 = j * 3; let push = BRE[j] * breath * 0.5; if (KIND[j] === 2) push += GAIN[j] * JANG[CJ[j]];
+    if (!push) continue; const nx = NN[n3], ny = NN[n3 + 1], nz = NN[n3 + 2];
+    L[o + 9] += push * (L[o] * nx + L[o + 3] * ny + L[o + 6] * nz); L[o + 10] += push * (L[o + 1] * nx + L[o + 4] * ny + L[o + 7] * nz); L[o + 11] += push * (L[o + 2] * nx + L[o + 5] * ny + L[o + 8] * nz);
+  }
+  // 5. the soft parts: each spring chases its spot
+  const sp2 = k.sp, IS = k.iSpring, SPR = k.spring;
+  if (cheap) return;      // (only its shadow is drawn: the face's and soft parts' small moves don't show in it)
+  if (dt > 0) for (let ii = 0; ii < IS.length; ii++) {
+    const j = IS[ii], o = j * 12, si = SPR[j], s3 = si * 3, x = sp2.x, v = sp2.v, pt = sp2.pt;
+    let X = L[o + 9], Y = L[o + 10], Z = L[o + 11];
+    const dx0 = x[s3] - X, dy0 = x[s3 + 1] - Y, dz0 = x[s3 + 2] - Z;
+    if (!sp2.on || dx0 * dx0 + dy0 * dy0 + dz0 * dz0 > 0.09) { x[s3] = X; x[s3 + 1] = Y; x[s3 + 2] = Z; v[s3] = v[s3 + 1] = v[s3 + 2] = 0; pt[s3] = X; pt[s3 + 1] = Y; pt[s3 + 2] = Z; }
+    const w = 2 * Math.PI * sp2.f[si], kk = w * w, cc = 2 * sp2.z[si] * w, mx = sp2.max[si];
+    const vpx = (X - pt[s3]) / dt, vpy = (Y - pt[s3 + 1]) / dt, vpz = (Z - pt[s3 + 2]) / dt; pt[s3] = X; pt[s3 + 1] = Y; pt[s3 + 2] = Z;
+    const n = Math.max(1, Math.ceil(dt * 120)), h = dt / n;
+    for (let it = 0; it < n; it++) {
+      const ax2 = kk * (X - x[s3]) - cc * (v[s3] - vpx), ay2 = kk * (Y - x[s3 + 1]) - cc * (v[s3 + 1] - vpy), az2 = kk * (Z - x[s3 + 2]) - cc * (v[s3 + 2] - vpz);
+      v[s3] += ax2 * h; v[s3 + 1] += ay2 * h; v[s3 + 2] += az2 * h; x[s3] += v[s3] * h; x[s3 + 1] += v[s3 + 1] * h; x[s3 + 2] += v[s3 + 2] * h;
     }
-    // (stored as the 3x3 and where the bind pose's head goes: the bone's matrix is [M | X - M head])
-    if (pre) { for (let c = 0; c < 3; c++) for (let r = 0; r < 3; r++) L[o + c * 3 + r] = _A[r] * pre[c * 3] + _A[3 + r] * pre[c * 3 + 1] + _A[6 + r] * pre[c * 3 + 2]; }
-    else for (let q = 0; q < 9; q++) L[o + q] = _A[q];
-    L[o + 9] = X; L[o + 10] = Y; L[o + 11] = Z;
+    let ox = x[s3] - X, oy = x[s3 + 1] - Y, oz = x[s3 + 2] - Z; const ol = Math.sqrt(ox * ox + oy * oy + oz * oz);
+    if (ol > mx) { const fk = mx / ol; ox *= fk; oy *= fk; oz *= fk; x[s3] = X + ox; x[s3 + 1] = Y + oy; x[s3 + 2] = Z + oz; v[s3] = vpx; v[s3 + 1] = vpy; v[s3 + 2] = vpz; }
+    L[o + 9] = X + ox; L[o + 10] = Y + oy; L[o + 11] = Z + oz;
   }
   sp2.on = true;
 }
 // The skin bones' world matrices (after the body's group has been scaled: ragdoll.js sync calls this last). A bone's bind
 // matrix is a move to its head, so its matrix now is [M | X] in the group, times the group's
-const _G = new THREE.Matrix4();
+const _G = new THREE.Matrix4(), _om = new THREE.Matrix4();
 export function rigWorld(rag) {
-  const R = rag.rig, k = R && R.skin; if (!k) return;
+  const R = rag.rig, k = R && R.skin; if (!k || k.dirty) return;
   const g = rag.group; g.updateMatrix(); if (g.parent) _G.multiplyMatrices(g.parent.matrixWorld, g.matrix); else _G.copy(g.matrix);
   const G = _G.elements, id = G[0] === 1 && G[5] === 1 && G[10] === 1 && !G[1] && !G[2] && !G[4] && !G[6] && !G[8] && !G[9] && !G[12] && !G[13] && !G[14];
   const L = k.local, bones = rag.bones, ND = k.ND;
-  for (let j = 0; j < k.K; j++) {
+  if (id) for (let j = 0; j < k.K; j++) {
     const o = j * 12, e = bones[ND + j].matrixWorld.elements;
     e[0] = L[o]; e[1] = L[o + 1]; e[2] = L[o + 2]; e[3] = 0; e[4] = L[o + 3]; e[5] = L[o + 4]; e[6] = L[o + 5]; e[7] = 0; e[8] = L[o + 6]; e[9] = L[o + 7]; e[10] = L[o + 8]; e[11] = 0; e[12] = L[o + 9]; e[13] = L[o + 10]; e[14] = L[o + 11]; e[15] = 1;
-    if (!id) bones[ND + j].matrixWorld.premultiply(_G);
+  }
+  else {      // (the group's matrix times each bone's [M | X], written out: no 4x4 product per bone)
+    const g0 = G[0], g1 = G[1], g2 = G[2], g4 = G[4], g5 = G[5], g6 = G[6], g8 = G[8], g9 = G[9], g10 = G[10], g12 = G[12], g13 = G[13], g14 = G[14];
+    for (let j = 0; j < k.K; j++) {
+      const o = j * 12, e = bones[ND + j].matrixWorld.elements;
+      for (let c = 0; c < 4; c++) { const x = L[o + c * 3], y = L[o + c * 3 + 1], z = L[o + c * 3 + 2], w = c === 3 ? 1 : 0, q = c * 4;
+        e[q] = g0 * x + g4 * y + g8 * z + g12 * w; e[q + 1] = g1 * x + g5 * y + g9 * z + g13 * w; e[q + 2] = g2 * x + g6 * y + g10 * z + g14 * w; e[q + 3] = w; }
+    }
   }
 }
 

@@ -114,6 +114,20 @@ The scans we have are drawn at full detail on phones already (the HIGH tier show
   p50 5.7-6.9 ms on vs 4.8-5.9 ms off (about 0.2-0.3 ms a rigged body). With all 12 rigged that is ~3 ms more on this
   machine: before the arms-down batch, skip the skin bones' springs and face for bodies out of view (frustum from the
   last frame with a margin, and the shadow camera), never their detail when seen.
+- 2.31.203, bodies out of view (`js/rig.js` `hookSkin`/`workSkin`): the skin bones are worked out lazily, by whatever
+  is about to draw the body (three.js's skeleton update, the mesh's onBeforeRender/onBeforeShadow), so a body nothing
+  draws costs only its 32 driving bones; one only the shadow pass draws (out of view, three.js draws the view first)
+  skips the face and springs; any view, the scope or the other eye works it out in full from that frame's pose. Springs
+  restart where the skin is when it comes back (0 mm jump). Also faster per body: the blend packed by driver count
+  (no empty slots), the face/breath state once a frame, and the skin bones' GPU matrices written straight from their
+  matrix (their bind is a plain move) instead of three.js's 4x4 product (skeleton update 0.029 -> 0.015 ms).
+  Per rigged body, phone page, quiet: ~0.075 ms skin + 0.015 ms skeleton = ~0.09 ms, so 11 rigged others in view
+  ~1.0 ms, out of view 0. `?devmp=11` turning on the spot in the shop: 1.3 bodies worked out a frame, 0.32 ms; the
+  garden (sun shadows, all in its shadow camera): 4.4 full + 5.7 shadow-only a frame. (This test machine runs those
+  rooms at 1-3 fps under swiftshader with other agents' tests, so the in-room ms are 2-3x the quiet ones, and the
+  springs do 8 substeps a frame at dt 1/15 instead of 2.) `tests/rigview.test.mjs`; `rs_rigall=1` works every body
+  out every frame (rig and rigdetail tests); `rs_fakechars=connor,ethan` makes the `?devmp` bots play those.
+- The 1% knee allowance (`tests/rig.test.mjs`: the shakiest 1% of skin points may be 1.1x the old body's): Connor.
 - Ben: joints in chars.json but not rolled out: his right toe bone shakes 3.9-4.5 mm walking (limit 3) and his skin's worst
   points 4.2 vs 3.15 mm. Not the scan's uneven feet (tried his right foot's own place) nor the toe flattening; next: the
   ankle's place against ragdoll.js splitFeet's measured one.

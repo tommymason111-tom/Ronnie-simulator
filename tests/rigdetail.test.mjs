@@ -22,7 +22,7 @@ export default async function () {
     const p = await newPage(b, { width: 390, height: 844, mobile: true });
     await startGame(p, { place: 'grid', mode: 'roam', dev: true });
     const r = await p.evaluate(async (mode) => {
-      RS.renderer.setAnimationLoop(null);
+      RS.renderer.setAnimationLoop(null); sessionStorage.setItem('rs_rigall', '1');      // (every body's skin worked out, seen or not: it's measured)
       const T = RS.THREE, out = {};
       const mk = (rig, id) => { sessionStorage.setItem('rs_rig', rig); const av = RS.net.makeAvatar({ id, name: id, char: 'ronnie' }); sessionStorage.removeItem('rs_rig'); return av; };
       const av = mk(mode, 'rd1'), old = mk('0', 'rd0');

@@ -23,7 +23,10 @@ const r3 = (v) => Math.round(v * 1000) / 1000, r2 = (v) => Math.round(v * 100) /
 
 class FakePlayer {
   constructor(code, i, relay, pid0) {
-    const chars = Object.keys(SQUAD).filter(c => c !== 'ronnie'), ch = chars.find(c => c.toUpperCase().startsWith(NAMES[i % NAMES.length].slice(0, 4))) || chars[i % chars.length] || 'ethan';
+    const chars = Object.keys(SQUAD).filter(c => c !== 'ronnie');
+    // (sessionStorage rs_fakechars = 'connor,ethan': the fakes play those, in turn: a room of chosen bodies, for tests)
+    let pick = null; try { const l = (sessionStorage.getItem('rs_fakechars') || '').split(',').filter(c => SQUAD[c]); if (l.length) pick = l[i % l.length]; } catch (e) {}
+    const ch = pick || chars.find(c => c.toUpperCase().startsWith(NAMES[i % NAMES.length].slice(0, 4))) || chars[i % chars.length] || 'ethan';
     this.i = i; this.char = ch; this.name = `BOT ${NAMES[i % NAMES.length]}`; this.id = null; this.hostId = null; this.poses = new Map(); this.alive = true;
     this.pos = null; this.yaw = Math.random() * 6.28; this.path = []; this.waitT = rnd(0.5, 2); this.eatT = 0; this.t0 = performance.now();
     this.mode = null; this.ph = null; this.im = null; this.boss = null; this.sentAt = 0; this.last = '';
