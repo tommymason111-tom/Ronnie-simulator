@@ -306,6 +306,8 @@ export const SQUAD = {
   ben: {
     name: 'Ben', color: '#2f6fd6', voicePitch: 0.95,
     model: './assets/squad/ben.glb', modelBody: { h: 1.80, girth: 1.2, bind: { sh: [0.20, 1.40, 0], el: [0.50, 1.38, 0], ha: [0.90, 1.37, 0], hipX: 0.11, hipY: 0.88, kneeY: 0.48, neckY: 1.53, topY: 1.80, headZ: 0.05, chestW: 0.20, chestD: 0.14, pelvisW: 0.17, arm: 0.055, leg: 0.08 } },
+    // the detailed rig (tools/rig: autojoints.py, detail.py; js/rig.js), its bind = the rig's joints (tools/rig/chars.json)
+    rig: { on: true, model: './assets/squad/ben_rig.glb', bind: { sh: [0.2, 1.4, -0.028], el: [0.5, 1.367, -0.051], ha: [0.899, 1.372, -0.026], hipX: 0.11, hipY: 0.88, kneeY: 0.48, kneeX: 0.131, ankX: 0.162, neckY: 1.55, topY: 1.8, headZ: 0.045, zOff: 0.031, chestW: 0.20, chestD: 0.14, pelvisW: 0.17, arm: 0.055, leg: 0.08 } },
     body: { h: 1.80, sw: 1.05, girth: 1.2, limb: 1.05 },
     look: { skin: SKIN.light, hair: { style: 'short', color: 0x4a2a16 }, top: 0xa8957a, sleeves: 'long', bottom: 0x4a6a9a, legs: 'trousers', shoes: 0xf5f5f5 },
     title: 'THE TRIP TO TURKEY', fail: 'took Ronnie to Turkey for a new hairline. Ronnie came back with a new hairline and four kebabs.',

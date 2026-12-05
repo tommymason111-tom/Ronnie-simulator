@@ -270,9 +270,10 @@ export class Gait {
   lift(ft, phf) { ft.stance = false; ft.phL = Math.min(phf, 0.97); ft.w = 0; ft.x0 = ft.ax; ft.y0 = ft.ay; ft.z0 = ft.az; ft.pitch0 = ft.pitch; ft.ank0 = ft.ankRel; this.target(ft, phf, this.f, this.duty / Math.max(0.3, this.f));
     const i = ft.side > 0 ? 0 : 1, sx = this._s[0]; this.swingPoint(ft, i, 0, _P);
     // (a foot that leaves the floor at full stretch: taken from just within the leg's reach, never stretching it)
-    const hp = this._hip, dx = (ft.ax - hp.x) / sx, dy = ft.ay - hp.y, dz = (ft.az - hp.z) / sx, d = Math.hypot(dx, dy, dz), L = (this.leg[i].L1 + this.leg[i].L2) * 0.995;
-    if (d > L) { const k = L / d; ft.ax = hp.x + dx * k * sx; ft.ay = hp.y + dy * k; ft.az = hp.z + dz * k * sx; }
-    ft.o0x = ft.ax - _P.x; ft.o0y = ft.ay - _P.y; ft.o0z = ft.az - _P.z; ft.lx = ft.ax; ft.ly = ft.ay; ft.lz = ft.az; ft.o0new = true; }
+    // (the hips as low as they'll still be this frame: lowered for a stretched leg, they come back up no faster than solveLegs lets them)
+    const hp = this._hip, hy = hp.y - this.dropMin(), dx = (ft.ax - hp.x) / sx, dy = ft.ay - hy, dz = (ft.az - hp.z) / sx, d = Math.hypot(dx, dy, dz), L = (this.leg[i].L1 + this.leg[i].L2) * 0.995;
+    if (d > L) { const k = L / d; ft.ax = hp.x + dx * k * sx; ft.ay = hy + dy * k; ft.az = hp.z + dz * k * sx; }
+    ft.o0x = ft.ax - _P.x; ft.o0y = ft.ay - _P.y; ft.o0z = ft.az - _P.z; ft.lfx = ft.ax; ft.lfy = ft.ay; ft.lfz = ft.az; ft.o0new = true; }
   // the swinging ankle w of the way through its swing, by the swing curves, from where the hip is now (x, z as drawn)
   swingPoint(ft, i, w, out) {
     const r = this.r, P = r.pose, root = r.root, sx = this._s[0], leg = this.leg[i], yaw = r.yaw, sn = Math.sin(yaw), cs = Math.cos(yaw);
@@ -404,6 +405,7 @@ export class Gait {
     for (let i = 0; i < 4; i++) this.wq[i].copy(P[LEG[i]]);
     this.written = true;
   }
+  dropMin() { const st = this.dtLast || 0.016; return Math.max(0, (this.dropPrev || 0) - 1.2 * st - 0.002); }
   // where each ankle is this frame (planted ones where they're planted, rolled; swinging ones carried with the hips)
   place() {
     const r = this.r, [sx] = this._s || this.scales(), kH = this.kH;
@@ -427,10 +429,10 @@ export class Gait {
         this.swingPoint(ft, i, 1, _P); const o1x = x1 - _P.x - this.vx * tr, o1y = y1 - _P.y, o1z = z1 - _P.z - this.vz * tr;
         this.swingPoint(ft, i, w, _P);
         // (its start taken again from where the hips are now, as this frame's swing is: they've moved since it lifted)
-        if (ft.o0new) { ft.o0new = false; const hp = this._hip, L = (leg.L1 + leg.L2) * 0.995;
-          let dx = (ft.lx - hp.x) / sx, dy = ft.ly - hp.y, dz = (ft.lz - hp.z) / sx; const d = Math.hypot(dx, dy, dz);
+        if (ft.o0new) { ft.o0new = false; const hp = this._hip, hy = hp.y - this.dropMin(), L = (leg.L1 + leg.L2) * 0.995;
+          let dx = (ft.lfx - hp.x) / sx, dy = ft.lfy - hy, dz = (ft.lfz - hp.z) / sx; const d = Math.hypot(dx, dy, dz);
           if (d > L) { const k = L / d; dx *= k; dy *= k; dz *= k; }      // (never out of the leg's reach, as when it lifted)
-          ft.o0x = hp.x + dx * sx - _P.x; ft.o0y = hp.y + dy - _P.y; ft.o0z = hp.z + dz * sx - _P.z; }
+          ft.o0x = hp.x + dx * sx - _P.x; ft.o0y = hy + dy - _P.y; ft.o0z = hp.z + dz * sx - _P.z; }
         const out = 0.05 * this.heavy * kH * Math.sin(Math.PI * w) * ft.side;       // (round the belly)
         ft.ax = _P.x + ft.o0x * (1 - s) + o1x * s + out * cy_ * sx;
         ft.az = _P.z + ft.o0z * (1 - s) + o1z * s - out * sy_ * sx;

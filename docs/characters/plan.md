@@ -128,9 +128,12 @@ The scans we have are drawn at full detail on phones already (the HIGH tier show
   springs do 8 substeps a frame at dt 1/15 instead of 2.) `tests/rigview.test.mjs`; `rs_rigall=1` works every body
   out every frame (rig and rigdetail tests); `rs_fakechars=connor,ethan` makes the `?devmp` bots play those.
 - The 1% knee allowance (`tests/rig.test.mjs`: the shakiest 1% of skin points may be 1.1x the old body's): Connor only.
-- Ben: joints in chars.json but not rolled out: his right toe bone shakes 3.9-4.5 mm walking (limit 3) and his skin's worst
-  points 4.2 vs 3.15 mm. Not the scan's uneven feet (tried his right foot's own place) nor the toe flattening; next: the
-  ankle's place against ragdoll.js splitFeet's measured one.
+- Ben (2.31.208, 810 bones): his toe shake was the lifting-foot jump above; his skin's shake round the right knee
+  (99% of points 3.86 vs 3.21 mm) was another: a stretched trailing leg's lift point was pulled into reach of the hips
+  as if they weren't lowered for it, so the foot jumped ~50 mm the frame it lifted. gait.js now measures that reach from
+  the hips as low as they'll still be that frame (`dropMin`). Skin shake walking 3.02 -> 2.10 mm (old -> detailed; the
+  old body's feet shake less too), torn walking 5.7 -> 0.55%, running 8.3 -> 0.22%, a fall 18.5 -> 3.5%, inside showing
+  0.22-0.83% -> 0.08-0.28%, worst stretch 100-150x -> 6-14x.
 - 2.31.206: the toes' shake was gait.js, not the rig: a foot lifting off took its swing's start from the hips as they
   were before the frame moved them, so the ankle jumped up to 75 mm in one frame (and the toes, furthest out, the
   most). The start is now taken from the hips as this frame's swing has them (still within the leg's reach). The right
@@ -141,6 +144,7 @@ The scans we have are drawn at full detail on phones already (the HIGH tier show
   4.43 mm, Alfie 3.73 -> 3.21. Neither needs the 1% allowance.
 - Ian and Aidan W: joints and rigs made (chars.json), not rolled out yet: Ian's skin tears on 1.65% eating (limit
   1.5%; 17x worst stretch even standing: look where), Aidan W's inside shows on 0.09% throwing against his old body's
-  0.06%.
+  0.06%, and since 2.31.208 his skin shakes 2.66 mm walking (99%) against his old body's 2.16 (the old body's feet got
+  steadier with the gait fixes, his detailed skin a little less).
 - Not started: Harry, Aidan, Noah, Oliver, Dylan (arms down) and Lewis
   (arms forward): autojoints.py takes T-poses only, and bone heat with arms against the sides needs a look first.

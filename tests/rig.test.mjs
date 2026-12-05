@@ -121,7 +121,7 @@ export default async function () {
       const tracks = list.map(av => av.c.rag.mesh.skeleton.bones.map(() => []));
       // (and the skin itself, as drawn: every 97th point of each body, the same points on each: they're the same scan)
       const skinTracks = list.map(() => []), SKV = []; { const n0 = list[0].c.rag.mesh.geometry.attributes.position.count; for (let v = 0; v < n0; v += 97) SKV.push(v); }
-      for (let f = 0; f < 90; f++) { step(1, { v: 1.3 }); if (TRACE) { const g = list[1].c.gait, ft = g && g.feet[1]; (out.g || (out.g = [])).push(ft ? [f, ft.stance ? 'S' : 'W', +(ft.ay * 1000).toFixed(0), +(ft.pitch * 57.3).toFixed(0), +(ft.w || 0).toFixed(2)].join(':') : 'nog'); } list.forEach((av, i) => { av.c.rag.mesh.skeleton.bones.forEach((bn, k) => tracks[i][k].push(bn.getWorldPosition(new T.Vector3())));
+      for (let f = 0; f < 90; f++) { step(1, { v: 1.3 }); if (TRACE) { const g = list[1].c.gait, ft = g && g.feet[1]; (out.g || (out.g = [])).push(ft ? [f, ft.stance ? 'S' : 'W', +(ft.ay * 1000).toFixed(0), +((g.dropNow || 0) * 1000).toFixed(0), +((g._hip ? g._hip.y : 0) * 1000).toFixed(0), +(ft.pitch * 57.3).toFixed(0), +(ft.w || 0).toFixed(2)].join(':') : 'nog'); } list.forEach((av, i) => { av.c.rag.mesh.skeleton.bones.forEach((bn, k) => tracks[i][k].push(bn.getWorldPosition(new T.Vector3())));
         const m = av.c.rag.mesh; let top = m; while (top.parent) top = top.parent; top.updateMatrixWorld(true); const cnt = m.geometry.attributes.position.count;
         skinTracks[i].push(SKV.map(v => v < cnt ? m.getVertexPosition(v, new T.Vector3()).applyMatrix4(m.matrixWorld) : new T.Vector3())); }); }
       pose('walk');
