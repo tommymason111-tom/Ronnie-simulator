@@ -21,6 +21,13 @@ export default async function () {
   try {
     const p = await newPage(b, { width: 390, height: 844, mobile: true }), ev = (f, a) => p.evaluate(f, a);
     await p.goto('http://game.local/index.html?x=1&relay=' + encodeURIComponent(host.url), { timeout: 120000, waitUntil: 'domcontentloaded' }); await p.waitForTimeout(2500);
+    // MEET THE SQUAD: Ronnie is the first card, at the top, with a loaded portrait and a quote when tapped
+    await ev(() => document.querySelector('[data-go="squad"]').click()); await sleep(900);
+    const sq = await ev(() => { const m = [...document.querySelectorAll('#roster .mate')], f = m[0], r = f && f.getBoundingClientRect(), top = Math.min(...m.map(x => x.getBoundingClientRect().top)); f.click();
+      return { first: f && f.querySelector('b').textContent, img: f && f.querySelector('img').complete && f.querySelector('img').naturalWidth > 0, atTop: r && r.top <= top + 1, quote: document.querySelector('#mate-quote').textContent }; });
+    C.ok(sq.first === 'Ronnie' && sq.atTop, `Ronnie is not the first squad card (${sq.first})`); C.ok(sq.img, 'Ronnie squad portrait did not load'); C.ok(/^Ronnie:/.test(sq.quote), 'Ronnie card has no quote');
+    await p.screenshot({ path: `${dir}/squad.png` });
+    await ev(() => document.querySelector('#squad-back, [data-s="squad"] .backbtn').click()); await sleep(500);
     await ev(() => document.querySelector('.playbtn').click()); await sleep(400); await ev(() => document.querySelector('#pick-multi').click()); await sleep(400);
     await ev(() => { document.querySelector('#mp-myname').value = 'TOMMY'; document.querySelector('#name-next').click(); }); await sleep(900);
     const broken = await ev(() => [...document.querySelectorAll('#char-grid .mate img, #roster .mate img')].filter(i => !(i.complete && i.naturalWidth > 0)).map(i => i.alt + ' ' + i.getAttribute('src')));
