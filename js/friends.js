@@ -355,52 +355,19 @@ function drawBtn() {
 // ---- the BELL and its list
 let bell = null, notesEl = null, placeT = 0;
 function drawBell() {
-  const want = S.avail === true && !(window.RS && window.RS.renderer && window.RS.renderer.xr && window.RS.renderer.xr.isPresenting);
+  const want = S.avail === true && atHome() && !(window.RS && window.RS.renderer && window.RS.renderer.xr && window.RS.renderer.xr.isPresenting);
   if (!bell) { if (!want) return; ensureCss(); bell = document.createElement('button'); bell.id = 'fr-bell'; bell.type = 'button'; bell.innerHTML = `${I('bell')}<span class="n" hidden></span>`;
     bell.addEventListener('click', (e) => { e.stopPropagation(); if (notesEl) closeNotes(); else openNotes(); }); document.body.appendChild(bell); placeBell(); }
   bell.hidden = !want; const u = unread(), n = bell.querySelector('.n'); n.hidden = !u; n.textContent = u > 9 ? '9+' : u;
   bell.setAttribute('aria-label', `Notifications: ${u} new`);
 }
 function pulse() { if (!bell) drawBell(); if (!bell) return; bell.classList.remove('pulse'); void bell.offsetWidth; bell.classList.add('pulse'); drawBell(); }
-// (where it goes: on the menus the top-left corner (down the left side if something's there); playing, the top row by the
-// pause button, then under the eat meter, then down the left side: the first spot that sits on nothing else. Looked for
-// again every 2s and on a resize, as the HUD changes, so it goes back to its first choice once that's clear)
-function hudBoxes() {
-  const W = innerWidth, H = innerHeight, out = [];
-  // (walked as a tree: a part of the page that isn't drawn at all (display: none: the menus while playing, most of the page)
-  // is passed over whole, not every element in it measured one by one, which was a hitch every 2s in a game)
-  const NF = window.NodeFilter, wk = document.createTreeWalker(document.body, NF.SHOW_ELEMENT, { acceptNode: (e) => {
-    if (/^(fr-bell|fr-notes|loadscreen|boot)$/.test(e.id) || e.tagName === 'CANVAS' || (e.classList && e.classList.contains('frm')) || !e.checkVisibility) return NF.FILTER_REJECT;
-    if (!e.checkVisibility()) return getComputedStyle(e).display === 'contents' ? NF.FILTER_SKIP : NF.FILTER_REJECT;      // (display: contents has no box of its own, but its children do: S&D's button rows)
-    return e.checkVisibility({ opacityProperty: true, visibilityProperty: true }) ? NF.FILTER_ACCEPT : NF.FILTER_SKIP; } });
-  for (let e = wk.nextNode(); e; e = wk.nextNode()) {
-    const r = e.getBoundingClientRect(); if (r.width < 4 || r.height < 4 || r.width * r.height > 0.45 * W * H || r.bottom < 0 || r.top > H) continue;
-    const cs = getComputedStyle(e), text = [...e.childNodes].some(n => n.nodeType === 3 && n.textContent.trim());
-    if (text || /IMG|BUTTON|SVG|INPUT/i.test(e.tagName) || cs.backgroundImage !== 'none' || !/rgba\(0, 0, 0, 0\)|transparent/.test(cs.backgroundColor) || parseFloat(cs.borderTopWidth) > 0) out.push(r); }
-  try { for (const n of (window.RS && window.RS.notes ? window.RS.notes() : [])) if (/^(banner|attack card|eat meter|countdown|receipt)/.test(n.k)) out.push({ left: n.x0, top: n.y0, right: n.x1, bottom: n.y1 }); } catch (e) {}
-  return out;
-}
-function placeBell() {
-  clearTimeout(placeT); if (!bell || bell.hidden) { placeT = setTimeout(placeBell, 2000); return; }
-  const W = innerWidth, H = innerHeight, w = bell.offsetWidth || 40, h = bell.offsetHeight || 40, M = 8, boxes = hudBoxes();
-  const free = (x, y) => x >= 4 && y >= 4 && x + w <= W - 4 && y + h <= H - 4 && !boxes.some(r => Math.min(x + w, r.right) - Math.max(x, r.left) > 1 && Math.min(y + h, r.bottom) - Math.max(y, r.top) > 1);
-  const mid = (x, y) => x + w > W * 0.3 && x < W * 0.7 && y + h > H * 0.3 && y < H * 0.7;
-  const spots = [], top0 = 12;
-  if (inGame()) { const pb = document.getElementById('menu-btn'), pr = pb && pb.checkVisibility && pb.checkVisibility() ? pb.getBoundingClientRect() : null;
-    const ty = pr ? Math.max(4, pr.top + (pr.height - h) / 2) : top0;
-    for (let x = (pr ? pr.left : W) - w - M; x > W * 0.5; x -= 8) spots.push([x, ty]);
-    const tb = ['tl-hud', 'eo-hud'].map(id => document.getElementById(id)).find(e => e && e.checkVisibility && e.checkVisibility()), tr = tb && tb.getBoundingClientRect();      // (a game's own top-left box, tlhud.js / eatoffhud.js)
-    const m = tr ? { x0: tr.left, y1: tr.bottom } : (window.RS && window.RS.notes ? window.RS.notes() : []).find(n => /^eat meter/.test(n.k));
-    if (m) for (let y = m.y1 + M; y < H * 0.3; y += 8) spots.push([Math.max(M, m.x0), y]); }
-  for (let y = top0; y < H * 0.3; y += 8) spots.push([M + 4, y]);
-  for (let x = M + 4; x < W * 0.3; x += 8) spots.push([x, top0]);
-  if (inGame()) { const pb = document.getElementById('menu-btn'), pr = pb && pb.checkVisibility && pb.checkVisibility() ? pb.getBoundingClientRect() : null; if (pr) for (let y = pr.bottom + M; y < H * 0.3; y += 8) spots.push([W - w - M - 4, y]); }      // (last: down the right side, under the corner's buttons)
-  const best = spots.find(([x, y]) => free(x, y) && !mid(x, y)) || [M + 4, top0];
-  bell.style.left = Math.round(best[0]) + 'px'; bell.style.top = Math.round(best[1]) + 'px'; bell._placed = true;
-  if (notesEl) posNotes();
-  placeT = setTimeout(placeBell, 2000);
-}
-addEventListener('resize', () => { if (bell) { bell._placed = false; placeBell(); } });
+// (the bell shows on the HOME screen (the title page) only: not on any other menu page, not while loading, not in a game.
+// Notifications still arrive and count: the badge on the home bell tells the player when they're back. Fixed top-left corner.)
+const atHome = () => { const st = document.getElementById('start'), t = st && st.querySelector('.screen[data-s="title"]'), ls = document.getElementById('loadscreen');
+  return !!(st && !st.classList.contains('gone') && t && t.classList.contains('on') && !(ls && ls.classList.contains('on'))); };
+function placeBell() { clearTimeout(placeT); if (bell) { bell.hidden = !(S.avail === true && atHome() && !(window.RS && window.RS.renderer && window.RS.renderer.xr && window.RS.renderer.xr.isPresenting)); if (bell.hidden) closeNotes(); else if (notesEl) posNotes(); } placeT = setTimeout(placeBell, 400); }
+addEventListener('resize', () => { if (bell) placeBell(); });
 addEventListener('rs-screen', () => { if (bell) placeBell(); });      // (a menu page was opened: menu.js show())
 function openNotes() { ensureCss(); notesEl = document.createElement('div'); notesEl.id = 'fr-notes'; notesEl.setAttribute('role', 'dialog'); notesEl.setAttribute('aria-label', 'Notifications');
   notesEl.addEventListener('click', onNote); document.body.appendChild(notesEl); drawNotes(); posNotes(); markRead(); drawBell(); hb(); }

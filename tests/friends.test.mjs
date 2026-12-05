@@ -212,13 +212,13 @@ async function gamesPart(C, b) {
     C.ok(/Playing The Whole Squad at the Oysterfleet/.test(await ev(A, () => document.querySelector('#fr-modal .row').textContent)), 'the status line');
     await ev(A, () => document.querySelector('#fr-modal [data-inv]').click()); await sleep(1200); C.ok(/sent/i.test(await ev(A, () => document.querySelector('#fr-modal .fr-msg').textContent)), 'INVITE didn\'t say sent'); await ev(A, () => RSFriends.close());
     await hbN(G); await sleep(800);
-    C.ok(await bellN(G) === 1, 'B\'s bell in the game should show 1: ' + await bellN(G));
+    C.ok(await ev(G, () => { const b2 = document.getElementById('fr-bell'); return !b2 || b2.hidden || !b2.checkVisibility(); }), 'the bell shows in the game (it is home-only)');
     C.ok(await ev(G, () => !document.getElementById('fr-pop') && !document.querySelector('.frm')), 'a pop-up in the game');
-    await ev(G, HUD); const ov = (await ev(G, () => window.__hudOverlap())).filter(o => /fr-bell/.test(o.a + o.b)); C.ok(!ov.length, 'the bell sits on the HUD: ' + JSON.stringify(ov.slice(0, 3)));
-    C.ok(!(await ev(G, MID)), 'the bell is in the middle of the screen');
     const f0 = await ev(G, () => RS.renderer.info.render.frame); await sleep(1500); C.ok(await ev(G, () => RS.renderer.info.render.frame) - f0 > 5, 'the game stopped');
-    await shot(G, 'notif_game_bell');
-    await ev(G, () => document.getElementById('fr-bell').click()); await sleep(500); await shot(G, 'notif_game');
+    // back on the home screen the notification is there, counted on the bell
+    await G.goto('http://game.local/index.html?x=1' + relay, { timeout: 120000, waitUntil: 'domcontentloaded' }); await G.waitForFunction(() => window.RSFriends && RSFriends.code(), null, { timeout: 30000 }); await hbN(G); await sleep(800);
+    C.ok(await bellN(G) === 1, 'B\'s bell at home should show 1: ' + await bellN(G));
+    await ev(G, () => document.getElementById('fr-bell').click()); await sleep(500);
     C.ok(/Alfa_Lad wants you at/.test(await ev(G, () => document.getElementById('fr-notes')?.textContent || '')), 'the invite isn\'t in the list');
     await ev(G, () => document.querySelector('#fr-notes [data-join]').click()); C.ok(await pickIn(G, code), 'JOIN from the bell didn\'t go through WHO ARE YOU? into the room');
     // the lobby: X joins by link (picks a name first); A adds X from X's card; X accepts from A's card
@@ -261,12 +261,9 @@ async function layoutPart(C, b) {
   try {
     for (const [W, Hh] of [[390, 844], [844, 390], [1280, 720]]) for (const pm of (process.env.FR_MODES || 'pub/everyone,shop/sweep,pub/snd,garden/boss').split(',')) { const [place, mode] = pm.split('/');
       const p = await newPage(b, { width: W, height: Hh, mobile: W < 900 }); await p.addInitScript(() => localStorage.setItem('rs_notes', JSON.stringify([{ k: 'acc', id: 'AAAAAA', u: 'someone', at: Date.now() }])));
-      await startGame(p, { place, mode, extra: relay }); await p.waitForFunction(() => document.querySelector('#fr-bell:not([hidden])'), null, { timeout: 20000 }).catch(() => {}); await sleep(2500);
-      await ev(p, HUD); const ov = (await ev(p, () => window.__hudOverlap())).filter(o => /fr-bell/.test(o.a + o.b));
-      const st = await ev(p, () => { const b2 = document.getElementById('fr-bell'); return b2 && !b2.hidden && b2.querySelector('.n').textContent; });
-      C.ok(st === '1', `${W}x${Hh} ${pm}: no bell with its count (${st})`); C.ok(!ov.length, `${W}x${Hh} ${pm}: the bell sits on ${JSON.stringify(ov.slice(0, 2))}`);
-      C.ok(!(await ev(p, MID)), `${W}x${Hh} ${pm}: the bell is in the middle`);
-      if (pm === 'pub/everyone') await shot(p, `bell_${W}x${Hh}`);
+      await startGame(p, { place, mode, extra: relay }); await sleep(2500);
+      const st = await ev(p, () => { const b2 = document.getElementById('fr-bell'); return !b2 || b2.hidden || !b2.checkVisibility(); });
+      C.ok(st, `${W}x${Hh} ${pm}: the bell shows in the game (home only)`);
       C.ok(!p.errors.length, `${W}x${Hh} ${pm}: page errors: ${p.errors.slice(0, 2).join(' | ')}`); await p.context().close(); }
     await H.close(); H = await startRoomHost(); relay = '&relay=' + encodeURIComponent(H.url);      // (a fresh server: one address only makes so many new players an hour)
     for (const [nm, o] of [['390x844', { width: 390, height: 844, mobile: true }], ['844x390', { width: 844, height: 390, mobile: true }], ['quest', { width: 1280, height: 720, xr: true }], ['1280x720', { width: 1280, height: 720 }]]) {

@@ -1185,7 +1185,7 @@ body.flat.mpon #chat-log { display: flex; }
         const mb = R($('menu-btn')), rowT = mb ? mb.top : Math.max(10, safeT()), rowH = mb ? mb.height : cr0.height, upright = compact && !side && innerHeight > innerWidth;
         if (!upright) { let cx = Math.round(innerWidth / 2 - cr0.width / 2); if (m && cx < m.right + gap) cx = Math.round(m.right + gap); if (cx + cr0.width > rightLeft - gap) cx = Math.round(rightLeft - gap - cr0.width);
           put(chip, cx, Math.round(rowT + (rowH - cr0.height) / 2)); }
-        else if (!m) { const bl = R($('fr-bell')), bx = bl && bl.left < 80 && bl.top < rowT + rowH ? bl.right + gap : 0; put(chip, Math.round(Math.max(10, safeL(), bx)), Math.round(rowT + (rowH - cr0.height) / 2)); }      // (beside the friends bell if that's in the corner)      // (no top-left box: the room code takes that corner)
+        else if (!m) { put(chip, Math.round(Math.max(10, safeL())), Math.round(rowT + (rowH - cr0.height) / 2)); }      // (no top-left box: the room code takes that corner)
         else put(chip, Math.round(innerWidth - Math.max(10, safeR()) - cr0.width), Math.round(rightBottom));
         let cr = drop(chip); if (cr) { placed.push(cr); if (upright && m) rightBottom = Math.max(rightBottom, cr.bottom + gap); if (upright && !m) chipLeftB = cr.bottom + gap; if (pop && R(pop)) put(pop, Math.max(6, Math.min(cr.left, innerWidth - R(pop).width - 6)), cr.bottom + 4); } }
       else if (chip) { unput(chip); if (pop) unput(pop); } }
