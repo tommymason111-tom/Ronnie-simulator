@@ -215,7 +215,7 @@ Sheets: `scratchpad/remodel/garden/` (`before/`, `after-N/`, `beforeafter-N.png`
 - [x] Lamp post — street block — 2 → 5 — done, flared base with access door, tapered column, collar, swan neck, lantern with its bowl (2.31.189)
 - [x] Parked car — carpark.js `car` — 5 → 5 — done (2.31.150, the pub remodel)
 - [x] Wheelie bins on the drive — bins block — 1 → 5 — done, the same `wheelieBin` detail (2.31.180)
-- [ ] Round bushes, hedges — outdoor.js `leafyBall`, `leafyHedge` — 4 → ? — shared pass (outdoor.js is used by every outdoor map)
+- [x] Round bushes, hedges — outdoor.js `leafyBall`, `leafyHedge` — 4 → 5 — done in the shared pass (2.31.205, docs/remodel/shared.md)
 
 ## Map audit
 Before: 226 garden entries in `tests/mapaudit_known.json` (float 44, gap 42, into 20, overlap 63, through 35, zfight 22).

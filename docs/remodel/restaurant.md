@@ -86,8 +86,8 @@ Sheets: `scratchpad/remodel/restaurant/` (`before/`, `after-N/`, `beforeafter-N.
 - [x] Gilt picture frames (the pictures are prints) — restaurant.js `painting` — 1 → 5 — done (2.31.188): restfit `giltFrame`: a swept moulding with mitred corners (bead, scotia, ogee, hollow, sight bead), pearls round the sight, corner shells, a cartouche crest, a brass title plate, cords to a hook on the picture rail; a brass picture light over the big one
 - [ ] Sign boards (the jokes are prints) — kit.js `label` — skip (flat printed signs)
 - [x] Coffered ceiling and its beams — restaurant.js `restCeiling` + beams — 2 → 5 — done (2.31.188): restfit `cofferPlan` / `cofferedCeiling`: 1.5m coffers wherever they clear the walls, moulded beams with gilt beads, bosses with gilt rosettes where they cross, a moulded frame with a gilt bead and a rosette in each coffer; the chandeliers and pendants hang from the beams' soffits where they meet one; the ceiling between is plain plaster
-- [ ] Floors: boards, dining carpet, foyer carpet — kit.js `floor` — 3 → ? — shared pass
-- [ ] Glowing bulbs (candles, sconces, chandeliers) — kit.js `Kit.lamp` — 4 → ? — shared pass
+- [x] Floors: boards, dining carpet, foyer carpet — kit.js `floor` — 3 → 5 — done in the shared pass (2.31.205, docs/remodel/shared.md)
+- [x] Glowing bulbs (candles, sconces, chandeliers) — kit.js `Kit.lamp` — 4 → 5 — done in the shared pass (2.31.205, docs/remodel/shared.md)
 
 ## Map audit
 Restaurant entries in `tests/mapaudit_known.json`: 0 at the start (2.31.153). 0 after 2.31.181. 0 after 2.31.183. 0 after 2.31.188.

@@ -100,12 +100,25 @@ function leafMat() {
   let s0 = 77; const r = () => (s0 = (s0 * 16807) % 2147483647) / 2147483647;
   for (let cell = 0; cell < 4; cell++) {
     const ox = (cell % 2) * 128, oy = Math.floor(cell / 2) * 128, broad = cell < 2;
+    // (shared pass, docs/remodel/shared.md: the twigs the leaves grow on, showing in the gaps; each leaf folded on its
+    // midrib, one half lit and one in shade, with side veins and a serrated edge on the small ones; the odd yellowed or
+    // browned leaf and a nibbled one. Same picture size: no more memory.)
+    g.lineCap = 'round';
+    for (let t = 0; t < 7; t++) { let x = ox + 64, y = oy + 64, a = r() * 6.283; g.lineWidth = 2.4; g.strokeStyle = 'rgb(92,74,56)'; g.beginPath(); g.moveTo(x, y);
+      for (let s = 0; s < 5; s++) { a += (r() - 0.5) * 0.9; x += Math.cos(a) * 11; y += Math.sin(a) * 11; g.lineTo(x, y); g.lineWidth = Math.max(0.8, 2.4 - s * 0.4); }
+      g.stroke(); }
     for (let i = 0; i < (broad ? 95 : 140); i++) {
       const a = r() * 6.283, rr = Math.sqrt(r()) * 50, cx = ox + 64 + Math.cos(a) * rr, cy = oy + 64 + Math.sin(a) * rr * 0.9;
-      const len = broad ? 11 + r() * 9 : 8 + r() * 6, wid = broad ? 5 + r() * 4 : 2.5 + r() * 2, v = 175 + Math.floor(r() * 80), ang = a + (r() - 0.5) * 1.8;
-      g.save(); g.translate(cx, cy); g.rotate(ang); g.fillStyle = `rgb(${v - 10},${v},${v - 30})`;
+      const len = broad ? 11 + r() * 9 : 8 + r() * 6, wid = broad ? 5 + r() * 4 : 2.5 + r() * 2, v = 175 + Math.floor(r() * 80), ang = a + (r() - 0.5) * 1.8, odd = r();
+      const col = odd < 0.04 ? [v, v * 0.92, v * 0.45] : odd < 0.06 ? [v * 0.95, v * 0.72, v * 0.42] : [v - 10, v, v - 30];      // (yellowed, browned, green)
+      g.save(); g.translate(cx, cy); g.rotate(ang); g.fillStyle = `rgb(${col.map(c => c | 0).join(',')})`;
       g.beginPath(); g.moveTo(0, 0); g.quadraticCurveTo(wid, len * 0.45, 0, len); g.quadraticCurveTo(-wid, len * 0.45, 0, 0); g.fill();
-      g.strokeStyle = 'rgba(40,60,20,0.35)'; g.lineWidth = 0.8; g.beginPath(); g.moveTo(0, 1); g.lineTo(0, len - 1); g.stroke(); g.restore();
+      g.fillStyle = 'rgba(20,40,10,0.22)'; g.beginPath(); g.moveTo(0, 0); g.quadraticCurveTo(wid, len * 0.45, 0, len); g.lineTo(0, 0); g.fill();        // (the half in shade)
+      if (!broad) { g.fillStyle = 'rgba(0,0,0,0)'; g.globalCompositeOperation = 'destination-out'; for (let q = 0.25; q < 0.9; q += 0.2) for (const s of [-1, 1]) { g.beginPath(); g.arc(s * wid * 0.62 * Math.sin(q * Math.PI), len * q, 0.7, 0, 7); g.fillStyle = '#000'; g.fill(); } g.globalCompositeOperation = 'source-over'; }   // (serrations)
+      if (odd > 0.97) { g.globalCompositeOperation = 'destination-out'; g.beginPath(); g.arc(wid * 0.5, len * 0.55, wid * 0.45, 0, 7); g.fill(); g.globalCompositeOperation = 'source-over'; }    // (nibbled)
+      g.strokeStyle = 'rgba(40,60,20,0.35)'; g.lineWidth = 0.8; g.beginPath(); g.moveTo(0, 1); g.lineTo(0, len - 1); g.stroke();
+      g.strokeStyle = 'rgba(40,60,20,0.2)'; g.lineWidth = 0.5; for (let q = 0.3; q < 0.85; q += 0.18) for (const s of [-1, 1]) { g.beginPath(); g.moveTo(0, len * q); g.lineTo(s * wid * 0.55, len * (q + 0.12)); g.stroke(); }   // (side veins)
+      g.restore();
     }
   }
   const tex = new THREE.CanvasTexture(c); tex.colorSpace = THREE.SRGBColorSpace; tex.anisotropy = 4;
@@ -139,12 +152,28 @@ function clump(k, x, y, z, r, greens = GREENS, cx = x, cy = y - 1, cz = z, jit =
   card(k, x, y, z, r * 2.7, col, dx / l, dy / l, dz / l, tip);
   card(k, x + (rnd() - 0.5) * r * 0.5, y + (rnd() - 0.5) * r * 0.4, z + (rnd() - 0.5) * r * 0.5, r * 2.3, shade(col, 0.9), dx / l, dy / l, dz / l, tip);
 }
+// the inside of a hedge, seen in the gaps between the leaf cards: packed leaves, lit and shaded, over dark twigs and
+// shadow (one shared picture for every hedge with no picture of its own; grey-green, tinted per hedge)
+let HEDGE_CORE = null;
+function hedgeCoreTex() {
+  if (HEDGE_CORE) return HEDGE_CORE;
+  const c = document.createElement('canvas'); c.width = c.height = 256; const g = c.getContext('2d');
+  let s0 = 41; const r = () => (s0 = (s0 * 16807) % 2147483647) / 2147483647;
+  g.fillStyle = 'rgb(46,54,40)'; g.fillRect(0, 0, 256, 256);
+  g.strokeStyle = 'rgb(70,58,44)'; g.lineCap = 'round';
+  for (let t = 0; t < 30; t++) { let x = r() * 256, y = r() * 256, a = -Math.PI / 2 + (r() - 0.5) * 1.2; g.lineWidth = 1 + r() * 1.5; g.beginPath(); g.moveTo(x, y); for (let q = 0; q < 4; q++) { a += (r() - 0.5) * 0.7; x += Math.cos(a) * 12; y += Math.sin(a) * 12; g.lineTo(x, y); } g.stroke(); }
+  for (let i = 0; i < 1400; i++) { const x = 6 + r() * 244, y = 6 + r() * 244, v = 80 + r() * 110, len = 5 + r() * 5, wid = 2 + r() * 2, rot = r() * 6.283;
+    { g.save(); g.translate(x, y); g.rotate(rot); g.fillStyle = `rgb(${v * 0.82 | 0},${v | 0},${v * 0.7 | 0})`; g.beginPath(); g.moveTo(0, 0); g.quadraticCurveTo(wid, len * 0.45, 0, len); g.quadraticCurveTo(-wid, len * 0.45, 0, 0); g.fill();
+      g.fillStyle = 'rgba(0,0,0,0.2)'; g.beginPath(); g.moveTo(0, 0); g.quadraticCurveTo(wid, len * 0.45, 0, len); g.lineTo(0, 0); g.fill(); g.restore(); } }
+  const tex = new THREE.CanvasTexture(c); tex.colorSpace = THREE.SRGBColorSpace; tex.anisotropy = 4;
+  return (HEDGE_CORE = tex);
+}
 // a clipped hedge: box x0..x1, z0..z1, up to height h (base hidden by its own skirt of leaves)
 export function leafyHedge(k, x0, z0, x1, z1, h, opts = {}) {
   const step = opts.step || 0.22, r = opts.r || 0.15, core = opts.core ?? 0x2c5420;
   // (coreTex: the core is printed with packed little leaves, so the gaps between the cards read as more hedge, not a green block)
-  if (opts.coreTex) k.texBox(x1 - x0 - 0.12, h - 0.1, z1 - z0 - 0.12, (x0 + x1) / 2, (h - 0.1) / 2, (z0 + z1) / 2, opts.coreTex, { tile: 0.8 });
-  else k.box(x1 - x0 - 0.12, h - 0.1, z1 - z0 - 0.12, (x0 + x1) / 2, (h - 0.1) / 2, (z0 + z1) / 2, core);
+  // (shared pass: a hedge with no picture of its own gets the shared one, packed leaves on twigs, tinted its core colour)
+  k.texBox(x1 - x0 - 0.12, h - 0.1, z1 - z0 - 0.12, (x0 + x1) / 2, (h - 0.1) / 2, (z0 + z1) / 2, opts.coreTex || hedgeCoreTex(), opts.coreTex ? { tile: 0.8 } : { tile: 0.6, color: shade(core, 2.4) });
   const J = () => (rnd() - 0.5) * step * 0.7, mx = (x0 + x1) / 2, mz = (z0 + z1) / 2, S = 1.0;
   const G = opts.clean ? CLEAN : GREENS, jt = opts.clean ? 0.06 : 0.4, tip = opts.clean ? 0.32 : 0.2;      // clean: a clipped hedge in one even green (no light and dark speckle)
   // tone: darker toward the foot (baked occlusion), a touch lighter on the sunlit top, in soft patches a metre or so across (not per-leaf noise)

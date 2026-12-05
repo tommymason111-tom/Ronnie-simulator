@@ -36,7 +36,7 @@ Sheets: `scratchpad/remodel/shop/` (`before/`, `after-N/`, `beforeafter-N.png`, 
 - [x] Aisle-end stacks on pallets, price boards on poles — supermarket.js `endStack` — 2 → 5 — done (2.31.158): display pallet (bottom boards, blocks, stringers, deck boards with grain), cardboard layer pad, framed board on a clamped pole
 - [x] Veg crate island (black crates on stands) — supermarket.js `crates` — 2 → 5 — done (2.31.158): steel display table (rolled-edge tray, skirts, legs on feet, kick), plastic crates with rims, ribs, corner posts and handle holes; long veg kept inside them
 - [x] Fruit & veg wall: angled tiers, crates, mirror — supermarket.js veg-wall block — 2 → 5 — done (2.31.158): steel stand, uprights, shelves on brackets, real crates, the mirror in a frame
-- [ ] Products on the shelves (cereal, crisps, tins, bottles, cans, jars, wine, milk, meat, choc, toiletries, rolls, special buys, frozen) — stock.js `shapes` — 4 → ? — todo
+- [x] Products on the shelves (cereal, crisps, tins, bottles, cans, jars, wine, milk, meat, choc, toiletries, rolls, special buys, frozen) — stock.js `shapes` — 4 → 5 — done in the shared pass (2.31.205, docs/remodel/shared.md)
 - [x] Hanging aisle signs on wires — supermarket.js `hang` — 2 → 5 — done (2.31.158): ceiling cups, wires, grippers, the board in an aluminium frame
 - [x] MIDDLE OF LIDL banner — supermarket.js — 2 → 5 — done (2.31.158): the same hanging fittings
 

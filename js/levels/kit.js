@@ -10,6 +10,7 @@ import { GlowBatch } from './glow.js';
 import { meshOf, sp, cushion, guessKind, WOOD, PAINT, FABRIC, LEATHER, METAL } from './surface.js';
 import { RoundedBoxGeometry } from 'three/addons/geometries/RoundedBoxGeometry.js';
 import { flushGround } from './ground.js';
+import { quality } from '../quality.js';
 
 export class Kit {
   constructor(scene, bounds) {
@@ -153,7 +154,7 @@ export class Kit {
     if (S) { g.setAttribute('color', new THREE.Float32BufferAttribute(new Float32Array(g.attributes.position.count * 3).fill(1), 3)); }
     const t = tex.clone(); t.needsUpdate = true; t.wrapS = t.wrapT = THREE.RepeatWrapping; t.repeat.set((x1 - x0) / repeat, (z1 - z0) / repeat);
     this.floorN = (this.floorN || 0) + 1;
-    const m = new THREE.Mesh(g, new THREE.MeshLambertMaterial({ map: t, vertexColors: !!S, polygonOffset: true, polygonOffsetFactor: -1, polygonOffsetUnits: -2 }));
+    const m = new THREE.Mesh(g, floorWear(new THREE.MeshLambertMaterial({ map: t, vertexColors: !!S, polygonOffset: true, polygonOffsetFactor: -1, polygonOffsetUnits: -2 }), x0, z0, x1, z1));
     if (S) (this.bakeMeshes = this.bakeMeshes || []).push(m);   // (overlapping floors sit at different heights; a big offset here drew floors over the bottoms of walls)
     m.rotation.x = -Math.PI / 2; m.position.set((x0 + x1) / 2, y, (z0 + z1) / 2);
     this.scene.add(m);
@@ -295,10 +296,11 @@ export class Kit {
   }
   flushInstances() {
     const m4 = new THREE.Matrix4(), q = new THREE.Quaternion(), v = new THREE.Vector3(), sc = new THREE.Vector3();
-    const geo = new THREE.SphereGeometry(1, 12, 8);
-    // every bulb in the level, whatever its colour, in one draw (a colour per bulb)
+    // every bulb in the level, whatever its colour, in one draw (a colour per bulb): a glass bulb (a round globe drawn
+    // in to its neck, inside the old ball so it fits every fitting it sat in), lit from within (bulbGlow)
+    const geo = new THREE.LatheGeometry([[0, -1], [0.4, -0.92], [0.72, -0.69], [0.93, -0.36], [1, 0], [0.95, 0.3], [0.8, 0.55], [0.6, 0.72], [0.46, 0.84], [0.42, 0.9], [0.3, 0.95], [0, 0.97]].map(([r, y]) => new THREE.Vector2(r, y)), 14);
     const all = []; for (const [color, list] of this.lamps || []) for (const l of list) all.push([color, l]);
-    if (all.length) { const im = new THREE.InstancedMesh(geo, new THREE.MeshBasicMaterial(), all.length), col = new THREE.Color();
+    if (all.length) { const im = new THREE.InstancedMesh(geo, bulbGlow(new THREE.MeshBasicMaterial()), all.length), col = new THREE.Color();
       all.forEach(([color, [x, y, z, s, fy = 1]], i) => { im.setMatrixAt(i, m4.compose(v.set(x, y, z), q.identity(), sc.set(s, s * fy, s))); im.setColorAt(i, col.set(color).multiplyScalar(0.82)); });   // (a touch under white: the bulb reads as a lit shade, the halo carries the glow)
       im.instanceMatrix.needsUpdate = true; im.name = 'bulbs'; this.scene.add(im); }
     for (const { geo: g, mat, list } of (this.inst || new Map()).values()) {
@@ -394,35 +396,123 @@ export class Kit {
   }
 }
 
+// THE FLOORS' WEAR (shared pass, docs/remodel/shared.md), worked out as each floor is drawn so it costs no memory: dust
+// and grime in along the floor's edges (where it meets the walls and the next floor), patches walked lighter or duller
+// and darker (two sizes of soft noise, in the world, so they never repeat with the picture). The relief comes from the
+// floor's own picture (as surface.js reliefFromMaps; not on the low build tier). One program for every floor.
+const FLOOR_VS = 'varying vec3 vFW;\n', FLOOR_FS = `varying vec3 vFW; uniform vec4 uFR;
+float fwH(vec2 p) { return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453); }
+float fwN(vec2 p) { vec2 i = floor(p), f = fract(p); f = f * f * (3.0 - 2.0 * f); return mix(mix(fwH(i), fwH(i + vec2(1, 0)), f.x), mix(fwH(i + vec2(0, 1)), fwH(i + vec2(1, 1)), f.x), f.y); }
+`;
+export function floorWear(mat, x0, z0, x1, z1) {
+  if (quality.buildTier !== 'low') { mat.bumpMap = mat.map; mat.bumpScale = 0.9; }
+  const uFR = { value: new THREE.Vector4(x0, z0, x1, z1) };
+  mat.onBeforeCompile = (sh) => { sh.uniforms.uFR = uFR;
+    sh.vertexShader = FLOOR_VS + sh.vertexShader.replace('#include <project_vertex>', '#include <project_vertex>\n  vFW = (modelMatrix * vec4(transformed, 1.0)).xyz;');
+    sh.fragmentShader = FLOOR_FS + sh.fragmentShader.replace('#include <map_fragment>', `#include <map_fragment>
+  { float d = min(min(vFW.x - uFR.x, uFR.z - vFW.x), min(vFW.z - uFR.y, uFR.w - vFW.z));
+    float n = fwN(vFW.xz * 0.7) * 0.65 + fwN(vFW.xz * 2.9 + 7.0) * 0.35;
+    diffuseColor.rgb *= (1.0 - 0.16 * (1.0 - smoothstep(0.0, 0.28, d))) * (0.93 + 0.12 * n); }`); };
+  mat.customProgramCacheKey = () => 'kitfloor';
+  return mat;
+}
+// THE BULBS' GLASS (shared pass): white-hot where you look into the bulb, the lamp's own colour toward its edges where
+// the glass is seen at a slant, a frosted band and the thicker glass of the neck a shade deeper. No memory, one program.
+export function bulbGlow(mat) {
+  mat.onBeforeCompile = (sh) => {
+    sh.vertexShader = 'varying vec3 vBN; varying vec3 vBV; varying float vBY;\n' + sh.vertexShader.replace('#include <project_vertex>', `#include <project_vertex>
+  { vec3 bn = normal;
+  #ifdef USE_INSTANCING
+    bn = mat3(instanceMatrix) * bn;
+  #endif
+    vBN = normalize(normalMatrix * bn); vBV = -mvPosition.xyz; vBY = position.y; }`);
+    sh.fragmentShader = 'varying vec3 vBN; varying vec3 vBV; varying float vBY;\n' + sh.fragmentShader.replace('#include <color_fragment>', `#include <color_fragment>
+  { float f = clamp(abs(dot(normalize(vBN), normalize(vBV))), 0.0, 1.0);
+    vec3 hot = mix(diffuseColor.rgb, vec3(1.0, 0.98, 0.93), 0.6);
+    diffuseColor.rgb = mix(diffuseColor.rgb * 0.8, hot, pow(f, 1.5));
+    diffuseColor.rgb *= 1.0 - 0.1 * smoothstep(0.62, 0.8, vBY) - 0.05 * (1.0 - smoothstep(0.0, 0.05, abs(vBY + 0.15))); }`); };
+  mat.customProgramCacheKey = () => 'kitbulb';
+  return mat;
+}
+
 // ---- shared textures ----
-export function carpetTex(base = '#5a1e14', fleck = '#8a3a22', gold = '#b8862e') {
+// (SHARED PASS, docs/remodel/shared.md: the floors' own pictures carry the fine detail at the same sizes as before, so no
+// more graphics memory: per-tile / per-board tones, bevels, joints, nails, chips and wear printed in; the relief comes
+// from the same picture (floor() below, surface.js reliefFromMaps). Every grid stays where it was (tiles from 0 every
+// `size`, boards every 32px): gardenfit6's tileFloor / boardFloor lay their joints on it.)
+// (one picture per set of arguments: the same tiles asked for twice, by the pub and the Oysterfleet or by a builder run
+// per room, share one picture instead of uploading copies. Each caller gets its own clone (its own repeat / wrapping),
+// and clones of one picture share one upload on the chip.)
+const TEX_ONCE = new Map();
+const once = (name, make) => (...a) => { const key = name + JSON.stringify(a); if (!TEX_ONCE.has(key)) TEX_ONCE.set(key, make(...a)); return TEX_ONCE.get(key).clone(); };
+export const carpetTex = once('carpet', (...a) => carpetTex0(...a)), tileTex = once('tile', (...a) => tileTex0(...a)), woodTex = once('wood', (...a) => woodTex0(...a));
+export const brickTex = once('brick', () => brickTex0()), booksWallTex = once('books', () => booksWallTex0()), tngTex = once('tng', () => tngTex0()), oakPanelTex = once('oak', () => oakPanelTex0());
+const hex = (c) => { const n = parseInt(c.slice(1), 16); return [n >> 16, (n >> 8) & 255, n & 255]; };
+const rgb = ([r, g, b], k = 1, a = 1) => `rgba(${Math.max(0, Math.min(255, r * k)) | 0},${Math.max(0, Math.min(255, g * k)) | 0},${Math.max(0, Math.min(255, b * k)) | 0},${a})`;
+// carpet: a woven pile (rows of tufts, each catching the light or not), the pattern woven in with soft edges and its own
+// lit pile, stray tufts over its edges, the pile brushed flat in tracks, a little fluff and grit
+function carpetTex0(base = '#5a1e14', fleck = '#8a3a22', gold = '#b8862e') {
   return canvasTex(256, 256, (g, w, h) => {
+    const B = hex(base), F = hex(fleck), G = hex(gold);
     g.fillStyle = base; g.fillRect(0, 0, w, h);
-    for (let i = 0; i < 1800; i++) { g.fillStyle = Math.random() < 0.5 ? fleck : 'rgba(0,0,0,0.18)'; g.fillRect(Math.random() * w, Math.random() * h, 2, 2); }
-    g.strokeStyle = gold; g.lineWidth = 3;
+    for (let y = 0; y < h; y += 2) for (let x = (y / 2) % 2; x < w; x += 2) { const t = Math.random(); g.fillStyle = t < 0.18 ? rgb(F, 1, 0.55) : t < 0.42 ? rgb(B, 0.72, 0.6) : t < 0.55 ? rgb(B, 1.18, 0.5) : rgb(B, 0.92, 0.25); g.fillRect(x, y, 2, 2); }
+    for (let y = 0; y < h; y += 4) { g.fillStyle = 'rgba(0,0,0,0.07)'; g.fillRect(0, y, w, 1); }      // (the rows of the weave)
     for (let y = 0; y < h; y += 64) for (let x = 0; x < w; x += 64) {
-      g.beginPath(); g.moveTo(x + 32, y + 8); g.lineTo(x + 56, y + 32); g.lineTo(x + 32, y + 56); g.lineTo(x + 8, y + 32); g.closePath(); g.stroke();
-      g.fillStyle = gold; g.beginPath(); g.arc(x + 32, y + 32, 4, 0, 7); g.fill();
+      const lozenge = (o, wd, col) => { g.strokeStyle = col; g.lineWidth = wd; g.beginPath(); g.moveTo(x + 32, y + 8 + o); g.lineTo(x + 56 - o, y + 32); g.lineTo(x + 32, y + 56 - o); g.lineTo(x + 8 + o, y + 32); g.closePath(); g.stroke(); };
+      lozenge(0, 5, rgb(G, 0.55, 0.35)); lozenge(0, 3, gold); lozenge(-1.2, 1, rgb(G, 1.25, 0.6));                // (woven in: a soft dark edge, the gold, the lit top of its pile)
+      g.fillStyle = rgb(G, 0.6, 0.4); g.beginPath(); g.arc(x + 32, y + 32, 5.5, 0, 7); g.fill(); g.fillStyle = gold; g.beginPath(); g.arc(x + 32, y + 32, 4, 0, 7); g.fill();
+      g.fillStyle = rgb(G, 1.3, 0.7); g.beginPath(); g.arc(x + 31, y + 31, 1.6, 0, 7); g.fill();
+      for (let i = 0; i < 60; i++) { const a = Math.random() * 6.283, r = 14 + Math.random() * 6; g.fillStyle = Math.random() < 0.5 ? rgb(G, 0.8, 0.5) : rgb(B, 0.7, 0.5); g.fillRect(x + 32 + Math.cos(a) * r, y + 32 + Math.sin(a) * r, 1, 1); }     // (tufts straying over the edges)
     }
+    for (let i = 0; i < 5; i++) { const y = Math.random() * h, gr = g.createLinearGradient(0, y - 14, 0, y + 14); gr.addColorStop(0, 'rgba(255,255,255,0)'); gr.addColorStop(0.5, 'rgba(255,240,220,0.06)'); gr.addColorStop(1, 'rgba(255,255,255,0)'); g.fillStyle = gr; g.fillRect(0, y - 14, w, 28); }
+    for (let i = 0; i < 14; i++) { g.fillStyle = Math.random() < 0.5 ? 'rgba(220,210,190,0.55)' : 'rgba(20,12,8,0.5)'; g.beginPath(); g.arc(Math.random() * w, Math.random() * h, 0.8 + Math.random() * 1.1, 0, 7); g.fill(); }
   });
 }
-export function tileTex(a = '#9a9183', b = '#8a8173', line = '#6d665a', size = 64) {
+// tiles: each its own tone (a shade either way of its pair), a fine speckle in the glaze, a bevelled edge (lit on two
+// sides, in shadow on the others), grout dirtier in places, the odd chipped corner and one hairline crack
+function tileTex0(a = '#9a9183', b = '#8a8173', line = '#6d665a', size = 64) {
   return canvasTex(256, 256, (g, w, h) => {
-    for (let y = 0; y < h; y += size) for (let x = 0; x < w; x += size) {
-      g.fillStyle = ((x + y) / size) % 2 ? a : b; g.fillRect(x, y, size, size);
-      for (let i = 0; i < 40; i++) { g.fillStyle = 'rgba(0,0,0,0.05)'; g.fillRect(x + Math.random() * size, y + Math.random() * size, 3, 3); }
+    const L = hex(line), gw = 2, bv = Math.max(1, size / 26), tiles = [];
+    g.fillStyle = line; g.fillRect(0, 0, w, h);
+    for (let y = 0; y < h; y += size) for (let x = 0; x < w; x += size) tiles.push([x, y]);
+    const crack = tiles[(Math.random() * tiles.length) | 0];
+    for (const [x, y] of tiles) {
+      const C = hex(((x + y) / size) % 2 ? a : b), k = 0.95 + Math.random() * 0.09, x0 = x + gw / 2, y0 = y + gw / 2, s = size - gw;
+      g.fillStyle = rgb(C, k); g.fillRect(x0, y0, s, s);
+      const gr = g.createLinearGradient(x0, y0, x0 + s, y0 + s); gr.addColorStop(0, 'rgba(255,255,255,0.06)'); gr.addColorStop(1, 'rgba(0,0,0,0.05)'); g.fillStyle = gr; g.fillRect(x0, y0, s, s);   // (the glaze catching the light across it)
+      for (let i = 0; i < s * s / 30; i++) { g.fillStyle = Math.random() < 0.5 ? rgb(C, 0.82, 0.5) : rgb(C, 1.12, 0.5); g.fillRect(x0 + Math.random() * s, y0 + Math.random() * s, 1.2, 1.2); }
+      g.fillStyle = 'rgba(255,255,255,0.22)'; g.fillRect(x0, y0, s, bv); g.fillRect(x0, y0, bv, s);                    // the bevel: lit edges
+      g.fillStyle = 'rgba(0,0,0,0.16)'; g.fillRect(x0, y0 + s - bv, s, bv); g.fillRect(x0 + s - bv, y0, bv, s);         // ...and the edges in shadow
+      if (Math.random() < 0.12) { const cx = Math.random() < 0.5 ? x0 : x0 + s, cy = Math.random() < 0.5 ? y0 : y0 + s, r = 2 + size / 22;   // a chipped corner
+        g.fillStyle = rgb(L, 0.85); g.beginPath(); g.moveTo(cx, cy); g.lineTo(cx + (cx === x0 ? r : -r), cy); g.lineTo(cx, cy + (cy === y0 ? r * 0.8 : -r * 0.8)); g.fill(); }
     }
-    g.strokeStyle = line; g.lineWidth = 2;
-    for (let p = 0; p <= w; p += size) { g.beginPath(); g.moveTo(p, 0); g.lineTo(p, h); g.stroke(); g.beginPath(); g.moveTo(0, p); g.lineTo(w, p); g.stroke(); }
+    for (let i = 0; i < 26; i++) { const vert = Math.random() < 0.5, p = Math.floor(Math.random() * (w / size)) * size, q = Math.random() * w; g.fillStyle = rgb(L, 0.7, 0.5); if (vert) g.fillRect(p - gw / 2, q, gw, 6 + Math.random() * 20); else g.fillRect(q, p - gw / 2, 6 + Math.random() * 20, gw); }   // (grime in the grout)
+    { const [x, y] = crack; let px = x + size * 0.2, py = y + gw; g.strokeStyle = rgb(L, 0.75, 0.8); g.lineWidth = 0.8; g.beginPath(); g.moveTo(px, py);
+      while (py < y + size - gw) { px += (Math.random() - 0.4) * size * 0.12; py += size * 0.12; g.lineTo(px, py); } g.stroke(); }
   });
 }
-export function woodTex(c = '#7a4e2a') {
+// floorboards: rows 32px wide, each board its own tone, the grain along it with the odd knot, staggered butt joints with
+// two nail heads each side, a rounded arris on every edge, dark gaps between the rows, scratches
+function woodTex0(c = '#7a4e2a') {
   return canvasTex(256, 256, (g, w, h) => {
-    g.fillStyle = c; g.fillRect(0, 0, w, h);
-    for (let y = 0; y < h; y += 32) { g.fillStyle = 'rgba(0,0,0,0.25)'; g.fillRect(0, y, w, 2); for (let i = 0; i < 6; i++) { g.strokeStyle = 'rgba(40,20,5,0.15)'; g.beginPath(); g.moveTo(0, y + 5 + i * 4); g.bezierCurveTo(80, y + 2 + i * 5, 170, y + 9 + i * 3, w, y + 5 + i * 4); g.stroke(); } }
+    const C = hex(c); g.fillStyle = c; g.fillRect(0, 0, w, h);
+    for (let y = 0; y < h; y += 32) {
+      const joints = [], off = Math.random() * 160; for (let x = off; x < w + off - 60; x += 110 + Math.random() * 60) joints.push(x % w);
+      joints.sort((p, q) => p - q);
+      for (let j = 0; j < joints.length; j++) { const x0 = joints[j], x1 = j + 1 < joints.length ? joints[j + 1] : joints[0] + w; g.fillStyle = rgb(C, 0.86 + Math.random() * 0.24);
+        g.fillRect(x0, y, x1 - x0, 32); g.fillRect(x0 - w, y, x1 - x0, 32); }
+      for (let i = 0; i < 9; i++) { g.strokeStyle = `rgba(40,20,5,${0.08 + Math.random() * 0.12})`; g.lineWidth = 0.6 + Math.random() * 0.8; const yy = y + 3 + i * 3.2; g.beginPath(); g.moveTo(0, yy); g.bezierCurveTo(80, yy + (Math.random() - 0.5) * 5, 170, yy + (Math.random() - 0.5) * 5, w, yy); g.stroke(); }
+      if (Math.random() < 0.6) { const kx = 12 + Math.random() * (w - 24), ky = y + 10 + Math.random() * 12; g.fillStyle = 'rgba(50,25,8,0.5)'; g.beginPath(); g.ellipse(kx, ky, 5, 2.6, 0, 0, 7); g.fill(); g.strokeStyle = 'rgba(50,25,8,0.22)'; g.lineWidth = 0.8;
+        for (let r = 1; r < 3; r++) { g.beginPath(); g.ellipse(kx, ky, 5 + r * 3.5, 2.6 + r * 1.4, 0, 0, 7); g.stroke(); } }
+      g.fillStyle = 'rgba(0,0,0,0.42)'; g.fillRect(0, y, w, 2);                                                       // the gap between rows
+      g.fillStyle = 'rgba(255,235,200,0.16)'; g.fillRect(0, y + 2, w, 1.2); g.fillStyle = 'rgba(0,0,0,0.12)'; g.fillRect(0, y + 29.5, w, 1.5);   // the arris: lit, shaded
+      for (const x of joints) { g.fillStyle = 'rgba(0,0,0,0.45)'; g.fillRect(x - 0.8, y + 2, 1.6, 30); g.fillStyle = 'rgba(255,235,200,0.14)'; g.fillRect(x + 0.8, y + 2, 1, 30);
+        for (const dx of [-5, 5]) for (const yy of [y + 9, y + 24]) { g.fillStyle = 'rgba(25,20,18,0.75)'; g.beginPath(); g.arc(x + dx, yy, 1.3, 0, 7); g.fill(); } }
+    }
+    for (let i = 0; i < 40; i++) { g.fillStyle = Math.random() < 0.5 ? 'rgba(0,0,0,0.08)' : 'rgba(255,240,220,0.06)'; g.fillRect(Math.random() * w, Math.random() * h, 4 + Math.random() * 14, 1); }   // (scratches)
   });
 }
-export function brickTex() {
+function brickTex0() {
   return canvasTex(256, 256, (g, w, h) => {
     g.fillStyle = '#d8cbb4'; g.fillRect(0, 0, w, h);                    // mortar
     const bh = 32, bw = 64;
@@ -437,7 +527,7 @@ export function brickTex() {
   });
 }
 // "library" wallpaper: rows of book spines
-export function booksWallTex() {
+function booksWallTex0() {
   return canvasTex(512, 512, (g, w, h) => {
     g.fillStyle = '#4a2a16'; g.fillRect(0, 0, w, h);
     const cols = ['#7a1f24', '#2e4a2a', '#1f2f5a', '#8a5a2a', '#5a1a2a', '#3a3a3a', '#a07a3a', '#6a2a1a'];
@@ -454,14 +544,14 @@ export function booksWallTex() {
   });
 }
 // cream tongue-and-groove panelling
-export function tngTex() {
+function tngTex0() {
   return canvasTex(256, 128, (g, w, h) => {
     g.fillStyle = '#f1e9d6'; g.fillRect(0, 0, w, h);
     for (let x = 0; x < w; x += 16) { g.fillStyle = 'rgba(120,100,70,0.35)'; g.fillRect(x, 0, 2, h); g.fillStyle = 'rgba(255,255,255,0.5)'; g.fillRect(x + 2, 0, 1, h); }
   });
 }
 // honey-oak raised panelling (bar front)
-export function oakPanelTex() {
+function oakPanelTex0() {
   return canvasTex(256, 256, (g, w, h) => {
     g.fillStyle = '#c99a58'; g.fillRect(0, 0, w, h);
     for (let i = 0; i < 40; i++) { g.strokeStyle = 'rgba(120,70,20,0.12)'; g.beginPath(); g.moveTo(0, i * 7); g.bezierCurveTo(80, i * 7 + 4, 170, i * 7 - 3, w, i * 7 + 2); g.stroke(); }

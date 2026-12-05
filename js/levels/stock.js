@@ -5,6 +5,7 @@
 import * as THREE from 'three';
 import { canvasTex } from '../textures.js';
 import { RoundedBoxGeometry } from 'three/addons/geometries/RoundedBoxGeometry.js';
+import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 
 const FONT = '"Arial Black", Impact, sans-serif';
 const txt = (g, s, x, y, size, col, maxW, rot = 0) => { g.save(); g.translate(x, y); g.rotate(rot); g.fillStyle = col; let f = size; do { g.font = `900 ${f}px ${FONT}`; f -= 2; } while (g.measureText(s).width > maxW && f > 8); g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText(s, 0, 0); g.restore(); };
@@ -108,8 +109,61 @@ const yogTex = ([bg, name]) => canvasTex(128, 128, (g, w, h) => { g.fillStyle = 
 const FROZE = [['CHIPS', '#ffd400'], ['FISH FINGERS', '#1e88e5'], ['PIZZA', '#c62828'], ['PEAS', '#2e7d32'], ['ICE CREAM', '#f8bbd0']];
 const frozeTex = ([name, bg]) => canvasTex(192, 128, (g, w, h) => { g.fillStyle = bg; g.fillRect(0, 0, w, h); g.fillStyle = 'rgba(255,255,255,0.75)'; g.fillRect(10, 44, w - 20, 60); txt(g, name, w / 2, 24, 20, bg === '#ffd400' || bg === '#f8bbd0' ? '#1e4ea8' : '#fff', w - 16); txt(g, 'FROZEN', w / 2, 74, 16, '#1e4ea8', w - 30); });
 
+// ---------- the fine print (shared pass, docs/remodel/shared.md): drawn over each picture once it's made, at its own
+// size (no more memory). Round things (label: [v0, v1] of the lathe's picture) get a barcode and small print on the
+// back of the label, the label's overlap seam, the shading of the tin's ribs (ribs: heights 0..1 up the label); bags
+// (bag) crinkles catching the light and crimp teeth; boxes (box) a printed border, a weight and recycling marks,
+// cereal (flap) the lid's fold and its tuck slot; sides (side) a barcode and the nutrition table.
+function barcode(g, x, y, w, h) {
+  g.fillStyle = '#fff'; g.fillRect(x - 2, y - 2, w + 4, h + 6);
+  let s = (x * 31 + y * 17) | 0; const r = () => (s = (s * 16807 + 11) % 2147483647) / 2147483647;
+  g.fillStyle = '#111'; for (let p = x; p < x + w - 1;) { const bw = r() < 0.6 ? 0.8 : 1.6; g.fillRect(p, y, bw, h); p += bw + (r() < 0.5 ? 0.8 : 1.6); }
+  g.fillStyle = 'rgba(0,0,0,0.6)'; g.fillRect(x, y + h + 1, w, 1.2);
+}
+const smallPrint = (g, x, y, w, n, col = 'rgba(0,0,0,0.45)') => { g.fillStyle = col; for (let i = 0; i < n; i++) g.fillRect(x, y + i * 2.6, w * (0.55 + ((i * 7) % 5) * 0.1), 1.1); };
+function fine(tex, o) {
+  const c = tex.image, g = c.getContext('2d'), w = c.width, h = c.height;
+  if (o.label) { const y0 = h * (1 - o.label[1]), y1 = h * (1 - o.label[0]), lh = y1 - y0, bw = Math.min(w * 0.16, 26);
+    if (lh > 12) { barcode(g, w / 2 - bw / 2, y0 + lh * 0.22, bw, Math.max(5, lh * 0.32)); smallPrint(g, w / 2 - bw / 2, y0 + lh * 0.7, bw, Math.max(1, Math.min(4, (lh * 0.25 / 2.6) | 0))); }
+    g.fillStyle = 'rgba(0,0,0,0.22)'; g.fillRect(w * 0.62, y0, 1, lh); g.fillStyle = 'rgba(255,255,255,0.3)'; g.fillRect(w * 0.62 + 1, y0, 1, lh);     // the label's overlap
+    g.fillStyle = 'rgba(0,0,0,0.18)'; g.fillRect(0, y0, w, 1); g.fillRect(0, y1 - 1, w, 1);
+    for (const f of o.ribs || []) { const y = y1 - f * lh; g.fillStyle = 'rgba(0,0,0,0.2)'; g.fillRect(0, y - 1.5, w, 1.5); g.fillStyle = 'rgba(255,255,255,0.22)'; g.fillRect(0, y, w, 1.5); } }
+  if (o.bag) { for (let i = 0; i < 9; i++) { const x = Math.random() * w, y = 14 + Math.random() * (h - 28), L = 10 + Math.random() * 26, a = -0.6 + Math.random() * 1.2;
+      g.save(); g.translate(x, y); g.rotate(a); const gr = g.createLinearGradient(0, -3, 0, 3); gr.addColorStop(0, 'rgba(255,255,255,0)'); gr.addColorStop(0.5, 'rgba(255,255,255,0.28)'); gr.addColorStop(1, 'rgba(0,0,0,0.1)'); g.fillStyle = gr; g.fillRect(-L / 2, -3, L, 6); g.restore(); }
+    g.fillStyle = 'rgba(0,0,0,0.25)'; for (let x = 0; x < w; x += 4) { g.beginPath(); g.moveTo(x, 0); g.lineTo(x + 2, 6); g.lineTo(x + 4, 0); g.fill(); g.beginPath(); g.moveTo(x, h); g.lineTo(x + 2, h - 6); g.lineTo(x + 4, h); g.fill(); }
+    g.fillStyle = 'rgba(0,0,0,0.18)'; g.fillRect(0, 9, w, 1); g.fillRect(0, h - 10, w, 1); }       // (the heat seals' edges)
+  if (o.box) { g.strokeStyle = 'rgba(0,0,0,0.25)'; g.lineWidth = 1; g.strokeRect(2.5, 2.5, w - 5, h - 5);
+    g.fillStyle = 'rgba(255,255,255,0.85)'; g.fillRect(w - 26, h - 12, 22, 8); g.fillStyle = '#222'; g.font = '700 7px Arial'; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText(o.box, w - 15, h - 7.5);
+    g.strokeStyle = 'rgba(255,255,255,0.8)'; g.lineWidth = 1; g.beginPath(); g.arc(9, h - 9, 4, 0.3, 5.6); g.stroke(); g.beginPath(); g.moveTo(12.6, h - 11); g.lineTo(13.4, h - 8); g.lineTo(10.6, h - 9); g.stroke(); }   // (weight, the recycling arrow)
+  if (o.flap) { g.strokeStyle = 'rgba(0,0,0,0.35)'; g.lineWidth = 1; g.setLineDash([3, 2]); g.beginPath(); g.moveTo(4, 9); g.lineTo(w - 4, 9); g.stroke(); g.setLineDash([]);
+    g.fillStyle = 'rgba(0,0,0,0.3)'; g.beginPath(); g.ellipse(w / 2, 9, 10, 2.5, 0, 0, Math.PI); g.fill(); g.fillStyle = 'rgba(255,255,255,0.35)'; g.fillRect(0, 0, w, 1.5); }
+  if (o.side) { barcode(g, w * 0.18, h * 0.62, w * 0.5, h * 0.18); g.fillStyle = 'rgba(255,255,255,0.75)'; g.fillRect(w * 0.12, h * 0.08, w * 0.76, h * 0.4); smallPrint(g, w * 0.16, h * 0.12, w * 0.68, 6, 'rgba(0,0,0,0.55)'); }
+  tex.needsUpdate = true; return tex;
+}
+
 // ---------- shapes (front faces +z, standing on y = 0) ----------
 const lathe = (pts, seg = 14) => new THREE.LatheGeometry(pts.map(([x, y]) => new THREE.Vector2(x, y)), seg);
+// a lathe with extra profile points (adds: [after, [[r, y]...]] put in after point `after`) that keeps the picture where
+// the plain profile had it: each point's v is the old one, the new points' v in between by height
+function latheMore(pts, adds, seg = 14) {
+  const n = pts.length, P = [], V = [];
+  pts.forEach((p, i) => { P.push(p); V.push(i / (n - 1)); const a = adds.find(([k]) => k === i); if (!a) return;
+    const [, y0] = p, [, y1] = pts[i + 1]; for (const q of a[1]) { P.push(q); V.push((i + (q[1] - y0) / (y1 - y0)) / (n - 1)); } });
+  const g = lathe(P, seg), uv = g.attributes.uv;
+  for (let i = 0; i <= seg; i++) for (let j = 0; j < P.length; j++) uv.setY(i * P.length + j, V[j]);
+  return g;
+}
+// small parts merged into a product's own shape (one draw still), their picture taken from one spot (u, v) of it
+const withParts = (g, parts, u, v) => mergeGeometries([g, ...parts.map(p => { const uv = p.attributes.uv; for (let i = 0; i < uv.count; i++) uv.setXY(i, u, v); return p; })]);
+// a knurled cap: every other edge of the cylinder pushed out (the grip ridges; out, so the neck under it never shows), a tamper ring under it
+function knurled(r, h, seg, y, ring = 0) {
+  const g = new THREE.CylinderGeometry(r, r, h, seg, 1), p = g.attributes.position;
+  for (let i = 0; i < p.count; i++) { const x = p.getX(i), z = p.getZ(i), rr = Math.hypot(x, z); if (rr < r * 0.99) continue; const a = Math.round(Math.atan2(z, x) / (Math.PI * 2) * seg); if (a % 2) { p.setX(i, x * 1.05); p.setZ(i, z * 1.05); } }
+  g.computeVertexNormals(); g.translate(0, y, 0);
+  if (!ring) return g;
+  const t = new THREE.CylinderGeometry(ring, ring, h * 0.22, seg, 1, true); t.translate(0, y - h / 2 - h * 0.16, 0);
+  return mergeGeometries([g, t]);
+}
 // lo: the same products for further away (beyond LO_FAR): the same size, outline and pictures with fewer, bigger facets
 // on the rounding (a 6mm rounded corner or a pack's puff is under a pixel from there). Up close it's the full detail.
 export const LO_FAR = 6.5;
@@ -136,18 +190,18 @@ function shapes(lo = false) {
   const loaf = () => { const g = new THREE.BoxGeometry(0.12, 0.12, 0.26, 3, 2, 1), p = g.attributes.position; for (let i = 0; i < p.count; i++) { const y = p.getY(i); if (y > 0) { const x = p.getX(i) / 0.06; p.setY(i, y + 0.025 * (1 - x * x)); } } g.computeVertexNormals(); g.translate(0, 0.06, 0); return g; };
   return {
     cereal: box(0.19, 0.28, 0.07, 0.006), crisps: bag(0.17, 0.26, 0.09), pasta: bag(0.13, 0.22, 0.05), loaf: loaf(), tube: tube(),
-    tin: lathe([[0, 0.002], [0.033, 0], [0.037, 0.006], [0.037, 0.104], [0.035, 0.108], [0.036, 0.11], [0.03, 0.11], [0, 0.109]]),
+    tin: latheMore([[0, 0.002], [0.033, 0], [0.037, 0.006], [0.037, 0.104], [0.035, 0.108], [0.036, 0.11], [0.03, 0.11], [0, 0.109]], [[2, [0.028, 0.055, 0.08].flatMap(y => [[0.037, y - 0.0035], [0.0356, y], [0.037, y + 0.0035]])]], 18),      // (the body's three rolled ribs)
     bottle: lathe([[0, 0.004], [0.032, 0], [0.044, 0.012], [0.044, 0.2], [0.044, 0.22], [0.03, 0.27], [0.015, 0.3], [0.014, 0.31], [0.016, 0.312], [0, 0.312]]),
-    can: lathe([[0, 0.004], [0.026, 0], [0.033, 0.012], [0.033, 0.104], [0.028, 0.115], [0.0265, 0.122], [0, 0.12]]),
+    can: withParts(lathe([[0, 0.004], [0.026, 0], [0.033, 0.012], [0.033, 0.104], [0.028, 0.115], [0.0265, 0.122], [0, 0.12]], 18), [new THREE.BoxGeometry(0.012, 0.0014, 0.02).translate(0, 0.1212, 0.005), new THREE.CylinderGeometry(0.0028, 0.0028, 0.0016, 8).translate(0, 0.1214, -0.004)], 0.5, 0.97),      // (the ring-pull and its rivet)
     jar: lathe([[0, 0.003], [0.036, 0], [0.04, 0.01], [0.04, 0.1], [0.036, 0.11], [0.032, 0.112], [0.033, 0.12], [0, 0.12]]),
     wine: lathe([[0, 0.004], [0.036, 0], [0.038, 0.01], [0.038, 0.21], [0.036, 0.23], [0.016, 0.27], [0.013, 0.33], [0.015, 0.335], [0.015, 0.34], [0, 0.34]]),
-    milk: lathe([[0, 0.003], [0.05, 0], [0.055, 0.02], [0.055, 0.17], [0.045, 0.2], [0.02, 0.23], [0.02, 0.245], [0, 0.245]]),
+    milk: withParts(lathe([[0, 0.003], [0.05, 0], [0.055, 0.02], [0.055, 0.17], [0.045, 0.2], [0.02, 0.23], [0.02, 0.245], [0, 0.245]]), [new THREE.TorusGeometry(0.025, 0.0055, 6, 10, Math.PI).rotateZ(-Math.PI / 2).translate(0.045, 0.16, 0)], 0.5, 0.9),      // (the handle)
     meat: pillow(0.2, 0.05, 0.15, 0.35), choc: bar(0.1, 0.16, 0.02), sweets: bag(0.13, 0.19, 0.06),
     toil: lathe([[0, 0.003], [0.03, 0], [0.034, 0.02], [0.034, 0.17], [0.03, 0.19], [0.014, 0.2], [0.014, 0.23], [0, 0.23]]),
     roll: pillow(0.3, 0.24, 0.2, 0.12), buy: box(0.38, 0.32, 0.3, 0.012), froze: pillow(0.22, 0.05, 0.16, 0.45),
     yog: lathe([[0, 0.002], [0.026, 0], [0.034, 0.075], [0.036, 0.078], [0, 0.079]]),
-    cap: (() => { const g = new THREE.CylinderGeometry(0.016, 0.016, 0.018, 12); g.translate(0, 0.32, 0); return g; })(),
-    lid: (() => { const g = new THREE.CylinderGeometry(0.035, 0.035, 0.02, 14); g.translate(0, 0.128, 0); return g; })(),
+    cap: knurled(0.016, 0.018, 24, 0.32, 0.0165),
+    lid: knurled(0.035, 0.02, 40, 0.128),
   };
 }
 
@@ -165,25 +219,25 @@ export class Stock {
     const std = ({ roughness, metalness, ...o }) => new THREE.MeshLambertMaterial(o);   // (Lambert: much cheaper to draw thousands of)
     const boxMats = (front, side) => { const s = std({ map: side }); return [s, s, s, s, std({ map: front }), s]; };
     const D = {};   // design key -> { geo, mat, size (width along the shelf), extra parts }
-    CEREALS.forEach((c, i) => D['cereal' + i] = { geo: S.cereal, mat: boxMats(cerealFront(c), sideTex(c[1])), w: 0.2 });
-    CRISPS.forEach((c, i) => D['crisps' + i] = { geo: S.crisps, mat: std({ map: crispFront(c), roughness: 0.35, metalness: 0.25 }), w: 0.18 });
-    PASTA.forEach((c, i) => D['pasta' + i] = { geo: S.pasta, mat: std({ map: pastaFront(c), roughness: 0.4 }), w: 0.14 });
-    TINS.forEach((c, i) => D['tin' + i] = { geo: S.tin, mat: std({ map: tinTex(c), roughness: 0.35, metalness: 0.4 }), w: 0.078 });
-    DRINKS.forEach((c, i) => D['bottle' + i] = { geo: S.bottle, mat: std({ map: bottleTex(c), roughness: 0.12, transparent: true, opacity: 0.93 }), w: 0.095, extra: 'cap' + i });
-    CANS.forEach((c, i) => D['can' + i] = { geo: S.can, mat: std({ map: canTex(c), roughness: 0.3, metalness: 0.5 }), w: 0.07 });
+    CEREALS.forEach((c, i) => D['cereal' + i] = { geo: S.cereal, mat: boxMats(fine(cerealFront(c), { box: '500g', flap: 1 }), fine(sideTex(c[1]), { side: 1 })), w: 0.2 });
+    CRISPS.forEach((c, i) => D['crisps' + i] = { geo: S.crisps, mat: std({ map: fine(crispFront(c), { bag: 1 }), roughness: 0.35, metalness: 0.25 }), w: 0.18 });
+    PASTA.forEach((c, i) => D['pasta' + i] = { geo: S.pasta, mat: std({ map: fine(pastaFront(c), { bag: 1 }), roughness: 0.4 }), w: 0.14 });
+    TINS.forEach((c, i) => D['tin' + i] = { geo: S.tin, mat: std({ map: fine(tinTex(c), { label: [2 / 7, 3 / 7], ribs: [0.22, 0.5, 0.78] }), roughness: 0.35, metalness: 0.4 }), w: 0.078 });
+    DRINKS.forEach((c, i) => D['bottle' + i] = { geo: S.bottle, mat: std({ map: fine(bottleTex(c), { label: [2 / 9 + 0.3 / 9, 2 / 9 + 0.7 / 9] }), roughness: 0.12, transparent: true, opacity: 0.93 }), w: 0.095, extra: 'cap' + i });
+    CANS.forEach((c, i) => D['can' + i] = { geo: S.can, mat: std({ map: fine(canTex(c), { label: [2 / 6, 3 / 6] }), roughness: 0.3, metalness: 0.5 }), w: 0.07 });
     BISCUITS.forEach((c, i) => D['tube' + i] = { geo: S.tube, mat: std({ map: wrapTex(c), roughness: 0.4, metalness: 0.2 }), w: 0.075, stackY: 0.068 });
     BREAD.forEach((c, i) => D['loaf' + i] = { geo: S.loaf, mat: std({ map: breadTex(c), roughness: 0.5, transparent: true, opacity: 0.97 }), w: 0.13 });
-    JARS.forEach((c, i) => D['jar' + i] = { geo: S.jar, mat: std({ map: jarTex(c), roughness: 0.15 }), w: 0.088, extra: 'lid' + i });
-    WINES.forEach((c, i) => D['wine' + i] = { geo: S.wine, mat: std({ map: wineTex(c) }), w: 0.085 });
-    MILKS.forEach((c, i) => D['milk' + i] = { geo: S.milk, mat: std({ map: milkTex(c) }), w: 0.12 });
-    MEATS.forEach((c, i) => D['meat' + i] = { geo: S.meat, mat: boxMats(meatTex(c), sideTex('#111')), w: 0.21, stackY: 0.052 });
-    CHOCS.forEach((c, i) => D['choc' + i] = { geo: S.choc, mat: boxMats(chocTex(c), sideTex(c[1])), w: 0.11 });
-    SWEETS.forEach((c, i) => D['sweets' + i] = { geo: S.sweets, mat: std({ map: sweetTex(c) }), w: 0.14 });
-    TOILS.forEach((c, i) => D['toil' + i] = { geo: S.toil, mat: std({ map: toilTex(c) }), w: 0.075 });
-    ROLLS.forEach((c, i) => D['roll' + i] = { geo: S.roll, mat: boxMats(rollTex(c), sideTex(c[1])), w: 0.31 });
-    BUYS.forEach((c, i) => D['buy' + i] = { geo: S.buy, mat: boxMats(buyTex(c), sideTex(c[1])), w: 0.4 });
+    JARS.forEach((c, i) => D['jar' + i] = { geo: S.jar, mat: std({ map: fine(jarTex(c), { label: [2 / 7 + 0.03, 3 / 7 - 0.03] }), roughness: 0.15 }), w: 0.088, extra: 'lid' + i });
+    WINES.forEach((c, i) => D['wine' + i] = { geo: S.wine, mat: std({ map: fine(wineTex(c), { label: [2 / 9 + 0.025, 3 / 9 - 0.025] }) }), w: 0.085 });
+    MILKS.forEach((c, i) => D['milk' + i] = { geo: S.milk, mat: std({ map: fine(milkTex(c), { label: [2 / 7, 3 / 7] }) }), w: 0.12 });
+    MEATS.forEach((c, i) => D['meat' + i] = { geo: S.meat, mat: boxMats(fine(meatTex(c), { box: '500g' }), fine(sideTex('#111'), { side: 1 })), w: 0.21, stackY: 0.052 });
+    CHOCS.forEach((c, i) => D['choc' + i] = { geo: S.choc, mat: boxMats(fine(chocTex(c), { box: '100g' }), sideTex(c[1])), w: 0.11 });
+    SWEETS.forEach((c, i) => D['sweets' + i] = { geo: S.sweets, mat: std({ map: fine(sweetTex(c), { bag: 1 }) }), w: 0.14 });
+    TOILS.forEach((c, i) => D['toil' + i] = { geo: S.toil, mat: std({ map: fine(toilTex(c), { label: [2 / 7, 3 / 7] }) }), w: 0.075 });
+    ROLLS.forEach((c, i) => D['roll' + i] = { geo: S.roll, mat: boxMats(rollTex(c), fine(sideTex(c[1]), { side: 1 })), w: 0.31 });
+    BUYS.forEach((c, i) => D['buy' + i] = { geo: S.buy, mat: boxMats(fine(buyTex(c), { box: '1pc' }), fine(sideTex(c[1]), { side: 1 })), w: 0.4 });
     YOGS.forEach((c, i) => D['yog' + i] = { geo: S.yog, mat: std({ map: yogTex(c) }), w: 0.075 });
-    FROZE.forEach((c, i) => D['froze' + i] = { geo: S.froze, mat: boxMats(frozeTex(c), sideTex(c[1])), w: 0.23, stackY: 0.052 });
+    FROZE.forEach((c, i) => D['froze' + i] = { geo: S.froze, mat: boxMats(fine(frozeTex(c), { box: '1kg' }), fine(sideTex(c[1]), { side: 1 })), w: 0.23, stackY: 0.052 });
     const capCols = [0xc8102e, 0x1e5aa8, 0x2e7d32, 0x1e88e5], lidCols = [0xd4af37, 0xc62828, 0xffffff];
     capCols.forEach((c, i) => D['cap' + i] = { geo: S.cap, mat: std({ color: c, roughness: 0.4 }) });
     lidCols.forEach((c, i) => D['lid' + i] = { geo: S.lid, mat: std({ color: c, roughness: 0.3, metalness: 0.3 }) });
