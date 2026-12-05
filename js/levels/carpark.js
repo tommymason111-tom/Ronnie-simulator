@@ -44,7 +44,7 @@ export function buildCarPark(k, scene, { brick }) {
   k.floor(0.36, -15.15, 5.7, -14.12, BLOCKS, 0.008, 1.6); k.floor(5.6, -14.25, 6.25, -8.88, BLOCKS, 0.008, 1.6); k.floor(7.25, -23.9, 16.5, -21.75, BLOCKS, 0.006, 1.6);
   { const tri = new THREE.Shape([[0.36, -12.24], [2.28, -14.16], [0.36, -14.16]].map(([x, z]) => new THREE.Vector2(x, -z))); const g = new THREE.ShapeGeometry(tri); g.rotateX(-Math.PI / 2); g.translate(0, 0.008, 0); P(g, 0x9d978d); }
   { const tri = new THREE.Shape([[3.72, -8.88], [5.64, -11.28], [5.64, -8.88]].map(([x, z]) => new THREE.Vector2(x, -z))); const g = new THREE.ShapeGeometry(tri); g.rotateX(-Math.PI / 2); g.translate(0, 0.008, 0); P(g, 0x9d978d); }
-  B(5.3, 0.04, 0.14, 3.05, 0.02, -15.17, 0x8a8680); B(0.14, 0.04, 5.4, 6.25, 0.02, -11.55, 0x8a8680);
+  B(5.3, 0.04, 0.14, 3.05, 0.02, -15.17, 0x8a8680); B(0.14, 0.04, 5.21, 6.25, 0.02, -11.645, 0x8a8680);
   // the verge over to the left (in front of the toilets and the restaurant): grass, a hedge, trees
   // (ground.js: rough grass that only rises off the solid bed under it, flat at the kerbs and the pavement)
   for (const [x0, z0, x1, z1, seed] of [[-16.6, -24.0, 0.5, -15.1, 31], [0.45, -23.95, 7.2, -21.7, 32]]) groundPatch(k, { x0, z0, x1, z1, y: -0.004, step: 0.25, amp: 0.035, bias: 0, seed, edge: 0.3, kind: 'rough', tile: 1.6 });

@@ -24,7 +24,7 @@ import { skyDome, waterMaterial, updateOutdoor, leafyHedge, leafyBall, pottedPla
 import { REST, REST_BOUNDS, REST_H, inRestaurant, inNewArea, buildRestaurant } from './oysterRestaurant.js';
 import { buildCarPark, inCarPark } from './carpark.js';
 import { groundPatch } from './ground.js';
-import { buildExterior, photoBrickTex } from './oysterExterior.js';
+import { buildExterior } from './oysterExterior.js';
 import { Kit, carpetTex, tileTex, canvasTex, FONT, brickTex, booksWallTex, tngTex, oakPanelTex, woodTex } from './kit.js';
 
 const H = 3.0;
@@ -3146,10 +3146,12 @@ export function buildPub(scene) {
   buildCarPark(k, scene, { brick: oldBrickTex() });
   // the pub's outside, from the photo of the real Oysterfleet (see oysterExterior.js): soft orange-red brick on every
   // wall that faces out, up to where the black weatherboarding of the floors above starts
-  { const { BRICK: BR } = buildExterior(k, scene, { blk }), EH = 2.95;
+  const { BRICK: BR } = buildExterior(k, scene, { blk });      // (one brick picture, and its relief, for every outside wall: the pub's, the hotel's, the restaurant's)
+  { const EH = 2.95, slant = [];
     const face = (x0, z0, x1, z1, nx, nz) => { const L = Math.hypot(x1 - x0, z1 - z0), cx = (x0 + x1) / 2 + nx * 0.1, cz = (z0 + z1) / 2 + nz * 0.1;
       if (Math.abs(nx) < 0.01 || Math.abs(nz) < 0.01) { const alongX = Math.abs(z1 - z0) < 0.01; k.texBox(alongX ? L : 0.04, EH, alongX ? 0.04 : L, cx, EH / 2, cz, BR, { tile: 1.2 }); }
-      else { const t = BR.clone(); t.needsUpdate = true; t.wrapS = t.wrapT = THREE.RepeatWrapping; t.repeat.set(L / 1.2, EH / 1.2); const m = new THREE.Mesh(new THREE.PlaneGeometry(L, EH), new THREE.MeshLambertMaterial({ map: t })); m.position.set(cx + nx * 0.02, EH / 2, cz + nz * 0.02); m.rotation.y = Math.atan2(nx, nz); scene.add(m); } };
+      else { const g = new THREE.PlaneGeometry(L, EH), uv = g.attributes.uv; for (let q = 0; q < uv.count; q++) uv.setXY(q, uv.getX(q) * L / 1.2, uv.getY(q) * EH / 1.2);      // (the same picture, not a copy of it: UVs in metres)
+        g.rotateY(Math.atan2(nx, nz)); g.translate(cx + nx * 0.02, EH / 2, cz + nz * 0.02); slant.push(g); } };
     face(-10.2, -16.08, -4.44, -16.08, 0, -1); face(-4.44, -16.08, -4.44, -15.12, 1, 0); face(-4.44, -15.12, 0.36, -15.12, 0, -1); face(0.36, -15.12, 0.36, -12.24, 1, 0);
     face(0.36, -12.24, 2.28, -14.16, -0.7, -0.7); face(2.28, -14.16, 4.2, -14.16, 0, -1); face(5.64, -13.2, 5.64, -11.28, 1, 0); face(5.64, -11.28, 3.72, -8.88, 0.78, 0.62);
     face(6.12, -8.88, 6.12, -6.84, 1, 0); face(6.12, -6.84, X(1045), -6.84, 0, -1); face(X(1045), -6.84, X(1045), 8.1, 1, 0); face(-16.7, -14.45, -10.2, -14.45, 0, -1); face(-10.2, -14.45, -10.2, -16.08, -1, 0);
@@ -3157,6 +3159,7 @@ export function buildPub(scene) {
     // (and round the gambling room's outside corners, where the rooms' wallpaper showed outside: the back room's back wall
     // beside it, and the end of the conservatory's side wall beyond its back wall)
     face(8.9, 7.92, X(1045) + 0.2, 7.92, 0, 1); face(4.68, 15.402, 4.68, GZ + 0.2, 1, 0);
+    if (slant.length) scene.add(new THREE.Mesh(mergeGeometries(slant, false), new THREE.MeshLambertMaterial({ map: BR })));      // (the angled faces: one mesh)
   }
   k.splitX = -14.0;                                   // (the restaurant's furniture merges separately from the pub's, so it can be skipped)
   dorm.build(scene);
@@ -3197,7 +3200,7 @@ export function buildPub(scene) {
     // windows, a white coping along the top, and a flat roof (it's a single-storey extension). Built once and always
     // there; every face points outwards, so from inside none of it is seen. Edges that join another room or the pub get
     // no wall (the doorways stay open), and where a taller room rises above a lower one's roof, its wall carries on up.
-    { const BRK = photoBrickTex(); BRK.wrapS = BRK.wrapT = THREE.RepeatWrapping;
+    { const BRK = BR; BRK.wrapS = BRK.wrapT = THREE.RepeatWrapping;
       const HT = { main: REST_H, side: 3.0, hall: 3.0, ladies: 3.0, gents: 3.0, kitchen: 3.0 }, names = ['main', 'side', 'hall', 'ladies', 'gents'];
       const whereIs = (x, z) => { for (const [n, P] of Object.entries(REST)) if (inPoly(P, x, z)) return HT[n]; return inside(x, z) || x > -10.25 ? Infinity : 0; };   // (the height of whatever's there: 0 = open air)
       const wpos = [], wuv = [], bits = [], roofs = [], WH = 0xf4f4f0, GL = 0x2a3640;

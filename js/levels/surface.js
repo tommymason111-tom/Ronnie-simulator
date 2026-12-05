@@ -187,7 +187,10 @@ export function reliefFromMaps(objs, scale = 0.9) {
     if (!m.isMesh || m.userData.sign || m.userData.tv || m.isSkinnedMesh) return;
     for (const mat of [].concat(m.material)) {
       if (!mat || seen.has(mat) || !mat.map || mat.bumpMap || mat.transparent || mat.alphaTest > 0 || !(mat.isMeshLambertMaterial || mat.isMeshPhongMaterial) || mat.userData.flat) continue;
-      seen.add(mat); mat.bumpMap = mat.map; mat.bumpScale = scale; mat.needsUpdate = true; n++;
+      seen.add(mat); n++; mat.needsUpdate = true;
+      const nrm = mat.map.userData && mat.map.userData.nrm;      // (a picture drawn with its own relief (oysterExterior.js): its normal map, shared)
+      if (nrm) { if (!mat.normalMap) { mat.normalMap = nrm; mat.normalScale = new THREE.Vector2(1, 1); } continue; }
+      mat.bumpMap = mat.map; mat.bumpScale = scale;
     }
   });
   return n;
