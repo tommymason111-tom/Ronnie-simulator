@@ -144,6 +144,13 @@ def is_tpose(J):
 ARM_CHAIN = ('upperarm_twist_', 'upperarm_', 'forearm_twist_', 'forearm_', 'hand_', 'fingers_', 'middle_')
 
 
+def arm_seam(M, e, names):
+    """Edges (pairs of points) joining an arm's skin to the body's where the scan has them touching (arms_apart has told
+    them apart): the arm's share of one end and the other differ by more than half."""
+    AC = [i for i, nm in enumerate(names) if nm.startswith(ARM_CHAIN)]
+    A = M[:, AC].sum(1) / np.maximum(1e-9, M.sum(1)); return np.abs(A[e[:, 0]] - A[e[:, 1]]) > 0.5
+
+
 def arms_apart(W, tris, M, bones, J, ix):
     """A scan with its arms down by its sides (or held in front): the arm lies against the side of the body (and the hand
     against the thigh), touching, so bone heat shares weights across where they touch, and the chest would go with the
@@ -166,16 +173,24 @@ def arms_apart(W, tris, M, bones, J, ix):
             best[m] = rl[m]; rad[m] = r[m]; along[m] = acc + t[m] * L; acc += L
         facing = np.einsum('ij,ij->i', N, rad) / np.maximum(1e-9, best)
         # (the arm's thickness along it: how far its outward-facing skin is from the line, in 3 cm steps)
-        out = (facing > 0.7) & (best < 0.16)
+        # (skin past the finger tips, the thigh below a hand, says nothing of the arm's thickness: it's only near if close)
+        past = along > acc - 1e-6
+        out = (facing > 0.7) & (best < 0.16) & ~past
         thick = np.full(len(W), 0.06)
         for t0 in np.arange(0, acc, 0.03):
             sl = out & (np.abs(along - t0 - 0.015) < 0.03)
             if sl.sum() > 8: thick[np.abs(along - t0 - 0.015) < 0.015] = np.percentile(best[sl], 80)
-        near = best < thick * 1.25 + 0.01
+        near = (best < thick * 1.25 + 0.01) & (~past | (best < 0.03))
         # (from just below the shoulder: the top of the shoulder is heat's and the shoulder smoothing's)
         below = along > 0.07
         arm = near & below & (facing > 0.15)
         notarm = near & below & (facing < -0.15)
+        # (and anything further from the line than the arm's skin, below the armpit: heat leaks the hand's bones well
+        # down the thigh it touches, the arm's down the side)
+        # (by what heat gave it mostly: a hand or a thumb wider than the arm's skin round it stays the arm's)
+        AC = [ix[p + s] for p in ARM_CHAIN if p + s in ix]
+        far = ~near & (W[:, 1] < f('shoulder')[1] - 0.15) & (best < 0.3); ash = M[:, AC].sum(1) / np.maximum(1e-9, M.sum(1))
+        notarm |= far & ((ash < 0.5) | (best > 2 * (thick * 1.25 + 0.01))); arm |= far & ~notarm & (ash >= 0.5) & (ash < 1)
         AC = [ix[p + s] for p in ARM_CHAIN if p + s in ix]
         other = np.setdiff1d(np.arange(M.shape[1]), AC)
         # arm skin: the arm's bones only
@@ -188,11 +203,16 @@ def arms_apart(W, tris, M, bones, J, ix):
                 M[v] = 0; M[v, segs[int(np.argmin(ds))][0]] = 1
         ai = np.where(arm)[0][~lost]
         M[np.ix_(ai, other)] = 0
-        # the side of the body (or the thigh) it lies against: never the arm's bones
+        # the side of the body (or the thigh) it lies against: never the arm's bones (but skin round the hand that heat
+        # gave the arm alone is the hand's: its centre line is too close to its own skin to tell which way that faces)
+        wra = np.linalg.norm(pts[1] - pts[0]) + np.linalg.norm(pts[2] - pts[1])
+        notarm &= ~(near & (along > wra - 0.02) & (M[:, other].sum(1) < 1e-6))
         ni = np.where(notarm)[0]; w = M[np.ix_(ni, AC)].sum(1); M[np.ix_(ni, AC)] = 0
         rest = M[ni].sum(1); gone = rest < 1e-6
         u = np.clip((W[ni, 1] - (J['spine2'][1] - 0.08)) / 0.16, 0, 1); u = u * u * (3 - 2 * u)
         M[ni[gone], ix['chest']] = u[gone]; M[ni[gone], ix['spine_02']] = 1 - u[gone]
+        # (below the hips, a thigh: heat gave skin on the thigh well below the hand the hand's bones alone)
+        lg = ni[gone & (W[ni, 1] < J['hip'][1])]; M[lg] = 0; M[lg, ix['thigh_l']] = W[lg, 0] > 0; M[lg, ix['thigh_r']] = W[lg, 0] <= 0
         print('arms apart (%s): %d points the arm\'s, %d the body\'s beside it' % (s, arm.sum(), notarm.sum()))
     M /= np.maximum(1e-9, M.sum(1, keepdims=True))
 
@@ -287,6 +307,7 @@ def weights(P, idx, bones, J):
     legside = (M @ side) / np.maximum(1e-9, M.sum(1)); tl = legside[tris]
     seam = (tl.max(1) > 0.6) & (tl.min(1) < -0.6); stris = tris[~seam]
     e = np.concatenate([stris[:, [0, 1]], stris[:, [1, 2]], stris[:, [2, 0]]]); e = np.concatenate([e, e[:, ::-1]])
+    if not T_POSE: e = e[arm_seam(M, e, names) == False]     # (arms down: never smoothed across where the arm touches the body)
     cnt = np.bincount(e[:, 0], minlength=n).astype(float)
     sw = np.zeros(n)
     for sx in (1, -1):
@@ -398,6 +419,57 @@ def crotch_caps(P, N, UV, T, J4, W4, names, inv, sc):
     return keep, dict(P=np.array(NP, np.float32), N=np.array(NN, np.float32), UV=np.array(NUV, np.float32), J4=np.array(NJ), W4=np.array(NW), tris=np.array(tris, np.int64))
 
 
+def arm_caps(P, N, UV, T, J4, W4, names, J):
+    """Arms down (or forwards): the scan has the arm pressed against the side (and the hand against the thigh), joined by
+    triangles from the arm's skin to the body's. Lifting the arm pulled them into a sheet. Cut (below the armpit: that
+    skin stretches with the arm), and put back twice (the old body puts them back on the body, ragdoll.js capCuts): once
+    carried by the body (the arm's corners copied, carried by the body's bones beside them) and once by the arm (the
+    body's corners copied, carried by the arm's), so each keeps its side of where they touched. Where the hand touched,
+    the triangles are just dropped (put back they hung off the leg). Not closed: the scan has no skin between the arm
+    and the side where they were pressed together (an arms-down arm is open towards the body: walls in to its centre
+    line, tried, stretched and showed their inside more than the opening did).
+    Returns (triangles kept, new points: P, N, UV, J4, W4, copy: 1 the body's, 2 the arm's, tris in the extended numbering) like crotch_caps."""
+    keep = np.ones(len(T), bool)
+    if is_tpose(J): return keep, None
+    AC = np.array([nm.startswith(ARM_CHAIN) for nm in names] + [False])
+    HC = np.array([nm.startswith(('hand_', 'fingers_', 'middle_')) for nm in names] + [False])
+    A = (W4 * AC[J4]).sum(1)
+    t = A[T]; web = (t.max(1) - t.min(1) > 0.5) & (P[T].mean(1)[:, 1] < J['shoulder'][1] - 0.12)
+    keep = ~web
+    if not web.any(): return keep, None
+    hand = HC[J4[T, 0]].any(1) & web
+    # (twice: once carried by the body, the arm's corners copied onto it, and once by the arm, the body's corners copied
+    # onto that: the side stays whole and so does the arm, each closing its own side of where they touched)
+    n0 = len(P); tris = []; NP, NJ, NW, tag = [], [], [], []
+    for keep_arm in (False, True):
+        acc = {}
+        for tr in T[web & ~hand]:
+            src = [v for v in tr if (A[v] >= 0.5) == keep_arm]
+            m = np.zeros(len(names)); np.add.at(m, J4[src].reshape(-1), W4[src].reshape(-1))
+            if keep_arm: m[~AC[:-1]] = 0
+            else: m[AC[:-1]] = 0
+            for v in tr:
+                if (A[v] >= 0.5) != keep_arm: acc[v] = acc.get(v, 0) + m
+        cp = {v: n0 + len(NP) + i for i, v in enumerate(acc)}
+        for tr in T[web & ~hand]: tris.append([cp.get(v, v) for v in tr])
+        for v in acc:
+            m = acc[v]; j4 = np.argsort(-m)[:4]; w4 = m[j4] / max(1e-9, m[j4].sum()); NP.append(v); NJ.append(j4); NW.append(w4); tag.append(2 if keep_arm else 1)
+    vs = np.array(NP, np.int64)
+    print('arm caps: %d triangles where the arms touch the body made twice, for the body and the arm (%d copied points), %d where the hands touch dropped' % ((web & ~hand).sum(), len(vs), hand.sum()))
+    return keep, dict(P=P[vs].astype(np.float32), N=N[vs].astype(np.float32), UV=UV[vs].astype(np.float32), J4=np.array(NJ).reshape(-1, 4), W4=np.array(NW).reshape(-1, 4),
+                      tris=np.array(tris, np.int64).reshape(-1, 3), copy=np.array(tag, np.int64))
+
+
+def all_cuts(P, N, UV, T, J4, W4, names, inv, legside, J):
+    """The crotch's caps and the arms' (crotch_caps, arm_caps) together: (triangles kept, the new points, or None)."""
+    k1, e1 = crotch_caps(P, N, UV, T, J4, W4, names, inv, legside)
+    k2, e2 = arm_caps(P, N, UV, T, J4, W4, names, J)
+    if e1 is not None: e1['copy'] = np.zeros(len(e1['P']), np.int64)
+    if e1 is None or e2 is None: return k1 & k2, e1 if e2 is None else e2
+    n0, k = len(P), len(e1['P']); t2 = e2['tris'].reshape(-1, 3).copy(); t2[t2 >= n0] += k
+    return k1 & k2, {key: np.concatenate([e1[key], e2[key] if key != 'tris' else t2]) for key in ('P', 'N', 'UV', 'J4', 'W4', 'copy', 'tris')}
+
+
 def compact(js, binb):
     """Only what's still used goes in the file (replaced points, weights and triangles leave their old copies behind)."""
     used = set()
@@ -505,7 +577,7 @@ def main():
     names = [b['name'] for b in bones]; T = idx.reshape(-1, 3); keep = middle_cut(P, T, J4, W4, names, J)
     prim0 = prim['attributes']
     N = accessor(js, binb, prim0['NORMAL']); UV = accessor(js, binb, prim0['TEXCOORD_0'])
-    keep2, ex = crotch_caps(P, N, UV, T, J4, W4, names, inv, legside)
+    keep2, ex = all_cuts(P, N, UV, T, J4, W4, names, inv, legside, J)
     idx2 = T[keep & keep2].reshape(-1)
     if ex is not None:
         idx2 = np.concatenate([idx2, ex['tris'].reshape(-1)]); J4 = np.concatenate([J4, ex['J4']]); W4 = np.concatenate([W4, ex['W4']])

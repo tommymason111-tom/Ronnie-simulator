@@ -63,7 +63,7 @@ def main():
     # ---- the 32-bone rig, exactly as rig_character.py makes it (its weights are the drivers' weights here)
     J4, W4, legside, inv = RC.weights(P, idx, bones, J)
     T = idx.reshape(-1, 3); keep = RC.middle_cut(P, T, J4, W4, names, J)
-    keep2, ex = RC.crotch_caps(P, N, UV, T, J4, W4, names, inv, legside)
+    keep2, ex = RC.all_cuts(P, N, UV, T, J4, W4, names, inv, legside, J)
     T2 = T[keep & keep2]
     Pa, Na = P, N
     if ex is not None:
@@ -71,12 +71,15 @@ def main():
         Pa = np.concatenate([P, ex['P']]); Na = np.concatenate([N, ex['N']])
     n = len(Pa)
     # ---- the welded surface (copies of a point along texture seams are one point), cut where the 32-bone rig cut it
-    key = np.round(Pa * 1e5).astype(np.int64); uq, winv = np.unique(key, axis=0, return_inverse=True); winv = winv.reshape(-1); nw = len(uq)
+    key = np.round(Pa * 1e5).astype(np.int64)
+    # (an arm cap's copy of a point is its own: it stays with the body while the original goes with the arm)
+    key = np.concatenate([key, np.concatenate([np.zeros(len(P), np.int64), ex['copy'].astype(np.int64)] if ex is not None else [np.zeros(len(P), np.int64)])[:, None]], 1); uq, winv = np.unique(key, axis=0, return_inverse=True); winv = winv.reshape(-1); nw = len(uq)
     W = np.zeros((nw, 3)); np.add.at(W, winv, Pa); W /= np.bincount(winv, minlength=nw)[:, None]
     WN = np.zeros((nw, 3)); np.add.at(WN, winv, Na); WN /= np.maximum(1e-9, np.linalg.norm(WN, axis=1))[:, None]
     CW = np.zeros((nw, ND)); np.add.at(CW, (np.repeat(winv, 4), J4.reshape(-1)), W4.reshape(-1)); CW /= np.maximum(1e-9, CW.sum(1, keepdims=True))
     main_ = CW.argmax(1)
     wt = winv[T2]; e = np.concatenate([wt[:, [0, 1]], wt[:, [1, 2]], wt[:, [2, 0]]]); e = e[e[:, 0] != e[:, 1]]
+    if not RC.is_tpose(J): e = e[~RC.arm_seam(CW, e, names)]     # (arms down: the arm and the body it touches are apart)
     el = np.linalg.norm(W[e[:, 0]] - W[e[:, 1]], axis=1) + 1e-7
     G = coo_matrix((np.concatenate([el, el]), (np.concatenate([e[:, 0], e[:, 1]]), np.concatenate([e[:, 1], e[:, 0]]))), shape=(nw, nw)).tocsr()
     # ---- the skin bones, part by part

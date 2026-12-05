@@ -166,5 +166,22 @@ The scans we have are drawn at full detail on phones already (the HIGH tier show
     1.48 mm) and Connor (1.50 vs 1.49); everyone else's shakiest 1% is no more than their old body's.
 - `locomotion` (2.31.209, docs/wiki/problems.md): the upper-thigh count was a test bug (skin bones read as parts); the
   fat sprint's arms swinging with the legs was real: the clips' arms are now timed to gait.js's arm phase.
-- Not started: Harry, Aidan, Noah, Oliver, Dylan (arms down) and Lewis
-  (arms forward): autojoints.py takes T-poses only, and bone heat with arms against the sides needs a look first.
+- Arms down (Harry, Aidan, Noah, Oliver, Dylan) and arms forward (Lewis), 2026-12-05: the tools take them, none
+  released yet (none beats its old body). Joints for all six are in chars.json (`autojoints.py` `arm_any_pose`, any
+  pose by the bind's arm guide). The hands are laid out on their own axes (`hand_axes`), the arm rings, shoulder,
+  elbow and wrist correctives and armpit on the arm's own "up" (`detail.py` `arm_up`). The arm and the side it lies
+  against (`rig_character.arms_apart`): by facing within the arm's thickness of its centre line (skin facing away is
+  the arm's, facing towards it the body's); further out, below the armpit, the arm's bones only where heat gave the
+  arm most (heat leaked the hand's bones 14 cm down the thigh); skin past the finger tips never counts towards the
+  arm's thickness (Harry's hand tip read as 14 cm thick). Nothing is smoothed across where they touch (`arm_seam`,
+  in the shoulder/twist smoothing and detail.py's surface), and the triangles joining them are made twice, once for
+  each side (`arm_caps`). T-posed rigs come out as before (all of this is off for them).
+  - Harry with all that (old body -> rebuilt): torn standing 0.44 -> 0.59%, walking 0.85 -> 0.49%, running 7.3 ->
+    1.5%, eating 2.7 -> 1.5%, a fall 9 -> 1.1%, worst stretch 21-500x -> 6-30x; but the inside shows on 1.7-3.6%
+    (old 0.7-1.8%). Why: the clips hold the arms ~7 degrees further out than his scan (his old bind's elbow is 3 cm
+    further out, about the clips' angle: his old arms barely move standing), and a scanned arm pressed against the side has
+    no skin facing the body (round his right arm the scan has nothing in the 60 degrees towards the body): moved out,
+    the arm and the side are both open there. Walls from the opening in to the arm's centre line (or half way into
+    the body) were tried and were worse (stretched, inside out). Next: close each opening properly (a cap per
+    opening, like `crotch_caps`, across the arm's own cross-section), or start the arms-down rigs' arms at the clips'
+    angle (turn the scan's arms out about the shoulder before rigging, filling what opens).
