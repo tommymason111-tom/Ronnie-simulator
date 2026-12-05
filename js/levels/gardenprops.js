@@ -69,7 +69,7 @@ export function lawnmower(k, x, z) {
   P(k, new RoundedBoxGeometry(0.36, 0.22, 0.3, 2, 0.03), 0x3a3e44, [x, 0.25, z + 0.34]);                      // grass box
   P(k, new THREE.BoxGeometry(0.3, 0.01, 0.24), 0x5a5e64, [x, 0.365, z + 0.34]);
   for (const s of [-1, 1]) { rod(k, [x + s * 0.2, 0.2, z + 0.2], [x + s * 0.2, 0.62, z + 0.62], 0.013, 0x3a3a3a); rod(k, [x + s * 0.2, 0.62, z + 0.62], [x + s * 0.2, 0.92, z + 0.88], 0.013, 0x3a3a3a); }
-  rod(k, [x - 0.2, 0.92, z + 0.88], [x + 0.2, 0.92, z + 0.88], 0.018, 0x111111); rod(k, [x - 0.18, 0.88, z + 0.84], [x + 0.18, 0.88, z + 0.84], 0.009, 0xc62828);   // grip, and the safety bar
+  rod(k, [x - 0.2, 0.92, z + 0.88], [x + 0.2, 0.92, z + 0.88], 0.018, 0x111111); rod(k, [x - 0.192, 0.88, z + 0.84], [x + 0.192, 0.88, z + 0.84], 0.009, 0xc62828);   // grip, and the safety bar
   rod(k, [x + 0.2, 0.75, z + 0.73], [x + 0.06, 0.38, z - 0.1], 0.004, 0x111111, 4);                            // the cable
   // the fine bits: a pull-start cord to its grip on the handle, height levers and hubcaps at the wheels, folding knobs,
   // vents in the deck

@@ -7,6 +7,7 @@ export const ALLOW = [
   // ---- Lewis's garden (garden.js)
   { place: 'garden', type: 'float', a: 'pot@garden\\.js', max: 0.2, why: "the flowers on the potted shrubs sit on their ball of leaves, and the audit leaves foliage out, so nothing seems to hold them up" },
   { place: 'garden', type: 'float', a: 'butterflyWing@garden\\.js', why: 'the butterflies are flying' },
+  { place: 'garden', type: 'overlap', near: [5.6, 0.66, -14.45, 0.3], max: 0.08, why: "the incinerator's straw is stuffed in under its crooked lid, so it pokes out over the rim and through the gap" },
   // ---- Ronnie's bedroom (room.js)
   { place: 'bedroom', type: 'overlap', a: 'buildRoom@room.js:9[0-9]', b: 'buildRoom@room.js:1[01][0-9]', near: [-0.87, 0.12, -0.3, 0.3], why: "the EMERGENCY SNACKS box is slid half under the bed (its base is one solid block)" },
   // ---- the restaurant (restaurant.js)

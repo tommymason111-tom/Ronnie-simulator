@@ -284,3 +284,121 @@ export function weathering({ streaks = [], top = 2.4, shoes = [], sills = [], pl
     if (y < plinth) { c.multiplyScalar(0.86 + y / plinth * 0.12); if (n2 > 0.66) c.lerp(G, (n2 - 0.66) * 1.6); }
   };
 }
+
+// ---------------------------------------------------------------------------------------------------- fences (batch 2)
+// a place on a run: axis 'x' runs along x at z = c, 'z' along z at x = c; `off` is across it (+z or +x), and a box's
+// local x lies along the run
+const runAt = (axis, c, a, y, off) => axis === 'x' ? [a, y, c + off] : [c + off, y, a];
+const runRy = (axis) => axis === 'x' ? 0 : Math.PI / 2;
+const along = (axis, p) => axis === 'x' ? p.x : p.z;
+// a weathered timber post (0.1 square): checks in the grain, a darker foot where the wet gets in, the pyramid cap
+export function timberPost(k, axis, c, a, { h = 1.95, col = 0x4a2e1a, seed = 0, side = 1, cap = true } = {}) {
+  const ry = runRy(axis);
+  k.parts.push(sp(bev(0.1, h, 0.1, 0.006), col, WOOD, runAt(axis, c, a, h / 2, 0), [0, ry, 0], { gloss: 0.12 }));
+  recolour(k, (p, cl) => { const n = noise2(p.y * 3 + seed, seed * 0.7); cl.multiplyScalar(0.84 + n * 0.22 + (p.y < 0.25 ? -0.14 * (1 - p.y / 0.25) : 0)); });
+  { const s = (seed * 7) % 5;      // (a check, the split down a post as it dries, on the garden face)
+    k.parts.push(sp(new THREE.BoxGeometry(0.003, 0.35 + s * 0.08, 0.002), shade(col, 0.45), WOOD, runAt(axis, c, a + (s - 2) * 0.01, 0.6 + s * 0.17, side * 0.0505), [0, runRy(axis), 0], { gloss: 0.05 })); }
+  if (!cap) return;
+  k.parts.push(sp(bev(0.13, 0.02, 0.13, 0.005), col, WOOD, runAt(axis, c, a, h + 0.01, 0), [0, 0, 0], { gloss: 0.2 }));
+  k.parts.push(sp(new THREE.ConeGeometry(0.094, 0.05, 4, 1).rotateY(Math.PI / 4), col, WOOD, runAt(axis, c, a, h + 0.045, 0), [0, 0, 0], { gloss: 0.2 }));
+}
+// a slotted concrete post (the kind the panels drop into): two cheeks either side of the slot and the web between,
+// a weathered top, lichen up there and a rust run where the reinforcing shows; a trellis drops in above the panel
+export function concretePost(k, axis, c, a, { h = 2.35, col = 0x8c8c84, seed = 0, side = 1 } = {}) {
+  const ry = runRy(axis), lich = new THREE.Color(0x9a9a5a), rec = () => recolour(k, (p, cl) => { const n = noise2(p.y * 4 + seed, along(axis, p) * 9 + seed);
+    cl.multiplyScalar(0.86 + n * 0.2); if (p.y > h - 0.25 && n > 0.55) cl.lerp(lich, (n - 0.55) * 1.4); if (p.y < 0.2) cl.multiplyScalar(0.85 + p.y * 0.6); });
+  for (const s of [-1, 1]) { k.parts.push(sp(bev(0.1, h, 0.0275, 0.004), col, STONE, runAt(axis, c, a, h / 2, s * 0.03625), [0, ry, 0], { gloss: 0.06 })); rec(); }
+  k.parts.push(sp(new THREE.BoxGeometry(0.044, h, 0.045), shade(col, 0.82), STONE, runAt(axis, c, a, h / 2, 0), [0, ry, 0], { gloss: 0.05 })); rec();
+  k.parts.push(sp(new THREE.CylinderGeometry(0.035, 0.0705, 0.035, 4, 1).rotateY(Math.PI / 4), col, STONE, runAt(axis, c, a, h + 0.0175, 0), [0, ry, 0], { gloss: 0.06 })); rec();   // (the weathered top)
+  k.parts.push(sp(new THREE.BoxGeometry(0.012, 0.16, 0.002), 0x8a5a3a, STONE, runAt(axis, c, a + 0.015, h - 0.4, side * 0.0505), [0, ry, 0], { gloss: 0.05 }));      // (a rust run)
+}
+const EDGE = { t: 0.05, l: 0.05, c: 0.022, w: 0 };      // (how far a panel stops short of a post: a slotted one takes it in; 'w' a wall)
+// closeboard panels between the posts: feather-edge boards (each lapped over the next), the rails behind them on the
+// garden side, the capping and its counter batten on top, the concrete gravel board at the foot. posts =
+// [[a, kind], ...] in order along the run (kind 't' timber, 'l' a low timber one, 'c' slotted concrete, 'w' a wall
+// it stops at); side: the garden's way across
+export function fencePanels(k, axis, c, posts, { side = 1, gravel = true, top = 1.8, col = 0x6e4a2c, seed = 1 } = {}) {
+  const ry = runRy(axis), dir = side, TILT = 0.09, W = 0.1, T = 0.014, PITCH = 0.084;
+  let sd = seed * 977 + 13; const r = () => (sd = (sd * 16807) % 2147483647) / 2147483647;
+  const foot = gravel ? 0.15 : 0.04, grey = new THREE.Color(0x8a8278), algae = new THREE.Color(0x4a5a2a), wet = new THREE.Color(0x3a2618);
+  for (let i = 0; i + 1 < posts.length; i++) {
+    const [pa, ka] = posts[i], [pb, kb] = posts[i + 1], lo = pa + EDGE[ka], hi = pb - EDGE[kb];
+    const rlo = pa + (ka === 'w' ? 0 : 0.05), rhi = pb - (kb === 'w' ? 0 : 0.05), L = hi - lo; if (L < 0.2) continue;
+    // the gravel board: concrete, between the posts (in the slots of concrete ones)
+    if (gravel) { k.parts.push(sp(bev(L - 0.004, 0.15, 0.04, 0.006), 0x9e9a90, STONE, runAt(axis, c, (lo + hi) / 2, 0.075, 0), [0, ry, 0], { gloss: 0.08 }));
+      recolour(k, (p, cl) => { const n = noise2(along(axis, p) * 2 + seed, p.y * 6); cl.multiplyScalar(0.84 + n * 0.22); if (p.y < 0.05 + n * 0.05) cl.lerp(algae, 0.35); }); }
+    // the boards (each a slightly different brown; some gone silver; green and dark at the foot where the rain splashes)
+    const n = Math.max(2, Math.round((L - W) / PITCH) + 1), step = (L - W) / (n - 1);
+    for (let j = 0; j < n; j++) { const a = lo + W / 2 + j * step, bh = top - foot - 0.02 - r() * 0.012, base = new THREE.Color(col).multiplyScalar(0.86 + r() * 0.26), g = r() < 0.12 ? 0.18 + r() * 0.22 : 0;
+      if (g) base.lerp(grey, g);
+      k.parts.push(sp(new THREE.BoxGeometry(W - 0.003, bh, T), base.getHex(), WOOD, runAt(axis, c, a, foot + bh / 2, -dir * 0.004), [0, ry + TILT, 0], { gloss: 0.08, grain: UP }));
+      recolour(k, (p, cl) => { if (p.y < foot + 0.3) cl.lerp(p.y < foot + 0.12 ? algae : wet, (1 - (p.y - foot) / 0.3) * 0.45); else if (p.y > top - 0.12) cl.multiplyScalar(0.9); }); }
+    // the rails on the garden side (bottom, middle, top) and the panel's end battens
+    for (const y of [0.42, 1.0, top - 0.24]) k.parts.push(sp(bev(rhi - rlo, 0.07, 0.022, 0.004), shade(col, 0.92), WOOD, runAt(axis, c, (rlo + rhi) / 2, y, dir * 0.0185), [0, ry, 0], { gloss: 0.1 }));
+    // nails through the rails (every other board, the heads gone rusty)
+    for (const y of [0.42, 1.0, top - 0.24]) for (let j = 1; j < n - 1; j += 2) k.parts.push(sp(new THREE.CylinderGeometry(0.0035, 0.0035, 0.002, 6).rotateX(Math.PI / 2), 0x5a4a3a, METAL, runAt(axis, c, lo + W / 2 + j * step, y + 0.015, dir * 0.0305), [0, ry, 0], { gloss: 0.2 }));
+    // the capping on top, with the counter batten under its nose on the neighbours' side
+    k.parts.push(sp(bev(rhi - rlo, 0.022, 0.085, 0.005), shade(col, 0.8), WOOD, runAt(axis, c, (rlo + rhi) / 2, top + 0.011, 0), [0, ry, 0], { gloss: 0.1 }));
+    recolour(k, (p, cl) => { const q = noise2(along(axis, p) * 3 + seed, 1.7); if (q > 0.6) cl.lerp(algae, (q - 0.6) * 1.2); });
+    k.parts.push(sp(new THREE.BoxGeometry(rhi - rlo, 0.045, 0.016), shade(col, 0.85), WOOD, runAt(axis, c, (rlo + rhi) / 2, top - 0.0225, -dir * 0.0195), [0, ry, 0], { gloss: 0.08 }));
+  }
+}
+// a timber trellis panel: a frame (rails and stiles) and square laths through it, the uprights on one face and the
+// cross laths on the other, the stain gone patchy (axis/c as fencePanels, a0..a1 along it, y0..y1)
+export function trellisPanel(k, axis, c, a0, a1, y0, y1, { step = 0.15, col = 0x8a6a48, seed = 2, frame = 0.035 } = {}) {
+  const ry = runRy(axis), L = a1 - a0, H = y1 - y0, m = (a0 + a1) / 2, F2 = frame;
+  const tint = () => recolour(k, (p, cl) => { const n = noise2(along(axis, p) * 4 + seed, p.y * 4); cl.multiplyScalar(0.82 + n * 0.3); });
+  for (const y of [y0 + F2 / 2, y1 - F2 / 2]) { k.parts.push(sp(bev(L, F2, 0.03, 0.004), col, WOOD, runAt(axis, c, m, y, 0), [0, ry, 0], { gloss: 0.1 })); tint(); }
+  for (const a of [a0 + F2 / 2, a1 - F2 / 2]) { k.parts.push(sp(bev(F2, H - 2 * F2, 0.03, 0.004), col, WOOD, runAt(axis, c, a, (y0 + y1) / 2, 0), [0, ry, 0], { gloss: 0.1 })); tint(); }
+  const nu = Math.max(1, Math.round((L - 2 * F2) / step)), su = (L - 2 * F2) / nu, nv = Math.max(1, Math.round((H - 2 * F2) / step)), sv = (H - 2 * F2) / nv;
+  for (let i = 1; i < nu; i++) { k.parts.push(sp(new THREE.BoxGeometry(0.022, H - 2 * F2, 0.008), shade(col, 1.04), WOOD, runAt(axis, c, a0 + F2 + i * su, (y0 + y1) / 2, 0.006), [0, ry, 0], { gloss: 0.08, grain: UP })); tint(); }
+  for (let i = 1; i < nv; i++) { k.parts.push(sp(new THREE.BoxGeometry(L - 2 * F2, 0.022, 0.008), shade(col, 0.98), WOOD, runAt(axis, c, m, y0 + F2 + i * sv, -0.006), [0, ry, 0], { gloss: 0.08 })); tint(); }
+}
+
+// ---------------------------------------------------------------------------------------------------- iron and hangings
+// a curve in the plane x = x (points [z, y]) as a round iron bar
+const bar = (x, pts, r, seg = 40) => new THREE.TubeGeometry(new THREE.CatmullRomCurve3(pts.map(([z, y]) => V3(x, y, z))), seg, r, 5, false);
+const spiral = (cz, cy, r0, r1, a0, a1, n = 14) => { const out = []; for (let i = 0; i <= n; i++) { const t = i / n, a = a0 + (a1 - a0) * t, r = r0 + (r1 - r0) * t; out.push([cz + Math.cos(a) * r, cy + Math.sin(a) * r]); } return out; };
+// a wrought-iron scroll bracket on a post face at x0 (it reaches along +z from z0, the arm's top at y): the wall plate
+// with two screws, the flat-bar arm with its end curled down, the scroll under it, an S-hook at each of `hooks`
+export function scrollBracket(k, x0, y, z0, { reach = 0.5, col = 0x1a1a1a, hooks = [] } = {}) {
+  const xm = x0 + 0.01, o = { gloss: 0.35 };
+  k.parts.push(sp(new THREE.BoxGeometry(0.006, 0.26, 0.035), col, METAL, [x0 + 0.003, y - 0.12, z0], [0, 0, 0], o));          // (the plate)
+  for (const sy of [y - 0.22, y - 0.03]) k.parts.push(sp(new THREE.CylinderGeometry(0.0055, 0.0055, 0.003, 8).rotateZ(Math.PI / 2), 0x3a3a38, METAL, [x0 + 0.0075, sy, z0], [0, 0, 0], o));
+  k.parts.push(sp(new THREE.BoxGeometry(0.008, 0.025, reach + 0.0175), col, METAL, [xm, y - 0.0125, z0 + (reach - 0.0175) / 2], [0, 0, 0], o));      // (the arm)
+  k.parts.push(sp(bar(xm, spiral(z0 + reach - 0.002, y - 0.04, 0.028, 0.008, Math.PI / 2 - 0.1, -Math.PI * 1.6), 0.005, 30), col, METAL, [0, 0, 0], [0, 0, 0], o));     // (the curl at its end)
+  // the scroll: a tight curl by the plate opening out and sweeping up to meet the arm
+  const sc = spiral(z0 + 0.075, y - 0.16, 0.012, 0.055, Math.PI * 2.6, Math.PI * 0.9, 16);
+  k.parts.push(sp(bar(xm, [...sc, [z0 + 0.06, y - 0.2], [z0 + 0.025, y - 0.2]], 0.0055, 40), col, METAL, [0, 0, 0], [0, 0, 0], o));
+  k.parts.push(sp(bar(xm, [[z0 + 0.11, y - 0.15], [z0 + 0.19, y - 0.11], [z0 + 0.27, y - 0.06], [z0 + 0.32, y - 0.031]], 0.0055, 20), col, METAL, [0, 0, 0], [0, 0, 0], o));
+  for (const h of hooks) { const z = z0 + h, top = y - 0.025;      // (an S-hook: from over the arm, down, and curled up to hold a ring)
+    k.parts.push(sp(bar(xm, [[z + 0.006, top + 0.008], [z + 0.011, top - 0.006], [z + 0.007, top - 0.018], [z, top - 0.024], [z - 0.008, top - 0.032], [z - 0.009, top - 0.045], [z - 0.002, top - 0.052], [z + 0.007, top - 0.047]], 0.0022, 20), 0x2a2a28, METAL, [0, 0, 0], [0, 0, 0], o)); }
+}
+// a solar lantern hung on a ring (its top at y): the cap with the solar cell in it, four little posts round a frosted
+// glass, the base
+export function solarLantern(k, x, y, z, col = 0x2a2a2a) {
+  const o = { gloss: 0.4 };
+  k.parts.push(sp(new THREE.TorusGeometry(0.012, 0.0025, 5, 12), col, METAL, [x, y - 0.012, z], [0, Math.PI / 2, 0], o));
+  k.parts.push(sp(new THREE.CylinderGeometry(0.004, 0.004, 0.05, 6), col, METAL, [x, y - 0.049, z], [0, 0, 0], o));
+  k.parts.push(sp(new THREE.CylinderGeometry(0.012, 0.072, 0.045, 12), col, PAINT, [x, y - 0.096, z], [0, 0, 0], o));            // (the cap)
+  k.parts.push(sp(new THREE.CylinderGeometry(0.03, 0.03, 0.004, 4).rotateY(Math.PI / 4), 0x1a2438, GLAZE, [x, y - 0.0745, z], [0, 0, 0.0], { gloss: 0.8 }));   // (the solar cell)
+  k.parts.push(sp(new THREE.CylinderGeometry(0.075, 0.075, 0.008, 12), col, PAINT, [x, y - 0.122, z], [0, 0, 0], o));
+  k.parts.push(sp(new THREE.CylinderGeometry(0.041, 0.038, 0.088, 12), 0xe8eef0, GLAZE, [x, y - 0.17, z], [0, 0, 0], { gloss: 0.5 }));   // (the frosted glass)
+  for (let i = 0; i < 4; i++) { const a = i * Math.PI / 2 + Math.PI / 4; k.parts.push(sp(new THREE.BoxGeometry(0.006, 0.088, 0.006), col, METAL, [x + Math.cos(a) * 0.044, y - 0.17, z + Math.sin(a) * 0.044], [0, -a, 0], o)); }
+  k.parts.push(sp(new THREE.CylinderGeometry(0.05, 0.046, 0.012, 12), col, PAINT, [x, y - 0.22, z], [0, 0, 0], o));
+}
+// a hanging basket's wire frame round its liner (rim at y, radius r): the rim ring, a lower ring, the ribs down to
+// the bottom, three chains up to a ring on the hook (at `hook` [x, y, z])
+export function basketFrame(k, x, y, z, r, hook, col = 0x2a2a28) {
+  const o = { gloss: 0.4 }, R = r + 0.002;
+  k.parts.push(sp(new THREE.TorusGeometry(R, 0.003, 4, 28).rotateX(Math.PI / 2), col, METAL, [x, y + 0.002, z], [0, 0, 0], o));
+  k.parts.push(sp(new THREE.TorusGeometry(R * 0.72, 0.0022, 4, 24).rotateX(Math.PI / 2), col, METAL, [x, y - R * 0.69, z], [0, 0, 0], o));
+  for (let i = 0; i < 6; i++) k.parts.push(sp(new THREE.TorusGeometry(R, 0.002, 4, 10, Math.PI / 2), col, METAL, [x, y, z], [0, i * Math.PI / 3, -Math.PI / 2], o));
+  const ring = V3(hook[0], hook[1], hook[2]);
+  k.parts.push(sp(new THREE.TorusGeometry(0.014, 0.0028, 5, 12), col, METAL, [ring.x, ring.y, ring.z], [0, Math.PI / 2, 0], o));
+  for (let i = 0; i < 3; i++) { const a = i * Math.PI * 2 / 3 + 0.3, p = V3(x + Math.cos(a) * R, y + 0.002, z + Math.sin(a) * R), q = ring.clone().add(V3(0, -0.012, 0)), d = q.clone().sub(p), L = d.length(), n = Math.ceil(L / 0.022);
+    for (let j = 0; j < n; j++) { const c = p.clone().addScaledVector(d, (j + 0.5) / n), g = new THREE.TorusGeometry(0.008, 0.0015, 4, 8).scale(1, 1.6, 1);
+      if (j % 2) g.rotateY(Math.PI / 2);
+      g.applyQuaternion(new THREE.Quaternion().setFromUnitVectors(UP, d.clone().normalize())).translate(c.x - x, c.y - y, c.z - z);
+      k.parts.push(sp(g, col, METAL, [x, y, z], [0, 0, 0], o)); } }
+}

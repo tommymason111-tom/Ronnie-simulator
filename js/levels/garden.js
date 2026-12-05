@@ -20,21 +20,21 @@ import { PingPong } from '../pingpong.js';
 import { Clutter } from './clutter.js';
 import { buildGarage } from './garage.js';
 import { buildLewisFront } from './lewisFront.js';
-import { sofa, unitFronts, tv, stairRunner, fenceTex, wheelieBin } from './furniture.js';
+import { sofa, unitFronts, tv, stairRunner, wheelieBin } from './furniture.js';
 import { Sky } from 'three/addons/objects/Sky.js';
 const _skyV = new THREE.Vector3();
 import { part, sph, cyl } from '../geo.js';
 import { photoSlot } from '../portraits.js';
 import { tngTex } from './kit.js'; import { castsShadow } from '../perf.js';
 import { leafyBall, leafyCone, grassTufts } from './outdoor.js';
-import { ease, tagAll, table, cabinet, trimRun, architrave, frame, curtain as drape, radiator, switchPlate, pendant, sink, cooker, hood, microwave, toaster, kettle, kitchenRoll, worktopEdge, rug, floorLamp, houseplant, shelves, coat, shoeRack, remote, mug, doormat, mirror, plank, keyRack, banister, plasticChair, trafficCone, bucket as pail, coolBox, pallet, bbqDetails, wallLantern, wallReel, sideGate, bistroTable, flowerPot, stepStone, solarLight, postCap, looPan, cistern, daisy, clover, grassClump, drinksCan, magazine, pingPongTable, lawnEdging, gravelBoards, looRoll, broom, bareBulb, cobweb, ladder, mopBucket, shedTrim, downpipe, gutter, meterBox, airBrick, outsideTap, bulkhead, hangingBasket } from './gardenfit.js';
+import { ease, tagAll, table, cabinet, trimRun, architrave, frame, curtain as drape, radiator, switchPlate, pendant, sink, cooker, hood, microwave, toaster, kettle, kitchenRoll, worktopEdge, rug, floorLamp, houseplant, shelves, coat, shoeRack, remote, mug, doormat, mirror, plank, keyRack, banister, plasticChair, trafficCone, bucket as pail, coolBox, pallet, bbqDetails, wallLantern, wallReel, sideGate, bistroTable, flowerPot, stepStone, solarLight, looPan, cistern, daisy, clover, grassClump, drinksCan, magazine, pingPongTable, lawnEdging, looRoll, broom, bareBulb, cobweb, ladder, mopBucket, shedTrim, downpipe, gutter, meterBox, airBrick, outsideTap, bulkhead, hangingBasket } from './gardenfit.js';
 import { reliefFromMaps } from './surface.js';
 import { groundPatch } from './ground.js';
 import { wheelbarrow, lawnmower, wateringCan, lounger, birdBath, gnome, football, gardenTools, hoseReel, potSoil, spikyPlant } from './gardenprops.js';
 import { windowUnit, pipeRun, pipeClip, gutterRun, downpipeRun, wallTap, streak, ridgeRun, fasciaRun, aerial, doorFrame, doorLeaf, backStep, smokeAlarm, loftHatch, stippleTex, stairDress, runner, fruitBowl, candlestick, standFrame, clockCase, sofaReturn, gamesConsole, fridge, fridgeFood, fridgeDoor } from './gardenfit3.js';
 import { put, onWall, mould, rodG } from './gardenfit.js';
 import { cabinShell, cabinWindow, cabinDoors, cabinCurtains, pavingSlab, floodlight, lattice, cabinCeiling, cabinRoof, tvWall, dartCabinet, barStool, coffeeTable, phone, cardMachine, sweetBowl, lightboxCase, rugEdge, pedalBin, crate, binBags, festoonHolder, ledChannels } from './gardenfit4.js';
-import { bellBead, arris, dpc, crack, moss, feltRoof, ledgedDoor, doorCasing, dampSkin, flake, joistCeiling, cisternWorks, storeInside, fasciaBoard, tintedSheet, weathering } from './gardenfit5.js';
+import { bellBead, arris, dpc, crack, moss, feltRoof, ledgedDoor, doorCasing, dampSkin, flake, joistCeiling, cisternWorks, storeInside, fasciaBoard, tintedSheet, weathering, timberPost, concretePost, fencePanels, trellisPanel, scrollBracket, solarLantern, basketFrame } from './gardenfit5.js';
 import { sp, bev, tagRange, PAINT as K_PAINT, WOOD as K_WOOD, STONE as K_STONE, METAL as K_METAL } from './surface.js';
 
 export const BBQ_SPOT = { x: -4.8, z: 0.35 };        // the grill (Ian stands behind it, his back to the house)
@@ -145,17 +145,13 @@ export function buildGarden(scene) {
   // timber edging across the lawn (the line on the plan)
   lawnEdging(k, B.x0 + 0.305, B.x0 + 1.95, -6.6); lawnEdging(k, B.x0 + 2.05, 2.1, -6.6);      // (from the soil strip along the fence, either side of the trellis's second post)
   // ---------------- fences + the side gate ----------------
-  const fence = (x0, z0, x1, z1, endPost = false) => {
-    const len = Math.hypot(x1 - x0, z1 - z0), along = Math.abs(x1 - x0) > Math.abs(z1 - z0);
-    { const ax0 = Math.min(x0, x1), az0 = Math.min(z0, z1) - (along ? 0.04 : 0), ax1 = Math.max(x0, x1) + (along ? 0 : 0.04), az1 = Math.max(z0, z1) + (along ? 0.04 : 0);
-      k.texBox(ax1 - ax0, 1.8, az1 - az0, (ax0 + ax1) / 2, 0.9, (az0 + az1) / 2, fenceTex(), { tile: 0.9, collide: true, block: true });
-      for (const y of [0.3, 1.5]) along ? k.box(len, 0.08, 0.03, (x0 + x1) / 2, y, (z0 + z1) / 2 + 0.055, 0x6a4424) : k.box(0.03, 0.08, len, (x0 + x1) / 2 + 0.055, y, (z0 + z1) / 2, 0x6a4424);   // rails
-      along ? k.box(len, 0.04, 0.14, (x0 + x1) / 2, 1.82, (z0 + z1) / 2, 0x5a3a20) : k.box(0.14, 0.04, len, (x0 + x1) / 2, 1.82, (z0 + z1) / 2, 0x5a3a20); }   // capping rail
-    for (let t = 0; t <= len; t += 1.8) { const px = x0 + (x1 - x0) * t / len, pz = z0 + (z1 - z0) * t / len; k.box(0.1, 1.95, 0.1, px, 0.975, pz, DARKWOOD); postCap(k, px, 1.95, pz, 0.1, DARKWOOD); }
-    if (endPost) { k.box(0.1, 1.95, 0.1, x1, 0.975, z1, DARKWOOD); postCap(k, x1, 1.95, z1, 0.1, DARKWOOD); }
-  };
-  fence(B.x0, B.z0, B.x1, B.z0); fence(B.x0, B.z0, B.x0, 2); fence(B.x1, B.z0, B.x1, -6.1); fence(B.x1, -0.15, B.x1, 11.6, true);      // (the garage's side wall is the boundary between)
-  gravelBoards(k, 'x', B.z0, B.x0, B.x1, 1); gravelBoards(k, 'z', B.x1, B.z0, -10.95, -1);      // (concrete gravel boards along the foot)
+  // the boundary fences: here only what stops you (walls you can't walk or throw through); the posts, panels, gravel
+  // boards and the trellis on top are built once the garden's been stretched (fenceRuns, below), so the boards
+  // stand at their real spacing all the way along
+  const fence = (x0, z0, x1, z1) => { const along = Math.abs(x1 - x0) > Math.abs(z1 - z0);
+    const ax0 = Math.min(x0, x1) - (along ? 0 : 0.05), az0 = Math.min(z0, z1) - (along ? 0.05 : 0), ax1 = Math.max(x0, x1) + (along ? 0 : 0.05), az1 = Math.max(z0, z1) + (along ? 0.05 : 0);
+    k.colliders.push({ min: new THREE.Vector3(ax0, 0, az0), max: new THREE.Vector3(ax1, 1.82, az1) }); k.blockers.push({ x0: ax0, x1: ax1, z0: az0, z1: az1, y1: 1.82 }); };
+  fence(B.x0, B.z0, B.x1, B.z0); fence(B.x0, B.z0, B.x0, 1.9); fence(B.x1, B.z0, B.x1, -6.05); fence(B.x1, -0.15, B.x1, 11.6);      // (the garage's side wall is the boundary between)
   sideGate(k, 5.525, 2.0, 1.85, 1.85, 0, 0x7a4e2a, DARKWOOD);                                          // side gate: boards, ledges and brace, hinges, latch
   k.colliders.push({ min: new THREE.Vector3(4.6, 0.08, 1.97), max: new THREE.Vector3(6.45, 1.85, 2.03) }); k.blockers.push({ x0: 4.6, x1: 6.45, z0: 1.97, z1: 2.03, y1: 1.85 });
   k.label('SIDE GATE', 0.5, 0.14, [5.5, 1.66, 1.986], [0, Math.PI, 0], { bg: '#fff', fg: '#111', border: null, size: 40 });
@@ -534,10 +530,7 @@ export function buildGarden(scene) {
     for (const x of [-12.45, -7.6]) downpipeRun(k, 'x', HZ0 - 0.1, x, TOP - 0.14, -1, 0.326, { col: 0x151515 });
     pipeRun(k, [[-7.0, 2.5, HZ0 - 0.1], [-7.0, 2.5, HZ0 - 0.16], [-7.0, 2.75, HZ0 - 0.16], [-7.566, 2.75, HZ0 - 0.16]], 0.025, 0x151515);
   }
-  // the fence between the two gardens gets a trellis top near the houses, like the photo
-  for (let z = -2.6; z < 1.9; z += 0.1) k.box(0.025, 0.42, 0.012, B.x0 + 0.02, 2.05, z, 0x8a6a48, { rot: [z % 0.2 < 0.1 ? 0.6 : -0.6, 0, 0] });
-  k.box(0.04, 0.04, 4.5, B.x0 + 0.02, 2.27, -0.35, 0x6a4a2a); k.box(0.04, 0.04, 4.5, B.x0 + 0.02, 1.84, -0.35, 0x6a4a2a);
-  for (const z of [-2.6, -0.8, 1.0]) k.box(0.1, 2.35, 0.1, B.x0 + 0.03, 1.175, z, 0x7a7a72);              // concrete posts
+  // (the fence between the two gardens gets a trellis top near the houses, like the photo: fenceRuns, after the stretch)
 
   // ======================================================== THE PATIO
   // the barbecue, under the big umbrella
@@ -595,7 +588,7 @@ export function buildGarden(scene) {
     for (const lx of [-0.16, 0.16]) rb(0.02, 0.5, 0.02, lx, 0.7, 0.17, IRON);                        // back uprights
     rb(0.34, 0.03, 0.02, 0, 0.94, 0.17, IRON); rb(0.34, 0.02, 0.02, 0, 0.6, 0.17, IRON);
     for (let i = -2; i <= 2; i++) rb(0.012, 0.32, 0.012, i * 0.06, 0.77, 0.17, IRON);               // back bars
-    for (let i = 0; i < 12; i++) rb(0.014 + rnd() * 0.012, 0.012 + rnd() * 0.03, 0.014, [-0.16, 0.16, -0.06, 0, 0.06, 0.12][i % 6], 0.35 + rnd() * 0.58, 0.17, RUST[i % 3]);   // rust creeping up the bars
+    for (let i = 0; i < 12; i++) { const w = 0.014 + rnd() * 0.012, h = 0.012 + rnd() * 0.03, y = 0.35 + rnd() * 0.58; rb(w, h, 0.014, [-0.16, 0.16, -0.06, 0, 0.06, 0.12][i % 6], i % 6 > 1 ? Math.max(y, 0.63) : y, 0.17, RUST[i % 3]); }   // rust creeping up the bars (the short bars start at the lower rail)
     { const sph = (r, lx, y, lz, col = IRON) => { const [px, pz] = at(lx, lz); k.parts.push(part(new THREE.SphereGeometry(r, 8, 6), col, [px, y, pz])); };
       for (const lx of [-0.16, 0.16]) sph(0.018, lx, 0.965, 0.17);                                     // finials on the back uprights
       for (const [a, b] of [[-1, -1], [1, -1], [-1, 1], [1, 1]]) sph(0.016, a * 0.15, 0.012, b * 0.15);   // ball feet
@@ -645,6 +638,7 @@ export function buildGarden(scene) {
   { const DASH = pebbleTex(), BR = brickTex(), OX = GX0 - 0.105, OZ = GZ1 + 0.105, FX = GX0 - 0.1105, FZ = GZ1 + 0.1105, PX = FX - 0.0185, PZ = FZ + 0.0185;
     const dashM = new THREE.MeshLambertMaterial({ map: DASH, vertexColors: true }), brickM = new THREE.MeshLambertMaterial({ map: BR, vertexColors: true });
     DASH.wrapS = DASH.wrapT = BR.wrapS = BR.wrapT = THREE.RepeatWrapping;
+    for (let j = 0; j < 96; j++) rnd();      // (the old baskets' flowers' draws, first as they always were, so the level's rnd() runs on as before)
     // (the level's rnd() runs on as before: the old stains' and moss's draws are used for the new ones)
     const streaks = [], mossAt = [];
     for (let i = 0; i < 9; i++) { const z = ZB + 0.3 + rnd() * (GZ1 - ZB - 0.6); if (z > -4.3 && z < -3.1) continue; const len = 0.3 + rnd() * 0.6, w = 0.06 + rnd() * 0.08; rnd(); streaks.push([z, len, w]); }
@@ -677,9 +671,9 @@ export function buildGarden(scene) {
     // garden tools leant against the wall: a spade, a fork, a rake, a broom
     gardenTools(k, GX0, [-5.75, -5.55, -5.3]);
     // hanging baskets of trailing plants on brackets either side of the door
-    for (const [i, z] of [-5.75, -2.8].entries()) { hangingBasket(k, OX - 0.006, 1.9, z, i + 3); for (let j = 0; j < 48; j++) rnd(); }   // (the old flowers' draws, so the level's rnd() runs on as before)      // (scrolled brackets, chains, a wire basket, trailing flowers: gardenfit.js)
+    for (const [i, z] of [-5.75, -2.8].entries()) { hangingBasket(k, OX - 0.006, 1.9, z, i + 3); }      // (scrolled brackets, chains, a wire basket, trailing flowers: gardenfit.js)
     // moss along the foot of the plinth (never in the doorway)
-    for (const [i, [z, s]] of mossAt.entries()) if (!(z > -4.3 && z < -3.1)) moss(k, PX - 0.065, 0.006, z, s, i + 1);
+    for (const [i, [z, s]] of mossAt.entries()) if (!(z > -4.3 && z < -3.1) && Math.abs(z - (ZB + 0.15)) > 0.12) moss(k, PX - 0.065, 0.006, z, s, i + 1);
   }
   buildGarage(k, scene, R, rnd);                                                                // workbench + tools, shelving, freezer, Lewy's gym, Ian's fishing gear (garage.js)
   k.light(4.3, 2.3, -4.0, 0xf0f2e8, 1.6, 5.5);   // a dimmer, grubbier garage (not as dark as the loo)
@@ -894,34 +888,32 @@ export function buildGarden(scene) {
   // halfway down, where the line crosses the lawn: a trellis on the fence, a grey post, a scroll bracket
   // with a solar lantern and a hanging basket, clematis and roses climbing all over it
   { const PZ = -6.6, TZ0 = -8.5, GREY = 0x8c8c82, IRON = 0x1a1a1a, px = B.x0 + 0.1;
-    k.box(0.1, 2.35, 0.1, px, 1.175, PZ, GREY, { block: true, collide: true }); k.box(0.12, 0.04, 0.12, px, 2.37, PZ, GREY);
-    k.box(0.1, 2.35, 0.1, px, 1.175, TZ0, GREY, { block: true }); k.box(0.12, 0.04, 0.12, px, 2.37, TZ0, GREY);
-    for (const y of [0.6, 2.28]) k.box(0.05, 0.05, PZ - TZ0, px, y, (PZ + TZ0) / 2, GREY);
-    for (let z = TZ0 + 0.15; z < PZ - 0.05; z += 0.15) k.box(0.02, 1.68, 0.025, px + 0.02, 1.44, z, 0x9a9a8e);                     // trellis uprights
-    for (let y = 0.75; y < 2.25; y += 0.15) k.box(0.025, 0.025, PZ - TZ0 - 0.1, px + 0.035, y, (PZ + TZ0) / 2, 0x9a9a8e);       // and rails
+    // two grey concrete posts (the slotted kind, weathered, lichen on the tops) and a painted trellis panel between them,
+    // stood just off the fence: a frame and square laths, uprights one face and rails the other
+    const post = (x, z, ax = 'z') => { if (ax === 'z') concretePost(k, 'z', x, z, { col: GREY, seed: x * 3 + z, side: 1 }); else concretePost(k, 'x', z, x, { col: GREY, seed: x * 3 + z, side: 1 }); k.blockers.push({ x0: x - 0.05, x1: x + 0.05, z0: z - 0.05, z1: z + 0.05, y1: 2.35 }); };
+    post(px, PZ); post(px, TZ0); k.colliders.push({ min: new THREE.Vector3(px - 0.05, 0, PZ - 0.05), max: new THREE.Vector3(px + 0.05, 2.35, PZ + 0.05) });
+    trellisPanel(k, 'z', px, TZ0 + 0.022, PZ - 0.022, 0.58, 2.3, { col: 0x9a9a8e, seed: 4 });
     // a second trellis panel off the same post, out along the edging line across the lawn (climbers on both sides)
-    { const X1 = px + 1.9, mx = (px + X1) / 2;
-      k.box(0.1, 2.35, 0.1, X1, 1.175, PZ, GREY, { block: true, collide: true }); k.box(0.12, 0.04, 0.12, X1, 2.37, PZ, GREY);
-      for (const y of [0.6, 2.28]) k.box(X1 - px, 0.05, 0.05, mx, y, PZ, GREY);
-      for (let x = px + 0.15; x < X1 - 0.05; x += 0.15) k.box(0.025, 1.68, 0.02, x, 1.44, PZ, 0x9a9a8e);
-      for (let y = 0.75; y < 2.25; y += 0.15) k.box(X1 - px - 0.1, 0.025, 0.025, mx, y, PZ, 0x9a9a8e);
+    { const X1 = px + 1.9;
+      post(X1, PZ, 'x'); k.colliders.push({ min: new THREE.Vector3(X1 - 0.05, 0, PZ - 0.05), max: new THREE.Vector3(X1 + 0.05, 2.35, PZ + 0.05) });
+      trellisPanel(k, 'x', PZ, px + 0.05, X1 - 0.022, 0.58, 2.3, { col: 0x9a9a8e, seed: 5 });
       k.blockers.push({ x0: px, x1: X1, z0: PZ - 0.04, z1: PZ + 0.04, y1: 2.3 });   // you can't walk through it
       for (let i = 0; i < 8; i++) k.box(0.3 + rnd() * 0.3, 0.01, 0.01, px + 0.2 + rnd() * 1.5, 2.3 + rnd() * 0.35, PZ, 0x6a5a3a, { rot: [0, 0, 0.6 + rnd()] });   // twiggy bits over the top
     }
-    // the scroll bracket off the post, toward the house
-    k.box(0.02, 0.025, 0.5, px + 0.06, 2.12, PZ + 0.25, IRON);
-    k.parts.push(part(new THREE.TorusGeometry(0.1, 0.008, 4, 14, Math.PI * 1.4), IRON, [px + 0.06, 2.0, PZ + 0.2], [0, Math.PI / 2, 0]));
-    k.parts.push(part(new THREE.TorusGeometry(0.05, 0.007, 4, 10, Math.PI * 1.6), IRON, [px + 0.06, 2.14, PZ + 0.46], [0, Math.PI / 2, 2.5]));
-    // solar lantern hanging off the bracket
-    k.box(0.006, 0.12, 0.006, px + 0.06, 2.04, PZ + 0.22, IRON);
-    k.cyl(0.0, 0.07, 0.05, px + 0.06, 1.96, PZ + 0.22, 0x2a2a2a, 10); k.cyl(0.045, 0.04, 0.09, px + 0.06, 1.89, PZ + 0.22, 0xe8eef0, 10); k.lamp(px + 0.06, 1.88, PZ + 0.22, 0xfff6e0, 0.03, false);
-    // the hanging basket on the end of the bracket: chains, wicker, a spill of flowers
+    // the scroll bracket off the post, toward the house: its wall plate screwed to the post, the flat-bar arm with a
+    // curl at the end and the scroll under it, the solar lantern and the basket hung off it on S-hooks
+    scrollBracket(k, px + 0.05, 2.12, PZ, { reach: 0.5, col: IRON, hooks: [0.22, 0.45] });
+    solarLantern(k, px + 0.06, 2.047, PZ + 0.22);
+    k.lamp(px + 0.06, 1.88, PZ + 0.22, 0xfff6e0, 0.03, false);
+    // the hanging basket on the end of the bracket: chains up to a ring on the hook, a wire frame, the moss liner, a
+    // spill of flowers
     const bz = PZ + 0.45, bx = px + 0.12;
-    for (const [dx, dz] of [[-0.09, 0], [0.06, -0.07], [0.06, 0.07]]) k.box(0.005, 0.45, 0.005, bx + dx * 0.6, 1.88, bz + dz * 0.6, 0x333333, { rot: [dz * 1.5, 0, -dx * 1.5] });
+    basketFrame(k, bx, 1.66, bz, 0.16, [px + 0.06, 2.033, bz]);
     k.parts.push(part(new THREE.SphereGeometry(0.16, 12, 6, 0, Math.PI * 2, Math.PI / 2, Math.PI / 2), 0x8a7a5a, [bx, 1.66, bz]));
     for (let i = 0; i < 40; i++) { const a = rnd() * 6.28, r = rnd() * 0.17, y = 1.66 + rnd() * 0.12 - (r > 0.12 ? rnd() * 0.25 : 0);
-      k.parts.push(part(sph(0.028 + rnd() * 0.02, 5, 4), i % 3 === 0 ? LEAF[i % 4] : [0xe86a90, 0xfff6b0, 0xffffff, 0x4a6aff, 0xffd400][i % 5], [bx + Math.cos(a) * r * 0.8, y, bz + Math.sin(a) * r])); }
-    for (let i = 0; i < 18; i++) k.box(0.01, 0.01, 0.3 + rnd() * 0.3, px + 0.05, 2.3 + rnd() * 0.35, TZ0 + rnd() * 2, 0x6a5a3a, { rot: [0.6 + rnd(), 0, 0] });   // bare twiggy bits poking over the top
+      k.parts.push(part(sph(0.028 + rnd() * 0.02, 5, 4), i % 3 === 0 ? LEAF[i % 4] : [0xe86a90, 0xfff6b0, 0xffffff, 0x4a6aff, 0xffd400][i % 5], [bx + Math.cos(a) * r * 0.8, y, bz + Math.sin(a) * r]));
+      if (y < 1.62) k.parts.push(part(rodG([bx + Math.cos(a) * 0.158, 1.655, bz + Math.sin(a) * 0.158], [bx + Math.cos(a) * r * 0.8, y + 0.02, bz + Math.sin(a) * r], 0.004, 5), LEAF[i % 4])); }      // (the trailers hang on their stems)
+    for (let i = 0; i < 18; i++) k.box(0.01, 0.01, 0.3 + rnd() * 0.3, px, 2.3 + rnd() * 0.35, TZ0 + rnd() * 2, 0x6a5a3a, { rot: [0.6 + rnd(), 0, 0] });   // bare twiggy bits poking over the top
   }
   bed(6.0, -10.9, B.x1 - 0.05, -8.6, 18);                                              // behind the garage
   // the blue outdoor table tennis table on the lawn (Ronnie's end is the house... no: the left, -x)
@@ -1028,6 +1020,26 @@ export function buildGarden(scene) {
   // borders) stretch; the stepping stones, solar lights and daisies spread out evenly along the lawn.
   stretchGarden();
   storeInside(k, { x0: GX0 + 0.1, x1: GX1 - 0.2, z0: F(ZB) + 0.1, z1: GZ0 - 0.1, xa: 2.45, xb: 3.75 });      // (the store behind the garage, seen through its window: built where it ends up)
+  // the boundary fences, where they end up: closeboard panels between weathered posts (an extra post where the
+  // stretch opened a gap), slotted concrete posts near the houses with a trellis dropped in on top, the concrete
+  // gravel boards along the foot of the back and the far side
+  { const fill = (list) => { const out = []; for (const q of list) { const prev = out[out.length - 1]; if (prev && q[0] - prev[0] > 2.5) out.push([(prev[0] + q[0]) / 2, 't']); out.push(q); } return out; };
+    const tz = (zs) => zs.map(z => [F(z), 't']), xs = [];
+    for (let x = B.x0; x <= B.x1 - 0.3; x += 1.8) xs.push([x, 't']); xs.push([B.x1, 't']);
+    const shedZ = F(-8.25);      // (under the shed's eave the posts stop at the capping)
+    const runs = [
+      ['x', F(B.z0), xs, 1, true, false],
+      ['z', B.x0, fill([...tz([-16.5, -14.7, -12.9, -11.1, -9.3, -7.5, -5.7, -3.9]), [-2.6, 'c'], [-0.8, 'c'], [1.0, 'c'], [1.9, 'w']]), 1, false, true],
+      ['z', B.x1, fill([...tz([-16.5, -14.7, -12.9, -11.1, -9.3, -7.5]), [F(-6.05), 'w']]).map(q => q[1] === 't' && q[0] > shedZ - 0.1 ? [q[0], 'l'] : q), -1, true, true],
+      ['z', B.x1, [-0.15, 1.65, 3.45, 5.25, 7.05, 8.85, 10.65, 11.6].map(z => [z, 't']), -1, false, false]];
+    runs.forEach(([axis, c, posts, side, gravel, skipFirst], r) => {
+      posts.forEach(([a, kind], i) => { if ((skipFirst && i === 0) || kind === 'w') return;
+        if (kind === 'c') concretePost(k, axis, c, a, { seed: i + r * 7, side });
+        else timberPost(k, axis, c, a, { seed: i + r * 5, side, h: kind === 'l' ? 1.822 : 1.95, cap: kind !== 'l' }); });
+      fencePanels(k, axis, c, posts, { side, gravel, seed: r + 1 }); });
+    // the trellis on top between the concrete posts, the climbers (above) all through it
+    for (const [a0, a1] of [[-2.6 + 0.022, -0.8 - 0.022], [-0.8 + 0.022, 1.0 - 0.022], [1.0 + 0.022, 1.9]]) trellisPanel(k, 'z', B.x0, a0, a1, 1.823, 2.3, { seed: a0 * 3 });
+  }
   plantsAndWillow();
   // the lawn (ground.js): gentle rises and dips of a few cm, mowing stripes, dry and worn patches; dead flat under and
   // round everything that stands on it (the buildings, the paths and paving, the edging, the beds, the furniture, the

@@ -111,17 +111,17 @@ Sheets: `scratchpad/remodel/garden/` (`before/`, `after-N/`, `beforeafter-N.png`
 - [x] Wheelie bins — furniture.js `wheelieBin` — 3 → 5 — done, tread round the tyres, a hinge pin, ribs on the lid, scuffs on the foot (inside the Prop Hunt outline) (2.31.180)
 - [x] Side gate (boards, ledges, latch) — garden.js gate lines — 1 → 5 — done, `sideGate`: boards, ledges, brace, T-hinges, ring latch (2.31.163)
 - [x] Next door's back (render, windows, door, pipes) — garden.js NEXT DOOR block — 2 → 5 — done, a real back wall (`wallRun`) with `windowUnit`s, nets, `doorFrame` and a shut `doorLeaf`, `downpipeRun`s, a waste pipe (2.31.180)
-- [ ] Fence top trellis and concrete posts by the houses — garden.js trellis-top lines — 2 → ? — todo
+- [x] Fence top trellis and concrete posts by the houses — garden.js `fenceRuns` — 2 → 5 — done, gardenfit5 `concretePost` (slotted: two cheeks and the web, the panels and trellis dropped into the slots, weathered top, lichen, a rust run) and `trellisPanel` (framed, square laths, uprights one face and rails the other, patchy stain) (2.31.194)
 
 ## Garden
 - [x] Lawn, tufts of longer grass — ground.js `groundPatch`, outdoor.js `grassTufts` — 3 → 5 — done: gentle rises and dips (flat by paving, walls and props), blade texture with a normal map, dry and lush patches, worn spots, mowing stripes; feet follow it (`room.floorAt`) (2.31.166)
 - [x] Stepping stones — garden.js `STONES` — 2 → 5 — done, `stepStone`: worn edges, pitted tops, set into the turf (2.31.169)
 - [x] Timber edging across the lawn — garden.js `R(B.x0, -6.66 …)` — 1 → 5 — done, `lawnEdging`: boards with butt joints, stakes, nails; stops at the trellis post (2.31.169)
-- [ ] Boundary fences (panels, rails, capping, posts) — garden.js `fence` — 3 → 4 — part, post caps (`postCap`) and concrete gravel boards (`gravelBoards`); the panels are still the old boards (2.31.169)
+- [x] Boundary fences (panels, rails, capping, posts) — garden.js `fence` (colliders) + `fenceRuns` — 3 → 5 — done, gardenfit5 `fencePanels` (feather-edge boards lapped and tinted one by one, some gone silver, algae and wet at the foot; three rails with rusty nails, capping with lichen and its counter batten, concrete gravel boards in the slots) between `timberPost`s (checks, dark wet foot, pyramid caps; low ones under the shed eave). Built after the stretch, so the boards keep their spacing and extra posts fill the gaps the stretch opened (2.31.194)
 - [ ] Soil strips and the flower bed (blooms, bushes) — garden.js `bed`, `bloom` — 2 → ? — todo
 - [x] Daisies and clover, clover tufts — garden.js daisy loops — 2/1 → 5 — done, `daisy` and `clover`: petals, eyes, leaves, trefoils, flower heads, set on the bumpy lawn, never on paving (2.31.169)
-- [ ] Trellis at the halfway line (posts, uprights, rails, twigs) — garden.js trellis block — 2 → ? — todo
-- [ ] Scroll bracket, solar lantern, hanging basket — garden.js trellis block — 2 → ? — todo
+- [x] Trellis at the halfway line (posts, uprights, rails, twigs) — garden.js trellis block — 2 → 5 — done, `concretePost` x3 and `trellisPanel` x2 (2.31.194)
+- [x] Scroll bracket, solar lantern, hanging basket — garden.js trellis block — 2 → 5 — done, gardenfit5 `scrollBracket` (plate and screws, flat-bar arm with its curl, the scroll, S-hooks), `solarLantern` (ring, cap with the solar cell, posts round frosted glass), `basketFrame` (rim and ribs, chains of links to a ring); the trailing flowers hang on stems (2.31.194)
 - [x] Table tennis table (top, lines, frame, legs, net, posts, score stand) — garden.js table tennis block — 2 → 5 — done, `pingPongTable`: edged top and lines, aluminium trim, folding undercarriage, braces, wheels, net clamps and mesh (2.31.169)
 - [x] Sun loungers with towels — gardenprops.js `lounger` — 4 → 5 — done, rubber feet, rivets at the joints, the notched prop rack, a fringe on the towel (2.31.180)
 - [x] Can and magazine between the loungers — garden.js lounger lines — 1 → 5 — done, `drinksCan` and `magazine` (2.31.169)
@@ -222,13 +222,11 @@ Before: 226 garden entries in `tests/mapaudit_known.json` (float 44, gap 42, int
 After batch 1 (2.31.163): 179 (227 listed before, counting a duplicate). Walls keep square edges (`noEase`), so their entries didn't move.
 Part 4 (2026-12-04): 2.31.185 (the cabin) 72 -> 56; 2.31.189 (the front and the street) 56 -> 38. The ones fixed were
 pruned from the list by hand (never with MAPAUDIT_BASELINE).
-Part 5 (2026-12-04): 2.31.192 (garage and loo) 38 -> 14.
+Part 5 (2026-12-04): 2.31.192 (garage and loo) 38 -> 14; 2.31.194 (the fences, the lawnmower's safety bar, the rb chair's rust; the incinerator's straw allowed) 14 -> 5.
 
-## What's left after 2.31.192 (part 5, batch 1)
-- Rows still below 5 (12): inside wall skins and inside walls; the floors; the front door's inside face and the hall
-  window; the patio and path; the fence-top trellis and concrete posts; the boundary fence panels; the soil strips and
-  flower bed; the halfway trellis; the scroll bracket, lantern and basket; the butterflies; the neighbours' houses.
+## What's left after 2.31.194 (part 5, batch 2)
+- Rows still below 5 (8): inside wall skins and inside walls; the floors; the front door's inside face and the hall
+  window; the patio and path; the soil strips and flower bed; the butterflies; the neighbours' houses.
   Round bushes / hedges (outdoor.js) are for the shared pass.
-- 14 known audit entries: the fence by the house walls (z 2, x -6.4), the shed eave over the right fence (6.6,2,-9),
-  the lawnmower handle, the rb chair, the incinerator, the kitchen's walls (4.4,y,3.6..8, -0.6,y,2), a gap at 2.2,2,12.
-- Budget: garden sun shadow casters 136 of 145 and shadow-map draws 135 of 150 after 2.31.192 (was 143 / 142).
+- 5 known audit entries, all the house's inside walls: the kitchen's walls (4.4,y,3.6..8, -0.6,y,2), a gap at 2.2,2,12.
+- Budget: garden sun shadow casters 134 of 145 and shadow-map draws 133 of 150 after 2.31.194 (143 / 142 before part 5).
