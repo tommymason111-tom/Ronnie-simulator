@@ -40,7 +40,7 @@ export function fetchModel(url) {
     const p = (async () => {
       let err;
       for (let i = 0; i < 4; i++) {
-        try { const ld = new GLTFLoader(); ld.setMeshoptDecoder(MeshoptDecoder); const g = await ld.loadAsync(url); g.parser = null; return g; }      // (the loader keeps the whole download and its pieces too: only the model's needed)
+        try { const ld = new GLTFLoader(); ld.setMeshoptDecoder(MeshoptDecoder); const g = await ld.loadAsync(url); g.parser = null; packPictures(g); return g; }      // (the loader keeps the whole download and its pieces too: only the model's needed)
         catch (e) { err = e; await new Promise(r => setTimeout(r, 600 * (i + 1))); }
       }
       MODELS.delete(url); throw err;
@@ -90,6 +90,16 @@ export function skinOf(gltf, old) {
   } catch (e) { console.warn('skin', e); }
   if (out.map) out.map.userData.thumb = out.thumb;
   return (gltf.__skin = out);
+}
+// A model's pictures packed the moment it arrives (skinOf: colour and mask in one picture; phoneNormal: the phone-sized
+// surface detail), not when its character is first made: every model is downloaded on the menu, and until it was made
+// into a character each one held three full-size decoded pictures (~12MB, Ronnie's ~37MB), the whole squad's ~250MB,
+// all through the level's build (an iPhone closed the page there, "loading: place", 2.31.211). Packed: ~5MB a model.
+// The same pictures, made the same way: only sooner.
+function packPictures(gltf) {
+  try { let src = null; gltf.scene.traverse(o => { if (o.isMesh && !src) src = o; }); const m = src && src.material;
+    if (!m || Array.isArray(m) || !m.map) return;
+    skinOf(gltf, m); phoneNormal(gltf, m.normalMap); } catch (e) { console.warn('pack pictures', e); }
 }
 export const preloadModels = (urls, each) => { let n = 0; return Promise.allSettled(urls.map(u => { const p = fetchModel(u); if (each) p.then(() => each(++n, urls.length), () => each(++n, urls.length)); return p; })); };      // (each: one more arrived, for the loading screen's pint)
 const legSide = (d) => d.name.includes('Leg') ? (d.name.endsWith('L') ? 1 : -1) : 0;

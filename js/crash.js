@@ -10,6 +10,9 @@
 (function () {
   'use strict';
   var Q = (function () { try { return new URLSearchParams(location.search); } catch (e) { return null; } })();
+  // (where it's got to, from the very start: a page killed before the menu or a loading step said anything was reported
+  // as "while: unknown" (an iPhone, 2.31.210); a ?go= link says its place and mode)
+  if (!window.__crashStep) window.__crashStep = 'starting' + (Q && Q.get('go') ? ' ' + (Q.get('place') || '') + ' ' + (Q.get('mode') || '') : '');
   var API = (Q && Q.get('crash')) || 'https://ronnie-mp12.ronnie-sim.workers.dev/crash';
   var started = Date.now(), sent = {}, nSent = 0, crashed = false, MAX = 20, seen = typeof WeakSet === 'function' ? new WeakSet() : null;
   var ua = navigator.userAgent || '';
@@ -20,6 +23,7 @@
     var R = window.RS, o = { p: null, md: null, vr: false, mp: 0 };
     try { if (R) { o.p = R.room && R.room.placeId || null; o.md = R.director && (R.director.fullMode || R.director.mode) || null; o.vr = !!(R.renderer && R.renderer.xr && R.renderer.xr.isPresenting); o.mp = R.net && R.net.connected ? R.net.players.size + 1 : 0; } } catch (e) {}
     try { if (!R && window.ronnieHero && window.ronnieHero.inVR) o.vr = true; } catch (e) {}
+    try { if (!o.p && window.__crashSel) { o.p = window.__crashSel.place || null; o.md = o.md || window.__crashSel.mode || null; } } catch (e) {}      // (picked on the menu, before the game's made)
     return o;
   }
   function mem() { try { return performance.memory ? Math.round(performance.memory.usedJSHeapSize / 1048576) : null; } catch (e) { return null; } }
