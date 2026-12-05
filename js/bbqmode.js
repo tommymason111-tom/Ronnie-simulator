@@ -121,7 +121,7 @@ export class BbqMode {
     const proto = Object.getPrototypeOf(ian);
     // every slap, punch or bit of thrown food that lands is a HIT. 10 to 15 of them and he goes down (it's never one
     // hit: he's a big lad, like Noah); the next knock-down needs a fresh 10 to 15
-    ian.slap = (part, point, vel) => { const r = proto.slap.call(ian, part, point, vel); if (r && vel.length() > 1.2) this.hitIan(1, { x: vel.x, z: vel.z }); return r; };
+    ian.slap = (part, point, vel) => { const r = proto.slap.call(ian, part, point, vel); if (r && r !== 'whiff' && vel.length() > 1.2) this.hitIan(1, { x: vel.x, z: vel.z }); return r; };
     ian.hitBy = (part, point, impulse, isVeg) => { const r = proto.hitBy.call(ian, part, point, impulse, isVeg); if (r && impulse.length() > 1.0) this.hitIan(1, { x: impulse.x, z: impulse.z }); return r; };
     this.newNeed();
     const ev0 = ian.onEvent; ian.onEvent = (name, who) => { ev0 && ev0(name, who); if (name === 'ko' || name === 'flung') this.ianDown(); };

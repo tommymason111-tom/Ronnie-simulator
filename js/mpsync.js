@@ -68,11 +68,13 @@ export class MPSync {
       const fwd = (c, kind, part, point, v, veg) => { self.net.send({ t: 'hitc', id: c.id, kind, part: part.name, p: [q3(point.x), q3(point.y), q3(point.z)], v: [q2(v.x), q2(v.y), q2(v.z)], veg: veg ? 1 : 0 }); };
       Character.prototype.hitBy = function (part, point, impulse, isVeg = false) {
         if (!this.netDriven || !self.on || self.host) { this.mpHitAt = performance.now(); return hit0.call(this, part, point, impulse, isVeg); }
+        if (this.attackImmune) return 'whiff';      // (attacking someone: the host's snapshot says so, and the host would refuse it anyway)
         fwd(this, 'hit', part, point, impulse, isVeg);
         return this.netRag === 1 ? 'wobble' : impulse.length() >= KO_IMPULSE * (this.koMul || 1) ? 'ko' : 'wobble'; };
       Character.prototype.slap = function (part, point, handVel) {
         if (!this.netDriven || !self.on || self.host) return slap0.call(this, part, point, handVel);
         if ((this.slapCool || 0) > 0) return null; this.slapCool = 0.35; setTimeout(() => { this.slapCool = 0; }, 350);
+        if (this.attackImmune) return 'whiff';
         fwd(this, 'slap', part, point, handVel);
         return this.netRag !== 1 && handVel.length() > 3.2 * (this.koMul || 1) ? 'ko' : 'slap'; };
     }
@@ -121,7 +123,7 @@ export class MPSync {
     let g = this.rgrabs.get(key);
     if (m.ph === 'start') {
       if (g) this.dropGrab(key, g, [0, 0, 0]);
-      const c = this.cast.find(x => x.id === m.id), part = c && c.rag.parts[m.part]; if (!part) return;
+      const c = this.cast.find(x => x.id === m.id), part = c && c.rag.parts[m.part]; if (!part || c.attackImmune) return;      // (attacking someone: can't be grabbed)
       const hb = new CANNON.Body({ mass: 0, type: CANNON.Body.KINEMATIC, shape: new CANNON.Sphere(0.04) }); hb.collisionResponse = false; hb.position.set(...m.p); W.addBody(hb);
       const b = part.body, q = new THREE.Quaternion(b.quaternion.x, b.quaternion.y, b.quaternion.z, b.quaternion.w).invert();
       const off = new THREE.Vector3(m.p[0] - b.position.x, m.p[1] - b.position.y, m.p[2] - b.position.z).applyQuaternion(q);
@@ -212,7 +214,7 @@ export class MPSync {
       if (!c.rag || !c.rag.list) continue;
       if (!full && (ci + this.snapN) % 2) continue;      // (each person's whole body 10 times a second, half of them in each snapshot: the same as before, sent twice as often)
       if (c.id.startsWith('p') && !this.sentDefs.has(c.id) && SQUAD[c.id]) { this.sentDefs.add(c.id); this.net.send({ t: 'def', id: c.id, def: SQUAD[c.id] }); }
-      const a = [c.id, c.rag.mode === 'ragdoll' ? 1 : 0];
+      const a = [c.id, (c.rag.mode === 'ragdoll' ? 1 : 0) | (c.attackImmune ? 2 : 0)];      // (bit 2: attacking someone, so nobody can hit them)
       for (const p of c.rag.list) { const b = p.body; a.push(q3(b.position.x), q3(b.position.y), q3(b.position.z), q2(b.quaternion.x), q2(b.quaternion.y), q2(b.quaternion.z), q2(b.quaternion.w)); }
       const key = a.join(','); if (!full && this.lastChar.get(c.id) === key) continue; this.lastChar.set(c.id, key);      // (not moved: not sent)
       chars.push(a);
@@ -306,7 +308,7 @@ export class MPSync {
       c.netDriven = true;
       const tg = c.netTarget || (c.netTarget = []);
       for (let i = 0; i < c.rag.list.length; i++) { const o = 2 + i * 7; tg[i] = a.slice(o, o + 7); }
-      c.netRag = a[1];
+      c.netRag = a[1] & 1; c.netAtk = !!(a[1] & 2);
     }
     if (m.full) for (const c of this.cast.slice(1)) if (!seen.has(c.id)) { c.dispose(); this.cast.splice(this.cast.indexOf(c), 1); }
     // the food

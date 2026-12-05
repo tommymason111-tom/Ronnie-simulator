@@ -147,6 +147,7 @@ tommy.load();
 player.setPhysics(physics);
 const cast = [tommy];          // Tommy + whichever squad members the mode brings
 player.cast = cast;
+player.onWhiff = (who, at) => whiff(who, at);
 player.room = room;
 const crumbs = new Crumbs(scene);
 const sauce = new Sauce(scene);      // (sauce drops off a bite, splats where they land: fx.js)
@@ -625,7 +626,9 @@ function vegAndHits(dt) {
     if (it.thrownByPlayer && !it.remoteOwner && it.vel.lengthSq() > 1.5 * 1.5) {      // (something another player threw: their game does its hits, and tells the host)
       _b.addVectors(it.prev, it.pos).multiplyScalar(0.5);
       let part = null, who = null;
-      for (const c of cast) { part = c.partAt(it.pos, it.radius) || c.partAt(_b, it.radius); if (part) { who = c; break; } }
+      for (const c of cast) { const pt = c.partAt(it.pos, it.radius) || c.partAt(_b, it.radius); if (!pt) continue;
+        if (c.attackImmune) { if (it.whiffed !== c) { it.whiffed = c; whiff(c, it.pos); } continue; }      // (they're attacking you: it sails past them)
+        part = pt; who = c; break; }
       if (part) {
         const veg = !!it.def.veg;
         const mass = it.def.mass * (it.empty ? 0.3 : 1);
@@ -645,6 +648,8 @@ function vegAndHits(dt) {
 
 // a hit sound here that the other players hear too, from where it happened (louder the nearer they are)
 function hitSfx(name, pos, vol = 1) { sfx(name, pos, vol); try { mp.sfxOut(name, pos, vol); } catch (e) {} }
+// someone attacking you can't be hit (the owner, 2.31.219): the slap, punch or food goes past them, a WHIFF and a whoosh, nothing else
+function whiff(who, at) { sfx('whoosh', at, 0.7); words.show('WHIFF!', at.clone().add({ x: 0, y: 0.25, z: 0 }), '#cfd8dc', 0.16, 0.8); track('whiffs'); }
 // ---------------- slaps (VR hands swinging into Tommy) ----------------
 function slaps() {
   for (const h of player.hands) {
@@ -654,6 +659,7 @@ function slaps() {
     if (!part) continue;
     const res = who.slap(part, h.palm, h.vel);
     if (!res) continue;
+    if (res === 'whiff') { h.pulse(0.2, 30); whiff(who, h.palm); continue; }
     mp.swing(h.handedness === 'left' ? 'L' : 'R');
     h.pulse(1, 80);
     hitSfx(res === 'ko' ? 'punch' : 'slap', h.palm, 1);
@@ -741,7 +747,8 @@ const touch = setupTouch({
       if (bd > reach && who.state !== 'clinging') { touch.hint(`Get closer to slap ${who.name}!`); return; }
       const pos = part.body.position; _b.set(pos.x, pos.y, pos.z);
       const res = who.slap(part, _b, _a.copy(ray.direction).multiplyScalar(4.2)); mp.swing('R');
-      if (res) { hitSfx(res === 'ko' ? 'punch' : 'slap', _b, 1); words.show(res === 'ko' ? 'WALLOP!' : 'SLAP!', _b.clone().add({ x: 0, y: 0.3, z: 0 }), '#ff5a36', 0.22, 1); }
+      if (res === 'whiff') whiff(who, _b);
+      else if (res) { hitSfx(res === 'ko' ? 'punch' : 'slap', _b, 1); words.show(res === 'ko' ? 'WALLOP!' : 'SLAP!', _b.clone().add({ x: 0, y: 0.3, z: 0 }), '#ff5a36', 0.22, 1); }
       return;
     }
     if (!best) return;

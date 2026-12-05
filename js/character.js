@@ -22,6 +22,7 @@ const PHONE_UI = typeof navigator !== 'undefined' && (/iPhone|iPad|iPod|Android/
 const BUB_TIP = 236 / 512;
 const _v = new THREE.Vector3(), _v2 = new THREE.Vector3(), _vTop = new THREE.Vector3(), _WUP = new THREE.Vector3(0, 1, 0), _q = new THREE.Quaternion(), _q2 = new THREE.Quaternion();
 export const KO_IMPULSE = 6;          // N·s — anything harder than this knocks someone out
+export const ATK_GRACE = 1.5;       // s after an attack ends that its attacker still can't be hit (the get-away)
 
 let starTex = null;
 
@@ -150,6 +151,12 @@ export class Character {
   // drawn bigger (a player's stage, an emote's stretch, the boss): where a speech bubble's tail points
   headTop(out) { const r = this.rag; r.pos('head', out); out.y += r.tip('head', _v2).distanceTo(out); return r.drawn ? r.drawn(out) : out; }
   get down() { return this.state === 'ko' || this.state === 'recover' || this.state === 'grabbed' || this.state === 'clinging'; }
+  // (the owner, 2.31.219: "If someone's attacking you you shouldn't be able to hit them". From the walk-up and the card
+  // through the move to a moment after (the get-away), the one attacking you can't be slapped, punched, hit with food or
+  // grabbed: it passes them by with a WHIFF. A joining player's game is told by the host's snapshot (netAtk). Dylan
+  // hanging off your hand is the exception: shaking or slapping him off is how you get out of it)
+  get attackImmune() { if (this.state === 'clinging' || this.disposed) return false; return this.netDriven ? !!this.netAtk : (this.atkUntil || 0) > this.t; }
+  get attackingNow() { return this.state === 'act' ? !!this.attack && !this.bossMinion : !!this.busyAttacking; }
   get busy() { return this.down || this.state === 'act' || this.state === 'windup' || this.state === 'throw'; }
 
   // ---------------- speech ----------------
@@ -249,6 +256,7 @@ export class Character {
   partAt(pos, r) { return this.rag.nearestPart(pos, r); }
 
   hitBy(part, point, impulse, isVeg = false) {
+    if (this.attackImmune) return 'whiff';
     const mag = impulse.length();
     if (this.rag.mode === 'ragdoll') { this.rag.hit(part, point, impulse); return 'wobble'; }
     const ko = KO_IMPULSE * this.koMul;
@@ -260,6 +268,7 @@ export class Character {
 
   slap(part, point, handVel) {
     if (this.slapCool > 0) return null;
+    if (this.attackImmune) { this.slapCool = 0.35; return 'whiff'; }
     this.slapCool = 0.35;
     const speed = handVel.length();
     _v2.copy(handVel).multiplyScalar(2.2); _v2.y += speed * 0.4;
@@ -445,6 +454,7 @@ export class Character {
   update(dt, ctx) {
     const r = this.rag;
     this.t += dt; this.stateT += dt;
+    if (!this.netDriven && this.attackingNow) this.atkUntil = this.t + ATK_GRACE;
     if (this.benched) { this.rag.setMode('anim', 0); this.rag.root.set(0, -50, -60); this.rag.animate(dt); this.rag.sync(); return; }    // (a player is being him in multiplayer)
     if (this.netDriven) { this.netUpdate(dt); return; }
     if (this.slapCool > 0) this.slapCool -= dt;

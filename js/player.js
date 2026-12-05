@@ -409,6 +409,7 @@ export class Player {
     let part = null, who = null;
     for (const c of this.cast) { part = c.partAt(h.pos, 0.07 * this.scale); if (part) { who = c; break; } }
     if (!part) return;
+    if (who.attackImmune) { h.pulse(0.2, 30); this.onWhiff && this.onWhiff(who, h.pos.clone()); return; }      // (attacking you: can't be grabbed)
     // one of the host's people (a joining player's game): the host's game does the holding, following this hand
     if (who.netDriven && this.remoteGrab) { h.remoteGrab = { who, part }; h.pulse(0.8, 60); this.remoteGrab(h, who, part, 'start'); return; }
     h.heldWho = who;
