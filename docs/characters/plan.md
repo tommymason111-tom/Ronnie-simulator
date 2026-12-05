@@ -127,9 +127,20 @@ The scans we have are drawn at full detail on phones already (the HIGH tier show
   rooms at 1-3 fps under swiftshader with other agents' tests, so the in-room ms are 2-3x the quiet ones, and the
   springs do 8 substeps a frame at dt 1/15 instead of 2.) `tests/rigview.test.mjs`; `rs_rigall=1` works every body
   out every frame (rig and rigdetail tests); `rs_fakechars=connor,ethan` makes the `?devmp` bots play those.
-- The 1% knee allowance (`tests/rig.test.mjs`: the shakiest 1% of skin points may be 1.1x the old body's): Connor.
+- The 1% knee allowance (`tests/rig.test.mjs`: the shakiest 1% of skin points may be 1.1x the old body's): Connor only.
 - Ben: joints in chars.json but not rolled out: his right toe bone shakes 3.9-4.5 mm walking (limit 3) and his skin's worst
   points 4.2 vs 3.15 mm. Not the scan's uneven feet (tried his right foot's own place) nor the toe flattening; next: the
   ankle's place against ragdoll.js splitFeet's measured one.
-- Not started: Chloe, Ian, Alfie, Aidan W (T-posed: same steps); Harry, Aidan, Noah, Oliver, Dylan (arms down) and Lewis
+- 2.31.206: the toes' shake was gait.js, not the rig: a foot lifting off took its swing's start from the hips as they
+  were before the frame moved them, so the ankle jumped up to 75 mm in one frame (and the toes, furthest out, the
+  most). The start is now taken from the hips as this frame's swing has them (still within the leg's reach). The right
+  toe walking: Chloe 3.9 -> 1.9 mm, Alfie 3.7 -> 1.9, Aidan W 3.5 -> 1.8 (limit 3); the old bodies' feet shake less
+  too. Chloe (841 bones) and Alfie (840) rebuilt. Old -> detailed, torn skin: Chloe walking 2.2 -> 0.05%, running
+  4.8 -> 0.10%, a fall 10.6 -> 0.4%; Alfie walking 2.7 -> 0.05%, running 6.0 -> 0.15%, a fall 10.6 -> 0.6%. Inside
+  showing 0.16-0.51% -> 0.02-0.15%. Worst stretch 40-300x -> 3-9x. Skin shake walking (99% of points) Chloe 4.95 ->
+  4.43 mm, Alfie 3.73 -> 3.21. Neither needs the 1% allowance.
+- Ian and Aidan W: joints and rigs made (chars.json), not rolled out yet: Ian's skin tears on 1.65% eating (limit
+  1.5%; 17x worst stretch even standing: look where), Aidan W's inside shows on 0.09% throwing against his old body's
+  0.06%.
+- Not started: Harry, Aidan, Noah, Oliver, Dylan (arms down) and Lewis
   (arms forward): autojoints.py takes T-poses only, and bone heat with arms against the sides needs a look first.

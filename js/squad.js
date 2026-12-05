@@ -43,6 +43,8 @@ export const SQUAD = {
   chloe: {
     name: 'Chloe', color: '#B57BFF', voicePitch: 1.35,
     model: './assets/squad/chloe.glb', modelBody: { h: 1.70, bind: { sh: [0.20, 1.38, 0], el: [0.44, 1.37, -0.03], ha: [0.85, 1.37, -0.04], hipX: 0.10, hipY: 0.86, kneeY: 0.47, neckY: 1.45, topY: 1.70, headZ: 0, chestW: 0.15, chestD: 0.10, pelvisW: 0.16, arm: 0.04, leg: 0.075 } },
+    // the detailed rig (tools/rig: autojoints.py, detail.py; js/rig.js), its bind = the rig's joints (tools/rig/chars.json)
+    rig: { on: true, model: './assets/squad/chloe_rig.glb', bind: { sh: [0.2, 1.38, -0.038], el: [0.44, 1.393, -0.032], ha: [0.846, 1.403, -0.088], hipX: 0.1, hipY: 0.86, kneeY: 0.47, kneeX: 0.104, ankX: 0.117, neckY: 1.47, topY: 1.7, headZ: -0.005, zOff: -0.02, chestW: 0.15, chestD: 0.10, pelvisW: 0.16, arm: 0.04, leg: 0.075 } },
     body: { h: 1.70, sw: 0.9, girth: 0.88, limb: 0.85 },
     look: { skin: SKIN.fair, hair: { style: 'long', color: 0x0d0b0b }, top: 0xb57bff, sleeves: 'long', hood: true, bottom: 0x15151a, legs: 'trousers', shoes: 0xf5f5f5, lips: 0xc0636b },
     title: 'NAME THE FOOD', fail: 'named every snack. Ronnie ate every snack.',
@@ -243,6 +245,8 @@ export const SQUAD = {
   alfie: {
     name: 'Alfie', color: '#034694', voicePitch: 1.05,
     model: './assets/squad/alfie.glb', modelBody: { h: 1.80, girth: 1.1, bind: { sh: [0.20, 1.45, 0], el: [0.50, 1.44, 0], ha: [0.90, 1.43, 0], hipX: 0.11, hipY: 0.92, kneeY: 0.50, neckY: 1.52, topY: 1.80, headZ: 0.01, chestW: 0.19, chestD: 0.13, pelvisW: 0.16, arm: 0.05, leg: 0.08 } },
+    // the detailed rig (tools/rig: autojoints.py, detail.py; js/rig.js), its bind = the rig's joints (tools/rig/chars.json)
+    rig: { on: true, model: './assets/squad/alfie_rig.glb', bind: { sh: [0.2, 1.45, -0.02], el: [0.5, 1.451, -0.042], ha: [0.897, 1.43, 0.006], hipX: 0.11, hipY: 0.92, kneeY: 0.5, kneeX: 0.14, ankX: 0.175, neckY: 1.54, topY: 1.8, headZ: 0.003, zOff: -0.009, chestW: 0.19, chestD: 0.13, pelvisW: 0.16, arm: 0.05, leg: 0.08 } },
     body: { h: 1.80, sw: 1.05, girth: 1.1, limb: 1.05 },
     look: { skin: SKIN.light, hair: { style: 'short', color: 0x3a2618 }, beard: { style: 'short', color: 0x3a2618 }, top: 0xa0101e, sleeves: 'short', bottom: 0x111111, legs: 'shorts', shoes: 0xf5f5f5, prop: 'pint' },
     title: 'THE VOLLEY', fail: 'volleyed four vegetables at Ronnie. Ronnie headed them all into his mouth.',

@@ -14,6 +14,8 @@ import { launch, newPage, startGame, checker } from './lib/game.mjs';
 const STRETCH = 2.5, MAX_TORN = 0.015, MAX_TORN_FALL = 0.04, MAX_INSIDE = 0.004, MAX_JITTER = 3.0, MOUTH = 0.27;
 // (every squad member with a rig, one after another; RIG_WHO=ronnie,ethan for some. Ronnie is also checked against his
 // 32-bone trial; everyone else against their old body: the detailed rig must beat it in every pose)
+// (RIG_WHERE=1: where the worst points and the shakiest driving bones are; RIG_TRACE=toe_r: that bone's shake frame by
+// frame while walking, with the right foot's gait state)
 const SQUAD_SRC = fs.readFileSync(new URL('../js/squad.js', import.meta.url), 'utf8');
 const RIGGED = [...SQUAD_SRC.matchAll(/^\s{2}(\w+): \{/gm)].map(m => m[1]).filter(w => new RegExp(`assets/squad/${w}_rig\\.glb`).test(SQUAD_SRC));
 export default async function () {
@@ -24,7 +26,7 @@ export default async function () {
     console.log(`  ${WHO}:`);
     const p = await newPage(b, { width: 390, height: 844, mobile: true });
     await startGame(p, { place: 'grid', mode: 'roam', dev: true });
-    const r = await p.evaluate(async ([STRETCH, SHOW, WHO, TRIAL]) => {
+    const r = await p.evaluate(async ([STRETCH, SHOW, WHO, TRIAL, TRACE]) => {
       RS.renderer.setAnimationLoop(null); sessionStorage.setItem('rs_rigall', '1');      // (every body's skin worked out, seen or not: it's measured)
       const T = RS.THREE, out = { poses: {}, jitter: {}, clips: {} };
       const mk = (rig, x, kind) => { sessionStorage.setItem('rs_rig', rig); const av = RS.net.makeAvatar({ id: 'rigt' + rig + '_' + x, name: kind.toUpperCase(), char: WHO }); av.x0 = x; av.kind = kind; return av; };
@@ -119,10 +121,12 @@ export default async function () {
       const tracks = list.map(av => av.c.rag.mesh.skeleton.bones.map(() => []));
       // (and the skin itself, as drawn: every 97th point of each body, the same points on each: they're the same scan)
       const skinTracks = list.map(() => []), SKV = []; { const n0 = list[0].c.rag.mesh.geometry.attributes.position.count; for (let v = 0; v < n0; v += 97) SKV.push(v); }
-      for (let f = 0; f < 90; f++) { step(1, { v: 1.3 }); list.forEach((av, i) => { av.c.rag.mesh.skeleton.bones.forEach((bn, k) => tracks[i][k].push(bn.getWorldPosition(new T.Vector3())));
+      for (let f = 0; f < 90; f++) { step(1, { v: 1.3 }); if (TRACE) { const g = list[1].c.gait, ft = g && g.feet[1]; (out.g || (out.g = [])).push(ft ? [f, ft.stance ? 'S' : 'W', +(ft.ay * 1000).toFixed(0), +(ft.pitch * 57.3).toFixed(0), +(ft.w || 0).toFixed(2)].join(':') : 'nog'); } list.forEach((av, i) => { av.c.rag.mesh.skeleton.bones.forEach((bn, k) => tracks[i][k].push(bn.getWorldPosition(new T.Vector3())));
         const m = av.c.rag.mesh; let top = m; while (top.parent) top = top.parent; top.updateMatrixWorld(true); const cnt = m.geometry.attributes.position.count;
         skinTracks[i].push(SKV.map(v => v < cnt ? m.getVertexPosition(v, new T.Vector3()).applyMatrix4(m.matrixWorld) : new T.Vector3())); }); }
       pose('walk');
+      if (TRACE) { const bones = list[1].c.rag.mesh.skeleton.bones, k = bones.findIndex(b => b.name === TRACE), pts = tracks[1][k]; out.trace = [];
+        for (let f = 2; f < pts.length - 2; f++) { const sm = new T.Vector3(); [-3, 12, 17, 12, -3].forEach((w, j) => sm.addScaledVector(pts[f - 2 + j], w / 35)); out.trace.push([f, +(sm.distanceTo(pts[f]) * 1000).toFixed(1), +(pts[f].y * 1000).toFixed(0), +((pts[f].z - pts[f-1].z) * 1000).toFixed(1)]); } }
       out.jitter = tracks.map((tr, i) => { const bones = list[i].c.rag.mesh.skeleton.bones;
         const each = tr.map((pts, k) => { let s = 0, n = 0;
           for (let f = 2; f < pts.length - 2; f++) { const sm = new T.Vector3(); [-3, 12, 17, 12, -3].forEach((w, j) => sm.addScaledVector(pts[f - 2 + j], w / 35)); s += sm.distanceToSquared(pts[f]); n++; }
@@ -152,7 +156,8 @@ export default async function () {
       for (const av of list) { av.down = 3; av.c.rag.setMode('ragdoll'); av.c.rag.parts.chest.body.velocity.set(fw.x * 3, 1, fw.z * 3); }
       step(45); pose('fall');
       return out;
-    }, [STRETCH, !!process.env.RIG_SHOT, WHO, TRIAL]);
+    }, [STRETCH, !!process.env.RIG_SHOT, WHO, TRIAL, process.env.RIG_TRACE || '']);
+    if (r.trace) console.log('  trace ' + r.trace.map(x => x.join(':')).join(' ') + '\n  gait ' + (r.g || []).join(' '));
     console.log(`  loaded ${r.loaded} rigged ${r.rigged}`);
     if (process.env.RIG_SHOT) { fs.mkdirSync(process.env.RIG_SHOT, { recursive: true }); for (const [n, u] of r.shots || []) fs.writeFileSync(`${process.env.RIG_SHOT}/${TRIAL ? '' : WHO + '_'}${n}.png`, Buffer.from(u.split(',')[1], 'base64')); }
     C.ok(r.loaded && r.loaded.every(Boolean) && r.rigged && r.rigged[1] && r.rigged[2] === TRIAL && !r.rigged[0], `${WHO}: all three bodies load, the rigged ones with their skeletons (${JSON.stringify(r.rigged)})`);
