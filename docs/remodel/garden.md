@@ -93,7 +93,7 @@ Sheets: `scratchpad/remodel/garden/` (`before/`, `after-N/`, `beforeafter-N.png`
 - [x] Coats on hooks, shoe rack and shoes, doormat — garden.js hall block — 1 → 5 — done, `coat`, `shoeRack`, `doormat` (2.31.163)
 
 ## Patio
-- [ ] Concrete patio and path — garden.js `k.floor(CONCRETE)` — 3 → ? — todo
+- [x] Concrete patio and path — garden.js `concreteBays` (was `k.floor(CONCRETE)`) — 3 → 5 — done, gardenfit5 `concreteBays` (poured bays on a fine grid: mottle, tamp lines, damp along the walls, algae by the lawn, the barbecue's grease, a pot's rust ring, a paint splash; expansion joints, hairline cracks, grass tufts and dandelion rosettes in the joints). Two floors fewer (2.31.196)
 - [x] Barbecue (barrel smoker, firebox, chimney, grate, legs, shelf, wheels) — garden.js barbecue block — 3 → 5 — done, `bbqDetails`: bands, firebox lid, damper, wheels, thermometer, tools (2.31.163)
 - [x] Terracotta and glazed pots with soil and plants — garden.js `pot`, gardenprops `potSoil`, `spikyPlant` — 3 → 5 — done, `flowerPot`: rolled rims, drainage feet, glaze, soil (2.31.169)
 - [x] Big pots with clipped cones — garden.js line after the cool box — 3 → 5 — done, `flowerPot` (the big ones) (2.31.169)
@@ -118,7 +118,7 @@ Sheets: `scratchpad/remodel/garden/` (`before/`, `after-N/`, `beforeafter-N.png`
 - [x] Stepping stones — garden.js `STONES` — 2 → 5 — done, `stepStone`: worn edges, pitted tops, set into the turf (2.31.169)
 - [x] Timber edging across the lawn — garden.js `R(B.x0, -6.66 …)` — 1 → 5 — done, `lawnEdging`: boards with butt joints, stakes, nails; stops at the trellis post (2.31.169)
 - [x] Boundary fences (panels, rails, capping, posts) — garden.js `fence` (colliders) + `fenceRuns` — 3 → 5 — done, gardenfit5 `fencePanels` (feather-edge boards lapped and tinted one by one, some gone silver, algae and wet at the foot; three rails with rusty nails, capping with lichen and its counter batten, concrete gravel boards in the slots) between `timberPost`s (checks, dark wet foot, pyramid caps; low ones under the shed eave). Built after the stretch, so the boards keep their spacing and extra posts fill the gaps the stretch opened (2.31.194)
-- [ ] Soil strips and the flower bed (blooms, bushes) — garden.js `bed`, `bloom` — 2 → ? — todo
+- [x] Soil strips and the flower bed (blooms, bushes) — garden.js `bed`, `bloom` — 2 → 5 — done, gardenfit5 `soilTop` (clods, bark chips, flints, timber edging boards) and `flower` (stem and leaves; daisies, tulip cups, geranium balls by colour), the same rnd() draws (2.31.196)
 - [x] Daisies and clover, clover tufts — garden.js daisy loops — 2/1 → 5 — done, `daisy` and `clover`: petals, eyes, leaves, trefoils, flower heads, set on the bumpy lawn, never on paving (2.31.169)
 - [x] Trellis at the halfway line (posts, uprights, rails, twigs) — garden.js trellis block — 2 → 5 — done, `concretePost` x3 and `trellisPanel` x2 (2.31.194)
 - [x] Scroll bracket, solar lantern, hanging basket — garden.js trellis block — 2 → 5 — done, gardenfit5 `scrollBracket` (plate and screws, flat-bar arm with its curl, the scroll, S-hooks), `solarLantern` (ring, cap with the solar cell, posts round frosted glass), `basketFrame` (rim and ribs, chains of links to a ring); the trailing flowers hang on stems (2.31.194)
@@ -134,8 +134,8 @@ Sheets: `scratchpad/remodel/garden/` (`before/`, `after-N/`, `beforeafter-N.png`
 - [x] Wheelbarrow — gardenprops.js `wheelbarrow` — 4 → 5 — done, tyre tread and valve, bolt heads, ribbed grips, rust at the rim's corners (2.31.180)
 - [x] Garden tools against the garage — gardenprops.js `gardenTools` — 4 → 5 — done, rivets through the sockets, mud on the spade and fork, a worn band on the shafts (2.31.180)
 - [x] Incinerator (rust, air holes, lid, chimney, straw) — garden.js incinerator block — 3 → 5 — done, rusty steel (was tagged as wood), swaged bead rings, a rolled hem, drop handles, seam rivets, a bail on the lid (2.31.180)
-- [ ] Butterflies — garden.js `flutter` — 2 → ? — todo
-- [ ] Neighbours' houses over the fences, trees beyond — garden.js world block — 2/1 → ? — todo
+- [x] Butterflies — garden.js `flutter` — 2 → 5 — done, gardenfit5 `wingTex` (cabbage white, brimstone, comma, common blue painted on one picture: one material instead of seven) and `wingGeo` (fore and hind wing outline; the body and antennae merged along the hinge, so still two draws each); they fly level and flap up and over (2.31.196)
+- [x] Neighbours' houses over the fences, trees beyond — garden.js world block — 2/1 → 5 — done, gardenfit5 `farHouse` (weathered walls, gables now in the merged furniture (10 meshes fewer), tile courses, ridge tiles, fascia and soffit, gutter and downpipe, chimney with flashing, oversailing course and pots, uPVC windows with sills, curtains or blinds, aerials) and `conifer` (barked trunk, root flare, tiers of drooping sprays, the leader) (2.31.196)
 
 ## Garage (outside) and the shed
 - [x] Garage walls, pebbledash, brick plinth — garden.js garage block — 3 → 5 — done, gardenfit5 `tintedSheet` + `weathering` (pebbledash and brick with rain streaks under the gutter, algae by the downpipe shoes, splash-back dirt and runs under the sill ends painted into them), `dpc`, `bellBead` over the plinth, `arris` corners and reveals; the walls butt instead of crossing (2.31.192)
@@ -224,9 +224,8 @@ Part 4 (2026-12-04): 2.31.185 (the cabin) 72 -> 56; 2.31.189 (the front and the 
 pruned from the list by hand (never with MAPAUDIT_BASELINE).
 Part 5 (2026-12-04): 2.31.192 (garage and loo) 38 -> 14; 2.31.194 (the fences, the lawnmower's safety bar, the rb chair's rust; the incinerator's straw allowed) 14 -> 5.
 
-## What's left after 2.31.194 (part 5, batch 2)
-- Rows still below 5 (8): inside wall skins and inside walls; the floors; the front door's inside face and the hall
-  window; the patio and path; the soil strips and flower bed; the butterflies; the neighbours' houses.
-  Round bushes / hedges (outdoor.js) are for the shared pass.
+## What's left after 2.31.196 (part 5, batch 3)
+- Rows still below 5 (4): inside wall skins and inside walls; the floors; the front door's inside face and the hall
+  window. Round bushes / hedges (outdoor.js) are for the shared pass.
 - 5 known audit entries, all the house's inside walls: the kitchen's walls (4.4,y,3.6..8, -0.6,y,2), a gap at 2.2,2,12.
-- Budget: garden sun shadow casters 134 of 145 and shadow-map draws 133 of 150 after 2.31.194 (143 / 142 before part 5).
+- Budget: garden sun shadow casters 123 of 145 and shadow-map draws 126 of 150 after 2.31.196 (143 / 142 before part 5).

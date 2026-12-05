@@ -11,7 +11,7 @@
 import * as THREE from 'three';
 import { sp, bev, turned, WOOD, FABRIC, METAL, GLAZE, PAINT, STONE } from './surface.js';
 import { put, onWall, rodG, ring, shade, mould } from './gardenfit.js';
-import { pipeRun, pipeClip } from './gardenfit3.js';
+import { pipeRun, pipeClip, gutterRun, downpipeRun, ridgeRun, aerial } from './gardenfit3.js';
 
 const V3 = (x, y, z) => new THREE.Vector3(x, y, z), UP = V3(0, 1, 0), XA = V3(1, 0, 0), ZA = V3(0, 0, 1);
 const lath = (pts, seg = 16) => turned(pts, seg);
@@ -401,4 +401,181 @@ export function basketFrame(k, x, y, z, r, hook, col = 0x2a2a28) {
       if (j % 2) g.rotateY(Math.PI / 2);
       g.applyQuaternion(new THREE.Quaternion().setFromUnitVectors(UP, d.clone().normalize())).translate(c.x - x, c.y - y, c.z - z);
       k.parts.push(sp(g, col, METAL, [x, y, z], [0, 0, 0], o)); } }
+}
+
+// ---------------------------------------------------------------------------------------------------- the patio, the beds, the butterflies (batch 3)
+const grid = (w, d, cell) => new THREE.PlaneGeometry(w, d, Math.max(1, Math.round(w / cell)), Math.max(1, Math.round(d / cell))).rotateX(-Math.PI / 2);
+// old poured concrete in bays (along x or z), its top at y: each bay a fine grid so its colour carries the wear (the
+// mottle, the tamp lines, damp along the house, algae by the lawn, stains: [x, z, r, colour, ring?]), dark expansion
+// joints between the bays with weeds in them, hairline cracks (polylines [[x, z], ...])
+export function concreteBays(k, x0, z0, x1, z1, { y = 0.006, bay = 2.2, axis = 'x', col = 0xa4a49e, house = null, lawn = null, stains = [], cracks = [], seed = 3, weeds = 10, avoid = [] } = {}) {
+  const A0 = axis === 'x' ? x0 : z0, long = axis === 'x' ? x1 - x0 : z1 - z0, n = Math.max(1, Math.round(long / bay)), L = long / n, J = 0.012;
+  let sd = seed * 131 + 7; const r = () => (sd = (sd * 16807) % 2147483647) / 2147483647;
+  const base = new THREE.Color(col), damp = new THREE.Color(0x6a6a62), algae = new THREE.Color(0x5a6a3a), C = new THREE.Color();
+  const dist = (spec, p) => Math.abs((spec[0] === 'z' ? p.z : p.x) - spec[1]);
+  for (let i = 0; i < n; i++) {
+    const a0 = A0 + i * L + (i ? J / 2 : 0), a1 = A0 + (i + 1) * L - (i < n - 1 ? J / 2 : 0);
+    const bx0 = axis === 'x' ? a0 : x0, bx1 = axis === 'x' ? a1 : x1, bz0 = axis === 'x' ? z0 : a0, bz1 = axis === 'x' ? z1 : a1, ph = r() * 10, tone = 0.95 + r() * 0.1;
+    k.parts.push(sp(grid(bx1 - bx0, bz1 - bz0, 0.07), col, STONE, [(bx0 + bx1) / 2, y, (bz0 + bz1) / 2], [0, 0, 0], { gloss: 0.06 }));
+    recolour(k, (p, c) => {
+      const n1 = noise2(p.x * 1.3 + ph, p.z * 1.3), n2 = noise2(p.x * 6 + 3, p.z * 6 + ph), across = axis === 'x' ? p.z : p.x;
+      c.copy(base).multiplyScalar(tone * (0.86 + n1 * 0.16 + n2 * 0.08 + Math.sin(across * 70 + n1 * 3) * 0.015));      // (the mottle and the tamp lines)
+      if (house) { const d = dist(house, p); if (d < 0.4) c.lerp(damp, (1 - d / 0.4) * 0.35 * (0.6 + n2 * 0.6)); }
+      if (lawn) { const d = dist(lawn, p); if (d < 0.3) c.lerp(algae, Math.min(1, (1 - d / 0.3) * 0.5 * n1 * 1.4)); }
+      for (const [sx, sz, sr, scol, ring] of stains) { const d = Math.hypot(p.x - sx, p.z - sz), f = ring ? Math.max(0, 1 - Math.abs(d - sr) / 0.03) : Math.max(0, 1 - d / sr);
+        if (f > 0) c.lerp(C.set(scol), Math.min(1, f * 1.3) * (0.45 + n2 * 0.5)); }
+    });
+  }
+  for (let i = 1; i < n; i++) { const a = A0 + i * L;      // (the joints: bitumen strips, a touch sunk)
+    k.parts.push(sp(new THREE.BoxGeometry(axis === 'x' ? J : x1 - x0, 0.006, axis === 'x' ? z1 - z0 : J), 0x55504a, STONE, axis === 'x' ? [a, y - 0.004, (z0 + z1) / 2] : [(x0 + x1) / 2, y - 0.004, a], [0, 0, 0], { gloss: 0.05 })); }
+  for (const pts of cracks) for (let i = 0; i + 1 < pts.length; i++) { const [ax, az] = pts[i], [bx, bz] = pts[i + 1], len = Math.hypot(bx - ax, bz - az);
+    k.parts.push(sp(new THREE.BoxGeometry(len + 0.003, 0.002, 0.0035), 0x3a3832, STONE, [(ax + bx) / 2, y, (az + bz) / 2], [0, -Math.atan2(bz - az, bx - ax), 0], { gloss: 0.03 })); }
+  // weeds: little tufts of grass and a dandelion rosette in the joints and along the edges
+  for (let w = 0; w < weeds; w++) { const j = 1 + Math.floor(r() * Math.max(1, n - 1)), t = r(), a = n > 1 ? A0 + j * L : A0 + t * long, b = (axis === 'x' ? z0 : x0) + 0.05 + t * ((axis === 'x' ? z1 - z0 : x1 - x0) - 0.1);
+    const wx = axis === 'x' ? a : b, wz = axis === 'x' ? b : a; if (avoid.some(([ax, az, ar]) => Math.hypot(wx - ax, wz - az) < ar)) continue;
+    if (w % 3 === 2) { for (let q = 0; q < 6; q++) { const ang = q * 1.05 + r() * 0.3; k.parts.push(sp(new THREE.SphereGeometry(0.026, 6, 3), 0x5a9a3a, FABRIC, [wx + Math.cos(ang) * 0.024, y + 0.002 + q * 0.0004, wz + Math.sin(ang) * 0.024], [0, -ang, 0.06], { gloss: 0.15, scl: [1, 0.08, 0.32] })); } continue; }
+    for (let q = 0; q < 5; q++) { const h = 0.035 + r() * 0.05, ang = r() * 6.28, lean = 0.15 + r() * 0.35;
+      k.parts.push(sp(new THREE.ConeGeometry(0.0035, h, 3), [0x4a8a34, 0x5a9a3a, 0x6aa040][q % 3], FABRIC, [wx + Math.cos(ang) * (0.004 + h * 0.5 * Math.sin(lean)), y - 0.002 + h / 2 * Math.cos(lean), wz + Math.sin(ang) * (0.004 + h * 0.5 * Math.sin(lean))], [Math.sin(ang) * lean, 0, -Math.cos(ang) * lean], { gloss: 0.15 })); } }
+}
+// a planted bed's soil (on top of the bed's soil box, its top at y): crumbs and clods, bark chips, a few flints, and
+// timber edging boards along the open sides (edges: any of 'x0', 'x1', 'z0', 'z1')
+export function soilTop(k, x0, z0, x1, z1, { y = 0.06, seed = 5, edges = [], chips = 30, clods = 24 } = {}) {
+  let sd = seed * 211 + 3; const r = () => (sd = (sd * 16807) % 2147483647) / 2147483647;
+  const W = x1 - x0, D = z1 - z0, at = () => [x0 + 0.04 + r() * (W - 0.08), z0 + 0.04 + r() * (D - 0.08)];
+  for (let i = 0; i < clods; i++) { const [x, z] = at(), s = 0.012 + r() * 0.02; k.parts.push(sp(new THREE.IcosahedronGeometry(s, 0), [0x3a2618, 0x4a3020, 0x2e1e12][i % 3], STONE, [x, y + s * 0.25, z], [r() * 3, r() * 3, 0], { gloss: 0.04, scl: [1, 0.55, 1] })); }
+  for (let i = 0; i < chips; i++) { const [x, z] = at(); k.parts.push(sp(new THREE.BoxGeometry(0.03 + r() * 0.03, 0.004, 0.012 + r() * 0.012), [0x7a4a2a, 0x8a5a32, 0x6a3e22][i % 3], WOOD, [x, y + 0.002, z], [0, r() * 6.28, (r() - 0.5) * 0.2], { gloss: 0.08 })); }
+  for (let i = 0; i < 5; i++) { const [x, z] = at(), s = 0.015 + r() * 0.015; k.parts.push(sp(new THREE.DodecahedronGeometry(s, 0), [0xb8b0a0, 0x8a8478, 0xd0c8b8][i % 3], STONE, [x, y + s * 0.3, z], [r() * 3, r() * 3, r() * 3], { gloss: 0.2, scl: [1.2, 0.6, 1] })); }
+  for (const e of edges) { const alongX = e[0] === 'z', len = alongX ? W : D, c = { x0, x1, z0, z1 }[e], out = (e[1] === '0' ? -1 : 1) * 0.0125;
+    k.parts.push(sp(bev(len + (alongX ? 0.05 : 0), 0.1, 0.025, 0.004), 0x6a5a3a, WOOD, alongX ? [(x0 + x1) / 2, 0.05, c + out] : [c + out, 0.05, (z0 + z1) / 2], [0, alongX ? 0 : Math.PI / 2, 0], { gloss: 0.08 }));
+    recolour(k, (p, cl) => { const q = noise2(p.x * 3 + p.z * 3, p.y * 10); cl.multiplyScalar(0.82 + q * 0.3); if (p.y < 0.03) cl.lerp(new THREE.Color(0x3a3a22), 0.3); }); }
+}
+// a garden flower, rooted at (x, 0..ground) up to h: the stem with two leaves, then by kind a daisy (white or coloured
+// petals round a yellow eye), a tulip cup, or a geranium's ball of florets; c the flower's colour
+export function flower(k, x, z, h, c, { ground = 0.06, kind = 0, size = 0.045, seed = 0 } = {}) {
+  const lean = ((seed * 37) % 7 - 3) * 0.02;
+  k.parts.push(sp(new THREE.CylinderGeometry(0.0035, 0.005, h - ground, 5), 0x3f7a2e, FABRIC, [x + lean * (h - ground) / 2, (h + ground) / 2, z], [0, 0, -lean], { gloss: 0.2 }));
+  for (const s of [-1, 1]) k.parts.push(sp(new THREE.SphereGeometry(0.02, 6, 3), 0x3f8a2e, FABRIC, [x + s * 0.016 + lean * 0.3, ground + (h - ground) * (s > 0 ? 0.3 : 0.45), z], [0, s * 0.7 + seed, s * 0.5], { gloss: 0.25, scl: [1.6, 0.18, 0.55] }));
+  const tx = x + lean * (h - ground), ty = h;
+  if (kind === 0) {      // a daisy: petals round the eye, the head tipped to the light
+    const n = 9; for (let i = 0; i < n; i++) { const a = i / n * 6.283 + seed; k.parts.push(sp(new THREE.SphereGeometry(size * 0.5, 6, 3), c, FABRIC, [tx + Math.cos(a) * size * 0.55, ty + 0.004, z + Math.sin(a) * size * 0.55], [0, -a, 0.12], { gloss: 0.2, scl: [1, 0.12, 0.38] })); }
+    k.parts.push(sp(new THREE.SphereGeometry(size * 0.3, 8, 5), 0xf0c020, FABRIC, [tx, ty + 0.008, z], [0, 0, 0], { gloss: 0.2, scl: [1, 0.55, 1] }));
+  } else if (kind === 1) {      // a tulip: a cup of six petals
+    for (let i = 0; i < 6; i++) { const a = i / 6 * 6.283 + seed, rr = i % 2 ? 0.55 : 0.45; k.parts.push(sp(new THREE.SphereGeometry(size * 0.55, 8, 6, 0, Math.PI), c, FABRIC, [tx + Math.cos(a) * size * 0.25 * rr, ty + size * 0.55, z + Math.sin(a) * size * 0.25 * rr], [0, -a - Math.PI / 2, 0.15], { gloss: 0.35, scl: [0.6, 1.3, 0.35] })); }
+  } else {      // a geranium: a ball of five-petalled florets
+    for (let i = 0; i < 9; i++) { const u = i / 9 * 6.283 + seed, v = (i % 3) * 0.45 + 0.3, px = Math.cos(u) * Math.sin(v), py = Math.cos(v), pz = Math.sin(u) * Math.sin(v);
+      k.parts.push(sp(new THREE.SphereGeometry(size * 0.3, 5, 3), c, FABRIC, [tx + px * size * 0.55, ty + size * 0.45 + py * size * 0.5, z + pz * size * 0.55], [u, 0, v], { gloss: 0.2, scl: [1, 0.45, 1] })); }
+    k.parts.push(sp(new THREE.SphereGeometry(size * 0.55, 6, 4), shade(c, 0.6), FABRIC, [tx, ty + size * 0.4, z], [0, 0, 0], { gloss: 0.15 }));
+  }
+}
+// the butterflies' wings: one picture with four kinds painted on it (cabbage white, brimstone, comma, common blue),
+// each wing a fore- and hind-wing outline cut to fit (so a butterfly is still two flapping wings: two draws), the
+// body merged into one wing along the hinge (it turns about its own length as the wing flaps, so it looks still)
+let _wingTex = null;
+export function wingTex() {
+  if (_wingTex) return _wingTex;
+  const S = 128, cv = document.createElement('canvas'); cv.width = S * 4; cv.height = S; const g = cv.getContext('2d');
+  const kinds = [['#f4f2ea', '#2a2a2a', 'white'], ['#e8e04a', '#c8a020', 'brim'], ['#d8782a', '#3a1a0a', 'comma'], ['#7aa4f0', '#f0f0f0', 'blue']];
+  kinds.forEach(([bg, mk, name], i) => { const ox = i * S;
+    g.fillStyle = bg; g.fillRect(ox, 0, S, S);
+    const grd = g.createLinearGradient(ox, 0, ox + S, 0); grd.addColorStop(0, 'rgba(0,0,0,0.25)'); grd.addColorStop(0.35, 'rgba(0,0,0,0)'); g.fillStyle = grd; g.fillRect(ox, 0, S, S);
+    g.strokeStyle = 'rgba(0,0,0,0.18)'; g.lineWidth = 1.2; for (let v = 0; v < 6; v++) { g.beginPath(); g.moveTo(ox + 4, S * 0.5); g.lineTo(ox + S * (0.4 + v * 0.11), S * (0.08 + v * 0.17)); g.stroke(); }
+    g.fillStyle = mk;
+    if (name === 'white') { g.fillRect(ox + S * 0.78, 0, S * 0.22, S * 0.2); g.beginPath(); g.arc(ox + S * 0.6, S * 0.32, S * 0.06, 0, 6.3); g.fill(); g.beginPath(); g.arc(ox + S * 0.62, S * 0.7, S * 0.05, 0, 6.3); g.fill(); }
+    if (name === 'brim') { g.beginPath(); g.arc(ox + S * 0.55, S * 0.3, S * 0.035, 0, 6.3); g.fill(); g.beginPath(); g.arc(ox + S * 0.5, S * 0.72, S * 0.04, 0, 6.3); g.fill(); }
+    if (name === 'comma') { for (const [u, v, rr] of [[0.45, 0.22, 0.06], [0.62, 0.3, 0.05], [0.38, 0.4, 0.05], [0.55, 0.68, 0.05], [0.4, 0.8, 0.045]]) { g.beginPath(); g.arc(ox + S * u, S * v, S * rr, 0, 6.3); g.fill(); }
+      g.fillStyle = '#5a2a10'; g.fillRect(ox + S * 0.9, 0, S * 0.1, S); }
+    if (name === 'blue') { g.fillStyle = '#3a3a4a'; g.fillRect(ox + S * 0.93, 0, S * 0.07, S); g.fillStyle = '#f8f8f8'; g.fillRect(ox + S * 0.97, 0, S * 0.03, S); }
+  });
+  _wingTex = new THREE.CanvasTexture(cv); _wingTex.colorSpace = THREE.SRGBColorSpace; return _wingTex;
+}
+// one wing (fore and hind) in the xy plane, hinged on the y axis and out along +x, mapped onto kind's quarter of
+// wingTex; body: also the body, antennae and all, along the hinge
+export function wingGeo(kind, body = false) {
+  const sh = new THREE.Shape(); sh.moveTo(0, 0.004); sh.bezierCurveTo(0.012, 0.03, 0.04, 0.032, 0.048, 0.022); sh.bezierCurveTo(0.05, 0.012, 0.03, 0.004, 0.02, 0.0);
+  sh.bezierCurveTo(0.036, -0.006, 0.04, -0.022, 0.028, -0.028); sh.bezierCurveTo(0.016, -0.03, 0.004, -0.018, 0, -0.012); sh.lineTo(0, 0.004);
+  const g = new THREE.ShapeGeometry(sh, 6), pa = g.attributes.position, uv = g.attributes.uv;
+  for (let i = 0; i < pa.count; i++) uv.setXY(i, (kind + Math.min(1, pa.getX(i) / 0.05)) / 4, (pa.getY(i) + 0.03) / 0.064);
+  if (!body) return g;
+  const parts = [g, new THREE.CylinderGeometry(0.0028, 0.002, 0.03, 6).translate(0, -0.008, 0), new THREE.SphereGeometry(0.0034, 6, 4).translate(0, 0.009, 0)];
+  for (const s of [-1, 1]) parts.push(rodG([0, 0.011, 0], [s * 0.006, 0.026, 0.002], 0.0006, 3));
+  for (const p of parts) { if (!p.attributes.uv) continue; const u = p.attributes.uv; if (p !== g) for (let i = 0; i < u.count; i++) u.setXY(i, (kind + 0.02) / 4, 0.5); }
+  for (const p of parts) if (p.index) { const q = p.toNonIndexed(); parts[parts.indexOf(p)] = q; }
+  return mergeAll(parts);
+}
+function mergeAll(list) {
+  let n = 0; for (const g of list) n += g.attributes.position.count;
+  const pos = new Float32Array(n * 3), nor = new Float32Array(n * 3), uv = new Float32Array(n * 2); let o = 0;
+  for (const g of list) { const p = g.attributes.position, nn = g.attributes.normal, u = g.attributes.uv;
+    for (let i = 0; i < p.count; i++) { pos.set([p.getX(i), p.getY(i), p.getZ(i)], (o + i) * 3); nor.set([nn.getX(i), nn.getY(i), nn.getZ(i)], (o + i) * 3); uv.set(u ? [u.getX(i), u.getY(i)] : [0, 0], (o + i) * 2); }
+    o += p.count; }
+  const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.BufferAttribute(pos, 3)); g.setAttribute('normal', new THREE.BufferAttribute(nor, 3)); g.setAttribute('uv', new THREE.BufferAttribute(uv, 2)); return g;
+}
+
+// ---------------------------------------------------------------------------------------------------- the neighbours' houses
+// a window on a house's +z face (its centre x, y; the face at zf): white uPVC frame and mullion, a top opener, the
+// glass with the sky in its top half and the curtains (or a blind) seen through it, a sill
+function farWindow(k, x, y, zf, w, ht, { frame = 0xf0f0ea, curtain = 0x8a3a3a, blind = false, seed = 0 } = {}) {
+  const o = { gloss: 0.35 }, fd = 0.05, b = 0.055, sky = new THREE.Color(0x9ab4c8), dark = new THREE.Color(0x26323c), cur = new THREE.Color(curtain), bl = new THREE.Color(0xe8dcc0);
+  k.parts.push(sp(new THREE.BoxGeometry(w - 2 * b, ht - 2 * b, 0.004, 8, 6, 1), 0x34485a, GLAZE, [x, y, zf + 0.012], [0, 0, 0], { gloss: 0.8 }));
+  recolour(k, (p, c) => { const u = (p.x - x) / (w / 2 - b), v = (p.y - y) / (ht / 2 - b), cw = 0.32 + ((seed * 13) % 5) * 0.04;
+    c.copy(dark).lerp(sky, Math.max(0, v) * 0.55);
+    if (blind) { if (v > 0.2) c.copy(bl).multiplyScalar(0.8 + 0.1 * Math.sin(p.y * 90)); }
+    else if (Math.abs(u) > 1 - cw) c.copy(cur).multiplyScalar(0.75 + 0.25 * Math.sin(p.x * 60)); });
+  for (const s of [-1, 1]) { k.parts.push(sp(bev(w, b, fd, 0.008), frame, PAINT, [x, y + s * (ht - b) / 2, zf + fd / 2], [0, 0, 0], o)); k.parts.push(sp(bev(b, ht - 2 * b, fd, 0.008), frame, PAINT, [x + s * (w - b) / 2, y, zf + fd / 2], [0, 0, 0], o)); }
+  k.parts.push(sp(bev(0.045, ht - 2 * b, fd * 0.9, 0.006), frame, PAINT, [x, y, zf + fd * 0.45], [0, 0, 0], o));                     // (the mullion)
+  k.parts.push(sp(bev(w - 2 * b, 0.04, fd * 0.9, 0.006), frame, PAINT, [x, y + ht * 0.22, zf + fd * 0.45], [0, 0, 0], o));        // (the opener's transom)
+  k.parts.push(sp(bev(w + 0.12, 0.05, 0.13, 0.008), 0xd8d4c8, STONE, [x, y - ht / 2 - 0.025, zf + 0.055], [0, 0, 0], { gloss: 0.1 }));     // (the sill)
+}
+// a house over the fence (x, z its middle; w wide, h to the eaves, 5 deep, the back toward +z): walls with the
+// weather in them, the gables, a tiled roof (courses, the ridge), fascia and soffit, the gutter and a downpipe, a
+// chimney with its flashing and pots, windows, a TV aerial
+export function farHouse(k, { x, z, w, h, c, rise = 1.6, seed = 0, curtain = 0x8a3a3a, blinds = [], aerialOn = false, roof = 0x4a3a3a }) {
+  const D = 5, half = 2.75, ang = Math.atan2(rise, 2.5), sl = half / Math.cos(ang), zf = z + D / 2;
+  k.parts.push(sp(new THREE.BoxGeometry(w, h, D, Math.ceil(w / 0.5), Math.ceil(h / 0.5), Math.ceil(D / 0.5)), c, STONE, [x, h / 2, z], [0, 0, 0], { gloss: 0.05 }));
+  recolour(k, (p, cl) => { const n = noise2(p.x * 0.7 + seed, p.y * 0.9 + p.z * 0.3); cl.multiplyScalar(0.88 + n * 0.18); if (p.y < 0.45) cl.multiplyScalar(0.78 + p.y * 0.45); if (p.y > h - 0.5) cl.multiplyScalar(0.9 + (h - p.y) * 0.2); });
+  const gs = new THREE.Shape([new THREE.Vector2(-2.5, 0), new THREE.Vector2(2.5, 0), new THREE.Vector2(0, rise)]);
+  for (const sx of [-1, 1]) { k.parts.push(sp(new THREE.ShapeGeometry(gs), c, STONE, [x + sx * w / 2, h, z], [0, sx * Math.PI / 2, 0], { gloss: 0.05 })); recolour(k, (p, cl) => cl.multiplyScalar(0.9 + noise2(p.z + seed, p.y) * 0.15)); }
+  // the roof: each slope a deck with courses of tiles across it, a few tiles darker; the ridge tiles along the top
+  const yc = h + rise / 2 - 0.05;
+  for (const sd of [-1, 1]) { const zc = z + sd * half / 2;
+    k.parts.push(sp(new THREE.BoxGeometry(w + 0.3, 0.12, sl, 1, 1, 1).rotateX(sd * ang).translate(x, yc, zc), roof, STONE, [0, 0, 0], [0, 0, 0], { gloss: 0.08 }));
+    for (let t = -sl / 2 + 0.14; t < sl / 2 - 0.05; t += 0.27) { k.parts.push(sp(new THREE.BoxGeometry(w + 0.3, 0.018, 0.035).translate(0, 0.065, t).rotateX(sd * ang).translate(x, yc, zc), shade(roof, 0.72), STONE, [0, 0, 0], [0, 0, 0], { gloss: 0.06 }));
+      recolour(k, (p, cl) => cl.multiplyScalar(0.85 + noise2(p.x * 2 + seed, t * 5) * 0.3)); } }
+  ridgeRun(k, [x - w / 2 - 0.135, h + rise + 0.02, z], [x + w / 2 + 0.135, h + rise + 0.02, z], { R: 0.12, L: 0.45, col: shade(roof, 1.15) });
+  // the fascia and soffit along both eaves, the gutter and a downpipe on the back
+  for (const sd of [-1, 1]) { k.parts.push(sp(new THREE.BoxGeometry(w + 0.292, 0.2, 0.025), 0xf0f0ea, PAINT, [x, h - 0.12, z + sd * (half + 0.0125)], [0, 0, 0], { gloss: 0.3 }));
+    k.parts.push(sp(new THREE.BoxGeometry(w + 0.284, 0.02, 0.25), 0xe8e8e0, PAINT, [x, h - 0.21, z + sd * (D / 2 + 0.125)], [0, 0, 0], { gloss: 0.2 })); }
+  gutterRun(k, 'x', zf, x - w / 2 - 0.15, x + w / 2 + 0.15, h - 0.03, 1, half - D / 2 + 0.025, [x + w / 2 - 0.45]);
+  downpipeRun(k, 'x', zf, x + w / 2 - 0.45, h - 0.1, 1, half - D / 2 + 0.085, { gully: false });
+  // the chimney stack: brick, a lead flashing where it meets the roof, the oversailing course, two pots
+  { const cx = x + w * 0.25, top = h + rise + 0.6;
+    k.parts.push(sp(new THREE.BoxGeometry(0.6, top - (h + rise * 0.4), 0.6, 2, 6, 2), 0x7a4030, STONE, [cx, (top + h + rise * 0.4) / 2, z], [0, 0, 0], { gloss: 0.05 }));
+    recolour(k, (p, cl) => { cl.multiplyScalar(0.85 + noise2(p.y * 3, p.x * 3 + seed) * 0.2); if (p.y > top - 0.3) cl.lerp(new THREE.Color(0x2a2420), (p.y - top + 0.3) * 1.2); });
+    k.parts.push(sp(bev(0.7, 0.08, 0.7, 0.01), 0x6a3828, STONE, [cx, top - 0.12, z], [0, 0, 0], { gloss: 0.05 }));
+    k.parts.push(sp(bev(0.64, 0.05, 0.64, 0.01), 0x8a8880, STONE, [cx, top + 0.025, z], [0, 0, 0], { gloss: 0.05 }));
+    for (const s of [-1, 1]) k.parts.push(sp(turned([[0.0, 0], [0.09, 0], [0.085, 0.05], [0.07, 0.28], [0.08, 0.3], [0.06, 0.3]], 10), 0xa05a38, GLAZE, [cx + s * 0.15, top + 0.05, z], [0, 0, 0], { gloss: 0.3 }));
+    k.parts.push(sp(new THREE.BoxGeometry(0.66, 0.05, 0.66), 0x8a8a8a, METAL, [cx, h + rise * 0.4 + 0.33, z], [0, 0, 0], { gloss: 0.3 }));      // (the flashing)
+    if (aerialOn) aerial(k, cx - 0.25, top + 0.05, z, 1.4, seed); }
+  // the windows on the back: upstairs and down, the curtains different in each house
+  for (let i = 0; i < Math.floor(w / 2.2); i++) for (const [j, yy] of [1.5, 3.6].entries()) farWindow(k, x - w / 2 + 1.2 + i * 2.2, yy, zf, 0.9, 1.0, { curtain, blind: blinds.includes(i * 2 + j), seed: seed + i * 3 + j });
+}
+
+// a conifer over the fences (x, z, scale s): a barked trunk with a root flare, then tiers of branches, each a cone
+// with its rim cut into drooping sprays (the light catches the tips, the inside is dark), a leader at the top
+export function conifer(k, x, z, s, seed = 0) {
+  let sd = seed * 97 + 5; const r = () => (sd = (sd * 16807) % 2147483647) / 2147483647;
+  k.parts.push(sp(new THREE.CylinderGeometry(0.14 * s, 0.3 * s, 3.4 * s, 10, 6), 0x5a3a20, WOOD, [x, 1.7 * s, z], [0, 0, 0], { gloss: 0.05 }));
+  recolour(k, (p, c) => { const n = noise2(Math.atan2(p.z - z, p.x - x) * 3, p.y * 4 + seed); c.multiplyScalar(0.7 + n * 0.45); if (p.y < 0.4 * s) c.multiplyScalar(0.8); });
+  for (let i = 0; i < 4; i++) { const a = i * 1.57 + r(); k.parts.push(sp(new THREE.ConeGeometry(0.1 * s, 0.5 * s, 5), 0x4a3018, WOOD, [x + Math.cos(a) * 0.24 * s, 0.12 * s, z + Math.sin(a) * 0.24 * s], [Math.sin(a) * 1.2, 0, -Math.cos(a) * 1.2], { gloss: 0.05 })); }   // (the root flare)
+  const deep = new THREE.Color(0x1e3a1a), tip = new THREE.Color(0x5a8a3a);
+  for (let i = 0; i < 7; i++) { const t = i / 6, y = (2.0 + t * 4.0) * s, R = (2.0 - t * 1.6) * s, H = (1.3 - t * 0.45) * s, SEG = 18, rot = r() * 6.28;
+    const g = new THREE.ConeGeometry(R, H, SEG, 3), pa = g.attributes.position;
+    for (let v = 0; v < pa.count; v++) { const px = pa.getX(v), py = pa.getY(v), pz = pa.getZ(v), rr = Math.hypot(px, pz); if (rr < 1e-4) continue;
+      const seg = Math.round((Math.atan2(pz, px) + Math.PI) / (Math.PI * 2) * SEG), jag = seg % 2 ? 1.1 : 0.84, f = (H / 2 - py) / H;      // (f: 0 at the top, 1 at the rim)
+      const k2 = 1 + (jag - 1) * f; pa.setX(v, px * k2); pa.setZ(v, pz * k2); if (seg % 2) pa.setY(v, py - f * f * 0.22 * s); }
+    g.computeVertexNormals();
+    k.parts.push(sp(g, 0x2e5a26, FABRIC, [x, y, z], [0, rot, 0], { gloss: 0.12 }));
+    recolour(k, (p, c) => { const d = Math.hypot(p.x - x, p.z - z) / R, n = noise2(p.x * 2 + seed, p.z * 2 + i); c.copy(deep).lerp(tip, Math.min(1, d * 0.75 + n * 0.3 - (p.y < y - H * 0.45 ? 0.25 : 0))); });
+  }
+  k.parts.push(sp(new THREE.ConeGeometry(0.05 * s, 0.7 * s, 6), 0x4a7a32, FABRIC, [x, 6.6 * s, z], [0, 0, 0], { gloss: 0.12 }));      // (the leader)
 }

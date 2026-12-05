@@ -34,7 +34,7 @@ import { wheelbarrow, lawnmower, wateringCan, lounger, birdBath, gnome, football
 import { windowUnit, pipeRun, pipeClip, gutterRun, downpipeRun, wallTap, streak, ridgeRun, fasciaRun, aerial, doorFrame, doorLeaf, backStep, smokeAlarm, loftHatch, stippleTex, stairDress, runner, fruitBowl, candlestick, standFrame, clockCase, sofaReturn, gamesConsole, fridge, fridgeFood, fridgeDoor } from './gardenfit3.js';
 import { put, onWall, mould, rodG } from './gardenfit.js';
 import { cabinShell, cabinWindow, cabinDoors, cabinCurtains, pavingSlab, floodlight, lattice, cabinCeiling, cabinRoof, tvWall, dartCabinet, barStool, coffeeTable, phone, cardMachine, sweetBowl, lightboxCase, rugEdge, pedalBin, crate, binBags, festoonHolder, ledChannels } from './gardenfit4.js';
-import { bellBead, arris, dpc, crack, moss, feltRoof, ledgedDoor, doorCasing, dampSkin, flake, joistCeiling, cisternWorks, storeInside, fasciaBoard, tintedSheet, weathering, timberPost, concretePost, fencePanels, trellisPanel, scrollBracket, solarLantern, basketFrame } from './gardenfit5.js';
+import { bellBead, arris, dpc, crack, moss, feltRoof, ledgedDoor, doorCasing, dampSkin, flake, joistCeiling, cisternWorks, storeInside, fasciaBoard, tintedSheet, weathering, timberPost, concretePost, fencePanels, trellisPanel, scrollBracket, solarLantern, basketFrame, concreteBays, soilTop, flower, wingTex, wingGeo, farHouse, conifer } from './gardenfit5.js';
 import { sp, bev, tagRange, PAINT as K_PAINT, WOOD as K_WOOD, STONE as K_STONE, METAL as K_METAL } from './surface.js';
 
 export const BBQ_SPOT = { x: -4.8, z: 0.35 };        // the grill (Ian stands behind it, his back to the house)
@@ -115,26 +115,27 @@ export function buildGarden(scene) {
   // the land round about (ground.js: rough grass in long gentle swells; under the lawn's dips, flat near the houses)
   groundPatch(k, { x0: -70, z0: -70, x1: 70, z1: 70, y: -0.035, step: 3.5, amp: 0.12, bias: 0, wave: 6, seed: 61, edge: 0, kind: 'rough', tile: 1.6, flat: [{ x0: -25, z0: -21, x1: 25, z1: 30, pad: 4 }] });
   const ground = null;
-  for (const [x, z, w, h, c] of [[-6, -23, 10, 6.5, 0x9a5a3a], [6, -23, 9, 6, 0xa86a48], [-12.5, -9, 6, 6, 0x8a4a32], [12.5, -6, 6, 6.2, 0xb07a52], [12.5, 7, 6, 5.8, 0xa45c3c]]) {
+  // the neighbours' houses over the fences (gardenfit5 farHouse: weathered walls, tiled roofs and ridges, fascias, gutters,
+  // chimneys with pots, uPVC windows with curtains and blinds, an aerial or two)
+  for (const [n, [x, z, w, h, c]] of [[-6, -23, 10, 6.5, 0x9a5a3a], [6, -23, 9, 6, 0xa86a48], [-12.5, -9, 6, 6, 0x8a4a32], [12.5, -6, 6, 6.2, 0xb07a52], [12.5, 7, 6, 5.8, 0xa45c3c]].entries()) {
     const unit = { p0: k.parts.length, s0: scene.children.length, z }; units.push(unit);   // (moves as one in stretchGarden)
-    R(x - w / 2, z - 2.5, x + w / 2, z + 2.5, h, h / 2, c);
-    { const rise = 1.6, half = 2.5 + 0.25, ang = Math.atan2(rise, 2.5), sl = half / Math.cos(ang);       // a proper pitched roof sitting on the walls, gable ends filled in
-      for (const sd of [-1, 1]) k.box(w + 0.3, 0.14, sl, x, h + rise / 2 - 0.05, z + sd * half / 2, 0x4a3a3a, { rot: [sd * ang, 0, 0] });
-      const gs = new THREE.Shape([new THREE.Vector2(-2.5, 0), new THREE.Vector2(2.5, 0), new THREE.Vector2(0, rise)]);
-      for (const sx of [-1, 1]) { const m = new THREE.Mesh(new THREE.ShapeGeometry(gs), new THREE.MeshLambertMaterial({ color: c, side: THREE.DoubleSide })); m.rotation.y = Math.PI / 2; m.position.set(x + sx * w / 2, h, z); scene.add(m); }
-      k.box(0.6, 0.9, 0.6, x + w * 0.25, h + rise * 0.6, z, 0x7a4030); }                               // chimney
-    for (let i = 0; i < Math.floor(w / 2.2); i++) for (const yy of [1.5, 3.6]) k.box(0.9, 1.0, 0.05, x - w / 2 + 1.2 + i * 2.2, yy, z + 2.52, 0xbfe0f0);
+    farHouse(k, { x, z, w, h, c, seed: n * 5 + 1, curtain: [0x8a3a3a, 0x3a5a8a, 0xc8b070, 0x5a7a4a, 0x7a4a7a][n], blinds: [[1, 4], [0, 3, 6], [2], [], [1]][n], aerialOn: n % 2 === 0, roof: [0x4a3a3a, 0x3a3a40, 0x5a3e34, 0x44403e, 0x4a3a3a][n] });
     unit.p1 = k.parts.length; unit.s1 = scene.children.length;
   }
-  for (const [x, z, s] of [[-9.5, -19, 1.2], [3, -20, 1.5], [10, -15, 1.1], [-10, -3, 1.3], [10, 1, 1.2]]) {
-    k.cyl(0.2 * s, 0.28 * s, 3 * s, x, 1.5 * s, z, 0x5a3a20, 8);
-    for (const [dy, r] of [[3.2, 1.8], [4.4, 1.4], [5.3, 0.9]]) k.cyl(0.05, r * s, 1.6 * s, x, dy * s, z, [0x3f7a2e, 0x4a8a34, 0x356a26][Math.round(dy) % 3], 10);
+  // the conifers beyond the fences (gardenfit5 conifer: barked trunks, tiers of drooping sprays), each moving as one
+  for (const [n, [x, z, s]] of [[-9.5, -19, 1.2], [3, -20, 1.5], [10, -15, 1.1], [-10, -3, 1.3], [10, 1, 1.2]].entries()) {
+    const unit = { p0: k.parts.length, s0: scene.children.length, z }; units.push(unit); conifer(k, x, z, s, n + 1); unit.p1 = k.parts.length; unit.s1 = scene.children.length;
   }
 
   // ---------------- ground: lawn, grey concrete patio, stepping stones ----------------
-  const CONCRETE = tileTex('#a7a7a3', '#a1a19d', '#84847f', 128);
-  k.floor(B.x0, 0.55, B.x1, 2, CONCRETE, 0.006, 2.4);              // a strip of old concrete along the back of the house
-  k.floor(1.0, -4.3, 2.1, 0.55, CONCRETE, 0.0062, 2.4);             // the path down the side of the garage
+  // a strip of old concrete along the back of the house, and the path down the side of the garage: poured in bays,
+  // tamp lines, damp along the walls, algae by the lawn, the barbecue's grease, a pot's rust ring, cracks, weeds in the
+  // joints (gardenfit5.js)
+  concreteBays(k, B.x0, 0.55, B.x1, 2, { house: ['z', 2], lawn: ['z', 0.55], seed: 3, weeds: 12,
+    stains: [[-4.8, 0.72, 0.28, 0x2e2a24], [-4.5, 0.62, 0.12, 0x24201c], [-1.2, 1.35, 0.15, 0x8a5a30, true], [2.62, 1.62, 0.05, 0xe8e4d8], [5.9, 1.2, 0.3, 0x6a6a5e]],
+    cracks: [[[-3.1, 0.56], [-3.02, 0.8], [-3.06, 1.1], [-2.92, 1.36], [-2.95, 1.5]], [[3.3, 1.97], [3.44, 1.72], [3.4, 1.5], [3.5, 1.38]]] });
+  concreteBays(k, 1.0, -4.3, 2.1, 0.55, { axis: 'z', bay: 2.4, house: ['x', 2.1], lawn: ['x', 1.0], seed: 4, weeds: 6, avoid: [[1.75, -1.9, 0.6]],
+    stains: [[1.8, -2.3, 0.2, 0x5a6a3a]], cracks: [[[1.4, -2.0], [1.58, -1.72], [1.76, -1.76], [2.05, -1.5]]] });
   // stepping stones from the patio to the cabin door
   let sm = mark();
   const STONES = [[0.45, -3.45, 0.24], [0.05, -4.4, 0.22], [-0.85, -4.5, 0.2], [-0.6, -5.4, 0.23], [-1.2, -6.0, 0.2], [-0.3, -7.55, 0.24], [0.75, -8.3, 0.22], [1.0, -9.3, 0.23], [1.9, -9.8, 0.21], [1.6, -10.5, 0.22]];
@@ -877,14 +878,14 @@ export function buildGarden(scene) {
   // ======================================================== SUMMER DETAILS
   const FLOWERS = [0xff4f7b, 0xffd400, 0xffffff, 0x9a4aff, 0xff7a1a, 0xff2a2a, 0x4a8aff, 0xffa0d0];
   const LEAF = [0x3f8a2e, 0x4a9a34, 0x356a26, 0x5aa83a];
-  const bloom = (x, z, h) => { k.cyl(0.006, 0.006, h, x, h / 2, z, 0x3f7a2e, 4); const c = FLOWERS[Math.floor(rnd() * FLOWERS.length)]; k.parts.push(part(sph(0.035 + rnd() * 0.02, 6, 4), c, [x, h + 0.01, z], [0, 0, 0], [1, 0.55, 1])); k.parts.push(part(sph(0.012, 4, 3), 0xffe066, [x, h + 0.03, z])); };
+  const bloom = (x, z, h) => { const ci = Math.floor(rnd() * FLOWERS.length), s = 0.035 + rnd() * 0.02; flower(k, x, z, h, FLOWERS[ci], { kind: ci % 3, size: s + 0.012, seed: ci + Math.round(x * 7) }); };      // (daisies, tulips, geraniums: gardenfit5.js)
   const bush = (x, z, r) => leafyBall(k, x, r * 0.85, z, r * 1.05, { n: 16, r: r * 0.42 });      // (leaf cards round a dark core: outdoor.js)
   const bed = (x0, z0, x1, z1, n) => {
-    R(x0, z0, x1, z1, 0.06, 0.03, 0x4a3020);                                          // dark soil
+    R(x0, z0, x1, z1, 0.06, 0.03, 0x4a3020); soilTop(k, x0, z0, x1, z1, { edges: ['x0', 'z0', 'z1'], seed: 7 });      // dark soil: clods, bark, flints, edging boards
     for (let i = 0; i < n; i++) { const x = x0 + 0.08 + rnd() * (x1 - x0 - 0.16), z = z0 + 0.08 + rnd() * (z1 - z0 - 0.16); if (i % 4 === 0) bush(x, z, 0.16 + rnd() * 0.12); else bloom(x, z, 0.25 + rnd() * 0.4); }
   };
   // the left fence: shrubs, climbers and flowers growing up it the whole way along, never more than a foot out
-  for (const [z0, z1] of [[-16.35, -2.95], [-1.85, 1.3]]) R(B.x0 + 0.04, z0, B.x0 + 0.3, z1, 0.06, 0.03, 0x4a3020);   // narrow strip of soil (the plants are leaf foliage, added at the end)
+  for (const [j, [z0, z1]] of [[-16.35, -2.95], [-1.85, 1.3]].entries()) { R(B.x0 + 0.04, z0, B.x0 + 0.3, z1, 0.06, 0.03, 0x4a3020); soilTop(k, B.x0 + 0.04, z0, B.x0 + 0.3, z1, { seed: 11 + j, clods: Math.round((z1 - z0) * 6), chips: Math.round((z1 - z0) * 4) }); }   // narrow strip of soil (the plants are leaf foliage, added at the end)
   // halfway down, where the line crosses the lawn: a trellis on the fence, a grey post, a scroll bracket
   // with a solar lantern and a hanging basket, clematis and roses climbing all over it
   { const PZ = -6.6, TZ0 = -8.5, GREY = 0x8c8c82, IRON = 0x1a1a1a, px = B.x0 + 0.1;
@@ -1005,10 +1006,10 @@ export function buildGarden(scene) {
   lawnmower(k, 2.6, -9.2); wateringCan(k, 1.85, -8.0);
   // a few butterflies (animated in room.update)
   const flutter = [];
-  { const wingG = (function butterflyWing() { const g = new THREE.PlaneGeometry(0.05, 0.04); g.translate(0.025, 0, 0); return g; })();
+  { const butterflyWing = (kind, body) => wingGeo(kind, body), mat = new THREE.MeshLambertMaterial({ map: wingTex(), side: THREE.DoubleSide });
     for (let i = 0; i < 7; i++) {
-      const col = [0xffffff, 0xffd400, 0xff7a1a, 0x7ab0ff][i % 4], m = new THREE.MeshLambertMaterial({ color: col, side: THREE.DoubleSide });
-      const b = new THREE.Group(), w1 = new THREE.Mesh(wingG, m), w2 = new THREE.Mesh(wingG, m); w2.scale.x = -1; b.add(w1, w2);
+      const kind = [0, 1, 2, 3, 0, 2, 1][i], b = new THREE.Group(), tilt = new THREE.Group(), w1 = new THREE.Mesh(butterflyWing(kind, true), mat), w2 = new THREE.Mesh(butterflyWing(kind), mat);
+      tilt.rotation.z = Math.PI / 2; tilt.add(w1, w2); b.add(tilt);      // (the body along the hinge, lying level; the wings flap up and over from it)
       b.userData = { w1, w2, cx: [-5.9, -5.9, -2.3, 6.2, -3.5, -5.9, 0.3][i], cz: [-8, -4.5, -9.0, -9.7, -10.9, -6.2, -10.9][i], ph: i * 1.7, sp: 0.5 + rnd() * 0.4 };
       scene.add(b); flutter.push(b);
     } }
@@ -1113,7 +1114,7 @@ export function buildGarden(scene) {
     const t = room.t;
     for (const b of flutter) { const u = b.userData, a = t * u.sp + u.ph;
       b.position.set(u.cx + Math.sin(a) * 0.7 + Math.sin(a * 2.3) * 0.2, 0.55 + Math.sin(a * 1.7) * 0.25 + Math.sin(a * 5) * 0.05, u.cz + Math.cos(a * 0.8) * 0.6);
-      b.rotation.y = -a * 0.8; const f = Math.sin(t * 22 + u.ph) * 0.9; u.w1.rotation.y = f; u.w2.rotation.y = -f; }
+      b.rotation.y = -a * 0.8; const f = 0.78 + Math.sin(t * 22 + u.ph) * 0.72; u.w1.rotation.y = f; u.w2.rotation.y = -f; }
     if ((shT -= dt) <= 0) { shT = 1; scene.traverse(o => { if ((o.isSkinnedMesh || (o.isMesh && o.parent && o.parent.isBone)) && !o.userData.shad) { o.castShadow = true; o.userData.shad = true; } }); }
   };
   room.dartboard = new DartGame({ center: new THREE.Vector3(DB.x, DB.y, F(DB.z)), normal: new THREE.Vector3(1, 0, 0), stand: DART_STAND.map(v => v.setZ(F(v.z))), chalkL, chalkR });
