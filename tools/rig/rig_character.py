@@ -359,7 +359,7 @@ def write_glb(src, out, J4, W4, bones, rig, cut=None, extra=None):
             i = add(arr, 5126, {2: 'VEC2', 3: 'VEC3'}[arr.shape[1]], target=34962)
             if nm == 'POSITION': js['accessors'][i]['min'] = [float(v) for v in arr.min(0)]; js['accessors'][i]['max'] = [float(v) for v in arr.max(0)]
             prim['attributes'][nm] = i
-    prim['attributes']['JOINTS_0'] = add(J4.astype(np.uint8), 5121, 'VEC4', target=34962)
+    prim['attributes']['JOINTS_0'] = add(J4.astype(np.uint8), 5121, 'VEC4', target=34962) if J4.max() < 256 else add(J4.astype(np.uint16), 5123, 'VEC4', target=34962)      # (a detailed rig has more than 256 bones)
     prim['attributes']['WEIGHTS_0'] = add(q.astype(np.uint8), 5121, 'VEC4', True, target=34962)
     if cut is not None:
         prim['indices'] = add(cut.astype(np.uint16 if cut.max() < 65536 else np.uint32).reshape(-1, 1), 5123 if cut.max() < 65536 else 5125, 'SCALAR', target=34963)

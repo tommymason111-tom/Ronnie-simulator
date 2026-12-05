@@ -82,7 +82,7 @@ export function pixelRatio(t = S.live) { const [lo, hi] = spec(t).pr, d = (typeo
 // the level for how far away it is (the same material: no new shader, ever).
 const RAGS = new Set(), TIMES = { sub: 0, dec: 0, detail: 0 };
 export function charGeo(rag, geo) {
-  const q = rag.qlod = { base: geo, sub: null, dec: new Map(), levels: null, cur: 0, tier: null };
+  const q = rag.qlod = { base: geo, sub: null, dec: new Map(), levels: null, cur: 0, tier: null, coarse: rag.rig && rag.rig.coarse };
   if (S.build === 'ultra') { const t0 = performance.now(); try { q.sub = subdividePN(geo); } catch (e) { console.warn('quality: smoothing', e); } TIMES.sub += performance.now() - t0; }
   setLevels(rag, geoTier());
   RAGS.add(rag);
@@ -93,7 +93,7 @@ export const shellGeo = (rag) => (rag.qlod ? (rag.qlod.levels && typeof rag.qlod
 function levelGeo(q, kind) {
   if (kind === 'base') return q.base;
   if (kind === 'sub') return q.sub || q.base;
-  let g = q.dec.get(kind); if (!g) { const t0 = performance.now(); g = decimate(q.base, kind); TIMES.dec += performance.now() - t0; q.dec.set(kind, g); } return g;
+  let g = q.dec.get(kind); if (!g) { const t0 = performance.now(); g = decimate(q.base, kind, q.coarse); TIMES.dec += performance.now() - t0; q.dec.set(kind, g); } return g;
 }
 function setLevels(rag, tier) {
   const q = rag.qlod; if (!q) return;
@@ -199,12 +199,12 @@ export function subdividePN(geo, curve = 0.75) {
 // wanted share of triangles). Points are only gathered with others on the same bone (an arm never fuses to the body),
 // and each kept point is a real point of the model with its own texture position and bone weights, so it's skinned
 // exactly as before. Every copy of a point (texture seams) moves to the same spot, so nothing opens up.
-export function decimate(geo, share) {
+export function decimate(geo, share, coarse = null) {
   if (!geo.index) return geo;
   const P = geo.attributes.position, n = P.count, idx = geo.index.array, T = idx.length / 3;
   const SI = geo.attributes.skinIndex, UV = geo.attributes.uv;
   geo.computeBoundingBox(); const bb = geo.boundingBox, size = bb.getSize(new THREE.Vector3());
-  const bone = new Int32Array(n); for (let i = 0; i < n; i++) bone[i] = SI ? SI.getX(i) : 0;
+  const bone = new Int32Array(n); for (let i = 0; i < n; i++) bone[i] = SI ? (coarse ? coarse[SI.getX(i)] : SI.getX(i)) : 0;      // (a detailed rig: by the skin bone's driver)
   const run = (cell) => {
     const sp = new Map(), sid = new Int32Array(n), at = new Map(), aid = new Int32Array(n);
     for (let i = 0; i < n; i++) {

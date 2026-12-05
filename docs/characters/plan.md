@@ -77,3 +77,23 @@ The scans we have are drawn at full detail on phones already (the HIGH tier show
   at the side of the chest and the front of the shorts in big turns.
 - Next, per character: add their joints to `chars.json`, run `rig_character.py`, add `rig` to their def, check the
   sheets and `tests/rig.test.mjs`. Not rolled out to anyone else yet (the owner's call).
+
+## The detailed rig (2.31.197, Ronnie)
+
+- `tools/rig/detail.py` builds `assets/squad/ronnie_rig.glb` from the 32-bone trial: 32 driving bones plus 877 skin bones
+  laid over the surface (rings round every limb and the trunk, twist and corrective rings at each joint, armpit and
+  deltoid helpers, a face rig: jaw, chins, lips, cheeks, lids, brows, ears; three joints a finger, thumbs, a tongue) =
+  913 bones. Skin weights by distance along the surface (geodesic); each skin bone blends its drivers' moves with dual
+  quaternions (no candy-wrapper twist, no lost volume), with corrective pushes at elbows, knees, hips and shoulders,
+  springs on the soft parts (belly, chest, buttocks, chins, cheeks, shirt hem, shorts, sleeves) and breathing.
+- `js/rig.js` `bindSkin`/`syncSkin`/`rigWorld`: about 0.25 ms a body a frame. `rs_rig`: '1' detailed (default),
+  '32' the 32-bone trial (`ronnie_rig32.glb`), '0' the old body.
+- Measured (`tests/rig.test.mjs`, old -> trial -> detailed): torn skin standing 3.3 -> 0.72 -> 0.21%, walking
+  6.1 -> 0.81 -> 0.27%, turning 8.0 -> 1.15 -> 0.69%, eating 4.5 -> 0.88 -> 0.55%, a fall 12 -> 2.75 -> about 2%;
+  inside showing 0.4-0.7 -> 0.12-0.21 -> 0.08-0.14%; worst stretch 12-54x (trial) -> 5-13x; skin shake walking
+  (99% of points) 3.39 -> 3.02 -> 2.81 mm. `tests/rigdetail.test.mjs` checks the principles (breathing, follow-through,
+  the jaw opening before the food, the fist, the elbow corrective, the cost) and fails on the trial (`RIGDETAIL=32`).
+- Left to do: the rest of the squad (each needs `chars.json` joints, `rig_character.py`, then `detail.py`); the get-up
+  through key poses; the head's turn lagging the chest's (waits on S&D's aim); an exploded sheet of the rebuilt body
+  (`tools/rig/exploded.mjs --rig` groups the skin bones wrongly still); the elbow panel of `tools/rig/bend.mjs` (the
+  'anim' mode's hand targets straighten the arm again).

@@ -1,0 +1,263 @@
+# THE DETAILED RIG (docs/characters/plan.md, docs/characters/animation_principles.md): about 600 bones for a scanned
+# character, from the 32-bone rig rig_character.py makes.
+#
+#   python3 tools/rig/detail.py ronnie          (pip install bpy scipy; writes chars.json's "out", e.g. assets/squad/ronnie_rig.glb)
+#
+# The 32 bones stay as the DRIVERS (the ragdoll's 11 parts, the hands, fingers and feet, the spine, neck, collarbones,
+# twist bones and toes: js/rig.js drives them exactly as before). The skin no longer hangs on them: it hangs on several
+# hundred SKIN BONES, each a small patch of the body, placed part by part:
+#   - the trunk in rings (belly, chest, back, buttocks, the shirt's hem), the neck in rings, the back of the head
+#   - every limb in rings along it (upper arm, forearm, thigh, shin: the twist spread along the limb), the feet and toes
+#   - corrective bones round every joint (shoulder, elbow, wrist, hip, knee): pushed out by the joint's bend
+#   - the hands: palm, every finger's three joints, the thumb
+#   - the face: jaw, chins, lips, mouth corners, cheeks, nose, lids, brows, forehead, temples, ears; and a tongue chain
+# Each skin bone's move is worked out in the game from the drivers' weights at its spot (a dual-quaternion blend: no
+# collapse, no candy wrapper), plus its own part: springs on the soft ones (belly, chest, chins, cheeks, buttocks, hems),
+# the bend push on the correctives, the jaw / lids / brows on the face, the finger curl over three joints.
+# The skin's weights: each point to its four nearest skin bones, by distance along the body's surface (geodesic, on the
+# welded surface with the crotch seam and the middle finger cut), weighted (1 - d/d5)^2 by the fifth's distance d5, so
+# the weights are smooth everywhere (no seam where the nearest four change). Points never take a bone whose drivers are
+# very different from their own (the distance grows with the difference), so nothing bleeds across a joint.
+import json, math, os, sys
+import numpy as np
+from scipy.sparse import coo_matrix
+from scipy.sparse.csgraph import dijkstra
+sys.path.insert(0, os.path.dirname(__file__))
+import rig_character as RC
+
+ROOT, CFG = RC.ROOT, RC.CFG
+LAMBDA = 0.0       # how far (m) a whole bone's worth of driver difference counts as
+REACH = 0.2         # how far along the surface a skin bone can reach (m)
+MIN_GAP = 0.009     # two skin bones never closer than this (m)
+SMOOTH_C = 0.06     # how far round a skin bone its drivers' weights are averaged (m)
+
+# the soft parts' springs: frequency (Hz), damping ratio, the most it can move (m)
+SOFT = {'belly': [1.6, 0.25, 0.03], 'chest': [2.0, 0.3, 0.02], 'butt': [1.8, 0.3, 0.02], 'chin': [2.5, 0.3, 0.006], 'cheek': [3.0, 0.35, 0.004],
+        'hem': [1.4, 0.25, 0.015], 'shorts': [2.2, 0.35, 0.007], 'sleeve': [2.4, 0.35, 0.006]}
+
+
+def unit(v): v = np.asarray(v, float); return v / max(1e-9, np.linalg.norm(v))
+
+
+def main():
+    who = sys.argv[1] if len(sys.argv) > 1 else 'ronnie'; C = CFG[who]
+    src = os.path.join(ROOT, C['src']); out = os.path.join(ROOT, C['out'])
+    js, binb = RC.read_glb(src); prim = js['meshes'][0]['primitives'][0]
+    P = RC.accessor(js, binb, prim['attributes']['POSITION']).astype(np.float64)
+    N = RC.accessor(js, binb, prim['attributes']['NORMAL']).astype(np.float64)
+    UV = RC.accessor(js, binb, prim['attributes']['TEXCOORD_0'])
+    idx = RC.accessor(js, binb, prim['indices']).reshape(-1).astype(np.int64)
+    J = C['joints']; bones = RC.bones_for(J); names = [b['name'] for b in bones]; ix = {n: i for i, n in enumerate(names)}; ND = len(bones)
+    # ---- the 32-bone rig, exactly as rig_character.py makes it (its weights are the drivers' weights here)
+    J4, W4, legside, inv = RC.weights(P, idx, bones, J)
+    T = idx.reshape(-1, 3); keep = np.ones(len(T), bool)
+    for s in ('l', 'r'):
+        md = names.index('middle_' + s); kn = np.array(J['knuckle']) * ([1, 1, 1] if s == 'l' else [-1, 1, 1])
+        ismid = (J4[:, 0] == md) & (W4[:, 0] > 0.5); past = np.abs(P[:, 0]) > abs(kn[0]) + 0.012
+        tm = ismid[T]; tp = past[T].all(1); keep &= ~(tm.any(1) & ~tm.all(1) & tp)
+    keep2, ex = RC.crotch_caps(P, N, UV, T, J4, W4, names, inv, legside)
+    T2 = T[keep & keep2]
+    Pa, Na = P, N
+    if ex is not None:
+        T2 = np.concatenate([T2, ex['tris'].reshape(-1, 3)]); J4 = np.concatenate([J4, ex['J4']]); W4 = np.concatenate([W4, ex['W4']])
+        Pa = np.concatenate([P, ex['P']]); Na = np.concatenate([N, ex['N']])
+    n = len(Pa)
+    # ---- the welded surface (copies of a point along texture seams are one point), cut where the 32-bone rig cut it
+    key = np.round(Pa * 1e5).astype(np.int64); uq, winv = np.unique(key, axis=0, return_inverse=True); winv = winv.reshape(-1); nw = len(uq)
+    W = np.zeros((nw, 3)); np.add.at(W, winv, Pa); W /= np.bincount(winv, minlength=nw)[:, None]
+    WN = np.zeros((nw, 3)); np.add.at(WN, winv, Na); WN /= np.maximum(1e-9, np.linalg.norm(WN, axis=1))[:, None]
+    CW = np.zeros((nw, ND)); np.add.at(CW, (np.repeat(winv, 4), J4.reshape(-1)), W4.reshape(-1)); CW /= np.maximum(1e-9, CW.sum(1, keepdims=True))
+    main_ = CW.argmax(1)
+    wt = winv[T2]; e = np.concatenate([wt[:, [0, 1]], wt[:, [1, 2]], wt[:, [2, 0]]]); e = e[e[:, 0] != e[:, 1]]
+    el = np.linalg.norm(W[e[:, 0]] - W[e[:, 1]], axis=1) + 1e-7
+    G = coo_matrix((np.concatenate([el, el]), (np.concatenate([e[:, 0], e[:, 1]]), np.concatenate([e[:, 1], e[:, 0]]))), shape=(nw, nw)).tocsr()
+    # ---- the skin bones, part by part
+    S = []          # dicts: name, v (welded point), kind, p (params), tag
+    taken = []
+    def add(name, v, kind='blend', gap=MIN_GAP, **p):
+        if v is None or v < 0: return
+        if taken and np.min(np.linalg.norm(W[taken] - W[v], axis=1)) < gap: return
+        taken.append(v); S.append(dict(name=name, v=int(v), kind=kind, p=p))
+    def in_set(nms): return np.isin(main_, [ix[x] for x in nms if x in ix])
+    def ring(name, a, b, ts, M, nms, up=(0, 1, 0), skip=None, tagf=None, h=None, sx=1):
+        a, b = np.array(a, float), np.array(b, float); u = unit(b - a); L = np.linalg.norm(b - a)
+        e1 = np.array(up, float); e1 = unit(e1 - u * (e1 @ u)); e2 = np.cross(u, e1)
+        # (mirrored the same way on both sides: the second direction forwards on an arm, outwards on a leg)
+        if abs(e2[2]) > 0.5: e2 = e2 if e2[2] > 0 else -e2
+        elif e2[0] * sx < 0: e2 = -e2
+        mask = in_set(nms); vid = np.where(mask)[0]
+        for ti, t in enumerate(ts):
+            c = a + t * (b - a); d = W[vid] - c; ax = d @ u
+            hh = h or max(0.012, 0.35 * L / max(1, len(ts)))
+            sel = vid[np.abs(ax - 0) < hh] if True else vid
+            sel = vid[np.abs(ax) < hh]
+            if not len(sel): continue
+            r = W[sel] - c; r -= np.outer(r @ u, u); rl = np.linalg.norm(r, axis=1) + 1e-9
+            for k in range(M):
+                th = 2 * math.pi * k / M; dvec = math.cos(th) * e1 + math.sin(th) * e2
+                if skip and skip(th, t): continue
+                cosang = (r @ dvec) / rl
+                score = cosang + 0.2 * rl / rl.max() - 2.0 * np.abs((W[sel] - c) @ u) / hh * 0.1
+                v = sel[np.argmax(score)]
+                kind, p = (tagf(th, t, k) if tagf else ('blend', {}))
+                add('%s_%02d_%02d' % (name, ti + 1, k + 1), v, kind, **p)
+    def front(x, y, nms=('head', 'neck'), r=0.006):      # the front-most point near (x, y)
+        m = in_set(nms) & (np.abs(W[:, 0] - x) < r) & (np.abs(W[:, 1] - y) < r)
+        if not m.any(): m = in_set(nms) & (np.abs(W[:, 0] - x) < 2 * r) & (np.abs(W[:, 1] - y) < 2 * r)
+        if not m.any(): return -1
+        i = np.where(m)[0]; return i[np.argmax(W[i, 2])]
+    def towards(c, d, nms):              # the point furthest out from c along d
+        m = np.where(in_set(nms))[0]; r = W[m] - np.array(c); d = unit(d)
+        rl = np.linalg.norm(r, axis=1) + 1e-9; s = (r @ d) / rl
+        return m[np.argmax(s + 0.05 * rl)]
+    def nearest(p, nms):
+        m = np.where(in_set(nms))[0]; return m[np.argmin(np.linalg.norm(W[m] - np.array(p), axis=1))]
+
+    SIDES = (('l', 1), ('r', -1))
+    M3 = lambda p, sx: [p[0] * sx, p[1], p[2]]
+    # ======== the trunk: rings from the crotch to the neck. Front of the belly, the chest, the buttocks and the shirt's hem soft
+    TRUNK = ['hips', 'spine_01', 'spine_02', 'chest', 'clavicle_l', 'clavicle_r']
+    hem = 0.91
+    def trunk_tag(th, t, k):
+        y = 0.84 + t * (1.47 - 0.84); fz = math.cos(th); sx = math.sin(th)
+        if abs(y - hem) < 0.03: return 'soft', {'tag': 'hem'}
+        if fz > 0.35 and 0.94 < y < 1.22: return 'soft', {'tag': 'belly', 'breath': 0.004}
+        if fz > 0.3 and 1.22 <= y < 1.42 and abs(sx) > 0.25: return 'soft', {'tag': 'chest', 'breath': 0.003}
+        if fz < -0.4 and y < 0.97 and abs(sx) > 0.15: return 'soft', {'tag': 'butt'}
+        if 1.22 <= y < 1.42: return 'blend', {'breath': 0.002}
+        return 'blend', {}
+    ts = [(y - 0.84) / (1.47 - 0.84) for y in (0.84, hem, 0.98, 1.05, 1.12, 1.19, 1.26, 1.31, 1.36, 1.41, 1.47)]
+    ring('trunk', [0, 0.84, -0.01], [0, 1.47, -0.01], ts, 14, TRUNK, up=(0, 0, 1), tagf=trunk_tag, h=0.016)
+    # ======== the neck and the back of the head
+    ring('neck', [0, 1.49, -0.01], [0, 1.57, 0.0], [0.12, 0.42, 0.72], 12, ['neck', 'chest', 'head'], up=(0, 0, 1), h=0.01)
+    ring('skull', [0, 1.6, -0.01], [0, 1.8, -0.01], [0.45, 0.7, 0.9], 8, ['head'], up=(0, 0, 1), skip=lambda th, t: math.cos(th) > 0.5 and t < 0.8, h=0.015)
+    # ======== the face (front view: x his left, y up). The jaw hinges below the ears
+    F = []
+    def face(name, x, y, kind='face', **p):
+        for s, sx in (SIDES if x else (('', 1),)):
+            nm = name + ('_' + s if s else '')
+            F.append((nm, front(x * sx, y), kind, p))
+    face('jaw', 0, 1.575, jaw=1.0)
+    for row, (y, f) in enumerate(((1.535, 0.45), (1.55, 0.7), (1.565, 0.9))):
+        face('chin_%02d' % (row + 1), 0, y, jaw=f, tag='chin')
+        face('chin_%02d' % (row + 1), 0.04, y, jaw=f * 0.8, tag='chin')
+    for i, x in enumerate((0, 0.012, 0.024)):
+        face('lip_lower_%02d' % (i + 1), x, 1.597, jaw=0.9 - 0.15 * i)
+        face('lip_upper_%02d' % (i + 1), x, 1.613, jaw=0.08)
+    face('mouth_corner', 0.034, 1.605, jaw=0.45)
+    face('nose_tip', 0, 1.627); face('nose_bridge', 0, 1.65); face('nostril', 0.015, 1.618)
+    face('cheek_01', 0.045, 1.627, tag='cheek'); face('cheek_02', 0.052, 1.646, tag='cheek'); face('cheek_03', 0.06, 1.605, jaw=0.35, tag='cheek'); face('cheek_04', 0.066, 1.585, jaw=0.5, tag='cheek')
+    for i, x in enumerate((0.021, 0.032, 0.043)):
+        face('lid_upper_%02d' % (i + 1), x, 1.676, blink=1.0 if i == 1 else 0.7)
+        face('lid_lower_%02d' % (i + 1), x, 1.661, blink=-0.25)
+    for i, x in enumerate((0.018, 0.035, 0.052)): face('brow_%02d' % (i + 1), x, 1.692, brow=1.0 - 0.2 * i)
+    face('forehead_01', 0, 1.722, brow=0.4); face('forehead_02', 0.035, 1.72, brow=0.5); face('temple', 0.068, 1.69)
+    for nm, v, kind, p in F:
+        tag = p.pop('tag', None)
+        if tag: add(nm, v, 'face', gap=0.005, soft=tag, **p)
+        else: add(nm, v, kind, gap=0.005, **p)
+    hc = [0, 1.665, -0.005]
+    for s, sx in SIDES:
+        add('ear_01_' + s, towards(hc, [sx, 0.15, -0.1], ['head']), 'blend'); add('ear_02_' + s, towards(hc, [sx, -0.25, -0.1], ['head']), 'blend')
+    # ======== the limbs, both sides
+    jn = lambda k, sx: np.array(M3(J[k], sx))
+    for s, sx in SIDES:
+        sh, el, wr, kn, tip = jn('shoulder', sx), jn('elbow', sx), jn('wrist', sx), jn('knuckle', sx), jn('tip', sx)
+        hip, knee, ank, ball, toe = jn('hip', sx), jn('knee', sx), jn('ankle', sx), jn('ball', sx), jn('toe', sx)
+        UA = ['upperarm_' + s, 'upperarm_twist_' + s]; FA = ['forearm_' + s, 'forearm_twist_' + s]
+        TH = ['thigh_' + s, 'thigh_twist_' + s]; SH = ['shin_' + s]
+        uaT = lambda th, t, k: ('soft', {'tag': 'sleeve'}) if abs(t - 0.8) < 0.05 else ('blend', {})
+        ring('upperarm_' + s, sh, el, [0.06, 0.13, 0.2, 0.28, 0.4, 0.55, 0.68, 0.8, 0.92], 8, UA, up=(0, 1, 0), tagf=uaT, sx=sx)
+        ring('forearm_' + s, el, wr, [0.12, 0.35, 0.6, 0.85], 6, FA, up=(0, 1, 0), sx=sx)
+        thT = lambda th, t, k: ('soft', {'tag': 'shorts'}) if abs(t - 0.75) < 0.06 else ('blend', {})
+        ring('thigh_' + s, hip, knee, [0.05, 0.14, 0.25, 0.38, 0.55, 0.7, 0.8, 0.88, 0.95], 10, TH, up=(0, 0, 1), tagf=thT, sx=sx)
+        ring('shin_' + s, knee, ank, [0.05, 0.16, 0.32, 0.55, 0.8, 0.95], 6, SH, up=(0, 0, 1), sx=sx)
+        # correctives round each joint: [axis from, axis to, t, mask, the joint's two ragdoll parts, gain by direction]
+        S_ = 'L' if s == 'l' else 'R'
+        def corr(name, a, b, t, nms, joint, gains, up, M=4):
+            def tg(th, tt, k): return 'corr', {'joint': joint, 'gain': gains[k % len(gains)]}
+            ring(name, a, b, [t], M, nms, up=up, tagf=tg, h=0.02, sx=sx)
+        corr('shoulder_corr_' + s, sh, el, 0.0, ['clavicle_' + s, 'upperarm_twist_' + s, 'chest'], ['chest', 'uArm' + S_], [0.002, 0.001, 0.001, 0, 0, 0, 0.001, 0.001], (0, 1, 0), M=8)
+        # (the deltoid and the top of the shoulder, on the body's side of the joint: where a raised arm pulls hardest)
+        ring('deltoid_' + s, sh + np.array([-0.07 * sx, 0, 0]), sh, [0.0, 0.5], 8, ['clavicle_' + s, 'upperarm_twist_' + s, 'chest', 'spine_02'], up=(0, 1, 0), skip=lambda th, t: math.cos(th) < -0.3, h=0.015, sx=sx)
+        corr('elbow_corr_' + s, sh, el, 1.0, UA + FA, ['uArm' + S_, 'lArm' + S_], [0.002, 0.001, 0.002, 0.001, 0.002, 0.005, 0.01, 0.005], (0, 1, 0), M=8)   # (from the top round the front: the point of the elbow at the back)
+        corr('wrist_corr_' + s, el, wr, 1.0, FA + ['hand_' + s], ['lArm' + S_, 'hand_' + s], [0.003], (0, 1, 0))
+        corr('hip_corr_' + s, hip, knee, 0.0, ['hips'] + TH, ['pelvis', 'uLeg' + S_], [0.002, 0.002, 0.002, 0.004, 0.006, 0.004, 0, 0], (0, 0, 1), M=8)      # (front crease, out, buttock, in)
+        corr('knee_corr_' + s, hip, knee, 1.0, TH + SH, ['uLeg' + S_, 'lLeg' + S_], [0.01, 0.005, 0.002, 0, 0, 0, 0.002, 0.005], (0, 0, 1), M=8)       # (the knee cap at the front, round the outside)
+        # the armpit: half-way bones between the side of the chest and the underside of the arm (half the arm's turn: the
+        # skin folds into the armpit instead of the arm's underside being dragged across the chest)
+        shX, shY, shZ = abs(J['shoulder'][0]), J['shoulder'][1], J['shoulder'][2]
+        for i, dz in enumerate((0.06, 0.0, -0.06)):
+            for jj, (dx, dy) in enumerate(((0.035, -0.09), (0.07, -0.075))):
+                v = nearest([sx * (shX + dx), shY + dy, shZ + dz], ['chest', 'spine_02', 'upperarm_twist_' + s, 'upperarm_' + s, 'clavicle_' + s])
+                add('armpit_%02d_%02d_%s' % (i + 1, jj + 1, s), v, 'blend', cmix=[['chest', 0.6 - 0.25 * jj], ['upperarm_twist_' + s, 0.4 + 0.25 * jj]])
+        # the feet and toes
+        ring('foot_' + s, ank, ball, [0.25, 0.7], 6, ['foot_' + s, 'shin_' + s], up=(0, 1, 0), h=0.025, sx=sx)
+        ring('toe_' + s, ball, toe, [0.5], 3, ['toe_' + s, 'foot_' + s], up=(0, 1, 0), h=0.03, sx=sx)
+        add('heel_' + s, towards(ank, [0, -0.6, -1], ['foot_' + s, 'shin_' + s]))
+        # the hand: the palm (back and front), each finger's three joints (back and pad), the thumb
+        HA = ['hand_' + s]; FI = ['fingers_' + s, 'middle_' + s]
+        along = unit(kn - wr)
+        hv = np.where(in_set(HA + FI))[0]; z0, z1 = W[hv, 2].min(), W[hv, 2].max()
+        for i, t in enumerate((0.3, 0.7)):
+            for j, u in enumerate((0.15, 0.4, 0.62, 0.85)):
+                p = wr + t * (kn - wr); p[2] = z0 + u * (z1 - z0)
+                for side_, dy in (('back', 1), ('palm', -1)):
+                    p2 = p.copy(); p2[1] += dy * 0.03; add('%s_%02d_%02d_%s' % ('palm' if side_ == 'palm' else 'hand', i + 1, j + 1, s), nearest(p2, HA), 'blend')
+        fv = np.where(in_set(FI))[0]
+        if len(fv):
+            fz0, fz1 = W[fv, 2].min(), W[fv, 2].max(); fx0, fx1 = abs(kn[0]), abs(tip[0])
+            for fi, (fname, u) in enumerate((('little', 0.13), ('ring', 0.38), ('middle', 0.615), ('index', 0.865))):
+                for seg, t in enumerate((0.17, 0.5, 0.83)):
+                    p = kn + (tip - kn) * t; p[2] = fz0 + u * (fz1 - fz0)
+                    for side_, dy in (('', 1), ('_pad', -1)):
+                        p2 = p.copy(); p2[1] += dy * 0.02
+                        add('%s_%02d%s_%s' % (fname, seg + 1, side_, s), nearest(p2, FI), 'finger', seg=seg, mid=fname == 'middle', side=s)
+        # (the thumb: along the index side of the palm, from the wrist)
+        for k, t in enumerate((0.35, 0.6, 0.85)):
+            p = wr + t * (kn - wr); p[2] = z1 + 0.01; add('thumb_%02d_%s' % (k + 1, s), nearest(p, HA), 'blend', gap=0.004)
+    # ---- the bones' places, normals and drivers
+    # (each skin bone's drivers: the drivers' weights averaged over the skin round it, along the surface, so neighbouring
+    # skin bones never move very differently: the 32-bone weights change over a centimetre or two in places)
+    D0 = dijkstra(G, indices=np.array([b['v'] for b in S]), limit=3 * SMOOTH_C, directed=False)
+    sk = []
+    for kk, b in enumerate(S):
+        v = b['v']; f = np.where(np.isfinite(D0[kk]))[0]; g = np.exp(-(D0[kk, f] / SMOOTH_C) ** 2); c = (g @ CW[f]) / g.sum()
+        if b['kind'] in ('face', 'finger'): c = CW[v]
+        if 'cmix' in b['p']: c = np.zeros(ND); [c.__setitem__(ix[nm], w) for nm, w in b['p'].pop('cmix')]
+        top = np.argsort(-c)[:4]; cw = c[top]; top, cw = top[cw > 0.01], cw[cw > 0.01]; cw = cw / cw.sum()
+        sk.append(dict(name=b['name'], head=[float(x) for x in W[v]], tail=[float(x) for x in W[v] + WN[v] * 0.02], parent=names[int(top[0])],
+                       kind=b['kind'], c=[[int(i), round(float(w), 4)] for i, w in zip(top, cw)], n=[round(float(x), 4) for x in WN[v]], p=b['p'], v=v))
+    print('skin bones: %d (%s)' % (len(sk), ', '.join('%s %d' % (k, sum(1 for b in sk if b['kind'] == k)) for k in ('blend', 'soft', 'corr', 'face', 'finger'))))
+    # (the tongue: a chain inside the mouth, no skin on it in the scan: there for the mouth's shapes)
+    tongue = [dict(name='tongue_%02d' % (i + 1), head=[0.0, 1.603, 0.085 - 0.018 * i], tail=[0.0, 1.603, 0.07 - 0.018 * i], parent='head', kind='face', c=[[ix['head'], 1.0]], n=[0, 1, 0], p={'jaw': 0.8 - 0.15 * i}, v=-1) for i in range(4)]
+    allb = sk + tongue
+    # ---- the skin's weights: the four nearest skin bones along the surface (and by how different their drivers are)
+    src_v = np.array([b['v'] for b in sk]); K = len(sk)
+    D = dijkstra(G, indices=src_v, limit=REACH, directed=False)          # (K, nw), inf past REACH
+    for k in range(K):
+        f = np.where(np.isfinite(D[k]))[0]; D[k, f] += LAMBDA * np.abs(CW[f] - CW[src_v[k]]).sum(1)
+    order = np.argsort(D, axis=0)[:5]                # (5, nw)
+    d5 = np.take_along_axis(D, order, 0)
+    far = d5[4]; far = np.where(np.isfinite(far), far, REACH + LAMBDA * 2)
+    w = np.clip(1 - d5[:4] / far[None], 0, 1) ** 2
+    w[~np.isfinite(d5[:4])] = 0
+    lost = w.sum(0) < 1e-6
+    if lost.any():      # (a point out of every bone's reach: its nearest bone by straight distance)
+        hw = np.array([b['head'] for b in sk]); li = np.where(lost)[0]
+        nn = np.argmin(np.linalg.norm(W[li][:, None] - hw[None], axis=2), 1); order[0, li] = nn; w[:, li] = 0; w[0, li] = 1
+    w /= w.sum(0, keepdims=True)
+    print('weights: %d points, %d out of reach, bones a point: %.2f' % (nw, lost.sum(), (w > 0.01).sum(0).mean()))
+    SJ = (order[:4].T + ND).astype(np.int64); SW = w.T
+    J4n, W4n = SJ[winv], SW[winv]
+    # ---- the file: the original points (and the crotch caps), the cut triangles, the drivers + the skin bones
+    rig = {'v': 2, 'who': who, 'joints': J, 'drivers': ND, 'soft': SOFT,
+           'bones': [{'name': b['name'], 'head': b['head'], 'tail': b['tail'], 'parent': b['parent']} for b in bones] +
+                    [{'name': b['name'], 'head': [round(x, 5) for x in b['head']], 'parent': b['parent'], 'kind': b['kind'], 'c': b['c'], 'n': b['n'], **({'p': b['p']} if b['p'] else {})} for b in allb]}
+    allbones = bones + [dict(name=b['name'], head=b['head'], tail=b['tail'], parent=b['parent']) for b in allb]
+    RC.write_glb(src, out, J4n, W4n, allbones, rig, cut=T2.reshape(-1), extra=ex)
+    print('bones: %d drivers + %d skin bones + %d tongue = %d' % (ND, K, len(tongue), ND + len(allb)))
+
+
+if __name__ == '__main__':
+    main()

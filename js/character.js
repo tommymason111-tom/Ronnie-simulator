@@ -309,7 +309,8 @@ export class Character {
     const f = this.flinchDir;
     if (!f) return;
     f.t += dt;
-    const k = f.t < 0.12 ? f.t / 0.12 : Math.max(0, 1 - (f.t - 0.12) / 0.45);
+    // (slow in, slow out: smoothstep up over 0.12s, smoothstep back over 0.45s)
+    const e = (x) => x * x * (3 - 2 * x), k = f.t < 0.12 ? e(f.t / 0.12) : e(Math.max(0, 1 - (f.t - 0.12) / 0.45));
     if (k <= 0 && f.t > 0.2) { this.flinchDir = null; return; }
     const a = 0.35 * f.amount * k;
     // lean away from the hit: rotate about the axis perpendicular to it

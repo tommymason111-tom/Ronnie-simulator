@@ -238,51 +238,51 @@ Each item says when it gets built; `docs/characters/plan.md` tracks what has bee
    - A detailed skeleton (about 500 bones, `tools/rig/detail.py`): every patch of skin has its own bone, and each bone's
      move is a **dual-quaternion blend** of the body's driving bones at that spot (no collapse at the elbow, knee, hip
      or shoulder, no candy-wrapper twist). The skin interpolates between neighbouring patch bones (four at most),
-     weighted by distance along the surface (geodesic), so nothing bleeds across a gap. *(to build: phase 3)*
-   - Twist rings along every limb (upper arm, forearm, thigh, shin): the twist spread continuously along it. *(to build: phase 3)*
+     weighted by distance along the surface (geodesic), so nothing bleeds across a gap. *(done: 2.31.197)*
+   - Twist rings along every limb (upper arm, forearm, thigh, shin): the twist spread continuously along it. *(done: 2.31.197)*
    - Corrective bones at every joint (shoulder, elbow, wrist, hip, knee) pushed out along the skin's normal by the joint's
      bend angle: the elbow and knee keep their shape, the buttock rounds as the hip bends, the top of the shoulder rounds
-     as the arm lifts. *(to build: phase 3)*
+     as the arm lifts. *(done: 2.31.197)*
    - Soft bones (belly, chest, chins, cheeks, buttocks, shirt hem, shorts hems) on springs: they squash and stretch with
-     the body's moves, within limits, and the volume holds because each moves as a patch, not a pulled point. *(to build: phase 3)*
+     the body's moves, within limits, and the volume holds because each moves as a patch, not a pulled point. *(done: 2.31.197)*
 2. **Anticipation**
-   - The jaw starts to open as the hand comes up to the mouth (before the food arrives), and chews after. *(to build: phase 3)*
+   - The jaw starts to open as the hand comes up to the mouth (before the food arrives), and chews after. *(done: 2.31.197)*
    - Get-up: a gather (hips and hands first) before rising (planned).
-   - A flinch eased in (it starts slow for one frame, then snaps: the anticipation is the hit itself). *(to build: phase 3)*
+   - A flinch eased in (it starts slow for one frame, then snaps: the anticipation is the hit itself). *(done: 2.31.197)*
 3. **Staging**
-   - Full detail kept near and through a scope (size-on-screen levels unchanged); far bodies skip the soft-part springs
-     only when they're off-screen. *(to build: phase 3)*
+   - Full detail kept near and through a scope (size-on-screen levels unchanged): the 913-bone rig runs on every body
+     the camera can see, at every distance. *(done: 2.31.197)*
    - Arms held out round the belly in clips (already there), checked in the exploded sheets.
 4. **Straight-ahead + pose-to-pose**
    - Clips and authored poses for the body (pose-to-pose); spring bones on the soft parts (straight ahead, frame by
-     frame from the last, by time not frames). *(to build: phase 3)*
+     frame from the last, by time not frames). *(done: 2.31.197)*
 5. **Follow-through / overlap**
    - Belly, chins, cheeks, chest, buttocks and clothes on springs: they lag, overshoot and settle after a stop, a landing
-     or a turn. *(to build: phase 3)*
-   - The fingers curl over three joints each, the tips last. *(to build: phase 3)*
+     or a turn. *(done: 2.31.197)*
+   - The fingers curl over three joints each, the tips last. *(done: 2.31.197)*
    - The head's turn lagging the chest's (planned: it changes where the head is for aiming, so it waits for a check of
      S&D's aim).
 6. **Slow in / slow out**
-   - The clip one-shots (eat, throw) fade in and out with smoothstep, not linearly. *(to build: phase 3)*
-   - The flinch envelope eased (smoothstep up, smoothstep down). *(to build: phase 3)*
+   - The clip one-shots (eat, throw) fade in and out with smoothstep, not linearly. *(done: 2.31.197)*
+   - The flinch envelope eased (smoothstep up, smoothstep down). *(done: 2.31.197)*
 7. **Arcs**
-   - Finger curls spread over three joints (a spiral, not a hinge). *(to build: phase 3)*
-   - The jaw opens on a hinge (a rotation, so the chin swings down and back in an arc). *(to build: phase 3)*
+   - Finger curls spread over three joints (a spiral, not a hinge). *(done: 2.31.197)*
+   - The jaw opens on a hinge (a rotation, so the chin swings down and back in an arc). *(done: 2.31.197)*
    - Get-up through key poses (planned).
 8. **Secondary action**
    - Breathing: the chest and belly patches rise and fall about 14 times a minute, deeper and quicker after running.
-     *(to build: phase 3)*
-   - Blinks every few seconds (small: the scan's eyes are painted on, so the lids only drop a little). *(to build: phase 3)*
-   - Chewing after eating. *(to build: phase 3)*
+     *(done: 2.31.197)*
+   - Blinks every few seconds (small: the scan's eyes are painted on, so the lids only drop a little). *(done: 2.31.197)*
+   - Chewing after eating. *(done: 2.31.197)*
 9. **Timing**
    - Each soft part's spring has its own frequency: belly about 1.6 Hz, chest 2 Hz, buttocks 1.8 Hz, chins 2.5 Hz, cheeks
-     3 Hz, shirt hem 1.4 Hz; stepped by real time (any frame rate). *(to build: phase 3)*
+     3 Hz, shirt hem 1.4 Hz; stepped by real time (any frame rate). *(done: 2.31.197)*
 10. **Exaggeration**
-   - The springs are allowed big moves (belly up to 3 cm) for comedy, clamped so they never tear. *(to build: phase 3)*
+   - The springs are allowed big moves (belly up to 3 cm) for comedy, clamped so they never tear. *(done: 2.31.197)*
 11. **Solid drawing**
    - No tears, see-through or poke-through at the joins (measured by `tests/rig.test.mjs` and `tests/rigdetail.test.mjs`);
-     the body split into parts and rebuilt with smooth joins (`docs/mockups/bodyparts.html`). *(to build: phase 3, Ronnie first)*
+     the body split into parts and rebuilt with smooth joins (`docs/mockups/bodyparts.html`). *(done for Ronnie, 2.31.197; the rest of the squad next)*
    - Breathing out of step with any other motion; idle asymmetry (planned for the clips layer).
 12. **Appeal**
-   - The scan kept exactly as scanned (same points, same texture): only the skeleton and weights are new. *(to build: phase 3)*
-   - Jitter measured and kept below the trial's. *(to build: phase 3)*
+   - The scan kept exactly as scanned (same points, same texture): only the skeleton and weights are new. *(done: 2.31.197)*
+   - Jitter measured and kept below the trial's. *(done: 2.31.197)*

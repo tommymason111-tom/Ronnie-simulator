@@ -28,7 +28,7 @@ function toFloat(geo) { for (const k of Object.keys(geo.attributes)) { const a =
   return geo; }
 import { characterGroup, GROUP } from './physics.js';
 import { skinCaps, charGeo, charMat, shellGeo } from './quality.js';      // (QUALITY TIERS: quality.js)
-import { rigOf, bindRig, syncRig } from './rig.js';      // (a model with its own skeleton)
+import { rigOf, bindRig, syncRig, rigWorld } from './rig.js';      // (a model with its own skeleton)
 
 // Every model is downloaded once (shared by every character that uses it), started as early as possible
 // (while you're still on the menu), and retried if the connection drops, so nobody turns up invisible.
@@ -597,10 +597,10 @@ export class Ragdoll {
     if (!nrm) return;
     const si = src.attributes.skinIndex, D = this.defs, kH = this.height / 1.68, v = new THREE.Vector3();
     const legs = D.map((d, i) => d.name.startsWith('lLeg') ? i : -1).filter(i => i >= 0).concat(Object.values(this.footBone || {}));      // (the feet have their own bones)
-    let minY = Infinity; for (let i = 0; i < n; i++) if (legs.includes(si.getX(i))) minY = Math.min(minY, pos.getY(i));
+    let minY = Infinity; for (let i = 0; i < n; i++) if (legs.includes(this.coarseOf(si.getX(i)))) minY = Math.min(minY, pos.getY(i));
     const top = minY + 0.11 * kH, sole = minY + 0.028 * kH;
     const kind = new Uint8Array(n);
-    for (let i = 0; i < n; i++) { if (!legs.includes(si.getX(i))) continue; const y = pos.getY(i); if (y < top) kind[i] = 1; }
+    for (let i = 0; i < n; i++) { if (!legs.includes(this.coarseOf(si.getX(i)))) continue; const y = pos.getY(i); if (y < top) kind[i] = 1; }
     const geo = new THREE.BufferGeometry(), P = new Float32Array(n * 3), C = new Float32Array(n * 3), up = new THREE.Color(color), dark = new THREE.Color(0x3a3a3a), c = new THREE.Color();
     for (let i = 0; i < n; i++) {
       const y = pos.getY(i), off = (y < sole ? 0.016 : 0.011) * kH;
@@ -632,7 +632,7 @@ export class Ragdoll {
     const kind = new Uint8Array(n), trim = new Uint8Array(n);
     for (let i = 0; i < n; i++) {
       v.fromBufferAttribute(pos, i);
-      const b = si.getX(i), d = D[b]; if (!d) continue;      // (the hands have their own bones now: no uniform on them)
+      const b = this.coarseOf(si.getX(i)), d = D[b]; if (!d) continue;      // (the hands have their own bones now: no uniform on them)
       const nm = d.name;
       if (b === head) continue;
       if (b === chest) {       // everything but a round neck opening (the shoulders stay covered right up to the top)
@@ -781,7 +781,7 @@ export class Ragdoll {
     // to the pelvis and chest. The tops of the thighs used to get it too, and since it rides along with the thigh, a high
     // knee (a sprint, sitting down) turned that forward push upwards, straight through the shirt: a big tear at the hips)
     const si = geo.attributes.skinIndex, sw = geo.attributes.skinWeight, torso = new Set(this.rig ? this.rig.torso : ['pelvis', 'chest'].map(n => this.defs.findIndex(d => d.name === n)));
-    const torsoShare = (i) => { if (!si || !sw) return 1; let t = 0; for (let j = 0; j < 4; j++) if (torso.has(si.getComponent(i, j))) t += sw.getComponent(i, j); return t; };
+    const torsoShare = (i) => { if (!si || !sw) return 1; let t = 0; for (let j = 0; j < 4; j++) if (torso.has(this.coarseOf(si.getComponent(i, j)))) t += sw.getComponent(i, j); return t; };
     for (let i = 0; i < pos.count; i++) {
       v.fromBufferAttribute(pos, i); if (v.y < y0 - 0.12 * kH || v.y > y1 - 0.05 * kH) continue;
       const fy = Math.exp(-(((v.y - bellyY) / (0.2 * kH)) ** 2)), fx = Math.exp(-((v.x / (W * 1.4)) ** 2)), front = THREE.MathUtils.smoothstep(v.z - zc, -D * 0.6, D * 0.9);
@@ -1064,6 +1064,7 @@ export class Ragdoll {
 
   // Drive the bodies from the animation (anim / blend modes). Call once per frame.
   animate(dt) {
+    this.lastDt = dt;      // (a detailed rig's springs step by it: rig.js)
     if (this.mode === 'ragdoll') { this.frameNo = (this.frameNo || 0) + 1; return; }
     if (this.constrain) this.constrain(this.root);
     // the legs again from where the body really is now it's moved this frame (gait.js: planted feet stay planted)
@@ -1124,6 +1125,8 @@ export class Ragdoll {
     }
   }
 
+  // the bone (a driver) a skin index stands for: a detailed rig's skin bones each belong to one (rig.js)
+  coarseOf(b) { const c = this.rig && this.rig.coarse; return c ? c[b] : b; }
   sync() {
     if (!this.bones) return;
     this.list.forEach((p, i) => {
@@ -1164,8 +1167,9 @@ export class Ragdoll {
       if (this.handHide[eb.name]) { const w = ax ? ax.wrist : this.parts[eb.name].def.b; _hm.multiply(_hm3.makeTranslation(w.x, w.y, w.z).multiply(_pmR.makeScale(0.001, 0.001, 0.001)).multiply(_pmT.makeTranslation(-w.x, -w.y, -w.z))); }
       _hm.multiply(_hm2.makeTranslation(c.x, c.y, c.z)); _hm.decompose(bone.position, bone.quaternion, bone.scale);
     });
-    if (this.rig) syncRig(this);      // (the rig's own bones: spine, neck, twists, toes)
+    if (this.rig) syncRig(this);      // (the rig's own bones: spine, neck, twists, toes, and a detailed rig's skin bones)
     this.applyScale();
+    if (this.rig) rigWorld(this);
     this.cullBounds();
   }
   // only drawn while it's in view: each frame, a ball round where the body really is (from its parts, with room for the
