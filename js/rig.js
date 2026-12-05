@@ -453,7 +453,11 @@ function buildClips(d) {
     let land = 0;
     if (c.loop && name !== 'idle') { let best = -9; const u = new THREE.Quaternion(), l = new THREE.Quaternion(), a = new THREE.Vector3(), b = new THREE.Vector3();
       for (let i = 0; i < c.n; i++) { u.fromArray(c.uLegL, i * 4); l.fromArray(c.lLegL, i * 4); const z = a.set(0, -0.43, 0).applyQuaternion(u).z + b.set(0, -0.39, 0).applyQuaternion(l).z; if (z > best) { best = z; land = i / (c.n - 1); } } }
-    out.clips[name] = { clip, loop: c.loop, land, dur: clip.duration };
+    // (and when its left upper arm is furthest back: the arms are timed to gait.js's, which swing against the legs)
+    let armBack = 0;
+    if (c.loop && name !== 'idle') { let best = 9; const u = new THREE.Quaternion(), a = new THREE.Vector3();
+      for (let i = 0; i < c.n; i++) { u.fromArray(c.uArmL, i * 4); const z = a.set(1, 0, 0).applyQuaternion(u).z; if (z < best) { best = z; armBack = i / (c.n - 1); } } }
+    out.clips[name] = { clip, loop: c.loop, land, armBack, dur: clip.duration };
   }
   return out;
 }
@@ -487,7 +491,10 @@ export class ClipLayer {
       const run = THREE.MathUtils.smoothstep(v, 3.4, 4.8), jog = THREE.MathUtils.smoothstep(v, 1.9, 2.8) * (1 - run), walk = (1 - jog - run);
       const w = { idle: 1 - mw, walk: mw * walk, jog: mw * jog, run: mw * run };
       for (const [n, k] of Object.entries(w)) { const a = this.acts[n], c = this.lib.clips[n]; if (!a) continue; a.setEffectiveWeight(k);
-        if (n === 'idle') a.time = ((a.time || 0) + dt) % c.dur; else a.time = ((((g ? g.ph || 0 : 0) + c.land) % 1) + 1) % 1 * c.dur; }
+        if (n === 'idle') a.time = ((a.time || 0) + dt) % c.dur; else a.time = ((((g ? g.ph || 0 : 0) + (g && g.armOff != null ? c.armBack - g.armOff : c.land)) % 1) + 1) % 1 * c.dur; }
+      // (each moving clip's time: its left arm furthest back when gait.js has it so, a touch after that leg's furthest
+      // forward. Timed by the left foot's landing instead, a sprint clip's arms (whose own timing against its legs is
+      // loose) swung a third of a stride late, nearly in step with the legs)
       this.base.update(0);
       // (one-offs eased in and out: slow in, slow out)
       if (this.cur) { this.curT += dt; const D = this.curDur, k = Math.min(1, this.curT / 0.18, (D - this.curT) / 0.3); this.curW = smooth(k); this.one.update(dt); if (this.curT >= D) { this.acts[this.cur].stop(); this.cur = null; this.curW = 0; } }

@@ -80,6 +80,41 @@ def bones_for(J):
     return [dict(name=n, head=[float(v) for v in h], tail=[float(v) for v in t], parent=p) for n, h, t, p in B]
 
 
+def hand_axes(Ph, Pf, J, s):
+    """A hand's own axes (as ragdoll.js splitFingers finds them): along the fingers, across the knuckles (width: towards
+    the thumb and the index finger) and the palm's facing (where the fingers curl to). From the hand's points Ph and its
+    fingers' Pf (welded, game frame). Works whichever way the scan holds the hand: palm down (arms out), in towards the
+    body (arms down) or forwards."""
+    sx = 1 if s == 'l' else -1; f = lambda k: np.array(J[k], float) * [sx, 1, 1]
+    wr, kn = f('wrist'), f('knuckle'); along = f('tip') - wr; along /= np.linalg.norm(along); L = (kn - wr) @ along
+    # (across: the palm's widest spread square to the fingers, the palm being the hand between the wrist and the knuckles;
+    # a thumb sticking out, or the cuff of a sleeve, would tilt a spread taken over the whole hand)
+    t = (Ph - wr) @ along; pm = Ph[(t > 0.15 * L) & (t < 1.0 * L)]
+    if len(pm) < 10: pm = Ph
+    c = pm.mean(0); X = pm - c; X -= np.outer(X @ along, along); ev, V = np.linalg.eigh(X.T @ X); width = V[:, -1]
+    width -= along * (width @ along); width /= np.linalg.norm(width)
+    # (the thumb sticks out past the fingers on its side: +width is that side)
+    ph, pf = pm @ width, Pf @ width
+    if (ph.max() - pf.max()) < (pf.min() - ph.min()): width = -width
+    palm = np.cross(along, width) * sx; palm /= np.linalg.norm(palm)
+    return dict(c=c, along=along, width=width, palm=palm)
+
+
+def middle_cut(P, T, J4, W4, names, J):
+    """The middle finger comes away from the fingers either side of it past the knuckles (scanned fingers are joined up):
+    the triangles joining it to them, past the knuckle along the hand, are left out. Returns the triangles kept."""
+    keep = np.ones(len(T), bool)
+    for s in ('l', 'r'):
+        sx = 1 if s == 'l' else -1; md = names.index('middle_' + s); kn = np.array(J['knuckle'], float) * [sx, 1, 1]
+        along = np.array(J['tip'], float) * [sx, 1, 1] - kn; along /= np.linalg.norm(along)
+        ismid = (J4[:, 0] == md) & (W4[:, 0] > 0.5)
+        past = (P - kn) @ along > 0.012
+        tm = ismid[T]; tp = past[T].all(1)
+        keep &= ~(tm.any(1) & ~tm.all(1) & tp)
+    print('middle finger cut: %d triangles' % (~keep).sum())
+    return keep
+
+
 def measure(P):
     x, y, z = P.T
     print('arm (x: y-span z-span y z)')
@@ -99,6 +134,67 @@ def measure(P):
 SH_R, HIP_R, SH_PASSES = 0.14, 0.2, 100      # the smoothing round the shoulders and hips: its reach round the joint (m), and how far it spreads
 ARMPIT = 0.13      # (how far below the shoulder joint that reaches)
 TWIST_R = {'upperarm': 0.1, 'forearm': 0.08, 'thigh': 0.13}      # (and round where each twist bone hands over)
+
+
+def is_tpose(J):
+    """Arms out level (the first scans): the upper arm runs mostly along x."""
+    d = np.array(J['elbow'], float) - np.array(J['shoulder'], float); return abs(d[0]) / np.linalg.norm(d) > 0.8
+
+
+ARM_CHAIN = ('upperarm_twist_', 'upperarm_', 'forearm_twist_', 'forearm_', 'hand_', 'fingers_', 'middle_')
+
+
+def arms_apart(W, tris, M, bones, J, ix):
+    """A scan with its arms down by its sides (or held in front): the arm lies against the side of the body (and the hand
+    against the thigh), touching, so bone heat shares weights across where they touch, and the chest would go with the
+    arm when it lifts (or the arm stay with the chest). Told apart by facing: within the arm's own thickness of its centre
+    line, skin facing away from the line is the arm's, skin facing towards it is whatever it lies against. Arm skin gets
+    the arm's bones only (heat's share between them kept), the rest loses the arm's bones (its other bones kept, or the
+    chest / spine)."""
+    a, b, c = W[tris[:, 0]], W[tris[:, 1]], W[tris[:, 2]]; fn = np.cross(b - a, c - a); N = np.zeros_like(W)
+    for k in range(3): np.add.at(N, tris[:, k], fn)
+    N /= np.maximum(1e-12, np.linalg.norm(N, axis=1))[:, None]
+    names = [bb['name'] for bb in bones]
+    for s, sx in (('l', 1), ('r', -1)):
+        f = lambda k: np.array(J[k], float) * [sx, 1, 1]
+        pts = [f('shoulder'), f('elbow'), f('wrist'), f('tip')]
+        # (the nearest point on the arm's centre line, how far along it (metres from the shoulder), and the facing)
+        best = np.full(len(W), 9.0); rad = np.zeros_like(W); along = np.zeros(len(W)); acc = 0.0
+        for p0, p1 in zip(pts[:-1], pts[1:]):
+            d = p1 - p0; L = np.linalg.norm(d); t = np.clip((W - p0) @ d / (L * L), 0, 1); q = p0 + t[:, None] * d
+            r = W - q; rl = np.linalg.norm(r, axis=1); m = rl < best
+            best[m] = rl[m]; rad[m] = r[m]; along[m] = acc + t[m] * L; acc += L
+        facing = np.einsum('ij,ij->i', N, rad) / np.maximum(1e-9, best)
+        # (the arm's thickness along it: how far its outward-facing skin is from the line, in 3 cm steps)
+        out = (facing > 0.7) & (best < 0.16)
+        thick = np.full(len(W), 0.06)
+        for t0 in np.arange(0, acc, 0.03):
+            sl = out & (np.abs(along - t0 - 0.015) < 0.03)
+            if sl.sum() > 8: thick[np.abs(along - t0 - 0.015) < 0.015] = np.percentile(best[sl], 80)
+        near = best < thick * 1.25 + 0.01
+        # (from just below the shoulder: the top of the shoulder is heat's and the shoulder smoothing's)
+        below = along > 0.07
+        arm = near & below & (facing > 0.15)
+        notarm = near & below & (facing < -0.15)
+        AC = [ix[p + s] for p in ARM_CHAIN if p + s in ix]
+        other = np.setdiff1d(np.arange(M.shape[1]), AC)
+        # arm skin: the arm's bones only
+        w = M[arm][:, AC]; ws = w.sum(1)
+        lost = ws < 1e-6
+        if lost.any():      # (no arm weight at all from heat: the nearest of the arm's bones)
+            li = np.where(arm)[0][lost]; segs = [(ix['upperarm_twist_' + s], 0, 1), (ix['forearm_' + s], 1, 2), (ix['hand_' + s], 2, 3)]
+            for v in li:
+                ds = [np.linalg.norm(W[v] - (pts[i0] + np.clip((W[v] - pts[i0]) @ (pts[i1] - pts[i0]) / np.sum((pts[i1] - pts[i0]) ** 2), 0, 1) * (pts[i1] - pts[i0]))) for _, i0, i1 in segs]
+                M[v] = 0; M[v, segs[int(np.argmin(ds))][0]] = 1
+        ai = np.where(arm)[0][~lost]
+        M[np.ix_(ai, other)] = 0
+        # the side of the body (or the thigh) it lies against: never the arm's bones
+        ni = np.where(notarm)[0]; w = M[np.ix_(ni, AC)].sum(1); M[np.ix_(ni, AC)] = 0
+        rest = M[ni].sum(1); gone = rest < 1e-6
+        u = np.clip((W[ni, 1] - (J['spine2'][1] - 0.08)) / 0.16, 0, 1); u = u * u * (3 - 2 * u)
+        M[ni[gone], ix['chest']] = u[gone]; M[ni[gone], ix['spine_02']] = 1 - u[gone]
+        print('arms apart (%s): %d points the arm\'s, %d the body\'s beside it' % (s, arm.sum(), notarm.sum()))
+    M /= np.maximum(1e-9, M.sum(1, keepdims=True))
 
 
 def weights(P, idx, bones, J):
@@ -170,7 +266,9 @@ def weights(P, idx, bones, J):
     # the arms never own the side of the chest below the armpit (they used to swing it down with them): in from the
     # armpit their share goes to the chest (or the spine below it)
     shX, shY = abs(J['shoulder'][0]), J['shoulder'][1]; apX = shX + 0.045
-    for s in ('l', 'r'):
+    T_POSE = is_tpose(J)
+    if not T_POSE: arms_apart(W, tris, M, bones, J, ix)
+    for s in (('l', 'r') if T_POSE else ()):
         for nm in ('upperarm_twist_' + s, 'upperarm_' + s):
             k = ix[nm]; ax = np.abs(W[:, 0])
             f = np.clip((ax - (apX - 0.03)) / 0.05, 0, 1); f = f * f * (3 - 2 * f)
@@ -225,14 +323,14 @@ def weights(P, idx, bones, J):
     t = (W[band, 1] - lo) / (hi - lo); t = t * t * (3 - 2 * t)
     M[band] = 0; M[band, hd] = t; M[band, nk] = 1 - t
     # the middle finger: its own bone (the old auto-skin's split, ragdoll.js splitFingers): across the hand from the
-    # little finger (0) to the index (1), 0.5..0.73 is the middle finger, past the knuckles
+    # little finger (0) to the index (1), 0.5..0.73 is the middle finger, past the knuckles. "Across" is the hand's own
+    # width (hand_axes): a palm turned down (a T-pose), towards the body (arms down) or forwards all split the same way
     for s in ('l', 'r'):
         f, md, hb = ix['fingers_' + s], ix['middle_' + s], ix['hand_' + s]
-        b = next(bb for bb in bones if bb['name'] == 'fingers_' + s)
-        a0, a1 = np.array(b['head']), np.array(b['tail']); along = (a1 - a0) / np.linalg.norm(a1 - a0)
         fing = np.where(M[:, f] > 0.02)[0]
         if not len(fing): continue
-        wz = W[fing, 2]; z0, z1 = wz.min(), wz.max(); un = (wz - z0) / max(1e-6, z1 - z0)
+        ax = hand_axes(W[np.where(M[:, hb] + M[:, f] > 0.5)[0]], W[fing], J, s)
+        wz = (W[fing] - ax['c']) @ ax['width']; z0, z1 = wz.min(), wz.max(); un = (wz - z0) / max(1e-6, z1 - z0)
         mid = fing[(un > 0.5) & (un < 0.73)]
         M[mid, md] = M[mid, f]; M[mid, f] = 0
     # four bones a point, normalised
@@ -404,14 +502,7 @@ def main():
     J = C['joints']; bones = bones_for(J)
     J4, W4, legside, inv = weights(P, idx, bones, J)
     # the middle finger comes away from the fingers either side of it past the knuckles (scanned fingers are joined up)
-    names = [b['name'] for b in bones]; T = idx.reshape(-1, 3); keep = np.ones(len(T), bool)
-    for s in ('l', 'r'):
-        md = names.index('middle_' + s); kn = np.array(J['knuckle']) * ([1, 1, 1] if s == 'l' else [-1, 1, 1])
-        ismid = (J4[:, 0] == md) & (W4[:, 0] > 0.5)
-        past = np.abs(P[:, 0]) > abs(kn[0]) + 0.012
-        tm = ismid[T]; tp = past[T].all(1)
-        keep &= ~(tm.any(1) & ~tm.all(1) & tp)
-    print('middle finger cut: %d triangles' % (~keep).sum())
+    names = [b['name'] for b in bones]; T = idx.reshape(-1, 3); keep = middle_cut(P, T, J4, W4, names, J)
     prim0 = prim['attributes']
     N = accessor(js, binb, prim0['NORMAL']); UV = accessor(js, binb, prim0['TEXCOORD_0'])
     keep2, ex = crotch_caps(P, N, UV, T, J4, W4, names, inv, legside)

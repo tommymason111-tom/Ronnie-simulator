@@ -197,7 +197,9 @@ export class Gait {
 
   // ---- moving on: speed, the phase, the feet ----
   advance(dt) {
-    this.dtLast = dt; this.dropPrev = this.dropFinal || 0;      // (how far the hips were lowered last frame, as it was drawn)
+    // (how far the hips were lowered last frame, as it was drawn, and how fast they were coming back up)
+    this.dropRise = Math.max(0, ((this.dropPrev || 0) - (this.dropFinal || 0)) / Math.max(1e-3, this.dtLast || dt));
+    this.dtLast = dt; this.dropPrev = this.dropFinal || 0;
     const r = this.r, c = this.c, root = r.root;
     this._s = this.scales(); const [sx, sy] = this._s;
     const jump = Math.hypot(root.x - this.lx, root.z - this.lz);
@@ -270,7 +272,7 @@ export class Gait {
   lift(ft, phf) { ft.stance = false; ft.phL = Math.min(phf, 0.97); ft.w = 0; ft.x0 = ft.ax; ft.y0 = ft.ay; ft.z0 = ft.az; ft.pitch0 = ft.pitch; ft.ank0 = ft.ankRel; this.target(ft, phf, this.f, this.duty / Math.max(0.3, this.f));
     const i = ft.side > 0 ? 0 : 1, sx = this._s[0]; this.swingPoint(ft, i, 0, _P);
     // (a foot that leaves the floor at full stretch: taken from just within the leg's reach, never stretching it)
-    // (the hips as low as they'll still be this frame: lowered for a stretched leg, they come back up no faster than solveLegs lets them)
+    // (the hips as low as they still are: lowered for a stretched leg, solveLegs holds them there while this foot needs it)
     const hp = this._hip, hy = hp.y - this.dropMin(), dx = (ft.ax - hp.x) / sx, dy = ft.ay - hy, dz = (ft.az - hp.z) / sx, d = Math.hypot(dx, dy, dz), L = (this.leg[i].L1 + this.leg[i].L2) * 0.995;
     if (d > L) { const k = L / d; ft.ax = hp.x + dx * k * sx; ft.ay = hy + dy * k; ft.az = hp.z + dz * k * sx; }
     ft.o0x = ft.ax - _P.x; ft.o0y = ft.ay - _P.y; ft.o0z = ft.az - _P.z; ft.lfx = ft.ax; ft.lfy = ft.ay; ft.lfz = ft.az; ft.o0new = true; }
@@ -357,7 +359,8 @@ export class Gait {
     if (W > 0.999) P.chest.copy(_q); else P.chest.slerp(_q, W);
     // the arms: opposite to the legs (a touch behind them), out round a belly; elbows bend more the faster, most when the
     // arm's forward (hand up by the chin at a sprint, down by the hip at the back)
-    const ca = Math.cos(TAU * (ph - mix3(-0.05, -0.15, -0.19, run, spr))),      // (the arm's furthest back as its thigh's furthest forward: late in the swing, and later the faster)
+    this.armOff = mix3(-0.05, -0.15, -0.19, run, spr);        // (js/rig.js times the clips' arms to it)
+    const ca = Math.cos(TAU * (ph - this.armOff)),      // (the arm's furthest back as its thigh's furthest forward: late in the swing, and later the faster)
       A = mix3(20, 32, 50, run, spr) * D * mw * (1 - 0.25 * h), mean = mix3(-2, 3, -3, run, spr) * D * mw;
     const eB = mix3(22, 82, 92, run, spr) * D, eV = mix3(12, 10, 20, run, spr) * D, ab = mix3(8, 12, 10, run, spr) * D + 28 * D * h;
     const st = Math.sin(thor), ct = Math.cos(thor), lean = this.lean * 0.6, sl = Math.sin(lean), cl = Math.cos(lean);
@@ -405,7 +408,9 @@ export class Gait {
     for (let i = 0; i < 4; i++) this.wq[i].copy(P[LEG[i]]);
     this.written = true;
   }
-  dropMin() { const st = this.dtLast || 0.016; return Math.max(0, (this.dropPrev || 0) - 1.2 * st - 0.002); }
+  // (how low the hips still are: a foot just lifted counts in solveLegs' lowering early in its swing, so they're held there
+  // while it's out of reach of anything higher; taking them as higher pulled the foot up ~2 cm the frame it lifted)
+  dropMin() { return this.dropPrev || 0; }
   // where each ankle is this frame (planted ones where they're planted, rolled; swinging ones carried with the hips)
   place() {
     const r = this.r, [sx] = this._s || this.scales(), kH = this.kH;
@@ -459,7 +464,9 @@ export class Gait {
         ft.lx = _T.x; ft.ly = _T.y; ft.lz = _T.z; ft.hx = _H.x; ft.hy = _H.y; ft.hz = _H.z;
         if (pass === 0) ft.stretch = false;
         // (a foot about to land counts more and more over the end of its swing, not all at once)
-        const wk = ft.stance ? 1 : sstep(0.75, 1, ft.w);
+        // (and one just lifted, too, early in its swing: the hips rise no faster than it can follow them up, so the leg
+        // that lifted off stretched never goes straight and then snaps bent a few frames into its swing)
+        const wk = ft.stance ? 1 : Math.max(sstep(0.75, 1, ft.w), 1 - sstep(0.15, 0.35, ft.w));
         if (wk > 0) { const L = (leg.L1 + leg.L2) * 0.992, dh2 = (_T.x - _H.x) ** 2 + (_T.z - _H.z) ** 2;
           let need = dh2 < L * L ? _H.y - (_T.y + Math.sqrt(L * L - dh2)) : 0.3 * this.kH;
           // (a planted foot that's somehow miles out of reach (another player catching up after a stall): lifted and put
@@ -477,7 +484,11 @@ export class Gait {
       if (pass === 0) this.dropNow = 0;
       // (and let back up no faster than ~1.2 m/s: when a stretched leg lifts off, the hips rise smoothly, never pop up)
       if (pass === 0 && dropOk) { const dp = this.dropPrev || 0, st = this.dtLast || 0.016;
-        const d = Math.max(0, Math.min(drop, 0.3 * this.kH, dp + 2 * st + 0.004), dp - 1.2 * st - 0.002);
+        // (rising, eased both ways: speeding up at no more than ~8 m/s/s up to ~1.2 m/s, and slowing over the last centimetres
+        // instead of stopping dead. A rise that started or stopped all at once put a corner in the hips' path, and every bone
+        // above them and every knee shook with it, the frame a trailing foot lifted and the frame the hips got back up)
+        const want = Math.min(drop, 0.3 * this.kH), rise = dp - want;
+        const d = Math.max(0, rise > 0 ? dp - st * Math.min((this.dropRise || 0) + 8 * st, 1.2 + 0.002 / st, rise * 0.3 / st) : Math.min(want, dp + 2 * st + 0.004));
         if (d > 1e-4) { this.dropNow = d; r.bob -= d; by -= d; continue; } }
       break;
     }

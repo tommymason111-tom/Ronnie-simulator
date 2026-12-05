@@ -11,6 +11,7 @@ import { launch, newPage, startGame, checker } from './lib/game.mjs';
 
 // (limits: fractions of the body as seen; mm. The old body: 3-9% torn standing to running, 13% in a fall, 0.4-0.7% inside
 // showing; the rigged one at 2.31.x: 0.3-1.2%, 2.7% in a fall, 0.1-0.2%)
+const SHAKE_1PC = ['ronnie', 'connor'], MAX_SKIN99 = 2.0;
 const STRETCH = 2.5, MAX_TORN = 0.015, MAX_TORN_FALL = 0.04, MAX_INSIDE = 0.004, MAX_JITTER = 3.0, MOUTH = 0.27;
 // (every squad member with a rig, one after another; RIG_WHO=ronnie,ethan for some. Ronnie is also checked against his
 // 32-bone trial; everyone else against their old body: the detailed rig must beat it in every pose)
@@ -26,7 +27,7 @@ export default async function () {
     console.log(`  ${WHO}:`);
     const p = await newPage(b, { width: 390, height: 844, mobile: true });
     await startGame(p, { place: 'grid', mode: 'roam', dev: true });
-    const r = await p.evaluate(async ([STRETCH, SHOW, WHO, TRIAL, TRACE]) => {
+    const r = await p.evaluate(async ([STRETCH, SHOW, WHO, TRIAL, TRACE, INW]) => {
       RS.renderer.setAnimationLoop(null); sessionStorage.setItem('rs_rigall', '1');      // (every body's skin worked out, seen or not: it's measured)
       const T = RS.THREE, out = { poses: {}, jitter: {}, clips: {} };
       const mk = (rig, x, kind) => { sessionStorage.setItem('rs_rig', rig); const av = RS.net.makeAvatar({ id: 'rigt' + rig + '_' + x, name: kind.toUpperCase(), char: WHO }); av.x0 = x; av.kind = kind; return av; };
@@ -113,7 +114,20 @@ export default async function () {
             for (let y = 0; y < 520; y++) for (let x = 0; x < 240; x++) { const si = ((519 - y) * 240 + x) * 4, di = (y * 240 + x) * 4; const on = px[si + 3]; id.data.set(on ? [px[si], px[si + 1], px[si + 2], 255] : [40, 60, 90, 255], di); }
             cx.putImageData(id, 0, 0); out.shots.push([poseName + '_' + av.kind + '_seen' + Math.round(a * 57), cv.toDataURL('image/png')]); } }
         for (const o of hid) o.visible = true; m.material = mat; if (parent) parent.add(rag.group); tg0.dispose();
-        return { inside: back / Math.max(1, body), torn: red / Math.max(1, body) }; };
+        // (RIG_WHERE=1: which skin bones the inside that shows belongs to: back faces drawn in their main bone's id)
+        let insideWhere;
+        if (INW && rag.rig) { const g = m.geometry, si = g.attributes.skinIndex, sw = g.attributes.skinWeight, n = si.count, col = new Float32Array(n * 3);
+          for (let v = 0; v < n; v++) { let bk = 0, bw = -1; for (let q = 0; q < 4; q++) { const w = sw.getComponent(v, q); if (w > bw) { bw = w; bk = si.getComponent(v, q); } } col[v * 3] = (bk & 255) / 255; col[v * 3 + 1] = (bk >> 8) / 255; col[v * 3 + 2] = 1; }
+          const had = g.attributes.color; g.setAttribute('color', new T.BufferAttribute(col, 3));
+          const idm = new T.MeshBasicMaterial({ side: T.DoubleSide, fog: false, vertexColors: true });
+          idm.onBeforeCompile = (sh) => { sh.vertexShader = sh.vertexShader.replace('#include <color_pars_vertex>', 'flat varying vec3 vColor;'); sh.fragmentShader = sh.fragmentShader.replace('#include <color_pars_fragment>', 'flat varying vec3 vColor;').replace('#include <dithering_fragment>', '#include <dithering_fragment>\n gl_FragColor = gl_FrontFacing ? vec4(0.0, 0.0, 0.0, 1.0) : vec4(vColor, 1.0);'); };
+          m.material = idm; ov.visible = false; sc.add(rag.group); const cnt = {};
+          for (const a of [0, Math.PI / 2, Math.PI, -Math.PI / 2]) { const yaw = rag.yaw + a, cm = new T.PerspectiveCamera(30, 240 / 520, 0.05, 50); cm.position.set(tg.x + Math.sin(yaw) * 4.2, tg.y + 0.4, tg.z + Math.cos(yaw) * 4.2); cm.lookAt(tg);
+            RS.renderer.setRenderTarget(rt); RS.renderer.setClearColor(0x000000, 0); RS.renderer.clear(); RS.renderer.render(sc, cm); RS.renderer.readRenderTargetPixels(rt, 0, 0, 240, 520, px); RS.renderer.setRenderTarget(null);
+            for (let i = 0; i < px.length; i += 4) { if (!px[i + 3] || px[i + 2] < 128) continue; const nm = m.skeleton.bones[px[i] + px[i + 1] * 256]; const k = nm ? nm.name : '?'; cnt[k] = (cnt[k] || 0) + 1; } }
+          m.material = mat; idm.dispose(); if (parent) parent.add(rag.group); if (had) g.setAttribute('color', had); else g.deleteAttribute('color');
+          insideWhere = Object.entries(cnt).sort((x, y) => y[1] - x[1]).slice(0, 6).map(x => x.join(':')).join(' '); }
+        return { inside: back / Math.max(1, body), torn: red / Math.max(1, body), insideWhere }; };
       const pose = (name) => { poseName = name; out.poses[name] = list.map(av => { const k = skin(av); return Object.assign(k, seeThrough(av)); }); };
       step(40); pose('stand');
       // walking steadily: every bone's path, its jitter what's left after a smooth curve through it (a 5-frame quadratic fit)
@@ -132,9 +146,13 @@ export default async function () {
           for (let f = 2; f < pts.length - 2; f++) { const sm = new T.Vector3(); [-3, 12, 17, 12, -3].forEach((w, j) => sm.addScaledVector(pts[f - 2 + j], w / 35)); s += sm.distanceToSquared(pts[f]); n++; }
           return [bones[k].name || '#' + k, +(Math.sqrt(s / n) * 1000).toFixed(2)]; }).sort((x, y) => y[1] - x[1]);
         // the skin: the worst point's shake (the same measure), and the points' average
-        const st = skinTracks[i], per = SKV.map((v, q) => { let s = 0, n = 0; for (let f = 2; f < st.length - 2; f++) { const sm = new T.Vector3(); [-3, 12, 17, 12, -3].forEach((w, j) => sm.addScaledVector(st[f - 2 + j][q], w / 35)); s += sm.distanceToSquared(st[f][q]); n++; } return Math.sqrt(s / n) * 1000; }).sort((x, y) => x - y);
+        const st = skinTracks[i], per0 = SKV.map((v, q) => { let s = 0, n = 0; for (let f = 2; f < st.length - 2; f++) { const sm = new T.Vector3(); [-3, 12, 17, 12, -3].forEach((w, j) => sm.addScaledVector(st[f - 2 + j][q], w / 35)); s += sm.distanceToSquared(st[f][q]); n++; } return Math.sqrt(s / n) * 1000; }), per = per0.slice().sort((x, y) => x - y);
+        // (RIG_WHERE: the skin's average shake by body part, the parts as the detailed rig names them)
+        let byPart; if (INW) { const rm = list[1].c.rag.mesh, g = rm.geometry, si = g.attributes.skinIndex, sw = g.attributes.skinWeight, acc = {};
+          SKV.forEach((v, q) => { let bk = 0, bw = -1; for (let j = 0; j < 4; j++) { const w = sw.getComponent(v, j); if (w > bw) { bw = w; bk = si.getComponent(v, j); } } const nm0 = rm.skeleton.bones[bk].name || '?', nm = nm0.startsWith('trunk') ? nm0.slice(0, 8) : nm0.replace(/_\d.*$/, '').replace(/_(l|r)$/, ''); (acc[nm] || (acc[nm] = [0, 0]))[0] += per0[q]; acc[nm][1]++; });
+          byPart = Object.entries(acc).sort((x, y) => y[1][0] - x[1][0]).slice(0, 10).map(([k, [a, c]]) => `${k} ${c}x${(a / c).toFixed(2)}`).join(', '); }
         const nd = list[i].c.rag.rig ? list[i].c.rag.rig.nd : bones.length, drv = each.filter(([nm]) => bones.findIndex(b => (b.name || '') === nm) < nd || nm.startsWith('#'));
-        return { mm: each[0][1], bone: each[0][0], drv: drv.length ? drv[0][1] : 0, drvBone: drv.length ? drv[0][0] : '', drvTop: drv.slice(0, 8).map(x => x.join(' ')).join(', '), top: each.slice(0, 4).map(x => x.join(' ')).join(', '), skinMax: +per[per.length - 1].toFixed(2), skin99: +per[Math.floor(per.length * 0.99)].toFixed(2), skinMean: +(per.reduce((a, c) => a + c, 0) / per.length).toFixed(3) }; });
+        return { mm: each[0][1], bone: each[0][0], drv: drv.length ? drv[0][1] : 0, drvBone: drv.length ? drv[0][0] : '', drvTop: drv.slice(0, 8).map(x => x.join(' ')).join(', ') + ' / ' + each.filter(([nm], q) => /^(hips|chest|head|spine_0.|neck|#[0-2])$/.test(nm)).map(x => x.join(' ')).join(', '), top: each.slice(0, 4).map(x => x.join(' ')).join(', '), skinMax: +per[per.length - 1].toFixed(2), skin99: +per[Math.floor(per.length * 0.99)].toFixed(2), skinMean: +(per.reduce((a, c) => a + c, 0) / per.length).toFixed(3), byPart }; });
       { const L = list[1].c.rag.clips; out.clips.walking = L ? ['idle', 'walk', 'jog', 'run'].filter(n => L.acts[n]).map(n => n + ' ' + L.acts[n].getEffectiveWeight().toFixed(2)) : null; }
       step(30, { v: 3.4 }); pose('run');
       step(40); step(30, { turn: 3 }); pose('turn');
@@ -156,7 +174,7 @@ export default async function () {
       for (const av of list) { av.down = 3; av.c.rag.setMode('ragdoll'); av.c.rag.parts.chest.body.velocity.set(fw.x * 3, 1, fw.z * 3); }
       step(45); pose('fall');
       return out;
-    }, [STRETCH, !!process.env.RIG_SHOT, WHO, TRIAL, process.env.RIG_TRACE || '']);
+    }, [STRETCH, !!process.env.RIG_SHOT, WHO, TRIAL, process.env.RIG_TRACE || '', !!process.env.RIG_WHERE]);
     if (r.trace) console.log('  trace ' + r.trace.map(x => x.join(':')).join(' ') + '\n  gait ' + (r.g || []).join(' '));
     console.log(`  loaded ${r.loaded} rigged ${r.rigged}`);
     if (process.env.RIG_SHOT) { fs.mkdirSync(process.env.RIG_SHOT, { recursive: true }); for (const [n, u] of r.shots || []) fs.writeFileSync(`${process.env.RIG_SHOT}/${TRIAL ? '' : WHO + '_'}${n}.png`, Buffer.from(u.split(',')[1], 'base64')); }
@@ -165,7 +183,7 @@ export default async function () {
       for (const [name, [old, rig, trial]] of Object.entries(r.poses)) {
         const pc = (x) => (x * 100).toFixed(2) + '%';
         console.log(`  ${name} (old -> ${TN} -> detailed): torn ${pc(old.torn)} -> ${pc(trial.torn)} -> ${pc(rig.torn)} of the body seen (worst ${old.worst}x -> ${trial.worst}x -> ${rig.worst}x), turned over ${pc(old.folded)} -> ${pc(trial.folded)} -> ${pc(rig.folded)}, inside showing ${pc(old.inside)} -> ${pc(trial.inside)} -> ${pc(rig.inside)}`);
-        if (process.env.RIG_WHERE) console.log(`    trial ${trial.where}\n    rig ${rig.where}`);
+        if (process.env.RIG_WHERE) console.log(`    trial ${trial.where}\n    rig ${rig.where}\n    rig's inside showing: ${rig.insideWhere}`);
         C.ok(rig.torn <= (name === 'fall' ? MAX_TORN_FALL : MAX_TORN), `${WHO} ${name}: ${pc(rig.torn)} of the rigged skin as seen is pulled past ${STRETCH}x its size (torn; at most ${pc(name === 'fall' ? MAX_TORN_FALL : MAX_TORN)})`);
         C.ok(rig.inside <= MAX_INSIDE, `${WHO} ${name}: the inside of the rigged skin shows on ${pc(rig.inside)} of it (see-through or inside out; at most ${pc(MAX_INSIDE)})`);
         // (the detailed rig against the 32-bone trial it replaced: never more torn, never more inside showing. The two fall
@@ -178,13 +196,22 @@ export default async function () {
       const [jo, jr, jt] = r.jitter;
       console.log(`  skin jitter walking (worst point / 99% of points / average, mm): old ${jo.skinMax} / ${jo.skin99} / ${jo.skinMean}; trial ${jt.skinMax} / ${jt.skin99} / ${jt.skinMean}; detailed ${jr.skinMax} / ${jr.skin99} / ${jr.skinMean}`);
       if (process.env.RIG_WHERE) console.log(`  driving bones' jitter: old ${jo.drvTop}; detailed ${jr.drvTop}`);
+      if (process.env.RIG_WHERE) console.log(`  skin shake by part (points x mm): old ${jo.byPart}\n    detailed ${jr.byPart}`);
       console.log(`  jitter walking: old ${jo.top}; trial ${jt.top}; detailed ${jr.top}; walk clips ${r.clips.walking}; eat ${JSON.stringify(r.clips.eat)}; throwing ${r.clips.throwing}`);
       // (the skeleton's driving bones: the same bones as the trial's; the skin bones of a detailed rig ride on the skin's
       // surface, further from the joints, so they swing further: the skin's own shake is what's measured for them)
       C.ok(jr.drv <= MAX_JITTER, `${WHO}: a rigged driving bone shakes while walking steadily: ${jr.drv}mm (${jr.drvBone}; at most ${MAX_JITTER}mm)`);
       // (against an old body, whose ragdoll stands differently and so walks a little differently: the average must be
-      // lower, the worst points within a tenth of its: they're a handful of points round the knee, and swing with the gait)
-      C.ok(jr.skin99 <= jt.skin99 * (TRIAL ? 1 : 1.1) && jr.skinMean <= jt.skinMean, `${WHO}: the detailed skin shakes no more than the ${TN}'s while walking (99% of points ${jr.skin99} vs ${jt.skin99}mm, average ${jr.skinMean} vs ${jt.skinMean}mm)`);
+      // lower, the shakiest 1% of points no more than its. Since 2.31.209 (gait.js: the hips no longer start or stop rising
+      // all at once, nor a foot jump as it lifts) every body's skin shakes 3-6 times less, ~0.3-0.4 mm on average, and what's
+      // left is the hips' own path, which differs between the two by their legs (hips 0.24 vs 0.25 mm): the average gets
+      // 2% of room for that, no more. SHAKE_1PC: the 1% allowance (the shakiest 1% of points may be 1.1x), only for whoever
+      // needs it (docs/characters/plan.md says why))
+      const k99 = SHAKE_1PC.includes(WHO) ? 1.1 : 1;
+      C.ok(jr.skin99 <= jt.skin99 * k99 && jr.skinMean <= jt.skinMean * (TRIAL ? 1 : 1.02), `${WHO}: the detailed skin shakes no more than the ${TN}'s while walking (99% of points ${jr.skin99} vs ${jt.skin99}mm, average ${jr.skinMean} vs ${jt.skinMean}mm)`);
+      // (and steady in itself: the shakiest 1% of the skin under 2 mm walking. Before 2.31.209 it was 2.1-4.4 mm, old bodies
+      // and rebuilt ones alike: the hips' corners and the lifting foot's jump, above)
+      C.ok(jr.skin99 <= MAX_SKIN99, `${WHO}: the detailed skin's shakiest 1% shakes ${jr.skin99}mm walking (at most ${MAX_SKIN99}mm)`);
       C.ok(r.clips.walking && r.clips.walking.some(w => /^(walk|jog)/.test(w) && +w.split(' ')[1] > 0.3), `the walk clips play while walking (${r.clips.walking})`);
       C.ok(r.clips.eat.nearMouth < MOUTH, `eating: the hand gets to the mouth (its palm ${r.clips.eat.nearMouth}m from the middle of the head; at most ${MOUTH})`);
       C.ok(r.clips.throwing, 'a throw plays the throwing clip');

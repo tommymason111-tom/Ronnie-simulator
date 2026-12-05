@@ -39,6 +39,18 @@ SOFT = {'belly': [1.6, 0.25, 0.03], 'chest': [2.0, 0.3, 0.02], 'butt': [1.8, 0.3
 def unit(v): v = np.asarray(v, float); return v / max(1e-9, np.linalg.norm(v))
 
 
+def arm_up(d, sx):
+    """The T-pose's "up" (+y) for an arm part pointing along d (sx: +1 his left, -1 his right), carried by the shortest
+    turn from straight out (sx, 0, 0) to d. A T-posed arm keeps +y exactly."""
+    d = unit(d); t = np.array([sx, 0.0, 0.0])
+    if d @ t > 0.8: return (0, 1, 0)
+    ax = np.cross(t, d); s_ = np.linalg.norm(ax); c = t @ d
+    if s_ < 1e-6: return (0, 1, 0)
+    k = ax / s_; v = np.array([0.0, 1.0, 0.0]); ang = math.atan2(s_, c)
+    r = v * math.cos(ang) + np.cross(k, v) * math.sin(ang) + k * (k @ v) * (1 - math.cos(ang))      # (Rodrigues)
+    return tuple(float(x) for x in unit(r))
+
+
 def main():
     who = sys.argv[1] if len(sys.argv) > 1 else 'ronnie'; C = CFG[who]
     src = os.path.join(ROOT, C['src']); out = os.path.join(ROOT, C['out'])
@@ -50,11 +62,7 @@ def main():
     J = C['joints']; bones = RC.bones_for(J); names = [b['name'] for b in bones]; ix = {n: i for i, n in enumerate(names)}; ND = len(bones)
     # ---- the 32-bone rig, exactly as rig_character.py makes it (its weights are the drivers' weights here)
     J4, W4, legside, inv = RC.weights(P, idx, bones, J)
-    T = idx.reshape(-1, 3); keep = np.ones(len(T), bool)
-    for s in ('l', 'r'):
-        md = names.index('middle_' + s); kn = np.array(J['knuckle']) * ([1, 1, 1] if s == 'l' else [-1, 1, 1])
-        ismid = (J4[:, 0] == md) & (W4[:, 0] > 0.5); past = np.abs(P[:, 0]) > abs(kn[0]) + 0.012
-        tm = ismid[T]; tp = past[T].all(1); keep &= ~(tm.any(1) & ~tm.all(1) & tp)
+    T = idx.reshape(-1, 3); keep = RC.middle_cut(P, T, J4, W4, names, J)
     keep2, ex = RC.crotch_caps(P, N, UV, T, J4, W4, names, inv, legside)
     T2 = T[keep & keep2]
     Pa, Na = P, N
@@ -171,10 +179,14 @@ def main():
         sh, el, wr, kn, tip = jn('shoulder', sx), jn('elbow', sx), jn('wrist', sx), jn('knuckle', sx), jn('tip', sx)
         hip, knee, ank, ball, toe = jn('hip', sx), jn('knee', sx), jn('ankle', sx), jn('ball', sx), jn('toe', sx)
         UA = ['upperarm_' + s, 'upperarm_twist_' + s]; FA = ['forearm_' + s, 'forearm_twist_' + s]
+        # (each arm part's "up": the top of the arm as it is in a T-pose (+y), carried round with the arm to where the scan
+        # holds it, by the shortest turn from straight out (as js/rig.js lines the clips up with the bind): a hanging arm's
+        # "up" is its outside, so every ring, corrective and armpit bone sits on the same part of the arm whatever the pose)
+        upUA, upFA = arm_up(el - sh, sx), arm_up(wr - el, sx)
         TH = ['thigh_' + s, 'thigh_twist_' + s]; SH = ['shin_' + s]
         uaT = lambda th, t, k: ('soft', {'tag': 'sleeve'}) if abs(t - 0.8) < 0.05 else ('blend', {})
-        ring('upperarm_' + s, sh, el, [0.06, 0.13, 0.2, 0.28, 0.4, 0.55, 0.68, 0.8, 0.92], 8, UA, up=(0, 1, 0), tagf=uaT, sx=sx)
-        ring('forearm_' + s, el, wr, [0.12, 0.35, 0.6, 0.85], 6, FA, up=(0, 1, 0), sx=sx)
+        ring('upperarm_' + s, sh, el, [0.06, 0.13, 0.2, 0.28, 0.4, 0.55, 0.68, 0.8, 0.92], 8, UA, up=upUA, tagf=uaT, sx=sx)
+        ring('forearm_' + s, el, wr, [0.12, 0.35, 0.6, 0.85], 6, FA, up=upFA, sx=sx)
         thT = lambda th, t, k: ('soft', {'tag': 'shorts'}) if abs(t - 0.75) < 0.06 else ('blend', {})
         ring('thigh_' + s, hip, knee, [0.05, 0.14, 0.25, 0.38, 0.55, 0.7, 0.8, 0.88, 0.95], 10, TH, up=(0, 0, 1), tagf=thT, sx=sx)
         ring('shin_' + s, knee, ank, [0.05, 0.16, 0.32, 0.55, 0.8, 0.95], 6, SH, up=(0, 0, 1), sx=sx)
@@ -183,45 +195,49 @@ def main():
         def corr(name, a, b, t, nms, joint, gains, up, M=4):
             def tg(th, tt, k): return 'corr', {'joint': joint, 'gain': gains[k % len(gains)]}
             ring(name, a, b, [t], M, nms, up=up, tagf=tg, h=0.02, sx=sx)
-        corr('shoulder_corr_' + s, sh, el, 0.0, ['clavicle_' + s, 'upperarm_twist_' + s, 'chest'], ['chest', 'uArm' + S_], [0.002, 0.001, 0.001, 0, 0, 0, 0.001, 0.001], (0, 1, 0), M=8)
+        corr('shoulder_corr_' + s, sh, el, 0.0, ['clavicle_' + s, 'upperarm_twist_' + s, 'chest'], ['chest', 'uArm' + S_], [0.002, 0.001, 0.001, 0, 0, 0, 0.001, 0.001], upUA, M=8)
         # (the deltoid and the top of the shoulder, on the body's side of the joint: where a raised arm pulls hardest)
         ring('deltoid_' + s, sh + np.array([-0.07 * sx, 0, 0]), sh, [0.0, 0.5], 8, ['clavicle_' + s, 'upperarm_twist_' + s, 'chest', 'spine_02'], up=(0, 1, 0), skip=lambda th, t: math.cos(th) < -0.3, h=0.015, sx=sx)
-        corr('elbow_corr_' + s, sh, el, 1.0, UA + FA, ['uArm' + S_, 'lArm' + S_], [0.002, 0.001, 0.002, 0.001, 0.002, 0.005, 0.01, 0.005], (0, 1, 0), M=8)   # (from the top round the front: the point of the elbow at the back)
-        corr('wrist_corr_' + s, el, wr, 1.0, FA + ['hand_' + s], ['lArm' + S_, 'hand_' + s], [0.003], (0, 1, 0))
+        corr('elbow_corr_' + s, sh, el, 1.0, UA + FA, ['uArm' + S_, 'lArm' + S_], [0.002, 0.001, 0.002, 0.001, 0.002, 0.005, 0.01, 0.005], upUA, M=8)   # (from the top round the front: the point of the elbow at the back)
+        corr('wrist_corr_' + s, el, wr, 1.0, FA + ['hand_' + s], ['lArm' + S_, 'hand_' + s], [0.003], upFA)
         corr('hip_corr_' + s, hip, knee, 0.0, ['hips'] + TH, ['pelvis', 'uLeg' + S_], [0.002, 0.002, 0.002, 0.004, 0.006, 0.004, 0, 0], (0, 0, 1), M=8)      # (front crease, out, buttock, in)
         corr('knee_corr_' + s, hip, knee, 1.0, TH + SH, ['uLeg' + S_, 'lLeg' + S_], [0.01, 0.005, 0.002, 0, 0, 0, 0.002, 0.005], (0, 0, 1), M=8)       # (the knee cap at the front, round the outside)
         # the armpit: half-way bones between the side of the chest and the underside of the arm (half the arm's turn: the
         # skin folds into the armpit instead of the arm's underside being dragged across the chest)
-        shX, shY, shZ = abs(J['shoulder'][0]), J['shoulder'][1], J['shoulder'][2]
+        # (laid out along the arm and its "up": below a T-posed arm, on the inside of a hanging one)
+        uad = unit(el - sh)
         for i, dz in enumerate((0.06, 0.0, -0.06)):
             for jj, (dx, dy) in enumerate(((0.035, -0.09), (0.07, -0.075))):
-                v = nearest([sx * (shX + dx), shY + dy, shZ + dz], ['chest', 'spine_02', 'upperarm_twist_' + s, 'upperarm_' + s, 'clavicle_' + s])
+                v = nearest(sh + dx * uad + dy * np.asarray(upUA) + np.array([0, 0, dz]), ['chest', 'spine_02', 'upperarm_twist_' + s, 'upperarm_' + s, 'clavicle_' + s])
                 add('armpit_%02d_%02d_%s' % (i + 1, jj + 1, s), v, 'blend', cmix=[['chest', 0.6 - 0.25 * jj], ['upperarm_twist_' + s, 0.4 + 0.25 * jj]])
         # the feet and toes
         ring('foot_' + s, ank, ball, [0.25, 0.7], 6, ['foot_' + s, 'shin_' + s], up=(0, 1, 0), h=0.025, sx=sx)
         ring('toe_' + s, ball, toe, [0.5], 3, ['toe_' + s, 'foot_' + s], up=(0, 1, 0), h=0.03, sx=sx)
         add('heel_' + s, towards(ank, [0, -0.6, -1], ['foot_' + s, 'shin_' + s]))
-        # the hand: the palm (back and front), each finger's three joints (back and pad), the thumb
+        # the hand: the palm (back and front), each finger's three joints (back and pad), the thumb. Laid out on the
+        # hand's own axes (RC.hand_axes: along the fingers, across them towards the thumb, the palm's facing), so a hand
+        # held palm down (a T-pose), palm in (arms down) or palm forwards gets the same layout
         HA = ['hand_' + s]; FI = ['fingers_' + s, 'middle_' + s]
-        along = unit(kn - wr)
-        hv = np.where(in_set(HA + FI))[0]; z0, z1 = W[hv, 2].min(), W[hv, 2].max()
+        hv = np.where(in_set(HA + FI))[0]; fv = np.where(in_set(FI))[0]
+        AX = RC.hand_axes(W[hv], W[fv] if len(fv) else W[hv], J, s); wd, back = AX['width'], -AX['palm']
+        across = lambda p, u, U: p + wd * (U[0] + u * (U[1] - U[0]) - (p - AX['c']) @ wd)       # (p moved across the hand to u of U)
+        hu = (W[hv] - AX['c']) @ wd; HU = (hu.min(), hu.max())
         for i, t in enumerate((0.3, 0.7)):
             for j, u in enumerate((0.15, 0.4, 0.62, 0.85)):
-                p = wr + t * (kn - wr); p[2] = z0 + u * (z1 - z0)
+                p = across(wr + t * (kn - wr), u, HU)
                 for side_, dy in (('back', 1), ('palm', -1)):
-                    p2 = p.copy(); p2[1] += dy * 0.03; add('%s_%02d_%02d_%s' % ('palm' if side_ == 'palm' else 'hand', i + 1, j + 1, s), nearest(p2, HA), 'blend')
-        fv = np.where(in_set(FI))[0]
+                    p2 = p + back * dy * 0.03; add('%s_%02d_%02d_%s' % ('palm' if side_ == 'palm' else 'hand', i + 1, j + 1, s), nearest(p2, HA), 'blend')
         if len(fv):
-            fz0, fz1 = W[fv, 2].min(), W[fv, 2].max(); fx0, fx1 = abs(kn[0]), abs(tip[0])
+            fu = (W[fv] - AX['c']) @ wd; FU = (fu.min(), fu.max())
             for fi, (fname, u) in enumerate((('little', 0.13), ('ring', 0.38), ('middle', 0.615), ('index', 0.865))):
                 for seg, t in enumerate((0.17, 0.5, 0.83)):
-                    p = kn + (tip - kn) * t; p[2] = fz0 + u * (fz1 - fz0)
+                    p = across(kn + (tip - kn) * t, u, FU)
                     for side_, dy in (('', 1), ('_pad', -1)):
-                        p2 = p.copy(); p2[1] += dy * 0.02
+                        p2 = p + back * dy * 0.02
                         add('%s_%02d%s_%s' % (fname, seg + 1, side_, s), nearest(p2, FI), 'finger', seg=seg, mid=fname == 'middle', side=s)
         # (the thumb: along the index side of the palm, from the wrist)
         for k, t in enumerate((0.35, 0.6, 0.85)):
-            p = wr + t * (kn - wr); p[2] = z1 + 0.01; add('thumb_%02d_%s' % (k + 1, s), nearest(p, HA), 'blend', gap=0.004)
+            p = across(wr + t * (kn - wr), 1, HU) + wd * 0.01; add('thumb_%02d_%s' % (k + 1, s), nearest(p, HA), 'blend', gap=0.004)
     # ---- the bones' places, normals and drivers
     # (each skin bone's drivers: the drivers' weights averaged over the skin round it, along the surface, so neighbouring
     # skin bones never move very differently: the 32-bone weights change over a centimetre or two in places)
@@ -257,7 +273,10 @@ def main():
     SJ = (order[:4].T + ND).astype(np.int64); SW = w.T
     J4n, W4n = SJ[winv], SW[winv]
     # ---- the file: the original points (and the crotch caps), the cut triangles, the drivers + the skin bones
-    rig = {'v': 2, 'who': who, 'joints': J, 'drivers': ND, 'soft': SOFT,
+    # (a character's own springs, where theirs differ from Ronnie's: chars.json "soft", e.g. {"chest": [2.0, 0.3, 0.005]}
+    # for a firm chest that a fast throw would otherwise swing into a fold)
+    soft = {**SOFT, **C.get('soft', {})}
+    rig = {'v': 2, 'who': who, 'joints': J, 'drivers': ND, 'soft': soft,
            'bones': [{'name': b['name'], 'head': b['head'], 'tail': b['tail'], 'parent': b['parent']} for b in bones] +
                     [{'name': b['name'], 'head': [round(x, 5) for x in b['head']], 'parent': b['parent'], 'kind': b['kind'], 'c': b['c'], 'n': b['n'], **({'p': b['p']} if b['p'] else {})} for b in allb]}
     allbones = bones + [dict(name=b['name'], head=b['head'], tail=b['tail'], parent=b['parent']) for b in allb]

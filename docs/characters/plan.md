@@ -127,7 +127,7 @@ The scans we have are drawn at full detail on phones already (the HIGH tier show
   rooms at 1-3 fps under swiftshader with other agents' tests, so the in-room ms are 2-3x the quiet ones, and the
   springs do 8 substeps a frame at dt 1/15 instead of 2.) `tests/rigview.test.mjs`; `rs_rigall=1` works every body
   out every frame (rig and rigdetail tests); `rs_fakechars=connor,ethan` makes the `?devmp` bots play those.
-- The 1% knee allowance (`tests/rig.test.mjs`: the shakiest 1% of skin points may be 1.1x the old body's): Connor only.
+- The 1% knee allowance (`tests/rig.test.mjs` `SHAKE_1PC`: the shakiest 1% of skin points may be 1.1x the old body's): Connor, and Ronnie from 2.31.209 (below).
 - Ben (2.31.208, 810 bones): his toe shake was the lifting-foot jump above; his skin's shake round the right knee
   (99% of points 3.86 vs 3.21 mm) was another: a stretched trailing leg's lift point was pulled into reach of the hips
   as if they weren't lowered for it, so the foot jumped ~50 mm the frame it lifted. gait.js now measures that reach from
@@ -142,9 +142,29 @@ The scans we have are drawn at full detail on phones already (the HIGH tier show
   4.8 -> 0.10%, a fall 10.6 -> 0.4%; Alfie walking 2.7 -> 0.05%, running 6.0 -> 0.15%, a fall 10.6 -> 0.6%. Inside
   showing 0.16-0.51% -> 0.02-0.15%. Worst stretch 40-300x -> 3-9x. Skin shake walking (99% of points) Chloe 4.95 ->
   4.43 mm, Alfie 3.73 -> 3.21. Neither needs the 1% allowance.
-- Ian and Aidan W: joints and rigs made (chars.json), not rolled out yet: Ian's skin tears on 1.65% eating (limit
-  1.5%; 17x worst stretch even standing: look where), Aidan W's inside shows on 0.09% throwing against his old body's
-  0.06%, and since 2.31.208 his skin shakes 2.66 mm walking (99%) against his old body's 2.16 (the old body's feet got
-  steadier with the gait fixes, his detailed skin a little less).
+- 2.31.209, Ian (813 bones) and Aidan W (829):
+  - Ian's 17x stretch standing was his hands: his scan holds them thumb up, palm forwards, and detail.py laid the finger
+    and palm bones across the hand by z (palm down), so the little finger's tip took the middle finger's first joint.
+    The hands are now laid out on their own axes (`rig_character.hand_axes`: along = wrist to tip, across = the palm's
+    widest spread square to that, its sign towards the thumb, the palm by the cross product), as are the middle finger's
+    split and cut (`middle_cut`). His tear eating (1.70%) was his shoulder joint 4 cm in front of his arm's centre line
+    (z 0.004 against the arm's -0.04, 2 cm high): moved to [0.22, 1.40, -0.035]. Old -> detailed, torn skin: standing
+    1.8 -> 0.06%, eating 3.7 -> 0.34%, running 8.4 -> 0.45%, a fall 17 -> 2.7%; worst stretch 39-84x -> 3-23x.
+  - Aidan W's inside showing throwing (0.08-0.10% against 0.05-0.06%) was his chest spring (2 cm of give, made for
+    Ronnie's) swinging into a fold at the front of his left shoulder in the throw (`RIG_WHERE=1` now names the skin
+    bones whose inside shows). chars.json can now carry a character's own springs (`soft`); his chest has 5 mm.
+    Throwing 0.05 = 0.05%; torn walking 3.9 -> 0.08%, a fall 10 -> 0.8%.
+  - Walking shake (everyone's, gait.js): a foot that lifted off stretched had the hips rise at full speed at once (the
+    leg went straight, then snapped bent a few frames in: the knee jumped 45 mm in a frame), the hips stopped rising
+    dead (a corner in every bone's path), and the lifting foot was taken from hips 2 cm higher than they were (a 2 cm
+    jump). Now a just-lifted foot counts in the hips' lowering early in its swing, the hips' rise speeds up at most
+    8 m/s/s and eases into where it settles, and the lift is taken from where the hips are. Skin shake walking (99% of
+    points) fell from 2.1-4.4 mm to 1.1-1.5 mm, the average from ~1.3 to ~0.35 mm, old bodies and rebuilt ones alike.
+    `tests/rig.test.mjs` now also checks the shakiest 1% under 2 mm (it failed for every body before).
+  - At that floor what's left is each body's hips' path, which differs by its legs (old 0.24, rebuilt 0.25 mm): the
+    average gets 2% of room against the old body. The 1% allowance (`SHAKE_1PC`): Ronnie (1.50 vs his trial's
+    1.48 mm) and Connor (1.50 vs 1.49); everyone else's shakiest 1% is no more than their old body's.
+- `locomotion` (2.31.209, docs/wiki/problems.md): the upper-thigh count was a test bug (skin bones read as parts); the
+  fat sprint's arms swinging with the legs was real: the clips' arms are now timed to gait.js's arm phase.
 - Not started: Harry, Aidan, Noah, Oliver, Dylan (arms down) and Lewis
   (arms forward): autojoints.py takes T-poses only, and bone heat with arms against the sides needs a look first.

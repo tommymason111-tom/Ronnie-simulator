@@ -216,6 +216,8 @@ export const SQUAD = {
   ian: {
     name: 'Ian', color: '#6B8E23', voicePitch: 0.72,
     model: './assets/squad/ian.glb', modelBody: { h: 1.78, girth: 1.3, bind: { sh: [0.22, 1.42, 0], el: [0.50, 1.41, 0], ha: [0.88, 1.42, 0], hipX: 0.11, hipY: 0.86, kneeY: 0.48, neckY: 1.47, topY: 1.78, headZ: 0.08, chestW: 0.21, chestD: 0.15, pelvisW: 0.18, arm: 0.06, leg: 0.09 } },
+    // the detailed rig (tools/rig: autojoints.py, detail.py; js/rig.js), its bind = the rig's joints (tools/rig/chars.json)
+    rig: { on: true, model: './assets/squad/ian_rig.glb', bind: { sh: [0.22, 1.4, -0.035], el: [0.5, 1.395, -0.057], ha: [0.883, 1.446, -0.036], hipX: 0.11, hipY: 0.86, kneeY: 0.48, kneeX: 0.129, ankX: 0.169, neckY: 1.49, topY: 1.78, headZ: -0.005, zOff: 0.008, chestW: 0.21, chestD: 0.15, pelvisW: 0.18, arm: 0.06, leg: 0.09 } },
     body: { h: 1.78, sw: 1.1, girth: 1.3, limb: 1.0 },
     look: { skin: SKIN.fair, hair: { style: 'short', color: 0xbdbdbd }, beard: { style: 'full', color: 0xd0d0d0 }, top: 0x3a3020, sleeves: 'long', bottom: 0x4a5a2a, legs: 'trousers', shoes: 0x555555, cap: 0x8a9a7a, prop: 'rod' },
     title: 'THE HEALTHY BARBECUE', fail: 'fired up a "healthy" barbecue of grilled veg. Ronnie ate the burgers off the side.',
@@ -274,6 +276,8 @@ export const SQUAD = {
   aidanw: {
     name: 'Aidan W', color: '#132257', voicePitch: 1.05, stayPut: true,
     model: './assets/squad/aidanw.glb', modelBody: { h: 1.68, girth: 1.1, bind: { sh: [0.20, 1.36, 0], el: [0.48, 1.37, 0], ha: [0.78, 1.37, 0], hipX: 0.10, hipY: 0.85, kneeY: 0.47, neckY: 1.44, topY: 1.68, headZ: 0.03, chestW: 0.19, chestD: 0.14, pelvisW: 0.16, arm: 0.05, leg: 0.08 } },
+    // the detailed rig (tools/rig: autojoints.py, detail.py; js/rig.js), its bind = the rig's joints (tools/rig/chars.json)
+    rig: { on: true, model: './assets/squad/aidanw_rig.glb', bind: { sh: [0.2, 1.36, -0.023], el: [0.48, 1.36, -0.026], ha: [0.839, 1.367, -0.02], hipX: 0.1, hipY: 0.85, kneeY: 0.47, kneeX: 0.097, ankX: 0.129, neckY: 1.46, topY: 1.68, headZ: 0.009, zOff: -0.004, chestW: 0.19, chestD: 0.14, pelvisW: 0.16, arm: 0.05, leg: 0.08 } },
     body: { h: 1.68, sw: 0.95, girth: 1.05, limb: 0.9 },
     look: { skin: SKIN.light, hair: { style: 'short', color: 0x3a2618 }, top: 0x132257, sleeves: 'short', bottom: 0x222222, legs: 'trousers', shoes: 0xf5f5f5 },
     title: 'THE KNEE', fail: 'told Ronnie about his knee for so long Ronnie ate the physio\'s leaflet.',

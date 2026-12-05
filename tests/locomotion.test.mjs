@@ -121,7 +121,7 @@ export default async function () {
         const r = c.rag, M = r.mesh, G = M.geometry, si = G.attributes.skinIndex, sw = G.attributes.skinWeight, ps = G.attributes.position, nr = G.attributes.normal, D = r.defs, kH = r.height / 1.68;
         r.fat = 1; c.heavy = 1; c.active = false;
         const bi = (n) => D.findIndex(d => d.name === n), hipY = r.parts.uLegL.def.a.y, hz = r.parts.uLegL.def.a.z;
-        const share = (i, set) => { let t = 0; for (let j = 0; j < 4; j++) if (set.includes(si.getComponent(i, j))) t += sw.getComponent(i, j); return t; };
+        const share = (i, set) => { let t = 0; for (let j = 0; j < 4; j++) if (set.includes(r.coarseOf(si.getComponent(i, j)))) t += sw.getComponent(i, j); return t; };      // (a detailed rig's skin hangs on skin bones: each counts as its driver, ragdoll.js coarseOf)
         const rb = (...ns) => ns.map(n => M.skeleton.bones.findIndex(x => x.name === n)).filter(k => k >= 0);      // (a rigged body's in-between bones: js/rig.js)
         const TH = [bi('uLegL'), bi('uLegR'), ...rb('thigh_twist_l', 'thigh_twist_r')], TO = [bi('pelvis'), bi('chest'), ...rb('spine_01', 'spine_02')], thighV = [], bellyV = [];
         for (let i = 0; i < ps.count; i++) { const y = ps.getY(i), z = ps.getZ(i); if (z < hz) continue;
