@@ -26,5 +26,7 @@ export const ALLOW = [
   { place: 'pub', type: 'zfight', a: 'dressSeg@pub\\.js|halfDress@pub\\.js|< paper@pub\\.js|lintel@pub\\.js', either: true, max: 0.005, why: "hairlines (under 50cm2) where a moulding's or a paper's cut end or back lies in the plane of the face it stops against, behind the moulding" },
   { place: 'pub', type: ['overlap', 'through'], a: 'lintel@pub\\.js', b: 'clad@pub\\.js', either: true, max: 0.02, why: "a doorway's architrave plinth blocks are fixed over the brick slips beside it" },
   { place: 'pub', type: ['overlap', 'into', 'through', 'zfight'], a: 'darkPost@pub\\.js', either: true, max: 0.09, why: 'the dark posts stand at the ends and corners of the half walls and panel walls: the walls (and a pillar) run into them, as in a real framed partition' },
+  { place: 'pub', type: 'float', a: '^box@kit\\.js:\\d+ < buildPub@pub\\.js', near: [-2.72, 2.45, 15.5, 3.0], max: 2.7, why: "the flowers in the conservatory's hanging baskets sit in their ball of leaves, and the audit leaves foliage out, so nothing seems to hold them up" },
+  { place: 'pub', type: 'overlap', a: 'seg@pub\\.js', b: 'R@pub\\.js', either: true, max: 0.12, why: "the footbridges' stringers bear on the stream's sleeper edges, notched into them" },
   { place: 'pub', type: 'overlap', near: [-10.35, 1.05, -5.95, 0.2], max: 0.1, why: "the kitchen pass's cutlery caddy: knives, forks and spoons jumbled in their pots lean on each other" },
 ];

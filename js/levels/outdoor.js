@@ -3,6 +3,7 @@
 // foliage (hedges and trees covered in hundreds of overlapping leaf clumps, not smooth shapes).
 import * as THREE from 'three';
 import { part } from '../geo.js';
+import { tag, GLAZE, STONE } from './surface.js';
 import { groundPatch } from './ground.js';
 
 // ---- the sky: a big sphere that follows the camera, drawn behind everything
@@ -194,12 +195,21 @@ export function grassTufts(k, x0, z0, x1, z1, n, { y = 0, keep = () => true, col
       g.setAttribute('color', new THREE.Float32BufferAttribute(new Float32Array(nv * 3).map((_, j) => [cc.r, cc.g, cc.b][j % 3]), 3)); const g2 = g.clone(); g2.index.array.reverse(); list.push(g, g2); } }
 }
 
+// a glazed pot (2.31.193): a turned body with a foot, a rolled rim in its own colour, a saucer under it, soil with bark
+// chips; ph its height, pr its radius at the top, s the scale of the details
+function potParts(k, x, z, ph, pr, s, pot, rim) {
+  const L = (pts, col, gl) => k.parts.push(tag(part(new THREE.LatheGeometry(pts.map(([r, y]) => new THREE.Vector2(r, y)), 20), col, [x, 0, z]), GLAZE, gl));
+  L([[0, 0], [pr * 0.86, 0], [pr * 0.9, 0.004], [pr * 0.92, 0.028 * s], [pr * 0.89, 0.03 * s], [pr * 0.87, 0.01], [0, 0.01]], shade(pot, 0.85), 0.5);   // the saucer
+  L([[0, 0.012], [pr * 0.74, 0.012], [pr * 0.76, 0.012 + 0.025 * s], [pr * 0.74, 0.012 + 0.035 * s], [pr * 0.97, ph - 0.07 * s], [pr * 1.0, ph - 0.06 * s], [pr * 0.94, ph - 0.06 * s]], pot, 0.6);   // the body on its foot
+  L([[pr * 1.0, ph - 0.062 * s], [pr * 1.05, ph - 0.05 * s], [pr * 1.065, ph - 0.025 * s], [pr * 1.055, ph - 0.006 * s], [pr * 1.03, ph], [pr * 0.95, ph], [pr * 0.94, ph - 0.03 * s], [pr * 0.94, ph - 0.062 * s]], rim, 0.65);   // the rolled rim
+  k.parts.push(tag(part(new THREE.CylinderGeometry(pr * 0.94, pr * 0.94, 0.02, 16), 0x3a2a1c, [x, ph - 0.03, z]), STONE, 0.05));   // the soil
+  for (let i = 0; i < 8; i++) { const a = i * 2.4, r = pr * (0.3 + (i % 3) * 0.2); k.parts.push(part(new THREE.BoxGeometry(0.03 * s, 0.008, 0.018 * s), i % 2 ? 0x6a4a2a : 0x5a3e24, [x + Math.cos(a) * r, ph - 0.018, z + Math.sin(a) * r], [0, a, 0])); }   // bark chips
+}
+
 // ---- a full potted plant (a kentia-palm / fern sort: arching fronds thick with leaflets) in a pot with soil
 export function pottedPlant(k, x, z, { s = 1, pot = 0x2a2420, rim = null, fronds = 18, kind = 'palm' } = {}) {
   const ph = 0.46 * s, pr = 0.22 * s;
-  k.parts.push(part(new THREE.CylinderGeometry(pr, pr * 0.75, ph, 18), pot, [x, ph / 2, z]));
-  k.parts.push(part(new THREE.CylinderGeometry(pr * 1.06, pr * 1.06, 0.04 * s, 18), rim ?? shade(pot, 1.25), [x, ph - 0.01, z]));
-  k.parts.push(part(new THREE.CylinderGeometry(pr * 0.96, pr * 0.96, 0.02, 16), 0x3a2a1c, [x, ph - 0.02, z]));
+  potParts(k, x, z, ph, pr, s, pot, rim ?? shade(pot, 1.25));
   k.blockers.push({ x0: x - pr, x1: x + pr, z0: z - pr, z1: z + pr, y1: ph });
   const LEAF = [0x2e6a26, 0x3a7a2e, 0x2a5e22, 0x468a34, 0x356e28];
   if (kind === 'bush') { leafyBall(k, x, ph + 0.35 * s, z, 0.42 * s, { n: 90, r: 0.07 * s }); return; }
@@ -316,7 +326,7 @@ export function terrace(k, scene, { ox, oz, ry = 0, n = 5, w = 5.0, D = 7.5, eav
     if (r < 0.45) { const sx = cx + (rnd() - 0.5) * 1.6, sz = -garden + 1.6; B(1.8, 1.9, 1.4, sx, 0.95, sz, [0x5a6a4a, 0x7a5a3a, 0x3a4a5a][Math.floor(rnd() * 3)]); P(new THREE.CylinderGeometry(0.01, 1.3, 0.5, 4, 1), 0x2a2a2a, sx, 2.15, sz, 0, 0); B(0.7, 1.6, 0.03, sx, 0.85, sz - 0.71, 0x4a3a2a); }   // a shed
     else if (r < 0.65) { const tx = cx, tz = -garden * 0.55; P(new THREE.CylinderGeometry(1.6, 1.6, 0.05, 24), 0x111111, tx, 0.75, tz); P(new THREE.TorusGeometry(1.65, 0.05, 6, 24), 0x2a6ad8, tx, 0.77, tz, Math.PI / 2); for (let q = 0; q < 6; q++) B(0.04, 0.75, 0.04, tx + Math.cos(q) * 1.6, 0.37, tz + Math.sin(q) * 1.6, 0x888888); }   // a trampoline
     if (rnd() < 0.5) { B(0.05, 1.9, 0.05, cx - 1.6, 0.95, -garden * 0.4, 0x999999); B(0.05, 1.9, 0.05, cx + 1.6, 0.95, -garden * 0.4, 0x999999); B(3.2, 0.01, 0.01, cx, 1.85, -garden * 0.4, 0xdddddd);
-      for (let q = 0; q < 5; q++) B(0.4, 0.5 + rnd() * 0.3, 0.02, cx - 1.2 + q * 0.6, 1.55, -garden * 0.4, [0xffffff, 0x2a4a8a, 0xc83a3a, 0xf2d24a, 0x7aa0c8][q]); }   // washing out on the line
+      for (let q = 0; q < 5; q++) { const h = 0.5 + rnd() * 0.3; B(0.4, h, 0.02, cx - 1.2 + q * 0.6, 1.845 - h / 2, -garden * 0.4, [0xffffff, 0x2a4a8a, 0xc83a3a, 0xf2d24a, 0x7aa0c8][q]); } }   // washing out on the line (hung from it)
     for (let q = 0; q < 3; q++) { const bx = x0 + 0.5 + rnd() * (w - 1.0), bz = -0.8 - rnd() * (garden - 1.6); leafyBall(k, ...new THREE.Vector3(bx, 0.45, bz).applyMatrix4(M4).toArray(), 0.4 + rnd() * 0.3, { n: 40, r: 0.12 }); }
     // gutter, downpipe, a stack on the party wall, the pots
     B(w, 0.1, 0.12, cx, eave + 0.02, -0.08, 0x2a2a2a); P(new THREE.CylinderGeometry(0.04, 0.04, eave, 8), 0x2a2a2a, x0 + 0.15, eave / 2, -0.06);
@@ -348,10 +358,8 @@ function roofTex() {
 export function figTree(k, x, z, { h = 2.1, pot = 0x2a2420, rim = 0xc9a24a } = {}) {
   seed = (Math.abs(Math.round(x * 1000 + z * 77)) % 2147483646) + 1;
   const ph = 0.44, pr = 0.24;
-  k.parts.push(part(new THREE.CylinderGeometry(pr, pr * 0.78, ph, 20), pot, [x, ph / 2, z]));
-  k.parts.push(part(new THREE.CylinderGeometry(pr * 1.06, pr * 1.06, 0.04, 20), rim, [x, ph - 0.01, z]));
-  k.parts.push(part(new THREE.CylinderGeometry(pr * 0.96, pr * 0.96, 0.02, 16), 0x3a2a1c, [x, ph - 0.02, z]));
-  for (let i = 0; i < 7; i++) k.parts.push(part(new THREE.SphereGeometry(0.02, 5, 3), 0x8a8478, [x + Math.cos(i * 2.3) * 0.15, ph - 0.005, z + Math.sin(i * 2.3) * 0.15], [0, 0, 0], [1, 0.5, 1]));   // pebbles on the soil
+  potParts(k, x, z, ph, pr, 1, pot, rim);
+  for (let i = 0; i < 7; i++) k.parts.push(part(new THREE.SphereGeometry(0.02, 5, 3), 0x8a8478, [x + Math.cos(i * 2.3) * 0.15, ph - 0.015, z + Math.sin(i * 2.3) * 0.15], [0, 0, 0], [1, 0.5, 1]));   // pebbles on the soil
   k.blockers.push({ x0: x - pr, x1: x + pr, z0: z - pr, z1: z + pr, y1: ph });
   const BARK = 0x7a6a58, seg = (p, q, r0, r1, col = BARK) => { const d = new THREE.Vector3().subVectors(q, p), L = d.length(); const g = new THREE.CylinderGeometry(r1, r0, L, 6); g.applyQuaternion(new THREE.Quaternion().setFromUnitVectors(new THREE.Vector3(0, 1, 0), d.normalize())); k.parts.push(part(g, col, [(p.x + q.x) / 2, (p.y + q.y) / 2, (p.z + q.z) / 2])); };
   const LEAF = [0x1f4a1a, 0x2a5a20, 0x346a26, 0x2e6224, 0x3e7a2c, 0x264e1c];

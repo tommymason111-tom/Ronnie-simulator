@@ -2696,9 +2696,14 @@ export function buildPub(scene) {
     railX(GX0, -6.4, 19.4); railX(-4.8, 5.4, 19.4); railX(7.0, GX1, 19.4); railZ(GX0, GZ + 0.11, 19.28);
     // picnic bench: top of five planks, two seats, A-frame legs, cross braces (local x along the table)
     const UMB = canvasTex(128, 256, (g, w, h) => { g.fillStyle = '#f2c81a'; g.fillRect(0, 0, w, h); g.fillStyle = 'rgba(255,255,255,0.18)'; for (let x = 0; x < w; x += 32) g.fillRect(x, 0, 4, h); g.fillStyle = '#7a1a2a'; g.font = '900 54px Georgia, serif'; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText('B', w / 2, h * 0.38); g.font = '900 20px Georgia, serif'; g.save(); g.translate(w / 2, h * 0.68); g.rotate(-Math.PI / 2); g.fillText('BULMERS', 0, 0); g.restore(); });
-    const umbM = new THREE.MeshLambertMaterial({ map: UMB }); umbM.userData.sway = 0.1;      // (weather.js: parasols flap in the wind)
+    const umbM = new THREE.MeshLambertMaterial({ map: UMB, side: THREE.DoubleSide });      // (two-sided: the canopy is seen from under it)
+    umbM.userData.sway = 0.1;      // (weather.js: parasols flap in the wind)
     const poleM = new THREE.MeshLambertMaterial({ color: 0xd8d8d8 });
-    const closedG = new THREE.LatheGeometry([[0.002, 0], [0.05, 0.05], [0.13, 0.35], [0.11, 0.9], [0.05, 1.15], [0.02, 1.25], [0, 1.25]].map(([a, b]) => new THREE.Vector2(a, b)), 10);
+    const closedG = mergeGeometries([new THREE.LatheGeometry([[0.002, 0], [0.05, 0.05], [0.13, 0.35], [0.11, 0.9], [0.05, 1.15], [0.02, 1.25], [0, 1.25]].map(([a, b]) => new THREE.Vector2(a, b)), 10),
+      new THREE.TorusGeometry(0.124, 0.009, 5, 16).rotateX(Math.PI / 2).translate(0, 0.62, 0),      // a furled one's tie strap, its finial, the rib tips at the bottom
+      new THREE.LatheGeometry([[0, 0], [0.03, 0], [0.03, 0.02], [0.015, 0.04], [0.022, 0.07], [0, 0.1]].map(([a, b]) => new THREE.Vector2(a, b)), 10).translate(0, 1.24, 0),
+      ...[0, 1, 2, 3, 4, 5, 6, 7].map(i => new THREE.CylinderGeometry(0.007, 0.005, 0.04, 5).translate(0.06, 0.06, 0).rotateY(i * Math.PI / 4))]);
+    { const uv = closedG.attributes.uv, n0 = 11 * 7; for (let j = n0; j < uv.count; j++) uv.setXY(j, 0.1, 0.52); }
     // the open canopy: eight panels that sag between the ribs, a scalloped valance round the edge, a finial on top
     const openG = (() => { const c = new THREE.ConeGeometry(1.25, 0.42, 32, 4, true); c.translate(0, 0.21, 0); const P = c.attributes.position;
       for (let i = 0; i < P.count; i++) { const x = P.getX(i), z = P.getZ(i), r = Math.hypot(x, z), th = Math.atan2(z, x), sag = Math.sin(th * 4) ** 2; P.setY(i, P.getY(i) - 0.05 * (r / 1.25) * sag); }
@@ -2707,7 +2712,13 @@ export function buildPub(scene) {
       for (let i = 0; i < V.count; i++) { const th = Math.atan2(V.getZ(i), V.getX(i)); if (V.getY(i) < 0) V.setY(i, V.getY(i) + 0.05 * Math.abs(Math.sin(th * 16))); } v.translate(0, -0.06, 0); v.computeVertexNormals();
       const f = new THREE.LatheGeometry([[0.0, 0], [0.04, 0.0], [0.04, 0.03], [0.02, 0.05], [0.03, 0.09], [0.0, 0.12]].map(([a, b]) => new THREE.Vector2(a, b)), 12); f.translate(0, 0.41, 0);
       const hub = new THREE.CylinderGeometry(0.06, 0.04, 0.08, 12), run = new THREE.CylinderGeometry(0.03, 0.04, 0.1, 10).translate(0, -0.2, 0);   // the top hub, the runner below it
-      return mergeGeometries([c, v, f, hub, run]); })();
+      const ribs = [];      // the ribs under the canopy, the stretchers up to them from the runner, the tips (2.31.192)
+      for (let i = 0; i < 8; i++) { const th = i * Math.PI / 4;
+        ribs.push(new THREE.CylinderGeometry(0.006, 0.006, 1.25, 5).rotateZ(-1.879).translate(0.625, 0.198, 0).rotateY(-th));
+        ribs.push(new THREE.CylinderGeometry(0.005, 0.005, 0.7, 5).rotateZ(-0.952).translate(0.315, 0.003, 0).rotateY(-th));
+        ribs.push(new THREE.CylinderGeometry(0.009, 0.006, 0.03, 6).translate(1.235, -0.012, 0).rotateY(-th)); }
+      for (const g of ribs) { const uv = g.attributes.uv; for (let j = 0; j < uv.count; j++) uv.setXY(j, 0.1, 0.52); }   // (the plain colour of the cloth)
+      return mergeGeometries([c, v, f, hub, run, ...ribs]); })();
     // the pole: tapered, the crank just above the table (below a furled canopy); an open one's runner and top hub are
     // part of its canopy
     const poleG = mergeGeometries([[new THREE.CylinderGeometry(0.019, 0.023, 2.36, 10), 1.18], [new THREE.CylinderGeometry(0.035, 0.035, 0.08, 10), 1.0],
@@ -2779,7 +2790,17 @@ export function buildPub(scene) {
       Pt(lathe([[0, 0], [0.34, 0], [0.355, 0.006], [0.36, 0.02], [0.355, 0.034], [0.34, 0.04], [0, 0.04]], 32), 0x5a3a20, KW, 0.4, x, 0.9, z, [0, 0, 0], XA);
       k.colliders.push({ min: new THREE.Vector3(x - 0.3, 0.88, z - 0.3), max: new THREE.Vector3(x + 0.3, 0.94, z + 0.3) }); blk(x - 0.33, z - 0.33, x + 0.33, z + 0.33, 0.94); k.spawns.push(new THREE.Vector3(x, 1.0, z)); };
     const HEDGE = hedgeTex(), hedge = (x0, z0, x1, z1, h = 1.3) => leafyHedge(k, x0, z0, x1, z1, h, { step: 0.26, r: 0.17, core: 0x467438, clean: true, coreTex: HEDGE });   // (fewer, bigger, evener cards: a clipped hedge, not noise)
-    const lattice = (x0, x1, z) => { R(x0, z - 0.03, x1, z + 0.03, 0.45, 0.225, FENCE); for (let x = x0; x < x1; x += 0.15) for (const sd of [1, -1]) k.box(0.02, 0.62, 0.012, x + 0.075, 0.27, z + sd * 0.02, 0x4a3a30, { rot: [0, 0, sd * 0.78] }); };
+    // a low trellis under the hedges (2.31.192): posts with pyramid caps about 1.8m apart, a capping rail, a bottom rail,
+    // and diamond laths both ways between them in two layers, each lath cut off square at the rails and the posts
+    const lattice = (x0, x1, z) => { const yb = 0.08, yt = 0.52, nn = Math.max(1, Math.round((x1 - x0) / 1.8)), ps = [];
+      for (let i = 0; i <= nn; i++) ps.push(x0 + 0.035 + (x1 - x0 - 0.07) * i / nn);
+      for (const x of ps) { Pt(bev(0.07, 0.6, 0.07, 0.008), DKW, KW, 0.35, x, 0.3, z, [0, 0, 0], YA); Pt(lathe([[0, 0], [0.05, 0], [0.05, 0.012], [0, 0.045]], 4).rotateY(Math.PI / 4), DKW, KW, 0.4, x, 0.6, z, [0, 0, 0], YA); }
+      for (let i = 0; i < nn; i++) { const a = ps[i] + 0.035, b = ps[i + 1] - 0.035, L = b - a, m = (a + b) / 2;
+        Pt(bev(L, 0.035, 0.06, 0.01), FENCE, KW, 0.4, m, yt + 0.0175, z, [0, 0, 0], XA); Pt(bev(L, 0.04, 0.045, 0.006), FENCE, KW, 0.35, m, yb - 0.02, z, [0, 0, 0], XA);   // capping and bottom rails
+        for (const sd of [1, -1]) for (let t = a - (yt - yb); t < b; t += 0.15) {      // the laths: the line x = t + (y - yb) (or t + (yt - y)), clipped to the panel
+          const y0 = sd > 0 ? Math.max(yb, yb + a - t) : Math.max(yb, t + yt - b), y1 = sd > 0 ? Math.min(yt, yb + b - t) : Math.min(yt, t + yt - a); if (y1 - y0 < 0.03) continue;
+          const ym = (y0 + y1) / 2, xm = sd > 0 ? t + (ym - yb) : t + (yt - ym);
+          Pt(new THREE.BoxGeometry((y1 - y0) * Math.SQRT2, 0.028, 0.008), 0x4a3a30, KW, 0.3, xm, ym, z + sd * 0.006, [0, 0, sd * Math.PI / 4], XA); } } };
     // a black cast-iron lamp post: a fluted base, a tapering column with collars, a scrolled crossarm and two lanterns
     // (cap, finial, glass, a base the bulb sits in)
     const lampPost = (x, z, y0 = 0) => { const LP = (g, gl, px, py, pz, rot) => Pt(g, 0x111111, KM, gl, px, py + y0, pz, rot);
@@ -2802,7 +2823,7 @@ export function buildPub(scene) {
     const keepZ = (f) => { const m0 = k.parts.length; f(); for (let i = m0; i < k.parts.length; i++) k.parts[i].userData.keepZ = true; };
     keepZ(() => { for (const x of [-8.6, -3.6, -1.6, 0.4, 2.4, 4.4]) bench(x, 18.95, Math.PI / 2, 0, x === 0.4 ? true : false); });   // longways, out from the building: a clear walkway in front of them (none in front of the door)
     for (const [x, c] of []) { R(x - 0.3, 19.68, x + 0.3, 20.28, 0.42, 0.21, c, { collide: true, block: true }); R(x - 0.3, 19.68, x + 0.3, 20.28, 0.05, 0.445, 0xffffff); }
-    { const px = 8.85, pz = 19.3; keepZ(() => roundT(px, pz)); const pm = new THREE.MeshLambertMaterial({ color: 0xc8189a }); MM.compose(V3.set(px, 2.05, pz), QQ.identity(), S1); k.instance(openG, pm, MM.clone()); MM.compose(V3.set(px, 0, pz), QQ.identity(), S1); k.instance(poleG, poleM, MM.clone()); }
+    { const px = 8.85, pz = 19.3; keepZ(() => roundT(px, pz)); const pm = new THREE.MeshLambertMaterial({ color: 0xc8189a, side: THREE.DoubleSide }); MM.compose(V3.set(px, 2.05, pz), QQ.identity(), S1); k.instance(openG, pm, MM.clone()); MM.compose(V3.set(px, 0, pz), QQ.identity(), S1); k.instance(poleG, poleM, MM.clone()); }
     lampPost(7.4, 19.0);
     // ---- the stream: slate chippings, sleeper edges, bright green water, mooring posts, reeds; the bridge over it
     flr(GX0, 19.4, GX1, 20.02, SLATE, 0.6, 0.003); flr(GX0, 21.98, GX1, 22.9, SLATE, 0.6, 0.003);   // slate chippings either side of the water
@@ -2813,32 +2834,76 @@ export function buildPub(scene) {
     blk(GX0, 19.5, -6.4, 22.8, 1.0); blk(-4.8, 19.5, 5.4, 22.8, 1.0); blk(7.0, 19.5, GX1, 22.8, 1.0);
     for (let i = 0; i < 18; i++) { const x = GX0 + 0.6 + i * 1.15 + ((i * 7) % 3) * 0.2, z = i % 2 ? 20.25 : 21.75; if (BRIDGES.some(b => x > b - 0.4 && x < b + 2.0)) continue; for (let j = 0; j < 7; j++) k.box(0.02, 0.6 + ((i + j) % 3) * 0.2, 0.05, x + (j - 3) * 0.04, 0.3, z, 0x6a9a3a, { rot: [((j * 3) % 5 - 2) * 0.1, j, ((j * 7) % 5 - 2) * 0.12] }); }
     // the bridge: a timber deck arching over the water, railings either side, a low lattice gate post at each end
-    for (const bx0 of BRIDGES) { const bx1 = bx0 + 1.6, bz0 = 19.4, bz1 = 22.9, N = 14;
-      for (let i = 0; i < N; i++) { const z = bz0 + (i + 0.5) * (bz1 - bz0) / N, y = 0.2 * Math.sin(Math.PI * (z - bz0) / (bz1 - bz0)); k.box(bx1 - bx0, 0.06, (bz1 - bz0) / N - 0.02, (bx0 + bx1) / 2, y + 0.0, z, i % 2 ? 0x5a4636 : 0x4e3e30); }
-      for (let i = 0; i < 6; i++) k.box(0.1, 0.4, 0.1, i % 2 ? bx1 - 0.1 : bx0 + 0.1, -0.24, 20.1 + Math.floor(i / 2) * 0.9, DKW);      // (the piles, under the deck)
-      for (const x of [bx0 + 0.05, bx1 - 0.05]) { for (let i = 0; i <= N; i++) { const z = bz0 + i * (bz1 - bz0) / N, y = 0.2 * Math.sin(Math.PI * (z - bz0) / (bz1 - bz0)); k.box(0.04, 0.95, 0.04, x, y + 0.48, z, i % 4 ? FENCE : DKW); }
-        for (let i = 0; i < N; i++) { const za = bz0 + i * (bz1 - bz0) / N, zb = za + (bz1 - bz0) / N, ya = 0.2 * Math.sin(Math.PI * (za - bz0) / (bz1 - bz0)), yb = 0.2 * Math.sin(Math.PI * (zb - bz0) / (bz1 - bz0)); for (const h of [0.5, 1.0]) k.box(0.07, 0.06, Math.hypot(zb - za, yb - ya) + 0.01, x, (ya + yb) / 2 + h, (za + zb) / 2, DKW, { rot: [-Math.atan2(yb - ya, zb - za), 0, 0] }); }
+    // (2.31.192) boards across the arch on three stringers, two piles a side on a cross bearer in the water, and a railing
+    // each side: posts with chamfered caps and balls, a rounded handrail, a bottom rail, square balusters between them
+    for (const bx0 of BRIDGES) { const bx1 = bx0 + 1.6, bz0 = 19.4, bz1 = 22.9, N = 14, D = (bz1 - bz0) / N, bm = (bx0 + bx1) / 2, Y = (z) => 0.2 * Math.sin(Math.PI * (z - bz0) / (bz1 - bz0));
+      const seg = (za, zb, f) => { const ya = Y(za), yb = Y(zb); f((za + zb) / 2, (ya + yb) / 2, Math.hypot(zb - za, yb - ya), Math.atan2(yb - ya, zb - za), ya, yb); };
+      for (let i = 0; i < N; i++) seg(bz0 + i * D, bz0 + (i + 1) * D, (z, y, L, an) => {
+        Pt(bev(bx1 - bx0, 0.045, L - 0.016, 0.008), [0x5a4636, 0x4e3e30, 0x564232][i % 3], KW, 0.3, bm, y + 0.0075, z, [-an, 0, 0], XA);   // the boards
+        for (const x of [bx0 + 0.15, bm, bx1 - 0.15]) Pt(bev(0.08, 0.16, L + 0.003, 0.006), DKW, KW, 0.3, x, y - 0.095, z, [-an, 0, 0], ZA); });   // the stringers
+      for (const z of [20.35, 21.65]) { const yb = Y(z) - 0.175; Pt(bev(1.5, 0.1, 0.12, 0.008), DKW, KW, 0.3, bm, yb - 0.05, z, [0, 0, 0], XA);   // the bearer, its piles
+        for (const x of [bx0 + 0.2, bx1 - 0.2]) Pt(bev(0.12, yb - 0.1 + 0.5, 0.12, 0.01), 0x2a2018, KW, 0.3, x, (yb - 0.1 - 0.5) / 2, z, [0, 0, 0], YA); }
+      for (const x of [bx0 + 0.05, bx1 - 0.05]) { const posts = [];
+        for (let i = 0; i <= N; i += 2) posts.push(Math.min(bz1 - 0.05, Math.max(bz0 + 0.05, bz0 + i * D)));
+        for (const z of posts) { const y = Y(z) + 0.03; Pt(bev(0.08, 1.02, 0.08, 0.008), DKW, KW, 0.35, x, y + 0.51, z, [0, 0, 0], YA);
+          Pt(lathe([[0, 0], [0.06, 0], [0.06, 0.016], [0.025, 0.042], [0, 0.044]], 4).rotateY(Math.PI / 4), DKW, KW, 0.4, x, y + 1.02, z, [0, 0, 0], YA); Pt(new THREE.SphereGeometry(0.03, 10, 8), DKW, KW, 0.45, x, y + 1.09, z); }
+        for (let i = 0; i < N; i++) { const za = bz0 + i * D, zb = za + D;      // the rails stop at the posts' faces (a post every other board)
+          seg(i % 2 ? za : Math.max(za, bz0 + 0.05) + 0.04, i % 2 ? Math.min(zb, bz1 - 0.05) - 0.04 : zb, (z, y, L, an) => {
+            Pt(bev(0.065, 0.05, L, 0.02, 2), FENCE, KW, 0.4, x, y + 0.03 + 0.98, z, [-an, 0, 0], ZA); Pt(bev(0.05, 0.045, L, 0.008), FENCE, KW, 0.35, x, y + 0.03 + 0.15, z, [-an, 0, 0], ZA); });   // handrail, bottom rail
+          for (const f of [0.25, 0.75]) { const zz = za + f * D, yy = Y(za) + (Y(zb) - Y(za)) * f + 0.03;
+            Pt(new THREE.BoxGeometry(0.03, 0.785, 0.03), FENCE, KW, 0.35, x, yy + 0.1725 + 0.3925, zz); } }
         blk(x - 0.05, bz0, x + 0.05, bz1, 1.1); }
       k.colliders.push({ min: new THREE.Vector3(bx0, -0.2, bz0), max: new THREE.Vector3(bx1, 0.2, bz1) });
     }
     // ---- the garden's near side: lattice under hedges, a gap for the bridge
-    lattice(GX0, -6.5, 23.0); lattice(-4.7, 5.3, 23.0); lattice(7.1, 7.6, 23.0); hedge(GX0, 23.0, -6.5, 23.7, 1.25); hedge(-4.7, 23.0, 5.3, 23.7, 1.25); hedge(7.1, 23.0, 7.6, 23.7, 1.25);
+    lattice(GX0 + 0.06, -6.5, 23.0); lattice(-4.7, 5.3, 23.0); lattice(7.0, 7.3, 23.0); hedge(GX0, 23.0, -6.5, 23.7, 1.25); hedge(-4.7, 23.0, 5.3, 23.7, 1.25); hedge(7.1, 23.0, 7.6, 23.7, 1.25);
     // ---- the patio: block paving, rows of picnic benches, the outdoor bar in the middle
     flr(GX0, 22.9, 7.6, GZ1, PAVE, 0.9, 0.005);
     railZ(GX0, 22.9, GZ1); hedge(GX0 + 0.08, 27.0, GX0 + 0.8, GZ1 - 0.1, 1.6);
-    // the smoking shelter on the left
-    { const sx0 = GX0 + 0.1, sx1 = GX0 + 2.6, sz0 = 23.9, sz1 = 26.8;
-      R(sx0, sz0, sx0 + 0.1, sz1, 2.3, 1.15, 0x2a2420, { block: true, collide: true }); R(sx0, sz0, sx1, sz0 + 0.1, 2.3, 1.15, 0x2a2420, { block: true, collide: true }); R(sx0, sz1 - 0.1, sx1, sz1, 2.3, 1.15, 0x2a2420, { block: true, collide: true });
-      k.box(sx1 - sx0 + 0.4, 0.06, sz1 - sz0 + 0.4, (sx0 + sx1) / 2, 2.45, (sz0 + sz1) / 2, 0x1a1a1a, { rot: [0, 0, -0.08] });
-      for (const z of [24.6, 25.4, 26.1]) { k.cyl(0.2, 0.2, 0.03, sx0 + 0.9, 0.46, z, 0x9aa0a6, 12); for (const [dx, dz] of [[-0.14, -0.14], [0.14, -0.14], [-0.14, 0.14], [0.14, 0.14]]) k.box(0.02, 0.45, 0.02, sx0 + 0.9 + dx, 0.23, z + dz, 0x9aa0a6); k.box(0.04, 0.4, 0.38, sx0 + 0.72, 0.7, z, 0x9aa0a6); blk(sx0 + 0.65, z - 0.22, sx0 + 1.15, z + 0.22, 0.6); }
-      k.cyl(0.18, 0.18, 0.02, sx0 + 1.8, 0.74, 25.3, 0x9aa0a6, 14); k.cyl(0.02, 0.02, 0.72, sx0 + 1.8, 0.37, 25.3, 0x9aa0a6, 6); k.cyl(0.05, 0.05, 0.04, sx0 + 1.8, 0.77, 25.3, 0xdddddd, 10);
-      k.box(0.3, 0.4, 0.15, sx0 + 0.2, 1.3, sz0 + 0.18, 0xd8d8d8); }
+    // the smoking shelter on the left (2.31.192): a timber frame (posts, beams, sloping side rails, a purlin), shiplap boarding
+    // inside it on three sides, a corrugated roof falling to the front with a fascia, a box gutter and its downpipe; three
+    // stools (turned seats, splayed legs, foot rings, backs), a poseur table with an ashtray, a steel cigarette bin on the
+    // wall and a bulkhead light
+    { const sx0 = GX0 + 0.1, sx1 = GX0 + 2.6, sz0 = 23.9, sz1 = 26.8, SL = Math.tan(0.08), yR = (x) => 2.42 - (x - sx0) * SL;   // the roof sheet's underside
+      const POST = 0x2a2420, BOARD = [0x3a2e26, 0x342a22, 0x3e3228], STEEL = 0x9aa0a6, xb = sx0 + 0.05, xf = sx1 - 0.06, zm = (sz0 + sz1) / 2;   // (the front posts 1cm back: a bench end stops at them)
+      for (const x of [xb, xf]) { for (const z of [sz0 + 0.05, sz1 - 0.05, ...(x === xb ? [zm] : [])]) { Pt(bev(0.1, yR(x) - 0.15, 0.1, 0.008), POST, KW, 0.3, x, (yR(x) - 0.15) / 2, z, [0, 0, 0], YA);
+          Pt(bev(0.13, 0.006, 0.13, 0.002), 0x222222, KM, 0.5, x, 0.003, z); }      // the posts on steel shoes
+        Pt(bev(0.1, 0.15, sz1 - sz0, 0.008), POST, KW, 0.3, x, yR(x) - 0.075, zm, [0, 0, 0], ZA); }   // the beams
+      for (const z of [sz0 + 0.05, sz1 - 0.05]) Pt(bev(xf - xb - 0.1, 0.12, 0.08, 0.006), POST, KW, 0.3, (xb + xf) / 2, yR((xb + xf) / 2) - 0.06, z, [0, 0, -0.08], XA);   // the side rails, on the slope
+      Pt(bev(0.06, 0.1, sz1 - sz0 - 0.18, 0.006), POST, KW, 0.3, (xb + xf) / 2, yR((xb + xf) / 2) - 0.05, zm, [0, 0, -0.08], ZA);   // the purlin
+      { const W = sx1 - sx0 + 0.35, Dz = sz1 - sz0 + 0.3, g = new THREE.BoxGeometry(W, 0.004, Dz, 1, 1, 120), q = g.attributes.position;   // the corrugated sheet
+        for (let i = 0; i < q.count; i++) q.setY(i, q.getY(i) + 0.012 * Math.sin(q.getZ(i) * Math.PI * 2 / 0.076)); g.computeVertexNormals();
+        const xc = sx0 - 0.15 + W / 2; Pt(g, 0x3a4248, KM, 0.45, xc, yR(xc) + 0.014, zm, [0, 0, -0.08], XA);
+        const xe = sx0 - 0.15 + W - 0.02; Pt(bev(0.025, 0.16, Dz, 0.004), POST, KW, 0.3, xe, yR(xe) - 0.08, zm, [0, 0, 0], ZA);   // the fascia under its front edge
+        const gx = xe + 0.0125 + 0.05, gy = yR(xe) - 0.12; Pt(bev(0.1, 0.01, Dz, 0.003), 0x1a1a1a, KP, 0.5, gx, gy, zm); for (const d of [-1, 1]) Pt(bev(0.008, 0.08, Dz, 0.003), 0x1a1a1a, KP, 0.5, gx + d * 0.046, gy + 0.045, zm);   // the gutter
+        for (const d of [-1, 1]) Pt(bev(0.1, 0.08, 0.008, 0.003), 0x1a1a1a, KP, 0.5, gx, gy + 0.045, zm + d * (Dz / 2 - 0.004));
+        Pt(new THREE.CylinderGeometry(0.035, 0.035, gy - 0.005 - 0.08, 10), 0x1a1a1a, KP, 0.5, gx, (gy - 0.005 + 0.08) / 2, zm + Dz / 2 - 0.1);   // the downpipe and its shoe
+        Pt(lathe([[0.035, 0], [0.05, 0], [0.05, 0.02], [0.035, 0.08]], 10), 0x1a1a1a, KP, 0.5, gx, 0, zm + Dz / 2 - 0.1); }
+      for (let i = 0; i < 14; i++) { const y = 0.12 + i * 0.145, c = BOARD[i % 3];      // shiplap boards on three sides, inside the frame
+        Pt(bev(0.022, 0.15, sz1 - sz0 - 0.244, 0.004), c, KW, 0.3, sx0 + 0.111, y, zm, [0, 0, 0], ZA);
+        for (const z of [sz0 + 0.111, sz1 - 0.111]) Pt(bev(sx1 - sx0 - 0.142, 0.15, 0.022, 0.004), c, KW, 0.3, (sx0 + 0.122 + sx1 - 0.02) / 2, y, z, [0, 0, 0], XA); }
+      solid(sx0, sz0, sx0 + 0.13, sz1, 0, 2.3); solid(sx0, sz0, sx1, sz0 + 0.13, 0, 2.3); solid(sx0, sz1 - 0.13, sx1, sz1, 0, 2.3);
+      for (const z of [24.6, 25.4, 26.1]) { const x = sx0 + 0.9;      // the stools
+        Pt(lathe([[0, 0], [0.19, 0], [0.2, 0.01], [0.2, 0.035], [0.185, 0.05], [0, 0.055]], 18), 0x1e1e1e, KP, 0.35, x, 0.44, z);
+        for (const [dx, dz] of [[-1, -1], [1, -1], [-1, 1], [1, 1]]) Pt(new THREE.CylinderGeometry(0.012, 0.014, 0.445, 8), STEEL, KM, 0.6, x + dx * 0.14, 0.22, z + dz * 0.14, [-dz * 0.09, 0, dx * 0.09]);
+        Pt(new THREE.TorusGeometry(0.2, 0.008, 6, 24).rotateX(Math.PI / 2), STEEL, KM, 0.6, x, 0.2, z);
+        for (const d of [-1, 1]) Pt(new THREE.CylinderGeometry(0.01, 0.01, 0.22, 6), STEEL, KM, 0.6, x - 0.165, 0.6, z + d * 0.08);
+        Pt(bev(0.03, 0.2, 0.34, 0.01), 0x1e1e1e, KP, 0.35, x - 0.165, 0.81, z); blk(sx0 + 0.65, z - 0.22, sx0 + 1.15, z + 0.22, 0.6); }
+      { const x = sx0 + 1.8, z = 25.3;      // the poseur table and its ashtray
+        Pt(lathe([[0, 0], [0.2, 0], [0.2, 0.012], [0.06, 0.04], [0, 0.045]], 18), STEEL, KM, 0.55, x, 0, z); Pt(new THREE.CylinderGeometry(0.02, 0.02, 0.69, 10), STEEL, KM, 0.6, x, 0.385, z);
+        Pt(lathe([[0, 0], [0.17, 0], [0.18, 0.008], [0.18, 0.022], [0.17, 0.03], [0, 0.03]], 20), 0x2a2a2a, KP, 0.4, x, 0.73, z);
+        Pt(lathe([[0, 0], [0.05, 0], [0.056, 0.01], [0.06, 0.03], [0.052, 0.032], [0.046, 0.01], [0, 0.01]], 14), 0xb8c0c4, KG, 0.85, x, 0.76, z); blk(x - 0.2, z - 0.2, x + 0.2, z + 0.2, 0.8); }
+      { const bx = sx0 + 0.45, bz = sz0 + 0.122 + 0.06;      // the cigarette bin on the side wall: a steel box, its snuffer top, the slot
+        Pt(bev(0.24, 0.42, 0.12, 0.012), 0x5a6066, KM, 0.6, bx, 1.15, bz); Pt(bev(0.22, 0.012, 0.1, 0.004), 0x2a2e32, KM, 0.5, bx, 1.366, bz); Pt(bev(0.16, 0.004, 0.02, 0.002), 0x111111, KP, 0.3, bx, 1.374, bz);
+        for (let i = 0; i < 5; i++) Pt(bev(0.012, 0.004, 0.07, 0.001), 0x9aa0a6, KM, 0.6, bx - 0.08 + i * 0.04, 1.374, bz); }
+      { const ly = 2.0, lx = sx0 + 0.122;      // the bulkhead light on the back wall
+        Pt(bev(0.06, 0.14, 0.26, 0.02, 2), 0x1a1a1a, KP, 0.4, lx + 0.03, ly, zm); Pt(bev(0.012, 0.1, 0.22, 0.012, 2), 0xfff4d8, KG, 0.9, lx + 0.064, ly, zm); k.lamp(lx + 0.08, ly, zm, 0xfff0d0, 0.05); } }
     // benches in rows like the photo (umbrellas furled, a few open), barrels for standing
     // (the patio's furniture, from here to the planters, is kept as its own piece: the Boss Fight in the beer garden stacks
     // it all away for a clear arena, and puts it back after. See patioMark / room.patio below)
     const patioMark = { cd: leafCards(k).length, p: k.parts.length, c: k.colliders.length, b: k.blockers.length, s: k.spawns.length, inst: new Map([...(k.inst || new Map())].map(([key, v]) => [key, v.list.length])) };
     for (const x of [-3.4, -0.6, 2.2]) bench(x, 24.8, 0, 0, x === -3.4 ? true : false);
-    for (const x of [-6.6, -3.6]) bench(x, 27.4, 0, 0, false);
+    for (const x of [-6.3, -3.6]) bench(x, 27.4, 0, 0, false);      // (the first clear of the smoking shelter)
     for (const z of [29.6, 32.4, 35.2]) bench(-7.6, z, Math.PI / 2, 0, z === 32.4 ? false : null);
     for (const [x, z, u] of [[4.6, 27.0, false], [4.6, 29.8, true], [4.6, 32.6, false], [4.6, 35.4, false]]) bench(x, z, 0, 0, u);
     for (const x of [-6.0, -3.0, 0.0, 3.0]) roundT(x, 38.6, 0, x === 0 ? true : false);
@@ -2949,7 +3014,11 @@ export function buildPub(scene) {
     }
     // ---- the raised deck along the river: a step up, round tables with open parasols, planters, lamps, the railing
     flr(7.6, 22.6, GX1, GZ1 - 2, DECK, 0.6, 0.304); R(7.6, 22.6, GX1, GZ1 - 2, 0.3, 0.15, 0x3a2e28, { collide: true });
-    R(7.3, 22.6, 7.6, GZ1 - 2, 0.15, 0.075, 0x4a3a30, { collide: true });
+    { const za = 22.6, zb = GZ1 - 2, L = zb - za, zc = (za + zb) / 2;      // the step up (2.31.192): a bearer, a riser, two tread boards; the deck's fascia and nosing
+      solid(7.3, za, 7.6, zb, 0, 0.15, false); Pt(bev(0.25, 0.122, L, 0.006), 0x2a2018, KW, 0.3, 7.45, 0.061, zc, [0, 0, 0], ZA); Pt(bev(0.022, 0.125, L, 0.004), 0x4a3a30, KW, 0.3, 7.311, 0.0625, zc, [0, 0, 0], ZA);
+      for (const x of [7.38, 7.53]) Pt(bev(0.14, 0.028, L, 0.006), 0x4e3e30, KW, 0.3, x, 0.136, zc, [0, 0, 0], ZA);
+      Pt(bev(0.024, 0.15, L, 0.004), 0x3a2e28, KW, 0.3, 7.588, 0.225, zc, [0, 0, 0], ZA); Pt(bev(0.05, 0.03, L, 0.012, 2), 0x4e3e30, KW, 0.35, 7.575, 0.315, zc, [0, 0, 0], ZA);
+      Pt(bev(GX1 - 7.6, 0.3, 0.024, 0.004), 0x3a2e28, KW, 0.3, (7.6 + GX1) / 2, 0.15, za - 0.012, [0, 0, 0], XA); }
     railZ(GX1 - 0.05, 19.4, GZ1 - 2, 1.0, 0.3); railX(7.6, GX1, GZ1 - 2, 1.0);
     for (const z of [24.4, 27.4, 30.4, 33.4, 36.4]) roundT(9.2, z, 0.3, true);
     for (const z of [25.9, 31.9]) { R(10.05, z - 0.5, 10.6, z + 0.5, 0.55, 0.575, 0x5a3a20, { block: true }); for (const dz of [-0.3, 0.05, 0.38]) leafyBall(k, 10.32, 0.98, z + dz, 0.26, { n: 28, r: 0.075 }); }

@@ -51,7 +51,7 @@ const B = (ps, w, h, d, c, x, y, z, r) => ps.push(part(box(w, h, d), c, [x, y, z
 const C = (ps, rt, rb, h, c, x, y, z, r, seg = 14) => ps.push(part(cyl(rt, rb, h, seg), c, [x, y, z], r || [0, 0, 0]));
 const S = (ps, rad, c, x, y, z, scl) => ps.push(part(sph(rad, 12, 8), c, [x, y, z], [0, 0, 0], scl || [1, 1, 1]));
 const T = (ps, R, tube, c, x, y, z, r, arc = Math.PI * 2) => ps.push(part(new THREE.TorusGeometry(R, tube, 6, 22, arc), c, [x, y, z], r || [0, 0, 0]));
-const one = (ps) => [[merge(ps), vcLambert]];
+const one = (ps) => [[merge(ps.map(g => { g.deleteAttribute('surf'); return g; })), vcLambert]];      // (vcLambert has no use for the level's surface tags, and a mix of tagged and untagged parts won't merge)
 const kitParts = (f) => { const k = { parts: [], blockers: [], colliders: [] }; f(k); return one(k.parts); };      // (the level's own builders, e.g. the wheelie bin)
 const BUILD = {
   stool() { const p = []; C(p, 0.19, 0.18, 0.07, 0x7a1f24, 0, 0.77, 0, null, 20); T(p, 0.18, 0.02, 0x5a1218, 0, 0.75, 0, [Math.PI / 2, 0, 0]); C(p, 0.05, 0.05, 0.05, 0xc0c4c8, 0, 0.71, 0);

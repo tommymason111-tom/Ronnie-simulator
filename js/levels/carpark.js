@@ -8,7 +8,7 @@ import * as THREE from 'three';
 import { part } from '../geo.js';
 import { RoundedBoxGeometry } from 'three/addons/geometries/RoundedBoxGeometry.js';
 import { canvasTex, tileTex } from './kit.js';
-import { tag, bev, turned, PAINT, GLAZE, METAL, LEATHER } from './surface.js';
+import { tag, sp, bev, turned, PAINT, GLAZE, METAL, LEATHER, STONE } from './surface.js';
 import { terrace, leafyHedge, leafyBall } from './outdoor.js';
 import { groundPatch } from './ground.js';
 
@@ -89,50 +89,93 @@ export function buildCarPark(k, scene, { brick }) {
   leafyHedge(k, -16.4, -17.5, 0.3, -16.85, 1.1);      // (in front of the hotel and the walkway's posts, not through them)
 
   // ---------------------------------------------------------------- lamp posts (lit), bins, the barrier and ticket post
-  const lamp = (x, z, ry = 0, col = 0x3a3e44) => { k.cyl(0.07, 0.1, 5.2, x, 2.6, z, col, 10); k.cyl(0.16, 0.18, 0.5, x, 0.25, z, col, 10);
-    const ax = Math.sin(ry), az = Math.cos(ry); k.box(0.06, 0.06, 0.9, x + ax * 0.45, 5.15, z + az * 0.45, 0x3a3e44, { rot: [0, ry, 0] });
-    k.box(0.5, 0.12, 0.28, x + ax * 0.85, 5.08, z + az * 0.85, 0x2a2e34, { rot: [0, ry, 0] }); k.box(0.42, 0.03, 0.22, x + ax * 0.85, 5.01, z + az * 0.85, 0xfff4d0, { rot: [0, ry, 0] }); k.halo(x + ax * 0.85, 4.95, z + az * 0.85, 1.4, 0xfff0c0); blk(x - 0.18, z - 0.18, x + 0.18, z + 0.18, 5); };
+  // (2.31.193) a cast base with its flange bolts, a tapering column with collars, a cap, an arm out on a curved brace, and a
+  // shallow head with a rounded housing over its lit diffuser; all of it turned to face along `ry`
+  const S = (g, col, kd, gl, pos, rot = [0, 0, 0]) => k.parts.push(sp(g, col, kd, pos, rot, { gloss: gl }));
+  const lamp = (x, z, ry = 0, col = 0x3a3e44) => { const ax = Math.sin(ry), az = Math.cos(ry), at = (d, y) => [x + ax * d, y, z + az * d], R0 = [0, ry, 0];
+    S(turned([[0.19, 0], [0.19, 0.035], [0.165, 0.05], [0.15, 0.48], [0.125, 0.51], [0.1, 0.55]], 18), col, METAL, 0.45, [x, 0, z]);
+    for (let i = 0; i < 4; i++) { const a = i * Math.PI / 2 + Math.PI / 4; S(new THREE.CylinderGeometry(0.014, 0.014, 0.02, 6), 0x2a2a2a, METAL, 0.5, [x + Math.cos(a) * 0.17, 0.045, z + Math.sin(a) * 0.17]); }
+    S(new THREE.CylinderGeometry(0.06, 0.092, 4.6, 14), col, METAL, 0.5, [x, 0.55 + 2.3, z]);
+    for (const [y, r] of [[0.58, 0.1], [2.6, 0.084], [5.1, 0.068]]) S(new THREE.TorusGeometry(r, 0.012, 6, 18).rotateX(Math.PI / 2), col, METAL, 0.55, [x, y, z]);
+    S(turned([[0.07, 0], [0.078, 0.02], [0.045, 0.06], [0.012, 0.08], [0, 0.1]], 14), col, METAL, 0.5, [x, 5.15, z]);
+    S(new THREE.CylinderGeometry(0.03, 0.034, 0.64, 10).rotateX(Math.PI / 2), 0x3a3e44, METAL, 0.5, at(0.37, 5.1), R0);
+    S(new THREE.TubeGeometry(new THREE.QuadraticBezierCurve3(new THREE.Vector3(0, 4.62, 0.055), new THREE.Vector3(0, 4.7, 0.4), new THREE.Vector3(0, 5.08, 0.52)), 12, 0.012, 6), 0x3a3e44, METAL, 0.5, [x, 0, z], R0);
+    S(bev(0.27, 0.1, 0.6, 0.045, 2), 0x2a2e34, METAL, 0.45, at(0.95, 5.1), R0); S(bev(0.29, 0.02, 0.62, 0.01), 0x1e2226, METAL, 0.5, at(0.95, 5.045), R0);   // the head and its rim
+    S(bev(0.21, 0.014, 0.5, 0.006), 0xfff4d0, GLAZE, 0.9, at(0.95, 5.03), R0);
+    k.halo(x + ax * 0.95, 4.95, z + az * 0.95, 1.4, 0xfff0c0); blk(x - 0.19, z - 0.19, x + 0.19, z + 0.19, 5); };
   lamp(10.8, -21.4, Math.PI / 2); lamp(16.1, -14.8, -Math.PI / 2); lamp(11.2, -7.6, Math.PI); lamp(1.0, -16.45, Math.PI / 2, 0xc8202a);      // (the red one with the floodlight: in front of the walkway, as in the photo)
   // the big commercial bins and the bottle bank, by the side wall
-  const euro = (x, z, col, lid = 0x1a1a1a) => { k.box(1.2, 1.15, 0.95, x, 0.68, z, col); k.box(1.24, 0.08, 1.0, x, 1.29, z + 0.03, lid, { rot: [0.12, 0, 0] }); for (const sx of [-0.45, 0.45]) for (const sz of [-0.35, 0.35]) k.cyl(0.07, 0.07, 0.06, x + sx, 0.07, z + sz, 0x111111, 10); k.box(1.0, 0.04, 0.04, x, 1.05, z - 0.49, 0x9a9a9a); blk(x - 0.65, z - 0.5, x + 0.65, z + 0.5, 1.3); };
+  // (2.31.193) a four-wheeled bin: the body (a moulded rim, ribs down its sides, the lifting trunnions), a domed lid
+  // hinged at the back with its two grips, castors on forks, the push bar; a bottle bank with three holes and their
+  // brush seals, a lifting mushroom on top
+  const euro = (x, z, col, lid = 0x1a1a1a) => {
+    S(bev(1.16, 1.0, 0.9, 0.05, 2), col, PAINT, 0.35, [x, 0.66, z]); S(bev(1.22, 0.06, 0.96, 0.02), col, PAINT, 0.4, [x, 1.18, z]);
+    for (const sx of [-1, 1]) { for (const dz of [-0.25, 0, 0.25]) S(bev(0.025, 0.8, 0.06, 0.01), col, PAINT, 0.35, [x + sx * 0.59, 0.66, z + dz]);
+      S(new THREE.CylinderGeometry(0.04, 0.04, 0.06, 12).rotateZ(Math.PI / 2), 0x6a6e74, METAL, 0.5, [x + sx * 0.635, 1.0, z]); }
+    S(bev(1.22, 0.08, 0.98, 0.03, 2), lid, PAINT, 0.4, [x, 1.25, z + 0.02], [0.08, 0, 0]); for (const sx of [-0.35, 0.35]) S(bev(0.16, 0.03, 0.04, 0.012), lid, PAINT, 0.35, [x + sx, 1.25, z - 0.48], [0.08, 0, 0]);
+    for (const sx of [-0.45, 0.45]) for (const sz of [-0.33, 0.33]) { S(bev(0.08, 0.05, 0.08, 0.01), 0x2a2a2a, METAL, 0.5, [x + sx, 0.135, z + sz]); S(new THREE.CylinderGeometry(0.055, 0.055, 0.04, 14).rotateZ(Math.PI / 2), 0x111111, LEATHER, 0.2, [x + sx, 0.055, z + sz]); }
+    S(new THREE.CylinderGeometry(0.016, 0.016, 1.0, 8).rotateZ(Math.PI / 2), 0x9a9a9a, METAL, 0.6, [x, 1.0, z - 0.5]); for (const sx of [-0.48, 0.48]) S(new THREE.CylinderGeometry(0.014, 0.014, 0.05, 6).rotateX(Math.PI / 2), 0x9a9a9a, METAL, 0.6, [x + sx, 1.0, z - 0.47]);
+    blk(x - 0.65, z - 0.5, x + 0.65, z + 0.5, 1.3); };
   euro(15.6, -6.0 - 2.2, 0x2e6b30); euro(14.2, -8.2, 0x2a2a2a);
-  { const x = 13.0, z = -8.25; k.box(1.4, 1.5, 1.0, x, 0.75, z, 0x1f6fa8); for (let i = 0; i < 3; i++) k.cyl(0.11, 0.11, 0.02, x - 0.4 + i * 0.4, 1.3, z - 0.51, 0x111111, 16); k.label('BOTTLES', 0.9, 0.22, [x, 0.9, z - 0.505], [0, Math.PI, 0], { bg: '#1f6fa8', fg: '#fff', border: null, size: 80 }); blk(x - 0.75, z - 0.55, x + 0.75, z + 0.55, 1.5); }
+  { const x = 13.0, z = -8.25; S(bev(1.4, 1.45, 1.0, 0.08, 2), 0x1f6fa8, PAINT, 0.35, [x, 0.75, z]); S(bev(1.44, 0.05, 1.04, 0.02), 0x175a8a, PAINT, 0.35, [x, 0.06, z]);
+    S(turned([[0.05, 0], [0.05, 0.12], [0.12, 0.14], [0.13, 0.17], [0.1, 0.2], [0, 0.21]], 16), 0x1a1a1a, PAINT, 0.4, [x, 1.475, z]);   // the lifting mushroom
+    for (let i = 0; i < 3; i++) { const hx = x - 0.4 + i * 0.4; S(new THREE.TorusGeometry(0.1, 0.018, 6, 20), 0x111111, LEATHER, 0.3, [hx, 1.25, z - 0.5]); S(new THREE.CylinderGeometry(0.1, 0.1, 0.01, 16).rotateX(Math.PI / 2), 0x0a0a0a, LEATHER, 0.1, [hx, 1.25, z - 0.497]); }
+    k.label('BOTTLES', 0.9, 0.22, [x, 0.9, z - 0.502], [0, Math.PI, 0], { bg: '#1f6fa8', fg: '#fff', border: null, size: 80 }); blk(x - 0.75, z - 0.55, x + 0.75, z + 0.55, 1.5); }
   // the barrier at the exit: a striped arm (up), the post, the ticket machine
-  { const x = 7.5, z = -23.4; k.box(0.35, 1.1, 0.35, x, 0.55, z, 0xd8d8d8); k.box(0.38, 0.12, 0.38, x, 1.12, z, 0xd32f2f);
-    const arm = new THREE.Group(); arm.position.set(x, 1.0, z); arm.rotation.z = 1.2; scene.add(arm);
-    for (let i = 0; i < 9; i++) { const s = new THREE.Mesh(new THREE.BoxGeometry(0.4, 0.07, 0.07), new THREE.MeshLambertMaterial({ color: i % 2 ? 0xd32f2f : 0xffffff })); s.position.x = 0.2 + i * 0.4; arm.add(s); }
+  // (2.31.193) the barrier: a cabinet on a plinth (door, vents, the red hood), the hub and its counterweight, a tapered arm
+  // (up) in red and white bands with a rubber strip, merged into the level instead of nine loose meshes; the ticket
+  // machine: a hooded cabinet with the screen, buttons, a card reader and the ticket slot
+  { const x = 7.54, z = -23.4; S(bev(0.36, 0.06, 0.44, 0.01), 0x8a8680, STONE, 0.1, [x, 0.03, z]); S(bev(0.34, 1.0, 0.34, 0.02, 2), 0xd8d8d8, PAINT, 0.4, [x, 0.56, z]);
+    S(bev(0.006, 0.6, 0.24, 0.004), 0xcfcfcf, PAINT, 0.4, [x + 0.172, 0.55, z]); S(new THREE.CylinderGeometry(0.008, 0.008, 0.01, 8).rotateZ(Math.PI / 2), 0x222222, METAL, 0.6, [x + 0.178, 0.75, z + 0.09]);
+    for (let i = 0; i < 5; i++) S(bev(0.004, 0.012, 0.18, 0.002), 0x555555, PAINT, 0.3, [x - 0.172, 0.3 + i * 0.03, z]);
+    S(bev(0.38, 0.12, 0.38, 0.03, 2), 0xd32f2f, PAINT, 0.45, [x, 1.12, z]);
+    const M = new THREE.Matrix4().makeRotationZ(1.2).premultiply(new THREE.Matrix4().makeTranslation(x, 1.0, z + 0.2)), A = (g, col, kd, gl) => { g.applyMatrix4(M); k.parts.push(tag(part(g, col), kd, gl)); };
+    A(new THREE.CylinderGeometry(0.09, 0.09, 0.05, 18).rotateX(Math.PI / 2), 0x2a2a2a, METAL, 0.5); A(bev(0.16, 0.14, 0.06, 0.02).translate(-0.12, 0, 0), 0x2a2a2a, METAL, 0.45);   // the hub, the counterweight
+    for (let i = 0; i < 9; i++) { const r0 = 0.04 - i * 0.002; A(bev(0.4, r0 * 1.6, r0 * 1.4, 0.01).translate(0.2 + i * 0.4, 0, 0), i % 2 ? 0xd32f2f : 0xffffff, PAINT, 0.5); }
     blk(x - 0.2, z - 0.2, x + 0.2, z + 0.2, 1.2);
-    const tx = 8.3, tz = -22.6; k.box(0.45, 1.35, 0.4, tx, 0.68, tz, 0x2a2a2a); k.box(0.36, 0.26, 0.02, tx, 1.08, tz + 0.21, 0x0d2a3a); k.box(0.12, 0.04, 0.02, tx, 0.82, tz + 0.21, 0xc9a24a);
-    k.label('PAY AT BAR · PATRONS ONLY', 0.42, 0.12, [tx, 1.28, tz + 0.205], [0, 0, 0], { bg: '#1b3a2a', fg: '#e8c45a', border: null, size: 70 }); blk(tx - 0.25, tz - 0.22, tx + 0.25, tz + 0.22, 1.4); }
+    const tx = 8.3, tz = -22.6; S(bev(0.5, 0.06, 0.45, 0.01), 0x8a8680, STONE, 0.1, [tx, 0.03, tz]); S(bev(0.45, 1.3, 0.4, 0.03, 2), 0x2a2a2a, PAINT, 0.4, [tx, 0.71, tz]);
+    S(bev(0.5, 0.05, 0.48, 0.02, 2), 0x1e1e1e, PAINT, 0.45, [tx, 1.385, tz + 0.03], [0.12, 0, 0]);   // its hood
+    S(bev(0.38, 0.3, 0.02, 0.01), 0x111111, PAINT, 0.4, [tx, 1.08, tz + 0.205]); S(bev(0.34, 0.24, 0.006, 0.004), 0x0d2a3a, GLAZE, 0.85, [tx, 1.08, tz + 0.217]);
+    for (let i = 0; i < 3; i++) S(new THREE.CylinderGeometry(0.018, 0.018, 0.012, 12).rotateX(Math.PI / 2), [0x2e7d32, 0xffd400, 0xc62828][i], PAINT, 0.5, [tx - 0.08 + i * 0.08, 0.9, tz + 0.206]);
+    S(bev(0.12, 0.04, 0.03, 0.008), 0xc9a24a, METAL, 0.6, [tx, 0.8, tz + 0.214]); S(bev(0.08, 0.006, 0.006, 0.002), 0x050505, PAINT, 0.2, [tx, 0.8, tz + 0.23]);   // the ticket slot
+    S(bev(0.1, 0.07, 0.03, 0.01), 0x333333, PAINT, 0.4, [tx + 0.13, 0.82, tz + 0.214]);   // the card reader
+    k.label('PAY AT BAR · PATRONS ONLY', 0.42, 0.12, [tx, 1.28, tz + 0.206], [0, 0, 0], { bg: '#1b3a2a', fg: '#e8c45a', border: null, size: 70 }); blk(tx - 0.25, tz - 0.22, tx + 0.25, tz + 0.22, 1.4); }
   // the signs: the pub's big sign by the road, staff parking, Lewis's reserved board, the disabled bay sign, rules
   const post = (x, z, h = 2.1) => { k.cyl(0.04, 0.04, h, x, h / 2, z, 0x6a6e74, 8); blk(x - 0.1, z - 0.1, x + 0.1, z + 0.1, h); };
   const board = (text, x, z, ry, w, hh, y, o = {}) => k.label(text, w, hh, [x, y, z], [0, ry, 0], { bg: o.bg || '#1b3a2a', fg: o.fg || '#e8c45a', border: o.border === undefined ? '#d4af37' : o.border, size: o.size || 60 });
   { // the pub's big roadside sign (from the photo): two tall dark posts, a capped maroon board with the name in gold,
     // the white restaurant board, then the black event boards hung under it; shrubs and a low wall round its feet
     const sx = 4.3, sz = -23.2, DK = 0x1e1a18;
-    for (const dx of [-1.15, 1.15]) { k.box(0.2, 5.0, 0.2, sx + dx, 2.5, sz, DK); k.box(0.26, 0.12, 0.26, sx + dx, 5.06, sz, DK); blk(sx + dx - 0.14, sz - 0.12, sx + dx + 0.14, sz + 0.12, 5); }
-    k.box(2.9, 0.16, 0.26, sx, 4.98, sz, DK); k.box(2.5, 0.08, 0.22, sx, 3.05, sz, DK);
+    for (const dx of [-1.15, 1.15]) { S(bev(0.2, 4.9, 0.2, 0.015), DK, PAINT, 0.35, [sx + dx, 2.45, sz]); S(bev(0.26, 0.08, 0.26, 0.012), DK, PAINT, 0.35, [sx + dx, 0.04, sz]);   // (2.31.193) posts on plinths, moulded caps
+      S(turned([[0.13, 0], [0.13, 0.03], [0.1, 0.06], [0.06, 0.1], [0, 0.12]], 4).rotateY(Math.PI / 4), DK, PAINT, 0.4, [sx + dx, 5.06, sz]); blk(sx + dx - 0.14, sz - 0.12, sx + dx + 0.14, sz + 0.12, 5); }
+    S(bev(2.9, 0.16, 0.26, 0.03, 2), DK, PAINT, 0.35, [sx, 4.98, sz]); S(bev(2.1, 0.08, 0.22, 0.02), DK, PAINT, 0.35, [sx, 3.05, sz]);
     const maroon = canvasTex(384, 384, (g, w, h) => { g.fillStyle = '#7a1424'; g.fillRect(0, 0, w, h); g.strokeStyle = '#d4af37'; g.lineWidth = 8; g.strokeRect(12, 12, w - 24, h - 24);
       g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillStyle = '#e8c45a'; g.font = 'italic 700 46px Georgia, serif'; g.fillText('The', w / 2, 70); g.font = 'italic 700 64px Georgia, serif'; g.fillText('Oysterfleet', w / 2, 130);
       g.font = 'italic 700 46px Georgia, serif'; g.fillText('Hotel  Pub', w / 2, 215); g.fillText('&', w / 2, 268); g.fillText('Restaurant', w / 2, 322); });
     for (const [dz, ry] of [[0.07, 0], [-0.07, Math.PI]]) k.label('pubsign', 1.9, 1.85, [sx, 4.0, sz + dz], [0, ry, 0], { tex: maroon });
-    k.box(2.0, 1.95, 0.12, sx, 4.0, sz, DK);
-    const hang = (text, y, hh, o) => { k.box(2.04, hh + 0.08, 0.1, sx, y, sz, DK); for (const [dz, ry] of [[0.055, 0], [-0.055, Math.PI]]) board(text, sx, sz + dz, ry, 1.96, hh, y, o); };
-    hang('The Lighthouse\nRestaurant', 2.62, 0.62, { bg: '#fbfaf6', fg: '#1b3a5a', border: '#8a8a8a', size: 64 });
-    hang('SUNDAY CARVERY\nALL YOU CAN EAT · 12 TIL 4\n(RONNIE — ONE PLATE. WE MEAN IT.)', 1.88, 0.72, { bg: '#121212', fg: '#f4f0e6', border: '#c9a24a', size: 46 });
-    hang('LIVE TONIGHT\nTHE BALTI BOYS', 1.18, 0.6, { bg: '#121212', fg: '#e53935', border: null, size: 64 });
+    S(bev(2.0, 1.95, 0.12, 0.02), DK, PAINT, 0.35, [sx, 4.0, sz]); for (const d of [-1, 1]) for (const [w, h, ox, oy] of [[2.0, 0.04, 0, 0.955], [2.0, 0.04, 0, -0.955], [0.04, 1.95, 0.98, 0], [0.04, 1.95, -0.98, 0]]) S(bev(w, h, 0.02, 0.008), 0xc9a24a, METAL, 0.6, [sx + ox, 4.0 + oy, sz + d * 0.07]);   // the gilt edge
+    // each board hangs on two S-hooks from the one above it (the first from the lower rail)
+    const hang = (text, y, hh, o, top) => { S(bev(2.04, hh + 0.08, 0.1, 0.015), DK, PAINT, 0.35, [sx, y, sz]); for (const [dz, ry] of [[0.051, 0], [-0.051, Math.PI]]) board(text, sx, sz + dz, ry, 1.96, hh, y, o);
+      const yt = y + (hh + 0.08) / 2; for (const dx of [-0.8, 0.8]) S(new THREE.CylinderGeometry(0.006, 0.006, top - yt, 6), 0x2a2a2a, METAL, 0.55, [sx + dx, (top + yt) / 2, sz]); };
+    hang('The Lighthouse\nRestaurant', 2.6, 0.62, { bg: '#fbfaf6', fg: '#1b3a5a', border: '#8a8a8a', size: 64 }, 3.01);
+    hang('SUNDAY CARVERY\nALL YOU CAN EAT · 12 TIL 4\n(RONNIE — ONE PLATE. WE MEAN IT.)', 1.81, 0.72, { bg: '#121212', fg: '#f4f0e6', border: '#c9a24a', size: 46 }, 2.25);
+    hang('LIVE TONIGHT\nTHE BALTI BOYS', 1.05, 0.6, { bg: '#121212', fg: '#e53935', border: null, size: 64 }, 1.41);
     k.halo(sx, 3.2, sz - 0.5, 1.4, 0xfff0c0);
     // the VACANCIES board on its own black posts, along the hedge
-    for (const dx of [-0.5, 0.5]) k.box(0.1, 1.9, 0.1, 6.35 + dx, 0.95, -23.4, DK);
+    for (const dx of [-0.5, 0.5]) { S(bev(0.1, 1.9, 0.1, 0.012), DK, PAINT, 0.35, [6.35 + dx, 0.95, -23.4]); S(turned([[0.065, 0], [0.065, 0.02], [0.03, 0.05], [0, 0.06]], 4).rotateY(Math.PI / 4), DK, PAINT, 0.4, [6.35 + dx, 1.9, -23.4]); }
     for (const [dz, ry] of [[0.04, 0], [-0.04, Math.PI]]) board('THE OYSTERFLEET\nVACANCIES\nCHEF\n(MUST NOT EAT THE STOCK)', 6.35, -23.4 + dz, ry, 0.95, 0.95, 1.35, { bg: '#121212', fg: '#f4f0e6', border: '#c9a24a', size: 44 });
     // the low walls along the pavement (brick, a black sleeper edge to the bed) and the shrubs under the sign
-    k.texBox(6.6, 0.42, 0.24, 3.85, 0.21, -23.98, brick, { tile: 0.9 }); k.box(6.66, 0.05, 0.3, 3.85, 0.445, -23.98, 0xb8b0a4);
-    k.box(4.2, 0.32, 0.18, -2.2, 0.16, -23.98, 0x1a1a1a); k.box(0.18, 0.32, 1.6, -4.25, 0.16, -23.2, 0x1a1a1a);
+    k.texBox(6.6, 0.42, 0.24, 3.85, 0.21, -23.98, brick, { tile: 0.9 }); S(bev(6.47, 0.06, 0.32, 0.015, 2), 0xb8b0a4, STONE, 0.12, [3.785, 0.45, -23.98]);   // (stopped at the pier)
+    for (const [w, d, x, z] of [[4.2, 0.18, -2.2, -23.86], [0.18, 1.5, -4.25, -23.1]]) for (let i = 0; i < 2; i++) S(bev(w, 0.155, d, 0.012), [0x1a1a1a, 0x221e1a][i], 1, 0.15, [x, 0.08 + i * 0.16, z]);   // sleepers, two high
     leafyBall(k, 2.55, 0.55, -22.75, 0.6, { n: 40, r: 0.14 }); leafyBall(k, 6.05, 0.5, -22.65, 0.5, { n: 30, r: 0.13 });
     leafyBall(k, -1.2, 0.5, -23.1, 0.55, { n: 34, r: 0.13 });
     // the brick planters along the front with spiky palms (on the verge, off the pavement)
-    for (const [x, z] of [[-0.5, -15.75], [-2.6, -15.75]]) { k.texBox(1.3, 0.55, 0.7, x, 0.275, z, brick, { tile: 0.9 }); k.box(1.36, 0.05, 0.76, x, 0.575, z, 0xb8b0a4); k.box(1.2, 0.02, 0.6, x, 0.56, z, 0x3a2a1c);
-      for (let i = 0; i < 9; i++) { const L = 0.6 + (i % 3) * 0.15, g = new THREE.BoxGeometry(0.05, L, 0.012); g.translate(0, L / 2, 0); g.rotateZ(0.5 + (i % 2) * 0.2); g.rotateY(i * 0.7); g.translate(x, 0.56, z); P(g, i % 2 ? 0x3f7a2e : 0x2e6a26); } }
+    for (const [x, z] of [[-0.5, -15.75], [-2.6, -15.75]]) { k.texBox(1.3, 0.55, 0.7, x, 0.275, z, brick, { tile: 0.9 }); for (const [w, d, ox, oz] of [[1.3, 0.08, 0, -0.34], [1.3, 0.08, 0, 0.34], [0.08, 0.6, -0.61, 0], [0.08, 0.6, 0.61, 0]]) S(bev(w, 0.05, d, 0.012, 2), 0xb8b0a4, STONE, 0.12, [x + ox, 0.575, z + oz]);   // the coping round its top
+      S(bev(1.14, 0.02, 0.6, 0.008), 0x3a2a1c, STONE, 0.05, [x, 0.56, z]); for (let i = 0; i < 14; i++) S(bev(0.05, 0.012, 0.03, 0.004), 0x6a4a2a, 1, 0.1, [x - 0.5 + (i * 0.37) % 1.0, 0.574, z - 0.22 + (i * 0.23) % 0.44], [0, i, 0]);   // soil, bark chips
+      S(turned([[0.06, 0], [0.05, 0.1], [0.045, 0.35], [0.04, 0.42]], 8), 0x6a5040, 1, 0.1, [x, 0.57, z]);   // the palm's stubby trunk
+      for (let i = 0; i < 16; i++) { const L = 0.55 + (i % 3) * 0.15, sh = new THREE.Shape(); sh.moveTo(-0.022, 0); sh.quadraticCurveTo(-0.03, L * 0.5, 0, L); sh.quadraticCurveTo(0.03, L * 0.5, 0.022, 0); sh.lineTo(-0.022, 0);   // the blades: a tapering strap, folded, arching out
+        const g = new THREE.ExtrudeGeometry(sh, { depth: 0.003, bevelEnabled: false, curveSegments: 4 }), q = g.attributes.position; for (let j = 0; j < q.count; j++) { const t = q.getY(j) / L; q.setZ(j, Math.abs(q.getX(j)) * 0.4 + t * t * 0.2); }
+        g.rotateX(-0.1); g.rotateZ(0.25 + (i % 4) * 0.18); g.rotateY(i * 2.4); g.translate(x, 0.95, z); k.parts.push(tag(part(g, i % 2 ? 0x3f7a2e : 0x2e6a26), 0, 0.3)); } }
   }
   post(6.15, -12.4); board('STAFF PARKING ONLY\nALL OTHERS WILL BE CLAMPED (OR SHOUTED AT BY IAN)', 6.15, -12.4, Math.PI / 2, 1.0, 0.5, 1.85, { bg: '#ffffff', fg: '#c62828', border: '#c62828', size: 46 });
   post(6.15, -10.88); board('RESERVED\nLEWIS\n(STAFF)', 6.15, -10.88, Math.PI / 2, 0.55, 0.55, 1.85, { bg: '#1b3a2a', fg: '#ffffff', border: '#d4af37', size: 64 });
