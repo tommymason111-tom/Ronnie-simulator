@@ -82,6 +82,8 @@ export const SQUAD = {
   harry: {
     name: 'Harry H', color: '#7A1F3D', voicePitch: 1.15,
     model: './assets/squad/harry.glb', modelBody: { h: 1.83, bind: { sh: [0.20, 1.44, 0], el: [0.26, 1.19, 0], ha: [0.27, 0.76, 0.05], hipX: 0.11, hipY: 0.92, kneeY: 0.50, neckY: 1.53, topY: 1.82, headZ: 0.05, chestW: 0.17, chestD: 0.13, pelvisW: 0.15, arm: 0.05, leg: 0.07 } },
+    // the detailed rig (tools/rig: autojoints.py, detail.py; js/rig.js), its bind = the rig's joints (tools/rig/chars.json)
+    rig: { on: true, model: './assets/squad/harry_rig.glb', bind: { sh: [0.2, 1.44, -0.01], el: [0.23, 1.185, -0.035], ha: [0.226, 0.759, 0.072], hipX: 0.11, hipY: 0.92, kneeY: 0.5, kneeX: 0.117, ankX: 0.168, neckY: 1.55, topY: 1.82, headZ: 0.021, zOff: 0, chestW: 0.17, chestD: 0.13, pelvisW: 0.15, arm: 0.05, leg: 0.07 } },
     body: { h: 1.83, sw: 0.95, girth: 0.82, limb: 0.78 },
     look: { skin: SKIN.light, hair: { style: 'shortcurls', color: 0x1a1210 }, beard: { style: 'stubble', color: 0x1a1210 }, top: 0x1d2b5a, top2: 0xffffff, pattern: 'jersey', sleeves: 'short', bottom: 0x2b3a55, legs: 'trousers', shoes: 0xf5f5f5, cap: 0x7a1f3d, scarf: true, prop: 'phone' },
     title: 'CATCH & EAT', fail: 'threw the food away. Ronnie caught it in his mouth. Every time.',

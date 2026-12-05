@@ -70,12 +70,17 @@ for (const w of who) {
     const mid = new T.Vector3(0, ch.center.y - 0.15, 0);
     const mat = new T.MeshLambertMaterial({ map: m.material.map, side: T.DoubleSide });
     const dotGeo = new T.SphereGeometry(0.006, 6, 4), dotMat = DOT.map(c => new T.MeshBasicMaterial({ color: c }));
+    // (a scan with its arms down already hangs them: swung out a little instead, clear of the sides; told by where the
+    // forearm hangs from the shoulder: further down than out)
+    const fa = [...(pieces.get('forearm L') || pieces.get('hand L') || [])], fc = new T.Vector3();
+    for (const v of fa) fc.add(new T.Vector3(P.getX(v), P.getY(v), 0)); if (fa.length) fc.divideScalar(fa.length);
+    const hang = fa.length > 0 && (sh.y - fc.y) > Math.abs(fc.x - Math.abs(sh.x));
     const panel = (wantCloth, PW, PH, spread) => {
       const root = new T.Group(), labels = [];
       for (const [k, tri] of pieces) { const isCloth = Object.values(cloth).includes(k); if (tri.length < 30 || isCloth !== wantCloth) continue;
         const used = [...new Set(tri)], remap = new Map(used.map((v, i) => [v, i])), pos = new Float32Array(used.length * 3), uvs = new Float32Array(used.length * 2), c = new T.Vector3();
         // (the arms lowered to hang beside the body: an upright phone has no room for a T-pose)
-        const arm = /^(upper arm|forearm|hand|fingers|sleeve|cuff)/.test(k), sx = k.endsWith(' L') ? 1 : -1, ang = arm ? -sx * 1.2 : 0, ca = Math.cos(ang), sa = Math.sin(ang), shx = sx * Math.abs(sh.x), shy = sh.y;
+        const arm = /^(upper arm|forearm|hand|fingers|sleeve|cuff)/.test(k), sx = k.endsWith(' L') ? 1 : -1, ang = arm ? (hang ? sx * 0.45 : -sx * 1.2) : 0, ca = Math.cos(ang), sa = Math.sin(ang), shx = sx * Math.abs(sh.x), shy = sh.y;
         const put = (v, i) => { let x = P.getX(v), y = P.getY(v); if (arm) { const dx = x - shx, dy = y - shy; x = shx + dx * ca - dy * sa; y = shy + dx * sa + dy * ca; } pos[i * 3] = x; pos[i * 3 + 1] = y; pos[i * 3 + 2] = P.getZ(v); c.x += x; c.y += y; c.z += P.getZ(v); };
         used.forEach((v, i) => { put(v, i); if (uv) { uvs[i * 2] = uv.getX(v); uvs[i * 2 + 1] = uv.getY(v); } });
         c.divideScalar(used.length);

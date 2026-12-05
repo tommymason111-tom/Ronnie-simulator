@@ -185,14 +185,38 @@ The scans we have are drawn at full detail on phones already (the HIGH tier show
     point to the nearest point of that part's own skin, so the skin weights carry on smoothly).
   - Tried and dropped: the cut triangles put back carried by each side (stood off like fins, their inside showing),
     walls in to the centre line (stretched, inside out), a liner under the whole side, dropping skin that faces in.
-  - Harry (845 bones), old body -> rebuilt, torn: standing 0.1-0.4 -> 0.09%, walking 0.85 -> 0.07%, running 7.3 ->
-    1.3%, turning 3.9 -> 0.9%, eating 2.7 -> 1.4%, throwing 3.3 -> 0.6%, a fall 9-14 -> 1.4%; worst stretch 21-500x
-    -> 6-20x. Inside showing: 0.70 -> 0.56%, 1.14 -> 0.52%, 1.77 -> 0.81%, 0.75 -> 0.57%, 1.1 -> 0.76%, 1.4 -> 0.63%,
-    0.8-1.3 -> 0.40%. He beats his old body on every count, but the inside still shows past 0.40% (the strict limit
-    every rebuilt body meets) in every pose but the fall, so he isn't released. What's left (`RIG_ZOOM=1` with
-    `RIG_SHOT`: close-ups from the four corners): thin strips at the back between arm and side at the waist (the row
-    shape can't follow the hood's bulge at the back, so the patch sits deep there; following the skin's own radius
-    there made no difference) and the inner elbows. Next: the patch's radius per cell from the skin round it, not the
-    row's curve; then Aidan, Noah, Oliver, Dylan, Lewis (one rig test each, ~20 s, `RIG_WHO=<who> RIG_WHERE=1`).
+  - Harry before 2.31.211 (845 bones): beat his old body everywhere, but the inside showed on 0.52-0.81% (strict limit
+    0.40%). Looked at with `RIG_TRIS=<file prefix>` (with `RIG_WHERE=1`: each pose's triangles whose inside shows, the torn
+    ones and the posed points, as JSON, for cross-sections of the scan in its own space), it was five things:
+    1. strips of the side's skin left standing outside the patch where the arm had lain (open at their edge, the patch
+       under them, their back open to view from behind): the edges the cuts opened are now turned under like a hem,
+       2.5 cm towards the part's own centre line (`rig_character.hems`, never an edge from arm to side, each hem point
+       moving exactly as the edge point it hangs from: detail.py copies its weights);
+    2. flaps (skin over a patch not facing out of its part, nor along it) dropped, and the opening patched again (`FLAPS`,
+       never at the crotch); each patch cell's depth from the skin round it (a smooth fill from the skin's cells,
+       `PATCH_DEPTH`), and an edge that stands out has the side's patch come up to meet it (`PATCH_EDGE`), only from
+       12 cm below the shoulder down (`LIP_BELOW`: above that, the armpit tore eating);
+    3. the back behind the armpit, which heat gave the upper arm, folding as the arm came forwards: the trunk's now
+       (`TRUNK_OWN`), as is skin on the body's side of the arm further from its line than the arm's own skin
+       (`SIDE_FAR`: the back of his waist behind the forearm was the forearm's);
+    4. detail.py let a point next to the cut take a skin bone from across it (and a point out of every bone's reach took
+       the nearest by straight distance): below the armpit, arm points take only the arm's skin bones and the side's
+       only the side's (`ARM_SPLIT`);
+    5. the fingers' sides that the middle finger's cut opens, seen end on as his hands hang: turned under 4 mm
+       (`FINGER_HEM`).
+    All of it applies to arms-down scans only (`is_tpose`): the T-posed bodies are built as before. Each setting is at
+    the top of rig_character.py and can be set from the environment to try another value. Also his elbow joint 1.5 cm
+    further back (z -0.035, the arm's middle): the back of the elbow tore less eating.
+  - 2.31.211, Harry released (841 bones). Old body -> rebuilt, torn: standing 0.1-0.4 -> 0.08%, walking 0.85 -> 0.11%,
+    running 7.3 -> 1.07%, turning 3.9 -> 0.9%, eating 2.7-3.2 -> 1.46% (the limit is 1.5%), throwing 3.3 -> 0.33%, a fall
+    6.6-14 -> 1.0-1.7%; inside showing 0.70 -> 0.10%, 1.14 -> 0.11%, 1.77 -> 0.39% (running: the limit is 0.40%),
+    0.73 -> 0.10%, 1.06 -> 0.11%, 1.5 -> 0.16%, 1.4 -> 0.2%; worst stretch 21-520x -> 3-7x. Close to the limits: running's
+    inside (his ring finger's tip and the front of his left armpit) and eating's tear (the back of his right shoulder).
+  - Aidan, Noah, Oliver, Dylan, Lewis: not released. Built with the same settings (2.31.211), Aidan's inside shows on
+    0.55-1.5% (old body 1.2-3.6%), Noah's on 0.67-1.37% (old 0.32-0.73%: worse than his old body). Each needs the same
+    look Harry got: `RIG_WHO=<who> RIG_WHERE=1 RIG_TRIS=...` and cross-sections of the triangles named. Their joints are
+    in chars.json; `node tools/rig/squadbind.mjs <who>` adds them to squad.js (take the line out again if they don't
+    pass).
   - The exploded sheet takes `--light` (dark clothes) and `--worn` (clothes left on their parts: Harry is dressed
-    head to foot).
+    head to foot). A scan whose arms already hang has them swung out a little instead of lowered from a T-pose
+    (`docs/mockups/bodyparts/harry_rig.png`).

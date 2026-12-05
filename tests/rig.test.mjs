@@ -17,6 +17,8 @@ const STRETCH = 2.5, MAX_TORN = 0.015, MAX_TORN_FALL = 0.04, MAX_INSIDE = 0.004,
 // 32-bone trial; everyone else against their old body: the detailed rig must beat it in every pose)
 // (RIG_WHERE=1: where the worst points and the shakiest driving bones are; RIG_TRACE=toe_r: that bone's shake frame by
 // frame while walking, with the right foot's gait state)
+// (RIG_TRIS=<path prefix> with RIG_WHERE=1: <prefix>_<who>_<pose>.json for each pose: the triangles whose inside shows
+// [triangle, pixels], the torn ones and the skin's points as posed, for tools that look them up in the glb)
 const SQUAD_SRC = fs.readFileSync(new URL('../js/squad.js', import.meta.url), 'utf8');
 const RIGGED = [...SQUAD_SRC.matchAll(/^\s{2}(\w+): \{/gm)].map(m => m[1]).filter(w => new RegExp(`assets/squad/${w}_rig\\.glb`).test(SQUAD_SRC));
 export default async function () {
@@ -27,6 +29,7 @@ export default async function () {
     console.log(`  ${WHO}:`);
     const p = await newPage(b, { width: 390, height: 844, mobile: true });
     await startGame(p, { place: 'grid', mode: 'roam', dev: true });
+    if (process.env.RIG_TRIS) await p.evaluate(() => { window.__RIGTRIS = 1; });
     const r = await p.evaluate(async ([STRETCH, SHOW, WHO, TRIAL, TRACE, INW, ZOOM]) => {
       RS.renderer.setAnimationLoop(null); sessionStorage.setItem('rs_rigall', '1');      // (every body's skin worked out, seen or not: it's measured)
       const T = RS.THREE, out = { poses: {}, jitter: {}, clips: {} };
@@ -133,7 +136,19 @@ export default async function () {
             for (let i = 0; i < px.length; i += 4) { if (!px[i + 3] || px[i + 2] < 128) continue; const nm = m.skeleton.bones[px[i] + px[i + 1] * 256]; const k = nm ? nm.name : '?'; cnt[k] = (cnt[k] || 0) + 1; } }
           m.material = mat; idm.dispose(); if (parent) parent.add(rag.group); if (had) g.setAttribute('color', had); else g.deleteAttribute('color');
           insideWhere = Object.entries(cnt).sort((x, y) => y[1] - x[1]).slice(0, 6).map(x => x.join(':')).join(' '); }
-        return { inside: back / Math.max(1, body), torn: red / Math.max(1, body), insideWhere }; };
+        // (RIG_TRIS=1 with RIG_WHERE: which triangles' insides show, as [triangle, pixels], for tools that look them up in the glb)
+        let insideTris;
+        if (INW && rag.rig && window.__RIGTRIS) { const { X, ix, mw } = last, nt = ix.length / 3, pos = new Float32Array(nt * 9), col = new Float32Array(nt * 9);
+          for (let t3 = 0; t3 < nt; t3++) for (let j = 0; j < 3; j++) { const v = ix[t3 * 3 + j]; pos.set([X[v * 3], X[v * 3 + 1], X[v * 3 + 2]], (t3 * 3 + j) * 3); col.set([(t3 & 255) / 255, ((t3 >> 8) & 255) / 255, ((t3 >> 16) & 255) / 255], (t3 * 3 + j) * 3); }
+          const tg2 = new T.BufferGeometry(); tg2.setAttribute('position', new T.BufferAttribute(pos, 3)); tg2.setAttribute('color', new T.BufferAttribute(col, 3));
+          const tm = new T.MeshBasicMaterial({ side: T.DoubleSide, fog: false, vertexColors: true });
+          tm.onBeforeCompile = (sh) => { sh.fragmentShader = sh.fragmentShader.replace('#include <dithering_fragment>', '#include <dithering_fragment>\n gl_FragColor = gl_FrontFacing ? vec4(0.0) : vec4(vColor.rgb, 1.0);'); };
+          const me = new T.Mesh(tg2, tm); me.matrixAutoUpdate = false; me.matrix.copy(mw); const sc2 = new T.Scene(); sc2.add(me); const cnt = {};
+          for (const a of [0, Math.PI / 2, Math.PI, -Math.PI / 2]) { const yaw = rag.yaw + a, cm = new T.PerspectiveCamera(30, 240 / 520, 0.05, 50); cm.position.set(tg.x + Math.sin(yaw) * 4.2, tg.y + 0.4, tg.z + Math.cos(yaw) * 4.2); cm.lookAt(tg);
+            RS.renderer.setRenderTarget(rt); RS.renderer.setClearColor(0x000000, 0); RS.renderer.clear(); RS.renderer.render(sc2, cm); RS.renderer.readRenderTargetPixels(rt, 0, 0, 240, 520, px); RS.renderer.setRenderTarget(null);
+            for (let i = 0; i < px.length; i += 4) { if (px[i + 3] < 128) continue; const k = px[i] + px[i + 1] * 256 + px[i + 2] * 65536; cnt[k] = (cnt[k] || 0) + 1; } }
+          tg2.dispose(); tm.dispose(); insideTris = { tris: Object.entries(cnt).map(([k, c]) => [+k, c]), torn: last.torn.map(t3 => t3 / 3), X: Array.from(X, v => +v.toFixed(4)), mw: mw.elements, yaw: rag.yaw }; }
+        return { inside: back / Math.max(1, body), torn: red / Math.max(1, body), insideWhere, insideTris }; };
       const pose = (name) => { poseName = name; out.poses[name] = list.map(av => { const k = skin(av); return Object.assign(k, seeThrough(av)); }); };
       step(40); pose('stand');
       // walking steadily: every bone's path, its jitter what's left after a smooth curve through it (a 5-frame quadratic fit)
@@ -189,6 +204,7 @@ export default async function () {
       for (const [name, [old, rig, trial]] of Object.entries(r.poses)) {
         const pc = (x) => (x * 100).toFixed(2) + '%';
         console.log(`  ${name} (old -> ${TN} -> detailed): torn ${pc(old.torn)} -> ${pc(trial.torn)} -> ${pc(rig.torn)} of the body seen (worst ${old.worst}x -> ${trial.worst}x -> ${rig.worst}x), turned over ${pc(old.folded)} -> ${pc(trial.folded)} -> ${pc(rig.folded)}, inside showing ${pc(old.inside)} -> ${pc(trial.inside)} -> ${pc(rig.inside)}`);
+        if (process.env.RIG_TRIS && rig.insideTris) fs.writeFileSync(`${process.env.RIG_TRIS}_${WHO}_${name}.json`, JSON.stringify(rig.insideTris));
         if (process.env.RIG_WHERE) console.log(`    trial ${trial.where}\n    rig ${rig.where}\n    rig's inside showing: ${rig.insideWhere}`);
         C.ok(rig.torn <= (name === 'fall' ? MAX_TORN_FALL : MAX_TORN), `${WHO} ${name}: ${pc(rig.torn)} of the rigged skin as seen is pulled past ${STRETCH}x its size (torn; at most ${pc(name === 'fall' ? MAX_TORN_FALL : MAX_TORN)})`);
         C.ok(rig.inside <= MAX_INSIDE, `${WHO} ${name}: the inside of the rigged skin shows on ${pc(rig.inside)} of it (see-through or inside out; at most ${pc(MAX_INSIDE)})`);

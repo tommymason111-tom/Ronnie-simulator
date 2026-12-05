@@ -1382,5 +1382,80 @@
     32
    ]
   ]
+ },
+ "harry_rig": {
+  "parts": [
+   "chest",
+   "neck",
+   "head",
+   "fingers R",
+   "hand R",
+   "forearm R",
+   "upper arm R",
+   "foot R",
+   "thigh R",
+   "pelvis",
+   "shin R",
+   "belly",
+   "thigh L",
+   "upper arm L",
+   "shin L",
+   "foot L",
+   "forearm L",
+   "hand L",
+   "fingers L"
+  ],
+  "bones": 841,
+  "tris": 28088,
+  "joins": [
+   [
+    "chest (fall)",
+    47
+   ],
+   [
+    "head (run)",
+    34
+   ],
+   [
+    "chest + head (run)",
+    32
+   ],
+   [
+    "thigh L + thigh R (run)",
+    32
+   ],
+   [
+    "chest + upper arm R (fall)",
+    29
+   ],
+   [
+    "chest (run)",
+    28
+   ],
+   [
+    "thigh L + thigh R (walk)",
+    27
+   ],
+   [
+    "thigh L (run)",
+    24
+   ],
+   [
+    "head + neck (run)",
+    21
+   ],
+   [
+    "chest + upper arm R (eat)",
+    19
+   ],
+   [
+    "chest + upper arm L (fall)",
+    15
+   ],
+   [
+    "upper arm R (eat)",
+    13
+   ]
+  ]
  }
 }

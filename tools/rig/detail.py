@@ -36,6 +36,9 @@ SOFT = {'belly': [1.6, 0.25, 0.03], 'chest': [2.0, 0.3, 0.02], 'butt': [1.8, 0.3
         'hem': [1.4, 0.25, 0.015], 'shorts': [2.2, 0.35, 0.007], 'sleeve': [2.4, 0.35, 0.006]}
 
 
+SCAP = float(os.environ.get('SCAP', '0')); ARM_SPLIT = int(os.environ.get('ARM_SPLIT', '1'))
+
+
 def unit(v): v = np.asarray(v, float); return v / max(1e-9, np.linalg.norm(v))
 
 
@@ -63,7 +66,7 @@ def main():
     # ---- the 32-bone rig, exactly as rig_character.py makes it (its weights are the drivers' weights here)
     J4, W4, legside, inv = RC.weights(P, idx, bones, J)
     T = idx.reshape(-1, 3); keep = RC.middle_cut(P, T, J4, W4, names, J)
-    keep2, ex = RC.all_cuts(P, N, UV, T, J4, W4, names, inv, legside, J)
+    keep2, ex = RC.all_cuts(P, N, UV, T, J4, W4, names, inv, legside, J, mid=keep)
     T2 = T[keep & keep2]
     Pa, Na = P, N
     if ex is not None:
@@ -92,7 +95,10 @@ def main():
         if v is None or v < 0: return
         if taken and np.min(np.linalg.norm(W[taken] - W[v], axis=1)) < gap: return
         taken.append(v); S.append(dict(name=name, v=int(v), kind=kind, p=p))
-    def in_set(nms): return np.isin(main_, [ix[x] for x in nms if x in ix])
+    # (a hem's points (rig_character.hems, turned under the skin) never carry a skin bone: the bones sit where they would without them)
+    hem_w = np.zeros(nw, bool)
+    if ex is not None: hem_w[winv[len(P) + np.where(ex['copy'] == 5)[0]]] = True
+    def in_set(nms): return np.isin(main_, [ix[x] for x in nms if x in ix]) & ~hem_w
     def ring(name, a, b, ts, M, nms, up=(0, 1, 0), skip=None, tagf=None, h=None, sx=1):
         a, b = np.array(a, float), np.array(b, float); u = unit(b - a); L = np.linalg.norm(b - a)
         e1 = np.array(up, float); e1 = unit(e1 - u * (e1 @ u)); e2 = np.cross(u, e1)
@@ -216,6 +222,14 @@ def main():
             for jj, (dx, dy) in enumerate(((0.035, -0.09), (0.07, -0.075))):
                 v = nearest(sh + dx * uad + dy * np.asarray(upUA) + np.array([0, 0, dz]), ['chest', 'spine_02', 'upperarm_twist_' + s, 'upperarm_' + s, 'clavicle_' + s])
                 add('armpit_%02d_%02d_%s' % (i + 1, jj + 1, s), v, 'blend', cmix=[['chest', 0.6 - 0.25 * jj], ['upperarm_twist_' + s, 0.4 + 0.25 * jj]])
+        # (arms down: the back of the shoulder, over the shoulder blade, the same: an arm brought forwards from the side (to
+        # eat, to throw) turns twice as far as from a T-pose, and the skin there tore between the back and the arm)
+        if not RC.is_tpose(J) and SCAP:
+            for i, dy in enumerate((0.0, 0.06, 0.12)):
+                for jj, dx in enumerate((0.0, 0.05)):
+                    v = nearest(sh + np.array([-sx * dx, -dy, -0.2]), ['chest', 'spine_02', 'upperarm_twist_' + s, 'upperarm_' + s, 'clavicle_' + s])
+                    a_ = SCAP * (1 - 0.45 * jj) * (1 - 0.3 * i)
+                    add('scapula_%02d_%02d_%s' % (i + 1, jj + 1, s), v, 'blend', cmix=[['chest', 1 - a_], ['upperarm_twist_' + s, a_]])
         # the feet and toes
         ring('foot_' + s, ank, ball, [0.25, 0.7], 6, ['foot_' + s, 'shin_' + s], up=(0, 1, 0), h=0.025, sx=sx)
         ring('toe_' + s, ball, toe, [0.5], 3, ['toe_' + s, 'foot_' + s], up=(0, 1, 0), h=0.03, sx=sx)
@@ -265,6 +279,13 @@ def main():
     D = dijkstra(G, indices=src_v, limit=REACH, directed=False)          # (K, nw), inf past REACH
     for k in range(K):
         f = np.where(np.isfinite(D[k]))[0]; D[k, f] += LAMBDA * np.abs(CW[f] - CW[src_v[k]]).sum(1)
+    # (arms down: below the armpit, a point of the arm never takes a bone of the side's, nor the side's an arm's: where
+    # they lay touching, the surface between them is cut, but a point next to the cut could still reach across a corner)
+    if not RC.is_tpose(J) and ARM_SPLIT:
+        ACm = np.array([nm.startswith(RC.ARM_CHAIN) for nm in names]); armw = CW[:, ACm].sum(1) >= 0.5
+        low = W[:, 1] < J['shoulder'][1] - RC.CUT_BELOW
+        bad = ((armw[None, :] != armw[src_v][:, None]) if ARM_SPLIT == 1 else (~armw[None, :] & armw[src_v][:, None]) if ARM_SPLIT == 2 else (armw[None, :] & ~armw[src_v][:, None])) & low[None, :] & low[src_v][:, None]
+        D[bad] = np.inf
     order = np.argsort(D, axis=0)[:5]                # (5, nw)
     d5 = np.take_along_axis(D, order, 0)
     far = d5[4]; far = np.where(np.isfinite(far), far, REACH + LAMBDA * 2)
@@ -273,11 +294,16 @@ def main():
     lost = w.sum(0) < 1e-6
     if lost.any():      # (a point out of every bone's reach: its nearest bone by straight distance)
         hw = np.array([b['head'] for b in sk]); li = np.where(lost)[0]
-        nn = np.argmin(np.linalg.norm(W[li][:, None] - hw[None], axis=2), 1); order[0, li] = nn; w[:, li] = 0; w[0, li] = 1
+        dd = np.linalg.norm(W[li][:, None] - hw[None], axis=2)
+        if not RC.is_tpose(J) and ARM_SPLIT: dd[((armw[li][:, None] != armw[src_v][None, :]) if ARM_SPLIT == 1 else (~armw[li][:, None] & armw[src_v][None, :]) if ARM_SPLIT == 2 else (armw[li][:, None] & ~armw[src_v][None, :])) & low[li][:, None] & low[src_v][None, :]] = np.inf      # (nor across from arm to side)
+        nn = np.argmin(dd, 1); order[0, li] = nn; w[:, li] = 0; w[0, li] = 1
     w /= w.sum(0, keepdims=True)
     print('weights: %d points, %d out of reach, bones a point: %.2f' % (nw, lost.sum(), (w > 0.01).sum(0).mean()))
     SJ = (order[:4].T + ND).astype(np.int64); SW = w.T
     J4n, W4n = SJ[winv], SW[winv]
+    # (a hem (rig_character.hems) goes exactly as the edge it hangs from: rigid with it, never stretched across)
+    if ex is not None and (ex['copy'] == 5).any():
+        hi = np.where(ex['copy'] == 5)[0]; J4n[len(P) + hi] = J4n[ex['src'][hi]]; W4n[len(P) + hi] = W4n[ex['src'][hi]]
     # ---- the file: the original points (and the crotch caps), the cut triangles, the drivers + the skin bones
     # (a character's own springs, where theirs differ from Ronnie's: chars.json "soft", e.g. {"chest": [2.0, 0.3, 0.005]}
     # for a firm chest that a fast throw would otherwise swing into a fold)
