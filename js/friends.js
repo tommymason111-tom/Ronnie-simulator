@@ -401,6 +401,7 @@ function placeBell() {
   placeT = setTimeout(placeBell, 2000);
 }
 addEventListener('resize', () => { if (bell) { bell._placed = false; placeBell(); } });
+addEventListener('rs-screen', () => { if (bell) placeBell(); });      // (a menu page was opened: menu.js show())
 function openNotes() { ensureCss(); notesEl = document.createElement('div'); notesEl.id = 'fr-notes'; notesEl.setAttribute('role', 'dialog'); notesEl.setAttribute('aria-label', 'Notifications');
   notesEl.addEventListener('click', onNote); document.body.appendChild(notesEl); drawNotes(); posNotes(); markRead(); drawBell(); hb(); }
 function closeNotes() { if (notesEl) notesEl.remove(); notesEl = null; }
