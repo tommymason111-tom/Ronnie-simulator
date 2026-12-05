@@ -1,28 +1,407 @@
 {
-  "_": "Joint positions for tools/rig/rig_character.py, in the game's frame (metres, feet on y = 0, facing +Z, the character's left is +X). Left side only: the right is mirrored. Measured from the model's cross-sections (rig_character.py --measure prints them). The ragdoll's bind points for the same character (squad.js modelBody.bind) must agree: rig.js checks.",
-  "ronnie": {
-    "src": "assets/squad/ronnie.glb",
-    "out": "assets/squad/ronnie_rig.glb",
-    "joints": {
-      "pelvis": [0, 0.857, -0.01],
-      "waist": [0, 1.05, -0.01],
-      "spine1": [0, 1.17, -0.01],
-      "spine2": [0, 1.3, -0.01],
-      "neck": [0, 1.48, -0.01],
-      "head": [0, 1.55, 0.0],
-      "top": [0, 1.8, 0.0],
-      "shoulder": [0.2, 1.44, -0.05],
-      "elbow": [0.5, 1.445, -0.05],
-      "wrist": [0.69, 1.432, -0.015],
-      "knuckle": [0.8, 1.43, 0.0],
-      "tip": [0.89, 1.427, 0.02],
-      "sternoclavicular": [0.03, 1.46, 0.0],
-      "acromion": [0.19, 1.49, -0.05],
-      "hip": [0.1, 0.9, -0.01],
-      "knee": [0.104, 0.47, -0.012],
-      "ankle": [0.095, 0.085, -0.05],
-      "ball": [0.105, 0.02, 0.085],
-      "toe": [0.11, 0.02, 0.17]
-    }
+ "_": "Joint positions for tools/rig/rig_character.py, in the game's frame (metres, feet on y = 0, facing +Z, the character's left is +X). Left side only: the right is mirrored. Measured from the model's cross-sections (rig_character.py --measure prints them). The ragdoll's bind points for the same character (squad.js modelBody.bind) must agree: rig.js checks.",
+ "ronnie": {
+  "src": "assets/squad/ronnie.glb",
+  "out": "assets/squad/ronnie_rig.glb",
+  "joints": {
+   "pelvis": [
+    0,
+    0.857,
+    -0.01
+   ],
+   "waist": [
+    0,
+    1.05,
+    -0.01
+   ],
+   "spine1": [
+    0,
+    1.17,
+    -0.01
+   ],
+   "spine2": [
+    0,
+    1.3,
+    -0.01
+   ],
+   "neck": [
+    0,
+    1.48,
+    -0.01
+   ],
+   "head": [
+    0,
+    1.55,
+    0.0
+   ],
+   "top": [
+    0,
+    1.8,
+    0.0
+   ],
+   "shoulder": [
+    0.2,
+    1.44,
+    -0.05
+   ],
+   "elbow": [
+    0.5,
+    1.445,
+    -0.05
+   ],
+   "wrist": [
+    0.69,
+    1.432,
+    -0.015
+   ],
+   "knuckle": [
+    0.8,
+    1.43,
+    0.0
+   ],
+   "tip": [
+    0.89,
+    1.427,
+    0.02
+   ],
+   "sternoclavicular": [
+    0.03,
+    1.46,
+    0.0
+   ],
+   "acromion": [
+    0.19,
+    1.49,
+    -0.05
+   ],
+   "hip": [
+    0.1,
+    0.9,
+    -0.01
+   ],
+   "knee": [
+    0.104,
+    0.47,
+    -0.012
+   ],
+   "ankle": [
+    0.095,
+    0.085,
+    -0.05
+   ],
+   "ball": [
+    0.105,
+    0.02,
+    0.085
+   ],
+   "toe": [
+    0.11,
+    0.02,
+    0.17
+   ]
   }
+ },
+ "connor": {
+  "src": "assets/squad/connor.glb",
+  "out": "assets/squad/connor_rig.glb",
+  "joints": {
+   "pelvis": [
+    0,
+    0.857,
+    -0.005
+   ],
+   "waist": [
+    0,
+    1.05,
+    -0.005
+   ],
+   "spine1": [
+    0,
+    1.17,
+    -0.005
+   ],
+   "spine2": [
+    0,
+    1.3,
+    -0.005
+   ],
+   "neck": [
+    0,
+    1.45,
+    -0.005
+   ],
+   "head": [
+    0,
+    1.52,
+    0.019
+   ],
+   "top": [
+    0,
+    1.8,
+    0.019
+   ],
+   "shoulder": [
+    0.22,
+    1.4,
+    -0.038
+   ],
+   "elbow": [
+    0.52,
+    1.419,
+    -0.004
+   ],
+   "wrist": [
+    0.696,
+    1.387,
+    0.009
+   ],
+   "knuckle": [
+    0.806,
+    1.374,
+    -0.012
+   ],
+   "tip": [
+    0.896,
+    1.37,
+    -0.013
+   ],
+   "sternoclavicular": [
+    0.03,
+    1.42,
+    0.012
+   ],
+   "acromion": [
+    0.21,
+    1.45,
+    -0.038
+   ],
+   "hip": [
+    0.12,
+    0.9,
+    -0.005
+   ],
+   "knee": [
+    0.138,
+    0.5,
+    -0.021
+   ],
+   "ankle": [
+    0.191,
+    0.085,
+    -0.066
+   ],
+   "toe": [
+    0.241,
+    0.02,
+    0.164
+   ],
+   "ball": [
+    0.236,
+    0.02,
+    0.082
+   ]
+  }
+ },
+ "ethan": {
+  "src": "assets/squad/ethan.glb",
+  "out": "assets/squad/ethan_rig.glb",
+  "joints": {
+   "pelvis": [
+    0,
+    0.837,
+    -0.007
+   ],
+   "waist": [
+    0,
+    1.03,
+    -0.007
+   ],
+   "spine1": [
+    0,
+    1.15,
+    -0.007
+   ],
+   "spine2": [
+    0,
+    1.28,
+    -0.007
+   ],
+   "neck": [
+    0,
+    1.4,
+    -0.007
+   ],
+   "head": [
+    0,
+    1.47,
+    0.003
+   ],
+   "top": [
+    0,
+    1.78,
+    0.003
+   ],
+   "shoulder": [
+    0.2,
+    1.4,
+    -0.051
+   ],
+   "elbow": [
+    0.5,
+    1.429,
+    -0.013
+   ],
+   "wrist": [
+    0.693,
+    1.412,
+    0.037
+   ],
+   "knuckle": [
+    0.802,
+    1.407,
+    0.056
+   ],
+   "tip": [
+    0.891,
+    1.404,
+    0.043
+   ],
+   "sternoclavicular": [
+    0.03,
+    1.42,
+    -0.001
+   ],
+   "acromion": [
+    0.19,
+    1.45,
+    -0.051
+   ],
+   "hip": [
+    0.12,
+    0.88,
+    -0.007
+   ],
+   "knee": [
+    0.142,
+    0.48,
+    -0.021
+   ],
+   "ankle": [
+    0.19,
+    0.085,
+    -0.048
+   ],
+   "toe": [
+    0.219,
+    0.02,
+    0.167
+   ],
+   "ball": [
+    0.214,
+    0.02,
+    0.091
+   ]
+  }
+ },
+ "ben": {
+  "src": "assets/squad/ben.glb",
+  "out": "assets/squad/ben_rig.glb",
+  "joints": {
+   "pelvis": [
+    0,
+    0.837,
+    0.031
+   ],
+   "waist": [
+    0,
+    1.03,
+    0.031
+   ],
+   "spine1": [
+    0,
+    1.15,
+    0.031
+   ],
+   "spine2": [
+    0,
+    1.28,
+    0.031
+   ],
+   "neck": [
+    0,
+    1.48,
+    0.031
+   ],
+   "head": [
+    0,
+    1.55,
+    0.045
+   ],
+   "top": [
+    0,
+    1.8,
+    0.045
+   ],
+   "shoulder": [
+    0.2,
+    1.4,
+    -0.028
+   ],
+   "elbow": [
+    0.5,
+    1.367,
+    -0.051
+   ],
+   "wrist": [
+    0.699,
+    1.368,
+    -0.001
+   ],
+   "knuckle": [
+    0.809,
+    1.375,
+    -0.037
+   ],
+   "tip": [
+    0.899,
+    1.372,
+    -0.026
+   ],
+   "sternoclavicular": [
+    0.03,
+    1.42,
+    0.022
+   ],
+   "acromion": [
+    0.19,
+    1.45,
+    -0.028
+   ],
+   "hip": [
+    0.11,
+    0.88,
+    0.031
+   ],
+   "knee": [
+    0.131,
+    0.48,
+    -0.011
+   ],
+   "ankle": [
+    0.162,
+    0.085,
+    -0.039
+   ],
+   "toe": [
+    0.187,
+    0.02,
+    0.164
+   ],
+   "ball": [
+    0.182,
+    0.02,
+    0.093
+   ]
+  }
+ }
 }

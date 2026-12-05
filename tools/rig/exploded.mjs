@@ -56,10 +56,18 @@ for (const w of who) {
     // pieces: each triangle to the label most of its corners have
     const pieces = new Map();
     for (let t = 0; t < ix.length; t += 3) { const L = [label[ix[t]], label[ix[t + 1]], label[ix[t + 2]]]; const k = L[1] === L[2] ? L[1] : L[0]; if (!pieces.has(k)) pieces.set(k, []); pieces.get(k).push(ix[t], ix[t + 1], ix[t + 2]); }
+    // (a rebuilt body: its skin bones, each drawn as a dot on the piece of skin it sits on, coloured by its kind)
+    const dots = [];
+    if (rag.rig && rag.rig.skin) { const k = rag.rig.skin, inv = m.skeleton.boneInverses, Mx = new T.Matrix4(), hp = new T.Vector3();
+      for (let j = 0; j < k.K; j++) { const bi = rag.rig.nd + j; if (!inv[bi]) continue; Mx.copy(inv[bi]).invert(); hp.setFromMatrixPosition(Mx);
+        let bv = 0, bd = Infinity; for (let v = 0; v < n; v += 2) { const d = (P.getX(v) - hp.x) ** 2 + (P.getY(v) - hp.y) ** 2 + (P.getZ(v) - hp.z) ** 2; if (d < bd) { bd = d; bv = v; } }
+        dots.push({ p: hp.clone(), k: label[bv], kind: k.kind[j] }); } }
+    const DOT = [0xffffff, 0xff8c1a, 0x22d3ee, 0xfacc15, 0x4ade80];
     // pulled apart: each piece away from the middle of the body by where it sits. Two panels: the body's parts, and the
     // clothes over them (pulled off the same way)
     const mid = new T.Vector3(0, ch.center.y - 0.15, 0);
     const mat = new T.MeshLambertMaterial({ map: m.material.map, side: T.DoubleSide });
+    const dotGeo = new T.SphereGeometry(0.006, 6, 4), dotMat = DOT.map(c => new T.MeshBasicMaterial({ color: c }));
     const panel = (wantCloth, PW, PH, spread) => {
       const root = new T.Group(), labels = [];
       for (const [k, tri] of pieces) { const isCloth = Object.values(cloth).includes(k); if (tri.length < 30 || isCloth !== wantCloth) continue;
@@ -71,7 +79,9 @@ for (const w of who) {
         c.divideScalar(used.length);
         const gg = new T.BufferGeometry(); gg.setAttribute('position', new T.BufferAttribute(pos, 3)); if (uv) gg.setAttribute('uv', new T.BufferAttribute(uvs, 2)); gg.setIndex(tri.map(v => remap.get(v))); gg.computeVertexNormals();
         const mesh = new T.Mesh(gg, mat), off = c.clone().sub(mid); off.x *= spread[0]; off.y *= spread[1]; off.z = 0;
-        mesh.position.copy(off); root.add(mesh); gg.computeBoundingBox(); const lo = gg.boundingBox.min.y; labels.push({ k, at: new T.Vector3(c.x + off.x, lo + off.y, c.z), cloth: isCloth }); }
+        mesh.position.copy(off); root.add(mesh);
+        for (const d of dots) if (d.k === k) { let x = d.p.x, y = d.p.y; if (arm) { const dx = x - shx, dy = y - shy; x = shx + dx * ca - dy * sa; y = shy + dx * sa + dy * ca; }
+          const s3 = new T.Mesh(dotGeo, dotMat[d.kind] || dotMat[0]); s3.position.set(x + off.x, y + off.y, d.p.z + 0.3); root.add(s3); } gg.computeBoundingBox(); const lo = gg.boundingBox.min.y; labels.push({ k, at: new T.Vector3(c.x + off.x, lo + off.y, c.z), cloth: isCloth }); }
       const sc = new T.Scene(); sc.background = new T.Color(0x1d2733); sc.add(root); sc.add(new T.HemisphereLight(0xffffff, 0x445566, 2.6)); const dl = new T.DirectionalLight(0xffffff, 1.6); dl.position.set(1, 2, 3); sc.add(dl);
       const bb = new T.Box3().setFromObject(root), cen = bb.getCenter(new T.Vector3()), size = bb.getSize(new T.Vector3());
       const aspect = PW / PH, hh = Math.max(size.y / 2, size.x / 2 / aspect) * 1.06;
@@ -81,7 +91,7 @@ for (const w of who) {
       const cv = document.createElement('canvas'); cv.width = W2; cv.height = H2; const cx = cv.getContext('2d'), id = cx.createImageData(W2, H2);
       for (let y = 0; y < H2; y++) id.data.set(buf.subarray((H2 - 1 - y) * W2 * 4, (H2 - y) * W2 * 4), y * W2 * 4);
       cx.putImageData(id, 0, 0);
-      for (const o of root.children) o.geometry.dispose(); rt.dispose();
+      for (const o of root.children) if (o.geometry !== dotGeo) o.geometry.dispose(); rt.dispose();
       return { png: cv.toDataURL('image/png'), lab: labels.map(l => { const s = l.at.clone().project(cam); return { k: l.k, x: (s.x + 1) / 2 * PW, y: (1 - s.y) / 2 * PH, cloth: l.cloth }; }) };
     };
     const bodyP = panel(false, 390, 500, [1.22, 1.13]), clothP = panel(true, 390, 190, [1.3, 1.15]);
@@ -105,17 +115,21 @@ for (const w of who) {
     step(30); rag.setMode('ragdoll'); rag.parts.chest.body.velocity.set(0, 1, -3); step(45); measure('fall');
     av.remove && av.remove(); if (rag.group.parent) rag.group.parent.remove(rag.group);
     const top = Object.entries(tally).sort((a, c) => c[1] - a[1]).slice(0, 12);
-    return { body: bodyP, cloth: clothP, parts: labels.map(l => l.k), joins: top, tris: ix.length / 3, bones: rag.bones.length };
+    return { pc: [...pieces].map(([k, t]) => k + ":" + t.length / 3).join(", "), body: bodyP, cloth: clothP, parts: labels.map(l => l.k), joins: top, tris: ix.length / 3, bones: rag.bones.length };
   }, [w, RIG]);
   if (r.err) { console.log(w, r.err); continue; }
+  if (process.env.PIECES) console.log('pieces', r.pc);
   // the sheet: the picture, the labels and a title, as an upright phone screen
-  const tags = (lab, y0) => { const placed = []; return lab.sort((a, c) => a.y - c.y).map(l => { const w = l.k.length * 5.4 + 8; let x = Math.max(2, Math.min(388 - w, l.x - w / 2)), y = y0 + l.y + 1;
-    for (let i = 0; i < 20 && placed.some(q => x < q.x + q.w && q.x < x + w && y < q.y + 13 && q.y < y + 13); i++) y += 7; y = Math.min(y, y0 + (y0 > 100 ? 190 : 500) - 12); placed.push({ x, y, w });
+  const tags = (lab, y0) => { const placed = []; return lab.sort((a, c) => a.y - c.y).map(l => { const w = l.k.length * 5.4 + 8; const H0 = y0 + (y0 > 100 ? 190 : 500) - 12, hit = (x, y) => placed.some(q => x < q.x + q.w + 2 && q.x < x + w + 2 && y < q.y + 14 && q.y < y + 14);
+    let x = Math.max(2, Math.min(388 - w, l.x - w / 2)), y = Math.min(H0, y0 + l.y + 1);
+    found: for (const dx of [0, -(w / 2 + 4), w / 2 + 4, -(w + 6), w + 6]) for (const dy of [0, 8, -8, 16, -16, 24, -24, 32]) { const x2 = Math.max(2, Math.min(388 - w, x + dx)), y2 = Math.max(y0, Math.min(H0, y + dy)); if (!hit(x2, y2)) { x = x2; y = y2; break found; } }
+    placed.push({ x, y, w });
     return `<div style="position:absolute;left:${x}px;top:${y}px;padding:1px 4px;border-radius:4px;background:${l.cloth ? '#2b6cb0' : '#c05621'}b0;font-size:9px;white-space:nowrap">${l.k}</div>`; }).join(''); };
   const html = `<html><body style="margin:0;background:#1d2733;font:600 11px system-ui;color:#fff">
 <div style="position:absolute;left:0;top:0;width:390px;height:56px;padding:10px 14px;box-sizing:border-box"><div style="font-size:18px;letter-spacing:1px">${w.toUpperCase()}</div><div style="opacity:.75;font-weight:500">${RIG ? 'rebuilt' : 'today\'s body'}: ${r.parts.length} pieces, ${r.bones} bones, ${r.tris} triangles</div></div>
 <img src="${r.body.png}" style="position:absolute;left:0;top:56px;width:390px;height:500px">
 <div style="position:absolute;left:14px;top:560px;font-size:10px;opacity:.7">CLOTHING, PULLED OFF</div>
+${RIG ? `<div style="position:absolute;right:10px;top:560px;font-size:8.5px;opacity:.9">dots: skin bones <span style="color:#fff">blend</span> <span style="color:#ff8c1a">spring</span> <span style="color:#22d3ee">corrective</span> <span style="color:#facc15">face</span> <span style="color:#4ade80">finger</span></div>` : ''}
 <img src="${r.cloth.png}" style="position:absolute;left:0;top:574px;width:390px;height:190px">
 ${tags(r.body.lab, 56)}${tags(r.cloth.lab, 574)}
 <div style="position:absolute;left:0;bottom:0;width:390px;height:58px;padding:6px 14px;box-sizing:border-box;font-weight:500;font-size:9.5px;opacity:.85">worst joins (triangles pulled past 2.5x): ${r.joins.slice(0, 3).map(([k, v]) => k + ' ' + v).join(', ') || 'none'}</div></body></html>`;

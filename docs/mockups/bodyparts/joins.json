@@ -1138,5 +1138,249 @@
     94
    ]
   ]
+ },
+ "ronnie_rig": {
+  "parts": [
+   "forearm R",
+   "upper arm R",
+   "chest",
+   "head",
+   "neck",
+   "upper arm L",
+   "forearm L",
+   "fingers R",
+   "hand R",
+   "thigh R",
+   "shin R",
+   "foot R",
+   "thigh L",
+   "shin L",
+   "foot L",
+   "hand L",
+   "fingers L",
+   "sleeve R",
+   "top (chest)",
+   "collar",
+   "sleeve L",
+   "shorts leg R",
+   "shorts (seat)",
+   "top (belly)",
+   "shorts leg L",
+   "shoe R",
+   "trouser/sock R",
+   "shoe L",
+   "trouser/sock L"
+  ],
+  "bones": 913,
+  "tris": 69904,
+  "joins": [
+   [
+    "upper arm R (fall)",
+    160
+   ],
+   [
+    "chest (fall)",
+    129
+   ],
+   [
+    "chest + upper arm R (fall)",
+    93
+   ],
+   [
+    "chest + upper arm L (fall)",
+    54
+   ],
+   [
+    "upper arm L (fall)",
+    52
+   ],
+   [
+    "chest (run)",
+    43
+   ],
+   [
+    "chest + upper arm L (eat)",
+    38
+   ],
+   [
+    "upper arm L (eat)",
+    36
+   ],
+   [
+    "upper arm L (walk)",
+    33
+   ],
+   [
+    "upper arm R (stand)",
+    28
+   ],
+   [
+    "chest + upper arm R (stand)",
+    27
+   ],
+   [
+    "chest + upper arm L (walk)",
+    27
+   ]
+  ]
+ },
+ "connor_rig": {
+  "parts": [
+   "head",
+   "neck",
+   "fingers R",
+   "hand R",
+   "forearm R",
+   "upper arm R",
+   "upper arm L",
+   "forearm L",
+   "hand L",
+   "fingers L",
+   "sleeve R",
+   "top (chest)",
+   "collar",
+   "sleeve L",
+   "shoe R",
+   "trouser/sock R",
+   "shorts leg R",
+   "shorts (seat)",
+   "top (belly)",
+   "shorts leg L",
+   "trouser/sock L",
+   "shoe L"
+  ],
+  "bones": 802,
+  "tris": 23985,
+  "joins": [
+   [
+    "chest (fall)",
+    156
+   ],
+   [
+    "chest (eat)",
+    100
+   ],
+   [
+    "chest (stand)",
+    96
+   ],
+   [
+    "chest (walk)",
+    87
+   ],
+   [
+    "chest + upper arm R (fall)",
+    37
+   ],
+   [
+    "chest + head (fall)",
+    37
+   ],
+   [
+    "chest (run)",
+    36
+   ],
+   [
+    "upper arm R (fall)",
+    30
+   ],
+   [
+    "chest + upper arm R (stand)",
+    24
+   ],
+   [
+    "chest + upper arm L (eat)",
+    24
+   ],
+   [
+    "upper arm R (stand)",
+    23
+   ],
+   [
+    "chest + upper arm L (fall)",
+    22
+   ]
+  ]
+ },
+ "ethan_rig": {
+  "parts": [
+   "forearm R",
+   "upper arm R",
+   "head",
+   "upper arm L",
+   "forearm L",
+   "fingers R",
+   "hand R",
+   "shin R",
+   "thigh R",
+   "thigh L",
+   "shin L",
+   "hand L",
+   "fingers L",
+   "sleeve R",
+   "top (chest)",
+   "collar",
+   "sleeve L",
+   "shoe R",
+   "shorts leg R",
+   "trouser/sock R",
+   "shorts (seat)",
+   "top (belly)",
+   "shorts leg L",
+   "shoe L",
+   "trouser/sock L"
+  ],
+  "bones": 829,
+  "tris": 23944,
+  "joins": [
+   [
+    "chest (fall)",
+    131
+   ],
+   [
+    "chest (stand)",
+    92
+   ],
+   [
+    "chest (walk)",
+    67
+   ],
+   [
+    "chest + upper arm L (fall)",
+    45
+   ],
+   [
+    "chest + upper arm L (eat)",
+    43
+   ],
+   [
+    "chest + head (fall)",
+    42
+   ],
+   [
+    "chest + upper arm L (stand)",
+    40
+   ],
+   [
+    "chest + upper arm L (walk)",
+    40
+   ],
+   [
+    "upper arm L (fall)",
+    39
+   ],
+   [
+    "chest (eat)",
+    38
+   ],
+   [
+    "chest (run)",
+    36
+   ],
+   [
+    "upper arm L (eat)",
+    32
+   ]
+  ]
  }
 }

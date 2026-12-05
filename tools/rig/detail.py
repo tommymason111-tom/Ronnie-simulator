@@ -117,26 +117,32 @@ def main():
     M3 = lambda p, sx: [p[0] * sx, p[1], p[2]]
     # ======== the trunk: rings from the crotch to the neck. Front of the belly, the chest, the buttocks and the shirt's hem soft
     TRUNK = ['hips', 'spine_01', 'spine_02', 'chest', 'clavicle_l', 'clavicle_r']
-    hem = 0.91
+    # (every height below is Ronnie's, the first one made, carried over to each character by their own joints: the trunk
+    # from the crotch to the neck, the face by the head's size)
+    y0, y1, zs = J['pelvis'][1] - 0.017, J['neck'][1] - 0.01, J['pelvis'][2]
+    TY = lambda yr: y0 + (yr - 0.84) * (y1 - y0) / 0.63
+    FS = min(1.1, max(0.85, (J['top'][1] - J['head'][1]) / 0.25)); hy, hz = J['head'][1], J['head'][2]
+    FY = lambda yr: hy + (yr - 1.55) * FS
+    hem = TY(0.91)
     def trunk_tag(th, t, k):
-        y = 0.84 + t * (1.47 - 0.84); fz = math.cos(th); sx = math.sin(th)
-        if abs(y - hem) < 0.03: return 'soft', {'tag': 'hem'}
+        y = 0.84 + t * (1.47 - 0.84); fz = math.cos(th); sx = math.sin(th)      # (in Ronnie's heights)
+        if abs(y - 0.91) < 0.03: return 'soft', {'tag': 'hem'}
         if fz > 0.35 and 0.94 < y < 1.22: return 'soft', {'tag': 'belly', 'breath': 0.004}
         if fz > 0.3 and 1.22 <= y < 1.42 and abs(sx) > 0.25: return 'soft', {'tag': 'chest', 'breath': 0.003}
         if fz < -0.4 and y < 0.97 and abs(sx) > 0.15: return 'soft', {'tag': 'butt'}
         if 1.22 <= y < 1.42: return 'blend', {'breath': 0.002}
         return 'blend', {}
-    ts = [(y - 0.84) / (1.47 - 0.84) for y in (0.84, hem, 0.98, 1.05, 1.12, 1.19, 1.26, 1.31, 1.36, 1.41, 1.47)]
-    ring('trunk', [0, 0.84, -0.01], [0, 1.47, -0.01], ts, 14, TRUNK, up=(0, 0, 1), tagf=trunk_tag, h=0.016)
+    ts = [(y - 0.84) / (1.47 - 0.84) for y in (0.84, 0.91, 0.98, 1.05, 1.12, 1.19, 1.26, 1.31, 1.36, 1.41, 1.47)]
+    ring('trunk', [0, y0, zs], [0, y1, zs], ts, 14, TRUNK, up=(0, 0, 1), tagf=trunk_tag, h=0.016)
     # ======== the neck and the back of the head
-    ring('neck', [0, 1.49, -0.01], [0, 1.57, 0.0], [0.12, 0.42, 0.72], 12, ['neck', 'chest', 'head'], up=(0, 0, 1), h=0.01)
-    ring('skull', [0, 1.6, -0.01], [0, 1.8, -0.01], [0.45, 0.7, 0.9], 8, ['head'], up=(0, 0, 1), skip=lambda th, t: math.cos(th) > 0.5 and t < 0.8, h=0.015)
+    ring('neck', [0, J['neck'][1] + 0.01, zs], [0, hy + 0.02, hz], [0.12, 0.42, 0.72], 12, ['neck', 'chest', 'head'], up=(0, 0, 1), h=0.01)
+    ring('skull', [0, hy + 0.05, zs], [0, J['top'][1], zs], [0.45, 0.7, 0.9], 8, ['head'], up=(0, 0, 1), skip=lambda th, t: math.cos(th) > 0.5 and t < 0.8, h=0.015)
     # ======== the face (front view: x his left, y up). The jaw hinges below the ears
     F = []
     def face(name, x, y, kind='face', **p):
         for s, sx in (SIDES if x else (('', 1),)):
             nm = name + ('_' + s if s else '')
-            F.append((nm, front(x * sx, y), kind, p))
+            F.append((nm, front(x * sx * FS, FY(y)), kind, p))
     face('jaw', 0, 1.575, jaw=1.0)
     for row, (y, f) in enumerate(((1.535, 0.45), (1.55, 0.7), (1.565, 0.9))):
         face('chin_%02d' % (row + 1), 0, y, jaw=f, tag='chin')
@@ -156,7 +162,7 @@ def main():
         tag = p.pop('tag', None)
         if tag: add(nm, v, 'face', gap=0.005, soft=tag, **p)
         else: add(nm, v, kind, gap=0.005, **p)
-    hc = [0, 1.665, -0.005]
+    hc = [0, FY(1.665), hz - 0.005]
     for s, sx in SIDES:
         add('ear_01_' + s, towards(hc, [sx, 0.15, -0.1], ['head']), 'blend'); add('ear_02_' + s, towards(hc, [sx, -0.25, -0.1], ['head']), 'blend')
     # ======== the limbs, both sides
@@ -230,7 +236,7 @@ def main():
                        kind=b['kind'], c=[[int(i), round(float(w), 4)] for i, w in zip(top, cw)], n=[round(float(x), 4) for x in WN[v]], p=b['p'], v=v))
     print('skin bones: %d (%s)' % (len(sk), ', '.join('%s %d' % (k, sum(1 for b in sk if b['kind'] == k)) for k in ('blend', 'soft', 'corr', 'face', 'finger'))))
     # (the tongue: a chain inside the mouth, no skin on it in the scan: there for the mouth's shapes)
-    tongue = [dict(name='tongue_%02d' % (i + 1), head=[0.0, 1.603, 0.085 - 0.018 * i], tail=[0.0, 1.603, 0.07 - 0.018 * i], parent='head', kind='face', c=[[ix['head'], 1.0]], n=[0, 1, 0], p={'jaw': 0.8 - 0.15 * i}, v=-1) for i in range(4)]
+    tongue = [dict(name='tongue_%02d' % (i + 1), head=[0.0, FY(1.603), hz + 0.085 * FS - 0.018 * i], tail=[0.0, FY(1.603), hz + 0.07 * FS - 0.018 * i], parent='head', kind='face', c=[[ix['head'], 1.0]], n=[0, 1, 0], p={'jaw': 0.8 - 0.15 * i}, v=-1) for i in range(4)]
     allb = sk + tongue
     # ---- the skin's weights: the four nearest skin bones along the surface (and by how different their drivers are)
     src_v = np.array([b['v'] for b in sk]); K = len(sk)

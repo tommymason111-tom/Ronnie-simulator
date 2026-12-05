@@ -107,13 +107,16 @@ function boundDefs(b) {
   const z = b.zOff || 0, mir = (p, s) => [s * p[0], p[1], p[2]];
   const gx = b.girth || 1, h = b.h;
   const hipY = b.hipY, kneeY = b.kneeY ?? hipY * 0.55, ankY = 0.04 * h / 1.68;
+  // (legs straight down from the hips, unless the bind says where the knee and ankle are: a rigged scan stood with its
+  // feet apart has its leg bones along its legs, and the parts must hinge where they do)
+  const kneeX = b.kneeX ?? b.hipX, ankX = b.ankX ?? kneeX;
   const arm = (side, s) => [
     { name: 'uArm' + side, parent: 'chest', a: mir(b.sh, s), b: mir(b.el, s), r: b.arm * 1.25, t: b.arm, mass: 2.2 * gx, joint: 'cone', cone: 2.4, twist: 1.0 },
     { name: 'lArm' + side, parent: 'uArm' + side, a: mir(b.el, s), b: mir(b.ha, s), r: b.arm, t: b.arm * 0.85, mass: 1.6 * gx, joint: 'hinge', bend: 'fwd', lim: [0, 2.5] },
   ];
   const leg = (side, s) => [
-    { name: 'uLeg' + side, parent: 'pelvis', a: [s * b.hipX, hipY, z], b: [s * b.hipX, kneeY, z], r: b.leg * 1.1, t: b.leg, mass: 6 * gx, joint: 'cone', cone: 1.05, twist: 0.5 },
-    { name: 'lLeg' + side, parent: 'uLeg' + side, a: [s * b.hipX, kneeY, z], b: [s * b.hipX, ankY, z + 0.03], r: b.leg * 0.85, t: b.leg * 0.8, mass: 4 * Math.sqrt(gx), joint: 'hinge', bend: 'back', lim: [-0.05, 2.4] },
+    { name: 'uLeg' + side, parent: 'pelvis', a: [s * b.hipX, hipY, z], b: [s * kneeX, kneeY, z], r: b.leg * 1.1, t: b.leg, mass: 6 * gx, joint: 'cone', cone: 1.05, twist: 0.5 },
+    { name: 'lLeg' + side, parent: 'uLeg' + side, a: [s * kneeX, kneeY, z], b: [s * ankX, ankY, z + 0.03], r: b.leg * 0.85, t: b.leg * 0.8, mass: 4 * Math.sqrt(gx), joint: 'hinge', bend: 'back', lim: [-0.05, 2.4] },
   ];
   const pelB = hipY + 0.14 * h / 1.68;
   const defs = [

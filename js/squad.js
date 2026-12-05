@@ -173,6 +173,8 @@ export const SQUAD = {
   connor: {
     name: 'Connor', color: '#C8102E', voicePitch: 0.82,
     model: './assets/squad/connor.glb', modelBody: { h: 1.80, girth: 1.25, bind: { sh: [0.22, 1.40, 0], el: [0.52, 1.39, 0], ha: [0.88, 1.38, 0], hipX: 0.12, hipY: 0.90, kneeY: 0.50, neckY: 1.50, topY: 1.80, headZ: 0.03, chestW: 0.23, chestD: 0.15, pelvisW: 0.19, arm: 0.055, leg: 0.085 } },
+    // the detailed rig (tools/rig: autojoints.py, detail.py; js/rig.js), its bind = the rig's joints (tools/rig/chars.json)
+    rig: { on: true, model: './assets/squad/connor_rig.glb', bind: { sh: [0.22, 1.4, -0.038], el: [0.52, 1.419, -0.004], ha: [0.896, 1.37, -0.013], hipX: 0.12, hipY: 0.9, kneeY: 0.5, kneeX: 0.138, ankX: 0.191, neckY: 1.52, topY: 1.8, headZ: 0.019, zOff: -0.005, chestW: 0.23, chestD: 0.15, pelvisW: 0.19, arm: 0.055, leg: 0.085 } },
     body: { h: 1.80, sw: 1.1, girth: 1.2, limb: 1.05 },
     look: { skin: SKIN.fair, hair: { style: 'short', color: 0x3a2618 }, beard: { style: 'short', color: 0x3a2618 }, glasses: true, top: 0x14182a, sleeves: 'short', bottom: 0x8a8f98, legs: 'trousers', shoes: 0xf5f5f5, prop: 'pint' },
     title: 'THE ROUND', fail: 'bought a round to slow Ronnie down. Ronnie drank the round.',
@@ -193,6 +195,8 @@ export const SQUAD = {
   ethan: {
     name: 'Ethan', color: '#FEBE10', voicePitch: 1.0,
     model: './assets/squad/ethan.glb', modelBody: { h: 1.78, girth: 1.2, bind: { sh: [0.20, 1.40, 0], el: [0.50, 1.40, 0], ha: [0.88, 1.39, 0], hipX: 0.12, hipY: 0.88, kneeY: 0.48, neckY: 1.45, topY: 1.78, headZ: 0.03, chestW: 0.20, chestD: 0.14, pelvisW: 0.18, arm: 0.055, leg: 0.09 } },
+    // the detailed rig (tools/rig: autojoints.py, detail.py; js/rig.js), its bind = the rig's joints (tools/rig/chars.json)
+    rig: { on: true, model: './assets/squad/ethan_rig.glb', bind: { sh: [0.2, 1.4, -0.051], el: [0.5, 1.429, -0.013], ha: [0.891, 1.404, 0.043], hipX: 0.12, hipY: 0.88, kneeY: 0.48, kneeX: 0.142, ankX: 0.19, neckY: 1.47, topY: 1.78, headZ: 0.003, zOff: -0.007, chestW: 0.20, chestD: 0.14, pelvisW: 0.18, arm: 0.055, leg: 0.09 } },
     body: { h: 1.78, sw: 1.05, girth: 1.15, limb: 1.1 },
     look: { skin: SKIN.warm, hair: { style: 'short', color: 0x1a1210 }, top: 0x111111, sleeves: 'short', bottom: 0xd8d8d8, legs: 'shorts', shoes: 0xf5f5f5, shades: true },
     title: 'GALÁCTICO FREE KICK', fail: 'curled three free kicks at Ronnie. Ronnie ate the wall.',

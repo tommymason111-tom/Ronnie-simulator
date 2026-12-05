@@ -1,6 +1,5 @@
-// BEFORE / AFTER of a bend: the old body, the 32-bone trial and the detailed rig side by side, the hips and knees bent
-// as if sitting, close up, on an upright phone (390x844). (The elbow pose is kept in the code for later: the hand targets
-// of the 'anim' mode straighten the arm again, so it isn't drawn yet.)
+// BEFORE / AFTER of a bend: the old body, the 32-bone trial and the detailed rig side by side, the left elbow bent
+// (seen from the side) and the hips and knees bent as if sitting, close up, on an upright phone (390x844).
 //   node tools/rig/bend.mjs <out.png> [who]
 import fs from 'node:fs';
 import { launch, newPage, startGame } from '../../tests/lib/game.mjs';
@@ -23,17 +22,17 @@ const shots = await p.evaluate(async (who) => {
       const a0 = child.def.a, cb = child.body, pb = parent.body, pq = Q(pb), pd = parent.def;
       const joint = a0.clone().sub(pd.center).applyQuaternion(pq).add(new T.Vector3(pb.position.x, pb.position.y, pb.position.z));
       const cq = q.clone().multiply(pq); set(cb, cq); const c = child.def.center.clone().sub(a0).applyQuaternion(cq).add(joint); cb.position.set(c.x, c.y, c.z); };
-    if (kind === 'elbow') { placeChild(P.uArmL, P.lArmL, new T.Quaternion().setFromAxisAngle(ax(0, 1, 0), -1.9)); }
+    if (kind === 'elbow') { placeChild(P.uArmL, P.lArmL, new T.Quaternion().setFromAxisAngle(ax(1, 0, 0), -1.9)); }
     else { const thigh = new T.Quaternion().setFromAxisAngle(ax(1, 0, 0), -1.5), shin = new T.Quaternion().setFromAxisAngle(ax(1, 0, 0), 1.6).multiply(thigh);
       for (const s of ['L', 'R']) { placeChild(P.pelvis, P['uLeg' + s], thigh); placeChild(P['uLeg' + s], P['lLeg' + s], shin); } } rag.sync(); };
   const out = [];
-  for (const kind of ['sit']) {
+  for (const kind of ['elbow', 'sit']) {
     list.forEach(av => { av.c.rag.setMode('anim'); for (let f = 0; f < 3; f++) { RS.sim(1 / 60, 1 / 60); } pose(av.c.rag, kind); });
     for (const av of list) {
       for (const o of list) o.c.rag.group.visible = o === av;
       const rag = av.c.rag, P = rag.parts, tgt = kind === 'elbow' ? P.lArmL.body.position : P.uLegL.body.position, t = new T.Vector3(tgt.x, tgt.y, tgt.z);
-      const yaw = (rag.yaw || 0) + (kind === 'elbow' ? -0.9 : 1.2), cam = new T.PerspectiveCamera(34, 390 / 260, 0.05, 20);
-      cam.position.set(t.x + Math.sin(yaw) * 1.25, t.y + 0.25, t.z + Math.cos(yaw) * 1.25); cam.lookAt(t);
+      const yaw = (rag.yaw || 0) + (kind === 'elbow' ? 1.75 : 1.2), cam = new T.PerspectiveCamera(34, 390 / 260, 0.05, 20);
+      const dd = kind === 'elbow' ? 0.85 : 1.25; cam.position.set(t.x + Math.sin(yaw) * dd, t.y + 0.15, t.z + Math.cos(yaw) * dd); cam.lookAt(t);
       const rt = new T.WebGLRenderTarget(780, 520); rt.texture.colorSpace = T.SRGBColorSpace; const px = new Uint8Array(780 * 520 * 4);
       RS.renderer.setRenderTarget(rt); RS.renderer.render(RS.scene, cam); RS.renderer.readRenderTargetPixels(rt, 0, 0, 780, 520, px); RS.renderer.setRenderTarget(null);
       const cv = document.createElement('canvas'); cv.width = 780; cv.height = 520; const cx = cv.getContext('2d'), id = cx.createImageData(780, 520);
@@ -47,7 +46,7 @@ const shots = await p.evaluate(async (who) => {
 const col = (k) => shots.filter(s => s.kind === k);
 const html = `<html><body style="margin:0;background:#101826;color:#fff;font:700 12px system-ui;width:390px;height:844px;overflow:hidden">
 <div style="padding:8px 12px;font-size:15px">${who.toUpperCase()}: BENT, BEFORE AND AFTER</div>
-${['sit'].map(k => `<div style="padding:0 6px 2px;font-size:10px;opacity:.7">${k === 'elbow' ? 'ELBOW BENT 110 DEGREES' : 'SITTING: HIPS AND KNEES BENT'}</div>
+${['elbow', 'sit'].map(k => `<div style="padding:0 6px 2px;font-size:10px;opacity:.7">${k === 'elbow' ? 'ELBOW BENT 110 DEGREES' : 'SITTING: HIPS AND KNEES BENT'}</div>
 <div style="display:flex;flex-wrap:wrap;gap:4px;padding:0 4px 6px">${col(k).map(s => `<div style="width:189px"><img src="${s.png}" style="width:189px;height:126px;border-radius:6px;display:block"><div style="font-size:9px;padding:2px 2px 0">${s.label}</div></div>`).join('')}</div>`).join('')}
 </body></html>`;
 const pg = await b.newPage({ viewport: { width: 390, height: 844 } }); await pg.setContent(html); await pg.screenshot({ path: out }); await pg.close();

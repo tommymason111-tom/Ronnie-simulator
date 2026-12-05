@@ -93,7 +93,29 @@ The scans we have are drawn at full detail on phones already (the HIGH tier show
   inside showing 0.4-0.7 -> 0.12-0.21 -> 0.08-0.14%; worst stretch 12-54x (trial) -> 5-13x; skin shake walking
   (99% of points) 3.39 -> 3.02 -> 2.81 mm. `tests/rigdetail.test.mjs` checks the principles (breathing, follow-through,
   the jaw opening before the food, the fist, the elbow corrective, the cost) and fails on the trial (`RIGDETAIL=32`).
-- Left to do: the rest of the squad (each needs `chars.json` joints, `rig_character.py`, then `detail.py`); the get-up
-  through key poses; the head's turn lagging the chest's (waits on S&D's aim); an exploded sheet of the rebuilt body
-  (`tools/rig/exploded.mjs --rig` groups the skin bones wrongly still); the elbow panel of `tools/rig/bend.mjs` (the
-  'anim' mode's hand targets straighten the arm again).
+- Left to do: the get-up through key poses; the head's turn lagging the chest's (waits on S&D's aim).
+
+## The rest of the squad (from 2.31.199)
+
+- Per character: `python3 tools/rig/autojoints.py <who> '<modelBody.bind json>' --write` (joints from the scan's
+  cross-sections: arm centre line, hand by length, legs between both sides, the ball of the foot 72% heel to toe as
+  gait.js has it), `python3 tools/rig/detail.py <who>`, `node tools/rig/squadbind.mjs <who>` (def.rig in squad.js; the
+  bind gets `kneeX`/`ankX` so the ragdoll's legs run along a scan stood feet apart), then
+  `RIG_WHO=<who> node run.mjs rig.test` (against the old body: less torn and less inside showing in every pose, driving
+  bones under 3 mm of shake, the skin's average shake lower) and `node tools/rig/exploded.mjs <dir> <who> --rig`.
+- detail.py carries Ronnie's trunk and face heights over by each character's joints (crotch to neck; the face by the
+  head's size).
+- 2.31.199: Connor (802 bones) and Ethan (829). Old -> detailed, torn skin: Connor walking 6.4 -> 1.2%, running
+  9.5 -> 0.8%, a fall 15.5 -> 2.3%; Ethan walking 4.4 -> 0.6%, running 8.1 -> 0.35%, a fall 11.9 -> 2.8%. Inside showing
+  0.14-0.40% -> 0.04-0.15%. Worst stretch 45-310x -> 6-12x.
+- A 12-player room (`?devmp=11`) on the shop (the busiest map), phone, 2.31.199 (Connor and Ethan among the 11 bots):
+  graphics memory peak 316-428 MB with the rig on, 305-395 MB with it off (`rs_rig=0`): the same textures per body
+  (1024 packed skin, 1024 normal map), the peak swings with how many bots have been drawn yet. Sim + draw per frame
+  p50 5.7-6.9 ms on vs 4.8-5.9 ms off (about 0.2-0.3 ms a rigged body). With all 12 rigged that is ~3 ms more on this
+  machine: before the arms-down batch, skip the skin bones' springs and face for bodies out of view (frustum from the
+  last frame with a margin, and the shadow camera), never their detail when seen.
+- Ben: joints in chars.json but not rolled out: his right toe bone shakes 3.9-4.5 mm walking (limit 3) and his skin's worst
+  points 4.2 vs 3.15 mm. Not the scan's uneven feet (tried his right foot's own place) nor the toe flattening; next: the
+  ankle's place against ragdoll.js splitFeet's measured one.
+- Not started: Chloe, Ian, Alfie, Aidan W (T-posed: same steps); Harry, Aidan, Noah, Oliver, Dylan (arms down) and Lewis
+  (arms forward): autojoints.py takes T-poses only, and bone heat with arms against the sides needs a look first.
