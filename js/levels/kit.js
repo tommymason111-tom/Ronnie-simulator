@@ -617,7 +617,7 @@ export function bakeAO(parts, boxes, { reach = 0.32, strength = 0.55, floor = 0 
       let m = Math.hypot(t1[0], t1[1], t1[2]) || 1; t1[0] /= m; t1[1] /= m; t1[2] /= m;
       t2[0] = ny * t1[2] - nz * t1[1]; t2[1] = nz * t1[0] - nx * t1[2]; t2[2] = nx * t1[1] - ny * t1[0];
       let hit = 0;
-      for (const [a, b, c] of AO_DIRS) {
+      for (let di = 0; di < AO_DIRS.length; di++) { const ad = AO_DIRS[di], a = ad[0], b = ad[1], c = ad[2];
         const dx = t1[0] * a + nx * b + t2[0] * c, dy = t1[1] * a + ny * b + t2[1] * c, dz = t1[2] * a + nz * b + t2[2] * c;
         const ox = px + nx * 0.015, oy = py + ny * 0.015, oz = pz + nz * 0.015;
         if (solid(ox + dx * reach * 0.45, oy + dy * reach * 0.45, oz + dz * reach * 0.45, l) || solid(ox + dx * reach, oy + dy * reach, oz + dz * reach, l)) hit++;
@@ -644,7 +644,7 @@ export function bakeLight(items, lamps, inside, { base = 0.62, gain = 0.85, cap 
       p.fromBufferAttribute(P, i); n.fromBufferAttribute(N, i); if (M) { p.applyMatrix4(M); n.applyMatrix3(NM).normalize(); }
       if (!inside(p.x, p.z)) continue;
       let L = 0;
-      for (const [x, y, z, w, R] of lamps) { const dx = x - p.x, dz = z - p.z; if (dx > R || dx < -R || dz > R || dz < -R) continue;
+      for (let li = 0; li < lamps.length; li++) { const lp = lamps[li], x = lp[0], y = lp[1], z = lp[2], w = lp[3], R = lp[4], dx = x - p.x, dz = z - p.z;      // (indexed, not unpacked: nothing made per point, per lamp) if (dx > R || dx < -R || dz > R || dz < -R) continue;
         const dy = y - p.y, d = Math.sqrt(dx * dx + dy * dy + dz * dz); if (d >= R) continue;
         const f = 1 - d / R, face = (dx * n.x + dy * n.y + dz * n.z) / (d || 1);
         L += w * f * f * (0.3 + 0.7 * Math.max(0, face)); }

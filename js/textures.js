@@ -7,6 +7,7 @@ export function canvasTex(w, h, draw, { repeat = null, mips = true } = {}) {
   c.width = w; c.height = h;
   const g = c.getContext('2d');
   draw(g, w, h);
+  c.__once = true;      // (drawn once, here: only its texture holds it, so once that's on the chip the canvas itself can go at once (memory.js), not whenever the browser cleans up)
   const t = new THREE.CanvasTexture(c);
   t.colorSpace = THREE.SRGBColorSpace;
   t.anisotropy = 4;

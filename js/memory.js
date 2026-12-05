@@ -19,7 +19,7 @@ const KEEP = new WeakSet();
     Object.defineProperty(THREE.Texture.prototype, 'needsUpdate', { configurable: true, get: d.get, set(v) {
       // (a level picture whose spare copy was let go of, being drawn on again: put its picture back first, if whoever
       // draws on it still has it; if nobody does, nothing can have changed, and the chip's copy stays as it is)
-      if (v && this.__cvRef) { const c = this.__cvRef.deref(); if (!c) return; this.source.data = c; this.__cvRef = null; }
+      if (v && this.__cvRef) { const c = this.__cvRef.deref(); if (!c || !c.width) return; this.source.data = c; this.__cvRef = null; }      // (gone, or freed by freeCanvas: the chip's copy stays as it is)
       if (v && this.__onRedraw) { const f = this.__onRedraw; this.__onRedraw = null; try { f(); } catch (e) {} }      // (a sign packed onto a shared sheet (perf.js) being drawn on: it comes back out as its own sign)
       d.set.call(this, v); if (v) SEEN.tex.add(this); } }); } }           // let go of the spare copy: never dispose these (they couldn't be sent again)
 // a level shape whose spare copy is gone can't be sent to the chip again, so it must never be let go of (by anything)
@@ -122,8 +122,18 @@ export function releaseLevelCanvases(renderer, uploadMax = 24) {
     if ((!p || !p.__webglTexture) && up < uploadMax) { try { renderer.initTexture(t); up++; } catch (e) { LEVELTEX.splice(i, 1); continue; } p = props.get(t); }
     if (!p || !p.__webglTexture || t.version === 0 || (p.__version !== undefined && p.__version !== t.version)) continue;      // (not on the chip yet, or due an update)
     KEEP.add(t); if (t.source) KEEP.add(t.source);
-    t.__cvRef = new WeakRef(im); t.source.data = { width: im.width, height: im.height }; LEVELTEX.splice(i, 1); n++;
+    t.__cvRef = new WeakRef(im); t.source.data = { width: im.width, height: im.height }; LEVELTEX.splice(i, 1); n++; freeCanvas(t, im);
   }
   return n;
+}
+// A canvas drawn once and held by nothing but its texture (textures.js canvasTex, perf.js's sign sheets: marked __once),
+// whose texture has let go of it: its pixels freed now (a canvas sized 0 x 0 keeps no picture), not whenever the browser
+// next cleans up. Safari held ~250MB of these through a load at the pub (2.31.213), and counts canvases against a hard
+// limit of its own. The chip's copy is what's drawn, so nothing changes on screen. (A canvas still drawn on by its own
+// code is never marked, and keeps the WeakRef way above.)
+export const FREED = { canvases: 0, bytes: 0 };
+export function freeCanvas(t, im) {
+  if (!im || !im.__once || !isCanvas(im) || !im.width) return false;
+  FREED.canvases++; FREED.bytes += im.width * im.height * 4; im.width = 0; im.height = 0; return true;
 }
 export const keep = (r) => { if (r) KEEP.add(r); return r; };

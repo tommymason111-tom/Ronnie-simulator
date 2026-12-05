@@ -61,8 +61,8 @@ const INSIDE = [
 ].map(poly => poly.map(([x, y]) => [X(x), Z(y)]));
 INSIDE.push([[GX0, GZ], [GX1, GZ], [GX1, GZ1 + DW], [GX0, GZ1 + DW]]);                   // the beer garden
 for (const poly of Object.values(REST)) INSIDE.push(poly);                          // the restaurant, its side room, toilets, the kitchen extension
-const inPoly = (poly, x, z) => { let c = false; for (let i = 0, j = poly.length - 1; i < poly.length; j = i++) { const [xi, zi] = poly[i], [xj, zj] = poly[j]; if ((zi > z) !== (zj > z) && x < (xj - xi) * (z - zi) / (zj - zi) + xi) c = !c; } return c; };
-const inside = (x, z) => INSIDE.some(p => inPoly(p, x, z));
+const inPoly = (poly, x, z) => { let c = false; for (let i = 0, j = poly.length - 1; i < poly.length; j = i++) { const pi = poly[i], pj = poly[j], xi = pi[0], zi = pi[1], xj = pj[0], zj = pj[1]; if ((zi > z) !== (zj > z) && x < (xj - xi) * (z - zi) / (zj - zi) + xi) c = !c; } return c; };
+const inside = (x, z) => { for (let i = 0; i < INSIDE.length; i++) if (inPoly(INSIDE[i], x, z)) return true; return false; };      // (no closure or array made per point: it's asked ~millions of times while the level's lit)
 // the raised seating area (top left of the pub floor), and the two steps up into it
 const RAISE = 0.2;
 const BRIDGES = [5.4, -6.4];                                                        // the garden's two footbridges (their left edge, 1.6m wide, in the garden's mirrored x)
@@ -3205,7 +3205,7 @@ export function buildPub(scene) {
     // no wall (the doorways stay open), and where a taller room rises above a lower one's roof, its wall carries on up.
     { const BRK = BR; BRK.wrapS = BRK.wrapT = THREE.RepeatWrapping;
       const HT = { main: REST_H, side: 3.0, hall: 3.0, ladies: 3.0, gents: 3.0, kitchen: 3.0 }, names = ['main', 'side', 'hall', 'ladies', 'gents'];
-      const whereIs = (x, z) => { for (const [n, P] of Object.entries(REST)) if (inPoly(P, x, z)) return HT[n]; return inside(x, z) || x > -10.25 ? Infinity : 0; };   // (the height of whatever's there: 0 = open air)
+      const RESTE = Object.entries(REST), whereIs = (x, z) => { for (let i = 0; i < RESTE.length; i++) if (inPoly(RESTE[i][1], x, z)) return HT[RESTE[i][0]]; return inside(x, z) || x > -10.25 ? Infinity : 0; };   // (the height of whatever's there: 0 = open air)
       const wpos = [], wuv = [], bits = [], roofs = [], WH = 0xf4f4f0, GL = 0x2a3640;
       const quad = (xa, za, xb, zb, y0, y1, nx, nz) => { const o = 0.1, A = [xa + nx * o, y0, za + nz * o], B = [xb + nx * o, y0, zb + nz * o], C = [xb + nx * o, y1, zb + nz * o], D = [xa + nx * o, y1, za + nz * o];
         const ux = xb - xa, uz = zb - za, cx = -uz, cz = ux, flip = cx * nx + cz * nz < 0, tri = flip ? [A, C, B, A, D, C] : [A, B, C, A, C, D];
@@ -3793,7 +3793,7 @@ function backLand(k, scene) {
   const bl = groundPatch(k, { x0: X0, z0: Z0, x1: X1, z1: Z1, nx: NX, nz: NZ, y: (x, z) => ht(x, z, Math.abs(x - X0) < 1e-3 || Math.abs(z - Z1) < 1e-3), amp: 0.05, bias: 0.3, seed: 43, edge: { x0: 0.8, x1: 0.6, z1: 0.8 },
     mask: (x, z) => THREE.MathUtils.smoothstep(lakeR(x, z), 1.14, 1.3), flat, kind: 'rough', tile: 1.6 });
   let sd = 7; const r = () => (sd = (sd * 16807) % 2147483647) / 2147483647;
-  const restIn = (x, z) => Object.values(REST).some(P2 => inPoly(P2, x, z));
+  const RESTP = Object.values(REST), restIn = (x, z) => { for (let i = 0; i < RESTP.length; i++) if (inPoly(RESTP[i], x, z)) return true; return false; };
   // shrubs along the restaurant's back walls and down the side of the pub, kept under the windows
   const along = (x0, z0, x1, z1, nx, nz) => { const L = Math.hypot(x1 - x0, z1 - z0); for (let t = 0.4; t < L - 0.4; t += 0.9 + r() * 1.1) { const R = 0.3 + r() * 0.25, x = x0 + (x1 - x0) * t / L + nx * (R + 0.5), z = z0 + (z1 - z0) * t / L + nz * (R + 0.5); const e = R + 0.2; if (![[-e, -e], [e, -e], [-e, e], [e, e], [0, 0]].some(([a, b]) => restIn(x + a, z + b) || (z + b < GZ && inside(x + a, z + b)))) leafyBall(k, x, R * 0.8, z, R, { n: 18, r: R * 0.4 }); } };   // (never through a wall: tests/foliagewalls)
   along(-17.6, 10.24, -27.38, 10.24, 0, 1); along(-14.4, 5.16, -17.6, 10.24, 0.85, 0.53); along(-27.38, 10.24, -29.2, 6.74, -0.89, 0.46); along(-29.2, 3.24, -39.0, 3.24, 0, 1);

@@ -31,8 +31,8 @@ const INSIDE = [
   [[3.4, -1.4], [8.5, -1.4], [8.5, 4.6], [11, 4.6], [11, 8.17], G1, [3.4, 2.62]],                // bake-off room
   [[11, 9.0], [14.4, 9.0], [14.4, 14.7], [11, 14.7]],                                            // foyer
 ];
-const inPoly = (poly, x, z) => { let c = false; for (let i = 0, j = poly.length - 1; i < poly.length; j = i++) { const [xi, zi] = poly[i], [xj, zj] = poly[j]; if ((zi > z) !== (zj > z) && x < (xj - xi) * (z - zi) / (zj - zi) + xi) c = !c; } return c; };
-const inside = (x, z) => INSIDE.some(p => inPoly(p, x, z));
+const inPoly = (poly, x, z) => { let c = false; for (let i = 0, j = poly.length - 1; i < poly.length; j = i++) { const pi = poly[i], pj = poly[j], xi = pi[0], zi = pi[1], xj = pj[0], zj = pj[1]; if ((zi > z) !== (zj > z) && x < (xj - xi) * (z - zi) / (zj - zi) + xi) c = !c; } return c; };
+const inside = (x, z) => { for (let i = 0; i < INSIDE.length; i++) if (inPoly(INSIDE[i], x, z)) return true; return false; };      // (no closure or array made per point: it's asked ~millions of times while the level's lit)
 
 export function buildSupermarket(scene) {
   const sceneStart = scene.children.length;

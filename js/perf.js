@@ -7,6 +7,7 @@
 // share a material sit together: that box becomes two draws. The triangles themselves don't change at all.
 import * as THREE from 'three';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
+import { freeCanvas } from './memory.js';      // (a packed sign's own canvas, freed: memory.js)
 
 // THE SCREEN'S SIZE WITHOUT LAYING THE PAGE OUT: reading innerWidth / innerHeight makes the browser lay the whole page out
 // first whenever anything on it has changed, and a busy HUD (Search & Destroy's, every frame) changes something every
@@ -122,7 +123,7 @@ export function atlasSigns(scene, { page = 2112, pad = 8, cell = 24 } = {}) {   
   const groups = new Map(); for (const o of cands) { const k = matKey(o.material); (groups.get(k) || groups.set(k, []).get(k)).push(o); }
   // every picture's users in the whole level (a picture shared with something that isn't packed must be kept as it is)
   const users = new Map(); scene.traverse(o => { if (!o.material) return; for (const m of [].concat(o.material)) for (const k of ['map', ...OTHER_MAPS]) { const t = m[k]; if (t && t.isTexture) users.set(t, (users.get(t) || 0) + 1); } });
-  let packed = 0, pages = 0, draws = 0;
+  let packed = 0, pages = 0, draws = 0; const done = [];
   for (const list of groups.values()) {
     if (list.length < 2) continue;
     // pack the pictures, tallest first, in rows across sheets
@@ -135,7 +136,7 @@ export function atlasSigns(scene, { page = 2112, pad = 8, cell = 24 } = {}) {   
       if (sh.y + h + pad > page) newSheet();
       where.set(t, { sheet: sh, x: sh.x, y: sh.y, w, h }); sh.items.push(t); sh.x += w + pad * 2; sh.rowH = Math.max(sh.rowH, h); }
     for (const s of sheets) {
-      const H = Math.min(page, s.y + s.rowH + pad), cv = document.createElement('canvas'); cv.width = page; cv.height = H; const g = cv.getContext('2d');
+      const H = Math.min(page, s.y + s.rowH + pad), cv = document.createElement('canvas'); cv.width = page; cv.height = H; cv.__once = true; const g = cv.getContext('2d');      // (only its texture holds the sheet: freed the moment it's on the chip, memory.js)
       for (const t of s.items) { const r = where.get(t);
         g.drawImage(t.image, r.x - pad, r.y - pad, r.w + pad * 2, r.h + pad * 2);      // (the picture stretched a little underneath: its edges carry on into the gap, so nothing bleeds in from next door)
         g.drawImage(t.image, r.x, r.y, r.w, r.h); }
@@ -168,9 +169,14 @@ export function atlasSigns(scene, { page = 2112, pad = 8, cell = 24 } = {}) {   
         // the sign's own picture isn't drawn any more: let go of it (as memory.js does once a picture's on the chip). If
         // whoever drew it still has it, it comes back the moment it's drawn on (memory.js), and the sign with it
         t.__packedN = (t.__packedN || 0) + 1;
-        if (t.__packedN === users.get(t) && !t.__cvRef && typeof WeakRef !== 'undefined') { const im = t.image; t.__cvRef = new WeakRef(im); t.source.data = { width: im.width, height: im.height }; } }
+        if (t.__packedN === users.get(t) && !t.__cvRef && typeof WeakRef !== 'undefined') { const im = t.image; t.__cvRef = new WeakRef(im); t.source.data = { width: im.width, height: im.height }; done.push(im); } }
     }
   }
+  // the packed signs' own canvases, freed now (memory.js freeCanvas): only one whose every picture in the level was packed
+  // (a picture can be a copy of another sharing its canvas: one left as it is still needs it)
+  if (done.length) { const byIm = new Map(); for (const t of users.keys()) if (t.image) byIm.set(t.image, (byIm.get(t.image) || 0) + 1);
+    const packedBy = new Map(); for (const t of users.keys()) if (t.__cvRef && t.__packedN === users.get(t)) { const im = t.__cvRef.deref(); if (im) packedBy.set(im, (packedBy.get(im) || 0) + 1); }
+    for (const im of done) if (!byIm.has(im) && packedBy.get(im)) freeCanvas(null, im); }
   return { packed, pages, draws };
 }
 export function unpackSign(scene, o) {

@@ -27,8 +27,9 @@ export const REST = {
   kitchen: [[-16.88, -14.45], [-10.2, -14.45], [-10.2, -8.88], [-14.4, -8.88], [-13.8, -9.78]],
 };
 export const REST_BOUNDS = { x0: -39.4, z0: -24.2 };
-const inPoly = (poly, x, z) => { let c = false; for (let i = 0, j = poly.length - 1; i < poly.length; j = i++) { const [xi, zi] = poly[i], [xj, zj] = poly[j]; if ((zi > z) !== (zj > z) && x < (xj - xi) * (z - zi) / (zj - zi) + xi) c = !c; } return c; };
-export const inRestaurant = (x, z) => ['main', 'side', 'hall', 'ladies', 'gents'].some(n => inPoly(REST[n], x, z));
+const inPoly = (poly, x, z) => { let c = false; for (let i = 0, j = poly.length - 1; i < poly.length; j = i++) { const pi = poly[i], pj = poly[j], xi = pi[0], zi = pi[1], xj = pj[0], zj = pj[1]; if ((zi > z) !== (zj > z) && x < (xj - xi) * (z - zi) / (zj - zi) + xi) c = !c; } return c; };
+const REST_IN = ['main', 'side', 'hall', 'ladies', 'gents'];
+export const inRestaurant = (x, z) => { for (let i = 0; i < REST_IN.length; i++) if (inPoly(REST[REST_IN[i]], x, z)) return true; return false; };      // (nothing made per point)
 export const inNewArea = (x, z) => inRestaurant(x, z) || inPoly(REST.kitchen, x, z);
 
 // ---- textures
