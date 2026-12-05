@@ -419,55 +419,184 @@ def crotch_caps(P, N, UV, T, J4, W4, names, inv, sc):
     return keep, dict(P=np.array(NP, np.float32), N=np.array(NN, np.float32), UV=np.array(NUV, np.float32), J4=np.array(NJ), W4=np.array(NW), tris=np.array(tris, np.int64))
 
 
+CUT_BELOW = 0.05       # (m below the shoulder joint: arm_caps cuts where the arm met the side from here down)
+
+
 def arm_caps(P, N, UV, T, J4, W4, names, J):
     """Arms down (or forwards): the scan has the arm pressed against the side (and the hand against the thigh), joined by
-    triangles from the arm's skin to the body's. Lifting the arm pulled them into a sheet. Cut (below the armpit: that
-    skin stretches with the arm), and put back twice (the old body puts them back on the body, ragdoll.js capCuts): once
-    carried by the body (the arm's corners copied, carried by the body's bones beside them) and once by the arm (the
-    body's corners copied, carried by the arm's), so each keeps its side of where they touched. Where the hand touched,
-    the triangles are just dropped (put back they hung off the leg). Not closed: the scan has no skin between the arm
-    and the side where they were pressed together (an arms-down arm is open towards the body: walls in to its centre
-    line, tried, stretched and showed their inside more than the opening did).
-    Returns (triangles kept, new points: P, N, UV, J4, W4, copy: 1 the body's, 2 the arm's, tris in the extended numbering) like crotch_caps."""
+    triangles from the arm's skin to the body's. Lifting the arm pulled them into a sheet. They're cut, from just below
+    the armpit down (above that the skin stretches with the arm), and each side is closed by fill_patches. (Put back,
+    once carried by the body and once by the arm, as the old body does with the body's share, ragdoll.js capCuts, they
+    stood off each side like fins once apart, their inside showing.) Returns the triangles kept, like crotch_caps."""
     keep = np.ones(len(T), bool)
     if is_tpose(J): return keep, None
     AC = np.array([nm.startswith(ARM_CHAIN) for nm in names] + [False])
-    HC = np.array([nm.startswith(('hand_', 'fingers_', 'middle_')) for nm in names] + [False])
     A = (W4 * AC[J4]).sum(1)
-    t = A[T]; web = (t.max(1) - t.min(1) > 0.5) & (P[T].mean(1)[:, 1] < J['shoulder'][1] - 0.12)
-    keep = ~web
-    if not web.any(): return keep, None
-    hand = HC[J4[T, 0]].any(1) & web
-    # (twice: once carried by the body, the arm's corners copied onto it, and once by the arm, the body's corners copied
-    # onto that: the side stays whole and so does the arm, each closing its own side of where they touched)
-    n0 = len(P); tris = []; NP, NJ, NW, tag = [], [], [], []
-    for keep_arm in (False, True):
-        acc = {}
-        for tr in T[web & ~hand]:
-            src = [v for v in tr if (A[v] >= 0.5) == keep_arm]
-            m = np.zeros(len(names)); np.add.at(m, J4[src].reshape(-1), W4[src].reshape(-1))
-            if keep_arm: m[~AC[:-1]] = 0
-            else: m[AC[:-1]] = 0
-            for v in tr:
-                if (A[v] >= 0.5) != keep_arm: acc[v] = acc.get(v, 0) + m
-        cp = {v: n0 + len(NP) + i for i, v in enumerate(acc)}
-        for tr in T[web & ~hand]: tris.append([cp.get(v, v) for v in tr])
-        for v in acc:
-            m = acc[v]; j4 = np.argsort(-m)[:4]; w4 = m[j4] / max(1e-9, m[j4].sum()); NP.append(v); NJ.append(j4); NW.append(w4); tag.append(2 if keep_arm else 1)
-    vs = np.array(NP, np.int64)
-    print('arm caps: %d triangles where the arms touch the body made twice, for the body and the arm (%d copied points), %d where the hands touch dropped' % ((web & ~hand).sum(), len(vs), hand.sum()))
-    return keep, dict(P=P[vs].astype(np.float32), N=N[vs].astype(np.float32), UV=UV[vs].astype(np.float32), J4=np.array(NJ).reshape(-1, 4), W4=np.array(NW).reshape(-1, 4),
-                      tris=np.array(tris, np.int64).reshape(-1, 3), copy=np.array(tag, np.int64))
+    t = A[T]; web = (t.max(1) - t.min(1) > 0.5) & (P[T].mean(1)[:, 1] < J['shoulder'][1] - CUT_BELOW)
+    print('arm caps: %d triangles where the arms touch the body cut' % web.sum())
+    return ~web, None
+
+
+def fill_patches(P, N, UV, T, J4, W4, names, J, inv):
+    """Arms down: where the arm was pressed against the side the scan has no skin on either (round Harry's right arm
+    nothing faces the body over 60 degrees), so once the arm comes away from the side (the clips hold it further out
+    than the scan) each is open there. Each is rebuilt from its own skin round the opening: the arm's skin laid out
+    round its centre line (along it x round it), the side's round the body's middle (up x round), a cell empty of
+    skin among cells with skin round it is the opening, filled by a grid at the radius its row's skin has either side
+    (a smooth curve round), a cell over the edge of it, tucked just under the skin, so no edge shows. Each new point is
+    carried as the nearest point of that part's own skin (src: its weights, also detail.py's skin weights).
+    T: the triangles kept (whole parts). Returns the new points (P, N, UV, J4, W4, src, tris in the extended
+    numbering, from len(P)) or None."""
+    if is_tpose(J): return None
+    AC = np.array([nm.startswith(ARM_CHAIN) for nm in names]); A = (W4 * AC[J4]).sum(1)
+    tri_arm = (A[T] >= 0.5).all(1); tri_body = (A[T] < 0.5).all(1)
+    # (the triangles sampled inside, so a sparse scan's big triangles fill their cells)
+    bc = np.array([(u, v, 1 - u - v) for u in np.linspace(0, 1, 6) for v in np.linspace(0, 1, 6) if u + v <= 1 + 1e-9])
+    def tnorm(tt):
+        fn = np.cross(P[tt[:, 1]] - P[tt[:, 0]], P[tt[:, 2]] - P[tt[:, 0]]); return fn / np.maximum(1e-12, np.linalg.norm(fn, axis=1))[:, None]
+    n0 = len(P); NP, NJ, NW, NS, NUV, NN, tris = [], [], [], [], [], [], []
+    shY = J['shoulder'][1]
+
+    # (the edges of the skin (one triangle, welded), where the arm came away from the side: a slit narrower than a cell
+    # still opens the cells it runs through)
+    Tw = inv[T]; e = np.concatenate([Tw[:, [0, 1]], Tw[:, [1, 2]], Tw[:, [2, 0]]]); e.sort(1)
+    ev = np.concatenate([T[:, [0, 1]], T[:, [1, 2]], T[:, [2, 0]]])
+    uq, ix_, ct = np.unique(e, axis=0, return_inverse=True, return_counts=True); bnd = ev[ct[ix_.reshape(-1)] == 1]
+    def edge_samples(keep_arm):
+        b = bnd[((A[bnd] >= 0.5) == keep_arm).all(1)]; t = np.linspace(0, 1, 5)[:, None, None]
+        return (P[b[:, 0]][None] * (1 - t) + P[b[:, 1]][None] * t).reshape(-1, 3)
+    def grid(pts_s, own, coord, rows, na, rad_in=0.985, nrm=None, edges=None):
+        """pts_s: sample points of the part's triangles; own: the part's own points (for src); coord(p) -> (row index
+        (float), angle, radius, centre, outward basis fn); rows: count; na: cells round."""
+        ri, an, rr = coord(pts_s)[:3]
+        occ = np.zeros((rows, na), bool); rad = np.full((rows, na), np.nan)
+        # (only skin facing out counts: the fold where the arm met the side turns in, and fills no opening)
+        ok = (ri >= 0) & (ri < rows) & (coord(pts_s + 0.003 * nrm)[2] - rr > 0.0012); r0 = np.floor(ri[ok]).astype(int); a0 = (np.floor(an[ok] / (2 * np.pi) * na).astype(int)) % na
+        occ[r0, a0] = True
+        for r in range(rows):
+            for c in range(na):
+                m = (r0 == r) & (a0 == c)
+                if m.any(): rad[r, c] = np.median(rr[ok][m])
+        # (each row's shape round it: a smooth curve through the skin's radius all round, an ellipse and a little more,
+        # so a body's side comes out as round as its front and back allow. Skin well outside it isn't this part's
+        # (the side of an arm that heat gave the body): it covers no opening here)
+        th = (np.arange(na) + 0.5) / na * 2 * np.pi
+        Bm = np.stack([np.ones(na)] + [f(k * th) for k in (1, 2, 3) for f in (np.cos, np.sin)], 1)
+        fit = np.full((rows, na), np.nan)
+        for it in range(2):
+            for r in range(rows):
+                have = np.where(occ[r])[0]
+                if len(have) < 10: continue
+                fit[r] = Bm @ np.linalg.lstsq(Bm[have], rad[r, have], rcond=None)[0]
+            occ &= ~(rad > 1.12 * fit)
+        # (the opening: empty cells, in rows whose skin goes most of the way round, and the cells the skin's edges run
+        # through)
+        if edges is not None and len(edges):
+            er, ea, erad = coord(edges); ok2 = (er >= 0) & (er < rows) & (erad < np.nanmax(fit) * 1.3 if np.isfinite(fit).any() else True)
+            ecell = np.zeros((rows, na), bool); ecell[np.floor(er[ok2]).astype(int), (np.floor(ea[ok2] / (2 * np.pi) * na).astype(int)) % na] = True
+            occ &= ~ecell
+        hole = ~occ & (occ.sum(1, keepdims=True) >= na * 0.5)
+        if not hole.any(): return 0
+        # (the patch's radius: the row's shape, even over the edge's cells: an edge curls in, and a patch tucked under
+        # it there left a gap past it)
+        fr = fit.copy()
+        # (the patch: the opening's cells and one cell round them, corners at the cells' corners)
+        cell = hole.copy()
+        for dr in (-1, 0, 1):
+            for dc in (-1, 0, 1):
+                cell |= np.roll(np.pad(hole, ((1, 1), (0, 0)))[1 + dr:rows + 1 + dr], dc, axis=1)
+        cell &= np.isfinite(fr)
+        node = {}
+        def nd(r, c):
+            c %= na; k = (r, c)
+            if k in node: return node[k]
+            rs = [fr[min(rows - 1, max(0, rr_)), cc % na] for rr_ in (r - 1, r) for cc in (c - 1, c)]
+            rs = [x for x in rs if np.isfinite(x)]; R = np.mean(rs) * rad_in
+            p, nrm = coord(None, r, c / na * 2 * np.pi, R)
+            j = own[np.argmin(np.linalg.norm(P[own] - p, axis=1))]
+            node[k] = n0 + len(NP); NP.append(p); NN.append(nrm); NUV.append(UV[j]); NJ.append(J4[j]); NW.append(W4[j]); NS.append(j)
+            return node[k]
+        cnt = 0
+        for r, c in zip(*np.where(cell)):
+            if r + 1 > rows: continue
+            a_, b_, c_, d_ = nd(r, c), nd(r, c + 1), nd(r + 1, c + 1), nd(r + 1, c)
+            for t3 in ((a_, b_, c_), (a_, c_, d_)):
+                p3 = np.array([NP[i - n0] for i in t3]); fn = np.cross(p3[1] - p3[0], p3[2] - p3[0])
+                out = np.mean([NN[i - n0] for i in t3], 0)
+                tris.append(t3 if fn @ out > 0 else (t3[0], t3[2], t3[1])); cnt += 1
+        return cnt
+
+    made = []
+    def limb(sx, keys, a0_, trisel, own, Es, cap):
+        """A limb's skin laid out round its centre line (the joints keys, e.g. shoulder, elbow, wrist): along x round."""
+        f = lambda k: np.array(J[k], float) * [sx, 1, 1]
+        pts = [f(k) for k in keys]; segs = list(zip(pts[:-1], pts[1:])); Ls = [np.linalg.norm(b - a) for a, b in segs]; tot = sum(Ls)
+        a1_ = tot - 0.01; step = 0.015; rows = int((a1_ - a0_) / step)
+        def frame(t):
+            k = 0; acc = 0
+            while k < len(segs) - 1 and t > acc + Ls[k]: acc += Ls[k]; k += 1
+            a, b = segs[k]; u = (b - a) / Ls[k]
+            e1 = np.array([sx, 0, 0.0]) - u * (u[0] * sx); e1 /= np.linalg.norm(e1); e2 = np.cross(u, e1)
+            return a + u * (t - acc), u, e1, e2
+        def coord(X, r=None, ang=None, R=None):
+            if X is None:
+                c, u, e1, e2 = frame(a0_ + r * step); d = np.cos(ang) * e1 + np.sin(ang) * e2; return c + R * d, d
+            # (along the centre line: the nearer segment)
+            out_t = np.zeros(len(X)); out_a = np.zeros(len(X)); out_r = np.full(len(X), 9.0)
+            acc = 0
+            for k, (a, b) in enumerate(segs):
+                u = (b - a) / Ls[k]; t = np.clip((X - a) @ u, 0, Ls[k]); q = a + t[:, None] * u; rv = X - q; rl = np.linalg.norm(rv, axis=1)
+                e1 = np.array([sx, 0, 0.0]) - u * (u[0] * sx); e1 /= np.linalg.norm(e1); e2 = np.cross(u, e1)
+                m = rl < out_r; out_r[m] = rl[m]; out_t[m] = acc + t[m]; out_a[m] = np.arctan2(rv[m] @ e2, rv[m] @ e1) % (2 * np.pi); acc += Ls[k]
+            return (out_t - a0_) / step, out_a, out_r
+        tt = T[trisel]
+        S = np.einsum('kj,tjd->tkd', bc, P[tt]).reshape(-1, 3); SN = np.repeat(tnorm(tt), len(bc), 0)
+        m = coord(S)[2] < cap; S, SN = S[m], SN[m]
+        Es = Es[coord(Es)[2] < cap]
+        return grid(S, own, coord, rows, 24, nrm=SN, edges=Es)
+    hipY = J['hip'][1]
+    for s, sx in (('l', 1), ('r', -1)):
+        side = np.sign(P[:, 0]) == sx; Ea, Eb = edge_samples(True), edge_samples(False)
+        made.append('arm %s %d' % (s, limb(sx, ('shoulder', 'elbow', 'wrist'), 0.03, tri_arm & side[T].all(1), np.where((A > 0.95) & side)[0], Ea[np.sign(Ea[:, 0]) == sx], 0.12)))
+        # (and the thigh, where the hand lay against it: those triangles are dropped)
+        made.append('thigh %s %d' % (s, limb(sx, ('hip', 'knee'), 0.08, tri_body & side[T].all(1) & (P[T][:, :, 1].max(1) < hipY), np.where((A < 0.05) & side & (P[:, 1] < hipY))[0],
+                                             Eb[(np.sign(Eb[:, 0]) == sx) & (Eb[:, 1] < hipY)], 0.14)))
+    # the sides of the body: round the body's middle, from the hips up past the armpits
+    y0, y1 = J['hip'][1] + 0.03, shY + 0.07; step = 0.015; rows = int((y1 - y0) / step)
+    own = np.where(A < 0.05)[0]
+    tb = T[tri_body & (P[T][:, :, 1].mean(1) > y0 - 0.03) & (P[T][:, :, 1].mean(1) < y1 + 0.03)]
+    S = np.einsum('kj,tjd->tkd', bc, P[tb]).reshape(-1, 3); SN = np.repeat(tnorm(tb), len(bc), 0)
+    m = np.abs(S[:, 0]) < abs(J['shoulder'][0]); S, SN = S[m], SN[m]          # (the body, not an arm's skin)
+    zc = np.median(S[:, 2])
+    def coordb(X, r=None, ang=None, R=None):
+        if X is None:
+            d = np.array([np.sin(ang), 0, np.cos(ang)]); return np.array([0, y0 + (r) * step, zc]) + R * d, d
+        return (X[:, 1] - y0) / step, np.arctan2(X[:, 0], X[:, 2] - zc) % (2 * np.pi), np.hypot(X[:, 0], X[:, 2] - zc)
+    Es = edge_samples(False); Es = Es[np.abs(Es[:, 0]) < abs(J['shoulder'][0])]
+    made.append('sides %d' % grid(S, own, coordb, rows, 48, nrm=SN, edges=Es))
+    if not NP: return None
+    print('fill patches (triangles): ' + ', '.join(made))
+    return dict(P=np.array(NP, np.float32), N=np.array(NN, np.float32), UV=np.array(NUV, np.float32), J4=np.array(NJ, np.int64),
+                W4=np.array(NW, float), src=np.array(NS, np.int64), tris=np.array(tris, np.int64).reshape(-1, 3))
 
 
 def all_cuts(P, N, UV, T, J4, W4, names, inv, legside, J):
-    """The crotch's caps and the arms' (crotch_caps, arm_caps) together: (triangles kept, the new points, or None)."""
+    """The crotch's caps, the arms' (crotch_caps, arm_caps) and the openings an arm leaves (fill_patches), together:
+    (triangles kept, the new points, or None). New points' copy: 0 a cap's, 4 a patch's (src: the
+    point it's carried as, else -1)."""
     k1, e1 = crotch_caps(P, N, UV, T, J4, W4, names, inv, legside)
     k2, e2 = arm_caps(P, N, UV, T, J4, W4, names, J)
+    e3 = fill_patches(P, N, UV, T[k1 & k2], J4, W4, names, J, inv)
     if e1 is not None: e1['copy'] = np.zeros(len(e1['P']), np.int64)
-    if e1 is None or e2 is None: return k1 & k2, e1 if e2 is None else e2
-    n0, k = len(P), len(e1['P']); t2 = e2['tris'].reshape(-1, 3).copy(); t2[t2 >= n0] += k
-    return k1 & k2, {key: np.concatenate([e1[key], e2[key] if key != 'tris' else t2]) for key in ('P', 'N', 'UV', 'J4', 'W4', 'copy', 'tris')}
+    if e3 is not None: e3['copy'] = np.full(len(e3['P']), 4, np.int64)
+    out, n0 = None, len(P)
+    for e in (e1, e2, e3):
+        if e is None: continue
+        e.setdefault('src', np.full(len(e['P']), -1, np.int64)); e['tris'] = e['tris'].reshape(-1, 3)
+        if out is None: out = e; continue
+        t2 = e['tris'].copy(); t2[t2 >= n0] += len(out['P'])
+        out = {key: np.concatenate([out[key], e[key] if key != 'tris' else t2]) for key in ('P', 'N', 'UV', 'J4', 'W4', 'copy', 'src', 'tris')}
+    return k1 & k2, out
 
 
 def compact(js, binb):

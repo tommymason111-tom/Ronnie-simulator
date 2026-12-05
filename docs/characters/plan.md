@@ -167,21 +167,32 @@ The scans we have are drawn at full detail on phones already (the HIGH tier show
 - `locomotion` (2.31.209, docs/wiki/problems.md): the upper-thigh count was a test bug (skin bones read as parts); the
   fat sprint's arms swinging with the legs was real: the clips' arms are now timed to gait.js's arm phase.
 - Arms down (Harry, Aidan, Noah, Oliver, Dylan) and arms forward (Lewis), 2026-12-05: the tools take them, none
-  released yet (none beats its old body). Joints for all six are in chars.json (`autojoints.py` `arm_any_pose`, any
-  pose by the bind's arm guide). The hands are laid out on their own axes (`hand_axes`), the arm rings, shoulder,
-  elbow and wrist correctives and armpit on the arm's own "up" (`detail.py` `arm_up`). The arm and the side it lies
-  against (`rig_character.arms_apart`): by facing within the arm's thickness of its centre line (skin facing away is
-  the arm's, facing towards it the body's); further out, below the armpit, the arm's bones only where heat gave the
-  arm most (heat leaked the hand's bones 14 cm down the thigh); skin past the finger tips never counts towards the
-  arm's thickness (Harry's hand tip read as 14 cm thick). Nothing is smoothed across where they touch (`arm_seam`,
-  in the shoulder/twist smoothing and detail.py's surface), and the triangles joining them are made twice, once for
-  each side (`arm_caps`). T-posed rigs come out as before (all of this is off for them).
-  - Harry with all that (old body -> rebuilt): torn standing 0.44 -> 0.59%, walking 0.85 -> 0.49%, running 7.3 ->
-    1.5%, eating 2.7 -> 1.5%, a fall 9 -> 1.1%, worst stretch 21-500x -> 6-30x; but the inside shows on 1.7-3.6%
-    (old 0.7-1.8%). Why: the clips hold the arms ~7 degrees further out than his scan (his old bind's elbow is 3 cm
-    further out, about the clips' angle: his old arms barely move standing), and a scanned arm pressed against the side has
-    no skin facing the body (round his right arm the scan has nothing in the 60 degrees towards the body): moved out,
-    the arm and the side are both open there. Walls from the opening in to the arm's centre line (or half way into
-    the body) were tried and were worse (stretched, inside out). Next: close each opening properly (a cap per
-    opening, like `crotch_caps`, across the arm's own cross-section), or start the arms-down rigs' arms at the clips'
-    angle (turn the scan's arms out about the shoulder before rigging, filling what opens).
+  released yet. Joints for all six are in chars.json (`autojoints.py` `arm_any_pose`). Hands are laid out on their own
+  axes (`hand_axes`); the arm rings, correctives and armpit on the arm's own "up" (`detail.py` `arm_up`).
+  - The arm and the side it lies against (`rig_character.arms_apart`): by facing within the arm's thickness of its
+    centre line (skin facing away is the arm's, facing it the body's); further out, below the armpit, the arm's bones
+    only where heat gave the arm most (heat leaked the hand's bones 14 cm down the thigh); skin past the finger tips
+    never counts towards the arm's thickness (Harry's tip read as 14 cm thick). Nothing smoothed across where they
+    touch (`arm_seam`, in the 32-bone smoothing and detail.py's surface).
+  - The join (`arm_caps`, `fill_patches`): the triangles joining arm and side are cut from 5 cm below the shoulder
+    joint down (the armpit's stretched 2.5x in the stand at 12 cm), and each side is rebuilt where it was open (a
+    scanned arm pressed against the side has no skin facing the body: none over 60 degrees round Harry's arm). Each
+    part's skin is laid out round its centre line (arm: shoulder-elbow-wrist; thigh: hip-knee, where the hand lay;
+    the sides: round the body's middle, hips to above the armpits), 1.5 cm x 15 (7.5) degree cells; a cell is open if
+    no outward-facing skin is in it, or the skin's edge runs through it (a slit thinner than a cell). Each row's shape
+    is a smooth curve through its skin's radius all round (3 harmonics: an ellipse and a bit), the patch follows it
+    over the opening and a cell past it, 1.5% under, carried as the skin it's joined to (detail.py joins each patch
+    point to the nearest point of that part's own skin, so the skin weights carry on smoothly).
+  - Tried and dropped: the cut triangles put back carried by each side (stood off like fins, their inside showing),
+    walls in to the centre line (stretched, inside out), a liner under the whole side, dropping skin that faces in.
+  - Harry (845 bones), old body -> rebuilt, torn: standing 0.1-0.4 -> 0.09%, walking 0.85 -> 0.07%, running 7.3 ->
+    1.3%, turning 3.9 -> 0.9%, eating 2.7 -> 1.4%, throwing 3.3 -> 0.6%, a fall 9-14 -> 1.4%; worst stretch 21-500x
+    -> 6-20x. Inside showing: 0.70 -> 0.56%, 1.14 -> 0.52%, 1.77 -> 0.81%, 0.75 -> 0.57%, 1.1 -> 0.76%, 1.4 -> 0.63%,
+    0.8-1.3 -> 0.40%. He beats his old body on every count, but the inside still shows past 0.40% (the strict limit
+    every rebuilt body meets) in every pose but the fall, so he isn't released. What's left (`RIG_ZOOM=1` with
+    `RIG_SHOT`: close-ups from the four corners): thin strips at the back between arm and side at the waist (the row
+    shape can't follow the hood's bulge at the back, so the patch sits deep there; following the skin's own radius
+    there made no difference) and the inner elbows. Next: the patch's radius per cell from the skin round it, not the
+    row's curve; then Aidan, Noah, Oliver, Dylan, Lewis (one rig test each, ~20 s, `RIG_WHO=<who> RIG_WHERE=1`).
+  - The exploded sheet takes `--light` (dark clothes) and `--worn` (clothes left on their parts: Harry is dressed
+    head to foot).

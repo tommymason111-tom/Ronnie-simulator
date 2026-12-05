@@ -2,7 +2,9 @@
 // forearms, hands, fingers, thighs, shins, feet, and the clothing over them), drawn pulled apart like an exploded diagram
 // on an upright phone (390x844), plus where today's body stretches or turns inside out at each join in a few poses.
 //
-//   node tools/rig/exploded.mjs <out folder> [who,who,...] [--rig]     (tests/node_modules must exist: cd tests && npm ci)
+//   node tools/rig/exploded.mjs <out folder> [who,who,...] [--rig] [--light]     (tests/node_modules must exist: cd tests && npm ci)
+// (--light: a light grey ground, for dark clothes that vanish on the usual dark one; --worn: the clothes left on their
+// parts, for someone dressed head to foot, whose parts would otherwise be all clothes)
 //
 // The parts come from the body as the game skins it (ragdoll.js for everyone, or the rig with --rig), the clothing from
 // the colour of the scan under each point (not skin-coloured = clothes). Writes <who>.png and joins.json.
@@ -12,7 +14,7 @@ import { launch, newPage, startGame } from '../../tests/lib/game.mjs';
 
 const out = process.argv[2] || 'exploded';
 const only = (process.argv[3] && !process.argv[3].startsWith('--')) ? process.argv[3].split(',') : null;
-const RIG = process.argv.includes('--rig');
+const RIG = process.argv.includes('--rig'), LIGHT = process.argv.includes('--light'), WORN = process.argv.includes('--worn'), BG = LIGHT ? '#8d9aab' : '#1d2733';
 fs.mkdirSync(out, { recursive: true });
 const b = await launch();
 const p = await newPage(b, { width: 390, height: 844, mobile: true });
@@ -20,7 +22,7 @@ await startGame(p, { place: 'grid', mode: 'roam', dev: true });
 const who = only || await p.evaluate(async () => Object.keys((await import('./js/squad.js')).SQUAD));
 const joins = {};
 for (const w of who) {
-  const r = await p.evaluate(async ([w, RIG]) => {
+  const r = await p.evaluate(async ([w, RIG, BG, WORN]) => {
     RS.renderer.setAnimationLoop(null);
     const T = RS.THREE;
     sessionStorage.setItem('rs_rig', RIG ? '1' : '0');
@@ -52,7 +54,7 @@ for (const w of who) {
     const sk = new Float32Array(n); for (let v = 0; v < n; v++) sk[v] = isSkin(col(v)) ? 1 : 0;
     const nb = Array.from({ length: n }, () => []); for (let t = 0; t < ix.length; t += 3) { const a = ix[t], b2 = ix[t + 1], c = ix[t + 2]; nb[a].push(b2, c); nb[b2].push(a, c); nb[c].push(a, b2); }
     let s2 = sk; for (let it = 0; it < 6; it++) { const s3 = new Float32Array(n); for (let v = 0; v < n; v++) { let s = s2[v], k = 1; for (const q of nb[v]) { s += s2[q]; k++; } s3[v] = s / k; } s2 = s3; }
-    for (let v = 0; v < n; v++) if (s2[v] < 0.4 && cloth[label[v]]) label[v] = cloth[label[v]];
+    if (!WORN) for (let v = 0; v < n; v++) if (s2[v] < 0.4 && cloth[label[v]]) label[v] = cloth[label[v]];
     // pieces: each triangle to the label most of its corners have
     const pieces = new Map();
     for (let t = 0; t < ix.length; t += 3) { const L = [label[ix[t]], label[ix[t + 1]], label[ix[t + 2]]]; const k = L[1] === L[2] ? L[1] : L[0]; if (!pieces.has(k)) pieces.set(k, []); pieces.get(k).push(ix[t], ix[t + 1], ix[t + 2]); }
@@ -82,7 +84,7 @@ for (const w of who) {
         mesh.position.copy(off); root.add(mesh);
         for (const d of dots) if (d.k === k) { let x = d.p.x, y = d.p.y; if (arm) { const dx = x - shx, dy = y - shy; x = shx + dx * ca - dy * sa; y = shy + dx * sa + dy * ca; }
           const s3 = new T.Mesh(dotGeo, dotMat[d.kind] || dotMat[0]); s3.position.set(x + off.x, y + off.y, d.p.z + 0.3); root.add(s3); } gg.computeBoundingBox(); const lo = gg.boundingBox.min.y; labels.push({ k, at: new T.Vector3(c.x + off.x, lo + off.y, c.z), cloth: isCloth }); }
-      const sc = new T.Scene(); sc.background = new T.Color(0x1d2733); sc.add(root); sc.add(new T.HemisphereLight(0xffffff, 0x445566, 2.6)); const dl = new T.DirectionalLight(0xffffff, 1.6); dl.position.set(1, 2, 3); sc.add(dl);
+      const sc = new T.Scene(); sc.background = new T.Color(BG); sc.add(root); sc.add(new T.HemisphereLight(0xffffff, 0x445566, 2.6)); const dl = new T.DirectionalLight(0xffffff, 1.6); dl.position.set(1, 2, 3); sc.add(dl);
       const bb = new T.Box3().setFromObject(root), cen = bb.getCenter(new T.Vector3()), size = bb.getSize(new T.Vector3());
       const aspect = PW / PH, hh = Math.max(size.y / 2, size.x / 2 / aspect) * 1.06;
       const cam = new T.OrthographicCamera(-hh * aspect, hh * aspect, hh, -hh, 0.01, 20); cam.position.set(cen.x, cen.y, 6); cam.lookAt(cen.x, cen.y, 0);
@@ -116,7 +118,7 @@ for (const w of who) {
     av.remove && av.remove(); if (rag.group.parent) rag.group.parent.remove(rag.group);
     const top = Object.entries(tally).sort((a, c) => c[1] - a[1]).slice(0, 12);
     return { pc: [...pieces].map(([k, t]) => k + ":" + t.length / 3).join(", "), body: bodyP, cloth: clothP, parts: labels.map(l => l.k), joins: top, tris: ix.length / 3, bones: rag.bones.length };
-  }, [w, RIG]);
+  }, [w, RIG, BG, WORN]);
   if (r.err) { console.log(w, r.err); continue; }
   if (process.env.PIECES) console.log('pieces', r.pc);
   // the sheet: the picture, the labels and a title, as an upright phone screen
@@ -125,7 +127,7 @@ for (const w of who) {
     found: for (const dx of [0, -(w / 2 + 4), w / 2 + 4, -(w + 6), w + 6]) for (const dy of [0, 8, -8, 16, -16, 24, -24, 32]) { const x2 = Math.max(2, Math.min(388 - w, x + dx)), y2 = Math.max(y0, Math.min(H0, y + dy)); if (!hit(x2, y2)) { x = x2; y = y2; break found; } }
     placed.push({ x, y, w });
     return `<div style="position:absolute;left:${x}px;top:${y}px;padding:1px 4px;border-radius:4px;background:${l.cloth ? '#2b6cb0' : '#c05621'}b0;font-size:9px;white-space:nowrap">${l.k}</div>`; }).join(''); };
-  const html = `<html><body style="margin:0;background:#1d2733;font:600 11px system-ui;color:#fff">
+  const html = `<html><body style="margin:0;background:${BG};font:600 11px system-ui;color:#fff">
 <div style="position:absolute;left:0;top:0;width:390px;height:56px;padding:10px 14px;box-sizing:border-box"><div style="font-size:18px;letter-spacing:1px">${w.toUpperCase()}</div><div style="opacity:.75;font-weight:500">${RIG ? 'rebuilt' : 'today\'s body'}: ${r.parts.length} pieces, ${r.bones} bones, ${r.tris} triangles</div></div>
 <img src="${r.body.png}" style="position:absolute;left:0;top:56px;width:390px;height:500px">
 <div style="position:absolute;left:14px;top:560px;font-size:10px;opacity:.7">CLOTHING, PULLED OFF</div>

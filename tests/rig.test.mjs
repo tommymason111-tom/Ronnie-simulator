@@ -27,7 +27,7 @@ export default async function () {
     console.log(`  ${WHO}:`);
     const p = await newPage(b, { width: 390, height: 844, mobile: true });
     await startGame(p, { place: 'grid', mode: 'roam', dev: true });
-    const r = await p.evaluate(async ([STRETCH, SHOW, WHO, TRIAL, TRACE, INW]) => {
+    const r = await p.evaluate(async ([STRETCH, SHOW, WHO, TRIAL, TRACE, INW, ZOOM]) => {
       RS.renderer.setAnimationLoop(null); sessionStorage.setItem('rs_rigall', '1');      // (every body's skin worked out, seen or not: it's measured)
       const T = RS.THREE, out = { poses: {}, jitter: {}, clips: {} };
       const mk = (rig, x, kind) => { sessionStorage.setItem('rs_rig', rig); const av = RS.net.makeAvatar({ id: 'rigt' + rig + '_' + x, name: kind.toUpperCase(), char: WHO }); av.x0 = x; av.kind = kind; return av; };
@@ -113,6 +113,12 @@ export default async function () {
           if (SHOW) { const cv = document.createElement('canvas'); cv.width = 240; cv.height = 520; const cx = cv.getContext('2d'), id = cx.createImageData(240, 520);
             for (let y = 0; y < 520; y++) for (let x = 0; x < 240; x++) { const si = ((519 - y) * 240 + x) * 4, di = (y * 240 + x) * 4; const on = px[si + 3]; id.data.set(on ? [px[si], px[si + 1], px[si + 2], 255] : [40, 60, 90, 255], di); }
             cx.putImageData(id, 0, 0); out.shots.push([poseName + '_' + av.kind + '_seen' + Math.round(a * 57), cv.toDataURL('image/png')]); } }
+        // (RIG_ZOOM=1 with RIG_SHOT: close up on the chest from the front corners too, not counted)
+        if (SHOW && ZOOM) for (const a of [Math.PI / 5, -Math.PI / 5, Math.PI * 0.8, -Math.PI * 0.8]) { const yaw = rag.yaw + a, cm = new T.PerspectiveCamera(30, 240 / 520, 0.05, 50), t2 = tg.clone().add(new T.Vector3(0, 0.3, 0)); cm.position.set(t2.x + Math.sin(yaw) * 1.6, t2.y, t2.z + Math.cos(yaw) * 1.6); cm.lookAt(t2);
+          RS.renderer.setRenderTarget(rt); RS.renderer.clear(); RS.renderer.render(sc, cm); RS.renderer.readRenderTargetPixels(rt, 0, 0, 240, 520, px); RS.renderer.setRenderTarget(null);
+          const cv = document.createElement('canvas'); cv.width = 240; cv.height = 520; const cx = cv.getContext('2d'), id = cx.createImageData(240, 520);
+          for (let y = 0; y < 520; y++) for (let x = 0; x < 240; x++) { const si = ((519 - y) * 240 + x) * 4, di = (y * 240 + x) * 4; id.data.set(px[si + 3] ? [px[si], px[si + 1], px[si + 2], 255] : [40, 60, 90, 255], di); }
+          cx.putImageData(id, 0, 0); out.shots.push([poseName + '_' + av.kind + '_zoom' + Math.round(a * 57), cv.toDataURL('image/png')]); }
         for (const o of hid) o.visible = true; m.material = mat; if (parent) parent.add(rag.group); tg0.dispose();
         // (RIG_WHERE=1: which skin bones the inside that shows belongs to: back faces drawn in their main bone's id)
         let insideWhere;
@@ -174,7 +180,7 @@ export default async function () {
       for (const av of list) { av.down = 3; av.c.rag.setMode('ragdoll'); av.c.rag.parts.chest.body.velocity.set(fw.x * 3, 1, fw.z * 3); }
       step(45); pose('fall');
       return out;
-    }, [STRETCH, !!process.env.RIG_SHOT, WHO, TRIAL, process.env.RIG_TRACE || '', !!process.env.RIG_WHERE]);
+    }, [STRETCH, !!process.env.RIG_SHOT, WHO, TRIAL, process.env.RIG_TRACE || '', !!process.env.RIG_WHERE, !!process.env.RIG_ZOOM]);
     if (r.trace) console.log('  trace ' + r.trace.map(x => x.join(':')).join(' ') + '\n  gait ' + (r.g || []).join(' '));
     console.log(`  loaded ${r.loaded} rigged ${r.rigged}`);
     if (process.env.RIG_SHOT) { fs.mkdirSync(process.env.RIG_SHOT, { recursive: true }); for (const [n, u] of r.shots || []) fs.writeFileSync(`${process.env.RIG_SHOT}/${TRIAL ? '' : WHO + '_'}${n}.png`, Buffer.from(u.split(',')[1], 'base64')); }
