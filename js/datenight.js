@@ -44,7 +44,7 @@ const ease = (t) => t <= 0 ? 0 : t >= 1 ? 1 : t * t * (3 - 2 * t);
 const lerp = (a, b, k) => a + (b - a) * k;
 const shuffle = (a) => { for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; } return a; };
 const V = (x, y, z) => new THREE.Vector3(x, y, z);
-const _v = new THREE.Vector3(), _v2 = new THREE.Vector3(), _q = new THREE.Quaternion(), _x = new THREE.Vector3(1, 0, 0);
+const _v = new THREE.Vector3(), _v2 = new THREE.Vector3(), _v3 = new THREE.Vector3(), _q = new THREE.Quaternion(), _x = new THREE.Vector3(1, 0, 0);
 const CHLOE_COL = '#B57BFF';
 
 // ---------------------------------------------------------------- the lines
@@ -633,9 +633,24 @@ export class DateNight {
     if (main.aspect < 1 && FAR[cam.name]) pos.sub(look).multiplyScalar(FAR[cam.name]).add(look);      // (a phone held upright sees less side to side: wider shots step back)
     this.frameView(C);
     const keep = this.shotKeep(cam.name, o), face = FACE[cam.name] ? this.shotFace(cam.name, o) : null;
-    this.clearShot(pos, keep.length ? keep[0] : look);      // (never inside a wall or the furniture)
-    this.fitShot(C, pos, look, keep, roll, true);      // (the heads in shot, whatever the screen's shape)
-    if (this.clearShot(pos, keep.length ? keep[0] : look)) this.fitShot(C, pos, look, keep, roll, false);      // (stepped back into something: in again, and just turn)
+    const settle = (pos, look, roll) => {
+      this.clearShot(pos, keep.length ? keep[0] : look);      // (never inside a wall or the furniture)
+      this.fitShot(C, pos, look, keep, roll, true);      // (the heads in shot, whatever the screen's shape)
+      if (this.clearShot(pos, keep.length ? keep[0] : look)) this.fitShot(C, pos, look, keep, roll, false); };      // (stepped back into something: in again, and just turn)
+    settle(pos, look, roll);
+    // (a face shot: the side front() picked was clear, but pulling in off a wall or stepping back to fit a phone moves the
+    // camera, and Ronnie or Chloe can end up across the line to the face (Ben walking past Ronnie's chair, on a phone).
+    // A diner there is left out of the shot (hideNear); those two can't be: try each side again from where the camera
+    // really ends up, and keep the first that sees the face (none quite clear: the one that's furthest off the line)
+    const pair = [this.chloe, this.ron].filter(x => x && x !== face);
+    if (face && SIDED.has(cam.name) && o.sides && inWay(this, pos, face.headPos(_v3), face, pair)) {
+      let best = null;
+      for (const sd of o.sides) { o.sdTry = sd; let r; try { r = f(this, cam.t, o); } finally { o.sdTry = null; }
+        if (main.aspect < 1 && FAR[cam.name]) r[0].sub(r[1]).multiplyScalar(FAR[cam.name]).add(r[1]);
+        settle(r[0], r[1], r[2]); const h = face.headPos(_v3), to = _v.copy(r[0]).sub(h).setY(0), fw = fwdOf(face);
+        if (to.dot(fw) < 0.35 * to.length()) continue;      // (still in front of them)
+        const cl = clearance(r[0], h, pair); if (!best || cl > best.cl) best = { cl, sd, p: r[0], l: r[1] }; if (cl === Infinity) break; }
+      if (best && best.cl > clearance(pos, face.headPos(_v3), pair)) { pos.copy(best.p); look.copy(best.l); o.sd = best.sd; } }
     this.camInfo = { name: cam.name, keep, face };
     C.position.copy(pos); C.up.set(0, 1, 0); C.lookAt(look); if (roll) C.rotateZ(roll);
     if (this.g.player.shakeA > 0.05) { C.position.x += (Math.random() - 0.5) * 0.02; C.position.y += (Math.random() - 0.5) * 0.02; }
@@ -697,7 +712,7 @@ export class DateNight {
     const dx = look ? look.x - p.x : 0, dz = look ? look.z - p.z : 0, L = Math.hypot(dx, dz) || 1;
     for (const c of this.g.cast) { const gr = c.rag && c.rag.group; if (!gr || !gr.visible || c === this.chloe) continue; const q = c.headPos(_v2);
       let hide = Math.hypot(q.x - p.x, q.z - p.z) < 0.55 && Math.abs(q.y - p.y) < 1.2;
-      if (!hide && look && !(keep || []).some(h => h.distanceTo(q) < 0.05)) { const s = ((q.x - p.x) * dx + (q.z - p.z) * dz) / (L * L); if (s > 0 && s < 0.8 && Math.abs((q.x - p.x) * dz - (q.z - p.z) * dx) / L < 0.32) hide = true; }
+      if (!hide && look && !(keep || []).some(h => h.distanceTo(q) < 0.05)) { const s = ((q.x - p.x) * dx + (q.z - p.z) * dz) / (L * L); if (s > 0 && s < 0.92 && Math.abs((q.x - p.x) * dz - (q.z - p.z) * dx) / L < 0.32) hide = true; }      // (right up to the face: someone stood just in front of it hid it)
       if (hide) { gr.visible = false; this.hidNear.push(gr); } }
   }
   restoreNear() { for (const gr of this.hidNear) gr.visible = true; this.hidNear.length = 0; }
@@ -1374,14 +1389,19 @@ const live = (c) => !!(c && !c.disposed && c.rag && c.rag.mesh && !c.dnHidden);
 const fwdOf = (c) => V(Math.sin(c.rag.yaw || 0), 0, Math.cos(c.rag.yaw || 0));
 const _ray = new THREE.Ray(), _box = new THREE.Box3();
 // someone else (a diner, Ronnie) stood across the line from the camera to a face
-const inWay = (S, p, h, c) => [...S.g.cast, S.ron].some(o => { if (!o || o === c || !live(o) || (o !== S.ron && o.rag.group && !o.rag.group.visible && !S.hidNear.includes(o.rag.group))) return false;
+const inWay = (S, p, h, c, who) => (who || [...S.g.cast, S.ron]).some(o => { if (!o || o === c || !live(o) || (o !== S.ron && o.rag.group && !o.rag.group.visible && !S.hidNear.includes(o.rag.group))) return false;
   const q = o.headPos(_v2), dx = h.x - p.x, dz = h.z - p.z, L2 = dx * dx + dz * dz || 1, s = ((q.x - p.x) * dx + (q.z - p.z) * dz) / L2;
   return s > 0.03 && s < 0.92 && Math.abs((q.x - p.x) * dz - (q.z - p.z) * dx) / Math.sqrt(L2) < 0.3; });
+// how far the nearest of them is off the line from the camera to a face (Infinity: nobody near it)
+const clearance = (p, h, who) => { let m = Infinity; for (const o of who) { if (!live(o)) continue; const q = o.headPos(_v2), dx = h.x - p.x, dz = h.z - p.z, L2 = dx * dx + dz * dz || 1, s = ((q.x - p.x) * dx + (q.z - p.z) * dz) / L2;
+  if (s > 0.03 && s < 0.92) m = Math.min(m, Math.abs((q.x - p.x) * dz - (q.z - p.z) * dx) / Math.sqrt(L2)); } return m; };
 // a face from in front of them, d away and a little to one side, at their eye level (dy), looking just under the eyes
 // (dl: lower for a medium shot). The side is whichever nobody's standing in the way of, kept until someone walks into it
 const front = (S, c, o, d, side, dy = 0.03, dl = -0.05) => {
   const h = c.headPos(new THREE.Vector3()), f = fwdOf(c), s = V(f.z, 0, -f.x), at = (sd) => h.clone().addScaledVector(f, d).addScaledVector(s, sd).setY(h.y + dy);
-  if (o.sd == null || inWay(S, at(o.sd), h, c)) { const k = Math.sign(side || 1); o.sd = [o.sd ?? side, side, -side, side * 0.3, side + 0.3 * k, -side - 0.3 * k, side + 0.55 * k, -side - 0.55 * k, side + 0.8 * k, -side - 0.8 * k].find(sd => !inWay(S, at(sd), h, c)) ?? o.sd ?? side; }      // (someone walks into the way: round to a clear side)
+  const k = Math.sign(side || 1); o.sides = [side, -side, side * 0.3, side + 0.3 * k, -side - 0.3 * k, side + 0.55 * k, -side - 0.55 * k, side + 0.8 * k, -side - 0.8 * k, side + 1.2 * k, -side - 1.2 * k, side + 1.6 * k, -side - 1.6 * k];
+  if (o.sdTry != null) o.sd = o.sdTry;      // (cineCam trying each side: where the camera ends up once it's clear of the walls)
+  else if (o.sd == null || inWay(S, at(o.sd), h, c)) o.sd = [o.sd ?? side, ...o.sides].find(sd => !inWay(S, at(sd), h, c)) ?? o.sd ?? side;      // (someone walks into the way: round to a clear side)
   return [at(o.sd), h.clone().setY(h.y + dl)];
 };
 const SHOTS = {
@@ -1422,4 +1442,6 @@ const SHOTS = {
 export const DN_SHOTS = Object.keys(SHOTS);
 // whose face each shot is on (cineCam keeps it front on and at eye level; the test checks it)
 const FACE = { overR: 'chloe', chloe: 'chloe', dutch: 'chloe', walk: 'chloe', ronnie: 'ron', char: 'c', push: 'c', low: 'c' };
+// (the face shots that sit to one side of the face (front()): cineCam can swap the side)
+const SIDED = new Set(['chloe', 'ronnie', 'dutch', 'char', 'push', 'low']);
 const FAR = { side: 1.45, wide: 1.15, trio: 1.2, orbit: 1.15, dolly: 1.1 };

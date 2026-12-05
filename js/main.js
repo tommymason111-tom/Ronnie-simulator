@@ -2356,6 +2356,8 @@ function wristBox() { const r = meshBox(player.wrist), u = player.wristUsed; if 
 const noteHit = (a, b, m = 4) => a.x0 < b.x1 + m && a.x1 > b.x0 - m && a.y0 < b.y1 + m && a.y1 > b.y0 - m;
 const CARD_AVOID = ['menu-btn', 'chat-btn', 'mm-mini', 'btn-sprint', 'btn-emote', 'btn-eat', 'btn-throw', 'knob', 'vc-bar', 'net-stats', 'pause-voice'];
 const NOTE_DOM = ['tl-hud', 'eo-hud', 'nextAttack', 'hint', 'imp-alert', 'ph-top', 'ph-pop', 'pu', 'pu-hud', 'warm-bar', 'boss-hud', 'rp-jobpop', 'rp-note', 'rp-orders', 'rp-events', 'imp-tasks', 'ph-feed', 'mp-chip', 'chat-log'];
+// (what a speech bubble or floating word keeps off: every HUD panel and button, the minimap too (Tommy's bubble sat on it))
+const BUBBLE_AVOID = [...new Set([...NOTE_DOM, ...CARD_AVOID, 'stick'])];
 // the page's boxes that a card or banner must not sit on (the corner's buttons, the touch buttons, the panels and pills, the eat meter)
 function noteObstacles() { const obs = [];
   for (const id of [...CARD_AVOID, ...NOTE_DOM]) { const e = document.getElementById(id); if (!e || !e.getClientRects().length) continue; const c = getComputedStyle(e); if (c.visibility === 'hidden' || +c.opacity < 0.2) continue; const q = e.getBoundingClientRect(); if (q.width > 2 && q.height > 2) obs.push({ x0: q.left, y0: q.top, x1: q.right, y1: q.bottom }); }
@@ -2383,7 +2385,7 @@ function arbitrateNotes() {
     if (r) { const gx = (r.x1 - r.x0) * 0.1, gy = (r.y1 - r.y0) * 0.1, sl = slideClear({ x0: r.x0 - gx, x1: r.x1 + gx, y0: r.y0 - gy, y1: r.y1 + gy }, banner.userData.nudge ? banner.userData.nudge * r.ppm : 0, noteObstacles(), true); banner.userData.nudge = sl.up / r.ppm; const was = r; r = sl.r; placed.push(r); placed.push(was); } }      // (a slide only moves the banner next frame: keep clear of where it is now too)
   if (player.wrist && player.wrist.visible) { const r = wristBox(); if (r) placed.push(r); }
   for (const sg of SIGNS) if (sg.visible && sg.parent && sg.parent.visible) { const r = noteBox(sg, sg.scale.x, sg.scale.y); if (r) placed.push(r); }      // (the bar's name signs: GUINNESS TAP: a bubble or word never sits on one)
-  for (const id of [...NOTE_DOM, 'menu-btn', 'chat-btn', 'vc-bar']) { const e = document.getElementById(id); if (!e || !e.getClientRects().length) continue; const c = getComputedStyle(e); if (c.visibility === 'hidden' || +c.opacity < 0.2) continue; const r = e.getBoundingClientRect(); if (r.width > 2 && r.height > 2) placed.push({ x0: r.left, y0: r.top, x1: r.right, y1: r.bottom }); }
+  for (const id of BUBBLE_AVOID) { const e = document.getElementById(id); if (!e || !e.getClientRects().length) continue; const c = getComputedStyle(e); if (c.visibility === 'hidden' || +c.opacity < 0.2) continue; const r = e.getBoundingClientRect(); if (r.width > 2 && r.height > 2) placed.push({ x0: r.left, y0: r.top, x1: r.right, y1: r.bottom }); }
   // the floating words, oldest first: slide up clear of everything placed; no room (or off the top), they go quickly
   for (const w of words.live) { if (w.t / w.life > 0.85) continue; let r = noteBox(w.s, w.s.scale.x * 0.92, w.s.scale.y * 0.8); if (!r) continue;
     // (an upright phone: never in the middle of the screen either (the owner's rule): DOG DOWN! sat 44% down)

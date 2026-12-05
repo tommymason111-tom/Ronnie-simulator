@@ -210,7 +210,7 @@ body.compact-ui #boss-hud .bh-face { width: 40px; height: 40px; } body.compact-u
 body.compact-ui #boss-hud .bh-warn { font-size: 12px; padding: 4px 10px; margin-top: 5px; } body.compact-ui #boss-hud .bh-say { font-size: 12px; padding: 3px 10px; margin-top: 5px; }
 body.compact-ui #boss-hud .bh-warn.on ~ .bh-say { display: none; }      /* (a warning up: the quote waits) */
 @media (max-height: 500px) { #boss-hud .bh-team { margin-top: 5px; padding: 3px 8px; } #boss-hud .bh-face { width: 34px; height: 34px; } }
-body.boss-cine #touch, body.boss-cine #mp-chip, body.boss-cine #chat-log, body.boss-cine #vc-list, body.boss-cine #warm-bar { visibility: hidden !important; }
+body.boss-cine #touch, body.boss-cine #nextAttack, body.boss-cine #mp-chip, body.boss-cine #chat-log, body.boss-cine #vc-list, body.boss-cine #warm-bar { visibility: hidden !important; }
 /* a phone (either way up): the card is one row and the bar; nothing says the same thing twice */
 body.compact-ui.ui-boss #mp-chip { display: none !important; }
 body.compact-ui.ui-boss #chat-log > :nth-last-child(n+3) { display: none; }
@@ -1083,6 +1083,8 @@ export class BossFight {
     const g = this.g, P = g.player, d = this.def; this.introT += dt;
     const t = this.introT;
     if (t > 2.1 && !this.platedOn) { this.platedOn = true; if (this.introEl.classList.contains('on')) this.introEl.classList.add('plate'); else if (g.fx) g.fx.showCard({ name: d.name, top: '\uE05A BOSS FIGHT \uE05A', title: d.name + ': ' + d.title, sub: d.tag.toUpperCase(), icon: d.icon, color: d.color }); sfx('roar', null, 1); }
+    // (an attack card up over the intro (a test forcing one, a late one): the name plate steps aside for it, never under it)
+    if (this.platedOn && !this.introOff && this.introEl.classList.contains('on')) { const fx = g.fx, up = !!(fx && fx.card && fx.card.visible); this.introEl.classList.toggle('plate', !up); }
     if (t > 5.6 && !this.introOff) { this.introOff = true; this.introEl.classList.remove('plate', 'bars'); if (g.fx) g.fx.hideCard(); }
     if (t > 6.2) {
       this.inIntro = false; this.cine = null; this.introEl.className = ''; document.body.classList.remove('boss-cine');
