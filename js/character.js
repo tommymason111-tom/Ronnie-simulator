@@ -99,12 +99,17 @@ export class Character {
     this.setIdlePose(0);
     // keep animated characters inside the room and out of the furniture
     const prev = { x: 1e9, z: 1e9 };      // (where the root was last time: see below)
-    this.rag.constrainForget = () => { prev.x = 1e9; prev.z = 1e9; };      // (after a jump to somewhere new: no 'side they came in from')
-    this.rag.constrain = (root) => {
+    const was = { x: 1e9, z: 1e9 };      // (where the root was last frame, seated or not: how far they've moved since)
+    this.rag.constrainForget = () => { prev.x = 1e9; prev.z = 1e9; was.x = 1e9; was.z = 1e9; };      // (after a jump to somewhere new: no 'side they came in from')
+    // (ease = the frame's own call (ragdoll.js animate): a deep push-out is spread over a few frames)
+    // (stand = getting up off the floor (ragdoll.js getUp): the spot they stand on must be clear of all the furniture, even
+    // if they were knocked out of their seat; they used to stand up inside the table and be shoved out of it a frame later)
+    this.rag.constrain = (root, stand = false, ease = false) => {
       const b = this.room.bounds, m = 0.3;
       root.x = THREE.MathUtils.clamp(root.x, b.x0 + m, b.x1 - m);
       root.z = THREE.MathUtils.clamp(root.z, b.z0 + m, b.z1 - m);
-      if (this.seated || this.glide) return;          // sat down in a chair / on a sofa (or gliding the last bit into one, or into their place at the bar): it's meant to be "in" the furniture
+      const mv = was.x < 1e8 ? Math.hypot(root.x - was.x, root.z - was.z) : 0; was.x = root.x; was.z = root.z;
+      if ((this.seated || this.glide) && !stand) return;          // sat down in a chair / on a sofa (or gliding the last bit into one, or into their place at the bar): it's meant to be "in" the furniture
       // (only the furniture near them: perf.js. If being pushed out takes them further than that covers, the whole lot)
       const x0 = root.x, z0 = root.z, out = (list) => { for (const k of list) {
         const p = 0.22;
@@ -121,7 +126,18 @@ export class Character {
       } };
       let far = false; out(nearBlockers(this.room, x0, z0));
       if (far) { root.x = x0; root.z = z0; out(this.room.blockers); }
-      prev.x = root.x; prev.z = root.z;
+      // standing up: out of one thing can be into the next (a chair by the table): again until the spot is clear of them all
+      if (stand) { const P = 0.22, B = this.room.blockers, clear = (x, z) => x >= b.x0 + m && x <= b.x1 - m && z >= b.z0 + m && z <= b.z1 - m && !B.some(k => x > k.x0 - P + 1e-6 && x < k.x1 + P - 1e-6 && z > k.z0 - P + 1e-6 && z < k.z1 + P - 1e-6);
+        for (let i = 0; i < 6 && !clear(root.x, root.z); i++) { out(B); root.x = THREE.MathUtils.clamp(root.x, b.x0 + m, b.x1 - m); root.z = THREE.MathUtils.clamp(root.z, b.z0 + m, b.z1 - m); }
+        // (squeezed between two things, a table and its bench: the nearest clear spot round where they lay)
+        if (!clear(root.x, root.z)) search: for (let r = 0.1; r <= 2.5; r += 0.1) for (let j = 0; j < 24; j++) { const a = j / 24 * Math.PI * 2, x = x0 + Math.cos(a) * r, z = z0 + Math.sin(a) * r; if (clear(x, z)) { root.x = x; root.z = z; break search; } } }
+      // deep in something (just up out of a seat they were sat 'in', or set down inside it): slide out over a few frames
+      // at a quick step's pace, never in one jump (they used to pop 0.5-0.8m sideways in a frame)
+      // (a push-out no bigger than how far they moved this frame is just walking into something: that's left whole)
+      else if (ease) { const dx = root.x - x0, dz = root.z - z0, d = Math.hypot(dx, dz);
+        const mx = Math.min(1, mv) * 1.2 + 0.01 + 2.5 * Math.min(0.05, this.rag.lastDt || 1 / 30);
+        if (d > mx) { root.x = x0 + dx * mx / d; root.z = z0 + dz * mx / d; } }
+      prev.x = root.x; prev.z = root.z; was.x = root.x; was.z = root.z;
     };
     const sp = cfg.spawn || [room.tommySpots[0].x, room.tommySpots[0].y, 0];
     this.rag.placeAt(sp[0], sp[1], sp[2] || 0);

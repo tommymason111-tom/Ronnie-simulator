@@ -1056,7 +1056,10 @@ export class Ragdoll {
   getUp(duration = 0.9) {
     const pel = this.parts.pelvis.body;
     this.root.set(pel.position.x, 0, pel.position.z);
-    if (this.constrain) this.constrain(this.root);
+    // a clear spot to stand on, picked while still on the floor (out of the furniture, even when they were knocked out of a
+    // seat); the blend below then carries the body there smoothly, never a jump once they're up
+    this.constrainForget && this.constrainForget();
+    if (this.constrain) this.constrain(this.root, true);
     const q = pel.quaternion; _q.set(q.x, q.y, q.z, q.w);
     _v.set(0, 0, 1).applyQuaternion(_q);
     if (Math.hypot(_v.x, _v.z) > 0.2) this.yaw = Math.atan2(_v.x, _v.z);
@@ -1069,7 +1072,7 @@ export class Ragdoll {
   animate(dt) {
     this.lastDt = dt;      // (a detailed rig's springs step by it: rig.js)
     if (this.mode === 'ragdoll') { this.frameNo = (this.frameNo || 0) + 1; return; }
-    if (this.constrain) this.constrain(this.root);
+    if (this.constrain) this.constrain(this.root, false, true);
     // the legs again from where the body really is now it's moved this frame (gait.js: planted feet stay planted)
     if (this.legIK) this.legIK.late();
     this.frameNo = (this.frameNo || 0) + 1;
