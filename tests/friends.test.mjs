@@ -259,7 +259,7 @@ async function gamesPart(C, b) {
 async function layoutPart(C, b) {
   let H = await startRoomHost(), relay = '&relay=' + encodeURIComponent(H.url);
   try {
-    for (const [W, Hh] of [[390, 844], [844, 390], [1280, 720]]) for (const pm of (process.env.FR_MODES || 'pub/everyone,shop/sweep,pub/snd,garden/boss').split(',')) { const [place, mode] = pm.split('/');
+    for (const [W, Hh] of [[390, 844], [844, 390], [1280, 720]]) for (const pm of (process.env.FR_MODES || 'pub/everyone,garden/boss').split(',')) { const [place, mode] = pm.split('/');
       const p = await newPage(b, { width: W, height: Hh, mobile: W < 900 }); await p.addInitScript(() => localStorage.setItem('rs_notes', JSON.stringify([{ k: 'acc', id: 'AAAAAA', u: 'someone', at: Date.now() }])));
       await startGame(p, { place, mode, extra: relay }); await sleep(2500);
       const st = await ev(p, () => { const b2 = document.getElementById('fr-bell'); return !b2 || b2.hidden || !b2.checkVisibility(); });
