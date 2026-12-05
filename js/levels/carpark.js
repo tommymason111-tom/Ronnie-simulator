@@ -196,8 +196,21 @@ export function buildCarPark(k, scene, { brick }) {
   ];
   for (const c of cars) car(k, scene, c, P);
   // a lone trolley someone's left in the empty bay
-  { const x = 14.6, z = -15.6; for (const sx of [-0.25, 0.25]) for (const sz of [-0.3, 0.3]) k.cyl(0.04, 0.04, 0.04, x + sx, 0.05, z + sz, 0x111111, 8);
-    for (const sx of [-0.27, 0.27]) B(0.02, 0.5, 0.85, x + sx, 0.55, z, 0x9aa0a6); for (const sz of [-0.42, 0.42]) B(0.55, 0.5, 0.02, x, 0.55, z + sz, 0x9aa0a6); B(0.55, 0.02, 0.85, x, 0.3, z, 0x9aa0a6); k.box(0.6, 0.04, 0.04, x, 0.95, z + 0.45, 0xd32f2f); blk(x - 0.35, z - 0.45, x + 0.35, z + 0.45, 1); }
+  // (2.31.194) a wire basket (a rolled rim, wires down the sides and ends, a grid floor), the tube chassis down to four
+  // castors on swivel forks, a bottom tray, the handle with its red grip and the coin lock
+  { const x = 14.6, z = -15.6, W = 0x9aa0a6, V = (a, b, c) => new THREE.Vector3(x + a, b, z + c);
+    const rod = (p, q, r, col = W) => { const d = new THREE.Vector3().subVectors(q, p), g = new THREE.CylinderGeometry(r, r, d.length(), 6); g.applyQuaternion(new THREE.Quaternion().setFromUnitVectors(new THREE.Vector3(0, 1, 0), d.clone().normalize())); S(g, col, METAL, 0.65, [(p.x + q.x) / 2, (p.y + q.y) / 2, (p.z + q.z) / 2]); };
+    const X0 = 0.27, Z0 = 0.42, Y0 = 0.46, Y1 = 0.9;
+    for (const y of [Y0, Y1]) { const r = y === Y1 ? 0.008 : 0.005; for (const sx of [-1, 1]) rod(V(sx * X0, y, -Z0), V(sx * X0, y, Z0), r); for (const sz of [-1, 1]) rod(V(-X0, y, sz * Z0), V(X0, y, sz * Z0), r); }
+    for (let i = 1; i < 17; i++) { const c = -Z0 + i * 2 * Z0 / 17; for (const sx of [-1, 1]) rod(V(sx * X0, Y0, c), V(sx * X0, Y1, c), 0.0025); rod(V(-X0, Y0, c), V(X0, Y0, c), 0.0025); }
+    for (let i = 1; i < 11; i++) { const c = -X0 + i * 2 * X0 / 11; for (const sz of [-1, 1]) rod(V(c, Y0, sz * Z0), V(c, Y1, sz * Z0), 0.0025); }
+    for (const sx of [-1, 1]) for (const sz of [-1, 1]) { rod(V(sx * 0.25, 0.1, sz * 0.32), V(sx * X0, Y0, sz * (sz > 0 ? Z0 : Z0 - 0.04)), 0.012);   // the chassis legs
+      S(bev(0.04, 0.03, 0.05, 0.006), 0x333333, METAL, 0.5, [x + sx * 0.25, 0.095, z + sz * 0.32]); S(bev(0.035, 0.04, 0.02, 0.004), 0x333333, METAL, 0.5, [x + sx * 0.25, 0.06, z + sz * 0.32 - 0.02]);   // the swivel fork
+      S(new THREE.CylinderGeometry(0.04, 0.04, 0.025, 14).rotateZ(Math.PI / 2), 0x111111, LEATHER, 0.2, [x + sx * 0.25, 0.04, z + sz * 0.32 - 0.03]); }
+    for (const sx of [-1, 1]) rod(V(sx * 0.25, 0.22, -0.32), V(sx * 0.25, 0.22, 0.32), 0.008); for (let i = 0; i < 7; i++) rod(V(-0.25, 0.22, -0.3 + i * 0.1), V(0.25, 0.22, -0.3 + i * 0.1), 0.003);   // the bottom tray
+    for (const sx of [-1, 1]) rod(V(sx * X0, Y1, Z0), V(sx * 0.29, 0.98, Z0 + 0.06), 0.01);   // the handle's arms, its grip
+    S(new THREE.CylinderGeometry(0.018, 0.018, 0.6, 12).rotateZ(Math.PI / 2), 0xd32f2f, PAINT, 0.5, [x, 0.98, z + Z0 + 0.06]); S(bev(0.07, 0.05, 0.04, 0.008), 0xffd400, PAINT, 0.45, [x + 0.15, 0.94, z + Z0 + 0.04]);   // the coin lock
+    blk(x - 0.35, z - 0.45, x + 0.35, z + 0.45, 1); }
 
   // ---------------------------------------------------------------- round about: houses across the road and down the side
   terrace(k, scene, { ox: 24, oz: -34.2, ry: Math.PI, n: 7, w: 5.0, D: 7.6, garden: 1.2, brick, seed: 11 });

@@ -15,6 +15,7 @@ import * as THREE from 'three';
 import { part } from '../geo.js';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import { canvasTex } from './kit.js';
+import { bev } from './surface.js';
 
 let sd = 11; const rnd = () => (sd = (sd * 16807) % 2147483647) / 2147483647;
 
@@ -76,6 +77,7 @@ export function buildExterior(k, scene, { blk }) {
   const tex = { brick: [], board: [], tile: [] };
   const col = (geo, c) => k.parts.push(part(geo, c));
   const B = (w, h, d, x, y, z, c, ry = 0) => { const g = new THREE.BoxGeometry(w, h, d); if (ry) g.rotateY(ry); g.translate(x, y, z); col(g, c); };
+  const BV = (w, h, d, x, y, z, c, ry = 0, r = 0.012) => { const g = bev(w, h, d, r); if (ry) g.rotateY(ry); g.translate(x, y, z); col(g, c); };      // (the same with rounded edges)
   // a textured box (UVs in metres, so the bricks / boards / tiles keep their real size), optionally turned
   const TB = (kind, w, h, d, x, y, z, ry = 0, rep = 1.2) => { const g = new THREE.BoxGeometry(w, h, d), uv = g.attributes.uv, dims = [[d, h], [d, h], [w, d], [w, d], [w, h], [w, h]];
     for (let f = 0; f < 6; f++) for (let i = 0; i < 4; i++) { const n = f * 4 + i; uv.setXY(n, uv.getX(n) * dims[f][0] / rep, uv.getY(n) * dims[f][1] / rep); }
@@ -175,11 +177,13 @@ export function buildExterior(k, scene, { blk }) {
     (k.wxWindows = k.wxWindows || []).push({ x: x + nx * 0.032, z: z + nz * 0.032, nx, nz, y, w, h });      // (weather.js: lit up at night)
     { const [px, pz] = at(0, 0.03); B(w, h, 0.04, px, y, pz, frosted ? 0xdfe8ec : GLASS, ry); }
     if (!frosted) { const [px, pz] = at(0, 0.045); B(w * 0.94, h * 0.3, 0.02, px, y + h * 0.3, pz, SKY, ry); }            // the sky in the top half
-    const fr = (ww, hh, s, yy) => { const [px, pz] = at(s, 0.07); B(ww, hh, 0.07, px, yy, pz, WHITE, ry); };
+    const fr = (ww, hh, s, yy) => { const [px, pz] = at(s, 0.07); BV(ww, hh, 0.07, px, yy, pz, WHITE, ry); };
     fr(w + 0.1, 0.07, 0, y + h / 2); fr(w + 0.1, 0.07, 0, y - h / 2); fr(0.07, h + 0.1, -w / 2, y); fr(0.07, h + 0.1, w / 2, y);
     for (let i = 1; i < panes; i++) fr(0.06, h, -w / 2 + i * w / panes, y);
     fr(w, 0.06, 0, y + h * 0.22);                                                                           // the transom: the top openers above it
-    { const [px, pz] = at(0, 0.1); B(w + 0.2, 0.05, 0.14, px, y - h / 2 - 0.06, pz, WHITE, ry); }        // the sill
+    for (let i = 0; i < panes; i++) { const sc = -w / 2 + (i + 0.5) * w / panes, [px, pz] = at(sc, 0.11); BV(0.08, 0.018, 0.018, px, y + h * 0.22 - 0.035, pz, 0xe8e8e4, ry, 0.006); }   // the openers' handles, on the transom
+    { const [px, pz] = at(0, 0.11); BV(w * 0.6, 0.022, 0.012, px, y + h / 2, pz, 0xe8e8e4, ry, 0.005); }        // the trickle vent in the head
+    { const [px, pz] = at(0, 0.1); BV(w + 0.2, 0.05, 0.14, px, y - h / 2 - 0.06, pz, WHITE, ry, 0.01); const [qx, qz] = at(0, 0.16); B(w + 0.2, 0.014, 0.016, qx, y - h / 2 - 0.09, qz, WHITE, ry); }        // the sill and its drip
   };
   // the tall block: two up the middle floor, one at the top (centred under the gable), and its sides: the top floor
   // both sides, the floor below only where nothing's against it (the name's on the car park side, the walkway's on the other)
@@ -210,9 +214,11 @@ export function buildExterior(k, scene, { blk }) {
   for (let i = 0; i < 5; i++) win(HX1 + (1.4 - HX1) * (i + 0.5) / 5, WZ0 - 0.02, 0, -1, 4.12, 1.0, 0.95, 2);
 
   // ---------------------------------------------------------------- downpipes, the name, the plaque
-  const pipe = (x, z, yTop) => { const g = new THREE.CylinderGeometry(0.04, 0.04, yTop, 8); g.translate(x, yTop / 2, z); col(g, BLACK);
-    for (let y = 0.6; y < yTop; y += 1.2) B(0.1, 0.04, 0.1, x, y, z, BLACK); const sh = new THREE.CylinderGeometry(0.05, 0.04, 0.2, 8); sh.rotateX(-0.6); sh.translate(x, 0.12, z); col(sh, BLACK); };
-  for (const [x, z, yt] of [[HX0 + 0.06, HZ0 - 0.1, 5.25], [HX1 - 0.06, HZ0 - 0.1, 5.25], [6.07, -14.33, 7.9], [6.29, -7.01, 5.25], [10.62, -6.92, 5.25], [10.76, 7.86, 5.25], [-9.9, 7.98, 5.25]]) pipe(x, z, yt);
+  const pipe = (x, z, yTop, ox = 0, oz = -1) => { const g = new THREE.CylinderGeometry(0.04, 0.04, yTop, 10); g.translate(x, yTop / 2, z); col(g, BLACK);
+    for (let y = 0.6; y < yTop; y += 1.2) { { const br = new THREE.CylinderGeometry(0.05, 0.05, 0.035, 12); br.translate(x, y, z); col(br, BLACK); } const sk = new THREE.CylinderGeometry(0.046, 0.046, 0.05, 10); sk.translate(x, y + 0.08, z); col(sk, BLACK); }   // a collar bracket, a socket at each joint
+    { const hd = new THREE.CylinderGeometry(0.09, 0.05, 0.16, 10); hd.translate(x, yTop - 0.25, z); col(hd, BLACK); }   // the hopper head at the top
+    const sh = new THREE.CylinderGeometry(0.05, 0.04, 0.2, 8); sh.translate(x + ox * 0.02, 0.1, z + oz * 0.02); col(sh, BLACK); };   // (the shoe: off the wall, the pipes are set right against it)
+  for (const [x, z, yt, ox = 0, oz = -1] of [[HX0 + 0.06, HZ0 - 0.1, 5.25], [HX1 - 0.06, HZ0 - 0.1, 5.25], [6.07, -14.33, 7.9], [6.29, -7.01, 5.25], [10.62, -6.97, 5.25], [10.81, 7.86, 5.25, 1, 0], [-9.9, 7.98, 5.25, 0, 1]]) pipe(x, z, yt, ox, oz);
   // OYSTERFLEET / HOTEL / PUB & RESTAURANT in gold serif capitals on the tall block's side, the first floor facing the car park (left of the porch, as in the photos)
   { const t = canvasTex(1024, 512, (g, w, h) => { g.clearRect(0, 0, w, h); g.textAlign = 'center'; g.textBaseline = 'middle'; g.shadowColor = 'rgba(0,0,0,0.6)'; g.shadowOffsetY = 4; g.shadowBlur = 4;
       const gold = g.createLinearGradient(0, 0, 0, h); gold.addColorStop(0, '#f2d27a'); gold.addColorStop(0.5, '#c9a24a'); gold.addColorStop(1, '#e8c46a'); g.fillStyle = gold;
