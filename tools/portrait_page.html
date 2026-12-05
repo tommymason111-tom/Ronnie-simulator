@@ -1,0 +1,29 @@
+<!doctype html><meta charset="utf-8"><title>portrait renderer (tools/portraits.mjs)</title>
+<script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.js","three/addons/":"https://cdn.jsdelivr.net/npm/three@0.170.0/examples/jsm/"}}</script>
+<script type="module">
+import * as THREE from 'three';
+import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
+// window.renderPortrait(url, h): the model's head and shoulders, 240x240, transparent, as a webp data URL.
+// Head top at y=6 and about 136px across, like the portraits js/faces.js crops (HEAD = [52, 6, 136, 136]).
+const S = 480, PX_PER_M = 545;      // (rendered at 2x, drawn down to 240)
+const r = new THREE.WebGLRenderer({ antialias: true, alpha: true, preserveDrawingBuffer: true }); r.setSize(S, S); r.setPixelRatio(1); r.outputColorSpace = THREE.SRGBColorSpace;
+const loader = new GLTFLoader();
+window.renderPortrait = async (url, h) => {
+  const g = await loader.loadAsync(url), root = g.scene, scene = new THREE.Scene();
+  root.updateMatrixWorld(true); let b = new THREE.Box3().setFromObject(root); const k = h / (b.max.y - b.min.y); root.scale.multiplyScalar(k); root.updateMatrixWorld(true);
+  b = new THREE.Box3().setFromObject(root);
+  // the head's top: highest vertex near the middle (an arm raised over the head doesn't count)
+  let top = -1e9; const v = new THREE.Vector3(), cx = (b.min.x + b.max.x) / 2;
+  root.traverse(o => { if (!o.isMesh) return; const p = o.geometry.attributes.position; for (let i = 0; i < p.count; i++) { v.fromBufferAttribute(p, i); if (o.isSkinnedMesh) o.applyBoneTransform(i, v); v.applyMatrix4(o.matrixWorld); if (Math.abs(v.x - cx) < 0.1 && v.y > top) top = v.y; } });
+  // (the eye openings: the game cuts them out with the model's occlusion mask, js/ragdoll.js)
+  root.traverse(o => { if (o.isMesh && o.material) { o.frustumCulled = false; const m = o.material; if (m.aoMap) { m.alphaMap = m.aoMap; m.alphaTest = 0.5; m.side = THREE.DoubleSide; m.needsUpdate = true; } } });
+  scene.add(root); scene.add(new THREE.HemisphereLight(0xffffff, 0x998877, 2.2)); const d = new THREE.DirectionalLight(0xffffff, 1.6); d.position.set(1, 2, 3); scene.add(d);
+  const w = S / (PX_PER_M * 2), cam = new THREE.OrthographicCamera(-w / 2, w / 2, w / 2, -w / 2, 0.1, 20);
+  cam.position.set(cx, top + 0.012 - w / 2, 5); cam.lookAt(cx, top + 0.012 - w / 2, 0);
+  r.setClearColor(0, 0); r.render(scene, cam);
+  const c = document.createElement('canvas'); c.width = c.height = 240; const g2 = c.getContext('2d'); g2.imageSmoothingQuality = 'high'; g2.drawImage(r.domElement, 0, 0, 240, 240);
+  scene.remove(root); root.traverse(o => { if (o.geometry) o.geometry.dispose(); });
+  return c.toDataURL('image/webp', 0.9);
+};
+window.ready = true;
+</script>

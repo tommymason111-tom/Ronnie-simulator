@@ -2,9 +2,22 @@
 // case-sensitive, so the file must exist under exactly that name). NEXT sits clear of the cards, nothing drifts over them.
 import { launch, newPage, sleep, checker } from './lib/game.mjs';
 import { startRoomHost } from './lib/roomhost.mjs';
+import fs from 'fs';
+import path from 'path';
+import { ROOT } from './lib/game.mjs';
+import { sources, hashOf } from '../tools/portraits.mjs';
 
 export default async function () {
   const C = checker('portraits'), host = await startRoomHost(), b = await launch(), dir = process.env.SHOT_DIR || '/tmp';
+  // EVERY PORTRAIT IS OF THE MODEL THE GAME USES NOW: assets/portraits/sources.json (written by tools/portraits.mjs) holds a hash of the
+  // model file each portrait was rendered from; a changed or swapped model with an old picture fails here (run `node tools/portraits.mjs`)
+  const man = JSON.parse(fs.readFileSync(path.join(ROOT, 'assets/portraits/sources.json'), 'utf8')), S = sources();
+  for (const [id, d] of Object.entries(S)) {
+    const m = man[id]; C.ok(!!m, `${id}: portrait not made by tools/portraits.mjs (no entry in sources.json)`); if (!m) continue;
+    C.ok(m.model === d.file, `${id}: portrait is of ${m.model}, the game uses ${d.file}: run node tools/portraits.mjs ${id}`);
+    C.ok(m.hash === hashOf(d.file), `${id}: ${d.file} changed since its portrait was made: run node tools/portraits.mjs ${id}`);
+    C.ok(fs.readFileSync(path.join(ROOT, `assets/portraits/${id}.webp`)).length > 2000, `${id}: portrait file missing or empty`); }
+  C.ok(man.aidano && man.aidano.hash === man.aidan.hash && fs.readFileSync(path.join(ROOT, 'assets/portraits/aidano.webp')).equals(fs.readFileSync(path.join(ROOT, 'assets/portraits/aidan.webp'))), 'aidano.webp is not a copy of aidan.webp');
   try {
     const p = await newPage(b, { width: 390, height: 844, mobile: true }), ev = (f, a) => p.evaluate(f, a);
     await p.goto('http://game.local/index.html?x=1&relay=' + encodeURIComponent(host.url), { timeout: 120000, waitUntil: 'domcontentloaded' }); await p.waitForTimeout(2500);
@@ -19,7 +32,7 @@ export default async function () {
         res({ over: [...document.querySelectorAll('#char-grid .mate')].filter(m => { const a = m.getBoundingClientRect(); return a.bottom > nx.top + 1 && a.top < nx.bottom && a.right > nx.left && a.left < nx.right; }).length, rain: getComputedStyle(document.querySelector('#rain')).display }); }, 250)); }, y);
       C.ok(r.over === 0 || y !== 99999, `NEXT covers ${r.over} cards at scroll ${y}`); C.ok(r.rain === 'none', 'food still drifts over the character cards');
     }
-    await ev(() => { document.querySelector('.screen.on').scrollTop = 0; document.querySelector('#char-grid .mate[data-id="aidano"]').click(); }); await sleep(300);
+    await ev(() => { document.querySelector('.screen.on').scrollTop = 0; document.querySelector('#char-grid .mate[data-id="aidan"]').click(); }); await sleep(300);
     await p.screenshot({ path: `${dir}/who.png` });
     await ev(() => document.querySelector('#char-next').click()); await sleep(500);
     await ev(() => document.querySelector('#mp-host2').click()); await p.waitForFunction(() => window.ronnieMP && ronnieMP.net && ronnieMP.net.status === 'on', null, { timeout: 30000 }); await sleep(1500);
