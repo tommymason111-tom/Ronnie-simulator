@@ -12,7 +12,7 @@
 #   - the hands: palm, every finger's three joints, the thumb
 #   - the face: jaw, chins, lips, mouth corners, cheeks, nose, lids, brows, forehead, temples, ears; and a tongue chain
 # Each skin bone's move is worked out in the game from the drivers' weights at its spot (a dual-quaternion blend: no
-# collapse, no candy wrapper), plus its own part: springs on the soft ones (belly, chest, chins, cheeks, buttocks, hems),
+# collapse, no candy wrapper), plus its own part: springs on the soft ones (belly, chest, buttocks, hems),
 # the bend push on the correctives, the jaw / lids / brows on the face, the finger curl over three joints.
 # The skin's weights: each point to its four nearest skin bones, by distance along the body's surface (geodesic, on the
 # welded surface with the crotch seam and the middle finger cut), weighted (1 - d/d5)^2 by the fifth's distance d5, so
@@ -33,7 +33,7 @@ SMOOTH_C = 0.06     # how far round a skin bone its drivers' weights are average
 SMOOTH_LEGS = 0.06  # (and below the hips, whatever chars.json smooth_c says)
 
 # the soft parts' springs: frequency (Hz), damping ratio, the most it can move (m)
-SOFT = {'belly': [1.6, 0.25, 0.03], 'chest': [2.0, 0.3, 0.02], 'butt': [1.8, 0.3, 0.02], 'chin': [2.5, 0.3, 0.006], 'cheek': [3.0, 0.35, 0.004],
+SOFT = {'belly': [1.6, 0.25, 0.03], 'chest': [2.0, 0.3, 0.02], 'butt': [1.8, 0.3, 0.02],
         'hem': [1.4, 0.25, 0.015], 'shorts': [2.2, 0.35, 0.007], 'sleeve': [2.4, 0.35, 0.006]}
 
 
@@ -205,10 +205,13 @@ def main():
         face('lid_lower_%02d' % (i + 1), x, 1.661, blink=BLINK * -0.25)
     for i, x in enumerate((0.018, 0.035, 0.052)): face('brow_%02d' % (i + 1), x, 1.692, brow=1.0 - 0.2 * i)
     face('forehead_01', 0, 1.722, brow=0.4); face('forehead_02', 0.035, 1.72, brow=0.5); face('temple', 0.068, 1.69)
+    # (the chins and cheeks were springs (tag): they lagged the head as it turned, the chin "moving differently to the rest
+    # of the head" (the owner, 2.31.252). Now rigid on it like the rest of the face, and every bone's share of the head
+    # near it is worked out from where it is as the body loads (js/rig.js faceRigid): a chin hanging into the neck's band
+    # (the face's heights are Ronnie's, scaled) still goes with the head)
     for nm, v, kind, p in F:
-        tag = p.pop('tag', None)
-        if tag: add(nm, v, 'face', gap=0.005, soft=tag, **p)
-        else: add(nm, v, kind, gap=0.005, **p)
+        p = {q: x for q, x in p.items() if q != 'tag'}
+        add(nm, v, kind, gap=0.005, **p)
     hc = [0, FY(1.665), hz - 0.005]
     for s, sx in SIDES:
         add('ear_01_' + s, towards(hc, [sx, 0.15, -0.1], ['head']), 'blend'); add('ear_02_' + s, towards(hc, [sx, -0.25, -0.1], ['head']), 'blend')

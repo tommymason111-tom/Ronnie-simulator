@@ -118,7 +118,7 @@ export function bindRig(rag, rig, geo) {
     own.push(o);
   }
   rag.rig = { names, own, centre: names.map((nm, i) => rag.bones[i].position.clone()), torso: ['hips', 'chest', 'spine_01', 'spine_02'].map(n => names.indexOf(n)).filter(i => i >= 0), coarse, nd: ND, parts: rig.parts, tpart: rig.tpart };      // (parts/tpart: the body's parts, one a triangle, cut along smooth joins: tools/rig/exploded.mjs)
-  if (ND < names.length) bindSkin(rag, rig);
+  if (ND < names.length) bindSkin(rag, rig, geo);
   useClips(rag);
 }
 
@@ -166,13 +166,13 @@ export function syncRig(rag) {
 //     skinning does, shrinks them). The skin then blends between nearby skin bones, which are never far apart in turn.
 //     (A driver that's been scaled - a hidden hand, a part come off, fat thighs - is blended as matrices instead: the
 //     scale has to come through.)
-//   - SOFT ones (belly, chest, buttocks, chins, cheeks, the shirt's hem, the shorts and sleeves): a damped spring each,
+//   - SOFT ones (belly, chest, buttocks, the shirt's hem, the shorts and sleeves): a damped spring each,
 //     chasing where the body puts it. They lag, overshoot and settle (follow-through, overlapping action, squash and
 //     stretch), each at its own frequency (timing), by real time (any frame rate), never past its limit (no tears)
 //   - CORRECTIVES at the shoulders, elbows, wrists, hips and knees: pushed out along the skin by the joint's bend (the
 //     point of the elbow, the knee cap, the buttock as the hip bends): a bent joint keeps its volume
 //   - the FACE: the jaw on a hinge (it opens as food comes up to the mouth, before it gets there, and chews after),
-//     blinks, the brows lifting with the jaw; chins and cheeks on springs too
+//     blinks, the brows lifting with the jaw; the rest of it (chins and cheeks too) rigid on the head (faceRigid)
 //   - the FINGERS: each finger's curl spread over its three joints (the tip curls in last: an arc, not a board on a hinge)
 //   - BREATHING: the chest and belly rise and fall, quicker and deeper after running
 // ---- OUT OF VIEW: a detailed body's skin bones, springs and face are worked out only when something is about to draw it
@@ -240,7 +240,7 @@ function workSkin(rag, shadowOnly) {
   STAT.n++; STAT.ms += performance.now() - t0;
 }
 const DQ = { blend: 0, soft: 1, corr: 2, face: 3, finger: 4 };
-function bindSkin(rag, rig) {
+function bindSkin(rag, rig, geo) {
   const B = rig.bones, ND = rig.drivers, K = B.length - ND, names = B.map(b => b.name), J = rig.joints;
   const k = { K, ND, head: new Float32Array(K * 3), n: new Float32Array(K * 3), di: new Int16Array(K * 4), dw: new Float32Array(K * 4), kind: new Uint8Array(K),
     spring: new Int16Array(K).fill(-1), jaw: new Float32Array(K), blink: new Float32Array(K), brow: new Float32Array(K), breath: new Float32Array(K),
@@ -252,12 +252,13 @@ function bindSkin(rag, rig) {
     k.head.set(b.head, j * 3); k.n.set(b.n || [0, 1, 0], j * 3);
     (b.c || []).slice(0, 4).forEach(([i, w], q) => { k.di[j * 4 + q] = i; k.dw[j * 4 + q] = w; });
     k.kind[j] = DQ[b.kind] || 0;
-    const tag = b.kind === 'soft' ? p.tag : p.soft;
+    const tag = b.kind === 'soft' ? p.tag : b.kind === 'face' ? null : p.soft;      // (the face's chins and cheeks: no springs, they lagged the head: faceRigid)
     if (tag && soft[tag]) { k.spring[j] = springs.length; springs.push(soft[tag]); }
     k.jaw[j] = p.jaw || 0; k.blink[j] = p.blink || 0; k.brow[j] = p.brow || 0; k.breath[j] = p.breath || 0;
     if (b.kind === 'corr') { const key = p.joint.join('|'); if (!(key in jkey)) { jkey[key] = joints.length; joints.push(p.joint.map(boneIdx)); } k.corrJ[j] = jkey[key]; k.gain[j] = p.gain || 0; }
     if (b.kind === 'finger') { k.fseg[j] = p.seg; k.fmid[j] = p.mid ? 1 : 0; k.fside[j] = 'lArm' + (p.side === 'l' ? 'L' : 'R'); }
   }
+  faceRigid(k, names, J, geo);
   // (the bones by the work they need: syncSkin runs one tight pass for each)
   const ix = (f) => Int16Array.from([...Array(K).keys()].filter(f));
   k.iBlend = ix(j => k.kind[j] !== DQ.finger); k.iFace = ix(j => k.kind[j] === DQ.face); k.iFinger = ix(j => k.kind[j] === DQ.finger);
@@ -280,6 +281,54 @@ function bindSkin(rag, rig) {
   k.face = { jaw: 0, blink: 0, nextBlink: 2 + Math.random() * 3, bt: -1, chew: 0, brow: 0 };
   k.breath0 = { ph: Math.random() * 6, e: 0, last: null };
   rag.rig.skin = k;
+}
+// ---- THE CHIN GOES WITH THE HEAD (the owner, 2.31.252: "characters' chins move differently to the rest of their head").
+// The 32-bone weights blend the head into the neck across a level band at the head joint's height (rig_character.py) and
+// a skin bone's drivers are those weights where it sits, but the chin hangs down into that band (Ronnie's bottom chin was
+// 90% neck, his middle one 57%), and the neck turns half as far as the head: the chin stayed behind as the head turned or
+// nodded, by 2.5-8cm at a full turn. So each skin bone near the head has the head's share worked out again from where it is:
+// everything above a line from just under the chin at the front to the base of the skull at the back is all head (the
+// face, chin and jaw rigid on it, like the eyes; the jaw still opens on its hinge), and below that line the head's share
+// falls away over CHIN_W to what the bone had (the neck turns under the chin). The chin's bottom is found on the face's
+// mid-line (the scan cut at x = 0): the first height below the mouth where the front of the face is CHIN_BACK behind the
+// mouth's. tests/chin.test.mjs (every body, head turned, nodded and tilted, chewing, eating and talking)
+const CHIN_W = 0.05, CHIN_BACK = 0.04, SKULL_Y = 0.035, NAPE_Z = -0.1;
+export function chinLine(geo, J) {      // { y, z }: the chin's bottom and the mouth's front, from the head joint (m), or null
+  const P = geo && geo.attributes.position; if (!P) return null;
+  if (geo.userData && geo.userData.chinLine !== undefined) return geo.userData.chinLine;      // (once a model: every copy of a body shares it)
+  return (geo.userData || {}).chinLine = cutChin(geo, P, J);
+}
+function cutChin(geo, P, J) {
+  const X = P.array, hy = J.head[1], hz = J.head[2], ST = 0.002, front = new Map(), ix = geo.index ? geo.index.array : null, nt = ix ? ix.length : P.count;
+  const put = (y, z) => { const r = Math.round(y / ST); if (!(front.get(r) >= z)) front.set(r, z); };
+  for (let t = 0; t + 2 < nt; t += 3) {
+    let n = 0, y0 = 0, z0 = 0, y1 = 0, z1 = 0;
+    for (let e = 0; e < 3; e++) { const a = (ix ? ix[t + e] : t + e) * 3, b = (ix ? ix[t + (e + 1) % 3] : t + (e + 1) % 3) * 3, xa = X[a], xb = X[b];
+      if ((xa > 0) === (xb > 0) || xa === xb) continue; const u = xa / (xa - xb), y = X[a + 1] + u * (X[b + 1] - X[a + 1]) - hy, z = X[a + 2] + u * (X[b + 2] - X[a + 2]) - hz;
+      if (n++) { y1 = y; z1 = z; } else { y0 = y; z0 = z; } }
+    if (n !== 2 || Math.max(y0, y1) < -0.12 || Math.min(y0, y1) > 0.08) continue;
+    const m = Math.max(1, Math.ceil(Math.abs(y1 - y0) / ST)); for (let i = 0; i <= m; i++) put(y0 + (y1 - y0) * i / m, z0 + (z1 - z0) * i / m);
+  }
+  let zf = -Infinity, r0 = 0; for (let r = Math.round(0.02 / ST); r <= Math.round(0.045 / ST); r++) if (front.get(r) > zf) { zf = front.get(r); r0 = r; }
+  if (!isFinite(zf)) return null;
+  for (let r = r0; r > Math.round(-0.08 / ST); r--) if (front.has(r) && front.get(r) < zf - CHIN_BACK) return { y: (r + 0.5) * ST, z: zf };      // (down from there)
+  return null;
+}
+function faceRigid(k, names, J, geo) {
+  const hd = names.indexOf('head'), nk = names.indexOf('neck'), hy = J.head[1], hz = J.head[2]; if (hd < 0 || hd >= k.ND) return;
+  const L = chinLine(geo, J) || { y: -0.02, z: 0.1 }, zf = L.z - 0.03;      // (the line runs level under the chin's front 3cm)
+  const line = (dz) => L.y + (SKULL_Y - L.y) * Math.min(1, Math.max(0, (zf - dz) / (zf - NAPE_Z)));      // (the line's height at dz)
+  const DI = k.di, DW = k.dw, H = k.head, d = [];
+  for (let j = 0; j < k.K; j++) {
+    let wh = 0, near = false; for (let q = 0; q < 4; q++) { const i = DI[j * 4 + q], w = DW[j * 4 + q]; if (!(w > 0)) continue; if (i === hd) wh += w; if (i === hd || i === nk) near = true; }
+    if (!near) continue;      // (only what the head or neck already moves: never a shoulder's or arm's)
+    const dz = H[j * 3 + 2] - hz, h = smooth((H[j * 3 + 1] - hy - line(dz) + CHIN_W) / CHIN_W); if (wh >= h - 1e-4) continue;
+    // (the head's share up to h, the rest of its drivers making up the remainder as they were)
+    const f = (1 - h) / Math.max(1e-6, 1 - wh); d.length = 0; d.push([hd, h]);
+    for (let q = 0; q < 4; q++) { const i = DI[j * 4 + q], w = DW[j * 4 + q]; if (w > 0 && i !== hd && w * f > 1e-4) d.push([i, w * f]); }
+    d.sort((a, b) => b[1] - a[1]); const n = Math.min(4, d.length); let s = 0; for (let q = 0; q < n; q++) s += d[q][1];
+    for (let q = 0; q < 4; q++) { DI[j * 4 + q] = q < n ? d[q][0] : 0; DW[j * 4 + q] = q < n ? d[q][1] / s : 0; }
+  }
 }
 const _A = new Float32Array(9), _t = new Float32Array(3), _R2 = new Float32Array(9), _sm = new THREE.Matrix4(), _sp = new THREE.Vector3(), _sq = new THREE.Quaternion(), _ss = new THREE.Vector3();
 const _fq = new THREE.Quaternion(), _fm = new THREE.Matrix4(), _fm2 = new THREE.Matrix4();
