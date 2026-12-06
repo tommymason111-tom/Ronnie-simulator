@@ -6,10 +6,11 @@
 import * as THREE from 'three';
 import { canvasTex } from '../textures.js';
 import { label, walkersBag } from '../brands.js';
+import { canGeo as energyGeo, canMat, CAN_H } from '../energycan.js';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 
 const BRANDS = [
-  { name: 'MONSTER', bg: '#111', fg: '#7cff3a', band: '#2a2a2a' },
+  { energy: 0 }, { energy: 1 }, { energy: 2 },      // (MONSTER ENERGY: energycan.js's 500ml cans, the classic, ULTRA BLUE, ULTRA WHITE)
   // (the real ones, drawn in brands.js: logo names a label there; 2026-12-06, the owner's call)
   { name: 'COCA-COLA', bg: '#e41e2b', fg: '#ffffff', band: '#b0101c', logo: 'coke' },
   { name: 'STELLA ARTOIS', bg: '#f4eedc', fg: '#b8102e', band: '#c9a227', logo: 'stella' },
@@ -154,7 +155,7 @@ export class Clutter {
     e.woken = true;
     for (const [key, i] of e.parts) { const im = this.kinds[key].im; im.setMatrixAt(i, _zero); im.instanceMatrix.needsUpdate = true; }
     const type = WAKE[e.kind]; if (!type) return null;
-    const it = items.spawn(type, _w.copy(e.pos).add(new THREE.Vector3(0, type === 'pizza' ? 0.03 : type === 'crisps' ? 0.03 : 0.07, 0)));
+    const it = items.spawn(type, _w.copy(e.pos).add(new THREE.Vector3(0, type === 'pizza' ? 0.03 : type === 'crisps' ? 0.03 : type === 'can' && e.energy !== null && e.energy !== undefined ? CAN_H / 2 : 0.07, 0)), null, type === 'can' && e.energy !== null && e.energy !== undefined ? e.energy : null);      // (an energy can wakes as the same one)
     it.spawnScale = 1; it.obj.scale.setScalar(1); it.resting = true; it.fromClutter = true;
     if (e.kind === 'canLying' || e.kind === 'bottleLying') { it.obj.rotation.set(0, 0, Math.PI / 2); it.pos.y = e.pos.y + 0.035; }
     return it;
@@ -171,7 +172,7 @@ export class Clutter {
     const kinds = {};
     const part = (key, geo, mat) => (kinds[key] = kinds[key] || { geo, mat, m: [] });
     const CAN = canGeo(), TAB = tabGeo(), BOT = bottleGeo(), CAP = capGeo(), CR = crispGeo();
-    const canMats = BRANDS.map(b => lam(canTex(b), { roughness: 0.35, metalness: 0.45 }));
+    const canMats = BRANDS.map(b => b.energy !== undefined ? canMat(b.energy) : lam(canTex(b), { roughness: 0.35, metalness: 0.45 })), NRG = energyGeo(true, 16, 1);
     const tabMat = new THREE.MeshStandardMaterial({ color: 0xc8ccd0, roughness: 0.3, metalness: 0.7 });
     const botMats = [lam(bottleTex('#1f5a24', '#0b6b33', 'heineken'), { roughness: 0.15, transparent: true, opacity: 0.92 }), lam(bottleTex('#5a3412', '#f2d98a', 'newcastle'), { roughness: 0.15, transparent: true, opacity: 0.92 })];
     const capMat = new THREE.MeshStandardMaterial({ color: 0xd4af37, roughness: 0.35, metalness: 0.6 });
@@ -190,11 +191,11 @@ export class Clutter {
         const pk = part(key, geo, mat); ent.parts.push([key, pk.m.length]); pk.m.push(M.clone());
       };
       if (it.kind === 'can' || it.kind === 'canLying' || it.kind === 'canCrushed') {
-        const b = it.v % BRANDS.length;
-        if (it.kind === 'can') { place('can' + b, CAN, canMats[b]); place('tab', TAB, tabMat); }
-        else if (it.kind === 'canLying') { const lay = layDown(0.033, 0.061);
-          place('can' + b, CAN, canMats[b], lay); place('tab', TAB, tabMat, lay.clone()); }
-        else { const sc = new THREE.Vector3(1.12, 0.45 + r * 0.2, 0.9); place('can' + b, CAN, canMats[b], null, sc, [0.25 * (r - 0.5), 0, 0.3 * (r - 0.5)]); }
+        const b = it.v % BRANDS.length, e = BRANDS[b].energy !== undefined, geo = e ? NRG : CAN; ent.energy = e ? BRANDS[b].energy : null;      // (an energy can: its ring-pull is part of it)
+        if (it.kind === 'can') { place('can' + b, geo, canMats[b]); if (!e) place('tab', TAB, tabMat); }
+        else if (it.kind === 'canLying') { const lay = layDown(0.033, e ? CAN_H / 2 : 0.061);
+          place('can' + b, geo, canMats[b], lay); if (!e) place('tab', TAB, tabMat, lay.clone()); }
+        else { const sc = new THREE.Vector3(1.12, 0.45 + r * 0.2, 0.9); place('can' + b, geo, canMats[b], null, sc, [0.25 * (r - 0.5), 0, 0.3 * (r - 0.5)]); }
       } else if (it.kind === 'bottle' || it.kind === 'bottleLying') {
         const b = it.v % 2, lay = it.kind === 'bottleLying' ? layDown(0.031, 0.12) : null;
         place('bot' + b, BOT, botMats[b], lay); place('cap', CAP, capMat, lay ? lay.clone() : null);

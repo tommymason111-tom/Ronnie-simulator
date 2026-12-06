@@ -267,7 +267,7 @@ export function buildSupermarket(scene) {
     glassDoors(k, x1, zc, FACE.nx, z1 - z0, D, FH, { shelves: SH, shelfTo: D - 0.03, body: BLACK, liner: 0x0e2a12, header: 0x0a0a0a, doors: 2, frameCol: 0x111111, hdrH: 0.28 });
     ghost(x1 - 0.06, 0, z0, x1, FH, z1); ghost(x0, 0, z0, x1, 0.12, z1);
     SH.forEach(y => { col(x0 + 0.05, y - 0.0125, z0 + 0.06, x1 - 0.02, y + 0.0125, z1 - 0.06);
-      stock.addRun('can', x0 + 0.3, y + 0.012, z0 + 0.1, z1 - 0.1, -1);
+      stock.addRun('energy', x0 + 0.3, y + 0.012, z0 + 0.1, z1 - 0.1, -1);
       for (let z = z0 + 0.3; z < z1 - 0.2; z += 0.4) k.spawns.push(new THREE.Vector3(x0 + 0.2, y + 0.1, z)); });
     for (const y of [0.45, 0.9, 1.35, 1.8]) k.lamp(x0 + 0.08, y, zc, 0x6aff4a, 0.05, false);
     const gl = new THREE.Mesh(new THREE.PlaneGeometry(z1 - z0 - 0.06, dh - 0.06), glassMat); gl.position.set(x0 - 0.016, 0.12 + dh / 2, zc); gl.rotation.y = -Math.PI / 2; gl.renderOrder = 3; scene.add(gl);

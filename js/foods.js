@@ -3,7 +3,7 @@
 import * as THREE from 'three';
 import { FOODS, TUNING, pickJunk } from './config.js';
 import { part, merge, vcLambert, cyl, sph, box, sealSolid, solidPiecesSteps } from './geo.js';
-import { canLabelTex } from './textures.js';
+import { energyCan, pickVariant } from './energycan.js';
 import { batMesh } from './pingpong.js';
 import { HI, foodMat, noise, lumpy, paint, darken } from './foodmodels.js';
 import { HI2 } from './foodveg.js';
@@ -192,24 +192,8 @@ function poopGeo() {
   return merge(p);
 }
 
-let canGeoCache = null;
-function canMeshes() {
-  if (!canGeoCache) {
-    canGeoCache = {
-      body: new THREE.CylinderGeometry(0.033, 0.033, 0.14, 18, 1, true),
-      ends: merge([
-        part(cyl(0.029, 0.033, 0.012, 18), 0xd0d0d0, [0, 0.076, 0]),
-        part(cyl(0.033, 0.029, 0.012, 18), 0xb0b0b0, [0, -0.076, 0]),
-        part(box(0.016, 0.003, 0.026), 0x999999, [0, 0.083, 0.008]),      // ring pull
-      ]),
-      mat: new THREE.MeshPhongMaterial({ map: canLabelTex(), shininess: 60, specular: 0x555555 }),
-    };
-  }
-  const g = new THREE.Group();
-  g.add(new THREE.Mesh(canGeoCache.body, canGeoCache.mat));
-  g.add(new THREE.Mesh(canGeoCache.ends, vcLambert));
-  return g;
-}
+// the can: MONSTER ENERGY, three of them (energycan.js: the classic, ULTRA BLUE, ULTRA WHITE), one mesh each
+const canMeshes = (v) => energyCan(v);
 
 // a bottle of lager: green glass, label, gold cap (stands on y = 0 -> centred like the can)
 function beerGeo() {
@@ -766,7 +750,7 @@ export function levelGeo(type, geo, k) {
 
 const geoCache = {};
 function meshFor(type, v = 0) {
-  if (type === 'can') return canMeshes();
+  if (type === 'can') return canMeshes(v);
   if (type === 'magazine' || type === 'lidlbag') { const g = new THREE.Group(); for (const [geo, mat] of (type === 'magazine' ? magazineParts(v) : bagParts())) g.add(new THREE.Mesh(geo, mat)); return g; }
   if (type === 'bat') return batMesh();
   if (type === 'spirit') return new THREE.Mesh(spiritGeo(v), vcLambert);
@@ -1032,6 +1016,7 @@ export class ItemManager {
 
   spawn(type, pos, vel = null, v = null) {
     if (this.drinksOnly && FOODS[type] && !FOODS[type].drink && !FOODS[type].prop) type = 'beer';      // (Run the Pub: anything that would turn up is a drink)
+    if (type === 'can' && (v === null || v === undefined)) v = pickVariant();      // (a natural mix of the three cans)
     loadSfx('bite_' + type, 'drink_' + type, 'open_' + type);      // (its own recorded bites or glugs: fetched the first time one of them turns up, audio.js)
     const pool = this.pool[type] || (this.pool[type] = []);
     const it = pool.pop() || new Item(type, v ?? 0);

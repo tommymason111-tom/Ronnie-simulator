@@ -96,39 +96,6 @@ export function signTex(text, { w = 512, h = 512, bg = '#fff8e7', fg = '#1a1a1a'
   }, { later: true });
 }
 
-// MONSTER Mango Loco can label (the real brand): orange/yellow sun pattern + green claw.
-export function canLabelTex() {
-  return canvasTex(512, 256, (g, w, h) => {
-    const grad = g.createLinearGradient(0, 0, 0, h);
-    grad.addColorStop(0, '#ffb300'); grad.addColorStop(0.5, '#ff7a00'); grad.addColorStop(1, '#ff4f00');
-    g.fillStyle = grad; g.fillRect(0, 0, w, h);
-    // sun rays
-    g.save(); g.translate(w * 0.75, h * 0.55);
-    for (let i = 0; i < 16; i++) {
-      g.rotate(Math.PI / 8);
-      g.fillStyle = i % 2 ? 'rgba(255,240,120,0.55)' : 'rgba(255,200,40,0.35)';
-      g.beginPath(); g.moveTo(0, 0); g.lineTo(200, -22); g.lineTo(200, 22); g.fill();
-    }
-    g.fillStyle = '#ffe94d'; g.beginPath(); g.arc(0, 0, 40, 0, Math.PI * 2); g.fill();
-    g.restore();
-    // flowers
-    for (let i = 0; i < 9; i++) {
-      const x = 30 + i * 55, y = i % 2 ? 30 : h - 30;
-      g.fillStyle = i % 3 ? '#ff2d7a' : '#22c3ff';
-      for (let k = 0; k < 5; k++) { g.beginPath(); g.arc(x + Math.cos(k * 1.26) * 9, y + Math.sin(k * 1.26) * 9, 7, 0, 7); g.fill(); }
-      g.fillStyle = '#fff'; g.beginPath(); g.arc(x, y, 5, 0, 7); g.fill();
-    }
-    // green claw marks
-    g.strokeStyle = '#39ff14'; g.lineWidth = 14; g.lineCap = 'round';
-    for (let i = 0; i < 3; i++) { g.beginPath(); g.moveTo(60 + i * 34, 60); g.quadraticCurveTo(80 + i * 34, 130, 66 + i * 34, 200); g.stroke(); }
-    g.font = `900 64px ${FONT}`; g.textAlign = 'center'; g.textBaseline = 'middle';
-    g.lineWidth = 10; g.strokeStyle = '#111'; g.strokeText('MONSTER', w * 0.5, h * 0.36);
-    g.fillStyle = '#fff'; g.fillText('MONSTER', w * 0.5, h * 0.36);
-    g.font = `900 40px ${FONT}`; g.lineWidth = 8; g.strokeText('MANGO LOCO', w * 0.5, h * 0.66);
-    g.fillStyle = '#ffe94d'; g.fillText('MANGO LOCO', w * 0.5, h * 0.66);
-  });
-}
-
 // Wallpaper with a soft fake ambient-occlusion gradient at floor and ceiling.
 export function wallTex() {
   return canvasTex(256, 512, (g, w, h) => {

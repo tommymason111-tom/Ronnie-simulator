@@ -4,6 +4,7 @@
 // have sold out. All instanced: one draw call per product design.
 import * as THREE from 'three';
 import { canvasTex } from '../textures.js';
+import { canGeo, canMat } from '../energycan.js';
 import { RoundedBoxGeometry } from 'three/addons/geometries/RoundedBoxGeometry.js';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 
@@ -63,7 +64,7 @@ function bottleTex([name, liquid, label]) {
     g.fillStyle = '#fff'; g.fillRect(0, y0 + 4, w, 3); txt(g, name, w / 4, (y0 + y1) / 2, 16, '#fff', 60); txt(g, name, 3 * w / 4, (y0 + y1) / 2, 16, '#fff', 60);
   });
 }
-const CANS = [['MONSTER', '#111', '#7cff3a'], ['KOLA', '#c8102e', '#fff'], ['FIZZ', '#1e5aa8', '#ffd400'], ['GINGER', '#f4f0e0', '#2e7d32']];
+const CANS = [['KOLA', '#c8102e', '#fff'], ['FIZZ', '#1e5aa8', '#ffd400'], ['GINGER', '#f4f0e0', '#2e7d32']];      // (MONSTER: its own 500ml cans, energycan.js, cat 'energy')
 function canTex([name, bg, fg]) {
   return canvasTex(256, 256, (g, w, h) => {
     const met = g.createLinearGradient(0, 0, w, 0); ['#9aa0a6', '#eef1f3', '#9aa0a6'].forEach((c, i) => met.addColorStop(i / 2, c)); g.fillStyle = met; g.fillRect(0, 0, w, h);
@@ -225,6 +226,7 @@ export class Stock {
     TINS.forEach((c, i) => D['tin' + i] = { geo: S.tin, mat: std({ map: fine(tinTex(c), { label: [2 / 7, 3 / 7], ribs: [0.22, 0.5, 0.78] }), roughness: 0.35, metalness: 0.4 }), w: 0.078 });
     DRINKS.forEach((c, i) => D['bottle' + i] = { geo: S.bottle, mat: std({ map: fine(bottleTex(c), { label: [2 / 9 + 0.3 / 9, 2 / 9 + 0.7 / 9] }), roughness: 0.12, transparent: true, opacity: 0.93 }), w: 0.095, extra: 'cap' + i });
     CANS.forEach((c, i) => D['can' + i] = { geo: S.can, mat: std({ map: fine(canTex(c), { label: [2 / 6, 3 / 6] }), roughness: 0.3, metalness: 0.5 }), w: 0.07 });
+    { const ng = canGeo(true, 16, 1); LO.set(ng, canGeo(true, 8, 2)); [0, 1, 2].forEach(i => D['nrg' + i] = { geo: ng, mat: canMat(i), w: 0.07 }); }      // (MONSTER ENERGY: the classic, ULTRA BLUE, ULTRA WHITE)
     BISCUITS.forEach((c, i) => D['tube' + i] = { geo: S.tube, mat: std({ map: wrapTex(c), roughness: 0.4, metalness: 0.2 }), w: 0.075, stackY: 0.068 });
     BREAD.forEach((c, i) => D['loaf' + i] = { geo: S.loaf, mat: std({ map: breadTex(c), roughness: 0.5, transparent: true, opacity: 0.97 }), w: 0.13 });
     JARS.forEach((c, i) => D['jar' + i] = { geo: S.jar, mat: std({ map: fine(jarTex(c), { label: [2 / 7 + 0.03, 3 / 7 - 0.03] }), roughness: 0.15 }), w: 0.088, extra: 'lid' + i });
@@ -241,7 +243,7 @@ export class Stock {
     const capCols = [0xc8102e, 0x1e5aa8, 0x2e7d32, 0x1e88e5], lidCols = [0xd4af37, 0xc62828, 0xffffff];
     capCols.forEach((c, i) => D['cap' + i] = { geo: S.cap, mat: std({ color: c, roughness: 0.4 }) });
     lidCols.forEach((c, i) => D['lid' + i] = { geo: S.lid, mat: std({ color: c, roughness: 0.3, metalness: 0.3 }) });
-    const CAT = { crisps: ['crisps', 4], cereal: ['cereal', 4], pasta: ['pasta', 3], tin: ['tin', 4], bottle: ['bottle', 4], can: ['can', 4], tube: ['tube', 3], loaf: ['loaf', 2], jar: ['jar', 3], wine: ['wine', 4], milk: ['milk', 3], meat: ['meat', 5], choc: ['choc', 5], sweets: ['sweets', 4], toil: ['toil', 4], roll: ['roll', 2], buy: ['buy', 8], yog: ['yog', 3], froze: ['froze', 5] };
+    const CAT = { crisps: ['crisps', 4], cereal: ['cereal', 4], pasta: ['pasta', 3], tin: ['tin', 4], bottle: ['bottle', 4], can: ['can', 3], energy: ['nrg', 3], tube: ['tube', 3], loaf: ['loaf', 2], jar: ['jar', 3], wine: ['wine', 4], milk: ['milk', 3], meat: ['meat', 5], choc: ['choc', 5], sweets: ['sweets', 4], toil: ['toil', 4], roll: ['roll', 2], buy: ['buy', 8], yog: ['yog', 3], froze: ['froze', 5] };
     const list = {}; const push = (key, m) => (list[key] = list[key] || []).push(m);
     const M = new THREE.Matrix4(), Q = new THREE.Quaternion(), V = new THREE.Vector3(), one = new THREE.Vector3(1, 1, 1), up = new THREE.Vector3(0, 1, 0);
     let seed = 7; const rnd = () => (seed = (seed * 16807) % 2147483647) / 2147483647;
@@ -260,7 +262,7 @@ export class Stock {
         if (first) { z += half; first = false; }
         if (z + half > r.z1 + 1e-6) break;      // (a big box, a pack of rolls, kept within its shelf or bin: they used to hang off the end, through the next bin's wires)
         if (!r.full && rnd() < 0.03) { z += w * 2; block--; continue; }                                                          // sold out
-        const rows = base === 'tube' || base === 'meat' || base === 'froze' ? (base === 'tube' ? 2 : 3) : 1, deep = r.full ? 1 : base === 'can' || base === 'tin' || base === 'jar' || base === 'milk' || base === 'yog' || base === 'wine' ? 3 : base === 'meat' || base === 'froze' || base === 'buy' || base === 'roll' || base === 'loaf' ? 1 : 2;      // (faced up and full right to the back: no bare shelf behind the front row. A stack's rows fill it already: more deep off each stood its cans in each other and off the pallet's edge)
+        const rows = base === 'tube' || base === 'meat' || base === 'froze' ? (base === 'tube' ? 2 : 3) : 1, deep = r.full ? 1 : base === 'can' || base === 'nrg' || base === 'tin' || base === 'jar' || base === 'milk' || base === 'yog' || base === 'wine' ? 3 : base === 'meat' || base === 'froze' || base === 'buy' || base === 'roll' || base === 'loaf' ? 1 : 2;      // (faced up and full right to the back: no bare shelf behind the front row. A stack's rows fill it already: more deep off each stood its cans in each other and off the pallet's edge)
         for (let k = 0; k < deep; k++) for (let st = 0; st < rows; st++) {
           const dep = k * (base === 'milk' ? 0.12 : (DEP[base] || 0.085)), jit = (rnd() - 0.5) * 0.01;
           if (r.alongX) { Q.setFromAxisAngle(up, (r.face > 0 ? 0 : Math.PI) + (rnd() - 0.5) * 0.12); M.compose(V.set(z + jit, r.y + st * (d.stackY || 0), r.x - r.face * dep), Q, one); }

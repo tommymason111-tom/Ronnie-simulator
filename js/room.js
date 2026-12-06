@@ -5,6 +5,7 @@
 import * as THREE from 'three';
 import { ROOM } from './config.js';
 import { part, merge, vcLambert, box, cyl } from './geo.js';
+import { canGeo, canMat, pickVariant, CAN_H, CAN_R } from './energycan.js';
 import { bakeAO, bakeLight } from './levels/kit.js';
 import { canvasTex, signTex, wallTex, floorTex, stripesTex, beamTex, fitText, FONT } from './textures.js';
 
@@ -346,36 +347,29 @@ function label(scene, text, w, h, pos, rot, opts = {}) {
 }
 
 function scatterCans(scene, blockers) {
-  const parts = [
-    part(cyl(0.033, 0.033, 0.15, 10), 0x111111),
-    part(cyl(0.034, 0.034, 0.03, 10), 0x39ff14, [0, 0.04, 0]),
-    part(cyl(0.03, 0.033, 0.01, 10), 0xc8c8c8, [0, 0.08, 0]),
-  ];
-  const geo = merge(parts);
-  const count = 70;
-  const im = new THREE.InstancedMesh(geo, vcLambert, count);
+  // MONSTER ENERGY's three (energycan.js), mostly the classic: one instanced draw each
+  const geo = canGeo(false, 16, 1), count = 70, M = [[], [], []];
   const m = new THREE.Matrix4(), q = new THREE.Quaternion(), e = new THREE.Euler(), p = new THREE.Vector3(), s = new THREE.Vector3(1, 1, 1);
-  let n = 0, tries = 0; const placed = [];
+  let n = 0, tries = 0; const placed = [], put = () => { M[pickVariant()].push(m.compose(p, q, s).clone()); n++; };
   while (n < count && tries++ < 3000) {
     const x = (Math.random() - 0.5) * 4.7, z = (Math.random() - 0.5) * 4.2;
     if (Math.hypot(x - 0.1, z - 0.4) < 1.0) continue;               // keep your standing spot clear
     if (Math.hypot(x + 2.0, z - 0.9) < 0.6) continue;               // keep the doorway clear for Tommy
-    if (blockers.some(b => x > b.x0 - 0.1 && x < b.x1 + 0.1 && z > b.z0 - 0.1 && z < b.z1 + 0.1)) continue;      // (a can lying down is 15cm long: clear of the furniture)
+    if (blockers.some(b => x > b.x0 - 0.11 && x < b.x1 + 0.11 && z > b.z0 - 0.11 && z < b.z1 + 0.11)) continue;      // (a can lying down is 17cm long: clear of the furniture)
     if ((x > 0.3 && x < 1.25 && z > 1.55) || Math.hypot(x - 1.45, z + 1.15) < 0.5) continue;      // (nor in the laundry pile or the gaming chair's feet)
-    if (placed.some(([a, c]) => Math.hypot(a - x, c - z) < 0.17)) continue; placed.push([x, z]);   // (nor in each other)
+    if (placed.some(([a, c]) => Math.hypot(a - x, c - z) < 0.19)) continue; placed.push([x, z]);   // (nor in each other)
     const standing = Math.random() < 0.2;
-    p.set(x, standing ? 0.075 : 0.033, z);
+    p.set(x, standing ? CAN_H / 2 : CAN_R, z);
     e.set(standing ? 0 : Math.PI / 2, Math.random() * Math.PI * 2, 0, 'YXZ');
-    q.setFromEuler(e); m.compose(p, q, s); im.setMatrixAt(n++, m);
+    q.setFromEuler(e); put();
   }
   // a pile in the bin
   for (let i = 0; i < 8 && n < count; i++) {
     p.set(-0.05 + (Math.random() - 0.5) * 0.18, 0.47 + Math.random() * 0.08, -2.0 + (Math.random() - 0.5) * 0.18);
-    e.set(Math.random() * 3, Math.random() * 3, Math.random() * 3); q.setFromEuler(e); m.compose(p, q, s); im.setMatrixAt(n++, m);
+    e.set(Math.random() * 3, Math.random() * 3, Math.random() * 3); q.setFromEuler(e); put();
   }
-  im.count = n;
-  im.instanceMatrix.needsUpdate = true;
-  scene.add(im);
+  M.forEach((ms, v) => { if (!ms.length) return; const im = new THREE.InstancedMesh(geo, canMat(v), ms.length); ms.forEach((x, i) => im.setMatrixAt(i, x));
+    im.instanceMatrix.needsUpdate = true; im.computeBoundingSphere(); scene.add(im); });
 }
 
 function streetTex() {

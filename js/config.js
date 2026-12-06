@@ -32,7 +32,7 @@ export const FOODS = {
   burger:   { label: 'Burger',      bulk: 15, bites: 3, radius: 0.06, mass: 0.5 },
   pizza:    { label: 'Pizza slice', bulk: 12, bites: 2, radius: 0.07, mass: 0.3 },
   doughnut: { label: 'Doughnut',    bulk: 10, bites: 2, radius: 0.055, mass: 0.2 },
-  can:      { label: 'MONSTER Mango Loco', bulk: 20, bites: 1, radius: 0.04, mass: 0.5, drink: true },
+  can:      { label: 'MONSTER Energy', bulk: 20, bites: 1, radius: 0.04, mass: 0.5, drink: true },
   broccoli: { label: 'Broccoli',    bulk: -15, bites: 1, radius: 0.05, mass: 0.2, veg: true },
   carrot:   { label: 'Carrot',      bulk: -8,  bites: 1, radius: 0.045, mass: 0.15, veg: true },
   celery:   { label: 'Celery',      bulk: -10, bites: 1, radius: 0.05, mass: 0.1, veg: true },

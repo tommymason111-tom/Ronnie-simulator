@@ -19,6 +19,7 @@ import { part, merge, vcLambert, cyl as CYL, sealSolid } from '../geo.js';
 import { RoundedBoxGeometry } from 'three/addons/geometries/RoundedBoxGeometry.js';
 import { streetViewTex } from './kit.js';
 import { Dormant } from './dormant.js';
+import { canGeo, canMat } from '../energycan.js';
 import { meshOf, sp, tag, tagRange, guessKind, reliefFromMaps, bev, moulding, turned as lathe, cushion, WOOD as KW, FABRIC as KF, LEATHER as KL, METAL as KM, GLAZE as KG, PAINT as KP, STONE as KS } from './surface.js';
 import { skyDome, waterMaterial, updateOutdoor, leafyHedge, leafyBall, pottedPlant, figTree, terrace, HAZE, grassTufts } from './outdoor.js';
 import { REST, REST_BOUNDS, REST_H, inRestaurant, inNewArea, buildRestaurant } from './oysterRestaurant.js';
@@ -1154,17 +1155,15 @@ export function buildPub(scene) {
     for (let i = 0; i < 4; i++) Pt(bev(FW - 0.1, 0.006, 0.012, 0.002), 0x2e2e2e, KP, 0.35, fxc, 0.035 + i * 0.016, fz1 - 0.023, [-0.35, 0, 0], XA);
     for (const x of [fx0 + 0.05, fx1 - 0.05]) for (const z of [fz0 + 0.05, fz1 - 0.07]) Pt(lathe([[0, 0], [0.022, 0], [0.022, 0.006], [0.01, 0.012], [0.01, 0.02], [0.016, 0.02], [0.016, 0.03], [0, 0.03]], 10), 0x2a2a2a, KP, 0.5, x, 0, z);   // levelling feet
     // the shelves: wire decks, a white price strip with tags, rows of cans
-    const CANS = [[0x111111, 0x7cff3a], [0x111111, 0xff9a1f], [0x111111, 0x3ac8ff], [0xc8102e, 0xffffff]];
-    const CAN = lathe([[0, 0], [0.026, 0], [0.031, 0.006], [0.033, 0.014], [0.033, 0.108], [0.03, 0.118], [0.027, 0.124], [0, 0.124]], 12), RIM = lathe([[0, 0], [0.0275, 0], [0.0285, 0.004], [0.026, 0.006], [0, 0.005]], 12);
+    const CANM = [[], [], []];      // (the cans: MONSTER ENERGY's three, energycan.js, one instanced draw each)
     [0.16, 0.58, 1.0, 1.42].forEach((y, li) => {
       Pt(bev(FW - 0.12, 0.008, D - 0.1, 0.002), 0x9aa0a6, KM, 0.6, fxc, y, fzc + 0.01, [0, 0, 0], XA); k.colliders.push({ min: new THREE.Vector3(fx0 + 0.06, y - 0.01, fz0 + 0.06), max: new THREE.Vector3(fx1 - 0.06, y + 0.01, fz1 - 0.04) });
       for (let x = fx0 + 0.1; x < fx1 - 0.08; x += 0.06) Pt(rodZ(0.002, D - 0.12, 4), 0xb8bec4, KM, 0.7, x, y + 0.005, fzc + 0.01, [0, 0, 0], ZA);
       Pt(bev(FW - 0.12, 0.035, 0.008, 0.002), 0xf4f4f0, KP, 0.3, fxc, y - 0.006, fz1 - 0.052, [0, 0, 0], XA);                           // the price strip...
       for (let x = fx0 + 0.16; x < fx1 - 0.1; x += 0.3) Pt(bev(0.05, 0.022, 0.003, 0.001), li % 2 ? 0xffd400 : 0xff3a3a, KP, 0.3, x, y - 0.006, fz1 - 0.046);   // ...its tags
-      for (let x = fx0 + 0.12, i = 0; x < fx1 - 0.1; x += 0.075, i++) for (const dz of [0.15, 0.3]) { const [bod, band] = CANS[(i + li * 2 + (dz > 0.2 ? 1 : 0)) % 4], z = fz0 + dz + 0.06;
-        Pt(CAN.clone(), bod, KM, 0.55, x, y + 0.004, z); Pt(lathe([[0, 0], [0.0335, 0], [0.0335, 0.04], [0, 0.04]], 12), band, KM, 0.5, x, y + 0.05, z);
-        Pt(RIM.clone(), 0xc0c4c8, KM, 0.85, x, y + 0.124, z); if (dz > 0.2) Pt(bev(0.012, 0.002, 0.02, 0.0008), 0xd8dce0, KM, 0.85, x, y + 0.13, z + 0.008); }
+      for (let x = fx0 + 0.12, i = 0; x < fx1 - 0.1; x += 0.075, i++) for (const dz of [0.15, 0.3]) CANM[(i + li * 2 + (dz > 0.2 ? 1 : 0)) % 3].push(new THREE.Matrix4().makeRotationY((i * 0.37 + li) % 0.3 - 0.15).setPosition(x, y + 0.004, fz0 + dz + 0.06));
       k.spawns.push(new THREE.Vector3(fxc, y + 0.1, fz1 - 0.1)); });      // (in front of the cans, not dropped in among them)
+    CANM.forEach((ms, v) => { const im = new THREE.InstancedMesh(canGeo(true, 16, 1), canMat(v), ms.length); ms.forEach((m, i) => im.setMatrixAt(i, m)); im.computeBoundingSphere(); im.receiveShadow = true; scene.add(im); });
     for (const y of [0.45, 0.87, 1.29, 1.71]) k.lamp(fxc, y, fz0 + 0.1, 0x6aff4a, 0.05, false);
     // the doors: a glass pane each in a moulded frame, gasket, a bar handle on stand-offs by the middle, hinge pins
     const gl = new THREE.Mesh(new THREE.PlaneGeometry(FW - 0.1, FH - 0.25), new THREE.MeshLambertMaterial({ color: 0xdff0f4, transparent: true, opacity: 0.16, depthWrite: false, side: THREE.DoubleSide }));
