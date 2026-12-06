@@ -52,7 +52,7 @@ const ANGRY_GLSL = `{
   transformed.y = mix(transformed.y, 0.631 + (y0 - 0.631) * 0.1, sg);
   vCrease = fr * (uFace.x * exp(-cx * cx - cy * cy) + uFace.z * exp(-wx * wx - wy * wy)) + 0.9 * sg;
 }`;
-export async function startHero(holder, { onTap, onEat, onFeed, onSpit, onGrab, sfx } = {}) {
+export async function startHero(holder, { onTap, onEat, onFeed, onSpit, onGrab, sfx, onDead } = {}) {
   const W = () => holder.clientWidth || 300, H = () => holder.clientHeight || 300;
   const renderer = new THREE.WebGLRenderer({ antialias: true, alpha: true, powerPreference: 'low-power' });
   renderer.setPixelRatio(Math.min(2, window.devicePixelRatio || 1));
@@ -85,10 +85,26 @@ export async function startHero(holder, { onTap, onEat, onFeed, onSpit, onGrab, 
     sh.vertexShader = sh.vertexShader.replace('varying float vBodyY;', 'varying float vBodyY;\nattribute vec4 aClean;\nvarying vec4 vClean;').replace('#include <begin_vertex>', '#include <begin_vertex>\nvClean = aClean;');
     sh.uniforms.uFace = faceU;
     sh.uniforms.uFade = fadeU;
-    sh.fragmentShader = sh.fragmentShader.replace('#include <common>', '#include <common>\nvarying float vBodyY;\nvarying float vCrease;\nvarying vec4 vClean;\nuniform vec2 uFade;').replace('#include <normal_fragment_maps>', '#include <normal_fragment_maps>\nnormal = normalize(mix(normal, nonPerturbedNormal, vClean.a));').replace('#include <map_fragment>', '#include <map_fragment>\ndiffuseColor.rgb = mix(diffuseColor.rgb, vClean.rgb * (1.0 + 0.07 * (fract(sin(dot(floor(vMapUv * 1024.0), vec2(12.9898, 78.233))) * 43758.5453) - 0.5)), vClean.a);\ndiffuseColor.rgb *= 1.0 - 0.38 * clamp(vCrease, 0.0, 1.0);').replace('#include <dithering_fragment>', '#include <dithering_fragment>\ngl_FragColor.a *= smoothstep(uFade.x, uFade.y, vBodyY);');
+    sh.fragmentShader = sh.fragmentShader.replace('#include <common>', '#include <common>\nvarying float vBodyY;\nvarying float vCrease;\nvarying vec4 vClean;\nuniform vec2 uFade;').replace('#include <normal_fragment_maps>', '#include <normal_fragment_maps>\nnormal = normalize(mix(normal, nonPerturbedNormal, vClean.a));').replace('#include <map_fragment>', '#include <map_fragment>\ndiffuseColor.a = opacity;\ndiffuseColor.rgb = mix(diffuseColor.rgb, vClean.rgb * (1.0 + 0.07 * (fract(sin(dot(floor(vMapUv * 1024.0), vec2(12.9898, 78.233))) * 43758.5453) - 0.5)), vClean.a);\ndiffuseColor.rgb *= 1.0 - 0.38 * clamp(vCrease, 0.0, 1.0);').replace('#include <dithering_fragment>', '#include <dithering_fragment>\ngl_FragColor.a *= smoothstep(uFade.x, uFade.y, vBodyY);');
   };
 
   if (mat.map) mat.map.colorSpace = THREE.SRGBColorSpace;
+  // HIS GRAPHICS LOST AND BACK (an iPhone does this when the app's put away, or memory runs short). His face picture is
+  // an ImageBitmap, and after a lost graphics context Safari can hand back an empty one: it went up blank and he
+  // vanished, leaving only the inside of his mouth and the food (2.31.239). So: his picture is decoded afresh from the
+  // model's own JPEG (kept, ~370KB) every time the graphics come back, his skin never takes its see-through-ness from
+  // the picture (only the fade at his shirt does), and if the graphics never come back he's rebuilt from scratch (onDead).
+  let skinJpeg = null;
+  try { const ti = gltf.parser.associations.get(old.map); const tx = ti && gltf.parser.json.textures[ti.textures];
+    const bv = tx && gltf.parser.json.images[tx.source].bufferView;
+    if (bv !== undefined) skinJpeg = new Blob([await gltf.parser.getDependency('bufferView', bv)], { type: gltf.parser.json.images[tx.source].mimeType || 'image/jpeg' }); } catch (e) {}
+  const redecodeSkin = async () => { const t = mat.map; if (!skinJpeg || !t) return false;
+    let im = null;
+    try { im = typeof createImageBitmap !== 'undefined' ? await createImageBitmap(skinJpeg, { premultiplyAlpha: 'none' }) : null; } catch (e) { im = null; }
+    if (!im) { im = new Image(); const u = URL.createObjectURL(skinJpeg); im.src = u; try { await im.decode(); } finally { URL.revokeObjectURL(u); } }
+    if (!skinJpeg) { try { im.close && im.close(); } catch (e) {} return false; }      // (stopped meanwhile)
+    const was = t.image; t.image = im; t.needsUpdate = true; if (was && was !== im && was.close) { try { was.close(); } catch (e) {} }
+    return true; };
 
   // ---- skeleton: head (root) + jaw hinged at the TMJ ----
   const rootBone = new THREE.Bone(), jaw = new THREE.Bone();
@@ -241,6 +257,12 @@ export async function startHero(holder, { onTap, onEat, onFeed, onSpit, onGrab, 
   };
   canvas.addEventListener('pointerup', up); canvas.addEventListener('pointercancel', () => { dragging = null; downAt = null; });
   holder.appendChild(canvas);
+  let lost = false, healing = false, stopped = false, deadT = 0;
+  const deadCheck = () => { clearTimeout(deadT); if (!lost || stopped) return;
+    deadT = setTimeout(() => { if (lost && !stopped && !document.hidden) onDead && onDead(); }, 2500); };      // (lost and never given back: start him again)
+  canvas.addEventListener('webglcontextlost', () => { lost = true; deadCheck(); });
+  canvas.addEventListener('webglcontextrestored', () => { lost = false; clearTimeout(deadT); healing = true; redecodeSkin().catch(() => {}).finally(() => { healing = false; }); });      // (not drawn till his face is back: the emptied picture never goes up)
+  document.addEventListener('visibilitychange', deadCheck);
 
   // ======================= VR: meet him in the headset =======================
   // His head is ~2.4x life size, so in VR `world` shrinks to S and floats ~0.75m
@@ -572,13 +594,13 @@ export async function startHero(holder, { onTap, onEat, onFeed, onSpit, onGrab, 
       o.rotation.set(o.userData.type === 'can' ? 0.15 : 0.85, o.userData.spin, 0, 'YXZ');
     }
     for (let i = crumbList.length - 1; i >= 0; i--) { const c = crumbList[i]; c.userData.life -= dt; c.userData.v.y -= 1.4 * dt; c.position.addScaledVector(c.userData.v, dt); c.rotation.x += dt * 9; if (c.userData.life <= 0) { world.remove(c); crumbList.splice(i, 1); } }
-    renderer.render(scene, camera);
+    if (!lost && !healing) renderer.render(scene, camera);
   }
   renderer.setAnimationLoop(frame);
   function pause() { if (renderer.xr.isPresenting) return;
     for (const c of crumbList) world.remove(c); crumbList.length = 0; if (eating) { world.remove(eating.o); eating = null; jawTarget = 0; }      // (nothing left over, mid-bite, when the menu moves on)
     if (running) { running = false; renderer.setAnimationLoop(null); } }
-  function resume() { if (!running) { running = true; last = performance.now(); renderer.setAnimationLoop(frame); } }
+  function resume() { if (!running && !stopped) { running = true; last = performance.now(); renderer.setAnimationLoop(frame); } }
   // PLAY in VR: keep drawing him in the headset while the level loads, until the
   // game takes the session over (window.__menuVRRelease, called by main.js)
   window.__menuVRRelease = () => { if (!handing) return; running = false; renderer.setAnimationLoop(null); window.__menuVRRelease = null; };
@@ -586,7 +608,7 @@ export async function startHero(holder, { onTap, onEat, onFeed, onSpit, onGrab, 
     ready: true,
     canvas,
     stop() {
-      canvas.remove();
+      canvas.remove(); stopped = true; skinJpeg = null; clearTimeout(deadT); document.removeEventListener('visibilitychange', deadCheck);
       if (handing && renderer.xr.isPresenting) { panel.visible = false; menu.hide(); say('LOADING…', 30); showLoadArt(); return; }
       running = false; renderer.setAnimationLoop(null); renderer.dispose(); renderer.forceContextLoss && renderer.forceContextLoss();
       // (he's never drawn again once the game's begun (leaving it loads the page afresh): his model's pictures, decoded
@@ -620,7 +642,8 @@ export async function startHero(holder, { onTap, onEat, onFeed, onSpit, onGrab, 
     mood(level, hg = 0) { moodT = level; hangry = hg; },
     get busy() { return !!eating; },
     eatNow() { if (!eating) eat(tray[0]); },
-    _debug: { get knock() { return Math.max(Math.abs(knock.x.x), Math.abs(knock.y.x), Math.abs(knock.z.x)); }, get sleepK() { return sleepK; }, nextTypes: (n) => { const r = []; for (let k = 0; k < n; k++) r.push(nextType()); return r; }, setFood(i, type) { const old = tray[i]; world.remove(old); const n = makeFood(type); n.userData.home = old.userData.home; n.position.copy(old.userData.home); n.userData.pop = 1; n.scale.setScalar(TRAY_SCALE); tray[i] = n; return n; }, geo, faceU, bust, pick(sx, sy) { const r = canvas.getBoundingClientRect(); ndc.set(((sx - r.left) / r.width) * 2 - 1, -((sy - r.top) / r.height) * 2 + 1); ray.setFromCamera(ndc, camera); const h = ray.intersectObject(head)[0]; return h ? head.worldToLocal(h.point.clone()).toArray() : null; }, mat, set open(v) { jawTarget = v; talkT = 99; jawOpen = v; }, camera, tray, world, panel, renderer, MOUTH },
+    get lost() { return lost; },
+    _debug: { head, redecodeSkin, get knock() { return Math.max(Math.abs(knock.x.x), Math.abs(knock.y.x), Math.abs(knock.z.x)); }, get sleepK() { return sleepK; }, nextTypes: (n) => { const r = []; for (let k = 0; k < n; k++) r.push(nextType()); return r; }, setFood(i, type) { const old = tray[i]; world.remove(old); const n = makeFood(type); n.userData.home = old.userData.home; n.position.copy(old.userData.home); n.userData.pop = 1; n.scale.setScalar(TRAY_SCALE); tray[i] = n; return n; }, geo, faceU, bust, pick(sx, sy) { const r = canvas.getBoundingClientRect(); ndc.set(((sx - r.left) / r.width) * 2 - 1, -((sy - r.top) / r.height) * 2 + 1); ray.setFromCamera(ndc, camera); const h = ray.intersectObject(head)[0]; return h ? head.worldToLocal(h.point.clone()).toArray() : null; }, mat, set open(v) { jawTarget = v; talkT = 99; jawOpen = v; }, camera, tray, world, panel, renderer, MOUTH },
   };
 }
 
