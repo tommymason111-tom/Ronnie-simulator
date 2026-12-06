@@ -34,7 +34,7 @@ export default async function () {
     C.ok(JSON.stringify(m1b.j) === JSON.stringify(m1.j) && rk.top.every(r => r.g === 1), `the same match sent twice counted twice: ${JSON.stringify(rk)}`);
     // ---- a solo eat-off, and the boards screen
     const p = await newPage(b, { width: 390, height: 844, mobile: true });
-    await p.addInitScript(() => { try { localStorage.setItem('rs_mp_name', 'SOLO RON'); localStorage.setItem('rs_mp_char', 'ronnie'); } catch (e) {} });
+    await p.addInitScript(() => { try { localStorage.setItem('rs_uname', 'SOLO RON'); localStorage.setItem('rs_mp_char', 'ronnie'); } catch (e) {} });
     await startGame(p, { place: 'pub', mode: 'bulkoff', extra: '&relay=' + encodeURIComponent(host.url) }); await p.click('#play-flat').catch(() => {});
     const solo = await p.evaluate(async () => { RS.renderer.setAnimationLoop(null); RS.sim(2, 1 / 30); RS.director.stats.bulk = 250; RS.director.timeLeft = 0.05; RS.sim(0.2, 1 / 30);
       for (let i = 0; i < 40; i++) { await new Promise(r => setTimeout(r, 100)); if ((RS.director.lastLines || []).some(l => /ONLINE/.test(l[0]))) break; }

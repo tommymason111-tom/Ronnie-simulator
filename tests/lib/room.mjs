@@ -11,7 +11,7 @@ export async function openMenu(p, relay, extra = '') {
 // title -> MULTIPLAYER -> name -> character (left on the HOST / JOIN screen)
 export async function namePick(p, name, char) {
   await ev(p, () => document.querySelector('.playbtn').click()); await sleep(300); await ev(p, () => document.querySelector('#pick-multi').click()); await sleep(300);
-  await ev(p, ([n, c]) => { document.querySelector('#mp-myname').value = n; const m = document.querySelector(`#char-grid .mate[data-id="${c}"]`); if (m) m.click(); }, [name, char]);
+  await ev(p, ([n, c]) => { localStorage.setItem('rs_uname', n); const m = document.querySelector(`#char-grid .mate[data-id="${c}"]`); if (m) m.click(); }, [name, char]);
   await ev(p, () => document.querySelector('#char-next').click()); await sleep(300);
 }
 export async function hostRoom(p, name, char) {

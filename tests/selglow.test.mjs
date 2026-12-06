@@ -29,7 +29,7 @@ export default async function () {
       await ev(() => document.querySelector('[data-s="squad"] .backbtn').click()); await sleep(500);
       // WHO ARE YOU?: starts on the saved character
       await ev(() => document.querySelector('.playbtn').click()); await sleep(400); await ev(() => document.querySelector('#pick-multi').click()); await sleep(400);
-      await ev(() => { document.querySelector('#mp-myname').value = 'TOMMY'; document.querySelector('#name-next').click(); }); await sleep(900);
+      await ev(() => { localStorage.setItem('rs_uname', 'TOMMY'); }); await sleep(900);
       await check('#char-grid', 'who start', 'Ronnie');
       const ids = await ev(() => [...document.querySelectorAll('#char-grid .mate')].map(m => m.dataset.id));
       for (const id of [ids[3], 'ronnie', ids[6], ids[2], 'ronnie', ids[4]]) {

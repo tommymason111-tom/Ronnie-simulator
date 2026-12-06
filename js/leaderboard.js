@@ -6,7 +6,7 @@ import { RELAY, devicePid } from './net.js';
 export const LB_NAMES = { eatoff: ['\uE00B', 'EAT-OFF'], sweep: ['\uE00C', 'SUPERMARKET SWEEP'], runpub1: ['\uE084', 'RUN THE PUB · QUIET NIGHT'], runpub: ['\uE017', 'RUN THE PUB · FRIDAY NIGHT'], runpub3: ['\uE062', 'RUN THE PUB · CUP FINAL'], ranked: ['\uE015', 'RANKED EAT-OFF'] };
 const UNIT = { eatoff: (s) => s + ' pts', sweep: (s) => s.toLocaleString() + ' kcal', runpub1: (s) => '£' + s, runpub: (s) => '£' + s, runpub3: (s) => '£' + s, ranked: (s) => s + ' rating' };
 const base = () => { let r = RELAY; try { r = window.__relay || new URLSearchParams(location.search).get('relay') || RELAY; } catch (e) {} return r.replace(/^ws/, 'http').replace(/\/$/, ''); };
-const me = () => { let n = 'Ronnie', c = 'ronnie'; try { n = localStorage.getItem('rs_mp_name') || n; c = localStorage.getItem('rs_mp_char') || c; } catch (e) {} return { n, c, pid: devicePid() }; };
+const me = () => { let n = 'Ronnie', c = 'ronnie'; try { n = localStorage.getItem('rs_uname') || n; c = localStorage.getItem('rs_mp_char') || c; } catch (e) {} return { n, c, pid: devicePid() }; };
 async function call(path, body) {
   try { const ctl = new AbortController(), t = setTimeout(() => ctl.abort(), 6000);
     const r = await fetch(base() + path, body ? { method: 'POST', body: JSON.stringify(body), headers: { 'content-type': 'text/plain' }, signal: ctl.signal } : { signal: ctl.signal });

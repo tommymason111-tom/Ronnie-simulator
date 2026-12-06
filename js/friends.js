@@ -98,7 +98,8 @@ async function hb() {
   clearTimeout(hbT); if (document.hidden) { hbT = setTimeout(hb, 15000); return; }
   lastHb = Date.now(); const before = S.inq.map(p => p.id).join();
   const j = await call({ a: 'hb', c: myChar(), pid: devicePid(), ...doing() });
-  if (j && j.ok) { S.id = j.id; LS.set('rs_fcode', j.id); S.me = j.me || S.me; LS.set('rs_uname', S.me.u || ''); LS.set('rs_mypic', S.me.pic || '');
+  if (j && j.ok) { S.id = j.id; LS.set('rs_fcode', j.id); S.me = j.me || S.me; if (S.me.u || !noName()) LS.set('rs_uname', S.me.u || '');      // (tests, which skip the prompt, set rs_uname themselves: a server with no name for them doesn't wipe it)
+    LS.set('rs_mypic', S.me.pic || '');
     S.friends = j.friends || []; S.inq = j.inq || []; S.out = j.out || []; S.bl = j.bl || []; S.now = j.now || Date.now();
     addNotes([...(j.inv || []).map(v => ({ k: 'inv', id: v.f, ...v })), ...(j.nt || []).map(v => ({ ...v, k: 'acc' }))]);
     if (S.inq.map(p => p.id).join() !== before && S.inq.length) pulse();

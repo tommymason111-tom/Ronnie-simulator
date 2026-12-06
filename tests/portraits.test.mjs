@@ -29,7 +29,7 @@ export default async function () {
     await p.screenshot({ path: `${dir}/squad.png` });
     await ev(() => document.querySelector('#squad-back, [data-s="squad"] .backbtn').click()); await sleep(500);
     await ev(() => document.querySelector('.playbtn').click()); await sleep(400); await ev(() => document.querySelector('#pick-multi').click()); await sleep(400);
-    await ev(() => { document.querySelector('#mp-myname').value = 'TOMMY'; document.querySelector('#name-next').click(); }); await sleep(900);
+    await ev(() => { localStorage.setItem('rs_uname', 'TOMMY'); }); await sleep(900);
     const broken = await ev(() => [...document.querySelectorAll('#char-grid .mate img, #roster .mate img')].filter(i => !(i.complete && i.naturalWidth > 0)).map(i => i.alt + ' ' + i.getAttribute('src')));
     const n = await ev(() => document.querySelectorAll('#char-grid .mate').length);
     C.ok(n >= 14, `only ${n} characters`); C.ok(!broken.length, `portraits that did not load: ${broken.join(', ')}`);

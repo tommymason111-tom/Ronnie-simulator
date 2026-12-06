@@ -111,7 +111,7 @@ async function serverPart(C) {
 const ev = (p, f, a) => p.evaluate(f, a);
 const hbN = (p) => ev(p, () => RSFriends.hb());
 const goTitle = async (p, relay, ch) => {
-  await p.addInitScript((c) => { try { if (!localStorage.getItem('rs_mp_name')) { localStorage.setItem('rs_mp_name', c.toUpperCase()); localStorage.setItem('rs_mp_char', c); } } catch (e) {} }, ch);
+  await p.addInitScript((c) => { try { if (!localStorage.getItem('rs_mp_char')) { localStorage.setItem('rs_mp_char', c); } } catch (e) {} }, ch);
   await p.goto('http://game.local/index.html?x=1' + relay, { timeout: 120000, waitUntil: 'domcontentloaded' });
   await p.waitForFunction(() => window.RSFriends && RSFriends.code(), null, { timeout: 30000 });
 };
@@ -156,7 +156,7 @@ async function gamesPart(C, b) {
       return { ...r, soon: !!document.querySelector('#fr-open .soon'), panel: document.querySelector('#fr-modal .none')?.textContent || '' }; });
     C.ok(o.soon && /COMING SOON/.test(o.panel) && !o.prompt && !o.bell, 'without the server\'s friends: SOON, no prompt, no bell: ' + JSON.stringify(o));
     await ev(O, () => { RSFriends.close(); document.querySelector('.playbtn').click(); }); await sleep(400); await ev(O, () => document.querySelector('#pick-multi').click()); await sleep(600);
-    C.ok(await ev(O, () => !document.getElementById('fr-uname') && !!document.querySelector('.screen.on[data-s="mpname"]')), 'without friends, multiplayer was held up for a username');
+    C.ok(await ev(O, () => !document.getElementById('fr-uname') && !!document.querySelector('.screen.on[data-s="mpchar"]')), 'without friends, multiplayer was held up for a username');
     C.ok(!O.errors.length, 'errors without the friends server: ' + O.errors.slice(0, 3).join(' | ')); await O.context().close();
 
     // A: the prompt on first open; a rude name refused live; then a name
@@ -205,7 +205,7 @@ async function gamesPart(C, b) {
     await ev(A, () => RSFriends.close()); await ev(B, () => RSFriends.close());
     // A hosts; B is playing (a game on its own); A invites; B's bell counts, no pop-up; JOIN from the list
     const code = await host(A); const keyB = await ev(B, () => localStorage.getItem('rs_fk')); await B.context().close();
-    const G = await newPage(b, P); await G.addInitScript((k) => { localStorage.setItem('rs_fk', k); localStorage.setItem('rs_uname_asked', '1'); localStorage.setItem('rs_mp_name', 'CHLOE'); localStorage.setItem('rs_mp_char', 'chloe'); }, keyB);
+    const G = await newPage(b, P); await G.addInitScript((k) => { localStorage.setItem('rs_fk', k); localStorage.setItem('rs_uname_asked', '1'); localStorage.setItem('rs_mp_char', 'chloe'); }, keyB);
     await startGame(G, { place: 'pub', mode: 'everyone', extra: relay }); await hbN(G); await hbN(A);
     const fs1 = await ev(A, () => RSFriends.state.friends[0]); C.ok(fs1 && fs1.s === 'game' && fs1.mode === 'everyone' && fs1.place === 'pub', 'A should see B playing at the pub: ' + JSON.stringify(fs1));
     await ev(A, () => document.getElementById('room-friends').click()); await sleep(600);
@@ -249,8 +249,8 @@ async function gamesPart(C, b) {
     // multiplayer needs a username: a new player tapping PLAY WITH MATES gets the prompt, then carries on
     const N = await newPage(b, P); await goTitle(N, relay, 'tommy'); await N.waitForSelector('#fr-uname'); await N.click('#fr-uname [data-later]');
     await ev(N, () => document.querySelector('.playbtn').click()); await sleep(400); await ev(N, () => document.querySelector('#pick-multi').click()); await sleep(500);
-    C.ok(await ev(N, () => !!document.getElementById('fr-uname') && !document.querySelector('.screen.on[data-s="mpname"]')), 'multiplayer went ahead without a username');
-    await pickName(N, 'tommy_t'); await sleep(600); C.ok(await ev(N, () => !!document.querySelector('.screen.on[data-s="mpname"]')), 'after picking a name, multiplayer didn\'t carry on');
+    C.ok(await ev(N, () => !!document.getElementById('fr-uname') && !document.querySelector('.screen.on[data-s="mpchar"]')), 'multiplayer went ahead without a username');
+    await pickName(N, 'tommy_t'); await sleep(600); C.ok(await ev(N, () => !!document.querySelector('.screen.on[data-s="mpchar"]')), 'after picking a name, multiplayer didn\'t carry on');
     for (const p of [A, G, X, N]) await p.context().close();
   } finally { await H.close(); }
 }
@@ -310,7 +310,7 @@ async function pickPart(C, b) {
   const H = await startRoomHost(), relay = '&relay=' + encodeURIComponent(H.url), P = { width: 390, height: 844, mobile: true, uname: true };
   try {
     const A = await newPage(b, P), J = await newPage(b, P);
-    await J.addInitScript(() => { try { if (!localStorage.getItem('rs_mp_name')) { localStorage.setItem('rs_mp_name', 'AIDAN'); localStorage.setItem('rs_mp_char', 'aidano'); } } catch (e) {} });      // (Aidan O, saved the old way)
+    await J.addInitScript(() => { try { if (!localStorage.getItem('rs_mp_char')) { localStorage.setItem('rs_mp_char', 'aidano'); } } catch (e) {} });      // (Aidan O, saved the old way)
     await goTitle(A, relay, 'lewis'); await pickName(A, 'pick_host'); await goTitle(J, relay, 'aidan'); await pickName(J, 'pick_join');
     await ev(J, () => RSFriends.add('pick_host')); await sleep(1200); await hbN(A); await ev(A, () => document.getElementById('fr-bell').click()); await sleep(400);
     await ev(A, () => document.querySelector('#fr-notes [data-acc]').click()); await sleep(1200); await ev(A, () => RSFriends.close && RSFriends.close());

@@ -16,7 +16,7 @@ export default async function () {
     await H.goto('http://game.local/index.html?x=1' + relay, { timeout: 120000, waitUntil: 'domcontentloaded' }); await H.waitForTimeout(2000);
     // the host makes a room
     await cl(H, '.playbtn'); await sleep(400); await cl(H, '#pick-multi'); await sleep(400);
-    await ev(H, () => { document.querySelector('#mp-myname').value = 'HOSTY'; document.querySelector('#char-grid .mate[data-id="lewis"]').click(); }); await cl(H, '#char-next'); await sleep(400);
+    await ev(H, () => { localStorage.setItem('rs_uname', 'HOSTY'); document.querySelector('#char-grid .mate[data-id="lewis"]').click(); }); await cl(H, '#char-next'); await sleep(400);
     await cl(H, '#mp-host2'); await H.waitForFunction(() => window.ronnieMP && ronnieMP.net && ronnieMP.net.status === 'on', null, { timeout: 30000 });
     const code = await ev(H, () => ronnieMP.net.code);
     // the invite link
@@ -26,14 +26,14 @@ export default async function () {
     C.ok(link && link.includes('?join=' + code), `the invite link is wrong: ${link}`);
     // a mate opens the link (first time: name and character, then straight in)
     await G.goto(link.replace(/^https?:\/\/[^/]+/, 'http://game.local') + relay, { timeout: 120000, waitUntil: 'domcontentloaded' }); await G.waitForTimeout(2500);
-    await G.waitForFunction(() => document.querySelector('.screen.on[data-s="mpname"]'), null, { timeout: 20000 });
-    await ev(G, () => { document.querySelector('#mp-myname').value = 'GUESTY'; document.querySelector('#name-next').click(); }); await sleep(500);
+    await G.waitForFunction(() => document.querySelector('.screen.on[data-s="mpchar"]'), null, { timeout: 20000 });
+    await ev(G, () => { localStorage.setItem('rs_uname', 'GUESTY'); }); await sleep(500);
     await ev(G, () => { document.querySelector('#char-grid .mate[data-id="chloe"]').click(); document.querySelector('#char-next').click(); });
     await G.waitForFunction(() => document.querySelector('.screen.on[data-s="room"]') && ronnieMP.net && ronnieMP.net.status === 'on', null, { timeout: 30000 });
     // the third with the code
     await X.goto('http://game.local/index.html?x=1' + relay, { timeout: 120000, waitUntil: 'domcontentloaded' }); await X.waitForTimeout(2000);
     await cl(X, '.playbtn'); await sleep(400); await cl(X, '#pick-multi'); await sleep(400);
-    await ev(X, () => { document.querySelector('#mp-myname').value = 'THIRDY'; document.querySelector('#char-grid .mate[data-id="harry"]').click(); }); await cl(X, '#char-next'); await sleep(400);
+    await ev(X, () => { localStorage.setItem('rs_uname', 'THIRDY'); document.querySelector('#char-grid .mate[data-id="harry"]').click(); }); await cl(X, '#char-next'); await sleep(400);
     await ev(X, (c) => { document.querySelector('#mp-code2').value = c; document.querySelector('#mp-join2').click(); }, code);
     await X.waitForFunction(() => document.querySelector('.screen.on[data-s="room"]'), null, { timeout: 30000 }); await sleep(1500);
     const cards = (p) => ev(p, () => [...document.querySelectorAll('#room-players .rp:not(.empty) b')].map(e => e.textContent));

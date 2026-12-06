@@ -38,7 +38,7 @@ export default async function () {
         try {
           await p.goto('http://game.local/index.html?x=1', { timeout: 120000, waitUntil: 'domcontentloaded' });
           await p.waitForFunction(() => window.__menuShow, null, { timeout: 60000 }); await sleep(1500);
-          for (const s of ['title', 'how', 'squad', 'players', 'mpname', 'mp', 'place', 'mode', 'ready']) {
+          for (const s of ['title', 'how', 'squad', 'players', 'mpchar', 'mp', 'place', 'mode', 'ready']) {
             await p.evaluate((s) => window.__menuShow(s), s); await sleep(700);
             if (await p.evaluate((s) => !!document.querySelector(`.screen.on[data-s="${s}"]`), s)) await check(p, `${sz} menu "${s}"`, `.screen.on[data-s="${s}"]`);
           }

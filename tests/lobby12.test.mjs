@@ -63,7 +63,7 @@ export default async function () {
       // the 13th: a real phone, turned away, told it's full
       const X = await fresh(); X.pname = '13TH';
       await (async () => { await ev(X, () => document.querySelector('.playbtn').click()); await sleep(300); await ev(X, () => document.querySelector('#pick-multi').click()); await sleep(300);
-        await ev(X, () => { document.querySelector('#mp-myname').value = 'LATE'; document.querySelector('#char-next').click(); }); await sleep(300);
+        await ev(X, () => { localStorage.setItem('rs_uname', 'LATE'); document.querySelector('#char-next').click(); }); await sleep(300);
         await ev(X, (c) => { document.querySelector('#mp-code2').value = c; document.querySelector('#mp-join2').click(); }, code); })();
       await X.waitForFunction(() => !/Connecting/.test(document.querySelector('#mp-status2').textContent), null, { timeout: 15000, polling: 300 }).catch(() => {});
       const x = await ev(X, () => ({ msg: document.querySelector('#mp-status2').textContent, inRoom: !!document.querySelector('.screen.on[data-s="room"]') }));
@@ -124,7 +124,7 @@ export default async function () {
       await ev(H, () => { document.querySelector('#room-opts [data-ok="attacks"][data-ov="off"]').click(); document.querySelector('#room-opts [data-ok="len"][data-ov="long"]').click(); document.querySelector('#room-opts [data-lock]').click(); }); await sleep(500);
       await pickGame(H, 'pub', 'roam'); await tapIn(H); await freeRun(H); await sleep(2000);
       const tryJoin = async (p, name) => { await ev(p, () => document.querySelector('.playbtn').click()); await sleep(300); await ev(p, () => document.querySelector('#pick-multi').click()); await sleep(300);
-        await ev(p, (n) => { document.querySelector('#mp-myname').value = n; document.querySelector('#char-next').click(); }, name); await sleep(300);
+        await ev(p, (n) => { localStorage.setItem('rs_uname', n); document.querySelector('#char-next').click(); }, name); await sleep(300);
         await ev(p, (c) => { document.querySelector('#mp-code2').value = c; document.querySelector('#mp-join2').click(); }, code); await sleep(5000); };
       const X = await fresh(); X.pname = 'LOCKEDOUT'; await tryJoin(X, 'NOSY');
       const x = await ev(X, () => ({ out: !ronnieMP.net, msg: document.querySelector('#mp-status2').textContent, loading: document.body.classList.contains('ready') || document.getElementById('loadscreen').classList.contains('on') }));
@@ -154,7 +154,7 @@ export default async function () {
       const H = await fresh(); H.pname = 'HOST'; const code = await hostRoom(H, 'HOSTY', 'lewis');
       const S = await newPage(b, PHONE); S.pname = 'SLOW'; pages.push(S); await openMenu(S, host.url + '/net/9000/0');      // (nine seconds each way: past the eight the join waits)
       await ev(S, () => document.querySelector('.playbtn').click()); await sleep(300); await ev(S, () => document.querySelector('#pick-multi').click()); await sleep(300);
-      await ev(S, () => { document.querySelector('#mp-myname').value = 'SLOWCOACH'; document.querySelector('#char-next').click(); }); await sleep(300);
+      await ev(S, () => { localStorage.setItem('rs_uname', 'SLOWCOACH'); document.querySelector('#char-next').click(); }); await sleep(300);
       await ev(S, (c) => { document.querySelector('#mp-code2').value = c; document.querySelector('#mp-join2').click(); }, code);
       await sleep(30000);
       const s = await ev(S, () => ({ msg: document.querySelector('#mp-status2').textContent, inRoom: !!document.querySelector('.screen.on[data-s="room"]') }));

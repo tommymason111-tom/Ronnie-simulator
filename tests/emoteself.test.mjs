@@ -18,7 +18,7 @@ export default async function () {
     await ev((rig) => { localStorage.setItem('rs_quality', 'medium'); if (rig) sessionStorage.setItem('rs_rig', rig); }, process.env.RIG || '');
     await H.goto('http://game.local/index.html?x=1&relay=' + encodeURIComponent(host.url), { timeout: 120000, waitUntil: 'domcontentloaded' }); await sleep(2000);
     await cl('.playbtn'); await sleep(300); await cl('#pick-multi'); await sleep(300);
-    await ev(() => { document.querySelector('#mp-myname').value = 'SELFY'; document.querySelector('#char-grid .mate[data-id="tommy"]').click(); }); await cl('#char-next'); await sleep(300);
+    await ev(() => { localStorage.setItem('rs_uname', 'SELFY'); document.querySelector('#char-grid .mate[data-id="tommy"]').click(); }); await cl('#char-next'); await sleep(300);
     await cl('#mp-host2'); await H.waitForFunction(() => window.ronnieMP && ronnieMP.net && ronnieMP.net.status === 'on', null, { timeout: 30000 });
     await cl('#room-go'); await sleep(400); await ev(() => document.querySelector('.scene[data-id="garden"]').click()); await sleep(300);
     await ev(() => document.querySelector('.screen[data-s="place"] .bigbtn').click()); await sleep(500);

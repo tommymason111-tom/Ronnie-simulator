@@ -12,7 +12,7 @@ export default async function () {
     const ev = (f, a) => H.evaluate(f, a), cl = (s) => ev((s) => document.querySelector(s).click(), s);
     await H.goto('http://game.local/index.html?x=1&relay=' + encodeURIComponent(host.url), { timeout: 120000, waitUntil: 'domcontentloaded' }); await sleep(2000);
     await cl('.playbtn'); await sleep(300); await cl('#pick-multi'); await sleep(300);
-    await ev(() => { document.querySelector('#mp-myname').value = 'EMOTY'; document.querySelector('#char-grid .mate[data-id="lewis"]').click(); }); await cl('#char-next'); await sleep(300);
+    await ev(() => { localStorage.setItem('rs_uname', 'EMOTY'); document.querySelector('#char-grid .mate[data-id="lewis"]').click(); }); await cl('#char-next'); await sleep(300);
     await cl('#mp-host2'); await H.waitForFunction(() => window.ronnieMP && ronnieMP.net && ronnieMP.net.status === 'on', null, { timeout: 30000 });
     await cl('#room-go'); await sleep(400); await ev(() => document.querySelector('.scene[data-id="garden"]').click()); await sleep(300);
     await ev(() => document.querySelector('.screen[data-s="place"] .bigbtn').click()); await sleep(500);
