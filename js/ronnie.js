@@ -86,6 +86,7 @@ function makeCaption() {
     padding: 7px 14px 8px; border-radius: 12px; background: linear-gradient(180deg, rgba(26,40,112,0.9), rgba(6,10,34,0.9)); border: 2px solid rgba(240,180,64,0.9); box-shadow: 0 4px 14px rgba(0,0,0,0.35);
     color: #f6e7c8; font: 800 15px/1.25 system-ui, -apple-system, 'Segoe UI', sans-serif; text-align: center; opacity: 0; transition: opacity 0.18s; visibility: hidden; }
   #ron-cap.on { opacity: 1; visibility: visible; }
+  #ron-cap.by-card { visibility: hidden !important; }      /* (an attack card or banner on it with nowhere else to go: main.js arbitrateNotes) */
   #ron-cap b { color: #f0b440; font-weight: 900; letter-spacing: 0.5px; margin-right: 6px; }
   body.paused #ron-cap, body.gameover #ron-cap { display: none; }`;
   document.head.appendChild(st);

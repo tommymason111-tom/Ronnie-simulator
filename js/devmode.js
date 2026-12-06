@@ -39,6 +39,8 @@ export function startDev(RS) {
   #dev-panel .dv-tabs { flex-wrap: wrap; }
   #dev-panel .dv-tabs button { flex: 1 1 40%; font: 900 13px 'Courier New', monospace; padding: 9px 4px; border-radius: 10px; border: 2px solid #39ff14; background: transparent; color: #39ff14; cursor: pointer; }
   #dev-panel .dv-tabs button.on { background: #39ff14; color: #111; }
+  #dev-panel.short .dv-tabs { gap: 4px; padding: 6px 8px 4px; }      /* (a short panel, a phone on its side: the tabs in two tight rows, room for the list) */
+  #dev-panel.short .dv-tabs button { flex: 1 1 auto; font-size: 11px; padding: 5px 6px; border-radius: 8px; }
   #dev-panel .dv-body { overflow-y: auto; padding: 4px 10px 12px; -webkit-overflow-scrolling: touch; }
   #dev-panel h5 { margin: 10px 2px 6px; color: #39ff14; font: 900 13px 'Courier New', monospace; letter-spacing: 1px; text-shadow: 0 0 6px #39ff14; }
   #dev-panel h5::before { content: '> '; }

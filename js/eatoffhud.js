@@ -9,7 +9,7 @@
 // It's the top-left box (main.js layout treats it as the meter); a headset gets the same on its wrist box (hudExtras).
 import { faceHTML, tlCSS } from './tlhud.js';
 const CSS = `
-#eo-hud { position: fixed; z-index: 3; left: max(10px, env(safe-area-inset-left)); top: max(10px, env(safe-area-inset-top)); display: none; flex-direction: column; align-items: flex-start; gap: 8px; pointer-events: none; font-family: "Arial Black", Arial, sans-serif; color: #fff3d6; transform-origin: 0 0; transform: scale(var(--eos, 1)); }
+#eo-hud { position: fixed; z-index: 3; left: max(10px, env(safe-area-inset-left)); top: max(10px, env(safe-area-inset-top)); display: none; flex-direction: column; align-items: flex-start; gap: 8px; pointer-events: none; font-family: "Arial Black", Arial, sans-serif; color: #fff3d6; transform-origin: 0 0; transform: scale(calc(var(--eos, 1) * var(--eofit, 1))); }      /* (--eofit: main.js layout() shrinks it to clear the corner's buttons) */
 body.eo-on.flat:not(.in-vr) #eo-hud { display: flex; }
 @media (min-width: 900px) and (min-height: 600px) { #eo-hud { --eos: 1.3; } }
 @media (max-height: 500px) { #eo-hud { --eos: 0.86; } }

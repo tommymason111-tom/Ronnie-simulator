@@ -1,51 +1,179 @@
-// NOTHING ON THE HUD OVERLAPS ANYTHING ELSE (the owner's rule, 2026-12-03: an attack card may sit in the middle of the
-// screen, but no card, panel, banner, timer, pill or button may sit on another). Every mode, on an upright phone first
-// (390x844), then a phone on its side (844x390) and a computer (1280x720); in each: the opening (banners, film titles),
-// a quiet moment, an attack card up with its countdown, a banner, and the receipt at the end. lib/hudoverlap.js lists the boxes.
-// MODES=pub/everyone,restaurant/date VIEWS=390x844 STATES=open,room,quiet,card,receipt SHOTS=dir (room: S&D only)
+// NOTHING ON THE HUD OVERLAPS ANYTHING ELSE (the owner's rules: 2026-12-03, no card, panel, banner, timer, pill or
+// button may sit on another; 2026-12-06, no UI covers a button and no button covers UI: where they'd meet, the layout
+// makes room, shrinking, wrapping or stacking down the edges; and nothing comes into the middle of an upright phone,
+// x 30-70% and y 30-70%, but an attack card or a notification). Every mode on your own and in a room (?devmp=2: PAUSE,
+// CHAT and VOICE in the corner and the room chip showing, the way Ian's Barbecue's grill clock had the voice button on
+// its KO stars on an iPhone), on screens in the owner's order: an upright iPhone with a notch (390x844, 47px safe area
+// at the top: "390x844n"), 375x667, 430x932, the Quest (IWER: the wrist box, the cards), a computer (1280x720), a phone
+// on its side (844x390). In each: the opening, a quiet moment, an attack card with its countdown, a banner, Ronnie's
+// caption (it once sat on Search & Destroy's health bar on a computer); in a room the
+// lobby and the READY card; the pause menu with its WEATHER and GAME MODE pages (BACK on screen); the dev panel; and the
+// receipt at the end. lib/hudoverlap.js lists the boxes. Speech bubbles are left out (the owner, 2026-12-06: they're in
+// the world, behind the HUD, and may overlap each other): instead, every HUD box is checked to be drawn over the game.
+// SOLO=0 (PHONE=0: its phone part) ROOM=0 PC=0 VRHUD=0 LOBBY=0 READY=0 DEV=0 skip a part; MODES=garden/bbq,pub/everyone VIEWS=390x844n,844x390
+// STATES=open,quiet,room,card,banner,caption,pause,receipt SHOTS=dir (pictures)
 import fs from 'fs';
-import { launch, newPage, startGame, checker, sleep } from './lib/game.mjs';
-const CHECK = fs.readFileSync(new URL('./lib/hudoverlap.js', import.meta.url), 'utf8'), SHOTS = process.env.SHOTS || '';
-const LIST = (process.env.MODES || 'pub/everyone,pub/runpub,pub/bulkoffr,pub/sweep,garden/bbq,restaurant/date,shop/snd,garden/boss,pub/roam').split(',');
-const VIEWS = (process.env.VIEWS || '390x844,844x390,1280x720').split(',').map(v => v.split('x').map(Number));
-const STATES = (process.env.STATES || 'open,room,quiet,card,receipt').split(',');
+import { launch, newPage, startGame, checker, sleep, VR_ON } from './lib/game.mjs';
+import { startRoomHost } from './lib/roomhost.mjs';
+const CHECK = fs.readFileSync(new URL('./lib/hudoverlap.js', import.meta.url), 'utf8'), BTN = fs.readFileSync(new URL('./lib/btncheck.js', import.meta.url), 'utf8'), SHOTS = process.env.SHOTS || '';
+const LIST = (process.env.MODES || 'garden/bbq,pub/everyone,pub/runpub,pub/bulkoffr,shop/sweep,restaurant/date,pub/imposter,pub/prophunt,shop/snd,garden/boss,pub/roam').split(',');
+const ROOMLESS = new Set(['date']);      // (Date Night is a game on your own)
+const VIEWS = (process.env.VIEWS || '390x844n,375x667,430x932,844x390').split(',').map(v => { const m = v.match(/^(\d+)x(\d+)(n?)$/); return { W: +m[1], H: +m[2], notch: !!m[3], tag: v }; });
+const STATES = (process.env.STATES || 'open,quiet,room,card,banner,caption,pause,receipt').split(',');
+const on = (k) => process.env[k] !== '0';
+
+// (in the page) the screen's size and, for "n", an iPhone's notch: env(safe-area-inset-*) set through the browser
+async function view(p, cdp, v) {
+  await p.setViewportSize({ width: v.W, height: v.H });
+  await cdp.send('Emulation.setSafeAreaInsetsOverride', { insets: v.notch ? { top: 47, bottom: 34 } : {} }).catch(() => {});
+  await sleep(900); await p.evaluate(() => { window.dispatchEvent(new Event('resize')); try { window.__layoutHud && window.__layoutHud(); } catch (e) {} });
+  await sleep(500); await p.evaluate(() => { try { window.__layoutHud && window.__layoutHud(); } catch (e) {} }); await sleep(250);
+}
 export default async function () {
-  const C = checker('hudoverlap'), b = await launch();
-  try {
-    for (const [W, H] of VIEWS) for (const pm of LIST) { const [place, mode] = pm.split('/');
-      const p = await newPage(b, { width: W, height: H, mobile: W < 900 });
-      try {
-        await startGame(p, { place, mode, dev: false });
-        const check = async (st) => { await p.evaluate(CHECK); const ov = await p.evaluate(() => window.__hudOverlap());
-          if (SHOTS) await p.screenshot({ path: `${SHOTS}/ov_${mode}_${st}_${W}.png` }).catch(() => {});
-          console.log(`  ${W}x${H} ${mode} ${st}: ${ov.length ? ov.map(o => `${o.a} x ${o.b} (${o.w}x${o.h})`).join('; ') : 'clear'}`);
-          for (const o of ov) C.ok(false, `${W}x${H} ${mode} ${st}: ${o.a} overlaps ${o.b} by ${o.w}x${o.h} [${o.at}]`); };
-        if (STATES.includes('open')) { await check('open'); await sleep(1500); await check('open2'); }
-        // (Search & Destroy in a room, the shop open: the gun picker shut, PAUSE / CHAT / VOICE and the room chip up in the
-        // corner. The score bar clears them (it sat on the mic, 2026-12-06), and the notes' words all show, whole: PICK
-        // YOUR GUNS was cut to "PICK YOUR ..." with its icon on it). Shutting the shop the first time brings up the mode's
-        // banner (introDue): it slides clear of all of them
-        if (mode === 'snd' && STATES.includes('room')) {
-          await p.evaluate(() => { const s = RS.director.snd; s.my.picked = true; s.introDue = true; s.closePicker(); const st = document.createElement('style'); st.id = '__room'; st.textContent = 'body.flat #chat-btn { display: block !important; } body.flat #vc-bar { display: flex !important; }'; document.head.append(st); const c = document.getElementById('mp-chip'); if (c) { c.classList.add('on'); c.textContent = '5 \u00b7 ABCD'; } });
-          await sleep(1500); const there = await p.evaluate(() => ['chat-btn', 'vc-bar', 'mp-chip'].filter(id => { const e = document.getElementById(id); return e && e.checkVisibility(); }).join(',')); C.ok(there === 'chat-btn,vc-bar,mp-chip', `${W}x${H} snd room: only ${there} up`); await check('room');
-          const cut = await p.evaluate(() => [...document.querySelectorAll('#sd-note span')].filter(e => e.checkVisibility()).flatMap(e => { const out = [], txt = e.textContent.trim();
-            if (e.scrollWidth > e.clientWidth + 1) out.push(`"${txt}" cut off (${e.scrollWidth} > ${e.clientWidth})`);
-            for (const n of e.childNodes) if (n.nodeType === 3) { const re = /\S+/g; let mm; while ((mm = re.exec(n.textContent))) { const r = document.createRange(); r.setStart(n, mm.index); r.setEnd(n, mm.index + mm[0].length); const lines = new Set([...r.getClientRects()].map(q => Math.round(q.top))); if (lines.size > 1) out.push(`"${mm[0]}" split over two lines`); } }
-            const R = e.getBoundingClientRect(); if (R.right > innerWidth || R.left < 0) out.push(`"${txt}" off the screen`); return out; }));
-          console.log(`  ${W}x${H} snd note text: ${cut.length ? cut.join('; ') : 'whole'}`);
-          for (const c of cut) C.ok(false, `${W}x${H} snd: ${c}`);
-          await p.evaluate(() => { document.getElementById('__room').remove(); const c = document.getElementById('mp-chip'); if (c) c.classList.remove('on'); const s = RS.director.snd; s.my.picked = false; if (s.phase === 'buy') s.openPicker(); }); await sleep(600); }      // (back as it was: the shop open)
-        await sleep(+(process.env.WAITS || 3000));
-        if (STATES.includes('quiet')) await check('quiet');
-        if (STATES.includes('card')) {
-          await p.evaluate(() => { const D = RS.director, fx = D.g.fx; fx.removeAll(); fx.cardT = -1; D.showAnnounce({ id: 'tommy', name: 'Tommy' }, 'pepsi', null); fx.setCountdown('NEXT ATTACK IN 12'); });
-          await sleep(1800); await check('card'); await p.evaluate(() => { RS.director.g.fx.hideCard(); }); await sleep(800);
-          await p.evaluate(() => { RS.director.g.fx.setCountdown('NEXT ATTACK IN 12'); RS.showBanner('TEST BANNER', 'IN THE MIDDLE'); }); await sleep(700); await check('banner'); }
-        if (STATES.includes('receipt')) { await p.evaluate(() => { try { RS.director.end(); } catch (e) {} }); await sleep(2500); await check('receipt'); }
-        C.ok(!p.errors.length, `${W}x${H} ${mode}: errors ${p.errors.slice(0, 2).join(' | ')}`);
-      } catch (e) { C.ok(false, `${W}x${H} ${mode}: ${e.message.slice(0, 200)}`); }
-      await p.context().close();
+  const C = checker('hudoverlap'), b = await launch(), host = on('ROOM') || on('LOBBY') ? await startRoomHost() : null;
+  // everything on the screen now: no two boxes on each other, nothing new in the middle of an upright phone
+  const look = async (p, what, v, opt = {}) => {
+    await p.evaluate(CHECK); const get = () => p.evaluate((o) => ({ ov: window.__hudOverlap(o), mid: innerHeight > innerWidth ? window.__hudMiddle(o) : [], top: o.noDom ? [] : window.__hudOnTop(o) }), opt);
+    let r = await get(); if (r.ov.length || r.mid.length || r.top.length) { await sleep(600); r = await get(); }      // (once more, a moment later: a card or banner sliding clear of something that's just moved takes a frame or two)
+    if (SHOTS) await p.screenshot({ path: `${SHOTS}/ov_${what.replace(/[^a-z0-9]+/gi, '_')}_${v.tag}.png` }).catch(() => {});
+    console.log(`  ${v.tag} ${what}: ${r.ov.length || r.mid.length || r.top.length ? [...r.ov.map(o => `${o.a} x ${o.b} (${o.w}x${o.h})`), ...r.mid.map(o => 'middle: ' + o), ...r.top.map(o => 'under the game: ' + o)].join('; ') : 'clear'}`);
+    for (const o of r.ov) C.ok(false, `${v.tag} ${what}: ${o.a} overlaps ${o.b} by ${o.w}x${o.h} [${o.at}]`);
+    for (const o of r.mid) C.ok(false, `${v.tag} ${what}: in the middle of the screen: ${o}`);
+    for (const o of r.top) C.ok(false, `${v.tag} ${what}: the game's picture (and its speech bubbles) is drawn over ${o}`);
+  };
+  // RONNIE'S CAPTION (his line at the bottom: ronnie.js): it finds itself a place clear of everything
+  const caption = async (p, what, v) => { const ok = await p.evaluate(async () => { const R = RS.ronnie; if (!R || !R.caption) return false; R.ev('hit.beer');
+    for (let i = 0; i < 40 && !R.caption(); i++) await new Promise(r => setTimeout(r, 100)); return !!R.caption(); });
+    if (ok) { await sleep(800); await look(p, `${what} caption`, v); } else console.log(`  ${v.tag} ${what}: no caption (not playing Ronnie)`); };
+  const buttons = async (p, what, v, scope) => { await p.evaluate(BTN); const bt = await p.evaluate((s) => window.__btnCheck(s), scope);
+    for (const o of bt) C.ok(false, `${v.tag} ${what}: ${o.what} ${o.why}`); return bt.length; };
+  // ON YOUR OWN WITH A ROOM'S CORNER ('room': quick, no room server): CHAT, VOICE and the room chip put up as in a room,
+  // so every mode's top bar is seen making room for them. Search & Destroy with its shop shut: the score bar clears them
+  // (it sat on the mic, 2026-12-06) and its notes' words show whole (PICK YOUR GUNS was cut to "PICK YOUR ...")
+  const fakeRoom = async (p, what, v) => {
+    await p.evaluate(() => { const s = RS.director.snd; if (s && RS.director.mode === 'snd') { s.my.picked = true; s.introDue = true; s.closePicker(); }
+      const st = document.createElement('style'); st.id = '__room'; st.textContent = 'body.flat #chat-btn { display: block !important; } body.flat #vc-bar { display: flex !important; }'; document.head.append(st);
+      const c = document.getElementById('mp-chip'); if (c) { c.dataset.was = c.textContent; c.classList.add('on'); c.innerHTML = '\uE009 5<span class="cc"> \u00b7 ABCD</span>'; } window.__layoutHud && window.__layoutHud(); });
+    await sleep(1500); const there = await p.evaluate(() => ['chat-btn', 'vc-bar', 'mp-chip'].filter(id => { const e = document.getElementById(id); return e && e.checkVisibility(); }).join(','));
+    C.ok(there === (/boss/.test(what) && (v.W < 760 || v.H < 500) ? 'chat-btn,vc-bar' : 'chat-btn,vc-bar,mp-chip'), `${v.tag} ${what} room: only ${there} up`); await look(p, `${what} room`, v);      // (the Boss Fight on a phone has no room chip)
+    if (/snd/.test(what)) { const cut = await p.evaluate(() => [...document.querySelectorAll('#sd-note span')].filter(e => e.checkVisibility()).flatMap(e => { const out = [], txt = e.textContent.trim();
+        if (e.scrollWidth > e.clientWidth + 1) out.push(`"${txt}" cut off (${e.scrollWidth} > ${e.clientWidth})`);
+        for (const n of e.childNodes) if (n.nodeType === 3) { const re = /\S+/g; let mm; while ((mm = re.exec(n.textContent))) { const r = document.createRange(); r.setStart(n, mm.index); r.setEnd(n, mm.index + mm[0].length); const lines = new Set([...r.getClientRects()].map(q => Math.round(q.top))); if (lines.size > 1) out.push(`"${mm[0]}" split over two lines`); } }
+        const R = e.getBoundingClientRect(); if (R.right > innerWidth || R.left < 0) out.push(`"${txt}" off the screen`); return out; }));
+      for (const c of cut) C.ok(false, `${v.tag} snd: ${c}`); }
+    await p.evaluate(() => { document.getElementById('__room').remove(); const c = document.getElementById('mp-chip'); if (c) { c.classList.remove('on'); c.textContent = c.dataset.was || ''; }
+      const s = RS.director.snd; if (s && RS.director.mode === 'snd') { s.my.picked = false; if (s.phase === 'buy') s.openPicker(); } window.__layoutHud && window.__layoutHud(); }); await sleep(600); };
+  // a game's screens at every size: an attack card with its countdown, a banner, the pause menu and its pages
+  const states = async (p, cdp, what, room) => {
+    for (const v of VIEWS) { await view(p, cdp, v);
+      if (STATES.includes('quiet')) await look(p, `${what} quiet`, v);
+      if (STATES.includes('room') && !room && !ROOMLESS.has(what)) await fakeRoom(p, what, v);
+      if (STATES.includes('card') && !/boss|snd|prophunt|imposter/.test(what)) {
+        await p.evaluate(() => { const D = RS.director, fx = D.g.fx; fx.removeAll(); fx.cardT = -1; D.showAnnounce({ id: 'tommy', name: 'Tommy' }, 'pepsi', null); fx.setCountdown('NEXT ATTACK IN 12'); });
+        await sleep(1800); await look(p, `${what} card`, v); await p.evaluate(() => { RS.director.g.fx.hideCard(); }); await sleep(800); }
+      if (STATES.includes('banner')) { await p.evaluate(() => { try { RS.director.g.fx.setCountdown('NEXT ATTACK IN 12'); } catch (e) {} RS.showBanner('TEST BANNER', 'IN THE MIDDLE'); }); await sleep(700); await look(p, `${what} banner`, v); }
+      if (STATES.includes('caption')) await caption(p, what, v);
+      if (room && v === VIEWS[0] && on('READY')) {      // (the host's READY card for a new game)
+        const rc = await p.evaluate(() => { if (!window.__rc) return false; window.__rc.begin(RS.director.fullMode || RS.director.mode); return true; });
+        if (rc) { await sleep(900); await look(p, `${what} READY card`, v, { modal: '#rc-card' }); await buttons(p, `${what} READY card`, v, '#rc-card');
+          await p.evaluate(() => { const x = document.querySelector('#rc-card .rc-x'); if (x) x.click(); }); await sleep(600); } }
+      if (STATES.includes('pause')) {
+        await p.evaluate(() => document.getElementById('menu-btn').click()); await sleep(900);
+        await look(p, `${what} pause`, v, { modal: '#pause' }); await buttons(p, `${what} pause`, v, '#pause');
+        for (const [btn, page, back] of [['#pause-wx', '#pause-wxbox', '#pause-wxbox .wx-back, #pause-wxbox [id$="-back"]'], ['#pause-mode', '#pause-modes', '#pause-modes-back']]) {
+          const opened = await p.evaluate((q) => { const e = document.querySelector(q); if (!e || !e.offsetParent) return false; e.click(); return true; }, btn); if (!opened) continue; await sleep(700);
+          const bk = await p.evaluate((q) => { const e = document.querySelector(q); if (!e) return 'no BACK'; e.scrollIntoView({ block: 'nearest' }); const r = e.getBoundingClientRect(), u = document.elementFromPoint(r.left + r.width / 2, r.top + r.height / 2);
+            return r.width < 4 ? 'BACK not showing' : r.top < -1 || r.bottom > innerHeight + 1 || r.left < -1 || r.right > innerWidth + 1 ? `BACK off the screen [${[r.left, r.top, r.right, r.bottom].map(Math.round)}]` : u && (u === e || e.contains(u)) ? '' : 'BACK covered'; }, back);
+          if (SHOTS) await p.screenshot({ path: `${SHOTS}/ov_${what.replace(/[^a-z0-9]+/gi, '_')}_${btn.slice(1)}_${v.tag}.png` }).catch(() => {});
+          C.ok(!bk, `${v.tag} ${what} pause ${btn}: ${bk}`);
+          await p.evaluate((q) => { const e = document.querySelector(q); if (e) e.click(); }, back); await sleep(500); }
+        await p.evaluate(() => { const r = document.querySelector('#pause .resume'); if (r && r.offsetParent) r.click(); else document.getElementById('menu-btn').click(); }); await sleep(700); }
     }
-  } finally { await b.close(); }
+  };
+  try {
+    // (the modes of one place share a load: the first is started the usual way, the rest by a new game there, as the
+    // pause menu's GAME MODE does)
+    const groups = (list) => { const g = new Map(); for (const pm of list) { const [pl, m] = pm.split('/'); if (!g.has(pl)) g.set(pl, []); g.get(pl).push(m); } return [...g]; };
+    const next = async (p, mode, first) => { if (!first || /^bulkoff./.test(mode)) { await p.evaluate((m) => RS.newGame(m), mode); await p.waitForFunction((m) => RS.director.mode === m || RS.director.fullMode === m, mode, { timeout: 60000 }).catch(() => {}); }
+      if (mode === 'boss') await p.waitForFunction(() => document.querySelector('#boss-hud.on') && !document.body.classList.contains('boss-cine'), null, { timeout: 120000 }).catch(() => {}); };
+    // ON YOUR OWN: a phone (every size), then a computer
+    for (const [place, modes] of on('SOLO') ? groups(LIST) : []) {
+      const p = on('PHONE') ? await newPage(b, { width: 390, height: 844, mobile: true }) : null, cdp = p && await p.context().newCDPSession(p);
+      if (p) try {
+        await cdp.send('Emulation.setSafeAreaInsetsOverride', { insets: { top: 47, bottom: 34 } }).catch(() => {});
+        await startGame(p, { place, mode: modes[0], dev: false, extra: '&q=low' });      // (the picture's quality doesn't move the HUD: low is quicker)
+        for (const [i, mode] of modes.entries()) { await next(p, mode, !i);
+          if (STATES.includes('open')) { await view(p, cdp, VIEWS[0]); await look(p, `${mode} open`, VIEWS[0]); await sleep(1500); await look(p, `${mode} open2`, VIEWS[0]); }
+          await sleep(+(process.env.WAITS || 3000));
+          await states(p, cdp, mode, false);
+          if (STATES.includes('receipt')) { await view(p, cdp, VIEWS[0]); await p.evaluate(() => { try { RS.director.end(); } catch (e) {} }); await sleep(2500); await look(p, `${mode} receipt`, VIEWS[0]); } }
+        C.ok(!p.errors.length, `${place}: errors ${p.errors.slice(0, 2).join(' | ')}`);
+      } catch (e) { C.ok(false, `${place} ${modes}: ${e.message.slice(0, 200)}`); }
+      if (p) await p.context().close();
+      if (on('PC')) { const q = await newPage(b, { width: 1280, height: 720 }), pc = { W: 1280, H: 720, tag: '1280x720' };
+        try { await startGame(q, { place, mode: modes[0], dev: false, extra: '&q=low' });
+          for (const [i, mode] of modes.entries()) { await next(q, mode, !i); await sleep(+(process.env.WAITS || 3000)); await look(q, `${mode} quiet`, pc);
+            if (!/boss|snd|prophunt|imposter/.test(mode)) { await q.evaluate(() => { const D = RS.director, fx = D.g.fx; fx.removeAll(); fx.cardT = -1; D.showAnnounce({ id: 'tommy', name: 'Tommy' }, 'pepsi', null); fx.setCountdown('NEXT ATTACK IN 12'); }); await sleep(1800); await look(q, `${mode} card`, pc); await q.evaluate(() => RS.director.g.fx.hideCard()); }
+            if (STATES.includes('caption')) await caption(q, mode, pc); }
+          C.ok(!q.errors.length, `1280x720 ${place}: errors ${q.errors.slice(0, 2).join(' | ')}`);
+        } catch (e) { C.ok(false, `1280x720 ${place} ${modes}: ${e.message.slice(0, 200)}`); }
+        await q.context().close(); } }
+    // IN A ROOM (two fake players): the lobby and the room's game, PAUSE, CHAT and VOICE in the corner
+    let lobbyDone = !on('LOBBY');
+    for (const [place, modes] of on('ROOM') ? groups(LIST.filter(pm => !ROOMLESS.has(pm.split('/')[1]))) : []) {
+      const p = await newPage(b, { width: 390, height: 844, mobile: true }), cdp = await p.context().newCDPSession(p), ev = (f, a) => p.evaluate(f, a);
+      try {
+        await cdp.send('Emulation.setSafeAreaInsetsOverride', { insets: { top: 47, bottom: 34 } }).catch(() => {});
+        await p.addInitScript(() => { try { sessionStorage.setItem('rs_devmp_ok', '1'); } catch (e) {} });
+        await p.goto(`http://game.local/index.html?q=low&devmp=2&relay=${encodeURIComponent(host.url)}`, { timeout: 240000 });
+        await p.waitForFunction(() => { const m = window.ronnieMP; return m && m.net && m.net.players.size === 2 && [...m.net.players.values()].every(q => q.ready); }, null, { timeout: 240000, polling: 1000 });
+        if (!lobbyDone) { lobbyDone = true; for (const v of VIEWS) { await view(p, cdp, v); await sleep(400);      // (THE LOBBY, once: every button tappable)
+          if (SHOTS) await p.screenshot({ path: `${SHOTS}/ov_lobby_${v.tag}.png`, timeout: 120000 }).catch(() => {});
+          await buttons(p, 'lobby', v, '.screen.on[data-s="room"]'); } }
+        await view(p, cdp, VIEWS[0]);
+        await ev(() => document.getElementById('room-go').click()); await sleep(500);
+        await ev((pl) => { document.querySelector(`.scene[data-id="${pl}"]`).click(); document.querySelector('.screen[data-s="place"] .bigbtn').click(); }, place); await sleep(600);
+        const card = /^bulkoff/.test(modes[0]) ? 'eatoff' : modes[0];      // (the eat-off's variants are behind its card's STEP 2: straight into the ranked one, after)
+        for (let k = 0; k < 4 && !(await ev((m) => { const f = document.querySelector(`.flip[data-id="${m}"]`); return !f || f.classList.contains('sel'); }, card)); k++) { await ev((m) => document.querySelector(`.flip[data-id="${m}"]`).click(), card); await sleep(350); }
+        await ev(() => { const n = document.querySelector('.screen.on[data-s="mode"] .bigbtn'); n && n.click(); }); await sleep(600);
+        await ev(() => document.getElementById('go').click());
+        await p.waitForFunction(() => { const st = document.getElementById('start'), g = window.RS && document.body.classList.contains('ready') && st && st.classList.contains('gone'); if (g) { const bt = document.querySelector('#play-flat'); if (bt && bt.offsetParent) bt.click(); } return g && !RS.player.menuLock; }, null, { timeout: 420000, polling: 1000 });
+        for (const [i, mode] of modes.entries()) { await next(p, mode, !i);
+          await sleep(+(process.env.WAITS || 6000));
+          await ev(() => { const c = window.__fakes && window.__fakes.bots[0]; if (c) c.send({ t: 'chat', s: 'come on lads' }); }); await sleep(1200);      // (a chat line, so the log shows)
+          await states(p, cdp, mode + ' room', true); }
+        C.ok(!p.errors.length, `${place} room: errors ${p.errors.slice(0, 2).join(' | ')}`);
+      } catch (e) { C.ok(false, `${place} room ${modes}: ${e.message.slice(0, 200)}`); }
+      await p.context().close(); }
+    // THE DEV PANEL (developer mode), on an upright phone with a notch and on its side
+    if (on('DEV')) { const p = await newPage(b, { width: 390, height: 844, mobile: true }), cdp = await p.context().newCDPSession(p);
+      try { await startGame(p, { place: 'grid', mode: 'roam', dev: true, extra: '&q=low' }); await sleep(2000);      // (the blank test grid: quick to load)
+        for (const v of VIEWS.filter(v => v.tag === '390x844n' || v.tag === '844x390')) { await view(p, cdp, v);      // (the panel opens with developer mode: shut first, for the game's own screen)
+          const was = await p.evaluate(() => document.getElementById('dev-panel').classList.contains('on')); if (was) { await p.evaluate(() => document.getElementById('dev-btn').click()); await sleep(500); }
+          await look(p, 'dev quiet', v);
+          const opened = await p.evaluate(() => { const t = document.getElementById('dev-btn'); if (!t || !t.checkVisibility()) return false; t.click(); return document.getElementById('dev-panel').classList.contains('on'); });
+          C.ok(opened, `${v.tag} dev: the dev panel didn't open`);
+          if (opened) { await sleep(900); await look(p, 'dev panel', v, { modal: '#dev-panel' }); await buttons(p, 'dev panel', v, '#dev-panel'); } }
+        C.ok(!p.errors.length, `dev: errors ${p.errors.slice(0, 2).join(' | ')}`);
+      } catch (e) { C.ok(false, `dev: ${e.message.slice(0, 200)}`); }
+      await p.context().close(); }
+    // THE QUEST (IWER): no page HUD on the screen in a headset, and its 3D boxes (the wrist box, the attack card) apart.
+    // (VR is paused in config.js: this runs with VR=1, like the other headset tests)
+    if (on('VRHUD') && VR_ON) { const p = await newPage(b, { width: 900, height: 560, xr: true }), vr = { W: 900, H: 560, tag: 'quest' };
+      try {
+        await p.addInitScript(() => { try { sessionStorage.setItem('rs_dev', '1'); } catch (e) {} });
+        await p.goto('http://game.local/index.html?go=1&place=grid&mode=roam&q=low', { timeout: 240000 });
+        await p.waitForFunction(() => window.RS && document.body.classList.contains('ready') && !document.querySelector('#loadscreen.on'), null, { timeout: 240000 });
+        await p.evaluate(() => { RS.renderer.xr.setFramebufferScaleFactor(0.12); const e = document.getElementById('enter-vr'); if (e) e.click(); });
+        const inVR = await p.waitForFunction(() => RS.renderer.xr.isPresenting, null, { timeout: 60000 }).then(() => true, () => false);
+        C.ok(inVR, 'quest: never got into the headset');
+        if (inVR) { await p.evaluate(() => { const D = RS.director, fx = D.g.fx; fx.removeAll(); fx.cardT = -1; D.showAnnounce({ id: 'tommy', name: 'Tommy' }, 'pepsi', null); fx.setCountdown('NEXT ATTACK IN 12'); }); await sleep(1500);
+          const dom = await p.evaluate(() => ['tl-hud', 'eo-hud', 'menu-btn', 'chat-btn', 'vc-bar', 'mp-chip', 'nextAttack', 'chat-log', 'ron-cap'].filter(id => { const e = document.getElementById(id); return e && e.checkVisibility && e.checkVisibility({ opacityProperty: true, visibilityProperty: true }); }));
+          C.ok(!dom.length, `quest: page HUD showing in the headset: ${dom.join(', ')}`); await look(p, 'card (headset)', vr, { noDom: true }); }
+        C.ok(!p.errors.length, `quest: errors ${p.errors.slice(0, 2).join(' | ')}`);
+      } catch (e) { C.ok(false, `quest: ${e.message.slice(0, 200)}`); }
+      await p.context().close(); }
+    else if (on('VRHUD')) console.log('  quest: skipped, VR is paused (config VR_ENABLED false; VR=1 runs it)');
+  } finally { await b.close(); if (host) await host.close(); }
   return C.fails;
 }

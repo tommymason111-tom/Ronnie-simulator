@@ -11,7 +11,7 @@
 // state each frame (tlState); layout() in main.js treats this box as the top-left box (everything else goes under it).
 // The look's shared bits (.tl-pn panel, .tl-pl pill, faces) are used by those other files too.
 const CSS = `
-#tl-hud { position: fixed; z-index: 20; left: max(10px, env(safe-area-inset-left)); top: max(10px, env(safe-area-inset-top)); display: none; pointer-events: none; transform-origin: 0 0; transform: scale(var(--tls, 1));
+#tl-hud { position: fixed; z-index: 20; left: max(10px, env(safe-area-inset-left)); top: max(10px, env(safe-area-inset-top)); display: none; pointer-events: none; transform-origin: 0 0; transform: scale(calc(var(--tls, 1) * var(--tlfit, 1)));      /* (--tlfit: main.js layout() shrinks it to clear the corner's buttons) */
   font-family: "Arial Black", Impact, Arial, sans-serif; color: #fff3d6; --navy: #14204f; --brass: #f0b440; --cream: #fff3d6; --red: #ff5252; --sage: #a8d08d; }
 body.flat:not(.in-vr):not(.gameover):not(.paused) #tl-hud.on { display: block; }
 @media (min-width: 900px) and (min-height: 600px) { #tl-hud { --tls: 1.3; } }

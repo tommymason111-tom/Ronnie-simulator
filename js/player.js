@@ -915,6 +915,18 @@ export class Player {
     g.textAlign = 'left'; g.fillStyle = p.waiting ? '#ffb050' : '#a8d08d'; g.font = `900 28px ${FONT}`; g.fillText(p.waiting ? `${p.waiting} WAITING AT THE BAR` : 'NOBODY WAITING', 34, 262);
   }
 
+  // on a screen: the box at full size (sc0) and its top-left corner's inset from the screen's (x0, y0: metres at d, px
+  // screen pixels a metre there): a bit bigger on an upright phone, inside the notch (wristSafe, from main.js layout()),
+  // under Date Night's film bar (hudTop, pixels)
+  wristFlat() {
+    const d = 0.3, hh = d * Math.tan(THREE.MathUtils.degToRad(this.camera.fov / 2)), hw = hh * this.camera.aspect, px = Math.max(1, innerHeight) / (2 * hh), S = this.wristSafe || {};
+    return { d, hh, hw, px, sc0: Math.min(1.25, hw * (this.camera.aspect < 1 ? 1.12 : 0.9) / 0.1), x0: Math.max(0.008, (S.l || 0) / px), y0: Math.max(0.024, (S.t || 0) / px) + (this.hudTop || 0) / px };
+  }
+  // where the drawn part of the box is on the screen at full size (no kick): { left, top, right, bottom } in pixels
+  wristNat() {
+    const F = this.wristFlat(), u = this.wristUsed || [1, 1], l = F.x0 * F.px, t = F.y0 * F.px;
+    return { left: l, top: t, right: l + 0.1 * F.sc0 * u[0] * F.px, bottom: t + 0.075 * F.sc0 * u[1] * F.px };
+  }
   updateWristParent(xr) {
     let parent = null, mode = 'flat';
     if (!xr) parent = this.camera;
@@ -924,9 +936,8 @@ export class Player {
       else if (left) { parent = left.grip; mode = 'grip'; }
     }
     if (mode === 'flat' && parent) {   // pin to the top-left corner of the screen, whatever its shape
-      const d = 0.3, hh = d * Math.tan(THREE.MathUtils.degToRad(this.camera.fov / 2)), hw = hh * this.camera.aspect;
-      const sc = Math.min(1.25, hw * (this.camera.aspect < 1 ? 1.12 : 0.9) / 0.1);     // (a phone held upright: a bit bigger, easier to read)
-      this.wrist.position.set(-hw + 0.05 * sc + 0.008, hh - 0.0375 * sc - 0.024 - (this.hudTop || 0) / Math.max(1, innerHeight) * 2 * hh, -d);      // (hudTop: Date Night's film bar, in pixels)
+      const F = this.wristFlat(), sc = F.sc0 * (this.wristFit || 1);      // (wristFit: main.js layout() shrinks it to clear the corner's buttons)
+      this.wrist.position.set(-F.hw + F.x0 + 0.05 * sc, F.hh - F.y0 - 0.0375 * sc, -F.d);
       this.wrist.scale.setScalar(sc); this.wristBase = sc;
     }
     if (parent === this.wristParent) return;
