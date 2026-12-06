@@ -25,12 +25,13 @@ export function buildPlan(renderer, scene, room, opts = {}) {
   const ppm = Math.min(28, 1024 / Math.max(W, D)), RW = Math.max(16, Math.round(W * ppm)), RH = Math.max(16, Math.round(D * ppm));
   const base = room.floorAt ? (room.floorAt(room.start ? room.start.x : 0, room.start ? room.start.z : 0) || 0) : 0, cut = base + (opts.cut ?? CUT);
   const mat = new THREE.ShaderMaterial({ side: THREE.DoubleSide, vertexColors: true,
-    uniforms: { uCol: { value: new THREE.Color(1, 1, 1) }, uVC: { value: 0 }, uCut: { value: cut } },
-    vertexShader: `uniform vec3 uCol; uniform float uVC; varying float vY; varying vec3 vC; void main() { vec4 p = vec4(position, 1.0);
+    uniforms: { uCol: { value: new THREE.Color(1, 1, 1) }, uVC: { value: 0 }, uCut: { value: cut }, uLow: { value: base + 1.4 }, uY: { value: new THREE.Vector2(0, 0) } },
+    vertexShader: `uniform vec3 uCol; uniform float uVC; uniform float uCut; uniform float uLow; uniform vec2 uY; varying float vY; varying vec3 vC; void main() { vec4 p = vec4(position, 1.0), lo = vec4(0.0, uY.x, 0.0, 1.0), hi = vec4(0.0, uY.y, 0.0, 1.0);
       #ifdef USE_INSTANCING
-        p = instanceMatrix * p;
+        p = instanceMatrix * p; lo = instanceMatrix * lo; hi = instanceMatrix * hi;
       #endif
       p = modelMatrix * p; vY = p.y; vC = uCol;
+      if ((modelMatrix * lo).y > uLow && (modelMatrix * hi).y > uCut) vY = 1e4;      // (something overhead that the cut would slice: a parasol's canopy, a hanging lamp. Left out whole, not drawn as a ring)
       #ifdef USE_COLOR
         vC *= mix(vec3(1.0), color.rgb, uVC);
       #endif
@@ -44,7 +45,7 @@ export function buildPlan(renderer, scene, room, opts = {}) {
   const hidden = [], hooked = [], cache = new Map(), col = new THREE.Color();
   // each thing in its own colour: set just before it's drawn
   const colOf = (m) => { col.setRGB(1, 1, 1); if (!m) return col; if (m.color) col.copy(m.color); const t = m.map && texAvg(m.map, cache); if (t) col.multiply(t); if (m.emissive && m.emissiveIntensity > 0.5 && !m.map) col.add(m.emissive); return col; };
-  const before = function (r, sc, c2, geo, m2, group) { const ms = this.material, m = Array.isArray(ms) ? ms[(group && group.materialIndex) || 0] : ms; mat.uniforms.uCol.value.copy(colOf(m)); mat.uniforms.uVC.value = geo && geo.attributes.color && m && m.vertexColors ? 1 : 0; mat.uniformsNeedUpdate = true; };
+  const before = function (r, sc, c2, geo, m2, group) { const ms = this.material, m = Array.isArray(ms) ? ms[(group && group.materialIndex) || 0] : ms; mat.uniforms.uCol.value.copy(colOf(m)); mat.uniforms.uVC.value = geo && geo.attributes.color && m && m.vertexColors ? 1 : 0; if (geo && !geo.boundingBox) geo.computeBoundingBox(); const bb = geo && geo.boundingBox; mat.uniforms.uY.value.set(bb ? bb.min.y : 0, bb ? bb.max.y : 0); mat.uniformsNeedUpdate = true; };
   scene.traverse(o => { if (!o.visible) return; const ms = o.material ? [].concat(o.material) : [];
     let skip = o.isSprite || o.isPoints || o.isLine || !!o.userData.foliage || (o.renderOrder && Math.abs(o.renderOrder) >= 90);
     if (!skip && o.isMesh) for (const m of ms) if (!m || m.isShaderMaterial || m.blending === THREE.AdditiveBlending || (m.transparent && m.opacity < 0.4) || m.colorWrite === false) skip = true;
@@ -145,10 +146,10 @@ export class MapView {
     const col = m.col || '#fff';
     if (m.k === 'me' || ((m.k === 'mate' || m.k === 'foe') && yaw !== undefined && big)) { if (yaw !== undefined) g.rotate(-yaw); const r = (m.k === 'me' ? 7 : 5.5) * sz; g.beginPath(); g.moveTo(0, -r * 1.2); g.lineTo(r * 0.85, r * 0.8); g.lineTo(0, r * 0.35); g.lineTo(-r * 0.85, r * 0.8); g.closePath(); g.fillStyle = col; g.fill(); g.lineWidth = 2 * sz / 1.6; g.strokeStyle = '#000'; g.stroke(); }
     else if (m.k === 'mate' || m.k === 'foe') { g.beginPath(); g.arc(0, 0, 4.5 * sz, 0, 7); g.fillStyle = col; g.fill(); g.lineWidth = 1.6 * sz / 1.6; g.strokeStyle = '#000'; g.stroke(); }
-    else if (m.k === 'site') { g.rotate(rot); const r = 8 * sz; if (big && m.r) { g.beginPath(); g.arc(0, 0, m.r * this.plan.ppm, 0, 7); g.fillStyle = 'rgba(240,180,64,0.22)'; g.fill(); g.setLineDash([6, 4]); g.lineWidth = 2.5; g.strokeStyle = '#f0b440'; g.stroke(); g.setLineDash([]); }
+    else if (m.k === 'site') { g.rotate(rot); const r = 8 * sz; if (big && m.r) { g.beginPath(); g.arc(0, 0, m.r * this.plan.ppm, 0, 7); g.fillStyle = 'rgba(240,180,64,0.18)'; g.fill(); }      // (the site's area: a soft patch, no ring round it)
       g.fillStyle = 'rgba(10,12,22,0.88)'; g.fillRect(-r, -r, 2 * r, 2 * r); g.lineWidth = 2 * sz / 1.6; g.strokeStyle = col; g.strokeRect(-r, -r, 2 * r, 2 * r); g.fillStyle = col; g.font = `900 ${Math.round(11 * sz)}px "Arial Black", Arial, sans-serif`; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText(m.t || '?', 0, 1); }
     else if (m.k === 'bomb') { g.rotate(rot); g.font = `${Math.round(11 * sz)}px system-ui, sans-serif`; g.textAlign = 'center'; g.textBaseline = 'middle'; g.beginPath(); g.arc(0, 0, 8 * sz, 0, 7); g.fillStyle = 'rgba(200,20,20,0.9)'; g.fill(); g.lineWidth = 2; g.strokeStyle = '#fff'; g.stroke(); g.fillText('\uE026', 0, 1); }
-    else if (m.k === 'spawn') { g.rotate(rot); const r = 7 * sz; g.beginPath(); g.arc(0, 0, r, 0, 7); g.fillStyle = 'rgba(0,0,0,0.55)'; g.fill(); g.lineWidth = 2; g.strokeStyle = col; g.setLineDash([3, 3]); g.stroke(); g.setLineDash([]); }
+    else if (m.k === 'spawn') { g.rotate(rot); const r = 5.5 * sz; g.beginPath(); g.moveTo(0, -r); g.lineTo(r, 0); g.lineTo(0, r); g.lineTo(-r, 0); g.closePath(); g.fillStyle = col; g.fill(); g.lineWidth = 1.6 * sz / 1.6; g.strokeStyle = '#000'; g.stroke(); }      // (a spawn: a small diamond in its team's colour, not a ring)
     if (big && m.t && m.k !== 'site' && m.k !== 'bomb' && this.lbl && this.lbl.has(m)) { g.rotate(yaw !== undefined && (m.k === 'me' || m.k === 'mate' || m.k === 'foe') ? yaw : 0); g.font = `900 ${Math.round(8 * sz)}px "Arial Black", Arial, sans-serif`; g.textAlign = 'center'; g.textBaseline = 'top'; g.lineWidth = 3; g.strokeStyle = 'rgba(0,0,0,0.85)'; g.strokeText(m.t, 0, 8 * sz); g.fillStyle = '#fff'; g.fillText(m.t, 0, 8 * sz); }
     g.restore();
   }

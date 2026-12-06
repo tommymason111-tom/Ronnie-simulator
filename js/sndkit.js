@@ -534,7 +534,7 @@ export function laptopScreen() {
 // ---- the bomb sites: a red circle on the floor, a warning sign in it with the site's letter (one picture each)
 export function siteTexture(letter) {
   const cv = document.createElement('canvas'); cv.width = cv.height = 512; const g = cv.getContext('2d'), c = 256;
-  g.beginPath(); g.arc(c, c, 236, 0, Math.PI * 2); g.fillStyle = 'rgba(220,24,24,0.22)'; g.fill(); g.lineWidth = 22; g.strokeStyle = '#e01b1b'; g.stroke();
+  g.beginPath(); g.arc(c, c, 236, 0, Math.PI * 2); g.fillStyle = 'rgba(220,24,24,0.22)'; g.fill();      // (a soft red patch, no ring round its edge: the owner's call, 2026-12-06)
   // the warning sign: a yellow triangle edged in black, the ! in it; the letter under it
   const tri = (s, col) => { g.beginPath(); g.moveTo(c, 188 - s); g.lineTo(c + 112 + s, 380 + s * 0.55); g.lineTo(c - 112 - s, 380 + s * 0.55); g.closePath(); g.fillStyle = col; g.fill(); };
   g.lineJoin = 'round'; tri(18, '#111'); tri(0, '#f0b440');

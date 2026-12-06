@@ -170,7 +170,6 @@ export class SearchDestroy {
     this.lapGeo = laptopGeo(); this.lapScr = new THREE.MeshBasicMaterial({ map: laptopScreen() }); this.laptops = [];
     this.bombMesh.visible = false; this.bombMesh.name = 'sd bomb'; this.grp.add(this.bombMesh);
     this.bombBeam = new THREE.Mesh(new THREE.CylinderGeometry(0.22, 0.22, 5, 16, 1, true).translate(0, 2.5, 0), new THREE.MeshBasicMaterial({ map: this.beamTex(), transparent: true, depthWrite: false, side: THREE.DoubleSide, color: 0xff3b3b })); this.bombBeam.visible = false; this.bombBeam.renderOrder = 3; this.grp.add(this.bombBeam);
-    this.bombRing = new THREE.Mesh(new THREE.TorusGeometry(SD.BOMB_R, 0.03, 6, 40).rotateX(Math.PI / 2), new THREE.MeshBasicMaterial({ color: 0xff3b3b })); this.bombRing.visible = false; this.grp.add(this.bombRing);
     // VR: the aiming laser
     this.laser = new THREE.Line(new THREE.BufferGeometry().setFromPoints([new THREE.Vector3(), new THREE.Vector3(0, 0, -8)]), new THREE.LineBasicMaterial({ color: 0xff5a3d, transparent: true, opacity: 0.55 })); this.laser.visible = false; this.laser.frustumCulled = false; this.grp.add(this.laser);
   }
@@ -872,18 +871,17 @@ export class SearchDestroy {
       av.impRed = !!enemy; if (av.tag) av.tag.visible = (!enemy || (f.alive && f.seen)) && !(round && !f.alive) && !this.pickOpen && !(this.spect === id && this.viewCamNow) && !close; }
     this.teamMarks();
   }
-  // your side, marked: a team-coloured band round both arms of everyone, and over each team-mate's head a little
-  // chevron in your colour (seen through walls, faint, so you know where they are; enemies get nothing through walls)
+  // your side, marked: over each team-mate's head a little chevron in your colour (seen through walls, faint, so you know
+  // where they are; enemies get nothing through walls). No arm bands or rings on anyone (the owner's call, 2026-12-06):
+  // the name tags (an enemy's red), the chevrons, the scoreboard's colours and the map tell the teams apart
   teamMarks() {
-    if (!this.bandM) { this.bandM = new THREE.InstancedMesh(new THREE.TorusGeometry(0.075, 0.022, 6, 14), new THREE.MeshBasicMaterial({ color: 0xffffff }), 48); this.bandM.count = 0; this.bandM.frustumCulled = false; this.bandM.name = 'sd armbands'; this.bandM.setColorAt(0, new THREE.Color(1, 1, 1)); this.grp.add(this.bandM);
+    if (!this.allyTex) {
       const cv = document.createElement('canvas'); cv.width = 64; cv.height = 64; const g = cv.getContext('2d'); g.fillStyle = '#fff'; g.strokeStyle = '#000'; g.lineWidth = 6; g.beginPath(); g.moveTo(8, 18); g.lineTo(32, 44); g.lineTo(56, 18); g.lineTo(46, 12); g.lineTo(32, 28); g.lineTo(18, 12); g.closePath(); g.stroke(); g.fill();
       const tx = new THREE.CanvasTexture(cv); tx.colorSpace = THREE.SRGBColorSpace; this.allyTex = tx; this.allies = []; }
-    const mt = this.myTeam(), round = this.inRound(), q = new THREE.Quaternion(), qx = new THREE.Quaternion().setFromAxisAngle(new THREE.Vector3(1, 0, 0), Math.PI / 2), m4 = new THREE.Matrix4(), col = new THREE.Color(), h = new THREE.Vector3(); let n = 0, a = 0;
-    for (const [id, f] of this.F) { if (id === this.me || !round) continue; const av = this.avatar(id), r = av && av.c && av.c.rag; if (!r || !f.alive) continue;
-      for (const part of ['uArmL', 'uArmR']) { const P = r.parts[part]; if (!P || n >= 48) continue; const bq = P.body.quaternion; q.set(bq.x, bq.y, bq.z, bq.w).multiply(qx); m4.compose(r.pos(part, h), q, _w.setScalar(1)); this.bandM.setMatrixAt(n, m4); this.bandM.setColorAt(n, col.setHex(TEAMS[f.team].hex)); n++; }
+    const mt = this.myTeam(), round = this.inRound(), h = new THREE.Vector3(); let a = 0;
+    for (const [id, f] of this.F) { if (id === this.me || !round || !f.alive) continue;
       if (mt && f.team === mt && !(this.spect === id && this.viewCamNow) && this.headOf(id, h)) { let sp = this.allies[a]; if (!sp) { sp = new THREE.Sprite(new THREE.SpriteMaterial({ map: this.allyTex, transparent: true, depthTest: false, depthWrite: false, opacity: 0.7 })); sp.renderOrder = 11; this.grp.add(sp); this.allies[a] = sp; }
         const d = Math.max(1, this.hd(h, this.g.player.head)), s2 = 0.12 + d * 0.012; sp.visible = !this.pickOpen && !this.my.scoped; sp.material.color.setHex(TEAMS[mt].hex); sp.scale.set(s2, s2, 1); sp.position.set(h.x, h.y + 0.62 + d * 0.01, h.z); a++; } }
-    this.bandM.count = n; this.bandM.instanceMatrix.needsUpdate = true; if (this.bandM.instanceColor) this.bandM.instanceColor.needsUpdate = true;
     for (let i = a; i < this.allies.length; i++) this.allies[i].visible = false;
   }
   // someone hit (everyone's game): their body reacts to where (a head snaps back, a body shot staggers, a leg buckles)
@@ -912,10 +910,10 @@ export class SearchDestroy {
         if (planting) { const k = clamp((t - (car.actT || t)) / SD.PLANT_T, 0, 1); m.position.set(h.x - Math.sin(yaw) * 0.55, this.floor(h.x, h.z) + 0.25 * (1 - k) + 0.02, h.z - Math.cos(yaw) * 0.55); m.rotation.set(0, yaw + Math.PI, 0); m.scale.setScalar(1); }
         else { m.position.set(h.x + Math.sin(yaw) * 0.32, h.y - 0.75, h.z + Math.cos(yaw) * 0.32); m.rotation.set(0, yaw, 0); m.scale.setScalar(0.7); } show = true; } }
     else if ((B.st === 'dropped' || B.st === 'planted' || B.st === 'defused') && B.p) { m.position.set(B.p[0], this.floor(B.p[0], B.p[1]) + 0.02, B.p[1]); m.scale.setScalar(1); if (B.st === 'dropped') m.rotation.set(0.3, t * 0.8, 0.2); else m.rotation.set(0, 0, 0); show = true; }
-    m.visible = show && B.st !== 'boom'; this.bombRing.visible = show && (B.st === 'dropped' || B.st === 'planted');
+    m.visible = show && B.st !== 'boom';
     // (a beam of light up from it once it's down: dropped (orange) or planted (red, pulsing))
-    this.bombBeam.visible = this.bombRing.visible; if (this.bombBeam.visible) { this.bombBeam.position.set(m.position.x, m.position.y, m.position.z); this.bombBeam.material.color.setHex(B.st === 'dropped' ? 0xff9f1c : 0xff3b3b); this.bombBeam.material.opacity = B.st === 'planted' ? 0.6 + 0.4 * Math.sin(t * 8) : 1; }
-    if (this.bombRing.visible) { this.bombRing.position.set(m.position.x, m.position.y + 0.03, m.position.z); this.bombRing.material.color.setHex(B.st === 'dropped' ? 0xff9f1c : 0xff3b3b); this.bombRing.scale.setScalar(1 + Math.sin(t * 6) * 0.04); }
+    this.bombBeam.visible = show && (B.st === 'dropped' || B.st === 'planted');      // (no ring on the floor round it: the owner's call)
+    if (this.bombBeam.visible) { this.bombBeam.position.set(m.position.x, m.position.y, m.position.z); this.bombBeam.material.color.setHex(B.st === 'dropped' ? 0xff9f1c : 0xff3b3b); this.bombBeam.material.opacity = B.st === 'planted' ? 0.6 + 0.4 * Math.sin(t * 8) : 1; }
     // its clock: the seconds left when it's planted (red), dashes otherwise
     const left = B.st === 'planted' ? Math.max(0, this.bombAt - t) : -1, face = B.st === 'planted' ? `00:${String(Math.ceil(left)).padStart(2, '0')}` : B.st === 'defused' ? 'OFF' : planting ? '*'.repeat(1 + Math.floor((t * 4) % 4)) : '--:--';
     if (face !== this.faceWas && m.visible) { this.faceWas = face; this.face.draw(face); }

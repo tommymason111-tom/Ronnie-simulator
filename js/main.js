@@ -1188,7 +1188,11 @@ body.flat.mpon #chat-log { display: flex; }
         placed.push(bhr); } }
     // then the left column, under the Eat Meter: a game's own panel (Imposter's jobs, Prop Hunt's feed, Run the Pub's
     // events), the room chip, the chat lines. Anything that would land on something already there steps down below it
-    for (const id of ['sd-top', 'sd-left']) { const r = R($(id)); if (r) placed.push(r); }      // (Search & Destroy's score bar and notes: they place themselves, and nothing goes on them)
+    // (Search & Destroy's score bar, then its notes: just under anything already placed that they'd sit on (the corner's
+    // PAUSE / CHAT / VOICE row, the room chip, the box), a gap between; then nothing goes on them)
+    for (const id of ['sd-top', 'sd-left']) { const el = $(id); if (!el) continue; if (el.style.top) el.style.top = ''; let r = R(el); if (!r) continue;
+      const hits = placed.filter(p => p.left < r.right && p.right > r.left && p.top < r.bottom && p.bottom + gap > r.top);
+      if (hits.length) { el.style.top = Math.round(Math.max(...hits.map(p => p.bottom)) + gap) + 'px'; r = R(el); } placed.push(r); }
     let y = Math.max(m ? m.bottom + gap : Math.max(10, safeT()), chipLeftB); const x = m ? Math.max(6, m.left) : Math.max(10, safeL());
     if (bhr && bhr.left < x + 200) y = Math.max(y, bhr.bottom + gap);      // (nothing on the left goes up under the boss's bar)
     // RUN THE PUB on an upright phone: TO DO (left) and ORDERS (right) side by side under the box, short versions of both
@@ -2385,7 +2389,7 @@ function meshBox(m) { let x0 = 1e9, y0 = 1e9, x1 = -1e9, y1 = -1e9, ok = true; c
 function wristBox() { const r = meshBox(player.wrist), u = player.wristUsed; if (!r || !u || !player.flatMode || renderer.xr.isPresenting) return r; return { x0: r.x0, y0: r.y0, x1: r.x0 + (r.x1 - r.x0) * u[0], y1: r.y0 + (r.y1 - r.y0) * u[1] }; }
 const noteHit = (a, b, m = 4) => a.x0 < b.x1 + m && a.x1 > b.x0 - m && a.y0 < b.y1 + m && a.y1 > b.y0 - m;
 const CARD_AVOID = ['menu-btn', 'chat-btn', 'mm-mini', 'btn-sprint', 'btn-emote', 'btn-eat', 'btn-throw', 'knob', 'vc-bar', 'net-stats', 'pause-voice'];
-const NOTE_DOM = ['tl-hud', 'eo-hud', 'nextAttack', 'hint', 'imp-alert', 'ph-top', 'ph-pop', 'pu', 'pu-hud', 'warm-bar', 'boss-hud', 'rp-jobpop', 'rp-note', 'rp-orders', 'rp-events', 'imp-tasks', 'ph-feed', 'mp-chip', 'chat-log'];
+const NOTE_DOM = ['tl-hud', 'eo-hud', 'nextAttack', 'hint', 'imp-alert', 'ph-top', 'ph-pop', 'pu', 'pu-hud', 'warm-bar', 'boss-hud', 'rp-jobpop', 'rp-note', 'rp-orders', 'rp-events', 'imp-tasks', 'ph-feed', 'mp-chip', 'chat-log', 'sd-top', 'sd-left', 'sd-feed', 'sd-ammo'];      // (Search & Destroy's score bar, notes, kill feed and ammo box too: its SEARCH & DESTROY banner, up as the shop shut, sat on its notes, feed and map, 2026-12-06)
 // (what a speech bubble or floating word keeps off: every HUD panel and button, the minimap too (Tommy's bubble sat on it))
 const BUBBLE_AVOID = [...new Set([...NOTE_DOM, ...CARD_AVOID, 'stick'])];
 // the page's boxes that a card or banner must not sit on (the corner's buttons, the touch buttons, the panels and pills, the eat meter)
