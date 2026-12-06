@@ -486,44 +486,6 @@ function chairGeo(v) {
   return (chairGeos[v] = merge(p));
 }
 
-// LEFTOVERS: what's left after the last bite (real size: props aren't made bigger), as detailed as the food they came from
-function wrapperGeo() {          // a scrunched-up ball of greaseproof paper: sharp creases, grease spots, a bit of red print
-  const s = new THREE.IcosahedronGeometry(0.026, 10), p = s.attributes.position, v = new THREE.Vector3();
-  for (let i = 0; i < p.count; i++) { v.fromBufferAttribute(p, i); const k = 1 + 0.16 * Math.sin(v.x * 260 + v.y * 170) * Math.cos(v.z * 210 - v.x * 90) + 0.09 * Math.abs(noise(v.x, v.y, v.z, 120)) - 0.05 + 0.04 * noise(v.x, v.y, v.z, 400); v.multiplyScalar(k); p.setXYZ(i, v.x, v.y * 0.85, v.z); }
-  s.computeVertexNormals(); const red = new THREE.Color(0xd32f2f), grease = new THREE.Color(0xd8c89a);
-  return merge([paint(part(s, 0xf4efe2), (c, v) => { if (Math.sin((v.y + v.x * 0.4) * 380) > 0.55) c.copy(red);      // (red stripes, crumpled)
-    if (noise(v.x, v.y, v.z, 140) > 0.45) c.lerp(grease, 0.6); darken(c, Math.max(0, noise(v.x, v.y, v.z, 700)) * 0.12); })]);
-}
-function crustGeo() {            // the crust end of a slice: a curved, blistered, toasted bar, cheese still stuck on, a smear of sauce
-  const bar = lumpy(new THREE.CylinderGeometry(0.012, 0.012, 0.13, 20, 24), 0.0012, 140); bar.rotateZ(Math.PI / 2);
-  const p = [paint(part(bar, 0xc9852f), (c, v) => { c.lerp(new THREE.Color(0xe8b060), Math.max(0, -v.y / 0.012) * 0.5); if (v.y > 0.004) c.lerp(new THREE.Color(0x8a4a18), (v.y - 0.004) * 60);
-      if (noise(v.x, v.y, v.z, 200) > 0.5) c.lerp(new THREE.Color(0x3a1e0a), 0.6); if (noise(v.x, v.y, v.z, 700) > 0.6) c.lerp(new THREE.Color(0xf3ead8), 0.4); })];   // (charred blisters, a dusting of flour)
-  const ch = lumpy(new THREE.BoxGeometry(0.115, 0.004, 0.02, 24, 1, 6), 0.0008, 160);
-  p.push(paint(part(ch, 0xf2b233, [0, 0.003, -0.016]), (c, v) => { if (noise(v.x, v.y, v.z, 120) > 0.3) c.lerp(new THREE.Color(0xc8781e), 0.5); }));
-  p.push(paint(part(lumpy(new THREE.BoxGeometry(0.05, 0.002, 0.008, 10, 1, 3), 0.0006, 300), 0xb3261e, [0.01, 0.0055, -0.02]), (c, v) => darken(c, Math.max(0, noise(v.x, v.y, v.z, 500)) * 0.3)));
-  const g = merge(p), q = g.attributes.position; for (let i = 0; i < q.count; i++) q.setZ(i, q.getZ(i) + 2.6 * q.getX(i) ** 2);      // (bent, as the edge of a round pizza is)
-  g.computeBoundingSphere(); return g;      // (a gentle bend: the normals as they were still look right)
-}
-function boneGeo() {             // a chicken bone gnawed clean: a shaft with a knobbly joint at each end, a scrap of fried skin
-  const p = [paint(part(lumpy(cyl(0.006, 0.007, 0.07, 14), 0.0004, 300), 0xf3ead6, [0, 0, 0], [0, 0, Math.PI / 2]), (c, v) => { c.lerp(new THREE.Color(0xd8c8a8), Math.max(0, noise(v.x, v.y, v.z, 200)) * 0.6); if (noise(v.x, v.y, v.z, 600) > 0.55) c.lerp(new THREE.Color(0xc88a6a), 0.5); })];
-  for (const x of [-0.037, 0.037]) for (const z of [0.005, -0.005]) p.push(paint(part(lumpy(sph(0.009, 14, 10), 0.0009, 400), 0xece0c6, [x, 0, z]), (c, v) => { c.lerp(new THREE.Color(0xf8f2e6), Math.max(0, noise(v.x, v.y, v.z, 300)) * 0.6); if (noise(v.x, v.y, v.z, 900) > 0.5) c.lerp(new THREE.Color(0xb87a5a), 0.45); }));
-  p.push(paint(part(lumpy(sph(0.012, 14, 10), 0.0016, 260), 0xb8662a, [0.012, 0.002, 0], [0, 0, 0], [1.4, 0.7, 0.9]), (c, v) => { const n = noise(v.x, v.y, v.z, 300); if (n > 0.2) c.lerp(new THREE.Color(0x7a3a12), 0.5); else c.lerp(new THREE.Color(0xd8903a), Math.max(0, -n) * 0.8); }));
-  return merge(p);
-}
-function chipboxGeo() {          // an empty chip carton, a bit squashed: a yellow band printed round it, grease soaked through, a stray chip, crumbs and a smear of ketchup
-  const band = new THREE.Color(0xffc107), grease = new THREE.Color(0x9a2a1a), wall = (g, tint) => paint(g, (c, v) => { if (Math.abs(v.y - 0.008) < 0.006) c.copy(band); if (tint && noise(v.x, v.y, v.z, 160) > 0.4) c.lerp(grease, 0.45); });
-  const p = [wall(part(box(0.07, 0.004, 0.05), 0xc62828, [0, -0.03, 0]), true)];
-  for (const [x, z, w, d] of [[0, 0.025, 0.07, 0.004], [0, -0.025, 0.07, 0.004], [0.035, 0, 0.004, 0.05], [-0.035, 0, 0.004, 0.05]])
-    p.push(wall(part(new THREE.BoxGeometry(w, 0.06, d, x ? 1 : 14, 12, x ? 10 : 1), 0xd32f2f, [x, 0, z], [x ? 0 : (z > 0 ? -0.12 : 0.12), 0, x ? (x > 0 ? 0.12 : -0.12) : 0]), true));
-  p.push(paint(part(lumpy(new THREE.BoxGeometry(0.06, 0.012, 0.012, 12, 2, 2), 0.0007, 300), 0xf2c14e, [0.003, -0.022, 0.006], [0, 0.4, 0.1]), (c, v) => { if (Math.abs(v.x - 0.003) > 0.026) c.lerp(new THREE.Color(0xa86a1e), 0.6); }));
-  for (let i = 0; i < 8; i++) p.push(part(new THREE.IcosahedronGeometry(0.0018 + (i % 3) * 0.0006, 0), 0xe0a040, [Math.cos(i * 2.3) * 0.025, -0.027, Math.sin(i * 1.9) * 0.018], [i, i * 2, 0]));
-  p.push(part(sph(0.006, 10, 6), 0xb3261e, [-0.016, -0.027, -0.012], [0, 0, 0], [1.6, 0.25, 1]));
-  return merge(p);
-}
-// which leftover each food leaves (anything else is gone in one)
-export const LEFTOVER = { burger: 'wrapper', hotdog: 'wrapper', kebab: 'wrapper', burrito: 'wrapper', taco: 'wrapper', sausageroll: 'wrapper', pasty: 'wrapper', choc: 'wrapper', crisps: 'wrapper', cupcake: 'wrapper',
-  pizza: 'crust', chicken: 'bone', fries: 'chipbox', nuggets: 'chipbox', onionrings: 'chipbox' };
-
 // ---------- BITES ----------
 // Each bite takes a real bite out of the food: a curved notch with teeth marks along its edge, deeper with every bite and
 // cut through every layer, so a burger shows its bun, patty, cheese and salad, a pizza loses its tip, a doughnut's ring
@@ -816,7 +778,6 @@ function meshFor(type, v = 0) {
   if (type === 'cup') { if (!geoCache.cup) geoCache.cup = cupGeo(-1); return new THREE.Mesh(geoCache.cup, vcLambert); }
   if (!geoCache[type]) geoCache[type] = { burger: burgerGeo, pizza: pizzaGeo, doughnut: doughnutGeo, broccoli: broccoliGeo, carrot: carrotGeo, celery: celeryGeo, sprout: sproutGeo, pint: pintGeoLow, shake: shakeGeo, poop: poopGeo,
     hotdog: hotdogGeo, fries: friesGeo, kebab: kebabGeo, chicken: chickenGeo, taco: tacoGeo, crisps: crispsGeo, choc: chocGeo, cookie: cookieGeo, icecream: icecreamGeo, sausageroll: sausageRollGeo,
-    wrapper: wrapperGeo, crust: crustGeo, bone: boneGeo, chipbox: chipboxGeo,
     croissant: croissantGeo, baguette: baguetteGeo, muffin: muffinGeo, painchoc: painchocGeo, swirl: swirlGeo, icedbun: icedbunGeo, pretzel: pretzelGeo,
     apple: appleGeo, pear: pearGeo, orange: orangeGeo, banana: bananaGeo, tomato: tomatoGeo, cucumber: cucumberGeo, pepper: pepperGeo, cauliflower: cauliflowerGeo, dart: dartGeo, beer: beerGeo, glass: glassGeo, cider: ciderGeo, sodagun: sodagunGeo, ...lowNew }[type]();
   if (!geoCache[type].userData.sealed && FOODS[type] && !FOODS[type].prop && !FOODS[type].drink && !FOODS[type].poop) { geoCache[type] = sealSolid(geoCache[type]); geoCache[type].userData.sealed = true; }      // (solid from every side: geo.js)
@@ -1181,7 +1142,7 @@ export class ItemManager {
       if ((it.netMirror && !it.ownedHere) || it.remoteOwner) continue;      // (multiplayer: whoever owns it moves it: the host, or whoever grabbed it last)
       if (it.resting) {
         it.restTime += dt;
-        if ((it.def.veg || it.empty || it.temp) && it.restTime > (it.def.leftover ? 25 : 6) && !it.shelf) this.remove(it);      // (leftovers lie about a while)
+        if ((it.def.veg || it.empty || it.temp) && it.restTime > 6 && !it.shelf) this.remove(it);
         continue;
       }
       // integrate

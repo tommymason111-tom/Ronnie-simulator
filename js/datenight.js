@@ -808,10 +808,9 @@ export class DateNight {
     g.addChonk(n); d.stats.chonk += n; g.G.eaten = (g.G.eaten || 0) + 1; g.G.wristDirty = true;
     this.sneaks++; this.haul += n; track('bites'); track('dnSneak');
     const p = at || (this.third ? this.ronHead().add({ x: 0, y: -0.12, z: -0.12 }) : g.player.mouth.clone().addScaledVector(g.player.fwd, 0.15));
-    try { g.crumbs.burst(p, [0xd9933f, 0x5a2e14, 0xffc21a, 0xfff3d0], 14, 1.2, null); } catch (e) {}
     g.words.show('+' + Math.round(n), p.clone().add({ x: 0, y: 0.18, z: 0 }), '#f0b440', 0.09, 0.7);
   }
-  crumbsAt(p) { try { this.g.crumbs.burst(p, [0xd9933f, 0x5a2e14, 0xffc21a, 0xfff3d0], 18, 1.4, null); } catch (e) {} }
+  crumbsAt(p) {}
   // a diner at a table near a spot says something (the raid)
   diner(at, line) { const grp = (this.d.dinerGroups || []).find(gp => gp.some(c => c.seat && Math.hypot(c.seat.x - at[0], c.seat.z - at[1]) < 1.3)); const c = grp && R(grp); if (c) this.live(c, line, 0); }
   // Dylan points at Ronnie: the whole room looks (a spotlight on the screen)

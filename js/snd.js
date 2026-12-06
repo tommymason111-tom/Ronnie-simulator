@@ -577,7 +577,7 @@ export class SearchDestroy {
     this.burst(at, [K.col, 0xffffff], 12, 1.4);
     if (by !== this.me) { sfx('sd_pickup', at, 0.6); return; }
     track('sdPicks');
-    if (K.heal) { sfx('sd_heal', null, 1); this.pop(`${K.icon} ${foodGuns() ? 'NOM! ' : ''}+${K.heal} \uE028`, '#a8d08d'); if (foodGuns()) this.g.crumbs && this.g.crumbs.burst && this.g.crumbs.burst(this.g.player.head.clone().addScaledVector(this.g.player.fwd, 0.3).add({ x: 0, y: -0.15, z: 0 }), [0xc8823a, 0x8a5a2e, 0xf0d090], 10); }
+    if (K.heal) { sfx('sd_heal', null, 1); this.pop(`${K.icon} ${foodGuns() ? 'NOM! ' : ''}+${K.heal} \uE028`, '#a8d08d');  }
     else if (K.ar) { sfx('sd_armour', null, 1); this.pop(`\uE00D +${K.ar} ARMOUR`, '#4fc3ff'); }
     else if (p.k === 'ammo') { this.refill(); sfx('sd_ammo', null, 1); this.pop('\uE076 AMMO TOPPED UP', '#f0b440'); }
     else if (K.perk) { this.my.perks[K.perk] = K.t ? this.clock + K.t : 1e9; sfx('sd_perk', null, 1); this.pop(`${K.icon} ${K.name}!`, '#ff4fd8');

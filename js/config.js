@@ -94,11 +94,6 @@ export const FOODS = {
   coffee:    { label: 'Coffee', chonk: 4, bites: 1, radius: 0.04, mass: 0.3, drink: true },
   soft:      { label: 'Soft drink', chonk: 8, bites: 1, radius: 0.038, mass: 0.3, drink: true },
   sodagun:   { label: 'Soft-drink gun', chonk: 0, bites: 1, radius: 0.04, mass: 0.4, prop: true, gun: true },
-  // what's left after the last bite (foods.js LEFTOVER): dropped from your mouth, throwable, gone after a while on the floor
-  wrapper:   { label: 'Scrunched-up wrapper', chonk: 0, bites: 1, radius: 0.028, mass: 0.02, prop: true, leftover: true },
-  crust:     { label: 'Pizza crust', chonk: 0, bites: 1, radius: 0.035, mass: 0.04, prop: true, leftover: true },
-  bone:      { label: 'Chicken bone', chonk: 0, bites: 1, radius: 0.03, mass: 0.03, prop: true, leftover: true },
-  chipbox:   { label: 'Empty chip box', chonk: 0, bites: 1, radius: 0.04, mass: 0.03, prop: true, leftover: true },
 };
 
 export const TUNING = {

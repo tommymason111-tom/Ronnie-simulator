@@ -35,7 +35,7 @@ import { buildGarden } from './levels/garden.js';
 import { buildPlan, MapView } from './minimap.js';
 import { Net, newCode } from './net.js';
 import { MPSync } from './mpsync.js';
-import { foodGlow, warmFood, LEFTOVER, biteStats } from './foods.js';
+import { foodGlow, warmFood, biteStats } from './foods.js';
 import { FoodDetail } from './fooddetail.js';      // (steam off hot food, condensation on cold drinks)
 import { EMOTES, CHAR_EMOTES, EmotePlayer, emoteInfo } from './emotes.js';
 import { mergeMaterialGroups, atlasSigns, viewW, viewH } from './perf.js';
@@ -239,11 +239,10 @@ items.onLand = (it, speed) => {
   else if (d.drink && !it.empty && speed > 2.5) { sfx(glassy ? 'hit_glass' : it.type === 'can' ? 'can' : 'hit_plastic', it.pos, v); sfx('slosh', it.pos, v * 0.8); }
   else sfx(it.type === 'can' ? 'can' : glassy ? 'hit_glass' : it.type === 'mug' ? 'hit_ceramic' : d.chair ? 'hit_wood' : d.mag || d.bag || d.mat ? 'hit_cardboard' : d.condiment || it.type === 'cup' || it.type === 'soft' ? 'hit_plastic' : d.prop ? 'hit_metal' : 'hit_soft', it.pos, v);
 };
-// PHYSICS FEEL: a hard landing kicks up a little puff of dust (and crumbs off food); a heavy one right by you jolts the view
+// PHYSICS FEEL: a hard landing kicks up a little puff of dust ; a heavy one right by you jolts the view
 { const _land = items.onLand;
   items.onLand = (it, speed) => { _land(it, speed);
     if (speed > 3.2) { const at = it.pos.clone(); at.y = Math.max(0.02, at.y - it.radius * 0.8);
-      crumbs.burst(at, it.def.drink || it.def.vessel || it.def.prop ? [0xd9d4c8, 0xbdb6a6, 0xeeeae0] : [0xc89850, 0xa8783a, 0xe0c080, 0xd9d4c8], Math.min(14, Math.round(speed * 2)), 0.5 + speed * 0.08);
       puffs.emit(speed > 6 ? 'hit' : 'dust', at, Math.min(8, 2 + Math.round(speed * 0.8)));
       if ((it.def.mass || 0) >= 1 && it.pos.distanceTo(player.head) < 3) player.shake(Math.min(0.8, speed / 8)); } }; }
 items.onSpawn = () => sfx('spawn', null, 0.15);
@@ -308,22 +307,6 @@ const SNACK_WORD = { burger: ['CHOMP!', 'MUNCH!', 'NOM!'], pizza: ['CRUNCH!', 'M
   croissant: ['FLAKY!', 'OUI OUI!'], baguette: ['CRUNCH!', 'OH LA LA!'], muffin: ['SQUISH!', 'CHOC!'], painchoc: ['FLAKY!', 'MAGNIFIQUE!'], swirl: ['SWIRL!', 'NOM!'], icedbun: ['STICKY!', 'NOM!'], pretzel: ['TWISTED!', 'CRUNCH!'],
   nuggets: ['NUGGIES!', 'CRUNCH!'], pasty: ['PROPER PASTY!', 'CHOMP!'], onionrings: ['RING RING!', 'CRUNCH!'], burrito: ['BURRITO!', 'CHOMP!'], waffle: ['WAFFLE!', 'CRUNCH!'],
   pancakes: ['STACKED!', 'SYRUPY!'], churros: ['OLE!', 'CRUNCH!'], cupcake: ['SQUISH!', 'SPRINKLES!'] };
-const CRUMB_COLORS = {
-  nuggets: [0xd9902e, 0xf0c070, 0xa86020], pasty: [0xe0a050, 0xf2cf90, 0x8a5a3a], onionrings: [0xe0a040, 0xf6d080, 0xfaf6e8], burrito: [0xf2dcae, 0x5a2a1a, 0xd8352a, 0x6fbf3f],
-  waffle: [0xe0a050, 0xd8102e, 0xfffcf4], pancakes: [0xe8b060, 0x9a4a10, 0x2a2a6a], churros: [0xc98a3a, 0xf4e6c8, 0x3a1a08], cupcake: [0xffb0d8, 0xc98a4a, 0x3fa3ff],
-  burger: [0xd9933f, 0x5a2e14, 0x4caf3c, 0xffc21a, 0xe0a04a],
-  pizza: [0xf2b233, 0xc9852f, 0xb3261e, 0xffe08a],
-  doughnut: [0xff6fae, 0xd9a05b, 0x3fc1ff, 0xfff04a, 0xffffff],
-  broccoli: [0x2e7d32, 0x9ccc65, 0x1b5e20],
-  carrot: [0xff7a1a, 0x3fa34d], celery: [0x9ccc65, 0x6aaa3a], sprout: [0x7cb342, 0x9ccc65],
-  can: [0xff9a1f, 0xffe94d],
-  hotdog: [0xe0a04a, 0xa8442a, 0xffd21a, 0xd8352a], fries: [0xffcf40, 0xf0b020, 0xd32f2f], kebab: [0xf1d9a8, 0x8b4a2b, 0x6fbf3f, 0xd8352a],
-  chicken: [0xc7782a, 0xa85d1c, 0xf3ead8], taco: [0xf2c14e, 0x7a3b1a, 0x6fbf3f, 0xffd21a], crisps: [0xffe08a, 0xf2c14e, 0x1565c0],
-  choc: [0x5b3a1e, 0x6e4626, 0x6a1b9a], cookie: [0xc98b4a, 0x3b2412], icecream: [0xffc0d8, 0xfff3d6, 0xd9a05b], sausageroll: [0xe8b25a, 0xc98060, 0xb7782a],
-  apple: [0xd62828, 0xfff3d6], pear: [0x9ccc3a, 0xf3f0c0], orange: [0xff8c1a, 0xffc04a], banana: [0xffe135, 0xfff6c8], tomato: [0xe53935, 0xffc107],
-  cucumber: [0x2f6b2a, 0xc5e1a5], pepper: [0xd32f2f, 0xffffff], cauliflower: [0xf5f0dc, 0x6aaa3a],
-  croissant: [0xd99a3a, 0xf0c878, 0xb8742a], baguette: [0xc98a3c, 0xf6efe0], muffin: [0x5a2e14, 0x2a140a, 0xf2f0ea], painchoc: [0xd99a3a, 0x3a1a0a], swirl: [0xd99a3a, 0x7a4018, 0xffffff], icedbun: [0xf0c878, 0xfff8f0, 0xd32f2f], pretzel: [0x8a4a1a, 0xffffff],
-};
 const _a = new THREE.Vector3(), _b = new THREE.Vector3(), _c = new THREE.Vector3(), _q = new THREE.Quaternion();
 const SAUCE = [0xd32f2f, 0xb71c1c, 0xffc107, 0xffffff];      // (a thrown food's splash: ketchup, mustard, mayo)
 
@@ -340,9 +323,8 @@ function eatFeedback(amount) {
   // (the bites charge up: white, then gold, then FIRE; reaching fire bursts and kicks)
   const charge = G.combo >= CHARGE_FIRE ? 2 : G.combo >= CHARGE_GOLD ? 1 : 0;
   words.show('+' + Math.max(1, Math.round(amount)), up, CHARGE_COL[charge], (0.075 + charge * 0.012) * player.scale, 0.9, 'eatN', 'pop');
-  if (charge) crumbs.burst(up, CHARGE_SPARK[charge], 6 + charge * 6, 0.9);
-  if (G.combo === CHARGE_FIRE) { juice.pop(up, 'fire', CHARGE_SPARK[2], 30); juice.shake(0.3, 'fire'); sfx('combo_fire', null, 0.8); }
-  else if (G.combo === CHARGE_GOLD) juice.pop(up, 'gold', CHARGE_SPARK[1], 14);
+  if (G.combo === CHARGE_FIRE) { juice.pop(null, 'fire'); juice.shake(0.3, 'fire'); sfx('combo_fire', null, 0.8); }
+  else if (G.combo === CHARGE_GOLD) juice.pop(null, 'gold');
   const tier = comboTier(G.combo);
   if (tier) { sfx('combo', null, 0.5 + Math.min(0.5, G.combo * 0.04));
     if (G.combo === tier[0] || G.combo % 5 === 0) words.show(`x${G.combo} ${tier[2]}!`, _c.copy(player.head).addScaledVector(player.fwd, 0.9 * player.scale).add({ x: 0, y: 0.18 * player.scale, z: 0 }), tier[1], (0.11 + Math.min(0.08, G.combo * 0.004)) * player.scale, 1.1, 'combo'); }
@@ -368,7 +350,6 @@ function bite(it, hand) {
   it.setBites(it.bitesLeft - 1);      // (a real bite out of it: foods.js)
   if (it.nid && mp.on && !mp.host && it.bitesLeft > 0) net.send({ t: 'bite', nid: it.nid, left: it.bitesLeft });
   sfx(SNACK_SFX[it.type] || 'chomp', fx, 1, 'bite_' + it.type);
-  crumbs.burst(fx, CRUMB_COLORS[it.type] || CRUMB_COLORS.burger, 26, 1.5, player.fwd);     // (anything without its own crumbs gets burger crumbs: never nothing)
   juice.sauce(fx, it.type, player.fwd);      // (and its sauce, if it has one)
   const w = SNACK_WORD[it.type] || SNACK_WORD.burger;      // (every food says something, even ones without their own words: a missing one stopped the game)
   words.show(w[Math.floor(Math.random() * w.length)], _b.copy(player.head).addScaledVector(player.fwd, 0.7 * player.scale).add({ x: 0, y: 0.05, z: 0 }), '#f0b440', 0.12 * player.scale, 1.0, 'eat');
@@ -381,7 +362,7 @@ function bite(it, hand) {
   if (it.bitesLeft <= 0) {
     setTimeout(() => sfx('gulp', null, 1), 220);
     for (const h of player.hands) if (h.held === it) h.held = null; if (player.flatHolder && player.flatHolder.held === it) player.flatHolder.held = null;      // (all gone: empty hand)
-    items.remove(it); dropLeftover(it);
+    items.remove(it);
     if (!it.foodPass && !it.fromClutter && !room.big) items.queueRespawn(it.type);     // (big places top themselves up, away from everyone)
     G.eaten++;
     director.onFinished(it);
@@ -389,17 +370,9 @@ function bite(it, hand) {
   } else {
     it.obj.scale.setScalar(it.eatScale);
   }
-  juice.bite(it, kcalOf(it) * amount / (it.def.chonk || 1), CRUMB_COLORS[it.type] || CRUMB_COLORS.burger, G.combo, it.bitesLeft <= 0);      // (the chomp, the phone's big crumbs, the KCAL sticker)
+  juice.bite(it, kcalOf(it) * amount / (it.def.chonk || 1), null, G.combo, it.bitesLeft <= 0);      // (the chomp, the phone's big crumbs, the KCAL sticker)
 }
 
-// the last bite: what's left drops from your mouth (a wrapper, the crust, the bone, the empty box): throwable, and it lies
-// on the floor a while (foods.js LEFTOVER)
-function dropLeftover(it) {
-  const t = LEFTOVER[it.type]; if (!t || director.runpub) return;
-  const at = _a.copy(player.mouth).addScaledVector(player.fwd, 0.22 * player.scale).add({ x: 0, y: -0.08 * player.scale, z: 0 });
-  const lo = items.spawn(t, at.clone(), _b.copy(player.fwd).multiplyScalar(0.7).add({ x: (Math.random() - 0.5) * 0.4, y: 0.6, z: 0 }));
-  if (lo) { lo.temp = true; lo.fromClutter = true; lo.spin.set(Math.random() * 6, Math.random() * 6, Math.random() * 6); }
-}
 function chonkMul() { return (G.locoT > 0 ? TUNING.locoMultiplier : 1) * (G.stoutT > 0 ? 2 : 1) * (powerups ? powerups.mul() : 1); }
 
 // HOOVER MODE: a bit of food sucked into the mouth, all of it in one go
@@ -409,11 +382,10 @@ function hooverEat(it) {
   addChonk(amount); director.onAte(it, amount);
   const fx = _a.copy(player.mouth).addScaledVector(player.fwd, 0.12 * player.scale);
   sfx(SNACK_SFX[it.type] || 'chomp', fx, 0.8, 'bite_' + it.type); sfx('pop', fx, 0.5);
-  crumbs.burst(fx, CRUMB_COLORS[it.type] || CRUMB_COLORS.burger, 18, 1.4, player.fwd);
   words.show('SHLUUURP!', _b.copy(player.head).addScaledVector(player.fwd, 0.7 * player.scale).add({ x: (Math.random() - 0.5) * 0.3, y: 0.1, z: 0 }), '#00e5ff', 0.09 * player.scale, 0.7);
   for (const h of player.hands) if (h.held === it) h.held = null; if (player.flatHolder && player.flatHolder.held === it) player.flatHolder.held = null;
   items.remove(it);
-  juice.bite(it, kcalOf(it) * amount / (it.def.chonk || 1), CRUMB_COLORS[it.type] || CRUMB_COLORS.burger, G.combo, true);      // (the phone's big crumbs and the KCAL sticker, as a bite's)
+  juice.bite(it, kcalOf(it) * amount / (it.def.chonk || 1), null, G.combo, true);      // (the phone's big crumbs and the KCAL sticker, as a bite's)
   if (!it.foodPass && !it.fromClutter && !it.temp && !room.big) items.queueRespawn(it.type);
   G.eaten++; director.onFinished(it);
 }
@@ -424,11 +396,11 @@ function eatWhole(it) {
   addChonk(amount); director.onAte(it, amount); director.onCaught();
   const fx = _a.copy(player.mouth).addScaledVector(player.fwd, 0.12 * player.scale);
   sfx('chomp', fx, 1, 'bite_' + it.type); setTimeout(() => sfx('gulp', null, 1), 200);
-  crumbs.burst(fx, CRUMB_COLORS[it.type] || CRUMB_COLORS.burger, 30, 1.7, player.fwd); juice.sauce(fx, it.type, player.fwd, true);
+  juice.sauce(fx, it.type, player.fwd, true);
   words.show('IN THE MOUTH! x1.5', _b.copy(player.head).addScaledVector(player.fwd, 0.75 * player.scale).add({ x: 0, y: 0.08, z: 0 }), '#f0b440', 0.13 * player.scale, 1.3);
   player.hands.forEach(h => h.pulse(0.8, 90));
   items.remove(it);
-  juice.bite(it, kcalOf(it) * amount / (it.def.chonk || 1), CRUMB_COLORS[it.type] || CRUMB_COLORS.burger, G.combo, true);
+  juice.bite(it, kcalOf(it) * amount / (it.def.chonk || 1), null, G.combo, true);
   G.eaten++;
   if (it.thrower) setTimeout(() => it.thrower.say('caught', 4), 500);
 }
@@ -456,7 +428,6 @@ function gag(veg) {
   G.gagT = TUNING.gagTime;
   addChonk(veg.def.chonk || FOODS.broccoli.chonk);
   if (sfx('crunch', null, 0.9, 'bite_' + veg.type)) setTimeout(() => sfx('bleurgh', null, 1), 300); else sfx('bleurgh', null, 1);      // (its own recorded bite first, when there is one)
-  crumbs.burst(_a.copy(player.mouth).addScaledVector(player.fwd, 0.1), CRUMB_COLORS[veg.type] || CRUMB_COLORS.broccoli, 30, 1.8, player.fwd);
   words.show('BLEURGH!', _b.copy(player.head).addScaledVector(player.fwd, 0.8 * player.scale), '#a8d08d', 0.15 * player.scale, 1.4);
   player.hands.forEach(h => h.pulse(1, 200));
   setTimeout(() => (thrower && thrower !== tommy && thrower.banks.vegEaten ? thrower : tommy).say('vegEaten'), 600);

@@ -33,7 +33,7 @@ export const SAUCES = {
   icedbun: [0xfff8f0], tomato: [0xe53935], orange: [0xffa020], swirl: [0x7a4018], sausageroll: [BROWN],
 };
 // (the bite: the phone's big crumbs, the bite-mark rings, the foods being punched, the calorie sticker, the FOV kick)
-let bigCrumbs = null, ringTex = null, fovK = 0, fovSet = null, fovBase = 70, sticker = null;
+let ringTex = null, fovK = 0, fovSet = null, fovBase = 70, sticker = null;
 const rings = [], punches = [], _bv = new THREE.Vector3(), _bw = new THREE.Vector3(), _bq = new THREE.Quaternion();
 const STICKER_CSS = `.kcal-fly { position: fixed; z-index: 4; left: 0; top: 0; pointer-events: none; will-change: transform, opacity; white-space: nowrap;
   font: 900 16px/1 "Arial Black", Arial, sans-serif; color: #fff; padding: 4px 8px 4px 7px; border-radius: 11px; background: linear-gradient(#ff9a4a, #ff5a1f);
@@ -114,7 +114,6 @@ export const juice = {
     flashMesh = new THREE.Mesh(new THREE.SphereGeometry(0.2, 12, 8), flashMat);
     flashMesh.renderOrder = 21; flashMesh.frustumCulled = false; flashMesh.visible = false; flashMesh.raycast = () => {};
     o.camera.add(flashMesh);
-    if (o.scene) { bigCrumbs = new Crumbs(o.scene, { scale: 2.6, max: 160, air: true }); bigCrumbs.mesh.name = 'bite crumbs'; }      // (the same material as the little ones: no new shader)
   },
   // BITE (see the top): it, the food (after the bite is taken); kcal, what the bite was worth; colors, its crumbs;
   // combo, the combo count; gone, it was the last bite (the food's already off the scene: a copy of it punches and shrinks away)
@@ -131,15 +130,13 @@ export const juice = {
     if (gone && g.scene) { o = obj.clone(); obj.matrixWorld.decompose(o.position, o.quaternion, o.scale); o.raycast = () => {}; g.scene.add(o); }
     if (!gone || o !== obj) { const was = punches.findIndex(p => p.o === o); if (was >= 0) punches.splice(was, 1);
       punches.push({ o, it: gone ? null : it, t: 0, base: gone ? o.scale.x : end, gone }); }
-    // the phone's crumbs: big ones thrown up from the bottom middle of the screen, just under the mouth
-    if (flat && bigCrumbs && colors) {
+    // the phone's bite-mark ring, just under the mouth
+    if (flat && g.scene) {
       const H = innerHeight, eb = document.getElementById('btn-eat'), er = eb && eb.offsetParent ? eb.getBoundingClientRect() : null;
       const py = Math.min(H * 0.72, er && er.top > H * 0.5 ? er.top - 40 : H * 0.72), cam = g.camera; cam.updateMatrixWorld();
       const cp = cam.getWorldPosition(_bw), p = _bv.set(0, 1 - 2 * py / H, 0.5).unproject(cam).sub(cp).normalize().multiplyScalar(0.42 * sc).add(cp);
       const fwd = new THREE.Vector3(0, 0, -1).applyQuaternion(cam.getWorldQuaternion(_bq)), up = new THREE.Vector3(0, 1, 0).applyQuaternion(_bq);
       if (g.scene) biteRing(p, 0.1 * sc);
-      bigCrumbs.burst(p, colors, 30, 0.85 * sc, fwd.multiplyScalar(0.35).addScaledVector(up, 0.55));
-      this.bigCount = (this.bigCount || 0) + 30;
     }
     // the calories, flying to the counter
     if (flat && kcal > 0) try { flySticker(kcal, at); } catch (e) {}
@@ -204,7 +201,6 @@ export const juice = {
     if (!g) return;
     if (flashA > 0) { flashA = Math.max(0, flashA - flashRate * dt); flashMat.opacity = flashA; }
     flashMesh.visible = flashA > 0.002;
-    if (bigCrumbs) bigCrumbs.update(dt);
     for (const r of rings) { if (r.t >= r.life) continue; r.t += dt; const u = Math.min(1, r.t / r.life);
       r.sp.scale.setScalar(r.s * (0.55 + 1.6 * (1 - (1 - u) * (1 - u)))); r.sp.material.opacity = 0.95 * (1 - u * u); if (u >= 1) r.sp.visible = false; }
     for (let i = punches.length - 1; i >= 0; i--) { const p = punches[i]; p.t += dt;

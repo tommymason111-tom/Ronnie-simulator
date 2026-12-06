@@ -83,10 +83,10 @@ export default async function () {
     C.ok(r.clock && r.clock.mid && /ffb020/i.test(r.clock.col), `the eat-off's clock doesn't turn amber in the last 30 seconds: ${JSON.stringify(r.clock)}`);
     C.ok(has(r.lastFive, /flash:tick/), `the last five seconds don't blink: ${JSON.stringify(r.lastFive)}`);
     C.ok(r.bitten, 'a bite didn\'t change the food\'s shape');
-    C.ok(r.leftover, 'the last bite of a burger left no wrapper');
+    C.ok(!r.leftover, 'the last bite of a burger left a wrapper (the owner took them out, 2.31.231)');
     C.ok(r.newGeos === 0 && r.newProgs === 0 && r.newStages === 0, `a second burger's bites made ${r.newGeos} geometries, ${r.newStages} bite shapes and ${r.newProgs} shaders (each stage should be made once)`);
     C.ok(!r.snapErr && r.snapBites === 1 && r.snapShape, `a host snapshot didn't carry bites left: ${JSON.stringify({ e: r.snapErr, left: r.snapBites, shape: r.snapShape })}`);
-    C.ok(r.crumbsResting > 0, 'no crumbs lying on the floor after eating');
+    C.ok(r.crumbsResting === 0, `crumbs lying on the floor after eating (${r.crumbsResting})`);
     C.ok(r.glow && r.glow.on && r.glow.frames > 0, `no glow round the lights on a HIGH phone: ${JSON.stringify(r.glow)}`);
     C.ok(r.sauce > 0 && r.splats > 0, `saucy bites made no sauce drops or splats: ${r.sauce} drops, ${r.splats} splats`);
     C.ok(r.steam > 0 && r.drops > 0, `no steam (${r.steam}) or condensation (${r.drops}) near you`);

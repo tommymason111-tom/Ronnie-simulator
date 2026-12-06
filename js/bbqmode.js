@@ -437,7 +437,6 @@ export class BbqMode {
       const at = P.head.clone().addScaledVector(P.fwd, 0.8 * P.scale);
       g.words.show('BLEURGH!', at, '#a8d08d', 0.16 * P.scale, 1.5);
       if (lost > 0) g.words.show(`-${lost} EAT METER`, at.clone().add({ x: 0, y: -0.18 * P.scale, z: 0 }), '#ff5252', 0.09 * P.scale, 1.6);
-      g.crumbs && g.crumbs.burst(P.mouth.clone().addScaledVector(P.fwd, 0.1), f.food === 'hotdog' ? [0xff7a1a, 0xc98a4a, 0xffd21a] : [0x5cbf3a, 0xe8dfc0, 0xc98a4a, 0xd8342a], 34, 1.8, P.fwd);
       P.effect('noEat', 3); P.effect('dizzy', 3, { amp: 1.4 }); P.effect('slow', 4); P.effect('frozen', 1.2);
       G.fxTint = 0x6aaa3a; G.fxTintT = 3; G.fxTintOp = 0.2;
       try { navigator.vibrate && navigator.vibrate([120, 60, 200]); } catch (e) {}
