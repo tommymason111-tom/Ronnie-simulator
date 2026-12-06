@@ -95,7 +95,7 @@
 - 2026-12-04: The owner allows 3D models from the internet ("Yes you can use models on internet").
   - Licences: CC0, public domain or CC-BY only, because the repo is public.
   - Credit each model in `assets/models/CREDITS.md` with its source and licence.
-  - No real brand logos or text: strip them or replace them.
+  - (Dropped 2026-12-06 by the owner: real brands and logos are now allowed.) ~~No real brand logos or text~~
   - The models must match the game's look and stay within the perf/gpumem budgets.
   - Hosts already allowed: polyhaven, kenney.nl, poly.pizza.
 - 2026-12-04: The owner's top-left HUD picks (docs/mockups/topleft.html, round 2). Their words are in quotes.
@@ -211,3 +211,4 @@
 - 2026-12-06: Multiplayer QA programme (owner's brief Multiplayer_Testing_and_Optimisation.md, max effort). The lead agent does the audit, harness, network emulation and fixes now, and the full map × mode × player-count matrix after the map overhauls land. Rooms stay at 12 players. Load tests run on a local server only: never against the live Worker, and never deploy without asking the owner. The report is docs/multiplayer_qa.md, with every result labelled GENUINE, SIMULATED or UNVERIFIED.
 - 2026-12-06: Hand grips (per-item finger grips, nothing inside the object or floating) at max effort: docs/characters/grips.md, tests/grips.test.mjs.
 - 2026-12-06: A comment in pub.js swallowed the line setting up the pub chairs (2.31.230; hotfixed in 2.31.235). Every agent must run lint before each push.
+- 2026-12-06: The owner dropped the no-real-brands rule: real brands and logos are allowed (cans say MONSTER ENERGY). The owner also wants the word "chonk" removed from the whole game.
