@@ -51,7 +51,7 @@ const dbMetas = async () => { const db = await DB(); return new Promise((res) =>
 const STATIONS = {
   pub: { name: 'DJ BOOTH', button: [-1.26, 1.2, -8.47], source: [-1.26, 1.4, -8.5], speakers: [] },           // (the booth already has its speakers)
   garden: { name: 'HI-FI', button: [-6.15, 1.3, 10.45], source: [-5.9, 1.0, 11.4], speakers: [[-6.15, 0, 10.45, Math.PI * 0.75, 1.0], [-5.22, 0, 11.5, Math.PI * 0.75, 1.0]] },   // either side of Lewis's corner telly, facing into the room
-  restaurant: { name: 'SPEAKER', button: [-2.2, 1.3, -8.55], source: [-2.2, 2.2, -8.6], speakers: [[-2.2, 0, -8.62, 0, 1.15], [2.2, 0, -8.62, 0, 1.15]] },
+  restaurant: { name: 'RECORD PLAYER', button: [11.62, 1.3, 2.75], source: [11.6, 1.1, 3.5], speakers: [[11.62, 0, 2.75, -Math.PI / 2, 1.15], [11.62, 0, 4.25, -Math.PI / 2, 1.15]] },   // on the lounge's music cabinet, either side of the record player
   grid: { name: 'SPEAKER', button: [1.2, 1.3, 19.7], source: [1.2, 1.4, 19.7], speakers: [[1.2, 0, 19.75, Math.PI, 1.0]] },     // (the test grid: one speaker by the back wall)
   bedroom: { name: 'SPEAKER', button: [2.27, 1.3, -1.84], source: [2.27, 1.0, -1.84], speakers: [[2.27, 0, -1.84, -Math.PI / 2, 0.95]] },     // on the far end of the desk (clear of the monitor)
   shop: { name: 'TANNOY', button: [11.35, 1.35, 8.35], source: null, intercom: [11.35, 8.35, Math.PI / 2], ceiling: true },

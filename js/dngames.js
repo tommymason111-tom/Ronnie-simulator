@@ -378,7 +378,7 @@ export const SPOTS = [
   { id: 'next', icon: '\uE001', label: 'NEXT TABLE', n: 3, bulk: 9, guard: 'the diners', gIcon: '\uE07E', at: [-0.55, -0.1, -2.4], pos: [-0.4, 1.55, 0.2], look: [-1.5, 0.8, -1.0], food: [-1.5, -1.0], oi: ['Oi! That\'s my risotto!', 'Ronnie! That was my starter!', 'He\'s eaten my garnish. Who eats a GARNISH?'] },
   { id: 'trolley', icon: '\uE037', label: 'THE TROLLEY', n: 4, bulk: 11, guard: 'Ben', gIcon: '\uE079', at: [3.2, -0.6, -2.4], pos: [2.6, 1.5, -0.5], look: [4.0, 0.9, -1.8], food: [4.0, -1.8], oi: ['Ronnie! The trolley is for PAYING customers!', 'Put the trifle DOWN, Ron.'] },
   { id: 'pass', icon: '\uE062', label: 'THE PASS', n: 5, bulk: 13, guard: 'the chef', gIcon: '\uE079', at: [0.6, -4.9, 3.0], pos: [1.2, 1.6, -4.0], look: [0, 1.0, -6.2], food: [0, -6.2], oi: ['SERVICE! ...WHO took table four\'s steak?!', 'Get OUT of my kitchen, you absolute walrus!'] },
-  { id: 'bar', icon: '\uE013', label: 'THE BAR', n: 4, bulk: 12, guard: 'the barman', gIcon: '\uE017', at: [9.6, -1.6, -1.6], pos: [8.6, 1.7, -0.8], look: [11.0, 1.15, -2.6], food: [11.1, -2.5], oi: ['Those olives are for the MARTINIS, sir.', 'Sir, that\'s a garnish tray. Sir. SIR.'] },
+  { id: 'bar', icon: '\uE013', label: 'THE BAR', n: 4, bulk: 12, guard: 'the barman', gIcon: '\uE017', at: [9.25, -1.65, -1.6], pos: [8.3, 1.7, -0.6], look: [10.1, 1.15, -2.2], food: [10.0, -1.9], oi: ['Those olives are for the MARTINIS, sir.', 'Sir, that\'s a garnish tray. Sir. SIR.'] },
   { id: 'cake', icon: '\uE037', label: 'BIRTHDAY CAKE', n: 6, bulk: 15, guard: null, gIcon: '\uE037', at: [-8.2, -1.0, 1.9], pos: [-7.5, 1.6, -0.8], look: [-9.1, 0.95, -1.9], food: [-9.1, -1.7], oi: [] },
 ];
 export function raidGame(o) {

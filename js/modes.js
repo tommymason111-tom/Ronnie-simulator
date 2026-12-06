@@ -10,7 +10,7 @@
 // (press a button with your hand, or tap it on a phone).
 import * as THREE from 'three';
 import { SquadMember, SQUAD } from './squad.js';
-import { DINER_TABLES } from './levels/restaurant.js';
+import { DINER_SEATS } from './levels/restaurant.js';
 import { canvasTex, FONT } from './textures.js';
 import { sfx, playTune, shout, loadSfx } from './audio.js';
 import { Item } from './foods.js';
@@ -983,19 +983,19 @@ export class Director {
   // sat down, chatting to each other (mostly about Ronnie being on a date).
   seatDiners() {
     const diners = shuffle(this.cast.filter(c => c.id !== 'chloe' && c !== this.g.tommy));
-    const tables = shuffle(DINER_TABLES.map((t, i) => i));
+    const tables = shuffle(DINER_SEATS.map((t, i) => i));
     this.dinerGroups = [];
     let ti = 0;
-    // different every night: tables of 2-4, and now and then someone on their own
+    // different every night: tables of 2-4, and now and then someone on their own (at the places laid: the restaurant's
+    // tables for two have two)
     while (diners.length && ti < tables.length) {
-      const left = tables.length - ti, r = Math.random();
+      const left = tables.length - ti, r = Math.random(), laid = DINER_SEATS[tables[ti++]];
       let n = r < 0.22 ? 1 : r < 0.6 ? 2 : r < 0.85 ? 3 : 4;
-      n = Math.min(4, diners.length, Math.max(n, Math.ceil(diners.length / left)));
-      const [tx, tz] = DINER_TABLES[tables[ti++]];
-      const seats = shuffle([0, 1, 2, 3]).slice(0, n), group = [];
-      for (const si of seats) {
-        const c = diners.shift(), a = si / 4 * Math.PI * 2 + 0.4, yaw = a + Math.PI;
-        c.seat = { x: tx + Math.sin(a) * 0.85, z: tz + Math.cos(a) * 0.85, yaw };
+      n = Math.min(laid.length, diners.length, Math.max(n, Math.ceil(diners.length / left)));
+      const group = [];
+      for (const s of shuffle(laid.slice()).slice(0, n)) {
+        const c = diners.shift(), yaw = s.yaw;
+        c.seat = { x: s.x, z: s.z, yaw };
         c.active = false; c.seated = true; c.faceYaw = yaw; c.lookOverride = 0; c.state = 'idle'; c.quietT = 0;
         c.rag.placeAt(c.seat.x, c.seat.z, yaw);
         group.push(c);
