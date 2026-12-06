@@ -55,7 +55,7 @@ export default async function () {
     const H = await newPage(b, { width: 900, height: 600 }), G = await newPage(b, { width: 390, height: 844, mobile: true });
     for (const q of [H, G]) { await q.goto('http://game.local/index.html?relay=' + encodeURIComponent(host.url), { timeout: 120000, waitUntil: 'domcontentloaded' }); await q.waitForTimeout(2000); }
     const join = async (q, n, ch, code) => { await cl(q, '.playbtn'); await sleep(400); await cl(q, '#pick-multi'); await sleep(400);
-      await ev(q, ([n, c]) => { document.querySelector('#mp-myname').value = n; document.querySelector(`#char-grid .mate[data-id="${c}"]`).click(); }, [n, ch]); await cl(q, '#char-next'); await sleep(400);
+      await ev(q, ([n, c]) => { localStorage.setItem('rs_uname', n); document.querySelector(`#char-grid .mate[data-id="${c}"]`).click(); }, [n, ch]); await cl(q, '#char-next'); await sleep(400);
       if (!code) { await cl(q, '#mp-host2'); await q.waitForFunction(() => window.ronnieMP && ronnieMP.net && ronnieMP.net.status === 'on', null, { timeout: 30000 }); return ev(q, () => ronnieMP.net.code); }
       await ev(q, (c) => { document.querySelector('#mp-code2').value = c; document.querySelector('#mp-join2').click(); }, code); await q.waitForFunction(() => window.ronnieMP && ronnieMP.net && ronnieMP.net.status === 'on', null, { timeout: 30000 }); };
     const code = await join(H, 'HOSTY', 'lewis'); await join(G, 'GUESTY', 'chloe', code); await sleep(1500);
