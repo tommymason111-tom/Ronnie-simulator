@@ -59,7 +59,7 @@ function compact(g) {
 // chip at the pub; the same triangles in the same order: the picture's identical)
 const SHARE = ['position', 'normal', 'color', 'uv', 'uv1', 'surf'];      // (surf: what a part is made of, levels/surface.js)
 // (its working space, kept and reused: a new lookup table and list for every shape was ~110MB thrown away loading the pub,
-// all in the one long step a phone is most likely to close the page in; tests/memsweep, 2.31.222)
+// all in the one long step a phone is most likely to close the page in; tests/memsweep, 2.31.224)
 let SH_TABLE = new Int32Array(0), SH_REMAP = new Uint32Array(0);
 function share(g) {
   const keys = Object.keys(g.attributes), A = keys.map(k => g.attributes[k]), P = g.attributes.position;

@@ -3,7 +3,7 @@
 // STRESS= picks the parts (default: all of them, each in its quick form; STRESS_FULL=1 for the long forms):
 //   bite    every place: a bite of every kind of food about (three each), and every food's shape still has its copy in
 //           memory (Lidl's doughnuts, cookies and sausage rolls had lost theirs to the level's memory saving: every bite
-//           of one threw, 2.31.222)
+//           of one threw, 2.31.224)
 //   menu    menu -> game -> menu over and over in one tab, leaving at every moment (while the squad, the place, the food
 //           load, the moment it's ready, while playing); then RESTART ROUND and GAME MODE mashed; the next page load
 //           mustn't think the last one was killed
@@ -104,7 +104,7 @@ async function rejoin(C, b) {
       const who = k % 2 ? G : H; await who.evaluate(() => { const w = RS.net.ws; if (w) w.close(); });
       const back = await who.waitForFunction(() => RS.net.status === 'on' && RS.net.connected, null, { timeout: 45000, polling: 500 }).then(() => true, () => false);
       C.ok(back, `rejoin ${k}: the ${who === G ? 'guest' : 'host'}'s dropped connection never came back (${await who.evaluate(() => RS.net.status).catch(() => '?')})`);
-      // (hosting went to a fake player while the host was gone: it gives it back, or nobody new can get in, 2.31.222;
+      // (hosting went to a fake player while the host was gone: it gives it back, or nobody new can get in, 2.31.224;
       // gone to the real guest it stays there, as the room server means it to)
       if (who === H) C.ok(await H.waitForFunction(() => { const n = RS.net, h = n.players.get(n.hostId); return n.host || (h && !/^BOT /.test(h.name || '')); }, null, { timeout: 20000, polling: 300 }).then(() => true, () => false), `rejoin ${k}: the host dropped out for a moment and hosting stayed with a fake player (${await H.evaluate(() => { const h = RS.net.players.get(RS.net.hostId); return h ? h.name : RS.net.hostId; }).catch(() => '?')})`);
     }

@@ -58,7 +58,7 @@
   window.addEventListener('webglcontextlost', function (e) { var c = e.target; send('context', 'WebGL context lost', '', { cw: c && c.width, ch: c && c.height }); }, true);
   // SAFARI'S CANVAS LIMIT: past it (384MB of canvases on an iPhone, counting ones not yet cleared away) or past
   // 16,777,216 pixels in one canvas, getContext('2d') gives null, and whatever drew on it threw: the pub's build
-  // stopped dead and the game never started (2.31.222, tests/crashstress.test.mjs lowmem). A refused canvas gets a
+  // stopped dead and the game never started (2.31.224, tests/crashstress.test.mjs lowmem). A refused canvas gets a
   // stand-in that takes every call and draws nothing (that one picture is blank, the game carries on), reported once
   (function () {
     var HC = window.HTMLCanvasElement, proto = window.CanvasRenderingContext2D && window.CanvasRenderingContext2D.prototype; if (!HC || !HC.prototype.getContext || !proto) return;

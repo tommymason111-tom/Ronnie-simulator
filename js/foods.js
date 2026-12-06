@@ -815,7 +815,7 @@ export function itemParts(type, v = 0) {
   else { const m = meshFor(type, v); out = []; m.traverse(o => { if (o.isMesh) out.push([o.geometry, o.material]); }); }
   // (these are the real items' own shapes, shared: a display in the level (Lidl's bakery bins, levels/dormant.js) is in the
   // world when the level's spare copies are let go of (memory.js releaseLevelGeometry), and every doughnut, cookie and
-  // sausage roll in Lidl lost its shape's copy with it: a bite cuts that copy, so every bite of one threw, 2.31.222)
+  // sausage roll in Lidl lost its shape's copy with it: a bite cuts that copy, so every bite of one threw, 2.31.224)
   for (const [g] of out) if (g && g.userData) g.userData.keepCPU = true;
   return out;
 }

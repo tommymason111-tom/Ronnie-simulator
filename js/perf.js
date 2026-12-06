@@ -143,7 +143,7 @@ export function atlasSigns(scene, { page = 2112, pad = 8, cell = 24, onSheet = n
       const tex = new THREE.CanvasTexture(cv); const t0 = s.items[0];
       tex.colorSpace = t0.colorSpace; tex.anisotropy = Math.max(...s.items.map(t => t.anisotropy || 1)); tex.magFilter = t0.magFilter; tex.minFilter = t0.minFilter; tex.generateMipmaps = t0.generateMipmaps;
       s.tex = tex; s.H = H; pages++;
-      if (onSheet) try { onSheet(tex); } catch (e) { console.warn('sign sheet', e); }      // (main.js: on the chip now and its canvas freed, before the next sheet is drawn: the pub's eight sheets, ~110MB, were all held at once with every sign they're drawn from, 2.31.222)
+      if (onSheet) try { onSheet(tex); } catch (e) { console.warn('sign sheet', e); }      // (main.js: on the chip now and its canvas freed, before the next sheet is drawn: the pub's eight sheets, ~110MB, were all held at once with every sign they're drawn from, 2.31.224)
     }
     // each sheet's signs, part of the map by part of the map, as one shape
     const byCell = new Map();

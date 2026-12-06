@@ -37,7 +37,7 @@ class FakePlayer {
   }
   send(m) { if (this.ws && this.ws.readyState === 1) this.ws.send(JSON.stringify(m)); }
   // hosting passed to a fake player (yours dropped out for a moment: a lift, a tunnel): it can't run the game, so the
-  // room was stuck (nobody new could get in, no round could start); it hands it straight back once you're there (2.31.222)
+  // room was stuck (nobody new could get in, no round could start); it hands it straight back once you're there (2.31.224)
   giveBack() { if (!this.id || this.hostId !== this.id) return; const n = (window.RS && window.RS.net) || (window.ronnieMP && window.ronnieMP.net);
     if (n && n.id && n.id !== this.id && n.connected) this.send({ t: 'giveHost', to: n.id }); }
   later(ms, f) { setTimeout(() => { if (this.ws && this.ws.readyState === 1) f(); }, ms); }

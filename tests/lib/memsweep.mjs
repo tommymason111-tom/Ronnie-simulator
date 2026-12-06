@@ -21,7 +21,7 @@
 //   - TOTAL_MB = 1100: everything the meters see in the page (JS heap, the page's own objects, typed arrays, graphics
 //     memory, 2D canvases, decoded pictures), sampled every ~120ms: under 1536MB less what they can't see (WebKit's own
 //     code and JIT, fonts, the HUD's layers drawn at 3x, decoded HTML images): ~430MB left for that.
-//     A 12-PLAYER ROOM is over it (measured 2.31.222: ~1.0-1.2GB, settling at ~1.1GB after a few games; 11 more
+//     A 12-PLAYER ROOM is over it (measured 2.31.224: ~1.0-1.2GB, settling at ~1.1GB after a few games; 11 more
 //     bodies, their pictures and the modes' sounds: nothing doubled up, nothing leaking; its private memory peaks at
 //     ~0.9GB, so it's the graphics memory (~450MB) that takes it over, which newer iOS may keep in Safari's GPU process,
 //     not the tab). It's held at ROOM_BUDGET_MB = 1250 (memsweep.test.mjs) so it can't grow unseen: the owner's call

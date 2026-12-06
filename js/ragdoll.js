@@ -35,7 +35,7 @@ import { rigOf, bindRig, syncRig, rigWorld } from './rig.js';      // (a model w
 const MODELS = new Map();
 // raised floors: the level can tell the ragdolls how high the floor is at (x, z)
 export const FLOOR = { at: null };
-// Every model downloads at once, but only two are unpacked at a time (2.31.222): unpacking decodes a model's pictures at
+// Every model downloads at once, but only two are unpacked at a time (2.31.224): unpacking decodes a model's pictures at
 // full size until packPictures packs them, and the whole squad unpacked side by side held ~400MB of decoded pictures at
 // once (tests/memsweep: the biggest single thing in an iPhone's memory while loading). Two at a time: ~70MB at most,
 // the same pictures, packed the same way.
@@ -83,7 +83,7 @@ export function skinOf(gltf, old) {
   const m = old.map, a = old.aoMap, mi = m && m.image; let out = { map: m || null, alphaMap: a || null, thumb: null };
   try {
     if (mi && mi.width) { const th = document.createElement('canvas'); th.width = th.height = 128; th.getContext('2d').drawImage(mi, 0, 0, 128, 128); out.thumb = th; }      // (a little copy: emotes read skin colour from it)
-    const same = m && a && a.image && a.image.width && a.channel === m.channel      // (m: a model whose picture didn't decode (out of memory) has none, 2.31.222)
+    const same = m && a && a.image && a.image.width && a.channel === m.channel      // (m: a model whose picture didn't decode (out of memory) has none, 2.31.224)
       && a.offset.equals(m.offset) && a.repeat.equals(m.repeat) && a.rotation === m.rotation;
     if (mi && mi.width && same) {
       const k = Math.min(1, SKIN_MAX() / Math.max(mi.width, mi.height)), w = Math.round(mi.width * k), h = Math.round(mi.height * k), c = document.createElement('canvas'); c.width = w; c.height = h;
