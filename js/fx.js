@@ -239,7 +239,7 @@ export class Words {
     this.scene = scene;
     for (let i = 0; i < 6; i++) {
       const s = new THREE.Sprite(new THREE.SpriteMaterial({ transparent: true, depthTest: false, depthWrite: false }));
-      s.renderOrder = 10; s.visible = false; scene.add(s); this.pool.push(s);
+      s.renderOrder = 13; s.visible = false; scene.add(s); this.pool.push(s);      // (over the speech bubbles (12.x): the HUD is drawn over them, 2.31.262)
     }
   }
   // slot: words of the same kind (the snack word, the +N, a combo) replace each other: the old one goes quickly. And no

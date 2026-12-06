@@ -25,7 +25,7 @@ export default async function () {
         if (!c.bubble.userData.text || !c.bubbleCanvas.width) { c.drawBubble('Alright? Pint of the usual.'); c.bubble.userData.text = 1; }      // (drawn again if it's let go of its picture since: character.js bubbleRest)
         const top = topOf(c);
         cam.position.set(top.x + from.x * dist, 1.6, top.z + from.z * dist); cam.lookAt(top.x, top.y + 0.25 * Math.min(1, dist / 3), top.z); cam.updateMatrixWorld();
-        const u = c.bubble.userData; u.lift = 0; u.shrink = 1; u.away = null; if (u.side) u.side.set(0, 0, 0); u.fovT = Math.tan(cam.fov * Math.PI / 360); c.bubble.material.opacity = 1;
+        const u = c.bubble.userData; u.away = null; u.fovT = Math.tan(cam.fov * Math.PI / 360); c.bubble.material.opacity = 1;
         c.bubble.visible = true; const A = grab(); c.bubble.visible = false; const B = grab();
         // the bubble's lowest pixels: the tail's tip
         let ty = -1, sx = 0, n = 0;
@@ -33,9 +33,11 @@ export default async function () {
         if (ty < 0) { out.bad.push(`${label}: no bubble drawn`); return; }
         for (let y = ty; y > ty - 3 * dpr; y--) for (let x = 0; x < cv.width; x++) { const i = (y * cv.width + x) * 4; if (Math.abs(A[i] - B[i]) + Math.abs(A[i + 1] - B[i + 1]) + Math.abs(A[i + 2] - B[i + 2]) > 60) { sx += x; n++; } }
         const tipX = sx / n / dpr, tipY = ty / dpr, hp = top.clone().project(cam), hx = (hp.x + 1) / 2 * W, hy = (1 - hp.y) / 2 * H;
-        const row = { label, dist, dx: +(tipX - hx).toFixed(1), gap: +(hy - tipY).toFixed(1) }; out.rows.push(row);
+        // (the tip about half the box's height over the head, as the owner drew it (2.31.262): at most 0.9 of its height)
+        const bh = c.bubble.scale.y * 0.91 * H / (2 * Math.tan(cam.fov * Math.PI / 360) * cam.position.distanceTo(c.bubble.position));
+        const row = { label, dist, dx: +(tipX - hx).toFixed(1), gap: +(hy - tipY).toFixed(1), boxH: Math.round(bh) }; out.rows.push(row);
         if (Math.abs(row.dx) > 4) out.bad.push(`${label} at ${dist}m: tail ${row.dx}px off the middle of the head`);
-        if (row.gap < 0 || row.gap > 24) out.bad.push(`${label} at ${dist}m: tail tip ${row.gap}px above the top of the head (want 0 to 24)`);
+        if (row.gap < 0 || row.gap > 0.9 * bh) out.bad.push(`${label} at ${dist}m: tail tip ${row.gap}px above the top of the head (want 0 to ${Math.round(0.9 * bh)}, 0.9 of the box's height)`);
       };
       const step = (n) => { for (let i = 0; i < n; i++) RS.sim(1 / 30); };
       const ways = [new T.Vector3(1, 0, 0), new T.Vector3(0, 0, 1), new T.Vector3(-0.7, 0, -0.7)];

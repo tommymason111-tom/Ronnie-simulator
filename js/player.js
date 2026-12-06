@@ -732,7 +732,7 @@ export class Player {
     this.wristTex.generateMipmaps = false; this.wristTex.minFilter = THREE.LinearFilter;
     const mat = new THREE.MeshBasicMaterial({ map: this.wristTex, transparent: true, toneMapped: false });
     this.wrist = new THREE.Mesh(new THREE.PlaneGeometry(0.1, 0.075), mat);
-    this.wrist.renderOrder = 5;
+    this.wrist.renderOrder = 12.5;      // (in a headset: over the speech bubbles (12.x), the HUD drawn over them, 2.31.262)
     // on a screen the meter is shown as the canvas itself, laid over the game (wristDomSync): crisp at the screen's own
     // pixels like the HTML pop-ups, and outside the 3D picture's glow. The 3D box stays (it keeps its place, its kick and
     // what the HUD's layout measures) but draws nothing there; in a headset it's the real thing
@@ -754,7 +754,7 @@ export class Player {
     g.fillStyle = '#f0b440'; g.beginPath(); g.arc(300, 62, 4, 0, Math.PI * 2); g.fill();
     const tex = new THREE.CanvasTexture(cv); tex.colorSpace = THREE.SRGBColorSpace;
     this.wristBezel = new THREE.Mesh(new THREE.PlaneGeometry(0.1 * 600 / 548, 0.1 * 560 / 548), new THREE.MeshBasicMaterial({ map: tex, transparent: true, toneMapped: false }));
-    this.wristBezel.position.set(0, 0, -0.002); this.wristBezel.renderOrder = 4; this.wristBezel.visible = false; this.wrist.add(this.wristBezel);
+    this.wristBezel.position.set(0, 0, -0.002); this.wristBezel.renderOrder = 12.45; this.wristBezel.visible = false; this.wrist.add(this.wristBezel);
   }
 
   // the box's sharpness: its canvas is drawn at the size the box shows at (device pixels on a screen, about 1.6x in a

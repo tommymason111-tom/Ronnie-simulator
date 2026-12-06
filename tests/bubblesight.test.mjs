@@ -6,7 +6,9 @@
 //    just over the top of their head;
 //  - in and out of sight every 0.1s (a doorway's edge): it doesn't flicker; out of sight for good, it fades out;
 //  - you look away (off the screen): gone;
-//  - two talking side by side: their bubbles don't overlap;
+//  - (2.31.262, the owner's call) always at the same spot over his head, from near and far, as the owner drew it: never
+//    moved or hidden for the HUD (a panel and a banner over it: they're drawn over it), and two talking may overlap, the
+//    nearer one's on top, in an order that doesn't flicker when they're about as far off;
 //  - its picture's mipmapped (sharp from far off), and its font is never Helvetica Neue or Impact (an iPhone's
 //    squashed Condensed Black);
 //  - (phone) a player in a room: their chat is a bubble over their name tag, never on it, and not shown behind the wall.
@@ -25,7 +27,7 @@ const SOLO = async ([SPOT, label]) => {
   const other = [...ALL].find(c => c !== T && c.bubble && c.rag && c.rag.mesh && !c.mpPuppet && !c.netDriven && c.showLine);
   const hush = () => { for (const c of ALL) if (c.bubble) { c.bubble.visible = false; c.speakT = 0; } };
   const put = (c, [x, z]) => { c.state = 'idle'; c.path = null; c.glide = null; c.activity = null; c.rag.placeAt(x, z, 0); };
-  const look = (yaw = Math.PI) => { P.rig.position.set(SPOT.eye[0], 0, SPOT.eye[1]); P.rig.rotation.y = 0; P.flatYaw = yaw; P.flatPitch = -0.05; };
+  const look = (yaw = Math.PI, eye = SPOT.eye) => { P.rig.position.set(eye[0], 0, eye[1]); P.rig.rotation.y = 0; P.flatYaw = yaw; P.flatPitch = -0.05; };
   const step = (s) => RS.sim(s, 1 / 30);
   const op = (c) => c.bubble.visible ? c.bubble.material.opacity : 0;
   const box = (s) => { const cam = P.camera, p = s.getWorldPosition(new V()), v = p.clone().project(cam), d = Math.max(0.05, cam.getWorldPosition(new V()).distanceTo(p)), ppm = H / (2 * Math.tan(cam.fov * Math.PI / 360) * d), cx = (v.x + 1) / 2 * W, cy = (1 - v.y) / 2 * H;
@@ -59,7 +61,7 @@ const SOLO = async ([SPOT, label]) => {
     if (r.y1 > hy + 1) out.bad.push(`${label}: his bubble's box (${out.rows.box}) isn't above his head (y ${Math.round(hy)})`);
     if (hy - r.y1 > H * 0.32) out.bad.push(`${label}: his bubble floats ${Math.round(hy - r.y1)}px over his head`);
     if (hx < r.x0 - 4 || hx > r.x1 + 4) out.bad.push(`${label}: his bubble isn't over him (box ${out.rows.box}, head x ${Math.round(hx)})`);
-    if (Math.abs(tx - hx) > 4 || ty > hy || hy - ty > 30) out.bad.push(`${label}: the tail's tip (${out.rows.tip}) isn't just over his head (${out.rows.head})`); }
+    if (Math.abs(tx - hx) > 4 || ty > hy || hy - ty > 0.9 * (r.y1 - r.y0)) out.bad.push(`${label}: the tail's tip (${out.rows.tip}) isn't just over his head (${out.rows.head})`); }
   out.seenShot = true;
   // 3. flickering in and out of sight every 0.1s: no flicker; then gone for good: fades out
   let lo = 1; for (let i = 0; i < 12; i++) { put(T, i % 2 ? SPOT.seen : SPOT.hid); for (let k = 0; k < 3; k++) { step(1 / 30); lo = Math.min(lo, op(T)); } }
@@ -71,15 +73,57 @@ const SOLO = async ([SPOT, label]) => {
   put(T, SPOT.seen); step(0.6); const before = op(T); look(0); step(0.8); out.rows.lookAway = [+before.toFixed(2), +op(T).toFixed(2)];
   if (op(T) > 0.02) out.bad.push(`${label}: looking away from Tommy, his bubble still showed (${op(T).toFixed(2)})`);
   look(); step(0.3);
-  // 5. two side by side: no overlap
-  if (other) { hush(); put(T, [SPOT.seen[0] - 0.45, SPOT.seen[1]]); put(other, [SPOT.seen[0] + 0.45, SPOT.seen[1]]); step(0.2);
+  // 5. two talking, one nearer: their bubbles may overlap, the nearer one's drawn on top (after it, its tail too); about as
+  // far off as each other (jiggling a few cm), the order never flips; one clearly nearer, it's on top
+  if (other) { hush(); put(T, [SPOT.seen[0] - 0.25, SPOT.seen[1] - 0.8]); put(other, [SPOT.seen[0] + 0.25, SPOT.seen[1] + 0.2]); step(0.2);
     T.showLine('Pint of the usual, Ian.', 3, 0); other.showLine('He\'s burnt the sausages again, Ron.', 3, 0); step(0.8);
-    const a = box(T.bubble), b2 = box(other.bubble), both = op(T) > 0.9 && op(other) > 0.9, hit = a.x0 < b2.x1 && a.x1 > b2.x0 && a.y0 < b2.y1 && a.y1 > b2.y0;
-    out.rows.pair = { ops: [op(T), op(other)].map(v => +v.toFixed(2)), a: [a.x0, a.y0, a.x1, a.y1].map(Math.round), b: [b2.x0, b2.y0, b2.x1, b2.y1].map(Math.round) };
-    if (both && hit) out.bad.push(`${label}: two people's bubbles overlap: ${JSON.stringify(out.rows.pair)}`);
-    if (op(T) < 0.9 && op(other) < 0.9) out.bad.push(`${label}: two side by side, neither bubble showed: ${JSON.stringify(out.rows.pair)}`); }
+    const a = box(T.bubble), b2 = box(other.bubble), ro = (c) => c.bubble.renderOrder, tailsAfter = (c) => c.bubble.userData.tail.every(w => w.renderOrder > ro(c) && w.renderOrder < ro(c) + 0.003);
+    out.rows.pair = { ops: [op(T), op(other)].map(v => +v.toFixed(2)), a: [a.x0, a.y0, a.x1, a.y1].map(Math.round), b: [b2.x0, b2.y0, b2.x1, b2.y1].map(Math.round), order: [ro(T), ro(other)].map(v => +v.toFixed(3)) };
+    if (op(T) < 0.9 || op(other) < 0.9) out.bad.push(`${label}: two talking, a bubble didn't show (they may overlap now): ${JSON.stringify(out.rows.pair)}`);
+    if (!(ro(T) > ro(other))) out.bad.push(`${label}: two talking, the nearer one's bubble isn't on top: ${JSON.stringify(out.rows.pair)}`);
+    if (!tailsAfter(T) || !tailsAfter(other)) out.bad.push(`${label}: a bubble's tail isn't drawn straight after it`);
+    // (about as far off: jiggling 5cm either way every frame, the order stays)
+    put(T, [SPOT.seen[0] - 0.25, SPOT.seen[1] - 0.05]); put(other, [SPOT.seen[0] + 0.25, SPOT.seen[1]]); step(0.3); let flips = 0, was = ro(T) > ro(other);
+    for (let i = 0; i < 24; i++) { put(T, [SPOT.seen[0] - 0.25, SPOT.seen[1] + (i % 2 ? 0.06 : -0.06)]); step(1 / 30); const now = ro(T) > ro(other); if (now !== was) flips++; was = now; }
+    out.rows.pairFlips = flips; if (flips) out.bad.push(`${label}: two about as far off, their bubbles swapped over ${flips} times (flicker)`);
+    put(T, [SPOT.seen[0] - 0.25, SPOT.seen[1] + 1]); put(other, [SPOT.seen[0] + 0.25, SPOT.seen[1] - 0.3]); step(0.3);
+    if (!(ro(other) > ro(T))) out.bad.push(`${label}: the other one clearly nearer now, his bubble isn't on top: ${[ro(T), ro(other)]}`);
+    other.bubble.visible = false; }
   else out.bad.push(`${label}: nobody else to talk alongside Tommy`);
-  // 6. the picture: mipmapped, and never the condensed fonts
+  // 6. on his own, from near and far: always the same spot over his head, as the owner drew it over the 2.31.259 shot
+  // (in the box's own heights: its bottom about one over his hair, the tail's tip about half), never floating up the
+  // screen (2.31.259: 200px up on a long thin tail)
+  { const B = RS.room.bounds, gaps = [];
+    for (const d of [2, 3.3, 6, 10]) { const eye = [SPOT.seen[0], SPOT.seen[1] - d]; if (B && (eye[1] < B.z0 + 0.3 || eye[1] > B.z1 - 0.3)) { gaps.push({ d, skip: 'off the map' }); continue; }
+      hush(); if (other) put(other, SPOT.hid); put(T, SPOT.seen); look(Math.PI, eye); step(0.3); const seen = pixelsOf(T); if (seen < 150) { gaps.push({ d, skip: 'not in view', seen }); continue; }
+      T.showLine('Ian, these burgers are raw in the middle.', 3, 0); step(0.8);
+      const r = box(T.bubble), [hx, hy] = px(topOf(T)), [tx, ty] = px(T.bubble.userData.tip), bh = r.y1 - r.y0;
+      const g = { d, op: +op(T).toFixed(2), boxH: Math.round(bh), gap: Math.round(hy - r.y1), tip: Math.round(hy - ty), bottom: +((hy - r.y1) / bh).toFixed(2), tipK: +((hy - ty) / bh).toFixed(2), dx: Math.round((r.x0 + r.x1) / 2 - hx) }; gaps.push(g);
+      if (g.op < 0.9) out.bad.push(`${label}: Tommy alone ${d}m away, his bubble didn't show: ${JSON.stringify(g)}`);
+      else if (g.bottom < 0.7 || g.bottom > 1.1 || g.tipK < 0.3 || g.tipK > 0.6 || Math.abs(g.dx) > 0.1 * (r.x1 - r.x0)) out.bad.push(`${label}: Tommy alone ${d}m away, his bubble isn't at its spot over his head (the box's bottom ${g.bottom} of its height over it, the tail's tip ${g.tipK}; want about 0.85 and 0.45, as the owner drew): ${JSON.stringify(g)}`); }
+    const k = gaps.filter(g => !g.skip && g.op >= 0.9).map(g => g.bottom);
+    out.rows.hug = gaps; if (k.length < 3) out.bad.push(`${label}: couldn't see Tommy alone from 3 distances: ${JSON.stringify(gaps)}`);
+    else if (Math.max(...k) - Math.min(...k) > 0.15) out.bad.push(`${label}: the bubble's spot over his head changes with distance: ${k.join(' ')}`);
+    hush(); look(); step(0.3); }
+  // 6b. THE HUD IS DRAWN OVER IT: a HUD panel (one of the game's, put right over it) and a banner on top of his bubble: it
+  // stays where it was over him, still showing, the panel over it (the page's HUD is over the game's canvas), and every
+  // 3D bit of HUD (the banner, the attack card, the floating words, a headset's eat meter) drawn after every bubble
+  { hush(); put(T, SPOT.seen); look(); step(0.3); T.showLine('Ian, these burgers are raw in the middle.', 4, 0); step(0.8);
+    const off = () => T.bubble.position.clone().sub(T.bubble.userData.head), p0 = off(), r = box(T.bubble);
+    const id = ['imp-alert', 'rp-note', 'ph-pop', 'pu'].find(i => !document.getElementById(i)), mm = id ? document.createElement('div') : null;      // (a panel the game knows as HUD, not shown in this mode)
+    if (mm) { mm.id = id; mm.textContent = 'HUD PANEL'; mm.style.cssText = `position:fixed;left:${r.x0}px;top:${r.y0}px;width:${r.x1 - r.x0}px;height:${r.y1 - r.y0}px;background:rgba(20,20,40,.85);color:#fff;z-index:30;pointer-events:auto;display:block;visibility:visible;opacity:1;transform:none`.replace(/;/g, ' !important;') + ' !important'; document.body.appendChild(mm); }
+    RS.showBanner('UNDER THE HUD', 'the bubble stays put'); step(0.6);
+    const moved = off().distanceTo(p0), cx = (r.x0 + r.x1) / 2, cy = (r.y0 + r.y1) / 2, top = document.elementFromPoint(cx, cy), canvas = RS.renderer.domElement;
+    const banner = RS.scene.children.find(o => o.isSprite && o.visible && o.renderOrder === 15);
+    const hud = [['banner', banner], ['attack card', RS.attackFx && RS.attackFx.card], ['floating words', RS.words && RS.words.pool[0]], ['eat meter', RS.player.wrist]].filter(h => h[1]);
+    const most = Math.max(...[...ALL].filter(c => c.bubble).flatMap(c => [c.bubble.renderOrder, ...(c.bubble.userData.tail || []).map(w => w.renderOrder)]));
+    out.rows.underHud = { moved: +moved.toFixed(4), op: +op(T).toFixed(2), top: top && (top.id || top.tagName) + (top === canvas ? ' (the game)' : ''), mm: mm && [...Object.values(mm.getBoundingClientRect().toJSON())].map(Math.round).join(','), at: [cx, cy].map(Math.round), stack: document.elementsFromPoint(cx, cy).slice(0, 5).map(e => (e.id || e.tagName) + ':' + getComputedStyle(e).zIndex + ':' + getComputedStyle(e).pointerEvents), bubbleMost: +most.toFixed(3), hud: hud.map(h => h[0] + ' ' + h[1].renderOrder) };
+    if (moved > 0.01 || op(T) < 0.95) out.bad.push(`${label}: a HUD panel and a banner over his bubble moved or hid it: ${JSON.stringify(out.rows.underHud)}`);
+    if (!mm || !top || !mm.contains(top)) out.bad.push(`${label}: the HUD panel isn't drawn over the bubble: ${JSON.stringify(out.rows.underHud)}`);
+    if (!banner) out.bad.push(`${label}: couldn't find the banner`);
+    for (const [k, o] of hud) if (!(o.renderOrder > most)) out.bad.push(`${label}: the ${k} (renderOrder ${o.renderOrder}) isn't drawn over the speech bubbles (up to ${most})`);
+    if (mm) mm.remove(); if (banner) banner.visible = false; hush(); step(0.3); }
+  // 7. the picture: mipmapped, and never the condensed fonts
   { const t = T.bubbleTex, f = T.bubbleCanvas.getContext('2d').font; out.rows.tex = { mips: t.generateMipmaps, min: t.minFilter, font: f };
     if (!t.generateMipmaps || t.minFilter !== RS.THREE.LinearMipmapLinearFilter) out.bad.push(`${label}: the bubble's picture isn't mipmapped (it breaks up from far off)`);
     if (/Helvetica Neue|Impact/i.test(f)) out.bad.push(`${label}: the bubble's font (${f}) can come out as an iPhone's squashed Condensed Black`); }
@@ -100,7 +144,11 @@ export default async function () {
         await p.evaluate(() => { const bt = document.querySelector('#play-flat'); if (bt && bt.offsetParent) bt.click(); }); await sleep(1200);
         const r = await p.evaluate(SOLO, [SPOT, label]); report(r);
         if (SHOTS && label === 'phone') { await p.evaluate(() => RS.renderer.render(RS.scene, RS.player.camera)); await p.screenshot({ path: `${SHOTS}/bubble_over_speaker.png`, timeout: 120000 });
-          await p.evaluate(([s]) => { const T = RS.tommy; T.rag.placeAt(s[0], s[1], 0); RS.sim(0.8, 1 / 30); RS.renderer.render(RS.scene, RS.player.camera); }, [SPOT.hid]); await p.screenshot({ path: `${SHOTS}/bubble_hidden_behind_wall.png`, timeout: 120000 }); }
+          await p.evaluate(([s]) => { const T = RS.tommy; T.rag.placeAt(s[0], s[1], 0); RS.sim(0.8, 1 / 30); RS.renderer.render(RS.scene, RS.player.camera); }, [SPOT.hid]); await p.screenshot({ path: `${SHOTS}/bubble_hidden_behind_wall.png`, timeout: 120000 });
+          // (two talking, Tommy a metre nearer: the bubbles overlap, his on top)
+          await p.evaluate(([s]) => { const T = RS.tommy, o = [...T.constructor.ALL].find(c => c !== T && c.bubble && c.rag && c.rag.mesh && !c.mpPuppet && !c.netDriven && c.showLine); if (!o) return;
+            T.rag.placeAt(s[0] - 0.3, s[1] - 0.6, 0); o.rag.placeAt(s[0] + 0.3, s[1] + 0.4, 0); RS.sim(0.2, 1 / 30); T.showLine('Pint of the usual, Ian.', 4, 0); o.showLine('He\'s burnt the sausages again, Ron.', 4, 0); RS.sim(0.8, 1 / 30); RS.renderer.render(RS.scene, RS.player.camera); }, [SPOT.seen]);
+          await p.screenshot({ path: `${SHOTS}/bubbles_overlap.png`, timeout: 120000 }); }
         C.ok(!p.errors.length, `${label}: page errors: ${p.errors.slice(0, 3).join(' | ')}`);
       } finally { await p.context().close(); }
     };
@@ -134,7 +182,7 @@ async function room(b, C) {
     const measure = () => p.evaluate(() => { const P = RS.player, cam = P.camera, W = innerWidth, H = innerHeight, V = RS.THREE.Vector3, q = [...RS.net.players.values()].find(q => q.avatar && !q.avatar.p.self), a = q.avatar, s = a.c.bubble;
       const rect = (o, fw, fh) => { const p = o.getWorldPosition(new V()), v = p.clone().project(cam), d = Math.max(0.05, cam.getWorldPosition(new V()).distanceTo(p)), ppm = H / (2 * Math.tan(cam.fov * Math.PI / 360) * d), cx = (v.x + 1) / 2 * W, cy = (1 - v.y) / 2 * H;
         return [cx - o.scale.x * fw * ppm / 2, cy - o.scale.y * fh * ppm / 2, cx + o.scale.x * fw * ppm / 2, cy + o.scale.y * fh * ppm / 2].map(Math.round); };
-      const u = s.userData; return { on: s.visible && !!u.on, op: +s.material.opacity.toFixed(2), sp: +(a.c.speakT || 0).toFixed(1), seen: u.seen, seeK: u.seeK, fit: u.fit, grp: !!(a.c.rag.group && a.c.rag.group.visible), style: a.c.bubbleStyle, text: a.c.bubbleText, bub: rect(s, 0.96, 0.91), tag: a.tag.visible ? rect(a.tag, 1, 1) : null, pos: [a.c.pos.x, a.c.pos.z].map(v => +v.toFixed(1)) }; });
+      const u = s.userData; return { on: s.visible && !!u.on, op: +s.material.opacity.toFixed(2), sp: +(a.c.speakT || 0).toFixed(1), seen: u.seen, seeK: u.seeK, fit: u.fit, grp: !!(a.c.rag.group && a.c.rag.group.visible), style: a.c.bubbleStyle, text: a.c.bubbleText, bub: rect(s, 0.96, 0.91), tag: a.tag.visible ? rect(a.tag, 1, 1) : null, pos: [a.c.pos.x, a.c.pos.z].map(v => +v.toFixed(1)), notes: RS.notes().filter(n => !n.k.startsWith('speech')).map(n => n.k + ' ' + [n.x0, n.y0, n.x1, n.y1].map(Math.round).join(',')) }; });
     const chat = (t) => p.evaluate((t) => window.__fakes.bots[0].send({ t: 'chat', s: t }), t);
     await pin(SPOT.seen); await sleep(2500); await chat('come on lads, get the burgers on');
     const tl = []; let seen = null; for (let i = 0; i < 10; i++) { await sleep(200); const m = await measure(); tl.push([m.on ? 1 : 0, m.op, m.sp, m.seen ? 1 : 0, m.fit ? 1 : 0, m.grp ? 1 : 0].join('/')); if (m.on && m.op > 0.9) { seen = m; break; } }
@@ -182,15 +230,13 @@ async function quest(b, C) {
       const at = [eye.x + fw.x * 3.2, eye.z + fw.z * 3.2]; put(T, at); await frames(60, () => T.bubble.material.opacity > 0.95);
       out.seen = +(T.bubble.visible ? T.bubble.material.opacity : 0).toFixed(2); out.tipOver = +(T.bubble.userData.tip.y - T.headTop(new V()).y).toFixed(2);
       if (out.seen < 0.9) out.bad.push(`Quest: Tommy in plain sight, his bubble didn't come up (${out.seen})`);
-      if (!(out.tipOver > 0 && out.tipOver < 0.2)) out.bad.push(`Quest: the tail's tip isn't just over his head (${out.tipOver}m)`);
-      if (other) { const sd = new V(-fw.z, 0, fw.x); put(T, [at[0] - sd.x * 0.4, at[1] - sd.z * 0.4]); put(other, [at[0] + sd.x * 0.4, at[1] + sd.z * 0.4]);
+      out.tipK = +(out.tipOver / (T.bubble.scale.y * 0.91)).toFixed(2); if (!(out.tipK > 0.3 && out.tipK < 0.6)) out.bad.push(`Quest: the tail's tip isn't at its spot just over his head (${out.tipOver}m, ${out.tipK} of the box's height; want about 0.45)`);
+      // (two talking, Tommy a metre nearer: they may overlap, his drawn on top)
+      if (other) { const sd = new V(-fw.z, 0, fw.x); put(T, [at[0] - sd.x * 0.3 - fw.x * 0.5, at[1] - sd.z * 0.3 - fw.z * 0.5]); put(other, [at[0] + sd.x * 0.3 + fw.x * 0.5, at[1] + sd.z * 0.3 + fw.z * 0.5]);
         T.showLine('Pint of the usual, Ian.', 3, 0); other.showLine('He\'s burnt the sausages again, Ron.', 3, 0); await frames(60, () => T.bubble.material.opacity > 0.95 && other.bubble.material.opacity > 0.95); await frames(3);
-        // (the angles each box covers, from the eye: they mustn't overlap)
-        const inv = P.camera.matrixWorldInverse, ang = (s) => { const v = s.position.clone().applyMatrix4(inv), z = -v.z; return { x: v.x / z, y: v.y / z, w: s.scale.x * 0.96 / 2 / z, h: s.scale.y * 0.91 / 2 / z }; };
-        const a = ang(T.bubble), c2 = ang(other.bubble), ops = [T.bubble.material.opacity, other.bubble.material.opacity];
-        out.pair = { ops: ops.map(v => +v.toFixed(2)), dx: +(Math.abs(a.x - c2.x) - a.w - c2.w).toFixed(3), dy: +(Math.abs(a.y - c2.y) - a.h - c2.h).toFixed(3) };
-        if (ops.every(v => v > 0.9) && out.pair.dx < 0 && out.pair.dy < 0) out.bad.push(`Quest: two people's bubbles overlap: ${JSON.stringify(out.pair)}`);
-        if (ops.some(v => v < 0.9)) out.bad.push(`Quest: two side by side, a bubble didn't show: ${JSON.stringify(out.pair)}`); }
+        const ops = [T.bubble.material.opacity, other.bubble.material.opacity]; out.pair = { ops: ops.map(v => +v.toFixed(2)), order: [T.bubble.renderOrder, other.bubble.renderOrder].map(v => +v.toFixed(3)) };
+        if (!(T.bubble.renderOrder > other.bubble.renderOrder)) out.bad.push(`Quest: two talking, the nearer one's bubble isn't on top: ${JSON.stringify(out.pair)}`);
+        if (ops.some(v => v < 0.9)) out.bad.push(`Quest: two talking, a bubble didn't show: ${JSON.stringify(out.pair)}`); }
       return out; }, [SPOT]);
     console.log('  quest: ' + JSON.stringify({ ...r, bad: undefined }));
     for (const m of r.bad) C.ok(false, m);

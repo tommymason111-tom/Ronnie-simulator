@@ -8,14 +8,17 @@
 //  - and their body drawn at all (a Prop Hunt hider, someone benched, an Imposter ghost: no bubble giving them away).
 // HYSTERESIS: 0.1s in sight before it comes up, 0.35s out of sight before it goes (a head at a doorway's edge, or bobbing
 // over a counter, doesn't flicker), and it fades in and out (BUBBLE_FADE), never pops.
-// THE TAIL is two wedges of its own (its border colour, then its fill), from the bubble's bottom edge to just over their
-// head (over a player's name tag), so it points at them wherever main.js arbitrateNotes has had to move the bubble
-// (up over the HUD, beside the middle of an upright phone, along from the edge of the screen).
-// Each bubble's wedges are drawn straight after it, and nearer bubbles over further ones (renderOrder, set here).
+// WHERE IT SITS (2.31.262, the owner's call, drawn on a shot): always at the same spot just over the speaker's head (over a
+// player's name tag), its tail's tip about half its height over their hair. It never moves for anything: the HUD's
+// buttons and panels are drawn over it (the page's HUD is over the game's canvas; the 3D notes, the banner, the attack
+// card and the floating words, are drawn after it), and bubbles may overlap each other, the nearest speaker's on top.
+// THE TAIL is two wedges of its own (its border colour, then its fill), from the bubble's bottom edge to that spot.
+// Each bubble's wedges are drawn straight after it, nearer bubbles after further ones (renderOrder, set here), in an
+// order that only changes when one's clearly nearer (SORT_SLACK): two about as far off never flicker over each other.
 import * as THREE from 'three';
 
 export const BUBBLE_FADE = 0.2;      // (seconds to fade in or out)
-const SHOW_AFTER = 0.1, HIDE_AFTER = 0.35, LOOK_EVERY = 0.12;
+const SHOW_AFTER = 0.1, HIDE_AFTER = 0.35, LOOK_EVERY = 0.12, SORT_SLACK = 0.3;
 
 // ---- its words: Arial Black, or plain Arial's bold where there's none (an iPhone). Never the game's sign font's next
 // choices: an iPhone has neither Arial Black nor Impact, and asked for the heaviest Helvetica Neue it gives its Condensed
@@ -25,7 +28,7 @@ export const BUBBLE_FONT = '"Arial Black", Arial, sans-serif';
 export const BUB_W = 1024, BUB_H = 420;
 export const BOX = { x: 20, y: 19, w: 984, h: 382 };      // (its middle is the picture's middle: the sprite's own spot)
 export const BOX_FW = BOX.w / BUB_W, BOX_FH = BOX.h / BUB_H;      // (its share of the sprite's width and height: main.js's boxes on the screen)
-export const TIP_GAP = 285;      // (the tail's tip, this many of its pixels below the bubble's middle when nothing's moved it: as before)
+export const TIP_GAP = 346;      // (the tail's tip, this many of its pixels below the bubble's middle: a short tail, as the owner drew it (2.31.262): the box about its own height over the head, the tip half way down)
 const EDGE = BOX.h / 2, BORDER = 10;      // (the border's middle line, below the middle; its width)
 
 // ---- the level's solid boxes, filed in a grid
@@ -123,7 +126,7 @@ export function bubbleSight(chars, dt, room, cam0, headset = false) {
   clock += dt; const list = [];
   for (const c of chars) {
     const s = c.bubble; if (!s) continue; const u = s.userData;
-    if (!s.visible || !s.parent || c.disposed) { u.on = false; continue; }
+    if (!s.visible || !s.parent || c.disposed) { u.on = false; u.rank = undefined; continue; }
     const fresh = !u.on; u.on = true;
     const cam = !headset && u.cam && clock - u.camAt < 0.3 ? u.cam : cam0; if (!cam) continue;
     if (cam === cam0 && !headset) cam.updateMatrixWorld();
@@ -136,22 +139,21 @@ export function bubbleSight(chars, dt, room, cam0, headset = false) {
       _e.setFromMatrixPosition(cam.matrixWorld);
       u.clearLine = sightClear(room, _e, _h) || sightClear(room, _e, _m); }
     const raw = inView && u.clearLine;
-    if (fresh) { u.seen = raw; u.rawWas = raw; u.rawSince = clock; u.seeK = 0; u.fitK = 1; u.fit = true; u.fitWas = null; }
+    if (fresh) { u.seen = raw; u.rawWas = raw; u.rawSince = clock; u.seeK = 0; }
     else if (again && !raw) { u.seen = false; u.rawWas = false; u.rawSince = clock; }
     else { if (raw !== u.rawWas) { u.rawWas = raw; u.rawSince = clock; }
       if (raw !== u.seen && clock - u.rawSince >= (raw ? SHOW_AFTER : HIDE_AFTER) - 1e-6) u.seen = raw; }
     u.seeK = Math.max(0, Math.min(1, u.seeK + (u.seen ? 1 : -1) * dt / BUBBLE_FADE));
     list.push(s);
   }
-  // (nearer bubbles over further ones; each one's tail straight after it)
+  // (nearer bubbles over further ones, each one's tail straight after it: last frame's order, furthest first, and one
+  // moves past another only when it's clearly nearer, so two about as far off keep their order)
   const eye = cam0 ? _e.setFromMatrixPosition(cam0.matrixWorld) : null;
-  if (eye) list.sort((a, b) => b.position.distanceToSquared(eye) - a.position.distanceToSquared(eye));
-  list.forEach((s, i) => { s.renderOrder = 12 + i * 0.003; const t = s.userData.tail; if (t) { t[0].renderOrder = s.renderOrder + 0.001; t[1].renderOrder = s.renderOrder + 0.002; } });
+  if (eye) { for (const s of list) s.userData.eyeD = s.userData.head.distanceTo(eye);
+    list.sort((a, b) => (a.userData.rank ?? 1e9) - (b.userData.rank ?? 1e9) || b.userData.eyeD - a.userData.eyeD);
+    for (let i = 1; i < list.length; i++) for (let j = i; j > 0 && list[j - 1].userData.eyeD < list[j].userData.eyeD - SORT_SLACK; j--) { const t = list[j]; list[j] = list[j - 1]; list[j - 1] = t; } }
+  list.forEach((s, i) => { s.userData.rank = i; s.renderOrder = 12 + i * 0.003; const t = s.userData.tail; if (t) { t[0].renderOrder = s.renderOrder + 0.001; t[1].renderOrder = s.renderOrder + 0.002; } });
   return list;
 }
-// after main.js has found each one a place (userData.fit: false, no room for it this frame): how see-through each is
-export function bubbleFade(list, dt) {
-  // (no room for it: gone at once, never fading out on top of something; room again: it fades back in)
-  for (const s of list) { const u = s.userData; u.fitK = u.fit === false ? 0 : Math.min(1, (u.fitK ?? 1) + dt / (BUBBLE_FADE * 0.6));
-    s.material.opacity = u.seeK * u.fitK; }
-}
+// how see-through each is: faded in and out as its speaker comes into and goes out of sight (nothing else hides it)
+export function bubbleFade(list) { for (const s of list) s.material.opacity = s.userData.seeK; }

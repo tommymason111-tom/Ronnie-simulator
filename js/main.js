@@ -2363,10 +2363,10 @@ class SquadPuppet {
 // NOTIFICATIONS DON'T PILE UP (a phone or computer): every frame, the things that pop up on the screen are sorted out
 // in order: the attack card first (while it's up, the banner and the hint make way), then what's fixed in place (the
 // banner, the eat meter, the page's notices along the top), then the floating words (eating, combos), which slide up
-// until they're clear or fade out quickly, then the speech bubbles, nearest first, which rise over whatever's in the way
-// or wait out of sight until there's room. (The snack word, the +N and the combo used to land on each other, words ran
-// into the eat meter, and the attack card came up over everyone's speech.)
-const _nv = new THREE.Vector3(), _np = new THREE.Vector3(), _ncp = new THREE.Vector3(), _nr = new THREE.Vector3(), _nside = new THREE.Vector3();
+// until they're clear or fade out quickly. (The snack word, the +N and the combo used to land on each other, words ran
+// into the eat meter.) The speech bubbles first of all, only placed: each at its own spot over its speaker, never moved
+// (2.31.262, the owner's call: the HUD and these notes are drawn over them; they may overlap, the nearest on top).
+const _nv = new THREE.Vector3(), _np = new THREE.Vector3(), _ncp = new THREE.Vector3();
 function noteBox(o, w, h) {      // a sprite / small plane facing the camera: its box on the screen (null: off the screen)
   o.getWorldPosition(_np); _nv.copy(_np).project(camera); if (_nv.z > 1) return null;
   const W = viewW(), H = viewH(), d = Math.max(0.05, _ncp.distanceTo(_np)), ppm = H / (2 * Math.tan(camera.fov * Math.PI / 360) * d), cx = (_nv.x + 1) / 2 * W, cy = (1 - _nv.y) / 2 * H;
@@ -2386,8 +2386,9 @@ function wristBox() { const r = meshBox(player.wrist), u = player.wristUsed; if 
 const noteHit = (a, b, m = 4) => a.x0 < b.x1 + m && a.x1 > b.x0 - m && a.y0 < b.y1 + m && a.y1 > b.y0 - m;
 const CARD_AVOID = ['menu-btn', 'chat-btn', 'mm-mini', 'btn-sprint', 'btn-emote', 'btn-eat', 'btn-throw', 'knob', 'vc-bar', 'net-stats', 'pause-voice'];
 const NOTE_DOM = ['tl-hud', 'eo-hud', 'nextAttack', 'hint', 'imp-alert', 'ph-top', 'ph-pop', 'pu', 'pu-hud', 'warm-bar', 'boss-hud', 'rp-jobpop', 'rp-note', 'rp-orders', 'rp-events', 'imp-tasks', 'ph-feed', 'mp-chip', 'chat-log', 'sd-top', 'sd-left', 'sd-feed', 'sd-ammo'];      // (Search & Destroy's score bar, notes, kill feed and ammo box too: its SEARCH & DESTROY banner, up as the shop shut, sat on its notes, feed and map, 2026-12-06)
-// (what a speech bubble or floating word keeps off: every HUD panel and button, the minimap too (Tommy's bubble sat on it))
-const BUBBLE_AVOID = [...new Set([...NOTE_DOM, ...CARD_AVOID, 'stick'])];
+// (what a floating word keeps off: every HUD panel and button, the minimap too. Speech bubbles keep off nothing since
+// 2.31.262 (the owner's call): the HUD's drawn over them)
+const WORD_AVOID = [...new Set([...NOTE_DOM, ...CARD_AVOID, 'stick'])];
 // the page's boxes that a card or banner must not sit on (the corner's buttons, the touch buttons, the panels and pills, the eat meter)
 function noteObstacles() { const obs = [];
   for (const id of [...CARD_AVOID, ...NOTE_DOM]) { const e = document.getElementById(id); if (!e || !e.getClientRects().length) continue; const c = getComputedStyle(e); if (c.visibility === 'hidden' || +c.opacity < 0.2) continue; const q = e.getBoundingClientRect(); if (q.width > 2 && q.height > 2) obs.push({ x0: q.left, y0: q.top, x1: q.right, y1: q.bottom }); }
@@ -2403,21 +2404,23 @@ function arbitrateNotes(dt = 1 / 60) {
   // (whose speech bubbles show at all: only those you can see, faded in and out: bubblesight.js)
   camera.updateMatrixWorld(); camera.getWorldPosition(_ncp);
   const vr = renderer.xr.isPresenting, talk = bubbleSight(Character.ALL, dt, room, vr ? renderer.xr.getCamera() : camera, vr);
-  if (!player.flatMode || renderer.xr.isPresenting) { stackBubbles(talk); bubbleFade(talk, dt); return; }
+  for (const s of talk) s.userData.place && s.userData.place(_ncp);      // (each at its own spot over its speaker, never moved: the HUD's drawn over it, the nearest on top; placed again for each eye as it's drawn)
+  bubbleFade(talk);
+  if (!player.flatMode || renderer.xr.isPresenting) return;
   const placed = [], card = attackFx.card && attackFx.card.visible && attackFx.card.parent && attackFx.card.parent.visible;
   if (card) { if (banner.visible) { banner.visible = false; bannerT = 0; } const h = document.getElementById('hint'); if (h && h.classList.contains('on')) h.classList.remove('on');
     // (the card may sit in the middle, but never on anything: if it would be, it slides up or down to the nearest clear place)
     let r = meshBox(attackFx.card); const now = r;
     if (r && !renderer.xr.isPresenting) { const ppm = viewH() / (2 * Math.tan(camera.fov * Math.PI / 360) * 0.75), sl = slideClear(r, (attackFx.cardNudge || 0) * ppm, noteObstacles(), false); attackFx.cardNudge = sl.up / ppm; r = sl.r; }
-    // (a slide only moves the card next frame, so this frame it's still where it was: the bubbles and words keep clear of
-    // both places, or one drawn this frame sat on the card for a frame: Tommy's bubble on a computer, 2.31.119)
+    // (a slide only moves the card next frame, so this frame it's still where it was: the words keep clear of both places,
+    // or one drawn this frame sat on the card for a frame)
     if (r) placed.push(r); if (now && now !== r) placed.push(now); }
   if (banner.visible && document.querySelector('#dn .dn-title.on')) { banner.visible = false; bannerT = 0; }      // (Date Night's film title card says it already)
   if (banner.visible) { let r = noteBox(banner, banner.scale.x, banner.scale.y);
     if (r) { const gx = (r.x1 - r.x0) * 0.1, gy = (r.y1 - r.y0) * 0.1, sl = slideClear({ x0: r.x0 - gx, x1: r.x1 + gx, y0: r.y0 - gy, y1: r.y1 + gy }, banner.userData.nudge ? banner.userData.nudge * r.ppm : 0, noteObstacles(), true); banner.userData.nudge = sl.up / r.ppm; const was = r; r = sl.r; placed.push(r); placed.push(was); } }      // (a slide only moves the banner next frame: keep clear of where it is now too)
   if (player.wrist && player.wrist.visible) { const r = wristBox(); if (r) placed.push(r); }
-  for (const sg of SIGNS) if (sg.visible && sg.parent && sg.parent.visible) { const r = noteBox(sg, sg.scale.x, sg.scale.y); if (r) placed.push(r); }      // (the bar's name signs: GUINNESS TAP: a bubble or word never sits on one)
-  for (const id of BUBBLE_AVOID) { const e = document.getElementById(id); if (!e || !e.getClientRects().length) continue; const c = getComputedStyle(e); if (c.visibility === 'hidden' || +c.opacity < 0.2) continue; const r = e.getBoundingClientRect(); if (r.width > 2 && r.height > 2) placed.push({ x0: r.left, y0: r.top, x1: r.right, y1: r.bottom }); }
+  for (const sg of SIGNS) if (sg.visible && sg.parent && sg.parent.visible) { const r = noteBox(sg, sg.scale.x, sg.scale.y); if (r) placed.push(r); }      // (the bar's name signs: GUINNESS TAP: a floating word never sits on one)
+  for (const id of WORD_AVOID) { const e = document.getElementById(id); if (!e || !e.getClientRects().length) continue; const c = getComputedStyle(e); if (c.visibility === 'hidden' || +c.opacity < 0.2) continue; const r = e.getBoundingClientRect(); if (r.width > 2 && r.height > 2) placed.push({ x0: r.left, y0: r.top, x1: r.right, y1: r.bottom }); }
   // the floating words, oldest first: slide up clear of everything placed; no room (or off the top), they go quickly
   for (const w of words.live) { if (w.t / w.life > 0.85) continue; let r = noteBox(w.s, w.s.scale.x * 0.92, w.s.scale.y * 0.8); if (!r) continue;
     // (an upright phone: never in the middle of the screen either (the owner's rule): DOG DOWN! sat 44% down)
@@ -2429,48 +2432,6 @@ function arbitrateNotes(dt = 1 / 60) {
     if (bad(r)) { w.s.position.y = y0w; r = nb(); for (let k = 0; r && k < 4; k++) { let dn = 0; for (const q of placed) if (noteHit(r, q)) dn = Math.max(dn, q.y1 - r.y0 + 6); if (!dn) break; w.s.position.y -= dn / r.ppm; r = nb(); } }
     if (bad(r)) { w.s.visible = false; w.life = w.t; continue; }      // (no room for it: gone at once, not fading on top of something)
     placed.push(r); }
-  // the speech bubbles, nearest first: up over what's in the way; still in the way, they wait out of sight this frame.
-  // Only those whose speaker's in sight (bubblesight.js), and never far from them: lifted at most 30% of the screen over
-  // the top of their head (their tail stretches to reach them), or it waits (2.31.259: lifted metres up, they floated
-  // over nobody)
-  const bub = talk.filter(s => s.userData.seen || s.userData.seeK > 0.01).sort((a, b) => _ncp.distanceToSquared(a.position) - _ncp.distanceToSquared(b.position));
-  const right = _nr.setFromMatrixColumn(camera.matrixWorld, 0).setY(0).normalize(), W = viewW(), H = viewH();
-  // (an upright phone: the middle of the screen stays clear (the owner's rule), so a bubble there rises above it)
-  const midBox = H > W ? { x0: W * 0.3, x1: W * 0.7, y0: H * 0.3, y1: H * 0.7 } : null;
-  for (const s of bub) { s.userData.fit = false; s.userData.lift = 0; s.userData.shrink = 1; (s.userData.side || (s.userData.side = new THREE.Vector3())).set(0, 0, 0); s.userData.place && s.userData.place(_ncp); let r = bubbleBox(s); if (!r) continue;
-    _nv.copy(s.userData.tip).project(camera); const tipY = (1 - _nv.y) / 2 * H, far = H * 0.3;
-    // (all of it on the screen: one at the edge slides in sideways, so its words aren't cut off)
-    { const m = 8, wd = r.x1 - r.x0; let dx = 0; if (wd > W - 2 * m) dx = W / 2 - (r.x0 + r.x1) / 2; else if (r.x0 < m) dx = m - r.x0; else if (r.x1 > W - m) dx = (W - m) - r.x1;
-      if (dx) { s.userData.side.copy(right).multiplyScalar(dx / r.ppm); s.userData.place && s.userData.place(_ncp); r = bubbleBox(s); if (!r) continue; } }
-    // (no room above at full size, e.g. between the middle and the eat meter: a smaller bubble, then smaller again; still
-    // no room up there (a room's chip, the chat), a small one beside the middle, on the side they're standing)
-    const avoid = midBox ? [...placed, midBox] : placed, lift0 = s.userData.lift; _nside.copy(s.userData.side);
-    const fit = (shrink, aside) => {
-      s.userData.shrink = shrink; s.userData.lift = lift0; s.userData.side.copy(_nside); s.userData.place && s.userData.place(_ncp); r = bubbleBox(s); if (!r) return false;
-      if (aside) { const left = r.x0 + r.x1 < W, dx = left ? midBox.x0 - 6 - r.x1 : midBox.x1 + 6 - r.x0;
-        if (left ? dx < 0 : dx > 0) { s.userData.side.addScaledVector(right, dx / r.ppm); s.userData.place && s.userData.place(_ncp); r = bubbleBox(s); if (!r) return false; }
-        if (r.x0 < 0 || r.x1 > W) return false; }
-      for (let k = 0; k < 5; k++) { let up = 0; for (const q of avoid) if (noteHit(r, q)) up = Math.max(up, r.y1 - q.y0 + 6); if (!up) break; s.userData.lift += Math.min(0.8, up / r.ppm); s.userData.place && s.userData.place(_ncp); r = bubbleBox(s); if (!r) return false; if (tipY - r.y1 > far) return false; }
-      return r.y0 >= 0 && tipY - r.y1 <= far && !avoid.some(q => noteHit(r, q)); };
-    // (whichever way it fitted last frame first: a line keeps its size and spot, not flicking between them as the HUD moves)
-    let clear = false; const opts = midBox ? [[1, false], [0.8, false], [0.64, false], [0.5, false], [0.64, true], [0.5, true], [0.4, true]] : [[1, false], [0.8, false]], was = s.userData.fitWas;
-    if (was) { const i = opts.findIndex(o => o[0] === was[0] && o[1] === was[1]); if (i > 0) opts.unshift(opts.splice(i, 1)[0]); }
-    for (const o of opts) if ((clear = fit(o[0], o[1]))) { s.userData.fitWas = o; break; }
-    s.userData.fit = clear; if (clear) placed.push(r); }
-  bubbleFade(talk, dt);
-}
-// a speech bubble's box on the screen (the box itself, not its picture's margins or its tail)
-const bubbleBox = (s) => noteBox(s, s.scale.x * BOX_FW, s.scale.y * BOX_FH);
-// IN A HEADSET (nothing's fixed to the screen there): speech bubbles that would overlap, nearest first, the further one
-// rises over the nearer, as seen from your eyes (in the angles they cover, not pixels)
-const _sb = [];
-function stackBubbles(talk) {
-  const inv = camera.matrixWorldInverse, bub = talk.filter(s => s.userData.seen || s.userData.seeK > 0.01).sort((a, b) => _ncp.distanceToSquared(a.position) - _ncp.distanceToSquared(b.position)); _sb.length = 0;
-  for (const s of bub) { const u = s.userData; u.fit = true; u.lift = 0; u.shrink = 1; if (u.side) u.side.set(0, 0, 0); u.place && u.place(_ncp);
-    const box = () => { _nv.copy(s.position).applyMatrix4(inv); const z = -_nv.z; if (z < 0.05) return null; return { x: _nv.x / z, y: _nv.y / z, w: s.scale.x * BOX_FW / 2 / z, h: s.scale.y * BOX_FH / 2 / z, z }; };
-    let r = box(); if (!r) continue;
-    for (let k = 0; k < 6; k++) { let up = 0; for (const q of _sb) if (Math.abs(r.x - q.x) < r.w + q.w + 0.01 && Math.abs(r.y - q.y) < r.h + q.h + 0.01) up = Math.max(up, q.y + q.h + r.h + 0.015 - r.y); if (!up) break; u.lift += up * r.z; u.place && u.place(_ncp); r = box(); if (!r) break; }
-    if (r) _sb.push(r); }
 }
 // (tests: where every notification on the screen is, in pixels: the 3D ones (the banner, the attack card, floating words,
 // speech bubbles, the eat meter) and the page ones. -> [{ k, x0, y0, x1, y1 }])

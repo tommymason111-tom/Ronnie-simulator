@@ -63,16 +63,16 @@ export class Character {
     // as it's drawn (headTop: sitting, a bigger stage, an emote's stretch), and the tail's tip (userData.tip) sits just
     // over it, or just over a player's name tag (userData.tagTop, main.js SquadPuppet: the bubble never covers it)
     { const bub = this.bubble, cp = new THREE.Vector3(), anc = new THREE.Vector3(); bub.userData.head = new THREE.Vector3(); bub.userData.tip = new THREE.Vector3();
-      // (sized for how far away it is; lifted by main.js's notification referee if something's in the way: userData.lift.
-      // Lifted or moved aside, the tail's tip stays put: it stretches to reach them)
+      // (sized for how far away it is, at the same spot over them always (2.31.262, the owner's call): never moved for the
+      // HUD (it's drawn over the bubble) or another bubble (the nearest one's on top: bubblesight.js))
       bub.userData.place = (camPos) => { const u = bub.userData; anc.copy(u.head); if (u.tagTop != null && u.tagTop > anc.y) anc.y = u.tagTop; const dist = anc.distanceTo(camPos);
         // (a phone or computer screen: from far off it grows to keep about 9% of the screen's height, up to 2.5x, so the words stay readable: main.js sets fovT)
-        let k = Math.min(1, Math.max(0.35, dist * 0.46)); if (u.fovT) k = Math.max(k, Math.min(2.5, 0.3 * u.fovT * dist)); k *= (u.away ? 0.6 : 1) * (u.shrink || 1);
+        let k = Math.min(1, Math.max(0.35, dist * 0.46)); if (u.fovT) k = Math.max(k, Math.min(2.5, 0.3 * u.fovT * dist)); if (u.away) k *= 0.6;
         // (the bubble's middle is TIP_GAP of its pixels over the tip, along the camera's own up (a sprite is drawn square to
         // the camera), so it lines up looking down at someone too)
-        bub.scale.set(1.2 * k, 1.2 * k * BUB_H / BUB_W, 1); u.tip.copy(anc).addScaledVector(_WUP, 0.03 + 0.03 * k);
-        bub.position.copy(u.tip).addScaledVector(_WUP, u.lift || 0).addScaledVector(u.camUp || _WUP, TIP_GAP * bub.scale.x / BUB_W);
-        if (u.side) bub.position.add(u.side); if (u.away) bub.position.add(u.away); bub.updateMatrixWorld(); };
+        bub.scale.set(1.2 * k, 1.2 * k * BUB_H / BUB_W, 1); u.tip.copy(anc).addScaledVector(_WUP, 0.205 * k);
+        bub.position.copy(u.tip).addScaledVector(u.camUp || _WUP, TIP_GAP * bub.scale.x / BUB_W);
+        if (u.away) bub.position.add(u.away); bub.updateMatrixWorld(); };
       // (a headset, someone close (Date Night's date across the table): a smaller bubble off to the side of their head, so
       // it never sits on their face or the middle of your view)
       bub.onBeforeRender = (r, sc, cam) => { cam.getWorldPosition(cp); const u = bub.userData; (u.camUp || (u.camUp = new THREE.Vector3())).setFromMatrixColumn(cam.matrixWorld, 1).normalize(); const near = r.xr.isPresenting && u.head.distanceTo(cp) < 2.6;
