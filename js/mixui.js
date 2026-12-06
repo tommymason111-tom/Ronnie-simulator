@@ -20,7 +20,7 @@ export function buildMix(el) {
       <input type="range" min="0" max="100" step="5" value="${Math.round(m[k] * 100)}" data-k="${k}" aria-label="${name} volume"></label>`).join('')}
     <button class="mxbuzz${haptics.on ? ' on' : ''}" type="button">\uE072 BUZZ WHEN YOU DO THINGS: <b>${haptics.on ? 'ON' : 'OFF'}</b></button>
     <button class="mxbuzz mxshake${haptics.shake ? ' on' : ''}" type="button">\uE064 SCREEN SHAKE ON BIG HITS: <b>${haptics.shake ? 'ON' : 'OFF'}</b></button>
-    <p class="mxnote">The buzz works on Android phones and Quest controllers (iPhones don't let websites vibrate).</p></div>`;
+    <p class="mxnote">The buzz works on Android phones, Quest controllers and iPhones on iOS 18 and up (a light tick).</p></div>`;
   let testT = 0;
   el.querySelectorAll('input[type=range]').forEach(r => r.addEventListener('input', () => {
     const k = r.dataset.k; setMix(k, r.value / 100); el.querySelector(`[data-v="${k}"]`).textContent = r.value + '%';

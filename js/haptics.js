@@ -34,7 +34,25 @@ function buzz(pat, strength, force) {
   if (!on && !force) return;
   const now = performance.now(); if (now - lastT < 50) return; lastT = now;      // (a burst of sounds is one buzz, not a rattle)
   try { if (vr && vr(strength, pat.reduce((a, b, i) => i % 2 ? a : a + b, 0))) return; } catch (e) {}
-  try { if (navigator.vibrate) navigator.vibrate(pat); } catch (e) {}
+  try { if (navigator.vibrate) { navigator.vibrate(pat); return; } } catch (e) {}
+  iosTick(pat);
+}
+// iPhone Safari has no navigator.vibrate, but iOS 18+ ticks when an <input type=checkbox switch> is toggled through its
+// label. A hidden one is clicked here (no permission prompt). Older iOS / non-touch devices: it just does nothing.
+let sw = null, swT = 0;
+function iosTick(pat) {
+  if (!(navigator.maxTouchPoints > 0) || typeof document === 'undefined' || !document.body) return;
+  const now = performance.now(); if (now - swT < 80) return; swT = now;
+  if (!sw) {
+    sw = document.createElement('label'); sw.setAttribute('aria-hidden', 'true'); sw.className = 'hapticsw';
+    sw.style.cssText = 'position:fixed;left:-9999px;top:0;width:1px;height:1px;overflow:hidden;opacity:0;pointer-events:none;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none;touch-action:none;';
+    const i = document.createElement('input'); i.type = 'checkbox'; i.setAttribute('switch', ''); i.tabIndex = -1; i.setAttribute('aria-hidden', 'true'); i.style.cssText = 'position:absolute;left:0;top:0;width:1px;height:1px;';
+    sw.appendChild(i); document.body.appendChild(sw);
+  }
+  const click = () => { try { sw.click(); sw.firstChild.blur(); } catch (e) {} };
+  click();
+  let n = 1, gap = 0; for (let k = 2; k < pat.length && n < 3; k += 2) { gap = Math.max(gap, pat[k - 1] || 0); n++; }      // (a longer pattern = a couple more ticks)
+  for (let k = 1; k < n; k++) setTimeout(click, k * Math.max(90, gap + 40));
 }
 // a sound just played: buzz if it's one of yours
 export function hapticFor(name, pos) {

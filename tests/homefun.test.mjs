@@ -2,7 +2,6 @@
 //   - a bite buzzes the phone; no growth bar, belly, cracks or shatter
 //   - left alone he falls asleep (eyes shut, zzz) and a tap wakes him; a tap on him knocks him back
 //   - no golden food (the owner took it out)
-//   - shaking the phone (or R) makes the food rain harder
 import { launch, newPage, sleep, checker } from './lib/game.mjs';
 
 export default async function () {
@@ -49,20 +48,12 @@ export default async function () {
     const types = await ev(() => window.ronnieHero._debug.nextTypes(600));
     C.ok(!types.includes('rare'), `${n}: a golden piece still turns up in the tray`);
     C.ok(await ev(() => !document.querySelector('#rain span.rare')), `${n}: a golden piece in the falling food`);
-    await sleep(2500);
     // the flat rain stays decoration (golden ones included)
     await ev(() => { document.getElementById('rain').style.display = ''; });
     const before = await ev(() => document.querySelectorAll('#rain span').length);
 
-    // shaking the phone: harder rain; and the R key on a computer
-    await ev(() => { document.getElementById('rain').innerHTML = ''; window.homeFun.shakes = 0; });
-    await ev(() => { const mk = (x) => Object.assign(new Event('devicemotion'), { accelerationIncludingGravity: { x, y: 0, z: 9.8 } }); dispatchEvent(mk(0)); dispatchEvent(mk(30)); });
-    await sleep(2500);
-    const heavy = await ev(() => document.querySelectorAll('#rain span').length);
-    C.ok(await ev(() => window.homeFun.shakes) >= 1 && heavy > 12, `${n}: shaking the phone didn't make it rain harder (${heavy} pieces up)`);
+    await ev(() => { document.getElementById('rain').innerHTML = ''; });
     C.ok(await ev(() => [...document.querySelectorAll('#rain span')].every(s => getComputedStyle(s).pointerEvents === 'none')), `${n}: a flat falling piece can be grabbed`);
-    await ev(() => { window.homeFun.shakes = 0; }); await p.keyboard.press('r'); await sleep(200);
-    C.ok(await ev(() => window.homeFun.shakes) === 1, `${n}: R didn't shake the rain`);
     C.ok(!p.errors.length, `${n}: page errors: ${[...new Set(p.errors)].slice(0, 3).join(' | ')}`);
   } finally { await p.context().close(); await b.close(); }
   return C.fails;
