@@ -96,7 +96,7 @@ export function signTex(text, { w = 512, h = 512, bg = '#fff8e7', fg = '#1a1a1a'
   }, { later: true });
 }
 
-// MONSTER Mango Loco can label (parody brand): orange/yellow sun pattern + green claw.
+// MONSTER Mango Loco can label (the real brand): orange/yellow sun pattern + green claw.
 export function canLabelTex() {
   return canvasTex(512, 256, (g, w, h) => {
     const grad = g.createLinearGradient(0, 0, 0, h);

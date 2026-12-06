@@ -1,11 +1,12 @@
-// THE PINT: one Guinness (well, the game's parody GUINNESS STOUT) for the whole game. Every pint you see is built here:
+// THE PINT: one Guinness for the whole game. Every pint you see is built here:
 // the food item (and so the squad's props, Run the Pub's punters and shelves, Prop Hunt's pint and Imposter's kit), the
 // emotes and Aidan's attack.
 //   - a nonic pint glass: the bulge near the top, a thick heavy base, a real rim with glass thickness, a lighter rim band
 //     and highlights down the side (the see-through glass look, done with vertex colours: no new material)
 //   - near-black stout with a ruby glow where the light gets through at the bottom
 //   - a thick creamy head with a slight dome, and the tan line where it meets the stout
-//   - a gold harp and GUINNESS in plain block capitals on the glass (no real artwork: a made-up harp, a plain font)
+//   - the real Guinness print: the gold harp and the cream GUINNESS wordmark over the black stout, drawn on a canvas
+//     (brands.js) and laid on the glass as little strips (so it's still vertex colours: one geometry, one draw)
 //   - condensation beads, and a drip running down to the base
 // pintGeo(): the whole pint as ONE merged, vertex-coloured geometry (one draw, the shared vcLambert material).
 // pintGeoLow(): the same pint with fewer pieces (far away: Run the Pub has a lot of pints about).
@@ -13,6 +14,7 @@
 // Sizes are in metres, centred on the glass (base at y = -0.075, rim at +0.075), as the pint always was.
 import * as THREE from 'three';
 import { part, merge, vcLambert, sph } from './geo.js';
+import { brandRects, guinnessHarp, guinnessWord } from './brands.js';
 
 const SEG = 22;
 // the glass, outside: (radius, height) from the base up. A nonic: straight taper, the bulge 2.5cm below the rim
@@ -80,31 +82,25 @@ function shine(y0, y1, th, w, col, lift = 0.0005) {      // a highlight down the
   return lathe(pts, () => col, 3, th - w / 2, w);
 }
 function bulgeLine() { return shine(0.0505, 0.0535, 0, Math.PI * 2, C.glassLit, 0.0003); }
-// a harp (made up for the game: a pillar, a curved neck, a sound box and strings), gold, on the glass
-function harp(parts, y = PINT.logoY, s = 1, front = 0) {
-  const g = (geo, col, u, yy, rz = 0) => parts.push(onGlass(geo, col, u * s, y + yy * s, rz, 0.0007, null, front));
-  const bx = (w, h) => new THREE.PlaneGeometry(w * s, h * s);
-  const P0 = [-0.0095, -0.0125], P1 = [-0.0095, 0.0105], S0 = [-0.0075, -0.0125], S1 = [0.0095, 0.0125];      // (the pillar, the sound box: its foot to its top)
-  g(bx(0.0026, P1[1] - P0[1]), C.gold, P0[0], (P0[1] + P1[1]) / 2);                                            // the pillar, at the front
-  { const dx = S1[0] - S0[0], dy = S1[1] - S0[1]; g(bx(0.0042, Math.hypot(dx, dy)), C.gold, (S0[0] + S1[0]) / 2, (S0[1] + S1[1]) / 2, -Math.atan2(dx, dy)); }      // the sound box, on the slant
-  const neckY = (u) => { const a = (u - P1[0]) / (S1[0] - P1[0]); return P1[1] + (S1[1] - P1[1]) * a + Math.sin(a * Math.PI) * 0.0034 - Math.sin(a * Math.PI * 2) * 0.0012; };
-  for (let k = 0; k < 8; k++) { const u0 = P1[0] + (S1[0] - P1[0]) * k / 8, u1 = P1[0] + (S1[0] - P1[0]) * (k + 1) / 8, y0 = neckY(u0), y1 = neckY(u1);      // the neck, curving over the top
-    g(bx(Math.hypot(u1 - u0, y1 - y0) + 0.0008, 0.0026), C.gold, (u0 + u1) / 2, (y0 + y1) / 2, Math.atan2(y1 - y0, u1 - u0)); }
-  for (let k = 0; k < 6; k++) { const u = -0.0068 + k * 0.0025, top = neckY(u) - 0.0008, bot = S0[1] + (u - S0[0]) * (S1[1] - S0[1]) / (S1[0] - S0[0]) + 0.0012;      // strings, shorter to the back
-    if (top - bot > 0.002) g(bx(0.0006, top - bot), C.goldLit, u, (top + bot) / 2); }
-  g(bx(S0[0] - P0[0] + 0.0026, 0.0022), C.gold, (P0[0] + S0[0]) / 2, P0[1] + 0.0002);                         // the foot
+// a drawing (brands.js) laid on the glass: its rectangles of covered pixels (W x H canvas, px metres a pixel), each a
+// strip on the surface, centred on (0, y)
+function onGlassRects(parts, rects, W, H, px, y, color, front = 0) {
+  for (const r of rects) parts.push(onGlass(new THREE.PlaneGeometry(r.w * px, r.h * px), typeof color === 'function' ? color(r) : color,
+    (r.x + r.w / 2 - W / 2) * px, y - (r.y + r.h / 2 - H / 2) * px, 0, 0.0007, null, front));
 }
-// GUINNESS in plain 3x5 block capitals, cream, round the glass: each lit pixel run is a tiny strip on the surface
-const FONT = { G: ['111', '100', '101', '101', '111'], U: ['101', '101', '101', '101', '111'], I: ['111', '010', '010', '010', '111'], N: ['1001', '1101', '1011', '1001', '1001'], E: ['111', '100', '110', '100', '111'], S: ['111', '100', '111', '001', '111'] };
-function word(parts, text = 'GUINNESS', y = PINT.gY, px = 0.0017, front = 0) {
-  const ws = [...text].map(ch => (FONT[ch] ? FONT[ch][0].length : 3)), cols = ws.reduce((a, w) => a + w + 1, -1), x0 = -cols * px / 2;
-  let at = 0;
-  [...text].forEach((ch, i) => { const f = FONT[ch], W = ws[i]; if (f) {
-    for (let row = 0; row < 5; row++) { const bits = f[row]; let c = 0;
-      while (c < W) { if (bits[c] !== '1') { c++; continue; } let e = c; while (e + 1 < W && bits[e + 1] === '1') e++;
-        const w = (e - c + 1) * px, u = x0 + (at + c) * px + w / 2 - px / 2, yy = y + (2 - row) * px;
-        parts.push(onGlass(new THREE.PlaneGeometry(w, px), C.word, u, yy, 0, 0.0007, null, front)); c = e + 1; } } }
-    at += W + 1; });
+// the Guinness harp, gold: the frame and its strings (lighter), 2.7cm tall. (no strip over 4mm long: it lies flat on a
+// curved, tapering glass)
+const HARP = { W: 48, H: 64, px: 0.00042 }, _harp = {};
+const harpRects = (part, k = 1) => _harp[part + k] || (_harp[part + k] = brandRects(Math.round(HARP.W / k), Math.round(HARP.H / k), (g, w, h) => guinnessHarp(g, w, h, part), 9 / k, 12 / k));
+function harp(parts, y = PINT.logoY + 0.0005, s = 1, front = 0) {
+  onGlassRects(parts, harpRects('frame'), HARP.W, HARP.H, HARP.px * s, y, C.gold, front);
+  onGlassRects(parts, harpRects('strings'), HARP.W, HARP.H, HARP.px * s, y, C.goldLit, front);
+}
+// GUINNESS, the serif wordmark, cream, round the glass (5.6cm across)
+const WORD = { W: 120, H: 22, px: 0.00047 }; let _word = null;
+function word(parts, y = PINT.gY, front = 0) {
+  _word = _word || brandRects(WORD.W, WORD.H, guinnessWord, 8, 12);
+  onGlassRects(parts, _word, WORD.W, WORD.H, WORD.px, y, C.word, front);
 }
 // condensation: beads on the cold glass, and one drip running down to the base
 const BEADS = [[2.2, -0.04], [2.6, 0.0], [2.9, -0.055], [3.3, 0.02], [3.7, -0.02], [4.1, 0.035], [-1.2, -0.035], [-1.6, 0.015], [-2.0, -0.058], [-2.4, 0.03], [1.25, 0.03], [1.5, -0.048], [-0.95, 0.04], [0.95, -0.06], [3.0, 0.042], [-2.8, -0.01]];
@@ -130,7 +126,7 @@ export function pintGeo() {
 export function pintGeoLow() {
   if (_low) return _low;
   const p = [glassBase(10), stoutBody(HEAD0, 10, 4), headBand(10), headDome(10), rimBand(10), shine(-0.066, 0.066, 0.75, 0.12, C.shine)];
-  p.push(onGlass(new THREE.PlaneGeometry(0.019, 0.024), C.gold, 0, PINT.logoY));      // (the harp, far away: a gold mark)
+  onGlassRects(p, harpRects('frame', 3), HARP.W / 3, HARP.H / 3, HARP.px * 3, PINT.logoY + 0.0005, C.gold);      // (the harp, far away: its frame, coarser)
   _low = merge(p); _low.userData.shared = true; _low.userData.pint = 'low'; return _low;
 }
 // (every pint geometry is tagged userData.pint, so tests can find every pint in a scene)

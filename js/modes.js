@@ -15,6 +15,7 @@ import { canvasTex, FONT } from './textures.js';
 import { sfx, playTune, shout, loadSfx } from './audio.js';
 import { Item } from './foods.js';
 import { pintInHand, setPintLevel } from './pint.js';
+import { tinderFlame } from './brands.js';
 // Aidan's pint at your lips: its rim just under the middle of your view, the glass tipped up away to the right
 const BEER_RIM = new THREE.Vector3(-0.88, -0.4, 0.26).normalize(), BEER_Q = new THREE.Quaternion().setFromUnitVectors(new THREE.Vector3(0, 1, 0), BEER_RIM);
 const BEER_AT = new THREE.Vector3(-0.01, -0.085, -0.2).addScaledVector(BEER_RIM, -0.075), _bp = new THREE.Vector3(), _bq = new THREE.Quaternion(), _be = new THREE.Euler();
@@ -126,7 +127,7 @@ function datingPhone() {
     const i = Math.floor(t / 1.1) % names.length, k = (t % 1.1) / 1.1; if (i === last && k < 0.75) return; last = i;
     const g = cv.getContext('2d');
     g.fillStyle = '#ff4f7b'; g.fillRect(0, 0, 256, 480);
-    g.fillStyle = '#fff'; g.font = 'bold 26px Arial'; g.textAlign = 'center'; g.fillText('MATCHR', 128, 40);
+    tinderFlame(g, 78, 34, 13, '#fff'); g.fillStyle = '#fff'; g.font = 'bold 28px Arial'; g.textAlign = 'center'; g.fillText('tinder', 138, 42);
     const x = k > 0.75 ? (k - 0.75) * 4 * -300 : 0;
     g.fillStyle = '#fff'; g.fillRect(24 + x, 60, 208, 300);
     g.fillStyle = ['#e8b48a', '#f2c9a0', '#c98a5a', '#ffd9b8', '#e0a070'][i]; g.beginPath(); g.arc(128 + x, 170, 60, 0, 7); g.fill();

@@ -5,14 +5,16 @@
 // Everything is instanced, so a cabin full of rubbish is only a handful of draw calls.
 import * as THREE from 'three';
 import { canvasTex } from '../textures.js';
+import { label, walkersBag } from '../brands.js';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 
 const BRANDS = [
   { name: 'MONSTER', bg: '#111', fg: '#7cff3a', band: '#2a2a2a' },
-  { name: 'KOLA', bg: '#c8102e', fg: '#ffffff', band: '#8a0a1e' },
-  { name: 'STELLAH', bg: '#f4f0e0', fg: '#b8102e', band: '#d4af37' },
-  { name: 'FIZZ', bg: '#1e5aa8', fg: '#ffd400', band: '#0d3a7a' },
-  { name: 'LAGERR', bg: '#d4a017', fg: '#1a1a1a', band: '#8a6a0a' },
+  // (the real ones, drawn in brands.js: logo names a label there; 2026-12-06, the owner's call)
+  { name: 'COCA-COLA', bg: '#e41e2b', fg: '#ffffff', band: '#b0101c', logo: 'coke' },
+  { name: 'STELLA ARTOIS', bg: '#f4eedc', fg: '#b8102e', band: '#c9a227', logo: 'stella' },
+  { name: 'PEPSI MAX', bg: '#05070c', fg: '#ffffff', band: '#1a3fa8', logo: 'pepsimax' },
+  { name: "FOSTER'S", bg: '#1d4f9f', fg: '#f2b705', band: '#0d2f6a', logo: 'fosters' },
 ];
 
 // --- shapes ---
@@ -76,33 +78,37 @@ function canTex(b) {
     const y0 = h * (1 - 4 / 9), y1 = h * (1 - 3 / 9), lh = y1 - y0;
     g.fillStyle = b.bg; g.fillRect(0, y0, w, lh);
     g.fillStyle = b.band; g.fillRect(0, y0, w, lh * 0.12); g.fillRect(0, y1 - lh * 0.12, w, lh * 0.12);
-    g.fillStyle = b.fg; g.font = `900 ${Math.round(lh * 0.42)}px "Arial Black", Impact, sans-serif`; g.textAlign = 'center'; g.textBaseline = 'middle';
-    g.save(); g.translate(w * 0.25, y0 + lh / 2); g.scale(0.55, 1); g.fillText(b.name, 0, 0); g.restore();
-    g.save(); g.translate(w * 0.75, y0 + lh / 2); g.scale(0.55, 1); g.fillText(b.name, 0, 0); g.restore();
+    if (b.logo) {      // (the label's two sides; the wrap stretches the band twice as tall as it's wide, so it's drawn half as tall)
+      g.save(); g.beginPath(); g.rect(0, y0 + lh * 0.12, w, lh * 0.76); g.clip();
+      for (const cx of [0.25, 0.75]) { g.save(); g.translate(w * cx, y0 + lh / 2); g.scale(1, 0.5); label(g, 0, 0, w * 0.48, lh * 1.52, b.logo); g.restore(); }
+      g.restore();
+    } else {
+      g.fillStyle = b.fg; g.font = `900 ${Math.round(lh * 0.42)}px "Arial Black", Impact, sans-serif`; g.textAlign = 'center'; g.textBaseline = 'middle';
+      g.save(); g.translate(w * 0.25, y0 + lh / 2); g.scale(0.55, 1); g.fillText(b.name, 0, 0); g.restore();
+      g.save(); g.translate(w * 0.75, y0 + lh / 2); g.scale(0.55, 1); g.fillText(b.name, 0, 0); g.restore();
+    }
     const sh = g.createLinearGradient(0, 0, w, 0); sh.addColorStop(0, 'rgba(255,255,255,0)'); sh.addColorStop(0.18, 'rgba(255,255,255,0.35)'); sh.addColorStop(0.3, 'rgba(255,255,255,0)'); g.fillStyle = sh; g.fillRect(0, y0, w, lh);
   });
 }
-function bottleTex(glass, label, text) {
+function bottleTex(glass, lab, logo) {
   // bottle profile v: body 2/10..3/10 -> label
   return canvasTex(128, 512, (g, w, h) => {
     g.fillStyle = glass; g.fillRect(0, 0, w, h);
     const sh = g.createLinearGradient(0, 0, w, 0); sh.addColorStop(0, 'rgba(255,255,255,0)'); sh.addColorStop(0.15, 'rgba(255,255,255,0.4)'); sh.addColorStop(0.25, 'rgba(255,255,255,0)'); g.fillStyle = sh; g.fillRect(0, 0, w, h);
     const y0 = h * (1 - 3 / 10) + 4, y1 = h * (1 - 2 / 10) - 4;
-    g.fillStyle = label; g.fillRect(0, y0, w, y1 - y0);
+    g.fillStyle = lab; g.fillRect(0, y0, w, y1 - y0);
     g.fillStyle = '#d4af37'; g.fillRect(0, y0, w, 3); g.fillRect(0, y1 - 3, w, 3);
-    g.fillStyle = '#7a1010'; g.font = '900 15px Arial, sans-serif'; g.textAlign = 'center'; g.textBaseline = 'middle';
-    g.fillText(text, w / 4, (y0 + y1) / 2); g.fillText(text, 3 * w / 4, (y0 + y1) / 2);
-    g.fillStyle = label; g.fillRect(0, h * (1 - 7 / 10) - 10, w, 10);                  // neck label
+    // (the real label, both sides: the wrap squashes it to 0.62 of its height)
+    g.save(); g.beginPath(); g.rect(0, y0 + 3, w, y1 - y0 - 6); g.clip();
+    for (const cx of [0.25, 0.75]) { g.save(); g.translate(w * cx, (y0 + y1) / 2); g.scale(1, 0.62); label(g, 0, 0, w * 0.48, (y1 - y0 - 6) / 0.62, logo); g.restore(); }
+    g.restore();
+    g.fillStyle = lab; g.fillRect(0, h * (1 - 7 / 10) - 10, w, 10);                  // neck label
   });
 }
-function crispTex(col, name, flav) {
+function crispTex(f) {      // a Walkers packet (f: the flavour, brands.js WALKERS), crimped top and bottom
   return canvasTex(256, 256, (g, w, h) => {
-    g.fillStyle = col; g.fillRect(0, 0, w, h);
+    walkersBag(g, w, h, f);
     g.fillStyle = 'rgba(255,255,255,0.22)'; for (let x = 0; x < w; x += 6) g.fillRect(x, 0, 2, 18), g.fillRect(x, h - 18, 2, 18);   // crimps
-    g.fillStyle = '#ffd400'; g.beginPath(); g.ellipse(w / 2, h * 0.42, 92, 52, -0.15, 0, 7); g.fill();
-    g.fillStyle = '#c8102e'; g.font = '900 46px "Arial Black", Impact, sans-serif'; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText(name, w / 2, h * 0.42);
-    for (let i = 0; i < 5; i++) { g.fillStyle = '#f0c040'; g.beginPath(); g.ellipse(70 + i * 30, h * 0.72, 16, 11, i, 0, 7); g.fill(); g.fillStyle = 'rgba(160,100,20,0.4)'; g.fillRect(64 + i * 30, h * 0.72 - 2, 10, 3); }
-    g.fillStyle = '#fff'; g.font = '700 20px Arial, sans-serif'; g.fillText(flav, w / 2, h * 0.88);
   });
 }
 const card = () => canvasTex(128, 128, (g, w, h) => { g.fillStyle = '#c9a675'; g.fillRect(0, 0, w, h); for (let i = 0; i < 60; i++) { g.fillStyle = `rgba(90,60,20,${Math.random() * 0.12})`; g.fillRect(0, Math.random() * h, w, 1); } });
@@ -167,9 +173,9 @@ export class Clutter {
     const CAN = canGeo(), TAB = tabGeo(), BOT = bottleGeo(), CAP = capGeo(), CR = crispGeo();
     const canMats = BRANDS.map(b => lam(canTex(b), { roughness: 0.35, metalness: 0.45 }));
     const tabMat = new THREE.MeshStandardMaterial({ color: 0xc8ccd0, roughness: 0.3, metalness: 0.7 });
-    const botMats = [lam(bottleTex('#1f5a24', '#f4ecd2', 'LAGERR'), { roughness: 0.15, transparent: true, opacity: 0.92 }), lam(bottleTex('#5a3412', '#e8e0c0', 'BITTER'), { roughness: 0.15, transparent: true, opacity: 0.92 })];
+    const botMats = [lam(bottleTex('#1f5a24', '#0b6b33', 'heineken'), { roughness: 0.15, transparent: true, opacity: 0.92 }), lam(bottleTex('#5a3412', '#f2d98a', 'newcastle'), { roughness: 0.15, transparent: true, opacity: 0.92 })];
     const capMat = new THREE.MeshStandardMaterial({ color: 0xd4af37, roughness: 0.35, metalness: 0.6 });
-    const crispMats = [['#c8102e', 'CRISPS', 'READY SALTED'], ['#1e5aa8', 'CRISPS', 'SALT & VINEGAR'], ['#2e7d32', 'CRISPS', 'CHEESE & ONION'], ['#7b1fa2', 'CRUNCH', 'PRAWN COCKTAIL']].map(a => lam(crispTex(...a), { roughness: 0.4, metalness: 0.2, side: THREE.DoubleSide }));
+    const crispMats = [0, 1, 2, 3].map(f => lam(crispTex(f), { roughness: 0.4, metalness: 0.2, side: THREE.DoubleSide }));
     const cardT = card(), cardM = lam(cardT, { roughness: 0.9 });
     const lidMats = [cardM, cardM, lam(pizzaLidTex(), { roughness: 0.85 }), cardM, cardM, cardM];
     const inMats = [cardM, cardM, lam(pizzaInsideTex(), { roughness: 0.8 }), cardM, cardM, cardM];

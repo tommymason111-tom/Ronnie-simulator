@@ -4,6 +4,7 @@
 //   drawSiu(g, t, dur)   — Lewis's Portugal "SIUUU" overlay
 // Everything is drawn on a 1024x576 canvas each frame.
 import { FONT } from './textures.js';
+import { tinderFlame } from './brands.js';      // (Tinder's flame: the real app)
 import { SAFE, noteText, textGroup } from './attackscene.js';
 import { toYou } from './youname.js';      // (the lines to Ron: to whoever you're playing as)
 
@@ -392,7 +393,7 @@ export function drawBeer(g, t, dur) {
   headline(g, Math.floor(t / 1.1) % 2 ? 'HIC! AIDAN SAYS JUST ONE MORE' : 'AIDAN SAYS JUST ONE MORE', '#ffd400');
   g.restore();
 }
-// Harry: his phone shoved in front of you (not the whole screen: you can still see round it), his dating app on it,
+// Harry: his phone shoved in front of you (not the whole screen: you can still see round it), Tinder on it,
 // swiping YES on every single profile with his thumb, faster and faster, then his chat: five messages, all "Seen", no replies, unmatched
 const MATCHR = [
   { name: 'STACEY', age: 27, miles: 2, bio: 'No time-wasters. Gym 6 days a week \uE010', tags: ['Gym', 'Brunch', 'Ibiza'], skin: '#e8b48a', hair: '#5a3a22', top: '#e84a7a', bg: ['#ffb36b', '#ff6f91'], long: 1, ear: '#ffd400' },
@@ -487,9 +488,8 @@ export function drawDating(g, t, dur) {
   g.fillStyle = '#000'; rr(g, -44, 22, 88, 26, 13); g.fill();
   if (!chat) {
     // header: the flame logo, the app's name, settings and messages
-    const fl = g.createLinearGradient(0, 60, 0, 90); fl.addColorStop(0, '#ff7a59'); fl.addColorStop(1, '#ff2e63'); g.fillStyle = fl;
-    g.beginPath(); g.moveTo(-58, 90); g.bezierCurveTo(-80, 82, -74, 62, -62, 56); g.bezierCurveTo(-62, 66, -56, 70, -54, 70); g.bezierCurveTo(-56, 60, -50, 54, -44, 52); g.bezierCurveTo(-44, 66, -32, 70, -38, 84); g.closePath(); g.fill();
-    text(g, 'matchr', 8, 84, 28, '#ff2e63', { weight: 900 });
+    tinderFlame(g, -54, 72, 17);
+    text(g, 'tinder', 8, 84, 28, '#fd267d', { weight: 900 });
     g.fillStyle = '#b0b0b8'; g.beginPath(); g.arc(-108, 76, 9, 0, 7); g.fill(); g.beginPath(); g.arc(108, 76, 9, 0, 7); g.fill();
     // the stack: the next card behind, the current one swiped RIGHT by Harry's thumb, YES, YES, YES, quicker every time
     const { i, f } = swipeAt(Math.max(0, t - 0.35)), sw = f > 0.45 ? (f - 0.45) / 0.55 : 0;
@@ -504,8 +504,8 @@ export function drawDating(g, t, dur) {
     // the bad news drops in from the top
     const nb = Math.max(0, Math.min(1, (t - 2.2) / 0.25, (3.4 - t) / 0.25));
     if (nb > 0) { g.save(); g.translate(0, -70 + nb * 120); g.fillStyle = 'rgba(250,250,252,0.97)'; g.shadowColor = 'rgba(0,0,0,0.25)'; g.shadowBlur = 12; rr(g, -126, 0, 252, 56, 16); g.fill(); g.shadowColor = 'rgba(0,0,0,0)';
-      g.fillStyle = '#ff2e63'; rr(g, -116, 12, 32, 32, 8); g.fill(); text(g, '\uE062', -100, 35, 18, '#fff');
-      text(g, 'MATCHR · now', -76, 24, 11, '#888', { align: 'left', weight: 700 }); text(g, 'Jade has unmatched you \uE067', -76, 44, 14, '#111', { align: 'left', weight: 700, maxW: 196 }); g.restore(); }
+      g.fillStyle = '#fff'; rr(g, -116, 12, 32, 32, 8); g.fill(); tinderFlame(g, -100, 28, 12);
+      text(g, 'Tinder · now', -76, 24, 11, '#888', { align: 'left', weight: 700 }); text(g, 'Jade has unmatched you \uE067', -76, 44, 14, '#111', { align: 'left', weight: 700, maxW: 196 }); g.restore(); }
   } else {
     // the chat with Chantelle: five messages from Harry, Seen, and then she's gone
     const c = t - 3.75;

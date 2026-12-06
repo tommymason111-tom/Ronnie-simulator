@@ -1,0 +1,170 @@
+// REAL BRANDS (the owner, 2026-12-06: anything that should be a proper brand is the real one, drawn by the game).
+// Every logo is drawn here with the canvas (no logo files): the clutter's cans, bottles and crisp packets
+// (levels/clutter.js), the Walkers bag and the Cadbury bar you eat (foodmodels.js: printed into their vertex
+// colours with brandPrint), and the Guinness harp and wordmark on the pint (pint.js: brandRects turns them into
+// little strips on the glass, so the pint stays one geometry, one draw).
+//   label(g, x, y, w, h, brand): one side of a can or bottle's label, drawn in a w x h box
+//   walkersBag(g, w, h, flavour): a Walkers packet's front; cadburyWrapper(g, w, h): Dairy Milk's printed top
+//   guinnessHarp(g, w, h, part) / guinnessWord(g, w, h): the gold harp, the cream GUINNESS
+//   tinderFlame(g, x, y, s) / tiktokNote(g, x, y, s): the two apps' marks
+import * as THREE from 'three';
+
+const SCRIPT = '"Brush Script MT", "Segoe Script", "Lucida Handwriting", "Apple Chancery", cursive';
+const SERIF = 'Georgia, "Times New Roman", "Liberation Serif", serif';
+const SANS = '"Arial Black", Impact, "Helvetica Neue", Arial, sans-serif';
+function text(g, s, x, y, size, col, { font = SANS, weight = 900, style = '', max = 0, stroke = null, lw = 0, align = 'center' } = {}) {
+  g.font = `${style} ${weight} ${size}px ${font}`.trim(); g.textAlign = align; g.textBaseline = 'middle';
+  if (stroke) { g.lineJoin = 'round'; g.lineWidth = lw; g.strokeStyle = stroke; max ? g.strokeText(s, x, y, max) : g.strokeText(s, x, y); }
+  g.fillStyle = col; max ? g.fillText(s, x, y, max) : g.fillText(s, x, y);
+}
+function star(g, x, y, r, col, pts = 5, inner = 0.42) {
+  g.fillStyle = col; g.beginPath();
+  for (let i = 0; i < pts * 2; i++) { const a = -Math.PI / 2 + i * Math.PI / pts, k = i % 2 ? r * inner : r; g.lineTo(x + Math.cos(a) * k, y + Math.sin(a) * k); }
+  g.closePath(); g.fill();
+}
+
+// ---- the Pepsi globe: red over a white wave over blue
+export function pepsiGlobe(g, x, y, r) {
+  g.save(); g.beginPath(); g.arc(x, y, r, 0, 7); g.clip();
+  g.fillStyle = '#fff'; g.fillRect(x - r, y - r, r * 2, r * 2);
+  g.fillStyle = '#e32934'; g.beginPath(); g.moveTo(x - r, y - r); g.lineTo(x + r, y - r); g.lineTo(x + r, y - r * 0.35); g.bezierCurveTo(x + r * 0.2, y - r * 0.05, x - r * 0.3, y - r * 0.6, x - r, y - r * 0.1); g.closePath(); g.fill();
+  g.fillStyle = '#004b93'; g.beginPath(); g.moveTo(x - r, y + r); g.lineTo(x + r, y + r); g.lineTo(x + r, y + r * 0.05); g.bezierCurveTo(x + r * 0.3, y + r * 0.6, x - r * 0.2, y + r * 0.05, x - r, y + r * 0.35); g.closePath(); g.fill();
+  g.restore();
+}
+// ---- Walkers: the yellow sun (a heart, rays round it) behind the red ribbon with the name on it
+export function walkersLogo(g, x, y, s) {
+  g.save(); g.translate(x, y); g.scale(s, s);
+  g.fillStyle = '#ffd200';
+  for (let i = 0; i < 16; i++) { const a = i / 16 * Math.PI * 2; g.save(); g.rotate(a); g.beginPath(); g.moveTo(-5, -30); g.lineTo(0, -44); g.lineTo(5, -30); g.fill(); g.restore(); }
+  g.beginPath(); g.moveTo(0, 34); g.bezierCurveTo(-30, 14, -44, -4, -36, -22); g.bezierCurveTo(-28, -38, -6, -36, 0, -20); g.bezierCurveTo(6, -36, 28, -38, 36, -22); g.bezierCurveTo(44, -4, 30, 14, 0, 34); g.fill();
+  // the ribbon: a red band, its folded ends tucked behind
+  g.fillStyle = '#9a0c14'; for (const sx of [-1, 1]) { g.beginPath(); g.moveTo(sx * 42, -6); g.lineTo(sx * 58, -4); g.lineTo(sx * 52, 6); g.lineTo(sx * 58, 16); g.lineTo(sx * 42, 14); g.fill(); }
+  g.fillStyle = '#e4002b'; g.beginPath(); g.moveTo(-48, -12); g.quadraticCurveTo(0, -20, 48, -12); g.lineTo(48, 10); g.quadraticCurveTo(0, 2, -48, 10); g.closePath(); g.fill();
+  text(g, 'Walkers', 0, -3, 22, '#fff', { max: 90 });
+  g.restore();
+}
+// ---- the Tinder flame (pink to orange)
+export function tinderFlame(g, x, y, s, col = null) {      // (col: one colour, e.g. white on the app's pink)
+  if (col) g.fillStyle = col; else { const gr = g.createLinearGradient(x, y - s, x, y + s); gr.addColorStop(0, '#ff7854'); gr.addColorStop(1, '#fd267d'); g.fillStyle = gr; }
+  g.beginPath(); g.moveTo(x, y + s);
+  g.bezierCurveTo(x - s * 0.85, y + s, x - s * 0.95, y + s * 0.1, x - s * 0.55, y - s * 0.35);
+  g.bezierCurveTo(x - s * 0.5, y - s * 0.05, x - s * 0.3, y + s * 0.05, x - s * 0.22, y + s * 0.02);
+  g.bezierCurveTo(x - s * 0.4, y - s * 0.55, x - s * 0.05, y - s * 0.95, x + s * 0.15, y - s);
+  g.bezierCurveTo(x + s * 0.1, y - s * 0.6, x + s * 0.85, y - s * 0.35, x + s * 0.7, y + s * 0.35);
+  g.bezierCurveTo(x + s * 0.6, y + s * 0.8, x + s * 0.3, y + s, x, y + s); g.fill();
+}
+// ---- the TikTok note: a cyan copy and a red copy just off it, the white note on top
+export function tiktokNote(g, x, y, s) {
+  const note = (dx, dy, col) => { g.save(); g.translate(x + dx, y + dy); g.strokeStyle = col; g.lineCap = 'round'; g.lineWidth = s * 0.22;
+    g.beginPath(); g.moveTo(s * 0.12, -s * 0.85); g.lineTo(s * 0.12, s * 0.35); g.stroke();
+    g.beginPath(); g.arc(-s * 0.18, s * 0.35, s * 0.3, -0.2, Math.PI * 1.85); g.stroke();
+    g.beginPath(); g.moveTo(s * 0.12, -s * 0.85); g.quadraticCurveTo(s * 0.2, -s * 0.45, s * 0.62, -s * 0.42); g.stroke(); g.restore(); };
+  note(-s * 0.07, -s * 0.05, '#25f4ee'); note(s * 0.07, s * 0.05, '#fe2c55'); note(0, 0, '#fff');
+}
+
+// ---- a can or bottle's label, one side of it: a w x h box (the drawing's own proportions: the caller squashes it to fit the wrap)
+export const LABELS = {
+  coke: { bg: '#e41e2b', draw(g, w, h) {
+    g.strokeStyle = '#fff'; g.lineWidth = h * 0.06; g.beginPath(); g.moveTo(-w * 0.55, h * 0.3); g.bezierCurveTo(-w * 0.1, h * 0.05, w * 0.1, h * 0.45, w * 0.55, h * 0.2); g.stroke();      // the dynamic ribbon
+    text(g, 'Coca-Cola', 0, -h * 0.08, h * 0.3, '#fff', { font: SCRIPT, weight: 700, style: 'italic', max: w * 0.92 }); } },
+  stella: { bg: '#f4eedc', band: '#c9a227', draw(g, w, h) {
+    g.fillStyle = '#c9a227'; g.beginPath(); g.arc(0, -h * 0.18, h * 0.16, Math.PI, 0); g.fill(); g.fillStyle = '#b8102e'; g.beginPath(); g.arc(0, -h * 0.18, h * 0.09, Math.PI, 0); g.fill();     // the horn crest's arch
+    g.fillStyle = '#b8102e'; g.beginPath(); g.moveTo(-w * 0.46, -h * 0.12); g.quadraticCurveTo(0, -h * 0.2, w * 0.46, -h * 0.12); g.lineTo(w * 0.46, h * 0.12); g.quadraticCurveTo(0, h * 0.04, -w * 0.46, h * 0.12); g.closePath(); g.fill();
+    text(g, 'Stella Artois', 0, -h * 0.02, h * 0.16, '#fff', { font: SERIF, weight: 700, style: 'italic', max: w * 0.84 });
+    text(g, 'ANNO 1366', 0, h * 0.25, h * 0.09, '#c9a227', { font: SERIF, weight: 700, max: w * 0.6 }); } },
+  pepsimax: { bg: '#05070c', draw(g, w, h) {
+    const gr = g.createLinearGradient(0, h * 0.1, 0, h * 0.5); gr.addColorStop(0, 'rgba(26,63,168,0)'); gr.addColorStop(1, '#1a3fa8'); g.fillStyle = gr; g.fillRect(-w / 2, h * 0.1, w, h * 0.4);
+    pepsiGlobe(g, -w * 0.26, -h * 0.18, h * 0.17);
+    text(g, 'pepsi', w * 0.12, -h * 0.18, h * 0.2, '#fff', { font: 'Arial, sans-serif', weight: 700, max: w * 0.5 });
+    text(g, 'MAX', 0, h * 0.18, h * 0.3, '#fff', { max: w * 0.8 }); } },
+  fosters: { bg: '#1d4f9f', band: '#0d2f6a', draw(g, w, h) {
+    g.fillStyle = '#c8102e'; g.beginPath(); g.arc(0, -h * 0.26, h * 0.12, 0, 7); g.fill(); text(g, 'F', 0, -h * 0.26, h * 0.16, '#f2b705', { font: SERIF, weight: 700 });
+    text(g, "FOSTER'S", 0, h * 0.02, h * 0.24, '#f2b705', { style: 'italic', max: w * 0.92, stroke: '#c8102e', lw: h * 0.05 });
+    text(g, 'LAGER', 0, h * 0.27, h * 0.1, '#fff', { max: w * 0.5 }); } },
+  heineken: { bg: '#0b6b33', draw(g, w, h) {
+    g.fillStyle = '#d8d8d0'; g.beginPath(); g.ellipse(0, 0, w * 0.47, h * 0.44, 0, 0, 7); g.fill();
+    g.fillStyle = '#0b6b33'; g.beginPath(); g.ellipse(0, 0, w * 0.43, h * 0.4, 0, 0, 7); g.fill();
+    star(g, 0, -h * 0.2, h * 0.12, '#e2001a');
+    g.fillStyle = '#fff'; g.fillRect(-w * 0.42, -h * 0.04, w * 0.84, h * 0.2);
+    text(g, 'Heineken', 0, h * 0.06, h * 0.16, '#111', { font: 'Arial, sans-serif', weight: 700, max: w * 0.8 }); } },
+  newcastle: { bg: '#f2d98a', draw(g, w, h) {
+    star(g, 0, h * 0.04, h * 0.34, '#1f4fa8', 5, 0.45); star(g, 0, h * 0.04, h * 0.2, '#ffd400', 5, 0.45);
+    text(g, 'NEWCASTLE', 0, -h * 0.38, h * 0.12, '#b8102e', { max: w * 0.9 });
+    text(g, 'BROWN ALE', 0, h * 0.4, h * 0.11, '#b8102e', { max: w * 0.9 }); } },
+};
+// draw one side of a label at (x, y) (its centre), w x h on the canvas; sx: how much the wrap squashes it across
+export function label(g, x, y, w, h, key, sx = 1) {
+  const L = LABELS[key]; g.save(); g.translate(x, y); g.scale(sx, 1); L.draw(g, w / sx, h); g.restore();
+}
+
+// ---- a Walkers packet's front (w x h, the bag's colour for the flavour, the logo, a pile of crisps, the flavour)
+export const WALKERS = [['#d7141a', 'READY SALTED'], ['#0a9a4a', 'SALT & VINEGAR'], ['#1e5aa8', 'CHEESE & ONION'], ['#e8559a', 'PRAWN COCKTAIL']];
+export function walkersBag(g, w, h, f = 0, { bg = true, pile = true } = {}) {
+  const [col, name] = WALKERS[f % WALKERS.length];
+  if (bg) { g.fillStyle = col; g.fillRect(0, 0, w, h); const sh = g.createLinearGradient(0, 0, 0, h); sh.addColorStop(0, 'rgba(255,255,255,0.18)'); sh.addColorStop(1, 'rgba(0,0,0,0.22)'); g.fillStyle = sh; g.fillRect(0, 0, w, h); }
+  walkersLogo(g, w / 2, h * 0.3, w / 140);
+  if (pile) for (let i = 0; i < 5; i++) { g.fillStyle = '#f0c040'; g.beginPath(); g.ellipse(w * (0.27 + i * 0.115), h * 0.66, w * 0.065, h * 0.045, i, 0, 7); g.fill(); g.fillStyle = 'rgba(160,100,20,0.4)'; g.fillRect(w * (0.25 + i * 0.115), h * 0.66 - 2, w * 0.04, 3); }
+  g.fillStyle = 'rgba(255,255,255,0.92)'; g.fillRect(w * 0.12, h * 0.8, w * 0.76, h * 0.11);
+  text(g, name, w / 2, h * 0.855, h * 0.07, col, { max: w * 0.72 });
+}
+// ---- Cadbury Dairy Milk's printed top: the purple, the script name, the glass and a half pouring
+export const CADBURY = '#3d1a6e';
+export function cadburyWrapper(g, w, h) {
+  g.fillStyle = CADBURY; g.fillRect(0, 0, w, h);
+  g.fillStyle = '#fff'; g.beginPath(); g.moveTo(w * 0.02, h * 0.05); g.quadraticCurveTo(w * 0.1, h * 0.3, w * 0.04, h * 0.95); g.lineTo(w * 0.1, h * 0.95); g.quadraticCurveTo(w * 0.16, h * 0.4, w * 0.12, h * 0.05); g.closePath(); g.fill();      // the milk pouring in
+  text(g, 'Cadbury', w * 0.56, h * 0.36, h * 0.42, '#fff', { font: SCRIPT, weight: 700, style: 'italic', max: w * 0.78 });
+  text(g, 'Dairy Milk', w * 0.56, h * 0.78, h * 0.24, '#fff', { font: 'Arial, sans-serif', weight: 700, max: w * 0.6 });
+}
+// ---- Guinness: the harp (gold) and the wordmark (cream). The harp faces right: the curved forepillar at the left,
+// the neck sweeping over the top in an S, the sound box slanting down from the top right to the foot, the strings
+// between them shorter towards the back. part: 'frame' (the wood, gold), 'strings' (lighter gold), or both
+export function guinnessHarp(g, w, h, part = 'both') {
+  g.save(); g.scale(w / 120, h / 160); g.lineCap = 'round'; g.lineJoin = 'round';
+  const neck = (x) => { const k = (x - 22) / 80; return 24 + Math.sin(k * Math.PI) * 14 - Math.sin(k * Math.PI * 2) * 7 - k * 6; };
+  const box = (x) => 146 - (x - 34) * (124 / 68);
+  if (part !== 'strings') {
+    g.fillStyle = g.strokeStyle = '#fff';
+    g.lineWidth = 11; g.beginPath(); g.moveTo(30, 150); g.bezierCurveTo(8, 112, 8, 64, 22, 24); g.stroke();                       // the forepillar, bowed
+    g.beginPath(); g.ellipse(14, 88, 7, 14, 0.1, 0, 7); g.fill();                                                                // its carved swell
+    g.lineWidth = 9; g.beginPath(); g.moveTo(22, neck(22)); for (let x = 26; x <= 102; x += 4) g.lineTo(x, neck(x)); g.stroke();  // the neck
+    g.lineWidth = 6; g.beginPath(); g.arc(18, 16, 8, 0.3, Math.PI * 1.9); g.stroke();                                              // the scroll at the top of the pillar
+    g.beginPath(); g.moveTo(32, 154); g.lineTo(42, 154); g.lineTo(102, 22); g.lineTo(96, 18); g.closePath(); g.fill();                 // the sound box, wide at the foot
+    g.lineWidth = 14; g.beginPath(); g.moveTo(38, 148); g.lineTo(98, 24); g.stroke();
+    g.fillRect(24, 148, 26, 10);                                                                                                 // the foot
+  }
+  if (part !== 'frame') {
+    g.strokeStyle = '#fff'; g.lineWidth = 3.2;
+    for (let i = 0; i < 8; i++) { const x = 30 + i * 8.5, top = neck(x) + 4, bot = box(x) - 6; if (bot - top > 6) { g.beginPath(); g.moveTo(x, top); g.lineTo(x, bot); g.stroke(); } }
+  }
+  g.restore();
+}
+export function guinnessWord(g, w, h) { text(g, 'GUINNESS', w / 2, h * 0.54, h * 0.92, '#fff', { font: SERIF, weight: 700, max: w }); }
+
+// ---- print a drawing into something: a w x h canvas drawn once, read back; sample(u, v) (0..1, v down) -> [r, g, b, a] (0..1)
+const _prints = new Map();
+export function brandPrint(key, w, h, draw) {
+  if (_prints.has(key)) return _prints.get(key);
+  const c = document.createElement('canvas'); c.width = w; c.height = h; const g = c.getContext('2d', { willReadFrequently: true });
+  draw(g, w, h); const d = g.getImageData(0, 0, w, h).data;
+  const sample = (u, v) => { const x = Math.min(w - 1, Math.max(0, Math.floor(u * w))), y = Math.min(h - 1, Math.max(0, Math.floor(v * h))), i = (y * w + x) * 4;
+    return [d[i] / 255, d[i + 1] / 255, d[i + 2] / 255, d[i + 3] / 255]; };
+  const p = { w, h, sample }; _prints.set(key, p); return p;
+}
+// set a vertex colour from a print (the canvas's sRGB to the vertex colours' linear)
+export function printColor(col, s) { return col.setRGB(s[0], s[1], s[2], THREE.SRGBColorSpace); }
+// ---- a drawing as rectangles: the w x h canvas's covered pixels in runs along each row, a run carried down while the
+// row below has the very same run (a harp string: one tall strip). maxW / maxH: no strip longer than that (in pixels)
+export function brandRects(w, h, draw, maxW = 1e9, maxH = 1e9) {
+  const c = document.createElement('canvas'); c.width = w; c.height = h; const g = c.getContext('2d', { willReadFrequently: true });
+  draw(g, w, h); const d = g.getImageData(0, 0, w, h).data, out = []; let open = new Map();
+  for (let y = 0; y <= h; y++) {
+    const runs = [];
+    if (y < h) for (let x = 0; x < w; x++) { if (d[(y * w + x) * 4 + 3] < 128) continue; let e = x; while (e + 1 < w && d[(y * w + e + 1) * 4 + 3] >= 128) e++; runs.push([x, e]); x = e; }
+    const next = new Map();
+    for (const [a, b] of runs) { const k = a + ',' + b, r = open.get(k); if (r && r.h < maxH) { r.h++; next.set(k, r); open.delete(k); } else { const n = { x: a, y, w: b - a + 1, h: 1 }; out.push(n); next.set(k, n); } }
+    open = next;
+  }
+  // (too wide: cut into pieces)
+  const res = []; for (const r of out) { const n = Math.ceil(r.w / maxW); for (let i = 0; i < n; i++) { const x0 = r.x + Math.round(i * r.w / n), x1 = r.x + Math.round((i + 1) * r.w / n); res.push({ x: x0, y: r.y, w: x1 - x0, h: r.h }); } }
+  return res;
+}

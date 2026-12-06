@@ -13,6 +13,7 @@ import { Item } from './foods.js';
 import { pickVeg, pickJunk } from './config.js';
 import { sfx } from './audio.js';
 import { canvasTex, FONT } from './textures.js';
+import { tiktokNote } from './brands.js';
 import { seatInfo, sitLegs, seatArms, smoothPose } from './seating.js';
 import { playClip, fadeOut, poseAt } from './punteranims.js';
 import { modelFor } from './rig.js';
@@ -1215,8 +1216,9 @@ export class SquadMember extends Character {
           this.drawnFollowers = this.followers;
           const g = this.fc.getContext('2d');
           g.clearRect(0, 0, 512, 128); g.fillStyle = 'rgba(0,0,0,0.75)'; g.fillRect(0, 0, 512, 128);
-          g.fillStyle = '#ff1744'; g.beginPath(); g.arc(50, 64, 20, 0, 7); g.fill();
-          g.font = `900 34px ${FONT}`; g.fillStyle = '#fff'; g.textBaseline = 'middle'; g.fillText('LIVE · CLIKCLOK', 85, 40);
+          tiktokNote(g, 46, 64, 40);
+          g.font = `900 34px ${FONT}`; g.fillStyle = '#fff'; g.textBaseline = 'middle'; g.fillText('TikTok', 85, 40); const lw = g.measureText('TikTok').width;
+          g.fillStyle = '#fe2c55'; g.fillRect(97 + lw, 22, 84, 36); g.fillStyle = '#fff'; g.font = `900 26px ${FONT}`; g.fillText('LIVE', 106 + lw, 41);
           g.fillStyle = '#00e5ff'; g.font = `900 46px ${FONT}`; g.fillText(`${fmt(this.followers)} followers`, 85, 92);
           this.ft.needsUpdate = true;
         }

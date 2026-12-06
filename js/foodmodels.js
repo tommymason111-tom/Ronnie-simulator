@@ -7,6 +7,7 @@ import * as THREE from 'three';
 import { mergeVertices } from 'three/addons/utils/BufferGeometryUtils.js';
 import { part as part0, merge as merge0, cyl, sph, box } from './geo.js';
 import { specks, capsule } from './foodfx.js';
+import { brandPrint, printColor, walkersBag, cadburyWrapper, CADBURY } from './brands.js';
 // (each piece remembers the colour it was made in: that's how merge below knows the sauce from the bun)
 const part = (g, color, ...rest) => { const q = part0(g, color, ...rest); q.userData.hex = color; return q; };
 
@@ -371,20 +372,18 @@ function crisp(r, seed) { const g = new THREE.CylinderGeometry(r, r, 0.0012, 28,
   g.computeVertexNormals(); return g; }
 export function crispsHi() {
   S(91); const p = [], C = (h) => new THREE.Color(h);
-  // the bag: puffed full of air, creased in fans from the crimped seals, shiny foil film; printed: a sky-blue to navy
-  // front, the name on a white wave, a big golden pile of crisps, the flavour flash, a red "NEW" sticker
-  const bag = new THREE.BoxGeometry(0.09, 0.11, 0.03, 48, 56, 6);
+  // the bag: puffed full of air, creased in fans from the crimped seals, shiny foil film; printed: Walkers Cheese & Onion,
+  // the blue going navy, the Walkers logo (brands.js, printed into the colours: fine enough to read), a big golden pile
+  // of crisps, the flavour
+  const bag = new THREE.BoxGeometry(0.09, 0.11, 0.03, 72, 84, 6), print = brandPrint('walkers2', 180, 220, (g, w, h) => walkersBag(g, w, h, 2, { bg: false, pile: false }));
   { const pp = bag.attributes.position; for (let i = 0; i < pp.count; i++) { const x = pp.getX(i) / 0.045, y = pp.getY(i) / 0.055, z = pp.getZ(i);
     const puff = (1 - x * x) * (1 - y * y * y * y), cr = (1 - puff) * (Math.sin(x * 26 + y * 3) * 0.0011 + Math.sin(x * 61) * 0.0004) + Math.abs(y) ** 5 * Math.sin(x * 40) * 0.0012;
     pp.setZ(i, z * (0.35 + puff * 1.2) + Math.sign(z) * cr + noise(x, y, z, 6) * 0.001); pp.setX(i, pp.getX(i) * (1 - Math.abs(y) ** 6 * 0.04)); } bag.computeVertexNormals(); }
   p.push(surf(paint(part(bag, 0x1565c0), (c, v) => { const fx = v.x, fy = v.y, back = v.z < 0;
     c.lerp(C(0x0b2a6a), Math.max(0, -fy / 0.055) * 0.6); c.lerp(C(0x3a8ae0), Math.max(0, fy / 0.055) * 0.35);
-    const wave = 0.034 + Math.sin(fx * 70) * 0.004;
-    if (fy > wave - 0.006 && fy < wave + 0.008 && Math.abs(fx) < 0.04) { c.setHex(0xffffff); if (Math.abs(fy - wave - 0.001) < 0.0022 && Math.abs(fx) < 0.03 && Math.sin(fx * 900) > -0.2) c.setHex(0xd32f2f); }      // the name
     if (!back) { for (let k = 0; k < 6; k++) { const cx = Math.sin(k * 2.1) * 0.018, cy = -0.012 + Math.cos(k * 1.7) * 0.012, rr2 = 0.012 + (k % 3) * 0.002, d = Math.hypot(fx - cx, (fy - cy) * 1.3);
         if (d < rr2) { c.setHex(0xf2c232); if (Math.sin(d * 900 + k) > 0.6) c.setHex(0xe0a420); if (noise(fx, fy, k, 900) > 0.5) c.setHex(0xb8781c); if (d > rr2 - 0.0012) c.setHex(0xc08a20); } }
-      if (fy > -0.05 && fy < -0.038 && Math.abs(fx) < 0.034) { c.setHex(0x2e9a3a); if (Math.abs(fy + 0.044) < 0.002 && Math.sin(fx * 700) > 0) c.setHex(0xffffff); }      // flavour band
-      if (Math.hypot(fx - 0.028, fy - 0.014) < 0.008) { c.setHex(0xe53935); if (Math.hypot(fx - 0.028, fy - 0.014) < 0.0045 && Math.sin(fx * 1200) > 0) c.setHex(0xffeb3b); } }      // NEW!
+      const pr = print.sample((fx + 0.045) / 0.09, (0.055 - fy) / 0.11); if (pr[3] > 0.5) printColor(c, pr); }      // the logo, the flavour
     else if (Math.abs(fy) < 0.03 && Math.abs(fx) < 0.03 && Math.abs(Math.sin(fy * 600)) < 0.25) c.lerp(C(0xffffff), 0.7);      // the small print
     if (Math.abs(v.z) < 0.004) darken(c, 0.15); darken(c, Math.max(0, noise(v.x, v.y, v.z, 300) - 0.5) * 0.3); }), 0.78, 0.04));
   // crimped seals top and bottom: ridged, with zigzag cut edges, silver foil showing at the cut
@@ -412,15 +411,19 @@ export function chocHi() {
       if (last && x < -0.004) pp.setX(k, x + noise(x, y, z, 900) * 0.0012 - 0.001); } bx.computeVertexNormals(); }
     p.push(surf(paint(part(bx, 0x5e3a1c, [-0.054 + i * 0.0215, 0.0036, -0.011 + j * 0.022]), (c, v) => { if (v.y > 0.006) c.lerp(C(0x7a4c26), 0.35); if (last && v.x < -0.0585) c.lerp(C(0x8a5a32), 0.35); darken(c, noise(v.x, v.y, v.z, 1200) * 0.04); }), last ? 0.4 : 0.62, last ? 0.6 : 0.05));
   }
-  // the wrapper: purple paper sleeve round the held end, its open end crumpled, printed with a cream logo and a gold
-  // stripe; gold foil inside, torn and crinkled, folded back over the chocolate
+  // the wrapper: Cadbury Dairy Milk, the purple paper sleeve round the held end, its open end crumpled, a gold stripe;
+  // printed on top (brands.js, into the colours): the glass and a half pouring, Cadbury, Dairy Milk; gold foil inside,
+  // torn and crinkled, folded back over the chocolate
   const wr = new THREE.BoxGeometry(0.075, 0.016, 0.048, 30, 6, 16);
   { const pp = wr.attributes.position; for (let i = 0; i < pp.count; i++) { const x = pp.getX(i), y = pp.getY(i), z = pp.getZ(i), k = Math.max(0, (-x - 0.025) / 0.0125);
     pp.setXYZ(i, x + noise(x, y, z, 400) * 0.0015 * k, y * (1 + noise(x, y, z, 300) * 0.25 * k) + Math.sin(z * 300) * 0.0006 * k, z * (1 + noise(z, x, y, 260) * 0.1 * k)); } wr.computeVertexNormals(); }
-  p.push(surf(paint(part(wr, 0x6a1b9a, [0.03, 0.002, 0]), (c, v) => {
-    if (v.y > 0.008 && Math.abs(v.z) < 0.013 && v.x > 0.012 && v.x < 0.058) { c.setHex(0xf6ead0); if (Math.abs(v.z) < 0.006 && Math.sin(v.x * 900) > 0.1) c.setHex(0x6a1b9a); }
+  const PURPLE = new THREE.Color(CADBURY).getHex();
+  p.push(surf(paint(part(wr, PURPLE, [0.03, 0.002, 0]), (c, v) => {
     if (Math.abs(Math.abs(v.z) - 0.0235) < 0.0012 || Math.abs(v.x - 0.062) < 0.0012) c.setHex(0xffd400);
-    c.lerp(C(0x9a4aca), Math.max(0, noise(v.x, v.y, v.z, 200)) * 0.25); }), 0.55, 0.15));
+    c.lerp(C(0x5a2a9a), Math.max(0, noise(v.x, v.y, v.z, 200)) * 0.25); }), 0.55, 0.15));
+  // (the print: a fine sheet just on the flat top of the sleeve, 4.6 x 2.8cm, reading along the bar)
+  { const pr = brandPrint('cadbury', 230, 140, cadburyWrapper), PW = 0.046, PD = 0.028, X0 = 0.035, top = new THREE.PlaneGeometry(PW, PD, 92, 56); top.rotateX(-Math.PI / 2);
+    p.push(surf(paint(part(top, PURPLE, [X0, 0.0102, 0]), (c, v) => { printColor(c, pr.sample((v.x - X0 + PW / 2) / PW, (v.z + PD / 2) / PD)); c.lerp(C(0x5a2a9a), Math.max(0, noise(v.x, v.y, v.z, 200)) * 0.12); }), 0.55, 0.15)); }
   const foil = new THREE.PlaneGeometry(0.03, 0.05, 24, 32); { const pp = foil.attributes.position; for (let i = 0; i < pp.count; i++) { const x = pp.getX(i), y = pp.getY(i); pp.setZ(i, noise(x, y, 0, 200) * 0.003 + noise(x, y, 1, 700) * 0.0012); if (x < -0.012) pp.setX(i, x + Math.sin(y * 400) * 0.0015); } foil.computeVertexNormals(); }
   p.push(...parts2(foil, 0xd4c070, [-0.012, 0.012, 0], [-Math.PI / 2 + 0.5, 0, 0.15], [1, 1, 1], (c, v, i) => { c.lerp(C(0xfff0a0), Math.max(0, noise(v.x, v.y, v.z, 500)) * 0.6); if (i) c.lerp(C(0xd8d8d8), 0.6); }).map(q => surf(q, 0.95, 0.3)));
   return merge(p);

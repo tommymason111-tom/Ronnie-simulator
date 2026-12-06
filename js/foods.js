@@ -81,7 +81,7 @@ function celeryGeo() {
 function sproutGeo() {
   return merge([part(new THREE.IcosahedronGeometry(0.028, 1), 0x7cb342), part(new THREE.IcosahedronGeometry(0.02, 1), 0x9ccc65, [0.01, 0.012, 0.01]), part(cyl(0.006, 0.008, 0.012, 6), 0xc5e1a5, [0, -0.028, 0])]);
 }
-// a pint of (parody) GUINNESS STOUT: built in pint.js, the one pint the whole game uses (pintGeoLow far away, pintGeo near)
+// a pint of Guinness: built in pint.js, the one pint the whole game uses (pintGeoLow far away, pintGeo near)
 // protein shake: white tub-bottle with a red lid
 function shakeGeo() {
   return merge([part(cyl(0.035, 0.035, 0.13, 16), 0xf2f2f2), part(cyl(0.037, 0.037, 0.03, 16), 0xd32f2f, [0, 0.075, 0]), part(box(0.05, 0.05, 0.002), 0x1565c0, [0, 0, 0.035])]);
@@ -128,14 +128,14 @@ function tacoGeo() {
 function crispsGeo() {
   const p = [part(box(0.09, 0.12, 0.03), 0x1565c0, [0, 0, 0], [0, 0, 0], [1, 1, 1])];
   p.push(part(box(0.092, 0.012, 0.012), 0x0d47a1, [0, 0.064, 0]), part(box(0.092, 0.012, 0.012), 0x0d47a1, [0, -0.064, 0]));
-  p.push(part(cyl(0.025, 0.025, 0.004, 14), 0xffd21a, [0, 0.0, 0.016], [Math.PI / 2, 0, 0]));
-  p.push(part(box(0.07, 0.014, 0.002), 0xffffff, [0, 0.038, 0.016]));
+  p.push(part(cyl(0.025, 0.025, 0.004, 14), 0xffd21a, [0, 0.012, 0.016], [Math.PI / 2, 0, 0]));
+  p.push(part(box(0.07, 0.014, 0.002), 0xe4002b, [0, 0.012, 0.0185]));      // (far away: Walkers Cheese & Onion, the red ribbon over the yellow sun)
   return merge(p);
 }
 function chocGeo() {
   const p = [part(box(0.13, 0.012, 0.045), 0x5b3a1e)];
   for (let i = 0; i < 4; i++) p.push(part(box(0.028, 0.006, 0.04), 0x6e4626, [-0.045 + i * 0.03, 0.008, 0]));
-  p.push(part(box(0.08, 0.016, 0.047), 0x6a1b9a, [0.026, 0.002, 0]));                   // half-peeled wrapper
+  p.push(part(box(0.08, 0.016, 0.047), 0x3d1a6e, [0.026, 0.002, 0]));                   // half-peeled wrapper (Cadbury purple)
   p.push(part(box(0.04, 0.002, 0.02), 0xffffff, [0.03, 0.011, 0]));
   return merge(p);
 }
