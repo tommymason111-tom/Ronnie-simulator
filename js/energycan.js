@@ -29,11 +29,11 @@ const rng = (s) => () => (s = (s * 16807) % 2147483647) / 2147483647;
 
 // one claw mark of the M: from its top (a slanted cut, xa..xb at ya..yb) down to a long torn point at (xt, yt), its edges
 // ragged (little torn teeth pointing down and out), a drip or two running off the point. Returns the outline's points.
-function mark(r, top, tip, wid, bulge) {
-  const [xa, ya, xb, yb] = top, [xt, yt] = tip, n = 30, L = [], R = [];
+function mark(r, top, tip, wid, bulge, bow = 0) {
+  const [xa, ya, xb, yb] = top, [xt, yt] = tip, n = 34, L = [], R = [];
   for (let i = 0; i <= n; i++) { const t = i / n, w = (1 - Math.pow(t, 1.6)) * (1 + bulge * Math.sin(t * Math.PI)) * 0.5;
-    const cx0 = (xa + xb) / 2 + (xt - (xa + xb) / 2) * t, cy = (ya + yb) / 2 + (yt - (ya + yb) / 2) * t, ww = wid * w;
-    const tear = () => (r() < 0.33 ? r() * wid * 0.16 * (1 - t) : 0), dy = (i % 2 ? wid * 0.06 : 0);
+    const cx0 = (xa + xb) / 2 + (xt - (xa + xb) / 2) * t + bow * Math.sin(t * Math.PI), cy = (ya + yb) / 2 + (yt - (ya + yb) / 2) * t, ww = wid * w;
+    const tear = () => (r() < 0.45 ? r() * wid * 0.2 * (1 - t * 0.7) : 0), dy = (i % 2 ? wid * 0.09 : -wid * 0.02);      // (torn teeth both sides)
     L.push([cx0 - ww - tear(), cy + (t === 0 ? ya - (ya + yb) / 2 : dy)]); R.push([cx0 + ww + tear(), cy + (t === 0 ? yb - (ya + yb) / 2 : -dy)]); }
   return { pts: [...L, [xt, yt], ...R.reverse()], tipX: xt, tipY: yt };
 }
@@ -44,14 +44,21 @@ function path(g, pts) { g.beginPath(); pts.forEach(([x, y], k) => (k ? g.lineTo(
 function claw(g, cx, top, h, w, v) {
   const r = rng(7), sw = w * 0.27;
   const M = [
-    mark(r, [cx - w * 0.5, top + h * 0.07, cx - w * 0.2, top], [cx - w * 0.37, top + h], sw, 0.1),
-    mark(r, [cx - w * 0.14, top + h * 0.1, cx + w * 0.13, top + h * 0.05], [cx - w * 0.01, top + h * 0.78], sw * 0.9, 0.08),
-    mark(r, [cx + w * 0.19, top, cx + w * 0.5, top + h * 0.06], [cx + w * 0.39, top + h * 0.96], sw, 0.12)];
+    mark(r, [cx - w * 0.5, top + h * 0.12, cx - w * 0.22, top + h * 0.1], [cx - w * 0.33, top + h], sw, 0.1, -w * 0.05),
+    mark(r, [cx - w * 0.13, top + h * 0.15, cx + w * 0.13, top + h * 0.15], [cx + w * 0.01, top + h * 0.76], sw * 0.88, 0.08, w * 0.01),
+    mark(r, [cx + w * 0.22, top + h * 0.1, cx + w * 0.5, top + h * 0.12], [cx + w * 0.35, top + h * 0.97], sw, 0.12, w * 0.05)];
   const drips = M.flatMap((m, k) => [[m.tipX + (k - 1) * 3, m.tipY - h * 0.08, h * (0.06 + r() * 0.05)], [m.tipX + sw * 0.18, m.tipY - h * 0.25, h * (0.04 + r() * 0.04)]]);
   const fillAll = (col, grow) => { g.fillStyle = col; g.strokeStyle = col; g.lineJoin = 'round';
     for (const m of M) { path(g, m.pts); g.fill(); if (grow) { g.lineWidth = grow; g.stroke(); } }
-    // the left one's top hooks out to the left (the M's serif)
-    const t0 = M[0].pts[0]; g.beginPath(); g.moveTo(t0[0] + sw * 0.2, t0[1] - h * 0.005); g.quadraticCurveTo(t0[0] - sw * 0.35, t0[1] - h * 0.035, t0[0] - sw * 0.3, t0[1] + h * 0.07); g.lineTo(t0[0] + sw * 0.25, t0[1] + h * 0.09); g.closePath(); g.fill(); if (grow) g.stroke();
+    // the M's shoulders: the outer marks hook over at the top into two torn peaks that join the middle mark, so the
+    // three read as one letter (each arch: a curved band, thick at the outer mark, thinning to the middle one)
+    for (const sd of [-1, 1]) { const o = M[sd < 0 ? 0 : 2], last = (m) => m.pts[m.pts.length - 1];
+      const A = sd < 0 ? last(o) : o.pts[0], B = sd < 0 ? M[1].pts[0] : last(M[1]), O = sd < 0 ? o.pts[0] : last(o);
+      const P = [(A[0] + B[0]) / 2, Math.min(A[1], B[1]) - h * 0.07], th = sw * 0.42, n = 10, pt = (t) => { const u = 1 - t; return [u * u * A[0] + 2 * u * t * P[0] + t * t * B[0], u * u * A[1] + 2 * u * t * P[1] + t * t * B[1]]; };
+      g.beginPath(); g.moveTo(O[0], O[1] + h * 0.02); g.quadraticCurveTo(O[0] - sd * sw * 0.1, A[1] - h * 0.06, A[0] - sd * sw * 0.2, A[1] - h * 0.045);      // (the outer mark's top, hooked over)
+      for (let k = 0; k <= n; k++) { const [x, y] = pt(k / n); g.lineTo(x, y - h * 0.04 + (k % 2 ? -sw * 0.06 : 0)); }
+      for (let k = n; k >= 0; k--) { const [x, y] = pt(k / n); g.lineTo(x, y - h * 0.04 + th + (k % 2 ? sw * 0.05 : 0)); }
+      g.lineTo(A[0] + sd * sw * 0.3, A[1] + h * 0.06); g.closePath(); g.fill(); if (grow) g.stroke(); }
     for (const [x, y, l] of drips) { g.lineWidth = Math.max(3, sw * 0.08) + (grow || 0); g.lineCap = 'round'; g.beginPath(); g.moveTo(x, y); g.lineTo(x + 1, y + l); g.stroke(); g.beginPath(); g.arc(x + 1, y + l, sw * 0.07 + (grow || 0) / 2, 0, 7); g.fill(); } };
   g.save();
   if (v.line) fillAll(v.line, Math.max(6, w * 0.03));      // (the outline: everything once, fatter, in the line colour)
