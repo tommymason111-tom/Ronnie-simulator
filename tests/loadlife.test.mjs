@@ -8,8 +8,15 @@
 // - everyone keeps moving on the compositor, whatever the loading does (fast, slow, stalled with the page's thread held):
 //   no steps() timing (Safari can't run it off the page's thread: legs froze), only transform and opacity, and their place
 //   and their limbs change from one look to the next; standers breathe; car wheels turn at the car's speed;
-// - the skyline behind sits behind the main building and below its roof, and the roof isn't cut off at the picture's top.
+// - the skyline behind sits behind the main building and below its roof, and the roof isn't cut off at the picture's top;
+// - LOADING and the place's name sit down in the sky, a line clear of the building's roof, the sun not behind them;
+// - NOBODY BLINKS OUT (the owner, 2026-12-06, on his iPhone: "the person ... keeps disappearing"): on a 2x phone, the
+//   squad's pictures arriving one by one over a long slow load and the address bar coming and going, every person, car and
+//   dog once there stays there (the same element, never swapped out), every sprite sheet fits an iPhone's biggest
+//   picture (4096 a side: past it Safari draws nothing), the frame showing is inside its sheet, and everyone standing
+//   about is on screen and seen at every look. Also in WebKit (Safari's engine) when it's installed.
 import { launch, newPage, checker, sleep } from './lib/game.mjs';
+import { webkit } from 'playwright';
 
 const PLACES = ['pub', 'garden', 'shop', 'restaurant', 'bedroom'];
 const show = (p, place, mode = 'snd') => p.evaluate(async ({ place, mode }) => {
@@ -30,9 +37,78 @@ const open = async (b, block) => {
   return p;
 };
 
+
+// ---- nobody blinks out: one place, a fresh 2x phone, the squad's pictures arriving one by one through a long slow load
+async function blink(b, C, tag) {
+  const p = await newPage(b, { width: 390, height: 844, mobile: true, dsf: 2 });
+  try {
+    await p.route(/js\/main\.js/, r => r.fulfill({ body: '', contentType: 'application/javascript' }));
+    let n = 0; await p.route(/assets\/ink\/folk\//, async r => { await sleep(400 + (n++ % 5) * 700); r.fallback(); });
+    await p.goto('http://game.local/index.html', { waitUntil: 'commit', timeout: 0 });
+    await p.waitForFunction(() => window.__howto && window.__lsShow && window.LoadArt, null, { timeout: 120000 });
+    for (const place of PLACES) {      // (one page: each place's cast is new people, so their pictures arrive one by one again)
+    await p.evaluate((place) => { window.__lsShow(place, 'everyone'); window.__ls('place'); LoadArt.bar.step(0.05, 0.1, 90); window.__seen = []; window.__bad = []; window.__ids = 0; }, place);
+    const looks = (k) => p.evaluate(async (k) => {
+      const bad = window.__bad, seen = window.__seen, ok = (e) => e.isConnected;
+      for (let i = 0; i < k; i++) {
+        await new Promise(r => setTimeout(r, 180)); await new Promise(r => requestAnimationFrame(r));
+        for (const e of seen) if (!ok(e)) { bad.push(`${e.dataset.who || e.className} was taken away (made again)`); e.__gone = 1; }
+        window.__seen = seen.filter(e => !e.__gone);
+        for (const e of document.querySelectorAll('#loadscreen .lsact .who, #loadscreen .lsact .car, #loadscreen .lsact .pet')) {
+          if (!e.__id) { e.__id = ++window.__ids; window.__seen.push(e); }
+          const name = e.dataset.who || e.className;
+          for (const c of e.querySelectorAll('canvas')) { if (c.width > 4096 || c.height > 4096) bad.push(`${name}: a ${c.width}x${c.height} sheet (iPhones draw nothing past 4096)`);
+            const m = new DOMMatrixReadOnly(getComputedStyle(c).transform === 'none' ? undefined : getComputedStyle(c).transform), box = { width: c.parentElement.offsetWidth, height: c.parentElement.offsetHeight }, cw = parseFloat(c.style.width), ch = parseFloat(c.style.height);      // (the frame's own size, not as breathing scales it)
+            if (c.parentElement.classList.contains('sh') && (-m.m41 + box.width > cw + 1 || -m.m42 + box.height > ch + 1)) bad.push(`${name}: showing a frame off the end of its sheet`); }
+          if (e.classList.contains('stand')) { let a = 1, hid = false; for (let q = e; q && q.id !== 'loadscreen'; q = q.parentElement) { const cs = getComputedStyle(q); a *= +cs.opacity; if (cs.display === 'none' || cs.visibility === 'hidden') hid = true; }
+            const r = e.getBoundingClientRect(); if (hid || a < 0.5 || r.right < 0 || r.left > innerWidth || r.bottom < 0 || r.top > innerHeight) bad.push(`${name} (standing about) not to be seen`); }
+        }
+      }
+      return { bad: [...new Set(bad)], n: window.__ids, who: document.querySelectorAll('#loadscreen .lsact .who').length };
+    }, k);
+    await looks(20); await p.setViewportSize({ width: 390, height: 770 }); await looks(10); await p.setViewportSize({ width: 390, height: 844 });
+    const r = await looks(15);
+    C.ok(!r.bad.length, `${tag} ${place}: people or things blink out: ${r.bad.slice(0, 4).join('; ')}`);
+    C.ok(r.who >= 1, `${tag} ${place}: nobody there after the load`);
+    console.log(`  ${tag} ${place}: ${r.n} people and things, ${r.who} people, none blinking out`);
+    }
+  } finally { await p.context().close(); }
+}
+
+// ---- LOADING and the place's name: down from under the notch, into the sky, a line of the name clear of the roof (the
+// owner, 2026-12-06), the sun or moon not behind them; phones of three sizes upright, a phone on its side, a computer
+async function titles(p, C) {
+  for (const [w, h] of [[390, 844], [375, 667], [430, 932], [844, 390], [1280, 720]]) {
+    await p.setViewportSize({ width: w, height: h });
+    for (const place of PLACES) {
+      await show(p, place);
+      const r = await p.evaluate(() => {
+        const $ = (s) => document.querySelector('#loadscreen ' + s), card = $('.lscard'), t = $('.lst').getBoundingClientRect(), sub = $('.lsp'), q = sub.getBoundingClientRect();
+        const gap = parseFloat(getComputedStyle(sub).lineHeight) || q.height;
+        const was = (() => { const v = card.style.top; card.style.top = ''; const y = $('.lst').getBoundingClientRect().top; card.style.top = v; return y; })();
+        const art = $('.lsart').getBoundingClientRect(), cv = $('#ls-art'), d = cv.getContext('2d').getImageData(0, 0, cv.width, cv.height).data, W = cv.width;
+        let row = 0; for (let y = 0; y < cv.height; y++) { let n = 0; for (let x = Math.round(W * 0.05); x < W * 0.95; x += 2) { const o = (y * W + x) * 4; if (d[o + 3] > 128 && !(d[o + 2] > d[o] + 15 && d[o] < 60)) n++; } if (n > W * 0.9 * 0.03 / 2) { row = y; break; } }
+        const roof = art.top + row / cv.height * art.height, sun = $('.lssun'), sr = getComputedStyle(sun).display !== 'none' ? sun.getBoundingClientRect() : null;
+        const over = sr && sr.left < q.right && sr.right > Math.min(q.left, t.left) && sr.top < q.bottom && sr.bottom > t.top;
+        return { sr: sr ? [sr.left, sr.top, sr.right, sr.bottom].map(Math.round).join(',') : '', q: [q.left, t.top, q.right, q.bottom].map(Math.round).join(','), top: t.top, was, sub: q.bottom, gap, roof, over: !!over, up: innerHeight >= innerWidth, vh: innerHeight };
+      });
+      const tag = `${w}x${h} ${place}`;
+      C.ok(r.sub + r.gap <= r.roof + 0.5, `${tag}: the place's name (bottom ${r.sub.toFixed(0)}) isn't a line (${r.gap.toFixed(0)}px) clear of the roof (${r.roof.toFixed(0)})`);
+      if (r.up) C.ok(r.top > r.was + 8, `${tag}: LOADING is still up under the notch (${r.top.toFixed(0)}, was ${r.was.toFixed(0)})`);
+      if (r.up) C.ok(r.sub <= r.vh * 0.3 + 0.5, `${tag}: the title's over the middle of the screen (bottom ${r.sub.toFixed(0)})`);
+      C.ok(!r.over, `${tag}: the sun or moon is behind the title (${r.sr}; the name ${r.q})`);
+      if (w === 390) console.log(`  ${tag}: LOADING at ${r.top.toFixed(0)} (was ${r.was.toFixed(0)}), the name's bottom ${r.sub.toFixed(0)}, the roof ${r.roof.toFixed(0)}`);
+    }
+  }
+  await p.setViewportSize({ width: 390, height: 844 });
+}
+
 export default async function () {
   const C = checker('loadlife'), b = await launch();
   try {
+    // (LOADLIFE=blink: only the blinking-out checks)
+    if (process.env.LOADLIFE === 'titles') { const p = await open(b, false); await titles(p, C); return C.fails; }
+    if (process.env.LOADLIFE === 'blink') { await blink(b, C, 'chromium'); return C.fails; }
     // ---- the squad's pictures never arriving: nobody drawn, so nothing held up in the air either
     { const p = await open(b, true);
       for (const place of PLACES) { await p.evaluate(() => { window.__food = []; }); await show(p, place);
@@ -103,8 +179,11 @@ export default async function () {
       }
       console.log(`  ${place}: ${r.n} people moving, ${r.pets} animals, ${r.food.length} held, ${r.wheels.length} cars, roof at ${r.btop.toFixed(0)}, skyline ${r.farTop == null ? 'none' : r.farTop.toFixed(0)}`);
     }
+    await titles(p, C);
     C.ok(!p.errors.length, 'page errors: ' + [...new Set(p.errors)].slice(0, 3).join(' | '));
-    await sleep(10);
+    await blink(b, C, 'chromium');
+    let wk = null; try { wk = await webkit.launch(); } catch (e) { console.log('  skip WebKit (not installed): ' + String(e.message).split('\n')[0].slice(0, 80)); }
+    if (wk) try { await blink(wk, C, 'webkit'); } finally { await wk.close(); }
   } finally { await b.close(); }
   return C.fails;
 }

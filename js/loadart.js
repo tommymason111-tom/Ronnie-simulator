@@ -141,10 +141,14 @@
     // ---- where the picture goes: as wide as the phone (a little wider, so it can pan), or as tall as fits on a wide screen
     // (the pint and the funny line sit on clear ground below the scene: nothing that moves crosses them, the owner's rule; so
     // the scene's ground line stays above the pint)
-    const barEl = ls.querySelector('.lsbar'), barTop = barEl ? barEl.getBoundingClientRect().top : vh, cardB = ls.querySelector('.lscard') ? ls.querySelector('.lscard').getBoundingClientRect().bottom : 0;
+    const barEl = ls.querySelector('.lsbar'), barTop = barEl ? barEl.getBoundingClientRect().top : vh, card = ls.querySelector('.lscard');
+    if (card) card.style.top = '';      // (back to where the page puts it, then moved down into the sky below)
+    let cardB = card ? card.getBoundingClientRect().bottom : 0;
     let aw = Math.round(Math.min(vw * (up ? 1 : 1.42), vh * (up ? 0.52 : 0.84) * 1.6)), ah = Math.round(aw / 1.6);
     const gy = Math.min(up ? Math.round(vh * 0.66) : Math.round(vh - Math.max(54, vh * 0.1)), Math.round(barTop - 8));
     if (ah > gy) { ah = gy; aw = Math.round(ah * 1.6); }      // (a short wide screen: the picture's top at the top of the screen)
+    { const sub = card && card.querySelector('.lsp'), gap = sub ? (parseFloat(getComputedStyle(sub).lineHeight) || 18) * 1.2 : 18, fit = (gy - cardB - gap) / ((1 + S.up / H) * Math.max(0.05, 1 - (S.btop || 0)));
+      if (card && ah > fit && fit > 40) { ah = Math.floor(fit); aw = Math.round(ah * 1.6); } }      // (and the building's roof under the title, a line clear of it, the owner 2026-12-06)
     const ay = gy - ah, hz = ay + ah * (HZ[S.place] || 0.75);
     const pan = 0;      // (the camera stays still: only the people and things in the scene move, the owner 2026-12-03)
     // ---- the colours: the picture's own sky at its top edge and its ground at the bottom, dusk and night laid over them like the picture's
@@ -160,10 +164,15 @@
     const mk = aw < vw - 2 ? 'linear-gradient(180deg, transparent, #000 3%), linear-gradient(90deg, transparent, #000 8%, #000 92%, transparent)' : 'linear-gradient(180deg, transparent, #000 3%)';
     art.style.webkitMaskImage = art.style.maskImage = mk; art.style.webkitMaskComposite = 'source-in'; art.style.maskComposite = 'intersect';
     sc.querySelector('.lsground').style.top = (gy - 1) + 'px';
+    // ---- LOADING and the place's name: down from under the notch, into the middle of the sky above the building (the
+    // owner, 2026-12-06), at least a line of the name clear of its highest roof or chimney, and never over the middle of an
+    // upright phone's screen (its top 30% at most)
+    S.title = { ay, ah, upx, up, vh, vw, sunOn: !!(out && ay > 110 && sk.grey < 0.45), sun0: Math.round(Math.max(up ? 0.045 * vh + 78 : 12, ay * 0.52)) }; cardB = placeTitle();
+    if (card && window.ResizeObserver && !card.__ro) { card.__ro = new ResizeObserver(() => { if (S && S.title) placeTitle(); }); card.__ro.observe(card); }
     // ---- the sky's things
     const st = sc.querySelector('.lsstars'); st.style.opacity = out && night > 0.5 && sk.grey < 0.5 ? Math.min(1, night) : 0;
     const sun = sc.querySelector('.lssun'), moon = night > 0.5, room = ay > 110;
-    sun.style.display = out && room && sk.grey < 0.45 ? 'block' : 'none'; sun.classList.toggle('moon', moon); Object.assign(sun.style, { right: '9%', top: Math.round(Math.max(up ? 0.045 * vh + 78 : 12, ay * 0.52)) + 'px' });
+    sun.classList.toggle('moon', moon); sun.style.right = '9%';
     const cl = out ? (sk.grey > 0.3 ? 'rgba(200,206,216,0.95)' : `rgba(255,255,255,${0.92 - night * 0.65})`) : 'transparent';
     sc.querySelectorAll('.lscl').forEach((c, i) => { c.style.setProperty('--cl', cl); c.style.top = Math.round(up ? cardB + 4 + (i ? Math.max(0, ay - cardB - 100) * 0.7 : 0) : vh * (i ? 0.2 : 0.06)) + 'px'; c.style.display = 'none'; });      // (clear skies, no clouds: the owner, 2026-12-04)
     // (no plane, and no birds: no animals on the loading screens but the two dogs at Lewis's, the owner 2026-12-06)
@@ -194,11 +203,28 @@
     A = { sc, vw, vh, up, L: Math.round((vw - aw) / 2), T: ay, aw, ah, gy, tall, road: gy - oy + roadY, dark, night, lit: dark > 0.3 || night > 0.5, dk: dark * 0.45, P, I: window.InkFolk,
       lamps: LAMPS.map(([X, f, hh]) => [X - 4 - fpn, gy - oy + f, hh]), hedges: HEDGES.map(([X, Y, n, col]) => [X - 4 - fpn, gy - oy + Y, n, col]),
       lights: S.place === 'bedroom' ? { top: ay + ah * 0.12 - Math.round(ah * 0.9), wh: Math.round(ah * 0.9), fw } : null };
-    try { actors(); } catch (e) { console.warn('loading scene: the moving parts', e); }
+    S.sz = [vw, vh]; try { actors(); } catch (e) { console.warn('loading scene: the moving parts', e); }
     // ---- the weather you picked, over all of it
     const wx = sc.querySelector('.lswx'); wx.style.display = out && (sk.rain || sk.hail || sk.snow) ? 'block' : 'none'; wx.classList.toggle('snow', !!sk.snow); wx.querySelector('b').style.display = sk.storm ? '' : 'none';
     sc.querySelector('.lsfog').style.display = out && sk.fog ? 'block' : 'none';
     return { aw, ah, ay, gy };
+  }
+  // LOADING and the place's name: down from under the notch, into the middle of the sky above the building (the owner,
+  // 2026-12-06), at least a line of the name clear of its highest roof or chimney, and never over the middle of an upright
+  // phone's screen (its top 30% at most); the sun or moon never behind them: below them if there's sky for it, else up
+  // beside them, else none. Laid out again whenever the title changes size (the name wrapping, a font arriving)
+  function placeTitle() {
+    const ls = $('loadscreen'), card = ls && ls.querySelector('.lscard'), sun = ls && ls.querySelector('.lssun'), T2 = S && S.title; if (!card || !T2) return 0;
+    card.style.top = ''; const q = card.getBoundingClientRect(), sub = card.querySelector('.lsp'), lh = sub ? parseFloat(getComputedStyle(sub).lineHeight) || sub.getBoundingClientRect().height || 18 : 18;
+    const roof = T2.ay - T2.upx + (S.btop || 0) * (T2.ah + T2.upx), floor = Math.min(roof - lh * 1.2, T2.up ? T2.vh * 0.3 - 4 : T2.vh), room2 = floor - q.bottom;
+    if (room2 > 2) card.style.top = Math.round(q.top + room2 / 2) + 'px';
+    const cardR = card.getBoundingClientRect(); S.card = { roof, gap: lh, bottom: cardR.bottom };
+    if (sun) { sun.style.display = T2.sunOn ? 'block' : 'none'; sun.style.top = T2.sun0 + 'px';
+      if (T2.sunOn) { const sw = 64, sx = T2.vw * 0.91 - sw, hit = (t) => sx < cardR.right + 6 && sx + sw > cardR.left - 6 && t < cardR.bottom + 6 && t + sw > cardR.top - 6;
+        let t = T2.sun0; if (hit(t)) t = cardR.bottom + 10; if (t + sw > roof - 6) t = Math.max(8, Math.min(cardR.top, roof - sw - 6));
+        if (hit(t) || t + sw > roof - 2) sun.style.display = 'none'; else sun.style.top = Math.round(t) + 'px';
+        const sr = sun.getBoundingClientRect(); if (sun.style.display === 'block' && sr.left < cardR.right + 4 && sr.right > cardR.left - 4 && sr.top < cardR.bottom + 4 && sr.bottom > cardR.top - 4) sun.style.display = 'none'; } }
+    return cardR.bottom;
   }
   // the ground in front of the place, drawn once (in CSS pixels): oy is where the picture's ground meets it
   // (keep: the pint's and the funny line's patch, kept clear: on a phone held upright everything stands on the near pavement
@@ -247,7 +273,7 @@
   // holds the page up (seconds on a phone, ~50 s in a software test) and nothing the page draws moves then, so everything
   // here is a little canvas drawn ONCE and moved by the compositor (Web Animations of transform and opacity only, which
   // run off the page's thread): people (their sprite sheets stepped through), cars, smoke, signs, lamps, doors, pets.
-  let A = null, ACT = 0;
+  let A = null, ACT = 0, EPOCH = null;
   const hs = (h) => 1.75 + (h - 1.75) * 0.5;      // (real heights, half the spread: nobody towers, Ronnie and Chloe as at La Grande Portion)
   const PEOPLE = 0.28;      // (a metre of someone on the pavement in front, in picture heights: Ronnie as tall as at La Grande Portion)
   const SPEC = 'lsa';
@@ -261,21 +287,27 @@
   }
   function go(e, kf, ms, o = {}) {      // round and round, on the compositor
     if (!e || !e.animate) return null;
-    try { return e.animate(kf, { duration: Math.max(60, ms), iterations: Infinity, easing: o.ease || 'linear', delay: o.delay || 0, direction: o.alt ? 'alternate' : 'normal', fill: 'both' }); } catch (err) { return null; }
+    try { const a = e.animate(kf, { duration: Math.max(60, ms), iterations: Infinity, easing: o.ease || 'linear', delay: o.delay || 0, direction: o.alt ? 'alternate' : 'normal', fill: 'both' });
+      if (EPOCH != null) a.startTime = EPOCH; return a; } catch (err) { return null; }      // (all on one clock from when the screen came up: made again, everyone carries on where they were)
   }
   const tr = (x, y, s = 1, f = 1) => `translate3d(${(+x).toFixed(1)}px,${(+y).toFixed(1)}px,0) scale(${(s * f).toFixed(3)},${s.toFixed(3)})`;
   // n frames side by side, each cw x ch, stepped through (steps(n)): f(g, i, x0, by) draws frame i in [x0, x0 + cw], ground at by
+  // (laid out in rows, never more than SHEET device pixels a side: Safari on an iPhone doesn't draw a canvas wider than its
+  // graphics chip's biggest picture, so the frames past that edge came up empty and the person in them blinked out: the
+  // owner, 2026-12-06)
+  const SHEET = 4096;
   function sheet(par, x, y, cw, ch, n, ms, f, o = {}) {
     cw = Math.round(cw); ch = Math.round(ch); const d = el(par, x, y, cw, ch, 'sh' + (o.cls ? ' ' + o.cls : '')), c = document.createElement('canvas'); d.appendChild(c);
-    sprite(c, cw * n, ch, (g2) => { for (let i = 0; i < n; i++) { g2.save(); g2.beginPath(); g2.rect(cw * i, 0, cw, ch); g2.clip(); f(g2, i, cw * i, ch - (o.foot ?? 1)); g2.restore(); } if (o.dim) dim(g2, cw * n, ch, o.dim); });
-    if (n > 1) go(c, frames(n, cw), ms, { delay: -ms * (o.ph || 0) });
+    const r = Math.min(2, window.devicePixelRatio || 1), cols = Math.max(1, Math.min(n, Math.floor(SHEET / (cw * r)))), rows = Math.ceil(n / cols);
+    sprite(c, cw * cols, ch * rows, (g2) => { for (let i = 0; i < n; i++) { const cx = (i % cols) * cw, cy = Math.floor(i / cols) * ch; g2.save(); g2.translate(0, cy); g2.beginPath(); g2.rect(cx, 0, cw, ch); g2.clip(); f(g2, i, cx, ch - (o.foot ?? 1)); g2.restore(); } if (o.dim) dim(g2, cw * cols, ch * rows, o.dim); });
+    if (n > 1) go(c, frames(n, cw, ch, cols), ms, { delay: -ms * (o.ph || 0) });
     return d;
   }
   // the frames of a sheet, each held for its share of the time (linear keyframes, NOT steps(n): Safari can't run a steps()
   // animation off the page's thread, so on an iPhone everyone's legs froze while the level was built, the walkers gliding
   // and the one waving stuck with an arm up, then all of it rushing on at the end: the owner, 2026-12-06)
-  function frames(n, cw) {
-    const k = []; for (let i = 0; i < n; i++) { const t = `translate3d(${-cw * i}px,0px,0)`; k.push({ offset: i / n, transform: t }, { offset: i === n - 1 ? 1 : (i + 1) / n - 0.0004, transform: t }); }
+  function frames(n, cw, ch = 0, cols = n) {
+    const k = []; for (let i = 0; i < n; i++) { const t = `translate3d(${-cw * (i % cols)}px,${-ch * Math.floor(i / cols)}px,0)`; k.push({ offset: i / n, transform: t }, { offset: i === n - 1 ? 1 : (i + 1) / n - 0.0004, transform: t }); }
     return k;
   }
   // a path: across from x0 to x1 in (1 - gap) of the time, then on out of sight at the same pace for the rest (always moving)
@@ -323,7 +355,7 @@
     const I = A.I, p = person(who), H = I.height(who) * p, cw = Math.round(H * (o.w || 0.95)), ch = Math.round(H * 1.15), y = o.y ?? A.foot;
     const dpr = Math.min(2, window.devicePixelRatio || 1); poses = tween(poses, Math.min(20, poses.length * 2, Math.floor(8000 / (cw * dpr))));      // (a sheet no wider than 8000 pixels)
     const d = sheet(par, x - cw / 2, y - ch + 1, cw, ch, poses.length, ms, (g2, i, x0, by) => { const q = poses[i], cx = x0 + cw / 2, r = I.stand(g2, who, cx, by - (q.bob || 0) * p, p, { lidl: o.lidl, ...q });
-      if (r && o.carry && I.ready(who)) o.carry(g2, r, p, i, cx, by, q); }, { dim: A.dk, ph: o.ph, cls: 'who' });
+      if (r && o.carry && I.ready(who)) o.carry(g2, r, p, i, cx, by, q); }, { dim: A.dk, ph: o.ph, cls: 'who stand' });
     d.dataset.who = who; idle(d, H, 4200 + (A.people.length % 3) * 600, (A.people.length * 0.37) % 1); return d;
   }
   // ---- things
@@ -513,7 +545,7 @@
       { const I = A.I, who = 'ronnie', p = person(who), H = I.height(who) * p, [rx, yc] = S2(118, 123), cw = Math.round(H * 0.95), ch = Math.round(H * 0.62), foot = H * 0.45;
         const poses = Array.from({ length: 8 }, (_, i) => { const rage = i >= 5; return { la: 0.32, ra: 0.32, le: -1.75 + (i % 2 ? 0.08 : -0.08), re: -1.75 - (i % 2 ? 0.08 : -0.08), mouth: rage ? 'open' : 'smile', bob: rage ? (i % 2 ? 0.05 : 0) : 0 }; });
         const d = sheet(ppl, rx - cw / 2, yc - ch, cw, ch, 8, 3200, (x2, i, x0, by) => { const q = poses[i], r = I.stand(x2, who, x0 + cw / 2, by + foot - q.bob * p, p, q);
-          if (r) { x2.fillStyle = '#1a1a1a'; const mx = (r.l[0] + r.r[0]) / 2, my = (r.l[1] + r.r[1]) / 2; x2.beginPath(); x2.rect(mx - 0.14 * p, my - 0.05 * p, 0.28 * p, 0.1 * p); x2.fill(); x2.fillStyle = '#e53935'; x2.fillRect(mx + 0.05 * p, my - 0.02 * p, 0.03 * p, 0.03 * p); } }, { foot: 0, cls: 'who' });
+          if (r) { x2.fillStyle = '#1a1a1a'; const mx = (r.l[0] + r.r[0]) / 2, my = (r.l[1] + r.r[1]) / 2; x2.beginPath(); x2.rect(mx - 0.14 * p, my - 0.05 * p, 0.28 * p, 0.1 * p); x2.fill(); x2.fillStyle = '#e53935'; x2.fillRect(mx + 0.05 * p, my - 0.02 * p, 0.03 * p, 0.03 * p); } }, { foot: 0, cls: 'who stand' });
         d.dataset.who = who; idle(d, H * 0.6, 3600);
         const [bx, by2] = S2(84, 96), lag = pic(ppl, bx - 26 * ks, by2 - 12 * ks, 52 * ks, 24 * ks, (x2, W2, H2) => { x2.font = `900 ${Math.round(H2 * 0.62)}px Impact, "Arial Black", sans-serif`; x2.textAlign = 'center'; x2.textBaseline = 'middle'; x2.lineWidth = 3; x2.strokeStyle = INK; x2.lineJoin = 'round'; x2.save(); x2.translate(W2 / 2, H2 / 2); x2.rotate(-0.08); x2.strokeText('LAG!', 0, 0); x2.fillStyle = '#fff'; x2.fillText('LAG!', 0, 0); x2.restore(); });
         go(lag, [{ offset: 0, opacity: 0, transform: tr(0, 0, 0.6) }, { offset: 0.62, opacity: 0, transform: tr(0, 0, 0.6) }, { offset: 0.66, opacity: 1, transform: tr(0, 0, 1.1) }, { offset: 0.7, opacity: 1, transform: tr(0, 0, 1) }, { offset: 0.97, opacity: 1, transform: tr(0, 0, 1) }, { offset: 1, opacity: 0, transform: tr(0, 0, 0.6) }], 3200); }
@@ -537,20 +569,25 @@
   const waving = () => [...[-0.35, -0.05, 0.3, -0.05, -0.35, -0.05].map((e, i) => ({ la: 0.25, ra: 2.45, re: e, mouth: i % 2 ? 'open' : 'smile' })), ...[0, 1, 0, 1, 0, 1].map((m, i) => ({ la: 0.25 + (i === 3 ? 0.15 : 0), ra: 0.3 + m * 0.25, re: 0.1 + m * 0.4, mouth: m ? 'open' : 'smile' }))];
   // build them all (again: when the people's sprite sheets arrive, the screen turns, or the place changes)
   function actors() {
-    const ls = $('loadscreen'), layers = ['.lsmid', '.lsppl', '.lsnear'].map((s) => ls.querySelector(s));
-    for (const l of layers) if (l) l.textContent = '';
-    if (!A || !S || layers.some((l) => !l)) return;
+    const ls = $('loadscreen'), old = ['.lsmid', '.lsppl', '.lsnear'].map((s) => ls.querySelector(s));
+    if (old.some((l) => !l)) return;
+    // (made in fresh layers off the page, then swapped in for the old ones in the same moment: nobody vanishes while the
+    // scene's made again, the owner 2026-12-06: "keeps disappearing")
+    const layers = old.map((l) => { const n = l.cloneNode(false); return n; }), swap = () => old.forEach((l, i) => l.replaceWith(layers[i]));
+    if (!A || !S) { swap(); return; }
+    if (EPOCH == null && document.timeline) EPOCH = document.timeline.currentTime;
     const [mid, ppl, near] = layers, Z = (window.__howto.PLACE_ZOOM || {})[S.place], z = Z ? Z.z : 1, zx = Z ? Z.x : 160, zy = Z ? Z.y : 200;
     A.ppm = A.ah * PEOPLE; A.foot = A.T + A.ah * 0.96; A.cast = []; A.people = []; A.missing = false;
     A.F = (fx, fy) => [A.L + fx * A.aw, A.T + fy * A.ah];
     A.ks = A.aw / W * z; A.S2 = Z ? (sx, sy) => [A.L + A.aw / W * (160 + z * (sx - zx)), A.T + A.ah / H * (200 + z * (sy - zy))] : (sx, sy) => [A.L + A.aw / W * sx, A.T + A.ah / H * sy];
-    const f = SCENES[S.place]; if (!f || !A.I || !A.P) return;
-    lamps(near); leaves(near); f(mid, ppl, near); ACT++;
+    const f = SCENES[S.place]; if (!f || !A.I || !A.P) { swap(); return; }
+    try { lamps(near); leaves(near); f(mid, ppl, near); } finally { swap(); } ACT++;
     window.LoadArt.walkers = A.cast.slice(); window.LoadArt.people = A.people.slice();
   }
-  addEventListener('inkfolk', () => { if (A && A.missing && S) { clearTimeout(A.again); A.again = setTimeout(() => { const ls = $('loadscreen'); if (A && A.missing && S && ls && ls.classList.contains('on')) try { actors(); } catch (e) {} }, 40); } });      // (someone's sprite sheet arrived: draw them in)
+  addEventListener('inkfolk', () => { if (A && A.missing && S && !(A.I && A.I.pending())) { clearTimeout(A.again); A.again = setTimeout(() => { const ls = $('loadscreen'); if (A && A.missing && S && ls && ls.classList.contains('on')) try { actors(); } catch (e) {} }, 40); } });      // (someone's sprite sheet arrived: draw them in)
 
   function start(canvas, place, mode) {
+    EPOCH = null;
     cv = canvas; if (!cv || !window.__howto) return; S = { place: WINS[place] || place === 'grid' ? place : 'pub', mode, sky: readSky(), order: [], vr: !!(window.ronnieHero && window.ronnieHero.inVR) };
     const box = !S.vr && innerWidth ? Math.min(innerWidth * 1.25, innerHeight * (innerHeight >= innerWidth ? 0.42 : 0.84) * 1.6) : 320;
     k = S.vr ? Math.min(2, Math.max(1, window.devicePixelRatio || 1)) : Math.min(2.5, Math.max(1, box * Math.min(3, window.devicePixelRatio || 1) / W)); k = Math.round(k * 4) / 4;
@@ -573,7 +610,7 @@
       for (let y = 0; y < h; y++) { let n = 0; for (let x = x0; x < x1; x += 2) { const o = (y * w + x) * 4, r = d[o], b = d[o + 2]; if (d[o + 3] > 128 && !(b > r + 15 && r < 60)) n++; } if (n > need) return y / h; }
     } catch (e) {} return 0;
   }
-  let rsz = 0; addEventListener('resize', () => { clearTimeout(rsz); rsz = setTimeout(() => { const ls = $('loadscreen'); if (S && ls && ls.classList.contains('on')) try { scene(); } catch (e) {} }, 150); });
+  let rsz = 0; addEventListener('resize', () => { clearTimeout(rsz); rsz = setTimeout(() => { const ls = $('loadscreen'); if (S && ls && ls.classList.contains('on') && !(S.sz && S.sz[0] === innerWidth && Math.abs(S.sz[1] - innerHeight) < innerHeight * 0.2)) try { scene(); } catch (e) {} }, 150); });      // (not for an iPhone's address bar coming and going: everyone stays put)
   function wake() { if (!raf && S) raf = requestAnimationFrame(frame); }
   function stop() { if (raf) cancelAnimationFrame(raf); raf = 0; S = null; A = null; for (const c of [cv, bg, ...['ls-far', 'ls-fore'].map($)]) if (c) { c.width = c.height = 1; } document.querySelectorAll('#loadscreen .lsact').forEach((l) => { l.textContent = ''; }); }      // (their memory back straight away)
   document.addEventListener('visibilitychange', wake);
