@@ -47,3 +47,4 @@ After them: a fresh AAA review round 4.
 - S&D solo test: rerun once on a quiet machine.
 See also [open.md](open.md) for questions waiting on the owner.
 - 2026-12-06 queue (owner approved): ~6 agents at once in 3 lanes. Paused with WIP in their worktrees: AAA pub, Lidl (+ real logo, bag-open flow), Lewis's (+ kitchen walls, glass alcove), restaurant/others, MP QA lead. Resume maps 1-2 at a time after the quick/medium lanes clear; MP QA after maps land. Garden lighting agent parked (needs a quiet machine).
+- 2026-12-06 rerun on a quiet machine (crashed under load, unverified): mp, mpfirst, lobby (?join= link now goes straight to the character screen), friends, buttons, leaderboard, fakeplayers, lobby12 (2.31.250 name flow); titlescreen (2.31.241/249); narrator, ronnie, tommylines, voices (2.31.239/244); juice, bites (2.31.240); snd solo; pub, places, gpumem (2.31.248); aidanw, attackcards; emoteself. Regenerate portraits (stale after the rig rebuilds).
