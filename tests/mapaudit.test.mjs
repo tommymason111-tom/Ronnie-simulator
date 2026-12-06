@@ -38,8 +38,9 @@ const CHECK = (process.env.CHECK || '').split(',').filter(Boolean), want = (c) =
 const VIEWS = process.env.VIEWS !== '0' && ['dark', 'perf', 'void'].some(want), VRVIEWS = process.env.VRVIEWS !== '0' && want('vr');
 // (triangles in one phone view: a guard against a jump, set above the heaviest view each place has: the garden's lawn and
 // trees 2.6M; the pub from the far end of the restaurant or the car park looking back over all of it, 3.4M of level
-// (3.42M at 2.31.224, before the map check's fixes, 3.45M after) and 3.8M with the food on the tables, 2026-12-06)
-const TRI_BUDGET = { pub: 4.2e6 }, TRIS = (place) => TRI_BUDGET[place] || 3e6;
+// (3.42M at 2.31.224, before the map check's fixes, 3.45M after) and 3.8M with the food on the tables; Lidl down an
+// aisle of stock, 3.7M of level (4.0M before the stock was fitted to its shelves) and 4.8M with the food, 2026-12-06)
+const TRI_BUDGET = { pub: 4.2e6, shop: 5.3e6 }, TRIS = (place) => TRI_BUDGET[place] || 3e6;
 // (draw calls: perf.test.mjs's budget is the start spot's; the grid stands everywhere, so its busiest spot gets 10% more:
 // the pub's is 502 from the restaurant's far wall looking back (507 at 2.31.224), against 444 from the start spot)
 const DRAWS = (place) => Math.round((BUDGET[place] || 500) * 1.1);
