@@ -7,7 +7,8 @@
   python3 tools/voices.py tommy "Tommy" --only 3          just the first 3 (to listen before doing them all)
   python3 tools/voices.py tommy "Tommy" --regen           make every line again (after changing the voice or its settings; --force is the same);
                                                           add --since-hours 6 to resume one that stopped part-way (keeps clips made in the last 6 hours)
-  python3 tools/voices.py ronnie 6hLYX7R7lTtuJ7L9vGxw      ronnie always uses CHARS['ronnie'] below (multilingual v2, no tags)
+  python3 tools/voices.py ronnie 6hLYX7R7lTtuJ7L9vGxw      ronnie and tommy always use CHARS below (multilingual v2, owner's settings, no audio tags;
+  python3 tools/voices.py tommy aAMpOb3QMsx7SxE7WkuG        mostly-CAPS lines go to the API in sentence case, the game's text and the clip hash stay the same)
   ... --emphasis                                          use ElevenLabs v3 with a delivery tag per line (more acted: the
                                                           best model for these lines; a line's own "tag" in the lines file
                                                           wins, "" for none)
@@ -17,7 +18,7 @@ The lines file is written by the game (lineHash/cleanLine in voices.js, so the i
 Clips go to assets/voices/<char>/<id>.mp3 and are listed in assets/voices/manifest.json.
 The API key comes from ELEVENLABS_API_KEY (or, in a Claude cloud session, the environment adds it on the way out).
 """
-import json, os, ssl, sys, threading, time, urllib.request, urllib.error
+import json, os, re, ssl, sys, threading, time, urllib.request, urllib.error
 from concurrent.futures import ThreadPoolExecutor
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
@@ -41,8 +42,22 @@ def delivery(text):
     if '?' in text: return '[teasing] '
     return '[sarcastic] '
 
-# a character with settings here is always made with them (no --emphasis, no audio tags): Ronnie's is the owner's pick (decisions.md 2026-12-04)
-CHARS = {'ronnie': {'model_id': 'eleven_multilingual_v2', 'voice_settings': {'stability': 0.6, 'similarity_boost': 1.0, 'style': 0.0, 'use_speaker_boost': True}}}
+# a character with settings here is always made with them (no --emphasis, no audio tags): Ronnie's and Tommy's are the owner's pick (decisions.md 2026-12-04)
+CHARS = {'tommy': {'voice_id': 'aAMpOb3QMsx7SxE7WkuG', 'model_id': 'eleven_multilingual_v2', 'voice_settings': {'stability': 0.6, 'similarity_boost': 1.0, 'style': 0.0, 'use_speaker_boost': True}},
+         'ronnie': {'model_id': 'eleven_multilingual_v2', 'voice_settings': {'stability': 0.6, 'similarity_boost': 1.0, 'style': 0.0, 'use_speaker_boost': True}}}
+
+NAMES = ['Ronnie', 'Ron', 'Tommy', 'Chloe', 'Lewis', 'Harry', 'Aidan', 'Noah', 'Oliver', 'Dylan', 'Connor', 'Ethan', 'Ian', 'Alfie', 'Ben', 'Lidl', 'Oysterfleet', 'Ronaldo', 'Oasis', 'Pepsi', 'Max', 'Irish', 'Turkey', 'Lewy', 'Liam', 'Gallagher', 'Chester', 'Guinness']
+
+def api_text(text):
+    """The text sent to ElevenLabs (the game's text and the clip hash stay as they are): a mostly ALL-CAPS line goes in sentence case
+    (the voice would shout letter by letter), keeping names and 'I'."""
+    words = [w.strip('.,!?\'"()') for w in text.split()]
+    caps = [w for w in words if len(w) >= 2 and w.isupper()]
+    if not words or len(caps) / len(words) <= 0.4: return text
+    t = text.lower()
+    for n in NAMES: t = re.sub(r'\b' + n.lower() + r'\b', n, t)
+    t = re.sub(r"\bi\b", 'I', t)
+    return re.sub(r'(^|[.!?]\s+|\.\.\.\s*)([a-z])', lambda m: m.group(1) + m.group(2).upper(), t)
 
 def voices():
     return json.loads(call('/v2/voices?page_size=100')).get('voices', [])
@@ -71,7 +86,7 @@ def main():
     print(f'{char}: voice {name} ({vid}), {len(todo)} to make, {sum(len(l["t"]) for l in todo)} characters, {cfg["model_id"] if cfg else "eleven_v3 (--emphasis)" if "--emphasis" in a else "multilingual v2 (old)"}')
     lock = threading.Lock(); st = {'n': 0, 'failed': 0}
     def make(l):
-        if cfg: body = {'text': l['t'], **cfg}      # (this character's own settings: no audio tags)
+        if cfg: body = {'text': api_text(l['t']), **{k: v for k, v in cfg.items() if k != 'voice_id'}}      # (this character's own settings: no audio tags)
         elif '--emphasis' in a:      # (ElevenLabs v3 with a delivery tag per line: more acted, stresses CAPITALS)
             tag = (l['tag'] + ' ' if l['tag'] else '') if 'tag' in l else delivery(l['t'])
             body = {'text': tag + l['t'], 'model_id': 'eleven_v3', 'voice_settings': {'stability': 0.5, 'similarity_boost': 0.8}}
