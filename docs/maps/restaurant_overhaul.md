@@ -73,18 +73,18 @@ cutlery above, glasses top right), the finished position of the knife and fork, 
 
 ## Tests and checks
 
-- **Map audit** (`PLACE=restaurant node run.mjs mapaudit`, all 34 checks): RESULT_AUDIT. Fixed on the way: 324 floating
+- **Map audit** (`PLACE=restaurant node run.mjs mapaudit`, all 34 checks): 0 failing, 0 known on 2.31.261 (335 allowed, all earlier allowances for deliberate things: 328 walk-through, 5 overlaps, 2 paths), the headset's views included. Fixed on the way: 324 floating
   pieces, 24 doubled ones, the buried, gapped, see-through, flickering and overlapping ones (the kitchen door's header
   and the private dining room's screen had allowances; both are fixed and the allowances are gone). One cause behind
   many of them: `put()` turns a piece's x rotation about the world's x after the yaw, so a piece tilted that way on a
   fitting turned to face along x (the club chairs' backs, the picture light's hood, the sash lifts, the tent cards, the
   canopy's filters, the till's screen) leaned sideways or the wrong way. Those pieces are now tilted in their own
   geometry first.
-- **Signs** (`tests/restsigns.test.mjs`, new): every sign in `room.signBoards` (RESULT_SIGNS) fits whole at no less
+- **Signs** (`tests/restsigns.test.mjs`, new): every sign in `room.signBoards` (40: 2 fascia, 1 lit, 5 plaque, 7 safety, 10 card, 4 gilt, 3 badge, 2 slate, 1 book, 1 menu, 4 tent; 0 problems) fits whole at no less
   than its style's smallest letters, has nothing in front of its words, has its lettering on its board, and sits on
   its wall (or its rods meet the ceiling).
-- **Release tests**: places, perf, gpumem, vr, squadload, memsweep (quick): RESULT_RELEASE. Date Night (datenight,
-  datenightcam): RESULT_DN (its diners sit only at laid places now).
+- **Release tests**: places, perf, gpumem, vr, squadload, memsweep (quick): all pass on 2.31.261 (vr is skipped while VR is off in the config; vroff passes; the quick memsweep failed once on the pub, a 12-player room with no samples and 29 MB more graphics memory after a round of games, and passed on the rerun). perfsnd, which runs along with perf, failed: the pub's Search & Destroy frame time, 51 ms median and 175 ms at the 90th percentile, the pub's known over-budget (108 ms in CI against 75 ms), not this map. Date Night (datenight,
+  datenightcam): both pass, every film (datenightcam twice: on a phone, a computer and the Quest) (its diners sit only at laid places now).
 - **Looked at** on an upright phone (390×844) first, then the Quest (IWER), then 1280×720, before and after from the
   same viewpoints: the foyer and its doors, the dining room, the date table, the booths, the bar and its taps, the
   lounge, the private room, the pass, the kitchen (the hot line, its canopy, the wash-up, the fire door, the chef's
@@ -104,7 +104,7 @@ milliseconds are rough):
 | shadow casters | 1 | 1 |
 | render time (30 frames) | 4.9 ms | 3 to 7.7 ms (load on the machine) |
 
-RESULT_PERF. The detail added costs about 5% more triangles and about the same draw calls. The light pools are smaller (the
+The perf test on 2.31.261: 82 draws (budget 130), 10 sign sheets (no single signs left), 158 glowing food in 1 draw, 0 physics pairs, 0 shaders built in play. The detail added costs about 5% more triangles and about the same draw calls. The light pools are smaller (the
 two big pools in the air were the largest overdraw in the bar and private room).
 
 ## Remaining limitations
