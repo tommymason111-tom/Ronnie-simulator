@@ -13,7 +13,7 @@ import { face, onFaceLoad } from './faces.js';      // (the eat meter's face: fe
 import { Tommy, TOMMY_DEF } from './tommy.js';
 import { stageLine } from './dialogue.js';
 import { AttackFX } from './attackfx.js';
-import { initAudio, sfx, loadSfx, sfxNewGame, setListener, setPitchScale, startLocoMusic, stopLocoMusic, setAmbience, setMuted, setHush, setRush } from './audio.js';
+import { initAudio, sfx, loadSfx, sfxNewGame, setListener, setPitchScale, startLocoMusic, stopLocoMusic, setAmbience, setMuted, setHush, setRush, titleMusic } from './audio.js';
 import { voiceLine } from './voices.js';
 import { startRonnie } from './ronnie.js';      // (Ronnie's own lines, in his voice)
 import { startNarrator, narrator } from './narrator.js';      // (the narrator: the game's own voice)
@@ -875,7 +875,8 @@ function startFlat() {
 // the game starts once: pressing PLAY again, or going into VR after starting flat, must never restart it (an Imposter
 // game already dealt would drop the host back to the lobby, still being asked to ring the bell)
 let gameBegun = false;
-function startOnce() { if (gameBegun && director.running) return; gameBegun = true; const m = isMode(window.__pendingWarm) ? window.__pendingWarm : chosenMode(); window.__pendingWarm = null; if (needsWarm(m)) { enterWarm(m); return; } director.start(m); mpAfterStart(); rewarm(); if (director.mode === 'runpub') respawnPlayer(); }
+function startOnce() { window.__gameOn = true; titleMusic(false, 0.8);      // (the menus' tune fades into the game's own sound: menu.js titleTune)
+  if (gameBegun && director.running) return; gameBegun = true; const m = isMode(window.__pendingWarm) ? window.__pendingWarm : chosenMode(); window.__pendingWarm = null; if (needsWarm(m)) { enterWarm(m); return; } director.start(m); mpAfterStart(); rewarm(); if (director.mode === 'runpub') respawnPlayer(); }
 // THE WARM-UP (multiplayer): everyone arrives in the map first and can walk about (free roam: no clock, no attacks, no
 // boss yet) until the host presses START on their screen; then the game begins for everyone together. Imposter and Prop
 // Hunt have their own START already, and free roam needs none. The host tells late arrivals with 'warm'.

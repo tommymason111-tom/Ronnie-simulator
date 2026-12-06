@@ -103,8 +103,8 @@ export class Music {
     let primed = false;
     const touched = () => { initAudio();
       if (this.state.playing && this.state.key && this.loadedKey === this.state.key && this.el.paused) { this.level(); this.el.play().then(() => this.blocked(false)).catch(() => {}); return; }
-      if (!primed && !this.state.playing) { primed = true; this.el.muted = true; this.el.play().then(() => { this.el.pause(); this.el.muted = false; }).catch(() => { this.el.muted = false; }); } };
-    window.addEventListener('pointerdown', touched, true); window.addEventListener('keydown', touched, true);
+      if (!primed && !this.state.playing) { primed = true; this.el.muted = true; this.el.play().then(() => { this.el.pause(); this.el.muted = false; }).catch(() => { this.el.muted = false; primed = false; }); } };      // (refused: the next tap tries again)
+    for (const ev of ['pointerdown', 'touchend', 'click', 'keydown']) window.addEventListener(ev, touched, true);      // (an iPhone only lets a touchend or click start it)
     // network
     for (const k of ['music', 'songreq', 'songpart']) { const prev = net.on[k]; net.on[k] = (m, p) => { prev && prev(m, p); this['on_' + k](m, p); }; }
     this.bindUI();
@@ -169,6 +169,7 @@ export class Music {
   update(dt) {
     this.t += dt;
     const bus = musicBus();
+    if (bus && this.gain && this.gain.context && this.gain.context !== bus.ctx) this.rehook();      // (a new sound context: audio.js rebuild)
     if (bus && !this.node) this.hook(bus);
     if (this.button) {
       const s = 1 + Math.sin(this.t * 3) * 0.05; this.button.scale.set(0.42 * s, 0.168 * s, 1); this.button.position.y = this.station.button[1] + Math.sin(this.t * 1.6) * 0.02;
@@ -194,6 +195,15 @@ export class Music {
         this.node.connect(this.gain); this.gain.connect(this.panner); this.panner.connect(bus.out);
       } else { this.node.connect(this.gain); this.gain.connect(bus.out); }
     } catch (e) { this.node = true; }
+  }
+  // the sound context was replaced (the old one closed or stopped dead): an element stays tied to the first one it was
+  // plugged into, so the song moves to a fresh one, from the same place, playing if it was
+  rehook() {
+    const old = this.el, el = new Audio(), was = !old.paused, at = old.currentTime || 0;
+    el.loop = true; el.preload = 'auto'; el.setAttribute('playsinline', ''); el.crossOrigin = 'anonymous';
+    try { old.pause(); } catch (e) {} if (old.src) { el.src = old.src; try { el.currentTime = at; } catch (e) {} }
+    this.el = el; this.node = null; this.gain = null; this.panner = null;
+    if (was) el.play().catch(() => {});
   }
   setVol(v) { this.state.vol = Math.max(0, Math.min(1, Math.round(v * 10) / 10)); this.level(); }
   // the speakers' volume: silent the moment it's paused (iPhones otherwise keep repeating the last scrap of sound

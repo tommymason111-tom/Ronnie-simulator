@@ -29,7 +29,7 @@ export class TVs {
     for (const k of ['tv', 'vidreq', 'vidpart']) { const prev = net.on[k]; net.on[k] = (m, p) => { prev && prev(m, p); this['on_' + k](m, p); }; }
     this.bindUI();
     // a video from the host starts without a tap: any touch gets it going if the phone held it back
-    window.addEventListener('pointerdown', () => { if (this.state.playing && this.state.key && this.loaded === this.state.key && (this.el.paused || this.el.muted)) { this.el.muted = false; this.level(); this.el.play().catch(() => {}); } }, true);
+    for (const ev of ['pointerdown', 'touchend', 'click']) window.addEventListener(ev, () => { if (this.state.playing && this.state.key && this.loaded === this.state.key && (this.el.paused || this.el.muted)) { this.el.muted = false; this.level(); this.el.play().catch(() => {}); } }, true);      // (an iPhone only lets a touchend or click start it)
   }
   get isGuest() { return !!(this.net.connected && !this.net.host); }
   ok(i) { const s = this.screens[i]; return s && !(s.src && s.src.broken); }

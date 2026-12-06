@@ -3,7 +3,7 @@
 //   - PLAY, MEET THE SQUAD, HOW TO PLAY and the devices row are all on screen and on top (nothing cut off)
 //   - on an upright phone PLAY is down near your thumb and the bottom quarter is used (the devices row is down there)
 //   - the device you're on lights up; the logo takes its bite out of the O
-//   - PLAY crunches when pressed; the title tune starts after the first tap and stops off the title
+//   - PLAY crunches when pressed; the title tune starts after the first tap and keeps playing past the title
 import { launch, newPage, sleep, checker } from './lib/game.mjs';
 const SIZES = [[390, 844, true], [820, 1180, true], [1180, 820, true], [844, 390, true], [1280, 720, false]];
 
@@ -56,7 +56,7 @@ export default async function () {
           await p.touchscreen.tap(pb[0], pb[1]); await sleep(900);
           C.ok(await p.evaluate(() => (window.__sfxLog || []).includes('crunch')), `${n}: PLAY didn't crunch`);
           C.ok(await p.evaluate(() => document.querySelector('#start .screen.on').dataset.s === 'players'), `${n}: PLAY didn't go on`);
-          C.ok(!(await p.evaluate(`${A}.then(A => !!(A.titlePlaying && A.titlePlaying()))`)), `${n}: the title tune still playing off the title`);
+          C.ok(await p.evaluate(`${A}.then(A => !!(A.titlePlaying && A.titlePlaying()))`), `${n}: the title tune stopped when PLAY was pressed (it plays through the menus until the game starts: gamesound.test.mjs)`);
         }
         C.ok(!p.errors.length, `${n}: page errors: ${[...new Set(p.errors)].slice(0, 3).join(' | ')}`);
         console.log(`  ${n}: logo ${r.logo}, \uE05C ${r.cog}, \uE002 ${r['lb-open']}, PLAY ${r.play}, devices ${r.dev}`);

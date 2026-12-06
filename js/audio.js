@@ -10,7 +10,8 @@ let master = null;
 const BUS = {}, MIX_KEYS = ['master', 'music', 'voices', 'narrator', 'fx', 'ambience', 'chat'];
 let MIX = { master: 1, music: 0.8, voices: 1, narrator: 0.8, fx: 1, ambience: 0.8, chat: 1 };
 try { const m = JSON.parse(localStorage.getItem('rs_mix') || 'null'); if (m) for (const k of MIX_KEYS) if (typeof m[k] === 'number' && m[k] >= 0 && m[k] <= 1) MIX[k] = m[k]; } catch (e) {}
-function applyMix() { if (!ctx || !master) return; const t = ctx.currentTime; master.gain.setTargetAtTime(0.8 * MIX.master, t, 0.03); for (const k in BUS) BUS[k].gain.setTargetAtTime((k === 'voices' || k === 'narrator') && npcMute ? 0 : MIX[k], t, 0.03); }
+let muted = false, deafUntil = 0;      // (the pause menu's mute; a flashbang's deafening, until when: never 'fixed' by revive)
+function applyMix() { if (!ctx || !master) return; const t = ctx.currentTime; master.gain.setTargetAtTime(muted ? 0 : 0.8 * MIX.master, t, 0.03); for (const k in BUS) BUS[k].gain.setTargetAtTime((k === 'voices' || k === 'narrator') && npcMute ? 0 : MIX[k], t, 0.03); }
 // voice chat: while anyone's talking on it, the squad (NPCs) go quiet, so you can hear each other (voicechat.js)
 let npcMute = false;
 export function setNpcMute(on) { npcMute = !!on; applyMix(); if (npcMute) try { window.speechSynthesis && window.speechSynthesis.cancel(); } catch (e) {} }
@@ -19,22 +20,64 @@ export function getMix() { return { ...MIX }; }
 export function setMix(k, v) { if (!MIX_KEYS.includes(k)) return; MIX[k] = Math.max(0, Math.min(1, +v || 0)); try { localStorage.setItem('rs_mix', JSON.stringify(MIX)); } catch (e) {} applyMix(); }
 export function mixGains() { const o = { master: master ? master.gain.value / 0.8 : null }; for (const k in BUS) o[k] = BUS[k].gain.value; return o; }      // (for the tests)
 export function chatBus() { return ctx && BUS.chat ? { ctx, out: BUS.chat } : null; }      // (voice chat comes in here: voicechat.js)
+export function fxOut() { return ctx && BUS.fx ? { ctx, out: BUS.fx } : null; }      // (the menu's clicks: menu.js blip. One sound system, not two)
 let noiseBuf = null;
 let musicGain = null;
 let pitchScale = 1;
 let _pv = 1;                   // this sound's own pitch wobble, 0.92-1.08 (the same sound twice in a row never sounds identical)            // eating sounds get deeper as Ronnie grows
 
-// back from the background on an iPhone: its audio is 'suspended' or 'interrupted' and stays silent until something
-// resumes it, and a resume only works from a tap. So: try as soon as the page is back, and again on the next touch
+// THE SOUND STAYS ON (2.31.258; the owner's iPhone heard the menu but nothing at all in the game). A phone can stop the
+// game's sound at any moment: the page goes off screen, a call, Siri or another app 'interrupts' it, or the sound system
+// behind it is lost (the context closes, or says 'running' while its clock stands still). Whatever happened, it comes back:
+//   - every touch, click or key resumes it (an iPhone only counts touchend / pointerup / click as a tap, not touchstart);
+//   - back on the page (visibilitychange, pageshow from the back-forward cache, focus) it's resumed with no tap, if the
+//     phone allows that, and on the next tap if not;
+//   - 'interrupted' or 'suspended' while on the page: tried again straight away and every second (watch);
+//   - closed, or a clock that's stopped while 'running': a new context, its master, mix and buses wired up again (rebuild)
 let wakeHooked = false, silentLoop = null;
+const TAPS = ['touchstart', 'touchend', 'pointerdown', 'pointerup', 'mousedown', 'click', 'keydown'];
 function hookWake() { if (wakeHooked) return; wakeHooked = true;
   // every tap until the sound is really going: start it (a browser only lets sound start from a tap), resume it, and
   // (iPhone) get the silent loop playing, which also failed if the first try wasn't in a tap: that was the silent first load
-  const wake = (e) => { try { if (!ctx) { if (e && e.type !== 'pageshow' && e.type !== 'visibilitychange') initAudio(); return; } if (ctx.state !== 'running' && ctx.state !== 'closed') ctx.resume(); if (silentLoop && silentLoop.paused) silentLoop.play().catch(() => {}); } catch (e) {} };
+  const wake = (e) => { try { const tap = !!(e && TAPS.includes(e.type));
+    if (away && !document.hidden) comeBack();      // (on the page and being touched: never left 'away' by a page event that went missing)
+    if (!ctx) { if (tap && e.isTrusted !== false) initAudio(); return; }
+    revive(tap); } catch (er) {} };
   document.addEventListener('visibilitychange', () => { if (document.hidden) goAway(); else { comeBack(); wake({ type: 'visibilitychange' }); } });
   window.addEventListener('pagehide', goAway);
-  window.addEventListener('pageshow', (e) => { comeBack(); wake(e); });
-  for (const ev of ['pointerdown', 'touchend', 'keydown']) window.addEventListener(ev, wake, { capture: true, passive: true }); }
+  window.addEventListener('pageshow', (e) => { if (!document.hidden) { comeBack(); wake(e); } });      // (the first load's own pageshow can come while the page's already off screen)
+  window.addEventListener('focus', () => { if (!document.hidden) { comeBack(); wake({ type: 'focus' }); } });
+  for (const ev of TAPS) window.addEventListener(ev, wake, { capture: true, passive: true });
+  setInterval(watch, 1000); }
+// get the sound going again if it isn't (a tap: also the iPhone's silent loop, which only starts from one)
+// (without a tap: only a context that has run before (one that never has needs a tap, as an iPhone says), and not while a
+// try is still waiting: an iPhone keeps every refused one waiting until the interruption's over)
+let tapAt = 0, everRan = false, pend = null;
+function revive(tap) {
+  if (!ctx || away) return;
+  if (ctx.state === 'closed') rebuild();
+  if (ctx.state !== 'running') { if (tap && !tapAt) tapAt = performance.now();
+    if (tap || (everRan && !pend)) try { const r = ctx.resume(); if (r && r.then) { const q = pend = r.then(() => {}, () => {}).then(() => { if (pend === q) pend = null; }); } } catch (e) {} }
+  else tapAt = 0;
+  if (tap && silentLoop && silentLoop.paused) silentLoop.play().catch(() => {});
+  if (!muted && master && Date.now() > deafUntil && master.gain.value < 0.8 * MIX.master * 0.5) applyMix();      // (never left turned down by mistake)
+}
+// once a second, while the page is on screen: not running is retried; a closed context, an 'interrupted' one a tap
+// couldn't get going again within 3 seconds (an iPhone left that way after a call), or a 'running' one whose clock hasn't moved for 3
+// seconds (the sound system lost under it), is replaced. (At most every 8 seconds, 6 times a page: a phone has only so many)
+let clock = null, stuck = 0, lastBuild = 0;
+const mayRebuild = () => rebuilt < 6 && performance.now() - lastBuild > 8000;
+export const soundState = () => ({ state: ctx ? ctx.state : null, away, rebuilt, master: master ? master.gain.value : null, muted });      // (the tests)
+function watch() {
+  if (!ctx || away || document.hidden) { clock = null; stuck = 0; return; }
+  const now = performance.now();
+  if (ctx.state === 'closed') { if (mayRebuild()) rebuild(); clock = null; return; }
+  if (ctx.state !== 'running') { clock = null; stuck = 0; if (ctx.state === 'interrupted' && tapAt && now - tapAt > 3000 && mayRebuild()) { tapAt = 0; rebuild(); } else revive(false); return; }
+  tapAt = 0;
+  if (clock && now - clock.wall > 500) { stuck = ctx.currentTime - clock.t < 0.02 ? stuck + (now - clock.wall) : 0; if (stuck > 3000 && mayRebuild()) { stuck = 0; clock = null; rebuild(); return; } }
+  clock = { wall: now, t: ctx.currentTime };
+  revive(false);
+}
 // everything muffled (0 none .. 1 as if underwater): near death in Search & Destroy, your ears ringing
 let muffleF = null;
 export function setMuffle(k) { if (!muffleF || !ctx) return; k = Math.max(0, Math.min(1, +k || 0)); muffleF.frequency.setTargetAtTime(20000 * Math.pow(500 / 20000, k), ctx.currentTime, 0.08); }
@@ -49,37 +92,59 @@ if (typeof HTMLMediaElement !== 'undefined' && !HTMLMediaElement.prototype.play.
   play.__rs = true; HTMLMediaElement.prototype.play = play;
 }
 function goAway() { if (away) return; away = true;
-  try { if (ctx && ctx.state === 'running') ctx.suspend(); } catch (e) {}
+  try { if (ctx && ctx.state === 'running') ctx.suspend().catch(() => {}); } catch (e) {}
   for (const el of MEDIA) { if (!el.paused && !el.ended) { HELD.add(el); try { el.pause(); } catch (e) {} } else if (!el.isConnected && el.paused && !el.srcObject) MEDIA.delete(el); } }
 function comeBack() { if (!away) return; away = false;
-  try { if (ctx && ctx.state !== 'running' && ctx.state !== 'closed') ctx.resume().catch(() => {}); } catch (e) {}
+  try { if (ctx && ctx.state === 'closed') rebuild(); if (ctx && ctx.state !== 'running') ctx.resume().catch(() => {}); } catch (e) {}
   for (const el of HELD) { try { const r = el.play(); if (r && r.catch) r.catch(() => {}); } catch (e) {} }
   HELD.clear(); }
 export const awayNow = () => away;      // (the tests)
-if (typeof window !== 'undefined') hookWake();      // from page load: the very first tap anywhere starts the sound
+if (typeof window !== 'undefined') { hookWake(); setTimeout(() => smpPump(true), 0); }      // from page load: the very first tap anywhere starts the sound, and the recordings come in meanwhile
 export function initAudio() {
   hookWake();
-  if (ctx) { if (ctx.state === 'suspended') ctx.resume(); return; }
+  if (ctx) { revive(false); return; }
   const AC = window.AudioContext || window.webkitAudioContext;
   if (!AC) return;
-  ctx = new AC();
-  { const r0 = ctx.resume.bind(ctx); ctx.resume = () => away ? Promise.resolve() : r0(); }      // (nothing wakes the sound while the page is off screen: goAway)
-  const comp = ctx.createDynamicsCompressor();
-  comp.threshold.value = -12; comp.ratio.value = 6;
-  master = ctx.createGain(); master.gain.value = 0.8;
-  muffleF = ctx.createBiquadFilter(); muffleF.type = 'lowpass'; muffleF.frequency.value = 20000; muffleF.Q.value = 0.5;
-  master.connect(muffleF); muffleF.connect(comp); comp.connect(ctx.destination);
-  // the sound mix (Settings): every kind of sound has its own volume on the way to the master
-  for (const k of ['music', 'voices', 'narrator', 'fx', 'ambience', 'chat']) { const b = BUS[k] = ctx.createGain(); b.connect(master); }
-  applyMix();
-  musicGain = ctx.createGain(); musicGain.gain.value = 0.0; musicGain.connect(BUS.music);
-  noiseBuf = ctx.createBuffer(1, ctx.sampleRate, ctx.sampleRate);
-  const d = noiseBuf.getChannelData(0);
-  for (let i = 0; i < d.length; i++) d[i] = Math.random() * 2 - 1;
-  if (ctx.state === 'suspended') ctx.resume();
+  // (an iPhone: sound plays even with the ring switch on silent, as the silent loop below already made it; Safari 16.4+)
+  try { if (navigator.audioSession && navigator.audioSession.type !== 'playback') navigator.audioSession.type = 'playback'; } catch (e) {}
+  wire(AC);
   unlockIOS();
   startAmbience();
   smpPump(true);
+}
+// a new context and everything the game's sound goes through: the master, its filter and limiter, the mix's buses
+function wire(AC) {
+  const c = ctx = new AC();
+  { const r0 = c.resume.bind(c); c.resume = () => away ? Promise.resolve() : r0(); }      // (nothing wakes the sound while the page is off screen: goAway)
+  // (an iPhone's 'interrupted' (a call, Siri, another app) or a suspend nobody asked for, while on the page: try again straight away)
+  c.addEventListener('statechange', () => { if (c !== ctx) return; if (c.state === 'running') everRan = true; else if (!away && !document.hidden) setTimeout(() => revive(false), 250); });
+  const comp = c.createDynamicsCompressor();
+  comp.threshold.value = -12; comp.ratio.value = 6;
+  master = c.createGain(); master.gain.value = 0.8;
+  muffleF = c.createBiquadFilter(); muffleF.type = 'lowpass'; muffleF.frequency.value = 20000; muffleF.Q.value = 0.5;
+  master.connect(muffleF); muffleF.connect(comp); comp.connect(c.destination);
+  // the sound mix (Settings): every kind of sound has its own volume on the way to the master
+  for (const k of ['music', 'voices', 'narrator', 'fx', 'ambience', 'chat']) { const b = BUS[k] = c.createGain(); b.connect(master); }
+  applyMix();
+  musicGain = c.createGain(); musicGain.gain.value = 0.0; musicGain.connect(BUS.music);
+  noiseBuf = c.createBuffer(1, c.sampleRate, c.sampleRate);
+  const d = noiseBuf.getChannelData(0);
+  for (let i = 0; i < d.length; i++) d[i] = Math.random() * 2 - 1;
+  if (c.state === 'running') everRan = true; else c.resume().catch(() => {});
+}
+// the context is gone (closed, or its clock stopped): a new one, wired up the same, and what was playing carries on
+// (the title tune, the background; anything else made on the old one goes with it). ambience.js and music.js see the new
+// context themselves (audioCtx(), musicBus())
+let rebuilt = 0;
+function rebuild() {
+  const AC = window.AudioContext || window.webkitAudioContext; if (!AC) return;
+  const old = ctx; ctx = null; rebuilt++; lastBuild = performance.now(); tapAt = 0; everRan = false; pend = null;
+  try { if (old && old.state !== 'closed') old.close().catch(() => {}); } catch (e) {}
+  VPLAY.clear(); for (const k in _recent) delete _recent[k]; for (const k in _choke) delete _choke[k]; _comboT = -9;
+  ambGain = null; songOut = null; wx = null; clearTimeout(bossTimer); bossTimer = null; bossOut = null; clearTimeout(musicTimer); musicTimer = null; clearTimeout(tuneTimer); tuneTimer = null;
+  const tw = titleWant; titleStop(0); titleWant = tw;
+  wire(AC); startAmbience();
+  if (titleWant) titleMusic(true);
 }
 // iPhone/iPad: Web Audio is muted by the silent switch unless an <audio> element
 // is playing, so play a tiny silent loop alongside it.
@@ -823,9 +888,9 @@ export function loadSfx(...names) { let fresh = false; for (const n of names) if
 export const sfxReady = (id) => !!(SMP[id] && SMP[id].left === 0);      // (the tests: every recording of it is in, or failed)
 function smpPump(scan) {
   if (smpMan === null) { smpMan = false; fetch('./assets/sfx/manifest.json').then(r => r.ok ? r.json() : {}).catch(() => ({})).then(m => { smpMan = m; smpPump(true); }); }
-  if (!smpMan || !ctx) return;
+  if (!smpMan) return;      // (no sound context needed: they download and decode from page load, ready for the first tap: decodeClip)
   if (scan) for (const id in smpMan) { const e = smpMan[id]; if (SMP[id] || !(smpWant.has(id) || smpWant.has(e.grp))) continue;
-    SMP[id] = { g: e.g || 1, grp: e.grp, bufs: [], last: -1, left: e.n, used: ctx.currentTime }; for (let k = 0; k < e.n; k++) smpQ.push([id, k]); }
+    SMP[id] = { g: e.g || 1, grp: e.grp, bufs: [], last: -1, left: e.n, used: ctx ? ctx.currentTime : 0 }; for (let k = 0; k < e.n; k++) smpQ.push([id, k]); }
   while (smpBusy < 3 && smpQ.length) { const [id, k] = smpQ.shift(); smpBusy++;
     fetch(`./assets/sfx/${id}_${k + 1}.mp3`).then(r => r.ok ? r.arrayBuffer() : Promise.reject()).then(decodeClip).then(b => { if (b) SMP[id].bufs[k] = b; }).catch(() => {})
       .then(() => { if (SMP[id]) SMP[id].left--; smpBusy--; smpTrim(); smpPump(); }); }
@@ -869,7 +934,7 @@ export function sfx(name, pos = null, vol = 1, id = null, opts = null) {
   if (!SOUNDS[name]) name = ALIAS[name] || name;
   if (window.__sfxLog) window.__sfxLog.push(name);      // (tests: what was played, even with no sound on)
   try { hapticFor(name, pos); } catch (e) {}      // (a buzz too, if it's yours: haptics.js)
-  if (!ctx || ctx.state !== 'running') return;
+  if (!ctx) return; if (ctx.state !== 'running') { revive(false); return; }      // (stopped: try to get it going again for the next one)
   if (hush && pos) return;      // (the world's gone quiet: a cut scene's on)
   // (a recording nobody asked for ahead of time is fetched the first time its sound is played: synthesised this once)
   if (smpMan) { const w = smpMan[id] ? id : smpMan[name] ? name : null; if (w && !SMP[w]) loadSfx(w); }
@@ -983,7 +1048,7 @@ export function stopLocoMusic() {
 // about). It all goes through ambGain here (turned down for the LOCO tune and cut scenes) into the AMBIENCE slider.
 // Lidl keeps its tannoy: a "ding-dong" and a joke announcement now and then, heard inside the shop
 // ---------------------------------------------------------------------------
-let ambKind = null, ambGain = null, tannoyAt = 0, ambInside = () => true;
+let ambKind = null, ambGain = null, tannoyAt = 0, ambInside = () => true, ambLoop = false;
 export function setAmbience(kind, inside) { ambKind = kind; if (inside) ambInside = inside; startAmbience(); }
 export const ambienceOut = () => ambGain;
 export const voicesBusy = () => VPLAY.size > 0;
@@ -992,9 +1057,10 @@ function startAmbience() {
   ambGain = ctx.createGain(); ambGain.gain.value = 0; ambGain.connect(BUS.ambience || master);
   ambGain.gain.setTargetAtTime(hush ? 0 : 1, ctx.currentTime + 0.2, 1.5);    // fade in
   tannoyAt = ctx.currentTime + 60 + Math.random() * 40;
+  if (ambLoop) return; ambLoop = true;      // (one loop, on whichever context is current: a rebuild doesn't start a second)
   const tick = () => {
-    const now = ctx.currentTime;
-    if (ambKind === 'shop' && ctx.state === 'running' && !hush && now > tannoyAt) {
+    const now = ctx ? ctx.currentTime : 0;
+    if (ambKind === 'shop' && ctx && ambGain && ctx.state === 'running' && !hush && now > tannoyAt) {
       tannoyAt = now + 80 + Math.random() * 60;
       if (ambInside()) {
         const d = ctx.createGain(); d.gain.value = 0.5; d.connect(ambGain);
@@ -1077,45 +1143,90 @@ export function playTune(kind, seconds) {
 }
 
 // ---- the title screen's tune: an original little pub knees-up (honky-tonk piano, oom-pah tuba, a brushed snare), 12 bars
-// at 120bpm = a 24s loop, quiet, on the music slider. menu.js starts it after the first tap and stops it off the title
+// at 120bpm = a 24s loop, quiet, on the music slider. menu.js starts it after the first tap; it plays through all the menus
+// (the pickers, the lobby, the loading screen) and fades out as the game itself starts (main.js startOnce, the owner 2026-12-06)
 // semitones from C4 for each bar's chord (C C F C | G F C G | Am F G C) and the tune, [semitone, beats] a note (null: rest)
 const T_CH = [0, 0, 5, 0, 7, 5, 0, 7, 9, 5, 7, 0];
 const T_TUNE = [[[7, 1], [4, .5], [7, .5], [12, 1], [7, 1]], [[9, .5], [7, .5], [4, 1], [0, 2]], [[5, 1], [9, .5], [12, .5], [9, 1], [5, 1]], [[4, 1], [7, 1], [4, 2]],
   [[2, 1], [7, .5], [11, .5], [14, 1], [11, 1]], [[9, 1], [12, .5], [9, .5], [5, 2]], [[7, 1], [4, .5], [7, .5], [12, 1], [16, 1]], [[14, 1.5], [12, .5], [11, 2]],
   [[9, 1], [12, .5], [9, .5], [16, 1], [12, 1]], [[9, 1], [5, 1], [9, 1], [12, 1]], [[11, .5], [12, .5], [14, 1], [7, 1], [11, 1]], [[12, 1.5], [7, .5], [12, 1], [null, 1]]];
-let titleTimer = null, titleOut = null, titleWant = false;
-export function titleMusic(on) {
-  titleWant = !!on;
-  if (!on) { clearTimeout(titleTimer); titleTimer = null; if (titleOut && ctx) { const g = titleOut; g.gain.setTargetAtTime(0, ctx.currentTime, 0.2); setTimeout(() => g.disconnect(), 1500); } titleOut = null; return; }
-  if (titleTimer || !ctx || !BUS.music) return;
-  if (ctx.state !== 'running') { ctx.resume().then(() => { if (titleWant) titleMusic(true); }).catch(() => {}); return; }
-  const g = titleOut = ctx.createGain(); g.gain.setValueAtTime(0, ctx.currentTime); g.gain.linearRampToValueAtTime(0.3, ctx.currentTime + 2); g.connect(BUS.music);
+let titleOut = null, titleSrc = null, titleWant = false, titleBuf = null, titleJob = null, titlePos = 0, titleT0 = 0;
+// one beat of it (beat 0..47) at time t into g
+function titleBeat(g, t, beat) {
   const hz = (s) => 261.63 * Math.pow(2, s / 12), B = 0.5;      // (a beat: half a second)
-  let t = ctx.currentTime + 0.1, beat = 0;
+  const bar = Math.floor(beat / 4) % 12, bb = beat % 4, root = T_CH[bar], minor = bar === 8;
+  // oom (tuba: the root, then the fifth) on 1 and 3, pah (a piano chord) on 2 and 4, a soft brush every half beat
+  if (bb % 2 === 0) tone(g, t, 'triangle', hz(root - 24 + (bb === 2 ? 7 : 0)), hz(root - 24 + (bb === 2 ? 7 : 0)) * 0.98, B * 0.55, 0.22, 0.01);
+  else for (const iv of [0, minor ? 3 : 4, 7]) tone(g, t, 'triangle', hz(root + iv - 12), hz(root + iv - 12), B * 0.3, 0.035, 0.004);
+  noise(g, t, 0.05, 'highpass', 6000, 0.7, bb % 2 ? 0.05 : 0.025, 0.003); noise(g, t + B / 2, 0.03, 'highpass', 7000, 0.7, 0.018, 0.002);
+  // the tune: two slightly out-of-tune pianos (that's the honky-tonk) for the notes starting in this beat
+  let at = 0; for (const [s, len] of T_TUNE[bar]) { if (at >= bb && at < bb + 1 && s !== null) { const f = hz(s + 12), tt = t + (at - bb) * B, d = Math.max(0.12, len * B * 0.8);
+    tone(g, tt, 'triangle', f, f, d, 0.07, 0.005); tone(g, tt, 'triangle', f * 1.006, f * 1.006, d * 0.7, 0.04, 0.005); tone(g, tt, 'sine', f * 2, f * 2, 0.08, 0.02, 0.002); } at += len; }
+}
+// THE WHOLE LOOP, made once (offline, in the background) into one buffer that loops by itself, its tail wrapped round to
+// the start so the join can't be heard. Nothing has to be scheduled while it plays, so it never stutters, however busy the
+// page is (the loading screen builds the level while it plays: note by note, it broke up)
+function titleRender() {
+  if (titleBuf) return Promise.resolve(titleBuf); if (titleJob) return titleJob;
+  const OAC = window.OfflineAudioContext || window.webkitOfflineAudioContext; if (!OAC || !ctx) return Promise.resolve(null);
+  const rate = ctx.sampleRate, n = Math.round(24 * rate), tail = Math.round(2 * rate);
+  let oc; try { oc = new OAC(1, n + tail, rate); } catch (e) { return Promise.resolve(null); }
+  const was = { ctx, noiseBuf, _endT }, nb = oc.createBuffer(1, rate, rate), nd = nb.getChannelData(0); for (let i = 0; i < nd.length; i++) nd[i] = Math.random() * 2 - 1;
+  const g = oc.createGain(); g.connect(oc.destination);
+  ctx = oc; noiseBuf = nb; _pv = 1;
+  try { for (let beat = 0; beat < 48; beat++) titleBeat(g, beat * 0.5 + 0.005, beat); } finally { ctx = was.ctx; noiseBuf = was.noiseBuf; _endT = was._endT; _pv = 1; }
+  const job = titleJob = new Promise((res) => { let done = false; const fin = (b) => { if (done) return; done = true; res(b || null); };
+    oc.oncomplete = (e) => fin(e.renderedBuffer); try { const r = oc.startRendering(); if (r && r.then) r.then(fin, () => fin(null)); } catch (e) { fin(null); } })
+    .then(r => { if (!r || !ctx) return null; const d = r.getChannelData(0), out = ctx.createBuffer(1, n, rate), o = out.getChannelData(0);
+      o.set(d.subarray(0, n)); for (let i = 0; i < tail; i++) o[i] += d[n + i];      // (the last notes ring on into the first)
+      return (titleBuf = out); })
+    .catch(() => null).then(b => { if (titleJob === job) titleJob = null; return b; });
+  return job;
+}
+// on, or off: a short fade (fade seconds: 0.8 into the game's own sound), and it carries on from where it was if it's
+// put back on this visit. The very first time, until the loop's made (a moment), it plays note by note, and the loop takes
+// over on the next beat
+let titleTimer = null;
+export function titleMusic(on, fade = 0.6) {
+  titleWant = !!on;
+  if (!on) { titleStop(fade); return; }
+  if (titleOut || !ctx || !BUS.music) return;
+  if (ctx.state !== 'running') { ctx.resume().then(() => { if (titleWant) titleMusic(true); }).catch(() => {}); return; }
+  const c = ctx, t0 = c.currentTime + 0.05, g = titleOut = c.createGain(); g.gain.setValueAtTime(0, t0); g.gain.linearRampToValueAtTime(0.3, t0 + 2); g.connect(BUS.music);
+  if (titleBuf) { titleLoop(g, t0, titlePos); return; }
+  let beat = Math.floor(titlePos / 0.5) % 48, t = t0; titleT0 = t0 - beat * 0.5;
   const sched = () => {
-    if (t < ctx.currentTime) t = ctx.currentTime + 0.05;      // (back from a hidden tab: carry on, don't play the missed bit all at once)
-    while (t < ctx.currentTime + 0.8) {
-      const bar = Math.floor(beat / 4) % 12, bb = beat % 4, root = T_CH[bar], minor = bar === 8;
-      // oom (tuba: the root, then the fifth) on 1 and 3, pah (a piano chord) on 2 and 4, a soft brush every half beat
-      if (bb % 2 === 0) tone(g, t, 'triangle', hz(root - 24 + (bb === 2 ? 7 : 0)), hz(root - 24 + (bb === 2 ? 7 : 0)) * 0.98, B * 0.55, 0.22, 0.01);
-      else for (const iv of [0, minor ? 3 : 4, 7]) tone(g, t, 'triangle', hz(root + iv - 12), hz(root + iv - 12), B * 0.3, 0.035, 0.004);
-      noise(g, t, 0.05, 'highpass', 6000, 0.7, bb % 2 ? 0.05 : 0.025, 0.003); noise(g, t + B / 2, 0.03, 'highpass', 7000, 0.7, 0.018, 0.002);
-      // the tune: two slightly out-of-tune pianos (that's the honky-tonk) for the notes starting in this beat
-      let at = 0; for (const [s, len] of T_TUNE[bar]) { if (at >= bb && at < bb + 1 && s !== null) { const f = hz(s + 12), tt = t + (at - bb) * B, d = Math.max(0.12, len * B * 0.8);
-        tone(g, tt, 'triangle', f, f, d, 0.07, 0.005); tone(g, tt, 'triangle', f * 1.006, f * 1.006, d * 0.7, 0.04, 0.005); tone(g, tt, 'sine', f * 2, f * 2, 0.08, 0.02, 0.002); } at += len; }
-      t += B; beat++;
-    }
+    titleTimer = null; if (titleOut !== g || ctx !== c) return;
+    if (t < c.currentTime) t = c.currentTime + 0.05;      // (back from a hidden tab: carry on, don't play the missed bit all at once)
+    if (titleBuf) { titleLoop(g, t, beat * 0.5); return; }
+    while (t < c.currentTime + 0.8) { titleBeat(g, t, beat % 48); t += 0.5; beat++; }
     titleTimer = setTimeout(sched, 300);
   };
-  sched();
+  sched(); titleRender();
 }
-export const titlePlaying = () => !!titleTimer;      // (the tests)
+function titleLoop(g, t, pos) {
+  const src = titleSrc = ctx.createBufferSource(); src.buffer = titleBuf; src.loop = true; src.connect(g);
+  const off = pos % titleBuf.duration; src.start(t, off); titleT0 = t - off;
+}
+function titleStop(fade) {
+  clearTimeout(titleTimer); titleTimer = null;
+  const src = titleSrc, g = titleOut; titleSrc = null; titleOut = null; if (!g) return;
+  const c = g.context, k = Math.max(0.05, fade || 0);
+  try { const t = c.currentTime; titlePos = Math.max(0, t - titleT0) % 24; g.gain.cancelScheduledValues(t); g.gain.setValueAtTime(g.gain.value, t); g.gain.linearRampToValueAtTime(0, t + k); if (src) src.stop(t + k + 0.05); } catch (e) { try { if (src) src.stop(); } catch (e2) {} }
+  setTimeout(() => { try { if (src) src.disconnect(); g.disconnect(); } catch (e) {} }, (k + 0.5) * 1000);
+}
+export const titlePlaying = () => !!(titleWant && titleOut);      // (the tests)
+export const titleOn = () => !!titleOut;      // (the tests: playing, note by note or the loop)
 
 // ---- real voice clips (ElevenLabs lines, see voices.js): decoded, then played from where the speaker stands, one
 // line at a time per speaker (`key`)
 const VPLAY = new Map();
 export const audioCtx = () => ctx;
-export function decodeClip(ab) { return ctx ? new Promise((res, rej) => { const p = ctx.decodeAudioData(ab, res, rej); if (p && p.catch) p.catch(() => {}); }) : Promise.resolve(null); }      // (the call's own promise fails too: caught, or a clip that won't decode was a crash report, 2.31.224)
+// (before the first tap there's no sound context (one made then would start stopped: an iPhone can leave it silent), so
+// a clip's decoded on a little offline one: a decoded sound plays on any context, so it's ready for the first tap)
+let offDec = null;
+const decoder = () => { if (ctx) return ctx; if (offDec === null) { offDec = false; try { const O = window.OfflineAudioContext || window.webkitOfflineAudioContext; if (O) offDec = new O(1, 1, 48000); } catch (e) {} } return offDec || null; };
+export function decodeClip(ab) { const dc = decoder(); return dc ? new Promise((res, rej) => { const p = dc.decodeAudioData(ab, res, rej); if (p && p.catch) p.catch(() => {}); }) : Promise.resolve(null); }      // (the call's own promise fails too: caught, or a clip that won't decode was a crash report, 2.31.224)
 // starts it now; returns how long it lasts (seconds)
 // (bus: 'voices', or 'narrator' for the game's own voice, which has its own slider)
 export function playBuffer(buf, pos = null, vol = 1, key = null, bus = 'voices') {
@@ -1166,11 +1277,11 @@ export function shout(text, { rate = 1, pitch = 1, volume = 0.8 } = {}) {
 }
 
 // a flashbang's deafening: everything drops almost to nothing and comes back over a few seconds
-export function deafen(secs) { if (!ctx || !master || !(secs > 0)) return; const g = master.gain, t = ctx.currentTime; g.cancelScheduledValues(t); g.setValueAtTime(0.06, t); g.linearRampToValueAtTime(0.8 * MIX.master, t + secs); }
+export function deafen(secs) { if (!ctx || !master || !(secs > 0)) return; deafUntil = Date.now() + secs * 1000 + 300; const g = master.gain, t = ctx.currentTime; g.cancelScheduledValues(t); g.setValueAtTime(0.06, t); g.linearRampToValueAtTime(0.8 * MIX.master, t + secs); }
 // mute / unmute everything (pause menu)
 export function setMuted(on) {
-  if (!ctx || !master) return;
-  master.gain.setTargetAtTime(on ? 0 : 0.8, ctx.currentTime, 0.05);
+  muted = !!on; if (!ctx || !master) return;
+  master.gain.setTargetAtTime(on ? 0 : 0.8 * MIX.master, ctx.currentTime, 0.05);      // (back to the mix's master volume, not full)
 }
 
 // ---- WEATHER (weather.js drives it): rain hissing and pattering (drumming on the roof when you're in), wind and its

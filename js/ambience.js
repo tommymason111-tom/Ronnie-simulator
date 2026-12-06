@@ -118,9 +118,11 @@ function openZone(pos) {
 }
 
 // ---- the sound
+let zCtx = null;
 function tick() {
   const ctx = audioCtx(), now = performance.now() / 1000, dt = lastT ? now - lastT : 0.1; lastT = now;
   if (!room || !ctx || ctx.state !== 'running' || !ambienceOut()) return;
+  if (ctx !== zCtx) { if (zCtx) for (const k in Z) delete Z[k]; zCtx = ctx; for (const k in CACHE) CACHE[k].used = 0; }      // (a new sound context (audio.js rebuild): every area starts again on it)
   let pos = null; try { pos = listener && listener(); } catch (e) {}
   step(pos, dt); apply(ctx);
 }
