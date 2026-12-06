@@ -2,11 +2,32 @@
 // Drawing them at load time means no image files and very little memory.
 import * as THREE from 'three';
 
-export function canvasTex(w, h, draw, { repeat = null, mips = true } = {}) {
+// SIGNS DRAWN WHEN THEY'RE NEEDED: while a level's made (main.js drawLater), a sign's picture waits to be drawn: the pub's
+// ~85MB of signs were all held through the very peak of loading (what an iPhone closes a page for). The ones packed onto
+// sheets (perf.js atlasSigns) are drawn one at a time into one spare canvas and copied on, so their own are never drawn;
+// every other one is drawn the moment the level's made (or sooner, if anything asks for its canvas). Same pictures (2.31.225)
+let LATER = null, SPARE = null;
+export function drawLater(on) {
+  if (on) { LATER = new Set(); return; }
+  const l = LATER; LATER = null; if (SPARE) { SPARE.width = SPARE.height = 0; SPARE = null; }
+  if (l) for (const c of l) drawNow(c);
+}
+function drawNow(c) {
+  const f = c.__draw; if (!f) return;
+  delete c.__draw; delete c.getContext; if (LATER) LATER.delete(c);
+  if (c.width && c.height) f(c.getContext('2d'));      // (one freed already (packed: memory.js) stays empty)
+}
+// a picture to copy from: a sign still waiting, drawn into the spare canvas (a fresh canvas's state, sized to it)
+export function drawnCanvas(c) {
+  if (!c || !c.__draw) return c;
+  if (!SPARE) SPARE = document.createElement('canvas');
+  SPARE.width = c.width; SPARE.height = c.height; c.__draw(SPARE.getContext('2d')); return SPARE;
+}
+export function canvasTex(w, h, draw, { repeat = null, mips = true, later = false } = {}) {
   const c = document.createElement('canvas');
   c.width = w; c.height = h;
-  const g = c.getContext('2d');
-  draw(g, w, h);
+  if (later && LATER) { c.__draw = (g) => draw(g, w, h); c.getContext = (...a) => { drawNow(c); return c.getContext(...a); }; LATER.add(c); }
+  else draw(c.getContext('2d'), w, h);
   c.__once = true;      // (drawn once, here: only its texture holds it, so once that's on the chip the canvas itself can go at once (memory.js), not whenever the browser cleans up)
   const t = new THREE.CanvasTexture(c);
   t.colorSpace = THREE.SRGBColorSpace;
@@ -72,7 +93,7 @@ export function signTex(text, { w = 512, h = 512, bg = '#fff8e7', fg = '#1a1a1a'
       fitText(g, title, pad, pad, w - pad * 2, h * 0.28, size * 1.4, { color: titleColor });
       fitText(g, text, pad, h * 0.32, w - pad * 2, h * 0.6, size, { color: fg });
     } else fitText(g, text, padX, padY, w - padX * 2, h - padY * 2, size, { color: fg, minSize });
-  });
+  }, { later: true });
 }
 
 // MONSTER Mango Loco can label (parody brand): orange/yellow sun pattern + green claw.

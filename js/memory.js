@@ -92,6 +92,7 @@ export function releaseLevelGeometry(meshes, max = 120) {
     if (!g.boundingSphere) g.computeBoundingSphere(); if (!g.boundingBox) g.computeBoundingBox();      // (worked out first: they need the shape)
     KEEP.add(g); g.__cpuFreed = true; o.userData.cpuFreed = true; n++; compact(g);
     for (const a of [...Object.values(g.attributes), g.index]) if (a && a.array && a.onUpload) { bytes += a.array.byteLength; a.onUpload(function () { this.array = null; }); a.needsUpdate = true; } }
+  if (n) { SH_TABLE = new Int32Array(0); SH_REMAP = new Uint32Array(0); }      // (share()'s working space, ~22MB at the pub, let go once the level's done: it was kept for the whole game, 2.31.225)
   return n;
 }
 // ...and of the photos inside models (characters, hands, food): only once they're actually on the chip. (Pictures the

@@ -595,6 +595,13 @@ export async function startHero(holder, { onTap, onEat, onFeed, onSpit, onGrab, 
       canvas.remove();
       if (handing && renderer.xr.isPresenting) { panel.visible = false; menu.hide(); say('LOADING…', 30); showLoadArt(); return; }
       running = false; renderer.setAnimationLoop(null); renderer.dispose(); renderer.forceContextLoss && renderer.forceContextLoss();
+      // (he's never drawn again once the game's begun (leaving it loads the page afresh): his model's pictures, decoded
+      // on the side, let go now, not held all through the level's build (13MB, 2.31.225))
+      gltf.scene.traverse(o => { for (const m of [].concat(o.material || [])) for (const k of Object.keys(m)) { const t = m[k];
+        if (t && t.isTexture && typeof ImageBitmap !== 'undefined' && t.image instanceof ImageBitmap) { t.dispose(); t.image.close(); } } });
+      // (and his own shapes' arrays, ~8MB: only his head and the model it came from, never the food (shared with the game's))
+      const drop = (g) => { if (g && g.attributes) for (const a of [...Object.values(g.attributes), g.index]) if (a && a.array && !a.isInterleavedBufferAttribute) { a.array = new a.array.constructor(0); a.count = 0; } };
+      drop(geo); gltf.scene.traverse(o => drop(o.geometry));
     },
     pause, resume,
     enterVR,

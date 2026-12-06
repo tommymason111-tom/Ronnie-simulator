@@ -232,8 +232,21 @@ export class Character {
     this.quietT = 0;
   }
 
+  // A BUBBLE NOBODY'S SPEAKING IN lets go of its picture (the canvas and its copy on the chip, ~2.4MB each): a full pub of
+  // punters, the squad and a room of 12 each kept one from their first line on, ~120MB at the Cup Final. Made again the
+  // next time they speak (2.31.225)
+  bubbleRest(dt) {
+    if (this.bubble.visible && !this.bubbleCanvas.width && this.bubbleText != null) this.drawBubble(this.bubbleText);      // (shown again by something that didn't draw it: drawn again)
+    if (!this.bubbleUp || this.speakT > 0 || this.bubble.visible) { this.bubbleIdle = 0; return; }
+    if ((this.bubbleIdle = (this.bubbleIdle || 0) + dt) < 2.5) return;      // (a couple of seconds after it's gone: drawing it again is only the next line's own drawing)
+    this.bubbleUp = false; this.bubbleTex.dispose(); this.bubbleCanvas.width = this.bubbleCanvas.height = 0;
+  }
   drawBubble(text) {
-    const g = this.bubbleCanvas.getContext('2d'), w = 1024, h = 512; g.setTransform(this.bubbleK || 1, 0, 0, this.bubbleK || 1, 0, 0);
+    const cv = this.bubbleCanvas, again = !cv.width;
+    if (again) { cv.width = 1024 * (this.bubbleK || 1); cv.height = 512 * (this.bubbleK || 1); }
+    const g = cv.getContext('2d'), w = 1024, h = 512; g.setTransform(this.bubbleK || 1, 0, 0, this.bubbleK || 1, 0, 0);
+    if (again) g.textBaseline = 'middle';      // (as a bubble drawn before left it: the name's drawn just where it always was)
+    this.bubbleUp = true; this.bubbleIdle = 0; this.bubbleText = text;
     g.clearRect(0, 0, w, h);
     g.fillStyle = 'rgba(0,0,0,0.25)'; roundRect(g, 26, 26, w - 40, h - 130, 60); g.fill();
     g.fillStyle = '#ffffff'; roundRect(g, 16, 16, w - 40, h - 130, 60); g.fill();
@@ -459,6 +472,7 @@ export class Character {
     if (this.netDriven) { this.netUpdate(dt); return; }
     if (this.slapCool > 0) this.slapCool -= dt;
     if (this.speakT > 0) { this.speakT -= dt; if (this.speakT <= 0) { this.bubble.visible = false; this.onSpeechEnd && this.onSpeechEnd(); } }
+    this.bubbleRest(dt);
     if (globalThis.RS_ATKSCENE && this.bubble && this.bubble.visible) { this.bubble.visible = false; this.inkHid = true; }      // (an attack's scene is on: no bubbles over it; main.js brings it back after)
     else this.quietT += dt;
 
@@ -639,6 +653,7 @@ export class Character {
   netUpdate(dt) {
     const r = this.rag, tg = this.netTarget;
     if (this.speakT > 0) { this.speakT -= dt; if (this.speakT <= 0) this.bubble.visible = false; }
+    this.bubbleRest(dt);
     if (globalThis.RS_ATKSCENE && this.bubble && this.bubble.visible) { this.bubble.visible = false; this.inkHid = true; }      // (an attack's scene is on: no bubbles over it; main.js brings it back after)
     if (tg && r.list) { const k = Math.min(1, dt * 14);
       if (r.mode !== 'anim') r.setMode('anim', 0);

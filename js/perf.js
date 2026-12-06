@@ -8,6 +8,7 @@
 import * as THREE from 'three';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import { freeCanvas } from './memory.js';      // (a packed sign's own canvas, freed: memory.js)
+import { drawnCanvas } from './textures.js';      // (a sign not drawn yet: drawn as it's packed, textures.js)
 
 // THE SCREEN'S SIZE WITHOUT LAYING THE PAGE OUT: reading innerWidth / innerHeight makes the browser lay the whole page out
 // first whenever anything on it has changed, and a busy HUD (Search & Destroy's, every frame) changes something every
@@ -137,9 +138,9 @@ export function atlasSigns(scene, { page = 2112, pad = 8, cell = 24, onSheet = n
       where.set(t, { sheet: sh, x: sh.x, y: sh.y, w, h }); sh.items.push(t); sh.x += w + pad * 2; sh.rowH = Math.max(sh.rowH, h); }
     for (const s of sheets) {
       const H = Math.min(page, s.y + s.rowH + pad), cv = document.createElement('canvas'); cv.width = page; cv.height = H; cv.__once = true; const g = cv.getContext('2d');      // (only its texture holds the sheet: freed the moment it's on the chip, memory.js)
-      for (const t of s.items) { const r = where.get(t);
-        g.drawImage(t.image, r.x - pad, r.y - pad, r.w + pad * 2, r.h + pad * 2);      // (the picture stretched a little underneath: its edges carry on into the gap, so nothing bleeds in from next door)
-        g.drawImage(t.image, r.x, r.y, r.w, r.h); }
+      for (const t of s.items) { const r = where.get(t), im = drawnCanvas(t.image);      // (a sign still waiting to be drawn: drawn for this copy only, textures.js)
+        g.drawImage(im, r.x - pad, r.y - pad, r.w + pad * 2, r.h + pad * 2);      // (the picture stretched a little underneath: its edges carry on into the gap, so nothing bleeds in from next door)
+        g.drawImage(im, r.x, r.y, r.w, r.h); }
       const tex = new THREE.CanvasTexture(cv); const t0 = s.items[0];
       tex.colorSpace = t0.colorSpace; tex.anisotropy = Math.max(...s.items.map(t => t.anisotropy || 1)); tex.magFilter = t0.magFilter; tex.minFilter = t0.minFilter; tex.generateMipmaps = t0.generateMipmaps;
       s.tex = tex; s.H = H; pages++;

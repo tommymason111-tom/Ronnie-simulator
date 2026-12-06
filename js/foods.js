@@ -534,6 +534,22 @@ export const LEFTOVER = { burger: 'wrapper', hotdog: 'wrapper', kebab: 'wrapper'
 const BITE_FROM = { pizza: [0, 0, -1], choc: [-1, 0, 0], crisps: [0, 1, 0], croissant: [0, 0, -1], icecream: [0, 1, 0], cupcake: [0, 1, 0], fries: [0, 1, 0], nuggets: [0, 1, 0], onionrings: [0, 1, 0], burrito: [1, 0, 0], chicken: [1, 0, 0] };
 export const biteable = (def) => !!def && def.bites >= 2 && !def.drink && !def.prop && !def.veg && !def.poop;
 const biteCache = new WeakMap();      // shape -> its bitten stages (by bites taken)
+// THE BITTEN STAGES, CAPPED: made in quiet moments and kept, every stage of every food came to ~100MB by the end of a
+// long session (~10MB more a game until then: tests/memsweep). Now at most BITE_CAP: the longest-unused stages go first,
+// a first bite's last; quiet moments stop making them once it's 3/4 full, first bites first; whatever's gone is made
+// again when it's wanted (as before it was first made), and the next stage of anything being eaten is made ahead (2.31.225)
+const BITE_CAP = 40 * 1048576, biteLRU = new Map(), biteGone = new Map(); let biteBytes = 0;      // (biteGone: a stage let go of, while something may still be showing it: taken back rather than made twice)
+const geoBytes = (g) => { let n = 0; for (const a of [...Object.values(g.attributes), g.index]) if (a && a.array) n += a.array.byteLength; return n; };
+function biteStore(geo, taken, g) {
+  let a = biteCache.get(geo); if (!a) biteCache.set(geo, a = []); a[taken] = g;
+  const key = geo.uuid + ':' + taken, was = biteLRU.get(key); if (was) { biteBytes -= was.n; biteLRU.delete(key); }
+  const e = { geo, taken, g, n: geoBytes(g) }; biteLRU.set(key, e); biteBytes += e.n;
+  if (biteBytes > BITE_CAP) for (const firsts of [false, true]) for (const [k, x] of biteLRU) { if (biteBytes <= BITE_CAP * 0.85) return; if (x === e || (x.taken === 1) !== firsts) continue; biteDrop(k, x); }
+}
+function biteDrop(k, x, stale = false) { biteLRU.delete(k); biteBytes -= x.n; if (stale) biteGone.delete(k); else if (typeof WeakRef !== 'undefined') biteGone.set(k, new WeakRef(x.g)); const a = biteCache.get(x.geo); if (a && a[x.taken] === x.g) a[x.taken] = undefined; try { x.g.dispose(); } catch (e) {} }      // (off the chip: anything still showing it sends it again)
+function biteTouch(geo, taken) { const k = geo.uuid + ':' + taken, e = biteLRU.get(k); if (e) { biteLRU.delete(k); biteLRU.set(k, e); } }
+function biteBack(geo, taken) { const k = geo.uuid + ':' + taken, w = biteGone.get(k), g = w && w.deref(); if (!w) return null; biteGone.delete(k); if (g) biteStore(geo, taken, g); return g || null; }
+export const biteCacheBytes = () => ({ bytes: biteBytes, cap: BITE_CAP, stages: biteLRU.size });      // (the tests)
 export const biteStats = { built: 0, slice: 0, slices: [] };      // (slice: the longest a frame spent cutting; slices: each frame's, the last few thousand)
 const _bv = new THREE.Vector3(), _bn = new THREE.Vector3(), INSIDE = new THREE.Color(0xf6e3bd), _bcol = new THREE.Color();
 // The bite is a real cut: every triangle inside the mouth is taken away, the ones it crosses are trimmed along it, and
@@ -653,7 +669,7 @@ function* biteCutSteps(geo, type, frac, late) {
 // puts it at the front of the queue and the food keeps its last shape for the few frames till it is. (tests/bitehitch)
 const cutJobs = [], waiting = new Set(); let cutDeadline = 0; const late = () => performance.now() > cutDeadline;
 function queueCut(type, geo, taken, bites, urgent) {
-  let a = biteCache.get(geo); if (!a) biteCache.set(geo, a = []); if (a[taken]) return;
+  let a = biteCache.get(geo); if (!a) biteCache.set(geo, a = []); if (a[taken] || biteBack(geo, taken)) return;
   let k = cutJobs.findIndex(j => !j.make && j.geo === geo && j.taken === taken); if (k < 0) { cutJobs.push({ geo, type, taken, bites, steps: null }); k = cutJobs.length - 1; }
   if (urgent && k > 0) cutJobs.unshift(cutJobs.splice(k, 1)[0]);
 }
@@ -661,7 +677,7 @@ function queueCut(type, geo, taken, bites, urgent) {
 export function pumpCuts(ms) {
   const t0 = performance.now(); cutDeadline = t0 + ms; let done = 0;
   while (cutJobs.length && !late()) { const j = cutJobs[0]; if (!j.steps) j.steps = j.make ? j.make() : biteCutSteps(j.geo, j.type, j.taken / j.bites, late);
-    const r = j.steps.next(); if (r.done) { cutJobs.shift(); if (j.done) j.done(r.value); else biteCache.get(j.geo)[j.taken] = r.value; done++; } }
+    const r = j.steps.next(); if (r.done) { cutJobs.shift(); if (j.done) j.done(r.value); else biteStore(j.geo, j.taken, r.value); done++; } }
   if (done) for (const it of [...waiting]) it.setBites(it.bitesLeft);
   const spent = performance.now() - t0; if (spent > biteStats.slice) biteStats.slice = spent; if (spent > 0.05 && biteStats.slices.push(spent) > 4000) biteStats.slices.shift();
   return cutJobs.length > 0;
@@ -749,14 +765,15 @@ function queueFar(type, hi) {
     // and a lighter one still for shop displays far across the room (levels/dormant.js swaps a patch to it past DISTANT_M)
     cutJobs.push({ make: () => farSteps(hi, late, FAR_DISTANT), geo: null, done: (d) => { old.userData.distant = sealSolid(d, true); } });
     // its bitten stages were of the old shape: made again (any cut of it under way starts over)
-    biteCache.delete(old); piecesMemo.delete(old);
+    biteCache.delete(old); piecesMemo.delete(old); for (const [k, x] of [...biteLRU]) if (x.geo === old) biteDrop(k, x, true); for (const k of [...biteGone.keys()]) if (k.startsWith(old.uuid + ':')) biteGone.delete(k);
     const redo = cutJobs.filter(j => !j.make && j.geo === old); for (const j of redo) { cutJobs.splice(cutJobs.indexOf(j), 1); queueCut(j.type, old, j.taken, j.bites, false); }
   } });
 }
 // the shape with this many bites taken out of it (0: the whole thing); null while it's still being made
 export function biteGeo(type, geo, taken, bites) {
   if (taken <= 0 || taken >= bites) return geo;
-  const a = biteCache.get(geo); if (a && a[taken]) return a[taken];
+  const a = biteCache.get(geo); if (a && a[taken]) { biteTouch(geo, taken); if (taken + 1 < bites) queueCut(type, geo, taken + 1, bites, false); return a[taken]; }      // (and the next one made ahead)
+  const back = biteBack(geo, taken); if (back) return back;
   queueCut(type, geo, taken, bites, true); return null;
 }
 // DRINKS GOING DOWN: a glass of wine or a soft drink's level drops as you drink it (the liquid's top comes down inside the
@@ -866,19 +883,20 @@ function solidOnly(geo, name) {
 // (one piece of work per call: a food's shapes, then each of its bitten stages on its own, as a bite is a real cut)
 let warmList = null; const warmJobs = [];
 export function warmFood() {
-  if (!warmList) warmList = Object.keys(FOODS);
+  if (!warmList) { warmList = []; for (let k = 1; k < 16; k++) for (const t of Object.keys(FOODS)) if (k === 1 || (biteable(FOODS[t]) && k < FOODS[t].bites)) warmList.push([t, k]); }      // (every food's first bite, then every second bite...)
   while (warmJobs.length) { try { warmJobs.shift()(); return true; } catch (e) {} }
   if (pumpCuts(6)) return true;      // (the bites, a slice at a time)
-  while (warmList.length) { const type = warmList.shift(); try { warmStages(type, sizedMesh(type, 0), warmJobs); return true; } catch (e) {} }
+  if (biteBytes > BITE_CAP * 0.75) return false;      // (full enough: the rest are made when they're wanted)
+  while (warmList.length) { const [type, k] = warmList.shift(); try { warmStages(type, sizedMesh(type, 0), warmJobs, k); return true; } catch (e) {} }
   return false;
 }
 // every bitten stage (and drink level) of a food's shapes, made now rather than on the bite (or queued as jobs)
-export function warmStages(type, m, jobs = null) {
+export function warmStages(type, m, jobs = null, only = 0) {
   const def = FOODS[type]; if (!biteable(def) && !levelable(type)) return;
   m.traverse(o => { if (!o.isMesh || !isFoodMat(o.material) || !o.geometry) return;
     const g = o.geometry, run = (f) => jobs ? jobs.push(f) : f();
-    if (biteable(def)) for (let k = 1; k < def.bites; k++) queueCut(type, g, k, def.bites, false);      // (cut a slice a frame: pumpCuts)
-    else for (let k = 1; k <= 4; k++) run(() => levelGeo(type, g, k)); });
+    if (biteable(def)) { for (let k = 1; k < def.bites; k++) if (!only || k === only) queueCut(type, g, k, def.bites, false); }      // (cut a slice a frame: pumpCuts)
+    else if (only <= 1) for (let k = 1; k <= 4; k++) run(() => levelGeo(type, g, k)); });
 }
 export const HI_NEAR = 3.2;      // (metres: closer than this you see the detailed food)
 // the detailed shapes: the fast food (foodmodels.js), the fruit, veg and bakery (foodveg.js). Drawn in foodMat (lit
@@ -999,7 +1017,7 @@ export class ItemManager {
     this.respawnQueue = [];
     this.onLand = null;        // callback(item, speed)
     this.halos = haloLayer(scene);
-    this.batches = new Map();      // food shape -> { im (one instanced draw for every bit of food with that shape), n }
+    this.batchTick = 0; this.batches = new Map();      // food shape -> { im (one instanced draw for every bit of food with that shape), n }
     foodMatStandIns(scene);
   }
   // EVERY BIT OF FOOD WITH THE SAME SHAPE IN ONE DRAW: it was a draw each (~120 in the pub, ~160 in Lidl, each costing
@@ -1029,6 +1047,10 @@ export class ItemManager {
       }
     }
     for (const b of B.values()) { if (!b.im) continue; b.im.count = b.n; b.im.visible = b.n > 0; if (b.n) b.im.instanceMatrix.needsUpdate = true; }
+    // (a shape nothing's been drawn with for a minute or so (a stage of a bite long eaten, last game's food): its batch goes,
+    // and with it the batch's hold on the shape (the bitten stages' cap counts on it: 2.31.225). Back the next time it's needed)
+    if (!(++this.batchTick & 63)) for (const [geo, b] of B) { if (b.n || !b.im) { b.idle = 0; continue; } if ((b.idle = (b.idle || 0) + 64) < 3600) continue;
+      this.scene.remove(b.im); b.im.dispose(); B.delete(geo); }
   }
   growBatch(b, geo, cap, mat = vcLambert) {
     const im = new THREE.InstancedMesh(geo, mat, cap); im.frustumCulled = false; im.raycast = () => {}; im.name = 'food batch'; im.count = 0;

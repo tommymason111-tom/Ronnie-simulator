@@ -22,6 +22,7 @@ export default async function () {
       const man = await (await fetch('./assets/sfx/manifest.json')).json(), ids = Object.keys(man).filter(id => man[id].grp !== 'eat');
       A.loadSfx(...ids); let last = -1; for (let i = 0; i < 600; i++) { await wait(200); const n = A.sfxCount(); if (n.clips === last && i > 20) break; last = n.clips; }
       await wait(1500); o.cache = A.sfxCount(); o.ids = ids.length;
+      await wait(11500); o.later = A.sfxCount();      // (once the burst's 10s are up: back under the cap, without another load)
       const gone = ids.find(id => !A.sfxReady(id) && man[id].grp !== 'guns'); o.gone = gone || null;
       if (gone) { window.__sfxLog = []; window.__smpLog = []; A.sfx(gone.replace(/^(.*)$/, '$1'), null, 0.01, gone); o.goneLog = [window.__sfxLog.slice(), window.__smpLog.slice()]; for (let i = 0; i < 100 && !A.sfxReady(gone); i++) await wait(100); o.back = A.sfxReady(gone); }
       return o; });
@@ -32,8 +33,9 @@ export default async function () {
       if (g.raw / (1 / g.mul) < g.T - 0.05) C.ok(Math.abs(g.end - g.T) < 0.12, `${g.id} x${g.mul}: its reload (${g.T.toFixed(2)}s) ends ${(g.T - g.end).toFixed(2)}s after its recording (starts ${g.delay.toFixed(2)}, ${g.len.toFixed(2)}s long)`);
       else C.ok(g.delay === 0, `${g.id} x${g.mul}: a recording longer than the reload was delayed ${g.delay}`);
     }
-    console.log(`  reloads: ${sh.filter(g => g.mul === 1 && g.rtype !== 'shell').map(g => `${g.id} ${g.len.toFixed(1)}s@${g.delay.toFixed(1)}/${g.T.toFixed(1)}`).join(' ')}; cache ${(r.cache.bytes / 1048576).toFixed(0)}MB of cap ${(r.cache.cap / 1048576).toFixed(0)}MB, ${r.cache.clips}/${r.ids} clips kept`);
+    console.log(`  reloads: ${sh.filter(g => g.mul === 1 && g.rtype !== 'shell').map(g => `${g.id} ${g.len.toFixed(1)}s@${g.delay.toFixed(1)}/${g.T.toFixed(1)}`).join(' ')}; cache ${(r.cache.bytes / 1048576).toFixed(0)}MB of cap ${(r.cache.cap / 1048576).toFixed(0)}MB, ${r.cache.clips}/${r.ids} clips kept, ${(r.later.bytes / 1048576).toFixed(0)}MB after the 10s`);
     C.ok(r.cache.bytes < r.cache.cap * 1.15, `decoded recordings grew past the cap: ${(r.cache.bytes / 1048576).toFixed(1)}MB (cap ${(r.cache.cap / 1048576).toFixed(0)}MB)`);
+    C.ok(r.later.bytes <= r.later.cap, `decoded recordings stayed over the cap once the burst was over: ${(r.later.bytes / 1048576).toFixed(1)}MB (cap ${(r.later.cap / 1048576).toFixed(0)}MB)`);
     C.ok(r.gone && r.back, `nothing was evicted, or an evicted sound never came back (${r.gone}, back ${r.back}, ${JSON.stringify(r.goneLog)})`);
     C.ok(!p.errors.length, `page errors: ${p.errors.slice(0, 3).join(' | ')}`);
     await p.close();

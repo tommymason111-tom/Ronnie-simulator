@@ -22,7 +22,7 @@ export default async function () {
       const seat = (RS.room.seats || []).find(q => q.x > -9 && q.x < 5 && q.z > -8 && q.z < 7) || (RS.room.seats || [])[0];      // (a chair on the pub floor)
       const check = (c, label, dist, from) => {
         for (const o of RS.cast) if (o.bubble) o.bubble.visible = false;
-        if (!c.bubble.userData.text) { c.drawBubble('Alright? Pint of the usual.'); c.bubble.userData.text = 1; }
+        if (!c.bubble.userData.text || !c.bubbleCanvas.width) { c.drawBubble('Alright? Pint of the usual.'); c.bubble.userData.text = 1; }      // (drawn again if it's let go of its picture since: character.js bubbleRest)
         const top = topOf(c);
         cam.position.set(top.x + from.x * dist, 1.6, top.z + from.z * dist); cam.lookAt(top.x, top.y + 0.25 * Math.min(1, dist / 3), top.z); cam.updateMatrixWorld();
         const u = c.bubble.userData; u.lift = 0; u.shrink = 1; u.away = null; if (u.side) u.side.set(0, 0, 0); u.fovT = Math.tan(cam.fov * Math.PI / 360); c.bubble.material.opacity = 1;
@@ -57,6 +57,15 @@ export default async function () {
     for (const x of r.rows) console.log(`  ${x.label} ${x.dist}m: tail ${x.dx}px across, ${x.gap}px above the head`);
     C.ok(r.rows.length >= 15, `too few bubbles checked (${r.rows.length})`);
     for (const m of r.bad) C.ok(false, m);
+    // a bubble nobody's speaking in lets go of its picture after a while (character.js bubbleRest), and the next line is
+    // drawn exactly as it would have been (2.31.225)
+    const rr = await p.evaluate(() => { const c = RS.cast.find(x => x.bubbleCanvas && !x.netDriven), cv = c.bubbleCanvas;
+      const hash = () => { const d = new Uint32Array(cv.getContext('2d').getImageData(0, 0, cv.width, cv.height).data.buffer); let h = 2166136261 >>> 0; for (let i = 0; i < d.length; i++) h = Math.imul(h ^ d[i], 16777619) >>> 0; return cv.width + 'x' + cv.height + ':' + h; };
+      c.drawBubble('First line, to warm it up'); c.drawBubble('Same again, mate'); const kept = hash();
+      c.speakT = 0; c.bubble.visible = false; c.bubbleRest(1); const early = cv.width; c.bubbleRest(5); const freed = cv.width === 0;
+      c.drawBubble('Same again, mate'); return { kept, again: hash(), early, freed }; });
+    C.ok(rr.early > 0 && rr.freed, `an idle bubble's picture wasn't let go (or went too soon): ${JSON.stringify(rr)}`);
+    C.ok(rr.kept === rr.again, `a bubble drawn after its picture was let go looks different: ${rr.kept} vs ${rr.again}`);
     C.ok(!p.errors.length, 'errors: ' + p.errors.slice(0, 3).join(' | '));
     await p.context().close();
   } finally { await b.close(); }

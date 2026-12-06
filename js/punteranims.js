@@ -299,7 +299,7 @@ export function playClip(c, t) {
     const e = ease(fk);
     for (const n of CH) { const a = p[n], b = o[n]; if (a == null && b == null) continue;
       const limb = LIMBS[n] && !(c.seated && n[0] === 'l');
-      if (b == null) { if (limb) (back || (back = [])).push([n, a, 1 - e]); else if (typeof a === 'number') { if (n !== 'bob' && n !== 'fz') o[n] = a * (1 - e); } else if (n !== 'aL' && n !== 'aR' && n !== 'lL' && n !== 'lR') { const buf = o['_' + n]; for (let i = 0; i < 3; i++) buf[i] = a[i] * (1 - e); o[n] = buf; } continue; }
+      if (b == null) { if (limb) (back || (back = [])).push([n, a, 1 - e]); else if (typeof a === 'number') { if (n !== 'bob' && n !== 'fz') o[n] = a * (1 - e); } else if (n !== 'aL' && n !== 'aR' && n !== 'lL' && n !== 'lR') { const buf = o['_' + n] || (o['_' + n] = new Array(6).fill(0)); for (let i = 0; i < 3; i++) buf[i] = a[i] * (1 - e); o[n] = buf; } continue; }
       if (a == null) { if (limb) (fwd || (fwd = [])).push([n, e]); else if (typeof b === 'number') o[n] = b * e; else if (!LIMBS[n]) for (let i = 0; i < 3; i++) b[i] *= e; continue; }
       if (typeof a === 'number') o[n] = a + (b - a) * e; else if (LIMBS[n]) mixDir(b, a, b, e); else for (let i = 0; i < 3; i++) b[i] = a[i] + (b[i] - a[i]) * e; } }
   else { st.prev = null; st.fromBase = false; }

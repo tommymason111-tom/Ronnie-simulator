@@ -2081,6 +2081,7 @@ function drawPic(cv, pic, ctx) {
   cv.dataset.v = (+cv.dataset.v || 0) + 1;      // (tells the headset panel it changed)
 }
 
-window.__howto = { drawHowPic, drawArt, zoomTo, PLACE_ZOOM, frontH: (id) => (PERSP[id] ? 1.8 * upm(id, 197) * BIG : 0),      // (frontH: how tall someone 1.8 m is at the front of a place's picture, stage units: the loading screen's walkers)
+window.__howto = { drawHowPic, drawArt, dropCache: () => { for (const c of DETC.values()) c.width = c.height = 0; DETC.clear(); },      // (dropCache: the places' detail pictures (~20MB), let go as a level's made: main.js. Drawn again if they're needed)
+   zoomTo, PLACE_ZOOM, frontH: (id) => (PERSP[id] ? 1.8 * upm(id, 197) * BIG : 0),      // (frontH: how tall someone 1.8 m is at the front of a place's picture, stage units: the loading screen's walkers)
   life: (g, kind, id, st) => { const lf = (kind === 'place' ? PLACE_LIFE : MODE_LIFE)[id]; if (lf) { ART = kind + '/' + id; g.save(); if (kind === 'place') zoomTo(g, id); try { lf(g, 320, 200, { t: 0, k: 0, p: 0, v: id, ...st }); } finally { g.restore(); ART = null; } } }, parts: { fig, burger, pint, car, RONNIE, SK, dog, trolley, lamp }, MODE_IDS: Object.keys(MODE_ART), PLACE_IDS: Object.keys(PLACE_ART) };
 })();

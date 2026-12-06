@@ -6,7 +6,10 @@
 // GPU_BUDGET_MB=total,textures,buffers
 import fs from 'fs';
 import { launch, newPage, startGame, sleep, checker, ROOT } from './lib/game.mjs';
-const [B_ALL, B_TEX, B_BUF] = (process.env.GPU_BUDGET_MB || '375,270,115').split(',').map(Number);
+// (2.31.225: 385,270,120. The load got quicker (less memory to tidy up as it goes), so the 9s now sees every S&D bot
+// drawn, ~375MB, where it used to catch the last of them still on their way, 363-371MB; by 25s both had the very same
+// pictures on the chip, byte for byte the same list. Nothing more on the chip, just all of it inside the 9s)
+const [B_ALL, B_TEX, B_BUF] = (process.env.GPU_BUDGET_MB || '385,270,120').split(',').map(Number);
 const METER = fs.readFileSync(ROOT + '/tests/lib/glmem.js', 'utf8');
 const PHONE = { width: 390, height: 844, mobile: true };
 // (measured as the iPhone it's about: Playwright's phone keeps a desktop Chrome name, so the game picked the computer's

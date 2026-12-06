@@ -36,6 +36,14 @@ export default async function () {
       if (shots) { const cam = new T.PerspectiveCamera(40, 2, 0.05, 60); cam.position.set(-0.4, 1.5, -3.4); cam.lookAt(-0.4, 0.85, 1.7); RS.renderer.setSize(1200, 600, false); RS.renderer.render(RS.scene, cam); out.shots.lineup = RS.renderer.domElement.toDataURL('image/jpeg', 0.9); RS.renderer.setSize(innerWidth, innerHeight, false); }
       const progs1 = RS.renderer.info.programs.length;
       if (progs1 > progs0) out.bad.push(`punters built ${progs1 - progs0} new shader(s): ${RS.renderer.info.programs.filter(p => !keys0.has(p.cacheKey)).map(p => p.name + ' ' + p.cacheKey).join(' ;; ')}`);
+      // a cross-fade from a clip that moves the head, chest or hips to one that leaves it alone, before any clip that moves
+      // it has been played (a fresh copy of the moves): its working space wasn't made yet, and the punter threw every frame
+      // ("Cannot set properties of undefined", a 12-player Run the Pub, 2.31.225)
+      { const F = await import('./js/punteranims.js?fresh=' + Date.now()), has = (nm, n) => F.CLIPS[nm].keys.some(k => k[1][n] !== undefined); let pair = null;
+        for (const y of F.CLIP_NAMES) for (const x of F.CLIP_NAMES) for (const n of ['pe', 'ch', 'hd']) if (!pair && has(y, n) && !has(x, n)) pair = [y, x, n];
+        if (!pair) out.bad.push('no two moves to cross-fade between for the fresh-moves check');
+        else { const c = who[2], t = c.t || 0, was = c.clip; c.clip = { name: pair[1], t0: t, rate: 1, mate: null, prev: { name: pair[0], t0: t, rate: 1, mirror: false }, fromBase: false, fadeAt: t, fade: 0.4, mirror: false };
+          try { F.playClip(c, t + 0.1); } catch (e) { out.bad.push(`a cross-fade from ${pair[0]} to ${pair[1]} (${pair[2]}) as the first move played threw: ${e.message}`); } c.clip = was; } }
       // every clip, on a stood punter and (the sat ones) a sat one; how far any part turns in a frame
       const stand = who[2], sit = who[3], seat = RS.room.seats.filter(s => s.h > 0.4 && s.h < 0.55).sort((a, b) => Math.hypot(a.x + 3, a.z - 1) - Math.hypot(b.x + 3, b.z - 1))[0];      /* (one out in the middle of the pub, for the pictures) */
       sit.seated = true; sit.rag.placeAt(seat.x, seat.z, seat.yaw); sit.faceYaw = seat.yaw;

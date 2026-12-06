@@ -652,6 +652,17 @@ export class SquadMember extends Character {
     Character.ALL.delete(this);
     this.rag.dispose();
     for (const o of [this.fx, this.bubble, this.prop, this.heldItem, ...this.stars]) if (o) this.scene.remove(o);
+    // (and their shapes and bubble let go on the graphics chip: taking a body out of the scene leaves them there, and Run
+    // the Pub's punters come and go all night, ~1.2MB a body and its bubble's picture. A shape anything else still shows
+    // is just sent again; one whose spare copy's gone (memory.js) is left alone, 2.31.225)
+    const resend = (g) => [...Object.values(g.attributes), g.index].every(a => !a || (a.array && a.array.length));
+    for (const root of [this.rag.group, this.fx]) if (root) root.traverse(o => { if (o.geometry && resend(o.geometry)) o.geometry.dispose(); });
+    if (this.bubbleTex) { this.bubbleTex.dispose(); this.bubbleCanvas.width = this.bubbleCanvas.height = 0; this.bubbleUp = false; }
+    // the body's own copies of its shape (made for this body alone: ragdoll.js loadModel, quality.js charGeo) let go now,
+    // not whenever the browser next tidies up, or a game change builds the next crowd on top of the last one's (~1MB a body)
+    const q = this.rag.qlod;
+    if (q) for (const g of new Set([q.base, q.sub, ...q.dec.values()])) if (g) { g.dispose(); for (const a of [...Object.values(g.attributes), g.index]) if (a && a.array && !a.isInterleavedBufferAttribute) {
+      try { if (a.array.byteLength > 64 && a.array.buffer.transfer) a.array.buffer.transfer(0); } catch (e) {} a.array = new a.array.constructor(0); a.count = 0; } }
     if (this.extra) this.extra.forEach(o => this.scene.remove(o));
     if (this.clingJoint) { this.physics.world.removeConstraint(this.clingJoint); this.clingJoint = null; }
   }

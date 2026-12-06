@@ -835,15 +835,28 @@ function smpPump(scan) {
 // and nothing still loading or loaded / played in the last 10s. An evicted sound is synthesised until it's fetched again
 // (the background ambience's decoded recordings count towards it too: ambience.js keeps its own few, these make room)
 let extraBytes = () => 0; export function setExtraBytes(fn) { extraBytes = fn; }
-const SMP_CAP = 48 * 1048576, SMP_GRACE = 10, smpBytes = (S) => S.bufs.reduce((n, b) => n + (b ? b.length * b.numberOfChannels * 4 : 0), 0);
+// A burst of loading (hundreds of one-off sounds asked for at once) used to keep everything for its 10s, ~57MB against
+// the 48MB: past a ceiling a little over the cap, the longest-unused go even so (never one played in the last second: `played`);
+// and the cache is looked at again once the 10s are up, so it comes back under the cap without waiting for the next
+// load (it could stay over it for the rest of the game) (2.31.225)
+const SMP_CAP = 48 * 1048576, SMP_CEIL = SMP_CAP * 1.1, SMP_GRACE = 10, smpBytes = (S) => S.bufs.reduce((n, b) => n + (b ? b.length * b.numberOfChannels * 4 : 0), 0);
+let smpLater = 0;
 function smpTrim() {
   let total = extraBytes(); const ids = Object.keys(SMP); for (const id of ids) total += smpBytes(SMP[id]); if (total <= SMP_CAP || !ctx) return;
-  const now = ctx.currentTime, victims = ids.filter(id => { const S = SMP[id]; return S.left === 0 && !smpWant.has(S.grp) && now - S.used > SMP_GRACE; }).sort((a, b) => SMP[a].used - SMP[b].used);
-  for (const id of victims) { if (total <= SMP_CAP * 0.8) break; total -= smpBytes(SMP[id]); delete SMP[id]; smpWant.delete(id); }
+  const now = ctx.currentTime, victims = ids.filter(id => { const S = SMP[id]; return S.left === 0 && !smpWant.has(S.grp); }).sort((a, b) => SMP[a].used - SMP[b].used);
+  const drop = (id) => { total -= smpBytes(SMP[id]); delete SMP[id]; smpWant.delete(id); };
+  for (const id of victims) { if (total <= SMP_CAP * 0.8) break; if (now - SMP[id].used > SMP_GRACE) drop(id); }
+  for (const id of victims) { if (total <= SMP_CEIL) break; if (SMP[id] && !(now - SMP[id].played < 1)) drop(id); }
+  if (total > SMP_CAP && !smpLater) smpLater = setTimeout(() => { smpLater = 0; smpTrim(); }, (SMP_GRACE + 0.5) * 1000);
 }
+// A NEW GAME: the last game's own sounds (its guns, the boss, an emote's...) aren't wanted for the rest of the session any
+// more, only what the new game asks for again as it starts (already in: nothing fetched twice). The rest go once the cache
+// is over its cap, longest-unused first: a long session kept every game's it had played, ~10MB a game (2.31.225)
+const SMP_KEEP = new Set(['power']);      // (main.js: the power-ups', fetched once for every game)
+export function sfxNewGame() { for (const n of [...smpWant]) if (!SMP_KEEP.has(n)) smpWant.delete(n); }
 export const sfxCount = () => ({ clips: Object.keys(SMP).length, bytes: Object.keys(SMP).reduce((n, id) => n + smpBytes(SMP[id]), 0), cap: SMP_CAP });      // (the tests)
 // which recording this time: any that's in, but not the one played last
-function smpPick(S) { let n = 0, pick = -1; S.used = ctx ? ctx.currentTime : 0; for (let i = 0; i < S.bufs.length; i++) if (S.bufs[i] && i !== S.last && Math.random() * ++n < 1) pick = i; return pick < 0 ? (S.bufs[S.last] ? S.last : -1) : (S.last = pick); }
+function smpPick(S) { let n = 0, pick = -1; S.used = S.played = ctx ? ctx.currentTime : 0; for (let i = 0; i < S.bufs.length; i++) if (S.bufs[i] && i !== S.last && Math.random() * ++n < 1) pick = i; return pick < 0 ? (S.bufs[S.last] ? S.last : -1) : (S.last = pick); }
 
 // `id`: the exact thing making the sound (a food's bite, a gun's shell), when one name covers several: its recording
 // is played if there is one, the name's own sound if not. Returns the recording's source node when one's playing

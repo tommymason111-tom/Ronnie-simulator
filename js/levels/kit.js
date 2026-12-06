@@ -12,6 +12,19 @@ import { RoundedBoxGeometry } from 'three/addons/geometries/RoundedBoxGeometry.j
 import { flushGround } from './ground.js';
 import { quality } from '../quality.js';
 
+// MEMORY WHILE A LEVEL'S MADE: a big level's ~46,000 pieces (the pub) and their merged copies were all held at once at
+// the end of the build, +~250MB at the very peak of loading (what an iPhone closes a page for). Each patch's pieces
+// let go of their arrays the moment the patch is merged: ArrayBuffer.transfer(0) frees one there and then (the
+// collector doesn't get a look in during a build). Only arrays no piece still to be merged shares; nothing else holds
+// a piece once it's merged. No transfer (Safari before 17.4): left to the collector, as before (2.31.225)
+const CAN_FREE = typeof ArrayBuffer !== 'undefined' && typeof ArrayBuffer.prototype.transfer === 'function';
+const bigBufs = (g) => { const out = []; for (const a of [...Object.values(g.attributes), g.index]) { const t = a && !a.isInterleavedBufferAttribute && a.array; if (t && t.byteLength > 64) out.push(t.buffer); } return out; };
+function freeOnceMerged(lists) {
+  if (!CAN_FREE) return (list) => { list.length = 0; };
+  const uses = new Map(); for (const list of lists) for (const g of list) for (const b of bigBufs(g)) uses.set(b, (uses.get(b) || 0) + 1);
+  return (list) => { for (const g of list) for (const b of bigBufs(g)) { const n = uses.get(b); if (n === undefined) continue; if (n > 1) { uses.set(b, n - 1); continue; } uses.delete(b); if (!b.detached) try { b.transfer(0); } catch (e) {} } list.length = 0; };
+}
+
 export class Kit {
   constructor(scene, bounds) {
     this.scene = scene;
@@ -345,8 +358,8 @@ export class Kit {
       L.push(...(this.bakeLamps || []));
       for (const { l } of this.lights || []) L.push([l.position.x, l.position.y, l.position.z, THREE.MathUtils.clamp(l.intensity / 4, 0.4, 1.5), Math.max(4.5, l.distance * 0.8)]);
       bakeLight(this.parts.map(g => ({ g })).concat((this.texMeshes || []).concat(this.bakeMeshes || []).filter(m => m.parent && m.geometry.attributes.color).map(m => (m.updateMatrixWorld(true), { g: m.geometry, M: m.matrixWorld }))), L, this.bakeIn); }
-    for (const list of cells.values()) this.scene.add(meshOf(list));      // (the surface material if anything in the patch says what it's made of: surface.js)
-    this.parts = []; cells.clear();
+    const lists = [...cells.values()], done = freeOnceMerged(lists); this.parts = []; cells.clear();
+    for (const list of lists) { this.scene.add(meshOf(list)); done(list); }      // (the surface material if anything in the patch says what it's made of: surface.js)
     // see-through leaf cards (outdoor.js foliage): one mesh for the whole level (one draw: they're all cheap cut-outs)
     for (const [mat, list] of this.cards || []) { if (!list.length) continue;
       { const m = new THREE.Mesh(merge(list), mat); m.customDepthMaterial = mat.userData.depth; m.castShadow = true; m.receiveShadow = true; m.userData.foliage = true; if (mat.userData.tick) m.onBeforeRender = mat.userData.tick; this.scene.add(m); } }
@@ -655,5 +668,5 @@ export function bakeLight(items, lamps, inside, { base = 0.62, gain = 0.85, cap 
   const norm = cnt ? cnt / sum : 1;
   items.forEach(({ g }, j) => { const LA = Ls[j]; if (!LA) return; const C = g.attributes.color;
     for (let i = 0; i < LA.length; i++) if (LA[i] >= 0) { const k = Math.min(1.4, LA[i] * norm); C.setXYZ(i, C.getX(i) * k, C.getY(i) * k, C.getZ(i) * k); }
-    C.needsUpdate = true; });
+    C.needsUpdate = true; if (CAN_FREE && LA.byteLength > 64) try { LA.buffer.transfer(0); } catch (e) {} });      // (each piece's light let go there and then: see freeOnceMerged)
 }
