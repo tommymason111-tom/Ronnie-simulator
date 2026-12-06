@@ -64,6 +64,8 @@ export const SQUAD = {
   lewis: {
     name: 'Lewis', color: '#E8303A', voicePitch: 0.85,
     model: './assets/squad/lewis.glb', modelBody: { h: 1.91, bind: { zOff: -0.15, sh: [0.24, 1.50, -0.15], el: [0.42, 1.31, -0.15], ha: [0.29, 1.27, 0.35], hipX: 0.12, hipY: 0.97, kneeY: 0.53, neckY: 1.60, topY: 1.91, headZ: -0.12, chestW: 0.22, chestD: 0.13, pelvisW: 0.17, arm: 0.06, leg: 0.085 } },
+    // the detailed rig (tools/rig: autojoints.py, detail.py; js/rig.js), its bind = the rig's joints (tools/rig/chars.json)
+    rig: { on: true, model: './assets/squad/lewis_rig.glb', bind: { sh: [0.24, 1.5, -0.155], el: [0.42, 1.31, -0.15], ha: [0.323, 1.269, 0.352], hipX: 0.12, hipY: 0.97, kneeY: 0.53, kneeX: 0.126, ankX: 0.166, neckY: 1.62, topY: 1.91, headZ: -0.134, zOff: -0.143, chestW: 0.22, chestD: 0.13, pelvisW: 0.17, arm: 0.06, leg: 0.085 } },
     body: { h: 1.91, sw: 1.4, girth: 1.1, limb: 1.35 },
     look: { skin: SKIN.warm, hair: { style: 'mullet', color: 0x5a3a22 }, beard: { style: 'patchy', color: 0x4a3020 }, top: 0xd32f2f, top2: 0x1565c0, pattern: 'vstripes', sleeves: 'none', bottom: 0x111111, legs: 'shorts', shoes: 0x222222, prop: 'jug' },
     title: 'PROTEIN SWAP', fail: 'swapped the MONSTER for protein. Ronnie bulked. Not like that.',
@@ -102,6 +104,8 @@ export const SQUAD = {
   aidan: {
     name: 'Aidan O', color: '#2E7D32', voicePitch: 0.8,
     model: './assets/squad/aidan.glb', modelBody: { h: 1.78, bind: { sh: [0.21, 1.44, 0], el: [0.28, 1.17, 0], ha: [0.28, 0.69, 0.08], hipX: 0.10, hipY: 0.89, kneeY: 0.49, neckY: 1.50, topY: 1.78, headZ: 0.04, chestW: 0.19, chestD: 0.13, pelvisW: 0.16, arm: 0.06, leg: 0.08 } },
+    // the detailed rig (tools/rig: autojoints.py, detail.py; js/rig.js), its bind = the rig's joints (tools/rig/chars.json)
+    rig: { on: true, model: './assets/squad/aidan_rig.glb', bind: { sh: [0.21, 1.44, -0.01], el: [0.24, 1.174, -0.006], ha: [0.231, 0.681, 0.106], hipX: 0.1, hipY: 0.89, kneeY: 0.49, kneeX: 0.103, ankX: 0.132, neckY: 1.52, topY: 1.78, headZ: 0.022, zOff: 0.008, chestW: 0.19, chestD: 0.13, pelvisW: 0.16, arm: 0.06, leg: 0.08 } },
     body: { h: 1.78, sw: 1.0, girth: 1.0, limb: 1.0 },
     look: { skin: SKIN.fair, hair: { style: 'tucked', color: 0x111111 }, beard: { style: 'full', color: 0x111111 }, top: 0x7a1f3d, top2: 0x7ec8e3, pattern: 'sleeves2', sleeves: 'long', bottom: 0x2a3b5c, legs: 'trousers', shoes: 0x4a3020, prop: 'pint' },
     title: 'JUST THE ONE', fail: 'suggested a quiet one. Lost his pint.',

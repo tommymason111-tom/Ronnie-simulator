@@ -21,7 +21,7 @@
 import json, math, os, sys
 import numpy as np
 from scipy.sparse import coo_matrix
-from scipy.sparse.csgraph import dijkstra
+from scipy.sparse.csgraph import dijkstra, connected_components
 sys.path.insert(0, os.path.dirname(__file__))
 import rig_character as RC
 
@@ -57,6 +57,15 @@ def arm_up(d, sx):
 def main():
     who = sys.argv[1] if len(sys.argv) > 1 else 'ronnie'; C = CFG[who]
     DRV_MIN = float(os.environ.get('DRV_MIN', C.get('drv_min', 0.01)))
+    global LAMBDA; LAMBDA = float(os.environ.get('LAMBDA', C.get('lambda', LAMBDA)))
+    global REACH; REACH = float(os.environ.get('REACH', C.get('reach', REACH)))      # (a loose open shirt hangs over the T-shirt, joined to it only up at the shoulders: Tommy's)
+    RING_SHARE = float(os.environ.get('RING_SHARE', C.get('ring_share', 0)))      # (an arm's ring bones only on points that are at least this much the arm's (0: mostly))
+    ARMPIT_REACH = float(os.environ.get('ARMPIT_REACH', C.get('armpit_reach', 0)))      # (and how far along the skin they reach (m; 0: as every bone): not down an open shirt's front)
+    ARMPIT_ARM = float(os.environ.get('ARMPIT_ARM', C.get('armpit_arm', 1.0)))      # (the armpit bones' share of the arm, x this)
+    BLINK = float(os.environ.get('BLINK', C.get('blink', 1.0)))     # (0: lids that never blink, e.g. Tommy's: his eyes and lids are pieces of their own, rigid on the head)
+    # (the tools' settings for this one (chars.json "tools", e.g. {"HEMS": 0.015}); one set in the environment still wins)
+    for kk, vv in C.get('tools', {}).items():
+        if kk not in os.environ: setattr(RC, kk, type(getattr(RC, kk))(vv))
     src = os.path.join(ROOT, C['src']); out = os.path.join(ROOT, C['out'])
     js, binb = RC.read_glb(src); prim = js['meshes'][0]['primitives'][0]
     P = RC.accessor(js, binb, prim['attributes']['POSITION']).astype(np.float64)
@@ -66,6 +75,9 @@ def main():
     J = C['joints']; bones = RC.bones_for(J); names = [b['name'] for b in bones]; ix = {n: i for i, n in enumerate(names)}; ND = len(bones)
     # ---- the 32-bone rig, exactly as rig_character.py makes it (its weights are the drivers' weights here)
     J4, W4, legside, inv = RC.weights(P, idx, bones, J)
+    if RC.SUB_LEN:      # (big triangles across a bend split first (rig_character.subdivide), then weighed again)
+        P, N, UV, T0 = RC.subdivide(P, N, UV, idx.reshape(-1, 3), J4, W4, ND); idx = T0.reshape(-1)
+        J4, W4, legside, inv = RC.weights(P, idx, bones, J)
     T = idx.reshape(-1, 3); keep = RC.middle_cut(P, T, J4, W4, names, J)
     keep2, ex = RC.all_cuts(P, N, UV, T, J4, W4, names, inv, legside, J, mid=keep)
     T2 = T[keep & keep2]
@@ -83,7 +95,10 @@ def main():
     CW = np.zeros((nw, ND)); np.add.at(CW, (np.repeat(winv, 4), J4.reshape(-1)), W4.reshape(-1)); CW /= np.maximum(1e-9, CW.sum(1, keepdims=True))
     main_ = CW.argmax(1)
     wt = winv[T2]; e = np.concatenate([wt[:, [0, 1]], wt[:, [1, 2]], wt[:, [2, 0]]]); e = e[e[:, 0] != e[:, 1]]
-    if not RC.is_tpose(J): e = e[~RC.arm_seam(CW, e, names)]     # (arms down: the arm and the body it touches are apart)
+    if not RC.is_tpose(J):          # (arms down: the arm and the body it touches are apart)
+        sm = RC.arm_seam(CW, e, names); top = sm & ~(W[e, 1] < J['shoulder'][1] - RC.CUT_BELOW).all(1)
+        print('arm seam: %d edges, %d of them over the shoulder%s' % (sm.sum(), top.sum(), ' (kept joined)' if RC.SEAM_TOP else ''))
+        e = e[~(sm & ~top if RC.SEAM_TOP else sm)]
     # (a patch (rig_character.fill_patches) is joined to the skin it's tucked under: each point to the one it's carried as)
     if ex is not None and (ex['src'] >= 0).any():
         pi = np.where(ex['src'] >= 0)[0]; e = np.concatenate([e, np.stack([winv[len(P) + pi], winv[ex['src'][pi]]], 1)])
@@ -99,14 +114,22 @@ def main():
     # (a hem's points (rig_character.hems, turned under the skin) never carry a skin bone: the bones sit where they would without them)
     hem_w = np.zeros(nw, bool)
     if ex is not None: hem_w[winv[len(P) + np.where(ex['copy'] == 5)[0]]] = True
-    def in_set(nms): return np.isin(main_, [ix[x] for x in nms if x in ix]) & ~hem_w
+    # (a scan in pieces, e.g. Tommy's eyes (tools/tommy_eyes.py: eyeballs, lids and sockets on their own): the skin bones
+    # all sit on the body's own skin, the biggest piece; the rest ride rigid on the head (PIECE_BONE, below))
+    # (pieces of the scan as it came, before any cut: the cuts and their patches and hems don't count)
+    st = winv[T.reshape(-1)].reshape(-1, 3); se = np.concatenate([st[:, [0, 1]], st[:, [1, 2]]])
+    ncomp, comp = connected_components(coo_matrix((np.ones(len(se)), (se[:, 0], se[:, 1])), shape=(nw, nw)), directed=False)
+    big = np.bincount(comp[winv[:len(P)]]).argmax(); body_w = np.ones(nw, bool); body_w[winv[:len(P)]] = comp[winv[:len(P)]] == big
+    def in_set(nms): return np.isin(main_, [ix[x] for x in nms if x in ix]) & ~hem_w & body_w
     def ring(name, a, b, ts, M, nms, up=(0, 1, 0), skip=None, tagf=None, h=None, sx=1):
         a, b = np.array(a, float), np.array(b, float); u = unit(b - a); L = np.linalg.norm(b - a)
         e1 = np.array(up, float); e1 = unit(e1 - u * (e1 @ u)); e2 = np.cross(u, e1)
         # (mirrored the same way on both sides: the second direction forwards on an arm, outwards on a leg)
         if abs(e2[2]) > 0.5: e2 = e2 if e2[2] > 0 else -e2
         elif e2[0] * sx < 0: e2 = -e2
-        mask = in_set(nms); vid = np.where(mask)[0]
+        mask = in_set(nms)
+        if RING_SHARE and name.startswith(('upperarm_', 'forearm_')): mask &= CW[:, [ix[x] for x in nms if x in ix]].sum(1) >= RING_SHARE      # (not a loose shirt's flap under a T-posed arm, half the side's)
+        vid = np.where(mask)[0]
         for ti, t in enumerate(ts):
             c = a + t * (b - a); d = W[vid] - c; ax = d @ u
             hh = h or max(0.012, 0.35 * L / max(1, len(ts)))
@@ -175,8 +198,8 @@ def main():
     face('nose_tip', 0, 1.627); face('nose_bridge', 0, 1.65); face('nostril', 0.015, 1.618)
     face('cheek_01', 0.045, 1.627, tag='cheek'); face('cheek_02', 0.052, 1.646, tag='cheek'); face('cheek_03', 0.06, 1.605, jaw=0.35, tag='cheek'); face('cheek_04', 0.066, 1.585, jaw=0.5, tag='cheek')
     for i, x in enumerate((0.021, 0.032, 0.043)):
-        face('lid_upper_%02d' % (i + 1), x, 1.676, blink=1.0 if i == 1 else 0.7)
-        face('lid_lower_%02d' % (i + 1), x, 1.661, blink=-0.25)
+        face('lid_upper_%02d' % (i + 1), x, 1.676, blink=BLINK * (1.0 if i == 1 else 0.7))
+        face('lid_lower_%02d' % (i + 1), x, 1.661, blink=BLINK * -0.25)
     for i, x in enumerate((0.018, 0.035, 0.052)): face('brow_%02d' % (i + 1), x, 1.692, brow=1.0 - 0.2 * i)
     face('forehead_01', 0, 1.722, brow=0.4); face('forehead_02', 0.035, 1.72, brow=0.5); face('temple', 0.068, 1.69)
     for nm, v, kind, p in F:
@@ -222,7 +245,7 @@ def main():
         for i, dz in enumerate((0.06, 0.0, -0.06)):
             for jj, (dx, dy) in enumerate(((0.035, -0.09), (0.07, -0.075))):
                 v = nearest(sh + dx * uad + dy * np.asarray(upUA) + np.array([0, 0, dz]), ['chest', 'spine_02', 'upperarm_twist_' + s, 'upperarm_' + s, 'clavicle_' + s])
-                add('armpit_%02d_%02d_%s' % (i + 1, jj + 1, s), v, 'blend', cmix=[['chest', 0.6 - 0.25 * jj], ['upperarm_twist_' + s, 0.4 + 0.25 * jj]])
+                add('armpit_%02d_%02d_%s' % (i + 1, jj + 1, s), v, 'blend', cmix=[['chest', 1 - (0.4 + 0.25 * jj) * ARMPIT_ARM], ['upperarm_twist_' + s, (0.4 + 0.25 * jj) * ARMPIT_ARM]])
         # (arms down: the back of the shoulder, over the shoulder blade, the same: an arm brought forwards from the side (to
         # eat, to throw) turns twice as far as from a T-pose, and the skin there tore between the back and the arm)
         if not RC.is_tpose(J) and SCAP:
@@ -283,6 +306,7 @@ def main():
     D = dijkstra(G, indices=src_v, limit=REACH, directed=False)          # (K, nw), inf past REACH
     for k in range(K):
         f = np.where(np.isfinite(D[k]))[0]; D[k, f] += LAMBDA * np.abs(CW[f] - CW[src_v[k]]).sum(1)
+        if ARMPIT_REACH and sk[k]['name'].startswith('armpit_'): D[k, D[k] > ARMPIT_REACH] = np.inf
     # (arms down: below the armpit, a point of the arm never takes a bone of the side's, nor the side's an arm's: where
     # they lay touching, the surface between them is cut, but a point next to the cut could still reach across a corner)
     if not RC.is_tpose(J) and ARM_SPLIT:
@@ -301,6 +325,18 @@ def main():
         dd = np.linalg.norm(W[li][:, None] - hw[None], axis=2)
         if not RC.is_tpose(J) and ARM_SPLIT: dd[((armw[li][:, None] != armw[src_v][None, :]) if ARM_SPLIT == 1 else (~armw[li][:, None] & armw[src_v][None, :]) if ARM_SPLIT == 2 else (armw[li][:, None] & ~armw[src_v][None, :])) & low[li][:, None] & low[src_v][None, :]] = np.inf      # (nor across from arm to side)
         nn = np.argmin(dd, 1); order[0, li] = nn; w[:, li] = 0; w[0, li] = 1
+        if os.environ.get('RIG_LOST'):
+            pv = int(np.argmin(np.linalg.norm(W - np.array([float(t) for t in os.environ['RIG_LOST'].split(',')]), axis=1)))
+            hd = np.linalg.norm(hw - W[pv], axis=1); nb = np.argsort(hd)[:6]
+            print('probe', W[pv].round(3), 'nearest bones', [(sk[i]['name'], round(float(hd[i]), 3), W[src_v[i]].round(3).tolist(), comp[src_v[i]] if False else '') for i in nb])
+            dpv = dijkstra(G, indices=[pv], limit=0.6, directed=False)[0]; print('   along the skin:', [(sk[i]['name'], round(float(dpv[src_v[i]]), 3)) for i in nb])
+            from scipy.sparse.csgraph import connected_components as _cc; nc2, lab2 = _cc(G, directed=False); print('   G pieces', nc2, 'probe in piece of size', int((lab2 == lab2[pv]).sum()), 'bones there', int((lab2[src_v] == lab2[pv]).sum()))
+    piece = ~body_w
+    if piece.any():     # (each point of the other pieces: all on the bone that rides the head rigidly nearest it (no jaw, blink, brow or spring))
+        rigid = np.array([b['kind'] == 'face' and not any(b['p'].get(q) for q in ('jaw', 'blink', 'brow', 'soft', 'spring')) for b in sk])
+        pi = np.where(piece)[0]; hw = np.array([b['head'] for b in sk]); dd = np.linalg.norm(W[pi][:, None] - hw[None], axis=2); dd[:, ~rigid] = np.inf
+        order[0, pi] = np.argmin(dd, 1); w[:, pi] = 0; w[0, pi] = 1; lost &= body_w
+        print('pieces: %d points off the body\'s skin (%d pieces), on %s' % (len(pi), len(np.unique(comp[winv[:len(P)]])) - 1, ', '.join(sorted({sk[i]['name'] for i in order[0, pi]}))))
     w /= w.sum(0, keepdims=True)
     print('weights: %d points, %d out of reach, bones a point: %.2f' % (nw, lost.sum(), (w > 0.01).sum(0).mean()))
     SJ = (order[:4].T + ND).astype(np.int64); SW = w.T
@@ -355,7 +391,7 @@ def main():
     if os.environ.get('RIG_DUMP'):      # (for looking up tests/rig.test.mjs RIG_TRIS dumps: every point as made, its kind, the triangles)
         np.savez(os.environ['RIG_DUMP'], P=Pa, T=T2.reshape(-1, 3), kind=np.concatenate([np.full(len(P), -1), ex['copy']]), J4=J4n, W4=W4n, names=np.array([b['name'] for b in allbones]),
                  coarse=np.array([ix[b['name']] if i < ND else max(b['c'], key=lambda x: x[1])[0] for i, b in enumerate(bones + allb)]), tlab=sc['tlab'], parts=np.array(sc['parts']), n0=len(P), UV=np.concatenate([UV, ex['UV']]) if ex is not None else UV, zone=RC.ZONE if RC.ZONE is not None else np.zeros(len(P), bool))
-    RC.write_glb(src, out, J4n, W4n, allbones, rig, cut=T2.reshape(-1), extra=ex)
+    RC.write_glb(src, out, J4n, W4n, allbones, rig, cut=T2.reshape(-1), extra=ex, base=dict(P=P, N=N, UV=UV) if RC.SUB_LEN else None)
     print('bones: %d drivers + %d skin bones + %d tongue = %d' % (ND, K, len(tongue), ND + len(allb)))
 
 

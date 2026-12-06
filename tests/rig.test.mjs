@@ -27,7 +27,8 @@ const STRETCH = 2.5, MAX_TORN = 0.015, MAX_TORN_FALL = 0.04, MAX_INSIDE = 0.004,
 // (RIG_TRIS=<path prefix> with RIG_WHERE=1: <prefix>_<who>_<pose>.json for each pose: the triangles whose inside shows
 // [triangle, pixels], the torn ones and the skin's points as posed, for tools that look them up in the glb)
 const SQUAD_SRC = fs.readFileSync(new URL('../js/squad.js', import.meta.url), 'utf8');
-const RIGGED = [...SQUAD_SRC.matchAll(/^\s{2}(\w+): \{/gm)].map(m => m[1]).filter(w => new RegExp(`assets/squad/${w}_rig\\.glb`).test(SQUAD_SRC));
+const RIGGED = [...SQUAD_SRC.matchAll(/^\s{2}(\w+): \{/gm)].map(m => m[1]).filter(w => new RegExp(`assets/squad/${w}_rig\\.glb`).test(SQUAD_SRC))
+  .concat(fs.readFileSync(new URL('../js/tommy.js', import.meta.url), 'utf8').includes('assets/squad/tommy_rig.glb') ? ['tommy'] : []);      // (and Tommy's, js/tommy.js)
 export default async function () {
   const C = checker('rig');
   for (const WHO of (process.env.RIG_WHO ? process.env.RIG_WHO.split(',') : RIGGED)) {
@@ -63,7 +64,9 @@ export default async function () {
           const base = base0.clone().addScaledVector(side, av.x0), yaw = Math.atan2(-fw.x, -fw.z) + (o.turn ? t * o.turn : 0);
           const q = new T.Quaternion().setFromEuler(new T.Euler(0, yaw - Math.PI, 0, 'YXZ')), hh = base.clone(); hh.y = 1.62;
           const rh = hh.clone().add(new T.Vector3(0.2, -0.55, 0.1));
-          if (o.eat) rh.copy(hh).addScaledVector(new T.Vector3(Math.sin(yaw), 0, Math.cos(yaw)), 0.12).add(new T.Vector3(0, -0.08, 0));
+          // (eating: the hand sent to the mouth of the body as it stands, its eyes at 1.62 m on a 1.68 m body: the game aims
+          // a remote player's hand at their own body's mouth (main.js SquadPuppet.mouth), whatever head height is sent)
+          if (o.eat) rh.copy(hh).setY(1.62 * av.c.rag.height / 1.68).addScaledVector(new T.Vector3(Math.sin(yaw), 0, Math.cos(yaw)), 0.12).add(new T.Vector3(0, -0.08, 0));
           av.update(dt, { t: 'p', c: WHO, h: hh.toArray(), q: q.toArray(), l: hh.clone().add(new T.Vector3(-0.2, -0.55, 0.1)).toArray(), rh: rh.toArray(), s: 1, st: 0, flat: 1 });
         } } };
       // the skin as it's drawn (skinned on the CPU here, exactly as the GPU does), against the model it was made from

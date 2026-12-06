@@ -43,7 +43,7 @@ export default async function () {
       let t = 0; const dt = 1 / 60, timing = [];
       const step = (n, o = {}) => { for (let f = 0; f < n; f++) { const t0 = performance.now(); RS.sim(dt, dt); t += dt; if (o.v) base0.addScaledVector(fw, -o.v * dt);
         const yaw = Math.atan2(-fw.x, -fw.z), q = new T.Quaternion().setFromEuler(new T.Euler(0, yaw - Math.PI, 0, 'YXZ')), hh = base0.clone(); hh.y = 1.62;
-        const rh = o.eat ? hh.clone().addScaledVector(new T.Vector3(Math.sin(yaw), 0, Math.cos(yaw)), 0.12).add(new T.Vector3(0, -0.08, 0)) : hh.clone().add(new T.Vector3(0.2, -0.55, 0.1));
+        const rh = o.eat ? hh.clone().setY(1.62 * av.c.rag.height / 1.68).addScaledVector(new T.Vector3(Math.sin(yaw), 0, Math.cos(yaw)), 0.12).add(new T.Vector3(0, -0.08, 0)) : hh.clone().add(new T.Vector3(0.2, -0.55, 0.1));
         for (const a of [av, old]) a.update(dt, { t: 'p', c: 'ronnie', h: hh.toArray(), q: q.toArray(), l: hh.clone().add(new T.Vector3(-0.2, -0.55, 0.1)).toArray(), rh: rh.toArray(), s: 1, st: 0, flat: 1 }); } };
       const bone = (n) => rag.bones[names.indexOf(n)], wp = (n) => new T.Vector3().setFromMatrixPosition(bone(n).matrixWorld);
       // (how far a skin bone is from where the body alone would put it: its spring's offset, and its push)

@@ -39,11 +39,12 @@ export default async function () {
       }
       C.ok(!bad.length, 'sizes: ' + bad.slice(0, 6).join(' | '));
       // Tommy is his own model again (assets/tommy.glb, the one from before the Boxing Day scan), 1.68m, with his eyes part of
-      // it (tools/tommy_eyes.py: 40,492 triangles with them): nothing separate on his head bone, nothing blinking
+      // it (tools/tommy_eyes.py: 40,492 triangles with them): nothing separate on his head bone (his rig's own face bones
+      // are on it: js/tommy.js TOMMY_DEF), nothing blinking
       const tom = await p.evaluate(async () => { const { MODEL_URL } = await import('./js/tommy.js'), { fetchModel } = await import('./js/ragdoll.js'); if (!MODEL_URL) return { url: null };
         const g = await fetchModel(MODEL_URL); let tris = 0; g.scene.traverse(o => { if (o.isMesh) tris += o.geometry.index.count / 3; });
         const pa = RS.tommy.rag.mesh.geometry.attributes.position; let top = 0, bot = 9; for (let i = 0; i < pa.count; i++) { bot = Math.min(bot, pa.getY(i)); if (Math.abs(pa.getX(i)) < 0.1) top = Math.max(top, pa.getY(i)); } const r = RS.tommy.rag, hb = r.bones[r.list.findIndex(q => q.name === 'head')];
-        return { url: MODEL_URL, tris, h: top - bot, onHead: hb.children.length, eyes: !!RS.tommy.eyes || typeof RS.tommy.updateEyes === 'function', eyeDef: !!(r.mesh.material.defines && r.mesh.material.defines.RS_EYEV) }; });
+        return { url: MODEL_URL, tris, h: top - bot, onHead: hb.children.filter(c => !c.isBone).length, eyes: !!RS.tommy.eyes || typeof RS.tommy.updateEyes === 'function', eyeDef: !!(r.mesh.material.defines && r.mesh.material.defines.RS_EYEV) }; });
       console.log(`  tommy: ${JSON.stringify(tom)}`);
       C.ok(tom.url === './assets/tommy.glb' && tom.tris === 40492 && Math.abs(tom.h - 1.68) < 0.05, `Tommy isn't his own model with its eyes: ${JSON.stringify(tom)}`);
       C.ok(!tom.onHead && !tom.eyes && tom.eyeDef, `Tommy's eyes should be part of his model (nothing on his head bone, no blinking): ${JSON.stringify(tom)}`);

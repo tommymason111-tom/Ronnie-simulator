@@ -44,6 +44,7 @@ def arm_any_pose(J, P, idx, bind, hgt):
 def main():
     who, bind = sys.argv[1], json.loads(sys.argv[2])
     src = 'assets/squad/%s.glb' % who
+    if not os.path.exists(os.path.join(RC.ROOT, src)): src = 'assets/%s.glb' % who      # (Tommy's is in assets/)
     js, binb = RC.read_glb(os.path.join(RC.ROOT, src)); prim = js['meshes'][0]['primitives'][0]
     P = RC.accessor(js, binb, prim['attributes']['POSITION']).astype(np.float64); x, y, z = P.T
     idx = RC.accessor(js, binb, prim['indices']).reshape(-1, 3).astype(np.int64)

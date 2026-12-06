@@ -10,7 +10,7 @@ import { Crumbs, Words, Tint, Puffs, Sauce } from './fx.js';
 import { Gait } from './gait.js';
 import { Player } from './player.js';
 import { face, onFaceLoad } from './faces.js';      // (the eat meter's face: fetched early, redrawn when it lands)
-import { Tommy } from './tommy.js';
+import { Tommy, TOMMY_DEF } from './tommy.js';
 import { stageLine } from './dialogue.js';
 import { AttackFX } from './attackfx.js';
 import { initAudio, sfx, loadSfx, sfxNewGame, setListener, setPitchScale, startLocoMusic, stopLocoMusic, setAmbience, setMuted, setHush, setRush } from './audio.js';
@@ -65,7 +65,7 @@ import { setupWeather } from './weather.js';      // (weather and the time of da
 
 // start downloading everyone's 3D model now, while the menu is still up
 const MEDIA_ON = false;      // the DJ booth / music and the TVs (off for now)
-const MODEL_LOAD = preloadModels(['./assets/tommy.glb', ...Object.values(SQUAD).filter(d => !d.playerOnly && d.model).map(d => modelFor(d).url)], (k, n) => window.LoadArt && window.LoadArt.bar.step(0.04 + 0.34 * k / n, 0.04 + 0.34 * Math.min(1, (k + 1) / n), 4));   // (Ronnie's body only loads if someone plays as him)
+const MODEL_LOAD = preloadModels([modelFor(TOMMY_DEF).url, ...Object.values(SQUAD).filter(d => !d.playerOnly && d.model).map(d => modelFor(d).url)], (k, n) => window.LoadArt && window.LoadArt.bar.step(0.04 + 0.34 * k / n, 0.04 + 0.34 * Math.min(1, (k + 1) / n), 4));   // (Ronnie's body only loads if someone plays as him)
 // wait for the start screen: where are we playing, and what mode?
 const SEL = await (window.ronnieMenu || Promise.resolve({ place: 'pub', mode: 'everyone' }));
 // ...and make sure everyone's actually arrived before the game starts (so nobody's invisible)
@@ -2223,7 +2223,7 @@ class SquadPuppet {
       // (a rigged body (js/rig.js) eats with a motion-captured hand to the mouth, a phone player's hand only)
       // (and the IK takes the hand the last bit to the mouth, its elbow well out: round the belly, not through it)
       if (pose.flat && side === 'R' && r.clips) { if (atMouth && !r.clips.busy()) r.clips.play('eat', 1.6);
-        if (r.clips.busy()) { this.armW[side] = 0; const k = r.clips.reach(); if (k > 0.01) { this.ikDt = dt; this.reachArm(side, atMouth ? h : _b.copy(head).addScaledVector(this.fwd(), 0.1 * (pose.s || 1)).add(_c.set(0, -0.09 * (pose.s || 1), 0)), k, 1.5); } continue; } }
+        if (r.clips.busy()) { this.armW[side] = 0; const k = r.clips.reach(); if (k > 0.01) { this.ikDt = dt; this.reachArm(side, this.p.self && atMouth ? h : this.mouth(_b, pose), k, 1.5); } continue; } }
       const punching = this.swingT > 0 && (side === (this.swingSide || 'R') || !pose.flat);
       if (!pose.flat || atMouth || swinging || punching || (this.gunArm && side === 'R')) this.armT[side] = 0.45;
       else this.armT[side] -= dt;
@@ -2237,7 +2237,7 @@ class SquadPuppet {
       const w = this.armW[side]; if (w < 0.01) continue;
       if (!pose.flat) { this.ikDt = dt; this.reachArm(side, this.hT[side], w); continue; }
       // (eating: the hand goes to their mouth with the elbow bent, like a real arm, not the whole arm swung straight up)
-      if (!punching) { if (h.distanceTo(chest) > 1.2) continue; this.ikDt = dt; this.reachArm(side, h, w); continue; }
+      if (!punching) { if (h.distanceTo(chest) > 1.2) continue; this.ikDt = dt; this.reachArm(side, atMouth && !this.p.self ? this.mouth(_b, pose) : h, w); continue; }
       let d;
       if (pose.flat && punching && !atMouth) { const k = 1 - this.swingT / 0.38; d = new THREE.Vector3(side === 'R' ? 0.1 : -0.1, 0.2 + 0.25 * (1 - k), 0.6 + k); }   // a phone player's jab: cocked, then straight out in front
       else { d = h.clone().sub(chest).applyAxisAngle(new THREE.Vector3(0, 1, 0), -this.yaw); if (d.length() > 1.2 || d.lengthSq() < 1e-6) continue; }
@@ -2253,6 +2253,11 @@ class SquadPuppet {
   }
   headPos() { return this.c.headPos(new THREE.Vector3()); }
   fwd() { return new THREE.Vector3(Math.sin(this.yaw), 0, Math.cos(this.yaw)); }
+  // where this body's hand goes to eat: just in front of its own mouth, from its own head (its height, its size), not
+  // from the player's eyes: a phone's camera is at 1.6m whoever you play, so a 1.91m Lewis fed his chin and a short one
+  // his forehead. (Your own body, seen from inside, still eats at your eyes: that's where your food is)
+  mouth(out, pose) { const r = this.c.rag, k = (r.height / 1.68) * (pose.s || 1);
+    return r.animPos('head', out).addScaledVector(this.fwd(), 0.12 * k).add(_c.set(0, -0.1 * k, 0)); }
   handPos() { return this.rh.clone(); }
   // two-bone reach: put the palm on the target, with the elbow bending down and out like a real arm
   reachArm(side, target, w, out = 0.6) {

@@ -5,6 +5,7 @@
 //   - the ones behind the camera are not worked out (the saving); with the sun on, only for their shadow (no face, no
 //     springs)
 //   - coming back into view, a spring starts where the skin is (no jump)
+//   - the skin bones' pictures for the graphics chip, made straight from their moves, match their world matrices
 import { launch, newPage, startGame, checker } from './lib/game.mjs';
 
 export default async function () {
@@ -37,6 +38,11 @@ export default async function () {
       sun.castShadow = false;
       let w; for (let f = 0; f < 90; f++) w = frame(0);
       out.still = Object.fromEntries(list.map((av, i) => [av.key, w[i]]));
+      // (the bone pictures as drawn, the skin bones' made straight from their moves (hookSkin), against the same from their
+      // world matrices (written when asked for, as a point's place asks): the same to a hair, on a body walking off the origin)
+      { const m = list[0].c.rag.mesh, sk = m.skeleton; frame(0); const M = sk.boneMatrices.slice(); m.getVertexPosition(0, new T.Vector3()); let d = 0; const mm = new T.Matrix4();
+        sk.bones.forEach((bn, i) => { mm.multiplyMatrices(bn.matrixWorld, sk.boneInverses[i]); for (let q = 0; q < 16; q++) d = Math.max(d, Math.abs(mm.elements[q] - M[i * 16 + q])); });
+        out.fused = { bones: sk.bones.length, diff: +d.toExponential(2) }; }
       // (the sun on, the view still: the ones behind cast a shadow only, so they're worked out without the face and springs)
       sun.castShadow = true; for (let f = 0; f < 20; f++) w = frame(0);
       out.shadowOnly = Object.fromEntries(list.map((av, i) => [av.key, w[i] ? 'full' : av.c.rag.rig.skin.cheapN === av.c.rag.rig.skin.simN ? 'shadow' : 'none']));
@@ -54,6 +60,7 @@ export default async function () {
     console.log('  ' + JSON.stringify(r));
     C.ok(r.rigged && r.rigged.every(Boolean), `the five test bodies have detailed rigs (${JSON.stringify(r.rigged)})`);
     C.ok(r.drawn > 0 && r.stale === 0, `a body was drawn without its skin worked out that frame (${r.stale} of ${r.drawn} draws): it would show a stale pose`);
+    C.ok(r.fused && r.fused.bones > 500 && r.fused.diff < 1e-4, `the skin bones' pictures as drawn match their world matrices (${JSON.stringify(r.fused)})`);
     C.ok(r.still && r.still.front && r.still.edge && r.still.far, `the bodies in view are worked out every frame (${JSON.stringify(r.still)})`);
     C.ok(r.still && !r.still.behind && !r.still.sideBack, `the bodies behind the camera are skipped (${JSON.stringify(r.still)})`);
     C.ok(r.shadowOnly && r.shadowOnly.front === 'full' && r.shadowOnly.far === 'full' && r.shadowOnly.behind === 'shadow', `with the sun on, the bodies in view are worked out in full and the one behind for its shadow alone (${JSON.stringify(r.shadowOnly)})`);

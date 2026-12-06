@@ -249,17 +249,34 @@ The scans we have are drawn at full detail on phones already (the HIGH tier show
     a ring bone drops a driver under it; default 1%, Noah's 5%) took his 99% shake 1.39 -> 1.36 mm (old body 1.37).
     Old body -> rebuilt, torn: standing 1.8 -> 0.44%, walking 4.3 -> 0.47%, running 8.3 -> 1.37%, turning 4.0-4.5 ->
     1.0%, eating 4.4 -> 0.65%, throwing 4.3-4.6 -> 0.8-0.9%, a fall 7.6-9.9 -> 1.4-1.7%; inside 0.3-0.9 -> 0.06-0.28%.
-  - Not released yet (their rig lines are out of squad.js; chars.json has the corrected joints):
-    - Lewis (arms forward, a hood): eating's reach (palm 0.27 m from the head's middle, the limit 0.27; at the closest the
-      palm is 18 cm under and 18 cm in front of it: the test holds every player's head at 1.62 m and he's the tallest
-      at 1.91, so a fix is in the eating's aim, not his body; the hood also puts his
-      head's middle 19 cm above the head joint; raising the joint made it 0.28-0.29), and running's inside 0.19% vs his
-      old body's 0.15 with `UNDER` (0.14 without it, but then a fall shows his hood's inside: the hood on his upper back is
-      weighted to his upper arms). A run on 2026-12-06 also showed throwing's inside 0.21% vs 0.18 and a fall's 0.37 vs 0.20.
-    - Aidan (an open jacket): inside 0.27-0.68% (throwing: one big scan triangle at his right elbow, his left upper arm's
-      outside, the jacket's open edges) and standing torn 0.39% vs his old body's 0.15.
-    - Tommy: not a squad body (js/tommy.js loads `assets/tommy.glb` itself): he needs a chars.json entry and a rig path
-      of his own in tommy.js.
+  - 2.31.226, Lewis (852 bones), Aidan (851) and Tommy (764) released.
+    - Eating aims the hand at each body's own mouth (main.js `mouth()`: the head's place, 12 cm forward, 10 cm down: the palm just under the lips,
+      scaled by height), not a fixed 1.62 m; the tests hold the hand at 1.62 m x height / 1.68. A tall body (Lewis,
+      1.91 m) reaches his mouth: eat reach 0.21 against the 0.27 limit.
+    - Lewis: old body -> rebuilt, torn: running 5.8 -> 0.4%, eating 2.1 -> 1.33-1.43%, a fall 10 -> 2.7-3.5% (one run in
+      seven 4.2%, over the 4% limit: the free ragdoll's flake; Harry's eat with the new aim
+      1.41-1.46%, 1.54% in two runs of nine, limit 1.5; his old aim 1.31-1.40: he's due a rebuild, his fall fails at
+      2.31.224 too); inside
+      0.15-0.30 -> 0.07-0.16%; walking shake 1.31 -> 1.21 mm. `SUB_LEN` 0.05, `MED_X` 1, `HEMS` 0.015.
+    - Aidan: big scan triangles split before the weights (`SUB_LEN` 0.05, `SUB_DW` 0.25: only where a long edge spans
+      a bend, 24.0k -> 26.3k scan triangles, 35.1k in all; 0.1 gave 40.5k), the shoulder top kept joined in the skin
+      bones' weights (`SEAM_TOP` 1), the forearm's share cleared 10 cm up the upper arm (`FA_ABOVE`), and the sides'
+      patches and core kept under the shoulder (`SIDES_TOP` 0, `CORE_TOP` 0.04): at the default 7 cm above it his open
+      collar read as an opening and its patch showed as white spikes up his neck. Torn: running 5.8 -> 0.3%, turning
+      4.7 -> 0.15%, eating 2.8 -> 0.5%, a fall 7.5-9.3 -> 0.1%; inside 1.3-3.6 -> 0.15-0.27%.
+    - Tommy (T-posed, an open flannel shirt over a T-shirt): a chars.json entry, his rig in js/tommy.js (`TOMMY_DEF`;
+      `rs_rig='0'` still gives the old body). `TPOSE_LOW` 0.08 (the arms' weight off the chest below the armpit),
+      `armpit_arm` 0.25, `armpit_reach` 0.1, `ring_share` 0.5 (a ring bone on an arm only where the arm has half the
+      point), `blink` 0 (his eyes are separate pieces: they ride rigid face bones, detail.py "pieces"). The shirt's
+      cloth that the scan made facing in (collar, hem, sleeves) is lined (`LINING` 0.2: a turned copy 0.7 mm behind it,
+      kind 5 like a hem): without it a fall showed the collar's inside 0.45% (limit 0.40). Torn: walking 5.3 -> 0.05%,
+      running 7.3 -> 0.15%, eating 6.7 -> 0.12%, a fall 9-11 -> 0.6-1.7%; inside 0.3-0.55 -> 0.12-0.36%.
+    - smooth_cuts fixes (all three rebuilt with them; the earlier rigs still carry both, a rebuild clears them): a point
+      on a texture seam moved onto a join only if each copy of it has the edge to follow (a copy without one kept its
+      picture, smearing up to 3.5 cm of texture); merged cut points never span more than `MERGE_SPAN` 1.2 cm (on
+      Tommy's coarse back a chain of them along one big triangle's edges was drawn into one point: a star of smeared
+      shirt). Harry's shipped rig has a strip of smeared texture across his chest under the hood (2026-12-06; cause not
+      checked): rebuild him with these.
   - The exploded sheet takes `--light` (dark clothes) and `--worn` (clothes left on their parts: Harry is dressed
     head to foot). A scan whose arms already hang has them swung out a little instead of lowered from a T-pose
     (`docs/mockups/bodyparts/harry_rig.png`).

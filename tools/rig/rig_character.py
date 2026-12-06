@@ -341,7 +341,7 @@ def weights(P, idx, bones, J):
     # heat reached them over the skin, and they swung with it (the back's skin folded at the spine as an arm came forward)
     if not T_POSE and MED_X:
         ax = np.abs(W[:, 0]); f = np.clip((ax - MED_X0 * shX) / ((MED_X - MED_X0) * shX), 0, 1); f = f * f * (3 - 2 * f)
-        low = np.clip((shY - 0.02 - W[:, 1]) / 0.05, 0, 1); keep = 1 - low * (1 - f)
+        low = np.clip((shY - MED_Y - W[:, 1]) / 0.05, 0, 1); keep = 1 - low * (1 - f)
         u = np.clip((W[:, 1] - (J['spine2'][1] - 0.08)) / 0.16, 0, 1); u = u * u * (3 - 2 * u)
         for k in [ix[nm] for nm in names if nm.startswith(ARM_CHAIN)]:
             take = M[:, k] * (1 - keep); M[:, k] -= take; M[:, ix['chest']] += take * u; M[:, ix['spine_02']] += take * (1 - u)
@@ -360,11 +360,19 @@ def weights(P, idx, bones, J):
     # so never across to the side of the chest), fading out at the edge of that patch: the turn spreads over the shoulder
     # the seam joining the legs of the shorts below the crotch (scanned touching): found once the weights are settled
     # (each point on one leg or the other), and never smoothed across from here on (it's cut, and each leg capped: crotch_caps)
+    # (TPOSE_LOW: T-posed, nothing further than this under the shoulder joint, in from the elbow, is the arm's: an open
+    # shirt's side flaring out under the arm (Tommy's) took the arm's weight down to the waist, and the arm coming down
+    # pulled it inside out)
+    if T_POSE and TPOSE_LOW:
+        f = np.clip(((shY - TPOSE_LOW) - W[:, 1]) / 0.04, 0, 1); f = f * f * (3 - 2 * f); f[np.abs(W[:, 0]) > abs(J['elbow'][0])] = 0
+        u = np.clip((W[:, 1] - (J['spine2'][1] - 0.08)) / 0.16, 0, 1); u = u * u * (3 - 2 * u)
+        for k in [ix[nm] for nm in names if nm.startswith(ARM_CHAIN)]:
+            take = M[:, k] * f; M[:, k] -= take; M[:, ix['chest']] += take * u; M[:, ix['spine_02']] += take * (1 - u)
     side = np.array([(1 if nm.endswith('_l') else -1) if nm.split('_')[0] in ('thigh', 'shin', 'foot', 'toe') else 0 for nm in names], float)
     legside = (M @ side) / np.maximum(1e-9, M.sum(1)); tl = legside[tris]
     seam = (tl.max(1) > 0.6) & (tl.min(1) < -0.6); stris = tris[~seam]
     e = np.concatenate([stris[:, [0, 1]], stris[:, [1, 2]], stris[:, [2, 0]]]); e = np.concatenate([e, e[:, ::-1]])
-    if not T_POSE: e = e[arm_seam(M, e, names) == False]     # (arms down: never smoothed across where the arm touches the body)
+    if not T_POSE: e = e[~(arm_seam(M, e, names) & ((W[e, 1] < shY - CUT_BELOW).all(1) if SEAM_TOP > 1 else True))]     # (arms down: never smoothed across where the arm touches the body)
     cnt = np.bincount(e[:, 0], minlength=n).astype(float)
     sw = np.zeros(n)
     for sx in (1, -1):
@@ -390,6 +398,16 @@ def weights(P, idx, bones, J):
         M[on] += sw[on, None] * (avg - M[on])
     M /= np.maximum(1e-9, M.sum(1, keepdims=True))
     # the head is rigid above the jaw: the face never bends (a short band across the neck blends with the neck bone)
+    # (FA_ABOVE: the forearm never owns the upper arm further up it than this from the elbow. The smoothing goes a
+    # triangle a pass, and on a scan with big triangles down the sleeve (Aidan's: 6-17cm) it carried a sixth of the
+    # forearm up to the shoulder: the back of the upper arm folded in as the elbow bent)
+    if FA_ABOVE:
+        for s, sx in (('l', 1), ('r', -1)):
+            sh, el = np.array([sx * J['shoulder'][0], *J['shoulder'][1:]]), np.array([sx * J['elbow'][0], *J['elbow'][1:]])
+            u = (el - sh) / np.linalg.norm(el - sh); d = -((W - el) @ u)
+            keep = np.clip(1 - d / FA_ABOVE, 0, 1); keep = keep * keep * (3 - 2 * keep); keep[W[:, 0] * sx < 0.02] = 1
+            for nm in ('forearm_' + s, 'forearm_twist_' + s, 'hand_' + s):
+                k = ix[nm]; take = M[:, k] * (1 - keep); M[:, k] -= take; M[:, ix['upperarm_' + s]] += take
     hd, nk = ix['head'], ix['neck']
     hy = J['head'][1]; hz = J['head'][2]
     r = np.hypot(W[:, 0], W[:, 2] - hz)
@@ -503,7 +521,13 @@ FLAPS = E('FLAPS', 1)                    # drop the strips of skin left standing
 PATCH_EDGE = E('PATCH_EDGE', 1)          # the side's patch comes up to an edge that stands out (a lip) ...
 LIP_BELOW = E('LIP_BELOW', 0.12)         # ... this far below the shoulder joint and lower (the armpit tore above)
 ARM_FLAPS = E('ARM_FLAPS', 'all') or None    # the arm's flaps too ('all'), only those joined to the side ('mix')
+TPOSE_LOW = E('TPOSE_LOW', 0.0)          # T-posed: no arm's weight this far under the shoulder joint and lower, in from the elbow (m; 0: none)
+FA_ABOVE = E('FA_ABOVE', 0.0)            # the forearm's weight gone this far up the upper arm from the elbow (m; 0: as heat and smoothing left it)
+SEAM_TOP = E('SEAM_TOP', 0)              # arms down, the arm's skin kept apart from the side's: everywhere (0), or only from CUT_BELOW
+                                         # down, in the skin bones' weights (1: the top of the shoulder never touched), and the smoothing (2)
 HEMS = E('HEMS', 0.025)                  # the edges the cuts opened turned under by this much (m; 0: none)
+SUB_LEN = E('SUB_LEN', 0.0)              # big scan triangles across a bend split while longer than this (m; 0: none)
+SUB_DW = E('SUB_DW', 0.25)               # ...where their corners' drivers differ by this much (half the weights' L1 gap)
 HEM_PARTS = E('HEM_PARTS', 'all')        # whose edges: 'all', 'body', 'arm'
 FINGER_HEM = E('FINGER_HEM', 0.004)      # the fingers' sides the middle finger's cut opened, turned under (m)
 TRUNK_OWN = E('TRUNK_OWN', 1)            # the back behind the armpit is the trunk's, not the arm's ...
@@ -518,8 +542,11 @@ GEO_MIN = E('GEO_MIN', 0.08)             # ... that far apart along the skin (m)
 GEO_RATIO = E('GEO_RATIO', 1.6)          # ... or (a crease the scan joined across) this many times further along the skin than across
 GEO_ABS = E('GEO_ABS', 0.025)            # ... and at least this far (m)
 MED_X0, MED_X = E('MED_X0', 0.5), E('MED_X', 0.7)      # arms down: no arm's weight on the chest's back or front in from this much of the shoulder's x (blended out to MED_X; 0: none)
+MED_Y = E('MED_Y', 0.02)                 # ...from this far under the shoulder's height down (m; a hunched scan's upper back: less)
 CORE = E('CORE', 0.8)                   # a closed core inside the body's middle, this far out (of its skin's radius), facing out (0: none)
 CORE_TOP = E('CORE_TOP', -0.06)          # ... up to this far below the shoulder joint (m; less than 0: above it)
+SIDES_TOP = E('SIDES_TOP', 0.07)         # the sides' patches up to this far above the shoulder joint (m; an open collar under the chin
+                                         # (Aidan's) read as an opening there, the patch over it white spikes up the neck)
 UV_PROJ = E('UV_PROJ', 1)                # a patch point's picture from the nearest place on its part's skin before the cuts (0: its nearest point's)
 UNDER_TAGS = (E('UNDER_TAGS', 'sides') or '').split(',')      # ... for these patches (sides, arm, thigh)
 UNDER = E('UNDER', 0.004)                # a patch's point kept this far (m) under any skin facing out over it (0: not looked for)
@@ -750,7 +777,7 @@ def fill_patches(P, N, UV, T, J4, W4, names, J, inv):
         made.append('thigh %s %d' % (s, limb(sx, ('hip', 'knee'), 0.08, tri_body & side[T].all(1) & (P[T][:, :, 1].max(1) < hipY), np.where((A < 0.05) & side & (P[:, 1] < hipY))[0],
                                              Eb[(np.sign(Eb[:, 0]) == sx) & (Eb[:, 1] < hipY)], 0.14)))
     # the sides of the body: round the body's middle, from the hips up past the armpits
-    y0, y1 = J['hip'][1] + 0.03, shY + 0.07; step = 0.015; rows = int((y1 - y0) / step)
+    y0, y1 = J['hip'][1] + 0.03, shY + SIDES_TOP; step = 0.015; rows = int((y1 - y0) / step)
     own = np.where(A < 0.05)[0]
     inb = (P[T][:, :, 1].mean(1) > y0 - 0.03) & (P[T][:, :, 1].mean(1) < y1 + 0.03); tb = T[tri_body & inb]
     tbs = (tri_body | tri_mix) & inb & (np.abs(P[T].mean(1)[:, 0]) < abs(J['shoulder'][0]))
@@ -878,6 +905,50 @@ def hems(P, N, UV, T0, keep, base, J4, W4, names, J, inv):
                 tris=np.array(tris, np.int64).reshape(-1, 3), copy=np.full(len(v), 5, np.int64))
 
 
+def subdivide(P, N, UV, T, J4, W4, nd, passes=3):
+    """Big scan triangles across a bend, split: the scans' triangles reach 17 cm where they're flat, and one that spans
+    a bend (its corners on drivers that move apart: an elbow, the chest twisting over the belly) folds through itself,
+    however smooth the weights are. Each long edge of such a triangle is split at its middle, and so is every triangle
+    on that edge (found by the points' places, so a texture seam splits on both sides: no cracks); a triangle with one,
+    two or three edges split becomes two, three or four. Points are only added (the scan's own keep their numbers)."""
+    if not SUB_LEN: return P, N, UV, T
+    P, N, UV, T = P.copy(), N.copy(), UV.copy(), T.copy()
+    Wd = np.zeros((len(P), nd)); np.add.at(Wd, (np.repeat(np.arange(len(P)), J4.shape[1]), J4.reshape(-1)), W4.reshape(-1))
+    n_in = len(T)
+    for it in range(passes):
+        wid = np.unique(np.round(P * 1e5).astype(np.int64), axis=0, return_inverse=True)[1].reshape(-1)
+        E3 = [(0, 1), (1, 2), (2, 0)]
+        L = np.stack([np.linalg.norm(P[T[:, a]] - P[T[:, b]], axis=1) for a, b in E3], 1)
+        D = np.stack([np.abs(Wd[T[:, a]] - Wd[T[:, b]]).sum(1) / 2 for a, b in E3], 1)
+        pick = (L.max(1) > SUB_LEN) & (D.max(1) > SUB_DW)
+        if not pick.any(): break
+        marked = set()
+        for t in np.where(pick)[0]:
+            for e, (a, b) in enumerate(E3):
+                if L[t, e] > 0.6 * SUB_LEN: marked.add(tuple(sorted((wid[T[t, a]], wid[T[t, b]]))))
+        mids, newP, newN, newUV, newW, out = {}, [], [], [], [], []
+        def mid(a, b):
+            k = (min(a, b), max(a, b))
+            if k not in mids:
+                mids[k] = len(P) + len(newP); newP.append((P[a] + P[b]) / 2); nn = N[a] + N[b]; newN.append(nn / max(1e-9, np.linalg.norm(nn)))
+                newUV.append((UV[a].astype(np.float64) + UV[b]) / 2); newW.append((Wd[a] + Wd[b]) / 2)
+            return mids[k]
+        for t in range(len(T)):
+            v = T[t]; m = [tuple(sorted((wid[v[a]], wid[v[b]]))) in marked for a, b in E3]; k = sum(m)
+            if not k: out.append(v); continue
+            r = [0, 1, 2]
+            if k == 1: r = [m.index(True), (m.index(True) + 1) % 3, (m.index(True) + 2) % 3]      # (the split edge first)
+            elif k == 2: u = m.index(False); r = [(u + 1) % 3, (u + 2) % 3, u]      # (the edge left whole last: c -> a)
+            a, b, c = v[r[0]], v[r[1]], v[r[2]]
+            if k == 1: x = mid(a, b); out += [(a, x, c), (x, b, c)]
+            elif k == 2: x, y = mid(a, b), mid(b, c); out += [(x, b, y), (a, x, y), (a, y, c)]
+            else: x, y, z = mid(a, b), mid(b, c), mid(c, a); out += [(a, x, z), (x, b, y), (z, y, c), (x, y, z)]
+        P = np.concatenate([P, np.array(newP)]); N = np.concatenate([N, np.array(newN)]); UV = np.concatenate([UV, np.array(newUV, UV.dtype)])
+        Wd = np.concatenate([Wd, np.array(newW)]); T = np.array(out, np.int64)
+    print('subdivided: big triangles across a bend split (longer than %.0f cm): %d -> %d triangles' % (SUB_LEN * 100, n_in, len(T)))
+    return P, N, UV, T
+
+
 def all_cuts(P, N, UV, T, J4, W4, names, inv, legside, J, mid=None):
     """The crotch's caps, the arms' (crotch_caps, arm_caps) and the openings an arm leaves (fill_patches), together:
     (triangles kept, the new points, or None). New points' copy: 0 a cap's, 4 a patch's (src: the
@@ -898,8 +969,9 @@ def all_cuts(P, N, UV, T, J4, W4, names, inv, legside, J, mid=None):
         if c0 is not None: e3['copy'][c0:] = 7      # (the core's: kept apart from the patches)
         if b0 is not None: e3['copy'][b0:] = 8      # (the patches' backs: likewise)
     e4 = hems(P, N, UV, T, keep if mid is None else keep & mid, k1, J4, W4, names, J, inv)
+    e5 = lining(P, N, UV, T[keep if mid is None else keep & mid], J4, W4, names, J)      # (kind 5, as a hem: carried as the cloth it lines)
     out, n0 = None, len(P)
-    for e in (e1, e2, e3, e4):
+    for e in (e1, e2, e3, e4, e5):
         if e is None: continue
         e.setdefault('src', np.full(len(e['P']), -1, np.int64)); e['tris'] = e['tris'].reshape(-1, 3)
         e.setdefault('isl', np.full(len(e['P']), -1, np.int64))
@@ -907,6 +979,37 @@ def all_cuts(P, N, UV, T, J4, W4, names, inv, legside, J, mid=None):
         t2 = e['tris'].copy(); t2[t2 >= n0] += len(out['P'])
         out = {key: np.concatenate([out[key], e[key] if key != 'tris' else t2]) for key in ('P', 'N', 'UV', 'J4', 'W4', 'copy', 'src', 'isl', 'tris')}
     return keep, split_uvs(P, N, UV, J4, W4, out, T)
+
+
+LINING = E('LINING', 0.0)               # cloth the scan made facing in (a collar's inside, a hem's) lined behind (0: none; 0.5: triangles facing in by more than 60 degrees)
+LINING_GAP = E('LINING_GAP', 0.0007)    # the lining this far behind the cloth (m)
+
+
+def lining(P, N, UV, T, J4, W4, names, J):
+    """The body's cloth that the scan made facing in (Tommy's collar and shirt hem, seen from inside: no outside of their
+    own) backed by a lining: each triangle again, turned round, LINING_GAP behind it, its points carried as the cloth's.
+    So when a fall turns the inside of a collar to the camera, it shows the cloth from behind, not the skin's inside."""
+    if not LINING: return None
+    AC = np.array([nm.startswith(ARM_CHAIN) for nm in names]); A = (W4 * AC[J4]).sum(1)
+    fn = np.cross(P[T[:, 1]] - P[T[:, 0]], P[T[:, 2]] - P[T[:, 0]]); fl = np.linalg.norm(fn, axis=1); fn = fn / np.maximum(1e-12, fl)[:, None]
+    c = P[T].mean(1); zc = np.median(P[:, 2]); out = np.stack([c[:, 0], np.zeros(len(c)), c[:, 2] - zc], 1)
+    # (in: towards the body's middle, or on a sleeve towards the arm's own line, shoulder to wrist)
+    arm = (A[T] >= 0.5).all(1); sx = np.where(c[:, 0] >= 0, 1, -1)
+    for s_ in (1, -1):
+        m = arm & (sx == s_); pts = [np.array(J[k], float) * [s_, 1, 1] for k in ('shoulder', 'elbow', 'wrist')]; best = np.full(m.sum(), 9.0); q = np.zeros((m.sum(), 3))
+        for a_, b_ in zip(pts[:-1], pts[1:]):
+            d = b_ - a_; t = np.clip((c[m] - a_) @ d / (d @ d), 0, 1); qq = a_ + t[:, None] * d; r = np.linalg.norm(c[m] - qq, axis=1); k = r < best; best[k] = r[k]; q[k] = qq[k]
+        out[m] = c[m] - q
+    out /= np.maximum(1e-9, np.linalg.norm(out, axis=1))[:, None]
+    sleeve = arm & (np.abs(c[:, 0]) < abs(J['wrist'][0]) - 0.03) if is_tpose(J) else np.zeros(len(T), bool)      # (arms out: the sleeves, not the hands)
+    pick = ((fn * out).sum(1) < -LINING) & (((A[T] < 0.5).all(1) & (c[:, 1] > J['hip'][1] - 0.2) & (c[:, 1] < J['head'][1])) | sleeve) & (fl > 1e-12)
+    if not pick.any(): return None
+    Tp = T[pick]; v = np.unique(Tp); at = np.full(len(P), -1, np.int64); at[v] = np.arange(len(v))
+    vn = np.zeros((len(v), 3)); np.add.at(vn, at[Tp].reshape(-1), np.repeat(fn[pick], 3, 0)); vn /= np.maximum(1e-9, np.linalg.norm(vn, axis=1))[:, None]
+    n0 = len(P); tris = (at[Tp] + n0)[:, [0, 2, 1]]
+    print('lining: %d triangles of cloth facing in (%d on the sleeves), lined %.1f mm behind' % (len(Tp), (pick & sleeve).sum(), LINING_GAP * 1000))
+    return dict(P=(P[v] - vn * LINING_GAP).astype(np.float32), N=(-vn).astype(np.float32), UV=UV[v], J4=J4[v], W4=W4[v], src=v.astype(np.int64),
+                tris=tris.astype(np.int64), copy=np.full(len(v), 5, np.int64))
 
 
 UV_TOL = E('UV_TOL', 4.0)       # a new triangle whose texture is this many times the scan's own texture scale (UV a metre) ...
@@ -972,6 +1075,8 @@ CORNER_REL = E('CORNER_REL', 0.25)  # a cut point nearer a triangle's other corn
 CORNER_M = E('CORNER_M', 0.003)     # up to this far (the triangle across that edge folds by as much)
 MERGE_M = E('MERGE_M', 0.004)   # two cut points across one triangle closer than this (m) are one ...
 MERGE_REL = E('MERGE_REL', 0.3)  # ... or than this share of the shorter edge they're on
+MERGE_SPAN = E('MERGE_SPAN', 0.012)  # ... and never more of them made one than lie within this (m): on a coarse scan (Tommy's back) a chain of
+                                     # them along the join, each near the next, was drawn into one point, the texture round it smeared in a star
 MIN_ANG = E('MIN_ANG', 15.0)    # ... and leaves no triangle round it with an angle under this (degrees), nor turned over
 CUT_BAND = E('CUT_BAND', 0.06)  # the most (m) a join moves from where the weights put it
 CUTS = E('CUTS', 1)
@@ -1128,6 +1233,7 @@ def smooth_cuts(P, N, UV, T, J4, W4, names, J, kind=None, carry=None):
         for x, y in ((tri[0], tri[1]), (tri[1], tri[2]), (tri[2], tri[0])): ue.setdefault((winv[x], winv[y]), []).append((x, y)); ue.setdefault((winv[y], winv[x]), []).append((y, x))
     copies = {}
     for v in range(n): copies.setdefault(winv[v], []).append(v)
+    used = np.zeros(n, bool); used[np.asarray(T).reshape(-1)] = True
     wt = {}
     for ti, tri in enumerate(Tw):
         for v in set(tri.tolist()): wt.setdefault(v, []).append(ti)
@@ -1147,6 +1253,9 @@ def smooth_cuts(P, N, UV, T, J4, W4, names, J, kind=None, carry=None):
         if on[b]: continue
         tgt = X[a] * (1 - t) + X[b] * t; Ca = CW[a] * (1 - t) + CW[b] * t
         if not ok_move(a, tgt): continue
+        # (a point on a seam in the texture moves only if each copy of it has the edge to follow in its own piece of the
+        # texture: a copy without one kept its picture where the point was, and its triangles smeared the texture)
+        if any(used[v] and next((y for x, y in ue.get((a, b), []) if x == v), None) is None for v in copies[a]): continue
         for v in copies[a]:
             u = next((y for x, y in ue.get((a, b), []) if x == v), None)
             P[v] = tgt
@@ -1169,7 +1278,7 @@ def smooth_cuts(P, N, UV, T, J4, W4, names, J, kind=None, carry=None):
     # same place and weights, so no hair-thin triangle between them is pulled apart as the body bends)
     ck = lambda a, b: (a, b) if a < b else (b, a)
     cpos = {k: X[k[0]] * (1 - cutp[k]) + X[k[1]] * cutp[k] for k in cutp if k[0] < k[1]}
-    par = {k: k for k in cpos}
+    par = {k: k for k in cpos}; box = {k: (cpos[k], cpos[k]) for k in cpos}
     def find(k):
         while par[k] != k: par[k] = par[par[k]]; k = par[k]
         return k
@@ -1178,7 +1287,12 @@ def smooth_cuts(P, N, UV, T, J4, W4, names, J, kind=None, carry=None):
         for i in range(len(ks)):
             for j in range(i + 1, len(ks)):
                 lim = max(MERGE_M, MERGE_REL * min(np.linalg.norm(X[ks[i][0]] - X[ks[i][1]]), np.linalg.norm(X[ks[j][0]] - X[ks[j][1]])))
-                if np.linalg.norm(cpos[ks[i]] - cpos[ks[j]]) < lim: par[find(ks[i])] = find(ks[j])
+                if np.linalg.norm(cpos[ks[i]] - cpos[ks[j]]) < lim:
+                    ri, rj = find(ks[i]), find(ks[j])
+                    if ri == rj: continue
+                    lo, hi = np.minimum(box[ri][0], box[rj][0]), np.maximum(box[ri][1], box[rj][1])
+                    if np.linalg.norm(hi - lo) > MERGE_SPAN: continue      # (never a chain of them along a big triangle's edges, drawn into one point)
+                    par[ri] = rj; box[rj] = (lo, hi)
     groups = {}
     for k in cpos: groups.setdefault(find(k), []).append(k)
     gpos, gwt = {}, {}
@@ -1332,7 +1446,7 @@ def compact(js, binb):
     return out
 
 
-def write_glb(src, out, J4, W4, bones, rig, cut=None, extra=None):
+def write_glb(src, out, J4, W4, bones, rig, cut=None, extra=None, base=None):
     js, binb = read_glb(src)
     def add(arr, comp, typ, normalized=False, target=None):
         while len(binb) % 4: binb.append(0)
@@ -1350,7 +1464,7 @@ def write_glb(src, out, J4, W4, bones, rig, cut=None, extra=None):
     if extra is not None:       # (new points: the crotch caps; and points moved: extra['moved'], smooth_cuts)
         for nm, k in (('POSITION', 'P'), ('NORMAL', 'N'), ('TEXCOORD_0', 'UV')):
             if nm not in prim['attributes']: continue
-            arr = np.concatenate([accessor(js, binb, prim['attributes'][nm]), extra[k]]).astype(np.float32)
+            arr = np.concatenate([base[k] if base is not None else accessor(js, binb, prim['attributes'][nm]), extra[k]]).astype(np.float32)      # (base: the scan's points as subdivide left them)
             if extra.get('moved') is not None: arr[extra['moved']['v']] = extra['moved'][k]
             i = add(arr, 5126, {2: 'VEC2', 3: 'VEC3'}[arr.shape[1]], target=34962)
             if nm == 'POSITION': js['accessors'][i]['min'] = [float(v) for v in arr.min(0)]; js['accessors'][i]['max'] = [float(v) for v in arr.max(0)]

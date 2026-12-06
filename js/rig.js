@@ -191,17 +191,32 @@ function hookSkin(rag) {
     const inv = sk.boneInverses, nb = sk.bones.length, it = new Float32Array(nb * 3), plain = new Uint8Array(nb);
     for (let i = 0; i < nb; i++) { const e = inv[i].elements; it.set([e[12], e[13], e[14]], i * 3);
       plain[i] = (Math.abs(e[0] - 1) + Math.abs(e[5] - 1) + Math.abs(e[10] - 1) + Math.abs(e[1]) + Math.abs(e[2]) + Math.abs(e[4]) + Math.abs(e[6]) + Math.abs(e[8]) + Math.abs(e[9]) + Math.abs(e[3]) + Math.abs(e[7]) + Math.abs(e[11]) + Math.abs(e[15] - 1)) < 1e-6 ? 1 : 0; }
+    // (and the skin bones straight from their moves (syncSkin's [M | X]) and the body's place: one pass, no world matrix
+    // written for each of 800 bones first. Their world matrices are only written when something asks a point where it
+    // is (applyBoneTransform: tests, a ray), see fuse below)
+    const K0 = rag.rig.skin ? rag.rig.skin.K : 0, ND0 = nb - K0;
+    let fuse = K0 > 0 && ND0 >= 0 && rag.bones && rag.bones.length === nb; for (let i = ND0; fuse && i < nb; i++) if (!plain[i] || sk.bones[i] !== rag.bones[i]) fuse = false;
     sk.update = function () { const k = rag.rig && rag.rig.skin; if (!k || this.bones.length !== nb) return up.call(this);
       if (k.dirty || (k.cheap && !SHADOW)) workSkin(rag, SHADOW);
-      const B = this.bones, M = this.boneMatrices;
-      for (let i = 0; i < nb; i++) { const e = B[i].matrixWorld.elements, o = i * 16;
+      const B = this.bones, M = this.boneMatrices, n1 = fuse && k.K === K0 ? ND0 : nb;
+      for (let i = 0; i < n1; i++) { const e = B[i].matrixWorld.elements, o = i * 16;
         if (!plain[i]) { _om.multiplyMatrices(B[i].matrixWorld, inv[i]).toArray(M, o); continue; }
         const tx = it[i * 3], ty = it[i * 3 + 1], tz = it[i * 3 + 2];
         M[o] = e[0]; M[o + 1] = e[1]; M[o + 2] = e[2]; M[o + 3] = 0; M[o + 4] = e[4]; M[o + 5] = e[5]; M[o + 6] = e[6]; M[o + 7] = 0; M[o + 8] = e[8]; M[o + 9] = e[9]; M[o + 10] = e[10]; M[o + 11] = 0;
         M[o + 12] = e[0] * tx + e[4] * ty + e[8] * tz + e[12]; M[o + 13] = e[1] * tx + e[5] * ty + e[9] * tz + e[13]; M[o + 14] = e[2] * tx + e[6] * ty + e[10] * tz + e[14]; M[o + 15] = 1; }
+      if (n1 < nb) {      // (the skin bones: the body's place G times [M | X] times the bind's move t: [G.M | G.(M.t + X)])
+        const G = groupMatrix(rag).elements, L = k.local, g0 = G[0], g1 = G[1], g2 = G[2], g4 = G[4], g5 = G[5], g6 = G[6], g8 = G[8], g9 = G[9], g10 = G[10], g12 = G[12], g13 = G[13], g14 = G[14];
+        for (let j = 0; j < K0; j++) { const i = ND0 + j, o = i * 16, l = j * 12, tx = it[i * 3], ty = it[i * 3 + 1], tz = it[i * 3 + 2];
+          const a0 = L[l], a1 = L[l + 1], a2 = L[l + 2], a3 = L[l + 3], a4 = L[l + 4], a5 = L[l + 5], a6 = L[l + 6], a7 = L[l + 7], a8 = L[l + 8];
+          const yx = a0 * tx + a3 * ty + a6 * tz + L[l + 9], yy = a1 * tx + a4 * ty + a7 * tz + L[l + 10], yz = a2 * tx + a5 * ty + a8 * tz + L[l + 11];
+          M[o] = g0 * a0 + g4 * a1 + g8 * a2; M[o + 1] = g1 * a0 + g5 * a1 + g9 * a2; M[o + 2] = g2 * a0 + g6 * a1 + g10 * a2; M[o + 3] = 0;
+          M[o + 4] = g0 * a3 + g4 * a4 + g8 * a5; M[o + 5] = g1 * a3 + g5 * a4 + g9 * a5; M[o + 6] = g2 * a3 + g6 * a4 + g10 * a5; M[o + 7] = 0;
+          M[o + 8] = g0 * a6 + g4 * a7 + g8 * a8; M[o + 9] = g1 * a6 + g5 * a7 + g9 * a8; M[o + 10] = g2 * a6 + g6 * a7 + g10 * a8; M[o + 11] = 0;
+          M[o + 12] = g0 * yx + g4 * yy + g8 * yz + g12; M[o + 13] = g1 * yx + g5 * yy + g9 * yz + g13; M[o + 14] = g2 * yx + g6 * yy + g10 * yz + g14; M[o + 15] = 1; } }
       if (this.boneTexture !== null) this.boneTexture.needsUpdate = true; }; }
   if (rag.__rigHooked === m) return; rag.__rigHooked = m;
   rag.group.traverse(o => { if (!o.isSkinnedMesh || o.__rigHook) return; o.__rigHook = true; const ob = o.onBeforeRender, os = o.onBeforeShadow;
+    const abt = o.applyBoneTransform; o.applyBoneTransform = function (i, v) { const k = rag.rig && rag.rig.skin; if (k && k.worldStale) writeWorld(rag, k); return abt.call(this, i, v); };
     const chk = (me, sh) => { const k = rag.rig && rag.rig.skin; if (k && (k.dirty || (k.cheap && !sh))) { workSkin(rag, sh); me.skeleton.update(); } };
     o.onBeforeRender = function (...a) { shadowHook(a[0]); chk(this, false); return ob.apply(this, a); };
     o.onBeforeShadow = function (...a) { shadowHook(a[0]); chk(this, true); return os.apply(this, a); }; });
@@ -221,7 +236,7 @@ function workSkin(rag, shadowOnly) {
   if (shadowOnly) { k.cheapN = k.simN; STAT.shadow++; }
   else { if (k.doneN !== k.simN - 1) k.sp.on = false;      // (not worked out in full last frame: the springs start again here)
     k.doneN = k.simN; }
-  syncSkin(rag, k.cheap); rigWorld(rag);
+  syncSkin(rag, k.cheap); k.worldStale = true;      // (the skin bones' world matrices: written when asked for, writeWorld)
   STAT.n++; STAT.ms += performance.now() - t0;
 }
 const DQ = { blend: 0, soft: 1, corr: 2, face: 3, finger: 4 };
@@ -409,10 +424,14 @@ function syncSkin(rag, cheap) {
 // The skin bones' world matrices (after the body's group has been scaled: ragdoll.js sync calls this last). A bone's bind
 // matrix is a move to its head, so its matrix now is [M | X] in the group, times the group's
 const _G = new THREE.Matrix4(), _om = new THREE.Matrix4();
-export function rigWorld(rag) {
-  const R = rag.rig, k = R && R.skin; if (!k || k.dirty) return;
-  const g = rag.group; g.updateMatrix(); if (g.parent) _G.multiplyMatrices(g.parent.matrixWorld, g.matrix); else _G.copy(g.matrix);
-  const G = _G.elements, id = G[0] === 1 && G[5] === 1 && G[10] === 1 && !G[1] && !G[2] && !G[4] && !G[6] && !G[8] && !G[9] && !G[12] && !G[13] && !G[14];
+export function rigWorld(rag) { const R = rag.rig, k = R && R.skin; if (!k || k.dirty) return; writeWorld(rag, k); }
+// (the body's place: its group's matrix in the world, as it is now)
+function groupMatrix(rag) { const g = rag.group; g.updateMatrix(); if (g.parent) _G.multiplyMatrices(g.parent.matrixWorld, g.matrix); else _G.copy(g.matrix); return _G; }
+// (each skin bone's world matrix, [M | X] in the body's place: only for something that reads them (applyBoneTransform:
+// a point's place for a test or a ray), the drawing makes its bone pictures straight from [M | X] (hookSkin))
+function writeWorld(rag, k) {
+  k.worldStale = false;
+  const G = groupMatrix(rag).elements, id = G[0] === 1 && G[5] === 1 && G[10] === 1 && !G[1] && !G[2] && !G[4] && !G[6] && !G[8] && !G[9] && !G[12] && !G[13] && !G[14];
   const L = k.local, bones = rag.bones, ND = k.ND;
   if (id) for (let j = 0; j < k.K; j++) {
     const o = j * 12, e = bones[ND + j].matrixWorld.elements;
