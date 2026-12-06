@@ -56,6 +56,7 @@ def arm_up(d, sx):
 
 def main():
     who = sys.argv[1] if len(sys.argv) > 1 else 'ronnie'; C = CFG[who]
+    DRV_MIN = float(os.environ.get('DRV_MIN', C.get('drv_min', 0.01)))
     src = os.path.join(ROOT, C['src']); out = os.path.join(ROOT, C['out'])
     js, binb = RC.read_glb(src); prim = js['meshes'][0]['primitives'][0]
     P = RC.accessor(js, binb, prim['attributes']['POSITION']).astype(np.float64)
@@ -267,7 +268,10 @@ def main():
         v = b['v']; f = np.where(np.isfinite(D0[kk]))[0]; g = np.exp(-(D0[kk, f] / SMOOTH_C) ** 2); c = (g @ CW[f]) / g.sum()
         if b['kind'] in ('face', 'finger'): c = CW[v]
         if 'cmix' in b['p']: c = np.zeros(ND); [c.__setitem__(ix[nm], w) for nm, w in b['p'].pop('cmix')]
-        top = np.argsort(-c)[:4]; cw = c[top]; top, cw = top[cw > 0.01], cw[cw > 0.01]; cw = cw / cw.sum()
+        # (a limb's ring bone drops a driver it barely has (chars.json drv_min, default 1%): a mid-shin bone with a few
+        # per cent of the thigh (from the averaging) swings with the thigh's every wobble, far from the knee)
+        dmin = DRV_MIN if b['kind'] == 'blend' else 0.01
+        top = np.argsort(-c)[:4]; cw = c[top]; top, cw = top[cw > dmin], cw[cw > dmin]; cw = cw / cw.sum()
         sk.append(dict(name=b['name'], head=[float(x) for x in W[v]], tail=[float(x) for x in W[v] + WN[v] * 0.02], parent=names[int(top[0])],
                        kind=b['kind'], c=[[int(i), round(float(w), 4)] for i, w in zip(top, cw)], n=[round(float(x), 4) for x in WN[v]], p=b['p'], v=v))
     print('skin bones: %d (%s)' % (len(sk), ', '.join('%s %d' % (k, sum(1 for b in sk if b['kind'] == k)) for k in ('blend', 'soft', 'corr', 'face', 'finger'))))

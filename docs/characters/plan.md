@@ -243,14 +243,19 @@ The scans we have are drawn at full detail on phones already (the HIGH tier show
     a fall 11-12 -> 0.8-1.4%; inside 0.4-0.8 -> 0.08-0.22%. Oliver standing 0.5-0.6 -> 0.15%, walking 3.4 -> 0.26%,
     running 6.6 -> 0.33%, turning 3.5 -> 0.2-0.4%, eating 1.5-1.8 -> 0.65%, throwing 3.5-3.7 -> 0.46%, a fall 10 ->
     0.95%; inside 0.7-1.7 -> 0.10-0.25%. Skin shake walking (99% of points) Dylan 1.26 -> 1.12 mm, Oliver 1.25 -> 1.14.
+  - 2.31.223, Noah (828 bones) released. His walking shake was the last check: a mid-shin ring bone carried 4.5% of
+    the thigh (from the drivers' averaging, `SMOOTH_C`), so it swung with the thigh's every wobble 13 cm under the knee
+    (found with a list of the worst-shaking skin points, their bones and weights). `drv_min` in chars.json (detail.py:
+    a ring bone drops a driver under it; default 1%, Noah's 5%) took his 99% shake 1.39 -> 1.36 mm (old body 1.37).
+    Old body -> rebuilt, torn: standing 1.8 -> 0.44%, walking 4.3 -> 0.47%, running 8.3 -> 1.37%, turning 4.0-4.5 ->
+    1.0%, eating 4.4 -> 0.65%, throwing 4.3-4.6 -> 0.8-0.9%, a fall 7.6-9.9 -> 1.4-1.7%; inside 0.3-0.9 -> 0.06-0.28%.
   - Not released yet (their rig lines are out of squad.js; chars.json has the corrected joints):
-    - Noah: everything passes but walking's skin shake (99% of points 1.39 vs his old body's 1.37 mm: his right knee's
-      correctives and shin, `RIG_TRACE=knee_corr_r_01_01` peaks as he sets off). Torn 1.8-10 -> 0.4-1.4%, inside 0.3-0.8 ->
-      0.07-0.24%.
-    - Lewis (arms forward, a hood): eating's reach (palm 0.27 m from the head's middle, the limit 0.27: the hood puts his
+    - Lewis (arms forward, a hood): eating's reach (palm 0.27 m from the head's middle, the limit 0.27; at the closest the
+      palm is 18 cm under and 18 cm in front of it: the test holds every player's head at 1.62 m and he's the tallest
+      at 1.91, so a fix is in the eating's aim, not his body; the hood also puts his
       head's middle 19 cm above the head joint; raising the joint made it 0.28-0.29), and running's inside 0.19% vs his
       old body's 0.15 with `UNDER` (0.14 without it, but then a fall shows his hood's inside: the hood on his upper back is
-      weighted to his upper arms).
+      weighted to his upper arms). A run on 2026-12-06 also showed throwing's inside 0.21% vs 0.18 and a fall's 0.37 vs 0.20.
     - Aidan (an open jacket): inside 0.27-0.68% (throwing: one big scan triangle at his right elbow, his left upper arm's
       outside, the jacket's open edges) and standing torn 0.39% vs his old body's 0.15.
     - Tommy: not a squad body (js/tommy.js loads `assets/tommy.glb` itself): he needs a chars.json entry and a rig path

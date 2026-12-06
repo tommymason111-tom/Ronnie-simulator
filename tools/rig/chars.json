@@ -1116,7 +1116,8 @@
     0.02,
     0.032
    ]
-  }
+  },
+  "drv_min": 0.05
  },
  "oliver": {
   "src": "assets/squad/oliver.glb",

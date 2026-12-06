@@ -121,6 +121,8 @@ export const SQUAD = {
   noah: {
     name: 'Noah', color: '#C62828', voicePitch: 0.75,
     model: './assets/squad/noah.glb', modelBody: { h: 1.73, girth: 1.5, bind: { zOff: -0.03, sh: [0.25, 1.42, -0.03], el: [0.34, 1.17, -0.03], ha: [0.37, 0.80, 0], hipX: 0.13, hipY: 0.86, kneeY: 0.47, neckY: 1.48, topY: 1.72, headZ: -0.01, chestW: 0.25, chestD: 0.18, pelvisW: 0.20, arm: 0.07, leg: 0.10 } },
+    // the detailed rig (tools/rig: autojoints.py, detail.py; js/rig.js), its bind = the rig's joints (tools/rig/chars.json)
+    rig: { on: true, model: './assets/squad/noah_rig.glb', bind: { sh: [0.25, 1.42, -0.075], el: [0.303, 1.165, -0.075], ha: [0.342, 0.781, 0.013], hipX: 0.13, hipY: 0.86, kneeY: 0.47, kneeX: 0.13, ankX: 0.196, neckY: 1.5, topY: 1.72, headZ: -0.014, zOff: -0.009, chestW: 0.25, chestD: 0.18, pelvisW: 0.20, arm: 0.07, leg: 0.10 } },
     body: { h: 1.78, sw: 1.35, girth: 1.7, limb: 1.25 },
     koMul: 1.8,
     look: { skin: SKIN.warm, hair: { style: 'short', color: 0x5a3a22 }, beard: { style: 'stubble', color: 0x5a3a22 }, top: 0xc62828, top2: 0xffffff, pattern: 'hoops', sleeves: 'short', bottom: 0x1b1b1b, legs: 'shorts', shoes: 0x111111 },
