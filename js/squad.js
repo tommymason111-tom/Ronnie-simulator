@@ -778,9 +778,6 @@ export class SquadMember extends Character {
       case 'chloe':   // arms crossed: disappointed
         r.aim('uArmL', 0.2, -1, 0.35); r.aim('lArmL', -1, 0.15, 0.3); r.aim('uArmR', -0.2, -1, 0.35); r.aim('lArmR', 1, 0.2, 0.3);
         break;
-      case 'dylan':   // can't keep still
-        r.pose.chest.setFromAxisAngle(_v.set(0, 1, 0), Math.sin(t * 6) * 0.15);
-        break;
       case 'noah':    // rugby stance
         r.aim('uLegL', 0.2, -1, 0.05); r.aim('uLegR', -0.2, -1, 0.05); r.aim('uArmL', 0.3, -1, 0.2); r.aim('uArmR', -0.3, -1, 0.2);
         break;
