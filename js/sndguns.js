@@ -325,7 +325,7 @@ export const GUNSYS = {
     my.scoped = scoped;
     // VR: on the right controller
     const h = xr ? (P.hands || []).find(h => h.source && h.handedness === 'right' && h.ctrl) : null, vrOn = alive && !!h && !acting;
-    if (vrOn && (!this.vrGun || this.vrGun.userData.gun !== my.gun)) { if (this.vrGun && this.vrGun.parent) this.vrGun.parent.remove(this.vrGun); this.vrGun = newGun(my.gun); this.vrGun.add(this.mkFlash()); }
+    if (vrOn && (!this.vrGun || this.vrGun.userData.gun !== my.gun)) { if (this.vrGun && this.vrGun.parent) this.vrGun.parent.remove(this.vrGun); this.vrGun = newGun(my.gun); this.vrGun.userData.fp = true; this.vrGun.add(this.mkFlash()); }
     if (this.vrGun) { if (vrOn && this.vrGun.parent !== h.ctrl) h.ctrl.add(this.vrGun); if (!vrOn && this.vrGun.parent) this.vrGun.parent.remove(this.vrGun); this.vrGun.visible = vrOn;
       if (vrOn) this.poseVR(dt, G, h); }
     this.othersGuns(dt);
@@ -342,7 +342,7 @@ export const GUNSYS = {
     const actG = new THREE.Group(), bomb = new THREE.Mesh(bombG, vcLambert), pl = new THREE.Mesh(pliers, vcPhong), aH = new THREE.Mesh(hg.r, vcLambert); actG.add(bomb); actG.add(pl); actG.add(aH); actG.visible = false;
     vm.add(g); vm.add(actG); vm.traverse(o => { o.frustumCulled = false; o.renderOrder = 5; });
     vm.userData = { gun: this.my.gun, food: foodGuns(), team: me ? me.team : null, g, rH, lH, lHold, shell, flash: fl, actG, bomb, pl, aH, sway: new THREE.Vector2(), swayV: new THREE.Vector2(), bob: 0, kick: 0 };
-    P.camera.add(vm); this.vm = vm;
+    vm.userData.fp = true; P.camera.add(vm); this.vm = vm;      // (fp: first-person, hidden while you watch your own emote: main.js fpHide)
   },
   mkFlash() { if (!flashMat) { flashMat = new THREE.MeshBasicMaterial({ map: flashTexture(), transparent: true, depthWrite: false, side: THREE.DoubleSide, blending: THREE.AdditiveBlending, color: 0xffd890 }); fGeo = flashGeo(); }
     const m = new THREE.Mesh(fGeo, flashMat); m.name = 'flash'; m.visible = false; m.frustumCulled = false; m.renderOrder = 6; return m; },

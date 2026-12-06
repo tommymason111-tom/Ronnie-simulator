@@ -69,7 +69,7 @@ export function setupTouch(cb) {
   const zm = root.querySelector('#btn-zoom'), showZoom = (on) => { zm.classList.toggle('on', on); zm.textContent = on ? '\uE01D ZOOMED' : '\uE01D ZOOM'; };
   press(zm, () => showZoom(cb.onZoom()));
   // mouse wheel zooms too (while it's allowed)
-  window.addEventListener('wheel', (e) => { if (!root.classList.contains('on') || !zm.classList.contains('show')) return; showZoom(cb.onZoom(e.deltaY < 0)); }, { passive: true });          // tap to switch sprinting on / off (no cooldown)
+  window.addEventListener('wheel', (e) => { if (e.target === cb.canvas && cb.onPinch && cb.onPinch(e.deltaY > 0 ? 1.12 : 1 / 1.12)) return; if (!root.classList.contains('on') || !zm.classList.contains('show')) return; showZoom(cb.onZoom(e.deltaY < 0)); }, { passive: true });          // tap to switch sprinting on / off (no cooldown)
 
   // ---- emotes (multiplayer): the button opens a wheel, tap one ----
   const emb = root.querySelector('#btn-emote'), wheel = root.querySelector('#emote-wheel');
@@ -106,6 +106,9 @@ export function setupTouch(cb) {
     const l = looks.get(e.pointerId); if (!l) return;
     const dx = e.clientX - l.x, dy = e.clientY - l.y; l.x = e.clientX; l.y = e.clientY;
     l.moved += Math.abs(dx) + Math.abs(dy);
+    // two fingers on the view: a pinch (your emote's camera zooms; anything else, it's still a look)
+    if (looks.size >= 2 && cb.onPinch) { let o = null; for (const [id, v] of looks) if (id !== e.pointerId) { o = v; break; }
+      const d0 = Math.hypot(l.x - dx - o.x, l.y - dy - o.y), d1 = Math.hypot(l.x - o.x, l.y - o.y); if (d0 > 8 && d1 > 8 && cb.onPinch(d0 / d1)) return; }
     const k = e.pointerType === 'mouse' ? 0.004 : 0.006;
     cb.onLook(dx * k, dy * k);
   });

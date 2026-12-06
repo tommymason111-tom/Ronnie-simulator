@@ -649,11 +649,13 @@ const touch = setupTouch({
   onMove: (x, z) => { if (player.flatMode) { player.flatMove.x = x; player.flatMove.z = z; } },
   onLook: (dx, dy) => { if (G.over) return;      // (the game's over: you're looking at your receipt)
     if (!player.flatMode) return;
+    if (emoteOrbit(dx, dy)) return;      // (your emote's camera: a drag spins it round you instead)
     player.faceGoal = null; player.flatYaw -= dx; player.flatPitch = THREE.MathUtils.clamp(player.flatPitch - dy, -1.35, 1.35);
   },
   onEat: () => { const h = player.flatHolder?.held; if (h && h.def.gun && director.runpub && director.runpub.bar) { director.runpub.bar.toggleFlavour(); return; } if (h) player.flatEat(); },
   onThrow: () => player.flatThrow(),
   onEmote: (id) => { track('emotes'); mp.emote(id); },
+  onPinch: (f) => emoteZoom(f),      // (a pinch or the mouse wheel during your emote: its camera comes in or goes out)
   onZoom: (dir) => { player.zoom = dir === undefined ? !player.zoom : dir; return player.zoom; },
   onSprint: () => { player.sprint = !player.sprint; sfx(player.sprint ? 'sprint' : 'walk', null, 0.4); return player.sprint; },
   onTap: (x, y) => {
@@ -1507,17 +1509,17 @@ const vrEmote = (() => {
 let selfBody = null, selfBodyErrs = 0;
 function selfBodyUpdate(dt) {
   const want = net.connected && net.char && net.char !== 'ronnie';
-  if (!want || !selfBody) { if (vrEC) vrEmoteView(false); }
+  if (!want || !selfBody) { if (vrEC) vrEmoteView(false); ecK = 0; ecLock = null; ecRet = false; }
   if (!want) { if (selfBody) { selfBody.dispose(); selfBody = null; player.hideBelly = false; } return; }
   if (!selfBody) { selfBody = net.makeAvatar({ char: net.char, name: '', self: true }); player.hideBelly = !!selfBody; if (!selfBody) return; }
   if (selfBody.c.rag) selfBody.c.rag.keepNear = true;      // (your own body is only ever seen up close (an emote, a film shot, a headset looking at it from out front): always its full-detail model, quality.js)
   const q = camera.getWorldQuaternion(new THREE.Quaternion()), side = (k) => player.hands.find(h => h.handedness === k && h.tracked);
   const R0 = side('right'), L0 = side('left'), rh = player.flatMode ? player.flatAnchorPos() : (R0 ? R0.palm : player.head), lh = player.flatMode ? player.head : (L0 ? L0.palm : player.head);
   const live = { h: [player.head.x, player.head.y, player.head.z], q: [q.x, q.y, q.z, q.w], rh: [rh.x, rh.y, rh.z], l: [lh.x, lh.y, lh.z], flat: player.flatMode ? 1 : 0, st: G.stage };
-  emoteWalkOff(dt);
+  emoteWalkOff(dt); emoteCamTick(dt);
   const vr = renderer.xr.isPresenting && !player.flatMode, emo = !!(selfBody.emote && selfBody.emote.active);
   vrEmoteView(vr && emo, live);
-  if (selfBody.c.rag) selfBody.c.rag.hideHead = !(emo && player.flatMode && !renderer.xr.isPresenting) && !vrEC;      // (the head's back before this frame's pose is made, so the emote camera's first frame has it: emoteCam() used to put it back only after)
+  if (selfBody.c.rag) selfBody.c.rag.hideHead = !(emo && player.flatMode && !renderer.xr.isPresenting) && !vrEC && !(ecRet && ecK > 0.3);      // (the head's back before this frame's pose is made, so the emote camera's first frame has it: emoteCam() used to put it back only after)
   selfBody.update(dt, player.vrEmoteHold ? { ...player.vrEmoteHold, st: G.stage } : live);
   // in VR your own arms aren't drawn on your body (your real hands are right there: the body's copy of them only lagged
   // behind and jittered about). Everyone else still sees them, smoothed. They're back for an emote, watched from out front
@@ -1781,40 +1783,73 @@ function frame(simDt) {
   const dateC = simDt == null && director.date ? director.date.cineCam() : null;      // (DATE NIGHT's film shots, on a phone or a computer: datenight.js)
   const view = simDt == null ? (cineC || dateC || (director.prophunt && director.prophunt.viewCam()) || (director.snd && director.snd.viewCam()) || (director.imposter && ((director.imposter.replay && director.imposter.replay.cam) || (director.imposter.film && director.imposter.film.cam))) || (window.__devCam && window.__devCam()) || emoteCam() || camera) : camera, emoView = view === thirdCam;      // (the camera this frame is drawn with: the levels of detail and shadow casters are picked for it)
   try { quality.frame(simDt, !!(emoView || vrEC || paused || G.over || loadShown || cineC || dateC || attackFx.inCutscene || attackFx.cut || (director.imposter && (director.imposter.replay || director.imposter.film))), view); } catch (e) { console.warn('quality', e); }      // (levels of detail, and AUTO's frame-rate watch)      // (emoView, vrEC: watching your own emote is a shot, like a film: the frame-rate watch doesn't count it, so it never steps the game's quality down)
-  if (simDt == null) renderer.render(scene, view);      /* (__devCam: developer mode MODELS camera) */      // (Imposter's replay, the BOSS FIGHT entrance and a PROP HUNT hider's view of their prop have their own cameras)
+  if (simDt == null) { fpHide(); try { renderer.render(scene, view); } finally { fpShow(); } }      /* (__devCam: developer mode MODELS camera) */      // (Imposter's replay, the BOSS FIGHT entrance and a PROP HUNT hider's view of their prop have their own cameras)
   for (const gr of cineHid) gr.visible = true;
   learnShader();      // (a shader built during play: remember its kind, so next time it's built up front)
 }
 // your own emote, on a phone or a computer: the camera swings round in front of you so you can watch your character do
-// it (your own head shows while it does), then back to your eyes when it's done
-const thirdCam = new THREE.PerspectiveCamera(55, 1, 0.05, 200); let ecK = 0, ecHidHand = false, ecLock = null;
+// it (your own head shows while it does), then eases back to your eyes when it's done. While it plays you can move it
+// (owner 2026-12-06): drag to orbit round yourself (all the way round, from just under eye level up to high above), pinch
+// or the mouse wheel to zoom. It's only your camera: nothing is sent, and the drag isn't movement (the stick still walks
+// you off). Left alone for a few seconds it drifts gently back to its height and distance. Walls pull it in, never through.
+const thirdCam = new THREE.PerspectiveCamera(55, 1, 0.05, 200); let ecK = 0, ecLock = null, ecRet = false;
 const _avQ = new THREE.Quaternion(), _avE = new THREE.Euler(), _proneQ = new THREE.Quaternion(), _X1 = new THREE.Vector3(1, 0, 0);
-function emoteCam() {
-  const sb = selfBody, on = !!(sb && player.flatMode && !renderer.xr.isPresenting && sb.emote && sb.emote.active);
-  ecK = on ? Math.min(1, ecK + 0.06) : 0;
-  if (sb && sb.c && sb.c.rag) sb.c.rag.hideHead = !on && !vrEC;
-  // (your first-person hand, floating by the camera, mustn't show while you watch yourself from out front)
-  if (player.flatGrip) { if (on && player.flatGrip.visible) { player.flatGrip.visible = false; ecHidHand = true; } else if (!on && ecHidHand) { player.flatGrip.visible = true; ecHidHand = false; } }
-  if (!on) { ecLock = null; if (sb) sb.emYaw = null; return null; }
-  // where it sits and what it looks at are worked out once, when the emote starts, then held completely still (no
-  // following the bob of the body or where your head's turned)
+const _ecV = new THREE.Vector3(), _ecM = new THREE.Matrix4(), _ecUp = new THREE.Vector3(0, 1, 0), EC_PMIN = -0.05, EC_PMAX = 1.2;
+const emoteCamOn = () => { const sb = selfBody; return !!(sb && player.flatMode && !renderer.xr.isPresenting && sb.emote && sb.emote.active); };
+// the drag / pinch / wheel on the 3D view, while your emote camera's up: true = used (so it doesn't turn your view)
+function emoteOrbit(dx, dy) { if (!ecLock || !emoteCamOn()) return false; ecLock.ty -= dx * 1.3; ecLock.tp = THREE.MathUtils.clamp(ecLock.tp + dy * 1.1, EC_PMIN, EC_PMAX); ecLock.idle = 0; return true; }
+function emoteZoom(f) { if (!ecLock || !emoteCamOn() || !(f > 0)) return false; ecLock.td = THREE.MathUtils.clamp(ecLock.td * f, ecLock.dMin, ecLock.dMax); ecLock.idle = 0; return true; }
+// every frame (selfBodyUpdate, with the real frame time): where the emote camera wants to be
+function emoteCamTick(dt) {
+  const sb = selfBody, flat = player.flatMode && !renderer.xr.isPresenting, on = emoteCamOn();
+  if (!flat || !sb) { ecK = 0; ecLock = null; } else if (on) ecK = Math.min(1, ecK + dt * 3); else ecK = ecLock ? Math.max(0, ecK - dt * 2.6) : 0;
+  ecRet = !on && ecK > 0;
+  if (!on) { if (sb) sb.emYaw = null; if (!ecRet) ecLock = null; return; }
+  // where it starts and what it looks at are worked out once, when the emote starts (no following the bob of the body)
   if (!ecLock || ecLock.em !== sb.emote.id || (sb.emote.t || 0) < ecLock.lastT) {
     // (you face exactly where you were looking, and the camera goes out in front of that: your body could still be
     // turning to catch up with your view, and the camera went round the side)
     _avE.setFromQuaternion(camera.getWorldQuaternion(_avQ), 'YXZ'); const hy = _avE.y + Math.PI; sb.yaw = hy; sb.yawV = 0; sb.emYaw = hy;
-    const r = sb.c.rag, f = new THREE.Vector3(Math.sin(hy), 0, Math.cos(hy)), a = 0.3, ch = r.drawn ? r.drawn(r.pos('chest', new THREE.Vector3())) : r.pos('chest', new THREE.Vector3());
-    const big = r.group ? r.group.scale.y : 1, ei = sb.emote.id && emoteInfo(sb.emote.id), dist = 2.9 * big * ((ei && ei.cam) || 1), side = new THREE.Vector3(f.z, 0, -f.x);
+    const r = sb.c.rag, f = new THREE.Vector3(Math.sin(hy), 0, Math.cos(hy)), ch = r.drawn ? r.drawn(r.pos('chest', new THREE.Vector3())) : r.pos('chest', new THREE.Vector3());
+    const big = r.group ? r.group.scale.y : 1, ei = sb.emote.id && emoteInfo(sb.emote.id), dist = 2.9 * big * ((ei && ei.cam) || 1);
     const look = new THREE.Vector3(r.root.x, Math.max(0.6, ch.y * 0.85), r.root.z), want = emoteBestSpot(look, f, dist, 1.55 * big);
-    ecLock = { em: sb.emote.id, lastT: 0, want, look }; }
-  ecLock.lastT = sb.emote.t || 0;
-  const eye = camera.getWorldPosition(new THREE.Vector3()); thirdCam.position.copy(eye).lerp(ecLock.want, ecK * ecK * (3 - 2 * ecK));
-  thirdCam.aspect = camera.aspect; thirdCam.fov = camera.fov; thirdCam.updateProjectionMatrix(); thirdCam.lookAt(ecLock.look);
+    // (as an orbit round what it looks at: the spot before any wall pulled it in, so the same wall gives the same spot)
+    const yaw = Math.atan2(want.x - look.x, want.z - look.z), pitch = THREE.MathUtils.clamp(Math.atan2(1.55 * big - look.y, dist), EC_PMIN, EC_PMAX), d3 = dist / Math.cos(pitch);
+    ecLock = { em: sb.emote.id, lastT: 0, look, yaw, pitch, dist: d3, ty: yaw, tp: pitch, td: d3, p0: pitch, d0: d3, idle: 0, dMin: Math.min(1.2 * big, d3), dMax: Math.max(5 * big, d3 * 1.2), pos: null, q: new THREE.Quaternion() }; }
+  const L = ecLock; L.lastT = sb.emote.t || 0; L.idle += dt;
+  if (L.idle > 3) { const g = Math.min(1, dt * 0.6); L.tp += (L.p0 - L.tp) * g; L.td += (L.d0 - L.td) * g; }      // (left alone: drift gently back to the start's height and distance, not round)
+  const k = 1 - Math.exp(-dt * 10); L.yaw += (L.ty - L.yaw) * k; L.pitch += (L.tp - L.pitch) * k; L.dist += (L.td - L.dist) * k;
+  const hz = Math.cos(L.pitch) * L.dist; _ecV.set(L.look.x + Math.sin(L.yaw) * hz, Math.max(0.35, L.look.y + Math.sin(L.pitch) * L.dist), L.look.z + Math.cos(L.yaw) * hz);
+  emoteCamSpot(L.look, _ecV);
+  // (right up against a wall on this side: no room for a camera there, so it rises up over you until it can see you)
+  for (let p = L.pitch + 0.1; ecClear < Math.min(0.9, L.dist * 0.5) && p < 1.5; p += 0.1) { const h2 = Math.cos(p) * L.dist; _ecV.set(L.look.x + Math.sin(L.yaw) * h2, L.look.y + Math.sin(p) * L.dist, L.look.z + Math.cos(L.yaw) * h2); emoteCamSpot(L.look, _ecV); }      // (a wall or the furniture in the way: in along the line towards you, never through it)
+  if (!L.pos) L.pos = _ecV.clone(); else { L.pos.lerp(_ecV, 1 - Math.exp(-dt * 14)); emoteCamSpot(L.look, L.pos); }      // (the eased spot too: easing round a corner could cut through it)
+  _ecM.lookAt(L.pos, L.look, _ecUp); L.q.setFromRotationMatrix(_ecM);
+}
+// NOTHING FIRST-PERSON IN VIEW DURING YOUR EMOTE (owner 2026-12-06): your food hand, S&D's gun and hands, Prop Hunt's
+// gun, Run the Pub's plate (on a phone, a computer or in a headset's hand) are hidden for the drawing only, the whole time
+// the emote plays and its camera's out, then put straight back: the game's own state (weapon, ammo, aim) never changes.
+// Anything first-person on the camera or in a hand is tagged userData.fp where it's made.
+const _fpHid = [];
+function fpHide() {
+  _fpHid.length = 0; const sb = selfBody; if (!(ecK > 0 || vrEC || (sb && sb.emote && sb.emote.active))) return _fpHid;
+  const hide = (o) => { if (o && o.visible) { o.visible = false; _fpHid.push(o); } };
+  hide(player.flatGrip); for (const o of player.camera.children) if (o.userData.fp) hide(o);
+  for (const h of player.hands) for (const g of [h.ctrl, h.grip]) if (g) for (const o of g.children) if (o.userData.fp) hide(o);
+  return _fpHid;
+}
+function fpShow() { for (const o of _fpHid) o.visible = true; _fpHid.length = 0; }
+// the camera to draw with (null: your own eyes): from your eyes out to the emote camera's spot and back, eased
+function emoteCam() {
+  if (!ecLock || !ecLock.pos || !(ecK > 0) || !selfBody || !player.flatMode || renderer.xr.isPresenting) return null;
+  const s = ecK * ecK * (3 - 2 * ecK); camera.getWorldPosition(thirdCam.position).lerp(ecLock.pos, s); camera.getWorldQuaternion(thirdCam.quaternion).slerp(ecLock.q, s);
+  thirdCam.aspect = camera.aspect; thirdCam.fov = camera.fov; thirdCam.updateProjectionMatrix(); thirdCam.updateMatrixWorld();
   return thirdCam;
 }
 // the emote camera mustn't end up behind a wall or inside the furniture (a chair back filling the screen): come in along
 // the line towards you until the view's clear (walls and solid things from the room's colliders, tables and chairs from
 // its footprints), but never closer than about a metre
-const _ecBox = new THREE.Box3(), _ecHit = new THREE.Vector3(), _ecRay = new THREE.Ray();
+let ecClear = 0; const _ecBox = new THREE.Box3(), _ecHit = new THREE.Vector3(), _ecRay = new THREE.Ray();
 // where to watch your own emote from: out in front, a little to one side. If a wall or the furniture is in the way there
 // (you're stood by a wall: the view came right in to your nose), try round the other side, then further round, and take
 // whichever spot sees you from furthest away (the ones nearer straight-on win if they're nearly as good)
@@ -1828,17 +1863,18 @@ function emoteBestSpot(look, f, dist, y) {
   return best.w;
 }
 function emoteCamSpot(look, want) {
-  const dir = want.clone().sub(look), d = dir.length(); if (d < 1e-3) return want; dir.normalize(); _ecRay.set(look, dir); let best = d;
+  const dir = want.clone().sub(look), d = dir.length(); if (d < 1e-3) return want; dir.normalize(); _ecRay.set(look, dir); let best = d, wall = Infinity;
   for (const c of room.colliders || []) { _ecBox.min.copy(c.min); _ecBox.max.copy(c.max); if (_ecBox.containsPoint(look)) continue;      // walls and solid things right across the line
-    if (_ecRay.intersectBox(_ecBox, _ecHit)) { const t = _ecHit.distanceTo(look); if (t < best) best = t - 0.25; } }
+    if (_ecRay.intersectBox(_ecBox, _ecHit)) { const t = _ecHit.distanceTo(look); wall = Math.min(wall, t); if (t < best) best = t - 0.25; } }
   for (const b of room.blockers || []) { if (!((b.y1 ?? 1) > 0.3)) continue; _ecBox.min.set(b.x0, -1, b.z0); _ecBox.max.set(b.x1, b.y1 ?? 1, b.z1); if (_ecBox.containsPoint(look)) continue;      // (and every footprint up to its height: a car's windscreen, a window in a wall, a bar's top)
-    if (_ecRay.intersectBox(_ecBox, _ecHit)) { const t = _ecHit.distanceTo(look); if (t < best) best = t - 0.25; } }
+    if (_ecRay.intersectBox(_ecBox, _ecHit)) { const t = _ecHit.distanceTo(look); wall = Math.min(wall, t); if (t < best) best = t - 0.25; } }
   // furniture right where the lens would be (it fills the bottom of the picture): step in until there's half a metre clear
   const near = (x, z) => (room.blockers || []).some(b => (b.y1 ?? 2) > 0.3 && x > b.x0 - 0.45 && x < b.x1 + 0.45 && z > b.z0 - 0.45 && z < b.z1 + 0.45)
     || (room.dormant ? room.dormant.entries : []).some(e => !e.woken && e.type === 'chair' && Math.hypot(e.pos.x - x, e.pos.z - z) < 0.75)      // (the pub's stools and chairs: pick-up-able, so not in the footprints)
     || items.items.some(it => !it.dead && it.type === 'chair' && Math.hypot(it.pos.x - x, it.pos.z - z) < 0.75);
   let t = best; while (t > 0.9 && near(look.x + dir.x * t, look.z + dir.z * t)) t -= 0.1;
-  t = Math.max(Math.min(0.9, Math.max(0.3, best)), t); if (t < d) want.copy(look).addScaledVector(dir, t);      // (no nearer than 0.9m, unless a wall's nearer than that: never into it)
+  t = Math.max(Math.min(0.9, Math.max(0.3, best)), t);      // (no nearer than 0.9m, unless a wall's nearer than that: never into it)
+  t = Math.min(t, Math.max(0.05, wall - 0.08)); ecClear = Math.min(t, d); if (t < d) want.copy(look).addScaledVector(dir, t);      // (and never past a wall, however close: stood right up against one, the 0.3m floor put the camera through it)
   return want;
 }
 // (one bad frame must never stop the game: log it, still draw, carry on with the next)
@@ -2435,7 +2471,7 @@ function noteRects() {
   for (const id of ['tl-hud', 'nextAttack', 'hint', 'imp-alert', 'ph-top', 'ph-pop', 'pu', 'pu-hud', 'warm-bar', 'boss-hud', 'rp-jobpop', 'rp-note']) { const e = document.getElementById(id); if (!e || !e.getClientRects().length) continue; const c = getComputedStyle(e); if (c.visibility === 'hidden' || +c.opacity < 0.2) continue; const r = e.getBoundingClientRect(); if (r.width > 2 && r.height > 2) out.push({ k: '#' + id, x0: r.left, y0: r.top, x1: r.right, y1: r.bottom }); }
   return out.filter(r => r.x1 > 0 && r.x0 < W && r.y1 > 0 && r.y0 < H);
 }
-window.RS = { atkArrow: atkState, juice, crumbs, sauce, puffs, foodDetail, biteStats, notes: () => noteRects(), bite: (it) => { G.lastBite = -99; bite(it, null); }, drink: (it, dt) => drinkUpdate(it, null, dt), showBanner: (a, b) => showBanner(a, b), attackFx, words, warm: () => warm && warm.mode, warmStart: () => warmStart(), hudExtras: () => hudExtras(), emoteCamAt: () => { const c = emoteCam(); return c ? c.position.toArray() : null; }, selfBody: () => selfBody, onFrame: [], vrPanels: () => ({ pause: vrPause.panel, dev: vrDev.menu.panel }), resetSelfBody: () => { if (selfBody) { selfBody.dispose(); selfBody = null; } }, emoteCamSpot, emoteBestSpot, newGame: (m) => newGame(m), time: () => time, room, roomSpawns: () => room.spawns, floorAt: room.floorAt, powerups, net, mp, music, tvs, tvShows, THREE, G, player, items, tommy, cast, director, addBulk, scene, renderer, physics, startFlat, shot: () => { renderer.render(scene, emoteCam() || camera); return renderer.domElement.toDataURL('image/jpeg', 0.8); }, sim: (secs, step = 1 / 30) => { for (let t = 0; t < secs; t += step) frame(step); } };   // (sim: run the game without drawing, for tests)
+window.RS = { atkArrow: atkState, juice, crumbs, sauce, puffs, foodDetail, biteStats, notes: () => noteRects(), bite: (it) => { G.lastBite = -99; bite(it, null); }, drink: (it, dt) => drinkUpdate(it, null, dt), showBanner: (a, b) => showBanner(a, b), attackFx, words, warm: () => warm && warm.mode, warmStart: () => warmStart(), hudExtras: () => hudExtras(), emoteCamAt: () => { const c = emoteCam(); return c ? c.position.toArray() : null; }, draw: () => frame(), emoteCamState: () => ecLock && { yaw: ecLock.yaw, pitch: ecLock.pitch, dist: ecLock.dist, k: ecK, look: ecLock.look.toArray() }, selfBody: () => selfBody, onFrame: [], vrPanels: () => ({ pause: vrPause.panel, dev: vrDev.menu.panel }), resetSelfBody: () => { if (selfBody) { selfBody.dispose(); selfBody = null; } }, emoteCamSpot, emoteBestSpot, newGame: (m) => newGame(m), time: () => time, room, roomSpawns: () => room.spawns, floorAt: room.floorAt, powerups, net, mp, music, tvs, tvShows, THREE, G, player, items, tommy, cast, director, addBulk, scene, renderer, physics, startFlat, shot: () => { renderer.render(scene, emoteCam() || camera); return renderer.domElement.toDataURL('image/jpeg', 0.8); }, sim: (secs, step = 1 / 30) => { for (let t = 0; t < secs; t += step) frame(step); } };   // (sim: run the game without drawing, for tests)
 window.RS.ambience = ambience; window.RS.ronnie = startRonnie(window.RS); window.RS.narrator = startNarrator(window.RS);      // (the player, Ronnie, says his own lines: ronnie.js)
 // developer mode (Settings cog -> DEVELOPER MODE): the test bench comes up once you press PLAY. (Only for this visit:
 // starting the page again goes back to normal)

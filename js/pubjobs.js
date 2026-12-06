@@ -196,6 +196,7 @@ export class PubJobs {
       const peas = new THREE.Mesh(new THREE.SphereGeometry(0.03, 8, 6), new THREE.MeshLambertMaterial({ color: 0x5aaa2a })); peas.scale.y = 0.5; peas.position.set(-0.06, 0.02, 0.04); g.add(peas); this.plate = g; }
     if (!on) { this.plate.removeFromParent(); return; }
     const h = !P.flatMode && (P.hands || []).find(h => h.handedness === 'left' && h.tracked);
+    this.plate.userData.fp = true;      // (first-person: hidden while you watch your own emote)
     if (h) { h.grip.add(this.plate); this.plate.position.set(0, 0.02, 0.06); this.plate.rotation.set(0, 0, 0); }
     else { P.camera.add(this.plate); this.plate.position.set(-0.17, -0.2, -0.42); this.plate.rotation.set(0.5, 0, 0); }
   }

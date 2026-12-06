@@ -878,13 +878,13 @@ export class PropHunt {
     const mineOn = !!(show && seeker && !(me.out > t) && !this.blindOn);
     // phone / computer: in front of the camera, bottom right, kicking back when it fires
     const flatOn = mineOn && !xr && P.flatMode && !!P.camera;
-    if (flatOn && !this.vGun) { this.vGun = this.newGun(); this.vGun.scale.setScalar(0.85); P.camera.add(this.vGun); }
+    if (flatOn && !this.vGun) { this.vGun = this.newGun(); this.vGun.userData.fp = true; this.vGun.scale.setScalar(0.85); P.camera.add(this.vGun); }
     if (this.vGun) { this.vGun.visible = flatOn; if (flatOn) { const k = this.gunKick[this.me] || 0, bob = Math.sin(t * 7) * 0.004 * Math.min(1, (P.flatMove ? Math.hypot(P.flatMove.x, P.flatMove.z) : 0));
       this.vGun.position.set(0.16, -0.16 + bob + k * 0.012, -0.34 + k * 0.05); this.vGun.rotation.set(k * 0.35, 0.06, 0); } }
     const grip = P.flatGrip; if (grip) { if (flatOn && grip.visible) { grip.visible = false; this.gunHidGrip = true; } else if (!flatOn && this.gunHidGrip) { grip.visible = true; this.gunHidGrip = false; } }
     // VR: on the right controller, along the pointer
     const h = xr ? (P.hands || []).find(h => h.source && h.handedness === 'right' && h.ctrl) : null, vrOn = mineOn && !!h;
-    if (vrOn && !this.vrGun) this.vrGun = this.newGun();
+    if (vrOn && !this.vrGun) { this.vrGun = this.newGun(); this.vrGun.userData.fp = true; }
     if (this.vrGun) { if (vrOn && this.vrGun.parent !== h.ctrl) h.ctrl.add(this.vrGun); if (!vrOn && this.vrGun.parent) this.vrGun.parent.remove(this.vrGun); this.vrGun.visible = vrOn;
       if (vrOn) { const k = this.gunKick[this.me] || 0; this.vrGun.position.set(0, -0.03, 0.04 + k * 0.04); this.vrGun.rotation.set(k * 0.3, 0, 0); } }
     // everyone else's
