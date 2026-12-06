@@ -47,9 +47,10 @@ export function ease(k, i0 = 0, { max = 0.9, min = 0.008, r = 0.15, cap = 0.008 
     const g = k.parts[i], pa = g.attributes.position; if (!pa || pa.count !== 36 || g.index || g.userData.eased || g.userData.noEase) continue;
     const na = g.attributes.normal; if (!na) continue;
     for (let f = 0; f < 3; f++) ax[f].fromBufferAttribute(na, f * 12).normalize();      // (BoxGeometry: +x, -x, +y, -y, +z, -z, 6 corners each)
-    if (Math.abs(ax[0].dot(ax[1])) > 1e-3 || Math.abs(ax[0].dot(ax[2])) > 1e-3) continue;
+    if (Math.abs(ax[0].dot(ax[1])) > 1e-3 || Math.abs(ax[0].dot(ax[2])) > 1e-3 || Math.abs(ax[1].dot(ax[2])) > 1e-3) continue;
     ctr.set(0, 0, 0); for (let j = 0; j < 36; j++) ctr.add(q.fromBufferAttribute(pa, j)); ctr.multiplyScalar(1 / 36);
     const hh = [0, 0, 0]; for (let j = 0; j < 36; j++) { q.fromBufferAttribute(pa, j).sub(ctr); for (let f = 0; f < 3; f++) hh[f] = Math.max(hh[f], Math.abs(q.dot(ax[f]))); }
+    { let box = true; for (let j = 0; j < 36 && box; j++) { q.fromBufferAttribute(pa, j).sub(ctr); for (let f = 0; f < 3; f++) if (Math.abs(Math.abs(q.dot(ax[f])) - hh[f]) > 1e-4) { box = false; break; } } if (!box) continue; }      // (36 corners that aren't a box's: a 4-sided extrusion, a wedge. Left as made)
     const dims = hh.map(v => v * 2); if (dims.filter(v => v > max).length >= 2 || Math.min(...dims) < min || Math.max(...dims) < 0.03) continue;
     const c = Math.min(cap, Math.min(...dims) * r); if (c < 0.0008) continue;
     const { pos, nrm } = chamferBox(hh[0], hh[1], hh[2], c);
@@ -190,6 +191,13 @@ export function table(k, x, z, w, d, { h = 0.76, top = 0x8a5a2b, legs = 0x4a3020
 
 // ---------------------------------------------------------------------------------------------------- the house
 // which way a wall face looks: axis 'x' = a wall along x (plane z = c), 'z' = along z (plane x = c); d = the room side
+// the inside of a thin open shape (a gutter, a net, a pot with no lip): the same triangles facing the other way
+export function insideOf(geo) {
+  const g = geo.index ? geo.toNonIndexed() : geo, A = ['position', 'normal', 'uv'].map(n => g.attributes[n]).filter(Boolean);
+  for (const a of A) { const v = a.array, s = a.itemSize; for (let i = 0; i < v.length; i += 3 * s) for (let c = 0; c < s; c++) { const t = v[i + s + c]; v[i + s + c] = v[i + 2 * s + c]; v[i + 2 * s + c] = t; } }
+  if (g.attributes.normal) { const n = g.attributes.normal.array; for (let i = 0; i < n.length; i++) n[i] = -n[i]; }
+  return g;
+}
 export const faceRy = (axis, d) => axis === 'x' ? (d > 0 ? Math.PI : 0) : (d > 0 ? -Math.PI / 2 : Math.PI / 2);
 export const onWall = (k, axis, c, a, d, y0 = 0) => axis === 'x' ? put(k, a, c, faceRy(axis, d), y0) : put(k, c, a, faceRy(axis, d), y0);
 // skirting (torus-topped board) and coving round a room, on one wall face
@@ -231,6 +239,7 @@ export function curtain(k, axis, c, a0, a1, d, col, { top = 2.3, bottom = 0.015,
     const g = sheet(24, 16, (u, v) => { const y = top - 0.03 - v * (top - 0.03 - bottom), gather = 1 - 0.55 * Math.exp(-(((y - ty) / 0.35) ** 2)), xx = (u - 0.5) * W * gather;
       return [cx0 + xx + (y < ty ? s * 0.02 * (ty - y) : 0), y, -0.12 - 0.025 * Math.sin(u * n * Math.PI * 2) * (0.6 + 0.4 * gather) - 0.01]; });
     P(g, col, FABRIC, 0, 0, 0, [0, 0, 0], { gloss: 0.06, grain: UP });
+    if (bottom < 0.5) { g.computeBoundingBox(); const b = g.boundingBox; k.blockers.push({ x0: b.min.x, x1: b.max.x, z0: b.min.z, z1: b.max.z, y1: top }); }      // (floor-length: you walk round it, not through it. P put the cloth in place)
     for (let i = 0; i <= n * 2; i++) P(ring(0.022, 0.003, 10, 4).rotateY(Math.PI / 2), POLE, WOOD, cx0 - W / 2 + i * W / (n * 2), top + 0.01, -0.12, [0, 0, 0], { gloss: 0.5 });
     P(ring(0.06, 0.012, 14, 6), dk, FABRIC, cx0, ty, -0.12, [Math.PI / 2, 0, 0], { gloss: 0.08 });
     P(lath([[0, 0], [0.018, 0], [0.012, 0.02], [0.016, 0.03], [0, 0.034]], 10).rotateX(-Math.PI / 2), 0xc9a24a, METAL, a + s * 0.3, ty, 0, [0, 0, 0], { gloss: 0.8 });
@@ -404,6 +413,9 @@ export function houseplant(k, x, z, col = 0xd8d0c0, s = 1) {
 }
 // floating shelves with ornaments: books, a vase, a candle, a little frame (on a wall face)
 export function shelves(k, axis, c, a, ys, d, L = 1.0) {
+  { const ry = faceRy(axis, d), cs = Math.cos(ry), sn = Math.sin(ry), X0 = axis === 'x' ? a : c, Z0 = axis === 'x' ? c : a;      // (at head height, 22cm out: you don't walk into them)
+    const q = [[-L / 2, -0.23], [L / 2, 0]].map(([lx, lz]) => [X0 + lx * cs + lz * sn, Z0 - lx * sn + lz * cs]);
+    k.blockers.push({ x0: Math.min(q[0][0], q[1][0]), x1: Math.max(q[0][0], q[1][0]), z0: Math.min(q[0][1], q[1][1]), z1: Math.max(q[0][1], q[1][1]), y1: Math.max(...ys) + 0.05 }); }
   for (const y of ys) { const P = onWall(k, axis, c, a, d);
     P(bev(L, 0.032, 0.22, 0.006, 2), 0x6a4428, WOOD, 0, y, -0.11, [0, 0, 0], { gloss: 0.4, grain: X1 });
     let x = -L / 2 + 0.06;
@@ -824,10 +836,10 @@ export function broom(k, x, z, ry, lean = 0.15) {
 // filament (the glow is the level's lamp)
 export function bareBulb(k, x, y, z, drop = 0.3) {
   const P = put(k, x, z, 0, y);
-  P(turned([[0, 0], [0.04, 0], [0.042, -0.01], [0.03, -0.025], [0.008, -0.03], [0, -0.03]], 16), 0xe8e4d8, PLAIN, 0, 0, 0, [0, 0, 0], { gloss: 0.4 });
+  P(turned([[0, -0.03], [0.008, -0.03], [0.03, -0.025], [0.042, -0.01], [0.04, 0], [0, 0]], 16), 0xe8e4d8, PLAIN, 0, 0, 0, [0, 0, 0], { gloss: 0.4 });
   P(new THREE.CylinderGeometry(0.003, 0.003, drop, 5), 0x1a1a1a, PLAIN, 0, -drop / 2 - 0.03, 0);
-  P(turned([[0, 0], [0.016, 0], [0.018, -0.01], [0.018, -0.055], [0.014, -0.06], [0, -0.06]], 14), 0x2a1a10, PLAIN, 0, -drop - 0.03, 0, [0, 0, 0], { gloss: 0.6 });
-  P(turned([[0, 0], [0.013, 0], [0.012, -0.012], [0.03, -0.045], [0.034, -0.075], [0.026, -0.1], [0, -0.108]], 16), 0xfff4d8, GLAZE, 0, -drop - 0.09, 0, [0, 0, 0], { gloss: 0.95 });
+  P(turned([[0, -0.06], [0.014, -0.06], [0.018, -0.055], [0.018, -0.01], [0.016, 0], [0, 0]], 14), 0x2a1a10, PLAIN, 0, -drop - 0.03, 0, [0, 0, 0], { gloss: 0.6 });
+  P(turned([[0, -0.108], [0.026, -0.1], [0.034, -0.075], [0.03, -0.045], [0.012, -0.012], [0.013, 0], [0, 0]], 16), 0xfff4d8, GLAZE, 0, -drop - 0.09, 0, [0, 0, 0], { gloss: 0.95 });
 }
 // a cobweb across a corner: radial threads from the corner and the spiral rungs between them (the corner at x, y, z;
 // it spans into -x (along the wall at z) and toward +z)
@@ -890,8 +902,10 @@ export function downpipe(k, wx, z, top, col = 0x1e1e1e, off = 0.1) {
 }
 // a half-round gutter along a fascia (along z at x = wx, the fascia's face), its stop ends and the brackets under it
 export function gutter(k, wx, y, z0, z1, col = 0x1e1e1e) {
-  const L = z1 - z0, g = new THREE.CylinderGeometry(0.055, 0.055, L, 12, 1, true, 0, Math.PI); g.rotateX(Math.PI / 2); g.rotateZ(Math.PI / 2);
+  const L = z1 - z0, g = new THREE.CylinderGeometry(0.055, 0.055, L, 12, 1, true, 0, Math.PI); g.rotateX(Math.PI / 2); g.rotateZ(-Math.PI / 2);      // (the lower half: a trough, open on top, like its bead and stop ends)
   k.parts.push(sp(g, col, PAINT, [wx - 0.06, y, (z0 + z1) / 2], [0, 0, 0], { gloss: 0.5 }));
+  { const gi = insideOf(new THREE.CylinderGeometry(0.052, 0.052, L, 12, 1, true, 0, Math.PI)); gi.rotateX(Math.PI / 2); gi.rotateZ(-Math.PI / 2);      // (its inside, 3mm in: what you see looking into it)
+    k.parts.push(sp(gi, col, PAINT, [wx - 0.06, y, (z0 + z1) / 2], [0, 0, 0], { gloss: 0.5 })); }
   k.parts.push(sp(new THREE.TorusGeometry(0.055, 0.006, 4, 12, Math.PI).rotateZ(Math.PI), col, PAINT, [wx - 0.06, y, z0], [0, 0, 0], { gloss: 0.5 }));
   for (const z of [z0, z1]) k.parts.push(sp(new THREE.CircleGeometry(0.055, 12, Math.PI, Math.PI), col, PAINT, [wx - 0.06, y, z], [0, z === z0 ? Math.PI : 0, 0], { gloss: 0.5 }));
   for (let z = z0 + 0.3; z < z1 - 0.1; z += 0.8) k.parts.push(sp(new THREE.TorusGeometry(0.058, 0.006, 4, 10, Math.PI).rotateZ(Math.PI).rotateY(Math.PI / 2), col, PAINT, [wx - 0.06, y, z], [0, Math.PI / 2, 0], { gloss: 0.5 }));

@@ -79,7 +79,7 @@ export function lawnmower(k, x, z) {
     rod(k, [x + s * 0.222, 0.2, z + dz + 0.04], [x + s * 0.235, 0.29, z + dz + 0.08], 0.006, 0x3a3a3a, 6); P(k, new THREE.SphereGeometry(0.013, 8, 6), 0x111111, [x + s * 0.235, 0.29, z + dz + 0.08]); }
   for (const s of [-1, 1]) P(k, new THREE.CylinderGeometry(0.022, 0.022, 0.02, 8), 0x111111, [x + s * 0.22, 0.62, z + 0.62], [0, 0, Math.PI / 2]);
   for (let i = 0; i < 4; i++) P(k, new THREE.BoxGeometry(0.06, 0.004, 0.012), 0x5a1212, [x - 0.15 + (i % 2) * 0.3, 0.221, z - 0.24 + Math.floor(i / 2) * 0.03]);
-  k.blockers.push({ x0: x - 0.32, x1: x + 0.32, z0: z - 0.36, z1: z + 0.95, y1: 0.45 });
+  k.blockers.push({ x0: x - 0.32, x1: x + 0.32, z0: z - 0.36, z1: z + 0.95, y1: 0.95 });      // (up to the handle's grip)
 }
 // a plastic watering can: the body, its rounded shoulder, a long spout with the rose on the end, a handle over the top
 export function wateringCan(k, x, z, col = 0x2e7d32) {
@@ -144,6 +144,7 @@ export function birdBath(k, x, z) {
 }
 // a garden gnome: boots, blue tunic with a belt and buckle, mittens, a white beard, a big nose, a floppy red hat
 export function gnome(k, x, z, ry = 0) {
+  k.blockers.push({ x0: x - 0.12, x1: x + 0.12, z0: z - 0.12, z1: z + 0.12, y1: 0.5 });      // (you walk round him)
   const at = (dx, y, dz) => [x + dx * Math.cos(ry) + dz * Math.sin(ry), y, z - dx * Math.sin(ry) + dz * Math.cos(ry)];
   P(k, new THREE.CylinderGeometry(0.1, 0.1, 0.03, 16), 0x7a7a72, at(0, 0.015, 0));
   for (const s of [-1, 1]) P(k, new THREE.SphereGeometry(0.035, 10, 6), 0x2a1e18, at(s * 0.035, 0.045, 0.02), [0, ry, 0], [1, 0.8, 1.5]);

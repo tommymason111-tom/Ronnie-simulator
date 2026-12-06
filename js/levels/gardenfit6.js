@@ -144,9 +144,9 @@ export function doorBar(k, axis, c, a0, a1, w, kind = 'brass', y = 0.004) {
   if (kind === 'oak') { P(bev(L, 0.012, w, 0.005, 2), 0x8a5a32, WOOD, 0, 0.003, 0, [0, 0, 0], { gloss: 0.35, grain: XA });
     for (const s of [-1, 1]) P(new THREE.CylinderGeometry(0.004, 0.004, 0.004, 8), 0x3a2a1a, WOOD, s * (L / 2 - 0.08), 0.0085, 0, [0, 0, 0], { gloss: 0.3 }); return; }
   const col = kind === 'brass' ? 0xc9a24a : 0xb4b8bc;
-  P(bev(L, 0.006, w, 0.0025, 2), col, METAL, 0, 0.0015, 0, [0, 0, 0], { gloss: 0.75, grain: XA });
-  if (kind === 'ali') for (let i = -2; i <= 2; i++) P(bev(L - 0.01, 0.0012, 0.0025, 0.0005), shade(col, 0.8), METAL, 0, 0.0046, i * w / 6, [0, 0, 0], { gloss: 0.6 });
-  for (let x = -L / 2 + 0.1; x < L / 2 - 0.05; x += 0.3) P(new THREE.CylinderGeometry(0.0035, 0.0035, 0.0012, 8), shade(col, 0.85), METAL, x, 0.0046, 0, [0, 0, 0], { gloss: 0.8 });
+  P(bev(L, 0.009, w, 0.0025, 2), col, METAL, 0, 0.002, 0, [0, 0, 0], { gloss: 0.75, grain: XA });      // (stands 6.5mm proud of the floor: thinner, and the floor (drawn pulled forward) showed through it a few metres off)
+  if (kind === 'ali') for (let i = -2; i <= 2; i++) P(bev(L - 0.01, 0.0012, 0.0025, 0.0005), shade(col, 0.8), METAL, 0, 0.0066, i * w / 6, [0, 0, 0], { gloss: 0.6 });
+  for (let x = -L / 2 + 0.1; x < L / 2 - 0.05; x += 0.3) P(new THREE.CylinderGeometry(0.0035, 0.0035, 0.0012, 8), shade(col, 0.85), METAL, x, 0.0066, 0, [0, 0, 0], { gloss: 0.8 });
 }
 
 // ---------------------------------------------------------------------------------------------------- the front door, from the hall

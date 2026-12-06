@@ -264,7 +264,7 @@ export function tintedSheet(k, mat, { axis, c, a0, a1, y0, y1, d, holes = [], ti
     const am = (A[i] + A[i + 1]) / 2, ym = (Y[j] + Y[j + 1]) / 2; if (holes.some(h => am > h[0] && am < h[1] && ym > h[2] && ym < h[3])) continue;
     const p = j * n + i, q = p + n; if (flip) idx.push(p, p + 1, q, p + 1, q + 1, q); else idx.push(p, q, p + 1, p + 1, q, q + 1); }
   const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); g.setAttribute('uv', new THREE.Float32BufferAttribute(uv, 2));
-  g.setAttribute('color', new THREE.Float32BufferAttribute(col, 3)); g.setIndex(idx); g.computeVertexNormals();
+  g.setAttribute('color', new THREE.Float32BufferAttribute(col, 3)); g.setIndex(idx); g.computeVertexNormals(); g.userData.planar = { axis, tile };      // (how it's mapped: the garden's stretch maps it again where it moved)
   const m = new THREE.Mesh(g, mat); k.scene.add(m); (k.texMeshes = k.texMeshes || []).push(m);
   return m;
 }

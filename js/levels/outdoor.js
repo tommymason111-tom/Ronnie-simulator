@@ -228,8 +228,8 @@ export function grassTufts(k, x0, z0, x1, z1, n, { y = 0, keep = () => true, col
 // chips; ph its height, pr its radius at the top, s the scale of the details
 function potParts(k, x, z, ph, pr, s, pot, rim) {
   const L = (pts, col, gl) => k.parts.push(tag(part(new THREE.LatheGeometry(pts.map(([r, y]) => new THREE.Vector2(r, y)), 20), col, [x, 0, z]), GLAZE, gl));
-  L([[0, 0], [pr * 0.86, 0], [pr * 0.9, 0.004], [pr * 0.92, 0.028 * s], [pr * 0.89, 0.03 * s], [pr * 0.87, 0.01], [0, 0.01]], shade(pot, 0.85), 0.5);   // the saucer
-  L([[0, 0.012], [pr * 0.74, 0.012], [pr * 0.76, 0.012 + 0.025 * s], [pr * 0.74, 0.012 + 0.035 * s], [pr * 0.97, ph - 0.07 * s], [pr * 1.0, ph - 0.06 * s], [pr * 0.94, ph - 0.06 * s]], pot, 0.6);   // the body on its foot
+  L([[0, 0], [pr * 0.86, 0], [pr * 0.9, 0.004], [pr * 0.92, 0.028 * s], [pr * 0.89, 0.03 * s], [pr * 0.87, 0.0135], [0, 0.0135]], shade(pot, 0.85), 0.5);   // the saucer (its inside 1cm up at least: any nearer the floor, pulled forward, was drawn over it)
+  L([[0, 0.0135], [pr * 0.74, 0.0135], [pr * 0.76, 0.0135 + 0.025 * s], [pr * 0.74, 0.0135 + 0.035 * s], [pr * 0.97, ph - 0.07 * s], [pr * 1.0, ph - 0.06 * s], [pr * 0.94, ph - 0.06 * s]], pot, 0.6);   // the body on its foot
   L([[pr * 1.0, ph - 0.062 * s], [pr * 1.05, ph - 0.05 * s], [pr * 1.065, ph - 0.025 * s], [pr * 1.055, ph - 0.006 * s], [pr * 1.03, ph], [pr * 0.95, ph], [pr * 0.94, ph - 0.03 * s], [pr * 0.94, ph - 0.062 * s]], rim, 0.65);   // the rolled rim
   k.parts.push(tag(part(new THREE.CylinderGeometry(pr * 0.94, pr * 0.94, 0.02, 16), 0x3a2a1c, [x, ph - 0.03, z]), STONE, 0.05));   // the soil
   for (let i = 0; i < 8; i++) { const a = i * 2.4, r = pr * (0.3 + (i % 3) * 0.2); k.parts.push(part(new THREE.BoxGeometry(0.03 * s, 0.008, 0.018 * s), i % 2 ? 0x6a4a2a : 0x5a3e24, [x + Math.cos(a) * r, ph - 0.018, z + Math.sin(a) * r], [0, a, 0])); }   // bark chips

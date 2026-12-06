@@ -166,7 +166,8 @@ export function cabinCurtains(k, scene, axis, c, a0, a1, d, tex, { top = 2.2, ty
   }
   // the cloth, placed like the parts (onWall's frame), as one textured mesh that merges with the level's others
   const ry = axis === 'x' ? (d > 0 ? Math.PI : 0) : (d > 0 ? -Math.PI / 2 : Math.PI / 2), x = axis === 'x' ? mid : c, z = axis === 'x' ? c : mid;
-  for (const g of geos) { g.rotateY(ry); g.translate(x, 0, z); const m = new THREE.Mesh(g, mats.get(tex.uuid)); scene.add(m); (k.texMeshes = k.texMeshes || []).push(m); }
+  for (const g of geos) { g.rotateY(ry); g.translate(x, 0, z); const m = new THREE.Mesh(g, mats.get(tex.uuid)); scene.add(m); (k.texMeshes = k.texMeshes || []).push(m);
+    g.computeBoundingBox(); const b = g.boundingBox; k.blockers.push({ x0: b.min.x, x1: b.max.x, z0: b.min.z, z1: b.max.z, y1: top }); }      // (floor-length: you walk round them, not through them)
 }
 
 // a riven paving slab (w x d), a worn middle, a chip off a corner
@@ -331,6 +332,7 @@ export function tvWall(k, { fx, studs, H, board, socket, cu }) {
 export function dartCabinet(k, { fx, y, z, col = 0x8a1a1a, oche }) {
   const W = (geo, c, kind, x, yy, zz, oo) => k.parts.push(sp(geo, c, kind, [x, yy, zz], [0, 0, 0], oo || { gloss: 0.4 }));
   W(bev(0.02, 0.64, 0.64, 0.004), 0x2a1a10, WOOD, fx + 0.01, y, z);
+  k.blockers.push({ x0: fx, x1: fx + 0.12, z0: z - 0.66, z1: z + 0.66, y1: y + 0.33 });      // (at head height, doors open flat: you don't walk into it)
   for (const s of [-1, 1]) { W(bev(0.1, 0.035, 0.66, 0.006), col, WOOD, fx + 0.05, y + s * 0.3125, z, { grain: Z1v, gloss: 0.45 }); W(bev(0.1, 0.59, 0.035, 0.006), col, WOOD, fx + 0.05, y, z + s * 0.3125, { grain: UP, gloss: 0.45 }); }
   const F = onWall(k, 'z', fx + 0.1, z, 1);
   rectBars(F, shade(col, 1.15), WOOD, 0, y, -0.004, 0.68, 0.68, 0.028, 0.008, { gloss: 0.5 });
@@ -417,6 +419,7 @@ export function sweetBowl(k, x, y, z, n = 10, cols = [0xffb0d0, 0xb0e0ff, 0xfff0
 export function lightboxCase(k, x, y, z, w = 0.34, h = 0.24) {
   const P = put(k, x, z, Math.PI, y);
   P(bev(w, h, 0.05, 0.008, 2), 0x111111, PAINT, 0, h / 2, 0, [0, 0, 0], { gloss: 0.5 });
+  k.colliders.push({ min: V3(x - w / 2, y, z - 0.04), max: V3(x + w / 2, y + h, z + 0.04) });      // (food lands on it, never in it)
   rectBars(P, 0x1e1e1e, PAINT, 0, h / 2, -0.03, w, h, 0.014, 0.01, { gloss: 0.6 });
   P(bev(0.02, 0.008, 0.012, 0.003), 0x2a2a2a, PAINT, w / 2 - 0.04, 0.015, 0.031, [0, 0, 0], { gloss: 0.4 });
   k.parts.push(sp(rodG([x - w / 2 + 0.04, y + 0.012, z - 0.037], [x - w / 2 + 0.02, y + 0.003, z - 0.1], 0.003, 6), 0x1a1a1a, PAINT, [0, 0, 0], [0, 0, 0], { gloss: 0.3 }));
@@ -450,7 +453,7 @@ export function pedalBin(k, x, z, col = 0x2a2a2a) {
 // for the bottles ([cols, rows]) if asked
 export function crate(k, x, z, y, col, { w = 0.55, d = 0.4, h = 0.26, cells = null } = {}) {
   const P = put(k, x, z, 0, y), t = 0.012, o = { gloss: 0.4 }, dk = shade(col, 0.8);
-  P(bev(w - 0.02, t, d - 0.02, 0.004), dk, PAINT, 0, t / 2, 0, [0, 0, 0], o);
+  P(bev(w - 0.02, t, d - 0.02, 0.004), dk, PAINT, 0, t / 2 + 0.006, 0, [0, 0, 0], o);      // (the base raised on its ribs, 18mm up: on the floor, the floor showed through it)
   for (const s of [-1, 1]) { P(bev(w - 0.04, h, t, 0.004), col, PAINT, 0, h / 2, s * (d / 2 - t / 2), [0, 0, 0], o); P(bev(t, h, d - 0.04, 0.004), col, PAINT, s * (w / 2 - t / 2), h / 2, 0, [0, 0, 0], o); }
   for (const sx of [-1, 1]) for (const sz of [-1, 1]) P(bev(0.03, h, 0.03, 0.01, 2), col, PAINT, sx * (w / 2 - 0.015), h / 2, sz * (d / 2 - 0.015), [0, 0, 0], o);
   for (const y2 of [h * 0.35, h * 0.68]) { for (const s of [-1, 1]) { P(bev(w - 0.06, 0.012, 0.006, 0.003), col, PAINT, 0, y2, s * (d / 2 + 0.002), [0, 0, 0], o); P(bev(0.006, 0.012, d - 0.06, 0.003), col, PAINT, s * (w / 2 + 0.002), y2, 0, [0, 0, 0], o); } }

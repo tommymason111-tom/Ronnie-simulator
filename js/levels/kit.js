@@ -141,14 +141,14 @@ export class Kit {
     if (collide) this.colliders.push({ min: new THREE.Vector3(x - r * 0.7, y - h / 2, z - r * 0.7), max: new THREE.Vector3(x + r * 0.7, y + h / 2, z + r * 0.7) });
   }
   // a box with a texture repeating every `tile` metres (brick pillars, book walls, panelling)
-  texBox(w, h, d, x, y, z, tex, { tile = 1, collide = false, block = false, color = 0xffffff } = {}) {
+  texBox(w, h, d, x, y, z, tex, { tile = 1, collide = false, block = false, color = 0xffffff, fitV = false } = {}) {      // (fitV: the picture's height fits the box's once, a strip of price tickets)
     const key = tex.uuid;
     this.texMats = this.texMats || new Map();
     if (!this.texMats.has(key)) { tex.wrapS = tex.wrapT = THREE.RepeatWrapping; this.texMats.set(key, new THREE.MeshLambertMaterial({ map: tex, color, vertexColors: !!this.bakeIn })); }
     const S = this.segs(w, h, d, x, z), g = new THREE.BoxGeometry(w, h, d, ...(S || []));
     // scale UVs per face so the pattern keeps its real-world size
     const uv = g.attributes.uv, nr = g.attributes.normal;
-    for (let i = 0; i < uv.count; i++) { const ax = Math.abs(nr.getX(i)) > 0.5 ? [d, h] : Math.abs(nr.getY(i)) > 0.5 ? [w, d] : [w, h]; uv.setXY(i, uv.getX(i) * ax[0] / tile, uv.getY(i) * ax[1] / tile); }
+    for (let i = 0; i < uv.count; i++) { const ax = Math.abs(nr.getX(i)) > 0.5 ? [d, h] : Math.abs(nr.getY(i)) > 0.5 ? [w, d] : [w, h]; uv.setXY(i, uv.getX(i) * ax[0] / tile, uv.getY(i) * ax[1] / (fitV ? h : tile)); }
     if (this.bakeIn) g.setAttribute('color', new THREE.Float32BufferAttribute(new Float32Array(g.attributes.position.count * 3).fill(1), 3));
     const m = new THREE.Mesh(g, this.texMats.get(key));
     m.position.set(x, y, z); this.scene.add(m); (this.texMeshes = this.texMeshes || []).push(m);
@@ -192,6 +192,7 @@ export class Kit {
     const key = w + 'x' + h;
     if (!this.geoCache.has(key)) this.geoCache.set(key, new THREE.PlaneGeometry(w, h));
     const PO = { polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -4 };
+    if (opts.see || /^transparent$|^rgba\([^)]*,\s*0\)$/.test(opts.bg || '')) PO.transparent = true;      // (a see-through background, a marking painted on the ground: drawn solid it came out a black box)
     const mat = opts.glow ? new THREE.MeshBasicMaterial({ map: tex, ...PO }) : new THREE.MeshLambertMaterial({ map: tex, ...PO });
     const m = new THREE.Mesh(this.geoCache.get(key), mat);
     m.position.set(...pos); m.rotation.set(...rot); m.userData.sign = text; m.userData.size = [w, h];

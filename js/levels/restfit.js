@@ -243,8 +243,8 @@ export function lobsterTank(k, x0, z0, x1, z1, { y0 = 0.75, th = 0.7 } = {}) {
 // spots: [[x, y, z] per candle], the globe
 export function chandelier(k, x, z, y, ceil, r = 0.45) {
   const P = put(k, x, z, 0), B = RC.BRASS, out = [];
-  P(lath([[0, 0], [0.12, 0], [0.12, -0.012], [0.1, -0.02], [0.06, -0.03], [0.02, -0.05], [0, -0.05]], 20), 0xe9dcb8, PAINT, 0, ceil - 0.002, 0, [0, 0, 0], { gloss: 0.3 });   // the plaster rose
-  P(lath([[0, 0], [0.05, 0], [0.05, -0.01], [0.03, -0.06], [0.012, -0.08], [0, -0.08]], 12), B, METAL, 0, ceil - 0.04, 0, [0, 0, 0], { gloss: 0.8 });                 // canopy
+  P(lath([[0, -0.05], [0.02, -0.05], [0.06, -0.03], [0.1, -0.02], [0.12, -0.012], [0.12, 0], [0, 0]], 20), 0xe9dcb8, PAINT, 0, ceil - 0.002, 0, [0, 0, 0], { gloss: 0.3 });   // the plaster rose
+  P(lath([[0, -0.08], [0.012, -0.08], [0.03, -0.06], [0.05, -0.01], [0.05, 0], [0, 0]], 12), B, METAL, 0, ceil - 0.04, 0, [0, 0, 0], { gloss: 0.8 });                 // canopy
   const c0 = ceil - 0.12, c1 = y + 0.38, nL = Math.max(2, Math.round((c0 - c1) / 0.045));
   for (let i = 0; i < nL; i++) P(new THREE.TorusGeometry(0.016, 0.004, 4, 8).scale(1, 1.6, 1), B, METAL, 0, c0 - (i + 0.5) * (c0 - c1) / nL, 0, [0, i % 2 ? Math.PI / 2 : 0, 0], { gloss: 0.8 });
   P(lath([[0, -0.2], [0.03, -0.2], [0.055, -0.17], [0.06, -0.13], [0.03, -0.09], [0.022, -0.04], [0.045, -0.01], [0.05, 0.02], [0.025, 0.05], [0.02, 0.2], [0.035, 0.26], [0.03, 0.31], [0.012, 0.36], [0.012, 0.38], [0, 0.38]], 16), B, METAL, 0, y, 0, [0, 0, 0], { gloss: 0.8 });
@@ -353,9 +353,10 @@ export function kitchenRange(k, x0, x1, zb, d, h, burnersAt) {
     P(lath([[0, 0], [0.05, 0], [0.05, 0.012], [0.035, 0.02], [0, 0.022]], 14), 0x2a2a2a, METAL, lx, h + 0.01, 0, [0, 0, 0], { gloss: 0.5 }); }
   for (const bx of burnersAt) { const lx = -(bx - x);      // a stock pot on every other burner: body, rim, handles, lid with a knob
     P(lath([[0, 0], [0.12, 0], [0.122, 0.004], [0.122, 0.18], [0.126, 0.184], [0.12, 0.186], [0.116, 0.004], [0, 0.004]], 20), 0x9aa0a8, METAL, lx, h + 0.026, 0, [0, 0, 0], { gloss: 0.8 });
-    P(lath([[0, 0.02], [0.06, 0.016], [0.122, 0], [0.122, -0.006], [0, 0.01]], 20), 0x9aa0a8, METAL, lx, h + 0.212, 0, [0, 0, 0], { gloss: 0.8 });
+    P(lath([[0, 0.01], [0.122, -0.006], [0.122, 0], [0.06, 0.016], [0, 0.02]], 20), 0x9aa0a8, METAL, lx, h + 0.212, 0, [0, 0, 0], { gloss: 0.8 });
     P(lath([[0, 0], [0.014, 0], [0.018, 0.012], [0.008, 0.02], [0, 0.022]], 8), BL, PAINT, lx, h + 0.23, 0, [0, 0, 0], { gloss: 0.4 });
-    for (const t of [-1, 1]) P(new THREE.TorusGeometry(0.025, 0.006, 5, 10, Math.PI), 0x9aa0a8, METAL, lx + t * 0.135, h + 0.18, 0, [0, 0, t * Math.PI / 2], { gloss: 0.8 }); }
+    for (const t of [-1, 1]) P(new THREE.TorusGeometry(0.025, 0.006, 5, 10, Math.PI), 0x9aa0a8, METAL, lx + t * 0.135, h + 0.18, 0, [0, 0, t * Math.PI / 2], { gloss: 0.8 });
+    k.colliders.push({ min: V3(bx - 0.1, h, zc - 0.1), max: V3(bx + 0.1, h + 0.225, zc + 0.1) }); }      // (food lands on its lid, and never turns up inside it)
   // the canopy: a sloped front, a lip, baffle filters inside
   const cy = 2.2; P(bev(w, 0.42, 0.04, 0.006), S, METAL, 0, cy + 0.21, d / 2, [0, 0, 0], { gloss: 0.6 });
   { const sh = new THREE.Shape([V2(0, 0), V2(0.9, 0), V2(0.9, 0.08), V2(0.4, 0.42), V2(0, 0.42)]), g = new THREE.ExtrudeGeometry(sh, { depth: w, bevelEnabled: false }); g.rotateY(Math.PI / 2); g.translate(-w / 2, 0, 0); g.translate(0, 0, d / 2);
@@ -421,7 +422,7 @@ export function glassScreen(k, x, z0, z1, top, zp, zd, dh = 2.3) {
 // a spider; returns the bulb's y (the glow sits in the shade)
 export function pendant(k, x, z, y, ceil, R = 0.32, col = 0xf3d9a0) {
   const P = put(k, x, z, 0);
-  P(lath([[0, 0], [0.1, 0], [0.1, -0.01], [0.06, -0.025], [0.02, -0.04], [0, -0.04]], 16), 0xe9dcb8, PAINT, 0, ceil - 0.002, 0, [0, 0, 0], { gloss: 0.3 });
+  P(lath([[0, -0.04], [0.02, -0.04], [0.06, -0.025], [0.1, -0.01], [0.1, 0], [0, 0]], 16), 0xe9dcb8, PAINT, 0, ceil - 0.002, 0, [0, 0, 0], { gloss: 0.3 });
   P(new THREE.CylinderGeometry(0.008, 0.008, ceil - y - 0.2, 8), RC.BRASS, METAL, 0, (ceil + y + 0.2) / 2 - 0.02, 0, [0, 0, 0], { gloss: 0.85 });
   P(new THREE.SphereGeometry(0.02, 10, 8), RC.BRASS, METAL, 0, y + 0.2, 0, [0, 0, 0], { gloss: 0.85 });
   for (let i = 0; i < 4; i++) P(new THREE.CylinderGeometry(0.003, 0.003, R - 0.01, 5).rotateZ(Math.PI / 2).translate(R / 2, 0, 0), RC.BRASS, METAL, 0, y + 0.2, 0, [0, i * Math.PI / 2, 0], { gloss: 0.85 });
@@ -781,7 +782,7 @@ export function cofferedCeiling(k, plan, fixtures = [], { col = 0xe8d6a8, frame 
     P(beam(L), col, PAINT, x, H, (a + b) / 2, [0, 0, 0], o);
     for (const s of [-1, 1]) P(new THREE.CylinderGeometry(0.007, 0.007, L - 0.02, 8).rotateX(Math.PI / 2), G, METAL, x + s * 0.1, H - 0.13, (a + b) / 2, [0, 0, 0], { gloss: 0.8 }); }
   const near = (x, z, r) => fixtures.some(([fx, fz]) => Math.hypot(fx - x, fz - z) < r);
-  const rosette = (x, y, z, r) => { P(lath([[r, 0], [r, -0.006], [r * 0.8, -0.014], [r * 0.45, -0.02], [r * 0.3, -0.03], [0, -0.034]], 16), G, METAL, x, y, z, [0, 0, 0], { gloss: 0.75 });
+  const rosette = (x, y, z, r) => { P(lath([[0, -0.034], [r * 0.3, -0.03], [r * 0.45, -0.02], [r * 0.8, -0.014], [r, -0.006], [r, 0]], 16), G, METAL, x, y, z, [0, 0, 0], { gloss: 0.75 });
     for (let i = 0; i < 8; i++) { const t = i / 8 * Math.PI * 2; P(new THREE.SphereGeometry(r * 0.28, 6, 4).scale(1, 0.35, 2.2), shade(G, 1.06), METAL, x + Math.sin(t) * r * 0.62, y - 0.012, z + Math.cos(t) * r * 0.62, [0, t, 0], { gloss: 0.75 }); } };
   for (const [i, j] of nodes.values()) { const x = X(i), z = Z(j);
     P(bev(0.26, 0.04, 0.26, 0.008, 2), col, PAINT, x, H - plan.D, z, [0, 0, 0], o);

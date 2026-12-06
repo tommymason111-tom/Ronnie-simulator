@@ -390,7 +390,7 @@ export function basketStack(put, n, cols) {
   }
 }
 // a shopping trolley (handle at -lz... at +lz: you push it towards -lz): chassis rails on four castors, a wire basket
-// that tapers to the front, a child-seat flap, the handle bar with a blue grip; nested ones sit 0.3 apart
+// that tapers to the front, a child-seat flap, the handle bar with a blue grip; nested ones sit 0.31 apart
 export function trolley(put, lz0 = 0) {
   const W2 = 0xb8bcc2, L = 0.9;
   for (const e of [-1, 1]) put(rod(0.012, 0.72, 'z', 8), 0x8a8e94, METAL, 0.6, e * 0.2, 0.12, lz0 - 0.02);
@@ -522,7 +522,7 @@ export function doorFrame(put, L, sw) {
   put(bev(L - 0.04, 0.18, 0.16, 0.014), 0x9aa0a6, METAL, 0.55, 0, 2.25, 0.18);
   for (const e of [-1, 1]) put(bev(0.02, 0.19, 0.17, 0.006), AL, PAINT, 0.4, e * (L / 2 - 0.03), 2.25, 0.18);
   put(bev(0.12, 0.03, 0.06, 0.008), 0x222222, PAINT, 0.4, 0, 2.145, 0.2); put(rod(0.012, 0.006, 'y', 10), 0x4a1010, GLAZE, 0.9, 0, 2.128, 0.2);
-  put(bev(L, 0.008, 0.2, 0.002), 0x9aa0a6, METAL, 0.6, 0, 0.004, 0);
+  put(bev(L, 0.012, 0.2, 0.002), 0x9aa0a6, METAL, 0.6, 0, 0.006, 0);      // (12mm: any thinner and the floor, drawn pulled forward, shows through it from a few metres off)
 }
 // a one-way exit gate standing open: the hinge post (base flange, collars, ball top) and the leaf (a round-tube frame
 // with two bars and a sprung hinge), lying along +x of the frame

@@ -198,7 +198,10 @@ export function buildLewisFront(k, scene, { HX1, HZ1, TOP, roofMat, roofEnd }) {
     const { za, zb, y0, R2, xa, hip } = roofEnd, mz = (za + zb) / 2, xe = X0 - 0.35, xi = xa + hip + 0.2, up = 0.025;
     const P = [[xe, y0 + up, za], [xi, y0 + up, za], [xi, y0 + R2 + up, mz], [xe + hip, y0 + R2 + up, mz], [xi, y0 + up, zb], [xe, y0 + up, zb]];
     const tri = [[0, 1, 2], [0, 2, 3], [5, 3, 2], [5, 2, 4], [5, 0, 3]], pos = [], uv = [];
-    for (const t of tri) for (const v of t) { pos.push(...P[v]); uv.push(P[v][0] / 1.2, (P[v][1] - y0) * 1.6 + Math.abs(P[v][2] - mz) * 0.6); }
+    for (const t of tri) { const [A, B, C] = t.map(v => P[v]), e = [B[0] - A[0], B[1] - A[1], B[2] - A[2]], f = [C[0] - A[0], C[1] - A[1], C[2] - A[2]];      // (each face mapped flat: across it along the eaves, up it
+      const n = [e[1] * f[2] - e[2] * f[1], e[2] * f[0] - e[0] * f[2], e[0] * f[1] - e[1] * f[0]], L = Math.hypot(n[0], n[2]) || 1, tu = [n[2] / L, 0, -n[0] / L];      //  the slope: the tile rows run round the hips too, never smeared)
+      const nl = Math.hypot(...n), tv = [(n[1] * tu[2] - n[2] * tu[1]) / nl, (n[2] * tu[0] - n[0] * tu[2]) / nl, (n[0] * tu[1] - n[1] * tu[0]) / nl];
+      for (const q of [A, B, C]) { pos.push(...q); uv.push((q[0] * tu[0] + q[2] * tu[2]) / 1.2, (q[0] * tv[0] + q[1] * tv[1] + q[2] * tv[2]) * 1.46); } }
     const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); g.setAttribute('uv', new THREE.Float32BufferAttribute(uv, 2)); g.computeVertexNormals();
     scene.add(new THREE.Mesh(g, roofMat));
     // the fascia with its soffit, a black half-round gutter, the ridge and hip tiles

@@ -1120,12 +1120,17 @@ export class ItemManager {
       for (const b of cols) { if (x < b.min.x + inset || x > b.max.x - inset || z < b.min.z + inset || z > b.max.z - inset) continue; const t = b.max.y; if (t > y - 0.3 && t < y + 0.01 && (top === null || t > top)) top = t; }
       return top; };
     const blocked = (p, c, s0) => cols.some(b => b.max.y > s0 + 0.03 && b.min.y < s0 + 0.2 && Math.max(p.x, c.x) > b.min.x - 0.09 && Math.min(p.x, c.x) < b.max.x + 0.09 && Math.max(p.z, c.z) > b.min.z - 0.09 && Math.min(p.z, c.z) < b.max.z + 0.09);
-    const all = sp.slice(), added = [], N = 6;
+    const all = sp.slice(), added = [], N = 6, out = this.room.foodKeepOut || [], dorm = (this.room.dormant && this.room.dormant.entries) || [];
     for (const p of sp) {
       const s0 = surfaceAt(p.x, p.z, p.y, 0); if (s0 === null) continue;
+      // (not in among things standing there with no collision box: the shop's products, its bakery buns and magazines)
+      const near = out.filter(b => p.x > b.min.x - 0.5 && p.x < b.max.x + 0.5 && p.z > b.min.z - 0.5 && p.z < b.max.z + 0.5 && p.y > b.min.y - 0.3 && p.y < b.max.y + 0.3),
+        nearD = dorm.filter(e => Math.abs(e.pos.x - p.x) < 0.7 && Math.abs(e.pos.z - p.z) < 0.7 && Math.abs(e.pos.y - p.y) < 0.4),
+        taken = (c) => near.some(b => c.x > b.min.x - 0.07 && c.x < b.max.x + 0.07 && c.z > b.min.z - 0.07 && c.z < b.max.z + 0.07 && c.y > b.min.y - 0.05 && c.y < b.max.y + 0.08)
+          || nearD.some(e => (e.pos.x - c.x) ** 2 + (e.pos.z - c.z) ** 2 < (e.r + 0.08) ** 2);
       for (let k = 0; k < N; k++) { const a = k / N * Math.PI * 2 + 0.4, c = new THREE.Vector3(p.x + Math.cos(a) * 0.32, p.y, p.z + Math.sin(a) * 0.32);
         if (all.some(q => Math.abs(q.y - c.y) < 0.3 && (q.x - c.x) ** 2 + (q.z - c.z) ** 2 < 0.28 * 0.28)) continue;
-        const s1 = surfaceAt(c.x, c.z, p.y); if (s1 === null || Math.abs(s1 - s0) > 0.02 || blocked(p, c, s0)) continue;
+        const s1 = surfaceAt(c.x, c.z, p.y); if (s1 === null || Math.abs(s1 - s0) > 0.02 || blocked(p, c, s0) || taken(c)) continue;
         added.push(c); all.push(c); }
     }
     sp.push(...added); return added.length;

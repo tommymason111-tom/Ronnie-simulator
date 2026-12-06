@@ -33,6 +33,10 @@ export function sofa(k, { x, z, len, depth = 0.88, ry = 0, color = 0x5a6a7a, sea
     F(cushion(sw - 0.02, 0.15, cd, 0.05, 0.016), light, lx, 0.39, -0.08);                                   // seat cushion, a little dome
     for (const y of [0.39 + 0.066, 0.39 - 0.066]) cord(sw - 0.1, welt, lx, y, -0.08 - cd / 2 + 0.01);      // piped along its front
     if (k.seats) k.seats.push({ x: x + lx * c - 0.06 * s, z: z - lx * s - 0.06 * c, yaw: ry + Math.PI, h: 0.465 });      // (sat on the cushion: hips a little forward of the back cushions)
+    if (k.colliders) { const hw = sw / 2 - 0.04, z0 = -0.08 - cd / 2 + 0.02, z1 = Math.min(-0.08 + cd / 2, depth / 2 - 0.33), mz = (z0 + z1) / 2, hd = (z1 - z0) / 2;      // the cushion's top, in front of the back
+      const wx = x + lx * c + mz * s, wz = z - lx * s + mz * c, square = Math.abs(c) < 1e-6 || Math.abs(s) < 1e-6;      // (turned at an angle: the biggest square inside it)
+      const ex = square ? Math.abs(c) * hw + Math.abs(s) * hd : Math.min(hw, hd) / (Math.abs(c) + Math.abs(s)), ez = square ? Math.abs(s) * hw + Math.abs(c) * hd : ex;
+      k.colliders.push({ min: new THREE.Vector3(wx - ex, 0.3, wz - ez), max: new THREE.Vector3(wx + ex, 0.47, wz + ez) }); }      // so food put on a sofa stays on it
     if (back) { const by = 0.66, bz = depth / 2 - 0.22, t = -0.16;
       F(rbox(sw - 0.03, 0.46, 0.2, 0.08), light, lx, by, bz, [t, 0, 0]);                                   // back cushion, leaning back
       for (const [bx, yy] of [[-0.12, 0.08], [0.12, 0.08], [0, -0.07]]) if (sw > 0.4 || bx === 0) {          // buttoned
@@ -49,7 +53,7 @@ export function sofa(k, { x, z, len, depth = 0.88, ry = 0, color = 0x5a6a7a, sea
     void sd;
   }
   const PILL = [0xd8c8a0, 0xb84a3a, 0xe8e0d0, 0x3a5a4a];
-  for (let i = 0; i < pillows; i++) { const lx = i % 2 ? len / 2 - (armR ? arm : 0) - 0.2 : -len / 2 + (armL ? arm : 0) + 0.2, rot = [-0.3, (i % 2 ? -0.3 : 0.3), (i % 2 ? 0.15 : -0.15)];
+  for (let i = 0; i < pillows; i++) { const j = Math.floor(i / 2) * 0.42, lx = i % 2 ? len / 2 - (armR ? arm : 0) - 0.2 - j : -len / 2 + (armL ? arm : 0) + 0.2 + j, rot = [-0.3, (i % 2 ? -0.3 : 0.3), (i % 2 ? 0.15 : -0.15)];
     F(cushion(0.36, 0.11, 0.34, 0.05, 0.03).rotateX(-Math.PI / 2), PILL[i % 4], lx, 0.62, depth / 2 - 0.36, rot);   // plump scatter pillows, piped round the edge
     const pg = new THREE.TorusGeometry(0.24, 0.006, 4, 4); pg.rotateZ(Math.PI / 4); pg.scale(1.04, 0.98, 1);
     F(pg, shade(PILL[i % 4], 0.7), lx, 0.62, depth / 2 - 0.36, rot); }
@@ -167,5 +171,5 @@ export function wheelieBin(k, { x, z, ry = 0, col = 0x1a1a1a, lidCol = null }) {
   P(cyl(0.009, 0.009, 0.52, 8), 0x8a8a8a, 0, 1.0, 0.38, [0, 0, Math.PI / 2]);
   for (const lx of [-0.15, 0.15]) P(rbox(0.03, 0.012, 0.6, 0.004), shade(lc, 1.08), lx, 1.05, -0.02);
   for (const lx of [-0.18, 0.05, 0.2]) P(rbox(0.05 + Math.abs(lx) * 0.1, 0.012, 0.004, 0.002), shade(col, 1.5), lx, 0.06, -0.351);
-  k.blockers.push({ x0: x - 0.38, x1: x + 0.38, z0: z - 0.4, z1: z + 0.4, y1: 1.05 });
+  { const hw = Math.abs(c) * 0.31 + Math.abs(s) * 0.4, hd = Math.abs(s) * 0.31 + Math.abs(c) * 0.4; k.blockers.push({ x0: x - hw, x1: x + hw, z0: z - hd, z1: z + hd, y1: 1.05 }); }      // (the bin's body, 58cm wide, and its lid)
 }

@@ -1844,7 +1844,7 @@ const _ecBox = new THREE.Box3(), _ecHit = new THREE.Vector3(), _ecRay = new THRE
 // whichever spot sees you from furthest away (the ones nearer straight-on win if they're nearly as good)
 function emoteBestSpot(look, f, dist, y) {
   const side = new THREE.Vector3(f.z, 0, -f.x); let best = null;
-  for (const [i, a] of [0, 0.3, -0.3, 0.75, -0.75, 1.25, -1.25, 1.8, -1.8].entries()) {      // (straight in front of you first)
+  for (const [i, a] of [0, 0.3, -0.3, 0.75, -0.75, 1.25, -1.25, 1.8, -1.8, 2.4, -2.4, Math.PI].entries()) {      // (straight in front of you first; from behind only if there's no room in front: facing a wall in a narrow spot, every front spot came in to a metre, through the wall)
     const w = new THREE.Vector3(look.x, y, look.z).addScaledVector(f, Math.cos(a) * dist).addScaledVector(side, Math.sin(a) * dist);
     emoteCamSpot(look, w); const clear = Math.hypot(w.x - look.x, w.z - look.z), d = clear - i * 0.04;
     if (clear >= Math.min(dist, 1.7) * 0.95) return w;      // (the first one, from straight in front, round, that sees you properly: in front wins whenever it can)
@@ -1854,13 +1854,15 @@ function emoteBestSpot(look, f, dist, y) {
 function emoteCamSpot(look, want) {
   const dir = want.clone().sub(look), d = dir.length(); if (d < 1e-3) return want; dir.normalize(); _ecRay.set(look, dir); let best = d;
   for (const c of room.colliders || []) { _ecBox.min.copy(c.min); _ecBox.max.copy(c.max); if (_ecBox.containsPoint(look)) continue;      // walls and solid things right across the line
-    if (_ecRay.intersectBox(_ecBox, _ecHit)) { const t = _ecHit.distanceTo(look); if (t < best) best = t - 0.15; } }
+    if (_ecRay.intersectBox(_ecBox, _ecHit)) { const t = _ecHit.distanceTo(look); if (t < best) best = t - 0.25; } }
+  for (const b of room.blockers || []) { if (!((b.y1 ?? 1) > 0.3)) continue; _ecBox.min.set(b.x0, -1, b.z0); _ecBox.max.set(b.x1, b.y1 ?? 1, b.z1); if (_ecBox.containsPoint(look)) continue;      // (and every footprint up to its height: a car's windscreen, a window in a wall, a bar's top)
+    if (_ecRay.intersectBox(_ecBox, _ecHit)) { const t = _ecHit.distanceTo(look); if (t < best) best = t - 0.25; } }
   // furniture right where the lens would be (it fills the bottom of the picture): step in until there's half a metre clear
   const near = (x, z) => (room.blockers || []).some(b => (b.y1 ?? 2) > 0.3 && x > b.x0 - 0.45 && x < b.x1 + 0.45 && z > b.z0 - 0.45 && z < b.z1 + 0.45)
     || (room.dormant ? room.dormant.entries : []).some(e => !e.woken && e.type === 'chair' && Math.hypot(e.pos.x - x, e.pos.z - z) < 0.75)      // (the pub's stools and chairs: pick-up-able, so not in the footprints)
     || items.items.some(it => !it.dead && it.type === 'chair' && Math.hypot(it.pos.x - x, it.pos.z - z) < 0.75);
   let t = best; while (t > 0.9 && near(look.x + dir.x * t, look.z + dir.z * t)) t -= 0.1;
-  t = Math.max(0.9, t); if (t < d) want.copy(look).addScaledVector(dir, t);
+  t = Math.max(Math.min(0.9, Math.max(0.3, best)), t); if (t < d) want.copy(look).addScaledVector(dir, t);      // (no nearer than 0.9m, unless a wall's nearer than that: never into it)
   return want;
 }
 // (one bad frame must never stop the game: log it, still draw, carry on with the next)
@@ -2454,7 +2456,7 @@ function noteRects() {
   for (const id of ['tl-hud', 'nextAttack', 'hint', 'imp-alert', 'ph-top', 'ph-pop', 'pu', 'pu-hud', 'warm-bar', 'boss-hud', 'rp-jobpop', 'rp-note']) { const e = document.getElementById(id); if (!e || !e.getClientRects().length) continue; const c = getComputedStyle(e); if (c.visibility === 'hidden' || +c.opacity < 0.2) continue; const r = e.getBoundingClientRect(); if (r.width > 2 && r.height > 2) out.push({ k: '#' + id, x0: r.left, y0: r.top, x1: r.right, y1: r.bottom }); }
   return out.filter(r => r.x1 > 0 && r.x0 < W && r.y1 > 0 && r.y0 < H);
 }
-window.RS = { atkArrow: atkState, juice, crumbs, sauce, puffs, foodDetail, biteStats, notes: () => noteRects(), bite: (it) => { G.lastBite = -99; bite(it, null); }, drink: (it, dt) => drinkUpdate(it, null, dt), showBanner: (a, b) => showBanner(a, b), attackFx, words, warm: () => warm && warm.mode, warmStart: () => warmStart(), hudExtras: () => hudExtras(), emoteCamAt: () => { const c = emoteCam(); return c ? c.position.toArray() : null; }, selfBody: () => selfBody, onFrame: [], vrPanels: () => ({ pause: vrPause.panel, dev: vrDev.menu.panel }), resetSelfBody: () => { if (selfBody) { selfBody.dispose(); selfBody = null; } }, emoteCamSpot, newGame: (m) => newGame(m), time: () => time, room, roomSpawns: () => room.spawns, floorAt: room.floorAt, powerups, net, mp, music, tvs, tvShows, THREE, G, player, items, tommy, cast, director, addChonk, scene, renderer, physics, startFlat, shot: () => { renderer.render(scene, emoteCam() || camera); return renderer.domElement.toDataURL('image/jpeg', 0.8); }, sim: (secs, step = 1 / 30) => { for (let t = 0; t < secs; t += step) frame(step); } };   // (sim: run the game without drawing, for tests)
+window.RS = { atkArrow: atkState, juice, crumbs, sauce, puffs, foodDetail, biteStats, notes: () => noteRects(), bite: (it) => { G.lastBite = -99; bite(it, null); }, drink: (it, dt) => drinkUpdate(it, null, dt), showBanner: (a, b) => showBanner(a, b), attackFx, words, warm: () => warm && warm.mode, warmStart: () => warmStart(), hudExtras: () => hudExtras(), emoteCamAt: () => { const c = emoteCam(); return c ? c.position.toArray() : null; }, selfBody: () => selfBody, onFrame: [], vrPanels: () => ({ pause: vrPause.panel, dev: vrDev.menu.panel }), resetSelfBody: () => { if (selfBody) { selfBody.dispose(); selfBody = null; } }, emoteCamSpot, emoteBestSpot, newGame: (m) => newGame(m), time: () => time, room, roomSpawns: () => room.spawns, floorAt: room.floorAt, powerups, net, mp, music, tvs, tvShows, THREE, G, player, items, tommy, cast, director, addChonk, scene, renderer, physics, startFlat, shot: () => { renderer.render(scene, emoteCam() || camera); return renderer.domElement.toDataURL('image/jpeg', 0.8); }, sim: (secs, step = 1 / 30) => { for (let t = 0; t < secs; t += step) frame(step); } };   // (sim: run the game without drawing, for tests)
 window.RS.ambience = ambience; window.RS.ronnie = startRonnie(window.RS); window.RS.narrator = startNarrator(window.RS);      // (the player, Ronnie, says his own lines: ronnie.js)
 // developer mode (Settings cog -> DEVELOPER MODE): the test bench comes up once you press PLAY. (Only for this visit:
 // starting the page again goes back to normal)

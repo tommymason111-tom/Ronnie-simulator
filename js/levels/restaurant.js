@@ -66,30 +66,37 @@ export function buildRestaurant(scene) {
     for (const x of B) k.lamp(x + 0.25, 2.17, -8.45, 0xffffff, 0.06); }                       // (the canopy's lights)
   prepTable(k, -4.0, -7.6, 0.0, -6.9, 0.92);
   for (let x = -3.6; x < 0; x += 0.8) k.spawns.push(new THREE.Vector3(x, 1.0, -7.25));
-  for (let x = -10.5; x < 5; x += 3) k.spawns.push(new THREE.Vector3(x + 1.1, 1.0, -8.5));
+  for (let x = -10.5; x < 5; x += 2.2) k.spawns.push(new THREE.Vector3(x + 0.5, 1.0, -8.55));      // (on the burners with no pot on them)
   sign('KITCHEN: STAFF AND SMOKE ALARMS ONLY', 1.6, 0.3, [-6.0, 2.3, -6.11], [0, 0, 0], { bg: '#fff', fg: '#5a0f18', border: GOLD_HEX, size: 40 });
   // swing doors into the kitchen
   wallX(6.2, -9, -6.2);
   // swing doors, propped open
   swingDoor(k, 4.36, -6.3, 1.2); swingDoor(k, 6.1, -6.3, Math.PI - 1.2);
+  for (const [x, z, ry] of [[4.36, -6.3, 1.2], [6.1, -6.3, Math.PI - 1.2]]) for (let i = 0; i < 4; i++) {      // (each leaf stops you: four small footprints along it)
+    const t = (i + 0.5) / 4 * 0.9, cx = x + Math.cos(ry) * t, cz = z - Math.sin(ry) * t; k.blockers.push({ x0: cx - 0.07, x1: cx + 0.07, z0: cz - 0.07, z1: cz + 0.07, y1: 2.0 }); }
   sign('KITCHEN', 0.8, 0.2, [5.25, 2.35, -6.08], [0, 0, 0], { bg: '#1a0508', fg: '#d4af37', border: null, size: 60 });
 
   // ================================================================ private dining room (west, behind glass)
   wallZ(-0.2, -12, -6.2, H, RED);                                                        // its south wall
-  R(-6.2, -6.12, -6.0, -1.5, 0.9, 0.45, RED, { collide: true, block: true });               // low wall...
+  R(-6.2, -6.12, -6.0, -1.5, 0.9, 0.45, RED, { block: true });                              // low wall...
+  k.colliders.push({ min: new THREE.Vector3(-6.24, 0, -6.12), max: new THREE.Vector3(-5.96, 0.95, -1.5) },      // (food lands on its capping, glassScreen)
+    { min: new THREE.Vector3(-6.13, 0.95, -6.12), max: new THREE.Vector3(-6.07, H, -1.6) });                    // (and bounces off the glass, not through it)
   { const gh = H - 0.9; pane(4.7, gh, -6.1, 0.9 + gh / 2, -3.85, Math.PI / 2);   // ...with glass above (see-through)
     glassScreen(k, -6.1, -6.12, -1.6, H, -1.525, -0.28); }                                    // its panelled dado, gilt glazing bars, the pilaster door post and the doorway's trim
   k.blockers.push({ x0: -6.2, x1: -6.0, z0: -1.6, z1: -1.45, y1: H });
   R(-6.15, -1.45, -6.05, -0.2, H - 2.3, 2.3 + (H - 2.3) / 2, RED);                        // over the doorway
-  clothTable(k, -9.1, -3.2, 1.0, 4.4, { cloth: CLOTH, chairs: 4, chairColor: CHAIR, seat: VELVET, spots: 3, places: true });
-  k.chair(-9.1, -5.75, Math.PI, CHAIR, VELVET); place(k, -9.1, 0.763, -5.2, Math.PI);
+  clothTable(k, -9.1, -3.2, 1.0, 3.8, { cloth: CLOTH, chairs: 4, chairColor: CHAIR, seat: VELVET, spots: 3, places: true });   // (a metre clear at each end: the squad walk round it to the far side's seats)
+  k.chair(-9.1, -5.45, Math.PI, CHAIR, VELVET); place(k, -9.1, 0.763, -4.9, Math.PI);
   { const py = pendant(k, -9.0, -3.0, H - 1.05, ceil.at(-9.0, -3.0)); k.lamp(-9.0, py, -3.0, 0xffe6a8, 0.1, false); k.halo(-9.0, py, -3.0, 1.6, 0xffe6a8); hung.push([-9.0, -3.0]); }   // (from the boss where the beams cross)
   cabinet(k, { x: -11.7, z: -3.2, ry: -Math.PI / 2, w: 4.8, d: 0.4, h: 0.9, col: DARK, rows: [[0.18, 4, 'drawer'], [0, 4, 'door']], knobCol: GOLD }); ghost(k, -11.9, 0, -5.6, -11.5, 0.9, -0.8);   // sideboard
   k.spawns.push(new THREE.Vector3(-11.7, 1.0, -4.5), new THREE.Vector3(-11.7, 1.0, -2.0));
   // a three-tier birthday cake on the private table
   for (const [x, y, z] of cake(k, -9.1, 0.763, -2.2)) k.lamp(x, y, z, 0xffb84d, 0.012);
+  for (const [r, y0, y1] of [[0.19, 0.763, 0.868], [0.155, 0.868, 0.988], [0.113, 0.988, 1.108], [0.07, 1.108, 1.218]]) k.colliders.push({ min: new THREE.Vector3(-9.1 - r, y0, -2.2 - r), max: new THREE.Vector3(-9.1 + r, y1, -2.2 + r) });   // (its stand and tiers: food lands on the cake)
+  for (let i = k.spawns.length - 1; i >= 0; i--) if (Math.hypot(k.spawns[i].x + 9.1, k.spawns[i].z + 2.2) < 0.4) k.spawns.splice(i, 1);      // (no food spot in the cake)
   sign("PRIVATE FUNCTION: RONNIE'S BIRTHDAY. GUESTS: RONNIE. CAKE PORTIONS: RONNIE.", 2.4, 0.5, [-9.0, 2.4, -0.3], [0, Math.PI, 0], { bg: '#1a0508', fg: '#d4af37', border: GOLD_HEX, size: 40 });
-  sign("PRIVATE DINING ROOM", 1.6, 0.3, [-6.135, 2.7, -3.2], [0, -Math.PI / 2, 0], { bg: '#1a0508', fg: '#d4af37', border: null, size: 50 });
+  k.box(0.074, 0.3, 1.6, -6.1, 2.7, -3.2, 0x1a0508);      // (a board through the glass, lettered both sides: one-sided, it vanished from behind)
+  for (const s of [-1, 1]) sign("PRIVATE DINING ROOM", 1.6, 0.3, [-6.1 + s * 0.038, 2.7, -3.2], [0, s * Math.PI / 2, 0], { bg: '#1a0508', fg: '#d4af37', border: null, size: 50 });
 
   // ================================================================ wine bar + lounge (east)
   barCounter(k, 10.8, 11.6, -5.6, 1.6, 1.1);                                                  // bar counter
@@ -114,11 +121,12 @@ export function buildRestaurant(scene) {
   // maître d' podium with the booking book, velvet ropes, waiting bench, coats
   lectern(k, 9.5, 6.65, 0.6, 0.5, 0.85);
   sign('THE BOOK: TABLE 1: RONNIE (x4 SEATS). TABLE 2: RONNIE (OVERFLOW).', 0.6, 0.4, [9.5, 0.972, 6.666], [-1.2208, 0, 0], { bg: '#f5f0e6', fg: '#111', border: null, size: 30 });   // (open on the lectern's slope)
-  for (const x of [8.0, 8.8, 10.2, 11.0]) stanchion(k, x, 6.0, 0.95);
-  rope(k, [8.0, 6.0], [8.8, 6.0], 0.85); rope(k, [10.2, 6.0], [11.0, 6.0], 0.85);
+  // (the posts and ropes stop you; the gap's off to the podium's side, so you and the squad can get round it to the door)
+  for (const x of [7.5, 8.2, 10.2, 11.0]) { stanchion(k, x, 6.0, 0.95); k.blockers.push({ x0: x - 0.05, x1: x + 0.05, z0: 5.95, z1: 6.05, y1: 0.99 }); }
+  for (const [a, b] of [[7.5, 8.2], [10.2, 11.0]]) { rope(k, [a, 6.0], [b, 6.0], 0.85); k.blockers.push({ x0: a, x1: b, z0: 5.97, z1: 6.03, y1: 0.87 }); }
   waitingBench(k, 11.3, 11.92, 6.0, 8.6);
   cloakroom(k, 6.6, 7.2, 7.6, 8.8, 2.0, [0x222222, 0x5a3a22, 0x1d2b5a, 0x7a1f3d]);           // the cloakroom and the coats
-  sign('PLEASE WAIT TO BE SEATED. RONNIE: PLEASE WAIT OUTSIDE.', 1.8, 0.4, [9.5, 2.3, 5.35], [0, 0, 0], { bg: '#1a0508', fg: '#d4af37', border: GOLD_HEX, size: 40 });
+  sign('PLEASE WAIT TO BE SEATED. RONNIE: PLEASE WAIT OUTSIDE.', 1.8, 0.4, [9.5, 2.8, 5.288], [0, 0, 0], { bg: '#1a0508', fg: '#d4af37', border: GOLD_HEX, size: 40 });
   sign('DRESS CODE: SMART. RONNIE\'S TROUSERS: STRAINED.', 1.4, 0.35, [11.88, 1.9, 7.2], [0, -Math.PI / 2, 0], { bg: '#f5f0e6', fg: '#5a0f18', border: GOLD_HEX, size: 36 });
 
   // ================================================================ booths along the back (south)
@@ -223,7 +231,7 @@ export function buildRestaurant(scene) {
   return k.finish({
     name: 'La Grande Portion',
     sky: 0xffd9b0, ground: 0x6a3a28, hemiI: 1.45, sun: 0xffc890, sunI: 0.5, sunPos: [2, 10, 4], ambient: 0.48,
-    start: { x: DATE_TABLE.x, z: DATE_TABLE.z + 1.05, yaw: 0 },
+    start: { x: DATE_TABLE.x, z: DATE_TABLE.z + 1.22, yaw: 0 },      // (just clear of the back of his chair)
     board: { x: -3.0, y: 1.38, z: 8.86, ry: Math.PI },
     startFood: ['burger', 'pizza', 'doughnut', 'burger', 'pizza', 'doughnut', 'burger', 'pizza', 'doughnut', 'burger', 'pizza', 'doughnut', 'doughnut', 'doughnut', 'can', 'burger'],
     spotCount: 24,

@@ -119,7 +119,9 @@ export class Music {
     // a speaker stands on the floor, or on top of whatever's already there (a counter, a unit)
     const baseAt = (x, z) => { let y = 0; for (const b of this.room.blockers || []) if (x > b.x0 - 0.05 && x < b.x1 + 0.05 && z > b.z0 - 0.05 && z < b.z1 + 0.05 && (b.y1 ?? 1) < 1.7) y = Math.max(y, b.y1 ?? 0); return y; };
     this.baseAt = baseAt;
-    const put = (x, z, ry, h) => { const y = baseAt(x, z), hh = y > 0.3 ? Math.min(h, 0.42) : h, s = speakerMesh(hh); s.position.set(x, y, z); s.rotation.y = ry; scene.add(s); this.speakers.push(s); s.top = y + hh; return s; };
+    const put = (x, z, ry, h) => { const y = baseAt(x, z), hh = y > 0.3 ? Math.min(h, 0.42) : h, s = speakerMesh(hh); s.position.set(x, y, z); s.rotation.y = ry; scene.add(s); this.speakers.push(s); s.top = y + hh;
+      if (y < 0.3 && this.room.blockers) this.room.blockers.push({ x0: x - 0.2, x1: x + 0.2, z0: z - 0.2, z1: z + 0.2, y1: y + hh });      // (one on the floor stops you, as the furniture does)
+      return s; };
     if (S.tv) { const [x, z, ry] = S.tv, rx = Math.cos(ry), rz = -Math.sin(ry), fx = Math.sin(ry), fz = Math.cos(ry);
       const sp = [-1, 1].map(sd => put(x + rx * sd * 0.78 + fx * 0.1, z + rz * sd * 0.78 + fz * 0.1, ry, 1.0));
       S.button = [sp[0].position.x, sp[0].top + 0.28, sp[0].position.z]; S.source = [x, 1.0, z]; }

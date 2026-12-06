@@ -357,7 +357,7 @@ export function buildExterior(k, scene, { blk }) {
       flowers(x, z, 0.55, 18, 0.07, 0.17, 0.17); blk(x - 0.3, z - 0.3, x + 0.3, z + 0.3, 0.6); }
     // the doors: pinned back open against the door posts, inside: panelled oak, glazed above, brass plates and handles
     for (const sg of [-1, 1]) { const s = sg * 0.47, dm = DP - 0.13 - 0.23;
-      pg(bev(0.045, 2.0, 0.46, 0.006), s, 1.06, dm, 0x5a3418);
+      pg(bev(0.045, 2.0, 0.46, 0.006), s, 1.06, dm, 0x5a3418); for (const dd of [-0.2, 0, 0.2]) { const [x, z] = P(s, dm + dd); k.blockers.push({ x0: x - 0.04, x1: x + 0.04, z0: z - 0.04, z1: z + 0.04, y1: 2.06, pad: 0.15 }); }   // (the leaf is solid: a row of posts; a slim margin for the squad's paths, nav.js, or the doorway closes)
       for (const f of [-1, 1]) { pg(new THREE.BoxGeometry(0.004, 0.62, 0.32), s + f * 0.0245, 1.62, dm, 0x8ea6ba); pg(bev(0.01, 0.62, 0.3, 0.004), s + f * 0.026, 0.62, dm, 0x6a4020);
         pg(new THREE.BoxGeometry(0.006, 0.18, 0.06), s + f * 0.025, 1.05, dm - 0.17, 0xc9a24a); } }
     // the ENTRANCE board on the head beam; the lantern under the gable, hung from the ridge board on a rod

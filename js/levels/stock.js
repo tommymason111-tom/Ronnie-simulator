@@ -245,19 +245,27 @@ export class Stock {
     const list = {}; const push = (key, m) => (list[key] = list[key] || []).push(m);
     const M = new THREE.Matrix4(), Q = new THREE.Quaternion(), V = new THREE.Vector3(), one = new THREE.Vector3(1, 1, 1), up = new THREE.Vector3(0, 1, 0);
     let seed = 7; const rnd = () => (seed = (seed * 16807) % 2147483647) / 2147483647;
+    // (each run's products as one box, kept as room.foodKeepOut: the products have no collision boxes, so the
+    // extra food spots foods.js densify() spreads along a shelf would otherwise appear inside the milk or the loaves)
+    const CORN = new Map(), T = new THREE.Vector3(), corners = (g) => { if (!CORN.has(g)) { if (!g.boundingBox) g.computeBoundingBox(); const b = g.boundingBox;
+      CORN.set(g, [0, 1, 2, 3, 4, 5, 6, 7].map(i => new THREE.Vector3(i & 1 ? b.max.x : b.min.x, i & 2 ? b.max.y : b.min.y, i & 4 ? b.max.z : b.min.z))); } return CORN.get(g); };
+    this.keepOut = [];
     for (const r of this.runs) {
+      const box = new THREE.Box3(); this.keepOut.push(box);
       const [base, nv] = CAT[r.cat];
-      let z = r.z0 + 0.06, v = Math.floor(rnd() * nv), block = 0;
-      while (z < r.z1 - 0.06) {
+      let z = r.z0, v = Math.floor(rnd() * nv), block = 0, first = true;
+      for (;;) {
         if (block <= 0) { v = (v + 1 + Math.floor(rnd() * (nv - 1))) % nv; block = 3 + Math.floor(rnd() * 6); }   // a few of each design together, like a real shelf
-        const d = D[base + v], w = d.w;
+        const d = D[base + v], w = d.w, half = Math.max(0.06, w / 2);
+        if (first) { z += half; first = false; }
+        if (z + half > r.z1 + 1e-6) break;      // (a big box, a pack of rolls, kept within its shelf or bin: they used to hang off the end, through the next bin's wires)
         if (!r.full && rnd() < 0.03) { z += w * 2; block--; continue; }                                                          // sold out
-        const rows = base === 'tube' || base === 'meat' || base === 'froze' ? (base === 'tube' ? 2 : 3) : 1, deep = base === 'can' || base === 'tin' || base === 'jar' || base === 'milk' || base === 'yog' || base === 'wine' ? 3 : base === 'meat' || base === 'froze' || base === 'buy' || base === 'roll' || base === 'loaf' ? 1 : 2;      // (faced up and full right to the back: no bare shelf behind the front row)
+        const rows = base === 'tube' || base === 'meat' || base === 'froze' ? (base === 'tube' ? 2 : 3) : 1, deep = r.full ? 1 : base === 'can' || base === 'tin' || base === 'jar' || base === 'milk' || base === 'yog' || base === 'wine' ? 3 : base === 'meat' || base === 'froze' || base === 'buy' || base === 'roll' || base === 'loaf' ? 1 : 2;      // (faced up and full right to the back: no bare shelf behind the front row. A stack's rows fill it already: more deep off each stood its cans in each other and off the pallet's edge)
         for (let k = 0; k < deep; k++) for (let st = 0; st < rows; st++) {
           const dep = k * (base === 'milk' ? 0.12 : (DEP[base] || 0.085)), jit = (rnd() - 0.5) * 0.01;
           if (r.alongX) { Q.setFromAxisAngle(up, (r.face > 0 ? 0 : Math.PI) + (rnd() - 0.5) * 0.12); M.compose(V.set(z + jit, r.y + st * (d.stackY || 0), r.x - r.face * dep), Q, one); }
           else { Q.setFromAxisAngle(up, r.face * Math.PI / 2 + (rnd() - 0.5) * 0.12); M.compose(V.set(r.x - r.face * dep, r.y + st * (d.stackY || 0), z + jit), Q, one); }
-          push(base + v, M.clone()); if (d.extra) push(d.extra, M.clone());
+          push(base + v, M.clone()); if (d.extra) push(d.extra, M.clone()); for (const c of corners(d.geo)) box.expandByPoint(T.copy(c).applyMatrix4(M));
         }
         z += w + 0.008; block--;
       }

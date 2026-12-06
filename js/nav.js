@@ -5,14 +5,14 @@ import * as THREE from 'three';
 
 export class NavGrid {
   constructor(room, cell = 0.3, pad = 0.28) {
-    const b = room.bounds;
+    const b = room.bounds; this.startAt = room.start || null;
     this.cell = cell; this.x0 = b.x0; this.z0 = b.z0;
     this.nx = Math.ceil((b.x1 - b.x0) / cell); this.nz = Math.ceil((b.z1 - b.z0) / cell);
     this.free = new Uint8Array(this.nx * this.nz);
     for (let j = 0; j < this.nz; j++) for (let i = 0; i < this.nx; i++) {
       const x = this.x0 + (i + 0.5) * cell, z = this.z0 + (j + 0.5) * cell;
       let ok = x > b.x0 + pad && x < b.x1 - pad && z > b.z0 + pad && z < b.z1 - pad;
-      if (ok) for (const k of room.blockers) if (x > k.x0 - pad && x < k.x1 + pad && z > k.z0 - pad && z < k.z1 + pad) { ok = false; break; }
+      if (ok) for (const k of room.blockers) { const p = k.pad ?? pad; if (x > k.x0 - p && x < k.x1 + p && z > k.z0 - p && z < k.z1 + p) { ok = false; break; } }      // (a door leaf's thin posts keep only a slim margin: k.pad, so a doorway stays open)
       this.free[j * this.nx + i] = ok ? 1 : 0;
     }
   }
@@ -125,10 +125,21 @@ export class NavGrid {
     this._spread = { key, out }; return out;
   }
   // spread-out hang-out spots with some elbow room
+  // the cells joined up to where everyone starts (4-way, as paths go: no corner cutting): a pocket shut off behind
+  // furniture is never somewhere to send anyone (a spot behind the bar, or in a parking bay boxed in by the cars)
+  joined() {
+    if (this._joined) return this._joined; const J = this._joined = new Uint8Array(this.free.length), st = this.startAt, s = st ? this.nearestFree(st.x, st.z) : -1;
+    if (s < 0) { J.set(this.free); return J; }
+    const q = [s]; J[s] = 1; let n = 1;
+    while (q.length) { const k = q.pop(), i = k % this.nx, j = (k - i) / this.nx;
+      for (const [a, c] of [[i + 1, j], [i - 1, j], [i, j + 1], [i, j - 1]]) { if (a < 0 || c < 0 || a >= this.nx || c >= this.nz) continue; const m = c * this.nx + a; if (this.free[m] && !J[m]) { J[m] = 1; n++; q.push(m); } } }
+    if (n < 40) J.set(this.free);      // (a start boxed in on its own: then anywhere, as before)
+    return J;
+  }
   sampleSpots(n, minGap = 2.2) {
-    const out = [], cand = [];
+    const out = [], cand = [], J = this.joined();
     for (let k = 0; k < this.free.length; k++) {
-      if (!this.free[k]) continue;
+      if (!this.free[k] || !J[k]) continue;
       const i = k % this.nx, j = Math.floor(k / this.nx);
       let room = true;
       for (let dj = -2; dj <= 2 && room; dj++) for (let di = -2; di <= 2; di++) { const m = (j + dj) * this.nx + (i + di); if (i + di < 0 || i + di >= this.nx || j + dj < 0 || j + dj >= this.nz || !this.free[m]) { room = false; break; } }

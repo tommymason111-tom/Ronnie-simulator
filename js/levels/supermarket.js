@@ -104,7 +104,8 @@ export function buildSupermarket(scene) {
       for (let x = -11; x < 14.4 + C; x += C) { const solid = x < 14.4 && !inside(x + C / 2, z + C / 2); if (solid && s === null) s = x; if (!solid && s !== null) { blk(s, z, Math.min(x, 14.4), Math.min(z + C, 14.7), H); s = null; } } } }
   // the front wall onto the foyer: entrance (z 9.5..11.7) and exit (z 12.6..14.4) gaps
   wallX(11, G2[1], 9.5); wallX(11, 11.7, 12.6); wallX(11, 14.4, 14.54);
-  for (const [z0, z1] of [[9.5, 11.7], [12.6, 14.4]]) { R(10.92, z0, 11.08, z1, H - 2.4, 2.4 + (H - 2.4) / 2, WALL); doorFrame(frame(k, 11, (z0 + z1) / 2, FACE.nx), z1 - z0, z0 < 10 ? 0.35 : 0); }
+  for (const [z0, z1] of [[9.5, 11.7], [12.6, 14.4]]) { R(10.92, z0, 11.08, z1, H - 2.4, 2.4 + (H - 2.4) / 2, WALL); doorFrame(frame(k, 11, (z0 + z1) / 2, FACE.nx), z1 - z0, z0 < 10 ? 0.35 : 0);
+    if (z0 < 10) for (const [a, b] of [[z0, z0 + 0.44], [z1 - 0.44, z1]]) { blk(10.92, a, 11.08, b, 2.4); col(10.92, 0, a, 11.08, 2.4, b); } }      // (its glass side panels: the way through is between them)
   sign('ENTRANCE', 1.4, 0.3, [10.88, 2.6, 10.6], [0, -Math.PI / 2, 0], BS); sign('EXIT', 1.0, 0.3, [10.88, 2.6, 13.5], [0, -Math.PI / 2, 0], { ...BS, bg: '#fff', fg: '#1e4ea8' });
   sign('NO ENTRY', 0.6, 0.25, [11.095, 2.7, 13.5], [0, Math.PI / 2, 0], { bg: '#c62828', fg: '#fff', border: null, size: 60 });
   queueRail(k, 10.63, 12.7, 10.63, 13.1); swingGate(frame(k, 10.63, 14.3, FACE.nz), 0.7); blk(9.9, 14.25, 10.68, 14.36, 1.05);      // the exit: a rail, a one-way gate standing open
@@ -147,10 +148,10 @@ export function buildSupermarket(scene) {
     for (const [side, cats] of [[-1, left], [1, right]]) {
       LEVELS.forEach((y, li) => {
         col(x + side * 0.25, y - 0.0125, z0, x + side * 0.55, y + 0.015, z1);
-        k.texBox(0.005, 0.033, len - 0.01, x + side * 0.5665, y - 0.0075, zc, PRICES, { tile: 0.5 });      // (in the shelf's ticket channel)
+        k.texBox(0.005, 0.033, len - 0.01, x + side * 0.5665, y - 0.0075, zc, PRICES, { tile: 0.5, fitV: true });      // (in the shelf's ticket channel)
         stock.addRun(cats[li], x + side * 0.41, y + 0.016, z0 + 0.05, z1 - 0.05, side);      // (two rows deep, clear of the spine)
       });
-      for (let z = z0 + 0.4; z < z1 - 0.3; z += 0.55) for (const y of [0.62, 1.12, 1.57]) k.spawns.push(new THREE.Vector3(x + side * 0.45, y, z + (y > 1 ? 0.2 : 0)));
+      for (let z = z0 + 0.4; z < z1 - 0.3; z += 0.55) for (const [y, li] of [[0.62, 1], [1.12, 2], [1.57, 3]]) if (cats[li] !== 'loaf' && cats[li] !== 'roll') k.spawns.push(new THREE.Vector3(x + side * 0.505, y, z + (y > 1 ? 0.2 : 0)));      // (on the shelf's front lip, in front of the stock, not dropped into it: the bread and the loo roll fill theirs to the lip)
     }
     k.blockers.push({ x0: x - 0.56, x1: x + 0.56, z0, z1, y1: 1.8 });
   };
@@ -158,12 +159,12 @@ export function buildSupermarket(scene) {
     const len = z1 - z0, zc = (z0 + z1) / 2;
     gondola(k, x, z0, z1, { sides: [dir], spine: 0.06, shelf: 0.46, base: 0.545, H: 2.0, levels: LEVELS });
     col(x - 0.06, 0, z0, x + 0.06, 2.0, z1); ghost(x - 0.06, 0, z0, x + 0.06, 2.0, z1);
-    LEVELS.forEach((y, li) => { col(x + dir * 0.06, y - 0.0125, z0, x + dir * 0.46, y + 0.015, z1); k.texBox(0.005, 0.033, len - 0.01, x + dir * 0.4765, y - 0.0075, zc, PRICES, { tile: 0.5 }); stock.addRun(cats[li], x + dir * 0.3, y + 0.016, z0 + 0.05, z1 - 0.05, dir); });
-    for (let z = z0 + 0.4; z < z1 - 0.3; z += 0.55) for (const y of [0.62, 1.12, 1.57]) k.spawns.push(new THREE.Vector3(x + dir * 0.36, y, z));
+    LEVELS.forEach((y, li) => { col(x + dir * 0.06, y - 0.0125, z0, x + dir * 0.46, y + 0.015, z1); k.texBox(0.005, 0.033, len - 0.01, x + dir * 0.4765, y - 0.0075, zc, PRICES, { tile: 0.5, fitV: true }); stock.addRun(cats[li], x + dir * 0.3, y + 0.016, z0 + 0.05, z1 - 0.05, dir); });
+    for (let z = z0 + 0.4; z < z1 - 0.3; z += 0.55) for (const y of [0.62, 1.12, 1.57]) k.spawns.push(new THREE.Vector3(x + dir * 0.415, y, z));      // (in front of the stock)
     k.blockers.push({ x0: Math.min(x, x + dir * 0.48), x1: Math.max(x, x + dir * 0.48), z0, z1, y1: 2 });
   };
   // an open multideck chiller along x (facing +z/-z) or along z (facing +x/-x); `tiers` 4 (tall) or 3 (low island)
-  const chiller = (along, c, a0, a1, dir, cats, tag) => {
+  const chiller = (along, c, a0, a1, dir, cats, tag, s0 = 0.35) => {      // (s0: the first food spot along it)
     const len = a1 - a0, ac = (a0 + a1) / 2, ry = along === 'x' ? (dir > 0 ? FACE.pz : FACE.nz) : (dir > 0 ? FACE.px : FACE.nx);
     const W = (o, a) => along === 'x' ? [a, c + dir * o] : [c + dir * o, a];      // (a spot: o out from the back, a along)
     const box2 = (o0, o1, y0, y1, fn) => { const [xa, za] = W(o0, a0), [xb, zb] = W(o1, a1); fn(xa, y0, za, xb, y1, zb); };
@@ -173,9 +174,9 @@ export function buildSupermarket(scene) {
     tiers.forEach((y, li) => {
       box2(0.08, 0.58, y - 0.011, y + 0.011, col);
       const pc = c + dir * 0.5965, pz = y - 0.0105, run = 0.3;
-      if (along === 'x') { k.texBox(len - 0.1, 0.033, 0.005, ac, pz, pc, PRICES, { tile: 0.5 }); stock.addRunX(cats[li], c + dir * run, y + 0.013, a0 + 0.05, a1 - 0.05, dir); }
-      else { k.texBox(0.005, 0.033, len - 0.1, pc, pz, ac, PRICES, { tile: 0.5 }); stock.addRun(cats[li], c + dir * run, y + 0.013, a0 + 0.05, a1 - 0.05, dir); }
-      for (let a = a0 + 0.35; a < a1 - 0.3; a += 0.6) k.spawns.push(along === 'x' ? new THREE.Vector3(a, y + 0.07, c + dir * (run + 0.12)) : new THREE.Vector3(c + dir * (run + 0.12), y + 0.07, a));
+      if (along === 'x') { k.texBox(len - 0.1, 0.033, 0.005, ac, pz, pc, PRICES, { tile: 0.5, fitV: true }); stock.addRunX(cats[li], c + dir * run, y + 0.013, a0 + 0.05, a1 - 0.05, dir); }
+      else { k.texBox(0.005, 0.033, len - 0.1, pc, pz, ac, PRICES, { tile: 0.5, fitV: true }); stock.addRun(cats[li], c + dir * run, y + 0.013, a0 + 0.05, a1 - 0.05, dir); }
+      for (let a = a0 + s0; a < a1 - 0.3; a += 0.6) k.spawns.push(along === 'x' ? new THREE.Vector3(a, y + 0.07, c + dir * (run + 0.12)) : new THREE.Vector3(c + dir * (run + 0.12), y + 0.07, a));
     });
     for (let a = a0 + 1; a < a1; a += 2) k.lamp(along === 'x' ? a : c + dir * 0.5, 1.98, along === 'x' ? c + dir * 0.5 : a, 0xe0f4ff, 0.05, false);
     if (along === 'x') blk(a0, Math.min(c, c + dir * 0.68), a1, Math.max(c, c + dir * 0.68), TOP); else blk(Math.min(c, c + dir * 0.68), a0, Math.max(c, c + dir * 0.68), a1, TOP);
@@ -188,7 +189,7 @@ export function buildSupermarket(scene) {
     const [txt, lh] = STACKS[cat], layers = Math.max(2, Math.min(4, Math.floor(0.62 / (lh + 0.008)))), cz = z + dir * 0.17;
     const put = frame(k, x, cz, dir > 0 ? FACE.pz : FACE.nz);
     palletFit(put, 0, 0, 0.96, 0.32, 0, 0.08); col(x - 0.47, 0.06, cz - 0.15, x + 0.47, 0.08, cz + 0.15); ghost(x - 0.48, 0, cz - 0.16, x + 0.48, 0.08, cz + 0.16);
-    stock.addStack(cat, x, cz, 0.88, 0.26, 0.08, layers, lh + 0.008, dir, cat === 'bottle' ? 0.1 : cat === 'can' ? 0.072 : cat === 'crisps' ? 0.11 : 0.1);
+    stock.addStack(cat, x, cz, 0.88, 0.26, 0.08, layers, lh + 0.008, dir, cat === 'bottle' ? 0.1 : cat === 'can' ? 0.072 : cat === 'crisps' ? 0.11 : cat === 'choc' ? 0.05 : 0.1);
     const top = 0.09 + layers * (lh + 0.008);
     // a cardboard layer pad on top, the price board on a pole clamped to it in an aluminium frame
     put(bev(0.94, 0.008, 0.3, 0.003), 0xd2b080, PAINT, 0.1, 0, top + 0.004, 0);
@@ -196,12 +197,12 @@ export function buildSupermarket(scene) {
     put(bev(0.52, 0.24, 0.02, 0.008), 0xffd400, PAINT, 0.35, 0, top + 0.2, 0);
     for (const e of [-1, 1]) { put(bev(0.544, 0.012, 0.026, 0.004), 0xc8ccd0, METAL, 0.65, 0, top + 0.2 + e * 0.126, 0); put(bev(0.012, 0.264, 0.026, 0.004), 0xc8ccd0, METAL, 0.65, e * 0.266, top + 0.2, 0); }
     sign(txt, 0.5, 0.22, [x, top + 0.2, cz + dir * 0.0115], [0, dir > 0 ? 0 : Math.PI, 0], { bg: '#ffd400', fg: '#1e4ea8', border: null, size: 40 });
-    k.spawns.push(new THREE.Vector3(x, top + 0.1, cz));
+    col(x - 0.47, top - 0.02, cz - 0.15, x + 0.47, top + 0.008, cz + 0.15); k.spawns.push(new THREE.Vector3(x + 0.34, top + 0.1, cz));      // (food sits on the pad, beside the price board: it used to drop through the board and the packs to the pallet)
     blk(x - 0.48, cz - 0.16, x + 0.48, cz + 0.16, top);
   };
 
   // ---- back wall: MILK, then more fridges
-  chiller('x', -14.62, -10.9, -6.1, 1, ['milk', 'milk', 'milk', 'yog'], 'MILK');
+  chiller('x', -14.62, -10.9, -6.1, 1, ['milk', 'milk', 'milk', 'yog'], 'MILK', 0.95);      // (its first metre is boxed in by the freezers' corner: no food you can't reach)
   chiller('x', -14.62, -6.0, 2.65, 1, ['meat', 'yog', 'jar', 'yog'], 'CHEESE, HAM & YOGHURTS');
   sign('MILK: 4 PINTS FOR £1.45 (RONNIE: "IS THAT ONE SERVING?")', 2.4, 0.4, [-8.5, 2.75, -14.61], [0, 0, 0], { bg: '#fff', fg: '#1e4ea8', border: '#ffd400', size: 40 });
   // ---- top half: all low, so you can see right over it
@@ -212,7 +213,7 @@ export function buildSupermarket(scene) {
     R(x0, z0, x1, z1, 0.85, 0.425, WHITE, { collide: true }); R(x0 - 0.02, z0, x1 + 0.02, z1, 0.08, 0.04, BLACK);
     R(x0 + 0.04, z0 + 0.04, x1 - 0.04, z1 - 0.04, 0.02, 0.87, 0xbfe3f5);
     const cx = (x0 + x1) / 2; stock.addStack('froze', cx, (z0 + z1) / 2, x1 - x0 - 0.2, z1 - z0 - 0.2, 0.5, 2, 0.06, dir, 0.17);
-    k.texBox(0.006, 0.05, z1 - z0, dir > 0 ? x1 + 0.005 : x0 - 0.005, 0.78, (z0 + z1) / 2, PRICES, { tile: 0.5 });
+    k.texBox(0.006, 0.05, z1 - z0, dir > 0 ? x1 + 0.005 : x0 - 0.005, 0.78, (z0 + z1) / 2, PRICES, { tile: 0.5, fitV: true });
     for (let z = z0 + 0.4; z < z1 - 0.3; z += 0.6) k.spawns.push(new THREE.Vector3(cx, 0.95, z));
     blk(x0, z0, x1, z1, 0.9);
   };
@@ -222,8 +223,8 @@ export function buildSupermarket(scene) {
     glassDoors(k, x, zc, dir > 0 ? FACE.px : FACE.nx, len, D, H2, { shelves: SH, shelfTo: TO });
     ghost(x, 0, z0, x + dir * 0.06, H2, z1); ghost(x, 0, z0, fx, 0.12, z1); ghost(x, H2, z0, fx, H2 + 0.08, z1);
     SH.forEach((y, li) => { col(x, y - 0.0125, z0 + 0.05, x + dir * (TO - 0.02), y + 0.0125, z1 - 0.05);
-      stock.addRun(cats[li], x + dir * 0.35, y + 0.013, z0 + 0.08, z1 - 0.08, dir); if (cats[li] !== 'milk') stock.addRun(cats[li], x + dir * 0.18, y + 0.013, z0 + 0.08, z1 - 0.08, dir);
-      k.texBox(0.005, 0.033, len - 0.1, x + dir * (TO - 0.02 + 0.0165), y - 0.0075, zc, PRICES, { tile: 0.5 });
+      stock.addRun(cats[li], x + dir * 0.35, y + 0.013, z0 + 0.08, z1 - 0.08, dir); if (!['milk', 'yog', 'jar'].includes(cats[li])) stock.addRun(cats[li], x + dir * 0.18, y + 0.013, z0 + 0.08, z1 - 0.08, dir);      // (a second row behind: not for the pots, jars and bottles, three deep already)
+      k.texBox(0.005, 0.033, len - 0.1, x + dir * (TO - 0.02 + 0.0165), y - 0.0075, zc, PRICES, { tile: 0.5, fitV: true });
       for (let z = z0 + 0.4; z < z1 - 0.3; z += 0.7) k.spawns.push(new THREE.Vector3(x + dir * 0.45, y + 0.08, z)); });
     // the glass in the doors (one pane for the bank: the frames hold it)
     const dh = H2 - 0.125, g = new THREE.Mesh(new THREE.PlaneGeometry(len - 0.06, dh - 0.06), glassMat); g.position.set(fx + dir * 0.016, 0.12 + dh / 2, zc); g.rotation.y = dir * Math.PI / 2; g.renderOrder = 3; scene.add(g);
@@ -308,7 +309,7 @@ export function buildSupermarket(scene) {
       crate(put, cx - x, cz - z, cw - 0.04, cd - 0.04, 0.66, 0.13);
       col(cx - cw / 2 + 0.03, 0.66, cz - cd / 2 + 0.03, cx + cw / 2 - 0.03, 0.68, cz + cd / 2 - 0.03);
       fillCrate(t, cx, cz, cw - 0.16, cd - 0.16, 0.68); });
-    k.texBox(w - 0.02, 0.034, 0.005, x, 0.64, z + d / 2 + 0.0025, PRICES, { tile: 0.5 }); k.texBox(w - 0.02, 0.034, 0.005, x, 0.64, z - d / 2 - 0.0025, PRICES, { tile: 0.5 });
+    k.texBox(w - 0.02, 0.034, 0.005, x, 0.64, z + d / 2 + 0.0025, PRICES, { tile: 0.5, fitV: true }); k.texBox(w - 0.02, 0.034, 0.005, x, 0.64, z - d / 2 - 0.0025, PRICES, { tile: 0.5, fitV: true });
   };
   crates(0.95, -2.3, 0.95, 2.0, ['broccoli', 'carrot', 'cauliflower', 'pepper', 'cucumber', 'tomato'], 3);
   crates(0.95, 0.15, 0.95, 2.0, ['sprout', 'celery', 'pepper', 'carrot', 'broccoli', 'tomato'], 3);
@@ -323,7 +324,7 @@ export function buildSupermarket(scene) {
     [[0.42, 0.7], [0.82, 0.5], [1.2, 0.3]].forEach(([y, d], ti) => {
       put(bev(L, 0.04, d + 0.05, 0.008), 0x2a2c30, PAINT, 0.35, 0, y - 0.02, (d + 0.05) / 2); col(x - d - 0.05, y - 0.04, z0, x, y, z1);
       for (let a = -L / 2 + 0.3; a < L / 2; a += (L - 0.6) / 4) put(bracket(d, 0.12, 0.012), BLACK, PAINT, 0.4, a, y - 0.04, 0);
-      k.texBox(0.005, 0.03, z1 - z0 - 0.02, x - d - 0.0528, y - 0.02, (z0 + z1) / 2, PRICES, { tile: 0.5 });
+      k.texBox(0.005, 0.03, z1 - z0 - 0.02, x - d - 0.0528, y - 0.02, (z0 + z1) / 2, PRICES, { tile: 0.5, fitV: true });
       for (let z = z0, i = ti * 3; z < z1 - 0.3; z += 0.6, i++) { crate(put, z + 0.3 - (z0 + z1) / 2, d / 2 + 0.02, 0.54, d, y, 0.1); fillCrate(types[i % types.length], x - d / 2 - 0.02, z + 0.3, d - 0.14, 0.44, y + 0.02); }
     });
     // the mirror in a black frame over the top shelf
@@ -382,7 +383,7 @@ export function buildSupermarket(scene) {
   sign('IN-STORE BAKERY — FRESH EVERY 2 HOURS (RONNIE: EVERY 2 MINUTES)', 3.4, 0.36, [8.9, 3.45, 7.74], [0, Math.atan2(-(G2[1] - G1[1]), G2[0] - G1[0]), 0], { bg: '#fff3e0', fg: '#8a4a10', border: '#ffd400', size: 40, glow: true });
   for (const [x, z] of [[4.4, 5.6], [8.5, 9.1]]) k.pool(x, 0, z, 2.4, 0xffd8a0);
   // the bake-off room: deck ovens glowing, rack trolleys of trays, a proving cabinet, the bench, flour
-  { const STEEL2 = 0xc8ccd2, oven = ovenTex();
+  { const STEEL2 = 0xc8ccd2, oven = ovenTex(), ovenTall = rackOvenTex();
     const deckOven = (x, z, ry) => {
       const c = Math.cos(ry), s = Math.sin(ry), at = (lx, lz) => [x + lx * c + lz * s, z - lx * s + lz * c];
       deckOvenFit(frame(k, x, z, ry)); { const p0 = at(-0.65, -0.41), p1 = at(0.65, 0.45); ghost(Math.min(p0[0], p1[0]), 0.28, Math.min(p0[1], p1[1]), Math.max(p0[0], p1[0]), 1.9, Math.max(p0[1], p1[1])); }
@@ -393,9 +394,9 @@ export function buildSupermarket(scene) {
     deckOven(9.75, 5.12, 0);
     // a rack oven (tall, the door open a crack) and a proving cabinet against the stock-room wall
     rackOven(frame(k, 4.25, -0.76, 0)); blk(3.6, -1.32, 4.9, -0.2, 2.62); ghost(3.6, 0.1, -1.32, 4.9, 2.4, -0.2);
-    k.label('oven', 0.7, 1.6, [4.1, 1.1, -0.1685], [0, 0, 0], { tex: oven, glow: true }); k.halo(4.1, 1.1, 0.0, 1.4, 0xff9a40);      // (the window in its door)
+    k.label('oven', 0.7, 1.6, [4.1, 1.1, -0.1685], [0, 0, 0], { tex: ovenTall, glow: true }); k.halo(4.1, 1.1, 0.0, 1.4, 0xff9a40);      // (the window in its door)
     provingCabinet(frame(k, 5.5, -0.96, 0)); blk(5.1, -1.32, 5.9, -0.6, 2.0); ghost(5.1, 0.1, -1.32, 5.9, 2.0, -0.6);
-    sign('PROVING', 0.5, 0.1, [5.5, 1.925, -0.5865], [0, 0, 0], { bg: '#fff', fg: '#111', border: null, size: 50 });
+    sign('PROVING', 0.4, 0.1, [5.44, 1.925, -0.5865], [0, 0, 0], { bg: '#fff', fg: '#111', border: null, size: 50 });
     // rack trolleys of trays (the bread on them is real too)
     const rack = (x, z, types) => {
       rackTrolley(frame(k, x, z, 0), [...Array(9).keys()].map(i => 0.2 + i * 0.17));
@@ -427,7 +428,7 @@ export function buildSupermarket(scene) {
     selfCheckout(put, T); col(x - 0.3, 0, z - 0.2, x + 0.3, 0.88, z + 0.2); ghost(x - 0.3, 0, z - 0.2, x + 0.3, 0.88, z + 0.2);
     { const m = k.label('scan', 0.42, 0.3, [0, 0, 0], [0, 0, 0], { tex: kioskTex(), glow: true }); const [px, pz] = at(0, -0.17 + 0.022 * Math.cos(T)); m.position.set(px, 1.42 + 0.022 * Math.sin(T), pz); m.rotation.order = 'YXZ'; m.rotation.set(-T, yaw, 0); }
     k.colliders.push({ min: new THREE.Vector3(Math.min(...[at(-0.66, -0.18)[0], at(-0.24, 0.22)[0]]), 0.6, Math.min(at(-0.66, -0.18)[1], at(-0.24, 0.22)[1])), max: new THREE.Vector3(Math.max(at(-0.66, -0.18)[0], at(-0.24, 0.22)[0]), 0.64, Math.max(at(-0.66, -0.18)[1], at(-0.24, 0.22)[1])) });
-    blk(Math.min(at(-0.68, -0.22)[0], at(0.68, 0.22)[0]), Math.min(at(-0.68, -0.22)[1], at(0.68, 0.22)[1]), Math.max(at(-0.68, -0.22)[0], at(0.68, 0.22)[0]), Math.max(at(-0.68, -0.22)[1], at(0.68, 0.22)[1]), 0.9);
+    blk(Math.min(at(-0.68, -0.33)[0], at(0.68, 0.33)[0]), Math.min(at(-0.68, -0.33)[1], at(0.68, 0.33)[1]), Math.max(at(-0.68, -0.33)[0], at(0.68, 0.33)[0]), Math.max(at(-0.68, -0.33)[1], at(0.68, 0.33)[1]), 0.9);      // (the body is 60cm deep, its service door on the front: all of it)
     k.spawns.push(new THREE.Vector3(at(-0.45, 0.02)[0], 0.7, at(-0.45, 0.02)[1]));
     { const [px, pz] = at(0.45, 0.02); dorm.add('lidlbag', px, 0.821 + 0.16, pz, yaw); }
   };
@@ -444,9 +445,9 @@ export function buildSupermarket(scene) {
     k.spawns.push(new THREE.Vector3(x, 0.95, 8.0), new THREE.Vector3(x, 0.95, 9.2));
     // sweets by the queue: a little one-sided gondola, four shelves on brackets, prices in their channels
     gondola(k, x + 0.675, 7.15, 8.2, { sides: [1], spine: 0.175, shelf: 0.375, base: 0.375, H: 1.2, levels: [0.1, 0.35, 0.7, 1.05], back: true });
-    col(x + 0.5, 0, 7.15, x + 0.85, 1.37, 8.2); ghost(x + 0.52, 0, 7.15, x + 0.83, 1.2, 8.2);
+    col(x + 0.5, 0, 7.15, x + 0.85, 1.43, 8.2); ghost(x + 0.52, 0, 7.15, x + 0.83, 1.2, 8.2);
     [0.1, 0.35, 0.7, 1.05].forEach((y, i) => { col(x + 0.85, y - 0.0125, 7.15, x + 1.05, y + 0.015, 8.2);
-      k.texBox(0.005, 0.033, 0.95, x + 1.0665, y - 0.0075, 7.675, PRICES, { tile: 0.5 });
+      k.texBox(0.005, 0.033, 0.95, x + 1.0665, y - 0.0075, 7.675, PRICES, { tile: 0.5, fitV: true });
       stock.addRun(['sweets', 'choc', 'sweets', 'choc'][i], x + 0.95, y + 0.016, 7.22, 8.13, 1); });
     blk(x + 0.5, 7.15, x + 1.06, 8.2, 1.37);
     dorm.add('lidlbag', x - 0.19, 0.89 + 0.16, 11.9, 0.2); dorm.add('lidlbag', x + 0.19, 0.89 + 0.16, 11.45, -0.3);
@@ -458,7 +459,7 @@ export function buildSupermarket(scene) {
     magRack(frame(k, xc, z, 0), len, sides); col(x0, 0, z - 0.06, x1, 1.55, z + 0.06); ghost(x0, 0, z - 0.06, x1, 1.55, z + 0.06);
     for (const side of sides) [0.35, 0.7, 1.05, 1.4].forEach((y) => {
       col(x0, y - 0.01, z + side * 0.06, x1, y + 0.01, z + side * 0.28);
-      k.texBox(len - 0.08, 0.033, 0.005, xc, y - 0.0125, z + side * 0.2915, PRICES, { tile: 0.5 });      // (in the shelf's ticket channel)
+      k.texBox(len - 0.08, 0.033, 0.005, xc, y - 0.0125, z + side * 0.2915, PRICES, { tile: 0.5, fitV: true });      // (in the shelf's ticket channel)
       for (let x = x0 + 0.12; x < x1 - 0.08; x += 0.2) dorm.add('magazine', x, y + 0.02, z + side * 0.17, 0, Math.floor(rnd() * 8), side * 0.35, 0);
     });
     blk(x0, z - 0.3, x1, z + 0.3, 1.55);
@@ -467,7 +468,7 @@ export function buildSupermarket(scene) {
   { const x = 3.4, z0 = 8.3, z1 = 12.1, zc = (z0 + z1) / 2, len = z1 - z0;      // along the end of the tills, facing into the entrance and exit side
     magRack(frame(k, x, zc, FACE.px), len, [1]); col(x - 0.06, 0, z0, x + 0.06, 1.55, z1); ghost(x - 0.06, 0, z0, x + 0.06, 1.55, z1);
     [0.35, 0.7, 1.05, 1.4].forEach(y => { col(x + 0.06, y - 0.01, z0, x + 0.28, y + 0.01, z1);
-      k.texBox(0.005, 0.033, len - 0.08, x + 0.2915, y - 0.0125, zc, PRICES, { tile: 0.5 });
+      k.texBox(0.005, 0.033, len - 0.08, x + 0.2915, y - 0.0125, zc, PRICES, { tile: 0.5, fitV: true });
       for (let z = z0 + 0.12; z < z1 - 0.08; z += 0.2) dorm.add('magazine', x + 0.17, y + 0.02, z, 0, Math.floor(rnd() * 8), 0, -0.35); });
     blk(x - 0.06, z0, x + 0.3, z1, 1.55);
   }
@@ -494,11 +495,12 @@ export function buildSupermarket(scene) {
     } else packLoad(pp, 1.1, 0.9, h, 0.144, c);
     col(x - 0.55, 0.144, z - 0.45, x + 0.55, 0.144 + h, z + 0.45); blk(x - 0.6, z - 0.5, x + 0.6, z + 0.5, 0.144 + h); k.spawns.push(new THREE.Vector3(x, 0.144 + h + 0.08, z)); };
   pallet(5.0, -13.6, 0xc8a070, 1.1); pallet(6.6, -13.6, 0x39a845, 0.9); pallet(7.4, -11.0, 0xc8a070, 1.4); pallet(5.0, -11.0, 0xe8e8e8, 0.8);
-  sign('MONSTER: 4,000 CANS. ORDERED BY: ???. DRUNK BY: ONE MAN.', 1.0, 0.4, [6.6, 0.6, -13.1515], [0, 0, 0], { bg: '#111', fg: '#39ff14', border: '#39ff14', size: 36, glow: true });
+  sign('MONSTER: 4,000 CANS. ORDERED BY: ???. DRUNK BY: ONE MAN.', 1.0, 0.4, [6.6, 0.6, -13.147], [0, 0, 0], { bg: '#111', fg: '#39ff14', border: '#39ff14', size: 36, glow: true });
   for (const z of [-8.4, -7.2]) { rollCage(frame(k, 5.8, z, FACE.nx), 0.7, 0.8, 1.5); col(5.4, 0.12, z - 0.35, 6.2, 0.15, z + 0.35); carton(5.43, z - 0.3, 6.17, z + 0.3, 0.9, 0.601, 0xd6b48a); blk(5.38, z - 0.37, 6.22, z + 0.37, 1.7); }      // roll cages of stock
-  palletTruck(frame(k, 6.92, -6.35, 0)); blk(6.85, -6.62, 7.98, -6.08, 0.2);
-  palletRack(frame(k, 8.21, -8.6, FACE.nx), 7.6, 0.42, [0.1, 1.0, 1.9, 2.8], 2); for (const y of [0.1, 1.0, 1.9, 2.8]) col(8.0, y - 0.025, -12.4, 8.42, y + 0.025, -4.8);
-  for (let z = -12.2; z < -5.0; z += 0.55) for (const y of [0.13, 1.03, 1.93]) if (![-12.36, -8.6, -4.84].some(u => z < u + 0.07 && z + 0.45 > u - 0.07)) carton(8.03, z, 8.4, z + 0.45, 0.4 + ((z * 7 + y) % 0.3), y + (0.4 + ((z * 7 + y) % 0.3)) / 2, [0xc8a070, 0xd6b48a, 0xb8905a][Math.abs(Math.round(z * 3 + y)) % 3]);
+  palletTruck(frame(k, 6.92, -6.35, 0)); blk(6.85, -6.62, 7.98, -6.08, 0.2); blk(6.46, -6.46, 6.96, -6.24, 1.55);      // (the forks you can step over; the pump and the tiller up to its handle you can't)
+  palletRack(frame(k, 8.21, -8.6, FACE.nx), 7.6, 0.42, [0.1, 1.0, 1.9, 2.8], 2); for (const y of [0.1, 1.0, 1.9, 2.8]) for (const [z0, z1] of [[-12.36, -8.64], [-8.56, -4.84]]) col(8.0, y - 0.025, z0, 8.42, y + 0.028, z1);      // (each bay's wire deck: none over the upright between them)
+  for (let z = -12.2; z < -5.0; z += 0.55) for (const y of [0.13, 1.03, 1.93]) if (![-12.36, -8.6, -4.84].some(u => z < u + 0.07 && z + 0.45 > u - 0.07)) { const h = 0.4 + ((z * 7 + y) % 0.3);
+    carton(8.03, z, 8.4, z + 0.45, h, y + h / 2, [0xc8a070, 0xd6b48a, 0xb8905a][Math.abs(Math.round(z * 3 + y)) % 3]); col(8.03, y, z, 8.4, y + h, z + 0.45); }      // (food thrown up there lands on the boxes, not in them)
   blk(7.95, -12.4, 8.5, -4.8, 3);
   { const tp = frame(k, 4.7, -2.9, 0); staffTable(tp, 1.4, 1.0); mugAndWrapper(tp, [0.5, 0.3], [-0.55, 0.3], 0.76); } col(4.0, 0.72, -3.4, 5.4, 0.76, -2.4); blk(4.0, -3.4, 5.4, -2.4, 0.76);
   k.chair(4.3, -3.8, 0, 0x1e4ea8); k.chair(5.1, -3.8, 0, 0x1e4ea8);
@@ -519,7 +521,7 @@ export function buildSupermarket(scene) {
     ['TROLLEY £1 COIN. RONNIE\'S TROLLEY NEEDS A MORTGAGE.', 1.4, 0.35, [12.7, 2.3, 14.58], [0, Math.PI, 0], { bg: '#fff', fg: '#1e4ea8', border: '#ffd400', size: 36 }],
   ];
   for (const [t, w, h, pos, rot, o] of jokes) sign(t, w, h, pos, rot, o);
-  for (const x of [13.33, 13.88]) { const put = frame(k, x, 13.78, FACE.nz); for (const lz of [-0.3, 0, 0.3]) trolley(put, lz); }      // two rows of three, nested
+  for (const x of [13.33, 13.88]) { const put = frame(k, x, 13.78, FACE.nz); for (const lz of [-0.31, 0, 0.31]) trolley(put, lz); }      // two rows of three, nested (31cm apart, so the wires of one don't lie exactly on the next one's)
   blk(13.05, 12.8, 14.2, 14.6, 1.1);
   basketStack(frame(k, 11.6, 14.3, 0), 12, [BLUE, YEL]);
   blk(11.25, 14.05, 11.95, 14.55, 1);
@@ -560,6 +562,7 @@ export function buildSupermarket(scene) {
   const sky = buildLidlExterior(k, scene, { x0: widenX(-11), logo: logoTex });
   shopAtlas(k, scene, cartons, WALL);
   stock.build(scene);
+  for (const b of stock.keepOut) if (!b.isEmpty()) k.colliders.push({ min: b.min.clone(), max: b.max.clone(), products: true });      // (food thrown onto a shelf comes to rest on the products, not sunk in among them)
   dorm.build(scene);
   tagRange(k, 0, (hex) => guessKind(hex, KNOWN));      // (every part says what it's made of: surface.js; the ones built with sp() already do)
   const room = k.finish({
@@ -570,15 +573,24 @@ export function buildSupermarket(scene) {
     startFood: ['can', 'burger', 'pizza', 'doughnut', 'doughnut', 'doughnut', 'burger', 'pizza', 'can', 'doughnut', 'burger', 'pizza', 'doughnut', 'can', 'burger', 'pizza', 'doughnut', 'can'],
     spotCount: 36, skirt: { color: 0x7c7f82 },
   });
-  room.dormant = dorm;
+  room.dormant = dorm; room.foodKeepOut = stock.keepOut;      // (where the shelves' products stand: no extra food spots in them, foods.js densify)
   room.reliefMats = reliefFromMaps(scene.children.slice(sceneStart));      // (tiles, concrete, the ceiling get a relief from their own pictures: surface.js)
   room.skyRefs = { dome: sky.mesh.material };                    // (weather.js: the sun moves round the sky out of the windows)
   { const XL = widenX(-11) - 0.25; room.indoors = (x, z) => x > XL && x < 14.6 && z > -14.95 && z < 14.78; room.ambZone = (x, z) => room.indoors(x, z) ? 'lidl' : 'lidlcarpark'; }      // (weather.js: indoors = inside the shop's box; the car park and the front are out in it)
   for (const o of scene.children.slice(sceneStart)) if (o.isMesh || o.isInstancedMesh) { o.updateMatrix(); o.updateMatrixWorld(true); o.matrixAutoUpdate = false; }   // (static: no per-frame matrix work)
-  room.tills = [-3.45, -0.99, 1.53].map(widenX);
+  room.tills = [-3.45, -0.99, 1.53].map(x => widenAt(x, 9));
   return room;
 }
 
+function rackOvenTex() {      // (the rack oven's tall window: the rack's trays of rolls one above another, not the deck ovens' one row stretched up)
+  return canvasTex(160, 366, (g, w, h) => {
+    const gr = g.createLinearGradient(0, 0, 0, h); gr.addColorStop(0, '#3a1a0a'); gr.addColorStop(1, '#ff8a2a'); g.fillStyle = gr; g.fillRect(0, 0, w, h);
+    for (let r = 0; r < 6; r++) { const y = 44 + r * 56;
+      g.fillStyle = 'rgba(30,14,6,0.55)'; g.fillRect(10, y + 11, w - 20, 4);
+      for (let i = 0; i < 4; i++) { const x = 26 + i * 36; g.fillStyle = '#c98a3c'; g.beginPath(); g.ellipse(x, y + 2, 14, 9, 0, 0, 7); g.fill(); g.fillStyle = 'rgba(255,240,200,0.5)'; g.fillRect(x - 6, y - 4, 8, 2); } }
+    g.strokeStyle = '#888'; g.lineWidth = 6; g.strokeRect(0, 0, w, h);
+  });
+}
 function ovenTex() {
   return canvasTex(256, 96, (g, w, h) => {
     const gr = g.createLinearGradient(0, 0, 0, h); gr.addColorStop(0, '#3a1a0a'); gr.addColorStop(1, '#ff8a2a'); g.fillStyle = gr; g.fillRect(0, 0, w, h);
@@ -631,14 +643,22 @@ export function widenX(x) {
   }
   return x + sh;
 }
+// ...but the checkouts at the front stand across those walkways' lines: each self-checkout and each till lane (its
+// counter, chair, pole and sign, the sweets by the queue) moves as one piece, or its parts would be pulled apart
+// (the till's pole out in the lane, a checkout's door, card reader and light standing off its body). x0, x1, z0, z1.
+const LANES = [[-10.75, -10.05, 8.25, 13.95], [-6.0, -5.3, 8.25, 12.55], ...[-3.45, -0.99, 1.53].map(x => [x - 1.05, x + 1.1, 7.0, 12.45])];
+export function widenAt(x, z) {      // (where a thing at x, z goes: a lane's things all move with its middle)
+  for (const [a, b, z0, z1] of LANES) if (x >= a && x <= b && z >= z0 && z <= z1) { const c = (a + b) / 2; return x + widenX(c) - c; }
+  return widenX(x);
+}
 function widenAisles(k, scene, sceneStart, stock, dorm) {
-  const M = widenX, RIGID = 1.0, box = new THREE.Box3();
-  const mapRange = (a, b) => (b - a < RIGID) ? [a + M((a + b) / 2) - (a + b) / 2, b + M((a + b) / 2) - (a + b) / 2] : [M(a), M(b)];
+  const M = widenX, Mz = widenAt, RIGID = 1.0, box = new THREE.Box3();
+  const mapRange = (a, b, z) => { if (b - a < RIGID) { const c = (a + b) / 2, d = Mz(c, z) - c; return [a + d, b + d]; } return [M(a), M(b)]; };
   // the merged geometry
   for (const g of k.parts) {
     g.computeBoundingBox(); const bb = g.boundingBox, pa = g.attributes.position;
     const xl = bb.max.x - bb.min.x, signBoard = xl < 4 && bb.max.z - bb.min.z < 0.06 && bb.max.y - bb.min.y > 0.2;    // (sign boards move, they don't stretch)
-    if (xl < RIGID || signBoard) { const d = M((bb.min.x + bb.max.x) / 2) - (bb.min.x + bb.max.x) / 2; if (d) g.translate(d, 0, 0); }
+    if (xl < RIGID || signBoard) { const cx = (bb.min.x + bb.max.x) / 2, d = Mz(cx, (bb.min.z + bb.max.z) / 2) - cx; if (d) g.translate(d, 0, 0); }
     else { for (let i = 0; i < pa.count; i++) pa.setX(i, M(pa.getX(i))); pa.needsUpdate = true; g.computeBoundingBox(); g.computeBoundingSphere(); }
   }
   // meshes already in the scene: signs move, long panels (floors, windows, textured walls, the ceiling) stretch
@@ -646,7 +666,7 @@ function widenAisles(k, scene, sceneStart, stock, dorm) {
     if (!o.isMesh) continue;
     o.updateMatrixWorld(true); box.setFromObject(o);
     const a = box.min.x, b = box.max.x, cx = (a + b) / 2;
-    if (o.userData.sign || b - a < RIGID) { o.position.x += M(cx) - cx; continue; }
+    if (o.userData.sign || b - a < RIGID) { o.position.x += Mz(cx, (box.min.z + box.max.z) / 2) - cx; continue; }
     const r = (M(b) - M(a)) / (b - a); if (Math.abs(r - 1) < 1e-4) { o.position.x += M(cx) - cx; continue; }
     const lx = new THREE.Vector3(1, 0, 0).applyQuaternion(o.quaternion);
     if (Math.abs(lx.x) > 0.9) o.scale.x *= r; else o.scale.z *= r;                       // (the local axis that lies along world x)
@@ -655,16 +675,16 @@ function widenAisles(k, scene, sceneStart, stock, dorm) {
     o.material = mats.map(m => { if (!m.map) return m; const c = m.clone(); c.map = m.map.clone(); c.map.needsUpdate = true; c.map.wrapS = THREE.RepeatWrapping; c.map.repeat.x *= r; return c; });
     if (!Array.isArray(o.userData.mats) && o.material.length === 1) o.material = o.material[0];
   }
-  for (const c of k.colliders) [c.min.x, c.max.x] = mapRange(c.min.x, c.max.x);
-  for (const b of k.blockers) [b.x0, b.x1] = mapRange(b.x0, b.x1);
-  for (const r of k.boxRec || []) [r.min[0], r.max[0]] = mapRange(r.min[0], r.max[0]);
-  for (const p of k.spawns) p.x = M(p.x);
-  for (const L of k.lights || []) L.l.position.x = M(L.l.position.x);
-  for (const [, list] of k.lamps || []) for (const l of list) l[0] = M(l[0]);
-  for (const gb of [k.halos, k.pools]) if (gb) for (const l of gb.list) l[0] = M(l[0]);
-  for (const v of (k.inst || new Map()).values()) for (const m of v.list) m.elements[12] = M(m.elements[12]);
-  for (const r of stock.runs) { if (r.alongX) { r.z0 = M(r.z0); r.z1 = M(r.z1); } else r.x = M(r.x); }
-  for (const e of dorm.entries) e.pos.x = M(e.pos.x);
+  for (const c of k.colliders) [c.min.x, c.max.x] = mapRange(c.min.x, c.max.x, (c.min.z + c.max.z) / 2);
+  for (const b of k.blockers) [b.x0, b.x1] = mapRange(b.x0, b.x1, (b.z0 + b.z1) / 2);
+  for (const r of k.boxRec || []) [r.min[0], r.max[0]] = mapRange(r.min[0], r.max[0], (r.min[2] + r.max[2]) / 2);
+  for (const p of k.spawns) p.x = Mz(p.x, p.z);
+  for (const L of k.lights || []) L.l.position.x = Mz(L.l.position.x, L.l.position.z);
+  for (const [, list] of k.lamps || []) for (const l of list) l[0] = Mz(l[0], l[2]);
+  for (const gb of [k.halos, k.pools]) if (gb) for (const l of gb.list) l[0] = Mz(l[0], l[2]);
+  for (const v of (k.inst || new Map()).values()) for (const m of v.list) m.elements[12] = Mz(m.elements[12], m.elements[14]);
+  for (const r of stock.runs) { if (r.alongX) [r.z0, r.z1] = mapRange(r.z0, r.z1, r.x); else r.x = Mz(r.x, (r.z0 + r.z1) / 2); }
+  for (const e of dorm.entries) e.pos.x = Mz(e.pos.x, e.pos.z);
   k.bounds.x0 = M(k.bounds.x0);
 }
 
@@ -751,12 +771,13 @@ function shopAtlas(k, scene, cartons, WALL) {
       quad(sets[1], o2, e2, [0, 0.3, 0], 3, [0.54, pc ? 0.02 : 0.51, 0.99, pc ? 0.47 : 0.97], 0xffffff);
     }
   }
-  // cardboard boxes: five printed sides each (never the bottom)
+  // cardboard boxes: five printed sides each (the bottom too, up on the racking)
   for (const { r, col } of cartons) {
     const [x0, y0, z0] = r.min, [x1, y1, z1] = r.max, t = new THREE.Color(col).multiplyScalar(1 / 0.79), U = [0, 0, 1, 1], hh = [0, y1 - y0, 0];
     quad(sets[0], [x0, y0, z1], [x1 - x0, 0, 0], hh, 1, U, t); quad(sets[0], [x1, y0, z0], [x0 - x1, 0, 0], hh, 1, U, t);
     quad(sets[0], [x1, y0, z1], [0, 0, z0 - z1], hh, 1, U, t); quad(sets[0], [x0, y0, z0], [0, 0, z1 - z0], hh, 1, U, t);
     quad(sets[0], [x0, y1, z1], [x1 - x0, 0, 0], [0, 0, z0 - z1], 1, [0, 0.35, 1, 0.65], t);
+    if (y0 > 0.3) quad(sets[0], [x0, y0, z0], [x1 - x0, 0, 0], [0, 0, z1 - z0], 1, [0, 0.35, 1, 0.65], t);      // (up on the racking: seen from below, through its wire deck)
   }
   // scuffs on the floor
   let sd = 9; const rr = () => (sd = (sd * 16807) % 2147483647) / 2147483647;

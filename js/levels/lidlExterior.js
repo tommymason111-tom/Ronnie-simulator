@@ -10,7 +10,7 @@ import * as THREE from 'three';
 import { part } from '../geo.js';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import { canvasTex } from './kit.js';
-import { car } from './carpark.js';
+import { car, wheelchairTex } from './carpark.js';
 import { leafyHedge, leafyBall, skyDome } from './outdoor.js';
 import { groundPatch } from './ground.js';
 import { sp, bev, moulding, turned, meshOf, WOOD, METAL, GLAZE, PAINT, STONE } from './surface.js';
@@ -167,7 +167,7 @@ export function buildLidlExterior(k, scene, { x0, logo }) {
       S(rod(0.024, tx1 - tx0, 'x', 12), 0xc0c4c8, METAL, 0.8, (tx0 + tx1) / 2, 1.0, z); S(rod(0.018, tx1 - tx0, 'x', 10), 0xc0c4c8, METAL, 0.8, (tx0 + tx1) / 2, 0.55, z); }
     S(rod(0.024, tz1 - tz0, 'z', 12), 0xc0c4c8, METAL, 0.8, tx0, 1.0, (tz0 + tz1) / 2); S(rod(0.018, tz1 - tz0, 'z', 10), 0xc0c4c8, METAL, 0.8, tx0, 0.55, (tz0 + tz1) / 2);
     post(tx0, (tz0 + tz1) / 2);
-    for (const z of [tz0 + 0.55, tz1 - 0.55]) { const put = raised(frame(ek, tx0 + 0.62, z, FACE.px), PV); for (let i = 0; i < 12; i++) trolley(put, i * 0.3); }      // (nested, handles out)
+    for (const z of [tz0 + 0.55, tz1 - 0.55]) { const put = raised(frame(ek, tx0 + 0.62, z, FACE.px), PV); for (let i = 0; i < 12; i++) trolley(put, i * 0.31); }      // (nested, handles out: 31cm apart, so the wires of one don't lie exactly on the next one's)
     SV(0.02, 0.26, 0.96, 0.005, tx0 - 0.035, 1.16, (tz0 + tz1) / 2, BLUE, PAINT, 0.4);      // the sign's board on the end rail, on two clamps
     for (const s of [-1, 1]) SV(0.03, 0.05, 0.04, 0.006, tx0 - 0.02, 1.03, (tz0 + tz1) / 2 + s * 0.35, 0x6a7076, METAL, 0.5);
     k.label('TROLLEYS', 0.9, 0.22, [tx0 - 0.0455, 1.16, (tz0 + tz1) / 2], [0, -Math.PI / 2, 0], { bg: '#1e4ea8', fg: '#ffd400', border: null, size: 70 });
@@ -192,7 +192,7 @@ export function buildLidlExterior(k, scene, { x0, logo }) {
     const hm = new THREE.MeshLambertMaterial({ map: hatch, transparent: true, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -2 });
     for (let i = 0; i < 3; i++) { const x = dx0 + i * 3.7;
       line(x, R1, x, R1 + BL - 0.06, YEL, 0.12); line(x + 2.5, R1, x + 2.5, R1 + BL - 0.06, YEL, 0.12); line(x - 0.06, R1 + BL, x + 2.56, R1 + BL, YEL, 0.12, 0.006);
-      k.label('', 1.3, 1.3, [x + 1.25, 0.012, R1 + BL * 0.55], [-Math.PI / 2, 0, 0], { bg: 'rgba(0,0,0,0)', fg: '#f4c20d', border: null, size: 300 });
+      k.label('wheelchair', 1.3, 1.3, [x + 1.25, 0.012, R1 + BL * 0.55], [-Math.PI / 2, 0, 0], { tex: wheelchairTex('#f4c20d'), see: true });
       if (i < 2) { const m = new THREE.Mesh(new THREE.PlaneGeometry(1.2, BL), hm); m.rotation.x = -Math.PI / 2; m.position.set(x + 3.1, 0.008, R1 + BL / 2); scene.add(m); } }
     // the walkway across to the doors, hatched too
     const m = new THREE.Mesh(new THREE.PlaneGeometry(1.2, 6.2), hm); m.rotation.x = -Math.PI / 2; m.rotation.z = Math.PI / 2; m.position.set(XR + 4.5, 0.008, R1 + BL + 2.0); scene.add(m);

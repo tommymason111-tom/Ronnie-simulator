@@ -7,7 +7,7 @@
 import * as THREE from 'three';
 import { canvasTex } from '../textures.js';
 import { sp, bev, turned, WOOD as W, METAL as M, PAINT as PT, FABRIC as F, LEATHER as LE, GLAZE as GL, STONE as ST, PLAIN as PL } from './surface.js';
-import { put, rodG, shade } from './gardenfit.js';
+import { put, rodG, shade, insideOf } from './gardenfit.js';
 
 export function buildGarage(k, scene, R, rnd) {
   const S = (geo, col, kind, pos, rot = [0, 0, 0], o = {}) => k.parts.push(sp(geo, col, kind, pos, rot, o));
@@ -88,7 +88,7 @@ export function buildGarage(k, scene, R, rnd) {
     S(cylG(0.02, 0.024, 0.05, 12), 0x1a1a1a, LE, [6.245, 1.44, -3.785], [Math.PI / 2, 0, 0]); S(cylG(0.016, 0.016, 0.02, 10), 0xa8acb0, M, [6.245, 1.44, -3.752], [Math.PI / 2, 0, 0], { gloss: 0.8 });
     S(cylG(0.003, 0.003, 0.06, 6), 0xc8ccd0, M, [6.245, 1.44, -3.712], [Math.PI / 2, 0, 0], { gloss: 0.9 }); S(bev(0.015, 0.03, 0.02, 0.005), 0x1a1a1a, PT, [6.245, 1.38, -3.835]); }
   // on the bench: a toolbox, a jar of screws, a spray can, Lewy's shaker, a sheet of sandpaper
-  { const P = put(k, 6.05, -4.55, 0, 0.91), RED = 0xc62828;
+  { const P = put(k, 6.05, -4.55, 0, 0.91), RED = 0xc62828; k.colliders.push({ min: new THREE.Vector3(5.825, 0.91, -4.66), max: new THREE.Vector3(6.275, 1.12, -4.44) });      // (the toolbox: food lands on its lid)
     P(bev(0.45, 0.16, 0.22, 0.012), RED, M, 0, 0.08, 0, [0, 0, 0], { gloss: 0.55 }); P(bev(0.455, 0.05, 0.225, 0.012), shade(RED, 0.9), M, 0, 0.185, 0, [0, 0, 0], { gloss: 0.55 });
     P(bev(0.46, 0.006, 0.23, 0.002), 0x7a1414, M, 0, 0.16, 0, [0, 0, 0], { gloss: 0.4 });
     for (const s of [-1, 1]) { P(bev(0.03, 0.04, 0.008, 0.003), 0xb0b4b8, M, s * 0.16, 0.16, 0.114, [0, 0, 0], { gloss: 0.8 }); P(bev(0.02, 0.05, 0.03, 0.004), DARK, PT, s * 0.12, 0.235, 0); }
@@ -140,7 +140,7 @@ export function buildGarage(k, scene, R, rnd) {
       if (label) sign(label, Math.min(w - 0.06, 0.4), 0.08, [x, y + h * 0.55, z0 + 0.424], [0, 0, 0], { bg: '#f4f0e6', fg: '#222', border: null }); };
     box(2.85, 0.15, 0.5, 0.36, 'XMAS DECS'); box(3.45, 0.15, 0.55, 0.36, 'IAN\'S FLIES'); box(4.05, 0.15, 0.5, 0.3, 'LEWY TROPHIES');
     box(2.8, 0.6, 0.42, 0.3, 'CABLES?!'); box(3.28, 0.6, 0.4, 0.24, '', 0xa07848);
-    const tub = (x, y, z, r, h, col, lid, band) => { const P = put(k, x, z, 0, y);
+    const tub = (x, y, z, r, h, col, lid, band) => { const P = put(k, x, z, 0, y); k.colliders.push({ min: new THREE.Vector3(x - r, y, z - r), max: new THREE.Vector3(x + r, y + h + r * 0.02, z + r) });      // (solid: food lands on the lid)
       P(turned([[0, 0], [r * 0.92, 0], [r, r * 0.08], [r, h * 0.86], [r * 0.97, h * 0.88], [0, h * 0.88]], 20), col, PT, 0, 0, 0, [0, 0, 0], { gloss: 0.55 });
       P(turned([[0, h * 0.86], [r * 1.02, h * 0.86], [r * 1.03, h], [r * 0.95, h + r * 0.02], [0, h + r * 0.02]], 20), lid, PT, 0, 0, 0, [0, 0, 0], { gloss: 0.6 });
       for (let i = 0; i < 3; i++) P(new THREE.TorusGeometry(r * 1.03, 0.0015, 4, 24), shade(lid, 0.8), PT, 0, h * (0.89 + i * 0.035), 0, [Math.PI / 2, 0, 0]);
@@ -178,7 +178,7 @@ export function buildGarage(k, scene, R, rnd) {
   // ================= Lewis's gym corner: bench, barbell, plates, dumbbells, kettlebells, mat, punch bag =================
   { const bx = 4.75, bz = -3.75;
     // interlocking rubber gym tiles (the jigsaw joints as darker lines), flecked
-    for (let i = 0; i < 2; i++) for (let j = 0; j < 2; j++) S(bev(0.8, 0.012, 0.5, 0.003), shade(0x1a1a1a, 1 + ((i + j) % 2) * 0.12), LE, [bx - 0.5 + i * 0.8, 0.006, bz - 0.25 + j * 0.5], [0, 0, 0], { gloss: 0.12 });
+    for (let i = 0; i < 2; i++) for (let j = 0; j < 2; j++) S(bev(0.8, 0.014, 0.5, 0.003), shade(0x1a1a1a, 1 + ((i + j) % 2) * 0.12), LE, [bx - 0.5 + i * 0.8, 0.007, bz - 0.25 + j * 0.5], [0, 0, 0], { gloss: 0.12 });
     // the flat bench: a padded seat (piping, stitching) on a steel frame with feet and end caps
     { const P = put(k, bx, bz, 0);
       P(bev(1.15, 0.07, 0.3, 0.03, 3), 0x111111, LE, 0, 0.48, 0, [0, 0, 0], { gloss: 0.45 }); P(bev(1.13, 0.02, 0.28, 0.006), 0x2a2a2a, PL, 0, 0.44, 0);
@@ -229,16 +229,15 @@ export function buildGarage(k, scene, R, rnd) {
         rod([x, 2.32, z], [ex, 1.86, ez], 0.004, 0x8a8e92);
         for (let j = 0; j < 7; j++) { const t = (j + 0.5) / 7, px = x + (ex - x) * t, py = 2.32 - 0.46 * t, pz = z + (ez - z) * t;
           S(new THREE.TorusGeometry(0.012, 0.003, 4, 8), 0xa0a4a8, M, [px, py, pz], [0, a + (j % 2) * Math.PI / 2, 0.3], { gloss: 0.7 }); } }
-      S(turned([[0, 1.84], [0.16, 1.84], [0.172, 1.82], [0.175, 1.8], [0.175, 1.79], [0, 1.79]], 24), 0x111111, LE, [x, 0, z], [0, 0, 0], { gloss: 0.4 });
+      S(turned([[0, 1.79], [0.178, 1.79], [0.178, 1.8], [0.172, 1.82], [0.16, 1.84], [0, 1.84]], 24), 0x111111, LE, [x, 0, z], [0, 0, 0], { gloss: 0.4 });
       S(turned([[0, 1.12], [0.12, 1.12], [0.165, 1.15], [0.175, 1.2], [0.175, 1.8], [0, 1.8]], 24), 0x8a1a1a, LE, [x, 0, z], [0, 0, 0], { gloss: 0.4 });
       for (let i = 0; i < 6; i++) { const a = i * Math.PI / 3; S(bev(0.003, 0.58, 0.003, 0.001), 0x5a0e0e, PL, [x + Math.cos(a) * 0.176, 1.48, z + Math.sin(a) * 0.176], [0, -a, 0]); }
       for (const y of [1.3, 1.7]) S(new THREE.CylinderGeometry(0.177, 0.177, 0.04, 24, 1, true), 0x111111, LE, [x, y, z], [0, 0, 0], { gloss: 0.3 }); }
     k.blockers.push({ x0: 3.72, x1: 4.08, z0: -4.78, z1: -4.42, y1: 2 });
     // the Ronaldo shrine on the toilet wall: poster, a Portugal flag, LEG DAY
-    k.label('', 0.6, 0.85, [4.9, 1.65, -2.47], [0, Math.PI, 0], { tex: posterTex() });
-    k.label('', 0.8, 0.5, [5.75, 1.75, -2.47], [0, Math.PI, 0], { tex: flagTex() });
-    sign('LEG DAY IS EVERY DAY — LEWY', 0.7, 0.12, [5.75, 1.35, -2.47], [0, Math.PI, 0], { bg: '#111', fg: '#ffd400', border: null, size: 40 });
-    k.spawns.push(new THREE.Vector3(5.0, 0.48, -2.64));
+    k.label('', 0.6, 0.85, [4.9, 1.65, -2.476], [0, Math.PI, 0], { tex: posterTex() });
+    k.label('', 0.8, 0.5, [5.75, 1.75, -2.476], [0, Math.PI, 0], { tex: flagTex() });
+    sign('LEG DAY IS EVERY DAY — LEWY', 0.7, 0.12, [5.75, 1.35, -2.476], [0, Math.PI, 0], { bg: '#111', fg: '#ffd400', border: null, size: 40 });
   }
 
   // ================= Ian's fishing corner on the left wall, beside the door =================
@@ -272,8 +271,9 @@ export function buildGarage(k, scene, R, rnd) {
     S(new THREE.TorusGeometry(0.2, 0.008, 6, 24), 0x222222, M, [wx + 0.1, 1.65, -2.72], [0, Math.PI / 2, 0], { gloss: 0.5 });
     { const g = new THREE.ConeGeometry(0.195, 0.3, 16, 3, true); S(g, 0x3a4a3a, F, [wx + 0.25, 1.65, -2.72], [0, 0, -Math.PI / 2], { gloss: 0.05 }); }
     // the keep net, folded down: its rings stacked, mesh between
-    for (let i = 0; i < 5; i++) S(new THREE.TorusGeometry(0.2, 0.006, 4, 24), 0x2a3a2a, M, [wx + 0.3, 0.05 + i * 0.1, -2.69], [Math.PI / 2, 0, 0], { gloss: 0.4 });
-    S(new THREE.CylinderGeometry(0.198, 0.2, 0.42, 20, 1, true), 0x3a5a3a, F, [wx + 0.3, 0.26, -2.69], [0, 0, 0], { gloss: 0.05 });
+    k.blockers.push({ x0: wx, x1: wx + 0.44, z0: -2.95, z1: -2.46, y1: 1.85 });      // (the nets in the corner, clear of the loo's doorway: you walk round them)
+    for (let i = 0; i < 5; i++) S(new THREE.TorusGeometry(0.2, 0.006, 4, 24), 0x2a3a2a, M, [wx + 0.24, 0.05 + i * 0.1, -2.69], [Math.PI / 2, 0, 0], { gloss: 0.4 });
+    for (const r of [0, -0.004]) S((r ? insideOf : (q) => q)(new THREE.CylinderGeometry(0.198 + r, 0.2 + r, 0.42, 20, 1, true)), 0x3a5a3a, F, [wx + 0.24, 0.26, -2.69], [0, 0, 0], { gloss: 0.05 });      // (the mesh, and its inside: you look down into it)
     // a cantilever tackle box: two trays opening up, the handle, the latch
     { const P = put(k, 2.55, -4.72, 0), GN = 0x2e7d32;
       P(bev(0.45, 0.18, 0.28, 0.012), GN, PT, 0, 0.09, 0, [0, 0, 0], { gloss: 0.45 }); P(bev(0.45, 0.04, 0.28, 0.012), 0x1b5e20, PT, 0, 0.2, 0, [0, 0, 0], { gloss: 0.45 });
@@ -283,8 +283,9 @@ export function buildGarage(k, scene, R, rnd) {
     { const P = put(k, 2.9, -4.9, 0);
       P(turned([[0, 0], [0.072, 0], [0.08, 0.095], [0, 0.095]], 18), 0xffffff, PT, 0, 0, 0, [0, 0, 0], { gloss: 0.6 }); P(turned([[0, 0.094], [0.083, 0.094], [0.084, 0.108], [0.078, 0.112], [0, 0.112]], 18), 0x1e5aa8, PT, 0, 0, 0, [0, 0, 0], { gloss: 0.6 });
       P(bev(0.03, 0.004, 0.02, 0.0015), 0x1e5aa8, PT, 0, 0.1, 0.09); }
-    // the folding chair against the wall: a tube frame, the green canvas seat and back, its arm loops
-    { const P = put(k, 2.24, -3.3, 0), GN = 0x2e4a2e;
+    // the folding chair against the outside wall: a tube frame, the green canvas seat and back, its arm loops
+    { const P = put(k, 1.94, -4.62, Math.PI), GN = 0x2e4a2e;      // (outside, against the wall by the door: it stood in the doorway)
+      k.blockers.push({ x0: 1.86, x1: 2.0, z0: -4.88, z1: -4.36, y1: 0.95 });
       for (const s of [-1, 1]) { P(cylG(0.012, 0.012, 0.92, 8), 0x2a2a2a, M, 0.02 * s, 0.46, s * 0.24, [0, 0, s * 0.08], { gloss: 0.5 }); P(cylG(0.012, 0.012, 0.92, 8), 0x2a2a2a, M, -0.02 * s, 0.46, -s * 0.24, [0, 0, s * 0.08], { gloss: 0.5 }); }
       P(bev(0.04, 0.42, 0.48, 0.01, 2), GN, F, 0.005, 0.62, 0, [0, 0, 0], { gloss: 0.05 }); P(bev(0.05, 0.34, 0.46, 0.012, 2), shade(GN, 0.9), F, 0.03, 0.26, 0, [0, 0, 0], { gloss: 0.05 });
       for (const s of [-1, 1]) P(bev(0.06, 0.02, 0.03, 0.006), 0x1a1a1a, LE, 0.03, 0.66, s * 0.25); }
