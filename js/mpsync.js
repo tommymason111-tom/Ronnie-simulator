@@ -33,7 +33,7 @@ export class MPSync {
     // VR on a joining player's game: grabbing one of the host's people sends it to the host
     if (this.player) this.player.remoteGrab = (h, who, part, ph) => this.sendGrab(h, who, part, ph);
     const net = this.net;
-    for (const k of ['snap', 'def', 'say', 'dir', 'hold', 'throw', 'bite', 'gone', 'wake', 'woke', 'stun', 'announce', 'coming', 'hitby', 'punch', 'end', 'hitc', 'emote', 'swing', 'sfx', 'rgrab', 'chat', 'char', 'own', 'rel'])
+    for (const k of ['snap', 'def', 'say', 'dir', 'hold', 'throw', 'bite', 'gone', 'wake', 'woke', 'stun', 'announce', 'coming', 'hitby', 'punch', 'end', 'hitc', 'emote', 'swing', 'sfx', 'rgrab', 'chat', 'char', 'own', 'rel', 'bag'])
       net.on[k] = (m, p) => this['on_' + k] && this['on_' + k](m, p);
   }
   get host() { return this.net.host; }
@@ -110,6 +110,9 @@ export class MPSync {
   // hit sounds: sent to everyone, played where it happened (so you hear the ones near you louder)
   sfxOut(n, p, v = 1) { if (!this.net.connected) return; const t = performance.now(), at = this.sfxAt || (this.sfxAt = {}); if (t - (at[n] || 0) < 60) return; at[n] = t; this.net.send({ t: 'sfx', n, p: [q2(p.x), q2(p.y), q2(p.z)], v: q2(v) }); }
   on_sfx(m) { if (!['splat', 'thwack', 'boing', 'whoosh', 'slap', 'punch', 'throw'].includes(m.n)) return; sfx(m.n, new THREE.Vector3(...m.p), m.v || 1); }
+  // a Lidl bag opened (bagopen.js): everyone sees it open and go, and the host puts out what was in it
+  bagOut(nid, k) { if (this.on && nid) this.net.send({ t: 'bag', nid, k }); }
+  on_bag(m) { this.onBag && this.onBag(m); }
   // ---- grabbing the host's people from a joining player's VR game: the host holds them with a stand-in hand
   sendGrab(h, who, part, ph) {
     if (!this.on) return; const p = h.palm, v = h.vel || { x: 0, y: 0, z: 0 };
@@ -294,7 +297,7 @@ export class MPSync {
     else it.netT = { p: new THREE.Vector3(...m.p), q: m.q ? new THREE.Quaternion(...m.q) : it.obj.quaternion.clone(), s: it.obj.scale.x }; }
   // let go of something someone else has taken
   dropLocal(it) { const P = this.player; for (const h of P.hands || []) if (h.held === it) P.release(h, true); if (P.flatHolder && P.flatHolder.held === it) P.flatDrop(); it.heldBy = null; }
-  localHeld() { const P = this.player; return [...(P.hands || []).map(h => h.held), P.flatHolder && P.flatHolder.held].filter(it => it && !it.dead); }
+  localHeld() { const P = this.player; return [...(P.hands || []).map(h => h.held), P.flatHolder && P.flatHolder.held, ...(P.carried || [])].filter(it => it && !it.dead); }      // (carried: a Lidl bag being opened, bagopen.js)
   heldLocally(it) { return this.localHeld().includes(it); }
   on_def(m) { if (!this.host && m.def) SQUAD[m.id] = m.def; }
   on_snap(m) {

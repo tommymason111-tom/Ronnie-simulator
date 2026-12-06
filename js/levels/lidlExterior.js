@@ -13,10 +13,11 @@ import { canvasTex } from './kit.js';
 import { car, wheelchairTex } from './carpark.js';
 import { leafyHedge, leafyBall, skyDome } from './outdoor.js';
 import { groundPatch } from './ground.js';
-import { sp, bev, moulding, turned, meshOf, WOOD, METAL, GLAZE, PAINT, STONE } from './surface.js';
-import { frame, FACE, rod, trolley } from './shopfit.js';
+import { sp, moulding, turned, meshOf, WOOD, METAL, GLAZE, PAINT, STONE } from './surface.js';
+import { frame, FACE, rod, trolley, bev } from './shopfit.js';
+import { BRAND } from './packaging.js';
 
-export function buildLidlExterior(k, scene, { x0, logo }) {
+export function buildLidlExterior(k, scene, { x0, logo, logoSq }) {
   const parts = [], clad = [], panes = [], ek = { parts };      // (panes: the see-through glass of the doors)
   // a part in the shop's surface material (S), a box (SB), a rounded box (SV), a turned shape (TU)
   const S = (geo, col, kind, gloss, x, y, z, rot = [0, 0, 0]) => parts.push(sp(geo, col, kind, [x, y, z], rot, { gloss }));
@@ -93,7 +94,7 @@ export function buildLidlExterior(k, scene, { x0, logo }) {
     // the small logo on a panel on the glass by the door
     SV(0.03, 0.34, 1.1, 0.006, gx + 0.025, 2.85, 9.8, BLUE, PAINT, 0.4);
   }
-  k.label('LIDL', 1.0, 0.24, [XR + 0.0615, 2.85, 9.8], [0, Math.PI / 2, 0], { tex: logo(), glow: true });
+  k.label(BRAND, 1.0, 0.24, [XR + 0.0615, 2.85, 9.8], [0, Math.PI / 2, 0], { tex: logo(), glow: true });
 
   // ---------------------------------------------------------------- the canopy: deep and flat, along the front and round the corner
   // (a white body, the fascia with its grey band and coping, panel joints and recessed downlights underneath, steel columns)
@@ -132,7 +133,7 @@ export function buildLidlExterior(k, scene, { x0, logo }) {
       SV(0.3, 0.02, 0.3, 0.004, px, rt + 0.01, z, 0x8a9096, METAL, 0.5); SV(0.12, yb - rt + 0.01, 0.12, 0.01, px, (rt + yb) / 2 + 0.005, z, 0x6e757c, METAL, 0.5);
       SV(0.2, 0.02, 0.2, 0.004, px, rt + 0.01, z - 0.6, 0x8a9096, METAL, 0.5);
       S(rod(0.025, 0.74, 'y', 8), 0x6e757c, METAL, 0.5, px, rt + 0.27, z - 0.33, [Math.atan2(0.54, 0.5), 0, 0]); }
-    for (const [dz, r] of [[0.16, 0], [-0.16, Math.PI]]) k.label('LIDL', 2.15, 0.5, [x, yc, z + dz], [0, r, 0], { tex: logo(), glow: true });
+    for (const [dz, r] of [[0.16, 0], [-0.16, Math.PI]]) k.label(BRAND, 2.28, 2.46, [x, yc, z + dz], [0, r, 0], { tex: logoSq(), glow: true });      // (the square logo filling the face, inside the frame)
   }
 
   // ---------------------------------------------------------------- the paving under the canopy, its kerbs, the bollards
@@ -216,12 +217,13 @@ export function buildLidlExterior(k, scene, { x0, logo }) {
       SV(0.08, 0.05, 0.08, 0.01, x + s * 0.83, 7.98, z, DGREY, METAL, 0.45);
       k.halo(x + s * 1.12, 7.8, z, 1.3, 0xfff0c0); }
   }
-  // cars in some of the bays (no plates and nothing solid out here: a stand-in kit and scene for the car builder)
+  // cars in some of the bays (no plates and nothing solid out here: a stand-in kit and scene for the car builder; the
+  // nearest is 6.5m from the glass, so built without the bits too fine to see from there: carpark.js car's far)
   const P = (geo, col, m) => { if (m) geo.applyMatrix4(m); parts.push(part(geo, col)); }, none = { blockers: [], colliders: [], label() {}, halo() {} }, noScene = { add() {} };
   const cols = [0xb8bcc2, 0x2a5aa8, 0x1a1a1c, 0xf2f2f0, 0x8a1a24, 0x5a5e64, 0x2e5a3a, 0xc8c8c4];
-  [[0, 'hatch'], [2, 'saloon'], [3, 'suv'], [6, 'estate'], [9, 'hatch'], [11, 'saloon']].forEach(([i, kind], n) => car(none, noScene, { x: XL + BW * (i + 0.5), z: R1 + BL / 2, ry: 0, col: cols[n], kind }, P));
-  [[1, 'saloon'], [4, 'hatch'], [5, 'suv'], [8, 'hatch'], [12, 'estate']].forEach(([i, kind], n) => car(none, noScene, { x: XL + BW * (i + 0.5), z: R1 + BL * 1.5 + 6.5, ry: Math.PI, col: cols[(n + 3) % 8], kind }, P));
-  [[2, 'hatch'], [7, 'saloon'], [10, 'suv']].forEach(([i, kind], n) => car(none, noScene, { x: XL + BW * (i + 0.5), z: R1 + BL * 2.5 + 6.5, ry: 0, col: cols[(n + 5) % 8], kind }, P));
+  [[0, 'hatch'], [2, 'saloon'], [3, 'suv'], [6, 'estate'], [9, 'hatch'], [11, 'saloon']].forEach(([i, kind], n) => car(none, noScene, { x: XL + BW * (i + 0.5), z: R1 + BL / 2, ry: 0, col: cols[n], kind, far: true }, P));
+  [[1, 'saloon'], [4, 'hatch'], [5, 'suv'], [8, 'hatch'], [12, 'estate']].forEach(([i, kind], n) => car(none, noScene, { x: XL + BW * (i + 0.5), z: R1 + BL * 1.5 + 6.5, ry: Math.PI, col: cols[(n + 3) % 8], kind, far: true }, P));
+  [[2, 'hatch'], [7, 'saloon'], [10, 'suv']].forEach(([i, kind], n) => car(none, noScene, { x: XL + BW * (i + 0.5), z: R1 + BL * 2.5 + 6.5, ry: 0, col: cols[(n + 5) % 8], kind, far: true }, P));
   // a hedge and trees round the edge (trees staked and tied), a green weldmesh fence beyond
   leafyHedge(k, PX0 + 1, PZ1 - 2.2, PX1 - 1, PZ1 - 1, 1.6);
   const tree = (x, z, ht) => { TU([[0.24, 0], [0.19, 0.06], [0.15, 0.25], [0.13, 1.6], [0.11, ht - 1.0], [0.06, ht], [0, ht + 0.1]], 10, x, 0, z, 0x4a3524, WOOD, 0.15);
@@ -239,7 +241,12 @@ export function buildLidlExterior(k, scene, { x0, logo }) {
   }
 
   // ---------------------------------------------------------------- finish: one mesh of parts, one of cladding, the sky
-  scene.add(meshOf(parts));
+  // (in 12m squares of the ground, each its own mesh: what's behind you or off to one side isn't drawn. It was one
+  // mesh of 380k triangles, drawn whenever any bit of it was in view: from almost anywhere in the shop)
+  { const any = parts.some(g => g.attributes.surf), cells = new Map(), c = new THREE.Vector3();
+    for (const g of parts) { if (any && !g.attributes.surf) g.setAttribute('surf', new THREE.BufferAttribute(new Int8Array(g.attributes.position.count * 4), 4, true));      // (all in the same material as before)
+      if (!g.boundingBox) g.computeBoundingBox(); g.boundingBox.getCenter(c); const key = Math.floor(c.x / 12) + ',' + Math.floor(c.z / 12); (cells.get(key) || cells.set(key, []).get(key)).push(g); }
+    for (const list of cells.values()) scene.add(meshOf(list)); }
   { const m = new THREE.Mesh(mergeGeometries(panes, false), new THREE.MeshLambertMaterial({ color: 0xd8f0f8, transparent: true, opacity: 0.16, depthWrite: false, side: THREE.DoubleSide })); m.renderOrder = 3; scene.add(m); }
   const CLAD = canvasTex(256, 256, (g, w, h) => { g.fillStyle = '#e6e9eb'; g.fillRect(0, 0, w, h);
     for (let r = 0; r < 4; r++) { g.fillStyle = r % 2 ? '#e0e3e6' : '#eceef0'; g.fillRect(0, r * 64 + 2, w, 60); g.fillStyle = 'rgba(120,128,136,0.55)'; g.fillRect(0, r * 64, w, 2); g.fillStyle = 'rgba(0,0,0,0.12)'; g.fillRect(0, r * 64 + 2, w, 3);

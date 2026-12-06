@@ -4,6 +4,7 @@ import * as THREE from 'three';
 import { FOODS, TUNING, pickJunk } from './config.js';
 import { part, merge, vcLambert, cyl, sph, box, sealSolid, solidPiecesSteps } from './geo.js';
 import { energyCan, pickVariant } from './energycan.js';
+import { lidlLogo } from './brands.js';
 import { batMesh } from './pingpong.js';
 import { HI, foodMat, foodPrintMat, PRINTED, noise, lumpy, paint, darken } from './foodmodels.js';
 import { HI2 } from './foodveg.js';
@@ -335,9 +336,8 @@ export function bagParts() {
   if (!bagCache) {
     const c = document.createElement('canvas'); c.width = 256; c.height = 256; const g = c.getContext('2d');
     g.fillStyle = '#1e4ea8'; g.fillRect(0, 0, 256, 256); g.fillStyle = '#ffd400'; g.fillRect(0, 210, 256, 46);
-    g.fillStyle = '#ffd400'; g.beginPath(); g.arc(128, 110, 80, 0, 7); g.fill(); g.strokeStyle = '#e53935'; g.lineWidth = 8; g.beginPath(); g.arc(128, 110, 72, 0, 7); g.stroke();
-    g.fillStyle = '#e53935'; g.font = '900 60px "Arial Black", Impact, sans-serif'; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText('Lidl', 128, 114);
-    g.fillStyle = '#1e4ea8'; g.font = '900 22px Arial'; g.fillText('BAG FOR LIFE', 128, 233);
+    lidlLogo(g, 128, 106, 176);      // (Lidl's own logo, brands.js)
+    g.fillStyle = '#1e4ea8'; g.font = '900 22px Arial'; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText('BAG FOR LIFE', 128, 233);
     const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace;
     // a bag that's a bit wider at the bottom, with gussets, a folded top hem and two handles
     const body = new THREE.BoxGeometry(0.3, 0.32, 0.14, 4, 6, 2), pa = body.attributes.position;

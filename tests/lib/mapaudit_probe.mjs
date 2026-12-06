@@ -493,7 +493,9 @@ function vr(X) {
 function dupe(X) {
   const m = new Map(), out = [], P = X.d.pieces, a = X.T.all;
   P.forEach((p, i) => { if (p.fol || p.nt < 2) return; const b = pieceBox(X, i), o = p.t0 * 9; const key = b.map(v => Math.round(v * 500)).join(',') + '|' + p.nt + '|' + [0, 1, 2, 3, 4, 5, 6, 7, 8].map(k => Math.round(a[o + k] * 500)).join(',');
-    const j = m.get(key); if (j == null) { m.set(key, i); return; }
+    // (the same shape in two levels of one level of detail is drawn at one distance or the other, never both: not a dupe)
+    const js = m.get(key); if (!js) { m.set(key, [i]); return; } js.push(i);
+    const j = js.find(q => q !== i && !(p.lod != null && P[q].lod === p.lod && P[q].lv !== p.lv)); if (j == null) return;
     const w = whereOf(X, i), w2 = whereOf(X, j); out.push(prob('dupe', null, w, w2, [(b[0] + b[3]) / 2, (b[1] + b[4]) / 2, (b[2] + b[5]) / 2], Math.hypot(b[3] - b[0], b[4] - b[1], b[5] - b[2]), { box: b, sev: 4, note: `${p.nt} triangles drawn twice (${p.mat === P[j].mat ? 'the same material' : 'two materials: they flicker'})` })); });
   return out;
 }

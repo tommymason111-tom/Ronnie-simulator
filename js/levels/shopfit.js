@@ -5,7 +5,11 @@
 // Only what you see is made here: supermarket.js keeps what things do (colliders, blockers, stock, spawns, signs).
 // Every builder works in a local frame: x along the fixture, z out of its front, y up (see frame()).
 import * as THREE from 'three';
-import { sp, bev, moulding, turned, WOOD, METAL, GLAZE, PAINT } from './surface.js';
+import { sp, bev as roundBox, moulding, turned, WOOD, METAL, GLAZE, PAINT } from './surface.js';
+// a part's rounded box; but a thin one with a rounding under 3mm (a crate's ribs, a wire, a strip of tape, a key) is a
+// plain box: its rounding is under a pixel from anywhere you can stand, and the shop has thousands of them (108
+// triangles each as a rounded box, 12 as a box: ~150k fewer triangles in view, the same picture)
+export const bev = (w, h, d, r = 0.01, seg = 1) => r <= 0.003 && Math.min(w, h, d) <= 0.016 ? new THREE.BoxGeometry(w, h, d) : roundBox(w, h, d, r, seg);
 
 // a local frame at (x, z) turned ry about y: put(geo, colour, kind, gloss, lx, y, lz, rot) places a part, rot turning
 // it in the frame first; put.at(lx, lz) gives the world spot
@@ -514,7 +518,7 @@ export function doorFrame(put, L, sw) {
     put(bev(0.08, 2.4, 0.17, 0.006), AL, METAL, 0.5, e * (L / 2 - 0.045), 1.2, 0);      // (proud of the wall, so no face lies on its)
     put(bev(0.012, 2.3, 0.03, 0.004), 0x111111, PAINT, 0.15, e * (L / 2 - 0.086), 1.16, 0);
     if (sw) { const c = e * (L / 2 - 0.08 - sw / 2);
-      put(bev(sw, 2.26, 0.012, 0.003), 0xbfe0ee, GLAZE, 0.9, c, 1.17, 0);
+      put(bev(sw - 0.004, 2.26, 0.012, 0.003), 0xbfe0ee, GLAZE, 0.9, c, 1.17, 0);      // (the glass set into its stiles: its edges inside them, not in the plane of their faces)
       for (const y of [0.05, 2.29]) put(bev(sw, 0.06, 0.05, 0.005), AL, METAL, 0.5, c, y, 0);
       put(bev(0.05, 2.3, 0.05, 0.005), AL, METAL, 0.5, c - e * (sw / 2 - 0.025), 1.17, 0); }
   }
@@ -563,6 +567,30 @@ export function bakeryBin(put, trays) {
     put(bev(0.56, 0.016, 0.012, 0.003), 0xe6d8bc, PAINT, 0.4, 0, y + 0.018, -0.214);
     put(bev(0.56, 0.06, 0.012, 0.004), 0xcfe8f2, GLAZE, 0.9, 0, y + 0.04, 0.225);
   }
+}
+// a pair of bakery tongs lying at (lx, lz) on a surface at y, turned yaw (their grabs towards +x turned by yaw): pressed
+// steel arms from a coiled hinge, the lower one flat, the upper one sprung up a little, scalloped grabs at the ends
+export function tongs(put, lx, y, lz, yaw = 0, open = 0.09) {
+  const c = Math.cos(yaw), s = Math.sin(yaw), L = 0.23, hx = lx - (L / 2) * c, hz = lz + (L / 2) * s, hy = y + 0.008;      // (the hinge end)
+  for (const up of [0, 1]) {
+    const p = up ? open : 0, cp = Math.cos(p), sp2 = Math.sin(p), arm = L - 0.04, y0 = up ? hy + 0.002 : y + 0.0016;
+    const along = (d, dy = 0) => [hx + d * cp * c, y0 + d * sp2 + dy, hz - d * cp * s];
+    { const [ax, ay, az] = along(0.012 + arm / 2); put(new THREE.BoxGeometry(arm, 0.0028, 0.014), COL.CHROME, METAL, 0.8, ax, ay, az, [0, yaw, p]); }
+    { const [ax, ay, az] = along(L - 0.022); put(new THREE.BoxGeometry(0.044, 0.003, 0.03), COL.CHROME, METAL, 0.8, ax, ay, az, [0, yaw, p]); }      // the grab
+    for (const e of [-1, 1]) { const [ax, ay, az] = along(L - 0.022, 0.0025); put(new THREE.BoxGeometry(0.044, 0.004, 0.003), COL.CHROME, METAL, 0.8, ax - s * e * 0.0135, ay, az - c * e * 0.0135, [0, yaw, p]); }      // its turned-up edges
+  }
+  put(rod(0.0075, 0.02, 'z', 10), 0xb8bec4, METAL, 0.7, hx, y + 0.008, hz, [0, yaw, 0]);      // the coil, across the arms
+}
+// paper bakery bags in a steel rack (on a bin's top at y, its back to -lz): a base, back and sides, a front lip, the
+// bags stood in it as a block with the front few loose (the front one printed: supermarket.js)
+export function bagRack(put, lx, y, lz) {
+  const ST = 0xb8bec4, KR = 0xc8a372;
+  put(new THREE.BoxGeometry(0.22, 0.004, 0.1), ST, METAL, 0.6, lx, y + 0.002, lz);
+  put(new THREE.BoxGeometry(0.22, 0.2, 0.004), ST, METAL, 0.6, lx, y + 0.1, lz - 0.048);
+  for (const e of [-1, 1]) put(new THREE.BoxGeometry(0.004, 0.09, 0.1), ST, METAL, 0.6, lx + e * 0.108, y + 0.045, lz);
+  put(new THREE.BoxGeometry(0.22, 0.03, 0.004), ST, METAL, 0.6, lx, y + 0.015, lz + 0.048);
+  put(bev(0.18, 0.262, 0.04, 0.004), KR, PAINT, 0.15, lx, y + 0.135, lz - 0.025);
+  for (const [i, dx, dy] of [[0, -0.003, 0.002], [1, 0.002, -0.001], [2, -0.001, 0.001]]) put(new THREE.BoxGeometry(0.18, 0.262, 0.0016), i % 2 ? 0xcfaa7a : KR, PAINT, 0.15, lx + dx, y + 0.135 + dy, lz - 0.0035 + i * 0.002);
 }
 // a wicker basket (w x d, h tall, its floor at y0): woven bands (alternate shades, in and out), stakes, a rolled rim
 export function wickerBasket(put, w, h, d, y0) {
@@ -710,7 +738,7 @@ export function palletRack(put, L, D, levels, nb, H = 3.0) {
   }
   for (const y of levels) for (let b = 0; b < nb; b++) { const c = -L / 2 + (b + 0.5) * bw, bl = bw - 0.08;
     for (const e of [-1, 1]) { put(bev(bl, 0.1, 0.05, 0.006), OR, PAINT, 0.45, c, y - 0.05 + 0.025, e * (D / 2 - 0.025));
-      for (const s of [-1, 1]) put(bev(0.012, 0.14, 0.05, 0.003), 0x777b80, METAL, 0.45, c + s * (bl / 2 - 0.006), y - 0.025, e * (D / 2 - 0.025)); }
+      for (const s of [-1, 1]) put(bev(0.012, 0.14, 0.058, 0.003), 0x777b80, METAL, 0.45, c + s * (bl / 2 - 0.006), y - 0.025, e * (D / 2 - 0.025)); }      // (the end plates stand 4mm proud of the beam's faces)
     if (y < 0.3) continue;
     for (let z = -D / 2 + 0.07; z <= D / 2 - 0.069; z += (D - 0.14) / 4) put(rod(0.004, bl, 'x', 4, true), 0x9aa0a6, METAL, 0.5, c, y + 0.022, z);
     for (let x = -bl / 2 + 0.05; x <= bl / 2 - 0.049; x += 0.1) put(rod(0.003, D - 0.1, 'z', 4, true), 0x9aa0a6, METAL, 0.5, c + x, y + 0.026, 0);

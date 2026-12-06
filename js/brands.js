@@ -10,6 +10,7 @@
 // alpha: the colours show through everywhere else). Everything else on those shapes points at a clear corner (NULL_UV)
 // so the same material draws the whole thing: no extra draws, and the far shapes keep it too.
 //   tinderFlame(g, x, y, s) / tiktokNote(g, x, y, s): the two apps' marks
+//   lidlLogo(g, cx, cy, s): Lidl's square logo (the shop's signs, posters and bags)
 import * as THREE from 'three';
 
 const SCRIPT = '"Brush Script MT", "Segoe Script", "Lucida Handwriting", "Apple Chancery", cursive';
@@ -24,6 +25,24 @@ function star(g, x, y, r, col, pts = 5, inner = 0.42) {
   g.fillStyle = col; g.beginPath();
   for (let i = 0; i < pts * 2; i++) { const a = -Math.PI / 2 + i * Math.PI / pts, k = i % 2 ? r * inner : r; g.lineTo(x + Math.cos(a) * k, y + Math.sin(a) * k); }
   g.closePath(); g.fill();
+}
+
+// ---- Lidl's logo: the blue square, the yellow disc in its red ring, LiDL across it in blue, leaning forward, the i's dot
+// red; s is the square's side, centred on (cx, cy) (the shop's signs, posters and bakery bags, levels/supermarket.js; the
+// bag for life, foods.js)
+export function lidlLogo(g, cx, cy, s, bg = '#1e4ea8') {
+  g.save(); g.translate(cx, cy);
+  g.fillStyle = bg; g.beginPath(); if (g.roundRect) g.roundRect(-s / 2, -s / 2, s, s, s * 0.04); else g.rect(-s / 2, -s / 2, s, s); g.fill();
+  g.fillStyle = '#ffd400'; g.beginPath(); g.arc(0, 0, s * 0.43, 0, 7); g.fill();
+  g.strokeStyle = '#e53935'; g.lineWidth = s * 0.035; g.beginPath(); g.arc(0, 0, s * 0.43, 0, 7); g.stroke();
+  const f = Math.round(s * 0.34); g.font = `900 ${f}px ${SANS}`; g.textBaseline = 'alphabetic'; g.textAlign = 'left';
+  const wL = g.measureText('L').width, wD = g.measureText('D').width, st = f * 0.2, gap = f * 0.03, base = f * 0.36;
+  g.transform(1, 0, -0.12, 1, 0, 0);      // (leaning forward a little)
+  let x = -(wL * 2 + wD + st + gap * 3) / 2;
+  g.fillStyle = bg; g.fillText('L', x, base); x += wL + gap;
+  g.fillRect(x, base - f * 0.54, st, f * 0.54); g.fillStyle = '#e53935'; g.beginPath(); g.arc(x + st / 2, base - f * 0.72, st * 0.6, 0, 7); g.fill(); x += st + gap;
+  g.fillStyle = bg; g.fillText('D', x, base); x += wD + gap; g.fillText('L', x, base);
+  g.restore();
 }
 
 // ---- the Pepsi globe: red over a white wave over blue

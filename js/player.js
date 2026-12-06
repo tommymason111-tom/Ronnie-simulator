@@ -360,7 +360,7 @@ export class Player {
   // Point a controller at something on the floor (or across the room) and pull the trigger: it flies straight into
   // your hand, so you don't have to bend down for it. The pointer line shows what you'd get.
   pointTarget(h) {
-    if (!h.ctrl || !h.tracked || h.isHand || !this.items || this.menuLock || this.noGrab) return null;
+    if (!h.ctrl || !h.tracked || h.isHand || !this.items || this.menuLock || this.noGrab || this.busyHands) return null;
     h.ctrl.getWorldPosition(_pv); _pd.set(0, 0, -1).applyQuaternion(h.ctrl.getWorldQuaternion(_pq));
     let best = null, bs = 1e9;
     for (const it of this.items.items) {
@@ -384,7 +384,7 @@ export class Player {
       h.ptrDot.position.copy(tgt.pos); h.ptrDot.lookAt(_pv); h.ptrDot.scale.setScalar(Math.max(1, tgt.radius / 0.06)); }
   }
   grab(h) {
-    if (this.noGrab) return;               // (Imposter: no picking anything up)
+    if (this.noGrab || this.busyHands) return;               // (Imposter: no picking anything up; busyHands: opening a Lidl bag, bagopen.js)
     if (this.wheelOpen) return;            // (the trigger's picking an emote)
     if (!h.tracked || h.held || h.heldPart || h.remoteGrab || !this.items) return;
     const r = TUNING.grabRadius * Math.max(1, this.scale);
@@ -540,7 +540,7 @@ export class Player {
   }
 
   flatGrab(it) {
-    if (this.noGrab) return;
+    if (this.noGrab || this.busyHands) return;
     const f = this.flatHolder;
     if (f.held) this.flatDrop();
     if (it.heldBy && it.heldBy !== f) it.heldBy.held = null;
@@ -552,6 +552,7 @@ export class Player {
     const f = this.flatHolder, it = f?.held;
     if (!it) return;
     if (it.def.bat && this.room && this.room.pingpong) { this.room.pingpong.smash(); return; }     // THROW with the bat = smash / serve
+    if (it.def.bag) return;      // (a Lidl bag never goes flying: it opens, bagopen.js)
     f.held = null; it.heldBy = null;
     const fe = it.feel || feelFor(it.type, it.def); it.vel.copy(this.fwd).multiplyScalar(power * fe.throw); it.vel.y += 1.6 * Math.min(1, fe.throw + 0.1);      // (heavy things don't go as far)
     // darts on a phone/PC: they go where the middle of the screen is pointing (give or take a wobble)

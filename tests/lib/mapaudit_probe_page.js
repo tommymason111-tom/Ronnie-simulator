@@ -111,7 +111,10 @@
       if (!o.isLOD || hidden(o)) return; const id = li++; o.userData.__maLod = id;
       const lv = o.levels.map(l => { const bb = new T.Box3().setFromObject(l.object); let tri = 0; l.object.traverse(m => { if (m.isMesh && m.geometry) tri += (m.geometry.index ? m.geometry.index.count : m.geometry.attributes.position.count) / 3 * (m.isInstancedMesh ? m.count : 1); }); return { d: l.distance, h: l.hysteresis || 0, bb: bb.isEmpty() ? null : [...bb.min.toArray(), ...bb.max.toArray()].map(v => +v.toFixed(3)), tri: Math.round(tri) }; });
       const fr = parseFrames(globalThis.__rsAudit && globalThis.__rsAudit.src.get((o.levels[0] && o.levels[0].object.geometry) || null));
-      out.lods.push({ id, p: o.getWorldPosition(new T.Vector3()).toArray().map(v => +v.toFixed(3)), levels: lv, where: fr.filter(f => /@(levels\/|foods\.js|room\.js)/.test(f)).slice(0, 3).join(' < ') });
+      // (box: a level of detail that switches by how far you are from the nearest point of a box (stock.js's squares of
+      // products), not from its position: where it switches is measured from that)
+      const box = o.box && o.box.isBox3 ? [...o.box.min.toArray(), ...o.box.max.toArray()].map(v => +v.toFixed(3)) : undefined;
+      out.lods.push({ id, p: o.getWorldPosition(new T.Vector3()).toArray().map(v => +v.toFixed(3)), box, levels: lv, where: fr.filter(f => /@(levels\/|foods\.js|room\.js)/.test(f)).slice(0, 3).join(' < ') });
     });
     const cam = RSx.player.camera;
     out.camera = { near: cam.near, far: cam.far, fov: cam.fov };
@@ -148,12 +151,15 @@
       for (let ii = 0; ii < insts; ii++) {
         if (o.isInstancedMesh) { o.getMatrixAt(ii, IM); M.multiplyMatrices(o.matrixWorld, IM); } else M.copy(o.matrixWorld);
         NM.getNormalMatrix(M); const det = M.determinant();
+        // (a copy drawn from its own patch of a shared picture (stock.js's products: aCell, the patch's corner and size), its
+        // uv across that patch, not the whole picture)
+        const ca = o.isInstancedMesh && g.attributes.aCell && g.attributes.aCell.itemSize === 4 ? g.attributes.aCell : null, cell = ca ? [ca.getX(ii), ca.getY(ii), ca.getZ(ii), ca.getW(ii)] : null;
         for (const r of R0) {
           const fr = parseFrames(r.src); if (!fr.some(f => LEVEL.test(f))) continue;
           const n = Math.floor(r.n / 3) * 3; if (!n) continue;
           let area = 0, logD = 0, an = [], wordsHit = [], cx = 0, cy = 0, cz = 0, nrm = [0, 0, 0];
           for (let k = 0; k < n; k += 3) {
-            for (let q = 0; q < 3; q++) { const vi = idx ? idx.getX(r.s + k + q) : r.s + k + q; v[q].fromBufferAttribute(pos, vi).applyMatrix4(M); uv[q].fromBufferAttribute(uva, vi).applyMatrix3(tm); }
+            for (let q = 0; q < 3; q++) { const vi = idx ? idx.getX(r.s + k + q) : r.s + k + q; v[q].fromBufferAttribute(pos, vi).applyMatrix4(M); uv[q].fromBufferAttribute(uva, vi); if (cell) uv[q].set(cell[0] + uv[q].x * cell[2], cell[1] + uv[q].y * cell[3]); uv[q].applyMatrix3(tm); }
             const e1 = v[1].clone().sub(v[0]), e2 = v[2].clone().sub(v[0]), nn = e1.clone().cross(e2); if (det < 0) nn.negate(); const a = nn.length() / 2; if (a < 1e-7) continue;
             // texel space (pixels of the picture; y down the picture, as it was drawn)
             const tx = (p) => [p.x * W, flipY ? (1 - p.y) * H : p.y * H];
@@ -346,7 +352,10 @@
       show(q.lo); r.render(RSx.scene, cam); const B = read();
       L.levels.forEach((l, i) => { l.object.visible = vis[i]; }); L.autoUpdate = auto;
       // the object's own pixels: where either picture differs from the picture without it
-      L.levels.forEach(l => { l.object.visible = false; }); r.render(RSx.scene, cam); const Z = read(); L.levels.forEach((l, i) => { l.object.visible = vis[i]; });
+      // (its updating off for this one too: a LOD left to update picks its level again as it's drawn, and the picture
+      // 'without it' had it in: 'own' was then little more than the pixels that changed, so nearly everything that changed
+      // at all read as most of it changing)
+      L.autoUpdate = false; L.levels.forEach(l => { l.object.visible = false; }); r.render(RSx.scene, cam); const Z = read(); L.levels.forEach((l, i) => { l.object.visible = vis[i]; }); L.autoUpdate = auto;
       let own = 0, diff = 0;
       for (let i = 0; i < A.length; i += 4) { const da = Math.abs(A[i] - Z[i]) + Math.abs(A[i + 1] - Z[i + 1]) + Math.abs(A[i + 2] - Z[i + 2]), db = Math.abs(B[i] - Z[i]) + Math.abs(B[i + 1] - Z[i + 1]) + Math.abs(B[i + 2] - Z[i + 2]);
         if (da > 24 || db > 24) { own++; if (Math.abs(A[i] - B[i]) + Math.abs(A[i + 1] - B[i + 1]) + Math.abs(A[i + 2] - B[i + 2]) > 48) diff++; } }

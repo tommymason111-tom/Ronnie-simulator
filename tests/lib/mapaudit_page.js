@@ -15,6 +15,9 @@
   };
   const MA = window.MapAudit = {};
   const hidden = (o) => { for (let q = o; q; q = q.parent) if (!q.visible) return true; return false; };
+  // (which level of which level of detail a mesh is in: [the LOD's number, the level], or null. Two levels of one LOD are
+  // never drawn together, so the same shape in two of them isn't a piece built twice)
+  const lodIds = new Map(), lodOf = (o) => { for (let q = o; q && q.parent; q = q.parent) if (q.parent.isLOD) { const L = q.parent, i = L.levels.findIndex(l => l.object === q); if (i < 0) return null; if (!lodIds.has(L)) lodIds.set(L, lodIds.size); return [lodIds.get(L), i]; } return null; };
   const b64 = (f32) => { const u = new Uint8Array(f32.buffer, f32.byteOffset, f32.byteLength); let s = ''; for (let i = 0; i < u.length; i += 0x8000) s += String.fromCharCode.apply(null, u.subarray(i, i + 0x8000)); return btoa(s); };
   // which pieces are the level: made by level code, not see-through glows, foliage cards, characters or food
   const LEVEL = /^[^@]*@(levels\/|room\.js)/;
@@ -56,7 +59,8 @@
           let c = m0.color ? m0.color.getHex() : 0;
           if (cAttr) { const vi = idx ? idx.getX(r.s) : r.s; col.setRGB(cAttr.getX(vi), cAttr.getY(vi), cAttr.getZ(vi)); c = col.getHex(); }
           if (o.isInstancedMesh && o.instanceColor) { o.getColorAt(ii, col); c = col.getHex(); }
-          pieces.push({ t0: nTri, nt: n / 3, fr: fr.map(fid), c, mat: m0.uuid.slice(0, 8) + (m0.map ? ':' + m0.map.uuid.slice(0, 6) : ''), mesh: meshId, name: o.name || '',
+          const lt = lodOf(o);
+          pieces.push({ t0: nTri, nt: n / 3, fr: fr.map(fid), c, lod: lt ? lt[0] : undefined, lv: lt ? lt[1] : undefined, mat: m0.uuid.slice(0, 8) + (m0.map ? ':' + m0.map.uuid.slice(0, 6) : ''), mesh: meshId, name: o.name || '',
             hid, neg: M.determinant() < 0 || undefined, po: !!m0.polygonOffset, tr: !!m0.transparent, op: m0.transparent ? +(m0.opacity ?? 1).toFixed(2) : 1, side: m0.side || 0, basic: !!m0.isMeshBasicMaterial, dorm: fr.some(f => /@levels\/dormant\.js/.test(f)) || undefined, alpha: !!(m0.alphaTest > 0 || m0.alphaMap) || undefined });
           chunks.push(tri); nTri += n / 3;
         }

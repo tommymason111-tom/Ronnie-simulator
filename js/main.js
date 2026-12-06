@@ -5,6 +5,7 @@ import { STAGES, FOODS, TUNING, JUNK_TYPES, pickJunk, heightOf, widthOf, vrOn } 
 import { buildRoom } from './room.js';
 import { buildGrid } from './levels/grid.js';
 import { ItemManager } from './foods.js';
+import { BagOpener, BAG_FOOD } from './bagopen.js';
 import { Character } from './character.js';
 import { bubbleSight, bubbleFade, BOX_FW, BOX_FH } from './bubblesight.js';      // (speech bubbles: only for people you can see)
 import { bubbleDom, bubbleEl } from './bubbledom.js';      // (on a screen, speech bubbles drawn by the page: sharp words)
@@ -250,41 +251,28 @@ items.onLand = (it, speed) => {
       puffs.emit(speed > 6 ? 'hit' : 'dust', at, Math.min(8, 2 + Math.round(speed * 0.8)));
       if ((it.def.mass || 0) >= 1 && it.pos.distanceTo(player.head) < 3) player.shake(Math.min(0.8, speed / 8)); } }; }
 items.onSpawn = () => sfx('spawn', null, 0.15);
-player.onGrab = (it) => {
+player.onGrab = (it, h) => {
   // Supermarket Sweep: straight into the trolley
   if (director.running && director.mode === 'sweep' && !it.incoming && !it.def.prop) { const h = it.heldBy; if (h) h.held = null; it.heldBy = null; director.sweepGrab(it); return; }
   sfx('pickup', it.pos, 0.3); juice.pop(it.pos, 'pickup', [0xffffff, 0xffe066, 0xfff4c0], 10, false);      // (a little sparkle as it comes into your hand)
-  if (it.def.bag && !it.opened) openBag(it);
+  if (it.def.bag && !it.opened) { bagOpen.start(it, h); return; }      // (a Lidl bag: up in front of you, open, gone: bagopen.js)
   if (it.incoming) {
     words.show('CAUGHT!', it.pos.clone().add(new THREE.Vector3(0, 0.15, 0)), '#a8d08d', 0.22);
     if (it.foodPass) { director.onCaught(); it.thrower && setTimeout(() => it.thrower.say('caught', 4), 400); }
     it.incoming = false;
   }
 };
-// Lidl bags: the first time you pick one up it opens on the screen and shows you what's inside,
-// then the food pops out in front of you (the bag's still yours to throw)
-const BAG_FOOD = { burger: '\uE000', pizza: '\uE033', doughnut: '\uE036', hotdog: '\uE034', fries: '\uE014', kebab: '\uE03E', chicken: '\uE035', taco: '\uE03E', crisps: '\uE03C', choc: '\uE044', cookie: '\uE038', icecream: '\uE039', sausageroll: '\uE03A', croissant: '\uE03A', baguette: '\uE03B', muffin: '\uE037', pretzel: '\uE03B', can: '\uE03F', shake: '\uE046' };
-function openBag(bag) {
-  bag.opened = true;
-  const n = 2 + Math.floor(Math.random() * 3), pool = Object.keys(BAG_FOOD), found = [];
-  for (let i = 0; i < n; i++) found.push(pool[Math.floor(Math.random() * pool.length)]);
-  const el = document.getElementById('bagreveal');
-  if (el) {
-    el.innerHTML = `<div class="bagbox"><div class="bag"><div class="flap"></div><span>Lidl</span></div><div class="bagtitle">IN THE BAG...</div><div class="bagfound">${found.map((t, i) => `<div class="bf" style="animation-delay:${0.55 + i * 0.22}s"><b>${BAG_FOOD[t]}</b><i>${FOODS[t].label}</i></div>`).join('')}</div></div>`;
+// Lidl bags: pick one up and it comes up in front of you, opens and what's in it comes out; then it's gone (bagopen.js).
+// The card that says what was in it, in the middle of the screen as the bag goes (on a phone or a computer; a headset's
+// shown it in the air): not over an attack card (that's in the middle too)
+const bagOpen = new BagOpener({ player, items, scene, crumbs, words,
+  quiet: () => !!attackFx.cardShowing,
+  card(found) {
+    const el = document.getElementById('bagreveal'); if (!el) return;
+    el.innerHTML = `<div class="bagbox" id="bagbox"><div class="bagtitle">IN THE BAG...</div><div class="bagfound">${found.map((t, i) => `<div class="bf" style="animation-delay:${0.12 + i * 0.12}s"><b>${BAG_FOOD[t]}</b><i>${FOODS[t].label}</i></div>`).join('')}</div></div>`;
     el.classList.remove('show'); void el.offsetWidth; el.classList.add('show');
-    clearTimeout(openBag.t); openBag.t = setTimeout(() => el.classList.remove('show'), 2600 + n * 220);
-  }
-  sfx('rustle', bag.pos, 0.8);
-  // SUPERMARKET SWEEP: you can't throw anything, so an empty bag's no use: it goes (a puff, out of your hand) once
-  // the food's out of it, and the food goes in the trolley when you grab it
-  if (director.running && director.mode === 'sweep') setTimeout(() => { if (bag.dead) return; const h = bag.heldBy; if (h) h.held = null; bag.heldBy = null;
-    crumbs.burst && crumbs.burst(bag.pos.clone(), [0x0050aa, 0xffd400, 0xe60a14], 14, 1.6); sfx('popout', bag.pos, 0.5); items.remove(bag); }, 650);
-  found.forEach((t, i) => setTimeout(() => {
-    const from = _a.copy(player.head).addScaledVector(player.fwd, 0.55 * player.scale); from.y -= 0.25 * player.scale;
-    const v = new THREE.Vector3(player.fwd.x * 0.6 + (Math.random() - 0.5) * 0.8, 2.0 + Math.random() * 0.6, player.fwd.z * 0.6 + (Math.random() - 0.5) * 0.8);
-    const it = items.spawn(t, from.clone(), v); it.spawnScale = 0.2; sfx('popout', from, 0.6);
-  }, 700 + i * 220));
-}
+    clearTimeout(bagOpen.cardT); bagOpen.cardT = setTimeout(() => el.classList.remove('show'), 2400 + found.length * 160);
+  } });
 // you can only hold one thing at a time
 function holdingMsg(it) { const n = (it.def.label || it.type).replace(/^Bottle off the back bar$/, 'bottle').toLowerCase(), a = /^[aeiou]/.test(n) ? 'an' : 'a';
   const t = `You're already holding ${/s$/.test(n) && !/ss$/.test(n) ? 'some' : a} ${n}!`; touch.hint(t); words.show(t.toUpperCase(), player.head.clone().addScaledVector(player.fwd, 0.8).add({ x: 0, y: -0.15, z: 0 }), '#f0b440', 0.07 * player.scale, 1.4); }
@@ -765,7 +753,7 @@ function updateTouchUI() {
   // food, so EAT only shows for the soda gun or a drink in your hand, THROW only while you're holding something;
   // BOSS FIGHT is mostly throwing, so THROW is the big button
   const m = director.mode, sweep = m === 'sweep', pub = !!director.runpub, boss = !!director.boss, snd = !!director.snd;      // (SEARCH AND DESTROY: guns only, its own buttons)
-  const key = `${sweep || snd || (pub && !gun && !(held && held.def.drink)) ? 1 : 0}${sweep || snd || (pub && !held) || m === 'date' ? 1 : 0}${boss ? 1 : 0}`;      // (DATE NIGHT: sat at the table, nothing to throw)
+  const key = `${sweep || snd || (pub && !gun && !(held && held.def.drink)) ? 1 : 0}${sweep || snd || (pub && !held) || m === 'date' || bagOpen.busy ? 1 : 0}${boss ? 1 : 0}`;      // (DATE NIGHT: sat at the table, nothing to throw)
   if (key !== G.uiKey) { G.uiKey = key; const b = document.body.classList; b.toggle('ui-noeat', key[0] === '1'); b.toggle('ui-nothrow', key[1] === '1'); b.toggle('ui-throwbig', key[2] === '1'); b.toggle('ui-boss', key[2] === '1'); }
 }
 function mpAfterStart() { if (director.remote) mp.becomeClient(); }
@@ -1715,6 +1703,7 @@ function frame(simDt) {
   { const ink = attackFx.inScene; for (const c of Character.ALL) if (c.bubble) { if (ink) { if (c.bubble.visible) { c.bubble.visible = false; c.inkHid = true; } } else if (c.inkHid) { c.inkHid = false; if (c.speakT > 0) c.bubble.visible = true; } } }      // (Ben's ink film: no speech bubbles over it, back after if still talking)
   if (held) { attackFx.update(dt); if (player.flatMode) { updateTouchUI(); touch.busy(true); } G.fpsFrames++; G.fpsT += dt; if (G.fpsT >= 1) { G.fps = Math.round(G.fpsFrames / G.fpsT); G.fpsFrames = 0; G.fpsT = 0; }
     if (simDt == null) renderer.render(scene, camera); return; }
+  bagOpen.update(dt);      // (a Lidl bag being opened: after you've moved, bagopen.js)
   items.update(dt); foodDetail.update(dt, items.items, player.head);
   vegAndHits(dt);
   if (xr) slaps();
@@ -2072,6 +2061,7 @@ body.mpon #vc-list.any { display: flex; }
 }
 // the shared game (food and people): see mpsync.js
 const mp = new MPSync({ net, scene, room, physics, player, items, cast, director, words, fx: attackFx, G, tommy });
+bagOpen.mp = mp; mp.onBag = (m) => bagOpen.remote(m);      // (someone else's Lidl bag opening)
 weather.attachNet(net);      // (in a room the host's weather and time are everyone's: weather.js)
 // who's close enough to hear the squad talk (character.js only lets people chat near a player): you, and when you're
 // running the game for a room, everyone in it too (their games show the lines you send them)
@@ -2442,7 +2432,7 @@ function meshBox(m) { let x0 = 1e9, y0 = 1e9, x1 = -1e9, y1 = -1e9, ok = true; c
 function wristBox() { const r = meshBox(player.wrist), u = player.wristUsed; if (!r || !u || !player.flatMode || renderer.xr.isPresenting) return r; return { x0: r.x0, y0: r.y0, x1: r.x0 + (r.x1 - r.x0) * u[0], y1: r.y0 + (r.y1 - r.y0) * u[1] }; }
 const noteHit = (a, b, m = 4) => a.x0 < b.x1 + m && a.x1 > b.x0 - m && a.y0 < b.y1 + m && a.y1 > b.y0 - m;
 const CARD_AVOID = ['menu-btn', 'chat-btn', 'mm-mini', 'btn-sprint', 'btn-emote', 'btn-eat', 'btn-throw', 'knob', 'vc-bar', 'net-stats', 'pause-voice'];
-const NOTE_DOM = ['tl-hud', 'eo-hud', 'nextAttack', 'hint', 'imp-alert', 'ph-top', 'ph-pop', 'pu', 'pu-hud', 'warm-bar', 'boss-hud', 'rp-jobpop', 'rp-note', 'rp-orders', 'rp-events', 'imp-tasks', 'ph-feed', 'mp-chip', 'chat-log', 'sd-top', 'sd-left', 'sd-feed', 'sd-ammo', 'ron-cap'];      // (Search & Destroy's score bar, notes, kill feed and ammo box too: its SEARCH & DESTROY banner, up as the shop shut, sat on its notes, feed and map, 2026-12-06)
+const NOTE_DOM = ['bagbox', 'tl-hud', 'eo-hud', 'nextAttack', 'hint', 'imp-alert', 'ph-top', 'ph-pop', 'pu', 'pu-hud', 'warm-bar', 'boss-hud', 'rp-jobpop', 'rp-note', 'rp-orders', 'rp-events', 'imp-tasks', 'ph-feed', 'mp-chip', 'chat-log', 'sd-top', 'sd-left', 'sd-feed', 'sd-ammo', 'ron-cap'];      // (Search & Destroy's score bar, notes, kill feed and ammo box too: its SEARCH & DESTROY banner, up as the shop shut, sat on its notes, feed and map, 2026-12-06)
 // (what a floating word keeps off: every HUD panel and button, the minimap too. Speech bubbles keep off nothing since
 // 2.31.262 (the owner's call): the HUD's drawn over them)
 const WORD_AVOID = [...new Set([...NOTE_DOM, ...CARD_AVOID, 'stick'])];
@@ -2536,7 +2526,7 @@ function noteRects() {
   for (const id of ['tl-hud', 'nextAttack', 'hint', 'imp-alert', 'ph-top', 'ph-pop', 'pu', 'pu-hud', 'warm-bar', 'boss-hud', 'rp-jobpop', 'rp-note']) { const e = document.getElementById(id); if (!e || !e.getClientRects().length) continue; const c = getComputedStyle(e); if (c.visibility === 'hidden' || +c.opacity < 0.2) continue; const r = e.getBoundingClientRect(); if (r.width > 2 && r.height > 2) out.push({ k: '#' + id, x0: r.left, y0: r.top, x1: r.right, y1: r.bottom }); }
   return out.filter(r => r.x1 > 0 && r.x0 < W && r.y1 > 0 && r.y0 < H);
 }
-window.RS = { bubbleEl, atkArrow: atkState, juice, crumbs, sauce, puffs, foodDetail, biteStats, notes: () => noteRects(), bite: (it) => { G.lastBite = -99; bite(it, null); }, drink: (it, dt) => drinkUpdate(it, null, dt), showBanner: (a, b) => showBanner(a, b), attackFx, words, warm: () => warm && warm.mode, warmStart: () => warmStart(), hudExtras: () => hudExtras(), emoteCamAt: () => { const c = emoteCam(); return c ? c.position.toArray() : null; }, draw: () => frame(), emoteCamState: () => ecLock && { yaw: ecLock.yaw, pitch: ecLock.pitch, dist: ecLock.dist, k: ecK, look: ecLock.look.toArray() }, selfBody: () => selfBody, onFrame: [], vrPanels: () => ({ pause: vrPause.panel, dev: vrDev.menu.panel }), resetSelfBody: () => { if (selfBody) { selfBody.dispose(); selfBody = null; } }, emoteCamSpot, emoteBestSpot, newGame: (m) => newGame(m), time: () => time, room, roomSpawns: () => room.spawns, floorAt: room.floorAt, powerups, net, mp, music, tvs, tvShows, THREE, G, player, items, tommy, cast, director, addBulk, scene, renderer, physics, startFlat, shot: () => { renderer.render(scene, emoteCam() || camera); return renderer.domElement.toDataURL('image/jpeg', 0.8); }, sim: (secs, step = 1 / 30) => { for (let t = 0; t < secs; t += step) frame(step); } };   // (sim: run the game without drawing, for tests)
+window.RS = { bubbleEl, bagOpen, atkArrow: atkState, juice, crumbs, sauce, puffs, foodDetail, biteStats, notes: () => noteRects(), bite: (it) => { G.lastBite = -99; bite(it, null); }, drink: (it, dt) => drinkUpdate(it, null, dt), showBanner: (a, b) => showBanner(a, b), attackFx, words, warm: () => warm && warm.mode, warmStart: () => warmStart(), hudExtras: () => hudExtras(), emoteCamAt: () => { const c = emoteCam(); return c ? c.position.toArray() : null; }, draw: () => frame(), emoteCamState: () => ecLock && { yaw: ecLock.yaw, pitch: ecLock.pitch, dist: ecLock.dist, k: ecK, look: ecLock.look.toArray() }, selfBody: () => selfBody, onFrame: [], vrPanels: () => ({ pause: vrPause.panel, dev: vrDev.menu.panel }), resetSelfBody: () => { if (selfBody) { selfBody.dispose(); selfBody = null; } }, emoteCamSpot, emoteBestSpot, newGame: (m) => newGame(m), time: () => time, room, roomSpawns: () => room.spawns, floorAt: room.floorAt, powerups, net, mp, music, tvs, tvShows, THREE, G, player, items, tommy, cast, director, addBulk, scene, renderer, physics, startFlat, shot: () => { renderer.render(scene, emoteCam() || camera); return renderer.domElement.toDataURL('image/jpeg', 0.8); }, sim: (secs, step = 1 / 30) => { for (let t = 0; t < secs; t += step) frame(step); } };   // (sim: run the game without drawing, for tests)
 window.RS.ambience = ambience; window.RS.ronnie = startRonnie(window.RS); window.RS.narrator = startNarrator(window.RS);      // (the player, Ronnie, says his own lines: ronnie.js)
 // developer mode (Settings cog -> DEVELOPER MODE): the test bench comes up once you press PLAY. (Only for this visit:
 // starting the page again goes back to normal)

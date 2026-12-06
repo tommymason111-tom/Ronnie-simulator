@@ -131,7 +131,9 @@ export default async function () {
         t = Date.now(); const list = [];
         const lods = (info.lods || []).filter(L => L.levels.length > 1 && L.levels[0].bb).sort((a, b) => (b.levels[0].tri - a.levels[0].tri)).slice(0, 80);
         for (const L of lods) { const ds = L.levels[1].d * (1 - (L.levels[1].h || 0)) - 0.05, c = [(L.levels[0].bb[0] + L.levels[0].bb[3]) / 2, (L.levels[0].bb[1] + L.levels[0].bb[4]) / 2, (L.levels[0].bb[2] + L.levels[0].bb[5]) / 2];
-          let eye = null; for (let k = 0; k < 24 && !eye; k++) { const a = k / 24 * Math.PI * 2, x = L.p[0] + Math.sin(a) * ds, z = L.p[2] + Math.cos(a) * ds, i = X.fineIdx(x, z); if (i < 0 || !X.reach[i]) continue; const e = [x, X.floorAt(x, z) + 1.6, z], dd = Math.hypot(c[0] - e[0], c[1] - e[1], c[2] - e[2]); const h = X.T.ray(e[0], e[1], e[2], (c[0] - e[0]) / dd, (c[1] - e[1]) / dd, (c[2] - e[2]) / dd, dd - 0.6); if (!h) eye = e; }
+          let eye = null; for (let k = 0; k < 24 && !eye; k++) { const a = k / 24 * Math.PI * 2, B = L.box, sa = Math.sin(a), ca = Math.cos(a);
+            // (one measured from a box: from its corner (or side) that way, so the nearest point of it is ds away)
+            const x = B ? (sa >= 0 ? B[3] : B[0]) + sa * ds : L.p[0] + sa * ds, z = B ? (ca >= 0 ? B[5] : B[2]) + ca * ds : L.p[2] + ca * ds, i = X.fineIdx(x, z); if (i < 0 || !X.reach[i]) continue; const e = [x, X.floorAt(x, z) + 1.6, z], dd = Math.hypot(c[0] - e[0], c[1] - e[1], c[2] - e[2]); const h = X.T.ray(e[0], e[1], e[2], (c[0] - e[0]) / dd, (c[1] - e[1]) / dd, (c[2] - e[2]) / dd, dd - 0.6); if (!h) eye = e; }
           if (eye) list.push({ id: L.id, eye, at: c, lo: 1, L }); }
         const pops = list.length ? await p.evaluate((q) => MapProbe.lodPop(q), list.map(({ id, eye, at, lo }) => ({ id, eye, at, lo }))) : [];
         X.lodFound = [];

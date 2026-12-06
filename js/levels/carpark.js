@@ -278,7 +278,7 @@ export function wheelchairTex(col) {
     g.lineWidth = 18 * u; g.beginPath(); g.arc(110 * u, 170 * u, 62 * u, -0.25 * Math.PI, 1.3 * Math.PI); g.stroke(); }));      // the wheel, open at the top where the body is
   return _wc.get(col);
 }
-export function car(k, scene, { x, z, ry = 0, col, kind = 'hatch', plate = 'AB12 CDE', smashed = false }, P) {
+export function car(k, scene, { x, z, ry = 0, col, kind = 'hatch', plate = 'AB12 CDE', smashed = false, far = false }, P) {      // (far: only ever seen from 6m or more off, e.g. Lidl's car park through its windows: the finest bits, the tyres' tread and the wheel nuts, left off; opt-in)
   const M = new THREE.Matrix4().compose(new THREE.Vector3(x, 0, z), new THREE.Quaternion().setFromAxisAngle(new THREE.Vector3(0, 1, 0), ry), new THREE.Vector3(1, 1, 1));
   const L = kind === 'suv' ? 4.5 : kind === 'hatch' ? 3.95 : 4.6, W = kind === 'suv' ? 1.86 : 1.76, ride = kind === 'suv' ? 0.42 : 0.3, bodyH = kind === 'suv' ? 0.78 : 0.62;
   const cabL = kind === 'saloon' ? 2.2 : kind === 'hatch' ? 2.15 : 2.6, cabZ = kind === 'saloon' ? -0.15 : kind === 'hatch' ? -0.35 : -0.45, cabH = kind === 'suv' ? 0.7 : 0.58;
@@ -286,7 +286,7 @@ export function car(k, scene, { x, z, ry = 0, col, kind = 'hatch', plate = 'AB12
   const TG = k.parts ? (kd, gl) => tag(k.parts[k.parts.length - 1], kd, gl) : () => {};      // (only the pub's merge takes it: the shop and Lewis's street build their cars their own way)
   const b = (geo, c, lx, ly, lz, kd = null, gl = null) => { geo.translate(lx, ly, lz); P(geo, c, M); if (kd !== null) TG(kd, gl); };
   const box = (w, h, d, lx, ly, lz, c, kd = PAINT, gl = 0.3) => b(new THREE.BoxGeometry(w, h, d), c, lx, ly, lz, kd, gl);
-  const bb = (w, h, d, r, lx, ly, lz, c, kd, gl, g0 = null) => { const g = bev(w, h, d, r, 2); if (g0) g0(g); b(g, c, lx, ly, lz, kd, gl); };
+  const bb = (w, h, d, r, lx, ly, lz, c, kd, gl, g0 = null) => { const g = bev(w, h, d, r, far ? 1 : 2); if (g0) g0(g); b(g, c, lx, ly, lz, kd, gl); };
   // the cabin's shape: the screen raked back, the back glass forward and the sides leaning in (tumblehome) above the
   // waist; applied to the cabin and everything on it so the glass sits on it (Lewis's smashed car keeps its old upright
   // cabin: the hole and the note are fitted to it)
@@ -331,11 +331,11 @@ export function car(k, scene, { x, z, ry = 0, col, kind = 'hatch', plate = 'AB12
     box(0.06, 0.04, 0.03, sx * (W / 2 - 0.02), ride + bodyH * 0.75, (L / 2 - 0.75) - 0.5, 0xf0a020, GLAZE, 0.8);                     // side repeater
     for (const wz of [L / 2 - 0.75, -L / 2 + 0.75]) {
       // the tyre (bulging sidewalls, tread), an alloy wheel: a dished rim, five spokes, wheel nuts and a centre cap
-      { const g = turned([[0.2, -0.11], [0.29, -0.115], [0.312, -0.102], [0.32, -0.08], [0.322, 0], [0.32, 0.08], [0.312, 0.102], [0.29, 0.115], [0.2, 0.11]], 28); g.rotateZ(Math.PI / 2); b(g, 0x151515, sx * (W / 2 - 0.08), 0.32, wz, LEATHER, 0.15); }
-      for (let t = -2; t <= 2; t++) { const g = new THREE.TorusGeometry(0.321, 0.004, 3, 28); g.rotateY(Math.PI / 2); b(g, 0x0a0a0a, sx * (W / 2 - 0.08) + t * 0.035, 0.32, wz, PAINT, 0.1); }
-      { const g = turned([[0.0, 0], [0.2, 0.0], [0.205, 0.02], [0.19, 0.03], [0.17, 0.014], [0.06, 0.012], [0.045, 0.03], [0.0, 0.032]], 24); g.rotateZ(-sx * Math.PI / 2); b(g, 0xb8bcc2, sx * (W / 2 + 0.01), 0.32, wz, METAL, 0.85); }
+      { const g = turned([[0.2, -0.11], [0.29, -0.115], [0.312, -0.102], [0.32, -0.08], [0.322, 0], [0.32, 0.08], [0.312, 0.102], [0.29, 0.115], [0.2, 0.11]], far ? 18 : 28); g.rotateZ(Math.PI / 2); b(g, 0x151515, sx * (W / 2 - 0.08), 0.32, wz, LEATHER, 0.15); }
+      if (!far) for (let t = -2; t <= 2; t++) { const g = new THREE.TorusGeometry(0.321, 0.004, 3, 28); g.rotateY(Math.PI / 2); b(g, 0x0a0a0a, sx * (W / 2 - 0.08) + t * 0.035, 0.32, wz, PAINT, 0.1); }
+      { const g = turned([[0.0, 0], [0.2, 0.0], [0.205, 0.02], [0.19, 0.03], [0.17, 0.014], [0.06, 0.012], [0.045, 0.03], [0.0, 0.032]], far ? 16 : 24); g.rotateZ(-sx * Math.PI / 2); b(g, 0xb8bcc2, sx * (W / 2 + 0.01), 0.32, wz, METAL, 0.85); }
       for (let s2 = 0; s2 < 5; s2++) { const g = bev(0.02, 0.15, 0.04, 0.008); g.translate(0, 0.1, 0); g.rotateX(s2 * Math.PI * 2 / 5); b(g, 0xc8ccd2, sx * (W / 2 + 0.03), 0.32, wz, METAL, 0.9);
-        const n = new THREE.CylinderGeometry(0.008, 0.008, 0.012, 6); n.rotateZ(Math.PI / 2); n.translate(0, 0.035, 0); n.rotateX(s2 * Math.PI * 2 / 5 + 0.63); b(n, 0xe0e4e8, sx * (W / 2 + 0.042), 0.32, wz, METAL, 0.95); }
+        if (far) continue; const n = new THREE.CylinderGeometry(0.008, 0.008, 0.012, 6); n.rotateZ(Math.PI / 2); n.translate(0, 0.035, 0); n.rotateX(s2 * Math.PI * 2 / 5 + 0.63); b(n, 0xe0e4e8, sx * (W / 2 + 0.042), 0.32, wz, METAL, 0.95); }
       { const g = new THREE.CylinderGeometry(0.026, 0.026, 0.01, 14); g.rotateZ(Math.PI / 2); b(g, 0x222222, sx * (W / 2 + 0.044), 0.32, wz, PAINT, 0.6); }
       const arch = new THREE.CylinderGeometry(0.37, 0.37, 0.05, 16, 1, false, -Math.PI / 2, Math.PI); arch.rotateZ(Math.PI / 2); b(arch, 0x111111, sx * (W / 2 - 0.02), 0.372, wz, PAINT, 0.2);
     }

@@ -36,7 +36,7 @@ Sheets: `scratchpad/remodel/shop/` (`before/`, `after-N/`, `beforeafter-N.png`, 
 - [x] Aisle-end stacks on pallets, price boards on poles — supermarket.js `endStack` — 2 → 5 — done (2.31.158): display pallet (bottom boards, blocks, stringers, deck boards with grain), cardboard layer pad, framed board on a clamped pole
 - [x] Veg crate island (black crates on stands) — supermarket.js `crates` — 2 → 5 — done (2.31.158): steel display table (rolled-edge tray, skirts, legs on feet, kick), plastic crates with rims, ribs, corner posts and handle holes; long veg kept inside them
 - [x] Fruit & veg wall: angled tiers, crates, mirror — supermarket.js veg-wall block — 2 → 5 — done (2.31.158): steel stand, uprights, shelves on brackets, real crates, the mirror in a frame
-- [x] Products on the shelves (cereal, crisps, tins, bottles, cans, jars, wine, milk, meat, choc, toiletries, rolls, special buys, frozen) — stock.js `shapes` — 4 → 5 — done in the shared pass (2.31.205, docs/remodel/shared.md)
+- [x] Products on the shelves (cereal, crisps, tins, bottles, cans, jars, wine, milk, meat, choc, toiletries, rolls, special buys, frozen) — packaging.js + stock.js — 4 → 5 — done in the shared pass (2.31.205), rebuilt in the AAA pass (2.31.251 on, see below): 137 designed packs (Lidl's own brands and the big UK names) drawn into one picture, shelf-ready trays, e-paper shelf tickets that match the packs, every product instanced in 4m squares with three levels of detail
 - [x] Hanging aisle signs on wires — supermarket.js `hang` — 2 → 5 — done (2.31.158): ceiling cups, wires, grippers, the board in an aluminium frame
 - [x] MIDDLE OF LIDL banner — supermarket.js — 2 → 5 — done (2.31.158): the same hanging fittings
 
@@ -107,3 +107,41 @@ Sheets: `scratchpad/remodel/shop/` (`before/`, `after-N/`, `beforeafter-N.png`, 
 
 ## Map audit
 Shop entries in `tests/mapaudit_known.json`: 65 at the start (2.31.153). 43 after 2.31.158. 40 after 2.31.159. 25 after 2.31.160. 20 after 2.31.161. 13 after 2.31.162 (two bakery-corner junctions allowlisted). 0 after 2.31.164.
+
+## The AAA pass (2.31.251 on: docs/maps/shop_overhaul.md)
+The owner's brief (AAA_Map_Overhaul §5, §10–§18): richer products and fridges AND far cheaper to draw, real stock levels,
+designed packaging and signs, the odd natural mess. What changed:
+- **Bags** (`js/bagopen.js`, the owner's request): pick one up and it comes up in front of you, opens, the food comes
+  out and the bag's gone (never in your hand, no THROW; everyone in a room sees it). The bag for life and the bakery's
+  paper bags carry the real logo (`brands.js` `lidlLogo`, the same as the signs and posters).
+- **Logo pylons** (`lidlExterior.js`): the two on the roof show the square logo filling each face, as real ones do
+  (`supermarket.js` `logoSqTex`, one picture for all four faces); the band (`logoTex`) stays for the signs inside and
+  the panel by the door.
+- **Packaging** (`packaging.js`, new): Lidl's own logo (the owner allowed real brands on 2026-12-06), every pack a
+  design of its own (137 of them, Lidl's own brands and the big UK names: name, brand, flavour band, size, price, multibuy or LIDL PLUS
+  offers, the odd joke), painted once into one 2048-wide picture with the shelf tickets and the tray prints. Every bit of
+  text is fitted and logged (FITLOG); tests/shopsigns fails on any cut-off or unreadable word.
+- **Shelf tickets**: e-paper shelf labels (Lidl GB's are electronic) on the shelf edges, one per block of a product,
+  showing its name, price, unit price and offer; produce crates and the veg wall carry their own.
+- **Stock** (`stock.js`, rebuilt): blocks of 2-6 facings in shelf-ready trays (plain kraft mostly, the odd printed one),
+  filled by how long since the run was filled and how fast each product sells (eye level sells faster): a third just
+  filled, most half a day in, the odd run nearly sold out; taken from the front, the last tall one tipped back against
+  the back, the odd pack left on the wrong shelf, empty trays where a product has sold through. Each food spot keeps its
+  front facing bought, so the food sits on the shelf's lip instead of in the packs.
+- **Drawing it**: every product is an instance of ~20 shared shapes (chamfered boxes, bags, bars, lathe-turned cans,
+  bottles, jars, tubs and tubes), all from the one picture, grouped into 4m squares; each square has three levels of
+  detail chosen by the camera's distance to its nearest product (full under 3m, simpler to 9m, flat beyond), so the
+  whole shop's products are a few hundred draws at most and none of the detail you can see goes.
+- **Fridges and freezers**: each runs its own stock (dairy, meat, cheese, MONSTER only (`energycan.js`'s three cans), frozen), finger marks by the
+  door handles and the odd wipe on the glass (one see-through mesh for all the grime).
+- **End stacks, middle aisle**: one product a stack, price boards that match the pack; middle-aisle bins piled up to
+  just under the rim, the price card matching the bin, some sold down.
+- **The afternoon's mess**: a basket left on the floor with someone's shopping in it, a trolley parked by the wine, a
+  dropped crisp packet, till receipts on the floor.
+- **The bakery**: what's left in each tray by the afternoon (the back row last, the odd tray sold out), crumbs where
+  bakes have been taken, tongs on the bins (one pair left in a tray), paper bags in racks (printed), PLEASE USE THE
+  TONGS on the glass.
+- **Shop fittings**: tiny bevelled parts (crate ribs, tape, keys, wires) are plain boxes (shopfit.js `bev`): the
+  rounding was under a pixel from anywhere you can stand.
+- **Outside**: the exterior is cut into 12m squares (culled), the parked cars use carpark.js's far build (opt-in `far`).
+

@@ -12,12 +12,14 @@
 // Mostly white, grey and black; prices and signs in blue and yellow; Lidl bags all over (pick one up).
 import * as THREE from 'three';
 import { Stock, priceTex } from './stock.js';
+import { BRAND, PLUS, BY_KEY, CATS, priceLines, money } from './packaging.js';
 import { Kit, tileTex, canvasTex, FONT, streetViewTex } from './kit.js';
 import { Dormant } from './dormant.js';
 import { buildLidlExterior } from './lidlExterior.js';
+import { lidlLogo as drawLogo } from '../brands.js';
 import { part } from '../geo.js';
-import { bev, moulding, tagRange, guessKind, reliefFromMaps, WOOD, METAL, GLAZE, PAINT, STONE } from './surface.js';
-import { frame, FACE, gondola, multideck, headerBoard, glassDoors, wireBins, cardOnStick, pallet as palletFit, crate, hangingSign, bracket, rollCage, tallBin, MD_TOP, COL, selfCheckout, queueRail, tillCounter, swivelChair, basketStack, trolley, tillPole, magRack, glassScreen, flowerStand, doorFrame, swingGate, bakeryBin, wickerBasket, bakeryGlazing, deckOven as deckOvenFit, rackOven, provingCabinet, rackTrolley, bakeBench, benchDough, flourSack, cartonTape, packLoad, palletRack, palletTruck, staffTable, mugAndWrapper, lockerBank, stripDoorKit, wallDressing, firePoint, snapFrame, cctvDome, shopWindows } from './shopfit.js';
+import { moulding, tagRange, guessKind, reliefFromMaps, WOOD, METAL, GLAZE, PAINT, STONE } from './surface.js';
+import { frame, FACE, bev, gondola, tongs, bagRack, multideck, headerBoard, glassDoors, wireBins, cardOnStick, pallet as palletFit, crate, hangingSign, bracket, rollCage, tallBin, MD_TOP, COL, selfCheckout, queueRail, tillCounter, swivelChair, basketStack, trolley, tillPole, magRack, glassScreen, flowerStand, doorFrame, swingGate, bakeryBin, wickerBasket, bakeryGlazing, deckOven as deckOvenFit, rackOven, provingCabinet, rackTrolley, bakeBench, benchDough, flourSack, cartonTape, packLoad, palletRack, palletTruck, staffTable, mugAndWrapper, lockerBank, stripDoorKit, wallDressing, firePoint, snapFrame, cctvDome, shopWindows } from './shopfit.js';
 
 const H = 4.0;
 // what the shop's own colours are made of (anything else is guessed from its colour: surface.js guessKind)
@@ -45,7 +47,7 @@ export function buildSupermarket(scene) {
   const T2 = 0.08;
   const wallX = (x, z0, z1, h = H, c = WALL) => R(x - T2, z0 - T2, x + T2, z1 + T2, h, h / 2, c, { collide: true, block: true });
   const wallZ = (z, x0, x1, h = H, c = WALL) => R(x0 - T2, z - T2, x1 + T2, z + T2, h, h / 2, c, { collide: true, block: true });
-  const sign = (t, w, h, pos, rot, o = {}) => k.label(t, w, h, pos, rot, o);
+  const signLog = [], sign = (t, w, h, pos, rot, o = {}) => { if (!o.tex) signLog.push({ t, w, h, size: o.size || 64, title: !!o.title }); return k.label(t, w, h, pos, rot, o); };      // (the words on each: tests/shopsigns)
   const blk = (x0, z0, x1, z1, y1 = 2) => k.blockers.push({ x0, x1, z0, z1, y1 });
   const col = (x0, y0, z0, x1, y1, z1) => k.colliders.push({ min: new THREE.Vector3(Math.min(x0, x1), y0, Math.min(z0, z1)), max: new THREE.Vector3(Math.max(x0, x1), y1, Math.max(z0, z1)) });
   // (a fixture made of detailed parts has no plain box: this records its solid core, so the walls' dressing stops at it
@@ -59,6 +61,23 @@ export function buildSupermarket(scene) {
   };
   const glassMat = new THREE.MeshLambertMaterial({ color: 0xd8f0f8, transparent: true, opacity: 0.16, depthWrite: false, side: THREE.DoubleSide });
   const glass = (x, y, z, w, h, ry) => { const m = new THREE.Mesh(new THREE.PlaneGeometry(w, h), glassMat); m.position.set(x, y, z); m.rotation.y = ry; m.renderOrder = 3; scene.add(m); return m; };
+  // grime (crumbs in the bakery's trays where bakes have been taken, finger marks and the odd wipe on the fridge doors):
+  // quads on the surfaces, drawn together in one see-through mesh at the end (grimeMesh)
+  const grime = [], gq = (o, a, b, cell) => grime.push({ o, a, b, cell });
+  const stackSpots = [];      // (food spots on a stack or a bin's pile, and its stack: put on a product's top once the stock's built)
+  const reachOut = [];      // (the backs of the fridges' shelves, out of reach in a headset: no extra food spots there, foods.js densify)
+  let gs = 31; const rg = () => (gs = (gs * 16807) % 2147483647) / 2147483647;      // (its own dice: the rest of the shop is laid out as before)
+  // finger marks on a bank's glass (its pane at x = gx facing dir along x) beside each door's handle, toward the door's
+  // middle where a hand pushes, and now and then the swirl of a wipe; lx -> world z is zc - dir * lx (glassDoors' frame)
+  const doorGrime = (gx, zc, dir, len, nd) => {
+    const dw = len / nd;
+    for (let i = 0; i < nd; i++) {
+      const hinge = i % 2 ? 1 : -1, hx = -len / 2 + i * dw + dw / 2 - hinge * (dw / 2 - 0.08), w = 0.24 + rg() * 0.08, h = 0.3 + rg() * 0.12;
+      const lx0 = hinge > 0 ? hx - 0.03 : hx + 0.03 - w, y0 = 0.9 + rg() * 0.1;
+      gq([gx, y0, zc - dir * lx0], [0, 0, -dir * w], [0, h, 0], 1);
+      if (rg() < 0.3) { const ww = 0.45 + rg() * 0.15, l0 = -len / 2 + i * dw + (dw - ww) / 2; gq([gx, 0.5 + rg() * 0.5, zc - dir * l0], [0, 0, -dir * ww], [0, ww, 0], 2); }
+    }
+  };
   const stock = new Stock(), PRICES = priceTex(), dorm = new Dormant();
   let seed = 11; const rnd = () => (seed = (seed * 16807) % 2147483647) / 2147483647;
 
@@ -118,7 +137,7 @@ export function buildSupermarket(scene) {
     put(bev(2.46, 0.02, 0.25, 0.004), 0x3a3c40, METAL, 0.45, 0, 2.59, 0.125);
     put(moulding([[0, 0], [0.28, 0], [0.28, 0.12], [0.26, 0.12]], 2.46), 0x8a8e94, METAL, 0.5, 0, 0, 0); }
   k.colliders.push({ min: new THREE.Vector3(14.32, 0, 10.55), max: new THREE.Vector3(14.6, 2.6, 13.05) }); blk(14.32, 10.55, 14.6, 13.05, 2.6);
-  sign('LIDL', 2.2, 0.55, [14.305, 3.0, 11.8], [0, -Math.PI / 2, 0], { tex: logoTex(), glow: true });
+  sign(BRAND, 2.2, 0.55, [14.305, 3.0, 11.8], [0, -Math.PI / 2, 0], { tex: logoTex(), glow: true });
   flowerStand(frame(k, 12.75, 9.425, 0), 3.1, 9); blk(11.2, 9.1, 14.3, 9.75, 0.3); ghost(11.2, 0, 9.1, 14.3, 0.1, 9.75);
   sign('FRESH FLOWERS £2.99 (RONNIE ATE THE DAFFODILS)', 2.4, 0.3, [12.8, 1.55, 9.1], [0, 0, 0], { bg: '#ffd400', fg: '#1e4ea8', border: null, size: 40 });
   // lights
@@ -139,8 +158,9 @@ export function buildSupermarket(scene) {
   }
 
   // ================================================================ shelving
-  const LEVELS = [0.1, 0.55, 1.05, 1.5];
+  const LEVELS = [0.1, 0.55, 1.05, 1.5], CLEAR = [0.4, 0.45, 0.4, 0.36], SHADE = [0.84, 0.93, 0.97, 1];      // (the gap up to the next shelf; the light the shelf above leaves it)
   // a tall double-sided gondola run along z
+  const spotsAlong = (a0, a1, step, off = 0) => { const a = []; for (let z = a0; z < a1; z += step) a.push(z + off); return a; };      // (where a run's food spots are: the front one's bought there, stock.js keep)
   const shelf = (x, z0, z1, left, right) => {
     const len = z1 - z0, zc = (z0 + z1) / 2;
     gondola(k, x, z0, z1, { levels: LEVELS });
@@ -149,7 +169,7 @@ export function buildSupermarket(scene) {
       LEVELS.forEach((y, li) => {
         col(x + side * 0.25, y - 0.0125, z0, x + side * 0.55, y + 0.015, z1);
         k.texBox(0.005, 0.033, len - 0.01, x + side * 0.5665, y - 0.0075, zc, PRICES, { tile: 0.5, fitV: true });      // (in the shelf's ticket channel)
-        stock.addRun(cats[li], x + side * 0.41, y + 0.016, z0 + 0.05, z1 - 0.05, side);      // (two rows deep, clear of the spine)
+        stock.addRun(cats[li], x + side * 0.455, y + 0.016, z0 + 0.05, z1 - 0.05, side, { back: x + side * 0.255, tick: [x + side * 0.569, y - 0.0075], clear: CLEAR[li], shade: SHADE[li], keep: li && cats[li] !== 'loaf' && cats[li] !== 'roll' ? spotsAlong(z0 + 0.4, z1 - 0.3, 0.55, li > 1 ? 0.2 : 0) : null });      // (faced up short of the lip, where the food goes; back to the spine)
       });
       for (let z = z0 + 0.4; z < z1 - 0.3; z += 0.55) for (const [y, li] of [[0.62, 1], [1.12, 2], [1.57, 3]]) if (cats[li] !== 'loaf' && cats[li] !== 'roll') k.spawns.push(new THREE.Vector3(x + side * 0.505, y, z + (y > 1 ? 0.2 : 0)));      // (on the shelf's front lip, in front of the stock, not dropped into it: the bread and the loo roll fill theirs to the lip)
     }
@@ -159,7 +179,7 @@ export function buildSupermarket(scene) {
     const len = z1 - z0, zc = (z0 + z1) / 2;
     gondola(k, x, z0, z1, { sides: [dir], spine: 0.06, shelf: 0.46, base: 0.545, H: 2.0, levels: LEVELS });
     col(x - 0.06, 0, z0, x + 0.06, 2.0, z1); ghost(x - 0.06, 0, z0, x + 0.06, 2.0, z1);
-    LEVELS.forEach((y, li) => { col(x + dir * 0.06, y - 0.0125, z0, x + dir * 0.46, y + 0.015, z1); k.texBox(0.005, 0.033, len - 0.01, x + dir * 0.4765, y - 0.0075, zc, PRICES, { tile: 0.5, fitV: true }); stock.addRun(cats[li], x + dir * 0.3, y + 0.016, z0 + 0.05, z1 - 0.05, dir); });
+    LEVELS.forEach((y, li) => { col(x + dir * 0.06, y - 0.0125, z0, x + dir * 0.46, y + 0.015, z1); k.texBox(0.005, 0.033, len - 0.01, x + dir * 0.4765, y - 0.0075, zc, PRICES, { tile: 0.5, fitV: true }); stock.addRun(cats[li], x + dir * 0.355, y + 0.016, z0 + 0.05, z1 - 0.05, dir, { back: x + dir * 0.065, tick: [x + dir * 0.479, y - 0.0075], clear: CLEAR[li], shade: SHADE[li], keep: li ? spotsAlong(z0 + 0.4, z1 - 0.3, 0.55) : null }); });
     for (let z = z0 + 0.4; z < z1 - 0.3; z += 0.55) for (const y of [0.62, 1.12, 1.57]) k.spawns.push(new THREE.Vector3(x + dir * 0.415, y, z));      // (in front of the stock)
     k.blockers.push({ x0: Math.min(x, x + dir * 0.48), x1: Math.max(x, x + dir * 0.48), z0, z1, y1: 2 });
   };
@@ -173,37 +193,38 @@ export function buildSupermarket(scene) {
     box2(0, 0.06, 0, TOP - 0.1, ghost);      // (under 2.2m: not taken for a wall by the skirting) box2(0.06, 0.66, 0, 0.3, (...b) => { ghost(...b); col(...b); });
     tiers.forEach((y, li) => {
       box2(0.08, 0.58, y - 0.011, y + 0.011, col);
-      const pc = c + dir * 0.5965, pz = y - 0.0105, run = 0.3;
-      if (along === 'x') { k.texBox(len - 0.1, 0.033, 0.005, ac, pz, pc, PRICES, { tile: 0.5, fitV: true }); stock.addRunX(cats[li], c + dir * run, y + 0.013, a0 + 0.05, a1 - 0.05, dir); }
-      else { k.texBox(0.005, 0.033, len - 0.1, pc, pz, ac, PRICES, { tile: 0.5, fitV: true }); stock.addRun(cats[li], c + dir * run, y + 0.013, a0 + 0.05, a1 - 0.05, dir); }
-      for (let a = a0 + s0; a < a1 - 0.3; a += 0.6) k.spawns.push(along === 'x' ? new THREE.Vector3(a, y + 0.07, c + dir * (run + 0.12)) : new THREE.Vector3(c + dir * (run + 0.12), y + 0.07, a));
+      const pc = c + dir * 0.5965, pz = y - 0.0105, run = 0.45, so = { back: c + dir * 0.085, tick: [c + dir * 0.599, pz], clear: li < 3 ? 0.355 : 0.4, shade: [0.86, 0.93, 0.97, 1][li], keep: spotsAlong(a0 + s0, a1 - 0.3, 0.6) };      // (faced up to 13cm short of the lip: the food's spot)
+      if (along === 'x') { k.texBox(len - 0.1, 0.033, 0.005, ac, pz, pc, PRICES, { tile: 0.5, fitV: true }); stock.addRunX(cats[li], c + dir * run, y + 0.013, a0 + 0.05, a1 - 0.05, dir, so); }
+      else { k.texBox(0.005, 0.033, len - 0.1, pc, pz, ac, PRICES, { tile: 0.5, fitV: true }); stock.addRun(cats[li], c + dir * run, y + 0.013, a0 + 0.05, a1 - 0.05, dir, so); }
+      for (let a = a0 + s0; a < a1 - 0.3; a += 0.6) k.spawns.push(along === 'x' ? new THREE.Vector3(a, y + 0.07, c + dir * (run + 0.065)) : new THREE.Vector3(c + dir * (run + 0.065), y + 0.07, a));
     });
     for (let a = a0 + 1; a < a1; a += 2) k.lamp(along === 'x' ? a : c + dir * 0.5, 1.98, along === 'x' ? c + dir * 0.5 : a, 0xe0f4ff, 0.05, false);
     if (along === 'x') blk(a0, Math.min(c, c + dir * 0.68), a1, Math.max(c, c + dir * 0.68), TOP); else blk(Math.min(c, c + dir * 0.68), a0, Math.max(c, c + dir * 0.68), a1, TOP);
     if (tag) { const bw = Math.min(len - 0.2, 2.4); headerBoard(k, mx, mz, ry, bw, 0.36, TOP, 0.6);
       const [sx, sz] = W(0.6 + 0.0165, ac); sign(tag, bw - 0.2, 0.32, [sx, TOP + 0.28, sz], [0, ry, 0], BS); }
   };
-  // a stack of drinks / crisps / chocolate on a pallet at an aisle end, with a price board on a pole
-  const STACKS = { can: ['KOLA 24 CANS £6.99', 0.125, 6], bottle: ['KOLA 2L 2 FOR £3', 0.32, 3], crisps: ['CRISPS MULTIPACK £1.49', 0.27, 3], choc: ['CHOCOLATE 3 FOR £2', 0.17, 4], wine: ['WINE £4.99', 0.345, 2] };
-  const endStack = (x, z, cat, dir) => {      // a slim stack of boxes/packs against the end of an aisle (dir: which way it faces)
-    const [txt, lh] = STACKS[cat], layers = Math.max(2, Math.min(4, Math.floor(0.62 / (lh + 0.008)))), cz = z + dir * 0.17;
+  // a stack of one product on a half pallet at an aisle end: layers of it in their cardboard trays, the top layer
+  // half sold, its price board (the product's own name and price) on a pole clipped to the pallet behind it
+  const endStack = (x, z, key, dir) => {      // dir: which way it faces
+    const d = BY_KEY.get(key), lh = d.dims[1] + 0.012, layers = Math.max(2, Math.min(4, Math.floor(0.62 / lh))), cz = z + dir * 0.17;
     const put = frame(k, x, cz, dir > 0 ? FACE.pz : FACE.nz);
     palletFit(put, 0, 0, 0.96, 0.32, 0, 0.08); col(x - 0.47, 0.06, cz - 0.15, x + 0.47, 0.08, cz + 0.15); ghost(x - 0.48, 0, cz - 0.16, x + 0.48, 0.08, cz + 0.16);
-    stock.addStack(cat, x, cz, 0.88, 0.26, 0.08, layers, lh + 0.008, dir, cat === 'bottle' ? 0.1 : cat === 'can' ? 0.072 : cat === 'crisps' ? 0.11 : cat === 'choc' ? 0.05 : 0.1);
-    const top = 0.09 + layers * (lh + 0.008);
-    // a cardboard layer pad on top, the price board on a pole clamped to it in an aluminium frame
-    put(bev(0.94, 0.008, 0.3, 0.003), 0xd2b080, PAINT, 0.1, 0, top + 0.004, 0);
-    put(new THREE.CylinderGeometry(0.009, 0.009, 0.3, 8), 0x888c92, METAL, 0.6, 0, top + 0.15, -0.012); put(bev(0.06, 0.012, 0.05, 0.004), 0x333333, PAINT, 0.3, 0, top + 0.014, -0.012);
-    put(bev(0.52, 0.24, 0.02, 0.008), 0xffd400, PAINT, 0.35, 0, top + 0.2, 0);
-    for (const e of [-1, 1]) { put(bev(0.544, 0.012, 0.026, 0.004), 0xc8ccd0, METAL, 0.65, 0, top + 0.2 + e * 0.126, 0); put(bev(0.012, 0.264, 0.026, 0.004), 0xc8ccd0, METAL, 0.65, e * 0.266, top + 0.2, 0); }
-    sign(txt, 0.5, 0.22, [x, top + 0.2, cz + dir * 0.0115], [0, dir > 0 ? 0 : Math.PI, 0], { bg: '#ffd400', fg: '#1e4ea8', border: null, size: 40 });
-    col(x - 0.47, top - 0.02, cz - 0.15, x + 0.47, top + 0.008, cz + 0.15); k.spawns.push(new THREE.Vector3(x + 0.34, top + 0.1, cz));      // (food sits on the pad, beside the price board: it used to drop through the board and the packs to the pallet)
+    stock.addStack(d.cat, x, cz, 0.88, 0.26, 0.085, layers, lh, dir, 0.1, { design: key, alongX: true, tray: { can: 1, bottle: 1, crisps: 3, choc: 1, wine: 0 }[d.cat] ?? 0, take: 0.3 });
+    const top = 0.085 + layers * lh;
+    // the pole up the back of the stack, clamped to the pallet's deck; the board over the stack in an aluminium frame
+    const pz = -0.148, ph = top + 0.34 - 0.085;
+    put(new THREE.CylinderGeometry(0.009, 0.009, ph, 8), 0x888c92, METAL, 0.6, 0, 0.085 + ph / 2, pz); put(bev(0.06, 0.03, 0.03, 0.004), 0x333333, PAINT, 0.3, 0, 0.1, pz);
+    put(bev(0.52, 0.24, 0.02, 0.008), 0xffd400, PAINT, 0.35, 0, top + 0.21, pz + 0.02);
+    for (const e of [-1, 1]) { put(bev(0.544, 0.012, 0.026, 0.004), 0xc8ccd0, METAL, 0.65, 0, top + 0.21 + e * 0.126, pz + 0.02); put(bev(0.012, 0.264, 0.026, 0.004), 0xc8ccd0, METAL, 0.65, e * 0.266, top + 0.21, pz + 0.02); }
+    const pr = priceLines(d), txt = d.name + '  ' + (pr.kind === 'multi' ? pr.promo : pr.kind === 'plus' ? PLUS + ' ' + pr.promo : pr.main);
+    sign(txt, 0.5, 0.22, [x, top + 0.21, cz + dir * (pz + 0.0315)], [0, dir > 0 ? 0 : Math.PI, 0], { bg: '#ffd400', fg: '#1e4ea8', border: null, size: 40 });
+    { const v = new THREE.Vector3(x + 0.34, top + 0.1, cz - dir * 0.06); k.spawns.push(v); stackSpots.push([v, stock.stacks[stock.stacks.length - 1]]); }      // (food sits on the stack, at the back where it's still full: on a product there once it's built; its landing box is the products', stock.keepOut)
     blk(x - 0.48, cz - 0.16, x + 0.48, cz + 0.16, top);
   };
 
   // ---- back wall: MILK, then more fridges
   chiller('x', -14.62, -10.9, -6.1, 1, ['milk', 'milk', 'milk', 'yog'], 'MILK', 0.95);      // (its first metre is boxed in by the freezers' corner: no food you can't reach)
-  chiller('x', -14.62, -6.0, 2.65, 1, ['meat', 'yog', 'jar', 'yog'], 'CHEESE, HAM & YOGHURTS');
+  chiller('x', -14.62, -6.0, 2.65, 1, ['meat', 'yog', 'yog', 'yog'], 'CHEESE, HAM & YOGHURTS');
   sign('MILK: 4 PINTS FOR £1.45 (RONNIE: "IS THAT ONE SERVING?")', 2.4, 0.4, [-8.5, 2.75, -14.61], [0, 0, 0], { bg: '#fff', fg: '#1e4ea8', border: '#ffd400', size: 40 });
   // ---- top half: all low, so you can see right over it
   const ZA0 = -12.3, ZA1 = -5.9, ZB0 = -3.5, ZB1 = 3.5;
@@ -212,7 +233,7 @@ export function buildSupermarket(scene) {
   const chest = (x0, x1, z0, z1, dir) => {
     R(x0, z0, x1, z1, 0.85, 0.425, WHITE, { collide: true }); R(x0 - 0.02, z0, x1 + 0.02, z1, 0.08, 0.04, BLACK);
     R(x0 + 0.04, z0 + 0.04, x1 - 0.04, z1 - 0.04, 0.02, 0.87, 0xbfe3f5);
-    const cx = (x0 + x1) / 2; stock.addStack('froze', cx, (z0 + z1) / 2, x1 - x0 - 0.2, z1 - z0 - 0.2, 0.5, 2, 0.06, dir, 0.17);
+    const cx = (x0 + x1) / 2; stock.addStack('froze', cx, (z0 + z1) / 2, x1 - x0 - 0.2, z1 - z0 - 0.2, 0.5, 2, 0.06, dir, 0.17, { lie: true, loose: true });
     k.texBox(0.006, 0.05, z1 - z0, dir > 0 ? x1 + 0.005 : x0 - 0.005, 0.78, (z0 + z1) / 2, PRICES, { tile: 0.5, fitV: true });
     for (let z = z0 + 0.4; z < z1 - 0.3; z += 0.6) k.spawns.push(new THREE.Vector3(cx, 0.95, z));
     blk(x0, z0, x1, z1, 0.9);
@@ -223,11 +244,13 @@ export function buildSupermarket(scene) {
     glassDoors(k, x, zc, dir > 0 ? FACE.px : FACE.nx, len, D, H2, { shelves: SH, shelfTo: TO });
     ghost(x, 0, z0, x + dir * 0.06, H2, z1); ghost(x, 0, z0, fx, 0.12, z1); ghost(x, H2, z0, fx, H2 + 0.08, z1);
     SH.forEach((y, li) => { col(x, y - 0.0125, z0 + 0.05, x + dir * (TO - 0.02), y + 0.0125, z1 - 0.05);
-      stock.addRun(cats[li], x + dir * 0.35, y + 0.013, z0 + 0.08, z1 - 0.08, dir); if (!['milk', 'yog', 'jar'].includes(cats[li])) stock.addRun(cats[li], x + dir * 0.18, y + 0.013, z0 + 0.08, z1 - 0.08, dir);      // (a second row behind: not for the pots, jars and bottles, three deep already)
+      stock.addRun(cats[li], x + dir * 0.49, y + 0.013, z0 + 0.08, z1 - 0.08, dir, { back: x + dir * 0.065, tick: [x + dir * (TO - 0.02 + 0.019), y - 0.0075], clear: li < 3 ? 0.38 : 0.3, shade: [0.86, 0.93, 0.97, 1][li], keep: spotsAlong(z0 + 0.4, z1 - 0.3, 0.7) });      // (from the liner to 11cm short of the lip: the food's spot)
       k.texBox(0.005, 0.033, len - 0.1, x + dir * (TO - 0.02 + 0.0165), y - 0.0075, zc, PRICES, { tile: 0.5, fitV: true });
-      for (let z = z0 + 0.4; z < z1 - 0.3; z += 0.7) k.spawns.push(new THREE.Vector3(x + dir * 0.45, y + 0.08, z)); });
+      for (let z = z0 + 0.4; z < z1 - 0.3; z += 0.7) k.spawns.push(new THREE.Vector3(x + dir * 0.55, y + 0.08, z));
+      reachOut.push(new THREE.Box3(new THREE.Vector3(Math.min(x, x + dir * 0.4), y, z0), new THREE.Vector3(Math.max(x, x + dir * 0.4), y + 0.3, z1))); });
     // the glass in the doors (one pane for the bank: the frames hold it)
     const dh = H2 - 0.125, g = new THREE.Mesh(new THREE.PlaneGeometry(len - 0.06, dh - 0.06), glassMat); g.position.set(fx + dir * 0.016, 0.12 + dh / 2, zc); g.rotation.y = dir * Math.PI / 2; g.renderOrder = 3; scene.add(g);
+    doorGrime(fx + dir * 0.0175, zc, dir, len, Math.max(1, Math.round(len / 0.75)));
     for (let z = z0 + 0.4; z < z1; z += 0.9) k.lamp(fx - dir * 0.06, H2 - 0.12, z, 0xe0f4ff, 0.05, false);
     k.pool(fx + dir * 0.8, 0, zc, Math.min(4, len), 0xdff2ff);
     blk(Math.min(x, fx) - 0.02, z0, Math.max(x, fx) + 0.02, z1, H2 + 0.1);
@@ -236,8 +259,13 @@ export function buildSupermarket(scene) {
   // the freezer island: chest freezers back to back
   freezerBank(AX, ZA0, ZA1, -1); freezerBank(AX, ZA0, ZA1, 1);                          // the freezer aisle: tall, doors both sides
   // the MIDDLE AISLE: wire basket bins on a low plinth, special buys tipped in, price cards on sticks
-  const CARDS = ['AIR FRYER £39.99', 'DRILL SET £24.99', 'SNORKEL SET £9.99', 'HEATED BLANKET £29.99', 'SLOW COOKER £19.99', 'SKI GOGGLES £12.99', 'WELDING MASK £14.99', 'PRESSURE WASHER £59.99', 'KITCHEN ROLL 4 £1.99', 'PADDLING POOL £7.99'];
-  const cardTex = CARDS.map(t => canvasTex(256, 128, (g, w, h) => { g.fillStyle = '#ffd400'; g.fillRect(0, 0, w, h); g.fillStyle = '#1e4ea8'; g.fillRect(0, 0, w, 30); g.fillStyle = '#fff'; g.font = `900 20px ${FONT}`; g.textAlign = 'center'; g.fillText('MIDDLE OF LIDL', w / 2, 22); const [name, price] = [t.slice(0, t.lastIndexOf(' ')), t.slice(t.lastIndexOf(' ') + 1)]; g.fillStyle = '#1e4ea8'; g.font = `900 22px ${FONT}`; g.fillText(name, w / 2, 58, w - 12); g.fillStyle = '#e53935'; g.font = `900 40px ${FONT}`; g.fillText(price, w / 2, 106); }));
+  // (each bin's card: its own product's name and price, MIDDLE OF LIDL over it)
+  const cards = new Map(), cardFor = (d) => cards.get(d.key) || cards.set(d.key, canvasTex(256, 128, (g, w, h) => {
+    g.fillStyle = '#ffd400'; g.fillRect(0, 0, w, h); g.fillStyle = '#1e4ea8'; g.fillRect(0, 0, w, 30); g.fillStyle = '#fff'; g.font = `900 20px ${FONT}`; g.textAlign = 'center'; g.fillText('MIDDLE OF ' + BRAND, w / 2, 22, w - 12);
+    g.font = `900 22px ${FONT}`; const tw = g.measureText(d.name).width, fs = tw > w - 16 ? Math.max(15, Math.floor(22 * (w - 16) / tw)) : 22;      // (a long name a size down, not squashed)
+    g.fillStyle = '#1e4ea8'; g.font = `900 ${fs}px ${FONT}`; g.fillText(d.name, w / 2, 58, w - 12);
+    g.fillStyle = '#e53935'; g.font = `900 40px ${FONT}`; g.fillText(money(d.price), w / 2, 106, w - 12); })).get(d.key);
+  let bin = 0;
   const baskets = (x, z0, z1) => {
     const len = z1 - z0, zc = (z0 + z1) / 2, W = 1.1, FL = 0.42, TOPY = 0.92;
     const n = Math.max(2, Math.round(len / 1.25)), bl = len / n;
@@ -246,46 +274,50 @@ export function buildSupermarket(scene) {
       const b0 = z0 + i * bl + 0.03, b1 = b0 + bl - 0.06, bc = (b0 + b1) / 2;
       col(x - W / 2 + 0.03, FL - 0.006, b0, x + W / 2 - 0.03, FL + 0.006, b1);                                 // mesh floor
       for (const side of [-1, 1]) {
-        const cat = ['buy', 'buy', 'roll', 'buy', 'buy'][Math.floor(rnd() * 5)];
-        stock.addStack(cat, x + side * 0.27, bc, 0.44, bl - 0.16, FL + 0.01, cat === 'roll' ? 2 : 2, cat === 'roll' ? 0.25 : 0.33, side, cat === 'roll' ? 0.2 : 0.3);
-        const tex = cardTex[Math.floor(rnd() * cardTex.length)];
+        // (one special buy a bin: its boxes tipped in any old how, the top of the pile picked over; the odd bin of loo roll)
+        const d = rnd() < 0.18 ? BY_KEY.get(rnd() < 0.6 ? 'roll:loo' : 'roll:quilt') : CATS.buy[(bin++ * 7) % CATS.buy.length], h = d.dims[1];
+        const L = Math.max(1, Math.min(3, Math.floor((TOPY - FL - 0.03) / (h + 0.01)))), top = FL + 0.01 + L * (h + 0.01);      // (up to just under the rim)
+        stock.addStack(d.cat, x + side * 0.27, bc, 0.44, bl - 0.16, FL + 0.01, L, h + 0.01, side, 0.3, { design: d.key, loose: true, take: 0.45 });
         cardOnStick(k, x + side * (W / 2 - 0.05), TOPY, bc, side > 0 ? FACE.px : FACE.nx);
-        sign('card', 0.34, 0.17, [x + side * (W / 2 - 0.05 + 0.0075), TOPY + 0.42, bc], [0, side * Math.PI / 2, 0], { tex });
-        k.spawns.push(new THREE.Vector3(x + side * 0.27, TOPY + 0.15, bc + (rnd() - 0.5) * 0.4));
+        sign('card', 0.34, 0.17, [x + side * (W / 2 - 0.05 + 0.0075), TOPY + 0.42, bc], [0, side * Math.PI / 2, 0], { tex: cardFor(d) });
+        { const v = new THREE.Vector3(x + side * 0.27, top + 0.07, bc + (rnd() - 0.5) * 0.4); k.spawns.push(v); stackSpots.push([v, stock.stacks[stock.stacks.length - 1]]); }      // (food on top of the pile, as on a shelf: on a product there once it's built)
       }
     }
     blk(x - W / 2, z0, x + W / 2, z1, TOPY);
   };
   baskets(BX, ZA0, ZA1); baskets(CX, ZA0, ZA1);
   // the meat: a low double-sided chiller island
-  freezerBank(0.85, ZA0 + 0.3, ZA1 - 0.3, -1, ['meat', 'meat', 'meat', 'meat']); freezerBank(0.85, ZA0 + 0.3, ZA1 - 0.3, 1, ['meat', 'yog', 'meat', 'jar']);   // tall glass-door fridges, both sides
+  freezerBank(0.85, ZA0 + 0.3, ZA1 - 0.3, -1, ['meat', 'meat', 'meat', 'meat']); freezerBank(0.85, ZA0 + 0.3, ZA1 - 0.3, 1, ['meat', 'yog', 'meat', 'yog']);   // tall glass-door fridges, both sides
   // the right-hand wall: dairy & salad fridges, the MONSTER fridge
-  freezerBank(3.32, -11.9, -6.0, -1, ['yog', 'milk', 'meat', 'jar']);                   // dairy, salads & ready meals: glass-door fridges
+  freezerBank(3.32, -11.9, -6.0, -1, ['yog', 'milk', 'meat', 'yog']);                   // dairy, salads & ready meals: glass-door fridges
   // the MONSTER fridge: black cabinet, lit green inside, three shelves packed with real cans behind a glass door
   { const x1 = 3.32, x0 = 2.7, z0 = -14.0, z1 = -12.3, zc = (z0 + z1) / 2, FH = 2.0;
     const SH = [0.16, 0.6, 1.04, 1.48], D = x1 - x0, dh = FH - 0.125;
     glassDoors(k, x1, zc, FACE.nx, z1 - z0, D, FH, { shelves: SH, shelfTo: D - 0.03, body: BLACK, liner: 0x0e2a12, header: 0x0a0a0a, doors: 2, frameCol: 0x111111, hdrH: 0.28 });
     ghost(x1 - 0.06, 0, z0, x1, FH, z1); ghost(x0, 0, z0, x1, 0.12, z1);
     SH.forEach(y => { col(x0 + 0.05, y - 0.0125, z0 + 0.06, x1 - 0.02, y + 0.0125, z1 - 0.06);
-      stock.addRun('energy', x0 + 0.3, y + 0.012, z0 + 0.1, z1 - 0.1, -1);
-      for (let z = z0 + 0.3; z < z1 - 0.2; z += 0.4) k.spawns.push(new THREE.Vector3(x0 + 0.2, y + 0.1, z)); });
+      stock.addRun('can', x0 + 0.17, y + 0.013, z0 + 0.1, z1 - 0.1, -1, { back: x1 - 0.065, tick: [x1 - 0.589, y - 0.0075], clear: 0.4, shade: 0.95, only: (d) => d.mon, keep: spotsAlong(z0 + 0.3, z1 - 0.2, 0.4) });      // (MONSTER only, rows of it back to the liner)
+      k.texBox(0.005, 0.033, z1 - z0 - 0.12, x1 - 0.5865, y - 0.0075, zc, PRICES, { tile: 0.5, fitV: true });      // (in the shelf's ticket channel)
+      for (let z = z0 + 0.3; z < z1 - 0.2; z += 0.4) k.spawns.push(new THREE.Vector3(x0 + 0.11, y + 0.1, z)); });
     for (const y of [0.45, 0.9, 1.35, 1.8]) k.lamp(x0 + 0.08, y, zc, 0x6aff4a, 0.05, false);
     const gl = new THREE.Mesh(new THREE.PlaneGeometry(z1 - z0 - 0.06, dh - 0.06), glassMat); gl.position.set(x0 - 0.016, 0.12 + dh / 2, zc); gl.rotation.y = -Math.PI / 2; gl.renderOrder = 3; scene.add(gl);
+    doorGrime(x0 - 0.0175, zc, -1, z1 - z0, 2);      // (the most-opened doors in the shop)
     const hdr = canvasTex(512, 96, (g, w, h) => { g.fillStyle = '#0a0a0a'; g.fillRect(0, 0, w, h); g.fillStyle = '#39ff14'; g.font = `900 64px ${FONT}`; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText('MONSTER', w / 2, h / 2 + 2); g.strokeStyle = '#39ff14'; g.lineWidth = 4; g.strokeRect(6, 6, w - 12, h - 12); });
     k.label('MONSTER', z1 - z0 - 0.1, 0.24, [x0 - 0.0315, FH + 0.2, zc], [0, -Math.PI / 2, 0], { tex: hdr, glow: true });
     blk(x0 - 0.06, z0, x1, z1, FH + 0.2);
   }
   k.pool(2.5, 0, -13.1, 2.4, 0x9fffb0);
   // ---- bottom half: alcohol, toiletries, chocolate sweets & crisps, veg
-  wallShelf(-10.86, ZB0, ZB1, 1, ['can', 'wine', 'wine', 'bottle']);
-  shelf(AX, ZB0, ZB1, ['wine', 'bottle', 'wine', 'wine'], ['toil', 'toil', 'roll', 'toil']);
-  shelf(BX, ZB0, ZB1, ['toil', 'roll', 'toil', 'toil'], ['choc', 'sweets', 'crisps', 'choc']);
-  shelf(CX, ZB0, ZB1, ['crisps', 'choc', 'sweets', 'crisps'], ['cereal', 'loaf', 'tube', 'cereal']);
+  // (bottom shelf to top; the heavy things low, the light ones up high)
+  wallShelf(-10.86, ZB0, ZB1, 1, ['bottle', 'wine', 'wine', 'can']);
+  shelf(AX, ZB0, ZB1, ['bottle', 'wine', 'wine', 'wine'], ['clean', 'clean', 'toil', 'toil']);
+  shelf(BX, ZB0, ZB1, ['roll', 'toil', 'toil', 'roll'], ['biscuit', 'choc', 'sweets', 'crisps']);
+  shelf(CX, ZB0, ZB1, ['crisps', 'choc', 'sweets', 'crisps'], ['tin', 'pasta', 'cereal', 'spread']);
   sign('ALCOHOL — CHALLENGE 25 (RONNIE: CHALLENGE 25 SAUSAGE ROLLS)', 2.4, 0.4, [-10.87, 2.45, 0], [0, Math.PI / 2, 0], { bg: '#fff', fg: '#1e4ea8', border: '#ffd400', size: 40 });
   // stacks at the ends of the aisles, along the cross aisle (and the front)
-  endStack(AX, ZA1, 'can', 1); endStack(BX, ZA1, 'bottle', 1); endStack(CX, ZA1, 'crisps', 1);
-  endStack(AX, ZB0, 'choc', -1); endStack(BX, ZB0, 'can', -1); endStack(CX, ZB0, 'wine', -1);
-  endStack(AX, ZB1, 'bottle', 1); endStack(BX, ZB1, 'choc', 1); endStack(CX, ZB1, 'crisps', 1);
+  endStack(AX, ZA1, 'can:zapp', 1); endStack(BX, ZA1, 'bottle:cola', 1); endStack(CX, ZA1, 'crisps:sharing', 1);
+  endStack(AX, ZB0, 'choc:family', -1); endStack(BX, ZB0, 'can:cola', -1); endStack(CX, ZB0, 'wine:red', -1);
+  endStack(AX, ZB1, 'bottle:still', 1); endStack(BX, ZB1, 'choc:milk', 1); endStack(CX, ZB1, 'crisps:tortilla', 1);
   // fruit and veg: black crates on stands, the produce itself real (pick it up... it's veg, Ronnie)
   const PRODUCE = { apple: 0.036, orange: 0.037, pear: 0.04, tomato: 0.03, pepper: 0.04, banana: 0.04, cucumber: 0.025, carrot: 0.03, broccoli: 0.05, cauliflower: 0.05, celery: 0.04, sprout: 0.02 };
   const fillCrate = (type, cx, cz, w, d, y, tilt = 0, rotY = 0) => {
@@ -308,7 +340,11 @@ export function buildSupermarket(scene) {
     types.forEach((t, i) => { const cx = x - w / 4 + (i % 2) * cw, cz = z - d / 2 + cd / 2 + Math.floor(i / 2) * cd;
       crate(put, cx - x, cz - z, cw - 0.04, cd - 0.04, 0.66, 0.13);
       col(cx - cw / 2 + 0.03, 0.66, cz - cd / 2 + 0.03, cx + cw / 2 - 0.03, 0.68, cz + cd / 2 - 0.03);
-      fillCrate(t, cx, cz, cw - 0.16, cd - 0.16, 0.68); });
+      fillCrate(t, cx, cz, cw - 0.16, cd - 0.16, 0.68);
+      const row = Math.floor(i / 2), col2 = i % 2;      // (its ticket: on the table's edge nearest it, the front, back or end)
+      if (row === 0) stock.ticket('produce:' + t, cx, 0.64, z - d / 2 - 0.009, Math.PI);
+      else if (row === rows - 1) stock.ticket('produce:' + t, cx, 0.64, z + d / 2 + 0.009, 0);
+      else stock.ticket('produce:' + t, x + (col2 ? 1 : -1) * (w / 2 + 0.004), 0.64, cz, col2 ? Math.PI / 2 : -Math.PI / 2); });
     k.texBox(w - 0.02, 0.034, 0.005, x, 0.64, z + d / 2 + 0.0025, PRICES, { tile: 0.5, fitV: true }); k.texBox(w - 0.02, 0.034, 0.005, x, 0.64, z - d / 2 - 0.0025, PRICES, { tile: 0.5, fitV: true });
   };
   crates(0.95, -2.3, 0.95, 2.0, ['broccoli', 'carrot', 'cauliflower', 'pepper', 'cucumber', 'tomato'], 3);
@@ -325,7 +361,8 @@ export function buildSupermarket(scene) {
       put(bev(L, 0.04, d + 0.05, 0.008), 0x2a2c30, PAINT, 0.35, 0, y - 0.02, (d + 0.05) / 2); col(x - d - 0.05, y - 0.04, z0, x, y, z1);
       for (let a = -L / 2 + 0.3; a < L / 2; a += (L - 0.6) / 4) put(bracket(d, 0.12, 0.012), BLACK, PAINT, 0.4, a, y - 0.04, 0);
       k.texBox(0.005, 0.03, z1 - z0 - 0.02, x - d - 0.0528, y - 0.02, (z0 + z1) / 2, PRICES, { tile: 0.5, fitV: true });
-      for (let z = z0, i = ti * 3; z < z1 - 0.3; z += 0.6, i++) { crate(put, z + 0.3 - (z0 + z1) / 2, d / 2 + 0.02, 0.54, d, y, 0.1); fillCrate(types[i % types.length], x - d / 2 - 0.02, z + 0.3, d - 0.14, 0.44, y + 0.02); }
+      for (let z = z0, i = ti * 3; z < z1 - 0.3; z += 0.6, i++) { crate(put, z + 0.3 - (z0 + z1) / 2, d / 2 + 0.02, 0.54, d, y, 0.1); fillCrate(types[i % types.length], x - d / 2 - 0.02, z + 0.3, d - 0.14, 0.44, y + 0.02);
+        stock.ticket('produce:' + types[i % types.length], x - d - 0.0593, y - 0.02, z + 0.3, -Math.PI / 2); }      // (its ticket in the tier's channel, under it)
     });
     // the mirror in a black frame over the top shelf
     put(bev(L, 0.68, 0.03, 0.01), BLACK, PAINT, 0.4, 0, 1.85, 0.015);
@@ -336,10 +373,10 @@ export function buildSupermarket(scene) {
   sign('BANANAS: 5 FOR 50p (RONNIE: "WHAT\'S A BANANA?")', 0.9, 0.3, [0.95, 0.42, 3.256], [0, 0, 0], { bg: '#ffd400', fg: '#1e4ea8', border: null, size: 36 });
   // ---- the hanging aisle signs
   hang('FREEZERS', -9.0, -9.1, 1.8, 0); hang('MIDDLE AISLE', (AX + BX) / 2, -9.1, 2.0, 0); hang('MIDDLE AISLE', (BX + CX) / 2, -9.1, 2.0, 0); hang('FRESH MEAT', 2.2, -9.1, 1.6, 0);
-  hang('ALCOHOL', -9.2, 0, 1.8, 0); hang('TOILETRIES', (AX + BX) / 2, 0, 1.8, 0); hang('CHOCOLATE, SWEETS & CRISPS', (BX + CX) / 2, 0, 2.6, 0); hang('FRUIT & VEG', 2.1, 0, 1.6, 0);
-  { const t = canvasTex(1024, 256, (g, w, h) => { g.fillStyle = '#ffd400'; g.fillRect(0, 0, w, h); g.fillStyle = '#1e4ea8'; g.fillRect(0, 0, w, 40); g.fillRect(0, h - 40, w, 40); g.fillStyle = '#1e4ea8'; g.font = `900 110px ${FONT}`; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText('MIDDLE OF LIDL', w / 2, h / 2 + 4); });
+  hang('ALCOHOL', -9.2, 0, 1.8, 0); hang('TOILETRIES & HOUSEHOLD', (AX + BX) / 2, 0, 2.6, 0); hang('CHOCOLATE, SWEETS & CRISPS', (BX + CX) / 2, 0, 2.6, 0); hang('FRUIT & VEG', 2.1, 0, 1.6, 0);
+  { const t = canvasTex(1024, 256, (g, w, h) => { g.fillStyle = '#ffd400'; g.fillRect(0, 0, w, h); g.fillStyle = '#1e4ea8'; g.fillRect(0, 0, w, 40); g.fillRect(0, h - 40, w, 40); drawLogo(g, 118, h / 2, 150); g.fillStyle = '#1e4ea8'; g.font = `italic 900 100px ${FONT}`; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText('Middle of Lidl', 606, h / 2 + 4, 780); });      // (the logo, and the aisle's name as the shop writes it)
     const mx = (BX + CX) / 2, mz = -11.4; hangingSign(k, mx, mz, 3.64, 0, H, H - 0.95, 0.94);
-    for (const ry of [0, Math.PI]) sign('MIDDLE OF LIDL', 3.6, 0.9, [mx, H - 0.95, mz + (ry ? -0.0115 : 0.0115)], [0, ry, 0], { tex: t, glow: true }); }
+    for (const ry of [0, Math.PI]) sign('MIDDLE OF ' + BRAND, 3.6, 0.9, [mx, H - 0.95, mz + (ry ? -0.0115 : 0.0115)], [0, ry, 0], { tex: t, glow: true }); }
 
   // ================================================================ the bakery: bins in front of the glass, the bake-off room behind
   const BAKE_TYPES = ['croissant', 'painchoc', 'muffin', 'swirl', 'icedbun', 'pretzel', 'doughnut', 'cookie', 'sausageroll'];
@@ -348,6 +385,14 @@ export function buildSupermarket(scene) {
   const bakeTags = {};
   const bakeTag = (t) => bakeTags[t] || (bakeTags[t] = canvasTex(256, 64, (g, w, h) => { g.fillStyle = '#ffd400'; g.fillRect(0, 0, w, h); g.fillStyle = '#1e4ea8'; g.font = `900 30px ${FONT}`; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText(BAKE_NAME[t], w / 2, h / 2 + 2, w - 10); }));
   let bi = 0;
+  // what's left in each tray of six by the afternoon (a few sold out), tongs and bags: see the bins
+  const BAKE_LEFT = [6, 4, 2, 5, 3, 6, 1, 4, 5, 0, 3, 6, 2, 5];
+  const bagTex = canvasTex(256, 224, (g, w, h) => {      // the front bag's print: Lidl's logo, FRESH BAKERY, baked in store
+    g.fillStyle = '#c8a372'; g.fillRect(0, 0, w, h); g.fillStyle = 'rgba(90,60,20,0.08)'; for (let y = 0; y < h; y += 3) g.fillRect(0, y, w, 1);
+    drawLogo(g, w / 2, 66, 96);
+    g.fillStyle = '#1e4ea8'; g.textAlign = 'center'; g.textBaseline = 'middle'; g.font = `italic 900 30px ${FONT}`; g.fillText('FRESH BAKERY', w / 2, 150, w - 24);
+    g.font = `800 20px ${FONT}`; g.fillText('BAKED IN STORE', w / 2, 186, w - 24);
+  });
   // how far the corner pillars (diamonds, 0.34 square turned 45 degrees) reach along a line going (ux, uz), and a margin
   const rP = (ux, uz) => { const t = Math.atan2(uz, ux) - Math.PI / 4; return 0.17 / Math.max(Math.abs(Math.cos(t)), Math.abs(Math.sin(t))) + 0.05; };
   for (const [[ax, az], [bx, bz]] of [[G0, G1], [G1, G2]]) {
@@ -359,6 +404,9 @@ export function buildSupermarket(scene) {
     for (const [px, pz] of ax === G0[0] ? [[ax, az], [bx, bz]] : [[bx, bz]]) { k.box(0.34, H, 0.34, px, H / 2, pz, WALL, { rot: [0, Math.PI / 4, 0] }); k.box(0.36, 0.3, 0.36, px, 3.0, pz, BLUE, { rot: [0, Math.PI / 4, 0] }); blk(px - 0.2, pz - 0.2, px + 0.2, pz + 0.2, H); }   // the corners
     for (let s = 0; s <= L; s += 0.18) { const x = ax + ux * s, z = az + uz * s; blk(x - 0.1, z - 0.1, x + 0.1, z + 0.1, H); }
     sign('BAKERY', 1.6, 0.4, [(ax + bx) / 2 + nx * 0.11, 3.0, (az + bz) / 2 + nz * 0.11], [0, ry, 0], BS);
+    { const S = L - 2 * rP(ux, uz), np = Math.max(1, Math.round(S / Math.min(1.2, L))), am = -S / 2 + S * (Math.floor(np / 2) + 0.5) / np;      // (between two of bakeryGlazing's posts)
+      sign('PLEASE USE THE TONGS AND A BAG — RONNIE, HANDS ARE NOT TONGS', 0.62, 0.3, [(ax + bx) / 2 + ux * am + nx * 0.004, 1.95, (az + bz) / 2 + uz * am + nz * 0.004], [0, ry, 0], { bg: '#fff3e0', fg: '#8a4a10', border: '#1e4ea8', size: 40 })
+        .material.side = THREE.DoubleSide; }      // (a sticker on the glass: seen through it from behind as well)
     for (let t = 0.55; t < L - 0.45; t += 0.66) {      // (clear of the corner pillars)
       const x = ax + ux * t + nx * 0.3, z = az + uz * t + nz * 0.3, at = (lx, lz) => [x + ux * lx + nx * lz, z + uz * lx + nz * lz];
       const put = frame(k, x, z, ry);
@@ -372,9 +420,19 @@ export function buildSupermarket(scene) {
         [0.35, 0.78, 1.2].forEach((y, ti) => {
           const type = BAKE_TYPES[(bi * 3 + ti) % BAKE_TYPES.length], h = BAKE_SIZE[type] || 0.03;
           k.colliders.push({ min: new THREE.Vector3(x - 0.2, y - 0.02, z - 0.2), max: new THREE.Vector3(x + 0.2, y + 0.012, z + 0.2) });
-          for (let i = 0; i < 6; i++) { const [px, pz] = at(-0.18 + (i % 3) * 0.18, -0.1 + Math.floor(i / 3) * 0.2); dorm.add(type, px, y + 0.012 + h + (i % 2) * 0.004, pz, ry + (rnd() - 0.5) * 0.6, 0); }
+          // (taken from the front first: the back row's what's left; the dice are thrown for all six as before)
+          const left = BAKE_LEFT[(bi * 3 + ti) % BAKE_LEFT.length], keep = new Set([0, 1, 2, 3, 4, 5].map(i => [i, Math.floor(i / 3) + rg() * 0.8]).sort((p, q) => p[1] - q[1]).slice(0, left).map(p => p[0]));
+          for (let i = 0; i < 6; i++) { const [px, pz] = at(-0.18 + (i % 3) * 0.18, -0.1 + Math.floor(i / 3) * 0.2), turn = (rnd() - 0.5) * 0.6; if (keep.has(i)) dorm.add(type, px, y + 0.012 + h + (i % 2) * 0.004, pz, ry + turn, 0); }
+          if (left < 6) {      // crumbs where they've been taken from (a quad on the tray, facing up)
+            const cw = 0.46, cd = 0.34, [ox, oz] = at(-cw / 2 + (rg() - 0.5) * 0.04, cd / 2 + 0.01);
+            gq([ox, y + 0.0108, oz], [ux * cw, 0, uz * cw], [-nx * cd, 0, -nz * cd], 0);
+          }
+          if (left <= 3 && bi % 4 === 1 && ti === 1) tongs(put, 0.02, y + 0.01, 0.13, Math.PI + 0.12, 0.07);      // (left in the tray by the last customer)
           sign('tag', 0.3, 0.055, [at(0, 0.2335)[0], y + 0.04, at(0, 0.2335)[1]], [0, ry, 0], { tex: bakeTag(type) });
         });
+        // the tongs on the top, and paper bags on every third bin (the front one printed)
+        if (bi % 4 !== 1) tongs(put, 0.1 + rg() * 0.06, 1.455, 0.06 + rg() * 0.08, (rg() - 0.5) * 0.5 + (rg() < 0.5 ? Math.PI : 0), 0.06 + rg() * 0.04);
+        if (bi % 3 === 1) { bagRack(put, -0.15, 1.455, -0.11); const [px, pz] = at(-0.15, -0.1081); sign('bag', 0.14, 0.122, [px, 1.455 + 0.135, pz], [0, ry, 0], { tex: bagTex }); }
       }
       bi++;
     }
@@ -448,7 +506,7 @@ export function buildSupermarket(scene) {
     col(x + 0.5, 0, 7.15, x + 0.85, 1.43, 8.2); ghost(x + 0.52, 0, 7.15, x + 0.83, 1.2, 8.2);
     [0.1, 0.35, 0.7, 1.05].forEach((y, i) => { col(x + 0.85, y - 0.0125, 7.15, x + 1.05, y + 0.015, 8.2);
       k.texBox(0.005, 0.033, 0.95, x + 1.0665, y - 0.0075, 7.675, PRICES, { tile: 0.5, fitV: true });
-      stock.addRun(['sweets', 'choc', 'sweets', 'choc'][i], x + 0.95, y + 0.016, 7.22, 8.13, 1); });
+      stock.addRun(['sweets', 'choc', 'sweets', 'choc'][i], x + 1.03, y + 0.016, 7.22, 8.13, 1, { back: x + 0.855, tick: [x + 1.069, y - 0.0075], clear: [0.21, 0.31, 0.31, 0.3][i], shade: [0.85, 0.93, 0.97, 1][i] }); });
     blk(x + 0.5, 7.15, x + 1.06, 8.2, 1.37);
     dorm.add('lidlbag', x - 0.19, 0.89 + 0.16, 11.9, 0.2); dorm.add('lidlbag', x + 0.19, 0.89 + 0.16, 11.45, -0.3);
   });
@@ -512,8 +570,8 @@ export function buildSupermarket(scene) {
   for (let z = -13; z < -2; z += 4) k.lamp(6.0, H - 0.1, z, 0xffffff, 0.08, true, 'down');
 
   // ================================================================ branding + jokes
-  sign('LIDL', 4, 0.95, [-10.88, 3.35, -4.7], [0, Math.PI / 2, 0], { tex: logoTex(), glow: true });
-  sign('LIDL', 4, 0.95, [-4.0, 3.45, 14.595], [0, Math.PI, 0], { tex: logoTex(), glow: true });
+  sign(BRAND, 4, 0.95, [-10.88, 3.35, -4.7], [0, Math.PI / 2, 0], { tex: logoTex(), glow: true });
+  sign(BRAND, 4, 0.95, [-4.0, 3.45, 14.595], [0, Math.PI, 0], { tex: logoTex(), glow: true });
   const jokes = [
     ['PRICE: PRICELESS (PLEASE LEAVE)', 1.6, 0.45, [-10.88, 2.0, 9.5], [0, Math.PI / 2, 0], { bg: '#000', fg: '#ffd400', border: null, size: 50, glow: true }],
     ['CUSTOMER OF THE MONTH: RONNIE (12 MONTHS RUNNING) (NOT RUNNING. WALKING SLOWLY. TO THE BAKERY.)', 1.4, 0.9, [-10.88, 1.9, -8.0], [0, Math.PI / 2, 0], { bg: '#fffde7', fg: '#111', border: '#1e4ea8', size: 36 }],
@@ -558,10 +616,30 @@ export function buildSupermarket(scene) {
     for (const g of later) g();
   }
   widenAisles(k, scene, sceneStart, stock, dorm);
+  // ================================================================ the afternoon's mess (a tidy shop, a busy day): a basket left on
+  // the floor in the sweets aisle with somebody's shopping still in it, a trolley parked by the wine, a crisp packet
+  // dropped further up, receipts by the tills and the self-checkouts. (Laid out once the aisles are widened, each where
+  // its middle goes (widenAt): out in a walkway, widening would pull its parts apart.)
+  { const W = widenAt;
+    { const bp = frame(k, W(-2.62, 1.3), 1.3, 0.35); basketStack(bp, 1, [BLUE]);
+      for (const [key, lx, lz, turn] of [['crisps:cheese', -0.05, 0.04, Math.PI / 2], ['can:monster', 0.14, -0.03, 0]]) { const [px, pz] = bp.at(lx, lz); stock.item(key, px, 0.0135, pz, 0.35 + turn, { lie: true }); }
+      const [cx, cz] = bp.at(0, 0); col(cx - 0.25, 0.002, cz - 0.25, cx + 0.25, 0.014, cz + 0.25); blk(cx - 0.27, cz - 0.27, cx + 0.27, cz + 0.27, 0.24);
+      stock.item('crisps:salted', W(-2.2, -0.4), 0.0025, -0.4, 0.8, { lie: true }); }
+    { const tp = frame(k, W(-9.95, -1.6), -1.6, 0.06); trolley(tp, 0);      // (its handle to +z: left while they look at the wine)
+      for (const [key, lx, lz, lie] of [['roll:loo', 0, 0.2, false], ['wine:red', -0.12, -0.15, true], ['crisps:sharing', 0.08, -0.14, true]]) { const [px, pz] = tp.at(lx, lz); stock.item(key, px, 0.4245, pz, 0.06, { lie }); }
+      const [cx, cz] = tp.at(0, 0); col(cx - 0.2, 0.416, cz - 0.47, cx + 0.2, 0.424, cz + 0.42); blk(cx - 0.29, cz - 0.5, cx + 0.29, cz + 0.68, 1.05); }
+    for (const [x, z, ry, l] of [[-2.85, 9.4, 0.4, 0.21], [-0.45, 9.9, -0.9, 0.16], [2.1, 9.2, 1.2, 0.27], [-9.6, 12.2, 0.3, 0.19], [-6.2, 10.8, 2.1, 0.14]]) {
+      // (till receipts, dropped: the paper and its print (its lines, its total, its barcode) one decal, on the plan as grime
+      // is; a sheet of paper as a part lay under the floor's pull-forward and was drawn over from half a metre away)
+      const c = Math.cos(ry), sn = Math.sin(ry), L = [sn * l, 0, c * l], Wd = [c * 0.06, 0, -sn * 0.06];
+      gq([x - (L[0] + Wd[0]) / 2, 0.0032, z - (L[2] + Wd[2]) / 2], L, Wd, 3); }
+  }
   ceilingPanels(k, scene);
-  const sky = buildLidlExterior(k, scene, { x0: widenX(-11), logo: logoTex });
+  const logoSq = logoSqTex(), sky = buildLidlExterior(k, scene, { x0: widenX(-11), logo: logoTex, logoSq: () => logoSq });      // (one picture for the pylons' four faces: they pack as one)
   shopAtlas(k, scene, cartons, WALL);
+  grimeMesh(scene, grime);
   stock.build(scene);
+  for (const [v, st] of stackSpots) stock.stockSpot(v, st);
   for (const b of stock.keepOut) if (!b.isEmpty()) k.colliders.push({ min: b.min.clone(), max: b.max.clone(), products: true });      // (food thrown onto a shelf comes to rest on the products, not sunk in among them)
   dorm.build(scene);
   tagRange(k, 0, (hex) => guessKind(hex, KNOWN));      // (every part says what it's made of: surface.js; the ones built with sp() already do)
@@ -573,7 +651,7 @@ export function buildSupermarket(scene) {
     startFood: ['can', 'burger', 'pizza', 'doughnut', 'doughnut', 'doughnut', 'burger', 'pizza', 'can', 'doughnut', 'burger', 'pizza', 'doughnut', 'can', 'burger', 'pizza', 'doughnut', 'can'],
     spotCount: 36, skirt: { color: 0x7c7f82 },
   });
-  room.dormant = dorm; room.foodKeepOut = stock.keepOut;      // (where the shelves' products stand: no extra food spots in them, foods.js densify)
+  room.dormant = dorm; room.foodKeepOut = stock.keepOut.concat(reachOut.map(b => { b.min.x = widenX(b.min.x); b.max.x = widenX(b.max.x); return b; })); room.signLog = signLog; room.stock = { count: stock.count, cells: stock.cells, meshes: stock.meshes };      // (where the shelves' products stand: no extra food spots in them, foods.js densify)
   room.reliefMats = reliefFromMaps(scene.children.slice(sceneStart));      // (tiles, concrete, the ceiling get a relief from their own pictures: surface.js)
   room.skyRefs = { dome: sky.mesh.material };                    // (weather.js: the sun moves round the sky out of the windows)
   { const XL = widenX(-11) - 0.25; room.indoors = (x, z) => x > XL && x < 14.6 && z > -14.95 && z < 14.78; room.ambZone = (x, z) => room.indoors(x, z) ? 'lidl' : 'lidlcarpark'; }      // (weather.js: indoors = inside the shop's box; the car park and the front are out in it)
@@ -616,16 +694,16 @@ function fridgeTex() {
     for (let x = 8; x < w; x += 14) for (const y of [22, 72, 122]) { g.fillStyle = (x / 14 | 0) % 7 === 0 ? '#ff9a1f' : '#111'; g.fillRect(x, y, 10, 28); g.fillStyle = '#39ff14'; g.fillRect(x + 2, y + 4, 6, 3); }
     g.fillStyle = 'rgba(57,255,20,0.18)'; g.fillRect(0, 0, w, h);
     g.fillStyle = '#39ff14'; g.font = `900 38px ${FONT}`; g.textAlign = 'center';
-    for (let x = 256; x < w; x += 512) g.fillText('MONSTER — UNLEASH THE MONSTER', x, 60);
+    for (let x = 256; x < w; x += 512) g.fillText('MONSTER — RONNIE\'S FIVE A DAY', x, 60);
   });
 }
+// Lidl's logo (brands.js lidlLogo) in the middle of a light box's blue band: the signs inside, the panel by the door
 function logoTex() {
-  return canvasTex(1024, 240, (g, w, h) => {
-    g.fillStyle = '#1e4ea8'; g.fillRect(0, 0, w, h);
-    g.fillStyle = '#ffd400'; g.beginPath(); g.arc(120, h / 2, 90, 0, 7); g.fill();
-    g.fillStyle = '#e53935'; g.beginPath(); g.arc(120, h / 2, 60, 0, 7); g.fill();
-    g.fillStyle = '#fff'; g.font = `900 170px ${FONT}`; g.textBaseline = 'middle'; g.textAlign = 'center'; g.fillText('LIDL', (240 + w) / 2, h / 2 + 8);
-  });
+  return canvasTex(1024, 240, (g, w, h) => { g.fillStyle = '#1e4ea8'; g.fillRect(0, 0, w, h); drawLogo(g, w / 2, h / 2, 212); g.fillStyle = 'rgba(255,255,255,0.06)'; g.fillRect(0, 0, w, h * 0.45); });      // (the light box's sheen over it all)
+}
+// ...and the whole face of a logo pylon on the roof (the square logo filling it, as on a real one)
+function logoSqTex() {
+  return canvasTex(512, 552, (g, w, h) => { g.fillStyle = '#1e4ea8'; g.fillRect(0, 0, w, h); drawLogo(g, w / 2, h / 2, 496); g.fillStyle = 'rgba(255,255,255,0.06)'; g.fillRect(0, 0, w, h * 0.45); });
 }
 
 // ---------------------------------------------------------------- double-width aisles
@@ -683,24 +761,27 @@ function widenAisles(k, scene, sceneStart, stock, dorm) {
   for (const [, list] of k.lamps || []) for (const l of list) l[0] = Mz(l[0], l[2]);
   for (const gb of [k.halos, k.pools]) if (gb) for (const l of gb.list) l[0] = Mz(l[0], l[2]);
   for (const v of (k.inst || new Map()).values()) for (const m of v.list) m.elements[12] = Mz(m.elements[12], m.elements[14]);
-  for (const r of stock.runs) { if (r.alongX) [r.z0, r.z1] = mapRange(r.z0, r.z1, r.x); else r.x = Mz(r.x, (r.z0 + r.z1) / 2); }
+  for (const r of stock.runs) { if (r.alongX) { [r.z0, r.z1] = mapRange(r.z0, r.z1, r.x); if (r.keep) r.keep = r.keep.map(a => Mz(a, r.x)); } else { const d = Mz(r.x, (r.z0 + r.z1) / 2) - r.x; r.x += d; if (r.back !== undefined) r.back += d; if (r.tick) r.tick = [r.tick[0] + d, r.tick[1]]; } }
+  for (const s of stock.stacks) { const d = Mz(s.cx, s.cz) - s.cx; s.cx += d; if (s.tick && !s.alongX) s.tick = [s.tick[0] + d, s.tick[1]]; }      // (a stack moves as one, with its pallet or bin)
+  for (const t of stock.tickets) t.x = Mz(t.x, t.z);
+  for (const t of stock.loose) t.x = Mz(t.x, t.z);
   for (const e of dorm.entries) e.pos.x = Mz(e.pos.x, e.pos.z);
   k.bounds.x0 = M(k.bounds.x0);
 }
 
 // posters for the shop walls (Lidl-ish, all our own jokes)
 function lidlPosterTex(i) {
-  const P = [['LIDL PLUS', 'Scan the app. Save money. Ronnie: save nothing, eat everything.', '#1e4ea8', '#ffd400'],
+  const P = [['Lidl Plus', 'Scan the app. Save money. Ronnie: save nothing, eat everything.', '#1e4ea8', '#ffd400', 1],
     ['FRESH EVERY DAY', 'Our fruit & veg: picked this morning. Ronnie: avoided this morning.', '#2e7d32', '#ffffff'],
-    ['MIDDLE OF LIDL', 'This week: air fryers, ski jackets and a canoe. Nobody knows why.', '#ffd400', '#1e4ea8'],
+    ['Middle of Lidl', 'This week: air fryers, ski jackets and a canoe. Nobody knows why.', '#ffd400', '#1e4ea8', 1],
     ['WE\'RE HIRING!', 'Join Oliver and Aidan W. Knees not required. Filming optional.', '#c62828', '#ffffff'],
     ['BAKERY', 'Baked in store all day. Hands off the croissants, Ronnie.', '#8a4a10', '#fff3e0']][i % 5];
   return canvasTex(352, 480, (g, w, h) => {
     g.fillStyle = P[2]; g.fillRect(0, 0, w, h);
     g.fillStyle = 'rgba(255,255,255,0.12)'; g.beginPath(); g.arc(w * 0.8, h * 0.25, 120, 0, 7); g.fill();
-    g.fillStyle = '#ffd400'; g.beginPath(); g.arc(w / 2, 120, 70, 0, 7); g.fill(); g.strokeStyle = '#e53935'; g.lineWidth = 8; g.beginPath(); g.arc(w / 2, 120, 62, 0, 7); g.stroke();
-    g.fillStyle = '#1e4ea8'; g.font = `900 46px ${FONT}`; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText('Lidl', w / 2, 124);
-    g.fillStyle = P[3]; g.font = `900 40px ${FONT}`; g.fillText(P[0], w / 2, 250, w - 30);
+    g.fillStyle = '#1e4ea8'; g.beginPath(); g.roundRect ? g.roundRect(30, 66, w - 60, 108, 18) : g.rect(30, 66, w - 60, 108); g.fill(); drawLogo(g, w / 2, 120, 100);
+    g.textAlign = 'center'; g.textBaseline = 'middle';
+    g.fillStyle = P[3]; g.font = `${P[4] ? 'italic ' : ''}900 ${P[4] ? 44 : 40}px ${FONT}`; g.fillText(P[0], w / 2, 250, w - 30);
     g.font = `700 22px ${FONT}`; const words = P[1].split(' '); let line = '', y = 310; for (const wd of words) { const t = line ? line + ' ' + wd : wd; if (g.measureText(t).width > w - 50) { g.fillText(line, w / 2, y); y += 30; line = wd; } else line = t; } g.fillText(line, w / 2, y);
   });
 }
@@ -725,7 +806,7 @@ function shopAtlasTex() {
     g.fillStyle = 'rgba(214,190,140,0.85)'; g.fillRect(256, 112, 256, 30); g.fillStyle = 'rgba(255,255,255,0.18)'; g.fillRect(256, 114, 256, 6);
     g.fillStyle = 'rgba(40,30,20,0.75)'; g.font = `900 22px ${FONT}`; g.textAlign = 'center'; g.fillText('THIS WAY UP', 384, 200);
     g.beginPath(); for (const ax of [312, 456]) { g.moveTo(ax, 186); g.lineTo(ax - 10, 200); g.lineTo(ax + 10, 200); } g.fill(); g.fillRect(308, 200, 8, 18); g.fillRect(452, 200, 8, 18);
-    g.strokeStyle = 'rgba(40,30,20,0.5)'; g.lineWidth = 2; g.strokeRect(300, 30, 168, 60); g.font = `700 16px ${FONT}`; g.fillText('PRODUCT OF LIDL · 12 x', 384, 66);
+    g.strokeStyle = 'rgba(40,30,20,0.5)'; g.lineWidth = 2; g.strokeRect(300, 30, 168, 60); g.font = `700 16px ${FONT}`; g.fillText('PRODUCT OF ' + BRAND + ' · 12 x', 384, 66, 160);
     // 2 (bottom left): the bottom 1.2m of a painted shop wall: a grey kick strip, black trolley scuffs, grime at the floor
     g.fillStyle = '#ffffff'; g.fillRect(0, 256, 256, 256);
     for (let x = 0; x < 256; x += 2) { g.fillStyle = `rgba(0,0,0,${r() * 0.025})`; g.fillRect(x, 256, 2, 256); }
@@ -788,6 +869,76 @@ function shopAtlas(k, scene, cartons, WALL) {
   sets.forEach((st, i) => { if (!st.p.length) return; const g = new THREE.BufferGeometry();
     g.setAttribute('position', new THREE.Float32BufferAttribute(st.p, 3)); g.setAttribute('normal', new THREE.Float32BufferAttribute(st.n, 3)); g.setAttribute('uv', new THREE.Float32BufferAttribute(st.uv, 2)); g.setAttribute('color', new THREE.Float32BufferAttribute(st.c, 3));
     const m = new THREE.Mesh(g, mats[i]); m.name = i ? 'shop decals' : 'shop atlas'; m.receiveShadow = !i; m.renderOrder = i ? 2 : 0; scene.add(m); (k.bakeMeshes = k.bakeMeshes || []).push(m); });
+}
+
+// ---------------------------------------------------------------- grime: crumbs, finger marks, wipes (ONE draw)
+// 256 squares on a clear background, each kept 12px clear of its edges (so mipmaps don't bleed): 0 crumbs in a bakery
+// tray (flakes of pastry, sugar, a few dark bits), 1 finger marks (greasy prints, a thumb, a palm's smear), 2 a wipe's
+// swirl, 3 spare. Quads from the shop (supermarket.js gq), one see-through mesh. (Crumbs only where bakes have sat:
+// the floors stay clean, as eating leaves nothing about since 2.31.231.)
+function grimeTex() {
+  const t = canvasTex(512, 512, (g) => {
+    let s = 17; const r = () => (s = (s * 16807) % 2147483647) / 2147483647;
+    g.clearRect(0, 0, 512, 512);
+    // 0: a tray's crumbs: little drifts where the bakes sat (six spots in two rows, as in a bin's tray) and a few
+    // strays between, flakes of pastry and crust in browns, the odd fleck of sugar
+    const crumb = (x, y, big) => { if (x < 12 || x > 244 || y < 12 || y > 244) return;
+      const t = r(), sz = 1 + r() * r() * big; g.fillStyle = t < 0.45 ? `rgb(${180 + r() * 30},${118 + r() * 30},${52 + r() * 20})` : t < 0.8 ? `rgb(${135 + r() * 25},${80 + r() * 20},${32 + r() * 14})` : t < 0.93 ? `rgb(${226 + r() * 20},${200 + r() * 20},${150 + r() * 25})` : 'rgb(84,48,22)';
+      g.beginPath(); g.ellipse(x, y, sz, sz * (0.45 + r() * 0.5), r() * 3, 0, 7); g.fill(); };
+    for (let i = 0; i < 6; i++) { if (r() < 0.25) continue; const cx = 50 + (i % 3) * 78 + (r() - 0.5) * 14, cy = 80 + Math.floor(i / 3) * 96 + (r() - 0.5) * 14, n = 14 + r() * 26;
+      for (let j = 0; j < n; j++) { const a = r() * 6.28, d = Math.pow(r(), 1.6) * 30; crumb(cx + Math.cos(a) * d, cy + Math.sin(a) * d * 0.8, 3.4); } }
+    for (let j = 0; j < 45; j++) crumb(14 + r() * 228, 14 + r() * 228, 2.2);
+    // 1: finger marks: four prints and a thumb, a palm's smear below
+    g.save(); g.translate(256, 0);
+    for (const [x, y, a] of [[70, 70, -0.3], [105, 58, -0.12], [140, 60, 0.05], [172, 74, 0.25], [64, 150, -0.9], [150, 140, 0.4], [190, 120, 0.1]]) {
+      const rx = 13 + r() * 4, ry = 18 + r() * 5;
+      const gr = g.createRadialGradient(x, y, 1, x, y, ry); gr.addColorStop(0, 'rgba(196,202,208,0.5)'); gr.addColorStop(0.7, 'rgba(196,202,208,0.28)'); gr.addColorStop(1, 'rgba(196,202,208,0)'); g.fillStyle = gr;
+      g.beginPath(); g.ellipse(x, y, rx, ry, a, 0, 7); g.fill();
+      g.strokeStyle = 'rgba(214,218,222,0.3)'; g.lineWidth = 1.2; for (let k = 3; k < ry; k += 3) { g.beginPath(); g.ellipse(x, y, Math.min(rx, k * rx / ry), k, a, 0.2, 2.9); g.stroke(); }
+    }
+    { const gr = g.createLinearGradient(60, 190, 200, 230); gr.addColorStop(0, 'rgba(255,255,255,0)'); gr.addColorStop(0.5, 'rgba(196,202,208,0.26)'); gr.addColorStop(1, 'rgba(255,255,255,0)'); g.fillStyle = gr; g.beginPath(); g.ellipse(130, 212, 70, 22, -0.1, 0, 7); g.fill(); }
+    g.restore();
+    // 3: a till receipt (its length across the square): the shop's name, the lines bought, the total, the barcode
+    g.save(); g.translate(256, 256); g.fillStyle = '#f6f4ee'; g.fillRect(0, 0, 256, 256);
+    g.fillStyle = 'rgba(40,40,46,0.85)'; g.fillRect(16, 70, 12, 116);      // (the name, bold)
+    for (let x = 40; x < 208; x += 7) { if (r() < 0.12) continue; g.fillStyle = `rgba(60,60,66,${0.55 + r() * 0.3})`;
+      let y = 26; const end = x > 186 ? 160 : 230; while (y < end - 20) { const w = 12 + r() * 46; g.fillRect(x, y, 2.6, Math.min(w, end - y)); y += w + 8 + r() * 6; if (r() < 0.25) break; }
+      g.fillRect(x, 196 + r() * 8, 2.6, 26 + r() * 6); }      // (each line's price, right-aligned)
+    g.fillStyle = 'rgba(30,30,36,0.9)'; g.fillRect(212, 26, 5, 70); g.fillRect(212, 180, 5, 50);      // (TOTAL and its sum)
+    for (let y = 60; y < 196; y += 3 + (r() * 3 | 0)) { g.fillStyle = 'rgba(25,25,30,0.9)'; g.fillRect(226, y, 18, 1 + (r() * 2 | 0)); }      // (the barcode)
+    g.restore();
+    // 2: a wipe's swirl: faint arcs, a streaky edge where the cloth stopped
+    g.save(); g.translate(0, 256);
+    for (let i = 0; i < 26; i++) { const rad = 40 + i * 3.2 + r() * 3; g.strokeStyle = `rgba(200,206,212,${0.06 + r() * 0.08})`; g.lineWidth = 1 + r() * 2.5; g.beginPath(); g.arc(128 + (r() - 0.5) * 10, 128 + (r() - 0.5) * 10, rad, r() * 2, 3 + r() * 3); g.stroke(); }
+    g.restore();
+  });
+  // (a canvas keeps no colour where it's clear, so the smaller mipmaps would mix the crumbs and marks with black and grey
+  // them: the clear parts get each square's own colour here, in a picture of its own, the right way up)
+  const d = t.image.getContext('2d').getImageData(0, 0, 512, 512).data, out = new Uint8Array(512 * 512 * 4), BG = [[168, 108, 48], [198, 204, 210], [198, 204, 210], [198, 204, 210]];
+  for (let y = 0; y < 512; y++) for (let x = 0; x < 512; x++) {
+    const i = (y * 512 + x) * 4, o = ((511 - y) * 512 + x) * 4, a = d[i + 3];
+    if (a) { out[o] = d[i]; out[o + 1] = d[i + 1]; out[o + 2] = d[i + 2]; } else { const c = BG[(x < 256 ? 0 : 1) + (y < 256 ? 0 : 2)]; out[o] = c[0]; out[o + 1] = c[1]; out[o + 2] = c[2]; }
+    out[o + 3] = a;
+  }
+  t.dispose();
+  const dt = new THREE.DataTexture(out, 512, 512); dt.colorSpace = THREE.SRGBColorSpace; dt.generateMipmaps = true; dt.minFilter = THREE.LinearMipmapLinearFilter; dt.magFilter = THREE.LinearFilter; dt.anisotropy = 4; dt.needsUpdate = true;
+  return dt;
+}
+function grimeMesh(scene, quads) {
+  if (!quads.length) return;
+  const p = [], n = [], uv = [], N = new THREE.Vector3(), B = new THREE.Vector3(), E = 12 / 512;
+  for (const q of quads) {
+    const { a, b, cell } = q, cx = q.o[0] + (a[0] + b[0]) / 2, cz = q.o[2] + (a[2] + b[2]) / 2, o = [q.o[0] + widenAt(cx, cz) - cx, q.o[1], q.o[2]];      // (laid out on the plan like the rest: moved with the widened aisles)
+    N.set(...a).cross(B.set(...b)).normalize();
+    const cu = (cell % 2) * 0.5, cv = cell < 2 ? 0.5 : 0;
+    const P = [[0, 0], [1, 0], [1, 1], [0, 1]].map(([i, j]) => [o[0] + a[0] * i + b[0] * j, o[1] + a[1] * i + b[1] * j, o[2] + a[2] * i + b[2] * j]);
+    const T = [[cu + E, cv + E], [cu + 0.5 - E, cv + E], [cu + 0.5 - E, cv + 0.5 - E], [cu + E, cv + 0.5 - E]];
+    for (const i of [0, 1, 2, 0, 2, 3]) { p.push(...P[i]); n.push(N.x, N.y, N.z); uv.push(...T[i]); }
+  }
+  const g = new THREE.BufferGeometry();
+  g.setAttribute('position', new THREE.Float32BufferAttribute(p, 3)); g.setAttribute('normal', new THREE.Float32BufferAttribute(n, 3)); g.setAttribute('uv', new THREE.Float32BufferAttribute(uv, 2));
+  const m = new THREE.Mesh(g, new THREE.MeshLambertMaterial({ map: grimeTex(), transparent: true, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -4 }));
+  m.name = 'shop grime'; m.renderOrder = 4; scene.add(m);
 }
 
 // ---------------------------------------------------------------- LED ceiling panels + the floor's sheen
