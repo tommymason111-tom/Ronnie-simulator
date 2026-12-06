@@ -141,6 +141,8 @@ export const SQUAD = {
   oliver: {
     name: 'Oliver', color: '#00B8D4', voicePitch: 1.1,
     model: './assets/squad/oliver.glb', modelBody: { h: 1.75, girth: 1.15, bind: { sh: [0.21, 1.43, 0], el: [0.30, 1.17, 0], ha: [0.30, 0.70, 0.05], hipX: 0.11, hipY: 0.88, kneeY: 0.48, neckY: 1.50, topY: 1.75, headZ: 0.04, chestW: 0.20, chestD: 0.13, pelvisW: 0.17, arm: 0.06, leg: 0.08 } },
+    // the detailed rig (tools/rig: autojoints.py, detail.py; js/rig.js), its bind = the rig's joints (tools/rig/chars.json)
+    rig: { on: true, model: './assets/squad/oliver_rig.glb', bind: { sh: [0.21, 1.43, -0.026], el: [0.253, 1.167, -0.046], ha: [0.262, 0.696, 0.067], hipX: 0.11, hipY: 0.88, kneeY: 0.48, kneeX: 0.13, ankX: 0.172, neckY: 1.52, topY: 1.75, headZ: 0.015, zOff: 0.001, chestW: 0.20, chestD: 0.13, pelvisW: 0.17, arm: 0.06, leg: 0.08 } },
     body: { h: 1.75, sw: 1.0, girth: 1.0, limb: 0.95 },
     look: { skin: SKIN.light, hair: { style: 'curtains', color: 0x6b4423 }, beard: { style: 'full', color: 0x5a3a22 }, glasses: true, top: 0xffd600, top2: 0x0d47a1, pattern: 'polo', sleeves: 'short', bottom: 0x111111, legs: 'trousers', shoes: 0x111111, prop: 'phone' },
     title: 'SHAME CAM', fail: 'filmed Ronnie to shame him. It went viral.',
@@ -158,6 +160,8 @@ export const SQUAD = {
   dylan: {
     name: 'Dylan', color: '#FF6D00', voicePitch: 1.25,
     model: './assets/squad/dylan.glb', modelBody: { h: 1.65, bind: { sh: [0.17, 1.35, 0], el: [0.26, 1.08, 0], ha: [0.32, 0.72, 0.04], hipX: 0.10, hipY: 0.83, kneeY: 0.46, neckY: 1.40, topY: 1.66, headZ: 0.01, chestW: 0.16, chestD: 0.11, pelvisW: 0.15, arm: 0.045, leg: 0.07 } },
+    // the detailed rig (tools/rig: autojoints.py, detail.py; js/rig.js), its bind = the rig's joints (tools/rig/chars.json)
+    rig: { on: true, model: './assets/squad/dylan_rig.glb', bind: { sh: [0.17, 1.35, -0.042], el: [0.237, 1.08, -0.067], ha: [0.307, 0.699, 0.068], hipX: 0.1, hipY: 0.83, kneeY: 0.46, kneeX: 0.109, ankX: 0.123, neckY: 1.42, topY: 1.66, headZ: 0.013, zOff: 0.004, chestW: 0.16, chestD: 0.11, pelvisW: 0.15, arm: 0.045, leg: 0.07 } },
     body: { h: 1.65, sw: 0.9, girth: 0.82, limb: 0.82 },
     look: { skin: SKIN.light, hair: { style: 'short', color: 0x111111 }, beard: { style: 'goatee', color: 0x1a1210 }, top: 0x5b5a3a, top2: 0x7a1f3d, pattern: 'parka', sleeves: 'long', bottom: 0x2a3b5c, legs: 'trousers', shoes: 0xf5f5f5, shades: true },
     title: 'THE AMBUSH', fail: 'ambushed Ronnie from a bin. Was found in a bin.',

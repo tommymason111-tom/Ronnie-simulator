@@ -151,6 +151,33 @@ def arm_seam(M, e, names):
     A = M[:, AC].sum(1) / np.maximum(1e-9, M.sum(1)); return np.abs(A[e[:, 0]] - A[e[:, 1]]) > 0.5
 
 
+def contact_zone(W, tris, M, names, below=None):
+    """Where the scan has an arm (or hand) touching the body (or thigh): arm skin and body skin (by heat's weights) within
+    CONTACT of each other in space but more than GEO_MIN apart along the skin, then everything within ZONE_R of those.
+    Only there is anything cut, relabelled or patched: a sleeve over an arm, an open jacket's front or an arm held clear
+    of the side is left as heat weighted it (Dylan's polo sleeves were cut all round, Aidan's jacket patched all over)."""
+    from scipy.spatial import cKDTree
+    from scipy.sparse import coo_matrix
+    from scipy.sparse.csgraph import dijkstra
+    AC = [i for i, nm in enumerate(names) if nm.startswith(ARM_CHAIN)]
+    ash = M[:, AC].sum(1) / np.maximum(1e-9, M.sum(1)); arm = ash >= 0.5
+    ia, ib = np.where(arm)[0], np.where(~arm)[0]; tb = cKDTree(W[ib])
+    d0 = tb.query(W[ia], distance_upper_bound=CONTACT)[0]; cand = ia[np.isfinite(d0)]
+    if below is not None: cand = cand[W[cand, 1] < below]      # (under the armpits: a collar lying on the shoulder is not an arm)
+    e = np.concatenate([tris[:, [0, 1]], tris[:, [1, 2]], tris[:, [2, 0]]]); el = np.linalg.norm(W[e[:, 0]] - W[e[:, 1]], axis=1) + 1e-7
+    G = coo_matrix((np.concatenate([el, el]), (np.concatenate([e[:, 0], e[:, 1]]), np.concatenate([e[:, 1], e[:, 0]]))), shape=(len(W), len(W))).tocsr()
+    hit = np.zeros(len(W), bool)
+    for k in range(0, len(cand), 400):
+        cs = cand[k:k + 400]; D = dijkstra(G, indices=cs, limit=GEO_MIN)
+        for r, c in enumerate(cs):
+            nb = ib[tb.query_ball_point(W[c], CONTACT)]; g = D[r, nb]
+            far = nb[~np.isfinite(g) | ((GEO_RATIO > 0) & (g > GEO_ABS) & (g > GEO_RATIO * np.linalg.norm(W[nb] - W[c], axis=1)))]
+            if below is not None: far = far[W[far, 1] < below]
+            if len(far): hit[c] = True; hit[far] = True
+    if not hit.any(): return np.zeros(len(W), bool)
+    return cKDTree(W[hit]).query(W, distance_upper_bound=ZONE_R)[0] <= ZONE_R
+
+
 def arms_apart(W, tris, M, bones, J, ix):
     """A scan with its arms down by its sides (or held in front): the arm lies against the side of the body (and the hand
     against the thigh), touching, so bone heat shares weights across where they touch, and the chest would go with the
@@ -162,6 +189,8 @@ def arms_apart(W, tris, M, bones, J, ix):
     for k in range(3): np.add.at(N, tris[:, k], fn)
     N /= np.maximum(1e-12, np.linalg.norm(N, axis=1))[:, None]
     names = [bb['name'] for bb in bones]
+    Z = contact_zone(W, tris, M, names, below=J['shoulder'][1] - CUT_BELOW) if GEO else None
+    if Z is not None: print('contact zone: %d of %d points' % (Z.sum(), len(Z)))
     for s, sx in (('l', 1), ('r', -1)):
         f = lambda k: np.array(J[k], float) * [sx, 1, 1]
         pts = [f('shoulder'), f('elbow'), f('wrist'), f('tip')]
@@ -185,6 +214,7 @@ def arms_apart(W, tris, M, bones, J, ix):
         below = along > 0.07
         arm = near & below & (facing > 0.15)
         notarm = near & below & (facing < -0.15)
+        if GEO and Z is not None: arm &= Z; notarm &= Z
         # (and anything further from the line than the arm's skin, below the armpit: heat leaks the hand's bones well
         # down the thigh it touches, the arm's down the side)
         # (by what heat gave it mostly: a hand or a thumb wider than the arm's skin round it stays the arm's)
@@ -227,6 +257,7 @@ def arms_apart(W, tris, M, bones, J, ix):
         lg = ni[gone & (W[ni, 1] < J['hip'][1])]; M[lg] = 0; M[lg, ix['thigh_l']] = W[lg, 0] > 0; M[lg, ix['thigh_r']] = W[lg, 0] <= 0
         print('arms apart (%s): %d points the arm\'s, %d the body\'s beside it' % (s, arm.sum(), notarm.sum()))
     M /= np.maximum(1e-9, M.sum(1, keepdims=True))
+    return Z
 
 
 def weights(P, idx, bones, J):
@@ -277,6 +308,7 @@ def weights(P, idx, bones, J):
     adj = np.eye(len(names), dtype=bool)
     for nm, p in par.items():
         if p: adj[ix[nm], ix[p]] = adj[ix[p], ix[nm]] = True
+    if os.environ.get('W_DEBUG'): np.save(os.environ['W_DEBUG'] + '_heat.npy', M); np.save(os.environ['W_DEBUG'] + '_W.npy', W); np.save(os.environ['W_DEBUG'] + '_T.npy', tris)
     # a few passes of smoothing, only between bones that are joined (never across a gap: an arm and the side of the chest)
     for it in range(3):
         M2 = M.copy()
@@ -299,7 +331,20 @@ def weights(P, idx, bones, J):
     # armpit their share goes to the chest (or the spine below it)
     shX, shY = abs(J['shoulder'][0]), J['shoulder'][1]; apX = shX + 0.045
     T_POSE = is_tpose(J)
-    if not T_POSE: arms_apart(W, tris, M, bones, J, ix)
+    if os.environ.get('W_DEBUG'): np.save(os.environ['W_DEBUG'] + '_smooth3.npy', M); np.save(os.environ['W_DEBUG'] + '_W.npy', W); np.save(os.environ['W_DEBUG'] + '_T.npy', tris)
+    global ZONE
+    ZONE = None
+    if not T_POSE:
+        ZZ = arms_apart(W, tris, M, bones, J, ix)
+        if ZZ is not None: ZONE = ZZ[inv]
+    # arms down: nor the back and front of the chest in from the arm (the shoulder blade's skin, the chest's): the arm's
+    # heat reached them over the skin, and they swung with it (the back's skin folded at the spine as an arm came forward)
+    if not T_POSE and MED_X:
+        ax = np.abs(W[:, 0]); f = np.clip((ax - MED_X0 * shX) / ((MED_X - MED_X0) * shX), 0, 1); f = f * f * (3 - 2 * f)
+        low = np.clip((shY - 0.02 - W[:, 1]) / 0.05, 0, 1); keep = 1 - low * (1 - f)
+        u = np.clip((W[:, 1] - (J['spine2'][1] - 0.08)) / 0.16, 0, 1); u = u * u * (3 - 2 * u)
+        for k in [ix[nm] for nm in names if nm.startswith(ARM_CHAIN)]:
+            take = M[:, k] * (1 - keep); M[:, k] -= take; M[:, ix['chest']] += take * u; M[:, ix['spine_02']] += take * (1 - u)
     for s in (('l', 'r') if T_POSE else ()):
         for nm in ('upperarm_twist_' + s, 'upperarm_' + s):
             k = ix[nm]; ax = np.abs(W[:, 0])
@@ -366,6 +411,7 @@ def weights(P, idx, bones, J):
         wz = (W[fing] - ax['c']) @ ax['width']; z0, z1 = wz.min(), wz.max(); un = (wz - z0) / max(1e-6, z1 - z0)
         mid = fing[(un > 0.5) & (un < 0.73)]
         M[mid, md] = M[mid, f]; M[mid, f] = 0
+    if os.environ.get('W_DEBUG'): np.save(os.environ['W_DEBUG'] + '_final.npy', M); np.save(os.environ['W_DEBUG'] + '_W.npy', W); np.save(os.environ['W_DEBUG'] + '_T.npy', tris)
     # four bones a point, normalised
     J4 = np.argsort(-M, 1)[:, :4]; W4 = np.take_along_axis(M, J4, 1); W4[W4 < 0.01] = 0
     W4 /= W4.sum(1, keepdims=True)
@@ -445,6 +491,7 @@ def arm_caps(P, N, UV, T, J4, W4, names, J):
     AC = np.array([nm.startswith(ARM_CHAIN) for nm in names] + [False])
     A = (W4 * AC[J4]).sum(1)
     t = A[T]; web = (t.max(1) - t.min(1) > 0.5) & (P[T].mean(1)[:, 1] < J['shoulder'][1] - CUT_BELOW)
+    if GEO and ZONE is not None: web &= ZONE[T].any(1)
     print('arm caps: %d triangles where the arms touch the body cut' % web.sum())
     return ~web, None
 
@@ -464,6 +511,47 @@ TRUNK_BELOW, TRUNK_IN, TRUNK_BACK, TRUNK_FACE = E('TRUNK_BELOW', 0.07), E('TRUNK
 SIDE_FAR = E('SIDE_FAR', 1.0)            # skin on the body's side of the arm, this x the arm's reach from its line: the side's
 RAD_IN = E('RAD_IN', 0.985)              # a patch tucked this far under the skin (of its radius)
 ARM_KEYS = tuple(E('ARM_KEYS', 'shoulder,elbow,wrist').split(','))      # the arm's patch, along these joints
+CONTACT = E('CONTACT', 0.04)             # arm and body skin closer than this (m) is where they touched in the scan ...
+ZONE_R = E('ZONE_R', 0.05)               # ... and a patch fills only an opening within this (m) of it (0: any opening)
+GEO = E('GEO', 1)                        # arms down: only where arm and body really touched (close in space, far apart along the skin)
+GEO_MIN = E('GEO_MIN', 0.08)             # ... that far apart along the skin (m) at least
+GEO_RATIO = E('GEO_RATIO', 1.6)          # ... or (a crease the scan joined across) this many times further along the skin than across
+GEO_ABS = E('GEO_ABS', 0.025)            # ... and at least this far (m)
+MED_X0, MED_X = E('MED_X0', 0.5), E('MED_X', 0.7)      # arms down: no arm's weight on the chest's back or front in from this much of the shoulder's x (blended out to MED_X; 0: none)
+CORE = E('CORE', 0.8)                   # a closed core inside the body's middle, this far out (of its skin's radius), facing out (0: none)
+CORE_TOP = E('CORE_TOP', -0.06)          # ... up to this far below the shoulder joint (m; less than 0: above it)
+UV_PROJ = E('UV_PROJ', 1)                # a patch point's picture from the nearest place on its part's skin before the cuts (0: its nearest point's)
+UNDER_TAGS = (E('UNDER_TAGS', 'sides') or '').split(',')      # ... for these patches (sides, arm, thigh)
+UNDER = E('UNDER', 0.004)                # a patch's point kept this far (m) under any skin facing out over it (0: not looked for)
+BACK = E('BACK', 0.002)                  # each patch backed by its own skin this far (m) under it, facing in: a patch left standing in the air shows skin from behind, never its inside (0: none)
+CLAMP_ARM = E('CLAMP_ARM', 0.9)          # the side's patch kept out of the arm (a capsule round its centre line this many times its skin's median radius)
+T_ALL = None                             # (the scan's triangles before any cut: set by all_cuts, read by fill_patches for the patches' pictures)
+ZONE = None                              # (per scan point: in that zone; set by weights(), read by arm_caps and fill_patches)
+
+
+def islands(T, n):
+    """The texture's islands: the scan's triangles joined where they share a point (its points are split along the
+    texture's seams). (per triangle, per point (-1: in none))"""
+    from scipy.sparse import coo_matrix as _coo
+    from scipy.sparse.csgraph import connected_components as _cc
+    e = np.concatenate([T[:, [0, 1]], T[:, [1, 2]]]); g = _coo((np.ones(len(e)), (e[:, 0], e[:, 1])), shape=(n, n))
+    k, lab = _cc(g, directed=False); used = np.zeros(n, bool); used[T.reshape(-1)] = True
+    return lab[T[:, 0]], np.where(used, lab, -1)
+
+
+def uv_on(P, UV, tris, p, k=16):
+    """The texture at the place on the triangles tris (of P) nearest p (a projection, clamped into the nearest of
+    the k triangles nearest it): (uv, which of tris)."""
+    from scipy.spatial import cKDTree
+    kd = uv_on.kd.get(id(tris))
+    if kd is None: kd = uv_on.kd[id(tris)] = cKDTree(P[tris].mean(1))
+    sel = np.atleast_1d(kd.query(p, k=min(k, len(tris)))[1]); t3 = tris[sel]; a, b, c = P[t3[:, 0]].astype(float), P[t3[:, 1]].astype(float), P[t3[:, 2]].astype(float)
+    v0, v1, v2 = b - a, c - a, p - a; d00, d01, d11 = (v0 * v0).sum(1), (v0 * v1).sum(1), (v1 * v1).sum(1); d20, d21 = (v2 * v0).sum(1), (v2 * v1).sum(1)
+    den = np.maximum(1e-12, d00 * d11 - d01 * d01); v = (d11 * d20 - d01 * d21) / den; w = (d00 * d21 - d01 * d20) / den; u = 1 - v - w
+    bw = np.clip(np.stack([u, v, w], 1), 0, None); bw /= np.maximum(1e-12, bw.sum(1, keepdims=True))
+    q = bw[:, :1] * a + bw[:, 1:2] * b + bw[:, 2:] * c; i = np.argmin(np.linalg.norm(q - p, axis=1))
+    return bw[i] @ UV[t3[i]].astype(float), sel[i]
+uv_on.kd = {}
 
 
 def fill_patches(P, N, UV, T, J4, W4, names, J, inv):
@@ -483,7 +571,18 @@ def fill_patches(P, N, UV, T, J4, W4, names, J, inv):
     bc = np.array([(u, v, 1 - u - v) for u in np.linspace(0, 1, 6) for v in np.linspace(0, 1, 6) if u + v <= 1 + 1e-9])
     def tnorm(tt):
         fn = np.cross(P[tt[:, 1]] - P[tt[:, 0]], P[tt[:, 2]] - P[tt[:, 0]]); return fn / np.maximum(1e-12, np.linalg.norm(fn, axis=1))[:, None]
-    n0 = len(P); NP, NJ, NW, NS, NUV, NN, tris = [], [], [], [], [], [], []; DROP = []
+    n0 = len(P); NP, NJ, NW, NS, NUV, NN, tris = [], [], [], [], [], [], []; DROP = []; NI = []
+    # (where the arm touched the body in the scan (or the hand the thigh): an opening is only ever there. Elsewhere a cell
+    # with no skin facing out is the clothes' own shape (an open jacket's front, a collar), and a patch over it showed)
+    zone = None
+    if ZONE_R > 0:
+        from scipy.spatial import cKDTree
+        if GEO and ZONE is not None: zp = P[ZONE]      # (the touching skin and ZONE_R round it: contact_zone)
+        else:
+            ia, ib = np.where(A >= 0.5)[0], np.where(A < 0.5)[0]
+            da = cKDTree(P[ib]).query(P[ia])[0]; db = cKDTree(P[ia]).query(P[ib])[0]
+            zp = np.concatenate([P[ia[da < CONTACT]], P[ib[db < CONTACT]]])
+        zone = cKDTree(zp) if len(zp) else None
     shY = J['shoulder'][1]
 
     # (the edges of the skin (one triangle, welded), where the arm came away from the side: a slit narrower than a cell
@@ -494,9 +593,33 @@ def fill_patches(P, N, UV, T, J4, W4, names, J, inv):
     def edge_samples(keep_arm):
         b = bnd[((A[bnd] >= 0.5) == keep_arm).all(1)]; t = np.linspace(0, 1, 5)[:, None, None]
         return (P[b[:, 0]][None] * (1 - t) + P[b[:, 1]][None] * t).reshape(-1, 3)
-    def grid(pts_s, own, coord, rows, na, rad_in=RAD_IN, nrm=None, edges=None, tsel=None, lips_below=None):
+    # (a patch is always under the skin round it: where its row's curve runs out past the skin (the chest's curve
+    # turning into the armpit) it showed on top of it, the skin's colour smeared across it)
+    tA, tB, tC = P[T[:, 0]].astype(float), P[T[:, 1]].astype(float), P[T[:, 2]].astype(float); tN = np.cross(tB - tA, tC - tA)
+    from scipy.spatial import cKDTree as _KD
+    tkd = _KD((tA + tB + tC) / 3)
+    def under(cd, R):
+        o, dv = cd[0], cd[1]; sel = np.array(tkd.query_ball_point(o + dv * R, 0.06), int)
+        if not len(sel): return R
+        a, e1, e2 = tA[sel], tB[sel] - tA[sel], tC[sel] - tA[sel]; pv = np.cross(dv, e2); det = np.einsum('ij,ij->i', e1, pv); inv = 1 / np.where(np.abs(det) < 1e-12, 1e-12, det)
+        tv = o - a; u = np.einsum('ij,ij->i', tv, pv) * inv; qv = np.cross(tv, e1); v = qv @ dv * inv; t = np.einsum('ij,ij->i', e2, qv) * inv
+        ok = (u >= 0) & (v >= 0) & (u + v <= 1) & (tN[sel] @ dv > 0) & (t > 0.7 * R) & (t < R + UNDER)
+        return min(R, t[ok].min() - UNDER) if ok.any() else R
+    # (a patch point's picture: the texture where the scan's own skin of that part (before any cut) is nearest it, so a
+    # patch shows the shirt that was there, not a smear between the points it's carried as)
+    TA = T_ALL if T_ALL is not None else T; TAa = (A[TA] >= 0.5).sum(1) >= 2
+    VISL = islands(TA, len(P))[1]; uv_on.kd.clear()
+    pk = {}
+    for nm_, m_ in (('arm', TAa), ('body', ~TAa)):
+        tt_ = TA[m_]; pk[nm_] = (tt_, _KD(P[tt_].mean(1)) if len(tt_) else None)
+    def pic(p, part, j):
+        tt_, kd_ = pk[part]
+        if kd_ is None or not UV_PROJ: return UV[j], VISL[j]
+        uv_, i_ = uv_on(P, UV, tt_, p); return uv_, VISL[tt_[i_, 0]]
+    def grid(pts_s, own, coord, rows, na, rad_in=RAD_IN, nrm=None, edges=None, tsel=None, lips_below=None, tag='', clamp=None):
         """pts_s: sample points of the part's triangles; own: the part's own points (for src); coord(p) -> (row index
         (float), angle, radius, centre, outward basis fn); rows: count; na: cells round."""
+        if os.environ.get('PATCH_ONLY') and os.environ['PATCH_ONLY'] != tag: return 0      # (debug: one grid's patches alone)
         ri, an, rr = coord(pts_s)[:3]
         occ = np.zeros((rows, na), bool); rad = np.full((rows, na), np.nan)
         # (only skin facing out counts: the fold where the arm met the side turns in, and fills no opening)
@@ -527,6 +650,11 @@ def fill_patches(P, N, UV, T, J4, W4, names, J, inv):
             emax = np.full((rows, na), np.nan); np.fmax.at(emax, (er_i, ea_i), erad[ok2])
             occ &= ~ecell
         hole = ~occ & (occ.sum(1, keepdims=True) >= na * 0.5)
+        if ZONE_R > 0 and hole.any():
+            hr, hc = np.where(hole); Rr = fit[hr, hc]; Rr = np.where(np.isfinite(Rr), Rr, np.nanmedian(fit) if np.isfinite(fit).any() else 0.1)
+            cp = np.array([coord(None, r + 0.5, (c + 0.5) / na * 2 * np.pi, R)[0] for r, c, R in zip(hr, hc, Rr)])
+            far = (zone.query(cp)[0] > ZONE_R) if zone is not None else np.ones(len(hr), bool); hole[hr[far], hc[far]] = False
+            if os.environ.get('PATCH_DEBUG'): print('  grid %dx%d: %d open cells, %d near the touch (occ rows %s)' % (rows, na, len(hr), (~far).sum(), np.round(occ.sum(1) / na, 2).tolist()[:40]))
         if not hole.any(): return 0
         # (the patch's radius: the row's shape, even over the edge's cells: an edge curls in, and a patch tucked under
         # it there left a gap past it)
@@ -561,6 +689,7 @@ def fill_patches(P, N, UV, T, J4, W4, names, J, inv):
             rc_ = np.clip(np.floor(ri).astype(int), 0, rows - 1); ac_ = (np.floor(an / (2 * np.pi) * na).astype(int)) % na
             # (a sheet standing out from the part: facing round it, not out of it, nor along it)
             flap = okc & cell[rc_, ac_] & (rn - rr < 0.0015) & (np.abs(rin - ri) * 0.015 < 0.0015)
+            if GEO and ZONE is not None: flap &= ZONE[tt].any(1)      # (only where arm and body touched: a crease in a shirt's back is the shirt's)
             DROP.append(tsel[flap])
         node = {}
         def nd(r, c):
@@ -569,9 +698,11 @@ def fill_patches(P, N, UV, T, J4, W4, names, J, inv):
             rs = [fr[min(rows - 1, max(0, rr_)), cc % na] for rr_ in (r - 1, r) for cc in (c - 1, c)]
             rs = [x for x in rs if np.isfinite(x)]
             R = (max(rs) if any(lip[min(rows - 1, max(0, rr_)), cc % na] for rr_ in (r - 1, r) for cc in (c - 1, c)) else np.mean(rs)) * rad_in
+            if clamp is not None: R = clamp(lambda R_: coord(None, r, c / na * 2 * np.pi, R_)[0], R)
+            if UNDER and tag in UNDER_TAGS: R = under(coord(None, r, c / na * 2 * np.pi, 0.0), R)
             p, nrm = coord(None, r, c / na * 2 * np.pi, R)
             j = own[np.argmin(np.linalg.norm(P[own] - p, axis=1))]
-            node[k] = n0 + len(NP); NP.append(p); NN.append(nrm); NUV.append(UV[j]); NJ.append(J4[j]); NW.append(W4[j]); NS.append(j)
+            node[k] = n0 + len(NP); NP.append(p); NN.append(nrm); uv_, is_ = pic(p, 'arm' if tag == 'arm' else 'body', j); NUV.append(uv_); NI.append(is_); NJ.append(J4[j]); NW.append(W4[j]); NS.append(j)
             return node[k]
         cnt = 0
         for r, c in zip(*np.where(cell)):
@@ -610,7 +741,7 @@ def fill_patches(P, N, UV, T, J4, W4, names, J, inv):
         S = np.einsum('kj,tjd->tkd', bc, P[tt]).reshape(-1, 3); SN = np.repeat(tnorm(tt), len(bc), 0)
         m = coord(S)[2] < cap; S, SN = S[m], SN[m]
         Es = Es[coord(Es)[2] < cap]
-        return grid(S, own, coord, rows, 24, nrm=SN, edges=Es, tsel=np.where((trisel if flaps == 'all' else False) | (tri_mix & side[T].all(1)))[0] if flaps else None)
+        return grid(S, own, coord, rows, 24, nrm=SN, edges=Es, tag='arm' if keys == ARM_KEYS else 'thigh', tsel=np.where((trisel if flaps == 'all' else False) | (tri_mix & side[T].all(1)))[0] if flaps else None)
     hipY = J['hip'][1]
     for s, sx in (('l', 1), ('r', -1)):
         side = np.sign(P[:, 0]) == sx; Ea, Eb = edge_samples(True), edge_samples(False)
@@ -631,12 +762,80 @@ def fill_patches(P, N, UV, T, J4, W4, names, J, inv):
             d = np.array([np.sin(ang), 0, np.cos(ang)]); return np.array([0, y0 + (r) * step, zc]) + R * d, d
         return (X[:, 1] - y0) / step, np.arctan2(X[:, 0], X[:, 2] - zc) % (2 * np.pi), np.hypot(X[:, 0], X[:, 2] - zc)
     Es = edge_samples(False); Es = Es[np.abs(Es[:, 0]) < abs(J['shoulder'][0])]
-    made.append('sides %d' % grid(S, own, coordb, rows, 48, nrm=SN, edges=Es, tsel=np.where(tbs)[0], lips_below=(shY - LIP_BELOW - y0) / step))
+    # (and never into an arm: where arm and side were one skin (the armpit's crease) the side's own shape round it runs
+    # on into the arm, and a patch there was left standing in the air, its back to view, once the arm came away)
+    clamp = None
+    if CLAMP_ARM:
+        caps = []
+        for sx in (1, -1):
+            pts = [np.array(J[k], float) * [sx, 1, 1] for k in ('shoulder', 'elbow', 'wrist')]; am = (A > 0.95) & (np.sign(P[:, 0]) == sx)
+            def segd(X, pts=pts):
+                out = np.full(len(X), 9.0)
+                for a, b in zip(pts[:-1], pts[1:]):
+                    d = b - a; t = np.clip((X - a) @ d / (d @ d), 0, 1); out = np.minimum(out, np.linalg.norm(X - a - t[:, None] * d, axis=1))
+                return out
+            if am.sum() > 50: caps.append((segd, CLAMP_ARM * np.median(segd(P[am]))))
+        def clamp(at, R):
+            for segd, ra in caps:
+                if segd(at(R)[None])[0] >= ra: continue
+                lo_, hi_ = 0.5 * R, R
+                if segd(at(lo_)[None])[0] < ra: return R      # (deep in the arm all the way in: not the crease's)
+                for it in range(12):
+                    mid_ = (lo_ + hi_) / 2
+                    if segd(at(mid_)[None])[0] < ra: hi_ = mid_
+                    else: lo_ = mid_
+                R = lo_
+            return R
+    made.append('sides %d' % grid(S, own, coordb, rows, 48, nrm=SN, edges=Es, tsel=np.where(tbs)[0], lips_below=(shY - LIP_BELOW - y0) / step, tag='sides', clamp=clamp))
+    # (a core: a closed skin well inside the body's middle, facing out. Where arm and side part as the arm swings, an
+    # opening round the armpit shows the body's own colour behind it, never the inside of the far skin)
+    core0 = [None]; np0, nt0 = len(NP), len(tris)      # (the patches' own points and triangles, before the core's)
+    if CORE:
+        yc1 = shY - CORE_TOP; nr = max(2, int(round((yc1 - y0) / 0.03))); nc = 24; ys_ = np.linspace(y0, yc1, nr + 1)
+        an_ = np.arctan2(S[:, 0], S[:, 2] - zc) % (2 * np.pi); rr_ = np.hypot(S[:, 0], S[:, 2] - zc); ok_ = coordb(S + 0.003 * SN)[2] > rr_
+        R = np.full((nr + 1, nc), np.nan)
+        for i, yv in enumerate(ys_):
+            for c in range(nc):
+                m = ok_ & (np.abs(S[:, 1] - yv) < 0.02) & (np.abs((an_ - (c + 0.5) / nc * 2 * np.pi + np.pi) % (2 * np.pi) - np.pi) < np.pi / nc)
+                if m.sum() >= 3: R[i, c] = np.percentile(rr_[m], 20)
+        for i in range(nr + 1):      # (round the ring: across the openings, from the skin either side)
+            have = np.isfinite(R[i])
+            if have.sum() >= 4: R[i] = np.interp(np.arange(nc), np.where(have)[0], R[i, have], period=nc)
+        rowok = np.isfinite(R).all(1)
+        if rowok.any():
+            for i in range(nr + 1):
+                if not rowok[i]: R[i] = R[np.where(rowok)[0][np.argmin(np.abs(np.where(rowok)[0] - i))]]
+            R *= CORE; ids = np.zeros((nr + 1, nc), int); cnt0 = len(tris); core0[0] = len(NP)
+            def add(p, n):
+                j = own[np.argmin(np.linalg.norm(P[own] - p, axis=1))]
+                NP.append(p); NN.append(n); NUV.append(UV[j]); NI.append(VISL[j]); NJ.append(J4[j]); NW.append(W4[j]); NS.append(j); return n0 + len(NP) - 1
+            for i in range(nr + 1):
+                for c in range(nc):
+                    a = (c + 0.5) / nc * 2 * np.pi; d = np.array([np.sin(a), 0, np.cos(a)]); ids[i, c] = add(np.array([0, ys_[i], zc]) + R[i, c] * d, d)
+            def tri(t3, out):
+                p3 = np.array([NP[k - n0] for k in t3]); fn = np.cross(p3[1] - p3[0], p3[2] - p3[0]); tris.append(t3 if fn @ out > 0 else (t3[0], t3[2], t3[1]))
+            for i in range(nr):
+                for c in range(nc):
+                    a_, b_, c_, d_ = ids[i, c], ids[i, (c + 1) % nc], ids[i + 1, (c + 1) % nc], ids[i + 1, c]
+                    out = np.mean([NN[k - n0] for k in (a_, b_, c_, d_)], 0)
+                    tri((a_, b_, c_), out); tri((a_, c_, d_), out)
+            for i, sg in ((0, -1), (nr, 1)):      # (its ends: a fan from the middle)
+                ctr = add(np.array([0, ys_[i], zc]) + [0, 0, np.mean(R[i] * np.cos((np.arange(nc) + 0.5) / nc * 2 * np.pi))], np.array([0, sg, 0.0]))
+                for c in range(nc): tri((ctr, ids[i, c], ids[i, (c + 1) % nc]), np.array([0, sg, 0.0]))
+            made.append('core %d' % (len(tris) - cnt0))
+    back0 = None
+    if BACK and np0:
+        back0 = len(NP)
+        for i in range(np0):
+            NP.append(NP[i] - BACK * NN[i]); NN.append(-np.asarray(NN[i])); NUV.append(NUV[i]); NI.append(NI[i]); NJ.append(NJ[i]); NW.append(NW[i]); NS.append(NS[i])
+        tris += [(a + back0, c + back0, b + back0) for a, b, c in [(a - n0, b - n0, c - n0) for a, b, c in tris[:nt0]]]
+        tris[-nt0:] = [(a + n0, b + n0, c + n0) for a, b, c in tris[-nt0:]]
+        made.append('backs %d' % nt0)
     if not NP: return None
     drop = np.unique(np.concatenate(DROP)) if DROP else np.zeros(0, np.int64)
     print('fill patches (triangles): ' + ', '.join(made) + '; %d flaps over them dropped' % len(drop))
     return dict(P=np.array(NP, np.float32), N=np.array(NN, np.float32), UV=np.array(NUV, np.float32), J4=np.array(NJ, np.int64),
-                W4=np.array(NW, float), src=np.array(NS, np.int64), tris=np.array(tris, np.int64).reshape(-1, 3), drop=drop)
+                W4=np.array(NW, float), src=np.array(NS, np.int64), tris=np.array(tris, np.int64).reshape(-1, 3), drop=drop, core0=core0[0], back0=back0, isl=np.array(NI, np.int64))
 
 
 def hems(P, N, UV, T0, keep, base, J4, W4, names, J, inv):
@@ -683,6 +882,7 @@ def all_cuts(P, N, UV, T, J4, W4, names, inv, legside, J, mid=None):
     """The crotch's caps, the arms' (crotch_caps, arm_caps) and the openings an arm leaves (fill_patches), together:
     (triangles kept, the new points, or None). New points' copy: 0 a cap's, 4 a patch's (src: the
     point it's carried as, else -1)."""
+    global T_ALL; T_ALL = T
     k1, e1 = crotch_caps(P, N, UV, T, J4, W4, names, inv, legside)
     k2, e2 = arm_caps(P, N, UV, T, J4, W4, names, J)
     keep = k1 & k2
@@ -693,16 +893,65 @@ def all_cuts(P, N, UV, T, J4, W4, names, inv, legside, J, mid=None):
         if not len(d): break
         kk = np.where(keep)[0]; keep[kk[d]] = False
     if e1 is not None: e1['copy'] = np.zeros(len(e1['P']), np.int64)
-    if e3 is not None: e3['copy'] = np.full(len(e3['P']), 4, np.int64)
+    if e3 is not None:
+        c0, b0 = e3.pop('core0', None), e3.pop('back0', None); e3['copy'] = np.full(len(e3['P']), 4, np.int64)
+        if c0 is not None: e3['copy'][c0:] = 7      # (the core's: kept apart from the patches)
+        if b0 is not None: e3['copy'][b0:] = 8      # (the patches' backs: likewise)
     e4 = hems(P, N, UV, T, keep if mid is None else keep & mid, k1, J4, W4, names, J, inv)
     out, n0 = None, len(P)
     for e in (e1, e2, e3, e4):
         if e is None: continue
         e.setdefault('src', np.full(len(e['P']), -1, np.int64)); e['tris'] = e['tris'].reshape(-1, 3)
+        e.setdefault('isl', np.full(len(e['P']), -1, np.int64))
         if out is None: out = e; continue
         t2 = e['tris'].copy(); t2[t2 >= n0] += len(out['P'])
-        out = {key: np.concatenate([out[key], e[key] if key != 'tris' else t2]) for key in ('P', 'N', 'UV', 'J4', 'W4', 'copy', 'src', 'tris')}
-    return keep, out
+        out = {key: np.concatenate([out[key], e[key] if key != 'tris' else t2]) for key in ('P', 'N', 'UV', 'J4', 'W4', 'copy', 'src', 'isl', 'tris')}
+    return keep, split_uvs(P, N, UV, J4, W4, out, T)
+
+
+UV_TOL = E('UV_TOL', 4.0)       # a new triangle whose texture is this many times the scan's own texture scale (UV a metre) ...
+
+
+def split_uvs(P, N, UV, J4, W4, out, T):
+    """... spans two islands of the texture (its corners took their pictures from points either side of a seam: a patch's
+    corners are carried as the nearest points of the skin, which can lie in different islands), and would be drawn with
+    whatever lies between them in the texture. Each such triangle gets corners of its own (the same points, welded with
+    them: copy is theirs) all showing the one picture its other two corners are nearest."""
+    if out is not None and 'isl' in out and not len(out['tris']): out.pop('isl')
+    if out is None or not len(out['tris']): return out
+    n0 = len(P); t = out['tris']; X = np.concatenate([P, out['P']]).astype(float); uvA = np.concatenate([UV, out['UV']]).astype(float); uv = uvA[t]
+    E3 = ((0, 1), (1, 2), (2, 0))
+    d = np.stack([np.linalg.norm(uv[:, i] - uv[:, j], axis=1) for i, j in E3], 1)
+    lx = np.stack([np.linalg.norm(X[t[:, i]] - X[t[:, j]], axis=1) for i, j in E3], 1)
+    dens = float(np.median(np.linalg.norm(UV[T[:, 0]] - UV[T[:, 1]], axis=1) / np.maximum(1e-6, np.linalg.norm(P[T[:, 0]] - P[T[:, 1]], axis=1))))      # (the scan's own scale)
+    bad = np.where((d / np.maximum(1e-4, lx)).max(1) > UV_TOL * dens)[0]
+    if not len(bad): out.pop('isl', None); return out
+    pick = np.argmin(np.stack([d[bad, 0] + d[bad, 2], d[bad, 0] + d[bad, 1], d[bad, 1] + d[bad, 2]], 1), 1)
+    v = t[bad].reshape(-1); new = v >= n0; k = np.where(new, v - n0, 0)
+    pp = lambda a, b: np.where(new[:, None], b[k], a[np.where(new, 0, v)]) if b.ndim > 1 else np.where(new, b[k], a)
+    UVn = np.repeat(uv[bad, pick], 3, 0)
+    # (where two of its corners are in one island, the third's picture is taken in that island too (the nearest place
+    # in it): the triangle shows the shirt's own texture, not one flat colour)
+    if 'isl' in out and T_ALL is not None:
+        tl, vl = islands(T_ALL, len(P)); il = np.concatenate([vl, out['isl']])[t[bad]]; uv_on.kd.clear(); byi = {}; kept = 0
+        for q in range(len(bad)):
+            a_, b_, c_ = il[q]; I = a_ if a_ in (b_, c_) else b_ if b_ == c_ else -1
+            if I < 0: continue
+            odd = [i for i in range(3) if il[q, i] != I]
+            if len(odd) != 1: continue
+            o = odd[0]; tr = byi.get(I)
+            if tr is None: tr = byi[I] = T_ALL[tl == I]
+            if not len(tr): continue
+            uvo = uv_on(P, UV, tr, X[t[bad[q], o]])[0]; u3 = uv[bad[q]].copy(); u3[o] = uvo
+            dd = max(np.linalg.norm(u3[i] - u3[j]) / max(1e-4, lx[bad[q], e]) for e, (i, j) in enumerate(E3))
+            if dd <= UV_TOL * dens: UVn[3 * q:3 * q + 3] = u3; kept += 1
+        print('texture: %d of them kept in the island two of their corners are in' % kept)
+    add = dict(P=pp(P, out['P']), N=pp(N, out['N']), J4=pp(J4, out['J4']), W4=pp(W4, out['W4']),
+               UV=UVn, copy=np.where(new, out['copy'][k], 0), src=np.where(new, out['src'][k], v), isl=np.full(len(v), -1))
+    base = n0 + len(out['P']); t = t.copy(); t[bad] = base + np.arange(3 * len(bad)).reshape(-1, 3)
+    out = {key: np.concatenate([out[key], add[key].astype(out[key].dtype)]) if key != 'tris' else t for key in ('P', 'N', 'UV', 'J4', 'W4', 'copy', 'src', 'tris')}
+    print('texture: %d new triangles across a seam in the texture given corners of their own' % len(bad))
+    return out
 
 
 # ---- SMOOTH CUTS (docs/characters/plan.md, "Smooth cuts"): the body's parts (head, neck, chest, belly, pelvis, upper

@@ -304,6 +304,17 @@ def main():
     # (a hem (rig_character.hems) goes exactly as the edge it hangs from: rigid with it, never stretched across)
     if ex is not None and (ex['copy'] == 5).any():
         hi = np.where(ex['copy'] == 5)[0]; J4n[len(P) + hi] = J4n[ex['src'][hi]]; W4n[len(P) + hi] = W4n[ex['src'][hi]]
+    # (the core (rig_character.fill_patches) goes with the body's own bones alone, never an arm's nor a skin bone's: it
+    # stays whole inside as an arm swings and the skin round the armpit stretches)
+    # (a patch's back goes exactly as the patch it backs: never through it)
+    if ex is not None and (ex['copy'] == 8).any():
+        from scipy.spatial import cKDTree
+        bi = np.where(ex['copy'] == 8)[0]; pi = np.where(ex['copy'] == 4)[0]
+        tw = pi[cKDTree(ex['P'][pi]).query(ex['P'][bi])[1]]; J4n[len(P) + bi] = J4n[len(P) + tw]; W4n[len(P) + bi] = W4n[len(P) + tw]
+    if ex is not None and (ex['copy'] == 7).any():
+        ci = np.where(ex['copy'] == 7)[0]; AC = np.array([nm.startswith(RC.ARM_CHAIN) for nm in names])
+        cj = ex['J4'][ci].astype(np.int64); cw = ex['W4'][ci] * ~AC[cj]; cw /= np.maximum(1e-9, cw.sum(1, keepdims=True))
+        J4n[len(P) + ci] = cj; W4n[len(P) + ci] = cw
     # ---- the parts' joins cut smooth (rig_character.smooth_cuts): the triangles each join crosses split along it, the
     # new points carrying the skin's weights from their edge's ends (the rig itself is made on the scan as it was)
     UVa = np.concatenate([UV, ex['UV']]) if ex is not None else UV
@@ -337,6 +348,9 @@ def main():
         kd = np.concatenate([np.full(len(P), -1), ex['copy']]); Tt = T2.reshape(-1, 3)
         fn = np.cross(Pa[Tt[:, 1]] - Pa[Tt[:, 0]], Pa[Tt[:, 2]] - Pa[Tt[:, 0]]); dd = (fn * Na[Tt].mean(1)).sum(1); kt = kd[Tt].max(1)
         print('normals against winding, by kind:', {int(k): '%d/%d' % ((dd[kt == k] < 0).sum(), (kt == k).sum()) for k in np.unique(kt)})
+    if os.environ.get('RIG_DUMP'):      # (for looking up tests/rig.test.mjs RIG_TRIS dumps: every point as made, its kind, the triangles)
+        np.savez(os.environ['RIG_DUMP'], P=Pa, T=T2.reshape(-1, 3), kind=np.concatenate([np.full(len(P), -1), ex['copy']]), J4=J4n, W4=W4n, names=np.array([b['name'] for b in allbones]),
+                 coarse=np.array([ix[b['name']] if i < ND else max(b['c'], key=lambda x: x[1])[0] for i, b in enumerate(bones + allb)]), tlab=sc['tlab'], parts=np.array(sc['parts']), n0=len(P), UV=np.concatenate([UV, ex['UV']]) if ex is not None else UV, zone=RC.ZONE if RC.ZONE is not None else np.zeros(len(P), bool))
     RC.write_glb(src, out, J4n, W4n, allbones, rig, cut=T2.reshape(-1), extra=ex)
     print('bones: %d drivers + %d skin bones + %d tongue = %d' % (ND, K, len(tongue), ND + len(allb)))
 

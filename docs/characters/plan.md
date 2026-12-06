@@ -212,11 +212,49 @@ The scans we have are drawn at full detail on phones already (the HIGH tier show
     6.6-14 -> 1.0-1.7%; inside showing 0.70 -> 0.10%, 1.14 -> 0.11%, 1.77 -> 0.39% (running: the limit is 0.40%),
     0.73 -> 0.10%, 1.06 -> 0.11%, 1.5 -> 0.16%, 1.4 -> 0.2%; worst stretch 21-520x -> 3-7x. Close to the limits: running's
     inside (his ring finger's tip and the front of his left armpit) and eating's tear (the back of his right shoulder).
-  - Aidan, Noah, Oliver, Dylan, Lewis: not released. Built with the same settings (2.31.211), Aidan's inside shows on
-    0.55-1.5% (old body 1.2-3.6%), Noah's on 0.67-1.37% (old 0.32-0.73%: worse than his old body). Each needs the same
-    look Harry got: `RIG_WHO=<who> RIG_WHERE=1 RIG_TRIS=...` and cross-sections of the triangles named. Their joints are
-    in chars.json; `node tools/rig/squadbind.mjs <who>` adds them to squad.js (take the line out again if they don't
-    pass).
+  - 2026-12-06, the arms-down tools' second pass (Dylan and Oliver released 2.31.222):
+    1. Joints: Dylan's, Noah's, Oliver's and Aidan's arm joints were off the arm's middle (chars.json: the bind's
+       shoulder x kept, z from the arm's centre line; the elbow and wrist on it).
+    2. Where arm and side touched (`contact_zone`): arm and body points closer than `CONTACT` (4 cm) and not joined by
+       skin within `GEO_MIN` (8 cm), or joined only round a crease (`GEO_RATIO` 1.6 times further along the skin than
+       across, and over `GEO_ABS` 2.5 cm), and `ZONE_R` (5 cm) round them. The arm is cut from the side, patched and its
+       flaps dropped only there: an open jacket's front or a collar is the clothes' own shape, not an opening.
+    3. A core (`CORE` 0.8 of the skin's radius, up to `CORE_TOP` 6 cm above the shoulder joint): a closed skin inside the
+       body's middle, facing out, on the body's own drivers (never an arm's). An opening round the armpit as an arm swings
+       shows the body's colour behind it, not the inside of the far side.
+    4. Each patch backed (`BACK`: 2 mm under it, facing in, going exactly as its patch): a patch left standing in the
+       air once the arm comes away shows skin from behind, not its inside.
+    5. The side's patch kept out of the arm (`CLAMP_ARM`: a capsule 0.9 of the arm's radius) and under any skin facing
+       out over it (`UNDER`: 4 mm; `UNDER_TAGS` sides). The chest's curve into the armpit ran out past the skin and
+       showed on top of it (patches seen at rest from round about: 3.6% -> 2.0% of Oliver).
+    6. Pictures: a patch point takes the texture where its part's own skin (before any cut) is nearest it (`UV_PROJ`),
+       and a new triangle across a texture seam keeps the island two of its corners are in, its third corner's picture
+       found in that island (one flat colour only when all three differ). Oliver's chest lost its smear.
+    7. Weights: no arm owns the chest's back or front in from half the shoulder's x (blended out to 0.7: `MED_X0`,
+       `MED_X`). Dylan's back 8 cm from his spine went with his upper arm and folded at the spine in a fall (0.44%
+       inside, run to run); after it 0.21-0.22%, and his eating tear 1.3 -> 0.8%.
+    Tried and dropped: leaving out patch cells over 3 cm from any skin (the deep ones were hiding the inside behind an
+    opening: everything got worse), a winding-number test for them (the body's skin is open at the arms: no help),
+    easing the correctives' bend in js/rig.js (35 ms: Noah's shake didn't change at all).
+    Looking: `PATCH_DEBUG=1`, `PATCH_ONLY=sides|arm|thigh` (one grid's patches alone), `RIG_DUMP=<file.npz>` (every
+    point as made with its kind (-1 scan, 0 crotch cap, 4 patch, 5 hem, 6 cut, 7 core, 8 back), weights, texture).
+  - 2.31.222, Dylan (860 bones) and Oliver (861) released. Old body -> rebuilt, torn: Dylan standing 1.2 -> 0.11%,
+    walking 4.9 -> 0.38%, running 8.0 -> 0.23%, turning 4.8 -> 0.6%, eating 5.0-5.5 -> 0.8%, throwing 6.0 -> 0.4-0.6%,
+    a fall 11-12 -> 0.8-1.4%; inside 0.4-0.8 -> 0.08-0.22%. Oliver standing 0.5-0.6 -> 0.15%, walking 3.4 -> 0.26%,
+    running 6.6 -> 0.33%, turning 3.5 -> 0.2-0.4%, eating 1.5-1.8 -> 0.65%, throwing 3.5-3.7 -> 0.46%, a fall 10 ->
+    0.95%; inside 0.7-1.7 -> 0.10-0.25%. Skin shake walking (99% of points) Dylan 1.26 -> 1.12 mm, Oliver 1.25 -> 1.14.
+  - Not released yet (their rig lines are out of squad.js; chars.json has the corrected joints):
+    - Noah: everything passes but walking's skin shake (99% of points 1.39 vs his old body's 1.37 mm: his right knee's
+      correctives and shin, `RIG_TRACE=knee_corr_r_01_01` peaks as he sets off). Torn 1.8-10 -> 0.4-1.4%, inside 0.3-0.8 ->
+      0.07-0.24%.
+    - Lewis (arms forward, a hood): eating's reach (palm 0.27 m from the head's middle, the limit 0.27: the hood puts his
+      head's middle 19 cm above the head joint; raising the joint made it 0.28-0.29), and running's inside 0.19% vs his
+      old body's 0.15 with `UNDER` (0.14 without it, but then a fall shows his hood's inside: the hood on his upper back is
+      weighted to his upper arms).
+    - Aidan (an open jacket): inside 0.27-0.68% (throwing: one big scan triangle at his right elbow, his left upper arm's
+      outside, the jacket's open edges) and standing torn 0.39% vs his old body's 0.15.
+    - Tommy: not a squad body (js/tommy.js loads `assets/tommy.glb` itself): he needs a chars.json entry and a rig path
+      of his own in tommy.js.
   - The exploded sheet takes `--light` (dark clothes) and `--worn` (clothes left on their parts: Harry is dressed
     head to foot). A scan whose arms already hang has them swung out a little instead of lowered from a T-pose
     (`docs/mockups/bodyparts/harry_rig.png`).
