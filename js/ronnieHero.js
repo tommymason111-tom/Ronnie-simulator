@@ -194,15 +194,8 @@ export async function startHero(holder, { onTap, onEat, onFeed, onSpit, onGrab, 
     }
   }
   // crumbs: little bits that fall from the bite
-  const crumbGeo = new THREE.BoxGeometry(0.008, 0.008, 0.008), crumbList = [];
-  function crumbs(at, only) {      // (no crumbs any more: the owner took them out, 2.31.231)
-    return;
-    for (let i = 0; i < 5; i++) {
-      const m = new THREE.Mesh(crumbGeo, new THREE.MeshLambertMaterial({ color: only || [0xd9933f, 0x5a2e14, 0x4caf3c, 0xffc21a][i % 4] }));
-      m.position.copy(at); m.userData.v = new THREE.Vector3((Math.random() - 0.5) * 0.4, Math.random() * 0.25, 0.1 + Math.random() * 0.25); m.userData.life = 0.35;
-      world.add(m); crumbList.push(m);
-    }
-  }
+  const crumbList = [];
+  function crumbs() {}      // (no crumbs any more: the owner took them out, 2.31.231)
 
   // ---- input: drag food to his mouth, tap him to talk ----
   const toNdc = (e) => { const r = canvas.getBoundingClientRect(); ndc.set(((e.clientX - r.left) / r.width) * 2 - 1, -((e.clientY - r.top) / r.height) * 2 + 1); };
