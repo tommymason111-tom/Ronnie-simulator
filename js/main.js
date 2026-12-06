@@ -61,7 +61,9 @@ import { SquadMember as SquadMemberMP, SQUAD as SQUAD_MP } from './squad.js';
 import { TopLeftHud } from './tlhud.js';      // (each game's own top-left box on a phone or a computer: SWEEP, BARBECUE, DATE NIGHT, RUN THE PUB)
 import { EatOffHud } from './eatoffhud.js';      // (THE EAT-OFF's countdown and counters, in place of the top-left box)
 import * as quality from './quality.js';      // (QUALITY TIERS: the device's tier, the settings' QUALITY, the frame-rate watch)
-import { setupWeather } from './weather.js';      // (weather and the time of day; importing it also readies every shader for it)
+import { setupWeather } from './weather.js';
+import { setYou, youName, toYou } from './youname.js';
+import { preloadInkTurkey } from './inkfilm.js';      // (Ben's film: your body's picture, loaded early)      // (the lines about you: your character's name, not Ron's)      // (weather and the time of day; importing it also readies every shader for it)
 
 // start downloading everyone's 3D model now, while the menu is still up
 const MEDIA_ON = false;      // the DJ booth / music and the TVs (off for now)
@@ -344,7 +346,7 @@ function bite(it, hand) {
     return;
   }
   const fx = _a.copy(player.mouth).addScaledVector(player.fwd, 0.12 * player.scale);
-  if (it.def.prop) { words.show(it.def.leftover ? 'THAT\'S RUBBISH, RON' : it.def.dart ? 'THAT\'S A DART, RON' : it.def.mag ? 'THAT\'S A MAGAZINE, RON' : it.def.bag ? 'THAT\'S A BAG, RON' : 'THAT\'S A BAT, RON', _b.copy(player.head).addScaledVector(player.fwd, 0.7 * player.scale), '#ff5252', 0.08 * player.scale, 1); return; }
+  if (it.def.prop) { words.show(toYou(it.def.leftover ? 'THAT\'S RUBBISH, RON' : it.def.dart ? 'THAT\'S A DART, RON' : it.def.mag ? 'THAT\'S A MAGAZINE, RON' : it.def.bag ? 'THAT\'S A BAG, RON' : 'THAT\'S A BAT, RON'), _b.copy(player.head).addScaledVector(player.fwd, 0.7 * player.scale), '#ff5252', 0.08 * player.scale, 1); return; }
   if (it.def.veg) { gag(it); return; }
   if (it.def.poop) { poopOver(it); return; }
   it.setBites(it.bitesLeft - 1);      // (a real bite out of it: foods.js)
@@ -1382,7 +1384,7 @@ function showPauseChars() {
   const nm = (id) => id === 'tommy' ? 'Tommy' : (SQUAD[id] && SQUAD[id].name) || id;
   grid.innerHTML = ids.map(id => `<button class="alt${id === net.char ? ' cur' : ''}" data-id="${id}" ${taken.has(id) && id !== net.char ? 'disabled' : ''}><img src="./assets/portraits/${id}.webp" alt="">${nm(id).toUpperCase()}</button>`).join('');
   grid.querySelectorAll('button').forEach(b => b.addEventListener('click', () => { if (b.disabled) return; const id = b.dataset.id; if (id === net.char) { pauseEl.classList.remove('show-chars'); return; }
-    mp.setChar(id); try { localStorage.setItem('rs_mp_char', id); } catch (e) {} if (selfBody) { selfBody.dispose(); selfBody = null; } G.wristDirty = true;
+    mp.setChar(id); try { localStorage.setItem('rs_mp_char', id); } catch (e) {} if (selfBody) { selfBody.dispose(); selfBody = null; } G.wristDirty = true; try { preloadInkTurkey(id); } catch (e) {}
     words.show(`YOU'RE ${nm(id).toUpperCase()} NOW`, player.head.clone().addScaledVector(player.fwd, 1.1), '#f0b440', 0.1, 1.6); pauseEl.classList.remove('show-chars'); initAudio(); setPaused(false); }));
   pauseEl.classList.add('show-chars');
 }
@@ -1508,12 +1510,14 @@ function selfBodyUpdate(dt) {
   if (!want || !selfBody) { if (vrEC) vrEmoteView(false); }
   if (!want) { if (selfBody) { selfBody.dispose(); selfBody = null; player.hideBelly = false; } return; }
   if (!selfBody) { selfBody = net.makeAvatar({ char: net.char, name: '', self: true }); player.hideBelly = !!selfBody; if (!selfBody) return; }
+  if (selfBody.c.rag) selfBody.c.rag.keepNear = true;      // (your own body is only ever seen up close (an emote, a film shot, a headset looking at it from out front): always its full-detail model, quality.js)
   const q = camera.getWorldQuaternion(new THREE.Quaternion()), side = (k) => player.hands.find(h => h.handedness === k && h.tracked);
   const R0 = side('right'), L0 = side('left'), rh = player.flatMode ? player.flatAnchorPos() : (R0 ? R0.palm : player.head), lh = player.flatMode ? player.head : (L0 ? L0.palm : player.head);
   const live = { h: [player.head.x, player.head.y, player.head.z], q: [q.x, q.y, q.z, q.w], rh: [rh.x, rh.y, rh.z], l: [lh.x, lh.y, lh.z], flat: player.flatMode ? 1 : 0, st: G.stage };
   emoteWalkOff(dt);
   const vr = renderer.xr.isPresenting && !player.flatMode, emo = !!(selfBody.emote && selfBody.emote.active);
   vrEmoteView(vr && emo, live);
+  if (selfBody.c.rag) selfBody.c.rag.hideHead = !(emo && player.flatMode && !renderer.xr.isPresenting) && !vrEC;      // (the head's back before this frame's pose is made, so the emote camera's first frame has it: emoteCam() used to put it back only after)
   selfBody.update(dt, player.vrEmoteHold ? { ...player.vrEmoteHold, st: G.stage } : live);
   // in VR your own arms aren't drawn on your body (your real hands are right there: the body's copy of them only lagged
   // behind and jittered about). Everyone else still sees them, smoothed. They're back for an emote, watched from out front
@@ -1775,8 +1779,9 @@ function frame(simDt) {
   if (cineC) { const cp = cineC.position, groups = [selfBody && selfBody.c && selfBody.c.rag.group, ...[...net.players.values()].map(q => q.avatar && q.avatar.c && q.avatar.c.rag.group), ...cast.filter(c => c !== director.boss.c && c.rag).map(c => c.rag.group)];
     for (const gr of groups) { if (!gr || !gr.visible) continue; const near = gr === (selfBody && selfBody.c && selfBody.c.rag.group) || (() => { const w = gr.getWorldPosition(new THREE.Vector3()); return Math.hypot(w.x - cp.x, w.z - cp.z) < 1.5; })(); if (near) { gr.visible = false; cineHid.push(gr); } } }
   const dateC = simDt == null && director.date ? director.date.cineCam() : null;      // (DATE NIGHT's film shots, on a phone or a computer: datenight.js)
-  try { quality.frame(simDt, !!(paused || G.over || loadShown || cineC || dateC || attackFx.inCutscene || attackFx.cut || (director.imposter && (director.imposter.replay || director.imposter.film))), camera); } catch (e) { console.warn('quality', e); }      // (levels of detail, and AUTO's frame-rate watch)
-  if (simDt == null) renderer.render(scene, cineC || dateC || (director.prophunt && director.prophunt.viewCam()) || (director.snd && director.snd.viewCam()) || (director.imposter && ((director.imposter.replay && director.imposter.replay.cam) || (director.imposter.film && director.imposter.film.cam))) || (window.__devCam && window.__devCam()) || emoteCam() || camera);      /* (__devCam: developer mode MODELS camera) */      // (Imposter's replay, the BOSS FIGHT entrance and a PROP HUNT hider's view of their prop have their own cameras)
+  const view = simDt == null ? (cineC || dateC || (director.prophunt && director.prophunt.viewCam()) || (director.snd && director.snd.viewCam()) || (director.imposter && ((director.imposter.replay && director.imposter.replay.cam) || (director.imposter.film && director.imposter.film.cam))) || (window.__devCam && window.__devCam()) || emoteCam() || camera) : camera, emoView = view === thirdCam;      // (the camera this frame is drawn with: the levels of detail and shadow casters are picked for it)
+  try { quality.frame(simDt, !!(emoView || vrEC || paused || G.over || loadShown || cineC || dateC || attackFx.inCutscene || attackFx.cut || (director.imposter && (director.imposter.replay || director.imposter.film))), view); } catch (e) { console.warn('quality', e); }      // (levels of detail, and AUTO's frame-rate watch)      // (emoView, vrEC: watching your own emote is a shot, like a film: the frame-rate watch doesn't count it, so it never steps the game's quality down)
+  if (simDt == null) renderer.render(scene, view);      /* (__devCam: developer mode MODELS camera) */      // (Imposter's replay, the BOSS FIGHT entrance and a PROP HUNT hider's view of their prop have their own cameras)
   for (const gr of cineHid) gr.visible = true;
   learnShader();      // (a shader built during play: remember its kind, so next time it's built up front)
 }
@@ -1845,7 +1850,9 @@ renderer.setAnimationLoop(() => { if (window.__glLost) return; try { frame(); } 
 const net = (window.ronnieMP && window.ronnieMP.net) || new Net();
 function meterFace() { try { return net.connected && net.char ? net.char : 'ronnie'; } catch (e) { return 'ronnie'; } }      // (whose face the eat meter shows)
 onFaceLoad(() => { G.wristDirty = true; });
-attackFx.victim = () => { const id = meterFace(); return { id, name: id === 'ronnie' ? 'Ron' : (SQUAD[id] && SQUAD[id].name) || 'Ron' }; };      // (Ben's ink film is about you)      // (a face picture landed: redraw the meter so it's never left on the placeholder)
+setYou(meterFace, (id) => id === 'tommy' ? 'Tommy' : (SQUAD_MP[id] && SQUAD_MP[id].name) || (SQUAD[id] && SQUAD[id].name));      // (who the lines about you name: youname.js. Tommy isn't in SQUAD: his name was missing, and Ben's film called him Ron)
+attackFx.victim = () => { const id = meterFace(); return { id, name: youName(id) }; };
+setTimeout(() => { try { preloadInkTurkey(meterFace()); } catch (e) {} }, 4000);      // (your ink body for Ben's film, ready long before he turns up)      // (Ben's ink film is about you)      // (a face picture landed: redraw the meter so it's never left on the placeholder)
 net.char = net.char || (window.ronnieMP && window.ronnieMP.char().id) || 'ronnie';
 { const $ = (id) => document.getElementById(id);
   const chip = () => { const n = net.players.size + 1, re = net.status === 'reconnecting';

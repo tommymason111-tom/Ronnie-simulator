@@ -14,6 +14,7 @@ import { Character, KO_IMPULSE, TALK_RANGE } from './character.js';
 import { sfx } from './audio.js';
 import { emoteInfo } from './emotes.js';
 import { voiceLine } from './voices.js';
+import { toYou } from './youname.js';
 import { track } from './awards.js';
 import { roomNum } from './roomopts.js';
 import { juice } from './juice.js';
@@ -58,7 +59,7 @@ export class MPSync {
     // speech: a host's character speaking tells everyone what they said
     const self = this;
     if (!Character.prototype.__mpSay) { const draw0 = Character.prototype.drawBubble; Character.prototype.__mpSay = true;
-      Character.prototype.drawBubble = function (text) { draw0.call(this, text); if (self.on && self.host && !this.netDriven && !this.mpPuppet) self.net.send({ t: 'say', id: this.id, text }); }; }
+      Character.prototype.drawBubble = function (text) { draw0.call(this, text); if (self.on && self.host && !this.netDriven && !this.mpPuppet) self.net.send({ t: 'say', id: this.id, text: this.lineRaw ?? text }); }; }
     // hitting one of the host's people on a joining player's game: tell the host, who knocks them over for real
     // (and the next snapshot shows everyone the ragdoll); the WALLOP / SLAP still shows straight away here
     if (!Character.prototype.__mpKo) { Character.prototype.__mpKo = true; const ko0 = Character.prototype.knockOut;
@@ -327,7 +328,8 @@ export class MPSync {
   }
   on_say(m) { if (this.host) return; const c = this.cast.find(x => x.id === m.id); if (!c || !c.rag.mesh) return;
     const at = c.headPos(new THREE.Vector3()); if (this.player && this.player.head && at.distanceTo(this.player.head) > TALK_RANGE) return;      // (someone talking near another player, not you: not your conversation)      // (a real voice: the bubble comes up as the sound starts, here too: voices.js)
-    if (!voiceLine(c.id, m.text, c.headPos(new THREE.Vector3()), { key: 'npc_' + c.id, onStart: (dur) => c.showLine(m.text, 3, dur) })) c.showLine(m.text, 3, 0); }
+    const text = toYou(m.text);      // (the host's line as written, to Ron: your own name in it)
+    if (!voiceLine(c.id, text, c.headPos(new THREE.Vector3()), { key: 'npc_' + c.id, onStart: (dur) => c.showLine(text, 3, dur) })) c.showLine(text, 3, 0); }
   on_dir(m) { if (this.host) return; const d = this.director; d.hostHud = m.hud; d.timeLeft = m.left; if (m.mode && m.mode !== (d.fullMode || d.mode) && d.startRemote) d.startRemote(m.mode); }
   on_woke(m) { const D = this.room.dormant; if (!D) return; const e = D.entries[m.i]; if (e && !e.woken) { e.woken = true; for (const im of e.group.meshes) { im.setMatrixAt(e.index, new THREE.Matrix4().makeScale(0, 0, 0)); im.instanceMatrix.needsUpdate = true; } } }
   // the game's over: the host's receipt, with YOUR score on it (it carried the host's own EAT SCORE, size and records)

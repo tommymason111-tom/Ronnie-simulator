@@ -123,6 +123,7 @@ function updateLods(camPos, cam) {
     let i = q.cur;
     while (i < q.levels.length - 1 && d > q.levels[i].far * 1.08) i++;      // (a little either way of the line: no flicking back and forth on it)
     while (i > 0 && d < q.levels[i - 1].far * 0.92) i--;
+    if (rag.keepNear) i = 0;      // (your own body: full detail whenever anything can see it (an emote's camera, a headset's view of it from out front, a film shot), whoever's camera measured it)
     if (i !== q.cur) { q.cur = i; rag.mesh.geometry = q.levels[i].geo; }
   }
 }
@@ -372,7 +373,7 @@ function updateCasters(camPos) {
   const lim = spec().casters;
   for (const rag of RAGS) { const m = rag.mesh; if (!m || !m.userData.shad) continue;      // (only those the level made cast one)
     const pb = rag.parts && rag.parts.pelvis && rag.parts.pelvis.body; if (!pb) continue;
-    const on = lim === Infinity || Math.hypot(pb.position.x - camPos.x, pb.position.z - camPos.z) < lim;
+    const on = lim === Infinity || !!rag.keepNear || Math.hypot(pb.position.x - camPos.x, pb.position.z - camPos.z) < lim;
     if (m.castShadow !== on) rag.group.traverse(o => { if (o.isSkinnedMesh || (o.isMesh && o.parent && o.parent.isBone)) o.castShadow = on; }); }
 }
 // A COMPUTER OR A HEADSET, A SUNNY PLACE: the sun's shadow map covers only what the view can see (its frustum, out to

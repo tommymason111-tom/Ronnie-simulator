@@ -10,6 +10,7 @@
 //     talking while it's speaking, it's turned right down until they've finished (voices.js).
 import { NARRATION as N, lineParts, joinBanner } from './narration.js';
 import { voiceLine, hasClip, cleanLine, othersTalking } from './voices.js';
+import { toYou } from './youname.js';
 
 let RS = null;
 const S = { t: 0, said: [], q: [], last: new Map(), until: 0, seen: {} };
@@ -18,7 +19,7 @@ export const narrator = {
   // say this text (if it has a clip). o.now: don't wait for quiet (Date Night's films, a line's own direction);
   // o.onStart(dur): when it starts (or straight away if it won't be said)
   say(text, o = {}) { try { return say(text, o); } catch (e) { if (o.onStart) o.onStart(0); return false; } },
-  line(key, o) { const l = N[key]; if (!l || !l.length) return false; return narrator.say(l[Math.floor(Math.random() * l.length)], o); },
+  line(key, o) { const l = N[key]; if (!l || !l.length) return false; const s = l[Math.floor(Math.random() * l.length)]; return narrator.say(key.startsWith('attack.') ? toYou(s) : s, o); },      // (an attack's line is about you: your name, youname.js; a changed line has no clip, so he's quiet)
   // a banner (top line, big line): the two together if that has a clip, else whichever does
   banner(top, big) { const a = clean2(top), b = clean2(big); for (const t of [a && b ? joinBanner(a, b) : null, b, a]) if (t && hasClip('narrator', t)) return narrator.say(t); return false; },
   get said() { return S.said; },

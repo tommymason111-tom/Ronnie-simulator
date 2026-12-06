@@ -16,6 +16,7 @@ export const TALK_RANGE = 12;      // (metres: further than this from every play
 import { TUNING } from './config.js';
 import { Item } from './foods.js';
 import { MODE_LINES, modeGroup, modeBank, STRICT } from './modelines.js';
+import { toYou } from './youname.js';      // (lines to Ron, when you're playing as someone else: your name)
 const PHONE_UI = typeof navigator !== 'undefined' && (/iPhone|iPad|iPod|Android/i.test(navigator.userAgent) || (navigator.maxTouchPoints > 1 && /Macintosh/.test(navigator.userAgent)));
 
 // (the speech bubble's tail tip: this far below the picture's middle, as a share of its height: drawBubble)
@@ -198,8 +199,10 @@ export class Character {
     // couple of people talk at once around any one player (no wall of bubbles and voices, e.g. everyone greeting you
     // as you join). Players who could hear: Character.hearers() (you, plus everyone in the room when you're the host)
     if (pri < 4 && !this.mpPuppet && !this.canChat(this.headPos(_v))) return false;
-    const text = isBank ? this.line(bankOrText) : (BANKS[bankOrText] || this.banks[bankOrText] ? null : bankOrText);
-    if (!text) return false;
+    const raw = isBank ? this.line(bankOrText) : (BANKS[bankOrText] || this.banks[bankOrText] ? null : bankOrText);
+    if (!raw) return false;
+    const text = this.mpPuppet ? raw : toYou(raw);      // (the squad's lines to Ron: to whoever you're playing as. A player's own body says what they said)
+    this.lineRaw = raw;      // (what's sent to the room: each player puts their own name in, mpsync.js)
     this.speakPri = pri; this.quietT = 0;
     // a real voice (voices.js): the bubble comes up the moment the sound starts. Otherwise, the bubble and the babble now
     // (a line with a *stage direction*: they say their words, the narrator says what they did, one after the other)
@@ -225,6 +228,7 @@ export class Character {
   showLine(text, pri, dur = 0) {
     this.voicePending = false;
     if (globalThis.RS_ATKSCENE) { (globalThis.RS_ATKWAIT || (globalThis.RS_ATKWAIT = [])).push(() => this.showLine(text, pri, dur)); return; }      // (a line whose clip arrived during an attack's scene: after it)
+    if (this.lineRaw != null && toYou(this.lineRaw) !== text) this.lineRaw = null;      // (a line that didn't come through say(): sent as it is)
     this.drawBubble(text);
     this.bubble.visible = true;
     this.speakT = Math.max(2.2 + text.length * 0.055, dur + 0.6);

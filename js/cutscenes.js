@@ -5,6 +5,7 @@
 // Everything is drawn on a 1024x576 canvas each frame.
 import { FONT } from './textures.js';
 import { SAFE, noteText, textGroup } from './attackscene.js';
+import { toYou } from './youname.js';      // (the lines to Ron: to whoever you're playing as)
 
 // canvas size: the Turkey film is always 16:9; overlays match the screen's shape
 // (tall on a phone held upright) so nothing gets squashed thin
@@ -217,7 +218,7 @@ function sceneInvite(g, t, d) {
   g.fillStyle = '#6d4c41'; g.fillRect(bx + 94, 90 + bob, 6, 170); flagTR(g, bx + 100, 90 + bob, 100, t * 8);
   ben(g, bx, 300 + bob, 1.0, { mouth: 0.6 });
   passport(g, bx - 230, 270 + bob, -0.2); passport(g, bx - 170, 262 + bob, 0.12);
-  if (t > 0.25) { const k = ease((t - 0.25) / 0.15); g.save(); g.translate(500, 110); g.scale(k * 1.35, k * 1.35); bubble(g, -130, -40, 'RON. TURKEY. NOW.', { tail: 'right' }); g.restore(); }
+  if (t > 0.25) { const k = ease((t - 0.25) / 0.15); g.save(); g.translate(500, 110); g.scale(k * 1.35, k * 1.35); bubble(g, -130, -40, toYou('RON. TURKEY. NOW.'), { tail: 'right' }); g.restore(); }
   caption(g, 'BEN HAS A PLAN', '', 0, t);
 }
 // 2. Off to Istanbul: the plane, big, Ronnie and Ben at the windows, over the domes and minarets at sunset
@@ -309,7 +310,7 @@ function sceneReveal(g, t, d) {
   text(g, 'BEFORE', 0, 136, 34, '#c62828'); g.restore();
   text(g, 'AFTER', 715, 455, 48, '#2e7d32', { lw: 8, stroke: '#fff' });
   for (let i = 0; i < 12; i++) { const a = t * 2.5 + i * 0.52; sparkle(g, 715 + Math.cos(a) * (220 + (i % 3) * 20), 250 + Math.sin(a * 1.2) * 190, 16 + (i % 3) * 6, a); }
-  if (t > 0.8) bubble(g, 40, 370, 'BEN: THAT\'S FOUR GRAND, RON', { w: 440, tail: 'left' });
+  if (t > 0.8) bubble(g, 40, 370, toYou('BEN: THAT\'S FOUR GRAND, RON'), { w: 440, tail: 'left' });
   caption(g, 'NEW HAIRLINE!', '', 0, t);
 }
 
@@ -678,7 +679,7 @@ export function drawJig(g, t, dur) {
   const fw = H > W ? 34 : 70, fwh = H > W ? 10 : 20;      // (the flag down each side: narrower on a phone held upright)
   g.fillStyle = '#169b62'; g.fillRect(0, 0, fw, H); g.fillStyle = '#ffffff'; g.fillRect(fw, 0, fwh, H); g.fillStyle = '#ff883e'; g.fillRect(W - fw, 0, fw, H); g.fillStyle = '#ffffff'; g.fillRect(W - fw - fwh, 0, fwh, H);
   for (let i = 0; i < 24; i++) { const sx = rnd(i) * W, sy = ((t * (140 + rnd(i + 3) * 80) + rnd(i + 1) * H) % (H + 60)) - 30; text(g, '\uE089', sx, sy, 34 + (i % 3) * 12, '#2ecc40', { lw: 4, stroke: '#0a4a1a' }); }
-  headline(g, 'JIG, RONNIE, JIG! CONNOR SAYS DANCE', '#ffd400');
+  headline(g, toYou('JIG, RONNIE, JIG! CONNOR SAYS DANCE'), '#ffd400');
   g.restore();
 }
 // Alfie: nutmegged. A spinning spiral and the ball rolling away

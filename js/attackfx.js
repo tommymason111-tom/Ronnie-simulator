@@ -11,6 +11,7 @@ import { FONT, roundRect } from './textures.js';
 import { drawTurkey, OVERLAYS, setCanvas } from './cutscenes.js';
 import { InkTurkey, preloadInkTurkey } from './inkfilm.js';
 import { SceneCanvas, whenClear } from './attackscene.js';
+import { toYou } from './youname.js';
 
 const _v = new THREE.Vector3();
 
@@ -40,8 +41,10 @@ export class AttackFX {
   // target is told who's getting it: "OLIVER BETH" and the line itself says BETH, not YOU.
   showCard({ name, title, sub, icon, color = '#c62828', style = null, vs = null, top: topLine = null, key = null }) {      // (top: the card's own top line instead of "NAME ATTACKS!": the boss fight's cards)
     if (this.inScene) { const a = arguments[0]; return whenClear(() => this.showCard(a)); }      // (an attack's scene is on: the card waits for it)
+    if (key === 'turkey' && (!vs || vs === 'YOU')) try { preloadInkTurkey(this.victim().id); } catch (e) {}      // (Ben's film is next: your body's picture loads now)
     const g = this.cardCanvas.getContext('2d'), w = 1024, h = 420, th = THEMES[key] || (style === 'portugal' ? THEMES.siu : null) || { enter: 'slam', parts: 'star' };
     if (vs && vs !== 'YOU') { title = aimAt(title, vs); sub = sub && aimAt(sub, vs); }
+    else { title = toYou(title); sub = sub && toYou(sub); }      // (your own card: "DANCE, RONNIE!" to whoever you're playing as)
     const c0 = th.bg ? th.bg[0] : shade(color, 1.25), c1 = th.bg ? th.bg[1] : shade(color, 0.7), edge = th.edge || '#f0b440';
     g.clearRect(0, 0, w, h); g.save();
     // the card's shape: a ticket (notches and a tear line), or the usual rounded one
@@ -316,7 +319,7 @@ export class AttackFX {
     c.t += dt;
     // on a screen, the Eat Meter box in the corner steps aside while a cut scene plays (it was drawn over their headlines)
     { const w = this.player.wrist; if (w && !this.vr && w.visible && w.parent === this.camera) { w.visible = false; this.hidWrist = true; } }
-    if (c.ink) { c.ink.draw(c.t); if (c.t >= c.dur) this.endCutscene(); return; }
+    if (c.ink) { c.ink.draw(c.t); if (c.t >= c.dur + c.ink.held) this.endCutscene(); return; }      // (held: how long it waited for its pictures)
     if (c.sc) { this.drawScene(); if (c.t >= c.dur) this.endCutscene(); return; }
     const fade = c.overlay ? 1 : Math.min(1, c.t / 0.35, (c.dur - c.t) / 0.4);
     if (c.overlay) {     // overlays exactly fill the view (phone screen or headset)

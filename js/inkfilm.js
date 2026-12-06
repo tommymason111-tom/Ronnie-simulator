@@ -21,12 +21,18 @@ const BEN = {
 // Ronnie, full body (the signed-off lineup figure, at the same scale as Ben's sprites: both 1.80 m), and where his hands are
 const RON = { w: 477, h: 1100, hands: { R: [44, 700], L: [434, 700] } };
 const imgs = {};
-export function preloadInkTurkey() {
+// who: whose film it'll be (your character): their full body (the ink squad's sheet, js/inkfolk.js) and headshot load now,
+// so the first panel has them standing there from its first frame
+export function preloadInkTurkey(who) {
   for (const k of Object.keys(BEN)) if (!imgs[k]) { const im = new Image(); im.src = `./assets/ink/ben_${k}.webp`; imgs[k] = im; }
   if (!imgs.ron) { const im = new Image(); im.src = './assets/ink/ronnie_stand.webp'; imgs.ron = im; }
   face('ben');
+  if (who) { face(who); const F = window.InkFolk; if (F && F.load) F.load(who); }
 }
 const ready = (im) => im && im.complete && im.naturalWidth > 0;
+const folk = () => window.InkFolk || null;
+// is your full body ready to draw? (Ronnie: his lineup figure, or his ink sheet; anyone else: their ink sheet)
+const bodyReady = (who) => (who === 'ronnie' && ready(imgs.ron)) || !!(folk() && folk().ready && folk().ready(who));
 
 // ---- helpers (all in the film's own units: 390 x 844 upright, 960 x 540 wide)
 const ease = (t) => t <= 0 ? 0 : t >= 1 ? 1 : t * t * (3 - 2 * t);
@@ -61,6 +67,7 @@ function caption(s, x, y, t, maxW) {
 // a speech bubble (white, ink edge, a tail to whoever's talking)
 function bubble(s, x, y, t, { maxW = 300, tx = null, ty = null, size = 24 } = {}) {
   const k = back(t / 0.25); if (k <= 0) return;
+  if (window.__inkTexts) window.__inkTexts.add(s);      // (tests: what was said)
   g.save(); g.font = `900 ${size}px ${FONT}`; const w = Math.min(maxW, g.measureText(s).width + 34), h = size * 2;
   g.translate(x, y); g.scale(k, k);
   const tail = () => { if (tx == null) return; g.moveTo(-14, h / 2 - 3); g.lineTo(tx - x, ty - y); g.lineTo(14, h / 2 - 3); };
@@ -125,7 +132,8 @@ function sceneInvite(t, d, who) {
   for (const lx of tall ? [100, 290] : [200, 760]) { line([lx, 0, lx, tall ? 120 : 40], 3); shape('#ffd27a', () => { g.moveTo(lx - 30, tall ? 150 : 70); g.lineTo(lx + 30, tall ? 150 : 70); g.lineTo(lx + 14, tall ? 120 : 40); g.lineTo(lx - 14, tall ? 120 : 40); g.closePath(); }, 4); }
   // Ben slides in from the right, two passports up, speed lines behind him
   const u = ease(t / 0.45), H = tall ? 470 : 470, fx = tall ? LW - 114 : LW - 250, x = fx + (1 - u) * (tall ? 380 : 600), fy = tall ? LH - 80 : LH - 30;
-  const full = who === 'ronnie' && ready(imgs.ron);
+  const full = who === 'ronnie' && ready(imgs.ron), F = folk();
+  if (window.__inkTurkeyLog) window.__inkTurkeyLog.push({ t, body: full ? 'lineup' : F && F.ready && F.ready(who) ? 'folk' : 'head', ben: ready(imgs.present) });
   if (full) {
     // Ronnie, full body, standing at the bar beside him (the same size: they're both 1.80 m), burger in hand, frozen
     rect(-10, fy - 6, LW + 20, LH - fy + 16, '#5a3220', 5);
@@ -134,8 +142,16 @@ function sceneInvite(t, d, who) {
     g.drawImage(imgs.ron, x0, y0, w, H);
     const [hx, hy] = [x0 + RON.hands.R[0] * k, y0 + RON.hands.R[1] * k];
     burger(hx + 6, hy + 4, tall ? 0.6 : 0.7);
+  } else if (F && F.ready && F.ready(who)) {
+    // anyone else: full body too, standing at the bar beside him at their own height (the ink squad's figure, js/inkfolk.js),
+    // the burger in their screen-left hand, down by the hip (as Ronnie holds his)
+    rect(-10, fy - 6, LW + 20, LH - fy + 16, '#5a3220', 5);
+    const ppm = H / 1.8, rx = tall ? 128 : fx - 300;
+    ell(rx, fy - 2, ppm * 0.3, H * 0.025, 'rgba(27,18,38,0.35)', 0);
+    const o = F.stand(g, who, rx, fy, ppm, { la: 0.2, le: 0.35, ra: 0.12, re: 0.1 });
+    if (o && o.l) burger(o.l[0], o.l[1] + 6, tall ? 0.6 : 0.7);
   } else {
-    // (anyone else: their headshot at the table, the burger in front of them)
+    // (only if their picture never came: their headshot at the table, the burger in front of them)
     const hs = tall ? 230 : 250, hx = tall ? 6 : 90, hy = tall ? LH - 400 : LH - 330, tableY = tall ? LH - 210 : LH - 120;
     headshot(who, hx, hy, hs);
     rect(-10, tableY, LW + 20, LH - tableY + 10, '#5a3220', 5); rect(-10, tableY, LW + 20, 18, '#7a4a2c', 5);
@@ -238,8 +254,8 @@ const SCENES = [[0, 1.5, sceneInvite], [1.5, 3.0, sceneFlight], [3.0, 4.5, scene
 // the film's page over the game
 export class InkTurkey {
   constructor(who, name = 'RON') {
-    preloadInkTurkey(); face(who);
-    this.who = who; this.name = String(name || 'RON').toUpperCase(); this.cv = document.createElement('canvas'); this.cv.id = 'ink-film';
+    preloadInkTurkey(who);
+    this.who = who; this.held = 0; this.born = performance.now(); this.name = String(name || 'RON').toUpperCase(); this.cv = document.createElement('canvas'); this.cv.id = 'ink-film';
     this.cv.style.cssText = 'position:fixed;left:0;top:0;width:100vw;height:100vh;width:100dvw;height:100dvh;z-index:19;pointer-events:none;background:#1b1226';
     document.body.appendChild(this.cv); sceneOn();      // (only PAUSE / CHAT / MIC with it: js/attackscene.js)
   }
@@ -251,7 +267,10 @@ export class InkTurkey {
     // fit the film's page to the screen, covering it (a phone a bit taller than 390x844 shows more sky, never black bars)
     const s = Math.max(W / LW, H / LH); g.setTransform(s, 0, 0, s, (W - LW * s) / 2, (H - LH * s) / 2);
     g.imageSmoothingQuality = 'high';
-    t = Math.max(0, Math.min(INK_TURKEY_LEN, t)); NAME = this.name;
+    // the film waits on its dark first frame until both bodies are ready (preloaded with the attack's card, so normally
+    // no wait at all), so it never opens on a stand-in; 6 s at most (a picture that never comes: the headshot after all)
+    if (!this.go) { if ((bodyReady(this.who) && ready(imgs.present)) || performance.now() - this.born > 6000) this.go = true; else this.held = t; }
+    t = Math.max(0, Math.min(INK_TURKEY_LEN, t - this.held)); NAME = this.name;
     for (const [a, b, fn] of SCENES) if (t < b || b === INK_TURKEY_LEN) {
       fn(t - a, b - a, this.who);
       const into = t - a; if (into < 0.12 && a > 0) { g.fillStyle = `rgba(255,255,255,${1 - into / 0.12})`; g.fillRect(-LW, -LH, LW * 3, LH * 3); }      // (a white flash between panels)

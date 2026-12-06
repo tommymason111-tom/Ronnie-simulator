@@ -32,6 +32,7 @@ import { ronnie } from './ronnie.js';      // (Ronnie's own lines)
 import { narrator } from './narrator.js';      // (the narrator reads the attack cards out)
 import { attackBy, ATTACK } from './voices.js';      // (an attack's lines cut in over anyone talking)
 import { juice } from './juice.js';
+import { toYou } from './youname.js';      // (lines about you: your character's name)
 const _glowP = new THREE.Vector3();
 
 export const MODES = {
@@ -337,7 +338,7 @@ export class Director {
       lines.push(['CALORIES IN THE TROLLEY', kc(total)]);
       lines.push(['CAUGHT BY OLIVER', sw.caught]);
       if (total > best) { safeSet('rs_best_sweep_kcal', total); lines.push(['NEW RECORD!', kc(total)]); } else lines.push(['BEST EVER', kc(best)]);
-      lines.push([total >= 2500 ? `That's ${(total / 2500).toFixed(1)} days' worth. Before tea.` : 'Barely a snack, Ron.', '']);
+      lines.push([total >= 2500 ? `That's ${(total / 2500).toFixed(1)} days' worth. Before tea.` : toYou('Barely a snack, Ron.'), '']);
       lines.push(['Oliver: "That\'s going on my story."', '']);
     } else if (this.mode === 'bbq' && this.bbqm) {
       this.bbqm.end(); lines.push(...this.bbqm.summary());
