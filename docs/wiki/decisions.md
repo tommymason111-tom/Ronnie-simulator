@@ -214,3 +214,4 @@
 - 2026-12-06: The owner dropped the no-real-brands rule: real brands and logos are allowed (cans say MONSTER ENERGY). The owner also wants the word "chonk" removed from the whole game.
 - 2026-12-06: HUD rule (owner): no UI covers buttons and no button covers UI; on collision the layout adjusts to fit, never into the clear middle. Seen: Ian's BBQ panel under the mic/chat/pause buttons in multiplayer.
 - 2026-12-06: Tommy's voice: the owner picked sample 1 "steady": ElevenLabs clone "Tommy" (aAMpOb3QMsx7SxE7WkuG), eleven_multilingual_v2, stability 0.6, similarity_boost 1.0, style 0, speaker boost, no audio tags, ALL-CAPS lines sent in sentence case (the same as Ronnie). All Tommy clips remade with it.
+- 2026-12-06: speech bubbles (owner): fixed just above the head, never move up or down; they go BEHIND HUD buttons/panels (the one exception to 'nothing overlaps' on the HUD); bubbles may overlap each other, nearest speaker on top.
