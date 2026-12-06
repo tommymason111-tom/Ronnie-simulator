@@ -12,7 +12,7 @@
 import { launch, newPage, startGame, checker } from './lib/game.mjs';
 
 // draw calls from the start spot, all four ways (well under what it was: pub 862, Lidl 1701 before; 444 / 739 / 99 / 191 / 59 now)
-const BUDGET = { pub: 490, shop: 790, restaurant: 130, garden: 230, bedroom: 80 };
+export const BUDGET = { pub: 490, shop: 790, restaurant: 130, garden: 230, bedroom: 80 };
 // the sun's shadow map in a sunny place: [shadow casters, shadow-map draws from the start spot] (169 casters before the tiny
 // bits stopped casting, 138 / 139 now; the one tiny caster left is the table-tennis ball)
 const CASTERS = { garden: [145, 150] };

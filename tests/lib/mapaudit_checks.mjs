@@ -10,7 +10,7 @@
 //   gap       two box pieces lined up face to face, 1-6cm apart (should meet: wall panels, skirting, worktops, frames),
 //             unless it's a repeated spacing (slats, planks, palings)
 //   zfight    faces of two pieces in the same plane, facing the same way, overlapping, in different colours
-export const TOL = { overlap: 0.015, into: 0.05, through: 0.01, touch: 0.006, decal: 0.05, float: 0.006, gapMin: 0.01, gapMax: 0.06, zf: 0.0006, zfArea: 4e-4, seen: 1 / 300 };
+export const TOL = { overlap: 0.015, into: 0.05, through: 0.01, touch: 0.006, decal: 0.05, float: 0.006, gapMin: 0.01, gapMax: 0.06, zf: 0.0006, zfArea: 4e-4, bury: 0.006, seen: 1 / 300 };
 const LINES = 4;      // (pieces made within this many lines of each other in one builder, touching, are one object)
 const VEG = /^(leafAt|branch|card|clump|leafyHedge|leafyBall|leafyCone|grassTufts|seg|pottedPlantLeaf)@levels\/outdoor\.js/;
 
@@ -96,7 +96,7 @@ function grid(L, cell = 1) {
 export function analyse(d, { jitter = null } = {}) {
   const all = decode(d), F = d.frames;
   const TUFTS = (d.tufts || []).map(t => ({ bb: t.bb, fr: t.fr.map(i => F[i]) }));
-  const L = d.pieces.map(p => prep(p, all, F)).filter(P => !P.fr.some(f => VEG.test(f)) && !(P.basic && P.fr.some(f => /flushInstances/.test(f))));
+  const L = d.pieces.map(p => prep(p, all, F)).filter(P => !P.fol && !P.fr.some(f => VEG.test(f)) && !(P.basic && P.fr.some(f => /flushInstances/.test(f))));
   // objects
   const keyOf = L.map(P => objKey(P.fr));
   const byKey = new Map(); L.forEach((P, i) => { P.k = keyOf[i]; (byKey.get(P.k.key) || byKey.set(P.k.key, []).get(P.k.key)).push(i); });
@@ -249,6 +249,23 @@ export function analyse(d, { jitter = null } = {}) {
         }
       }
     }
+    // BURIED: a flat piece lying a few millimetres on a floor that's pulled towards the eye (polygonOffset, kit.floor): the
+    // pull is about a pixel's depth, more than the gap from a few metres off, so the floor's drawn over it (a disabled
+    // bay's blue paint was only there looking straight down). Hidden from d metres when the gap < ~0.0015 * d
+    for (let i = 0; i < L.length; i++) {
+      const F = L[i]; if (!F.po || F.tr) continue;
+      for (const j of G.near(F.bb, TOL.bury)) {
+        const D = L[j]; if (D === F || D.po || D.tr || !bbOv(F.bb, D.bb, TOL.bury)) continue;
+        for (const qf of F.planes) for (const qd of D.planes) {
+          const h = qd[3] - qf[3]; if (qd[1] < -0.9 || qf[0] * qd[0] + qf[1] * qd[1] + qf[2] * qd[2] < 0.9999 || h < TOL.zf || h > TOL.bury || Math.min(qf[4], qd[4]) < TOL.zfArea) continue;
+          const [u, v] = basis(qf), tf = faceTris(F, qf), td = faceTris(D, qd); let s = 0, at = null, hmin = Infinity;
+          for (const x of td) { const pd = tri2(D, x, u, v); for (const y of tf) { let poly = tri2(F, y, u, v); for (let e = 0; e < 3 && poly.length; e++) poly = clip(poly, pd[e], pd[(e + 1) % 3]); if (poly.length > 2) { const ar = area(poly); if (ar > 1e-7) { const cx = poly.reduce((m, p) => m + p[0], 0) / poly.length, cy = poly.reduce((m, p) => m + p[1], 0) / poly.length;
+            const hh = hAt(D, x, u, v, qf, cx, cy) - hAt(F, y, u, v, qf, cx, cy); if (hh < TOL.zf || hh > TOL.bury) continue;      // (level with it, it's under the floor from everywhere: no flicker)
+            s += ar; hmin = Math.min(hmin, hh); if (!at) at = [0, 1, 2].map(k => u[k] * cx + v[k] * cy + qf[k] * (qf[3] + hh)); } } } }
+          if (s > TOL.zfArea * 5 && !hiddenFace(at, qd, D, F)) add('buried', D, F, at, s, { note: `lies ${(Math.max(0, hmin) * 1000).toFixed(1)}mm on a floor pulled forward (polygonOffset): the floor's drawn over it from ${(Math.max(0, hmin) / 0.0015).toFixed(1)}m away` });
+        }
+      }
+    }
   }
   // INDOOR GRASS: a tuft of long grass standing under a ceiling (grass coming up through a building's floor). A ceiling:
   // a flat piece (or a thin slab) at least 60cm each way and 0.8m2, 1.9-8m over the tuft's foot, right over it and 15cm round
@@ -276,6 +293,6 @@ export function analyse(d, { jitter = null } = {}) {
   { const E = d.eyes || [], cell = 2, eg = new Map(); for (let i = 0; i < E.length; i += 3) { const k = Math.floor(E[i] / cell) * 100003 + Math.floor(E[i + 2] / cell); (eg.get(k) || eg.set(k, []).get(k)).push(i); }
     for (const p of problems) { let best = Infinity; const cx = Math.floor(p.at[0] / cell), cz = Math.floor(p.at[2] / cell);
       for (let r = 0; r <= 12 && best > (r - 1) * cell; r++) for (let x = cx - r; x <= cx + r; x++) for (let z = cz - r; z <= cz + r; z++) { if (Math.max(Math.abs(x - cx), Math.abs(z - cz)) !== r) continue; for (const i of eg.get(x * 100003 + z) || []) { const dd = Math.hypot(E[i] - p.at[0], E[i + 1] - p.at[1], E[i + 2] - p.at[2]); if (dd < best) best = dd; } }
-      p.dist = isFinite(best) ? +best.toFixed(2) : null; const sz = p.type === 'zfight' ? Math.sqrt(p.size) : p.size; p.seen = E.length ? sz / Math.max(0.5, best) >= TOL.seen : true; } }
+      p.dist = isFinite(best) ? +best.toFixed(2) : null; const sz = p.type === 'zfight' || p.type === 'buried' ? Math.sqrt(p.size) : p.size; p.seen = E.length ? sz / Math.max(0.5, best) >= TOL.seen : true; } }
   return { problems, pieces: L.length, objects: new Set(L.map(P => P.obj)).size, L };
 }

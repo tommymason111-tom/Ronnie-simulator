@@ -17,6 +17,8 @@ function patched(file, edits) {
 const THREE_SRC = () => patched(path.join(NM, 'three/build/three.module.js'), [
   ['this.drawRange = { start: 0, count: Infinity };\n\n\t\tthis.userData = {};',
     'this.drawRange = { start: 0, count: Infinity };\n\n\t\tthis.userData = {};\n\t\tif (globalThis.__rsAudit) globalThis.__rsAudit.src.set(this, new Error().stack);'],
+  // (every light: the stack that made it, so a light leak names the level code that put the lamp there)
+  ['\t\tsuper();\n\n\t\tthis.isLight = true;', '\t\tsuper();\n\t\tif (globalThis.__rsAudit) globalThis.__rsAudit.src.set(this, new Error().stack);\n\n\t\tthis.isLight = true;'],
   ['\t\tthis.userData = source.userData;',
     '\t\tthis.userData = source.userData;\n\t\tif (globalThis.__rsAudit) { const A = globalThis.__rsAudit; if (A.src.has(source)) A.src.set(this, A.src.get(source)); if (A.ranges.has(source)) A.ranges.set(this, A.ranges.get(source)); }'],
   ['\t\treturn geometry2;',
@@ -38,8 +40,15 @@ export async function auditPage(browser, size) {
   // (and the level's shapes kept in memory: memory.js throws them away once they're on the graphics chip)
   const mem = patched(path.join(ROOT, 'js/memory.js'), [['a.onUpload(function () { this.array = null; });', '']]);
   await p.route(/^http:\/\/game\.local\/js\/memory\.js/, r => r.fulfill({ body: mem, contentType: 'application/javascript' }));
+  // (and a shape perf.js redraws with its faces regrouped by material, a product box, keeps the stack that made it:
+  // it was left out of the audit as not the level's)
+  const perf = patched(path.join(ROOT, 'js/perf.js'), [['ng.userData = g.userData; ng.name = g.name;', 'ng.userData = g.userData; ng.name = g.name; { const A = globalThis.__rsAudit; if (A && A.src.has(g) && !A.ranges.has(g)) A.src.set(ng, A.src.get(g)); }']]);
+  await p.route(/^http:\/\/game\.local\/js\/perf\.js/, r => r.fulfill({ body: perf, contentType: 'application/javascript' }));
   await p.route(/three@0\.170\.0\/examples\/jsm\/utils\/BufferGeometryUtils\.js/, r => r.fulfill({ body: utils, contentType: 'application/javascript' }));
+  // (the same food, people and clutter every run: Math.random seeded, so a run after a fix is compared like for like)
+  await p.addInitScript(() => { let s = 20261205; Math.random = () => (s = (s * 16807) % 2147483647) / 2147483647; });
   await p.addInitScript(() => { Error.stackTraceLimit = 24; globalThis.__rsAudit = { src: new WeakMap(), ranges: new WeakMap() }; try { sessionStorage.setItem('rs_dev', '1'); } catch (e) {} });
   await p.addInitScript({ path: path.join(HERE, 'mapaudit_page.js') });
+  await p.addInitScript({ path: path.join(HERE, 'mapaudit_probe_page.js') });
   return p;
 }

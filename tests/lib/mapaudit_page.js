@@ -18,15 +18,18 @@
   const b64 = (f32) => { const u = new Uint8Array(f32.buffer, f32.byteOffset, f32.byteLength); let s = ''; for (let i = 0; i < u.length; i += 0x8000) s += String.fromCharCode.apply(null, u.subarray(i, i + 0x8000)); return btoa(s); };
   // which pieces are the level: made by level code, not see-through glows, foliage cards, characters or food
   const LEVEL = /^[^@]*@(levels\/|room\.js)/;
-  MA.dump = function () {
+  MA.dump = function ({ withFoliage = false } = {}) {
     const A = globalThis.__rsAudit, RS = window.RS, T = RS.THREE, scene = RS.scene;
     scene.updateMatrixWorld(true);
     const frameIds = new Map(), frameList = [], fid = (s) => { if (!frameIds.has(s)) { frameIds.set(s, frameList.length); frameList.push(s); } return frameIds.get(s); };
     const pieces = [], chunks = [], tufts = []; let nTri = 0;
     const v = new T.Vector3(), M = new T.Matrix4(), IM = new T.Matrix4(), col = new T.Color();
     let meshId = 0;
+    // (the food lying about isn't the level: its shapes can come from dormant.js, which made them first for a display)
+    const itemObjs = new Set((RS.items ? RS.items.items : []).map(it => it.obj).filter(Boolean)), isItem = (o) => { for (let q = o; q; q = q.parent) if (itemObjs.has(q)) return true; return false; };
     scene.traverse(o => {
       if (!o.isMesh || o.isSkinnedMesh || !o.geometry || !o.geometry.attributes.position) return;
+      if (o.name === 'food batch' || isItem(o)) return;
       const hid = hidden(o);
       if (o.userData.foliage && !hid) {      // (foliage isn't checked as level pieces, but where the grass tufts stand is: never indoors)
         const g = o.geometry, pos = g.attributes.position, idx = g.index; o.updateMatrixWorld(true);
@@ -35,6 +38,10 @@
           for (let k = 0; k < r.n; k++) { const vi = idx ? idx.getX(r.s + k) : r.s + k; v.fromBufferAttribute(pos, vi).applyMatrix4(o.matrixWorld); const q = [v.x, v.y, v.z]; for (let a = 0; a < 3; a++) { if (q[a] < bb[a]) bb[a] = q[a]; if (q[a] > bb[a + 3]) bb[a + 3] = q[a]; } }
           if (isFinite(bb[0])) tufts.push({ bb, fr: fr.map(fid) }); } }
       const mats = Array.isArray(o.material) ? o.material : [o.material], m0 = mats[0] || {};
+      if (o.userData.foliage && !hid && withFoliage) {      // (leaf cards: not level pieces for the fit checks, but they are what you see: the ray checks need them)
+        const g = o.geometry, pos = g.attributes.position, idx = g.index, n = Math.floor((idx ? idx.count : pos.count) / 3) * 3, M0 = o.matrixWorld;
+        if (n) { const tri = new Float32Array(n * 3); for (let k = 0; k < n; k++) { const vi = idx ? idx.getX(k) : k; v.fromBufferAttribute(pos, vi).applyMatrix4(M0); tri[k * 3] = v.x; tri[k * 3 + 1] = v.y; tri[k * 3 + 2] = v.z; }
+          pieces.push({ t0: nTri, nt: n / 3, fr: [fid('foliage@levels/outdoor.js:0')], c: 0x3a6a2a, mat: 'foliage', mesh: ++meshId, name: o.name || 'foliage', hid, neg: M0.determinant() < 0 || undefined, po: false, tr: true, side: 2, basic: false, fol: true }); chunks.push(tri); nTri += n / 3; } }
       if (o.userData.foliage || (m0.transparent && m0.depthWrite === false && (m0.isMeshBasicMaterial || m0.blending === 2 || !m0.opacity || m0.opacity > 0.9)) || m0.isShaderMaterial && !m0.lights) return;      // (glows and halos out; glass in)
       const g = o.geometry, pos = g.attributes.position, idx = g.index, cAttr = g.attributes.color;
       const R = A.ranges.get(g) || [{ s: 0, n: idx ? idx.count : pos.count, src: A.src.get(g) }];
@@ -50,7 +57,7 @@
           if (cAttr) { const vi = idx ? idx.getX(r.s) : r.s; col.setRGB(cAttr.getX(vi), cAttr.getY(vi), cAttr.getZ(vi)); c = col.getHex(); }
           if (o.isInstancedMesh && o.instanceColor) { o.getColorAt(ii, col); c = col.getHex(); }
           pieces.push({ t0: nTri, nt: n / 3, fr: fr.map(fid), c, mat: m0.uuid.slice(0, 8) + (m0.map ? ':' + m0.map.uuid.slice(0, 6) : ''), mesh: meshId, name: o.name || '',
-            hid, po: !!m0.polygonOffset, tr: !!m0.transparent, side: m0.side || 0, basic: !!m0.isMeshBasicMaterial });
+            hid, neg: M.determinant() < 0 || undefined, po: !!m0.polygonOffset, tr: !!m0.transparent, op: m0.transparent ? +(m0.opacity ?? 1).toFixed(2) : 1, side: m0.side || 0, basic: !!m0.isMeshBasicMaterial, dorm: fr.some(f => /@levels\/dormant\.js/.test(f)) || undefined, alpha: !!(m0.alphaTest > 0 || m0.alphaMap) || undefined });
           chunks.push(tri); nTri += n / 3;
         }
       }
@@ -129,6 +136,7 @@
         for (let r = 0; r < 40 && eyes.length < 24; r++) for (let j = cj - r; j <= cj + r; j++) for (let i = ci - r; i <= ci + r; i++) { if (Math.max(Math.abs(i - ci), Math.abs(j - cj)) !== r || i < 0 || j < 0 || i >= N.nx || j >= N.nz || !N.free[j * N.nx + i]) continue; eyes.push(new T.Vector3(N.x0 + (i + 0.5) * N.cell, 1.6, N.z0 + (j + 0.5) * N.cell)); } }
       for (let k = 0; k < 8; k++) { const a = k / 8 * Math.PI * 2; eyes.push(t.clone().add(new T.Vector3(Math.cos(a) * 2, 0.8, Math.sin(a) * 2))); }
       let best = null;
+      if (p.view) eyes.length = 0, best = { sc: 1, cam: t };
       for (const e of eyes) {
         const dir = e.clone().sub(t); if (dir.y < 0.25 * dir.length()) dir.y = 0.25 * dir.length(); dir.normalize();
         const dd = Math.min(dist, e.distanceTo(t)), cam = t.clone().addScaledVector(dir, dd);
@@ -137,7 +145,7 @@
         if (!best || sc > best.sc + 1e-3) best = { sc, cam };
         if (sc > 0.999) break;
       }
-      const vw = { p: best.cam.toArray(), look: t.toArray(), fov: 60 };
+      const vw = p.view ? { p: p.view.p, look: p.view.look, fov: p.view.fov || 70 } : { p: best.cam.toArray(), look: t.toArray(), fov: 60 };
       const marks = [{ min: [p.at[0] - 0.04, p.at[1] - 0.04, p.at[2] - 0.04], max: [p.at[0] + 0.04, p.at[1] + 0.04, p.at[2] + 0.04], color: 0xff00ff }];
       if (p.box) marks.push({ min: p.box.slice(0, 3), max: p.box.slice(3), color: 0xffee00 });
       out.push(MA.shoot([vw], [[size, size]], { marks })[0][0]);
