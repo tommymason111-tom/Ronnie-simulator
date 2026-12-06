@@ -661,7 +661,7 @@ export class PropHunt {
   teleport(x, z, yaw) { this.pinAt = null; const P = this.g.player, cam = P.camera.getWorldPosition(new THREE.Vector3()); P.rig.position.x += x - cam.x; P.rig.position.z += z - cam.z; P.head.x = x; P.head.z = z; if (yaw !== undefined && P.flatMode) P.flatYaw = yaw - P.rig.rotation.y; }
   // ------------------------------------------------------------------ THE PRACTICE RANGE: where the seekers wait while the hiders hide
   // A shooting gallery of its own, built under the map (well clear of everything: nothing of the hiders to see), themed on
-  // the place: five lanes behind a counter, hay bales at the back, signs, kegs and bunting, all one merged mesh. The
+  // the place: five lanes behind a counter, hay bales at the back, kegs and bunting, all one merged mesh (the signs flat on its walls). The
   // targets are the map's own props (a pool of ten, never rebuilt): some pop up, some slide along rails, some swing from
   // the gantry, big and small, slow and quick. Shot: a ping, a point, down and back again somewhere else. Seekers walk
   // about in it (its own walls: player.zone). At the end of the hide they go back to the start. (Bot seekers wait out of sight.)
@@ -709,18 +709,22 @@ export class PropHunt {
     for (const sx of [-1, 1]) for (let z = Z0 + 1, n = 0; z < Z1 - 0.5; z += 0.55, n++) b(0.02, 0.26, 0.26, [0xe53935, 0xffffff, 0x1e88e5, 0xffd400][n % 4], sx * (W / 2 - 0.16), 3.3, z, [Math.PI / 4, 0, 0]);
     const ropeGeo = part(box(0.03, 1, 0.03), 0x9aa0a6, [0, -0.5, 0]);
     for (const [m, mat] of one(ps)) R.add(new THREE.Mesh(m, mat));
-    // the signs: one canvas (the name over the back, the lane numbers, four of the landlord's rules), sprites cut from it
-    const cv = document.createElement('canvas'); cv.width = 512; cv.height = 768; const g = cv.getContext('2d'), row = (i, bg, edge) => { g.fillStyle = bg; rr(g, 4, i * 128 + 4, 504, 120, 18); g.fill(); g.lineWidth = 6; g.strokeStyle = edge; rr(g, 4, i * 128 + 4, 504, 120, 18); g.stroke(); };
-    row(0, '#1b1208', '#f0b440'); txt(g, { pub: 'THE OYSTERFLEET SHOOTING GALLERY', shop: "LIDL'S CAR-PARK SHOOTING GALLERY", garden: "LEWIS'S BOTTOM-OF-THE-GARDEN GALLERY" }[this.place] || 'SHOOTING GALLERY', 256, 50, 28, '#f0b440', 'center', 480); txt(g, '\uE06A SHOOT THE TARGETS · THE HIDERS ARE HIDING...', 256, 96, 20, '#fff', 'center', 480);
-    for (let i = 0; i < 5; i++) { g.fillStyle = '#f0b440'; g.beginPath(); g.arc(52 + i * 102, 192, 26, 0, 7); g.fill(); txt(g, String(i + 1), 52 + i * 102, 203, 32, '#1b1208', 'center', 60); }
+    // the signs: boards flat on the walls (2cm off them, clear of the gantry, the bunting, the chalkboard and the targets' reach),
+    // each its own canvas the shape of its board, the writing shrunk to fit it (never cut off, never broken)
+    const sign = (lines, bg, edge, w, h, x, y, z, ry) => { const cw = 1024, ch = Math.round(cw * h / w), cv = document.createElement('canvas'); cv.width = cw; cv.height = ch; const g = cv.getContext('2d');
+      g.fillStyle = bg; rr(g, 8, 8, cw - 16, ch - 16, 34); g.fill(); g.lineWidth = 12; g.strokeStyle = edge; rr(g, 8, 8, cw - 16, ch - 16, 34); g.stroke();
+      let fit = true; const maxW = cw - 90; lines.forEach(([s, at, size, col]) => { txt(g, s, cw / 2, ch * at, size * ch / 256, col, 'center', maxW); if (g.measureText(s).width > maxW + 0.5) fit = false; });
+      const tex = new THREE.CanvasTexture(cv); tex.colorSpace = THREE.SRGBColorSpace; tex.anisotropy = 4;
+      const m = new THREE.Mesh(new THREE.PlaneGeometry(w, h), new THREE.MeshBasicMaterial({ map: tex, transparent: true })); m.position.set(x0 + x, Y + y, z0 + z); m.rotation.y = ry || 0; m.name = 'ph sign';
+      m.userData.sign = { text: lines.map(l => l[0]), fit, w, h }; R.add(m); };
+    const NAME = { pub: 'THE OYSTERFLEET SHOOTING GALLERY', shop: "LIDL'S CAR-PARK SHOOTING GALLERY", garden: "LEWIS'S BOTTOM-OF-THE-GARDEN GALLERY" }[this.place] || 'SHOOTING GALLERY';
+    sign([[NAME, 0.37, 68, '#f0b440'], [' SHOOT THE TARGETS · THE HIDERS ARE HIDING', 0.72, 44, '#fff']], '#1b1208', '#f0b440', 7, 1.4, 0, 2.85, Z0 + 0.12);      // (over the hay bales, under the gantry as you see it)
     const rules = [['NO SHOOTING THE LANDLORD', 'HE KNOWS WHERE YOU LIVE'], ['LOSER BUYS THE ROUND', 'NO EXCEPTIONS, CARL'], ['LANE 3 IS HAUNTED', 'DON\'T ASK'], ['FOAM DARTS ONLY', 'THE KEBAB IS NOT A TARGET']];
-    rules.forEach(([a1, a2], i) => { row(i + 2, ['#7a1f24', '#1d3a6b', '#2e3b1f', '#4a2a5a'][i], '#fff'); txt(g, a1, 256, (i + 2) * 128 + 56, 34, '#fff', 'center', 480); txt(g, a2, 256, (i + 2) * 128 + 98, 22, '#f0b440', 'center', 480); });
-    const tex = new THREE.CanvasTexture(cv); tex.colorSpace = THREE.SRGBColorSpace;
-    const sign = (i, w, h, x, y, z) => { const t = tex.clone(); t.repeat.set(1, 1 / 6); t.offset.set(0, 1 - (i + 1) / 6); t.needsUpdate = true; const sp = new THREE.Sprite(new THREE.SpriteMaterial({ map: t, transparent: true })); sp.scale.set(w, h, 1); sp.position.set(x0 + x, Y + y, z0 + z); R.add(sp); };
-    sign(0, 6, 1.5, 0, 2.9, Z0 + 0.3); sign(1, 10, 2.5, 0, 0.75, -2.6); sign(2, 2.4, 0.6, -W / 2 + 0.3, 2.4, 0); sign(3, 2.4, 0.6, W / 2 - 0.3, 2.4, -1); sign(4, 2.4, 0.6, -W / 2 + 0.3, 2.4, -7); sign(5, 2.4, 0.6, W / 2 - 0.3, 2.4, 2.5);
+    const spots = [[-1, -1.5], [1, -1.5], [-1, 2.5], [1, 2.5]];      // (the firing end: no target comes past z -2.9, the chalkboard and dartboard are at 6.5)
+    rules.forEach(([a1, a2], i) => { const [sx, z] = spots[i]; sign([[a1, 0.4, 92, '#fff'], [a2, 0.76, 60, '#f0b440']], ['#7a1f24', '#1d3a6b', '#2e3b1f', '#4a2a5a'][i], '#fff', 2.8, 0.7, sx * (W / 2 - 0.12), 2.45, z, -sx * Math.PI / 2); });
     // the targets: ten, pooled. Four pop up, three slide along the rails, three swing from the gantry
     const kinds = shuffle(this.kinds), types = ['pop', 'pop', 'pop', 'pop', 'slide', 'slide', 'slide', 'swing', 'swing', 'swing'];
-    R.userData = { x: x0, z: z0, targets: [], zone: { bounds: { x0: x0 - W / 2 + 0.1, x1: x0 + W / 2 - 0.1, z0: z0 + Z0 + 0.1, z1: z0 + Z1 - 0.1 }, blockers: blk, floorAt: () => 0 } };
+    R.userData = { x: x0, z: z0, H, targets: [], zone: { bounds: { x0: x0 - W / 2 + 0.1, x1: x0 + W / 2 - 0.1, z0: z0 + Z0 + 0.1, z1: z0 + Z1 - 0.1 }, blockers: blk, floorAt: () => 0 } };
     types.forEach((type, i) => { const k = kinds[i % kinds.length], K = this.K[k], tg = new THREE.Group(), hold = new THREE.Group(), body = new THREE.Group();
       for (const [geo, mat] of K.parts) body.add(new THREE.Mesh(geo, mat)); hold.add(body); tg.add(hold);
       const rope = type === 'swing' ? new THREE.Mesh(ropeGeo, vcLambert) : null; if (rope) tg.add(rope);
