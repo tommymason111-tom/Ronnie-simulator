@@ -5,16 +5,18 @@
 //     and highlights down the side (the see-through glass look, done with vertex colours: no new material)
 //   - near-black stout with a ruby glow where the light gets through at the bottom
 //   - a thick creamy head with a slight dome, and the tan line where it meets the stout
-//   - the real Guinness print: the gold harp and the cream GUINNESS wordmark over the black stout, drawn on a canvas
-//     (brands.js) and laid on the glass as little strips (so it's still vertex colours: one geometry, one draw)
+//   - the real Guinness print: the gold harp and the cream GUINNESS wordmark, drawn on the brand atlas (brands.js) and
+//     laid on the glass as two thin curved sheets; the pint's material (brandLambert) lays the atlas over the vertex
+//     colours, so it's still one geometry, one draw (each sheet is stout-coloured where the print is clear)
 //   - condensation beads, and a drip running down to the base
-// pintGeo(): the whole pint as ONE merged, vertex-coloured geometry (one draw, the shared vcLambert material).
+// pintGeo(): the whole pint as ONE merged, vertex-coloured geometry (one draw, in pintMat(): brands.js brandLambert,
+// vcLambert with the print laid over it).
 // pintGeoLow(): the same pint with fewer pieces (far away: Run the Pub has a lot of pints about).
 // pintModel(): the same pint in parts that move (the stout's level, the head sliding when it tips): emotes, attacks.
 // Sizes are in metres, centred on the glass (base at y = -0.075, rim at +0.075), as the pint always was.
 import * as THREE from 'three';
 import { part, merge, vcLambert, sph } from './geo.js';
-import { brandRects, guinnessHarp, guinnessWord } from './brands.js';
+import { atlasUV, setPrintUV, brandLambert, brandCutout, NULL_UV, WHITE_UV } from './brands.js';
 
 const SEG = 22;
 // the glass, outside: (radius, height) from the base up. A nonic: straight taper, the bulge 2.5cm below the rim
@@ -82,26 +84,24 @@ function shine(y0, y1, th, w, col, lift = 0.0005) {      // a highlight down the
   return lathe(pts, () => col, 3, th - w / 2, w);
 }
 function bulgeLine() { return shine(0.0505, 0.0535, 0, Math.PI * 2, C.glassLit, 0.0003); }
-// a drawing (brands.js) laid on the glass: its rectangles of covered pixels (W x H canvas, px metres a pixel), each a
-// strip on the surface, centred on (0, y)
-function onGlassRects(parts, rects, W, H, px, y, color, front = 0) {
-  for (const r of rects) parts.push(onGlass(new THREE.PlaneGeometry(r.w * px, r.h * px), typeof color === 'function' ? color(r) : color,
-    (r.x + r.w / 2 - W / 2) * px, y - (r.y + r.h / 2 - H / 2) * px, 0, 0.0007, null, front));
+// the stout's colour at a height (as stoutBody paints it)
+function stoutCol(y, top = HEAD0) { const k = (y - FLOOR) / (top - FLOOR); return k < 0.12 ? mix(C.ruby, C.rubyDeep, k / 0.12) : k < 0.3 ? mix(C.rubyDeep, C.stout, (k - 0.12) / 0.18) : mix(C.stout, C.stoutTop, (k - 0.3) / 0.7); }
+// a picture from the atlas (region) on the glass: a thin sheet curved round it, w x h metres, centred on (front, y).
+// cut: the drinkable pint's (white, brandCutout: no stout behind it); otherwise stout-coloured under the print
+function sheet(region, w, h, y, cols, rows, cut = false, front = 0, lift = 0.0003) {
+  const g = new THREE.PlaneGeometry(1, 1, cols, rows), p = g.attributes.position, n = g.attributes.normal, uv = g.attributes.uv;
+  for (let i = 0; i < p.count; i++) { const sx = p.getX(i), sy = p.getY(i), Y = y + sy * h, r = pintRadius(Y) + lift, th = front + sx * w / r, dr = (pintRadius(Y + 0.001) - pintRadius(Y - 0.001)) / 0.002;
+    p.setXYZ(i, Math.sin(th) * r, Y, Math.cos(th) * r); const l = Math.hypot(1, dr); n.setXYZ(i, Math.sin(th) / l, -dr / l, Math.cos(th) / l);
+    const [u, v] = atlasUV(region, sx + 0.5, 0.5 - sy); uv.setXY(i, u, v); }
+  const q = g.toNonIndexed(); g.dispose(); const P = q.attributes.position, col = new Float32Array(P.count * 3), c = new THREE.Color();
+  for (let i = 0; i < P.count; i++) { c.set(cut ? 0xffffff : stoutCol(P.getY(i))); col[i * 3] = c.r; col[i * 3 + 1] = c.g; col[i * 3 + 2] = c.b; }
+  q.setAttribute('color', new THREE.BufferAttribute(col, 3)); return q;
 }
-// the Guinness harp, gold: the frame and its strings (lighter), 2.7cm tall. (no strip over 4mm long: it lies flat on a
-// curved, tapering glass)
-const HARP = { W: 48, H: 64, px: 0.00042 }, _harp = {};
-const harpRects = (part, k = 1) => _harp[part + k] || (_harp[part + k] = brandRects(Math.round(HARP.W / k), Math.round(HARP.H / k), (g, w, h) => guinnessHarp(g, w, h, part), 9 / k, 12 / k));
-function harp(parts, y = PINT.logoY + 0.0005, s = 1, front = 0) {
-  onGlassRects(parts, harpRects('frame'), HARP.W, HARP.H, HARP.px * s, y, C.gold, front);
-  onGlassRects(parts, harpRects('strings'), HARP.W, HARP.H, HARP.px * s, y, C.goldLit, front);
-}
-// GUINNESS, the serif wordmark, cream, round the glass (5.6cm across)
-const WORD = { W: 120, H: 22, px: 0.00047 }; let _word = null;
-function word(parts, y = PINT.gY, front = 0) {
-  _word = _word || brandRects(WORD.W, WORD.H, guinnessWord, 8, 12);
-  onGlassRects(parts, _word, WORD.W, WORD.H, WORD.px, y, C.word, front);
-}
+// the Guinness harp (2.7cm tall) and the GUINNESS wordmark (5.6cm across, round the glass)
+function harp(parts, cut = false, cols = 6) { parts.push(sheet('harp', 0.0203, 0.027, PINT.logoY + 0.0005, cols, cols, cut)); }
+function word(parts, cut = false, cols = 16) { parts.push(sheet('word', 0.056, 0.0103, PINT.gY, cols, 2, cut)); }
+// (every other piece points at the atlas's clear corner, or for the cut-out its white patch)
+const uvd = (parts, none = NULL_UV) => { for (const g of parts) if (!g.attributes.uv) setPrintUV(g, null, none); return parts; };
 // condensation: beads on the cold glass, and one drip running down to the base
 const BEADS = [[2.2, -0.04], [2.6, 0.0], [2.9, -0.055], [3.3, 0.02], [3.7, -0.02], [4.1, 0.035], [-1.2, -0.035], [-1.6, 0.015], [-2.0, -0.058], [-2.4, 0.03], [1.25, 0.03], [1.5, -0.048], [-0.95, 0.04], [0.95, -0.06], [3.0, 0.042], [-2.8, -0.01]];
 function condensation(parts, n = BEADS.length) {
@@ -121,16 +121,17 @@ export function pintGeo() {
   const p = [glassBase(), stoutBody(), headBand(), headDome(), rimBand(), bulgeLine(),
     shine(-0.066, 0.066, 0.75, 0.1, C.shine), shine(-0.05, 0.045, 0.83, 0.035, C.shine2, 0.0006), shine(-0.06, 0.06, -2.3, 0.07, C.shine)];
   harp(p); word(p); condensation(p);
-  _hi = merge(p); _hi.userData.shared = true; _hi.userData.pint = 'hi'; return _hi;
+  _hi = merge(uvd(p)); _hi.userData.shared = true; _hi.userData.pint = 'hi'; return _hi;
 }
 export function pintGeoLow() {
   if (_low) return _low;
   const p = [glassBase(10), stoutBody(HEAD0, 10, 4), headBand(10), headDome(10), rimBand(10), shine(-0.066, 0.066, 0.75, 0.12, C.shine)];
-  onGlassRects(p, harpRects('frame', 3), HARP.W / 3, HARP.H / 3, HARP.px * 3, PINT.logoY + 0.0005, C.gold);      // (the harp, far away: its frame, coarser)
-  _low = merge(p); _low.userData.shared = true; _low.userData.pint = 'low'; return _low;
+  harp(p, false, 3); word(p, false, 8);      // (the same print: the atlas's smaller copies take over with distance)
+  _low = merge(uvd(p)); _low.userData.shared = true; _low.userData.pint = 'low'; return _low;
 }
 // (every pint geometry is tagged userData.pint, so tests can find every pint in a scene)
 // (how many vertices each has: tests keep them sensible)
+export const pintMat = () => brandLambert();      // (every pint shape's material: pintGeo, pintGeoLow)
 export const pintStats = () => ({ hi: pintGeo().attributes.position.count, low: pintGeoLow().attributes.position.count });
 
 // ---- a pint that drinks: the glass (see-through), the stout whose level drops, the head riding on top
@@ -139,8 +140,8 @@ let GLASS_MAT = null, _deco = null, _shell = null;
 function decoGeo() {             // everything that stays put: base, rim, highlights, harp, word, beads
   if (_deco) return _deco;
   const p = [glassBase(), rimBand(), bulgeLine(), shine(-0.066, 0.066, 0.75, 0.1, C.shine2), shine(-0.06, 0.06, -2.3, 0.07, C.shine)];
-  harp(p); word(p); condensation(p);
-  _deco = merge(p); _deco.userData.shared = true; _deco.userData.pint = 'model'; return _deco;
+  harp(p, true); word(p, true); condensation(p);
+  _deco = merge(uvd(p, WHITE_UV)); _deco.userData.shared = true; _deco.userData.pint = 'model'; return _deco;
 }
 function shellGeo() {
   if (_shell) return _shell;
@@ -154,7 +155,7 @@ export function pintModel() {
   const stout = new THREE.Mesh(stoutGeo, vcLambert); stout.name = 'stout'; stout.userData.rest = rest; g.add(stout);
   const head = new THREE.Group(); head.name = 'head'; g.add(head);
   const hb = new THREE.Mesh(headBand(SEG), vcLambert), hd = new THREE.Mesh(headDome(SEG), vcLambert), hin = new THREE.Group(); hin.position.y = -HEAD0; hin.add(hb, hd); head.add(hin);      // (its pivot: the bottom of the head)
-  const deco = new THREE.Mesh(decoGeo(), vcLambert); deco.name = 'deco'; g.add(deco);
+  const deco = new THREE.Mesh(decoGeo(), brandCutout()); deco.name = 'deco'; g.add(deco);
   const shell = new THREE.Mesh(shellGeo(), GLASS_MAT); shell.name = 'glass'; shell.renderOrder = 1; g.add(shell);
   g.userData.level = 1; setPintLevel(g, 1);
   return g;

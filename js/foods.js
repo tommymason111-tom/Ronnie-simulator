@@ -5,10 +5,11 @@ import { FOODS, TUNING, pickJunk } from './config.js';
 import { part, merge, vcLambert, cyl, sph, box, sealSolid, solidPiecesSteps } from './geo.js';
 import { energyCan, pickVariant } from './energycan.js';
 import { batMesh } from './pingpong.js';
-import { HI, foodMat, noise, lumpy, paint, darken } from './foodmodels.js';
+import { HI, foodMat, foodPrintMat, PRINTED, noise, lumpy, paint, darken } from './foodmodels.js';
 import { HI2 } from './foodveg.js';
 import { roomNum } from './roomopts.js';
-import { pintGeo, pintGeoLow } from './pint.js';
+import { pintGeo, pintGeoLow, pintMat } from './pint.js';
+import { brandLambert, setPrintUV, atlasUV, NULL_UV, isNullUV } from './brands.js';
 import { loadSfx } from './audio.js';
 import { sp, bev, turned, surfMat, WOOD } from './levels/surface.js';
 
@@ -125,11 +126,10 @@ function tacoGeo() {
   p.push(part(box(0.08, 0.008, 0.02), 0xffd21a, [0, 0.022, 0]));
   return merge(p);
 }
-function crispsGeo() {
+function crispsGeo() {      // (far away, until the close-up's simplified shape takes over: the bag, the Walkers print on its front)
   const p = [part(box(0.09, 0.12, 0.03), 0x1565c0, [0, 0, 0], [0, 0, 0], [1, 1, 1])];
   p.push(part(box(0.092, 0.012, 0.012), 0x0d47a1, [0, 0.064, 0]), part(box(0.092, 0.012, 0.012), 0x0d47a1, [0, -0.064, 0]));
-  p.push(part(cyl(0.025, 0.025, 0.004, 14), 0xffd21a, [0, 0.012, 0.016], [Math.PI / 2, 0, 0]));
-  p.push(part(box(0.07, 0.014, 0.002), 0xe4002b, [0, 0.012, 0.0185]));      // (far away: Walkers Cheese & Onion, the red ribbon over the yellow sun)
+  p.forEach((g, k) => setPrintUV(g, k ? null : (v, n) => n.z > 0.5 ? atlasUV('bag', (v.x + 0.045) / 0.09, (0.055 - v.y) / 0.11) : null));
   return merge(p);
 }
 function chocGeo() {
@@ -506,7 +506,7 @@ const _bv = new THREE.Vector3(), _bn = new THREE.Vector3(), INSIDE = new THREE.C
 const INSIDE_OF = { crisps: 0xe8b43a };      // (what's inside, where it isn't the food's own colour: a bag of crisps is full of crisps)
 const MOUTH = 28, OUTB = 32768, blockPool = [], piecesMemo = new WeakMap();      // (blockPool: the cuts' working space, kept and reused: less for the garbage collector)
 function* biteCutSteps(geo, type, frac, late) {
-  const src = geo.index ? geo.toNonIndexed() : geo, names = Object.keys(src.attributes), S = names.map(n => src.attributes[n]), P = names.indexOf('position'), N = names.indexOf('normal'), Cc = names.indexOf('color');
+  const src = geo.index ? geo.toNonIndexed() : geo, names = Object.keys(src.attributes), S = names.map(n => src.attributes[n]), P = names.indexOf('position'), N = names.indexOf('normal'), Cc = names.indexOf('color'), Uv = names.indexOf('uv');
   const pos = src.attributes.position;
   if (!geo.boundingBox) geo.computeBoundingBox();
   const cen = geo.boundingBox.getCenter(new THREE.Vector3()), size = geo.boundingBox.getSize(new THREE.Vector3());
@@ -585,6 +585,7 @@ function* biteCutSteps(geo, type, frac, late) {
       let tris; try { tris = THREE.ShapeUtils.triangulateShape(outer, holes.map(j => flat[j])); } catch (e) { continue; }
       const avg = loops[k][0].map(a => a.map(() => 0)); for (const v of loops[k]) v.forEach((a, n) => a.forEach((x, q) => { avg[n][q] += x / loops[k].length; }));
       if (Cc >= 0) { if (INSIDE_OF[type]) _bcol.set(INSIDE_OF[type]); else _bcol.setRGB(...avg[Cc]).lerp(INSIDE, 0.35); avg[Cc] = [_bcol.r, _bcol.g, _bcol.b]; }
+      if (Uv >= 0) avg[Uv] = NULL_UV.slice();      // (the inside isn't printed)
       // (each of its triangles cut along the strips too, in the flat, then put on the curve)
       const faces = []; let w = 0; for (const tr of tris) { if (!(++w & 7) && late()) yield; let polys = [tr.map(m => all[m])]; const xs = polys[0].map(q => q.x), x0 = Math.min(...xs), x1 = Math.max(...xs);
         for (let kk = 1; kk < MOUTH; kk++) { const pk = KN[kk]; if (pk <= x0 || pk >= x1) continue;
@@ -640,6 +641,7 @@ const FAR_CELLS = 32, FAR_TRIS = 1000, FAR_RICH = 2500, FAR_DISTANT = 300; expor
 const RICH = new Set(['burger', 'pizza', 'doughnut', 'hotdog', 'fries', 'kebab', 'taco', 'crisps', 'choc', 'icecream', 'nuggets', 'onionrings', 'waffle', 'pancakes', 'churros', 'cupcake']);
 function* farSteps(hi, late, budget = FAR_TRIS) {
   const P = hi.attributes.position.array, Cl = hi.attributes.color.array, n = P.length / 3, Nm = new Float32Array(n * 3);
+  const UV = hi.attributes.uv ? hi.attributes.uv.array : null, SA = UV ? 10 : 7;      // (a printed close-up: the print's uv comes along, brands.js)
   if (!hi.boundingBox) hi.computeBoundingBox(); const lo = hi.boundingBox.min, sz = hi.boundingBox.getSize(new THREE.Vector3());
   // (a two-sided sheet (a carton's red outside and card inside, drawn back to back) keeps its two sides apart: the side of
   // each back-to-back pair that faces in goes in its own cells, so neither side's colour mixes into the other)
@@ -666,7 +668,7 @@ function* farSteps(hi, late, budget = FAR_TRIS) {
     cells = Math.max(8, Math.floor(cells * Math.sqrt(budget / (tris.length / 3)) * 0.95)); }
   // each cell's point and colour come from its outermost surface (along the way the cell faces), so what's hidden inside
   // (a twin's far side, a layer tucked under another) never shows through
-  const acc = new Float64Array(nc * 7), fn = new Float64Array(nc * 3), cn = new Float64Array(nc * 3), smax = new Float64Array(nc).fill(-Infinity), wt = new Float64Array(n / 3);
+  const acc = new Float64Array(nc * SA), fn = new Float64Array(nc * 3), cn = new Float64Array(nc * 3), smax = new Float64Array(nc).fill(-Infinity), wt = new Float64Array(n / 3);
   for (let t = 0; t < n / 3; t++) { if (!(t & 2047) && late()) yield; const a = t * 9;
     const ux = P[a + 3] - P[a], uy = P[a + 4] - P[a + 1], uz = P[a + 5] - P[a + 2], vx = P[a + 6] - P[a], vy = P[a + 7] - P[a + 1], vz = P[a + 8] - P[a + 2];
     const w = wt[t] = Math.hypot(uy * vz - uz * vy, uz * vx - ux * vz, ux * vy - uy * vx) * 0.5 + 1e-12;
@@ -678,9 +680,11 @@ function* farSteps(hi, late, budget = FAR_TRIS) {
   // bun under its icing is gone)
   const band = Math.max(sz.x, sz.y, sz.z) / FAR_CELLS * 0.06;
   for (let t = 0; t < n / 3; t++) { if (!(t & 2047) && late()) yield;
-    for (let q = 0; q < 3; q++) { const i = t * 3 + q, c = cid[i] * 7, d = (smax[cid[i]] - outer(i)) / band; if (d > 4) continue; const w = wt[t] * Math.exp(-d);
-      for (let e = 0; e < 3; e++) { acc[c + e] += P[i * 3 + e] * w; acc[c + 3 + e] += Cl[i * 3 + e] * w; } acc[c + 6] += w; } }
-  const at = (c, e) => acc[c * 7 + e] / acc[c * 7 + 6], fnv = [];
+    for (let q = 0; q < 3; q++) { const i = t * 3 + q, c = cid[i] * SA, d = (smax[cid[i]] - outer(i)) / band; if (d > 4) continue; const w = wt[t] * Math.exp(-d);
+      for (let e = 0; e < 3; e++) { acc[c + e] += P[i * 3 + e] * w; acc[c + 3 + e] += Cl[i * 3 + e] * w; } acc[c + 6] += w;
+      if (UV && !isNullUV(UV[i * 2], UV[i * 2 + 1])) { acc[c + 7] += UV[i * 2] * w; acc[c + 8] += UV[i * 2 + 1] * w; acc[c + 9] += w; } } }
+  const at = (c, e) => acc[c * SA + e] / acc[c * SA + 6], fnv = [];
+  const printed = (c) => UV && acc[c * SA + 9] > acc[c * SA + 6] * 0.5, uvAt = (c, e) => acc[c * SA + 7 + e] / acc[c * SA + 9];      // (a cell mostly printed)
   for (let k = 0; k < tris.length; k += 3) { if (!(k & 4095) && late()) yield; const [a, b, c] = [tris[k], tris[k + 1], tris[k + 2]];
     const ux = at(b, 0) - at(a, 0), uy = at(b, 1) - at(a, 1), uz = at(b, 2) - at(a, 2), vx = at(c, 0) - at(a, 0), vy = at(c, 1) - at(a, 1), vz = at(c, 2) - at(a, 2);
     const nx = uy * vz - uz * vy, ny = uz * vx - ux * vz, nz = ux * vy - uy * vx;
@@ -692,12 +696,14 @@ function* farSteps(hi, late, budget = FAR_TRIS) {
     for (let e = 0; e < 3; e++) for (const o of edgeT.get(ek2(tris[j * 3 + e], tris[j * 3 + (e + 1) % 3]))) { if (o === j) continue; const d = (fnv[j * 3] * fnv[o * 3] + fnv[j * 3 + 1] * fnv[o * 3 + 1] + fnv[j * 3 + 2] * fnv[o * 3 + 2]) / (lj * (Math.hypot(fnv[o * 3], fnv[o * 3 + 1], fnv[o * 3 + 2]) || 1)); if (d > 0.2) agree++; else if (d < -0.2) dis++; }
     let odd = false; for (let e = 0; e < 3; e++) if (edgeT.get(ek2(tris[j * 3 + e], tris[j * 3 + (e + 1) % 3])).length !== 2) odd = true;      // (or on a ragged edge, where pieces meet unevenly)
     if (dis > agree || odd) { fold[j] = 1; nf++; } }
-  const m = tris.length, pos = new Float32Array((m + nf * 3) * 3), col = new Float32Array((m + nf * 3) * 3), nor = new Float32Array((m + nf * 3) * 3);
+  const m = tris.length, pos = new Float32Array((m + nf * 3) * 3), col = new Float32Array((m + nf * 3) * 3), nor = new Float32Array((m + nf * 3) * 3), uvs = UV ? new Float32Array((m + nf * 3) * 2) : null;
   for (let k = 0; k < m; k++) { if (!(k & 4095) && late()) yield; const c = tris[k], f = Math.floor(k / 3) * 3, fl = Math.hypot(fnv[f], fnv[f + 1], fnv[f + 2]) || 1, sl = Math.hypot(fn[c * 3], fn[c * 3 + 1], fn[c * 3 + 2]) || 1;
     const smooth = (fn[c * 3] * fnv[f] + fn[c * 3 + 1] * fnv[f + 1] + fn[c * 3 + 2] * fnv[f + 2]) / (sl * fl) > 0.5;      // (smooth unless it's a crease or a thin sheet's other side)
-    for (let e = 0; e < 3; e++) { pos[k * 3 + e] = at(c, e); col[k * 3 + e] = at(c, 3 + e); nor[k * 3 + e] = smooth ? fn[c * 3 + e] / sl : fnv[f + e] / fl; } }
-  for (let j = 0, w = m; j < T3; j++) if (fold[j]) for (const q of [0, 2, 1]) { for (let e = 0; e < 3; e++) { pos[w * 3 + e] = pos[(j * 3 + q) * 3 + e]; col[w * 3 + e] = col[(j * 3 + q) * 3 + e]; nor[w * 3 + e] = -nor[(j * 3 + q) * 3 + e]; } w++; }
-  const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.BufferAttribute(pos, 3)); g.setAttribute('normal', new THREE.BufferAttribute(nor, 3)); g.setAttribute('color', new THREE.BufferAttribute(col, 3));
+    for (let e = 0; e < 3; e++) { pos[k * 3 + e] = at(c, e); col[k * 3 + e] = at(c, 3 + e); nor[k * 3 + e] = smooth ? fn[c * 3 + e] / sl : fnv[f + e] / fl; }
+    if (uvs) { const all = printed(tris[f]) && printed(tris[f + 1]) && printed(tris[f + 2]);      // (printed only where the whole triangle is: no smear across the atlas)
+      uvs[k * 2] = all ? uvAt(c, 0) : NULL_UV[0]; uvs[k * 2 + 1] = all ? uvAt(c, 1) : NULL_UV[1]; } }
+  for (let j = 0, w = m; j < T3; j++) if (fold[j]) for (const q of [0, 2, 1]) { for (let e = 0; e < 3; e++) { pos[w * 3 + e] = pos[(j * 3 + q) * 3 + e]; col[w * 3 + e] = col[(j * 3 + q) * 3 + e]; nor[w * 3 + e] = -nor[(j * 3 + q) * 3 + e]; } if (uvs) { uvs[w * 2] = uvs[(j * 3 + q) * 2]; uvs[w * 2 + 1] = uvs[(j * 3 + q) * 2 + 1]; } w++; }
+  const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.BufferAttribute(pos, 3)); g.setAttribute('normal', new THREE.BufferAttribute(nor, 3)); g.setAttribute('color', new THREE.BufferAttribute(col, 3)); if (uvs) g.setAttribute('uv', new THREE.BufferAttribute(uvs, 2));
   if (late()) yield;
   return g;
 }
@@ -765,7 +771,7 @@ function meshFor(type, v = 0) {
     croissant: croissantGeo, baguette: baguetteGeo, muffin: muffinGeo, painchoc: painchocGeo, swirl: swirlGeo, icedbun: icedbunGeo, pretzel: pretzelGeo,
     apple: appleGeo, pear: pearGeo, orange: orangeGeo, banana: bananaGeo, tomato: tomatoGeo, cucumber: cucumberGeo, pepper: pepperGeo, cauliflower: cauliflowerGeo, dart: dartGeo, beer: beerGeo, glass: glassGeo, cider: ciderGeo, sodagun: sodagunGeo, ...lowNew }[type]();
   if (!geoCache[type].userData.sealed && FOODS[type] && !FOODS[type].prop && !FOODS[type].drink && !FOODS[type].poop) { geoCache[type] = sealSolid(geoCache[type]); geoCache[type].userData.sealed = true; }      // (solid from every side: geo.js)
-  return new THREE.Mesh(geoCache[type], vcLambert);
+  return new THREE.Mesh(geoCache[type], type === 'pint' || PRINTED.has(type) ? brandLambert() : vcLambert);      // (printed: the brand atlas over the colours)
 }
 
 // geometry + material pairs for showing an item without making it a real item (instanced shop displays)
@@ -773,7 +779,7 @@ export function itemParts(type, v = 0) {
   let out;
   if (type === 'magazine') out = magazineParts(v);
   else if (type === 'lidlbag') out = bagParts();
-  else if (type === 'pint') out = [[pintGeo(), vcLambert]];      // (the detailed one: Prop Hunt's pint is seen up close)
+  else if (type === 'pint') out = [[pintGeo(), pintMat()]];      // (the detailed one: Prop Hunt's pint is seen up close)
   else { const m = meshFor(type, v); out = []; m.traverse(o => { if (o.isMesh) out.push([o.geometry, o.material]); }); }
   // (these are the real items' own shapes, shared: a display in the level (Lidl's bakery bins, levels/dormant.js) is in the
   // world when the level's spare copies are let go of (memory.js releaseLevelGeometry), and every doughnut, cookie and
@@ -847,19 +853,20 @@ export const HI_NEAR = 3.2;      // (metres: closer than this you see the detail
 // the detailed shapes: the fast food (foodmodels.js), the fruit, veg and bakery (foodveg.js). Drawn in foodMat (lit
 // like real food: pores, crumb, shine); far away the simple shape in the flat material, as before
 const HIALL = { ...HI, ...HI2 };
-const isFoodMat = (m) => m === vcLambert || m === foodMat;
+const isFoodMat = (m) => m === vcLambert || m === foodMat || m === brandLambert() || m === foodPrintMat();      // (the printed ones too: brands.js)
 // (foodMat's program built with the level, not when the first detailed food comes near: a stand-in of each kind
 // (one on its own, one in a batch) on a layer no camera draws, so the shader warm-up builds it: shaderwarm.js)
 function foodMatStandIns(scene) {
   const g = new THREE.PlaneGeometry(0.01, 0.01), n = g.attributes.position.count;
   g.setAttribute('color', new THREE.Float32BufferAttribute(new Array(n * 3).fill(1), 3)); g.setAttribute('surf', new THREE.Float32BufferAttribute(new Array(n * 2).fill(0.5), 2));
-  const a = new THREE.Mesh(g, foodMat), b = new THREE.InstancedMesh(g, foodMat, 1); b.setMatrixAt(0, new THREE.Matrix4());
-  for (const o of [a, b]) { o.frustumCulled = false; o.raycast = () => {}; o.layers.set(31); o.name = 'food surface warm-up'; scene.add(o); }
+  g.setAttribute('uv', new THREE.Float32BufferAttribute(new Array(n * 2).fill(0.002), 2));
+  const ms = [foodMat, foodPrintMat(), brandLambert()], all = ms.flatMap(m => { const b = new THREE.InstancedMesh(g, m, 1); b.setMatrixAt(0, new THREE.Matrix4()); return [new THREE.Mesh(g, m), b]; });
+  for (const o of all) { o.frustumCulled = false; o.raycast = () => {}; o.layers.set(31); o.name = 'food surface warm-up'; scene.add(o); }
 }
 const sizedMesh = (type, v) => {
   let m = meshFor(type, v);
-  if (HIALL[type]) { const lod = new THREE.LOD(); lod.addLevel(new THREE.Mesh(hiCache[type] || (hiCache[type] = sealSolid(solidOnly(HIALL[type](), type))), foodMat), 0); lod.addLevel(m, HI_NEAR); m = lod; queueFar(type, hiCache[type]); }
-  else if (type === 'pint') { const lod = new THREE.LOD(); lod.addLevel(new THREE.Mesh(pintGeo(), vcLambert), 0); lod.addLevel(m, HI_NEAR); m = lod; }      // (the detailed pint close up: pint.js)
+  if (HIALL[type]) { const lod = new THREE.LOD(); lod.addLevel(new THREE.Mesh(hiCache[type] || (hiCache[type] = sealSolid(solidOnly(HIALL[type](), type))), PRINTED.has(type) ? foodPrintMat() : foodMat), 0); lod.addLevel(m, HI_NEAR); m = lod; queueFar(type, hiCache[type]); }
+  else if (type === 'pint') { const lod = new THREE.LOD(); lod.addLevel(new THREE.Mesh(pintGeo(), pintMat()), 0); lod.addLevel(m, HI_NEAR); m = lod; }      // (the detailed pint close up: pint.js)
   const k = bigFor(FOODS[type]); if (k !== 1) m.scale.multiplyScalar(k); return m; };
 // THE GLOW round food you can pick up: one soft warm halo per item, gently pulsing. All of them are drawn together, as
 // ONE instanced layer of camera-facing squares (it was a sprite per item: 300 food in the shop = 300 separate draws, a

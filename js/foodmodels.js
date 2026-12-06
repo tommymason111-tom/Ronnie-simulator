@@ -7,7 +7,7 @@ import * as THREE from 'three';
 import { mergeVertices } from 'three/addons/utils/BufferGeometryUtils.js';
 import { part as part0, merge as merge0, cyl, sph, box } from './geo.js';
 import { specks, capsule } from './foodfx.js';
-import { brandPrint, printColor, walkersBag, cadburyWrapper, CADBURY } from './brands.js';
+import { brandPrint, printColor, cadburyWrapper, CADBURY, brandAtlas, overlayPatch, setPrintUV, atlasUV } from './brands.js';
 // (each piece remembers the colour it was made in: that's how merge below knows the sauce from the bun)
 const part = (g, color, ...rest) => { const q = part0(g, color, ...rest); q.userData.hex = color; return q; };
 
@@ -54,7 +54,7 @@ const SHINE = { 0xff5a1f: [0.8, 0.05], 0xffb81a: [0.55, 0.1], 0xd32f2f: [0.6, 0.
   0xffcf1a: [0.82, 0.02], 0xd42a1e: [0.85, 0.02], 0xffc0d8: [0.45, 0.2], 0xfff3d6: [0.45, 0.2], 0xffb0d8: [0.5, 0.1], 0xc8102e: [0.95, 0], 0x5a2a12: [0.8, 0.1], 0x5a2e14: [0.35, 0.9] };
 export const merge = (ps) => merge0(ps.map(g => g.attributes.surf ? g : surf(g, ...(SHINE[g.userData.hex] || SURF))));
 export const foodMat = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.8, metalness: 0 });
-foodMat.onBeforeCompile = (sh) => {
+const foodPatch = (sh) => {
   sh.vertexShader = sh.vertexShader.replace('#include <common>', '#include <common>\nattribute vec2 surf;\nvarying vec2 vSurf;\nvarying vec3 vFP;')
     .replace('#include <begin_vertex>', '#include <begin_vertex>\nvSurf = surf; vFP = position;');
   sh.fragmentShader = sh.fragmentShader.replace('#include <common>', `#include <common>
@@ -73,6 +73,15 @@ diffuseColor.rgb *= 1.0 + ((fA - 0.5) * 0.16 * fFade + (fB - 0.5) * 0.1 * fFadeB
   vec3 r1 = cross(dpy, normal), r2 = cross(normal, dpx); float det = dot(dpx, r1);
   normal = normalize(abs(det) * normal - sign(det) * (dbx * r1 + dby * r2)); }`);
 };
+foodMat.onBeforeCompile = foodPatch;
+// ...and the same with a print laid over it (brands.js: the atlas over the colours by its alpha): the foods in PRINTED
+export const PRINTED = new Set(['crisps']);
+let _fpm = null;
+export function foodPrintMat() {
+  if (_fpm) return _fpm;
+  _fpm = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.8, metalness: 0, map: brandAtlas() }); _fpm.onBeforeCompile = (sh) => { overlayPatch(sh); foodPatch(sh); }; _fpm.userData.keep = true;
+  return _fpm;
+}
 foodMat.customProgramCacheKey = () => 'food-surface';
 foodMat.userData.keep = true;
 // (the helpers, shared with the fruit, veg and bakery in foodveg.js)
@@ -372,20 +381,17 @@ function crisp(r, seed) { const g = new THREE.CylinderGeometry(r, r, 0.0012, 28,
   g.computeVertexNormals(); return g; }
 export function crispsHi() {
   S(91); const p = [], C = (h) => new THREE.Color(h);
-  // the bag: puffed full of air, creased in fans from the crimped seals, shiny foil film; printed: Walkers Cheese & Onion,
-  // the blue going navy, the Walkers logo (brands.js, printed into the colours: fine enough to read), a big golden pile
-  // of crisps, the flavour
-  const bag = new THREE.BoxGeometry(0.09, 0.11, 0.03, 72, 84, 6), print = brandPrint('walkers2', 180, 220, (g, w, h) => walkersBag(g, w, h, 2, { bg: false, pile: false }));
+  // the bag: puffed full of air, creased in fans from the crimped seals, shiny foil film: Walkers Cheese & Onion, the
+  // blue going navy; its front printed from the brand atlas (brands.js: the logo, a pile of crisps, the flavour)
+  const bag = new THREE.BoxGeometry(0.09, 0.11, 0.03, 48, 56, 6);
   { const pp = bag.attributes.position; for (let i = 0; i < pp.count; i++) { const x = pp.getX(i) / 0.045, y = pp.getY(i) / 0.055, z = pp.getZ(i);
     const puff = (1 - x * x) * (1 - y * y * y * y), cr = (1 - puff) * (Math.sin(x * 26 + y * 3) * 0.0011 + Math.sin(x * 61) * 0.0004) + Math.abs(y) ** 5 * Math.sin(x * 40) * 0.0012;
     pp.setZ(i, z * (0.35 + puff * 1.2) + Math.sign(z) * cr + noise(x, y, z, 6) * 0.001); pp.setX(i, pp.getX(i) * (1 - Math.abs(y) ** 6 * 0.04)); } bag.computeVertexNormals(); }
   p.push(surf(paint(part(bag, 0x1565c0), (c, v) => { const fx = v.x, fy = v.y, back = v.z < 0;
     c.lerp(C(0x0b2a6a), Math.max(0, -fy / 0.055) * 0.6); c.lerp(C(0x3a8ae0), Math.max(0, fy / 0.055) * 0.35);
-    if (!back) { for (let k = 0; k < 6; k++) { const cx = Math.sin(k * 2.1) * 0.018, cy = -0.012 + Math.cos(k * 1.7) * 0.012, rr2 = 0.012 + (k % 3) * 0.002, d = Math.hypot(fx - cx, (fy - cy) * 1.3);
-        if (d < rr2) { c.setHex(0xf2c232); if (Math.sin(d * 900 + k) > 0.6) c.setHex(0xe0a420); if (noise(fx, fy, k, 900) > 0.5) c.setHex(0xb8781c); if (d > rr2 - 0.0012) c.setHex(0xc08a20); } }
-      const pr = print.sample((fx + 0.045) / 0.09, (0.055 - fy) / 0.11); if (pr[3] > 0.5) printColor(c, pr); }      // the logo, the flavour
-    else if (Math.abs(fy) < 0.03 && Math.abs(fx) < 0.03 && Math.abs(Math.sin(fy * 600)) < 0.25) c.lerp(C(0xffffff), 0.7);      // the small print
+    if (back && Math.abs(fy) < 0.03 && Math.abs(fx) < 0.03 && Math.abs(Math.sin(fy * 600)) < 0.25) c.lerp(C(0xffffff), 0.7);      // the small print
     if (Math.abs(v.z) < 0.004) darken(c, 0.15); darken(c, Math.max(0, noise(v.x, v.y, v.z, 300) - 0.5) * 0.3); }), 0.78, 0.04));
+  setPrintUV(p[0], (v, n) => (v.z > 0 && n.z > 0.3 ? atlasUV('bag', (v.x + 0.045) / 0.09, (0.055 - v.y) / 0.11) : null));      // (the front: printed)
   // crimped seals top and bottom: ridged, with zigzag cut edges, silver foil showing at the cut
   for (const sy of [-1, 1]) { const g = new THREE.BoxGeometry(0.092, 0.012, 0.004, 92, 6, 1);
     { const pp = g.attributes.position; for (let i = 0; i < pp.count; i++) { const x = pp.getX(i), y = pp.getY(i); pp.setZ(i, pp.getZ(i) + Math.sin(x * 1600) * 0.0007 * (y * sy > -0.004 ? 1 : 0.4)); if (y * sy > 0.005) pp.setY(i, y + sy * Math.abs(((x * 500) % 2 + 2) % 2 - 1) * 0.0018); } g.computeVertexNormals(); }
@@ -393,6 +399,7 @@ export function crispsHi() {
   // torn open at one top corner, crisps poking out
   for (let i = 0; i < 5; i++) { const g = crisp(rr(0.009, 0.013), i * 1.7);
     p.push(surf(paint(part(g, 0xf2c840, [0.018 + i * 0.006, 0.062 + (i % 2) * 0.004, rr(-0.005, 0.005)], [rr(0.8, 1.4), rnd() * 3, rr(-0.6, 0.6)]), (c, v) => { const n = noise(v.x, v.y, v.z, 500); if (n > 0.35) c.lerp(C(0xc8841a), 0.6); if (noise(v.x, v.y, v.z, 1600) > 0.55) c.lerp(C(0xa8381a), 0.6); }), 0.35, 0.6)); }
+  for (const g of p) if (!g.attributes.uv) setPrintUV(g);      // (the rest: nothing printed)
   return merge(p);
 }
 

@@ -10,7 +10,7 @@
 import * as THREE from 'three';
 import { sfx } from './audio.js';
 import { part, merge, vcLambert } from './geo.js';
-import { pintGeo } from './pint.js';
+import { pintGeo, pintMat } from './pint.js';
 import { rr, txt } from './impgames.js';
 import { FONT } from './textures.js';
 
@@ -249,7 +249,7 @@ function makeSet(parent) {
   for (const sd of [1, -1]) { const f = face.clone(); f.rotation.y = sd * Math.PI / 2; f.position.set(sd * 0.026, -0.36, 0); board.add(f); }      // (both faces: to the street and to the porch)
   board.add(new THREE.Mesh(part(new THREE.BoxGeometry(0.05, 0.56, 0.7), 0x2a1a0a, [0, -0.36, 0]), vcLambert));
   for (const z of [-0.28, 0.28]) board.add(new THREE.Mesh(part(new THREE.CylinderGeometry(0.006, 0.006, 0.08, 4), 0x1a1a1a, [0, -0.04, z]), vcLambert));
-  const pint = new THREE.Mesh(pintGeo(), vcLambert); pint.visible = false; parent.add(pint);
+  const pint = new THREE.Mesh(pintGeo(), pintMat()); pint.visible = false; parent.add(pint);
   const S = { grp, pint, swing: 0, st: 0,
     doors(k) { const a = Math.max(0, k) * 1.75; L.rotation.y = a; R.rotation.y = -a; },
     update(dt) { S.st += dt; S.swing *= Math.exp(-dt * 0.45); board.rotation.z = Math.sin(S.st * 4.2) * 0.5 * S.swing + Math.sin(S.st * 1.3) * 0.03; } };

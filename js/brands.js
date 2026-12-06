@@ -6,6 +6,10 @@
 //   label(g, x, y, w, h, brand): one side of a can or bottle's label, drawn in a w x h box
 //   walkersBag(g, w, h, flavour): a Walkers packet's front; cadburyWrapper(g, w, h): Dairy Milk's printed top
 //   guinnessHarp(g, w, h, part) / guinnessWord(g, w, h): the gold harp, the cream GUINNESS
+// THE PRINT ATLAS (brandAtlas, brandLambert, overlayPatch): what has to be sharp up close (the Guinness print on the
+// glass, the Walkers bag's front) is one small shared picture, laid OVER the vertex colours where it's drawn (its
+// alpha: the colours show through everywhere else). Everything else on those shapes points at a clear corner (NULL_UV)
+// so the same material draws the whole thing: no extra draws, and the far shapes keep it too.
 //   tinderFlame(g, x, y, s) / tiktokNote(g, x, y, s): the two apps' marks
 import * as THREE from 'three';
 
@@ -103,7 +107,12 @@ export function walkersBag(g, w, h, f = 0, { bg = true, pile = true } = {}) {
   const [col, name] = WALKERS[f % WALKERS.length];
   if (bg) { g.fillStyle = col; g.fillRect(0, 0, w, h); const sh = g.createLinearGradient(0, 0, 0, h); sh.addColorStop(0, 'rgba(255,255,255,0.18)'); sh.addColorStop(1, 'rgba(0,0,0,0.22)'); g.fillStyle = sh; g.fillRect(0, 0, w, h); }
   walkersLogo(g, w / 2, h * 0.3, w / 140);
-  if (pile) for (let i = 0; i < 5; i++) { g.fillStyle = '#f0c040'; g.beginPath(); g.ellipse(w * (0.27 + i * 0.115), h * 0.66, w * 0.065, h * 0.045, i, 0, 7); g.fill(); g.fillStyle = 'rgba(160,100,20,0.4)'; g.fillRect(w * (0.25 + i * 0.115), h * 0.66 - 2, w * 0.04, 3); }
+  if (pile) {      // a heap of crisps: golden, curled (lighter on top), browner blisters
+    const C = [[0.3, 0.7, 0.1], [0.5, 0.72, 0.13], [0.7, 0.7, 0.11], [0.4, 0.62, 0.12], [0.6, 0.62, 0.12], [0.5, 0.58, 0.1], [0.24, 0.62, 0.09], [0.76, 0.61, 0.09]];
+    C.forEach(([x, y, r], i) => { const cx = w * x, cy = h * y, rx = w * r, ry = rx * 0.62;
+      g.fillStyle = '#c8901e'; g.beginPath(); g.ellipse(cx, cy + ry * 0.12, rx, ry, i * 0.7, 0, 7); g.fill();
+      const gr = g.createRadialGradient(cx - rx * 0.3, cy - ry * 0.4, 1, cx, cy, rx); gr.addColorStop(0, '#ffe58a'); gr.addColorStop(1, '#eab23a'); g.fillStyle = gr; g.beginPath(); g.ellipse(cx, cy, rx * 0.94, ry * 0.88, i * 0.7, 0, 7); g.fill();
+      g.fillStyle = 'rgba(170,100,20,0.45)'; for (let k = 0; k < 4; k++) { g.beginPath(); g.arc(cx + Math.sin(i * 3 + k * 2.1) * rx * 0.5, cy + Math.cos(i * 5 + k * 1.3) * ry * 0.45, rx * 0.07, 0, 7); g.fill(); } }); }
   g.fillStyle = 'rgba(255,255,255,0.92)'; g.fillRect(w * 0.12, h * 0.8, w * 0.76, h * 0.11);
   text(g, name, w / 2, h * 0.855, h * 0.07, col, { max: w * 0.72 });
 }
@@ -118,12 +127,12 @@ export function cadburyWrapper(g, w, h) {
 // ---- Guinness: the harp (gold) and the wordmark (cream). The harp faces right: the curved forepillar at the left,
 // the neck sweeping over the top in an S, the sound box slanting down from the top right to the foot, the strings
 // between them shorter towards the back. part: 'frame' (the wood, gold), 'strings' (lighter gold), or both
-export function guinnessHarp(g, w, h, part = 'both') {
+export function guinnessHarp(g, w, h, part = 'both', frameCol = '#fff', stringCol = '#fff') {
   g.save(); g.scale(w / 120, h / 160); g.lineCap = 'round'; g.lineJoin = 'round';
   const neck = (x) => { const k = (x - 22) / 80; return 24 + Math.sin(k * Math.PI) * 14 - Math.sin(k * Math.PI * 2) * 7 - k * 6; };
   const box = (x) => 146 - (x - 34) * (124 / 68);
   if (part !== 'strings') {
-    g.fillStyle = g.strokeStyle = '#fff';
+    g.fillStyle = g.strokeStyle = frameCol;
     g.lineWidth = 11; g.beginPath(); g.moveTo(30, 150); g.bezierCurveTo(8, 112, 8, 64, 22, 24); g.stroke();                       // the forepillar, bowed
     g.beginPath(); g.ellipse(14, 88, 7, 14, 0.1, 0, 7); g.fill();                                                                // its carved swell
     g.lineWidth = 9; g.beginPath(); g.moveTo(22, neck(22)); for (let x = 26; x <= 102; x += 4) g.lineTo(x, neck(x)); g.stroke();  // the neck
@@ -133,12 +142,12 @@ export function guinnessHarp(g, w, h, part = 'both') {
     g.fillRect(24, 148, 26, 10);                                                                                                 // the foot
   }
   if (part !== 'frame') {
-    g.strokeStyle = '#fff'; g.lineWidth = 3.2;
+    g.strokeStyle = stringCol; g.lineWidth = 3.2;
     for (let i = 0; i < 8; i++) { const x = 30 + i * 8.5, top = neck(x) + 4, bot = box(x) - 6; if (bot - top > 6) { g.beginPath(); g.moveTo(x, top); g.lineTo(x, bot); g.stroke(); } }
   }
   g.restore();
 }
-export function guinnessWord(g, w, h) { text(g, 'GUINNESS', w / 2, h * 0.54, h * 0.92, '#fff', { font: SERIF, weight: 700, max: w }); }
+export function guinnessWord(g, w, h, col = '#fff') { text(g, 'GUINNESS', w / 2, h * 0.54, h * 0.92, col, { font: SERIF, weight: 700, max: w }); }
 
 // ---- print a drawing into something: a w x h canvas drawn once, read back; sample(u, v) (0..1, v down) -> [r, g, b, a] (0..1)
 const _prints = new Map();
@@ -168,3 +177,49 @@ export function brandRects(w, h, draw, maxW = 1e9, maxH = 1e9) {
   const res = []; for (const r of out) { const n = Math.ceil(r.w / maxW); for (let i = 0; i < n; i++) { const x0 = r.x + Math.round(i * r.w / n), x1 = r.x + Math.round((i + 1) * r.w / n); res.push({ x: x0, y: r.y, w: x1 - x0, h: r.h }); } }
   return res;
 }
+
+// ---- the atlas: 1024 x 512, laid out (in canvas pixels, x, y, w, h) with clear space round every picture
+export const ATLAS = { W: 1024, H: 512, bag: [24, 24, 300, 367], harp: [360, 24, 180, 240], word: [560, 24, 440, 81] };
+export const NULL_UV = [4 / 1024, 1 - 4 / 512];      // (a clear corner: nothing printed)
+export const WHITE_UV = [1006 / 1024, 1 - 494 / 512];      // (a white patch: for brandCutout, the vertex colours as they are)
+// a point in a picture (s across, t down, 0..1) -> its uv in the atlas
+export function atlasUV(name, s, t) { const [x, y, w, h] = ATLAS[name]; return [(x + s * w) / ATLAS.W, 1 - (y + t * h) / ATLAS.H]; }
+let _atlas = null;
+export function brandAtlas() {
+  if (_atlas) return _atlas;
+  const c = document.createElement('canvas'); c.width = ATLAS.W; c.height = ATLAS.H; const g = c.getContext('2d');
+  const at = (name, fn) => { const [x, y, w, h] = ATLAS[name]; g.save(); g.translate(x, y); fn(w, h); g.restore(); };
+  at('bag', (w, h) => walkersBag(g, w, h, 2, { bg: false }));
+  at('harp', (w, h) => guinnessHarp(g, w, h, 'both', '#d4a937', '#f2cf5c'));
+  at('word', (w, h) => guinnessWord(g, w, h, '#f3ead2'));
+  g.fillStyle = '#fff'; g.fillRect(990, 478, 32, 32);
+  const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 8; t.userData = { keep: true };
+  return (_atlas = t);
+}
+// the overlay: after the vertex colours, the atlas laid over them by its alpha
+export function overlayPatch(sh) {
+  sh.fragmentShader = sh.fragmentShader.replace('#include <map_fragment>', '')
+    .replace('#include <color_fragment>', '#include <color_fragment>\n#ifdef USE_MAP\n{ vec4 bt = texture2D(map, vMapUv); diffuseColor.rgb = mix(diffuseColor.rgb, bt.rgb, bt.a); }\n#endif');
+}
+// the flat lit material with the print (the pint, the far crisps): vcLambert plus the atlas
+let _bl = null;
+export function brandLambert() {
+  if (_bl) return _bl;
+  _bl = new THREE.MeshLambertMaterial({ vertexColors: true, map: brandAtlas() }); _bl.onBeforeCompile = overlayPatch; _bl.userData.keep = true; _bl.name = 'brand print';
+  return _bl;
+}
+// the print with nothing behind it (on a glass you can drain: pint.js pintModel): the atlas times the vertex colours,
+// its clear parts not drawn; the rest of that shape points at the white patch (WHITE_UV)
+let _bc = null;
+export function brandCutout() {
+  if (_bc) return _bc;
+  _bc = new THREE.MeshLambertMaterial({ vertexColors: true, map: brandAtlas(), alphaTest: 0.5 }); _bc.userData.keep = true; _bc.name = 'brand print (cut out)';
+  return _bc;
+}
+// a uv for every point of a shape: fn(position, normal) -> [u, v], or NULL_UV where it returns nothing
+export function setPrintUV(g, fn = null, none = NULL_UV) {
+  const p = g.attributes.position, n = g.attributes.normal, a = new Float32Array(p.count * 2), v = new THREE.Vector3(), nn = new THREE.Vector3();
+  for (let i = 0; i < p.count; i++) { v.fromBufferAttribute(p, i); if (n) nn.fromBufferAttribute(n, i); const uv = (fn && fn(v, nn)) || none; a[i * 2] = uv[0]; a[i * 2 + 1] = uv[1]; }
+  g.setAttribute('uv', new THREE.BufferAttribute(a, 2)); return g;
+}
+export const isNullUV = (u, v) => Math.abs(u - NULL_UV[0]) < 1e-5 && Math.abs(v - NULL_UV[1]) < 1e-5;
