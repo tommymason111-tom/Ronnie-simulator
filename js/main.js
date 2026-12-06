@@ -1973,7 +1973,8 @@ Character.hearers = () => { const a = [player.head]; if (net.connected && mp.hos
 director.startRemote = (id) => { if (!net.host && gameBegun && director.mode && (PAUSE_MODES[id] || id === 'imposter')) newGame(id, 'NEW GAME'); };      // (not before PLAY: 'restart' / 'warm' say what PLAY starts, once; this only catches a game up after)
 // power-ups turn up in the eating games (not Run the Pub, the Sweep or Imposter)
 loadSfx('power'); powerups = new PowerUps({ scene, room, items, player, sfx, words, net, mp, eatWhole: (it) => hooverEat(it),
-  enabled: () => director.running && !G.over && !paused && !['runpub', 'sweep', 'imposter', 'prophunt', 'snd'].includes(director.mode) && roomNum('powerups') > 0,
+  enabled: () => director.running && !G.over && !['runpub', 'sweep', 'imposter', 'prophunt', 'snd'].includes(director.mode) && roomNum('powerups') > 0,
+  held: () => paused,      // (the pause menu open: in a room the game runs on behind it, and a power-up's clock with it; on your own nothing runs)
   noSpawn: () => director.mode === 'date' });      // (DATE NIGHT: sat at the table all night, no power-ups turn up)
 mp.selfBody = () => selfBody;      // (your emotes play on your own body too)
 mp.onChat = (text, p) => { chatUI.add(p ? (p.name || 'PLAYER') : 'YOU', text, !p); };      // (typed chat is read, never spoken: the owner's call)

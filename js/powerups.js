@@ -56,7 +56,7 @@ export class PowerUps {
   }
   get mpOn() { return this.mp && this.mp.on; }
   // everything off (a new game)
-  reset() { this.reelEnd(false); for (const o of this.orbs) this.scene.remove(o.obj); this.orbs = []; this.active = {}; this.endSuck(); this.nextT = 18; if (this.player) this.player.puSpeed = 1; if (this.vortex) this.vortex.visible = false; this.drawHud(); }
+  reset() { this.reelEnd(false); this.reelVis(false); for (const o of this.orbs) this.scene.remove(o.obj); this.orbs = []; this.active = {}; this.endSuck(); this.nextT = 18; if (this.player) this.player.puSpeed = 1; if (this.vortex) this.vortex.visible = false; this.drawHud(); }
   mul() { return this.active.double > 0 ? 2 : 1; }
 
   // ---------------- orbs ----------------
@@ -80,18 +80,21 @@ export class PowerUps {
     // THE REEL: the orb's gone, and a fruit-machine reel spins through the power-ups before it lands on yours (tap it to
     // stop it early). Developer mode's give() lands straight away
     if (o.dev) { this.land(o); return; }
-    this.reelEnd(true); this.reel = { o, t: 0, next: 0, i: Math.floor(Math.random() * KINDS.length), gap: 0.055 }; this.reelEl().hidden = false;
+    this.reelEnd(true); this.reel = { o, t: 0, next: 0, i: Math.floor(Math.random() * KINDS.length), gap: 0.055 }; this.reelVis(true);
     this.sfx('powerup', null, 0.6); juice.pop(null, 'reel');
   }
   // the reel at the top of the screen (a phone or a computer: tap it to stop); in a headset its icon pops up in front of you
   reelEl() {
     if (this.rEl) return this.rEl;
-    const e = this.rEl = document.createElement('div'); e.id = 'pu-reel'; e.hidden = true;
+    const e = this.rEl = document.createElement('div'); e.id = 'pu-reel';
     Object.assign(e.style, { position: 'fixed', top: '96px', left: '50%', transform: 'translateX(-50%)', zIndex: 41, display: 'flex', alignItems: 'center', gap: '8px', padding: '6px 14px 6px 8px', background: 'rgba(0,0,0,.78)', border: '3px solid #f0b440', borderRadius: '16px', color: '#fff', fontFamily: 'Arial, sans-serif', fontWeight: 900, fontSize: '14px', pointerEvents: 'auto', touchAction: 'none', boxShadow: '0 0 18px rgba(240,180,64,.6)' });
     e.innerHTML = '<b style="display:inline-block;width:44px;height:44px;line-height:44px;text-align:center;font-size:30px;background:#222;border-radius:10px;overflow:hidden"></b><span></span>';
     e.addEventListener('pointerdown', (ev) => { ev.preventDefault(); ev.stopPropagation(); this.reelStop(); });
-    document.body.appendChild(e); return e;
+    e.style.display = 'none'; document.body.appendChild(e); return e;
   }
+  // (shown and hidden by its display: its inline display:flex beat the hidden attribute, so `hidden = true` never hid it and
+  // every power-up's card stayed up for good: owner, 2026-12-06)
+  reelVis(on) { const e = on ? this.reelEl() : this.rEl; if (e) e.style.display = on ? 'flex' : 'none'; }
   reelShow(k, done) {
     const P = POWERUPS[k], e = this.reelEl(); e.firstChild.textContent = P.icon; e.style.borderColor = P.css; e.lastChild.textContent = done ? P.name + '!' : 'TAP TO STOP'; e.lastChild.style.color = done ? P.css : '#ccc';
     e.firstChild.style.transform = 'scale(' + (done ? 1.25 : 1) + ')';
@@ -107,7 +110,7 @@ export class PowerUps {
     this.reelShow(KINDS[r.i], false); this.sfx('tick', null, 0.3); r.gap *= 1.16; r.next = r.gap;
   }
   // (land: whatever's still spinning lands now, so a second orb never loses the first)
-  reelEnd(land) { const r = this.reel; if (!r) return; this.reel = null; if (land && !r.done) this.land(r.o); if (this.rEl) this.rEl.hidden = true; }
+  reelEnd(land) { const r = this.reel; if (!r) return; this.reel = null; if (land && !r.done) this.land(r.o); this.reelVis(false); }
   land(o) {
     const P = POWERUPS[o.k];
     this.sfx('powerup', null, 1, 'pu_' + o.k); if (!o.dev) track('powers');
@@ -172,27 +175,31 @@ export class PowerUps {
   // ---------------- every frame ----------------
   update(dt, time) {
     const on = this.enabled();
-    if (!on) { if (this.orbs.length || Object.keys(this.active).length) this.reset(); return; }
+    if (!on) { if (this.orbs.length || Object.keys(this.active).length || this.reel || this.hudHtml || this.reelUp()) this.reset(); return; }      // (a reel mid-spin or a chip left up goes too)
+    const held = !!(this.held && this.held());      // (the pause menu open in a room: the game runs on behind it, so a power-up's clock does too, but nothing's picked up)
     // the host (or a solo game) puts new ones down now and then: never more than two about
     if (this.noSpawn && this.noSpawn()) { if (this.orbs.length) for (const o of this.orbs.slice()) this.drop(o); }
-    else if (!this.mpOn || this.mp.host) { this.nextT -= dt; if (this.nextT <= 0) { this.nextT = 25 + Math.random() * 15; if (this.orbs.length < 2) this.spawnOne(); } }
+    else if (!held && (!this.mpOn || this.mp.host)) { this.nextT -= dt; if (this.nextT <= 0) { this.nextT = 25 + Math.random() * 15; if (this.orbs.length < 2) this.spawnOne(); } }
     const P = this.player, head = P.head, reach = 0.75 + 0.35 * P.scale;
     for (const o of this.orbs.slice()) {
       o.age += dt; const g = o.obj; g.position.y = o.y0 + Math.sin(time * 2.4 + o.age) * 0.08; g.userData.core.rotation.y += dt * 2; g.userData.core.rotation.x += dt * 1.3;
       g.userData.ring.rotation.x = Math.PI / 2 + Math.sin(time * 1.7) * 0.4; g.userData.ring.rotation.y += dt * 1.5;
       g.visible = o.age < 40 || Math.sin(o.age * 14) > 0;           // (blinking: about to go)
       if (o.age > 45) { this.drop(o); continue; }
-      if (Math.hypot(head.x - g.position.x, head.z - g.position.z) < reach && head.y > g.position.y - 1.6) this.take(o);
+      if (!held && Math.hypot(head.x - g.position.x, head.z - g.position.z) < reach && head.y > g.position.y - 1.6) this.take(o);
     }
     this.reelStep(dt);
+    // (the safety: a card whose power-up isn't on any more goes, whatever left it there: no reel running, or a landed one whose power-up has gone)
+    if (this.reelUp() && (!this.reel || (this.reel.done && POWERUPS[this.reel.o.k].dur && !(this.active[this.reel.o.k] > 0)))) this.reelEnd(false), this.reelVis(false);
     for (const k in this.active) { this.active[k] -= dt; if (this.active[k] <= 0) { delete this.active[k]; if (k === 'hoover') this.endSuck(); this.sfx('powerdown', null, 0.5);
       // (it's worn off: say so, with a dull blink, so it reads with the sound off)
-      this.words.show(`${POWERUPS[k].name} OVER`, P.head.clone().addScaledVector(P.fwd, 0.8 * P.scale).add({ x: 0, y: 0.1, z: 0 }), '#9e9e9e', 0.09 * P.scale, 1.2); juice.flash(0x607d8b, 0.18, 0.4, 'powerdown'); } }
+      this.words.show(`${POWERUPS[k].name} OVER`, P.head.clone().addScaledVector(P.fwd, 0.8 * P.scale).add({ x: 0, y: 0.1, z: 0 }), '#9e9e9e', 0.09 * P.scale, 1.2); juice.flash(0x607d8b, 0.18, 0.4, 'powerdown'); this.hudT = 0; } }      // (its chip goes this frame)
     if (this.active.hoover > 0) this.hoover(dt); else if (this.vortex) this.vortex.visible = false;
     this.pull(dt);
     P.puSpeed = this.active.speed > 0 ? 1.8 : 1;
     this.hudT = (this.hudT || 0) - dt; if (this.hudT <= 0) { this.hudT = 0.25; this.drawHud(); }
   }
+  reelUp() { return !!(this.rEl && this.rEl.style.display !== 'none'); }
   // what's on, and for how long (top middle of the screen)
   drawHud() {
     const parts = []; for (const k in this.active) { const P = POWERUPS[k]; parts.push(`<div style="background:rgba(0,0,0,.72);border:2px solid ${P.css};color:${P.css};border-radius:14px;padding:4px 10px;font-weight:900;font-size:13px;white-space:nowrap">${P.icon} ${P.name} ${Math.ceil(this.active[k])}s</div>`); }
