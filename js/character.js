@@ -10,7 +10,8 @@ import { canvasTex, fitText, roundRect, blobTex } from './textures.js';
 import { Dialogue, BANKS } from './dialogue.js';
 import { sfx, babble } from './audio.js';
 import { voiceLine, cancelLine } from './voices.js';
-import { sayWithDirections, lineParts } from './narrator.js';      // (a *stage direction* in a line: the narrator says it)
+import { sayWithDirections, lineParts } from './narrator.js';
+import { addTail, placeTail, drawnFor, tailColours, BUB_W, BUB_H, BOX, TIP_GAP, BUBBLE_FONT } from './bubblesight.js';      // (speech bubbles: only for people you can see, and their tails)      // (a *stage direction* in a line: the narrator says it)
 const MAX_TALKERS = 2;      // (how many people can be talking at once, around any one player)
 export const TALK_RANGE = 12;      // (metres: further than this from every player, nobody chats. Voices fade out by audio.js HEAR_RANGE)
 import { TUNING } from './config.js';
@@ -19,8 +20,6 @@ import { MODE_LINES, modeGroup, modeBank, STRICT } from './modelines.js';
 import { toYou } from './youname.js';      // (lines to Ron, when you're playing as someone else: your name)
 const PHONE_UI = typeof navigator !== 'undefined' && (/iPhone|iPad|iPod|Android/i.test(navigator.userAgent) || (navigator.maxTouchPoints > 1 && /Macintosh/.test(navigator.userAgent)));
 
-// (the speech bubble's tail tip: this far below the picture's middle, as a share of its height: drawBubble)
-const BUB_TIP = 236 / 512;
 const _v = new THREE.Vector3(), _v2 = new THREE.Vector3(), _vTop = new THREE.Vector3(), _WUP = new THREE.Vector3(0, 1, 0), _q = new THREE.Quaternion(), _q2 = new THREE.Quaternion();
 export const KO_IMPULSE = 6;          // N·s — anything harder than this knocks someone out
 export const ATK_GRACE = 1.5;       // s after an attack ends that its attacker still can't be hit (the get-away)
@@ -48,31 +47,36 @@ export class Character {
     const blob = new THREE.Mesh(new THREE.PlaneGeometry(0.8, 0.8), new THREE.MeshBasicMaterial({ map: blobTex(), transparent: true, depthWrite: false }));
     blob.rotation.x = -Math.PI / 2; blob.position.y = 0.004; this.fx.add(blob);
 
-    // speech bubble
+    // speech bubble (its picture's sharp at any size: mipmapped, so it shrinks smoothly from far off instead of breaking
+    // up into smeared, half-missing letters, the owner's iPhone 2.31.259; whether it shows: bubblesight.js)
     this.bubbleCanvas = document.createElement('canvas');
-    this.bubbleK = PHONE_UI ? 0.75 : 1; this.bubbleCanvas.width = 1024 * this.bubbleK; this.bubbleCanvas.height = 512 * this.bubbleK;      // (a phone: 3/4 size, still sharp at phone size; ~1MB less each, with a whole squad that adds up)
+    this.bubbleK = PHONE_UI ? 0.75 : 1; this.bubbleCanvas.width = BUB_W * this.bubbleK; this.bubbleCanvas.height = BUB_H * this.bubbleK;      // (a phone: 3/4 size, still sharp at phone size; ~1MB less each, with a whole squad that adds up)
     this.bubbleTex = new THREE.CanvasTexture(this.bubbleCanvas);
     this.bubbleTex.colorSpace = THREE.SRGBColorSpace;
-    this.bubbleTex.generateMipmaps = false; this.bubbleTex.minFilter = THREE.LinearFilter;
+    this.bubbleTex.generateMipmaps = true; this.bubbleTex.minFilter = THREE.LinearMipmapLinearFilter;
     this.bubble = new THREE.Sprite(new THREE.SpriteMaterial({ map: this.bubbleTex, transparent: true, depthTest: false, depthWrite: false }));
     this.bubble.renderOrder = 12;
-    this.bubble.scale.set(1.2, 0.6, 1);
+    this.bubble.scale.set(1.2, 1.2 * BUB_H / BUB_W, 1);
+    addTail(this.bubble);
     // up close (someone in your face for their attack), a full-size bubble filled the screen and ran off both edges: it's
     // sized for the distance it's seen from as it's drawn (full size from ~2m out). userData.head is the top of their head
-    // as it's drawn (headTop: sitting, a bigger stage, an emote's stretch), and the tail's tip sits just over it
-    { const bub = this.bubble, cp = new THREE.Vector3(); bub.userData.head = new THREE.Vector3();
-      // (sized for how far away it is; lifted by main.js's notification referee if something's in the way: userData.lift)
-      bub.userData.place = (camPos) => { const hd = bub.userData.head, dist = hd.distanceTo(camPos), u = bub.userData;
+    // as it's drawn (headTop: sitting, a bigger stage, an emote's stretch), and the tail's tip (userData.tip) sits just
+    // over it, or just over a player's name tag (userData.tagTop, main.js SquadPuppet: the bubble never covers it)
+    { const bub = this.bubble, cp = new THREE.Vector3(), anc = new THREE.Vector3(); bub.userData.head = new THREE.Vector3(); bub.userData.tip = new THREE.Vector3();
+      // (sized for how far away it is; lifted by main.js's notification referee if something's in the way: userData.lift.
+      // Lifted or moved aside, the tail's tip stays put: it stretches to reach them)
+      bub.userData.place = (camPos) => { const u = bub.userData; anc.copy(u.head); if (u.tagTop != null && u.tagTop > anc.y) anc.y = u.tagTop; const dist = anc.distanceTo(camPos);
         // (a phone or computer screen: from far off it grows to keep about 9% of the screen's height, up to 2.5x, so the words stay readable: main.js sets fovT)
         let k = Math.min(1, Math.max(0.35, dist * 0.46)); if (u.fovT) k = Math.max(k, Math.min(2.5, 0.3 * u.fovT * dist)); k *= (u.away ? 0.6 : 1) * (u.shrink || 1);
-        // (the tail's tip goes just over the top of the head: the sprite's middle is BUB_TIP of its height above the tip,
-        // along the camera's own up (a sprite is drawn square to the camera), so it lines up looking down at someone too)
-        bub.scale.set(1.2 * k, 0.6 * k, 1); bub.position.copy(hd).addScaledVector(_WUP, 0.03 + 0.03 * k + (u.lift || 0)).addScaledVector(u.camUp || _WUP, BUB_TIP * 0.6 * k);
+        // (the bubble's middle is TIP_GAP of its pixels over the tip, along the camera's own up (a sprite is drawn square to
+        // the camera), so it lines up looking down at someone too)
+        bub.scale.set(1.2 * k, 1.2 * k * BUB_H / BUB_W, 1); u.tip.copy(anc).addScaledVector(_WUP, 0.03 + 0.03 * k);
+        bub.position.copy(u.tip).addScaledVector(_WUP, u.lift || 0).addScaledVector(u.camUp || _WUP, TIP_GAP * bub.scale.x / BUB_W);
         if (u.side) bub.position.add(u.side); if (u.away) bub.position.add(u.away); bub.updateMatrixWorld(); };
       // (a headset, someone close (Date Night's date across the table): a smaller bubble off to the side of their head, so
       // it never sits on their face or the middle of your view)
       bub.onBeforeRender = (r, sc, cam) => { cam.getWorldPosition(cp); const u = bub.userData; (u.camUp || (u.camUp = new THREE.Vector3())).setFromMatrixColumn(cam.matrixWorld, 1).normalize(); const near = r.xr.isPresenting && u.head.distanceTo(cp) < 2.6;
-        u.away = near ? (u.away || new THREE.Vector3()).setFromMatrixColumn(cam.matrixWorld, 0).setY(0).normalize().multiplyScalar(0.5) : null; u.place(cp); }; }
+        u.away = near ? (u.away || new THREE.Vector3()).setFromMatrixColumn(cam.matrixWorld, 0).setY(0).normalize().multiplyScalar(0.5) : null; u.place(cp); placeTail(bub, cam, r); drawnFor(bub, r, cam); }; }
     this.bubble.visible = false;
     scene.add(this.bubble);
 
@@ -229,11 +233,25 @@ export class Character {
     this.voicePending = false;
     if (globalThis.RS_ATKSCENE) { (globalThis.RS_ATKWAIT || (globalThis.RS_ATKWAIT = [])).push(() => this.showLine(text, pri, dur)); return; }      // (a line whose clip arrived during an attack's scene: after it)
     if (this.lineRaw != null && toYou(this.lineRaw) !== text) this.lineRaw = null;      // (a line that didn't come through say(): sent as it is)
-    this.drawBubble(text);
-    this.bubble.visible = true;
+    this.bubbleStyle = null; this.drawBubble(text);
+    this.bubble.visible = true; this.bubble.userData.recheck = true;
     this.speakT = Math.max(2.2 + text.length * 0.055, dur + 0.6);
     this.speakPri = pri;
     this.quietT = 0;
+  }
+
+  // a player's typed chat (a room): a dark bubble over them, above their name tag (main.js SquadPuppet), shown, hidden
+  // and moved like everyone's lines (bubblesight.js, main.js arbitrateNotes)
+  showChat(text, dur = 0) {
+    if (globalThis.RS_ATKSCENE) { (globalThis.RS_ATKWAIT || (globalThis.RS_ATKWAIT = [])).push(() => this.showChat(text, dur)); return; }
+    this.bubbleStyle = 'chat'; this.drawBubble(text); this.bubble.visible = true; this.bubble.userData.recheck = true;
+    this.speakT = Math.max(2.5 + text.length * 0.07, dur + 0.6); this.speakPri = 3; this.quietT = 0;
+  }
+  // the bubble's time running out, for a body nothing else runs (a player's, a host's character on a joining player's game)
+  tickBubble(dt) {
+    if (this.speakT > 0) { this.speakT -= dt; if (this.speakT <= 0) this.bubble.visible = false; }
+    this.bubbleRest(dt);
+    if (globalThis.RS_ATKSCENE && this.bubble && this.bubble.visible) { this.bubble.visible = false; this.inkHid = true; }      // (an attack's scene is on: no bubbles over it; main.js brings it back after)
   }
 
   // A BUBBLE NOBODY'S SPEAKING IN lets go of its picture (the canvas and its copy on the chip, ~2.4MB each): a full pub of
@@ -246,26 +264,25 @@ export class Character {
     this.bubbleUp = false; this.bubbleTex.dispose(); this.bubbleCanvas.width = this.bubbleCanvas.height = 0;
   }
   drawBubble(text) {
-    const cv = this.bubbleCanvas, again = !cv.width;
-    if (again) { cv.width = 1024 * (this.bubbleK || 1); cv.height = 512 * (this.bubbleK || 1); }
-    const g = cv.getContext('2d'), w = 1024, h = 512; g.setTransform(this.bubbleK || 1, 0, 0, this.bubbleK || 1, 0, 0);
-    if (again) g.textBaseline = 'middle';      // (as a bubble drawn before left it: the name's drawn just where it always was)
+    const cv = this.bubbleCanvas, again = !cv.width, K = this.bubbleK || 1;
+    if (again) { cv.width = BUB_W * K; cv.height = BUB_H * K; }
+    const g = cv.getContext('2d'), w = BUB_W, B = BOX, chat = this.bubbleStyle === 'chat'; g.setTransform(K, 0, 0, K, 0, 0);
     this.bubbleUp = true; this.bubbleIdle = 0; this.bubbleText = text;
-    g.clearRect(0, 0, w, h);
-    g.fillStyle = 'rgba(0,0,0,0.25)'; roundRect(g, 26, 26, w - 40, h - 130, 60); g.fill();
-    g.fillStyle = '#ffffff'; roundRect(g, 16, 16, w - 40, h - 130, 60); g.fill();
-    g.beginPath(); g.moveTo(w / 2 - 20, h - 116); g.lineTo(w / 2 + 60, h - 116); g.lineTo(w / 2, h - 20); g.closePath(); g.fill();      // (the tail's tip in the middle, at the bottom: BUB_TIP)
-    g.lineWidth = 10; g.strokeStyle = this.color;
-    roundRect(g, 16, 16, w - 40, h - 130, 60); g.stroke();
-    g.beginPath(); g.moveTo(w / 2 - 20, h - 112); g.lineTo(w / 2, h - 20); g.lineTo(w / 2 + 60, h - 112); g.stroke();
-    g.fillStyle = '#ffffff'; g.fillRect(w / 2 - 14, h - 125, 70, 14);
-    g.font = '900 38px Arial'; g.fillStyle = this.color; g.textAlign = 'left'; g.fillText(this.name.toUpperCase(), 56, 64);      // (the line itself as big as it'll go: short lines up to 92px, long ones wrapped to fill the bubble)
-    const lp = lineParts(text);
-    if (!lp.has) fitText(g, text, 44, 78, w - 104, h - 212, 92, { color: '#111', lineGap: 1.06 });
-    else { fitText(g, lp.say || '…', 44, 80, w - 104, (h - 230) * 0.6, 80, { color: '#111', lineGap: 1.06 });      // (what they say, then what the narrator says they did, in italics)
-      let f = 40, lines; const wrapI = (t) => { const out = []; let cur = ''; for (const wd of t.split(' ')) { const n = cur ? cur + ' ' + wd : wd; if (g.measureText(n).width > w - 120 && cur) { out.push(cur); cur = wd; } else cur = n; } if (cur) out.push(cur); return out; };
-      do { g.font = `italic 700 ${f}px Arial`; lines = wrapI(lp.dir); f -= 2; } while (lines.length * (f + 6) > (h - 230) * 0.4 && f > 16);
-      g.fillStyle = '#555'; g.textAlign = 'center'; g.textBaseline = 'middle'; lines.forEach((l, i) => g.fillText(l, w / 2 - 4, 84 + (h - 230) * 0.6 + (i + 0.5) * (f + 6))); }
+    g.clearRect(0, 0, w, BUB_H);
+    // (a player's typed chat: dark, so you can tell it from the squad's white ones; its name's on their tag)
+    const fill = chat ? '#0c0c10' : '#ffffff', edge = chat ? '#ffffff' : this.color;
+    g.fillStyle = 'rgba(0,0,0,0.25)'; roundRect(g, B.x + 10, B.y + 10, B.w, B.h, 60); g.fill();
+    g.fillStyle = fill; roundRect(g, B.x, B.y, B.w, B.h, 60); g.fill();
+    g.lineWidth = 10; g.strokeStyle = edge; roundRect(g, B.x, B.y, B.w, B.h, 60); g.stroke();
+    tailColours(this.bubble, edge, fill);      // (the tail's its own two wedges: bubblesight.js)
+    if (chat) { fitText(g, text, B.x + 40, B.y + 34, B.w - 80, B.h - 68, 96, { color: '#fff', font: BUBBLE_FONT, lineGap: 1.06 }); this.bubbleTex.needsUpdate = true; return; }
+    g.font = `900 38px ${BUBBLE_FONT}`; g.fillStyle = this.color; g.textAlign = 'left'; g.textBaseline = 'middle'; g.fillText(this.name.toUpperCase(), B.x + 40, B.y + 36);      // (the line itself as big as it'll go: short lines up to 92px, long ones wrapped to fill the bubble)
+    const lp = lineParts(text), tx = B.x + 28, ty = B.y + 62, tw = B.w - 64;
+    if (!lp.has) fitText(g, text, tx, ty, tw, 300, 92, { color: '#111', font: BUBBLE_FONT, lineGap: 1.06 });
+    else { fitText(g, lp.say || '…', tx, ty + 2, tw, 282 * 0.6, 80, { color: '#111', font: BUBBLE_FONT, lineGap: 1.06 });      // (what they say, then what the narrator says they did, in italics)
+      let f = 40, lines; const wrapI = (t) => { const out = []; let cur = ''; for (const wd of t.split(' ')) { const n = cur ? cur + ' ' + wd : wd; if (g.measureText(n).width > tw - 16 && cur) { out.push(cur); cur = wd; } else cur = n; } if (cur) out.push(cur); return out; };
+      do { g.font = `italic 700 ${f}px Arial, sans-serif`; lines = wrapI(lp.dir); f -= 2; } while (lines.length * (f + 6) > 282 * 0.4 && f > 16);
+      g.fillStyle = '#555'; g.textAlign = 'center'; g.textBaseline = 'middle'; lines.forEach((l, i) => g.fillText(l, B.x + B.w / 2, ty + 6 + 282 * 0.6 + (i + 0.5) * (f + 6))); }
     this.bubbleTex.needsUpdate = true;
   }
 
@@ -651,9 +668,7 @@ export class Character {
   // multiplayer (someone else is the host): every body part follows where the host says it is
   netUpdate(dt) {
     const r = this.rag, tg = this.netTarget;
-    if (this.speakT > 0) { this.speakT -= dt; if (this.speakT <= 0) this.bubble.visible = false; }
-    this.bubbleRest(dt);
-    if (globalThis.RS_ATKSCENE && this.bubble && this.bubble.visible) { this.bubble.visible = false; this.inkHid = true; }      // (an attack's scene is on: no bubbles over it; main.js brings it back after)
+    this.tickBubble(dt);
     if (tg && r.list) { const k = Math.min(1, dt * 14);
       if (r.mode !== 'anim') r.setMode('anim', 0);
       r.list.forEach((p, i) => { const a = tg[i]; if (!a) return; const b = p.body;

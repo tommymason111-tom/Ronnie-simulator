@@ -6,6 +6,7 @@ import { buildRoom } from './room.js';
 import { buildGrid } from './levels/grid.js';
 import { ItemManager } from './foods.js';
 import { Character } from './character.js';
+import { bubbleSight, bubbleFade, BOX_FW, BOX_FH } from './bubblesight.js';      // (speech bubbles: only for people you can see)
 import { Crumbs, Words, Tint, Puffs, Sauce } from './fx.js';
 import { Gait } from './gait.js';
 import { Player } from './player.js';
@@ -1657,7 +1658,7 @@ function frame(simDt) {
   // so it keeps running there
   const held = !!(attackFx.inCutscene && !net.connected);
   setHush(held);
-  { const ink = attackFx.inScene; for (const c of cast) if (c.bubble) { if (ink) { if (c.bubble.visible) { c.bubble.visible = false; c.inkHid = true; } } else if (c.inkHid) { c.inkHid = false; if (c.speakT > 0) c.bubble.visible = true; } } }      // (Ben's ink film: no speech bubbles over it, back after if still talking)
+  { const ink = attackFx.inScene; for (const c of Character.ALL) if (c.bubble) { if (ink) { if (c.bubble.visible) { c.bubble.visible = false; c.inkHid = true; } } else if (c.inkHid) { c.inkHid = false; if (c.speakT > 0) c.bubble.visible = true; } } }      // (Ben's ink film: no speech bubbles over it, back after if still talking)
   if (held) { attackFx.update(dt); if (player.flatMode) { updateTouchUI(); touch.busy(true); } G.fpsFrames++; G.fpsT += dt; if (G.fpsT >= 1) { G.fps = Math.round(G.fpsFrames / G.fpsT); G.fpsFrames = 0; G.fpsT = 0; }
     if (simDt == null) renderer.render(scene, camera); return; }
   items.update(dt); foodDetail.update(dt, items.items, player.head);
@@ -1723,7 +1724,7 @@ function frame(simDt) {
     banner.material.opacity = bannerT < 0.4 ? bannerT / 0.4 : 1;
     if (bannerT <= 0) banner.visible = false;
   }
-  arbitrateNotes();
+  arbitrateNotes(dt);
 
   // fps (shown on the wrist so you can check you're at 72)
   G.fpsFrames++; G.fpsT += dt;
@@ -2049,7 +2050,7 @@ if (window.ronnieMP && window.ronnieMP.role && !net.host) director.remote = true
 const CHAR_ALIAS = { aidano: 'aidan' };
 net.makeAvatar = (p) => { if (!p.char) return null; p.char = CHAR_ALIAS[p.char] || p.char; if (p.char !== 'tommy' && !SQUAD_MP[p.char]) p.char = 'ronnie'; return new SquadPuppet(p); };   // (Ronnie too: his full-body model)
 // which way a pose faces (its yaw), and a phone player's hand as it sits relative to them: [right-ish, up, forward-ish]
-const _Y = new THREE.Vector3(0, 1, 0);
+const _Y = new THREE.Vector3(0, 1, 0), _tagTop = new THREE.Vector3();
 function yawOfQ(q) { const f = new THREE.Vector3(0, 0, -1).applyQuaternion(new THREE.Quaternion(q[0], q[1], q[2], q[3])); return Math.atan2(f.x, f.z); }
 function localHand(m) { const v = new THREE.Vector3(m.rh[0] - m.h[0], m.rh[1] - m.h[1], m.rh[2] - m.h[2]).applyAxisAngle(_Y, -yawOfQ(m.q)); return [v.x, v.y, v.z]; }
 // the squad's faces for the name tags (loaded once each; every tag waiting on one is redrawn when it arrives)
@@ -2136,7 +2137,7 @@ class SquadPuppet {
     return { ...B, h: cr(P0.h, A.h, B.h, P3.h), rh: cr(P0.rh, A.rh, B.rh, P3.rh), l: cr(P0.l, A.l, B.l, P3.l), q: [q.x, q.y, q.z, q.w], fcv, rl };
   }
   // Imposter: a body (flat out where they were killed), hidden (a ghost, or down a trapdoor), or an imposter's mate (red tag)
-  impVis(v) { const r = this.c.rag; if (r.group) r.group.visible = v; if (this.c.fx) this.c.fx.visible = v; if (this.c.prop) this.c.prop.visible = v && !this.emote.active; this.tag.visible = v && !this.p.self && !this.noTag; if (!v) { if (this.chatS) this.chatS.visible = false; this.emote.active && this.emote.stop && this.emote.stop(); } }
+  impVis(v) { const r = this.c.rag; if (r.group) r.group.visible = v; if (this.c.fx) this.c.fx.visible = v; if (this.c.prop) this.c.prop.visible = v && !this.emote.active; this.tag.visible = v && !this.p.self && !this.noTag; if (!v) { if (this.c.bubble) this.c.bubble.visible = false; this.emote.active && this.emote.stop && this.emote.stop(); } }
   // Imposter: a body, laid out on its back like the chalk outline at a crime scene: one arm up by the head, the other
   // down by the side, the legs apart, the head lolled to one side. It drops into it (no flailing ragdoll)
   layOut(dt) {
@@ -2166,7 +2167,7 @@ class SquadPuppet {
     const q = _proneQ.setFromAxisAngle(_X1, Math.PI / 2 * k); for (const n in r.pose) r.pose[n].premultiply(q);
     r.bob = -0.66 * kH * k; r.root.x = this.pos.x + (A.x - this.pos.x) * k; r.root.z = this.pos.z + (A.z - this.pos.z) * k; r.yaw = A.yaw;
     if (!P && k <= 0) { this.proneAt = null; this.yaw = A.yaw; }
-    r.animate(dt); r.sync(); this.c.fx.position.set(r.root.x, 0, r.root.z); this.placeTag();
+    r.animate(dt); r.sync(); this.c.fx.position.set(r.root.x, 0, r.root.z); this.placeTag(dt);
   }
   update(dt, pose) {
     if (!this.impBody) this.layK = 0;
@@ -2194,7 +2195,7 @@ class SquadPuppet {
     // knocked flat: a limp ragdoll (like the NPCs), then up again where they landed
     if (this.down > 0) { this.down -= dt; r.sync(); const pl = r.parts.pelvis.body.position; c.fx.position.set(pl.x, 0, pl.z);
       if (this.down <= 0) { c.state = 'idle'; c.setIdlePose(c.t); r.pose.head.identity(); r.getUp(0.9); }
-      this.placeTag(); return; }
+      this.placeTag(dt); return; }
     // (which way they face, from their head's turn alone: worked out from the look direction, it went wild whenever they
     // looked down at food or up at the ceiling, and their own emote camera ended up round the side or behind them)
     const q = _avQ.set(...pose.q), f = new THREE.Vector3(0, 0, -1).applyQuaternion(q); _avE.setFromQuaternion(q, 'YXZ'); let yaw = _avE.y + Math.PI;      // (f: where they look, for the head's nod below)
@@ -2220,7 +2221,7 @@ class SquadPuppet {
     // an emote off the wheel: the whole body does it (a VR player's arms stay their own real arms)
     // (a VR player's emote is the whole body too: their real arms would only fight it and flail about)
     const em = this.emote.active ? this.emote.update(dt, false) : 0;
-    if (em > 0) { r.animate(dt); r.sync(); this.emote.place(); c.fx.position.set(this.pos.x, 0, this.pos.z); this.placeTag(); return; }
+    if (em > 0) { r.animate(dt); r.sync(); this.emote.place(); c.fx.position.set(this.pos.x, 0, this.pos.z); this.placeTag(dt); return; }
     // a VR player's arms are their real arms: shoulder to elbow to hand, wherever they hold them.
     // A phone player's arm hangs naturally and only comes up to hit something (a swing or punch we were told
     // about) or to eat (hand up at the mouth), then drops back down
@@ -2271,7 +2272,7 @@ class SquadPuppet {
     if (!em && pose.fc && r.handPose) for (const [side, o] of [['R', 0], ['L', 5]]) { const hp = r.handPose['lArm' + side], s5 = pose.fc.slice(o, o + 5); if (!hp || s5[1] === '-') continue;
       const d = (i) => pose.fcv && pose.fcv[o + i] != null ? pose.fcv[o + i] : (s5.charCodeAt(i) - 48) / 9, curl = (d(1) + d(3) + d(4)) / 3, mid = d(2); hp.curl += (curl - hp.curl) * Math.min(1, dt * 15); hp.mid += (mid - hp.mid) * Math.min(1, dt * 15); hp.netF = r.frameNo; }      // (netF: gait.js leaves these fingers alone)
     if (!em && c.flinchDir) c.applyFlinch(dt);      // (a hit: the flinch, leaning off the shot, on top of the pose (Search & Destroy: snd.js hitReact); it was only ever applied to the squad, so a player never showed it)
-    r.animate(dt); r.sync(); if (em) this.emote.place(); c.fx.position.set(this.pos.x, 0, this.pos.z); this.placeTag();
+    r.animate(dt); r.sync(); if (em) this.emote.place(); c.fx.position.set(this.pos.x, 0, this.pos.z); this.placeTag(dt);
   }
   headPos() { return this.c.headPos(new THREE.Vector3()); }
   fwd() { return new THREE.Vector3(Math.sin(this.yaw), 0, Math.cos(this.yaw)); }
@@ -2333,23 +2334,17 @@ class SquadPuppet {
     if (!this.p.self) this.drawChat(text, 0);      // (typed chat isn't spoken)
   }
   sayLine(text) { if (!voiceLine(this.p.char, text, this.c.headPos(new THREE.Vector3()), { key: 'chat_' + (this.p.id || this.p.name), onStart: (dur) => this.drawChat(text, dur) })) this.drawChat(text, 0); }      // (one of their character's own lines, with its clip: ronnie.js)
-  drawChat(text, dur = 0) {
-    if (!this.chatS) { const c = document.createElement('canvas'); c.width = 512; c.height = 200; this.chatC = c; this.chatT = new THREE.CanvasTexture(c); this.chatT.colorSpace = THREE.SRGBColorSpace;
-      this.chatS = new THREE.Sprite(new THREE.SpriteMaterial({ map: this.chatT, depthTest: false, transparent: true })); this.chatS.renderOrder = 13; scene.add(this.chatS); }
-    const g = this.chatC.getContext('2d'); g.clearRect(0, 0, 512, 200);
-    let f = 34, lines; do { g.font = `700 ${f}px Arial`; lines = wrapText(g, text, 460); f -= 2; } while (lines.length > 3 && f > 18);
-    const lh = f + 8, h = lines.length * lh + 30;
-    g.fillStyle = 'rgba(12,12,16,0.94)'; g.beginPath(); g.roundRect(6, 6, 500, h, 26); g.fill(); g.lineWidth = 4; g.strokeStyle = '#fff'; g.stroke();
-    g.beginPath(); g.moveTo(230, h + 4); g.lineTo(256, h + 34); g.lineTo(282, h + 4); g.fill();
-    g.fillStyle = '#fff'; g.textAlign = 'center'; g.textBaseline = 'middle'; lines.forEach((l, i) => g.fillText(l, 256, 6 + 15 + lh / 2 + i * lh));
-    this.chatT.needsUpdate = true; this.chatS.scale.set(0.9, 0.9 * 200 / 512, 1); this.chatS.visible = true; this.chatUntil = performance.now() + Math.max(2500 + text.length * 70, dur * 1000 + 600);
-  }
-  placeTag() { if (this.chatS) { const on = performance.now() < this.chatUntil; this.chatS.visible = on; if (on) { const h = this.c.rag.drawn(this.c.headPos(new THREE.Vector3())); this.chatS.position.set(h.x, h.y + (this.p.self ? 0.4 : 0.6), h.z); } }
+  drawChat(text, dur = 0) { this.c.showChat(text, dur); }      // (their own bubble, shown and moved like everyone's: character.js showChat)
+  placeTag(dt = 0) {
+    // (their speech bubble: its anchor the top of their head as it's drawn, over their name tag (the tag's top, below),
+    // its time running out: nothing else runs this body)
+    { const c = this.c, u = c.bubble && c.bubble.userData; if (u) { const t = c.headTop(_tagTop); t.y = Math.max(t.y, 0.3); u.head.copy(t); if (!c.bubble.visible) c.bubble.position.copy(t); u.tagTop = null; if (dt) c.tickBubble(dt); } }
     if (this.p.self) return; if (this.noTag || this.noTagWas) { this.tag.visible = !this.noTag; this.noTagWas = this.noTag; }      // (noTag: Imposter has no names over anyone)
     if (this.p.name !== this.tagName) this.c.name = this.p.name || this.c.name;
     const now = performance.now(); if (!(now < this.tagCheck)) { this.tagCheck = now + 400; const age = now - (this.p.at || now); this.tagNet = age < 600 ? 3 : age < 1600 ? 2 : 1; if (this.tagState() !== this.tagKey) this.drawTag(); }
     const h = this.c.rag.drawn(this.c.headPos(new THREE.Vector3())), d = h.distanceTo(player.head), k = THREE.MathUtils.clamp(d / 5, 1, 2.4);      // (further away, a bit bigger, so you can still read it)
-    this.tag.scale.set(0.56 * k, 0.168 * k, 1); this.tag.position.set(h.x, h.y + 0.34 + 0.084 * k, h.z); this.tag.material.opacity = d > 30 ? Math.max(0, 1 - (d - 30) / 10) : 1; }
+    this.tag.scale.set(0.56 * k, 0.168 * k, 1); this.tag.position.set(h.x, h.y + 0.34 + 0.084 * k, h.z); this.tag.material.opacity = d > 30 ? Math.max(0, 1 - (d - 30) / 10) : 1;
+    if (this.tag.visible && this.tag.material.opacity > 0.05 && this.c.bubble) this.c.bubble.userData.tagTop = this.tag.position.y + this.tag.scale.y / 2; }      // (a speech bubble sits over the tag, never on it)
   // voice chat: how loud they are right now (0..1). The tag glows green, a mic shows, and their name pulses a little
   setSpeaking(v) { const was = this.speaking > 0.05; this.speaking = v; if ((v > 0.05) !== was && !this.p.self) this.drawTag(); }
   flinch(v) { this.c.flinch(v.clone ? v.clone() : new THREE.Vector3(v.x, 0, v.z), 1); }
@@ -2363,7 +2358,7 @@ class SquadPuppet {
     const part = r.parts.head, p = at || part.body.position; r.hit(part, new THREE.Vector3(p.x, p.y, p.z), imp);
   }
   doEmote(id) { if (this.down > 0) return; this.emote.start(id); }
-  dispose() { if (this.chatS) scene.remove(this.chatS); scene.remove(this.tag); this.tagTex.dispose(); this.emote.dispose(); this.c.dispose(); }
+  dispose() { scene.remove(this.tag); this.tagTex.dispose(); this.emote.dispose(); this.c.dispose(); }
 }
 // NOTIFICATIONS DON'T PILE UP (a phone or computer): every frame, the things that pop up on the screen are sorted out
 // in order: the attack card first (while it's up, the banner and the hint make way), then what's fixed in place (the
@@ -2403,10 +2398,12 @@ function noteObstacles() { const obs = [];
 function slideClear(r, up0, obs, downFirst) { const H = viewH(), base = { x0: r.x0, x1: r.x1, y0: r.y0 + up0, y1: r.y1 + up0 }, at = (u) => ({ x0: base.x0, x1: base.x1, y0: base.y0 - u, y1: base.y1 - u }), ok = (u) => { const b = at(u); return b.y0 >= 2 && b.y1 <= H - 2 && !obs.some(q => noteHit(b, q, 14)); };
   let best = 0; if (!ok(0)) for (let d = 8, f = false; d <= H && !f; d += 8) for (const u of downFirst ? [-d, d] : [d, -d]) if (ok(u)) { best = u; f = true; break; }
   return { up: best, r: at(best) }; }
-function arbitrateNotes() {
-  { const ft = player.flatMode && !renderer.xr.isPresenting ? Math.tan(camera.fov * Math.PI / 360) : 0; for (const c of cast) if (c.bubble) c.bubble.userData.fovT = ft; }
-  if (!player.flatMode || renderer.xr.isPresenting) { for (const c of cast) if (c.bubble) { c.bubble.userData.shrink = 1; if (c.bubble.material.opacity === 0) c.bubble.material.opacity = 1; } return; }
+function arbitrateNotes(dt = 1 / 60) {
+  { const ft = player.flatMode && !renderer.xr.isPresenting ? Math.tan(camera.fov * Math.PI / 360) : 0; for (const c of Character.ALL) if (c.bubble) c.bubble.userData.fovT = ft; }
+  // (whose speech bubbles show at all: only those you can see, faded in and out: bubblesight.js)
   camera.updateMatrixWorld(); camera.getWorldPosition(_ncp);
+  const vr = renderer.xr.isPresenting, talk = bubbleSight(Character.ALL, dt, room, vr ? renderer.xr.getCamera() : camera, vr);
+  if (!player.flatMode || renderer.xr.isPresenting) { stackBubbles(talk); bubbleFade(talk, dt); return; }
   const placed = [], card = attackFx.card && attackFx.card.visible && attackFx.card.parent && attackFx.card.parent.visible;
   if (card) { if (banner.visible) { banner.visible = false; bannerT = 0; } const h = document.getElementById('hint'); if (h && h.classList.contains('on')) h.classList.remove('on');
     // (the card may sit in the middle, but never on anything: if it would be, it slides up or down to the nearest clear place)
@@ -2432,29 +2429,48 @@ function arbitrateNotes() {
     if (bad(r)) { w.s.position.y = y0w; r = nb(); for (let k = 0; r && k < 4; k++) { let dn = 0; for (const q of placed) if (noteHit(r, q)) dn = Math.max(dn, q.y1 - r.y0 + 6); if (!dn) break; w.s.position.y -= dn / r.ppm; r = nb(); } }
     if (bad(r)) { w.s.visible = false; w.life = w.t; continue; }      // (no room for it: gone at once, not fading on top of something)
     placed.push(r); }
-  // the speech bubbles, nearest first: up over what's in the way; still in the way, they wait out of sight this frame
-  const bub = cast.filter(c => c.bubble && c.bubble.visible).sort((a, b) => _ncp.distanceToSquared(a.bubble.position) - _ncp.distanceToSquared(b.bubble.position));
+  // the speech bubbles, nearest first: up over what's in the way; still in the way, they wait out of sight this frame.
+  // Only those whose speaker's in sight (bubblesight.js), and never far from them: lifted at most 30% of the screen over
+  // the top of their head (their tail stretches to reach them), or it waits (2.31.259: lifted metres up, they floated
+  // over nobody)
+  const bub = talk.filter(s => s.userData.seen || s.userData.seeK > 0.01).sort((a, b) => _ncp.distanceToSquared(a.position) - _ncp.distanceToSquared(b.position));
   const right = _nr.setFromMatrixColumn(camera.matrixWorld, 0).setY(0).normalize(), W = viewW(), H = viewH();
   // (an upright phone: the middle of the screen stays clear (the owner's rule), so a bubble there rises above it)
   const midBox = H > W ? { x0: W * 0.3, x1: W * 0.7, y0: H * 0.3, y1: H * 0.7 } : null;
-  for (const c of bub) { const s = c.bubble; s.userData.lift = 0; s.userData.shrink = 1; (s.userData.side || (s.userData.side = new THREE.Vector3())).set(0, 0, 0); s.userData.place && s.userData.place(_ncp); let r = noteBox(s, s.scale.x * 0.9, s.scale.y * 0.85); if (!r) continue;
+  for (const s of bub) { s.userData.fit = false; s.userData.lift = 0; s.userData.shrink = 1; (s.userData.side || (s.userData.side = new THREE.Vector3())).set(0, 0, 0); s.userData.place && s.userData.place(_ncp); let r = bubbleBox(s); if (!r) continue;
+    _nv.copy(s.userData.tip).project(camera); const tipY = (1 - _nv.y) / 2 * H, far = H * 0.3;
     // (all of it on the screen: one at the edge slides in sideways, so its words aren't cut off)
     { const m = 8, wd = r.x1 - r.x0; let dx = 0; if (wd > W - 2 * m) dx = W / 2 - (r.x0 + r.x1) / 2; else if (r.x0 < m) dx = m - r.x0; else if (r.x1 > W - m) dx = (W - m) - r.x1;
-      if (dx) { s.userData.side.copy(right).multiplyScalar(dx / r.ppm); s.userData.place && s.userData.place(_ncp); r = noteBox(s, s.scale.x * 0.9, s.scale.y * 0.85); if (!r) continue; } }
+      if (dx) { s.userData.side.copy(right).multiplyScalar(dx / r.ppm); s.userData.place && s.userData.place(_ncp); r = bubbleBox(s); if (!r) continue; } }
     // (no room above at full size, e.g. between the middle and the eat meter: a smaller bubble, then smaller again; still
     // no room up there (a room's chip, the chat), a small one beside the middle, on the side they're standing)
     const avoid = midBox ? [...placed, midBox] : placed, lift0 = s.userData.lift; _nside.copy(s.userData.side);
     const fit = (shrink, aside) => {
-      s.userData.shrink = shrink; s.userData.lift = lift0; s.userData.side.copy(_nside); s.userData.place && s.userData.place(_ncp); r = noteBox(s, s.scale.x * 0.9, s.scale.y * 0.85); if (!r) return false;
+      s.userData.shrink = shrink; s.userData.lift = lift0; s.userData.side.copy(_nside); s.userData.place && s.userData.place(_ncp); r = bubbleBox(s); if (!r) return false;
       if (aside) { const left = r.x0 + r.x1 < W, dx = left ? midBox.x0 - 6 - r.x1 : midBox.x1 + 6 - r.x0;
-        if (left ? dx < 0 : dx > 0) { s.userData.side.addScaledVector(right, dx / r.ppm); s.userData.place && s.userData.place(_ncp); r = noteBox(s, s.scale.x * 0.9, s.scale.y * 0.85); if (!r) return false; }
+        if (left ? dx < 0 : dx > 0) { s.userData.side.addScaledVector(right, dx / r.ppm); s.userData.place && s.userData.place(_ncp); r = bubbleBox(s); if (!r) return false; }
         if (r.x0 < 0 || r.x1 > W) return false; }
-      for (let k = 0; k < 5; k++) { let up = 0; for (const q of avoid) if (noteHit(r, q)) up = Math.max(up, r.y1 - q.y0 + 6); if (!up) break; s.userData.lift += Math.min(0.8, up / r.ppm); s.userData.place && s.userData.place(_ncp); r = noteBox(s, s.scale.x * 0.9, s.scale.y * 0.85); if (!r) return false; }
-      return r.y0 >= 0 && !avoid.some(q => noteHit(r, q)); };
-    let clear = false;
-    for (const sh of midBox ? [1, 0.8, 0.64, 0.5] : [1]) if ((clear = fit(sh, false))) break;
-    if (!clear && midBox) for (const sh of [0.64, 0.5, 0.4]) if ((clear = fit(sh, true))) break;
-    s.material.opacity = clear ? 1 : 0; if (clear) placed.push(r); }
+      for (let k = 0; k < 5; k++) { let up = 0; for (const q of avoid) if (noteHit(r, q)) up = Math.max(up, r.y1 - q.y0 + 6); if (!up) break; s.userData.lift += Math.min(0.8, up / r.ppm); s.userData.place && s.userData.place(_ncp); r = bubbleBox(s); if (!r) return false; if (tipY - r.y1 > far) return false; }
+      return r.y0 >= 0 && tipY - r.y1 <= far && !avoid.some(q => noteHit(r, q)); };
+    // (whichever way it fitted last frame first: a line keeps its size and spot, not flicking between them as the HUD moves)
+    let clear = false; const opts = midBox ? [[1, false], [0.8, false], [0.64, false], [0.5, false], [0.64, true], [0.5, true], [0.4, true]] : [[1, false], [0.8, false]], was = s.userData.fitWas;
+    if (was) { const i = opts.findIndex(o => o[0] === was[0] && o[1] === was[1]); if (i > 0) opts.unshift(opts.splice(i, 1)[0]); }
+    for (const o of opts) if ((clear = fit(o[0], o[1]))) { s.userData.fitWas = o; break; }
+    s.userData.fit = clear; if (clear) placed.push(r); }
+  bubbleFade(talk, dt);
+}
+// a speech bubble's box on the screen (the box itself, not its picture's margins or its tail)
+const bubbleBox = (s) => noteBox(s, s.scale.x * BOX_FW, s.scale.y * BOX_FH);
+// IN A HEADSET (nothing's fixed to the screen there): speech bubbles that would overlap, nearest first, the further one
+// rises over the nearer, as seen from your eyes (in the angles they cover, not pixels)
+const _sb = [];
+function stackBubbles(talk) {
+  const inv = camera.matrixWorldInverse, bub = talk.filter(s => s.userData.seen || s.userData.seeK > 0.01).sort((a, b) => _ncp.distanceToSquared(a.position) - _ncp.distanceToSquared(b.position)); _sb.length = 0;
+  for (const s of bub) { const u = s.userData; u.fit = true; u.lift = 0; u.shrink = 1; if (u.side) u.side.set(0, 0, 0); u.place && u.place(_ncp);
+    const box = () => { _nv.copy(s.position).applyMatrix4(inv); const z = -_nv.z; if (z < 0.05) return null; return { x: _nv.x / z, y: _nv.y / z, w: s.scale.x * BOX_FW / 2 / z, h: s.scale.y * BOX_FH / 2 / z, z }; };
+    let r = box(); if (!r) continue;
+    for (let k = 0; k < 6; k++) { let up = 0; for (const q of _sb) if (Math.abs(r.x - q.x) < r.w + q.w + 0.01 && Math.abs(r.y - q.y) < r.h + q.h + 0.01) up = Math.max(up, q.y + q.h + r.h + 0.015 - r.y); if (!up) break; u.lift += up * r.z; u.place && u.place(_ncp); r = box(); if (!r) break; }
+    if (r) _sb.push(r); }
 }
 // (tests: where every notification on the screen is, in pixels: the 3D ones (the banner, the attack card, floating words,
 // speech bubbles, the eat meter) and the page ones. -> [{ k, x0, y0, x1, y1 }])
@@ -2469,7 +2485,7 @@ function noteRects() {
   if (banner.visible) sprite('banner', banner, banner.scale.x, banner.scale.y);
   mesh('attack card', attackFx.card); if (attackFx.cdMesh && player.flatMode === false) mesh('countdown', attackFx.cdMesh);
   for (const w of words.live) if (w.t / w.life < 0.85) sprite('word', w.s, w.s.scale.x * 0.92, w.s.scale.y * 0.8);      // (the text in the picture, not its empty margins)
-  for (const c of cast) if (c.bubble && c.bubble.visible) sprite('speech ' + c.id, c.bubble, c.bubble.scale.x * 0.9, c.bubble.scale.y * 0.85);
+  for (const c of Character.ALL) if (c.bubble && c.bubble.visible) sprite('speech ' + c.id, c.bubble, c.bubble.scale.x * BOX_FW, c.bubble.scale.y * BOX_FH);
   if (player.wrist && player.wrist.visible && player.flatMode && visibleUp(player.wrist)) { const r = wristBox(); if (r) out.push({ k: 'eat meter', ...r }); }
   for (const sg of SIGNS) sprite('sign', sg, sg.scale.x, sg.scale.y);
   if (G.over && director.receipt && director.receipt.visible && !renderer.xr.isPresenting) { out.length = 0; mesh('receipt', director.receipt); }      // (it's drawn over everything in the world: a banner or bubble left behind it can't be seen)
