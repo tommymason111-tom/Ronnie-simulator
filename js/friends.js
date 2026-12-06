@@ -364,8 +364,8 @@ function drawBell() {
 function pulse() { if (!bell) drawBell(); if (!bell) return; bell.classList.remove('pulse'); void bell.offsetWidth; bell.classList.add('pulse'); drawBell(); }
 // (the bell shows on the HOME screen (the title page) only: not on any other menu page, not while loading, not in a game.
 // Notifications still arrive and count: the badge on the home bell tells the player when they're back. Fixed top-left corner.)
-const atHome = () => { const st = document.getElementById('start'), t = st && st.querySelector('.screen[data-s="title"]'), ls = document.getElementById('loadscreen');
-  return !!(st && !st.classList.contains('gone') && t && t.classList.contains('on') && !(ls && ls.classList.contains('on'))); };
+const atHome = () => { const st = document.getElementById('start'), t = st && st.querySelector('.screen[data-s="title"]'), ls = document.getElementById('loadscreen'), bt = document.getElementById('boot');
+  return !!(st && !(bt && !bt.classList.contains('done')) && !st.classList.contains('gone') && t && t.classList.contains('on') && !(ls && ls.classList.contains('on'))); };
 function placeBell() { clearTimeout(placeT); if (bell) { bell.hidden = !(S.avail === true && atHome() && !(window.RS && window.RS.renderer && window.RS.renderer.xr && window.RS.renderer.xr.isPresenting)); if (bell.hidden) closeNotes(); else if (notesEl) posNotes(); } placeT = setTimeout(placeBell, 400); }
 addEventListener('resize', () => { if (bell) placeBell(); });
 addEventListener('rs-screen', () => { if (bell) placeBell(); });      // (a menu page was opened: menu.js show())
