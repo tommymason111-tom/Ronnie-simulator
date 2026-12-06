@@ -73,12 +73,44 @@ cutlery above, glasses top right), the finished position of the knife and fork, 
 
 ## Tests and checks
 
-TBD (filled in at release).
+- **Map audit** (`PLACE=restaurant node run.mjs mapaudit`, all 34 checks): RESULT_AUDIT. Fixed on the way: 324 floating
+  pieces, 24 doubled ones, the buried, gapped, see-through, flickering and overlapping ones (the kitchen door's header
+  and the private dining room's screen had allowances; both are fixed and the allowances are gone). One cause behind
+  many of them: `put()` turns a piece's x rotation about the world's x after the yaw, so a piece tilted that way on a
+  fitting turned to face along x (the club chairs' backs, the picture light's hood, the sash lifts, the tent cards, the
+  canopy's filters, the till's screen) leaned sideways or the wrong way. Those pieces are now tilted in their own
+  geometry first.
+- **Signs** (`tests/restsigns.test.mjs`, new): every sign in `room.signBoards` (RESULT_SIGNS) fits whole at no less
+  than its style's smallest letters, has nothing in front of its words, has its lettering on its board, and sits on
+  its wall (or its rods meet the ceiling).
+- **Release tests**: places, perf, gpumem, vr, squadload, memsweep (quick): RESULT_RELEASE. Date Night (datenight,
+  datenightcam): RESULT_DN (its diners sit only at laid places now).
+- **Looked at** on an upright phone (390×844) first, then the Quest (IWER), then 1280×720, before and after from the
+  same viewpoints: the foyer and its doors, the dining room, the date table, the booths, the bar and its taps, the
+  lounge, the private room, the pass, the kitchen (the hot line, its canopy, the wash-up, the fire door, the chef's
+  bench), the fridges, the till, the espresso machine, the menu, the picture light, the club chair, a finished table.
 
 ## Performance
 
-TBD (filled in at release).
+From the start view (the most over four directions), on the shared test machine (five agents running, so
+milliseconds are rough):
+
+| | before | after |
+|---|---|---|
+| draw calls | 85 | 84 to 92 (the food on the tables varies) |
+| triangles in view | 1.48M | 1.54M to 1.56M |
+| whole scene | 5.63M triangles, 449 meshes | 5.74M triangles, 458 meshes |
+| textures | 102 | 111 (the floors, the signs) |
+| shadow casters | 1 | 1 |
+| render time (30 frames) | 4.9 ms | 3 to 7.7 ms (load on the machine) |
+
+RESULT_PERF. The detail added costs about 5% more triangles and about the same draw calls. The light pools are smaller (the
+two big pools in the air were the largest overdraw in the bar and private room).
 
 ## Remaining limitations
 
-TBD.
+- Bottles (the back bar, the fridges, the tables) have no labels: only the shape and colour of the real thing.
+- The kitchen's equipment has no makers' names.
+- The glass (the fridges, the screens, the doors) is a flat tinted pane: no reflections.
+- Nothing hides what's behind a wall (no occlusion culling): the kitchen is drawn whenever its patch is in view.
+- Unverified: a real Quest and a real iPhone (checked in the emulated headset and an emulated phone only).
