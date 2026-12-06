@@ -930,12 +930,14 @@ function smpPick(S) { let n = 0, pick = -1; S.used = S.played = ctx ? ctx.curren
 // (also: lp: a low-pass in Hz (a shot from across the map loses its top end), vv: how far the volume may wander each time
 // (0.2: +-10%), choke: a key: the last sound played with the same key has its tail pulled down fast as this one starts,
 // so a gun firing fast stays a run of separate shots instead of one long wash of overlapping tails)
+let retchHook = null; export function setRetch(fn) { retchHook = fn; }      // (voices.js: Ronnie's real retch, played in place of 'bleurgh' when it's him)
 export function sfx(name, pos = null, vol = 1, id = null, opts = null) {
   if (!SOUNDS[name]) name = ALIAS[name] || name;
   if (window.__sfxLog) window.__sfxLog.push(name);      // (tests: what was played, even with no sound on)
   try { hapticFor(name, pos); } catch (e) {}      // (a buzz too, if it's yours: haptics.js)
   if (!ctx) return; if (ctx.state !== 'running') { revive(false); return; }      // (stopped: try to get it going again for the next one)
   if (hush && pos) return;      // (the world's gone quiet: a cut scene's on)
+  if (name === 'bleurgh' && retchHook) { try { if (retchHook(pos, vol)) return; } catch (e) {} }      // (his own voice, when he's the one retching)
   // (a recording nobody asked for ahead of time is fetched the first time its sound is played: synthesised this once)
   if (smpMan) { const w = smpMan[id] ? id : smpMan[name] ? name : null; if (w && !SMP[w]) loadSfx(w); }
   const key = SMP[id] ? id : name, S = SMP[key], k = S ? smpPick(S) : -1;

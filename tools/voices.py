@@ -14,6 +14,11 @@
                                                           wins, "" for none)
   python3 tools/voices.py narrator nPczCjzI2devNBz1zQrb --emphasis     the voice can be given by its id too
 
+RONNIE'S RETCHES (assets/voices/ronnie/retch/retch_1..3.mp3, listed in the manifest's ronnie.retch; js/voices.js ronnieRetch plays one in place of the
+'bleurgh' sound): his clone 6hLYX7R7lTtuJ7L9vGxw, eleven_v3, stability 0.5, similarity 1.0, style 0, speaker boost, mp3_44100_128, then
+ffmpeg -ac 1 -b:a 80k. The texts: retch_1 "[gagging] Hhk!"; retch_2 "[retching] Hhk!" with its ending trimmed off (ffmpeg -t, to just the
+retch); retch_3 "[gagging] Urgh.". Made by hand with call() above (not from a lines file); the owner picked these three of many samples.
+
 The lines file is written by the game (lineHash/cleanLine in voices.js, so the ids always match): [{"h": id, "t": text, "tag": optional}].
 Clips go to assets/voices/<char>/<id>.mp3 and are listed in assets/voices/manifest.json.
 The API key comes from ELEVENLABS_API_KEY (or, in a Claude cloud session, the environment adds it on the way out).

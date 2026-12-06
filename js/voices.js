@@ -9,7 +9,7 @@
 // exact moment the sound starts. A newer line from the same speaker cancels an older one still getting ready, so you
 // never hear the last bubble's line under the new one.
 // Characters without a voice here are left as they were.
-import { audioCtx, decodeClip, playBuffer, duckVoice, voicePlaying, fadeVoice } from './audio.js';
+import { audioCtx, decodeClip, playBuffer, duckVoice, voicePlaying, fadeVoice, setRetch } from './audio.js';
 
 // which characters have a real voice (their clips: tools/voices.py). 'narrator' is the game's own voice (narrator.js)
 export const VOICED = new Set(['tommy', 'ronnie', 'narrator']);
@@ -35,7 +35,29 @@ function preload() {
   let i = 0; const next = () => { if (i >= todo.length) return; const [who, h] = todo[i++], k = who + '/' + h;
     if (RAW.has(k)) return next(); fetch(clipURL(who, h)).then(r => r.ok ? r.arrayBuffer() : null).then(ab => { if (ab) RAW.set(k, ab); }).catch(() => {}).then(next); };
   for (let n = 0; n < 4; n++) next();      // (four at a time)
+  for (const h of (MAN.ronnie && MAN.ronnie.retch) || []) retchFetch(h);      // (his retches: a few little clips, below)
 }
+// ---- RONNIE'S RETCH (2.31.263): the gag when veg gets in is his real voice (his clone: assets/voices/ronnie/retch/, how
+// they were made: tools/voices.py's header). One of three at random, never the same one twice running, on the voice bus (the
+// voice slider, ducking and positional sound apply) and under the one-voice-at-a-time rules (his own line is turned
+// down, a line waiting starts after it). Not Ronnie (a room, playing as someone else) or not ready: the old sound plays.
+const RETCH = new Map(); let retchLast = '';
+const retchURL = (h) => `./assets/voices/ronnie/retch/${h}.mp3?v=${(MAN.ronnie && MAN.ronnie.v) || 1}`;
+function retchFetch(h) { if (RETCH.has(h)) return RETCH.get(h); const p = fetch(retchURL(h)).then(r => r.ok ? r.arrayBuffer() : null).then(ab => ab ? decodeClip(ab) : null).catch(() => null); RETCH.set(h, p); return p; }
+const retchBuf = new Map();      // (decoded ones, by id)
+export function ronnieRetch(pos = null, vol = 1) {
+  const ids = (MAN.ronnie && MAN.ronnie.retch) || []; if (!ids.length || !audioCtx() || audioCtx().state !== 'running') return false;
+  try { const n = window.RS && window.RS.net; if (n && n.connected && n.char && n.char !== 'ronnie') return false; } catch (e) {}
+  for (const h of ids) if (!retchBuf.has(h)) retchFetch(h).then(b => { if (b) retchBuf.set(h, b); });
+  const ready = ids.filter(h => retchBuf.has(h)); if (!ready.length) return false;
+  const pool = ready.filter(h => h !== retchLast), h = (pool.length ? pool : ready)[Math.floor(Math.random() * (pool.length || ready.length))]; retchLast = h;
+  const key = 'ronnie_retch', now = performance.now();
+  fadeVoice('ronnie_me', 0.1); ENDS.set('ronnie_me', now);      // (he doesn't talk over his own retch)
+  const dur = playBuffer(retchBuf.get(h), pos, vol, key, 'voices');
+  const rec = { who: 'ronnie', key, h, t: now, dur, pri: 2, retch: true }; ENDS.set(key, now + dur * 1000); CUR.set(key, { pri: 2, onCut: () => {}, rec }); PLAYED.push(rec); if (PLAYED.length > 50) PLAYED.shift();
+  return true;
+}
+setRetch(ronnieRetch);
 // the first decode on a device is slow (the decoder starting up): do one in the background as soon as sound is on
 let warmed = false;
 function warmDecoder() { if (warmed) return; const ctx = audioCtx(); if (!ctx || ctx.state !== 'running') return setTimeout(warmDecoder, 500);
