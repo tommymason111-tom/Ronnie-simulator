@@ -368,25 +368,20 @@ export class Character {
   // softens), arms hanging and swaying with it, and every so often a little fidget of their own.
   setIdlePose(t) {
     const r = this.rag, ph = this.idPhase ?? (this.idPhase = ((this.id || 'x').charCodeAt(0) * 0.37) % 6.28);
-    // (everyone breathes at their own pace, a heavy body slower and deeper: in quicker than out, a held beat at the top.
-    // The weight swap comes at uneven times, two slow waves added, so a room of people isn't rocking in step)
-    const hv = this.gait ? this.gait.heavy : 0, rate = (1.35 + (ph % 1) * 0.4) * (1 - 0.18 * hv), bp = t * rate + ph;
-    const br = Math.sin(bp + 0.35 * Math.sin(bp)), breathe = br * (0.034 + 0.02 * hv), sway = Math.sin(t * 0.7 + ph) * 0.03 + br * 0.016;      // (each breath lifts the chest and eases the arms out a touch)
-    const w = Math.sin(t * 0.33 + ph) + 0.45 * Math.sin(t * 0.71 + ph * 2.3), shift = Math.sign(w) * Math.min(1, Math.abs(w) * 2.2);     // which leg the weight's on (-1..1), held, then swapped
-    // (relaxed: hanging just clear of the hips, round a belly on a heavy body (gait.js heavy), elbows a touch bent forward)
-    const out = 0.12 + 0.42 * hv + br * 0.02;
-    r.aim('uArmL', out + shift * 0.03, -1, 0.04 + sway); r.aim('lArmL', out * 0.6, -1, 0.26 + sway * 0.6);
-    r.aim('uArmR', -out + shift * 0.03, -1, 0.04 - sway); r.aim('lArmR', -out * 0.6, -1, 0.26 - sway * 0.6);
-    // the chest: the breath, a lean over the leg the weight's on, and a slow easy turn of the shoulders
-    _q.setFromAxisAngle(_v.set(0, 0, 1), shift * 0.05); r.pose.chest.setFromAxisAngle(_v.set(1, 0, 0), breathe).premultiply(_q);
-    r.pose.chest.premultiply(_q.setFromAxisAngle(_v.set(0, 1, 0), Math.sin(t * 0.41 + ph * 1.7) * 0.045));
+    // (owner, 2.31.239: "remove the weird idle bobbing": standing still they no longer rise and fall, sway, shift their
+    // weight, swing their arms or fidget. Arms hang, the feet stay planted, and the only life left is a chest breath too
+    // small to move the head or the body)
+    const hv = this.gait ? this.gait.heavy : 0, out = 0.12 + 0.42 * hv, rate = 1.35 + (ph % 1) * 0.4, breathe = Math.sin(t * rate + ph) * 0.008;
+    r.aim('uArmL', out, -1, 0.04); r.aim('lArmL', out * 0.6, -1, 0.26);
+    r.aim('uArmR', -out, -1, 0.04); r.aim('lArmR', -out * 0.6, -1, 0.26);
+    r.pose.chest.setFromAxisAngle(_v.set(1, 0, 0), breathe);
     // the legs and hips (gait.js): feet planted where they stand, the hip dropping on the relaxed side and the weight over
     // the other foot; still moving (slowing to a stop, being shoved, turning round) they step, and the arms and trunk ease
     // out of the walk
-    const g = this.gait || (this.gait = new Gait(this)); g.shift = shift; g.update(null, false);
+    const g = this.gait || (this.gait = new Gait(this)); g.shift = 0; g.update(null, false);
     if (this.drunk) { const sw = Math.sin(t * 1.3 + ph) * 0.09 * this.drunk, sw2 = Math.sin(t * 0.83 + ph) * 0.07 * this.drunk;   // swaying where they stand
       r.pose.chest.premultiply(_q.setFromAxisAngle(_v.set(0, 0, 1), sw)).premultiply(_q.setFromAxisAngle(_v.set(1, 0, 0), sw2 + 0.06 * this.drunk)); r.pose.pelvis.premultiply(_q.setFromAxisAngle(_v.set(0, 0, 1), -sw * 0.5)); }
-    if (this.state === 'idle' && !(this.speakT > 0) && !this.clip) this.fidget(t);      // (someone playing a move from punteranims.js has their own)
+    if (this.state === 'idle' && !(this.speakT > 0)) {}      // (no fidgets any more, 2.31.239) (someone playing a move from punteranims.js has their own)
   }
   // Little things people do while they wait: look round the room, scratch their head, check the time, stretch,
   // rub their hands, put their hands on their hips, fold their arms. One at a time, eased in and out.
