@@ -512,6 +512,24 @@ function normals(X) {
     const w = whereOf(X, i); out.push(prob('normals', null, w, null, [(b[0] + b[3]) / 2, (b[1] + b[4]) / 2, (b[2] + b[5]) / 2], -V, { box: b, sev: 6, note: `a closed solid of ${p.nt} triangles, inside out (volume ${V.toFixed(4)}m3)` })); void o0; });
   return out;
 }
+// LID: a room's ceiling buried: another big surface hung 1-8cm under it, over where people stand (the floor above built
+// down past the ceiling), so the ceiling you see is that one's plain or black underside, the room's lamps half in it
+// (the pub's, 250m2, till 2.31.225). Not: layers a few mm apart (a light panel on its ceiling), a lining well under a
+// roof, one maker's own layers (a beam on a beam, a coffer's mouldings), glass, or less than a room's worth (15m2).
+function lid(X) {
+  const out = [], step = 0.5, G = new Map(), mk = (pi) => whereOf(X, pi).where.replace(/:\d+/g, '');
+  for (const [x, z] of X.points(step)) { const y0 = X.floorAt(x, z) + 1.7;
+    const h1 = X.T.ray(x, y0, z, 0, 1, 0, 6, F_OPAQUE); if (!h1 || !h1.front) continue;
+    const h2 = X.T.ray(x, y0 + h1.t + 0.002, z, 0, 1, 0, 0.08, F_OPAQUE); if (!h2 || !h2.front || h2.t + 0.002 < 0.012) continue;
+    const a = mk(h1.piece), b = mk(h2.piece); if (a === b) continue;
+    const k = a + '|' + b, o = G.get(k); if (o) { o.n++; continue; }
+    G.set(k, { n: 1, h1, h2, at: [x, y0 + h1.t, z], gap: h2.t + 0.002 }); }
+  for (const o of G.values()) { const m2 = o.n * step * step; if (m2 < 15) continue;
+    const [x, y, z] = o.at;
+    out.push(prob('lid', null, whereOf(X, o.h1.piece), whereOf(X, o.h2.piece), o.at, m2, { sev: 7, view: { p: [x - 1.2, y - 1.3, z - 0.4], look: [x, y, z] },
+      note: `${m2.toFixed(0)}m2 of ceiling with this hung ${(o.gap * 100).toFixed(1)}cm under it: from the room you see its underside, not the ceiling` })); }
+  return out;
+}
 // TEXEL: textures stretched (one way far more than the other) or so thin on a big surface that it's a blur up close
 function texel(X) {
   const out = [], G = grouper(), E = X.eyePts || [];
@@ -586,6 +604,7 @@ export const CHECKS = {
   shadow: ['shadow acne and peter-panning: bias against texel size, and the sun drawn with and without its shadow map', shadow],
   lod: ['levels of detail that change shape where they switch, and pieces past the far plane with no fog', lod],
   light: ['light leaks through walls (lamps cast no shadows), and lamps inside solids', light],
+  lid: ['ceilings buried: a big surface hung just under a room\'s ceiling, so you see its underside instead', lid],
   dark: ['dark corners: surfaces that are not dark themselves but get almost no light, from views all over the map', fromViews('darkFound')],
   vr: ['VR: the floor you see is the floor you walk on, food within arm\'s reach, the headset\'s own pictures', vr],
   perf: ['phone performance hotspots: draw calls and triangles from every view on the grid', fromViews('perfFound')],

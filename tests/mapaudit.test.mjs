@@ -9,7 +9,7 @@
 //             floors, float, gap, zfight, buried (lying just on a pulled-forward floor), grass indoors, jitter (loose things that keep moving or rest inside something)
 //   the probe checks (lib/mapaudit_probe.mjs CHECKS): rays from where people really stand through the level's
 //             triangles, and what the level says about itself: hole, backface, walkthrough, ghostwall, surface, fall,
-//             stuck, spawn, paths, reach, scale, camclip, shadow, lod, light, dark, vr, perf, void, dupe, normals,
+//             stuck, spawn, paths, reach, scale, camclip, shadow, lod, light, lid (a ceiling buried), dark, vr, perf, void, dupe, normals,
 //             texel, text, brand
 //   report    <out>/<place>/report.json + report.txt (each problem: what, the code that made it, where, how big, a
 //             close-up crop_<n>.png), <out>/<place>_sheet.png (the rooms with problem spots circled, BEFORE | AFTER) and
@@ -36,7 +36,13 @@ const OUT = process.env.AUDIT_OUT || path.join(os.tmpdir(), 'mapaudit'), SHOTS =
 const FIT = ['overlap', 'through', 'into', 'float', 'gap', 'zfight', 'buried', 'grass', 'jitter'];
 const CHECK = (process.env.CHECK || '').split(',').filter(Boolean), want = (c) => !CHECK.length || CHECK.includes(c);
 const VIEWS = process.env.VIEWS !== '0' && ['dark', 'perf', 'void'].some(want), VRVIEWS = process.env.VRVIEWS !== '0' && want('vr');
-const TRI_BUDGET = 3e6;      // (triangles in one phone view: a guard against a jump, set above the heaviest view there is, the garden's lawn and trees at 2.6M, 2026-12-06)
+// (triangles in one phone view: a guard against a jump, set above the heaviest view each place has: the garden's lawn and
+// trees 2.6M; the pub from the far end of the restaurant or the car park looking back over all of it, 3.4M of level
+// (3.42M at 2.31.224, before the map check's fixes, 3.45M after) and 3.8M with the food on the tables, 2026-12-06)
+const TRI_BUDGET = { pub: 4.2e6 }, TRIS = (place) => TRI_BUDGET[place] || 3e6;
+// (draw calls: perf.test.mjs's budget is the start spot's; the grid stands everywhere, so its busiest spot gets 10% more:
+// the pub's is 502 from the restaurant's far wall looking back (507 at 2.31.224), against 444 from the start spot)
+const DRAWS = (place) => Math.round((BUDGET[place] || 500) * 1.1);
 const SIZES = [[390, 844], [1280, 720]];
 const png = (f, url) => fs.writeFileSync(f, Buffer.from(url.split(',')[1], 'base64'));
 const re = (s) => s instanceof RegExp ? s : new RegExp(s);
@@ -111,7 +117,7 @@ export default async function () {
         const hitAt = (v, uv) => { const dd = pixelRay(v.p, v.look, 100, 390 / 844, uv[0], uv[1]), h = X.T.ray(v.p[0], v.p[1], v.p[2], dd[0], dd[1], dd[2], 60, 1 | 2 | 4 | 8); return (h ? [h.x, h.y, h.z] : v.p.map((q, k) => q + dd[k] * 3)).map(q => +q.toFixed(3)); };
         for (const v of views) { const r = v.res; if (!r) continue; const cell = Math.round(v.p[0] / 2) + ',' + Math.round(v.p[2] / 2), base = { n: 1, seen: true, b: null, a: A };
           if (r.darkOf > 0.3 && r.dark > 0.12) dk.add(cell, { ...base, type: 'dark', what: v.kind, at: hitAt(v, r.darkAt || [0.5, 0.5]), size: r.darkOf, view: { p: v.p, look: v.look, fov: 100 }, sev: 6, note: `${(r.darkOf * 100).toFixed(0)}% of the surfaces in view (${(r.dark * 100).toFixed(0)}% of the picture) get almost no light, though they aren't dark themselves` });
-          if (r.calls > (BUDGET[place] || 500) || r.tris > TRI_BUDGET) pf.add(cell, { ...base, type: 'perf', what: r.calls > (BUDGET[place] || 500) ? 'draws' : 'triangles', at: v.p, size: +Math.max(r.calls / (BUDGET[place] || 500), r.tris / TRI_BUDGET).toFixed(3), view: { p: v.p, look: v.look, fov: 100 }, sev: 5, note: `${r.calls} draw calls (budget ${BUDGET[place]}), ${(r.tris / 1e6).toFixed(2)}M triangles from here on a phone` });
+          if (r.calls > DRAWS(place) || r.tris > TRIS(place)) pf.add(cell, { ...base, type: 'perf', what: r.calls > DRAWS(place) ? 'draws' : 'triangles', at: v.p, size: +Math.max(r.calls / DRAWS(place), r.tris / TRIS(place)).toFixed(3), view: { p: v.p, look: v.look, fov: 100 }, sev: 5, note: `${r.calls} draw calls (budget ${DRAWS(place)}), ${(r.tris / 1e6).toFixed(2)}M triangles (budget ${(TRIS(place) / 1e6).toFixed(1)}M) from here on a phone` });
           const vt = r.voidFrac > 0.003 ? X.voidTrace(v, r.voidPx) : null; v.voidTrace = vt;
           if (vt && vt.bad >= Math.max(2, vt.n * 0.2)) vd.add(cell, { ...base, type: 'void', what: vt.und >= vt.edge ? 'undrawn' : 'edge', at: vt.at || hitAt(v, [0.5, 0.5]), size: +(r.voidFrac * vt.bad / vt.n).toFixed(4), view: { p: v.p, look: v.look, fov: 100 }, sev: 9, note: `${(r.voidFrac * vt.bad / vt.n * 100).toFixed(1)}% of the picture is the sky colour where the map has ${vt.und >= vt.edge ? 'a surface (seen from behind, or not drawn)' : 'nothing below the horizon (the edge of the world)'}` }); }
         X.darkFound = dk.list(); X.perfFound = pf.list(); X.voidFound = vd.list();
@@ -173,7 +179,11 @@ export default async function () {
               // (the sky colour in the headset: the same view drawn flat and its void traced, as for the grid's views)
               let vt = null; if (st.voidFrac > 0.003 && X.voidTrace) { const [fr] = await p.evaluate((vw) => MapProbe.views([vw], { w: 350, h: 250, fov: 90, dark: false }), { p: e, look: lk }); vt = X.voidTrace({ p: e, look: lk }, fr.voidPx, 90, 350 / 250); }
               const vbad = vt ? vt.bad >= Math.max(2, vt.n * 0.2) : false;
-              if (vbad || st.black > 0.45) X.vrFound.push({ type: 'vr', what: vbad ? 'void' : 'black', a: { name: 'headset view', where: 'headset', piece: '' }, b: null, at: e.map(v => +v.toFixed(3)), size: Math.max(st.voidFrac, st.black), n: 1, seen: true, view: { p: e, look: lk, fov: 90 }, sev: 7, note: `in the headset at ${x.toFixed(1)},${z.toFixed(1)}: ${(st.voidFrac * 100).toFixed(1)}% void, ${(st.black * 100).toFixed(0)}% black` });
+              // (a black headset picture that's as black drawn flat from the same spot is the place itself, not the headset:
+              // the pub's black weatherboarding, dark oak a step away. Only a headset much blacker than the game is its fault)
+              let flatBlack = null; if (!vbad && st.black > 0.45) { const [fr] = await p.evaluate((vw) => MapProbe.views([vw], { w: 350, h: 250, fov: 90, dark: false, keep: [0] }), { p: e, look: lk }); if (fr.url) flatBlack = (await p.evaluate(([u, c]) => MapProbe.imgStats(u, c), [fr.url, info.bg ?? info.clear])).black; }
+              const vblack = st.black > 0.45 && !(flatBlack !== null && flatBlack >= st.black - 0.15);
+              if (vbad || vblack) X.vrFound.push({ type: 'vr', what: vbad ? 'void' : 'black', a: { name: 'headset view', where: 'headset', piece: '' }, b: null, at: e.map(v => +v.toFixed(3)), size: Math.max(st.voidFrac, st.black), n: 1, seen: true, view: { p: e, look: lk, fov: 90 }, sev: 7, note: `in the headset at ${x.toFixed(1)},${z.toFixed(1)}: ${(st.voidFrac * 100).toFixed(1)}% void, ${(st.black * 100).toFixed(0)}% black${flatBlack !== null ? ` (${(flatBlack * 100).toFixed(0)}% drawn flat)` : ''}` });
               n++;
             }
             info.vrStats = { shots: n };
