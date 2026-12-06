@@ -60,12 +60,16 @@ export default async function () {
       for (let i = 0; i < 12; i++) { net.id = ids[i]; net.players.clear(); for (const id of ids) if (id !== net.id) net.players.set(id, { id, name: id }); RS.newGame('runpub3'); const q = RS.player.rig.position; out.push([+q.x.toFixed(2), +q.z.toFixed(2)]); }
       net.players.clear(); net.ws = null; net.host = false;
       const staff = RS.cast.filter(c => c.rpJob === 'bar').map(c => [c.pos.x, c.pos.z]);
-      return { out, staff }; });
+      const solid = (RS.room.blockers || []).filter(b => (b.y1 ?? 1) > 0.3).map(b => [b.x0, b.x1, b.z0, b.z1]);      // (the counters and fittings)
+      const pun = RS.director.runpub.punters.filter(c => !c.disposed).map(c => [c.pos.x, c.pos.z]);
+      return { out, staff, solid, pun }; });
     C.ok(STAFF(r.out[0][0], r.out[0][1]), `a restart doesn't put you behind the bar: ${r.out[0]}`);
     const twelve = r.out.slice(1);
     twelve.forEach((s, i) => { C.ok(STAFF(s[0], s[1]), `player ${i + 1} of 12 isn't behind the bar: ${s}`);
       C.ok(twelve.every((t, j) => j === i || Math.hypot(t[0] - s[0], t[1] - s[1]) > 0.6), `player ${i + 1} of 12 is on top of someone: ${s}`);
-      C.ok(r.staff.every(t => Math.hypot(t[0] - s[0], t[1] - s[1]) > 0.6), `player ${i + 1} of 12 is on top of the bar staff: ${s}`); });
+      C.ok(r.staff.every(t => Math.hypot(t[0] - s[0], t[1] - s[1]) > 0.6), `player ${i + 1} of 12 is on top of the bar staff: ${s}`);
+      C.ok(r.pun.every(t => Math.hypot(t[0] - s[0], t[1] - s[1]) > 0.6), `player ${i + 1} of 12 is on top of a punter: ${s}`);
+      C.ok(!r.solid.some(b => s[0] > b[0] - 0.2 && s[0] < b[1] + 0.2 && s[1] > b[2] - 0.2 && s[1] < b[3] + 0.2), `player ${i + 1} of 12 starts in the counters or fittings: ${s}`); });
 
     // THE GUINNESS TAP on a phone: a glass under it (not poured), mid-pour and poured: a tap on it picks it up
     for (const when of ['before', 'mid', 'after']) {

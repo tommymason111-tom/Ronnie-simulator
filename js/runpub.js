@@ -20,15 +20,20 @@ const RONNIE_SPOT = { x: 3.6, z: -6.45 };
 // where a player starts the shift: behind the bar facing the punters, player i of up to 12 (the row along the counter
 // first, by the GUINNESS tap; never on Aidan, Connor or Chloe, never in the counters), the rest further back along the
 // staff side. Used for every start: solo, a room, the warm-up, a restart (respawnPlayer in main.js)
+// (Every spot clear of the staff, the counters and the fittings, and at least 0.7m from every other player's: the spots
+// are tried on a 0.35m grid, nearest the tap first, each kept only if it's clear of those already taken. The pub's
+// remodel moved the back counter in, so the old 0.7m grid's back row was all off the floor: 11 spots, and the 12th
+// player started on top of the first (2.31.228). The list depends only on the room, so every player works out the same.)
 export function barStart(room, i = 0) {
-  const out = [], nav = room.nav, blk = (room.blockers || []).filter(b => (b.y1 ?? 1) > 0.3);
-  for (const x of [3.65, 4.35, 5.05]) for (let z = -7.9; z <= -1.5; z += 0.7) {
+  const cand = [], nav = room.nav, blk = (room.blockers || []).filter(b => (b.y1 ?? 1) > 0.3);
+  for (let a = 0; a < 5; a++) for (let c = 0; c < 19; c++) { const x = Math.round(365 + a * 35) / 100, z = Math.round(-790 + c * 35) / 100;
     if (Object.values(STAFF_SPOTS).some(s => Math.hypot(s[0] - x, s[1] - z) < 0.7)) continue;
     if (nav) { const k = nav.idx(x, z); if (k < 0 || !nav.free[k]) continue; }
     if (blk.some(b => x > b.x0 - 0.25 && x < b.x1 + 0.25 && z > b.z0 - 0.25 && z < b.z1 + 0.25)) continue;
-    out.push({ x, z, yaw: Math.PI / 2, d: Math.hypot(x - RONNIE_SPOT.x, z - RONNIE_SPOT.z) + (x - 3.65) * 1.5 });
+    cand.push({ x, z, yaw: Math.PI / 2, d: Math.hypot(x - RONNIE_SPOT.x, z - RONNIE_SPOT.z) + (x - 3.65) * 1.5 });
   }
-  out.sort((a, b) => a.d - b.d);
+  cand.sort((a, b) => a.d - b.d);
+  const out = []; for (const gap of [0.7, 0.62]) for (const s of cand) { if (out.length > i) break; if (!out.includes(s) && out.every(o => Math.hypot(o.x - s.x, o.z - s.z) >= gap - 1e-6)) out.push(s); }
   return out.length ? out[i % out.length] : { x: RONNIE_SPOT.x, z: RONNIE_SPOT.z, yaw: Math.PI / 2 };
 }
 // how many are already in when the shift starts (punters, not counting trouble): a few, busy, rammed
