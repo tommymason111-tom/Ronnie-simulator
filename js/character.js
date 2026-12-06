@@ -368,10 +368,10 @@ export class Character {
   // softens), arms hanging and swaying with it, and every so often a little fidget of their own.
   setIdlePose(t) {
     const r = this.rag, ph = this.idPhase ?? (this.idPhase = ((this.id || 'x').charCodeAt(0) * 0.37) % 6.28);
-    // (owner, 2.31.239: "remove the weird idle bobbing": standing still they no longer rise and fall, sway, shift their
+    // (owner, 2.31.246: "remove the weird idle bobbing": standing still they no longer rise and fall, sway, shift their
     // weight, swing their arms or fidget. Arms hang, the feet stay planted, and the only life left is a chest breath too
     // small to move the head or the body)
-    const hv = this.gait ? this.gait.heavy : 0, out = 0.12 + 0.42 * hv, rate = 1.35 + (ph % 1) * 0.4, breathe = Math.sin(t * rate + ph) * 0.008;
+    const hv = this.gait ? this.gait.heavy : 0, out = 0.12 + 0.42 * hv, rate = 1.35 + (ph % 1) * 0.4, breathe = Math.sin(t * rate + ph) * 0.0002;
     r.aim('uArmL', out, -1, 0.04); r.aim('lArmL', out * 0.6, -1, 0.26);
     r.aim('uArmR', -out, -1, 0.04); r.aim('lArmR', -out * 0.6, -1, 0.26);
     r.pose.chest.setFromAxisAngle(_v.set(1, 0, 0), breathe);
@@ -381,7 +381,7 @@ export class Character {
     const g = this.gait || (this.gait = new Gait(this)); g.shift = 0; g.update(null, false);
     if (this.drunk) { const sw = Math.sin(t * 1.3 + ph) * 0.09 * this.drunk, sw2 = Math.sin(t * 0.83 + ph) * 0.07 * this.drunk;   // swaying where they stand
       r.pose.chest.premultiply(_q.setFromAxisAngle(_v.set(0, 0, 1), sw)).premultiply(_q.setFromAxisAngle(_v.set(1, 0, 0), sw2 + 0.06 * this.drunk)); r.pose.pelvis.premultiply(_q.setFromAxisAngle(_v.set(0, 0, 1), -sw * 0.5)); }
-    if (this.state === 'idle' && !(this.speakT > 0)) {}      // (no fidgets any more, 2.31.239) (someone playing a move from punteranims.js has their own)
+    if (this.state === 'idle' && !(this.speakT > 0)) {}      // (no fidgets any more, 2.31.246) (someone playing a move from punteranims.js has their own)
   }
   // Little things people do while they wait: look round the room, scratch their head, check the time, stretch,
   // rub their hands, put their hands on their hips, fold their arms. One at a time, eased in and out.
@@ -577,7 +577,7 @@ export class Character {
       // (alive: up or down to your eyes when you're near (fading out by ~12m), and a slow wander of the gaze on top)
       const near = THREE.MathUtils.clamp(1 - (this.distToPlayer - 5) / 7, 0, 1), ph = this.idPhase || 0;
       const eyeP = this.lookOverride != null || !near ? 0 : THREE.MathUtils.clamp(Math.atan2(this.headPos(_v2).y - playerHead.y, Math.max(0.6, this.distToPlayer)), -0.35, 0.4) * near;
-      const wanY = (Math.sin(this.t * 0.37 + ph) + Math.sin(this.t * 0.91 + ph * 2) * 0.5) * 0.045, wanP = Math.sin(this.t * 0.53 + ph * 3) * 0.03;
+      const wanY = 0, wanP = 0;      // (the slow wander of the gaze is gone, 2.31.246: standing still, the head stays still)
       this.headYaw = (this.headYaw || 0) + (rel + hx.yaw + wanY - (this.headYaw || 0)) * Math.min(1, dt * 5);
       this.headPitch = (this.headPitch || 0) + ((hx.pitch || 0) + eyeP + wanP - (this.headPitch || 0)) * Math.min(1, dt * 6);
       r.pose.head.setFromAxisAngle(_v.set(0, 1, 0), this.headYaw).multiply(_q.setFromAxisAngle(_v.set(1, 0, 0), this.headPitch));

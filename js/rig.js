@@ -510,7 +510,7 @@ export class ClipLayer {
       const run = THREE.MathUtils.smoothstep(v, 3.4, 4.8), jog = THREE.MathUtils.smoothstep(v, 1.9, 2.8) * (1 - run), walk = (1 - jog - run);
       const w = { idle: 1 - mw, walk: mw * walk, jog: mw * jog, run: mw * run };
       for (const [n, k] of Object.entries(w)) { const a = this.acts[n], c = this.lib.clips[n]; if (!a) continue; a.setEffectiveWeight(k);
-        if (n === 'idle') a.time = ((a.time || 0) + dt) % c.dur; else a.time = ((((g ? g.ph || 0 : 0) + (g && g.armOff != null ? c.armBack - g.armOff : c.land)) % 1) + 1) % 1 * c.dur; }
+        if (n === 'idle') a.time = 0;      /* (held on its first frame: standing still, nobody rises, falls or sways, 2.31.246) */ else a.time = ((((g ? g.ph || 0 : 0) + (g && g.armOff != null ? c.armBack - g.armOff : c.land)) % 1) + 1) % 1 * c.dur; }
       // (each moving clip's time: its left arm furthest back when gait.js has it so, a touch after that leg's furthest
       // forward. Timed by the left foot's landing instead, a sprint clip's arms (whose own timing against its legs is
       // loose) swung a third of a stride late, nearly in step with the legs)
