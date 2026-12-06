@@ -110,10 +110,16 @@ export const juice = {
   log: [],
   // main.js: { camera, player, renderer, crumbs, puffs, sauce, words, fx (attackfx), solo() }
   init(o) {
-    g = o;
+    juice.reset(); g = o;
     flashMesh = new THREE.Mesh(new THREE.SphereGeometry(0.2, 12, 8), flashMat);
     flashMesh.renderOrder = 21; flashMesh.frustumCulled = false; flashMesh.visible = false; flashMesh.raycast = () => {};
     o.camera.add(flashMesh);
+  },
+  // a game ending (2.31.261: one page plays game after game): nothing of its world kept here, and the next game starts clean
+  reset() {
+    if (flashMesh) { if (flashMesh.parent) flashMesh.parent.remove(flashMesh); flashMesh.geometry.dispose(); flashMesh = null; }
+    g = null; flashA = 0; stopT = 0; slowT = 0; slowK = 1; wasKnocked = false; fovK = 0; fovSet = null;
+    rings.length = 0; punches.length = 0; for (const k in rolls) delete rolls[k]; if (sticker) { try { sticker.remove(); } catch (e) {} sticker = null; }
   },
   // BITE (see the top): it, the food (after the bite is taken); kcal, what the bite was worth; colors, its crumbs;
   // combo, the combo count; gone, it was the last bite (the food's already off the scene: a copy of it punches and shrinks away)

@@ -111,7 +111,7 @@ export const faceHTML = (id, s, bd = '2px solid #f0b440', extra = '') => { id = 
 export const clockText = (t) => { t = Math.max(0, Math.ceil(t)); return `${Math.floor(t / 60)}:${String(t % 60).padStart(2, '0')}`; };
 const pips = (n, of, col) => `<span class="tl-pips" style="--pc:${col}">${Array.from({ length: of }, (_, i) => `<i class="${i < n ? 'on' : ''}"></i>`).join('')}</span>`;
 let cssOn = false;
-export function tlCSS() { if (cssOn) return; cssOn = true; const st = document.createElement('style'); st.id = 'tl-css'; st.textContent = CSS; document.head.appendChild(st); }
+export function tlCSS() { if (cssOn && document.getElementById('tl-css')) return; cssOn = true;      /* (looked for on the page: a game ending takes its styles off, 2.31.261) */ const st = document.createElement('style'); st.id = 'tl-css'; st.textContent = CSS; document.head.appendChild(st); }
 
 export class TopLeftHud {
   constructor() {

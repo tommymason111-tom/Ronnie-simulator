@@ -40,6 +40,8 @@ jobs:
         run: node run.mjs memsweep crashstress
         env:
           STRESS: bite,bg,lowmem,dev
+      - name: The game stays on its page (no reloads between games; memory flat over 6 games; the safety net's hidden reload)
+        run: node run.mjs noreload
   # the same game in Safari's engine (every iPhone and iPad) and Firefox: every place and mode, and the chaos bot
   browsers:
     runs-on: ubuntu-latest

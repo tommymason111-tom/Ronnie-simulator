@@ -1,9 +1,10 @@
 // the game's version (bump this with each release)
-var GAME_VERSION = '2.31.277';
+var GAME_VERSION = '2.31.278';
 // when each update came out (UK time)
 var GAME_WHEN = {'2.31.86': '2026-12-05T02:00', '2.31.85': '2026-12-05T00:00', '2.31.84': '2026-12-04T22:00', '2.31.83': '2026-12-04T20:00', '2.31.82': '2026-12-04T18:00', '2.31.81': '2026-12-04T16:00', '2.31.80': '2026-12-04T14:00', '2.31.79': '2026-12-04T12:00', '2.31.78': '2026-12-03T23:00', '2.31.77': '2026-12-03T21:00', '2.31.76': '2026-12-03T19:00', '2.31.75': '2026-12-03T17:00', '2.31.74': '2026-12-03T15:00', '2.31.73': '2026-12-03T13:00', '2.31.72': '2026-12-03T11:00', '2.31.71': '2026-12-03T09:00', '2.31.70': '2026-12-03T07:00', '2.31.69': '2026-12-03T05:00', '2.31.68': '2026-12-03T04:00', '2.31.67': '2026-12-03T02:00', '2.31.66': '2026-12-02T23:30', '2.31.65': '2026-12-02T22:00', '2.31.64': '2026-12-02T18:00', '2.31.63': '2026-12-02T16:00', '2.31.62': '2026-12-02T14:00', '2.31.61': '2026-12-02T10:00', '2.31.60': '2026-12-02T02:00', '2.31.59': '2026-12-01T20:00', '2.31.58': '2026-12-01T16:00', '2.31.57': '2026-12-01T13:00', '2.31.56': '2026-11-30T05:00', '2.31.55': '2026-11-30T03:00', '2.31.54': '2026-11-30T02:00', '2.31.53': '2026-11-30T01:00', '2.31.52': '2026-11-30T00:00', '2.31.51': '2026-11-29T23:00', '2.31.50': '2026-11-29T20:00', '2.31.49': '2026-11-29T18:00', '2.31.48': '2026-11-25T10:00', '2.31.47': '2026-11-25T08:00', '2.31.46': '2026-11-25T03:00', '2.31.45': '2026-11-25T02:00', '2.31.44': '2026-11-25T01:00', '2.31.43': '2026-11-25T00:30', '2.31.42': '2026-11-24T23:00', '2.31.41': '2026-11-24T21:30', '2.31.40': '2026-11-24T19:30', '2.31.39': '2026-11-24T11:30', '2.31.38': '2026-11-26T21:00', '2.31.37': '2026-11-26T11:00', '2.31.36': '2026-11-26T10:00', '2.31.35': '2026-11-26T07:00', '2.31.34': '2026-11-26T04:00', '2.31.33': '2026-11-26T01:00', '2.31.32': '2026-11-25T23:30', '2.31.31': '2026-11-25T22:00', '2.31.30': '2026-11-25T21:00', '2.31.29': '2026-11-25T19:00', '2.31.28': '2026-11-25T17:30', '2.31.27': '2026-11-25T16:30', '2.31.26': '2026-11-25T16:00', '2.31.25': '2026-11-25T10:00', '2.31.24': '2026-11-24T21:00', '2.31.23': '2026-11-24T18:00', '2.31.22': '2026-11-24T14:00', '2.31.21': '2026-11-24T10:00', '2.31.20': '2026-11-23T22:00', '2.31.19': '2026-11-23T19:00', '2.31.18': '2026-11-23T17:00', '2.31.17': '2026-11-23T15:00', '2.31.16': '2026-11-23T13:30', '2.31.15': '2026-11-23T12:00', '2.31.14': '2026-11-23T10:30', '2.31.13': '2026-11-23T09:00', '2.31.12': '2026-11-23T05:30', '2.31.11': '2026-11-23T04:30', '2.31.10': '2026-11-23T03:00', '2.31.9': '2026-11-23T01:30', '2.31.8': '2026-11-23T00:30', '2.31.7': '2026-11-22T22:30', '2.31.6': '2026-11-22T21:30', '2.31.5': '2026-11-22T20:30', '2.31.4': '2026-11-22T19:30', '2.31.3': '2026-11-22T18:30', '2.31.2': '2026-11-22T17:00', '2.31.1': '2026-11-22T15:00', '2.31.0': '2026-11-22T13:00', '2.30.1': '2026-11-22T10:00', '2.30.0': '2026-11-22T08:00', '2.29.2': '2026-11-22T05:00', '2.29.1': '2026-11-22T03:00', '2.29.0': '2026-11-22T01:00', '2.28.2': '2026-11-21T21:00', '2.28.1': '2026-11-21T20:00', '2.28.0': '2026-11-21T19:00', '2.27.11': '2026-11-21T17:00', '2.27.10': '2026-11-21T16:00', '2.27.9': '2026-11-21T14:30', '2.27.8': '2026-11-21T14:00', '2.27.7': '2026-11-21T12:00', '2.27.6': '2026-11-20T21:00', '2.27.5': '2026-11-20T17:30', '2.27.4': '2026-11-20T16:00', '2.27.3': '2026-11-20T12:00', '2.27.2': '2026-11-20T09:00', '2.27.1': '2026-11-20T03:00', '2.27.0': '2026-11-20T01:00', '2.26.2': '2026-11-19T23:00', '2.26.1': '2026-11-19T22:30', '2.26.0': '2026-11-19T22:00', '2.25.1': '2026-11-19T21:30', '2.25.0': '2026-11-19T21:00', '2.24.9': '2026-11-19T18:00', '2.24.8': '2026-11-19T17:00', '2.24.7': '2026-11-19T16:00', '2.24.6': '2026-11-19T14:00', '2.24.5': '2026-11-19T12:00', '2.24.4': '2026-11-19T04:00', '2.24.3': '2026-11-19T03:00', '2.24.2': '2026-11-19T02:00', '2.24.1': '2026-11-19T01:00', '2.24.0': '2026-11-19T00:00', '2.23.9': '2026-11-18T23:00', '2.23.8': '2026-11-18T22:00', '2.23.7': '2026-11-18T21:00', '2.23.6': '2026-11-18T20:00', '2.23.5': '2026-11-18T19:00', '2.23.4': '2026-11-18T17:00', '2.23.3': '2026-11-18T16:00', '2.23.2': '2026-11-18T15:00', '2.23.1': '2026-11-18T14:00', '2.23.0': '2026-11-18T10:00', '2.22.33': '2026-11-18T01:00', '2.22.32': '2026-11-18T00:00', '2.22.31': '2026-11-17T23:00', '2.22.30': '2026-11-17T22:00', '2.22.29': '2026-11-17T21:00', '2.22.28': '2026-11-17T20:00', '2.22.27': '2026-11-17T19:00', '2.22.26': '2026-11-17T18:00', '2.22.25': '2026-11-17T17:00', '2.22.24': '2026-11-17T16:00', '2.22.23': '2026-11-17T14:00', '2.22.17': '2026-11-17T02:30', '2.22.16': '2026-11-17T00:30', '2.22.15': '2026-11-16T22:00', '2.22.14': '2026-11-16T20:30', '2.22.13': '2026-11-16T19:30', '2.22.12': '2026-11-16T18:00', '2.22.11': '2026-11-16T16:20', '2.22.10': '2026-11-16T15:40', '2.22.9': '2026-11-16T15:00', '2.22.8': '2026-11-16T13:40', '2.22.7': '2026-11-16T12:30', '2.22.6': '2026-11-16T09:30', '2.22.5': '2026-11-16T07:15', '2.22.4': '2026-11-16T03:45', '2.22.3': '2026-11-16T03:00', '2.17.0': '2026-11-15T23:59', '2.16.1': '2026-11-15T23:55', '2.16.0': '2026-11-15T23:30', '2.15.0': '2026-11-15T21:30', '2.14.0': '2026-11-15T20:24', '2.13.0': '2026-11-15T19:42', '2.12.0': '2026-11-15T19:05', '2.11.0': '2026-11-15T17:55', '2.10.0': '2026-11-15T17:10', '1.4.0': '2026-11-14T18:10', '1.5.0': '2026-11-14T19:04', '1.5.1': '2026-11-14T19:28', '1.5.2': '2026-11-14T19:32', '1.5.3': '2026-11-14T19:36', '1.5.4': '2026-11-14T19:46', '1.5.5': '2026-11-14T19:59', '1.5.6': '2026-11-14T21:33', '1.5.7': '2026-11-14T21:42', '1.5.8': '2026-11-14T22:20', '1.5.9': '2026-11-14T23:17', '1.6.0': '2026-11-15T08:50', '1.6.1': '2026-11-15T08:56', '1.6.2': '2026-11-15T08:57', '1.6.3': '2026-11-15T09:04', '1.6.4': '2026-11-15T09:06', '1.6.5': '2026-11-15T09:08', '1.6.6': '2026-11-15T09:10', '1.7.0': '2026-11-15T09:44', '1.7.1': '2026-11-15T09:50', '1.7.2': '2026-11-15T09:53', '1.7.3': '2026-11-15T10:00', '1.7.4': '2026-11-15T10:02', '1.8.0': '2026-11-15T11:15', '1.8.1': '2026-11-15T11:33', '1.8.2': '2026-11-15T11:39', '1.8.3': '2026-11-15T11:43', '1.8.4': '2026-11-15T11:47', '1.8.5': '2026-11-15T11:52', '1.8.6': '2026-11-15T11:53', '1.9.0': '2026-11-15T12:24', '1.9.1': '2026-11-15T12:25', '2.0.0': '2026-11-15T13:53', '2.0.1': '2026-11-15T14:11', '2.0.2': '2026-11-15T14:15', '2.1.0': '2026-11-15T14:21', '2.2.0': '2026-11-15T14:33', '2.9.0': '2026-11-15T16:54', '2.8.0': '2026-11-15T16:45', '2.7.0': '2026-11-15T16:34', '2.6.3': '2026-11-15T16:15', '2.6.2': '2026-11-15T16:15', '2.6.1': '2026-11-15T16:00', '2.6.0': '2026-11-15T15:54', '2.5.3': '2026-11-15T15:48', '2.5.2': '2026-11-15T15:46', '2.5.1': '2026-11-15T15:43', '2.5.0': '2026-11-15T15:42', '2.4.4': '2026-11-15T15:17', '2.4.3': '2026-11-15T15:15', '2.4.2': '2026-11-15T15:13', '2.4.1': '2026-11-15T15:10', '2.4.0': '2026-11-15T15:04', '2.3.0': '2026-11-15T14:44'};
 // what's new (newest first) — shown under the settings cog
 var GAME_UPDATES = [
+  ['2.31.278', ["The game now stays on one page, like an app: MAIN MENU, RETURN TO LOBBY, PLAY AGAIN and CHANGE no longer reload the page, so you're back in the menus or the next game straight away, and in a room you stay connected the whole time.", "Your phone's BACK gesture goes back a screen in the menus (and opens the pause menu in a game) instead of leaving the game.", "Add the game to your home screen and it opens full screen with Ronnie on its icon, like an app.", "A new version waits for the next loading screen instead of reloading in the middle of the menus or a game.", "Memory's looked after between games: if a long session would ever run a phone short (lots of games, or a fourth different place), the game quietly starts afresh behind the loading screen and carries straight on into your game or your room."]],
   ['2.31.277', ["Search & Destroy bots only aim for floor they can actually walk to: Lidl's shut-in nooks are out of the walking grid, and bomb site A in Lewis's garden moved out of the sealed garage store to the patio beside it (it had no way in)."]],
   ['2.31.276', ["The pub, lived in: every table in its own state (just wiped, set, just left with empty glasses and a receipt, or still going), real glasses with the drink showing through, rings, a dried spill, scratches and sun-faded patches on the wood", "Every fridge stocked its own way: just restocked, half empty after a busy night or nearly out, rows taken from the front, labels turned every way, fingerprints on the glass by the handle; the MONSTER fridge's cans in flavour rows with gaps", "Real beers on the bar: Guinness, Carling, Stella, Peroni, Madrí, Coors, Strongbow, Thatchers, Moretti, Heineken, Amstel, San Miguel and John Smith's on the fonts, Doom Bar, Greene King IPA, London Pride and Ghost Ship on the pumps, branded runners on the bar top, real spirits on the optics, Walkers behind the bar and Thatchers parasols in the garden", "Stools along the bar (never in a neat row), the bar top rubbed pale where elbows go, worn paths in the carpet", "Posters for the quiz, karaoke, live music, the Sunday roast, the meat raffle and darts night; a fire action notice, an extinguisher and a call point by the kitchen door; sockets, light switches and radiators; Ronnie's and Tommy's framed shirts; a real dartboard in its cabinet in the gambling room, Tommy v Ronnie chalked up", "Chairs pulled out only where they leave the way through clear, the stools off the spots where the squad gets served; the glass washer's label, the radio's dial and the crisp boxes' lids fit their pictures", "About 30MB less graphics memory on phones at the pub: its signs packed tighter onto their sheets, two-sided signs sharing one picture"]],
   ['2.31.275', ["Hands on the awkward scans close round what they hold too: Chloe's croissant, orange and pain au chocolat (her thumb was nowhere near the croissant), Harry's dart, Tommy's banknote, Dylan's broccoli, Oliver's pain au chocolat, Alfie's churros cup and Lewis's fishing rod. Fingers the scan left bent back are straightened first, a hand with nothing on the item lays it on the palm as that palm really lies, and the thumb never swings through a paper cup's wall (1944 of 1965 holds right, from 1927)"]],
@@ -594,6 +595,7 @@ if (typeof CanvasRenderingContext2D !== 'undefined' && !CanvasRenderingContext2D
 
   // ---------------------------------------------------------------- screens
   let current = 'title'; if (/^starting/.test(window.__crashStep || '')) window.__crashStep = 'menu: title';
+  function heroAgain() { if (!window.ronnieHero && window.__heroStart && !start.classList.contains('gone')) { try { window.__heroStart(); } catch (e) { console.warn('hero', e); } } }
   function show(id, dir = 1) {
     window.__crashStep = 'menu: ' + id; window.__crashBeat && window.__crashBeat();
     if (id === 'mode' && PLACE_MODES[place].length === 1) { mode = gameChoices(place)[0]; id = dir > 0 ? 'ready' : 'place'; }   // only one game here
@@ -606,6 +608,7 @@ if (typeof CanvasRenderingContext2D !== 'undefined' && !CanvasRenderingContext2D
     current = id; start.scrollTop = 0;
     window.dispatchEvent(new Event('rs-screen'));      // (the notifications bell shows on the title page only: friends.js)
     if (window.ronnieHero) { if (id === 'title') window.ronnieHero.resume(); else window.ronnieHero.pause(); }   // only draw him when he's on screen
+    if (id === 'title') heroAgain();      // (back on the title after a game: he's made again, index.html __heroStart)
     $$('.dots i').forEach((d, i) => d.classList.toggle('on', ['place', 'mode', 'ready'].indexOf(id) === i));
     $('.dots').classList.toggle('hide', id !== 'ready');   // (not on the pickers: the map picker has its own counter)
     if (id === 'mode') drawModes();
@@ -1089,15 +1092,15 @@ if (typeof CanvasRenderingContext2D !== 'undefined' && !CanvasRenderingContext2D
     mp.RO = mp.RO || await import('./roomopts.js');      // (fetched BEFORE connecting: while it loaded, the host's "we're playing X" could arrive with nobody listening, and a guest sat on "waiting for the host" for ever)
     // a guest hears which game to load (the host starting one, or one already going when you join or come back): one
     // handler from the moment the line's open, so it can't be missed
-    net.on.setup = (m, p) => { if (net.host || !p || !(p.host || String(p.id) === String(net.hostId)) || window.__setupSeen || !m || typeof m.place !== 'string' || typeof m.mode !== 'string') return; window.__setupSeen = true; window.__setupWarm = m.warm === undefined ? null : !!m.warm; /* (from a game already going: whether it is still the warm-up) */ place = m.place; mode = m.mode; const rm = $('#room-msg'); if (rm) rm.textContent = 'Off we go!'; window.__menuIntro(() => window.__menuGo(true)); };
+    net.on.setup = (m, p) => { if (net.host || !p || !(p.host || String(p.id) === String(net.hostId)) || window.__setupSeen || !m || typeof m.place !== 'string' || typeof m.mode !== 'string' || !ALLPLACES.some(x => x.id === m.place) || !modeInfo(m.mode)) return; window.__setupSeen = true; window.__setupWarm = m.warm === undefined ? null : !!m.warm; /* (from a game already going: whether it is still the warm-up) */ place = m.place; mode = m.mode; const rm = $('#room-msg'); if (rm) rm.textContent = 'Off we go!'; window.__menuIntro(() => window.__menuGo(true)); };
     const w = await net.connect(code, nameOf(), relay);
     // everyone says who they're playing as; a new arrival gets told by everyone already in
     const hi = (to) => net.send({ t: 'hi', to, name: nameOf(), char: mpChar, v: window.GAME_BUILD, ...(window.RSFriends ? window.RSFriends.hiInfo() : {}) });      // (fc/fu/fp: your friends id, username and picture, for the lobby's ADD FRIEND: js/friends.js)
     const vNum = (v) => String(v || '0').split('.').map(Number).reduce((a, n) => a * 1000 + (n || 0), 0);
     net.on.hi = (m, p) => { if (p) { p.char = m.char; p.name = m.name; if (window.RSFriends) window.RSFriends.fromHi(p, m); } lobby();
-      // a mate on a newer version: update now (straight back into this room), so you both see the same things
-      if (m.v && vNum(m.v) > vNum(window.GAME_BUILD) && !window.__updating) { window.__updating = true; mpStatus('Your mate has a newer version. Updating…'); try { sessionStorage.setItem('rs_was_host', net.host ? '1' : ''); } catch (e) {} setTimeout(() => {      // (the host updating stays the host)
-      location.href = location.pathname + '?lobby=' + encodeURIComponent(code) + '&u=' + Date.now(); }, 1200); } };
+      // a mate on a newer version: this copy updates too, so you both see the same things. Behind the loading screen when
+      // the next game starts (menu.js updateNow), straight back into this room: never in the middle of the lobby (2.31.261)
+      if (m.v && vNum(m.v) > vNum(window.GAME_BUILD) && !window.__updateReady) { window.__updateReady = String(m.v); mpStatus('Your mate has a newer version: yours updates when the game starts.'); } };
     mp.RO.resetOpts(); mp.ready = false; mp.locked = false; mp.seenCards = new Set(); roomChat.length = 0; drawChat(); roomUnread = 0; drawBadge();
     const isBoss = () => !!net.host;
     const sendOpts = (to) => net.send(to ? { t: 'ropts', to, o: { ...mp.RO.roomOpts }, lock: mp.locked ? 1 : 0 } : { t: 'ropts', o: { ...mp.RO.roomOpts }, lock: mp.locked ? 1 : 0 });      // (the room only reads "to" near the start)
@@ -1185,12 +1188,19 @@ if (typeof CanvasRenderingContext2D !== 'undefined' && !CanvasRenderingContext2D
   const rejoin = async (code) => {
     // (whoever was the host is still the host: the room hands "host" on to someone else while their page reloads)
     let was = false; try { was = sessionStorage.getItem('rs_was_host') === '1'; } catch (e) {}
+    // (back in behind the loading screen (menu.js updateNow): it stays up until the game starts; if it never does, the room)
+    const sm = window.__seamless, lsOff = () => { if (!going) { const ls = document.getElementById('loadscreen'); if (ls) ls.classList.remove('on'); window.__seamless = null; } };
+    if (sm) setTimeout(lsOff, 45000);
     try { const w = await mpConnect(code), net = mp.net; mp.role = w.host ? 'host' : 'join'; $('#mp-code-chip').textContent = `ROOM ${code}`; show('room'); lobby();
       // (hosting went to someone else while this page reloaded: ask for it back, for a little while, until whoever has it is
       // in the lobby to hand it over. Never just acting as the host: two hosts in one room each started their own game)
       if (was && !w.host) { let n = 0; const ask = () => { if (mp.net !== net || net.host || window.__setupSeen || ++n > 40) return; net.send({ t: 'hostBack' }); setTimeout(ask, 3000); }; ask(); }
+      // (the host's page updated as it started a game (updateNow): once it's the host again, that game starts, for everyone)
+      let ag = null; try { ag = JSON.parse(sessionStorage.getItem('rs_autogo') || 'null'); sessionStorage.removeItem('rs_autogo'); } catch (e) {}
+      if (ag && was && Date.now() - ag.t < 120000 && typeof ag.place === 'string' && typeof ag.mode === 'string') { let n = 0; const tryGo = () => { if (mp.net !== net || window.__setupSeen || window.__gameOn || ++n > 120) return;
+        if (!net.host) { setTimeout(tryGo, 500); return; } place = ag.place; mode = ag.mode; window.__menuGo && window.__menuGo(true); }; setTimeout(tryGo, 600); }
       const ft = fakesSaved(); if (ft && ft.code === code && ft.n > 0) startFakes(code, ft.n);      // (a developer's test room: its fake players come back too)
-    } catch (e) { show('mp'); mpStatus("Couldn't get back into the room. Check your internet and try again."); }
+    } catch (e) { lsOff(); show('mp'); mpStatus("Couldn't get back into the room. Check your internet and try again."); }
   };
   // ---- DEVELOPER MODE'S TEST ROOM: fake players (fakeplayers.js) in a real room, so every mode can be tried with a
   // crowd on your own. Opened from the dev panel (?devmp=N); kept for this tab's session, so they come back after each game
@@ -1228,6 +1238,34 @@ if (typeof CanvasRenderingContext2D !== 'undefined' && !CanvasRenderingContext2D
         show('mp'); mpStatus(`Couldn't set up the test room (${String(e && e.message || e).slice(0, 80)}). <button type="button" id="devmp-retry" class="midbtn">\uE006 TRY AGAIN</button>`);
         const rb = document.getElementById('devmp-retry'); if (rb) rb.addEventListener('click', () => open()); } };
     if (n > 0 && ok) { window.__devmpOpening = true; setTimeout(open, 0); } }
+  // ---- THE PHONE'S BACK (2.31.261: the game stays on its page, like an app). One spare step in the page's history (put
+  // there with your first tap, and again after each use): in a game, the pause menu (main.js __gameBack); in the menus, an
+  // open panel closes, or the screen's own BACK; on the title it's the browser's back, as normal (out of the game)
+  {
+    let armed = false;
+    const arm = () => { if (armed) return; armed = true; try { history.pushState({ rs: 1 }, ''); } catch (e) {} };
+    addEventListener('pointerdown', arm, { capture: true }); addEventListener('keydown', arm, { capture: true });
+    addEventListener('popstate', (e) => {
+      if (e.state && e.state.rs) { armed = true; return; }      // (forward onto it again)
+      armed = false;
+      if (going && !start.classList.contains('gone')) { arm(); return; }      // (loading: nothing)
+      if (start.classList.contains('gone')) { try { if (window.__gameBack) window.__gameBack(); } catch (er) { console.warn('back', er); } arm(); return; }
+      const fr = document.getElementById('fr-modal') || document.getElementById('fr-notes');
+      if (fr && window.RSFriends) { try { window.RSFriends.close(); const n = document.getElementById('fr-notes'); if (n) n.remove(); } catch (er) {} arm(); return; }
+      if (sheets().some(([, el]) => el && el.classList.contains('open'))) { closeSheets(); arm(); return; }
+      if (current === 'title') { try { history.back(); } catch (er) {} return; }
+      if (current !== 'room') { const b = $(`.screen[data-s="${current}"] .backbtn[data-back]`); if (b) b.click(); }
+      arm();
+    });
+  }
+  // FRIENDS' JOIN (friends.js): into a mate's room on this page, out of any game or room you're in first (2.31.261: it
+  // loaded the page again with ?join=)
+  window.__menuJoin = (code) => {
+    if (!/^[A-Z0-9]{4}$/.test(code || '')) return;
+    if (start.classList.contains('gone') && window.__gameExit) window.__gameExit('title', { leaveRoom: true });
+    else if (mp.net) { try { sessionStorage.removeItem('rs_fakes'); } catch (e) {} if (window.__fakes) { window.__fakes.stop(); window.__fakes = null; drawFakes(); } mp.net.leave(); mp.net = null; mp.role = null; $('#mp-code-chip').textContent = ''; }
+    closeSheets(); $('#mp-code2').value = code; mp.pendingJoin = code; pickFirst();
+  };
   // an invite link (?join=CODE): straight into that room (after your name and who you're playing as, if it's your first time)
   const joinCode = (q.get('join') || '').toUpperCase().replace(/[^A-Z0-9]/g, '').slice(0, 4);
   if (joinCode.length === 4 && !q.get('lobby') && !q.get('go')) setTimeout(() => { try { history.replaceState(null, '', location.pathname); } catch (e) {}
@@ -1280,10 +1318,17 @@ if (typeof CanvasRenderingContext2D !== 'undefined' && !CanvasRenderingContext2D
   }).catch(() => {});
 
   // ---------------------------------------------------------------- start the game
-  window.ronnieMenu = new Promise((resolve) => {
-    let going = false;
+  // (a Promise of the next game picked: made again each time a game ends and the menus come back, __menuBack below)
+  let menuResolve = null, going = false;
+  window.ronnieMenu = new Promise((r) => { menuResolve = r; });
+  {
     const go = (instant) => {
       if (going) return; going = true; window.__crashSel = { place, mode };      // (a crash report while it loads says where and what: crash.js)
+      // (an update waiting (a newer version found, or the graphics lost while in the menus): put on now, behind this
+      // loading screen, straight into this game or back into this room. Never in the middle of a game or a menu)
+      // (and the safety net: the page's memory crept up over games, main.js __memNet: it starts afresh the same way)
+      try { const mem = window.__memNet && window.__memNet(!!(mp.net && mp.net.connected), place); window.__memLast = mem; if (mem && mem.why && !window.__needReload) window.__needReload = 'memory: ' + mem.why; } catch (e) {}
+      if ((window.__updateReady || window.__needReload) && updateNow(place, mode)) return;
       if (window.ronnieHero && window.ronnieHero.inVR && window.ronnieHero.handOff) window.ronnieHero.handOff();   // (in the headset: the game carries on in the same VR session)
       try { if (place !== 'grid') localStorage.setItem('rs_menu', JSON.stringify({ place, mode })); } catch (e) {}
       if (window.ronnieMP && window.ronnieMP.role && window.ronnieMP.net && window.ronnieMP.net.host) window.ronnieMP.net.send({ t: 'setup', place, mode });   // everyone waiting in the lobby comes too
@@ -1294,8 +1339,8 @@ if (typeof CanvasRenderingContext2D !== 'undefined' && !CanvasRenderingContext2D
         document.body.classList.add('ready');
         const p = ALLPLACES.find(p => p.id === place), m = modeInfo(mode);
         const tag = document.getElementById('ready-tag'); if (tag) tag.textContent = `${p.name} · ${m.name}`;
-        fillCard(p, m);
-        resolve({ place, mode });
+        fillCard(p, m); window.__seamless = null;
+        menuResolve({ place, mode });
       };
       try { if (instant !== true) chompSfx(); } catch (e) {}
       // straight away: the button squashes and a loading screen comes up (with its own animation), THEN the
@@ -1314,7 +1359,7 @@ if (typeof CanvasRenderingContext2D !== 'undefined' && !CanvasRenderingContext2D
       const p = ALLPLACES.find(p => p.id === place) || ALLPLACES[0], m = modeInfo(mode), card = CARDS[mode] || CARDS[cardOf(mode)] || CARDS.everyone;
       ls.style.setProperty('--ac', card.ac); ls.style.setProperty('--ac2', card.ac2); if (p.bg) ls.style.setProperty('--lsbg', p.bg);
       $('#ls-place').textContent = `${p.ico} ${p.name} · ${m.name}`.split(' · ').map(x => x.replace(/ /g, '\u00a0')).join(' · ');      // (it only wraps between the parts, never mid-name: 'WITH / THE SQUAD')
-      $('#ls-hint').textContent = pickSplash();      // (one funny line, a new one each load)
+      const sm = window.__seamless; $('#ls-hint').textContent = sm && sm.hint && sm.place === place ? sm.hint : pickSplash();      // (one funny line, a new one each load; the same one straight after the page started again behind it)
       ls.classList.remove('no3d', 'fade'); ls.classList.add('on');
       if (window.LoadArt) { try { window.LoadArt.start($('#ls-art'), place, mode); window.LoadArt.bar.reset(); } catch (e) { console.warn('loading picture', e); } }      // (the place you're going to, drawn: loadart.js)
       window.__ls('squad');
@@ -1501,10 +1546,56 @@ if (typeof CanvasRenderingContext2D !== 'undefined' && !CanvasRenderingContext2D
     // coming back from a level ("Change place or mode"): jump straight to picking
     // otherwise always open on the title screen, and tidy the address bar
     else if (location.search) { try { history.replaceState(null, '', location.pathname); } catch (e) {} }
-  });
-  const back = () => { location.href = location.pathname; };   // back to the title screen
+
+    // ---- BACK FROM A GAME (2.31.261, the owner: "it stays on the game the whole time, like an app"): the game's been
+    // taken down (main.js exitGame) and the menus come back on this same page, nothing reloaded. to: 'title', 'pick'
+    // (CHANGE: picking again, what you were playing still chosen) or 'lobby' (a room's game over: back in the room, still
+    // connected). o.leaveRoom: out of the room as well (QUIT, or back to the title from the PLAY panel)
+    window.__menuBack = (to = 'title', o = {}) => {
+      going = false; window.ronnieMenu = new Promise((r) => { menuResolve = r; });
+      window.__setupSeen = false; window.__setupWarm = undefined; window.__pendingWarm = null; window.__gameOn = false; document.body.classList.remove('ready', 'flat');
+      window.__crashStep = 'menu: back from the game'; window.__crashBeat && window.__crashBeat();
+      try { sessionStorage.removeItem('rs_dev'); } catch (e) {}      // (developer mode ends back here, as it did when this was a new page)
+      const ls = document.getElementById('loadscreen'); if (ls) ls.classList.remove('on', 'fade', 'no3d');
+      try { if (window.LoadArt && window.LoadArt.stop) window.LoadArt.stop(); } catch (e) {}
+      try { $('#go').classList.remove('pressed'); document.getElementById('ui').classList.remove('howto'); } catch (e) {}
+      try { if (q.get('go') || location.search) history.replaceState(history.state, '', location.pathname); } catch (e) {}
+      if (o.leaveRoom && mp.net) { try { localStorage.removeItem('rs_mp_last'); sessionStorage.removeItem('rs_fakes'); } catch (e) {} if (window.__fakes) { window.__fakes.stop(); window.__fakes = null; drawFakes(); } mp.net.leave(); mp.net = null; mp.role = null; $('#mp-code-chip').textContent = ''; }
+      // (the title's 3D Ronnie was stopped when the game started: let go of now, made again when the title shows, heroAgain)
+      if (window.ronnieHero) { try { window.ronnieHero.stop(); } catch (e) {} window.ronnieHero = null; }
+      start.classList.remove('gone');
+      if (to === 'lobby' && mp.net && mp.net.connected) { mp.ready = false; try { mp.net.send({ t: 'ready', r: 0 }); } catch (e) {} show('room', -1); lobby(); }
+      else if (to === 'pick') { drawPlace(); show('place', -1); }
+      else show('title', -1);
+      if (current === 'title') heroAgain();      // (only made again for the title: his ~150MB isn't held through a lobby and the next load)
+      titleTune(); window.__checkVersion && window.__checkVersion();
+      window.dispatchEvent(new Event('rs-screen'));
+    };
+
+  }
+  // ---- AN UPDATE, PUT ON BEHIND THE LOADING SCREEN (2.31.261): the page starts again into the newer version, straight
+  // into the game just picked (on your own), or back into the room (where the host starts it again, and everyone
+  // else comes in after: they ask what's on). Once per version: a copy of the page that's still old never loops
+  function updateNow(pl, md) {
+    const v = String(window.__updateReady || ''), net = mp.net;
+    if (v && !window.__needReload) try { const key = 'rs_reload_' + v; if (sessionStorage.getItem(key)) { window.__updateReady = null; return false; } sessionStorage.setItem(key, '1'); } catch (e) {}      // (an update: once a version)
+    const ls = document.getElementById('loadscreen'); try { if (ls) showLoadingNow(ls, pl, md); } catch (e) {}
+    // (the loading screen as it is now, put straight back up as the new page opens (index.html), so it never goes away)
+    try { const cs = ls.style; sessionStorage.setItem('rs_seamless', JSON.stringify({ place: pl, mode: md, t: Date.now(), room: !!(net && net.connected), why: String(window.__needReload || 'update ' + v),
+      label: $('#ls-place').textContent, hint: $('#ls-hint').textContent, ac: cs.getPropertyValue('--ac'), ac2: cs.getPropertyValue('--ac2'), bg: cs.getPropertyValue('--lsbg') })); } catch (e) {}
+    const u = new URL(location.pathname, location.href); if (v) u.searchParams.set('v', v);
+    if (net && net.connected && net.code) { u.searchParams.set('lobby', net.code); try { sessionStorage.setItem('rs_was_host', net.host ? '1' : ''); if (net.host) sessionStorage.setItem('rs_autogo', JSON.stringify({ place: pl, mode: md, t: Date.now() })); } catch (e) {} }
+    else { u.searchParams.set('go', '1'); u.searchParams.set('place', pl); u.searchParams.set('mode', md); }
+    for (const k of ['relay', 'x']) if (q.get(k)) u.searchParams.set(k, q.get(k));      // (a test room's own server, kept)
+    window.__noNavCount = (window.__noNavCount || 0) + 1;
+    setTimeout(() => location.replace(u.toString()), 120); return true;
+  }
+  const showLoadingNow = (ls, pl, md) => { if (ls.classList.contains('on')) return; if (window.__lsShow) window.__lsShow(pl, md); else ls.classList.add('on'); };
+  // MAIN MENU on the PLAY panel (the level's built behind it): back to the title, out of any room, as the reload did
+  const back = () => { if (window.__gameExit) window.__gameExit('title', { leaveRoom: true }); };
   document.getElementById('back-menu').addEventListener('click', back);
-  document.getElementById('ui-change').addEventListener('click', () => { location.href = location.pathname + '?pick=mode'; });
+  // CHANGE on the PLAY panel: back to picking the place and game, what you had still chosen
+  document.getElementById('ui-change').addEventListener('click', () => { if (window.__gameExit) window.__gameExit('pick', { leaveRoom: true }); });
   // keyboard: Enter to go on (the arrows step the pickers: onArrows())
   document.addEventListener('keydown', (e) => {
     if (start.classList.contains('gone')) return;

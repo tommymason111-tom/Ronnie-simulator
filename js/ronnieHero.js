@@ -52,9 +52,16 @@ const ANGRY_GLSL = `{
   transformed.y = mix(transformed.y, 0.631 + (y0 - 0.631) * 0.1, sg);
   vCrease = fr * (uFace.x * exp(-cx * cx - cy * cy) + uFace.z * exp(-wx * wx - wy * wy)) + 0.9 * sg;
 }`;
+// (what his own renderer hooked onto: three.js hangs a 'dispose' listener on everything it draws, and the food on his
+// tray is the game's own (foods.js), kept from game to game. Left on, each one held his whole renderer, its canvas and
+// all of him after he'd gone: every return to the title kept another (2.31.261 on, games no longer start on a fresh
+// page). Noted while he draws, taken off when he goes)
+let HOOKS = null;
+{ const P = THREE.EventDispatcher.prototype, add = P.addEventListener;
+  P.addEventListener = function (type, fn) { if (HOOKS && type === 'dispose') HOOKS.push([this, fn]); return add.call(this, type, fn); }; }
 export async function startHero(holder, { onTap, onEat, onFeed, onSpit, onGrab, sfx, onDead } = {}) {
   const W = () => holder.clientWidth || 300, H = () => holder.clientHeight || 300;
-  const renderer = new THREE.WebGLRenderer({ antialias: true, alpha: true, powerPreference: 'low-power' });
+  const renderer = new THREE.WebGLRenderer({ antialias: true, alpha: true, powerPreference: 'low-power' }), hooks = [];
   renderer.setPixelRatio(Math.min(2, window.devicePixelRatio || 1));
   renderer.setSize(W(), H(), false);
   renderer.xr.enabled = true;
@@ -594,7 +601,7 @@ export async function startHero(holder, { onTap, onEat, onFeed, onSpit, onGrab, 
       o.rotation.set(o.userData.type === 'can' ? 0.15 : 0.85, o.userData.spin, 0, 'YXZ');
     }
     for (let i = crumbList.length - 1; i >= 0; i--) { const c = crumbList[i]; c.userData.life -= dt; c.userData.v.y -= 1.4 * dt; c.position.addScaledVector(c.userData.v, dt); c.rotation.x += dt * 9; if (c.userData.life <= 0) { world.remove(c); crumbList.splice(i, 1); } }
-    if (!lost && !healing) renderer.render(scene, camera);
+    if (!lost && !healing) { HOOKS = hooks; try { renderer.render(scene, camera); } finally { HOOKS = null; } }
   }
   renderer.setAnimationLoop(frame);
   function pause() { if (renderer.xr.isPresenting) return;
@@ -603,6 +610,7 @@ export async function startHero(holder, { onTap, onEat, onFeed, onSpit, onGrab, 
   function resume() { if (!running && !stopped) { running = true; last = performance.now(); renderer.setAnimationLoop(frame); } }
   // PLAY in VR: keep drawing him in the headset while the level loads, until the
   // game takes the session over (window.__menuVRRelease, called by main.js)
+  let disposed = false;
   window.__menuVRRelease = () => { if (!handing) return; running = false; renderer.setAnimationLoop(null); window.__menuVRRelease = null; };
   return {
     ready: true,
@@ -610,7 +618,9 @@ export async function startHero(holder, { onTap, onEat, onFeed, onSpit, onGrab, 
     stop() {
       canvas.remove(); stopped = true; skinJpeg = null; clearTimeout(deadT); document.removeEventListener('visibilitychange', deadCheck);
       if (handing && renderer.xr.isPresenting) { panel.visible = false; menu.hide(); say('LOADING…', 30); showLoadArt(); return; }
+      if (disposed) return; disposed = true;      // (stopped again, back from a game (menu.js __menuBack): the VR hand-off's renderer goes then)
       running = false; renderer.setAnimationLoop(null); renderer.dispose(); renderer.forceContextLoss && renderer.forceContextLoss();
+      for (const [t, f] of hooks) t.removeEventListener('dispose', f); hooks.length = 0;
       // (he's never drawn again once the game's begun (leaving it loads the page afresh): his model's pictures, decoded
       // on the side, let go now, not held all through the level's build (13MB, 2.31.225))
       gltf.scene.traverse(o => { for (const m of [].concat(o.material || [])) for (const k of Object.keys(m)) { const t = m[k];

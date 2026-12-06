@@ -326,7 +326,7 @@ export function magazineCoverTex([title, bg]) {
   g.fillStyle = '#f0c8a0'; g.beginPath(); g.arc(64, 78, 24, 0, 7); g.fill(); g.fillStyle = '#5a3a20'; g.fillRect(40, 54, 48, 12);   // a celebrity
   g.fillStyle = '#2a4a8a'; g.fillRect(36, 104, 56, 28);
   g.fillStyle = '#ffd400'; g.font = '900 12px Arial'; g.fillText('RONNIE: "I ATE IT ALL"', 64, 148, 120); g.fillStyle = '#fff'; g.font = '700 10px Arial'; g.fillText('£2.50', 110, 162);
-  const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; return t;
+  const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; t.userData.keepCPU = true; return t;
 }
 const MAG_GEO = (() => { const g = new THREE.BoxGeometry(0.17, 0.006, 0.22); return g; })();
 export function magazineParts(v) {
@@ -340,7 +340,7 @@ export function bagParts() {
     g.fillStyle = '#1e4ea8'; g.fillRect(0, 0, 256, 256); g.fillStyle = '#ffd400'; g.fillRect(0, 210, 256, 46);
     lidlLogo(g, 128, 106, 176);      // (Lidl's own logo, brands.js)
     g.fillStyle = '#1e4ea8'; g.font = '900 22px Arial'; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText('BAG FOR LIFE', 128, 233);
-    const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace;
+    const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; t.userData.keepCPU = true;
     // a bag that's a bit wider at the bottom, with gussets, a folded top hem and two handles
     const body = new THREE.BoxGeometry(0.3, 0.32, 0.14, 4, 6, 2), pa = body.attributes.position;
     for (let i = 0; i < pa.count; i++) { const y = pa.getY(i), k = 1 - (y + 0.16) / 0.32 * 0.12; pa.setX(i, pa.getX(i) * k); pa.setZ(i, pa.getZ(i) * (1 - 0.15 * Math.pow(Math.abs(pa.getX(i)) / 0.15, 2))); }
@@ -780,6 +780,7 @@ function meshFor(type, v = 0) {
     croissant: croissantGeo, baguette: baguetteGeo, muffin: muffinGeo, painchoc: painchocGeo, swirl: swirlGeo, icedbun: icedbunGeo, pretzel: pretzelGeo,
     apple: appleGeo, pear: pearGeo, orange: orangeGeo, banana: bananaGeo, tomato: tomatoGeo, cucumber: cucumberGeo, pepper: pepperGeo, cauliflower: cauliflowerGeo, dart: dartGeo, beer: beerGeo, glass: glassGeo, cider: ciderGeo, sodagun: sodagunGeo, ...lowNew }[type]();
   if (!geoCache[type].userData.sealed && FOODS[type] && !FOODS[type].prop && !FOODS[type].drink && !FOODS[type].poop) { geoCache[type] = sealSolid(geoCache[type]); geoCache[type].userData.sealed = true; }      // (solid from every side: geo.js)
+  geoCache[type].userData.keepCPU = true;      // (the title's Ronnie draws these too: never let go of by memory.js)
   return new THREE.Mesh(geoCache[type], type === 'pint' || PRINTED.has(type) ? brandLambert() : vcLambert);      // (printed: the brand atlas over the colours)
 }
 
@@ -882,7 +883,7 @@ const sizedMesh = (type, v) => {
 // big cost on a phone or a headset). Same picture, same size, same blending and haze as the sprites were.
 const HALO_MAT = (() => { const c = document.createElement('canvas'); c.width = c.height = 64; const g = c.getContext('2d'), r = g.createRadialGradient(32, 32, 0, 32, 32, 32);
   r.addColorStop(0, 'rgba(255,245,190,1)'); r.addColorStop(0.3, 'rgba(255,220,100,0.6)'); r.addColorStop(0.65, 'rgba(255,200,60,0.18)'); r.addColorStop(1, 'rgba(255,200,60,0)'); g.fillStyle = r; g.fillRect(0, 0, 64, 64);
-  const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace;
+  const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; t.userData.keepCPU = true;      // (keepCPU: the food's shared pictures and shapes are drawn by the title's Ronnie too, on his own graphics context)
   const m = new THREE.MeshBasicMaterial({ map: t, transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, opacity: 0.55 });
   // (each square turned to face you, like a sprite: its centre placed by the instance, its size from the instance's scale)
   m.onBeforeCompile = (sh) => { sh.vertexShader = sh.vertexShader.replace('#include <project_vertex>', `

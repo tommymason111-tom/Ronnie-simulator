@@ -161,9 +161,10 @@ async function tour(C, list) {
         console.log(`  memsweep tour ${i + 1} ${place}/${mode}: peak ${MB(w.peak && w.peak.est)}MB, settled ${MB(s && s.est)}MB, tab private ${MB(s && s.anon)}MB (all told ${MB(s && s.rss)}MB)`);
         if (seen[list[i]] && s) C.ok(s.anon - seen[list[i]].anon <= LEAK.tab, `tour: ${place}/${mode} the second time holds ${MB(s.anon - seen[list[i]].anon)}MB more of the tab's private memory than the first (limit ${MB(LEAK.tab)}MB)`);
         if (s && !seen[list[i]]) seen[list[i]] = s;
-        // MAIN MENU from the pause menu (a new page: the title)
+        // MAIN MENU from the pause menu (the title, on the same page since 2.31.261: tests/noreload.test.mjs)
         await p.evaluate(() => document.getElementById('menu-btn').click()); await sleep(500);
-        await Promise.all([p.waitForNavigation({ timeout: 60000 }).catch(() => {}), p.evaluate(() => document.getElementById('pause-quit').click())]);
+        await p.evaluate(() => document.getElementById('pause-quit').click());
+        await p.waitForFunction(() => { const s = document.querySelector('#start .screen.on'); return s && s.dataset.s === 'title' && !window.RS; }, null, { timeout: 60000 }).catch(() => {});
       } catch (e) { C.ok(false, `tour ${i + 1} ${place}/${mode}: ${String(e.message).slice(0, 300)}`); break; }
     }
   } catch (e) { C.ok(false, `tour: ${String(e.message).slice(0, 300)}`); }

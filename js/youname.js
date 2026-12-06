@@ -4,6 +4,8 @@
 // A voiced line changed this way has no clip of its own (voices.js), so it's shown without the voice.
 let idOf = () => 'ronnie', nameOf = (id) => id === 'ronnie' ? 'Ron' : id ? id[0].toUpperCase() + id.slice(1) : 'Ron';
 export function setYou(getId, getName) { if (getId) idOf = getId; if (getName) nameOf = getName; }
+const idOf0 = idOf, nameOf0 = nameOf;
+export function resetYou() { idOf = idOf0; nameOf = nameOf0; }      // (a game ending: nothing of it held here)
 export function youId() { try { return idOf() || 'ronnie'; } catch (e) { return 'ronnie'; } }
 // your name, as the squad calls you ("Ron" for Ronnie)
 export function youName(id = youId()) { if (id === 'ronnie') return 'Ron'; try { return nameOf(id) || 'Ron'; } catch (e) { return 'Ron'; } }

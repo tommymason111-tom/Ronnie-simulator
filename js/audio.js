@@ -1053,6 +1053,8 @@ export function stopLocoMusic() {
 let ambKind = null, ambGain = null, tannoyAt = 0, ambInside = () => true, ambLoop = false;
 export function setAmbience(kind, inside) { ambKind = kind; if (inside) ambInside = inside; startAmbience(); }
 export const ambienceOut = () => ambGain;
+// (a game ending: no place any more (Lidl's tannoy stops), and nothing of that game held here, 2.31.261)
+export function endAmbience() { ambKind = null; ambInside = () => true; }
 export const voicesBusy = () => VPLAY.size > 0;
 function startAmbience() {
   if (!ctx || ambGain) return;

@@ -568,12 +568,17 @@
   // waving now and then, chatting the rest (InkFolk.stand poses)
   const waving = () => [...[-0.35, -0.05, 0.3, -0.05, -0.35, -0.05].map((e, i) => ({ la: 0.25, ra: 2.45, re: e, mouth: i % 2 ? 'open' : 'smile' })), ...[0, 1, 0, 1, 0, 1].map((m, i) => ({ la: 0.25 + (i === 3 ? 0.15 : 0), ra: 0.3 + m * 0.25, re: 0.1 + m * 0.4, mouth: m ? 'open' : 'smile' }))];
   // build them all (again: when the people's sprite sheets arrive, the screen turns, or the place changes)
+  // (a layer's people, cars and lights, gone: their animations stopped and their pictures let go of. A running animation
+  // is kept by the page's timeline, and its element with it, on the page or not: every loading screen's people stayed
+  // in memory, ~14MB a time, once a game stopped starting on a fresh page (2.31.261). Stopped in the same moment the
+  // new layer goes in, so nobody's seen to stop)
+  function drop(l) { try { for (const a of l.getAnimations({ subtree: true })) a.cancel(); } catch (e) {} for (const c of l.querySelectorAll('canvas')) c.width = c.height = 1; }
   function actors() {
     const ls = $('loadscreen'), old = ['.lsmid', '.lsppl', '.lsnear'].map((s) => ls.querySelector(s));
     if (old.some((l) => !l)) return;
     // (made in fresh layers off the page, then swapped in for the old ones in the same moment: nobody vanishes while the
     // scene's made again, the owner 2026-12-06: "keeps disappearing")
-    const layers = old.map((l) => { const n = l.cloneNode(false); return n; }), swap = () => old.forEach((l, i) => l.replaceWith(layers[i]));
+    const layers = old.map((l) => { const n = l.cloneNode(false); return n; }), swap = () => old.forEach((l, i) => { drop(l); l.replaceWith(layers[i]); });
     if (!A || !S) { swap(); return; }
     if (EPOCH == null && document.timeline) EPOCH = document.timeline.currentTime;
     const [mid, ppl, near] = layers, Z = (window.__howto.PLACE_ZOOM || {})[S.place], z = Z ? Z.z : 1, zx = Z ? Z.x : 160, zy = Z ? Z.y : 200;
@@ -612,7 +617,7 @@
   }
   let rsz = 0; addEventListener('resize', () => { clearTimeout(rsz); rsz = setTimeout(() => { const ls = $('loadscreen'); if (S && ls && ls.classList.contains('on') && !(S.sz && S.sz[0] === innerWidth && Math.abs(S.sz[1] - innerHeight) < innerHeight * 0.2)) try { scene(); } catch (e) {} }, 150); });      // (not for an iPhone's address bar coming and going: everyone stays put)
   function wake() { if (!raf && S) raf = requestAnimationFrame(frame); }
-  function stop() { if (raf) cancelAnimationFrame(raf); raf = 0; S = null; A = null; for (const c of [cv, bg, ...['ls-far', 'ls-fore'].map($)]) if (c) { c.width = c.height = 1; } document.querySelectorAll('#loadscreen .lsact').forEach((l) => { l.textContent = ''; }); }      // (their memory back straight away)
+  function stop() { if (raf) cancelAnimationFrame(raf); raf = 0; S = null; A = null; for (const c of [cv, bg, ...['ls-far', 'ls-fore'].map($)]) if (c) { c.width = c.height = 1; } document.querySelectorAll('#loadscreen .lsact').forEach((l) => { drop(l); l.textContent = ''; }); g = null; }      // (their memory back straight away)
   document.addEventListener('visibilitychange', wake);
   // ---------------------------------------------------------------- THE PINT: real loading, creeping on between the steps
   const bar = {

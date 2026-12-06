@@ -96,12 +96,14 @@ export function hasClip(who, text) { const c = cleanLine(text); return !!(c && h
 // whoever's talking is faded out (their bubble closed: onCut), idle chatter waiting is dropped, and nothing cuts it.
 export const ATTACK = 6;
 const Q = [], CUR = new Map(); let pumpT = null, narT = 0, atk = { key: null, until: 0 };
+// (at a game's end: the queue and the lines playing hold their speakers, and so the whole game)
+export function voicesReset() { Q.length = 0; CUR.clear(); pending.clear(); clearTimeout(pumpT); pumpT = null; atk = { key: null, until: 0 }; }
 export function attackBy(key, secs) { atk = { key, until: performance.now() + secs * 1000 }; }
 function cutIn() { const now = performance.now();
   for (const [k, c] of CUR) if (c.pri < ATTACK && voicePlaying(k)) { fadeVoice(k, 0.15); ENDS.set(k, now); c.rec.cut = now; try { c.onCut(); } catch (e) {} }
   for (const q of [...Q]) if (q.pri <= 2) { Q.splice(Q.indexOf(q), 1); pending.delete(q.key); q.onStart(0); } }
 // (a character waits for the narrator only if it was already waiting when the narrator began: one who starts later turns it down)
-const blocked = (q) => { const now = performance.now(); for (const [k, e] of ENDS) if (e > now && voicePlaying(k) && (q.who === 'narrator' || k !== 'narrator' || q.t0 < narT || CUR.get(k).pri >= ATTACK)) return true; return false; };
+const blocked = (q) => { const now = performance.now(); for (const [k, e] of ENDS) if (e > now && voicePlaying(k) && (q.who === 'narrator' || k !== 'narrator' || q.t0 < narT || (CUR.get(k) || {}).pri >= ATTACK)) return true; return false; };      // (CUR: a line still sounding from a game just left isn't in it: voicesReset)
 function pump() {
   pumpT = null; const now = performance.now();
   Q.sort((a, b) => b.pri - a.pri || a.t0 - b.t0);

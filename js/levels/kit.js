@@ -4,7 +4,7 @@
 import * as THREE from 'three';
 import { part, merge, vcLambert, box, cyl } from '../geo.js';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
-import { canvasTex, signTex, signFits, fitText, FONT } from '../textures.js';
+import { canvasTex, canvasGone, signTex, signFits, fitText, FONT } from '../textures.js';
 import { NavGrid } from '../nav.js';
 import { GlowBatch } from './glow.js';
 import { meshOf, sp, cushion, guessKind, WOOD, PAINT, FABRIC, LEATHER, METAL } from './surface.js';
@@ -464,7 +464,8 @@ export function bulbGlow(mat) {
 // per room, share one picture instead of uploading copies. Each caller gets its own clone (its own repeat / wrapping),
 // and clones of one picture share one upload on the chip.)
 const TEX_ONCE = new Map();
-const once = (name, make) => (...a) => { const key = name + JSON.stringify(a); if (!TEX_ONCE.has(key)) TEX_ONCE.set(key, make(...a)); return TEX_ONCE.get(key).clone(); };
+// (one whose canvas was let go of is drawn again: textures.js canvasGone)
+const once = (name, make) => (...a) => { const key = name + JSON.stringify(a); if (!TEX_ONCE.has(key) || canvasGone(TEX_ONCE.get(key))) TEX_ONCE.set(key, make(...a)); return TEX_ONCE.get(key).clone(); };
 export const carpetTex = once('carpet', (...a) => carpetTex0(...a)), tileTex = once('tile', (...a) => tileTex0(...a)), woodTex = once('wood', (...a) => woodTex0(...a));
 export const brickTex = once('brick', () => brickTex0()), booksWallTex = once('books', () => booksWallTex0()), tngTex = once('tng', () => tngTex0()), oakPanelTex = once('oak', () => oakPanelTex0());
 const hex = (c) => { const n = parseInt(c.slice(1), 16); return [n >> 16, (n >> 8) & 255, n & 255]; };
@@ -579,7 +580,7 @@ function oakPanelTex0() {
     g.fillStyle = 'rgba(90,50,10,0.4)'; g.fillRect(0, h - 10, w, 10);
   });
 }
-export { canvasTex, signTex, fitText, FONT };
+export { canvasTex, canvasGone, signTex, fitText, FONT };
 
 // a night-time view out of a window: sky, terraced houses with lit windows, a street lamp
 export function streetViewTex(seed = 0, day = false) {

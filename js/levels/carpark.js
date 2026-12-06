@@ -8,7 +8,7 @@ import * as THREE from 'three';
 import { part } from '../geo.js';
 import { RoundedBoxGeometry } from 'three/addons/geometries/RoundedBoxGeometry.js';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
-import { canvasTex, tileTex } from './kit.js';
+import { canvasTex, canvasGone, tileTex } from './kit.js';
 import { tag, sp, bev, turned, PAINT, GLAZE, METAL, LEATHER, STONE } from './surface.js';
 import { terrace, leafyHedge, leafyBall } from './outdoor.js';
 import { groundPatch } from './ground.js';
@@ -274,7 +274,7 @@ function plateSlot(draw) {
 // the wheelchair painted in a disabled bay (the access symbol), in one colour on see-through: k.label's tex
 const _wc = new Map();
 export function wheelchairTex(col) {
-  if (!_wc.has(col)) _wc.set(col, canvasTex(256, 256, (g, w) => { const u = w / 256; g.clearRect(0, 0, w, w); g.strokeStyle = g.fillStyle = col; g.lineCap = g.lineJoin = 'round'; g.lineWidth = 20 * u;
+  if (!_wc.has(col) || canvasGone(_wc.get(col))) _wc.set(col, canvasTex(256, 256, (g, w) => { const u = w / 256; g.clearRect(0, 0, w, w); g.strokeStyle = g.fillStyle = col; g.lineCap = g.lineJoin = 'round'; g.lineWidth = 20 * u;
     g.beginPath(); g.arc(122 * u, 38 * u, 19 * u, 0, Math.PI * 2); g.fill();      // head
     g.beginPath(); g.moveTo(116 * u, 74 * u); g.lineTo(112 * u, 150 * u); g.lineTo(170 * u, 150 * u); g.lineTo(196 * u, 214 * u); g.lineTo(222 * u, 204 * u); g.stroke();      // back, seat, shin, foot
     g.beginPath(); g.moveTo(114 * u, 104 * u); g.lineTo(166 * u, 104 * u); g.stroke();      // arm

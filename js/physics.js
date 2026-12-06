@@ -10,6 +10,16 @@ export const GROUP = { STATIC: 1, RAGDOLL: 2, HAND: 4, CHARS: 0x7ff0, LLEG: 1 <<
 let nextChar = 0;
 export function characterGroup() { const g = 1 << (4 + (nextChar++ % 11)); return { group: g, mask: GROUP.STATIC | GROUP.HAND | (GROUP.CHARS & ~g) }; }
 
+// (a game ending: cannon-es keeps its last world in a few shared things of its own (the step's events, the ray it casts
+// with), which held the whole old game until the next one stepped. A tiny world stepped and cast once takes their place)
+export function forgetWorld() {
+  try { const w = new CANNON.World(), nop = () => {}, a = new CANNON.Vec3(0, 1, 0), b = new CANNON.Vec3(0, -1, 0);
+    for (const k of ['preStep', 'postStep', 'beginContact', 'endContact', 'beginShapeContact', 'endShapeContact']) w.addEventListener(k, nop);      // (its events only note a world that listens)
+    const s1 = new CANNON.Body({ mass: 1, shape: new CANNON.Sphere(0.5) }), s2 = new CANNON.Body({ mass: 1, shape: new CANNON.Sphere(0.5), position: new CANNON.Vec3(0, 0.5, 0) });
+    for (const x of [s1, s2]) { x.addEventListener('collide', nop); w.addBody(x); }
+    w.step(1 / 60); w.step(1 / 60); w.removeBody(s1); w.removeBody(s2); w.step(1 / 60);
+    w.raycastClosest(a, b, {}, new CANNON.RaycastResult()); w.raycastAny(a, b, {}, new CANNON.RaycastResult()); w.raycastAll(a, b, {}, nop); } catch (e) { console.warn('forgetWorld', e); }
+}
 export function createPhysics(room) {
   const world = new CANNON.World({ gravity: new CANNON.Vec3(0, -9.81, 0) });
   world.broadphase = new CANNON.SAPBroadphase(world);

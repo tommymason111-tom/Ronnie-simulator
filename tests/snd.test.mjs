@@ -681,7 +681,7 @@ async function ending(b, C) {
     C.ok(again.fresh && again.phase !== 'over' && !again.over && !again.gameover, `end: PLAY AGAIN didn't start a new game: ${JSON.stringify(again)}`);
     // MAIN MENU: back to the title
     await ev(p, HELP); await ev(p, () => { const s = T.s(); s.startT = 0; for (let i = 0; i < 60 && s.phase !== 'buy'; i++) RS.sim(1 / 30); }); await ev(p, `window.TO_END = ${TO_END};`); await ev(p, () => { TO_END(); T.step(0.5); });
-    await Promise.all([p.waitForNavigation({ timeout: 60000 }).catch(() => null), ev(p, () => document.querySelector('#sd-end .leave').click())]);
+    await ev(p, () => document.querySelector('#sd-end .leave').click());      // (the title, on the same page since 2.31.261)
     const menu = await p.waitForFunction(() => !/mode=snd/.test(location.href) && document.querySelector('.playbtn'), null, { timeout: 120000 }).then(() => true, () => false);
     C.ok(menu, 'end: MAIN MENU didn\'t go back to the title');
     C.ok(!p.errors.length, 'end: page errors: ' + [...new Set(p.errors)].slice(0, 3).join(' | '));
@@ -960,9 +960,9 @@ async function mp(C) {
     const rcH = await H.waitForFunction(() => { const r = document.getElementById('rc-card'); return r && r.offsetHeight > 0 && getComputedStyle(document.getElementById('sd-end')).display === 'none'; }, null, { timeout: 30000 }).then(() => true, () => false);
     const rcG = await G.waitForFunction(() => { const r = document.getElementById('rc-card'); return r && r.offsetHeight > 0; }, null, { timeout: 30000 }).then(() => true, () => false);
     C.ok(rcH && rcG, `mp: the host's PLAY AGAIN didn't bring up the READY card for both (host ${rcH}, guest ${rcG})`);
-    const toLobby = G.waitForRequest(r => /index\.html\?lobby=|\/\?lobby=/.test(r.url()), { timeout: 60000 }).then(() => true, () => false);
     await ev(G, () => { const b = document.querySelector('#sd-end .leave'); if (b) b.click(); else document.getElementById('over-leave').click(); });
-    C.ok(await toLobby, 'mp: the guest\'s RETURN TO LOBBY didn\'t go back to the room\'s lobby');
+    const toLobby = await G.waitForFunction(() => { const s = document.querySelector('#start .screen.on'); return s && s.dataset.s === 'room' && !window.RS && ronnieMP.net && ronnieMP.net.status === 'on'; }, null, { timeout: 60000 }).then(() => true, () => false);      // (the lobby on the same page, still in the room: 2.31.261)
+    C.ok(toLobby, 'mp: the guest\'s RETURN TO LOBBY didn\'t go back to the room\'s lobby');
     for (const p of pages) C.ok(!p.errors.length, `mp: ${p.pname}: page errors: ` + [...new Set(p.errors)].slice(0, 3).join(' | '));
     for (const p of pages) { const cr = p.crashes.filter(c => !['start', 'hang'].includes(c.k)); C.ok(!cr.length, `mp: ${p.pname}: crash reports: ` + cr.slice(0, 2).map(c => JSON.stringify(c).slice(0, 200)).join(' | ')); }
     console.log(`  mp: teams ${tH}; guest's hit left the bot on ${hpH}; ${pki.k} picked up; final ${await ev(H, () => JSON.stringify(T.s().sc))}`);

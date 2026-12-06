@@ -25,6 +25,32 @@ const SNAP_HZ = 20;             // (the host's word on everything, 20 times a se
 const q3 = (v) => Math.round(v * 1000) / 1000, q2 = (v) => Math.round(v * 100) / 100;
 const _v = new THREE.Vector3(), _q = new THREE.Quaternion(), _q2 = new THREE.Quaternion();
 
+// (speech, knock-outs and hits on the host's people go over the network: put on Character once, out here so they hold no
+// game (made in the constructor they kept the first game alive for ever), talking to whichever game is on: MPSync.cur)
+function charHooks() {
+  if (!Character.prototype.__mpSay) { const draw0 = Character.prototype.drawBubble; Character.prototype.__mpSay = true;
+    Character.prototype.drawBubble = function (text) { draw0.call(this, text); const self = MPSync.cur; if (self && self.on && self.host && !this.netDriven && !this.mpPuppet) self.net.send({ t: 'say', id: this.id, text: this.lineRaw ?? text }); }; }
+  // hitting one of the host's people on a joining player's game: tell the host, who knocks them over for real
+  // (and the next snapshot shows everyone the ragdoll); the WALLOP / SLAP still shows straight away here
+  if (!Character.prototype.__mpKo) { Character.prototype.__mpKo = true; const ko0 = Character.prototype.knockOut;
+    Character.prototype.knockOut = function (line) { const r = ko0.call(this, line); const self = MPSync.cur; if (self && self.on && self.host && !this.mpPuppet && this.headPos) self.sfxOut('boing', this.headPos(new THREE.Vector3()), 1); return r; }; }
+  if (!Character.prototype.__mpHit) { Character.prototype.__mpHit = true;
+    const hit0 = Character.prototype.hitBy, slap0 = Character.prototype.slap;
+    const fwd = (c, kind, part, point, v, veg) => { const self = MPSync.cur; if (self) self.net.send({ t: 'hitc', id: c.id, kind, part: part.name, p: [q3(point.x), q3(point.y), q3(point.z)], v: [q2(v.x), q2(v.y), q2(v.z)], veg: veg ? 1 : 0 }); };
+    Character.prototype.hitBy = function (part, point, impulse, isVeg = false) {
+      const self = MPSync.cur; if (!this.netDriven || !self || !self.on || self.host) { this.mpHitAt = performance.now(); return hit0.call(this, part, point, impulse, isVeg); }
+      if (this.attackImmune) return 'whiff';      // (attacking someone: the host's snapshot says so, and the host would refuse it anyway)
+      fwd(this, 'hit', part, point, impulse, isVeg);
+      return this.netRag === 1 ? 'wobble' : impulse.length() >= KO_IMPULSE * (this.koMul || 1) ? 'ko' : 'wobble'; };
+    Character.prototype.slap = function (part, point, handVel) {
+      const self = MPSync.cur; if (!this.netDriven || !self || !self.on || self.host) return slap0.call(this, part, point, handVel);
+      if ((this.slapCool || 0) > 0) return null; this.slapCool = 0.35; setTimeout(() => { this.slapCool = 0; }, 350);
+      if (this.attackImmune) return 'whiff';
+      fwd(this, 'slap', part, point, handVel);
+      return this.netRag !== 1 && handVel.length() > 3.2 * (this.koMul || 1) ? 'ko' : 'slap'; };
+  }
+}
+
 export class MPSync {
   constructor(o) {
     Object.assign(this, o);            // { net, scene, room, physics, player, items, cast, director, words, fx, G, tommy }
@@ -58,28 +84,8 @@ export class MPSync {
         if (this.on && !this.host) { e.woken = true; for (const im of e.group.meshes) { im.setMatrixAt(e.index, new THREE.Matrix4().makeScale(0, 0, 0)); im.instanceMatrix.needsUpdate = true; } this.net.send({ t: 'wake', i }); return null; }
         const it = wake0(its, e); if (this.on) this.net.send({ t: 'woke', i }); return it; }; }
     // speech: a host's character speaking tells everyone what they said
-    const self = this;
-    if (!Character.prototype.__mpSay) { const draw0 = Character.prototype.drawBubble; Character.prototype.__mpSay = true;
-      Character.prototype.drawBubble = function (text) { draw0.call(this, text); if (self.on && self.host && !this.netDriven && !this.mpPuppet) self.net.send({ t: 'say', id: this.id, text: this.lineRaw ?? text }); }; }
-    // hitting one of the host's people on a joining player's game: tell the host, who knocks them over for real
-    // (and the next snapshot shows everyone the ragdoll); the WALLOP / SLAP still shows straight away here
-    if (!Character.prototype.__mpKo) { Character.prototype.__mpKo = true; const ko0 = Character.prototype.knockOut;
-      Character.prototype.knockOut = function (line) { const r = ko0.call(this, line); if (self.on && self.host && !this.mpPuppet && this.headPos) self.sfxOut('boing', this.headPos(new THREE.Vector3()), 1); return r; }; }
-    if (!Character.prototype.__mpHit) { Character.prototype.__mpHit = true;
-      const hit0 = Character.prototype.hitBy, slap0 = Character.prototype.slap;
-      const fwd = (c, kind, part, point, v, veg) => { self.net.send({ t: 'hitc', id: c.id, kind, part: part.name, p: [q3(point.x), q3(point.y), q3(point.z)], v: [q2(v.x), q2(v.y), q2(v.z)], veg: veg ? 1 : 0 }); };
-      Character.prototype.hitBy = function (part, point, impulse, isVeg = false) {
-        if (!this.netDriven || !self.on || self.host) { this.mpHitAt = performance.now(); return hit0.call(this, part, point, impulse, isVeg); }
-        if (this.attackImmune) return 'whiff';      // (attacking someone: the host's snapshot says so, and the host would refuse it anyway)
-        fwd(this, 'hit', part, point, impulse, isVeg);
-        return this.netRag === 1 ? 'wobble' : impulse.length() >= KO_IMPULSE * (this.koMul || 1) ? 'ko' : 'wobble'; };
-      Character.prototype.slap = function (part, point, handVel) {
-        if (!this.netDriven || !self.on || self.host) return slap0.call(this, part, point, handVel);
-        if ((this.slapCool || 0) > 0) return null; this.slapCool = 0.35; setTimeout(() => { this.slapCool = 0; }, 350);
-        if (this.attackImmune) return 'whiff';
-        fwd(this, 'slap', part, point, handVel);
-        return this.netRag !== 1 && handVel.length() > 3.2 * (this.koMul || 1) ? 'ko' : 'slap'; };
-    }
+    MPSync.cur = this;      // (the game on now: the hooks below are put on once, and always talk to the current one, never hold an old game)
+    charHooks();
     director.mp = this;
   }
   // emotes: everyone sees your character do it (you get a little "you did it" here)

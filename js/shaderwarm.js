@@ -54,14 +54,21 @@ async function waitReady(renderer, maxMs = 6000) {
     if (!pending || performance.now() - t0 > maxMs) return; await new Promise(r => setTimeout(r, 30)); }
 }
 const learnt = () => { try { return JSON.parse(localStorage.getItem(KEY) || '[]'); } catch (e) { return []; } };
-const KEEP = [];      // (the stand-ins' materials, held so their programs are never thrown away)
+let KEEP = [];      // (the stand-ins' materials, held so their programs are never thrown away)
+// (a game on the same page after another (2.31.261 on: no reload between games): each warm-up's stand-ins take over from
+// the last one's, once they're built. A program's made for a place's lights and haze, so the last place's stand-ins held
+// a whole set of programs nothing would use again: four places in a row held ~225 programs, the first one ~65 (the
+// memory safety net, main.js __memNet, started the page afresh for it). Let go of only once the new ones are built,
+// so the same place again keeps its programs as they are)
+const handOver = (now) => { for (const m of KEEP) if (!now.includes(m)) try { m.dispose(); } catch (e) {} KEEP = now; };
 
 // build every shader the level and the game will need, without stopping the page. Resolves when done (or at once if
 // the browser can't do it in the background: then it's done the ordinary way, still before play)
 export async function warmShaders(renderer, scene, camera) {
   const sigs = [...new Set([...SIGS, ...learnt()])];
   const grp = new THREE.Group(); grp.name = 'shader warm-up';
-  for (const s of sigs) { try { const o = probe(s); grp.add(o); KEEP.push(o.material); } catch (e) {} }
+  const mine = [];
+  for (const s of sigs) { try { const o = probe(s); grp.add(o); mine.push(o.material); } catch (e) {} }
   grp.position.copy(camera.getWorldPosition(new THREE.Vector3())); scene.add(grp); grp.updateMatrixWorld(true);
   const t0 = performance.now();
   // (renderer.compile starts every program building; with the browser's parallel shader building that doesn't wait for
@@ -90,7 +97,7 @@ export async function warmShaders(renderer, scene, camera) {
     // and the rest were built mid-game. The picture is made here if no stand-in above needed one)
     const sg = new THREE.Group(); sg.position.copy(grp.position); scene.add(sg);
     for (const cut of [0, 1, 2]) for (const side of [THREE.FrontSide, THREE.DoubleSide]) for (const kind of ['m', 'i', 's']) {
-      const mat = new THREE.MeshLambertMaterial({ side, map: cut ? probeTex() : null, alphaTest: cut === 2 ? 0.5 : 0, vertexColors: false }); mat.userData.keep = true; KEEP.push(mat);
+      const mat = new THREE.MeshLambertMaterial({ side, map: cut ? probeTex() : null, alphaTest: cut === 2 ? 0.5 : 0, vertexColors: false }); mat.userData.keep = true; mine.push(mat);
       const g = new THREE.BoxGeometry(0.01, 0.01, 0.01); let o;
       if (kind === 'i') { o = new THREE.InstancedMesh(g, mat, 1); o.setMatrixAt(0, new THREE.Matrix4()); }
       else if (kind === 's') { const n = g.attributes.position.count; g.setAttribute('skinIndex', new THREE.Uint16BufferAttribute(new Array(n * 4).fill(0), 4)); g.setAttribute('skinWeight', new THREE.Float32BufferAttribute(new Array(n * 4).fill(0).map((v, k) => k % 4 ? 0 : 1), 4));
@@ -107,6 +114,7 @@ export async function warmShaders(renderer, scene, camera) {
     scene.remove(sg); sg.traverse(o => { if (o.geometry) o.geometry.dispose(); if (o.skeleton) o.skeleton.dispose(); });
   }
   scene.remove(grp); for (const o of grp.children) if (o.geometry) o.geometry.dispose();
+  handOver(mine);
   const ms = Math.round(performance.now() - t0);
   return { programs: renderer.info.programs.length, sigs: sigs.length, ms };
 }

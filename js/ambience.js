@@ -33,6 +33,8 @@ export function startAmbience(r, placeId, listenerFn) {
   room = r; place = placeId; listener = listenerFn;
   if (!timer && typeof window !== 'undefined') timer = setInterval(() => { if (!manual) tick(); }, 100);
 }
+// a game ending (2.31.261: the menus come back on the same page): every area fades out, and the level's map of the walls goes
+export function stopAmbience() { for (const k in TGT) TGT[k] = 0; for (const k in W) W[k] = 0; own = null; const c = audioCtx(); if (c) try { apply(c); } catch (e) {} room = null; place = null; listener = null; map = null; }
 export const zoneAt = (x, z) => room && room.ambZone ? room.ambZone(x, z) : WHOLE[place] || null;
 
 // ---- the map of the walls: a grid over the level, a cell is blocked when a solid thing stands across ear height

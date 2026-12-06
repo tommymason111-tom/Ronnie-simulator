@@ -236,8 +236,9 @@ function heard(m, p) {
   p.avatar.sayLine(text);
 }
 
+export function stopRonnie() { RS = null; S.queue.length = 0; cap = null; vr = null; }      // (a game ending: 2.31.261)
 export function startRonnie(rs) {
-  if (RS) return ronnie; RS = rs;
+  if (RS === rs) return ronnie; RS = rs; S.queue.length = 0; cap = null; vr = null;      // (each game its own: 2.31.261, game after game on one page)
   (rs.onFrame || (rs.onFrame = [])).push(update);
   if (rs.net) rs.net.on.rsay = heard;
   ronnie.say = (key, o) => say(key, { force: true, ...o });

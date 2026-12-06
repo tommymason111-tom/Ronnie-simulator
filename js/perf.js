@@ -18,7 +18,7 @@ if (typeof addEventListener === 'function') { const f = () => { _vw = innerWidth
 export const viewW = () => _vw, viewH = () => _vh;
 
 
-const regrouped = new Map();      // geometry uuid + which material each part uses -> the rearranged copy (shared)
+const regrouped = new WeakMap();      // geometry -> (which material each part uses -> the rearranged copy, shared). Weak: a game's own shapes are let go of with it
 export function mergeMaterialGroups(root) {
   let saved = 0;
   root.traverse(o => {
@@ -27,8 +27,8 @@ export function mergeMaterialGroups(root) {
     const mats = o.material, uniq = [], slot = new Map();
     for (const gr of g.groups) { const m = mats[gr.materialIndex]; if (!m) return; if (!slot.has(m)) { slot.set(m, uniq.length); uniq.push(m); } }
     if (uniq.length >= g.groups.length) return;      // (every part has its own material already)
-    const key = g.uuid + ':' + g.groups.map(gr => slot.get(mats[gr.materialIndex])).join(',');
-    let ng = regrouped.get(key);
+    const key = g.groups.map(gr => slot.get(mats[gr.materialIndex])).join(','), byG = regrouped.get(g) || new Map();
+    let ng = byG.get(key);
     if (!ng) {
       const idx = g.index ? g.index.array : null; if (!idx && !g.attributes.position) return;
       const src = idx || null, out = [];
@@ -48,7 +48,7 @@ export function mergeMaterialGroups(root) {
       if (g.boundingSphere) ng.boundingSphere = g.boundingSphere.clone(); else ng.computeBoundingSphere();
       if (g.boundingBox) ng.boundingBox = g.boundingBox.clone();
       ng.userData = g.userData; ng.name = g.name;
-      regrouped.set(key, ng);
+      byG.set(key, ng); regrouped.set(g, byG);
     }
     saved += (g.groups.length - uniq.length) * (o.isInstancedMesh ? 1 : 1);
     o.geometry = ng; o.material = uniq;
@@ -168,7 +168,7 @@ export function atlasSigns(scene, { page = 2112, pad = 8, cell = 24, onSheet = n
         const t = o.material.map; o.userData.packed = { mesh, start: at, count: n }; at += n;
         o.removeFromParent(); packed++;
         // (if anything draws on this sign's picture again, it comes back out as its own sign: see unpackSign)
-        (t.__packedSigns || (t.__packedSigns = [])).push(o); t.__onRedraw = () => { for (const s of t.__packedSigns.splice(0)) unpackSign(scene, s); };
+        (t.__packedSigns || (t.__packedSigns = [])).push(o); t.__onRedraw = () => { for (const s of t.__packedSigns.splice(0)) unpackSign(scene, s); }; HOOKED.add(t);
         // the sign's own picture isn't drawn any more: let go of it (as memory.js does once a picture's on the chip). If
         // whoever drew it still has it, it comes back the moment it's drawn on (memory.js), and the sign with it
         t.__packedN = (t.__packedN || 0) + 1;
@@ -204,6 +204,9 @@ function skylinePack(pics, sheets, where, page, pad) {
     if (!s) { s = { sky: [{ x: 0, y: 0, w: page }], top: 0, items: [] }; sheets.push(s); at = fit(s, W, H); }
     put(s, at.x, at.y, W, H); where.set(t, { sheet: s, x: at.x + pad, y: at.y + pad, w, h }); s.items.push(t); }
 }
+// (at a game's end: a picture can outlive its game (a level's cache), and its hook holds that game's signs and scene)
+const HOOKED = new Set();
+export function forgetSigns() { for (const t of HOOKED) { t.__onRedraw = null; t.__packedSigns = null; t.__packedN = 0; } HOOKED.clear(); }
 export function unpackSign(scene, o) {
   const pk = o.userData.packed; if (!pk) return; o.userData.packed = null;
   const pos = pk.mesh.geometry.attributes.position; if (pos.array) { for (let i = pk.start; i < pk.start + pk.count; i++) pos.setXYZ(i, 0, -1000, 0); pos.needsUpdate = true; }

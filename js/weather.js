@@ -451,6 +451,18 @@ function viewSet(map) {
 }
 
 // ---------------------------------------------------------------- the weather itself
+// garden plants and parasols sway in the wind: the two numbers, and the patch, for every game (outside setupWeather: a
+// material that sways can be a cache's, kept from one game to the next, and its patch mustn't hold on to the game it was made in)
+const SWAY = { uWxWind: { value: new THREE.Vector3() }, uWxT: { value: 0 } };
+function sway(m, amt, inst) { if (!m || m.userData.wxSway) return; m.userData.wxSway = true; const prev = m.onBeforeCompile;
+  m.onBeforeCompile = (sh, r) => { if (prev && prev !== THREE.Material.prototype.onBeforeCompile) prev(sh, r); Object.assign(sh.uniforms, SWAY);
+    if (sh.vertexShader.includes('uniform vec3 uWxWind;')) return;      // (a patch made from one already swaying (a cache's copy of it, made in a later game): once is enough)
+    sh.vertexShader = sh.vertexShader.replace('#include <common>', '#include <common>\nuniform vec3 uWxWind; uniform float uWxT;').replace('#include <begin_vertex>', `#include <begin_vertex>
+    { ${inst ? 'vec3 wb = instanceMatrix[3].xyz; float hh = max(position.y, 0.0);' : 'vec3 wb = position; float hh = max(position.y - 0.25, 0.0);'}
+      float ph = uWxT * (1.6 + uWxWind.y * 1.4) + wb.x * 0.9 + wb.z * 0.7, k = ${amt.toFixed(3)} * hh * uWxWind.y;
+      transformed.xz += uWxWind.xz * k * (0.55 + 0.45 * sin(ph)) + vec2(sin(ph * 2.3 + wb.y * 3.0), cos(ph * 1.9 + wb.x)) * k * 0.25; }`); };
+  m.customProgramCacheKey = () => 'wxsway' + (inst ? 'i' : '') + amt; m.needsUpdate = true; }
+
 export function setupWeather({ renderer, scene, room, camera, place }) {
   const outdoor = OUTDOOR.has(place), PL = PLACE[place] || PLACE.bedroom;
   const S = { want: 'auto', time: 'cycle', type: 'clear', tod: 0.36, daySecs: DAY_SECS, autoT: 200 + Math.random() * 120, host: true, t: 0 };
@@ -532,14 +544,7 @@ export function setupWeather({ renderer, scene, room, camera, place }) {
       o.material = wm; }); }
 
   // -- garden plants and parasols sway in the wind (their own materials: built while the level loads, like everything)
-  const SWAY = { uWxWind: { value: new THREE.Vector3() }, uWxT: { value: 0 } };
-  { const sway = (m, amt, inst) => { if (!m || m.userData.wxSway) return; m.userData.wxSway = true; const prev = m.onBeforeCompile;
-      m.onBeforeCompile = (sh, r) => { if (prev && prev !== THREE.Material.prototype.onBeforeCompile) prev(sh, r); Object.assign(sh.uniforms, SWAY);
-        sh.vertexShader = sh.vertexShader.replace('#include <common>', '#include <common>\nuniform vec3 uWxWind; uniform float uWxT;').replace('#include <begin_vertex>', `#include <begin_vertex>
-        { ${inst ? 'vec3 wb = instanceMatrix[3].xyz; float hh = max(position.y, 0.0);' : 'vec3 wb = position; float hh = max(position.y - 0.25, 0.0);'}
-          float ph = uWxT * (1.6 + uWxWind.y * 1.4) + wb.x * 0.9 + wb.z * 0.7, k = ${amt.toFixed(3)} * hh * uWxWind.y;
-          transformed.xz += uWxWind.xz * k * (0.55 + 0.45 * sin(ph)) + vec2(sin(ph * 2.3 + wb.y * 3.0), cos(ph * 1.9 + wb.x)) * k * 0.25; }`); };
-      m.customProgramCacheKey = () => 'wxsway' + (inst ? 'i' : '') + amt; m.needsUpdate = true; };
+  {
     scene.traverse(o => { if (o.isMesh && o.userData.foliage) { sway(o.material, 0.05, false); if (o.customDepthMaterial) sway(o.customDepthMaterial, 0.05, false); }
       if (o.isInstancedMesh && o.material && o.material.userData && o.material.userData.sway) sway(o.material, o.material.userData.sway, true); }); }
 

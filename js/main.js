@@ -7,27 +7,27 @@ import { buildGrid } from './levels/grid.js';
 import { ItemManager } from './foods.js';
 import { BagOpener, BAG_FOOD } from './bagopen.js';
 import { Character } from './character.js';
-import { bubbleSight, bubbleFade, BOX_FW, BOX_FH } from './bubblesight.js';      // (speech bubbles: only for people you can see)
-import { bubbleDom, bubbleEl } from './bubbledom.js';      // (on a screen, speech bubbles drawn by the page: sharp words)
+import { bubbleSight, bubbleFade, BOX_FW, BOX_FH, sightReset } from './bubblesight.js';      // (speech bubbles: only for people you can see)
+import { bubbleDom, bubbleEl, bubbleReset } from './bubbledom.js';      // (on a screen, speech bubbles drawn by the page: sharp words)
 import { Crumbs, Words, Tint, Puffs, Sauce } from './fx.js';
 import { Gait } from './gait.js';
 import { Player } from './player.js';
-import { face, onFaceLoad } from './faces.js';      // (the eat meter's face: fetched early, redrawn when it lands)
+import { face, onFaceLoad, offFaceLoad } from './faces.js';      // (the eat meter's face: fetched early, redrawn when it lands)
 import { Tommy, TOMMY_DEF } from './tommy.js';
 import { stageLine } from './dialogue.js';
 import { AttackFX } from './attackfx.js';
-import { initAudio, sfx, loadSfx, sfxNewGame, setListener, setPitchScale, startLocoMusic, stopLocoMusic, setAmbience, setMuted, setHush, setRush, titleMusic } from './audio.js';
-import { voiceLine } from './voices.js';
-import { startRonnie } from './ronnie.js';      // (Ronnie's own lines, in his voice)
-import { startNarrator, narrator } from './narrator.js';      // (the narrator: the game's own voice)
+import { initAudio, sfx, loadSfx, sfxNewGame, setListener, setPitchScale, startLocoMusic, stopLocoMusic, setAmbience, setMuted, setHush, setRush, titleMusic, bossMusic, weatherSound, setMuffle, endAmbience } from './audio.js';
+import { voiceLine, voicesReset } from './voices.js';
+import { startRonnie, stopRonnie } from './ronnie.js';      // (Ronnie's own lines, in his voice)
+import { startNarrator, stopNarrator, narrator } from './narrator.js';      // (the narrator: the game's own voice)
 import { DomPanel } from './vrdom.js';
 import { FONT, drawLater } from './textures.js';
-import { createPhysics } from './physics.js';
+import { createPhysics, forgetWorld } from './physics.js';
 import { setupTouch } from './touch.js';
 import { Director, MODES, kcalOf, isMode } from './modes.js';
 import { barStart } from './runpub.js';
 import { SIGNS } from './barstations.js';
-import { startAmbience, ambience } from './ambience.js';
+import { startAmbience, stopAmbience, ambience } from './ambience.js';
 import { buildPub } from './levels/pub.js';
 import { buildSupermarket } from './levels/supermarket.js';
 import { buildRestaurant } from './levels/restaurant.js';
@@ -41,12 +41,12 @@ import { MPSync } from './mpsync.js';
 import { foodGlow, warmFood, biteStats } from './foods.js';
 import { FoodDetail } from './fooddetail.js';      // (steam off hot food, condensation on cold drinks)
 import { EMOTES, CHAR_EMOTES, EmotePlayer, emoteInfo } from './emotes.js';
-import { mergeMaterialGroups, atlasSigns, viewW, viewH } from './perf.js';
+import { mergeMaterialGroups, atlasSigns, viewW, viewH, forgetSigns } from './perf.js';
 import { warmShaders, learnShaders } from './shaderwarm.js';
 import { track, trackMax } from './awards.js';
 import { roomNum, setOpts } from './roomopts.js';
 import { VoiceChat } from './voicechat.js';
-import { sweep, releaseLevelGeometry, releaseTextures, noteLevelTextures, releaseLevelCanvases, uploadNow } from './memory.js';
+import { sweep, releaseLevelGeometry, releaseTextures, noteLevelTextures, releaseLevelCanvases, uploadNow, freeGame, markGame, reap, limboSize, revive, REVIVED } from './memory.js';
 import { Music } from './music.js';
 import { PowerUps } from './powerups.js';
 import { buildMix, MIX_CSS } from './mixui.js';
@@ -65,14 +65,67 @@ import { TopLeftHud } from './tlhud.js';      // (each game's own top-left box o
 import { EatOffHud } from './eatoffhud.js';      // (THE EAT-OFF's countdown and counters, in place of the top-left box)
 import * as quality from './quality.js';      // (QUALITY TIERS: the device's tier, the settings' QUALITY, the frame-rate watch)
 import { setupWeather } from './weather.js';
-import { setYou, youName, toYou } from './youname.js';
+import { setYou, resetYou, youName, toYou } from './youname.js';
 import { preloadInkTurkey } from './inkfilm.js';      // (Ben's film: your body's picture, loaded early)      // (the lines about you: your character's name, not Ron's)      // (weather and the time of day; importing it also readies every shader for it)
 
 // start downloading everyone's 3D model now, while the menu is still up
 const MEDIA_ON = false;      // the DJ booth / music and the TVs (off for now)
 const MODEL_LOAD = preloadModels([modelFor(TOMMY_DEF).url, ...Object.values(SQUAD).filter(d => !d.playerOnly && d.model).map(d => modelFor(d).url)], (k, n) => window.LoadArt && window.LoadArt.bar.step(0.04 + 0.34 * k / n, 0.04 + 0.34 * Math.min(1, (k + 1) / n), 4));   // (Ronnie's body only loads if someone plays as him)
-// wait for the start screen: where are we playing, and what mode?
-const SEL = await (window.ronnieMenu || Promise.resolve({ place: 'pub', mode: 'everyone' }));
+// ONE PAGE, GAME AFTER GAME (2.31.261, the owner: "everything stays within the game... like an app"). Everything below
+// runs once per game (runGame): leaving it (MAIN MENU, back to the room's lobby, CHANGE on the PLAY panel) takes it all
+// down again (teardown, at the bottom) and goes back to the menus on this same page, which never reloads. The renderer,
+// and the squad's models already on the graphics chip, are kept from game to game. js/lifetime.js takes off whatever the
+// game hooked onto the page (listeners, timers, elements, globals).
+let renderer = null;
+const GAME = { exit: null, pending: null, left: null, n: 0 };      // (the game that's on: how to leave it, and a leave asked for while it was still being built)
+window.__gameExit = (to, o) => { if (GAME.exit) return GAME.exit(to, o); GAME.pending = [to, o]; return true; };
+// (the HUD written into index.html, as it is before any game: put back like this after each one, js/lifetime.js)
+try { window.__life.snap(['bagreveal', 'countdown', 'menu-btn', 'over', 'mp-chip', 'pause', 'ui'].map(id => document.getElementById(id))); } catch (e) { console.warn('hud snapshot', e); }
+// ---- THE SAFETY NET (2.31.261, the owner's call): games now follow each other on this one page, so before each new one
+// (menu.js go) this looks at the page's memory: the JS heap where it can be read (not on an iPhone), the graphics chip's
+// shapes, pictures and shaders against how they were after the first game, and how many games this page has had (on an
+// iPhone, where memory can't be read, 8 at most). Over any of them, the page loads afresh behind the loading screen,
+// straight back into the game just picked, or the room (menu.js updateNow): nobody sees it. Well under the iPhone's
+// ~1.5GB (tests/lib/memsweep.mjs: 1100MB on your own, 1250MB in a room, everything counted; the heap's about half of it)
+// The heap's read as the lowest of the last half minute's readings: a single reading counts the garbage nobody's
+// collected yet (644MB just after a game, ~300 once it's swept up), and would start the page again for nothing.
+// And a 4th different place: each place keeps its own pictures and models made once (kit.js once, pub.js paintings,
+// ground.js, ...), ~35MB a place, ready for the next game there; the Pub after three others came to ~1080MB on a
+// phone (tests/memsweep.test.mjs tour). The same few places over and over never starts afresh for it.
+const MEMNET = { games: 0, base: null, heaps: [], places: new Set() };
+const heapNow = () => { const pm = performance.memory; return pm && pm.usedJSHeapSize ? pm.usedJSHeapSize / 1e6 : 0; };
+setInterval(() => { if (renderer) try { reap(renderer); } catch (e) {}      // (what the last game made and nothing holds any more: let go of, memory.js)
+  const h = heapNow(); if (h) { MEMNET.heaps.push(h); if (MEMNET.heaps.length > 8) MEMNET.heaps.shift(); } }, 4000);
+window.__memNet = (room, place) => {
+  const now = heapNow(), heap = now ? Math.min(now, ...MEMNET.heaps) : 0;
+  if (renderer) try { reap(renderer); } catch (e) {}
+  const m = renderer ? renderer.info.memory : null, prog = renderer ? renderer.info.programs.length : 0;
+  let cap = heap ? 16 : 8; try { const c = +sessionStorage.getItem('rs_memcap'); if (c > 0) cap = c; } catch (e) {}      // (rs_memcap: tests)
+  const out = { heap: Math.round(heap), geo: m ? m.geometries : 0, tex: m ? m.textures : 0, prog, games: MEMNET.games, places: MEMNET.places.size, limbo: limboSize(), blank: REVIVED.blank, blanks: [...REVIVED.names], why: '' };
+  if (!MEMNET.games) return out;      // (never before the first game)
+  if (!MEMNET.base && m) MEMNET.base = { geo: m.geometries, tex: m.textures, prog, heap };      // (as it was after the first game: what every game after it should come back to)
+  const b = MEMNET.base, budget = room ? 1250 : 1100;
+  if (MEMNET.games >= cap) out.why = MEMNET.games + ' games on this page';
+  else if (heap && heap > budget / 2) out.why = 'memory ' + out.heap + 'MB';
+  else if (heap && b && b.heap && heap - b.heap > 250) out.why = 'memory up ' + Math.round(heap - b.heap) + 'MB';
+  else if (place && !MEMNET.places.has(place) && MEMNET.places.size >= 3) out.why = 'a 4th place on this page';
+  else if (b && (out.geo > b.geo + 600 || out.tex > b.tex + 250 || prog > Math.max(b.prog, 250) + 150)) out.why = 'graphics memory up';      // (programs: a place's own lights and haze make its own set, ~65 to ~220 (shaderwarm.js): a ceiling, not the first game's)
+  return out;
+};
+(async () => { for (;;) {
+  // wait for the start screen: where are we playing, and what mode?
+  const SEL = await (window.ronnieMenu || Promise.resolve({ place: 'pub', mode: 'everyone' }));
+  const left = new Promise(r => { GAME.left = r; }); GAME.n++; MEMNET.games++; MEMNET.places.add(SEL.place); GAME.busy = true;      // (busy: from its loading to its end)
+  try { await runGame(SEL); }
+  catch (e) { if (e && e.no3d) return; console.error('game', e); try { window.__crash && window.__crash('caught', e, { where: 'starting the game' }); } catch (er) {} try { window.__life.end(); } catch (er) {}
+    // (it broke while it was being built: the loading screen's still up, so the page starts again behind it, into the same game. Never again and again)
+    let again = false; try { again = sessionStorage.getItem('rs_buildfail') === SEL.place + '/' + SEL.mode; sessionStorage.setItem('rs_buildfail', SEL.place + '/' + SEL.mode); } catch (er) {}
+    if (!again) { window.__noNavCount = (window.__noNavCount || 0) + 1; location.replace(location.pathname + '?go=1&place=' + encodeURIComponent(SEL.place) + '&mode=' + encodeURIComponent(SEL.mode)); }
+    return; }
+  try { sessionStorage.removeItem('rs_buildfail'); } catch (e) {}
+  await left; GAME.exit = null;
+} })();
+async function runGame(SEL) {
 // ...and make sure everyone's actually arrived before the game starts (so nobody's invisible)
 { const st = document.getElementById('status'); let done = false;
   setTimeout(() => { if (!done && st) st.textContent = 'Getting the squad ready…'; }, 400);
@@ -84,36 +137,14 @@ const SEL = await (window.ronnieMenu || Promise.resolve({ place: 'pub', mode: 'e
 
 // ---------------- renderer / scene ----------------
 // (a device or browser that can't do 3D at all: say so on the loading screen, instead of LOADING for ever)
-let renderer;
-try { renderer = new THREE.WebGLRenderer({ antialias: quality.antialias(), powerPreference: 'high-performance' }); }
-catch (e) {
-  const ls = document.getElementById('loadscreen');
-  if (ls) { const t = ls.querySelector('.lst'), h = document.getElementById('ls-hint');
-    if (t) t.textContent = 'NO 3D ON THIS BROWSER';
-    if (h) h.textContent = "This browser can't show 3D right now. Try Chrome or Safari, switch on hardware acceleration in its settings, or close some tabs and restart it."; ls.classList.add('on', 'no3d'); }
-  window.__crash && window.__crash('context', e, { where: 'no webgl' });
-  throw e;
-}
-renderer.setPixelRatio(quality.pixelRatio());      // (HIGH: the screen's own, up to 1.75, as always)
-renderer.setSize(window.innerWidth, window.innerHeight);
-renderer.outputColorSpace = THREE.SRGBColorSpace;
-renderer.toneMapping = THREE.ACESFilmicToneMapping;
-renderer.toneMappingExposure = 1.05;
-renderer.xr.enabled = true;
-renderer.xr.setReferenceSpaceType('local-floor');
-renderer.xr.setFoveation(1);
-document.getElementById('app').appendChild(renderer.domElement);
-// iPhones can take the graphics chip's memory back (the app in the background, or short of memory). three.js can't
-// rebuild a whole level after that, so start the page again cleanly rather than leave a black or frozen screen
-// While it's gone nothing is drawn at all: the 3D models' data was handed to the graphics card and let go of (to save a
-// phone's memory), so a context that comes back empty can't be filled again, and every frame drawn then threw
-window.__glLost = false;
-// (the context is lost at once but its 'lost' event comes a moment later: a shader first used in between asked WebGL
-// for its log, got null instead of text, and three.js threw "Cannot read properties of null (reading 'trim')")
-{ const gl = renderer.getContext(); for (const f of ['getShaderInfoLog', 'getProgramInfoLog']) { const o = gl[f].bind(gl); gl[f] = (x) => o(x) ?? ''; } }
-renderer.domElement.addEventListener('webglcontextlost', (e) => { e.preventDefault(); window.__glLost = true; console.warn('graphics context lost'); }, false);
-renderer.domElement.addEventListener('webglcontextrestored', () => { window.__glLost = true;      // (a phone that dropped the graphics while the game was in the background: start again, back in your room, or the same place and game)
-  try { if (net.connected && net.code) { location.href = location.pathname + '?lobby=' + encodeURIComponent(net.code) + '&u=' + Date.now(); return; } if (room && room.placeId && director.fullMode) { location.href = location.pathname + '?go=1&place=' + encodeURIComponent(room.placeId) + '&mode=' + encodeURIComponent(director.fullMode) + '&u=' + Date.now(); return; } } catch (e) {} location.reload(); }, false);
+if (!renderer) renderer = makeRenderer();      // (made the first time a game starts, then kept for every game after: makeRenderer, after runGame)
+// every game: the window's size now, and the renderer's settings as a new game expects them (the last game's place can
+// have changed them: its sun's shadows, the weather's exposure, the quality's picture)
+renderer.setPixelRatio(quality.pixelRatio()); renderer.setSize(window.innerWidth, window.innerHeight);
+renderer.toneMapping = THREE.ACESFilmicToneMapping; renderer.toneMappingExposure = 1.05; renderer.shadowMap.enabled = false; renderer.shadowMap.autoUpdate = true;
+renderer.localClippingEnabled = false; renderer.clippingPlanes = []; renderer.autoClear = true; renderer.setClearColor(0x000000, 1); renderer.setRenderTarget(null); renderer.domElement.style.display = '';
+window.__life.begin();      // (from here on, whatever this game hooks onto the page is noted, and taken off when it ends)
+GAME.xr = xrSnap(renderer);      // (and on the renderer's VR parts, which outlast it too: xrRestore when it ends)
 
 const scene = new THREE.Scene();
 scene.background = new THREE.Color(0x9db7ff);
@@ -122,8 +153,10 @@ camera.position.set(0, 1.6, 0);
 
 const BUILD = { bedroom: buildRoom, pub: buildPub, shop: buildSupermarket, restaurant: buildRestaurant, garden: buildGarden, grid: buildGrid };
 drawLater(true); try { window.__howto && window.__howto.dropCache && window.__howto.dropCache(); } catch (e) {}      // (the level's signs drawn as they're needed, and the menu's place pictures let go: not held at the peak of the build (textures.js, howto.js))
+markGame();      // (what this game's level makes from here on is its own: memory.js freeGame lets it go when the game ends)
 const room = (BUILD[SEL.place] || buildRoom)(scene);
 const tvShows = new TVShows(scene, room);      // (the tellies show programmes: before the signs are packed, so their screens stay their own)
+revive(renderer, scene);      // (a picture a cache kept from the last game on this page, its canvas let go of: drawn again first, memory.js)
 atlasSigns(scene, { onSheet: (t) => uploadNow(renderer, t) }); drawLater(false); mergeMaterialGroups(scene);      // (fewer draws, same picture: see perf.js. Each sheet goes to the chip as it's made: memory.js)
 const learnShader = learnShaders(renderer, scene);
 const levelMeshes = []; scene.traverse(o => { if (o.isMesh) levelMeshes.push(o); });      // (the level itself: see memory.js)
@@ -1320,7 +1353,7 @@ function placeReceipt() { const rc = director.receipt; if (!rc || !G.over) retur
   const availH = vh * (1 - (bh + topGap) / px), sc = Math.min(availH / 0.88, (vw * 0.94) / 0.5);
   rc.scale.setScalar(sc); rc.position.set(0, vh / 2 - (topGap / px) * vh - 0.44 * sc, -d); }
 window.addEventListener('resize', () => setTimeout(placeReceipt, 60));
-const leaveGame = () => { location.href = location.pathname + (net.connected && net.code ? '?lobby=' + encodeURIComponent(net.code) : ''); };
+const leaveGame = () => exitGame(net.connected && net.code ? 'lobby' : 'title');      // (MAIN MENU at the end: the title, or the room's lobby. No reload: exitGame, at the bottom)
 document.getElementById('over-leave').addEventListener('click', leaveGame);
 for (const id of ['over-again', 'end-again']) document.getElementById(id).addEventListener('click', () => { if (net.connected && !net.host) return; initAudio(); const m = curMode(); if (director.mode === 'bulkoff2') SEL.mode = 'bulkoff2'; if (net.connected) hostNewGame(m); else newGame(m); });
 document.getElementById('end-leave').addEventListener('click', leaveGame);
@@ -1369,7 +1402,16 @@ haptics.hook((strength, ms) => { if (!renderer.xr.isPresenting) return false; fo
 document.getElementById('pause-sound').addEventListener('click', (e) => { soundOff = !soundOff; e.currentTarget.textContent = soundOff ? 'SOUND: OFF' : 'SOUND: ON'; e.currentTarget.dataset.ic = soundOff ? 'mute' : 'sound'; });
 document.getElementById('pause-quit').addEventListener('click', () => {
   if (net.connected && !renderer.xr.isPresenting && !window.confirm('Leave the game? You\'ll drop out of the room.')) return;     // (multiplayer: no leaving by accident)
-  location.href = location.pathname; });
+  exitGame('title', { leaveRoom: true }); });
+// THE PHONE'S BACK (menu.js keeps one spare step in the page's history for it, 2.31.261): a page of the pause menu goes
+// back to the one before, the pause menu closes, and in the game it opens. On the PLAY panel: CHANGE (on your own)
+window.__gameBack = () => {
+  if (G.over || renderer.xr.isPresenting) return;      // (the receipt: its own buttons)
+  if (!document.body.classList.contains('flat')) { if (!net.connected) document.getElementById('ui-change').click(); return; }
+  if (!paused) { setPaused(true); return; }
+  const sub = [...pauseEl.querySelectorAll('button[id$="-back"]')].find(b => b.offsetParent !== null);
+  if (sub) sub.click(); else setPaused(false);
+};
 // the tap that opened a menu (the music, a TV) mustn't also press whatever button it lands on in that menu
 document.getElementById('pause').addEventListener('click', (e) => { if (performance.now() - (window.__menuOpenAt || 0) < 450) { e.stopPropagation(); e.preventDefault(); } }, true);
 document.getElementById('pause-controls').addEventListener('click', () => {
@@ -1934,8 +1976,9 @@ renderer.setAnimationLoop(() => { if (window.__glLost) return; try { frame(); } 
 // Debug handle for testing in a desktop browser console.
 // ---------------- multiplayer: the room was set up on the menu (SOLO / MULTIPLAYER), this carries it on ----------------
 const net = (window.ronnieMP && window.ronnieMP.net) || new Net();
+const NET_ON0 = { ...net.on };      // (the menus' own handlers for the room: put back when this game ends, exitGame)
 function meterFace() { try { return net.connected && net.char ? net.char : 'ronnie'; } catch (e) { return 'ronnie'; } }      // (whose face the eat meter shows)
-onFaceLoad(() => { G.wristDirty = true; });
+const faceLanded = () => { G.wristDirty = true; }; onFaceLoad(faceLanded);
 setYou(meterFace, (id) => id === 'tommy' ? 'Tommy' : (SQUAD_MP[id] && SQUAD_MP[id].name) || (SQUAD[id] && SQUAD[id].name));      // (who the lines about you name: youname.js. Tommy isn't in SQUAD: his name was missing, and Ben's film called him Ron)
 attackFx.victim = () => { const id = meterFace(); return { id, name: youName(id) }; };
 setTimeout(() => { try { preloadInkTurkey(meterFace()); } catch (e) {} }, 4000);      // (your ink body for Ben's film, ready long before he turns up)      // (Ben's ink film is about you)      // (a face picture landed: redraw the meter so it's never left on the placeholder)
@@ -1953,10 +1996,13 @@ net.char = net.char || (window.ronnieMP && window.ronnieMP.char().id) || 'ronnie
     if ((R.locked && !m.back) || net.players.size + 1 > Math.min(net.max || 12, roomNum('max'))) { net.send({ t: 'kick', to: m.id, why: R.locked && !m.back ? 'locked' : 'full' }); return false; }
     net.send({ t: 'ropts', to: m.id, o: { ...window.__roomOpts }, lock: R.locked ? 1 : 0 }); return true; };
   // (sentDefs cleared: someone new needs the looks of everyone already about, e.g. Run the Pub's crowd, sent again)
-  net.on.join = (m) => { chip(); mp.sentDefs.clear(); if (m.quiet) { net.send({ t: 'hi', to: m.id, name: net.name, char: net.char }); return; } if (!roomDoor(m)) return; if (net.host && !G.over) net.send({ t: 'setup', to: m.id, warm: warm ? 1 : 0, place: room.placeId, mode: (warm && warm.mode) || director.fullMode || director.mode || SEL.mode }); window.__rc && window.__rc.joined(m.id); words.show((m.name || 'A mate') + ' JOINED!', player.head.clone().addScaledVector(player.fwd, 1.2), '#f0b440', 0.12, 1.6); };
+  // (the game being played, for someone joining or coming back: while it's still loading the director's on its own
+  // 'classic', no game a guest can load (a guest whose page started again behind its loading screen comes back then))
+  const hostMode = () => { const d = director.fullMode || director.mode; return (warm && warm.mode) || (d && d !== 'classic' ? d : SEL.mode); };
+  net.on.join = (m) => { chip(); mp.sentDefs.clear(); if (m.quiet) { net.send({ t: 'hi', to: m.id, name: net.name, char: net.char }); return; } if (!roomDoor(m)) return; if (net.host && !G.over) net.send({ t: 'setup', to: m.id, warm: warm ? 1 : 0, place: room.placeId, mode: hostMode() }); window.__rc && window.__rc.joined(m.id); words.show((m.name || 'A mate') + ' JOINED!', player.head.clone().addScaledVector(player.fwd, 1.2), '#f0b440', 0.12, 1.6); };
   // someone waiting in the room asking what's on (they missed the start, or came back to the lobby): the host tells them
   // (not once the game's over: they'd load into a finished game on their own. They keep asking, and come in to the next one)
-  net.on.whatgame = (m, p) => { if (net.host && p && p.id && !G.over) net.send({ t: 'setup', to: p.id, place: room.placeId, mode: (warm && warm.mode) || director.fullMode || director.mode || SEL.mode, warm: warm ? 1 : 0 }); };
+  net.on.whatgame = (m, p) => { if (net.host && p && p.id && !G.over) net.send({ t: 'setup', to: p.id, place: room.placeId, mode: hostMode(), warm: warm ? 1 : 0 }); };
   net.on.leave = () => { chip(); window.__rc && window.__rc.left(); }; net.on.status = () => chip();
   window.__rc = createReadyCheck({ net, start: (id) => startForAll(id), modeName: (id) => (PAUSE_MODES[id] ? PAUSE_MODES[id][1] : String(id).toUpperCase()), inVR: () => renderer.xr.isPresenting, portrait: (ch) => './assets/portraits/' + String(ch || 'ronnie').replace(/[^a-z0-9_]/gi, '') + '.webp' });
   // a new host (the old one left, or handed it over): everyone's told who; if it's you, your game takes over running
@@ -2004,8 +2050,9 @@ net.char = net.char || (window.ronnieMP && window.ronnieMP.char().id) || 'ronnie
   net.on.setup = () => {};
   // everyone on the same version: whoever's behind updates (straight back into the same room)
   const vNum = (v) => String(v || '0').split('.').map(Number).reduce((a, n) => a * 1000 + (n || 0), 0);
-  net.on.ver = (m) => { if (vNum(m.v) > vNum(window.GAME_BUILD) && !window.__updating) { window.__updating = true; showBanner('YOUR MATE HAS A NEWER VERSION', 'UPDATING...'); try { sessionStorage.setItem('rs_was_host', net.host ? '1' : ''); } catch (e) {}
-    setTimeout(() => { location.href = location.pathname + '?lobby=' + encodeURIComponent(net.code || '') + '&u=' + Date.now(); }, 1600); } };
+  // (a mate on a newer version: never a reload in the middle of a game. It's noted, and the update's put on behind the
+  // next loading screen, straight back into this room: menu.js updateNow)
+  net.on.ver = (m) => { if (vNum(m.v) > vNum(window.GAME_BUILD) && !window.__updateReady) { window.__updateReady = String(m.v); showBanner('YOUR MATE HAS A NEWER VERSION', 'IT UPDATES AFTER THIS GAME'); } };
   const sayVer = () => net.send({ t: 'ver', v: window.GAME_BUILD }); if (net.connected) sayVer(); const j0 = net.on.join; net.on.join = (m) => { j0 && j0(m); sayVer(); };
 // ---------------- VOICE CHAT (multiplayer, off until you turn it on): the button under CHAT, who's talking down the
 // left side and on their name tags; the squad go quiet while anyone's on it (voicechat.js)
@@ -2534,3 +2581,92 @@ window.RS.ambience = ambience; window.RS.ronnie = startRonnie(window.RS); window
 { let dev = false; try { dev = sessionStorage.getItem('rs_dev') === '1'; } catch (e) {}      /* (kept: an update reloading this page mid-game used to drop you into a normal free roam; the title screen clears it) */ window.__devPending = dev;
   if (dev) { let on = false; const go = () => { if (on) return; on = true; import('./devmode.js').then(m => m.startDev(window.RS)).catch(e => console.warn('dev', e)); };
     for (const id of ['play-flat', 'enter-vr']) { const b = document.getElementById(id); if (b) b.addEventListener('click', () => setTimeout(go, 400)); } } }
+
+// ---------------- LEAVING THE GAME (2.31.261, the owner: "it stays on the game the whole time, like an app") ----------------
+// MAIN MENU, back to the room's lobby, QUIT, CHANGE on the PLAY panel: this game is taken down here and the menus come
+// back on this same page. Nothing reloads: a room stays connected (the lobby's own handlers come back, NET_ON0), the
+// renderer and the squad's models stay on the graphics chip for the next game, and everything the game made (its
+// level on the chip, its sounds, its people, its listeners and timers: js/lifetime.js) goes.
+let gone = false;
+function exitGame(to = 'title', o = {}) {
+  if (gone) return false; gone = true; window.__crashStep = 'leaving the game'; window.__crashBeat && window.__crashBeat();
+  const step = (k, f) => { try { f(); } catch (e) { console.warn('leaving the game: ' + k, e); try { window.__crash && window.__crash('caught', e, { where: 'leaving the game: ' + k }); } catch (er) {} } };
+  step('loop', () => renderer.setAnimationLoop(null));
+  step('vr', () => { const s = renderer.xr.getSession(); if (s) s.end().catch(() => {}); });
+  step('modes', () => { const d = director; d.running = false; for (const k of ['imposter', 'boss', 'prophunt', 'snd', 'bbqm', 'date']) if (d[k]) { step(k, () => d[k].dispose()); d[k] = null; }
+    if (d.runpub) { step('runpub', () => d.runpub.cleanup()); d.runpub = null; } });
+  step('cast', () => { for (const c of cast.slice(1)) step('cast ' + c.id, () => c.dispose()); cast.length = 1; step('tommy', () => tommy.dispose()); Character.ALL.clear(); });
+  step('self', () => { if (selfBody) { selfBody.dispose(); selfBody = null; } });
+  step('room people', () => { for (const p of net.players.values()) if (p.avatar) { step('avatar', () => p.avatar.dispose()); p.avatar = null; } net.makeAvatar = null; });
+  step('room', () => { if (window.ronnieMP && window.ronnieMP.net === net) { for (const k of Object.keys(net.on)) if (!(k in NET_ON0)) delete net.on[k]; Object.assign(net.on, NET_ON0); } });
+  step('voice chat', () => { if (window.__voice) window.__voice.dispose(); });
+  step('music', () => music.dispose());
+  step('tvs', () => { if (tvs && tvs.el) { tvs.el.pause(); tvs.el.removeAttribute('src'); } });
+  step('map', () => { if (roamMap) { roamMap.dispose(); roamMap = null; } });
+  step('sound', () => { stopLocoMusic(); bossMusic(false); weatherSound({}); setMuffle(0); setHush(false); setRush(false); setPitchScale(1); setMuted(false); stopAmbience(); endAmbience(); try { window.speechSynthesis && speechSynthesis.cancel(); } catch (e) {} });
+  step('services', () => { juice.reset(); quality.detach(); stopNarrator(); stopRonnie(); haptics.hook(null, null); if (haptics.hookShake) haptics.hookShake(null); Character.onBlink = null; Gait.onLand = null;
+    Character.hearers = null; FLOOR.at = null; MPSync.cur = null; resetYou(); offFaceLoad(faceLanded); xrRestore(GAME.xr); GAME.xr = null; forgetWorld(); sightReset(); voicesReset(); forgetSigns(); bubbleReset(); });
+  // (the level and everything else this game drew, let go of on the graphics chip; then the world taken apart, so
+  // nothing that still looks at it (a cache, a list) finds it in one piece)
+  step('graphics', () => { window.__lastScene = new WeakRef(scene); window.__lastFree = freeGame([scene, camera, banner, director.receipt, menuCam, thirdCam], [...renderer.__rtUsed], renderer); renderer.__rtUsed.clear();
+    const all = []; scene.traverse(x => all.push(x)); for (const x of all) if (x !== scene) x.removeFromParent(); scene.background = null; scene.environment = null; renderer.renderLists.dispose(); });
+  step('canvas', () => { renderer.domElement.style.display = 'none'; });
+  step('page', () => { window.__lastLife = window.__life.end(); });
+  GAME.exit = null; GAME.busy = false; window.__gameOn = false;
+  step('menu', () => { if (window.__menuBack) window.__menuBack(to, o); });
+  if (GAME.left) GAME.left();
+  return true;
+}
+GAME.exit = exitGame;
+if (GAME.pending) { const [to, o] = GAME.pending; GAME.pending = null; exitGame(to, o); }
+}      // (runGame)
+
+// the renderer's VR parts (the session's events, the controllers and hands) outlast a game: what one hangs on them
+// (listeners, models) comes off again when it ends, or the old game is held by them, and the next one hears its events
+function xrParts(r) { const a = [r.xr]; for (let i = 0; i < 2; i++) a.push(r.xr.getController(i), r.xr.getControllerGrip(i), r.xr.getHand(i)); return a; }
+function xrSnap(r) { return xrParts(r).map(o => ({ o, L: Object.fromEntries(Object.entries(o._listeners || {}).map(([k, v]) => [k, v.slice()])), kids: o.children ? o.children.slice() : null })); }
+function xrRestore(snap) { for (const { o, L, kids } of snap || []) { o._listeners = Object.fromEntries(Object.entries(L).map(([k, v]) => [k, v.slice()]));
+  if (kids) { for (const c of o.children.slice()) if (!kids.includes(c)) o.remove(c); if (o.parent) o.removeFromParent(); } } }
+// THE RENDERER: made once, for the page's life (2.31.261). Made out here, not in runGame, so nothing of the first game is
+// held by its hooks (a closure made inside runGame keeps that whole game alive)
+function makeRenderer() {
+let renderer; try { renderer = new THREE.WebGLRenderer({ antialias: quality.antialias(), powerPreference: 'high-performance' }); }
+catch (e) {
+  const ls = document.getElementById('loadscreen');
+  if (ls) { const t = ls.querySelector('.lst'), h = document.getElementById('ls-hint');
+    if (t) t.textContent = 'NO 3D ON THIS BROWSER';
+    if (h) h.textContent = "This browser can't show 3D right now. Try Chrome or Safari, switch on hardware acceleration in its settings, or close some tabs and restart it."; ls.classList.add('on', 'no3d'); }
+  window.__crash && window.__crash('context', e, { where: 'no webgl' });
+  e.no3d = true; throw e;
+}
+renderer.setPixelRatio(quality.pixelRatio());      // (HIGH: the screen's own, up to 1.75, as always)
+renderer.setSize(window.innerWidth, window.innerHeight);
+renderer.outputColorSpace = THREE.SRGBColorSpace;
+renderer.toneMapping = THREE.ACESFilmicToneMapping;
+renderer.toneMappingExposure = 1.05;
+renderer.xr.enabled = true;
+renderer.xr.setReferenceSpaceType('local-floor');
+renderer.xr.setFoveation(1);
+document.getElementById('app').appendChild(renderer.domElement);
+// (every picture drawn into off the screen (shadows, the map, mirrors...) is noted, so a game's own are let go of when it ends: exitGame)
+renderer.__rtUsed = new Set(); { const srt = renderer.setRenderTarget.bind(renderer); renderer.setRenderTarget = (rt, a, b) => { if (rt) renderer.__rtUsed.add(rt); return srt(rt, a, b); }; }
+// iPhones can take the graphics chip's memory back (the app in the background, or short of memory). three.js can't
+// rebuild a whole level after that, so start the page again cleanly rather than leave a black or frozen screen
+// While it's gone nothing is drawn at all: the 3D models' data was handed to the graphics card and let go of (to save a
+// phone's memory), so a context that comes back empty can't be filled again, and every frame drawn then threw
+window.__glLost = false;
+// (the context is lost at once but its 'lost' event comes a moment later: a shader first used in between asked WebGL
+// for its log, got null instead of text, and three.js threw "Cannot read properties of null (reading 'trim')")
+{ const gl = renderer.getContext(); for (const f of ['getShaderInfoLog', 'getProgramInfoLog']) { const o = gl[f].bind(gl); gl[f] = (x) => o(x) ?? ''; } }
+renderer.domElement.addEventListener('webglcontextlost', (e) => { e.preventDefault(); window.__glLost = true; console.warn('graphics context lost'); }, false);
+renderer.domElement.addEventListener('webglcontextrestored', () => { window.__glLost = true;      // (a phone that dropped the graphics while the game was in the background: start again, back in your room, or the same place and game)
+  // (in the menus, with no game on: not now. The next game's loading screen starts the page again behind it: menu.js)
+  if (!GAME.busy) { window.__needReload = 'graphics'; return; }
+  window.__noNavCount = (window.__noNavCount || 0) + 1;
+  try { const n = window.ronnieMP && window.ronnieMP.net, sel = window.__crashSel || {}, R = window.RS || {};
+    if (n && n.connected && n.code) { location.href = location.pathname + '?lobby=' + encodeURIComponent(n.code) + '&u=' + Date.now(); return; }
+    const pl = (R.room && R.room.placeId) || sel.place, md = (R.director && R.director.fullMode) || sel.mode;
+    if (pl && md) { location.href = location.pathname + '?go=1&place=' + encodeURIComponent(pl) + '&mode=' + encodeURIComponent(md) + '&u=' + Date.now(); return; } } catch (e) {}
+  location.reload(); }, false);
+return renderer;
+}

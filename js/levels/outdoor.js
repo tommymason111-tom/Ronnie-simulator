@@ -82,7 +82,8 @@ export function waterMaterial({ deep = 0x1e3a3a, shallow = 0x4a7a72, flow = 0.05
   const m = new THREE.ShaderMaterial({ fog: true, uniforms: { ...THREE.UniformsUtils.clone(THREE.UniformsLib.fog), uTime: { value: 0 }, uDeep: { value: new THREE.Color(deep) }, uShallow: { value: new THREE.Color(shallow) }, uSun: { value: new THREE.Vector3(...sun) }, uFlow: { value: flow }, uScale: { value: scale },
       uSkyH: { value: new THREE.Color().setRGB(0.74, 0.86, 0.97, THREE.LinearSRGBColorSpace) }, uSkyZ: { value: new THREE.Color().setRGB(0.3, 0.52, 0.86, THREE.LinearSRGBColorSpace) }, uGlint: { value: 1 }, uDim: { value: 1 }, uRipple: { value: ripple }, uSkyK: { value: sky } },
     vertexShader: WATER_VS, fragmentShader: WATER_FS, side: THREE.DoubleSide });
-  waters.push(m); return m;
+  waters.push(m); m.addEventListener('dispose', () => { const i = waters.indexOf(m); if (i >= 0) waters.splice(i, 1); });      // (let go of with its game)
+  return m;
 }
 export function updateOutdoor(t) { for (const m of waters) m.uniforms.uTime.value = t; }
 

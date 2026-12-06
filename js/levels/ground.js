@@ -8,6 +8,7 @@
 // triangles), so a level's floorAt can stand people on it, and `drape()` sets small things on the lawn onto it.
 import * as THREE from 'three';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
+import { canvasGone } from '../textures.js';
 
 // ---- smooth value noise (seeded): about 0..1
 const hash = (i, j, s) => { let h = (i * 374761393 + j * 668265263 + s * 2246822519) | 0; h = Math.imul(h ^ (h >>> 13), 1274126177); return ((h ^ (h >>> 16)) >>> 0) / 4294967295; };
@@ -26,7 +27,7 @@ const smooth01 = (e, d) => d <= 0 ? 0 : d >= e ? 1 : sm(d / e);
 // ---- the shared pictures: blades of grass (colour) and their relief (a normal map from the same strokes)
 const TEX = new Map();
 function grassPictures(kind) {
-  if (TEX.has(kind)) return TEX.get(kind);
+  const had = TEX.get(kind); if (had && !canvasGone(had.map) && !canvasGone(had.nrm)) return had;      // (canvasGone: let go of in an earlier game on this page: drawn again, 2.31.277)
   const N = kind === 'lawn' ? 512 : 256, rough = kind !== 'lawn';
   const cv = document.createElement('canvas'); cv.width = cv.height = N; const g = cv.getContext('2d');
   const hv = document.createElement('canvas'); hv.width = hv.height = N; const h = hv.getContext('2d');
@@ -62,7 +63,7 @@ function grassPictures(kind) {
 }
 const MATS = new Map();
 export function groundMaterial(kind = 'lawn') {
-  if (MATS.has(kind)) return MATS.get(kind);
+  const was = MATS.get(kind); if (was && !canvasGone(was.map) && !canvasGone(was.normalMap)) return was;
   const { map, nrm } = grassPictures(kind);
   const m = new THREE.MeshLambertMaterial({ map, normalMap: nrm, normalScale: new THREE.Vector2(0.9, 0.9), vertexColors: true });
   m.userData.flat = true;      // (its relief is its own normal map: surface.js reliefFromMaps leaves it alone)

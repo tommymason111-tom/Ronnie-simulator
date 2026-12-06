@@ -79,7 +79,7 @@
     const P = g && armProfile(who); if (!P) return hand;
     const w1 = P.uw * k, w2 = P.fw * k, t = P.t * k * 1.1, wr = [ex + ux * fl * P.h, ey + uy * fl * P.h], hr = w2 * 0.62;
     const seg = (x0, y0, x1, y1, w, col, cap) => { g.lineCap = cap || 'round'; g.strokeStyle = col; g.lineWidth = w; g.beginPath(); g.moveTo(x0, y0); g.lineTo(x1, y1); g.stroke(); };
-    const blob = (x, y, r, col) => { g.fillStyle = col; g.beginPath(); g.ellipse(x, y, r * 0.86, r, Math.atan2(-ux, uy), 0, 7); g.fill(); };
+    const blob = (x, y, r, col) => { if (!(r > 0)) return; g.fillStyle = col; g.beginPath(); g.ellipse(x, y, r * 0.86, r, Math.atan2(-ux, uy), 0, 7); g.fill(); };      // (r > 0: a picture drawn at no size at all, its canvas refused (Safari's canvas limit), threw)
     g.save(); g.lineJoin = 'round';
     // the outline: the whole arm in one go
     g.strokeStyle = INK; g.lineCap = 'round'; g.lineWidth = w1 + 2 * t; g.beginPath(); g.moveTo(sx, sy); g.lineTo(ex, ey); g.stroke();

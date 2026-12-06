@@ -14,7 +14,8 @@
 //  ingame: the room's door once its game is going: locked still means locked, and someone who comes in late gets the
 //         room's options (only the lobby did either: anyone could walk into a locked room's game, and a late arrival played
 //         by the normal rules)
-//  ver:   the host on an older version than a guest updates (the page reloads into the room): still the host after
+//  ver:   the host on an older version than a guest is told to update, and does as the next game starts (behind its
+//         loading screen, back into the room), never by reloading the lobby (2.31.276): still the host
 //  slow:  a line so slow the join gives up: it doesn't get in later anyway (everyone had a player who was never there,
 //         never ready, holding up START)
 import fs from 'fs';
@@ -136,18 +137,19 @@ export default async function () {
       await done();
     }
     if (ONLY.includes('ver')) {
-      const H = await fresh(); H.pname = 'HOST'; const code = await hostRoom(H, 'HOSTY', 'lewis');
+      // (a mate on a newer version: the host's told, and the update's put on behind the next loading screen, as the game
+      // starts (menu.js updateNow: back into this room as its host), never by reloading the lobby (2.31.276, no reloads))
+      const H = await fresh(); H.pname = 'HOST'; const code = await hostRoom(H, 'HOSTY', 'lewis'); await ev(H, () => { window.__samePage = 1; });
       const P1 = await newPage(b, PHONE); P1.pname = 'NEWER'; pages.push(P1);
-      await P1.addInitScript(() => { let v = ''; Object.defineProperty(window, 'GAME_BUILD', { get: () => window.__older ? v : '99.0.0', set: (x) => { v = x; }, configurable: true }); });      // (a newer version, until the host has updated)
+      await P1.addInitScript(() => { let v = ''; Object.defineProperty(window, 'GAME_BUILD', { get: () => '99.0.0', set: (x) => { v = x; }, configurable: true }); });      // (a newer version)
       await openMenu(P1, host.url); await joinRoom(P1, code, 'PONE', 'chloe');
-      await H.waitForFunction(() => window.__updating, null, { timeout: 15000, polling: 200 }).catch(() => {});
-      const upd = await ev(H, () => !!window.__updating).catch(() => true); await ev(P1, () => { window.__older = true; });      // (the reload brings the host the new version: here, the newer one stops saying so)
+      await H.waitForFunction(() => window.__updateReady, null, { timeout: 15000, polling: 200 }).catch(() => {});
+      const upd = await ev(H, () => window.__updateReady || '').catch(() => '');
       await sleep(4000);
-      await H.waitForFunction(() => window.ronnieMP && ronnieMP.net && ronnieMP.net.status === 'on' && document.querySelector('.screen.on[data-s="room"]'), null, { timeout: 60000, polling: 300 }).catch(() => {});
-      await H.waitForFunction(() => ronnieMP.net.host, null, { timeout: 20000, polling: 500 }).catch(() => {});
-      const h = await lob(H), p1 = await lob(P1);
-      C.ok(upd, 'the host on the older version wasn\'t told to update');
-      C.ok(h.host && h.go && !p1.host && !p1.go, `the host who updated isn't the host any more: ${JSON.stringify(h)} / ${JSON.stringify(p1)}`);
+      const same = await ev(H, () => !!window.__samePage).catch(() => false), h = await lob(H), p1 = await lob(P1);
+      C.ok(upd === '99.0.0', `the host on the older version wasn't told to update (${upd})`);
+      C.ok(same, 'the host\'s lobby reloaded for a mate\'s newer version: it waits for the next loading screen');
+      C.ok(h.host && h.go && !p1.host && !p1.go, `the host isn't the host any more: ${JSON.stringify(h)} / ${JSON.stringify(p1)}`);
       await done();
     }
     if (ONLY.includes('slow')) {

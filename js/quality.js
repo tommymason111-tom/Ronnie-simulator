@@ -346,6 +346,8 @@ function makeDetail(renderer) {
 
 // ================================================================= THE PICTURE: resolution, shadows, contact shadows
 let R = null;      // { renderer, scene, camera, room }
+// a game ending (2.31.261: one page plays game after game): let go of its world (its renderer is kept: the next game's)
+export function detach() { R = null; BLOB = null; relevel = []; RAGS.clear(); }
 export function attach(o) {
   R = o; S.t0 = now(); S.grace = 8;
   makeDetail(o.renderer);

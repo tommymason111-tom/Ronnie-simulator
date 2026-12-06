@@ -1,0 +1,16 @@
+{
+  "name": "Ronnie Simulator",
+  "short_name": "Ronnie",
+  "description": "A comedy eating game: phones, computers and the Meta Quest.",
+  "id": "./",
+  "start_url": "./",
+  "scope": "./",
+  "display": "standalone",
+  "background_color": "#060a22",
+  "theme_color": "#060a22",
+  "icons": [
+    { "src": "assets/app/icon-192.png", "sizes": "192x192", "type": "image/png", "purpose": "any" },
+    { "src": "assets/app/icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any" },
+    { "src": "assets/app/icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable" }
+  ]
+}

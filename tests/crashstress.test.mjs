@@ -30,9 +30,10 @@ const TITLE = 'http://game.local/index.html';
 const onTitle = (p) => p.waitForFunction(() => !!(document.querySelector('.playbtn') && window.ronnieMenu), null, { timeout: 120000 });
 const ready = (p, t = 240000) => p.waitForFunction(() => window.RS && document.body.classList.contains('ready'), null, { timeout: t });
 const alive = (p) => Promise.race([p.evaluate(() => 1).then(() => true, () => false), sleep(15000).then(() => false)]);
-// pause -> MAIN MENU (a new page: the title)
+// pause -> MAIN MENU (the title, on the same page since 2.31.261: tests/noreload.test.mjs)
 const mainMenu = async (p) => { await p.evaluate(() => document.getElementById('menu-btn').click()); await sleep(400);
-  await Promise.all([p.waitForNavigation({ timeout: 60000 }).catch(() => {}), p.evaluate(() => document.getElementById('pause-quit').click())]); };
+  await p.evaluate(() => document.getElementById('pause-quit').click());
+  await p.waitForFunction(() => { const s = document.querySelector('#start .screen.on'); return s && s.dataset.s === 'title' && !window.RS; }, null, { timeout: 60000 }).catch(() => {}); };
 // the page hidden (and, on Chromium, frozen as iOS freezes a page it's put in the background), then back
 const away = async (p, cdp, ms) => {
   await p.evaluate(() => { const v = (h) => { Object.defineProperty(document, 'hidden', { configurable: true, get: () => h }); Object.defineProperty(document, 'visibilityState', { configurable: true, get: () => h ? 'hidden' : 'visible' }); document.dispatchEvent(new Event('visibilitychange')); }; window.__vis = v; v(true); window.dispatchEvent(new Event('blur')); });

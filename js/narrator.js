@@ -71,5 +71,6 @@ export function sayWithDirections(text, sayChar) {
   else sayChar(p.say, (d) => setTimeout(() => narrator.say(p.dir, { now: true }), (d > 0 ? d : 0.6 + p.say.length * 0.045) * 1000 + 200));
   return p;
 }
-export function startNarrator(rs) { if (RS) return narrator; RS = rs; (rs.onFrame || (rs.onFrame = [])).push(update); narrator.state = S; return narrator; }
+export function startNarrator(rs) { if (RS === rs) return narrator; RS = rs; S.q.length = 0; S.until = 0;      /* (each game its own: 2.31.261, game after game on one page) */ (rs.onFrame || (rs.onFrame = [])).push(update); narrator.state = S; return narrator; }
+export function stopNarrator() { RS = null; S.q.length = 0; }      // (a game ending: 2.31.261)
 export { lineParts };

@@ -8,9 +8,10 @@
     if (t > M.peak) { M.peak = t; M.peakTex = M.tex; M.peakBuf = M.buf; M.peakAt = s; } };
   let uid = 0; const U = (gl) => gl.__u || (gl.__u = ++uid, gl.canvas && (gl.canvas.__glu = gl.__u), gl.__u);
   // (a lost context's textures and buffers are gone with it, deleted or not: the title screen's Ronnie is thrown away
-  // that way (renderer.dispose + forceContextLoss), and ~110MB of his stayed counted)
+  // that way (renderer.dispose + forceContextLoss), and ~110MB of his stayed counted. Its last bound texture and buffers
+  // are forgotten here too: they held his whole context, page and all, after every return to the title)
   const CTX = {}, per = (u) => CTX[u] || (CTX[u] = { tex: 0, buf: 0, dead: false });
-  const lost = (u) => { const c = CTX[u]; if (!c || c.dead) return; c.dead = true; M.tex -= c.tex; M.buf -= c.buf; c.tex = c.buf = 0; for (const e of [...M.live]) if (e.ctx === u) M.live.delete(e); };
+  const lost = (u) => { const c = CTX[u]; delete curTex[u]; for (const k of Object.keys(curBuf)) if (k.startsWith(u + ':')) delete curBuf[k]; if (!c || c.dead) return; c.dead = true; M.tex -= c.tex; M.buf -= c.buf; c.tex = c.buf = 0; for (const e of [...M.live]) if (e.ctx === u) M.live.delete(e); };
   window.addEventListener('webglcontextlost', (e) => { const u = e.target && e.target.__glu; if (u) lost(u); }, true);
   const setTex = (gl, key, bytes) => { const t = curTex[U(gl)]; if (!t) return; const u = U(gl), c = per(u); if (c.dead) return; let e = T.get(t); if (!e) { e = { faces: {}, sum: 0, at: window.__crashStep, ctx: u }; T.set(t, e); M.nTex++; M.live.add(e); }
     const was = e.faces[key] || 0; e.faces[key] = bytes; e.sum += bytes - was; M.tex += bytes - was; c.tex += bytes - was; note(); };

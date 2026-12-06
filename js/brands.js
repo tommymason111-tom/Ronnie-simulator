@@ -195,7 +195,7 @@ export function brandAtlas() {
   at('harp', (w, h) => guinnessHarp(g, w, h, 'both', '#d4a937', '#f2cf5c'));
   at('word', (w, h) => guinnessWord(g, w, h, '#f3ead2'));
   g.fillStyle = '#fff'; g.fillRect(990, 478, 32, 32);
-  const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 8; t.userData = { keep: true };
+  const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 8; t.userData = { keep: true, keepCPU: true };      // (keepCPU: the title's Ronnie draws it too, on his own graphics context: memory.js never lets go of its canvas)
   return (_atlas = t);
 }
 // the overlay: after the vertex colours, the atlas laid over them by its alpha

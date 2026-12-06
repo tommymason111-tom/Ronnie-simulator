@@ -5,6 +5,7 @@
 const cache = new Map(), loaded = [];
 // onFaceLoad(fn): fn(id) whenever a face's picture finishes loading (the eat meter redraws, so it never sits on the placeholder)
 export function onFaceLoad(fn) { loaded.push(fn); }
+export function offFaceLoad(fn) { const i = loaded.indexOf(fn); if (i >= 0) loaded.splice(i, 1); }
 const told = (id) => { for (const fn of loaded) try { fn(id); } catch (e) {} };
 export const inkURL = (id) => `./assets/portraits/ink/${id}.webp`;
 export const portraitURL = (id) => `./assets/portraits/${id}.webp`;

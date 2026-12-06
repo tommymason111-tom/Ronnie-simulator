@@ -8,7 +8,7 @@
 import * as THREE from 'three';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import { tag, bev, GLAZE, PAINT, FABRIC, METAL } from './surface.js';
-import { canvasTex } from '../textures.js';
+import { canvasTex, canvasGone } from '../textures.js';
 import { guinnessHarp } from '../brands.js';
 
 // a little random-number maker of its own, seeded by a place (so a table's state is the same on every device)
@@ -115,7 +115,7 @@ export const DRINK_FOR = (kind, rnd) => { const L = GLASSES[kind].drinks; return
 // ---------------------------------------------------------------- what the wood shows
 // (each picture drawn once and shared by every table that has it: the sign packer keeps one copy of each)
 const TEX = {};
-const once = (key, make) => TEX[key] || (TEX[key] = make());
+const once = (key, make) => (TEX[key] && !canvasGone(TEX[key])) ? TEX[key] : (TEX[key] = make());      // (canvasGone: packed onto a sheet in an earlier game, its own canvas let go of: made again, 2.31.277)
 // a ring where a wet glass stood: an uneven circle, darker (or a pale bloom in the varnish), a bit missing where it lifted
 const ringTex = (v) => once('ring' + v, () => canvasTex(128, 128, (g, w) => {
   const r = seeded(v, 3), pale = v % 3 === 2, n = 1 + (v % 2);
@@ -239,7 +239,7 @@ export function stockShelf(list, rnd, theme, mood, slots, deep, face) {
 // 'middle' or 'bottom' of the pane), a mist of condensation along the bottom. One material for each kind of pane
 const GLASS_MATS = {};
 export function fridgeGlass(handle = 'right', opacity = 0.15, side = THREE.FrontSide) {
-  const key = handle + opacity + side; if (GLASS_MATS[key]) return GLASS_MATS[key];
+  const key = handle + opacity + side; if (GLASS_MATS[key] && !canvasGone(GLASS_MATS[key].map)) return GLASS_MATS[key];
   const tex = canvasTex(handle === 'right' ? 128 : 160, 160, (g, w, h) => {      // (about the pane's own shape)
     const r = seeded(handle.length, opacity * 100, 3);
     g.fillStyle = `rgba(255,255,255,${opacity})`; g.fillRect(0, 0, w, h);

@@ -134,10 +134,10 @@ export function canLabel(i) {
   const v = CAN_VARIANTS[i % CAN_VARIANTS.length];
   if (TEX[v.id]) return TEX[v.id];
   const t = canvasTex(LW, LH, (g) => drawLabel(g, i));
-  t.anisotropy = 8; t.userData.canLabel = v.id;
+  t.anisotropy = 8; t.userData.canLabel = v.id; t.userData.keepCPU = true;      // (keepCPU: the title's Ronnie holds cans too, drawn by its own renderer after a game)
   return (TEX[v.id] = t);
 }
-// the picture itself, drawn into any LW x LH canvas (canLabel's is let go of once it's on the chip: tests draw their own)
+// the picture itself, drawn into any LW x LH canvas (tests draw their own)
 export function drawLabel(g, i) {
   const v = CAN_VARIANTS[i % CAN_VARIANTS.length], W = LW, H = LH - STRIP;
   {

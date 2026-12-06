@@ -34,6 +34,7 @@ const EDGE = BOX.h / 2, BORDER = 10;      // (the border's middle line, below th
 // ---- the level's solid boxes, filed in a grid
 const CELL = 2, PAD = 0.6;
 let G = null;
+export function sightReset() { G = null; }      // (at a game's end: the cache holds the level)
 function grid(room) {
   const cols = room.colliders || [], sw = room.shotWalls || [], key = cols.length * 100003 + sw.length;
   if (G && G.room === room && G.key === key) return G;

@@ -29,7 +29,7 @@ import { buildExterior } from './oysterExterior.js';
 import { sightlines } from './sightlines.js';
 import { walkersBag } from '../brands.js';
 import { seeded, dressTable, stockShelf, fridgeMood, FRIDGE_THEMES, fridgeGlass, barTopWear, floorWear, poster, socket, lightSwitch, radiator, extinguisher, callPoint, dartboard, framedShirt, fontBadge, pumpClipFace, barRunner, RUNNER_BRANDS } from './pubDress.js';
-import { Kit, carpetTex, tileTex, canvasTex, FONT, brickTex, booksWallTex, tngTex, oakPanelTex, woodTex } from './kit.js';
+import { Kit, carpetTex, tileTex, canvasTex, canvasGone, FONT, brickTex, booksWallTex, tngTex, oakPanelTex, woodTex } from './kit.js';
 
 const H = 3.0;
 const S = 0.024;
@@ -3496,7 +3496,7 @@ export function buildPub(scene) {
 // soft cones of light above and below a pillar wall light
 const GLOW = { mat: null, geo: null };
 function sconceGlow(kit, x, y, z, cx, cz) {
-  GLOW.kit = kit; GLOW.cx = cx; GLOW.cz = cz;
+  GLOW.cx = cx; GLOW.cz = cz;      // (not the kit: a module-level hold on it would keep the whole last game alive)
   if (!GLOW.mat) {
     const c = document.createElement('canvas'); c.width = 64; c.height = 128;
     const g = c.getContext('2d'), gr = g.createLinearGradient(0, 0, 0, 128); gr.addColorStop(0, 'rgba(255,240,210,0.9)'); gr.addColorStop(1, 'rgba(255,240,210,0)');
@@ -3509,7 +3509,7 @@ function sconceGlow(kit, x, y, z, cx, cz) {
   const out = Math.atan2(x - GLOW.cx, z - GLOW.cz);
   for (const dir of [1, -1]) {
     const m = new THREE.Matrix4().compose(new THREE.Vector3(x, y + dir * 0.3, z), new THREE.Quaternion().setFromEuler(new THREE.Euler(0, out, dir > 0 ? Math.PI : 0, 'YXZ')), new THREE.Vector3(1, 1, 1));
-    GLOW.kit.instance(GLOW.geo, GLOW.mat, m);
+    kit.instance(GLOW.geo, GLOW.mat, m);
   }
 }
 
@@ -3716,7 +3716,7 @@ function damaskTex() {
 // a little, and darkened at the edges, like the real thing in a pub's gilt frames
 const PAINT_T = new Map();
 function paintingTex(i) {
-  i %= 6; if (PAINT_T.has(i)) return PAINT_T.get(i);
+  i %= 6; if (PAINT_T.has(i) && !canvasGone(PAINT_T.get(i))) return PAINT_T.get(i);      // (canvasGone: packed onto a sign sheet in an earlier game on this page)
   let sd = 101 + i * 977; const r = () => (sd = (sd * 16807) % 2147483647) / 2147483647;
   const W = 384, Hh = 288, base = document.createElement('canvas'); base.width = W; base.height = Hh;
   const g = base.getContext('2d'), flow = [];      // flow: [x0, y0, x1, y1, angle]: the brush direction over a region (else diagonal)

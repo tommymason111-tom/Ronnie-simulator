@@ -115,5 +115,7 @@ export function bubbleDom(chars, talk, cam, notes, W, H, dt = 1 / 60) {
     u.domBox = box; }
   for (const [c, e] of els) if (!seen.has(c)) { if (chars.has && !chars.has(c)) { e.root.remove(); els.delete(c); } else hide(e); }      // (gone from the game: its elements too)
 }
+// (at a game's end: its people's bubbles, which hold them (and so the whole game) until the next one's first frame)
+export function bubbleReset() { for (const e of els.values()) e.root.remove(); els.clear(); }
 // (tests: the page bubble for a character, or null)
 export const bubbleEl = (c) => { const e = els.get(c); return e && e.st.display === 'block' ? e.root : null; };

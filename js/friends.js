@@ -63,7 +63,7 @@ function doing() {
   const menus = !inGame(), n = (window.ronnieMP && window.ronnieMP.net) || (window.RS && window.RS.net), inRoom = !!(n && n.connected && n.code && n.status === 'on');
   const full = inRoom && (n.players ? n.players.size + 1 : 1) >= (n.max || 12), locked = !!(window.ronnieMP && window.ronnieMP.locked);
   const d = window.RS && window.RS.director, mode = !menus && d ? (d.fullMode || d.mode || '') : '';
-  return { s: menus ? (inRoom ? 'room' : 'menu') : 'game', room: inRoom ? n.code : '', open: inRoom && !full && !locked, mode: String(mode || '').slice(0, 16), place: !menus && SEL ? String(SEL.place || '').slice(0, 16) : '' };
+  return { s: menus ? (inRoom ? 'room' : 'menu') : 'game', room: inRoom ? n.code : '', open: inRoom && !full && !locked, mode: String(mode || '').slice(0, 16), place: !menus && (window.__crashSel || SEL) ? String((window.__crashSel || SEL).place || '').slice(0, 16) : '' };      // (__crashSel: the game picked last, menu.js; one page plays game after game, 2.31.261)
 }
 const statusText = (f) => {
   if (!f.on) return 'Offline · seen ' + ago(f.seen, S.now);
@@ -137,8 +137,12 @@ async function add(u, id) {
 function join(room) {
   if (!/^[A-Z0-9]{4}$/.test(room || '')) return;
   const n = window.ronnieMP && window.ronnieMP.net; if (n && n.code === room && n.connected) { say("You're already in that room."); return; }
-  const q = new URLSearchParams(location.search), keep = new URLSearchParams(); for (const k of ['relay', 'x']) if (q.get(k)) keep.set(k, q.get(k)); keep.set('join', room);
   try { localStorage.removeItem('rs_mp_last'); } catch (e) {}
+  close(); closeNotes();
+  // (on this page: out of any game or room, then who you're playing as, then in (menu.js __menuJoin). It used to load the
+  // page again with ?join=, 2.31.261)
+  if (window.__menuJoin) { window.__menuJoin(room); return; }
+  const q = new URLSearchParams(location.search), keep = new URLSearchParams(); for (const k of ['relay', 'x']) if (q.get(k)) keep.set(k, q.get(k)); keep.set('join', room);
   location.href = location.pathname + '?' + keep.toString();
 }
 

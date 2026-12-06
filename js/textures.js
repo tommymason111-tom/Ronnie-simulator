@@ -23,6 +23,10 @@ export function drawnCanvas(c) {
   if (!SPARE) SPARE = document.createElement('canvas');
   SPARE.width = c.width; SPARE.height = c.height; c.__draw(SPARE.getContext('2d')); return SPARE;
 }
+// (a picture whose canvas was let go of once it was on the chip (memory.js, perf.js's packed signs): a {width, height}
+// left in its place. A cache that hands its pictures to every game on the page makes a new one instead: a later game
+// may need it sent to the chip again (a copy with other wrapping, a sign that was packed), and there'd be nothing to send)
+export const canvasGone = (t) => { const im = t && t.image; return !!im && Object.getPrototypeOf(im) === Object.prototype && Object.keys(im).every(k => k === 'width' || k === 'height'); };
 export function canvasTex(w, h, draw, { repeat = null, mips = true, later = false } = {}) {
   const c = document.createElement('canvas');
   c.width = w; c.height = h;
