@@ -181,8 +181,8 @@ export async function startHero(holder, { onTap, onEat, onFeed, onSpit, onGrab, 
       e.o.quaternion.slerp(new THREE.Quaternion().setFromEuler(new THREE.Euler(-1.1 - 1.0 * u, 0.15, 0)), Math.min(1, dt * 10));
       const top = new THREE.Vector3(0, 0.06 * FOOD_SCALE, 0).applyQuaternion(e.o.quaternion);
       e.o.position.lerp(MOUTH.clone().add(new THREE.Vector3(0, -0.01, 0.03)).sub(top), Math.min(1, dt * 12));
-      if ((e.glugT = (e.glugT || 0) - dt) <= 0) { e.glugT = 0.32; sfx && sfx('gulp'); }
-      if (u >= 1) { e.o.visible = false; e.phase = 'swallow'; e.t = 0; nod = 0; onEat && onEat('can'); if (renderer.xr.isPresenting) say('AAAH!'); }
+      if ((e.glugT = (e.glugT || 0) - dt) <= 0) { e.glugT = 0.32; sfx && sfx('drink'); }
+      if (u >= 1) { e.o.visible = false; e.phase = 'swallow'; e.t = 0; nod = 0; onEat && onEat('can'); sfx && sfx('ahh'); if (renderer.xr.isPresenting) say('AAAH!'); }
     } else if (e.phase === 'swallow') {         // gulp: a little nod
       jawTarget = 0; nod = 0.05 * Math.sin(Math.min(1, e.t / 0.4) * Math.PI);
       if (e.t > 0.32) {

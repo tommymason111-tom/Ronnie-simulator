@@ -158,6 +158,16 @@ async function homeRonnie(C, b) {
     await grab('drag', true);
     await p.waitForFunction(() => window.__homeRonnie.log.some(l => l.key === 'home.spit'), null, { timeout: 8000 }).catch(() => {});
     C.ok(await hm(() => window.__homeSfx.includes('bleurgh') && window.__homeRonnie.fed === 0 && window.__homeRonnie.log.some(l => l.key === 'home.spit')), `${n}: broccoli wasn't spat out with a disgusted line`);
+    {      // a drink: the can he's given gets gulps and an ahh, never the bite
+      await hm(() => { window.__homeSfx = []; window.__homeRonnie.fed = 0; window.__homeRonnie.talkUntil = 0; });
+      const f = await free(); await hm((i) => window.ronnieHero._debug.setFood(i, 'can'), f.i); await sleep(150);
+      const c = (await hm(() => window.ronnieHero.trayScreen().map((q, i) => ({ ...q, i })))).find(x => x.i === f.i), m = await mouth();
+      await p.mouse.move(c.x, c.y); await p.mouse.down(); for (let i = 1; i <= 10; i++) { await p.mouse.move(c.x + (m.x - c.x) * i / 10, c.y + (m.y - c.y) * i / 10); await sleep(30); } await p.mouse.up();
+      await p.waitForFunction(() => window.__homeSfx.includes('ahh'), null, { timeout: 8000 }).catch(() => {});
+      const s = await hm(() => window.__homeSfx);
+      C.ok(s.filter(x => x === 'gulp').length >= 2 && s.includes('ahh') && !s.includes('bite_home'), `${n}: a drink wasn't gulped (heard: ${s.join(',')})`);
+      await sleep(1500);
+    }
     await hm(() => { window.__homeSfx = []; window.__homeRonnie.fed = 0; });
     {      // (and letting go of one away from his mouth feeds nothing)
       const f = await free(); await p.mouse.move(f.x, f.y); await p.mouse.down(); await p.mouse.move(f.x + 10, f.y + 40, { steps: 4 }); await sleep(700); await p.mouse.up(); await sleep(600);
