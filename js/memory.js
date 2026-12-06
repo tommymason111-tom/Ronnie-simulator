@@ -58,6 +58,9 @@ function compact(g) {
 // which corners each triangle uses: the level's boxes and cylinders repeat ~40% of their corners (~20MB less on the
 // chip at the pub; the same triangles in the same order: the picture's identical)
 const SHARE = ['position', 'normal', 'color', 'uv', 'uv1', 'surf'];      // (surf: what a part is made of, levels/surface.js)
+// (its working space, kept and reused: a new lookup table and list for every shape was ~110MB thrown away loading the pub,
+// all in the one long step a phone is most likely to close the page in; tests/memsweep, 2.31.222)
+let SH_TABLE = new Int32Array(0), SH_REMAP = new Uint32Array(0);
 function share(g) {
   const keys = Object.keys(g.attributes), A = keys.map(k => g.attributes[k]), P = g.attributes.position;
   if (g.index || !P || !keys.every(k => SHARE.includes(k)) || A.some(a => !a.array || a.isInterleavedBufferAttribute || a.isInstancedBufferAttribute) || (g.morphAttributes && Object.keys(g.morphAttributes).length)) return;
@@ -65,7 +68,10 @@ function share(g) {
   const raw = A.map(a => ({ v: a.array, s: a.itemSize }));
   const same = (i, j) => { for (const { v, s } of raw) for (let c = 0; c < s; c++) if (v[i * s + c] !== v[j * s + c]) return false; return true; };
   const pb = new Uint32Array(P.array.buffer, P.array.byteOffset, n * 3);
-  let size = 1; while (size < n * 2) size <<= 1; const table = new Int32Array(size).fill(-1), remap = new Uint32Array(n), first = [];
+  let size = 1; while (size < n * 2) size <<= 1;
+  if (SH_TABLE.length < size) SH_TABLE = new Int32Array(size);
+  if (SH_REMAP.length < n) SH_REMAP = new Uint32Array(n);
+  const table = SH_TABLE.fill(-1, 0, size), remap = SH_REMAP, first = [];
   for (let i = 0; i < n; i++) {
     let h = (Math.imul(pb[i * 3] ^ 0x9e3779b9, 0x85ebca6b) ^ Math.imul(pb[i * 3 + 1], 0xc2b2ae35) ^ Math.imul(pb[i * 3 + 2], 0x27d4eb2f)) >>> 0;
     for (const { v, s } of raw) if (v !== P.array) for (let c = 0; c < s; c++) h = Math.imul(h ^ (v[i * s + c] * 4099 | 0), 0x01000193) >>> 0;
@@ -76,7 +82,7 @@ function share(g) {
   for (let ai = 0; ai < A.length; ai++) { const a = A[ai], s = a.itemSize, src = a.array, d = new src.constructor(u * s);
     for (let j = 0; j < u; j++) for (let c = 0; c < s; c++) d[j * s + c] = src[first[j] * s + c];
     const na = new THREE.BufferAttribute(d, s, a.normalized); na.name = a.name; g.setAttribute(keys[ai], na); }
-  g.setIndex(new THREE.BufferAttribute(u < 65536 ? Uint16Array.from(remap) : remap, 1));
+  g.setIndex(new THREE.BufferAttribute(u < 65536 ? Uint16Array.from(remap.subarray(0, n)) : remap.slice(0, n), 1));
 }
 // throw away the ordinary-memory copy of the level's shapes, once they're on the graphics chip
 export function releaseLevelGeometry(meshes, max = 120) {
@@ -125,6 +131,15 @@ export function releaseLevelCanvases(renderer, uploadMax = 24) {
     t.__cvRef = new WeakRef(im); t.source.data = { width: im.width, height: im.height }; LEVELTEX.splice(i, 1); n++; freeCanvas(t, im);
   }
   return n;
+}
+// a picture the level made once (a sign sheet: perf.js atlasSigns), sent to the chip now and its canvas freed at once,
+// the same way as above (so the next one's canvas isn't held alongside it)
+export function uploadNow(renderer, t) {
+  const im = t && t.image; if (!im || !isCanvas(im) || typeof WeakRef === 'undefined') return false;
+  try { renderer.initTexture(t); } catch (e) { return false; }
+  const p = renderer.properties.get(t); if (!p || !p.__webglTexture || t.version === 0 || (p.__version !== undefined && p.__version !== t.version)) return false;
+  KEEP.add(t); if (t.source) KEEP.add(t.source);
+  t.__cvRef = new WeakRef(im); t.source.data = { width: im.width, height: im.height }; return freeCanvas(t, im);
 }
 // A canvas drawn once and held by nothing but its texture (textures.js canvasTex, perf.js's sign sheets: marked __once),
 // whose texture has let go of it: its pixels freed now (a canvas sized 0 x 0 keeps no picture), not whenever the browser

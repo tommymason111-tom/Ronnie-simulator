@@ -1102,7 +1102,7 @@ export const titlePlaying = () => !!titleTimer;      // (the tests)
 // line at a time per speaker (`key`)
 const VPLAY = new Map();
 export const audioCtx = () => ctx;
-export function decodeClip(ab) { return ctx ? new Promise((res, rej) => ctx.decodeAudioData(ab, res, rej)) : Promise.resolve(null); }
+export function decodeClip(ab) { return ctx ? new Promise((res, rej) => { const p = ctx.decodeAudioData(ab, res, rej); if (p && p.catch) p.catch(() => {}); }) : Promise.resolve(null); }      // (the call's own promise fails too: caught, or a clip that won't decode was a crash report, 2.31.222)
 // starts it now; returns how long it lasts (seconds)
 // (bus: 'voices', or 'narrator' for the game's own voice, which has its own slider)
 export function playBuffer(buf, pos = null, vol = 1, key = null, bus = 'voices') {

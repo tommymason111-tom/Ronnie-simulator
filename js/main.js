@@ -43,7 +43,7 @@ import { warmShaders, learnShaders } from './shaderwarm.js';
 import { track, trackMax } from './awards.js';
 import { roomNum, setOpts } from './roomopts.js';
 import { VoiceChat } from './voicechat.js';
-import { sweep, releaseLevelGeometry, releaseTextures, noteLevelTextures, releaseLevelCanvases } from './memory.js';
+import { sweep, releaseLevelGeometry, releaseTextures, noteLevelTextures, releaseLevelCanvases, uploadNow } from './memory.js';
 import { Music } from './music.js';
 import { PowerUps } from './powerups.js';
 import { buildMix, MIX_CSS } from './mixui.js';
@@ -118,7 +118,7 @@ camera.position.set(0, 1.6, 0);
 const BUILD = { bedroom: buildRoom, pub: buildPub, shop: buildSupermarket, restaurant: buildRestaurant, garden: buildGarden, grid: buildGrid };
 const room = (BUILD[SEL.place] || buildRoom)(scene);
 const tvShows = new TVShows(scene, room);      // (the tellies show programmes: before the signs are packed, so their screens stay their own)
-atlasSigns(scene); mergeMaterialGroups(scene);      // (fewer draws, same picture: see perf.js)
+atlasSigns(scene, { onSheet: (t) => uploadNow(renderer, t) }); mergeMaterialGroups(scene);      // (fewer draws, same picture: see perf.js. Each sheet goes to the chip as it's made: memory.js)
 const learnShader = learnShaders(renderer, scene);
 const levelMeshes = []; scene.traverse(o => { if (o.isMesh) levelMeshes.push(o); });      // (the level itself: see memory.js)
 releaseLevelGeometry(levelMeshes, Infinity); noteLevelTextures(levelMeshes);      // (each piece's spare copy goes the moment it's first sent to the graphics chip: the peak while loading is what phones close a page for)

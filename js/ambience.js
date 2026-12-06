@@ -164,7 +164,7 @@ function load(clip) {
 function decode(ab) {
   const OAC = window.OfflineAudioContext || window.webkitOfflineAudioContext, ctx = audioCtx();
   const dec = OAC ? new OAC(1, 1, RATE) : ctx;
-  return new Promise((res, rej) => dec.decodeAudioData(ab, res, rej)).then(b => seam(ctx, b));
+  return new Promise((res, rej) => { const p = dec.decodeAudioData(ab, res, rej); if (p && p.catch) p.catch(() => {}); }).then(b => seam(ctx, b));      // (its own promise fails too, uncaught: a clip that won't decode (out of memory on a phone) was a crash report, 2.31.222)
 }
 function seam(ctx, b) {
   const sr = b.sampleRate, f = Math.min(Math.floor(SEAM * sr), Math.floor(b.length / 4)), n = b.length - f, src = b.getChannelData(0);

@@ -56,6 +56,28 @@
   });
   window.addEventListener('unhandledrejection', function (e) { var r = e && e.reason; send('promise', (r && r.message) || String(r), stack(r)); });
   window.addEventListener('webglcontextlost', function (e) { var c = e.target; send('context', 'WebGL context lost', '', { cw: c && c.width, ch: c && c.height }); }, true);
+  // SAFARI'S CANVAS LIMIT: past it (384MB of canvases on an iPhone, counting ones not yet cleared away) or past
+  // 16,777,216 pixels in one canvas, getContext('2d') gives null, and whatever drew on it threw: the pub's build
+  // stopped dead and the game never started (2.31.222, tests/crashstress.test.mjs lowmem). A refused canvas gets a
+  // stand-in that takes every call and draws nothing (that one picture is blank, the game carries on), reported once
+  (function () {
+    var HC = window.HTMLCanvasElement, proto = window.CanvasRenderingContext2D && window.CanvasRenderingContext2D.prototype; if (!HC || !HC.prototype.getContext || !proto) return;
+    var get = HC.prototype.getContext, names = [], noop = function () {}, grad = function () { return { addColorStop: noop }; };
+    Object.getOwnPropertyNames(proto).forEach(function (k) { var d = Object.getOwnPropertyDescriptor(proto, k); if (d && typeof d.value === 'function' && k !== 'constructor') names.push(k); });
+    var own = { measureText: function (t) { var w = String(t == null ? '' : t).length * 6; return { width: w, actualBoundingBoxLeft: 0, actualBoundingBoxRight: w, actualBoundingBoxAscent: 8, actualBoundingBoxDescent: 2, fontBoundingBoxAscent: 9, fontBoundingBoxDescent: 3 }; },
+      getImageData: function (x, y, w, h) { w = Math.max(1, Math.abs(w | 0)); h = Math.max(1, Math.abs(h | 0)); return { width: w, height: h, data: new Uint8ClampedArray(w * h * 4) }; },
+      createImageData: function (w, h) { if (w && w.width) { h = w.height; w = w.width; } w = Math.max(1, Math.abs(w | 0)); h = Math.max(1, Math.abs(h | 0)); return { width: w, height: h, data: new Uint8ClampedArray(w * h * 4) }; },
+      createLinearGradient: grad, createRadialGradient: grad, createConicGradient: grad, createPattern: function () { return null; },
+      isPointInPath: function () { return false; }, isPointInStroke: function () { return false; }, getLineDash: function () { return []; },
+      getTransform: function () { return window.DOMMatrix ? new DOMMatrix() : { a: 1, b: 0, c: 0, d: 1, e: 0, f: 0 }; }, getContextAttributes: function () { return { alpha: true }; } };
+    HC.prototype.getContext = function (t) {
+      var c = get.apply(this, arguments); if (c || t !== '2d') return c;
+      if (this.__no2d) return this.__no2d;
+      var s = { canvas: this, refused: true }; names.forEach(function (k) { s[k] = noop; }); for (var k in own) s[k] = own[k];
+      send('caught', 'canvas refused: out of canvas memory', '', { cw: this.width, ch: this.height });
+      return (this.__no2d = s);
+    };
+  })();
   // a session that was killed: this page sets a marker while it runs, and takes it away when it closes properly (or
   // goes into the background, where the system's allowed to drop it). Still there on the next load: it was killed
   var RUN = 'rs_run';

@@ -35,12 +35,24 @@ import { rigOf, bindRig, syncRig, rigWorld } from './rig.js';      // (a model w
 const MODELS = new Map();
 // raised floors: the level can tell the ragdolls how high the floor is at (x, z)
 export const FLOOR = { at: null };
+// Every model downloads at once, but only two are unpacked at a time (2.31.222): unpacking decodes a model's pictures at
+// full size until packPictures packs them, and the whole squad unpacked side by side held ~400MB of decoded pictures at
+// once (tests/memsweep: the biggest single thing in an iPhone's memory while loading). Two at a time: ~70MB at most,
+// the same pictures, packed the same way.
+const UNPACK = { busy: 0, wait: [] };
+const unpackSlot = () => new Promise(r => { if (UNPACK.busy < 2) { UNPACK.busy++; r(); } else UNPACK.wait.push(r); });
+const unpackDone = () => { const n = UNPACK.wait.shift(); if (n) n(); else UNPACK.busy--; };
 export function fetchModel(url) {
   if (!MODELS.has(url)) {
     const p = (async () => {
       let err;
       for (let i = 0; i < 4; i++) {
-        try { const ld = new GLTFLoader(); ld.setMeshoptDecoder(MeshoptDecoder); const g = await ld.loadAsync(url); g.parser = null; packPictures(g); return g; }      // (the loader keeps the whole download and its pieces too: only the model's needed)
+        try {
+          const res = await fetch(url); if (!res.ok) throw new Error('model ' + res.status + ' ' + url);
+          const data = await res.arrayBuffer();
+          await unpackSlot();
+          try { const ld = new GLTFLoader(); ld.setMeshoptDecoder(MeshoptDecoder); const g = await ld.parseAsync(data, THREE.LoaderUtils.extractUrlBase(url)); g.parser = null; packPictures(g); return g; }      // (the loader keeps the whole download and its pieces too: only the model's needed)
+          finally { unpackDone(); } }
         catch (e) { err = e; await new Promise(r => setTimeout(r, 600 * (i + 1))); }
       }
       MODELS.delete(url); throw err;
@@ -71,7 +83,8 @@ export function skinOf(gltf, old) {
   const m = old.map, a = old.aoMap, mi = m && m.image; let out = { map: m || null, alphaMap: a || null, thumb: null };
   try {
     if (mi && mi.width) { const th = document.createElement('canvas'); th.width = th.height = 128; th.getContext('2d').drawImage(mi, 0, 0, 128, 128); out.thumb = th; }      // (a little copy: emotes read skin colour from it)
-    const same = a && a.image && a.image.width && a.channel === m.channel && a.offset.equals(m.offset) && a.repeat.equals(m.repeat) && a.rotation === m.rotation;
+    const same = m && a && a.image && a.image.width && a.channel === m.channel      // (m: a model whose picture didn't decode (out of memory) has none, 2.31.222)
+      && a.offset.equals(m.offset) && a.repeat.equals(m.repeat) && a.rotation === m.rotation;
     if (mi && mi.width && same) {
       const k = Math.min(1, SKIN_MAX() / Math.max(mi.width, mi.height)), w = Math.round(mi.width * k), h = Math.round(mi.height * k), c = document.createElement('canvas'); c.width = w; c.height = h;
       const g = c.getContext('2d', { willReadFrequently: true }); g.drawImage(mi, 0, 0, w, h); const px = g.getImageData(0, 0, w, h).data;

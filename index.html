@@ -1814,7 +1814,10 @@
     import { startHero } from './js/ronnieHero.js';   // (through the import map, so it's the stamped version)
     const box = document.querySelector('.herobox');
     let tries = 0, busy = false;
-    const go = () => { if (busy || box.classList.contains('three') || tries >= 4) return; busy = true; tries++;
+    // (a link straight into a game (?go: the graphics coming back, an update, developer mode's maps) never shows the title
+    // screen: he was made anyway and thrown away at once, ~150MB more held while the squad and the place load, 2.31.222)
+    const straight = (() => { try { return !!new URLSearchParams(location.search).get('go'); } catch (e) { return false; } })();
+    const go = () => { if (straight || busy || box.classList.contains('three') || tries >= 4) return; busy = true; tries++;
     box.querySelectorAll('canvas[data-hero]').forEach(c => c.remove());
     startHero(box, {
       onTap: () => window.ronnieSay && window.ronnieSay(),

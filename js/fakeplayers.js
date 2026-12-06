@@ -36,6 +36,10 @@ class FakePlayer {
     this.ws.onopen = () => { this.send({ t: 'hi', name: this.name, char: this.char, v: window.GAME_BUILD }); setTimeout(() => this.send({ t: 'ready', r: 1 }), rnd(200, 500));      /* (straight away: they're there to be tested with, not waited for) */ };
   }
   send(m) { if (this.ws && this.ws.readyState === 1) this.ws.send(JSON.stringify(m)); }
+  // hosting passed to a fake player (yours dropped out for a moment: a lift, a tunnel): it can't run the game, so the
+  // room was stuck (nobody new could get in, no round could start); it hands it straight back once you're there (2.31.222)
+  giveBack() { if (!this.id || this.hostId !== this.id) return; const n = (window.RS && window.RS.net) || (window.ronnieMP && window.ronnieMP.net);
+    if (n && n.id && n.id !== this.id && n.connected) this.send({ t: 'giveHost', to: n.id }); }
   later(ms, f) { setTimeout(() => { if (this.ws && this.ws.readyState === 1) f(); }, ms); }
   stop() { try { this.ws.close(); } catch (e) {} this.ws = null; }
 
@@ -43,8 +47,8 @@ class FakePlayer {
   on(m) {
     const t = m.t;
     if (t === 'welcome') { this.id = m.id; this.hostId = m.hostId || null; return; }
-    if (t === 'host') { this.hostId = m.id; return; }
-    if (t === 'join') { this.send({ t: 'hi', to: m.id, name: this.name, char: this.char, v: window.GAME_BUILD }); this.send({ t: 'ready', r: 1, to: m.id }); return; }
+    if (t === 'host') { this.hostId = m.id; this.giveBack(); return; }
+    if (t === 'join') { this.send({ t: 'hi', to: m.id, name: this.name, char: this.char, v: window.GAME_BUILD }); this.send({ t: 'ready', r: 1, to: m.id }); this.giveBack(); return; }
     if (t === 'leave') { this.poses.delete(m.id); return; }
     if (t === 'p' && m.f && Array.isArray(m.h)) { this.poses.set(m.f, { x: m.h[0], z: m.h[2], at: performance.now() }); return; }
     if (t === 'setup' || t === 'restart') { this.mode = m.mode || this.mode; this.reset(); return; }

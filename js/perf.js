@@ -109,7 +109,7 @@ export class SpriteLayer {
 const isCanvas = (im) => (typeof HTMLCanvasElement !== 'undefined' && im instanceof HTMLCanvasElement) || (typeof OffscreenCanvas !== 'undefined' && im instanceof OffscreenCanvas);
 const OTHER_MAPS = ['normalMap', 'emissiveMap', 'alphaMap', 'aoMap', 'bumpMap', 'lightMap', 'specularMap', 'envMap'];
 const matKey = (m) => [m.type, m.transparent, m.opacity, m.side, m.depthWrite, m.depthTest, m.alphaTest, m.color && m.color.getHex(), m.emissive && m.emissive.getHex(), m.polygonOffset, m.polygonOffsetFactor, m.polygonOffsetUnits, m.toneMapped, m.fog, m.blending, m.map.colorSpace].join('|');
-export function atlasSigns(scene, { page = 2112, pad = 8, cell = 24 } = {}) {      // (2048 and four gaps: four 512 signs or two 1024s to a row (at 2048 it was three and one: a quarter of every sheet empty))
+export function atlasSigns(scene, { page = 2112, pad = 8, cell = 24, onSheet = null } = {}) {      // (2048 and four gaps: four 512 signs or two 1024s to a row (at 2048 it was three and one: a quarter of every sheet empty))
   const cands = scene.children.filter(o => {
     if (!o.isMesh || o.isInstancedMesh || !o.userData.sign || o.userData.live || o.userData.sign === 'photo' || !o.visible || o.children.length) return false;
     const m = o.material, t = m && m.map, g = o.geometry;
@@ -143,6 +143,7 @@ export function atlasSigns(scene, { page = 2112, pad = 8, cell = 24 } = {}) {   
       const tex = new THREE.CanvasTexture(cv); const t0 = s.items[0];
       tex.colorSpace = t0.colorSpace; tex.anisotropy = Math.max(...s.items.map(t => t.anisotropy || 1)); tex.magFilter = t0.magFilter; tex.minFilter = t0.minFilter; tex.generateMipmaps = t0.generateMipmaps;
       s.tex = tex; s.H = H; pages++;
+      if (onSheet) try { onSheet(tex); } catch (e) { console.warn('sign sheet', e); }      // (main.js: on the chip now and its canvas freed, before the next sheet is drawn: the pub's eight sheets, ~110MB, were all held at once with every sign they're drawn from, 2.31.222)
     }
     // each sheet's signs, part of the map by part of the map, as one shape
     const byCell = new Map();
