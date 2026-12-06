@@ -15,18 +15,47 @@
 const MAX_PLAYERS = 12;
 const SAME_TIME_MS = 150;                     // two grabs this close together: the first one wins
 const FORGET_AFTER_MS = 4 * 60 * 60 * 1000;   // an empty room forgets its players after this
+// nothing at all from a player for this long (the game pings every 2s, even while a map loads): their line is dead without
+// a goodbye (a phone off the Wi-Fi, out of battery, in a tunnel) and they're taken out of the room, so nobody waits on a
+// frozen body, or a host who isn't there (no snapshots: everyone's game stood still until the dead line timed out, which
+// can take a quarter of an hour). Someone who was only away (a phone put in a pocket) is let back in as the same player
+// the moment they're back
+const SILENT_MS = 30000;
+// what one player may send each second before the room stops passing it on (token buckets, so bursts are fine). Far above
+// what a game sends (a host in a full room: about 70 messages and 60KB a second; a song or video handed to one player is
+// more, so messages to one player have their own, bigger allowance); far below what would swamp everyone else's phones
+// (a message to everyone is sent on 11 times)
+const RATE = { n: 300, nBurst: 600, all: 512 * 1024, allBurst: 2 * 1024 * 1024, one: 4 * 1024 * 1024, oneBurst: 8 * 1024 * 1024 };
+const SERVER_ONLY = /"t":"(?:welcome|join|leave|host|pong|own|refused|bye)"/;      // (only the room says these: never passed on from a player)
+const MAX_SAVES = 48;                         // players' saved progress kept per room (the oldest who aren't here go first)
 const cors = { 'Access-Control-Allow-Origin': '*', 'Access-Control-Allow-Headers': '*' };
 const clean = (s, n) => String(s || '').replace(/[^\w '!-]/g, '').slice(0, n);
+// a player's saved progress: a few numbers (how big, what they ate), nothing else
+const saveOf = (d) => { if (!d || typeof d !== 'object' || Array.isArray(d)) return null; const o = {}; let n = 0; for (const k of Object.keys(d)) { if (n >= 12) break; const v = d[k]; if (typeof v === 'number' && Number.isFinite(v)) { o[clean(k, 12)] = Math.round(v * 100) / 100; n++; } } return o; };
+const toOf = (msg) => { const k = msg.indexOf('"to":"'); return k > 0 && k < 40 ? msg.slice(k + 6, msg.indexOf('"', k + 6)) : null; };
 
 export class Room {
   constructor(state, env) {
     this.state = state; this.owners = new Map();       // (who owns what: in memory; a room that's in use never hibernates)
+    this.att = new Map(); this.seen = new Map(); this.rl = new Map(); this.peers = null; this.sweptAt = 0;
     this.state.blockConcurrencyWhile(async () => { this.meta = (await this.state.storage.get('meta')) || { seq: 0, host: null, orig: null, saves: {} }; });
   }
-  save() { return this.state.storage.put('meta', this.meta); }
-  live() { return this.state.getWebSockets().map(w => [w, w.deserializeAttachment()]).filter(([, a]) => a && !a.gone); }
+  save() { clearTimeout(this.saveT); this.saveT = null; return this.state.storage.put('meta', this.meta); }
+  // (progress comes in every 2s from everyone: written once for all of them, and without holding up the room's messages:
+  // a write the room waits on holds back everything it sends until the write's done, and twelve players saving every 2s
+  // was six of those a second. Losing the last 2s of someone's progress, if the server fell over, doesn't matter)
+  saveSoon() { if (!this.saveT) this.saveT = setTimeout(() => { this.saveT = null; this.state.storage.put('meta', this.meta, { allowUnconfirmed: true }).catch(() => {}); }, 2000); }
+  // each player's details (their attachment), kept in memory: reading every one back off its socket for every message
+  // passed on was most of the room's work. After the room's been asleep (hibernation) it's read back once
+  att0(w) { let a = this.att.get(w); if (a === undefined) { a = w.deserializeAttachment() || null; this.att.set(w, a); } return a; }
+  setAtt(w, a) { w.serializeAttachment(a); this.att.set(w, a); this.peers = null; }
+  live() { if (!this.peers) this.peers = this.state.getWebSockets().map(w => [w, this.att0(w)]).filter(([, a]) => a && !a.gone); return this.peers; }
+  forget(w) { if (this.att.size > 4 * MAX_PLAYERS + 16) this.att.clear(); this.att.set(w, null); this.seen.delete(w); this.rl.delete(w); this.peers = null; }      // (null: gone, even if the runtime still lists it for a moment)
   send(w, m) { try { w.send(typeof m === 'string' ? m : JSON.stringify(m)); } catch (e) {} }
   all(m, except) { const s = JSON.stringify(m); for (const [w] of this.live()) if (w !== except) this.send(w, s); }
+  // turned away at the door, with the reason (a socket that's opened, told, and closed: the game can say why, where a
+  // refused connection only looks like no internet)
+  refuse(why) { const [c, s] = Object.values(new WebSocketPair()); s.accept(); s.send(JSON.stringify({ t: 'refused', why, max: MAX_PLAYERS })); s.close(4003, why); return new Response(null, { status: 101, webSocket: c }); }
 
   async fetch(req) {
     if (new URL(req.url).pathname.startsWith('/crash')) return crashLog(this, req);      // (one special "room" keeps the crash reports)
@@ -35,27 +64,38 @@ export class Room {
     if (req.headers.get('Upgrade') !== 'websocket') return new Response('expected a websocket', { status: 426, headers: cors });
     const url = new URL(req.url), name = clean(url.searchParams.get('name'), 16) || 'Ronnie';
     const pid = (url.searchParams.get('pid') || '').toLowerCase().replace(/[^a-z0-9]/g, '').slice(0, 12) || crypto.randomUUID().replace(/-/g, '').slice(0, 10);
+    const cn = clean(url.searchParams.get('c'), 12);      // (this try's own mark, from the game: told to the line it replaces)
+    this.sweep(Date.now());      // (anyone whose line died without a goodbye isn't holding a place)
     let peers = this.live();
-    // the same player again (their phone dropped out and came back, or they reloaded): the old connection goes quietly
-    for (const [w, a] of peers) if (a.id === pid) { a.gone = true; w.serializeAttachment(a); try { w.close(1000, 'replaced'); } catch (e) {} }
+    // the same player again (their phone dropped out and came back, or they reloaded): the old connection goes quietly.
+    // ('replaced': a game still holding it is the same player open somewhere else, another tab or device, and stops there
+    // instead of taking it back: the two kept knocking each other out of the room for ever)
+    for (const [w, a] of peers) if (a.id === pid) { a.gone = true; this.setAtt(w, a); this.send(w, { t: 'bye', why: 'replaced', by: cn }); try { w.close(4001, 'replaced'); } catch (e) {} this.forget(w); }      // (told first: a close can take a while to arrive)
     peers = this.live();
-    if (peers.length >= MAX_PLAYERS) return new Response('room full', { status: 403, headers: cors });
+    if (peers.length >= MAX_PLAYERS) return this.refuse('full');
     const M = this.meta, back = M.saves[pid];
     // the host: the first one in, if nobody holds it (or whoever held it has gone)
     // (the host coming straight back on a new line, after a blip, stays the host)
     if (M.host !== pid && (!M.host || !peers.some(([, a]) => a.id === M.host))) { if (!peers.length) { M.host = pid; if (!M.orig) M.orig = pid; } else if (!peers.some(([, a]) => a.id === M.host)) M.host = this.successor(peers, null); }
     const joined = back && back.joined ? back.joined : ++M.seq;
     M.saves[pid] = { ...(back || {}), name, joined, seen: Date.now() };
+    this.trimSaves(pid);
     await this.state.storage.deleteAlarm();
     await this.save();
     const pair = new WebSocketPair(), [client, server] = Object.values(pair);
     this.state.acceptWebSocket(server);
-    server.serializeAttachment({ id: pid, name, joined });
+    this.setAtt(server, { id: pid, name, joined }); this.seen.set(server, Date.now());
     const hostName = (M.saves[M.host] || {}).name || '';
     this.send(server, { t: 'welcome', id: pid, host: M.host === pid, hostId: M.host, hostName, orig: M.orig, back: !!back, saved: back ? back.d || null : null, max: MAX_PLAYERS,
       players: peers.map(([, a]) => ({ id: a.id, name: a.name, host: a.id === M.host, char: (M.saves[a.id] || {}).char || null })) });
     for (const [w] of peers) this.send(w, { t: 'join', id: pid, name, back: !!back });
     return new Response(null, { status: 101, webSocket: client });
+  }
+  // (saved progress for everyone who's ever been in: capped, the longest gone first; never anyone who's here)
+  trimSaves(keep) {
+    const S = this.meta.saves, ids = Object.keys(S); if (ids.length <= MAX_SAVES) return;
+    const here = new Set(this.live().map(([, a]) => a.id)); here.add(keep);
+    for (const id of ids.filter(i => !here.has(i)).sort((a, b) => (S[a].seen || 0) - (S[b].seen || 0)).slice(0, ids.length - MAX_SAVES)) delete S[id];
   }
   // whoever joined next after the one leaving (by when they first joined); if nobody did, the longest-standing
   successor(peers, leaving) {
@@ -64,44 +104,63 @@ export class Room {
     if (leaving) { const after = list.find(a => a.joined > leaving.joined); if (after) return after.id; }
     return list[0].id;
   }
+  // a player's allowance (see RATE): false if this message is over it, and isn't passed on
+  allow(ws, len, to) {
+    const now = Date.now(); let r = this.rl.get(ws);
+    if (!r) { r = { t: now, n: RATE.nBurst, a: RATE.allBurst, o: RATE.oneBurst }; this.rl.set(ws, r); }
+    const dt = (now - r.t) / 1000; r.t = now;
+    r.n = Math.min(RATE.nBurst, r.n + dt * RATE.n); r.a = Math.min(RATE.allBurst, r.a + dt * RATE.all); r.o = Math.min(RATE.oneBurst, r.o + dt * RATE.one);
+    if (r.n < 1) return false;
+    if (to) { if (r.o < len) return false; r.o -= len; } else { if (r.a < len) return false; r.a -= len; }
+    r.n -= 1; return true;
+  }
+  // anyone silent for SILENT_MS is taken out (checked as messages come in, so in any room with someone still talking)
+  sweep(now) {
+    this.sweptAt = now;
+    for (const [w, a] of this.live()) { const t = this.seen.get(w); if (t === undefined) { this.seen.set(w, now); continue; }      // (unknown since the room woke up: from now)
+      if (now - t > SILENT_MS) { this.send(w, { t: 'bye', why: 'silent' }); this.left(w, 'silent').catch(() => {}); try { w.close(4000, 'silent'); } catch (e) {} } }      // (if they're there after all, the game comes straight back in)
+  }
 
   async webSocketMessage(ws, msg) {
     if (typeof msg !== 'string' || msg.length > 60000 || msg.charCodeAt(0) !== 123) return;   // JSON objects only
-    const me = ws.deserializeAttachment(); if (!me || me.gone) return;
+    const me = this.att0(ws); if (!me || me.gone) return;
+    const now = Date.now(); this.seen.set(ws, now); if (now - this.sweptAt > 5000) this.sweep(now);
     // the room's own messages
     if (msg.startsWith('{"t":"ping"')) { this.send(ws, '{"t":"pong"' + msg.slice(11)); return; }
+    const to = toOf(msg);
+    if (!this.allow(ws, msg.length, to)) { me.dropped = (me.dropped || 0) + 1; return; }
     if (msg.startsWith('{"t":"grab"') || msg.startsWith('{"t":"rel"') || msg.startsWith('{"t":"save"') || msg.startsWith('{"t":"giveHost"') || msg.startsWith('{"t":"endGame"')) {
       let m; try { m = JSON.parse(msg); } catch (e) { return; }
       const M = this.meta;
       if (m.t === 'grab') {          // the room decides who has it
-        const nid = m.nid | 0, now = Date.now(), cur = this.owners.get(nid);
+        const nid = m.nid | 0, cur = this.owners.get(nid);
         const win = cur && cur.id !== me.id && now - cur.at < SAME_TIME_MS ? cur.id : me.id;
         if (win === me.id) this.owners.set(nid, { id: me.id, at: now });
         this.all({ t: 'own', nid, id: win, f: me.id });
         return;
       }
-      if (m.t === 'rel') { const cur = this.owners.get(m.nid | 0); if (cur && cur.id === me.id) this.owners.delete(m.nid | 0); this.relay(ws, me, msg); return; }
-      if (m.t === 'save') { const s = M.saves[me.id] || (M.saves[me.id] = { name: me.name, joined: me.joined }); s.d = m.d; if (m.c) s.char = clean(m.c, 20); s.seen = Date.now(); await this.save(); return; }
-      if (m.t === 'giveHost') { if (M.host !== me.id) return; const to = this.live().find(([, a]) => a.id === m.to); if (!to) return;
-        M.host = m.to; await this.save(); this.all({ t: 'host', id: m.to, name: to[1].name, why: 'given', from: me.id }); return; }
-      if (m.t === 'endGame') { if (M.host !== me.id) return; for (const k in M.saves) delete M.saves[k].d; await this.save(); this.relay(ws, me, msg); return; }
+      if (m.t === 'rel') { const cur = this.owners.get(m.nid | 0); if (cur && cur.id === me.id) this.owners.delete(m.nid | 0); this.relay(ws, me, msg, to); return; }
+      if (m.t === 'save') { const s = M.saves[me.id] || (M.saves[me.id] = { name: me.name, joined: me.joined }); s.d = saveOf(m.d); if (m.c) s.char = clean(m.c, 20); s.seen = now; this.trimSaves(me.id); this.saveSoon(); return; }
+      if (m.t === 'giveHost') { if (M.host !== me.id) return; const to2 = this.live().find(([, a]) => a.id === m.to); if (!to2) return;
+        M.host = m.to; await this.save(); this.all({ t: 'host', id: m.to, name: to2[1].name, why: 'given', from: me.id }); return; }
+      if (m.t === 'endGame') { if (M.host !== me.id) return; for (const k in M.saves) delete M.saves[k].d; await this.save(); this.relay(ws, me, msg, to); return; }
     }
-    this.relay(ws, me, msg);
+    this.relay(ws, me, msg, to);
   }
-  relay(ws, me, msg) {
-    let to = null; const k = msg.indexOf('"to":"'); if (k > 0 && k < 40) to = msg.slice(k + 6, msg.indexOf('"', k + 6));
+  relay(ws, me, msg, to) {
+    if (SERVER_ONLY.test(msg)) { me.dropped = (me.dropped || 0) + 1; return; }      // (a player passing itself off as the room: "you're the host now", "X left")
     const out = '{"f":"' + me.id + '",' + msg.slice(1);
     for (const [w, a] of this.live()) { if (w === ws) continue; if (to && a.id !== to) continue; this.send(w, out); }
   }
 
   async webSocketClose(ws) { await this.left(ws); }
   async webSocketError(ws) { await this.left(ws); }
-  async left(ws) {
-    const me = ws.deserializeAttachment(); if (!me || me.gone) return;
-    me.gone = true; ws.serializeAttachment(me);
+  async left(ws, why) {
+    const me = this.att0(ws); if (!me || me.gone) { this.forget(ws); return; }
+    me.gone = true; try { this.setAtt(ws, me); } catch (e) {} this.forget(ws);
     const rest = this.live().filter(([w]) => w !== ws), M = this.meta;
     for (const [nid, o] of this.owners) if (o.id === me.id) this.owners.delete(nid);
-    for (const [w] of rest) this.send(w, { t: 'leave', id: me.id });
+    for (const [w] of rest) this.send(w, why ? { t: 'leave', id: me.id, why } : { t: 'leave', id: me.id });
     if (M.host === me.id && rest.length) {           // the host's gone: whoever joined next after them takes over
       M.host = this.successor(rest, me); const nm = rest.find(([, a]) => a.id === M.host)[1].name;
       for (const [w] of rest) this.send(w, { t: 'host', id: M.host, name: nm, why: 'left', from: me.id });
