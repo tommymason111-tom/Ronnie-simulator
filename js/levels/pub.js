@@ -642,7 +642,7 @@ export function buildPub(scene) {
         const g = new THREE.CylinderGeometry(0.006, 0.006, Math.hypot(xb - xa, 0.18), 6); g.rotateZ(Math.PI / 2); D(g, ALU2, KM, 0.8, (xa + xb) / 2, ty, tz, [0, s * Math.atan2(0.18, xb - xa), 0]); }
       for (const x of [tx0, tx1]) D(rodZ(0.008, 0.18, 6), ALU2, KM, 0.8, x, ty, tz);
       for (const x of [tx0 + 0.3, tx1 - 0.3]) { D(new THREE.CylinderGeometry(0.003, 0.003, H - ty, 4), 0x9aa0a6, KM, 0.8, x, (H + ty) / 2, tz);   // the wires
-        D(lathe([[0, 0], [0.04, 0], [0.04, -0.008], [0.01, -0.012], [0, -0.012]], 12), 0xd8d8d0, KP, 0.3, x, H, tz);                // ceiling plates
+        D(lathe([[0, 0], [0.04, 0], [0.04, -0.008], [0.01, -0.012], [0, -0.012]], 12), 0xd8d8d0, KP, 0.3, x, H + 0.003, tz);        // ceiling plates (3mm up into it: not level with it)
         D(bev(0.03, 0.03, 0.2, 0.004), 0x2a2a2a, KM, 0.5, x, ty, tz); }                                                             // the clamps
       for (let i = 0; i < 6; i++) { const lx = x0 + 0.4 + i * 0.5, ly = ty - 0.16, col = [0xff2a6a, 0x2a8aff, 0x39ff14, 0xffd400, 0xff2a6a, 0x2a8aff][i];
         D(bev(0.02, 0.04, 0.2, 0.004), 0x222222, KM, 0.5, lx, ty - 0.02, tz);                                                       // hook clamp
@@ -1217,7 +1217,7 @@ export function buildPub(scene) {
     for (const [x, z] of [[-0.22, -0.16], [0.22, -0.16], [-0.22, 0.16], [0.22, 0.16]]) P(new THREE.CylinderGeometry(0.006, 0.006, 0.045, 8), CHROMEC, KM, 0.85, x, 1.37, z);
     for (let i = 0; i < 6; i++) P(lathe([[0.012, 0], [0.016, 0.03], [0.02, 0.06], [0.018, 0.07]], 10).rotateX(Math.PI), 0xf4f4f0, KG, 0.8, -0.15 + (i % 3) * 0.15, 1.42, -0.06 + Math.floor(i / 3) * 0.12); }
   k.label('COFFEES — CAPPUCCINO · LATTE · AMERICANO (RONNIE: ONE OF EACH)', 0.7, 0.45, [3.45, 1.75, Z(605) + 0.1], [0, 0, 0], { bg: '#1f3f8a', fg: '#fff', border: '#fff', size: 34 });
-  k.label("THE OYSTERFLEET", 1.75, 0.36, [X(695) - 0.155, 2.81, (Z(605) + Z(845)) / 2], [0, -Math.PI / 2, 0], { tex: pubSignTex(), glow: true });   // on the canopy front, over the bar
+  k.label("THE OYSTERFLEET", 1.46, 0.3, [X(695) - 0.155, 2.796, (Z(605) + Z(845)) / 2], [0, -Math.PI / 2, 0], { tex: pubSignTex(), glow: true });   // on the canopy front, over the bar (between its rail and its cornice: the floor above used to hide the cornice, and the sign's top with it)
   // the ale board (2.31.175): a blackboard in a moulded oak frame with a chalk ledge (and chalk), bolted by a brass plate
   // to a turned oak post on a cast-iron foot
   { const b = bar1, s2 = 5.0, o = -0.3, G = (geo, col, kind, gloss, y, dn, du = 0) => PC(b, geo, col, kind, gloss, s2 + du, y, o + dn);
@@ -2508,8 +2508,8 @@ export function buildPub(scene) {
     ['QUIZ NIGHT — Q1: How many pies did Ronnie eat last night? A: Yes.', 1.0, 0.7, [X(480), 1.9, Z(1305) + 0.105], [0, 0, 0], { bg: '#1b2a1b', fg: '#fff', border: '#8a6a3a', size: 48 }],
     ['WE DO NOT SERVE SALAD ("YES YOU DO" — Chloe)', 1.0, 0.5, [X(540), 1.9, Z(1305) + 0.105], [0, 0, 0], { bg: '#fff', fg: '#c0392b' }],
     ['OYSTERFLEET PIE-EATING CHAMPION — RONNIE (UNDEFEATED, UNCHALLENGED, UNWELL)', 1.0, 0.5, [X(195) + 0.12, 2.62, Z(1252)], [0, Math.PI / 2, 0], { bg: '#d4af37', fg: '#111', border: '#7a5a10', size: 48 }],
-    ['PLEASE DO NOT FEED THE BARMAN', 1.6, 0.3, [X(795) - 0.155, 2.81, (Z(985) + Z(1230)) / 2], [0, -Math.PI / 2, 0], { bg: '#fff8e7', fg: '#111' }],
-    ['LAST ORDERS — Ronnie: last orders means for the CUSTOMERS', 2.4, 0.3, [bar2.at(bar2.L / 2, -0.155)[0], 2.81, bar2.at(bar2.L / 2, -0.155)[1]], [0, bar2.ry, 0], { bg: '#fff06a', fg: '#111', border: null, size: 40 }],
+    ['PLEASE DO NOT FEED THE BARMAN', 1.6, 0.3, [X(795) - 0.155, 2.796, (Z(985) + Z(1230)) / 2], [0, -Math.PI / 2, 0], { bg: '#fff8e7', fg: '#111' }],
+    ['LAST ORDERS — Ronnie: last orders means for the CUSTOMERS', 2.4, 0.3, [bar2.at(bar2.L / 2, -0.155)[0], 2.796, bar2.at(bar2.L / 2, -0.155)[1]], [0, bar2.ry, 0], { bg: '#fff06a', fg: '#111', border: null, size: 40 }],
     ['BARRED: RONNIE (FROM THE KITCHEN) (FROM THE CELLAR) (FROM THE CRISP CLIP)', 1.3, 0.6, [X(195) + 0.12, 2.45, Z(1062)], [0, Math.PI / 2, 0], { bg: '#fff', fg: '#c62828', border: '#c62828', size: 38 }],
     ['HAPPY HOUR 5–7PM. RONNIE\'S HAPPY HOUR: 11AM–CLOSING', 1.2, 0.4, [X(810), 2.3, Z(605) + 0.1], [0, 0, 0], { bg: '#ffd400', fg: '#111', border: null, size: 40 }],
     ['CARVERY SUNDAYS — RONNIE SIZE PORTION: THE WHOLE CARVERY', 1.3, 0.45, [X(195) + 0.115, 2.45, Z(1178)], [0, Math.PI / 2, 0], { bg: '#5a2a14', fg: '#ffd400', border: '#ffd400', size: 40 }],
@@ -3194,7 +3194,8 @@ export function buildPub(scene) {
   buildCarPark(k, scene, { brick: oldBrickTex() });
   // the pub's outside, from the photo of the real Oysterfleet (see oysterExterior.js): soft orange-red brick on every
   // wall that faces out, up to where the black weatherboarding of the floors above starts
-  const { BRICK: BR } = buildExterior(k, scene, { blk });      // (one brick picture, and its relief, for every outside wall: the pub's, the hotel's, the restaurant's)
+  const ceiled = (x, z) => CEIL.some(P => inPoly(P, x, z)) || LOW.some(n => inPoly(REST[n], x, z)) || (KITCHEN_W.length > 2 && inPoly(KITCHEN_W, x, z));      // (under the ceiling: see above)
+  const { BRICK: BR } = buildExterior(k, scene, { blk, ceiled });      // (one brick picture, and its relief, for every outside wall: the pub's, the hotel's, the restaurant's)
   { const EH = 2.95, slant = [];
     const face = (x0, z0, x1, z1, nx, nz) => { const L = Math.hypot(x1 - x0, z1 - z0), cx = (x0 + x1) / 2 + nx * 0.1, cz = (z0 + z1) / 2 + nz * 0.1;
       if (Math.abs(nx) < 0.01 || Math.abs(nz) < 0.01) { const alongX = Math.abs(z1 - z0) < 0.01; k.texBox(alongX ? L : 0.04, EH, alongX ? 0.04 : L, cx, EH / 2, cz, BR, { tile: 1.2 }); }

@@ -106,7 +106,7 @@ function leadedTex() {
 function oLogo(g, cx, cy, r, col = '#fff') { g.strokeStyle = col; g.lineWidth = r * 0.22; g.beginPath(); g.ellipse(cx, cy, r * 0.78, r, 0, 0, Math.PI * 2); g.stroke();
   g.lineWidth = r * 0.12; g.beginPath(); g.moveTo(cx - r * 0.2, cy - r * 0.55); g.quadraticCurveTo(cx + r * 0.35, cy - r * 0.2, cx - r * 0.05, cy + r * 0.55); g.stroke(); }
 
-export function buildExterior(k, scene, { blk }) {
+export function buildExterior(k, scene, { blk, ceiled = () => false }) {      // (ceiled(x, z): a room with a ceiling there, pub.js)
   const BRICK = photoBrickTex(), BOARD = boardTex(), TILE = tileTex();
   // geometry batched by what it's made of (one mesh each in the end): coloured bits go to the kit's merge
   const tex = { brick: [], board: [], tile: [] };
@@ -213,37 +213,50 @@ export function buildExterior(k, scene, { blk }) {
     { x0: -9.72, x1: 6.12, z0: 0.36, z1: 7.92, y1: 5.6, ridge: 'x', pitch: 32 },           // ...back half
     { x0: HX0, x1: HX1, z0: HZ0, z1: -8.88, y1: 5.6, ridge: 'x', pitch: 40 },              // the hotel (over the men's toilets and the restaurant's kitchen)
   ];
-  const Y0 = 2.95;
+  // (the ground floor's ceiling is at 3m (pub.js H), and nothing of the floors above comes down past it: the boarding
+  // starts just over it and the band only runs round the outside. They were solid slabs down to 2.93m, so from inside
+  // the pub its ceiling was their underside: 250m2 of plain board with the ceiling's lamps buried in it, and the Ladies'
+  // ceiling black (map audit 'lid', 2.31.225))
+  const Y0 = 2.95, FL = 3.006;
   for (const b of blocks) {
     const W = b.x1 - b.x0, D = b.z1 - b.z0, cx = (b.x0 + b.x1) / 2, cz = (b.z0 + b.z1) / 2;
-    TB('board', W, b.y1 - Y0, D, cx, (Y0 + b.y1) / 2, cz);
+    TB('board', W, b.y1 - FL, D, cx, (FL + b.y1) / 2, cz);
     roof(b.x0, b.x1, b.z0, b.z1, b.y1, b.ridge, b.pitch); b.vol = VOL[VOL.length - 1];
-    // a white band where the brick stops and the boarding starts
-    B(W + 0.06, 0.08, D + 0.06, cx, Y0 + 0.02, cz, 0xe8e4dc);
+    // a white band where the brick stops and the boarding starts: along each side that has the open air on one side of it
+    // (not across a room: where there are rooms both sides it's indoors), 3cm proud, its inner half in the wall's top
+    // (10cm deep: 3 proud, 7 in, over the wall it stands on)
+    const open = (x, z) => !ceiled(x, z);
+    for (const [z, s] of [[b.z0, -1], [b.z1, 1]]) for (const [a0, a1] of clear(b.x0 - 0.03, b.x1 + 0.03, (x) => open(x, z + s * 0.15) || open(x, z - s * 0.15))) band(a1 - a0, 0.1, (a0 + a1) / 2, z - s * 0.02);
+    for (const [x, s] of [[b.x0, -1], [b.x1, 1]]) for (const [a0, a1] of clear(b.z0 - 0.03, b.z1 + 0.03, (z) => open(x + s * 0.15, z) || open(x - s * 0.15, z))) band(0.1, a1 - a0, x - s * 0.02, (a0 + a1) / 2);
   }
+  function band(w, d, x, z) { B(w, 0.08, d, x, Y0 + 0.02, z, 0xe8e4dc); }
   // black corner boards up every corner of the boarding that stands out in the open (not where a block meets another)
   later.push(() => { for (const b of blocks) for (const [x, sx] of [[b.x0, -1], [b.x1, 1]]) for (const [z, sz] of [[b.z0, -1], [b.z1, 1]]) {
     const ym = (Y0 + b.y1) / 2; if (solidAt(x + sx * 0.2, ym, z - sz * 0.1, b.vol) || solidAt(x - sx * 0.1, ym, z + sz * 0.2, b.vol) || solidAt(x + sx * 0.2, ym, z + sz * 0.2, b.vol)) continue;
     B(0.1, b.y1 - Y0 - 0.07, 0.1, x + sx * 0.02, (Y0 + 0.06 + b.y1 - 0.01) / 2, z + sz * 0.02, 0x141414); } });
   // the hotel's ground floor: brick, out in front of the restaurant's kitchen (the men's toilets' own front wall carries
   // on along the same line); solid, and food bounces off it
-  TB('brick', -10.2 - HX0, Y0, -14.57 - HZ0, (HX0 - 10.2) / 2, Y0 / 2, (HZ0 - 14.57) / 2);
+  TB('brick', -10.2 - HX0, 3.0, -14.57 - HZ0, (HX0 - 10.2) / 2, 1.5, (HZ0 - 14.57) / 2);      // (up to the band's middle, as the pub's walls go: its top isn't level with the brick faces' (2.95), and the band hides the 6mm under the boarding)
   k.colliders.push({ min: new THREE.Vector3(HX0, 0, HZ0), max: new THREE.Vector3(-10.2, 8.8, -14.5) }, { min: new THREE.Vector3(-10.2, 0, HZ0), max: new THREE.Vector3(HX1, 8.8, HZ0 + 0.06) });
   // the walkway: black boarding on the first floor with a band of windows along the front, its own tiled roof, its
   // floor out past the brick below on black posts (a covered way under it); behind it, a flat roof over the ground floor
   { const z0 = WZ0, z1 = -12.2, x0 = HX1, x1 = 1.4;
-    TB('board', x1 - x0, 5.0 - 2.98, z1 - z0, (x0 + x1) / 2, (2.98 + 5.0) / 2, (z0 + z1) / 2); roof(x0, x1, z0, z1, 5.0, 'x', 30, 0.28, 0.12);
+    TB('board', x1 - x0, 5.0 - FL, z1 - z0, (x0 + x1) / 2, (FL + 5.0) / 2, (z0 + z1) / 2); roof(x0, x1, z0, z1, 5.0, 'x', 30, 0.28, 0.12);
     B(x1 - x0 - 0.12, 0.1, -15.24 - z0, (x0 + 0.12 + x1) / 2, 2.93, (z0 - 15.24) / 2, 0x1c1c1c); B(x1 - x0 - 0.1, 0.12, 0.05, (x0 + 0.12 + x1 + 0.02) / 2, 3.0, z0 - 0.02, 0xe8e4dc);      // (from the hotel wall's brick face)
     for (const x of [x0 + 0.2, -1.55, 1.0]) { B(0.16, 2.9, 0.16, x, 1.45, z0 + 0.1, 0x1a1a1a); blk(x - 0.12, z0 - 0.02, x + 0.12, z0 + 0.22, 2.9); }
     k.colliders.push({ min: new THREE.Vector3(x0, 2.9, z0), max: new THREE.Vector3(x1, 6.0, -15.12) });
-    const fr = new THREE.BoxGeometry(x1 - x0, 0.12, -8.88 - z1); fr.translate((x0 + x1) / 2, 3.04, (z1 - 8.88) / 2); col(fr, 0x45484e);       // (the flat roof)
+    const fr = new THREE.BoxGeometry(x1 - x0, 0.12, -8.88 - z1); fr.translate((x0 + x1) / 2, FL + 0.06, (z1 - 8.88) / 2); col(fr, 0x45484e);       // (the flat roof: over the Ladies' ceiling)
     B(x1 - x0, 0.16, 0.1, (x0 + x1) / 2, 3.1, z1 + 0.05, 0xe8e4dc); }
   // the restaurant kitchen's corner past the hotel's end gets a flat roof too (like the restaurant's own)
   { const P = [[-16.88, -14.45], [HX0, -14.45], [HX0, -8.88], [-14.4, -8.88], [-13.8, -9.78]], sh = new THREE.Shape(P.map(([x, z]) => new THREE.Vector2(x, -z))), g = new THREE.ShapeGeometry(sh);
     g.rotateX(-Math.PI / 2); g.translate(0, 3.1, 0); col(g, 0x45484e); B(HX0 + 16.74, 0.14, 0.26, (HX0 - 16.74) / 2, 3.1, -14.45 - 0.04, 0xe8e4dc); }
   // the tall block's upper floors overhang the angled wall by the side door: a black post carries the corner, and the
   // short wall at the back of the recess is brick like the rest
-  B(0.18, 2.95, 0.18, 6.02, 1.475, -9.05, 0x1a1a1a); blk(5.88, -9.19, 6.16, -8.91, 2.95);
+  B(0.18, FL, 0.18, 6.02, FL / 2, -9.05, 0x1a1a1a); blk(5.88, -9.19, 6.16, -8.91, 2.95);
+  // (and its white soffit, where the band's slab used to show from under the overhang: out to the walls' middles, so none
+  // of it's over the entrance inside)
+  { const P = [[4.2, -14.24], [6.12, -14.24], [6.12, -8.88], [3.72, -8.88], [5.64, -11.28], [5.64, -13.2], [4.2, -14.16]];
+    const g = new THREE.ShapeGeometry(new THREE.Shape(P.map(([x, z]) => new THREE.Vector2(x, z)))); g.rotateX(Math.PI / 2); g.translate(0, Y0 - 0.02, 0); col(g, 0xe8e4dc); }
   TB('brick', 6.12 - 3.72, Y0, 0.04, (3.72 + 6.12) / 2, Y0 / 2, -8.88 - 0.12);
   // single-storey bits get lean-to roofs: the kitchen against the pub; the gambling room a little gable of its own
   leanTo(-13.8, -9.72, -8.88, 2.04, 3.0, 4.6);
