@@ -1,8 +1,7 @@
 // REAL BRANDS (the owner, 2026-12-06: anything that should be a proper brand is the real one, drawn by the game).
 // Every logo is drawn here with the canvas (no logo files): the clutter's cans, bottles and crisp packets
 // (levels/clutter.js), the Walkers bag and the Cadbury bar you eat (foodmodels.js: printed into their vertex
-// colours with brandPrint), and the Guinness harp and wordmark on the pint (pint.js: brandRects turns them into
-// little strips on the glass, so the pint stays one geometry, one draw).
+// colours with brandPrint), and the Guinness harp and wordmark on the pint (pint.js: from the print atlas below).
 //   label(g, x, y, w, h, brand): one side of a can or bottle's label, drawn in a w x h box
 //   walkersBag(g, w, h, flavour): a Walkers packet's front; cadburyWrapper(g, w, h): Dairy Milk's printed top
 //   guinnessHarp(g, w, h, part) / guinnessWord(g, w, h): the gold harp, the cream GUINNESS
@@ -161,22 +160,6 @@ export function brandPrint(key, w, h, draw) {
 }
 // set a vertex colour from a print (the canvas's sRGB to the vertex colours' linear)
 export function printColor(col, s) { return col.setRGB(s[0], s[1], s[2], THREE.SRGBColorSpace); }
-// ---- a drawing as rectangles: the w x h canvas's covered pixels in runs along each row, a run carried down while the
-// row below has the very same run (a harp string: one tall strip). maxW / maxH: no strip longer than that (in pixels)
-export function brandRects(w, h, draw, maxW = 1e9, maxH = 1e9) {
-  const c = document.createElement('canvas'); c.width = w; c.height = h; const g = c.getContext('2d', { willReadFrequently: true });
-  draw(g, w, h); const d = g.getImageData(0, 0, w, h).data, out = []; let open = new Map();
-  for (let y = 0; y <= h; y++) {
-    const runs = [];
-    if (y < h) for (let x = 0; x < w; x++) { if (d[(y * w + x) * 4 + 3] < 128) continue; let e = x; while (e + 1 < w && d[(y * w + e + 1) * 4 + 3] >= 128) e++; runs.push([x, e]); x = e; }
-    const next = new Map();
-    for (const [a, b] of runs) { const k = a + ',' + b, r = open.get(k); if (r && r.h < maxH) { r.h++; next.set(k, r); open.delete(k); } else { const n = { x: a, y, w: b - a + 1, h: 1 }; out.push(n); next.set(k, n); } }
-    open = next;
-  }
-  // (too wide: cut into pieces)
-  const res = []; for (const r of out) { const n = Math.ceil(r.w / maxW); for (let i = 0; i < n; i++) { const x0 = r.x + Math.round(i * r.w / n), x1 = r.x + Math.round((i + 1) * r.w / n); res.push({ x: x0, y: r.y, w: x1 - x0, h: r.h }); } }
-  return res;
-}
 
 // ---- the atlas: 1024 x 512, laid out (in canvas pixels, x, y, w, h) with clear space round every picture
 export const ATLAS = { W: 1024, H: 512, bag: [24, 24, 300, 367], harp: [360, 24, 180, 240], word: [560, 24, 440, 81] };
