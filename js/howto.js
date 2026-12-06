@@ -1935,8 +1935,8 @@ function placeDetail(g, id, W, H) {
 // small next to Ian)
 const BIG = 1.5;
 const PLACE_LIFE = {
-  pub(g, W, H, { t }) {
-    birds(g, 30, t);
+  pub(g, W, H, { t, load }) {
+    if (!load) birds(g, 30, t);      // (no animals on the loading screen but Lewis's dogs: the owner, 2026-12-06)
     g.fillStyle = '#3a3e46'; g.fillRect(292, 52, 9, 12); g.fillRect(290, 50, 13, 3); steam(g, 296.5, 48, t, 4, 1.1, 0.55);      // (the kitchen's on)
     for (const x of [74, 146]) { const f = flick(t, x); g.fillStyle = '#222'; g.fillRect(x - 2, 104, 4, 7); g.fillStyle = `rgba(255,210,120,${0.9 * f})`; g.fillRect(x - 1.5, 105, 3, 5);
       const gl = g.createRadialGradient(x, 108, 1, x, 108, 12); gl.addColorStop(0, `rgba(255,210,120,${0.35 * f})`); gl.addColorStop(1, 'rgba(255,210,120,0)'); g.fillStyle = gl; g.fillRect(x - 12, 96, 24, 24); }
@@ -1949,8 +1949,8 @@ const PLACE_LIFE = {
     const a = fig(g, 176, 196, hn, { shirt: '#2e7d32', hair: '#c8a050', ra: 1.6 + ch * 1.1, la: 0.3, dir: 1 }); pint(g, a.r[0], a.r[1] + ks, 5 * ks);
     const b = fig(g, 224, 197, hn, { shirt: '#ff9800', hair: '#1a1a1a', skin: SK[1], ra: 1.6 + ch * 1.1, la: 0.3, dir: -1, mouth: ch > 0.6 ? 'open' : 'smile' }); pint(g, b.r[0], b.r[1] + ks, 5 * ks, '#3a1a0a');
   },
-  garden(g, W, H, { t, k, p }) {
-    birds(g, 44, t * 0.9, 4);
+  garden(g, W, H, { t, k, p, load }) {
+    if (!load) birds(g, 44, t * 0.9, 4);
     // a football on the lawn (it's kicked when you tap)
     const bh = k > 0.05 ? Math.abs(Math.sin(p * Math.PI * 3)) * 36 * (1 - p) : Math.abs(Math.sin(t * 2.5)) * 3, bx = 96 + (k > 0.05 ? p * 40 : 0), by = 166 - bh;
     g.fillStyle = '#fff'; g.beginPath(); g.arc(bx, by, 2.6, 0, 7); g.fill(); g.fillStyle = '#111'; g.beginPath(); g.arc(bx, by, 0.9, 0, 7); g.fill();
@@ -1973,8 +1973,8 @@ const PLACE_LIFE = {
     dog(g, d2.x, 199.5, 6.5 * 2, t * 16, d2.dir, 'black');
     dog(g, d1.x, 199.5, 10.5 * 2, t * 13, d1.dir, 'poodle');
   },
-  shop(g, W, H, { t, k, p }) {
-    birds(g, 24, t, 3);
+  shop(g, W, H, { t, k, p, load }) {
+    if (!load) birds(g, 24, t, 3);
     // a shopper coming out with the bags
     const u = (t * 0.08) % 1, x = 228 - u * 120, sh = fig(g, x, 156, 29, { shirt: '#8e24aa', hair: '#e0b060', style: 'long', walk: t * 7, dir: -1, la: 0.25, ra: 0.25 });
     g.fillStyle = '#ffd400'; for (const k2 of ['l', 'r']) { rr(g, sh[k2][0] - 2.5, sh[k2][1], 5, 6, 1); g.fill(); }
@@ -2011,7 +2011,7 @@ const PLACE_LIFE = {
         else { const q = (v - 0.56) / 0.22; g.save(); g.beginPath(); g.rect(142, 0, 36, 200); g.clip(); g.globalAlpha = Math.max(0, 1 - Math.max(0, q - 0.55) / 0.45);
           side(g, L, 160, 193 - q * 27, h * (1.2 * BIG - q * (1.2 * BIG - 0.88)), { away: true, w: (t * (180 / (0.56 * P))) / (h * 0.32) * Math.PI * 0.55 }); g.restore(); } } }      // (walking away from us, in: the back of their heads)
   },
-  bedroom(g, W, H, { t }) {
+  bedroom(g, W, H, { t, load }) {
     // Ronnie sat up in bed, gaming (raging a bit)
     { const rage = Math.sin(t * 1.3) > 0.6, bo = rage ? Math.abs(Math.sin(t * 14)) * 3 : Math.abs(Math.sin(t * 2.4)) * 0.8, rh = fig(g, 118, 158 - bo, 76, { ...RONNIE, la: 0.32, ra: 0.32, le: -1.75 + Math.sin(t * 9) * 0.08, re: -1.75 - Math.sin(t * 9) * 0.08, dir: 1, mouth: rage ? 'open' : 'flat', brows: rage ? 1 : 0 });
       g.fillStyle = '#1a1a1a'; rr(g, (rh.l[0] + rh.r[0]) / 2 - 9, rh.l[1] - 4, 18, 8, 3); g.fill(); g.fillStyle = '#e53935'; g.fillRect((rh.l[0] + rh.r[0]) / 2 + 3, rh.l[1] - 2, 2, 2);
@@ -2019,7 +2019,7 @@ const PLACE_LIFE = {
     g.fillStyle = '#5a3a22'; g.fillRect(16, 104, 12, 66); g.fillStyle = '#f2f2f2'; rr(g, 26, 108, 44, 20, 8); g.fill(); g.fillStyle = '#1e4ea8'; rr(g, 26, 122, 150, 40, 10); g.fill(); g.fillStyle = 'rgba(255,255,255,0.15)'; for (let x = 40; x < 170; x += 22) g.fillRect(x, 122, 8, 40); g.fillStyle = '#3a2214'; g.fillRect(170, 128, 10, 42);
     g.fillStyle = '#8a5a2e'; g.fillRect(100, 160, 50, 4);
     g.save(); g.beginPath(); g.rect(26, 22, 62, 48); g.clip(); g.strokeStyle = 'rgba(170,200,255,0.55)'; g.lineWidth = 1; for (let i = 0; i < 14; i++) { const x = 26 + (i * 23 % 62), y = 22 + ((t * 70 + i * 37) % 60); g.beginPath(); g.moveTo(x, y); g.lineTo(x - 2, y + 6); g.stroke(); } g.restore();
-    g.fillStyle = '#f2f2f2'; rr(g, 150, 170, 12, 13, 2); g.fill(); g.fillStyle = '#034694'; g.fillRect(150, 174, 12, 3); steam(g, 156, 168, t, 3, 0.7, 0.5);      // (a brew going cold)
+    if (!load) { g.fillStyle = '#f2f2f2'; rr(g, 150, 170, 12, 13, 2); g.fill(); g.fillStyle = '#034694'; g.fillRect(150, 174, 12, 3); steam(g, 156, 168, t, 3, 0.7, 0.5); }      // (a brew going cold)
   },
   grid(g, W, H, { t }) {
     fig(g, 248, 176, 74, { ...RONNIE, la: Math.PI / 2 + Math.sin(t * 1.3) * 0.06, ra: Math.PI / 2 - Math.sin(t * 1.3) * 0.06, mouth: 'flat', eyes: 0.9 });      // (Ronnie, T-posing, as you do on a test map)
@@ -2043,9 +2043,10 @@ function drawArt(cv, kind, id, o = {}) {
   // (cv.__cover: a place in a frame taller than 16:10, the map picker on a phone held upright: the 320x200 stage is scaled
   // to the frame's height and centred, its sides cropped, never stretched and never padded with empty sky)
   const cover = kind === 'place' && cv.__cover && cv.width / cv.height < 1.58;
-  const g = cv.getContext('2d'), k = cover ? cv.height / 200 : cv.width / 320, W = 320, H = cover ? 200 : cv.height / k, ox = cover ? (cv.width / k - 320) / 2 : 0;
-  g.setTransform(1, 0, 0, 1, 0, 0); g.clearRect(0, 0, cv.width, cv.height); g.setTransform(k, 0, 0, k, ox * k, 0);
-  g.save(); rr(g, -ox, 0, cv.width / k, H, 14); g.clip();
+  // (o.up: stage units of room above the picture, the loading screen's: a zoomed place's roofs whole, not cut off at the top)
+  const up = cover ? 0 : o.up || 0, g = cv.getContext('2d'), k = cover ? cv.height / 200 : cv.width / 320, W = 320, H = cover ? 200 : cv.height / k - up, ox = cover ? (cv.width / k - 320) / 2 : 0;
+  g.setTransform(1, 0, 0, 1, 0, 0); g.clearRect(0, 0, cv.width, cv.height); g.setTransform(k, 0, 0, k, ox * k, up * k);
+  g.save(); rr(g, -ox, -up, cv.width / k, H + up, 14); g.clip();
   const fn = (kind === 'place' ? PLACE_ART : MODE_ART)[id];
   const st = { t: o.t || 0, k: o.k || 0, p: o.p || 0, v: o.v || id, sel: !!o.sel, still: !!o.still };
   ART = kind + '/' + id;
@@ -2083,5 +2084,5 @@ function drawPic(cv, pic, ctx) {
 
 window.__howto = { drawHowPic, drawArt, dropCache: () => { for (const c of DETC.values()) c.width = c.height = 0; DETC.clear(); },      // (dropCache: the places' detail pictures (~20MB), let go as a level's made: main.js. Drawn again if they're needed)
    zoomTo, PLACE_ZOOM, frontH: (id) => (PERSP[id] ? 1.8 * upm(id, 197) * BIG : 0),      // (frontH: how tall someone 1.8 m is at the front of a place's picture, stage units: the loading screen's walkers)
-  life: (g, kind, id, st) => { const lf = (kind === 'place' ? PLACE_LIFE : MODE_LIFE)[id]; if (lf) { ART = kind + '/' + id; g.save(); if (kind === 'place') zoomTo(g, id); try { lf(g, 320, 200, { t: 0, k: 0, p: 0, v: id, ...st }); } finally { g.restore(); ART = null; } } }, parts: { fig, burger, pint, car, RONNIE, SK, dog, trolley, lamp }, MODE_IDS: Object.keys(MODE_ART), PLACE_IDS: Object.keys(PLACE_ART) };
+  life: (g, kind, id, st) => { const lf = (kind === 'place' ? PLACE_LIFE : MODE_LIFE)[id]; if (lf) { ART = kind + '/' + id; g.save(); if (kind === 'place') zoomTo(g, id); try { lf(g, 320, 200, { t: 0, k: 0, p: 0, v: id, ...st }); } finally { g.restore(); ART = null; } } }, parts: { fig, burger, pint, car, carWheel, CARS, RONNIE, SK, dog, trolley, lamp }, MODE_IDS: Object.keys(MODE_ART), PLACE_IDS: Object.keys(PLACE_ART) };
 })();

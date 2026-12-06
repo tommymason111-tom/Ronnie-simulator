@@ -71,7 +71,7 @@ export default async function () {
         const casts = []; for (let sd = 1; sd <= 30; sd++) { InkFolk.reseed(sd); LoadArt.start(document.getElementById('ls-art'), place, 'roam');      // (cast again and again: a duplicate is luck of the draw)
           window.__inkLog = []; LoadArt._frame(); casts.push({ sd, pic: window.__inkLog.slice(), walkers: (LoadArt.walkers || []).slice() }); }
         window.__inkLog = null; InkFolk.reseed(1); LoadArt.start(document.getElementById('ls-art'), place, 'roam'); await new Promise(r => setTimeout(r, 300));
-        const cam = ['.lsart', '.lsfar', '.lsfore'].filter(s => $(s) && moving($(s))), art = $('.lsart').getBoundingClientRect();
+        const cam = ['.lsart', '.lsfar', '.lsfore'].filter(s => $(s) && moving($(s))), art0 = $('.lsart').getBoundingClientRect(), up = +($('.lsart').dataset.up || 0), art = { left: art0.left, right: art0.right, width: art0.width, top: art0.top + up, height: art0.height - up };      // (the picture itself, not the room above it for the roofs)
         // (what moves, and where: the middles of everything animated, in the picture's quarters across and halves down)
         const acts = $$('.lsact .lsa').filter(moving), cells = new Set();
         for (const e of acts) { const q = e.getBoundingClientRect(), x = (q.left + q.width / 2 - art.left) / art.width, y = (q.top + q.height / 2 - art.top) / art.height; if (x > -0.05 && x < 1.05 && y > -0.6 && y < 1.6) cells.add(Math.min(3, Math.max(0, Math.floor(x * 4))) + (y < 0.55 ? 'u' : 'd')); }
