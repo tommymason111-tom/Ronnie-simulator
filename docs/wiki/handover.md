@@ -46,3 +46,4 @@ After them: a fresh AAA review round 4.
 - Recorded reloads: some clips shorter than the reload, so the end is silent. Decoded sounds are never unloaded.
 - S&D solo test: rerun once on a quiet machine.
 See also [open.md](open.md) for questions waiting on the owner.
+- 2026-12-06 queue (owner approved): ~6 agents at once in 3 lanes. Paused with WIP in their worktrees: AAA pub, Lidl (+ real logo, bag-open flow), Lewis's (+ kitchen walls, glass alcove), restaurant/others, MP QA lead. Resume maps 1-2 at a time after the quick/medium lanes clear; MP QA after maps land. Garden lighting agent parked (needs a quiet machine).
