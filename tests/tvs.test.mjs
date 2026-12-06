@@ -86,11 +86,14 @@ export default async function () {
       const face = (i, away) => q.evaluate(([i, away]) => { const T = RS.THREE, tv = RS.tvShows.tvs[i], P = RS.player, c = tv.mesh.getWorldPosition(new T.Vector3()), nrm = new T.Vector3(0, 0, 1).applyQuaternion(tv.mesh.getWorldQuaternion(new T.Quaternion()));
         P.rig.updateMatrixWorld(true); const cam = new T.Vector3(); P.camera.getWorldPosition(cam);
         P.rig.position.x += c.x + nrm.x * 2 - cam.x; P.rig.position.z += c.z + nrm.z * 2 - cam.z; P.rig.rotation.y = Math.atan2(nrm.x, nrm.z) + (away ? Math.PI : 0);
-        tv.drawT = 0; window.__v0 = tv.tex.version; }, [i, away]);
+        tv.drawT = 0; window.__v0 = tv.tex.version; window.__t0 = performance.now(); window.__f0 = RS.renderer.info.render.frame; }, [i, away]);
       const ups = (i) => q.evaluate((i) => RS.tvShows.tvs[i].tex.version - window.__v0, i);
+      // (waits for the time AND 10 frames drawn, whichever's later: the test machine draws a Quest pub at ~2 frames a second
+      // when it's busy, and the game's clock takes at most 1/20s a frame, so 2.5s could be 4 frames, 2 redraws: 2.31.225)
+      const wait = (ms) => q.waitForFunction(([ms]) => performance.now() - window.__t0 >= ms && RS.renderer.info.render.frame - window.__f0 >= 10, [ms], { timeout: 120000, polling: 100 });
       for (let i = 0; i < n; i++) {
-        await face(i, false); await sleep(2500); const seen = await ups(i);
-        await face(i, true); await sleep(1500); const behind = await ups(i);
+        await face(i, false); await wait(2500); const seen = await ups(i);
+        await face(i, true); await wait(1500); const behind = await ups(i);
         C.ok(seen >= 3, `Quest ${place}: TV ${i} isn't redrawn when you look at it (${seen} uploads)`);
         C.ok(behind === 0, `Quest ${place}: TV ${i} is redrawn behind you (${behind} uploads)`);
       }

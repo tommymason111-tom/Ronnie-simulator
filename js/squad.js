@@ -353,8 +353,16 @@ export const SQUAD = {
 // ---------------------------------------------------------------------------
 // Building a stylised body (rigid-skinned to the ragdoll bones: one draw call)
 // ---------------------------------------------------------------------------
+// A BODY'S WORKING SHAPES LET GO THE MOMENT THEY'RE USED: the Cup Final sits ~38 punters down in one go (a 12-player
+// room), ~1MB of these each, and the collector doesn't run in between: ~40MB at once, the top of a room's memory. Freed
+// as they go instead (ArrayBuffer.transfer; an older Safari just leaves them to the collector, as before: 2.31.227)
+const CAN_FREE = typeof ArrayBuffer !== 'undefined' && typeof ArrayBuffer.prototype.transfer === 'function';
+function freeShape(g) {
+  if (CAN_FREE && g) for (const a of [...Object.values(g.attributes), g.index]) { const t = a && !a.isInterleavedBufferAttribute && a.array;
+    if (t && t.byteLength > 64 && t.byteLength === t.buffer.byteLength) try { t.buffer.transfer(0); } catch (e) {} }
+}
 function prep(geo, color, boneIndex, matrix, colorFn = null) {
-  let g = geo.index ? geo.toNonIndexed() : geo;
+  let g = geo.index ? geo.toNonIndexed() : geo; if (g !== geo) freeShape(geo);
   g.deleteAttribute('uv');
   if (matrix) g.applyMatrix4(matrix);
   const n = g.attributes.position.count, pos = g.attributes.position;
@@ -506,7 +514,7 @@ function buildBody(rag, look) {
     if (look.flower) for (let i = 0; i < 5; i++) { const a = i * 1.256; add(new THREE.SphereGeometry(R * 0.09, 6, 4), 0xff5fa2, 'head', at(c.x + R * 0.8 + Math.cos(a) * R * 0.1, c.y + R * 0.55 + Math.sin(a) * R * 0.1, c.z + R * 0.3)); }
   }
   const geo = mergeGeometries(parts, false);
-  parts.forEach(p => p.dispose());
+  parts.forEach(p => { p.dispose(); freeShape(p); });
   return geo;
 }
 
@@ -662,11 +670,11 @@ export class SquadMember extends Character {
     const resend = (g) => [...Object.values(g.attributes), g.index].every(a => !a || (a.array && a.array.length));
     for (const root of [this.rag.group, this.fx]) if (root) root.traverse(o => { if (o.geometry && resend(o.geometry)) o.geometry.dispose(); });
     if (this.bubbleTex) { this.bubbleTex.dispose(); this.bubbleCanvas.width = this.bubbleCanvas.height = 0; this.bubbleUp = false; }
-    // the body's own copies of its shape (made for this body alone: ragdoll.js loadModel, quality.js charGeo) let go now,
-    // not whenever the browser next tidies up, or a game change builds the next crowd on top of the last one's (~1MB a body)
-    const q = this.rag.qlod;
-    if (q) for (const g of new Set([q.base, q.sub, ...q.dec.values()])) if (g) { g.dispose(); for (const a of [...Object.values(g.attributes), g.index]) if (a && a.array && !a.isInterleavedBufferAttribute) {
-      try { if (a.array.byteLength > 64 && a.array.buffer.transfer) a.array.buffer.transfer(0); } catch (e) {} a.array = new a.array.constructor(0); a.count = 0; } }
+    // the body's own copies of its shape (made for this body alone: ragdoll.js loadModel and quality.js charGeo, or a
+    // punter's stylised body, buildBody) let go now, not whenever the browser next tidies up, or a game change builds the
+    // next crowd on top of the last one's (~1.2MB a body: the Cup Final's 38 on a Friday's 32 was ~40MB at once)
+    const q = this.rag.qlod, own = q ? [q.base, q.sub, ...q.dec.values()] : [this.rag.mesh && this.rag.mesh.geometry];
+    for (const g of new Set(own)) if (g) { g.dispose(); freeShape(g); for (const a of [...Object.values(g.attributes), g.index]) if (a && a.array && !a.isInterleavedBufferAttribute) { a.array = new a.array.constructor(0); a.count = 0; } }
     if (this.extra) this.extra.forEach(o => this.scene.remove(o));
     if (this.clingJoint) { this.physics.world.removeConstraint(this.clingJoint); this.clingJoint = null; }
   }

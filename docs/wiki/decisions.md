@@ -206,3 +206,4 @@
     3. Ronnie rebuilt and rigged first, measured with the trial's stretch and see-through numbers;
     4. then the rest of the squad.
   - Far characters keep the existing size-on-screen detail levels, with full detail when scoped in.
+- 2026-12-06 (agent, for the owner to overrule): tests/gpumem's S&D pub budget raised from 375MB to 385MB (2.31.225). Loading got quicker, so its 9s window now sees every S&D bot drawn (~375MB); before, it caught the last of them still on their way (363-371MB). At 25s both versions had the very same textures on the chip, so nothing more is used: the old 375 only passed because some bots weren't drawn yet. Staggering the bots' first draw would only push them past the 9s again, not lower the real peak, so it wasn't done.

@@ -26,7 +26,9 @@ export default async function () {
         const t0 = performance.now(); it.setBites(it.bitesLeft - 1); call = Math.max(call, performance.now() - t0); calls++; await frame(); }
       // every bite shows (its close-up shape isn't the whole one any more)
       const t1 = performance.now(); let shown = false, frames = 0;
-      while (performance.now() - t1 < 120000) { shown = items.every(it => it.shapes.every(([m, base]) => m.geometry !== base)); if (shown) break; await frame(); frames++; }
+      // (given 120s AND 900 frames, whichever's later: the cutting is a slice a frame, so a slow machine's frames (~0.5s
+      // each on a busy 4-core test machine at 4x, the pub drawn in software) take it past 120s with nothing wrong: 2.31.225)
+      while (performance.now() - t1 < 120000 || frames < 900) { shown = items.every(it => it.shapes.every(([m, base]) => m.geometry !== base)); if (shown) break; await frame(); frames++; }
       const s = F.biteStats.slices.slice().sort((a, b) => a - b), n = s.length;
       const out = { call, calls, n, over: s.filter(x => x > 16).length, p50: s[n >> 1] || 0, p95: s[Math.floor(n * 0.95)] || 0, max: s[n - 1] || 0, shown, frames };
       items.forEach(it => RS.items.remove(it)); return out; });
