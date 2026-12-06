@@ -26,6 +26,7 @@ import { REST, REST_BOUNDS, REST_H, inRestaurant, inNewArea, buildRestaurant } f
 import { buildCarPark, inCarPark } from './carpark.js';
 import { groundPatch } from './ground.js';
 import { buildExterior } from './oysterExterior.js';
+import { sightlines } from './sightlines.js';
 import { Kit, carpetTex, tileTex, canvasTex, FONT, brickTex, booksWallTex, tngTex, oakPanelTex, woodTex } from './kit.js';
 
 const H = 3.0;
@@ -524,7 +525,8 @@ export function buildPub(scene) {
   freeTable(X(515), Z(925), true); tallTable(X(605), Z(908));
   tallTable(X(596), Z(1053)); tallTable(X(596), Z(1150));                                 // two tall tables in the open floor between the pillars and the bar
   smallTable(X(370), Z(1065) - 0.5, true); smallTable(X(430), Z(1065) - 0.5, true); { const tx = X(370), tz = Z(1065) + 0.07 + 0.42; table(tx, tz, 1.2, 0.8, 0); for (const dx of [-0.3, 0.3]) pubChair(tx + dx, tz + 0.7, 0); candles.push([tx, tz]); }   // against the panelled wall tallTable(X(573), Z(1090)); freeTable(X(612), Z(1162));
-  freeTable(-4.65, Z(1250));                                                              // (moved over: the corridor to the back door runs down past it)
+  { const x = -4.4, z = 7.25; table(x, z, 1.2, 0.8, 0); candles.push([x, z]);              // (moved over: the corridor to the back door runs down past it)
+    for (const dx of [-0.3, 0.3]) pubChair(x + dx, z - 0.7, Math.PI); }   // a window table, up to the sill, its chairs looking out (chairs on the window side were boxed in by the fern and the partition: nobody could get to them)
   bench(true, X(455) + 0.08, Z(1165) + 0.05, Z(1305) - 0.1, 1);                          // "Table booth" against the partition
   boothTable(X(455) + 0.95, Z(1200), true, 1);
   bench(false, Z(1305) - 0.1, X(575), X(712), -1);                                      // "Table booth" under the windows into the conservatory
@@ -797,7 +799,7 @@ export function buildPub(scene) {
     for (const [geo, y0, fix] of [[BT([[0, 0], [0.026, 0], [0.03, 0.006], [0.03, 0.17], [0.027, 0.185], [0.015, 0.215], [0.011, 0.23], [0.011, 0.265], [0.013, 0.27], [0, 0.27]], 12), 0, null],
       [BT([[0.0305, 0], [0.0305, 0.07]], 12), 0.06, 0xf0e8d0], [BT([[0.0135, 0], [0.0135, 0.02], [0, 0.022]], 10), 0.262, 0xc9a24a]]) {
       const im = new THREE.InstancedMesh(geo, new THREE.MeshLambertMaterial(), list.length);
-      list.forEach(([x, y, z, c], i) => { m4.makeTranslation(x, y + y0, z); im.setMatrixAt(i, m4); im.setColorAt(i, col.setHex(fix ?? c)); }); im.instanceMatrix.needsUpdate = true; scene.add(im); } };
+      list.forEach(([x, y, z, c], i) => { m4.makeTranslation(x, y + y0, z); im.setMatrixAt(i, m4); im.setColorAt(i, col.setHex(fix ?? c)); }); im.instanceMatrix.needsUpdate = true; im.userData.static = true; scene.add(im); } };
   // the fonts: chrome T-bars with round blue and white badges, and a few hand pumps with clips
   // a T-bar font: a flanged base, a column with collars, the bar with ball ends, three taps (body, nozzle, a tall black
   // handle with a chrome ferrule), lit badges on the front, and a grilled drip tray under them
@@ -3210,6 +3212,18 @@ export function buildPub(scene) {
     if (slant.length) scene.add(new THREE.Mesh(mergeGeometries(slant, false), new THREE.MeshLambertMaterial({ map: BR })));      // (the angled faces: one mesh)
   }
   k.splitX = -14.0;                                   // (the restaurant's furniture merges separately from the pub's, so it can be skipped)
+  // WHAT CAN BE SEEN FROM WHERE (sightlines.js): inside, the outdoors (the car park, the garden, the land, the building's own
+  // outside walls, the floors over the rooms and the roofs) only shows through the front doorway, the conservatory's four
+  // windows, the corridor's back door, the passage's garden door and the roof lantern; outside, the rooms only through the
+  // same. The parts merge in 6m patches that never mix the two (kit.js cellKey), and each draw leaves out the side that can't be seen.
+  const SL = (() => { const v = (x0, z0, x1, z1, y0, y1) => [[x0, y0, z0], [x1, y0, z1], [x1, y1, z1], [x0, y1, z0]];      // (an upright opening, its corners in order round it)
+    return sightlines({ roomsAt: (x, z) => z < GZ - 0.02 && inside(x, z), ceilAt: (x, z) => inPoly(REST.main, x, z) ? REST_H : H,
+      polys: INSIDE.filter(P => Math.min(...P.map(p => p[1])) < GZ - 0.01), holes: [LANTERN],
+      portals: [v(X(775), Z(385), X(835), Z(425), 0, 2.4),                                            // the front doorway
+        ...BACK_HOLES.map(([a, b, y0, y1]) => v(a, GZ, b, GZ, y0, y1)),                              // the conservatory's windows, the corridor's back door
+        v(X(722), GZ, X(788), GZ, 0, 2.2),                                                           // the passage's garden door
+        [[LANTERN[0], H, LANTERN[1]], [LANTERN[2], H, LANTERN[1]], [LANTERN[2], H, LANTERN[3]], [LANTERN[0], H, LANTERN[3]]]] }); })();   // the roof lantern
+  k.cellKey = (bb, c, def, w) => w ? def : SL.cellKey(bb, c, def);      // (the restaurant's own patches as they were: it has its doorway wedge, below)
   dorm.build(scene);
   const sky = skyDome(scene);
   scene.fog = new THREE.Fog(HAZE.clone(), 1e4, 2e4);                 // haze outdoors only (set as you go out: see onBeforeRender)
@@ -3295,7 +3309,17 @@ export function buildPub(scene) {
       scene.add(new THREE.Mesh(wg, new THREE.MeshLambertMaterial({ map: BRK })));
       scene.add(new THREE.Mesh(mergeGeometries(roofs, false), new THREE.MeshLambertMaterial({ color: 0x45484e })));
       scene.add(new THREE.Mesh(mergeGeometries(bits, false), new THREE.MeshLambertMaterial({ vertexColors: true }))); }
+    // (every piece of the level, sorted by side: the restaurant's, which hide behind its own doorway below, left out; the
+    // land all round cut up so each part goes with its side; the bulbs, the bottles and the other rows of one thing one by one)
+    { const skip = new Set(west.map(w => w.o));
+      SL.sort(scene, scene.children.slice(sceneStart).filter(o => !skip.has(o) && !o.userData.sign && o.name !== 'food batch'),
+        { cut: (o) => !o.isInstancedMesh && !o.userData.cell && (/^ground: /.test(o.name) || o.geometry.attributes.position.count > 3000),
+          fine: (o) => o.name === 'bulbs' || !!o.userData.static }); }
+    // (and both put back straight after each draw: between draws every piece of the level is showing, so a ray, a test or
+    // another camera never finds the restaurant hidden because of where the last draw looked from)
+    room.sightlines = SL; scene.onAfterRender = () => { SL.restore(); for (const w of west) w.o.visible = true; };
     scene.onBeforeRender = (r, sc, camera) => {
+      SL.update(camera);
       cam.setFromMatrixPosition(camera.matrixWorld);
       const indoors = inside(cam.x, cam.z) || Object.values(REST).some(P => inPoly(P, cam.x, cam.z)), outFront = !indoors && (inCarPark(cam.x, cam.z) || cam.z < -15.2),      // (the restaurant's entrance hall and toilets reach out past the front: in there you're inside)
       outside = cam.z > Z(1305) || outFront; if (scene.fog && !scene.userData.fogLock) { scene.fog.near = outside ? 27 : 1e4; scene.fog.far = outside ? 39.5 : 2e4; }   // (Imposter sets its own: how far you can see)

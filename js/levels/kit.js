@@ -320,7 +320,7 @@ export class Kit {
     for (const { geo: g, mat, list } of (this.inst || new Map()).values()) {
       const im = new THREE.InstancedMesh(g, mat, list.length);
       list.forEach((m, i) => im.setMatrixAt(i, m));
-      im.instanceMatrix.needsUpdate = true; im.renderOrder = 2; this.scene.add(im);
+      im.instanceMatrix.needsUpdate = true; im.renderOrder = 2; im.userData.static = true; this.scene.add(im);      // (static: nothing refers to an instance by its number)
     }
   }
   // closing walls round the whole level (inside faces)
@@ -351,16 +351,19 @@ export class Kit {
     if (this.npools) { const m = this.npools.build(this.scene); if (m) m.material.userData.night = true; }
     if (this.halos) this.halos.build(this.scene);
     // merge the furniture in 12m patches (not one mesh for the whole level), so patches out of view aren't drawn
+    // (a level can sort its parts its own way instead, cellKey(box, centre, the patch it would go in, west of splitX): the pub
+    // keeps what's inside its rooms, what's outside and what's in between in patches of their own, so a patch never mixes
+    // them (pub.js, sightlines.js: what can be seen from where))
     const cells = new Map(), c = new THREE.Vector3();
-    for (const p of this.parts) { p.computeBoundingBox(); p.boundingBox.getCenter(c); const w = this.splitX != null && c.x < this.splitX, cs = w ? 6 : 12, key = (w ? 'W' : '') + Math.floor(c.x / cs) + ',' + Math.floor(c.z / cs); (cells.get(key) || cells.set(key, []).get(key)).push(p); }
+    for (const p of this.parts) { p.computeBoundingBox(); p.boundingBox.getCenter(c); const w = this.splitX != null && c.x < this.splitX, cs = w ? 6 : 12, def = (w ? 'W' : '') + Math.floor(c.x / cs) + ',' + Math.floor(c.z / cs), key = this.cellKey ? this.cellKey(p.boundingBox, c, def, w) : def; (cells.get(key) || cells.set(key, []).get(key)).push(p); }
     bakeAO(this.parts, this.boxRec || []);
     if (this.bakeIn) { const L = [];
       for (const [, list] of this.lamps || []) for (const [x, y, z, sz, fy] of list) L.push([x, y, z, fy ? 0.5 : THREE.MathUtils.clamp(sz * 8, 0.35, 1.2), 4.5]);
       L.push(...(this.bakeLamps || []));
       for (const { l } of this.lights || []) L.push([l.position.x, l.position.y, l.position.z, THREE.MathUtils.clamp(l.intensity / 4, 0.4, 1.5), Math.max(4.5, l.distance * 0.8)]);
       bakeLight(this.parts.map(g => ({ g })).concat((this.texMeshes || []).concat(this.bakeMeshes || []).filter(m => m.parent && m.geometry.attributes.color).map(m => (m.updateMatrixWorld(true), { g: m.geometry, M: m.matrixWorld }))), L, this.bakeIn); }
-    const lists = [...cells.values()], done = freeOnceMerged(lists); this.parts = []; cells.clear();
-    for (const list of lists) { this.scene.add(meshOf(list)); done(list); }      // (the surface material if anything in the patch says what it's made of: surface.js)
+    const keys = [...cells.keys()], lists = [...cells.values()], done = freeOnceMerged(lists); this.parts = []; cells.clear();
+    for (let i = 0; i < lists.length; i++) { const m = meshOf(lists[i]); if (this.cellKey) m.userData.cell = keys[i]; this.scene.add(m); done(lists[i]); }      // (the surface material if anything in the patch says what it's made of: surface.js)
     // see-through leaf cards (outdoor.js foliage): one mesh for the whole level (one draw: they're all cheap cut-outs)
     for (const [mat, list] of this.cards || []) { if (!list.length) continue;
       { const m = new THREE.Mesh(merge(list), mat); m.customDepthMaterial = mat.userData.depth; m.castShadow = true; m.receiveShadow = true; m.userData.foliage = true; if (mat.userData.tick) m.onBeforeRender = mat.userData.tick; this.scene.add(m); } }

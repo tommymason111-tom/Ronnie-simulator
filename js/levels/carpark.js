@@ -24,7 +24,10 @@ let seed = 7; const rnd = () => (seed = (seed * 16807) % 2147483647) / 214748364
 
 export function buildCarPark(k, scene, { brick }) {
   const P = (geo, col, m) => { if (m) geo.applyMatrix4(m); k.parts.push(part(geo, col)); };
-  const B = (w, h, d, x, y, z, col, m) => { const g = new THREE.BoxGeometry(w, h, d); g.translate(x, y, z); P(g, col, m); };
+  // (a long box in pieces of 6m at most: the road's 120m kerbs and bed as single faces were drawn wrong where they ran
+  // past the eye, a line of road showing through the walls (tests/sightlines.test.mjs), and the whole length was drawn
+  // for any of it in view)
+  const B = (w, h, d, x, y, z, col, m) => { const g = new THREE.BoxGeometry(w, h, d, Math.ceil(w / 6), 1, Math.ceil(d / 6)); g.translate(x, y, z); P(g, col, m); };
   // paint and paving laid flat a few mm on a floor (kit.floor pulls its floors towards the eye, polygonOffset): pulled
   // further still, as one shape, or the floor under them was drawn over them from a couple of metres off (the disabled
   // bay's blue only showed looking straight down; the reception's tiles showed through the paving outside its corners)
@@ -55,7 +58,8 @@ export function buildCarPark(k, scene, { brick }) {
   // (flat, under the floor, where it runs on in under the toilets: its bumps came up through the gents' tiles)
   for (const [x0, z0, x1, z1, seed] of [[-16.6, -24.0, 0.5, -15.1, 31], [0.45, -23.95, 7.2, -21.7, 32]]) groundPatch(k, { x0, z0, x1, z1, y: -0.004, step: 0.25, amp: 0.035, bias: 0, seed, edge: 0.3, kind: 'rough', tile: 1.6, flat: [{ x0: -10.3, z0: -16.2, x1: 0.5, z1: -15.0, pad: 0.35 }] });
   // the road: two lanes, a dashed white line, double yellows along our side, the kerbs and pavements both sides
-  k.floor(-60, -31.2, 60, -25.2, ROAD, 0.003, 4); k.floor(-60, -25.2, 60, -23.95, FLAGS, 0.12, 0.6); k.floor(-60, -32.6, 60, -31.2, FLAGS, 0.12, 0.6);
+  for (const [z0, z1, t, y, rep] of [[-31.2, -25.2, ROAD, 0.003, 4], [-25.2, -23.95, FLAGS, 0.12, 0.6], [-32.6, -31.2, FLAGS, 0.12, 0.6]]) {
+    const m = k.floor(-60, z0, 60, z1, t, y, rep); if (!m.geometry.attributes.color) { m.geometry.dispose(); m.geometry = new THREE.PlaneGeometry(120, z1 - z0, 20, 1); } }      // (in 6m pieces too)
   B(120, 0.12, 0.14, 0, 0.06, -25.2, 0x8a8680); B(120, 0.12, 0.14, 0, 0.06, -31.2, 0x8a8680); B(120, 0.12, 1.3, 0, 0.06, -24.6, 0x9d978d); B(120, 0.12, 1.4, 0, 0.06, -31.9, 0x9d978d);
   for (let x = -58; x < 58; x += 3) B(1.6, 0.005, 0.12, x, 0.008, -28.2, 0xf2f2f2);
   for (const z of [-25.42, -25.55]) B(120, 0.005, 0.08, 0, 0.008, z, 0xf4c20d);
