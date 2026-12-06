@@ -14,8 +14,8 @@ import { launch, newPage, startGame, checker } from './lib/game.mjs';
 const ROOFS = {
   pub: [[-2.5, 27.5, 6.5, 37.5, 'the beer garden bar\'s gazebo roof'], [-1, -17, 13, -8, 'the front porch and its canopy'], [2.5, 16.2, 5, 18, 'the canopy over the conservatory\'s back door'],
     [6.5, 22, 12, 38, 'the parasols on the river deck'], [-11, 18, -6, 40, 'the parasols and lamps on the deck'], [-11, 36, 15, 52, 'the hotel block\'s glazed walkway roof'],
-    [-7, -33, -4, -31, 'the bus shelter'], [16.5, 26.5, 17.5, 29.5, 'next door\'s porch canopies'], [15.5, 50.5, 16.5, 51.5, 'next door\'s porch canopies'], [20.5, -3.5, 21.5, -2.5, 'next door\'s porch canopies']],
-  shop: [[-20, 14.6, 38, 19, 'Lidl\'s front canopy']],
+    [-8, -33, -4, -31, 'the bus shelter'], [20.5, -23, 21.5, 15.5, 'the window sills along next door\'s terrace (12cm deep, on its front, over the car park)'], [16.5, 26.5, 17.5, 29.5, 'next door\'s porch canopies'], [15.5, 50.5, 16.5, 51.5, 'next door\'s porch canopies'], [20.5, -3.5, 21.5, -2.5, 'next door\'s porch canopies']],
+  shop: [[-20, 14.6, 38, 19, 'Lidl\'s front canopy'], [14.6, 8.5, 17.5, 14.6, 'Lidl\'s canopy round the corner']],
   garden: [[6.5, 2.5, 10, 9, 'the garage\'s flat roof over the side path'], [-15, -9, -9.4, -7, 'next door\'s eaves'], [-13, 1.5, -9.5, 2.5, 'the pergola by next door\'s wall']],
 };
 
