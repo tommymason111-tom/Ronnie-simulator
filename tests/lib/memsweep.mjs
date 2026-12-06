@@ -118,7 +118,7 @@ export function overBudget(label, w, extra = {}) {
   return f;
 }
 // title -> SOLO -> place -> game (its variant) -> LET'S EAT, as a player taps through
-const CARD = { roam0: 'roam', runpub1: 'runpub', runpub3: 'runpub', chonkoff: 'eatoff', chonkoff2: 'eatoff' };
+const CARD = { roam0: 'roam', runpub1: 'runpub', runpub3: 'runpub', bulkoff: 'eatoff', bulkoff2: 'eatoff' };
 export async function soloMenus(p, place, mode) {
   const ev = (f, a) => p.evaluate(f, a);
   await ev(() => document.querySelector('.playbtn').click()); await sleep(500);

@@ -116,7 +116,7 @@ export default async function () {
       const hit = async (scr, sel, tag) => { const box = document.querySelector(`.screen[data-s="${scr}"]`), P = new DomPanel(new THREE.Scene(), {}); P.show(() => box); await P.shoot(); P.compose();
         const el = document.querySelector(sel), r = el.getBoundingClientRect(), t = P.target({ x: r.left + r.width / 2, y: r.top + r.height / 2 }); out[tag] = !!t && (t === el || el.contains(t) || t.contains(el)) && P.cv.width > 100; P.dispose(); };
       await hit('place', '.mp-ar[data-d="1"]', 'arrow'); await hit('place', '.mp-th[data-id="shop"]', 'strip'); await hit('place', '#place-track .scene.cur', 'map');
-      window.__menuShow('mode'); await new Promise(r => setTimeout(r, 700)); await hit('mode', '.flip[data-id="boss"]', 'card'); await hit('mode', '#mode-grid [data-v="runpub3"], #mode-grid [data-v="chonkoff2"]', 'choice');
+      window.__menuShow('mode'); await new Promise(r => setTimeout(r, 700)); await hit('mode', '.flip[data-id="boss"]', 'card'); await hit('mode', '#mode-grid [data-v="runpub3"], #mode-grid [data-v="bulkoff2"]', 'choice');
       return out; });
     C.ok(vr.arrow && vr.strip && vr.map && vr.card && vr.choice, `the headset's panel can't point at the pickers: ${JSON.stringify(vr)}`);
     // ---- in a room the solo-only maps are hidden (and counted out)

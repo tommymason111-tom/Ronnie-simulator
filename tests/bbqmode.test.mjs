@@ -84,15 +84,15 @@ export default async function () {
         C.ok(fight.res === 'won' && fight.fought === 1, `${tag}: spamming taps didn't fight him off: ${JSON.stringify(fight)}`);
         C.ok(fight.feedGone && !fight.ianDown && fight.phase === 'return', `${tag}: a small Ronnie pushing him off should send him back to the grill (not floor him): ${JSON.stringify(fight)}`);
         // 4) no taps: force-fed. The eat meter drops, BLEURGH, a short stun
-        const fail = await p.evaluate(() => { const m = RS.director.bbqm, G = RS.G, P = RS.player; RS.addChonk(20); const before = G.chonk; m.setPhase('feed'); m.feedYaw = 0; m.beginFeed('hotdog'); let t = 0;
+        const fail = await p.evaluate(() => { const m = RS.director.bbqm, G = RS.G, P = RS.player; RS.addBulk(20); const before = G.bulk; m.setPhase('feed'); m.feedYaw = 0; m.beginFeed('hotdog'); let t = 0;
           while (m.feed && !m.feed.done && t < 10) { RS.sim(0.1); t += 0.1; }
-          const res = m.feed && m.feed.done; return { res, before, after: G.chonk, noEat: P.fx.noEat, slow: P.fx.slow, fed: m.stats.fed, t }; });
+          const res = m.feed && m.feed.done; return { res, before, after: G.bulk, noEat: P.fx.noEat, slow: P.fx.slow, fed: m.stats.fed, t }; });
         C.ok(fail.res === 'lost' && fail.after < fail.before && fail.noEat > 0 && fail.fed === 1, `${tag}: not tapping didn't force-feed you (with a penalty): ${JSON.stringify(fail)}`);
         await p.evaluate(() => RS.sim(3));
         // 5) bigger: pushing him off counts 3 hits, 10-15 slaps floor him, STAGE 5 barges count 3; five times and he gives up
         const big = await p.evaluate(() => { const m = RS.director.bbqm, ian = RS.cast.find(c => c.id === 'ian'), P = RS.player, G = RS.G, out = {};
           const upAgain = () => { let t = 0; while ((ian.down || ian.state !== 'act') && t < 15) { RS.sim(0.1); t += 0.1; } RS.sim(0.5); };
-          RS.addChonk(100 - G.chonk); out.stage = G.stage;
+          RS.addBulk(100 - G.bulk); out.stage = G.stage;
           upAgain(); m.hits = 0; m.setPhase('force'); m.t = 20; m.feedYaw = 0; m.setPhase('feed'); m.beginFeed('burger'); const cv = RS.renderer.domElement;
           for (let i = 0; i < 60 && m.feed && !m.feed.done; i++) { cv.dispatchEvent(new PointerEvent('pointerdown', { bubbles: true })); RS.sim(1 / 6); }
           RS.sim(0.3); out.pushKO = ian.down; out.pushHits = m.hits; out.need = m.need; out.ko1 = m.stats.ko; RS.sim(1.5);
@@ -101,7 +101,7 @@ export default async function () {
           out.slap = ian.slap(part, ian.headPos(new RS.THREE.Vector3()), new RS.THREE.Vector3(-4.2, 0, 0)); RS.sim(0.1); out.downAfterOne = ian.down;
           let n = 1; for (; n < 30 && !ian.down; n++) { ian.slapCool = 0; m.hitAt = 0; ian.slap(part, ian.headPos(new RS.THREE.Vector3()), new RS.THREE.Vector3(-4.2, 0, 0)); RS.sim(1 / 30); }
           out.slaps = n; RS.sim(0.3); out.ko2 = m.stats.ko; RS.sim(1.5);
-          upAgain(); RS.addChonk(140 - G.chonk); out.stage2 = G.stage;
+          upAgain(); RS.addBulk(140 - G.bulk); out.stage2 = G.stage;
           // walk straight into him (the last of the five: he gives up, and that's the game)
           m.stats.ko = 4; m.hits = m.need - 3; const end0 = RS.director.end; window.__ended = 0; RS.director.end = () => { window.__ended++; };
           open();

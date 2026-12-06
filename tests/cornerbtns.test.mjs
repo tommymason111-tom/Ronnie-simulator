@@ -7,7 +7,7 @@ import { launch, newPage, sleep, checker } from './lib/game.mjs';
 import { startRoomHost } from './lib/roomhost.mjs';
 import { ev, openMenu, hostRoom, joinRoom, readyUp, pickGame, tapIn } from './lib/room.mjs';
 const PLACES = (process.env.PLACES || 'pub,shop,garden,restaurant').split(',');
-const MODES = { pub: ['everyone', 'chonkoff', 'runpub', 'boss', 'imposter', 'prophunt', 'snd', 'roam'], shop: ['sweep', 'prophunt', 'snd'], garden: ['bbq', 'boss', 'prophunt', 'snd'] };
+const MODES = { pub: ['everyone', 'bulkoff', 'runpub', 'boss', 'imposter', 'prophunt', 'snd', 'roam'], shop: ['sweep', 'prophunt', 'snd'], garden: ['bbq', 'boss', 'prophunt', 'snd'] };
 const SIZES = [[390, 844], [844, 390]];
 
 // (in the page) each of the corner's buttons: shown, on screen, in the top-right, what a tap on it would press
@@ -59,7 +59,7 @@ export default async function () {
       }
       // the READY card for a new game, and the end of a game
       if (place === 'pub') {
-        for (const p of [H, G]) await ev(p, () => RS.newGame('chonkoff')); await sleep(2000);
+        for (const p of [H, G]) await ev(p, () => RS.newGame('bulkoff')); await sleep(2000);
         await ev(H, () => { document.getElementById('menu-btn').click(); document.getElementById('pause-restart').click(); }); await sleep(2000);
         for (const p of [H, G]) await check(p, 'the READY card');
         await ev(H, () => { const x = document.querySelector('#rc-card .rc-x'); if (x) x.click(); }); await sleep(1000);

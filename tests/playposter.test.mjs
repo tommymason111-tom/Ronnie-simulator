@@ -5,7 +5,7 @@
 // SHOT_DIR: where the screenshots go (poster_phone.png, poster_vr.png, poster-<w>x<h>-<mode>.png).
 import { launch, newPage, checker, sleep } from './lib/game.mjs';
 
-const PLACE = { sweep: 'shop', bbq: 'garden', date: 'restaurant', chonkoff2: 'bedroom' };
+const PLACE = { sweep: 'shop', bbq: 'garden', date: 'restaurant', bulkoff2: 'bedroom' };
 
 // in the page: what's wrong with the poster as it stands
 function inspect() {

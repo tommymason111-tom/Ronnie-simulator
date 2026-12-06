@@ -20,7 +20,7 @@ export default async function () {
   try {
     if (ONLY.includes('hud')) for (const size of SIZES) { const p = await newPage(b, VIEW[size]);
       try {
-        await startGame(p, { place: 'pub', mode: 'chonkoff' });
+        await startGame(p, { place: 'pub', mode: 'bulkoff' });
         await p.evaluate(CHECK);
         const s0 = await p.evaluate(() => { RS.renderer.setAnimationLoop(null); RS.sim(0.3, 1 / 30); const sec = document.getElementById('eo-sec'), hud = document.getElementById('eo-hud');
           return { t: RS.director.timeLeft, box: !!(RS.player.wrist && RS.player.wrist.visible), hud: !!(hud && hud.checkVisibility()), sec: sec && sec.textContent }; });
@@ -69,7 +69,7 @@ export default async function () {
     // THE QUEST: no DOM HUD; the wrist box has the clock, the food and the calories
     if (ONLY.includes('quest')) { const p = await newPage(b, { width: 700, height: 500, xr: true });
       try {
-        await p.goto('http://game.local/index.html?go=1&place=pub&mode=chonkoff');
+        await p.goto('http://game.local/index.html?go=1&place=pub&mode=bulkoff');
         await p.waitForFunction(() => window.RS && document.body.classList.contains('ready'), null, { timeout: 180000 });
         await p.waitForFunction(() => !document.querySelector('#loadscreen.on'), null, { timeout: 120000 }).catch(() => {});
         await p.evaluate(() => { RS.renderer.xr.setFramebufferScaleFactor(0.12); document.getElementById('enter-vr').click(); });
@@ -83,16 +83,16 @@ export default async function () {
       } finally { await p.context().close(); } }
 
     // THE RECEIPT STAYS: every timed mode's end, on an upright phone, 5s after (a room guest's end too)
-    if (ONLY.includes('receipt')) for (const [place, modes] of [['pub', ['chonkoff', 'chonkoff2', 'runpub1', 'boss', 'snd', 'guest']], ['shop', ['sweep']], ['garden', ['bbq']], ['restaurant', ['date']]]) {
+    if (ONLY.includes('receipt')) for (const [place, modes] of [['pub', ['bulkoff', 'bulkoff2', 'runpub1', 'boss', 'snd', 'guest']], ['shop', ['sweep']], ['garden', ['bbq']], ['restaurant', ['date']]]) {
       const p = await newPage(b, VIEW.portrait);
       try {
-        await startGame(p, { place, mode: modes[0] === 'guest' ? 'chonkoff' : modes[0] });
+        await startGame(p, { place, mode: modes[0] === 'guest' ? 'bulkoff' : modes[0] });
         await p.evaluate(() => RS.renderer.setAnimationLoop(null));
         for (const mode of modes) {
           const r = await p.evaluate(async ([mode, RCs]) => { const RC = eval(RCs), D = RS.director;
-            if (mode === 'guest') { RS.newGame('chonkoff'); RS.sim(1, 1 / 30); D.running = false; RS.mp.on_end({ t: 'end', lines: [['MODE', 'EAT-OFF'], ['EAT SCORE', 1], ['FOOD EATEN', 3]] }); }      // (a room guest: the host's 'end')
+            if (mode === 'guest') { RS.newGame('bulkoff'); RS.sim(1, 1 / 30); D.running = false; RS.mp.on_end({ t: 'end', lines: [['MODE', 'EAT-OFF'], ['EAT SCORE', 1], ['FOOD EATEN', 3]] }); }      // (a room guest: the host's 'end')
             else { if (RS.G.over || D.mode !== mode) RS.newGame(mode); RS.sim(2, 1 / 30);
-              if (mode === 'chonkoff2') { D.end(); RS.sim(0.5, 1 / 30); RS.newGame('chonkoff2'); RS.sim(2, 1 / 30); }      // (player one's go, then player two's: the final receipt)
+              if (mode === 'bulkoff2') { D.end(); RS.sim(0.5, 1 / 30); RS.newGame('bulkoff2'); RS.sim(2, 1 / 30); }      // (player one's go, then player two's: the final receipt)
               RS.player.rig.position.x += 3; RS.player.rig.position.z += 3; RS.sim(0.1, 1 / 30);      // (you've walked about: the old bug's world-space receipt happened to land in view at some spawns)
               D.end(); }
             RS.sim(0.2, 1 / 30); const at0 = RC();
@@ -100,7 +100,7 @@ export default async function () {
             return { at0, at5: RC() }; }, [mode, `(${RC})`]);
           console.log(`  receipt ${place}/${mode}: ${JSON.stringify(r.at5)}`);
           C.ok(r.at5.ok, `${place}/${mode}: the receipt isn't up 5s after the end (it was ${r.at0.ok ? '' : 'not '}at the end): ${JSON.stringify(r.at5)}`);
-          if (mode === 'sweep' || mode === 'chonkoff') await shot(p, `receipt-${mode}-5s`);
+          if (mode === 'sweep' || mode === 'bulkoff') await shot(p, `receipt-${mode}-5s`);
         }
         C.ok(!p.errors.length, `${place} page errors: ` + [...new Set(p.errors)].slice(0, 3).join(' | '));
       } finally { await p.context().close(); } }

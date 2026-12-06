@@ -8,7 +8,7 @@ export default async function () {
   const C = checker('awards'), b = await launch(), dir = process.env.SHOT_DIR || '/tmp';
   try {
     const p = await newPage(b, { width: 390, height: 844, mobile: true });
-    await startGame(p, { place: 'pub', mode: 'chonkoff' });
+    await startGame(p, { place: 'pub', mode: 'bulkoff' });
     await p.click('#play-flat').catch(() => {});
     const r = await p.evaluate(async () => {
       RS.renderer.setAnimationLoop(null); const P = RS.player, G = RS.G, D = RS.director, out = {};
@@ -16,7 +16,7 @@ export default async function () {
       RS.sim(1, 1 / 30);
       const food = () => RS.items.items.filter(x => !x.dead && !x.heldBy && !x.def.drink && !x.def.prop && !x.def.veg && !x.def.poop).sort((a, b) => a.pos.distanceTo(P.head) - b.pos.distanceTo(P.head))[0];
       let bites = 0;
-      for (let i = 0; i < 40 && bites < 22; i++) { let it = P.flatHolder.held || food(); if (!it) break; if (!P.flatHolder.held) P.flatGrab(it); const s0 = G.chonk; for (let k = 0; k < 30 && G.chonk === s0; k++) { P.flatEat(); RS.sim(1 / 30, 1 / 30); } if (G.chonk > s0) bites++; RS.sim(0.1, 1 / 30); }
+      for (let i = 0; i < 40 && bites < 22; i++) { let it = P.flatHolder.held || food(); if (!it) break; if (!P.flatHolder.held) P.flatGrab(it); const s0 = G.bulk; for (let k = 0; k < 30 && G.bulk === s0; k++) { P.flatEat(); RS.sim(1 / 30, 1 / 30); } if (G.bulk > s0) bites++; RS.sim(0.1, 1 / 30); }
       // throw things straight at Tommy
       const T = RS.tommy; let thrown = 0;
       for (let i = 0; i < 4; i++) { const it = food(); if (!it || !T) break; const tp = T.pos ? T.pos.clone() : null; if (!tp) break; tp.y = 1.2; P.flatGrab(it); it.pos.copy(tp).add({ x: 0.6, y: 0.1, z: 0 }); it.prev.copy(it.pos); P.flatThrow(7); it.vel.set(-6, 0, 0); thrown++; RS.sim(0.4, 1 / 30); }
@@ -27,7 +27,7 @@ export default async function () {
       out.stampedDone = D.awardShown == null && !D.stamping; out.stampDbg = { shown: D.awardShown, stamping: D.stamping, vis: D.receipt.visible, same: D.lastLines === D.lastLines };
       out.png = D.rc.toDataURL('image/png');
       // the next game: counting from zero, and doing nothing gets the medal
-      RS.newGame ? RS.newGame('chonkoff') : D.start('chonkoff'); RS.sim(0.5, 1 / 30);
+      RS.newGame ? RS.newGame('bulkoff') : D.start('bulkoff'); RS.sim(0.5, 1 / 30);
       out.afterKeys = Object.keys(stats).filter(k => k !== 't0' && stats[k] > (k === 'walk' ? 1 : 0)).map(k => k + '=' + stats[k]); out.after = out.afterKeys.length;
       D.end(); RS.sim(0.1, 1 / 30); out.idle = (D.awardsFor || []).map(a => a[1]);
       return out; });

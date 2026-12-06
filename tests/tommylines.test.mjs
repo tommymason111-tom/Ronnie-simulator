@@ -57,7 +57,7 @@ export default async function () {
       for (const bank of ['greet', 'chatter', 'idle', 'eat', 'drink', 'hit', 'slap']) for (let i = 0; i < 60; i++) { const l = t.line(bank); if (l) said.push(l); if (l && RX.test(l)) bad.push(bank + ': ' + l); }
       const squad = []; for (const c of RS.cast) if (c !== t && c.line) for (let i = 0; i < 30; i++) { const l = c.line('chatter'); if (l && SQ.test(l)) squad.push(c.id + ': ' + l); }
       // a size up while behind the bar: the line that goes with it
-      const sz = []; const s0 = t.say.bind(t); t.say = (x, pri) => { sz.push(x); return true; }; RS.addChonk && RS.addChonk(400); RS.sim(0.5); t.say = s0;
+      const sz = []; const s0 = t.say.bind(t); t.say = (x, pri) => { sz.push(x); return true; }; RS.addBulk && RS.addBulk(400); RS.sim(0.5); t.say = s0;
       return { mode: RS.director.mode, n: said.length, bad, squad, sz: sz.filter(x => typeof x === 'string' && RX.test(x)) }; }, [GYM_WEIGHT.source, SQUAD_RX.source]);
     C.ok(r.mode === 'runpub' && r.n > 300, `Run the Pub: Tommy didn't say his lines (${r.mode}, ${r.n})`);
     C.ok(!r.bad.length, `Run the Pub: Tommy on Ronnie's weight / the gym: ${r.bad.slice(0, 3).join(' | ')}`);

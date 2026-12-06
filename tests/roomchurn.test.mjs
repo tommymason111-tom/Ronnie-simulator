@@ -72,7 +72,7 @@ export default async function () {
       await done();
     }
     if (ONLY.includes('overback')) {
-      const [H, G] = await room(2, 'pub', 'chonkoff');
+      const [H, G] = await room(2, 'pub', 'bulkoff');
       await ev(H, () => { RS.director.timeLeft = 0.3; }); await sleep(3000);
       const over = await ev(G, () => RS.G.over); C.ok(over, 'the guest\'s game didn\'t end');
       await ev(H, () => document.getElementById('over-leave').click());

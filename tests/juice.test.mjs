@@ -13,7 +13,7 @@ export default async function () {
   const C = checker('juice'), b = await launch();
   try {
     const p = await newPage(b, { width: 390, height: 844, mobile: true });
-    await startGame(p, { place: 'pub', mode: 'chonkoff' });
+    await startGame(p, { place: 'pub', mode: 'bulkoff' });
     await p.click('#play-flat').catch(() => {});
     const r = await p.evaluate(() => {
       RS.renderer.setAnimationLoop(null); const P = RS.player, G = RS.G, J = RS.juice, out = {}, V = RS.THREE.Vector3;
@@ -25,7 +25,7 @@ export default async function () {
       // bites charging: 9 quick bites
       let m = mark(); for (let i = 0; i < 9; i++) { RS.bite(food('doughnut')); sim(0.2); } out.charge = since(m);
       // growing a size
-      m = mark(); const s0 = G.stage; RS.addChonk(Math.max(1, (RS.G.chonk || 0) + 60)); out.grew = G.stage > s0; out.stageNow = since(m); sim(0.5); out.stage = since(m);
+      m = mark(); const s0 = G.stage; RS.addBulk(Math.max(1, (RS.G.bulk || 0) + 60)); out.grew = G.stage > s0; out.stageNow = since(m); sim(0.5); out.stage = since(m);
       // your throw connecting with one of the squad
       m = mark(); const c = RS.cast.find(c => c.rag && c.rag.list && c.rag.list.length && c.partAt);
       if (c) { const h = c.headPos(new V()); h.y -= 0.3; const d = h.clone().sub(P.head).normalize(); const it = RS.items.spawn('burger', h.clone().addScaledVector(d, -0.2), d.multiplyScalar(8)); it.thrownByPlayer = true; it.spawnScale = 1; for (let i = 0; i < 10 && !since(m).length; i++) sim(1 / 30); }

@@ -1,5 +1,5 @@
-// A POWER-UP'S CARD NEVER OUTLIVES IT (owner, 2026-12-06: "the double chonk or any power up bit that stays there. Even
-// after count down"). The reel card at the top (×2 DOUBLE CHONK!) and the countdown chips go when the power-up does: every
+// A POWER-UP'S CARD NEVER OUTLIVES IT (owner, 2026-12-06: "the double bite or any power up bit that stays there. Even
+// after count down"). The reel card at the top (×2 DOUBLE BITE!) and the countdown chips go when the power-up does: every
 // power-up, a second one mid-reel or mid-effect (the same or another), the pause menu open (in a room the game runs on
 // behind it), the tab hidden, sprinting, an attack card up, the round ending or a new game mid-power-up, and big skipped
 // frames. A phone held upright, THE WHOLE SQUAD in the pub.

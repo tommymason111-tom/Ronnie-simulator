@@ -35,7 +35,7 @@ export default async function () {
       const P = CanvasRenderingContext2D.prototype, ft = P.fillText; let big = [];
       P.fillText = function (t, ...a) { const px = parseFloat((this.font.match(/(\d+(?:\.\d+)?)px/) || [])[1]); if (/\p{Extended_Pictographic}/u.test(String(t)) && px > 64) big.push(`${t} at ${px}px`); return ft.call(this, t, ...a); };
       const H = window.__howto, out = [], px = (cv) => cv.getContext('2d').getImageData(0, 0, cv.width, cv.height).data;
-      const jobs = [...H.MODE_IDS.map(id => ['mode', id]), ...H.PLACE_IDS.map(id => ['place', id]), ['mode', 'runpub', 'runpub1'], ['mode', 'runpub', 'runpub3'], ['mode', 'eatoff', 'chonkoff2'], ['mode', 'eatoff', 'chonkoffr'], ['mode', 'imposter', 'imposter2'], ['mode', 'roam', 'roam0']];
+      const jobs = [...H.MODE_IDS.map(id => ['mode', id]), ...H.PLACE_IDS.map(id => ['place', id]), ['mode', 'runpub', 'runpub1'], ['mode', 'runpub', 'runpub3'], ['mode', 'eatoff', 'bulkoff2'], ['mode', 'eatoff', 'bulkoffr'], ['mode', 'imposter', 'imposter2'], ['mode', 'roam', 'roam0']];
       for (const [kind, id, v] of jobs) { big = []; const cv = document.createElement('canvas'); cv.width = 480; cv.height = 300; let err = null; const warn = console.warn; console.warn = (...a) => { err = a.join(' '); };
         try { H.drawArt(cv, kind, id, { t: 1, v }); const a = px(cv), cols = new Set(); for (let i = 0; i < a.length; i += 4 * 37) cols.add((a[i] >> 4) + ',' + (a[i + 1] >> 4) + ',' + (a[i + 2] >> 4));
           H.drawArt(cv, kind, id, { t: 1, k: 1, p: 0.5, v, sel: true }); const b2 = px(cv); let diff = 0; for (let i = 0; i < a.length; i += 4 * 11) if (Math.abs(a[i] - b2[i]) + Math.abs(a[i + 1] - b2[i + 1]) > 30) diff++;

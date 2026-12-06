@@ -9,7 +9,7 @@ const MODES = [
   ['shop', 'sweep', { eat: false, thr: false, box: /TROLLEY/ }],
   ['garden', 'bbq', { eat: true, thr: true, chips: /IAN/ }],
   ['restaurant', 'date', { eat: true, thr: false, chips: /EAT NOW|LOOKING/ }],      // (sat at the table: no throwing, no joystick)
-  ['bedroom', 'chonkoff', { eat: true, thr: true, box: /SECONDS.*kcal/ }],      // (the headset's wrist box: a phone has the eat-off's own HUD, eatoffhud.test.mjs)
+  ['bedroom', 'bulkoff', { eat: true, thr: true, box: /SECONDS.*kcal/ }],      // (the headset's wrist box: a phone has the eat-off's own HUD, eatoffhud.test.mjs)
   ['pub', 'runpub', { eat: false, thr: false }],
   ['pub', 'roam', { eat: true, thr: true, chips: /EATEN/ }],
   ['garden', 'boss', { eat: true, thr: true, big: 'throw' }],

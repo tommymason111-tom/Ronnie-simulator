@@ -78,7 +78,7 @@
     } else if (m === 'date') {      // hearts floating up
       for (let i = 0; i < 5; i++) { const k = (t * 0.25 + i / 5) % 1, x = 180 + Math.sin(k * 8 + i) * 30 + (i - 2) * 22, y = 200 - k * 150, s = 3 + k * 3;
         g.fillStyle = `rgba(232,121,249,${1 - k})`; g.beginPath(); g.moveTo(x, y + s); g.bezierCurveTo(x - s * 2, y - s * 0.5, x - s, y - s * 2, x, y - s * 0.6); g.bezierCurveTo(x + s, y - s * 2, x + s * 2, y - s * 0.5, x, y + s); g.fill(); }
-    } else if (/^chonkoff|^eatoff/.test(m)) {      // a stopwatch ticking
+    } else if (/^bulkoff|^eatoff/.test(m)) {      // a stopwatch ticking
       C(326, 42, 22, '#f4f4f0', 2.5); R(321, 14, 10, 6, '#c33', 1.5); const a = t * 2; L([326, 42, 326 + Math.sin(a) * 16, 42 - Math.cos(a) * 16], '#c33', 2.5); C(326, 42, 2.5, INK, 0);
     } else if (/^runpub/.test(m)) {      // the OPEN sign
       if (Math.floor(t * 1.5) % 4) { RR(198, 126, 30, 10, 2, '#16080a', 1.5); T('OPEN', 213, 131.5, 'bold 7px Arial', '#ff4d6d'); }
@@ -126,7 +126,7 @@
   // and a mate walking past. All drawn once when the screen comes up: after that only CSS moves them)
   const HZ = { pub: 0.76, garden: 0.79, shop: 0.75, restaurant: 0.83, bedroom: 0.7, grid: 0.35 };      // (where the ground starts, down the picture)
   const BANNER = [[/^snd/, 'WHO LEFT THE BAG HERE?'], [/^prophunt/, 'READY OR NOT...'], [/^boss/, 'BOSS FIGHT TONIGHT'], [/^imposter/, 'TRUST NOBODY'], [/^date/, 'TABLE FOR TWO'],
-    [/^sweep/, 'SUPERMARKET SWEEP'], [/^chonkoff|^eatoff/, '60 SECONDS. EAT.'], [/^runpub/, 'LAST ORDERS AT 11'], [/^bbq/, 'BURGERS NEARLY DONE'], [/^roam/, 'ALL YOU CAN EAT'], [/./, 'ALL YOU CAN EAT']];
+    [/^sweep/, 'SUPERMARKET SWEEP'], [/^bulkoff|^eatoff/, '60 SECONDS. EAT.'], [/^runpub/, 'LAST ORDERS AT 11'], [/^bbq/, 'BURGERS NEARLY DONE'], [/^roam/, 'ALL YOU CAN EAT'], [/./, 'ALL YOU CAN EAT']];
   const NIGHTC = [6, 10, 40], mix = (a, b, f) => a.map((v, i) => Math.round(v + (b[i] - v) * f)), rgb = (c) => `rgb(${c[0]},${c[1]},${c[2]})`;
   function avgRow(c, y) { const d = c.getContext('2d').getImageData(0, Math.max(0, Math.min(c.height - 1, y)), c.width, 1).data; let r = 0, gg = 0, b = 0, n = 0;
     for (let i = 0; i < d.length; i += 16) { r += d[i]; gg += d[i + 1]; b += d[i + 2]; n++; } return [r / n, gg / n, b / n].map(Math.round); }

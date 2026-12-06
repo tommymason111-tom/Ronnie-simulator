@@ -77,7 +77,7 @@ async function menu(C, b) {
     // in a game: RESTART ROUND six times as fast as the buttons go, then the game changed six times in a row
     await onTitle(p); await soloMenus(p, 'pub', 'everyone');
     for (let k = 0; k < 6; k++) { await p.evaluate(() => { document.getElementById('menu-btn').click(); document.getElementById('pause-restart').click(); }); await sleep(150); }
-    await p.evaluate(() => { for (const m of ['snd', 'runpub', 'boss', 'chonkoff', 'roam', 'everyone']) { RS.newGame(m); RS.sim(0.1, 1 / 30); } RS.sim(3, 1 / 30); });
+    await p.evaluate(() => { for (const m of ['snd', 'runpub', 'boss', 'bulkoff', 'roam', 'everyone']) { RS.newGame(m); RS.sim(0.1, 1 / 30); } RS.sim(3, 1 / 30); });
     C.ok(await alive(p) && await p.evaluate(() => RS.director.fullMode === 'everyone' && RS.director.running), 'menu: the game didn\'t survive RESTART and GAME MODE mashed');
     await mainMenu(p); await onTitle(p); await sleep(5000);      // (the crash reporter's "killed" check runs on this load)
     const killed = p.crashes.filter(c => c.k === 'killed'), lk = await p.evaluate(() => localStorage.getItem('rs_lastkill'));

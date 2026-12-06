@@ -5,7 +5,7 @@
 //   - a game that isn't one of this place's starts this place's own game instead (Run the Pub crashed in the bedroom)
 import { launch, newPage, startGame, checker } from './lib/game.mjs';
 
-const RUNS = { shop: ['sweep', 'roam', 'roam0'], pub: ['everyone', 'runpub', 'boss', 'chonkoff', 'roam', 'roam0'], garden: ['bbq', 'boss', 'roam'], restaurant: ['date', 'roam'] };
+const RUNS = { shop: ['sweep', 'roam', 'roam0'], pub: ['everyone', 'runpub', 'boss', 'bulkoff', 'roam', 'roam0'], garden: ['bbq', 'boss', 'roam'], restaurant: ['date', 'roam'] };
 
 export default async function () {
   const C = checker('session'), b = await launch();

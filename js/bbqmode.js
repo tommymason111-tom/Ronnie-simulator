@@ -432,7 +432,7 @@ export class BbqMode {
       if (!this.host && this.net) this.net.send({ t: 'bbqR', w: 1, st: G.stage });
     } else {
       this.stats.fed++; track('veg');
-      const before = G.chonk; g.addChonk(-(16 + G.stage * 2)); const lost = Math.round(before - G.chonk);
+      const before = G.bulk; g.addBulk(-(16 + G.stage * 2)); const lost = Math.round(before - G.bulk);
       sfx('bleurgh', null, 1); sfx('gulp', null, 0.7);
       const at = P.head.clone().addScaledVector(P.fwd, 0.8 * P.scale);
       g.words.show('BLEURGH!', at, '#a8d08d', 0.16 * P.scale, 1.5);

@@ -805,7 +805,7 @@ export class DateNight {
   // a mouthful: on the Eat Meter, counted, and seen
   reward(n, at) {
     const g = this.g, d = this.d;
-    g.addChonk(n); d.stats.chonk += n; g.G.eaten = (g.G.eaten || 0) + 1; g.G.wristDirty = true;
+    g.addBulk(n); d.stats.bulk += n; g.G.eaten = (g.G.eaten || 0) + 1; g.G.wristDirty = true;
     this.sneaks++; this.haul += n; track('bites'); track('dnSneak');
     const p = at || (this.third ? this.ronHead().add({ x: 0, y: -0.12, z: -0.12 }) : g.player.mouth.clone().addScaledVector(g.player.fwd, 0.15));
     g.words.show('+' + Math.round(n), p.clone().add({ x: 0, y: 0.18, z: 0 }), '#f0b440', 0.09, 0.7);
@@ -1367,7 +1367,7 @@ export class DateNight {
     if (c) c.dnPose = pen.id === 'mum' ? 'phoneup' : 'cross';
     this.shot(pen.id === 'salad' || pen.id === 'plate' ? 'table' : 'chloe');
     if (pen.id === 'salad') { const veg = hard ? ['broccoli', 'carrot', 'cucumber', 'broccoli', 'sprout'] : soft ? ['carrot'] : ['broccoli', 'carrot', 'cucumber']; veg.forEach((type, i) => { try { g.items.spawn(type, V(T.x - 0.2 + i * 0.1, 0.92, T.z + 0.25)); } catch (e) {} }); this.probation = soft ? 5 : hard ? 14 : 10; }
-    if (pen.id === 'plate') { for (const it of g.items.items.slice()) { if (!it.dead && !it.heldBy && Math.hypot(it.pos.x - T.x, it.pos.z - T.z) < 0.55 && !it.def.veg) { try { g.items.remove(it); g.items.queueRespawn(it.type); } catch (e) {} } } const k = soft ? 8 : hard ? 30 : 15; g.addChonk(-k); this.d.stats.chonk = Math.max(0, this.d.stats.chonk - k); g.words.show(`-${k}`, this.ronHead().add({ x: 0, y: 0.3, z: 0 }), '#ff6b6b', 0.12, 1.4); }
+    if (pen.id === 'plate') { for (const it of g.items.items.slice()) { if (!it.dead && !it.heldBy && Math.hypot(it.pos.x - T.x, it.pos.z - T.z) < 0.55 && !it.def.veg) { try { g.items.remove(it); g.items.queueRespawn(it.type); } catch (e) {} } } const k = soft ? 8 : hard ? 30 : 15; g.addBulk(-k); this.d.stats.bulk = Math.max(0, this.d.stats.bulk - k); g.words.show(`-${k}`, this.ronHead().add({ x: 0, y: 0.3, z: 0 }), '#ff6b6b', 0.12, 1.4); }
     if (pen.id === 'mum') P.effect('noEat', soft ? 4 : hard ? 14 : 8);
     if (pen.id === 'bread') this.shorter = soft ? 1 : hard ? 3 : 2;
     yield this.chloeSay(pen.line);

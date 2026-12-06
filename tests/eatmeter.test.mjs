@@ -25,19 +25,19 @@ export default async function () {
       RS.renderer.setAnimationLoop(null); const P = RS.player, G = RS.G, out = {};
       RS.sim(1, 1 / 30); const progs0 = RS.renderer.info.programs.length, base = P.wristBase || P.wrist.scale.x;
       const food = () => RS.items.items.filter(x => !x.dead && !x.heldBy && !x.def.drink && !x.def.prop && !x.def.veg && !x.def.poop).sort((a, b) => a.pos.distanceTo(P.head) - b.pos.distanceTo(P.head))[0];
-      const biteOnce = () => { let it = P.flatHolder && P.flatHolder.held; if (!it) { it = food(); if (!it) return false; P.flatGrab(it); } const s0 = G.chonk; for (let i = 0; i < 30 && G.chonk === s0; i++) { P.flatEat(); RS.sim(1 / 30, 1 / 30); } return G.chonk > s0; };
+      const biteOnce = () => { let it = P.flatHolder && P.flatHolder.held; if (!it) { it = food(); if (!it) return false; P.flatGrab(it); } const s0 = G.bulk; for (let i = 0; i < 30 && G.bulk === s0; i++) { P.flatEat(); RS.sim(1 / 30, 1 / 30); } return G.bulk > s0; };
       // quick bites: a combo
       const combos = [], kicks = [], fills = [];
       for (let i = 0; i < 6; i++) { biteOnce(); combos.push(G.combo); RS.sim(2 / 30, 1 / 30); kicks.push(+(P.wrist.scale.x / base).toFixed(3)); fills.push([+(G.fillShown || 0).toFixed(3)]); RS.sim(0.25, 1 / 30); }
       out.combos = combos; out.kicks = kicks; out.best = G.bestCombo;
       RS.sim(1.5, 1 / 30); out.settled = +(P.wrist.scale.x / base).toFixed(4);
       // the bar slides: straight after a bite it's behind where it's going, then catches up
-      biteOnce(); const st = STAGES => 0; const want = () => { const S = RS.G; return S.chonk; };
+      biteOnce(); const st = STAGES => 0; const want = () => { const S = RS.G; return S.bulk; };
       out.slide0 = G.fillShown; RS.sim(1.2, 1 / 30); out.slide1 = G.fillShown;
       // a pause ends the combo
       RS.sim(3, 1 / 30); out.afterPause = G.combo;
       // grow a size: the flash
-      const stage0 = G.stage; RS.addChonk ? RS.addChonk(400) : null; out.grew = G.stage > stage0; out.flash = G.meterFlash;
+      const stage0 = G.stage; RS.addBulk ? RS.addBulk(400) : null; out.grew = G.stage > stage0; out.flash = G.meterFlash;
       RS.sim(2, 1 / 30); out.flashGone = G.meterFlash;
       out.built = RS.renderer.info.programs.length - progs0;
       // the meter with a combo on it, drawn: for the screenshot

@@ -1,6 +1,6 @@
 // POWER-UPS: glowing orbs that turn up now and then around the place (in the eating games). Walk into one to get it:
 //   HOOVER MODE   - for a while every bit of food near you flies straight into your mouth (the whole thing, in one go)
-//   DOUBLE CHONK  - everything you eat counts double
+//   DOUBLE BITE  - everything you eat counts double
 //   FOOD RAIN     - a shower of food lands all round you
 //   SUPER SPEED   - you go much faster
 // In multiplayer the host puts them down (everyone sees the same ones) and whoever gets there first gets it.
@@ -14,7 +14,7 @@ import { juice } from './juice.js';
 export const narratorPower = (P) => P.name.charAt(0) + P.name.slice(1).toLowerCase() + '! ' + P.line.charAt(0) + P.line.slice(1).toLowerCase();
 export const POWERUPS = {
   hoover: { name: 'HOOVER MODE', icon: '\uE088', col: 0x00e5ff, css: '#00e5ff', dur: 7, line: 'SUCK IT ALL UP!' },
-  double: { name: 'DOUBLE CHONK', icon: '×2', col: 0xffd400, css: '#f0b440', dur: 15, line: 'EVERYTHING COUNTS DOUBLE!' },
+  double: { name: 'DOUBLE BITE', icon: '×2', col: 0xffd400, css: '#f0b440', dur: 15, line: 'EVERYTHING COUNTS DOUBLE!' },
   rain:   { name: 'FOOD RAIN', icon: '\uE000', col: 0xff6d00, css: '#ff8a1e', dur: 0, line: 'IT\'S RAINING BURGERS!' },
   speed:  { name: 'SUPER SPEED', icon: '\uE063', col: 0x76ff03, css: '#9cff4a', dur: 12, line: 'ZOOM!' },
 };
@@ -138,7 +138,7 @@ export class PowerUps {
   }
 
   // ---------------- hoover ----------------
-  edible(it) { const d = it.def; return !it.dead && !it.heldBy && !it.empty && !it.incoming && !it.sucked && !d.veg && !d.prop && !d.poop && !d.stout && !d.shake && d.chonk > 0; }
+  edible(it) { const d = it.def; return !it.dead && !it.heldBy && !it.empty && !it.incoming && !it.sucked && !d.veg && !d.prop && !d.poop && !d.stout && !d.shake && d.bulk > 0; }
   hoover(dt) {
     const P = this.player, s = P.scale, mouth = P.mouth || P.head, R = 2.4 * Math.max(1, Math.sqrt(s));      // (toned down: it was clearing whole rooms)
     // the vortex in front of you (just a swirl: it doesn't get in the way of seeing)

@@ -3,7 +3,7 @@
 // time. No page errors, no crash reports, and the mode really changes. (Rooms, the test room, the headset and fresh
 // page loads of every mode were swept the same way by hand at 2.31.34; mp/snd/prophunt/vrroom keep those covered.)
 import { launch, newPage, startGame, checker } from './lib/game.mjs';
-const PG = { pub: ['everyone', 'runpub1', 'runpub', 'runpub3', 'boss', 'snd', 'chonkoff', 'chonkoff2', 'roam', 'roam0'], bedroom: ['everyone', 'chonkoff', 'chonkoff2', 'roam', 'roam0'], shop: ['sweep', 'snd', 'roam', 'roam0'], garden: ['bbq', 'boss', 'snd', 'roam', 'roam0'], restaurant: ['date', 'roam', 'roam0'] };
+const PG = { pub: ['everyone', 'runpub1', 'runpub', 'runpub3', 'boss', 'snd', 'bulkoff', 'bulkoff2', 'roam', 'roam0'], bedroom: ['everyone', 'bulkoff', 'bulkoff2', 'roam', 'roam0'], shop: ['sweep', 'snd', 'roam', 'roam0'], garden: ['bbq', 'boss', 'snd', 'roam', 'roam0'], restaurant: ['date', 'roam', 'roam0'] };
 const ONLY = process.env.PLACES ? process.env.PLACES.split(',') : Object.keys(PG);
 export default async function () {
   const C = checker('loads'), b = await launch();

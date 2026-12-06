@@ -1,4 +1,4 @@
-// THE EAT-OFF's HUD (chonkoff, chonkoff2, chonkoffr) on a phone or a computer: no Eat Meter box, the game is the race.
+// THE EAT-OFF's HUD (bulkoff, bulkoff2, bulkoffr) on a phone or a computer: no Eat Meter box, the game is the race.
 // The owner's picks (docs/mockups/topleft.html round 2), top left:
 //   1 PLAYER / 2 PLAYERS  option 1, TUG OF WAR: your face and score against the score to beat (your best, or PLAYER 1's)
 //                         with a bar between that leans to whoever's ahead: stripes running, a spark where the two

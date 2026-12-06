@@ -125,12 +125,12 @@ const say = (G, who, line, gap) => { if (G.S && who) G.S.live(who, line, gap); }
 
 // ================================================================ SHE LOOKS AWAY: CRAM
 export const SRC = {
-  bread: { icon: '\uE03B', label: 'BREAD BASKET', chonk: 4, cheek: 0.13, noise: 0, n: 6 },
-  pasta: { icon: '\uE047', label: 'HER PASTA', chonk: 7, cheek: 0.22, noise: 0.12, n: 4 },
-  next: { icon: '\uE037', label: 'NEXT TABLE', chonk: 9, cheek: 0.26, noise: 0.1, n: 3 },
-  wine: { icon: '\uE013', label: 'HER WINE', chonk: 3, cheek: -0.45, noise: 0.05, n: 2, gulp: true },
-  chips: { icon: '\uE014', label: 'SIDE OF CHIPS', chonk: 5, cheek: 0.15, noise: 0.04, n: 5 },
-  butter: { icon: '\uE041', label: 'THE BUTTER', chonk: 6, cheek: 0.1, noise: 0, n: 3 },
+  bread: { icon: '\uE03B', label: 'BREAD BASKET', bulk: 4, cheek: 0.13, noise: 0, n: 6 },
+  pasta: { icon: '\uE047', label: 'HER PASTA', bulk: 7, cheek: 0.22, noise: 0.12, n: 4 },
+  next: { icon: '\uE037', label: 'NEXT TABLE', bulk: 9, cheek: 0.26, noise: 0.1, n: 3 },
+  wine: { icon: '\uE013', label: 'HER WINE', bulk: 3, cheek: -0.45, noise: 0.05, n: 2, gulp: true },
+  chips: { icon: '\uE014', label: 'SIDE OF CHIPS', bulk: 5, cheek: 0.15, noise: 0.04, n: 5 },
+  butter: { icon: '\uE041', label: 'THE BUTTER', bulk: 6, cheek: 0.1, noise: 0, n: 3 },
 };
 // o: { pool: [source keys], rounds, lvl, away (angle she looks off at), pose, fakeText, again: [her lines between rounds], mutter: [lines while busy] }
 export function cramGame(o) {
@@ -189,7 +189,7 @@ export function cramGame(o) {
       const k = this.next(), s = SRC[k]; if (!s || this.left[k] <= 0) return;
       this.left[k]--; this.n++; this.last = this.t;
       this.cheeks = Math.max(0, Math.min(1, this.cheeks + s.cheek));
-      bite(this, s.chonk, 0.5, 0.6, s.icon); sfx(s.gulp ? 'gulp' : 'chomp', null, 0.7);
+      bite(this, s.bulk, 0.5, 0.6, s.icon); sfx(s.gulp ? 'gulp' : 'chomp', null, 0.7);
       if (s.gulp) pop(this, 'GULP! CHEEKS EMPTIED', '#ff9ec7', 0.5, 0.35);
       if (r) { r.dnPose = 'cram'; r.lookOverride = k === 'next' ? -0.6 : 0; }
       if (s.noise && (this.phase === 'away') && Math.random() < s.noise) { this.awayT = Math.min(this.awayT, 0.05); this.msg = 'CLATTER! "...what was that?"'; this.msgT = 1.5; shake(this, 0.8); }
@@ -297,7 +297,7 @@ export function conveyorGame(o) {
       if (!z) { pop(this, 'MISSED', '#ccc', 0.5, 0.6); return; }
       z.gone = true;
       if (z.e === (o.trap || '\uE039')) { shake(this, 1.5); this.result = { win: false, reason: o.trapReason || 'sorbet', score: this.score }; return; }
-      if (z.e === (o.veg || '\uE00F')) { S.g.addChonk(-6); shake(this, 0.6); pop(this, 'FRUIT SALAD. BLEURGH -6', '#a8d08d'); sfx('error', null, 0.7); burst(this, 0.5, 0.6, ['\uE043', '\uE043', '\uE043'], 8); return; }
+      if (z.e === (o.veg || '\uE00F')) { S.g.addBulk(-6); shake(this, 0.6); pop(this, 'FRUIT SALAD. BLEURGH -6', '#a8d08d'); sfx('error', null, 0.7); burst(this, 0.5, 0.6, ['\uE043', '\uE043', '\uE043'], 8); return; }
       const v = z.gold ? z.d[1] : z.d[1];
       if (i === 0) { this.chewT = z.gold ? 0.9 : 0.65; bite(this, v, 0.5, 0.65, z.d[0]); sfx('chomp', null, 0.7); if (r) { r.dnPose = 'cram'; setTimeout(() => { if (r.dnPose === 'cram') r.dnPose = null; }, 600); } }
       else { this.stash++; this.stashV += v; pop(this, `STASHED ${z.d[0]}`, '#9fe8ff', 0.5, 0.6); sfx('tap', null, 0.6); burst(this, 0.5, 0.65, ['\uE083'], 4); }
@@ -375,11 +375,11 @@ export function napkinGame(o) {
 // Lewis on the bar), and back to your seat before she's back. Grab while they're looking: "OI!", and the noise brings
 // her back sooner. You don't know exactly when she's done: listen for the flush, then the hand dryer.
 export const SPOTS = [
-  { id: 'next', icon: '\uE001', label: 'NEXT TABLE', n: 3, chonk: 9, guard: 'the diners', gIcon: '\uE07E', at: [-0.55, -0.1, -2.4], pos: [-0.4, 1.55, 0.2], look: [-1.5, 0.8, -1.0], food: [-1.5, -1.0], oi: ['Oi! That\'s my risotto!', 'Ronnie! That was my starter!', 'He\'s eaten my garnish. Who eats a GARNISH?'] },
-  { id: 'trolley', icon: '\uE037', label: 'THE TROLLEY', n: 4, chonk: 11, guard: 'Ben', gIcon: '\uE079', at: [3.2, -0.6, -2.4], pos: [2.6, 1.5, -0.5], look: [4.0, 0.9, -1.8], food: [4.0, -1.8], oi: ['Ronnie! The trolley is for PAYING customers!', 'Put the trifle DOWN, Ron.'] },
-  { id: 'pass', icon: '\uE062', label: 'THE PASS', n: 5, chonk: 13, guard: 'the chef', gIcon: '\uE079', at: [0.6, -4.9, 3.0], pos: [1.2, 1.6, -4.0], look: [0, 1.0, -6.2], food: [0, -6.2], oi: ['SERVICE! ...WHO took table four\'s steak?!', 'Get OUT of my kitchen, you absolute walrus!'] },
-  { id: 'bar', icon: '\uE013', label: 'THE BAR', n: 4, chonk: 12, guard: 'the barman', gIcon: '\uE017', at: [9.6, -1.6, -1.6], pos: [8.6, 1.7, -0.8], look: [11.0, 1.15, -2.6], food: [11.1, -2.5], oi: ['Those olives are for the MARTINIS, sir.', 'Sir, that\'s a garnish tray. Sir. SIR.'] },
-  { id: 'cake', icon: '\uE037', label: 'BIRTHDAY CAKE', n: 6, chonk: 15, guard: null, gIcon: '\uE037', at: [-8.2, -1.0, 1.9], pos: [-7.5, 1.6, -0.8], look: [-9.1, 0.95, -1.9], food: [-9.1, -1.7], oi: [] },
+  { id: 'next', icon: '\uE001', label: 'NEXT TABLE', n: 3, bulk: 9, guard: 'the diners', gIcon: '\uE07E', at: [-0.55, -0.1, -2.4], pos: [-0.4, 1.55, 0.2], look: [-1.5, 0.8, -1.0], food: [-1.5, -1.0], oi: ['Oi! That\'s my risotto!', 'Ronnie! That was my starter!', 'He\'s eaten my garnish. Who eats a GARNISH?'] },
+  { id: 'trolley', icon: '\uE037', label: 'THE TROLLEY', n: 4, bulk: 11, guard: 'Ben', gIcon: '\uE079', at: [3.2, -0.6, -2.4], pos: [2.6, 1.5, -0.5], look: [4.0, 0.9, -1.8], food: [4.0, -1.8], oi: ['Ronnie! The trolley is for PAYING customers!', 'Put the trifle DOWN, Ron.'] },
+  { id: 'pass', icon: '\uE062', label: 'THE PASS', n: 5, bulk: 13, guard: 'the chef', gIcon: '\uE079', at: [0.6, -4.9, 3.0], pos: [1.2, 1.6, -4.0], look: [0, 1.0, -6.2], food: [0, -6.2], oi: ['SERVICE! ...WHO took table four\'s steak?!', 'Get OUT of my kitchen, you absolute walrus!'] },
+  { id: 'bar', icon: '\uE013', label: 'THE BAR', n: 4, bulk: 12, guard: 'the barman', gIcon: '\uE017', at: [9.6, -1.6, -1.6], pos: [8.6, 1.7, -0.8], look: [11.0, 1.15, -2.6], food: [11.1, -2.5], oi: ['Those olives are for the MARTINIS, sir.', 'Sir, that\'s a garnish tray. Sir. SIR.'] },
+  { id: 'cake', icon: '\uE037', label: 'BIRTHDAY CAKE', n: 6, bulk: 15, guard: null, gIcon: '\uE037', at: [-8.2, -1.0, 1.9], pos: [-7.5, 1.6, -0.8], look: [-9.1, 0.95, -1.9], food: [-9.1, -1.7], oi: [] },
 ];
 export function raidGame(o) {
   const spots = [SPOTS[0], ...shuffle(SPOTS.slice(1)).slice(0, 2)].map(s => ({ ...s, left: s.n, oiN: 0, gLook: false, gT: rr(1, 2), closed: false, guard: o.noGuards ? null : s.guard }));
@@ -410,7 +410,7 @@ export function raidGame(o) {
       if (w.left <= 0 || w.closed) return;
       if (w.guard && w.gLook) { w.oiN++; shake(this, 1.2); sfx('error', null, 0.8); pop(this, 'OI!', '#ff3a3a', 0.5, 0.45, 1.5); this.total -= 1.5; S.live(null, `${w.guard[0].toUpperCase() + w.guard.slice(1)}: "${R(w.oi)}"`, 0); if (w.oiN >= 2) { w.closed = true; pop(this, 'SPOT CLOSED', '#ff3a3a', 0.5, 0.6); } return; }
       w.left--; this.n++; const p = S.eatNear(w.food[0], w.food[1], 1.6);
-      bite(this, w.chonk, 0.5, 0.6, w.icon); sfx('chomp', null, 0.7); if (p) S.crumbsAt(p);
+      bite(this, w.bulk, 0.5, 0.6, w.icon); sfx('chomp', null, 0.7); if (p) S.crumbsAt(p);
       if (w.id === 'next' && Math.random() < 0.5) S.diner(w.food, R(w.oi));
       if (w.id === 'cake' && w.left === 0) { pop(this, 'THE WHOLE CAKE!', '#f0b440', 0.5, 0.35, 1.4); burst(this, 0.5, 0.5, ['\uE037', '\uE02A', '\uE061'], 14); }
     },
@@ -632,7 +632,7 @@ export function whackGame(o) {
       const S = this.S;
       if (this.spot) { shake(this, 1.5); this.result = { win: false, reason: o.freezeReason || 'spotlight', score: this.score }; return; }
       const s = this.slots[i]; if (!s) return; this.slots[i] = null;
-      if (s.bad) { this.veg++; S.g.addChonk(-5); shake(this, 1); sfx('error', null, 0.8); pop(this, 'BLEURGH!', '#a8d08d', 0.2 + i * 0.3, 0.55, 1.3); burst(this, 0.2 + i * 0.3, 0.6, [BAD, '\uE028'], 8); if (this.veg >= 2) this.result = { win: false, reason: o.badReason || 'gag', score: this.score }; return; }
+      if (s.bad) { this.veg++; S.g.addBulk(-5); shake(this, 1); sfx('error', null, 0.8); pop(this, 'BLEURGH!', '#a8d08d', 0.2 + i * 0.3, 0.55, 1.3); burst(this, 0.2 + i * 0.3, 0.6, [BAD, '\uE028'], 8); if (this.veg >= 2) this.result = { win: false, reason: o.badReason || 'gag', score: this.score }; return; }
       bite(this, s.c, 0.2 + i * 0.3, 0.6, s.e); sfx('chomp', null, 0.6); if (s.gold) { pop(this, 'GOLDEN!', '#ffb020', 0.5, 0.35, 1.3); shake(this, 0.4); }
       const r = S.ron; if (r) { r.dnPose = 'cram'; setTimeout(() => { if (r.dnPose === 'cram') r.dnPose = null; }, 400); }
     },

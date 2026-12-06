@@ -15,7 +15,7 @@ import { startRoomHost } from './lib/roomhost.mjs';
 const LIBS = ['btncheck.js', 'textcheck.js', 'menucheck.js'].map(f => fs.readFileSync(new URL('./lib/' + f, import.meta.url), 'utf8'));
 const SIZES = [[390, 844, 'phone'], [820, 1180, 'ipad']].filter(s => !process.env.SIZES || process.env.SIZES.includes(s[2]));
 const ONLY = (process.env.ONLY || 'solo,snd,room').split(','), SHOTS = process.env.SHOTS, EMOJI_MAX = 1;
-const SOLO = [['pub', 'roam'], ['pub', 'runpub'], ['garden', 'bbq'], ['restaurant', 'date'], ['bedroom', 'chonkoff'], ['garden', 'boss'], ['shop', 'sweep']];
+const SOLO = [['pub', 'roam'], ['pub', 'runpub'], ['garden', 'bbq'], ['restaurant', 'date'], ['bedroom', 'bulkoff'], ['garden', 'boss'], ['shop', 'sweep']];
 
 export default async function () {
   const C = checker('modemenus'), b = await launch(); let host = null;

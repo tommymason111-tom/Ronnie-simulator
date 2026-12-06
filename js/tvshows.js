@@ -81,12 +81,12 @@ export const SHOWS = [
     const bx = 130 + Math.sin(t * 0.9) * 70 + Math.sin(t * 2.3) * 12, by = 75 + Math.sin(t * 1.3) * 35;
     for (let i = 0; i < 11; i++) { const tx = bx + Math.sin(i * 2.1 + t * 0.7) * (40 + i * 6), ty = 72 + Math.cos(i * 1.7 + t * 0.6) * 45; fig(g, cl(tx, 4, W - 4), cl(ty, 26, H - 10), i < 6 ? a[2] : b[2], t + i); }
     dot(g, '#fff', bx, by, 2.2); const gl = Math.floor(t / 9) % 3, mins = 34 + t * 0.9;
-    bug(g, a[0], b[0], (s % 3) + (gl > 1 ? 1 : 0), Math.floor(s / 3) % 3, mmss(mins * 60), a[2], b[2]); badge(g, 'CHONK SPORTS 1'); } },
+    bug(g, a[0], b[0], (s % 3) + (gl > 1 ? 1 : 0), Math.floor(s / 3) % 3, mmss(mins * 60), a[2], b[2]); badge(g, 'BULK SPORTS 1'); } },
   { id: 'goal-replay', kind: 'football', len: 16, draw(g, t, s) { const [a] = teams(s), k = (t % 5.3) / 5.3, slow = ease(cl(k * 1.3));
     pitch(g, 280); box(g, '#ddd', 170, 30, 4, 80); box(g, '#ddd', 170, 30, 70, 3); g.strokeStyle = 'rgba(255,255,255,0.5)'; g.lineWidth = 0.6; for (let i = 0; i < 12; i++) { line(g, 'rgba(255,255,255,0.5)', 0.6, 174 + i * 6, 33, 174 + i * 6 + (slow > 0.85 ? 8 : 0), 110); }
     const bx = 30 + slow * 160, by = 100 - Math.sin(slow * Math.PI) * 55 + slow * 10; fig(g, 30 + slow * 25, 100, a[2], t * 0.3, 0.4, 1.6); fig(g, 160, 70 + Math.sin(slow * 3) * 20, '#ffd400', t * 0.3, 0.2, 1.6); dot(g, '#fff', bx, by, 3);
     if (slow > 0.9) txt(g, 'GOAL!', W / 2, 50, 30, '#ffd400', 'center', '900');
-    box(g, '#c8102e', 8, 8, 52, 14); txt(g, 'REPLAY', 34, 15, 9, '#fff', 'center'); txt(g, 'SLOW-MO · ANGLE ' + (1 + Math.floor(t / 5.3) % 3), 66, 15, 8); badge(g, 'CHONK SPORTS 1'); } },
+    box(g, '#c8102e', 8, 8, 52, 14); txt(g, 'REPLAY', 34, 15, 9, '#fff', 'center'); txt(g, 'SLOW-MO · ANGLE ' + (1 + Math.floor(t / 5.3) % 3), 66, 15, 8); badge(g, 'BULK SPORTS 1'); } },
   { id: 'penalties', kind: 'football', len: 22, draw(g, t, s) { const [a, b] = teams(s), n = Math.floor(t / 4.2), k = (t % 4.2) / 4.2, side = n % 2, team = side ? b : a;
     box(g, '#36a046', 0, 0, W, H); box(g, '#2a7a36', 0, 0, W, 40); box(g, '#fff', 58, 20, 140, 4); box(g, '#fff', 58, 20, 4, 70); box(g, '#fff', 194, 20, 4, 70);
     for (let i = 0; i < 14; i++) line(g, 'rgba(255,255,255,0.35)', 0.6, 62 + i * 10, 24, 62 + i * 10, 90); line(g, '#fff', 1.4, 20, 90, 236, 90);
@@ -114,7 +114,7 @@ export const SHOWS = [
     g.save(); g.translate(128, 100 - j); box(g, '#222', -14, -36, 28, 40); dot(g, '#e8a888', 0, -44, 10); box(g, '#ff3a3a', -6, -40, 12, 3);
     g.strokeStyle = '#222'; g.lineWidth = 6; g.beginPath(); g.moveTo(-12, -30); g.lineTo(-28, -50 + arm * 10); g.moveTo(12, -30); g.lineTo(28, -50 - arm * 10); g.stroke(); g.restore();
     const say = pick(['REF!!!', 'THAT\'S A JOKE!', 'ARE YOU BLIND?!', 'OFFSIDE!!', 'HE DIVED!'], s, Math.floor(t / 2)); box(g, '#fff', 160, 20, 86, 22); txt(g, say, 203, 31, 10, '#c8102e', 'center', '900');
-    caption(g, 'TOUCHLINE CAM', `${pick(TEAMS, s)[1]} BOSS "NOT HAPPY"`, '#c8102e'); badge(g, 'CHONK SPORTS 2'); } },
+    caption(g, 'TOUCHLINE CAM', `${pick(TEAMS, s)[1]} BOSS "NOT HAPPY"`, '#c8102e'); badge(g, 'BULK SPORTS 2'); } },
   { id: 'var-check', kind: 'football', len: 18, draw(g, t, s) { pitch(g, 120); for (let i = 0; i < 5; i++) fig(g, 60 + i * 34, 60 + (i % 2) * 20, i % 2 ? '#c8102e' : '#1d3fa8', 0, 0, 1.6);
     g.globalAlpha = 0.25 + 0.15 * Math.sin(t * 2); box(g, '#2060ff', 0, 0, W, H); g.globalAlpha = 1; const lx = 110 + Math.sin(t * 0.8) * 30; line(g, '#ff3aff', 1.6, lx, 0, lx + 20, H); line(g, '#3affff', 1.6, lx + 6, 0, lx + 26, H);
     box(g, '#111', 0, 0, W, 22); txt(g, 'VAR CHECK', 8, 11, 12, '#3affff', 'left', '900'); txt(g, t < 13 ? 'POSSIBLE PENALTY' + '.'.repeat(1 + Math.floor(t * 2) % 3) : '', 90, 11, 10);
@@ -127,25 +127,25 @@ export const SHOWS = [
     const left = Math.max(0, 3599 - t * 7); box(g, '#111', 176, 28, 72, 22); txt(g, mmss(left), 212, 39, 14, '#ff3a3a', 'center', '900');
     box(g, '#556', 18, 30, 150, 74); for (let i = 0; i < 4; i++) box(g, '#8899aa', 24 + i * 36, 40, 28, 40); person(g, 92, 74, 1, { t, suit: '#1d3fa8', hair: '#c8a050' });
     for (let i = 0; i < 5; i++) dot(g, ['#c8102e', '#1d3fa8'][i % 2], 30 + i * 28, 104 + Math.abs(Math.sin(t * 6 + i)) * -6, 5);
-    ticker(g, t, [`DONE DEAL: ${pick(TEAMS, s)[1]} SIGN A ROUND MAN FROM THE PUB`, 'FEE "TWO PIES AND A PINT"', 'MEDICAL "WENT AS WELL AS IT COULD"', 'AGENT SPOTTED AT THE CHIPPY'], '#111', 'DEAL'); badge(g, 'CHONK SPORTS 2'); } },
+    ticker(g, t, [`DONE DEAL: ${pick(TEAMS, s)[1]} SIGN A ROUND MAN FROM THE PUB`, 'FEE "TWO PIES AND A PINT"', 'MEDICAL "WENT AS WELL AS IT COULD"', 'AGENT SPOTTED AT THE CHIPPY'], '#111', 'DEAL'); badge(g, 'BULK SPORTS 2'); } },
   { id: 'league-table', kind: 'football', len: 18, draw(g, t, s) { studio(g, '#101830', '#203060'); box(g, '#c8102e', 0, 0, W, 18); txt(g, 'THE TABLE', 8, 9, 11, '#fff', 'left', '900');
     const order = [...TEAMS].sort((p, q) => hash(s + p[0].charCodeAt(1)) - hash(s + q[0].charCodeAt(1))), off = Math.max(0, (t - 3) * 6) % 140;
     g.save(); g.beginPath(); g.rect(0, 20, W, H - 20); g.clip(); order.forEach((tm, i) => { const y = 32 + i * 14 - off; box(g, i % 2 ? 'rgba(255,255,255,0.06)' : 'rgba(255,255,255,0.12)', 6, y - 6, W - 12, 13); box(g, tm[2], 22, y - 4, 6, 9);
-      txt(g, String(i + 1), 12, y, 9); txt(g, tm[1], 32, y, 9); txt(g, String(38 - i * 3 - (s % 3)), 240, y, 9, '#ffd400', 'right'); }); g.restore(); badge(g, 'CHONK SPORTS 2'); } },
+      txt(g, String(i + 1), 12, y, 9); txt(g, tm[1], 32, y, 9); txt(g, String(38 - i * 3 - (s % 3)), 240, y, 9, '#ffd400', 'right'); }); g.restore(); badge(g, 'BULK SPORTS 2'); } },
   { id: 'free-kick', kind: 'football', len: 16, draw(g, t, s) { const k = (t % 5.2) / 5.2; pitch(g, 200); box(g, '#eee', 220, 34, 3, 70); const jump = k > 0.4 && k < 0.6 ? -8 : 0;
     for (let i = 0; i < 4; i++) fig(g, 120, 50 + i * 9 + jump, '#1d3fa8', 0, 0, 1.4); fig(g, 40, 80, '#c8102e', t, k < 0.35 ? 1 : 0, 1.6);
     const bk = cl((k - 0.35) * 2.5), bx = 46 + bk * 176, by = 84 - Math.sin(bk * Math.PI) * 48 + bk * -12 + Math.sin(bk * 4) * 4; dot(g, '#fff', bx, by, 2.6);
-    if (k > 0.82) txt(g, 'TOP BINS!', W / 2, 30, 18, '#ffd400', 'center', '900'); caption(g, 'FREE KICK', `${pick(NAMES, s)} STEPS UP`, '#c8102e'); badge(g, 'CHONK SPORTS 1'); } },
+    if (k > 0.82) txt(g, 'TOP BINS!', W / 2, 30, 18, '#ffd400', 'center', '900'); caption(g, 'FREE KICK', `${pick(NAMES, s)} STEPS UP`, '#c8102e'); badge(g, 'BULK SPORTS 1'); } },
   { id: 'archive', kind: 'football', len: 18, draw(g, t, s) { g.filter = 'grayscale(1) sepia(0.4)'; pitch(g, t * 12); for (let i = 0; i < 10; i++) fig(g, (i * 31 + t * 10) % W, 40 + (i * 29) % 80, i % 2 ? '#222' : '#ddd', t + i); dot(g, '#fff', (60 + t * 14) % W, 70, 2.4); g.filter = 'none';
     for (let i = 0; i < 30; i++) box(g, 'rgba(255,255,255,0.3)', hash(i + Math.floor(t * 12)) * W, hash(i * 3 + Math.floor(t * 12)) * H, 1, 1 + hash(i) * 6);
     box(g, 'rgba(0,0,0,0.6)', 0, H - 18, W, 18); txt(g, `FROM THE ARCHIVE · ${1950 + Math.floor(hash(s) * 30)} · "THE MUD BOWL"`, W / 2, H - 9, 9, '#eee', 'center'); } },
   { id: 'interview', kind: 'football', len: 18, draw(g, t, s) { box(g, '#eee', 0, 0, W, H); const sp = ['PIE BARN', 'KEBAB KING', 'CHIPPY TOWN', 'GRAVY.CO'];
     for (let y = 0; y < 4; y++) for (let x = 0; x < 5; x++) txt(g, sp[(x + y) % 4], 4 + x * 56 + (y % 2) * 20, 12 + y * 34, 9, ['#c8102e', '#1d3fa8', '#0e7a4a', '#ff6d00'][(x + y) % 4], 'left', '900');
     person(g, 128, 64, 1.9, { t, suit: pick(TEAMS, s)[2], tie: null, hair: '#2a1a0a', seed: 2 }); box(g, '#222', 86, 92, 8, 22); dot(g, '#c8102e', 90, 90, 6);
-    caption(g, `${pick(NAMES, s)} · MAN OF THE MATCH`, pick(['"THE BOYS DUG DEEP. I\'M STARVING"', '"ALL CREDIT TO THE KEBAB VAN"', '"WE GO AGAIN. AFTER A PIE"'], s), '#0b1d3a'); badge(g, 'CHONK SPORTS 1'); } },
+    caption(g, `${pick(NAMES, s)} · MAN OF THE MATCH`, pick(['"THE BOYS DUG DEEP. I\'M STARVING"', '"ALL CREDIT TO THE KEBAB VAN"', '"WE GO AGAIN. AFTER A PIE"'], s), '#0b1d3a'); badge(g, 'BULK SPORTS 1'); } },
   { id: 'the-fans', kind: 'football', len: 14, draw(g, t, s) { const [a] = teams(s); box(g, '#333', 0, 0, W, H); for (let r = 0; r < 6; r++) for (let i = 0; i < 14; i++) { const x = i * 19 + (r % 2) * 9, y = 26 + r * 22 - Math.abs(Math.sin(t * 7 + i + r * 2)) * 6;
       box(g, (i + r) % 3 ? a[2] : '#eee', x, y, 14, 16); dot(g, '#e8b898', x + 7, y - 4, 5); }
-    const sx = (t * 50) % (W + 80) - 40; box(g, a[2], sx, 10, 70, 10); txt(g, a[1], sx + 35, 15, 6, '#fff', 'center'); caption(g, 'THE ATMOSPHERE IS ELECTRIC', `${a[1]} FANS IN FULL VOICE`, a[2]); badge(g, 'CHONK SPORTS 1'); } },
+    const sx = (t * 50) % (W + 80) - 40; box(g, a[2], sx, 10, 70, 10); txt(g, a[1], sx + 35, 15, 6, '#fff', 'center'); caption(g, 'THE ATMOSPHERE IS ELECTRIC', `${a[1]} FANS IN FULL VOICE`, a[2]); badge(g, 'BULK SPORTS 1'); } },
 
   // ---------------- NEWS
   { id: 'newsreader', kind: 'news', len: 26, draw(g, t, s) { studio(g, '#0a2a5a', '#06183a'); for (let i = 0; i < 9; i++) box(g, 'rgba(120,180,255,0.10)', i * 30, 0, 14, 104);
@@ -239,12 +239,12 @@ export const SHOWS = [
     dot(g, '#0e7a4a', cx, cy, 6); dot(g, '#c8102e', cx, cy, 3); const n = Math.floor(t / 2) % 4;
     for (let i = 0; i < Math.min(3, n); i++) { const dx = cx + (hash(s + i) - 0.5) * 10, dy = cy - 34 + (hash(s + i + 1) - 0.5) * 8; box(g, '#ddd', dx, dy - 1, 14, 2); box(g, '#ffd400', dx + 12, dy - 3, 5, 6); }
     box(g, '#1a1a3a', 160, 10, 90, 70); txt(g, pick(NAMES, s), 166, 22, 9); txt(g, String(501 - (Math.floor(t / 8) * 180) % 360), 244, 22, 10, '#ffd400', 'right', '900'); txt(g, pick(NAMES, s, 3), 166, 40, 9); txt(g, '321', 244, 40, 10, '#ffd400', 'right', '900');
-    if (n === 3) { txt(g, 'ONE HUNDRED', 205, 100, 11, '#ffd400', 'center', '900'); txt(g, 'AND EIGHTY!', 205, 116, 13, '#ff3a3a', 'center', '900'); } badge(g, 'CHONK SPORTS 3'); } },
+    if (n === 3) { txt(g, 'ONE HUNDRED', 205, 100, 11, '#ffd400', 'center', '900'); txt(g, 'AND EIGHTY!', 205, 116, 13, '#ff3a3a', 'center', '900'); } badge(g, 'BULK SPORTS 3'); } },
   { id: 'snooker', kind: 'game', len: 24, draw(g, t, s) { box(g, '#3a1a0a', 0, 0, W, H); box(g, '#0d6a2e', 14, 12, 228, 120); for (const [x, y] of [[14, 12], [128, 10], [242, 12], [14, 132], [128, 134], [242, 132]]) dot(g, '#000', x, y, 6);
     const k = (t % 6) / 6, hit = cl((k - 0.3) * 2), cbx = 60 + hit * 110, cby = 72 - hit * 10; for (let i = 0; i < 10; i++) { const r = Math.floor(Math.sqrt(i * 2)), x = 180 + r * 7, y = 72 + (i - r * r / 2) * 6 - r * 3; dot(g, '#c8102e', x + (hit > 0.95 && i === 0 ? (k - 0.78) * 300 : 0), y + (hit > 0.95 && i === 0 ? -(k - 0.78) * 260 : 0), 3.5); }
     [['#ffd400', 70, 40], ['#0e7a4a', 70, 104], ['#7a4a2a', 70, 72], ['#1d3fa8', 128, 72], ['#ff69b4', 168, 72], ['#111', 220, 72]].forEach(([c, x, y]) => dot(g, c, x, y, 3.5)); dot(g, '#fff', cbx, cby, 3.5);
     if (k < 0.3) line(g, '#c8a060', 2.5, 60 - 8 - (0.3 - k) * 60, 72 + 2, 60 - 80, 76 + 6);
-    box(g, 'rgba(0,0,0,0.75)', 0, H - 16, W, 16); txt(g, `${pick(NAMES, s)} ${24 + Math.floor(t)}`, 8, H - 8, 9); txt(g, `${pick(NAMES, s, 4)} 61`, 248, H - 8, 9, '#fff', 'right'); txt(g, 'FRAME 3', W / 2, H - 8, 8, '#ffd400', 'center'); badge(g, 'CHONK SPORTS 3'); } },
+    box(g, 'rgba(0,0,0,0.75)', 0, H - 16, W, 16); txt(g, `${pick(NAMES, s)} ${24 + Math.floor(t)}`, 8, H - 8, 9); txt(g, `${pick(NAMES, s, 4)} 61`, 248, H - 8, 9, '#fff', 'right'); txt(g, 'FRAME 3', W / 2, H - 8, 8, '#ffd400', 'center'); badge(g, 'BULK SPORTS 3'); } },
   { id: 'car-boot-cash', kind: 'game', len: 22, draw(g, t, s) { box(g, '#9ad0f0', 0, 0, W, 60); box(g, '#7ab04a', 0, 60, W, 84); for (let i = 0; i < 3; i++) { box(g, ['#c8102e', '#1d3fa8', '#eee'][i], 10 + i * 84, 50, 60, 26); box(g, '#333', 18 + i * 84, 70, 10, 10); box(g, '#333', 52 + i * 84, 70, 10, 10); }
     const item = pick(['A CHINA PIG', 'A DECANTER', 'A SIGNED PIE TIN', 'A BRASS OWL'], s, Math.floor(t / 11)); box(g, '#f0e8d8', 90, 84, 76, 40); dot(g, '#d8a0a0', 128, 100, 10 + Math.sin(t * 2));
     const price = Math.max(1, Math.round(40 + Math.sin(t * 0.9 + s) * 35)); box(g, '#111', 176, 86, 70, 24); txt(g, '£' + price, 211, 98, 14, price > 40 ? '#3ae060' : '#ff4040', 'center', '900');

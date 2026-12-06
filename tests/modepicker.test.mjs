@@ -60,9 +60,9 @@ export default async function () {
       await p.evaluate(() => document.querySelector('#mode-grid [data-v="runpub3"]').click()); await sleep(300);
       await p.evaluate(() => document.querySelector('.flip[data-id="eatoff"]').click()); await sleep(300);
       const eo = await p.evaluate(() => [...document.querySelectorAll('#mode-grid .mp-step [data-v]')].map(b => b.dataset.v));
-      C.ok(eo.join() === 'chonkoff,chonkoff2', `the eat-off's players (on your own): ${eo}`);
-      await p.evaluate(() => document.querySelector('#mode-grid [data-v="chonkoff2"]').click()); await sleep(300);
-      const eo2 = await p.evaluate(() => document.querySelector('#mode-grid [data-v="chonkoff2"]').classList.contains('on'));
+      C.ok(eo.join() === 'bulkoff,bulkoff2', `the eat-off's players (on your own): ${eo}`);
+      await p.evaluate(() => document.querySelector('#mode-grid [data-v="bulkoff2"]').click()); await sleep(300);
+      const eo2 = await p.evaluate(() => document.querySelector('#mode-grid [data-v="bulkoff2"]').classList.contains('on'));
       await p.evaluate(() => document.querySelector('.flip[data-id="runpub"]').click()); await sleep(300);
       const rp = await p.evaluate(() => document.querySelector('#mode-grid [data-v="runpub3"]').classList.contains('on'));
       C.ok(eo2 && rp, `STEP 2 doesn't remember what's been chosen: ${eo2} ${rp}`);
@@ -85,11 +85,11 @@ export default async function () {
       await p.evaluate(() => document.getElementById('menu-btn').click()); await sleep(600);
       await p.evaluate(() => document.getElementById('pause-mode').click()); await sleep(700);
       const ids = await p.evaluate(() => [...document.querySelectorAll('#pause-mode-list .flip')].map(c => c.dataset.id));
-      C.ok(ids.includes('eatoff') && ids.includes('runpub') && !ids.some(i => /^(chonkoff|runpub[13]|roam0)/.test(i)) && new Set(ids).size === ids.length, `the pause menu lists the variants as their own cards: ${ids}`);
+      C.ok(ids.includes('eatoff') && ids.includes('runpub') && !ids.some(i => /^(bulkoff|runpub[13]|roam0)/.test(i)) && new Set(ids).size === ids.length, `the pause menu lists the variants as their own cards: ${ids}`);
       C.ok(await p.evaluate(() => document.querySelector('#pause-mode-list .flip.now') && document.querySelector('#pause-mode-list .flip.now').dataset.id === 'everyone'), 'the game on now isn\'t marked PLAYING');
       await p.evaluate(() => { window.__pickRoot = 'pause-mode-list'; }); await p.evaluate(watch);
       await p.evaluate(() => document.querySelector('#pause-mode-list .flip[data-id="eatoff"]').click()); await sleep(500);
-      await p.evaluate(() => document.querySelector('#pause-mode-list [data-v="chonkoff2"]').click()); await sleep(300);
+      await p.evaluate(() => document.querySelector('#pause-mode-list [data-v="bulkoff2"]').click()); await sleep(300);
       const go = await p.evaluate(() => { const g = document.querySelector('#pause-mode-list .mp-go'); return g && g.textContent; });
       C.ok(/EAT-OFF · 2 PLAYERS/.test(go || ''), `STEP 2's START doesn't name the 2-player eat-off: ${go}`);
       const s1 = await p.evaluate(same); C.ok(s1.same && !s1.gone, `the pause menu's picker rebuilt its cards: ${JSON.stringify(s1)}`);
@@ -97,11 +97,11 @@ export default async function () {
       // the headset's panel (vrdom.js) is a picture of this same page: it draws, and pointing at a card or a choice taps it
       const vr = await p.evaluate(async () => { const { DomPanel } = await import('./js/vrdom.js'), box = document.getElementById('pause-modes'), P = new DomPanel(RS.scene, {}); document.getElementById('pause').classList.add('in-vr'); P.show(() => box);      await P.shoot(); P.compose();
         const at = (el) => { el.scrollIntoView({ block: "center" }); const r = el.getBoundingClientRect(); const t = P.target({ x: r.left + r.width / 2, y: r.top + r.height / 2 }); return t && (t.closest('.flip') || t.closest('button')); };
-        const card = at(document.querySelector('#pause-mode-list .flip.sel')), ch = at(document.querySelector('#pause-mode-list [data-v="chonkoff"]')), oth = at(document.querySelector('#pause-mode-list .flip[data-id="runpub"]'));
+        const card = at(document.querySelector('#pause-mode-list .flip.sel')), ch = at(document.querySelector('#pause-mode-list [data-v="bulkoff"]')), oth = at(document.querySelector('#pause-mode-list .flip[data-id="runpub"]'));
         const out = { w: P.cv.width, h: P.cv.height, card: card && card.dataset.id, choice: ch && ch.dataset.v, other: oth && oth.dataset.id }; P.dispose(); document.getElementById('pause').classList.remove('in-vr'); return out; });
-      C.ok(vr.w > 100 && vr.h > 100 && vr.card === 'eatoff' && vr.choice === 'chonkoff' && vr.other === 'runpub', `the headset's panel of GAME MODE: ${JSON.stringify(vr)}`);
+      C.ok(vr.w > 100 && vr.h > 100 && vr.card === 'eatoff' && vr.choice === 'bulkoff' && vr.other === 'runpub', `the headset's panel of GAME MODE: ${JSON.stringify(vr)}`);
       await p.evaluate(() => document.querySelector('#pause-mode-list .mp-go').click());
-      const ok = await p.waitForFunction(() => RS.director.fullMode === 'chonkoff2', null, { timeout: 30000 }).then(() => true, () => false);
+      const ok = await p.waitForFunction(() => RS.director.fullMode === 'bulkoff2', null, { timeout: 30000 }).then(() => true, () => false);
       C.ok(ok, `START didn't play the 2-player eat-off: ${await p.evaluate(() => RS.director.fullMode)}`);
       C.ok(!p.errors.length, 'pause: page errors: ' + [...new Set(p.errors)].slice(0, 3).join(' | '));
       await p.close(); }
@@ -125,7 +125,7 @@ export default async function () {
       await fits(p, C, 'snd', 'room');
       await p.evaluate(() => document.querySelector('.flip[data-id="eatoff"]').click()); await sleep(300);
       const eo = await p.evaluate(() => [...document.querySelectorAll('#mode-grid .mp-step [data-v]')].map(b => b.dataset.v));
-      C.ok(eo.join() === 'chonkoff,chonkoffr', `the eat-off's choices in a room: ${eo}`);
+      C.ok(eo.join() === 'bulkoff,bulkoffr', `the eat-off's choices in a room: ${eo}`);
       C.ok(!p.errors.length, 'room: page errors: ' + [...new Set(p.errors)].slice(0, 3).join(' | '));
       await p.close(); }
   } finally { await b.close(); if (host) await host.close(); }

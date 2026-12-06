@@ -43,7 +43,7 @@ export default async function () {
           // bites of favourite foods (spaced out past the chit-chat gap)
           for (const t of ['burger', 'pizza', 'doughnut', 'kebab', 'pint', 'can']) { const it = RS.items.spawn(t, RS.player.head.clone().addScaledVector(RS.player.fwd, 0.4)); for (let i = 0; i < 40 && R.debug().busy; i++) await new Promise(r => setTimeout(r, 100)); if (it) RS.bite(it); sim(9); }      // (a clip still loading holds the chit-chat: wait for it in real time)
           // a stage
-          RS.addChonk(30); sim(2);
+          RS.addBulk(30); sim(2);
           // every attacker's attack landing
           for (const key of ['trip', 'tackle', 'beer', 'dating', 'pepsi', 'jig', 'siu', 'bbq', 'rod', 'diet', 'knee', 'flash', 'oasis', 'nutmeg', 'turkey']) { RS.director.lastHit = { who: { id: 'x' }, key, t: performance.now() }; sim(2); }
           // a power-up, idle chatter
@@ -96,7 +96,7 @@ export default async function () {
       await p.waitForFunction(() => RS.director.date && RS.director.date.state === 'play', null, { timeout: 60000 }).catch(() => {});
       const r = await p.evaluate(async () => { const R = RS.ronnie, dn = RS.director.date, w = (t) => new Promise(res => setTimeout(res, t)); const out = {};
         if (dn.scene) dn.endScene(true); dn.nextT = 1e9;      // (no film on and none due: a slow page is otherwise mid-film, waiting on its mini-game)
-        dn.look = false; R.state.lastT = -99; const rnd = Math.random; Math.random = () => 0.01; R.ate({ type: 'burger', def: { chonk: 10 } }); Math.random = rnd; out.sneak = R.said.slice(-1)[0];
+        dn.look = false; R.state.lastT = -99; const rnd = Math.random; Math.random = () => 0.01; R.ate({ type: 'burger', def: { bulk: 10 } }); Math.random = rnd; out.sneak = R.said.slice(-1)[0];
         await w(600); out.capSneak = R.caption() && R.caption().text;
         R.state.lastT = -99; dn.cool = 0; dn.busted('table');
         for (let i = 0; i < 200 && !(dn.cap && dn.cap.name === 'Ronnie'); i++) await w(50);
@@ -109,7 +109,7 @@ export default async function () {
       await p.context().close(); }
 
     // ---- the Sweep and an eat-off
-    for (const [place, mode, poke, want] of [['shop', 'sweep', 'RS.director.sweep.caught++', 'sweep.caught'], ['pub', 'chonkoff', 'RS.director.timeLeft = 10.2', 'eatoff.last']]) {
+    for (const [place, mode, poke, want] of [['shop', 'sweep', 'RS.director.sweep.caught++', 'sweep.caught'], ['pub', 'bulkoff', 'RS.director.timeLeft = 10.2', 'eatoff.last']]) {
       const p = await newPage(b, { width: 390, height: 844, mobile: true });
       await startGame(p, { place, mode });
       const r = await p.evaluate((poke) => { RS.renderer.setAnimationLoop(null); RS.sim(4, 1 / 30); const k0 = RS.ronnie.said.map(x => x.key); RS.ronnie.state.lastT = -99; new Function(poke)(); RS.sim(1, 1 / 30); return { k0, keys: RS.ronnie.said.map(x => x.key) }; }, poke);

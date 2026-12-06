@@ -15,7 +15,7 @@ export default async function () {
     await p.waitForFunction(() => window.__lsShow && window.LoadArt, null, { timeout: 120000 });
     const art = await p.evaluate(async () => {
       const out = {}, cv = document.getElementById('ls-art');
-      for (const place of LoadArt.places) for (const mode of ['roam', 'everyone', 'snd', 'prophunt', 'boss', 'imposter', 'date', 'sweep', 'chonkoff', 'runpub']) {
+      for (const place of LoadArt.places) for (const mode of ['roam', 'everyone', 'snd', 'prophunt', 'boss', 'imposter', 'date', 'sweep', 'bulkoff', 'runpub']) {
         window.__lsShow(place, mode); window.__ls('place'); await new Promise(r => setTimeout(r, 60));
         const g = cv.getContext('2d'), d = g.getImageData(0, 0, cv.width, cv.height).data; let sum = 0, sq = 0, hash = 0, n = 0;
         for (let i = 0; i < d.length; i += 4 * 97) { const v = d[i] * 0.3 + d[i + 1] * 0.59 + d[i + 2] * 0.11; sum += v; sq += v * v; n++; hash = (hash * 31 + (d[i] >> 4) * 256 + (d[i + 2] >> 4)) | 0; }

@@ -1221,7 +1221,7 @@ const NEW_MODE_ART = {
   eatoff: {
     sc: { gy: 196, ppm: 48 },
     bg(g, V, { v }) {
-      const ranked = v === 'chonkoffr';
+      const ranked = v === 'bulkoffr';
       g.fillStyle = '#5a0f1a'; g.fillRect(V.x0, V.y0, V.w, 150 - V.y0);
       for (let x = Math.floor(V.x0 / 16) * 16; x < V.x1; x += 16) { const c = g.createLinearGradient(x, 0, x + 16, 0); c.addColorStop(0, '#7a1424'); c.addColorStop(0.5, '#a01e30'); c.addColorStop(1, '#6a1020'); g.fillStyle = c; g.fillRect(x, V.y0, 16, 150 - V.y0); }      // the curtain
       g.fillStyle = '#d4af37'; g.fillRect(V.x0, 0, V.w, 4); const bn = ['#d32f2f', '#fff', '#1565c0', '#ffd400']; for (let x = Math.floor(V.x0 / 20) * 20, i = 0; x < V.x1; x += 20, i++) { g.fillStyle = bn[Math.abs(i) % 4]; g.beginPath(); g.moveTo(x, 4); g.lineTo(x + 16, 4); g.lineTo(x + 8, 16); g.fill(); }
@@ -1234,7 +1234,7 @@ const NEW_MODE_ART = {
       g.fillStyle = '#5a3a22'; g.fillRect(V.x0, 150, V.w, 4); g.fillStyle = 'rgba(255,220,160,0.12)'; g.fillRect(V.x0, 150, V.w, 1.5);
     },
     draw(g, V, t, { v }) {
-      const ranked = v === 'chonkoffr';
+      const ranked = v === 'bulkoffr';
       // Oliver at the side filming it on his phone
       { const op = F_(g, LOOK.oliver, 300, 152, { la: 0.2, ra: 2.2 + Math.sin(t * 4) * 0.1, re: -0.9, look: -1, mouth: 'open', bob: sn(t, 2.2, 0.8) }); g.fillStyle = '#222'; rr(g, op.r[0] - 5, op.r[1] - 11, 10, 14, 2); g.fill(); }
       // the stopwatch

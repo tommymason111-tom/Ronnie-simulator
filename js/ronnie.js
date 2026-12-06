@@ -169,7 +169,7 @@ function update(dt) {
   modeLines(d0, mode, dt);
 }
 function startLine(mode) {
-  const k = { date: 'date.start', sweep: 'sweep.start', bbq: 'bbq.start', runpub: 'runpub.start', boss: 'boss.start', chonkoff: 'eatoff.start', chonkoff2: 'eatoff.start', chonkoffr: 'eatoff.start' }[mode] || (QUIET_MODES.has(mode) || mode === 'snd' ? null : 'start');
+  const k = { date: 'date.start', sweep: 'sweep.start', bbq: 'bbq.start', runpub: 'runpub.start', boss: 'boss.start', bulkoff: 'eatoff.start', bulkoff2: 'eatoff.start', bulkoffr: 'eatoff.start' }[mode] || (QUIET_MODES.has(mode) || mode === 'snd' ? null : 'start');
   P0.idleT = 20 + Math.random() * 15; P0.m = {}; S.sneakNarr = 0;
   if (k && (mode !== 'roam' || Math.random() < 0.5)) S.queue.push({ at: S.t + 2.2, key: k, o: { force: true } });
 }
@@ -180,7 +180,7 @@ function endLine(mode) {
     else if (mode === 'boss' && d0.boss && d0.boss.over) k = d0.boss.over === 'win' ? 'boss.win' : 'boss.lose';
     else if (mode === 'bbq' && d0.bbqm && d0.bbqm.won != null) k = d0.bbqm.won ? 'win' : 'lose';
     else if (mode === 'snd' && d0.snd && d0.snd.overMsg && d0.snd.mine()) k = d0.snd.overMsg.win === d0.snd.mine().team ? 'win' : 'lose';
-    else if (/^chonkoff/.test(mode)) k = 'eatoff.end';
+    else if (/^bulkoff/.test(mode)) k = 'eatoff.end';
   } catch (e) {}
   S.queue = []; S.queue.push({ at: S.t + 0.8, key: k, o: { force: true } });
 }
@@ -223,7 +223,7 @@ function modeLines(d0, mode, dt) {
     const bs = sd.bomb && sd.bomb.st, pb = ch('bomb', bs); if (pb !== bs && pb != null) { if (bs === 'planted') say('snd.plant', { force: true }); else if (bs === 'defused') say('snd.defuse', { force: true }); }
     if (me) { const k = me.k || 0, pk = ch('k', k); if (pk != null && k > pk) say('snd.kill', { force: true });
       const al = ch('alive', !!me.alive); if (al === true && !me.alive && sd.phase === 'live') say('snd.die', { force: true }); } }
-  else if (/^chonkoff/.test(mode)) { const tl = d0.timeLeft, pt = ch('tl', tl); if (pt != null && pt > 10 && tl <= 10 && tl > 0) say('eatoff.last', { force: true }); }
+  else if (/^bulkoff/.test(mode)) { const tl = d0.timeLeft, pt = ch('tl', tl); if (pt != null && pt > 10 && tl <= 10 && tl > 0) say('eatoff.last', { force: true }); }
 }
 
 // ---------------------------------------------------------------- someone else playing as Ronnie said one

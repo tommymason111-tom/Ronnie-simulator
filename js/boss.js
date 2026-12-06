@@ -736,7 +736,7 @@ export class BossFight {
       let w = best.head ? 1 : 0;
       if (this.st === 'tired' && this.weakSpot(_v3).distanceTo(at) < 0.55 * this.S / 2.25 + it.radius) w = 2;
       else if (this.st === 'tired' && best.head) w = 2;
-      const base = it.def.veg ? 6 : it.def.drink ? 18 : it.def.prop ? 12 : clamp(14 + (it.def.chonk || 10), 14, 50);
+      const base = it.def.veg ? 6 : it.def.drink ? 18 : it.def.prop ? 12 : clamp(14 + (it.def.bulk || 10), 14, 50);
       const dmg = Math.round(Math.min(DMG_CAP, base * this.power * (w === 2 ? 3 : w === 1 ? 2 : this.st === 'tired' ? 1.5 : 1)));
       it.vel.set(-it.vel.x * 0.15, 1.5, -it.vel.z * 0.15); it.temp = true;
       g.crumbs.burst(at, FOOD_COL[it.type] || [0xffd400, 0xff8c1a, 0xffffff], 22, 2.2);

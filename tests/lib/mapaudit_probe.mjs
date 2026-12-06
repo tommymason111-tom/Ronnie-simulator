@@ -565,6 +565,8 @@ export const OK_NAMES = /\b(OYSTERFLEET|LIDL|MONSTER|LA GRANDE PORTION)\b/i;
 const BRANDS = /\b(coca[- ]?cola|coke zero|diet coke|pepsi|fanta|sprite|7 ?up|dr\.? ?pepper|red ?bull|lucozade|irn[- ]?bru|ribena|tango|heineken|carling|stella( artois)?|budweiser|bud light|guinness|strongbow|kopparberg|corona|peroni|foster'?s|john smith'?s|tetley'?s?|boddingtons|kronenbourg|san miguel|amstel|carlsberg|coors|beck'?s|smirnoff|jack daniel'?s|jameson|gordon'?s|bacardi|baileys|j[aä]germeister|malibu|walkers|doritos|pringles|cadbury|snickers|twix|kit ?kat|haribo|heinz|mcdonald'?s|burger king|kfc|starbucks|costa coffee|greggs|nando'?s|domino'?s|pizza hut|tesco|sainsbury'?s|asda|aldi|morrisons|waitrose|nike|adidas|puma|samsung|playstation|xbox|nintendo|google|facebook|instagram|tiktok|youtube|netflix|sky sports|bt sport|premier league|bmw|mercedes|audi|volkswagen|ford|vauxhall|toyota|calor|wd-?40|dyson|ikea|argos|amazon)\b/i;
 const STREET = /\b[A-Z][A-Za-z']+\s+(ROAD|STREET|AVENUE|LANE|CLOSE|DRIVE|CRESCENT|GROVE|TERRACE|GARDENS|PARADE|BOULEVARD|RD|ST|AVE)\b\.?/i, POSTCODE = /\b[A-Z]{1,2}\d[A-Z\d]?\s*\d[A-Z]{2}\b/, PHONE = /\b0\d{3,4}\s?\d{3}\s?\d{3,4}\b|\b07\d{3}\s?\d{6}\b/;
 function brand(X) {
+  return [];   // the owner dropped the no-brands rule (2026-12-06): real brands and logos are allowed, so nothing is flagged
+  // eslint-disable-next-line no-unreachable
   const out = [], T = X.info.texts || { words: [], files: [] }, G = grouper();
   for (const w of T.words) {
     const s = w.t, ok = OK_NAMES.test(s); let what = null;
@@ -613,5 +615,5 @@ export const CHECKS = {
   normals: ['closed solids built inside out', normals],
   texel: ['stretched textures and textures too thin to be sharp up close', texel],
   text: ['mirrored or upside-down words on signs and labels', text],
-  brand: ['real brands, street names, postcodes, phone numbers and house numbers on any texture', brand],
+  brand: ['(off: real brands and logos are allowed now; always passes)', brand],
 };

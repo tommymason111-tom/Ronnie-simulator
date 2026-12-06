@@ -17,7 +17,7 @@ export default async function () {
     // each layout, phone and computer, a few places and modes
     for (const [w, h, mob] of [[390, 844, true], [1280, 720, false], [844, 390, true]]) {
       await p.setViewportSize({ width: w, height: h });
-      for (const [place, mode] of [['pub', 'imposter2'], ['shop', 'sweep'], ['restaurant', 'chonkoff2'], ['garden', 'everyone'], ['bedroom', 'roam']]) {
+      for (const [place, mode] of [['pub', 'imposter2'], ['shop', 'sweep'], ['restaurant', 'bulkoff2'], ['garden', 'everyone'], ['bedroom', 'roam']]) {
         const r = await p.evaluate(async ({ place, mode }) => {
           window.__lsShow(place, mode); window.__ls('place'); await new Promise(r => setTimeout(r, 600));
           const ls = document.getElementById('loadscreen'), vw = innerWidth, vh = innerHeight, bad = [];

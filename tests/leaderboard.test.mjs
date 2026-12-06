@@ -35,8 +35,8 @@ export default async function () {
     // ---- a solo eat-off, and the boards screen
     const p = await newPage(b, { width: 390, height: 844, mobile: true });
     await p.addInitScript(() => { try { localStorage.setItem('rs_mp_name', 'SOLO RON'); localStorage.setItem('rs_mp_char', 'ronnie'); } catch (e) {} });
-    await startGame(p, { place: 'pub', mode: 'chonkoff', extra: '&relay=' + encodeURIComponent(host.url) }); await p.click('#play-flat').catch(() => {});
-    const solo = await p.evaluate(async () => { RS.renderer.setAnimationLoop(null); RS.sim(2, 1 / 30); RS.director.stats.chonk = 250; RS.director.timeLeft = 0.05; RS.sim(0.2, 1 / 30);
+    await startGame(p, { place: 'pub', mode: 'bulkoff', extra: '&relay=' + encodeURIComponent(host.url) }); await p.click('#play-flat').catch(() => {});
+    const solo = await p.evaluate(async () => { RS.renderer.setAnimationLoop(null); RS.sim(2, 1 / 30); RS.director.stats.bulk = 250; RS.director.timeLeft = 0.05; RS.sim(0.2, 1 / 30);
       for (let i = 0; i < 40; i++) { await new Promise(r => setTimeout(r, 100)); if ((RS.director.lastLines || []).some(l => /ONLINE/.test(l[0]))) break; }
       return (RS.director.lastLines || []).filter(l => /ONLINE/.test(l[0])); });
     console.log('  solo receipt: ' + JSON.stringify(solo));
@@ -61,17 +61,17 @@ export default async function () {
     const code = await join(H, 'HOSTY', 'lewis'); await join(G, 'GUESTY', 'chloe', code); await sleep(1500);
     await cl(H, '#room-go'); await sleep(400); await ev(H, () => document.querySelector('.scene[data-id="pub"]').click()); await sleep(300);
     await ev(H, () => document.querySelector('.screen[data-s="place"] .bigbtn').click()); await sleep(500);
-    await ev(H, () => { const c = document.querySelector('.flip[data-id="eatoff"]'); c.click(); document.querySelector('#mode-grid .mp-step [data-v="chonkoffr"]').click(); }); await sleep(300);
-    const picked = await ev(H, () => document.querySelector('#mode-grid .mp-step [data-v="chonkoffr"]').textContent);
+    await ev(H, () => { const c = document.querySelector('.flip[data-id="eatoff"]'); c.click(); document.querySelector('#mode-grid .mp-step [data-v="bulkoffr"]').click(); }); await sleep(300);
+    const picked = await ev(H, () => document.querySelector('#mode-grid .mp-step [data-v="bulkoffr"]').textContent);
     await ev(H, () => document.querySelector('.screen[data-s="mode"] .bigbtn').click()); await sleep(500); await readyUp([G]); await cl(H, '#go');
     for (const q of [H, G]) { await q.waitForFunction(() => document.body.classList.contains('ready'), null, { timeout: 180000 }); }
     for (const q of [H, G]) { await q.waitForFunction(() => window.RS && document.body.classList.contains('ready'), null, { timeout: 180000 }); await ev(q, () => document.getElementById('play-flat').click()); }
     await sleep(2500);
     const modes = await Promise.all([H, G].map(q => ev(q, () => RS.director.mode)));
-    await ev(G, () => { RS.director.stats.chonk = 180; }); await ev(H, () => { RS.director.stats.chonk = 140; RS.director.timeLeft = 0.1; });
+    await ev(G, () => { RS.director.stats.bulk = 180; }); await ev(H, () => { RS.director.stats.bulk = 140; RS.director.timeLeft = 0.1; });
     let res = null; for (let i = 0; i < 40 && !res; i++) { await sleep(500); const r = await Promise.all([H, G].map(q => ev(q, () => (RS.director.lastLines || []).filter(l => l[2]).map(l => l[0] + ' ' + l[1])))); if (r.every(x => x.length >= 3)) res = r; }
     console.log(`  ranked game (${picked}, modes ${modes}): host ${JSON.stringify(res && res[0])} guest ${JSON.stringify(res && res[1])}`);
-    C.ok(modes.every(m => m === 'chonkoffr'), `the ranked eat-off didn't start for both: ${modes}`);
+    C.ok(modes.every(m => m === 'bulkoffr'), `the ranked eat-off didn't start for both: ${modes}`);
     C.ok(res && res.every(x => /1\. GUESTY/.test(x[1]) && /\(\+\d+\)/.test(x[1]) && /2\. HOSTY/.test(x[2]) && /\(-\d+\)/.test(x[2])), `both receipts should show GUESTY winning with ratings: ${JSON.stringify(res)}`);
     for (const [n, q] of [['solo', p], ['host', H], ['guest', G]]) C.ok(!q.errors.length, `${n} page errors: ` + [...new Set(q.errors)].slice(0, 3).join(' | '));
   } finally { await b.close(); await host.close(); }

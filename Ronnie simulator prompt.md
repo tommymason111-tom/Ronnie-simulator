@@ -6,7 +6,7 @@ This document has six parts. PART 1 (sections 1–17) is the game overview. PART
 Create a complete, playable VR comedy game called "RONNIE SIMULATOR" for Meta Quest 3 (Unity 6.3 LTS, URP, OpenXR, XR Interaction Toolkit). Target 90 fps (72 fps absolute minimum) on standalone Quest. Provide the full project structure, every C# script (fully commented), scene setup instructions, prefab lists, ScriptableObject data files, audio import settings and placeholder asset specs.
 
 BUILD ORDER (do not skip ahead):
-  Phase 1 — Core systems: XR rig, grab-and-eat, Chonk Meter, growth blend shapes, eating audio, Tommy NPC with voiced dialogue and ragdoll.
+  Phase 1 — Core systems: XR rig, grab-and-eat, Bulk Meter, growth blend shapes, eating audio, Tommy NPC with voiced dialogue and ragdoll.
   Phase 2 — Level 1 (Ronnie's Bedroom) fully playable end to end, including scorecard, PLUS the full front end from Part 4 (system splash, boot, intro, title screen, main menu, settings, loading screen, pause) so the game launches and loads like a finished product from day one.
   Phase 3 — Levels 2–6, one at a time, each tested before the next.
   Phase 4 — Feature list (section 12), unlocks, Tommy Mode, two-player.
@@ -268,7 +268,7 @@ DYNAMIC JOKES (change with Ronnie's size)
 6. CORE GAMEPLAY LOOP
 =========================================================================
 1. EAT: Grab food with grip, bring it to the mouth collider. Huge chomp animation; crumbs explode in a burst of particles; food bits splat onto the camera lens and slide off.
-2. CHONK METER: each item has a Chonk Value. Fill the meter to stage up.
+2. BULK METER: each item has a Bulk Value. Fill the meter to stage up.
 3. STAGE-UP: big "BWOOMP" inflation sound, screen shake, XR rig scales up, furniture rattles, a narrator announcement, and Tommy delivers a stage-specific voiced line.
 4. MONSTOR MODE: chug a MONSTOR can (tilt the can to the mouth). 10 seconds of double eating speed, glowing green eyes, screen jitter, heartbeat thump, electric-guitar riff. Chain 5 cans for "UNLEASH THE MONSTOR": auto-hoover everything within 3 metres with a jet-engine roar.
 5. COMBOS: eat within 1.5 seconds of the last item to build a multiplier: x2, x3, x5, x10 "ABSOLUTE UNIT". Each tier gets a bigger announcer shout and a Tommy reaction.
@@ -423,7 +423,7 @@ LEVEL 6: FINAL BOSS — THE MONSTOR CAN
 21. THE ROLLING PHASE — past Stage 10, Ronnie rolls Katamari-style, absorbing furniture, cars and buildings; Tommy surfs on top: "this is the most exercise you've done all year."
 22. BUFFET BLACKLIST — WANTED posters everywhere; tiny disguises (moustache, sunglasses, "definitely not Ronnie" badge) that don't fit.
 23. GRAVITY BUG — at max size, NPCs orbit Ronnie screaming; Tommy orbits too, doing sit-ups.
-24. TWO-PLAYER CHONK-OFF — Ronnie vs Tommy race to be biggest; steal each other's food; loser buys the next round of MONSTOR; draws go to the older player (Tommy).
+24. TWO-PLAYER BULK-OFF — Ronnie vs Tommy race to be biggest; steal each other's food; loser buys the next round of MONSTOR; draws go to the older player (Tommy).
 25. CREDITS SCENE — Ronnie, now a moon, does one press-up and causes global tides; Tommy narrates the credits like a nature documentary: "And that... was Ronnie. Born one day too late."
 
 =========================================================================
@@ -452,7 +452,7 @@ LEVEL 6: FINAL BOSS — THE MONSTOR CAN
 46. SLOW-MO REPLAY — after every big moment (a Tommy launch, a 10x combo, a burp shockwave), an instant replay plays from three angles with a sports commentator voice.
 47. THE NECK SEARCH — a side quest to find Ronnie's missing neck, with clues hidden in every level. At the end, the neck is found... inside a sausage roll.
 48. RONNIE AWARDS CEREMONY — between levels, an awards show with categories like "Most Chins in a Single Minute" and "Biggest Shirt Casualty". Tommy hosts in a tuxedo and wins "Best Abs" every year.
-49. PHOTO MODE — freeze time, move the camera around, add stickers ("ABSOLUTE UNIT", "BORN 1 DAY LATE", "CHONK"), and save a picture to send to the real Ronnie.
+49. PHOTO MODE — freeze time, move the camera around, add stickers ("ABSOLUTE UNIT", "BORN 1 DAY LATE", "BULK"), and save a picture to send to the real Ronnie.
 50. THE RONNIE ROAST NIGHT — a finale bonus level styled like a comedy club. Tommy does a full stand-up set about Ronnie (minimum 30 voiced jokes), the crowd laughs, and the player can throw food at Tommy mid-joke to heckle him. He ragdolls off the stage, climbs back on, and says: "I'm just trying to help... and I've got ten more minutes of material."
 
 =========================================================================
@@ -468,8 +468,8 @@ LEVEL 6: FINAL BOSS — THE MONSTOR CAN
 =========================================================================
 15. UI
 =========================================================================
-- Wrist UI (left hand): Chonk Meter, Chin Counter, MONSTOR MODE timer, combo counter, burp gauge, stage name, Snack Radar.
-- Stage names: Little Ronnie → Snacky Ronnie → Chunky Ronnie → Big Ronnie → Very Big Ronnie → Ronnie XL → Ronnie XXL → Absolute Unit → Chonkosaurus → Ronzilla → Ronnie Has His Own Postcode → THE RONNIVERSE.
+- Wrist UI (left hand): Bulk Meter, Chin Counter, MONSTOR MODE timer, combo counter, burp gauge, stage name, Snack Radar.
+- Stage names: Little Ronnie → Snacky Ronnie → Chunky Ronnie → Big Ronnie → Very Big Ronnie → Ronnie XL → Ronnie XXL → Absolute Unit → Bulkosaurus → Ronzilla → Ronnie Has His Own Postcode → THE RONNIVERSE.
 - End-of-level scorecard: total calories, cans chugged, chins gained, furniture destroyed, excuses shouted, Times Tommy Tried To Help, times Tommy reminded you he's older, distance Tommy was launched (metres).
 - Pause menu: a giant pizza box; options on the slices.
 
@@ -508,7 +508,7 @@ LEVEL 6: FINAL BOSS — THE MONSTOR CAN
 =========================================================================
 
 18.1 GROWTH STAGES
-| Stage | Name                         | Chonk needed (cumulative) | XR rig scale | Belly blend | Chins | Footstep SFX         | Camera shake per step | Walk speed |
+| Stage | Name                         | Bulk needed (cumulative) | XR rig scale | Belly blend | Chins | Footstep SFX         | Camera shake per step | Walk speed |
 |-------|------------------------------|---------------------------|--------------|-------------|-------|----------------------|-----------------------|------------|
 | 1     | Little Ronnie                | 0                         | 1.00         | 0%          | 1     | tap                  | 0.00                  | 1.00x      |
 | 2     | Snacky Ronnie                | 100                       | 1.05         | 10%         | 2     | tap-thud             | 0.01                  | 0.97x      |
@@ -518,7 +518,7 @@ LEVEL 6: FINAL BOSS — THE MONSTOR CAN
 | 6     | Ronnie XL                    | 1,000                     | 1.40         | 55%         | 5     | THOOM + rattle       | 0.07                  | 0.82x      |
 | 7     | Ronnie XXL                   | 1,400                     | 1.60         | 66%         | 6     | THOOM + glass clink  | 0.09                  | 0.78x      |
 | 8     | Absolute Unit                | 1,900                     | 1.90         | 76%         | 8     | seismic rumble       | 0.12                  | 0.74x      |
-| 9     | Chonkosaurus                 | 2,500                     | 2.40         | 85%         | 10    | rumble + car alarms  | 0.15                  | 0.70x      |
+| 9     | Bulkosaurus                 | 2,500                     | 2.40         | 85%         | 10    | rumble + car alarms  | 0.15                  | 0.70x      |
 | 10    | Ronzilla                     | 3,300                     | 3.20         | 92%         | 12    | (rolling — no steps) | 0.18 (rolling)        | roll       |
 | 11    | Ronnie Has His Own Postcode  | 4,300                     | 5.00         | 97%         | 15    | earthquake siren     | 0.22                  | roll       |
 | 12    | THE RONNIVERSE               | 5,500                     | 10.00+       | 100%        | ∞ (texture scroll) | cosmic boom | 0.25          | roll/float |
@@ -540,7 +540,7 @@ Notes:
 - Dropping food breaks the combo with the "NOOOOOO" slow-mo.
 
 18.3 MONSTOR ENERGY
-| Item                  | Chonk | MONSTOR MODE | Burp gauge fill | Notes |
+| Item                  | Bulk | MONSTOR MODE | Burp gauge fill | Notes |
 |-----------------------|-------|------------|-----------------|-------|
 | MONSTOR can (500ml)     | 15    | 10s        | 20%             | Tilt > 60° to chug; 1.2s chug time |
 | MONSTOR Ultra Mega (2L) | 40    | 20s        | 50%             | Needs two hands; 3s chug with escalating gulp SFX |
@@ -573,7 +573,7 @@ Notes:
 =========================================================================
 For each food prefab create: mesh (low-poly, max 800 tris), googly-eye child objects with jiggle physics, Rigidbody (mass listed), a FoodData ScriptableObject, and a sound set (Bite / Chew loop / Swallow / Special).
 
-| #  | Item                     | Mass | Chonk | Bites to finish | Bite SFX            | Swallow SFX          | Special gag (exact behaviour) |
+| #  | Item                     | Mass | Bulk | Bites to finish | Bite SFX            | Swallow SFX          | Special gag (exact behaviour) |
 |----|--------------------------|------|-------|-----------------|---------------------|----------------------|-------------------------------|
 | 1  | Crisps                   | 0.1  | 5     | 1               | glass-shatter crunch | small gulp          | Bag inflates and POPS when grabbed; crisps confetti out |
 | 2  | Chocolate bar            | 0.2  | 8     | 2               | snap                 | gulp + "mmm"        | Wrapper spins off by itself with a burlesque trumpet sting |
@@ -582,7 +582,7 @@ For each food prefab create: mesh (low-poly, max 800 tris), googly-eye child obj
 | 5  | Burger                   | 0.5  | 15    | 3               | big CHOMP            | bass-drop GULP      | Bun opens/closes like a mouth, voice "eat me" when held |
 | 6  | Kebab                    | 0.6  | 25    | 3               | wet SPLORCH          | gurgle              | Squeezing sprays garlic sauce decals in a 1.5m cone |
 | 7  | Family bucket            | 2.0  | 35    | 1 (tip)         | avalanche crunch     | long GULP           | Must be tilted >90° over mouth; drumsticks rain in |
-| 8  | Whole pizza              | 1.0  | 40    | 1               | frisbee whoosh + CHOMP | big gulp          | Throwable like a frisbee; catch it in your mouth for x2 Chonk |
+| 8  | Whole pizza              | 1.0  | 40    | 1               | frisbee whoosh + CHOMP | big gulp          | Throwable like a frisbee; catch it in your mouth for x2 Bulk |
 | 9  | Entire cake              | 3.0  | 60    | 4               | squelch              | foghorn gulp        | Candles blow out when Ronnie breathes near it (mic input optional) |
 | 10 | Christmas turkey         | 15.0 | 80    | 6               | car-crusher CRUNCH   | slide whistle down  | Too heavy to lift below Stage 4 — Tommy: "Need a hand? I'm just trying to help." |
 | 11 | MONSTOR can                | 0.5  | 15    | chug            | PSSSHHT              | drain gurgle + "AHHH" | Shake then open = foam geyser |
@@ -937,7 +937,7 @@ Each entry: Object | Text/visual | Placement hint. All text: bold cartoon font, 
 26. Gravity meter | Needle snapped off
 27. Spacecraft fuel gauge | "MONSTOR"
 28. Meteor | Shaped like a sausage roll, Ronnie can eat it
-29. Stars | Some spell "CHONK"
+29. Stars | Some spell "BULK"
 30. Final scoreboard | Projected on the Moon's surface
 
 =========================================================================
@@ -946,7 +946,7 @@ Each entry: Object | Text/visual | Placement hint. All text: bold cartoon font, 
 Each feature: TRIGGER • MECHANICS • NUMBERS • VISUALS • AUDIO • TOMMY • RAGDOLL • SCRIPTS • DONE WHEN
 
 F1. CHIN COUNTER
-- TRIGGER: every stage-up, plus +1 chin per 300 Chonk within a stage.
+- TRIGGER: every stage-up, plus +1 chin per 300 Bulk within a stage.
 - MECHANICS: Chin blend shapes stacked; past 12 chins switch to a scrolling "chin accordion" texture on the neck.
 - NUMBERS: max visible blend chins 12; accordion scroll speed 0.1 × chin count.
 - VISUALS: wrist counter flips like an airport departure board; confetti burst (50 particles).
@@ -1063,7 +1063,7 @@ F16. SWEAT PUDDLES
 
 F17. TIGHT SQUEEZE LEVEL
 - TRIGGER: alley section in Level 3.
-- MECHANICS: two options: "Suck In" (hold both triggers, reduces collider 2cm, Ronnie's face goes red) or eat the walls (bricks are food items, Chonk 5 each, taste like crisps).
+- MECHANICS: two options: "Suck In" (hold both triggers, reduces collider 2cm, Ronnie's face goes red) or eat the walls (bricks are food items, Bulk 5 each, taste like crisps).
 - TOMMY: "Have you tried being thinner? I'm just trying to help."
 
 F18. TOMMY + HIDDEN TOMMY MODE
@@ -1080,7 +1080,7 @@ F20. MONSTOR FLAVOUR EFFECTS — see 18.3. Each flavour has unique can colour, e
 
 F21. THE ROLLING PHASE
 - TRIGGER: Stage 10.
-- MECHANICS: locomotion switches to sphere-roll physics (Katamari): things smaller than 30% of Ronnie's size stick to him and add Chonk.
+- MECHANICS: locomotion switches to sphere-roll physics (Katamari): things smaller than 30% of Ronnie's size stick to him and add Bulk.
 - VISUALS: absorbed objects visibly stuck on him (cars, lamp posts, a confused cow).
 - TOMMY: surfing on top: "This is the most exercise you've done all year!"
 - COMFORT: rolling view uses a stabilised camera (horizon locked) — camera does NOT roll.
@@ -1094,7 +1094,7 @@ F23. GRAVITY BUG
 - MECHANICS: all NPC ragdolls within 30m pulled into orbit (custom gravity field). Max 6 active orbiters for performance; others freeze in a fun "floating" pose.
 - TOMMY: orbits calmly doing sit-ups: "Core work."
 
-F24. TWO-PLAYER CHONK-OFF
+F24. TWO-PLAYER BULK-OFF
 - MODES: local (pass-and-play) and online (Photon Fusion or Netcode for GameObjects).
 - RULES: 3-minute arena, shared food spawns, steal from each other's hands. Winner = biggest.
 - DRAW RULE: Tommy wins "because he's had an extra day of practice".
@@ -1114,7 +1114,7 @@ F29. SNACK RADAR — wrist minimap, sonar ping every 3s revealing hidden food wi
 
 F30. TOMMY'S PHOTO WALL — corkboard in every level; on each stage-up, a Polaroid of Ronnie's current size pins itself with a THUNK and Tommy captions it aloud ("After. After-after. After-after-after.").
 
-F31. FOOD FIGHT ARENA — bonus level, 2 minutes, Tommy + 5 lads throwing food. Catch in mouth = x3 Chonk. Throw back to ragdoll them. Max 6 active ragdolls.
+F31. FOOD FIGHT ARENA — bonus level, 2 minutes, Tommy + 5 lads throwing food. Catch in mouth = x3 Bulk. Throw back to ragdoll them. Max 6 active ragdolls.
 
 F32. THE STAIRS OF DOOM — 14 talking steps (each a different voice line: "why", "oof", "call my mum", "I had a family"). Step 14 gives up; Ronnie toboggans down on his belly (sled physics). Tommy at the bottom: "Need a hand?" — gets bowled over.
 
@@ -1142,7 +1142,7 @@ F43. CHRISTMAS JUMPER — seasonal unlock; "HO HO HO" stretches to "HOOOOOOOOOOO
 
 F44. EARTHQUAKE ALERTS — HUD phone alert every 3–5 minutes: "SEISMIC ACTIVITY DETECTED. CAUSE: RONNIE SAT DOWN." / "CAUSE: RONNIE SNEEZED." / "CAUSE: RONNIE HEARD A CRISP PACKET."
 
-F45. TOMMY'S MOTIVATIONAL POSTERS — shirtless Tommy posters ("HARD WORK PAYS OFF", "BE MORE TOMMY", "ONE DAY OLDER, ONE DAY WISER"). Edible (Chonk 3, "tastes like protein").
+F45. TOMMY'S MOTIVATIONAL POSTERS — shirtless Tommy posters ("HARD WORK PAYS OFF", "BE MORE TOMMY", "ONE DAY OLDER, ONE DAY WISER"). Edible (Bulk 3, "tastes like protein").
 
 F46. SLOW-MO REPLAY — triggers on: Tommy launch > 10m, combo x10, burp shockwave hitting 3+ NPCs. 3 camera angles, 4 seconds each, sports commentator VO ("Look at the height on that! Tommy's still talking!"). Skippable with A. Shown on a floating screen (not taking over the player's view, for comfort).
 
@@ -1150,7 +1150,7 @@ F47. THE NECK SEARCH — side quest; 6 clue notes (one per level) e.g. "Last see
 
 F48. RONNIE AWARDS CEREMONY — between-level awards show; categories pull real stats from the save file (Most Chins in a Minute, Biggest Shirt Casualty, Longest Tommy Launch). Tommy hosts in a tuxedo and always wins "Best Abs".
 
-F49. PHOTO MODE — freeze time, free camera, stickers ("ABSOLUTE UNIT", "BORN 1 DAY LATE", "CHONK"), frames (Chelsea-blue border), save to Quest gallery.
+F49. PHOTO MODE — freeze time, free camera, stickers ("ABSOLUTE UNIT", "BORN 1 DAY LATE", "BULK"), frames (Chelsea-blue border), save to Quest gallery.
 
 F50. THE RONNIE ROAST NIGHT — comedy club level; Tommy performs Bank RoastNight (30+ jokes). Player heckles with food; Tommy ragdolls off stage, climbs back: "I'm just trying to help... and I've got ten more minutes of material." Audience NPCs laugh harder each time Tommy is hit.
 
@@ -1200,7 +1200,7 @@ Core
 - SaveSystem.cs — JSON save/load for stats, unlocks, Delivery Driver state, Neck Search clues.
 - StatsTracker.cs — calories, cans, chins, excuses, Times Tommy Tried To Help, launch distance, furniture destroyed.
 Player
-- RonnieGrowth.cs — Chonk Meter, stage thresholds (from GrowthTable SO), rig scale tween, blend shapes.
+- RonnieGrowth.cs — Bulk Meter, stage thresholds (from GrowthTable SO), rig scale tween, blend shapes.
 - MouthEater.cs — mouth trigger collider, bite logic, combo timing.
 - MonstorSystem.cs — MONSTOR MODE, Unleash, withdrawal, flavours.
 - BurpSystem.cs — gauge, shockwave, involuntary burp.
@@ -1208,7 +1208,7 @@ Player
 - BellyDrum.cs, CanCrusher.cs, SlapDetector.cs, RollingLocomotion.cs.
 - OutfitStageController.cs — shirt, joggers, sliders swaps.
 Food
-- FoodItem.cs + FoodData (ScriptableObject) — chonk, bites, sound set, special gag hook.
+- FoodItem.cs + FoodData (ScriptableObject) — bulk, bites, sound set, special gag hook.
 - FoodSpecialBehaviours/ — one script per gag (CheeseStretch.cs, NuggetRunner.cs, GarlicSpray.cs, NoodleSlurp.cs, BrainFreeze.cs, TobleroneXylophone.cs, etc.)
 - FoodSpawner.cs + ObjectPool.cs.
 Tommy
@@ -1232,7 +1232,7 @@ Audio
 UI
 - WristUI.cs, Scorecard.cs, PauseMenuPizza.cs, PhotoMode.cs, SubtitleBubble.cs.
 Multiplayer
-- ChonkOffManager.cs (local + online).
+- BulkOffManager.cs (local + online).
 
 =========================================================================
 27. QA CHECKLIST (test after every phase)
@@ -1305,7 +1305,7 @@ The goal of Part 3: when someone puts the headset on, their first reaction shoul
 | Food — sauce red | Ketchup | #D7263D |
 | Food — garlic sauce | Garlic Cream | #FFF4D6 |
 | Food — chocolate | Cocoa | #5A2E1A |
-| UI primary | Chonk Orange | #FF7A1A |
+| UI primary | Bulk Orange | #FF7A1A |
 | UI secondary | Combo Pink | #FF3FA4 |
 | UI text outline | Ink | #1B1B2F |
 | Character outlines | Ink Navy | #1B1B2F (never pure black) |
@@ -1737,8 +1737,8 @@ For each level: real-world size, layout, hero props, "money shot" moment, skybox
 40. UI VISUAL DESIGN
 =========================================================================
 - Diegetic first: the wrist UI is a physical chunky smartwatch-style device on Ronnie's left wrist (it also grows with him). Turn the wrist up to see it light up (wake animation), turn away to dim.
-- Style: rounded panels, thick Ink outlines, bold display font, Chonk Orange and Combo Pink accents, subtle bounce animations on every value change.
-- Chonk Meter: a cartoon belly-shaped bar that physically bulges as it fills.
+- Style: rounded panels, thick Ink outlines, bold display font, Bulk Orange and Combo Pink accents, subtle bounce animations on every value change.
+- Bulk Meter: a cartoon belly-shaped bar that physically bulges as it fills.
 - Chin Counter: an airport-style flip display.
 - Stage-up banner: a big 3D ribbon that unfurls in front of the player at 2m distance (never stuck to the face — comfort), stays 1.5s, then flies off.
 - Scorecard: a giant receipt that prints out of the ceiling and unrolls in front of the player, line by line, with a receipt-printer sound.
@@ -1754,7 +1754,7 @@ Every interaction has at least 3 feedback channels (visual + audio + haptic):
 |---|---|---|---|
 | Grab food | food squashes 10% then springs back; googly eyes wobble | squishy grab sound | short soft pulse (0.1s, 0.3) |
 | Bite | crumbs, bite mark, mouth chomp | layered bite SFX | sharp pulse (0.05s, 0.6) |
-| Swallow | Chonk Meter bulge | gulp | low rumble (0.15s, 0.4) |
+| Swallow | Bulk Meter bulge | gulp | low rumble (0.15s, 0.4) |
 | Combo up | number pops & spins on wrist | announcer + sting | double pulse |
 | Stage-up | FX_StageUp ring, rig grows with overshoot | BWOOMP | long rumble both hands (0.4s, 0.8) |
 | Can open | foam spurt | PSSSHHT | fizzing buzz pattern (0.6s, varying) |
@@ -1819,7 +1819,7 @@ Headset launch
   → [E] MAIN MENU (Ronnie's Fridge)
         → Play / Continue → [F] LOADING SCREEN → Level
         → Level Select (Pizza Box Carousel) → [F] → Level
-        → Bonus Levels / Tommy Mode / Chonk-Off (2P) → [F] → mode
+        → Bonus Levels / Tommy Mode / Bulk-Off (2P) → [F] → mode
         → Wardrobe, Stats & Awards, Settings, Credits, Quit
 In-level: Pause (Pizza Box) → Resume / Restart / Settings / Quit to Menu ([F] → Menu)
 Level end: Scale Breaker → Scorecard (Receipt) → Next Level ([F]) / Replay / Menu
@@ -1857,7 +1857,7 @@ This logo appears on every front-end screen. Make it iconic.
   - The letters are slightly too fat for the space, squashing into each other, as if the word itself has eaten too much. The final "E" is bursting out of the logo frame, with a single button pinging off.
   - A tiny crumb trail and a sauce drip hang off the bottom of the letters.
 - SIMULATOR: Shirt White letters on a Kings Road Blue ribbon banner with Ink outline, slightly stretched like a shirt under strain (subtle fabric strain lines).
-- Optional small badge in the corner: "NOW 40% MORE RONNIE" (a starburst sticker, Chonk Orange #FF7A1A).
+- Optional small badge in the corner: "NOW 40% MORE RONNIE" (a starburst sticker, Bulk Orange #FF7A1A).
 - No real club badges or energy-drink logos anywhere in the logo.
 
 47.2 VERSIONS TO PRODUCE
@@ -1951,12 +1951,12 @@ Every load (menu ↔ level, level ↔ level) uses the same loading flow, so it's
     LEVEL 3
     KEBAB SHOP AT 2AM
   with a small illustrated thumbnail (pre-rendered image, not a live view) and the player's best star rating for that level.
-- Below that: the CHONK LOADING METER (see 52.2).
+- Below that: the BULK LOADING METER (see 52.2).
 - A "Tip" board to the right (see 52.4).
 - Tommy sits on a bench to the left, reading a magazine with himself on the cover, occasionally commenting (see 52.5).
 - Floor: a big round doormat that says "WIPE YOUR CHINS".
 
-52.2 THE CHONK LOADING METER (the progress bar)
+52.2 THE BULK LOADING METER (the progress bar)
 - A cartoon side-view of Ronnie's belly in a blue shirt, 1.5m wide. As loading progresses (0–100%), the belly inflates, the shirt stretches, and buttons strain. At 100% one button pings off with a "ping!" and the text changes from "LOADING..." to "READY TO EAT!".
 - Above the belly: "LOADING... 67%" in the bold logo font (real progress from the async operation, smoothed so it never jumps backwards and never sits frozen — if real progress stalls, the belly keeps doing a gentle breathing wobble so the screen always looks alive).
 - Rotating sub-text under the meter (changes every 2s): "Warming up the deep fat fryer...", "Restocking the MONSTOR fridge...", "Widening the doorways...", "Reinforcing the floorboards...", "Counting chins...", "Hiding the salad...", "Telling Tommy to stop flexing...", "Calculating Ronnie's postcode...", "Inflating the bouncy castle (it will pop)...", "Waking up the kebab man...".
@@ -1972,7 +1972,7 @@ Gameplay tips (useful) and joke tips (funny), mixed 50/50:
 - "Chug 5 MONSTOR cans quickly to UNLEASH THE MONSTOR."
 - "Hold the burp button too long and it comes out anyway. Twice as big."
 - "Tommy can be hit with food. He's just trying to help."
-- "Throw a whole pizza like a frisbee, then catch it in your mouth for double Chonk."
+- "Throw a whole pizza like a frisbee, then catch it in your mouth for double Bulk."
 - "Shake a MONSTOR can before opening it to spray Tommy across the room."
 - "Look in the mirror. Count the chins. Feel proud."
 - "Doorways get smaller as Ronnie gets bigger. Allegedly."
@@ -1981,7 +1981,7 @@ Gameplay tips (useful) and joke tips (funny), mixed 50/50:
 - "Ronnie's neck was last seen in 2018. Find it in The Neck Search."
 - "Crush cans on your forehead for bonus points. It's science."
 - "The 'Rehab' MONSTOR flavour shrinks you. It's covered in dust for a reason."
-- "Fun fact: Ronnie's shirt says 10. His Chonk Meter says otherwise."
+- "Fun fact: Ronnie's shirt says 10. His Bulk Meter says otherwise."
 - "Don't stop for too long. Abs the corgi will get flattened."
 - "Golden Burgers are rare. Tommy cries when he sees one."
 - "Sitting on sofas is easy. Getting up is not."
@@ -2003,7 +2003,7 @@ Gameplay tips (useful) and joke tips (funny), mixed 50/50:
 1. Player chooses a level. FadeController fades the view to black over 0.3s (fade is a full-screen quad on the camera at alpha 1, drawn last; head tracking continues).
 2. While black: unload the old scene (async), run Resources.UnloadUnusedAssets + GC, then load the LoadingRoom scene additively (it's tiny, so this is fast).
 3. Fade in from black (0.3s). The player is now in the Waiting Room; everything animates at 90fps.
-4. Start Addressables.LoadSceneAsync(nextLevel, LoadSceneMode.Additive, activateOnLoad: false). Feed its PercentComplete into the Chonk Loading Meter (smoothed).
+4. Start Addressables.LoadSceneAsync(nextLevel, LoadSceneMode.Additive, activateOnLoad: false). Feed its PercentComplete into the Bulk Loading Meter (smoothed).
 5. Meanwhile, warm up the next level's ShaderVariantCollection in small chunks spread over several frames (never all in one frame), and preload the level's audio bank.
 6. When loading reaches its ready state AND the minimum display time (2.5s) has passed: show "READY TO EAT!", button ping, Tommy's quick line.
 7. Show the compositor-layer logo: enable an OpenXR compositor layer (e.g. OVROverlay) showing LOGO_2D_Full + "LOADING..." world-locked at 3m. Compositor layers are drawn by the Quest OS, so they stay perfectly smooth even if Unity stalls for a moment.
@@ -2032,13 +2032,13 @@ Gameplay tips (useful) and joke tips (funny), mixed 50/50:
 | Top | Pizza box | LEVEL SELECT | lid flips open, steam puffs | "Pick a level. Any level. They all end the same way." |
 | Middle | Party cake with sparklers | BONUS LEVELS | sparklers fizz | "Bonus levels. Bonus calories." |
 | Middle | Locked lunchbox with Tommy's face on it | TOMMY MODE (locked until game complete; shows a padlock) | padlock rattles | "That's MY lunchbox. Finish the game first." |
-| Middle | Two MONSTOR cans clinking | CHONK-OFF (2 PLAYER) | cans clink and fizz | "Me versus you? I'll win. I'm older." |
+| Middle | Two MONSTOR cans clinking | BULK-OFF (2 PLAYER) | cans clink and fizz | "Me versus you? I'll win. I'm older." |
 | Bottom | Shirt on a hanger, stretched | WARDROBE (unlocks) | hanger swings | "Your shirts are crying out for help." |
 | Bottom | Trophy-shaped jelly | STATS & AWARDS | jelly wobbles | "Most chins in a minute. You must be so proud." |
 | Bottom | MONSTOR can with a cog on it | SETTINGS | cog spins | "Settings. Can you turn the Ronnie down?" |
 | Door shelf | Birthday card | CREDITS | card opens | "Credits. I'm in them. A lot." |
 | Floor | Pedal bin | QUIT | lid flaps | "Leaving? He'll eat the fridge while you're gone." |
-- Hovered items: scale up 15% with elastic ease, outline brightens to Chonk Orange, gentle haptic tick.
+- Hovered items: scale up 15% with elastic ease, outline brightens to Bulk Orange, gentle haptic tick.
 - Selected: the item is "eaten" (chomp sound, crumbs burst), then the sub-menu slides in.
 - Accessibility fallback: press the menu button to swap to a flat, readable panel menu (same options as large buttons, laser-pointer controlled), for players who prefer a simple list.
 - Seated mode: all fridge shelves sit between 0.9m and 1.6m height so everything is reachable seated.
@@ -2103,7 +2103,7 @@ A chunky control panel on a floating MONSTOR-can-shaped board, with big tabs:
 =========================================================================
 56.1 PAUSE — "THE PIZZA BOX"
 - Pressing Menu: the world freezes and dims (physics paused, Time.timeScale 0, but head tracking and the XR rig keep running), a giant pizza box appears 1.2m in front of the player and opens.
-- Slices: RESUME, RESTART LEVEL, SETTINGS, QUIT TO MENU. The lid shows the small RONNIE SIMULATOR logo and the current stage + Chonk.
+- Slices: RESUME, RESTART LEVEL, SETTINGS, QUIT TO MENU. The lid shows the small RONNIE SIMULATOR logo and the current stage + Bulk.
 - Tommy, frozen mid-pose in the background, has a speech bubble: "Paused? Is it snack time?"
 - Pausing also triggers automatically when the headset is removed or the Quest system menu opens (required behaviour for Quest apps).
 
@@ -2127,7 +2127,7 @@ A chunky control panel on a floating MONSTOR-can-shaped board, with big tabs:
 - LevelSelectCarousel.cs — carousel input, lock logic, star display.
 - SettingsPanel.cs + SettingsData (ScriptableObject + JSON) — live-apply all settings.
 - LoadingController.cs — the ONLY scene loader; implements section 52.6 exactly, with Addressables, shader warm-up, minimum display time, compositor-layer logo, fades.
-- ChonkLoadingMeter.cs — belly inflation driven by smoothed progress, idle wobble on stall.
+- BulkLoadingMeter.cs — belly inflation driven by smoothed progress, idle wobble on stall.
 - LoadingTips.cs — tip rotation with no repeats.
 - FadeController.cs — black fade quad, coroutine API (FadeOut, FadeIn), never blocks head tracking.
 - CompositorLogo.cs — enables/disables the OS-drawn loading logo layer.
@@ -2144,7 +2144,7 @@ A chunky control panel on a floating MONSTOR-can-shaped board, with big tabs:
 [ ] Intro is skippable from the first frame.
 [ ] Title, Menu and Waiting Room hold a locked 90fps (OVR Metrics Tool) with no frame over 13ms.
 [ ] Every transition is a fade or compositor-layer handover — the player never sees a frozen frame. Test by deliberately loading the heaviest level 10 times in a row.
-[ ] The Chonk Loading Meter never goes backwards and never looks frozen.
+[ ] The Bulk Loading Meter never goes backwards and never looks frozen.
 [ ] Level load time under 6 seconds on Quest 3 for every level.
 [ ] Memory returns to the same baseline after going Menu → Level → Menu 10 times (no leaks).
 [ ] The first bite in every level has no hitch (shader warm-up working).
@@ -2245,11 +2245,11 @@ Ronnie #1D4FD8 blue • Tommy #FFD54A gold • Chloe #B57BFF lavender • Tasha 
 
 61.3 HOW CHLOE TRIES TO STOP RONNIE (her mechanics in normal levels)
 1. THE GLARE: Chloe appears and gives "the look". If Ronnie is looking at her when she glares, he freezes for 2 seconds (comedy "busted" sting, Ronnie hides the food behind his back — it's obviously still visible). After 2 seconds he eats it anyway.
-2. FOOD SWAP: she sneaks up and swaps the food in Ronnie's hand for a stick of celery. Ronnie eats the celery too, and it's worth Chonk anyway ("He ATE the celery.").
+2. FOOD SWAP: she sneaks up and swaps the food in Ronnie's hand for a stick of celery. Ronnie eats the celery too, and it's worth Bulk anyway ("He ATE the celery.").
 3. FRIDGE LOCK: she padlocks the fridge. Ronnie eats the padlock (it's chocolate — she didn't know, she bought it in a weird shop).
-4. SALAD AMBUSH: she throws salad leaves at Ronnie; they stick to him and fall off. A rare "Chloe's Special Salad" is secretly covered in cheese and croutons (+40 Chonk). She is horrified.
+4. SALAD AMBUSH: she throws salad leaves at Ronnie; they stick to him and fall off. A rare "Chloe's Special Salad" is secretly covered in cheese and croutons (+40 Bulk). She is horrified.
 5. THE HUG BLOCK: she hugs Ronnie to stop him reaching food. From Stage 6 her arms don't reach around him and she just dangles off his belly, still holding on.
-6. NAME THE FOOD: she names the food (61.2) to make him feel guilty. Eating a named food gives a special "Guilt Bonus" x1.5 Chonk and a sad violin.
+6. NAME THE FOOD: she names the food (61.2) to make him feel guilty. Eating a named food gives a special "Guilt Bonus" x1.5 Bulk and a sad violin.
 
 61.4 CHLOE VOICE LINES (write at least 80; voice direction: warm, expressive, quick-fire, switches between sweet and exasperated in a heartbeat, occasionally goes into a flat, weird deadpan)
 Stopping him:
@@ -2294,7 +2294,7 @@ F-C2. DATE NIGHT (new level — "La Grande Portion")
 - A fancy restaurant date. Chloe sits opposite Ronnie at a candlelit table (the player is seated — perfect for VR comfort).
 - Mechanic "Don't Get Caught": Chloe keeps looking up at Ronnie lovingly. When she's looking at you, you must sit still and smile (the game detects head and hand movement). When she looks away (to check her phone, talk to the waiter, or have a weird moment), grab food from other tables, the dessert trolley and passing waiters, and eat it before she looks back.
 - Tells: her eyes flick a moment before she looks back (0.6s warning), plus a little "ding" from the candle.
-- Getting caught: The Glare + "RONNIE." Three catches = she orders you a salad (Chonk 0, but you can still eat the bowl).
+- Getting caught: The Glare + "RONNIE." Three catches = she orders you a salad (Bulk 0, but you can still eat the bowl).
 - Escalation: as Ronnie grows, the chair breaks, the table tilts toward him, and the other diners start watching like it's a sport. At the end, the waiter brings the bill: it's a scroll that unrolls out of the restaurant door.
 - Weird interrupt: halfway through, Chloe stands up and does her victory dance for no reason, giving Ronnie a 6-second free-for-all.
 F-C3. CHLOE'S WEIRD HOUR (bonus surreal level)
@@ -2303,7 +2303,7 @@ F-C3. CHLOE'S WEIRD HOUR (bonus surreal level)
 - Mechanic: you can only eat food after hearing its name. Food runs away shouting its name. A rubber-chicken boss chases you.
 F-C4. CO-OP "COUPLE GOALS" (2 players)
 - Player 1 is Ronnie, Player 2 is Chloe (local pass-and-play or online). Ronnie tries to eat; Chloe tries to stop him. Then swap.
-- Score: Ronnie scores Chonk; Chloe scores "Snacks Saved". End screen: "Relationship status: still together, somehow."
+- Score: Ronnie scores Bulk; Chloe scores "Snacks Saved". End screen: "Relationship status: still together, somehow."
 F-C5. "BABE, NO" COUNTER
 - A stat on the scorecard: number of times Chloe said "Ronnie, no" this level. Lifetime total on the trophy shelf.
 
@@ -2327,7 +2327,7 @@ F-C5. "BABE, NO" COUNTER
 
 62.3 HOW TASHA "HELPS" (she tries to stop Ronnie... in theory)
 1. TASHA'S STORYTIME: she sits on something and narrates Ronnie's actions as a fairy tale in real time ("And lo, the mighty Ronnie spied a sausage roll, and his eyes went all sparkly..."). Every action the player takes during Storytime gets narrated. (Builder: drive this from gameplay events — 60+ narrator lines tagged by event.)
-2. THE BUBBLE WAND: she blows magic bubbles; each one carries a floating roast word ("CHONK", "UNIT", "BIG BOI", "MOON") that pops on Ronnie with a sparkle and a giggle.
+2. THE BUBBLE WAND: she blows magic bubbles; each one carries a floating roast word ("BULK", "UNIT", "BIG BOI", "MOON") that pops on Ronnie with a sparkle and a giggle.
 3. THE WISHING STAR: she makes a wish out loud for Ronnie to stop eating. A shooting star appears... and it's a doughnut. Ronnie eats it.
 4. DECOY FAIRY CAKES: she leaves a trail of tiny fairy cakes to lead Ronnie outside "so the house can rest". It works — but he eats the garden too.
 5. THE TASHA-TOMMY COMBO: when both are present, they trigger "Couple's Roast" (see 62.5): a duet of jokes, with a combo meter for the roasters.
@@ -2385,7 +2385,7 @@ F-T2. TASHA'S STORYBOOK (new level — "Ronnie and the Beanstalk")
 F-T3. WHIMSY MODE (setting, unlocked after the Storybook level)
 - Turns on a magical overlay for the whole game: butterflies land on Ronnie, a sparkle trail follows each bite, and Tasha occasionally narrates normal levels as a fairy tale.
 F-T4. FAIRY-CAKE TRAIL (feature in house levels)
-- Tasha lays a trail of 20 fairy cakes leading out of the front door; following it is worth bonus Chonk and opens a secret garden area with a giant garden-gnome cake.
+- Tasha lays a trail of 20 fairy cakes leading out of the front door; following it is worth bonus Bulk and opens a secret garden area with a giant garden-gnome cake.
 F-T5. "BUBBLE ROAST" MINIGAME
 - Tasha blows 30 bubbles with roast words in them; Ronnie must pop them with food before they reach him. Each bubble that reaches him plays its roast word in Tasha's giggle.
 
@@ -2445,7 +2445,7 @@ HOW HE TRIES TO STOP RONNIE
 2. THE BLITZ: he lines up and charges at Ronnie to tackle him away from the buffet. He bounces off Ronnie's belly and folds up like a deckchair.
 3. THE DATING-APP DISTRACTION: he shows Ronnie his phone ("Look at this match, Ron!") to distract him. It's a dating profile for a pizza. Ronnie swipes right and eats it.
 4. HAIL MARY: when Ronnie's about to eat something huge, Harry launches it across the room in a long throw. Ronnie catches it in his mouth (catching gives a +50% bonus, and Harry is devastated).
-SIGNATURE MECHANIC — "CATCH & CHONK"
+SIGNATURE MECHANIC — "CATCH & BULK"
 - Harry throws food spirals across the room for Ronnie to catch in his mouth (he's meant to be throwing it AWAY). Every catch has a crowd roar and a touchdown horn; Harry's commentary gets more desperate each time.
 HOME LEVEL: "THE TAILGATE" (feature in the Five-a-Side level car park — see 66.4). Also: Buffet, Date Night (on his own disastrous date at the next table).
 VOICE DIRECTION: excitable, a bit nasal, constantly hyped, slips into a fake American commentator voice.
@@ -2480,7 +2480,7 @@ HOW HE TRIES TO STOP RONNIE
 3. CALM TALK: he sits Ronnie down for a gentle heart-to-heart. Ronnie nods along... and eats the beer mats, the bar snacks and the menu.
 4. THE BEARD SHIELD: he hides crisps in his beard. Ronnie finds them.
 SIGNATURE MECHANIC — "STOUT MODE"
-- Drinking Aidan's pint of BLACK LIFFEY STOUT triggers STOUT MODE (10s): everything goes slow and cosy (warm amber tint, slowed-down chill music), Ronnie's movement is heavy but each bite is worth x2 Chonk, and a creamy foam moustache appears on Ronnie's goatee. Aidan: "Ah, now you're getting it."
+- Drinking Aidan's pint of BLACK LIFFEY STOUT triggers STOUT MODE (10s): everything goes slow and cosy (warm amber tint, slowed-down chill music), Ronnie's movement is heavy but each bite is worth x2 Bulk, and a creamy foam moustache appears on Ronnie's goatee. Aidan: "Ah, now you're getting it."
 - (Keep alcohol comedic and non-graphic; no drunkenness mechanics beyond "cosy slow-mo". This game is for adults.)
 HOME LEVEL: "THE OYSTERFLEET — MATCHDAY" (new level, see 66.2). Also: Birthday Party, Squad Intervention finale.
 VOICE DIRECTION: soft, dry English voice, slow, calm, wry (a proud mention of his Irish grandparents now and then); the rare outburst is sudden and loud.
@@ -2581,7 +2581,7 @@ HOW HE TRIES TO STOP RONNIE
 4. THE OASIS RANT: he stands in front of the fridge and starts a long rant about Oasis to block Ronnie. If the player stays to listen for 15 seconds, Dylan is so happy he hands over the food himself.
 SIGNATURE MECHANIC — "DYLAN AMBUSH" + "PARKA PROTOCOL"
 - Ambush: at random moments in any level (max once every 2 minutes), Dylan's chaos theme stings and he leaps from a hiding spot. Quick-time-style shake-off with comedy haptics. Successful shake-off launches him across the room (ragdoll).
-- Parka Protocol: he hides food inside his enormous parka pockets. Every pocket contains something (a sausage roll, a whole baguette, a second smaller Dylan... no — a plush Dylan doll). Ronnie can pick-pocket the parka for bonus Chonk.
+- Parka Protocol: he hides food inside his enormous parka pockets. Every pocket contains something (a sausage roll, a whole baguette, a second smaller Dylan... no — a plush Dylan doll). Ronnie can pick-pocket the parka for bonus Bulk.
 HOME LEVEL: appears everywhere as the ambusher. Featured in "THE OYSTERFLEET — MATCHDAY" (stands on a table) and "SQUAD INTERVENTION" finale (the final attacker, see 64).
 VOICE DIRECTION: fast, high-energy, shouty East London lad, unpredictable volume, sudden screams, then suddenly very serious about music.
 SAMPLE LINES
@@ -2676,7 +2676,7 @@ Everyone teams up for one last attempt to stop Ronnie before he leaves Earth.
 
 66.4 FIVE-A-SIDE (bonus level, with THE TAILGATE in the car park)
 - An astroturf five-a-side cage at night with floodlights. Noah invites Ronnie "for some exercise". Teams: Ronnie, Noah, Lewis, Harry, Dylan vs Tommy, Oliver, Aidan, Chloe, Tasha (as a shouting manager).
-- Ronnie plays in goal. As he grows, he fills more and more of the goal until the ball can't get past. The match descends into chaos: the ball is a giant meatball, half-time oranges, Harry throws food spirals from the touchline (Catch & Chonk), Dylan ambushes the referee.
+- Ronnie plays in goal. As he grows, he fills more and more of the goal until the ball can't get past. The match descends into chaos: the ball is a giant meatball, half-time oranges, Harry throws food spirals from the touchline (Catch & Bulk), Dylan ambushes the referee.
 - The Tailgate (car park area before the match): Harry's tailgate party with a barbecue — burgers, hot dogs, wings — and American-football toss games.
 - Ending: Ronnie fills the goal completely; the goal frame snaps and becomes his new belt.
 
@@ -2704,7 +2704,7 @@ Everyone teams up for one last attempt to stop Ronnie before he leaves Earth.
 66.9 UPDATED LEVEL ORDER (main campaign)
 1 Bedroom → 2 Corner Shop → 3 Liddle-Price Supermarket → 4 Kebab Shop at 2AM → 5 The Oysterfleet (Matchday) → 6 All-You-Can-Eat Buffet → 7 Date Night → 8 Birthday Party → 9 Squad Intervention → 10 Space: The Final Buffet.
 Bonus: Fridge Raid at 3AM, Lewis's Gym, Five-a-Side, Tasha's Storybook, Chloe's Weird Hour, Food Fight Arena, Ice Cream Van Chase, Ronnie Roast Night.
-(Growth across 10 levels: the Chonk thresholds in 18.1 apply per level, starting fresh each level, with a "carry-over" bonus: finishing a level at a higher stage gives Ronnie a head start of +1 stage in the next.)
+(Growth across 10 levels: the Bulk thresholds in 18.1 apply per level, starting fresh each level, with a "carry-over" bonus: finishing a level at a higher stage gives Ronnie a head start of +1 stage in the next.)
 
 =========================================================================
 67. NEW FEATURES INSPIRED BY THE SQUAD (F51–F80)
@@ -2715,7 +2715,7 @@ F53. SQUAD PHOTO WALL — a fridge-door collage in the main menu that fills with
 F54. HEIGHT CHART UPDATES — the bedroom door-frame height chart (59.4) gets a new sideways "Ronnie (width)" mark at the end of every level.
 F55. "WHO SAID IT?" LOADING-SCREEN QUIZ — a loading screen minigame: a line plays, pick which mate said it (point at their portrait).
 F56. CHARACTER CARDS — collectable trading cards for each character (stats: Height, Roast Power, Intervention Success Rate: 0%, Club, Weakness). Found hidden in levels. Ronnie's card: "Weakness: everything edible."
-F57. MATE MODE — after finishing the campaign, play any level as any mate, each with their own twist: Lewis (lifts food as reps, Chonk only counts if you "complete the rep"), Harry (long arms = grab from far away, but clumsy), Aidan (Stout Mode always on, slow and cosy), Noah (tackle food to eat it), Oliver (Going Viral meter doubles everything), Dylan (permanent chaos: random ambushes on NPCs, Oasis-style original soundtrack), Chloe (Hide the Snacks rules), Tasha (Whimsy Mode, every bite sparkles, she narrates herself).
+F57. MATE MODE — after finishing the campaign, play any level as any mate, each with their own twist: Lewis (lifts food as reps, Bulk only counts if you "complete the rep"), Harry (long arms = grab from far away, but clumsy), Aidan (Stout Mode always on, slow and cosy), Noah (tackle food to eat it), Oliver (Going Viral meter doubles everything), Dylan (permanent chaos: random ambushes on NPCs, Oasis-style original soundtrack), Chloe (Hide the Snacks rules), Tasha (Whimsy Mode, every bite sparkles, she narrates herself).
 F58. THE STAG-DO / LADS' HOLIDAY TEASER — a bonus "postcard" level where the squad goes on holiday to an all-inclusive resort (endless buffet, poolside bar, hotel breakfast). Everyone is in holiday clothes; Lewis does poolside flexing; Dylan cannonballs into the pool; Aidan finds the only stout in the resort; Ronnie eats the breakfast buffet before it opens.
 F59. TASHA'S NICKNAME GENERATOR — every time Ronnie stages up, Tasha gives him a new whimsical nickname shown on the wrist UI ("Lord Snackington", "The Doughnut Duke", "Sir Chins-a-Lot", "The Moon Prince", "Professor Pastry", "Captain Gravy").
 F60. CHLOE'S NAMED-FOOD COLLECTION — every food Chloe names becomes a collectable "In Memoriam" card ("Gerald the Burger — he had dreams"), viewable on the trophy shelf with a sad violin.
@@ -2813,7 +2813,7 @@ Every character must be identifiable from silhouette alone at 10m:
 - BanterSystem.cs — pair detection, cooldowns, priorities.
 - ChloeController.cs, ChloeModeAI.cs (Hide the Snacks AI Ronnie with sniff behaviour), DateNightGaze.cs (look-away timing and movement detection).
 - TashaController.cs, StorytimeNarrator.cs (event-driven narration), BubbleRoast.cs, CouplesRoast.cs.
-- LewisController.cs (Spotter drag, Abs-Off), HarryController.cs (Interception, Catch & Chonk throws), AidanController.cs (Stout Mode, Pint Settle, Perfect Pint), NoahController.cs (Tackle, Scrum push minigame), OliverController.cs (Going Viral meter, live comments), DylanController.cs (Ambush scheduler, shake-off, Parka Protocol).
+- LewisController.cs (Spotter drag, Abs-Off), HarryController.cs (Interception, Catch & Bulk throws), AidanController.cs (Stout Mode, Pint Settle, Perfect Pint), NoahController.cs (Tackle, Scrum push minigame), OliverController.cs (Going Viral meter, live comments), DylanController.cs (Ambush scheduler, shake-off, Parka Protocol).
 - GroupChat.cs — event-driven wrist-phone messages.
 - FootballRivalry.cs — club data, matchday line selection, fake TV results generator.
 - CharacterCards.cs, Collectables.cs (Dylan's hiding spots, named-food cards).
@@ -2968,7 +2968,7 @@ Every object the player sees is a real 3D model; nothing important is a flat pic
 - Hand tracking supported (pinch/grab gestures) as an option.
 
 82.2 GRAB FLOW (based on Half-Life: Alyx)
-1. SELECT: the nearest grabbable object in front of your hand gets a soft warm rim glow (Chonk Orange) + a tiny haptic tick.
+1. SELECT: the nearest grabbable object in front of your hand gets a soft warm rim glow (Bulk Orange) + a tiny haptic tick.
 2. GRAB: grip button. Heavier items lag slightly behind your hand (inertia) so a turkey feels heavy and a crisp feels light.
 3. SNACK GRAB (distance): point at food up to 4m away, flick your wrist back — it flies to your hand in an arc and you catch it. (Diegetic explanation: Ronnie's "snack instinct". Tommy: "He's got a sixth sense for pastry.")
 4. TWO-HANDED: big items (pizzas, turkeys, the 2L can, NPCs at Stage 8+) need both hands.
@@ -3003,9 +3003,9 @@ Ronnie's mates, Chloe and Tasha have decided the only way to save him is to get 
 83.3 VEGETABLE ARSENAL (all realistic 3D models, all grabbable, all throwable back)
 | Veg / healthy item | Used by | Attack | Effect if it gets in Ronnie's mouth |
 |---|---|---|---|
-| Broccoli floret | Chloe, Lewis | force-feed | -15 Chonk, Ronnie gags, screen tints green 2s |
+| Broccoli floret | Chloe, Lewis | force-feed | -15 Bulk, Ronnie gags, screen tints green 2s |
 | Brussels sprouts (handful) | Harry H | thrown spirals ("long passes") | -5 each, little "pop" of disgust per sprout |
-| Kale smoothie (sports bottle) | Chloe, Lewis | squirt blast | -25 Chonk, green moustache decal, slow-mo gag animation |
+| Kale smoothie (sports bottle) | Chloe, Lewis | squirt blast | -25 Bulk, green moustache decal, slow-mo gag animation |
 | Carrot sticks | Noah | rugby-pass throw | -8 each |
 | Celery stick | Dylan | jabbed at your mouth during an ambush | -10, extremely loud crunch |
 | Salad bowl | Chloe, Tommy | tipped toward your face | -30, leaves stuck on face for 3s |
@@ -3059,7 +3059,7 @@ Sweets: chocolate buttons, fizzy cola bottles, jelly snakes, giant chocolate bar
 All brands are parodies (no real logos).
 
 83.7 SCORING IN THE VEGGIE WAR
-- CHONK goes up with junk food and MONSTOR; it goes DOWN when veg gets in.
+- BULK goes up with junk food and MONSTOR; it goes DOWN when veg gets in.
 - VEG-O-METER (wrist UI): how much veg got in this level. Lowest Veg-o-Meter = bonus stars.
 - "CLEAN SHEET" bonus: finish a wave with 0 veg eaten.
 - Combo multiplier breaks when veg gets in.
@@ -3086,7 +3086,7 @@ All brands are parodies (no real logos).
 - SHIFT MODE: Ronnie works a shift behind the bar. Customers (the squad + NPC regulars) order drinks and food; the player pulls pints (tilt the glass under the tap, pull the handle, get the head right), serves crisps and pub grub, takes payment at the till.
 - The joke: every order passes through Ronnie's hands first. He "taste-tests" everything — every bag of crisps, every pie, every portion of chips — and drinks the MONSTOR stock from the back fridge.
 - THE GAFFER (pub landlord, new NPC): middle-aged, arms folded, watching from the end of the bar. A "Gaffer Suspicion" meter fills if he catches you eating stock. When he's looking, act natural (serve, wipe the bar). When he looks away (answering the phone, changing a barrel, watching the match), eat. (Similar to Date Night's look-away mechanic but with a grumpy boss.) Three catches = "You're on a warning, Ronnie."
-- Customer satisfaction vs Chonk: you get tips for good service and Chonk for eating. Balance both — or don't.
+- Customer satisfaction vs Bulk: you get tips for good service and Bulk for eating. Balance both — or don't.
 - Matchday rush: the bar fills; the squad shows up in their club shirts; every goal on TV = everyone distracted = 5-second free-for-all.
 
 84.3 THE SQUAD AT THE OYSTERFLEET (and their veg attacks)
@@ -3148,13 +3148,13 @@ Pint glasses (straight & dimpled jugs), stout glasses, wine glasses, shot glasse
 85.2 RONNIE'S FAVOURITE FLAVOURS (the stars of the game)
 | Flavour | Can look | Power-up | Duration | Notes |
 |---|---|---|---|---|
-| MANGO LOCO | bright orange & yellow can with a sun pattern and a skull-and-flowers vibe | LOCO MODE: everything Ronnie eats is worth x3 Chonk, the world tints warm, a mariachi-style original tune kicks in, food comes to Ronnie in a whirlwind | 10s | His No.1 favourite. Tommy: "That's his favourite. You can tell because he's crying." |
+| MANGO LOCO | bright orange & yellow can with a sun pattern and a skull-and-flowers vibe | LOCO MODE: everything Ronnie eats is worth x3 Bulk, the world tints warm, a mariachi-style original tune kicks in, food comes to Ronnie in a whirlwind | 10s | His No.1 favourite. Tommy: "That's his favourite. You can tell because he's crying." |
 | MONSTOR WHITE | white & silver can with a pale ice-blue claw | WHITE OUT: total veg immunity — veg bounces off a frosty aura, plus a crisp "ting" for each deflection | 6s | The best defensive drink |
 | F1 EDITION | sleek racing-style can in carbon-fibre black with a chequered band and a red racing stripe | PIT STOP: Ronnie moves 2x faster, the world gets motion-blurred lines (comfort-safe, edges only), engine sounds play when he walks, a "LAP TIME" counter times how fast he clears a table of food | 8s | Lewis: "Bro, F1 drivers weigh 70 kilos." Ronnie: *chugs* |
 Other flavours (from feature 20, updated): ORIGINAL GREEN (standard MONSTOR MODE), PIPELINE PUNCH-style pink (float), ULTRA BLUE (the "Chelsea Edition", stadium chants on every bite), and REHAB (shrinks you — covered in dust; Chloe keeps buying it, Ronnie keeps not drinking it).
 
 85.3 MONSTOR MECHANICS (updates section 18.3)
-- Each can: 15 Chonk + its flavour power. 2L "MEGA" cans of each flavour exist (40 Chonk, double duration, two hands).
+- Each can: 15 Bulk + its flavour power. 2L "MEGA" cans of each flavour exist (40 Bulk, double duration, two hands).
 - UNLEASH THE MONSTOR: 5 cans within 45 seconds — any flavours. If the 5 are all different flavours: "FLAVOUR FRENZY" — every power active at once for 5 seconds.
 - The MONSTOR FRIDGE: every level has a glowing fridge of cans; the friends try to guard it, lock it, or swap the cans for sparkling water (Ronnie spits it out: "IT'S JUST WET!").
 - Withdrawal (feature 8): now shows a specific craving bubble over Ronnie's head — "MANGO LOCO..." — and the next Mango Loco gives a bonus.

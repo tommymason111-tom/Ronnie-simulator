@@ -334,7 +334,7 @@ export class MPSync {
   on_woke(m) { const D = this.room.dormant; if (!D) return; const e = D.entries[m.i]; if (e && !e.woken) { e.woken = true; for (const im of e.group.meshes) { im.setMatrixAt(e.index, new THREE.Matrix4().makeScale(0, 0, 0)); im.instanceMatrix.needsUpdate = true; } } }
   // the game's over: the host's receipt, with YOUR score on it (it carried the host's own EAT SCORE, size and records)
   on_end(m) { if (this.host) return; this.director.running = false;
-    const own = Array.isArray(m.lines) ? m.lines.filter(l => Array.isArray(l) && !/^(NEW RECORD!|BEST EVER)$/.test(l[0])).map(l => l[0] === 'EAT SCORE' ? ['EAT SCORE', Math.round(this.G.chonk || 0)] : l[0] === 'FOOD EATEN' ? ['FOOD EATEN', this.G.eaten || 0] : l[0] === 'CALORIES' ? ['CALORIES', Math.round((this.director.stats && this.director.stats.kcal) || 0).toLocaleString('en-GB') + ' kcal'] : l[0] === 'FINAL SIZE' && this.director.g.stageName ? ['FINAL SIZE', this.director.g.stageName()] : l) : m.lines;
+    const own = Array.isArray(m.lines) ? m.lines.filter(l => Array.isArray(l) && !/^(NEW RECORD!|BEST EVER)$/.test(l[0])).map(l => l[0] === 'EAT SCORE' ? ['EAT SCORE', Math.round(this.G.bulk || 0)] : l[0] === 'FOOD EATEN' ? ['FOOD EATEN', this.G.eaten || 0] : l[0] === 'CALORIES' ? ['CALORIES', Math.round((this.director.stats && this.director.stats.kcal) || 0).toLocaleString('en-GB') + ' kcal'] : l[0] === 'FINAL SIZE' && this.director.g.stageName ? ['FINAL SIZE', this.director.g.stageName()] : l) : m.lines;
     m = { ...m, lines: own };
     this.director.showReceipt && this.director.showReceipt(m.lines); this.director.receiptT = 1e9; this.director.g.onGameOver && this.director.g.onGameOver(m.lines); }
 

@@ -11,7 +11,7 @@ import { launch, newPage, startGame, sleep, checker } from './lib/game.mjs';
 import fs from 'fs'; import path from 'path';
 const SHOTS = process.env.SHOTS || null, CAP = 1.1; let LOWEST = 2;
 const shot = async (p, name, cam) => { if (!SHOTS) return; await p.evaluate((dev) => RS.renderer.render(RS.scene, (dev && window.__devCam && window.__devCam()) || RS.player.camera), !!cam); fs.mkdirSync(SHOTS, { recursive: true }); await p.screenshot({ path: path.join(SHOTS, name), timeout: 180000 }).catch(() => {}); };
-const grow = (p, st) => p.evaluate((st) => { const { G } = RS; if (st > G.stage) RS.addChonk(9999); RS.sim(3, 1 / 30); return { stage: G.stage, s: RS.player.scale }; }, st);
+const grow = (p, st) => p.evaluate((st) => { const { G } = RS; if (st > G.stage) RS.addBulk(9999); RS.sim(3, 1 / 30); return { stage: G.stage, s: RS.player.scale }; }, st);
 // (in the page) how high your eyes are off the floor
 const EYE = () => { const P = RS.player, v = new RS.THREE.Vector3(); P.rig.updateMatrixWorld(true); P.camera.getWorldPosition(v); return v.y - ((RS.floorAt && RS.floorAt(v.x, v.z)) || 0); };
 

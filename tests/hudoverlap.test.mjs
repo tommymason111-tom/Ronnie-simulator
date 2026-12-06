@@ -6,7 +6,7 @@
 import fs from 'fs';
 import { launch, newPage, startGame, checker, sleep } from './lib/game.mjs';
 const CHECK = fs.readFileSync(new URL('./lib/hudoverlap.js', import.meta.url), 'utf8'), SHOTS = process.env.SHOTS || '';
-const LIST = (process.env.MODES || 'pub/everyone,pub/runpub,pub/chonkoffr,pub/sweep,garden/bbq,restaurant/date,shop/snd,garden/boss,pub/roam').split(',');
+const LIST = (process.env.MODES || 'pub/everyone,pub/runpub,pub/bulkoffr,pub/sweep,garden/bbq,restaurant/date,shop/snd,garden/boss,pub/roam').split(',');
 const VIEWS = (process.env.VIEWS || '390x844,844x390,1280x720').split(',').map(v => v.split('x').map(Number));
 const STATES = (process.env.STATES || 'open,quiet,card,receipt').split(',');
 export default async function () {

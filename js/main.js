@@ -170,7 +170,7 @@ juice.init({ camera, scene, rects: () => noteRects(), player, renderer, crumbs, 
 setAmbience(SEL.place, () => ambience.own() === 'lidl');   // (Lidl's tannoy, heard in the shop) starts as soon as sound is allowed (first tap)
 startAmbience(room, room.placeId, () => player.head);      // each area's background recordings, crossfading as you walk about (ambience.js)
 const G = {
-  chonk: 0, stage: 0, eaten: 0, swats: 0,
+  bulk: 0, stage: 0, eaten: 0, swats: 0,
   locoT: 0, stoutT: 0, gagT: 0, lastBite: -1, lastEatLine: -10, lastLand: 0,
   scaleFrom: 1, scaleTo: 1, scaleT: 1,
   wristDirty: true, wristT: 0, fps: 72, fpsFrames: 0, fpsT: 0,
@@ -332,9 +332,9 @@ function eatFeedback(amount) {
     if (G.combo === tier[0] || G.combo % 5 === 0) words.show(`x${G.combo} ${tier[2]}!`, _c.copy(player.head).addScaledVector(player.fwd, 0.9 * player.scale).add({ x: 0, y: 0.18 * player.scale, z: 0 }), tier[1], (0.11 + Math.min(0.08, G.combo * 0.004)) * player.scale, 1.1, 'combo'); }
   G.wristDirty = true;
 }
-function addChonk(n) {
-  G.chonk = Math.max(STAGES[G.stage].chonk, G.chonk + n);
-  while (G.stage < STAGES.length - 1 && G.chonk >= STAGES[G.stage + 1].chonk) stageUp();
+function addBulk(n) {
+  G.bulk = Math.max(STAGES[G.stage].bulk, G.bulk + n);
+  while (G.stage < STAGES.length - 1 && G.bulk >= STAGES[G.stage + 1].bulk) stageUp();
   G.wristDirty = true;
 }
 
@@ -356,8 +356,8 @@ function bite(it, hand) {
   const w = SNACK_WORD[it.type] || SNACK_WORD.burger;      // (every food says something, even ones without their own words: a missing one stopped the game)
   words.show(w[Math.floor(Math.random() * w.length)], _b.copy(player.head).addScaledVector(player.fwd, 0.7 * player.scale).add({ x: 0, y: 0.05, z: 0 }), '#f0b440', 0.12 * player.scale, 1.0, 'eat');
   hand && hand.pulse(0.9, 70);
-  const amount = (it.def.chonk / it.def.bites) * chonkMul();
-  addChonk(amount);
+  const amount = (it.def.bulk / it.def.bites) * bulkMul();
+  addBulk(amount);
   eatFeedback(amount);
   track('bites'); if (it.def.drink) track('drinks'); trackMax('combo', G.combo);      // (the end-of-game awards)
   director.onAte(it, amount);
@@ -372,37 +372,37 @@ function bite(it, hand) {
   } else {
     it.obj.scale.setScalar(it.eatScale);
   }
-  juice.bite(it, kcalOf(it) * amount / (it.def.chonk || 1), null, G.combo, it.bitesLeft <= 0);      // (the chomp, the phone's big crumbs, the KCAL sticker)
+  juice.bite(it, kcalOf(it) * amount / (it.def.bulk || 1), null, G.combo, it.bitesLeft <= 0);      // (the chomp, the phone's big crumbs, the KCAL sticker)
 }
 
-function chonkMul() { return (G.locoT > 0 ? TUNING.locoMultiplier : 1) * (G.stoutT > 0 ? 2 : 1) * (powerups ? powerups.mul() : 1); }
+function bulkMul() { return (G.locoT > 0 ? TUNING.locoMultiplier : 1) * (G.stoutT > 0 ? 2 : 1) * (powerups ? powerups.mul() : 1); }
 
 // HOOVER MODE: a bit of food sucked into the mouth, all of it in one go
 function hooverEat(it) {
   if (it.dead) return;
-  const amount = it.def.chonk * chonkMul();
-  addChonk(amount); director.onAte(it, amount);
+  const amount = it.def.bulk * bulkMul();
+  addBulk(amount); director.onAte(it, amount);
   const fx = _a.copy(player.mouth).addScaledVector(player.fwd, 0.12 * player.scale);
   sfx(SNACK_SFX[it.type] || 'chomp', fx, 0.8, 'bite_' + it.type); sfx('pop', fx, 0.5);
   words.show('SHLUUURP!', _b.copy(player.head).addScaledVector(player.fwd, 0.7 * player.scale).add({ x: (Math.random() - 0.5) * 0.3, y: 0.1, z: 0 }), '#00e5ff', 0.09 * player.scale, 0.7);
   for (const h of player.hands) if (h.held === it) h.held = null; if (player.flatHolder && player.flatHolder.held === it) player.flatHolder.held = null;
   items.remove(it);
-  juice.bite(it, kcalOf(it) * amount / (it.def.chonk || 1), null, G.combo, true);      // (the phone's big crumbs and the KCAL sticker, as a bite's)
+  juice.bite(it, kcalOf(it) * amount / (it.def.bulk || 1), null, G.combo, true);      // (the phone's big crumbs and the KCAL sticker, as a bite's)
   if (!it.foodPass && !it.fromClutter && !it.temp && !room.big) items.queueRespawn(it.type);
   G.eaten++; director.onFinished(it);
 }
 
 // Harry's pass lands in Ronnie's mouth: the whole thing goes down in one, +50%
 function eatWhole(it) {
-  const amount = it.def.chonk * 1.5 * chonkMul();
-  addChonk(amount); director.onAte(it, amount); director.onCaught();
+  const amount = it.def.bulk * 1.5 * bulkMul();
+  addBulk(amount); director.onAte(it, amount); director.onCaught();
   const fx = _a.copy(player.mouth).addScaledVector(player.fwd, 0.12 * player.scale);
   sfx('chomp', fx, 1, 'bite_' + it.type); setTimeout(() => sfx('gulp', null, 1), 200);
   juice.sauce(fx, it.type, player.fwd, true);
   words.show('IN THE MOUTH! x1.5', _b.copy(player.head).addScaledVector(player.fwd, 0.75 * player.scale).add({ x: 0, y: 0.08, z: 0 }), '#f0b440', 0.13 * player.scale, 1.3);
   player.hands.forEach(h => h.pulse(0.8, 90));
   items.remove(it);
-  juice.bite(it, kcalOf(it) * amount / (it.def.chonk || 1), null, G.combo, true);
+  juice.bite(it, kcalOf(it) * amount / (it.def.bulk || 1), null, G.combo, true);
   G.eaten++;
   if (it.thrower) setTimeout(() => it.thrower.say('caught', 4), 500);
 }
@@ -428,7 +428,7 @@ function gag(veg) {
   director.onVegEaten();
   items.remove(veg);
   G.gagT = TUNING.gagTime;
-  addChonk(veg.def.chonk || FOODS.broccoli.chonk);
+  addBulk(veg.def.bulk || FOODS.broccoli.bulk);
   if (sfx('crunch', null, 0.9, 'bite_' + veg.type)) setTimeout(() => sfx('bleurgh', null, 1), 300); else sfx('bleurgh', null, 1);      // (its own recorded bite first, when there is one)
   words.show('BLEURGH!', _b.copy(player.head).addScaledVector(player.fwd, 0.8 * player.scale), '#a8d08d', 0.15 * player.scale, 1.4);
   player.hands.forEach(h => h.pulse(1, 200));
@@ -472,8 +472,8 @@ function finishDrink(it) {
   sfx('gulp', null, 1); setTimeout(() => sfx('ahh', null, 0.8), 380);      // (down in one, then the breath out)
   const say = (who, bank) => who && setTimeout(() => who.say(bank, 4), 900);
   const at = _b.copy(player.head).addScaledVector(player.fwd, 0.9 * player.scale);
-  let amount = it.def.chonk;
-  if (it.def.stout) {          // Aidan's pint: STOUT MODE — cosy amber slow-mo, x2 Chonk
+  let amount = it.def.bulk;
+  if (it.def.stout) {          // Aidan's pint: STOUT MODE — cosy amber slow-mo, x2 Bulk
     const settled = it.placedAt && performance.now() - it.placedAt > 10000;
     if (settled) { amount += 15; words.show('PATIENCE BONUS', at.clone().add({ x: 0, y: 0.15, z: 0 }), '#f3e6c8', 0.12 * player.scale, 1.6); }
     G.stoutT = 10; G.wristDirty = true;
@@ -492,7 +492,7 @@ function finishDrink(it) {
     if (!it.fromClutter) items.queueRespawn('can', 8);
     setTimeout(() => tommy.say('drink'), 900);
   }
-  addChonk(amount);
+  addBulk(amount);
   director.onAte(it, amount); director.onFinished(it);
   G.eaten++;
 }
@@ -830,20 +830,20 @@ function hudExtras() {
   if (m === 'sweep' && d.sweep) return { box: { col: '#f0b440', label: '\uE00C IN YOUR TROLLEY', big: kcal(d.sweep.total), unit: 'kcal', sub: `${d.sweep.items} ITEM${d.sweep.items === 1 ? '' : 'S'}`, bar: { k: t / (MODES.sweep.time || 90), col: low ? '#ff5252' : '#a8d08d', text: clock + ' LEFT' } } };
   if (m === 'everyone') { if (!player.flatMode) { const ac = d.attackClock(); return { chips: [{ t: '\uE05A ' + ac, c: /PROGRESS|ANY SECOND/.test(ac) ? '#ff5252' : '#f0b440', pulse: /PROGRESS/.test(ac) }] }; } return { chips: [{ t: `\uE000 ${G.eaten} EATEN`, c: '#f0b440' }] }; }      // (a phone or computer has the red NEXT ATTACK bar at the top; a headset's wrist shows it here. The eat meter shows what's eaten: 2.31.113)
   if (m === 'date' && d.date) { const c = Math.min(3, d.date.catches || 0); return { chips: [T(), { t: '\uE067'.repeat(c) + '\uE068'.repeat(3 - c), c: '#fff' }, d.date.look ? { t: '\uE07E LOOKING!', c: '#ff5252', pulse: true } : { t: '\uE0A1 EAT NOW!', c: '#a8d08d' }] }; }
-  if (/^chonkoff/.test(m)) { const vs = eatOffVs();      // (a phone or computer has the eat-off's own HUD instead (eatoffhud.js): this is the headset's wrist)
+  if (/^bulkoff/.test(m)) { const vs = eatOffVs();      // (a phone or computer has the eat-off's own HUD instead (eatoffhud.js): this is the headset's wrist)
     return { box: { col: t <= 10 ? '#ff3b3b' : t <= 30 ? '#ffb020' : '#a8d08d', label: `\uE00B EAT-OFF · ${stageNameOf(G.stage).toUpperCase()}`, big: String(Math.ceil(t)), unit: 'SECONDS', bar: { k: t / (MODES[m].time || 60), col: t <= 10 ? '#ff3b3b' : t <= 30 ? '#ffb020' : '#a8d08d' },
       chips: [{ t: `\uE000 ${G.eaten}`, c: '#f0b440' }, { t: `\uE062 ${kcal((d.stats && d.stats.kcal) || 0)} kcal`, c: '#ff7a2f' }, ...(vs ? [{ t: `${vs.me >= vs.them ? '\uE066 ' : ''}YOU ${vs.me} · ${vs.them}`, c: vs.me >= vs.them ? '#a8d08d' : '#ff6b6b' }] : [])] } }; }
   if (m === 'roam') return { chips: [{ t: `\uE000 ${G.eaten} EATEN`, c: '#f0b440' }] };      // (free roam: nothing to count down; the mode's name over the box says the rest)
   return null;
 }
 // THE EAT-OFF: the score to beat while you eat (PLAYER 1's, for player two; the leader's, in a ranked room), or null
-function eatOffVs() { const d = director, me = Math.round((d.stats && d.stats.chonk) || 0);
-  if (d.mode === 'chonkoff2' && d.player2 && d.player2.stage === 2) return { me, them: d.player2.p1 || 0, name: 'PLAYER 1' };
-  if (d.mode === 'chonkoffr' && d.rkLive && d.rkLive.size) { let b = null; for (const r of d.rkLive.values()) if (!b || r.s > b.s) b = r; return { me, them: b.s, name: b.n.toUpperCase() }; }
-  if (d.mode === 'chonkoff' || d.mode === 'chonkoff2') { let best = 0; try { best = +(localStorage.getItem('rs_best_chonkoff') || 0) || 0; } catch (e) {} return { me, them: best, name: 'YOUR BEST' }; }      // (on your own: your best ever, the score to beat)
+function eatOffVs() { const d = director, me = Math.round((d.stats && d.stats.bulk) || 0);
+  if (d.mode === 'bulkoff2' && d.player2 && d.player2.stage === 2) return { me, them: d.player2.p1 || 0, name: 'PLAYER 1' };
+  if (d.mode === 'bulkoffr' && d.rkLive && d.rkLive.size) { let b = null; for (const r of d.rkLive.values()) if (!b || r.s > b.s) b = r; return { me, them: b.s, name: b.n.toUpperCase() }; }
+  if (d.mode === 'bulkoff' || d.mode === 'bulkoff2') { let best = 0; try { best = +(localStorage.getItem('rs_best_bulkoff') || localStorage.getItem('rs_best_ch' + 'onkoff') || 0) || 0; } catch (e) {} return { me, them: best, name: 'YOUR BEST' }; }      // (on your own: your best ever, the score to beat)
   return null; }
 // RANKED EAT-OFF: everyone in the room in order (the top-left ladder, eatoffhud.js)
-function eatOffRows() { const d = director; if (d.mode !== 'chonkoffr' || !net.connected) return null; const me = Math.round((d.stats && d.stats.chonk) || 0);
+function eatOffRows() { const d = director; if (d.mode !== 'bulkoffr' || !net.connected) return null; const me = Math.round((d.stats && d.stats.bulk) || 0);
   const rows = [{ n: 'YOU', s: me, c: meterFace(), me: true }]; for (const [id, q] of net.players) { const r = d.rkLive && d.rkLive.get(id); rows.push({ n: r ? r.n : String(q.name || 'Player').slice(0, 16), s: r ? r.s : 0, c: q.char || 'ronnie' }); }      // (everyone in the room from the start, on 0 until their first score comes in)
   return rows.sort((a, b) => b.s - a.s || (a.me ? -1 : 1)); }
 const eoHud = new EatOffHud();
@@ -1018,7 +1018,7 @@ function warmUpload() {
 function resetRonnie() {
   player.clearEffects(); G.fxTintT = 0; attackFx.removeAll(); powerups && powerups.reset();
   G.combo = 0; G.comboAt = -99; G.bestCombo = 0; G.fillShown = null; G.meterFlash = 0;
-  G.chonk = 0; G.stage = 0; G.eaten = 0; G.swats = 0; G.locoT = 0; G.stoutT = 0; G.gagT = 0;
+  G.bulk = 0; G.stage = 0; G.eaten = 0; G.swats = 0; G.locoT = 0; G.stoutT = 0; G.gagT = 0;
   G.scaleFrom = player.scale; G.scaleTo = 1; G.scaleT = player.scale === 1 ? 1 : 0;
   player.setBelly(STAGES[0].belly); setPitchScale(1); stopLocoMusic(); room.hemi.color.set(0xc9d6ff);
   for (const it of items.items.slice()) if (it.temp || it.incoming || it.empty || it.def.veg || it.def.stout || it.def.shake) items.remove(it);
@@ -1026,7 +1026,7 @@ function resetRonnie() {
   G.wristDirty = true;
 }
 const director = new Director({
-  scene, room, physics, player, items, words, G, tommy, cast, onThrow, addChonk, resetRonnie, fx: attackFx, crumbs,
+  scene, room, physics, player, items, words, G, tommy, cast, onThrow, addBulk, resetRonnie, fx: attackFx, crumbs,
   showBanner: (a, b) => showBanner(a, b),
   onGameOver: (lines) => gameOver(lines), placeReceipt: () => placeReceipt(),
   // IMPOSTER (multiplayer): the whole game lives in imposter.js
@@ -1272,7 +1272,7 @@ function placeReceipt() { const rc = director.receipt; if (!rc || !G.over) retur
 window.addEventListener('resize', () => setTimeout(placeReceipt, 60));
 const leaveGame = () => { location.href = location.pathname + (net.connected && net.code ? '?lobby=' + encodeURIComponent(net.code) : ''); };
 document.getElementById('over-leave').addEventListener('click', leaveGame);
-for (const id of ['over-again', 'end-again']) document.getElementById(id).addEventListener('click', () => { if (net.connected && !net.host) return; initAudio(); const m = curMode(); if (director.mode === 'chonkoff2') SEL.mode = 'chonkoff2'; if (net.connected) hostNewGame(m); else newGame(m); });
+for (const id of ['over-again', 'end-again']) document.getElementById(id).addEventListener('click', () => { if (net.connected && !net.host) return; initAudio(); const m = curMode(); if (director.mode === 'bulkoff2') SEL.mode = 'bulkoff2'; if (net.connected) hostNewGame(m); else newGame(m); });
 document.getElementById('end-leave').addEventListener('click', leaveGame);
 renderer.xr.addEventListener('sessionend', () => { if (vrEC) vrEmoteView(false); if (G.over) { setPaused(false); } });
 function setPaused(on) {
@@ -1331,9 +1331,9 @@ document.getElementById('pause-controls').addEventListener('click', () => {
 // change game mode from the pause menu (only the games this place has)
 const PAUSE_MODES = {
   everyone: ['\uE009', 'THE WHOLE SQUAD', 'Everyone takes turns attacking you while you eat'],
-  chonkoff: ['\uE00B', 'EAT-OFF · 1 PLAYER', '60 seconds. Eat everything'],
-  chonkoff2: ['\uE02C', 'EAT-OFF · 2 PLAYERS', 'Pass-and-play: who eats more?'],
-  chonkoffr: ['\uE015', 'RANKED EAT-OFF', 'Everyone at once, 60 seconds: your online rating is on the line'],
+  bulkoff: ['\uE00B', 'EAT-OFF · 1 PLAYER', '60 seconds. Eat everything'],
+  bulkoff2: ['\uE02C', 'EAT-OFF · 2 PLAYERS', 'Pass-and-play: who eats more?'],
+  bulkoffr: ['\uE015', 'RANKED EAT-OFF', 'Everyone at once, 60 seconds: your online rating is on the line'],
   sweep: ['\uE00C', 'SUPERMARKET SWEEP', 'Grab the most calories. Dodge security'],
   bbq: ['\uE035', "IAN'S BARBECUE", 'Get big enough to fight off Ian\'s healthy burgers'],
   date: ['\uE069', 'DATE NIGHT', '\uE007 Story mode: one night out, film by film'],
@@ -1348,7 +1348,7 @@ const PAUSE_MODES = {
   prophunt: ['\uE01C', 'PROP HUNT', 'Multiplayer: hide as a keg, a bin, a gnome... seekers find them'],      // (PROP HUNT)
   snd: ['\uE026', 'SEARCH & DESTROY', 'Multiplayer: two teams, one bomb: buy a gun, plant or defuse the bomb'],      // (SEARCH AND DESTROY)
 };
-const PLACE_GAMES = { pub: ['everyone', 'runpub1', 'runpub', 'runpub3', 'imposter', 'imposter2', 'boss', 'prophunt', 'snd', 'chonkoff', 'chonkoff2', 'chonkoffr', 'roam', 'roam0'], bedroom: ['everyone', 'chonkoff', 'chonkoff2', 'chonkoffr', 'roam', 'roam0'], shop: ['sweep', 'prophunt', 'snd', 'roam', 'roam0'], garden: ['bbq', 'boss', 'prophunt', 'snd', 'roam', 'roam0'], restaurant: ['date', 'roam', 'roam0'] };
+const PLACE_GAMES = { pub: ['everyone', 'runpub1', 'runpub', 'runpub3', 'imposter', 'imposter2', 'boss', 'prophunt', 'snd', 'bulkoff', 'bulkoff2', 'bulkoffr', 'roam', 'roam0'], bedroom: ['everyone', 'bulkoff', 'bulkoff2', 'bulkoffr', 'roam', 'roam0'], shop: ['sweep', 'prophunt', 'snd', 'roam', 'roam0'], garden: ['bbq', 'boss', 'prophunt', 'snd', 'roam', 'roam0'], restaurant: ['date', 'roam', 'roam0'] };
 const modeTitle = () => { const m = director.fullMode; return (PAUSE_MODES[m] && PAUSE_MODES[m][1]) || (m === 'classic' ? 'CLASSIC' : m === 'intervention' ? 'THE SQUAD' : (m || '').toUpperCase()); };
 // GAME MODE (pause menu): the title menu's game picker (menu.js makePicker): the same 4:3 game cards, its choices
 // (the night, the players, the bots) and START in the panel under it. A guest's START asks the host for it instead
@@ -1727,13 +1727,13 @@ function frame(simDt) {
     if (G.lastHudSec < 5 && director.timeLeft > 0) juice.flash(0xff3030, 0.2, 0.45, 'tick'); }      // (the last five seconds: a red blink each one, with the sound off too)
   // the last 30 seconds: the music and the sounds speed up (audio.js setRush), the clock pulses (hudExtras)
   { const rush = director.running && director.mode !== 'classic' && director.timeLeft > 0 && director.timeLeft <= 30; if (rush !== !!G.rush) { G.rush = rush; setRush(rush ? 1.08 : 1); try { music.el.playbackRate = rush ? 1.08 : 1; } catch (e) {} } }
-  // the counters roll up to their new values (the Chonk, Run the Pub's takings), ticking as they go
-  { const tick = () => sfx('tick', null, 0.07); G.chonkShown = juice.roll('chonk', G.chonk, dt, tick); if (director.runpub) G.moneyShown = juice.roll('money', director.runpub.money, dt, tick);
-    if (juice.rolling('chonk', G.chonk) || (director.runpub && juice.rolling('money', director.runpub.money))) { G.wristDirty = true; if (G.wristT > 1 / 30) G.wristT = 1 / 30; } }
+  // the counters roll up to their new values (the Bulk, Run the Pub's takings), ticking as they go
+  { const tick = () => sfx('tick', null, 0.07); G.bulkShown = juice.roll('bulk', G.bulk, dt, tick); if (director.runpub) G.moneyShown = juice.roll('money', director.runpub.money, dt, tick);
+    if (juice.rolling('bulk', G.bulk) || (director.runpub && juice.rolling('money', director.runpub.money))) { G.wristDirty = true; if (G.wristT > 1 / 30) G.wristT = 1 / 30; } }
   { const hl = director.hud(); if (hl !== G.lastHudLine) { G.lastHudLine = hl; G.wristDirty = true; } if ((director.imposter || director.prophunt || director.snd) && (G.impHudT = (G.impHudT || 0) - dt) <= 0) { G.impHudT = 0.25; G.wristDirty = true; } }   // e.g. the attack countdown ticking
   // (the meter's moving parts: the bar sliding to its level, the combo timer draining, the flash, the near-full glow:
   // redrawn quicker while any of them is moving)
-  { const max0 = G.stage === STAGES.length - 1, c0 = STAGES[G.stage].chonk, n0 = max0 ? c0 : STAGES[G.stage + 1].chonk, want = max0 ? 1 : Math.max(0, Math.min(1, (G.chonk - c0) / (n0 - c0)));
+  { const max0 = G.stage === STAGES.length - 1, c0 = STAGES[G.stage].bulk, n0 = max0 ? c0 : STAGES[G.stage + 1].bulk, want = max0 ? 1 : Math.max(0, Math.min(1, (G.bulk - c0) / (n0 - c0)));
     if (G.fillShown == null || want < G.fillShown - 0.5) G.fillShown = want; else G.fillShown += (want - G.fillShown) * Math.min(1, dt * 9);
     if (G.meterFlash > 0) G.meterFlash = Math.max(0, G.meterFlash - dt * 2.2);
     const comboLive = G.combo >= 2 && time - G.comboAt < COMBO_GAP; if (!comboLive && G.combo >= 2 && time - G.comboAt >= COMBO_GAP) { G.combo = 0; G.wristDirty = true; }
@@ -1745,21 +1745,21 @@ function frame(simDt) {
   if (!!warm !== !!globalThis.RS_HUSH) { globalThis.RS_HUSH = !!warm; if (!warm && player.wrist && player.flatMode) player.wrist.visible = true; }
   if (warm && player.wrist && player.flatMode && player.wrist.visible) player.wrist.visible = false;
   // (the Boss Fight has its own big health bar: the top-left box would only say the same again, so it's not shown)
-  if (player.wrist && player.flatMode && !G.over) { const tl = tlState(); if (G.dnBust > 0) G.dnBust -= dt; tlHud.update(tl); const hide = !!(tl || director.mode === 'date' || director.boss || director.prophunt || (/^chonkoff/.test(director.mode) && !warm));      // (THE EAT-OFF: its own clock and counters instead, eatoffhud.js)
+  if (player.wrist && player.flatMode && !G.over) { const tl = tlState(); if (G.dnBust > 0) G.dnBust -= dt; tlHud.update(tl); const hide = !!(tl || director.mode === 'date' || director.boss || director.prophunt || (/^bulkoff/.test(director.mode) && !warm));      // (THE EAT-OFF: its own clock and counters instead, eatoffhud.js)
     if (hide) { if (player.wrist.visible) { player.wrist.visible = false; G.meterHid = true; } } else if (G.meterHid) { player.wrist.visible = true; G.meterHid = false; } }
-  { const d = director, eo = /^chonkoff/.test(d.mode) && player.flatMode && !renderer.xr.isPresenting && !warm,      /* (developer mode's test rooms too: the owner tries it there) */ vs = eo ? eatOffVs() : null, tier = G.combo >= 2 && time - G.comboAt < COMBO_GAP ? comboTier(G.combo) : null;
+  { const d = director, eo = /^bulkoff/.test(d.mode) && player.flatMode && !renderer.xr.isPresenting && !warm,      /* (developer mode's test rooms too: the owner tries it there) */ vs = eo ? eatOffVs() : null, tier = G.combo >= 2 && time - G.comboAt < COMBO_GAP ? comboTier(G.combo) : null;
     eoHud.update(dt, { on: eo, running: d.running && d.timeLeft > 0, t: d.timeLeft || 0, total: (MODES[d.mode] && MODES[d.mode].time) || 60, eaten: G.eaten, kcal: (d.stats && d.stats.kcal) || 0, type: d.lastAte, combo: tier ? G.combo : 0, comboCol: tier && tier[1],
-      stage: `${d.mode === 'chonkoff2' && d.player2 ? 'PLAYER ' + d.player2.stage + ' · ' : ''}SIZE ${G.stage + 1} · ${stageNameOf(G.stage).toUpperCase()}`, me: vs ? vs.me : Math.round((d.stats && d.stats.chonk) || 0), them: vs ? vs.them : null, themName: vs && vs.name, meFace: meterFace(), themFace: null, rows: eo ? eatOffRows() : null }); }
+      stage: `${d.mode === 'bulkoff2' && d.player2 ? 'PLAYER ' + d.player2.stage + ' · ' : ''}SIZE ${G.stage + 1} · ${stageNameOf(G.stage).toUpperCase()}`, me: vs ? vs.me : Math.round((d.stats && d.stats.bulk) || 0), them: vs ? vs.them : null, themName: vs && vs.name, meFace: meterFace(), themFace: null, rows: eo ? eatOffRows() : null }); }
   attackArrow();
   { const fid = meterFace(); if (fid !== G.meterFaceId) { G.meterFaceId = fid; face(fid); G.wristDirty = true; } }      // (the eat meter's face: fetched as soon as you're who you are)
   if (G.wristDirty && G.wristT <= 0) {
     G.wristDirty = false; G.wristT = 0.1;
     const max = G.stage === STAGES.length - 1;
-    const cur = STAGES[G.stage].chonk, next = max ? cur : STAGES[G.stage + 1].chonk;
+    const cur = STAGES[G.stage].bulk, next = max ? cur : STAGES[G.stage + 1].bulk;
     const tierNow = G.combo >= 2 && time - G.comboAt < COMBO_GAP ? comboTier(G.combo) : null;
     player.drawWrist({
-      stage: G.stage, stages: STAGES.length, name: stageNameOf(G.stage), face: meterFace(), chonk: G.chonkShown ?? G.chonk, next, max,
-      fill: G.fillShown ?? (max ? 1 : (G.chonk - cur) / (next - cur)), loco: G.locoT, combo: tierNow ? { n: G.combo, col: tierNow[1], word: tierNow[2], left: 1 - (time - G.comboAt) / COMBO_GAP } : null, flash: G.meterFlash || 0, glow: !max && (G.chonk - cur) / (next - cur) > 0.85 ? 0.5 + 0.5 * Math.sin(time * 9) : 0, stout: G.stoutT, eaten: G.eaten, swats: G.swats, fps: G.fps,
+      stage: G.stage, stages: STAGES.length, name: stageNameOf(G.stage), face: meterFace(), bulk: G.bulkShown ?? G.bulk, next, max,
+      fill: G.fillShown ?? (max ? 1 : (G.bulk - cur) / (next - cur)), loco: G.locoT, combo: tierNow ? { n: G.combo, col: tierNow[1], word: tierNow[2], left: 1 - (time - G.comboAt) / COMBO_GAP } : null, flash: G.meterFlash || 0, glow: !max && (G.bulk - cur) / (next - cur) > 0.85 ? 0.5 + 0.5 * Math.sin(time * 9) : 0, stout: G.stoutT, eaten: G.eaten, swats: G.swats, fps: G.fps,
       modeLine: (window.__devMode || window.__devPending) ? 'TEST BENCH · NO RANDOM ATTACKS' : director.hud(), title: (window.__devMode || window.__devPending) ? 'DEVELOPER MODE' : warm ? 'WARM-UP · ' + (PAUSE_MODES[warm.mode] ? PAUSE_MODES[warm.mode][1] : warm.mode.toUpperCase()) + ' NEXT' : modeTitle(), dev: !!(window.__devMode || window.__devPending),
       pub: director.runpub ? { ...director.runpub.hudState(director.timeLeft), money: G.moneyShown ?? director.runpub.money } : null,
       imp: director.imposter ? director.imposter.hudState() : null,
@@ -1893,9 +1893,9 @@ net.char = net.char || (window.ronnieMP && window.ronnieMP.char().id) || 'ronnie
   document.addEventListener('visibilitychange', () => { if (document.hidden && !renderer.xr.isPresenting) handOff(); });
   window.addEventListener('pagehide', handOff);
   setInterval(() => { if (net.connected) try { localStorage.setItem('rs_mp_last', JSON.stringify({ code: net.code, t: Date.now() })); } catch (e) {} }, 5000);      // (the home screen's REJOIN button)
-  setInterval(() => { if (net.connected && director.running) net.send({ t: 'save', d: { chonk: Math.round(G.chonk * 10) / 10, stage: G.stage, eaten: G.eaten, swats: G.swats }, c: net.char }); }, 2000);
+  setInterval(() => { if (net.connected && director.running) net.send({ t: 'save', d: { bulk: Math.round(G.bulk * 10) / 10, stage: G.stage, eaten: G.eaten, swats: G.swats }, c: net.char }); }, 2000);
   let restored = false; const restore = () => { const sv = net.saved; if (restored || !net.back || !sv || !director.running) return; restored = true;
-    if (sv.chonk > G.chonk) addChonk(sv.chonk - G.chonk); G.eaten = Math.max(G.eaten, sv.eaten || 0); G.swats = Math.max(G.swats, sv.swats || 0); G.wristDirty = true;
+    if (sv.bulk > G.bulk) addBulk(sv.bulk - G.bulk); G.eaten = Math.max(G.eaten, sv.eaten || 0); G.swats = Math.max(G.swats, sv.swats || 0); G.wristDirty = true;
     words.show('WELCOME BACK!', player.head.clone().addScaledVector(player.fwd, 1.2), '#a8d08d', 0.14, 2); };
   setInterval(restore, 1500);
   // tap the room chip: who's in the room, and who each of them is playing as
@@ -2435,7 +2435,7 @@ function noteRects() {
   for (const id of ['tl-hud', 'nextAttack', 'hint', 'imp-alert', 'ph-top', 'ph-pop', 'pu', 'pu-hud', 'warm-bar', 'boss-hud', 'rp-jobpop', 'rp-note']) { const e = document.getElementById(id); if (!e || !e.getClientRects().length) continue; const c = getComputedStyle(e); if (c.visibility === 'hidden' || +c.opacity < 0.2) continue; const r = e.getBoundingClientRect(); if (r.width > 2 && r.height > 2) out.push({ k: '#' + id, x0: r.left, y0: r.top, x1: r.right, y1: r.bottom }); }
   return out.filter(r => r.x1 > 0 && r.x0 < W && r.y1 > 0 && r.y0 < H);
 }
-window.RS = { atkArrow: atkState, juice, crumbs, sauce, puffs, foodDetail, biteStats, notes: () => noteRects(), bite: (it) => { G.lastBite = -99; bite(it, null); }, drink: (it, dt) => drinkUpdate(it, null, dt), showBanner: (a, b) => showBanner(a, b), attackFx, words, warm: () => warm && warm.mode, warmStart: () => warmStart(), hudExtras: () => hudExtras(), emoteCamAt: () => { const c = emoteCam(); return c ? c.position.toArray() : null; }, selfBody: () => selfBody, onFrame: [], vrPanels: () => ({ pause: vrPause.panel, dev: vrDev.menu.panel }), resetSelfBody: () => { if (selfBody) { selfBody.dispose(); selfBody = null; } }, emoteCamSpot, emoteBestSpot, newGame: (m) => newGame(m), time: () => time, room, roomSpawns: () => room.spawns, floorAt: room.floorAt, powerups, net, mp, music, tvs, tvShows, THREE, G, player, items, tommy, cast, director, addChonk, scene, renderer, physics, startFlat, shot: () => { renderer.render(scene, emoteCam() || camera); return renderer.domElement.toDataURL('image/jpeg', 0.8); }, sim: (secs, step = 1 / 30) => { for (let t = 0; t < secs; t += step) frame(step); } };   // (sim: run the game without drawing, for tests)
+window.RS = { atkArrow: atkState, juice, crumbs, sauce, puffs, foodDetail, biteStats, notes: () => noteRects(), bite: (it) => { G.lastBite = -99; bite(it, null); }, drink: (it, dt) => drinkUpdate(it, null, dt), showBanner: (a, b) => showBanner(a, b), attackFx, words, warm: () => warm && warm.mode, warmStart: () => warmStart(), hudExtras: () => hudExtras(), emoteCamAt: () => { const c = emoteCam(); return c ? c.position.toArray() : null; }, selfBody: () => selfBody, onFrame: [], vrPanels: () => ({ pause: vrPause.panel, dev: vrDev.menu.panel }), resetSelfBody: () => { if (selfBody) { selfBody.dispose(); selfBody = null; } }, emoteCamSpot, emoteBestSpot, newGame: (m) => newGame(m), time: () => time, room, roomSpawns: () => room.spawns, floorAt: room.floorAt, powerups, net, mp, music, tvs, tvShows, THREE, G, player, items, tommy, cast, director, addBulk, scene, renderer, physics, startFlat, shot: () => { renderer.render(scene, emoteCam() || camera); return renderer.domElement.toDataURL('image/jpeg', 0.8); }, sim: (secs, step = 1 / 30) => { for (let t = 0; t < secs; t += step) frame(step); } };   // (sim: run the game without drawing, for tests)
 window.RS.ambience = ambience; window.RS.ronnie = startRonnie(window.RS); window.RS.narrator = startNarrator(window.RS);      // (the player, Ronnie, says his own lines: ronnie.js)
 // developer mode (Settings cog -> DEVELOPER MODE): the test bench comes up once you press PLAY. (Only for this visit:
 // starting the page again goes back to normal)

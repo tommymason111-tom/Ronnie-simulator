@@ -913,7 +913,7 @@ const MODE_ART = {
     for (let i = 0; i < 3; i++) { const u = (t * 0.25 + i / 3) % 1, x = 160 + Math.sin(u * 8 + i) * 18, y = 120 - u * 100; g.save(); g.globalAlpha = 1 - u; g.fillStyle = '#ff4fa3'; g.beginPath(); g.moveTo(x, y + 4); g.bezierCurveTo(x - 7, y - 2, x - 3, y - 7, x, y - 3); g.bezierCurveTo(x + 3, y - 7, x + 7, y - 2, x, y + 4); g.fill(); g.restore(); }
   },
   eatoff(g, W, H, { t, k, p, v }) {
-    const two = v === 'chonkoff2', ranked = v === 'chonkoffr';
+    const two = v === 'bulkoff2', ranked = v === 'bulkoffr';
     sky(g, W, H, ['#3a0f6a', '#14062a']);
     for (const [x, a] of [[40, 0.5], [280, -0.5]]) { g.save(); g.translate(x, 0); g.rotate(a + wob(t, 0.8, 0.15)); const b = g.createLinearGradient(0, 0, 0, 200); b.addColorStop(0, 'rgba(255,240,180,0.35)'); b.addColorStop(1, 'rgba(255,240,180,0)'); g.fillStyle = b; g.beginPath(); g.moveTo(-6, 0); g.lineTo(6, 0); g.lineTo(46, 200); g.lineTo(-46, 200); g.fill(); g.restore(); }
     g.fillStyle = '#26104a'; g.fillRect(0, 150, W, 50);
@@ -1325,14 +1325,14 @@ const PLACE_MODES = { pub: ['everyone', 'runpub', 'imposter', 'boss', 'prophunt'
 const RP_DIFF = { runpub1: 'QUIET NIGHT', runpub: 'FRIDAY NIGHT', runpub3: 'CUP FINAL' };
 const VARIANTS = {      // (the room's versions)
   runpub: { q: 'HOW BUSY IS IT?', o: [['runpub1', 'QUIET NIGHT'], ['runpub', 'FRIDAY NIGHT'], ['runpub3', 'CUP FINAL']] },
-  eatoff: { q: 'FOR FUN OR RANKED?', o: [['chonkoff', 'EVERYONE'], ['chonkoffr', 'RANKED']] },
+  eatoff: { q: 'FOR FUN OR RANKED?', o: [['bulkoff', 'EVERYONE'], ['bulkoffr', 'RANKED']] },
   imposter: { q: 'HOW MANY IMPOSTERS?', o: [['imposter', '1 IMPOSTER'], ['imposter2', '2 IMPOSTERS']] },
   roam: { q: "WHO'S ABOUT?", o: [['roam', 'WITH THE SQUAD'], ['roam0', 'JUST YOU']] },
 };
 const BOTS = { q: 'BOT DIFFICULTY', o: [['easy', 'EASY'], ['normal', 'NORMAL'], ['hard', 'HARD']] };
-const cardOf = (id) => id === 'runpub1' || id === 'runpub3' ? 'runpub' : id === 'chonkoff' || id === 'chonkoffr' ? 'eatoff' : id === 'imposter2' ? 'imposter' : id === 'roam0' ? 'roam' : id;
+const cardOf = (id) => id === 'runpub1' || id === 'runpub3' ? 'runpub' : id === 'bulkoff' || id === 'bulkoffr' ? 'eatoff' : id === 'imposter2' ? 'imposter' : id === 'roam0' ? 'roam' : id;
 const M = (id) => MODES.find(m => m.id === id), PL = (id) => PLACES.find(p => p.id === id);
-const modeInfo = (id) => { const m = M(cardOf(id)); return cardOf(id) === 'runpub' ? { ...m, name: 'RUN THE PUB · ' + RP_DIFF[id] } : id === 'chonkoffr' ? { ...m, name: 'RANKED EAT-OFF', desc: 'Everyone in the room at once: 60 seconds, most eaten wins, and your online rating goes up or down.' } : id === 'imposter' ? { ...m, name: 'IMPOSTER · 1 IMPOSTER' } : id === 'imposter2' ? { ...m, name: 'IMPOSTER · 2 IMPOSTERS' } : id === 'roam' ? { ...m, name: 'FREE ROAM · WITH THE SQUAD' } : id === 'roam0' ? { ...m, name: 'FREE ROAM · JUST YOU', desc: 'The place to yourself: no NPCs at all. Have a proper look round.' } : m; };
+const modeInfo = (id) => { const m = M(cardOf(id)); return cardOf(id) === 'runpub' ? { ...m, name: 'RUN THE PUB · ' + RP_DIFF[id] } : id === 'bulkoffr' ? { ...m, name: 'RANKED EAT-OFF', desc: 'Everyone in the room at once: 60 seconds, most eaten wins, and your online rating goes up or down.' } : id === 'imposter' ? { ...m, name: 'IMPOSTER · 1 IMPOSTER' } : id === 'imposter2' ? { ...m, name: 'IMPOSTER · 2 IMPOSTERS' } : id === 'roam' ? { ...m, name: 'FREE ROAM · WITH THE SQUAD' } : id === 'roam0' ? { ...m, name: 'FREE ROAM · JUST YOU', desc: 'The place to yourself: no NPCs at all. Have a proper look round.' } : m; };
 const pcount = (cid) => { const m = M(cid) || {}; return m.n ? m.n.replace('-', '–') : '1–12'; };
 const playersOf = (cid) => pcount(cid) + ' players';
 const esc = (s) => String(s).replace(/&/g, '&amp;').replace(/</g, '&lt;');
@@ -1496,7 +1496,7 @@ const MAP_H = 'WHERE ARE WE EATING?', MODE_H = 'WHAT ARE WE PLAYING?';
 
 // ================= GAME MODES: shared =================
 function modeState() { return { pl: 'pub', cid: 'everyone', v: {}, bot: 'normal' }; }
-const defVar = (cid) => ({ eatoff: 'chonkoff' })[cid] || cid;
+const defVar = (cid) => ({ eatoff: 'bulkoff' })[cid] || cid;
 const varOf = (st, cid) => st.v[cid] || defVar(cid);
 function capHTML(st) {
   const mi = modeInfo(varOf(st, st.cid)), V = VARIANTS[st.cid] || (['prophunt', 'snd'].includes(st.cid) ? BOTS : null), cur = V === BOTS ? st.bot : varOf(st, st.cid);

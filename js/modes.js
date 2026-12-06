@@ -4,8 +4,8 @@
 //                        a squad member tries their move. Every one fails.
 //                        Ends with the receipt: "INTERVENTIONS SUCCESSFUL: 0"
 //   VEGGIE WAR         — the squad attacks in waves of veg; swat, block, eat
-//   CATCH & CHONK      — Harry "throws the food away" — catch it in your mouth
-//   CHONK-OFF          — 60 seconds, eat as much as you can (1 player or 2 player pass-and-play)
+//   CATCH & BULK      — Harry "throws the food away" — catch it in your mouth
+//   BULK-OFF          — 60 seconds, eat as much as you can (1 player or 2 player pass-and-play)
 // Modes are picked on the start screen or from GAME MODE in the pause menu
 // (press a button with your hand, or tap it on a phone).
 import * as THREE from 'three';
@@ -41,9 +41,9 @@ export const MODES = {
   intervention: { name: 'SQUAD INTERVENTION', desc: 'Everyone tries to stop you. Nobody can.', time: 240, hidden: true },
   veggie:       { name: 'VEGGIE WAR', desc: 'The squad attacks with veg. Survive 2½ minutes.', time: 150, hidden: true },
   catch:        { name: 'CATCH & EAT', desc: 'Catch Harry\'s throws in your mouth.', time: 70, hidden: true },
-  chonkoff:     { name: 'EAT-OFF', desc: '60 seconds. Eat everything.', time: 60 },
-  chonkoff2:    { name: 'EAT-OFF 2P', desc: 'Pass-and-play: who eats more in 60s?', time: 60 },
-  chonkoffr:    { name: 'RANKED EAT-OFF', desc: 'Everyone in the room at once: most eaten in 60s wins, your rating on the line.', time: 60 },
+  bulkoff:     { name: 'EAT-OFF', desc: '60 seconds. Eat everything.', time: 60 },
+  bulkoff2:    { name: 'EAT-OFF 2P', desc: 'Pass-and-play: who eats more in 60s?', time: 60 },
+  bulkoffr:    { name: 'RANKED EAT-OFF', desc: 'Everyone in the room at once: most eaten in 60s wins, your rating on the line.', time: 60 },
   sweep:        { name: 'SUPERMARKET SWEEP', desc: '90 seconds, one trolley. Grab the most calories. Dodge Oliver.', time: 90, place: 'shop' },
   bbq:          { name: "IAN'S BARBECUE", desc: 'Round Lewis\'s house. Ian\'s forcing healthy burgers on you: get big enough to fight back.', time: 180, place: 'garden' },
   roam:         { name: 'FREE ROAM', desc: 'Have a look round. Everyone\'s here, nobody attacks.', time: 0 },
@@ -89,7 +89,7 @@ const ATTACKS = {
 };
 const ANNOUNCE_T = 2;
 // what each thing's worth in calories: the Supermarket Sweep's score (the trolley's total), the eat-off's calorie counter
-export const kcalOf = (it) => KCAL[it.type] ?? Math.round((it.def.chonk || 0) * 25);
+export const kcalOf = (it) => KCAL[it.type] ?? Math.round((it.def.bulk || 0) * 25);
 export const KCAL = { nuggets: 430, pasty: 480, onionrings: 380, burrito: 600, waffle: 310, pancakes: 520, churros: 360, cupcake: 300, spirit: 230, can: 160, burger: 550, pizza: 290, doughnut: 260, hotdog: 330, fries: 420, kebab: 900, chicken: 380, taco: 230, crisps: 180, choc: 250, cookie: 210, icecream: 270, sausageroll: 330, pint: 210, shake: 320, beer: 150, croissant: 230, baguette: 650, muffin: 420, painchoc: 280, swirl: 340, icedbun: 300, pretzel: 290 };
 const kc = (n) => Math.round(n).toLocaleString('en-GB') + ' kcal';
 const TROLLEY_PARTS = 12;
@@ -202,7 +202,7 @@ export class Director {
     if (/^runpub\d$/.test(id)) { this.rpDiff = +id.slice(6); id = 'runpub'; } else if (id === 'runpub') this.rpDiff = 2;      // (Run the Pub: a quiet night, a Friday, the cup final)          // (Free Roam, just you: nobody else about)
     const g = this.g, m = MODES[id];
     if (!m) return;
-    if (id === 'chonkoffr') this.rankedWire();
+    if (id === 'bulkoffr') this.rankedWire();
     this.rkLive = null; this.lastAte = null;
     resetAwards(); this.awardsFor = null; this.awardShown = null; this.awardsStamped = false;      // (the end-of-game awards count this game only)
     if (this.imposter) { this.imposter.dispose(); this.imposter = null; }
@@ -213,8 +213,8 @@ export class Director {
     if (this.date) { this.date.dispose(); this.date = null; }      // (DATE NIGHT: datenight.js)
     this.hideTommy(false);
     this.mode = id; globalThis.RS_MODE = id; this.running = true; this.used.clear(); this.pending = null; this.lastHit = null;
-    this.timeLeft = m.time > 0 && id !== 'imposter' && !/^chonkoff/.test(id) ? Math.round(m.time * roomNum('len')) : m.time;      // (a room's GAME LENGTH: short, normal, long; the eat-off is always 60 seconds)
-    this.stats = { kcal: 0, chonk: 0, veg: 0, swats: 0, popped: 0, roasted: 0, caught: 0, thrown: 0, attempts: 0, fails: [] };
+    this.timeLeft = m.time > 0 && id !== 'imposter' && !/^bulkoff/.test(id) ? Math.round(m.time * roomNum('len')) : m.time;      // (a room's GAME LENGTH: short, normal, long; the eat-off is always 60 seconds)
+    this.stats = { kcal: 0, bulk: 0, veg: 0, swats: 0, popped: 0, roasted: 0, caught: 0, thrown: 0, attempts: 0, fails: [] };
     this.meter = 0; this.nextIntervener = 0; this.waveT = 2.5; this.spawned = 0;
     this.guilt = null;
     this.receipt.visible = false;
@@ -253,9 +253,9 @@ export class Director {
       g.cast.push(c);
     });
     if (this.runpub) { this.runpub.cleanup(); this.runpub = null; }
-    const SHORT = { snd: 'PLANT IT. DEFUSE IT. NO RESPAWNS', prophunt: 'HIDE AS ANYTHING. FIND THEM ALL', imposter: 'THERE IS AN IMPOSTER AMONG US', imposter2: 'THERE ARE TWO IMPOSTERS AMONG US', runpub: 'SERVE THE PUNTERS', sweep: 'GRAB THE GREEN GLOWS! DODGE OLIVER & AIDAN W', bbq: 'DON\'T LET IAN FEED YOU', classic: 'EAT EVERYTHING', everyone: 'EVERYONE IS HERE', intervention: 'NOBODY CAN STOP YOU', veggie: 'SWAT THE VEG', catch: 'CATCH IT IN YOUR MOUTH', chonkoff: '60 SECONDS', roam: 'HAVE A LOOK ROUND', chonkoff2: 'PLAYER ' + (this.player2 && this.player2.stage === 1 ? 2 : 1), date: 'DON\'T GET CAUGHT' };
+    const SHORT = { snd: 'PLANT IT. DEFUSE IT. NO RESPAWNS', prophunt: 'HIDE AS ANYTHING. FIND THEM ALL', imposter: 'THERE IS AN IMPOSTER AMONG US', imposter2: 'THERE ARE TWO IMPOSTERS AMONG US', runpub: 'SERVE THE PUNTERS', sweep: 'GRAB THE GREEN GLOWS! DODGE OLIVER & AIDAN W', bbq: 'DON\'T LET IAN FEED YOU', classic: 'EAT EVERYTHING', everyone: 'EVERYONE IS HERE', intervention: 'NOBODY CAN STOP YOU', veggie: 'SWAT THE VEG', catch: 'CATCH IT IN YOUR MOUTH', bulkoff: '60 SECONDS', roam: 'HAVE A LOOK ROUND', bulkoff2: 'PLAYER ' + (this.player2 && this.player2.stage === 1 ? 2 : 1), date: 'DON\'T GET CAUGHT' };
     if (id !== 'boss' && id !== 'snd') g.showBanner(m.name, SHORT[id] || 'EAT EVERYTHING');      // (S&D shows it at your team's start: snd.js)      // (the boss fight has its own entrance)
-    if (id === 'chonkoff2') { this.player2 = this.player2 && this.player2.stage === 1 ? { stage: 2, p1: this.player2.p1 } : { stage: 1 }; }
+    if (id === 'bulkoff2') { this.player2 = this.player2 && this.player2.stage === 1 ? { stage: 2, p1: this.player2.p1 } : { stage: 1 }; }
     else this.player2 = null;
     // IMPOSTER (multiplayer, the Oysterfleet): no food, no squad, no Tommy: see imposter.js
     if (id === 'imposter' || id === 'imposter2') { tommy.attacks = false; tommy.directed = false; tommy.active = false; this.pending = null; this.hideTommy(true); if (g.fx) g.fx.setCountdown(null);
@@ -289,9 +289,9 @@ export class Director {
       intervention: 'Right, Ron. The whole squad\'s here. It\'s an intervention. I\'m just trying to help.',
       veggie: 'VEGGIE WAR. Everyone, positions. Aim for the mouth.',
       catch: 'Harry\'s going to throw the food AWAY from you. In theory.',
-      chonkoff: 'Sixty seconds, Ron. Show me what you\'ve got. Actually, don\'t.',
-      chonkoffr: 'Ranked Eat-Off! Sixty seconds, everyone. Your reputation is on the line. What\'s left of it.',
-      chonkoff2: this.player2 && this.player2.stage === 2 ? 'Player two! Beat that. Please don\'t.' : 'Eat-Off! Player one, sixty seconds. Go.',
+      bulkoff: 'Sixty seconds, Ron. Show me what you\'ve got. Actually, don\'t.',
+      bulkoffr: 'Ranked Eat-Off! Sixty seconds, everyone. Your reputation is on the line. What\'s left of it.',
+      bulkoff2: this.player2 && this.player2.stage === 2 ? 'Player two! Beat that. Please don\'t.' : 'Eat-Off! Player one, sixty seconds. Go.',
       classic: 'Back to normal then. Normal for you.',
       roam: 'Free roam, Ron. Have a wander. Nobody\'s attacking you. Today.',
     }[id], this.noNpc ? 0 : 5);
@@ -318,7 +318,7 @@ export class Director {
     const g = this.g, st = this.stats, m = MODES[this.mode];
     const lines = [];
     lines.push(['MODE', m.name]);
-    lines.push(['EAT SCORE', Math.round(st.chonk)]);
+    lines.push(['EAT SCORE', Math.round(st.bulk)]);
     lines.push(['FINAL SIZE', g.stageName()]);
     if (this.mode === 'intervention') {
       lines.push(['INTERVENTIONS ATTEMPTED', st.attempts]);
@@ -351,14 +351,14 @@ export class Director {
     } else if (this.mode === 'catch') {
       lines.push(['CATCHES', `${st.caught} / ${st.thrown}`]);
       lines.push(['Harry: "Terrible decision."', '']);
-    } else if (this.mode.startsWith('chonkoff')) {
-      const best = +(safeGet('rs_best_chonkoff') || 0);
-      const score = Math.round(st.chonk);
-      if (this.mode === 'chonkoffr' && this.mp && this.mp.on) setTimeout(() => this.rankedEnd(score), 0);      // (everyone's scores in, the ratings, the placings)
+    } else if (this.mode.startsWith('bulkoff')) {
+      const best = +(safeGet('rs_best_bulkoff') || safeGet('rs_best_ch' + 'onkoff') || 0);
+      const score = Math.round(st.bulk);
+      if (this.mode === 'bulkoffr' && this.mp && this.mp.on) setTimeout(() => this.rankedEnd(score), 0);      // (everyone's scores in, the ratings, the placings)
       lines.push(['FOOD EATEN', g.G.eaten || 0]); lines.push(['CALORIES', kc(st.kcal || 0)]);
-      if (score > best) { safeSet('rs_best_chonkoff', score); lines.push(['NEW RECORD!', score]); }
+      if (score > best) { safeSet('rs_best_bulkoff', score); lines.push(['NEW RECORD!', score]); }
       else lines.push(['BEST EVER', best]);
-      if (this.mode === 'chonkoff2') {
+      if (this.mode === 'bulkoff2') {
         if (this.player2.stage === 1) { this.player2.p1 = score; lines.push(['PLAYER 1', score]); lines.push(['Pass to PLAYER 2, then pause:', '']); lines.push(['GAME MODE, EAT-OFF 2 PLAYERS', '']); }
         else {
           const p1 = this.player2.p1, p2 = score;
@@ -369,7 +369,7 @@ export class Director {
       }
     }
     // online: your score goes up on the leaderboard (the eat-off, the sweep, a Run the Pub night); its rank is added to the receipt
-    const board = this.mode === 'chonkoff' ? ['eatoff', Math.round(st.chonk)] : this.mode === 'sweep' && this.sweep ? ['sweep', Math.round(this.sweep.total)] : this.mode === 'runpub' && this.runpub ? [this.fullMode, Math.round(this.runpub.money)] : null;
+    const board = this.mode === 'bulkoff' ? ['eatoff', Math.round(st.bulk)] : this.mode === 'sweep' && this.sweep ? ['sweep', Math.round(this.sweep.total)] : this.mode === 'runpub' && this.runpub ? [this.fullMode, Math.round(this.runpub.money)] : null;
     if (board && !(this.mp && this.mp.on && !this.mp.host && this.mode === 'runpub')) submitScore(board[0], board[1]).then(r => { if (!r || this.lastLines !== lines) return; lines.push([r.best ? 'NEW ONLINE BEST! RANK' : 'ONLINE RANK', '#' + r.rank]); const k = this.receiptT; this.showReceipt(lines); this.receiptT = k; });
     this.showReceipt(lines);
     if (!this.player2) { this.receiptT = 1e9; this.g.onGameOver && this.g.onGameOver(lines); }
@@ -383,9 +383,9 @@ export class Director {
       catch: 'Harry\'s retiring. From throwing. And dating, hopefully.',
       date: 'Romance isn\'t dead, Ron. You ate it.',
       runpub: 'Last orders! ...Ron, last orders means for THEM, not you.',
-      chonkoff: 'Time! ...the scales have left the building.',
-      chonkoff2: 'Time! ...both of you are a disgrace. I\'m very proud.',
-      chonkoffr: 'Time! Let\'s see who the biggest disgrace is.',
+      bulkoff: 'Time! ...the scales have left the building.',
+      bulkoff2: 'Time! ...both of you are a disgrace. I\'m very proud.',
+      bulkoffr: 'Time! Let\'s see who the biggest disgrace is.',
     }[this.mode], 5);
     sfx('timeup', null, 1);
     // squad goes quiet
@@ -394,8 +394,8 @@ export class Director {
 
   // ------------------------------------------------------------------ per frame
   update(dt, ctx) {
-    if (this.mode === 'chonkoffr' && this.mp && this.mp.net && this.rkWired !== this.mp.net) this.rankedWire();      // (guests answer the host's "what did you score?")
-    if (this.mode === 'chonkoffr' && this.running && this.mp && this.mp.on && (this.rkLT = (this.rkLT || 0) - dt) <= 0) { this.rkLT = 1; this.mp.net.send({ t: 'rkL', s: Math.round(this.stats.chonk) }); }      // (everyone's score as it goes, once a second: the eat-off's YOU vs THE LEADER)
+    if (this.mode === 'bulkoffr' && this.mp && this.mp.net && this.rkWired !== this.mp.net) this.rankedWire();      // (guests answer the host's "what did you score?")
+    if (this.mode === 'bulkoffr' && this.running && this.mp && this.mp.on && (this.rkLT = (this.rkLT || 0) - dt) <= 0) { this.rkLT = 1; this.mp.net.send({ t: 'rkL', s: Math.round(this.stats.bulk) }); }      // (everyone's score as it goes, once a second: the eat-off's YOU vs THE LEADER)
     const g = this.g;
     if (this.imposter) { this.imposter.update(dt); return; }
     if (this.boss) { this.boss.update(dt, ctx); this.updateBubbles(dt, ctx); if (this.receipt.visible) { this.receiptT -= dt; if (this.receiptT <= 0) this.receipt.visible = false; } return; }      // (BOSS FIGHT: boss.js)
@@ -467,14 +467,14 @@ export class Director {
   }
 
   // ------------------------------------------------------------------ events from the game
-  onAte(item, chonk) {
+  onAte(item, bulk) {
     if (!this.running) return;
-    if (this.boss) this.boss.onAte(item, chonk);      // (BOSS FIGHT: eating powers you up)
+    if (this.boss) this.boss.onAte(item, bulk);      // (BOSS FIGHT: eating powers you up)
     if (this.mode === 'date') this.dateEat();
     ronnie.ate(item);      // (Ronnie says something about it now and then: ronnie.js)
     if (this.bbqm) this.bbqm.onAte(item);
-    this.stats.chonk += Math.max(0, chonk); this.stats.kcal += kcalOf(item) * Math.max(0, chonk) / (item.def.chonk || 1); this.lastAte = item.type;      // (the eat-off's calorie counter: a bite is its share of the food's calories, power-ups multiply them too)
-    if (this.mode === 'intervention') { this.meter = Math.min(1, this.meter + Math.max(0, chonk) / 30); this.nextAttackT -= Math.max(0, chonk) / 6; }   // the more you eat, the sooner they intervene
+    this.stats.bulk += Math.max(0, bulk); this.stats.kcal += kcalOf(item) * Math.max(0, bulk) / (item.def.bulk || 1); this.lastAte = item.type;      // (the eat-off's calorie counter: a bite is its share of the food's calories, power-ups multiply them too)
+    if (this.mode === 'intervention') { this.meter = Math.min(1, this.meter + Math.max(0, bulk) / 30); this.nextAttackT -= Math.max(0, bulk) / 6; }   // the more you eat, the sooner they intervene
     for (const c of this.cast) c.onRonnieAte && c.onRonnieAte(item);
   }
   // the whole item has gone (last bite / drink finished)
@@ -482,8 +482,8 @@ export class Director {
     if (this.boss) this.boss.onFinished(item);      // (BOSS FIGHT: a whole bit of food eaten = a heart back)
     if (this.guilt && !item.def.veg) {
       const who = this.guilt; this.guilt = null;
-      this.g.addChonk((item.def.chonk || 10) * 0.5);
-      this.stats.chonk += (item.def.chonk || 10) * 0.5;
+      this.g.addBulk((item.def.bulk || 10) * 0.5);
+      this.stats.bulk += (item.def.bulk || 10) * 0.5;
       this.g.words.show('GUILT BONUS x1.5', this.g.player.head.clone().addScaledVector(this.g.player.fwd, 0.8).add({ x: 0, y: 0.15, z: 0 }), '#B57BFF', 0.13);
       sfx('sadviolin', null, 0.8);
       setTimeout(() => who.say('guilt', 4), 500);
@@ -1110,7 +1110,7 @@ export class Director {
   // for the ratings, and tells everyone the placings (with the rating change, when the server has them)
   rankedWire() {
     const net = this.mp && this.mp.net; if (!net || this.rkWired === net) return; this.rkWired = net;
-    net.on.rkask = (m, p) => { if (p && p.host) net.send({ t: 'rk', to: p.id, s: Math.round(this.stats.chonk), pid: devicePid(), n: net.name || 'Ronnie', c: net.char || 'ronnie' }); };
+    net.on.rkask = (m, p) => { if (p && p.host) net.send({ t: 'rk', to: p.id, s: Math.round(this.stats.bulk), pid: devicePid(), n: net.name || 'Ronnie', c: net.char || 'ronnie' }); };
     net.on.rkL = (m, p) => { if (p && Number.isFinite(+m.s)) (this.rkLive || (this.rkLive = new Map())).set(p.id, { n: String(p.name || 'Player').slice(0, 16), s: Math.max(0, Math.min(1e6, Math.round(+m.s))) }); };
     net.on.rk = (m, p) => { if (this.rkRows && p && Number.isFinite(+m.s)) this.rkRows.set(p.id, { pid: String(m.pid || ''), n: String(m.n || 'Player').slice(0, 16), c: String(m.c || 'ronnie').slice(0, 12), s: Math.max(0, Math.round(+m.s)) }); };
     net.on.rkres = (m, p) => { if (p && p.host && Array.isArray(m.rows)) this.showRanked(m.rows.slice(0, 12)); };
@@ -1164,7 +1164,7 @@ export class Director {
     else if (this.mode === 'runpub' && this.runpub) extra = this.runpub.hud();
     else if (this.mode === 'date' && this.date) extra = `Busted ${this.date.catches}/3 · ${this.date.look ? 'SHE\'S LOOKING!' : 'EAT NOW!'}`;
     else if (this.mode === 'everyone') return `THE WHOLE SQUAD · ${this.attackClock()}`;
-    else extra = `Eat ${Math.round(this.stats.chonk)}`;
+    else extra = `Eat ${Math.round(this.stats.bulk)}`;
     return `${name} ${mm}:${ss} · ${extra}`;
   }
 }

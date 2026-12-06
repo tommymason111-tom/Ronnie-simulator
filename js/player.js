@@ -2,7 +2,7 @@
 // fingers curl as you press the trigger/grip, or your real tracked fingers),
 // grab/throw, hand velocity (for swats and slaps), physics hand bodies that can
 // shove Tommy's ragdoll, grabbing Tommy himself, smooth locomotion + snap turn,
-// the wrist Chonk Meter, Ronnie's ever-growing belly, and a first-person hand
+// the wrist Bulk Meter, Ronnie's ever-growing belly, and a first-person hand
 // for playing on a phone / tablet.
 import * as THREE from 'three';
 import { feelFor } from './foods.js';
@@ -689,7 +689,7 @@ export class Player {
     this.rig.position.x += _v.x - _v2.x; this.rig.position.z += _v.z - _v2.z;
   }
 
-  // ---------------- wrist Chonk Meter ----------------
+  // ---------------- wrist Bulk Meter ----------------
   // a bite punches the meter: a quick springy scale-up with a little wobble, settling back (every frame, no redraw)
   wristKick(k = 0.2) { this.wKick = Math.min(0.6, (this.wKick || 0) + k); this.wKickV = (this.wKickV || 0) + k * 6; this.wWob = (this.wWob || 0) + k * (Math.random() < 0.5 ? -1 : 1) * 0.6; }
   wristFx(dt) {
