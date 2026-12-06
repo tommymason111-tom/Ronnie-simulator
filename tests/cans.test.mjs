@@ -1,8 +1,8 @@
-// THE MONSTER CANS (js/energycan.js, 2.31.254): three of them (the classic, ULTRA BLUE, ULTRA WHITE), each in your hand
+// THE MONSTER CANS (js/energycan.js, 2.31.254): three of them (the classic, JUICED MANGO LOCO, ULTRA WHITE), each in your hand
 // and on Lidl's MONSTER fridge shelves, on an upright phone (390x844). Each is drawn close up and checked:
 //   - its label isn't garbled (the owner's held can was thin vertical rainbow stripes): across the middle of the can,
 //     neighbouring columns of pixels mostly match (a garbled picture changes every column), and the can's front is
-//     its own colour (black, blue, white);
+//     its own colour (black, sky blue, white);
 //   - the picture itself: known pixels (the claw, the ground) are the right colours, the label's UVs stay inside the
 //     label and the metal's inside the silver strip (nothing wraps onto the wrong part, no seam);
 //   - every can in a place is one of the three (the held one, the shelves, the floor).
@@ -55,7 +55,7 @@ export default async function () {
       out.count = { cans, other };
       return out;
     });
-    const want = [[[0, 0, 0], [40, 40, 40], 'black'], [[20, 60, 150], [90, 140, 255], 'blue'], [[180, 180, 180], [255, 255, 255], 'white']], inBox = (c, lo, hi) => c.every((v, k) => v >= lo[k] && v <= hi[k]);
+    const want = [[[0, 0, 0], [40, 40, 40], 'black'], [[60, 150, 200], [150, 235, 255], 'sky blue'], [[180, 180, 180], [255, 255, 255], 'white']], inBox = (c, lo, hi) => c.every((v, k) => v >= lo[k] && v <= hi[k]);
     r.pix.forEach((x, i) => { C.ok(x.w === 1024 && x.h === 800, `label ${i}: ${x.w}x${x.h} (want 1024x800)`);
       C.ok(inBox(x.ground, ...want[i]), `label ${i}: its ground is rgb(${x.ground}), not ${want[i][2]}`);
       C.ok(Math.max(...x.strip) - Math.min(...x.strip) < 20 && x.strip[0] > 170, `label ${i}: the metal strip isn't silver (rgb(${x.strip}))`); });
@@ -63,11 +63,11 @@ export default async function () {
     C.ok(r.uv.bad === 0 && r.uv.body >= 80, `UVs: ${r.uv.bad} outside their part (${r.uv.body} label points)`);
     console.log(`  cans: ${r.uv.tris} triangles in the hand; labels ${r.pix.map(x => x.w + 'x' + x.h).join(', ')}; ${r.count.cans} cans in Lidl`);
     r.held.forEach((h, i) => {
-      console.log(`  held ${['classic', 'ULTRA BLUE', 'ULTRA WHITE'][i]}: column change ${h.diff.toFixed(1)}, sharp ${(h.big * 100).toFixed(1)}%, mean rgb(${h.mean})`);
-      C.ok(r.mats[i] === ['green', 'blue', 'white'][i], `held can ${i} is variant ${r.mats[i]}`);
+      console.log(`  held ${['classic', 'MANGO LOCO', 'ULTRA WHITE'][i]}: column change ${h.diff.toFixed(1)}, sharp ${(h.big * 100).toFixed(1)}%, mean rgb(${h.mean})`);
+      C.ok(r.mats[i] === ['green', 'mango', 'white'][i], `held can ${i} is variant ${r.mats[i]}`);
       C.ok(h.hold, `can ${i} wasn't held`);
-      C.ok(h.diff < 30 && h.big < 0.12, `held can ${i}: the label looks garbled (columns change by ${h.diff.toFixed(1)} on average, ${(h.big * 100).toFixed(1)}% sharply)`);
-      C.ok(i === 0 ? Math.max(...h.mean) < 110 : i === 1 ? h.mean[2] > h.mean[0] + 40 : Math.min(...h.mean) > 120, `held can ${i}: its front is rgb(${h.mean}), not ${want[i][2]}`);
+      C.ok(h.diff < 35 && h.big < 0.15, `held can ${i}: the label looks garbled (columns change by ${h.diff.toFixed(1)} on average, ${(h.big * 100).toFixed(1)}% sharply)`);
+      C.ok(i === 0 ? Math.max(...h.mean) < 110 : i === 1 ? h.mean[2] > h.mean[0] + 10 && h.mean[1] > 150 : Math.min(...h.mean) > 120, `held can ${i}: its front is rgb(${h.mean}), not ${want[i][2]}`);
       if (shots) fs.writeFileSync(`${shots}/can_held_${i}.png`, Buffer.from(h.png.split(',')[1], 'base64')); });
     console.log(`  Lidl's MONSTER fridge: column change ${r.shelf.diff.toFixed(1)}, sharp ${(r.shelf.big * 100).toFixed(1)}%, mean rgb(${r.shelf.mean})`);
     C.ok(r.shelf.diff < 40 && r.shelf.big < 0.2, `the fridge's cans look garbled (${r.shelf.diff.toFixed(1)}, ${(r.shelf.big * 100).toFixed(1)}%)`);

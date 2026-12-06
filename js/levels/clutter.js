@@ -10,7 +10,7 @@ import { canGeo as energyGeo, canMat, CAN_H } from '../energycan.js';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 
 const BRANDS = [
-  { energy: 0 }, { energy: 1 }, { energy: 2 },      // (MONSTER ENERGY: energycan.js's 500ml cans, the classic, ULTRA BLUE, ULTRA WHITE)
+  { energy: 0 }, { energy: 1 }, { energy: 2 },      // (MONSTER ENERGY: energycan.js's 500ml cans, the classic, JUICED MANGO LOCO, ULTRA WHITE)
   // (the real ones, drawn in brands.js: logo names a label there; 2026-12-06, the owner's call)
   { name: 'COCA-COLA', bg: '#e41e2b', fg: '#ffffff', band: '#b0101c', logo: 'coke' },
   { name: 'STELLA ARTOIS', bg: '#f4eedc', fg: '#b8102e', band: '#c9a227', logo: 'stella' },

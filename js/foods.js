@@ -192,7 +192,7 @@ function poopGeo() {
   return merge(p);
 }
 
-// the can: MONSTER ENERGY, three of them (energycan.js: the classic, ULTRA BLUE, ULTRA WHITE), one mesh each
+// the can: MONSTER ENERGY, three of them (energycan.js: the classic, JUICED MANGO LOCO, ULTRA WHITE), one mesh each
 const canMeshes = (v) => energyCan(v);
 
 // a bottle of lager: green glass, label, gold cap (stands on y = 0 -> centred like the can)

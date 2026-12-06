@@ -226,7 +226,7 @@ export class Stock {
     TINS.forEach((c, i) => D['tin' + i] = { geo: S.tin, mat: std({ map: fine(tinTex(c), { label: [2 / 7, 3 / 7], ribs: [0.22, 0.5, 0.78] }), roughness: 0.35, metalness: 0.4 }), w: 0.078 });
     DRINKS.forEach((c, i) => D['bottle' + i] = { geo: S.bottle, mat: std({ map: fine(bottleTex(c), { label: [2 / 9 + 0.3 / 9, 2 / 9 + 0.7 / 9] }), roughness: 0.12, transparent: true, opacity: 0.93 }), w: 0.095, extra: 'cap' + i });
     CANS.forEach((c, i) => D['can' + i] = { geo: S.can, mat: std({ map: fine(canTex(c), { label: [2 / 6, 3 / 6] }), roughness: 0.3, metalness: 0.5 }), w: 0.07 });
-    { const ng = canGeo(true, 16, 1); LO.set(ng, canGeo(true, 8, 2)); [0, 1, 2].forEach(i => D['nrg' + i] = { geo: ng, mat: canMat(i), w: 0.07 }); }      // (MONSTER ENERGY: the classic, ULTRA BLUE, ULTRA WHITE)
+    { const ng = canGeo(true, 16, 1); LO.set(ng, canGeo(true, 8, 2)); [0, 1, 2].forEach(i => D['nrg' + i] = { geo: ng, mat: canMat(i), w: 0.07 }); }      // (MONSTER ENERGY: the classic, JUICED MANGO LOCO, ULTRA WHITE)
     BISCUITS.forEach((c, i) => D['tube' + i] = { geo: S.tube, mat: std({ map: wrapTex(c), roughness: 0.4, metalness: 0.2 }), w: 0.075, stackY: 0.068 });
     BREAD.forEach((c, i) => D['loaf' + i] = { geo: S.loaf, mat: std({ map: breadTex(c), roughness: 0.5, transparent: true, opacity: 0.97 }), w: 0.13 });
     JARS.forEach((c, i) => D['jar' + i] = { geo: S.jar, mat: std({ map: fine(jarTex(c), { label: [2 / 7 + 0.03, 3 / 7 - 0.03] }), roughness: 0.15 }), w: 0.088, extra: 'lid' + i });
