@@ -57,6 +57,10 @@ export const MODES = {
   // SEARCH AND DESTROY (the pub, Lidl, Lewis's; solo with bots or a room): see snd.js
   snd:          { name: 'SEARCH & DESTROY', desc: 'Two teams, one bomb. Pick a gun each round, plant or defuse the bomb.', time: 0, places: ['pub', 'shop', 'garden'] },
 };
+// a mode id the director can start, its variants included (Run the Pub's nights 'runpub1' / 'runpub3', Free Roam's 'roam0'):
+// what a room's 'restart' / 'warm' name. (Checking MODES alone dropped the nights: a guest never got the host's QUIET NIGHT
+// or CUP FINAL, nor any PLAY AGAIN of one)
+export const isMode = (id) => typeof id === 'string' && Object.prototype.hasOwnProperty.call(MODES, id.replace(/^(runpub)[13]$/, '$1').replace(/^roam0$/, 'roam'));
 // which modes each place offers (also used by the start screen)
 export function modesFor(place) {
   const only = { shop: ['sweep', 'snd', 'roam'], garden: ['bbq', 'boss', 'snd', 'roam'], restaurant: ['date', 'roam'], grid: ['roam'] }[place];      // (boss: BOSS FIGHT)     // these places have one game each (and free roam)

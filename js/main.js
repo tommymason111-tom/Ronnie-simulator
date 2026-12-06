@@ -21,7 +21,7 @@ import { DomPanel } from './vrdom.js';
 import { FONT, drawLater } from './textures.js';
 import { createPhysics } from './physics.js';
 import { setupTouch } from './touch.js';
-import { Director, MODES, kcalOf } from './modes.js';
+import { Director, MODES, kcalOf, isMode } from './modes.js';
 import { barStart } from './runpub.js';
 import { SIGNS } from './barstations.js';
 import { startAmbience, ambience } from './ambience.js';
@@ -873,7 +873,7 @@ function startFlat() {
 // the game starts once: pressing PLAY again, or going into VR after starting flat, must never restart it (an Imposter
 // game already dealt would drop the host back to the lobby, still being asked to ring the bell)
 let gameBegun = false;
-function startOnce() { if (gameBegun && director.running) return; gameBegun = true; const m = window.__pendingWarm && MODES[window.__pendingWarm] ? window.__pendingWarm : chosenMode(); window.__pendingWarm = null; if (needsWarm(m)) { enterWarm(m); return; } director.start(m); mpAfterStart(); rewarm(); if (director.mode === 'runpub') respawnPlayer(); }
+function startOnce() { if (gameBegun && director.running) return; gameBegun = true; const m = isMode(window.__pendingWarm) ? window.__pendingWarm : chosenMode(); window.__pendingWarm = null; if (needsWarm(m)) { enterWarm(m); return; } director.start(m); mpAfterStart(); rewarm(); if (director.mode === 'runpub') respawnPlayer(); }
 // THE WARM-UP (multiplayer): everyone arrives in the map first and can walk about (free roam: no clock, no attacks, no
 // boss yet) until the host presses START on their screen; then the game begins for everyone together. Imposter and Prop
 // Hunt have their own START already, and free roam needs none. The host tells late arrivals with 'warm'.
@@ -1962,12 +1962,12 @@ body.mpon #vc-list.any { display: flex; }
     for (const d of list.children) { const v = lv.get(d.dataset.v === 'me' ? 'me' : d.dataset.v) || 0; d.classList.toggle('talk', v > 0); } };
 }
   // the host started a new game (changed the mode, or restarted): everyone starts it, back at the start of the map
-  net.on.restart = (m) => { if (net.host || !m.mode || !MODES[m.mode]) return;
+  net.on.restart = (m) => { if (net.host || !isMode(m.mode)) return;
     // (still on the PLAY screen, as a slow first load leaves a guest: the game is started once, by PLAY, straight into this
     // mode. Starting it here as well built it twice, then PLAY put the guest back in a warm-up the others had left)
     if (!gameBegun) { SEL.mode = m.mode; window.__pendingWarm = null; window.__setupWarm = false; return; }
     newGame(m.mode, warm ? 'GO!' : 'NEW GAME'); };
-  net.on.warm = (m, p) => { if (net.host || !p || !p.host || typeof m.mode !== 'string' || !MODES[m.mode]) return; if (!gameBegun) { window.__pendingWarm = m.mode; return; } if (!warm && director.running) enterWarm(m.mode); else if (warm) warm.mode = m.mode; warmUI.draw(); };      // (still loading: remembered for when the game starts)
+  net.on.warm = (m, p) => { if (net.host || !p || !p.host || !isMode(m.mode)) return; if (!gameBegun) { window.__pendingWarm = m.mode; return; } if (!warm && director.running) enterWarm(m.mode); else if (warm) warm.mode = m.mode; warmUI.draw(); };      // (still loading: remembered for when the game starts)
   setInterval(() => { if (warm && net.host && net.connected) net.send({ t: 'warm', mode: warm.mode }); }, 1500);      // (on a timer, not the game's frames: it keeps going while the host's page is in the background)
   if (net.connected) chip();
 }
