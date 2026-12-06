@@ -631,7 +631,7 @@ export class Director {
         fx.cutscene('flash', 3.2); setTimeout(() => { P.effect('slow', 3); }, 120);
         break;
       }
-      case 'knee': P.effect('frozen', 5.5); P.effect('noEat', 5.5); fx.cutscene('knee', 5.5); who.say('It\'s like a knife, Ron. A knife made of knee.', 5); break;
+      case 'knee': P.effect('frozen', 5.5); P.effect('noEat', 5.5); fx.cutscene('knee', 5.5); who.say(['It\'s like a knife, Ron. A knife made of knee.', 'Physio says ice it. I say tell it to Spurs. Same result.', 'The knee\'s gone, Ron. Gone. Like our title chances.'][Math.floor(Math.random() * 3)], 5); break;
       case 'oasis': P.effect('frozen', 6.5); who.strumming = 6.5; playTune('oasis', 6.5); fx.cutscene('oasis', 6.5); break;
       case 'nutmeg': {        // the ball rolls through your legs; you spin round to look
         sfx('whistle', null, 0.8);

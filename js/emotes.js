@@ -30,7 +30,7 @@ export const CHAR_EMOTES = {
   tommy: [{ id: 'ball', name: 'MY BALL', icon: '\uE059', dur: 5.8 }, { id: 'older', name: 'ONE DAY OLDER', icon: '\uE07C', dur: 4.0 }, { id: 'help', name: 'JUST TRYING TO HELP', icon: '\uE0A5', dur: 4.4 }, { id: 'broccoli', name: 'EAT YOUR GREENS', icon: '\uE03C', dur: 4.6 }],
   lewis: [{ id: 'siu', name: 'SIUUU', icon: '\uE091', dur: 3.6 }, { id: 'tall', name: 'TOO TALL', icon: '\uE091', dur: 5.0 }, { id: 'legday', name: 'LEG DAY', icon: '\uE07A', dur: 5.0 }, { id: 'palace', name: 'GLAD ALL OVER', icon: '\uE020', dur: 5.6 , cam: 1.3 }],
   chloe: [{ id: 'ears', name: 'UCL EARS', icon: '\uE002', dur: 5.0 }, { id: 'wagamama', name: 'WAGAMAMA SPECIAL', icon: '\uE047', dur: 5.4 }, { id: 'calories', name: 'COUNTING CALORIES', icon: '\uE077', dur: 4.8 }, { id: 'chester', name: 'CHESTER!', icon: '\uE090', dur: 5.0 , cam: 1.1 }],
-  aidanw: [{ id: 'knee', name: 'THE KNEE', icon: '\uE01F', dur: 6.0 }, { id: 'beard', name: 'BEARD GROWTH', icon: '\uE079', dur: 6.4 }, { id: 'spurs', name: 'TROPHY CABINET', icon: '\uE002', dur: 5.0 }, { id: 'cards', name: 'SHINY CARD', icon: '\uE094', dur: 4.4 }],
+  aidanw: [{ id: 'knee', name: 'THE KNEE', icon: '\uE01F', dur: 6.0 }, { id: 'beard', name: 'BEARD GROWTH', icon: '\uE079', dur: 6.4 }, { id: 'spurs', name: 'TROPHY CABINET', icon: '\uE002', dur: 5.0 }, { id: 'year', name: 'OUR YEAR', icon: '\uE067', dur: 5.0 }],
   aidan: [{ id: 'guinness', name: 'GUINNESS DREAM', icon: '\uE017', dur: 6.8 }, { id: 'splitg', name: 'SPLIT THE G', icon: '\uE06A', dur: 5.6 }, { id: 'drunk', name: 'JUST THE ONE', icon: '\uE0A3', dur: 5.2 }, { id: 'kebab', name: '3AM KEBAB', icon: '\uE03E', dur: 4.8 }],
   dylan: [{ id: 'acl', name: 'ACL EXPLOSION', icon: '\uE064', dur: 5.4 }, { id: 'airguitar', name: 'WONDERWALL', icon: '\uE06C', dur: 5.4 }, { id: 'oompa', name: 'OOMPA LOOMPA', icon: '\uE044', dur: 5.4 }, { id: 'bubbles', name: 'BLOWING BUBBLES', icon: '\uE09E', dur: 5.6 }],
   ian: [{ id: 'abuse', name: 'SHOUTING ABUSE', icon: '\uE0A2', dur: 4.6 }, { id: 'cast', name: 'GONE FISHING', icon: '\uE09F', dur: 4.8 }, { id: 'flip', name: 'BURGER FLIP', icon: '\uE000', dur: 4.6 }, { id: 'boot', name: 'THE BIG CATCH', icon: '\uE01F', dur: 4.8 }],
@@ -832,14 +832,17 @@ export class EmotePlayer {
     const k = clamp01((t - 1.6) / 2.4); tw.visible = t > 1.6; this.L(-2.5 * k, 0.12 + Math.abs(Math.sin(k * 14)) * 0.08, 0.6, tw.position); tw.rotation.z += 0.15;
     this.at(t, 0.3, 'a', () => this.say('LET\'S HAVE A LOOK AT THE TROPHIES \uE002')); this.at(t, 1.5, 'b', () => this.say('...', null, 'whistle')); this.at(t, 2.6, 'c', () => this.say('...NOTHING SINCE 2008.', null, 'sadviolin'));
     return { hand: { L: 'open', R: 'grip' } }; }
-  // ---- AIDAN W: the trading card: a holo, held up to the light, then a kiss
-  cards(t) { const r = this.c.rag, P = r.pose, up = ramp(t, 0.2, 0.6), kiss = ramp(t, 2.8, 3.1) * (1 - ramp(t, 3.6, 3.9));
-    for (const [S, sx] of [['L', 1], ['R', -1]]) this.standArms(S, sx, mixv(mixv([0.2, -1, 0.1], [0.12, -0.1, 0.95], up), DRINK_U, kiss), mixv(mixv([0.2, -1, 0.15], [-0.4, 0.55, 0.75], up), DRINK_L, kiss));
-    this.legsStand(0.1); P.head.setFromAxisAngle(X, -0.25 * up);
-    const card = this.prop('card', () => signMesh(0.09, 0.125, cvTex(180, 250, (c, w, h) => { const g2 = c.createLinearGradient(0, 0, w, h); ['#ff5ec4', '#ffd400', '#5ef1ff', '#7cff6a', '#c47bff'].forEach((col, i) => g2.addColorStop(i / 4, col)); c.fillStyle = g2; c.fillRect(0, 0, w, h); c.fillStyle = '#fff'; c.fillRect(14, 14, w - 28, 130); c.fillStyle = '#f9a825'; c.beginPath(); c.arc(w / 2, 80, 40, 0, 7); c.fill(); cvTxt(c, 'HOLO', w / 2, 175, 34, '#111'); cvTxt(c, '1st EDITION', w / 2, 215, 18, '#111'); })));
-    const a = r.grip('lArmL', new THREE.Vector3()), b = r.grip('lArmR', new THREE.Vector3()); card.position.copy(a).add(b).multiplyScalar(0.5).add({ x: 0, y: 0.06, z: 0 }); card.lookAt(this.c.headPos(new THREE.Vector3())); card.material.color.setHSL((t * 0.4) % 1, 0.6, 0.85);
-    this.at(t, 0.4, 'a', () => this.say('\uE061 IT\'S A HOLO! \uE061', null, 'ting')); this.at(t, 1.8, 'b', () => this.say('1ST EDITION. MINT. NOT FOR SALE.')); this.at(t, 3.0, 'c', () => this.say('*MWAH*', null, 'kiss'));
-    return { hand: { L: 'grip', R: 'grip' } }; }
+  // ---- AIDAN W: THIS IS OUR YEAR: the scarf held up high, bouncing, singing... then the hope drains out: the arms sink,
+  // the head drops, the scarf trails to the floor
+  year(t) { const r = this.c.rag, P = r.pose, kH = this.kH, up = ramp(t, 0.2, 0.6), sag = ramp(t, 2.6, 3.6), bounce = Math.abs(Math.sin(t * 7)) * (1 - ramp(t, 2.3, 2.7));
+    for (const [S, sx] of [['L', 1], ['R', -1]]) this.standArms(S, sx, mixv(mixv([0.2, -1, 0.1], [0.45, 0.85, 0.12 + bounce * 0.1], up), [0.3, -0.75, 0.4], sag), mixv(mixv([0.2, -1, 0.15], [0.3, 0.95, 0.1], up), [0.25, -0.4, 0.85], sag));
+    this.legsStand(0.1); P.head.setFromAxisAngle(X, -0.35 * up * (1 - sag) + 0.45 * sag); P.chest.setFromAxisAngle(X, 0.25 * sag);
+    const sc = this.prop('yscarf', () => signMesh(1.0, 0.14, cvTex(512, 72, (c, w, h) => { c.fillStyle = '#132257'; c.fillRect(0, 0, w, h); c.fillStyle = '#fff'; for (const x of [0, w - 40]) c.fillRect(x, 0, 40, h); c.fillRect(0, 8, w, 4); c.fillRect(0, h - 12, w, 4); cvTxt(c, 'THIS IS OUR YEAR', w / 2, h / 2 + 2, 34, '#fff'); })));
+    const a = r.grip('lArmL', new THREE.Vector3()), b = r.grip('lArmR', new THREE.Vector3()), mid = a.clone().add(b).multiplyScalar(0.5);
+    sc.position.copy(mid); sc.lookAt(mid.clone().add(new THREE.Vector3(Math.sin(r.yaw), 0, Math.cos(r.yaw)))); sc.rotateZ(sag * 0.5); sc.scale.setScalar(kH);
+    this.at(t, 0.3, 'a', () => this.say('\uE002 THIS IS OUR YEAR! \uE002', null, 'cheer')); this.at(t, 1.5, 'b', () => this.say('WE\'RE GONNA WIN THE LEAGUE...', null, 'stomp')); this.at(t, 2.8, 'c', () => this.say('...IT\'S THE HOPE THAT KILLS YOU.', null, 'sadviolin'));
+    return { hand: { L: 'grip', R: 'grip' }, bob: -0.04 * kH * bounce };
+  }
   // ---- AIDAN O: "just the one": swaying, hiccupping, pint sloshing, telling everyone he loves them
   drunk(t) { const r = this.c.rag, P = r.pose, kH = this.kH, sway = Math.sin(t * 1.7), hic = Math.max(0, Math.sin(t * 2.3 + 1)) ** 12;
     this.walkLegs(t, 0.7, 0.18); this.standArms('R', -1, [0.35, -0.3 + hic * 0.2, 0.8], [0.1 + sway * 0.2, 0.2, 0.95]); this.standArms('L', 1, [0.75, -0.2 + sway * 0.3, 0.2], [0.8, 0.1, 0.3]);

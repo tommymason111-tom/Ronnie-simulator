@@ -111,9 +111,9 @@ export const MODE_LINES = {
     eatoff: ['Spurs could learn from you, Ronnie. You actually finish things.'],
     sweep: ['I\'m on crutches, Ronnie, I can\'t sweep. I can watch. Judging.'],
     bbq: ['My beard\'s caught a sausage. Leave it, it\'s for later.'],
-    date: ['Ron, holo card trick: show her the shiny one. It always works. It\'s never worked.'],
+    date: ['Date tip, Ron: don\'t mention Spurs. Or the knee. ...That\'s all my chat gone.'],
     roam: ['Spurs trophy cabinet tour, anyone? It\'s a short tour.'],
-    runpub: ['I\'ll do the till. Sitting down. Knee.', 'Card payment for table two. Is a Pokémon card accepted? Asking for me.', 'Till\'s down a tenner, Ron. Don\'t look at me. I can\'t reach it. Knee.', 'Table two paid with a card. A Pokémon one. It went through, somehow.'],
+    runpub: ['I\'ll do the till. Sitting down. Knee.', 'Card payment for table two. Can they bring it to me? Knee.', 'Till\'s down a tenner, Ron. Don\'t look at me. I can\'t reach it. Knee.', 'Table two asked how Spurs got on. I said it\'s too soon, Ron. It\'s always too soon.'],
   },
   ben: {
     squad: ['Intervention, Ronnie. I flew in from Istanbul for this. Look. The hair. Still here.'],
