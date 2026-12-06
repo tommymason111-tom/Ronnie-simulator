@@ -213,3 +213,4 @@
 - 2026-12-06: A comment in pub.js swallowed the line setting up the pub chairs (2.31.230; hotfixed in 2.31.235). Every agent must run lint before each push.
 - 2026-12-06: The owner dropped the no-real-brands rule: real brands and logos are allowed (cans say MONSTER ENERGY). The owner also wants the word "chonk" removed from the whole game.
 - 2026-12-06: HUD rule (owner): no UI covers buttons and no button covers UI; on collision the layout adjusts to fit, never into the clear middle. Seen: Ian's BBQ panel under the mic/chat/pause buttons in multiplayer.
+- 2026-12-06: Tommy's voice: the owner picked sample 1 "steady": ElevenLabs clone "Tommy" (aAMpOb3QMsx7SxE7WkuG), eleven_multilingual_v2, stability 0.6, similarity_boost 1.0, style 0, speaker boost, no audio tags, ALL-CAPS lines sent in sentence case (the same as Ronnie). All Tommy clips remade with it.
