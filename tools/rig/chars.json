@@ -200,7 +200,8 @@
     0.02,
     0.082
    ]
-  }
+  },
+  "smooth_c": 0.15
  },
  "ethan": {
   "src": "assets/squad/ethan.glb",
@@ -301,7 +302,8 @@
     0.02,
     0.091
    ]
-  }
+  },
+  "smooth_c": 0.15
  },
  "ben": {
   "src": "assets/squad/ben.glb",
@@ -402,7 +404,8 @@
     0.02,
     0.093
    ]
-  }
+  },
+  "smooth_c": 0.15
  },
  "chloe": {
   "src": "assets/squad/chloe.glb",
@@ -503,7 +506,8 @@
     0.02,
     0.073
    ]
-  }
+  },
+  "smooth_c": 0.15
  },
  "ian": {
   "src": "assets/squad/ian.glb",
@@ -604,7 +608,8 @@
     0.02,
     0.083
    ]
-  }
+  },
+  "smooth_c": 0.15
  },
  "alfie": {
   "src": "assets/squad/alfie.glb",
@@ -705,7 +710,8 @@
     0.02,
     0.081
    ]
-  }
+  },
+  "smooth_c": 0.15
  },
  "aidanw": {
   "src": "assets/squad/aidanw.glb",
@@ -813,7 +819,8 @@
     0.3,
     0.005
    ]
-  }
+  },
+  "smooth_c": 0.12
  },
  "harry": {
   "src": "assets/squad/harry.glb",
@@ -914,7 +921,16 @@
     0.02,
     0.077
    ]
-  }
+  },
+  "tools": {
+   "SEAM_TOP": 2,
+   "GEO": 0,
+   "UNDER_TAGS": [
+    "sides",
+    "arm"
+   ]
+  },
+  "smooth_c": 0.12
  },
  "aidan": {
   "src": "assets/squad/aidan.glb",
@@ -1126,7 +1142,15 @@
     0.032
    ]
   },
-  "drv_min": 0.05
+  "drv_min": 0.05,
+  "tools": {
+   "SEAM_TOP": 2,
+   "UNDER_TAGS": [
+    "sides",
+    "arm"
+   ]
+  },
+  "smooth_c": 0.12
  },
  "oliver": {
   "src": "assets/squad/oliver.glb",
@@ -1227,7 +1251,15 @@
     0.02,
     0.078
    ]
-  }
+  },
+  "tools": {
+   "SEAM_TOP": 2,
+   "UNDER_TAGS": [
+    "sides",
+    "arm"
+   ]
+  },
+  "smooth_c": 0.12
  },
  "dylan": {
   "src": "assets/squad/dylan.glb",
@@ -1328,7 +1360,15 @@
     0.02,
     0.084
    ]
-  }
+  },
+  "tools": {
+   "SEAM_TOP": 2,
+   "UNDER_TAGS": [
+    "sides",
+    "arm"
+   ]
+  },
+  "smooth_c": 0.12
  },
  "lewis": {
   "src": "assets/squad/lewis.glb",
@@ -1433,8 +1473,11 @@
   "tools": {
    "MED_X": 1.0,
    "HEMS": 0.015,
-   "SUB_LEN": 0.05
-  }
+   "SUB_LEN": 0.05,
+   "SEAM_TOP": 2
+  },
+  "scap": 0.3,
+  "smooth_c": 0.12
  },
  "tommy": {
   "src": "assets/tommy.glb",

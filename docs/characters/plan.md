@@ -277,6 +277,26 @@ The scans we have are drawn at full detail on phones already (the HIGH tier show
       Tommy's coarse back a chain of them along one big triangle's edges was drawn into one point: a star of smeared
       shirt). Harry's shipped rig has a strip of smeared texture across his chest under the hood (2026-12-06; cause not
       checked): rebuild him with these.
+  - 2.31.229, the twelve other rigged bodies rebuilt with those fixes (Ronnie, Connor, Ethan, Chloe, Alfie, Ben, Ian,
+    Aidan W, Harry, Dylan, Oliver, Noah) and Lewis's shoulders redone. Old body -> rebuilt, per body, in
+    `docs/mockups/bodyparts.html` (the Rebuilt lines; every number now from one seeded run, see below).
+    - Texture: points smooth_cuts moved whose picture stayed behind, shipped -> rebuilt: 42-98 a body -> 0-9 (Lewis 2,
+      already rebuilt). Harry's chest strip was these (94 of them, moved up to 27 mm: a strip of hood-string and letters
+      across his chest and down his back); checked by eye front, back and sides against each scan.
+    - Arms-down scans (Harry, Dylan, Oliver, Noah, Lewis): `SEAM_TOP` 2, the weights smoothed across the top of the
+      shoulder too (the arm and body skin still kept apart below the armpit). A step left in the arm's weight there tore
+      as the arm crossed the chest: Lewis's fall 3.6 -> 0.7%, eating 1.35 -> 0.15%; Harry's eat 1.36 -> 0.17% (he had
+      1.41-1.54% with the new aim). Lewis also `scap` 0.3 (bones over the shoulder blade, 30% the arm's).
+    - `smooth_c` in chars.json (detail.py `SMOOTH_C`, how far round a skin bone its drivers are averaged; default 6 cm):
+      wider above the hips only (the legs keep 6 cm: wider there shook Ben's shins past his old body's). 15 cm for the
+      T-posed Connor, Ethan, Chloe, Alfie, Ben and Ian, 12 cm for Aidan W, Harry, Dylan, Oliver, Noah and Lewis: falls
+      Connor 2.9 -> 1.7%, Ethan 2.8 -> 1.9%, Ben 3.6 -> 1.6% (against their shipped rigs). Ronnie left at 6 cm (12 cm
+      cost him standing and turning).
+    - Harry: `GEO` 0 (the whole contact zone cut, as before `GEO`: with it the back of his armpits stayed joined and
+      standing tore 0.33%, over his old body's 0.14%) and `UNDER_TAGS` sides,arm (the arm's patches kept under the skin
+      too: the light-blue sleeve no longer pokes out over his hoodie's side; Dylan, Oliver and Noah the same).
+    - The `rig` test is seeded (the page's `Math.random` from the first script, again once all three bodies are loaded,
+      with their blink and breath set): every run gives the same numbers, the fall included.
   - The exploded sheet takes `--light` (dark clothes) and `--worn` (clothes left on their parts: Harry is dressed
     head to foot). A scan whose arms already hang has them swung out a little instead of lowered from a T-pose
     (`docs/mockups/bodyparts/harry_rig.png`).

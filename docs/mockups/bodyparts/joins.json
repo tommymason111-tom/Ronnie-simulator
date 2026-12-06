@@ -1162,70 +1162,71 @@
    "top (chest)",
    "collar",
    "sleeve L",
+   "top (belly)",
    "shorts leg R",
    "shorts (seat)",
-   "top (belly)",
    "shorts leg L",
    "shoe R",
    "trouser/sock R",
    "shoe L",
    "trouser/sock L"
   ],
-  "bones": 913,
-  "tris": 69904,
+  "bones": 912,
+  "tris": 70637,
   "joins": [
    [
     "upper arm R (fall)",
-    160
+    147
    ],
    [
     "chest (fall)",
-    129
+    127
+   ],
+   [
+    "head (fall)",
+    89
    ],
    [
     "chest + upper arm R (fall)",
-    93
+    80
    ],
    [
-    "chest + upper arm L (fall)",
-    54
+    "chest + head (fall)",
+    55
    ],
    [
-    "upper arm L (fall)",
-    52
-   ],
-   [
-    "chest (run)",
-    43
+    "pelvis (fall)",
+    46
    ],
    [
     "chest + upper arm L (eat)",
-    38
+    39
    ],
    [
     "upper arm L (eat)",
-    36
+    37
+   ],
+   [
+    "head + neck (fall)",
+    32
    ],
    [
     "upper arm L (walk)",
-    33
+    31
+   ],
+   [
+    "pelvis (run)",
+    29
    ],
    [
     "upper arm R (stand)",
     28
-   ],
-   [
-    "chest + upper arm R (stand)",
-    27
-   ],
-   [
-    "chest + upper arm L (walk)",
-    27
    ]
   ]
  },
  "connor_rig": {
   "parts": [
+   "chest",
    "head",
    "neck",
    "fingers R",
@@ -1240,65 +1241,65 @@
    "top (chest)",
    "collar",
    "sleeve L",
+   "top (belly)",
    "shoe R",
    "trouser/sock R",
    "shorts leg R",
    "shorts (seat)",
-   "top (belly)",
    "shorts leg L",
    "trouser/sock L",
    "shoe L"
   ],
-  "bones": 802,
-  "tris": 23985,
+  "bones": 803,
+  "tris": 24730,
   "joins": [
    [
     "chest (fall)",
-    156
-   ],
-   [
-    "chest (eat)",
-    100
+    85
    ],
    [
     "chest (stand)",
-    96
+    57
    ],
    [
     "chest (walk)",
-    87
-   ],
-   [
-    "chest + upper arm R (fall)",
-    37
-   ],
-   [
-    "chest + head (fall)",
-    37
-   ],
-   [
-    "chest (run)",
-    36
+    52
    ],
    [
     "upper arm R (fall)",
-    30
+    49
    ],
    [
-    "chest + upper arm R (stand)",
+    "chest (eat)",
+    46
+   ],
+   [
+    "chest + upper arm R (fall)",
+    33
+   ],
+   [
+    "pelvis + thigh L (run)",
+    25
+   ],
+   [
+    "pelvis + thigh L (fall)",
     24
    ],
    [
-    "chest + upper arm L (eat)",
-    24
-   ],
-   [
-    "upper arm R (stand)",
+    "chest (run)",
     23
    ],
    [
-    "chest + upper arm L (fall)",
-    22
+    "chest + upper arm L (stand)",
+    16
+   ],
+   [
+    "chest + upper arm L (walk)",
+    16
+   ],
+   [
+    "chest + upper arm L (eat)",
+    16
    ]
   ]
  },
@@ -1330,56 +1331,56 @@
    "shoe L",
    "trouser/sock L"
   ],
-  "bones": 829,
-  "tris": 23944,
+  "bones": 831,
+  "tris": 24652,
   "joins": [
    [
     "chest (fall)",
-    131
+    107
    ],
    [
     "chest (stand)",
-    92
-   ],
-   [
-    "chest (walk)",
-    67
-   ],
-   [
-    "chest + upper arm L (fall)",
-    45
-   ],
-   [
-    "chest + upper arm L (eat)",
-    43
+    65
    ],
    [
     "chest + head (fall)",
-    42
+    60
    ],
    [
-    "chest + upper arm L (stand)",
-    40
-   ],
-   [
-    "chest + upper arm L (walk)",
-    40
-   ],
-   [
-    "upper arm L (fall)",
-    39
+    "chest (walk)",
+    44
    ],
    [
     "chest (eat)",
-    38
+    41
+   ],
+   [
+    "chest + upper arm L (eat)",
+    35
+   ],
+   [
+    "chest + upper arm L (walk)",
+    31
    ],
    [
     "chest (run)",
-    36
+    30
+   ],
+   [
+    "chest + upper arm L (stand)",
+    28
+   ],
+   [
+    "chest + upper arm L (fall)",
+    28
+   ],
+   [
+    "head (fall)",
+    26
    ],
    [
     "upper arm L (eat)",
-    32
+    20
    ]
   ]
  },
@@ -1392,69 +1393,784 @@
    "hand R",
    "forearm R",
    "upper arm R",
+   "belly",
    "foot R",
    "thigh R",
    "pelvis",
    "shin R",
+   "thigh L",
+   "shin L",
+   "upper arm L",
+   "foot L",
+   "forearm L",
+   "hand L",
+   "fingers L"
+  ],
+  "bones": 834,
+  "tris": 31585,
+  "joins": [
+   [
+    "chest (fall)",
+    208
+   ],
+   [
+    "chest + head (fall)",
+    59
+   ],
+   [
+    "chest (run)",
+    43
+   ],
+   [
+    "head (fall)",
+    31
+   ],
+   [
+    "head (run)",
+    25
+   ],
+   [
+    "head + neck (fall)",
+    25
+   ],
+   [
+    "head + neck (run)",
+    20
+   ],
+   [
+    "chest + upper arm R (fall)",
+    20
+   ],
+   [
+    "chest + head (run)",
+    18
+   ],
+   [
+    "forearm R + upper arm R (eat)",
+    7
+   ],
+   [
+    "upper arm R (eat)",
+    6
+   ],
+   [
+    "forearm R + upper arm R (fall)",
+    6
+   ]
+  ]
+ },
+ "chloe_rig": {
+  "parts": [
+   "fingers R",
+   "hand R",
+   "forearm R",
+   "upper arm R",
+   "neck",
+   "chest",
+   "head",
+   "upper arm L",
+   "forearm L",
+   "hand L",
+   "fingers L",
+   "foot R",
+   "belly",
+   "foot L",
+   "sleeve R",
+   "top (chest)",
+   "collar",
+   "sleeve L",
+   "shorts (seat)",
+   "shorts leg R",
+   "top (belly)",
+   "trouser/sock R",
+   "shoe R",
+   "shorts leg L",
+   "trouser/sock L",
+   "shoe L"
+  ],
+  "bones": 838,
+  "tris": 24598,
+  "joins": [
+   [
+    "upper arm L (fall)",
+    6
+   ],
+   [
+    "chest (fall)",
+    5
+   ],
+   [
+    "chest + head (fall)",
+    5
+   ],
+   [
+    "forearm R (eat)",
+    4
+   ],
+   [
+    "chest (eat)",
+    4
+   ],
+   [
+    "chest + upper arm L (fall)",
+    4
+   ],
+   [
+    "chest (run)",
+    3
+   ],
+   [
+    "forearm L (run)",
+    3
+   ],
+   [
+    "head (fall)",
+    3
+   ],
+   [
+    "pelvis + thigh R (fall)",
+    3
+   ],
+   [
+    "fingers R (run)",
+    2
+   ],
+   [
+    "head (run)",
+    2
+   ]
+  ]
+ },
+ "alfie_rig": {
+  "parts": [
+   "forearm R",
+   "upper arm R",
+   "chest",
+   "neck",
+   "head",
+   "upper arm L",
+   "forearm L",
+   "fingers R",
+   "hand R",
+   "thigh R",
+   "shin R",
+   "thigh L",
+   "shin L",
+   "hand L",
+   "fingers L",
+   "sleeve R",
+   "top (chest)",
+   "collar",
+   "sleeve L",
+   "shoe R",
+   "top (belly)",
+   "trouser/sock R",
+   "shorts leg R",
+   "shorts (seat)",
+   "shorts leg L",
+   "trouser/sock L",
+   "shoe L"
+  ],
+  "bones": 839,
+  "tris": 24778,
+  "joins": [
+   [
+    "chest (fall)",
+    73
+   ],
+   [
+    "chest (eat)",
+    20
+   ],
+   [
+    "chest + upper arm L (fall)",
+    17
+   ],
+   [
+    "chest + upper arm R (eat)",
+    14
+   ],
+   [
+    "chest + upper arm L (eat)",
+    13
+   ],
+   [
+    "chest (stand)",
+    12
+   ],
+   [
+    "chest + upper arm R (fall)",
+    12
+   ],
+   [
+    "chest (walk)",
+    11
+   ],
+   [
+    "chest + upper arm L (stand)",
+    10
+   ],
+   [
+    "upper arm R (fall)",
+    10
+   ],
+   [
+    "chest + upper arm L (walk)",
+    9
+   ],
+   [
+    "chest + head (fall)",
+    9
+   ]
+  ]
+ },
+ "ben_rig": {
+  "parts": [
+   "upper arm R",
+   "chest",
+   "neck",
+   "head",
+   "upper arm L",
+   "fingers R",
+   "hand R",
+   "forearm R",
+   "belly",
+   "pelvis",
+   "forearm L",
+   "hand L",
+   "fingers L",
+   "top (chest)",
+   "collar",
+   "top (belly)",
+   "shoe R",
+   "shorts (seat)",
+   "trouser/sock R",
+   "shorts leg R",
+   "shorts leg L",
+   "trouser/sock L",
+   "shoe L"
+  ],
+  "bones": 811,
+  "tris": 24790,
+  "joins": [
+   [
+    "chest (fall)",
+    60
+   ],
+   [
+    "chest (eat)",
+    30
+   ],
+   [
+    "chest (walk)",
+    27
+   ],
+   [
+    "chest (stand)",
+    26
+   ],
+   [
+    "head + neck (fall)",
+    15
+   ],
+   [
+    "upper arm R (fall)",
+    14
+   ],
+   [
+    "head (fall)",
+    14
+   ],
+   [
+    "chest (run)",
+    12
+   ],
+   [
+    "upper arm R (stand)",
+    10
+   ],
+   [
+    "upper arm R (walk)",
+    6
+   ],
+   [
+    "head + neck (run)",
+    6
+   ],
+   [
+    "chest + upper arm R (eat)",
+    6
+   ]
+  ]
+ },
+ "ian_rig": {
+  "parts": [
+   "fingers R",
+   "hand R",
+   "forearm R",
+   "upper arm R",
+   "chest",
+   "head",
+   "neck",
+   "upper arm L",
+   "forearm L",
+   "hand L",
+   "fingers L",
+   "thigh R",
+   "shin R",
+   "foot R",
+   "pelvis",
+   "thigh L",
+   "shin L",
+   "foot L",
+   "cuff R",
+   "sleeve R",
+   "top (chest)",
+   "collar",
+   "sleeve L",
+   "cuff L",
+   "top (belly)",
+   "shoe R",
+   "shorts leg R",
+   "trouser/sock R",
+   "shorts (seat)",
+   "shorts leg L",
+   "trouser/sock L",
+   "shoe L"
+  ],
+  "bones": 812,
+  "tris": 24705,
+  "joins": [
+   [
+    "chest + head (fall)",
+    170
+   ],
+   [
+    "chest + head (run)",
+    103
+   ],
+   [
+    "head (fall)",
+    57
+   ],
+   [
+    "chest (fall)",
+    52
+   ],
+   [
+    "chest + head (walk)",
+    49
+   ],
+   [
+    "chest + head (eat)",
+    47
+   ],
+   [
+    "chest + upper arm R (fall)",
+    34
+   ],
+   [
+    "chest + upper arm L (fall)",
+    30
+   ],
+   [
+    "upper arm R (fall)",
+    25
+   ],
+   [
+    "head + neck (fall)",
+    24
+   ],
+   [
+    "pelvis + thigh L (walk)",
+    20
+   ],
+   [
+    "chest + upper arm L (eat)",
+    18
+   ]
+  ]
+ },
+ "aidanw_rig": {
+  "parts": [
+   "hand R",
+   "forearm R",
+   "upper arm R",
+   "neck",
+   "head",
+   "chest",
+   "upper arm L",
+   "forearm L",
+   "hand L",
+   "fingers R",
+   "foot R",
+   "shin R",
+   "shin L",
+   "foot L",
+   "fingers L",
+   "sleeve R",
+   "top (chest)",
+   "collar",
+   "sleeve L",
+   "shorts leg R",
+   "top (belly)",
+   "shorts (seat)",
+   "shoe R",
+   "trouser/sock R",
+   "shorts leg L",
+   "trouser/sock L",
+   "shoe L"
+  ],
+  "bones": 830,
+  "tris": 24773,
+  "joins": [
+   [
+    "head + neck (run)",
+    16
+   ],
+   [
+    "thigh L + thigh R (run)",
+    13
+   ],
+   [
+    "thigh L + thigh R (walk)",
+    11
+   ],
+   [
+    "head (run)",
+    10
+   ],
+   [
+    "thigh R (run)",
+    10
+   ],
+   [
+    "forearm R (fall)",
+    10
+   ],
+   [
+    "forearm R + upper arm R (fall)",
+    10
+   ],
+   [
+    "thigh R (walk)",
+    9
+   ],
+   [
+    "chest + upper arm R (fall)",
+    9
+   ],
+   [
+    "forearm R + hand R (fall)",
+    8
+   ],
+   [
+    "upper arm R (fall)",
+    8
+   ],
+   [
+    "chest (fall)",
+    7
+   ]
+  ]
+ },
+ "dylan_rig": {
+  "parts": [
+   "upper arm R",
+   "chest",
+   "neck",
+   "head",
+   "upper arm L",
+   "hand R",
+   "fingers R",
+   "forearm R",
+   "foot R",
+   "thigh R",
+   "shin R",
+   "pelvis",
    "belly",
    "thigh L",
-   "upper arm L",
    "shin L",
    "foot L",
    "forearm L",
    "hand L",
    "fingers L"
   ],
-  "bones": 841,
-  "tris": 28088,
+  "bones": 863,
+  "tris": 29174,
   "joins": [
    [
     "chest (fall)",
-    47
+    65
    ],
    [
-    "head (run)",
-    34
+    "belly + chest (run)",
+    18
    ],
    [
-    "chest + head (run)",
-    32
-   ],
-   [
-    "thigh L + thigh R (run)",
-    32
-   ],
-   [
-    "chest + upper arm R (fall)",
-    29
+    "head (fall)",
+    18
    ],
    [
     "chest (run)",
-    28
+    17
    ],
    [
-    "thigh L + thigh R (walk)",
-    27
+    "upper arm R (fall)",
+    16
    ],
    [
-    "thigh L (run)",
-    24
+    "chest + upper arm R (fall)",
+    16
    ],
    [
-    "head + neck (run)",
-    21
-   ],
-   [
-    "chest + upper arm R (eat)",
-    19
-   ],
-   [
-    "chest + upper arm L (fall)",
+    "chest + head (fall)",
     15
    ],
    [
-    "upper arm R (eat)",
+    "chest + upper arm R (run)",
+    10
+   ],
+   [
+    "chest + upper arm R (eat)",
+    10
+   ],
+   [
+    "chest + upper arm R (stand)",
+    9
+   ],
+   [
+    "chest + upper arm R (walk)",
+    9
+   ],
+   [
+    "pelvis (walk)",
+    6
+   ]
+  ]
+ },
+ "noah_rig": {
+  "parts": [
+   "upper arm R",
+   "chest",
+   "neck",
+   "head",
+   "upper arm L",
+   "hand R",
+   "forearm R",
+   "fingers R",
+   "foot R",
+   "shin R",
+   "pelvis",
+   "thigh R",
+   "belly",
+   "thigh L",
+   "shin L",
+   "foot L",
+   "forearm L",
+   "hand L",
+   "fingers L"
+  ],
+  "bones": 831,
+  "tris": 28207,
+  "joins": [
+   [
+    "chest (fall)",
+    218
+   ],
+   [
+    "chest + upper arm R (fall)",
+    42
+   ],
+   [
+    "chest + neck (fall)",
+    35
+   ],
+   [
+    "chest (run)",
+    34
+   ],
+   [
+    "head + neck (fall)",
+    23
+   ],
+   [
+    "chest + head (fall)",
+    23
+   ],
+   [
+    "upper arm R (fall)",
+    21
+   ],
+   [
+    "head + neck (run)",
+    14
+   ],
+   [
+    "pelvis + thigh L (walk)",
+    12
+   ],
+   [
+    "chest + upper arm R (eat)",
+    10
+   ],
+   [
+    "chest (stand)",
+    8
+   ],
+   [
+    "chest (walk)",
+    8
+   ]
+  ]
+ },
+ "lewis_rig": {
+  "parts": [
+   "chest",
+   "head",
+   "neck",
+   "forearm R",
+   "upper arm R",
+   "hand R",
+   "fingers R",
+   "foot R",
+   "thigh R",
+   "pelvis",
+   "shin R",
+   "belly",
+   "thigh L",
+   "shin L",
+   "foot L",
+   "upper arm L",
+   "hand L",
+   "forearm L",
+   "fingers L"
+  ],
+  "bones": 861,
+  "tris": 28272,
+  "joins": [
+   [
+    "chest (fall)",
+    82
+   ],
+   [
+    "chest + head (fall)",
+    33
+   ],
+   [
+    "chest (run)",
+    18
+   ],
+   [
+    "chest + upper arm R (eat)",
     13
+   ],
+   [
+    "chest + upper arm R (fall)",
+    10
+   ],
+   [
+    "head (fall)",
+    7
+   ],
+   [
+    "chest + upper arm L (walk)",
+    6
+   ],
+   [
+    "chest + head (run)",
+    6
+   ],
+   [
+    "chest + upper arm L (run)",
+    6
+   ],
+   [
+    "chest + upper arm R (stand)",
+    5
+   ],
+   [
+    "shin R + thigh R (fall)",
+    4
+   ],
+   [
+    "head (run)",
+    3
+   ]
+  ]
+ },
+ "oliver_rig": {
+  "parts": [
+   "chest",
+   "upper arm R",
+   "head",
+   "neck",
+   "upper arm L",
+   "forearm R",
+   "hand R",
+   "fingers R",
+   "foot R",
+   "thigh R",
+   "shin R",
+   "pelvis",
+   "belly",
+   "thigh L",
+   "shin L",
+   "foot L",
+   "forearm L",
+   "hand L",
+   "fingers L"
+  ],
+  "bones": 863,
+  "tris": 30048,
+  "joins": [
+   [
+    "head (fall)",
+    53
+   ],
+   [
+    "chest + head (fall)",
+    31
+   ],
+   [
+    "head + neck (fall)",
+    30
+   ],
+   [
+    "chest (fall)",
+    28
+   ],
+   [
+    "chest (run)",
+    20
+   ],
+   [
+    "neck (fall)",
+    18
+   ],
+   [
+    "head + neck (run)",
+    11
+   ],
+   [
+    "head (run)",
+    10
+   ],
+   [
+    "forearm R (fall)",
+    10
+   ],
+   [
+    "forearm R (run)",
+    6
+   ],
+   [
+    "pelvis + thigh R (run)",
+    6
+   ],
+   [
+    "fingers R (run)",
+    5
    ]
   ]
  }

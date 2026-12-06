@@ -30,6 +30,7 @@ LAMBDA = 0.0       # how far (m) a whole bone's worth of driver difference count
 REACH = 0.2         # how far along the surface a skin bone can reach (m)
 MIN_GAP = 0.009     # two skin bones never closer than this (m)
 SMOOTH_C = 0.06     # how far round a skin bone its drivers' weights are averaged (m)
+SMOOTH_LEGS = 0.06  # (and below the hips, whatever chars.json smooth_c says)
 
 # the soft parts' springs: frequency (Hz), damping ratio, the most it can move (m)
 SOFT = {'belly': [1.6, 0.25, 0.03], 'chest': [2.0, 0.3, 0.02], 'butt': [1.8, 0.3, 0.02], 'chin': [2.5, 0.3, 0.006], 'cheek': [3.0, 0.35, 0.004],
@@ -58,6 +59,8 @@ def main():
     who = sys.argv[1] if len(sys.argv) > 1 else 'ronnie'; C = CFG[who]
     DRV_MIN = float(os.environ.get('DRV_MIN', C.get('drv_min', 0.01)))
     global LAMBDA; LAMBDA = float(os.environ.get('LAMBDA', C.get('lambda', LAMBDA)))
+    global SMOOTH_C; SMOOTH_C = float(os.environ.get('SMOOTH_C', C.get('smooth_c', SMOOTH_C)))      # (how far round a skin bone its drivers are averaged)
+    global SCAP; SCAP = float(os.environ.get('SCAP', C.get('scap', SCAP)))      # (arms down: bones over the shoulder blade, this much the arm's)
     global REACH; REACH = float(os.environ.get('REACH', C.get('reach', REACH)))      # (a loose open shirt hangs over the T-shirt, joined to it only up at the shoulders: Tommy's)
     RING_SHARE = float(os.environ.get('RING_SHARE', C.get('ring_share', 0)))      # (an arm's ring bones only on points that are at least this much the arm's (0: mostly))
     ARMPIT_REACH = float(os.environ.get('ARMPIT_REACH', C.get('armpit_reach', 0)))      # (and how far along the skin they reach (m; 0: as every bone): not down an open shirt's front)
@@ -285,10 +288,13 @@ def main():
     # ---- the bones' places, normals and drivers
     # (each skin bone's drivers: the drivers' weights averaged over the skin round it, along the surface, so neighbouring
     # skin bones never move very differently: the 32-bone weights change over a centimetre or two in places)
-    D0 = dijkstra(G, indices=np.array([b['v'] for b in S]), limit=3 * SMOOTH_C, directed=False)
+    # (chars.json smooth_c: wider above the hips (the shoulders, where a T-posed arm turns furthest); the legs keep
+    # SMOOTH_LEGS, as wider there shook the shins and knees more as they walked)
+    D0 = dijkstra(G, indices=np.array([b['v'] for b in S]), limit=3 * max(SMOOTH_C, SMOOTH_LEGS), directed=False)
     sk = []
     for kk, b in enumerate(S):
-        v = b['v']; f = np.where(np.isfinite(D0[kk]))[0]; g = np.exp(-(D0[kk, f] / SMOOTH_C) ** 2); c = (g @ CW[f]) / g.sum()
+        v = b['v']; f = np.where(np.isfinite(D0[kk]))[0]; sc = SMOOTH_C if W[v, 1] > J['hip'][1] else SMOOTH_LEGS
+        g = np.exp(-(D0[kk, f] / sc) ** 2); c = (g @ CW[f]) / g.sum()
         if b['kind'] in ('face', 'finger'): c = CW[v]
         if 'cmix' in b['p']: c = np.zeros(ND); [c.__setitem__(ix[nm], w) for nm, w in b['p'].pop('cmix')]
         # (a limb's ring bone drops a driver it barely has (chars.json drv_min, default 1%): a mid-shin bone with a few

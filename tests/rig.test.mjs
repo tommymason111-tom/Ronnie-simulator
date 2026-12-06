@@ -44,11 +44,17 @@ export default async function () {
     const TRIAL = WHO === 'ronnie', TN = TRIAL ? '32-bone trial' : 'old body';
     console.log(`  ${WHO}:`);
     const p = await newPage(b, { width: 390, height: 844, mobile: true });
+    // (the page's random choices seeded from the start too: where the grid's food lands, what loading picks)
+    await p.addInitScript(() => { let x = 7; Math.random = () => { x = (x + 0x6D2B79F5) | 0; let q = Math.imul(x ^ (x >>> 15), 1 | x); q = (q + Math.imul(q ^ (q >>> 7), 61 | q)) ^ q; return ((q ^ (q >>> 14)) >>> 0) / 4294967296; }; });
     await startGame(p, { place: 'grid', mode: 'roam', dev: true });
     if (process.env.RIG_TRIS) await p.evaluate(() => { window.__RIGTRIS = 1; });
     const r = await p.evaluate(async ([STRETCH, SHOW, WHO, TRIAL, TRACE, INW, ZOOM]) => {
       RS.renderer.setAnimationLoop(null); sessionStorage.setItem('rs_rigall', '1');      // (every body's skin worked out, seen or not: it's measured)
       const T = RS.THREE, out = { poses: {}, jitter: {}, clips: {} };
+      // (the game's random choices seeded (a body's own clock, its fidgets, a clip's variation, the fall's flail), the same
+      // every run: see seed(20261206) below)
+      const seed = (n) => { let x = n | 0; Math.random = () => { x = (x + 0x6D2B79F5) | 0; let q = Math.imul(x ^ (x >>> 15), 1 | x); q = (q + Math.imul(q ^ (q >>> 7), 61 | q)) ^ q; return ((q ^ (q >>> 14)) >>> 0) / 4294967296; }; };
+      seed(1);
       const mk = (rig, x, kind) => { sessionStorage.setItem('rs_rig', rig); const av = RS.net.makeAvatar({ id: 'rigt' + rig + '_' + x, name: kind.toUpperCase(), char: WHO }); av.x0 = x; av.kind = kind; return av; };
       const P = RS.player.head, fw = new T.Vector3(RS.player.fwd.x, 0, RS.player.fwd.z).normalize(), side = new T.Vector3(-fw.z, 0, fw.x);
       const c0 = P.clone().addScaledVector(fw, 4); c0.y = 0;
@@ -58,6 +64,10 @@ export default async function () {
       if (!list[1].c.rag.rig) return out;
       for (let i = 0; i < 200 && !list[1].c.rag.clips; i++) await new Promise(res => setTimeout(res, 50));      // (its clips: a file of their own)
       // drive both as a remote player: standing, walking at v m/s along fw, turning, eating (the hand to the mouth)
+      // (seeded again once all three are loaded (they load in any order, each taking its blink and breath from the dice
+      // as it comes): from here on every run is the same, the fall above all, so a failing check means the body)
+      for (const av of list) { const k = av.c.rag.rig && av.c.rag.rig.skin; if (k) { k.face.nextBlink = 3; k.face.bt = -1; k.breath0.ph = 2; } }
+      seed(20261206);
       let t = 0; const dt = 1 / 60, base0 = c0.clone();
       const step = (n, o = {}) => { for (let f = 0; f < n; f++) { RS.sim(dt, dt); t += dt; if (o.v) base0.addScaledVector(fw, -o.v * dt);
         for (const av of list) {
@@ -210,6 +220,7 @@ export default async function () {
       out.clips.throwing = !!(ra.clips && ra.clips.busy());
       step(14); pose('throw'); step(60);
       // a fall: ragdoll, pushed over forwards
+      seed(1206);
       for (const av of list) { av.down = 3; av.c.rag.setMode('ragdoll'); av.c.rag.parts.chest.body.velocity.set(fw.x * 3, 1, fw.z * 3); }
       step(45); pose('fall');
       return out;
@@ -226,9 +237,9 @@ export default async function () {
         if (process.env.RIG_WHERE) console.log(`    trial ${trial.where}\n    rig ${rig.where}\n    rig's inside showing: ${rig.insideWhere}`);
         C.ok(rig.torn <= (name === 'fall' ? MAX_TORN_FALL : MAX_TORN), `${WHO} ${name}: ${pc(rig.torn)} of the rigged skin as seen is pulled past ${STRETCH}x its size (torn; at most ${pc(name === 'fall' ? MAX_TORN_FALL : MAX_TORN)})`);
         C.ok(rig.inside <= MAX_INSIDE, `${WHO} ${name}: the inside of the rigged skin shows on ${pc(rig.inside)} of it (see-through or inside out; at most ${pc(MAX_INSIDE)})`);
-        // (the detailed rig against the 32-bone trial it replaced: never more torn, never more inside showing. The two fall
-        // on their own, so their falls end in different poses: run to run the detailed one's fall is 1.9-3.6% torn against
-        // the trial's 2.7%, 0.05-0.18% inside showing against 0.09%. A fall gets that much room; its own limits above hold)
+        // (the detailed rig against the 32-bone trial it replaced: never more torn, never more inside showing. Every run is
+        // the same now (seeded above), but the two still fall on ragdolls of their own and land in different poses, so a
+        // fall gets that much room; its own limits above hold)
         const FALL = name === 'fall';
         C.ok(rig.torn <= trial.torn + (FALL ? 0.012 : 0.0005), `${WHO} ${name}: the detailed skin is torn on ${pc(rig.torn)} of it, the ${TN}'s on ${pc(trial.torn)}`);
         C.ok(rig.inside <= trial.inside + (FALL ? 0.0015 : 0.0002), `${WHO} ${name}: the detailed skin's inside shows on ${pc(rig.inside)} of it, the ${TN}'s on ${pc(trial.inside)}`);

@@ -524,7 +524,9 @@ ARM_FLAPS = E('ARM_FLAPS', 'all') or None    # the arm's flaps too ('all'), only
 TPOSE_LOW = E('TPOSE_LOW', 0.0)          # T-posed: no arm's weight this far under the shoulder joint and lower, in from the elbow (m; 0: none)
 FA_ABOVE = E('FA_ABOVE', 0.0)            # the forearm's weight gone this far up the upper arm from the elbow (m; 0: as heat and smoothing left it)
 SEAM_TOP = E('SEAM_TOP', 0)              # arms down, the arm's skin kept apart from the side's: everywhere (0), or only from CUT_BELOW
-                                         # down, in the skin bones' weights (1: the top of the shoulder never touched), and the smoothing (2)
+                                         # down, in the skin bones' weights (1: the top of the shoulder never touched), and the smoothing (2:
+                                         # a step left in the weights over the shoulder tore there as the arm crossed the chest: Lewis's
+                                         # fall, Harry's eat)
 HEMS = E('HEMS', 0.025)                  # the edges the cuts opened turned under by this much (m; 0: none)
 SUB_LEN = E('SUB_LEN', 0.0)              # big scan triangles across a bend split while longer than this (m; 0: none)
 SUB_DW = E('SUB_DW', 0.25)               # ...where their corners' drivers differ by this much (half the weights' L1 gap)
