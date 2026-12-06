@@ -84,30 +84,19 @@ export class Crumbs {
 }
 
 // SAUCE: a bite of anything saucy flicks out a few glossy drops (ketchup off a burger, mustard off a hot dog, syrup off
-// pancakes, icing off a doughnut), stretched along the way they fly; where one lands it leaves a cartoon splat on the
-// floor for a while. A thrown food hitting someone does a bigger one. Two instanced draws (the drops, the splats), each
-// hidden when there are none; their two kinds of material are warmed with the level (shaderwarm.js 'Pic', 'Lmtic').
-const DROPS = 64, SPLATS = 40;
+// pancakes, icing off a doughnut), stretched along the way they fly; where one lands it just vanishes (no stains
+// are left on the floor, the owner's call 2.31.x). One instanced draw, hidden when there are none (shaderwarm.js 'Pic').
+const DROPS = 64;
 export class Sauce {
   constructor(scene) {
     this.drops = new THREE.InstancedMesh(new THREE.IcosahedronGeometry(0.008, 1), new THREE.MeshPhongMaterial({ shininess: 90, specular: 0x666666 }), DROPS);
-    const tex = canvasTex(128, 128, (g) => {      // (a cartoon splat: a fat wobbly blob with round droplets thrown off it)
-      g.fillStyle = '#fff'; g.beginPath();
-      for (let a = 0; a <= 64; a++) { const t = a / 64 * Math.PI * 2, r = 34 + 7 * Math.sin(t * 5 + 1) + 4 * Math.sin(t * 9); const x = 64 + Math.cos(t) * r, y = 64 + Math.sin(t) * r; if (a) g.lineTo(x, y); else g.moveTo(x, y); }
-      g.fill();
-      for (const [a, d, r] of [[0.3, 50, 7], [1.4, 47, 5], [2.2, 54, 6], [3.3, 49, 4], [4.1, 52, 7], [5.2, 46, 5], [5.8, 55, 3.5]]) { g.beginPath(); g.arc(64 + Math.cos(a) * d, 64 + Math.sin(a) * d, r, 0, 7); g.fill(); }
-    }, { mips: true });
-    tex.userData.keep = true;
-    this.splats = new THREE.InstancedMesh(new THREE.PlaneGeometry(1, 1).rotateX(-Math.PI / 2), new THREE.MeshLambertMaterial({ map: tex, transparent: true, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -2 }), SPLATS);
-    for (const m of [this.drops, this.splats]) { m.instanceMatrix.setUsage(THREE.DynamicDrawUsage); m.frustumCulled = false; m.raycast = () => {}; m.visible = false; scene.add(m); }
-    this.drops.name = 'sauce drops'; this.splats.name = 'sauce splats'; this.splats.renderOrder = 1;
+    this.drops.instanceMatrix.setUsage(THREE.DynamicDrawUsage); this.drops.frustumCulled = false; this.drops.raycast = () => {}; this.drops.visible = false; scene.add(this.drops);
+    this.drops.name = 'sauce drops';
     this._m = new THREE.Matrix4(); this._c = new THREE.Color(); this._q = new THREE.Quaternion(); this._s = new THREE.Vector3(); this._p = new THREE.Vector3(); this._v = new THREE.Vector3(); this._y = new THREE.Vector3(0, 1, 0);
     this._m.makeScale(0, 0, 0);
     for (let i = 0; i < DROPS; i++) { this.drops.setMatrixAt(i, this._m); this.drops.setColorAt(i, this._c.set(0xffffff)); }
-    for (let i = 0; i < SPLATS; i++) { this.splats.setMatrixAt(i, this._m); this.splats.setColorAt(i, this._c.set(0xffffff)); }
     this.D = Array.from({ length: DROPS }, () => ({ t: 0, x: 0, y: 0, z: 0, vx: 0, vy: 0, vz: 0, s: 1, c: 0 }));
-    this.S = Array.from({ length: SPLATS }, () => ({ t: 0, life: 0, s: 0, x: 0, y: 0, z: 0, a: 0 }));
-    this.nd = 0; this.ns = 0; this.live = 0; this.count = 0; this.splatCount = 0;
+    this.nd = 0; this.live = 0; this.count = 0;
   }
   // n drops of `colors` from `at`, thrown mostly along `dir`
   splash(at, colors, n = 5, speed = 1.4, dir = null) {
@@ -123,12 +112,6 @@ export class Sauce {
     }
     this.drops.instanceColor.needsUpdate = true; this.drops.visible = true; this.live = Math.max(this.live, 1.7); this.count += n;
   }
-  // a splat lying flat at x, y, z, colour c, s metres across
-  splat(x, y, z, c, s = 0.07) {
-    const i = this.ns, p = this.S[i]; this.ns = (this.ns + 1) % SPLATS;
-    p.t = 0; p.life = 14 + Math.random() * 8; p.s = s; p.x = x; p.y = y; p.z = z; p.a = Math.random() * 6.28;
-    this.splats.setColorAt(i, this._c.set(c)); this.splats.instanceColor.needsUpdate = true; this.splats.visible = true; this.splatCount++;
-  }
   update(dt) {
     const m = this._m;
     if (this.live > 0) {
@@ -136,7 +119,7 @@ export class Sauce {
       for (let i = 0; i < DROPS; i++) {
         const d = this.D[i]; if (d.t <= 0) continue;
         d.t -= dt; d.vy -= 9.8 * dt; d.x += d.vx * dt; d.y += d.vy * dt; d.z += d.vz * dt;
-        if (d.y <= 0.004 || d.t <= 0) { if (d.y <= 0.004) this.splat(d.x, 0.003, d.z, d.c, 0.06 + d.s * 0.05); d.t = 0; m.makeScale(0, 0, 0); this.drops.setMatrixAt(i, m); continue; }
+        if (d.y <= 0.004 || d.t <= 0) { d.t = 0; m.makeScale(0, 0, 0); this.drops.setMatrixAt(i, m); continue; }
         any = true;
         // (a drop stretches along the way it's going: a teardrop at speed, round again as it slows)
         this._v.set(d.vx, d.vy, d.vz); const sp = this._v.length(), st = 1 + Math.min(1.6, sp * 0.28);
@@ -146,21 +129,6 @@ export class Sauce {
       }
       this.drops.instanceMatrix.needsUpdate = true;
       if (!any && this.live <= 0) this.drops.visible = false;
-    }
-    if (this.splats.visible) {
-      let any = false;
-      for (let i = 0; i < SPLATS; i++) {
-        const p = this.S[i]; if (p.life <= 0) continue;
-        p.t += dt; if (p.t >= p.life) { p.life = 0; m.makeScale(0, 0, 0); this.splats.setMatrixAt(i, m); continue; }
-        any = true;
-        // (splats out fast with a little overshoot, sits, then shrinks away at the end)
-        const u = p.t / 0.18, pop = u < 1 ? 1.25 * Math.sin(u * Math.PI / 2) : 1 + 0.25 * Math.max(0, 1 - (p.t - 0.18) / 0.15), end = Math.min(1, (p.life - p.t) / 1.5), s = p.s * pop * end;
-        this._q.setFromAxisAngle(this._y, p.a);
-        m.compose(this._p.set(p.x, p.y, p.z), this._q, this._s.set(s, 1, s));
-        this.splats.setMatrixAt(i, m);
-      }
-      this.splats.instanceMatrix.needsUpdate = true;
-      if (!any) this.splats.visible = false;
     }
   }
 }

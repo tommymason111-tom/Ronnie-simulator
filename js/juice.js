@@ -7,7 +7,7 @@
 //   slow   - a short slow-mo beat (growing a size)
 //   stars  - cartoon stars round your head (a squad attack landing), then a quick bounce back up (bounce)
 //   roll   - a counter that rolls up to its new value, ticking as it goes
-//   sauce  - a bite of anything saucy flicks out its sauce (glossy drops that splat on the floor: fx.js Sauce); a
+//   sauce  - a bite of anything saucy flicks out its sauce (glossy drops that vanish where they land: fx.js Sauce); a
 //            thrown food landing on someone splashes more
 //   bite   - every bite, made to read on a phone: big crumbs thrown up from the bottom middle of the screen (just under
 //            the mouth, above the EAT buttons), a white bite-mark ring and a scale punch on the food in time with the

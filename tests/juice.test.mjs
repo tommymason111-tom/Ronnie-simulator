@@ -60,7 +60,7 @@ export default async function () {
       const wasHost = Object.getOwnPropertyDescriptor(RS.mp, 'host'); try { Object.defineProperty(RS.mp, 'host', { value: false, configurable: true }); RS.mp.on_snap({ c: [], i: [[99001, ti, 0, b3.pos.x, b3.pos.y, b3.pos.z, 0, 0, 0, 1, 1, 0, 0, 1]] }); } catch (e) { out.snapErr = e.message; } finally { if (wasHost) Object.defineProperty(RS.mp, 'host', wasHost); else delete RS.mp.host; }
       out.snapBites = b3.bitesLeft; out.snapShape = b3.shapes[0][0].geometry !== b3.shapes[0][1];
       // crumbs on the floor, steam, condensation
-      out.glow = window.__quality.glow(); out.sauce = RS.sauce.count; out.splats = RS.sauce.splatCount;
+      out.glow = window.__quality.glow(); out.sauce = RS.sauce.count; out.splatMeshes = []; RS.scene.traverse(o => { if (/splat|stain/i.test(o.name || '')) out.splatMeshes.push(o.name); }); out.hasSplatApi = !!(RS.sauce.splats || RS.sauce.splat);
       sim(2); out.crumbsResting = Array.from(RS.crumbs.rest).filter((x, i) => x && RS.crumbs.life[i] > 0).length;
       const hot = food('pizza'); hot.age = 0; const can = food('can'); can.pos.copy(P.head).addScaledVector(P.fwd, 0.6); RS.foodDetail.pickT = 0; sim(0.6);
       out.steam = RS.foodDetail.steam.count; out.drops = RS.foodDetail.drops.count;
@@ -88,7 +88,8 @@ export default async function () {
     C.ok(!r.snapErr && r.snapBites === 1 && r.snapShape, `a host snapshot didn't carry bites left: ${JSON.stringify({ e: r.snapErr, left: r.snapBites, shape: r.snapShape })}`);
     C.ok(r.crumbsResting === 0, `crumbs lying on the floor after eating (${r.crumbsResting})`);
     C.ok(r.glow && r.glow.on && r.glow.frames > 0, `no glow round the lights on a HIGH phone: ${JSON.stringify(r.glow)}`);
-    C.ok(r.sauce > 0 && r.splats > 0, `saucy bites made no sauce drops or splats: ${r.sauce} drops, ${r.splats} splats`);
+    C.ok(r.sauce > 0, `saucy bites made no sauce drops: ${r.sauce}`);
+    C.ok(!r.hasSplatApi && !r.splatMeshes.length, `floor splats/stains still exist after eating and throwing: ${JSON.stringify(r.splatMeshes)}`);
     C.ok(r.steam > 0 && r.drops > 0, `no steam (${r.steam}) or condensation (${r.drops}) near you`);
     C.ok(r.programsAtEnd === 0, `the juice built ${r.programsAtEnd} shaders mid-game`);
     C.ok(!p.errors.length, 'page errors: ' + [...new Set(p.errors)].slice(0, 3).join(' | '));
