@@ -68,26 +68,39 @@ export function fetchModel(url) {
 // phones (an iPhone above all) get the characters' skins at 1024 x 1024: still sharper than a phone screen ever shows a
 // character, and less than half the memory each (with the whole squad about, 1536 x 1536 was ~95MB more than this)
 const SKIN_MAX = () => skinCaps().skin;      // (HIGH: as above. The other tiers: quality.js)
-// ...and their surface detail (the normal map) at 512 on a phone: you can't tell at phone size, and it's a quarter of the memory
+// ...and their surface detail (the normal map) at 512 on a phone: you can't tell at phone size, and it's a quarter of the memory.
+// Kept as its bytes (like the skin above), never as a canvas: an iPhone let go of that canvas's picture before the game
+// first drew the character (or Safari's canvas limit refused it: crash.js's stand-in draws nothing), and an empty surface
+// detail bends every point's light by its triangle's slant instead: in the sun, faces split down the nose and shirts went
+// to hard light and dark triangles (the owner, Lewis's garden, 2.31.270). A picture that comes out empty isn't used.
+// tests/charlight.test.mjs
+const ctx2d = (c, o) => { const g = c.getContext('2d', o); return g && !g.refused ? g : null; };      // (null: refused, crash.js)
 function phoneNormal(gltf, n) {
-  const NM = skinCaps().normal; if (!n || NM >= 1e8) return n || null; if (gltf.__normal) return gltf.__normal;
+  const NM = skinCaps().normal; if (!n || NM >= 1e8) return n || null; if (gltf.__normal !== undefined) return gltf.__normal;
   try { const im = n.image; if (!im || !im.width || im.width <= NM) return (gltf.__normal = n);
-    const c = document.createElement('canvas'); c.width = c.height = NM; c.getContext('2d').drawImage(im, 0, 0, NM, NM);
-    const t = new THREE.CanvasTexture(c); t.flipY = n.flipY; t.wrapS = n.wrapS; t.wrapT = n.wrapT; t.channel = n.channel; t.colorSpace = n.colorSpace;
-    t.offset.copy(n.offset); t.repeat.copy(n.repeat); t.rotation = n.rotation; t.center.copy(n.center); t.anisotropy = 4; t.userData.keep = true;
+    const c = document.createElement('canvas'); c.width = c.height = NM; const g = ctx2d(c, { willReadFrequently: true });
+    if (!g) return (gltf.__normal = n);      // (no canvas to spare: the full-size one, as a computer has it)
+    g.drawImage(im, 0, 0, NM, NM); const px = g.getImageData(0, 0, NM, NM).data; c.width = c.height = 1;
+    let top = 0; for (let i = 0; i < px.length && !top; i += 4 * 97) top = px[i + 2] * px[i + 3];      // (blue and alpha: a real one is 128-255 blue, solid)
     try { im.close && im.close(); } catch (e) {} n.dispose();
+    if (!top) return (gltf.__normal = null);      // (its picture was already empty: no surface detail beats a broken one)
+    const t = new THREE.DataTexture(px, NM, NM, THREE.RGBAFormat); t.flipY = n.flipY; t.wrapS = n.wrapS; t.wrapT = n.wrapT; t.channel = n.channel; t.colorSpace = n.colorSpace;
+    t.offset.copy(n.offset); t.repeat.copy(n.repeat); t.rotation = n.rotation; t.center.copy(n.center); t.anisotropy = 4; t.userData.keep = true;
+    t.magFilter = THREE.LinearFilter; t.minFilter = THREE.LinearMipmapLinearFilter; t.generateMipmaps = true; t.needsUpdate = true;
+    t.onUpdate = () => { t.image = { data: null, width: NM, height: NM }; };      // (on the chip: the spare copy goes)
     return (gltf.__normal = t); } catch (e) { return (gltf.__normal = n); }
 }
 export function skinOf(gltf, old) {
   if (gltf.__skin) return gltf.__skin;
   const m = old.map, a = old.aoMap, mi = m && m.image; let out = { map: m || null, alphaMap: a || null, thumb: null };
   try {
-    if (mi && mi.width) { const th = document.createElement('canvas'); th.width = th.height = 128; th.getContext('2d').drawImage(mi, 0, 0, 128, 128); out.thumb = th; }      // (a little copy: emotes read skin colour from it)
+    if (mi && mi.width) { const th = document.createElement('canvas'); th.width = th.height = 128; const tg = ctx2d(th); if (tg) { tg.drawImage(mi, 0, 0, 128, 128); out.thumb = th; } }      // (a little copy: emotes read skin colour from it)
     const same = m && a && a.image && a.image.width && a.channel === m.channel      // (m: a model whose picture didn't decode (out of memory) has none, 2.31.224)
       && a.offset.equals(m.offset) && a.repeat.equals(m.repeat) && a.rotation === m.rotation;
     if (mi && mi.width && same) {
       const k = Math.min(1, SKIN_MAX() / Math.max(mi.width, mi.height)), w = Math.round(mi.width * k), h = Math.round(mi.height * k), c = document.createElement('canvas'); c.width = w; c.height = h;
-      const g = c.getContext('2d', { willReadFrequently: true }); g.drawImage(mi, 0, 0, w, h); const px = g.getImageData(0, 0, w, h).data;
+      const g = ctx2d(c, { willReadFrequently: true }); if (!g) { c.width = c.height = 1; throw new Error('canvas refused'); }      // (the originals, unpacked: never a blank, see-through body)
+      g.drawImage(mi, 0, 0, w, h); const px = g.getImageData(0, 0, w, h).data;
       g.clearRect(0, 0, w, h); g.drawImage(a.image, 0, 0, w, h); const al = g.getImageData(0, 0, w, h).data;
       for (let i = 3; i < px.length; i += 4) px[i] = al[i - 2];                  // (the mask's green, as three.js reads it)
       c.width = c.height = 1;
