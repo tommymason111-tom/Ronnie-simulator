@@ -55,3 +55,10 @@ bytes, 20KB at most, 6 an hour) stored in the Durable Object. Presence is a hear
 30s each; someone you blocked can't find, ask or invite you; every address and player is rate-limited and bodies are
 capped (1.5KB, 30KB for a photo). Deploying is the same as above (the same `worker.js`, no new bindings). Until it's
 deployed the game's FRIENDS button says SOON and there's no username prompt or bell.
+
+## Mode locks (`/locks`)
+
+`GET /locks` returns `{"locked":[...]}`, the games locked for everyone (the game's `js/menu.js` `RSLocks` reads it, and falls
+back to `modelocks.json` in the repo while this isn't deployed). `POST /locks` with `{"locked":[...],"key":"..."}` sets it
+(developer mode's MODE LOCKS page). Needs a Worker secret `DEV_LOCK_KEY` (set as for `ELEVENLABS_KEY` above); with no secret
+set nobody can change the list. Kept in one Durable Object (`__locks__`); no new bindings.

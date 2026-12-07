@@ -61,6 +61,7 @@ export class Room {
     if (new URL(req.url).pathname.startsWith('/crash')) return crashLog(this, req);      // (one special "room" keeps the crash reports)
     if (/^\/(lb|rank)$/.test(new URL(req.url).pathname)) return leaderboard(this, req);      // (and another keeps the leaderboards)
     if (new URL(req.url).pathname === '/fr') return friendsApi(this, req);      // (and another keeps everyone's friends)
+    if (new URL(req.url).pathname === '/locks') return locksApi(this, req);      // (and another the games locked for everyone)
     if (req.headers.get('Upgrade') !== 'websocket') return new Response('expected a websocket', { status: 426, headers: cors });
     const url = new URL(req.url), name = clean(url.searchParams.get('name'), 16) || 'Ronnie';
     const pid = (url.searchParams.get('pid') || '').toLowerCase().replace(/[^a-z0-9]/g, '').slice(0, 12) || crypto.randomUUID().replace(/-/g, '').slice(0, 10);
@@ -213,6 +214,15 @@ export default {
     if (url.pathname === '/fr' && req.method === 'POST') {
       const fwd = new Request(req, { headers: new Headers({ 'x-ip': req.headers.get('cf-connecting-ip') || '', 'content-type': 'application/json' }) });
       return env.ROOMS.get(env.ROOMS.idFromName('__friends__')).fetch(fwd);
+    }
+    // MODE LOCKS (the game's menu.js RSLocks): GET is the list for everyone; POST sets it, with the developer key (the
+    // Worker secret DEV_LOCK_KEY; no secret set = nobody can change it)
+    if (url.pathname === '/locks' && (req.method === 'GET' || req.method === 'POST')) {
+      const stub = env.ROOMS.get(env.ROOMS.idFromName('__locks__'));
+      if (req.method === 'GET') return stub.fetch(new Request('https://locks/locks'));
+      let b = null; try { b = await req.json(); } catch (e) {}
+      if (!env.DEV_LOCK_KEY || !b || typeof b.key !== 'string' || b.key !== env.DEV_LOCK_KEY) return new Response(JSON.stringify({ error: 'wrong key' }), { status: 403, headers: { ...cors, 'content-type': 'application/json' } });
+      return stub.fetch(new Request('https://locks/locks', { method: 'POST', body: JSON.stringify({ locked: b.locked }) }));
     }
     const m = url.pathname.match(/^\/room\/([A-Z0-9]{4,8})$/i);
     if (m) return env.ROOMS.get(env.ROOMS.idFromName(m[1].toUpperCase())).fetch(req);
@@ -457,4 +467,13 @@ async function friendsApi(room, req) {
     while (box.length > FR_MAX.inv) box.shift(); F.inv.set(id, box); return ok({ sent: 1 });
   }
   return json({ error: 'bad' }, 400);
+}
+
+// ---- MODE LOCKS: one special room keeps the list of games locked for everyone (ids like "imposter", at most 40)
+async function locksApi(room, req) {
+  const st = room.state.storage, h = { ...cors, 'content-type': 'application/json', 'cache-control': 'no-store' };
+  if (req.method === 'POST') { let b = {}; try { b = await req.json(); } catch (e) {}
+    const l = (Array.isArray(b && b.locked) ? b.locked : []).filter(x => typeof x === 'string' && /^[a-z0-9]{1,16}$/.test(x)).slice(0, 40);
+    await st.put('locked', [...new Set(l)]); }
+  return new Response(JSON.stringify({ locked: (await st.get('locked')) || [] }), { headers: h });
 }
