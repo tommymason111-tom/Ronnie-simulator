@@ -383,7 +383,16 @@ export function buildSupermarket(scene) {
   const BAKE_SIZE = { croissant: 0.03, painchoc: 0.03, muffin: 0.038, swirl: 0.015, icedbun: 0.03, pretzel: 0.012, doughnut: 0.03, cookie: 0.01, sausageroll: 0.028, baguette: 0.025 };
   const BAKE_NAME = { croissant: 'CROISSANT 39p', painchoc: 'PAIN AU CHOC 45p', muffin: 'CHOC MUFFIN 69p', swirl: 'CINNAMON SWIRL 55p', icedbun: 'ICED BUN 49p', pretzel: 'PRETZEL 59p', doughnut: 'DOUGHNUT 35p', cookie: 'COOKIE 29p', sausageroll: 'SAUSAGE ROLL 49p', baguette: 'BAGUETTE 45p' };
   const bakeTags = {};
-  const bakeTag = (t) => bakeTags[t] || (bakeTags[t] = canvasTex(256, 64, (g, w, h) => { g.fillStyle = '#ffd400'; g.fillRect(0, 0, w, h); g.fillStyle = '#1e4ea8'; g.font = `900 30px ${FONT}`; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText(BAKE_NAME[t], w / 2, h / 2 + 2, w - 10); }));
+  // a bin's tag, the canvas the tag's own shape (0.3m by 0.075, the baguettes', or by 0.055: the words aren't stretched): the price
+  // in a blue box, the name beside it as big as fits (smaller letters, never squashed: tests/signfit)
+  const bakeTag = (t) => bakeTags[t] || (bakeTags[t] = canvasTex(t === 'baguette' ? 256 : 352, 64, (g, w, h) => {
+    const [name, price] = BAKE_NAME[t].split(/ (?=\d+p$)/);
+    g.fillStyle = '#ffd400'; g.fillRect(0, 0, w, h); g.textBaseline = 'middle';
+    g.font = `900 34px ${FONT}`; const pw = Math.ceil(g.measureText(price).width) + 18;
+    g.fillStyle = '#1e4ea8'; g.fillRect(w - pw - 5, 5, pw, h - 10); g.fillStyle = '#ffd400'; g.textAlign = 'center'; g.fillText(price, w - 5 - pw / 2, h / 2 + 2);
+    const room = w - pw - 22; let px = 32; g.font = `900 ${px}px ${FONT}`; while (px > 12 && g.measureText(name).width > room) g.font = `900 ${--px}px ${FONT}`;
+    g.fillStyle = '#1e4ea8'; g.textAlign = 'left'; g.fillText(name, 9, h / 2 + 2);
+  }));
   let bi = 0;
   // what's left in each tray of six by the afternoon (a few sold out), tongs and bags: see the bins
   const BAKE_LEFT = [6, 4, 2, 5, 3, 6, 1, 4, 5, 0, 3, 6, 2, 5];

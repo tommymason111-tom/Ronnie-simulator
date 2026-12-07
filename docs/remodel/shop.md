@@ -36,7 +36,7 @@ Sheets: `scratchpad/remodel/shop/` (`before/`, `after-N/`, `beforeafter-N.png`, 
 - [x] Aisle-end stacks on pallets, price boards on poles — supermarket.js `endStack` — 2 → 5 — done (2.31.158): display pallet (bottom boards, blocks, stringers, deck boards with grain), cardboard layer pad, framed board on a clamped pole
 - [x] Veg crate island (black crates on stands) — supermarket.js `crates` — 2 → 5 — done (2.31.158): steel display table (rolled-edge tray, skirts, legs on feet, kick), plastic crates with rims, ribs, corner posts and handle holes; long veg kept inside them
 - [x] Fruit & veg wall: angled tiers, crates, mirror — supermarket.js veg-wall block — 2 → 5 — done (2.31.158): steel stand, uprights, shelves on brackets, real crates, the mirror in a frame
-- [x] Products on the shelves (cereal, crisps, tins, bottles, cans, jars, wine, milk, meat, choc, toiletries, rolls, special buys, frozen) — packaging.js + stock.js — 4 → 5 — done in the shared pass (2.31.205), rebuilt in the AAA pass (2.31.264 on, see below): 138 designed packs (Lidl's own brands and the big UK names) drawn into one picture, shelf-ready trays, e-paper shelf tickets that match the packs, every product instanced in 4m squares with three levels of detail
+- [x] Products on the shelves (cereal, crisps, tins, bottles, cans, jars, wine, milk, meat, choc, toiletries, rolls, special buys, frozen) — packaging.js + stock.js — 4 → 5 — done in the shared pass (2.31.205), rebuilt in the AAA pass (2.31.273 on, see below): 138 designed packs (Lidl's own brands and the big UK names) drawn into one picture, shelf-ready trays, e-paper shelf tickets that match the packs, every product instanced in 4m squares with three levels of detail
 - [x] Hanging aisle signs on wires — supermarket.js `hang` — 2 → 5 — done (2.31.158): ceiling cups, wires, grippers, the board in an aluminium frame
 - [x] MIDDLE OF LIDL banner — supermarket.js — 2 → 5 — done (2.31.158): the same hanging fittings
 
@@ -108,7 +108,7 @@ Sheets: `scratchpad/remodel/shop/` (`before/`, `after-N/`, `beforeafter-N.png`, 
 ## Map audit
 Shop entries in `tests/mapaudit_known.json`: 65 at the start (2.31.153). 43 after 2.31.158. 40 after 2.31.159. 25 after 2.31.160. 20 after 2.31.161. 13 after 2.31.162 (two bakery-corner junctions allowlisted). 0 after 2.31.164.
 
-## The AAA pass (2.31.264 on: docs/maps/shop_overhaul.md)
+## The AAA pass (2.31.273 on: docs/maps/shop_overhaul.md)
 The owner's brief (AAA_Map_Overhaul §5, §10–§18): richer products and fridges AND far cheaper to draw, real stock levels,
 designed packaging and signs, the odd natural mess. What changed:
 - **Bags** (`js/bagopen.js`, the owner's request): pick one up and it comes up in front of you, opens, the food comes

@@ -67,7 +67,7 @@ own JavaScript halved. In free roam, a view now has a mean of 182 draws and 0.95
   bag printed FRESH BAKERY), the afternoon's stock in each tray (the back row last to go; the odd tray sold out), crumbs
   where bakes have been taken, a PLEASE USE THE TONGS sticker on the glass ("RONNIE, HANDS ARE NOT TONGS").
 - Finger marks by every fridge door's handle and the odd cleaning swirl on the glass.
-- **Lidl's bags open (2.31.264, the owner's request; `js/bagopen.js`).** Pick one up and it comes up into the middle of
+- **Lidl's bags open (2.31.273, the owner's request; `js/bagopen.js`).** Pick one up and it comes up into the middle of
   your view (in a headset: in front of it), the handles part, it tips towards you with the food showing in it, the food
   comes out ahead of you and the bag's gone (a puff of Lidl colours, then the card saying what was in it). It's never in
   your hand and THROW is never offered for it. In a room everyone sees it open, the host puts the food out, and it's
@@ -202,22 +202,25 @@ it changing). The dump's triangles also come over a slice at a time (`MapAudit.d
 `trisOf`; the same pieces and triangles, checked on the bedroom): sent as one 400MB string, the shop's 8.5M triangles got
 the audit's page killed for memory three times while other agents' tests filled the machine.
 
-The release's runs, on the final code, one at a time with one browser (other agents' tests loading the machine):
-- `mapaudit` (`PLACE=shop`, without the headset's pictures, `VRVIEWS=0`): 0 failing, 0 known, 22 allowed (the
-  allowances that were there already: none added), 743s. The headset's pictures (`CHECK=vr`, a second page of the shop
-  at once) were killed for memory twice while other agents' tests filled the machine: not verified this release.
-- `lint`, `shopsigns` (138 designs, 832 bits of text, 67 signs), `cans`, `squadload`, `memsweep` (quick, 582s): pass.
-- `perf`: pass; the shop 474 draws from the start spot (budget 790; 739 before), the pub 471/490, the restaurant
-  90/130, the garden 151/230, the bedroom 77/80.
-- `vr` (`VR=1`) and `vroff`: pass (`vrroom` skips: VR is off).
-- `gpumem`: pass on the third run (the pub's textures 269MB of 270); the first two read 275MB. That's the pub's peak,
-  not the shop's, and it moves with timing: the live branch read 261, 268 and 271 at the same time.
-- `perfsnd`: failed twice with the machine's load at 13-20 (median 93ms, 90th percentile 241 and 290; limits 75 and
-  150); the live branch failed it too in between (70 / 169). Profiled the same way, 60 frames took 29.9s here and 44.0s
-  on the live branch, with 434 draws and 1.9M triangles in view against 720 and 4.1M (S&D starts you on either side).
-  Before the rebase, with the machine quieter: medians 40, 63 and 70ms (62, 94 and 91 before the overhaul).
-- `bagopen` and `sweepmp`: pass (on the rebased code before the texture fix, which they don't touch).
-- `places`: {{PLACES}}
+The release's runs, on the final code (2.31.273, rebased on the live branch's 2.31.272), one at a time with one browser:
+- `signfit` (`PLACES=shop`): 1485 lines of text, 0 clipped, 0 squeezed, 0 misfit, 0 overlapping (it had found two
+  bakery tags and a magazine squeezed and the sharing bag's name over its weight: fixed, below).
+- `lint`, `shopsigns`, `bagopen`, `sweepmp`, `cans`, `squadload`, `memsweep` (quick, 295s), `vr` (`VR=1`), `vroff`: pass.
+- `perf`: pass; the shop 479 draws from the start spot (budget 790; 739 before).
+- `perfsnd`: pass (median 55ms, 90th percentile 87; limits 75 and 150) with the machine's load about 5. Before the
+  rebase it failed twice with the load at 13-20 (median 93ms, 90th percentile 241 and 290), and so did the live branch
+  (70 / 169); profiled the same way, 60 frames took 29.9s here and 44.0s on the live branch, with 434 draws and 1.9M
+  triangles in view against 720 and 4.1M (S&D starts you on either side). Before the rebase, with the machine quieter:
+  medians 40, 63 and 70ms (62, 94 and 91 before the overhaul).
+- `gpumem`: pass (the pub's S&D peak, textures 262MB of 270: the shop isn't the peak).
+- `mapaudit` (`PLACE=shop`, without the headset's pictures, `VRVIEWS=0`), on the code before the rebase (the shop's
+  shapes haven't changed since: the rebase brought nothing of the shop's, and the fixes after it are words in
+  pictures): 0 failing, 0 known, 22 allowed (the allowances that were there already: none added), 743s. The headset's
+  pictures (`CHECK=vr`, a second page of the shop at once) were killed for memory twice while other agents' tests
+  filled the machine: not verified this release.
+- `vrroom` (only with `VR=1`: VR is paused, so it skips by default): fails here (a hand leaping while punching, twice)
+  and on the live branch (a phone never starts): not from this pass, which doesn't touch arms or a room's start.
+- `places`: pass (848s)
 
 ## Defects corrected
 
@@ -242,6 +245,13 @@ The release's runs, on the final code, one at a time with one browser (other age
   walls the tray colour stretched 14 to 1 (now one colour), and a cardboard tray's lip, 10 to 40 times as long as it's
   high, its print spread along it (now one column of the print: it's bands across, `paintTray`; the far box's patch
   narrowed to that column, `lipCell`, so it stays one of the far boxes' draws). No stock shape is now stretched over 3 to 1 at any distance.
+- Found by `tests/signfit` (2.31.272) and fixed: two bakery tags' names were squeezed thin to fit (CINNAMON SWIRL 55p
+  to 71%, SAUSAGE ROLL 49p to 83%): a tag's picture is now its own shape (the bins' narrower tags no longer stretch it),
+  with the price in a blue box and the name beside it as big as fits; the sharing bag's two-line name ran into its
+  weight under it (a crisps bag's name now sits higher); and CAKE WEEKLY was squeezed to 82% on its cover (`foods.js`
+  `magazineCoverTex`: a long title is printed smaller instead). The six cut-off labels it found on the live branch
+  (CHOC SPREAD, SHOWER GEL and CONDITIONER, each twice, on the old stock's pack pictures) went with those pictures:
+  0 clipped here (the live branch, run the same way: 6 clipped, 3 squeezed).
 
 ## Verified and unverified
 

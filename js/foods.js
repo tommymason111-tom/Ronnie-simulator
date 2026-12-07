@@ -319,7 +319,9 @@ let magMats = null;
 export function magazineCoverTex([title, bg]) {
   const c = document.createElement('canvas'); c.width = 128; c.height = 168; const g = c.getContext('2d');
   g.fillStyle = bg; g.fillRect(0, 0, 128, 168);
-  g.fillStyle = bg === '#fdd835' ? '#111' : '#fff'; g.font = '900 20px "Arial Black", Impact, sans-serif'; g.textAlign = 'center'; g.fillText(title, 64, 26, 120);
+  g.fillStyle = bg === '#fdd835' ? '#111' : '#fff'; g.textAlign = 'center';
+  for (let px = 20; ; px--) { g.font = `900 ${px}px "Arial Black", Impact, sans-serif`; if (px <= 12 || g.measureText(title).width <= 120) break; }      // (a long title in smaller letters, not squashed: tests/signfit)
+  g.fillText(title, 64, 26, 120);
   g.fillStyle = 'rgba(255,255,255,0.85)'; g.fillRect(16, 36, 96, 96);
   g.fillStyle = '#f0c8a0'; g.beginPath(); g.arc(64, 78, 24, 0, 7); g.fill(); g.fillStyle = '#5a3a20'; g.fillRect(40, 54, 48, 12);   // a celebrity
   g.fillStyle = '#2a4a8a'; g.fillRect(36, 104, 56, 28);

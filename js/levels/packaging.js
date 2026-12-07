@@ -394,7 +394,7 @@ P.bag = (g, d, W, H, fw) => {
   // crimped seals top and bottom
   g.fillStyle = 'rgba(0,0,0,0.22)'; for (let x = 0; x < fw; x += 3) { g.fillRect(x, 0, 1.5, H * 0.06); g.fillRect(x, H * 0.94, 1.5, H * 0.06); }
   if (d.cat === 'crisps') { ell(g, '#ffd400', fw / 2, H * 0.3, fw * 0.4, H * 0.13, -0.15); T(g, d.brand, fw / 2, H * 0.3, fw * 0.64, H * 0.11, '#c8102e', { rot: -0.15, where: d.key + ' brand' });
-    TW(g, d.name, fw * 0.06, H * 0.76, fw * 0.88, H * 0.12, H * 0.07, fg, { lines: 2, al: 'center', floor: NAME_PX, where: d.key + ' name' }); }
+    TW(g, d.name, fw * 0.06, H * 0.725, fw * 0.88, H * 0.12, H * 0.07, fg, { lines: 2, al: 'center', floor: NAME_PX, where: d.key + ' name' }); }      // (two lines of it end clear of the size under it)
   else { T(g, d.brand, fw / 2, H * 0.13, fw * 0.84, H * 0.08, fg, { where: d.key + ' brand' }); TW(g, d.name, fw * 0.06, H * 0.19, fw * 0.88, H * 0.17, H * 0.08, fg, { lines: 2, al: 'center', floor: NAME_PX, where: d.key + ' name' }); }
   if (d.window) { fillRR(g, 'rgba(255,255,255,0.75)', fw * 0.14, H * 0.38, fw * 0.72, H * 0.4, 8); }
   if (d.pic && PICS[d.pic]) PICS[d.pic](g, 0, d.cat === 'crisps' ? H * 0.05 : H * 0.05, fw, H * 0.85, d);
