@@ -169,7 +169,6 @@
 {"id": "em_chester_bark", "grp": "em_chester", "prompt": "a small dog barks twice, woof woof", "seconds": 0.8, "variants": 1, "raw": true},
 {"id": "em_chester_slurp", "grp": "em_chester", "prompt": "a dog licks a face, one big wet sloppy lick", "seconds": 0.7, "variants": 1},
 {"id": "em_spurs_whistle", "grp": "em_spurs", "prompt": "a lonely cold wind whistles through an empty room", "seconds": 1.2, "variants": 1, "raw": true},
-{"id": "em_year_cheer", "grp": "em_year", "prompt": "a huge football stadium crowd roars as a goal goes in", "seconds": 1.8, "variants": 1, "raw": true},
 {"id": "em_drunk_boing", "grp": "em_drunk", "prompt": "a drunk man stumbles: shoes scuff and stagger on a pub floor", "seconds": 0.7, "variants": 2},
 {"id": "em_drunk_gulp", "grp": "em_drunk", "prompt": "a sloppy swig from a beer bottle", "seconds": 0.6, "variants": 2},
 {"id": "em_kebab_chomp", "grp": "em_kebab", "prompt": "a huge drunken bite of a doner kebab at 3am, wet and messy, mouth sound", "seconds": 0.8, "variants": 1},

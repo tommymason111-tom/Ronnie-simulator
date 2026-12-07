@@ -114,12 +114,14 @@ function skinColour(rag) {
 // ------------------------------------------------------------------ the body moves
 // Runs on a character after its normal (idle / walk) pose has been set and before the ragdoll animates.
 // Arm/leg aims are directions in the character's own frame: +x to their left, +y up, +z the way they face.
+// an emote's sound that is another emote's recording (the same crowd roar), by its `<emote>_<sound>`
+const EM_SHARED = { year_cheer: 'em_hala_cheer' };
 export class EmotePlayer {
   constructor(c, scene, onWord) {
     this.c = c; this.scene = scene; this.onWord = onWord; this.id = null; this.t = 0; this.w = 0; this.props = {}; this.lastBeat = -1;
   }
   get active() { return !!this.id; }
-  start(id) { const e = emoteInfo(id); if (!e) return; if (this.id) this.stop(); this.id = id; loadSfx('em_' + id); this.dur = e.dur; this.t = 0; this.lastBeat = -1; this.marks = {}; this.tblAt = null; }
+  start(id) { const e = emoteInfo(id); if (!e) return; if (this.id) this.stop(); this.id = id; loadSfx('em_' + id, ...Object.keys(EM_SHARED).filter(k => k.startsWith(id + '_')).map(k => EM_SHARED[k])); this.dur = e.dur; this.t = 0; this.lastBeat = -1; this.marks = {}; this.tblAt = null; }
   stop() { this.id = null; this.hide(); this.clearProps(); this.unstretch(); if (this.undo) { for (const f of this.undo) try { f(); } catch (e) {} this.undo = null; } }
   onStop(f) { (this.undo || (this.undo = [])).push(f); }
   hide() { this.hideHands(); const r = this.c.rag; if (r.handHide) r.handHide.lArmL = r.handHide.lArmR = false; if (r.handPose) for (const k in r.handPose) { r.handPose[k].curl = 0; r.handPose[k].mid = 0; r.handPose[k].q.identity(); } }
@@ -128,7 +130,7 @@ export class EmotePlayer {
   unstretch() { const r = this.c.rag; r.stretchS = null; r.applyScale && r.applyScale(); }
   // once per emote: fire a word / sound at a moment
   at(t, when, key, fn) { if (t >= when && !this.marks[key]) { this.marks[key] = true; fn(); } }
-  say(txt, where, snd) { this.onWord && this.onWord(txt, where || this.c.headPos(new THREE.Vector3()).add({ x: 0, y: 0.25, z: 0 }), snd, snd && `em_${this.id}_${snd}`); }      // (the 4th: this emote's own recording of that sound, audio.js)
+  say(txt, where, snd) { this.onWord && this.onWord(txt, where || this.c.headPos(new THREE.Vector3()).add({ x: 0, y: 0.25, z: 0 }), snd, snd && (EM_SHARED[this.id + '_' + snd] || `em_${this.id}_${snd}`)); }      // (the 4th: this emote's own recording of that sound, audio.js)
   // a point in the character's own frame (x to their left, y up from the floor, z ahead), in the world
   L(x, y, z, out = new THREE.Vector3()) { const r = this.c.rag, k = r.height / 1.68, s = Math.sin(r.yaw), c = Math.cos(r.yaw); return out.set(r.root.x + (x * c + z * s) * k, y * k, r.root.z + (-x * s + z * c) * k); }
   get kH() { return this.c.rag.height / 1.68; }
