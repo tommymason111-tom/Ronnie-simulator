@@ -40,7 +40,7 @@ export default async function () {
     // (round 1's start is the first time round: from then on it's all kept)
     for (const [i, o] of rounds.entries()) {
       const tag = `round ${o.round}`;
-      C.ok(o.ended === 'post' && o.phase === 'buy' && o.open && o.cards === 12, `${tag}: the round didn't end, or the next didn't start with the shop open (12 guns): ${JSON.stringify(o)}`);
+      C.ok(o.ended === 'post' && o.phase === 'buy' && o.open && o.cards === 13, `${tag}: the round didn't end, or the next didn't start with the shop open (13 guns): ${JSON.stringify(o)}`);
       C.ok(o.ms < 250, `${tag}: the frame the round started on took ${o.ms}ms`);
       if (i === 0) continue;
       C.ok(o.ctx === 0, `${tag}: the shop drew its gun pictures again (${o.ctx} new canvases)`);
@@ -49,7 +49,7 @@ export default async function () {
     }
     // the pictures kept are the right ones: every card has its own gun drawn on it (not blank)
     const art = await p.evaluate(() => [...document.querySelectorAll('#sd-pick .card')].map(c => { const cv = c.querySelector('canvas'), d = cv.getContext('2d').getImageData(0, 0, cv.width, cv.height).data; let n = 0; for (let i = 3; i < d.length; i += 4) if (d[i] > 0) n++; return [c.dataset.g, n]; }));
-    C.ok(art.length === 12 && art.every(([, n]) => n > 500), `the shop's cards lost their gun pictures: ${JSON.stringify(art)}`);
+    C.ok(art.length === 13 && art.every(([, n]) => n > 500), `the shop's cards lost their gun pictures: ${JSON.stringify(art)}`);
     C.ok(!errs.length, `page errors: ${errs.slice(0, 3).join(' | ')}`);
     console.log('  roundhitch:', JSON.stringify(rounds.map(o => [o.round, o.ms, o.ctx, o.paths, o.progs])));
   } catch (e) { C.ok(false, 'crashed: ' + (e.stack || e).toString().slice(0, 400)); }

@@ -150,7 +150,7 @@ export const GUNSYS = {
   },
   // something flying: an egg on an arc, a chip almost flat. owner: whose it is (only the thrower's own game does the damage)
   addProj(G, at, v, owner) {
-    const kind = G.proj.bolt ? 'bolt' : 'egg', m = new THREE.Mesh(projGeo(kind), vcLambert); m.position.copy(at); m.frustumCulled = false; this.grp.add(m);
+    const kind = G.proj.bolt ? 'bolt' : G.proj.rocket ? 'rocket' : 'egg', m = new THREE.Mesh(projGeo(kind), vcLambert); m.position.copy(at); m.frustumCulled = false; this.grp.add(m);
     (this.projs || (this.projs = [])).push({ G, p: at.clone(), v: v.clone(), owner, m, t: 0, kind });
   },
   projTick(dt) {
@@ -164,7 +164,8 @@ export const GUNSYS = {
         const fl = this.floor(pr.p.x, pr.p.z); if (!at && pr.p.y < fl + 0.03) { at = new THREE.Vector3(pr.p.x, fl + 0.03, pr.p.z); n = new THREE.Vector3(0, 1, 0); }
         if (at) { done = true; if (mine && tr.glass >= 0) this.ask('sdGlass', { i: tr.glass }); this.projHit(pr, at, n, mine ? tr.hit : null); } }
       if (done) { this.grp.remove(pr.m); continue; }
-      pr.m.position.copy(pr.p); if (pr.kind === 'bolt') pr.m.lookAt(_v.copy(pr.p).sub(pr.v)); else pr.m.rotation.set(pr.t * 9, pr.t * 5, 0); keep.push(pr); }
+      if (pr.kind === 'rocket' && (pr.sm = (pr.sm || 0) + dt) > 0.05) { pr.sm = 0; this.burst(pr.p, [0xd0d0d0, 0xffa030], 2, 0.6); }      // (a puff of smoke and a spark behind it)
+      pr.m.position.copy(pr.p); if (pr.kind === 'bolt' || pr.kind === 'rocket') pr.m.lookAt(_v.copy(pr.p).sub(pr.v)); else pr.m.rotation.set(pr.t * 9, pr.t * 5, 0); keep.push(pr); }
     this.projs = keep; this.stuckTick(dt);
   },
   // where it ends up: an egg goes off (everyone near it, if nothing solid's between, is hurt: the nearer, the more); a
@@ -175,8 +176,8 @@ export const GUNSYS = {
       if (mine && hit && hit.mate && this.clock > (this.mateT || 0)) { this.mateT = this.clock + 1.2; this.pop('\uE05B THAT\'S YOUR TEAM-MATE!', '#4fc3ff'); }
       sfx('sd_thunk', at, 0.7); if (!hit) { const m = new THREE.Mesh(projGeo('bolt'), vcLambert); m.position.copy(at); m.lookAt(_v.copy(at).sub(pr.v)); this.grp.add(m); (this.stuck || (this.stuck = [])).push({ m, t: 0 }); if (this.stuck.length > 12) this.grp.remove(this.stuck.shift().m); } return; }
     // the egg: a bang of breadcrumbs and sausage meat, a scorch on the floor
-    this.burst(at, [0xff8a1a, 0xffd400, 0x9a5a2a, 0xc8823a, 0xffffff], 34, 4); this.mark(new THREE.Vector3(at.x, this.floor(at.x, at.z) + 0.006, at.z), new THREE.Vector3(0, 1, 0), 0x5a3a1a, G.proj.splash * 0.6);
-    sfx('sd_eggboom', at, 1.1); const P = this.g.player, dd = Math.hypot(P.head.x - at.x, P.head.z - at.z); if (dd < 10 && P.flatMode) this.shake = Math.max(this.shake || 0, 0.5 * (1 - dd / 10));
+    this.burst(at, [0xff8a1a, 0xffd400, 0x9a5a2a, 0xc8823a, 0xffffff], G.proj.rocket ? 60 : 34, G.proj.rocket ? 6 : 4); this.mark(new THREE.Vector3(at.x, this.floor(at.x, at.z) + 0.006, at.z), new THREE.Vector3(0, 1, 0), 0x5a3a1a, G.proj.splash * 0.6);
+    sfx(G.proj.rocket ? 'sd_rpgboom' : 'sd_eggboom', at, 1.2); const P = this.g.player, dd = Math.hypot(P.head.x - at.x, P.head.z - at.z); if (dd < 10 && P.flatMode) this.shake = Math.max(this.shake || 0, 0.5 * (1 - dd / 10));
     if (!mine) return; const me = this.mine(), h = new THREE.Vector3(), up = at.clone().add({ x: 0, y: 0.25, z: 0 });
     for (const [id, f] of this.F) { if (!f.alive || (me && f.team === me.team)) continue; if (!this.headOf(id, h)) continue; h.y -= 0.6; const d = h.distanceTo(at); if (d > G.proj.splash) continue;
       if (!this.canSee(up, h)) continue;      // (round a corner, behind a wall: nothing)

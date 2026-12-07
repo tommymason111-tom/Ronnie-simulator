@@ -34,7 +34,7 @@ import { startRoomHost } from './lib/roomhost.mjs';
 const TXT = fs.readFileSync(new URL('./lib/textcheck.js', import.meta.url), 'utf8'), BTN = fs.readFileSync(new URL('./lib/btncheck.js', import.meta.url), 'utf8');
 const ONLY = (process.env.SND_ONLY || 'maps,fill,guns,solo,end,phone2,pc,ipad,quest,mp,fakes').split(','), PLACES = (process.env.PLACES || 'pub,shop,garden').split(',');
 const on = (k) => ONLY.includes(k);
-const GUN_IDS = ['ketchup', 'brown', 'mustard', 'cheese', 'beans', 'monstor', 'baguette', 'sausage', 'gravy', 'scotch', 'flamer', 'xbow'];
+const GUN_IDS = ['ketchup', 'brown', 'mustard', 'cheese', 'beans', 'monstor', 'baguette', 'sausage', 'gravy', 'scotch', 'rpg', 'flamer', 'xbow'];
 
 // (in the page) little helpers on window.T: step the clock, aim, stand somewhere, press a button
 const HELP = () => {
@@ -232,7 +232,7 @@ async function guns(b, C) {
     await ev(p, () => { const s = T.s(); s.closePicker(); s.botsFrozen = true; s.H.ends = s.clock; T.step(0.3); s.noCheck = true; });
     for (const g of GUN_IDS) {
       const r = await ev(p, (g) => { const s = T.s(), G = s.curG.call({ my: { gun: g } }), out = { g };
-        s.mine().alive = true; s.mine().hp = 100; s.loadGun(g); s.my.drawEnd = 0; const e = T.target(6); if (!e) return { g, err: 'no bot' };
+        s.mine().alive = true; s.mine().hp = 100; if (s.phase === 'live') s.H.ends = s.clock + 100; s.loadGun(g); s.my.drawEnd = 0; const e = T.target(6); if (!e) return { g, err: 'no bot' };
         // aimed (zoomed in, tighter), then fired at the bot
         const fov0 = RS.player.camera.fov, hip = s.spreadNow(); s.toggleAds(true); T.step(0.45); out.ads = +s.my.adsK.toFixed(2); out.zoom = +(RS.player.camera.fov / fov0).toFixed(2); out.tighter = s.spreadNow() < hip;
         const h = s.headOf(e.id, new RS.THREE.Vector3()); T.aim(h.x, h.y - 0.5, h.z);
@@ -328,7 +328,7 @@ async function guns(b, C) {
     const rg = await ev(p, async () => { const K = await import('./js/sndkit.js'), s = T.s(), types = {}; for (const G of K.GUNS) types[G.type] = (types[G.type] || 0) + 1;
       const lv = ['easy', 'normal', 'hard'].map(k => { history.replaceState(null, '', location.pathname + location.search.replace(/&?bots=\w+/, '') + '&bots=' + k); s.lvlT = null; return s.botLvl().aim; });
       return { pistol40: +K.falloff(K.GUN.ketchup, 40).toFixed(2), smg50: +K.falloff(K.GUN.cheese, 50).toFixed(2), shot20: +K.falloff(K.GUN.beans, 20).toFixed(2), sniper80: +K.falloff(K.GUN.sausage, 80).toFixed(2), rifle20: +K.falloff(K.GUN.monstor, 20).toFixed(2), types, free: K.GUNS.every(G => !G.cost), lv }; });
-    C.ok(rg.pistol40 < 0.15 && rg.smg50 < 0.15 && rg.shot20 < 0.15 && rg.sniper80 >= 0.5 && rg.rifle20 > 0.6 && Object.values(rg.types).every(n => n === 2) && Object.keys(rg.types).length === 6 && rg.free && rg.lv[0] < rg.lv[1] && rg.lv[1] < rg.lv[2],
+    C.ok(rg.pistol40 < 0.15 && rg.smg50 < 0.15 && rg.shot20 < 0.15 && rg.sniper80 >= 0.5 && rg.rifle20 > 0.6 && Object.entries(rg.types).every(([t, n]) => n === (t === 'HEAVY' ? 3 : 2)) && Object.keys(rg.types).length === 6 && rg.free && rg.lv[0] < rg.lv[1] && rg.lv[1] < rg.lv[2],
       `guns: range per type, two guns a type, all free, EASY < NORMAL < HARD bots: ${JSON.stringify(rg)}`);
     // nobody shoots through a wall: a bot's shots at me, and a hit someone claims (the host's check)
     const wb = await ev(p, () => { const s = T.s(), Th = RS.THREE, me = s.mine(); me.alive = true; s.botsFrozen = true; const e = T.target(6); if (!e) return { err: 'no bot' }; const b = s.bots.get(e.id), f = s.F.get(e.id);
@@ -347,6 +347,14 @@ async function guns(b, C) {
       const open = hit(); const mid = at.clone().lerp(new Th.Vector3(h.x, at.y, h.z), 0.5), w = new Th.Box3(new Th.Vector3(mid.x - 0.6, mid.y - 1.5, mid.z - 0.6), new Th.Vector3(mid.x + 0.6, mid.y + 3, mid.z + 0.6));
       s.extraWalls = [w]; s.grid = null; const walled = hit(); s.extraWalls = []; s.grid = null; return { open, walled }; });
     C.ok(egg.open > 20 && egg.walled === 0, `guns: the scotch egg's splash (hurts in the open, not through a wall): ${JSON.stringify(egg)}`);
+    // the RPG: bought, one rocket loaded + 2 spare, fired (a rocket flies), and its splash hurts in the open, less far off, not through a wall
+    const rpg = await ev(p, () => { const s = T.s(), Th = RS.THREE; s.mine().alive = true; s.loadGun('rpg'); const G = s.curG(), e = T.target(6); if (!e) return { err: 'no bot' };
+      const out = { mag: s.my.mag, res: s.my.reserve, type: G.type, cost: G.cost >= 0 }; s.my.drawEnd = 0; s.my.nextShot = 0; s.fire(); out.flew = !!(s.projs && s.projs.some(x => x.kind === 'rocket')); out.magAfter = s.my.mag; for (const x of s.projs || []) s.grp.remove(x.m); s.projs = [];
+      const h = s.headOf(e.id, new Th.Vector3()), P = RS.player.head, dir = new Th.Vector3(P.x - h.x, 0, P.z - h.z).normalize(), fl = s.floor(h.x, h.z);
+      const hit = (d) => { const at = new Th.Vector3(h.x + dir.x * d, fl + 0.3, h.z + dir.z * d); e.hp = 150; e.alive = true; s.F.get(e.id).alive = true; s.projHit({ G, owner: s.me, kind: 'rocket', v: new Th.Vector3() }, at, new Th.Vector3(0, 1, 0), null); T.step(0.1); return 150 - e.hp; };
+      out.near = hit(1.5); out.far = hit(4.5); out.out = hit(8); const at = new Th.Vector3(h.x + dir.x * 1.5, fl + 0.3, h.z + dir.z * 1.5), mid = at.clone().lerp(new Th.Vector3(h.x, at.y, h.z), 0.5);
+      s.extraWalls = [new Th.Box3(new Th.Vector3(mid.x - 0.6, mid.y - 1.5, mid.z - 0.6), new Th.Vector3(mid.x + 0.6, mid.y + 3, mid.z + 0.6))]; s.grid = null; out.walled = hit(1.5); s.extraWalls = []; s.grid = null; return out; });
+    C.ok(rpg.mag === 1 && rpg.res === 2 && rpg.type === 'HEAVY' && rpg.flew && rpg.magAfter === 0 && rpg.near > 60 && rpg.near > rpg.far && rpg.far > 0 && rpg.out === 0 && rpg.walled === 0, `guns: the RPG (1+2 rockets, flies, splash falls off with distance, stopped by a wall): ${JSON.stringify(rpg)}`);
     // heavy guns slow you down; everyone else's gun held in their hands (no arm stretched off to it)
     const wt = await ev(p, () => { const s = T.s(), P = RS.player, sp = (g) => { s.loadGun(g); s.my.drawEnd = 0; s.updateSpeed(); return P.speedMul; };
       const out = { pistol: sp('ketchup'), rifle: sp('monstor'), heavy: sp('gravy') }; s.loadGun('ketchup'); s.updateSpeed();
@@ -445,8 +453,8 @@ async function solo(b, C) {
   try {
     // ---- the shop, round 1
     const pick = await ev(p, () => { const s = T.s(), el = document.getElementById('sd-pick'); return { left: +(s.endsAt - s.clock).toFixed(1), warn: (el.querySelector('.warn') || {}).textContent, types: el.querySelectorAll('.card .ty').length, open: el.classList.contains('on'), cards: el.querySelectorAll('.card').length, cash: el.querySelector('.hd .cash').textContent, money: s.cash[s.me], phase: s.phase, gun: s.my.gun }; });
-    C.ok(pick.left >= 9 && pick.left <= 12 && /ENEMIES LIVE IN|PICKING/.test(pick.warn) && pick.types === 12, `solo: the buy time (12s), the ENEMIES LIVE warning or the TYPE labels: ${JSON.stringify(pick)}`);
-    C.ok(pick.open && pick.cards === 12 && /PICK ANY GUN/.test(pick.cash) && !/£/.test(pick.cash) && pick.gun === 'ketchup', `solo: the shop isn't open at the start of round 1 with twelve guns and £2,000 (just the ketchup pistol to start): ${JSON.stringify(pick)}`);
+    C.ok(pick.left >= 9 && pick.left <= 12 && /ENEMIES LIVE IN|PICKING/.test(pick.warn) && pick.types === 13, `solo: the buy time (12s), the ENEMIES LIVE warning or the TYPE labels: ${JSON.stringify(pick)}`);
+    C.ok(pick.open && pick.cards === 13 && /PICK ANY GUN/.test(pick.cash) && !/£/.test(pick.cash) && pick.gun === 'ketchup', `solo: the shop isn't open at the start of round 1 with twelve guns and £2,000 (just the ketchup pistol to start): ${JSON.stringify(pick)}`);
     await sleep(600);
     { const t = await textProblems(p, '#sd-pick'), bt = await btnProblems(p, '#sd-pick');
       C.ok(!t.length, `phone: the shop's text: ${JSON.stringify(t.slice(0, 3))}`); C.ok(!bt.length, `phone: the shop's buttons: ${JSON.stringify(bt.slice(0, 3))}`); }

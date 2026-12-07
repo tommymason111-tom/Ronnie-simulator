@@ -28,6 +28,7 @@ export const REAL = {
   sausage: { name: 'SNIPER RIFLE', icon: '\uE01D', line: 'One shot to the head. Then the bolt' },
   gravy: { name: 'MINIGUN', icon: '\uE05C', line: 'Wind it up, hold it down. You can\'t run with it' },
   scotch: { name: 'GRENADE LAUNCHER', icon: '\uE026', line: 'Lob it round corners: the blast doesn\'t go through walls' },
+  rpg: { name: 'RPG-7', icon: '\uE026', line: 'One rocket, a big bang. Reloading takes a cup of tea' },
   flamer: { name: 'FLAMETHROWER', icon: '\uE062', line: 'Short range. Very short tempers' },
   xbow: { name: 'CROSSBOW', icon: '', line: 'Silent, slow, one bolt at a time' },
 };
@@ -102,6 +103,11 @@ export const REAL_BUILD = {
     B(b, 0.02, 0.01, 0.04, PB, 0, f.sight[1] - 0.05, f.sight[2] + 0.02); for (const s of [-1, 1]) B(b, 0.003, 0.05, 0.004, PB, s * 0.012, f.sight[1] - 0.025, f.sight[2]); B(b, 0.027, 0.003, 0.004, PB, 0, f.sight[1] - 0.003, f.sight[2]);      // the ladder sight (open)
     C(g.act, 0.05, 0.05, 0.12, GM, cy[0], cy[1], cy[2], X, 18); for (let i = 0; i < 6; i++) { const t = i / 6 * Math.PI * 2; C(g.act, 0.018, 0.018, 0.122, 0x101010, cy[0] + Math.cos(t) * 0.03, cy[1] + Math.sin(t) * 0.03, cy[2], X, 10); }
     loader(g.mag, cy, 0.03, 0.016); return g; },
+  rpg(f) { const g = { body: [], mag: [], act: [], spin: [] }, b = g.body, y = f.muzzle[1], mz = f.muzzle[2];
+    C(b, 0.04, 0.04, -mz - 0.1, DK, 0, y, (mz + 0.1) / 2 - 0.04, X, 18); C(b, 0.055, 0.035, 0.1, GM, 0, y, 0.2, X, 18); C(b, 0.05, 0.05, 0.14, PB, 0, y, mz * 0.45, X, 18);      // the tube, its flared rear, the wooden heat shield
+    B(b, 0.05, 0.05, 0.12, PB, 0, y - 0.07, -0.02); grip(b); guard(b, -0.02); B(b, 0.024, 0.06, 0.03, PB, 0, y - 0.05, f.fore[2]); B(b, 0.05, 0.07, 0.014, PB, 0, y - 0.01, 0.26);      // frame, grips, shoulder pad
+    B(b, 0.02, 0.01, 0.04, PB, 0, f.sight[1] - 0.05, f.sight[2] + 0.02); for (const s of [-1, 1]) B(b, 0.003, 0.05, 0.004, PB, s * 0.012, f.sight[1] - 0.025, f.sight[2]);      // the optic's post sight
+    C(g.mag, 0.028, 0.028, 0.18, OD, 0, y, mz - 0.08, X, 14); C(g.mag, 0.002, 0.05, 0.12, 0x2f3a2a, 0, y, mz - 0.22, [-Math.PI / 2, 0, 0], 14); return g; },      // the rocket's warhead
   flamer(f) { const g = { body: [], mag: [], act: [], spin: [] }, b = g.body, y = f.muzzle[1], mz = f.muzzle[2];
     B(b, 0.05, 0.05, 0.22, OD, 0, y - 0.01, -0.06); grip(b); guard(b, -0.02); C(b, 0.014, 0.018, -mz - 0.17, ST, 0, y, (mz - 0.17) / 2, X, 12); C(b, 0.024, 0.024, 0.06, DK, 0, y, mz + 0.03, X, 14);      // body, the wand, its shroud
     C(b, 0.004, 0.004, -mz - 0.2, RD, 0.018, y - 0.012, (mz - 0.2) / 2, X, 6); S(b, 0.006, 0xffa000, 0.018, y - 0.012, mz + 0.004);      // the pilot line and its flame

@@ -61,6 +61,11 @@ export const GUNS = [
     dmg: 60, pellets: 1, fall: [60, 61, 1], rate: 0.85, modes: ['semi'], mag: 4, reserve: 8, reload: 3.0, rtype: 'cyl',
     proj: { speed: 20, grav: 9.8, splash: 3.8, sdmg: 95, size: 0.055 },
     spread: 0.03, ads: 0.01, bloom: 0, bloomMax: 0, kick: 0.07, kickY: 0.01, range: 60, hs: 1, limb: 1, pen: 0, move: 0.82, adsMove: 0.6, zoom: 0.8, draw: 0.8, sfx: 'sd_egg', line: 'Lobs a scotch egg. It goes off where it lands.' },
+  // the RPG: one rocket in the tube, two spare. Nearly flat, fast, a big splash that thins out with distance, walls stop it
+  { id: 'rpg', type: 'HEAVY', name: 'ROCKET PROPELLED GRAVY', icon: '\uE042', kind: 'LAUNCHER', slot: 'P', cost: 5200, kill: 300, col: '#8a8f3a', tr: 0xffa040, splat: 0x6d3b1f,
+    dmg: 50, pellets: 1, fall: [60, 61, 1], rate: 1.6, modes: ['semi'], mag: 1, reserve: 2, reload: 4.2, rtype: 'shell',
+    proj: { speed: 32, grav: 2.5, splash: 5.5, sdmg: 140, size: 0.06, rocket: true },
+    spread: 0.015, ads: 0.004, bloom: 0, bloomMax: 0, kick: 0.12, kickY: 0.03, range: 80, hs: 1, limb: 1, pen: 0, move: 0.72, adsMove: 0.5, zoom: 0.7, draw: 1.0, sfx: 'sd_rpg', line: 'One rocket of pure gravy. Big boom, slow reload.' },
   { id: 'flamer', type: 'CLOSE RANGE', name: 'HOT SAUCE FLAMER', icon: '\uE03D', kind: 'FLAMER', slot: 'P', cost: 2800, kill: 300, col: '#e53935', tr: 0xff6a1a, splat: 0xb71c1c,
     dmg: 8, pellets: 1, fall: [3, 9, 0.4], rate: 0.08, modes: ['auto'], mag: 60, reserve: 120, reload: 2.8, rtype: 'mag', flame: true,
     spread: 0.11, ads: 0.08, bloom: 0, bloomMax: 0, kick: 0.002, kickY: 0.002, range: 9, hs: 1.3, limb: 1, pen: 0, move: 0.85, adsMove: 0.7, zoom: 0.9, draw: 0.7, sfx: 'sd_flame', line: 'Extra extra hot. Very close range only.' },
@@ -315,6 +320,14 @@ const GUN_BUILD = {
     // the chip on the rail: a fat chip on a little fork
     C(m, 0.008, 0.008, 0.18, YL, 0, 0.068, -0.2, X, 6); for (const sd of [-1, 0, 1]) C(m, 0.0015, 0.0015, 0.04, ST, sd * 0.004, 0.068, -0.31, X, 4); B(m, 0.008, 0.008, 0.02, WH, 0, 0.068, -0.12);
     return { ...g, muzzle: [0, 0.068, -0.3], eject: [0.02, 0.05, -0.1], sight: [0, 0.1, 0.03], fore: [0, -0.01, -0.25], magAt: [0, 0.068, -0.2], magDir: [0.3, 1, 0], actK: 'none', actLen: 0, shell: true, len: 0.8 }; },
+  rpg() { const g = kit(), b = g.body, a = g.act, m = g.mag, OL = 0x5d5a2a, O2 = 0x46441e, BK = 0x18191b, ST = 0x8a9098, RD = 0xd32f2f, WH = 0xf4f2ea, GV = 0x6d3b1f;
+    // a long olive tube with a flared rear, a front heat shield, a sight, a grip and a shoulder pad
+    C(b, 0.045, 0.045, 0.62, OL, 0, 0.08, -0.2, X, 18); C(b, 0.062, 0.04, 0.12, O2, 0, 0.08, 0.17, X, 18); C(b, 0.05, 0.05, 0.1, O2, 0, 0.08, -0.5, X, 18);
+    B(b, 0.05, 0.05, 0.14, BK, 0, 0.0, 0.0); B(b, 0.034, 0.09, 0.044, BK, 0, -0.045, 0.05, [0.3, 0, 0]); T(b, 0.018, 0.004, BK, 0, -0.01, -0.01, YZ, Math.PI); B(b, 0.026, 0.07, 0.03, BK, 0, -0.01, -0.28);
+    B(b, 0.008, 0.07, 0.03, BK, 0, 0.16, -0.1); B(b, 0.06, 0.07, 0.016, BK, 0, 0.06, 0.25); for (let i = 0; i < 3; i++) C(b, 0.0465, 0.0465, 0.01, BK, 0, 0.08, -0.05 - i * 0.14, X, 18);
+    // the rocket in the front: a gravy tin on a tail (red cone, a white band, little fins)
+    C(m, 0.034, 0.034, 0.16, WH, 0, 0.08, -0.62, X, 16); C(m, 0.002, 0.04, 0.1, RD, 0, 0.08, -0.75, [-Math.PI / 2, 0, 0], 16); C(m, 0.0345, 0.0345, 0.02, GV, 0, 0.08, -0.62, X, 16);
+    return { ...g, muzzle: [0, 0.08, -0.82], eject: [0.02, 0.05, 0.1], sight: [0, 0.2, -0.1], fore: [0, -0.01, -0.28], magAt: [0, 0.08, -0.55], magDir: [0.3, 1, 0], actK: 'none', actLen: 0, shell: true, len: 1.0 }; },
 };
 const gunCache = {};
 // FOOD WEAPONS (settings, off by default): the food guns. Off, they're real-looking guns with plain names. Only how
@@ -386,7 +399,8 @@ export function beanShellGeo() { const food = foodGuns(); if (shellGeo[food]) re
 // the things the launcher and the crossbow fire: a scotch egg (breadcrumbs outside), a chip on a fork
 let projG = {};
 export function projGeo(kind) { const pk = kind + (foodGuns() ? 'f' : 'r'); if (projG[pk]) return projG[pk]; const p = [];
-  if (kind === 'bolt') { C(p, 0.009, 0.009, 0.2, 0xffd54f, 0, 0, 0, X, 6); for (const sd of [-1, 0, 1]) C(p, 0.0015, 0.0015, 0.04, 0xa0a4aa, sd * 0.004, 0, -0.11, X, 4); }
+  if (kind === 'rocket') { C(p, 0.03, 0.03, 0.2, 0xf4f2ea, 0, 0, 0.0, X, 12); C(p, 0.002, 0.034, 0.1, 0xd32f2f, 0, 0, -0.14, [-Math.PI / 2, 0, 0], 12); C(p, 0.022, 0.026, 0.04, 0x46441e, 0, 0, 0.11, X, 10); for (const [x, y] of [[0.03, 0], [-0.03, 0], [0, 0.03], [0, -0.03]]) B(p, x ? 0.04 : 0.006, y ? 0.04 : 0.006, 0.05, 0x46441e, x, y, 0.1); }
+  else if (kind === 'bolt') { C(p, 0.009, 0.009, 0.2, 0xffd54f, 0, 0, 0, X, 6); for (const sd of [-1, 0, 1]) C(p, 0.0015, 0.0015, 0.04, 0xa0a4aa, sd * 0.004, 0, -0.11, X, 4); }
   else if (!foodGuns()) grenadeParts(p);
   else {      // a scotch egg: knobbly golden breadcrumb all over, toasted darker in patches, a few big crumbs stuck on
     const crumbC = [new THREE.Color(0x6a3a16), new THREE.Color(0xd8a050)];
@@ -610,6 +624,7 @@ function paintGunArt(g, id, x, y, w, h) {
     Rt('#c9ced4', 168, 58, -0.1, -10, 0, 22, 44, 3); Rt('#ffe27a', 168, 58, -0.1, -10, 32, 22, 12, 2); Rt('#141416', 222, 58, 0.3, -8, 0, 18, 36, 6); O('#d9a35b', 256, 44, 40, 14); O('#b07a3a', 292, 44, 7, 13); }
   else if (id === 'scotch') { R('#5d5a2a', 10, 30, 140, 32, 14); for (let i = 0; i < 4; i++) R('#46441e', 30 + i * 26, 28, 6, 36, 2); O('#9a5a2a', 14, 46, 10, 12); R('#46441e', 140, 24, 70, 44, 20); for (let i = 0; i < 3; i++) O('#9a5a2a', 160 + i * 20, 46, 8, 8);
     R('#18191b', 210, 36, 40, 22, 5); Rt('#18191b', 218, 58, 0.3, -8, 0, 18, 40, 6); R('#8a9098', 248, 40, 40, 4, 2); R('#8a9098', 248, 50, 40, 4, 2); R('#18191b', 286, 34, 10, 30, 3); R('#18191b', 110, 10, 6, 20, 2); }
+  else if (id === 'rpg') { R('#5d5a2a', 10, 36, 190, 22, 10); R('#46441e', 4, 30, 26, 34, 8); R('#d32f2f', 200, 38, 30, 18, 8); R('#f4f2ea', 170, 40, 30, 14, 3); R('#18191b', 96, 54, 24, 30, 5); Rt('#18191b', 108, 58, 0.3, -8, 0, 16, 34, 6); R('#18191b', 60, 22, 8, 16, 2); }
   else if (id === 'flamer') { R('#b87333', 10, 40, 140, 8, 3); R('#a0a4aa', 4, 34, 22, 20, 6); for (let i = 0; i < 8; i++) R('#18191b', 40 + i * 12, 34, 4, 20, 1); O('#4fc3ff', 10, 58, 4, 4);
     R('#18191b', 150, 30, 80, 30, 6); R('#18191b', 110, 10, 30, 24, 4); O('#d32f2f', 160, 80, 60, 16); R('#f4f4f0', 140, 70, 40, 20, 3); R('#2e7d32', 96, 74, 14, 12, 3); Rt('#18191b', 230, 58, 0.3, -8, 0, 18, 40, 6); R('#18191b', 240, 34, 50, 24, 6); }
   else if (id === 'xbow') { R('#8a5a2e', 40, 44, 200, 18, 5); R('#6a4020', 230, 40, 60, 30, 8); Rt('#8a5a2e', 200, 62, 0.35, -8, 0, 16, 34, 6); R('#d4a017', 30, 20, 16, 66, 4); R('#a0a4aa', 34, 50, 10, 6, 2);
