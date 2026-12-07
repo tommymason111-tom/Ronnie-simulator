@@ -1238,9 +1238,12 @@ export class EmotePlayer {
     const mic = this.prop('mic', () => { const g = new THREE.Group(), m = lam(0x1a1a1a), silver = lam(0xb8bcc2);
       const base = new THREE.Mesh(new THREE.CylinderGeometry(0.14, 0.15, 0.025, 20), m); base.position.y = 0.012; g.add(base);
       const pole = new THREE.Mesh(new THREE.CylinderGeometry(0.012, 0.012, 1.38, 8), silver); pole.position.y = 0.7; g.add(pole);
-      const clip = new THREE.Mesh(new THREE.CylinderGeometry(0.014, 0.014, 0.09, 8), m); clip.position.set(0, 1.42, -0.03); clip.rotation.x = 0.9; g.add(clip);
-      const mc = new THREE.Mesh(new THREE.CylinderGeometry(0.018, 0.012, 0.12, 12), m); mc.position.set(0, 1.45, -0.09); mc.rotation.x = 0.9; g.add(mc);
-      const grille = new THREE.Mesh(new THREE.SphereGeometry(0.027, 12, 8), silver); grille.position.set(0, 1.48, -0.13); g.add(grille); return g; });
+      // (the mic's on a short neck angled up towards his face, all joined to the top of the pole, its head right at his lips: local +z is towards him. It
+      // used to lean the other way, 20cm off his mouth)
+      const joint = new THREE.Mesh(new THREE.SphereGeometry(0.016, 8, 6), m); joint.position.set(0, 1.39, 0); g.add(joint);
+      const clip = new THREE.Mesh(new THREE.CylinderGeometry(0.014, 0.014, 0.07, 8), m); clip.position.set(0, 1.42, 0.012); clip.rotation.x = 0.9; g.add(clip);
+      const mc = new THREE.Mesh(new THREE.CylinderGeometry(0.02, 0.014, 0.1, 12), m); mc.position.set(0, 1.455, 0.026); mc.rotation.x = 0.9; g.add(mc);
+      const grille = new THREE.Mesh(new THREE.SphereGeometry(0.027, 12, 8), silver); grille.position.set(0, 1.488, 0.04); g.add(grille); return g; });
     // the long navy trench coat: his clothes painted navy, plus the long skirt of the coat hanging from the hips to his
     // shins (follows the pelvis), the collar turned up
     paintRag(this, { uCoat: this.w });

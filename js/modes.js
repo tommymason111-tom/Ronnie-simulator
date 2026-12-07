@@ -409,6 +409,7 @@ export class Director {
     if (this.snd) { this.snd.update(dt); if (this.receipt.visible) { this.receiptT -= dt; if (this.receiptT <= 0) this.receipt.visible = false; } return; }      // (SEARCH AND DESTROY)
     if (this.bbqm) this.bbqm.update(dt, ctx);      // (IAN'S BARBECUE: bbqmode.js)
     if (this.remote) { if (this.mode === 'sweep' && this.sweep) { this.trolleyFollow(dt); this.othersTrolleys(dt); } this.updateBubbles(dt, ctx); if (this.receipt.visible) { this.receiptT -= dt; if (this.receiptT <= 0) this.receipt.visible = false; } if (g.fx && !this.bbqm) g.fx.setCountdown(this.hostHud && this.hostHud.includes('NEXT ATTACK') ? this.hostHud.split('·').pop().trim() : null); return; }
+    if (this.hold) { const h = this.hold; if (!this.pending || h.who.disposed || performance.now() > h.until) this.hold = null; else this.faceAttacker(h.who); }
     if (this.pending) {                       // an announced attack that hasn't landed yet
       const pd = this.pending, P = g.player;
       if (!(g.fx && g.fx.inScene)) { pd.t -= dt; pd.age = (pd.age || 0) + dt; }      // (an attack's scene is playing: the next one waits, card and all, js/attackscene.js)
@@ -521,6 +522,9 @@ export class Director {
     if (this.mp && this.mp.on && this.mp.host) this.mp.net.send({ t: 'announce', who: who.id, key, target: vs, targetId: who.mpTarget && who.mpTarget.id });
     const tid = who.mpTarget && who.mpTarget.id; this.showAnnounce(who, key, tid ? vs : (this.mp && this.mp.on ? 'YOU' : null));
     if (!tid) this.faceAttacker(who);
+    // (Tommy's trip and Noah's tackle land when they reach you, a few seconds on: you stand still and keep facing them until they do, not walking about
+    // with your back to them. The hit puts the frozen time right for the knockdown, stun())
+    if (!tid && (key === 'trip' || key === 'tackle') && g.player && g.player.fx) { g.player.fx.frozen = Math.max(g.player.fx.frozen || 0, ANNOUNCE_T + 4.5); this.hold = { who, until: performance.now() + (ANNOUNCE_T + 5) * 1000 }; }
     // (everyone else sees a target over the head of whoever's getting it)
     if (tid && fx && fx.markTarget) fx.markTarget(() => { const pl = this.mp.net.players.get(tid); return pl && pl.avatar && pl.avatar.headPos ? pl.avatar.headPos() : null; }, who.name || who.id, (SQUAD[who.id] && SQUAD[who.id].color) || '#ff1744', ANNOUNCE_T + 5);
     sfx('attack_in', null, 0.7); loadSfx('atk_' + key);      // (this attack's own recorded hit, in before it lands: audio.js)
@@ -568,8 +572,8 @@ export class Director {
     const away = { x: P.head.x - who.pos.x, z: P.head.z - who.pos.z };
     const P3 = (x, y, z) => new THREE.Vector3(x, y, z);
     switch (key) {
-      case 'trip': P.dropAll(); P.knockDown(away, 2.5); break;          // (Tommy's final ball: flat on your back for a couple of seconds)
-      case 'tackle': P.dropAll(); P.knockDown(away, 2); fx.cutscene('tackle', 1.9); break;
+      case 'trip': P.dropAll(); P.knockDown(away, 2.5); P.fx.frozen = 3.6; break;          // (Tommy's final ball: flat on your back for a couple of seconds)
+      case 'tackle': P.dropAll(); P.knockDown(away, 2); P.fx.frozen = 3.1; fx.cutscene('tackle', 1.9); break;
       case 'beer': {          // Aidan's arm comes in with a pint, brings it up to your lips, tips it, and down it goes
         P.dropAll();
         const L = (SQUAD.aidan || {}).look || {}, rig = pintInHand({ skin: L.skin, sleeve: L.top2 || L.top, cuff: L.top }), pint = rig.getObjectByName('pint');

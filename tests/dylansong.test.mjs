@@ -26,14 +26,19 @@ export default async function () {
       em.onLyric = (txt) => { const r = ol && ol(txt); out.lines.push([+clock.toFixed(2), txt, sb.c.bubbleText || '']); return r; };      // (his speech bubble: the character's own)
       em.onSong = () => { out.songs++; out.songAt = +clock.toFixed(2); return os && os(); };
       RS.mp.emoteCool = 0; RS.mp.emote('airguitar');
-      const step = () => { RS.sim(1 / 30, 1 / 30); clock += 1 / 30; };
+      const T = RS.THREE; out.micMax = 0;
+      const step = () => { RS.sim(1 / 30, 1 / 30); clock += 1 / 30; const mic = em.props && em.props.mic;      // (the mic's head, from his lips: it was 20cm off, leaning away from him)
+        if (mic && clock > 0.5 && clock < 12.3) { const r = sb.c.rag, hp = r.parts.head.body.position, q = new T.Quaternion(); r.partQuat('head', q); mic.updateMatrixWorld(true);
+          const mouth = new T.Vector3(0, -0.06 * em.kH, 0.10 * em.kH).applyQuaternion(q).add(new T.Vector3(hp.x, hp.y, hp.z)); out.micMax = Math.max(out.micMax, mouth.distanceTo(mic.localToWorld(new T.Vector3(0, 1.488, 0.04)))); } };
       for (let i = 0; i < 30 * 6.5 && em.active; i++) step();
       out.midLine = (em.id === 'airguitar') ? 'ok' : 'gone'; if (window.__shot) window.__shot();
-      let n = 0; while (em.active && n++ < 30 * 20) step(); out.len = +clock.toFixed(2);
+      let n = 0; while (em.active && n++ < 30 * 20) step(); out.len = +clock.toFixed(2); out.props = Object.keys(em.props);
       return out;
     });
     console.log('  ' + JSON.stringify(r));
     C.ok(r.songs === 1 && r.songAt < 0.2, `the emote didn't start the song once, at the start: ${JSON.stringify(r)}`);
+    C.ok(r.micMax > 0 && r.micMax < 0.12, `the mic's head was ${r.micMax.toFixed(2)} m from his lips at worst (want within 12 cm)`);
+    C.ok(!r.props.length, `props left behind after the emote: ${r.props}`);
     C.ok(r.len > 12.8 && r.len < 13.6, `the emote lasted ${r.len}s, not the song's 13.1s`);
     const want = [0, 5.19, 8.1, 11.67], got = r.lines.map(l => l[0]);
     C.ok(r.lines.length === 4 && want.every((w, i) => Math.abs(got[i] - w) < 0.15), `the 4 lyric bubbles weren't at their times: ${JSON.stringify(r.lines)}`);

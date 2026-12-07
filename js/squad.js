@@ -957,8 +957,8 @@ export class SquadMember extends Character {
       const mouthY = this.headPos(_v).y - 0.05 * k;
       const stand = add(new THREE.Group());
       { const base = new THREE.Mesh(new THREE.CylinderGeometry(0.15, 0.16, 0.025, 20), blk); base.position.y = 0.012; stand.add(base);
-        const pole = new THREE.Mesh(new THREE.CylinderGeometry(0.011, 0.011, mouthY - 0.12, 8), chrome); pole.position.y = (mouthY - 0.12) / 2; stand.add(pole);
-        const clip = new THREE.Mesh(new THREE.CylinderGeometry(0.013, 0.013, 0.08, 8), blk); clip.position.set(0, mouthY - 0.1, 0.02); clip.rotation.x = -0.9; stand.add(clip); }
+        const pole = new THREE.Mesh(new THREE.CylinderGeometry(0.011, 0.011, mouthY - 0.05, 8), chrome); pole.position.y = (mouthY - 0.05) / 2;      // (up to the clip: the mic sits on the pole, not floating over it) stand.add(pole);
+        const clip = new THREE.Mesh(new THREE.CylinderGeometry(0.013, 0.013, 0.08, 8), blk); clip.position.set(0, mouthY - 0.03, 0.0); clip.rotation.x = -0.9; stand.add(clip); }
       stand.position.set(P.x + Math.sin(yaw) * 0.36 * k, 0, P.z + Math.cos(yaw) * 0.36 * k); stand.rotation.y = yaw;
       const mic = add(attackProp('mic')), tamb = add(attackProp('tamb'));
       tamb.visible = false;
@@ -967,7 +967,7 @@ export class SquadMember extends Character {
         for (const sx of [-1, 1]) { const l = new THREE.Mesh(new THREE.CylinderGeometry(0.026, 0.026, 0.006, 14), lens); l.rotation.x = Math.PI / 2; l.position.set(sx * 0.034, 0, 0); shades.add(l); }
         const br = new THREE.Mesh(new THREE.BoxGeometry(0.02, 0.004, 0.004), blk); shades.add(br); }
       shades.scale.setScalar(k);
-      this.oasisKit = { stand, mic, tamb, shades, k, micAt: new THREE.Vector3(stand.position.x + Math.sin(yaw) * -0.05, mouthY + 0.02, stand.position.z + Math.cos(yaw) * -0.05), said: {} };
+      this.oasisKit = { stand, mic, tamb, shades, k, micAt: new THREE.Vector3(stand.position.x + Math.sin(yaw) * -0.05, mouthY + 0.01, stand.position.z + Math.cos(yaw) * -0.05), said: {} };
     } else if (this.attack === 'diet') {               // Chloe holds up a salad
       this.handProp = add(attackProp('bowl'));
     } else if (this.attack === 'yeet' || this.attack === 'turkey' || this.attack === 'jig') {
