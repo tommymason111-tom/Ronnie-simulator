@@ -871,7 +871,7 @@ export class SearchDestroy {
       const enemy = round && mt && f.team !== mt;
       if (look && enemy && f.alive && this.headOf(id, h)) f.seen = this.canSee(my, h);
       const close = this.tagInTheWay(av, this.viewCamNow ? this.viewCamNow.position : my, this.viewCamNow || this.g.camera);      // (right beside you, or near and up in the top corners: a tag would sit on the HUD)
-      av.impRed = !!enemy; av.tagTeam = TEAMS[f.team] ? TEAMS[f.team].col : null;      // (the tag in their team's colour, their own colour a dot by the name: main.js drawTag)
+      av.impRed = !!enemy; av.tagTeam = mt && TEAMS[f.team] ? (f.team === mt ? TEAMS.B.col : TEAMS.R.col) : TEAMS[f.team] ? TEAMS[f.team].col : null;      // (the tag in their side's colour, as you see it: your team-mates always blue, the enemy always red, whichever team you're on (the owner, 2026-12-07: red team-mates beside red enemies was confusing); their own colour a dot by the name: main.js drawTag)
       if (av.tag) av.tag.visible = (!enemy || (f.alive && f.seen)) && !(round && !f.alive) && !this.pickOpen && !(this.spect === id && this.viewCamNow) && !close; }
     this.teamMarks();
   }
@@ -885,7 +885,7 @@ export class SearchDestroy {
     const mt = this.myTeam(), round = this.inRound(), h = new THREE.Vector3(); let a = 0;
     for (const [id, f] of this.F) { if (id === this.me || !round || !f.alive) continue;
       if (mt && f.team === mt && !(this.spect === id && this.viewCamNow) && this.headOf(id, h)) { let sp = this.allies[a]; if (!sp) { sp = new THREE.Sprite(new THREE.SpriteMaterial({ map: this.allyTex, transparent: true, depthTest: false, depthWrite: false, opacity: 0.7 })); sp.renderOrder = 11; this.grp.add(sp); this.allies[a] = sp; }
-        const d = Math.max(1, this.hd(h, this.g.player.head)), s2 = 0.12 + d * 0.012; sp.visible = !this.pickOpen && !this.my.scoped; sp.material.color.setHex(TEAMS[mt].hex); sp.scale.set(s2, s2, 1); sp.position.set(h.x, h.y + 0.62 + d * 0.01, h.z); a++; } }
+        const d = Math.max(1, this.hd(h, this.g.player.head)), s2 = 0.12 + d * 0.012; sp.visible = !this.pickOpen && !this.my.scoped; sp.material.color.setHex(TEAMS.B.hex); sp.scale.set(s2, s2, 1); sp.position.set(h.x, h.y + 0.62 + d * 0.01, h.z); a++; } }
     for (let i = a; i < this.allies.length; i++) this.allies[i].visible = false;
   }
   // someone hit (everyone's game): their body reacts to where (a head snaps back, a body shot staggers, a leg buckles)
