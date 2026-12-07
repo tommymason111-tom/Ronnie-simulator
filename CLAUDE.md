@@ -50,7 +50,7 @@ Every update bumps the version (`2.23.x` from the merge on).
 
 **Test order (the owner's rule):** do most testing on a phone held upright, then the Quest, then PC, then anything else:
 1. **Mobile vertical first:** 390×844 with touch (`newPage(b, { width: 390, height: 844, mobile: true })`). New tests default to this, and screenshots for checking a change are taken at this size.
-2. **Meta Quest VR:** the IWER headset (`newPage(b, { xr: true })`, see `tests/vr.test.mjs`).
+2. **Meta Quest VR: PAUSED (owner, 2026-12-07).** Focus on phones only; skip VR tests and VR work unless the owner restarts it. Don't break the existing VR code. (When resumed: the IWER headset, `newPage(b, { xr: true })`, see `tests/vr.test.mjs`.)
 3. **PC:** a desktop window (e.g. 1280×720).
 4. **Anything else:** a phone on its side, tablets, other browsers (`BROWSER=webkit`).
 
