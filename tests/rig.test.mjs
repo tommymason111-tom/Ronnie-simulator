@@ -256,10 +256,13 @@ export default async function () {
       // lower, the shakiest 1% of points no more than its. Since 2.31.209 (gait.js: the hips no longer start or stop rising
       // all at once, nor a foot jump as it lifts) every body's skin shakes 3-6 times less, ~0.3-0.4 mm on average, and what's
       // left is the hips' own path, which differs between the two by their legs (hips 0.24 vs 0.25 mm): the average gets
-      // 2% of room for that, no more. SHAKE_1PC: the 1% allowance (the shakiest 1% of points may be 1.1x), only for whoever
+      // 2% of room for that, no more; 6% since 2.31.281, when the rigged bodies' knees went to the middle of the knee (the
+      // rig's own joints, 1-5cm behind the old bodies'): their legs are a couple of mm shorter at full stretch, so the hips
+      // dip a hair more at each step (Dylan's head 0.19 -> 0.21mm, the same path frame by frame; the limbs' own skin no
+      // shakier: tests/forearm.test.mjs). SHAKE_1PC: the 1% allowance (the shakiest 1% of points may be 1.1x), only for whoever
       // needs it (docs/characters/plan.md says why))
       const k99 = SHAKE_1PC.includes(WHO) ? 1.1 : 1;
-      C.ok(jr.skin99 <= jt.skin99 * k99 && jr.skinMean <= jt.skinMean * (TRIAL ? 1 : 1.02), `${WHO}: the detailed skin shakes no more than the ${TN}'s while walking (99% of points ${jr.skin99} vs ${jt.skin99}mm, average ${jr.skinMean} vs ${jt.skinMean}mm)`);
+      C.ok(jr.skin99 <= jt.skin99 * k99 && jr.skinMean <= jt.skinMean * (TRIAL ? 1 : 1.06), `${WHO}: the detailed skin shakes no more than the ${TN}'s while walking (99% of points ${jr.skin99} vs ${jt.skin99}mm, average ${jr.skinMean} vs ${jt.skinMean}mm)`);
       // (and steady in itself: the shakiest 1% of the skin under 2 mm walking. Before 2.31.209 it was 2.1-4.4 mm, old bodies
       // and rebuilt ones alike: the hips' corners and the lifting foot's jump, above)
       C.ok(jr.skin99 <= MAX_SKIN99, `${WHO}: the detailed skin's shakiest 1% shakes ${jr.skin99}mm walking (at most ${MAX_SKIN99}mm)`);

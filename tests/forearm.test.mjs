@@ -1,13 +1,14 @@
-// ANATOMY OF THE ARMS (the owner, 2026-12-07: Connor's forearms "curve like a rubber tube, sagging between the elbow and
+// ANATOMY OF THE ARMS AND LEGS (the owner, 2026-12-07: Connor's forearms "curve like a rubber tube, sagging between the elbow and
 // the wrist", holding a pint, stood and walking). Every rigged body in the squad (and Ronnie), a pint in its right hand,
 // on the test grid on an upright phone, on a fake clock: stood, setting off, walking, running, stopping, turning on the
 // spot. Every other frame, the skin as it's drawn (js/rig.js skin bones, read point by point):
-//   - THE FOREARMS ARE STRAIGHT: the skin's middle between the elbow and the wrist (its centre in five slices across it,
-//     from 25% to 80% of the way down) bends no more than MAX_BEND degrees more than it does in the model, and sags off
-//     the line from its first slice to its last by no more than MAX_SAG mm more (js/rig.js limbRigid: up to 2.31.276 a
-//     forearm's skin was a third upper arm and its far half up to two thirds hand, so a bent elbow or wrist bowed it)
-//   - THE FOREARMS KEEP THEIR LENGTH: that same stretch of skin, first slice to last along the forearm bone, within
-//     MAX_STRETCH of the model's
+//   - THE LIMBS ARE STRAIGHT: each forearm, upper arm, shin and thigh, the skin's middle between its joints (its centre
+//     in five slices across it, clear of the joints' own bands) bends no more than its LIMIT (degrees) more than it does
+//     in the model, and sags off the line from its first slice to its last by no more than its LIMIT (mm) more (js/rig.js
+//     limbRigid: up to 2.31.276 a forearm's skin was a third upper arm and its far half up to two thirds hand, so a bent
+//     elbow or wrist bowed it; up to 2.31.279 a thigh's middle went with the hips)
+//   - THE LIMBS KEEP THEIR LENGTH: that same stretch of skin, first slice to last along its bone, within its LIMIT of the
+//     model's
 //   - THE BONES KEEP THEIR LENGTH AND STAY JOINED: shoulder, elbow, wrist, hip, knee and ankle, where the bone on either
 //     side of the joint puts it, within MAX_GAP mm of each other (a part off its neighbour is a stretched limb)
 //   - THE ELBOWS AND KNEES bend the right way and within what a person's do (0-150 degrees; a knee never backwards)
@@ -20,7 +21,14 @@
 import fs from 'node:fs';
 import { launch, newPage, startGame, checker } from './lib/game.mjs';
 
-const MAX_BEND = 6, MAX_SAG = 3, MAX_STRETCH = 0.05, MAX_GAP = 6, MAX_WRIST = 72, MAX_DRIFT = 0.12, MAX_OFF = 0.004, MAX_TILT = 0.06;
+// (the forearm and shin: a bone's length of skin, straight; the upper arm and thigh: muscle (the biceps, the thigh's) and
+// the shoulder's and hip's flesh and cloth at their tops, so a little more give, still far short of a rubber limb (before
+// js/rig.js limbRigid's thighs a thigh's middle sagged 13-35mm, an upper arm's stretched 14-18%))
+const LIMIT = { forearm: [6, 3, 0.05], shin: [6, 3, 0.05], 'upper arm': [12, 6, 0.12], thigh: [12, 7, 0.12] };      // (a thigh's twice a forearm's thickness and nearly twice its length: 7mm on 42cm)
+// (known, and why: Lewis's model has its elbows bent square, so the skin in the crook is half forearm and the inside of
+// his upper arm is drawn along as his arms straighten: it wants his model rigged again with straighter arms (tools/rig))
+const KNOWN = { 'lewis upper arm': 'model rigged with its elbows bent square (tools/rig: rig it again with straighter arms)' };
+const MAX_GAP = 6, MAX_WRIST = 72, MAX_DRIFT = 0.12, MAX_OFF = 0.004, MAX_TILT = 0.06;
 const SQUAD_SRC = fs.readFileSync(new URL('../js/squad.js', import.meta.url), 'utf8');
 const RIGGED = [...SQUAD_SRC.matchAll(/^\s{2}(\w+): \{/gm)].map(m => m[1]).filter(w => new RegExp(`assets/squad/${w}_rig\\.glb`).test(SQUAD_SRC));
 const WHO = process.env.FA_WHO ? process.env.FA_WHO.split(',') : ['connor', ...RIGGED.filter(w => w !== 'connor')];
@@ -62,25 +70,38 @@ export default async function () {
         // ---- the points: each forearm's skin (bind pose), in five slices across it between the elbow and the wrist, from
         // the arm's own skin bones (never the trunk's or a thigh's alongside it)
         const m = rag.mesh, g = m.geometry, P = g.attributes.position, SI = g.attributes.skinIndex, SW = g.attributes.skinWeight, names = rag.bones.map(bn => bn.name || ''), ND = k.ND;
-        const arms = ['L', 'R'].map(S => { const s = S.toLowerCase(), el = rag.parts['lArm' + S].def.a.clone(), wr = rag.handAxes['lArm' + S].wrist.clone(), dir = wr.clone().sub(el), L = dir.length(); dir.normalize();
-          const own = new Set(['upperarm_' + s, 'forearm_' + s, 'forearm_twist_' + s, 'hand_' + s].map(n => names.indexOf(n)));
-          const top = (v) => { let bi = -1, bw = 0; for (let q = 0; q < 4; q++) if (SW.getComponent(v, q) > bw) { bw = SW.getComponent(v, q); bi = SI.getComponent(v, q); } if (bi < ND) return bi; const j = bi - ND; let di = -1, dw = 0; for (let q = 0; q < 4; q++) if (k.dw[j * 4 + q] > dw) { dw = k.dw[j * 4 + q]; di = k.di[j * 4 + q]; } return di; };
-          // (the forearm's own skin: its points on the forearm's skin bones (its rings and the elbow's and wrist's), on bones driven by this arm)
-          const reB = new RegExp(`^(forearm|elbow_corr|wrist_corr)_${s}_`), mine = (v) => { let bi = -1, bw = 0; for (let q = 0; q < 4; q++) if (SW.getComponent(v, q) > bw) { bw = SW.getComponent(v, q); bi = SI.getComponent(v, q); } return reB.test(names[bi] || '') && own.has(top(v)); };
+        // (each limb between its joints: the forearm (elbow to wrist), the upper arm (shoulder to elbow), the shin (knee to
+        // ankle) and the thigh (hip to knee), each side: its bone, the skin bones that are its own, the bones that drive it
+        // and how thick it is). The upper arm and thigh from where they're their own (js/rig.js SHO_A/HIP_A: the top of
+        // each blends into the shoulder or the hip, muscle that moves both ways, or a fall tore it)
+        const LIMBS = [];
+        for (const S of ['L', 'R']) { const s = S.toLowerCase(), D = (n) => rag.parts[n + S].def, ank = rag.footAxes && rag.footAxes['lLeg' + S] ? rag.footAxes['lLeg' + S].ankle : D('lLeg').b;
+          LIMBS.push({ key: 'forearm', S, part: 'lArm' + S, a: D('lArm').a, b: rag.handAxes['lArm' + S].wrist, re: `^(forearm|elbow_corr|wrist_corr)_${s}_`, own: ['upperarm', 'forearm', 'forearm_twist', 'hand'], T5: [0.25, 0.39, 0.52, 0.66, 0.8], rad: 0.1 },
+            { key: 'upper arm', S, part: 'uArm' + S, a: D('uArm').a, b: D('lArm').a, re: `^upperarm_${s}_`, own: ['clavicle', 'upperarm', 'upperarm_twist', 'forearm', 'forearm_twist'], T5: [0.4, 0.48, 0.56, 0.63, 0.7], rad: 0.1, next: [D('lArm').a, rag.handAxes['lArm' + S].wrist] },
+            { key: 'shin', S, part: 'lLeg' + S, a: D('lLeg').a, b: ank, re: `^(shin|knee_corr)_${s}_`, own: ['thigh', 'thigh_twist', 'shin', 'foot'], T5: [0.25, 0.38, 0.5, 0.62, 0.75], rad: 0.12 },
+            { key: 'thigh', S, part: 'uLeg' + S, a: D('uLeg').a, b: D('lLeg').a, re: `^thigh_${s}_`, own: ['hips', 'thigh', 'thigh_twist', 'shin'], T5: [0.55, 0.62, 0.69, 0.76, 0.83], rad: 0.16, next: [D('lLeg').a, ank] }); }
+        const top = (v) => { let bi = -1, bw = 0; for (let q = 0; q < 4; q++) if (SW.getComponent(v, q) > bw) { bw = SW.getComponent(v, q); bi = SI.getComponent(v, q); } if (bi < ND) return bi; const j = bi - ND; let di = -1, dw = 0; for (let q = 0; q < 4; q++) if (k.dw[j * 4 + q] > dw) { dw = k.dw[j * 4 + q]; di = k.di[j * 4 + q]; } return di; };
+        const arms = LIMBS.map(A => { const el = A.a.clone(), wr = A.b.clone(), dir = wr.clone().sub(el), L = dir.length(); dir.normalize(); const s = A.S.toLowerCase();
+          const own = new Set(A.own.map(n => names.indexOf(n === 'hips' ? n : n + '_' + s)));
+          // (the limb's own skin: its points on its own skin bones (its rings and its joints' correctives), on bones driven by this limb)
+          const reB = new RegExp(A.re), mine = (v) => { let bi = -1, bw = 0; for (let q = 0; q < 4; q++) if (SW.getComponent(v, q) > bw) { bw = SW.getComponent(v, q); bi = SI.getComponent(v, q); } return reB.test(names[bi] || '') && own.has(top(v)); };
           // (five cuts across it: where each of the skin's triangles crosses the plane there, as points on its edges (the
           // same points of the skin however it's posed), each piece of the cut weighted by its length: the cut's middle)
-          // (and within 10cm of its line, the arm itself (js/rig.js limbRigid's ARM_R): never a web of skin off it to the side)
-          const pa = new T.Vector3(), pb = new T.Vector3(), near = (v) => { pa.fromBufferAttribute(P, v).sub(el); return pa.addScaledVector(dir, -pa.dot(dir)).length() < 0.1; };
-          const T5 = [0.25, 0.39, 0.52, 0.66, 0.8], sl = T5.map(() => []), ix = g.index.array;
+          // (and within its thickness of its line (js/rig.js limbRigid's ARM_R for an arm): never a web of skin off it to the side)
+          const pa = new T.Vector3(), pb = new T.Vector3(), near = (v) => { pa.fromBufferAttribute(P, v); const p0 = pa.clone(); pa.sub(el); const t = Math.min(L, Math.max(0, pa.dot(dir))), r = pa.addScaledVector(dir, -pa.dot(dir)).length(); if (r >= A.rad) return false;
+            // (a point nearer the limb after it isn't this one's: a model with its elbows bent has the forearm's skin in the crook, across the upper arm's line)
+            if (A.next) { const nd = A.next[1].clone().sub(A.next[0]), nl = nd.length(); nd.normalize(); const q = p0.clone().sub(A.next[0]), tn = Math.min(nl, Math.max(0, q.dot(nd))); if (q.distanceTo(nd.multiplyScalar(tn)) < p0.distanceTo(el.clone().addScaledVector(dir, t))) return false; }
+            return true; };
+          const T5 = A.T5, sl = T5.map(() => []), ix = g.index.array;
           T5.forEach((t0, n) => { const o = el.clone().addScaledVector(dir, t0 * L);
             for (let f = 0; f < ix.length; f += 3) { if (![0, 1, 2].every(e => mine(ix[f + e]) && near(ix[f + e]))) continue; const cut = [];
               for (let e = 0; e < 3; e++) { const i0 = ix[f + e], i1 = ix[f + (e + 1) % 3]; pa.fromBufferAttribute(P, i0); pb.fromBufferAttribute(P, i1); const da = pa.clone().sub(o).dot(dir), db = pb.clone().sub(o).dot(dir);
                 if ((da > 0) === (db > 0)) continue; cut.push([i0, i1, da / (da - db), pa.clone().lerp(pb, da / (da - db))]); }
-              if (cut.length !== 2 || cut[0][3].clone().add(cut[1][3]).multiplyScalar(0.5).distanceTo(o) > 0.12) continue; sl[n].push([cut[0].slice(0, 3), cut[1].slice(0, 3), cut[0][3].distanceTo(cut[1][3]), 0, cut[0][3].clone().add(cut[1][3]).multiplyScalar(0.5)]); }
-            // (just the ring round the arm: a scan's arm joined to its side by a web of skin (Harry's) has that cut off)
+              if (cut.length !== 2 || cut[0][3].clone().add(cut[1][3]).multiplyScalar(0.5).distanceTo(o) > A.rad * 1.2) continue; sl[n].push([cut[0].slice(0, 3), cut[1].slice(0, 3), cut[0][3].distanceTo(cut[1][3]), 0, cut[0][3].clone().add(cut[1][3]).multiplyScalar(0.5)]); }
+            // (just the ring round the limb: a scan's arm joined to its side by a web of skin (Harry's) has that cut off)
             for (let it = 0; it < 3; it++) { const c0 = new T.Vector3(); let w0 = 0; for (const c of sl[n]) { c0.addScaledVector(c[4], c[2]); w0 += c[2]; } c0.divideScalar(Math.max(1e-9, w0));
               const rs = sl[n].map(c => c[4].distanceTo(c0)).sort((x, y) => x - y), med = rs[rs.length >> 1] || 0; sl[n] = sl[n].filter(c => c[4].distanceTo(c0) <= med * 1.35); } });
-          return { S, sl, L, el, wr, dir }; });
+          return { ...A, sl, L, el, wr, dir }; });
         const pt = new Map(), vp = (i, bind) => { let o = bind ? null : pt.get(i); if (!o) { o = new T.Vector3(); if (bind) o.fromBufferAttribute(P, i); else { m.getVertexPosition(i, o); pt.set(i, o); } } return o; };
         const cen = (cut, bind) => { const o = new T.Vector3(); let w = 0; for (const [[a0, a1, ua], [b0, b1, ub], len] of cut) { o.addScaledVector(vp(a0, bind), len * (1 - ua) / 2).addScaledVector(vp(a1, bind), len * ua / 2).addScaledVector(vp(b0, bind), len * (1 - ub) / 2).addScaledVector(vp(b1, bind), len * ub / 2); w += len; } return o.divideScalar(Math.max(1e-9, w)); };
         // (the middle's bend and sag, and its length along the forearm bone's line: from the slices' centres (along the bone, so
@@ -97,12 +118,13 @@ export default async function () {
           if (rag.footBone && rag.footBone['lLeg' + S] >= 0) JOINTS.push(['ankle' + S, pidx('lLeg' + S), rag.footBone['lLeg' + S], rag.footAxes['lLeg' + S].ankle]); }
         const hinge = (u, l, a, b, c) => { const p0 = at(u, a), p1 = at(u, b), p2 = at(l, c); return 180 - p0.clone().sub(p1).angleTo(p2.clone().sub(p1)) * 180 / Math.PI; };
         const out = { phases: {}, n: 0 }, gq = new T.Quaternion(), chest = pidx('chest');
-        const ph = (name) => out.phases[name] || (out.phases[name] = { bend: 0, sag: 0, stretch: 0, gap: 0, gapAt: '', elbow: [999, -999], knee: [999, -999], wrist: 0, off: 0, tilt: 0, drift: null, n: 0 });
+        const ph = (name) => out.phases[name] || (out.phases[name] = { lim: {}, gap: 0, gapAt: '', elbow: [999, -999], knee: [999, -999], wrist: 0, off: 0, tilt: 0, drift: null, n: 0 });
         const pin = new T.Vector3(), last = { p: null };
         const measure = (name, drift) => { const R = ph(name); R.n++; out.n++;
           RS.scene.updateMatrixWorld();      // (the driver bones' world matrices, as a frame drawn has them: a point on one of them is read through it)
-          pt.clear(); for (const A of arms) { const fb = pidx('lArm' + A.S), s = shape(A.sl.map(x => cen(x, false)), at(fb, A.wr).sub(at(fb, A.el)).normalize());
-            R.bend = Math.max(R.bend, s.bend - A.bind.bend); R.sag = Math.max(R.sag, (s.sag - A.bind.sag) * 1000); R.stretch = Math.max(R.stretch, Math.abs(s.len / A.bind.len - 1)); }
+          pt.clear(); for (const A of arms) { const fb = pidx(A.part), s = shape(A.sl.map(x => cen(x, false)), at(fb, A.wr).sub(at(fb, A.el)).normalize());
+            const Q = R.lim[A.key] || (R.lim[A.key] = { bend: 0, sag: 0, stretch: 0 }); Q.bend = Math.max(Q.bend, s.bend - A.bind.bend); Q.sag = Math.max(Q.sag, (s.sag - A.bind.sag) * 1000);
+            Q.stretch = Math.max(Q.stretch, Math.abs(s.len / A.bind.len - 1)); }
           for (const [jn, a, bb, pt] of JOINTS) { const g2 = at(a, pt).distanceTo(at(bb, pt)) * 1000; if (g2 > R.gap) { R.gap = g2; R.gapAt = jn; } }
           for (const S of ['L', 'R']) { const e = hinge(pidx('uArm' + S), pidx('lArm' + S), PT('uArm' + S).a, PT('lArm' + S).a, PT('lArm' + S).b); R.elbow[0] = Math.min(R.elbow[0], e); R.elbow[1] = Math.max(R.elbow[1], e);
             const kn = hinge(pidx('uLeg' + S), pidx('lLeg' + S), PT('uLeg' + S).a, PT('lLeg' + S).a, PT('lLeg' + S).b); R.knee[0] = Math.min(R.knee[0], kn); R.knee[1] = Math.max(R.knee[1], kn);
@@ -129,21 +151,23 @@ export default async function () {
         run('turning', 1.6, () => { v = 0; turn = 2.2; });
         c.actUpdate = null; c.state = 'idle'; turn = 0; if (pint) { RS.scene.remove(pint.obj); pint = null; } if (prop0) { c.prop = prop0; prop0.visible = true; } rag.placeAt(40, 40, 0); c.active = false;
         const r3 = (x) => +(+x).toFixed(3);
-        for (const k2 in out.phases) { const R = out.phases[k2]; for (const f of ['bend', 'sag', 'gap', 'wrist']) R[f] = +R[f].toFixed(1); R.stretch = r3(R.stretch); R.off = r3(R.off); R.tilt = r3(R.tilt);
+        for (const k2 in out.phases) { const R = out.phases[k2]; for (const f of ['gap', 'wrist']) R[f] = +R[f].toFixed(1); for (const Q of Object.values(R.lim)) { Q.bend = +Q.bend.toFixed(1); Q.sag = +Q.sag.toFixed(1); Q.stretch = r3(Q.stretch); } R.off = r3(R.off); R.tilt = r3(R.tilt);
           R.elbow = R.elbow.map(x => +x.toFixed(0)); R.knee = R.knee.map(x => +x.toFixed(0)); if (R.drift) R.drift = r3(R.drift[1].clone().sub(R.drift[0]).length()); }
         return { ...out, slices: arms.map(A => A.sl.map(x => x.length).join("/")).join(","), shots, bind: arms.map(A => [A.bind.len, A.bind.sag, A.bind.bend].map(x => +x.toFixed(3))) };
       }, [who, SHOT]);
       if (r.err) { C.ok(false, `${who}: ${r.err}`); continue; }
       if (SHOT && r.shots.length) { fs.mkdirSync(SHOT, { recursive: true }); r.shots.forEach((u, i) => fs.writeFileSync(`${SHOT}/forearm_${who}_${i}.png`, Buffer.from(u.split(',')[1], 'base64'))); }
 
-      const W = (f) => Math.max(...Object.values(r.phases).map(R => R[f]));
-      console.log(`  ${who.padEnd(7)} bend ${W('bend')}deg sag ${W('sag')}mm stretch ${W('stretch')} gap ${W('gap')}mm wrist ${W('wrist')}deg pint off ${W('off')}m tilt ${W('tilt')} drift ${r.phases.walking.drift}m elbows ${JSON.stringify(Object.fromEntries(Object.entries(r.phases).map(([k2, R]) => [k2, R.elbow])))}`);
+      const W = (f) => Math.max(...Object.values(r.phases).map(R => R[f])), WL = (key, f) => Math.max(...Object.values(r.phases).map(R => R.lim[key] ? R.lim[key][f] : 0));
+      console.log(`  ${who.padEnd(7)} ${['forearm', 'upper arm', 'shin', 'thigh'].map(key => `${key} ${WL(key, 'bend')}deg/${WL(key, 'sag')}mm/${(WL(key, 'stretch') * 100).toFixed(1)}%`).join(', ')}; gap ${W('gap')}mm wrist ${W('wrist')}deg pint off ${W('off')}m tilt ${W('tilt')} drift ${r.phases.walking.drift}m knees ${JSON.stringify(Object.values(r.phases).map(R => R.knee))}`);
       C.ok(r.slices.split(/[/,]/).every(n => +n >= 4), `${who}: couldn't find the forearms' skin (${r.slices})`);
       for (const [name, R] of Object.entries(r.phases)) {
         const at = `${who} ${name}`;
-        C.ok(R.bend <= MAX_BEND, `${at}: a forearm's skin bends ${R.bend} degrees between the elbow and the wrist (a rubber forearm: js/rig.js limbRigid)`);
-        C.ok(R.sag <= MAX_SAG, `${at}: a forearm's skin sags ${R.sag}mm off its line between the elbow and the wrist (js/rig.js limbRigid)`);
-        C.ok(R.stretch <= MAX_STRETCH, `${at}: a forearm's skin is ${(R.stretch * 100).toFixed(1)}% longer or shorter than the model's`);
+        for (const [key, Q] of Object.entries(R.lim)) { const [MAX_BEND, MAX_SAG, MAX_STRETCH] = LIMIT[key], kn = KNOWN[`${who} ${key}`];
+          if (kn) { if (Q.bend > MAX_BEND || Q.sag > MAX_SAG || Q.stretch > MAX_STRETCH) console.log(`  KNOWN ${at} ${key}: ${Q.bend}deg ${Q.sag}mm ${(Q.stretch * 100).toFixed(1)}% (${kn})`); continue; }
+          C.ok(Q.bend <= MAX_BEND, `${at}: a ${key}'s skin bends ${Q.bend} degrees between its joints (a rubber limb: js/rig.js limbRigid)`);
+          C.ok(Q.sag <= MAX_SAG, `${at}: a ${key}'s skin sags ${Q.sag}mm off its line between its joints (js/rig.js limbRigid)`);
+          C.ok(Q.stretch <= MAX_STRETCH, `${at}: a ${key}'s skin is ${(Q.stretch * 100).toFixed(1)}% longer or shorter than the model's`); }
         C.ok(R.gap <= MAX_GAP, `${at}: the ${R.gapAt} comes apart (${R.gap}mm between the bones either side)`);
         C.ok(R.elbow[0] >= -5 && R.elbow[1] <= 150, `${at}: an elbow bends ${R.elbow} degrees (0-150)`);
         C.ok(R.knee[0] >= -5 && R.knee[1] <= 150, `${at}: a knee bends ${R.knee} degrees (0-150, never backwards)`);

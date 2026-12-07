@@ -138,7 +138,7 @@ const legSide = (d) => d.name.includes('Leg') ? (d.name.endsWith('L') ? 1 : -1) 
 //  twist: max twist (rad)   hinge: [axis, min, max]
 // A skeleton measured from a model in any pose (arms down, T-pose, arms forward).
 // All values in metres on the model; left side given, right side mirrored.
-//  sh/el/ha: shoulder, elbow, fingertip   hipX/hipY/kneeY: legs   neckY/topY/headZ: head
+//  sh/el/ha: shoulder, elbow, fingertip   hipX/hipY/kneeY (kneeX/kneeZ, ankX): legs   neckY/topY/headZ: head
 //  chestW/chestD/pelvisW: half sizes   arm/leg: limb thickness (half)   zOff: body depth offset
 function boundDefs(b) {
   const z = b.zOff || 0, mir = (p, s) => [s * p[0], p[1], p[2]];
@@ -147,13 +147,16 @@ function boundDefs(b) {
   // (legs straight down from the hips, unless the bind says where the knee and ankle are: a rigged scan stood with its
   // feet apart has its leg bones along its legs, and the parts must hinge where they do)
   const kneeX = b.kneeX ?? b.hipX, ankX = b.ankX ?? kneeX;
+  // (and how far forward the knee is: in the middle of the knee, as the rig's skin was made round it. At the body's depth
+  // it was on the front of the knee for most of the squad (up to 4.5cm), so the shin swung round the kneecap: 2.31.281)
+  const kneeZ = b.kneeZ ?? z;
   const arm = (side, s) => [
     { name: 'uArm' + side, parent: 'chest', a: mir(b.sh, s), b: mir(b.el, s), r: b.arm * 1.25, t: b.arm, mass: 2.2 * gx, joint: 'cone', cone: 2.4, twist: 1.0 },
     { name: 'lArm' + side, parent: 'uArm' + side, a: mir(b.el, s), b: mir(b.ha, s), r: b.arm, t: b.arm * 0.85, mass: 1.6 * gx, joint: 'hinge', bend: 'fwd', lim: [0, 2.5] },
   ];
   const leg = (side, s) => [
-    { name: 'uLeg' + side, parent: 'pelvis', a: [s * b.hipX, hipY, z], b: [s * kneeX, kneeY, z], r: b.leg * 1.1, t: b.leg, mass: 6 * gx, joint: 'cone', cone: 1.05, twist: 0.5 },
-    { name: 'lLeg' + side, parent: 'uLeg' + side, a: [s * kneeX, kneeY, z], b: [s * ankX, ankY, z + 0.03], r: b.leg * 0.85, t: b.leg * 0.8, mass: 4 * Math.sqrt(gx), joint: 'hinge', bend: 'back', lim: [-0.05, 2.4] },
+    { name: 'uLeg' + side, parent: 'pelvis', a: [s * b.hipX, hipY, z], b: [s * kneeX, kneeY, kneeZ], r: b.leg * 1.1, t: b.leg, mass: 6 * gx, joint: 'cone', cone: 1.05, twist: 0.5 },
+    { name: 'lLeg' + side, parent: 'uLeg' + side, a: [s * kneeX, kneeY, kneeZ], b: [s * ankX, ankY, z + 0.03], r: b.leg * 0.85, t: b.leg * 0.8, mass: 4 * Math.sqrt(gx), joint: 'hinge', bend: 'back', lim: [-0.05, 2.4] },
   ];
   const pelB = hipY + 0.14 * h / 1.68;
   const defs = [

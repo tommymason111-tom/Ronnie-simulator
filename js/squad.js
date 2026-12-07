@@ -37,7 +37,7 @@ export const SQUAD = {
     name: 'Ronnie', color: '#ffd400', voicePitch: 0.85, playerOnly: true,
     model: './assets/squad/ronnie.glb', modelBody: { h: 1.80, girth: 1.3, bind: { sh: [0.21, 1.44, 0.01], el: [0.52, 1.44, 0.02], ha: [0.89, 1.43, 0.03], hipX: 0.095, hipY: 0.9, kneeY: 0.47, neckY: 1.53, topY: 1.80, headZ: 0.01, chestW: 0.22, chestD: 0.17, pelvisW: 0.17, arm: 0.055, leg: 0.08 } },
     // his rigged model (tools/rig: a real skeleton, smooth weights; js/rig.js), its bind = the rig's joints (tools/rig/chars.json)
-    rig: { on: true, model: './assets/squad/ronnie_rig.glb', bind: { sh: [0.20, 1.44, -0.05], el: [0.5, 1.426, -0.051], ha: [0.89, 1.427, 0.02], hipX: 0.10, hipY: 0.9, kneeY: 0.47, neckY: 1.55, topY: 1.80, headZ: 0, zOff: -0.01, chestW: 0.22, chestD: 0.17, pelvisW: 0.17, arm: 0.055, leg: 0.08 } },
+    rig: { on: true, model: './assets/squad/ronnie_rig.glb', bind: { sh: [0.20, 1.44, -0.05], el: [0.5, 1.426, -0.051], ha: [0.89, 1.427, 0.02], hipX: 0.10, hipY: 0.9, kneeY: 0.47, kneeZ: -0.021, neckY: 1.55, topY: 1.80, headZ: 0, zOff: -0.01, chestW: 0.22, chestD: 0.17, pelvisW: 0.17, arm: 0.055, leg: 0.08 } },
     body: { h: 1.80, sw: 1.05, girth: 1.3, limb: 1.0 },
     look: { skin: SKIN.fair, hair: { style: 'short', color: 0x1a1410 }, top: 0x8ab4e0, sleeves: 'short', bottom: 0x8a8a8a, legs: 'shorts', shoes: 0xf5f5f5 },
     banks: { hit: ['Oi!'], slap: ['OI!'] }, title: '', fail: '',
@@ -67,7 +67,7 @@ export const SQUAD = {
     name: 'Lewis', color: '#E8303A', voicePitch: 0.85,
     model: './assets/squad/lewis.glb', modelBody: { h: 1.91, bind: { zOff: -0.15, sh: [0.24, 1.50, -0.15], el: [0.42, 1.31, -0.15], ha: [0.29, 1.27, 0.35], hipX: 0.12, hipY: 0.97, kneeY: 0.53, neckY: 1.60, topY: 1.91, headZ: -0.12, chestW: 0.22, chestD: 0.13, pelvisW: 0.17, arm: 0.06, leg: 0.085 } },
     // the detailed rig (tools/rig: autojoints.py, detail.py; js/rig.js), its bind = the rig's joints (tools/rig/chars.json)
-    rig: { on: true, model: './assets/squad/lewis_rig.glb', bind: { sh: [0.24, 1.5, -0.155], el: [0.42, 1.31, -0.15], ha: [0.323, 1.269, 0.352], hipX: 0.12, hipY: 0.97, kneeY: 0.53, kneeX: 0.126, ankX: 0.166, neckY: 1.62, topY: 1.91, headZ: -0.134, zOff: -0.143, chestW: 0.22, chestD: 0.13, pelvisW: 0.17, arm: 0.06, leg: 0.085 } },
+    rig: { on: true, model: './assets/squad/lewis_rig.glb', bind: { sh: [0.24, 1.5, -0.155], el: [0.42, 1.31, -0.15], ha: [0.323, 1.269, 0.352], hipX: 0.12, hipY: 0.97, kneeY: 0.53, kneeZ: -0.183, kneeX: 0.126, ankX: 0.166, neckY: 1.62, topY: 1.91, headZ: -0.134, zOff: -0.143, chestW: 0.22, chestD: 0.13, pelvisW: 0.17, arm: 0.06, leg: 0.085 } },
     body: { h: 1.91, sw: 1.4, girth: 1.1, limb: 1.35 },
     look: { skin: SKIN.warm, hair: { style: 'mullet', color: 0x5a3a22 }, beard: { style: 'patchy', color: 0x4a3020 }, top: 0xd32f2f, top2: 0x1565c0, pattern: 'vstripes', sleeves: 'none', bottom: 0x111111, legs: 'shorts', shoes: 0x222222, prop: 'jug' },
     title: 'PROTEIN SWAP', fail: 'swapped the MONSTER for protein. Ronnie bulked. Not like that.',
@@ -87,7 +87,7 @@ export const SQUAD = {
     name: 'Harry H', color: '#7A1F3D', voicePitch: 1.15,
     model: './assets/squad/harry.glb', modelBody: { h: 1.83, bind: { sh: [0.20, 1.44, 0], el: [0.26, 1.19, 0], ha: [0.27, 0.76, 0.05], hipX: 0.11, hipY: 0.92, kneeY: 0.50, neckY: 1.53, topY: 1.82, headZ: 0.05, chestW: 0.17, chestD: 0.13, pelvisW: 0.15, arm: 0.05, leg: 0.07 } },
     // the detailed rig (tools/rig: autojoints.py, detail.py; js/rig.js), its bind = the rig's joints (tools/rig/chars.json)
-    rig: { on: true, model: './assets/squad/harry_rig.glb', bind: { sh: [0.2, 1.44, -0.01], el: [0.23, 1.185, -0.035], ha: [0.226, 0.759, 0.072], hipX: 0.11, hipY: 0.92, kneeY: 0.5, kneeX: 0.117, ankX: 0.168, neckY: 1.55, topY: 1.82, headZ: 0.021, zOff: 0, chestW: 0.17, chestD: 0.13, pelvisW: 0.15, arm: 0.05, leg: 0.07 } },
+    rig: { on: true, model: './assets/squad/harry_rig.glb', bind: { sh: [0.2, 1.44, -0.01], el: [0.23, 1.185, -0.035], ha: [0.226, 0.759, 0.072], hipX: 0.11, hipY: 0.92, kneeY: 0.5, kneeZ: -0.021, kneeX: 0.117, ankX: 0.168, neckY: 1.55, topY: 1.82, headZ: 0.021, zOff: 0, chestW: 0.17, chestD: 0.13, pelvisW: 0.15, arm: 0.05, leg: 0.07 } },
     body: { h: 1.83, sw: 0.95, girth: 0.82, limb: 0.78 },
     look: { skin: SKIN.light, hair: { style: 'shortcurls', color: 0x1a1210 }, beard: { style: 'stubble', color: 0x1a1210 }, top: 0x1d2b5a, top2: 0xffffff, pattern: 'jersey', sleeves: 'short', bottom: 0x2b3a55, legs: 'trousers', shoes: 0xf5f5f5, cap: 0x7a1f3d, scarf: true, prop: 'phone' },
     title: 'CATCH & EAT', fail: 'threw the food away. Ronnie caught it in his mouth. Every time.',
@@ -107,7 +107,7 @@ export const SQUAD = {
     name: 'Aidan O', color: '#2E7D32', voicePitch: 0.8,
     model: './assets/squad/aidan.glb', modelBody: { h: 1.78, bind: { sh: [0.21, 1.44, 0], el: [0.28, 1.17, 0], ha: [0.28, 0.69, 0.08], hipX: 0.10, hipY: 0.89, kneeY: 0.49, neckY: 1.50, topY: 1.78, headZ: 0.04, chestW: 0.19, chestD: 0.13, pelvisW: 0.16, arm: 0.06, leg: 0.08 } },
     // the detailed rig (tools/rig: autojoints.py, detail.py; js/rig.js), its bind = the rig's joints (tools/rig/chars.json)
-    rig: { on: true, model: './assets/squad/aidan_rig.glb', bind: { sh: [0.21, 1.44, -0.01], el: [0.24, 1.174, -0.006], ha: [0.231, 0.681, 0.106], hipX: 0.1, hipY: 0.89, kneeY: 0.49, kneeX: 0.103, ankX: 0.132, neckY: 1.52, topY: 1.78, headZ: 0.022, zOff: 0.008, chestW: 0.19, chestD: 0.13, pelvisW: 0.16, arm: 0.06, leg: 0.08 } },
+    rig: { on: true, model: './assets/squad/aidan_rig.glb', bind: { sh: [0.21, 1.44, -0.01], el: [0.24, 1.174, -0.006], ha: [0.231, 0.681, 0.106], hipX: 0.1, hipY: 0.89, kneeY: 0.49, kneeZ: -0.015, kneeX: 0.103, ankX: 0.132, neckY: 1.52, topY: 1.78, headZ: 0.022, zOff: 0.008, chestW: 0.19, chestD: 0.13, pelvisW: 0.16, arm: 0.06, leg: 0.08 } },
     body: { h: 1.78, sw: 1.0, girth: 1.0, limb: 1.0 },
     look: { skin: SKIN.fair, hair: { style: 'tucked', color: 0x111111 }, beard: { style: 'full', color: 0x111111 }, top: 0x7a1f3d, top2: 0x7ec8e3, pattern: 'sleeves2', sleeves: 'long', bottom: 0x2a3b5c, legs: 'trousers', shoes: 0x4a3020, prop: 'pint' },
     title: 'JUST THE ONE', fail: 'suggested a quiet one. Lost his pint.',
@@ -128,7 +128,7 @@ export const SQUAD = {
     name: 'Noah', color: '#C62828', voicePitch: 0.75,
     model: './assets/squad/noah.glb', modelBody: { h: 1.73, girth: 1.5, bind: { zOff: -0.03, sh: [0.25, 1.42, -0.03], el: [0.34, 1.17, -0.03], ha: [0.37, 0.80, 0], hipX: 0.13, hipY: 0.86, kneeY: 0.47, neckY: 1.48, topY: 1.72, headZ: -0.01, chestW: 0.25, chestD: 0.18, pelvisW: 0.20, arm: 0.07, leg: 0.10 } },
     // the detailed rig (tools/rig: autojoints.py, detail.py; js/rig.js), its bind = the rig's joints (tools/rig/chars.json)
-    rig: { on: true, model: './assets/squad/noah_rig.glb', bind: { sh: [0.25, 1.42, -0.075], el: [0.303, 1.165, -0.075], ha: [0.342, 0.781, 0.013], hipX: 0.13, hipY: 0.86, kneeY: 0.47, kneeX: 0.13, ankX: 0.196, neckY: 1.5, topY: 1.72, headZ: -0.014, zOff: -0.009, chestW: 0.25, chestD: 0.18, pelvisW: 0.20, arm: 0.07, leg: 0.10 } },
+    rig: { on: true, model: './assets/squad/noah_rig.glb', bind: { sh: [0.25, 1.42, -0.075], el: [0.303, 1.165, -0.075], ha: [0.342, 0.781, 0.013], hipX: 0.13, hipY: 0.86, kneeY: 0.47, kneeZ: -0.049, kneeX: 0.13, ankX: 0.196, neckY: 1.5, topY: 1.72, headZ: -0.014, zOff: -0.009, chestW: 0.25, chestD: 0.18, pelvisW: 0.20, arm: 0.07, leg: 0.10 } },
     body: { h: 1.78, sw: 1.35, girth: 1.7, limb: 1.25 },
     koMul: 1.8,
     look: { skin: SKIN.warm, hair: { style: 'short', color: 0x5a3a22 }, beard: { style: 'stubble', color: 0x5a3a22 }, top: 0xc62828, top2: 0xffffff, pattern: 'hoops', sleeves: 'short', bottom: 0x1b1b1b, legs: 'shorts', shoes: 0x111111 },
@@ -150,7 +150,7 @@ export const SQUAD = {
     name: 'Oliver', color: '#00B8D4', voicePitch: 1.1,
     model: './assets/squad/oliver.glb', modelBody: { h: 1.75, girth: 1.15, bind: { sh: [0.21, 1.43, 0], el: [0.30, 1.17, 0], ha: [0.30, 0.70, 0.05], hipX: 0.11, hipY: 0.88, kneeY: 0.48, neckY: 1.50, topY: 1.75, headZ: 0.04, chestW: 0.20, chestD: 0.13, pelvisW: 0.17, arm: 0.06, leg: 0.08 } },
     // the detailed rig (tools/rig: autojoints.py, detail.py; js/rig.js), its bind = the rig's joints (tools/rig/chars.json)
-    rig: { on: true, model: './assets/squad/oliver_rig.glb', bind: { sh: [0.21, 1.43, -0.026], el: [0.253, 1.167, -0.046], ha: [0.262, 0.696, 0.067], hipX: 0.11, hipY: 0.88, kneeY: 0.48, kneeX: 0.13, ankX: 0.172, neckY: 1.52, topY: 1.75, headZ: 0.015, zOff: 0.001, chestW: 0.20, chestD: 0.13, pelvisW: 0.17, arm: 0.06, leg: 0.08 } },
+    rig: { on: true, model: './assets/squad/oliver_rig.glb', bind: { sh: [0.21, 1.43, -0.026], el: [0.253, 1.167, -0.046], ha: [0.262, 0.696, 0.067], hipX: 0.11, hipY: 0.88, kneeY: 0.48, kneeZ: -0.016, kneeX: 0.13, ankX: 0.172, neckY: 1.52, topY: 1.75, headZ: 0.015, zOff: 0.001, chestW: 0.20, chestD: 0.13, pelvisW: 0.17, arm: 0.06, leg: 0.08 } },
     body: { h: 1.75, sw: 1.0, girth: 1.0, limb: 0.95 },
     look: { skin: SKIN.light, hair: { style: 'curtains', color: 0x6b4423 }, beard: { style: 'full', color: 0x5a3a22 }, glasses: true, top: 0xffd600, top2: 0x0d47a1, pattern: 'polo', sleeves: 'short', bottom: 0x111111, legs: 'trousers', shoes: 0x111111, prop: 'phone' },
     title: 'SHAME CAM', fail: 'filmed Ronnie to shame him. It went viral.',
@@ -169,7 +169,7 @@ export const SQUAD = {
     name: 'Dylan', color: '#FF6D00', voicePitch: 1.25,
     model: './assets/squad/dylan.glb', modelBody: { h: 1.65, bind: { sh: [0.17, 1.35, 0], el: [0.26, 1.08, 0], ha: [0.32, 0.72, 0.04], hipX: 0.10, hipY: 0.83, kneeY: 0.46, neckY: 1.40, topY: 1.66, headZ: 0.01, chestW: 0.16, chestD: 0.11, pelvisW: 0.15, arm: 0.045, leg: 0.07 } },
     // the detailed rig (tools/rig: autojoints.py, detail.py; js/rig.js), its bind = the rig's joints (tools/rig/chars.json)
-    rig: { on: true, model: './assets/squad/dylan_rig.glb', bind: { sh: [0.17, 1.35, -0.042], el: [0.237, 1.08, -0.067], ha: [0.307, 0.699, 0.068], hipX: 0.1, hipY: 0.83, kneeY: 0.46, kneeX: 0.109, ankX: 0.123, neckY: 1.42, topY: 1.66, headZ: 0.013, zOff: 0.004, chestW: 0.16, chestD: 0.11, pelvisW: 0.15, arm: 0.045, leg: 0.07 } },
+    rig: { on: true, model: './assets/squad/dylan_rig.glb', bind: { sh: [0.17, 1.35, -0.042], el: [0.237, 1.08, -0.067], ha: [0.307, 0.699, 0.068], hipX: 0.1, hipY: 0.83, kneeY: 0.46, kneeZ: -0.008, kneeX: 0.109, ankX: 0.123, neckY: 1.42, topY: 1.66, headZ: 0.013, zOff: 0.004, chestW: 0.16, chestD: 0.11, pelvisW: 0.15, arm: 0.045, leg: 0.07 } },
     body: { h: 1.65, sw: 0.9, girth: 0.82, limb: 0.82 },
     look: { skin: SKIN.light, hair: { style: 'short', color: 0x111111 }, beard: { style: 'goatee', color: 0x1a1210 }, top: 0x5b5a3a, top2: 0x7a1f3d, pattern: 'parka', sleeves: 'long', bottom: 0x2a3b5c, legs: 'trousers', shoes: 0xf5f5f5, shades: true },
     title: 'THE AMBUSH', fail: 'ambushed Ronnie from a bin. Was found in a bin.',
@@ -190,7 +190,7 @@ export const SQUAD = {
     name: 'Connor', color: '#C8102E', voicePitch: 0.82,
     model: './assets/squad/connor.glb', modelBody: { h: 1.80, girth: 1.25, bind: { sh: [0.22, 1.40, 0], el: [0.52, 1.39, 0], ha: [0.88, 1.38, 0], hipX: 0.12, hipY: 0.90, kneeY: 0.50, neckY: 1.50, topY: 1.80, headZ: 0.03, chestW: 0.23, chestD: 0.15, pelvisW: 0.19, arm: 0.055, leg: 0.085 } },
     // the detailed rig (tools/rig: autojoints.py, detail.py; js/rig.js), its bind = the rig's joints (tools/rig/chars.json)
-    rig: { on: true, model: './assets/squad/connor_rig.glb', bind: { sh: [0.22, 1.4, -0.038], el: [0.52, 1.409, -0.046], ha: [0.896, 1.37, -0.013], wr: [0.696, 1.394, -0.016], hipX: 0.12, hipY: 0.9, kneeY: 0.5, kneeX: 0.138, ankX: 0.191, neckY: 1.52, topY: 1.8, headZ: 0.019, zOff: -0.005, chestW: 0.23, chestD: 0.15, pelvisW: 0.19, arm: 0.055, leg: 0.085 } },
+    rig: { on: true, model: './assets/squad/connor_rig.glb', bind: { sh: [0.22, 1.4, -0.038], el: [0.52, 1.409, -0.046], ha: [0.896, 1.37, -0.013], wr: [0.696, 1.394, -0.016], hipX: 0.12, hipY: 0.9, kneeY: 0.5, kneeZ: -0.023, kneeX: 0.138, ankX: 0.191, neckY: 1.52, topY: 1.8, headZ: 0.019, zOff: -0.005, chestW: 0.23, chestD: 0.15, pelvisW: 0.19, arm: 0.055, leg: 0.085 } },
     body: { h: 1.80, sw: 1.1, girth: 1.2, limb: 1.05 },
     look: { skin: SKIN.fair, hair: { style: 'short', color: 0x3a2618 }, beard: { style: 'short', color: 0x3a2618 }, glasses: true, top: 0x14182a, sleeves: 'short', bottom: 0x8a8f98, legs: 'trousers', shoes: 0xf5f5f5, prop: 'pint' },
     title: 'THE ROUND', fail: 'bought a round to slow Ronnie down. Ronnie drank the round.',
@@ -212,7 +212,7 @@ export const SQUAD = {
     name: 'Ethan', color: '#FEBE10', voicePitch: 1.0,
     model: './assets/squad/ethan.glb', modelBody: { h: 1.78, girth: 1.2, bind: { sh: [0.20, 1.40, 0], el: [0.50, 1.40, 0], ha: [0.88, 1.39, 0], hipX: 0.12, hipY: 0.88, kneeY: 0.48, neckY: 1.45, topY: 1.78, headZ: 0.03, chestW: 0.20, chestD: 0.14, pelvisW: 0.18, arm: 0.055, leg: 0.09 } },
     // the detailed rig (tools/rig: autojoints.py, detail.py; js/rig.js), its bind = the rig's joints (tools/rig/chars.json)
-    rig: { on: true, model: './assets/squad/ethan_rig.glb', bind: { sh: [0.2, 1.4, -0.051], el: [0.5, 1.429, -0.013], ha: [0.891, 1.404, 0.043], wr: [0.693, 1.414, 0.022], hipX: 0.12, hipY: 0.88, kneeY: 0.48, kneeX: 0.142, ankX: 0.19, neckY: 1.47, topY: 1.78, headZ: 0.003, zOff: -0.007, chestW: 0.20, chestD: 0.14, pelvisW: 0.18, arm: 0.055, leg: 0.09 } },
+    rig: { on: true, model: './assets/squad/ethan_rig.glb', bind: { sh: [0.2, 1.4, -0.051], el: [0.5, 1.429, -0.013], ha: [0.891, 1.404, 0.043], wr: [0.693, 1.414, 0.022], hipX: 0.12, hipY: 0.88, kneeY: 0.48, kneeZ: -0.037, kneeX: 0.142, ankX: 0.19, neckY: 1.47, topY: 1.78, headZ: 0.003, zOff: -0.007, chestW: 0.20, chestD: 0.14, pelvisW: 0.18, arm: 0.055, leg: 0.09 } },
     body: { h: 1.78, sw: 1.05, girth: 1.15, limb: 1.1 },
     look: { skin: SKIN.warm, hair: { style: 'short', color: 0x1a1210 }, top: 0x111111, sleeves: 'short', bottom: 0xd8d8d8, legs: 'shorts', shoes: 0xf5f5f5, shades: true },
     title: 'GALÁCTICO FREE KICK', fail: 'curled three free kicks at Ronnie. Ronnie ate the wall.',
@@ -231,7 +231,7 @@ export const SQUAD = {
     name: 'Ian', color: '#6B8E23', voicePitch: 0.72,
     model: './assets/squad/ian.glb', modelBody: { h: 1.78, girth: 1.3, bind: { sh: [0.22, 1.42, 0], el: [0.50, 1.41, 0], ha: [0.88, 1.42, 0], hipX: 0.11, hipY: 0.86, kneeY: 0.48, neckY: 1.47, topY: 1.78, headZ: 0.08, chestW: 0.21, chestD: 0.15, pelvisW: 0.18, arm: 0.06, leg: 0.09 } },
     // the detailed rig (tools/rig: autojoints.py, detail.py; js/rig.js), its bind = the rig's joints (tools/rig/chars.json)
-    rig: { on: true, model: './assets/squad/ian_rig.glb', bind: { sh: [0.22, 1.4, -0.035], el: [0.5, 1.395, -0.057], ha: [0.883, 1.446, -0.036], wr: [0.685, 1.425, -0.03], hipX: 0.11, hipY: 0.86, kneeY: 0.48, kneeX: 0.129, ankX: 0.169, neckY: 1.49, topY: 1.78, headZ: -0.005, zOff: 0.008, chestW: 0.21, chestD: 0.15, pelvisW: 0.18, arm: 0.06, leg: 0.09 } },
+    rig: { on: true, model: './assets/squad/ian_rig.glb', bind: { sh: [0.22, 1.4, -0.035], el: [0.5, 1.395, -0.057], ha: [0.883, 1.446, -0.036], wr: [0.685, 1.425, -0.03], hipX: 0.11, hipY: 0.86, kneeY: 0.48, kneeZ: -0.002, kneeX: 0.129, ankX: 0.169, neckY: 1.49, topY: 1.78, headZ: -0.005, zOff: 0.008, chestW: 0.21, chestD: 0.15, pelvisW: 0.18, arm: 0.06, leg: 0.09 } },
     body: { h: 1.78, sw: 1.1, girth: 1.3, limb: 1.0 },
     look: { skin: SKIN.fair, hair: { style: 'short', color: 0xbdbdbd }, beard: { style: 'full', color: 0xd0d0d0 }, top: 0x3a3020, sleeves: 'long', bottom: 0x4a5a2a, legs: 'trousers', shoes: 0x555555, cap: 0x8a9a7a, prop: 'rod' },
     title: 'THE HEALTHY BARBECUE', fail: 'fired up a "healthy" barbecue of grilled veg. Ronnie ate the burgers off the side.',
@@ -262,7 +262,7 @@ export const SQUAD = {
     name: 'Alfie', color: '#034694', voicePitch: 1.05,
     model: './assets/squad/alfie.glb', modelBody: { h: 1.80, girth: 1.1, bind: { sh: [0.20, 1.45, 0], el: [0.50, 1.44, 0], ha: [0.90, 1.43, 0], hipX: 0.11, hipY: 0.92, kneeY: 0.50, neckY: 1.52, topY: 1.80, headZ: 0.01, chestW: 0.19, chestD: 0.13, pelvisW: 0.16, arm: 0.05, leg: 0.08 } },
     // the detailed rig (tools/rig: autojoints.py, detail.py; js/rig.js), its bind = the rig's joints (tools/rig/chars.json)
-    rig: { on: true, model: './assets/squad/alfie_rig.glb', bind: { sh: [0.2, 1.45, -0.02], el: [0.5, 1.451, -0.042], ha: [0.897, 1.43, 0.006], wr: [0.697, 1.453, -0.007], hipX: 0.11, hipY: 0.92, kneeY: 0.5, kneeX: 0.14, ankX: 0.175, neckY: 1.54, topY: 1.8, headZ: 0.003, zOff: -0.009, chestW: 0.19, chestD: 0.13, pelvisW: 0.16, arm: 0.05, leg: 0.08 } },
+    rig: { on: true, model: './assets/squad/alfie_rig.glb', bind: { sh: [0.2, 1.45, -0.02], el: [0.5, 1.451, -0.042], ha: [0.897, 1.43, 0.006], wr: [0.697, 1.453, -0.007], hipX: 0.11, hipY: 0.92, kneeY: 0.5, kneeZ: -0.054, kneeX: 0.14, ankX: 0.175, neckY: 1.54, topY: 1.8, headZ: 0.003, zOff: -0.009, chestW: 0.19, chestD: 0.13, pelvisW: 0.16, arm: 0.05, leg: 0.08 } },
     body: { h: 1.80, sw: 1.05, girth: 1.1, limb: 1.05 },
     look: { skin: SKIN.light, hair: { style: 'short', color: 0x3a2618 }, beard: { style: 'short', color: 0x3a2618 }, top: 0xa0101e, sleeves: 'short', bottom: 0x111111, legs: 'shorts', shoes: 0xf5f5f5, prop: 'pint' },
     title: 'THE VOLLEY', fail: 'volleyed four vegetables at Ronnie. Ronnie headed them all into his mouth.',
@@ -291,7 +291,7 @@ export const SQUAD = {
     name: 'Aidan W', color: '#132257', voicePitch: 1.05, stayPut: true,
     model: './assets/squad/aidanw.glb', modelBody: { h: 1.68, girth: 1.1, bind: { sh: [0.20, 1.36, 0], el: [0.48, 1.37, 0], ha: [0.78, 1.37, 0], hipX: 0.10, hipY: 0.85, kneeY: 0.47, neckY: 1.44, topY: 1.68, headZ: 0.03, chestW: 0.19, chestD: 0.14, pelvisW: 0.16, arm: 0.05, leg: 0.08 } },
     // the detailed rig (tools/rig: autojoints.py, detail.py; js/rig.js), its bind = the rig's joints (tools/rig/chars.json)
-    rig: { on: true, model: './assets/squad/aidanw_rig.glb', bind: { sh: [0.2, 1.36, -0.023], el: [0.48, 1.352, -0.04], ha: [0.839, 1.367, -0.02], hipX: 0.1, hipY: 0.85, kneeY: 0.47, kneeX: 0.097, ankX: 0.129, neckY: 1.46, topY: 1.68, headZ: 0.009, zOff: -0.004, chestW: 0.19, chestD: 0.14, pelvisW: 0.16, arm: 0.05, leg: 0.08 } },
+    rig: { on: true, model: './assets/squad/aidanw_rig.glb', bind: { sh: [0.2, 1.36, -0.023], el: [0.48, 1.352, -0.04], ha: [0.839, 1.367, -0.02], hipX: 0.1, hipY: 0.85, kneeY: 0.47, kneeZ: -0.033, kneeX: 0.097, ankX: 0.129, neckY: 1.46, topY: 1.68, headZ: 0.009, zOff: -0.004, chestW: 0.19, chestD: 0.14, pelvisW: 0.16, arm: 0.05, leg: 0.08 } },
     body: { h: 1.68, sw: 0.95, girth: 1.05, limb: 0.9 },
     look: { skin: SKIN.light, hair: { style: 'short', color: 0x3a2618 }, top: 0x132257, sleeves: 'short', bottom: 0x222222, legs: 'trousers', shoes: 0xf5f5f5 },
     title: 'THE KNEE', fail: 'told Ronnie about his knee for so long Ronnie ate the physio\'s leaflet.',
@@ -325,7 +325,7 @@ export const SQUAD = {
     name: 'Ben', color: '#2f6fd6', voicePitch: 0.95,
     model: './assets/squad/ben.glb', modelBody: { h: 1.80, girth: 1.2, bind: { sh: [0.20, 1.40, 0], el: [0.50, 1.38, 0], ha: [0.90, 1.37, 0], hipX: 0.11, hipY: 0.88, kneeY: 0.48, neckY: 1.53, topY: 1.80, headZ: 0.05, chestW: 0.20, chestD: 0.14, pelvisW: 0.17, arm: 0.055, leg: 0.08 } },
     // the detailed rig (tools/rig: autojoints.py, detail.py; js/rig.js), its bind = the rig's joints (tools/rig/chars.json)
-    rig: { on: true, model: './assets/squad/ben_rig.glb', bind: { sh: [0.2, 1.4, -0.028], el: [0.5, 1.388, -0.051], ha: [0.899, 1.372, -0.026], wr: [0.699, 1.388, -0.036], hipX: 0.11, hipY: 0.88, kneeY: 0.48, kneeX: 0.131, ankX: 0.162, neckY: 1.55, topY: 1.8, headZ: 0.045, zOff: 0.031, chestW: 0.20, chestD: 0.14, pelvisW: 0.17, arm: 0.055, leg: 0.08 } },
+    rig: { on: true, model: './assets/squad/ben_rig.glb', bind: { sh: [0.2, 1.4, -0.028], el: [0.5, 1.388, -0.051], ha: [0.899, 1.372, -0.026], wr: [0.699, 1.388, -0.036], hipX: 0.11, hipY: 0.88, kneeY: 0.48, kneeZ: -0.011, kneeX: 0.131, ankX: 0.162, neckY: 1.55, topY: 1.8, headZ: 0.045, zOff: 0.031, chestW: 0.20, chestD: 0.14, pelvisW: 0.17, arm: 0.055, leg: 0.08 } },
     body: { h: 1.80, sw: 1.05, girth: 1.2, limb: 1.05 },
     look: { skin: SKIN.light, hair: { style: 'short', color: 0x4a2a16 }, top: 0xa8957a, sleeves: 'long', bottom: 0x4a6a9a, legs: 'trousers', shoes: 0xf5f5f5 },
     title: 'THE TRIP TO TURKEY', fail: 'took Ronnie to Turkey for a new hairline. Ronnie came back with a new hairline and four kebabs.',
