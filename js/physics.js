@@ -100,6 +100,10 @@ export function createPhysics(room) {
       let n = 0;
       while (acc >= STEP && n < 3) { world.step(STEP); acc -= STEP; n++; }
       if (n === 3) acc = 0;                     // (never more than 3 catch-up steps a frame: no spiral when lots of people go flying)
+      // (how far into the next step the frame is: something thrown about by the physics is drawn that far between its last
+      // two steps (ragdoll.js sync). At 60fps the 90Hz steps come 1, 2, 1, 2 a frame, and drawn as they stood a falling
+      // body juddered at 30Hz, its soft flesh kicked about with it: 2.31.294)
+      this.alpha = acc / STEP;
       return n;
     },
     STEP,

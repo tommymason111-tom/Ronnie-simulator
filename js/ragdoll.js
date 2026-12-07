@@ -198,7 +198,7 @@ export function partDefs(opts = {}) {
 }
 
 const _q = new THREE.Quaternion(), _q2 = new THREE.Quaternion(), _v = new THREE.Vector3(), _v2 = new THREE.Vector3();
-const _cv = new CANNON.Vec3(), _cv2 = new CANNON.Vec3();
+const _cv = new CANNON.Vec3(), _cv2 = new CANNON.Vec3(), _sq = new THREE.Quaternion();
 const Y_AXIS = new THREE.Vector3(0, 1, 0);
 
 export class Ragdoll {
@@ -1176,10 +1176,15 @@ export class Ragdoll {
   coarseOf(b) { const c = this.rig && this.rig.coarse; return c ? c[b] : b; }
   sync() {
     if (!this.bones) return;
+    // (thrown about by the physics: drawn between its last two steps, as far as the frame is into the next (physics.js
+    // alpha), so it moves as smoothly as the frames come, not in the steps' 1, 2, 1, 2 a frame)
+    const a = this.mode === 'ragdoll' ? Math.min(1, Math.max(0, this.physics.alpha || 0)) : 1;
     this.list.forEach((p, i) => {
-      const b = p.body, bone = this.bones[i];
-      bone.position.set(b.position.x, b.position.y, b.position.z);
-      bone.quaternion.set(b.quaternion.x, b.quaternion.y, b.quaternion.z, b.quaternion.w);
+      const b = p.body, bone = this.bones[i], P0 = b.previousPosition, Q0 = b.previousQuaternion;
+      if (a < 1 && P0 && Q0 && P0.distanceTo(b.position) < 0.5) {
+        bone.position.set(P0.x + (b.position.x - P0.x) * a, P0.y + (b.position.y - P0.y) * a, P0.z + (b.position.z - P0.z) * a);
+        _sq.set(Q0.x, Q0.y, Q0.z, Q0.w); bone.quaternion.set(b.quaternion.x, b.quaternion.y, b.quaternion.z, b.quaternion.w); bone.quaternion.copy(_sq.slerp(bone.quaternion, a));
+      } else { bone.position.set(b.position.x, b.position.y, b.position.z); bone.quaternion.set(b.quaternion.x, b.quaternion.y, b.quaternion.z, b.quaternion.w); }
       bone.scale.setScalar(1);
     });
     // getting fatter (players in multiplayer, as they go up the stages): the belly and waist swell, mostly forwards,

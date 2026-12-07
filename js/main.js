@@ -2318,7 +2318,7 @@ class SquadPuppet {
       this.placeTag(dt); return; }
     // (which way they face, from their head's turn alone: worked out from the look direction, it went wild whenever they
     // looked down at food or up at the ceiling, and their own emote camera ended up round the side or behind them)
-    const q = _avQ.set(...pose.q), f = new THREE.Vector3(0, 0, -1).applyQuaternion(q); _avE.setFromQuaternion(q, 'YXZ'); let yaw = _avE.y + Math.PI;      // (f: where they look, for the head's nod below)
+    const q = _avQ.set(...pose.q), f = new THREE.Vector3(0, 0, -1).applyQuaternion(q); (this.lookQ || (this.lookQ = new THREE.Quaternion())).copy(q); _avE.setFromQuaternion(q, 'YXZ'); let yaw = _avE.y + Math.PI;      // (f: where they look, for the head's nod below)
     if (this.emote && this.emote.active && this.p && this.p.self && this.emYaw != null) yaw = this.emYaw;      // (your own emote: you stay facing where you were when it started, so the camera in front of you stays in front of you)
     let dy = yaw - this.yaw; while (dy > Math.PI) dy -= 2 * Math.PI; while (dy < -Math.PI) dy += 2 * Math.PI;
     // (turning on a spring: speeds up and slows down smoothly. Eased straight in, a quick about-turn was fastest in its very
@@ -2347,7 +2347,15 @@ class SquadPuppet {
     // about) or to eat (hand up at the mouth), then drops back down
     const head = this.pos, chest = r.pos('chest', new THREE.Vector3());
     if (this.swingT > 0) this.swingT -= dt;
+    if (!em) r.pose.head.setFromAxisAngle(new THREE.Vector3(1, 0, 0), THREE.MathUtils.clamp(-Math.asin(f.y), -0.6, 0.6));
+    // (the flinch before the arms: leant after them, a bot shot holding the S&D gun took its hands 15cm off it, 2.31.294)
+    if (!em && c.flinchDir) c.applyFlinch(dt);      // (a hit: the flinch, leaning off the shot, on top of the pose (Search & Destroy: snd.js hitReact); it was only ever applied to the squad, so a player never showed it)
     for (const [side, h] of [['R', this.rh], ['L', this.lh]]) {
+      // (the gun's held where it is this frame: sndguns.js keeps the grip and front in the head's own frame, as they're placed
+      // from this same head and look after this. Reaching for last frame's gun, the hands trailed it by a frame walking and
+      // by a hand's width turning: 2.31.294)
+      const gh = this.gunHold; if (gh && side === 'R') this.fkNow = r.computeFK(this.fkNow || r.defs.map(() => ({ p: new THREE.Vector3(), q: new THREE.Quaternion() })));
+      if (gh && gh.lR && side === 'R') { gh.R.copy(gh.lR).applyQuaternion(this.lookQ).add(head); if (gh.L && gh.lL) gh.L.copy(gh.lL).applyQuaternion(this.lookQ).add(head); }
       if (this.gunHold && this.gunHold[side]) { this.ikDt = dt; this.reachArm(side, this.gunHold[side], 1); continue; }      // (SEARCH AND DESTROY: both hands on the gun, wherever its grip and front are)
       if (pose.flat && side === 'L') continue;                 // (phone players only have the one hand)
       // a VR hand: smoothed, with a little dead zone (a still hand is a still arm: tracking jitter and the uneven updates
@@ -2391,11 +2399,9 @@ class SquadPuppet {
       d.normalize();
       for (const n of ['uArm' + side, 'lArm' + side]) { const rest = r.pose[n].clone(); r.aim(n, d.x, d.y, d.z); r.pose[n].copy(rest.slerp(r.pose[n], w)); }
     }
-    if (!em) r.pose.head.setFromAxisAngle(new THREE.Vector3(1, 0, 0), THREE.MathUtils.clamp(-Math.asin(f.y), -0.6, 0.6));
     // hand tracking: their real fingers (sent only by players using it): how bent the fingers are, and the middle one
     if (!em && pose.fc && r.handPose) for (const [side, o] of [['R', 0], ['L', 5]]) { const hp = r.handPose['lArm' + side], s5 = pose.fc.slice(o, o + 5); if (!hp || s5[1] === '-') continue;
       const d = (i) => pose.fcv && pose.fcv[o + i] != null ? pose.fcv[o + i] : (s5.charCodeAt(i) - 48) / 9, curl = (d(1) + d(3) + d(4)) / 3, mid = d(2); hp.curl += (curl - hp.curl) * Math.min(1, dt * 15); hp.mid += (mid - hp.mid) * Math.min(1, dt * 15); hp.netF = r.frameNo; }      // (netF: gait.js leaves these fingers alone)
-    if (!em && c.flinchDir) c.applyFlinch(dt);      // (a hit: the flinch, leaning off the shot, on top of the pose (Search & Destroy: snd.js hitReact); it was only ever applied to the squad, so a player never showed it)
     r.animate(dt); r.sync(); if (em) this.emote.place(); c.fx.position.set(this.pos.x, 0, this.pos.z); this.placeTag(dt);
   }
   headPos() { return this.c.headPos(new THREE.Vector3()); }
@@ -2410,8 +2416,11 @@ class SquadPuppet {
   reachArm(side, target, w, out = 0.6) {
     const r = this.c.rag, U = r.parts['uArm' + side], L = r.parts['lArm' + side], kH = r.height / 1.68, Yax = new THREE.Vector3(0, 1, 0);
     // the shoulder: where the animation last put the upper arm (not where the physics has carried it on to since)
-    const q = r.animQuat('uArm' + side, new THREE.Quaternion());
-    const S = U.def.a.clone().sub(U.def.center).applyQuaternion(q).add(r.animPos('uArm' + side, new THREE.Vector3()));
+    // (holding the S&D gun: where this frame's pose puts it, as the gun's placed from this frame's head. From last frame's,
+    // the hands were a frame behind the gun running, 8cm at a sprint: 2.31.294)
+    const fi = this.gunHold && this.fkNow ? r.list.indexOf(U) : -1, F = fi >= 0 ? this.fkNow[fi] : null;
+    const q = F ? F.q.clone() : r.animQuat('uArm' + side, new THREE.Quaternion());
+    const S = U.def.a.clone().sub(U.def.center).applyQuaternion(q).add(F ? F.p : r.animPos('uArm' + side, new THREE.Vector3()));
     const L1 = U.def.a.distanceTo(U.def.b), L2 = Math.max(0.12, L.def.a.distanceTo(L.def.b) - 0.085 * kH);     // upper arm; forearm to the palm
     const toT = target.clone().sub(S), D = THREE.MathUtils.clamp(toT.length(), Math.abs(L1 - L2) + 0.02, L1 + L2 - 0.005), dir = toT.normalize();
     const a = (L1 * L1 - L2 * L2 + D * D) / (2 * D), hh = Math.sqrt(Math.max(0, L1 * L1 - a * a));
@@ -2422,8 +2431,14 @@ class SquadPuppet {
     let du = E.clone().sub(S).applyAxisAngle(Yax, -this.yaw).normalize(), dl = T.clone().sub(E).applyAxisAngle(Yax, -this.yaw).normalize();
     // (eased from last frame, so the elbow never flicks from one side to the other)
     const ik = this.ik || (this.ik = {}), prev = ik[side];
-    if (prev) { const ke = 1 - Math.exp(-(this.ikDt || 1 / 72) * 30); du = prev.u.lerp(du, ke).normalize(); dl = prev.l.lerp(dl, ke).normalize(); }
-    ik[side] = { u: du.clone(), l: dl.clone() };
+    const ke = prev ? 1 - Math.exp(-(this.ikDt || 1 / 72) * 30) : 1, pb = perp.clone().applyAxisAngle(Yax, -this.yaw);
+    if (prev && this.gunHold && prev.p) {
+      // (on the S&D gun only the way the elbow points is eased: the arm's still solved to end right on the grip, so a hand on
+      // a gun swinging up or down, or into the sprint, stays on it, not a hand's width behind it, 2.31.294)
+      pb.copy(prev.p).lerp(pb, ke); const dB = dir.clone().applyAxisAngle(Yax, -this.yaw); pb.addScaledVector(dB, -pb.dot(dB));
+      if (pb.lengthSq() > 1e-6) { pb.normalize(); const Eb = dB.clone().multiplyScalar(a).addScaledVector(pb, hh); du = Eb.clone().normalize(); dl = dB.multiplyScalar(D).sub(Eb).normalize(); }
+    } else if (prev) { du = prev.u.lerp(du, ke).normalize(); dl = prev.l.lerp(dl, ke).normalize(); }
+    ik[side] = { u: du.clone(), l: dl.clone(), p: pb };
     // (part way from the animation's arm to the reach: along the same way round as last frame. Taken the short way each
     // frame, an arm whose animation and reach are half a turn apart (Lewis's, raised to eat) flipped to the other way
     // round for a frame now and then: his forearm jumped 30cm and back, 2.31.282)

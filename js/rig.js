@@ -443,7 +443,10 @@ function cutChin(geo, P, J) {
 // line and off it (taken as forearm, it was torn off the arm above it). Every rigged body, at load (tests/forearm.test.mjs)
 const ELB_A = 0.04, ELB_B = 0.035, ELB_RAMP = 0.035, WRI_A = 0.035, WRI_RAMP = 0.04, ARM_R = 0.1;
 const KNE_A = 0.05, KNE_B = 0.04, KNE_RAMP = 0.04, ANK_A = 0.04, ANK_RAMP = 0.04, SHIN_R = 0.12;
-const SHO_A = 0.1, SHO_RAMP = 0.08, HIP_A = 0.14, HIP_RAMP = 0.08, THIGH_R = 0.16;
+// (the shoulder's skin eased onto the upper arm over the deltoid's length (14cm) where the arm's long enough to keep some
+// of it whole above the elbow's band, else over 8cm: eased in over 8cm, Tommy's arm raised to his mouth folded the top of
+// its sleeve inside out)
+const SHO_A = 0.1, SHO_RAMP = 0.14, SHO_CORE = 0, HIP_A = 0.14, HIP_RAMP = 0.08, THIGH_R = 0.16;
 const _tr = [0, 0];
 const ARMRING = /^(upperarm|forearm|elbow_corr|wrist_corr)_[lr]_/, LEGRING = /^(thigh|shin|knee_corr)_[lr]_/;
 function limbSpecs(rag, names, ND) {
@@ -457,7 +460,7 @@ function limbSpecs(rag, names, ND) {
       const sh = P('uArm').def.a, el = P('lArm').def.a, wr = ha.wrist;
       // (not on a model rigged with its elbow bent square (Lewis's, 96 degrees; the rest 4-26): the crook's skin is on both
       // bones there, and its upper arm's rings taken whole tore at the crease)
-      if (el.clone().sub(sh).angleTo(wr.clone().sub(el)) < 0.8) out.push({ key: 'upper arm', a: sh, b: el, next: [el, wr], mid: [U, UT], prox: null, dist: [], re: /^upperarm_[lr]_/, R: ARM_R, start: SHO_A, ramp1: SHO_RAMP, end: ELB_A, ramp2: 0.005 });      // (to the elbow's band: the forearm's takes it from there)
+      if (el.clone().sub(sh).angleTo(wr.clone().sub(el)) < 0.8) out.push({ key: 'upper arm', a: sh, b: el, next: [el, wr], mid: [U, UT], prox: null, dist: [], re: /^upperarm_[lr]_/, R: ARM_R, start: SHO_A, ramp1: sh.distanceTo(el) - ELB_A - 0.005 - SHO_A - SHO_RAMP >= SHO_CORE ? SHO_RAMP : 0.08, end: ELB_A, ramp2: 0.005 });      // (to the elbow's band: the forearm's takes it from there)
       out.push({ key: 'forearm', a: el, b: wr, prev: sh, mid: [F, FT], prox: [U, UT], dist: [HD, ...fg], re: ARMRING, R: ARM_R, JA: ELB_A, JB: ELB_B, JR: ELB_RAMP, end: WRI_A, ramp2: WRI_RAMP, split: true }); }
     if (P('uLeg') && P('lLeg') && [TH, THT, SH].every(i => i >= 0)) {
       const hip = P('uLeg').def.a, kn = P('lLeg').def.a, an = fa ? fa.ankle : P('lLeg').def.b;
@@ -822,7 +825,10 @@ export class ClipLayer {
     }
     // the hands' turn at the wrist (the fingers are left to gait.js / the game)
     if (r.handPose) for (const S of ['L', 'R']) { const hp = r.handPose['lArm' + S]; if (!hp) continue; const b = this.baseRoot.getObjectByName('hand' + S).quaternion; _q.copy(b);
-      if (this.curW > 0) _q.slerp(this.oneRoot.getObjectByName('hand' + S).quaternion, this.curW); hp.q.copy(I).slerp(_q, k * 0.7); }
+      if (this.curW > 0) _q.slerp(this.oneRoot.getObjectByName('hand' + S).quaternion, this.curW); hp.q.copy(I).slerp(_q, k * 0.7);
+      // (the throwing hand opens as it lets go: straight fingers, not the walk's soft curl. Half-curled through the swing, the
+      // scans' fingers folded their skin inside out between the ring and little fingers, 2.31.293)
+      if (S === 'R' && this.cur === 'throw' && this.curW > 0) { const o = 1 - this.curW * k; hp.curl *= o; hp.mid *= o; } }
   }
 }
 // give a rigged ragdoll its clip layer once the clips have loaded
