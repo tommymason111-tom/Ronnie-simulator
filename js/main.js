@@ -820,6 +820,8 @@ function newGame(id, why) {
     const rc = director.receipt; if (rc && rc.parent === camera) { camera.remove(rc); rc.visible = false; } }
   setPaused(false); attackFx.removeAll(); SEL.mode = id; if (warm) { warm = null; warmUI.draw(); }
   const tag = document.getElementById('ready-tag'); if (tag && PAUSE_MODES[id]) tag.textContent = tag.textContent.replace(/·.*$/, '· ' + PAUSE_MODES[id][1]);
+  for (const q of net.players.values()) if (q.avatar && q.avatar.fresh) try { q.avatar.fresh(); } catch (e) { console.warn('fresh', e); }      // (nobody left lying about by the last game: SquadPuppet.fresh)
+  if (selfBody && selfBody.fresh) try { selfBody.fresh(); } catch (e) {}
   sfxNewGame(); director.start(id); mpAfterStart(); rewarm(); if (director.imposter) director.imposter.needSpawn = 2; else { respawnPlayer(); if (director.snd) director.snd.toStart(); }      // (S&D: back to my team's start, never the pub door)
   setTimeout(() => { try { sweep(scene); } catch (e) {} }, 1500);      // (Imposter puts everyone round the bell)
   if (why) showBanner(why, (PAUSE_MODES[id] ? PAUSE_MODES[id][1] : id.toUpperCase()));
@@ -2516,6 +2518,18 @@ class SquadPuppet {
     const part = r.parts.head, p = at || part.body.position; r.hit(part, new THREE.Vector3(p.x, p.y, p.z), imp);
   }
   doEmote(id) { if (this.down > 0) return; this.emote.start(id); }
+  // a new game in the same room (newGame: the host changes the game, PLAY AGAIN): nothing the last game did to this body
+  // carries over. Shot dead in Search & Destroy (down for the round: 1e6), an Imposter body, ghost or red IMPOSTER tag,
+  // flat at the bomb, hidden, no tag: the owner's room went from a game to THE WHOLE SQUAD with people lying on the floor
+  // and red IMPOSTER tags (2.31.295). Up where they are, drawn from their next pose
+  fresh() {
+    this.impBody = this.impHidden = this.impRed = this.impLaid = false; this.layK = 0; this.prone = this.proneAt = null; this.proneK = 0;
+    this.tagTeam = null; this.noTag = false; this.gunHold = null;
+    if (this.impOff) { this.impOff = false; this.impVis(true); }
+    const c = this.c, r = c.rag; if (!r) return;
+    if (this.down > 0 || r.mode !== 'anim') { this.down = 0; c.state = 'idle'; if (c.setIdlePose) c.setIdlePose(c.t || 0); if (r.pose && r.pose.head) r.pose.head.identity(); r.setMode('anim'); this.first = true; }
+    if (r.group) r.group.visible = true; if (c.fx) c.fx.visible = true;
+  }
   dispose() { scene.remove(this.tag); this.tagTex.dispose(); this.emote.dispose(); this.c.dispose(); }
 }
 // NOTIFICATIONS DON'T PILE UP (a phone or computer): every frame, the things that pop up on the screen are sorted out

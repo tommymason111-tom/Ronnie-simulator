@@ -1089,6 +1089,7 @@ body.imposter.flat #imp-tasks { display: block; } #imp-tasks.imp { border-color:
   }
   dispose() {
     if (this.film) this.film.stop();
+    if (this.replay && this.replay.playing) { this.replay.playing.onDone = null; this.replay.stop(); }      // (a new game while the kill replay played: its stand-ins went, and everyone it hid came back. Left, they stayed hidden, 2.31.295)
     document.body.classList.remove('imp-meeting');
     for (const gp of (this.ghostPups || new Map()).values()) gp.dispose(); this.ghostPups = null; if (this.ghostEl) { this.ghostEl.remove(); this.ghostEl = null; } this.g.player.ghost = false; this.g.player.camLift = 0;
     this.dim(false); if (this.camsGame) { this.camsGame.dispose(); this.camsGame = null; } disposeCamFeeds(this.g.renderer);
