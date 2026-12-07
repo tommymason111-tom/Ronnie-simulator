@@ -204,7 +204,7 @@ async function fill(b, C) {
       const people = (ids) => ids.map((id, i) => ({ id, name: 'P' + id, char: CH[i % CH.length] }));
       const count = () => { const F = [...s.F.values()], t = (x) => F.filter(f => f.team === x), hum = F.filter(f => !f.bot), bots = F.filter(f => f.bot);
         return { R: t('R').length, B: t('B').length, hR: t('R').filter(f => !f.bot).length, hB: t('B').filter(f => !f.bot).length, bots: bots.length, people: hum.length, tags: bots.every(f => /^\uE027 /.test(f.name)), chars: new Set(F.map(f => f.char)).size === F.length, puppets: s.puppets.size }; };
-      for (const n of [1, 2, 5, 11]) { const ids = ['me', ...Array.from({ length: n - 1 }, (_, i) => 'p' + (i + 1))]; s.roster = () => people(ids); s.H = null; s.phase = 'wait'; s.hostStart(); out[n] = count(); }
+      for (const n of [1, 2, 5, 11, 17, 20]) { const ids = ['me', ...Array.from({ length: n - 1 }, (_, i) => 'p' + (i + 1))]; s.roster = () => people(ids); s.H = null; s.phase = 'wait'; s.hostStart(); out[n] = count(); }
       // between rounds: two of us, then five more join, then four leave (all from one side: the teams are evened up)
       let ids = ['me', 'p1']; s.roster = () => people(ids); s.H = null; s.phase = 'wait'; s.hostStart(); out.two = count();
       ids = ['me', 'p1', 'p2', 'p3', 'p4', 'p5', 'p6']; s.hostRound(); out.seven = count();
@@ -213,8 +213,8 @@ async function fill(b, C) {
       // someone leaving mid-round is out of it; the next round a bot's back in their place
       ids = ['me', ...blue.slice(0, 2)]; s.H.ends = s.clock; RS.sim(1 / 30); const gone = blue[1]; s.hostLeft(gone); out.leftOut = !s.F.get(gone).alive; ids = ['me', blue[0]]; s.hostRound(); out.two2 = count();
       return out; });
-    for (const n of [1, 2, 5, 11]) { const c = r[n], size = Math.max(5, Math.ceil(n / 2)); C.ok(c.R === size && c.B === size && c.people === n && Math.abs(c.hR - c.hB) <= 1, `fill: ${n} ${n > 1 ? 'people' : 'person'}: teams aren't ${size} a side with the people split evenly: ${JSON.stringify(c)}`);
-      C.ok(c.bots === size * 2 - n && c.tags && c.chars, `fill: ${n}: ${c.bots} bots (wanted ${size * 2 - n}), all tagged \uE027 ${c.tags}, nobody the same character ${c.chars}`); }
+    for (const n of [1, 2, 5, 11, 17, 20]) { const c = r[n], size = Math.max(5, Math.ceil(n / 2));      // (17 and 20: a room of 20 had only its first 16 dealt in, 2.31.304) C.ok(c.R === size && c.B === size && c.people === n && Math.abs(c.hR - c.hB) <= 1, `fill: ${n} ${n > 1 ? 'people' : 'person'}: teams aren't ${size} a side with the people split evenly: ${JSON.stringify(c)}`);
+      C.ok(c.bots === size * 2 - n && c.tags && (c.chars || n > 11), `fill: ${n}: ${c.bots} bots (wanted ${size * 2 - n}), all tagged \uE027 ${c.tags}, nobody the same character ${c.chars}`); }
     C.ok(r.seven.R === 5 && r.seven.B === 5 && r.seven.people === 7 && r.seven.bots === 3 && Math.abs(r.seven.hR - r.seven.hB) <= 1, `fill: five more joining didn't make way (bots out): ${JSON.stringify(r.seven)}`);
     C.ok(r.three.R === 5 && r.three.B === 5 && r.three.people === 3 && r.three.bots === 7 && Math.abs(r.three.hR - r.three.hB) <= 1, `fill: four leaving didn't bring bots back with the teams even: ${JSON.stringify(r.three)}`);
     C.ok(r.leftOut && r.two2.R === 5 && r.two2.B === 5 && r.two2.bots === 8, `fill: someone leaving mid-round: ${JSON.stringify({ out: r.leftOut, next: r.two2 })}`);

@@ -43,7 +43,7 @@ export function workerWith(consts) {
 export const SLOW_MACHINE = { SILENT_MS: +(process.env.ST_SILENT_MS || 600000) };
 
 // ---- a light player (no game): a real player as far as the room and everyone's game can tell
-export function lightPlayer(url, code, { name, char = 'ethan', build = '', seed = 1, sd = null, still = 0.4, anchor = null } = {}) {
+export function lightPlayer(url, code, { name, char = 'ethan', build = '', seed = 1, sd = null, still = 0.4, anchor = null, hz20 = process.env.ST_HZ20 === '1' } = {}) {
   const pid = Array.from({ length: 10 }, (_, k) => 'abcdefghjkmnpqrstuvwxyz23456789'[Math.floor((Math.sin(seed * 91.7 + k * 13.1) * 0.5 + 0.5) * 31) % 31]).join('');
   let s = seed >>> 0; const rnd = () => { s = (s + 0x6D2B79F5) >>> 0; let t = s; t = Math.imul(t ^ (t >>> 15), t | 1); t ^= t + Math.imul(t ^ (t >>> 7), t | 61); return ((t ^ (t >>> 14)) >>> 0) / 4294967296; };
   const st = { id: null, hostId: null, got: 0, gotB: 0, byType: {}, sent: 0, sentB: 0, opened: 0, closes: [], refused: null, welcome: null, sdLog: [], poses: new Map(), team: null, alive: true, kills: 0, shots: 0, hits: 0, reloads: 0, switches: 0 };
@@ -61,11 +61,11 @@ export function lightPlayer(url, code, { name, char = 'ethan', build = '', seed 
   };
   const on = (m) => {
     const t = m.t;
-    if (t === 'welcome') { st.id = m.id; st.hostId = m.hostId; st.welcome = m; return; }
+    if (t === 'welcome') { st.id = m.id; st.hostId = m.hostId; st.welcome = m; st.others = new Set((m.players || []).map(q => q.id)); return; }
     if (t === 'refused') { st.refused = m.why || '?'; return; }
     if (t === 'host') { st.hostId = m.id; return; }
-    if (t === 'join') { send({ t: 'hi', to: m.id, name, char, v: build }); send({ t: 'ready', r: 1, to: m.id }); return; }
-    if (t === 'leave') { st.poses.delete(m.id); return; }
+    if (t === 'join') { st.others && st.others.add(m.id); send({ t: 'hi', to: m.id, name, char, v: build }); send({ t: 'ready', r: 1, to: m.id }); return; }
+    if (t === 'leave') { st.poses.delete(m.id); st.others && st.others.delete(m.id); return; }
     if (t === 'rcheck' && typeof m.k === 'string') { setTimeout(() => send({ t: 'rready', k: m.k, r: 1 }), 150 + rnd() * 300); return; }
     if (t === 'p' && m.f && Array.isArray(m.h)) { st.poses.set(m.f, { x: m.h[0], z: m.h[2], y: m.h[1] }); if (!P.anchor) { P.anchor = { x: m.h[0], z: m.h[2], y: m.h[1] }; P.x = P.anchor.x + (rnd() - 0.5) * 3; P.z = P.anchor.z + (rnd() - 0.5) * 3; } return; }
     if (SD_HOST.has(t) && m.f === st.hostId) {
@@ -109,6 +109,8 @@ export function lightPlayer(url, code, { name, char = 'ethan', build = '', seed 
     const yaw = P.yaw, qy = Math.sin(yaw / 2), qw = Math.cos(yaw / 2), fx = -Math.sin(yaw), fz = -Math.cos(yaw), rx = Math.cos(yaw), rz = -Math.sin(yaw), y0 = (P.anchor.y || 1.62) - 1.62;
     const m = { t: 'p', c: char, h: [r3(P.x), r3(y0 + 1.62), r3(P.z)], q: [0, r2(qy), 0, r2(qw)], l: [r3(P.x), r3(y0 + 1.62), r3(P.z)], rh: [r3(P.x + fx * 0.4 + rx * 0.18), r3(y0 + 1.41), r3(P.z + fz * 0.4 + rz * 0.18)], s: 1, st: 0, flat: 1 };
     const key = JSON.stringify(m), changed = key !== P.last;
+    const per = hz20 || !st.others || st.others.size < 10 ? 50 : 1000 / 15;      // (the game's rate, net.js: 15 a second with 10 or more others; ST_HZ20=1 the game before 2.31.300)
+    P.acc = Math.min(2 * per, (P.acc || 0) + 50); if (P.acc < per - 0.01) return; P.acc -= per;
     if (changed || P.moved || now - P.lastAt > 1000) { P.moved = changed; P.last = key; P.lastAt = now; m.ts = Math.round(now - P.t0 + 1e6); send(m); }
     void moving;
   };

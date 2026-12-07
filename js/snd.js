@@ -468,7 +468,7 @@ export class SearchDestroy {
     if (k === 'sdDrop') return this.dropNews(m);
     if (k === 'sdGlass') { const i = Number(m.i); if (Number.isInteger(i)) this.breakGlass(i); return; }
     if (k === 'sdHp') { const f = this.F.get(String(m.id)); if (f) { if (finite(m.hp)) f.hp = clamp(m.hp, 0, SD.HP); if (finite(m.ar)) f.ar = clamp(m.ar, 0, SD.AR_MAX); } return; }
-    if (k === 'sdBots') { if (!Array.isArray(m.b)) return; for (const e of m.b.slice(0, 12)) { if (!Array.isArray(e) || e.length < 6) continue; const [id, x, z, yaw, pitch, fl] = e; if (!finite(x, z, yaw, pitch) || Math.abs(x) > 1e3 || Math.abs(z) > 1e3) continue; const f = this.F.get(String(id)); if (!f || !f.bot) continue;
+    if (k === 'sdBots') { if (!Array.isArray(m.b)) return; for (const e of m.b.slice(0, SD.MAX)) { if (!Array.isArray(e) || e.length < 6) continue; const [id, x, z, yaw, pitch, fl] = e; if (!finite(x, z, yaw, pitch) || Math.abs(x) > 1e3 || Math.abs(z) > 1e3) continue; const f = this.F.get(String(id)); if (!f || !f.bot) continue;
         const bp = this.botPose.get(f.id) || { x, z, yaw, pitch, dx: x, dz: z }; bp.tx = x; bp.tz = z; bp.tyaw = yaw; bp.pitch = pitch; bp.fl = fl | 0; if (Math.hypot(bp.x - x, bp.z - z) > 3) { bp.x = x; bp.z = z; } this.botPose.set(f.id, bp); } return; }
     if (k === 'sdState') { if (m.round) this.startRound(m.round, true); const f = m.fs && typeof m.fs === 'object' ? m.fs : {};
       for (const id in f) { const F = this.F.get(id), e = f[id]; if (!F || !Array.isArray(e)) continue; F.alive = !!e[0]; if (finite(e[1])) F.hp = e[1]; if (finite(e[2])) F.ar = e[2]; if (gunOk(e[3])) F.gun = e[3];
@@ -512,7 +512,8 @@ export class SearchDestroy {
     if (!m || !Array.isArray(m.list)) return;
     this.roundMsg = m; this.as = m.as === 'att2' ? 'att2' : 'att'; this.panel.close(true); this.closePicker(); this.endAct();
     const keep = new Map(this.F); this.F.clear();
-    for (const e of m.list.slice(0, 16)) { if (!Array.isArray(e) || e[0] == null) continue; const id = String(e[0]), team = e[3] === 'B' ? 'B' : 'R', was = keep.get(id);
+    for (const e of m.list.slice(0, SD.MAX)) { if (!Array.isArray(e) || e[0] == null) continue;      // (everyone in the round: it was the first 16, from rooms of 12, and in a room of 20 the last four were never dealt in)
+      const id = String(e[0]), team = e[3] === 'B' ? 'B' : 'R', was = keep.get(id);
       const gn = m.gn && typeof m.gn === 'object' ? gunOk(m.gn[id]) : null, c = (k) => was ? was[k] || 0 : 0;
       this.F.set(id, { id, name: String(e[1] || 'PLAYER').slice(0, 22), char: String(e[2] || 'ronnie').slice(0, 20), team, bot: !!e[4], alive: true, hp: SD.HP, ar: 0, gun: gn || (was ? was.gun : FREE_GUN), load: { P: null, S: FREE_GUN },
         k: c('k'), d: c('d'), a: c('a'), pl: c('pl'), df: c('df'), mvp: c('mvp'), hs: c('hs'), dmg: c('dmg'), rk: 0, moved: Array.isArray(m.mv) && m.mv.map(String).includes(id) }); }

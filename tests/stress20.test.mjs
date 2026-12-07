@@ -83,7 +83,7 @@ const RUN = {
 
   // ---- 20 all moving: how smoothly everyone's drawn
   async D(C) {
-    const R = await stressRoom({ place: PLACE, mode: 'everyone', guests: 2, fakes: +(process.env.ST_FAKES || 8), light: +(process.env.ST_LIGHT || 7) });
+    const R = await stressRoom({ place: PLACE, mode: 'everyone', guests: 1, fakes: +(process.env.ST_FAKES || 10), light: +(process.env.ST_LIGHT || 7) });
     try {
       for (const [i, p] of R.pages.entries()) await pilot(p, 11 + i, { chat: false, punch: false, throwFood: false });
       await sleep(4000); await traceOn(R.pages, true); await sleep(SECS * 1000); const tr = await traces(R.pages); await traceOn(R.pages, false);
@@ -98,8 +98,8 @@ const RUN = {
 
 // S&D with 20: each round's end checked on every real game; E adds the chaos
 async function sd(C, tag, { chaos = false } = {}) {
-  const nets = chaos ? { H: 'wifi', G1: 'g4', G2: 'wifiweak', F: 'wifi', FK: 'wifi' } : {};
-  const R = await stressRoom({ place: PLACE, mode: 'snd', guests: 2, fakes: +(process.env.ST_FAKES || 9), light: +(process.env.ST_LIGHT || 6), nets, lightNet: chaos ? 'g4' : 'lan' });
+  const nets = chaos ? { H: 'wifi', G1: 'g4', F: 'wifiweak', FK: 'wifi' } : {};
+  const R = await stressRoom({ place: PLACE, mode: 'snd', guests: 1, fakes: +(process.env.ST_FAKES || 10), light: +(process.env.ST_LIGHT || 7), nets, lightNet: chaos ? 'g4' : 'lan' });
   const T0 = Date.now(); let rounds = 0, checked = 0;
   try {
     const n = R.pages.length + R.fakes + R.lights.length; say(`${tag}: ${n} players (${R.pages.length} real games, ${R.fakes} fakes, ${R.lights.length} light) in S&D at ${PLACE}`);
@@ -109,13 +109,14 @@ async function sd(C, tag, { chaos = false } = {}) {
       const h = await sdLook(R.H); if (!h || h.err) continue;
       // chaos once the first round's live: lines cut and back, a real game's network out, a light player frozen
       if (chaos && !chaosDone && h.phase === 'live') { chaosDone = true;
-        R.lights[0] && R.lights[0].cut(2500); R.lights[1] && R.lights[1].freeze(10000); R.host.links.outage('G2', 6000); R.host.links.cut('G1');
-        say(`${tag}: chaos: light 1 cut (back in 2.5s), light 2 frozen 10s, G2's network out 6s, G1's line cut`); }
+        R.lights[0] && R.lights[0].cut(2500); R.lights[1] && R.lights[1].freeze(10000); R.host.links.outage('F', 6000); R.host.links.cut('G1');
+        say(`${tag}: chaos: light 1 cut (back in 2.5s), light 2 frozen 10s, the fakes' page's network out 6s, G1's line cut`); }
       const ends = h.sc ? h.sc.R + h.sc.B : 0;
       if (ends > lastEnd) { lastEnd = ends; rounds++;
         await sleep(chaos ? 4000 : 1500);      // (everyone's heard the end of the round)
         const looks = []; for (const p of R.pages) looks.push(await sdLook(p));
         const bad = sdAgree(looks, { hp: false }); checked++;
+        const nf = Object.keys(looks[0].F).length; C.ok(nf >= Math.min(20, n), `${tag} round ${looks[0].round}: only ${nf} fighters for ${n} players (everyone must be dealt in)`);
         say(`${tag}: round ${looks[0].round} over ${JSON.stringify(looks[0].sc)}; ${Object.keys(looks[0].F).length} fighters; ${bad.length ? 'DISAGREE: ' + bad.slice(0, 6).join(' | ') : 'every game agrees'}`);
         C.ok(!bad.length, `${tag} round ${looks[0].round}: games disagree: ${bad.slice(0, 8).join(' | ')}`);
         const seqs = R.lights.filter((l, i) => !(chaos && i < 2)).map(l => JSON.stringify(l.st.sdLog.filter(e => e[0] !== 'sdState')));
