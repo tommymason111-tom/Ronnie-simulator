@@ -24,6 +24,8 @@ const WHOLE = { restaurant: 'restaurant', bedroom: 'bedroom' };
 // -28 LUFS (quieter rooms lower); this sits them about 17 dB under the old synthesised beds (2.31.104: the pub's
 // murmur, Lidl's radio, the restaurant's piano), very quiet, under everything
 export const LEVEL = 0.022;
+// the outdoor beds (birds, traffic, breeze, car parks, the garden) sit a further -10 dB down (x0.316; owner 2026-12-07: too loud, wind especially), and every bed ducks to 0.4 under any voice
+const OUTDOOR_K = { beergarden: 0.316, pubcarpark: 0.316, lidlcarpark: 0.316, lewisfront: 0.316, garden: 0.316 };
 const BLEED = 0.18, FADE = 3.0, TAU = 1.0, MAX_ZONES = 3, KEEP = 4, CELL = 0.25, RATE = 32000, SEAM = 1.5;
 
 let room = null, place = null, listener = null, manual = false, timer = null, lastT = 0, own = null, map = null;
@@ -130,12 +132,12 @@ function tick() {
 }
 function apply(ctx) {
   const t = ctx.currentTime, want = Object.keys(W).filter(k => CLIP[k] && (W[k] > 0.003 || TGT[k] > 0)).sort((a, b) => Math.max(W[b], TGT[b] || 0) - Math.max(W[a], TGT[a] || 0)).slice(0, MAX_ZONES);
-  const out = ambienceOut(), duck = voicesBusy() ? 0.55 : 1;
+  const out = ambienceOut(), duck = voicesBusy() ? 0.4 : 1;
   for (const id of want) {
     const z = Z[id] || (Z[id] = { id, clip: CLIP[id], g: null, srcs: [], next: 0 });
     const C = CACHE[z.clip]; if (C) C.used = t;
     if (!z.g) { if (!C) load(z.clip); else if (C.bufs) play(ctx, z, C.bufs, out); }
-    if (z.g) { z.g.gain.setTargetAtTime(W[id] * LEVEL * duck, t, 0.12); vary(ctx, z, t); }
+    if (z.g) { z.g.gain.setTargetAtTime(W[id] * LEVEL * (OUTDOOR_K[id] || 1) * duck, t, 0.12); vary(ctx, z, t); }
   }
   for (const id in Z) if (!want.includes(id) && Z[id].g) stop(ctx, Z[id]);
 }

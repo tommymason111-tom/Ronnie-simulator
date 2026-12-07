@@ -25,9 +25,9 @@
 
   // ---- the time of day and weather you picked (WEATHER & TIME, kept on this device; ?wx= / ?tod= for tests)
   function readSky() {
-    let w = 'auto', tm = 'cycle', tod = 0.36;
-    try { const sv = JSON.parse(localStorage.getItem('rs_wx') || '{}'); if (sv.w) w = sv.w; if (sv.t) tm = sv.t; } catch (e) {}
-    try { const q = new URLSearchParams(location.search); if (q.get('wx')) w = q.get('wx'); if (q.get('tm')) tm = q.get('tm'); if (q.get('tod') != null && isFinite(+q.get('tod'))) { tm = 'fixed'; tod = ((+q.get('tod') % 1) + 1) % 1; } } catch (e) {}
+    let w = 'clear', tm = 'cycle', tod = 0.36;
+    try { const sv = JSON.parse(localStorage.getItem('rs_wx') || '{}'); if (sv.t) tm = sv.t; } catch (e) {}
+    try { const q = new URLSearchParams(location.search); if (q.get('tm')) tm = q.get('tm'); if (q.get('tod') != null && isFinite(+q.get('tod'))) { tm = 'fixed'; tod = ((+q.get('tod') % 1) + 1) % 1; } } catch (e) {}
     const TIMES = { dawn: 0.243, morning: 0.36, noon: 0.5, afternoon: 0.63, dusk: 0.757, night: 0.88, midnight: 0 }; if (TIMES[tm] != null) tod = TIMES[tm];
     const sun = -Math.cos(tod * Math.PI * 2);
     return { night: clamp((0.12 - sun) / 0.32, 0, 1), dusk: clamp(1 - Math.abs(sun - 0.05) / 0.3, 0, 1),

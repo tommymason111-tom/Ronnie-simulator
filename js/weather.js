@@ -24,24 +24,12 @@ import { weatherSound, thunder } from './audio.js';
 // ---------------------------------------------------------------- the kinds of weather
 // cloud cover, how dark it gets, rain, snow, hail, wind, fog, lightning, heat (all 0..1); fine: drizzle-sized drops
 export const WEATHERS = {
-  clear: { ico: '\uE085', name: 'SUNNY', cloud: 0.06, wind: 0.12 },
-  cloudy: { ico: '\uE085', name: 'CLOUDY', cloud: 0.58, dark: 0.06, wind: 0.25 },
-  overcast: { ico: '\uE086', name: 'OVERCAST', cloud: 0.97, dark: 0.24, wind: 0.2 },
-  drizzle: { ico: '\uE087', name: 'DRIZZLE', cloud: 0.94, dark: 0.28, rain: 0.3, fog: 0.3, wind: 0.15, fine: 1 },
-  rain: { ico: '\uE087', name: 'RAIN', cloud: 1, dark: 0.4, rain: 0.6, wind: 0.3, fog: 0.15 },
-  heavy: { ico: '\uE09F', name: 'DOWNPOUR', cloud: 1, dark: 0.55, rain: 1, wind: 0.45, fog: 0.32 },
-  storm: { ico: '\uE087', name: 'THUNDERSTORM', cloud: 1, dark: 0.72, rain: 0.9, wind: 0.8, fog: 0.25, bolt: 1 },
-  fog: { ico: '\uE086', name: 'FOG', cloud: 0.8, dark: 0.12, fog: 1, wind: 0.03 },
-  snow: { ico: '\uE087', name: 'SNOW', cloud: 0.95, dark: 0.18, snow: 0.85, wind: 0.22, fog: 0.3 },
-  hail: { ico: '\uE09C', name: 'HAIL', cloud: 1, dark: 0.5, hail: 1, wind: 0.45, fog: 0.12 },
-  windy: { ico: '\uE088', name: 'GALE', cloud: 0.45, dark: 0.05, wind: 1 },
-  heatwave: { ico: '\uE0A3', name: 'HEATWAVE', cloud: 0, heat: 1, wind: 0.05 },
+  // THE OWNER'S RULE (2026-12-07): no changing weather. Only a clear sky (sunny by day, moon and stars at night). No rain, wind, fog, cloud banks.
+  clear: { ico: '\uE085', name: 'CLEAR', cloud: 0, wind: 0 },
 };
 const KEYS = ['cloud', 'dark', 'rain', 'snow', 'hail', 'wind', 'fog', 'bolt', 'heat', 'fine'];
 // what AUTO moves on to next (and how often): mostly fair, the odd shower, now and then something wild
-const NEXT = { clear: ['clear', 'cloudy', 'cloudy', 'windy', 'heatwave'], cloudy: ['clear', 'clear', 'overcast', 'windy', 'drizzle'], overcast: ['cloudy', 'drizzle', 'rain', 'fog', 'snow'],
-  drizzle: ['overcast', 'rain', 'cloudy'], rain: ['drizzle', 'heavy', 'overcast', 'hail'], heavy: ['rain', 'storm', 'rain'], storm: ['heavy', 'rain'], fog: ['overcast', 'cloudy', 'clear'],
-  snow: ['overcast', 'snow', 'cloudy'], hail: ['rain', 'overcast'], windy: ['cloudy', 'clear', 'rain'], heatwave: ['clear', 'cloudy'] };
+const NEXT = { clear: ['clear'] };
 // times you can pick (0 = midnight, 0.5 = midday); CYCLE runs a whole day in DAY_SECS (the night goes by quicker)
 export const TIMES = { cycle: ['\uE006', 'DAY CYCLE'], dawn: ['\uE085', 'SUNRISE', 0.243], morning: ['\uE085', 'MORNING', 0.36], noon: ['\uE085', 'MIDDAY', 0.5], afternoon: ['\uE00B', 'AFTERNOON', 0.63], dusk: ['\uE085', 'SUNSET', 0.757], night: ['\uE084', 'NIGHT', 0.88], midnight: ['\uE084', 'MIDNIGHT', 0.0] };
 const DAY_SECS = 1200;
@@ -467,10 +455,10 @@ export function setupWeather({ renderer, scene, room, camera, place }) {
   const outdoor = OUTDOOR.has(place), PL = PLACE[place] || PLACE.bedroom;
   const S = { want: 'auto', time: 'cycle', type: 'clear', tod: 0.36, daySecs: DAY_SECS, autoT: 200 + Math.random() * 120, host: true, t: 0 };
   // remembered on this device (and ?wx=rain&tod=0.9 in the address, for testing)
-  try { const sv = JSON.parse(localStorage.getItem('rs_wx') || '{}'); if (WEATHERS[sv.w] || sv.w === 'auto') S.want = sv.w; if (TIMES[sv.t]) S.time = sv.t; } catch (e) {}
-  try { const q = new URLSearchParams(location.search); if (WEATHERS[q.get('wx')] || q.get('wx') === 'auto') S.want = q.get('wx'); if (TIMES[q.get('tm')]) S.time = q.get('tm'); if (q.get('tod') != null && isFinite(+q.get('tod'))) { S.time = 'fixed'; S.tod = ((+q.get('tod') % 1) + 1) % 1; } } catch (e) {}
+  try { const sv = JSON.parse(localStorage.getItem('rs_wx') || '{}'); if (WEATHERS[sv.w] || sv.w === 'auto') S.want = 'clear'; if (TIMES[sv.t]) S.time = sv.t; } catch (e) {}
+  try { const q = new URLSearchParams(location.search); if (WEATHERS[q.get('wx')] || q.get('wx') === 'auto') S.want = 'clear'; if (TIMES[q.get('tm')]) S.time = q.get('tm'); if (q.get('tod') != null && isFinite(+q.get('tod'))) { S.time = 'fixed'; S.tod = ((+q.get('tod') % 1) + 1) % 1; } } catch (e) {}
   if (TIMES[S.time] && TIMES[S.time][2] != null) S.tod = TIMES[S.time][2];
-  S.type = WEATHERS[S.want] ? S.want : ['clear', 'clear', 'cloudy', 'cloudy', 'clear', 'overcast', 'windy'][Math.floor(Math.random() * 7)];
+  S.want = 'clear'; S.type = 'clear';      // (always: no weather rolls)
   const P = {}; for (const k of KEYS) P[k] = WEATHERS[S.type][k] || 0;      // the weather right now (eases towards the chosen one)
   const acc = { wet: P.rain > 0.2 ? 0.8 : 0, snowLie: P.snow > 0.2 ? 0.7 : 0, drift: new THREE.Vector2(), fall: 0, cloudDrift: new THREE.Vector2(), flash: 0, flashT: 0, boltT: 6, boltK: 0, boltA: 0, thunderAt: -1, thunderD: 0, gust: 0, gustT: 0, inside: 0 };
 
@@ -708,7 +696,7 @@ export function setupWeather({ renderer, scene, room, camera, place }) {
 
   // ---------------------------------------------------------------- choosing
   function save() { if (!S.host && net && net.connected) return; try { localStorage.setItem('rs_wx', JSON.stringify({ w: S.want, t: S.time })); } catch (e) {} }
-  function setWeather(w, quick = true) { if (w !== 'auto' && !WEATHERS[w]) return; S.want = w; if (w !== 'auto') retarget(w, quick); else { S.autoT = 120 + Math.random() * 120; } save(); send(); drawUI(); }
+  function setWeather(w, quick = true) { if (!WEATHERS[w]) return; S.want = w; if (w !== 'auto') retarget(w, quick); else { S.autoT = 120 + Math.random() * 120; } save(); send(); drawUI(); }
   function setTime(t) { if (!TIMES[t]) return; S.time = t; if (TIMES[t][2] != null) S.todTo = null; save(); send(); drawUI(); }
   // straight there (tests, and a guest catching up)
   function snap() { const T = WEATHERS[S.type]; for (const k of KEYS) P[k] = T[k] || 0; acc.wet = P.rain > 0.2 || P.hail > 0.3 ? 0.85 : 0; acc.snowLie = P.snow > 0.2 ? 0.8 : 0; if (TIMES[S.time] && TIMES[S.time][2] != null) S.tod = TIMES[S.time][2]; }
@@ -720,7 +708,7 @@ export function setupWeather({ renderer, scene, room, camera, place }) {
     if (!m || !net || net.host || (net.hostId && m.f && m.f !== net.hostId)) return;
     const w = typeof m.w === 'string' && WEATHERS[m.w] ? m.w : null; if (w && w !== S.type) retarget(w, !S.heard);
     if (typeof m.c === 'string' && (TIMES[m.c] || m.c === 'fixed')) S.time = m.c;
-    S.want = m.a ? 'auto' : (w || S.want);
+    S.want = 'clear';
     if (typeof m.ds === 'number' && isFinite(m.ds)) S.daySecs = Math.min(36000, Math.max(60, m.ds));
     if (typeof m.tm === 'number' && isFinite(m.tm)) { const tm = ((m.tm % 1) + 1) % 1; let d = tm - S.tod; d -= Math.round(d); if (!S.heard || Math.abs(d) > 0.25) S.tod = tm; else if (Math.abs(d) > 0.002) S.todTo = tm; }
     if (!S.heard) { S.heard = true; snap(); }
@@ -750,13 +738,13 @@ export function setupWeather({ renderer, scene, room, camera, place }) {
 #pause .wx-now { font: 700 13px Arial, sans-serif; color: #c9d3ff; margin: 2px 0 4px; }
 #pause .wx-note { font: 700 12px Arial, sans-serif; color: #ffb3d4; margin-top: 8px; }`;
     document.head.appendChild(st);
-    const btn = document.createElement('button'); btn.className = 'alt'; btn.id = 'pause-wx'; btn.textContent = 'WEATHER & TIME'; btn.dataset.ic = 'weather';
+    const btn = document.createElement('button'); btn.className = 'alt'; btn.id = 'pause-wx'; btn.textContent = 'TIME OF DAY'; btn.dataset.ic = 'weather';
     const grid = box0.querySelector('.pgrid'); btn.classList.add('tile'); if (grid) grid.insertBefore(btn, document.getElementById('pause-settings')); else box0.appendChild(btn);      // (a tile in the pause menu's grid)
     const box = document.createElement('div'); box.className = 'box wxbox'; box.id = 'pause-wxbox';
-    box.innerHTML = `<h2>\uE087 WEATHER</h2><p class="wx-now" id="wx-now"></p><h4>THE WEATHER</h4><div class="wx-grid" id="wx-w"></div><h4>THE TIME</h4><div class="wx-grid" id="wx-t"></div><p class="wx-note" id="wx-note"></p><button class="resume" id="wx-back">\uE005 BACK</button>`;
+    box.innerHTML = `<h2>\uE085 TIME OF DAY</h2><p class="wx-now" id="wx-now"></p><div class="wx-grid" id="wx-w" style="display:none"></div><h4>THE TIME</h4><div class="wx-grid" id="wx-t"></div><p class="wx-note" id="wx-note"></p><button class="resume" id="wx-back">\uE005 BACK</button>`;
     pause.appendChild(box);
     const wb = box.querySelector('#wx-w'), tb = box.querySelector('#wx-t');
-    wb.innerHTML = [['auto', '\uE080', 'AUTO'], ...Object.entries(WEATHERS).map(([k, v]) => [k, v.ico, v.name])].map(([k, i, n]) => `<button data-w="${k}"><b>${i}</b>${n}</button>`).join('');
+    wb.innerHTML = [...Object.entries(WEATHERS).map(([k, v]) => [k, v.ico, v.name])].map(([k, i, n]) => `<button data-w="${k}"><b>${i}</b>${n}</button>`).join('');
     tb.innerHTML = Object.entries(TIMES).map(([k, v]) => `<button data-t="${k}"><b>${v[0]}</b>${v[1]}</button>`).join('');
     wb.addEventListener('click', (e) => { const b = e.target.closest('button[data-w]'); if (b && !b.disabled) setWeather(b.dataset.w); });
     tb.addEventListener('click', (e) => { const b = e.target.closest('button[data-t]'); if (b && !b.disabled) setTime(b.dataset.t); });
@@ -772,7 +760,7 @@ export function setupWeather({ renderer, scene, room, camera, place }) {
     if (!ui) return; const guest = !!(net && net.connected && !net.host);
     for (const b of ui.wb.children) { b.classList.toggle('cur', b.dataset.w === S.want); b.disabled = guest; }
     for (const b of ui.tb.children) { b.classList.toggle('cur', b.dataset.t === S.time); b.disabled = guest; }
-    const W = WEATHERS[S.type]; ui.now.textContent = `Now: ${W.ico} ${W.name}${S.want === 'auto' ? ' (auto)' : ''} · \uE00B ${clockText()}${S.time === 'cycle' ? ' (day cycle)' : ''}`;
+    const W = WEATHERS[S.type]; ui.now.textContent = `Now: \uE00B ${clockText()}${S.time === 'cycle' ? ' (day cycle)' : ''}`;
     ui.note.textContent = guest ? '\uE05D The host picks the weather and the time' : (outdoor ? '' : 'You\'re indoors here: see it out of the windows (and hear it)');
   }
   buildUI();

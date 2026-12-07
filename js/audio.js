@@ -1316,6 +1316,7 @@ function wxTick(t, f, peak, dur) {
 }
 // how much of each there is (0..1), and how far indoors you are (0 out in it .. 1 inside)
 export function weatherSound({ rain = 0, heavy = 0, wind = 0, hail = 0, snow = 0, indoor = 0 } = {}) {
+  return;      // (2.31: no weather sound at all, no wind, rain or hail: the owner's rule 2026-12-07)
   if (!ctx || ctx.state !== 'running') return; if (!wx && rain + wind + hail < 0.02) return;
   const w = wxSetup(); if (!w) return;
   const now = ctx.currentTime, set = (k, node, v, tc = 0.4) => { if (Math.abs((w.last[k] ?? -1) - v) < 0.004) return; w.last[k] = v; node.setTargetAtTime(v, now, tc); };
@@ -1338,6 +1339,7 @@ export function weatherSound({ rain = 0, heavy = 0, wind = 0, hail = 0, snow = 0
 }
 // thunder: dist 0 (right overhead: a crack, then a long roll) .. 1 (miles off: a low grumble)
 export function thunder(dist = 0.5, indoor = 0, vol = 1) {
+  return;      // (no thunder either)
   if (!ctx || ctx.state !== 'running' || hush) return; const w = wxSetup(); if (!w) return;
   const t = ctx.currentTime + 0.02, near = 1 - dist, nodes = [], dur = 4 + dist * 3.5;
   const out = ctx.createGain(); out.gain.value = vol * (1 - indoor * 0.2); out.connect(w.bus); nodes.push(out);
