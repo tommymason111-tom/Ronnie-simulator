@@ -61,6 +61,8 @@ export default async function () {
           for (let i = 0; i < 4; i++) Q.frame(1 / 30, true, far);
           out.farLevel = q.cur; out.farShadow = !rag.mesh.userData.shad || rag.mesh.castShadow;      // (a body whose level casts a shadow keeps casting it)
           for (let i = 0; i < 300 && sb.emote && sb.emote.active; i++) { RS.sim(1 / 30, 1 / 30); RS.emoteCamAt(); }
+          out.headAfterFirst = !!rag.hideHead;      // (the head stays drawn while the emote camera eases back (c57c24df, ecRet): hidden again within a second, never left on)
+          for (let i = 0; i < 40 && !rag.hideHead; i++) { RS.sim(1 / 30, 1 / 30); RS.emoteCamAt(); }
           out.headAfter = !!rag.hideHead;
         }
         return out; }, ch);
