@@ -16,7 +16,7 @@ What the room does:
 - answers pings (the FPS / PING display in the pause menu)
 - passes everything else on (to everyone, or to one player for messages with `"to"`)
 
-## Deploying (the 12-player server is a separate worker, so the live 6-player one keeps working)
+## Deploying (the 20-player server is a separate worker, so the live 6-player one keeps working)
 
 Script name `ronnie-mp12` (the live one is `ronnie-mp`). In the Cloudflare dashboard: Workers & Pages → Create →
 Worker → name it `ronnie-mp12` → Deploy → Edit code → paste `worker.js` → Deploy. Then Settings → Bindings → Add →
@@ -55,3 +55,14 @@ bytes, 20KB at most, 6 an hour) stored in the Durable Object. Presence is a hear
 30s each; someone you blocked can't find, ask or invite you; every address and player is rate-limited and bodies are
 capped (1.5KB, 30KB for a photo). Deploying is the same as above (the same `worker.js`, no new bindings). Until it's
 deployed the game's FRIENDS button says SOON and there's no username prompt or bell.
+
+## Mode locks (`/locks`)
+
+`GET /locks` returns `{"locked":[...]}`, the games locked for everyone (the game's `js/menu.js` `RSLocks` reads it, and falls
+back to `modelocks.json` in the repo while this isn't deployed). `POST /locks` with `{"locked":[...],"key":"..."}` sets it
+(developer mode's MODE LOCKS page). Needs a Worker secret `DEV_LOCK_KEY` (set as for `ELEVENLABS_KEY` above); with no secret
+set nobody can change the list. Kept in one Durable Object (`__locks__`); no new bindings.
+
+## Deployed 2026-12-07 (owner's go)
+
+The hardening (branch `claude/mpqa-server`) plus: **20 players a room**, silent connections dropped after **60 s** (not 30, so a slow phone's level build is never mistaken for a dead connection), rooms placed in Western Europe (`locationHint: 'weur'`, every player is in the UK), the ranked leaderboard takes up to 20 rows, and `GET/POST /locks` (Worker secret `DEV_LOCK_KEY`, set). Deployed with `meta.json` minus its `migrations` block plus `"keep_bindings":["secret_text"]`, so the CRASH_KEY and ELEVENLABS_KEY secrets stay. Rollback: the previous deployed code is in git at `git show 2f1dcb88:server/worker.js` (the live branch before this deploy) — upload it the same way.
