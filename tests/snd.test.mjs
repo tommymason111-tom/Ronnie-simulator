@@ -445,7 +445,7 @@ async function solo(b, C) {
   try {
     // ---- the shop, round 1
     const pick = await ev(p, () => { const s = T.s(), el = document.getElementById('sd-pick'); return { left: +(s.endsAt - s.clock).toFixed(1), warn: (el.querySelector('.warn') || {}).textContent, types: el.querySelectorAll('.card .ty').length, open: el.classList.contains('on'), cards: el.querySelectorAll('.card').length, cash: el.querySelector('.hd .cash').textContent, money: s.cash[s.me], phase: s.phase, gun: s.my.gun }; });
-    C.ok(pick.left >= 19 && pick.left <= 22 && /ENEMIES LIVE IN|PICKING/.test(pick.warn) && pick.types === 12, `solo: the buy time (20s+), the ENEMIES LIVE warning or the TYPE labels: ${JSON.stringify(pick)}`);
+    C.ok(pick.left >= 9 && pick.left <= 12 && /ENEMIES LIVE IN|PICKING/.test(pick.warn) && pick.types === 12, `solo: the buy time (12s), the ENEMIES LIVE warning or the TYPE labels: ${JSON.stringify(pick)}`);
     C.ok(pick.open && pick.cards === 12 && /PICK ANY GUN/.test(pick.cash) && !/£/.test(pick.cash) && pick.gun === 'ketchup', `solo: the shop isn't open at the start of round 1 with twelve guns and £2,000 (just the ketchup pistol to start): ${JSON.stringify(pick)}`);
     await sleep(600);
     { const t = await textProblems(p, '#sd-pick'), bt = await btnProblems(p, '#sd-pick');
