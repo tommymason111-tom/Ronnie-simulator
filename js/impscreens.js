@@ -62,8 +62,8 @@ function drawCase(g, d, t) {
     face(g, r.img, x + rh / 2 - 1, y, rh / 2 - 2, { ring: r.imp ? RED : INK, lw: 2, grey: dead });
     const pill = r.imp ? 'IMPOSTER' : 'FAITHFUL', px = x + rh + 2;
     const dx = r.col ? 12 : 0; if (r.col) { g.beginPath(); g.arc(px + 5, y, 4.5, 0, Math.PI * 2); g.fillStyle = r.col; g.fill(); g.lineWidth = 1.5; g.strokeStyle = 'rgba(0,0,0,0.6)'; g.stroke(); }      // (their own colour, pcolors.js) 
-    const nameW = (cols === 1 ? 128 : cols === 3 ? cw - rh - 62 : cw - rh - 120) - dx; say(g, r.name + (r.me ? ' (YOU)' : ''), px + dx, y, { size: fs, col: dead ? shade(INK, 0.35) : INK, align: 'left', maxW: nameW });
-    const qx = px + nameW + 6, qw = cols === 1 ? 74 : cols === 3 ? 34 : 56; g.fillStyle = r.imp ? RED : BLUE; rr(g, qx, y - fs * 0.62, qw, fs * 1.24, 5); g.fill(); say(g, cols === 1 ? pill : r.imp ? 'IMP' : 'GOOD', qx + qw / 2, y + 1, { size: Math.min(11, fs * 0.8), col: '#fff', maxW: qw - 6 });
+    const nameW = (cols === 1 ? 128 : cols === 3 ? cw - rh - 52 : cw - rh - 120) - dx; say(g, r.name + (r.me ? ' (YOU)' : ''), px + dx, y, { size: fs, col: dead ? shade(INK, 0.35) : INK, align: 'left', maxW: nameW });
+    const qx = px + nameW + 6, qw = cols === 1 ? 74 : cols === 3 ? 24 : 56; g.fillStyle = r.imp ? RED : BLUE; rr(g, qx, y - fs * 0.62, qw, fs * 1.24, 5); g.fill(); say(g, cols === 1 ? pill : r.imp ? 'IMP' : cols === 3 ? 'OK' : 'GOOD', qx + qw / 2, y + 1, { size: Math.min(11, fs * 0.8), col: '#fff', maxW: qw - 6 });
     if (cols === 1) { say(g, fateOf(r), qx + qw + 8, y, { size: Math.min(12, fs * 0.85), col: dead ? RED : '#2e6b2e', align: 'left', maxW: 128, font: MONO, weight: 700 });
       say(g, r.imp ? `${r.kills} KILL${r.kills === 1 ? '' : 'S'}` : `${r.jobs} JOB${r.jobs === 1 ? '' : 'S'}`, 478, y, { size: Math.min(13, fs * 0.9), col: INK, align: 'right', maxW: 64 }); }
     else if (cols === 2) say(g, r.imp ? `${r.kills} KILLS` : r.left ? 'LEFT' : r.alive ? `${r.jobs} JOBS` : r.killedBy ? 'DEAD' : 'OUT', x + cw - 8, y, { size: Math.min(12, fs * 0.85), col: dead ? RED : INK, align: 'right', maxW: 44 });

@@ -563,7 +563,7 @@ export class Imposter {
       const av = this.avatar(p.id); if (!av) continue;
       const body = this.bodies.find(b => b.id === p.id && !b.cleared);
       av.impBody = !!body; av.impHidden = !body && (!p.alive || p.vent) && !(p.id === this.me);
-      av.impRed = false;      // (never a red / IMPOSTER tag: the role stays secret)
+      av.tagLOS = true; av.impRed = false;      // (never a red / IMPOSTER tag: the role stays secret)
       if (p.id === this.me) av.impHidden = !p.alive;
       if (body && body.pup) { av.impHidden = true; av.impBody = false; }
       if (body && !av.impLaid) { av.impLaid = true; av.layK = 0; }      // (it lays itself out: see SquadPuppet.layOut)
@@ -1098,7 +1098,7 @@ body.imposter.flat #imp-tasks { display: block; } #imp-tasks.imp { border-color:
     for (const k in this.handlers) delete this.net.on[k]; this.net.on.leave = this.leaveWas;
     const mp = this.g.mp; mp.noPunch = false; mp.chatGate = null; mp.chatRecvGate = null; this.g.player.noGrab = false;
     this.g.scene.fog = this.fog0 || null; this.g.scene.userData.fogLock = false; this.g.player.menuLock = false;
-    for (const p of this.players.values()) { const av = this.avatar(p.id); if (av) { av.impBody = av.impHidden = av.impRed = false; av.impLaid = false; } }
+    for (const p of this.players.values()) { const av = this.avatar(p.id); if (av) { av.impBody = av.impHidden = av.impRed = av.tagLOS = false; av.impLaid = false; } }
     for (const np of this.net.players.values()) if (np.avatar) np.avatar.noTag = false;      // (name tags back)
   }
 }

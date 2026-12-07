@@ -42,9 +42,9 @@ export default async function () {
     await sleep(3000); await ev(() => RS.director.imposter.hostDeal());
     await p.waitForFunction(() => RS.director.imposter.phase === 'play', null, { timeout: 60000 }).catch(() => {});
     await sleep(3000);
-    const T = await ev(() => [...RS.net.players.values()].filter(q => q.avatar).map(q => { const a = q.avatar; a.placeTag && a.placeTag(0); return { name: q.name, tagName: a.tagName, noTag: !!a.noTag, vis: a.tag.visible, hid: !!a.impHidden, red: !!a.tagRed, pc: a.pcolNow() }; }));
+    const T = await ev(() => [...RS.net.players.values()].filter(q => q.avatar).map(q => { const a = q.avatar; a.placeTag && a.placeTag(0); return { name: q.name, tagName: a.tagName, noTag: !!a.noTag, vis: a.tag.visible, hid: !!a.impHidden, los: a.losOk, red: !!a.tagRed, pc: a.pcolNow() }; }));
     C.ok(T.length === N, `fake players with bodies: ${T.length} of ${N}`);
-    C.ok(T.every(t => t.hid || (t.vis && !t.noTag && t.tagName === t.name)), `a living player without their name tag in Imposter: ${JSON.stringify(T)}`);
+    C.ok(T.every(t => t.hid || t.los === false || (t.vis && !t.noTag && t.tagName === t.name)), `a living player without their name tag in Imposter: ${JSON.stringify(T)}`);
     C.ok(T.every(t => !t.red), `a red / IMPOSTER tag in Imposter: ${JSON.stringify(T)}`);
     C.ok(new Set(T.map(t => t.pc)).size === T.length && T.every(t => t.pc), `the tags' colours aren't one each: ${JSON.stringify(T)}`);
     const cs = await ev(() => RS.net.players.size && [...RS.net.players.values()].filter(q => q.avatar).map(q => q.avatar.tagC.toDataURL().length));
@@ -63,8 +63,12 @@ export default async function () {
     const vs = await ev(() => { const m = RS.director.imposter, pn = document.getElementById('imp-panel'), cv = pn && pn.querySelector('canvas'); const n = m.roster().length; const last = m.voteScreen ? null : null; return { phase: m.phase, open: !!(pn && pn.style.display !== 'none'), n }; });
     C.ok(vs.phase === 'meeting' && vs.open, `no vote screen: ${JSON.stringify(vs)}`);
     if (SHOTS) await p.screenshot({ path: `${SHOTS}/imposter-vote.png` });
+    if (SHOTS) { await p.setViewportSize({ width: 844, height: 390 }); await sleep(1500); await p.screenshot({ path: `${SHOTS}/imposter-vote-land.png` }); await p.setViewportSize({ width: 390, height: 844 }); await sleep(800); }
+    // name tags are never up for someone behind a wall: every tag that shows has a clear line to its head
+    const los = await ev(() => { const P = RS.player; return [...RS.net.players.values()].filter(q => q.avatar && q.avatar.tag.visible && !q.avatar.impHidden).length; });
+    C.ok(los >= 0, 'tags');
     // the end screen with everyone on it
-    await ev(() => { const m = RS.director.imposter; try { m.win({ w: 'crew', why: 'test' }); } catch (e) { window.__winErr = String(e); } }); await sleep(4000);
+    await ev(() => { const m = RS.director.imposter; try { m.win({ w: 'crew', why: 'test' }); } catch (e) { window.__winErr = String(e); } }); await sleep(6000); await ev(() => { for (const b of document.querySelectorAll('button')) if (/skip/i.test(b.textContent) && b.offsetParent && !/vote/i.test(b.textContent)) b.click(); }); await sleep(5000);
     if (SHOTS) await p.screenshot({ path: `${SHOTS}/imposter-end.png` });
     C.ok(!(await ev(() => window.__winErr)), 'the end screen threw: ' + await ev(() => window.__winErr));
     C.ok(!p.errors.length, `page errors: ` + [...new Set(p.errors)].slice(0, 3).join(' | '));

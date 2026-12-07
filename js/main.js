@@ -7,7 +7,7 @@ import { buildGrid } from './levels/grid.js';
 import { ItemManager } from './foods.js';
 import { BagOpener, BAG_FOOD } from './bagopen.js';
 import { Character } from './character.js';
-import { bubbleSight, bubbleFade, BOX_FW, BOX_FH, sightReset } from './bubblesight.js';      // (speech bubbles: only for people you can see)
+import { bubbleSight, bubbleFade, BOX_FW, BOX_FH, sightReset, sightClear } from './bubblesight.js';      // (speech bubbles: only for people you can see)
 import { bubbleDom, bubbleEl, bubbleReset } from './bubbledom.js';      // (on a screen, speech bubbles drawn by the page: sharp words)
 import { Crumbs, Words, Tint, Puffs, Sauce } from './fx.js';
 import { Gait } from './gait.js';
@@ -1676,6 +1676,7 @@ function nanGuard() {
   if (fin3(rp)) (_rigGood || (_rigGood = rp.clone())).copy(rp);
   else { rp.copy(_rigGood || new THREE.Vector3(0, 0, 0)); if (!nanSeen) { nanSeen = true; try { window.__crash && window.__crash('caught', new Error('player at an impossible position (put back)')); } catch (e) {} } }
 }
+const _losE = new THREE.Vector3(), _losH = new THREE.Vector3(), _losM = new THREE.Vector3();
 let powerups = null;
 function frame(simDt) {
   foodGlow(performance.now() / 1000);
@@ -2498,6 +2499,9 @@ class SquadPuppet {
     const now = performance.now(); if (!(now < this.tagCheck)) { this.tagCheck = now + 400; const age = now - (this.p.at || now); this.tagNet = age < 600 ? 3 : age < 1600 ? 2 : 1; if (this.tagState() !== this.tagKey) this.drawTag(); }
     const h = this.c.rag.drawn(this.c.headPos(new THREE.Vector3())), d = h.distanceTo(player.head), k = THREE.MathUtils.clamp(d / 5, 1, 2.4);      // (further away, a bit bigger, so you can still read it)
     this.tag.scale.set(0.56 * k, 0.168 * k, 1); this.tag.position.set(h.x, h.y + 0.34 + 0.084 * k, h.z); this.tag.material.opacity = d > 30 ? Math.max(0, 1 - (d - 30) / 10) : 1;
+    if (this.tagLOS) {      // (Imposter: a name's never seen through a wall, it'd give away where everyone is: a line from your eye to their head or chest, against the level's boxes, every 0.12s, as speech bubbles do (bubblesight.js))
+      const nw = performance.now(); if (!(nw < this.losAt)) { this.losAt = nw + 120; _losE.copy(player.head); _losH.copy(h); _losM.copy(h); _losM.y -= 0.3; const ok = sightClear(room, _losE, _losH) || sightClear(room, _losE, _losM); if (ok) this.losOut = 0; else this.losOut = (this.losOut || 0) + 1; this.losOk = ok || this.losOut < 3; }
+      if (this.losOk === false) this.tag.visible = false; else if (!this.noTag && !this.impOff) this.tag.visible = true; }
     if (this.tag.visible && this.tag.material.opacity > 0.05 && this.c.bubble) this.c.bubble.userData.tagTop = this.tag.position.y + this.tag.scale.y / 2; }      // (a speech bubble sits over the tag, never on it)
   // voice chat: how loud they are right now (0..1). The tag glows green, a mic shows, and their name pulses a little
   setSpeaking(v) { const was = this.speaking > 0.05; this.speaking = v; if ((v > 0.05) !== was && !this.p.self) this.drawTag(); }
