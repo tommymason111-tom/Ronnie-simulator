@@ -156,7 +156,7 @@ async function mem(C) {
     const rows = [], seq = ['pub/everyone', 'shop/roam', 'restaurant/roam', 'pub/everyone', 'shop/roam', 'restaurant/roam'];      // (three places: a fourth would start a fresh page, main.js __memNet)
     // (each loading screen's people and each title Ronnie, noted as they go: none may still be held after the next game)
     await p.evaluate(() => { const L = window.LoadArt, st = L.stop; window.__oldPics = [];
-      L.stop = function () { for (const c of document.querySelectorAll('#loadscreen .lsact canvas')) window.__oldPics.push(new WeakRef(c)); return st.apply(this, arguments); }; });
+      L.stop = function () { for (const c of document.querySelectorAll('#loadscreen .lsact canvas, #loadscreen .lsact img')) window.__oldPics.push(new WeakRef(c)); return st.apply(this, arguments); }; });
     for (const [i, g] of seq.entries()) { const [pl, md] = g.split('/');
       await p.evaluate(() => { if (window.ronnieHero && window.ronnieHero.canvas) window.__oldPics.push(new WeakRef(window.ronnieHero.canvas)); });
       await soloMenus(p, pl, md); await p.evaluate(() => { for (let i = 0; i < 90; i++) RS.sim(1 / 30); }).catch(() => {}); await sleep(1500);

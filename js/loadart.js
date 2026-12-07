@@ -132,7 +132,7 @@
     for (let i = 0; i < d.length; i += 16) { r += d[i]; gg += d[i + 1]; b += d[i + 2]; n++; } return [r / n, gg / n, b / n].map(Math.round); }
   const $ = (id) => document.getElementById(id);
   function sprite(c, w, h, f) { const r = Math.min(2, window.devicePixelRatio || 1); c.width = Math.max(1, Math.round(w * r)); c.height = Math.max(1, Math.round(h * r)); c.style.width = w + 'px'; c.style.height = h + 'px';
-    const x = c.getContext('2d'); x.setTransform(r, 0, 0, r, 0, 0); x.clearRect(0, 0, w, h); x.lineJoin = 'round'; g = x; f(x); return x; }
+    const x = c.getContext('2d', { willReadFrequently: true }); x.setTransform(r, 0, 0, r, 0, 0); x.clearRect(0, 0, w, h); x.lineJoin = 'round'; g = x; f(x); return x; }
   function dim(x, w, h, a) { if (a < 0.02) return; x.save(); x.globalCompositeOperation = 'source-atop'; x.fillStyle = `rgba(${NIGHTC},${a})`; x.fillRect(0, 0, w, h); x.restore(); }
   function scene() {
     const ls = $('loadscreen'), sc = ls && ls.querySelector('.lss'); if (!sc || !S || S.vr || !bg) return;
@@ -273,7 +273,7 @@
   // holds the page up (seconds on a phone, ~50 s in a software test) and nothing the page draws moves then, so everything
   // here is a little canvas drawn ONCE and moved by the compositor (Web Animations of transform and opacity only, which
   // run off the page's thread): people (their sprite sheets stepped through), cars, smoke, signs, lamps, doors, pets.
-  let A = null, ACT = 0, EPOCH = null;
+  let A = null, ACT = 0, EPOCH = null, BUILD = 0, READY = Promise.resolve();
   const hs = (h) => 1.75 + (h - 1.75) * 0.5;      // (real heights, half the spread: nobody towers, Ronnie and Chloe as at La Grande Portion)
   const PEOPLE = 0.28;      // (a metre of someone on the pavement in front, in picture heights: Ronnie as tall as at La Grande Portion)
   const SPEC = 'lsa';
@@ -281,9 +281,32 @@
     const d = document.createElement('div'); d.className = SPEC + (cls ? ' ' + cls : '');
     d.style.cssText = `left:${Math.round(x)}px;top:${Math.round(y)}px;width:${Math.max(1, Math.round(w))}px;height:${Math.max(1, Math.round(h))}px`; par.appendChild(d); return d;
   }
+  // EVERYTHING THAT MOVES IS A PICTURE (an <img>), NOT A CANVAS (the owner, 2026-12-07, on his iPhone: "the people on every
+  // loading screen still disappear: they walk, then vanish"). Each was its own canvas, and on an iPhone a canvas isn't
+  // safe: Safari can wipe a graphics-chip canvas's pixels when memory runs short (the level being built behind the
+  // screen) and refuses new canvases once its canvas memory's used up (by the level, or the game before on this page):
+  // either way the person on it was gone, still walking, invisible. So each is drawn on ONE spare canvas the page keeps
+  // for its whole life (made as the page opens, on the CPU, kept at PAD x PAD between drawings so the memory's always
+  // there for it) and kept as a picture, which the page can always draw again. Pictures bigger than PAD come in tiles.
+  const PAD = 1024; let pad = null, padG = null;
+  function padUp() { if (!pad) { pad = document.createElement('canvas'); pad.width = pad.height = PAD; padG = pad.getContext('2d', { willReadFrequently: true }); }
+    if (pad.width !== PAD || pad.height !== PAD) { pad.width = pad.height = PAD; } padG.clearRect(0, 0, 1, 1); padG.fillRect(0, 0, 1, 1); }      // (drawn on, so it really holds its memory)
+  try { padUp(); } catch (e) {}
+  // f(g) draws the picture (w x h) with its top left at 0, 0; it lands in par at x, y (dimmed for night by a)
+  function paint(par, x, y, w, h, f, a = 0) {
+    if (!padG) padUp(); const r = Math.min(2, window.devicePixelRatio || 1), T = Math.floor(PAD / r);
+    for (let ty = 0; ty < h; ty += T) for (let tx = 0; tx < w; tx += T) {
+      const tw = Math.min(T, w - tx), th = Math.min(T, h - ty), W2 = Math.max(1, Math.round(tw * r)), H2 = Math.max(1, Math.round(th * r));
+      pad.width = W2; pad.height = H2;      // (a canvas made smaller lets go of the rest at once: never more than the PAD it holds)
+      const x2 = padG; x2.setTransform(r, 0, 0, r, -tx * r, -ty * r); x2.lineJoin = 'round'; g = x2;
+      x2.save(); f(x2); x2.restore(); if (a) dim(x2, w, h, a);
+      const im = new Image(); im.alt = ''; im.decoding = 'sync'; im.draggable = false; im.src = pad.toDataURL();
+      im.style.cssText = `left:${x + tx}px;top:${y + ty}px;width:${tw}px;height:${th}px`; par.appendChild(im);
+    }
+  }
   function pic(par, x, y, w, h, f, o = {}) {      // a picture drawn once (f(g, w, h))
-    w = Math.max(1, Math.round(w)); h = Math.max(1, Math.round(h)); const d = el(par, x, y, w, h, o.cls), c = document.createElement('canvas'); d.appendChild(c);
-    sprite(c, w, h, (x2) => { f(x2, w, h); if (o.dim) dim(x2, w, h, o.dim); }); return d;
+    w = Math.max(1, Math.round(w)); h = Math.max(1, Math.round(h)); const d = el(par, x, y, w, h, o.cls);
+    paint(d, 0, 0, w, h, (x2) => f(x2, w, h), o.dim); return d;
   }
   function go(e, kf, ms, o = {}) {      // round and round, on the compositor
     if (!e || !e.animate) return null;
@@ -297,9 +320,10 @@
   // owner, 2026-12-06)
   const SHEET = 4096;
   function sheet(par, x, y, cw, ch, n, ms, f, o = {}) {
-    cw = Math.round(cw); ch = Math.round(ch); const d = el(par, x, y, cw, ch, 'sh' + (o.cls ? ' ' + o.cls : '')), c = document.createElement('canvas'); d.appendChild(c);
+    cw = Math.round(cw); ch = Math.round(ch); const d = el(par, x, y, cw, ch, 'sh' + (o.cls ? ' ' + o.cls : ''));
     const r = Math.min(2, window.devicePixelRatio || 1), cols = Math.max(1, Math.min(n, Math.floor(SHEET / (cw * r)))), rows = Math.ceil(n / cols);
-    sprite(c, cw * cols, ch * rows, (g2) => { for (let i = 0; i < n; i++) { const cx = (i % cols) * cw, cy = Math.floor(i / cols) * ch; g2.save(); g2.translate(0, cy); g2.beginPath(); g2.rect(cx, 0, cw, ch); g2.clip(); f(g2, i, cx, ch - (o.foot ?? 1)); g2.restore(); } if (o.dim) dim(g2, cw * cols, ch * rows, o.dim); });
+    const c = el(d, 0, 0, cw * cols, ch * rows, 'shf');      // (the frames, each its own picture where it sits on the sheet; the sheet's moved to show one)
+    for (let i = 0; i < n; i++) paint(c, (i % cols) * cw, Math.floor(i / cols) * ch, cw, ch, (g2) => { g2.beginPath(); g2.rect(0, 0, cw, ch); g2.clip(); f(g2, i, 0, ch - (o.foot ?? 1)); }, o.dim);
     if (n > 1) go(c, frames(n, cw, ch, cols), ms, { delay: -ms * (o.ph || 0) });
     return d;
   }
@@ -384,8 +408,8 @@
   function car(par, y, dir, col, ms, ph, gap, o = {}, m = A.ppm) {      // y: where its tyres meet the road; 4.5 m long (m: px a metre where it is)
     const P = A.P; if (!P || !P.car) return null;
     const cw = Math.round(4.5 * m), s = cw / 68, chh = Math.ceil(27 * s), bw = A.lit ? Math.round(cw * 1.1) : 0, w = cw + bw;
-    const d = el(par, 0, y - chh + 1.5 * s, w, chh, 'car'), c = document.createElement('canvas'); d.appendChild(c);
-    sprite(c, w, chh, (x) => { x.save(); x.translate(dir < 0 ? cw / 2 + bw : cw / 2, chh - 1.5 * s); if (dir < 0) x.scale(-1, 1); P.car(x, 0, 0, col, s, { lit: A.lit ? 1 : 0, ...o }); x.restore(); dim(x, w, chh, A.dk); });
+    const d = el(par, 0, y - chh + 1.5 * s, w, chh, 'car'), c = el(d, 0, 0, w, chh, 'cb');
+    paint(c, 0, 0, w, chh, (x) => { x.save(); x.translate(dir < 0 ? cw / 2 + bw : cw / 2, chh - 1.5 * s); if (dir < 0) x.scale(-1, 1); P.car(x, 0, 0, col, s, { lit: A.lit ? 1 : 0, ...o }); x.restore(); }, A.dk);
     go(c, [{ transform: 'translate3d(0px,0px,0)' }, { transform: `translate3d(0px,${(-0.5 * s).toFixed(1)}px,0)` }], 280, { alt: true, ease: 'ease-in-out' });      // (bumping along)
     // its wheels going round, in step with the road going by (a turn every 2 pi r of it), drawn over the car's own
     const x0 = dir > 0 ? -w - 10 : A.vw + 10, x1 = dir > 0 ? A.vw + 10 : -w - 10, v = Math.abs(x1 - x0) / (ms * (1 - gap) / 1000), wr = 4.9 * s, kind = ((P.CARS || {})[o.type || 'hatch'] || {}).wheel;
@@ -572,13 +596,20 @@
   // is kept by the page's timeline, and its element with it, on the page or not: every loading screen's people stayed
   // in memory, ~14MB a time, once a game stopped starting on a fresh page (2.31.261). Stopped in the same moment the
   // new layer goes in, so nobody's seen to stop)
-  function drop(l) { try { for (const a of l.getAnimations({ subtree: true })) a.cancel(); } catch (e) {} for (const c of l.querySelectorAll('canvas')) c.width = c.height = 1; }
+  function drop(l) { try { for (const a of l.getAnimations({ subtree: true })) a.cancel(); } catch (e) {} for (const c of l.querySelectorAll('canvas')) c.width = c.height = 1; for (const i of l.querySelectorAll('img')) i.removeAttribute('src'); }
   function actors() {
     const ls = $('loadscreen'), old = ['.lsmid', '.lsppl', '.lsnear'].map((s) => ls.querySelector(s));
     if (old.some((l) => !l)) return;
     // (made in fresh layers off the page, then swapped in for the old ones in the same moment: nobody vanishes while the
     // scene's made again, the owner 2026-12-06: "keeps disappearing")
-    const layers = old.map((l) => { const n = l.cloneNode(false); return n; }), swap = () => old.forEach((l, i) => { drop(l); l.replaceWith(layers[i]); });
+    const layers = old.map((l) => { const n = l.cloneNode(false); return n; }), my = ++BUILD;
+    const now = () => old.forEach((l, i) => { drop(l); l.replaceWith(layers[i]); });
+    // (and only once every new picture's ready to show: the ones going still on screen, moving, till the same moment. The
+    // first time there's nobody to keep showing; padUp: the spare canvas back to its full size, its memory kept)
+    const swap = () => { try { padUp(); } catch (e) {} const ims = layers.flatMap((l) => [...l.querySelectorAll('img')]);
+      const dec = Promise.all(ims.map((i) => i.decode().catch(() => {})));
+      if (!old.some((l) => l.firstChild) || !ims.length) { now(); READY = dec; return; }
+      READY = dec.then(() => { if (my === BUILD && old[0].isConnected) now(); else layers.forEach(drop); }); };
     if (!A || !S) { swap(); return; }
     if (EPOCH == null && document.timeline) EPOCH = document.timeline.currentTime;
     const [mid, ppl, near] = layers, Z = (window.__howto.PLACE_ZOOM || {})[S.place], z = Z ? Z.z : 1, zx = Z ? Z.x : 160, zy = Z ? Z.y : 200;
@@ -592,7 +623,7 @@
   addEventListener('inkfolk', () => { if (A && A.missing && S && !(A.I && A.I.pending())) { clearTimeout(A.again); A.again = setTimeout(() => { const ls = $('loadscreen'); if (A && A.missing && S && ls && ls.classList.contains('on')) try { actors(); } catch (e) {} }, 40); } });      // (someone's sprite sheet arrived: draw them in)
 
   function start(canvas, place, mode) {
-    EPOCH = null;
+    EPOCH = null; BUILD++; document.querySelectorAll('#loadscreen .lsact').forEach((l) => { drop(l); l.textContent = ''; });      // (another place: whoever was here goes at once, never kept on while the new ones get ready)
     cv = canvas; if (!cv || !window.__howto) return; S = { place: WINS[place] || place === 'grid' ? place : 'pub', mode, sky: readSky(), order: [], vr: !!(window.ronnieHero && window.ronnieHero.inVR) };
     const box = !S.vr && innerWidth ? Math.min(innerWidth * 1.25, innerHeight * (innerHeight >= innerWidth ? 0.42 : 0.84) * 1.6) : 320;
     k = S.vr ? Math.min(2, Math.max(1, window.devicePixelRatio || 1)) : Math.min(2.5, Math.max(1, box * Math.min(3, window.devicePixelRatio || 1) / W)); k = Math.round(k * 4) / 4;
@@ -617,7 +648,7 @@
   }
   let rsz = 0; addEventListener('resize', () => { clearTimeout(rsz); rsz = setTimeout(() => { const ls = $('loadscreen'); if (S && ls && ls.classList.contains('on') && !(S.sz && S.sz[0] === innerWidth && Math.abs(S.sz[1] - innerHeight) < innerHeight * 0.2)) try { scene(); } catch (e) {} }, 150); });      // (not for an iPhone's address bar coming and going: everyone stays put)
   function wake() { if (!raf && S) raf = requestAnimationFrame(frame); }
-  function stop() { if (raf) cancelAnimationFrame(raf); raf = 0; S = null; A = null; for (const c of [cv, bg, ...['ls-far', 'ls-fore'].map($)]) if (c) { c.width = c.height = 1; } document.querySelectorAll('#loadscreen .lsact').forEach((l) => { drop(l); l.textContent = ''; }); g = null; }      // (their memory back straight away)
+  function stop() { BUILD++; if (raf) cancelAnimationFrame(raf); raf = 0; S = null; A = null; for (const c of [cv, bg, ...['ls-far', 'ls-fore'].map($)]) if (c) { c.width = c.height = 1; } document.querySelectorAll('#loadscreen .lsact').forEach((l) => { drop(l); l.textContent = ''; }); g = null; }      // (their memory back straight away)
   document.addEventListener('visibilitychange', wake);
   // ---------------------------------------------------------------- THE PINT: real loading, creeping on between the steps
   const bar = {
@@ -636,5 +667,5 @@
     },
     done() { this.full = true; this.set(1, 0); },
   };
-  window.LoadArt = { start, stop, wake, bar, places: ['pub', 'shop', 'garden', 'restaurant', 'bedroom', 'grid'], _frame: () => S && draw(performance.now()) };      // (_frame: tests)
+  window.LoadArt = { start, stop, wake, bar, ready: () => READY, places: ['pub', 'shop', 'garden', 'restaurant', 'bedroom', 'grid'], _frame: () => S && draw(performance.now()) };      // (_frame: tests)
 })();

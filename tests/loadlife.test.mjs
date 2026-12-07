@@ -22,13 +22,14 @@ const PLACES = ['pub', 'garden', 'shop', 'restaurant', 'bedroom'];
 const show = (p, place, mode = 'snd') => p.evaluate(async ({ place, mode }) => {
   window.__lsShow(place, mode); window.__ls('place');
   await new Promise(r => setTimeout(r, 250)); for (let i = 0; i < 40 && InkFolk.pending(); i++) await new Promise(r => setTimeout(r, 100)); await new Promise(r => setTimeout(r, 300));
+  await LoadArt.ready(); await new Promise(r => setTimeout(r, 100));      // (the scene made again with everyone in: swapped in once its pictures are ready)
 }, { place, mode });
 const open = async (b, block) => {
   const p = await newPage(b, { width: 390, height: 844, mobile: true });
   await p.route(/js\/main\.js/, r => r.fulfill({ body: '', contentType: 'application/javascript' }));
   if (block) await p.route(/assets\/ink\/folk\//, r => r.abort());      // (the squad's sprite sheets never arrive)
   await p.goto('http://game.local/index.html', { waitUntil: 'commit', timeout: 0 });
-  await p.waitForFunction(() => window.__howto && window.__lsShow && window.LoadArt, null, { timeout: 120000 });
+  await p.waitForFunction(() => window.__howto && window.__lsShow && window.LoadArt && window.InkFolk, null, { timeout: 120000 });
   // (log every pint and burger drawn, and whether the last person drawn before it was really drawn)
   await p.evaluate(() => { const P = window.__howto.parts, I = window.InkFolk; window.__food = []; let last = null;
     for (const f of ['walk', 'stand']) { const o = I[f]; I[f] = function (g, who, ...a) { const r = o.call(this, g, who, ...a); last = { who, drawn: I.ready(who), g }; return r; }; }
@@ -45,7 +46,7 @@ async function blink(b, C, tag) {
     await p.route(/js\/main\.js/, r => r.fulfill({ body: '', contentType: 'application/javascript' }));
     let n = 0; await p.route(/assets\/ink\/folk\//, async r => { await sleep(400 + (n++ % 5) * 700); r.fallback(); });
     await p.goto('http://game.local/index.html', { waitUntil: 'commit', timeout: 0 });
-    await p.waitForFunction(() => window.__howto && window.__lsShow && window.LoadArt, null, { timeout: 120000 });
+    await p.waitForFunction(() => window.__howto && window.__lsShow && window.LoadArt && window.InkFolk, null, { timeout: 120000 });
     for (const place of PLACES) {      // (one page: each place's cast is new people, so their pictures arrive one by one again)
     await p.evaluate((place) => { window.__lsShow(place, 'everyone'); window.__ls('place'); LoadArt.bar.step(0.05, 0.1, 90); window.__seen = []; window.__bad = []; window.__ids = 0; }, place);
     const looks = (k) => p.evaluate(async (k) => {
@@ -57,7 +58,7 @@ async function blink(b, C, tag) {
         for (const e of document.querySelectorAll('#loadscreen .lsact .who, #loadscreen .lsact .car, #loadscreen .lsact .pet')) {
           if (!e.__id) { e.__id = ++window.__ids; window.__seen.push(e); }
           const name = e.dataset.who || e.className;
-          for (const c of e.querySelectorAll('canvas')) { if (c.width > 4096 || c.height > 4096) bad.push(`${name}: a ${c.width}x${c.height} sheet (iPhones draw nothing past 4096)`);
+          for (const c of e.querySelectorAll('canvas, img, .shf')) { const pw = c.tagName === 'IMG' ? c.naturalWidth : c.width || 0, ph = c.tagName === 'IMG' ? c.naturalHeight : c.height || 0; if (pw > 4096 || ph > 4096) bad.push(`${name}: a ${pw}x${ph} picture (iPhones draw nothing past 4096)`);
             const m = new DOMMatrixReadOnly(getComputedStyle(c).transform === 'none' ? undefined : getComputedStyle(c).transform), box = { width: c.parentElement.offsetWidth, height: c.parentElement.offsetHeight }, cw = parseFloat(c.style.width), ch = parseFloat(c.style.height);      // (the frame's own size, not as breathing scales it)
             if (c.parentElement.classList.contains('sh') && (-m.m41 + box.width > cw + 1 || -m.m42 + box.height > ch + 1)) bad.push(`${name}: showing a frame off the end of its sheet`); }
           if (e.classList.contains('stand')) { let a = 1, hid = false; for (let q = e; q && q.id !== 'loadscreen'; q = q.parentElement) { const cs = getComputedStyle(q); a *= +cs.opacity; if (cs.display === 'none' || cs.visibility === 'hidden') hid = true; }
@@ -129,7 +130,7 @@ export default async function () {
           if (a.playState !== 'running') bad.push(e.dataset.who + ': ' + a.playState); }
         // (each look: where they are and which frame of their sheet shows)
         const look = () => who.map(e => { const c = e.querySelector('canvas'), m = new DOMMatrixReadOnly(getComputedStyle(e).transform === 'none' ? undefined : getComputedStyle(e).transform), q = e.getBoundingClientRect();
-          const f = [...e.querySelectorAll('canvas')].map(k => getComputedStyle(k).transform).join('|');
+          const f = [...e.querySelectorAll('canvas, .shf')].map(k => getComputedStyle(k).transform).join('|');
           return { pos: [m.m41, m.m42, m.a, m.d, q.left, q.top].map(v => v.toFixed(2)).join(','), f, who: e.dataset.who || '?' }; });
         const runs = {};
         for (const kind of ['fast', 'slow', 'stalled']) {
