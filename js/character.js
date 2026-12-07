@@ -6,12 +6,13 @@ import * as THREE from 'three';
 import { nearBlockers, NEAR_SAFE } from './perf.js';
 import { Ragdoll } from './ragdoll.js';
 import { Gait, netFeet } from './gait.js';
-import { canvasTex, fitText, roundRect, blobTex } from './textures.js';
+import { canvasTex, roundRect, blobTex } from './textures.js';
 import { Dialogue, BANKS } from './dialogue.js';
 import { sfx, babble } from './audio.js';
 import { voiceLine, cancelLine } from './voices.js';
 import { sayWithDirections, lineParts } from './narrator.js';
-import { addTail, placeTail, drawnFor, tailColours, BUB_W, BUB_H, BOX, TIP_GAP, BUBBLE_FONT } from './bubblesight.js';      // (speech bubbles: only for people you can see, and their tails)      // (a *stage direction* in a line: the narrator says it)
+import { addTail, placeTail, drawnFor, tailColours, BUB_W, BUB_H, BOX, TIP_GAP, BUBBLE_FONT } from './bubblesight.js';
+import { layoutBubble, nameInk, NAME } from './bubbledom.js';      // (a bubble's words, laid out the same in its picture and on the page)      // (speech bubbles: only for people you can see, and their tails)      // (a *stage direction* in a line: the narrator says it)
 const MAX_TALKERS = 2;      // (how many people can be talking at once, around any one player)
 export const TALK_RANGE = 12;      // (metres: further than this from every player, nobody chats. Voices fade out by audio.js HEAR_RANGE)
 import { TUNING } from './config.js';
@@ -67,16 +68,16 @@ export class Character {
       // HUD (it's drawn over the bubble) or another bubble (the nearest one's on top: bubblesight.js))
       bub.userData.place = (camPos) => { const u = bub.userData; anc.copy(u.head); if (u.tagTop != null && u.tagTop > anc.y) anc.y = u.tagTop; const dist = anc.distanceTo(camPos);
         // (a phone or computer screen: from far off it grows to keep about 9% of the screen's height, up to 2.5x, so the words stay readable: main.js sets fovT)
-        let k = Math.min(1, Math.max(0.35, dist * 0.46)); if (u.fovT) k = Math.max(k, Math.min(2.5, 0.3 * u.fovT * dist)); if (u.away) k *= 0.6;
+        let k = Math.min(1, Math.max(0.35, dist * 0.46)); if (u.fovT) k = Math.max(k, Math.min(2.5, 0.3 * u.fovT * dist));
         // (the bubble's middle is TIP_GAP of its pixels over the tip, along the camera's own up (a sprite is drawn square to
         // the camera), so it lines up looking down at someone too)
         bub.scale.set(1.2 * k, 1.2 * k * BUB_H / BUB_W, 1); u.tip.copy(anc).addScaledVector(_WUP, 0.205 * k);
         bub.position.copy(u.tip).addScaledVector(u.camUp || _WUP, TIP_GAP * bub.scale.x / BUB_W);
-        if (u.away) bub.position.add(u.away); bub.updateMatrixWorld(); };
-      // (a headset, someone close (Date Night's date across the table): a smaller bubble off to the side of their head, so
-      // it never sits on their face or the middle of your view)
-      bub.onBeforeRender = (r, sc, cam) => { cam.getWorldPosition(cp); const u = bub.userData; (u.camUp || (u.camUp = new THREE.Vector3())).setFromMatrixColumn(cam.matrixWorld, 1).normalize(); const near = r.xr.isPresenting && u.head.distanceTo(cp) < 2.6;
-        u.away = near ? (u.away || new THREE.Vector3()).setFromMatrixColumn(cam.matrixWorld, 0).setY(0).normalize().multiplyScalar(0.5) : null; u.place(cp); placeTail(bub, cam, r); drawnFor(bub, r, cam); }; }
+        bub.updateMatrixWorld(); };
+      // (a headset too, someone close (Date Night's date across the table): over their head like everyone else's, full size,
+      // so it reads (2.31.267: it was a smaller one off to the side, its words tiny and its tail running sideways))
+      bub.onBeforeRender = (r, sc, cam) => { cam.getWorldPosition(cp); const u = bub.userData; (u.camUp || (u.camUp = new THREE.Vector3())).setFromMatrixColumn(cam.matrixWorld, 1).normalize(); 
+        u.place(cp); placeTail(bub, cam, r); drawnFor(bub, r, cam); }; }
     this.bubble.visible = false;
     scene.add(this.bubble);
 
@@ -275,14 +276,16 @@ export class Character {
     g.fillStyle = fill; roundRect(g, B.x, B.y, B.w, B.h, 60); g.fill();
     g.lineWidth = 10; g.strokeStyle = edge; roundRect(g, B.x, B.y, B.w, B.h, 60); g.stroke();
     tailColours(this.bubble, edge, fill);      // (the tail's its own two wedges: bubblesight.js)
-    if (chat) { fitText(g, text, B.x + 40, B.y + 34, B.w - 80, B.h - 68, 96, { color: '#fff', font: BUBBLE_FONT, lineGap: 1.06 }); this.bubbleTex.needsUpdate = true; return; }
-    g.font = `900 38px ${BUBBLE_FONT}`; g.fillStyle = this.color; g.textAlign = 'left'; g.textBaseline = 'middle'; g.fillText(this.name.toUpperCase(), B.x + 40, B.y + 36);      // (the line itself as big as it'll go: short lines up to 92px, long ones wrapped to fill the bubble)
-    const lp = lineParts(text), tx = B.x + 28, ty = B.y + 62, tw = B.w - 64;
-    if (!lp.has) fitText(g, text, tx, ty, tw, 300, 92, { color: '#111', font: BUBBLE_FONT, lineGap: 1.06 });
-    else { fitText(g, lp.say || '…', tx, ty + 2, tw, 282 * 0.6, 80, { color: '#111', font: BUBBLE_FONT, lineGap: 1.06 });      // (what they say, then what the narrator says they did, in italics)
-      let f = 40, lines; const wrapI = (t) => { const out = []; let cur = ''; for (const wd of t.split(' ')) { const n = cur ? cur + ' ' + wd : wd; if (g.measureText(n).width > tw - 16 && cur) { out.push(cur); cur = wd; } else cur = n; } if (cur) out.push(cur); return out; };
-      do { g.font = `italic 700 ${f}px Arial, sans-serif`; lines = wrapI(lp.dir); f -= 2; } while (lines.length * (f + 6) > 282 * 0.4 && f > 16);
-      g.fillStyle = '#555'; g.textAlign = 'center'; g.textBaseline = 'middle'; lines.forEach((l, i) => g.fillText(l, B.x + B.w / 2, ty + 6 + 282 * 0.6 + (i + 0.5) * (f + 6))); }
+    // (the words: bubbledom.js layoutBubble, the same as the page's own bubbles on a screen. The name's a bold tab in
+    // their colour along the top (2.31.267: a small coloured name was hard to read); a room's chat has none, it's on their tag)
+    const L = layoutBubble(text, chat, chat ? null : String(this.name || '').toUpperCase());
+    if (L.name) { g.font = `900 ${NAME.size}px ${BUBBLE_FONT}`; const nw = g.measureText(L.name).width + NAME.pad * 2;
+      g.fillStyle = this.color; roundRect(g, B.x + NAME.x, B.y + NAME.y, nw, NAME.h, NAME.h / 2); g.fill();
+      g.fillStyle = nameInk(this.color); g.textAlign = 'left'; g.textBaseline = 'middle'; g.fillText(L.name, B.x + NAME.x + NAME.pad, B.y + NAME.y + NAME.h / 2 + 2); }
+    const lines = (a, font, color) => { g.font = font; g.fillStyle = color; g.textAlign = 'center'; g.textBaseline = 'middle'; const lh = a.size * a.lineGap, top = B.y + a.y + (a.h - a.lines.length * lh) / 2;
+      a.lines.forEach((l, i) => g.fillText(l, B.x + a.x + a.w / 2, top + lh * (i + 0.5))); };
+    lines(L.say, `900 ${L.say.size}px ${BUBBLE_FONT}`, chat ? '#fff' : '#111');
+    if (L.dir) lines(L.dir, `italic 700 ${L.dir.size}px Arial, sans-serif`, '#3a3a3a');      // (what the narrator says they did, in italics)
     this.bubbleTex.needsUpdate = true;
   }
 

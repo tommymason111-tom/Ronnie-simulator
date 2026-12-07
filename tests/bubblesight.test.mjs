@@ -24,6 +24,7 @@ const SOLO = async ([SPOT, label]) => {
   const P = RS.player, T = RS.tommy, ALL = T.constructor.ALL, W = innerWidth, H = innerHeight, out = { label, bad: [], rows: {} }, V = RS.THREE.Vector3;
   for (const c of RS.cast) { c.active = false; c.attacks = false; c.roamAct = null; c.stayPut = true; }
   RS.director.updateRoam = () => {};
+  { const bn = RS.scene.children.find(o => o.isSprite && o.renderOrder === 15); if (bn) bn.visible = false; }      // (the mode's banner gone: 6b puts one over a bubble on purpose)
   const other = [...ALL].find(c => c !== T && c.bubble && c.rag && c.rag.mesh && !c.mpPuppet && !c.netDriven && c.showLine);
   const hush = () => { for (const c of ALL) if (c.bubble) { c.bubble.visible = false; c.speakT = 0; } };
   const put = (c, [x, z]) => { c.state = 'idle'; c.path = null; c.glide = null; c.activity = null; c.rag.placeAt(x, z, 0); };
@@ -61,7 +62,20 @@ const SOLO = async ([SPOT, label]) => {
     if (r.y1 > hy + 1) out.bad.push(`${label}: his bubble's box (${out.rows.box}) isn't above his head (y ${Math.round(hy)})`);
     if (hy - r.y1 > H * 0.32) out.bad.push(`${label}: his bubble floats ${Math.round(hy - r.y1)}px over his head`);
     if (hx < r.x0 - 4 || hx > r.x1 + 4) out.bad.push(`${label}: his bubble isn't over him (box ${out.rows.box}, head x ${Math.round(hx)})`);
-    if (Math.abs(tx - hx) > 4 || ty > hy || hy - ty > 0.9 * (r.y1 - r.y0)) out.bad.push(`${label}: the tail's tip (${out.rows.tip}) isn't just over his head (${out.rows.head})`); }
+    if (Math.abs(tx - hx) > 4 || ty > hy || hy - ty > 0.9 * (r.y1 - r.y0)) out.bad.push(`${label}: the tail's tip (${out.rows.tip}) isn't just over his head (${out.rows.head})`);
+    // THE PAGE DRAWS IT (bubbledom.js, 2.31.267: sharp at 3 pixels a point): its box where the sprite's is, the sprite
+    // itself drawn with no colour, the words the page's own text, the name a bold tab in his colour that reads
+    const el = RS.bubbleEl(T), q = el && el.getBoundingClientRect(), nm = el && el.querySelector('.rsb-name'), say = el && el.querySelector('.rsb-say');
+    const px2 = (e) => e ? parseFloat(getComputedStyle(e).fontSize) : 0, lum = (c) => { const m = c.match(/\d+(\.\d+)?/g).slice(0, 3).map(Number).map(v => { v /= 255; return v <= 0.03928 ? v / 12.92 : Math.pow((v + 0.055) / 1.055, 2.4); }); return 0.2126 * m[0] + 0.7152 * m[1] + 0.0722 * m[2]; };
+    const con = nm ? (() => { const a = lum(getComputedStyle(nm).backgroundColor), b = lum(getComputedStyle(nm).color); return (Math.max(a, b) + 0.05) / (Math.min(a, b) + 0.05); })() : 0;
+    out.rows.page = el ? { box: [q.left, q.top, q.right, q.bottom].map(Math.round), spriteColour: T.bubble.material.colorWrite, words: say && say.textContent.slice(0, 40), wordsPx: +px2(say && say.firstChild).toFixed(1), name: nm && nm.textContent, namePx: +px2(nm).toFixed(1), nameContrast: +con.toFixed(1), dpr: devicePixelRatio } : null;
+    if (!el) out.bad.push(`${label}: on a screen, his bubble isn't drawn by the page (bubbledom.js)`);
+    else { const P = out.rows.page;
+      const tol = Math.max(3, 0.05 * (r.x1 - r.x0));      // (this test's box is from the straight-line distance; the page's is the true perspective, a touch bigger off the middle)
+      if (Math.abs(q.left - r.x0) > tol || Math.abs(q.top - r.y0) > tol || Math.abs(q.right - r.x1) > tol || Math.abs(q.bottom - r.y1) > tol) out.bad.push(`${label}: the page's bubble isn't where its sprite is: ${JSON.stringify(P)} vs ${[r.x0, r.y0, r.x1, r.y1].map(Math.round)}`);
+      if (P.spriteColour) out.bad.push(`${label}: the sprite's drawn as well as the page's bubble`);
+      if (!P.words || !LINE.startsWith(P.words.replace(/\s+/g, ' ').trim().slice(0, 10))) out.bad.push(`${label}: the page's bubble hasn't got his words: ${JSON.stringify(P)}`);
+      if (!nm || P.name !== String(T.name).toUpperCase() || P.namePx < 0.6 * P.wordsPx || P.nameContrast < 4.5) out.bad.push(`${label}: his name isn't a clear tab (big enough, in colours that read): ${JSON.stringify(P)}`); } }
   out.seenShot = true;
   // 3. flickering in and out of sight every 0.1s: no flicker; then gone for good: fades out
   let lo = 1; for (let i = 0; i < 12; i++) { put(T, i % 2 ? SPOT.seen : SPOT.hid); for (let k = 0; k < 3; k++) { step(1 / 30); lo = Math.min(lo, op(T)); } }
@@ -81,6 +95,8 @@ const SOLO = async ([SPOT, label]) => {
     out.rows.pair = { ops: [op(T), op(other)].map(v => +v.toFixed(2)), a: [a.x0, a.y0, a.x1, a.y1].map(Math.round), b: [b2.x0, b2.y0, b2.x1, b2.y1].map(Math.round), order: [ro(T), ro(other)].map(v => +v.toFixed(3)) };
     if (op(T) < 0.9 || op(other) < 0.9) out.bad.push(`${label}: two talking, a bubble didn't show (they may overlap now): ${JSON.stringify(out.rows.pair)}`);
     if (!(ro(T) > ro(other))) out.bad.push(`${label}: two talking, the nearer one's bubble isn't on top: ${JSON.stringify(out.rows.pair)}`);
+    { const ea = RS.bubbleEl(T), eb = RS.bubbleEl(other), za = ea && +ea.style.zIndex, zb = eb && +eb.style.zIndex; out.rows.pair.pageZ = [za, zb];
+      if (!ea || !eb || !(za > zb)) out.bad.push(`${label}: two talking, the nearer one's page bubble isn't on top: ${JSON.stringify(out.rows.pair)}`); }
     if (!tailsAfter(T) || !tailsAfter(other)) out.bad.push(`${label}: a bubble's tail isn't drawn straight after it`);
     // (about as far off: jiggling 5cm either way every frame, the order stays)
     put(T, [SPOT.seen[0] - 0.25, SPOT.seen[1] - 0.05]); put(other, [SPOT.seen[0] + 0.25, SPOT.seen[1]]); step(0.3); let flips = 0, was = ro(T) > ro(other);
@@ -105,24 +121,33 @@ const SOLO = async ([SPOT, label]) => {
     out.rows.hug = gaps; if (k.length < 3) out.bad.push(`${label}: couldn't see Tommy alone from 3 distances: ${JSON.stringify(gaps)}`);
     else if (Math.max(...k) - Math.min(...k) > 0.15) out.bad.push(`${label}: the bubble's spot over his head changes with distance: ${k.join(' ')}`);
     hush(); look(); step(0.3); }
-  // 6b. THE HUD IS DRAWN OVER IT: a HUD panel (one of the game's, put right over it) and a banner on top of his bubble: it
-  // stays where it was over him, still showing, the panel over it (the page's HUD is over the game's canvas), and every
-  // 3D bit of HUD (the banner, the attack card, the floating words, a headset's eat meter) drawn after every bubble
-  { hush(); put(T, SPOT.seen); look(); step(0.3); T.showLine('Ian, these burgers are raw in the middle.', 4, 0); step(0.8);
-    const off = () => T.bubble.position.clone().sub(T.bubble.userData.head), p0 = off(), r = box(T.bubble);
+  // 6b. THE HUD IS DRAWN OVER IT: a HUD panel (one of the game's, put right over it), then a banner on top of his bubble:
+  // it stays where it was over him, still showing. The panel's over the page's bubble (the HUD's later on the page than
+  // the bubbles' layer); under the banner (a 3D note) it's the sprite that's drawn, under the banner; and every 3D bit of
+  // HUD (the banner, the attack card, the floating words, a headset's eat meter) is drawn after every sprite
+  { hush(); put(T, SPOT.seen); look(); step(0.3); T.showLine('Ian, these burgers are raw in the middle.', 6, 0); step(0.8);
+    const off = () => T.bubble.position.clone().sub(T.bubble.userData.head), p0 = off(), r = box(T.bubble), cx = (r.x0 + r.x1) / 2, cy = (r.y0 + r.y1) / 2, canvas = RS.renderer.domElement;
     const id = ['imp-alert', 'rp-note', 'ph-pop', 'pu'].find(i => !document.getElementById(i)), mm = id ? document.createElement('div') : null;      // (a panel the game knows as HUD, not shown in this mode)
-    if (mm) { mm.id = id; mm.textContent = 'HUD PANEL'; mm.style.cssText = `position:fixed;left:${r.x0}px;top:${r.y0}px;width:${r.x1 - r.x0}px;height:${r.y1 - r.y0}px;background:rgba(20,20,40,.85);color:#fff;z-index:30;pointer-events:auto;display:block;visibility:visible;opacity:1;transform:none`.replace(/;/g, ' !important;') + ' !important'; document.body.appendChild(mm); }
-    RS.showBanner('UNDER THE HUD', 'the bubble stays put'); step(0.6);
-    const moved = off().distanceTo(p0), cx = (r.x0 + r.x1) / 2, cy = (r.y0 + r.y1) / 2, top = document.elementFromPoint(cx, cy), canvas = RS.renderer.domElement;
-    const banner = RS.scene.children.find(o => o.isSprite && o.visible && o.renderOrder === 15);
+    if (mm) { mm.id = id; mm.textContent = 'HUD PANEL'; mm.style.cssText = `position:fixed;left:${r.x0 + (r.x1 - r.x0) * 0.25}px;top:${r.y0}px;width:${(r.x1 - r.x0) * 0.5}px;height:${r.y1 - r.y0}px;background:rgba(20,20,40,.85);color:#fff;z-index:30;pointer-events:auto;display:block;visibility:visible;opacity:1;transform:none`.replace(/;/g, ' !important;') + ' !important'; document.body.appendChild(mm); }
+    step(0.3);
+    // (what's on top at the bubble's middle, the bubbles' layer made touchable for a moment to see it)
+    const el = RS.bubbleEl(T), lay = document.getElementById('rs-bubbles'); if (lay) lay.style.pointerEvents = 'auto'; if (el) el.style.pointerEvents = 'auto';
+    const stack = document.elementsFromPoint(cx, cy), at = (e) => e ? stack.findIndex(x => x === e || e.contains(x)) : -1, iP = at(mm), iB = at(el), iC = stack.indexOf(canvas);
+    if (lay) lay.style.pointerEvents = ''; if (el) el.style.pointerEvents = '';
+    out.rows.underPanel = { moved: +off().distanceTo(p0).toFixed(4), op: +op(T).toFixed(2), order: { panel: iP, bubble: iB, game: iC }, stack: stack.slice(0, 4).map(e => e.id || e.className || e.tagName) };
+    if (out.rows.underPanel.moved > 0.01 || op(T) < 0.95) out.bad.push(`${label}: a HUD panel over his bubble moved or hid it: ${JSON.stringify(out.rows.underPanel)}`);
+    if (!(iP >= 0 && iB > iP && iC > iB)) out.bad.push(`${label}: the HUD panel isn't drawn over the page's bubble, over the game: ${JSON.stringify(out.rows.underPanel)}`);
+    if (mm) mm.remove();
+    RS.showBanner('UNDER THE HUD', 'the bubble stays put'); step(0.5);
+    const banner = RS.scene.children.find(o => o.isSprite && o.visible && o.renderOrder === 15), bn = RS.notes().find(n => n.k === 'banner'), b2 = box(T.bubble), over = bn && bn.x0 < b2.x1 && bn.x1 > b2.x0 && bn.y0 < b2.y1 && bn.y1 > b2.y0;
     const hud = [['banner', banner], ['attack card', RS.attackFx && RS.attackFx.card], ['floating words', RS.words && RS.words.pool[0]], ['eat meter', RS.player.wrist]].filter(h => h[1]);
     const most = Math.max(...[...ALL].filter(c => c.bubble).flatMap(c => [c.bubble.renderOrder, ...(c.bubble.userData.tail || []).map(w => w.renderOrder)]));
-    out.rows.underHud = { moved: +moved.toFixed(4), op: +op(T).toFixed(2), top: top && (top.id || top.tagName) + (top === canvas ? ' (the game)' : ''), mm: mm && [...Object.values(mm.getBoundingClientRect().toJSON())].map(Math.round).join(','), at: [cx, cy].map(Math.round), stack: document.elementsFromPoint(cx, cy).slice(0, 5).map(e => (e.id || e.tagName) + ':' + getComputedStyle(e).zIndex + ':' + getComputedStyle(e).pointerEvents), bubbleMost: +most.toFixed(3), hud: hud.map(h => h[0] + ' ' + h[1].renderOrder) };
-    if (moved > 0.01 || op(T) < 0.95) out.bad.push(`${label}: a HUD panel and a banner over his bubble moved or hid it: ${JSON.stringify(out.rows.underHud)}`);
-    if (!mm || !top || !mm.contains(top)) out.bad.push(`${label}: the HUD panel isn't drawn over the bubble: ${JSON.stringify(out.rows.underHud)}`);
+    out.rows.underBanner = { moved: +off().distanceTo(p0).toFixed(4), op: +op(T).toFixed(2), over: !!over, sprite: T.bubble.material.colorWrite, page: !!RS.bubbleEl(T), bubbleMost: +most.toFixed(3), hud: hud.map(h => h[0] + ' ' + h[1].renderOrder) };
+    if (out.rows.underBanner.moved > 0.01 || op(T) < 0.95) out.bad.push(`${label}: a banner over his bubble moved or hid it: ${JSON.stringify(out.rows.underBanner)}`);
     if (!banner) out.bad.push(`${label}: couldn't find the banner`);
+    if (over && (!T.bubble.material.colorWrite || RS.bubbleEl(T))) out.bad.push(`${label}: under the banner, his bubble's still the page's (drawn over the banner): ${JSON.stringify(out.rows.underBanner)}`);
     for (const [k, o] of hud) if (!(o.renderOrder > most)) out.bad.push(`${label}: the ${k} (renderOrder ${o.renderOrder}) isn't drawn over the speech bubbles (up to ${most})`);
-    if (mm) mm.remove(); if (banner) banner.visible = false; hush(); step(0.3); }
+    if (banner) banner.visible = false; hush(); step(0.6); }
   // 7. the picture: mipmapped, and never the condensed fonts
   { const t = T.bubbleTex, f = T.bubbleCanvas.getContext('2d').font; out.rows.tex = { mips: t.generateMipmaps, min: t.minFilter, font: f };
     if (!t.generateMipmaps || t.minFilter !== RS.THREE.LinearMipmapLinearFilter) out.bad.push(`${label}: the bubble's picture isn't mipmapped (it breaks up from far off)`);
@@ -144,6 +169,11 @@ export default async function () {
         await p.evaluate(() => { const bt = document.querySelector('#play-flat'); if (bt && bt.offsetParent) bt.click(); }); await sleep(1200);
         const r = await p.evaluate(SOLO, [SPOT, label]); report(r);
         if (SHOTS && label === 'phone') { await p.evaluate(() => RS.renderer.render(RS.scene, RS.player.camera)); await p.screenshot({ path: `${SHOTS}/bubble_over_speaker.png`, timeout: 120000 });
+          // (close up, at the phone's 3 pixels a point: the page's bubble, then the same drawn as the game's sprite, as before)
+          const clip = await p.evaluate(() => { const e = RS.bubbleEl(RS.tommy); if (!e) return null; const q = e.getBoundingClientRect(); return { x: Math.max(0, q.left - 16), y: Math.max(0, q.top - 16), width: Math.min(innerWidth, q.width + 32), height: q.height + 110 }; });
+          if (clip) { await p.screenshot({ path: `${SHOTS}/bubble_closeup_dpr3.png`, clip, timeout: 120000 });
+            await p.evaluate(() => { window.RS_BUBBLE_SPRITES = true; RS.sim(1 / 30, 1 / 30); RS.renderer.render(RS.scene, RS.player.camera); }); await p.screenshot({ path: `${SHOTS}/bubble_closeup_sprite_dpr3.png`, clip, timeout: 120000 });
+            await p.evaluate(() => { window.RS_BUBBLE_SPRITES = false; RS.sim(1 / 30, 1 / 30); }); }
           await p.evaluate(([s]) => { const T = RS.tommy; T.rag.placeAt(s[0], s[1], 0); RS.sim(0.8, 1 / 30); RS.renderer.render(RS.scene, RS.player.camera); }, [SPOT.hid]); await p.screenshot({ path: `${SHOTS}/bubble_hidden_behind_wall.png`, timeout: 120000 });
           // (two talking, Tommy a metre nearer: the bubbles overlap, his on top)
           await p.evaluate(([s]) => { const T = RS.tommy, o = [...T.constructor.ALL].find(c => c !== T && c.bubble && c.rag && c.rag.mesh && !c.mpPuppet && !c.netDriven && c.showLine); if (!o) return;
@@ -152,7 +182,7 @@ export default async function () {
         C.ok(!p.errors.length, `${label}: page errors: ${p.errors.slice(0, 3).join(' | ')}`);
       } finally { await p.context().close(); }
     };
-    await flat({ width: 390, height: 844, mobile: true }, 'phone');
+    await flat({ width: 390, height: 844, mobile: true, dsf: 3 }, 'phone');      // (an iPhone: 3 pixels a point)
     if (ONLY.includes('room')) await room(b, C);
     if (ONLY.includes('quest')) await quest(b, C);
     await flat({ width: 1280, height: 720 }, 'pc');
@@ -231,6 +261,12 @@ async function quest(b, C) {
       out.seen = +(T.bubble.visible ? T.bubble.material.opacity : 0).toFixed(2); out.tipOver = +(T.bubble.userData.tip.y - T.headTop(new V()).y).toFixed(2);
       if (out.seen < 0.9) out.bad.push(`Quest: Tommy in plain sight, his bubble didn't come up (${out.seen})`);
       out.tipK = +(out.tipOver / (T.bubble.scale.y * 0.91)).toFixed(2); if (!(out.tipK > 0.3 && out.tipK < 0.6)) out.bad.push(`Quest: the tail's tip isn't at its spot just over his head (${out.tipOver}m, ${out.tipK} of the box's height; want about 0.45)`);
+      // (close up, 1.4m from your eyes (Date Night's date across the table): his bubble right over his head in an eye's view,
+      // its tail's tip just over it, full size so its words read (it used to be a small one off to the side))
+      { const ec0 = RS.renderer.xr.getCamera(), e0 = ec0.getWorldPosition(new V()); put(T, [e0.x + fw.x * 1.4, e0.z + fw.z * 1.4]); T.showLine('Pint of the usual, Ian.', 3, 0); await frames(40, () => T.bubble.material.opacity > 0.95); await frames(3);
+        const ec = RS.renderer.xr.getCamera().cameras[0], pr = (v) => { const q = v.clone().project(ec); return [+q.x.toFixed(3), +q.y.toFixed(3)]; };
+        out.near = { head: pr(T.headTop(new V())), tip: pr(T.bubble.userData.tip), bubble: pr(T.bubble.position), scale: +T.bubble.scale.x.toFixed(2) };
+        if (Math.abs(out.near.tip[0] - out.near.head[0]) > 0.03 || out.near.tip[1] < out.near.head[1] || Math.abs(out.near.bubble[0] - out.near.head[0]) > 0.03 || out.near.bubble[1] < out.near.tip[1]) out.bad.push(`Quest: close up, his bubble isn't right over his head in your view, its tail's tip just over it: ${JSON.stringify(out.near)}`); }
       // (two talking, Tommy a metre nearer: they may overlap, his drawn on top)
       if (other) { const sd = new V(-fw.z, 0, fw.x); put(T, [at[0] - sd.x * 0.3 - fw.x * 0.5, at[1] - sd.z * 0.3 - fw.z * 0.5]); put(other, [at[0] + sd.x * 0.3 + fw.x * 0.5, at[1] + sd.z * 0.3 + fw.z * 0.5]);
         T.showLine('Pint of the usual, Ian.', 3, 0); other.showLine('He\'s burnt the sausages again, Ron.', 3, 0); await frames(60, () => T.bubble.material.opacity > 0.95 && other.bubble.material.opacity > 0.95); await frames(3);
@@ -239,6 +275,7 @@ async function quest(b, C) {
         if (ops.some(v => v < 0.9)) out.bad.push(`Quest: two talking, a bubble didn't show: ${JSON.stringify(out.pair)}`); }
       return out; }, [SPOT]);
     console.log('  quest: ' + JSON.stringify({ ...r, bad: undefined }));
+    if (SHOTS) await p.screenshot({ path: `${SHOTS}/bubble_quest.png`, timeout: 120000 }).catch(() => {});      // (the two talking, as the headset shows them)
     for (const m of r.bad) C.ok(false, m);
     C.ok(!p.errors.length, 'Quest: page errors: ' + [...new Set(p.errors)].slice(0, 3).join(' | '));
   } finally { await p.context().close(); }

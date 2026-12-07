@@ -12,6 +12,7 @@ export default async function () {
     await startGame(p, { place: 'pub', mode: 'runpub1' });      // (Run the Pub: as seats.test.mjs, where sitting people down is known to work)
     const r = await p.evaluate(() => {
       RS.renderer.setAnimationLoop(null);
+      window.RS_BUBBLE_SPRITES = true;      // (the sprites themselves, measured in the game's own pixels: on a screen the page draws them, bubbledom.js)
       const T = RS.THREE, W = innerWidth, H = innerHeight, out = { rows: [], bad: [] };
       const who = RS.cast.filter(c => c.rag && c.rag.mesh && c.bubble && c !== RS.tommy && c.def).slice(0, 2); if (RS.tommy && RS.tommy.rag.mesh) who.unshift(RS.tommy);
       const cam = new T.PerspectiveCamera(70, W / H, 0.05, 200), cv = document.createElement('canvas'); cv.width = RS.renderer.domElement.width; cv.height = RS.renderer.domElement.height;
@@ -25,7 +26,7 @@ export default async function () {
         if (!c.bubble.userData.text || !c.bubbleCanvas.width) { c.drawBubble('Alright? Pint of the usual.'); c.bubble.userData.text = 1; }      // (drawn again if it's let go of its picture since: character.js bubbleRest)
         const top = topOf(c);
         cam.position.set(top.x + from.x * dist, 1.6, top.z + from.z * dist); cam.lookAt(top.x, top.y + 0.25 * Math.min(1, dist / 3), top.z); cam.updateMatrixWorld();
-        const u = c.bubble.userData; u.away = null; u.fovT = Math.tan(cam.fov * Math.PI / 360); c.bubble.material.opacity = 1;
+        const u = c.bubble.userData; u.fovT = Math.tan(cam.fov * Math.PI / 360); c.bubble.material.opacity = 1;
         c.bubble.visible = true; const A = grab(); c.bubble.visible = false; const B = grab();
         // the bubble's lowest pixels: the tail's tip
         let ty = -1, sx = 0, n = 0;

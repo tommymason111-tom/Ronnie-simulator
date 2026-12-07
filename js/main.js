@@ -7,6 +7,7 @@ import { buildGrid } from './levels/grid.js';
 import { ItemManager } from './foods.js';
 import { Character } from './character.js';
 import { bubbleSight, bubbleFade, BOX_FW, BOX_FH } from './bubblesight.js';      // (speech bubbles: only for people you can see)
+import { bubbleDom, bubbleEl } from './bubbledom.js';      // (on a screen, speech bubbles drawn by the page: sharp words)
 import { Crumbs, Words, Tint, Puffs, Sauce } from './fx.js';
 import { Gait } from './gait.js';
 import { Player } from './player.js';
@@ -2463,14 +2464,15 @@ function arbitrateNotes(dt = 1 / 60) {
   for (const s of talk) s.userData.place && s.userData.place(_ncp);      // (each at its own spot over its speaker, never moved: the HUD's drawn over it, the nearest on top; placed again for each eye as it's drawn)
   bubbleFade(talk);
   const placed = [], card = attackFx.card && attackFx.card.visible && attackFx.card.parent && attackFx.card.parent.visible; let cardR = null;
-  if (!player.flatMode || renderer.xr.isPresenting) { if (banner.visible && card) { banner.visible = false; bannerT = 0; } return; }      // (in a headset too: the card and a banner are in the same place in front of you)
+  if (!player.flatMode || renderer.xr.isPresenting) { if (banner.visible && card) { banner.visible = false; bannerT = 0; } bubbleDom(Character.ALL, talk, null); return; }      // (in a headset too: the card and a banner are in the same place in front of you)
+  const notes3d = [];      // (the 3D notes' boxes: a bubble's page picture never sits over one, its sprite's drawn under it there: bubbledom.js)
   if (card) { if (banner.visible) { banner.visible = false; bannerT = 0; } const h = document.getElementById('hint'); if (h && h.classList.contains('on')) h.classList.remove('on');
     // (the card may sit in the middle, but never on anything: if it would be, it slides up or down to the nearest clear place)
     let r = meshBox(attackFx.card); const now = r;
     if (r && !renderer.xr.isPresenting) { const ppm = viewH() / (2 * Math.tan(camera.fov * Math.PI / 360) * 0.75), sl = slideClear(r, (attackFx.cardNudge || 0) * ppm, noteObstacles(), false); attackFx.cardNudge = sl.up / ppm; r = sl.r; }
     // (a slide only moves the card next frame, so this frame it's still where it was: the words keep clear of both places,
     // or one drawn this frame sat on the card for a frame)
-    if (r) placed.push(r); if (now && now !== r) placed.push(now); cardR = r; }
+    if (r) { placed.push(r); notes3d.push(r); } if (now && now !== r) { placed.push(now); notes3d.push(now); } cardR = r; }
   // (THE NEXT ATTACK pill: the card slides clear of it, but on a short screen (a phone on its side, the top bar full) there's
   // no clear place for the card: then the pill, the same attack's news, steps out of sight until the card's gone)
   { const na = attackFx.cdEl; if (na) { let hide = false; if (cardR) { const q = na.style.display !== 'none' && na.getBoundingClientRect();
@@ -2483,7 +2485,7 @@ function arbitrateNotes(dt = 1 / 60) {
   let banR = null; if (banner.visible) { const r = noteBox(banner, banner.scale.x, banner.scale.y); banR = r;
     if (r) { const f0 = banner.userData.fit || 1, cx = (r.x0 + r.x1) / 2, cy = (r.y0 + r.y1) / 2, hw = (r.x1 - r.x0) * 0.6 / f0, hh = (r.y1 - r.y0) * 0.6 / f0, obs = noteObstacles(), up0 = banner.userData.nudge ? banner.userData.nudge * r.ppm : 0;
       let sl = null, f = 1; for (f of [1, 0.85, 0.72, 0.6, 0.5, 0.42]) { sl = slideClear({ x0: cx - hw * f, x1: cx + hw * f, y0: cy - hh * f, y1: cy + hh * f }, up0, obs, true); if (sl.clear) break; }
-      banner.userData.fit = f; banner.userData.nudge = sl.up / r.ppm; placed.push(sl.r); placed.push(r); } }      // (a slide only moves the banner next frame: keep clear of where it is now too)
+      banner.userData.fit = f; banner.userData.nudge = sl.up / r.ppm; placed.push(sl.r); placed.push(r); notes3d.push(sl.r, r); } }      // (a slide only moves the banner next frame: keep clear of where it is now too)
   // RONNIE'S CAPTION (ronnie.js finds it a gap every 0.3s): a card or banner that's come up on it since, with nowhere clear
   // to go, has it wait out of sight (his voice still plays) until it's gone (a phone on its side: the card on his line)
   { const rc = document.getElementById('ron-cap'); if (rc) { let hide = false; if (rc.classList.contains('on') && (cardR || banR)) { const q = rc.getBoundingClientRect(), b = { x0: q.left, y0: q.top, x1: q.right, y1: q.bottom };
@@ -2510,7 +2512,9 @@ function arbitrateNotes(dt = 1 / 60) {
     // under what's in the way instead, if that's clear)
     if (bad(r)) { w.s.position.y = y0w; r = nb(); for (let k = 0; r && k < 4; k++) { let dn = 0; for (const q of placed) if (noteHit(r, q)) dn = Math.max(dn, q.y1 - r.y0 + 6); if (!dn) break; w.s.position.y -= dn / r.ppm; r = nb(); } }
     if (bad(r)) { w.s.visible = false; w.life = w.t; continue; }      // (no room for it: gone at once, not fading on top of something)
-    placed.push(r); }
+    placed.push(r); notes3d.push(r); }
+  // the speech bubbles' own page pictures, sharp (bubbledom.js), under the HUD and these notes
+  bubbleDom(Character.ALL, talk, camera, notes3d, viewW(), viewH(), dt);
 }
 // (tests: where every notification on the screen is, in pixels: the 3D ones (the banner, the attack card, floating words,
 // speech bubbles, the eat meter) and the page ones. -> [{ k, x0, y0, x1, y1 }])
@@ -2532,7 +2536,7 @@ function noteRects() {
   for (const id of ['tl-hud', 'nextAttack', 'hint', 'imp-alert', 'ph-top', 'ph-pop', 'pu', 'pu-hud', 'warm-bar', 'boss-hud', 'rp-jobpop', 'rp-note']) { const e = document.getElementById(id); if (!e || !e.getClientRects().length) continue; const c = getComputedStyle(e); if (c.visibility === 'hidden' || +c.opacity < 0.2) continue; const r = e.getBoundingClientRect(); if (r.width > 2 && r.height > 2) out.push({ k: '#' + id, x0: r.left, y0: r.top, x1: r.right, y1: r.bottom }); }
   return out.filter(r => r.x1 > 0 && r.x0 < W && r.y1 > 0 && r.y0 < H);
 }
-window.RS = { atkArrow: atkState, juice, crumbs, sauce, puffs, foodDetail, biteStats, notes: () => noteRects(), bite: (it) => { G.lastBite = -99; bite(it, null); }, drink: (it, dt) => drinkUpdate(it, null, dt), showBanner: (a, b) => showBanner(a, b), attackFx, words, warm: () => warm && warm.mode, warmStart: () => warmStart(), hudExtras: () => hudExtras(), emoteCamAt: () => { const c = emoteCam(); return c ? c.position.toArray() : null; }, draw: () => frame(), emoteCamState: () => ecLock && { yaw: ecLock.yaw, pitch: ecLock.pitch, dist: ecLock.dist, k: ecK, look: ecLock.look.toArray() }, selfBody: () => selfBody, onFrame: [], vrPanels: () => ({ pause: vrPause.panel, dev: vrDev.menu.panel }), resetSelfBody: () => { if (selfBody) { selfBody.dispose(); selfBody = null; } }, emoteCamSpot, emoteBestSpot, newGame: (m) => newGame(m), time: () => time, room, roomSpawns: () => room.spawns, floorAt: room.floorAt, powerups, net, mp, music, tvs, tvShows, THREE, G, player, items, tommy, cast, director, addBulk, scene, renderer, physics, startFlat, shot: () => { renderer.render(scene, emoteCam() || camera); return renderer.domElement.toDataURL('image/jpeg', 0.8); }, sim: (secs, step = 1 / 30) => { for (let t = 0; t < secs; t += step) frame(step); } };   // (sim: run the game without drawing, for tests)
+window.RS = { bubbleEl, atkArrow: atkState, juice, crumbs, sauce, puffs, foodDetail, biteStats, notes: () => noteRects(), bite: (it) => { G.lastBite = -99; bite(it, null); }, drink: (it, dt) => drinkUpdate(it, null, dt), showBanner: (a, b) => showBanner(a, b), attackFx, words, warm: () => warm && warm.mode, warmStart: () => warmStart(), hudExtras: () => hudExtras(), emoteCamAt: () => { const c = emoteCam(); return c ? c.position.toArray() : null; }, draw: () => frame(), emoteCamState: () => ecLock && { yaw: ecLock.yaw, pitch: ecLock.pitch, dist: ecLock.dist, k: ecK, look: ecLock.look.toArray() }, selfBody: () => selfBody, onFrame: [], vrPanels: () => ({ pause: vrPause.panel, dev: vrDev.menu.panel }), resetSelfBody: () => { if (selfBody) { selfBody.dispose(); selfBody = null; } }, emoteCamSpot, emoteBestSpot, newGame: (m) => newGame(m), time: () => time, room, roomSpawns: () => room.spawns, floorAt: room.floorAt, powerups, net, mp, music, tvs, tvShows, THREE, G, player, items, tommy, cast, director, addBulk, scene, renderer, physics, startFlat, shot: () => { renderer.render(scene, emoteCam() || camera); return renderer.domElement.toDataURL('image/jpeg', 0.8); }, sim: (secs, step = 1 / 30) => { for (let t = 0; t < secs; t += step) frame(step); } };   // (sim: run the game without drawing, for tests)
 window.RS.ambience = ambience; window.RS.ronnie = startRonnie(window.RS); window.RS.narrator = startNarrator(window.RS);      // (the player, Ronnie, says his own lines: ronnie.js)
 // developer mode (Settings cog -> DEVELOPER MODE): the test bench comes up once you press PLAY. (Only for this visit:
 // starting the page again goes back to normal)

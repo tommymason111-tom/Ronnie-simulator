@@ -61,7 +61,7 @@ export function signFits(text, w, h, size, minSize) {
   return false;
 }
 
-function wrap(g, text, maxW) {
+export function wrap(g, text, maxW) {
   const out = [];
   for (const para of text.split('\n')) {
     let line = '';
