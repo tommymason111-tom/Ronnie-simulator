@@ -41,7 +41,7 @@ import { MPSync } from './mpsync.js';
 import { pcolOf, pcolDot } from './pcolors.js';      // (each player's own colour: a room can be twelve of the same character)
 import { foodGlow, warmFood, biteStats } from './foods.js';
 import { FoodDetail } from './fooddetail.js';      // (steam off hot food, condensation on cold drinks)
-import { EMOTES, CHAR_EMOTES, EmotePlayer, emoteInfo } from './emotes.js';
+import { EMOTES, CHAR_EMOTES, EmotePlayer, emoteInfo, warmEmotes, emoteStats } from './emotes.js';
 import { mergeMaterialGroups, atlasSigns, viewW, viewH, forgetSigns } from './perf.js';
 import { warmShaders, learnShaders } from './shaderwarm.js';
 import { track, trackMax } from './awards.js';
@@ -1756,6 +1756,7 @@ function frame(simDt) {
     if (simDt == null) renderer.render(scene, camera); return; }
   bagOpen.update(dt);      // (a Lidl bag being opened: after you've moved, bagopen.js)
   items.update(dt); foodDetail.update(dt, items.items, player.head);
+  warmEmotes(1);      // (everyone's emote hands and props made beforehand, a millisecond a frame: emotes.js)
   vegAndHits(dt);
   if (xr) slaps();
   physics.step(dt);
@@ -2193,7 +2194,7 @@ class SquadPuppet {
       const p = at.clone().add({ x: 0, y: this.p.self ? 0.15 : 0.38, z: 0 }), show = () => words.show(txt, p, '#f0b440', 0.22, 0.8);
       if (!voiceLine(this.p.char, txt, this.p.self ? null : this.c.headPos(new THREE.Vector3()), { key: 'em_' + (this.p.id || this.p.name) + '_' + txt, pri: 3, onStart: show })) show(); },
       () => { const key = 'song_' + (this.p.id || this.p.name); playSong(this.p.self ? null : this.c.headPos(new THREE.Vector3()), key); return () => fadeSong(key); },
-      (l) => { if (!this.c.say(l, 4)) this.emote.say(l); }); }      // (Dylan's song: from where he stands, for everyone who sees the emote)      // (above the name tag, never on it)
+      (l) => { if (!this.c.say(l, 4)) this.emote.say(l); }); this.emote.char = p.char; }      // (Dylan's song: from where he stands, for everyone who sees the emote)      // (above the name tag, never on it)
   // where they were a moment ago, played back smoothly. Every pose says when it was SENT (their clock), so it's played
   // back with the timing it was made with, not the uneven timing it arrived with (the network bunches them up and
   // spreads them out: following arrival times made hands and heads speed up and stall). How far behind to play grows
@@ -2651,7 +2652,7 @@ function noteRects() {
   for (const id of ['tl-hud', 'nextAttack', 'hint', 'imp-alert', 'ph-top', 'ph-pop', 'pu', 'pu-hud', 'warm-bar', 'boss-hud', 'rp-jobpop', 'rp-note']) { const e = document.getElementById(id); if (!e || !e.getClientRects().length) continue; const c = getComputedStyle(e); if (c.visibility === 'hidden' || +c.opacity < 0.2) continue; const r = e.getBoundingClientRect(); if (r.width > 2 && r.height > 2) out.push({ k: '#' + id, x0: r.left, y0: r.top, x1: r.right, y1: r.bottom }); }
   return out.filter(r => r.x1 > 0 && r.x0 < W && r.y1 > 0 && r.y0 < H);
 }
-window.RS = { bubbleEl, bagOpen, atkArrow: atkState, juice, crumbs, sauce, puffs, foodDetail, biteStats, notes: () => noteRects(), bite: (it) => { G.lastBite = -99; bite(it, null); }, drink: (it, dt) => drinkUpdate(it, null, dt), showBanner: (a, b) => showBanner(a, b), attackFx, words, warm: () => warm && warm.mode, warmStart: () => warmStart(), hudExtras: () => hudExtras(), emoteCamAt: () => { const c = emoteCam(); return c ? c.position.toArray() : null; }, draw: () => frame(), emoteCamState: () => ecLock && { yaw: ecLock.yaw, pitch: ecLock.pitch, dist: ecLock.dist, k: ecK, look: ecLock.look.toArray() }, selfBody: () => selfBody, onFrame: [], vrPanels: () => ({ pause: vrPause.panel, dev: vrDev.menu.panel }), resetSelfBody: () => { if (selfBody) { selfBody.dispose(); selfBody = null; } }, emoteCamSpot, emoteBestSpot, newGame: (m) => newGame(m), time: () => time, room, roomSpawns: () => room.spawns, floorAt: room.floorAt, powerups, net, mp, music, tvs, tvShows, THREE, G, player, items, tommy, cast, director, addBulk, scene, renderer, physics, startFlat, shot: () => { renderer.render(scene, emoteCam() || camera); return renderer.domElement.toDataURL('image/jpeg', 0.8); }, sim: (secs, step = 1 / 30) => { for (let t = 0; t < secs; t += step) frame(step); } };   // (sim: run the game without drawing, for tests)
+window.RS = { emoteStats, bubbleEl, bagOpen, atkArrow: atkState, juice, crumbs, sauce, puffs, foodDetail, biteStats, notes: () => noteRects(), bite: (it) => { G.lastBite = -99; bite(it, null); }, drink: (it, dt) => drinkUpdate(it, null, dt), showBanner: (a, b) => showBanner(a, b), attackFx, words, warm: () => warm && warm.mode, warmStart: () => warmStart(), hudExtras: () => hudExtras(), emoteCamAt: () => { const c = emoteCam(); return c ? c.position.toArray() : null; }, draw: () => frame(), emoteCamState: () => ecLock && { yaw: ecLock.yaw, pitch: ecLock.pitch, dist: ecLock.dist, k: ecK, look: ecLock.look.toArray() }, selfBody: () => selfBody, onFrame: [], vrPanels: () => ({ pause: vrPause.panel, dev: vrDev.menu.panel }), resetSelfBody: () => { if (selfBody) { selfBody.dispose(); selfBody = null; } }, emoteCamSpot, emoteBestSpot, newGame: (m) => newGame(m), time: () => time, room, roomSpawns: () => room.spawns, floorAt: room.floorAt, powerups, net, mp, music, tvs, tvShows, THREE, G, player, items, tommy, cast, director, addBulk, scene, renderer, physics, startFlat, shot: () => { renderer.render(scene, emoteCam() || camera); return renderer.domElement.toDataURL('image/jpeg', 0.8); }, sim: (secs, step = 1 / 30) => { for (let t = 0; t < secs; t += step) frame(step); } };   // (sim: run the game without drawing, for tests)
 window.RS.ambience = ambience; window.RS.ronnie = startRonnie(window.RS); window.RS.narrator = startNarrator(window.RS);      // (the player, Ronnie, says his own lines: ronnie.js)
 // developer mode (Settings cog -> DEVELOPER MODE): the test bench comes up once you press PLAY. (Only for this visit:
 // starting the page again goes back to normal)

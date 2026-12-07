@@ -506,7 +506,7 @@ function biteDrop(k, x, stale = false) { biteLRU.delete(k); biteBytes -= x.n; if
 function biteTouch(geo, taken) { const k = geo.uuid + ':' + taken, e = biteLRU.get(k); if (e) { biteLRU.delete(k); biteLRU.set(k, e); } }
 function biteBack(geo, taken) { const k = geo.uuid + ':' + taken, w = biteGone.get(k), g = w && w.deref(); if (!w) return null; biteGone.delete(k); if (g) biteStore(geo, taken, g); return g || null; }
 export const biteCacheBytes = () => ({ bytes: biteBytes, cap: BITE_CAP, stages: biteLRU.size });      // (the tests)
-export const biteStats = { built: 0, slice: 0, slices: [] };      // (slice: the longest a frame spent cutting; slices: each frame's, the last few thousand)
+export const biteStats = { built: 0, slice: 0, slices: [], farMs: 0, farMade: 0, farPrep: 0 };      // (far: the far shapes' time, how many made, and how many close-ups worked out for them: foods.js farSteps)      // (slice: the longest a frame spent cutting; slices: each frame's, the last few thousand)
 const _bv = new THREE.Vector3(), _bn = new THREE.Vector3(), INSIDE = new THREE.Color(0xf6e3bd), _bcol = new THREE.Color();
 // The bite is a real cut: every triangle inside the mouth is taken away, the ones it crosses are trimmed along it, and
 // each solid piece (bun, patty, sausage...) gets a face over the hole it leaves, the colour of its inside. So a bitten
@@ -633,7 +633,7 @@ function queueCut(type, geo, taken, bites, urgent) {
 export function pumpCuts(ms) {
   const t0 = performance.now(); cutDeadline = t0 + ms; let done = 0;
   while (cutJobs.length && !late()) { const j = cutJobs[0]; if (!j.steps) j.steps = j.make ? j.make() : biteCutSteps(j.geo, j.type, j.taken / j.bites, late);
-    const r = j.steps.next(); if (r.done) { cutJobs.shift(); if (j.done) j.done(r.value); else biteStore(j.geo, j.taken, r.value); done++; } }
+    const t1 = j.make ? performance.now() : 0, r = j.steps.next(); if (j.make) biteStats.farMs += performance.now() - t1; if (r.done) { if (j.make) biteStats.farMade++; cutJobs.shift(); if (j.done) j.done(r.value); else biteStore(j.geo, j.taken, r.value); done++; } }
   if (done) for (const it of [...waiting]) it.setBites(it.bitesLeft);
   const spent = performance.now() - t0; if (spent > biteStats.slice) biteStats.slice = spent; if (spent > 0.05 && biteStats.slices.push(spent) > 4000) biteStats.slices.shift();
   return cutJobs.length > 0;
@@ -648,39 +648,62 @@ export const flushCuts = () => { while (pumpCuts(1e9)); };      // (all of them 
 // it changes with it), its bitten stages made again from the new shape. (tests/farshape)
 const FAR_CELLS = 32, FAR_TRIS = 1000, FAR_RICH = 2500, FAR_DISTANT = 300; export const DISTANT_M = 9;      // (RICH: the fast food built of many small parts, which needs more to keep its layers and toppings apart)
 const RICH = new Set(['burger', 'pizza', 'doughnut', 'hotdog', 'fries', 'kebab', 'taco', 'crisps', 'choc', 'icecream', 'nuggets', 'onionrings', 'waffle', 'pancakes', 'churros', 'cupcake']);
-function* farSteps(hi, late, budget = FAR_TRIS) {
-  const P = hi.attributes.position.array, Cl = hi.attributes.color.array, n = P.length / 3, Nm = new Float32Array(n * 3);
-  const UV = hi.attributes.uv ? hi.attributes.uv.array : null, SA = UV ? 10 : 7;      // (a printed close-up: the print's uv comes along, brands.js)
-  if (!hi.boundingBox) hi.computeBoundingBox(); const lo = hi.boundingBox.min, sz = hi.boundingBox.getSize(new THREE.Vector3());
+// what both of a food's far shapes are made from (which points are one, the two-sided sheets' inner sides, each
+// triangle's facing and size): worked out once, a slice at a time, and kept only till the second far shape's made
+const farPre = new WeakMap();
+function* farPrep(hi, late) {
+  let pre = farPre.get(hi); if (pre) return pre;
+  const P = hi.attributes.position.array, n = P.length / 3, T = n / 3, Nm = new Float32Array(n * 3), wt = new Float64Array(T);
+  if (!hi.boundingBox) hi.computeBoundingBox();
   // (a two-sided sheet (a carton's red outside and card inside, drawn back to back) keeps its two sides apart: the side of
   // each back-to-back pair that faces in goes in its own cells, so neither side's colour mixes into the other)
-  const kp = (i) => Math.round(P[i * 3] * 1e5) + ':' + Math.round(P[i * 3 + 1] * 1e5) + ':' + Math.round(P[i * 3 + 2] * 1e5);
-  const tk = (a, b, c) => (a < b && a < c) ? a + '|' + b + '|' + c : (b < c) ? b + '|' + c + '|' + a : c + '|' + a + '|' + b, keys = new Set(), tkey = [];
-  for (let t = 0; t < n / 3; t++) { if (!(t & 2047) && late()) yield; const a = kp(t * 3), b = kp(t * 3 + 1), c = kp(t * 3 + 2); tkey.push([a, b, c]); keys.add(tk(a, b, c)); }
+  // points at the same place (to 1e-5 m) are one: a number for each place (not a string), so the pairs are found fast
+  const bb = hi.boundingBox, q0 = [0, 1, 2].map(e => Math.round(bb.min.getComponent(e) * 1e5) - 1), R = [0, 1, 2].map(e => Math.round(bb.max.getComponent(e) * 1e5) + 2 - q0[e]);
+  const kpS = (i) => Math.round(P[i * 3] * 1e5) + ':' + Math.round(P[i * 3 + 1] * 1e5) + ':' + Math.round(P[i * 3 + 2] * 1e5);
+  const numP = R[0] * R[1] * R[2] < 2 ** 52, kp = numP ? (i) => (Math.round(P[i * 3] * 1e5) - q0[0]) + R[0] * ((Math.round(P[i * 3 + 1] * 1e5) - q0[1]) + R[1] * (Math.round(P[i * 3 + 2] * 1e5) - q0[2])) : kpS;
+  const vid = new Int32Array(n), vids = new Map(); let nv = 0;
+  for (let i = 0; i < n; i++) { if (!(i & 4095) && late()) yield; const k = kp(i); let v = vids.get(k); if (v === undefined) vids.set(k, v = nv++); vid[i] = v; }
+  // (each triangle by its three points, turned to start at the smallest, so a back-to-back twin's is the same three the
+  // other way round; one with two points the same keeps the old string key, as before)
+  const tk = (a, b, c) => (a < b && a < c) ? a + '|' + b + '|' + c : (b < c) ? b + '|' + c + '|' + a : c + '|' + a + '|' + b;
+  const numT = nv * nv * nv < 2 ** 52, tn = (a, b, c) => (a < b && a < c) ? (a * nv + b) * nv + c : (b < c) ? (b * nv + c) * nv + a : (c * nv + a) * nv + b;
+  const key = (t, flip) => { const a = vid[t * 3], b = vid[t * 3 + (flip ? 2 : 1)], c = vid[t * 3 + (flip ? 1 : 2)];
+    if (numT && a !== b && b !== c && a !== c) return tn(a, b, c); const sa = kpS(t * 3), sb = kpS(t * 3 + (flip ? 2 : 1)), sc = kpS(t * 3 + (flip ? 1 : 2)); return tk(sa, sb, sc); };
+  const keys = new Set();
+  for (let t = 0; t < T; t++) { if (!(t & 2047) && late()) yield; keys.add(key(t, false)); }
   const ctr = hi.boundingBox.getCenter(new THREE.Vector3()), face = new Uint8Array(n);
-  for (let t = 0; t < n / 3; t++) { if (!(t & 2047) && late()) yield; const [a, b, c] = tkey[t]; if (!keys.has(tk(a, c, b))) continue;
+  for (let t = 0; t < T; t++) { if (!(t & 2047) && late()) yield; if (!keys.has(key(t, true))) continue;
     const o = t * 9, ux = P[o + 3] - P[o], uy = P[o + 4] - P[o + 1], uz = P[o + 5] - P[o + 2], vx = P[o + 6] - P[o], vy = P[o + 7] - P[o + 1], vz = P[o + 8] - P[o + 2];
     const fx = uy * vz - uz * vy, fy = uz * vx - ux * vz, fz = ux * vy - uy * vx, mx = (P[o] + P[o + 3] + P[o + 6]) / 3 - ctr.x, my = (P[o + 1] + P[o + 4] + P[o + 7]) / 3 - ctr.y, mz = (P[o + 2] + P[o + 5] + P[o + 8]) / 3 - ctr.z;
     if (fx * mx + fy * my + fz * mz < 0) face[t * 3] = face[t * 3 + 1] = face[t * 3 + 2] = 1; }
-  for (let t = 0; t < n / 3; t++) { const o = t * 9, ux = P[o + 3] - P[o], uy = P[o + 4] - P[o + 1], uz = P[o + 5] - P[o + 2], vx = P[o + 6] - P[o], vy = P[o + 7] - P[o + 1], vz = P[o + 8] - P[o + 2];
-    const fx = uy * vz - uz * vy, fy = uz * vx - ux * vz, fz = ux * vy - uy * vx, l = Math.hypot(fx, fy, fz) || 1; for (let q = 0; q < 3; q++) { Nm[o + q * 3] = fx / l; Nm[o + q * 3 + 1] = fy / l; Nm[o + q * 3 + 2] = fz / l; } }
+  for (let t = 0; t < T; t++) { if (!(t & 4095) && late()) yield; const o = t * 9, ux = P[o + 3] - P[o], uy = P[o + 4] - P[o + 1], uz = P[o + 5] - P[o + 2], vx = P[o + 6] - P[o], vy = P[o + 7] - P[o + 1], vz = P[o + 8] - P[o + 2];
+    const fx = uy * vz - uz * vy, fy = uz * vx - ux * vz, fz = ux * vy - uy * vx, h = Math.hypot(fx, fy, fz), l = h || 1; wt[t] = h * 0.5 + 1e-12;
+    for (let q = 0; q < 3; q++) { Nm[o + q * 3] = fx / l; Nm[o + q * 3 + 1] = fy / l; Nm[o + q * 3 + 2] = fz / l; } }
+  pre = { face, Nm, wt, c0: null }; farPre.set(hi, pre); biteStats.farPrep++; return pre;
+}
+function* farSteps(hi, late, budget = FAR_TRIS) {
+  const P = hi.attributes.position.array, Cl = hi.attributes.color.array, n = P.length / 3;
+  const UV = hi.attributes.uv ? hi.attributes.uv.array : null, SA = UV ? 10 : 7;      // (a printed close-up: the print's uv comes along, brands.js)
+  if (!hi.boundingBox) hi.computeBoundingBox(); const lo = hi.boundingBox.min, sz = hi.boundingBox.getSize(new THREE.Vector3());
+  const pre = yield* farPrep(hi, late), face = pre.face, Nm = pre.Nm, wt = pre.wt;
   const cid = new Int32Array(n); let nc = 0, tris = [];
   for (let cells = FAR_CELLS; ; ) {      // (coarser till it's within FAR_TRIS)
+    if (cells === FAR_CELLS && pre.c0) { cid.set(pre.c0.cid); nc = pre.c0.nc; tris = pre.c0.tris; }      // (the first, finest try is the same for both far shapes: made once)
+    else {
     const cell = Math.max(sz.x, sz.y, sz.z) / cells || 1, NX = Math.ceil(sz.x / cell) + 2, NY = Math.ceil(sz.y / cell) + 2, ids = new Map(); nc = 0;
     for (let i = 0; i < n; i++) { if (!(i & 4095) && late()) yield; const k = (Math.floor((P[i * 3] - lo.x) / cell) + NX * (Math.floor((P[i * 3 + 1] - lo.y) / cell) + NY * Math.floor((P[i * 3 + 2] - lo.z) / cell))) * 2 + face[i];
       let c = ids.get(k); if (c === undefined) ids.set(k, c = nc++); cid[i] = c; }
-    const seen = new Set(); tris = [];
+    const seen = new Set(), big = nc * nc * nc > 2 ** 52; tris = [];      // (a number for each triangle's key, not a string, unless there are too many cells for one)
     for (let t = 0; t < n / 3; t++) { if (!(t & 2047) && late()) yield; let a = cid[t * 3], b = cid[t * 3 + 1], c = cid[t * 3 + 2]; if (a === b || b === c || a === c) continue;
       if (b < a && b < c) { const x = a; a = b; b = c; c = x; } else if (c < a && c < b) { const x = c; c = b; b = a; a = x; }      // (same way round, smallest first)
-      const key = a + ',' + b + ',' + c; if (seen.has(key)) continue; seen.add(key); tris.push(a, b, c); }
+      const key = big ? a + ',' + b + ',' + c : (a * nc + b) * nc + c; if (seen.has(key)) continue; seen.add(key); tris.push(a, b, c); }
+    if (cells === FAR_CELLS) pre.c0 = { cid: cid.slice(), nc, tris }; }
     if (tris.length / 3 <= budget || cells <= 8) break;
     cells = Math.max(8, Math.floor(cells * Math.sqrt(budget / (tris.length / 3)) * 0.95)); }
   // each cell's point and colour come from its outermost surface (along the way the cell faces), so what's hidden inside
   // (a twin's far side, a layer tucked under another) never shows through
-  const acc = new Float64Array(nc * SA), fn = new Float64Array(nc * 3), cn = new Float64Array(nc * 3), smax = new Float64Array(nc).fill(-Infinity), wt = new Float64Array(n / 3);
-  for (let t = 0; t < n / 3; t++) { if (!(t & 2047) && late()) yield; const a = t * 9;
-    const ux = P[a + 3] - P[a], uy = P[a + 4] - P[a + 1], uz = P[a + 5] - P[a + 2], vx = P[a + 6] - P[a], vy = P[a + 7] - P[a + 1], vz = P[a + 8] - P[a + 2];
-    const w = wt[t] = Math.hypot(uy * vz - uz * vy, uz * vx - ux * vz, ux * vy - uy * vx) * 0.5 + 1e-12;
+  const acc = new Float64Array(nc * SA), fn = new Float64Array(nc * 3), cn = new Float64Array(nc * 3), smax = new Float64Array(nc).fill(-Infinity);
+  for (let t = 0; t < n / 3; t++) { if (!(t & 2047) && late()) yield; const w = wt[t];
     for (let q = 0; q < 3; q++) { const i = t * 3 + q, c = cid[i] * 3; cn[c] += Nm[i * 3] * w; cn[c + 1] += Nm[i * 3 + 1] * w; cn[c + 2] += Nm[i * 3 + 2] * w; } }
   const outer = (i) => { const c = cid[i] * 3; return P[i * 3] * cn[c] + P[i * 3 + 1] * cn[c + 1] + P[i * 3 + 2] * cn[c + 2]; };
   for (let c = 0; c < nc; c++) { const l = Math.hypot(cn[c * 3], cn[c * 3 + 1], cn[c * 3 + 2]) || 1; cn[c * 3] /= l; cn[c * 3 + 1] /= l; cn[c * 3 + 2] /= l; }
@@ -724,7 +747,7 @@ function queueFar(type, hi) {
     for (const k of Object.keys(old.attributes)) old.deleteAttribute(k); for (const k of Object.keys(fresh.attributes)) old.setAttribute(k, fresh.attributes[k]); old.setIndex(fresh.index);
     old.computeBoundingSphere(); old.computeBoundingBox(); old.userData.fromClose = true; old.dispose();      // (in place: the renderer uploads the new one)
     // and a lighter one still for shop displays far across the room (levels/dormant.js swaps a patch to it past DISTANT_M)
-    cutJobs.push({ make: () => farSteps(hi, late, FAR_DISTANT), geo: null, done: (d) => { old.userData.distant = sealSolid(d, true); } });
+    cutJobs.push({ make: () => farSteps(hi, late, FAR_DISTANT), geo: null, done: (d) => { old.userData.distant = sealSolid(d, true); farPre.delete(hi); } });
     // its bitten stages were of the old shape: made again (any cut of it under way starts over)
     biteCache.delete(old); piecesMemo.delete(old); for (const [k, x] of [...biteLRU]) if (x.geo === old) biteDrop(k, x, true); for (const k of [...biteGone.keys()]) if (k.startsWith(old.uuid + ':')) biteGone.delete(k);
     const redo = cutJobs.filter(j => !j.make && j.geo === old); for (const j of redo) { cutJobs.splice(cutJobs.indexOf(j), 1); queueCut(j.type, old, j.taken, j.bites, false); }

@@ -4,7 +4,7 @@
 // place (so it doesn't jump when the detail switches), and its colours are the close-up's (the average of what you see).
 import { launch, newPage, startGame, checker } from './lib/game.mjs';
 
-const MAX_TRIS = 6000, SIZE = 0.12, COLOUR = 0.2;      // (colour: the close-up's average counts what's hidden under its icing or toppings too, the far shape's only what shows)
+const MAX_TRIS = 6000, SIZE = 0.12, COLOUR = 0.2, FAR_MS = 30;      // (colour: the close-up's average counts what's hidden under its icing or toppings too, the far shape's only what shows)
 
 export default async function () {
   const C = checker('farshape'), b = await launch();
@@ -34,6 +34,14 @@ export default async function () {
       C.ok(x.size <= SIZE && x.moved <= SIZE, `${x.type}: far shape ${(x.size * 100).toFixed(0)}% a different size / ${(x.moved * 100).toFixed(0)}% moved from the close-up`);
       C.ok(x.colour <= COLOUR, `${x.type}: far shape's colours are off from the close-up's by ${x.colour.toFixed(3)}`);
     }
+    // (and made cheaply, 2.31.310: they're made a slice a frame for the first minutes after loading, so their total is
+    // what a phone pays: the work both far shapes of a food share (which points are one, the two-sided sheets, each
+    // triangle's facing and size, the finest grid) is done once, with numbers for keys, not strings: 45ms a far shape
+    // to 13ms on the test machine, SIMULATED)
+    const st = await p.evaluate(async () => { const F = await import('/js/foods.js'), s = F.biteStats; return { ms: s.farMs, made: s.farMade, prep: s.farPrep }; });
+    console.log(`  farshape: ${st.made} far shapes made in ${st.ms.toFixed(0)}ms (${(st.ms / st.made).toFixed(1)}ms each, SIMULATED), ${st.prep} close-ups worked out for them`);
+    C.ok(st.made >= 2 * r.length * 0.9 && st.prep <= Math.ceil(st.made / 2) + 1, `${st.prep} close-ups worked out for ${st.made} far shapes: each food's two far shapes should share one`);
+    C.ok(st.ms / st.made <= FAR_MS, `far shapes take ${(st.ms / st.made).toFixed(1)}ms each to make (over ${FAR_MS}ms: they were 45ms before 2.31.310)`);
     C.ok(!p.errors.length, 'page errors: ' + [...new Set(p.errors)].slice(0, 4).join(' | '));
   } catch (e) { C.ok(false, e.message.slice(0, 300)); }
   await b.close(); return C.fails;

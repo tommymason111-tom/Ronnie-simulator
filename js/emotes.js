@@ -117,17 +117,65 @@ function skinColour(rag) {
 // Arm/leg aims are directions in the character's own frame: +x to their left, +y up, +z the way they face.
 // an emote's sound that is another emote's recording (the same crowd roar), by its `<emote>_<sound>`
 const EM_SHARED = { year_cheer: 'em_hala_cheer' };
+// EVERYTHING AN EMOTE NEEDS IS MADE BEFOREHAND, a little at a time (warmEmotes, every frame from main.js): each body's
+// pair of jointed hands, and the props of every emote it can do (its character's own and the default ones), so twenty
+// people starting emotes at the same moment build nothing (a 20-player room's phone stopped for a third of a frame
+// building them all at once: tests/emotewarm). The props are found by playing each emote through on a stand-in that
+// can't change anything (the body and everything on it read-only: a look-alike that swallows every change), every
+// quarter second of it; each prop it asks for is made for real and put by, untouched, for that body's next go of it.
+// Used, a body's props for that emote are made again in spare moments for the go after.
+export const emoteStats = { built: 0, spare: 0, hands: 0, warmMs: 0, ready: false };      // (built: props made the moment an emote wanted them; spare: ones made beforehand)
+const warmQ = new Set();
+function dropProp(p) { p.traverse(o => { if (o.geometry && !o.geometry.userData.shared) o.geometry.dispose(); }); }
+// a read-only look-alike of an object (and of everything reached through it): reads go to the real one, changes go nowhere
+const _ro = new WeakMap(), _isRo = new WeakSet();
+function readOnly(o) {
+  if (o === null || (typeof o !== 'object' && typeof o !== 'function') || _isRo.has(o)) return o;
+  if (typeof o === 'function' || o instanceof Map || o instanceof Set || o instanceof WeakMap || ArrayBuffer.isView(o) || (typeof Node !== 'undefined' && o instanceof Node) || (typeof ImageBitmap !== 'undefined' && o instanceof ImageBitmap)) return o;
+  let p = _ro.get(o); if (p) return p;
+  p = new Proxy(o, { get: (t, k) => { const v = Reflect.get(t, k); const d = Object.getOwnPropertyDescriptor(t, k); return d && !d.configurable && !d.writable ? v : readOnly(v); },
+    set: () => true, deleteProperty: () => true, defineProperty: () => true });
+  _ro.set(o, p); _isRo.add(p); return p;
+}
+const NOOP = () => {};
+// one emote played through on a stand-in, a quarter second at a time: yields after each moment
+function* harvest(ep, id) {
+  const e = emoteInfo(id); if (!e || typeof ep[id] !== 'function') return;
+  const sp = ep.spare || (ep.spare = new Map()), scene = new THREE.Group();
+  const d = Object.create(EmotePlayer.prototype);
+  Object.assign(d, { c: readOnly(ep.c), scene, props: {}, marks: new Proxy({}, { get: () => true, set: () => true }), id, dur: e.dur, t: 0, w: 1, lastBeat: -1, holding: null, glasses: null, undo: null,
+    onWord: null, onSong: null, onLyric: NOOP, at: NOOP, say: NOOP, onStop: NOOP, inHand: NOOP, placeInHand: NOOP, holdGlass: NOOP, stop: NOOP, hide: NOOP, clearProps: NOOP, unstretch: NOOP });
+  d.prop = (key, make) => { let p = d.props[key]; if (!p) { const sk = id + ':' + key; p = sp.get(sk);
+      if (!p) { try { p = make(); } catch (err) { p = null; } if (p && p.isObject3D && !_isRo.has(p) && !p.parent) sp.set(sk, p); else p = p || new THREE.Group(); }
+      d.props[key] = p; } return readOnly(p); };
+  for (let t = 0; t < e.dur; t += 0.25) { d.t = t; try { ep[id].call(d, t, false); } catch (err) { /* (a stand-in can't do everything: what it got to is kept) */ } yield; }
+}
+export function warmEmotes(ms = 1) {
+  emoteStats.ready = false; if (!warmQ.size) return !(emoteStats.ready = true); const t0 = performance.now();
+  for (const ep of warmQ) {
+    const r = ep.c && ep.c.rag; if (!r || !r.mesh || !r.pose) continue;
+    if (!ep.mh && r.handPose) { ep.makeHands(); if (performance.now() - t0 > ms) { emoteStats.warmMs += performance.now() - t0; return true; } }
+    const list = ep.char ? (CHAR_EMOTES[ep.char] || []).concat(EMOTES) : []; ep.warmed = ep.warmed || new Set();      // (a body that plays one thing (Tommy's ball throw): its hands only)
+    for (const em of list) { if (ep.id === em.id || ep.warmed.has(em.id)) continue;
+      const g = ep.warming && ep.warming.id === em.id ? ep.warming.g : (ep.warming = { id: em.id, g: harvest(ep, em.id) }).g;
+      while (!g.next().done) if (performance.now() - t0 > ms) { emoteStats.warmMs += performance.now() - t0; return true; }
+      ep.warmed.add(em.id); ep.warming = null;
+      if (performance.now() - t0 > ms) { emoteStats.warmMs += performance.now() - t0; return true; } }
+  }
+  emoteStats.warmMs += performance.now() - t0; emoteStats.ready = true; return false;
+}
 export class EmotePlayer {
   constructor(c, scene, onWord, onSong, onLyric) {
-    this.c = c; this.scene = scene; this.onWord = onWord; this.onSong = onSong; this.onLyric = onLyric; this.id = null; this.t = 0; this.w = 0; this.props = {}; this.lastBeat = -1;
+    warmQ.add(this); this.c = c; this.scene = scene; this.onWord = onWord; this.onSong = onSong; this.onLyric = onLyric; this.id = null; this.t = 0; this.w = 0; this.props = {}; this.lastBeat = -1;
   }
   get active() { return !!this.id; }
-  start(id) { const e = emoteInfo(id); if (!e) return; if (this.id) this.stop(); this.id = id; loadSfx('em_' + id, ...Object.keys(EM_SHARED).filter(k => k.startsWith(id + '_')).map(k => EM_SHARED[k])); this.dur = e.dur; this.t = 0; this.lastBeat = -1; this.marks = {}; this.tblAt = null; }
+  start(id) { const e = emoteInfo(id); if (!e) return; if (this.id) this.stop(); this.id = this.lastId = id; loadSfx('em_' + id, ...Object.keys(EM_SHARED).filter(k => k.startsWith(id + '_')).map(k => EM_SHARED[k])); this.dur = e.dur; this.t = 0; this.lastBeat = -1; this.marks = {}; this.tblAt = null; }
   stop() { this.id = null; this.hide(); this.clearProps(); this.unstretch(); if (this.undo) { for (const f of this.undo) try { f(); } catch (e) {} this.undo = null; } }
   onStop(f) { (this.undo || (this.undo = [])).push(f); }
   hide() { this.hideHands(); const r = this.c.rag; if (r.handHide) r.handHide.lArmL = r.handHide.lArmR = false; if (r.handPose) for (const k in r.handPose) { r.handPose[k].curl = 0; r.handPose[k].mid = 0; r.handPose[k].q.identity(); } }
-  dispose() { this.stop(); if (this.mh) { this.mh.L.dispose(); this.mh.R.dispose(); this.mh = null; } }
-  clearProps() { this.holding = null; for (const k in this.props) { const p = this.props[k]; this.scene.remove(p); p.traverse(o => { if (o.geometry && !o.geometry.userData.shared) o.geometry.dispose(); }); } this.props = {}; }
+  dispose() { this.stop(); warmQ.delete(this); if (this.spare) { for (const p of this.spare.values()) dropProp(p); this.spare = null; } if (this.mh) { this.mh.L.dispose(); this.mh.R.dispose(); this.mh = null; } }
+  clearProps() { this.holding = null; const used = Object.keys(this.props).length; for (const k in this.props) { const p = this.props[k]; this.scene.remove(p); dropProp(p); } this.props = {};
+    if (used && this.warmed) this.warmed.delete(this.lastId); }      // (and this emote's props made again, in spare moments, for next time: warmEmotes)
   unstretch() { const r = this.c.rag; r.stretchS = null; r.applyScale && r.applyScale(); }
   // once per emote: fire a word / sound at a moment
   at(t, when, key, fn) { if (t >= when && !this.marks[key]) { this.marks[key] = true; fn(); } }
@@ -135,7 +183,8 @@ export class EmotePlayer {
   // a point in the character's own frame (x to their left, y up from the floor, z ahead), in the world
   L(x, y, z, out = new THREE.Vector3()) { const r = this.c.rag, k = r.height / 1.68, s = Math.sin(r.yaw), c = Math.cos(r.yaw); return out.set(r.root.x + (x * c + z * s) * k, y * k, r.root.z + (-x * s + z * c) * k); }
   get kH() { return this.c.rag.height / 1.68; }
-  prop(key, make) { let p = this.props[key]; if (!p) { p = this.props[key] = make(); this.scene.add(p); } return p; }
+  prop(key, make) { let p = this.props[key]; if (!p) { const sk = this.id + ':' + key, sp = this.spare && this.spare.get(sk);
+      if (sp) { this.spare.delete(sk); emoteStats.spare++; p = sp; } else { p = make(); emoteStats.built++; } this.props[key] = p; this.scene.add(p); } return p; }
   // put a prop in a hand (it sits in the palm, lined up with the forearm)
   inHand(p, S, off = [0, 0, 0], rot = null) { (this.holding || (this.holding = new Map())).set(p, [S, off, rot]); this.placeInHand(p, S, off, rot); }
   placeInHand(p, S, off = [0, 0, 0], rot = null) {
@@ -201,7 +250,7 @@ export class EmotePlayer {
     for (const key in this.props) { const p = this.props[key], u = p.userData; u.rawP = p.position.clone(); u.rawS = p.scale.clone(); r.drawn(p.position); p.scale.multiplyScalar(k); } }      // (held things follow the hand after it's moved: no lagging behind)
   gestures(out, w) {
     const r = this.c.rag; if (!r.handPose) return;
-    if (!this.mh) { const col = skinColour(r); this.mh = { L: new ModelHand('left', col, this.scene), R: new ModelHand('right', col, this.scene) }; }
+    if (!this.mh) { this.makeHands(); emoteStats.hands++; }
     for (const S of ['L', 'R']) {
       const name = 'lArm' + S, hp = r.handPose[name], ax = r.handAxes && r.handAxes[name], mh = this.mh[S]; if (!hp || !ax) continue;
       hp.curl = 0; hp.mid = 0; hp.q.identity();             // (the scanned fingers are never bent: no stretched skin)
@@ -218,6 +267,7 @@ export class EmotePlayer {
       mh.pose(CURLS[kind] || CURLS.open); mh.place(wr, dir, back, this.kH * 1.02 * gk);
     }
   }
+  makeHands() { const col = skinColour(this.c.rag); this.mh = { L: new ModelHand('left', col, this.scene), R: new ModelHand('right', col, this.scene) }; }
   hideHands() { if (this.mh) for (const S of ['L', 'R']) this.mh[S].root.visible = false; }
 
   // ================================================================ DEFAULT EMOTES
