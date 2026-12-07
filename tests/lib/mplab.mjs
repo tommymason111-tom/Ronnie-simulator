@@ -38,9 +38,12 @@ export async function intoRoom(pages, { place = 'pub', mode = 'everyone', names 
   await Promise.all(pages.map(p => tapIn(p, timeout)));
   return code;
 }
-// the game stops drawing (a page that's only there to play: physics, network and the mode keep going, at 30 a second)
+// the game stops drawing (a page that's only there to play: physics, network and the mode keep going, at 30 a second).
+// One frame a tick, its time capped at 50ms, as the game's own loop does (main.js frame): a late tick used to be caught
+// up in several frames back to back, so a few milliseconds apart it sent poses a whole frame apart, and everyone
+// else drew that player racing and stalling (scenario D's "jumps" were that, not the game)
 export const headless = (p) => ev(p, () => { if (window.__hl) return; RS.renderer.setAnimationLoop(null); let last = performance.now();
-  window.__hl = setInterval(() => { const n = performance.now(), d = Math.min(0.25, (n - last) / 1000); last = n; try { RS.sim(d, Math.min(d, 1 / 30)); } catch (e) { window.__hlErr = (window.__hlErr || 0) + 1; } }, 33); });
+  window.__hl = setInterval(() => { const n = performance.now(), d = Math.min(0.05, (n - last) / 1000); last = n; if (d <= 0) return; try { RS.sim(d, d); } catch (e) { window.__hlErr = (window.__hlErr || 0) + 1; } }, 33); });
 export const pilot = (p, seed, o = {}) => ev(p, ([s, o]) => window.__apStart(s, o), [seed, o]);
 export const unpilot = (p) => ev(p, () => window.__apStop && window.__apStop());
 export const meters = (pages, reset = false) => Promise.all(pages.map(p => ev(p, (r) => window.__nm.snap(r), reset).catch(e => ({ err: String(e).slice(0, 100) }))));
@@ -68,11 +71,17 @@ export function pairReport(truth, drawn) {
   }
   if (!best) return null;
   const res = []; for (const d of drawn) { const tp = at(truth, d.t - best.D); if (tp) res.push(Math.hypot(d.p[0] - tp[0] - best.bx, d.p[1] - tp[1] - best.bz)); }
-  // jumps: drawn moving faster than 9 m/s over a step of under 100ms while really moving under 5 m/s; freezes: 400ms+ drawn still while really moving 0.6m+
+  // jumps: a tenth of a second where the drawn move is 45cm+ off every real move they made in a tenth around then (+-0.3s:
+  // a skip or a snap back, not a start or a stop seen a moment late); freezes: 400ms+ drawn still while really moving
+  // 0.6m+. (Per frame, as it was, a frame's own uneven timing on a busy machine counted: a sprinter's ordinary 15cm step
+  // 5ms after the last read as 30 m/s, and their own record "jumped" too)
   let jumps = 0, maxJump = 0, freezes = 0, frozenMs = 0, still = null;
+  for (let i = 0, j = 0; i < drawn.length; i++) { while (j < drawn.length && drawn[j].t - drawn[i].t < 100) j++; if (j >= drawn.length) break;
+    const a = drawn[i], b = drawn[j]; if (b.t - a.t > 200) continue; const mx = b.p[0] - a.p[0], mz = b.p[1] - a.p[1]; let off = Infinity;
+    for (let k = -300; k <= 300; k += 20) { const ta = at(truth, a.t - best.D + k), tb = at(truth, b.t - best.D + k); if (ta && tb) off = Math.min(off, Math.hypot(mx - (tb[0] - ta[0]), mz - (tb[1] - ta[1]))); }
+    if (off > 0.45 && off < Infinity) { jumps++; maxJump = Math.max(maxJump, off); i = j - 1; } }
   for (let i = 1; i < drawn.length; i++) { const a = drawn[i - 1], b = drawn[i], dt = b.t - a.t; if (dt <= 0 || dt > 100) { still = null; continue; }
-    const dd = Math.hypot(b.p[0] - a.p[0], b.p[1] - a.p[1]), ta = at(truth, a.t - best.D), tb = at(truth, b.t - best.D), tv = ta && tb ? Math.hypot(tb[0] - ta[0], tb[1] - ta[1]) / dt * 1000 : 0;
-    if (dd / dt * 1000 > 9 && tv < 5 && dd > 0.15) { jumps++; maxJump = Math.max(maxJump, dd); }
+    const dd = Math.hypot(b.p[0] - a.p[0], b.p[1] - a.p[1]);
     if (dd < 0.004) { if (!still) still = { t: a.t, p: a.p }; } else if (still) { const span = a.t - still.t, t0 = at(truth, still.t - best.D), t1 = at(truth, a.t - best.D); if (span > 400 && t0 && t1 && Math.hypot(t1[0] - t0[0], t1[1] - t0[1]) > 0.6) { freezes++; frozenMs = Math.max(frozenMs, span); } still = null; } }
   let moved = 0; for (let i = 1; i < truth.length; i++) moved += Math.hypot(truth[i].p[0] - truth[i - 1].p[0], truth[i].p[1] - truth[i - 1].p[1]);
   return { delay: best.D, rms: +best.rms.toFixed(3), p95: +pct(res, 0.95).toFixed(3), max: +Math.max(0, ...res).toFixed(3), bias: +Math.hypot(best.bx, best.bz).toFixed(2), jumps, maxJump: +maxJump.toFixed(2), freezes, frozenMs: Math.round(frozenMs), moved: +moved.toFixed(1), n: best.n };

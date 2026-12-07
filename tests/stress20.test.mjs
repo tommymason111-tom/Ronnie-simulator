@@ -119,8 +119,10 @@ async function sd(C, tag, { chaos = false } = {}) {
         const nf = Object.keys(looks[0].F).length; C.ok(nf >= Math.min(20, n), `${tag} round ${looks[0].round}: only ${nf} fighters for ${n} players (everyone must be dealt in)`);
         say(`${tag}: round ${looks[0].round} over ${JSON.stringify(looks[0].sc)}; ${Object.keys(looks[0].F).length} fighters; ${bad.length ? 'DISAGREE: ' + bad.slice(0, 6).join(' | ') : 'every game agrees'}`);
         C.ok(!bad.length, `${tag} round ${looks[0].round}: games disagree: ${bad.slice(0, 8).join(' | ')}`);
-        const seqs = R.lights.filter((l, i) => !(chaos && i < 2)).map(l => JSON.stringify(l.st.sdLog.filter(e => e[0] !== 'sdState')));
-        C.ok(seqs.every(s => s === seqs[0]), `${tag}: light players heard the host's S&D news differently`);
+        // (the same news in the same order: each one's a start of the longest, as a line in a 4G stall is a moment behind)
+        const seqs = R.lights.filter((l, i) => !(chaos && i < 2)).map(l => l.st.sdLog.filter(e => e[0] !== 'sdState').map(e => JSON.stringify(e))), long = seqs.reduce((a, s) => s.length > a.length ? s : a, []);
+        const odd = []; seqs.forEach((s, i) => { const k = s.findIndex((e, j) => e !== long[j]); if (k >= 0) odd.push(`light ${i}: #${k} ${s[k]} (others ${long[k]})`); });
+        C.ok(!odd.length, `${tag}: light players heard the host's S&D news differently: ${odd.slice(0, 3).join(' | ')}`);
         if (rounds === 1) { const bw = await bandwidth(R, 6); say(`${tag}: a real guest gets ${bw.full[1].downKBs}KB/s ${bw.full[1].downMps} msgs/s [${bw.full[1].downTop}]; host sends ${bw.full[0].upKBs}KB/s ${bw.full[0].upMps}/s [${bw.full[0].upTop}]; server ${bw.server.outMps} msgs/s out, ${bw.server.usPerMsg}us a message`); }
       }
     }

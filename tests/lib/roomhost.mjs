@@ -37,9 +37,12 @@ export async function startRoomHost({ links = new Links(), port = 0, worker = pa
     // that long (a 4G handover, a lift), then everything held up arrives at once
     let lat = 0, jit = 0, stall = 0, link = null; const nm = req.url.match(/^\/net\/(\d+)\/(\d+)(?:\/s(\d+))?/); if (nm) { lat = +nm[1]; jit = +nm[2]; stall = +(nm[3] || 0); req.url = req.url.slice(nm[0].length) || '/'; }
     const lm = req.url.match(/^\/lab\/([\w-]+)/); if (lm) { link = links.get(lm[1]); req.url = req.url.slice(lm[0].length) || '/'; }
-    const lane = (dir) => { if (link) return (b, f) => dir.send(b, f); let last = 0, until = 0, next = Date.now() + 2000 + Math.random() * 3000; return (b, f) => { if (!lat && !jit && !stall) return f(); const now = Date.now();
+    // (let out in order from one queue: a timer each let a message overtake one sent before it, as netem.mjs Dir.send)
+    const lane = (dir) => { if (link) return (b, f) => dir.send(b, f); let last = 0, until = 0, next = Date.now() + 2000 + Math.random() * 3000, q = [], qT = null;
+      const flush = () => { qT = null; const now = Date.now(); while (q.length && q[0][0] <= now) { const f = q.shift()[1]; try { f(); } catch (e) {} } if (q.length) qT = setTimeout(flush, Math.max(1, Math.ceil(q[0][0] - now))); };
+      return (b, f) => { if (!lat && !jit && !stall) return f(); const now = Date.now();
       if (stall && now > next) { until = now + stall * (0.4 + 0.6 * Math.random()); next = until + 2500 + Math.random() * 4000; }
-      const at = Math.max(last, now + lat + Math.random() * jit, until); last = at; setTimeout(f, at - now); }; };
+      const at = Math.max(last, now + lat + Math.random() * jit, until); last = at; q.push([at, f]); if (!qT) qT = setTimeout(flush, Math.max(1, Math.ceil(at - now))); }; };
     const toClient = lane(link && link.down), toRoom = lane(link && link.up);
     const res = await mod.default.fetch(new Request('http://local' + req.url, { headers: { Upgrade: 'websocket' } }), env, {});
     if (res.status !== 101) { stats.refused++; ws.close(4003, String(res.status)); return; }

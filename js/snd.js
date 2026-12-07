@@ -470,14 +470,19 @@ export class SearchDestroy {
     if (k === 'sdHp') { const f = this.F.get(String(m.id)); if (f) { if (finite(m.hp)) f.hp = clamp(m.hp, 0, SD.HP); if (finite(m.ar)) f.ar = clamp(m.ar, 0, SD.AR_MAX); } return; }
     if (k === 'sdBots') { if (!Array.isArray(m.b)) return; for (const e of m.b.slice(0, SD.MAX)) { if (!Array.isArray(e) || e.length < 6) continue; const [id, x, z, yaw, pitch, fl] = e; if (!finite(x, z, yaw, pitch) || Math.abs(x) > 1e3 || Math.abs(z) > 1e3) continue; const f = this.F.get(String(id)); if (!f || !f.bot) continue;
         const bp = this.botPose.get(f.id) || { x, z, yaw, pitch, dx: x, dz: z }; bp.tx = x; bp.tz = z; bp.tyaw = yaw; bp.pitch = pitch; bp.fl = fl | 0; if (Math.hypot(bp.x - x, bp.z - z) > 3) { bp.x = x; bp.z = z; } this.botPose.set(f.id, bp); } return; }
-    if (k === 'sdState') { if (m.round) this.startRound(m.round, true); const f = m.fs && typeof m.fs === 'object' ? m.fs : {};
-      for (const id in f) { const F = this.F.get(id), e = f[id]; if (!F || !Array.isArray(e)) continue; F.alive = !!e[0]; if (finite(e[1])) F.hp = e[1]; if (finite(e[2])) F.ar = e[2]; if (gunOk(e[3])) F.gun = e[3];
+    if (k === 'sdState') {
+      // (the round we're already in: back after the line dropped. Brought up to date where we stand, not dealt in again at
+      // the spawn with the round's first loadout. Joining late, or a new round began while we were away: dealt in as before)
+      const same = !!(m.round && this.roundMsg && this.phase !== 'wait' && this.phase !== 'over' && Number(m.round.r) === this.round && JSON.stringify(m.round.list) === JSON.stringify(this.roundMsg.list));
+      if (m.round && !same) this.startRound(m.round, true); const f = m.fs && typeof m.fs === 'object' ? m.fs : {};
+      for (const id in f) { const F = this.F.get(id), e = f[id]; if (!F || !Array.isArray(e)) continue; if (same && F.alive && !e[0]) this.missedDeath(F); F.alive = !!e[0]; if (finite(e[1])) F.hp = e[1]; if (finite(e[2])) F.ar = e[2]; if (gunOk(e[3])) F.gun = e[3];
         ['k', 'd', 'a', 'pl', 'df', 'mvp'].forEach((s, j) => { if (finite(e[4 + j])) F[s] = clamp(e[4 + j], 0, 999); }); }
       if (m.sc && typeof m.sc === 'object') this.sc = { R: Number(m.sc.R) || 0, B: Number(m.sc.B) || 0 };
       if (Array.isArray(m.pkOn)) m.pkOn.forEach((v, i) => { if (this.pk[i]) this.pk[i].on = !!v; });
       if (m.ld && typeof m.ld === 'object') this.loadsIn(m.ld); this.cashIn(m.cash);
       if (Array.isArray(m.gl)) for (const i of m.gl.slice(0, 200)) if (Number.isInteger(i)) this.breakGlass(i, true);
-      if (Array.isArray(m.drops)) for (const e of m.drops.slice(0, SD.DROPS)) if (Array.isArray(e)) this.dropNews({ d: e[0], g: e[1], p: [e[2], e[3]], on: 1 });
+      if (Array.isArray(m.drops)) { if (same) { const on = new Set(m.drops.map(e => Array.isArray(e) ? Number(e[0]) : -1)); for (const d of [...this.drops.keys()]) if (!on.has(d)) this.dropNews({ d, on: 0 }); }      // (picked up while we were away)
+        for (const e of m.drops.slice(0, SD.DROPS)) if (Array.isArray(e)) this.dropNews({ d: e[0], g: e[1], p: [e[2], e[3]], on: 1 }); }
       if (Array.isArray(m.hist)) this.hist = m.hist.filter(h => Array.isArray(h) && (h[0] === 'R' || h[0] === 'B')).slice(-12).map(h => [h[0], String(h[1] || '').slice(0, 10)]);
       const l = Number(m.left) || 0; if (m.ph === 'live') { this.phase = 'live'; this.endsAt = this.clock + l; this.closePicker(); } else if (m.ph === 'buy') this.endsAt = this.clock + l;
       if (m.bomb && typeof m.bomb === 'object') this.bombNews(m.bomb, true);
@@ -573,6 +578,13 @@ export class SearchDestroy {
     if (by === this.me && v !== this.me) { this.hitMarker(true, hs); sfx('sd_kill', null, 0.9); track('sdKills'); if (hs) track('sdHs'); this.pop(`\uE065 ${hs ? 'HEADSHOT! ' : ''}${V.name.replace(/^\uE027 /, '')}`, '#ff5252'); this.multiKill(K.rk); }
     if (as.includes(this.me)) this.pop(`\uE07B ASSIST · ${V.name.replace(/^\uE027 /, '')}`, '#9fe8ff');
     if (this.spect === v) this.doWatch();
+  }
+  // someone killed while our line was down (the host's state, once we're back): down where they are, no fanfare; if it was
+  // me, I'm out for the round. (The counts come from the host's state with it)
+  missedDeath(V) {
+    V.alive = false; V.hp = 0; V.acting = null; this.fall(V.id, null, 0);
+    if (V.id === this.me) this.died(null, null, false, '', 0);
+    if (this.spect === V.id) this.doWatch();
   }
   got(m) {
     const i = Number(m.i), p = this.pk[i], by = String(m.by || ''), P = this.F.get(by); if (P) { if (finite(m.hp)) P.hp = clamp(m.hp, 0, SD.HP); if (finite(m.ar)) P.ar = clamp(m.ar, 0, SD.AR_MAX); }
@@ -816,6 +828,10 @@ export class SearchDestroy {
     // (the match is over: the final scoreboard is the end screen on a phone or computer, so the receipt card behind it goes)
     if (this.phase === 'over' && !g.renderer.xr.isPresenting && g.director && g.director.receipt && g.director.receipt.visible) g.director.receipt.visible = false;
     else if (this.phase === 'wait' && (this.helloT -= dt) <= 0) { this.helloT = 3; this.net.send({ t: 'sdHello' }); }
+    // (back after the line dropped mid-match: ask the host how things stand. Kills, the bomb, the score said while we were
+    // away were never heard: the dead stood about alive on this phone, and its scoreboard was wrong for the rest of the match)
+    if (!this.host && this.online) { const n = this.net.drops || 0; if (this.netDrops == null) this.netDrops = n;
+      else if (n !== this.netDrops && this.net.status === 'on') { this.netDrops = n; if (this.phase !== 'wait') this.net.send({ t: 'sdHello', to: this.net.hostId || undefined }); } }
     if ((this.foodT = (this.foodT || 0) - dt) <= 0) { this.foodT = 1; this.clearFood(); }
     this.panel.update(dt);
     const alive = !!(me && me.alive && this.inRound());

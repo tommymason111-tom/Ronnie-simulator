@@ -35,12 +35,12 @@ const SEG = 1448, OVERHEAD = 60;
 const pct = (a, q) => { if (!a.length) return 0; const s = a.slice().sort((x, y) => x - y); return s[Math.min(s.length - 1, Math.floor(q * s.length))]; };
 
 class Dir {
-  constructor(link, name) { this.link = link; this.name = name; this.free = 0; this.lastAt = 0; this.n = 0; this.bytes = 0; this.wire = 0; this.lates = []; this.maxQ = 0; }
+  constructor(link, name) { this.link = link; this.name = name; this.free = 0; this.lastAt = 0; this.n = 0; this.bytes = 0; this.wire = 0; this.lates = []; this.maxQ = 0; this.q = []; this.qT = null; }
   // when a message of b bytes sent now arrives, and call f then (in order, like TCP)
   send(b, f) {
     const L = this.link, P = L.p, now = Date.now(), segs = Math.max(1, Math.ceil(b / SEG)), wire = b + segs * OVERHEAD;
     this.n++; this.bytes += b; this.wire += wire;
-    if (!L.active()) { f(); return; }
+    if (!L.active()) { if (this.q.length) this.q.push([0, f]); else f(); return; }
     const rate = this.name === 'up' ? P.up : P.down;      // kbit/s = bits per ms
     const start = Math.max(now, this.free), tx = rate ? wire * 8 / rate : 0; this.free = start + tx;
     if (start - now > this.maxQ) this.maxQ = start - now;
@@ -52,8 +52,14 @@ class Dir {
     at = L.afterOutage(at);
     at = Math.max(at, this.lastAt); this.lastAt = at;
     this.lates.push(at - now); if (this.lates.length > 20000) this.lates.splice(0, 10000);
-    const d = at - now; if (d <= 0) f(); else setTimeout(f, d);
+    // (one queue a direction, let out in order. A timer each let them overtake: two due in the same millisecond on timers
+    // of different lengths fire either way round, and one due now went straight past those still waiting. Poses arrived
+    // out of order (drawn as jumps) and the room's news in a different order on different phones, which TCP never does)
+    if (!this.q.length && at - now <= 0) { f(); return; }
+    this.q.push([at, f]); if (this.q.length === 1) this.pump();
   }
+  pump() { clearTimeout(this.qT); this.qT = null; if (!this.q.length) return; const d = this.q[0][0] - Date.now(); if (d <= 0) this.flush(); else this.qT = setTimeout(() => this.flush(), Math.ceil(d)); }
+  flush() { const now = Date.now(); while (this.q.length && this.q[0][0] <= now) { const [, f] = this.q.shift(); try { f(); } catch (e) { console.warn('netem', e); } } this.pump(); }
   stats() { return { n: this.n, bytes: this.bytes, wire: this.wire, p50: Math.round(pct(this.lates, 0.5)), p95: Math.round(pct(this.lates, 0.95)), max: Math.round(Math.max(0, ...this.lates.slice(-20000))), maxQueue: Math.round(this.maxQ) }; }
 }
 
