@@ -556,14 +556,14 @@ export class Imposter {
   // every player's character in the right state: alive (normal), a body (flat on the floor), a ghost (gone, unless
   // you're a ghost too), down a trapdoor (gone)
   syncPuppets() {
-    const meDead = !(this.mine() && this.mine().alive), noTag = this.phase !== 'waiting';
-    // no name tags over anyone while it's on (the owner's call: you go by their faces); back in the lobby
+    const meDead = !(this.mine() && this.mine().alive), noTag = false;
+    // name tags stay over everyone (2.31.295: a room can be several of the same character; their name and colour, never the role: impRed stays off). Hidden bodies hide theirs (impVis)
     for (const np of this.net.players.values()) if (np.avatar) np.avatar.noTag = noTag;
     for (const p of this.players.values()) {
       const av = this.avatar(p.id); if (!av) continue;
       const body = this.bodies.find(b => b.id === p.id && !b.cleared);
       av.impBody = !!body; av.impHidden = !body && (!p.alive || p.vent) && !(p.id === this.me);
-      av.impRed = this.amImp() && p.realImp && p.imp;
+      av.impRed = false;      // (never a red / IMPOSTER tag: the role stays secret)
       if (p.id === this.me) av.impHidden = !p.alive;
       if (body && body.pup) { av.impHidden = true; av.impBody = false; }
       if (body && !av.impLaid) { av.impLaid = true; av.layK = 0; }      // (it lays itself out: see SquadPuppet.layOut)
@@ -731,7 +731,8 @@ body.imposter.flat #imp-tasks { display: block; } #imp-tasks.imp { border-color:
   // the voting screen: everyone's face; tap one, then VOTE (or SKIP); dead people crossed out; for who's voted
   voteScreen() {
     const M = this.meeting, list = this.roster().map(r => this.players.get(r.id)).filter(Boolean), me = this.mine();
-    const card = (i) => ({ x: 22 + (i % 2) * 238, y: 92 + Math.floor(i / 2) * 64, w: 228, h: 56 });
+    const many = list.length > 8;      // (9 to 20 players: four columns of small cards, five rows, so all of them fit on the wall)
+    const card = (i) => many ? { x: 12 + (i % 4) * 124, y: 90 + Math.floor(i / 4) * 70, w: 118, h: 66, c: true } : { x: 22 + (i % 2) * 238, y: 92 + Math.floor(i / 2) * 64, w: 228, h: 56 };
     const skipB = { x: 22, y: 452, w: 150, h: 46 }, okB = { x: 330, y: 452, w: 160, h: 46 };
     return {
       draw: (g) => {

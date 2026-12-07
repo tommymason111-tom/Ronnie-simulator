@@ -76,6 +76,7 @@ export class PowerUps {
   drop(o, poof) { this.scene.remove(o.obj); this.orbs.splice(this.orbs.indexOf(o), 1); }
 
   take(o) {
+    if (!this.enabled()) return;      // (modes with no power-ups, Imposter's among them: nothing's picked up or given, the dev panel's too)
     if (!o.dev) { this.drop(o); if (this.mpOn) this.net.send({ t: 'pug', id: o.id }); }
     // THE REEL: the orb's gone, and a fruit-machine reel spins through the power-ups before it lands on yours (tap it to
     // stop it early). Developer mode's give() lands straight away

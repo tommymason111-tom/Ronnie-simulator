@@ -56,17 +56,17 @@ function drawCase(g, d, t) {
     face(g, d.mvp.img, jx + 18, my + 30, 12, { ring: INK, lw: 2 }); say(g, d.mvp.name, jx + 36, my + 30, { size: 15, col: INK, align: 'left', maxW: 110 }); say(g, d.mvp.what, jx + jw - 8, my + 30, { size: 12, col: sideCol, align: 'right', maxW: 70 }); }
   // every suspect: their role, what happened to them, what they did
   const top = 292; say(g, 'THE SUSPECTS', 34, top - 10, { size: 13, col: INK, align: 'left', maxW: 200, font: MONO, weight: 700 }); g.fillStyle = INK; g.fillRect(34, top, 444, 2);
-  const rows = d.rows, cols = rows.length > 5 ? 2 : 1, per = Math.ceil(rows.length / cols), rh = Math.min(28, 124 / Math.max(1, per)), cw = 444 / cols;
+  const rows = d.rows, cols = rows.length > 14 ? 3 : rows.length > 5 ? 2 : 1, per = Math.ceil(rows.length / cols), rh = Math.min(28, 124 / Math.max(1, per)), cw = 444 / cols;
   rows.forEach((r, i) => { const c = Math.floor(i / per), x = 34 + c * cw, y = top + 6 + (i % per) * rh + rh / 2, fs = Math.min(15, rh * 0.58), dead = !r.alive;
     if (r.me) { g.fillStyle = 'rgba(255,212,0,0.28)'; g.fillRect(x - 2, y - rh / 2 + 1, cw - 6, rh - 2); }
     face(g, r.img, x + rh / 2 - 1, y, rh / 2 - 2, { ring: r.imp ? RED : INK, lw: 2, grey: dead });
     const pill = r.imp ? 'IMPOSTER' : 'FAITHFUL', px = x + rh + 2;
     const dx = r.col ? 12 : 0; if (r.col) { g.beginPath(); g.arc(px + 5, y, 4.5, 0, Math.PI * 2); g.fillStyle = r.col; g.fill(); g.lineWidth = 1.5; g.strokeStyle = 'rgba(0,0,0,0.6)'; g.stroke(); }      // (their own colour, pcolors.js) 
-    const nameW = (cols === 1 ? 128 : cw - rh - 120) - dx; say(g, r.name + (r.me ? ' (YOU)' : ''), px + dx, y, { size: fs, col: dead ? shade(INK, 0.35) : INK, align: 'left', maxW: nameW });
-    const qx = px + nameW + 6, qw = cols === 1 ? 74 : 56; g.fillStyle = r.imp ? RED : BLUE; rr(g, qx, y - fs * 0.62, qw, fs * 1.24, 5); g.fill(); say(g, cols === 1 ? pill : r.imp ? 'IMP' : 'GOOD', qx + qw / 2, y + 1, { size: Math.min(11, fs * 0.8), col: '#fff', maxW: qw - 6 });
+    const nameW = (cols === 1 ? 128 : cols === 3 ? cw - rh - 62 : cw - rh - 120) - dx; say(g, r.name + (r.me ? ' (YOU)' : ''), px + dx, y, { size: fs, col: dead ? shade(INK, 0.35) : INK, align: 'left', maxW: nameW });
+    const qx = px + nameW + 6, qw = cols === 1 ? 74 : cols === 3 ? 34 : 56; g.fillStyle = r.imp ? RED : BLUE; rr(g, qx, y - fs * 0.62, qw, fs * 1.24, 5); g.fill(); say(g, cols === 1 ? pill : r.imp ? 'IMP' : 'GOOD', qx + qw / 2, y + 1, { size: Math.min(11, fs * 0.8), col: '#fff', maxW: qw - 6 });
     if (cols === 1) { say(g, fateOf(r), qx + qw + 8, y, { size: Math.min(12, fs * 0.85), col: dead ? RED : '#2e6b2e', align: 'left', maxW: 128, font: MONO, weight: 700 });
       say(g, r.imp ? `${r.kills} KILL${r.kills === 1 ? '' : 'S'}` : `${r.jobs} JOB${r.jobs === 1 ? '' : 'S'}`, 478, y, { size: Math.min(13, fs * 0.9), col: INK, align: 'right', maxW: 64 }); }
-    else say(g, r.imp ? `${r.kills} KILLS` : r.left ? 'LEFT' : r.alive ? `${r.jobs} JOBS` : r.killedBy ? 'DEAD' : 'OUT', x + cw - 8, y, { size: Math.min(12, fs * 0.85), col: dead ? RED : INK, align: 'right', maxW: 44 });
+    else if (cols === 2) say(g, r.imp ? `${r.kills} KILLS` : r.left ? 'LEFT' : r.alive ? `${r.jobs} JOBS` : r.killedBy ? 'DEAD' : 'OUT', x + cw - 8, y, { size: Math.min(12, fs * 0.85), col: dead ? RED : INK, align: 'right', maxW: 44 });
     if (dead && !r.left) { g.strokeStyle = RED; g.lineWidth = 2; g.beginPath(); g.moveTo(px - 2, y + 1); g.lineTo(px + Math.min(nameW, 90), y + 1); g.stroke(); } });
   // the way on
   if (d.host) button(g, d.playB, 'PLAY AGAIN', { ic: 'play', bg: '#2b6b3a', ink: '#f6ecd0', size: 21 });
@@ -76,6 +76,19 @@ function drawCase(g, d, t) {
 
 // THE LINE-UP (the vote). d: { title, sub, left, list: [{ id, name, img, alive, me, sel, mine, voted, votes, team }], res, ghost, myVote, pick, skipped,
 //   skipB, okB, card(i) }
+// (9 to 20 players: a small mugshot card, 118x66: the face, the name under it, the stamps and votes beside the face)
+function smallCard(g, p, b, d) {
+  g.save(); g.shadowColor = 'rgba(0,0,0,0.5)'; g.shadowBlur = 5; g.shadowOffsetY = 2; g.fillStyle = !p.alive ? '#8d877b' : p.sel ? '#fff4cf' : '#efe5cc'; rr(g, b.x, b.y, b.w, b.h, 6); g.fill(); g.restore();
+  if (p.team) { g.lineWidth = 3; g.strokeStyle = RED; rr(g, b.x, b.y, b.w, b.h, 6); g.stroke(); }
+  g.fillStyle = '#fff'; g.fillRect(b.x + 5, b.y + 4, 42, 42); g.fillStyle = '#555'; g.fillRect(b.x + 7, b.y + 6, 38, 38); if (p.img && p.img.complete && p.img.naturalWidth) { if (!p.alive) g.filter = 'grayscale(1) brightness(0.7)'; g.drawImage(p.img, b.x + 7, b.y + 6, 38, 38); g.filter = 'none'; }
+  if (!p.alive) { g.strokeStyle = RED; g.lineWidth = 3; g.beginPath(); g.moveTo(b.x + 9, b.y + 8); g.lineTo(b.x + 43, b.y + 42); g.moveTo(b.x + 43, b.y + 8); g.lineTo(b.x + 9, b.y + 42); g.stroke(); }
+  say(g, p.name + (p.me ? ' (YOU)' : ''), b.x + 6, b.y + 56, { size: 12, col: !p.alive ? '#4a4438' : INK, align: 'left', maxW: b.w - 12 });
+  if (!p.alive) stamp(g, 'DEAD', b.x + b.w - 33, b.y + 25, { size: 11, col: RED, rot: -0.2, paperCol: '#8d877b' });
+  else if (p.mine) stamp(g, 'VOTED', b.x + b.w - 33, b.y + 25, { size: 10, col: '#1d7a2c', rot: -0.15, paperCol: '#efe5cc' });
+  if (p.voted && !d.res) { g.fillStyle = '#1d7a2c'; g.beginPath(); g.arc(b.x + b.w - 8, b.y + 8, 8, 0, 7); g.fill(); icon(g, 'check', b.x + b.w - 8, b.y + 8, 11, '#fff'); }
+  if (d.res && p.votes) { const n = Math.min(p.votes, 4); tally(g, p.votes, b.x + b.w - 8 - n * 5.5 - (p.votes > 4 ? 8 : 0), b.y + 32, 16, RED, 5.5); }
+  if (p.sel) ring(g, b.x, b.y, b.w, b.h, '#e0161c', 4);
+}
 export function lineUp(g, d, t) {
   desk(g, 'rgba(140,170,255,0.18)');
   g.drawImage(layer('imp-wall', 512, 512, (x) => {
@@ -90,7 +103,8 @@ export function lineUp(g, d, t) {
   // the clock: a red LED box
   const hot = d.left < 15 && !d.res; g.fillStyle = '#1d0303'; rr(g, 398, 24, 92, 42, 8); g.fill(); g.strokeStyle = hot ? '#ff3b3b' : '#6a1a1a'; g.lineWidth = 2; rr(g, 398, 24, 92, 42, 8); g.stroke();
   icon(g, 'clock', 420, 45, 22, hot ? '#ff5252' : '#ff9a8a'); say(g, d.res ? '--' : `${d.left}s`, 466, 46, { size: 22, col: hot && Math.floor(t * 2) % 2 ? '#ff9a8a' : '#ff3b3b', maxW: 54 });
-  d.list.forEach((p, i) => { const b = d.card(i); if (b.y > 400) return;
+  d.list.forEach((p, i) => { const b = d.card(i); if (b.y > 440) return;
+    if (b.c) return smallCard(g, p, b, d);
     // the mugshot card
     g.save(); g.shadowColor = 'rgba(0,0,0,0.5)'; g.shadowBlur = 6; g.shadowOffsetY = 3; g.fillStyle = !p.alive ? '#8d877b' : p.sel ? '#fff4cf' : '#efe5cc'; rr(g, b.x, b.y, b.w, b.h, 6); g.fill(); g.restore();
     g.fillStyle = 'rgba(196,22,28,0.55)'; g.fillRect(b.x + 4, b.y + 9, b.w - 8, 1.5); g.fillStyle = 'rgba(30,78,168,0.18)'; for (let ly = b.y + 22; ly < b.y + b.h - 4; ly += 11) g.fillRect(b.x + 60, ly, b.w - 66, 1);
