@@ -40,11 +40,11 @@ export default async function () {
       // its distance from the eye, from the depth it wrote. A pixel only counts where what shows with the sightlines off was
       // drawn somewhere that piece is. SwiftShader, the software renderer the tests draw with, now and then writes a
       // needle-thin triangle far in front of where it is (2.31.260: specks of the garden, 13 m away, written 0.2 m from the
-      // eye over the gambling room's back wall, the edge of a board 14 mm thick). A graphics chip doesn't: a pixel it fills
-      // is inside the triangle)
-      let ms = null, idM = null, zM = null, specks = 0; const ID = new Uint8Array(W * H * 4), D = new Uint8Array(W * H * 4), _v = new T.Vector3(), _bx = new T.Box3(), fwd = new T.Vector3();
+      // eye over the gambling room's back wall, the edge of a board 14 mm thick), or as garbage: black, with a depth of 0
+      // (2.31.276: 19 pixels of the same wall, from 2.55 m up). A graphics chip doesn't: a pixel it fills is inside the triangle)
+      let ms = null, nm = null, idM = null, zM = null, specks = 0; const ID = new Uint8Array(W * H * 4), D = new Uint8Array(W * H * 4), _v = new T.Vector3(), _bx = new T.Box3(), fwd = new T.Vector3();
       const real = (px) => { if (R.capabilities.logarithmicDepthBuffer || R.capabilities.reverseDepthBuffer) return px.length;
-        if (!ms) { ms = []; RS.scene.traverse(o => { if (o.isMesh) ms.push(o); });
+        if (!ms) { ms = []; nm = []; RS.scene.traverse(o => { if (o.isMesh) ms.push(o); else if (o.isPoints || o.isLine || o.isSprite) nm.push(o); });
           idM = ms.map((o, i) => { const m0 = Array.isArray(o.material) ? o.material[0] : o.material, id = i + 1;
             const m = new T.MeshBasicMaterial({ color: new T.Color().setRGB((id & 255) / 255, (id >> 8 & 255) / 255, (id >> 16 & 255) / 255, T.LinearSRGBColorSpace), side: m0.side, fog: false, toneMapped: false });
             m.visible = !m0.transparent && m0.visible !== false;      // (glass and the like left out: the pixel behind it is what counts)
@@ -55,12 +55,15 @@ export default async function () {
             m.onBeforeCompile = sh => { sh.fragmentShader = sh.fragmentShader.replace('#include <dithering_fragment>', `#include <dithering_fragment>
   { float e = ${nf} / (${f} - gl_FragCoord.z * ${fn}); uint u = uint(clamp(e, 0.0, 16000.0) * 1000.0); gl_FragColor = vec4(float(u & 255u), float((u >> 8) & 255u), float((u >> 16) & 255u), 255.0) / 255.0; }`); };
             m.customProgramCacheKey = () => 'sl-eye'; return m; }); }
-        const mats = ms.map(o => o.material); SL.off = true;
+        // (anything not a mesh, a sprite or a line, left out: its own colours would read as a piece, or a distance. And the sky
+        // white: no piece, and as far as can be)
+        const mats = ms.map(o => o.material), vis = nm.map(o => o.visible), bg = RS.scene.background; SL.off = true; for (const o of nm) o.visible = false; RS.scene.background = new T.Color(1, 1, 1);
         ms.forEach((o, i) => { o.material = idM[i]; }); shot(ID);
         ms.forEach((o, i) => { o.material = idM[i].visible ? zM[idM[i].side] : idM[i]; }); shot(D);
-        ms.forEach((o, i) => { o.material = mats[i]; }); SL.off = false;
+        ms.forEach((o, i) => { o.material = mats[i]; }); nm.forEach((o, i) => { o.visible = vis[i]; }); RS.scene.background = bg; SL.off = false;
         cam.getWorldDirection(fwd); let n = 0;
         for (const i of px) { const o = ms[(ID[i] | ID[i + 1] << 8 | ID[i + 2] << 16) - 1], d = (D[i] | D[i + 1] << 8 | D[i + 2] << 16) / 1000;
+          if (d < cam.near / 2) continue;      // (a speck: drawn nearer than anything can be)
           let box = null; try { box = !o || o.isSkinnedMesh ? null : o.isInstancedMesh ? (o.computeBoundingBox(), o.boundingBox) : o.geometry.boundingBox; } catch (e) { box = null; }
           if (box) { const u = (i >> 2) % W, v = Math.floor((i >> 2) / W);      // (the point it was drawn at: along that pixel's ray, at that distance)
             _v.set((u + 0.5) / W * 2 - 1, (v + 0.5) / H * 2 - 1, 0.5).unproject(cam).sub(cam.position).normalize(); _v.multiplyScalar(d / _v.dot(fwd)).add(cam.position);

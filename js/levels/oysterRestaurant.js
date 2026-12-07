@@ -447,7 +447,7 @@ export function buildRestaurant(k, scene, { chairsAt = [], tables = [] } = {}) {
     k.cyl(0.11, 0.07, 0.07, bx - 0.3, TOPY + 0.035, -1.5, 0xf4f4f4, 16); for (let i = 0; i < 6; i++) P(new THREE.SphereGeometry(0.035, 8, 6), 0xf5d020, [bx - 0.32 + (i % 3) * 0.04, TOPY + 0.07 + Math.floor(i / 3) * 0.03, -1.52 + (i % 2) * 0.03], [0, 0, 0], [1, 0.8, 0.8]);
     k.cyl(0.035, 0.03, 0.2, bx - 0.3, TOPY + 0.1, -0.6, 0xd0d4d8, 12); k.cyl(0.025, 0.035, 0.05, bx - 0.3, TOPY + 0.225, -0.6, 0xd0d4d8, 12);
     for (let i = 0; i < 4; i++) R(bx - 0.45, 0.3 + i * 0.02, bx - 0.2, 0.62, 0.006, TOPY + 0.005 + i * 0.007, 0x1b2a1b);
-    k.label('THE OYSTERFLEET · À LA CARTE', 0.24, 0.32, [bx - 0.32, TOPY + 0.03, 0.46], [-Math.PI / 2, 0, Math.PI / 2], { bg: '#1b2a1b', fg: '#d4af37', border: '#d4af37', size: 30 });
+    k.label('THE OYSTERFLEET\nÀ LA CARTE', 0.24, 0.32, [bx - 0.32, TOPY + 0.03, 0.46], [-Math.PI / 2, 0, Math.PI / 2], { bg: '#1b2a1b', fg: '#d4af37', border: '#d4af37', size: 76 });
     for (const z of [-6.2, -2.4, 1.2]) { k.cyl(0.04, 0.05, 0.03, bx - 0.15, TOPY + 0.015, z, BRASS, 12); k.cyl(0.008, 0.008, 0.25, bx - 0.15, TOPY + 0.15, z, BRASS, 6); P(new THREE.CylinderGeometry(0.05, 0.09, 0.09, 16, 1, true), 0x1b3a2a, [bx - 0.15, TOPY + 0.3, z]); k.lamp(bx - 0.15, TOPY + 0.26, z, 0xffd8a0, 0.025); }
     for (const z of [-5.6, -2.0, 0.8]) k.spawns.push(new THREE.Vector3(fx + 0.3, TOPY + 0.08, z));
     // glasses hanging upside-down from a rack over the bar, three brass pendants
@@ -483,7 +483,7 @@ export function buildRestaurant(k, scene, { chairsAt = [], tables = [] } = {}) {
   // ---------------------------------------------------------------- the host's lectern by the way in, a waiter's station, plants
   { const x = -15.35, z = 4.3; R(x - 0.28,      // (clear of the corner table: at -15.5, 5.5 it shut in its two chairs by the wall)
  z - 0.2, x + 0.28, z + 0.2, 1.05, 0.525, 0x4a2010, { block: true }); R(x - 0.32, z - 0.24, x + 0.32, z + 0.24, 0.04, 1.08, 0x2e1408, { rot: [0, 0, 0] });
-    R(x - 0.22, z - 0.15, x + 0.22, z + 0.15, 0.012, 1.106, 0xfaf6ea); k.label('RESERVATIONS: RONNIE x 1 (FOR 9)', 0.4, 0.26, [x, 1.114, z], [-Math.PI / 2, 0, Math.PI / 2], { bg: '#faf6ea', fg: '#111', border: null, size: 26 });
+    R(x - 0.22, z - 0.15, x + 0.22, z + 0.15, 0.012, 1.106, 0xfaf6ea); k.label('RESERVATIONS: RONNIE x 1 (FOR 9)', 0.4, 0.23, [x, 1.114, z], [-Math.PI / 2, 0, Math.PI / 2], { bg: '#faf6ea', fg: '#111', border: null, size: 46 });
     k.cyl(0.04, 0.05, 0.03, x + 0.18, 1.115, z - 0.14, BRASS, 10); k.cyl(0.006, 0.006, 0.25, x + 0.18, 1.24, z - 0.14, BRASS, 6); P(new THREE.CylinderGeometry(0.04, 0.07, 0.07, 14, 1, true), 0x1b3a2a, [x + 0.18, 1.38, z - 0.14]); k.lamp(x + 0.18, 1.36, z - 0.14, 0xffd8a0, 0.02);
     k.label('PLEASE WAIT TO BE SEATED', 0.5, 0.36, [x + 0.29, 0.75, z], [0, Math.PI / 2, 0], { bg: '#1b3a2a', fg: '#d4af37', border: '#d4af37', size: 40 }); }
   const plant = (x, z, s = 1) => pottedPlant(k, x, z, { s: s * 1.1, pot: 0x2a2420, rim: BRASS, fronds: 20 });
@@ -551,7 +551,7 @@ export function buildRestaurant(k, scene, { chairsAt = [], tables = [] } = {}) {
     R(-12.2, wz1, -11.3, wz1 + 0.06, 2.0, 1.0, 0xe8eaec); blk(-12.22, wz1, -11.32, wz1 + 0.13, 2.0);      // (the door, its hinges and handle: solid)
     R(-12.22, wz1 + 0.06, -12.12, wz1 + 0.12, 0.3, 1.05, 0x888888); R(-11.42, wz1 + 0.06, -11.32, wz1 + 0.12, 0.3, 1.05, 0x888888);
     k.box(0.06, 0.4, 0.06, -11.45, 1.05, wz1 + 0.13, 0x555555); R(-11.2, wz1, -10.9, wz1 + 0.02, 0.2, 1.55, 0x222222); k.label('2°C', 0.26, 0.16, [-11.05, 1.55, wz1 + 0.021], [0, 0, 0], { bg: '#111', fg: '#39ff14', border: null, size: 60 });
-    k.label('WALK-IN COLD ROOM — KEEP SHUT. RONNIE: NO.', 1.1, 0.2, [-11.62, 2.2, wz1 + 0.012], [0, 0, 0], { bg: '#fff', fg: '#c62828', border: '#c62828', size: 32 });
+    k.label('WALK-IN COLD ROOM\u00a0—\u00a0KEEP SHUT. RONNIE: NO.', 1.1, 0.2, [-11.62, 2.2, wz1 + 0.012], [0, 0, 0], { bg: '#fff', fg: '#c62828', border: '#c62828', size: 32 });
     R(wx0 + 0.3, wz0 + 0.3, wx0 + 1.2, wz0 + 1.1, 0.4, 2.6, 0x9aa0a8); for (let i = 0; i < 6; i++) R(wx0 + 0.32 + i * 0.14, wz0 + 0.32, wx0 + 0.36 + i * 0.14, wz0 + 1.08, 0.36, 2.6, 0x5a6068);
     // the pastry bench on the right-hand wall: a planetary mixer, flour bins, rolling pins, a tray of pies going out
     const px1 = -10.28, px0 = px1 - 0.72, pz0 = -12.15, pz1 = -10.3;

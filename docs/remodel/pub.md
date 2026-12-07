@@ -136,3 +136,20 @@ windows, booths, lantern upstand, garden doors and fascia; the car park's walls,
 open lamp drums, beams through the cornice, copings and plinths bonded into the walls they meet, the cold room off its skirting, the
 double yellow lines, the corner fridge's bottles, the terraces' two-sided brick (hidden party walls). Potted-plant fronds are made
 through `pottedPlantLeaf` (outdoor.js) so the audit treats them as foliage, as it already meant to.
+
+## The AAA pass (2026-12-06/07, the owner's `AAA_Map_Overhaul.md`; report: `docs/maps/pub_overhaul.md`)
+- [x] Frame time — `js/levels/sightlines.js` (new) — done (2.31.271): the outside only drawn through the openings that show it, the
+  inside only through the same from outside; a quarter of the triangles left out over 1095 views, the picture the same
+  (`tests/sightlines.test.mjs`).
+- [x] Tables lived in — `pubDress.js` `dressTable` — done (2.31.276): each table's own state (wiped, set, just left, still going), real
+  glasses with the drink seen through them, rings, a spill, scratches, receipts, napkins.
+- [x] Chairs and stools — pub.js `pubChair`/`shiftChairs`, the stools after the slate floor — done (2.31.276): pulled out or tucked in
+  at different angles, only where no way through is narrowed and the floor under them is level; stools at uneven spacing,
+  off the serving spots.
+- [x] Fridges — `pubDress.js` `stockShelf`, `fridgeGlass` — done (2.31.276): each stocked its own way, smudged glass; the underbar
+  fridges' shelves full depth; the MONSTER fridge's cans with no food spots in among them (`room.foodKeepOut`).
+- [x] Real brands on the bar — `pubDress.js` `BADGES`, `CLIPS`, `RUNNERS` — done (2.31.276).
+- [x] Walls: posters, sockets, switches, radiators, extinguishers, a call point, the dartboard, framed shirts — `pubDress.js` — done (2.31.276).
+- [x] Wear: carpet paths, the bar top — `pubDress.js` `floorWear`, `barTopWear` — done (2.31.276).
+- [x] Signs that ran off their pictures (glass washer, radio dial, crisp lids) — pub.js — done (2.31.276, `tests/signfit.test.mjs`).
+- [x] Graphics memory back under budget — pub.js `LABEL_PPM`, carpark.js `twinLabel`, perf.js `skylinePack` (the pub only) — done (2.31.276).

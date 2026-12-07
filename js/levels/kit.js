@@ -182,12 +182,14 @@ export class Kit {
   // a sign / poster (text, or a ready-made texture)
   label(text, w, h, pos, rot, opts = {}) {
     // text signs: drawn sharp, and if the words won't fit at a readable size the sign grows taller (never cut off)
-    let tex = opts.tex;
+    let tex = opts.tex, font = null;
     if (!tex) {
-      const W = Math.max(512, Math.min(1024, Math.round(w * 420 / 64) * 64)), size = (opts.size || 64) * W / 512, minPx = Math.max(12, W / w * 0.035);   // ~420px a metre; letters at least 3.5cm tall
+      const W = opts.ppm ? Math.max(128, Math.min(1024, Math.round(w * opts.ppm / 64) * 64)) : Math.max(512, Math.min(1024, Math.round(w * 420 / 64) * 64)), size = (opts.size || 64) * W / 512, minPx = Math.max(12, W / w * 0.035);   // ~420px a metre; letters at least 3.5cm tall
+      // (opts.ppm: a tiny label's own pixels a metre. At 512 across, the least a sign gets, a 6cm label was 8500 a metre)
       const px = (hh) => Math.max(64, Math.min(2048, Math.round(W * hh / w / 16) * 16));
       const h0 = h; if (!opts.title) for (let i = 0; i < 4 && h < h0 * 1.3 && !signFits(text, W, px(h), size, minPx); i++) h = Math.min(h0 * 1.3, h * 1.1);   // a little taller if it helps
       tex = signTex(text, { w: W, h: px(h), bg: opts.bg, fg: opts.fg, border: opts.border === undefined ? '#c0392b' : opts.border, size, title: opts.title, minSize: 6 });                       // ...then smaller letters: never cut off
+      if (!opts.title) font = { W, H: px(h), size, minPx };      // (how its words were laid out, for tests/signread.test.mjs)
     }
     const key = w + 'x' + h;
     if (!this.geoCache.has(key)) this.geoCache.set(key, new THREE.PlaneGeometry(w, h));
@@ -196,6 +198,7 @@ export class Kit {
     const mat = opts.glow ? new THREE.MeshBasicMaterial({ map: tex, ...PO }) : new THREE.MeshLambertMaterial({ map: tex, ...PO });
     const m = new THREE.Mesh(this.geoCache.get(key), mat);
     m.position.set(...pos); m.rotation.set(...rot); m.userData.sign = text; m.userData.size = [w, h];
+    if (globalThis.__signLog) globalThis.__signLog.push({ text, w, h, font, pos: [...pos], rot: [...rot], title: opts.title || null });      // (only when a test asks: tests/signread.test.mjs)
     this.scene.add(m);
     return m;
   }

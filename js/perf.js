@@ -129,15 +129,16 @@ export function atlasSigns(scene, { page = 2112, pad = 8, cell = 24, onSheet = n
     if (list.length < 2) continue;
     // pack the pictures, tallest first, in rows across sheets
     const pics = [...new Set(list.map(o => o.material.map))].sort((a, b) => b.image.height - a.image.height);
-    const sheets = []; let sh = null;
-    const newSheet = () => { sh = { x: pad, y: pad, rowH: 0, items: [] }; sheets.push(sh); };
-    newSheet(); const where = new Map();
-    for (const t of pics) { const w = t.image.width, h = t.image.height;
-      if (sh.x + w + pad > page) { sh.x = pad; sh.y += sh.rowH + pad * 2; sh.rowH = 0; }
-      if (sh.y + h + pad > page) newSheet();
-      where.set(t, { sheet: sh, x: sh.x, y: sh.y, w, h }); sh.items.push(t); sh.x += w + pad * 2; sh.rowH = Math.max(sh.rowH, h); }
+    const sheets = []; let sh = null; const where = new Map();
+    if (scene.userData.signPack === 'skyline') skylinePack(pics, sheets, where, page, pad);      // (or, if the level asks, round the gaps rows leave)
+    else { const newSheet = () => { sh = { x: pad, y: pad, rowH: 0, items: [] }; sheets.push(sh); };
+      newSheet();
+      for (const t of pics) { const w = t.image.width, h = t.image.height;
+        if (sh.x + w + pad > page) { sh.x = pad; sh.y += sh.rowH + pad * 2; sh.rowH = 0; }
+        if (sh.y + h + pad > page) newSheet();
+        where.set(t, { sheet: sh, x: sh.x, y: sh.y, w, h }); sh.items.push(t); sh.x += w + pad * 2; sh.rowH = Math.max(sh.rowH, h); } }
     for (const s of sheets) {
-      const H = Math.min(page, s.y + s.rowH + pad), cv = document.createElement('canvas'); cv.width = page; cv.height = H; cv.__once = true; const g = cv.getContext('2d');      // (only its texture holds the sheet: freed the moment it's on the chip, memory.js)
+      const H = Math.min(page, s.top !== undefined ? s.top : s.y + s.rowH + pad), cv = document.createElement('canvas'); cv.width = page; cv.height = H; cv.__once = true; const g = cv.getContext('2d');      // (only its texture holds the sheet: freed the moment it's on the chip, memory.js)
       for (const t of s.items) { const r = where.get(t), im = drawnCanvas(t.image);      // (a sign still waiting to be drawn: drawn for this copy only, textures.js)
         g.drawImage(im, r.x - pad, r.y - pad, r.w + pad * 2, r.h + pad * 2);      // (the picture stretched a little underneath: its edges carry on into the gap, so nothing bleeds in from next door)
         g.drawImage(im, r.x, r.y, r.w, r.h); }
@@ -180,6 +181,28 @@ export function atlasSigns(scene, { page = 2112, pad = 8, cell = 24, onSheet = n
     const packedBy = new Map(); for (const t of users.keys()) if (t.__cvRef && t.__packedN === users.get(t)) { const im = t.__cvRef.deref(); if (im) packedBy.set(im, (packedBy.get(im) || 0) + 1); }
     for (const im of done) if (!byIm.has(im) && packedBy.get(im)) freeCanvas(null, im); }
   return { packed, pages, draws };
+}
+// SIGN SHEETS PACKED ROUND THE GAPS (a level that asks: scene.userData.signPack = 'skyline', the pub): rows leave a gap
+// beside every picture shorter than the row's tallest (a tenth of each of the pub's sheets). Here each picture, widest
+// first, goes where it sits lowest on the top edge of what's packed so far (on the first sheet it fits): the same pictures
+// at the same size, each with the same gap round it, on less sheet
+function skylinePack(pics, sheets, where, page, pad) {
+  const fit = (s, W, H) => { let best = null;
+    for (let i = 0; i < s.sky.length; i++) { const x = s.sky[i].x; if (x + W > page) break;
+      let y = 0, need = W; for (let j = i; need > 0; j++) { if (j >= s.sky.length) { y = Infinity; break; } y = Math.max(y, s.sky[j].y); need -= s.sky[j].w; }
+      if (y + H <= page && (!best || y + H < best.y + H)) best = { x, y }; }
+    return best; };
+  const put = (s, x, y, W, H) => { const out = [];
+    for (const g of s.sky) { if (g.x + g.w <= x || g.x >= x + W) { out.push(g); continue; }
+      if (g.x < x) out.push({ x: g.x, y: g.y, w: x - g.x }); if (g.x + g.w > x + W) out.push({ x: x + W, y: g.y, w: g.x + g.w - x - W }); }
+    out.push({ x, y: y + H, w: W }); out.sort((a, b) => a.x - b.x);
+    s.sky = []; for (const g of out) { const l = s.sky[s.sky.length - 1]; if (l && l.y === g.y && l.x + l.w === g.x) l.w += g.w; else s.sky.push({ ...g }); }
+    s.top = Math.max(s.top, y + H); };
+  for (const t of [...pics].sort((a, b) => b.image.width - a.image.width || b.image.height - a.image.height)) {
+    const w = t.image.width, h = t.image.height, W = w + pad * 2, H = h + pad * 2; let s = null, at = null;
+    for (const c of sheets) { at = fit(c, W, H); if (at) { s = c; break; } }
+    if (!s) { s = { sky: [{ x: 0, y: 0, w: page }], top: 0, items: [] }; sheets.push(s); at = fit(s, W, H); }
+    put(s, at.x, at.y, W, H); where.set(t, { sheet: s, x: at.x + pad, y: at.y + pad, w, h }); s.items.push(t); }
 }
 export function unpackSign(scene, o) {
   const pk = o.userData.packed; if (!pk) return; o.userData.packed = null;

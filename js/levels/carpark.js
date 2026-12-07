@@ -68,7 +68,10 @@ export function buildCarPark(k, scene, { brick }) {
 
   // ---------------------------------------------------------------- the bays: white lines, the disabled bay, staff, keep clear
   const line = (x0, z0, x1, z1, col = 0xf2f2f0, wdt = 0.1, on = false) => { const L = Math.hypot(x1 - x0, z1 - z0), g = new THREE.BoxGeometry(wdt, 0.006, L); g.rotateY(Math.atan2(x1 - x0, z1 - z0)); g.translate((x0 + x1) / 2, 0.009, (z0 + z1) / 2); (on ? OF : P)(g, col); };
-  const paint = (text, x, z, ry, w = 1.6, h = 0.5, fg = '#f2f2f0', size = 90) => k.label(text, w, h, [x, 0.012, z], [-Math.PI / 2, 0, ry], { bg: 'rgba(0,0,0,0)', fg, border: null, size });
+  // (a sign made twice the very same, the two faces of a board or two STAFF bays: one picture for both, not two on the sheet)
+  const twins = new Map(), twinLabel = (text, w, h, pos, rot, o) => { const key = [text, w, h, o.bg, o.fg, o.border, o.size].join('|'), t = twins.get(key);
+    const m = k.label(text, w, t ? t.userData.size[1] : h, pos, rot, t ? { ...o, tex: t.material.map } : o); if (!t) twins.set(key, m); return m; };
+  const paint = (text, x, z, ry, w = 1.6, h = 0.5, fg = '#f2f2f0', size = 90) => twinLabel(text, w, h, [x, 0.012, z], [-Math.PI / 2, 0, ry], { bg: 'rgba(0,0,0,0)', fg, border: null, size });
   // along the top: three bays (the first one the disabled bay)
   for (const x of [0.7, 2.85, 5.0, 7.15]) line(x, -21.6, x, -17.0);
   line(0.7, -21.6, 7.15, -21.6);
@@ -153,7 +156,7 @@ export function buildCarPark(k, scene, { brick }) {
     k.label('PAY AT BAR · PATRONS ONLY', 0.42, 0.12, [tx, 1.28, tz + 0.206], [0, 0, 0], { bg: '#1b3a2a', fg: '#e8c45a', border: null, size: 70 }); blk(tx - 0.25, tz - 0.22, tx + 0.25, tz + 0.22, 1.4); }
   // the signs: the pub's big sign by the road, staff parking, Lewis's reserved board, the disabled bay sign, rules
   const post = (x, z, h = 2.1) => { k.cyl(0.04, 0.04, h, x, h / 2, z, 0x6a6e74, 8); blk(x - 0.1, z - 0.1, x + 0.1, z + 0.1, h); };
-  const board = (text, x, z, ry, w, hh, y, o = {}) => { const m = k.label(text, w, hh, [x, y, z], [0, ry, 0], { bg: o.bg || '#1b3a2a', fg: o.fg || '#e8c45a', border: o.border === undefined ? '#d4af37' : o.border, size: o.size || 60 });
+  const board = (text, x, z, ry, w, hh, y, o = {}) => { const m = twinLabel(text, w, hh, [x, y, z], [0, ry, 0], { bg: o.bg || '#1b3a2a', fg: o.fg || '#e8c45a', border: o.border === undefined ? '#d4af37' : o.border, size: o.size || 60 });
     if (o.back) { const [bw, bh] = m.userData.size; k.box(bw + 0.03, bh + 0.03, 0.018, x - Math.sin(ry) * 0.011, y, z - Math.cos(ry) * 0.011, 0x3a3e44, { rot: [0, ry, 0] });      // (on a post: a painted back, so from behind it's a board, not nothing)
       if (y - bh / 2 < 1.75) { const ax = Math.abs(Math.cos(ry)) > 0.5; blk(ax ? x - bw / 2 : x - 0.04, ax ? z - 0.04 : z - bw / 2, ax ? x + bw / 2 : x + 0.04, ax ? z + 0.04 : z + bw / 2, y + bh / 2); } }      // (low enough to walk your head into: solid)
     return m; };
