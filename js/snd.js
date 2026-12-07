@@ -832,7 +832,7 @@ export class SearchDestroy {
     // away were never heard: the dead stood about alive on this phone, and its scoreboard was wrong for the rest of the match.
     // Counted while hosting too: a host whose line drops is back as a player (hosting moved on), and has to ask the same)
     if (this.online) { const n = this.net.drops || 0; if (this.netDrops == null) this.netDrops = n;
-      else if (n !== this.netDrops && this.net.status === 'on') { this.netDrops = n; if (!this.host && this.phase !== 'wait') this.net.send({ t: 'sdHello', to: this.net.hostId || undefined }); } }
+      else if (n !== this.netDrops && this.net.status === 'on') { this.netDrops = n; if (!this.host && this.phase !== 'wait' && this.phase !== 'over') this.net.send({ t: 'sdHello', to: this.net.hostId || undefined }); } }
     if ((this.foodT = (this.foodT || 0) - dt) <= 0) { this.foodT = 1; this.clearFood(); }
     this.panel.update(dt);
     const alive = !!(me && me.alive && this.inRound());
