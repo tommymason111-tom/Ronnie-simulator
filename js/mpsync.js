@@ -18,6 +18,7 @@ import { toYou } from './youname.js';
 import { track } from './awards.js';
 import { roomNum } from './roomopts.js';
 import { juice } from './juice.js';
+import { holdItem, holdsPost } from './grips.js';      // (what other players hold, in their bodies' hands)
 
 const TYPES = Object.keys(FOODS);
 const SNAP_HZ = 20;             // (the host's word on everything, 20 times a second: only what's changed, the whole lot once a second)
@@ -201,6 +202,22 @@ export class MPSync {
     this.ownership(dt);
     if (this.host) { this.hostUpdate(dt); this.holdGrabs(dt); } else { this.clientUpdate(dt); this.grabMoves(dt); }
     this.punches();
+    this.placeHeld();
+  }
+  // what other players are holding: in their body's hand, its fingers fitted round it (js/grips.js), not floating where
+  // their own screen has it (a phone player's sits in front of their eyes, their body's hand hung at their side). Last,
+  // after everything else that moves things (the smoothing above). Their body's arm comes up to carry it (main.js)
+  placeHeld() {
+    const now = performance.now(), P = this.net.players;
+    for (const it of this.items.items) {
+      const id = it.handOf; if (!id) continue;
+      const p = P && P.get(id), av = p && p.avatar, rag = av && av.c && av.c.rag;
+      if (it.dead || it.ownedHere || now - (it.handAt || 0) > 600 || !rag || rag.mode === 'ragdoll' || !it.obj.visible) { it.handOf = null; continue; }
+      // (a headset player's: whichever hand it's nearest)
+      const side = !p.pose || p.pose.flat || !av.lh || !av.rh || it.handP.distanceTo(av.rh) <= it.handP.distanceTo(av.lh) ? 'lArmR' : 'lArmL';
+      if (!holdItem(rag, side, it.obj, it.type)) { it.handOf = null; continue; }
+      holdsPost(rag); av.carry = now;
+    }
   }
 
   // ---- host: tell everyone what's what
@@ -247,7 +264,7 @@ export class MPSync {
           it.vel.multiplyScalar(-0.25); it.thrownByPlayer = false; it.incoming = false; break; } }
     }
   }
-  on_throw(m) { if (!this.host) return; const it = this.byNid.get(m.nid); this.remoteHolds.delete(m.nid); if (!it) return;
+  on_throw(m) { const t0 = this.byNid.get(m.nid); if (t0) t0.handOf = null; if (!this.host) return; const it = t0; this.remoteHolds.delete(m.nid); if (!it) return;
     it.heldBy = null; it.resting = false; it.pos.set(...m.p); it.prev.copy(it.pos); it.vel.set(...m.v); it.thrownByPlayer = true; it.thrower = m.f; it.spin.set(Math.random() * 10, Math.random() * 10, Math.random() * 10); it.netSent = false; }
   on_bite(m) { if (!this.host) return; const it = this.byNid.get(m.nid); if (it && typeof m.left === 'number' && m.left < it.bitesLeft) { it.setBites(m.left); it.obj.scale.setScalar(it.eatScale); } if (it) { it.empty = !!m.empty; it.netSent = false; } }
   on_gone(m) { if (!this.host) return; const it = this.byNid.get(m.nid); if (it && !it.dead) { it.dropNoTell = true; this.items.remove(it); } }
@@ -288,11 +305,12 @@ export class MPSync {
   on_hold(m) { const now = performance.now();
     for (const e of m.h || []) { const [nid, x, y, z, qx, qy, qz, qw, vx, vy, vz, inHand] = e, it = this.byNid.get(nid); if (!it || it.dead || it.ownedHere) continue;
       it.ownerId = m.f; it.ownSeen = now;
+      it.handOf = inHand || vx === undefined ? m.f : null; it.handAt = now; (it.handP || (it.handP = new THREE.Vector3())).set(x, y, z);      // (placeHeld)
       if (this.host) { it.remoteOwner = m.f; it.prev.copy(it.pos); it.pos.set(x, y, z); if (qw !== undefined) it.obj.quaternion.set(qx, qy, qz, qw); if (vx !== undefined) it.vel.set(vx, vy, vz);
         if (inHand || vx === undefined) { it.heldBy = { remote: m.f }; it.resting = false; } else { it.heldBy = null; it.resting = false; it.thrownByPlayer = true; it.thrower = m.f; } }
       else if (!this.heldLocally(it)) it.netT = { p: new THREE.Vector3(x, y, z), q: qw !== undefined ? new THREE.Quaternion(qx, qy, qz, qw) : it.obj.quaternion.clone(), s: it.obj.scale.x }; } }
   // it's landed: back to the host
-  on_rel(m) { const it = this.byNid.get(m.nid); if (!it || it.ownedHere) return; it.ownerId = null; it.ownSeen = 0;
+  on_rel(m) { const it = this.byNid.get(m.nid); if (!it || it.ownedHere) return; it.ownerId = null; it.ownSeen = 0; it.handOf = null;
     if (this.host) { it.remoteOwner = null; it.heldBy = null; it.pos.set(...m.p); it.prev.copy(it.pos); if (m.q) it.obj.quaternion.set(...m.q); it.vel.set(0, 0, 0); it.resting = true; it.thrownByPlayer = false; it.netSent = false; }
     else it.netT = { p: new THREE.Vector3(...m.p), q: m.q ? new THREE.Quaternion(...m.q) : it.obj.quaternion.clone(), s: it.obj.scale.x }; }
   // let go of something someone else has taken

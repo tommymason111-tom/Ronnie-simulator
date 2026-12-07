@@ -229,8 +229,8 @@ function wineGeo(v = 0) {         // a glass of red (0) or white (1)
   p.push(part(new THREE.LatheGeometry([[0, -0.012], [0.024, -0.004], [0.033, 0.016], [0, 0.016]].map(([x, y]) => new THREE.Vector2(x, y)), 20), v ? 0xf2e2a0 : 0x7a0a24));
   return merge(p);
 }
-function mugGeo(full) {
-  const p = [part(cyl(0.036, 0.033, 0.08, 18), 0xf6f6f2), part(new THREE.TorusGeometry(0.018, 0.006, 6, 12, Math.PI), 0xf6f6f2, [0.036, 0, 0], [0, 0, -Math.PI / 2])];
+function mugGeo(full) {      // (its handle a real one's size: room for two fingers through it, 20mm deep and 40mm tall inside)
+  const p = [part(cyl(0.036, 0.033, 0.08, 18), 0xf6f6f2), part(new THREE.TorusGeometry(0.027, 0.0065, 8, 16, Math.PI), 0xf6f6f2, [0.034, 0, 0], [0, 0, -Math.PI / 2])];
   p.push(part(cyl(0.031, 0.031, 0.002, 18), full ? 0x6a3a1a : 0xe0e0dc, [0, full ? 0.034 : -0.035, 0]));
   if (full) { p.push(part(cyl(0.024, 0.024, 0.002, 16), 0xd8b080, [0, 0.0355, 0])); for (let i = 0; i < 3; i++) p.push(part(new THREE.TorusGeometry(0.008 + i * 0.006, 0.0012, 4, 16), 0xf0dcc0, [0, 0.0365, 0], [Math.PI / 2, 0, 0])); }   // crema and a latte-art swirl
   return merge(p);
@@ -481,6 +481,14 @@ function chairGeo(v) {
 // (from: which way the bitten end points; otherwise the longer way across, and anything tall is bitten from the top)
 const BITE_FROM = { pizza: [0, 0, -1], choc: [-1, 0, 0], crisps: [0, 1, 0], croissant: [0, 0, -1], icecream: [0, 1, 0], cupcake: [0, 1, 0], fries: [0, 1, 0], nuggets: [0, 1, 0], onionrings: [0, 1, 0], burrito: [1, 0, 0], chicken: [1, 0, 0] };
 export const biteable = (def) => !!def && def.bites >= 2 && !def.drink && !def.prop && !def.veg && !def.poop;
+// which way a food's bites come from, in its shape's own frame (the bitten side): BITE_FROM's, else the top of a tall
+// one, else the end of its longer way across. Every bite comes in from there, each further in than the last
+export function biteDir(type, geo, out = new THREE.Vector3()) {
+  if (BITE_FROM[type]) return out.set(...BITE_FROM[type]);
+  if (!geo.boundingBox) geo.computeBoundingBox(); const size = geo.boundingBox.getSize(_bs);
+  return size.y > 1.3 * Math.max(size.x, size.z) ? out.set(0, 1, 0) : size.x >= size.z ? out.set(1, 0, 0) : out.set(0, 0, 1);
+}
+const _bs = new THREE.Vector3();
 const biteCache = new WeakMap();      // shape -> its bitten stages (by bites taken)
 // THE BITTEN STAGES, CAPPED: made in quiet moments and kept, every stage of every food came to ~100MB by the end of a
 // long session (~10MB more a game until then: tests/memsweep). Now at most BITE_CAP: the longest-unused stages go first,
@@ -511,8 +519,7 @@ function* biteCutSteps(geo, type, frac, late) {
   const src = geo.index ? geo.toNonIndexed() : geo, names = Object.keys(src.attributes), S = names.map(n => src.attributes[n]), P = names.indexOf('position'), N = names.indexOf('normal'), Cc = names.indexOf('color'), Uv = names.indexOf('uv');
   const pos = src.attributes.position;
   if (!geo.boundingBox) geo.computeBoundingBox();
-  const cen = geo.boundingBox.getCenter(new THREE.Vector3()), size = geo.boundingBox.getSize(new THREE.Vector3());
-  const d = BITE_FROM[type] ? new THREE.Vector3(...BITE_FROM[type]) : size.y > 1.3 * Math.max(size.x, size.z) ? new THREE.Vector3(0, 1, 0) : size.x >= size.z ? new THREE.Vector3(1, 0, 0) : new THREE.Vector3(0, 0, 1);
+  const cen = geo.boundingBox.getCenter(new THREE.Vector3()), d = biteDir(type, geo);
   const A = Math.abs(d.y) > 0.5 ? new THREE.Vector3(1, 0, 0) : new THREE.Vector3(0, 1, 0), b = new THREE.Vector3().crossVectors(A, d).normalize();
   let lo = Infinity, hi = -Infinity, half = 0;
   for (let i = 0; i < pos.count; i++) { if (!(i & 2047) && late()) yield; _bv.fromBufferAttribute(pos, i).sub(cen); const a = _bv.dot(d), p = Math.abs(_bv.dot(b)); if (a < lo) lo = a; if (a > hi) hi = a; if (p > half) half = p; }
@@ -905,7 +912,7 @@ export class Item {
     this.type = type;
     this.def = FOODS[type];
     this.variant = v;
-    this.obj = new THREE.Group();
+    this.obj = new THREE.Group(); this.obj.userData.variant = v;      // (js/grips.js: a hold fitted to this shape)
     this.obj.add(sizedMesh(type, v)); this.findShapes();
     this.radius = this.def.radius * bigFor(this.def);
     // food you can pick up glows a little (a soft warm halo round it, gently pulsing) so it stands out
@@ -924,6 +931,14 @@ export class Item {
   }
   // (the meshes whose shape changes as it's eaten or drunk, with their whole shapes)
   findShapes() { const out = []; if (biteable(this.def) || levelable(this.type)) this.obj.traverse(o => { if (o.isMesh && isFoodMat(o.material) && o.geometry) out.push([o, o.geometry]); }); this.shapes = out; this.level = 0; }
+  // the bitten side, in the item's own frame (js/hold.js turns it to face you in your hand): its biggest bitten piece's
+  biteSide() {
+    if (this._biteSide !== undefined) return this._biteSide;
+    let best = null, bv = -1; for (const sh of this.shapes || []) { const g = sh[1]; if (!g.boundingBox) g.computeBoundingBox(); const z = g.boundingBox.getSize(_bs); if (z.x * z.y * z.z > bv) { bv = z.x * z.y * z.z; best = sh; } }
+    if (!best || !biteable(this.def)) return (this._biteSide = null);
+    const q = new THREE.Quaternion(); for (let o = best[0]; o && o !== this.obj; o = o.parent) q.premultiply(o.quaternion);
+    return (this._biteSide = biteDir(this.type, best[1]).applyQuaternion(q).normalize());
+  }
   // bites left: the shape with that many bites out of it (multiplayer: the host's snapshot carries it, so everyone sees it)
   setBites(n) {
     n = Math.max(0, Math.min(this.def.bites, n | 0)); this.bitesLeft = n; const taken = this.def.bites - n; let wait = false;
@@ -957,7 +972,7 @@ export class Item {
     this.vel.set(0, 0, 0); this.spin.set(0, 0, 0);
     this.obj.visible = true;
   }
-  setVariant(v) { if (this.variant === v) return; this.variant = v; const s = this.obj.scale.x, lv = this.level; this.obj.clear(); this.obj.add(sizedMesh(this.type, v)); this.findShapes(); this.setBites(this.bitesLeft); this.setLevel(lv); this.obj.scale.setScalar(s); if (this.sizeK !== 1) { const k = this.sizeK; this.sizeK = 1; this.setSize(k); } }
+  setVariant(v) { if (this.variant === v) return; this.variant = v; this.obj.userData.variant = v; const s = this.obj.scale.x, lv = this.level; this.obj.clear(); this.obj.add(sizedMesh(this.type, v)); this.findShapes(); this.setBites(this.bitesLeft); this.setLevel(lv); this.obj.scale.setScalar(s); if (this.sizeK !== 1) { const k = this.sizeK; this.sizeK = 1; this.setSize(k); } }
   get pos() { return this.obj.position; }
   get eatFraction() { return this.bitesLeft / this.def.bites; }
 }

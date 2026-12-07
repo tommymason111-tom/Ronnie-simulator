@@ -164,6 +164,22 @@ export class Gait {
     this.poseBody(walking);
     this.solve();
     if (r.clips) r.clips.apply(this, dt);      // (a rigged body's motion-captured chest, head and arms: rig.js)
+    if (r.holds || this.cw) this.carry(dt);
+  }
+  // a drink (or anything else kept upright as it's held: grips.js) carried the way people carry one, standing or on the
+  // move: the upper arm hung a touch forward, the elbow bent about square, the forearm out in front and level, hardly
+  // swinging. Left swinging with the walk, a forearm pointing at the floor had the wrist bent up to 70 degrees sideways
+  // (further than a wrist goes) to keep the glass upright, the skin by it pulled apart. Eased in as it's taken,
+  // out as it's let go; handed over to a one-off (eating, an emote) as that eases in
+  carry(dt) {
+    const r = this.r, P = r.pose, cw = this.cw || (this.cw = { L: 0, R: 0 }), one = r.clips && r.clips.cur ? r.clips.curW || 0 : 0, h = this.heavy;
+    for (const S of SIDES) {
+      const hd = r.holds && r.holds['lArm' + S], on = hd && !hd.out && hd.spec && hd.spec.up && !(hd.opts && hd.opts.up === false) ? 1 : 0;
+      cw[S] += (on - cw[S]) * Math.min(1, (dt || 0) * 8); if (cw[S] < 0.001) { cw[S] = 0; continue; }
+      const sx = S === 'L' ? 1 : -1, ab = (10 + 28 * h) * D, k = cw[S] * 0.9 * (1 - one), U = r.parts['uArm' + S], L = r.parts['lArm' + S]; if (!U || !L || k < 0.001) continue;
+      _q2.setFromUnitVectors(U.def.dir, _v.set(sx * Math.sin(ab), -Math.cos(ab), 0.3).normalize()); P['uArm' + S].slerp(_q2, k);
+      _q2.setFromUnitVectors(L.def.dir, _v.set(sx * (0.05 + 0.2 * h), 0.1, 1).normalize()); P['lArm' + S].slerp(_q2, k);
+    }
   }
 
   // the body's scale as drawn (a player's stage, a boss): the planning's done as drawn, the legs solved in the body
@@ -394,7 +410,7 @@ export class Gait {
   curlTo(want) {
     const hp = this.r.handPose; if (!hp || this.curlF === this.frame) return; this.curlF = this.frame;
     for (const n of FOREARMS) { const p = hp[n]; if (!p || (p.netF != null && this.r.frameNo - p.netF < 3)) continue;
-      p.curl += (want - p.curl) * 0.15; }
+      p.curl += (want - p.curl) * 0.15; p.mid += (want - p.mid) * 0.15; }      // (the middle finger with the rest: left straight, every body stood giving the finger, its skin torn from the ring finger's beside it)
   }
 
 

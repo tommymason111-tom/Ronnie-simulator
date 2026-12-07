@@ -12,6 +12,7 @@ import { Bar } from './barstations.js';
 import { TipJar, RP_DIFF } from './tipjar.js';
 import { track } from './awards.js';
 import { PunterLife } from './punterlife.js';
+import { holdItem } from './grips.js';      // (Lewis's plate, on his palm)
 import { giveStyle, setClip, clearClip } from './punteranims.js';
 
 const DOOR = { x: 4.45, z: -12.95 };
@@ -475,7 +476,8 @@ export class RunPub {
   // ------------------------------------------------------------------ Lewis waits tables in the restaurant
   lewis(c, dt) {
     c.active = false;
-    if (c.plate) { c.plate.visible = c.activity === 'waiter' || c.state === 'walk'; const h = c.rag.grip('lArmR', new THREE.Vector3()); c.plate.position.set(h.x, h.y + 0.04, h.z); }
+    if (c.plate) { c.plate.visible = c.activity === 'waiter' || c.state === 'walk';
+      if (!c.plate.visible || !holdItem(c.rag, 'lArmR', c.plate, 'plate', { key: 'plate#waiter' })) { const h = c.rag.grip('lArmR', new THREE.Vector3()); c.plate.position.set(h.x, h.y + 0.04, h.z); } }
     if (c.state === 'walk') { c.activity = null; return; }
     if ((c.waitT -= dt) > 0) return;
     c.waitT = 6 + Math.random() * 6;

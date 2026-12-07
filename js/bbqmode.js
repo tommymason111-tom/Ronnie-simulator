@@ -16,6 +16,7 @@ import { STAGES } from './config.js';
 import { roomNum } from './roomopts.js';
 import { track } from './awards.js';
 import { Item } from './foods.js';
+import { holdItem } from './grips.js';      // (Ian's spatula and plate, in his hand)
 import { FONT, roundRect } from './textures.js';
 
 export const SLAP_STAGE = 2, BARGE_STAGE = 4, KOS_TO_WIN = 5, FEEDS_TO_LOSE = 3;      // (five knock-downs and he gives up: you win; force-fed three times: you lose)      // (stage numbers count from 0: STAGE 3 and STAGE 5 on screen)
@@ -40,7 +41,7 @@ const LINES = {
 
 // ---------------------------------------------------------------- the props (plain Lambert, like the rest of the food)
 const lam = (c) => new THREE.MeshLambertMaterial({ color: c });
-function healthyBurger() {
+export function healthyBurger() {
   const g = new THREE.Group(), add = (geo, c, y) => { const m = new THREE.Mesh(geo, lam(c)); m.position.y = y; g.add(m); return m; };
   add(new THREE.CylinderGeometry(0.115, 0.115, 0.01, 20), 0xf4f4ee, 0);                       // paper plate
   add(new THREE.CylinderGeometry(0.06, 0.055, 0.022, 16), 0xc98a4a, 0.016);                   // bottom bun (wholemeal)
@@ -61,7 +62,7 @@ function healthyHotdog() {
   for (let i = 0; i < 5; i++) { const m = new THREE.Mesh(new THREE.SphereGeometry(0.008, 5, 4), lam(0xffd21a)); m.position.set(-0.06 + i * 0.03, 0.081, Math.sin(i * 2) * 0.008); g.add(m); }   // mustard
   return g;
 }
-function spatula() {
+export function spatula() {
   const g = new THREE.Group();
   const h = new THREE.Mesh(new THREE.BoxGeometry(0.02, 0.02, 0.2), lam(0x2a1a10)); h.position.z = 0.06; g.add(h);
   const b = new THREE.Mesh(new THREE.BoxGeometry(0.09, 0.005, 0.1), lam(0xa8aeb6)); b.position.z = 0.2; g.add(b);
@@ -497,10 +498,12 @@ export class BbqMode {
     const ian = this.ian || this.g.cast.find(c => c.id === 'ian'); if (!ian || ian.disposed || !ian.rag.mesh) { this.hideProps(); return; }
     const ph = this.host ? this.phase : this.remote ? this.remote.ph : 'cook', down = this.host ? ian.down : ian.netRag === 1;
     const cook = ph === 'cook' && !down, holding = !down && (ph === 'ask' || ph === 'insist' || ph === 'force' || ph === 'feedR' || (ph === 'feed' && !this.feed));
-    this.spat.visible = cook; if (cook) { ian.rag.grip('lArmR', this.spat.position); this.spat.rotation.set(0.3, ian.rag.yaw, 0, 'YXZ'); }
+    // (in his hand, js/grips.js: the spatula's blade pointed on down at the grill; the plate flat on his palm)
+    const at = this.spatAt || (this.spatAt = new THREE.Vector3()), yaw = ian.rag.yaw; ian.rag.grip('lArmR', at).add({ x: Math.sin(yaw), y: -0.35, z: Math.cos(yaw) });
+    this.spat.visible = cook; if (cook && !holdItem(ian.rag, 'lArmR', this.spat, 'spatula', { aim: { axis: '+z', at } })) { ian.rag.grip('lArmR', this.spat.position); this.spat.rotation.set(0.3, ian.rag.yaw, 0, 'YXZ'); }
     if (this.feed) return;      // (in the cut scene the food's placed by updateFeed)
     const o = this.food === 'hotdog' ? this.hotdog : this.burger, other = o === this.burger ? this.hotdog : this.burger; other.visible = false;
-    o.visible = holding; if (holding) { ian.rag.grip('lArmR', o.position); o.position.y += 0.03; o.rotation.set(0, ian.rag.yaw, 0); o.scale.setScalar(1.15); }
+    o.visible = holding; if (holding) { o.scale.setScalar(1.15); if (!holdItem(ian.rag, 'lArmR', o, 'plate', { key: 'plate#' + this.food })) { ian.rag.grip('lArmR', o.position); o.position.y += 0.03; o.rotation.set(0, ian.rag.yaw, 0); } }
   }
   hideProps() { for (const o of [this.burger, this.hotdog, this.spat]) if (o) o.visible = false; }
   onAte(item) { if (item && item.bbqGrill) this.stats.ate++; }

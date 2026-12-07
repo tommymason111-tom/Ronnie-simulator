@@ -68,8 +68,13 @@ export default async function () {
       out.eat = { maxJaw: +Math.max(...jaw.map(x => x[0])).toFixed(2), openAt: firstOpen, reachAt: firstReach, chew: jaw.slice(firstReach > 0 ? firstReach : 0).some(([j]) => j > 0.3) && jaw.slice(firstReach > 0 ? firstReach : 0).some(([j]) => j < 0.2) };
       // ---- a fist: each finger's end joint turned more than its first
       step(60); const hp = rag.handPose.lArmL; hp.curl = 1; hp.mid = 1; rag.sync();
-      const turn = (n) => { const e = bone(n).matrixWorld.elements, h = new T.Matrix4().copy(bone('hand_l').matrixWorld).multiply(new T.Matrix4().copy(rag.mesh.skeleton.boneInverses[names.indexOf('hand_l')])); const a = new T.Quaternion().setFromRotationMatrix(new T.Matrix4().extractRotation(new T.Matrix4().fromArray(e))), b2 = new T.Quaternion().setFromRotationMatrix(new T.Matrix4().extractRotation(h)); return +(a.angleTo(b2) * 57.3).toFixed(1); };
-      out.fist = ['index', 'ring'].map(f => [turn(f + '_01_l'), turn(f + '_03_l')]);
+      // (each joint's own turn, from the bone before it: the hand's from its bone's own place this frame (its
+      // matrixWorld is a frame old: 80 degrees out at the wrist), and the end joint's turn as the three added up (a
+      // fingertip in a fist turns 200-270 degrees from the hand: as one angle that reads as less than 180))
+      const rq = (m) => new T.Quaternion().setFromRotationMatrix(new T.Matrix4().extractRotation(m)), hi = names.indexOf('hand_l'), hb = rag.bones[hi], c0 = rag.rig.centre[hi];
+      const H = new T.Matrix4().compose(hb.position, hb.quaternion, new T.Vector3(1, 1, 1)).multiply(new T.Matrix4().makeTranslation(-c0.x, -c0.y, -c0.z)).premultiply(rag.group.matrixWorld);
+      const seg = (n) => rq(new T.Matrix4().fromArray(bone(n).matrixWorld.elements)), turn = (a, b) => a.angleTo(b) * 57.3;
+      out.fist = ['index', 'ring'].map(f => { const q = [rq(H), seg(f + '_01_l'), seg(f + '_02_l'), seg(f + '_03_l')], j = [1, 2, 3].map(i => turn(q[i - 1], q[i])); return [+j[0].toFixed(1), +(j[0] + j[1] + j[2]).toFixed(1)]; });
       hp.curl = 0; hp.mid = 0;
       // ---- volume at the elbow and the knee: their correctives push out when bent
       const corrAt = (re, joint) => { const n = names.find(x => re.test(x)); const j = names.indexOf(n) - K.ND; return n ? +(K.gain[j] * K.jang[K.corrJ[j]] * 1000).toFixed(1) : -1; };

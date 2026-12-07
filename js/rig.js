@@ -13,6 +13,7 @@
 // one's place is the rigid move of the bind pose its part (or parts) make this frame.
 // Trial: Ronnie only, behind sessionStorage rs_rig = '1' (a squad.js def with `rig`).
 import * as THREE from 'three';
+import { analyseHands, DIGITS } from './handrig.js';
 
 const ss = (k) => { try { return sessionStorage.getItem(k); } catch (e) { return null; } };
 // the trial switch: rs_rig = '1' on, '0' off; otherwise a character's def says (def.rig.on)
@@ -240,11 +241,103 @@ function workSkin(rag, shadowOnly) {
   STAT.n++; STAT.ms += performance.now() - t0;
 }
 const DQ = { blend: 0, soft: 1, corr: 2, face: 3, finger: 4 };
+// THE DIGITS (js/handrig.js): each hand's thumb and fingers found on the scan, once a model, and their skin moved onto
+// fifteen of the hand's own skin bones (three a digit), so each finger bends at its own joints. rag.digits[side]: the
+// joints (bind space) and their axes, for this file's skin and for js/grips.js. Off with sessionStorage rs_digits = '0'.
+const HANDS = new WeakMap();
+function bindDigits(rag, rig, geo, k) {
+  if (ss('rs_digits') === '0' || !geo || !geo.index) return;
+  const names = rig.bones.map(b => b.name), ND = k.ND;
+  let A = HANDS.get(rig);
+  if (!A) { A = analyseHands({ pos: geo.attributes.position.array, idx: geo.index.array, si: geo.attributes.skinIndex.array, sw: geo.attributes.skinWeight.array, names, heads: rig.bones.map(b => b.head), joints: rig.joints }); HANDS.set(rig, A); }
+  const si = geo.attributes.skinIndex, sw = geo.attributes.skinWeight;
+  rag.digits = {}; rag.modelKey = rig.who || names.length + ':' + rig.joints.tip.join(',');
+  for (const S of ['L', 'R']) {
+    const h = A[S]; if (!h) continue; const side = 'lArm' + S;
+    // (the skin: each point of the hand onto its digit's bones)
+    const F = h.fix; for (let j = 0; j < F.v.length; j++) { const v = F.v[j]; for (let c = 0; c < 4; c++) { si.array[v * 4 + c] = F.i[j * 4 + c]; sw.array[v * 4 + c] = F.w[j * 4 + c]; } }
+    si.needsUpdate = sw.needsUpdate = true;
+    // (the bones: each digit's three moved by its own joints; a finger bone left over rides on the hand, unless its name says)
+    for (let j = 0; j < k.K; j++) if (k.kind[j] === DQ.finger && k.fside[j] === side) { k.fm[j] = 0; }
+    // (a spare one (a finger's pad bones) with the segment its name says: skin the hand's new weights didn't reach (a nail,
+    // a pad, a loose piece of the scan) still goes with its finger, not left behind on the hand turned inside out)
+    const re = new RegExp(`^(thumb|index|middle|ring|little)_0(\\d)(_pad)?_${S.toLowerCase()}$`);
+    for (let j = 0; j < k.K; j++) { const m = names[ND + j].match(re); if (m) { k.kind[j] = DQ.finger; k.fside[j] = side; k.fm[j] = 1 + DIGITS.indexOf(m[1]) * 3 + Math.min(2, Math.max(0, +m[2] - 1)); } }
+    DIGITS.forEach((dn, d) => { for (let sg = 0; sg < 3; sg++) { const j = h.roles[dn + sg] - ND; if (j < 0) continue; k.kind[j] = DQ.finger; k.fside[j] = side; k.fm[j] = 1 + d * 3 + sg; } });
+    // (the palm's own skin bones go with the hand alone past the wrist's crease: the scan's weights spread the forearm's
+    // pull out to the knuckles, so a bent wrist dragged the middle of the palm a few millimetres across whatever it held.
+    // The bend's blend is kept over the first twenty-fifth of the hand (the wrist's own crease), fading out by a sixth of it)
+    { const hd = names.indexOf('hand_' + S.toLowerCase()), fr = h.frame, HL = fr.HL;
+      if (hd >= 0 && hd < ND) for (let j = 0; j < k.K; j++) { if (k.kind[j] === DQ.finger) continue; let has = false, t = 0; for (let c = 0; c < 4; c++) { if (k.dw[j * 4 + c] > 0) { t += k.dw[j * 4 + c]; if (k.di[j * 4 + c] === hd) has = true; } } if (!has || !(t > 0)) continue;
+        const al = ((k.head[j * 3] - fr.wrist[0]) * fr.along[0] + (k.head[j * 3 + 1] - fr.wrist[1]) * fr.along[1] + (k.head[j * 3 + 2] - fr.wrist[2]) * fr.along[2]) / HL;
+        const keep = 1 - THREE.MathUtils.smoothstep(al, 0.04, 0.16); if (keep >= 1) continue;
+        let o = 0; for (let c = 0; c < 4; c++) if (k.dw[j * 4 + c] > 0 && k.di[j * 4 + c] !== hd) { o += k.dw[j * 4 + c] * (1 - keep); k.dw[j * 4 + c] *= keep; }
+        for (let c = 0; c < 4; c++) if (k.di[j * 4 + c] === hd && k.dw[j * 4 + c] > 0) { k.dw[j * 4 + c] += o; break; } } }
+    const V3 = (a) => new THREE.Vector3(a[0], a[1], a[2]), th = h.thumb, fi = h.fingers;
+    const piv = [], ax = [];
+    for (const dn of DIGITS) { if (dn === 'thumb') { piv.push(V3(th.cmc), V3(th.mcp), V3(th.ip)); ax.push(V3(th.fx), V3(th.fx), V3(th.fx)); }
+      else { const f = fi[dn]; piv.push(V3(f.mcp), V3(f.pip), V3(f.dip)); ax.push(V3(f.fx), V3(f.fx), V3(f.fx)); } }
+    // (the hand's own skin as it is in the bind, each point with the parts it moves with (0 the hand, 1-15 a digit's
+    // three segments): what js/grips.js fits a hold to. Cached with the model's analysis)
+    if (!h.model) { const roleOf = new Map(); DIGITS.forEach((dn, d) => { for (let sg = 0; sg < 3; sg++) roleOf.set(h.roles[dn + sg], 1 + d * 3 + sg); });
+      const at = new Map(); for (let j = 0; j < F.v.length; j++) at.set(F.v[j], j);
+      const n = h.skin.length, P = new Float32Array(n * 3), pi = new Uint8Array(n * 4), pw = new Float32Array(n * 4), pos = geo.attributes.position.array;
+      // (and how much of each point goes with the forearm rather than the hand (skin bones by the wrist blend the two):
+      // that much of it moves against the hand when the wrist bends)
+      const hd = names.indexOf('hand_' + S.toLowerCase()), fa = new Float32Array(n), sia = si.array, swa = sw.array;
+      const handShare = (b) => { if (b < ND) return b === hd ? 1 : 0; const jj = b - ND; if (k.kind[jj] === DQ.finger) return 1; let t = 0, hw = 0;
+        for (let c = 0; c < 4; c++) { const w = k.dw[jj * 4 + c]; if (w > 0) { t += w; if (k.di[jj * 4 + c] === hd) hw += w; } } return t > 0 ? hw / t : 1; };
+      for (let q = 0; q < n; q++) { const v = h.skin[q]; P[q * 3] = pos[v * 3]; P[q * 3 + 1] = pos[v * 3 + 1]; P[q * 3 + 2] = pos[v * 3 + 2]; const j = at.get(v);
+        let f = 0; for (let c = 0; c < 4; c++) { const w = swa[v * 4 + c]; if (w > 0) f += w * (1 - handShare(sia[v * 4 + c])); } fa[q] = f;
+        if (j == null) { pi[q * 4] = 0; pw[q * 4] = 1; continue; }
+        const acc = new Map(); for (let c = 0; c < 4; c++) { const w = F.w[j * 4 + c]; if (!(w > 0)) continue; const r = roleOf.get(F.i[j * 4 + c]) || 0; acc.set(r, (acc.get(r) || 0) + w); }
+        [...acc.entries()].sort((a, b) => b[1] - a[1]).slice(0, 4).forEach(([r, w], c) => { pi[q * 4 + c] = r; pw[q * 4 + c] = w; }); }
+      h.model = { P, pi, pw, n, fa }; }
+    // (a full curl of the thumb: across the palm towards the middle finger's middle bone, as in a fist)
+    const fr = h.frame, aim = new THREE.Vector3(...fr.along).multiplyScalar(0.5).addScaledVector(V3(fr.palm), 0.55).addScaledVector(V3(fr.across), -0.3).normalize();
+    const thumbFist = new THREE.Quaternion().setFromUnitVectors(V3(th.d), aim);
+    rag.digits[side] = { h, piv, ax, palm: V3(h.frame.palm), along: V3(h.frame.along), across: V3(h.frame.across), wrist: V3(h.frame.wrist), HL: h.frame.HL, q: new Float32Array(60), thumbFist };
+  }
+  if (!Object.keys(rag.digits).length) rag.digits = null;
+}
+// A hand's fifteen joint turns (bind space, x y z w each; thumb CMC MCP IP, then each finger's MCP PIP DIP) as posed:
+// hp.grip (a held thing's, js/grips.js) faded in by hp.gw (each digit its own share: they close one after another), over
+// the plain curl the rest of the game sets (hp.curl, the middle finger's hp.mid, or each digit's own: hp.fc)
+const _dq = new THREE.Quaternion(), _dq2 = new THREE.Quaternion(), _dq3 = new THREE.Quaternion();
+// (a plain curl c of each joint: degrees at a full curl; the little finger curls a little more than the index, the
+// thumb comes across the palm)
+const OPEN_DEG = [14, 6, 3];      // (a hand opened wide: each finger's knuckle, middle and end joints back past straight)
+const CURL_DEG = { thumb: [28, 30, 35], index: [72, 90, 55], middle: [78, 95, 60], ring: [82, 98, 62], little: [86, 100, 64] };
+export function digitPose(rag, side, out) {
+  const D = rag.digits[side], hp = rag.handPose && rag.handPose[side]; if (!hp) return out.fill(0);
+  const fc = hp.fc, g = hp.grip, gw = hp.gw, op = hp.open || 0;
+  DIGITS.forEach((dn, d) => {
+    const c = fc ? fc[d] : d === 2 ? hp.mid : hp.curl, deg = CURL_DEG[dn];
+    for (let sg = 0; sg < 3; sg++) {
+      const o = (d * 3 + sg) * 4;
+      // (the thumb swung across the palm only as the hand closes into a fist: a hand at rest (a walk's 0.3) leaves it where
+      // the scan has it, lying along the side of the hand, joined to it by the skin between: swung, that skin's pulled out)
+      if (dn === 'thumb' && sg === 0) _dq.identity().slerp(D.thumbFist, (c < 0 ? Math.max(-0.3, c) : smooth((c - 0.35) / 0.65)) * 0.85);
+      // (and a finger a little straighter than its share of a fist while it's only half closed (a hand at rest bent a
+      // sixth less), a fist the same: the scans' coarse fingers bent further fold their palm side's skin inside out)
+      else _dq.setFromAxisAngle(D.ax[d * 3 + sg], (c > 0 ? c * (0.75 + 0.25 * Math.min(1, c)) : c) * deg[sg] * Math.PI / 180);
+      // (opened, taking hold of something (js/grips.js): the fingers straight and a little back, the thumb already
+      // swung round to where it'll hold)
+      if (op > 0) { if (d === 0 && sg === 0) { if (g) _dq3.set(g[o], g[o + 1], g[o + 2], g[o + 3]); else _dq3.identity().slerp(D.thumbFist, -0.3); }
+        else _dq3.setFromAxisAngle(D.ax[d * 3 + sg], d ? -OPEN_DEG[sg] * Math.PI / 180 : 0);
+        _dq.slerp(_dq3, Math.min(1, op)); }
+      const w = g ? (gw && gw.length ? gw[d] : gw == null ? 1 : +gw) : 0;
+      if (w > 0) { _dq2.set(g[o], g[o + 1], g[o + 2], g[o + 3]); if (w >= 1) _dq.copy(_dq2); else _dq.slerp(_dq2, w); }
+      out[o] = _dq.x; out[o + 1] = _dq.y; out[o + 2] = _dq.z; out[o + 3] = _dq.w;
+    }
+  });
+  return out;
+}
 function bindSkin(rag, rig, geo) {
   const B = rig.bones, ND = rig.drivers, K = B.length - ND, names = B.map(b => b.name), J = rig.joints;
   const k = { K, ND, head: new Float32Array(K * 3), n: new Float32Array(K * 3), di: new Int16Array(K * 4), dw: new Float32Array(K * 4), kind: new Uint8Array(K),
     spring: new Int16Array(K).fill(-1), jaw: new Float32Array(K), blink: new Float32Array(K), brow: new Float32Array(K), breath: new Float32Array(K),
-    corrJ: new Int16Array(K).fill(-1), gain: new Float32Array(K), fseg: new Int8Array(K).fill(-1), fmid: new Uint8Array(K), fside: [] };
+    corrJ: new Int16Array(K).fill(-1), gain: new Float32Array(K), fseg: new Int8Array(K).fill(-1), fmid: new Uint8Array(K), fside: [], fm: new Uint8Array(K) };
   const soft = rig.soft || {}, springs = [], joints = [], jkey = {};
   const boneIdx = (n) => { const i = names.indexOf(n); if (i >= 0 && i < ND) return i; const p = rag.parts[n]; return p ? rag.list.indexOf(p) : -1; };
   for (let j = 0; j < K; j++) {
@@ -256,9 +349,10 @@ function bindSkin(rag, rig, geo) {
     if (tag && soft[tag]) { k.spring[j] = springs.length; springs.push(soft[tag]); }
     k.jaw[j] = p.jaw || 0; k.blink[j] = p.blink || 0; k.brow[j] = p.brow || 0; k.breath[j] = p.breath || 0;
     if (b.kind === 'corr') { const key = p.joint.join('|'); if (!(key in jkey)) { jkey[key] = joints.length; joints.push(p.joint.map(boneIdx)); } k.corrJ[j] = jkey[key]; k.gain[j] = p.gain || 0; }
-    if (b.kind === 'finger') { k.fseg[j] = p.seg; k.fmid[j] = p.mid ? 1 : 0; k.fside[j] = 'lArm' + (p.side === 'l' ? 'L' : 'R'); }
+    if (b.kind === 'finger') { k.fseg[j] = p.seg; k.fmid[j] = p.mid ? 1 : 0; k.fside[j] = 'lArm' + (p.side === 'l' ? 'L' : 'R'); k.fm[j] = k.fmid[j] * 3 + k.fseg[j]; }
   }
   faceRigid(k, names, J, geo);
+  bindDigits(rag, rig, geo, k);
   // (the bones by the work they need: syncSkin runs one tight pass for each)
   const ix = (f) => Int16Array.from([...Array(K).keys()].filter(f));
   k.iBlend = ix(j => k.kind[j] !== DQ.finger); k.iFace = ix(j => k.kind[j] === DQ.face); k.iFinger = ix(j => k.kind[j] === DQ.finger);
@@ -367,10 +461,17 @@ function syncSkin(rag, cheap) {
   const F = k.face, jawA = k.jawA, breath = k.br;
   // ---- the fingers' moves: each hand's, then its curl over the three joints (the middle finger's own curl, the rest's):
   // twelve matrices a body, worked out once here, not once for every finger bone
-  const FC = k.fc || (k.fc = { lArmL: Array.from({ length: 6 }, () => new THREE.Matrix4()), lArmR: Array.from({ length: 6 }, () => new THREE.Matrix4()) });
+  const FC = k.fc || (k.fc = { lArmL: Array.from({ length: 16 }, () => new THREE.Matrix4()), lArmR: Array.from({ length: 16 }, () => new THREE.Matrix4()) });
   for (const side of ['lArmL', 'lArmR']) {
     const ax = rag.handAxes && rag.handAxes[side], hp = rag.handPose && rag.handPose[side], hb = k.hand[side], C6 = FC[side]; if (hb < 0) continue;
     moveOf(rag, hb, _fm);
+    const D = rag.digits && rag.digits[side];
+    if (D) {      // (each digit down its own three joints, from the hand)
+      C6[0].copy(_fm); const q = digitPose(rag, side, D.q);
+      for (let d = 0; d < 5; d++) { _fm2.copy(_fm);
+        for (let sg = 0; sg < 3; sg++) { const o = (d * 3 + sg) * 4; _fq.set(q[o], q[o + 1], q[o + 2], q[o + 3]); if (_fq.w < 0.999999) _fm2.multiply(pivot(_sm, D.piv[d * 3 + sg], _fq)); C6[1 + d * 3 + sg].copy(_fm2); } }
+      continue;
+    }
     for (let mid = 0; mid < 2; mid++) { const curl = hp ? (mid ? hp.mid : hp.curl) : 0; _fm2.copy(_fm);
       for (let sg = 0; sg < 3; sg++) {
         if (ax && curl) { const th = curl * 1.55 * ax.curlSign, Lf = k.flen, fr = [0.45, 0.33, 0.22]; const pv = _sp.copy(ax.knuckle).addScaledVector(ax.along, sg === 0 ? 0 : sg === 1 ? 0.38 * Lf : 0.68 * Lf);
@@ -438,7 +539,7 @@ function syncSkin(rag, cheap) {
   // 3. the fingers: their hand's move and curl (worked out above), then where the head goes
   const IG = k.iFinger;
   for (let ii = 0; ii < IG.length; ii++) {
-    const j = IG[ii], o = j * 12, h3 = j * 3, e = FC[k.fside[j]][k.fmid[j] * 3 + k.fseg[j]].elements, px = H[h3], py = H[h3 + 1], pz = H[h3 + 2];
+    const j = IG[ii], o = j * 12, h3 = j * 3, e = FC[k.fside[j]][k.fm[j]].elements, px = H[h3], py = H[h3 + 1], pz = H[h3 + 2];
     L[o] = e[0]; L[o + 1] = e[1]; L[o + 2] = e[2]; L[o + 3] = e[4]; L[o + 4] = e[5]; L[o + 5] = e[6]; L[o + 6] = e[8]; L[o + 7] = e[9]; L[o + 8] = e[10];
     L[o + 9] = e[0] * px + e[4] * py + e[8] * pz + e[12]; L[o + 10] = e[1] * px + e[5] * py + e[9] * pz + e[13]; L[o + 11] = e[2] * px + e[6] * py + e[10] * pz + e[14];
   }

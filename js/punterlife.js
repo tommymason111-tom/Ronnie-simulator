@@ -11,6 +11,7 @@
 //   a SING-SONG: whoever's singing gets the pub going, it spreads round the tables (swaying, pints up, an arm round
 //     the next one along, chanting, stamping)
 import * as THREE from 'three';
+import { holdItem } from './grips.js';      // (the phone or tenner, held in the fingers)
 import { setClip, clearClip, clipDone, clipTime, CLIPS } from './punteranims.js';
 import { sfx } from './audio.js';
 
@@ -30,7 +31,7 @@ const JOIN = ['\uE06E BUM BUM BUM! \uE06E', '\uE06E SO GOOD! SO GOOD! \uE06E', '
 
 // the little things they hold: a phone to look at, a tenner to wave
 let PHONE_G = null, NOTE_G = null, PROP_M = null;
-function handProp(kind) {
+export function handProp(kind) {
   if (!PROP_M) { PROP_M = [new THREE.MeshLambertMaterial({ color: 0x15151a }), new THREE.MeshLambertMaterial({ color: 0x6ac8ff, emissive: 0x2a6a9a }), new THREE.MeshLambertMaterial({ color: 0xd2782e })];
     PHONE_G = new THREE.BoxGeometry(0.068, 0.14, 0.009); NOTE_G = new THREE.BoxGeometry(0.13, 0.065, 0.002); }
   const g = new THREE.Group();
@@ -106,7 +107,13 @@ export class PunterLife {
     const want = c.clip && !c.down && c.state === 'idle' ? PROPS[c.clip.name] : null;
     if (!want) { if (c.punterProp) c.punterProp.visible = false; return; }
     if (!c.punterProp || c.punterProp.kind !== want) { if (c.punterProp) this.g.scene.remove(c.punterProp); c.punterProp = handProp(want); c.punterProp.kind = want; this.g.scene.add(c.punterProp); (this.rp.added || (this.rp.added = [])).push(c.punterProp); }
-    const p = c.punterProp, arm = c.clip.mirror ? 'lArmL' : 'lArmR'; p.visible = true; c.rag.grip(arm, p.position);
+    const p = c.punterProp, arm = c.clip.mirror ? 'lArmL' : 'lArmR'; p.visible = true;
+    // (fitted in the hand, js/grips.js: the phone's screen turned to their eyes (or out, shown to someone), the note pinched)
+    if (want === 'phone') { const at = c.propAim || (c.propAim = new THREE.Vector3()); c.headPos(at);
+      if (c.clip.name === 's_phone_show') at.add(new THREE.Vector3(Math.sin(c.rag.yaw), -0.4, Math.cos(c.rag.yaw)).multiplyScalar(1.5));
+      if (holdItem(c.rag, arm, p, 'phoneb', { key: 'phoneb#punter', aim: { axis: '+z', at } })) return; }
+    else if (holdItem(c.rag, arm, p, 'note')) return;
+    c.rag.grip(arm, p.position);
     if (want === 'phone') { const h = c.headPos(new THREE.Vector3()); p.lookAt(h); p.position.add(new THREE.Vector3(0, 0.03, 0).applyQuaternion(p.quaternion)); if (c.clip.name === 's_phone_show') p.rotateY(Math.PI); }
     else { p.rotation.set(0, c.rag.yaw, 0.3); }
   }

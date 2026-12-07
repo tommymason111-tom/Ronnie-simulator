@@ -17,6 +17,7 @@ import { tiktokNote } from './brands.js';
 import { seatInfo, sitLegs, seatArms, smoothPose } from './seating.js';
 import { playClip, fadeOut, poseAt } from './punteranims.js';
 import { modelFor } from './rig.js';
+import { holdItem } from './grips.js';
 
 const _v = new THREE.Vector3(), _v2 = new THREE.Vector3(), _q = new THREE.Quaternion(), _m = new THREE.Matrix4(), _lq = new THREE.Quaternion(), _lx = new THREE.Vector3(1, 0, 0);
 // how long each signature move lasts (seconds)
@@ -630,6 +631,30 @@ export function makeProp(type, k) {
   return mesh;
 }
 
+// the things the squad hold in their attacks (js/grips.js fits each one's hold to these shapes): Ethan's 2-litre Pepsi
+// Max (bottle2l), Dylan's mic (its grille at the origin, the handle back along -z) and tambourine (tamb), Chloe's salad
+// (bowl)
+export function attackProp(kind) {
+  const L = (color) => new THREE.MeshLambertMaterial({ color });
+  if (kind === 'bottle2l') { const b = new THREE.Group();
+    b.add(new THREE.Mesh(new THREE.CylinderGeometry(0.045, 0.045, 0.24, 12), L(0x1a0d06)));
+    const lab = new THREE.Mesh(new THREE.CylinderGeometry(0.047, 0.047, 0.08, 12), L(0x0b3fa8)); b.add(lab);
+    const cap = new THREE.Mesh(new THREE.CylinderGeometry(0.02, 0.025, 0.05, 8), L(0x111111)); cap.position.y = 0.14; b.add(cap);
+    return b; }
+  if (kind === 'mic') { const mic = new THREE.Group(), blk = L(0x161616), chrome = L(0xb8bcc2);
+    const h = new THREE.Mesh(new THREE.CylinderGeometry(0.019, 0.013, 0.13, 12), blk); h.rotation.x = Math.PI / 2; h.position.z = -0.065; mic.add(h);
+    const gr = new THREE.Mesh(new THREE.SphereGeometry(0.028, 12, 8), chrome); mic.add(gr);
+    const band = new THREE.Mesh(new THREE.CylinderGeometry(0.021, 0.021, 0.012, 12), chrome); band.rotation.x = Math.PI / 2; band.position.z = -0.025; mic.add(band);
+    return mic; }
+  if (kind === 'tamb') { const tamb = new THREE.Group(), chrome = L(0xb8bcc2);
+    const ring = new THREE.Mesh(new THREE.TorusGeometry(0.1, 0.018, 6, 22), L(0x8a1a1a)); tamb.add(ring);
+    for (let i = 0; i < 6; i++) { const a = i / 6 * Math.PI * 2 + 0.3; for (const dz of [-0.012, 0.012]) { const j = new THREE.Mesh(new THREE.CylinderGeometry(0.02, 0.02, 0.005, 10), chrome); j.rotation.x = Math.PI / 2; j.position.set(Math.cos(a) * 0.1, Math.sin(a) * 0.1, dz); tamb.add(j); } }
+    return tamb; }
+  if (kind === 'bowl') { const bowl = new THREE.Mesh(new THREE.SphereGeometry(0.1, 14, 7, 0, Math.PI * 2, Math.PI / 2, Math.PI / 2), new THREE.MeshLambertMaterial({ color: 0xffffff, side: THREE.DoubleSide }));
+    for (let i = 0; i < 10; i++) { const m = new THREE.Mesh(new THREE.IcosahedronGeometry(0.03, 0), L([0x4caf3c, 0x7cb342, 0xe53935][i % 3])); m.position.set(Math.cos(i * 2.4) * 0.05, -0.01, Math.sin(i * 2.4) * 0.05); bowl.add(m); }
+    return bowl; }
+  return null;
+}
 // how far the scanned fingers close round a glass: only a little. The scanned skin can't take more (its fingers are joined
 // up): at 0.42 the skin between them stretched to 2.5-3.5 times its area (long spikes); 0.06 keeps every triangle under
 // 1.5 times (tests/pint.test.mjs measures it)
@@ -807,7 +832,8 @@ export class SquadMember extends Character {
 
   afterUpdate(dt, ctx) {
     // props that follow the hands during an attack
-    if (this.handProp) { this.rag.grip('lArmR', this.handProp.position); this.handProp.rotation.set(0, this.rag.yaw, 0); if (this.attack === 'diet') this.handProp.position.y += 0.06; if (this.attack === 'pepsi') this.holdBeside('lArmR', this.handProp.position, 0.045); }
+    // (in the hand: fitted round it, js/grips.js; Ethan's bottle upright round its middle, Chloe's bowl on her palm)
+    if (this.handProp) { if (!holdItem(this.rag, 'lArmR', this.handProp, this.attack === 'pepsi' ? 'bottle2l' : 'bowl')) { this.rag.grip('lArmR', this.handProp.position); this.handProp.rotation.set(0, this.rag.yaw, 0); } }
     if (this.guitar) {
       this.rag.pos('chest', this.guitar.position); const yaw = this.rag.yaw;
       this.guitar.position.add(_v.set(Math.sin(yaw) * 0.2 - Math.cos(yaw) * 0.12, -0.18, Math.cos(yaw) * 0.2 + Math.sin(yaw) * 0.12));
@@ -829,15 +855,22 @@ export class SquadMember extends Character {
   // the host moves the body: left out there, it stayed where it was made, in the middle of the pub floor
   placeProp(dt, ctx) {
     if (this.prop) {
-      const arm = this.id === 'lewis' ? 'lArmL' : 'lArmR';
-      const hand = this.rag.grip(arm, _v);
+      const arm = this.id === 'lewis' ? 'lArmL' : 'lArmR', kind = this.def.look.prop;
       this.prop.visible = this.state !== 'act' || (this.id !== 'aidan' && this.id !== 'connor') || !this.pintGiven;
-      this.prop.position.copy(hand);
-      if (this.def.look.prop === 'phone') {      // screen faces Ronnie, bottom half of the phone in the palm
+      // in the hand, fitted round it (js/grips.js: the pint wrapped and kept upright, the phone's screen turned to Ronnie,
+      // the rod's handle in the fist and its tip up ahead, the jug by its handle), placed with the hand every frame
+      const yaw = this.rag.yaw, ahead = (this.propAim || (this.propAim = new THREE.Vector3())).copy(this.rag.parts.chest.body.position).add(_v.set(Math.sin(yaw) * 3, 1.6, Math.cos(yaw) * 3));
+      const held = this.prop.visible && holdItem(this.rag, arm, this.prop, kind === 'phone' || kind === 'rod' || kind === 'jug' ? kind : 'pint',
+        kind === 'phone' ? { aim: { axis: '-z', at: ctx && ctx.head ? ctx.head : ahead } } : kind === 'rod' ? { aim: { axis: '+z', at: ahead } } : {});
+      const hand = this.rag.grip(arm, _v);
+      if (!held) this.prop.position.copy(hand);
+      if (held) { /* (placed by the body itself, after its hands) */ }
+      else if (kind === 'phone') {      // screen faces Ronnie, bottom half of the phone in the palm
         if (ctx && ctx.head) { this.prop.lookAt(ctx.head); this.prop.rotateY(Math.PI); } else this.prop.rotation.set(0, this.rag.yaw, 0);
         this.prop.position.add(_v2.set(0, 0.03, 0).applyQuaternion(this.prop.quaternion));
-      } else if (this.def.look.prop === 'rod') {  // rod held out in front, tip up
-        this.prop.rotation.set(-0.5, this.rag.yaw, 0, 'YXZ');
+      }
+      if (kind === 'rod') {  // reeling Ronnie in
+        if (!held) this.prop.rotation.set(-0.5, this.rag.yaw, 0, 'YXZ');
         // reeling Ronnie in: a taut line from the rod tip to his middle
         if (!this.reelLine) { this.reelLine = new THREE.Line(new THREE.BufferGeometry().setFromPoints([new THREE.Vector3(), new THREE.Vector3()]), new THREE.LineBasicMaterial({ color: 0xffffff })); this.reelLine.frustumCulled = false; this.scene.add(this.reelLine); this.extra = [...(this.extra || []), this.reelLine]; }
         this.reeling = Math.max(0, (this.reeling || 0) - dt);
@@ -848,7 +881,8 @@ export class SquadMember extends Character {
           const a = this.reelLine.geometry.attributes.position;
           a.setXYZ(0, tip.x, tip.y, tip.z); a.setXYZ(1, ctx.head.x, ctx.head.y - 0.45, ctx.head.z); a.needsUpdate = true;
         }
-      } else if (this.def.look.prop === 'jug') { // held by the handle, the jug hanging on the outside
+      } else if (held) { /* (the jug, the pint: in the hand) */
+      } else if (kind === 'jug') { // held by the handle, the jug hanging on the outside
         const pel = this.rag.parts.pelvis.body.position;
         this.prop.rotation.set(0, Math.atan2(hand.x - pel.x, hand.z - pel.z) + Math.PI / 2, 0);
       } else {                                   // pint: upright, held round its side like a glass (palm on the glass, not through it)
@@ -857,8 +891,8 @@ export class SquadMember extends Character {
         // the face of the glass (its harp) turned away from the palm, and the fingers closed round it
         { const ax = this.rag.handAxes && this.rag.handAxes[arm]; if (ax) { const p = _v.copy(ax.palm).applyQuaternion(this.rag.partQuat(arm, _q)); if (Math.hypot(p.x, p.z) > 0.3) this.prop.rotation.set(0, Math.atan2(p.x, p.z), 0); } }
       }
-      // fingers wrapped round a glass (the pint's): curled in, and straight again when it's put away
-      const hp = this.rag.handPose && this.rag.handPose[arm]; if (hp && !(this.emote && this.emote.active)) hp.curl = !['phone', 'rod', 'jug'].includes(this.def.look.prop) && this.prop.visible ? GLASS_CURL : 0;
+      // (the fingers: closed round it by the hold; without one (a body that can't), a glass's light curl)
+      const hp = this.rag.handPose && this.rag.handPose[arm]; if (hp && !held && !(this.emote && this.emote.active)) hp.curl = !['phone', 'rod', 'jug'].includes(kind) && this.prop.visible ? GLASS_CURL : 0;
     }
   }
 
@@ -916,11 +950,7 @@ export class SquadMember extends Character {
       this.bbq = bbq;
       sfx('sizzle', { x: bx, y: 0.8, z: bz }, 1);
     } else if (this.attack === 'pepsi') {              // a big bottle of Pepsi Max in Ethan's hand
-      const b = add(new THREE.Group());
-      b.add(new THREE.Mesh(new THREE.CylinderGeometry(0.045, 0.045, 0.24, 12), new THREE.MeshLambertMaterial({ color: 0x1a0d06 })));
-      const lab = new THREE.Mesh(new THREE.CylinderGeometry(0.047, 0.047, 0.08, 12), new THREE.MeshLambertMaterial({ color: 0x0b3fa8 })); b.add(lab);
-      const cap = new THREE.Mesh(new THREE.CylinderGeometry(0.02, 0.025, 0.05, 8), new THREE.MeshLambertMaterial({ color: 0x111111 })); cap.position.y = 0.14; b.add(cap);
-      this.handProp = b;
+      this.handProp = add(attackProp('bottle2l'));
     } else if (this.attack === 'oasis') {              // Dylan does Liam: a mic on a stand in front of him, a tambourine, the round shades
       const k = this.rag.height / 1.68, yaw = this.rag.yaw, blk = new THREE.MeshLambertMaterial({ color: 0x161616 }), chrome = new THREE.MeshLambertMaterial({ color: 0xb8bcc2 });
       const mouthY = this.headPos(_v).y - 0.05 * k;
@@ -929,13 +959,7 @@ export class SquadMember extends Character {
         const pole = new THREE.Mesh(new THREE.CylinderGeometry(0.011, 0.011, mouthY - 0.12, 8), chrome); pole.position.y = (mouthY - 0.12) / 2; stand.add(pole);
         const clip = new THREE.Mesh(new THREE.CylinderGeometry(0.013, 0.013, 0.08, 8), blk); clip.position.set(0, mouthY - 0.1, 0.02); clip.rotation.x = -0.9; stand.add(clip); }
       stand.position.set(P.x + Math.sin(yaw) * 0.36 * k, 0, P.z + Math.cos(yaw) * 0.36 * k); stand.rotation.y = yaw;
-      const mic = add(new THREE.Group());
-      { const h = new THREE.Mesh(new THREE.CylinderGeometry(0.019, 0.013, 0.13, 12), blk); h.rotation.x = Math.PI / 2; h.position.z = -0.065; mic.add(h);
-        const gr = new THREE.Mesh(new THREE.SphereGeometry(0.028, 12, 8), chrome); mic.add(gr);
-        const band = new THREE.Mesh(new THREE.CylinderGeometry(0.021, 0.021, 0.012, 12), chrome); band.rotation.x = Math.PI / 2; band.position.z = -0.025; mic.add(band); }
-      const tamb = add(new THREE.Group());
-      { const ring = new THREE.Mesh(new THREE.TorusGeometry(0.1, 0.018, 6, 22), new THREE.MeshLambertMaterial({ color: 0x8a1a1a })); tamb.add(ring);
-        for (let i = 0; i < 6; i++) { const a = i / 6 * Math.PI * 2 + 0.3; for (const dz of [-0.012, 0.012]) { const j = new THREE.Mesh(new THREE.CylinderGeometry(0.02, 0.02, 0.005, 10), chrome); j.rotation.x = Math.PI / 2; j.position.set(Math.cos(a) * 0.1, Math.sin(a) * 0.1, dz); tamb.add(j); } } }
+      const mic = add(attackProp('mic')), tamb = add(attackProp('tamb'));
       tamb.visible = false;
       const shades = add(new THREE.Group());
       { const lens = new THREE.MeshLambertMaterial({ color: 0x1a1030 });
@@ -944,9 +968,7 @@ export class SquadMember extends Character {
       shades.scale.setScalar(k);
       this.oasisKit = { stand, mic, tamb, shades, k, micAt: new THREE.Vector3(stand.position.x + Math.sin(yaw) * -0.05, mouthY + 0.02, stand.position.z + Math.cos(yaw) * -0.05), said: {} };
     } else if (this.attack === 'diet') {               // Chloe holds up a salad
-      const bowl = add(new THREE.Mesh(new THREE.SphereGeometry(0.1, 14, 7, 0, Math.PI * 2, Math.PI / 2, Math.PI / 2), new THREE.MeshLambertMaterial({ color: 0xffffff, side: THREE.DoubleSide })));
-      for (let i = 0; i < 10; i++) { const m = new THREE.Mesh(new THREE.IcosahedronGeometry(0.03, 0), new THREE.MeshLambertMaterial({ color: [0x4caf3c, 0x7cb342, 0xe53935][i % 3] })); m.position.set(Math.cos(i * 2.4) * 0.05, -0.01, Math.sin(i * 2.4) * 0.05); bowl.add(m); }
-      this.handProp = bowl;
+      this.handProp = add(attackProp('bowl'));
     } else if (this.attack === 'yeet' || this.attack === 'turkey' || this.attack === 'jig') {
       // nothing to hold: it's all in the moves
     }
@@ -1013,9 +1035,12 @@ export class SquadMember extends Character {
   // the mic (on its stand, then in his hand), the tambourine in the other hand, the shades on his face
   placeOasisKit() {
     const kit = this.oasisKit, t = this.signT > 0 ? this.signDur - this.signT : 0, r = this.rag;
-    if (t < 2.15) kit.mic.position.copy(kit.micAt); else { r.grip('lArmR', kit.mic.position); kit.mic.position.y += 0.02 * kit.k; }
-    const mouth = this.headPos(_v2).add(_v.set(Math.sin(r.yaw) * 0.08, -0.05, Math.cos(r.yaw) * 0.08)); kit.mic.lookAt(mouth);
-    kit.tamb.visible = t > 2.35 && t < 6.6; if (kit.tamb.visible) { r.grip('lArmL', kit.tamb.position); r.partQuat('lArmL', kit.tamb.quaternion); kit.tamb.rotateY(Math.PI / 2); }
+    const mouth = (kit.mouth || (kit.mouth = new THREE.Vector3())).copy(this.headPos(_v2)).add(_v.set(Math.sin(r.yaw) * 0.08, -0.05, Math.cos(r.yaw) * 0.08));
+    // (off the stand into his fist (js/grips.js: round the handle, the head turned to his mouth); the tambourine by its rim)
+    if (t < 2.15) { kit.mic.position.copy(kit.micAt); kit.mic.lookAt(mouth); }
+    else if (!holdItem(r, 'lArmR', kit.mic, 'mic', { aim: { at: mouth, axis: '+z' } })) { r.grip('lArmR', kit.mic.position); kit.mic.position.y += 0.02 * kit.k; kit.mic.lookAt(mouth); }
+    kit.tamb.visible = t > 2.35 && t < 6.6;
+    if (kit.tamb.visible && !holdItem(r, 'lArmL', kit.tamb, 'tamb')) { r.grip('lArmL', kit.tamb.position); r.partQuat('lArmL', kit.tamb.quaternion); kit.tamb.rotateY(Math.PI / 2); }
     { const hp = r.parts.head.body.position; r.partQuat('head', kit.shades.quaternion); kit.shades.position.set(hp.x, hp.y, hp.z).add(_v.set(0, 0.02 * kit.k, 0.112 * kit.k).applyQuaternion(kit.shades.quaternion)); }
   }
 

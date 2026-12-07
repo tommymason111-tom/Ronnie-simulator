@@ -1,0 +1,1093 @@
+// HOLDING THINGS: how a character's hand goes round whatever it holds (docs/characters/grips.md: the research, and the
+// hold of every item).
+//
+// Each thing has its own hold (GRIPS below): the kind of grasp (Cutkosky 1989; Feix et al. 2016's 33), which way it
+// sits in the hand, the point of it the hand goes to, and what each finger and the thumb do. The hold is FITTED to the
+// real shapes, never hand-tuned angles:
+//   - the thing's surface is sampled from its own mesh: a signed distance to it, anywhere;
+//   - a power grasp brings it in against the palm (or the fingers' first bones) until it touches; a precision grasp
+//     shapes the fingers first (as a hand does on the way to it) and brings it in against their pads;
+//   - each finger then closes joint by joint (knuckle, middle, end, together at a fixed ratio, as hands do), and
+//     whichever bone of it meets the surface stops there with the joints behind it, the ones beyond carrying on (they
+//     wrap round, as a real finger does: GraspIt!'s auto-grasp, Miller & Allen 2004);
+//   - the thumb goes where it can push back against the fingers (round the other way of a glass, onto the far face of
+//     something pinched, on top of a handle), swung there from its base with its pad turned to it, then bent until it
+//     touches;
+//   - all of it against the hand's own skin (js/handrig.js: each character's hands, from their scan), a millimetre and
+//     a half off the surface: nothing inside the thing, nothing hovering beside it.
+// Worked out once per character, hand, thing and size (cached), on the frame it's picked up. Then each frame the thing
+// rides on the hand (its place in the hand times the hand's), the wrist and forearm turn to keep a drink upright, and
+// on the way to the mouth it tips to the lips (a drink) or turns its bitten end to them.
+// Old bodies (sessionStorage rs_rig = '0', no finger bones) get the simple version: the palm turned to the thing, the
+// fingers curled by the hold's amount, the thing against the palm.
+import * as THREE from 'three';
+
+const DEG = Math.PI / 180;
+// ======================================================================= THE HOLDS
+// The hand's axes: a (wrist to fingertips), w (across the hand towards the thumb), n (out of the palm: '-n' is the side
+// of the thing that faces the palm). The thing's: x, y, z (its own).
+//   fam: the kind of grasp (FAM below); pt: the point the hold centres on (fractions of the thing's box; abs: in metres
+//   instead); dig: what the thumb, first, middle, ring and little fingers do (THUMB, MODES below); spread: how far the
+//   fingers fan (degrees, first to little: + away from the thumb); up: the thing's axis kept upright while it's held;
+//   bite: the point that goes to the mouth (fractions of its box); drink: tipped to the lips by this much at most
+//   (degrees); curl: an old body's finger curl (no finger bones); tp: where the thumb goes, if not where its job says
+//   (fractions of the box).
+//   A power grasp (site 'palm' or 'fingers': what it's brought against): m1, m2: two of the thing's axes and the hand's
+//   axes they line up with; tilt: m1's hand axis leant towards the fingertips (degrees: a handle slantwise across the
+//   palm); lean: m1's hand axis leant away from the palm (a cone's side flat to it); flip: the axis of pt mirrored for
+//   the other hand.
+//   A precision grasp (site 'pinch'): pf: the fingers whose pads hold it (1 first .. 4 little); pre: how they're shaped
+//   before they close (knuckle, middle, end: degrees); face: the thing's axis towards those pads (the thumb goes on the
+//   opposite face); into: the thing's axis from the hold point into its body (it sticks out past the fingertips that
+//   way); depth: how far in from its edge the pads go (metres); lat: a lateral (key) pinch, the thumb onto the side of
+//   the first finger's middle bone, not its pad.
+const FAM = {
+  // POWER: the palm on it. Round a glass or a handle (Feix 1-3: large, medium, small diameter), round a ball (11, 26),
+  // on the flat of the hand (platform, 32), hanging on the fingers (hook, 15)
+  wrap: { m1: ['+y', 'w'], m2: ['+x', '-n'], site: 'palm', dig: ['wrap', 'close', 'close', 'close', 'close'], spread: [-2, 0, 2, 5], curl: 0.55 },
+  sphere: { m1: ['+y', 'w'], m2: ['+x', '-n'], site: 'palm', dig: ['oppose', 'close', 'close', 'close', 'close'], spread: [-12, -3, 7, 16], curl: 0.45 },
+  platform: { m1: ['+x', 'w'], m2: ['-y', '-n'], site: 'palm', dig: ['side', 'rest', 'rest', 'rest', 'rest'], spread: [-8, -2, 5, 12], curl: 0.15 },
+  hook: { m1: ['+x', 'w'], m2: ['+y', '-a'], site: 'fingers', dig: ['rest', 'hook', 'hook', 'hook', 'hook'], spread: [0, 0, 0, 0], curl: 0.75 },
+  // INTERMEDIATE: by a handle (in the fingers, the thumb on top of it), cradled along the fingers, flat in the hand (a
+  // phone), a pistol's grip (the first finger on the trigger)
+  handle: { m1: ['+y', 'w'], m2: ['+x', '-n'], site: 'fingers', dig: ['top', 'close', 'close', 'tuck', 'tuck'], spread: [0, 0, 4, 8], curl: 0.7 },
+  cradle: { m1: ['+x', 'w'], m2: ['-y', '-n'], site: 'fingers', dig: ['oppose', 'close', 'close', 'close', 'close'], spread: [0, 0, 2, 4], curl: 0.4 },
+  slab: { m1: ['+y', 'w'], m2: ['+z', '-n'], site: 'palm', dig: ['top', 'close', 'close', 'close', 'close'], spread: [0, 0, 2, 4], curl: 0.4 },
+  trigger: { m1: ['+y', 'w'], m2: ['-z', '-n'], site: 'palm', dig: ['wrap', 'trigger', 'close', 'close', 'close'], spread: [0, 0, 2, 4], curl: 0.6 },
+  // PRECISION: the pads. Pinched between the fingers' pads and the thumb's (Feix 9 palmar pinch, 6-8 prismatic 2-4
+  // finger, 14 tripod, 24 tip pinch, 27 quadpod, 28 precision sphere), or onto the side of the first finger (16 lateral)
+  pinch: { site: 'pinch', pf: [1, 2], pre: [35, 35, 15], face: '-y', into: '-x', depth: 0.012, dig: ['pinch', 'pinch', 'pinch', 'loose', 'loose'], spread: [-3, 0, 5, 10], curl: 0.35 },
+};
+const H = (fam, o = {}) => ({ fam, ...FAM[fam], ...o });
+const P4 = [1, 2, 3, 4], P3 = [1, 2, 3], P2 = [1, 2], P1 = [1];
+export const GRIPS = {
+  // ---- DRINKS: upright while held (the glass's axis along the hand's width, thumb up), tipped to the lips to drink
+  pint: H('wrap', { pt: [0.5, 0.42, 0.5], up: '+y', drink: 62 }),      // (85mm across: the whole hand round it, the thumb round the near side)
+  glass: H('wrap', { pt: [0.5, 0.3, 0.5], up: '+y', drink: 58, spread: [-5, 0, 4, 10] }),      // (low on it, the fingers fanned)
+  can: H('wrap', { pt: [0.5, 0.46, 0.5], up: '+y', drink: 70, spread: [0, 0, 1, 2] }),      // (medium wrap, fingers together)
+  cup: H('wrap', { pt: [0.5, 0.5, 0.5], up: '+y', drink: 50, spread: [-3, 0, 3, 7] }),
+  soft: H('wrap', { pt: [0.5, 0.22, 0.5], up: '+y', drink: 12, spread: [0, 0, 2, 4] }),      // (a straw: sipped, hardly tipped)
+  shake: H('wrap', { pt: [0.5, 0.3, 0.5], up: '+y', drink: 12, spread: [-2, 0, 3, 6] }),
+  beer: H('wrap', { pt: [0.5, 0.76, 0.5], up: '+y', drink: 85, spread: [0, 0, 0, 0] }),      // (a lager by its neck: small diameter, swigged)
+  cider: H('wrap', { pt: [0.5, 0.3, 0.5], up: '+y', drink: 80, spread: [0, 0, 2, 4] }),      // (round the body)
+  spirit: H('wrap', { pt: [0.5, 0.42, 0.5], up: '+y', drink: 78, spread: [0, 0, 3, 6], dig: ['wrap', 'close', 'close', 'close', 'loose'] }),
+  condiment: H('wrap', { pt: [0.5, 0.45, 0.5], up: '-y', spread: [0, 0, 2, 4] }),      // (upside down, ready to squeeze)
+  wine: H('handle', { pt: [0.5, 0.3, 0.5], up: '+y', drink: 50, dig: ['wrap', 'close', 'close', 'loose', 'loose'], spread: [0, 0, 4, 9] }),      // (by the stem: the bowl over the first finger)
+  mug: H('handle', { pt: [0.97, 0.5, 0.5], up: '+y', drink: 55, tp: [0.78, 0.92, 0.5] }),      // (first and middle fingers through the handle, thumb on top, the other two under it against the mug)
+  coffee: H('handle', { pt: [0.97, 0.5, 0.5], up: '+y', drink: 50, tp: [0.78, 0.92, 0.5], dig: ['top', 'close', 'close', 'tuck', 'extend'] }),      // (little finger out)
+  sodagun: H('wrap', { pt: [0.5, 0.3, 0.5], up: '+y', dig: ['top', 'close', 'close', 'close', 'close'], tp: [0.5, 1, 0.5] }),      // (thumb on its buttons)
+  bottle2l: H('wrap', { pt: [0.5, 0.42, 0.5], up: '+y', drink: 60 }),      // (Ethan's Pepsi Max)
+  // ---- FOOD in a fist (power wraps): round the middle, or one end with the other end bitten
+  kebab: H('wrap', { pt: [0.5, 0.28, 0.5], up: '+y', bite: [0.5, 1, 0.5], spread: [-3, 0, 3, 6] }),      // (round the paper, bitten from the top)
+  icecream: H('wrap', { pt: [0.5, 0.3, 0.5], up: '+y', lean: 10, bite: [0.5, 1, 0.5], spread: [0, 0, 2, 3] }),      // (round the cone, its side flat in the palm)
+  fries: H('wrap', { pt: [0.5, 0.25, 0.5], m2: ['+z', '-n'], up: '+y', bite: [0.5, 1, 0.5] }),      // (round the carton)
+  churros: H('wrap', { abs: [0, -0.055, 0], m2: ['-x', '-n'], up: '+y', bite: [0.5, 1, 0.5] }),      // (round the cup, the dip pot on its far side)
+  burrito: H('wrap', { pt: [0.22, 0.5, 0.5], m1: ['+x', 'w'], m2: ['+y', '-n'], bite: [1, 0.5, 0.5] }),      // (one end in the hand, the other eaten)
+  baguette: H('wrap', { pt: [0.12, 0.5, 0.5], m1: ['+x', 'w'], m2: ['+y', '-n'], bite: [1, 0.5, 0.5] }),
+  banana: H('wrap', { pt: [0.3, 0.5, 0.5], m1: ['+x', 'w'], m2: ['-y', '-n'], bite: [1, 0.5, 0.5] }),
+  choc: H('wrap', { pt: [0.88, 0.5, 0.5], m1: ['+z', 'w'], m2: ['+y', '-n'], bite: [0, 0.5, 0.5] }),      // (the wrapped end (+x) in the fist, the bare chocolate (-x, where its bites come from) to the mouth)
+  painchoc: H('wrap', { pt: [0.2, 0.5, 0.5], m1: ['+z', 'w'], m2: ['+y', '-n'], bite: [1, 0.5, 0.5], spread: [0, 0, 3, 6] }),
+  carrot: H('wrap', { pt: [0.5, 0.5, 0.82], m1: ['-z', 'w'], m2: ['+y', '-n'], bite: [0.5, 0.5, 0] }),      // (the thick end in the fist, the tip eaten)
+  celery: H('wrap', { pt: [0.5, 0.5, 0.2], m1: ['+z', 'w'], m2: ['+y', '-n'], bite: [0.5, 0.5, 1] }),
+  cucumber: H('wrap', { pt: [0.5, 0.5, 0.3], m1: ['+z', 'w'], m2: ['+y', '-n'], bite: [0.5, 0.5, 1] }),
+  chicken: H('wrap', { pt: [0.5, 0.5, 0.12], m1: ['+z', 'w'], m2: ['+y', '-n'], bite: [0.5, 0.5, 1] }),      // (the drumstick by its bone)
+  broccoli: H('wrap', { pt: [0.5, 0.1, 0.5], up: '+y', bite: [0.5, 1, 0.5] }),      // (by the stalk, low on it, the head above the fist (lower, the palm's middle was under the stalk's end))
+  muffin: H('wrap', { pt: [0.5, 0.22, 0.5], up: '+y', bite: [0.5, 1, 0.5], spread: [-8, 0, 6, 12] }),      // (round its paper case, the top clear)
+  // ---- ROUND THINGS
+  apple: H('sphere', { up: '+y', pt: [0.5, 0.5, 0.5], bite: [0.5, 0.6, 0] }),      // (power sphere: the palm on it, fingers spread round)
+  cauliflower: H('sphere', { up: '+y', pt: [0.5, 0.45, 0.5], m1: ['+x', 'w'], m2: ['-y', '-n'], bite: [0.5, 1, 0.5], spread: [-14, -4, 8, 18] }),      // (on the upturned palm, fingers up round it)
+  orange: H('sphere', { up: '+y', pt: [0.5, 0.5, 0.5], bite: [0.5, 0.6, 0], off: 0.012, slide: 0.2, spread: [-10, -2, 8, 16] }),      // (precision sphere: the fingertips round it, the palm off it)
+  tomato: H('sphere', { up: '+y', pt: [0.5, 0.45, 0.5], bite: [0.5, 0.6, 0], off: 0.014, slide: 0.28, dig: ['oppose', 'close', 'close', 'loose', 'loose'], spread: [-6, 0, 6, 12] }),      // (tripod: thumb, first and middle fingertips; the others curled by)
+  pear: H('pinch', { pf: P3, pre: [28, 32, 14], face: '-z', into: '-y', depth: 0, pt: [0.5, 0.74, 0.5], up: '+y', bite: [0.5, 0.5, 0], spread: [-6, 0, 6, 12] }),      // (from above, round its narrow top)
+  pepper: H('pinch', { pf: P3, pre: [28, 32, 14], face: '-z', into: '-y', depth: 0, pt: [0.5, 0.7, 0.5], up: '+y', bite: [0.5, 0.4, 0], spread: [-6, 0, 6, 12] }),      // (from above, the fingertips round its shoulders: by its stalk alone, too small to pinch, the thumb missed it)
+  sprout: H('pinch', { pf: P1, pre: [25, 30, 12], face: '-z', into: '+y', depth: 0, pt: [0.5, 0.5, 0.5], up: '+y', bite: [0.5, 0.6, 0] }),      // (tip pinch)
+  cupcake: H('pinch', { pf: P3, pre: [35, 35, 15], face: '-z', into: '+y', depth: 0, pt: [0.5, 0.2, 0.5], up: '+y', bite: [0.5, 1, 0.5], spread: [-8, 0, 8, 14] }),      // (fingertips round the case)
+  poop: H('pinch', { pf: P1, pre: [30, 30, 10], face: '-z', into: '+y', depth: 0, pt: [0.5, 0.4, 0.5], up: '+y', bite: [0.5, 0.6, 0], dig: ['pinch', 'pinch', 'extend', 'extend', 'extend'], spread: [0, 8, 18, 30] }),      // (at arm's length: tip pinch, the other fingers splayed)
+  // ---- FLAT THINGS, PINCHED: the pads under it, the thumb on top
+  doughnut: H('pinch', { pf: P4, pre: [25, 30, 12], pt: [1, 0.5, 0.5], depth: 0.02, up: '+y', bite: [0, 0.5, 0.5], spread: [-6, 0, 6, 12] }),      // (four fingers under the ring, thumb on the icing)
+  cookie: H('pinch', { pf: P2, pt: [1, 0.5, 0.5], up: '+y', bite: [0, 0.5, 0.5] }),
+  waffle: H('pinch', { pf: P3, pre: [25, 25, 10], pt: [1, 0.5, 0.85], depth: 0.018, up: '+y', bite: [0, 0.5, 0.2] }),      // (by a corner)
+  swirl: H('pinch', { pf: P3, pt: [1, 0.5, 0.5], depth: 0.015, up: '+y', bite: [0, 0.5, 0.5] }),
+  croissant: H('pinch', { pf: P2, pt: [1, 0.5, 0.35], depth: 0.016, up: '+y', bite: [0, 0.5, 0.35] }),      // (by one horn)
+  pizza: H('pinch', { pf: P3, pre: [14, 16, 8], pt: [0.5, 0.5, 1], into: '-z', depth: 0.022, up: '+y', bite: [0.5, 0.5, 0], spread: [-3, 0, 3, 6] }),      // (by the crust, the point to the mouth)
+  magazine: H('pinch', { pf: P4, pre: [18, 20, 8], pt: [1, 0.5, 0.5], depth: 0.035, spread: [0, 0, 2, 4] }),      // (thumb on the cover, fingers behind)
+  beermat: H('pinch', { pf: P1, lat: true, pre: [55, 70, 35], pt: [1, 0.5, 0.5], depth: 0.012, dig: ['lateral', 'pinch', 'tuck', 'tuck', 'tuck'] }),      // (a key pinch: thumb on it, the side of the first finger under)
+  pretzel: H('pinch', { pf: P1, lat: true, pre: [50, 65, 30], pt: [1, 0.5, 0.5], depth: 0.012, up: '+y', bite: [0, 0.5, 0.5], dig: ['lateral', 'pinch', 'loose', 'loose', 'loose'] }),
+  crisps: H('pinch', { pf: P4, pre: [22, 28, 10], face: '-z', into: '+y', pt: [0.5, 0.25, 0.5], depth: 0, up: '+y', bite: [0.5, 1, 0.5], spread: [-2, 0, 3, 6] }),      // (the bag in the hand: thumb on the front, fingers behind)
+  dart: H('pinch', { pf: P2, pre: [40, 45, 18], face: '+y', into: '+z', pt: [0.5, 0.5, 0.45], depth: 0, dig: ['pinch', 'pinch', 'pinch', 'loose', 'loose'] }),      // (tripod, a pen's grip)
+  sausageroll: H('pinch', { pf: P3, pre: [30, 30, 12], pt: [1, 0.5, 0.5], depth: 0.03, up: '+y', bite: [0, 0.5, 0.5] }),
+  pasty: H('pinch', { pf: P2, pre: [40, 45, 18], face: '-z', into: '-y', pt: [0.5, 0.94, 0.5], depth: 0, up: '+y', bite: [1, 0.5, 0.5] }),      // (by its crimp, the old miner's handle)
+  // ---- CRADLED along the fingers: the fingers up round its far side, the thumb on the near side
+  hotdog: H('cradle', { pt: [0.5, 0.35, 0.5], up: '+y', bite: [1, 0.6, 0.5] }),
+  taco: H('cradle', { pt: [0.5, 0.28, 0.5], up: '+y', bite: [1, 0.6, 0.5], spread: [-2, 0, 3, 6] }),
+  icedbun: H('cradle', { pt: [0.5, 0.35, 0.5], up: '+y', bite: [1, 0.6, 0.5], dig: ['side', 'close', 'close', 'close', 'close'] }),
+  // ---- ON THE FLAT OF THE HAND
+  nuggets: H('platform', { pt: [0.5, 0, 0.5], up: '+y', bite: [0.5, 1, 0.5] }),      // (a big box: on the palm)
+  onionrings: H('platform', { pt: [0.5, 0, 0.5], up: '+y', bite: [0.5, 1, 0.5], spread: [-12, -3, 8, 16] }),
+  pancakes: H('platform', { pt: [0.5, 0, 0.5], up: '+y', bite: [0.5, 1, 0], spread: [-14, -4, 9, 18] }),
+  bowl: H('platform', { pt: [0.5, 0, 0.5], up: '+y' }),      // (Chloe's salad)
+  // (a burger, one-handed: on the flat of the fingers, the bottom bun on them, the thumb along its side)
+  burger: H('platform', { pt: [0.5, 0, 0.5], up: '+y', bite: [0.5, 0.5, 1], dig: ['side', 'close', 'close', 'close', 'close'], spread: [-10, -3, 6, 12] }),
+  // ---- OTHER THINGS
+  bat: H('wrap', { pt: [0.5, 0.2, 0.5], m1: ['+y', 'w'], m2: ['+z', '-n'], tilt: 25, dig: ['wrap', 'along', 'close', 'close', 'close'] }),      // (the shakehand grip: the handle slantwise across the palm, the forefinger along the back of the blade)
+  lidlbag: H('hook', { pt: [0.5, 0.983, 0.75], up: '+y', flip: 2 }),      // (its handles over the fingers, the bag hanging)
+  chair: H('hook', { pt: [0.5, 1, 0.956], m1: ['+x', 'w'], m2: ['+y', '-a'] }),      // (by the top rail of its back)
+  phone: H('slab', { abs: [0, -0.03, 0], tp: [0.012, 0.012, -0.006] }),      // (one-handed: the back on the fingers, the thumb free over the screen)
+  phoneb: H('slab', { abs: [0, -0.03, 0], m2: ['-z', '-n'], tp: [0.012, 0.012, 0.006] }),      // (the same, a phone whose screen is its +z (the punters', Chloe's))
+  note: H('pinch', { pf: P2, pre: [30, 35, 12], face: '-z', pt: [1, 0.5, 0.5], depth: 0.016 }),      // (a tenner: pinched by one end between the thumb and two fingers, waved)
+  rod: H('wrap', { abs: [0, 0, 0.03], m1: ['+z', 'w'], m2: ['-y', '-n'] }),      // (round the cork, the reel under the fingers)
+  spatula: H('wrap', { abs: [0, 0, 0.01], m1: ['+z', 'w'], m2: ['-y', '-n'], dig: ['top', 'close', 'close', 'close', 'close'] }),      // (Ian's: a fist round the handle, the thumb along its top)
+  plate: H('platform', { pt: [0.5, 0, 0.5], up: '+y' }),      // (a paper plate on the flat of the hand, a waiter's carry)
+  jug: H('hook', { abs: [0.02, -0.04, 0], m1: ['+y', 'w'], m2: ['+x', '-n'], up: '+y', dig: ['top', 'hook', 'hook', 'hook', 'hook'], tp: [-0.002, 0.018, 0] }),      // (four fingers through the handle, thumb on top)
+  mic: H('wrap', { abs: [0, 0, -0.07], m1: ['-z', 'w'], m2: ['+y', '-n'] }),      // (Dylan's mic: round its handle, the head out past the thumb)
+  tamb: H('wrap', { abs: [0.1, 0, 0], m1: ['+z', 'w'], m2: ['+x', '-n'], spread: [0, 0, 0, 0] }),      // (the tambourine by its rim)
+};
+// what each finger does: the furthest each joint may bend (knuckle, middle, end; degrees) and how fast each closes
+// against the others; need: it should end up touching (else it just goes as far as it can, or until it meets
+// something); pre: how it's shaped before it closes (a precision grasp)
+const MODES = {
+  close: { lim: [86, 100, 72], r: [1, 1.15, 0.8], need: 1 },
+  pinch: { lim: [62, 75, 45], r: [1, 0.9, 0.55], need: 1 },
+  // (a key pinch's first finger: shaped first and the thing brought onto its side, so left as it is)
+  keep: { keep: true, lim: [62, 75, 45], r: [1, 0.9, 0.55], need: 1 },
+  hook: { lim: [25, 100, 80], r: [0.3, 1.2, 0.95], need: 1 },
+  tuck: { lim: [86, 100, 72], r: [1, 1.15, 0.8], need: 0, pre: [30, 40, 20] },
+  loose: { lim: [50, 65, 35], r: [1, 1.1, 0.7], need: 0, pre: [28, 35, 15] },      // (alongside, a little more curled than the ones holding it)
+  rest: { lim: [22, 30, 18], r: [1, 1.2, 0.8], need: 0 },
+  extend: { lim: [-6, 0, 0], r: [1, 1, 1], need: 0, pre: [-6, 0, 0] },      // (held straight out: well away from it)
+  along: { lim: [6, 8, 4], r: [1, 1, 1], need: 0 },      // (laid along it)
+  trigger: { lim: [18, 50, 28], r: [1, 1, 0.6], need: 0 },
+};
+// the thumb's job (where it goes: thumbAim), how far its pad turns to face the thing, and how far its two joints may bend
+const THUMB = { wrap: { roll: 1, lim: [45, 60] }, oppose: { roll: 1, lim: [45, 55] }, top: { roll: 0.6, lim: [35, 40] }, side: { roll: 0.3, lim: [25, 30] },
+  pinch: { roll: 1, lim: [35, 45] }, lateral: { roll: 0.8, lim: [30, 40] }, rest: { roll: 0, lim: [12, 15] } };
+const GAP = 0.0015;      // (skin to surface when touching: a millimetre and a half)
+export function gripOf(type) { return GRIPS[type] || null; }
+// which digits a hold puts on the thing (thumb, first .. little): the thumb unless it's at rest or alongside, each
+// finger whose job is to end up on it (tests/grips.test.mjs measures these)
+export function gripNeeds(spec) { const j = spec.dig[0]; return [j !== 'rest' && j !== 'side', ...[1, 2, 3, 4].map(d => !!modeOf(spec, d).need)]; }
+
+// ======================================================================= THE THING'S SURFACE
+// Points over the surface (with their normals), in the thing's own frame, hashed in cells; a coarse grid of which cells
+// are inside it. sd(): the signed distance (+ outside) from any point, near the surface from the nearest point's own
+// tangent plane (accurate to a fraction of a millimetre on a smooth surface)
+// (the last few kept whole (up to 10MB each, their points and triangles hashed), the most recently used last; every one's box kept for good, all a
+// hold's turn to the mouth needs: a phone or a headset that's had thirty things in its hands isn't carrying 30 surfaces)
+const SURFS = new Map(), BOXES = new Map(), KEEP = 6;
+const halton = (i, b) => { let f = 1, r = 0; while (i > 0) { f /= b; r += f * (i % b); i = Math.floor(i / b); } return r; };
+export function surfaceOf(key, obj, centre) {
+  let S = SURFS.get(key);
+  if (S === undefined) { S = buildSurface(obj, centre); BOXES.set(key, S && { box: S.box }); }
+  SURFS.delete(key); SURFS.set(key, S); if (SURFS.size > KEEP) SURFS.delete(SURFS.keys().next().value);
+  return S;
+}
+const _sm = new THREE.Matrix4(), _sv = new THREE.Vector3(), _sv2 = new THREE.Vector3(), _sv3 = new THREE.Vector3();
+function buildSurface(obj, centre) {
+  // the meshes (a level-of-detail model: its closest level), in the thing's own frame (its own scale left out)
+  const tris = [];
+  // (each part's own matrix brought up to date first: a thing held the frame it was made has never been drawn, and its
+  // parts' matrices would still be where they were built (a bat's blade lying flat through its handle))
+  const mat = (o) => { if (o.matrixAutoUpdate) o.updateMatrix(); return o.matrix; };
+  const walk = (o, M) => {
+    if (o.isLOD) { const L = o.levels[0]; if (L) walk(L.object, M.clone().multiply(mat(L.object))); return; }
+    // (hidden or not: a level of detail's close-up level is hidden while it's far from the camera)
+    if ((o.isMesh || o.isSkinnedMesh) && !o.isInstancedMesh && o.geometry && o.geometry.attributes.position) {
+      const g = o.geometry, p = g.attributes.position, ix = g.index ? g.index.array : null, n = ix ? ix.length : p.count;
+      g.computeBoundingSphere(); const bs = g.boundingSphere.center.clone().applyMatrix4(M);
+      if (!(centre && bs.distanceTo(centre) - g.boundingSphere.radius * M.getMaxScaleOnAxis() > 0.4))
+        for (let f = 0; f < n; f += 3) { const t = []; for (let c = 0; c < 3; c++) { const i = ix ? ix[f + c] : f + c; t.push(new THREE.Vector3(p.getX(i), p.getY(i), p.getZ(i)).applyMatrix4(M)); } tris.push(t); }
+    }
+    for (const c of o.children) if (!o.isLOD) walk(c, M.clone().multiply(mat(c)));
+  };
+  // (from the thing itself: Chloe's salad bowl is the bowl's own mesh, the salad its children. Its children alone, the
+  // bowl wasn't there: the hand was fitted to the salad, down inside the bowl)
+  walk(obj, new THREE.Matrix4());
+  const box = new THREE.Box3(); let area = 0; for (const t of tris) { for (const v of t) box.expandByPoint(v); area += _sv.subVectors(t[1], t[0]).cross(_sv2.subVectors(t[2], t[0])).length() / 2; }
+  if (!tris.length || !(area > 0)) return null;
+  // spacing: 2mm, coarser on a big thing (never over 80k points): each triangle covered by an even grid of points,
+  // its corners and edges included (scattered at random, a gap between points let a palm read 4mm further from a
+  // kebab's paper than it was)
+  // (rows along each triangle's longest side, a spacing apart, so a long thin one gets no more than its area's worth)
+  const rows = tris.map(t => { const l = [t[0].distanceTo(t[1]), t[1].distanceTo(t[2]), t[2].distanceTo(t[0])], m = l.indexOf(Math.max(...l)); const a = _sv.subVectors(t[1], t[0]).cross(_sv2.subVectors(t[2], t[0])).length(); return { m, L: l[m], h: l[m] > 0 ? a / l[m] : 0 }; });
+  const count = (sp) => { let n = 0; for (const r of rows) { if (r.L <= 2.5 * sp) { n += r.L * r.h / (sp * sp); continue; } const m = Math.ceil(r.h / sp); for (let i = 0; i <= m; i++) n += Math.ceil(r.L * (1 - i / Math.max(1, m)) / sp) + 1; } return n; };
+  let sp = Math.max(0.002, Math.sqrt(area / 60000)); for (let g = 0; g < 30 && count(sp) > 80000; g++) sp *= 1.12;
+  const cell = Math.max(0.006, sp * 3), P = [], N = []; let acc = 1, hal = 0;
+  for (let q = 0; q < tris.length; q++) { const t = tris[q], nn = _sv.subVectors(t[1], t[0]).cross(_sv2.subVectors(t[2], t[0])), a2 = nn.length(); if (a2 < 1e-12) continue; nn.multiplyScalar(1 / a2);
+    const r = rows[q];
+    if (r.L <= 2.5 * sp) {      // (small ones: their area's worth of points, spread evenly (they come in runs, side by side))
+      acc += r.L * r.h / (sp * sp);
+      while (acc >= 1) { acc -= 1; hal++; let u = halton(hal, 2), v = halton(hal, 3); if (u + v > 1) { u = 1 - u; v = 1 - v; } const w = 1 - u - v;
+        P.push(t[0].x * w + t[1].x * u + t[2].x * v, t[0].y * w + t[1].y * u + t[2].y * v, t[0].z * w + t[1].z * u + t[2].z * v); N.push(nn.x, nn.y, nn.z); }
+      continue; }
+    const A = t[r.m], B = t[(r.m + 1) % 3], Cc = t[(r.m + 2) % 3], m = Math.ceil(r.h / sp);
+    for (let i = 0; i <= m; i++) { const v = i / Math.max(1, m), k = Math.ceil(r.L * (1 - v) / sp);
+      const ax = A.x + (Cc.x - A.x) * v, ay = A.y + (Cc.y - A.y) * v, az = A.z + (Cc.z - A.z) * v, bx = B.x + (Cc.x - B.x) * v, by = B.y + (Cc.y - B.y) * v, bz = B.z + (Cc.z - B.z) * v;
+      for (let j = 0; j <= k; j++) { const u = k ? j / k : 0; P.push(ax + (bx - ax) * u, ay + (by - ay) * u, az + (bz - az) * u); N.push(nn.x, nn.y, nn.z); } } }
+  const S = { P: Float32Array.from(P), N: Float32Array.from(N), n: P.length / 3, cell, sp, min: box.min.clone().subScalar(cell * 2), max: box.max.clone().addScalar(cell * 2), box, tris: tris.length };
+  S.dim = [0, 1, 2].map(a => Math.max(1, Math.ceil((S.max.getComponent(a) - S.min.getComponent(a)) / cell)));
+  // (the hash: cell -> its points)
+  const cnt = new Map(); const key = (i, j, k) => (i * S.dim[1] + j) * S.dim[2] + k;
+  const cellOf = (x, y, z) => key(Math.floor((x - S.min.x) / cell), Math.floor((y - S.min.y) / cell), Math.floor((z - S.min.z) / cell));
+  const lists = new Map(); for (let i = 0; i < S.n; i++) { const c = cellOf(S.P[i * 3], S.P[i * 3 + 1], S.P[i * 3 + 2]); let L = lists.get(c); if (!L) lists.set(c, L = []); L.push(i); cnt.set(c, 1); }
+  S.hash = new Map(); for (const [c, L] of lists) S.hash.set(c, Int32Array.from(L));
+  S.key = key;
+  // (and the triangles themselves, by cell (each in every cell it passes through): how far a point is from the surface,
+  // exactly. Measured to the points instead (even as little discs round them), a palm stopped 3mm short of a burger, a
+  // disc reaching past the edge of a thin layer)
+  { const nt = tris.length, TV = new Float32Array(nt * 9), TN = new Float32Array(nt * 3), TS = new Float32Array(nt * 4), tl = new Map(), h = cell * 0.8661;
+    for (let q = 0; q < nt; q++) { const t = tris[q]; for (let c = 0; c < 3; c++) { TV[q * 9 + c * 3] = t[c].x; TV[q * 9 + c * 3 + 1] = t[c].y; TV[q * 9 + c * 3 + 2] = t[c].z; }
+      const nn = _sv.subVectors(t[1], t[0]).cross(_sv2.subVectors(t[2], t[0])), a2 = nn.length(); if (a2 < 1e-12) continue; nn.multiplyScalar(1 / a2);
+      TN[q * 3] = nn.x; TN[q * 3 + 1] = nn.y; TN[q * 3 + 2] = nn.z;
+      const cx = (t[0].x + t[1].x + t[2].x) / 3, cy = (t[0].y + t[1].y + t[2].y) / 3, cz = (t[0].z + t[1].z + t[2].z) / 3; let rr = 0;
+      for (const v of t) rr = Math.max(rr, Math.hypot(v.x - cx, v.y - cy, v.z - cz)); TS[q * 4] = cx; TS[q * 4 + 1] = cy; TS[q * 4 + 2] = cz; TS[q * 4 + 3] = rr;
+      const lo = [0, 1, 2].map(a => Math.floor((Math.min(t[0].getComponent(a), t[1].getComponent(a), t[2].getComponent(a)) - S.min.getComponent(a)) / cell));
+      const hi = [0, 1, 2].map(a => Math.floor((Math.max(t[0].getComponent(a), t[1].getComponent(a), t[2].getComponent(a)) - S.min.getComponent(a)) / cell));
+      const many = (hi[0] - lo[0] + 1) * (hi[1] - lo[1] + 1) * (hi[2] - lo[2] + 1) > 8;
+      for (let i = lo[0]; i <= hi[0]; i++) for (let j = lo[1]; j <= hi[1]; j++) for (let k = lo[2]; k <= hi[2]; k++) {
+        // (a big one slanting through many cells: only those its plane passes near)
+        if (many && Math.abs((S.min.x + (i + 0.5) * cell - cx) * nn.x + (S.min.y + (j + 0.5) * cell - cy) * nn.y + (S.min.z + (k + 0.5) * cell - cz) * nn.z) > h) continue;
+        const c = key(i, j, k); let L = tl.get(c); if (!L) tl.set(c, L = []); L.push(q); } }
+    S.tv = TV; S.tn = TN; S.ts = TS; S.th = new Map(); for (const [c, L] of tl) S.th.set(c, Int32Array.from(L)); S.seen = new Uint32Array(nt); S.stamp = 0; }
+  // (and a finer grid of the same (3mm, coarser on a big thing), its walls drawn from the triangles themselves, so no
+  // gap between the points lets the outside in: what says which side of the surface a point is, any further off it
+  // than its nearest point's own facing can be trusted)
+  let C = 0.003; const ex = [box.max.x - box.min.x, box.max.y - box.min.y, box.max.z - box.min.z].map(e => e + 4 * C); while (ex[0] * ex[1] * ex[2] / (C * C * C) > 1e6) C *= 1.2;
+  const o0 = [box.min.x - 2 * C, box.min.y - 2 * C, box.min.z - 2 * C], NN = ex.map(e => Math.ceil(e / C) + 1), G = new Uint8Array(NN[0] * NN[1] * NN[2]);
+  const vid = (x, y, z) => { const i = Math.floor((x - o0[0]) / C), j = Math.floor((y - o0[1]) / C), k = Math.floor((z - o0[2]) / C); return i < 0 || j < 0 || k < 0 || i >= NN[0] || j >= NN[1] || k >= NN[2] ? -1 : (i * NN[1] + j) * NN[2] + k; };
+  for (const t of tris) { const e = Math.max(t[0].distanceTo(t[1]), t[0].distanceTo(t[2]), t[1].distanceTo(t[2])), n = Math.max(1, Math.ceil(e / (C / 3)));
+    for (let i = 0; i <= n; i++) for (let j = 0; i + j <= n; j++) { const u = i / n, w = j / n, r = 1 - u - w, q = vid(t[0].x * r + t[1].x * u + t[2].x * w, t[0].y * r + t[1].y * u + t[2].y * w, t[0].z * r + t[1].z * u + t[2].z * w); if (q >= 0) G[q] = 2; } }
+  { const st2 = []; const push = (i, j, k) => { if (i < 0 || j < 0 || k < 0 || i >= NN[0] || j >= NN[1] || k >= NN[2]) return; const q = (i * NN[1] + j) * NN[2] + k; if (G[q]) return; G[q] = 1; st2.push(i, j, k); };
+    push(0, 0, 0); while (st2.length) { const k = st2.pop(), j = st2.pop(), i = st2.pop(); push(i + 1, j, k); push(i - 1, j, k); push(i, j + 1, k); push(i, j - 1, k); push(i, j, k + 1); push(i, j, k - 1); } }
+  S.fine = { o0, C, N: NN, G };
+  return S;
+}
+// the signed distance from a point (the thing's own frame) to its surface: + outside
+// (the 27 cells round a point, its own first, then the rest nearest first)
+const NB = []; for (let a = -1; a <= 1; a++) for (let b = -1; b <= 1; b++) for (let e = -1; e <= 1; e++) NB.push([a, b, e]);
+NB.sort((p, q) => (Math.abs(p[0]) + Math.abs(p[1]) + Math.abs(p[2])) - (Math.abs(q[0]) + Math.abs(q[1]) + Math.abs(q[2])));
+const _cp = [0, 0, 0];
+function closestOnTri(V, o, x, y, z, out) {      // (Ericson's closest point on a triangle)
+  const ax = V[o], ay = V[o + 1], az = V[o + 2], abx = V[o + 3] - ax, aby = V[o + 4] - ay, abz = V[o + 5] - az, acx = V[o + 6] - ax, acy = V[o + 7] - ay, acz = V[o + 8] - az;
+  const apx = x - ax, apy = y - ay, apz = z - az, d1 = abx * apx + aby * apy + abz * apz, d2 = acx * apx + acy * apy + acz * apz;
+  if (d1 <= 0 && d2 <= 0) { out[0] = ax; out[1] = ay; out[2] = az; return out; }
+  const bpx = apx - abx, bpy = apy - aby, bpz = apz - abz, d3 = abx * bpx + aby * bpy + abz * bpz, d4 = acx * bpx + acy * bpy + acz * bpz;
+  if (d3 >= 0 && d4 <= d3) { out[0] = ax + abx; out[1] = ay + aby; out[2] = az + abz; return out; }
+  const vc = d1 * d4 - d3 * d2;
+  if (vc <= 0 && d1 >= 0 && d3 <= 0) { const v = d1 / (d1 - d3); out[0] = ax + abx * v; out[1] = ay + aby * v; out[2] = az + abz * v; return out; }
+  const cpx = apx - acx, cpy = apy - acy, cpz = apz - acz, d5 = abx * cpx + aby * cpy + abz * cpz, d6 = acx * cpx + acy * cpy + acz * cpz;
+  if (d6 >= 0 && d5 <= d6) { out[0] = ax + acx; out[1] = ay + acy; out[2] = az + acz; return out; }
+  const vb = d5 * d2 - d1 * d6;
+  if (vb <= 0 && d2 >= 0 && d6 <= 0) { const w = d2 / (d2 - d6); out[0] = ax + acx * w; out[1] = ay + acy * w; out[2] = az + acz * w; return out; }
+  const va = d3 * d6 - d5 * d4;
+  if (va <= 0 && d4 - d3 >= 0 && d5 - d6 >= 0) { const w = (d4 - d3) / ((d4 - d3) + (d5 - d6)); out[0] = ax + abx + (acx - abx) * w; out[1] = ay + aby + (acy - aby) * w; out[2] = az + abz + (acz - abz) * w; return out; }
+  const dn = 1 / (va + vb + vc), v = vb * dn, w = vc * dn; out[0] = ax + abx * v + acx * w; out[1] = ay + aby * v + acy * w; out[2] = az + abz * v + acz * w; return out;
+}
+let SDN = 0; export const sdCount = () => SDN;
+export function sd(S, x, y, z) {
+  SDN++;
+  const c = S.cell, fi = (x - S.min.x) / c, fj = (y - S.min.y) / c, fk = (z - S.min.z) / c;
+  const i = Math.floor(fi), j = Math.floor(fj), k = Math.floor(fk), [dx, dy, dz] = S.dim;
+  if (i < 1 || j < 1 || k < 1 || i >= dx - 1 || j >= dy - 1 || k >= dz - 1) {      // (outside the box: how far from it)
+    const ox = Math.max(S.box.min.x - x, 0, x - S.box.max.x), oy = Math.max(S.box.min.y - y, 0, y - S.box.max.y), oz = Math.max(S.box.min.z - z, 0, z - S.box.max.z);
+    return Math.max(c, Math.hypot(ox, oy, oz)); }
+  // the nearest triangle: the point's own cell first, then each next cell only if it's nearer than the best so far
+  const V = S.tv, TN = S.tn, TS = S.ts, seen = S.seen, stamp = ++S.stamp; let best = Infinity, h0 = 0;
+  const rx = fi - i, ry = fj - j, rz = fk - k;
+  for (let n = 0; n < 27; n++) { const o = NB[n];
+    const ex = o[0] < 0 ? rx : o[0] > 0 ? 1 - rx : 0, ey = o[1] < 0 ? ry : o[1] > 0 ? 1 - ry : 0, ez = o[2] < 0 ? rz : o[2] > 0 ? 1 - rz : 0;
+    if ((ex * ex + ey * ey + ez * ez) * c * c >= best) continue;
+    const L = S.th.get(((i + o[0]) * dy + (j + o[1])) * dz + (k + o[2])); if (!L) continue;
+    for (let q = 0; q < L.length; q++) { const t = L[q]; if (seen[t] === stamp) continue; seen[t] = stamp;
+      const s4 = t * 4, ux = x - TS[s4], uy = y - TS[s4 + 1], uz = z - TS[s4 + 2], dc = Math.sqrt(ux * ux + uy * uy + uz * uz) - TS[s4 + 3];
+      if (dc > 0 && dc * dc >= best) continue;
+      closestOnTri(V, t * 9, x, y, z, _cp); const px = x - _cp[0], py = y - _cp[1], pz = z - _cp[2], d2 = px * px + py * py + pz * pz;
+      if (d2 > best + 1e-14) continue;
+      const h = px * TN[t * 3] + py * TN[t * 3 + 1] + pz * TN[t * 3 + 2];
+      // (two faces in the same place, one each way (a sheet drawn from both sides): the one that has the point outside)
+      if (d2 < best - 1e-14 || h > h0) { best = d2; h0 = h; } } }
+  // (which side: the fine grid's say, unless the point's in a cell the surface goes through)
+  const F = S.fine, fi2 = Math.floor((x - F.o0[0]) / F.C), fj2 = Math.floor((y - F.o0[1]) / F.C), fk2 = Math.floor((z - F.o0[2]) / F.C);
+  const g = fi2 < 0 || fj2 < 0 || fk2 < 0 || fi2 >= F.N[0] || fj2 >= F.N[1] || fk2 >= F.N[2] ? 1 : F.G[(fi2 * F.N[1] + fj2) * F.N[2] + fk2];
+  // (nothing within the cells round it: at least a cell off)
+  if (best === Infinity) return g === 0 ? -c : c;
+  const dist = Math.min(Math.sqrt(best), c);
+  // which side: right by the surface, the facing of the triangle it's nearest (a crease between two parts, too narrow for
+  // the grid, is outside; behind a face where the grid's outside reaches is a thin sheet's far side, outside), further
+  // off the grid's say
+  const facing = Math.abs(h0) > 0.3 * dist;
+  if (dist < 0.004 && facing) return h0 < 0 && g !== 1 ? -dist : dist;
+  if (g === 1) return dist;
+  if (g === 0) return -dist;
+  if (facing) return h0 < 0 ? -dist : dist;
+  // (in a wall cell, by an edge or a ridge where no facing says much (one flipped from 5mm outside a pint's rim to 5mm
+  // inside in half a millimetre, and a palm stopped short of the glass): the points round about, the nearest counting most)
+  let v = 0; const r2 = (dist + 2 * S.sp) * (dist + 2 * S.sp), P = S.P, N = S.N;
+  for (let a = -1; a <= 1; a++) for (let b = -1; b <= 1; b++) for (let e = -1; e <= 1; e++) {
+    const L = S.hash.get(((i + a) * dy + (j + b)) * dz + (k + e)); if (!L) continue;
+    for (let q = 0; q < L.length; q++) { const p = L[q] * 3, ux = x - P[p], uy = y - P[p + 1], uz = z - P[p + 2], d2 = ux * ux + uy * uy + uz * uz; if (d2 > r2) continue;
+      v += (ux * N[p] + uy * N[p + 1] + uz * N[p + 2]) / (d2 * Math.sqrt(d2) + 1e-12); } }
+  return v >= 0 ? dist : -dist;
+}
+
+// ======================================================================= THE FIT
+// (affine 3x4 maps as 12 numbers: the turn's rows, then where the origin goes)
+const A3 = () => new Float64Array(12);
+function aId(o) { o.fill(0); o[0] = o[4] = o[8] = 1; return o; }
+function aRot(o, q, p) {      // a turn q about the point p
+  const x = q.x, y = q.y, z = q.z, w = q.w, x2 = x + x, y2 = y + y, z2 = z + z, xx = x * x2, xy = x * y2, xz = x * z2, yy = y * y2, yz = y * z2, zz = z * z2, wx = w * x2, wy = w * y2, wz = w * z2;
+  o[0] = 1 - (yy + zz); o[1] = xy - wz; o[2] = xz + wy; o[3] = xy + wz; o[4] = 1 - (xx + zz); o[5] = yz - wx; o[6] = xz - wy; o[7] = yz + wx; o[8] = 1 - (xx + yy);
+  o[9] = p.x - (o[0] * p.x + o[1] * p.y + o[2] * p.z); o[10] = p.y - (o[3] * p.x + o[4] * p.y + o[5] * p.z); o[11] = p.z - (o[6] * p.x + o[7] * p.y + o[8] * p.z); return o;
+}
+function aMul(o, A, B) {      // A after B
+  const r = new Float64Array(12);
+  for (let i = 0; i < 3; i++) { for (let j = 0; j < 3; j++) r[i * 3 + j] = A[i * 3] * B[j] + A[i * 3 + 1] * B[3 + j] + A[i * 3 + 2] * B[6 + j]; r[9 + i] = A[i * 3] * B[9] + A[i * 3 + 1] * B[10] + A[i * 3 + 2] * B[11] + A[9 + i]; }
+  o.set(r); return o;
+}
+// A hand ready to be fitted: its skin (bind space) by digit, and its joints (rag.digits[side] from js/rig.js)
+function fitHand(D) {
+  if (D.fit) return D.fit;
+  const M = D.h.model, n = M.n, byPart = Array.from({ length: 16 }, () => []), main = new Uint8Array(n);
+  for (let q = 0; q < n; q++) { let b = 0, bw = 0; for (let c = 0; c < 4; c++) if (M.pw[q * 4 + c] > bw) { bw = M.pw[q * 4 + c]; b = M.pi[q * 4 + c]; } main[q] = b; byPart[b].push(q); }
+  // (each digit's points: any with a share in it; the palm's: the hand's own points on the palm side)
+  const digit = Array.from({ length: 5 }, () => []);
+  for (let q = 0; q < n; q++) { const seen = new Set(); for (let c = 0; c < 4; c++) if (M.pw[q * 4 + c] > 0.02 && M.pi[q * 4 + c] > 0) seen.add(Math.floor((M.pi[q * 4 + c] - 1) / 3)); for (const d of seen) digit[d].push(q); }
+  // (the frames a hold is tried in: the scan's own (its palm's facing from the palm and back-of-hand bones), then one
+  // taken from the knuckles (across along them, little to first finger; the palm's facing square to them and to the
+  // wrist-to-knuckles line). The scan's own facing can lean a long way off the knuckles (Ian's, 25 degrees): a can then
+  // met the edge of the hand and the first fingers shut on air beside it; but the knuckles' own can bring the ball of
+  // the thumb round onto the thing first (Chloe's). The palm's middle: a third of the way to the fingers' ends, in
+  // line with the middle of the knuckles (Lewis's wrist is off to one side of them))
+  const F = D.h.frame, mcp = (nm) => new THREE.Vector3(...D.h.fingers[nm].mcp), W0 = new THREE.Vector3(...F.wrist), FA = M.fa;
+  const kc = ['index', 'middle', 'ring', 'little'].reduce((v, nm) => v.add(mcp(nm)), new THREE.Vector3()).multiplyScalar(0.25);
+  const gw = mcp('index').sub(mcp('little')); gw.addScaledVector(D.along, -gw.dot(D.along)).normalize(); if (gw.dot(D.across) < 0) gw.negate();
+  const gn = new THREE.Vector3().crossVectors(D.along, gw).normalize(); if (gn.dot(D.palm) < 0) gn.negate();
+  // (the palm (what bears a palm hold): the hand's own points on the palm side that move with the hand alone. Skin by
+  // the wrist goes partly with the forearm (rig.js: model.fa, how much), so it moves against the hand as the wrist
+  // bends: a palm fitted against that came off a kebab once it was lifted to the mouth)
+  const frame = (w, nn) => {
+    const C = W0.clone().addScaledVector(D.along, 0.36 * F.HL); C.addScaledVector(w, kc.clone().sub(C).dot(w));
+    const palm = [];
+    for (let q = 0; q < n; q++) { if (main[q] !== 0) continue; const x = M.P[q * 3] - C.x, y = M.P[q * 3 + 1] - C.y, z = M.P[q * 3 + 2] - C.z;
+      const al = (M.P[q * 3] - W0.x) * D.along.x + (M.P[q * 3 + 1] - W0.y) * D.along.y + (M.P[q * 3 + 2] - W0.z) * D.along.z;
+      if (x * nn.x + y * nn.y + z * nn.z > -0.005 && (FA ? FA[q] < 0.02 : al > 0.18 * F.HL)) palm.push(q); }
+    return { along: D.along, across: w, palm: nn, C, sup: palm };
+  };
+  const frames = [frame(D.across, D.palm)]; if (gw.dot(D.across) < Math.cos(10 * DEG)) frames.push(frame(gw, gn));
+  const fing = [...byPart[4], ...byPart[7]], pads = [...byPart[5], ...byPart[6], ...byPart[8], ...byPart[9]];
+  // (the thumb's pad: the side its tip moves to as it bends)
+  const th = D.h.thumb, padN = new THREE.Vector3(...th.fx).cross(new THREE.Vector3(...th.d)).normalize();
+  const thin = byPart.map(l => l.filter((q, i) => i % 2 === 0));      // (every other point: for the thumb's many tries)
+  // (the skin that goes partly with the thumb but is mostly the palm's: the ball of the thumb, the web between it and
+  // the first finger. The thumb swung or bent carries it too, so it's watched as the thumb moves: a thumb shut round a
+  // pint pushed it into the glass)
+  const web = digit[0].filter(q => main[q] < 1 || main[q] > 3);
+  // (how far each finger's curled in the scan (degrees: its end lifted off the line of the palm, towards its facing):
+  // Aidan's and Harry's fingers are a third of a right angle into a fist at rest)
+  const rc = [0, 1, 2, 3, 4].map(d => { if (!d) return 0; const v = tipOf(D, d).sub(D.piv[d * 3]); return Math.asin(THREE.MathUtils.clamp(v.dot(D.palm) / v.length(), -1, 1)) / DEG; });
+  const roots = [...byPart[4], ...byPart[7], ...byPart[10], ...byPart[13]];      // (the fingers' first bones)
+  D.fit = { n, main, byPart, thin, digit, frames, fing, pads, padN, web, rc, roots, all: [...Array(n).keys()] };
+  return D.fit;
+}
+// the fifteen joint turns from the fit's numbers: each finger's spread and three bends, the thumb's swing, pad turn and two bends
+const _q1 = new THREE.Quaternion(), _q2 = new THREE.Quaternion(), _q3 = new THREE.Quaternion(), _v1 = new THREE.Vector3(), _v2 = new THREE.Vector3(), _v3 = new THREE.Vector3();
+const ROLL_AT_BASE = 0.35;
+function jointQs(D, st, out) {
+  const th = st.th;
+  // the thumb's base: swung (about the line square to where it points and where it's aimed) and its pad turned. The
+  // turn is shared between its base and its middle joint (the end of it comes out the same): all of it at the base
+  // twisted the web of skin between the thumb and the first finger round with it (the scan's skin there is partly the
+  // thumb's base bone's), pulling it into long slivers
+  _q1.setFromAxisAngle(th.axis, th.ang * th.p); _v1.copy(th.dir).applyQuaternion(_q1).normalize(); _q2.setFromAxisAngle(_v1, th.roll * th.p * ROLL_AT_BASE); _q2.multiply(_q1);
+  out.push(_q2.clone(), new THREE.Quaternion().setFromAxisAngle(th.dir, th.roll * th.p * (1 - ROLL_AT_BASE)).multiply(_q3.setFromAxisAngle(D.ax[1], th.b[0])), new THREE.Quaternion().setFromAxisAngle(D.ax[2], th.b[1]));
+  for (let d = 1; d < 5; d++) { const f = st.f[d - 1];
+    out.push(new THREE.Quaternion().setFromAxisAngle(D.palm, f.spread).multiply(_q1.setFromAxisAngle(D.ax[d * 3], f.b[0])),
+      new THREE.Quaternion().setFromAxisAngle(D.ax[d * 3 + 1], f.b[1]), new THREE.Quaternion().setFromAxisAngle(D.ax[d * 3 + 2], f.b[2])); }
+  return out;
+}
+// each part's map (bind space, the hand still)
+function partMaps(D, qs) {
+  const M = Array.from({ length: 16 }, A3), t = A3(); aId(M[0]);
+  for (let d = 0; d < 5; d++) { const m = aId(A3()); for (let s = 0; s < 3; s++) { aMul(m, m, aRot(t, qs[d * 3 + s], D.piv[d * 3 + s])); M[1 + d * 3 + s].set(m); } }
+  return M;
+}
+// where a skin point is with those maps, then the thing's signed distance to it (T: the thing's place, bind space)
+function skinAt(Mod, Ms, q, o) {
+  let x = 0, y = 0, z = 0; const px = Mod.P[q * 3], py = Mod.P[q * 3 + 1], pz = Mod.P[q * 3 + 2];
+  for (let c = 0; c < 4; c++) { const w = Mod.pw[q * 4 + c]; if (!(w > 0)) continue; const m = Ms[Mod.pi[q * 4 + c]];
+    x += w * (m[0] * px + m[1] * py + m[2] * pz + m[9]); y += w * (m[3] * px + m[4] * py + m[5] * pz + m[10]); z += w * (m[6] * px + m[7] * py + m[8] * pz + m[11]); }
+  o[0] = x; o[1] = y; o[2] = z; return o;
+}
+const _p3 = [0, 0, 0];
+function sdT(S, T, s, p) {      // T: { R (rows), t }: bind = R (s x) + t
+  const R = T.R, dx = p[0] - T.t[0], dy = p[1] - T.t[1], dz = p[2] - T.t[2];
+  return s * sd(S, (R[0] * dx + R[3] * dy + R[6] * dz) / s, (R[1] * dx + R[4] * dy + R[7] * dz) / s, (R[2] * dx + R[5] * dy + R[8] * dz) / s);
+}
+function minSD(D, S, T, s, Ms, list) { const Mod = D.h.model; let m = Infinity; for (const q of list) { const d = sdT(S, T, s, skinAt(Mod, Ms, q, _p3)); if (d < m) m = d; } return m; }
+// (the same, kept cheaply over many small moves: each point's last distance, less the most anything could have moved
+// since (moved()), is a floor under its distance now, and only the points whose floor is under the nearest so far are
+// measured again. Exact, at a fraction of the cost: most of a hand is well clear of what it holds)
+function tracker(D, S, T, s, list, R) {
+  const n = list.length, lb = new Float64Array(n).fill(-Infinity), seen = new Uint32Array(n), Mod = D.h.model; let drift = 0, stamp = 0;
+  // (R: each point's distance from each of three joints, and moved() given each joint's turn: a floor per point, the
+  // distance at its last measure less its own most possible move since)
+  const dj = [0, 0, 0], lo = (i) => (R ? lb[i] - (R[i * 3] * dj[0] + R[i * 3 + 1] * dj[1] + R[i * 3 + 2] * dj[2]) : lb[i] - drift);
+  return {
+    moved(d) { if (R) { dj[0] += d[0]; dj[1] += d[1]; dj[2] += d[2]; } else drift += d; },
+    min(Ms) {
+      let floor = Infinity; for (let i = 0; i < n; i++) { const f = lo(i); if (f < floor) floor = f; }
+      let best = Infinity, thr = floor + 0.001; stamp++;
+      for (let pass = 0; pass < 2; pass++) {
+        for (let i = 0; i < n; i++) { if (seen[i] === stamp || lo(i) >= thr) continue; seen[i] = stamp; const d = sdT(S, T, s, skinAt(Mod, Ms, list[i], _p3)); if (R) lb[i] = d + R[i * 3] * dj[0] + R[i * 3 + 1] * dj[1] + R[i * 3 + 2] * dj[2]; else lb[i] = d + drift; if (d < best) best = d; }
+        if (best <= thr) break; thr = best; }
+      return best; } };
+}
+// (each point of a finger's bone k: how far it is from each of the finger's three joints (bind space, a tenth over and
+// two millimetres more, for the bend changing it), nought for a joint past the one after its own bone, which can't move it)
+function jointRad(D, fit, d, k, L) {
+  const key = d * 3 + k, c = fit.rad || (fit.rad = {}); if (c[key]) return c[key];
+  const P = D.h.model.P, R = new Float32Array(L.length * 3);
+  for (let i = 0; i < L.length; i++) for (let j = 0; j < 3; j++) { if (j > k + 1) continue; const pv = D.piv[d * 3 + j], q = L[i];
+    R[i * 3 + j] = Math.hypot(P[q * 3] - pv.x, P[q * 3 + 1] - pv.y, P[q * 3 + 2] - pv.z) * 1.1 + 0.002; }
+  return (c[key] = R);
+}
+// the hand's axes by name (bind space)
+// (a handle across the palm runs slantwise, from the heel of the hand to the web of the thumb: Napier's power grip)
+function tilted(D, f1, spec) {
+  if (spec.tilt) { const a = D.along.clone().addScaledVector(f1, -D.along.dot(f1)).normalize(), t = spec.tilt * DEG; f1.multiplyScalar(Math.cos(t)).addScaledVector(a, Math.sin(t)).normalize(); }
+  // (a cone's side flat to the palm: its axis leant away from the palm by half the cone's angle)
+  if (spec.lean) { const n = D.palm.clone().addScaledVector(f1, -D.palm.dot(f1)).normalize(), t = spec.lean * DEG; f1.multiplyScalar(Math.cos(t)).addScaledVector(n, Math.sin(t)).normalize(); }
+  return f1;
+}
+function hAx(D, nm) { const s = nm[0] === '-' ? -1 : 1, k = nm.replace(/^[+-]/, ''); const v = k === 'a' ? D.along : k === 'w' ? D.across : D.palm; return v.clone().multiplyScalar(s); }
+const IAX = { x: new THREE.Vector3(1, 0, 0), y: new THREE.Vector3(0, 1, 0), z: new THREE.Vector3(0, 0, 1) };
+function iAx(nm) { const s = nm[0] === '-' ? -1 : 1; return IAX[nm.replace(/^[+-]/, '')].clone().multiplyScalar(s); }
+// the thing's point a hold is centred on (its own frame, at scale 1)
+export function holdPoint(spec, S, out = new THREE.Vector3()) {
+  if (spec.abs) return out.set(...spec.abs);
+  const b = S.box; return out.set(b.min.x + (b.max.x - b.min.x) * spec.pt[0], b.min.y + (b.max.y - b.min.y) * spec.pt[1], b.min.z + (b.max.z - b.min.z) * spec.pt[2]);
+}
+// (a point of the thing's box, from fractions of it, or metres for a thing placed by absolute points)
+function boxPoint(spec, S, f, out = new THREE.Vector3()) { return spec.abs ? out.set(...f) : holdPoint({ pt: f }, S, out); }
+// (an affine map on a point, and on a direction)
+function aPt(m, v, out = new THREE.Vector3()) { return out.set(m[0] * v.x + m[1] * v.y + m[2] * v.z + m[9], m[3] * v.x + m[4] * v.y + m[5] * v.z + m[10], m[6] * v.x + m[7] * v.y + m[8] * v.z + m[11]); }
+function aDir(m, v, out = new THREE.Vector3()) { return out.set(m[0] * v.x + m[1] * v.y + m[2] * v.z, m[3] * v.x + m[4] * v.y + m[5] * v.z, m[6] * v.x + m[7] * v.y + m[8] * v.z); }
+// (the turn taking the thing's axis e1 onto the hand's f1, and e2 as near onto f2 as it then can: its rows)
+function rowsFrom(e1, f1, e2, f2) {
+  e1 = e1.clone().normalize(); f1 = f1.clone().normalize();
+  e2 = e2.clone().addScaledVector(e1, -e2.dot(e1)).normalize(); f2 = f2.clone().addScaledVector(f1, -f2.dot(f1)).normalize();
+  const e3 = e1.clone().cross(e2), f3 = f1.clone().cross(f2), R = new Array(9);
+  for (let i = 0; i < 3; i++) for (let j = 0; j < 3; j++) R[i * 3 + j] = f1.getComponent(i) * e1.getComponent(j) + f2.getComponent(i) * e2.getComponent(j) + f3.getComponent(i) * e3.getComponent(j);
+  return R;
+}
+const rowsMul = (R, v) => new THREE.Vector3(R[0] * v.x + R[1] * v.y + R[2] * v.z, R[3] * v.x + R[4] * v.y + R[5] * v.z, R[6] * v.x + R[7] * v.y + R[8] * v.z);
+// (where a line from p (bind space) along dir comes out of the thing: the first point outside it after being in it)
+function exitAlong(S, T, s, p, dir, max = 0.3) {
+  const q = [0, 0, 0]; let inside = false;
+  for (let t = 0; t <= max; t += 0.0015) { q[0] = p.x + dir.x * t; q[1] = p.y + dir.y * t; q[2] = p.z + dir.z * t;
+    if (sdT(S, T, s, q) < 0) inside = true; else if (inside) return new THREE.Vector3(q[0], q[1], q[2]); }
+  return null;
+}
+const tipOf = (D, d) => new THREE.Vector3(...(d ? D.h.fingers[DIGITS_F[d]].tip : D.h.thumb.tip));
+// what a finger does in this hold (a pinch's own fingers pinch, whatever else the hold says)
+const modeOf = (spec, d) => (spec.site === 'pinch' && (spec.pf || []).includes(d) ? (spec.lat ? MODES.keep : MODES.pinch) : MODES[spec.dig[d]] || MODES.rest);
+// FIT a hold: D the hand (rag.digits[side]), S the thing's surface, spec its hold, s its size. Returns the joint turns
+// (60 numbers), its place in the hand (bind space), and how well it sits (its deepest point in the thing, the fingers
+// left off it)
+export function fitGrip(D, S, spec, s = 1) {
+  const fit = fitHand(D), Mod = D.h.model, HL = D.HL, t0 = performance.now(), n0 = SDN;
+  // (a hold on one side of something two-sided (a bag's two handles): the other side for the other hand)
+  if (spec.flip != null && D.h.frame.thumbSign < 0) { spec = { ...spec, pt: spec.pt.slice() }; spec.pt[spec.flip] = 1 - spec.pt[spec.flip]; }
+  const gp = holdPoint(spec, S).multiplyScalar(s), need = [1, 2, 3, 4].filter(d => modeOf(spec, d).need);
+  // (open: the fingers opened flat to take it, as a hand does on its way to something: one curled in the scan
+  // (Oliver's, Connor's, a third of a right angle) is in the way of it, the root of it inside a bottle)
+  const start = (open) => ({ th: thumbStart(D), f: [0, 1, 2, 3].map(k => ({ spread: -(spec.spread[k] || 0) * DEG * D.h.frame.thumbSign, b: [open ? -Math.max(0, fit.rc[k + 1]) * DEG : 0, 0, 0] })) });
+  // (from well clear to the first touch along N, then halved down to a tenth of a millimetre: each step no bigger than
+  // the gap left, so it never passes through a thin sheet)
+  const approach = (T, base, N, trackers, g = GAP) => {
+    const put = (o) => { T.t[0] = base.x + N.x * o; T.t[1] = base.y + N.y * o; T.t[2] = base.z + N.z * o; };
+    let oAt = null; const Ms = trackers.Ms;
+    const near = (o) => { put(o); if (oAt !== null) for (const t of trackers.list) t.moved(Math.abs(o - oAt)); oAt = o; let m = Infinity; for (const t of trackers.list) m = Math.min(m, t.min(Ms)); return m; };
+    let hi = 0.25, lo = null; for (let o = hi, it = 0; o > -0.08 && it < 400; it++) { const dd = near(o); if (dd < g) { lo = o; break; } hi = o; o -= Math.min(0.05, Math.max(0.0005, dd - 0.8 * g)); }
+    if (lo == null) lo = hi - 0.004;
+    for (let it = 0; it < 12; it++) { const m = (hi + lo) / 2; if (near(m) < g) lo = m; else hi = m; }
+    put(hi);
+  };
+  // ---- A POWER GRASP: the thing turned into the hand (its two named axes onto the hand's), set on the part of the hand
+  // that bears it (the palm's middle, or the fingers' first bones), brought in along the palm's facing until it
+  // touches; the thumb aimed, the fingers shut on it
+  const siteF = spec.site === 'fingers' ? siteOf(D, [4, 7], [0.25, 0.7]) : null;
+  const attempt = (shift, Fr, bound = Infinity, side = 0, open = false) => {
+    const Rr = rowsFrom(iAx(spec.m1[0]), tilted(Fr, hAx(Fr, spec.m1[1]), spec), iAx(spec.m2[0]), hAx(Fr, spec.m2[1])), rg = rowsMul(Rr, gp);
+    const support = spec.site === 'palm' ? Fr.sup : fit.fing, T = { R: Rr, t: [0, 0, 0] }, N = Fr.palm;
+    const st = start(open), Ms = partMaps(D, jointQs(D, st, [])), trk = [tracker(D, S, T, s, support), tracker(D, S, T, s, fit.byPart[0])];
+    if (open) trk.push(tracker(D, S, T, s, fit.roots));
+    approach(T, (siteF || Fr.C).clone().addScaledVector(D.along, shift + (spec.slide || 0) * HL).addScaledVector(Fr.across, side).sub(rg), N, { Ms, list: trk }, GAP + (spec.off || 0) * s);
+    thumbAim(D, fit, spec, st, T, s, S);
+    const res = { contact: [], pen: 0 };
+    // (one that can't leave fewer off than the best so far: given up as soon as it can't. The first and little fingers
+    // first: the ones most often off it)
+    let off = 0; for (const d of [1, 4, 2, 3]) { closeFinger(D, fit, S, T, s, st, d, modeOf(spec, d), res); if (need.includes(d) && res.tuck && res.tuck.includes(d) && ++off >= bound) return { missed: Infinity }; }
+    settle(D, fit, S, T, s, st, spec, res);
+    // (the fingers shut draw the palm's skin by the knuckles with them, off a glass's side: the thing brought in again
+    // until the palm, or any of the hand, touches, then the fingers shut on it again)
+    // (and the other way: the fingers shut can draw the palm's skin by the knuckles into it (its skin goes partly with
+    // them): taken back out along the palm's facing until none of the palm's inside it, the fingers shut on it again)
+    if (spec.site === 'palm' && !spec.off) for (let round = 0; round < 3; round++) { let moved = 0;
+      for (let it = 0; it < 8; it++) { const Ms2 = partMaps(D, jointQs(D, st, [])), g = Math.min(minSD(D, S, T, s, Ms2, support), minSD(D, S, T, s, Ms2, fit.byPart[0])) - GAP;
+        if ((g >= 0 && g < 0.0002) || (g < 0 && g > -0.0003) || moved + g > 0.01) break; T.t[0] -= N.x * g; T.t[1] -= N.y * g; T.t[2] -= N.z * g; moved += g; }
+      if (!moved) break; settle(D, fit, S, T, s, st, spec, res); }
+    // (and how deep any of the hand bar the thumb (not on it yet) is inside it: where it's set, the root of a finger can
+    // be (Connor's little finger in a hot dog's bun) where no bending gets it out)
+    const Ms3 = partMaps(D, jointQs(D, st, [])); let pen = 0; for (let p = 0; p < 16; p++) if (p < 1 || p > 3) for (const q of fit.byPart[p]) pen = Math.min(pen, sdT(S, T, s, skinAt(Mod, Ms3, q, _p3)));
+    return { T, st, res, Fr, shift, side, pen: -pen, missed: need.filter(d => (res.tuck || []).includes(d)).length, gapC: sdT(S, T, s, Fr.C.toArray()) };
+  };
+  // (an attempt's faults: each finger left off it (shut beside it), and worse than two of those, skin more than 2mm
+  // inside it (Oliver's beer was taken by three fingers with the root of the little one inside it, over two))
+  const bad = (X) => X.missed + (X.pen > 0.002 ? 2.5 : 0);
+  // ---- A PRECISION GRASP: the fingers shaped first (as a hand is on its way to something small), then the thing
+  // brought onto their pads (or the side of the first finger, a key pinch): its face to them, its body out past the
+  // fingertips, its edge (the hold point) a little short of them; the thumb onto the far face, where a line from the pads
+  // through the thing comes out
+  const attemptPinch = (k = 1) => {
+    const Fr = fit.frames[0], pf = spec.pf || [1, 2], pre = (spec.pre || [35, 35, 15]).map(x => x * DEG * k), st = start();
+    for (let d = 1; d < 5; d++) st.f[d - 1].b = pf.includes(d) ? pre.slice() : (modeOf(spec, d).pre || [0, 0, 0]).map(x => x * DEG);
+    const Ms = partMaps(D, jointQs(D, st, [])), lat = !!spec.lat, list = lat ? [1] : pf;
+    const P = new THREE.Vector3(), u = new THREE.Vector3(), v = new THREE.Vector3();
+    for (const d of list) {
+      const seg = lat ? 1 : 2, pi = 1 + d * 3 + seg, m = Ms[pi], a0 = aPt(m, D.piv[d * 3 + seg]), a1 = aPt(m, seg < 2 ? D.piv[d * 3 + seg + 1] : tipOf(D, d));
+      const nd = aDir(m, lat ? D.across : D.palm).normalize(), mid = a0.clone().lerp(a1, lat ? 0.5 : 0.62);
+      let r = 0; for (const q of fit.byPart[pi]) { const p = skinAt(Mod, Ms, q, _p3); r = Math.max(r, (p[0] - mid.x) * nd.x + (p[1] - mid.y) * nd.y + (p[2] - mid.z) * nd.z); }
+      P.add(mid.addScaledVector(nd, r)); u.add(nd); v.add(a1.sub(a0).normalize());
+    }
+    P.multiplyScalar(1 / list.length); u.normalize();
+    // (a key pinch: the thing out forward from the bent first finger's side, as a key from a fist)
+    if (lat) v.copy(D.along);
+    v.addScaledVector(u, -v.dot(u)); if (v.lengthSq() < 1e-6) v.copy(D.palm).addScaledVector(u, -D.palm.dot(u)); v.normalize();
+    const Rr = rowsFrom(iAx(spec.face || '-y'), u.clone().negate(), iAx(spec.into || '-x'), v), T = { R: Rr, t: [0, 0, 0] };
+    // (the thumb left out of it: it isn't there yet)
+    const parts = []; for (let p = 0; p < 16; p++) if (p < 1 || p > 3) parts.push(...fit.byPart[p]);
+    // (in from the open front of the hand: pads bent far enough to face the palm would draw it in across the palm)
+    const N = u.clone().addScaledVector(D.palm, Math.max(0, 0.35 - u.dot(D.palm))).normalize();
+    approach(T, P.clone().addScaledVector(v, -(spec.depth == null ? 0.012 : spec.depth) * s).sub(rowsMul(Rr, gp)), N, { Ms, list: [tracker(D, S, T, s, parts)] });
+    // (how far the pads were left off it: the way in can meet the palm first, the pads curled to face back over it, and
+    // leave it centimetres off them)
+    let padGap = Infinity; for (const d of list) padGap = Math.min(padGap, minSD(D, S, T, s, Ms, fit.byPart[1 + d * 3 + (lat ? 1 : 2)]));
+    if (padGap > 0.025 && k > 0.2) return { padGap };
+    const A = exitAlong(S, T, s, P, u) || P.clone().addScaledVector(u, 0.03);
+    thumbAim(D, fit, spec, st, T, s, S, A.addScaledVector(u, 0.002));
+    const res = { contact: [], pen: 0 };
+    for (const d of [...pf, ...[1, 2, 3, 4].filter(x => !pf.includes(x))]) closeFinger(D, fit, S, T, s, st, d, modeOf(spec, d), res);
+    settle(D, fit, S, T, s, st, spec, res);
+    return { T, st, res, Fr, missed: need.filter(d => (res.tuck || []).includes(d)).length, gapC: 0, u, padGap };
+  };
+  let A;
+  // (the pads shaped for it can face back over the palm, and the way in meet the palm first, in a hand whose fingers are
+  // curled or bent back in the scan (Ian's and Chloe's left a sprout by the wrist): opened out further, as a hand is for
+  // something bigger, until the pads meet it)
+  if (spec.site === 'pinch') for (const k of [1, 0.6, 0.3, 0]) { A = attemptPinch(k); if (A.T) break; }
+  else {
+    // (a thin thing (a churro) in the middle of the palm: the fingers shut in front of it, never round it. Tried again
+    // further along the palm, towards the crease at the fingers' roots, where a thin handle sits in a fist)
+    // (and a finger left off it in the scan's own frame: tried in the knuckles' (fitHand))
+    // (between the two frames' that leave as many off: the one with the palm's middle nearer it)
+    A = attempt(0, fit.frames[0]);
+    for (const sh of spec.site === 'palm' ? [0, 0.05, 0.1, 0.15] : [0]) for (const Fr of fit.frames) {
+      if (!bad(A)) break; if (!sh && Fr === fit.frames[0]) continue;
+      const B = attempt(sh * HL, Fr, Math.ceil(bad(A)) + (sh ? 0 : 1)); if (bad(B) < bad(A) || (!sh && bad(B) === bad(A) && B.gapC < A.gapC - 0.002)) A = B; }
+    // (still a finger off it: off its end (a big hand low on a soft drink's cup, the little finger under its bottom), or
+    // the stalk held off the palm by what's beyond it (a broccoli's head against the first finger in Lewis's): slid
+    // along its length across the hand, towards the fingers left off it first, then the other way)
+    // (skin still inside it: tried once more with the hand opened flat first)
+    if (A.pen > 0.002) { const B = attempt(A.shift, A.Fr, Math.ceil(bad(A)), A.side, true); if (bad(B) < bad(A)) A = B; }
+    if (bad(A) && spec.m1[1] === 'w') {
+      const tk = A.res.tuck || [], lo = tk.some(d => d >= 3), hi = tk.some(d => d <= 2);
+      for (const sg of lo && !hi ? [-1, 1] : [1, -1]) for (const f of [0.07, 0.14, 0.21]) {
+        if (!bad(A)) break; const B = attempt(A.shift, A.Fr, Math.ceil(bad(A)), sg * f * HL); if (bad(B) < bad(A)) A = B; }
+    }
+  }
+  const { T, st, res } = A, job = spec.dig[0];
+  const thumbAt = () => { const Ms2 = partMaps(D, jointQs(D, st, [])); return [minSD(D, S, T, s, Ms2, fit.byPart[1]), minSD(D, S, T, s, Ms2, fit.byPart[2]), minSD(D, S, T, s, Ms2, fit.byPart[3])]; };
+  const thumbIn = () => Math.min(...thumbAt()) < -0.0005 || webGap(D, fit, S, T, s, st) < GAP;
+  const deepest = () => { const Ms2 = partMaps(D, jointQs(D, st, [])); let m = 0; for (let k = 0; k < fit.n; k++) m = Math.min(m, sdT(S, T, s, skinAt(Mod, Ms2, k, _p3))); return -m; };
+  // ---- the thumb: put where its job says, then bent onto it
+  const thumbOn = () => {
+    const aim = st.th.A;
+    closeThumb(D, fit, S, T, s, st, spec, res, A.u);
+    // (one that should be on it and isn't, or is on it a long way from where it should be, or is inside it (where it
+    // started: the ball of the thumb in a broccoli's head): searched for, every way it can swing; failing that, shut
+    // alongside the first finger (never left sticking out in the air))
+    let tm = thumbAt(); const wants = job !== 'rest' && job !== 'side';
+    // (its root on it, its end bent as far as the hold bends it and still off a thin thing (Lewis's round a beer's
+    // neck): bent on, as far as a thumb bends, until its end's on it)
+    if (wants && Math.min(tm[1], tm[2]) >= GAP + 0.001 && Math.min(...tm) > -0.0005) {
+      const b0 = st.th.b.slice(), lim = [55 * DEG, 80 * DEG], hit = () => { tm = thumbAt(); return Math.min(tm[1], tm[2]) < GAP || Math.min(...tm) < 0; };
+      let pb = b0.slice(), got = false;
+      for (let it = 0; it < 16 && !got; it++) { const nb = [Math.min(lim[0], pb[0] + 2.5 * DEG), Math.min(lim[1], pb[1] + 3.5 * DEG)]; if (nb[0] === pb[0] && nb[1] === pb[1]) break; st.th.b = nb;
+        if (hit()) { let a = 0, b = 1; for (let h = 0; h < 6; h++) { const t = (a + b) / 2; st.th.b = [pb[0] + (nb[0] - pb[0]) * t, pb[1] + (nb[1] - pb[1]) * t]; if (hit()) b = t; else a = t; } st.th.b = [pb[0] + (nb[0] - pb[0]) * a, pb[1] + (nb[1] - pb[1]) * a]; got = true; } else pb = nb; }
+      tm = thumbAt(); if (!got || webGap(D, fit, S, T, s, st) < GAP || Math.min(tm[1], tm[2]) >= GAP + 0.001) { st.th.b = b0; tm = thumbAt(); } else res.contact.push({ d: 0, seg: 2 });
+    }
+    const inside = Math.min(...tm) < -0.0005 || webGap(D, fit, S, T, s, st) < GAP, on = Math.min(tm[1], tm[2]) < GAP + 0.001;
+    const far = on && aim && job !== 'wrap' && job !== 'oppose' ? thumbTip(D, st).distanceTo(aim) : on ? 0 : Infinity;
+    if (inside || (wants && (!on || far > 0.12 * HL))) {
+      const keep = on && !inside ? { axis: st.th.axis.clone(), ang: st.th.ang, roll: st.th.roll, p: st.th.p, b: st.th.b.slice(), dir: st.th.dir.clone(), contact: res.contact.slice() } : null;
+      if (!searchThumb(D, fit, S, T, s, st, aim || thumbTip(D, st), res, keep ? far : Infinity)) {
+        if (keep) { Object.assign(st.th, { axis: keep.axis, ang: keep.ang, roll: keep.roll, p: keep.p, b: keep.b, dir: keep.dir }); res.contact = keep.contact; }
+        else { tuckThumb(D, fit, S, T, s, st); (res.tuck || (res.tuck = [])).push(0); }
+      }
+    }
+  };
+  thumbOn();
+  // (the ball of the thumb can be what the palm bore it on at first (its skin's mostly the hand's), then go with the
+  // thumb as that's put on it: Ronnie's palm was left a centimetre off a broccoli's stalk. Brought in along the palm's
+  // facing till the palm's on it again, the fingers shut on it again; kept only if the thumb's still clear of it)
+  if (spec.site === 'palm' && !spec.off) {
+    const sup = A.Fr.sup, N = A.Fr.palm, pg = () => { const M2 = partMaps(D, jointQs(D, st, [])); return Math.min(minSD(D, S, T, s, M2, sup), minSD(D, S, T, s, M2, fit.byPart[0])) - GAP; };
+    // (and if the thumb's then in it (round a pint, Aidan's: it was shut round where the glass was), put on it again
+    // from where it started; still in it, all of it put back. Twice: the thumb put on again can take the ball of the
+    // thumb off it again)
+    for (let round = 0; round < 2; round++) {
+      let g = pg(); if (g <= 0.001) break;
+      const pen0 = deepest(), was = { t: T.t.slice(), th: copyOf(st.th), f: st.f.map(copyOf), contact: res.contact.slice(), tuck: res.tuck && res.tuck.slice() };
+      for (let it = 0, moved = 0; it < 40 && g > 0.0002 && moved + g < 0.02; it++) {      // (each step the gap left: never through it, slower where it meets the palm aslant)
+        T.t[0] -= N.x * g; T.t[1] -= N.y * g; T.t[2] -= N.z * g; moved += g; g = pg(); }
+      settle(D, fit, S, T, s, st, spec, res);
+      if (thumbIn()) { res.contact = res.contact.filter(c => c.d !== 0); if (res.tuck) res.tuck = res.tuck.filter(x => x !== 0);
+        st.th = thumbStart(D); thumbAim(D, fit, spec, st, T, s, S); thumbOn(); settle(D, fit, S, T, s, st, spec, res); }
+      // (nor anything else in it: brought in under the palm, the root of a finger can go into it (Aidan's little finger
+      // into a cone) where no bending gets it out)
+      if (thumbIn() || deepest() > Math.max(0.001, pen0 + 0.0002)) { T.t = was.t; st.th = was.th; st.f = was.f; res.contact = was.contact; res.tuck = was.tuck; break; }
+    }
+  }
+  settle(D, fit, S, T, s, st, spec, res);
+  const qs = jointQs(D, st, []), q = new Float32Array(60); qs.forEach((x, i) => { q[i * 4] = x.x; q[i * 4 + 1] = x.y; q[i * 4 + 2] = x.z; q[i * 4 + 3] = x.w; });
+  // (how it came out: the deepest any skin is inside, over the whole hand)
+  const Ms = partMaps(D, qs); let pen = 0; for (let k = 0; k < fit.n; k++) pen = Math.min(pen, sdT(S, T, s, skinAt(Mod, Ms, k, _p3)));
+  const Rr = T.R, Tm = new THREE.Matrix4().set(Rr[0], Rr[1], Rr[2], T.t[0], Rr[3], Rr[4], Rr[5], T.t[1], Rr[6], Rr[7], Rr[8], T.t[2], 0, 0, 0, 1);
+  return { q, T: Tm, pen: -pen, contact: res.contact, tuck: res.tuck || [], ms: performance.now() - t0, sds: SDN - n0, st, frame: fit.frames.indexOf(A.Fr) };
+}
+// (a copy of a joint state's part: its vectors and lists copied, not shared)
+const copyOf = (o) => Object.fromEntries(Object.entries(o).map(([k, v]) => [k, v && v.clone ? v.clone() : Array.isArray(v) ? v.slice() : v]));
+function siteOf(D, parts, f) {      // (the middle of the index and middle fingers' given bones, on their joints' line)
+  const out = new THREE.Vector3(); let n = 0;
+  for (const p of parts) { const d = Math.floor((p - 1) / 3), s = (p - 1) % 3, a = D.piv[d * 3 + s], b = s < 2 ? D.piv[d * 3 + s + 1] : tipOf(D, d);
+    for (const t of f) { out.add(a.clone().lerp(b, t)); n++; } }
+  return out.multiplyScalar(1 / n);
+}
+function thumbStart(D) {
+  const th = D.h.thumb, cmc = D.piv[0], dir = new THREE.Vector3(...th.tip).sub(cmc).normalize();
+  return { dir, axis: new THREE.Vector3(0, 1, 0), ang: 0, roll: 0, p: 0, b: [0, 0] };
+}
+// Where the thumb goes, for its job: where it pushes back against the fingers and the palm (the grasp's opposition:
+// Iberall's "virtual fingers"). Round a glass (wrap): round the near side, the side towards the wrist, at about the
+// height of the first finger, as far round as it reaches. Round a ball (oppose): across from the fingers, towards the
+// wrist and the thumb's own side. On top of a handle (top), along the side of something on the
+// palm (side), onto the far face of something pinched (pinch, lateral: given), or where the hold says (tp). Its tip is
+// swung there from its base, its pad turned to face it
+function thumbAim(D, fit, spec, st, T, s, S, over) {
+  const th = st.th, cmc = D.piv[0], tip = tipOf(D, 0), job = spec.dig[0], HL = D.HL, R = T.R;
+  const toB = (v) => rowsMul(R, v).add(new THREE.Vector3(T.t[0], T.t[1], T.t[2]));
+  const G = toB(holdPoint(spec, S).multiplyScalar(s)), a = D.along, n = D.palm, w = D.across;
+  let A = over ? over.clone() : null;
+  if (!A && spec.tp) A = nearestOn(S, T, s, toB(boxPoint(spec, S, spec.tp).multiplyScalar(s)));
+  if (!A && job !== 'rest') {
+    let from = G, dir = null;
+    if (job === 'wrap') {
+      const L = spec.m1 ? rowsMul(R, iAx(spec.m1[0])).normalize() : w.clone(), pip = new THREE.Vector3(...D.h.fingers.index.pip);
+      from = G.clone().addScaledVector(L, pip.clone().sub(G).dot(L) * 0.7);
+      dir = a.clone().negate().addScaledVector(n, 0.35); dir.addScaledVector(L, -dir.dot(L));
+    } else if (job === 'oppose') dir = a.clone().negate().addScaledVector(n, 0.5).addScaledVector(w, 0.35);
+    else if (job === 'top') dir = w.clone();
+    else if (job === 'side') { from = G.clone().addScaledVector(n, 0.012 * s); dir = w.clone(); }
+    if (dir && dir.lengthSq() > 1e-8) { dir.normalize(); A = exitAlong(S, T, s, from, dir) || nearestOn(S, T, s, from.clone().addScaledVector(dir, 0.04)); }
+  }
+  if (!A) A = tip.clone().lerp(new THREE.Vector3(...D.h.fingers.index.mcp), 0.15).addScaledVector(n, 0.03 * HL);
+  const v0 = tip.clone().sub(cmc), v1 = A.clone().sub(cmc), ax = v0.clone().cross(v1);
+  if (ax.lengthSq() < 1e-10) ax.copy(D.along); ax.normalize();
+  th.axis = ax; th.ang = Math.min(v0.angleTo(v1), 85 * DEG); th.dir = v0.clone().normalize();
+  // (its pad turned to face where it's going: about its own line, once swung)
+  const q = new THREE.Quaternion().setFromAxisAngle(ax, th.ang), d1 = th.dir.clone().applyQuaternion(q), pad = fit.padN.clone().applyQuaternion(q);
+  const want = A.clone().sub(cmc.clone().addScaledVector(d1, v0.length())); want.addScaledVector(d1, -want.dot(d1));
+  const pp = pad.clone().addScaledVector(d1, -pad.dot(d1));
+  let roll = 0; if (want.lengthSq() > 1e-10 && pp.lengthSq() > 1e-10) { roll = pp.angleTo(want); if (pp.clone().cross(want).dot(d1) < 0) roll = -roll; }
+  th.roll = THREE.MathUtils.clamp(roll, -80 * DEG, 80 * DEG) * (THUMB[job] || THUMB.rest).roll;
+  th.A = job === 'rest' ? null : A;
+}
+function thumbTip(D, st) { const m = partMaps(D, jointQs(D, st, []))[3], t = D.h.thumb.tip; return new THREE.Vector3(m[0] * t[0] + m[1] * t[1] + m[2] * t[2] + m[9], m[3] * t[0] + m[4] * t[1] + m[5] * t[2] + m[10], m[6] * t[0] + m[7] * t[1] + m[8] * t[2] + m[11]); }
+function nearestOn(S, T, s, p) {
+  const R = T.R, dx = p.x - T.t[0], dy = p.y - T.t[1], dz = p.z - T.t[2], x = (R[0] * dx + R[3] * dy + R[6] * dz) / s, y = (R[1] * dx + R[4] * dy + R[7] * dz) / s, z = (R[2] * dx + R[5] * dy + R[8] * dz) / s;
+  // (the nearest triangle, the cells round the point a ring at a time; the nearest of the points if none's within four)
+  const c = S.cell, [nx, ny, nz] = S.dim, i0 = Math.floor((x - S.min.x) / c), j0 = Math.floor((y - S.min.y) / c), k0 = Math.floor((z - S.min.z) / c), stamp = ++S.stamp;
+  let best = Infinity, q = null; const cp = [0, 0, 0];
+  for (let r = 0; r <= 4; r++) {
+    for (let a = -r; a <= r; a++) for (let b2 = -r; b2 <= r; b2++) for (let e = -r; e <= r; e++) { if (Math.max(Math.abs(a), Math.abs(b2), Math.abs(e)) !== r) continue;
+      const i = i0 + a, j = j0 + b2, k = k0 + e; if (i < 0 || j < 0 || k < 0 || i >= nx || j >= ny || k >= nz) continue; const L = S.th.get((i * ny + j) * nz + k); if (!L) continue;
+      for (let m = 0; m < L.length; m++) { const t = L[m]; if (S.seen[t] === stamp) continue; S.seen[t] = stamp; closestOnTri(S.tv, t * 9, x, y, z, cp); const d = (cp[0] - x) ** 2 + (cp[1] - y) ** 2 + (cp[2] - z) ** 2;
+        if (d < best) { best = d; q = [cp[0] - S.tn[t * 3] * 0.002 / s, cp[1] - S.tn[t * 3 + 1] * 0.002 / s, cp[2] - S.tn[t * 3 + 2] * 0.002 / s]; } } }
+    if (q && best <= (r * c) * (r * c)) break; }
+  if (!q) { let bi = -1; const P = S.P; for (let i = 0; i < S.n; i += 4) { const d = (P[i * 3] - x) ** 2 + (P[i * 3 + 1] - y) ** 2 + (P[i * 3 + 2] - z) ** 2; if (d < best) { best = d; bi = i; } }
+    if (bi < 0) return null; const N = S.N; q = [P[bi * 3] - N[bi * 3] * 0.002 / s, P[bi * 3 + 1] - N[bi * 3 + 1] * 0.002 / s, P[bi * 3 + 2] - N[bi * 3 + 2] * 0.002 / s]; }
+  return new THREE.Vector3(R[0] * q[0] * s + R[1] * q[1] * s + R[2] * q[2] * s + T.t[0], R[3] * q[0] * s + R[4] * q[1] * s + R[5] * q[2] * s + T.t[1], R[6] * q[0] * s + R[7] * q[1] * s + R[8] * q[2] * s + T.t[2]);
+}
+// the thumb shut against the side of the first finger (as it is now): swung to it, then bent until it rests on it,
+// never into the thing
+function tuckThumb(D, fit, S, T, s, st) {
+  const th = st.th, Mod = D.h.model, pts = (list, Ms) => list.map(q => { const o = skinAt(Mod, Ms, q, [0, 0, 0]); return new THREE.Vector3(o[0], o[1], o[2]); });
+  let Ms = partMaps(D, jointQs(D, st, [])); const side = pts([...fit.byPart[4], ...fit.byPart[5]], Ms), c = new THREE.Vector3(); for (const v of side) c.add(v); c.multiplyScalar(1 / Math.max(1, side.length));
+  let far = 0; for (const v of side) far = Math.max(far, v.clone().sub(c).dot(D.across)); const A = c.addScaledVector(D.across, far);
+  th.p = 0; th.b = [0, 0]; thumbAim(D, fit, { dig: ['side'], pt: [0.5, 0.5, 0.5] }, st, T, s, S, A); th.roll = 0;
+  const gap = () => { const M2 = partMaps(D, jointQs(D, st, [])), tp = pts(fit.byPart[3], M2), ip = pts([...fit.byPart[4], ...fit.byPart[5], ...fit.byPart[6]], M2); let m = Infinity; for (const a of tp) for (const b of ip) m = Math.min(m, a.distanceToSquared(b)); return Math.sqrt(m); };
+  const inT = () => { const M2 = partMaps(D, jointQs(D, st, [])); return Math.min(...[1, 2, 3].map(p => minSD(D, S, T, s, M2, fit.byPart[p])), webGap(D, fit, S, T, s, st, M2)) < GAP; };
+  // (stopped by the thing on the way: halved back to where it just touches it, so it's on it, not left in the air
+  // beside it (Lewis's round a beer's neck, 6mm off it))
+  let prev = 0; for (let p = 0.1; p <= 1.0001; p += 0.1) { th.p = p; if (inT() || gap() < 0.003) { const hit = inT(); th.p = prev; if (hit) { let a = prev, b = p; for (let h = 0; h < 6; h++) { th.p = (a + b) / 2; if (inT()) b = th.p; else a = th.p; } th.p = a; return; } break; } prev = p; }
+  for (let it = 0; it < 16 && gap() > 0.003; it++) { const pb = th.b.slice(); th.b = [Math.min(50 * DEG, pb[0] + 4 * DEG), Math.min(70 * DEG, pb[1] + 5 * DEG)];
+    if (inT()) { const nb = th.b.slice(); let a = 0, b = 1; for (let h = 0; h < 6; h++) { const t = (a + b) / 2; th.b = [pb[0] + (nb[0] - pb[0]) * t, pb[1] + (nb[1] - pb[1]) * t]; if (inT()) b = t; else a = t; } th.b = [pb[0] + (nb[0] - pb[0]) * a, pb[1] + (nb[1] - pb[1]) * a]; break; } }
+}
+// the thumb, searched: swung from its rest line each of eight ways by four amounts, its pad turned to the nearest of the
+// thing, then bent until it touches. The touch nearest where the hold wants it (A) wins, a smaller swing on a near tie
+function searchThumb(D, fit, S, T, s, st, A, res, beat = Infinity) {
+  const th = st.th, cmc = D.piv[0], v0 = new THREE.Vector3(...D.h.thumb.tip).sub(cmc), L = v0.length(), d0 = v0.clone().normalize();
+  const e1 = new THREE.Vector3().crossVectors(d0, D.palm); if (e1.lengthSq() < 1e-8) e1.crossVectors(d0, D.along); e1.normalize(); const e2 = new THREE.Vector3().crossVectors(d0, e1);
+  const segs = [1, 2, 3].map(p => fit.byPart[p]), tip = new THREE.Vector3(...D.h.thumb.tip), Rm = D.piv[1].distanceTo(tip) + 0.012, Ri = D.piv[2].distanceTo(tip) + 0.012;
+  let trk = null, lastB = null; const sdSeg = () => { const dl = Math.abs(th.b[0] - lastB[0]) * Rm + Math.abs(th.b[1] - lastB[1]) * Ri; lastB = th.b.slice(); for (const t of trk) t.moved(dl); const Ms = partMaps(D, jointQs(D, st, [])); return trk.map(t => t.min(Ms)); };
+  const lerpB = (a, b, t) => [a[0] + (b[0] - a[0]) * t, a[1] + (b[1] - a[1]) * t];
+  // (the ways it can swing, those whose straight tip lands nearest the aim tried first; the best of the first three that touch)
+  const cands = []; for (let k = 0; k < 8; k++) for (const deg of [15, 35, 55, 75]) { const ph = k / 8 * Math.PI * 2, ax = e1.clone().multiplyScalar(Math.cos(ph)).addScaledVector(e2, Math.sin(ph));
+    cands.push({ ax, deg, d: cmc.clone().addScaledVector(d0.clone().applyAxisAngle(ax, deg * DEG), L).distanceTo(A) }); }
+  cands.sort((a, b) => a.d - b.d);
+  let best = null, found = 0;
+  for (const { ax, deg } of cands) { if (found >= 3) break;
+    th.axis = ax; th.ang = deg * DEG; th.dir = d0.clone(); th.p = 1; th.b = [0, 0]; th.roll = 0; trk = [...segs, fit.web].map(l => tracker(D, S, T, s, l)); lastB = [0, 0];
+    const q = new THREE.Quaternion().setFromAxisAngle(ax, th.ang), d1 = d0.clone().applyQuaternion(q), tipS = cmc.clone().addScaledVector(d1, L), near = nearestOn(S, T, s, tipS);
+    if (near) { const pad = fit.padN.clone().applyQuaternion(q), want = near.clone().sub(tipS); want.addScaledVector(d1, -want.dot(d1)); pad.addScaledVector(d1, -pad.dot(d1));
+      if (want.lengthSq() > 1e-10 && pad.lengthSq() > 1e-10) { let r = pad.angleTo(want); if (pad.clone().cross(want).dot(d1) < 0) r = -r; th.roll = THREE.MathUtils.clamp(r, -80 * DEG, 80 * DEG); } }
+    // (m: its three bones' distances, then the web's (fitHand): never pushed half a millimetre into it)
+    let m = sdSeg(); if (Math.min(m[0], m[1], m[2]) < 0 || m[3] < -0.0005) continue;      // (inside from the start)
+    let hit = Math.min(m[1], m[2]) < GAP;
+    for (let it = 0; it < 16 && !hit; it++) { const pb = th.b.slice(); th.b = [Math.min(60 * DEG, pb[0] + 4 * DEG), Math.min(80 * DEG, pb[1] + 5 * DEG)];
+      if (th.b[0] === pb[0] && th.b[1] === pb[1]) break; m = sdSeg(); if (m[0] < 0 || m[3] < -0.0005) break;
+      if (Math.min(m[1], m[2]) < GAP) { hit = true; const now = th.b.slice(); let lo = 0, hi = 1; for (let h = 0; h < 6; h++) { const t = (lo + hi) / 2; th.b = lerpB(pb, now, t); const mm = sdSeg(); if (Math.min(mm[1], mm[2]) < GAP) hi = t; else lo = t; } th.b = lerpB(pb, now, lo); } }
+    if (!hit || Math.min(...sdSeg()) < -0.0005) continue;
+    found++; const score = thumbTip(D, st).distanceTo(A) + 0.01 * deg / 75;
+    if (!best || score < best.score) best = { score, axis: ax.clone(), ang: th.ang, roll: th.roll, b: th.b.slice() };
+  }
+  if (!best || best.score >= beat) return false;
+  th.axis = best.axis; th.ang = best.ang; th.roll = best.roll; th.p = 1; th.b = best.b; res.contact.push({ d: 0, seg: 2 }); return true;
+}
+// close one finger on the thing: its three joints together at the mode's ratio; when one of its bones meets the surface,
+// that joint and those behind it stop there, the rest carry on (a wrap); out of the way first if it starts inside
+function closeFinger(D, fit, S, T, s, st, d, mode, res) {
+  const f = st.f[d - 1];
+  const segs = [0, 1, 2].map(k => fit.byPart[1 + d * 3 + k]);
+  // (how far a joint's turn can move the skin beyond it, at most: from the joint to the finger's end)
+  const reach = [0, 1, 2].map(k => D.piv[d * 3 + k].distanceTo(new THREE.Vector3(...D.h.fingers[DIGITS_F[d]].tip)) + 0.012);
+  // (each point's floor lowered by each joint's turn times its own distance from that joint: the skin by the knuckle
+  // hardly moves as the finger bends, so it's measured again far less often)
+  const trk = segs.map((L, k) => tracker(D, S, T, s, L, jointRad(D, fit, d, k, L))); let lastB = f.b.slice();
+  const qs = [], dj = [0, 0, 0], eval_ = () => { for (let k = 0; k < 3; k++) dj[k] = Math.abs(f.b[k] - lastB[k]); lastB = f.b.slice(); for (const t of trk) t.moved(dj);
+    qs.length = 0; const Ms = partMaps(D, jointQs(D, st, qs)); return trk.map(t => t.min(Ms)); };
+  // (inside to begin with: straightened, back a little past straight if need be (a finger curled in the scan, as far
+  // back as straight and a little past it: Aidan's first finger was left in a banana); still inside (a bag's body past
+  // the fingers' ends): curled the other way until it's out of it)
+  const b0 = f.b.slice(); let m = eval_();
+  if (mode.keep) { const k = m.indexOf(Math.min(...m)); if (m[k] > -0.0005 && m[k] < GAP + 0.0015) { res.contact.push({ d, seg: k }); return; } }
+  const back = -Math.max(25, Math.min(50, fit.rc[d] + 12)) * DEG;
+  for (let it = 0; it < 20 && Math.min(...m) < GAP; it++) { for (let k = 0; k < 3; k++) f.b[k] = Math.max(back, f.b[k] - 3 * DEG * mode.r[k]); m = eval_(); }
+  if (Math.min(...m) < 0) { f.b = b0.slice(); m = eval_(); for (let it = 0; it < 40 && Math.min(...m) < GAP; it++) { for (let k = 0; k < 3; k++) f.b[k] = Math.min(FULL[k], f.b[k] + 3 * DEG * mode.r[k]); m = eval_(); } }
+  let lim = mode.lim.map(x => x * DEG), touched = false; const locked = [false, false, false];
+  // (only the bones that move are tested: a bone stops moving once its joint and those behind it have stopped)
+  const free = () => { let k = 0; while (k < 3 && locked[k]) k++; return k; }, hitOf = (m) => { for (let k = free(); k < 3; k++) if (m[k] < GAP) return k; return -1; };
+  // (a finger that should end up on it and hasn't by the hold's own limits curls on as far as a finger goes: round a
+  // thin thing, or shut into the palm beside it (tucked: never left out straight in the air))
+  for (let it = 0; it < 200; it++) {
+    // (each step no bigger than the skin's distance from the thing allows: never through a thin sheet (a kebab's paper)
+    // between one step and the next)
+    let near = Infinity, sw = 0; for (let k = free(); k < 3; k++) near = Math.min(near, m[k]); for (let k = 0; k < 3; k++) if (!locked[k] && f.b[k] < lim[k]) sw += mode.r[k] * reach[k];
+    const STEP = sw > 0 ? Math.min(10 * DEG, Math.max(0.4 * DEG, (near - 0.8 * GAP) / sw)) : 3 * DEG;
+    const prev = f.b.slice(); let moved = false;
+    for (let k = 0; k < 3; k++) if (!locked[k] && f.b[k] < lim[k]) { f.b[k] = Math.min(lim[k], f.b[k] + STEP * mode.r[k]); moved = true; }
+    if (!moved) { if (!touched && mode.need && lim !== FULL) { lim = FULL; continue; } break; }
+    m = eval_(); const hit = hitOf(m);
+    if (hit >= 0) {
+      // (back to where it just touches: halving the step), then that bone and the joints behind it stop
+      const now = f.b.slice(); let a = 0, b = 1;
+      for (let h = 0; h < 7; h++) { const t = (a + b) / 2; for (let k = 0; k < 3; k++) f.b[k] = prev[k] + (now[k] - prev[k]) * t; if (hitOf(eval_()) >= 0) b = t; else a = t; }
+      for (let k = 0; k < 3; k++) f.b[k] = prev[k] + (now[k] - prev[k]) * a;
+      m = eval_(); let deepest = hit; for (let k = free(); k < 3; k++) if (m[k] < GAP + 0.0005) deepest = Math.max(deepest, k);
+      for (let k = 0; k <= deepest; k++) locked[k] = true;
+      res.contact.push({ d, seg: deepest }); touched = true;
+      if (locked[2]) break;
+    }
+  }
+  if (!touched) (res.tuck || (res.tuck = [])).push(d);
+}
+// (the skin between two fingers goes partly with each (Lewis's middle fingertip with his ring finger), so a finger shut
+// after another can pull that one off the thing or push it in: each shut again where that happened, until none moves)
+function settle(D, fit, S, T, s, st, spec, res) {
+  for (let pass = 0; pass < 3; pass++) {
+    let redo = false;
+    for (let d = 1; d < 5; d++) {
+      const Ms = partMaps(D, jointQs(D, st, [])); let m = Infinity; for (let k = 0; k < 3; k++) m = Math.min(m, minSD(D, S, T, s, Ms, fit.byPart[1 + d * 3 + k]));
+      const on = res.contact.some(c => c.d === d);
+      if (!(m < -0.0005 || (on && m > GAP + 0.0008))) continue;
+      res.contact = res.contact.filter(c => c.d !== d); if (res.tuck) res.tuck = res.tuck.filter(x => x !== d);
+      closeFinger(D, fit, S, T, s, st, d, modeOf(spec, d), res); redo = true;
+    }
+    if (!redo) break;
+  }
+}
+const DIGITS_F = ['thumb', 'index', 'middle', 'ring', 'little'];
+const FULL = [95, 110, 85].map(x => x * DEG);      // (as far as a finger bends: knuckle, middle, end)
+// (the thumb straight (as it is in the scan) along the line from its base to a point, its pad turned to face a way)
+function placeThumb(D, fit, st, target, padTo) {
+  const th = st.th, cmc = D.piv[0], d0 = tipOf(D, 0).sub(cmc).normalize(), v1 = target.clone().sub(cmc).normalize(), ax = d0.clone().cross(v1);
+  th.axis = ax.lengthSq() > 1e-10 ? ax.normalize() : D.along.clone(); th.ang = Math.min(d0.angleTo(v1), 105 * DEG); th.dir = d0; th.p = 1; th.b = [0, 0]; th.roll = 0;
+  const q = new THREE.Quaternion().setFromAxisAngle(th.axis, th.ang), d1 = d0.clone().applyQuaternion(q), pad = fit.padN.clone().applyQuaternion(q);
+  const want = padTo.clone().addScaledVector(d1, -padTo.dot(d1)); pad.addScaledVector(d1, -pad.dot(d1));
+  if (want.lengthSq() > 1e-10 && pad.lengthSq() > 1e-10) { let r = pad.angleTo(want); if (pad.clone().cross(want).dot(d1) < 0) r = -r; th.roll = THREE.MathUtils.clamp(r, -150 * DEG, 150 * DEG); }
+}
+// (the outward facing of the thing's surface at a point: the signed distance's slope)
+function normalAt(S, T, s, p) {
+  const e = 0.0015, f = (x, y, z) => sdT(S, T, s, [x, y, z]);
+  const g = new THREE.Vector3(f(p.x + e, p.y, p.z) - f(p.x - e, p.y, p.z), f(p.x, p.y + e, p.z) - f(p.x, p.y - e, p.z), f(p.x, p.y, p.z + e) - f(p.x, p.y, p.z - e));
+  return g.lengthSq() > 1e-14 ? g.normalize() : D_UP.clone();
+}
+const D_UP = new THREE.Vector3(0, 1, 0);
+const thumbGap = (D, fit, S, T, s, st) => { const Ms = partMaps(D, jointQs(D, st, [])); let m = Infinity; for (let p = 1; p <= 3; p++) m = Math.min(m, minSD(D, S, T, s, Ms, fit.thin[p])); return m; };
+// (that web of skin, as a gap: half a millimetre inside it reads as a touch, the palm's own touch (a millimetre and a
+// half off) as well clear)
+const webGap = (D, fit, S, T, s, st, Ms) => minSD(D, S, T, s, Ms || partMaps(D, jointQs(D, st, [])), fit.web) + GAP + 0.0005;
+// round a glass (or a ball): the thumb's line swept, in the plane square to the thing's length (L) and a little up it
+// to the height of the aim (A), from well round towards the wrist in to where it first meets the thing: its line then
+// lies along the near side, as a thumb does in a power grasp, ready to bend round it. Its pad turned to the thing all
+// the way. Never meeting it: wherever it came nearest
+function sweepThumb(D, fit, S, T, s, st, L, A, res) {
+  const cmc = D.piv[0], Lt = tipOf(D, 0).distanceTo(cmc), eA = D.along.clone().negate(); eA.addScaledVector(L, -eA.dot(L)).normalize();
+  const eN = D.palm.clone().addScaledVector(L, -D.palm.dot(L)); eN.addScaledVector(eA, -eN.dot(eA)).normalize();
+  const el = Math.asin(THREE.MathUtils.clamp(A.clone().sub(cmc).dot(L) / Lt, -0.7, 0.7)), G = A.clone();
+  const at = (psi) => { const dir = eN.clone().multiplyScalar(Math.cos(psi)).addScaledVector(eA, Math.sin(psi)).multiplyScalar(Math.cos(el)).addScaledVector(L, Math.sin(el)).normalize();
+    const mid = cmc.clone().addScaledVector(dir, 0.6 * Lt), nr = nearestOn(S, T, s, mid);
+    placeThumb(D, fit, st, cmc.clone().addScaledVector(dir, Lt), (nr || G).clone().sub(mid)); return Math.min(thumbGap(D, fit, S, T, s, st), webGap(D, fit, S, T, s, st)); };
+  let clear = 80 * DEG, g = at(clear); if (g < GAP) return false;
+  let hit = null, best = clear, bg = g;
+  for (let p = clear - 6 * DEG; p >= -45 * DEG; p -= 6 * DEG) { g = at(p); if (g < GAP) { hit = p; break; } if (g < bg) { bg = g; best = p; } clear = p; }
+  if (hit === null) { at(best); return true; }
+  for (let i = 0; i < 6; i++) { const m = (clear + hit) / 2; if (at(m) < GAP) hit = m; else clear = m; }
+  at(clear); res.contact.push({ d: 0, seg: 0 }); return true;
+}
+// the thumb's pad put on a point of a face (A), facing into it (-nrm), as a pinching thumb's is: its two joints bent a
+// little (more for a near point, less for a far one, within the job's limits), then the whole thumb turned at its base
+// so its pad lands there, facing the right way. False if that would take a turn no thumb makes
+function padThumb(D, fit, S, T, s, st, A, nrm, lim) {
+  const th = st.th, cmc = D.piv[0], tipB = tipOf(D, 0), d0 = tipB.clone().sub(cmc).normalize(), Mod = D.h.model;
+  const mid = D.piv[2].clone().lerp(tipB, 0.55), pn = fit.padN; let r = 0;
+  for (const q of fit.byPart[3]) r = Math.max(r, (Mod.P[q * 3] - mid.x) * pn.x + (Mod.P[q * 3 + 1] - mid.y) * pn.y + (Mod.P[q * 3 + 2] - mid.z) * pn.z);
+  const pad0 = mid.clone().addScaledVector(pn, r), A2 = A.clone().addScaledVector(nrm, GAP + 0.0005), dA = A2.distanceTo(cmc);
+  const q1 = new THREE.Quaternion(), q2 = new THREE.Quaternion();
+  const bent = (f) => { q1.setFromAxisAngle(D.ax[1], f * lim[0] * DEG); q2.setFromAxisAngle(D.ax[2], f * lim[1] * DEG);
+    const p = pad0.clone().sub(D.piv[2]).applyQuaternion(q2).add(D.piv[2]).sub(D.piv[1]).applyQuaternion(q1).add(D.piv[1]);
+    return { p, n: pn.clone().applyQuaternion(q2).applyQuaternion(q1) }; };
+  let lo = 0, hi = 1, f = 0;
+  if (bent(0).p.distanceTo(cmc) <= dA) f = 0; else if (bent(1).p.distanceTo(cmc) >= dA) f = 1;
+  else { for (let i = 0; i < 12; i++) { const m = (lo + hi) / 2; if (bent(m).p.distanceTo(cmc) > dA) lo = m; else hi = m; } f = (lo + hi) / 2; }
+  const B = bent(f), R = rowsFrom(B.p.clone().sub(cmc), A2.clone().sub(cmc), B.n, nrm.clone().negate());
+  const Q = new THREE.Quaternion().setFromRotationMatrix(new THREE.Matrix4().set(R[0], R[1], R[2], 0, R[3], R[4], R[5], 0, R[6], R[7], R[8], 0, 0, 0, 0, 1));
+  const d1 = d0.clone().applyQuaternion(Q), sw = new THREE.Quaternion().setFromUnitVectors(d0, d1), rq = Q.clone().multiply(sw.clone().invert());
+  let roll = 2 * Math.acos(THREE.MathUtils.clamp(rq.w, -1, 1)); if (roll > Math.PI) roll -= 2 * Math.PI; if (rq.x * d1.x + rq.y * d1.y + rq.z * d1.z < 0) roll = -roll;
+  const ang = 2 * Math.acos(THREE.MathUtils.clamp(sw.w, -1, 1)), ax = new THREE.Vector3(sw.x, sw.y, sw.z);
+  if (ang > 115 * DEG || Math.abs(roll) > 150 * DEG) return false;
+  th.axis = ax.lengthSq() > 1e-12 ? ax.normalize() : D.along.clone(); th.ang = ang; th.dir = d0; th.p = 1; th.roll = roll; th.b = [f * lim[0] * DEG, f * lim[1] * DEG];
+  return thumbGap(D, fit, S, T, s, st) > -0.0005 && webGap(D, fit, S, T, s, st) > GAP;
+}
+// onto a face: the thumb straight, along the line to just off the face over the aim (A), its pad to the face, as close
+// as it can be without touching (then it bends down onto it)
+function pressThumb(D, fit, S, T, s, st, A, nrm, res) {
+  for (const h of [0.006, 0.011, 0.018, 0.027, 0.038, 0.052]) { placeThumb(D, fit, st, A.clone().addScaledVector(nrm, h), nrm.clone().negate()); if (thumbGap(D, fit, S, T, s, st) >= GAP && webGap(D, fit, S, T, s, st) >= GAP) return true; }
+  return false;
+}
+function closeThumb(D, fit, S, T, s, st, spec, res, u) {
+  const th = st.th, segs = [1, 2, 3].map(p => fit.byPart[p]), jn = spec.dig[0], job = THUMB[jn] || THUMB.rest;
+  const eval_ = () => { const Ms = partMaps(D, jointQs(D, st, [])); return Math.min(...segs.map(L => minSD(D, S, T, s, Ms, L)), webGap(D, fit, S, T, s, st, Ms)); };
+  // placed for its job: round a glass or a ball, swept in from round the near side to where it first meets it (its
+  // line then lies along the side); onto a face (a pinch's far face, a handle's top), held just off it, its pad to it
+  let placed = false;
+  if (th.A && (jn === 'wrap' || jn === 'oppose')) placed = sweepThumb(D, fit, S, T, s, st, jn === 'wrap' && spec.m1 ? rowsMul(T.R, iAx(spec.m1[0])).normalize() : D.across.clone(), th.A, res);
+  else if (th.A && jn !== 'rest') { const nrm = u || normalAt(S, T, s, th.A); placed = padThumb(D, fit, S, T, s, st, th.A, nrm, job.lim) || pressThumb(D, fit, S, T, s, st, th.A, nrm, res); }
+  if (!placed) {
+    // (inside from the start: left where it is, swung back out a little at most)
+    if (eval_() < GAP) { th.p = 0; th.b = [0, 0]; return; }
+    // the swing, in steps (none bigger than the gap left allows), to the first touch
+    const R = D.piv[0].distanceTo(tipOf(D, 0)) + 0.012;
+    let prev = 0, g0 = eval_(); for (let p = 0, it = 0; p < 1 && it < 200; it++) { p = Math.min(1, p + Math.min(0.05, Math.max(0.005, (g0 - 0.8 * GAP) / Math.max(1e-3, th.ang * R)))); th.p = p; g0 = eval_();
+      if (g0 < GAP) { let a = prev, b = p; for (let h = 0; h < 7; h++) { th.p = (a + b) / 2; if (eval_() < GAP) b = th.p; else a = th.p; } th.p = a; res.contact.push({ d: 0, seg: 0 }); break; } prev = p; if (p >= 1) break; }
+  }
+  // then its two joints bend until it touches (or as far as they go): the first bone that touches stops the joint
+  // behind it, the end one carries on
+  const lim = job.lim.map(x => x * DEG), ev2 = () => { const Ms = partMaps(D, jointQs(D, st, [])); return [minSD(D, S, T, s, Ms, segs[1]), minSD(D, S, T, s, Ms, segs[2]), webGap(D, fit, S, T, s, st, Ms)]; };
+  const base = ev2(), lk = [false, false], hitOf = (m) => (m[2] < Math.min(GAP, base[2] - 1e-4) ? 1 : !lk[0] && m[0] < Math.min(GAP, base[0] - 1e-4) ? 0 : m[1] < Math.min(GAP, base[1] - 1e-4) ? 1 : -1);
+  const Rm = D.piv[1].distanceTo(new THREE.Vector3(...D.h.thumb.tip)) + 0.012, Ri = D.piv[2].distanceTo(new THREE.Vector3(...D.h.thumb.tip)) + 0.012; let mb = base;
+  for (let it = 0; it < 120; it++) { const pb = th.b.slice(), k = Math.min(1, Math.max(0.15, (Math.min(lk[0] ? 1 : mb[0], mb[1]) - 0.8 * GAP) / ((lk[0] ? 0 : 3 * DEG * Rm) + 3.3 * DEG * Ri)));
+    if (!lk[0]) th.b[0] = Math.min(lim[0], th.b[0] + 3 * DEG * k); th.b[1] = Math.min(lim[1], th.b[1] + 3.3 * DEG * k);
+    if (th.b[0] === pb[0] && th.b[1] === pb[1]) break;
+    mb = ev2(); const h0 = hitOf(mb);
+    if (h0 >= 0) { const now = th.b.slice(); let a = 0, b = 1; for (let h = 0; h < 7; h++) { const t = (a + b) / 2; th.b = [pb[0] + (now[0] - pb[0]) * t, pb[1] + (now[1] - pb[1]) * t]; if (hitOf(ev2()) >= 0) b = t; else a = t; }
+      th.b = [pb[0] + (now[0] - pb[0]) * a, pb[1] + (now[1] - pb[1]) * a]; res.contact.push({ d: 0, seg: 1 + h0 }); if (h0 === 1) break; lk[0] = true; } }
+}
+
+
+// ======================================================================= HOLDING
+// holdItem(rag, side, obj, type, opts): call each frame while the hand holds it (side 'lArmR' / 'lArmL'). The thing then
+// rides on the hand (placed in the body's own update, after the hand: never a frame behind), and the hand takes it as
+// a hand does (docs/characters/animation_principles.md): it opens wider than the thing first (the anticipation:
+// Jeannerod's maximum grip aperture), the thumb already turned to oppose; then the fingers close round it one after
+// another, first finger to little (the cascade); then the wrist settles it upright with a little overshoot (the
+// follow-through). Let go (not called for a frame or two, or releaseItem), the fingers open off it and relax.
+// opts: up (false: never kept upright), aim ({ axis: '-z', at: a point: that axis of the thing turned to it, e.g. a
+// phone's screen to the eyes}), key (the surface's cache name if not the type), eat (0-1: how far it's come up to the
+// mouth, for a body with no eating clip)
+const BAKES = new Map(), _m4 = new THREE.Matrix4(), _m42 = new THREE.Matrix4(), _q4 = new THREE.Quaternion(), _q5 = new THREE.Quaternion(), _v4 = new THREE.Vector3(), _v5 = new THREE.Vector3(), _v6 = new THREE.Vector3(), _s4 = new THREE.Vector3();
+export const gripStats = { bakes: 0, ms: 0, worst: 0 };
+// (sessionStorage rs_grips = '0': none of it, the way things were held before 2.31.274: placed at the hand, as it is)
+const OFF = (() => { try { return sessionStorage.getItem('rs_grips') === '0'; } catch (e) { return false; } })();
+export function holdItem(rag, side, obj, type, opts = {}) {
+  const spec = GRIPS[type]; if (!rag || !obj || !spec || OFF) return null;
+  const H = rag.holds || (rag.holds = {}); let h = H[side];
+  // (its surface's name: the type, and its variant where it has one (a whisky bottle isn't a vodka bottle))
+  const v = obj.userData && obj.userData.variant, key = opts.key || (v ? type + '#' + v : type);
+  if (!h || h.obj !== obj || h.type !== type || h.key !== key) { if (h) endHold(rag, side, h); h = H[side] = { obj, type, spec, key, t: 0, out: 0, opts, bake: null, scale: -1, fw: 0, fv: 0 }; }
+  h.opts = opts; h.seen = (rag.frameNo || 0); h.out = 0;
+  // (in the hand only once the hand can be fitted to it: till then (a body still loading its hands) the caller puts it at
+  // the hand itself. Taken as held before it could be fitted, nothing placed it: a pint left floating where it was last
+  // put, a metre from the hand of someone walking into the pub)
+  if (rag.digits && rag.digits[side]) bakeFor(rag, side, h); else simpleBake(rag, side, h);
+  return placed(rag, side, h) ? h : null;
+}
+// (whether a hold puts its thing in the hand: fitted, and the hand's bone there to put it on: holdsPost)
+function placed(rag, side, h) { const hb = rag.handBone ? rag.handBone[side] : -1; return !!(h && h.bake && hb >= 0 && rag.bones && rag.bones[hb]); }
+export function releaseItem(rag, side) { const h = rag && rag.holds && rag.holds[side]; if (h) h.out = h.out || 1e-6; }
+function endHold(rag, side, h) {
+  const hp = rag.handPose && rag.handPose[side]; if (hp) { hp.grip = null; hp.gw = null; hp.open = 0; if (h.bake && (h.spec.up || h.opts.aim || h.spec.bite || h.spec.drink)) hp.q.identity(); }
+  if (rag.holds) delete rag.holds[side];
+}
+// the thing's fitted place in this hand (worked out the first time, and again if it's been scaled)
+function bakeFor(rag, side, h) {
+  const s = Math.round(h.obj.scale.x * 20) / 20 || 1;
+  if (h.bake && h.scale === s) return h.bake;
+  const D = rag.digits && rag.digits[side]; if (!D) return null;
+  const key = rag.modelKey + '|' + side + '|' + h.key + '|' + s;
+  let b = BAKES.get(key);
+  if (!b) { const S = surfaceOf(h.key, h.obj, h.spec.abs ? new THREE.Vector3(...h.spec.abs) : null); if (!S) return null; b = fitGrip(D, S, h.spec, s);
+    if (!b || !b.T.elements.every(Number.isFinite)) { console.warn('grips: no fit for', h.type); return null; } BAKES.set(key, b);
+    gripStats.bakes++; gripStats.ms += b.ms; gripStats.worst = Math.max(gripStats.worst, b.pen); }
+  h.bake = b; h.scale = s; return b;
+}
+// the old bodies' hold (no finger bones: one curl for the fingers): the thing against the palm, the palm turned to it,
+// and, round something (a glass, a ball, a handle), the fingers curled as far as wraps them round it: a finger's
+// length round a circle its radius (a pint: about half way; a thin handle: a fist). Anything else, the hold's own curl
+function simpleBake(rag, side, h) {
+  if (h.bake) return h.bake;
+  const ax = rag.handAxes && rag.handAxes[side], c = rag.handC && rag.handC[side]; if (!ax) return null;
+  const spec = h.spec, S = surfaceOf(h.key, h.obj, spec.abs ? new THREE.Vector3(...spec.abs) : null); if (!S) return null; const gp = holdPoint(spec, S);
+  const w = ax.width.clone(), n = ax.palm.clone(), a = ax.along.clone(), D = { along: a, across: w, palm: n };
+  // (a precision grasp's thing: on the fingers' side of the palm, its face to the palm)
+  const m1 = spec.m1 || [spec.into || '+x', 'a'], m2 = spec.m2 || [spec.face || '-y', '-n'];
+  const f1 = tilted(D, hAx(D, m1[1]), spec), R = new THREE.Matrix4(), Rr = rowsFrom(iAx(m1[0]), f1, iAx(m2[0]), hAx(D, m2[1]));
+  R.set(Rr[0], Rr[1], Rr[2], 0, Rr[3], Rr[4], Rr[5], 0, Rr[6], Rr[7], Rr[8], 0, 0, 0, 0, 1);
+  // (out from the palm by the thing's depth below its hold point, along the palm's facing)
+  const ctr = (c || ax.wrist).clone(); let depth = 0.02;
+  { const inv = R.clone().transpose(), d = n.clone().negate().applyMatrix4(inv); let best = 0; for (let i = 0; i < S.n; i += 7) { const x = S.P[i * 3] - gp.x, y = S.P[i * 3 + 1] - gp.y, z = S.P[i * 3 + 2] - gp.z; best = Math.max(best, -(x * d.x + y * d.y + z * d.z)); } depth = best; }
+  const p = ctr.addScaledVector(n, 0.012 + depth).sub(gp.clone().applyMatrix4(R));
+  R.setPosition(p);
+  const round = ['wrap', 'sphere', 'handle', 'hook', 'cradle', 'trigger'].includes(spec.fam), k = rag.height || 1.7;
+  const curl = round ? THREE.MathUtils.clamp(0.052 * k / Math.max(0.008, depth) / 4.5, 0.15, 1) : spec.curl || 0.35;
+  h.bake = { T: R, q: null, simple: true, curl }; return h.bake;
+}
+// ---- each frame, inside the body's own update (ragdoll.js sync): first (before the hands are placed) the fingers and
+// the wrist (turned to keep the thing upright or aimed, or to the mouth), then (after) the thing put in the hand
+const Y = new THREE.Vector3(0, 1, 0), _fx = new THREE.Quaternion(), _v7 = new THREE.Vector3(), _v8 = new THREE.Vector3(), _v9 = new THREE.Vector3();
+const sstep = THREE.MathUtils.smoothstep, ease = (x) => (x <= 0 ? 0 : x >= 1 ? 1 : x * x * x * (x * (x * 6 - 15) + 10));
+// (when each digit starts to close, after the hand's opened: thumb, then first finger to little; and how long it takes)
+const CLOSE_AT = [0.1, 0.12, 0.145, 0.17, 0.195], CLOSE_T = 0.17, OPEN_T = 0.12, LET_GO = 0.22;
+export function holdsPre(rag, dt) {
+  const H = rag.holds; if (!H) return;
+  for (const side in H) {
+    const h = H[side], hp = rag.handPose && rag.handPose[side]; if (!hp) continue;
+    // (let go: not held this frame or the last, or released: the fingers open, then it's done)
+    if (!h.out && (rag.frameNo || 0) - h.seen > 2) h.out = 1e-6;
+    const tick = h.lastF !== rag.frameNo; if (tick) { h.lastF = rag.frameNo; h.t += dt; if (h.out) h.out += dt; }      // (once a frame, however often the body's placed)
+    const b = rag.digits && rag.digits[side] ? bakeFor(rag, side, h) : simpleBake(rag, side, h); if (!b) continue;
+    const k = h.out ? Math.max(0, 1 - h.out / LET_GO) : 1;
+    // the fingers: open wide, then each closing in turn; opening again off it as it's let go
+    if (b.q) { hp.grip = b.q; const gw = hp.gw && hp.gw.length === 5 ? hp.gw : (hp.gw = new Float32Array(5));
+      for (let d = 0; d < 5; d++) gw[d] = ease((h.t - CLOSE_AT[d]) / CLOSE_T) * k;
+      hp.open = h.out ? 0.6 * Math.sin(Math.PI * Math.min(1, h.out / LET_GO)) : sstep(h.t, 0, OPEN_T); }
+    else { const c = b.curl == null ? h.spec.curl || 0.4 : b.curl; hp.curl += (c * k - hp.curl) * Math.min(1, dt * 14); hp.mid = hp.curl; }
+    if (h.out && k <= 0) { endHold(rag, side, h); continue; }
+    // the wrist: kept so the thing stays upright (a drink), aimed (a phone at the eyes) or tipped to the mouth; eased
+    // in on a spring as it's taken, a touch past and back (the follow-through)
+    const o = h.opts, up = o.up === false ? null : h.spec.up, aim = o.aim;
+    if (!up && !aim && !h.spec.bite && !h.spec.drink) continue;
+    if (tick) { const tg = h.out ? 0 : 1, W = 15, Z = 0.62, st = Math.min(dt, 1 / 20); h.fv += (W * W * (tg - h.fw) - 2 * Z * W * h.fv) * st; h.fw += h.fv * st; }
+    const part = rag.parts[side], body = part.body, bone = rag.bones[rag.list.indexOf(part)];
+    // (the forearm's own line: from the elbow to the point the hand turns about at the wrist. Rolled about that line,
+    // neither end of it moves: rolled about the middle of the arm's capsule instead, the wrist came 7mm off the hand
+    // as an arm swung running with a pint)
+    const ax = rag.handAxes && rag.handAxes[side], el = part.def.a, fl = ax ? _v7.copy(ax.wrist).sub(el).normalize() : _v7.copy(part.def.dir);
+    rag.group.updateWorldMatrix(true, false); const gq = rag.group.getWorldQuaternion(_q4);
+    // (the thing's turn now, in the world: the group's, the forearm's, the wrist's, its place in the hand)
+    const fq = _q5.set(body.quaternion.x, body.quaternion.y, body.quaternion.z, body.quaternion.w);
+    const Tq = new THREE.Quaternion().setFromRotationMatrix(b.T), wq = gq.clone().multiply(fq), cur = wq.clone().multiply(hp.q).multiply(Tq);
+    const fix = new THREE.Quaternion();
+    if (aim && aim.at) { const ax = iAx(aim.axis || '-z').applyQuaternion(cur), hand = rag.grip(side, _v6), want = _v5.copy(aim.at).sub(hand).normalize(); fix.setFromUnitVectors(ax, want); }
+    else if (up) { const ax = iAx(up).applyQuaternion(cur); fix.setFromUnitVectors(ax, Y); }
+    // (eating: as the hand comes up, a drink tipped to the lips (late: upright most of the way, then tipped as it
+    // arrives, Alt Murphy et al. 2006), or the bitten end turned to the mouth (sooner: it leads the way in))
+    const eat = rag.clips && rag.clips.cur === 'eat' ? rag.clips.reach() : (o.eat || 0);
+    if (eat > 0.001 && (h.spec.drink || h.spec.bite)) {
+      const mouth = mouthOf(rag, _v4), hand = rag.grip(side, _v6), to = _v5.copy(mouth).sub(hand); to.y = 0; if (to.lengthSq() < 1e-6) to.set(Math.sin(rag.yaw), 0, Math.cos(rag.yaw)); to.normalize();
+      const after = fix.clone().multiply(cur);
+      if (h.spec.drink) { const axis = new THREE.Vector3().crossVectors(Y, to).normalize(); fix.premultiply(new THREE.Quaternion().setFromAxisAngle(axis, -h.spec.drink * DEG * sstep(eat, 0.3, 0.95))); }
+      else { const S = BOXES.get(h.key); if (S) { const gp = holdPoint(h.spec, S), bp = holdPoint({ pt: h.spec.bite }, S); const dir = bp.sub(gp).applyQuaternion(after).normalize(), want = _v5.copy(mouth).sub(hand).normalize();
+        fix.premultiply(new THREE.Quaternion().identity().slerp(new THREE.Quaternion().setFromUnitVectors(dir, want), sstep(eat, 0.05, 0.8))); } }
+    }
+    _fx.identity().slerp(fix, Math.max(0, h.fw)); fix.copy(_fx);
+    // the turn this needs at the wrist (in the arm's own bind frame), split into the forearm's roll and the wrist's bend:
+    // as much as can be done by rolling the forearm is (as a person does), the wrist bends for the rest
+    let want = wq.clone().invert().multiply(fix).multiply(wq).multiply(hp.q);
+    if (!(eat > 0.001 && (h.spec.drink || h.spec.bite))) { const fa0 = fl, lu = iAx(aim && aim.at ? aim.axis || '-z' : up || '+y').applyQuaternion(Tq);
+      const u0 = lu.clone().applyQuaternion(hp.q), u1 = lu.clone().applyQuaternion(want);      // (that axis of the thing in the arm's frame: as it is, as it's wanted)
+      const p0 = u0.clone().addScaledVector(fa0, -u0.dot(fa0)), p1 = u1.clone().addScaledVector(fa0, -u1.dot(fa0));
+      if (p0.lengthSq() > 1e-4 && p1.lengthSq() > 1e-4) { let r = p0.angleTo(p1); if (p0.clone().cross(p1).dot(fa0) < 0) r = -r;
+        const roll = new THREE.Quaternion().setFromAxisAngle(fa0, r), rolled = roll.clone().multiply(hp.q), u2 = lu.clone().applyQuaternion(rolled);
+        want = new THREE.Quaternion().setFromUnitVectors(u2, u1).multiply(rolled); } }
+    // (want = swing x twist: the twist about the forearm's own line, the swing what's left; the wrist bends 70 degrees at most)
+    const fa = fl, dd = want.x * fa.x + want.y * fa.y + want.z * fa.z, tw = new THREE.Quaternion(fa.x * dd, fa.y * dd, fa.z * dd, want.w).normalize();
+    const swing = want.clone().multiply(tw.clone().invert()), ang = 2 * Math.acos(Math.min(1, Math.abs(swing.w)));
+    if (ang > 70 * DEG) swing.slerp(new THREE.Quaternion(), 1 - 70 * DEG / ang);
+    hp.q.copy(swing).multiply(tw);
+    // (the forearm rolls with it: its bone turned about its own line, the hand placed on it)
+    // (turned about the elbow (its line's other end), so the bone's moved as well as turned: the bind's elbow, from the
+    // bone's own middle, less the same turned)
+    if (bone) { const c = rag.rig ? rag.rig.centre[rag.list.indexOf(part)] : part.def.center, d = _v8.copy(el).sub(c);
+      bone.position.add(d.sub(_v9.copy(d).applyQuaternion(tw)).applyQuaternion(bone.quaternion)); bone.quaternion.multiply(tw); h.roll = tw; }
+  }
+}
+const _mo = new THREE.Vector3();
+function mouthOf(rag, out) { const k = rag.height / 1.68; rag.pos ? rag.pos('head', out) : out.set(0, 1.5, 0); return out.add(_mo.set(Math.sin(rag.yaw) * 0.1 * k, -0.07 * k, Math.cos(rag.yaw) * 0.1 * k)); }
+// after the hands: each thing into its hand (the hand bone's move of its bind, times the thing's place in it)
+export function holdsPost(rag) {
+  const H = rag.holds; if (!H) return;
+  rag.group.updateWorldMatrix(true, false);
+  for (const side in H) {
+    const h = H[side], b = h.bake; if (!b || h.out) continue;      // (let go: wherever it's put next, the fingers opening off it)
+    const hb = rag.handBone && rag.handBone[side]; const bone = hb >= 0 ? rag.bones[hb] : null; if (!bone) continue;
+    const c = rag.rig ? rag.rig.centre[hb] : rag.parts[side].def.center;
+    _m4.compose(bone.position, bone.quaternion, _s4.set(1, 1, 1)).multiply(_m42.makeTranslation(-c.x, -c.y, -c.z)).premultiply(rag.group.matrixWorld).multiply(b.T);
+    const o = h.obj; _m4.decompose(_v4, _q4, _s4);
+    if (o.parent && o.parent.matrixWorld && !o.parent.isScene) { o.parent.updateWorldMatrix(true, false); _m42.copy(o.parent.matrixWorld).invert(); _m4.premultiply(_m42); _m4.decompose(_v4, _q4, _s4); }
+    o.position.copy(_v4); o.quaternion.copy(_q4);
+    if (o.matrixAutoUpdate === false) o.updateMatrix();
+  }
+}
+// the hand's point a thing is at now (for anyone placing something else by it)
+export function holding(rag, side) { const h = rag && rag.holds && rag.holds[side]; return h && !h.out && placed(rag, side, h) ? h : null; }

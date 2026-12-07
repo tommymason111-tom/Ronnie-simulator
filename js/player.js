@@ -31,7 +31,14 @@ import { haptics } from './haptics.js';
 const STEP = 0.25;      // (the highest ledge you walk straight up onto)
 
 const HIST = 6;
-const _m = new THREE.Matrix4(), _s = new THREE.Vector3(), _v = new THREE.Vector3(), _v2 = new THREE.Vector3(), _q = new THREE.Quaternion(), _qi = new THREE.Quaternion();
+const _m = new THREE.Matrix4(), _s = new THREE.Vector3(), _v = new THREE.Vector3(), _v2 = new THREE.Vector3(), _q = new THREE.Quaternion(), _q3 = new THREE.Quaternion(), _v3 = new THREE.Vector3();
+// a tracked hand's wrist (WebXR: -Z along the hand to the fingers, +Y out of its back) to the grip space the holds are
+// in (hold.js: the fist round its Z, the palm to -X (+X on the left), the wrist up its +Y): grip X, Y, Z are the wrist's
+// Y, Z, X (on the left -Y, Z, -X)
+const WRIST_GRIP = { right: new THREE.Quaternion().setFromRotationMatrix(new THREE.Matrix4().makeBasis(new THREE.Vector3(0, 1, 0), new THREE.Vector3(0, 0, 1), new THREE.Vector3(1, 0, 0))),
+  left: new THREE.Quaternion().setFromRotationMatrix(new THREE.Matrix4().makeBasis(new THREE.Vector3(0, -1, 0), new THREE.Vector3(0, 0, 1), new THREE.Vector3(-1, 0, 0))) };
+// its hold (hold.js): always the same pose in the hand, its bitten side to you
+const holdOf = (it, side) => holdTransform(it.type, side, it.biteSide ? it.biteSide() : null);
 const _pv = new THREE.Vector3(), _pd = new THREE.Vector3(), _pw = new THREE.Vector3(), _pq = new THREE.Quaternion();
 const UP = new THREE.Vector3(0, 1, 0);
 const FLAT_REST = 1.45;   // on-screen hand: fist upright (controller-handle axis pointing up)
@@ -54,8 +61,6 @@ class Hand {
     this.vel = new THREE.Vector3();
     this.speed = 0;
     this.tracked = false;
-    this.offPos = new THREE.Vector3();
-    this.offQuat = new THREE.Quaternion();
     this.hist = Array.from({ length: HIST }, () => ({ p: new THREE.Vector3(), t: 0 }));
     this.hi = 0;
   }
@@ -334,14 +339,16 @@ export class Player {
     for (const h of this.hands) {
       const it = h.held; if (!it || it.dead || !h.tracked) continue;
       const o = it.obj;
-      if (h.isHand) {     // real tracked fingers do the holding: keep it where it was pinched
+      if (h.isHand) {     // real tracked fingers do the holding: between the finger and thumb that pinched it, the same way round every time
         const j = h.hand.joints, a = j['index-finger-tip'], b = j['thumb-tip'], w = j['wrist'];
         if (a && b && w) { a.getWorldPosition(h.pos); b.getWorldPosition(_v); h.pos.add(_v).multiplyScalar(0.5); w.getWorldQuaternion(h.quat); }
-        o.position.copy(h.offPos).applyQuaternion(h.quat).add(h.pos);
-        o.quaternion.copy(h.quat).multiply(h.offQuat);
+        const sd = h.handedness === 'left' ? 'left' : 'right', ht = holdOf(it, sd), gq = _q3.copy(h.quat).multiply(WRIST_GRIP[sd]);
+        // (its hold point (the middle of the fist's hole, or where flat food sits on the fist) on the pinch)
+        o.position.copy(ht.p).sub(_v3.fromArray(ht.at)).applyQuaternion(gq).add(h.pos);
+        o.quaternion.copy(gq).multiply(ht.q);
       } else {            // controller: it sits in the fist, fingers closed round it
         h.grip.matrixWorld.decompose(h.pos, h.quat, _s);
-        const ht = holdTransform(it.type, h.handedness === 'left' ? 'left' : 'right');
+        const ht = holdOf(it, h.handedness === 'left' ? 'left' : 'right');
         o.position.copy(ht.p).multiplyScalar(_s.x).applyQuaternion(h.quat).add(h.pos);
         o.quaternion.copy(h.quat).multiply(ht.q);
       }
@@ -351,7 +358,7 @@ export class Player {
       this.camera.updateMatrixWorld(true);
       this.flatGrip.updateMatrixWorld(true);
       this.flatGrip.matrixWorld.decompose(_v, _q, _s);
-      const ht = holdTransform(f.held.type, 'right'), o = f.held.obj;
+      const ht = holdOf(f.held, 'right'), o = f.held.obj;
       o.position.copy(ht.p).multiplyScalar(_s.x).applyQuaternion(_q).add(_v);
       o.quaternion.copy(_q).multiply(ht.q);
     }
@@ -394,11 +401,7 @@ export class Player {
       it.pos.copy(h.pos); it.prev.copy(h.pos); it.resting = false; it.shelf = false; this.items.onPointGrab && this.items.onPointGrab(it); }
     if (it.heldBy && it.heldBy !== h) { it.heldBy.held = null; }
     it.heldBy = h; h.held = it; it.resting = false;
-    it.vel.set(0, 0, 0);
-    _qi.copy(h.quat).invert();
-    h.offPos.subVectors(it.pos, h.pos).applyQuaternion(_qi);
-    if (h.offPos.length() > 0.03) h.offPos.setLength(0.03);  // pull it snugly into the hand
-    h.offQuat.copy(_qi).multiply(it.obj.quaternion);
+    it.vel.set(0, 0, 0); it.spin && it.spin.set(0, 0, 0);      // (into its one pose in the hand, whichever way it was: placeHeld)
     h.pulse(0.4, 30);
     this.onGrab && this.onGrab(it, h);
   }
@@ -544,7 +547,7 @@ export class Player {
     const f = this.flatHolder;
     if (f.held) this.flatDrop();
     if (it.heldBy && it.heldBy !== f) it.heldBy.held = null;
-    it.heldBy = f; f.held = it; it.resting = false; it.vel.set(0, 0, 0);
+    it.heldBy = f; f.held = it; it.resting = false; it.vel.set(0, 0, 0); it.spin && it.spin.set(0, 0, 0);
     this.onGrab && this.onGrab(it, f);
   }
 

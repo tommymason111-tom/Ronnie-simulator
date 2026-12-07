@@ -2295,7 +2295,8 @@ class SquadPuppet {
       if (pose.flat && side === 'R' && r.clips) { if (atMouth && !r.clips.busy()) r.clips.play('eat', 1.6);
         if (r.clips.busy()) { this.armW[side] = 0; const k = r.clips.reach(); if (k > 0.01) { this.ikDt = dt; this.reachArm(side, this.p.self && atMouth ? h : this.mouth(_b, pose), k, 1.5); } continue; } }
       const punching = this.swingT > 0 && (side === (this.swingSide || 'R') || !pose.flat);
-      if (!pose.flat || atMouth || swinging || punching || (this.gunArm && side === 'R')) this.armT[side] = 0.45;
+      // (and up to carry what they're holding (mpsync.js placeHeld: it's in this hand), not hung at their side)
+      if (!pose.flat || atMouth || swinging || punching || (this.gunArm && side === 'R') || (side === 'R' && performance.now() - (this.carry || -1e9) < 250)) this.armT[side] = 0.45;
       else this.armT[side] -= dt;
       let want = this.armT[side] > 0 ? 1 : 0;
       if (!pose.flat) this.armW[side] += (want - this.armW[side]) * Math.min(1, dt * (want ? 14 : 5));

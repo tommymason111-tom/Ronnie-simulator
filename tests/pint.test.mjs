@@ -5,7 +5,8 @@
 //   - every pint in the game is the shared one: a food pint (near and far), the squad's prop, Prop Hunt's pint, the emotes,
 //     Aidan's attack
 //   - held: the squad's pints (Aidan, Connor) are in the hand (within a few centimetres) and upright, fingers closed on it
-//     only as far as the scanned skin can take (no triangle stretched past 1.5x its area);
+//     only as far as the scanned skin can take (an old body: no triangle stretched past 1.5x its area; a rigged one, its
+//     fingers fitted round the glass: its skin stretched no more than by his own fist);
 //     an emote's pints (Connor's round, Aidan's Guinness dream) are in the hand and upright until he drinks, tipped while
 //     he drinks, and the level drops
 //   - Aidan's attack: his hand brings the pint in, it tips and drains, the moustache, the dizzy
@@ -61,19 +62,39 @@ export default async function () {
     C.ok(h.length >= 2, 'Aidan and Connor aren\'t carrying their pints');
     for (const r of h) { C.ok(r.worst < 0.085, `${r.id}'s pint isn't in his hand (${r.worst}m from the middle of it)`); C.ok(r.worst > 0.02, `${r.id}'s pint is through his palm (${r.worst}m from the middle of it)`);
       C.ok(r.tilt < 0.05, `${r.id}'s pint isn't upright (${r.tilt} rad)`); C.ok(r.curl === null || r.curl > 0.02, `${r.id}'s fingers aren't closed on his pint (curl ${r.curl})`); }
-    // ---- the fingers round the glass don't tear the scanned skin: no triangle of the hand stretched past 1.5x its area
-    const st = await p.evaluate(async () => { const T = RS.THREE, { GLASS_CURL } = await import('/js/squad.js'), out = [];
-      for (const c of RS.cast.filter(c => c.prop && c.rag.handPose && c.rag.handPose.lArmR && !['phone', 'rod', 'jug'].includes(c.def && c.def.look.prop))) {
-        const rag = c.rag, mesh = rag.mesh, g = mesh.geometry, si = g.attributes.skinIndex, sw = g.attributes.skinWeight, idx = g.index.array, fb = new Set();
-        rag.extraBones.forEach((eb, j) => { if (eb.name === 'lArmR' && eb.kind !== 'hand') fb.add(rag.defs.length + j); });
+    // ---- the fingers round the glass don't tear the scanned skin. An old body (no finger bones: its fingers curled by
+    // GLASS_CURL): no triangle of the hand stretched past 1.5x its area. A rigged one (each finger on its own three joints,
+    // shut round the glass by js/grips.js, as far as the glass, never by how much the skin can take): its hand's skin as
+    // held, against the same hand open, stretched no more than by his own fist (a scan's fingers and thumb are joined in
+    // places by skin between them, which any hand that closes stretches: the most any side of a triangle grows, and how
+    // many triangles grow past 1.5x their area)
+    const st = await p.evaluate(async () => { const T = RS.THREE, { GLASS_CURL } = await import('/js/squad.js'), out = [], all = sessionStorage.getItem('rs_rigall');
+      sessionStorage.setItem('rs_rigall', '1');      // (a rigged body's skin worked out as it's synced, not when next drawn: it's measured straight after)
+      try { for (const c of RS.cast.filter(c => c.prop && c.rag.handPose && c.rag.handPose.lArmR && !['phone', 'rod', 'jug'].includes(c.def && c.def.look.prop))) {
+        const rag = c.rag, mesh = rag.mesh, g = mesh.geometry, si = g.attributes.skinIndex, sw = g.attributes.skinWeight, idx = g.index.array, fb = new Set(), D = rag.digits && rag.digits.lArmR;
+        if (D) for (const k in D.h.roles) fb.add(D.h.roles[k]);      // (the right hand's digit bones: js/handrig.js)
+        else rag.extraBones.forEach((eb, j) => { if (eb.name === 'lArmR' && eb.kind !== 'hand') fb.add(rag.defs.length + j); });
         const tris = []; for (let f = 0; f < idx.length; f += 3) { let k = 0; for (let v = 0; v < 3; v++) for (let s2 = 0; s2 < 4; s2++) if (fb.has(si.getComponent(idx[f + v], s2)) && sw.getComponent(idx[f + v], s2) > 0.01) k = 1; if (k) tris.push(f); }
-        const a = new T.Vector3(), b2 = new T.Vector3(), c2 = new T.Vector3(), area = () => { RS.scene.updateMatrixWorld(true); mesh.skeleton.update(); return tris.map(f => { mesh.getVertexPosition(idx[f], a); mesh.getVertexPosition(idx[f + 1], b2); mesh.getVertexPosition(idx[f + 2], c2); return b2.sub(a).cross(c2.sub(a)).length() / 2; }); };
-        const hp = rag.handPose.lArmR, was = hp.curl; hp.curl = 0; rag.sync(); const a0 = area(); hp.curl = GLASS_CURL; rag.sync(); const a1 = area(); hp.curl = was; rag.sync();
-        let mx = 0; a1.forEach((v, i) => { if (a0[i] > 1e-9) mx = Math.max(mx, v / a0[i]); }); out.push({ id: c.id, tris: tris.length, worst: +mx.toFixed(2), curl: GLASS_CURL }); }
+        const a = new T.Vector3(), b2 = new T.Vector3(), c2 = new T.Vector3(), shape = () => { RS.scene.updateMatrixWorld(true); mesh.skeleton.update(); return tris.map(f => { mesh.getVertexPosition(idx[f], a); mesh.getVertexPosition(idx[f + 1], b2); mesh.getVertexPosition(idx[f + 2], c2); return [a.distanceTo(b2), b2.distanceTo(c2), c2.distanceTo(a), b2.clone().sub(a).cross(c2.clone().sub(a)).length() / 2, a.clone()]; }); };
+        const hp = rag.handPose.lArmR, was = { curl: hp.curl, mid: hp.mid, grip: hp.grip, gw: hp.gw, open: hp.open, fc: hp.fc }, hs = rag.holds;
+        // (the hand without its hold (a hold sets the hand's pose as it's synced: js/grips.js holdsPre): open, and shut in a plain fist)
+        const plain = (cv) => { rag.holds = null; Object.assign(hp, { curl: cv, mid: cv, open: 0, grip: null, fc: null }); rag.sync(); const sh = shape(); rag.holds = hs; Object.assign(hp, was); return sh; };
+        const s0 = plain(0), sF = D ? plain(1) : null;
+        if (!D) hp.curl = GLASS_CURL; rag.sync(); const s1 = shape(); Object.assign(hp, was); rag.sync();
+        // (a shape against the open hand: the most any side of a triangle grew, how many grew past 1.5x their area, the most any did)
+        const vs = (sx) => { let grow = 0, over = 0, worst = 0, moved = 0; sx.forEach((v, i) => { const u = s0[i]; moved = Math.max(moved, u[4].distanceTo(v[4])); for (let e = 0; e < 3; e++) grow = Math.max(grow, v[e] - u[e]);
+          if (u[3] > 1e-9) { const r = v[3] / u[3]; worst = Math.max(worst, r); if (r > 1.5) over++; } }); return { grow: +(grow * 1000).toFixed(1), over: +(over / Math.max(1, tris.length)).toFixed(3), worst: +worst.toFixed(2), moved: +moved.toFixed(3) }; };
+        out.push({ id: c.id, rigged: !!D, held: !!(D && was.grip), tris: tris.length, ...vs(s1), fist: sF && (({ grow, over }) => ({ grow, over }))(vs(sF)), curl: D ? null : GLASS_CURL }); }
+      } finally { if (all === null) sessionStorage.removeItem('rs_rigall'); else sessionStorage.setItem('rs_rigall', all); }
       return out; });
     console.log('  finger skin:', JSON.stringify(st));
     C.ok(st.length >= 2 && st.every(r => r.tris > 50), `couldn't measure the fingers' skin: ${JSON.stringify(st)}`);
-    for (const r of st) C.ok(r.worst <= 1.5, `${r.id}'s fingers round the glass stretch the skin ${r.worst}x (keep it under 1.5x: GLASS_CURL in squad.js)`);
+    for (const r of st) {
+      if (!r.rigged) { C.ok(r.worst <= 1.5, `${r.id}'s fingers round the glass stretch the skin ${r.worst}x (keep it under 1.5x: GLASS_CURL in squad.js)`); continue; }
+      C.ok(r.held, `${r.id}'s fingers aren't fitted round his glass (js/grips.js)`);
+      C.ok(r.moved > 0.01, `${r.id}'s fingers didn't move between open and round the glass (${r.moved}m): the skin measured wasn't the one posed`);
+      C.ok(r.grow <= r.fist.grow + 1 && r.over <= r.fist.over + 0.01, `${r.id}'s fingers round the glass stretch his hand's skin more than his own fist does: a side ${r.grow}mm longer (a fist ${r.fist.grow}mm), ${(r.over * 100).toFixed(1)}% of it past 1.5x its area (a fist ${(r.fist.over * 100).toFixed(1)}%) (js/grips.js, js/handrig.js)`);
+    }
     // ---- the emotes: Connor's round (upright, in both hands), Aidan's Guinness dream (tipped when he drinks, the level drops)
     const e = await p.evaluate(async () => { const T = RS.THREE, P = RS.player, res = {};
       for (const [ch, em, secs] of [['connor', 'round', 2.4], ['aidan', 'guinness', 3.4]]) {

@@ -29,6 +29,7 @@ function toFloat(geo) { for (const k of Object.keys(geo.attributes)) { const a =
 import { characterGroup, GROUP } from './physics.js';
 import { skinCaps, charGeo, charMat, shellGeo } from './quality.js';      // (QUALITY TIERS: quality.js)
 import { rigOf, bindRig, syncRig, rigWorld } from './rig.js';      // (a model with its own skeleton)
+import { holdsPre, holdsPost } from './grips.js';      // (things held in the hands: their fit and place)
 
 // Every model is downloaded once (shared by every character that uses it), started as early as possible
 // (while you're still on the menu), and retried if the connection drops, so nobody turns up invisible.
@@ -1191,6 +1192,8 @@ export class Ragdoll {
       _hm.compose(_hp.set(b.position.x, b.position.y, b.position.z), _hq.set(b.quaternion.x, b.quaternion.y, b.quaternion.z, b.quaternion.w), _hs.set(1, 1, 1)).multiply(_hm2.makeTranslation(-c.x, -c.y, -c.z))
         .multiply(_hm3.makeTranslation(a.x, a.y, a.z).multiply(_pmR.makeScale(0.001, 0.001, 0.001)).multiply(_pmT.makeTranslation(-a.x, -a.y, -a.z))).multiply(_hm2.makeTranslation(c.x, c.y, c.z));
       _hm.decompose(bone.position, bone.quaternion, bone.scale); }
+    // (anything held: the wrist and forearm turned to keep it upright, or to bring it to the mouth: grips.js)
+    if (this.holds) holdsPre(this, Math.min(1 / 15, Math.max(0, this.lastDt || 1 / 60)));
     // the hands (and their fingers) ride on the forearms, turned at the wrist and curled at the knuckles as posed
     if (this.extraBones) this.extraBones.forEach((eb, j) => {
       const bone = this.bones[this.defs.length + j]; if (!bone) return; const b = this.parts[eb.name].body, c = this.parts[eb.name].def.center, ax = this.handAxes && this.handAxes[eb.name], hp = this.handPose && this.handPose[eb.name];
@@ -1202,7 +1205,7 @@ export class Ragdoll {
         _hm.multiply(_hm2.makeTranslation(c.x, c.y, c.z)); _hm.decompose(bone.position, bone.quaternion, bone.scale); return; }
       if (ax && hp) {
         if (hp.q.w < 0.99999) _hm.multiply(pivotM(ax.wrist, hp.q));
-        const curl = eb.kind === 'fingers' ? hp.curl : eb.kind === 'middle' ? hp.mid : 0;
+        const curl = this.digits ? 0 : eb.kind === 'fingers' ? hp.curl : eb.kind === 'middle' ? hp.mid : 0;      // (a rig's digits bend at their own joints: rig.js)
         if (curl) _hm.multiply(pivotM(ax.knuckle, _hq2.setFromAxisAngle(ax.width, curl * 1.55 * ax.curlSign)));
       }
       // a hand that's hidden (a gesture hand stands in for it) shrinks away into the wrist, not the middle of the arm
@@ -1212,6 +1215,7 @@ export class Ragdoll {
     if (this.rig) syncRig(this);      // (the rig's own bones: spine, neck, twists, toes, and a detailed rig's skin bones)
     this.applyScale();
     if (this.rig) rigWorld(this);
+    if (this.holds) holdsPost(this);      // (and the things in the hands, on them)
     this.cullBounds();
   }
   // only drawn while it's in view: each frame, a ball round where the body really is (from its parts, with room for the

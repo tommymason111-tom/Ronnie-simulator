@@ -77,8 +77,19 @@ const SPEC = {
 
 const cache = {};
 const _a = new THREE.Vector3(), _u = new THREE.Vector3(), _w = new THREE.Vector3(), _m1 = new THREE.Matrix4(), _m2 = new THREE.Matrix4(), _q = new THREE.Quaternion();
-export function holdTransform(type, side = 'right') {
-  const key = type + side;
+// Each thing sits in the hand one way only (the owner, 2026-12-06): however it was picked up, from whatever side, and
+// whichever way you then turn, it's always this pose in the fist, so it never turns in your hand. And a food's bitten
+// side (bite: its direction in the food's own frame, foods.js Item.biteSide) is turned to face you, as when you've
+// really bitten it: about the fist's own line (the one way it can turn and stay in the grip), towards your eyes. Grip
+// space's way to the eyes: from the on-screen hand's food, as it rests (player.js FLAT_REST) and as it comes up to the
+// mouth, between the two: back along the forearm and up (a headset's hand held out in front is much the same)
+const TO_EYES = new THREE.Vector3(-0.2, 0.85, -0.5).normalize(), _z = new THREE.Vector3(0, 0, 1);
+function faceYou(q, bite) {
+  const u = _u.copy(bite).applyQuaternion(q), l = Math.hypot(u.x, u.y); if (l < 0.25) return;      // (along the fist's line: it's already out of the top of it, or can't be turned)
+  q.premultiply(_q.setFromAxisAngle(_z, Math.atan2(u.x * TO_EYES.y - u.y * TO_EYES.x, u.x * TO_EYES.x + u.y * TO_EYES.y)));
+}
+export function holdTransform(type, side = 'right', bite = null) {
+  const key = type + side + (bite ? 'b' : '');
   if (cache[key]) return cache[key];
   const s = SPEC[type] || { r: 0.03 };
   if (s.rest) {
@@ -86,11 +97,15 @@ export function holdTransform(type, side = 'right') {
     const up = new THREE.Vector3(0, 1, 0), fwd = new THREE.Vector3().fromArray(s.fwd), sd = new THREE.Vector3().crossVectors(fwd, up);
     _m1.makeBasis(sd, up, fwd);                                   // item frame
     _m2.makeBasis(new THREE.Vector3(1, 0, 0), new THREE.Vector3(0, 0, -1), new THREE.Vector3(0, -1, 0));   // (fwd x up, up, fwd) in grip space
-    const q = new THREE.Quaternion().setFromRotationMatrix(_m2).multiply(new THREE.Quaternion().setFromRotationMatrix(_m1).invert());
+    // (the turn from one to the other, made whole first: each of the two frames is a mirror image (fwd x up, up, fwd is
+    // left-handed), so neither is a turn on its own. Each made a turn of its own before (to 2.31.273), the hold came out
+    // half a turn (a quaternion half the length it should be), and the food sheared and swung in the hand as you looked round)
+    const q = new THREE.Quaternion().setFromRotationMatrix(_m2.multiply(_m1.transpose()));
     if (s.tilt) q.premultiply(new THREE.Quaternion().setFromAxisAngle(new THREE.Vector3(1, 0, 0), s.tilt));   // tip droops down a bit
+    if (bite) faceYou(q, bite);
     const p = new THREE.Vector3(...REST_AT).sub(new THREE.Vector3().fromArray(s.rest).applyQuaternion(q));
-    if (side === 'left') { p.x = -p.x; q.set(q.x, -q.y, -q.z, q.w); }
-    return (cache[key] = { p, q, curl: 0.85 });
+    const at = REST_AT.slice(); if (side === 'left') { p.x = -p.x; q.set(q.x, -q.y, -q.z, q.w); at[0] = -at[0]; }
+    return (cache[key] = { p, q, curl: 0.85, at });      // (at: where it's held, in grip space)
   }
   // how tight the fist closes: hole the size of the item
   let i = 0;
@@ -101,7 +116,8 @@ export function holdTransform(type, side = 'right') {
   _a.fromArray(s.axis || nY).normalize(); _u.fromArray(s.up || Z); _u.addScaledVector(_a, -_u.dot(_a)).normalize(); _w.crossVectors(_u, _a);
   _m1.makeBasis(_w, _u, _a);                    // item frame (as columns)
   const q = new THREE.Quaternion().setFromRotationMatrix(_m1).invert();
+  if (bite) faceYou(q, bite);
   const p = new THREE.Vector3(cx, cy, ZC).sub(new THREE.Vector3().fromArray(s.at || [0, 0, 0]).applyQuaternion(q));
-  if (side === 'left') { p.x = -p.x; q.set(q.x, -q.y, -q.z, q.w); }
-  return (cache[key] = { p, q, curl });
+  const at = [cx, cy, ZC]; if (side === 'left') { p.x = -p.x; q.set(q.x, -q.y, -q.z, q.w); at[0] = -at[0]; }
+  return (cache[key] = { p, q, curl, at });
 }

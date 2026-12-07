@@ -24,6 +24,7 @@ import * as THREE from 'three';
 import { svg } from './menuart.js';      // (drawn icons on its cards)
 import { SquadMember } from './squad.js';
 import { Character } from './character.js';
+import { holdItem } from './grips.js';      // (Chloe's phone in her hand)
 import { DATE_TABLE, DINER_TABLES } from './levels/restaurant.js';
 import { sfx } from './audio.js';
 import { track } from './awards.js';
@@ -776,7 +777,12 @@ export class DateNight {
   placeProps(c) {
     if (c.dnHidden) return;
     if (c.dnPose === 'phone' || c.dnPose === 'phoneup' || c.dnPose === 'photo' || c.dnPose === 'call') {
-      const ph = this.phone; c.rag.grip('lArmR', ph.position); ph.visible = true;
+      const ph = this.phone; ph.visible = true;
+      // (in her hand, js/grips.js: the screen to her face, or out to Ronnie for a photo, or held up to show him)
+      const at = this.phAt || (this.phAt = new THREE.Vector3()); c.headPos(at);
+      if (c.dnPose === 'phoneup' || c.dnPose === 'photo') at.lerp(c.rag.grip('lArmR', _v2), 2);
+      if (holdItem(c.rag, 'lArmR', ph, 'phoneb', { key: 'phoneb#dn', aim: { axis: '+z', at } })) return;
+      c.rag.grip('lArmR', ph.position);
       const head = c.headPos(_v); ph.lookAt(head); if (c.dnPose === 'phoneup' || c.dnPose === 'photo') ph.rotateY(Math.PI); if (c.dnPose === 'call') ph.rotateX(-1.2);
     } else if (c.dnPose === 'menu') {
       const m = this.menu, a = c.rag.grip('lArmL', _v), b = c.rag.grip('lArmR', _v2); m.position.copy(a).add(b).multiplyScalar(0.5); m.position.y += 0.08; m.visible = true;

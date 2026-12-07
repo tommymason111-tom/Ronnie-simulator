@@ -1,0 +1,281 @@
+// THE HANDS OF A DETAILED RIG, worked out from the scan (docs/characters/grips.md): which part of each hand's skin is the
+// thumb and which each finger, where their joints are, and skin weights that move every digit on bones of its own.
+//
+// tools/rig/detail.py laid a hand's finger bones in four fixed strips across the hand and left the thumb's skin on the
+// palm, so a scan whose fingers are spread, joined up or held at an angle got fingers that bent in the wrong places (one
+// strip over two fingers, a thumb that never moved). Here each hand is looked at again, once per model when it loads:
+//   - the THUMB is the lobe on the thumb side of the hand: the highest point of a geodesic merge tree from the wrist
+//     that's off on its own (a digit is a branch of the hand's surface: its tip the far end, its web where it joins);
+//   - the four FINGERS share out the rest beyond the knuckles by the angle they fan out at (split where the skin has a
+//     gap between two fingers, in the hand's own proportions where they're joined up in the scan);
+//   - each digit gets three joints along its own axis (anatomical proportions: Buryanov & Kotiuk 2010) and each of its
+//     three segments one of the hand's existing skin bones (the same bones, a new job: the bone count never changes),
+//     the skin across each joint blended over a few millimetres, into the palm at the knuckles.
+// No three.js in here (plain arrays): tools and tests run it in Node too. The game's frame: metres, y up, facing +z.
+export const DIGITS = ['thumb', 'index', 'middle', 'ring', 'little'];
+
+const sub = (a, b) => [a[0] - b[0], a[1] - b[1], a[2] - b[2]], dot = (a, b) => a[0] * b[0] + a[1] * b[1] + a[2] * b[2];
+const add = (a, b) => [a[0] + b[0], a[1] + b[1], a[2] + b[2]], mul = (a, k) => [a[0] * k, a[1] * k, a[2] * k];
+const len = (a) => Math.hypot(a[0], a[1], a[2]), nrm = (a) => { const l = len(a) || 1; return [a[0] / l, a[1] / l, a[2] / l]; };
+const cross = (a, b) => [a[1] * b[2] - a[2] * b[1], a[2] * b[0] - a[0] * b[2], a[0] * b[1] - a[1] * b[0]];
+const clamp = (x, a, b) => (x < a ? a : x > b ? b : x), smooth = (x) => { x = clamp(x, 0, 1); return x * x * (3 - 2 * x); };
+const mean = (L) => { const m = [0, 0, 0]; for (const p of L) { m[0] += p[0]; m[1] += p[1]; m[2] += p[2]; } return mul(m, 1 / Math.max(1, L.length)); };
+// (a point turned about an axis through a pivot: Rodrigues)
+export function turn(p, piv, ax, th) { const v = sub(p, piv), c = Math.cos(th), s = Math.sin(th), k = dot(ax, v), x = cross(ax, v);
+  return [piv[0] + v[0] * c + x[0] * s + ax[0] * k * (1 - c), piv[1] + v[1] * c + x[1] * s + ax[1] * k * (1 - c), piv[2] + v[2] * c + x[2] * s + ax[2] * k * (1 - c)]; }
+// the main axis of a cloud of points (power iteration on its spread)
+function axisOf(P, seed) {
+  const c = mean(P), C = [0, 0, 0, 0, 0, 0, 0, 0, 0];
+  for (const p of P) { const d = sub(p, c); for (let r = 0; r < 3; r++) for (let q = 0; q < 3; q++) C[r * 3 + q] += d[r] * d[q]; }
+  let x = nrm(seed); for (let i = 0; i < 40; i++) x = nrm([C[0] * x[0] + C[1] * x[1] + C[2] * x[2], C[3] * x[0] + C[4] * x[1] + C[5] * x[2], C[6] * x[0] + C[7] * x[1] + C[8] * x[2]]);
+  if (dot(x, seed) < 0) x = mul(x, -1); return { c, d: x };
+}
+// (a small binary heap for Dijkstra)
+function heapPush(H, d, v) { H.push([d, v]); let i = H.length - 1; while (i > 0) { const p = (i - 1) >> 1; if (H[p][0] <= H[i][0]) break; const t = H[p]; H[p] = H[i]; H[i] = t; i = p; } }
+function heapPop(H) { const top = H[0], last = H.pop(); if (H.length) { H[0] = last; let i = 0; for (;;) { const l = 2 * i + 1, r = l + 1; let m = i; if (l < H.length && H[l][0] < H[m][0]) m = l; if (r < H.length && H[r][0] < H[m][0]) m = r; if (m === i) break; const t = H[m]; H[m] = H[i]; H[i] = t; i = m; } } return top; }
+
+// The anatomy, as fractions (hand length HL = wrist crease to the middle fingertip). Each finger's length from its
+// knuckle (MCP) joint to the tip, where its PIP and DIP joints fall along it, how wide it is across the knuckles, and the
+// little turn of its bending axis that makes bent fingers point in towards the base of the thumb (the "cascade"):
+// Buryanov & Kotiuk 2010 (phalanx lengths), Alexander & Viktor 2010, Kapandji's Physiology of the Joints vol. 1.
+export const FINGER = {
+  index: { L: 0.43, pip: 0.485, dip: 0.76, wide: 0.28, tilt: 0.07 },
+  middle: { L: 0.49, pip: 0.48, dip: 0.77, wide: 0.27, tilt: 0.0 },
+  ring: { L: 0.455, pip: 0.47, dip: 0.76, wide: 0.24, tilt: -0.07 },
+  little: { L: 0.36, pip: 0.46, dip: 0.735, wide: 0.21, tilt: -0.15 },
+};
+// (the thumb: metacarpal from the CMC joint at the wrist, then the proximal and distal phalanges)
+export const THUMB = { meta: 0.24, p1: 0.17, p2: 0.14 };
+
+// Work out one model's hands. M: { pos (Float32Array, bind, x3), idx (triangles), si / sw (4 per vertex), names (bone
+// names), heads (bone heads, [x,y,z] each), joints (the rig's, left side), nd (how many drivers) }.
+// Returns { L: hand, R: hand } (null for a hand it couldn't make sense of: that hand keeps its old fingers).
+// (how many times the skin where the digits meet the palm and each other is evened out with its neighbours (below):
+// sessionStorage rs_handsmooth, 0 for none)
+const SMOOTH = (() => { try { const v = sessionStorage.getItem('rs_handsmooth'); return v == null ? 6 : +v || 0; } catch (e) { return 6; } })();
+export function analyseHands(M, over = {}) {
+  const out = {};
+  for (const S of ['L', 'R']) { try { out[S] = analyseHand(M, S, over[S] || {}); } catch (e) { out[S] = null; if (typeof console !== 'undefined') console.warn('handrig', S, e && e.message); } }
+  return out;
+}
+
+export function analyseHand(M, S, over = {}) {
+  const s = S.toLowerCase(), mir = (p) => (S === 'R' ? [-p[0], p[1], p[2]] : [p[0], p[1], p[2]]);
+  const { pos, idx, si, sw, names, heads, joints: J } = M, nv = pos.length / 3;
+  const P = (i) => [pos[i * 3], pos[i * 3 + 1], pos[i * 3 + 2]];
+  const isHandBone = (n) => new RegExp(`^(hand|fingers|middle)_${s}$|^(palm|hand)_\\d\\d_\\d\\d_${s}$|^(little|ring|middle|index)_\\d\\d(_pad)?_${s}$|^thumb_\\d\\d_${s}$`).test(n);
+  const inG = names.map(isHandBone), handDrv = names.indexOf('hand_' + s);
+  if (handDrv < 0) throw new Error('no hand bone');
+  // ---- the hand's skin: points mostly on the hand's bones
+  const H = []; for (let i = 0; i < nv; i++) { let w = 0; for (let k = 0; k < 4; k++) if (inG[si[i * 4 + k]]) w += sw[i * 4 + k]; if (w >= 0.35) H.push(i); }
+  if (H.length < 60) throw new Error('hand too small ' + H.length);
+  // (welded: a scan's points are split along its texture's seams)
+  const key = new Map(), wid = new Int32Array(nv).fill(-1), wp = [], members = [];
+  for (const i of H) { const p = P(i), k = Math.round(p[0] * 2e4) + ',' + Math.round(p[1] * 2e4) + ',' + Math.round(p[2] * 2e4); let id = key.get(k); if (id === undefined) { id = wp.length; key.set(k, id); wp.push(p); members.push([]); } wid[i] = id; members[id].push(i); }
+  const NW = wp.length, adj = Array.from({ length: NW }, () => []);
+  const link = (a, b) => { if (a !== b && !adj[a].includes(b)) { adj[a].push(b); adj[b].push(a); } };
+  for (let f = 0; f < idx.length; f += 3) { const a = wid[idx[f]], b = wid[idx[f + 1]], c = wid[idx[f + 2]]; if (a < 0 || b < 0 || c < 0) continue; link(a, b); link(b, c); link(a, c); }
+  // ---- the hand's own frame: along (wrist to knuckles), the palm's facing (from the palm and back-of-hand bones), across (towards the thumb)
+  const Wr = mir(J.wrist), Kn = mir(J.knuckle), Tp = mir(J.tip), HL = len(sub(Tp, Wr));
+  const a = nrm(sub(Kn, Wr)), hb = (re) => names.map((n, i) => (re.test(n) ? heads[i] : null)).filter(Boolean);
+  const palmB = hb(new RegExp(`^palm_\\d\\d_\\d\\d_${s}$`)), backB = hb(new RegExp(`^hand_\\d\\d_\\d\\d_${s}$`)), thB = hb(new RegExp(`^thumb_\\d\\d_${s}$`));
+  let n = palmB.length && backB.length ? sub(mean(palmB), mean(backB)) : [0, -1, 0]; n = nrm(sub(n, mul(a, dot(n, a))));
+  let w = nrm(cross(n, a)); if (thB.length && dot(sub(mean(thB), mean(wp)), w) < 0) w = mul(w, -1);
+  if (over.flipW) w = mul(w, -1);
+  const tuv = (p) => { const d = sub(p, Wr); return [dot(d, a) / HL, dot(d, w) / HL, dot(d, n) / HL]; };
+  const C = wp.map(tuv);
+  // (only the piece that reaches out to the fingers: a cuff or a stray bit of the scan stays as it was)
+  const comp = new Int32Array(NW).fill(-1); let nc = 0, best = -1, bestT = -Infinity;
+  for (let v = 0; v < NW; v++) { if (comp[v] >= 0) continue; const st = [v]; comp[v] = nc; let mt = -Infinity; while (st.length) { const x = st.pop(); mt = Math.max(mt, C[x][0]); for (const y of adj[x]) if (comp[y] < 0) { comp[y] = nc; st.push(y); } } if (mt > bestT) { bestT = mt; best = nc; } nc++; }
+  const live = (v) => comp[v] === best;
+  // ---- how far along the skin each point is from the wrist
+  const g = new Float64Array(NW).fill(Infinity), heap = [];
+  let t0 = Infinity; for (let v = 0; v < NW; v++) if (live(v)) t0 = Math.min(t0, C[v][0]);
+  for (let v = 0; v < NW; v++) if (live(v) && C[v][0] < Math.max(0.08, t0 + 0.04)) { g[v] = 0; heapPush(heap, 0, v); }
+  while (heap.length) { const [d, v] = heapPop(heap); if (d > g[v]) continue; for (const u of adj[v]) { const nd = d + len(sub(wp[u], wp[v])); if (nd < g[u]) { g[u] = nd; heapPush(heap, nd, u); } } }
+  // ---- the merge tree of the far ends: each branch's tip, where it joins (its saddle), and the points on it
+  const order = []; for (let v = 0; v < NW; v++) if (live(v) && isFinite(g[v])) order.push(v); order.sort((x, y) => g[y] - g[x]);
+  const par = new Int32Array(NW).fill(-1), birth = new Float64Array(NW), find = (x) => { while (par[x] !== x) { par[x] = par[par[x]]; x = par[x]; } return x; };
+  const label = new Int32Array(NW).fill(-1), tips = [];
+  for (const v of order) { par[v] = v; birth[v] = g[v]; const roots = []; for (const u of adj[v]) if (par[u] >= 0) { const r = find(u); if (!roots.includes(r)) roots.push(r); }
+    if (!roots.length) { label[v] = v; continue; }
+    roots.sort((x, y) => birth[y] - birth[x]); const keep = roots[0]; par[v] = keep; label[v] = label[keep] >= 0 ? label[keep] : keep;
+    for (const r of roots.slice(1)) { tips.push({ tip: r, pers: (birth[r] - g[v]) / HL, sad: v }); par[r] = keep; } }
+  { const rs = new Set(order.map(find)); for (const r of rs) tips.push({ tip: r, pers: Infinity, sad: -1 }); }
+  // (which branch each point came in on: its label is the tip of the branch it joined first)
+  const branchOf = (v) => label[v];
+  // ---- THE THUMB: the branch off on the thumb side, short of the fingertips
+  let thumbTip = -1, thumbSad = -1;
+  if (over.thumbAt) { let bd = Infinity; for (const v of order) { const d = Math.hypot(C[v][0] - over.thumbAt[0], C[v][1] - over.thumbAt[1]); if (d < bd) { bd = d; thumbTip = v; } } }
+  else { let bs = -Infinity;
+    for (const T of tips) { const c = C[T.tip]; if (T.pers < 0.09 || c[0] > 0.86 || c[1] < 0.12 || c[0] < 0.12) continue; const sc = c[1] - 0.6 * c[0] + 0.4 * Math.min(T.pers, 0.4); if (sc > bs) { bs = sc; thumbTip = T.tip; thumbSad = T.sad; } }
+    if (thumbTip < 0) { let bv = -Infinity; for (const v of order) { const c = C[v]; if (c[0] < 0.15 || c[0] > 0.85) continue; const sc = c[1] - 0.6 * c[0]; if (sc > bv) { bv = sc; thumbTip = v; } } } }
+  // (its points: the branch, or near its tip along the skin when it isn't a branch of its own)
+  const dTip = new Float64Array(NW).fill(Infinity); { const hp = []; dTip[thumbTip] = 0; heapPush(hp, 0, thumbTip);
+    while (hp.length) { const [d, v] = heapPop(hp); if (d > dTip[v]) continue; for (const u of adj[v]) { const nd = d + len(sub(wp[u], wp[v])); if (nd < dTip[u]) { dTip[u] = nd; heapPush(hp, nd, u); } } } }
+  const thumbLab = label[thumbTip] >= 0 ? label[thumbTip] : thumbTip;
+  let freeLen = thumbSad >= 0 ? (g[thumbTip] - g[thumbSad]) : 0.3 * HL; freeLen = clamp(freeLen, 0.2 * HL, 0.42 * HL);
+  const inThumb = new Uint8Array(NW); for (const v of order) if ((thumbSad >= 0 && branchOf(v) === thumbLab && g[v] >= g[thumbSad] - 0.01 * HL) || dTip[v] < freeLen * 0.92) inThumb[v] = 1;
+  // its axis (proximal end to the tip), and the joints: MCP a little below the web, IP about halfway to the tip
+  const thPts = []; for (const v of order) if (inThumb[v]) thPts.push(wp[v]);
+  const tipP = wp[thumbTip], thAx = axisOf(thPts.length > 4 ? thPts : [tipP, Wr], sub(tipP, Wr));
+  let dth = thAx.d; { const toTip = nrm(sub(tipP, thAx.c)); if (dot(dth, toTip) < 0) dth = mul(dth, -1); }
+  let lo = Infinity; for (const p of thPts) lo = Math.min(lo, dot(sub(p, tipP), dth));
+  // (the MCP joint: about a third of the hand's length back from the tip (P1 + P2 + the pad), a little past the web)
+  const thMCP = add(tipP, mul(dth, -clamp(-lo + 0.03 * HL, 0.27 * HL, 0.36 * HL))), thLen = len(sub(tipP, thMCP));
+  // (the CMC joint deep in the base of the thumb, near the wrist on the thumb side)
+  let thCMC = add(thMCP, mul(dth, -THUMB.meta * HL)); { const c = tuv(thCMC); const cc = [clamp(c[0], 0.04, 0.3), clamp(c[1], -0.05, 0.3), clamp(c[2], -0.1, 0.12)]; thCMC = add(Wr, add(mul(a, cc[0] * HL), add(mul(w, cc[1] * HL), mul(n, cc[2] * HL)))); }
+  const thIP = add(thMCP, mul(nrm(sub(tipP, thMCP)), thLen * 0.53));
+  // ---- THE FINGERS: past the knuckles, everything but the thumb, shared out by the angle it fans out at
+  const tK = tuv(Kn)[0], kline = (u) => tK + 0.12 * u;      // (the knuckle line: the index's further out than the little finger's)
+  const D = [], Fv = []; for (const v of order) { if (inThumb[v]) continue; const c = C[v]; if (c[0] < kline(c[1]) - 0.1) continue; Fv.push(v); if (c[0] >= kline(c[1]) + 0.12) D.push(v); }
+  if (D.length < 20) throw new Error('no fingers');
+  let uO = 0; for (const v of D) uO += C[v][1]; uO /= D.length; const tO = -0.6;
+  const phi = (c) => Math.atan2(c[1] - uO, c[0] - tO);
+  const ph = D.map(v => phi(C[v])).sort((x, y) => x - y), q = (f) => ph[clamp(Math.round(f * (ph.length - 1)), 0, ph.length - 1)];
+  // (boundaries from the little finger's side: the hand's proportions, then moved to a gap in the skin if there's one near)
+  const fr = ['little', 'ring', 'middle', 'index'].map(f => FINGER[f].wide), tot = fr.reduce((x, y) => x + y, 0);
+  const lo0 = q(0.01), hi0 = q(0.99), span = hi0 - lo0, NB = 48, hist = new Float64Array(NB);
+  for (const x of ph) hist[clamp(Math.floor((x - lo0) / span * NB), 0, NB - 1)]++;
+  const sm = hist.map((_, i) => (hist[Math.max(0, i - 1)] + 2 * hist[i] + hist[Math.min(NB - 1, i + 1)]) / 4);
+  const bounds = []; let acc = 0;
+  for (let k = 0; k < 3; k++) { acc += fr[k] / tot; let b = q(acc); if (over.bounds) b = lo0 + over.bounds[k] * span;
+    else { const bi = (b - lo0) / span * NB, win = fr[k] / tot * NB * 0.3; let mi = -1, mv = Infinity, av = 0, an = 0;
+      for (let i = Math.max(1, Math.floor(bi - win)); i <= Math.min(NB - 2, Math.ceil(bi + win)); i++) { av += sm[i]; an++; if (sm[i] < mv) { mv = sm[i]; mi = i; } }
+      // (a real gap: skin on both sides of it, not just the thin edge of the hand)
+      let pl = 0, pr = 0; for (let i = Math.max(0, mi - 6); i < mi; i++) pl = Math.max(pl, sm[i]); for (let i = mi + 1; i <= Math.min(NB - 1, mi + 6); i++) pr = Math.max(pr, sm[i]);
+      if (mi >= 0 && an && mv < 0.45 * (av / an) && pl > 2 * mv && pr > 2 * mv) b = lo0 + (mi + 0.5) / NB * span; }
+    // (never a finger squeezed to nothing: each at least half its share of the hand's width)
+    const prev = k ? bounds[k - 1] : lo0; let rest = 0; for (let o = k + 1; o < 4; o++) rest += fr[o];
+    b = clamp(b, prev + 0.5 * fr[k] / tot * span, hi0 - 0.5 * rest / tot * span);
+    bounds.push(b); }
+  const bandW = (k) => (k === 0 ? bounds[0] - lo0 : k === 3 ? hi0 - bounds[2] : bounds[k] - bounds[k - 1]);
+  // (how much of each finger a point belongs to: blended a little across each boundary)
+  const share = (x) => { const m = [0, 0, 0, 0]; let k = 0; while (k < 3 && x > bounds[k]) k++; m[k] = 1;
+    for (let b = 0; b < 3; b++) { const h = 0.16 * Math.min(bandW(b), bandW(b + 1)), d = x - bounds[b]; if (Math.abs(d) < h) { const t = smooth((d + h) / (2 * h)); m[b] = (m[b] ? m[b] : 0) * 0 + (1 - t); m[b + 1] = t; for (let o = 0; o < 4; o++) if (o !== b && o !== b + 1) m[o] = 0; } }
+    return m; };
+  const fingers = {};
+  ['little', 'ring', 'middle', 'index'].forEach((name, k) => {
+    const mem = Fv.filter(v => share(phi(C[v]))[k] > 0.5), far = mem.filter(v => C[v][0] >= kline(C[v][1]));
+    if (far.length < 6) throw new Error('finger ' + name + ' has no skin');
+    const ax = axisOf(far.map(v => wp[v]), a), d = ax.d;
+    // (its tip: the furthest of its own skin, not the next finger's at the edge of its share (Chloe's right little
+    // finger was taken to end where her ring finger's tip leans over it, 20mm past its own, and shut on the air))
+    const core = far.filter(v => share(phi(C[v]))[k] > 0.95);
+    let tipT = -Infinity; for (const v of (core.length >= 6 ? core : far)) tipT = Math.max(tipT, dot(sub(wp[v], ax.c), d));
+    // (the knuckle: the middle of the finger's skin where it meets the knuckle line, on its axis)
+    const ring = mem.filter(v => Math.abs(C[v][0] - kline(C[v][1])) < 0.05); const kc = ring.length ? mean(ring.map(v => wp[v])) : add(ax.c, mul(d, -0.25 * HL));
+    const mcpT = dot(sub(kc, ax.c), d), mcp = add(ax.c, mul(d, mcpT)), L = Math.max(0.2 * HL, tipT - mcpT), A = FINGER[name];
+    // its bending axis: square to the finger and the palm's facing, turned a little (the cascade); +angle bends it into the palm
+    let fx = nrm(cross(d, n)); { const c = Math.cos(A.tilt), sn = Math.sin(A.tilt); fx = nrm(add(mul(fx, c), mul(cross(n, fx), sn))); }
+    if (dot(cross(fx, d), n) < 0) fx = mul(fx, -1);
+    // (spreading the fingers: about the palm's facing, at the knuckle)
+    fingers[name] = { k, d, L, mcp, pip: add(mcp, mul(d, A.pip * L)), dip: add(mcp, mul(d, A.dip * L)), fx, tip: add(mcp, mul(d, L)), n: far.length };
+  });
+  // ---- the thumb's axes: CMC (out of the palm, across it, turning the pad to face the fingers), MCP and IP bend
+  const thD = nrm(sub(tipP, thMCP));
+  let thFx = nrm(cross(thD, n)); if (dot(cross(thFx, thD), n) < 0) thFx = mul(thFx, -1);
+  const thumb = { cmc: thCMC, mcp: thMCP, ip: thIP, tip: tipP, d: thD, fx: thFx, L: thLen + THUMB.meta * HL };
+  // ---- which bone does each segment's job: a finger's own bones first, then any spare digit bone, then the back of the hand's
+  const want = []; for (const dn of DIGITS) for (let sg = 0; sg < 3; sg++) want.push([dn, sg]);
+  const free = new Set(), byName = new Map();
+  names.forEach((nm, i) => { if (!inG[i]) return; const m = nm.match(new RegExp(`^(little|ring|middle|index)_0(\\d)(_pad)?_${s}$`)) || nm.match(new RegExp(`^(thumb)_0(\\d)_${s}$`)); if (m) { const k2 = m[1] + (+m[2] - 1); if (!byName.has(k2)) byName.set(k2, i); else free.add(i); } });
+  const roles = {}, used = new Set();
+  for (const [dn, sg] of want) { const i = byName.get(dn + sg); if (i != null) { roles[dn + sg] = i; used.add(i); } }
+  for (const i of byName.values()) if (!used.has(i)) free.add(i);
+  const spare = [...free].filter(i => !used.has(i)).concat(names.map((nm, i) => (new RegExp(`^hand_02_\\d\\d_${s}$`).test(nm) ? i : -1)).filter(i => i >= 0), names.map((nm, i) => (new RegExp(`^hand_01_\\d\\d_${s}$`).test(nm) ? i : -1)).filter(i => i >= 0));
+  for (const [dn, sg] of want) if (roles[dn + sg] == null) { const i = spare.shift(); if (i == null) throw new Error('not enough bones'); roles[dn + sg] = i; used.add(i); }
+  const isRole = new Uint8Array(names.length); for (const k in roles) isRole[roles[k]] = 1;
+  // every finger and thumb skin bone that isn't one of these now: a spare. Whatever pointed at one goes to the hand instead
+  const retire = new Uint8Array(names.length); names.forEach((nm, i) => { if (inG[i] && !isRole[i] && new RegExp(`^(little|ring|middle|index)_\\d\\d(_pad)?_${s}$|^thumb_\\d\\d_${s}$`).test(nm)) retire[i] = 1; });
+  // ---- the new weights, for every point of the hand
+  const fixV = [], fixI = [], fixW = [];
+  const palmPart = (i) => { const out = []; let t = 0; for (let k = 0; k < 4; k++) { const b = si[i * 4 + k], ww = sw[i * 4 + k]; if (!(ww > 0) || isRole[b] || retire[b]) continue; out.push([b, ww]); t += ww; }
+    if (t < 0.25) return [[handDrv, 1]]; return out.map(([b, ww]) => [b, ww / t]); };
+  const segW = (sv, pip, dip, bl) => { const w3 = [0, 0, 0]; if (sv < pip - bl) w3[0] = 1; else if (sv < pip + bl) { const t = smooth((sv - pip + bl) / (2 * bl)); w3[0] = 1 - t; w3[1] = t; }
+    else if (sv < dip - bl) w3[1] = 1; else if (sv < dip + bl) { const t = smooth((sv - dip + bl) / (2 * bl)); w3[1] = 1 - t; w3[2] = t; } else w3[2] = 1; return w3; };
+  const thMetaLen = len(sub(thMCP, thCMC)) || 0.05;
+  for (const i of H) {
+    const v = wid[i]; if (v < 0) continue;
+    const p = P(i), inf = new Map(), put = (b, ww) => { if (ww > 1e-4) inf.set(b, (inf.get(b) || 0) + ww); };
+    let digit = 0;
+    if (live(v) && inThumb[v]) {      // the free thumb: P1 and P2, into the metacarpal at its web
+      const sv = dot(sub(p, thMCP), thD) / Math.max(1e-4, thLen), w3 = segW(sv, 0.53, 9, 0.06), base = smooth((sv + 0.08) / 0.16);
+      put(roles.thumb1, w3[0] * base); put(roles.thumb2, w3[1] * base + w3[2] * base); put(roles.thumb0, 1 - base); digit = 1;
+    } else if (live(v)) {
+      // the thenar: the fleshy base of the thumb goes partly with its metacarpal
+      const seg = sub(thMCP, thCMC), tt = clamp(dot(sub(p, thCMC), seg) / (thMetaLen * thMetaLen), 0, 1), cl = add(thCMC, mul(seg, tt)), dd = len(sub(p, cl));
+      const rad = 0.13 * HL, th = dot(sub(p, cl), n) > -0.04 * HL ? smooth(1 - dd / rad) * smooth(tt * 1.6) * 0.85 : 0;
+      const c = C[v];
+      if (!inThumb[v] && c[0] >= kline(c[1]) - 0.1) {      // a finger
+        const m = share(phi(c));
+        ['little', 'ring', 'middle', 'index'].forEach((name, k) => { if (!m[k]) return; const F = fingers[name], A = FINGER[name], sv = dot(sub(p, F.mcp), F.d) / F.L;
+          const w3 = segW(sv, A.pip, A.dip, 0.045), into = smooth((sv + 0.1) / 0.17);      // (into the palm below the knuckle)
+          for (let sg = 0; sg < 3; sg++) put(roles[name + sg], m[k] * w3[sg] * into); });
+        let tf = 0; for (const x of inf.values()) tf += x; if (tf > 0.02) digit = 1;
+        if (th > 0 && tf < 0.5) { for (const [b, x] of inf) inf.set(b, x * (1 - th)); put(roles.thumb0, th * (1 - tf)); digit = 1; }
+      } else if (th > 0.01) { put(roles.thumb0, th); digit = 1; }
+    }
+    // (the rest from the palm's own weights, without any digit bone)
+    let tot = 0; for (const x of inf.values()) tot += x;
+    let touched = digit; if (!touched) for (let k = 0; k < 4; k++) if (sw[i * 4 + k] > 0 && (isRole[si[i * 4 + k]] || retire[si[i * 4 + k]])) touched = 1;
+    if (!touched) continue;
+    if (tot < 1) for (const [b, ww] of palmPart(i)) put(b, ww * (1 - Math.min(1, tot)));
+    const L4 = [...inf.entries()].sort((x, y) => y[1] - x[1]).slice(0, 4); let t4 = 0; for (const [, x] of L4) t4 += x;
+    fixV.push(i); for (let k = 0; k < 4; k++) { fixI.push(L4[k] ? L4[k][0] : 0); fixW.push(L4[k] ? L4[k][1] / t4 : 0); }
+  }
+  // ---- the seams evened out: where a digit's skin meets the palm's or the next digit's (a thumb's middle bone straight
+  // onto the web of the palm, half of that its base bone's; a scan's fingers joined up), a thumb swung across the palm
+  // pulled a row of triangles to fifty times their length, and fingers bent apart pulled slivers between them. Each
+  // point there takes a share of its neighbours' weights, a few times over, so a bend is spread over a band of skin
+  // (Ronnie holding an apple: skin pulled past 2.5 times its size over 15000 square mm before, 5000 after, the worst
+  // triangle 55 times its length before, 13 after). (Welded: both sides of a texture seam the same)
+  if (SMOOTH) {
+    const TH = new Set(Object.values(roles)), J = new Map(); fixV.forEach((v, j) => { const id = wid[v]; if (id >= 0) { let L = J.get(id); if (!L) J.set(id, L = []); L.push(j); } });
+    const W = new Map(); for (const [id, L] of J) { const m = new Map(), j = L[0]; for (let c = 0; c < 4; c++) if (fixW[j * 4 + c] > 0) m.set(fixI[j * 4 + c], fixW[j * 4 + c]); W.set(id, m); }
+    const hasT = (m) => { for (const b of m.keys()) if (TH.has(b)) return true; return false; };
+    // (only the shares in the hand's and the digits' own bones are evened out, each point keeping as much of itself on
+    // them as it had: a share in anything else (the forearm's, by the wrist) stays as it was, or the palm's skin by the
+    // heel of the hand would take up a little of the forearm's and swing away from the hand as the wrist bends)
+    const mov = (b) => TH.has(b) || inG[b], onH = (m) => { let t = 0; for (const [b, w] of m) if (mov(b)) t += w; return t; };
+    // (and the palm's own skin (a point mostly on the hand) takes up a digit's share only as its base bone's: the palm
+    // goes with a thumb swung across it, never with its end bones bending (a thumb shut round a glass pulled the web of
+    // skin by it into the glass))
+    const base = new Map(); for (const dn of DIGITS) for (let sg = 1; sg < 3; sg++) base.set(roles[dn + sg], roles[dn + '0']);
+    const palmy = new Set(); for (const [id, m] of W) { let bb = -1, bw = 0; for (const [b, w] of m) if (w > bw) { bw = w; bb = b; } if (!TH.has(bb)) palmy.add(id); }
+    let zone = new Set(); for (const [id, m] of W) if (hasT(m)) { zone.add(id); for (const u of adj[id]) if (W.has(u)) zone.add(u); }
+    for (let it = 0; it < SMOOTH; it++) {
+      const next = new Map();
+      for (const id of zone) { const m = W.get(id), t0 = onH(m), acc = new Map(); let n = 0; if (!(t0 > 0)) continue;
+        for (const u of adj[id]) { const mu = W.get(u); if (!mu) continue; const tu = onH(mu); if (!(tu > 0)) continue; n++; for (const [b, w] of mu) if (mov(b)) { const b1 = palmy.has(id) && base.has(b) ? base.get(b) : b; acc.set(b1, (acc.get(b1) || 0) + w / tu); } }
+        if (!n) continue; const out = new Map(); for (const [b, w] of m) out.set(b, mov(b) ? w * 0.5 : w); for (const [b, w] of acc) out.set(b, (out.get(b) || 0) + 0.5 * t0 * w / n);
+        const L4 = [...out.entries()].sort((x, y) => y[1] - x[1]).slice(0, 4); let s = 0; for (const [, w] of L4) s += w; next.set(id, new Map(L4.map(([b2, w]) => [b2, w / s]))); }
+      for (const [id, m] of next) W.set(id, m);
+    }
+    // (then each point's share in a digit put back on that digit's own three bones by where the point is along it.
+    // Evened out over a coarse finger (a few rings of triangles to a bone), a finger's end bone's share crept down to the
+    // knuckle and its base bone's out to the tip: skin by a joint went with bones nowhere near it, and folded inside out
+    // as the hand rested (Aidan W's middle finger: a fifth of the knuckle's skin on its end bone). What's shared out
+    // between two digits, or a digit and the palm, stays as evened out; a finger's joints bend over the first weights'
+    // bands, the thumb's over ones a little wider, so its knuckle, between two rings of the coarsest digit, bends over
+    // both. The palm's own skin keeps its digits' shares on their base bones (but a fingertip the scan has curled in over
+    // the palm, taken for palm, goes with its finger))
+    const rep = new Map(); fixV.forEach((v, j) => { const id = wid[v]; if (id >= 0 && !rep.has(id)) rep.set(id, v); });
+    for (const id of zone) { const m = W.get(id), p = P(rep.get(id)), out = new Map();
+      for (const [b, w] of m) if (!TH.has(b)) out.set(b, w);
+      for (const dn of DIGITS) { let tot = 0; for (let sg = 0; sg < 3; sg++) tot += m.get(roles[dn + sg]) || 0; if (!(tot > 0)) continue;
+        let w3;
+        if (dn === 'thumb') { if (palmy.has(id)) w3 = [1, 0, 0]; else { const sv = dot(sub(p, thMCP), thD) / Math.max(1e-4, thLen), s3 = segW(sv, 0.53, 9, 0.1), bs = smooth((sv + 0.08) / 0.16); w3 = [1 - bs, s3[0] * bs, (s3[1] + s3[2]) * bs]; } }
+        else { const F = fingers[dn], A = FINGER[dn], sv = dot(sub(p, F.mcp), F.d) / F.L; w3 = palmy.has(id) && sv < 0.3 ? [1, 0, 0] : segW(sv, A.pip, A.dip, 0.045); }
+        for (let sg = 0; sg < 3; sg++) if (w3[sg] > 1e-4) out.set(roles[dn + sg], (out.get(roles[dn + sg]) || 0) + tot * w3[sg]); }
+      const L4 = [...out.entries()].sort((x, y) => y[1] - x[1]).slice(0, 4); let t4 = 0; for (const [, w] of L4) t4 += w; W.set(id, new Map(L4.map(([b2, w]) => [b2, w / t4]))); }
+    for (const id of zone) { const m = [...W.get(id).entries()]; for (const j of J.get(id) || []) for (let c = 0; c < 4; c++) { fixI[j * 4 + c] = m[c] ? m[c][0] : 0; fixW[j * 4 + c] = m[c] ? m[c][1] : 0; } }
+  }
+  // ---- anything else on the body pointing at a bone that's changed job (a stray weight round the wrist): the hand's
+  for (let i = 0; i < nv; i++) { if (wid[i] >= 0) continue; let hit = false; for (let k = 0; k < 4; k++) if (sw[i * 4 + k] > 0 && (isRole[si[i * 4 + k]] || retire[si[i * 4 + k]])) hit = true; if (!hit) continue;
+    const L4 = []; let t = 0; for (let k = 0; k < 4; k++) { let b = si[i * 4 + k]; const ww = sw[i * 4 + k]; if (!(ww > 0)) continue; if (isRole[b] || retire[b]) b = handDrv; const e = L4.find(x => x[0] === b); if (e) e[1] += ww; else L4.push([b, ww]); t += ww; }
+    fixV.push(i); for (let k = 0; k < 4; k++) { fixI.push(L4[k] ? L4[k][0] : 0); fixW.push(L4[k] ? L4[k][1] / (t || 1) : 0); } }
+  return { S, frame: { wrist: Wr, along: a, palm: n, across: w, HL, knuckle: Kn, thumbSign: dot(cross(a, w), n) > 0 ? 1 : -1 }, fingers, thumb, roles, hand: handDrv,
+    fix: { v: Int32Array.from(fixV), i: Uint16Array.from(fixI), w: Float32Array.from(fixW) }, skin: Int32Array.from(H.filter(i => wid[i] >= 0 && live(wid[i]))),
+    stats: { verts: H.length, thumbVerts: thPts.length, tips: tips.filter(t => t.pers > 0.08).length, bounds: bounds.map(b => +((b - lo0) / span).toFixed(2)), thumbAt: C[thumbTip].map(x => +x.toFixed(2)) } };
+}

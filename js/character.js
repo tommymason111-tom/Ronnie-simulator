@@ -17,6 +17,7 @@ const MAX_TALKERS = 2;      // (how many people can be talking at once, around a
 export const TALK_RANGE = 12;      // (metres: further than this from every player, nobody chats. Voices fade out by audio.js HEAR_RANGE)
 import { TUNING } from './config.js';
 import { Item } from './foods.js';
+import { holdItem, holding } from './grips.js';      // (the thing wound up to throw, held in the fingers)
 import { MODE_LINES, modeGroup, modeBank, STRICT } from './modelines.js';
 import { toYou } from './youname.js';      // (lines to Ron, when you're playing as someone else: your name)
 const PHONE_UI = typeof navigator !== 'undefined' && (/iPhone|iPad|iPod|Android/i.test(navigator.userAgent) || (navigator.maxTouchPoints > 1 && /Macintosh/.test(navigator.userAgent)));
@@ -556,7 +557,8 @@ export class Character {
         this.setIdlePose(this.t);
         this.turnTo(toPlayerYaw, dt, 6);
         this.windupPose();
-        if (this.heldItem) this.heldItem.visible = true;
+        // (in the hand, the fingers round it as it's held: js/grips.js. It's placed with the hand, after the body)
+        if (this.heldItem) { this.heldItem.visible = true; holdItem(r, 'lArmR', this.heldItem, this.heldItemType); }
         if (this.stateT >= (this.throwSpec?.windup ?? 0.9)) this.release(ctx);
         break;
       case 'throw':
@@ -618,7 +620,7 @@ export class Character {
     const head = this.headPos(_v);
     { const top = this.headTop(_vTop); top.y = Math.max(top.y, 0.3); this.bubble.userData.head.copy(top); this.bubble.position.copy(top); }
     this.updateStars(this.state === 'ko' || (this.state === 'recover' && this.stateT < 0.6), head);
-    if (this.heldItem && this.heldItem.visible) r.grip('lArmR', this.heldItem.position);
+    if (this.heldItem && this.heldItem.visible && !holding(r, 'lArmR')) r.grip('lArmR', this.heldItem.position);
   }
 
   // Local avoidance: people (and Ronnie) just ahead push the walking direction sideways, so two people meeting in a
