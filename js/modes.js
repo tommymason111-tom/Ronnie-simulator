@@ -1137,7 +1137,8 @@ export class Director {
   }
   showRanked(rows) {
     const me = devicePid(), lines = (this.lastLines || []).filter(l => !l[2]), mine = rows.find(r => r.pid === me);
-    lines.push(['\uE015 RANKED RESULT', '', 1]); for (const r of rows) lines.push([`${r.place}. ${String(r.n).toUpperCase()}${r.pid === me ? ' (YOU)' : ''}`, `${r.s}${r.r != null ? ` · ${r.r} (${r.d >= 0 ? '+' : ''}${r.d})` : ''}`, 1]);
+    lines.push(['\uE015 RANKED RESULT', '', 1]); const big = rows.length > 10;      // (a big room: the placings in two columns (awards.js), each with its score and the rating's change)
+    for (const r of rows) lines.push([`${r.place}. ${String(r.n).toUpperCase()}${r.pid === me ? ' (YOU)' : ''}`, `${r.s}${r.r != null ? (big ? ` (${r.d >= 0 ? '+' : ''}${r.d})` : ` · ${r.r} (${r.d >= 0 ? '+' : ''}${r.d})`) : ''}`, 1]);
     const k = this.receiptT; this.showReceipt(lines); this.receiptT = k;
     if (mine) { const o = ['1ST', '2ND', '3RD'][mine.place - 1] || mine.place + 'TH'; this.g.showBanner(mine.place === 1 ? '\uE015 YOU WON THE RANKED EAT-OFF!' : `\uE015 YOU CAME ${o}`, mine.r != null ? `RATING ${mine.r} (${mine.d >= 0 ? '+' : ''}${mine.d})` : 'THE RATINGS AREN\'T SWITCHED ON YET'); sfx(mine.place === 1 ? 'award' : 'notify', null, 0.8); }
   }

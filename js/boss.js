@@ -198,7 +198,8 @@ body.flat #boss-hud.on { display: block; } body.gameover #boss-hud, body.boss-ci
 #boss-hud.low .bh-p.now { animation: bhlow .5s infinite alternate; } @keyframes bhlow { to { box-shadow: 0 0 0 1.5px #fff, 0 0 12px #ff2a2a; } }
 #boss-hud.hit .bh-bars { animation: bhhit .18s; } @keyframes bhhit { 0% { transform: translateX(-4px); } 50% { transform: translateX(4px); } 100% { transform: none; } }
 #boss-hud.shield .bh-p .fl { filter: grayscale(0.7) brightness(1.4); }
-#boss-hud .bh-team { display: flex; align-items: center; gap: 10px; margin-top: calc(8px + var(--bht, 0px)); padding: 5px 9px; flex-wrap: nowrap; overflow: hidden; }
+#boss-hud .bh-team { display: flex; align-items: center; gap: 4px 10px; margin-top: calc(8px + var(--bht, 0px)); padding: 5px 9px; flex-wrap: wrap; overflow: hidden; }
+#boss-hud .bh-mate.c { position: relative; margin-right: -3px; } #boss-hud .bh-mate.c b { position: absolute; right: -5px; bottom: -4px; min-width: 9px; padding: 0 2px; border-radius: 6px; background: #c62828; color: #fff; font: 900 9px/11px Arial, sans-serif; text-align: center; box-shadow: 0 0 0 1px rgba(0,0,0,0.6); }
 #boss-hud .bh-mate { display: inline-flex; align-items: center; gap: 3px; flex: none; } #boss-hud .bh-mate.out { opacity: .45; filter: grayscale(1); }
 #boss-hud .bh-mate .hs { display: inline-flex; gap: 1px; font-size: 10px; } #boss-hud .bh-mate .hs .tl-ic svg { width: 11px; height: 11px; }
 #boss-hud .bh-mate small { font: 900 10px Arial, sans-serif; color: #ff8a80; }
@@ -835,7 +836,7 @@ export class BossFight {
     else if (team) {
       const all = [[this.g.net.name || 'Host', this.stats.dmg], ...[...this.players.values()].map(p => [p.name, p.dmg || 0])].sort((a, b) => b[1] - a[1]);
       lines.push(['TEAM DAMAGE', Math.round(all.reduce((s, x) => s + x[1], 0))]);
-      for (const [n, d] of all.slice(0, 6)) lines.push(['· ' + String(n).toUpperCase().slice(0, 16), Math.round(d)]);
+      for (const [n, d] of all.slice(0, 20)) lines.push(['· ' + String(n).toUpperCase().slice(0, 16), Math.round(d)]);      // (everyone: the receipt puts a long list in two columns, awards.js)
       lines.push(['MVP: ' + String(all[0][0]).toUpperCase().slice(0, 14), Math.round(all[0][1])]);
     }
     lines.push([won ? `${d.name.charAt(0) + d.name.slice(1).toLowerCase()}: "${d.say.lose[0]}"` : `${d.name.charAt(0) + d.name.slice(1).toLowerCase()}: "${d.say.win[0]}"`, '']);
@@ -1163,7 +1164,11 @@ export class BossFight {
     const I = window.Icons, hs = (n) => `<span class="hs">${Array.from({ length: MAX_HEARTS }, (_, i) => `<span class="tl-ic">${I ? I.svg(i < n ? 'heart' : 'heartEmpty', '#ff6b6b') : ''}</span>`).join('')}</span>`, net = this.g.net;
     const me = (net && net.connected && net.char) || 'ronnie', rows = [{ c: me, hp: this.hearts, out: this.out > 0 ? Math.ceil(this.out) : 0 }];
     if (this.mpOn && net) for (const [id, q] of net.players) { const ps = this.players.get(id); rows.push({ c: q.char || 'ronnie', hp: ps ? ps.hp : MAX_HEARTS, out: ps && ps.out ? 1 : 0 }); }
-    return rows.slice(0, 6).map(r => `<span class="bh-mate${r.out ? ' out' : ''}">${faceHTML(r.c, 22, '1.5px solid #f0b440')}${r.out && r === rows[0] ? `<small>OUT ${r.out}s</small>` : hs(r.hp)}</span>`).join('') + `<span class="tl-pl bh-pow">${I ? `<span class="tl-ic">${I.svg('flex', '#f0b440')}</span>` : ''}x${this.power.toFixed(1)}</span>`; }
+    // (more than four of you: you with your hearts, everyone else a face with theirs as a number, the row wrapping: all twenty
+    // on it. It showed the first six, and on an upright phone the row cut the fourth off)
+    const many = rows.length > 4;
+    return rows.map((r, i) => many && i > 0 ? `<span class="bh-mate c${r.out ? ' out' : ''}">${faceHTML(r.c, 20, '1.5px solid #f0b440')}${r.out ? '' : `<b>${r.hp}</b>`}</span>`
+      : `<span class="bh-mate${r.out ? ' out' : ''}">${faceHTML(r.c, 22, '1.5px solid #f0b440')}${r.out && r === rows[0] ? `<small>OUT ${r.out}s</small>` : hs(r.hp)}</span>`).join('') + `<span class="tl-pl bh-pow">${I ? `<span class="tl-ic">${I.svg('flex', '#f0b440')}</span>` : ''}x${this.power.toFixed(1)}</span>`; }
   drawBar3() {
     const { cv, tex } = this.bar3.userData, g = cv.getContext('2d'), d = this.def, w = 512;
     g.clearRect(0, 0, w, 128);

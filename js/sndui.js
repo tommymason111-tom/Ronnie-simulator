@@ -149,7 +149,7 @@ body.sd-scoped #sd-ui .fire, body.sd-scoped #sd-ui .aim, body.sd-scoped #touch, 
 #sd-pick .dv .bt2 { display: flex; gap: 10px; } #sd-pick .dv .bt2 button { padding: 7px 16px; border-radius: 16px; border: 3px solid #fff; font: 900 13px "Arial Black", Arial, sans-serif; color: #fff; cursor: pointer; } #sd-pick .dv .buy { background: #2e7d32; } #sd-pick .dv .buy.no { background: #555; } #sd-pick .dv .back { background: #455a64; }
 @media (min-aspect-ratio: 1/1), (min-width: 701px) { #sd-pick .hd, #sd-pick > .view { right: auto; width: min(340px, 44vw); } #sd-pick > .view { height: min(150px, calc(100vh - 170px)); } #sd-pick .bt { left: auto; width: min(520px, 52vw); max-height: calc(100vh - 70px); top: calc(max(10px, env(safe-area-inset-top)) + 48px); bottom: auto; } }
 /* the shop takes the whole screen (PAUSE stays on top of it, and the pause menu over the shop) */
-#sd-pick.on { background: linear-gradient(rgba(6,4,18,0.55), rgba(6,4,18,0.82)); } body.sd-picking #menu-btn { z-index: 61; } body.paused #sd-pick { display: none !important; }
+#sd-pick.on { background: linear-gradient(rgba(6,4,18,0.55), rgba(6,4,18,0.82)); } body.sd-picking #menu-btn { z-index: 61; } body.paused #sd-pick, body.rc-on #sd-pick { display: none !important; }      /* (the READY card for a new game: the shop sat over its START and CANCEL on an upright phone) */
 @media (max-aspect-ratio: 1/1) and (max-width: 700px) { #sd-pick .bt { top: calc(max(10px, env(safe-area-inset-top)) + 98px); max-height: none; padding: 10px; gap: 10px; overflow-y: auto; touch-action: pan-y; } #sd-pick.det .bt { top: calc(max(10px, env(safe-area-inset-top)) + 104px + min(130px, 16vh)); }
   #sd-pick .types { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; } #sd-pick .tile { padding: 16px 4px; gap: 4px; } #sd-pick .tile b { font-size: 36px; } #sd-pick .tile span { font-size: 13px; } #sd-pick .tile small { font-size: 10px; }
   #sd-pick .lb { font-size: 13px; } #sd-pick .grid { flex-wrap: wrap; gap: 8px; } #sd-pick .card { flex: 0 1 calc(50% - 4px); padding: 6px; } #sd-pick .card canvas { height: auto; aspect-ratio: 300 / 110; } #sd-pick .card .nm { font-size: 11px; }
@@ -191,7 +191,22 @@ body.sd-over.flat #sd-end { display: flex; animation: sdein .3s ease-out; } @key
 /* behind any screen: a dark retro tint over the world (a vignette and faint scanlines); PAUSE is over every screen */
 #sd-tint { position: fixed; inset: 0; z-index: 37; pointer-events: none; display: none; background: repeating-linear-gradient(rgba(0,0,0,0) 0 2px, rgba(0,0,0,0.16) 2px 3px), radial-gradient(ellipse at center, rgba(24,10,48,0.22) 35%, rgba(0,0,0,0.72) 100%); }
 body.sd-menu #sd-tint { display: block; animation: sdtint .25s ease-out; } @keyframes sdtint { from { opacity: 0; } } body.paused #sd-board, body.paused #sd-splash.scr { display: none !important; }
-#sd-board .tt { font-size: 11px; padding: 3px 4px; margin-top: 4px; border-radius: 8px; text-align: left; } #sd-board .tt.R { background: rgba(255,90,61,0.3); } #sd-board .tt.B { background: rgba(61,165,255,0.3); }
+#sd-board .tt { font-size: 11px; padding: 3px 4px; margin-top: 4px; border-radius: 8px; text-align: left; }
+#sd-board.big td { padding: 1px 0; } #sd-board.big .hist { margin: 2px 0 3px; } #sd-end .sh { display: none; }
+/* (a room of more than fourteen on an upright phone: the held scoreboard right under the corner's buttons, its rows closer:
+   centred, twenty rows ran down over SPRINT, AIM and CROUCH) */
+@media (max-aspect-ratio: 1/1) { #sd-board.big { top: calc(max(8px, env(safe-area-inset-top)) + 60px); transform: translateX(-50%); } #sd-board.big.on { animation-name: sdbin2; } #sd-board.big td.n img { width: 15px; height: 15px; } }
+@keyframes sdbin2 { from { opacity: 0; transform: translateX(-50%) scale(1.04); } } @media (max-width: 520px), (min-aspect-ratio: 1/1) and (max-height: 600px) { #sd-end.more th .lg { display: none; } #sd-end.more th .sh { display: inline; } }
+/* a phone on its side, a room of twenty: the scoreboard's two teams side by side, under the corner's buttons and clear of the
+   controls down the sides (one team under the other went off the bottom); the end screen's teams side by side too */
+@media (min-aspect-ratio: 1/1) and (max-height: 600px) {
+  #sd-board { top: calc(max(8px, env(safe-area-inset-top)) + 58px); left: auto; right: max(150px, calc(50vw - 300px)); transform: none; width: min(600px, calc(100vw - 330px)); max-height: calc(100dvh - 68px - max(6px, env(safe-area-inset-bottom))); padding: 6px 8px 8px; }
+  @keyframes sdbin { from { opacity: 0; transform: scale(1.04); } }
+  #sd-board .hd { font-size: 16px; } #sd-board .hd small { font-size: 9px; } #sd-board .hist { display: none; } #sd-board .tt { margin-top: 2px; padding: 2px 4px; font-size: 10px; } #sd-board th { padding: 1px 0; }      /* (the rounds so far: on the end screen; here the board ends above the gun buttons) */
+  #sd-board .tms, #sd-end .tms { display: grid; grid-template-columns: 1fr 1fr; gap: 0 8px; align-items: start; } #sd-board td, #sd-board.big td { padding: 0; font-size: 10.5px; line-height: 15px; } #sd-board td.n img { width: 13px; height: 13px; } #sd-board .tms th:first-child { width: 60% !important; }
+  #sd-end table { font-size: 13px; } #sd-end td { padding: 2px 0; } #sd-end .bd .tt { font-size: 13px; padding: 2px 8px; } #sd-end .hd h2 { font-size: 22px; }
+  #sd-end .bts button { font-size: 14px; padding: 7px 12px; border-width: 3px; } }
+body.sd-over .hud-top, body.sd-over #sd-note, body.sd-over #sd-left { display: none !important; }      /* (the round's ATTACKING / PLANT AT A box, out from under the end screen) */ #sd-board .tt.R { background: rgba(255,90,61,0.3); } #sd-board .tt.B { background: rgba(61,165,255,0.3); }
 `;
 
 const _pc = new THREE.Vector3(), _pa = new THREE.Vector3(), _pb = new THREE.Vector3();
@@ -389,12 +404,12 @@ export const UI = {
     this.only('board'); this.renderBoard(); el.classList.add('on'); this.boardOn = true; if (ms) this.boardT = setTimeout(() => { this.boardPinned = false; this.showBoard(false); }, ms);
   },
   renderBoard() {
-    const el = this.boardEl, mt = this.myTeam(), rows = this.boardRows();
+    const el = this.boardEl, mt = this.myTeam(), rows = this.boardRows(); el.classList.toggle('big', this.F.size > 14);      // (a big room: closer rows, clear of the controls)
     const row = (f) => { const c = this.cash[f.id], carry = this.bomb.st === 'carried' && this.bomb.id === f.id && (f.team === mt || this.phase === 'over');
       return `<tr class="${f.team}${f.id === this.me ? ' me' : ''}${f.alive || !this.inRound() ? '' : ' dead'}"><td class="n"><img src="${pic(f.char)}" alt="">${carry ? svg('bomb') : ''}${!f.alive && this.inRound() ? svg('skull') : ''}${pdot(this.net, this.me, f)}${nm(f)}${f.bot ? '<span class="bt">BOT</span>' : ''}</td><td>${f.k || 0}</td><td>${f.d || 0}</td><td>${f.mvp || 0}</td><td>${f.a || 0}</td></tr>`; };
     const head = `<tr><th style="width:50%">PLAYER</th><th>K</th><th>D</th><th>${svg('star')}</th><th style="width:19%">A</th></tr>`;
     const team = (t) => `<div class="tt ${t}">${TM(t)}${TEAMS[t].short} · ${t === this.att ? 'ATTACK' : 'DEFENCE'}</div><table>${head}${rows[t].map(row).join('')}</table>`;
-    el.innerHTML = `<div class="hd"><span class="R">${TM('R')} ${this.sc.R}</span><div><small>ROUND ${this.round} · FIRST TO ${this.win}</small>SCOREBOARD</div><span class="B">${this.sc.B} ${TM('B')}</span></div><div class="hist">${this.histHtml()}</div>${team(mt === 'B' ? 'B' : 'R')}${team(mt === 'B' ? 'R' : 'B')}`;
+    el.innerHTML = `<div class="hd"><span class="R">${TM('R')} ${this.sc.R}</span><div><small>ROUND ${this.round} · FIRST TO ${this.win}</small>SCOREBOARD</div><span class="B">${this.sc.B} ${TM('B')}</span></div><div class="hist">${this.histHtml()}</div><div class="tms"><div>${team(mt === 'B' ? 'B' : 'R')}</div><div>${team(mt === 'B' ? 'R' : 'B')}</div></div>`;
   },
   // THE MATCH IS OVER: the live HUD and its prompts go; up comes the final scoreboard (both teams, every round), your
   // own game, the awards, and the way on: PLAY AGAIN (the host in a room: everyone's ready check) and back to the room's
@@ -405,12 +420,13 @@ export const UI = {
     const st0 = m.st && Array.isArray(m.st[this.me]) ? m.st[this.me] : [], st = (i) => Number.isFinite(st0[i]) ? st0[i] : 0;
     // (simple and big: the winners, then each team in its colours, best first: name, kills, deaths, MVP stars. MORE adds assists and the bomb)
     const row = (f) => `<tr class="${f.team}${f.id === this.me ? ' me' : ''}"><td class="n">${f.id === this.me ? '\uE004 ' : ''}${pdot(this.net, this.me, f)}${nm(f)}${f.bot ? '<span class="bt">BOT</span>' : ''}</td><td class="k">${f.k || 0}</td><td>${f.d || 0}</td><td class="x">${f.a || 0}</td><td class="x">${(f.pl || 0) + (f.df || 0)}</td><td>${f.mvp ? svg('star') + f.mvp : ''}</td></tr>`;
-    const head = `<tr><th style="width:52%">PLAYER</th><th>KILLS</th><th>DEATHS</th><th class="x">ASSISTS</th><th class="x">${svg('bomb')}</th><th>MVP</th></tr>`;
+    const lb = (l, k) => `<span class="lg">${l}</span><span class="sh">${k}</span>`;      // (MORE on an upright phone: K, D, A (DEATHS ran into ASSISTS))
+    const head = `<tr><th style="width:52%">PLAYER</th><th>${lb('KILLS', 'K')}</th><th>${lb('DEATHS', 'D')}</th><th class="x">${lb('ASSISTS', 'A')}</th><th class="x">${svg('bomb')}</th><th>MVP</th></tr>`;
     const team = (t) => `<div class="tt ${t}"><b>${TM(t)}${TEAMS[t].short}</b><b>${this.sc[t]}</b></div><table class="${t}">${head}${rows[t].map(row).join('')}</table>`;
     const aw = (Array.isArray(m.aw) ? m.aw : []).slice(0, 3).filter(Array.isArray).map(a => `<span>${svg('medal')} ${esc(a[1])}: ${esc(String(this.nameOf(String(a[2]))).replace(/^\uE027 /, ''))}</span>`).join('');
     const lo = win === 'R' ? 'B' : 'R';
     el.innerHTML = `<div class="hd"><h2 style="color:${TEAMS[win].col}">${TM(win)}${TEAMS[win].short} WIN <span style="white-space:nowrap">${this.sc[win]}–${this.sc[lo]}</span></h2><small>${mt ? (mt === win ? svg('trophy') + ' YOUR TEAM WON' : 'YOUR TEAM LOST') : 'FULL TIME'}</small></div>`
-      + `<div class="bd">${team(win)}${team(lo)}${mt ? `<div class="you">YOU: ${st(0)} KILLS · ${st(1)} DEATHS · ${st(7)} ASSISTS · ${st(3)} DAMAGE</div>` : ''}${aw ? `<div class="aw">${aw}</div>` : ''}</div>`
+      + `<div class="bd"><div class="tms"><div>${team(win)}</div><div>${team(lo)}</div></div>${mt ? `<div class="you">YOU: ${st(0)} KILLS · ${st(1)} DEATHS · ${st(7)} ASSISTS · ${st(3)} DAMAGE</div>` : ''}${aw ? `<div class="aw">${aw}</div>` : ''}</div>`
       + `<div class="bts"><button class="more" type="button">MORE \uE053</button>${boss ? `<button class="again" type="button">${svg('play')} ${room ? 'PLAY AGAIN (EVERYONE)' : 'PLAY AGAIN'}</button>` : ''}<button class="leave" type="button">${room ? svg('back') + ' RETURN TO LOBBY' : svg('home') + ' MAIN MENU'}</button></div>${boss ? '' : '<div class="wait">The host can start the next game</div>'}`;
     el.querySelector('.more').addEventListener('click', (e) => { e.stopPropagation(); const on = el.classList.toggle('more'); e.currentTarget.textContent = on ? 'LESS \uE052' : 'MORE \uE053'; });
     const go = (id) => { sfx('tap', null, 0.5); const b = document.getElementById(id); if (b) b.click(); };

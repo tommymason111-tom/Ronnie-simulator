@@ -28,17 +28,22 @@ export function roundCard(g, d, t) {
   g.fillStyle = CREAM; rr(g, 196, 46, 120, 22, 11); g.fill(); say(g, `ROUND ${d.r} OF ${d.of}`, 256, 58, { size: 13, col: '#7a0f0f', maxW: 110 });
   ribbon(g, d.seekersWin ? 'THE SEEKERS WIN' : 'THE HIDERS WIN', 256, 96 + Math.sin(t * 4) * 1.5, 320, { col: d.seekersWin ? '#d9481c' : '#1d9a58', size: 26 });
   say(g, String(d.why || ''), 256, 134, { size: 15, col: CREAM, maxW: 440 });
-  say(g, 'PLAYER', 44, 158, { size: 11, col: GOLD, align: 'left', maxW: 100 }); say(g, 'ROUND', 380, 158, { size: 11, col: GOLD, maxW: 60 }); say(g, 'TOTAL', 456, 158, { size: 11, col: GOLD, maxW: 60 });
-  const n = d.rows.length, rh = Math.min(30, 266 / Math.max(1, n));
-  d.rows.forEach((r, i) => { const k = Math.min(1, t * 2.2 - i * 0.12); if (k <= 0) return; const y = 176 + i * rh;
+  // (a room of more than ten: two columns of tickets, half as many rows, so twenty still read (one column of twenty was
+  // 7px writing on a phone); ten or fewer: one column, as it always was)
+  const n = d.rows.length, two = n > 10, per = two ? Math.ceil(n / 2) : n, rh = Math.min(30, 266 / Math.max(1, per));
+  const L = two ? { w: 228, fx: 14, div: 0, nm: 20, dot: 24, ddx: 11, nmW: 116, nmK: 0.6, ic: 10, icK: 0.5, icM: 14, rd: 186, rdW: 30, rdM: 12, tot: 213, cM: 10.5 }
+    : { w: 464, fx: 20, div: 316, nm: 26, dot: 31, ddx: 13, nmW: 230, nmK: 0.56, ic: 13, icK: 0.62, icM: 18, rd: 356, rdW: 60, rdM: 17, tot: 432, cM: 13 };
+  for (let c = 0; c < (two ? 2 : 1); c++) { const x0 = 24 + c * 236;
+    say(g, 'PLAYER', x0 + L.fx, 158, { size: 11, col: GOLD, align: 'left', maxW: 100 }); say(g, two ? 'RND' : 'ROUND', x0 + L.rd, 158, { size: two ? 9 : 11, col: GOLD, maxW: two ? 24 : 60 }); say(g, two ? 'ALL' : 'TOTAL', x0 + L.tot, 158, { size: two ? 9 : 11, col: GOLD, maxW: two ? 24 : 60 }); }
+  d.rows.forEach((r, i) => { const k = Math.min(1, t * 2.2 - i * 0.12); if (k <= 0) return; const c = two ? Math.floor(i / per) : 0, x0 = 24 + c * 236, y = 176 + (i - c * per) * rh;
     g.save(); g.globalAlpha = k; g.translate((1 - k) * 60, 0);
-    ticket(g, 24, y - rh / 2 + 1, 464, rh - 3, { col: r.me ? '#ffe9a8' : CREAM, edge: r.me ? '#c8901a' : 'rgba(122,15,15,0.5)' });
-    g.strokeStyle = 'rgba(122,15,15,0.35)'; g.setLineDash([3, 3]); g.beginPath(); g.moveTo(340, y - rh / 2 + 4); g.lineTo(340, y + rh / 2 - 6); g.stroke(); g.setLineDash([]);
-    const fr = rh / 2 - 4; face(g, r.img, 44, y - 1, fr, { ring: INK, lw: 1.5, grey: r.role === 'ghost' }); roleIcon(g, r.role, 44 + fr + 13, y - 1, Math.min(18, rh * 0.62));
-    const dx = r.col ? 13 : 0; if (r.col) { g.beginPath(); g.arc(44 + fr + 31, y - 1, 5, 0, Math.PI * 2); g.fillStyle = r.col; g.fill(); g.lineWidth = 1.5; g.strokeStyle = 'rgba(0,0,0,0.6)'; g.stroke(); }      // (their own colour, pcolors.js) 
-    say(g, r.name + (r.me ? ' (YOU)' : ''), 44 + fr + 26 + dx, y - 1, { size: Math.min(16, rh * 0.56), col: INK, align: 'left', maxW: 230 - dx });
-    say(g, (r.round > 0 ? '+' : '') + r.round, 380, y - 1, { size: Math.min(17, rh * 0.6), col: r.round > 0 ? '#1d7a2c' : r.round < 0 ? '#c4161c' : '#8a7fa8', maxW: 60 });
-    coin(g, 456, y - 1, Math.min(13, rh * 0.44), String(r.total));
+    ticket(g, x0, y - rh / 2 + 1, L.w, rh - 3, { col: r.me ? '#ffe9a8' : CREAM, edge: r.me ? '#c8901a' : 'rgba(122,15,15,0.5)' });
+    if (L.div) { g.strokeStyle = 'rgba(122,15,15,0.35)'; g.setLineDash([3, 3]); g.beginPath(); g.moveTo(x0 + L.div, y - rh / 2 + 4); g.lineTo(x0 + L.div, y + rh / 2 - 6); g.stroke(); g.setLineDash([]); }
+    const fr = rh / 2 - 4, fx = x0 + L.fx; face(g, r.img, fx, y - 1, fr, { ring: INK, lw: 1.5, grey: r.role === 'ghost' }); roleIcon(g, r.role, fx + fr + L.ic, y - 1, Math.min(L.icM, rh * L.icK));
+    const dx = r.col ? L.ddx : 0; if (r.col) { g.beginPath(); g.arc(fx + fr + L.dot, y - 1, two ? 4 : 5, 0, Math.PI * 2); g.fillStyle = r.col; g.fill(); g.lineWidth = 1.5; g.strokeStyle = 'rgba(0,0,0,0.6)'; g.stroke(); }      // (their own colour, pcolors.js)
+    say(g, r.name + (r.me ? ' (YOU)' : ''), fx + fr + L.nm + dx, y - 1, { size: Math.min(16, rh * L.nmK), col: INK, align: 'left', maxW: L.nmW - dx });
+    say(g, (r.round > 0 ? '+' : '') + r.round, x0 + L.rd, y - 1, { size: Math.min(L.rdM, rh * 0.6), col: r.round > 0 ? '#1d7a2c' : r.round < 0 ? '#c4161c' : '#8a7fa8', maxW: L.rdW });
+    coin(g, x0 + L.tot, y - 1, Math.min(L.cM, rh * 0.44), String(r.total));
     g.restore(); });
   icon(g, 'clock', 120, 478, 20, CREAM); say(g, d.footer, 136, 479, { size: 16, col: CREAM, align: 'left', maxW: 340 });
 }
@@ -48,21 +53,25 @@ export function finalCard(g, d, t) {
   gallery(g, t);
   ribbon(g, 'PROP HUNT · FINAL SCORES', 256, 62, 340, { col: RED, size: 20 });
   // the prize stand: 2nd, 1st, 3rd
-  const base = 270; for (const [i, x, hgt, col] of [[1, 136, 66, '#c0c7d6'], [0, 256, 92, GOLD], [2, 376, 48, '#d08a4a']]) { const r = d.ranked[i]; if (!r) continue;
-    const k = Math.min(1, Math.max(0, t * 1.6 - (2 - i) * 0.3)), hh = hgt * k;
+  // (more than nine: the stand's a bit lower and shorter, and everyone else goes in three columns, so all twenty are on it)
+  const many = d.ranked.length > 9, base = many ? 250 : 270, hk = many ? 0.75 : 1;
+  for (const [i, x, hgt, col] of [[1, 136, 66, '#c0c7d6'], [0, 256, 92, GOLD], [2, 376, 48, '#d08a4a']]) { const r = d.ranked[i]; if (!r) continue;
+    const k = Math.min(1, Math.max(0, t * 1.6 - (2 - i) * 0.3)), hh = hgt * hk * k;
     g.save(); rr(g, x - 54, base - hh, 108, hh, 6); g.clip(); for (let s = 0; s < 8; s++) { g.fillStyle = s % 2 ? CREAM : RED; g.fillRect(x - 54 + s * 13.5, base - hh, 13.5, hh); } g.fillStyle = 'rgba(0,0,0,0.22)'; g.fillRect(x - 54, base - 8, 108, 8); g.restore();
     g.fillStyle = col; rr(g, x - 58, base - hh - 6, 116, 10, 4); g.fill();
     if (hh > 26) { g.fillStyle = col; g.beginPath(); g.arc(x, base - hh / 2 + 2, 15, 0, 7); g.fill(); say(g, String(i + 1), x, base - hh / 2 + 3, { size: 18, col: '#3a2400', maxW: 26 }); }
     if (k > 0.5) { const cy = base - hh - 44 + (i === 0 ? Math.sin(t * 4) * 3 : 0); face(g, r.img, x, cy, 30, { ring: col, lw: 4 }); if (i === 0) icon(g, 'crown', x, cy - 42, 30, GOLD);
       say(g, r.name, x, base - hh - 2 - 12, { size: 13, col: '#fff', maxW: 112, edge: 4 }); say(g, r.pts + ' PTS', x, base + 14, { size: 14, col, maxW: 112, edge: 3 }); } }
   // everyone else, as tickets
-  d.ranked.slice(3, 9).forEach((r, i) => { const x = i % 2 ? 270 : 26, y = 288 + Math.floor(i / 2) * 18; ticket(g, x, y, 216, 15, { col: r.me ? '#ffe9a8' : CREAM, edge: 'rgba(122,15,15,0.4)' });
+  if (many) d.ranked.slice(3, 20).forEach((r, i) => { const x = 26 + (i % 3) * 155, y = 274 + Math.floor(i / 3) * 16; ticket(g, x, y, 150, 14, { col: r.me ? '#ffe9a8' : CREAM, edge: 'rgba(122,15,15,0.4)' });
+    say(g, `${i + 4}. ${r.name}`, x + 9, y + 7.5, { size: 11, col: INK, align: 'left', maxW: 106 }); say(g, String(r.pts), x + 143, y + 7.5, { size: 11, col: '#7a0f0f', align: 'right', maxW: 32 }); });
+  else d.ranked.slice(3, 9).forEach((r, i) => { const x = i % 2 ? 270 : 26, y = 288 + Math.floor(i / 2) * 18; ticket(g, x, y, 216, 15, { col: r.me ? '#ffe9a8' : CREAM, edge: 'rgba(122,15,15,0.4)' });
     say(g, `${i + 4}. ${r.name}`, x + 12, y + 8, { size: 11, col: INK, align: 'left', maxW: 150 }); say(g, String(r.pts), x + 206, y + 8, { size: 11, col: '#7a0f0f', align: 'right', maxW: 50 }); });
   // the awards: a rosette each
-  const top = d.ranked.length > 3 ? 364 : 330; d.aw.slice(0, 4).forEach((a, i) => { const x = i % 2 ? 380 : 136, y = top + Math.floor(i / 2) * 40;
-    g.fillStyle = 'rgba(20,10,44,0.7)'; rr(g, x - 116, y - 17, 232, 36, 8); g.fill(); g.strokeStyle = 'rgba(233,182,73,0.6)'; g.lineWidth = 1.5; rr(g, x - 116, y - 17, 232, 36, 8); g.stroke();
-    rosette(g, x - 96, y - 3, 11, [RED, '#1e4ea8', '#1d9a58', '#c8901a'][i % 4]);
-    say(g, a[0], x - 78, y - 6, { size: 12, col: GOLD, align: 'left', maxW: 186 }); say(g, `${a[1]} · ${a[2]}`, x - 78, y + 9, { size: 11, col: '#fff', align: 'left', maxW: 186 }); });
+  const top = many ? 391 : d.ranked.length > 3 ? 364 : 330, ah = many ? 30 : 36; d.aw.slice(0, 4).forEach((a, i) => { const x = i % 2 ? 380 : 136, y = top + Math.floor(i / 2) * (many ? 32 : 40), y0 = y - (many ? 15 : 17);
+    g.fillStyle = 'rgba(20,10,44,0.7)'; rr(g, x - 116, y0, 232, ah, 8); g.fill(); g.strokeStyle = 'rgba(233,182,73,0.6)'; g.lineWidth = 1.5; rr(g, x - 116, y0, 232, ah, 8); g.stroke();
+    rosette(g, x - 96, y - (many ? 1 : 3), many ? 10 : 11, [RED, '#1e4ea8', '#1d9a58', '#c8901a'][i % 4]);
+    say(g, a[0], x - 78, y - (many ? 5 : 6), { size: many ? 11 : 12, col: GOLD, align: 'left', maxW: 186 }); say(g, `${a[1]} · ${a[2]}`, x - 78, y + (many ? 7 : 9), { size: many ? 10 : 11, col: '#fff', align: 'left', maxW: 186 }); });
   if (d.host) button(g, d.playB, 'PLAY AGAIN', { ic: 'play', bg: RED, ink: CREAM, edge: '#3a0505', size: 21 });
   else say(g, 'THE HOST CAN PLAY AGAIN', d.playB.x + d.playB.w / 2, d.playB.y + d.playB.h / 2, { size: 14, col: CREAM, maxW: d.playB.w });
   button(g, d.lobbyB, 'LOBBY', { ic: 'back', bg: '#3a2470', ink: CREAM, edge: '#120830', size: 21 });

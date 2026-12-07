@@ -53,7 +53,7 @@ body.eo-on.flat:not(.in-vr) #eo-hud { display: flex; }
 #eo-vs { display: none; align-self: flex-start; } #eo-vs.on { display: inline-flex; }
 #eo-ladder { display: none; width: 190px; box-sizing: border-box; padding: 4px; } #eo-hud.rk #eo-ladder { display: block; } #eo-hud.rk #eo-tug { display: none; }
 #eo-ladder .lr { display: flex; align-items: center; gap: 6px; height: 25px; padding: 0 6px; border-radius: 7px; transition: background .3s; }
-#eo-ladder .lr.me { background: #f0b440; color: #060a22; } #eo-ladder .lr .n { width: 12px; font-size: 11px; } #eo-ladder .lr .nm { flex: 1; font-size: 11px; letter-spacing: .04em; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; } #eo-ladder .lr b { font-size: 15px; }
+#eo-ladder .lr.me { background: #f0b440; color: #060a22; } #eo-ladder .lr .n { min-width: 12px; font-size: 11px; } #eo-ladder .lr .nm.sm { font-size: 9.5px; letter-spacing: 0; }      /* (a long name: smaller, not cut short) */ #eo-ladder .lr .nm { flex: 1; font-size: 11px; letter-spacing: .04em; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; } #eo-ladder .lr b { font-size: 15px; }
 #eo-ladder .lr.up { animation: eoPop .45s; }
 #eo-hud.rk { flex-direction: row; align-items: flex-start; } #eo-hud.rk #eo-row2 { flex-direction: column; }
 @media (max-aspect-ratio: 1/1) { body.compact-ui #eo-hud.rk { flex-direction: column; } body.compact-ui #eo-hud.rk #eo-row2 { flex-direction: row; } body.compact-ui #eo-hud.rk #eo-row { flex-direction: column; } }      /* (an upright phone: the ladder, then the clock and counters under it, narrow enough for the corner's buttons) */
@@ -129,7 +129,9 @@ export class EatOffHud {
     const rk = !!(s.rows && s.rows.length); if (this.el.classList.contains('rk') !== rk) this.el.classList.toggle('rk', rk);
     if (rk) { const k = s.rows.map(r => `${r.n}|${r.s}|${r.me ? 1 : 0}|${r.c || ''}|${r.col || ''}`).join(',');
       if (k !== this.ladK) { const myOld = this.myRank; this.ladK = k; this.myRank = s.rows.findIndex(r => r.me);
-        this.ladder.innerHTML = s.rows.slice(0, 6).map((r, i) => `<div class="lr${r.me ? ' me' : ''}${r.me && myOld != null && this.myRank < myOld ? ' up' : ''}"><span class="n">${i + 1}</span>${faceHTML(r.c || 'ronnie', 18, r.me ? '1.5px solid #060a22' : '1px solid #fff3d6')}<span class="nm">${r.col ? `<i style="display:inline-block;width:7px;height:7px;border-radius:50%;background:${r.col};box-shadow:0 0 0 1px #060a22;margin-right:3px;vertical-align:1px"></i>` : ''}${esc(r.n).toUpperCase()}</span><b>${r.s}</b></div>`).join(''); }
+        // (the top six; in a big room, below them: the top five and you, at your place: you were left off it from seventh down)
+        const top = this.myRank > 5 ? [...s.rows.slice(0, 5).map((r, i) => [r, i]), [s.rows[this.myRank], this.myRank]] : s.rows.slice(0, 6).map((r, i) => [r, i]);
+        this.ladder.innerHTML = top.map(([r, i]) => `<div class="lr${r.me ? ' me' : ''}${r.me && myOld != null && this.myRank < myOld ? ' up' : ''}"><span class="n">${i + 1}</span>${faceHTML(r.c || 'ronnie', 18, r.me ? '1.5px solid #060a22' : '1px solid #fff3d6')}<span class="nm${String(r.n).length > 10 ? ' sm' : ''}">${r.col ? `<i style="display:inline-block;width:7px;height:7px;border-radius:50%;background:${r.col};box-shadow:0 0 0 1px #060a22;margin-right:3px;vertical-align:1px"></i>` : ''}${esc(r.n).toUpperCase()}</span><b>${r.s}</b></div>`).join(''); }
       if (this.vsK) { this.vsK = ''; this.vs.classList.remove('on'); } return; }
     const me = s.me ?? 0, them = s.them, k = `${me}|${them}|${s.themName}|${s.meFace}|${s.themFace}`;
     if (k !== this.tugK) { const was = this.tugK ? +this.tugK.split('|')[0] : me; this.tugK = k;

@@ -121,15 +121,24 @@ export function drawReceipt(c, w, h, lines, awards, shown, mode) {
   // the lines: each label, a dotted leader, its figure; a heading on its own with a bar of the mode's colour
   // YOUR GAME: a row of tiles with your own numbers from the awards' counters (bites, best combo, throws...), under the lines
   const tiles = statTiles(), TH = tiles.length ? 84 : 0;
-  const AW = 66, linesH = lines.reduce((a, [, v]) => a + (v === '' ? 44 : 34), 0), room = h - 112 - 40 - 150 - linesH - TH;
-  const aw = awards.slice(0, Math.max(1, Math.min(awards.length, Math.floor(room / AW)))), awTop = h - 112 - 40 - aw.length * AW;
+  // (a room of twenty: a list of people (a team's damage '· NAME', the placings '1. NAME') longer than the receipt has room
+  // for goes into two columns, and if it's still too long everything closes up a little: the end of the list, and the
+  // lines under it, used to fall off the bottom)
+  const isList = (l) => l[1] !== '' && /^(· |\d+\. )/.test(String(l[0]));
+  let rows = lines.map(l => ({ l, h: l[1] === '' ? 44 : 34 })); const sum = () => rows.reduce((a, r) => a + r.h, 0);
+  const AW = 66, room = h - 112 - 40 - 150 - sum() - TH;
+  const aw = awards.slice(0, Math.max(1, Math.min(awards.length, Math.floor(room / AW)))), awTop = h - 112 - 40 - aw.length * AW, avail = awTop - 8 - 172, span = () => sum() - (rows.length ? rows[rows.length - 1].h : 0);      // (the last line starts by awTop - 8)
+  if (span() > avail) { const out = []; for (let i = 0; i < rows.length; i++) { const r = rows[i], n = rows[i + 1]; if (isList(r.l) && n && isList(n.l)) { out.push({ pair: [r.l, n.l], h: 34 }); i++; } else out.push(r); } rows = out; }
+  const z = Math.max(0.55, Math.min(1, avail / Math.max(1, span())));
+  const row = (k0, v, x0, x1, y, size) => { const k = unEmoji(k0), vs = unEmoji(v); c.font = `bold ${size}px monospace`; const vw = c.measureText(vs).width, kw = fitLeft(c, k, x0, y, x1 - x0 - 16 - vw, size, ink);
+    c.font = `bold ${size}px monospace`; c.fillStyle = ink; c.textAlign = 'right'; c.fillText(vs, x1, y); c.textAlign = 'left';
+    c.fillStyle = 'rgba(0,0,0,0.35)'; for (let x = x0 + kw + 8; x < x1 - vw - 8; x += 7) c.fillRect(x, y - 5, 2, 2); };
   let y = 172; c.textAlign = 'left'; c.textBaseline = 'alphabetic';
-  for (const [k0, v] of lines) { if (y > awTop - 8) break; const k = unEmoji(k0);
-    if (v === '') { c.fillStyle = T.acc; c.fillRect(24, y - 22, 5, 26); fitLeft(c, k, 36, y - 2, w - 64, 20, T.acc); y += 44; continue; }
-    const vs = unEmoji(v); c.font = 'bold 21px monospace'; const vw = c.measureText(vs).width, kw = fitLeft(c, k, 24, y, w - 64 - vw, 21, ink);
-    c.font = 'bold 21px monospace'; c.fillStyle = ink; c.textAlign = 'right'; c.fillText(vs, w - 24, y); c.textAlign = 'left';
-    c.fillStyle = 'rgba(0,0,0,0.35)'; for (let x = 24 + kw + 8; x < w - 24 - vw - 8; x += 7) c.fillRect(x, y - 5, 2, 2);
-    y += 34; }
+  for (const r of rows) { if (y > awTop - 7.5) break; const fs = Math.round(21 * z);
+    if (r.pair) { const mid = w / 2; row(r.pair[0][0], r.pair[0][1], 24, mid - 10, y, Math.round(18 * z)); row(r.pair[1][0], r.pair[1][1], mid + 10, w - 24, y, Math.round(18 * z)); y += r.h * z; continue; }
+    const [k0, v] = r.l;
+    if (v === '') { const k = unEmoji(k0); c.fillStyle = T.acc; c.fillRect(24, y - 22 * z, 5, 26 * z); fitLeft(c, k, 36, y - 2, w - 64, Math.round(20 * z), T.acc); y += 44 * z; continue; }
+    row(k0, v, 24, w - 24, y, fs); y += 34 * z; }
   if (tiles.length && y + TH - 14 <= awTop) { const n = tiles.length, gap = 8, tw = (w - 48 - gap * (n - 1)) / n, ty = y - 14;
     c.fillStyle = T.acc; c.fillRect(24, ty, 5, 18); c.textAlign = 'left'; c.font = 'bold 16px monospace'; c.fillText('YOUR GAME', 36, ty + 15);
     tiles.forEach(([lab, val], i) => { const x = 24 + i * (tw + gap), y1 = ty + 24; c.strokeStyle = T.acc; c.lineWidth = 2; rrect(c, x, y1, tw, 50, 8); c.stroke();

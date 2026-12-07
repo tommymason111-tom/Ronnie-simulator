@@ -36,6 +36,7 @@ body.paused #rc-card { display: none !important; }`;
   let shown = '';
   setInterval(() => { if (cur && people().map(p => p.id).join() !== shown) draw(); }, 1000);
   const draw = () => {
+    document.body.classList.toggle('rc-on', !!cur);      // (the card's up: Search & Destroy's shop (over it, z 60) steps out of its way, sndui.js)
     if (!cur) { el.classList.remove('on'); return; }
     const host = !!net.host, ps = people(), rd = new Set(cur.list || []), isR = (p) => p.host || rd.has(p.id);
     const waiting = ps.filter(p => !isR(p)), mine = rd.has(net.id); shown = ps.map(p => p.id).join();

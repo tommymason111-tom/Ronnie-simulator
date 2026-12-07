@@ -1,10 +1,12 @@
 // TWENTY IN A ROOM, on the host's phone (2.31.295): developer mode's test room (?devmp=N fake players, js/fakeplayers.js)
-// on an upright phone through the local room server. CROWD=spawn,knock,carry picks parts; FAKES=19 (1 to 19).
+// on an upright phone through the local room server. CROWD=spawn,knock,emote,carry picks parts; FAKES=19 (1 to 19).
 //  spawn: THE WHOLE SQUAD at the pub with everyone in: after a few seconds every body's up (animated, its head at a
 //         standing height), nobody's lying on the floor. A picture of the crowd from above and behind the host goes to
 //         tests/results/crowd20.png (the phone's own shape)
 //  knock: everyone knocked flat at once (scenario C), three times: all up again within 4s each time, nobody through the
 //         floor, nobody left down
+//  emote: everyone emoting at once, each something different, in a crowd round the host (scenario A), twice: a third
+//         stopped part-way, a third walking off straight after: nobody left emoting, no props left in the world, all up
 //  carry: the host changes the game while some are shot dead in Search & Destroy (a ragdoll for the rest of the round)
 //         with red enemy tags: in THE WHOLE SQUAD after it everyone's up, no red IMPOSTER tag, nobody hidden (the
 //         owner's room, 2.31.294: people lying on the floor from the start, a red IMPOSTER tag over a bot)
@@ -13,7 +15,7 @@ import path from 'path';
 import { launch, newPage, sleep, checker, ROOT } from './lib/game.mjs';
 import { startRoomHost } from './lib/roomhost.mjs';
 import { pickGame } from './lib/room.mjs';
-const ONLY = (process.env.CROWD || 'spawn,knock,carry').split(',');
+const ONLY = (process.env.CROWD || 'spawn,knock,emote,carry').split(',');
 
 // every other player's body: its mode, how long it's down for, its head's height over the floor, its tag
 const bodies = (p) => p.evaluate(() => [...RS.net.players.values()].map(q => { const a = q.avatar; if (!a || !a.c || !a.c.rag || !a.c.rag.parts) return null; const r = a.c.rag, h = r.parts.head.body.position, fl = (RS.floorAt && RS.floorAt(h.x, h.z)) || 0;
@@ -33,7 +35,7 @@ const inGame = (p) => p.waitForFunction(() => { const st = document.getElementBy
 export default async function () {
   const C = checker('crowd20'), N = Math.max(1, Math.min(19, Number(process.env.FAKES) || 19)), host = await startRoomHost(), b = await launch();
   try {
-    if (ONLY.includes('spawn') || ONLY.includes('knock')) {
+    if (ONLY.includes('spawn') || ONLY.includes('knock') || ONLY.includes('emote')) {
       const p = await room(b, host, N); await pickGame(p, 'pub', 'everyone', true); await inGame(p);
       await p.waitForFunction((n) => [...RS.net.players.values()].filter(q => q.avatar && q.avatar.c && q.avatar.c.rag && q.avatar.c.rag.parts).length >= n, N, { timeout: 60000, polling: 500 }).catch(() => {});
       await sleep(6000);
@@ -63,7 +65,38 @@ export default async function () {
           C.ok(lowest > -0.25, `knock ${round + 1}: a body went through the floor (a part ${lowest}m under it)`);
         }
       }
-      C.ok(!p.errors.length, 'spawn/knock: page errors: ' + [...new Set(p.errors)].slice(0, 3).join(' | '));
+      if (ONLY.includes('emote')) {
+        await p.evaluate(() => { RS.renderer.render = () => {}; });
+        // everything an emote puts in the world (emotes.js adding to the scene), to find what's left behind
+        await p.evaluate(() => { const sc = RS.scene, add = sc.add; window.__emAdds = []; sc.add = function (...o) { if (/emotes\.js/.test(new Error().stack || '')) window.__emAdds.push(...o); return add.apply(this, o); }; });
+        for (let round = 0; round < 2; round++) {
+          // everyone at once, in a crowd round the host, each doing something different (their own character's or a default
+          // one), with its sounds: a third stop part-way (they walk off: everyone's told, mpsync on_emote x), a third walk
+          // off straight after the stop, the rest play it out
+          const plan = await p.evaluate(async (round) => { const m = await import('./js/emotes.js'), me = RS.player.head, nav = RS.room.nav, bots = window.__fakes.bots, out = [];
+            bots.forEach((bt, k) => { const own = (m.CHAR_EMOTES[bt.char] || []).concat(m.EMOTES), e = own[(k + round * 3) % own.length], a = (k * 2.4) % 6.28, rr = 1.2 + (k % 3) * 0.7;
+              const i = nav.nearestFree(me.x + Math.sin(a) * rr, me.z + Math.cos(a) * rr), c = i >= 0 ? nav.center(i) : null;
+              if (c && bt.pos) { bt.pos.x = c.x; bt.pos.z = c.y; } bt.path = []; bt.waitT = 60; bt.send({ t: 'emote', e: e.id }); out.push([bt.id, e.id, e.dur, k % 3]); });
+            return out; }, round);
+          await sleep(1200);
+          const kinds = await p.evaluate(() => [...RS.net.players.values()].filter(q => q.avatar && q.avatar.emote && q.avatar.emote.active).length);
+          await p.evaluate((plan) => { const bots = window.__fakes.bots; for (const [id, , , g] of plan) { const bt = bots.find(b => b.id === id); if (!bt || g === 2) continue; bt.send({ t: 'emote', x: 1 }); if (g === 1) { bt.waitT = 0; bt.path = []; } } }, plan);
+          const longest = Math.max(...plan.map(x => x[2]));
+          await sleep(Math.min(14, longest + 1.5) * 1000);
+          await p.evaluate(() => { for (const bt of window.__fakes.bots) bt.waitT = Math.min(bt.waitT, 1); });
+          const left = await p.evaluate(() => ({ on: [...RS.net.players.values()].filter(q => q.avatar && q.avatar.emote && q.avatar.emote.active).map(q => q.name + ' ' + q.avatar.emote.id),
+            props: [...RS.net.players.values()].reduce((n, q) => n + (q.avatar && q.avatar.emote ? Object.keys(q.avatar.emote.props || {}).length : 0), 0),
+            inWorld: (() => { const keep = new Set(); for (const q of RS.net.players.values()) { const m = q.avatar && q.avatar.emote && q.avatar.emote.mh; if (m) { keep.add(m.L.root); keep.add(m.R.root); } }      // (each body's pair of model hands: made once, kept for its next emote, hidden)
+              return window.__emAdds.filter(o => o.parent && !keep.has(o)).map(o => (o.name || o.type) + (o.visible ? '' : ' (hidden)') + ' ' + o.children.length); })(), made: window.__emAdds.length }));
+          const B = await bodies(p), downs = B.filter(x => !up(x)), ids = new Set(plan.map(x => x[1]));
+          console.log(`  emote ${round + 1}: ${plan.length} at once (${ids.size} different, ${kinds} playing), ${left.made} things put in the world, ${left.inWorld.length} left; ${B.length - downs.length} of ${B.length} up after`);
+          C.ok(kinds >= plan.length - 1, `emote ${round + 1}: only ${kinds} of ${plan.length} bodies started their emote`);
+          C.ok(!left.on.length, `emote ${round + 1}: still emoting after the longest one's end (or a stop): ${left.on.slice(0, 4).join(', ')}`);
+          C.ok(!left.props && !left.inWorld.length, `emote ${round + 1}: props left behind: ${left.props} held, ${left.inWorld.length} in the world: ${left.inWorld.slice(0, 6).join(', ')}`);
+          C.ok(!downs.length, `emote ${round + 1}: ${downs.length} bodies not stood up after: ${JSON.stringify(downs.slice(0, 4))}`);
+        }
+      }
+      C.ok(!p.errors.length, 'spawn/knock/emote: page errors: ' + [...new Set(p.errors)].slice(0, 3).join(' | '));
       await p.context().close();
     }
     if (ONLY.includes('carry')) {
