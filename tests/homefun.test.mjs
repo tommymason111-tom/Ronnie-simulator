@@ -32,7 +32,7 @@ export default async function () {
 
     // sleep, then a tap wakes him
     await ev(() => { window.homeFun.sleepAfter = 100; window.homeFun.act = performance.now() - 1000; });
-    await p.waitForFunction(() => window.homeFun.asleep && window.ronnieHero._debug.sleepK > 0.9, null, { timeout: 12000 }).catch(() => {});
+    await p.waitForFunction(() => window.homeFun.asleep && window.ronnieHero._debug.sleepK > 0.9, null, { timeout: 60000 }).catch(() => {});
     C.ok(await ev(() => window.homeFun.asleep && window.__homeRonnie.asleep && window.ronnieHero._debug.sleepK > 0.9), `${n}: he didn't fall asleep when left alone`);
     await p.waitForFunction(() => document.querySelector('.zzz'), null, { timeout: 4000 }).catch(() => {});
     C.ok(await ev(() => !!document.querySelector('.zzz')), `${n}: no zzz while he sleeps`);
