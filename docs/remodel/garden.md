@@ -145,7 +145,7 @@ Sheets: `scratchpad/remodel/garden/` (`before/`, `after-N/`, `beforeafter-N.png`
 - [x] Hanging baskets on brackets — garden.js garage outside block — 2 → 5 — done, `hangingBasket`: scrolled brackets, chains, wire basket with liner, trailing flowers (2.31.174)
 - [x] Stains, crack, moss — garden.js garage outside block — 2 → 5 — done, stains painted into the pebbledash (`weathering`), a jagged `crack` from the loo window with a pale lip, `moss` cushions with spore stalks along the plinth's foot (2.31.192)
 - [x] Store window at the back — garden.js `glaze('x', ZB …)` — 2 → 5 — done, moved out from behind the shed (it was buried in it); `windowUnit`, and a store you can see into (gardenfit5 `storeInside`: floor, shelves of tins, pots, compost, a deckchair, a bike wheel on a nail); the shed's front gable no longer pokes into the store (2.31.192)
-- [x] Shed: clapboard, gables, felt roof, bargeboards, window, door, hinges — garden.js shed block — 2 → 5 — done, `shedTrim`: corner boards, bargeboards with finials, a white window frame and sill on the wall, a ledged door with T-hinges, hasp and padlock (2.31.172)
+- [x] Shed: clapboard, gables, felt roof, bargeboards, window, door, hinges — garden.js shed block — 2 → 5 — done, `shedTrim`: corner boards, bargeboards with finials, a white window frame and sill on the wall, a ledged door with T-hinges, hasp and padlock (2.31.172); rebuilt as a walk-in shed (2.31.272, gardenfit7: `docs/maps/garden_overhaul.md`): framed and clad board by board, the door open on a brick, a potting bench, tools, shelves and storage inside, its own light
 
 ## Garage (inside)
 - [x] Strip light — garage.js top — 1 → 5 — done: batten, diffuser, end caps, the pull cord (2.31.172)

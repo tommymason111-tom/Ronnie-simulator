@@ -4,13 +4,13 @@
 // everything merges into the level's furniture (no new materials, no extra draws or shadow casters).
 //   cabinShell()   the cabin's plinth (chamfered, weathered), corner boards, the drip board, quadrant skirting inside,
 //                  the door bar in the partition doorway
-//   cabinWindow()  the trim boards round the front window, the drip cap, the net wire on its hooks
-//   cabinDoors()   the frame with its stops, the oak sill, the two glazed leaves flung open (panes, bars, putty beads,
+//   cabinWindow()  the trim boards round a front window, the drip cap, the net wire on its hooks (where there's a net)
+//   cabinDoors()   the frame with its stops, the oak sill, the two glazed leaves swung open (panes, bars, putty beads,
 //                  a fielded panel, butt hinges, lever handles, a drop bolt)
 //   cabinCurtains() pleated floral curtains on a pole, gathered into tie-backs (one textured mesh)
 //   pavingSlab() / floodlight() / lattice() / cabinCeiling() / cabinRoof() / tvWall() / dartCabinet() / barStool()
 //   coffeeTable() / phone() / cardMachine() / sweetBowl() / lightboxCase() / rugEdge() / pedalBin() / crate()
-//   binBag() / festoon()
+//   festoonHolder() (the bin bags are gardenfit8.js rubbishBag)
 import * as THREE from 'three';
 import { sp, bev, turned, cushion, WOOD, FABRIC, LEATHER, METAL, GLAZE, PAINT, STONE } from './surface.js';
 import { put, onWall, rodG, ring, shade, mould } from './gardenfit.js';
@@ -40,7 +40,9 @@ const head = (P, col, lx, y, lz, r = 0.005, kind = METAL) => P(lath([[r, 0], [r,
 export function cabinShell(k, { X0, X1, Z0, Z1, H, PART, t = 0.14, pd0, pd1, d0, d1, clear = [], skipBack = [], studs = [] }) {
   const P = put(k, 0, 0, 0), CON = 0xb4b0a6, o = { gloss: 0.08 }, hw = t / 2, STAIN = 0x5a2e18, SK = 0x9a5424;
   // the concrete plinth under the walls, chamfered along the top, a darker splash band at the foot, a crack or two
-  for (const [x0, z0, x1, z1] of [[X0 - 0.12, Z0 - 0.12, X1 + 0.12, Z0 + 0.1], [X0 - 0.12, Z1 - 0.1, X1 + 0.12, Z1 + 0.12], [X0 - 0.12, Z0 + 0.1, X0 + 0.1, Z1 - 0.1], [X1 - 0.1, Z0 + 0.1, X1 + 0.12, Z1 - 0.1]]) {
+  // (its inner edge inside the walls: it stood 2cm into the rooms, a grey ledge over the skirting)
+  const IE = hw - 0.01;
+  for (const [x0, z0, x1, z1] of [[X0 - 0.12, Z0 - 0.12, X1 + 0.12, Z0 + IE], [X0 - 0.12, Z1 - IE, X1 + 0.12, Z1 + 0.12], [X0 - 0.12, Z0 + IE, X0 + IE, Z1 - IE], [X1 - IE, Z0 + IE, X1 + 0.12, Z1 - IE]]) {
     P(bev(x1 - x0, 0.2, z1 - z0, 0.014, 2), CON, STONE, (x0 + x1) / 2, 0.1, (z0 + z1) / 2, [0, 0, 0], o); k.colliders.push({ min: V3(x0, 0, z0), max: V3(x1, 0.2, z1) });
   }
   const band = (axis, c, a0, a1, d) => { const Q = onWall(k, axis, c, (a0 + a1) / 2, d); Q(bev(a1 - a0 - 0.03, 0.07, 0.006, 0.002), 0x8a867c, STONE, 0, 0.04, -0.002, [0, 0, 0], o);
@@ -82,48 +84,55 @@ export function cabinWindow(k, c, s0, s1, y0, y1, d, inner, col = 0x4a2614) {
   mould(P, col, WOOD, [[0, 0], [0.04, 0], [0.04, 0.008], [0.03, 0.016], [0, 0.03]], W + 2 * B + 0.04, 0, y1 + B + 0.02, -0.0, 0, o);
   for (const s of [-1, 1]) for (const y of [y0 + 0.08, (y0 + y1) / 2, y1 - 0.05]) head(P, 0x2a2a2a, s * (W / 2 + B / 2), y, -T, 0.004);
   for (const x of [-W / 2 - B / 2, W / 2 + B / 2]) head(P, 0x2a2a2a, x, y1 + B / 2 + 0.02, -T, 0.004);
-  // the net wire: a plastic-coated spring on a cup hook at each end
+  // the net wire: a plastic-coated spring on a cup hook at each end (none where there's no net)
+  if (inner == null) return;
   const wy = y1 - 0.04, wz = inner;
   P(rotZ(new THREE.CylinderGeometry(0.0025, 0.0025, W - 0.04, 6)), 0xf4f4f0, PAINT, 0, wy, wz, [0, 0, 0], { gloss: 0.5 });
   for (const s of [-1, 1]) { P(rotZ(new THREE.CylinderGeometry(0.002, 0.002, 0.024, 6)), 0xc9a24a, METAL, s * (W / 2 - 0.012), wy + 0.007, wz, [0, 0, 0], { gloss: 0.8 });
     P(ring(0.007, 0.0018, 10, 4, Math.PI * 1.4), 0xc9a24a, METAL, s * (W / 2 - 0.024), wy + 0.001, wz, [0, 0, 0], { gloss: 0.8 }); }
 }
 
-// one leaf of the cabin's glazed doors (P: its face toward local -z, centred at lx 0; w x h from y0; hinge at side):
-// stiles and rails, four panes in putty beads behind glazing bars, a fielded panel under the lock rail, a lever
-// handle on a backplate with its keyhole, three butt hinges, a weather bar along the foot
-function glazedLeaf(P, w, h, y0, side, col, bolt) {
-  const T = 0.044, o = { gloss: 0.5 }, ST = 0.095, BR = 0.19, LR = 0.14, ly = 0.86, f = -T / 2, dk = shade(col, 0.86);
-  P(bev(w, h, T, 0.006), col, WOOD, 0, y0 + h / 2, 0, [0, 0, 0], { grain: UP, ...o });
-  // the face's stiles and rails stand a touch proud of the panel and the glass
-  for (const s of [-1, 1]) P(bev(ST, h, 0.008, 0.003), col, WOOD, s * (w / 2 - ST / 2), y0 + h / 2, f - 0.004, [0, 0, 0], { grain: UP, ...o });
-  for (const [hh, y] of [[ST, h - ST / 2], [LR, ly + LR / 2], [BR, BR / 2]]) P(bev(w - 2 * ST + 0.002, hh, 0.008, 0.003), col, WOOD, 0, y0 + y, f - 0.004, [0, 0, 0], { grain: XA, ...o });
-  // the glass: four panes behind a cross of glazing bars, putty beads round each
-  const gx = w - 2 * ST, gy0 = ly + LR, gh = h - ST - gy0, gc = gy0 + gh / 2;
-  P(bev(gx, gh, 0.004, 0.001), 0x7e98a8, GLAZE, 0, y0 + gc, f - 0.001, [0, 0, 0], { gloss: 0.95 });
-  P(bev(0.028, gh, 0.016, 0.004), col, WOOD, 0, y0 + gc, f - 0.006, [0, 0, 0], { grain: UP, ...o }); P(bev(gx, 0.028, 0.016, 0.004), col, WOOD, 0, y0 + gc, f - 0.006, [0, 0, 0], { grain: XA, ...o });
-  for (const sx of [-1, 1]) for (const sy of [-1, 1]) rectBars(P, dk, WOOD, sx * (gx / 4 + 0.007), y0 + gc + sy * (gh / 4 + 0.007), f - 0.004, gx / 2 - 0.014, gh / 2 - 0.014, 0.01, 0.006, o);
-  // the fielded panel below the lock rail, a bead round it
-  const ph = ly - BR, pc = BR + ph / 2;
-  P(bev(gx - 0.05, ph - 0.05, 0.014, 0.008, 2), shade(col, 1.05), WOOD, 0, y0 + pc, f - 0.003, [0, 0, 0], { grain: UP, ...o });
-  rectBars(P, dk, WOOD, 0, y0 + pc, f - 0.004, gx, ph, 0.012, 0.006, o);
-  // a lever handle on a backplate with a keyhole on the meeting stile
+// one leaf of the cabin's glazed doors, at (cx, cz) turned by ry (its inside face toward local -z, w x h from y0; hinged
+// at side): a frame of stiles and rails, four panes of real glass (into `glass`: see-through, drawn with the level's
+// glass) behind a cross of glazing bars, putty beads round each pane and the stiles and rails a touch proud, on both
+// faces; a fielded panel under the lock rail; a lever handle each side; three butt hinges (their knuckles outside);
+// a drop bolt on the standing leaf, a weather bar along the foot
+function glazedLeaf(k, cx, cz, ry, w, h, y0, side, col, bolt, glass) {
+  const P = put(k, cx, cz, ry), T = 0.044, o = { gloss: 0.5 }, ST = 0.095, BR = 0.19, LR = 0.14, ly = 0.86, f = -T / 2, dk = shade(col, 0.86);
+  const gx = w - 2 * ST, gy0 = ly + LR, gh = h - ST - gy0, gc = gy0 + gh / 2, ph = ly - BR, pc = BR + ph / 2;
+  // the frame: stiles full height, the top, lock and bottom rails between them
+  for (const sx of [-1, 1]) P(bev(ST, h, T, 0.006), col, WOOD, sx * (w / 2 - ST / 2), y0 + h / 2, 0, [0, 0, 0], { grain: UP, ...o });
+  for (const [hh, y] of [[ST, h - ST / 2], [LR, ly + LR / 2], [BR, BR / 2]]) P(bev(gx + 0.004, hh, T, 0.006), col, WOOD, 0, y0 + y, 0, [0, 0, 0], { grain: XA, ...o });
+  // both faces: the stiles and rails stand a touch proud, beads round the panes and the panel
+  for (const fs of [-1, 1]) { const fz = fs * (T / 2 + 0.004);
+    for (const sx of [-1, 1]) P(bev(ST, h, 0.008, 0.003), col, WOOD, sx * (w / 2 - ST / 2), y0 + h / 2, fz, [0, 0, 0], { grain: UP, ...o });
+    for (const [hh, y] of [[ST, h - ST / 2], [LR, ly + LR / 2], [BR, BR / 2]]) P(bev(gx + 0.002, hh, 0.008, 0.003), col, WOOD, 0, y0 + y, fz, [0, 0, 0], { grain: XA, ...o });
+    for (const sx of [-1, 1]) for (const sy of [-1, 1]) rectBars(P, dk, WOOD, sx * (gx / 4 + 0.007), y0 + gc + sy * (gh / 4 + 0.007), fs * (0.006 + 0.003), gx / 2 - 0.014, gh / 2 - 0.014, 0.01, 0.006, o);
+    rectBars(P, dk, WOOD, 0, y0 + pc, fs * 0.009, gx, ph, 0.012, 0.006, o); }
+  // the glazing bars (through the glass), the panes behind them
+  P(bev(0.028, gh + 0.004, 0.022, 0.004), col, WOOD, 0, y0 + gc, 0, [0, 0, 0], { grain: UP, ...o }); P(bev(gx + 0.004, 0.028, 0.022, 0.004), col, WOOD, 0, y0 + gc, 0, [0, 0, 0], { grain: XA, ...o });
+  { const g = new THREE.PlaneGeometry(gx + 0.008, gh + 0.008); g.rotateY(ry); g.translate(cx, y0 + gc, cz); glass.push(g); }
+  // the fielded panel below the lock rail (in grooves in the frame: a little wider than its opening), raised both sides
+  P(bev(gx + 0.012, ph + 0.012, 0.012, 0.003), shade(col, 1.03), WOOD, 0, y0 + pc, 0, [0, 0, 0], { grain: UP, ...o });
+  for (const fs of [-1, 1]) P(bev(gx - 0.05, ph - 0.05, 0.008, 0.004, 2), shade(col, 1.05), WOOD, 0, y0 + pc, fs * 0.008, [0, 0, 0], { grain: UP, ...o });
+  // a lever handle on a backplate each side of the meeting stile, a keyhole under each
   const hx = -side * (w / 2 - ST / 2), BRS = 0xb8963e;
-  P(bev(0.035, 0.18, 0.008, 0.006, 2), BRS, METAL, hx, y0 + ly + 0.05, f - 0.012, [0, 0, 0], { gloss: 0.85 });
-  P(lath([[0.01, 0], [0.011, 0.006], [0.008, 0.014], [0, 0.015]], 10).rotateX(-Math.PI / 2), BRS, METAL, hx, y0 + ly + 0.1, f - 0.016, [0, 0, 0], { gloss: 0.85 });
-  P(bev(0.11, 0.016, 0.018, 0.007, 2), BRS, METAL, hx + side * 0.05, y0 + ly + 0.1, f - 0.038, [0, 0, 0], { gloss: 0.85 });
-  P(bev(0.006, 0.016, 0.003, 0.001), 0x1a1a1a, METAL, hx, y0 + ly + 0.01, f - 0.0165);
-  // butt hinges on the hinge edge (the knuckles stand out of the face, the leaves let in)
-  for (const y of [0.22, h / 2, h - 0.22]) { P(new THREE.CylinderGeometry(0.008, 0.008, 0.09, 10), 0x2a2a2a, METAL, side * (w / 2 + 0.002), y0 + y, f - 0.004, [0, 0, 0], { gloss: 0.6 });
-    for (const dy of [-0.045, 0.045]) P(lath([[0.009, 0], [0, 0.004]], 8), 0x2a2a2a, METAL, side * (w / 2 + 0.002), y0 + y + dy, f - 0.004, [dy > 0 ? 0 : Math.PI, 0, 0], { gloss: 0.6 }); }
-  // a drop bolt on the standing leaf, a weather bar along the foot
+  for (const fs of [-1, 1]) { const z = (d) => fs * (T / 2 + d);
+    P(bev(0.035, 0.18, 0.008, 0.006, 2), BRS, METAL, hx, y0 + ly + 0.05, z(0.012), [0, 0, 0], { gloss: 0.85 });
+    P(lath([[0.01, 0], [0.011, 0.006], [0.008, 0.014], [0, 0.015]], 10).rotateX(fs < 0 ? -Math.PI / 2 : Math.PI / 2), BRS, METAL, hx, y0 + ly + 0.1, z(0.016), [0, 0, 0], { gloss: 0.85 });
+    P(bev(0.11, 0.016, 0.018, 0.007, 2), BRS, METAL, hx + side * 0.05, y0 + ly + 0.1, z(0.038), [0, 0, 0], { gloss: 0.85 });
+    P(bev(0.006, 0.016, 0.003, 0.001), 0x1a1a1a, METAL, hx, y0 + ly + 0.01, z(0.0165)); }
+  // butt hinges on the hinge edge (the knuckles on the outside face, the leaves let in)
+  for (const y of [0.22, h / 2, h - 0.22]) { P(new THREE.CylinderGeometry(0.008, 0.008, 0.09, 10), 0x2a2a2a, METAL, side * (w / 2 + 0.002), y0 + y, -f + 0.004, [0, 0, 0], { gloss: 0.6 });
+    for (const dy of [-0.045, 0.045]) P(lath([[0, 0], [0.009, 0], [0, 0.004]], 8), 0x2a2a2a, METAL, side * (w / 2 + 0.002), y0 + y + dy, -f + 0.004, [dy > 0 ? 0 : Math.PI, 0, 0], { gloss: 0.6 }); }      // (the pin's domed caps, closed underneath)
+  // a drop bolt on the standing leaf (inside), a weather bar along the foot (outside)
   if (bolt) { P(bev(0.03, 0.16, 0.01, 0.004), 0x2a2a2a, METAL, hx, y0 + 0.14, f - 0.013, [0, 0, 0], { gloss: 0.6 }); P(new THREE.CylinderGeometry(0.006, 0.006, 0.2, 8), 0x3a3a3a, METAL, hx, y0 + 0.13, f - 0.022, [0, 0, 0], { gloss: 0.7 });
     P(bev(0.012, 0.03, 0.03, 0.004), 0x2a2a2a, METAL, hx + 0.012, y0 + 0.2, f - 0.025, [0, 0, 0], { gloss: 0.6 }); }
-  mould(P, col, WOOD, [[0, 0], [0.03, 0], [0.03, 0.008], [0.012, 0.035], [0, 0.04]], w - 2 * ST - 0.004, 0, y0 + BR + 0.002, f - 0.008, 0, o);
+  mould(put(k, cx, cz, ry + Math.PI), col, WOOD, [[0, 0], [0.03, 0], [0.03, 0.008], [0.012, 0.035], [0, 0.04]], w - 2 * ST - 0.004, 0, y0 + BR + 0.002, f - 0.008, 0, o);
 }
 // the frame in the front wall (opening d0..d1 x 0..dh, the wall's centre line at Z1, t thick, out +z): jambs and head
 // lining the hole, stop beads, the oak sill over the plinth; both leaves swung right round, flat on the front
-export function cabinDoors(k, { Z1, d0, d1, dh, t = 0.14, sillY = 0.2, col = 0xb8682a }) {
+export function cabinDoors(k, { Z1, d0, d1, dh, t = 0.14, sillY = 0.2, col = 0xb8682a, open = Math.PI }) {
   const W = d1 - d0, fz0 = Z1 - t / 2, fz1 = Z1 + t / 2 + 0.02, fd = fz1 - fz0, fc = (fz0 + fz1) / 2, J = 0.07, o = { gloss: 0.45 }, P = put(k, 0, 0, 0);
   for (const x of [d0 + J / 2, d1 - J / 2]) P(bev(J, dh - sillY - 0.04, fd, 0.006), col, WOOD, x, sillY + 0.04 + (dh - sillY - 0.04) / 2, fc, [0, 0, 0], { grain: UP, ...o });
   P(bev(W - 2 * J, J, fd, 0.006), col, WOOD, (d0 + d1) / 2, dh - J / 2, fc, [0, 0, 0], { grain: XA, ...o });
@@ -134,12 +143,17 @@ export function cabinDoors(k, { Z1, d0, d1, dh, t = 0.14, sillY = 0.2, col = 0xb
   mould(Q, 0x9a6a3a, WOOD, [[0, 0], [fd + 0.05, 0], [fd + 0.05, 0.022], [fd + 0.03, 0.03], [0.04, 0.04], [0, 0.04]], SX, 0, sillY, 0, 0, { gloss: 0.3 });
   Q(bev(W - 2 * J, 0.016, 0.012, 0.003), 0x8a8e92, METAL, 0, sillY + 0.048, -0.05, [0, 0, 0], { gloss: 0.7 });
   for (const s of [-1, 1]) Q(lath([[0.005, 0], [0, 0.002]], 8), 0x6a6e72, METAL, s * (W / 2 - J - 0.05), sillY + 0.056, -0.05, [0, 0, 0], { gloss: 0.7 });
-  // the two leaves, open flat against the front wall, hinged at the frame's outer edges
-  const lw = W / 2 - J, lh = dh - J - sillY - 0.05, z = fz1 - 0.02 + 0.024;
+  // the two leaves, hinged at the frame's outer edges and swung out by `open` (PI: flat against the front wall; PI/2:
+  // standing straight out, clear of the windows either side)
+  const lw = W / 2 - J, lh = dh - J - sillY - 0.05, zp = fz1 - 0.006, c = Math.cos(open), sn = Math.sin(open), glass = [];      // (zp: the hinge edges, a touch out from the wall so the knuckles clear it)
   for (const [hx, dir, bolt] of [[d0, -1, true], [d1, 1, false]]) {
-    const cx = hx + dir * lw / 2;
-    glazedLeaf(put(k, cx, z, Math.PI), lw, lh, sillY + 0.045, dir, col, bolt);
+    const ux = -dir * c, uz = sn, nx = dir * sn, nz = -c;      // (along the leaf from its hinge, and out of its face)
+    glazedLeaf(k, hx + ux * lw / 2 + nx * 0.024, zp + uz * lw / 2 + nz * 0.024, dir < 0 ? -open : open, lw, lh, sillY + 0.045, dir, col, bolt, glass);
   }
+  // the panes as one sheet (for the level's see-through glass)
+  const pos = []; for (const g of glass) { const q = g.toNonIndexed().attributes.position; for (let i = 0; i < q.count; i++) pos.push(q.getX(i), q.getY(i), q.getZ(i)); }
+  const panes = new THREE.BufferGeometry(); panes.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); panes.computeVertexNormals();
+  return { lw, zp, panes };
 }
 
 // pleated curtains either side of a doorway (inside the wall at face c, out d; the opening a0..a1), gathered into
@@ -463,19 +477,6 @@ export function crate(k, x, z, y, col, { w = 0.55, d = 0.4, h = 0.26, cells = nu
     for (let j = 1; j < nr; j++) P(bev(w - 2 * t, h * 0.6, 0.006, 0.002), dk, PAINT, 0, t + h * 0.3, -d / 2 + j * d / nr, [0, 0, 0], o); }
 }
 // a full black bin bag: lumpy and creased, sat on the floor, its neck twisted and tied with two ears
-export function binBags(k, list) { for (const [x, z, s, seed] of list) binBag(k, x, z, s, seed); }
-function binBag(k, x, z, s = 1, seed = 0) {
-  const g = new THREE.IcosahedronGeometry(0.26 * s, 3), q = g.attributes.position;
-  for (let i = 0; i < q.count; i++) { const v = V3(q.getX(i), q.getY(i), q.getZ(i)), n = v.clone().normalize();
-    const bump = 1 + 0.08 * Math.sin(n.x * 7 + seed) * Math.sin(n.y * 5 + seed * 2) + 0.05 * Math.sin(n.z * 11 + n.x * 3 + seed) + 0.03 * Math.sin(Math.atan2(n.z, n.x) * 9);
-    v.multiplyScalar(bump); v.y *= 1.12; if (v.y < -0.22 * s) v.y = -0.22 * s + (v.y + 0.22 * s) * 0.05; if (v.y > 0.2 * s) { const t = Math.min(1, (v.y - 0.2 * s) / (0.1 * s)); v.x *= 1 - 0.55 * t; v.z *= 1 - 0.55 * t; }
-    q.setXYZ(i, v.x, v.y, v.z); }
-  g.computeVertexNormals(); g.computeBoundingBox(); const bot = g.boundingBox.min.y, top = g.boundingBox.max.y;
-  k.parts.push(sp(g, 0x151515, PAINT, [x, 0.008 - bot, z], [0, seed, 0], { gloss: 0.7 }));
-  const P = put(k, x, z, seed, 0.008 - bot + top - 0.012);
-  P(lath([[0.04 * s, 0], [0.022 * s, 0.03], [0.016 * s, 0.06], [0.02 * s, 0.075], [0, 0.08]], 10), 0x151515, PAINT, 0, 0, 0, [0, 0, 0], { gloss: 0.7 });
-  for (const t of [-1, 1]) P(ring(0.03 * s, 0.008 * s, 10, 6, Math.PI * 1.5), 0x151515, PAINT, t * 0.03 * s, 0.085 * s, 0, [0, 0, t * 0.8], { gloss: 0.7 });
-}
 // a festoon bulb's holder: a black moulded socket with a collar (the bulb is the level's lamp, under it)
 export function festoonHolder(k, x, y, z) {
   k.parts.push(sp(lath([[0.012, 0], [0.012, 0.016], [0.014, 0.018], [0.014, 0.022], [0.009, 0.03], [0.004, 0.04], [0, 0.04]], 10), 0x1a1a1a, PAINT, [x, y + 0.012, z], [0, 0, 0], { gloss: 0.5 }));

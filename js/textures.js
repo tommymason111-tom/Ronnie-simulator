@@ -51,6 +51,7 @@ export function fitText(g, text, x, y, maxW, maxH, startSize, { color = '#111', 
   const total = lines.length * size * lineGap;
   const ax = align === 'center' ? x + maxW / 2 : x;
   lines.forEach((l, i) => g.fillText(l, ax, y + (maxH - total) / 2 + size * lineGap * (i + 0.5)));
+  if (globalThis.__rsMisfit && !(total <= maxH + 1 && lines.every(l => g.measureText(l).width <= maxW + 1))) globalThis.__rsMisfit.push({ text, w: Math.round(maxW), h: Math.round(maxH), size });      // (words that didn't fit their box: tests/signfit.test.mjs)
   return total <= maxH + 1 && lines.every(l => g.measureText(l).width <= maxW + 1);
 }
 // would this text fit a sign of this many pixels at a readable size? (no drawing)

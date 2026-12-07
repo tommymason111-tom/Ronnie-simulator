@@ -19,8 +19,11 @@ export class PlayButton {
     g.clearRect(0, 0, w, h);
     g.fillStyle = this.on ? '#c62828' : '#2ecc40'; g.strokeStyle = '#ffffff'; g.lineWidth = 10;
     g.beginPath(); g.roundRect(8, 8, w - 16, h - 16, 40); g.fill(); g.stroke();
-    g.fillStyle = '#fff'; g.textAlign = 'center'; g.textBaseline = 'middle'; g.font = '900 64px "Arial Black", Impact, sans-serif';
-    g.fillText((this.on ? '\uE04F STOP ' : '\uE004 PLAY ') + this.name, w / 2, h / 2 + 4);
+    g.fillStyle = '#fff'; g.textAlign = 'center'; g.textBaseline = 'middle';
+    // (a long name gets smaller letters, never cut off by the button's edge: PLAY PING PONG ran off it, tests/signfit.test.mjs)
+    const label = (this.on ? '\uE04F STOP ' : '\uE004 PLAY ') + this.name;
+    for (let px = 64; px >= 30; px -= 2) { g.font = `900 ${px}px "Arial Black", Impact, sans-serif`; if (g.measureText(label).width <= w - 72) break; }
+    g.fillText(label, w / 2, h / 2 + 4);
     this.tex.needsUpdate = true;
   }
   set(on) { this.on = on; this.draw(); }

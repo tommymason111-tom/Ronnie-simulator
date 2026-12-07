@@ -25,7 +25,7 @@ const cutsOf = (lo, hi, st, extra = []) => { const v = new Set([lo, hi]); for (l
 // (+1 / -1 along the other axis), `off` proud of it. holes [[s0, s1, y0, y1]] (doors, windows) are left out.
 // ghosts [[s0, s1, y0, y1]]: where a picture used to hang (the paint behind it cleaner and brighter). scuffs
 // [[a, y, w, h]]: grey rubs (chair backs, bags, the hoover). prints [[a, y]]: grubby hands (by switches, door edges).
-export function paintSkin(k, axis, c, a0, a1, y0, y1, d, { holes = [], ghosts = [], scuffs = [], prints = [], base = 0xefe8dc, seed = 1, off = 0.003, step = 0.12 } = {}) {
+export function paintSkin(k, axis, c, a0, a1, y0, y1, d, { holes = [], ghosts = [], scuffs = [], prints = [], base = 0xefe8dc, seed = 1, off = 0.003, step = 0.12, into = null } = {}) {
   const edges = (i) => holes.concat(ghosts).flatMap(h => [h[i], h[i + 1]]), pads = (list) => list.flatMap(v => [v - 0.004, v + 0.004]);
   const A = cutsOf(a0, a1, step, [...edges(0), ...pads(ghosts.flatMap(g => [g[0], g[1]]))]), Y = cutsOf(y0, y1, step, [y1 - 0.035, y1 - 0.028, 0.16, ...edges(2), ...pads(ghosts.flatMap(g => [g[2], g[3]]))]);
   const n = A.length, pos = [], idx = [], w = c + d * off;
@@ -48,7 +48,7 @@ export function paintSkin(k, axis, c, a0, a1, y0, y1, d, { holes = [], ghosts = 
     for (const [sa, sy, sw, sh] of scuffs) { const f = 1 - Math.hypot((a - sa) / (sw / 2), (y - sy) / (sh / 2)); if (f > 0) col.lerp(GREY, Math.min(0.45, f * 0.6) * (0.5 + n2 * 0.7)); }
     for (const [pa, py] of prints) { const f = 1 - Math.hypot((a - pa) / 0.16, (y - py) / 0.22); if (f > 0) col.lerp(DIRT, Math.min(0.16, f * 0.22) * (0.4 + n2 * 0.9)); }
     for (const [h0, h1, hy0, hy1] of holes) if (hy0 < 0.05) for (const e of [h0, h1]) { const f = 1 - Math.hypot((a - e) / 0.12, (y - 1.05) / 0.28); if (f > 0) col.lerp(DIRT, Math.min(0.12, f * 0.18) * (0.4 + n2 * 0.8)); }   // (round a doorway, where hands go)
-  });
+  });  if (into) into.push(k.parts.pop());      // (into: kept out of the merged parts, for a mesh of its own: gardenfit9 plasterWalls)
 }
 // the corner beads on a wall's free end (wall along axis at c, t thick, ending at a): two rounded arrises up its height
 export function wallEnd(k, axis, c, a, t, h, col = 0xf2ece2) {

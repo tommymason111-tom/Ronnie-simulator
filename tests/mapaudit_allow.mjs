@@ -16,6 +16,7 @@ export const ALLOW = [
   { place: 'garden', type: 'texel', a: '^cabinCurtains@gardenfit4\\.js', max: 6, why: 'the curtains are gathered into their tie-backs: the print bunches up with the cloth, as a real one does' },
   { place: 'garden', type: 'overlap', a: 'rod@garage\\.js', either: true, near: [2.32, 1.45, -2.74, 0.15], max: 0.06, why: "the landing net's pole runs up into the bottom of its hoop, where they're joined" },
   { place: 'garden', type: 'overlap', near: [5.6, 0.66, -14.45, 0.3], max: 0.08, why: "the incinerator's straw is stuffed in under its crooked lid, so it pokes out over the rim and through the gap" },
+  { place: 'garden', type: 'gap', a: 'wallRun@garden\\.js|shedShell@gardenfit7\\.js', near: [5.28, 0.1, -7.567, 0.6], max: 0.04, why: "the shed stands 2cm off the store's back wall, as sheds are (the air goes round it); the gap's measured from its floorboards' ends, which are hidden inside its own back boards" },
   // ---- Ronnie's bedroom (room.js)
   { place: 'bedroom', type: 'overlap', a: 'buildRoom@room.js:9[0-9]', b: 'buildRoom@room.js:1[01][0-9]', near: [-0.87, 0.12, -0.3, 0.3], why: "the EMERGENCY SNACKS box is slid half under the bed (its base is one solid block)" },
   // ---- the restaurant (restaurant.js)

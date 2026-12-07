@@ -522,20 +522,39 @@ export function banister(k, { bx, za, zc, rail, stepTop, ceil, col, spCol }) {
 }
 
 // ---------------------------------------------------------------------------------------------------- the patio
-// a black plastic monobloc garden chair: a dished seat with a rolled front, a slatted back, arms, splayed legs
+// a black plastic garden armchair, moulded in one piece: a dished seat with a rolled waterfall front and a raised lip,
+// a back bowed to fit you (a curved top rail and four curved slats between two uprights), arms that sweep forward off
+// the uprights and roll down into the front legs, splayed legs with scuffed feet; the plastic gone a touch grey and
+// chalky where the sun gets it (the arm tops, the top rail), dusty low down
 export function plasticChair(k, x, z, ry, col = 0x1e1e1e) {
-  const P = put(k, x, z, ry), o = { gloss: 0.45 }, Q = (g, lx, y, lz, rot) => P(g, col, PAINT, lx, y, lz, rot, o);
-  const seat = bev(0.48, 0.03, 0.46, 0.012, 2), q = seat.attributes.position;
-  for (let i = 0; i < q.count; i++) { const u = q.getX(i) / 0.24, v = q.getZ(i) / 0.23; q.setY(i, q.getY(i) + 0.012 * (u * u + v * v) - 0.008); }
-  seat.computeVertexNormals(); Q(seat, 0, 0.42, 0);
-  Q(new THREE.CylinderGeometry(0.018, 0.018, 0.46, 10).rotateZ(Math.PI / 2), 0, 0.42, -0.225);                       // the rolled front edge
-  for (const sx of [-1, 1]) { const leg = new THREE.CylinderGeometry(0.02, 0.026, 0.43, 4).rotateY(Math.PI / 4).scale(1.2, 1, 1);
-    for (const sz of [-1, 1]) Q(leg, sx * 0.2, 0.2, sz * 0.19, [sz * -0.07, 0, sx * 0.07]);                          // splayed legs
-    Q(bev(0.04, 0.52, 0.03, 0.012), sx * 0.21, 0.7, 0.235, [-0.15, 0, 0]);                                           // back uprights
-    Q(bev(0.05, 0.026, 0.44, 0.012), sx * 0.24, 0.62, 0.0, [0.05, 0, 0]);                                            // arm
-    Q(bev(0.03, 0.2, 0.03, 0.01), sx * 0.24, 0.52, -0.18, [0, 0, 0]); }                                              // arm support
-  Q(bev(0.46, 0.08, 0.03, 0.014, 2), 0, 0.93, 0.27, [-0.15, 0, 0]);                                                // the top rail
-  for (let i = 0; i < 4; i++) Q(bev(0.38, 0.035, 0.018, 0.008), 0, 0.55 + i * 0.09, 0.215 + i * 0.0135, [-0.15, 0, 0]);   // back slats
+  const P = put(k, x, z, ry), o = { gloss: 0.45 }, FADE = shade(col, 1.35), DUST = 0x34322e;
+  const Q = (g, c = col, oo = o) => P(g, c, PAINT, 0, 0, 0, [0, 0, 0], oo);
+  const tube = (pts, r, c = col) => Q(new THREE.TubeGeometry(new THREE.CatmullRomCurve3(pts.map(p => V3(...p))), pts.length * 6, r, 8, false), c);
+  const bent = (w, h, d, bow, seg = 12) => { const g = bev(w, h, d, Math.min(h, d) * 0.45, 2), q = g.attributes.position;      // (a bar bowed round toward +z)
+    for (let i = 0; i < q.count; i++) { const u = q.getX(i) / (w / 2); q.setZ(i, q.getZ(i) + bow * (1 - u * u)); } g.computeVertexNormals(); return g; };
+  // the seat: dished, its lip standing up round the sides and back, the rolled waterfall at the front
+  const seat = new THREE.BoxGeometry(0.47, 0.026, 0.43, 14, 1, 12), q = seat.attributes.position;
+  for (let i = 0; i < q.count; i++) { const u = q.getX(i) / 0.235, v = q.getZ(i) / 0.215, e = Math.max(Math.abs(u), v > 0 ? v : 0);
+    q.setY(i, q.getY(i) - 0.014 * (1 - u * u) * (1 - v * v) + 0.012 * Math.max(0, (e - 0.88) / 0.12)); }
+  seat.computeVertexNormals(); seat.translate(0, 0.42, 0.005); Q(seat);
+  Q(new THREE.CylinderGeometry(0.019, 0.019, 0.47, 12).rotateZ(Math.PI / 2).translate(0, 0.418, -0.212));
+  Q(new THREE.CylinderGeometry(0.012, 0.012, 0.43, 8).rotateZ(Math.PI / 2).translate(0, 0.395, -0.205));      // (the stiffening rib under it)
+  for (const sx of [-1, 1]) Q(new THREE.CylinderGeometry(0.01, 0.01, 0.42, 8).rotateX(Math.PI / 2).translate(sx * 0.2, 0.398, 0.0));
+  // legs: splayed, oval, with a scuffed foot each
+  for (const sx of [-1, 1]) {
+    tube([[sx * 0.215, 0.43, -0.2], [sx * 0.23, 0.22, -0.225], [sx * 0.245, 0.012, -0.245]], 0.019);
+    tube([[sx * 0.205, 0.43, 0.19], [sx * 0.22, 0.22, 0.22], [sx * 0.238, 0.012, 0.255]], 0.019);
+    for (const [fx, fz] of [[sx * 0.245, -0.245], [sx * 0.238, 0.255]]) Q(new THREE.CylinderGeometry(0.02, 0.022, 0.014, 10).translate(fx, 0.007, fz), DUST, { gloss: 0.2 });
+    // the back's uprights, leaning back
+    tube([[sx * 0.205, 0.42, 0.2], [sx * 0.212, 0.66, 0.235], [sx * 0.218, 0.9, 0.275]], 0.017);
+    // the arm: off the upright, forward, and rolled down into the front leg
+    tube([[sx * 0.21, 0.6, 0.23], [sx * 0.238, 0.625, 0.12], [sx * 0.245, 0.63, -0.08], [sx * 0.243, 0.6, -0.2], [sx * 0.232, 0.5, -0.215], [sx * 0.222, 0.43, -0.205]], 0.016);
+    Q(bev(0.052, 0.016, 0.3, 0.007, 2).translate(sx * 0.243, 0.643, -0.025), FADE, { gloss: 0.3 });      // (the arm rest: flat on top, gone chalky in the sun)
+  }
+  // the back: a curved top rail and four curved slats, leaning with the uprights
+  const lean = -0.15, at = (y) => 0.2 + (y - 0.42) * 0.157;
+  Q(bent(0.46, 0.075, 0.026, 0.035).rotateX(lean).translate(0, 0.905, at(0.905) + 0.005), FADE, { gloss: 0.3 });
+  for (let i = 0; i < 4; i++) { const y = 0.52 + i * 0.088; Q(bent(0.4, 0.04, 0.016, 0.03).rotateX(lean).translate(0, y, at(y) + 0.004)); }
   k.blockers.push({ x0: x - 0.3, x1: x + 0.3, z0: z - 0.3, z1: z + 0.3, y1: 0.9 });
 }
 // a traffic cone: a square foot with a lip, the tapered cone, two reflective bands

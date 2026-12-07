@@ -2,6 +2,7 @@
 // every piece is a vertex-coloured part merged into the level's furniture (no new materials, no extra draws).
 import * as THREE from 'three';
 import { part } from '../geo.js';
+import { sp, FABRIC } from './surface.js';
 import { RoundedBoxGeometry } from 'three/addons/geometries/RoundedBoxGeometry.js';
 
 const _a = new THREE.Vector3(), _b = new THREE.Vector3(), _up = new THREE.Vector3(0, 1, 0), _q = new THREE.Quaternion(), _e = new THREE.Euler();
@@ -97,7 +98,7 @@ export function wateringCan(k, x, z, col = 0x2e7d32) {
   P(k, new THREE.TorusGeometry(0.04, 0.006, 6, 16), shadeOf(col, 0.85), [x, 0.272, z], [Math.PI / 2, 0, 0]);
 }
 // a reclining sun lounger: a white tubular frame on four legs with little wheels at the head, a slatted seat and a
-// propped-up slatted back, and a striped towel laid along it. Head toward -z. (Its top is a collider and a blocker.)
+// propped-up slatted back, and a striped towel laid along it (loungerTowel). Head toward -z. (Its top is a collider and a blocker.)
 export function lounger(k, x, z, towel) {
   const W = 0xf2f2f0, top = 0.33;
   for (const s of [-1, 1]) { rod(k, [x + s * 0.3, top, z - 0.55], [x + s * 0.3, top, z + 0.95], 0.016, W);       // side rails
@@ -108,17 +109,67 @@ export function lounger(k, x, z, towel) {
   for (let i = 0; i < 12; i++) P(k, new RoundedBoxGeometry(0.6, 0.02, 0.1, 1, 0.008), W, [x, top + 0.01, z - 0.5 + i * 0.125]);           // seat slats
   for (let i = 0; i < 6; i++) { const t = (i + 0.5) / 6; P(k, new RoundedBoxGeometry(0.6, 0.02, 0.1, 1, 0.008), W, [x, top + 0.02 + (0.53) * t, z - 0.55 - 0.53 * t], [0.785, 0, 0]); }
   rod(k, [x - 0.3, 0.86, z - 1.08], [x + 0.3, 0.86, z - 1.08], 0.016, W); rod(k, [x - 0.3, top, z + 0.95], [x + 0.3, top, z + 0.95], 0.016, W);
-  // the towel: stripes, laid over the seat and up the back, a bit of hang over the foot
-  for (let i = 0; i < 8; i++) P(k, new THREE.BoxGeometry(0.52, 0.012, 0.15), i % 2 ? towel : 0xffffff, [x, top + 0.03, z - 0.45 + i * 0.15]);
-  for (let i = 0; i < 4; i++) P(k, new THREE.BoxGeometry(0.52, 0.012, 0.15), i % 2 ? 0xffffff : towel, [x, top + 0.07 + 0.106 * i, z - 0.6 - 0.106 * i], [0.785, 0, 0]);
-  P(k, new THREE.BoxGeometry(0.52, 0.12, 0.012), towel, [x, top - 0.03, z + 0.73]);
-  // the fine bits: rubber feet, rivets at the joints, the notched rack the prop sits in, a fringe on the towel
+  loungerTowel(k, x, z, top, towel, x * 3.1 + z);      // (the towel laid along it: below)
+  // the fine bits: rubber feet, rivets at the joints, the notched rack the prop sits in
   for (const s of [-1, 1]) { P(k, new THREE.CylinderGeometry(0.02, 0.02, 0.025, 10), 0x3a3a3a, [x + s * 0.3, 0.0125, z + 0.85]);
     for (const zz of [-0.55, -0.45, 0.85]) P(k, new THREE.SphereGeometry(0.02, 8, 6), 0xd8d8d8, [x + s * 0.3, top, z + zz]);
     for (let i = 0; i < 4; i++) P(k, new THREE.BoxGeometry(0.012, 0.025, 0.012), 0xcfcfcf, [x + s * 0.3, top - 0.022, z - 0.32 + i * 0.05]); }
-  for (let i = 0; i < 12; i++) P(k, new THREE.BoxGeometry(0.008, 0.03, 0.004), i % 2 ? towel : 0xffffff, [x - 0.24 + i * 0.0436, top - 0.105, z + 0.73]);
-  k.colliders.push({ min: new THREE.Vector3(x - 0.33, top - 0.03, z - 0.6), max: new THREE.Vector3(x + 0.33, top + 0.04, z + 0.95) });
+  k.colliders.push({ min: new THREE.Vector3(x - 0.33, top - 0.03, z - 0.6), max: new THREE.Vector3(x + 0.33, top + 0.03, z + 0.95) });      // (food rests on the towel)
   k.blockers.push({ x0: x - 0.33, x1: x + 0.33, z0: z - 1.1, z1: z + 0.95, y1: top + 0.04 });
+}
+// the towel laid on a lounger: one soft cloth from near the top of the back, bridging the crease in a soft curve and
+// along the seat, stopping short of the foot. Flat where it lies on the slats, loose ripples lifting off them, the
+// last corner turned up; banded across in its colour and white, a darker hem down the sides, a fringe at both ends.
+// (Its top is about where the old one's was, so people lying on it and food on it sit as they did)
+function loungerTowel(k, x, z, top, col, seed = 0) {
+  const HW = 0.26, T = 0.006, R2 = Math.SQRT1_2, ys = top + 0.021, zc = z - 0.536;      // (the slats' tops + 1mm; the crease)
+  const LB = 0.6, LS = 1.15, RF = 0.08, f = RF * Math.tan(Math.PI / 8), ARC = RF * Math.PI / 4;
+  const L1 = LB - f, L = L1 + ARC + LS - f;
+  // the centreline (z, y) and its outward normal at s (0 at the top end)
+  const at = (s) => {
+    if (s < L1) { const d = LB - s; return [zc - d * R2, ys + d * R2, R2, R2]; }
+    if (s < L1 + ARC) { const p = (s - L1) / RF, a = Math.PI / 4 - p; return [zc + f - RF * Math.sin(a), ys + RF - RF * Math.cos(a), Math.sin(a), Math.cos(a)]; }
+    return [zc + f + (s - L1 - ARC), ys, 0, 1];
+  };
+  // loose ripples rising off the slats (never into them), the end corner turned up
+  const lift = (s, u) => { const g = Math.sin(s * 10.5 + u * 7 + seed) + 0.7 * Math.sin(s * 4.3 - u * 11 + seed * 2.3);
+    let r = 0.007 * Math.pow(Math.max(0, g - 0.75) / 0.95, 1.6);
+    const e = (s - (L - 0.11)) / 0.11; if (e > 0 && u > 0.06) r += 0.03 * e * e * ((u - 0.06) / (HW - 0.06));
+    return r; };
+  // rows: every 2cm, and both sides of each band's edge so the bands are crisp
+  const B = 0.15, B0 = 0.07, rows = new Set();
+  for (let s = 0; s < L; s += 0.02) rows.add(+s.toFixed(4)); rows.add(+L.toFixed(4));
+  for (let b = B0; b < L; b += B) { rows.add(+(b - 0.0015).toFixed(4)); rows.add(+(b + 0.0015).toFixed(4)); }
+  const S = [...rows].sort((a, b) => a - b), NU = 10, NV = S.length;
+  const band = (s) => s < B0 ? 0 : 1 + Math.floor((s - B0) / B);
+  const base = new THREE.Color(col), white = new THREE.Color(0xf6f4ee), c = new THREE.Color();
+  const pos = [], cols = [], idx = [];
+  // two sheets (top, then underneath) of NV x (NU + 1) corners
+  for (const side of [1, 0]) for (let i = 0; i < NV; i++) { const s = S[i], [zz, yy, nz, ny] = at(s);
+    for (let j = 0; j <= NU; j++) { const u = -HW + 2 * HW * j / NU, r = lift(s, u) + side * T;
+      pos.push(x + u, yy + ny * r, zz + nz * r);
+      c.copy(band(s) % 2 ? white : base).multiplyScalar((j === 0 || j === NU ? 0.9 : 1) * (0.95 + 0.06 * Math.sin(s * 53 + u * 37 + seed) * Math.sin(s * 19 - u * 61)) * (side ? 1 : 0.8));
+      cols.push(c.r, c.g, c.b); } }
+  const V = (side, i, j) => side * NV * (NU + 1) + i * (NU + 1) + j;      // (side 0: the top sheet, 1: underneath)
+  for (let i = 0; i + 1 < NV; i++) for (let j = 0; j < NU; j++) {
+    const a = V(0, i, j), b = V(0, i, j + 1), c2 = V(0, i + 1, j), d = V(0, i + 1, j + 1); idx.push(a, c2, b, b, c2, d);
+    const e = V(1, i, j), g = V(1, i, j + 1), h = V(1, i + 1, j), m = V(1, i + 1, j + 1); idx.push(e, g, h, g, m, h); }
+  // the hems down the sides and across the ends
+  for (let i = 0; i + 1 < NV; i++) { for (const [j, w] of [[0, 1], [NU, 0]]) { const a = V(0, i, j), b = V(0, i + 1, j), c2 = V(1, i, j), d = V(1, i + 1, j);
+    if (w) idx.push(a, c2, b, b, c2, d); else idx.push(a, b, c2, b, d, c2); } }
+  for (const [i, w] of [[0, 1], [NV - 1, 0]]) for (let j = 0; j < NU; j++) { const a = V(0, i, j), b = V(0, i, j + 1), c2 = V(1, i, j), d = V(1, i, j + 1);
+    if (w) idx.push(a, b, c2, b, d, c2); else idx.push(a, c2, b, b, c2, d); }
+  const geo = new THREE.BufferGeometry(); geo.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); geo.setIndex(idx); geo.computeVertexNormals();
+  const g = sp(geo, 0xffffff, FABRIC, [0, 0, 0], [0, 0, 0], { gloss: 0.04, grain: new THREE.Vector3(0, 0, 1) }), oc = g.attributes.color;
+  for (let i = 0; i < oc.count; i++) { const v = idx[i]; oc.setXYZ(i, cols[v * 3], cols[v * 3 + 1], cols[v * 3 + 2]); }
+  k.parts.push(g);
+  // the fringe: short tassels carrying on past each end, lying on the slats (or curling up with the turned corner)
+  for (const [s0, dir] of [[0, -1], [L, 1]]) { const tc = band(s0) % 2 ? 0xf6f4ee : col;
+    for (let j = 0; j < 13; j++) { const u = -HW + 0.02 + j * (2 * HW - 0.04) / 12, len = 0.028 + 0.008 * Math.sin(j * 2.7 + seed), w = 0.004 * Math.sin(j * 1.9);
+      const end = (q, du) => { const [zz, yy, nz, ny] = at(q), r = lift(q, u + du) + 0.0026; return [x + u + du, yy + ny * r, zz + nz * r]; };
+      const a = end(s0, 0), b = end(s0 + dir * len, w); _a.set(...a); _b.set(...b); const d = _b.clone().sub(_a), l = d.length();
+      const cg = new THREE.CylinderGeometry(0.0024, 0.0024, l, 5); cg.applyQuaternion(_q.setFromUnitVectors(_up, d.normalize())); cg.translate((a[0] + b[0]) / 2, (a[1] + b[1]) / 2, (a[2] + b[2]) / 2);
+      k.parts.push(sp(cg, tc, FABRIC, [0, 0, 0], [0, 0, 0], { gloss: 0.04 })); } }
 }
 // a stone bird bath: a moulded pedestal and a scalloped bowl with water in it, a little robin on the rim
 export function birdBath(k, x, z) {
