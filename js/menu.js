@@ -1,9 +1,10 @@
 // the game's version (bump this with each release)
-var GAME_VERSION = '2.31.283';
+var GAME_VERSION = '2.31.284';
 // when each update came out (UK time)
 var GAME_WHEN = {'2.31.86': '2026-12-05T02:00', '2.31.85': '2026-12-05T00:00', '2.31.84': '2026-12-04T22:00', '2.31.83': '2026-12-04T20:00', '2.31.82': '2026-12-04T18:00', '2.31.81': '2026-12-04T16:00', '2.31.80': '2026-12-04T14:00', '2.31.79': '2026-12-04T12:00', '2.31.78': '2026-12-03T23:00', '2.31.77': '2026-12-03T21:00', '2.31.76': '2026-12-03T19:00', '2.31.75': '2026-12-03T17:00', '2.31.74': '2026-12-03T15:00', '2.31.73': '2026-12-03T13:00', '2.31.72': '2026-12-03T11:00', '2.31.71': '2026-12-03T09:00', '2.31.70': '2026-12-03T07:00', '2.31.69': '2026-12-03T05:00', '2.31.68': '2026-12-03T04:00', '2.31.67': '2026-12-03T02:00', '2.31.66': '2026-12-02T23:30', '2.31.65': '2026-12-02T22:00', '2.31.64': '2026-12-02T18:00', '2.31.63': '2026-12-02T16:00', '2.31.62': '2026-12-02T14:00', '2.31.61': '2026-12-02T10:00', '2.31.60': '2026-12-02T02:00', '2.31.59': '2026-12-01T20:00', '2.31.58': '2026-12-01T16:00', '2.31.57': '2026-12-01T13:00', '2.31.56': '2026-11-30T05:00', '2.31.55': '2026-11-30T03:00', '2.31.54': '2026-11-30T02:00', '2.31.53': '2026-11-30T01:00', '2.31.52': '2026-11-30T00:00', '2.31.51': '2026-11-29T23:00', '2.31.50': '2026-11-29T20:00', '2.31.49': '2026-11-29T18:00', '2.31.48': '2026-11-25T10:00', '2.31.47': '2026-11-25T08:00', '2.31.46': '2026-11-25T03:00', '2.31.45': '2026-11-25T02:00', '2.31.44': '2026-11-25T01:00', '2.31.43': '2026-11-25T00:30', '2.31.42': '2026-11-24T23:00', '2.31.41': '2026-11-24T21:30', '2.31.40': '2026-11-24T19:30', '2.31.39': '2026-11-24T11:30', '2.31.38': '2026-11-26T21:00', '2.31.37': '2026-11-26T11:00', '2.31.36': '2026-11-26T10:00', '2.31.35': '2026-11-26T07:00', '2.31.34': '2026-11-26T04:00', '2.31.33': '2026-11-26T01:00', '2.31.32': '2026-11-25T23:30', '2.31.31': '2026-11-25T22:00', '2.31.30': '2026-11-25T21:00', '2.31.29': '2026-11-25T19:00', '2.31.28': '2026-11-25T17:30', '2.31.27': '2026-11-25T16:30', '2.31.26': '2026-11-25T16:00', '2.31.25': '2026-11-25T10:00', '2.31.24': '2026-11-24T21:00', '2.31.23': '2026-11-24T18:00', '2.31.22': '2026-11-24T14:00', '2.31.21': '2026-11-24T10:00', '2.31.20': '2026-11-23T22:00', '2.31.19': '2026-11-23T19:00', '2.31.18': '2026-11-23T17:00', '2.31.17': '2026-11-23T15:00', '2.31.16': '2026-11-23T13:30', '2.31.15': '2026-11-23T12:00', '2.31.14': '2026-11-23T10:30', '2.31.13': '2026-11-23T09:00', '2.31.12': '2026-11-23T05:30', '2.31.11': '2026-11-23T04:30', '2.31.10': '2026-11-23T03:00', '2.31.9': '2026-11-23T01:30', '2.31.8': '2026-11-23T00:30', '2.31.7': '2026-11-22T22:30', '2.31.6': '2026-11-22T21:30', '2.31.5': '2026-11-22T20:30', '2.31.4': '2026-11-22T19:30', '2.31.3': '2026-11-22T18:30', '2.31.2': '2026-11-22T17:00', '2.31.1': '2026-11-22T15:00', '2.31.0': '2026-11-22T13:00', '2.30.1': '2026-11-22T10:00', '2.30.0': '2026-11-22T08:00', '2.29.2': '2026-11-22T05:00', '2.29.1': '2026-11-22T03:00', '2.29.0': '2026-11-22T01:00', '2.28.2': '2026-11-21T21:00', '2.28.1': '2026-11-21T20:00', '2.28.0': '2026-11-21T19:00', '2.27.11': '2026-11-21T17:00', '2.27.10': '2026-11-21T16:00', '2.27.9': '2026-11-21T14:30', '2.27.8': '2026-11-21T14:00', '2.27.7': '2026-11-21T12:00', '2.27.6': '2026-11-20T21:00', '2.27.5': '2026-11-20T17:30', '2.27.4': '2026-11-20T16:00', '2.27.3': '2026-11-20T12:00', '2.27.2': '2026-11-20T09:00', '2.27.1': '2026-11-20T03:00', '2.27.0': '2026-11-20T01:00', '2.26.2': '2026-11-19T23:00', '2.26.1': '2026-11-19T22:30', '2.26.0': '2026-11-19T22:00', '2.25.1': '2026-11-19T21:30', '2.25.0': '2026-11-19T21:00', '2.24.9': '2026-11-19T18:00', '2.24.8': '2026-11-19T17:00', '2.24.7': '2026-11-19T16:00', '2.24.6': '2026-11-19T14:00', '2.24.5': '2026-11-19T12:00', '2.24.4': '2026-11-19T04:00', '2.24.3': '2026-11-19T03:00', '2.24.2': '2026-11-19T02:00', '2.24.1': '2026-11-19T01:00', '2.24.0': '2026-11-19T00:00', '2.23.9': '2026-11-18T23:00', '2.23.8': '2026-11-18T22:00', '2.23.7': '2026-11-18T21:00', '2.23.6': '2026-11-18T20:00', '2.23.5': '2026-11-18T19:00', '2.23.4': '2026-11-18T17:00', '2.23.3': '2026-11-18T16:00', '2.23.2': '2026-11-18T15:00', '2.23.1': '2026-11-18T14:00', '2.23.0': '2026-11-18T10:00', '2.22.33': '2026-11-18T01:00', '2.22.32': '2026-11-18T00:00', '2.22.31': '2026-11-17T23:00', '2.22.30': '2026-11-17T22:00', '2.22.29': '2026-11-17T21:00', '2.22.28': '2026-11-17T20:00', '2.22.27': '2026-11-17T19:00', '2.22.26': '2026-11-17T18:00', '2.22.25': '2026-11-17T17:00', '2.22.24': '2026-11-17T16:00', '2.22.23': '2026-11-17T14:00', '2.22.17': '2026-11-17T02:30', '2.22.16': '2026-11-17T00:30', '2.22.15': '2026-11-16T22:00', '2.22.14': '2026-11-16T20:30', '2.22.13': '2026-11-16T19:30', '2.22.12': '2026-11-16T18:00', '2.22.11': '2026-11-16T16:20', '2.22.10': '2026-11-16T15:40', '2.22.9': '2026-11-16T15:00', '2.22.8': '2026-11-16T13:40', '2.22.7': '2026-11-16T12:30', '2.22.6': '2026-11-16T09:30', '2.22.5': '2026-11-16T07:15', '2.22.4': '2026-11-16T03:45', '2.22.3': '2026-11-16T03:00', '2.17.0': '2026-11-15T23:59', '2.16.1': '2026-11-15T23:55', '2.16.0': '2026-11-15T23:30', '2.15.0': '2026-11-15T21:30', '2.14.0': '2026-11-15T20:24', '2.13.0': '2026-11-15T19:42', '2.12.0': '2026-11-15T19:05', '2.11.0': '2026-11-15T17:55', '2.10.0': '2026-11-15T17:10', '1.4.0': '2026-11-14T18:10', '1.5.0': '2026-11-14T19:04', '1.5.1': '2026-11-14T19:28', '1.5.2': '2026-11-14T19:32', '1.5.3': '2026-11-14T19:36', '1.5.4': '2026-11-14T19:46', '1.5.5': '2026-11-14T19:59', '1.5.6': '2026-11-14T21:33', '1.5.7': '2026-11-14T21:42', '1.5.8': '2026-11-14T22:20', '1.5.9': '2026-11-14T23:17', '1.6.0': '2026-11-15T08:50', '1.6.1': '2026-11-15T08:56', '1.6.2': '2026-11-15T08:57', '1.6.3': '2026-11-15T09:04', '1.6.4': '2026-11-15T09:06', '1.6.5': '2026-11-15T09:08', '1.6.6': '2026-11-15T09:10', '1.7.0': '2026-11-15T09:44', '1.7.1': '2026-11-15T09:50', '1.7.2': '2026-11-15T09:53', '1.7.3': '2026-11-15T10:00', '1.7.4': '2026-11-15T10:02', '1.8.0': '2026-11-15T11:15', '1.8.1': '2026-11-15T11:33', '1.8.2': '2026-11-15T11:39', '1.8.3': '2026-11-15T11:43', '1.8.4': '2026-11-15T11:47', '1.8.5': '2026-11-15T11:52', '1.8.6': '2026-11-15T11:53', '1.9.0': '2026-11-15T12:24', '1.9.1': '2026-11-15T12:25', '2.0.0': '2026-11-15T13:53', '2.0.1': '2026-11-15T14:11', '2.0.2': '2026-11-15T14:15', '2.1.0': '2026-11-15T14:21', '2.2.0': '2026-11-15T14:33', '2.9.0': '2026-11-15T16:54', '2.8.0': '2026-11-15T16:45', '2.7.0': '2026-11-15T16:34', '2.6.3': '2026-11-15T16:15', '2.6.2': '2026-11-15T16:15', '2.6.1': '2026-11-15T16:00', '2.6.0': '2026-11-15T15:54', '2.5.3': '2026-11-15T15:48', '2.5.2': '2026-11-15T15:46', '2.5.1': '2026-11-15T15:43', '2.5.0': '2026-11-15T15:42', '2.4.4': '2026-11-15T15:17', '2.4.3': '2026-11-15T15:15', '2.4.2': '2026-11-15T15:13', '2.4.1': '2026-11-15T15:10', '2.4.0': '2026-11-15T15:04', '2.3.0': '2026-11-15T14:44'};
 // what's new (newest first) — shown under the settings cog
 var GAME_UPDATES = [
+  ['2.31.284', ["Games can be locked for everyone for a while (developer mode's MODE LOCKS), so the lads try the other games: a locked game sits at the end of the game picker, greyed with a LOCKED badge, and can't be started, on your own or in a room"]],
   ['2.31.283', ["Search & Destroy: the buy time before each round is now 12 seconds (was 22), so you're back in the action sooner"]],
   ['2.31.282', ["Other players' arms no longer jerk when they eat: as a phone player walking along took food to their mouth, everyone else saw their arm drop half a metre for a frame and come back up. The arm now hands over smoothly to the eating move.", "Lewis's arm no longer flips round for a frame when he reaches for something.", "Checked: phones, food and the barbecue spatula stay in the hand while walking and running."]],
   ['2.31.281', ["Legs that move like legs: the knee now bends in the middle of the knee for everyone (for Lewis, Noah, Ethan, Alfie, Aidan W and Ben it was up to 4.5cm out, on the front of the kneecap), so shins stay dead straight from knee to ankle.", "Thighs and upper arms stay straight between their joints too (no more thighs bowing as the hips move, or upper arms stretching): only the tops, where they meet the hips and shoulders, give a little, so a fall doesn't tear them.", "Dylan's fall no longer shows the inside of his body."]],
@@ -616,7 +617,7 @@ if (typeof CanvasRenderingContext2D !== 'undefined' && !CanvasRenderingContext2D
     if (id === 'title') heroAgain();      // (back on the title after a game: he's made again, index.html __heroStart)
     $$('.dots i').forEach((d, i) => d.classList.toggle('on', ['place', 'mode', 'ready'].indexOf(id) === i));
     $('.dots').classList.toggle('hide', id !== 'ready');   // (not on the pickers: the map picker has its own counter)
-    if (id === 'mode') drawModes();
+    if (id === 'mode') { drawModes(); window.RSLocks.refresh(); }
     if (id === 'ready') { drawReady(); goGate(); }
     if (id === 'place' || id === 'mode') artKick();      // (the picked card's picture moves again)
     blip(520, 0.06);
@@ -829,6 +830,34 @@ if (typeof CanvasRenderingContext2D !== 'undefined' && !CanvasRenderingContext2D
   // how many it's for (real counts: the room holds 12; Imposter 3+, Prop Hunt 2+; the eat-off is 1 or 2 on a phone passed round)
   const pcount = (cid, room) => { const m = MODES.find(x => x.id === cid) || {}; return m.n ? m.n.replace('-', '–') : cid === 'eatoff' && !room ? '1–2' : '1–12'; };
   const playersOf = (cid, room) => pcount(cid, room) + ' players';
+  // MODE LOCKS (2.31.284, the owner: some games locked for everyone, so the lads play the others): the list of locked game
+  // cards comes from the room server's GET /locks (set from developer mode's MODE LOCKS page), else ./modelocks.json in the
+  // repo, fetched fresh at load and each time the game picker opens. In a room the host's list travels with the room's
+  // options (roomopts.js `locks`), so a guest on an older list sees the same. Locked games go to the end of the picker,
+  // greyed, and can't be started. A place where every game is locked ignores the locks (never stuck); no list = no locks
+  window.RSLocks = (() => {
+    let glob = [], seq = 0;
+    const clean = (a) => (Array.isArray(a) ? a : String(a || '').split(',')).filter(x => typeof x === 'string' && /^[a-z0-9]{1,16}$/.test(x)).slice(0, 40);
+    const inRoom = () => { const m = window.ronnieMP; return !!(m && m.net && m.net.connected); };
+    const active = () => [...new Set(glob.concat(inRoom() ? clean((window.__roomOpts || {}).locks) : []))];
+    const get = (u) => { const ac = window.AbortController ? new AbortController() : null; const t = setTimeout(() => ac && ac.abort(), 5000);
+      return fetch(u + (u.includes('?') ? '&' : '?') + 't=' + Date.now(), { cache: 'no-store', ...(ac ? { signal: ac.signal } : {}) }).then(r => { if (!r.ok) throw new Error('locks ' + r.status); return r.json(); })
+        .then(j => { clearTimeout(t); if (!j || !Array.isArray(j.locked)) throw new Error('no locks list'); return clean(j.locked); }, e => { clearTimeout(t); throw e; }); };
+    const SERVER = 'https://ronnie-mp12.ronnie-sim.workers.dev/locks';
+    function refresh() { const my = ++seq;
+      return get(window.__locksURL || SERVER).catch(() => get('./modelocks.json')).catch(() => []).then(l => { if (my !== seq) return active();
+        const was = glob.join(','); glob = l; if (was !== glob.join(',')) changed(); return active(); }); }
+    // (a change: the pickers redraw, and a host tells the room)
+    function changed() { window.dispatchEvent(new Event('rs-locks')); const m = window.ronnieMP;
+      try { if (m && m.net && m.net.connected && m.net.host && window.__roomOpts) m.net.send({ t: 'ropts', o: { ...window.__roomOpts }, lock: m.locked ? 1 : 0 }); } catch (e) {} }
+    // the cards locked among a place's cards (none if that would be all of them)
+    const lockedOf = (ids) => { const A = active(), L = ids.filter(i => A.includes(i)); return L.length >= ids.length ? [] : L; };
+    return { refresh, active, global: () => glob.slice(), lockedOf, changed, clean, SERVER, set: (l) => { const was = glob.join(','); glob = clean(l); if (was !== glob.join(',')) changed(); } };
+  })();
+  window.RSLocks.refresh();
+  const lockedCard = (cid, pl, room) => window.RSLocks.lockedOf(cardsFor(pl, room).map(m => m.id)).includes(cid);
+  window.RSLocks.cards = MODES.map(m => [m.id, plain(m.name)]);      // (developer mode's MODE LOCKS page)
+  window.RSLocks.blocks = (mid, pl, room) => lockedCard(cardOf(mid), pl, room);      // (main.js: a host's new game)
   // cfg: room(), place(), playing() (the game on now, or null), getMode(), setMode(id), canBots(), bots(), setBots(v),
   // and for the pause menu go(id) and goLabel(id) (the panel's START button)
   function makePicker(root, cfg) {
@@ -848,14 +877,15 @@ if (typeof CanvasRenderingContext2D !== 'undefined' && !CanvasRenderingContext2D
       more(); holdStep(); }
     if (window.ResizeObserver) new ResizeObserver(fit).observe(deck); else addEventListener('resize', fit);
     function build() {
-      const ms = cardsFor(cfg.place(), cfg.room());
-      deck.innerHTML = ms.map(m => `<div class="flip" role="button" tabindex="0" data-id="${m.id}"><canvas width="320" height="240" aria-hidden="true"></canvas><em class="now" data-ic="play">PLAYING</em><b>${plain(m.name)}</b><small>${plain(m.line)}</small></div>`).join('');
+      const all = cardsFor(cfg.place(), cfg.room()), L = window.RSLocks.lockedOf(all.map(m => m.id)), ms = all.filter(m => !L.includes(m.id)).concat(all.filter(m => L.includes(m.id)));      // (locked games at the end, greyed)
+      deck.innerHTML = ms.map(m => `<div class="flip${L.includes(m.id) ? ' locked' : ''}" role="button" tabindex="0" data-id="${m.id}"${L.includes(m.id) ? ' aria-disabled="true"' : ''}><canvas width="320" height="240" aria-hidden="true"></canvas><em class="now" data-ic="play">PLAYING</em>${L.includes(m.id) ? '<em class="lk" data-ic="lock">LOCKED</em>' : ''}<b>${plain(m.name)}</b><small>${plain(m.line)}</small></div>`).join('');
       for (const c of cards()) artAdd(c.firstElementChild, 'mode', c.dataset.id, () => c.classList.contains('sel'), () => varOf(c.dataset.id));
       open = null; step.hidden = true; woke = false; deck.scrollTop = 0;
     }
     const reveal = (c) => { if (!c || deck.scrollHeight <= deck.clientHeight + 2) return; const top = c.offsetTop - 6, bot = c.offsetTop + c.offsetHeight + 6;
       if (top < deck.scrollTop) deck.scrollTo({ top, behavior: 'smooth' }); else if (bot > deck.scrollTop + deck.clientHeight) deck.scrollTo({ top: bot - deck.clientHeight, behavior: 'smooth' }); };
     function sync() {
+      { const c0 = card(cardOf(cfg.getMode())), u = cards().find(c => !c.classList.contains('locked')); if (c0 && c0.classList.contains('locked') && u) cfg.setMode(varOf(u.dataset.id)); }      // (a locked game picked: the first open one instead)
       const cur = cardOf(cfg.getMode()), now = cardOf(cfg.playing() || '');
       for (const c of cards()) { const id = c.dataset.id, on = id === cur, was = c.classList.contains('sel'); c.classList.toggle('sel', on); c.setAttribute('aria-pressed', on ? 'true' : 'false'); c.classList.toggle('now', id === now); if (was !== on) artRedraw(c.firstElementChild); }
       if (open !== cur && card(cur)) openStep(cur);
@@ -887,12 +917,13 @@ if (typeof CanvasRenderingContext2D !== 'undefined' && !CanvasRenderingContext2D
       step.hidden = false; holdStep();
     }
     function pick(cid, c) {
+      if (c.classList.contains('locked')) { blip(200, 0.1, 'square', 0.05); return; }      // (locked: developer mode's MODE LOCKS)
       const v = varOf(cid); last[cid] = v; woke = true; cfg.setMode(v); sync(); blip(780, 0.07);
       artTap(c.firstElementChild); reveal(c);
     }
     root.addEventListener('click', (e) => {
       if (step.contains(e.target)) {
-        if (e.target.closest('.mp-go')) { cfg.go && cfg.go(cfg.getMode()); return; }
+        if (e.target.closest('.mp-go')) { if (lockedCard(cardOf(cfg.getMode()), cfg.place(), cfg.room())) { blip(200, 0.1, 'square', 0.05); return; } cfg.go && cfg.go(cfg.getMode()); return; }
         const b = e.target.closest('button'); if (!b || b.disabled) return;
         if (b.dataset.v) { last[open] = b.dataset.v; cfg.setMode(b.dataset.v); blip(700 + 120 * [...b.parentNode.children].indexOf(b), 0.07); const c = card(open); if (c) { woke = true; artTap(c.firstElementChild); } }
         else if (b.dataset.bot) { cfg.setBots(b.dataset.bot); blip(640 + 110 * BOT_LV.findIndex(x => x[0] === b.dataset.bot), 0.07); }
@@ -903,7 +934,7 @@ if (typeof CanvasRenderingContext2D !== 'undefined' && !CanvasRenderingContext2D
     root.addEventListener('keydown', (e) => { const c = e.target.closest('.flip'); if (c && (e.key === 'Enter' || e.key === ' ')) { e.preventDefault(); pick(c.dataset.id, c); } });
     onArrows(deck, (d) => { const cs = cards(), i = cs.findIndex(c => c.classList.contains('sel')), c = cs[Math.max(0, Math.min(cs.length - 1, i + d))]; if (c && c !== cs[i]) pick(c.dataset.id, c); });
     return {
-      render() { const k = [cfg.place(), cfg.room(), cfg.playing() || ''].join('|'); if (k !== key) { key = k; build(); } sync(); fit(); },
+      render() { const k = [cfg.place(), cfg.room(), cfg.playing() || '', window.RSLocks.active().join(',')].join('|'); if (k !== key) { key = k; build(); } sync(); fit(); },
       close() {}, get open() { return open; }, root,
     };
   }
@@ -982,9 +1013,10 @@ if (typeof CanvasRenderingContext2D !== 'undefined' && !CanvasRenderingContext2D
     canBots: () => !!(mp.net && mp.net.host), bots: () => (mp.RO ? mp.RO.roomOpts.botDiff : 'normal'),
     setBots: (v) => { if (!mp.RO || !mp.net || !mp.net.host) return; mp.RO.setOpts({ botDiff: v }); mp.net.send({ t: 'ropts', o: { ...mp.RO.roomOpts }, lock: mp.locked ? 1 : 0 }); } });
   function drawModes() {
-    const ids = cardsFor(place, mpOn()).map(m => m.id); if (!ids.includes(cardOf(mode))) mode = defVar(ids[0]);
+    const ids = cardsFor(place, mpOn()).map(m => m.id), L = window.RSLocks.lockedOf(ids), open = ids.filter(i => !L.includes(i)); if (!open.includes(cardOf(mode))) mode = defVar(open[0]);
     menuPick.render();
   }
+  window.addEventListener('rs-locks', () => { if (current === 'mode') drawModes(); });      // (the locks changed: a fresh list, or the host's came in)
 
   // ---------------------------------------------------------------- READY: summary and the countdown
   function drawReady() {
@@ -1524,7 +1556,7 @@ if (typeof CanvasRenderingContext2D !== 'undefined' && !CanvasRenderingContext2D
     };
     // (the how-to-play pages aren't in the way any more: they're a button on the panel over the level)
     window.__menuIntro = (then) => then();
-    $('#go').addEventListener('click', () => { if (goGate()) { blip(200, 0.1, 'square', 0.06); const w = $('#go-wait'); w.classList.remove('shake'); void w.offsetWidth; w.classList.add('shake'); return; } go(); });
+    $('#go').addEventListener('click', () => { if (lockedCard(cardOf(mode), place, mpOn())) { show('mode', -1); return; } if (goGate()) { blip(200, 0.1, 'square', 0.06); const w = $('#go-wait'); w.classList.remove('shake'); void w.offsetWidth; w.classList.add('shake'); return; } go(); });
     const uiEl = document.getElementById('ui'), closeHow = () => { uiEl.classList.remove('howto'); blip(520, 0.05); };
     $('#ui-howto-btn').addEventListener('click', () => { $('#ui-howto-btn').classList.remove('fresh'); try { localStorage.setItem('rs_seen_' + mode, '1'); } catch (e) {} blip(660, 0.06); intro(closeHow, true); });
     $('#uh-close').addEventListener('click', closeHow);
@@ -1537,7 +1569,7 @@ if (typeof CanvasRenderingContext2D !== 'undefined' && !CanvasRenderingContext2D
         const list = gameChoices(place); const i = list.indexOf(mode);
         mode = list[(i + d + list.length) % list.length]; blip(880, 0.08); drawModes();
       },
-      play: () => go(),   // (old floating panel; the VR menu now mirrors the real one)
+      play: () => { if (!lockedCard(cardOf(mode), place, mpOn())) go(); },   // (old floating panel; the VR menu now mirrors the real one)
     };
     // see him in VR before you play
     const tvr = $('#title-vr');

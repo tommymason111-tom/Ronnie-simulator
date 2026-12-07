@@ -886,7 +886,8 @@ function tlState() {
   if (m === 'runpub' && d.runpub) { const rp = d.runpub, nm = PAUSE_MODES[d.fullMode] ? PAUSE_MODES[d.fullMode][1] : 'RUN THE PUB';
     return { kind: 'pub', t, total, night: (nm.split(' · ')[1] || 'FRIDAY NIGHT'), money: G.moneyShown ?? rp.money, rating: rp.rating || 0, served: rp.served || 0, waiting: rp.punters ? rp.punters.filter(c => c.rp && c.rp.phase === 'waiting').length : 0, tab: rp.tab || [] }; }
   return null; }
-function hostNewGame(id) { if (window.__rc && net.connected && net.host && net.players.size) { setPaused(false); window.__rc.begin(id); return; } startForAll(id); }
+function hostNewGame(id) { if (window.RSLocks && window.RSLocks.blocks && !window.__devMode && window.RSLocks.blocks(id, room.placeId, !!net.connected)) { showBanner('LOCKED', 'that game is locked for now'); return; }      // (MODE LOCKS: menu.js)
+  if (window.__rc && net.connected && net.host && net.players.size) { setPaused(false); window.__rc.begin(id); return; } startForAll(id); }
 function startForAll(id) { warm = null; newGame(id); if (net.connected && net.host) net.send({ t: 'restart', mode: id }); warmUI.draw(); }
 function startFlat() {
   initAudio();

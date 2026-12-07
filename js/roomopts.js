@@ -18,13 +18,22 @@ export const OPT_DEFS = [
 ];
 const DEFAULTS = Object.fromEntries(OPT_DEFS.map(d => [d.k, d.def]));
 export const roomOpts = { ...DEFAULTS };
+// MODE LOCKS (menu.js window.RSLocks): the room's locked games travel with its options. Read by a host (every send spreads
+// roomOpts), it's the room's list plus the host's own; a guest keeps what the host sent, and a guest made host keeps it too
+let roomLocks = '';
+const lockList = (v) => String(v || '').split(',').filter(x => /^[a-z0-9]{1,16}$/.test(x)).slice(0, 40);
+Object.defineProperty(roomOpts, 'locks', { enumerable: true,
+  get() { const m = window.ronnieMP, own = m && m.net && m.net.host && window.RSLocks ? window.RSLocks.global() : [];
+    return [...new Set(lockList(roomLocks).concat(own))].join(','); },
+  set(v) { const was = roomLocks; roomLocks = lockList(v).join(','); if (was !== roomLocks) { try { window.dispatchEvent(new Event('rs-locks')); } catch (e) {} } } });
 // only known options with known values get in (a message from anyone could carry anything)
 export function setOpts(o) {
   if (!o || typeof o !== 'object') return roomOpts;
   for (const d of OPT_DEFS) { const v = o[d.k]; if (typeof v === 'string' && d.vals.some(x => x[0] === v)) roomOpts[d.k] = v; }
+  if (typeof o.locks === 'string' && o.locks.length < 400) roomOpts.locks = o.locks;
   return roomOpts;
 }
-export function resetOpts() { Object.assign(roomOpts, DEFAULTS); }
+export function resetOpts() { Object.assign(roomOpts, DEFAULTS); roomOpts.locks = ''; }
 // the number that goes with an option's current value (a multiplier, a count, 0 for off)
 export function optNum(k) { const d = OPT_DEFS.find(x => x.k === k); const v = d && d.vals.find(x => x[0] === roomOpts[k]); return v ? v[2] : 1; }
 export const optOn = (k) => optNum(k) !== 0;

@@ -186,6 +186,20 @@ export function startDev(RS) {
     g.push(['EVERYTHING ELSE', SOUND_NAMES.filter(s => !seen.has(s))]); return g.filter(x => x[1].length); };
   const filterSounds = () => { const q = sq.trim().toLowerCase();
     panel.querySelectorAll('.dv-sgrp').forEach(grp => { let n = 0; grp.querySelectorAll('[data-snd]').forEach(b => { const on = !q || b.dataset.snd.includes(q); b.style.display = on ? '' : 'none'; n += on; }); grp.style.display = n ? '' : 'none'; }); };
+  // MODE LOCKS: the room server's GET /locks says it's there (and what's locked); a toggle POSTs the whole list with the
+  // developer key (a Worker secret, DEV_LOCK_KEY; asked for once and kept on this device). Not there yet: Claude sets them
+  const lk = { server: null, msg: '' };
+  const lockCheck = () => { const L = window.RSLocks; if (!L) return; lk.server = null;
+    fetch(L.SERVER + '?t=' + Date.now(), { cache: 'no-store' }).then(r => r.ok ? r.json() : null).then(j => { lk.server = !!(j && Array.isArray(j.locked)); if (lk.server) L.set(j.locked); }, () => { lk.server = false; })
+      .then(() => { if (tab === 'locks') render(); }); };
+  const lockSet = (id) => { const L = window.RSLocks; if (!L) return; let key = ''; try { key = localStorage.getItem('rs_lockkey') || ''; } catch (e) {}
+    if (!key) { key = (prompt('Developer key for MODE LOCKS') || '').trim(); if (!key) return; }
+    const cur = L.global(), next = cur.includes(id) ? cur.filter(x => x !== id) : cur.concat(id);
+    lk.msg = 'Saving...'; render();
+    fetch(L.SERVER, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ locked: next, key }) })
+      .then(r => r.ok ? r.json() : Promise.reject(r.status)).then(j => { try { localStorage.setItem('rs_lockkey', key); } catch (e) {} L.set(j && Array.isArray(j.locked) ? j.locked : next); lk.msg = 'Saved for everyone.'; },
+        (e) => { if (e === 403) { try { localStorage.removeItem('rs_lockkey'); } catch (er) {} } lk.msg = e === 403 ? 'Wrong developer key.' : "Couldn't save: check your internet."; })
+      .then(() => { if (tab === 'locks') render(); }); };
   const render = () => {
     const T = (id, label) => `<button data-tab="${id}" class="${tab === id ? 'on' : ''}">${label}</button>`;
     let body = '';
@@ -210,6 +224,12 @@ export function startDev(RS) {
       body += `<div class="dv-grid"><button class="dv-act dv-wide" data-mproom="1">\uE004 OPEN A TEST ROOM</button></div><div class="dv-note">You can add or remove fake players in the lobby too (the green bar). It needs the internet: it's a real room on the room server.</div>`;
       { const vr = (() => { try { return sessionStorage.getItem('rs_vr') === '1'; } catch (e) { return false; } })();      // (VR is paused, config.js VR_ENABLED: this brings it back for this tab)
         body += `<h5>HEADSET (VR IS PAUSED)</h5><div class="dv-grid"><button class="dv-act dv-wide" data-vr="1">${vr ? '\uE005 TURN VR OFF AGAIN' : '\uE004 TURN VR ON (THIS TAB)'}</button></div><div class="dv-note">VR is switched off in the game for now. This brings back the Quest icon, ENTER VR and PLAY IN VR in this tab (it reloads the page).</div>`; }
+    } else if (tab === 'locks') {
+      const L = window.RSLocks, cur = L ? L.global() : [], cards = (L && L.cards) || [];
+      body += `<div class="dv-note">Lock games for everyone (solo and every room): locked ones go to the end of the game picker, greyed, and can't be started.</div>`;
+      if (lk.server !== true) body += `<div class="dv-note">${lk.server === false ? 'Locks are set by Claude for now. Ask in chat.' : 'Checking the server...'}</div><h5>LOCKED NOW</h5><div class="dv-note">${cur.length ? cards.filter(c => cur.includes(c[0])).map(c => c[1]).join(', ') : 'Nothing: every game is open.'}</div>`;
+      else { body += `<div class="dv-grid">${cards.map(([id, nm]) => `<button class="dv-act${cur.includes(id) ? ' dv-wide' : ''}" data-mlock="${id}"><i>${cur.includes(id) ? '\uE05D' : '\uE05E'}</i>${nm}<small>${cur.includes(id) ? 'LOCKED' : 'OPEN'}</small></button>`).join('')}</div>`;
+        body += `<div class="dv-note">${lk.msg || 'Tap a game to lock or unlock it. Everyone gets it the next time they open the game picker.'}</div>`; }
     } else if (tab === 'models') {
       const i = mChars.indexOf(M.ch), on = (v) => M.view === v ? ' dv-wide' : '';
       body += `<div class="dv-note">Anyone at any of the 10 sizes, on a turntable in front of you: the same body other players see at that size.</div>`;
@@ -229,12 +249,13 @@ export function startDev(RS) {
       body += `</div><h5>SABOTAGE FIXES</h5><div class="dv-grid"><button class="dv-act" data-fix="lights"><i>\uE09B</i>Fix the lights<small>FUSE BOX</small></button><button class="dv-act" data-fix="valve"><i>\uE049</i>Release a keg valve<small>KEG PRESSURE</small></button></div>`;
       body += `<h5>SECURITY</h5><div class="dv-grid"><button class="dv-act" data-cams="1"><i>\uE070</i>Security cameras<small>STAFF ROOM</small></button></div>`;
     }
-    panel.innerHTML = `<div class="dv-tabs">${T('emotes', '\uE01C EMOTES')}${T('attacks', '\uE064 ATTACKS')}${T('imposter', '\uE019 IMPOSTER JOBS')}${T('power', '\uE063 POWER-UPS')}${T('sounds', '\uE008 SOUNDS')}${T('models', '\uE079 MODELS')}${T('mp', '\uE009 MULTIPLAYER')}</div><div class="dv-body">${body}</div>`;
+    panel.innerHTML = `<div class="dv-tabs">${T('emotes', '\uE01C EMOTES')}${T('attacks', '\uE064 ATTACKS')}${T('imposter', '\uE019 IMPOSTER JOBS')}${T('power', '\uE063 POWER-UPS')}${T('sounds', '\uE008 SOUNDS')}${T('models', '\uE079 MODELS')}${T('mp', '\uE009 MULTIPLAYER')}${T('locks', '\uE05D MODE LOCKS')}</div><div class="dv-body">${body}</div>`;
     if (tab === 'sounds') { panel.querySelector('.dv-search').value = sq; filterSounds(); }
   };
   panel.addEventListener('input', (e) => { if (e.target.matches('.dv-search')) { sq = e.target.value; filterSounds(); } });
   panel.addEventListener('click', (e) => { const b = e.target.closest('button'); if (!b) return; const d = b.dataset;
-    if (d.tab) { tab = d.tab; render(); return; }
+    if (d.tab) { tab = d.tab; render(); if (tab === 'locks') lockCheck(); return; }
+    if (d.mlock) { lockSet(d.mlock); return; }
     if (d.snd) { try { initAudio(); sfx(d.snd); } catch (err) { console.warn('dev sound', err); } b.classList.add('on'); setTimeout(() => b.classList.remove('on'), 250); return; }
     if (d.ch) { sel = d.ch; render(); return; }
     if (d.mstep || d.msz || d.msn) { if (d.mstep) M.ch = mChars[(mChars.indexOf(M.ch) + +d.mstep + mChars.length) % mChars.length]; if (d.msz) M.size = Math.max(1, Math.min(10, M.size + +d.msz)); if (d.msn) M.size = +d.msn;
