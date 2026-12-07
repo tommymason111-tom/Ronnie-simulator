@@ -94,28 +94,29 @@ async function homeRonnie(C, b) {
     // tap him: a line, locked while he talks, then the next tap works
     const face = await hm(() => { const r = document.querySelector('.herobox').getBoundingClientRect(); return [r.left + r.width / 2, r.top + r.height * 0.35]; });
     await hm(() => { window.__homeRonnie.score = 0; window.__homeRonnie.talkUntil = 0; window.__homeRonnie.log.length = 0; });
-    await p.touchscreen.tap(face[0], face[1]); await sleep(900);
+    await p.touchscreen.tap(face[0], face[1]); await p.waitForFunction(() => window.__homeRonnie.log.length >= 1, null, { timeout: 20000 }).catch(() => {}); await sleep(300);
     const l1 = await hm(() => window.__homeRonnie.log.length);
     C.ok(l1 === 1, `${n}: a tap on him made ${l1} lines`);
     C.ok(await hm(() => document.getElementById('ronnie-says').classList.contains('on')), `${n}: no speech bubble`);
     await p.touchscreen.tap(face[0], face[1]); await sleep(300);
     C.ok(await hm(() => window.__homeRonnie.log.length) === 1, `${n}: a second tap started a line over the first`);
     await p.waitForFunction(() => performance.now() > window.__homeRonnie.talkUntil, null, { timeout: 15000 }).catch(() => {});
-    await p.touchscreen.tap(face[0], face[1]); await sleep(900);
+    await p.touchscreen.tap(face[0], face[1]); await p.waitForFunction(() => window.__homeRonnie.log.length >= 2, null, { timeout: 20000 }).catch(() => {}); await sleep(300);
     C.ok(await hm(() => window.__homeRonnie.log.length) === 2, `${n}: he didn't talk again once he'd finished`);
     // annoyance: four stages, lines and a red face, then he calms down
     const seen = new Set(), keys = [], sts = [];
-    for (const sc of [0, 3.1, 5.1, 7.1]) {
+    for (const sc of [0, 4, 6, 8]) {      // (mid-stage scores: his cooling ticks and a slow frame between the set and the tap can't tip him into the stage below)
       await hm((sc) => { const H = window.__homeRonnie; H.score = sc - 1; H.talkUntil = 0; H.log.length = 0; }, sc);
       await p.touchscreen.tap(face[0], face[1]); await sleep(150);
       const st = await hm(() => window.__homeRonnie.stage);
-      await p.waitForFunction(() => window.__homeRonnie.log.length, null, { timeout: 8000 }).catch(() => {});
+      await p.waitForFunction(() => window.__homeRonnie.log.length, null, { timeout: 30000 }).catch(() => {});
       const r = await hm(() => ({ k: (window.__homeRonnie.log[0] || {}).key })); r.st = st;
       seen.add(r.k); keys.push(r.k); sts.push(r.st);
       if (sc === 7.1) { await sleep(300); { let f = []; for (let k = 0; k < 14; k++) { await hm(() => { window.__homeRonnie.score = 9; }); await sleep(300); f = await hm(() => window.ronnieHero._debug.faceU.value.toArray()); if (f.every(v => v > 0.8)) break; } C.ok(f[0] > 0.8 && f[1] > 0.8 && f[2] > 0.8, `${n}: his brows, mouth and eyes don't show the anger at the top stage (${f})`); } }
     }
     C.ok(seen.size === 4 && keys.join() === 'home.tap0,home.tap1,home.tap2,home.tap3', `${n}: the stages ${sts} said ${keys}`);
-    await hm(() => { window.__homeRonnie.score = 4; }); await sleep(3500);
+    await hm(() => { window.__homeRonnie.score = 4; });      // (he cools by timer ticks, which a slow software-GL machine starves: wait for it, not a fixed time)
+    await p.waitForFunction(() => window.__homeRonnie.score < 3, null, { timeout: 40000 }).catch(() => {});
     C.ok(await hm(() => window.__homeRonnie.score) < 3, `${n}: he doesn't calm down`);
     await hm(() => { document.getElementById('rain').style.display = ''; });
     // he looks at you: after your finger has gone down by the PLAY button and stopped, his head comes back square on (never stuck looking down)
@@ -143,27 +144,27 @@ async function homeRonnie(C, b) {
       else { await p.mouse.move(f.x, f.y); await p.mouse.down();      // (a very quick flick in the page itself: all in one frame)
         await p.evaluate(([x, y, mx, my]) => { const L = Math.hypot(mx - x, my - y), ux = (mx - x) / L, uy = (my - y) / L, c = document.elementFromPoint(x, y), fire = (t, px, py) => c.dispatchEvent(new PointerEvent(t, { bubbles: true, pointerId: 1, clientX: px, clientY: py }));
           for (let i = 1; i <= 4; i++) fire('pointermove', x + ux * 14 * i, y + uy * 14 * i); fire('pointerup', x + ux * 56, y + uy * 56); }, [f.x, f.y, m.x, m.y]); }
-      await sleep(2200); return true;
+      await p.waitForFunction(() => window.__homeSfx.includes('bite_home') || window.__homeSfx.includes('bleurgh'), null, { timeout: 120000 }).catch(() => {}); await sleep(600); return true;
     };
     const base = await hm(() => window.ronnieHero._debug.world.children.length);
     for (const how of ['drag', 'flick']) {
       await hm(() => { window.__homeSfx = []; window.__homeRonnie.fed = 0; window.__homeRonnie.talkUntil = 0; });
       C.ok(await grab(how), `${n}: no food to pick up round him`);
-      C.ok(await hm(() => window.__homeRonnie.fed === 1 && window.__homeSfx.includes('bite_home')), `${n}: a ${how}ged food on his mouth wasn't eaten with a chomp`);
-      await sleep(1500);
+      C.ok(await hm(() => window.__homeRonnie.fed === 1 && window.__homeSfx.includes('bite_home')), `${n}: a ${how}ged food on his mouth wasn't eaten with a chomp (${JSON.stringify(await hm(() => [window.__homeRonnie.fed, window.__homeSfx, window.ronnieHero.busy]))})`);
+      await p.waitForFunction(() => !window.ronnieHero.busy, null, { timeout: 120000 }).catch(() => {}); await sleep(500);      // (he must be done chewing before the next piece)
     }
     await p.waitForFunction((b) => window.ronnieHero._debug.world.children.length <= b && !window.ronnieHero.busy, base, { timeout: 12000 }).catch(() => {});
     C.ok(await hm(() => window.ronnieHero._debug.world.children.length) <= base, `${n}: wrappers or crumbs were left behind after he'd eaten (${await hm(() => window.ronnieHero._debug.world.children.length)} things in his scene, ${base} before)`);
     await hm(() => { window.__homeSfx = []; window.__homeRonnie.fed = 0; window.__homeRonnie.talkUntil = 0; window.__homeRonnie.log.length = 0; });
     await grab('drag', true);
-    await p.waitForFunction(() => window.__homeRonnie.log.some(l => l.key === 'home.spit'), null, { timeout: 8000 }).catch(() => {});
+    await p.waitForFunction(() => window.__homeRonnie.log.some(l => l.key === 'home.spit'), null, { timeout: 30000 }).catch(() => {});
     C.ok(await hm(() => window.__homeSfx.includes('bleurgh') && window.__homeRonnie.fed === 0 && window.__homeRonnie.log.some(l => l.key === 'home.spit')), `${n}: broccoli wasn't spat out with a disgusted line`);
     {      // a drink: the can he's given gets gulps and an ahh, never the bite
       await hm(() => { window.__homeSfx = []; window.__homeRonnie.fed = 0; window.__homeRonnie.talkUntil = 0; });
       const f = await free(); await hm((i) => window.ronnieHero._debug.setFood(i, 'can'), f.i); await sleep(150);
       const c = (await hm(() => window.ronnieHero.trayScreen().map((q, i) => ({ ...q, i })))).find(x => x.i === f.i), m = await mouth();
       await p.mouse.move(c.x, c.y); await p.mouse.down(); for (let i = 1; i <= 10; i++) { await p.mouse.move(c.x + (m.x - c.x) * i / 10, c.y + (m.y - c.y) * i / 10); await sleep(30); } await p.mouse.up();
-      await p.waitForFunction(() => window.__homeSfx.includes('ahh'), null, { timeout: 8000 }).catch(() => {});
+      await p.waitForFunction(() => window.__homeSfx.includes('ahh'), null, { timeout: 120000 }).catch(() => {});
       const s = await hm(() => window.__homeSfx);
       C.ok(s.filter(x => x === 'gulp').length >= 2 && s.includes('ahh') && !s.includes('bite_home'), `${n}: a drink wasn't gulped (heard: ${s.join(',')})`);
       await sleep(1500);

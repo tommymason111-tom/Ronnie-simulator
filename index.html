@@ -1828,7 +1828,7 @@
     startHero(box, {
       onTap: () => window.ronnieSay && window.ronnieSay(),
       onEat: () => window.menuNom && window.menuNom(),
-      sfx: (n) => window.menuSfx && window.menuSfx(n),
+      sfx: (n, k) => window.menuSfx && window.menuSfx(n, k),
       onFeed: (t) => window.menuFed && window.menuFed(t), onSpit: () => window.menuSpit && window.menuSpit(), onGrab: () => window.menuTouch && window.menuTouch(),
       // (his graphics were lost and never came back (an iPhone, put away or short of memory): he's made again from scratch)
       onDead: () => { const h = window.ronnieHero; if (!h || document.getElementById('start').classList.contains('gone')) return;
