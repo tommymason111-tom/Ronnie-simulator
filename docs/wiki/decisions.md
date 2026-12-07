@@ -220,3 +220,5 @@
 - 2026-12-07 (owner): S&D buy time 12 s (was 22; released 2.31.283).
 - 2026-12-07 (owner): multiplayer: any number of players may pick the same character; each player has their own username and a unique colour; team modes keep team colours, with a small dot of the player's colour by their username. Rooms go up to 20 players (friends only, all in the UK, so room DOs get locationHint 'weur'); the server change waits on the mpqa hardening deploy, which needs the owner's go.
 - 2026-12-07 (owner): MetaHumans considered. The owner wants the Connor close-up realism test (skin, eyes, hair cards) SHOWN first; don't release it without the owner's OK.
+- 2026-12-07 (owner): no changing weather anywhere: sunny by day, dark and clear with the moon at night. No rain, wind or storms. The ambience (wind especially) was far too loud; outdoor sounds sit under the voices and effects.
+- 2026-12-07 (owner): mode locks from the dev menu apply to the whole game for everyone (modelocks.json now; dev-menu writes via the server's /locks after the server deploy). Locked modes are greyed at the bottom of the picker.
