@@ -649,7 +649,7 @@ function vegAndHits(dt) {
 // a hit sound here that the other players hear too, from where it happened (louder the nearer they are)
 function hitSfx(name, pos, vol = 1) { sfx(name, pos, vol); try { mp.sfxOut(name, pos, vol); } catch (e) {} }
 // someone attacking you can't be hit (the owner, 2.31.219): the slap, punch or food goes past them, a WHIFF and a whoosh, nothing else
-function whiff(who, at) { sfx('whoosh', at, 0.7); words.show('WHIFF!', at.clone().add({ x: 0, y: 0.25, z: 0 }), '#cfd8dc', 0.16, 0.8); track('whiffs'); }
+function whiff(who, at) { track('whiffs'); }      // (no WHIFF! word or whoosh any more: the owner, 2026-12-07; they still can't be hit)
 // ---------------- slaps (VR hands swinging into Tommy) ----------------
 function slaps() {
   for (const h of player.hands) {
