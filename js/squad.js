@@ -904,7 +904,7 @@ export class SquadMember extends Character {
     if (this.down || this.state === 'act') return false;
     this.state = 'act'; this.stateT = 0; this.phase = 0; this.blinked = false;
     this.attack = key || { ian: 'bbq', dylan: 'oasis', ben: 'turkey' }[this.id] || null;
-    this.say(this.attack === 'rod' ? 'Hold still, Ronnie, I\'ve caught bigger than you up the lake! Well. No I haven\'t.' : this.attack === 'oasis' ? 'Right, Ronnie. Sit down. Wonderwall. Then the B-sides. ALL the B-sides.' : 'intervene', 4);
+    this.say(this.attack === 'rod' ? 'Hold still, Ronnie, I\'ve caught bigger than you up the lake! Well. No I haven\'t.' : this.attack === 'oasis' ? 'Right, Ronnie. Sit down. Don\'t Look Back in Anger. Then the B-sides. ALL the B-sides.' : 'intervene', 4);
     this.actStart && this.actStart();
     // first walk up to Ronnie and do their signature move on him (Noah charges;
     // Ian only needs to get within casting range, or barbecue-throwing range)
@@ -1031,7 +1031,7 @@ export class SquadMember extends Character {
     if ((t > 2.4 && t < 3.3) || (t > 4.8 && t < 5.3)) { const dx = ctx.head.x - this.pos.x, dz = ctx.head.z - this.pos.z, d = Math.hypot(dx, dz); if (d > 1.05) { this.rag.root.x += dx / d * 0.5 * dt; this.rag.root.z += dz / d * 0.5 * dt; } }
     const kit = this.oasisKit, fx = this.attackFx, big = (t > 3.4 && t < 4.6) || t > 5.8;
     if (fx && Math.random() < (big ? 0.4 : 0.14)) fx.notes(this.headPos(_v).add({ x: 0, y: 0.22, z: 0 }), big ? 2 : 1);
-    if (kit) { const say = (at, key, line) => { if (t0 >= at && !kit.said[key]) { kit.said[key] = true; this.say(line, 2.2); } };
+    if (kit) { const say = (at, key, line) => { if (t0 >= at && !kit.said[key]) { kit.said[key] = true; this.say(line, 4); } };
       for (const [at, line] of SONG.lines) say(at, 'l' + at, line); }
   }
   // the mic (on its stand, then in his hand), the tambourine in the other hand, the shades on his face

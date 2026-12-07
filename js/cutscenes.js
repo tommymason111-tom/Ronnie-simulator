@@ -4,6 +4,7 @@
 //   drawSiu(g, t, dur)   — Lewis's Portugal "SIUUU" overlay
 // Everything is drawn on a 1024x576 canvas each frame.
 import { FONT } from './textures.js';
+import { SONG } from './dylansong.js';
 import { tinderFlame } from './brands.js';      // (Tinder's flame: the real app)
 import { SAFE, noteText, textGroup } from './attackscene.js';
 import { toYou } from './youname.js';      // (the lines to Ron: to whoever you're playing as)
@@ -577,16 +578,17 @@ export function drawOasis(g, t, dur) {
   // a little cartoon Liam in the corner, doing what Dylan's doing out there
   liam(g, port ? W * 0.17 : W * 0.1, H - 128, port ? W * 0.36 : H * 0.42, k, t);      // (down in the corner: Dylan himself, out there, is the show)
   // the words, a line per move
-  const LY = [[0, 'Today is gonna be the day'], [1.2, 'that you put down the pie'], [2.3, 'because maybeeee...'], [3.4, 'YOU\'RE GONNA BE THE ONE'], [4.8, 'that eats ALL of me'], [5.8, 'AND AFTER ALL... YOU\'RE MY WONDERWAAALL']];
-  let li = 0; for (let i = 0; i < LY.length; i++) if (k >= LY[i][0]) li = i;
-  const l0 = LY[li][0], l1 = li + 1 < LY.length ? LY[li + 1][0] : 6.5, lk = Math.min(1, (k - l0) / (l1 - l0)), line = LY[li][1];
+  // (his real recording's lines, dylansong.js, at the real seconds: the scene hides his speech bubbles)
+  const LY = SONG.lines.map(([at, l]) => [at, l.replace(/\uE06E/g, '').trim()]);
+  let li = 0; for (let i = 0; i < LY.length; i++) if (t >= LY[i][0]) li = i;
+  const SUNG_END = [4.3, 8.07, 10.0, dur], l0 = LY[li][0], l1 = Math.max(l0 + 0.1, SUNG_END[li]), lk = Math.min(1, (t - l0) / (l1 - l0)), line = LY[li][1];
   { const fs = 34; g.font = `900 ${fs}px ${FONT}`; const ly = top() + fs + 4, lw = Math.min(W - 60, g.measureText(line).width), lx = W / 2 - lw / 2;      // (the words up top, under PAUSE / CHAT / MIC: the karaoke ball bouncing along them)
     headline(g, line, '#fff', fs);
     g.save(); g.beginPath(); g.rect(lx - 4, ly - fs * 2.4, (lw + 8) * lk, fs * 3.6); g.clip(); headline(g, line, '#ffd400', fs); g.restore();
     g.fillStyle = '#ff4f7b'; g.beginPath(); g.arc(lx + lw * lk, ly - fs - 8 - Math.abs(Math.sin(lk * Math.PI * 6)) * 18, 9, 0, 7); g.fill(); }
   // the big note (on his haunches), the point, the finish
-  if (k > 5.85) { const f = Math.max(0, 1 - (k - 5.85) / 0.25); if (f > 0) { g.fillStyle = `rgba(255,255,255,${f * 0.5})`; g.fillRect(0, 0, W, H); }
-    for (let i = 0; i < 40; i++) { const cx = rnd(i + 50) * W, cy = ((k - 5.85) * 420 + rnd(i + 90) * H * 0.6) % H; g.fillStyle = ['#ffd400', '#ff6bd5', '#7cff6a', '#6ad5ff'][i % 4]; g.save(); g.translate(cx, cy); g.rotate(t * 6 + i); g.fillRect(-6, -3, 12, 6); g.restore(); } }
+  if (t > 11.67) { const f = Math.max(0, 1 - (t - 11.67) / 0.4); if (f > 0) { g.fillStyle = `rgba(255,255,255,${f * 0.5})`; g.fillRect(0, 0, W, H); }
+    for (let i = 0; i < 40; i++) { const cx = rnd(i + 50) * W, cy = ((t - 11.67) * 420 + rnd(i + 90) * H * 0.6) % H; g.fillStyle = ['#ffd400', '#ff6bd5', '#7cff6a', '#6ad5ff'][i % 4]; g.save(); g.translate(cx, cy); g.rotate(t * 6 + i); g.fillRect(-6, -3, 12, 6); g.restore(); } }
   g.restore();
 }
 // Liam (Dylan doing Liam): parka, mop top, round shades; at the mic stand with his hands behind his back, then the mic

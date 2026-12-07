@@ -67,7 +67,7 @@ export const RONNIE_LINES = {
   'hit.diet': ['A diet? Babe, I\'m on a see-food diet.', 'No eating? That\'s a human rights thing, babe.'],
   'hit.knee': ['Not the knee story again, Aidan.', 'Aidan, I\'ve heard about your knee. Twice.'],
   'hit.flash': ['Oliver, don\'t post that! Get my good side!', 'I\'ve gone viral? Do I get free food?'],
-  'hit.oasis': ['Dylan, you\'re not Liam Gallagher, mate.', 'Wonderwall AGAIN? Somebody stop him.'],
+  'hit.oasis': ['Dylan, you\'re not Liam Gallagher, mate.'],
   'hit.nutmeg': ['Alfie! Nutmeg? I\'d eat a nutmeg!', 'Through my legs? There\'s no room!'],
   'hit.turkey': ['Ben, I don\'t need a hair transplant! ...Do I?', 'Turkey? Do they do kebabs there?'],
   'hit': ['Oi! I was eating!', 'Leave me alone, I\'m on my break!'],
