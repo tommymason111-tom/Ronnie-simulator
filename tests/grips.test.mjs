@@ -207,11 +207,11 @@ export default async function () {
           const pints = ['lArmR', 'lArmL'].map(side => { const o = new F.Item('pint').obj; RS.scene.add(o); o.scale.setScalar(1); o.traverse(x => { x.visible = true; }); return [side, o]; });
           const cen = rag.rig ? rag.rig.centre : rag.list.map(pt => pt.def.center), ONE = new T.Vector3(1, 1, 1), _m = new T.Matrix4(), _m2 = new T.Matrix4();
           const moveOf = (i, out) => out.compose(rag.bones[i].position, rag.bones[i].quaternion, ONE).multiply(_m2.makeTranslation(-cen[i].x, -cen[i].y, -cen[i].z)).premultiply(rag.group.matrixWorld);
-          // (each side: its bones, its wrist and elbow (bind), and the skin round the wrist: the triangles within 4cm of it
+          // (each side: its bones, its wrist (where the hand turns: js/ragdoll.js, rig.js handAxes) and elbow (bind), and the skin round the wrist: the triangles within 4cm of it
           // up the forearm and 2cm into the hand, and each one's edges as made)
           const B = base.attributes.position, ix = base.index.array, vv = new T.Vector3();
           const arms = pints.map(([side, o]) => { const D = rag.digits[side], fore = rag.list.indexOf(rag.parts[side]), up = rag.list.indexOf(rag.parts[side === 'lArmR' ? 'uArmR' : 'uArmL']);
-            const wrist = D.wrist.clone(), elbow = rag.parts[side].def.a.clone(), along = wrist.clone().sub(elbow).normalize(), near = new Set();
+            const wrist = (rag.handAxes && rag.handAxes[side] ? rag.handAxes[side].wrist : D.wrist).clone(), elbow = rag.parts[side].def.a.clone(), along = wrist.clone().sub(elbow).normalize(), near = new Set();
             for (let i = 0; i < B.count; i++) { vv.fromBufferAttribute(B, i).sub(wrist); const t = vv.dot(along); if (t < -0.04 || t > 0.02) continue; if (vv.addScaledVector(along, -t).length() < 0.07) near.add(i); }
             const tris = []; for (let f = 0; f < ix.length; f += 3) if (near.has(ix[f]) && near.has(ix[f + 1]) && near.has(ix[f + 2])) tris.push(f);
             const rest = new Map(); for (const i of near) rest.set(i, new T.Vector3().fromBufferAttribute(B, i));

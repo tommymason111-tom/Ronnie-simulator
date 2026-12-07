@@ -62,9 +62,16 @@ export function bindRig(rag, rig, geo) {
   // the rig's first 11 bones are the ragdoll's parts, in the same order (rig_character.py)
   D.forEach((d, i) => { if (PART_OF[names[i]] !== d.name) throw new Error(`rig: bone ${i} is ${names[i]}, the ragdoll's part is ${d.name}`); });
   const mirror = (p, s) => (s === 'R' ? new THREE.Vector3(-p[0], p[1], p[2]) : V(p));
-  const J = rig.joints;
+  const J = rig.joints, BO = rag.bindOpts || {};
+  // ---- THE ELBOW AND THE WRIST IN THE MIDDLE OF THE ARM (2.31.277). The rig tool put some bodies' forearm bones along
+  // the front of the forearm, not through it (Connor's 4cm forward at the elbow, 2.5cm at the wrist: cut across, the
+  // line ran along the skin), so the forearm bent and rolled about its front edge and swung round as it turned to keep a
+  // pint upright. The bind (squad.js def.rig.bind, tools/rig/chars.json) says where they really are: `el` (the ragdoll's
+  // elbow, where the arm's parts hinge) and `wr` (the point the hand turns about); the hand's own frame (which way its
+  // fingers and palm point, js/handrig.js) is still the scan's
+  const elJ = BO.el || J.elbow, wrJ = BO.wr || J.wrist;
   // the ragdoll's bind and the rig's joints should agree (squad.js def.rig.bind and tools/rig/chars.json)
-  const off = Math.max(D.find(d => d.name === 'uArmL').a.distanceTo(V(J.shoulder)), D.find(d => d.name === 'lArmL').a.distanceTo(V(J.elbow)), D.find(d => d.name === 'uLegL').a.distanceTo(V(J.hip)), D.find(d => d.name === 'head').a.distanceTo(V(J.head)));
+  const off = Math.max(D.find(d => d.name === 'uArmL').a.distanceTo(V(J.shoulder)), D.find(d => d.name === 'lArmL').a.distanceTo(V(elJ)), D.find(d => d.name === 'uLegL').a.distanceTo(V(J.hip)), D.find(d => d.name === 'head').a.distanceTo(V(J.head)));
   if (off > 0.015) console.warn('rig: the ragdoll bind and the rig joints differ by ' + off.toFixed(3) + 'm');
   // ---- hands: what ragdoll.js measured from a scan (splitHands / splitFingers / measureHands), from the joints
   rag.handBone = {}; rag.handHide = { lArmL: false, lArmR: false }; rag.handAxes = {}; rag.handPose = {}; rag.handC = {};
@@ -75,7 +82,7 @@ export function bindRig(rag, rig, geo) {
     const along = knuckle.clone().sub(wrist).normalize(), palm = new THREE.Vector3(0, -1, 0).addScaledVector(along, along.y).normalize();
     const width = new THREE.Vector3().crossVectors(palm, along).normalize(); if (width.z < 0) width.negate();
     const curlSign = new THREE.Vector3().crossVectors(width, along).dot(palm) > 0 ? 1 : -1;
-    rag.handAxes[name] = { along, width, palm, knuckle: knuckle.clone().addScaledVector(palm, 0.006), wrist, curlSign };
+    rag.handAxes[name] = { along, width, palm, knuckle: knuckle.clone().addScaledVector(palm, 0.006), wrist: mirror(wrJ, S), curlSign };
     rag.handPose[name] = { q: new THREE.Quaternion(), curl: 0, mid: 0 };
     rag.handBone[name] = names.indexOf('hand_' + S.toLowerCase());
     rag.handC[name] = wrist.clone().lerp(tip, 0.42).addScaledVector(palm, 0.012);
@@ -114,7 +121,11 @@ export function bindRig(rag, rig, geo) {
     const head = V(B[i].head), o = { i, kind: P.kind, head, t: P.t };
     if (P.kind === 'mix') { o.a = idx(P.a); o.b = idx(P.b); o.at = P.at === 'chestA' ? part('chest').def.a.clone() : part('head').def.a.clone(); }
     else if (P.kind === 'with') { o.a = idx(P.a); }
-    else if (P.kind === 'twist') { o.a = idx(P.a); o.b = idx(P.b); o.at = part(P.b).def.a.clone(); o.axis = part(P.b).def.dir.clone(); o.owner = P.b; }
+    else if (P.kind === 'twist') { o.a = idx(P.a); o.b = idx(P.b); o.at = part(P.b).def.a.clone(); o.axis = part(P.b).def.dir.clone(); o.owner = P.b;
+      // (a forearm rolls about its own line, elbow to wrist: not the part's, elbow to the middle of the hand, which is off
+      // it wherever the hand hangs off line (Harry's, 10 degrees), and its twist bone's share of the roll then shifted its
+      // half of the skin off the forearm bone's half (2.31.277))
+      const ha = rag.handAxes && rag.handAxes[P.b]; if (ha && ha.wrist.distanceTo(o.at) > 0.05) o.axis.copy(ha.wrist).sub(o.at).normalize(); }
     else if (P.kind === 'toe') { o.foot = rag.extraBones.findIndex(e => e.kind === 'foot' && e.name === P.foot) + D.length; o.ball = head.clone(); o.owner = P.foot; }
     own.push(o);
   }
@@ -352,6 +363,7 @@ function bindSkin(rag, rig, geo) {
     if (b.kind === 'finger') { k.fseg[j] = p.seg; k.fmid[j] = p.mid ? 1 : 0; k.fside[j] = 'lArm' + (p.side === 'l' ? 'L' : 'R'); k.fm[j] = k.fmid[j] * 3 + k.fseg[j]; }
   }
   faceRigid(k, names, J, geo);
+  limbRigid(rag, k, names, geo);
   bindDigits(rag, rig, geo, k);
   // (the bones by the work they need: syncSkin runs one tight pass for each)
   const ix = (f) => Int16Array.from([...Array(K).keys()].filter(f));
@@ -407,6 +419,100 @@ function cutChin(geo, P, J) {
   if (!isFinite(zf)) return null;
   for (let r = r0; r > Math.round(-0.08 / ST); r--) if (front.has(r) && front.get(r) < zf - CHIN_BACK) return { y: (r + 0.5) * ST, z: zf };      // (down from there)
   return null;
+}
+// ---- THE FOREARM IS STRAIGHT BETWEEN THE ELBOW AND THE WRIST (the owner, 2026-12-07: forearms "curve like a rubber
+// tube, sagging between the elbow and the wrist"). The rig tool's geodesic weights spread the elbow and the wrist along
+// the whole forearm: a third of the way down it a skin bone was still 35-50% upper arm, and its far half 30-65% hand, so a
+// bent elbow sagged the forearm's middle and a bent wrist (keeping a pint upright) bent its far end. So each skin bone
+// on a forearm has its arm drivers' shares worked out again from where it sits along the forearm: the upper arm's
+// share falls away over ELB_A above the elbow to ELB_B below it (the bend at the joint: its correctives keep its
+// volume), the hand's comes in over WRI_A before the wrist to WRI_B past it, and the forearm has all the rest. The
+// forearm's share is split between its twist bone (a quarter of the roll) and its own bone (all of it) by how far down
+// the forearm it is: the roll spreads evenly from the elbow to the wrist, as the radius turns round the ulna (no candy
+// wrapper, no bend). Nothing else moves it (an arm hung by the hips had its forearm 5-17% on the hips and spine, so the
+// walk dragged it). Blended into the bone's own weights over ELB_RAMP above the elbow's band, so the upper arm above it is
+// as it was. Then THE SKIN'S OWN POINTS (each is on up to four skin bones): a point on the forearm on a skin bone with
+// more upper arm or hand in it than where the point is calls for (the elbow's rings reached 10% of the way down Lewis's
+// forearm, the palm's up Connor's) has that bone's share handed to the nearest skin bone that moves as the point should.
+// Every rigged body, at load (tests/forearm.test.mjs)
+const ELB_A = 0.04, ELB_B = 0.035, WRI_A = 0.035, WRI_B = 0.015, WRI_RAMP = 0.04, ELB_RAMP = 0.035, ARM_R = 0.1;
+const _tr = [0, 0], ARMRING = /^(upperarm|forearm|elbow_corr|wrist_corr)_[lr]_/;
+function limbRigid(rag, k, names, geo) {
+  const DI = k.di, DW = k.dw, H = k.head, d = [], nw = new Map(), K = k.K;
+  const shU = new Float32Array(K), shH = new Float32Array(K), side = new Int8Array(K), sides = [];
+  for (const S of ['L', 'R']) {
+    const s = S.toLowerCase(), U = names.indexOf('upperarm_' + s), UT = names.indexOf('upperarm_twist_' + s), F = names.indexOf('forearm_' + s), FT = names.indexOf('forearm_twist_' + s), HD = names.indexOf('hand_' + s);
+    const part = rag.parts['lArm' + S], ax = rag.handAxes && rag.handAxes['lArm' + S];
+    if ([U, UT, F, FT, HD].some(i => i < 0 || i >= k.ND) || !part || !ax) continue;
+    const el = part.def.a, dir = ax.wrist.clone().sub(el), L = dir.length(); if (L < 0.05) continue; dir.normalize();
+    const arm = new Set([U, UT, F, FT, HD]), lo = -(ELB_A + ELB_RAMP), sd = S === 'L' ? 1 : 2, fg = [names.indexOf('fingers_' + s), names.indexOf('middle_' + s)];
+    // (where a point is along the arm, from the elbow: down the forearm (+), or up the upper arm (-) if that's nearer, and
+    // its distance squared off that bone's line. A model with its elbows bent (Lewis's, Aidan's, Oliver's) has the inside
+    // of its upper arm, by the crook of the elbow, a few cm along the forearm's line and off it: taken as forearm, it was
+    // torn off the arm above it)
+    const sh = rag.parts['uArm' + S] ? rag.parts['uArm' + S].def.a : el.clone().addScaledVector(dir, -0.3), dU = sh.clone().sub(el), LU = Math.max(0.05, dU.length()); dU.normalize();
+    const at = (px, py, pz, out) => { const tf = px * dir.x + py * dir.y + pz * dir.z, tu = px * dU.x + py * dU.y + pz * dU.z;
+      const cf = Math.min(L, Math.max(0, tf)), cu = Math.min(LU, Math.max(0, tu));
+      const df = (px - dir.x * cf) ** 2 + (py - dir.y * cf) ** 2 + (pz - dir.z * cf) ** 2, du = (px - dU.x * cu) ** 2 + (py - dU.y * cu) ** 2 + (pz - dU.z * cu) ** 2;
+      if (tu > 0 && du < df) { out[0] = -tu; out[1] = (px - dU.x * tu) ** 2 + (py - dU.y * tu) ** 2 + (pz - dU.z * tu) ** 2; }
+      else { out[0] = tf; out[1] = (px - dir.x * tf) ** 2 + (py - dir.y * tf) ** 2 + (pz - dir.z * tf) ** 2; }
+      return out; };
+    sides.push({ sd, el, dir, L, at });
+    for (let j = 0; j < K; j++) {
+      if (k.kind[j] === DQ.face) continue;
+      let wa = 0, wu = 0, wh = 0; for (let q = 0; q < 4; q++) { const i = DI[j * 4 + q], w = DW[j * 4 + q]; if (!(w > 0)) continue; if (arm.has(i) || fg.includes(i)) wa += w; if (i === U || i === UT) wu += w; if (i === HD || fg.includes(i)) wh += w; }
+      if (wa >= 0.5) { side[j] = sd; shU[j] = wu; shH[j] = wh; }      // (this arm's: for its points, below)
+      if (k.kind[j] === DQ.finger || !ARMRING.test(names[k.ND + j] || '')) continue;      // (the arm's own rings: the palm's skin is the hand's, above)
+      at(H[j * 3] - el.x, H[j * 3 + 1] - el.y, H[j * 3 + 2] - el.z, _tr); const t = _tr[0];
+      if (t < lo || t > L - WRI_A || _tr[1] > ARM_R * ARM_R) continue;
+      if (wa < 0.5) continue;      // (only what the arm already moves: never the trunk beside it)
+      const up = 1 - smooth((t + ELB_A) / (ELB_A + ELB_B)), hd = smooth((t - L + WRI_A) / (WRI_A + WRI_B)), fo = Math.max(0, 1 - up - hd), f = Math.min(1, Math.max(0, t / L));
+      // (0 at the band's top and at the wrist's crease: the bone's own weights. The crease is the hand's: the palm's skin
+      // starts a little before the wrist, and on the forearm's share there it lagged off what the hand held)
+      const ramp = smooth((t - lo) / ELB_RAMP) * smooth((L - WRI_A - t) / WRI_RAMP);
+      nw.clear(); for (let q = 0; q < 4; q++) { const i = DI[j * 4 + q], w = DW[j * 4 + q]; if (w > 0) nw.set(i, (nw.get(i) || 0) + w * (1 - ramp)); }
+      const add = (i, w) => { if (w > 0) nw.set(i, (nw.get(i) || 0) + w * ramp); };
+      // (the upper arm's share split between its bone and its twist bone as the bone had it: the skin above the elbow rolls
+      // with the arm as much as the skin above it does, never twisted against it)
+      // (and the forearm's between its bone and its twist bone the same way, where the bone had any: else by how far down)
+      let ou = 0, ot = 0, of = 0, oft = 0; for (let q = 0; q < 4; q++) { const i = DI[j * 4 + q], w = DW[j * 4 + q]; if (i === U) ou += w; else if (i === UT) ot += w; else if (i === F) of += w; else if (i === FT) oft += w; }
+      const rU = ou + ot > 1e-4 ? ou / (ou + ot) : 1, rF = of + oft > 0.05 ? of / (of + oft) : f;
+      add(U, up * rU); add(UT, up * (1 - rU)); add(F, fo * rF); add(FT, fo * (1 - rF)); add(HD, hd);
+      d.length = 0; for (const [i, w] of nw) if (w > 1e-4) d.push([i, w]);
+      d.sort((a, b) => b[1] - a[1]); const n = Math.min(4, d.length); let sum = 0; for (let q = 0; q < n; q++) sum += d[q][1];
+      for (let q = 0; q < 4; q++) { DI[j * 4 + q] = q < n ? d[q][0] : 0; DW[j * 4 + q] = q < n ? d[q][1] / sum : 0; }
+      shU[j] = d.slice(0, n).reduce((a, [i, w]) => a + (i === U || i === UT ? w / sum : 0), 0); shH[j] = d.slice(0, n).reduce((a, [i, w]) => a + (i === HD ? w / sum : 0), 0);
+    }
+  }
+  // ---- the skin's points on each forearm (once a model: the same weights for every body made from it)
+  if (!geo || !geo.attributes.skinIndex || geo.userData.limbRigid) return; geo.userData.limbRigid = true;
+  const P = geo.attributes.position, SI = geo.attributes.skinIndex, SW = geo.attributes.skinWeight, ND = k.ND, n4 = P.count * 4;
+  const si = new Int32Array(n4), sw = new Float32Array(n4), was = new Uint8Array(P.count);      // (as numbers: a glTF's weights may be stored as bytes)
+  for (let v = 0; v < P.count; v++) for (let q = 0; q < 4; q++) { si[v * 4 + q] = SI.getComponent(v, q); sw[v * 4 + q] = SW.getComponent(v, q); }
+  for (const { sd, el, L, at } of sides) {
+    for (let v = 0; v < P.count; v++) {
+      at(P.getX(v) - el.x, P.getY(v) - el.y, P.getZ(v) - el.z, _tr); const t = _tr[0];
+      if (t < 0 || t > L - WRI_A - WRI_RAMP || _tr[1] > ARM_R * ARM_R) continue;
+      let wa = 0; for (let q = 0; q < 4; q++) { const b = si[v * 4 + q] - ND; if (b >= 0 && side[b] === sd) wa += sw[v * 4 + q]; } if (wa < 0.5) continue;
+      const up = 1 - smooth((t + ELB_A) / (ELB_A + ELB_B)), hd = smooth((t - L + WRI_A) / (WRI_A + WRI_B));
+      let lost = 0;
+      for (let q = 0; q < 4; q++) { const w = sw[v * 4 + q], b = si[v * 4 + q] - ND; if (!(w > 0) || b < 0 || side[b] !== sd) continue;
+        const ex = Math.max(0, shU[b] - up) + Math.max(0, shH[b] - hd), keep = 1 - Math.min(1, Math.max(0, (ex - 0.1) / 0.3));
+        if (keep < 1) { lost += w * (1 - keep); sw[v * 4 + q] = w * keep; } }
+      if (lost < 1e-4) continue;
+      // (to the nearest skin bone of this arm that moves as a point here should)
+      let best = -1, bd = Infinity; for (let j = 0; j < K; j++) { if (side[j] !== sd || k.kind[j] === DQ.finger || Math.abs(shU[j] - up) + Math.abs(shH[j] - hd) > 0.08) continue;
+        const dx = H[j * 3] - P.getX(v), dy = H[j * 3 + 1] - P.getY(v), dz = H[j * 3 + 2] - P.getZ(v), dd = dx * dx + dy * dy + dz * dz; if (dd < bd) { bd = dd; best = j; } }
+      if (best < 0) continue;
+      let slot = -1; for (let q = 0; q < 4; q++) if (si[v * 4 + q] === best + ND) slot = q;
+      if (slot < 0) { let mw = Infinity; for (let q = 0; q < 4; q++) if (sw[v * 4 + q] < mw) { mw = sw[v * 4 + q]; slot = q; } lost += sw[v * 4 + slot]; si[v * 4 + slot] = best + ND; sw[v * 4 + slot] = 0; }
+      sw[v * 4 + slot] += lost;
+      let tot = 0; for (let q = 0; q < 4; q++) tot += sw[v * 4 + q]; if (tot > 0) for (let q = 0; q < 4; q++) sw[v * 4 + q] /= tot;
+      was[v] = 1;
+    }
+  }
+  for (let v = 0; v < P.count; v++) if (was[v]) for (let q = 0; q < 4; q++) { SI.setComponent(v, q, si[v * 4 + q]); SW.setComponent(v, q, sw[v * 4 + q]); }
+  SI.needsUpdate = SW.needsUpdate = true;
 }
 function faceRigid(k, names, J, geo) {
   const hd = names.indexOf('head'), nk = names.indexOf('neck'), hy = J.head[1], hz = J.head[2]; if (hd < 0 || hd >= k.ND) return;

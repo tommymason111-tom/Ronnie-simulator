@@ -204,6 +204,7 @@ export class Ragdoll {
     this.physics = physics;
     this.world = physics.world;
     this.defs = partDefs(bodyOpts);
+    this.bindOpts = bodyOpts.bind || null;      // (a rigged body's joints: rig.js bindRig puts the elbow and wrist where the bind says)
     this.height = bodyOpts.h || 1.68;
     // (a scan made at any size and stood with its arms up, e.g. Tommy's: fit scales it to h, softShoulders blends the
     // shoulders over a wide band so they stretch when the arm comes down, smooth = passes of seam smoothing: smoothWeights)

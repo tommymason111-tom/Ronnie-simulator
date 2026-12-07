@@ -1875,7 +1875,7 @@ function frame(simDt) {
   const dateC = simDt == null && director.date ? director.date.cineCam() : null;      // (DATE NIGHT's film shots, on a phone or a computer: datenight.js)
   const view = simDt == null ? (cineC || dateC || (director.prophunt && director.prophunt.viewCam()) || (director.snd && director.snd.viewCam()) || (director.imposter && ((director.imposter.replay && director.imposter.replay.cam) || (director.imposter.film && director.imposter.film.cam))) || (window.__devCam && window.__devCam()) || emoteCam() || camera) : camera, emoView = view === thirdCam;      // (the camera this frame is drawn with: the levels of detail and shadow casters are picked for it)
   try { quality.frame(simDt, !!(emoView || vrEC || paused || G.over || loadShown || cineC || dateC || attackFx.inCutscene || attackFx.cut || (director.imposter && (director.imposter.replay || director.imposter.film))), view); } catch (e) { console.warn('quality', e); }      // (levels of detail, and AUTO's frame-rate watch)      // (emoView, vrEC: watching your own emote is a shot, like a film: the frame-rate watch doesn't count it, so it never steps the game's quality down)
-  if (simDt == null) { fpHide(); try { renderer.render(scene, view); } finally { fpShow(); } }      /* (__devCam: developer mode MODELS camera) */      // (Imposter's replay, the BOSS FIGHT entrance and a PROP HUNT hider's view of their prop have their own cameras)
+  if (simDt == null) { fpHide(view); try { renderer.render(scene, view); } finally { fpShow(); } }      /* (__devCam: developer mode MODELS camera) */      // (Imposter's replay, the BOSS FIGHT entrance and a PROP HUNT hider's view of their prop have their own cameras)
   for (const gr of cineHid) gr.visible = true;
   learnShader();      // (a shader built during play: remember its kind, so next time it's built up front)
 }
@@ -1923,8 +1923,11 @@ function emoteCamTick(dt) {
 // the emote plays and its camera's out, then put straight back: the game's own state (weapon, ammo, aim) never changes.
 // Anything first-person on the camera or in a hand is tagged userData.fp where it's made.
 const _fpHid = [];
-function fpHide() {
-  _fpHid.length = 0; const sb = selfBody; if (!(ecK > 0 || vrEC || (sb && sb.emote && sb.emote.active))) return _fpHid;
+// And whenever the frame's drawn from any camera but your own eyes (developer mode's MODELS camera, a replay, a film
+// shot): your first-person hand is 40cm in front of your eyes, and drawn from behind you it floated in the shot, a spare
+// hand over whoever was in front of you (the owner's Connor with a pint, 2026-12-07)
+function fpHide(view) {
+  _fpHid.length = 0; const sb = selfBody; if (!(ecK > 0 || vrEC || (sb && sb.emote && sb.emote.active) || (view && view !== camera))) return _fpHid;
   const hide = (o) => { if (o && o.visible) { o.visible = false; _fpHid.push(o); } };
   hide(player.flatGrip); for (const o of player.camera.children) if (o.userData.fp) hide(o);
   for (const h of player.hands) for (const g of [h.ctrl, h.grip]) if (g) for (const o of g.children) if (o.userData.fp) hide(o);
