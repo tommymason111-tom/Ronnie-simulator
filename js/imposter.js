@@ -247,8 +247,12 @@ export class Imposter {
   hostHello(id) {
     if (!this.dealMsg) { this.net.send({ t: 'imLobby', n: this.roster().length }); return; }
     this.net.send({ t: 'imStart', to: id, ...this.dealMsg });
-    const dead = [...this.players.values()].filter(p => !p.alive).map(p => p.id), done = {}; for (const p of this.players.values()) done[p.id] = [...p.done];
-    this.net.send({ t: 'imSync', to: id, dead, done, bar: this.taskCount(), phase: this.phase === 'intro' ? 'intro' : 'play', sab: this.sab ? { k: this.sab.k, left: this.sab.until ? this.sab.until - now() : 0 } : null });
+    const dead = [...this.players.values()].filter(p => !p.alive).map(p => p.id), done = {}, kb = {}; for (const p of this.players.values()) { done[p.id] = [...p.done]; if (!p.alive && p.killedBy) kb[p.id] = p.killedBy; }
+    // (and for a game that's back after its line dropped: the bodies still lying about, a meeting and its votes, the result)
+    const bodies = this.bodies.filter(b => !b.cleared).map(b => [b.id, Math.round(b.at.x * 100) / 100, Math.round(b.at.z * 100) / 100, b.by || null, b.found ? 1 : 0]), M = this.meeting;
+    const meet = M && (this.phase === 'meeting' || this.phase === 'eject') ? { by: M.by, body: M.body || null, left: Math.max(0, M.end - now()), seats: M.seats || null, voted: [...M.voted], res: M.res || null } : null;
+    this.net.send({ t: 'imSync', to: id, dead, kb, done, bar: this.taskCount(), phase: this.phase === 'intro' ? 'intro' : 'play', ph: this.phase, bodies, meet, win: this.phase === 'over' ? this.winMsg || null : null,
+      sab: this.sab ? { k: this.sab.k, left: this.sab.until ? this.sab.until - now() : 0, fixed: Object.keys(this.sab.fixed || {}) } : null });
   }
   hostIn(k, m, from) {
     const H = this.H; if (!H || this.phase === 'over') return;
@@ -327,6 +331,10 @@ export class Imposter {
     const g = this.g;
     if (k === 'imLobby') { const ok = m.n >= IMP.MIN_PLAYERS; this.lobbyN = m.n; this.lobbyMsg = ok ? `${m.n} IN THE PUB. ${this.host ? 'YOU\'RE THE HOST: RING THE LAST ORDERS BELL IN THE MIDDLE TO START!' : 'WAITING FOR THE HOST TO RING THE BELL...'}` : `WAITING FOR PLAYERS: ${m.n} HERE (${IMP.MIN_PLAYERS}+ NEEDED). HAVE A WANDER ROUND.`; return; }
     if (k === 'imStart') {
+      // (the deal we're already playing: back after the line dropped, it's the host's imSync that brings us up to date, not
+      // a fresh deal: no role card again, not sent back round the bell, nothing we've done forgotten)
+      const key = JSON.stringify([Array.isArray(m.list) ? m.list.map(p => p && p.id) : 0, m.imps, m.tasks]);
+      if (key === this.dealKey && this.phase !== 'waiting' && this.phase !== 'over') return; this.dealKey = key; this.winMsg = null;
       impOpts(); (this.replay || (this.replay = new ImpReplay(this))).reset(); this.replayDone = false; this.players.clear(); this.bodies.forEach(b => this.dropBody(b)); this.bodies = []; this.lobbyMsg = null;
       const iAmImp = m.imps.includes(this.me);
       for (const p of m.list) this.players.set(p.id, { id: p.id, name: p.name, char: p.char, alive: true, imp: m.imps.includes(p.id) && (iAmImp || p.id === this.me), realImp: m.imps.includes(p.id), tasks: m.tasks[p.id] || [], done: new Set(), left: false });
@@ -342,8 +350,7 @@ export class Imposter {
       if (m.v === this.me) this.iDied(m.k, 'killed');
       this.syncPuppets(); return;
     }
-    if (k === 'imSync') { for (const id of m.dead) { const p = this.players.get(id); if (p) p.alive = false; } for (const id in m.done) { const p = this.players.get(id); if (p) for (const t of m.done[id]) p.done.add(t); } this.bar.done = m.bar;
-      if (m.phase === 'play') { this.phase = 'play'; this.introT = 0; } if (m.sab) { this.sab = { k: m.sab.k, until: m.sab.left ? now() + m.sab.left : 0, fixed: {} }; this.sabAlert(true); } this.setFog(); this.syncPuppets(); return; }
+    if (k === 'imSync') { this.sync(m); return; }
     if (k === 'imBar') { this.bar.done = m.done; const p = this.players.get(m.who); if (p) p.done.add(m.task); if (m.who === this.me && TASK[m.task]) this.burst(V(...TASK[m.task].at).setY(1.3), [0xffd400, 0x39ff14, 0xffffff], 26); return; }
     if (k === 'imMeet') { this.replay && this.replay.event(m.body ? 'report' : 'meeting', { by: m.by }); this.startMeeting(m); return; }
     if (k === 'imVoted') { if (this.meeting) this.meeting.voted.add(m.who); sfx('vote', null, 0.6); return; }
@@ -352,10 +359,38 @@ export class Imposter {
     if (k === 'imSabOn') { this.replay && this.replay.event('sab', { k: m.k }); this.sab = { k: m.k, until: m.dur ? now() + m.dur : 0, fixed: {} }; this.sabCD = IMP.SAB_CD; this.sabAlert(true); return; }
     if (k === 'imFixed') { if (this.sab) this.sab.fixed[m.part] = true; sfx('fixed', null, 0.7); return; }
     if (k === 'imSabOff') { if (this.sab) { this.sab = null; this.sabAlert(false); } if (this.panel.open && this.panel.cur && this.panel.cur.sabFix) this.panel.close(true); return; }
-    if (k === 'imWin') { this.win(m); return; }
+    if (k === 'imWin') { this.winMsg = m; this.win(m); return; }
     if (k === 'imNo') { this.toast(m.why); return; }
   }
 
+  // where things are, from the host: for a game that started late, and for one back after its line dropped mid-game (kills,
+  // jobs, bodies, a meeting, the votes, a sabotage, the result said while it was away were never heard: the dead walked
+  // about alive on that phone, it missed the meeting, and its jobs bar was wrong until the next game)
+  sync(m) {
+    const obj = (o) => o && typeof o === 'object' && !Array.isArray(o) ? o : {}, kb = obj(m.kb), ej = m.ph === 'eject' && m.meet && m.meet.res ? m.meet.res.ej : null;
+    if (Array.isArray(m.dead)) for (const id of m.dead) { const p = this.players.get(id); if (!p || !p.alive || (id === ej && this.phase !== 'eject')) continue;      // (one thrown out at the meeting we're about to see: the result does it)
+      p.alive = false; if (kb[id]) p.killedBy = kb[id];
+      if (id === this.me && this.phase !== 'waiting') this.iDied(kb[id] || null, kb[id] ? 'killed' : 'ejected'); }
+    const done = obj(m.done); for (const id in done) { const p = this.players.get(id); if (p && Array.isArray(done[id])) for (const t of done[id]) p.done.add(t); } if (typeof m.bar === 'number') this.bar.done = m.bar;
+    if (Array.isArray(m.bodies)) { const on = new Set(m.bodies.map(b => Array.isArray(b) && b[0]));
+      for (const b of this.bodies) if (!b.cleared && !on.has(b.id)) { b.cleared = true; this.dropBody(b); }      // (cleared away at a meeting we missed)
+      for (const e of m.bodies.slice(0, 30)) { if (!Array.isArray(e) || !this.players.get(e[0]) || !isFinite(e[1]) || !isFinite(e[2])) continue; const had = this.bodies.find(b => b.id === e[0] && !b.cleared);
+        if (had) { had.found = had.found || !!e[4]; continue; } const v = this.players.get(e[0]), body = { id: e[0], at: V(e[1], e[2]), char: v.char, found: !!e[4], by: e[3] }; this.bodies.push(body); this.makeBody(body); } }
+    const ph = typeof m.ph === 'string' ? m.ph : m.phase;
+    if (ph === 'play' || ph === 'intro') { if (this.phase === 'meeting' || this.phase === 'eject') this.endMeeting(); if (ph === 'play' && this.phase === 'intro') { this.phase = 'play'; this.introT = 0; } }
+    const sab = m.sab && typeof m.sab === 'object' && typeof m.sab.k === 'string' ? m.sab : null;
+    if (sab && ph !== 'meeting' && ph !== 'eject') { if (!this.sab || this.sab.k !== sab.k) { this.sab = { k: sab.k, until: sab.left ? now() + sab.left : 0, fixed: {} }; this.sabAlert(true); } else if (sab.left) this.sab.until = now() + sab.left;
+      if (Array.isArray(sab.fixed)) for (const i of sab.fixed) this.sab.fixed[i] = true; }
+    else if (!sab && this.sab) { this.sab = null; this.sabAlert(false); }
+    const M = m.meet && typeof m.meet === 'object' ? m.meet : null;
+    if (M && (ph === 'meeting' || ph === 'eject')) {
+      if (this.phase !== 'meeting' && this.phase !== 'eject') this.startMeeting({ by: M.by, body: M.body || null, dur: Number(M.left) || 0, seats: obj(M.seats), emerg: null });
+      const mt = this.meeting; if (mt) { mt.end = now() + (Number(M.left) || 0); if (Array.isArray(M.voted)) for (const id of M.voted) mt.voted.add(id); }
+      if (ph === 'eject' && M.res && typeof M.res === 'object' && this.phase === 'meeting') { this.apply('imRes', M.res); }
+    }
+    if (ph === 'over' && m.win && typeof m.win === 'object' && this.phase !== 'over') { this.winMsg = m.win; this.win(m.win); }
+    this.setFog(); this.syncPuppets();
+  }
   // ------------------------------------------------------------------ the pub: the bell, the markers, the trapdoors
   buildProps() {
     const g = this.g, room = g.room, fy = (x, z) => room.floorAt ? room.floorAt(x, z) : 0;
@@ -717,7 +752,7 @@ body.imposter.flat #imp-tasks { display: block; } #imp-tasks.imp { border-color:
     this.phase = 'meeting'; document.body.classList.add('imp-meeting'); this.panel.close(true); this.setVent(null); this.sabEl.classList.remove('on'); this.toggleMap(false); this.spect = null;
     if (this.sab) { this.sab = null; this.sabAlert(false); }
     const body = m.body ? this.bodies.find(b => b.id === m.body) : null; if (body) body.found = true;
-    this.meeting = { by: m.by, body: m.body, end: now() + m.dur, voted: new Set(), myVote: null, pick: null, res: null };
+    this.meeting = { by: m.by, body: m.body, end: now() + m.dur, voted: new Set(), myVote: null, pick: null, res: null, seats: m.seats || null };
     if (m.by === this.me && !m.body) this.emergLeft = m.emerg ?? 0;
     // everyone round the bell
     const s = this.seat((m.seats && m.seats[this.me]) ?? 0); this.teleport(s[0], s[1], Math.atan2(CENTRE.x - s[0], CENTRE.z - s[1]) + Math.PI);
@@ -913,6 +948,10 @@ body.imposter.flat #imp-tasks { display: block; } #imp-tasks.imp { border-color:
     if (this.film) try { this.film.update(dt); } catch (e) { console.warn('eject film', e); this.film && this.film.stop(); }      // (a broken film never holds up the game)
     if (this.needSpawn > 0 && --this.needSpawn === 0) this.respawnRing();          // (a frame in: everyone starts round the bell)
     if (this.host) this.hostUpdate(dt);
+    // (back after the line dropped mid-game: ask the host how things stand (sync above). Counted while hosting too: a host
+    // whose line drops is back as a player (hosting moved on), and has to ask the same)
+    { const n = this.net.drops || 0; if (this.netDrops == null) this.netDrops = n;
+      else if (n !== this.netDrops && this.net.status === 'on') { this.netDrops = n; if (!this.host && this.phase !== 'waiting' && this.phase !== 'over') this.net.send({ t: 'imHello', to: this.net.hostId || undefined }); } }
     if ((this.foodT = (this.foodT || 0) - dt) <= 0) { this.foodT = 1; this.clearFood(); }
     this.panel.update(dt);
     if (this.camsGame && (this.panel.cur !== this.camsGame || !(this.mine() && this.mine().alive))) { if (this.panel.cur === this.camsGame) this.panel.close(true); this.closeCams(); }

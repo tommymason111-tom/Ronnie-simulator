@@ -884,6 +884,9 @@ async function mp(C) {
     // ---- live; a bot of the other side stood in front of the guest, held still
     await ev(H, () => { const s = T.s(); s.botsFrozen = true; s.H.ends = s.clock; });
     for (const p of pages) await p.waitForFunction(() => T.s().phase === 'live', null, { timeout: 60000 }).catch(() => C.ok(false, `mp: ${p.pname} never went live`));
+    // (the round's clock held off: on a busy test machine the steps below outlast the round's 115s, and it used to end on
+    // time halfway through, the plant and defuse then tried in the next round)
+    await ev(H, () => { const s = T.s(); if (s.phase === 'live') s.H.ends = s.clock + 1800; });
     await ev(G, () => { const s = T.s(); s.closePicker(); });
     const target = await ev(H, (gid) => { const s = T.s(), gt = s.F.get(gid).team, e = [...s.F.values()].find(f => f.bot && f.team !== gt && f.alive), q = s.posOf(gid, new RS.THREE.Vector3()), nav = RS.room.nav;
       let c = null; for (let a = 0; a < 6.3 && !c; a += 0.3) { const k = nav.nearestFree(q.x + Math.cos(a) * 3.5, q.z + Math.sin(a) * 3.5), cc = nav.center(k); if (Math.hypot(cc.x - q.x, cc.y - q.z) > 2 && s.canSee(new RS.THREE.Vector3(q.x, 1.5, q.z), new RS.THREE.Vector3(cc.x, s.floor(cc.x, cc.y) + 1.1, cc.y))) c = cc; }
@@ -927,7 +930,7 @@ async function mp(C) {
       await ev(H, (id) => { const s = T.s(); s.F.get(id).acting = null; s.net.send({ t: 'sdAct', k: '', on: 0, id }); }, botId);      // (still held: let go at a planted bomb, it'd defuse again)
       const up = await G.waitForFunction((id) => { const av = T.s().avatar(id); return av && !av.prone && !(av.proneK > 0); }, botId, { timeout: 10000 }).then(() => true, () => false);
       C.ok(up, `mp: the bot didn't get back up on the guest's game when it stopped defusing`);
-      await ev(H, () => { T.s().botsFrozen = false; }); }
+      }      // (the bots stay held: let loose, they shot the attacker on its way to plant, or ended the round)
     else C.ok(false, 'mp: no defending bot to defuse');
     // ---- the attacker plants, the defender defuses, both games see it
     const attP = ids.teams[ids.me] === ids.att ? H : G, defP = attP === H ? G : H, attId = attP === H ? ids.me : ids.guest;
@@ -936,12 +939,13 @@ async function mp(C) {
     await ev(attP, () => { const s = T.s(); T.stand(s.M.A[0], s.M.A[1]); });
     await sleep(1200); await ev(attP, () => { T.s().actHeld = true; T.s().startAct(); });
     const planted = await defP.waitForFunction(() => T.s().bomb.st === 'planted', null, { timeout: 60000 }).then(() => true, () => false);
-    C.ok(planted, `mp: ${attP.pname} held PLANT at A but ${defP.pname} never saw it planted`);
-    if (planted) { await ev(defP, () => { const s = T.s(); T.stand(s.bomb.p[0], s.bomb.p[1]); }); await sleep(1200); await ev(defP, () => { T.s().actHeld = true; T.s().startAct(); });
+    C.ok(planted, `mp: ${attP.pname} held PLANT at A but ${defP.pname} never saw it planted: ` + (planted ? '' : await ev(attP, () => { const s = T.s(), me = s.mine(), h = RS.player.head; return JSON.stringify({ ph: s.phase, alive: me.alive, hp: me.hp, bomb: s.bomb, act: s.my.act, held: s.actHeld, what: s.actWhat(), at: [+h.x.toFixed(1), +h.z.toFixed(1)], A: s.M.A, team: me.team, att: s.att, host: s.host, net: RS.net.status }); })) + ' guest ' + (planted ? '' : await ev(defP, () => { const s = T.s(); return JSON.stringify({ ph: s.phase, bomb: s.bomb, net: RS.net.status, r: s.round }); })));
+    if (planted) { await ev(defP, () => { const s = T.s(); T.stand(s.bomb.p[0], s.bomb.p[1]); }); await sleep(1200); await ev(defP, () => { const s = T.s(); s.actHeld = true; s.startAct(); if (s.my.act) s.my.act.T = 120; });      // (held at the laptop till the other game's seen it: let go below)
       // the defuser lies on the floor at the bomb, typing on a laptop: seen on the other game too
       const defId = attP === H ? ids.guest : ids.me;
-      const prone = await attP.waitForFunction((id) => { const s = T.s(), av = s.avatar(id), r = av && av.c && av.c.rag; if (!av || !av.prone || !(av.proneK > 0.8) || !r) return false; const y = r.parts.pelvis.body.position.y - s.floor(s.bomb.p[0], s.bomb.p[1]); return y < 0.35 && s.laptops.some(l => l.visible && Math.hypot(l.position.x - s.bomb.p[0], l.position.z - s.bomb.p[1]) < 1.2); }, defId, { timeout: 6000, polling: 100 }).then(() => true, () => false);
+      const prone = await attP.waitForFunction((id) => { const s = T.s(), av = s.avatar(id), r = av && av.c && av.c.rag; if (!av || !av.prone || !(av.proneK > 0.8) || !r) return false; const y = r.parts.pelvis.body.position.y - s.floor(s.bomb.p[0], s.bomb.p[1]); return y < 0.35 && s.laptops.some(l => l.visible && Math.hypot(l.position.x - s.bomb.p[0], l.position.z - s.bomb.p[1]) < 1.2); }, defId, { timeout: 30000, polling: 100 }).then(() => true, () => false);
       C.ok(prone, `mp: ${attP.pname} didn't see ${defP.pname} lying at the bomb with a laptop while defusing`);
+      await ev(defP, () => { const a = T.s().my.act; if (a) a.T = 0; });
       const defused = await attP.waitForFunction(() => T.s().phase === 'post' && T.s().lastEnd && T.s().lastEnd.why === 'defused', null, { timeout: 60000 }).then(() => true, () => false);
       const sc = []; for (const p of pages) sc.push(await ev(p, () => JSON.stringify(T.s().sc)));
       C.ok(defused && sc[0] === sc[1], `mp: the defuse didn't end the round the same on both: ${defused} ${sc.join(' / ')}`); }

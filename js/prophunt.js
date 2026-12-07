@@ -316,7 +316,8 @@ export class PropHunt {
     if (!this.H || this.phase === 'waiting') { this.net.send({ t: 'phLobby', n: this.roster().length }); return; }
     const kinds = {}, locks = {}, found = [], hp = {};
     for (const p of this.players.values()) { if (p.kind) kinds[p.id] = p.kind; if (p.locked && p.lp) locks[p.id] = [p.lp[0], p.lp[1], p.ly || 0, p.lh || 0]; if (p.found) found.push(p.id); if (p.role === 'seeker') hp[p.id] = this.H.hp[p.id] ?? PH.HP; else if (p.role === 'hider' && this.H.hhp && this.H.hhp[p.id] != null) hp[p.id] = Math.round(this.H.hhp[p.id]); }
-    this.net.send({ t: 'phState', to: id, round: this.roundMsg, ph: this.phase, left: Math.max(0, (this.phase === 'roundend' ? this.H.nextAt : this.H.ends) - now()), kinds, locks, found, hp, tot: this.H.tot, last: this.lastEnd || null, over: this.overMsg || null });
+    const out = {}; for (const i in this.H.outUntil || {}) { const l = this.H.outUntil[i] - now(); if (l > 0) out[i] = Math.round(l * 10) / 10; }      // (seekers sat down, knackered, and for how long)
+    this.net.send({ t: 'phState', to: id, round: this.roundMsg, ph: this.phase, left: Math.max(0, (this.phase === 'roundend' ? this.H.nextAt : this.H.ends) - now()), kinds, locks, found, hp, out, tot: this.H.tot, last: this.lastEnd || null, over: this.overMsg || null });
   }
   hostIn(k, m, from) {
     if (k === 'phFlash') return this.hostFlash(from, m.p);
@@ -458,15 +459,32 @@ export class PropHunt {
     if (k === 'phOver') return this.gameOver(m);
     if (k === 'phBang') return this.bang(m);
     if (k === 'phClue') return this.clue(m);
-    if (k === 'phState') { if (m.round) this.startRound(m.round, true); const P = (id) => this.players.get(id);
-      if (m.kinds && typeof m.kinds === 'object') for (const id in m.kinds) this.setKind(id, m.kinds[id], true);
-      if (m.locks && typeof m.locks === 'object') for (const id in m.locks) { const l = m.locks[id]; if (Array.isArray(l)) this.setLock(id, { on: 1, p: [l[0], l[1]], y: l[2], h: l[3] }, true); }
-      if (Array.isArray(m.found)) for (const id of m.found) { const p = P(id); if (p) { p.found = true; this.dropProp(id); } }
-      if (m.hp && typeof m.hp === 'object') for (const id in m.hp) { const p = P(id); if (p) p.hp = Number(m.hp[id]); }
-      if (m.tot && typeof m.tot === 'object') this.tot = { ...m.tot };
+    if (k === 'phState') {
+      // (the round we're already in: back after the line dropped. Brought up to date where we stand (who's been found, who
+      // swapped or locked, the seekers' health), not dealt in again. Joining late, or a new round began while we were away: dealt in)
+      const same = !!(m.round && this.lastRound && this.inRound() && Number(m.round.r) === this.round && JSON.stringify(m.round.list) === JSON.stringify(this.lastRound.list));
+      if (m.round && !same) this.startRound(m.round, true); const P = (id) => this.players.get(id), obj = (o) => o && typeof o === 'object' && !Array.isArray(o) ? o : null, me = this.mine(), t = now();
+      const kinds = obj(m.kinds) || {}, locks = obj(m.locks) || {};
+      for (const id in kinds) if (!(same && id === this.me)) this.setKind(id, kinds[id], true);
+      for (const id in locks) { const l = locks[id]; if (Array.isArray(l) && !(same && id === this.me)) this.setLock(id, { on: 1, p: [l[0], l[1]], y: l[2], h: l[3] }, true); }
+      if (same) for (const p of this.players.values()) if (p.locked && p.id !== this.me && !locks[p.id]) this.setLock(p.id, { on: 0 }, true);      // (unlocked while we were away)
+      if (Array.isArray(m.found)) for (const id of m.found) this.missedFound(String(id));
+      if (obj(m.hp)) for (const id in m.hp) { const p = P(id), v = Number(m.hp[id]); if (p && isFinite(v)) p.hp = v; }
+      if (obj(m.out) || same) { const out = obj(m.out) || {}; for (const p of this.players.values()) { const l = Number(out[p.id]) || 0;
+        if (l > 0) { const was = p.out > t; p.out = t + l; if (p.id === this.me && !was) this.knackered(); } else if (p.out > t) { p.out = 0; if (p.id === this.me) this.flashEl.className = ''; } } }
+      if (obj(m.tot)) this.tot = { ...m.tot };
       const l = Number(m.left) || 0; if (m.ph === 'seek') { this.phase = 'seek'; this.endsAt = now() + l; this.released(true); } else if (m.ph === 'hide') this.endsAt = now() + l;
-      if (m.ph === 'roundend' && m.last) this.roundOver(m.last); if (m.ph === 'over' && m.over) this.gameOver(m.over);
+      if (m.ph === 'roundend' && m.last && !(same && this.phase === 'roundend')) this.roundOver(m.last); if (m.ph === 'over' && m.over) this.gameOver(m.over);
+      // (my own swap or lock made while the line was down never reached anyone: said again)
+      if (same && me && me.role === 'hider' && !me.found && m.ph !== 'roundend' && m.ph !== 'over') { if (me.kind && kinds[this.me] !== me.kind) this.net.send({ t: 'phProp', k: me.kind });
+        const hl = locks[this.me]; if (me.locked && me.lp && (!Array.isArray(hl) || hl[0] !== me.lp[0] || hl[1] !== me.lp[1])) this.net.send({ t: 'phLock', on: 1, p: me.lp, y: me.ly || 0, h: me.lh || 0 }); else if (!me.locked && hl) this.net.send({ t: 'phLock', on: 0 }); }
       this.syncPuppets(); return; }
+  }
+  // someone found while our line was down (the host's state, once we're back): their prop gone, no fanfare; if it was me,
+  // I'm a ghost now
+  missedFound(id) {
+    const p = this.players.get(id); if (!p || p.found) return; p.found = true; p.locked = false; this.dropProp(id);
+    if (id === this.me) { this.lockOff(true); this.closePicker(); this.g.player.ghost = true; this.toast('YOU WERE FOUND! YOU\'RE A GHOST NOW'); }
   }
   startRound(m, late) {
     if (!m || !Array.isArray(m.list) || !Array.isArray(m.seek)) return;
@@ -1106,6 +1124,11 @@ body.prophunt.flat #ph-feed { display: flex; } #ph-feed div { background: rgba(1
   update(dt) {
     const g = this.g, P = g.player, xr = g.renderer.xr.isPresenting, t = now(), me = this.mine();
     if (this.host) this.hostUpdate(dt);
+    // (back after the line dropped mid-game: ask the host how things stand. Who was found, swaps, locks, knackered seekers
+    // said while we were away were never heard: the found stood about as props on this phone until the next round.
+    // Counted while hosting too: a host whose line drops is back as a player (hosting moved on), and has to ask the same)
+    { const n = this.net.drops || 0; if (this.netDrops == null) this.netDrops = n;
+      else if (n !== this.netDrops && this.net.status === 'on') { this.netDrops = n; if (!this.host && this.phase !== 'waiting' && this.phase !== 'over') this.net.send({ t: 'phHello', to: this.net.hostId || undefined }); } }
     this.bots.update(dt);
     if ((this.foodT = (this.foodT || 0) - dt) <= 0) { this.foodT = 1; this.clearFood(); }
     this.panel.update(dt);
