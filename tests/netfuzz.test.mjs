@@ -105,6 +105,28 @@ export default async function () {
         C.ok(sd.on, `${label}: Search & Destroy didn't start`); C.ok(!sd.thrown.length, `${label}: ${sd.thrown.length} hostile messages threw: ` + [...new Set(sd.thrown.map(x => x.slice(0, 120)))].slice(0, 8).join(' | '));
         C.ok(!sd.nan.length, `${label}: NaN positions: ${sd.nan.slice(0, 5).join(', ')}`); C.ok(sd.player, `${label}: the player's own position went NaN`); C.ok(sd.after, `${label}: Search & Destroy left things behind when the game changed`); }
       }
+      // WHO MAY SAY WHAT (as a guest): a player's message dressed up as the room's own ("you're the host", "X left") is
+      // dropped; the host's messages from anyone but the host are dropped; another tab taking this player over stops this
+      // game, and one of this game's own tries taking over doesn't
+      if (!asHost && !boss) {
+        const w = await p.evaluate(() => {
+          const n = RS.net, out = {}; n.id = 'meeeeeee'; n.host = false; n.hostId = 'frienddd'; n.status = 'on'; n.wanted = true;      // (as it was before all the nonsense above)
+          n.handle({ t: 'join', id: 'otherrr1', name: 'OTHER' }); n.handle({ t: 'join', id: 'frienddd', name: 'FRIEND' });
+          // (the line itself: a pretend socket, so what comes in goes through exactly what a real one's does)
+          const fakeOpen = () => { const Real = window.WebSocket; window.WebSocket = class { constructor(u) { this.url = u; this.readyState = 1; window.__fws = this; } send() {} close() { this.readyState = 3; } }; try { n.relay = 'ws://pretend'; n.open(); } finally { window.WebSocket = Real; } return window.__fws; };
+          const ws = fakeOpen(), recv = (d) => ws.onmessage({ data: d });
+          recv('{"f":"otherrr1","t":"host","id":"otherrr1","name":"EVIL"}'); recv('{"f":"otherrr1","t":"leave","id":"frienddd"}');
+          out.host = n.hostId; out.friend = n.players.has('frienddd');
+          RS.director.timeLeft = 50; recv('{"f":"otherrr1","t":"dir","mode":"roam","left":777,"hud":""}'); out.dirOther = RS.director.timeLeft;
+          recv('{"f":"frienddd","t":"dir","mode":"roam","left":555,"hud":""}'); out.dirHost = RS.director.timeLeft;
+          const gone = []; n.on.gone = (why) => gone.push(why); n.wanted = true;
+          recv('{"t":"bye","why":"replaced","by":"' + (n.cns ? n.cns[n.cns.length - 1] : '') + '"}'); out.ownTry = n.status; n.leave();
+          n.status = 'on'; n.wanted = true; const ws2 = fakeOpen(); ws2.onmessage({ data: '{"t":"bye","why":"replaced","by":"othertab"}' }); out.otherTab = [n.status, n.wanted, gone.join()]; n.leave();
+          return out; });
+        C.ok(w.host === 'frienddd' && w.friend, `a player's message dressed up as the room's own was believed: host ${w.host}, friend still in: ${w.friend}`);
+        C.ok(w.dirOther !== 777 && w.dirHost === 555, `the host's clock was taken from a player who isn't the host (${w.dirOther}), or not from the host (${w.dirHost})`);
+        C.ok(w.ownTry === 'reconnecting' && w.otherTab[0] === 'off' && !w.otherTab[1] && w.otherTab[2] === 'replaced', `taken over by another tab, or by its own try: ${JSON.stringify(w)}`);
+      }
       const label = (asHost ? 'as host' : 'as guest') + (boss ? ' (boss fight)' : '');
       C.ok(!r.thrown.length, `${label}: ${r.thrown.length} hostile messages threw: ` + [...new Set(r.thrown.map(x => x.replace(/: .*/, m => m.slice(0, 90))))].slice(0, 8).join(' | '));
       C.ok(!r.nan.length && !r.nanBodies, `${label}: NaN positions after the attack: ${r.nan.slice(0, 5).join(', ')} / ${r.nanBodies} physics bodies`);

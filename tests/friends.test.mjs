@@ -152,6 +152,7 @@ async function gamesPart(C, b) {
     const O = await newPage(b, P);
     await O.route(/\/fr$/, r => r.fulfill({ body: 'Ronnie Simulator multiplayer: OK (up to 12 players a room)', contentType: 'text/plain', headers: { 'Access-Control-Allow-Origin': '*' } }));
     await O.goto('http://game.local/index.html?x=1' + relay, { waitUntil: 'domcontentloaded' }); await sleep(4000);
+    await O.waitForFunction(() => window.RSFriends && RSFriends.state.avail != null, null, { timeout: 30000 }).catch(() => {});      // (the server's answer: a busy machine can take longer than 4s)
     const o = await ev(O, () => { const r = { prompt: !!document.getElementById('fr-uname'), bell: !!document.querySelector('#fr-bell:not([hidden])') }; document.getElementById('fr-open').click();
       return { ...r, soon: !!document.querySelector('#fr-open .soon'), panel: document.querySelector('#fr-modal .none')?.textContent || '' }; });
     C.ok(o.soon && /COMING SOON/.test(o.panel) && !o.prompt && !o.bell, 'without the server\'s friends: SOON, no prompt, no bell: ' + JSON.stringify(o));
@@ -162,7 +163,8 @@ async function gamesPart(C, b) {
     // A: the prompt on first open; a rude name refused live; then a name
     const A = await newPage(b, P), B = await newPage(b, P);
     await goTitle(A, relay, 'lewis'); await goTitle(B, relay, 'chloe');
-    await A.waitForSelector('#fr-uname', { timeout: 20000 }); await A.fill('#fr-un-in', 'big_fuk'); await sleep(1200);
+    const answered = (p) => p.waitForFunction(() => { const t = document.getElementById('fr-un-av').textContent; return t && !/Checking/.test(t); }, null, { timeout: 20000 }).catch(() => {});      // (the server's answer, not a guess at how long it takes)
+    await A.waitForSelector('#fr-uname', { timeout: 20000 }); await A.fill('#fr-un-in', 'big_fuk'); await sleep(400); await answered(A);
     const rude = await ev(A, () => ({ t: document.getElementById('fr-un-av').textContent, dis: document.querySelector('#fr-uname [data-save]').disabled }));
     C.ok(rude.dis && /friendlier/i.test(rude.t), 'a rude name: ' + JSON.stringify(rude));
     await A.fill('#fr-un-in', 'Alfa_Lad'); await A.waitForFunction(() => /free/.test(document.getElementById('fr-un-av').textContent), null, { timeout: 10000 });
@@ -174,7 +176,7 @@ async function gamesPart(C, b) {
     await B.waitForSelector('#fr-uname', { timeout: 20000 }); await B.click('#fr-uname [data-later]'); await sleep(300);
     await ev(B, () => document.getElementById('fr-open').click()); await sleep(400);
     C.ok(await ev(B, () => !!document.getElementById('fr-uname') && !document.getElementById('fr-modal')), 'FRIENDS opened without a username');
-    await B.fill('#fr-un-in', 'ALFA_LAD'); await sleep(1500); C.ok(/taken/i.test(await ev(B, () => document.getElementById('fr-un-av').textContent)), 'a taken name (other case) wasn\'t refused');
+    await B.fill('#fr-un-in', 'ALFA_LAD'); await sleep(400); await answered(B); C.ok(/taken/i.test(await ev(B, () => document.getElementById('fr-un-av').textContent)), 'a taken name (other case) wasn\'t refused');
     await pickName(B, 'bravo_b'); await B.waitForSelector('#fr-modal');
     // B searches "alf" and adds
     await B.fill('#fr-find', 'alf'); await B.waitForSelector('#fr-modal .found [data-addid]', { timeout: 10000 });
@@ -226,7 +228,8 @@ async function gamesPart(C, b) {
     await X.goto('http://game.local/index.html?x=1&join=' + code + relay, { waitUntil: 'domcontentloaded' }); C.ok(await pickIn(X, code), 'X didn\'t get in with the link (through WHO ARE YOU?)');
     await sleep(2500); await hbN(A); await sleep(1000);
     const cards = await ev(A, () => [...document.querySelectorAll('#room-players .rp:not(.empty)')].map(c => ({ n: c.querySelector(':scope > b').textContent, add: c.querySelector('.fradd')?.textContent || '', img: c.querySelector(':scope > img')?.getAttribute('src').slice(0, 40) || '' })));
-    const xc = cards.find(c => c.n === 'HARRY'), bc = cards.find(c => c.n === 'CHLOE'), ac = cards.find(c => c.n === 'LEWIS');
+    // (cards are named by username since 2.31.239: X xray_x as Harry, B bravo_b as Chloe, A Alfa_Lad as Lewis)
+    const xc = cards.find(c => /^xray_x$/i.test(c.n)), bc = cards.find(c => /^bravo_b$/i.test(c.n)), ac = cards.find(c => /^alfa_lad$/i.test(c.n));
     C.ok(xc && /ADD FRIEND/.test(xc.add) && bc && /FRIENDS/.test(bc.add) && /^data:image/.test(bc.img) && ac && /ink\/chloe/.test(ac.img), 'the lobby cards (ADD FRIEND, FRIENDS, pictures): ' + JSON.stringify(cards));
     await shot(A, 'friends_lobby_390');
     const lobFit = await ev(A, () => { const bad = []; for (const c of document.querySelectorAll('#room-players .rp')) { const r = c.getBoundingClientRect(), f = c.querySelector('.fradd'); if (f) { const q = f.getBoundingClientRect(); if (q.left < r.left - 1 || q.right > r.right + 1 || q.bottom > r.bottom + 1 || f.scrollWidth > f.clientWidth + 2) bad.push('ADD FRIEND out of its card'); } }
@@ -234,10 +237,10 @@ async function gamesPart(C, b) {
       for (const [id, r] of t) if (r.right > innerWidth + 1 || r.left < -1) bad.push(id + ' off screen'); for (let i = 0; i < t.length; i++) for (let j = i + 1; j < t.length; j++) { const a = t[i][1], b2 = t[j][1]; if (Math.min(a.right, b2.right) - Math.max(a.left, b2.left) > 1 && Math.min(a.bottom, b2.bottom) - Math.max(a.top, b2.top) > 1) bad.push(t[i][0] + ' on ' + t[j][0]); }
       return bad; });
     C.ok(!lobFit.length, 'the lobby on a phone: ' + lobFit.join(' | '));
-    await ev(A, () => [...document.querySelectorAll('#room-players .rp')].find(c => /HARRY/.test(c.textContent)).querySelector('.fradd').click()); await sleep(1500);
+    await ev(A, () => [...document.querySelectorAll('#room-players .rp')].find(c => /xray_x/i.test(c.textContent)).querySelector('.fradd').click()); await sleep(1500);
     await hbN(X); await sleep(300);
-    C.ok(await ev(X, () => [...document.querySelectorAll('#room-players .rp')].find(c => /LEWIS/.test(c.textContent))?.querySelector('.fradd')?.textContent) === 'ACCEPT', 'X should see ACCEPT on A\'s card');
-    await ev(X, () => [...document.querySelectorAll('#room-players .rp')].find(c => /LEWIS/.test(c.textContent)).querySelector('.fradd').click()); await sleep(1500);
+    C.ok(await ev(X, () => [...document.querySelectorAll('#room-players .rp')].find(c => /alfa_lad/i.test(c.textContent))?.querySelector('.fradd')?.textContent) === 'ACCEPT', 'X should see ACCEPT on A\'s card');
+    await ev(X, () => [...document.querySelectorAll('#room-players .rp')].find(c => /alfa_lad/i.test(c.textContent)).querySelector('.fradd').click()); await sleep(1500);
     await hbN(A); const cx = await ev(X, () => RSFriends.code()), ca = await ev(A, () => RSFriends.code());
     C.ok(await ev(A, (c) => RSFriends.state.friends.some(f => f.id === c), cx), 'accepting from the lobby didn\'t make them friends');
     const rec = await ev(A, () => JSON.parse(localStorage.getItem('rs_recent') || '[]').map(r => r.u)); C.ok(rec.includes('xray_x') && rec.includes('bravo_b'), 'RECENT should have xray_x and bravo_b: ' + rec);
@@ -266,6 +269,14 @@ async function layoutPart(C, b) {
       C.ok(st, `${W}x${Hh} ${pm}: the bell shows in the game (home only)`);
       C.ok(!p.errors.length, `${W}x${Hh} ${pm}: page errors: ${p.errors.slice(0, 2).join(' | ')}`); await p.context().close(); }
     await H.close(); H = await startRoomHost(); relay = '&relay=' + encodeURIComponent(H.url);      // (a fresh server: one address only makes so many new players an hour)
+    // (the friends server answering before the first load has finished: the bell comes up as soon as it has, not at the next
+    // check a quarter of a minute later)
+    { const p = await newPage(b, { width: 390, height: 844, mobile: true });
+      await p.addInitScript(() => { let f = null; Object.defineProperty(window, 'bootDone', { configurable: true, set(v) { f = v; }, get() { return () => setTimeout(() => f && f(), 6000); } }); });
+      await goTitle(p, relay, 'tommy'); await p.waitForFunction(() => RSFriends.state.avail === true, null, { timeout: 30000 });
+      await p.waitForFunction(() => !document.getElementById('boot') || document.getElementById('boot').classList.contains('done'), null, { timeout: 30000 }); await sleep(1200);
+      C.ok(await ev(p, () => { const e = document.getElementById('fr-bell'); return !!e && !e.hidden; }), 'the bell didn\'t come up: the friends server answered before the first load had finished');
+      await p.context().close(); }
     for (const [nm, o] of [['390x844', { width: 390, height: 844, mobile: true }], ['844x390', { width: 844, height: 390, mobile: true }], ['quest', { width: 1280, height: 720, xr: true }], ['1280x720', { width: 1280, height: 720 }]]) {
       const p = await newPage(b, o); await goTitle(p, relay, 'tommy'); await sleep(3500);
       const t = await ev(p, () => { const r = (s) => document.querySelector(s)?.getBoundingClientRect(), bad = [];
@@ -298,6 +309,7 @@ async function layoutPart(C, b) {
       await ev(p, () => { localStorage.setItem('rs_fk', 'zzzzzzzzzzzzzzzzzz' + Math.random().toString(36).slice(2, 8)); localStorage.removeItem('rs_fcode'); RSFriends.state.id = ''; return RSFriends.hb(); });
       C.ok(await ev(p, () => RSFriends.code()) !== id0, `${nm}: a new key kept the old id`);
       await ev(p, (k) => { document.getElementById('fr-bk-in').value = 'RSF-' + k; document.querySelector('#fr-modal [data-bkrest]').click(); }, key0); await sleep(1500);
+      await p.waitForFunction((id) => RSFriends.code() === id, id0, { timeout: 20000 }).catch(() => {});      // (a busy machine: the server's answer can take longer than 1.5s)
       C.ok(await ev(p, () => RSFriends.code()) === id0, `${nm}: RESTORE didn't bring the id back`);
       C.ok(!p.errors.length, `${nm}: page errors: ${p.errors.slice(0, 3).join(' | ')}`);
       await p.context().close();

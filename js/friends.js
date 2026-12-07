@@ -373,7 +373,7 @@ const atHome = () => { const st = document.getElementById('start'), t = st && st
   return !!(st && !(bt && !bt.classList.contains('done')) && !st.classList.contains('gone') && t && t.classList.contains('on') && !(ls && ls.classList.contains('on'))); };
 function placeBell() { clearTimeout(placeT); if (bell) { bell.hidden = !(S.avail === true && atHome() && !(window.RS && window.RS.renderer && window.RS.renderer.xr && window.RS.renderer.xr.isPresenting)); if (bell.hidden) closeNotes(); else if (notesEl) posNotes(); } placeT = setTimeout(placeBell, 400); }
 addEventListener('resize', () => { if (bell) placeBell(); });
-addEventListener('rs-screen', () => { if (bell) placeBell(); });      // (a menu page was opened: menu.js show())
+addEventListener('rs-screen', () => { if (bell) placeBell(); else drawBell(); });      // (a menu page was opened: menu.js show(); or the first load's done. Made now if it wasn't yet: the server can answer before the first load's finished, and the bell didn't come up till the next check, a quarter of a minute later)
 function openNotes() { ensureCss(); notesEl = document.createElement('div'); notesEl.id = 'fr-notes'; notesEl.setAttribute('role', 'dialog'); notesEl.setAttribute('aria-label', 'Notifications');
   notesEl.addEventListener('click', onNote); document.body.appendChild(notesEl); drawNotes(); posNotes(); markRead(); drawBell(); hb(); }
 function closeNotes() { if (notesEl) notesEl.remove(); notesEl = null; }

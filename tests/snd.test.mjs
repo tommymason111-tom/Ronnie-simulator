@@ -406,12 +406,12 @@ async function teamPick(b, C) {
     await ev(p, () => { const s = T.s(); if (!s.pickOpen) s.openPicker(); }); await fit('types'); await shot('shop');
     await ev(p, () => document.querySelector('#sd-pick .tile').click()); await fit('a type'); await shot('shop-list');
     await ev(p, () => { T.s().closePicker(); });
-    // ---- the site: one picture on the floor (a red circle, a warning sign, the letter), nothing round it
+    // ---- the site: one picture on the floor (a soft red patch with no ring round its edge (the owner's call, 2.31.247), a warning sign, the letter), nothing round it
     const site = await ev(p, () => { const s = T.s(), A = s.sites.A, img = A.decal.material.map.image.getContext('2d'), px = (x, y) => [...img.getImageData(x, y, 1, 1).data];
       const kids = s.grp.children.filter(o => Math.hypot(o.position.x - A.x, o.position.z - A.z) < A.r + 1.5 && /site|beacon/.test(o.name) || /sd site props/.test(o.name)).map(o => o.name);
       return { keys: Object.keys(A).sort().join(','), kids, ring: px(256, 20), sign: px(200, 365), mid: px(256, 112) }; });
-    const red = (c) => c[0] > 180 && c[1] < 80 && c[2] < 80 && c[3] > 200, yel = (c) => c[0] > 200 && c[1] > 170 && c[2] < 80;
-    C.ok(site.keys === 'L,decal,r,x,z' && site.kids.length === 1 && red(site.ring) && yel(site.sign) && site.mid[0] > 200 && site.mid[1] > 200, `the bomb site isn't just a red circle with a warning sign and its letter: ${JSON.stringify(site)}`);
+    const soft = (c) => c[0] > 180 && c[1] < 80 && c[2] < 80 && c[3] > 20 && c[3] < 120, yel = (c) => c[0] > 200 && c[1] > 170 && c[2] < 80;
+    C.ok(site.keys === 'L,decal,r,x,z' && site.kids.length === 1 && soft(site.ring) && yel(site.sign) && site.mid[0] > 200 && site.mid[1] > 200, `the bomb site isn't just a soft red patch (no ring at its edge) with a warning sign and its letter: ${JSON.stringify(site)}`);
     await ev(p, () => { const s = T.s(), A = s.sites.A; s.closePicker(); s.botsFrozen = true; s.H.ends = s.clock; T.step(0.5); T.clearPops(); T.step(0.1); const Th = RS.THREE, y = s.floor(A.x, A.z), cam = window.__shotCam = new Th.PerspectiveCamera(60, innerWidth / innerHeight, 0.05, 200); window.__view = (R, H) => { const c = new Th.Vector3(A.x, y + 0.6, A.z); for (let i = 0; i < 16; i++) { const a = i / 16 * Math.PI * 2, q = new Th.Vector3(A.x + Math.sin(a) * R, y + H, A.z + Math.cos(a) * R); if (s.canSee(q, c) && s.canSee(q, c.clone().add({ x: 0, y: 2, z: 0 }))) { cam.position.copy(q); break; } } cam.lookAt(A.x, y + H * 0.25, A.z); cam.updateMatrixWorld(); }; cam.fov = 80; cam.near = 2.4; cam.position.set(A.x, y + 3.6, A.z + 0.01); cam.lookAt(A.x, y, A.z); cam.updateProjectionMatrix(); cam.updateMatrixWorld(); RS.renderer.render(RS.scene, cam); }); await sleep(200); await shot('zone');
     // ---- out of the round: the camera goes round whoever I'm watching (Imposter's WATCH orbit), always looking at them
     const orb = await ev(p, () => { const s = T.s(), P = RS.player, Th = RS.THREE, mate = T.mates()[0], foe = T.enemies()[0]; if (!mate || !foe) return { none: true };

@@ -32,6 +32,15 @@ export default async function () {
       for (let a = e; a && a !== document.documentElement; a = a.parentElement) { const c = getComputedStyle(a); if (c.display === 'none' || c.visibility === 'hidden' || +c.opacity < 0.05) return false; }
       const r = e.getBoundingClientRect(); return r.width > 2 && r.height > 2 && r.bottom > 0 && r.top < innerHeight && r.right > 0 && r.left < innerWidth; }).map(e => (e.id ? '#' + e.id + ' ' : '') + '"' + e.textContent.trim().slice(0, 20) + '"'), keep);
   try {
+    // (the checker itself: words under a page's solid footer fixed to the foot of the screen (WHO ARE YOU?'s NEXT) are fine only while
+    // the page can scroll them out from under it; under a see-through footer, or with no room to scroll, they still count)
+    { const p = await newPage(b, { width: 390, height: 844, mobile: true });
+      try {
+        const bar = async (bg, room) => { await p.setContent(`<meta name="viewport" content="width=device-width,initial-scale=1"><div style="position:absolute;inset:0;overflow-y:auto"><div style="height:796px"></div><p style="margin:0;font:20px Arial">Tells you about his knee</p><div style="height:${room}px"></div><button style="position:fixed;left:0;right:0;bottom:0;height:60px;border:0;font:20px Arial;background:${bg}">NEXT</button></div>`);
+          await p.addScriptTag({ content: TXT }); return p.evaluate(() => window.__textCheck(null).filter(t => t.kind === 'text on text').length); };
+        const got = { solid: await bar('#f0b440', 120), seeThru: await bar('rgba(0,0,0,0.3)', 120), noRoom: await bar('#f0b440', 0) };
+        C.ok(!got.solid && got.seeThru && got.noRoom, `the text checker under a solid footer fixed to the page: ${JSON.stringify(got)} (want 0, then some, then some)`);
+      } finally { await p.close().catch(() => {}); } }
     for (const [w, h, sz] of SIZES) {
       // ---------------------------------------------------------------- the menus before a game
       if (ONLY.includes('title')) { const p = await newPage(b, { width: w, height: h, mobile: true }); await prep(p);

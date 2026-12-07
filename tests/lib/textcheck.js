@@ -38,12 +38,23 @@ window.__textCheck = function (scope) {
   }
   // text on top of other text (two different boxes on screen at once)
   const boxes = texts.map(t => ({ t, r: t.rects[0] }));
+  const solid = (c) => { const bg = c.backgroundColor.match(/[\d.]+/g); return (bg && (bg.length < 4 || +bg[3] > 0.85)) || c.backgroundImage !== 'none'; };
+  // (so is text under a page's own solid footer or header, fixed the whole width of the screen's edge (WHO ARE YOU?'s NEXT), when it's
+  // drawn on top and the page scrolls the text out from under it)
+  const pageBar = (el, t, mid) => { for (let e = el; e && e !== document.body; e = e.parentElement) { const c = getComputedStyle(e); if (c.position !== 'fixed') continue;
+      const r = e.getBoundingClientRect(), q = t.rects[0], foot = r.bottom >= H - 1, hit = document.elementFromPoint(mid[0], mid[1]);
+      if (!solid(c) || r.width < W - 2 || !(foot || r.top <= 1) || e.contains(t.el) || !hit || !e.contains(hit)) return false;
+      for (let s = t.el.parentElement; s && s !== document.body; s = s.parentElement) if (s.contains(e) && /(auto|scroll)/.test(getComputedStyle(s).overflowY))
+        return foot ? q.bottom - r.top <= s.scrollHeight - s.clientHeight - s.scrollTop : r.bottom - q.top <= s.scrollTop;
+      return false; } return false; };
   for (let i = 0; i < boxes.length; i++) for (let j = i + 1; j < boxes.length; j++) {
     const a = boxes[i], b = boxes[j]; if (a.t.el.contains(b.t.el) || b.t.el.contains(a.t.el)) continue;
     const ox = Math.min(a.r.right, b.r.right) - Math.max(a.r.left, b.r.left), oy = Math.min(a.r.bottom, b.r.bottom) - Math.max(a.r.top, b.r.top);
     // (text scrolling under a solid sticky header or footer is hidden by it on purpose)
-    const solidSticky = (el) => { for (let e = el; e && e !== document.body; e = e.parentElement) { const c = getComputedStyle(e); if (c.position === 'sticky') { const bg = c.backgroundColor.match(/[\d.]+/g); return (bg && (bg.length < 4 || +bg[3] > 0.85)) || c.backgroundImage !== 'none' ? e : null; } } return null; };
+    const solidSticky = (el) => { for (let e = el; e && e !== document.body; e = e.parentElement) { const c = getComputedStyle(e); if (c.position === 'sticky') return solid(c) ? e : null; } return null; };
     if (ox > 4 && oy > 4) { const sa = solidSticky(a.t.el), sb = solidSticky(b.t.el); if (sa !== sb && (sa || sb)) continue;
+      const mid = [Math.max(a.r.left, b.r.left) + ox / 2, Math.max(a.r.top, b.r.top) + oy / 2];
+      if (pageBar(a.t.el, b.t, mid) || pageBar(b.t.el, a.t, mid)) continue;
       // which one's on top where they meet? (fine if a whole popup is on top of the game: only text-on-text at the same level counts)
       const za = (el) => { let z = 0; for (let e = el; e && e !== document.body; e = e.parentElement) { const c = getComputedStyle(e); if (c.position !== 'static' && c.zIndex !== 'auto') z = Math.max(z, +c.zIndex); } return z; };
       const zA = za(a.t.el), zB = za(b.t.el); if (Math.abs(zA - zB) >= 30) continue;      // (a popup well above the HUD covers it on purpose)

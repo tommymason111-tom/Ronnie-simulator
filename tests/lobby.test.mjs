@@ -6,6 +6,7 @@
 // and SQUAD ATTACKS: OFF and both games run that. The invite link itself, and the lobby fitting a phone.
 import { launch, newPage, sleep, checker } from './lib/game.mjs';
 import { startRoomHost } from './lib/roomhost.mjs';
+import { startBot } from './lib/bots.mjs';
 
 export default async function () {
   const C = checker('lobby'), host = await startRoomHost(), b = await launch(), dir = process.env.SHOT_DIR || '/tmp';
@@ -17,8 +18,16 @@ export default async function () {
     // the host makes a room
     await cl(H, '.playbtn'); await sleep(400); await cl(H, '#pick-multi'); await sleep(400);
     await ev(H, () => { localStorage.setItem('rs_uname', 'HOSTY'); document.querySelector('#char-grid .mate[data-id="lewis"]').click(); }); await cl(H, '#char-next'); await sleep(400);
-    await cl(H, '#mp-host2'); await H.waitForFunction(() => window.ronnieMP && ronnieMP.net && ronnieMP.net.status === 'on', null, { timeout: 30000 });
+    // (the new room's code turns out to be someone else's room, with someone in it: the host gets another code. It used to
+    // go into theirs as its "host", with the host's buttons, while their host ran the game)
+    const taken = 'TKN2', squat = startBot(host.url, taken, { name: 'SQUATTER' }); await sleep(1500);
+    await ev(H, (c) => { const r0 = Math.random, CH = 'ABCDEFGHJKMNPQRSTUVWXYZ23456789', q = [...c].map(ch => (CH.indexOf(ch) + 0.5) / CH.length);
+      Math.random = function () { return q.length && /newCode/.test(new Error().stack) ? q.shift() : r0(); }; }, taken);
+    await cl(H, '#mp-host2'); await H.waitForFunction(() => window.ronnieMP && ronnieMP.net && ronnieMP.net.status === 'on' && document.querySelector('.screen.on[data-s="room"]'), null, { timeout: 30000 });
     const code = await ev(H, () => ronnieMP.net.code);
+    const own = await ev(H, () => ({ code: ronnieMP.net.code, host: ronnieMP.net.host, others: ronnieMP.net.players.size }));
+    C.ok(own.code !== taken && own.host && own.others === 0, `a new room went into someone else's room with the same code: ${JSON.stringify(own)}`);
+    squat.stop();
     // the invite link
     const link = await ev(H, () => document.querySelector('#room-url').textContent);
     const copied = await ev(H, () => { document.querySelector('#room-copy').click(); return new Promise(r => setTimeout(() => r(document.querySelector('#room-link-msg').textContent), 400)); });
@@ -36,7 +45,7 @@ export default async function () {
     await ev(X, () => { localStorage.setItem('rs_uname', 'THIRDY'); document.querySelector('#char-grid .mate[data-id="harry"]').click(); }); await cl(X, '#char-next'); await sleep(400);
     await ev(X, (c) => { document.querySelector('#mp-code2').value = c; document.querySelector('#mp-join2').click(); }, code);
     await X.waitForFunction(() => document.querySelector('.screen.on[data-s="room"]'), null, { timeout: 30000 }); await sleep(1500);
-    const cards = (p) => ev(p, () => [...document.querySelectorAll('#room-players .rp:not(.empty) b')].map(e => e.textContent));
+    const cards = (p) => ev(p, () => [...document.querySelectorAll('#room-players .rp:not(.empty) > b')].map(e => e.textContent));
     C.ok((await cards(H)).length === 3 && (await cards(G)).length === 3, `everyone should see 3 players: host ${await cards(H)} guest ${await cards(G)}`);
     // ready both ways
     await cl(G, '#room-ready'); await sleep(1200);

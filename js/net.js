@@ -23,6 +23,15 @@ function fingerCurls(hand) {
 }
 const CODE_CHARS = 'ABCDEFGHJKMNPQRSTUVWXYZ23456789';
 export const newCode = () => Array.from({ length: 4 }, () => CODE_CHARS[Math.floor(Math.random() * CODE_CHARS.length)]).join('');
+// the room's own messages (who's in, who hosts, the welcome): from the room only. One passed on from a player (it starts
+// {"f":"<who sent it>") is someone's game passing itself off as the room ("you're the host now", "X left"), and is dropped
+export const ROOM_ONLY = new Set(['welcome', 'join', 'leave', 'host', 'pong', 'own', 'refused', 'bye']);
+// what only the host's game sends: the squad and the food, the clock and the mode, the attacks, Imposter's referee calls.
+// From anyone else it's dropped: any guest's game could move everyone's food or end their game, and the old host's last
+// snapshots, sent just after it handed hosting on, put things back where they'd been. (Prop Hunt, Search & Destroy, the
+// Boss Fight, the READY card and the lobby check who sent theirs themselves)
+export const HOST_ONLY = new Set(['snap', 'def', 'say', 'dir', 'end', 'stun', 'announce', 'coming', 'woke', 'hitby', 'restart', 'wx', 'pu', 'bbqS', 'bbqF',
+  'imStart', 'imDead', 'imBar', 'imMeet', 'imVoted', 'imRes', 'imRound', 'imSabOn', 'imSabOff', 'imFixed', 'imWin', 'imLobby', 'imSync', 'imNo']);
 
 export { RemoteRonnie };
 // every message from the room is checked before the game sees it. Messages only come from other copies of this game,
@@ -116,17 +125,29 @@ export class Net {
     return new Promise((res, rej) => { this.on.welcome = res; this.on.welcomeFail = rej; setTimeout(() => { if (this.status !== 'connecting') return; this.leave(); rej(new Error('timeout')); }, 8000); });
   }
   open() {
-    const pid = devicePid(); const ws = this.ws = new WebSocket(`${this.relay}/room/${this.code}?name=${encodeURIComponent(this.name)}${pid ? '&pid=' + pid : ''}`);
+    // (c: this try's own mark. The room says which line took over from one it closes: one of ours, or another tab's)
+    const pid = devicePid(), cn = Math.random().toString(36).slice(2, 10); (this.cns || (this.cns = [])).push(cn); if (this.cns.length > 16) this.cns.shift();
+    const ws = this.ws = new WebSocket(`${this.relay}/room/${this.code}?name=${encodeURIComponent(this.name)}${pid ? '&pid=' + pid : ''}&c=${cn}`);
+    // getting back in after a drop: a try that's still not in after a few seconds (made while the line was down, it hangs on
+    // the phone's own retries, the next one up to half a minute after the line's back) is dropped and a fresh one made
+    if (this.status === 'reconnecting') { clearTimeout(this.openT); this.openT = setTimeout(() => { if (this.ws !== ws || this.status !== 'reconnecting') return;
+      ws.onclose = ws.onmessage = ws.onerror = null; try { ws.close(); } catch (e) {} this.ws = null; this.lost(); }, Math.min(15000, 4000 + 2000 * this.tries)); }
     // (who sent it is what the room put at the very front: {"f":"<their id>",... A message that carried its own "f" (the
     // Boss Fight's drops, Ian's food) came out as from someone who isn't here: a nameless extra player in everyone's game,
     // holding up every READY card, and the host's own word ignored as not the host's)
-    ws.onmessage = (ev) => { if (this.ws !== ws) return; this.lastMsg = performance.now(); let m; try { m = JSON.parse(ev.data); } catch (e) { return; }
-      if (m && typeof m === 'object' && typeof ev.data === 'string' && ev.data.startsWith('{"f":"')) m.f = ev.data.slice(6, ev.data.indexOf('"', 6)); this.handle(m); };
+    ws.onmessage = (ev) => { if (this.ws === ws) this.recv(ev.data); };
     ws.onclose = () => { if (this.ws !== ws) return;
-      if (this.status === 'connecting') { if (this.on.welcomeFail) this.on.welcomeFail(new Error('The room is full (12 players) or couldn\'t be reached')); this.wanted = false; this.off(); return; }
+      if (this.status === 'connecting') { const e = new Error('The room is full (12 players) or couldn\'t be reached'); e.why = this.refused || ''; if (this.on.welcomeFail) this.on.welcomeFail(e); this.wanted = false; this.off(); return; }      // (why: the room said, e.g. 'full')
       if (this.wanted && this.id) { this.lost(); return; }      // dropped out mid-game (Wi-Fi to 4G, a tunnel, the phone slept): get back in
       this.off(); };
     ws.onerror = () => { if (this.ws !== ws) return; this.emit('status', 'error'); };
+  }
+  // one message off the line. (A message passed on from a player starts {"f":"<who>": the room's own never do, so one of
+  // those dressed up as the room's is someone's game passing itself off as the room, and goes)
+  recv(data) {
+    this.lastMsg = performance.now(); let m; try { m = JSON.parse(data); } catch (e) { return; }
+    if (m && typeof m === 'object' && typeof data === 'string' && data.startsWith('{"f":"')) { m.f = data.slice(6, data.indexOf('"', 6)); if (ROOM_ONLY.has(m.t)) { this.badMsgs = (this.badMsgs || 0) + 1; return; } }
+    this.handle(m);
   }
   // the connection's gone: keep trying to get back in as the same player (the room hands everything back), quicker at
   // first; everyone else stays where they were meanwhile. Gives up after about three minutes
@@ -136,12 +157,12 @@ export class Net {
     // room we'd gone, and hosting would move on for nothing)
     const w = this.ws; this.ws = null; if (w) { w.onclose = w.onmessage = w.onerror = null; if (w.readyState <= 1) (this.stale || (this.stale = [])).push(w); }
     if (this.status !== 'reconnecting') { this.status = 'reconnecting'; this.lostAt = performance.now(); this.drops = (this.drops || 0) + 1; this.emit('status', 'reconnecting'); }
-    if (performance.now() - this.lostAt > 180000) { this.wanted = false; this.off(); return; }
+    if (performance.now() - this.lostAt > 180000) { this.wanted = false; this.off(); this.emit('gone', 'lost'); return; }      // (given up: the game says so)
     const wait = now ? 0 : [250, 600, 1200, 2000, 3000, 4000][Math.min(this.tries, 5)]; this.tries++;
     clearTimeout(this.retryT); this.retryT = setTimeout(() => { if (this.wanted && this.status === 'reconnecting') this.open(); }, wait);
   }
   off() { this.status = 'off'; this.emit('status', 'disconnected'); for (const id of [...this.players.keys()]) this.drop(id); }
-  leave() { for (const o of this.stale || []) try { o.close(); } catch (e) {} this.stale = []; this.wanted = false; clearTimeout(this.retryT); clearInterval(this.ping); if (this.ws) { const w = this.ws; this.ws = null; try { w.close(); } catch (e) {} } for (const id of [...this.players.keys()]) this.drop(id); this.status = 'off'; }
+  leave() { for (const o of this.stale || []) try { o.close(); } catch (e) {} this.stale = []; this.wanted = false; clearTimeout(this.retryT); clearTimeout(this.openT); clearInterval(this.ping); if (this.ws) { const w = this.ws; this.ws = null; try { w.close(); } catch (e) {} } for (const id of [...this.players.keys()]) this.drop(id); this.status = 'off'; }
   send(m) { if (this.connected) this.ws.send(JSON.stringify(m)); }
   // (one message that trips a bug mustn't take the game down: it's caught, reported once, and the game carries on)
   emit(k, ...a) { const f = this.on[k]; if (!f) return; try { f(...a); } catch (e) { const n = (this.emitErrs = this.emitErrs || {}); if (!n[k]) { n[k] = 1; try { window.__crash && window.__crash('caught', e, { where: 'net ' + String(k).slice(0, 16) }); } catch (e2) {} } } }
@@ -162,11 +183,23 @@ export class Net {
       case 'leave': this.drop(m.id); this.emit('leave', m); break;
       case 'host': { const was = this.host; this.host = m.id === this.id; this.hostId = m.id; this.hostName = m.name || ''; for (const p of this.players.values()) p.host = p.id === m.id; this.emit('host', m, was); break; }
       case 'pong': if (m.c) { const r = performance.now() - m.c; this.rtt = this.rtt ? this.rtt * 0.7 + r * 0.3 : r; } break;
-      default: { if (m.f && m.f !== this.id && !this.players.has(m.f) && this.status === 'on') { this.players.set(m.f, { id: m.f, name: m.name || '' }); this.emit('join', { id: m.f, name: m.name || '', quiet: true }); }      // (someone we missed coming in, e.g. while we were reconnecting: they're plainly here, so they're seen)
+      case 'refused': this.refused = String(m.why || '').slice(0, 12); break;      // (turned away at the door, and why: before the line closes)
+      case 'bye': this.bye(m); break;
+      default: {
+        if (HOST_ONLY.has(m.t) && m.f !== this.hostId) { this.notHost = (this.notHost || 0) + 1; break; } if (m.f && m.f !== this.id && !this.players.has(m.f) && this.status === 'on') { this.players.set(m.f, { id: m.f, name: m.name || '' }); this.emit('join', { id: m.f, name: m.name || '', quiet: true }); }      // (someone we missed coming in, e.g. while we were reconnecting: they're plainly here, so they're seen)
         const p = this.players.get(m.f); if (m.t === 'p' && p) pushPose(p, m, performance.now()); this.emit(m.t, m, p); }
     }
   }
   drop(id) { const p = this.players.get(id); if (p && p.avatar) p.avatar.dispose(); this.players.delete(id); }
+  // the room closing this line, and why. 'replaced': this player came in again on another line. If that wasn't one of this
+  // game's own tries, it's another tab or device, and this one stops (they used to knock each other out of the room for
+  // ever, each getting back in in turn). 'silent': the room hadn't heard from us (a phone asleep): straight back in
+  bye(m) {
+    if (m.why === 'replaced' && !(this.cns || []).includes(m.by)) {
+      const w = this.ws; this.ws = null; if (w) { w.onclose = w.onmessage = w.onerror = null; try { w.close(); } catch (e) {} }
+      this.wanted = false; clearTimeout(this.retryT); clearTimeout(this.openT); clearInterval(this.ping); this.off(); this.emit('gone', 'replaced'); return; }
+    if (this.wanted && this.id) { this.tries = 0; this.lost(true); }
+  }
 
   // every frame: send where I am (a few times a second), move everyone else's Ronnie
   update(dt, player, G, scene) {
