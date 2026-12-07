@@ -87,15 +87,63 @@ export const CAMS = [
 ];
 // the monitors: four live feeds (each re-filmed a few times a second, in turn), with a slight security-camera look:
 // a little washed out and green, scanlines, grain, a REC light and the time. Tap a feed to blow it up, tap again to go back
+const FW = 236, FH = 152, FEED_RTS = new WeakMap();
+// each feed's camera and its render target: the targets are made once per renderer and kept (not made on every open)
+const feedCam = (c) => { const cam = new THREE.PerspectiveCamera(64, FW / FH, 0.1, 70); cam.position.set(...c.at); cam.lookAt(...c.look); cam.updateMatrixWorld(); return cam; };
+const feedRTs = (renderer, n) => { let a = FEED_RTS.get(renderer); if (!a) FEED_RTS.set(renderer, a = []);
+  while (a.length < n) { const rt = new THREE.WebGLRenderTarget(FW, FH); rt.texture.colorSpace = THREE.SRGBColorSpace; a.push(rt); } return a; };
+export function disposeCamFeeds(renderer) { warmGen++; const a = FEED_RTS.get(renderer); if (a) for (const rt of a) rt.dispose(); FEED_RTS.delete(renderer); }
+// the wall cameras' own models (userData.secCam) are hidden while a feed is filmed (its lens sat right in front of the
+// feed camera: a big black disc with the red light in the middle of every picture); everyone still sees them in the
+// world. The world is drawn with the feeds' settings (no fog, into a target) while you're filming it
+const secProps = (scene) => { const out = []; scene.traverse(o => { if (o.userData && o.userData.secCam) out.push(o); }); return out; };
+const asFeed = (renderer, scene, rt, hide, fn) => { const xr = renderer.xr.enabled, fog = scene.fog, prev = renderer.getRenderTarget(), sh = renderer.shadowMap.autoUpdate, vis = hide.map(o => o.visible);
+  try { renderer.xr.enabled = false; scene.fog = null; renderer.shadowMap.autoUpdate = false; for (const o of hide) o.visible = false; renderer.setRenderTarget(rt); return fn(); }      // (the shadows: this frame's own, already drawn)
+  finally { renderer.setRenderTarget(prev); scene.fog = fog; renderer.shadowMap.autoUpdate = sh; hide.forEach((o, i) => { o.visible = vis[i]; }); renderer.xr.enabled = xr; } };
+// built in the background from the lobby on (and again as play starts, for anyone's new bits): the programs for
+// drawing the world into a feed (no fog, into a target: every material's own variant, ~50 of them) and the targets.
+// Built on the first open, that was a long freeze. A few at a time with a breath between (shaderwarm.js's way)
+let warmGen = 0, warmP = Promise.resolve();
+const progsReady = async (renderer, maxMs = 4000) => { const t0 = performance.now();
+  for (;;) { let pending = 0; for (const q of renderer.info.programs || []) { try { if (q.isReady && !q.isReady()) pending++; } catch (e) {} }
+    if (!pending || performance.now() - t0 > maxMs) return; await new Promise(r => setTimeout(r, 30)); } };
+export function warmCamFeeds({ renderer, scene, cams = CAMS }) {
+  const gen = warmGen;
+  return (warmP = warmP.then(async () => {
+    if (gen !== warmGen) return;
+    const rts = feedRTs(renderer, cams.length), hide = secProps(scene), cam = feedCam(cams[0]), skip = new Set(); for (const h of hide) h.traverse(o => skip.add(o));
+    const one = new Map(); scene.traverseVisible(o => { if (!(o.isMesh || o.isPoints || o.isLine || o.isSprite) || !o.material || skip.has(o)) return;
+      const k = [].concat(o.material).map(m => m && m.id).join(',') + (o.isInstancedMesh ? 'i' : '') + (o.instanceColor ? 'c' : '') + (o.isSkinnedMesh ? 's' : '') + (o.isBatchedMesh ? 'b' : '') + (o.morphTargetInfluences ? 'm' : '') + (o.receiveShadow ? 'r' : '');
+      if (!one.has(k)) one.set(k, o); });
+    let made = 0;
+    for (const o of one.values()) { if (gen !== warmGen || renderer.xr.isPresenting) return; const n = renderer.info.programs.length;
+      try { asFeed(renderer, scene, rts[0], hide, () => renderer.compile(o, cam, scene)); } catch (e) { console.warn('cam feeds warm-up', e); }
+      made += renderer.info.programs.length - n;
+      if (made >= 4) { made = 0; await progsReady(renderer); await new Promise(r => setTimeout(r, 16)); } }
+    await progsReady(renderer);
+  }).catch(e => console.warn('cam feeds warm-up', e)));
+}
 export function makeCamFeeds({ renderer, scene, cams = CAMS }) {
-  const FW = 236, FH = 152, feeds = cams.map((c, i) => { const cam = new THREE.PerspectiveCamera(64, FW / FH, 0.1, 70); cam.position.set(...c.at); cam.lookAt(...c.look); cam.updateMatrixWorld();
-    const rt = new THREE.WebGLRenderTarget(FW, FH); rt.texture.colorSpace = THREE.SRGBColorSpace; const cv = document.createElement('canvas'); cv.width = FW; cv.height = FH;
-    return { c, i, cam, rt, buf: new Uint8Array(FW * FH * 4), cv, img: cv.getContext('2d').createImageData(FW, FH), ready: false }; });
+  const rts = feedRTs(renderer, cams.length), hide = secProps(scene), feeds = cams.map((c, i) => { const cam = feedCam(c), rt = rts[i]; const cv = document.createElement('canvas'); cv.width = FW; cv.height = FH;
+    return { c, i, cam, rt, buf: new Uint8Array(FW * FH * 4), cv, img: cv.getContext('2d').createImageData(FW, FH), ready: false, pbo: null, sync: null }; });
   let next = 0, acc = 0;
-  const film = (f) => { const xr = renderer.xr.enabled, fog = scene.fog, prev = renderer.getRenderTarget();
-    try { renderer.xr.enabled = false; scene.fog = null; renderer.setRenderTarget(f.rt); renderer.clear(); renderer.render(scene, f.cam); renderer.readRenderTargetPixels(f.rt, 0, 0, FW, FH, f.buf); }
-    finally { renderer.setRenderTarget(prev); scene.fog = fog; renderer.xr.enabled = xr; }
-    const src = f.buf, d = f.img.data;
+  // the picture is read back without waiting on the graphics chip (the old read stopped the game every time a feed was
+  // filmed, 16 times a second): copied into a buffer of its own, picked up a frame or two later when it's there, then
+  // tinted and shown. (Not three.js's readRenderTargetPixelsAsync: it leaves its buffer bound, and every later read
+  // anywhere in the game would go wrong.) No WebGL2: read the ordinary way
+  const gl = renderer.getContext(), gl2 = typeof WebGL2RenderingContext !== 'undefined' && gl instanceof WebGL2RenderingContext;
+  const film = (f) => { if (f.sync) return;
+    asFeed(renderer, scene, f.rt, hide, () => { renderer.clear(); renderer.render(scene, f.cam);
+      if (!gl2) { renderer.readRenderTargetPixels(f.rt, 0, 0, FW, FH, f.buf); return; }
+      renderer.setRenderTarget(f.rt);
+      if (!f.pbo) { f.pbo = gl.createBuffer(); gl.bindBuffer(gl.PIXEL_PACK_BUFFER, f.pbo); gl.bufferData(gl.PIXEL_PACK_BUFFER, f.buf.byteLength, gl.STREAM_READ); } else gl.bindBuffer(gl.PIXEL_PACK_BUFFER, f.pbo);
+      gl.readPixels(0, 0, FW, FH, gl.RGBA, gl.UNSIGNED_BYTE, 0); gl.bindBuffer(gl.PIXEL_PACK_BUFFER, null);
+      f.sync = gl.fenceSync(gl.SYNC_GPU_COMMANDS_COMPLETE, 0); gl.flush(); });
+    if (!gl2) show(f); };
+  const collect = () => { for (const f of feeds) { if (!f.sync) continue; const st = gl.clientWaitSync(f.sync, 0, 0);
+    if (st === gl.TIMEOUT_EXPIRED) continue; gl.deleteSync(f.sync); f.sync = null; if (st === gl.WAIT_FAILED) continue;
+    gl.bindBuffer(gl.PIXEL_PACK_BUFFER, f.pbo); gl.getBufferSubData(gl.PIXEL_PACK_BUFFER, 0, f.buf); gl.bindBuffer(gl.PIXEL_PACK_BUFFER, null); show(f); } };
+  const show = (f) => { const src = f.buf, d = f.img.data;
     for (let y = 0; y < FH; y++) { const sr = (FH - 1 - y) * FW * 4, dr = y * FW * 4;
       for (let x = 0; x < FW * 4; x += 4) { const r = src[sr + x], gg = src[sr + x + 1], b = src[sr + x + 2], l = 0.3 * r + 0.59 * gg + 0.11 * b, n = (Math.random() - 0.5) * 14;
         d[dr + x] = r * 0.72 + l * 0.22 + n; d[dr + x + 1] = gg * 0.72 + l * 0.3 + 8 + n; d[dr + x + 2] = b * 0.7 + l * 0.2 + n; d[dr + x + 3] = 255; } }
@@ -104,8 +152,8 @@ export function makeCamFeeds({ renderer, scene, cams = CAMS }) {
   const s = { title: '\uE070 SECURITY', zoom: -1, done: false, feeds, bigClose: '\uE04C STOP WATCHING' };
   s.down = (x, y) => { if (x > STOP.x - 10 && x < STOP.x + STOP.w + 10 && y > STOP.y - 8 && y < STOP.y + STOP.h + 8) { s.quit = true; sfx('tap', null, 0.4); return; } if (s.zoom >= 0) { s.zoom = -1; return; } for (let i = 0; i < feeds.length; i++) { const b = box(i); if (x > b.x && x < b.x + b.w && y > b.y && y < b.y + b.h + 30) { s.zoom = i; sfx('tap', null, 0.4); } } };
   s.move = () => {}; s.up = () => {};
-  s.update = (dt) => { acc += dt; if (acc < 0.06) return; acc = 0; if (s.zoom >= 0) { film(feeds[s.zoom]); return; } film(feeds[next]); next = (next + 1) % feeds.length; };
-  s.dispose = () => { for (const f of feeds) f.rt.dispose(); };
+  s.update = (dt) => { if (gl2) collect(); acc += dt; if (acc < 0.06) return; acc = 0; if (s.zoom >= 0) { film(feeds[s.zoom]); return; } film(feeds[next]); next = (next + 1) % feeds.length; };
+  s.dispose = () => { for (const f of feeds) { if (f.sync) gl.deleteSync(f.sync); if (f.pbo) gl.deleteBuffer(f.pbo); f.sync = f.pbo = null; } };      // (the targets are kept for the next open: disposeCamFeeds at the game's end)
   const feedDraw = (g, f, b, t) => { g.fillStyle = '#05080a'; g.fillRect(b.x, b.y, b.w, b.h);
     if (f.ready) g.drawImage(f.cv, b.x, b.y, b.w, b.h); else { for (let i = 0; i < 400; i++) { g.fillStyle = Math.random() < 0.5 ? '#333' : '#777'; g.fillRect(b.x + Math.random() * b.w, b.y + Math.random() * b.h, 3, 2); } }
     g.fillStyle = 'rgba(0,0,0,0.14)'; for (let y = b.y; y < b.y + b.h; y += 3) g.fillRect(b.x, y, b.w, 1);                       // scanlines
@@ -145,7 +193,7 @@ export class Imposter {
     this.meeting = null; this.vented = null; this.spect = null; this.btnWas = {}; this.H = null; this.ghostTags = new Map(); this.alarmT = 0;
     this.grp = new THREE.Group(); g.scene.add(this.grp);
     this.panel = new Panel({ scene: g.scene, player: g.player, renderer: g.renderer });
-    this.buildProps(); this.buildUI();
+    this.buildProps(); this.buildUI(); this.camWarm = warmCamFeeds({ renderer: g.renderer, scene: g.scene });      // (the cameras can be watched from the lobby on)
     // no food in this one: none at all, ever (the host's game takes it all away, and keeps it that way)
     this.clearFood();
     // the vision: you only see so far (further as an imposter; hardly at all with the lights out)
@@ -356,7 +404,7 @@ export class Imposter {
       add(new THREE.CylinderGeometry(0.24, 0.24, 0.07, 16), lam(0x1a1a1a), 0, 0.47, 0.62); add(new THREE.BoxGeometry(0.44, 0.48, 0.06), lam(0x1a1a1a), 0, 0.75, 0.85); add(new THREE.CylinderGeometry(0.03, 0.03, 0.44, 8), lam(0x555555), 0, 0.22, 0.62);
       this.grp.add(D); this.secDesk = D;
       this.grp.add(this.station('security', SECURITY.at, '\uE070 SECURITY', [SECURITY.desk[0], 0, SECURITY.desk[1], Math.PI / 2, 'none']));
-      this.camLeds = CAMS.map(c => { const g = new THREE.Group(); g.position.set(...c.at); g.lookAt(...c.look);
+      this.camLeds = CAMS.map(c => { const g = new THREE.Group(); g.position.set(...c.at); g.lookAt(...c.look); g.userData.secCam = true;
         const body = new THREE.Mesh(new THREE.BoxGeometry(0.16, 0.13, 0.3), lam(0xe8e8e8)); body.position.z = 0.05; g.add(body);
         const hood = new THREE.Mesh(new THREE.BoxGeometry(0.2, 0.03, 0.36), lam(0xd0d0d0)); hood.position.set(0, 0.08, 0.06); g.add(hood);
         const lens = new THREE.Mesh(new THREE.CylinderGeometry(0.045, 0.05, 0.04, 16), lam(0x111111)); lens.rotation.x = Math.PI / 2; lens.position.z = 0.21; g.add(lens);
@@ -859,7 +907,7 @@ body.imposter.flat #imp-tasks { display: block; } #imp-tasks.imp { border-color:
     if (this.camsGame && (this.panel.cur !== this.camsGame || !(this.mine() && this.mine().alive))) { if (this.panel.cur === this.camsGame) this.panel.close(true); this.closeCams(); }
     if (this.camLeds) { const on = this.camWatchers.size > 0 && Math.floor(performance.now() / 450) % 2 === 0; for (const l of this.camLeds) l.material.color.setHex(on ? 0xff2020 : 0x330000); }
     { const mt = this.phase === 'meeting'; if (document.body.classList.contains('imp-meeting') !== mt) document.body.classList.toggle('imp-meeting', mt); }      // (the meeting: PAUSE, CHAT and VOICE over the vote screen, however the meeting started or ended)
-    if (this.phase === 'intro') { this.introT -= dt; if (this.introT <= 0) { this.phase = 'play'; this.setFog(); this.warmGhosts(); } }
+    if (this.phase === 'intro') { this.introT -= dt; if (this.introT <= 0) { this.phase = 'play'; this.setFog(); this.warmGhosts(); this.camWarm = warmCamFeeds({ renderer: this.g.renderer, scene: this.g.scene }); } }
     this.updateGhosts(dt);
     const me = this.mine(), alive = !!(me && me.alive);
     if (this.phase === 'play') { if (this.killCD > 0) this.killCD -= dt; if (this.sabCD > 0 && !this.sab) this.sabCD -= dt; if (this.emergCD > 0) this.emergCD -= dt; }
@@ -1032,7 +1080,7 @@ body.imposter.flat #imp-tasks { display: block; } #imp-tasks.imp { border-color:
     if (this.film) this.film.stop();
     document.body.classList.remove('imp-meeting');
     for (const gp of (this.ghostPups || new Map()).values()) gp.dispose(); this.ghostPups = null; if (this.ghostEl) { this.ghostEl.remove(); this.ghostEl = null; } this.g.player.ghost = false; this.g.player.camLift = 0;
-    this.dim(false); if (this.camsGame) { this.camsGame.dispose(); this.camsGame = null; }
+    this.dim(false); if (this.camsGame) { this.camsGame.dispose(); this.camsGame = null; } disposeCamFeeds(this.g.renderer);
     this.panel.close(true); this.panel.wrap.remove(); this.g.scene.remove(this.panel.mesh, this.panel.dot); this.g.scene.remove(this.grp);
     for (const el of [this.ui, this.splash, this.alertEl, this.mapEl, this.sabEl, this.style, this.tasksEl]) el && el.remove(); if (this.g.player.wrist && this.g.player.flatMode) this.g.player.wrist.visible = true;
     document.body.classList.remove('imposter'); window.removeEventListener('keydown', this.onKey, true);
