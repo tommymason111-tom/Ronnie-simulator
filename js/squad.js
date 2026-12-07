@@ -9,6 +9,7 @@ import * as THREE from 'three';
 import * as CANNON from 'cannon-es';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import { Character, ballistic } from './character.js';
+import { SONG } from './dylansong.js';
 import { Item } from './foods.js';
 import { pickVeg, pickJunk } from './config.js';
 import { sfx } from './audio.js';
@@ -22,7 +23,7 @@ import { holdItem } from './grips.js';
 const _v = new THREE.Vector3(), _v2 = new THREE.Vector3(), _q = new THREE.Quaternion(), _m = new THREE.Matrix4(), _lq = new THREE.Quaternion(), _lx = new THREE.Vector3(1, 0, 0);
 // how long each signature move lasts (seconds)
 const ANNOUNCE_T = 2;   // how long the attack pop-up shows before the attack lands
-const SIGN_T = { knee: 1.6, beer: 1.9, dating: 5.5, pepsi: 1.6, jig: 6.5, yeet: 1.6, siu: 3.2, rod: 5.0, bbq: 1.8, diet: 1.8, flash: 1.3, oasis: 6.5, nutmeg: 1.3, turkey: 6.4 };      // (turkey: TURKEY_LEN in cutscenes.js, plus a moment)
+const SIGN_T = { knee: 1.6, beer: 1.9, dating: 5.5, pepsi: 1.6, jig: 6.5, yeet: 1.6, siu: 3.2, rod: 5.0, bbq: 1.8, diet: 1.8, flash: 1.3, oasis: SONG.len, nutmeg: 1.3, turkey: 6.4 };      // (turkey: TURKEY_LEN in cutscenes.js, plus a moment)
 const OASIS_LINES = ['\uE06E Today is gonna be the day... that you put down the pie \uE06E', '\uE06E And all the roads we have to walk... lead to the chippy \uE06E', '\uE06E Don\'t look back in anger, Ronnie... look back at the buffet \uE06E', '\uE06E You\'re gonna be the one that eats me... \uE06E', '\uE06E Some might say... you\'ve had enough \uE06E', '\uE06E Cast no shadow... you cast a BIG shadow, Ron \uE06E', 'Right, B-side next. No, don\'t move. DON\'T MOVE.'];
 const UP = new THREE.Vector3(0, 1, 0);
 
@@ -1022,19 +1023,20 @@ export class SquadMember extends Character {
   // grabs the mic, out comes the tambourine, slapped on his hip as he steps in on Ronnie, arms out wide, right down on
   // his haunches for the big note, pointing at him, hand on his heart, and the big finish with both arms up. The moves
   // are keyframed (x_oasis in punteranims.js) over the whole 6.5s; the notes fly thicker on the big lines
-  oasisPose(t, ctx) {
+  oasisPose(t0, ctx) {
+    const t = t0 * 6.5 / SONG.len;      // (the moves below were made for 6.5s: stretched over the whole song; the lyrics use the real time, t0)
     const hd = poseAt(this, 'x_oasis', t); if (hd) this.headExtra = { yaw: hd.yaw, pitch: hd.pitch, roll: hd.roll };
     const dt = Math.max(0, Math.min(0.1, t - (this._oT ?? t))); this._oT = t;
     // stepping in on him (for the chorus, and the point): never closer than an arm's length
     if ((t > 2.4 && t < 3.3) || (t > 4.8 && t < 5.3)) { const dx = ctx.head.x - this.pos.x, dz = ctx.head.z - this.pos.z, d = Math.hypot(dx, dz); if (d > 1.05) { this.rag.root.x += dx / d * 0.5 * dt; this.rag.root.z += dz / d * 0.5 * dt; } }
     const kit = this.oasisKit, fx = this.attackFx, big = (t > 3.4 && t < 4.6) || t > 5.8;
     if (fx && Math.random() < (big ? 0.4 : 0.14)) fx.notes(this.headPos(_v).add({ x: 0, y: 0.22, z: 0 }), big ? 2 : 1);
-    if (kit) { const say = (at, key, line) => { if (t >= at && !kit.said[key]) { kit.said[key] = true; this.say(line, 2.2); } };
-      say(0.4, 'a', OASIS_LINES[Math.floor(Math.random() * 3)]); say(2.4, 'b', '\uE06E Because maybeeeee... \uE06E'); say(3.75, 'c', '\uE06E YOU\'RE GONNA BE THE ONE THAT— \uE06E'); say(4.9, 'd', '\uE06E ...SAVES ME. \uE06E (it\'s you, Ron. You need saving.)'); say(5.85, 'e', '\uE06E AND AFTER ALL... YOU\'RE MY WONDERWAAAALL! \uE06E'); }
+    if (kit) { const say = (at, key, line) => { if (t0 >= at && !kit.said[key]) { kit.said[key] = true; this.say(line, 2.2); } };
+      for (const [at, line] of SONG.lines) say(at, 'l' + at, line); }
   }
   // the mic (on its stand, then in his hand), the tambourine in the other hand, the shades on his face
   placeOasisKit() {
-    const kit = this.oasisKit, t = this.signT > 0 ? this.signDur - this.signT : 0, r = this.rag;
+    const kit = this.oasisKit, t = this.signT > 0 ? (this.signDur - this.signT) * 6.5 / SONG.len : 0, r = this.rag;
     const mouth = (kit.mouth || (kit.mouth = new THREE.Vector3())).copy(this.headPos(_v2)).add(_v.set(Math.sin(r.yaw) * 0.08, -0.05, Math.cos(r.yaw) * 0.08));
     // (off the stand into his fist (js/grips.js: round the handle, the head turned to his mouth); the tambourine by its rim)
     if (t < 2.15) { kit.mic.position.copy(kit.micAt); kit.mic.lookAt(mouth); }

@@ -9,6 +9,7 @@
 // exact moment the sound starts. A newer line from the same speaker cancels an older one still getting ready, so you
 // never hear the last bubble's line under the new one.
 // Characters without a voice here are left as they were.
+import { SONG } from './dylansong.js';
 import { audioCtx, decodeClip, playBuffer, duckVoice, voicePlaying, fadeVoice, setRetch } from './audio.js';
 
 // which characters have a real voice (their clips: tools/voices.py). 'narrator' is the game's own voice (narrator.js)
@@ -35,7 +36,7 @@ function preload() {
   let i = 0; const next = () => { if (i >= todo.length) return; const [who, h] = todo[i++], k = who + '/' + h;
     if (RAW.has(k)) return next(); fetch(clipURL(who, h)).then(r => r.ok ? r.arrayBuffer() : null).then(ab => { if (ab) RAW.set(k, ab); }).catch(() => {}).then(next); };
   for (let n = 0; n < 4; n++) next();      // (four at a time)
-  for (const h of (MAN.ronnie && MAN.ronnie.retch) || []) retchFetch(h);      // (his retches: a few little clips, below)
+  songBuf(); for (const h of (MAN.ronnie && MAN.ronnie.retch) || []) retchFetch(h);      // (his retches: a few little clips, below)
 }
 // ---- RONNIE'S RETCH (2.31.263): the gag when veg gets in is his real voice (his clone: assets/voices/ronnie/retch/, how
 // they were made: tools/voices.py's header). One of three at random, never the same one twice running, on the voice bus (the
@@ -132,3 +133,16 @@ export function voiceLine(who, text, pos, { key = who, vol = 1, pri = 2, onStart
 // (kept for old callers: nothing to get ready any more, lines are only ever played from their clips)
 export function warmLine() { return Promise.resolve(); }
 export const cancelLine = (key) => pending.delete(key);
+
+// ---- DYLAN'S SONG (dylansong.js): the recording, fetched and decoded once, played on the voice bus (the voice slider,
+// ducking and positional sound apply) from `pos` (null: you). Registered like a spoken line, so the narrator and the
+// characters wait for it, and the narrator is turned down if it's mid-line. key: one song per singer; fadeSong stops it
+let songP = null; export const songBuf = () => songP || (songP = fetch(SONG.url).then(r => r.ok ? r.arrayBuffer() : null).then(ab => ab ? decodeClip(ab) : null).catch(() => { songP = null; return null; }));
+export function playSong(pos = null, key = 'song', vol = 1) {
+  const ctx = audioCtx(); if (!ctx || ctx.state !== 'running') return false;
+  songBuf().then(buf => { if (!buf) return; const now = performance.now(); if (voicePlaying('narrator')) duckVoice('narrator', buf.duration);
+    const dur = playBuffer(buf, pos, vol, key, 'voices'); ENDS.set(key, now + dur * 1000);
+    const rec = { who: 'dylan', key, h: 'song', t: now, dur, pri: 2, song: true }; PLAYED.push(rec); if (PLAYED.length > 50) PLAYED.shift(); });
+  return true;
+}
+export function fadeSong(key = 'song') { fadeVoice(key, 0.2); ENDS.set(key, performance.now()); }

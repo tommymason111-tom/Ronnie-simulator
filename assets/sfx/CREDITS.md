@@ -31,3 +31,10 @@ shotgun), AR-15 (`D_32P`/`D_24P`, rifle), SKS (`U_14P`/`U_19P`, dmr, down 3%), M
 short fade; your own shot is the near take with 45% of the mid take under it for body and tail, softly saturated; the far
 shot is the mid take. Mono, 44.1 kHz, 112 kbps mp3, peak -1 dB. Listed in `tools/sfx_lines.json` with `"src": "cc0"`
 (`tools/sfx.py` never generates those). The egg launcher, flamer and crossbow keep their ElevenLabs sounds.
+
+## Dylan's song (`dylan_oasis.mp3`)
+
+Dylan's own recording of a few lines of "Don't Look Back in Anger", supplied by the owner (2026-12-07), used on the owner's
+say-so in Dylan's Oasis emote and his Oasis attack (`js/dylansong.js`). Not a generated sound, not in `manifest.json`: it is
+played by `js/voices.js` `playSong` on the voice bus. Prepared with ffmpeg: mono, 44.1 kHz, 96 kbps, a 10 ms fade in and
+100 ms fade out (no dead silence to trim), loudness-normalised to about -27.8 LUFS (the Tommy / Ronnie voice clips measure -27.6 / -33).

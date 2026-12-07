@@ -16,6 +16,7 @@ import { clone as skelClone } from 'three/addons/utils/SkeletonUtils.js';
 import { FINGERS, BENDS } from './hands.js';
 import { pintModel, setPintLevel, pintRadius, PINT } from './pint.js';
 import { loadSfx } from './audio.js';
+import { SONG } from './dylansong.js';
 
 export const EMOTES = [
   { id: 'finger', name: 'MIDDLE FINGER', icon: '\uE07B', dur: 3.4 },
@@ -32,7 +33,7 @@ export const CHAR_EMOTES = {
   chloe: [{ id: 'ears', name: 'UCL EARS', icon: '\uE002', dur: 5.0 }, { id: 'wagamama', name: 'WAGAMAMA SPECIAL', icon: '\uE047', dur: 5.4 }, { id: 'calories', name: 'COUNTING CALORIES', icon: '\uE077', dur: 4.8 }, { id: 'chester', name: 'CHESTER!', icon: '\uE090', dur: 5.0 , cam: 1.1 }],
   aidanw: [{ id: 'knee', name: 'THE KNEE', icon: '\uE01F', dur: 6.0 }, { id: 'beard', name: 'BEARD GROWTH', icon: '\uE079', dur: 6.4 }, { id: 'spurs', name: 'TROPHY CABINET', icon: '\uE002', dur: 5.0 }, { id: 'year', name: 'OUR YEAR', icon: '\uE067', dur: 5.0 }],
   aidan: [{ id: 'guinness', name: 'GUINNESS DREAM', icon: '\uE017', dur: 6.8 }, { id: 'splitg', name: 'SPLIT THE G', icon: '\uE06A', dur: 5.6 }, { id: 'drunk', name: 'JUST THE ONE', icon: '\uE0A3', dur: 5.2 }, { id: 'kebab', name: '3AM KEBAB', icon: '\uE03E', dur: 4.8 }],
-  dylan: [{ id: 'acl', name: 'ACL EXPLOSION', icon: '\uE064', dur: 5.4 }, { id: 'airguitar', name: 'WONDERWALL', icon: '\uE06C', dur: 5.4 }, { id: 'oompa', name: 'OOMPA LOOMPA', icon: '\uE044', dur: 5.4 }, { id: 'bubbles', name: 'BLOWING BUBBLES', icon: '\uE09E', dur: 5.6 }],
+  dylan: [{ id: 'acl', name: 'ACL EXPLOSION', icon: '\uE064', dur: 5.4 }, { id: 'airguitar', name: 'DON\'T LOOK BACK', icon: '\uE06C', dur: 13.1 }, { id: 'oompa', name: 'OOMPA LOOMPA', icon: '\uE044', dur: 5.4 }, { id: 'bubbles', name: 'BLOWING BUBBLES', icon: '\uE09E', dur: 5.6 }],
   ian: [{ id: 'abuse', name: 'SHOUTING ABUSE', icon: '\uE0A2', dur: 4.6 }, { id: 'cast', name: 'GONE FISHING', icon: '\uE09F', dur: 4.8 }, { id: 'flip', name: 'BURGER FLIP', icon: '\uE000', dur: 4.6 }, { id: 'boot', name: 'THE BIG CATCH', icon: '\uE01F', dur: 4.8 }],
   oliver: [{ id: 'honest', name: 'MY HONEST REACTION', icon: '\uE0A3', dur: 4.6 }, { id: 'live', name: 'GOING LIVE', icon: '\uE06F', dur: 4.4 }, { id: 'security', name: 'LIDL SECURITY', icon: '\uE008', dur: 4.8 }, { id: 'unbox', name: 'UNBOXING', icon: '\uE076', dur: 4.8 }],
   noah: [{ id: 'bellybounce', name: 'BELLY BOUNCE', icon: '\uE079', dur: 4.2 }, { id: 'conversion', name: 'CONVERSION KICK', icon: '\uE08F', dur: 4.6 }, { id: 'scrum', name: 'SCRUM DOWN', icon: '\uE010', dur: 4.4 }, { id: 'tryline', name: 'TRY TIME', icon: '\uE08F', dur: 4.6 , cam: 1.4 }],
@@ -117,8 +118,8 @@ function skinColour(rag) {
 // an emote's sound that is another emote's recording (the same crowd roar), by its `<emote>_<sound>`
 const EM_SHARED = { year_cheer: 'em_hala_cheer' };
 export class EmotePlayer {
-  constructor(c, scene, onWord) {
-    this.c = c; this.scene = scene; this.onWord = onWord; this.id = null; this.t = 0; this.w = 0; this.props = {}; this.lastBeat = -1;
+  constructor(c, scene, onWord, onSong, onLyric) {
+    this.c = c; this.scene = scene; this.onWord = onWord; this.onSong = onSong; this.onLyric = onLyric; this.id = null; this.t = 0; this.w = 0; this.props = {}; this.lastBeat = -1;
   }
   get active() { return !!this.id; }
   start(id) { const e = emoteInfo(id); if (!e) return; if (this.id) this.stop(); this.id = id; loadSfx('em_' + id, ...Object.keys(EM_SHARED).filter(k => k.startsWith(id + '_')).map(k => EM_SHARED[k])); this.dur = e.dur; this.t = 0; this.lastBeat = -1; this.marks = {}; this.tblAt = null; }
@@ -1229,11 +1230,11 @@ export class EmotePlayer {
   }
   // ---- DYLAN: Wonderwall, Liam style: hands clasped behind his back, leaning in, head tipped up into the mic on its stand
   airguitar(t) {
-    const r = this.c.rag, P = r.pose, kH = this.kH, sway = Math.sin(t * 2.1) * 0.05, belt = Math.abs(Math.sin(t * 3.5));
+    const r = this.c.rag, P = r.pose, kH = this.kH, build = ramp(t, 11.4, 12.4), sway = Math.sin(t * 2.1) * (0.05 + 0.04 * build), belt = Math.abs(Math.sin(t * 3.5)) * (0.6 + 0.4 * ramp(t, 5, 5.5) + 0.8 * build);
     for (const [S, sx] of [['L', 1], ['R', -1]]) this.standArms(S, sx, [0.18, -0.85, -0.45], [-0.75, -0.2, -0.55]);           // hands behind his back
     r.aim('uLegL', 0.13, -1, 0.04); r.aim('lLegL', 0.1, -1, 0); r.aim('uLegR', -0.13, -1, -0.02); r.aim('lLegR', -0.1, -1, 0);
-    P.pelvis.setFromAxisAngle(X, 0.22); P.chest.setFromAxisAngle(X, 0.58 + sway).multiply(_q.setFromAxisAngle(Z, sway));
-    P.head.setFromAxisAngle(X, -0.8 - belt * 0.1).multiply(_q.setFromAxisAngle(Z, -sway * 2));
+    P.pelvis.setFromAxisAngle(X, 0.22); P.chest.setFromAxisAngle(X, 0.58 + sway + 0.12 * build).multiply(_q.setFromAxisAngle(Z, sway));
+    P.head.setFromAxisAngle(X, -0.8 - belt * 0.1 - 0.15 * build).multiply(_q.setFromAxisAngle(Z, -sway * 2));
     const mic = this.prop('mic', () => { const g = new THREE.Group(), m = lam(0x1a1a1a), silver = lam(0xb8bcc2);
       const base = new THREE.Mesh(new THREE.CylinderGeometry(0.14, 0.15, 0.025, 20), m); base.position.y = 0.012; g.add(base);
       const pole = new THREE.Mesh(new THREE.CylinderGeometry(0.012, 0.012, 1.38, 8), silver); pole.position.y = 0.7; g.add(pole);
@@ -1252,8 +1253,9 @@ export class EmotePlayer {
     { const b = r.parts.pelvis.body.position; coat.position.set(b.x, b.y, b.z); } r.partQuat('pelvis', coat.quaternion); coat.position.y += 0.08 * kH; coat.scale.set(kH, kH, kH * 0.8); coat.scale.y = kH;
     const nk = this.c.headPos(new THREE.Vector3()); r.partQuat('chest', coll.quaternion); coll.position.copy(nk).add(_v.set(0, -0.13 * kH, -0.01 * kH).applyQuaternion(coll.quaternion)); coll.scale.setScalar(kH);
     this.L(0, 0, 0.4, mic.position); mic.rotation.y = r.yaw + Math.PI; mic.scale.setScalar(kH);
-    const LY = ['\uE06C TODAY IS GONNA BE THE DAY...', '...THAT THEY\'RE GONNA THROW IT BACK TO YOU \uE06E', 'AND AFTER ALL... \uE06E', 'YOU\'RE MY WONDERWAAALL \uE06E'];
-    LY.forEach((l, i) => this.at(t, 0.4 + i * 1.15, 'l' + i, () => this.say(l)));
+    // the recording (dylansong.js) starts with the emote and each line is his bubble as it's sung (cut off if the emote is)
+    this.at(t, 0, 'song', () => { const stop = this.onSong && this.onSong(); if (stop) this.onStop(stop); });
+    SONG.lines.forEach(([at, l], i) => this.at(t, at, 'l' + i, () => this.onLyric ? this.onLyric(l) : this.say(l)));      // (his speech bubble, sung: the floating words are too short-lived for a line)
     return { hand: { L: 'grip', R: 'grip' }, bob: -0.03 * kH };
   }
   // ---- DYLAN: the Oompa Loompa dance: orange all over, bright green hair, the little side-step and knee bob with

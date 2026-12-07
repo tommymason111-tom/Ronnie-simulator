@@ -17,7 +17,7 @@ import { Tommy, TOMMY_DEF } from './tommy.js';
 import { stageLine } from './dialogue.js';
 import { AttackFX } from './attackfx.js';
 import { initAudio, sfx, loadSfx, sfxNewGame, setListener, setPitchScale, startLocoMusic, stopLocoMusic, setAmbience, setMuted, setHush, setRush, titleMusic, bossMusic, weatherSound, setMuffle, endAmbience } from './audio.js';
-import { voiceLine, voicesReset } from './voices.js';
+import { voiceLine, voicesReset, playSong, fadeSong } from './voices.js';
 import { startRonnie, stopRonnie } from './ronnie.js';      // (Ronnie's own lines, in his voice)
 import { startNarrator, stopNarrator, narrator } from './narrator.js';      // (the narrator: the game's own voice)
 import { DomPanel } from './vrdom.js';
@@ -2176,7 +2176,9 @@ class SquadPuppet {
     this.emote = new EmotePlayer(this.c, scene, (txt, at, snd, sid) => { if (snd) sfx(snd, this.c.headPos(new THREE.Vector3()), 0.8, sid); if (!txt || !at) return;
       // a voiced character (Tommy, Ronnie) reads out his emote's words: they pop up as his clip starts (voices.js waits for anyone already talking; one key per word, so a later word never replaces an earlier one)
       const p = at.clone().add({ x: 0, y: this.p.self ? 0.15 : 0.38, z: 0 }), show = () => words.show(txt, p, '#f0b440', 0.22, 0.8);
-      if (!voiceLine(this.p.char, txt, this.p.self ? null : this.c.headPos(new THREE.Vector3()), { key: 'em_' + (this.p.id || this.p.name) + '_' + txt, pri: 3, onStart: show })) show(); }); }      // (above the name tag, never on it)
+      if (!voiceLine(this.p.char, txt, this.p.self ? null : this.c.headPos(new THREE.Vector3()), { key: 'em_' + (this.p.id || this.p.name) + '_' + txt, pri: 3, onStart: show })) show(); },
+      () => { const key = 'song_' + (this.p.id || this.p.name); playSong(this.p.self ? null : this.c.headPos(new THREE.Vector3()), key); return () => fadeSong(key); },
+      (l) => { if (!this.c.say(l, 4)) this.emote.say(l); }); }      // (Dylan's song: from where he stands, for everyone who sees the emote)      // (above the name tag, never on it)
   // where they were a moment ago, played back smoothly. Every pose says when it was SENT (their clock), so it's played
   // back with the timing it was made with, not the uneven timing it arrived with (the network bunches them up and
   // spreads them out: following arrival times made hands and heads speed up and stall). How far behind to play grows

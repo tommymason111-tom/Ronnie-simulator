@@ -31,7 +31,8 @@ import { devicePid } from './net.js';
 import { DateNight } from './datenight.js';      // (DATE NIGHT: the films and their games)
 import { ronnie } from './ronnie.js';      // (Ronnie's own lines)
 import { narrator } from './narrator.js';      // (the narrator reads the attack cards out)
-import { attackBy, ATTACK } from './voices.js';      // (an attack's lines cut in over anyone talking)
+import { attackBy, ATTACK, playSong } from './voices.js';
+import { SONG } from './dylansong.js';      // (an attack's lines cut in over anyone talking)
 import { juice } from './juice.js';
 import { toYou } from './youname.js';      // (lines about you: your character's name)
 const _glowP = new THREE.Vector3();
@@ -637,7 +638,7 @@ export class Director {
         break;
       }
       case 'knee': P.effect('frozen', 5.5); P.effect('noEat', 5.5); fx.cutscene('knee', 5.5); who.say(['It\'s like a knife, Ron. A knife made of knee.', 'Physio says ice it. I say tell it to Spurs. Same result.', 'The knee\'s gone, Ron. Gone. Like our title chances.'][Math.floor(Math.random() * 3)], 5); break;
-      case 'oasis': P.effect('frozen', 6.5); who.strumming = 6.5; playTune('oasis', 6.5); fx.cutscene('oasis', 6.5); break;
+      case 'oasis': P.effect('frozen', SONG.len); who.strumming = SONG.len; playSong(null, 'song_attack'); fx.cutscene('oasis', SONG.len); break;      // (Dylan's own recording of the song, dylansong.js)
       case 'nutmeg': {        // the ball rolls through your legs; you spin round to look
         sfx('whistle', null, 0.8);
         const ball = football(), from = who.rag.grip('lArmR', P3(0, 0, 0)), end = P3(P.head.x + away.x * 0.6, 0.11, P.head.z + away.z * 0.6);
