@@ -20,6 +20,8 @@ import { MAPS as SD_MAPS, GUNS as SD_GUNS } from './sndkit.js';
 const NAMES = ['LEWIS', 'CHLOE', 'ETHAN', 'HARRY', 'AIDAN O', 'NOAH', 'OLIVER', 'DYLAN', 'CONNOR', 'ALFIE', 'BEN', 'IAN'];
 const rnd = (a, b) => a + Math.random() * (b - a), pick = (l) => l[Math.floor(Math.random() * l.length)];
 const r3 = (v) => Math.round(v * 1000) / 1000, r2 = (v) => Math.round(v * 100) / 100;
+const HEARD = new Set(['welcome', 'host', 'join', 'leave', 'setup', 'restart', 'rcheck', 'phRound', 'phGo', 'phFound', 'phHit', 'phEnd', 'phOver', 'imStart', 'imDead', 'imMeet', 'imRes', 'imRound', 'imWin',
+  'sdRound', 'sdLoad', 'sdGo', 'sdKill', 'sdBomb', 'sdBots', 'sdEnd', 'sdOver', 'bossS']);      // (what a fake acts on: FakePlayer.on, and wants() below)
 
 class FakePlayer {
   constructor(code, i, relay, pid0) {
@@ -33,7 +35,7 @@ class FakePlayer {
     const ch = pick || chars.find(c => c.toUpperCase().startsWith(NAMES[i % NAMES.length].slice(0, 4))) || chars[i % chars.length] || 'ethan';
     this.i = i; this.char = ch; this.name = `BOT ${NAMES[i % NAMES.length]}${i >= NAMES.length ? ' ' + (Math.floor(i / NAMES.length) + 1) : ''}`; this.id = null; this.hostId = null; this.poses = new Map(); this.alive = true;
     this.pos = null; this.yaw = Math.random() * 6.28; this.path = []; this.waitT = rnd(0.5, 2); this.eatT = 0; this.t0 = performance.now();
-    this.mode = null; this.ph = null; this.im = null; this.boss = null; this.sentAt = 0; this.last = '';
+    this.mode = null; this.ph = null; this.im = null; this.boss = null; this.sentAt = 0; this.last = ''; this.heard = new Map();
     this.pid = pid0 || Array.from({ length: 10 }, () => 'abcdefghjkmnpqrstuvwxyz23456789'[Math.floor(Math.random() * 31)]).join('');      // (the same id again after a page reload: the room knows it's the same player back)
     this.code = code; this.relay = relay; this.open();
     // (a ping every 5s, as a phone's game sends every 2s: the room takes out anyone it hasn't heard from for a minute
@@ -43,9 +45,17 @@ class FakePlayer {
   }
   open() {
     const ws = this.ws = new WebSocket(`${this.relay}/room/${this.code}?name=${encodeURIComponent(this.name)}&pid=${this.pid}`);
-    ws.onmessage = (e) => { let m; try { m = JSON.parse(e.data); } catch (er) { return; } try { this.on(m); } catch (er) { console.warn('fake player', er); } };
+    ws.onmessage = (e) => { const d = e.data; if (typeof d === 'string' && !this.wants(d)) return; let m; try { m = JSON.parse(d); } catch (er) { return; } try { this.on(m); } catch (er) { console.warn('fake player', er); } };
     ws.onopen = () => { this.send({ t: 'hi', name: this.name, char: this.char, v: window.GAME_BUILD }); setTimeout(() => this.send({ t: 'ready', r: 1 }), rnd(200, 500));      /* (straight away: they're there to be tested with, not waited for) */ };
     ws.onclose = () => { if (this.ws !== ws || this.stopped) return; this.ws = null; clearTimeout(this.backT); this.backT = setTimeout(() => { if (!this.stopped) this.open(); }, 1000 + Math.random() * 2000); };
+  }
+  // (nineteen of them on your phone each hear the whole room: every pose from everyone and the host's whole world 20 times a
+  // second, ~3,900 messages a second between them. Only what they act on is read: the rest (the host's world, chat, sounds...)
+  // is let go unread, and someone's whereabouts at most every 150ms (2.31.300))
+  wants(d) {
+    const k = d.indexOf('"t":"'); if (k < 0 || k > 48) return true; const e = d.indexOf('"', k + 5), t = d.slice(k + 5, e);
+    if (t === 'p') { const f = d.startsWith('{"f":"') ? d.slice(6, d.indexOf('"', 6)) : ''; const now = performance.now(), at = this.heard.get(f) || 0; if (now - at < 150) return false; this.heard.set(f, now); return true; }
+    return HEARD.has(t);
   }
   send(m) { if (this.ws && this.ws.readyState === 1) this.ws.send(JSON.stringify(m)); }
   // hosting passed to a fake player (yours dropped out for a moment: a lift, a tunnel): it can't run the game, so the

@@ -77,7 +77,7 @@ export default async function () {
     await u.route('**/version.json*', async (r) => { await sleep(2500); r.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify({ v: '9.9.9' }) }); });
     await u.addInitScript(() => { try { sessionStorage.setItem('rs_devmp_ok', '1'); } catch (e) {} });
     await u.goto(`http://game.local/index.html?devmp=2&relay=${encodeURIComponent(host.url)}`, { timeout: 240000 });
-    const reloaded = await u.waitForFunction(() => /[?&]v=9\.9\.9/.test(location.search) || sessionStorage.getItem('rs_reload_9.9.9'), null, { timeout: 60000 }).then(() => true, () => false);
+    const reloaded = await u.waitForFunction(() => /[?&]v=9\.9\.9/.test(location.search) || sessionStorage.getItem('rs_reload_9.9.9') || window.__updateReady === '9.9.9', null, { timeout: 60000 }).then(() => true, () => false);
     let viaUpdate = false; for (let k = 0; k < 60 && !viaUpdate; k++) { await sleep(2000);      // (polled: the reload throws away anything waiting in the old page)
       viaUpdate = await u.evaluate(() => { const m = window.ronnieMP; return !!(m && m.net && m.net.players.size === 2 && document.querySelector('.screen.on[data-s="room"]')); }).catch(() => false); }
     const after = await u.evaluate(() => { const m = window.ronnieMP; return m && m.net ? [...m.net.players.values()].map(q => `${q.name}${q.away ? "(away)" : ""}`).join(", ") : "-"; }).catch(() => "?");
