@@ -1,0 +1,133 @@
+// 20-PLAYER STRESS (the owner, 2026-12-07: "up to 20 people tonight"): full rooms on the local room server (never the
+// live Worker), made with lib/stress.mjs: real games through the real menus, the game's own fake players, and light
+// Node players to fill up. Every network here is SIMULATED (lib/netem.mjs), never a real phone or a real network.
+// Not in the CI list (minutes each): node run.mjs stress20, ST= picks the parts:
+//   refuse    20 light players fill a room; five more are each turned away cleanly ('refused' full, a 4003 close); the 20
+//             notice nothing (no leave, no host change, poses still flowing); one leaves and the next one gets in
+//   measure   what each player's phone gets and sends, and the server's work, with 5, 10, 15, 18 and 20 in the room
+//             (ST_NS= the counts, ST_MODE= the mode: everyone (THE WHOLE SQUAD) by default, snd for Search & Destroy)
+//   B         Search & Destroy with 20 (3 real games + the fakes' page with its fakes + light players), everyone
+//             shooting, reloading and switching: at every round's end every game agrees with the host on the score,
+//             who's alive, health, kills and deaths; the server never drops a message for being over the rate limit
+//   D         20 all moving in THE WHOLE SQUAD (the real games on autopilot): how smoothly each game draws the others
+//             (lib/mplab.mjs syncReport: jumps, freezes, wobble, how far behind)
+//   E         B again with chaos: SIMULATED phone networks on every player (4G, weak Wi-Fi), lines cut and back, a real
+//             game's network out for 6s, a light player frozen for 10s: everyone's back in, and agrees again
+// ST_ROUNDS= S&D rounds to check (2), ST_SECS= seconds measured (12), ST_PLACE= the map (pub), ST_LIGHT=/ST_FAKES= the mix.
+import { checker, sleep } from './lib/game.mjs';
+import { startRoomHost } from './lib/roomhost.mjs';
+import { stressRoom, lightPlayer, sdLook, sdAgree, bandwidth, ev } from './lib/stress.mjs';
+import { pilot, traceOn, traces, syncReport, headless } from './lib/mplab.mjs';
+
+const PARTS = (process.env.ST || 'refuse,measure,B,D,E').split(','), PLACE = process.env.ST_PLACE || 'pub';
+const ROUNDS = +(process.env.ST_ROUNDS || 2), SECS = +(process.env.ST_SECS || 12);
+const say = (...a) => console.log('  ', ...a);
+const dropsOf = (host) => { const out = {}; for (const [, R] of host.rooms) for (const a of R.room.att.values()) if (a && a.dropped) out[a.name] = a.dropped; return out; };
+
+export default async function () {
+  const C = checker('stress20');
+  for (const part of PARTS) { const t0 = Date.now();
+    try { await RUN[part](C); } catch (e) { C.ok(false, `${part}: crashed ${String(e.stack || e).slice(0, 400)}`); }
+    say(`(${part}: ${((Date.now() - t0) / 1000).toFixed(0)}s)`); }
+  return C.fails;
+}
+
+const RUN = {
+  // ---- a 21st to 25th player: turned away, cleanly, and nobody inside notices
+  async refuse(C) {
+    const host = await startRoomHost(), code = 'FULL'; const L = [];
+    try {
+      for (let i = 0; i < 20; i++) { L.push(lightPlayer(host.url, code, { name: 'P' + (i + 1), seed: i + 1, anchor: { x: 0, z: 0, y: 1.62 } })); await sleep(30); }
+      await sleep(1500);
+      C.ok(L.every(l => l.st.id), `refuse: only ${L.filter(l => l.st.id).length} of 20 got in`);
+      const hostId = L[0].st.hostId, got0 = L.map(l => l.st.got);
+      const extra = []; for (let i = 0; i < 5; i++) { extra.push(lightPlayer(host.url, code, { name: 'X' + (i + 1), seed: 100 + i })); await sleep(60); }
+      await sleep(2000);
+      for (const [i, x] of extra.entries()) { C.ok(x.st.refused === 'full', `refuse: player ${21 + i} not told the room is full (${x.st.refused})`); C.ok(x.st.closes.some(([c]) => c === 4003), `refuse: player ${21 + i}'s line not closed with 4003 (${JSON.stringify(x.st.closes)})`); C.ok(!x.st.id, `refuse: player ${21 + i} was let in`); }
+      C.ok(L.every(l => !l.st.byType.leave && (l.st.byType.join || [0])[0] <= 19), 'refuse: the room saw comings and goings for the refused players');
+      C.ok(L.every(l => l.st.hostId === hostId), 'refuse: hosting moved');
+      C.ok(L.every((l, i) => l.st.got > got0[i] + 20), 'refuse: poses stopped flowing inside the room');
+      C.ok(L.every(l => !l.st.closes.length), 'refuse: someone inside was dropped');
+      // one leaves: the next one in gets the place
+      L[19].stop(); await sleep(800); const nx = lightPlayer(host.url, code, { name: 'NEXT', seed: 555 }); await sleep(1500);
+      C.ok(!!nx.st.id && !nx.st.refused, `refuse: a free place wasn't given to the next player (${nx.st.refused})`); L.push(nx);
+      say(`refuse: 20 in, 5 refused ('full', 4003), the 21st in after one left; server ${host.stats.joins} joins, ${host.stats.refused} refused`);
+      for (const x of extra) x.stop();
+    } finally { for (const l of L) l.stop(); await host.close(); }
+  },
+
+  // ---- what a phone gets with 5..20 players
+  async measure(C) {
+    const NS = (process.env.ST_NS || '5,10,15,18,20').split(',').map(Number), mode = process.env.ST_MODE || 'everyone';
+    const R = await stressRoom({ place: PLACE, mode, guests: 1, light: 0 });
+    const rows = [];
+    try {
+      for (const N of NS) {
+        const bv = await ev(R.H, () => window.GAME_BUILD || '');
+        while (R.lights.length + R.pages.length < N) { const i = R.lights.length; R.host.links.set('L' + i, 'lan'); R.lights.push(lightPlayer(R.host.lab('L' + i), R.code, { name: 'LITE ' + (i + 1), char: ['ethan', 'harry', 'noah', 'dylan', 'ben', 'alfie'][i % 6], build: bv, seed: 1000 + i })); await sleep(50); }
+        await sleep(5000);
+        const bw = await bandwidth(R, SECS); const [h, g] = bw.full;
+        rows.push({ N, guestDownKBs: g.downKBs, guestDownMps: g.downMps, guestUpKBs: g.upKBs, hostUpKBs: h.upKBs, hostUpMps: h.upMps, lightDownKBs: bw.light ? bw.light.downKBsP50 : null, srvOutKBs: bw.server.outKBs, srvOutMps: bw.server.outMps, srvInMps: bw.server.inMps, usPerMsg: bw.server.usPerMsg, guestHandleMsPerS: g.handleMsPerS });
+        say(`N=${N} (${mode}, ${PLACE}): guest gets ${g.downKBs}KB/s in ${g.downMps} msgs/s [${g.downTop}]; host sends ${h.upKBs}KB/s [${h.upTop}]; server out ${bw.server.outKBs}KB/s ${bw.server.outMps} msgs/s, ${bw.server.usPerMsg}us a message in`);
+        C.ok(g.status === 'on' && h.status === 'on', `measure N=${N}: a game's line isn't on (${h.status}, ${g.status})`);
+      }
+      console.table(rows);
+      const d = dropsOf(R.host); C.ok(!Object.keys(d).length, 'measure: the server dropped messages over the rate limit: ' + JSON.stringify(d));
+      for (const p of R.pages) C.ok(!p.errors.length, `measure ${p.key}: page errors ${p.errors.slice(0, 3).join(' | ')}`);
+    } finally { await R.close(); }
+  },
+
+  // ---- Search & Destroy, 20 shooting
+  async B(C) { await sd(C, 'B', {}); },
+  async E(C) { await sd(C, 'E', { chaos: true }); },
+
+  // ---- 20 all moving: how smoothly everyone's drawn
+  async D(C) {
+    const R = await stressRoom({ place: PLACE, mode: 'everyone', guests: 2, fakes: +(process.env.ST_FAKES || 8), light: +(process.env.ST_LIGHT || 7) });
+    try {
+      for (const [i, p] of R.pages.entries()) await pilot(p, 11 + i, { chat: false, punch: false, throwFood: false });
+      await sleep(4000); await traceOn(R.pages, true); await sleep(SECS * 1000); const tr = await traces(R.pages); await traceOn(R.pages, false);
+      const rep = syncReport(tr, 0), P = rep.players;
+      say(`D: ${R.pages.length} real games + ${R.fakes} fakes + ${R.lights.length} light; real games drawing each other: ${JSON.stringify(P && { pairs: P.pairs, delayP50: P.delayP50, rmsP50: P.rmsP50, p95Max: P.p95Max, jumps: P.jumps, freezes: P.freezes })}`);
+      if (P) { C.ok(P.jumps <= 2, `D: other players jumped ${P.jumps} times`); C.ok(P.freezes <= 1, `D: other players froze ${P.freezes} times`); C.ok(P.rmsP50 < 0.25, `D: drawn ${P.rmsP50}m off where they were (median)`); }
+      const bw = await bandwidth(R, 6); say('D: guest gets', bw.full[1].downKBs + 'KB/s', bw.full[1].downMps + ' msgs/s; [' + bw.full[1].downTop + ']');
+      for (const p of R.pages) C.ok(!p.errors.length, `D ${p.key}: page errors ${p.errors.slice(0, 3).join(' | ')}`);
+    } finally { await R.close(); }
+  },
+};
+
+// S&D with 20: each round's end checked on every real game; E adds the chaos
+async function sd(C, tag, { chaos = false } = {}) {
+  const nets = chaos ? { H: 'wifi', G1: 'g4', G2: 'wifiweak', F: 'wifi', FK: 'wifi' } : {};
+  const R = await stressRoom({ place: PLACE, mode: 'snd', guests: 2, fakes: +(process.env.ST_FAKES || 9), light: +(process.env.ST_LIGHT || 6), nets, lightNet: chaos ? 'g4' : 'lan' });
+  const T0 = Date.now(); let rounds = 0, checked = 0;
+  try {
+    const n = R.pages.length + R.fakes + R.lights.length; say(`${tag}: ${n} players (${R.pages.length} real games, ${R.fakes} fakes, ${R.lights.length} light) in S&D at ${PLACE}`);
+    let lastEnd = 0, chaosDone = false;
+    while (rounds < ROUNDS && Date.now() - T0 < 600000) {
+      await sleep(1000);
+      const h = await sdLook(R.H); if (!h || h.err) continue;
+      // chaos once the first round's live: lines cut and back, a real game's network out, a light player frozen
+      if (chaos && !chaosDone && h.phase === 'live') { chaosDone = true;
+        R.lights[0] && R.lights[0].cut(2500); R.lights[1] && R.lights[1].freeze(10000); R.host.links.outage('G2', 6000); R.host.links.cut('G1');
+        say(`${tag}: chaos: light 1 cut (back in 2.5s), light 2 frozen 10s, G2's network out 6s, G1's line cut`); }
+      const ends = h.sc ? h.sc.R + h.sc.B : 0;
+      if (ends > lastEnd) { lastEnd = ends; rounds++;
+        await sleep(chaos ? 4000 : 1500);      // (everyone's heard the end of the round)
+        const looks = []; for (const p of R.pages) looks.push(await sdLook(p));
+        const bad = sdAgree(looks, { hp: false }); checked++;
+        say(`${tag}: round ${looks[0].round} over ${JSON.stringify(looks[0].sc)}; ${Object.keys(looks[0].F).length} fighters; ${bad.length ? 'DISAGREE: ' + bad.slice(0, 6).join(' | ') : 'every game agrees'}`);
+        C.ok(!bad.length, `${tag} round ${looks[0].round}: games disagree: ${bad.slice(0, 8).join(' | ')}`);
+        const seqs = R.lights.filter((l, i) => !(chaos && i < 2)).map(l => JSON.stringify(l.st.sdLog.filter(e => e[0] !== 'sdState')));
+        C.ok(seqs.every(s => s === seqs[0]), `${tag}: light players heard the host's S&D news differently`);
+        if (rounds === 1) { const bw = await bandwidth(R, 6); say(`${tag}: a real guest gets ${bw.full[1].downKBs}KB/s ${bw.full[1].downMps} msgs/s [${bw.full[1].downTop}]; host sends ${bw.full[0].upKBs}KB/s ${bw.full[0].upMps}/s [${bw.full[0].upTop}]; server ${bw.server.outMps} msgs/s out, ${bw.server.usPerMsg}us a message`); }
+      }
+    }
+    C.ok(checked >= Math.min(ROUNDS, 1), `${tag}: no round ended in ${((Date.now() - T0) / 1000).toFixed(0)}s`);
+    const shots = R.lights.reduce((a, l) => a + l.st.shots, 0), hits = R.lights.reduce((a, l) => a + l.st.hits, 0), kills = R.lights.reduce((a, l) => a + l.st.kills, 0);
+    say(`${tag}: light players fired ${shots}, claimed ${hits} hits, got ${kills} kills; reloads ${R.lights.reduce((a, l) => a + l.st.reloads, 0)}, switches ${R.lights.reduce((a, l) => a + l.st.switches, 0)}`);
+    const d = dropsOf(R.host); C.ok(!Object.keys(d).length, `${tag}: the server dropped messages over the rate limit: ${JSON.stringify(d)}`);
+    for (const p of R.pages) { const st = await ev(p, () => window.ronnieMP && ronnieMP.net && ronnieMP.net.status).catch(() => null); C.ok(st === 'on', `${tag} ${p.key}: line ${st}`); C.ok(!p.errors.length, `${tag} ${p.key}: page errors ${p.errors.slice(0, 3).join(' | ')}`); }
+    if (chaos) for (const [i, l] of R.lights.slice(0, 2).entries()) C.ok(l.st.opened >= 1 && l.st.id, `${tag}: light ${i + 1} not back in`);
+  } finally { await R.close(); }
+}

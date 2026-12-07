@@ -82,7 +82,10 @@ const _v = new THREE.Vector3(), _w = new THREE.Vector3(), _q = new THREE.Quatern
 export class SearchDestroy {
   // g: { scene, room, player, net, mp, words, renderer, camera, items, selfBody(), showBanner, makePuppet(p), director, crumbs }
   constructor(g) {
-    this.g = g; this.net = g.net; this.online = !!g.net.connected; this.me = (this.online && g.net.id) || 'me'; this.host = !this.online || !!g.net.host;
+    // (in a room: its line on, or getting back in. A phone whose line was down the moment the game started (a blip while
+    // the level loaded) used to play the whole match on its own with bots, never hearing the room again; a host's,
+    // everyone else's game waited for a round that never came. Getting back in, it says hello and is dealt in)
+    this.g = g; this.net = g.net; this.online = !!(g.net.connected || (g.net.id && g.net.wanted && g.net.status === 'reconnecting')); this.me = (this.online && g.net.id) || 'me'; this.host = !this.online || !!g.net.host;
     this.place = MAPS[g.room.placeId] ? g.room.placeId : 'pub'; this.M = MAPS[this.place]; loadSfx('guns'); if (g.room.nav) g.room.nav.prune(this.M.att[0], this.M.att[1]);      // (patches of floor nobody can walk to are out of the nav grid: the bots only aim for cells they can reach)
     this.clock = 0; this.phase = 'wait'; this.F = new Map(); this.round = 0; this.win = winTarget(); this.half = this.win - 1; this.sc = { R: 0, B: 0 }; this.att = 'R';
     this.pk = []; this.bomb = { st: 'none' }; this.puppets = new Map(); this.rGuns = new Map(); this.kick = {}; this.botPose = new Map(); this.endsAt = 0; this.bombAt = 0;
@@ -216,7 +219,7 @@ export class SearchDestroy {
 
   // ------------------------------------------------------------------ the host: teams, rounds, money, the referee
   send(k, m) { m.t = k; this.net.send(m); this.apply(k, m); }
-  ask(k, m) { if (this.host) { const f = { sdHit: () => this.hostHit(this.me, m), sdTake: () => this.hostTake(this.me, m.i), sdPlant: () => this.hostPlant(this.me, m), sdDefuse: () => this.hostDefuse(this.me), sdBuy: () => this.hostBuy(this.me, m.g), sdGrab: () => this.hostGrab(this.me, m.d), sdGlass: () => this.hostSmash(this.me, m.i) }[k]; f && f(); } else { m.t = k === 'sdGlass' ? 'sdSmash' : k; this.net.send(m); } }
+  ask(k, m) { if (this.host) { const f = { sdHit: () => this.hostHit(this.me, m), sdTake: () => this.hostTake(this.me, m.i), sdPlant: () => this.hostPlant(this.me, m), sdDefuse: () => this.hostDefuse(this.me), sdBuy: () => this.hostBuy(this.me, m.g), sdGrab: () => this.hostGrab(this.me, m.d), sdGlass: () => this.hostSmash(this.me, m.i) }[k]; f && f(); } else { const h = this.net.hostId; this.net.send(h ? { t: k === 'sdGlass' ? 'sdSmash' : k, to: h, ...m } : { ...m, t: k === 'sdGlass' ? 'sdSmash' : k }); } }      // (to the host alone: only the host's game reads them. Sent to everyone, a room of 20 shooting carried every hit 19 times)
   // a window shot (someone's word): it breaks for everyone
   hostSmash(from, i) { const w = this.windows && this.windows[i], P = this.F.get(from); if (!w || w.broken || !P || !P.alive || !this.inRound()) return; const q = this.posOf(from, new THREE.Vector3()); if (!q || this.hd(q, w.c) > 140) return; this.send('sdGlass', { i }); }
   hostStart() {

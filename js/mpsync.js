@@ -256,7 +256,7 @@ export class MPSync {
       const r = it.obj.quaternion, s = it.obj.scale.x;
       its.push([it.nid, TYPES.indexOf(it.type), it.variant || 0, q3(it.pos.x), q3(it.pos.y), q3(it.pos.z), q2(r.x), q2(r.y), q2(r.z), q2(r.w), q2(s), it.empty ? 1 : 0, it.heldBy ? (it.heldBy.remote || 'h') : 0, it.bitesLeft]);      // (bites left: everyone sees the bites out of it)
     }
-    this.net.send({ t: 'snap', c: chars, i: its, full: full ? 1 : 0 });
+    if (full || chars.length || its.length) this.net.send({ t: 'snap', c: chars, i: its, full: full ? 1 : 0 });      // (nothing's moved: nothing sent. An empty one went to everyone 20 times a second)
     if ((this.dirT -= 1 / SNAP_HZ) <= 0) { this.dirT = 0.5; const d = this.director; this.net.send({ t: 'dir', mode: d.fullMode || d.mode, left: d.timeLeft, hud: d.hud(), running: d.running }); }
   }
   // food anyone throws hits the other players too

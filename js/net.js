@@ -220,7 +220,10 @@ export class Net {
   update(dt, player, G, scene) {
     if (!this.connected) return;
     if ((this.sendT -= dt) <= 0) {
-      this.sendT += 1 / SEND_HZ; if (this.sendT < 0) this.sendT = 1 / SEND_HZ;
+      // (a room of more than ten: 15 a second, a quarter fewer messages for every phone to take in (19 others at 20 a
+      // second was 380 a second each); everyone's still drawn smoothly, the playback (main.js smoothPose) going by the gaps)
+      const hz = this.players.size >= 10 ? 15 : SEND_HZ;
+      this.sendT += 1 / hz; if (this.sendT < 0) this.sendT = 1 / hz;
       const P = player, q = P.camera.getWorldQuaternion(new THREE.Quaternion()), r = (v) => Math.round(v * 1000) / 1000;
       // [right, left] by which hand each controller really is (the controllers' own order isn't fixed: on a Quest the
       // first one is often the left, which made everyone else see your arms crossed)

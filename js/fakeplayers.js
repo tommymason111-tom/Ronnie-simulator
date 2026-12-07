@@ -34,10 +34,18 @@ class FakePlayer {
     this.i = i; this.char = ch; this.name = `BOT ${NAMES[i % NAMES.length]}${i >= NAMES.length ? ' ' + (Math.floor(i / NAMES.length) + 1) : ''}`; this.id = null; this.hostId = null; this.poses = new Map(); this.alive = true;
     this.pos = null; this.yaw = Math.random() * 6.28; this.path = []; this.waitT = rnd(0.5, 2); this.eatT = 0; this.t0 = performance.now();
     this.mode = null; this.ph = null; this.im = null; this.boss = null; this.sentAt = 0; this.last = '';
-    const pid = this.pid = pid0 || Array.from({ length: 10 }, () => 'abcdefghjkmnpqrstuvwxyz23456789'[Math.floor(Math.random() * 31)]).join('');      // (the same id again after a page reload: the room knows it's the same player back)
-    this.ws = new WebSocket(`${relay}/room/${code}?name=${encodeURIComponent(this.name)}&pid=${pid}`);
-    this.ws.onmessage = (e) => { let m; try { m = JSON.parse(e.data); } catch (er) { return; } try { this.on(m); } catch (er) { console.warn('fake player', er); } };
-    this.ws.onopen = () => { this.send({ t: 'hi', name: this.name, char: this.char, v: window.GAME_BUILD }); setTimeout(() => this.send({ t: 'ready', r: 1 }), rnd(200, 500));      /* (straight away: they're there to be tested with, not waited for) */ };
+    this.pid = pid0 || Array.from({ length: 10 }, () => 'abcdefghjkmnpqrstuvwxyz23456789'[Math.floor(Math.random() * 31)]).join('');      // (the same id again after a page reload: the room knows it's the same player back)
+    this.code = code; this.relay = relay; this.open();
+    // (a ping every 5s, as a phone's game sends every 2s: the room takes out anyone it hasn't heard from for a minute
+    // (server/worker.js SILENT_MS), and a fake sends nothing while you sit in the lobby or a level loads, so they all went
+    // after a minute there. Put out anyway (a page held up longer than that): straight back in as the same player)
+    this.pingT = setInterval(() => this.send({ t: 'ping', c: Math.round(performance.now()) }), 5000);
+  }
+  open() {
+    const ws = this.ws = new WebSocket(`${this.relay}/room/${this.code}?name=${encodeURIComponent(this.name)}&pid=${this.pid}`);
+    ws.onmessage = (e) => { let m; try { m = JSON.parse(e.data); } catch (er) { return; } try { this.on(m); } catch (er) { console.warn('fake player', er); } };
+    ws.onopen = () => { this.send({ t: 'hi', name: this.name, char: this.char, v: window.GAME_BUILD }); setTimeout(() => this.send({ t: 'ready', r: 1 }), rnd(200, 500));      /* (straight away: they're there to be tested with, not waited for) */ };
+    ws.onclose = () => { if (this.ws !== ws || this.stopped) return; this.ws = null; clearTimeout(this.backT); this.backT = setTimeout(() => { if (!this.stopped) this.open(); }, 1000 + Math.random() * 2000); };
   }
   send(m) { if (this.ws && this.ws.readyState === 1) this.ws.send(JSON.stringify(m)); }
   // hosting passed to a fake player (yours dropped out for a moment: a lift, a tunnel): it can't run the game, so the
@@ -45,7 +53,7 @@ class FakePlayer {
   giveBack() { if (!this.id || this.hostId !== this.id) return; const n = (window.RS && window.RS.net) || (window.ronnieMP && window.ronnieMP.net);
     if (n && n.id && n.id !== this.id && n.connected) this.send({ t: 'giveHost', to: n.id }); }
   later(ms, f) { setTimeout(() => { if (this.ws && this.ws.readyState === 1) f(); }, ms); }
-  stop() { try { this.ws.close(); } catch (e) {} this.ws = null; }
+  stop() { this.stopped = true; clearInterval(this.pingT); clearTimeout(this.backT); try { this.ws.close(); } catch (e) {} this.ws = null; }
 
   // ---------------------------------------------------------------- what the room says
   on(m) {
@@ -126,7 +134,7 @@ class FakePlayer {
     const sd = this.sd, M = SD_MAPS[(window.RS && window.RS.room && window.RS.room.placeId) || 'pub'] || SD_MAPS.pub; if (!sd.alive || sd.phase !== 'live') return;
     if (sd.actT > 0) { sd.actT -= dt; if (sd.actT <= 0) { this.send(sd.acting === 'plant' ? { t: 'sdPlant', s: sd.site, p: [r2(this.pos.x), r2(this.pos.z)] } : { t: 'sdDefuse' }); sd.acting = null; } return; }
     if ((sd.shotT -= dt) <= 0) { sd.shotT = rnd(0.45, 1.1) * (sd.gun.rate > 0.5 ? 2 : 1); const tg = this.sdTarget(); if (tg) { const a = [r2(this.pos.x), 1.4, r2(this.pos.z)], b = [r2(tg.x), 1.2, r2(tg.z)];
-      this.yaw = Math.atan2(-(tg.x - this.pos.x), -(tg.z - this.pos.z)); this.send({ t: 'sdShot', a, b, g: SD_GUNS.indexOf(sd.gun), n: 1 }); if (Math.random() < 0.55) this.send({ t: 'sdHit', v: tg.id, d: Math.round(sd.gun.dmg * Math.min(2, sd.gun.pellets) * 0.8), hs: 0, p: b }); return; } }
+      this.yaw = Math.atan2(-(tg.x - this.pos.x), -(tg.z - this.pos.z)); this.send({ t: 'sdShot', a, b, g: SD_GUNS.indexOf(sd.gun), n: 1 }); if (Math.random() < 0.55) this.send({ t: 'sdHit', to: this.hostId || undefined, v: tg.id, d: Math.round(sd.gun.dmg * Math.min(2, sd.gun.pellets) * 0.8), hs: 0, p: b }); return; } }
     const b = sd.bomb, d2 = (p) => Math.hypot(p[0] - this.pos.x, p[1] - this.pos.z); let goal = null;
     if (sd.att) { if (sd.car) { const S = M[sd.site]; goal = S; if (d2(S) < S[2] * 0.6) { sd.actT = 3.6; sd.acting = 'plant'; this.path = []; this.send({ t: 'sdAct', k: 'plant', on: 1 }); return; } }
       else if (b && b.st === 'dropped' && Array.isArray(b.p)) { goal = b.p; if (d2(b.p) < 1.2) this.send({ t: 'sdTake', i: -1 }); }
