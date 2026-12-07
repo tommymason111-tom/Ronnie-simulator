@@ -17,15 +17,18 @@ import { CATS, BY_KEY, FAMS, FRONT, TICKET, TRAYS, productAtlas } from './packag
 
 // ---------------------------------------------------------------- shapes (one size: 1 across, 1 up, 1 deep, standing on y = 0)
 const F = FRONT;
-// where a point of a box-class shape is on its patch: the front (+z) on the front 3/4, everything else on the rest
+// where a point of a box-class shape is on its patch: the front (+z) on the front 3/4, the sides on the rest; the back
+// shows the front again (the right way round from behind: the side strip stretched over it was three times too wide),
+// and the top and bottom one plain spot at the top of the side strip (a thin slice of it stretched over a deep pack's top
+// was a smear); a tray's walls (picture on top) are its plain tray colour
+const PLAIN = [F + (1 - F) / 2, 0.975], TRAY_SIDE = [F + (1 - F) / 2, 0.5];
 function boxUV(nx, ny, nz, x, y, z, up = false) {
-  if (up) { if (ny > 0.5) return [(x + 0.5) * F, 0.5 - z]; return [F + (x + 0.5) * (1 - F), y + 0.5]; }      // (picture on top: the meat's film)
+  if (up) { if (ny > 0.5) return [(x + 0.5) * F, 0.5 - z]; return TRAY_SIDE; }      // (picture on top: the meat's film)
   if (nz > 0.5) return [(x + 0.5) * F, y + 0.5];
-  if (nz < -0.5) return [F + (0.5 - x) * (1 - F), y + 0.5];
+  if (nz < -0.5) return [(0.5 - x) * F, y + 0.5];
   if (nx > 0.5) return [F + (0.5 - z) * (1 - F), y + 0.5];
   if (nx < -0.5) return [F + (z + 0.5) * (1 - F), y + 0.5];
-  if (ny > 0.5) return [F + (x + 0.5) * (1 - F), 0.85 + (0.5 - z) * 0.15];
-  return [F + (x + 0.5) * (1 - F), (z + 0.5) * 0.15];
+  return PLAIN;
 }
 function finish(pos, nor, uv, idx) {      // an indexed shape, standing on y = 0, each triangle facing out
   const g = new THREE.BufferGeometry(), P = pos, out = [];
@@ -97,12 +100,15 @@ function meatTray(n) {
   return finish(pos, nor, uv, idx);
 }
 // the cardboard tray a block of stock comes in (cut open): a base, a low front lip (its print on the front patch), a
-// full-height back, sides cut away in a slope from the back down to the lip
+// full-height back, sides cut away in a slope from the back down to the lip. The lip shows one column of the print (its
+// bands run across it, packaging.js paintTray), drawn out along it: a lip is 10 to 40 times as long as it's high, so the
+// print itself spread along it was a smear
+const LIP_U = 0.06 * F, lipCell = (c) => [c[0] + LIP_U * c[2], c[1], 0, c[3]];      // (the far box, a plain box like the rest far off: its patch narrowed to that column)
 function srpTray() {
   const T = 0.012, LIP = 0.5, parts = [];
   const part = (w, h, d, x, y, z, slope = false, front = false) => { const g = new THREE.BoxGeometry(w, h, d), p = g.attributes.position, n = g.attributes.normal, uv = g.attributes.uv;
     for (let i = 0; i < p.count; i++) { const X = p.getX(i) + x, Y = p.getY(i) + y, Z = p.getZ(i) + z;
-      if (front && n.getZ(i) > 0.5) uv.setXY(i, (X + 0.5) * F, Math.min(1, Y / LIP)); else uv.setXY(i, F + (1 - F) / 2, 0.5);      // (the rest plain card: one spot of its patch's plain part, not that part stretched over the base and back)
+      if (front && n.getZ(i) > 0.5) uv.setXY(i, LIP_U, Math.min(1, Y / LIP)); else uv.setXY(i, F + (1 - F) / 2, 0.5);      // (the rest plain card: one spot of its patch's plain part, not that part stretched over the base and back)
       p.setXYZ(i, X, slope && Y > 0.1 ? Math.min(Y, 1 - (Z + 0.5) * (1 - LIP)) : Y, Z); }
     g.computeVertexNormals(); parts.push(g); };
   part(1, 0.04, 1, 0, 0.02, 0); part(1, LIP, T, 0, LIP / 2, 0.5 - T / 2, false, true); part(1, 1, T, 0, 0.5, -0.5 + T / 2);
@@ -112,13 +118,18 @@ function srpTray() {
 // round shapes: a profile [r, y, crease] (r out to 0.5, y up to 1) turned round, the picture unrolled round it with its
 // front in the middle and its height straight up the picture (v = y), the shading round (a crease: a sharp edge)
 function lathe(prof, seg, extra = null) {
+  // (the caps at either end, the runs of nearly flat steps in from the rim, take the rim's v: one row of the picture
+  // across the disc, as it looks, not a sliver of rows squeezed into it, a stretch of 20 to 1)
+  const vP = prof.map(q => q[1]), flat = (k) => Math.abs(prof[k + 1][1] - prof[k][1]) < 0.25 * Math.abs(prof[k + 1][0] - prof[k][0]);
+  let a = 0; while (a < prof.length - 1 && flat(a)) a++; for (let k = 0; k < a; k++) vP[k] = vP[a];
+  let b = prof.length - 1; while (b > 0 && flat(b - 1)) b--; for (let k = b + 1; k < prof.length; k++) vP[k] = vP[b];
   const sn = []; for (let i = 0; i < prof.length - 1; i++) { const dr = prof[i + 1][0] - prof[i][0], dy = prof[i + 1][1] - prof[i][1], l = Math.hypot(dr, dy) || 1; sn.push([dy / l, -dr / l]); }
   const rows = []; prof.forEach(([r, y, cr], i) => { const a = sn[i - 1], b = sn[i];
-    if (!a) rows.push([r, y, b]); else if (!b) rows.push([r, y, a]); else if (cr) { rows.push([r, y, a]); rows.push([r, y, b]); }
-    else { const m = [a[0] + b[0], a[1] + b[1]], l = Math.hypot(m[0], m[1]) || 1; rows.push([r, y, [m[0] / l, m[1] / l]]); } });
+    if (!a) rows.push([r, y, b, vP[i]]); else if (!b) rows.push([r, y, a, vP[i]]); else if (cr) { rows.push([r, y, a, vP[i]]); rows.push([r, y, b, vP[i]]); }
+    else { const m = [a[0] + b[0], a[1] + b[1]], l = Math.hypot(m[0], m[1]) || 1; rows.push([r, y, [m[0] / l, m[1] / l], vP[i]]); } });
   const pos = [], nor = [], uv = [], idx = [];
-  for (const [r, y, n] of rows) for (let j = 0; j <= seg; j++) { const u = j / seg, t = Math.PI + u * Math.PI * 2, s = Math.sin(t), c = Math.cos(t);
-    pos.push(s * r, y, c * r); nor.push(s * n[0], n[1], c * n[0]); uv.push(u, y); }
+  for (const [r, y, n, v] of rows) for (let j = 0; j <= seg; j++) { const u = j / seg, t = Math.PI + u * Math.PI * 2, s = Math.sin(t), c = Math.cos(t);
+    pos.push(s * r, y, c * r); nor.push(s * n[0], n[1], c * n[0]); uv.push(u, v); }
   for (let i = 0; i < rows.length - 1; i++) { if (rows[i][0] === rows[i + 1][0] && rows[i][1] === rows[i + 1][1]) continue;
     for (let j = 0; j < seg; j++) { const a = i * (seg + 1) + j, b = a + 1, c = (i + 1) * (seg + 1) + j + 1, d = c - 1; idx.push(a, b, c, a, c, d); } }
   const g = finish(pos, nor, uv, idx);
@@ -174,7 +185,7 @@ function geometries() {
 const FAMILY = {
   box: { geo: ['chamfer', 'cube', 'cube'], mat: 'paper' }, ticket: { geo: ['cube', 'cube', 'cube'], mat: 'paper' },
   bag: { geo: ['bag0', 'bag1', 'cube'], mat: 'film' }, bar: { geo: ['bar0', 'cube', 'cube'], mat: 'film' }, pillow: { geo: ['pillow0', 'cube', 'cube'], mat: 'film' },
-  loaf: { geo: ['loaf0', 'cube', 'cube'], mat: 'film' }, tray: { geo: ['tray0', 'tray1', 'cube'], mat: 'film', far: 'up' }, srp: { geo: ['srp', 'srp', 'cube'], mat: 'paper', far: 'lip' },
+  loaf: { geo: ['loaf0', 'cube', 'cube'], mat: 'film' }, tray: { geo: ['tray0', 'tray1', 'cube'], mat: 'film', far: 'up' }, srp: { geo: ['srp', 'srp', 'cube'], mat: 'paper', far: 'lip', farCell: true },
   tin: { geo: ['tin0', 'tin1', 'round'], mat: 'metal' }, can: { geo: ['can0', 'can1', 'round'], mat: 'metal' }, jar: { geo: ['jar0', 'jar1', 'round'], mat: 'glass' },
   pot: { geo: ['pot0', 'pot1', 'round'], mat: 'film' }, tube: { geo: ['tube0', 'tube1', 'round'], mat: 'film' },
   bottle: { geo: ['bottle0', 'bottle1', 'bprox'], mat: 'plastic' }, wine: { geo: ['wine0', 'wine1', 'bprox'], mat: 'glass' },
@@ -284,7 +295,7 @@ export class Stock {
           geo.setIndex(base.index); for (const a of ['position', 'normal', 'uv']) geo.setAttribute(a, base.attributes[a]); geo.boundingBox = base.boundingBox; geo.boundingSphere = base.boundingSphere;
           geo.userData.keepCPU = true;      // (the shape's copy is shared by every square: kept, not let go of per mesh by memory.js)
           const cellA = new Float32Array(li.length * 4), im = new THREE.InstancedMesh(geo, mk.startsWith('nrg') ? canMat(+mk.slice(3)) : surface(mk, A.tex), li.length), col = new THREE.Color();
-          li.forEach((it, i) => { const fx = lv === 2 && FAMILY[it.fam].far; im.setMatrixAt(i, fx ? _m.multiplyMatrices(it.M, FAR_X[fx]) : it.M); cellA.set(it.cell, i * 4); im.setColorAt(i, col.setScalar(it.tint)); });
+          li.forEach((it, i) => { const fx = lv === 2 && FAMILY[it.fam].far; im.setMatrixAt(i, fx ? _m.multiplyMatrices(it.M, FAR_X[fx]) : it.M); cellA.set(lv === 2 && FAMILY[it.fam].farCell ? lipCell(it.cell) : it.cell, i * 4); im.setColorAt(i, col.setScalar(it.tint)); });
           geo.setAttribute('aCell', new THREE.InstancedBufferAttribute(cellA, 4));
           im.instanceMatrix.needsUpdate = true; im.computeBoundingSphere(); im.receiveShadow = true; im.matrixAutoUpdate = false; grp.add(im); draws++;
           if (lv === 0) n += li.length;

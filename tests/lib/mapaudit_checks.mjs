@@ -15,6 +15,7 @@ const LINES = 4;      // (pieces made within this many lines of each other in on
 const VEG = /^(leafAt|branch|card|clump|leafyHedge|leafyBall|leafyCone|grassTufts|seg|pottedPlantLeaf)@levels\/outdoor\.js/;
 
 export function decode(d) {
+  if (d.tris instanceof Float32Array) return d.tris;      // (fetched a slice at a time: mapaudit.test.mjs trisOf)
   const buf = Buffer.from(d.tris, 'base64'), all = new Float32Array(buf.buffer, buf.byteOffset, buf.byteLength / 4);
   return all;
 }

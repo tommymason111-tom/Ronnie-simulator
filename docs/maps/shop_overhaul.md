@@ -9,7 +9,7 @@ and what it cost or saved.
 
 The shop's worst problem was its cost: ~4.4M triangles and up to ~740 draws a view, most of them its products, and
 Search & Destroy at Lidl (`tests/perfsnd`) over its frame-time limit in CI. The products were rebuilt to be both richer
-and far cheaper: every pack is now a designed one (137 designs, Lidl's own brands and the big UK names, with flavours, sizes, prices and offers,
+and far cheaper: every pack is now a designed one (138 designs, Lidl's own brands and the big UK names, with flavours, sizes, prices and offers,
 painted once into one picture) and every product on every shelf is an instance of a few shared shapes, in 4m squares
 with three levels of detail. Stock levels, trays, tickets, the odd mess, the bakery's tongs, bags and crumbs and the
 fridges' finger marks were added on top. The signs, posters and bags carry Lidl's real logo, and the bags you can
@@ -27,7 +27,7 @@ own JavaScript halved. In free roam, a view now has a mean of 182 draws and 0.95
 ## Existing assets modified or replaced
 
 - **Products on every shelf, fridge, freezer, pallet and bin** (`js/levels/stock.js`, rebuilt): were per-category
-  shapes with a few generic pictures, drawn as hundreds of separate meshes. Now 137 designs (`js/levels/packaging.js`,
+  shapes with a few generic pictures, drawn as hundreds of separate meshes. Now 138 designs (`js/levels/packaging.js`,
   new), each in its own category and shape family (cereal boxes, jars, tins, pasta and crisp bags, sweets, chocolate
   bars, biscuit tubes, loaves, cans, 2L bottles, wine, milk, yogurt pots and cheese, meat trays, frozen bags, toiletries,
   cleaning bottles, toilet and kitchen rolls, special buys) at real sizes.
@@ -67,7 +67,7 @@ own JavaScript halved. In free roam, a view now has a mean of 182 draws and 0.95
   bag printed FRESH BAKERY), the afternoon's stock in each tray (the back row last to go; the odd tray sold out), crumbs
   where bakes have been taken, a PLEASE USE THE TONGS sticker on the glass ("RONNIE, HANDS ARE NOT TONGS").
 - Finger marks by every fridge door's handle and the odd cleaning swirl on the glass.
-- **Lidl's bags open (2.31.251, the owner's request; `js/bagopen.js`).** Pick one up and it comes up into the middle of
+- **Lidl's bags open (2.31.264, the owner's request; `js/bagopen.js`).** Pick one up and it comes up into the middle of
   your view (in a headset: in front of it), the handles part, it tips towards you with the food showing in it, the food
   comes out ahead of you and the bag's gone (a puff of Lidl colours, then the card saying what was in it). It's never in
   your hand and THROW is never offered for it. In a room everyone sees it open, the host puts the food out, and it's
@@ -183,7 +183,41 @@ The release's own runs of the perf tests, on the final code (other agents' tests
 
 ## Tests
 
-{{TESTS}}
+New:
+- `tests/bagopen.test.mjs`: a Lidl bag picked up on an upright phone, in the IWER headset and on a computer comes up
+  into the middle of the view (in front of the headset, facing you), its handles part, what's in it shows and comes
+  out, then the bag's gone and the hand's empty; THROW is never offered, and pressing it does nothing to the bag; the
+  card saying what was in it fits the screen.
+- `tests/shopsigns.test.mjs`: every word on every pack and ticket (138 designs, 833 bits of text) fits its space at a
+  size you can read, and every sign in the shop fits.
+- `tests/sweepmp.test.mjs` (added to): in a room, the other player sees the bag opened and it's gone for them too.
+
+Changed, in the map audit (shared; each change can only take away false findings, never add one to a map):
+`tests/lib/mapaudit_page.js` tags each piece with its LOD and level, and `dupe` (`mapaudit_probe.mjs`) no longer counts
+one level of a LOD against another; `lod` (`mapaudit.test.mjs`) places its eye from a LOD's own box when it has one
+(stock.js's squares switch by their nearest product, not their middle); `texel` (`mapaudit_probe_page.js`) measures an
+instanced copy through its `aCell` patch, not the whole picture; and `lodPop` draws its picture without the LOD with
+the LOD's updating off (left on, the LOD put its level back in while it was drawn, so nearly any change read as most of
+it changing). The dump's triangles also come over a slice at a time (`MapAudit.dump({ parts: true })`, `trisPart`,
+`trisOf`; the same pieces and triangles, checked on the bedroom): sent as one 400MB string, the shop's 8.5M triangles got
+the audit's page killed for memory three times while other agents' tests filled the machine.
+
+The release's runs, on the final code, one at a time with one browser (other agents' tests loading the machine):
+- `mapaudit` (`PLACE=shop`, without the headset's pictures, `VRVIEWS=0`): 0 failing, 0 known, 22 allowed (the
+  allowances that were there already: none added), 743s. The headset's pictures (`CHECK=vr`, a second page of the shop
+  at once) were killed for memory twice while other agents' tests filled the machine: not verified this release.
+- `lint`, `shopsigns` (138 designs, 832 bits of text, 67 signs), `cans`, `squadload`, `memsweep` (quick, 582s): pass.
+- `perf`: pass; the shop 474 draws from the start spot (budget 790; 739 before), the pub 471/490, the restaurant
+  90/130, the garden 151/230, the bedroom 77/80.
+- `vr` (`VR=1`) and `vroff`: pass (`vrroom` skips: VR is off).
+- `gpumem`: pass on the third run (the pub's textures 269MB of 270); the first two read 275MB. That's the pub's peak,
+  not the shop's, and it moves with timing: the live branch read 261, 268 and 271 at the same time.
+- `perfsnd`: failed twice with the machine's load at 13-20 (median 93ms, 90th percentile 241 and 290; limits 75 and
+  150); the live branch failed it too in between (70 / 169). Profiled the same way, 60 frames took 29.9s here and 44.0s
+  on the live branch, with 434 draws and 1.9M triangles in view against 720 and 4.1M (S&D starts you on either side).
+  Before the rebase, with the machine quieter: medians 40, 63 and 70ms (62, 94 and 91 before the overhaul).
+- `bagopen` and `sweepmp`: pass (on the rebased code before the texture fix, which they don't touch).
+- `places`: {{PLACES}}
 
 ## Defects corrected
 
@@ -194,6 +228,20 @@ The release's own runs of the perf tests, on the final code (other agents' tests
 - A shelf run whose fixed design didn't fit could loop forever (it now stops); a tray style of 0 was skipped.
 - A bag's reveal card ran off both sides of an upright phone's screen (its food cut off at the edges); it now wraps
   onto two rows, and `tests/bagopen` checks it fits.
+- Found by the map audit (`PLACE=shop`) and fixed: the far-off round shapes were open underneath (a shelf under one
+  counted as inside it); a block one deep that was deeper than its shelf went 2cm into the gondola's back (it now
+  stands over the front edge); the cardboard trays' plain sides were the plain part of their picture stretched up to
+  35 to 1 (now one colour, the same colour); a sold-out bin left its food spot in mid-air (a bin's last pack is never
+  taken); food spots were added in the back 30cm of the fridges, out of reach in a headset (`reachOut`, moved with the
+  widened aisles); the glass in a door frame and the pallet racks' end plates shared faces with their frames
+  (z-fighting); the dropped receipts' paper lay under the floor's pull-forward (now the decal alone); the bakery's
+  sticker vanished from behind; the end stacks' food spots floated over sold-out packs (now on a product's top). Its texture check then found the packs'
+  pictures stretched where few look: a box's or bag's back was its side strip spread three times too wide (it now shows
+  the front again, the right way round from behind), a deep pack's top a sliver of the side smeared over it (now the
+  side's plain colour), a tin's or jar's lid a sliver of rows squeezed in (now one row of its picture), a meat tray's
+  walls the tray colour stretched 14 to 1 (now one colour), and a cardboard tray's lip, 10 to 40 times as long as it's
+  high, its print spread along it (now one column of the print: it's bands across, `paintTray`; the far box's patch
+  narrowed to that column, `lipCell`, so it stays one of the far boxes' draws). No stock shape is now stretched over 3 to 1 at any distance.
 
 ## Verified and unverified
 
@@ -209,7 +257,7 @@ Looked at by eye (screenshots, an upright phone's 390×844 unless noted):
 - On a PC screen (1280×720): the entrance, an aisle, the MONSTER fridge and the bakery.
 
 Not looked at by eye:
-- Every one of the 137 pack designs close up: a sample was, and `tests/shopsigns` checks every word on every pack and
+- Every one of the 138 pack designs close up: a sample was, and `tests/shopsigns` checks every word on every pack and
   ticket instead.
 - The levels of detail changing while walking, on a real headset: the map audit's pop test and still shots checked
   them, not a real Quest.
@@ -217,6 +265,9 @@ Not looked at by eye:
 
 ## Remaining limitations
 
+- The MONSTER cans are `energycan.js`'s (the cans agent's, 2.31.254 on), so close to they're its shelf can (about 800
+  triangles each, against about 300 for the shop's own cans); from 3m they're its far-off can (about 150) and past 9m a
+  plain printed tube, as the other products are.
 - The own-brand names come from general knowledge of Lidl GB's ranges: which brand is on which product wasn't checked
   against Lidl's site (it couldn't be reached from the test machine).
 - **The foods' own models** (`js/foods.js`, shared with every map) are now the largest single triangle cost in some of

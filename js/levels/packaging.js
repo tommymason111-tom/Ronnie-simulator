@@ -10,8 +10,8 @@
 // its colours and its picture).
 //
 // The atlas: a patch per design, laid out the way its shape is wrapped (stock.js builds the shapes to match):
-//   boxes, bags, bars, packs and trays: the front (the face with the label) on the left 3/4 of the patch, the sides
-//     (and top, back and bottom) on the right quarter;
+//   boxes, bags, bars, packs and trays: the front (the face with the label) on the left 3/4 of the patch (the back shows
+//     it too), the sides on the right quarter (the top and bottom are one plain spot at its top);
 //   round things (tins, cans, jars, pots, tubes, bottles): unrolled round the pack, the front in the middle, the
 //     height of the pack up the patch (the label exactly where it is on the pack).
 // Every patch sits on a 16-pixel grid with an 8-pixel margin of its own edge colour round it, so even far off (the
@@ -567,10 +567,10 @@ function paintTicket(g, d, W, H) {
 }
 // the cardboard trays the stock comes in (cut open, left on the shelf): six looks
 export const TRAYS = [['#b8915c', null], ['#b8915c', '#2a2a2a'], ['#f2f0ea', '#1e4ea8'], ['#c8102e', '#ffffff'], ['#2e7d32', '#ffffff'], ['#ffd400', '#1e4ea8']];
-function paintTray(g, [bg, print], W, H, fw) {
+function paintTray(g, [bg, print], W, H, fw) {      // (a lip shows one column of it, drawn out along it: stock.js srpTray; so bands across it only)
   g.fillStyle = bg; g.fillRect(0, 0, W, H); g.fillStyle = 'rgba(0,0,0,0.12)'; for (let i = 0; i < 6; i++) g.fillRect(0, H * (0.15 + i * 0.14), W, 0.8);      // (the corrugation showing)
-  if (print) { g.fillStyle = print; g.fillRect(0, H * 0.55, fw, H * 0.22); g.fillRect(fw * 0.7, 0, fw * 0.25, H * 0.3); }
-  else { g.fillStyle = 'rgba(40,30,20,0.55)'; T(g, '12 x', fw * 0.2, H * 0.55, fw * 0.3, H * 0.3, 'rgba(40,30,20,0.6)', { w: 700, where: 'tray' }); g.fillRect(fw * 0.45, H * 0.45, fw * 0.4, 1.5); }
+  if (print) { g.fillStyle = print; g.fillRect(0, H * 0.55, fw, H * 0.22); }
+  else { g.fillStyle = 'rgba(40,30,20,0.45)'; g.fillRect(0, H * 0.45, fw, 1.5); }      // (a plain one's tear-off line)
   g.fillStyle = 'rgba(0,0,0,0.25)'; g.fillRect(0, 0, fw, 1.5);      // (the cut edge)
   g.fillStyle = shade(bg, -0.12); g.fillRect(fw, 0, W - fw, H);
 }

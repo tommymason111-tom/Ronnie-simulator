@@ -21,11 +21,16 @@
   const b64 = (f32) => { const u = new Uint8Array(f32.buffer, f32.byteOffset, f32.byteLength); let s = ''; for (let i = 0; i < u.length; i += 0x8000) s += String.fromCharCode.apply(null, u.subarray(i, i + 0x8000)); return btoa(s); };
   // which pieces are the level: made by level code, not see-through glows, foliage cards, characters or food
   const LEVEL = /^[^@]*@(levels\/|room\.js)/;
-  MA.dump = function ({ withFoliage = false } = {}) {
+  MA.dump = function ({ withFoliage = false, parts = false } = {}) {
     const A = globalThis.__rsAudit, RS = window.RS, T = RS.THREE, scene = RS.scene;
     scene.updateMatrixWorld(true);
     const frameIds = new Map(), frameList = [], fid = (s) => { if (!frameIds.has(s)) { frameIds.set(s, frameList.length); frameList.push(s); } return frameIds.get(s); };
-    const pieces = [], chunks = [], tufts = []; let nTri = 0;
+    const pieces = [], tufts = []; let nTri = 0;
+    // (the triangles go straight into one buffer, sized from a first count, not piece by piece and then copied: a big
+    // level's 8M triangles are 300MB, and twice that, then a string of it, is more than a shared test machine has)
+    let est = 0; scene.traverse(o => { const g = o.geometry; if (o.isMesh && g && g.attributes.position) est += (g.index ? g.index.count : g.attributes.position.count) * (o.isInstancedMesh ? o.count : 1); });
+    let all = new Float32Array(Math.max(9, est * 3)), nF = 0;
+    const grab = (n) => { if (nF + n > all.length) { const a = new Float32Array(Math.max(nF + n, Math.ceil(all.length * 1.5))); a.set(all.subarray(0, nF)); all = a; } nF += n; return all.subarray(nF - n, nF); };
     const v = new T.Vector3(), M = new T.Matrix4(), IM = new T.Matrix4(), col = new T.Color();
     let meshId = 0;
     // (the food lying about isn't the level: its shapes can come from dormant.js, which made them first for a display)
@@ -43,8 +48,8 @@
       const mats = Array.isArray(o.material) ? o.material : [o.material], m0 = mats[0] || {};
       if (o.userData.foliage && !hid && withFoliage) {      // (leaf cards: not level pieces for the fit checks, but they are what you see: the ray checks need them)
         const g = o.geometry, pos = g.attributes.position, idx = g.index, n = Math.floor((idx ? idx.count : pos.count) / 3) * 3, M0 = o.matrixWorld;
-        if (n) { const tri = new Float32Array(n * 3); for (let k = 0; k < n; k++) { const vi = idx ? idx.getX(k) : k; v.fromBufferAttribute(pos, vi).applyMatrix4(M0); tri[k * 3] = v.x; tri[k * 3 + 1] = v.y; tri[k * 3 + 2] = v.z; }
-          pieces.push({ t0: nTri, nt: n / 3, fr: [fid('foliage@levels/outdoor.js:0')], c: 0x3a6a2a, mat: 'foliage', mesh: ++meshId, name: o.name || 'foliage', hid, neg: M0.determinant() < 0 || undefined, po: false, tr: true, side: 2, basic: false, fol: true }); chunks.push(tri); nTri += n / 3; } }
+        if (n) { const tri = grab(n * 3); for (let k = 0; k < n; k++) { const vi = idx ? idx.getX(k) : k; v.fromBufferAttribute(pos, vi).applyMatrix4(M0); tri[k * 3] = v.x; tri[k * 3 + 1] = v.y; tri[k * 3 + 2] = v.z; }
+          pieces.push({ t0: nTri, nt: n / 3, fr: [fid('foliage@levels/outdoor.js:0')], c: 0x3a6a2a, mat: 'foliage', mesh: ++meshId, name: o.name || 'foliage', hid, neg: M0.determinant() < 0 || undefined, po: false, tr: true, side: 2, basic: false, fol: true }); nTri += n / 3; } }
       if (o.userData.foliage || (m0.transparent && m0.depthWrite === false && (m0.isMeshBasicMaterial || m0.blending === 2 || !m0.opacity || m0.opacity > 0.9)) || m0.isShaderMaterial && !m0.lights) return;      // (glows and halos out; glass in)
       const g = o.geometry, pos = g.attributes.position, idx = g.index, cAttr = g.attributes.color;
       const R = A.ranges.get(g) || [{ s: 0, n: idx ? idx.count : pos.count, src: A.src.get(g) }];
@@ -54,7 +59,7 @@
         for (const r of R) {
           const fr = parseFrames(r.src); if (!fr.some(f => LEVEL.test(f)) || fr.some(f => /^[^@]*@(levels\/glow\.js)/.test(f))) continue;
           const n = Math.floor(r.n / 3) * 3; if (!n) continue;
-          const tri = new Float32Array(n * 3);
+          const tri = grab(n * 3);
           for (let k = 0; k < n; k++) { const vi = idx ? idx.getX(r.s + k) : r.s + k; v.fromBufferAttribute(pos, vi).applyMatrix4(M); tri[k * 3] = v.x; tri[k * 3 + 1] = v.y; tri[k * 3 + 2] = v.z; }
           let c = m0.color ? m0.color.getHex() : 0;
           if (cAttr) { const vi = idx ? idx.getX(r.s) : r.s; col.setRGB(cAttr.getX(vi), cAttr.getY(vi), cAttr.getZ(vi)); c = col.getHex(); }
@@ -62,17 +67,21 @@
           const lt = lodOf(o);
           pieces.push({ t0: nTri, nt: n / 3, fr: fr.map(fid), c, lod: lt ? lt[0] : undefined, lv: lt ? lt[1] : undefined, mat: m0.uuid.slice(0, 8) + (m0.map ? ':' + m0.map.uuid.slice(0, 6) : ''), mesh: meshId, name: o.name || '',
             hid, neg: M.determinant() < 0 || undefined, po: !!m0.polygonOffset, tr: !!m0.transparent, op: m0.transparent ? +(m0.opacity ?? 1).toFixed(2) : 1, side: m0.side || 0, basic: !!m0.isMeshBasicMaterial, dorm: fr.some(f => /@levels\/dormant\.js/.test(f)) || undefined, alpha: !!(m0.alphaTest > 0 || m0.alphaMap) || undefined });
-          chunks.push(tri); nTri += n / 3;
+          nTri += n / 3;
         }
       }
     });
-    const all = new Float32Array(nTri * 9); let off = 0; for (const c of chunks) { all.set(c, off); off += c.length; }
+    all = all.subarray(0, nTri * 9);
     const room = RS.room, b = room.bounds || {};
     // where people can stand (the walkable grid, with the floor height): what the checks measure how visible a problem is from
     const N = room.nav, eyes = [];
     if (N) for (let j = 0; j < N.nz; j++) for (let i = 0; i < N.nx; i++) if (N.free[j * N.nx + i]) { const x = N.x0 + (i + 0.5) * N.cell, z = N.z0 + (j + 0.5) * N.cell; eyes.push(+x.toFixed(2), +(((room.floorAt && room.floorAt(x, z)) || 0) + 1.6).toFixed(2), +z.toFixed(2)); }
-    return { pieces, tufts, frames: frameList, tris: b64(all), eyes, bounds: { x0: b.x0, x1: b.x1, z0: b.z0, z1: b.z1, y1: b.y1 } };
+    MA._tris = parts ? all : null;
+    return { pieces, tufts, frames: frameList, tris: parts ? null : b64(all), nf: all.length, eyes, bounds: { x0: b.x0, x1: b.x1, z0: b.z0, z1: b.z1, y1: b.y1 } };
   };
+  // the triangles a dump({ parts: true }) kept, a slice at a time (n floats from i0), as base64; then let them go
+  MA.trisPart = function (i0, n) { const a = MA._tris; return a ? b64(a.subarray(i0, Math.min(a.length, i0 + n))) : ''; };
+  MA.dropTris = function () { MA._tris = null; };
   // the rooms: the walkable grid, shrunk by a cell so doorways come apart, in pieces of 4-connected cells
   MA.rooms = function ({ max = 12, minCells = 14 } = {}) {
     const room = RS.room, N = room.nav;

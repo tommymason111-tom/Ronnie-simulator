@@ -60,6 +60,15 @@ export function allowed(place, p) {
 // a phone's view from a spot: yaw a (0 = looking down -z), a little below level
 const look = (p, a, pitch = -0.12, d = 1) => [p[0] + Math.sin(a) * Math.cos(pitch) * d, p[1] + Math.sin(pitch) * d, p[2] - Math.cos(a) * Math.cos(pitch) * d];
 
+// the dump's triangles, a slice at a time: one string of a big level's (the shop's 8M triangles, 400MB of base64) is
+// more than a page and Node can hold at once on a shared test machine
+async function trisOf(p, nf, step = 1 << 22) {
+  const out = new Float32Array(nf);
+  for (let i = 0; i < nf; i += step) { const b = Uint8Array.prototype.slice.call(Buffer.from(await p.evaluate(([i, n]) => MapAudit.trisPart(i, n), [i, step]), 'base64')); out.set(new Float32Array(b.buffer), i); }
+  await p.evaluate(() => MapAudit.dropTris());
+  return out;
+}
+
 export default async function () {
   const C = checker('mapaudit'), b = await launch();
   try {
@@ -70,7 +79,8 @@ export default async function () {
       const p = await auditPage(b, { width: 390, height: 844, mobile: true });
       await startGame(p, { place, mode: 'roam' });
       let t = Date.now();
-      const d = await p.evaluate((wf) => { RS.renderer.setAnimationLoop(null); RS.sim(0.5); const d = MapAudit.dump({ withFoliage: wf }); d.rooms = MapAudit.rooms(); return d; }, true);
+      const d = await p.evaluate((wf) => { RS.renderer.setAnimationLoop(null); RS.sim(0.5); const d = MapAudit.dump({ withFoliage: wf, parts: true }); d.rooms = MapAudit.rooms(); return d; }, true);
+      d.tris = await trisOf(p, d.nf);
       const info = await p.evaluate(() => MapProbe.info()); lap('dump', t);
       const probs0 = [];
       let res = { problems: [], pieces: d.pieces.filter(q => !q.fol).length, objects: 0 }, jit = { n: 0, moving: [] };
