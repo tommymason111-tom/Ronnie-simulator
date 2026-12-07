@@ -868,7 +868,8 @@ export class SearchDestroy {
       const enemy = round && mt && f.team !== mt;
       if (look && enemy && f.alive && this.headOf(id, h)) f.seen = this.canSee(my, h);
       const close = this.tagInTheWay(av, this.viewCamNow ? this.viewCamNow.position : my, this.viewCamNow || this.g.camera);      // (right beside you, or near and up in the top corners: a tag would sit on the HUD)
-      av.impRed = !!enemy; if (av.tag) av.tag.visible = (!enemy || (f.alive && f.seen)) && !(round && !f.alive) && !this.pickOpen && !(this.spect === id && this.viewCamNow) && !close; }
+      av.impRed = !!enemy; av.tagTeam = TEAMS[f.team] ? TEAMS[f.team].col : null;      // (the tag in their team's colour, their own colour a dot by the name: main.js drawTag)
+      if (av.tag) av.tag.visible = (!enemy || (f.alive && f.seen)) && !(round && !f.alive) && !this.pickOpen && !(this.spect === id && this.viewCamNow) && !close; }
     this.teamMarks();
   }
   // your side, marked: over each team-mate's head a little chevron in your colour (seen through walls, faint, so you know
@@ -1006,7 +1007,7 @@ export class SearchDestroy {
     const g = this.g; this.disposed = true; try { this.closePicker(); } catch (e) {} this.panel.close(true); if (this.panel.wrap) this.panel.wrap.remove(); if (this.panel.mesh) g.scene.remove(this.panel.mesh); if (this.panel.dot) g.scene.remove(this.panel.dot);
     g.scene.remove(this.grp); for (const [, pu] of this.puppets) { try { pu.dispose && pu.dispose(); } catch (e) {} } this.puppets.clear();
     this.disposeGuns(); this.disposeFx(); setMuffle(0); if (this.wristHid && g.player.wrist && !document.body.classList.contains('gameover')) g.player.wrist.visible = true;
-    for (const [id] of this.F) { const av = id === this.me ? (g.selfBody && g.selfBody()) : (this.net.players.get(id) || {}).avatar; if (av) { av.impHidden = false; av.impBody = false; av.prone = null; av.proneK = 0; av.proneAt = null; if (av.tag && id !== this.me) av.tag.visible = true; } }
+    for (const [id] of this.F) { const av = id === this.me ? (g.selfBody && g.selfBody()) : (this.net.players.get(id) || {}).avatar; if (av) { av.impHidden = false; av.impBody = false; av.tagTeam = null; av.prone = null; av.proneK = 0; av.proneAt = null; if (av.tag && id !== this.me) av.tag.visible = true; } }
     this.disposeUI();
     for (const k in this.handlers) this.net.on[k] = this.prevOn[k]; this.net.on.leave = this.leaveWas;
     const mp = g.mp; if (mp) mp.noPunch = false; g.player.noGrab = false; g.player.ghost = false; g.player.speedMul = 1; g.player.camLift = 0; g.player.lyingDown = false; g.player.noTurn = false;

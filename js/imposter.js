@@ -24,6 +24,7 @@ import { roomNum } from './roomopts.js';
 import { ImpReplay } from './impreplay.js';
 import { caseFile, lineUp } from './impscreens.js';      // (the vote and the end card: the case file look)
 import { svg } from './menuart.js';
+import { pcolOf } from './pcolors.js';      // (each player's own colour on the scoreboards: a room can be twelve Aidans)
 import { faceHTML } from './tlhud.js';      // (the crew roster's faces)
 import { EjectFilm, FILM_T } from './impeject.js';
 
@@ -778,7 +779,7 @@ body.imposter.flat #imp-tasks { display: block; } #imp-tasks.imp { border-color:
     const playB = { x: 40, y: 430, w: 200, h: 56 }, lobbyB = { x: 272, y: 430, w: 200, h: 56 };
     // the case file: every suspect's role, what happened to them, what they did (kills, jobs, the votes that threw them out), the MVP
     const all = [...this.players.values()], votes = new Map(); for (const [, v] of (this.voteLog && this.voteLog.game === this.impList ? this.voteLog.list : [])) votes.set(v, (votes.get(v) || 0) + 1);
-    const rows = all.map(p => ({ id: p.id, name: p.name.toUpperCase(), img: portrait(p.char), imp: (this.impList || []).includes(p.id), alive: p.alive && !p.left, left: p.left, killedBy: p.killedBy ? this.nameOf(p.killedBy).toUpperCase() : '',
+    const rows = all.map(p => ({ id: p.id, name: p.name.toUpperCase(), img: portrait(p.char), col: pcolOf(this.net, p.id === this.me ? 'me' : p.id), imp: (this.impList || []).includes(p.id), alive: p.alive && !p.left, left: p.left, killedBy: p.killedBy ? this.nameOf(p.killedBy).toUpperCase() : '',
       kills: all.filter(q => q.killedBy === p.id).length, jobs: p.done ? p.done.size : 0, votes: votes.get(p.id) || 0, me: p.id === this.me })).sort((a, b) => (b.imp - a.imp) || (b.alive - a.alive));
     const win = rows.filter(r => r.imp === (m.side === 'imposter')), best = win.sort((a, b) => (m.side === 'imposter' ? b.kills - a.kills : b.jobs - a.jobs) || (b.alive - a.alive))[0];
     const mvp = best ? { name: best.name, img: best.img, what: m.side === 'imposter' ? `${best.kills} KILL${best.kills === 1 ? '' : 'S'}` : `${best.jobs} JOB${best.jobs === 1 ? '' : 'S'}` } : null;

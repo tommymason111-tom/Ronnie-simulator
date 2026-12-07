@@ -38,6 +38,7 @@ import { buildGarden } from './levels/garden.js';
 import { buildPlan, MapView } from './minimap.js';
 import { Net, newCode } from './net.js';
 import { MPSync } from './mpsync.js';
+import { pcolOf, pcolDot } from './pcolors.js';      // (each player's own colour: a room can be twelve of the same character)
 import { foodGlow, warmFood, biteStats } from './foods.js';
 import { FoodDetail } from './fooddetail.js';      // (steam off hot food, condensation on cold drinks)
 import { EMOTES, CHAR_EMOTES, EmotePlayer, emoteInfo } from './emotes.js';
@@ -869,7 +870,7 @@ function eatOffVs() { const d = director, me = Math.round((d.stats && d.stats.bu
   return null; }
 // RANKED EAT-OFF: everyone in the room in order (the top-left ladder, eatoffhud.js)
 function eatOffRows() { const d = director; if (d.mode !== 'bulkoffr' || !net.connected) return null; const me = Math.round((d.stats && d.stats.bulk) || 0);
-  const rows = [{ n: 'YOU', s: me, c: meterFace(), me: true }]; for (const [id, q] of net.players) { const r = d.rkLive && d.rkLive.get(id); rows.push({ n: r ? r.n : String(q.name || 'Player').slice(0, 16), s: r ? r.s : 0, c: q.char || 'ronnie' }); }      // (everyone in the room from the start, on 0 until their first score comes in)
+  const rows = [{ n: 'YOU', s: me, c: meterFace(), me: true, col: pcolOf(net, 'me') }]; for (const [id, q] of net.players) { const r = d.rkLive && d.rkLive.get(id); rows.push({ n: r ? r.n : String(q.name || 'Player').slice(0, 16), s: r ? r.s : 0, c: q.char || 'ronnie', col: pcolOf(net, id) }); }      // (everyone in the room from the start, on 0 until their first score comes in)
   return rows.sort((a, b) => b.s - a.s || (a.me ? -1 : 1)); }
 const eoHud = new EatOffHud();
 // THE TOP-LEFT BOX, game by game (tlhud.js, the owner's picks): what it shows, or null (the eat meter, or the game's own)
@@ -1260,6 +1261,8 @@ body.flat.mpon #chat-log { display: flex; }
     // (a mode's small map, minimap.js: under the box; on a phone on its side there's no room above SPRINT there, so it goes beside the box, the box's height)
     { const el = $('mm-mini'), upr = true; if (el && R(el) && upr) { el.style.width = el.style.height = '96px'; put(el, Math.round(innerWidth - Math.max(10, safeR()) - 96), Math.round(rightBottom + 2)); const r2 = drop(el); if (r2) { placed.push(r2); rightBottom = r2.bottom + gap; }
         { const fd = $('sd-feed'); if (fd && R(fd)) { fd.style.top = Math.round(rightBottom) + 'px'; fd.style.right = Math.max(12, safeR() + 4) + 'px'; fd.style.left = 'auto';
+          // (an upright phone: never down into the middle of the screen (the round's banner's there): the newest kills are on top, the oldest cut off below, 2.31.283)
+          if (innerHeight > innerWidth) { fd.style.maxHeight = Math.max(30, Math.round(innerHeight * 0.3 - rightBottom - 2)) + 'px'; fd.style.overflow = 'hidden'; } else { fd.style.maxHeight = ''; fd.style.overflow = ''; }
           { const am = R($('sd-ammo')), fr = R(fd); if (am && fr && over(fr, am)) fd.style.right = Math.round(innerWidth - am.left + gap) + 'px'; } } } }      // (top right, under the corner's buttons; Search & Destroy's kill feed under the map; on a phone on its side, the ammo box is just below the map: the feed steps left of it)
       else if (el && R(el)) { el.style.width = el.style.height = ''; put(el, x, y); let r2 = R(el); const ctl = ['btn-sprint', 'btn-emote', 'btn-crouch', 'knob'].map(i => R($(i))).filter(Boolean);
       if (r2 && m && ctl.some(c => over(r2, c))) { const sz = Math.round(Math.max(64, Math.min(r2.width, m.bottom - m.top))); el.style.width = el.style.height = sz + 'px'; put(el, Math.round(m.right + gap), Math.round(m.top)); r2 = R(el); if (r2) placed.push(r2); }
@@ -1472,10 +1475,10 @@ function showLastReceipt() { const rc = director.rc; if (!rc || !director.lastLi
 document.getElementById('pause-receipt').addEventListener('click', showLastReceipt); window.__showReceipt = showLastReceipt;
 // multiplayer: change who you're playing as without leaving the game (body, name on the HUD, emotes all switch)
 function showPauseChars() {
-  const grid = document.getElementById('pause-char-grid'), taken = new Set([...net.players.values()].map(p => p.char).filter(c => c && c !== 'ronnie'));
+  const grid = document.getElementById('pause-char-grid');      // (anyone can be anyone: two players the same character is fine, 2.31.283)
   const ids = ['ronnie', 'tommy', ...Object.keys(SQUAD).filter(id => id !== 'ronnie' && !/^p\d+$/.test(id) && SQUAD[id].model)];
   const nm = (id) => id === 'tommy' ? 'Tommy' : (SQUAD[id] && SQUAD[id].name) || id;
-  grid.innerHTML = ids.map(id => `<button class="alt${id === net.char ? ' cur' : ''}" data-id="${id}" ${taken.has(id) && id !== net.char ? 'disabled' : ''}><img src="./assets/portraits/${id}.webp" alt="">${nm(id).toUpperCase()}</button>`).join('');
+  grid.innerHTML = ids.map(id => `<button class="alt${id === net.char ? ' cur' : ''}" data-id="${id}"><img src="./assets/portraits/${id}.webp" alt="">${nm(id).toUpperCase()}</button>`).join('');
   grid.querySelectorAll('button').forEach(b => b.addEventListener('click', () => { if (b.disabled) return; const id = b.dataset.id; if (id === net.char) { pauseEl.classList.remove('show-chars'); return; }
     mp.setChar(id); try { localStorage.setItem('rs_mp_char', id); } catch (e) {} if (selfBody) { selfBody.dispose(); selfBody = null; } G.wristDirty = true; try { preloadInkTurkey(id); } catch (e) {}
     words.show(`YOU'RE ${nm(id).toUpperCase()} NOW`, player.head.clone().addScaledVector(player.fwd, 1.1), '#f0b440', 0.1, 1.6); pauseEl.classList.remove('show-chars'); initAudio(); setPaused(false); }));
@@ -2046,9 +2049,9 @@ net.char = net.char || (window.ronnieMP && window.ronnieMP.char().id) || 'ronnie
 #roster-pop .p { display: flex; align-items: center; gap: 8px; padding: 5px 6px; border-radius: 10px; background: rgba(255,255,255,0.08); margin: 4px 0; }
 #roster-pop img { width: 34px; height: 34px; border-radius: 50%; object-fit: cover; border: 2px solid #f0b440; flex: none; } #roster-pop b { display: block; } #roster-pop small { color: #c9d3ff; }`; document.head.appendChild(st);
     const charName = (c) => (c === 'tommy' ? 'Tommy' : (SQUAD[c] && SQUAD[c].name) || 'Ronnie'), esc = (t) => String(t || '').replace(/</g, '&lt;');
-    const row = (name, c, tags) => `<div class="p"><img src="./assets/portraits/${c || 'ronnie'}.webp" onerror="this.style.visibility='hidden'"><div><b>${esc(name)}${tags}</b><small>playing as ${esc(charName(c))}</small></div></div>`;
+    const row = (name, c, tags, id) => `<div class="p"><img src="./assets/portraits/${c || 'ronnie'}.webp" onerror="this.style.visibility='hidden'" style="border-color:${pcolOf(net, id) || '#f0b440'}"><div><b style="color:${pcolOf(net, id) || '#fff'}">${pcolDot(net, id)}${esc(name)}${tags}</b><small>playing as ${esc(charName(c))}</small></div></div>`;
     const draw = () => { const orig = net.orig && net.orig !== net.id && net.players.get(net.orig);
-      pop.innerHTML = `<h4>\uE009 ROOM ${esc(net.code)} · ${net.players.size + 1}/${net.max || 12}</h4>` + row(net.name || 'You', net.char, ' (you)' + (net.host ? ' · \uE066 HOST' : '')) + [...net.players.values()].map(p => row(p.name || 'Player', p.char, p.host ? ' · \uE066 HOST' : '')).join('')
+      pop.innerHTML = `<h4>\uE009 ROOM ${esc(net.code)} · ${net.players.size + 1}/${net.max || 12}</h4>` + row(net.name || 'You', net.char, ' (you)' + (net.host ? ' · \uE066 HOST' : ''), 'me') + [...net.players.values()].map(p => row(p.name || 'Player', p.char, p.host ? ' · \uE066 HOST' : '', p.id)).join('')
         + (net.host && orig ? `<button id="give-host" style="margin-top:8px;width:100%;padding:10px;border:0;border-radius:12px;background:#f0b440;color:#111;font:900 13px 'Arial Black',Arial;cursor:pointer">\uE066 GIVE HOST BACK TO ${esc(orig.name || 'THEM').toUpperCase()}</button>` : '');
       const gb = pop.querySelector('#give-host'); if (gb) gb.onclick = (e) => { e.stopPropagation(); net.send({ t: 'giveHost', to: net.orig }); pop.classList.remove('on'); }; };
     $('mp-chip').addEventListener('click', (e) => { e.stopPropagation(); draw(); pop.classList.toggle('on'); });
@@ -2087,7 +2090,7 @@ body.mpon #vc-list.any { display: flex; }
     mute.classList.toggle('on', voice.muted); mute.textContent = voice.muted ? (c ? '\uE0B1' : '\uE0B1 MUTED') : '\uE0B0';
     const rows = []; if (voice.on) rows.push({ id: 'me', name: (net.name || 'You') + ' (you)', char: net.char, m: voice.muted });
     for (const [id, o] of voice.remoteOn) { const p = net.players.get(id); rows.push({ id, name: p ? p.name || 'Player' : 'Player', char: p && p.char, m: o.muted }); }
-    list.innerHTML = rows.map(r => `<div data-v="${String(r.id).replace(/"/g, '')}" class="${r.m ? 'mute' : ''}"><img src="./assets/portraits/${r.char === 'ronnie' || !r.char ? 'ronnie' : r.char}.webp" alt="">${r.m ? '\uE06D ' : '\uE06C '}<span></span></div>`).join('');
+    list.innerHTML = rows.map(r => `<div data-v="${String(r.id).replace(/"/g, '')}" class="${r.m ? 'mute' : ''}"><img src="./assets/portraits/${r.char === 'ronnie' || !r.char ? 'ronnie' : r.char}.webp" alt="">${r.m ? '\uE06D ' : '\uE06C '}${pcolDot(net, r.id)}<span></span></div>`).join('');
     [...list.children].forEach((d, i) => { d.querySelector('span').textContent = rows[i].name; d.querySelector('img').onerror = function () { this.style.visibility = 'hidden'; }; });
     list.classList.toggle('any', rows.length > 0);
     if (voice.err) { err.textContent = '\uE06C ' + voice.err; err.style.display = 'block'; clearTimeout(err._t); err._t = setTimeout(() => { err.style.display = 'none'; voice.err = ''; }, 4500); } };
@@ -2428,7 +2431,10 @@ class SquadPuppet {
   // NAME TAG: their character's face, their name, who they're playing as (and if they're the host), how big they've
   // got (the pips along the bottom), how good their connection is (the bars), and a green glow while they're talking
   drawTag() { const x = this.tagC.getContext('2d'), p = this.p, nm = (p.name || 'PLAYER').toUpperCase(), W = 400, H = 120; this.tagName = p.name; this.tagKey = this.tagState(); x.clearRect(0, 0, W, H);
-    const talk = this.speaking > 0.05, edge = this.tagRed ? '#ff3b3b' : talk ? '#a8d08d' : p.host ? '#f0b440' : '#5b7cff';
+    // (a player's own colour (pcolors.js) on their tag: their name in it, the tag's edge in it. In a team mode (Search &
+    // Destroy) the tag keeps the team's colour and theirs is a dot by the name: 2.31.283, a room can be twelve Aidans)
+    const pc = this.pcolNow(), team = this.tagTeam || null;
+    const talk = this.speaking > 0.05, edge = this.tagRed ? '#ff3b3b' : talk ? '#a8d08d' : team || pc || (p.host ? '#f0b440' : '#5b7cff');
     x.fillStyle = 'rgba(10,14,30,0.86)'; x.beginPath(); x.roundRect(5, 5, W - 10, H - 10, 26); x.fill(); x.lineWidth = talk ? 9 : 6; x.strokeStyle = edge; x.stroke();
     // their face
     const img = portrait(p.char, () => this.drawTag()), cx = 62, cy = H / 2, r = 42;
@@ -2437,9 +2443,11 @@ class SquadPuppet {
     if (p.host) { x.font = '30px sans-serif'; x.textAlign = 'center'; x.textBaseline = 'middle'; x.fillText('\uE066', cx + 30, cy - 34); }
     if (talk) { x.font = '28px sans-serif'; x.textAlign = 'center'; x.fillText('\uE06C', cx - 32, cy + 32); }
     // the name and who they are
-    const tx = 118, tw = W - tx - 62; x.textAlign = 'left'; x.textBaseline = 'middle'; x.fillStyle = '#f0b440'; let f = 40; do { x.font = `900 ${f}px Arial`; f -= 2; } while (x.measureText(nm).width > tw && f > 16); x.fillText(nm, tx, 38, tw);      // (a very long name squeezes in rather than run into the bars)
+    const tx = 118, tw = W - tx - 62, dot = team && pc ? 30 : 0; x.textAlign = 'left'; x.textBaseline = 'middle';
+    if (dot) { x.beginPath(); x.arc(tx + 11, 38, 11, 0, Math.PI * 2); x.fillStyle = pc; x.fill(); x.lineWidth = 3; x.strokeStyle = '#0a0e1e'; x.stroke(); }      // (their own colour, by their name)
+    x.fillStyle = team ? '#fff6e0' : pc || '#f0b440'; let f = 40; do { x.font = `900 ${f}px Arial`; f -= 2; } while (x.measureText(nm).width > tw - dot && f > 16); x.fillText(nm, tx + dot, 38, tw - dot);      // (a very long name squeezes in rather than run into the bars)
     const who = p.char === 'tommy' ? 'Tommy' : SQUAD_MP[p.char]?.name || this.c.name;
-    x.fillStyle = this.tagRed ? '#ff6b6b' : '#c9d3ff'; f = 21; const sub = (this.tagRed ? '\uE019 IMPOSTER · ' : p.host ? 'HOST · ' : '') + 'as ' + who; do { x.font = `700 ${f}px Arial`; f--; } while (x.measureText(sub).width > tw + 50 && f > 12); x.fillText(sub, tx, 70, tw + 50);
+    x.fillStyle = this.tagRed ? '#ff6b6b' : '#c9d3ff'; f = 21; const sub = (this.tagRed ? (team ? 'ENEMY · ' : '\uE019 IMPOSTER · ') : p.host ? 'HOST · ' : '') + 'as ' + who; do { x.font = `700 ${f}px Arial`; f--; } while (x.measureText(sub).width > tw + 50 && f > 12); x.fillText(sub, tx, 70, tw + 50);
     // how big they've got: ten pips
     const st = Math.max(0, Math.min(10, (p.pose && p.pose.st || 0) + 1));
     for (let i = 0; i < 10; i++) { x.fillStyle = i < st ? (i >= 7 ? '#ff5a36' : i >= 4 ? '#ffb020' : '#a8d08d') : 'rgba(255,255,255,0.18)'; x.beginPath(); x.roundRect(tx + i * 22, 90, 18, 12, 4); x.fill(); }
@@ -2448,7 +2456,8 @@ class SquadPuppet {
     for (let i = 0; i < 3; i++) { x.fillStyle = i < q ? col : 'rgba(255,255,255,0.2)'; const bh = 10 + i * 9; x.fillRect(W - 52 + i * 12, 44 - bh / 2 + 6, 8, bh); }
     this.tagTex.needsUpdate = true; }
   // what the tag shows (redrawn only when this changes)
-  tagState() { const p = this.p; return [p.name, p.char, p.host ? 1 : 0, this.tagRed ? 1 : 0, this.speaking > 0.05 ? 1 : 0, p.pose && p.pose.st || 0, this.tagNet || 3].join('|'); }
+  pcolNow() { return this.p.bot ? null : pcolOf(net, this.p.self ? 'me' : this.p.id); }
+  tagState() { const p = this.p; return [p.name, p.char, this.pcolNow(), this.tagTeam || '', p.host ? 1 : 0, this.tagRed ? 1 : 0, this.speaking > 0.05 ? 1 : 0, p.pose && p.pose.st || 0, this.tagNet || 3].join('|'); }
   // a chat message: a black speech bubble over their head (black, so you can tell it from the squad's white ones)
   chat(text) {
     if (!this.p.self) this.drawChat(text, 0);      // (typed chat isn't spoken)
@@ -2461,6 +2470,7 @@ class SquadPuppet {
     { const c = this.c, u = c.bubble && c.bubble.userData; if (u) { const t = c.headTop(_tagTop); t.y = Math.max(t.y, 0.3); u.head.copy(t); if (!c.bubble.visible) c.bubble.position.copy(t); u.tagTop = null; if (dt) c.tickBubble(dt); } }
     if (this.p.self) return; if (this.noTag || this.noTagWas) { this.tag.visible = !this.noTag; this.noTagWas = this.noTag; }      // (noTag: Imposter has no names over anyone)
     if (this.p.name !== this.tagName) this.c.name = this.p.name || this.c.name;
+    { const pc = this.pcolNow(); if (pc || this.tagTeam) { this.c.color = this.tagTeam || pc; this.c.nameDot = this.tagTeam && pc ? pc : null; } }      // (their speech bubble's name tab: their colour, or their team's with their dot)
     const now = performance.now(); if (!(now < this.tagCheck)) { this.tagCheck = now + 400; const age = now - (this.p.at || now); this.tagNet = age < 600 ? 3 : age < 1600 ? 2 : 1; if (this.tagState() !== this.tagKey) this.drawTag(); }
     const h = this.c.rag.drawn(this.c.headPos(new THREE.Vector3())), d = h.distanceTo(player.head), k = THREE.MathUtils.clamp(d / 5, 1, 2.4);      // (further away, a bit bigger, so you can still read it)
     this.tag.scale.set(0.56 * k, 0.168 * k, 1); this.tag.position.set(h.x, h.y + 0.34 + 0.084 * k, h.z); this.tag.material.opacity = d > 30 ? Math.max(0, 1 - (d - 30) / 10) : 1;

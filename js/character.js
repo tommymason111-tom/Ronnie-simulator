@@ -280,9 +280,10 @@ export class Character {
     // (the words: bubbledom.js layoutBubble, the same as the page's own bubbles on a screen. The name's a bold tab in
     // their colour along the top (2.31.267: a small coloured name was hard to read); a room's chat has none, it's on their tag)
     const L = layoutBubble(text, chat, chat ? null : String(this.name || '').toUpperCase());
-    if (L.name) { g.font = `900 ${NAME.size}px ${BUBBLE_FONT}`; const nw = g.measureText(L.name).width + NAME.pad * 2;
+    if (L.name) { g.font = `900 ${NAME.size}px ${BUBBLE_FONT}`; const dot = this.nameDot ? 56 : 0, nw = g.measureText(L.name).width + NAME.pad * 2 + dot;
       g.fillStyle = this.color; roundRect(g, B.x + NAME.x, B.y + NAME.y, nw, NAME.h, NAME.h / 2); g.fill();
-      g.fillStyle = nameInk(this.color); g.textAlign = 'left'; g.textBaseline = 'middle'; g.fillText(L.name, B.x + NAME.x + NAME.pad, B.y + NAME.y + NAME.h / 2 + 2); }
+      if (dot) { g.beginPath(); g.arc(B.x + NAME.x + NAME.pad + 20, B.y + NAME.y + NAME.h / 2, 20, 0, Math.PI * 2); g.fillStyle = this.nameDot; g.fill(); g.lineWidth = 5; g.strokeStyle = '#111'; g.stroke(); }      // (a player in a team mode: their own colour, pcolors.js)
+      g.fillStyle = nameInk(this.color); g.textAlign = 'left'; g.textBaseline = 'middle'; g.fillText(L.name, B.x + NAME.x + NAME.pad + dot, B.y + NAME.y + NAME.h / 2 + 2); }
     const lines = (a, font, color) => { g.font = font; g.fillStyle = color; g.textAlign = 'center'; g.textBaseline = 'middle'; const lh = a.size * a.lineGap, top = B.y + a.y + (a.h - a.lines.length * lh) / 2;
       a.lines.forEach((l, i) => g.fillText(l, B.x + a.x + a.w / 2, top + lh * (i + 0.5))); };
     lines(L.say, `900 ${L.say.size}px ${BUBBLE_FONT}`, chat ? '#fff' : '#111');

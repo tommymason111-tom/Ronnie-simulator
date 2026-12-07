@@ -5,6 +5,7 @@
 // moves, and a name tag. The host is whoever started the room; joiners are sent to the same place and game.
 import * as THREE from 'three';
 import { heightOf } from './config.js';
+import { pcolAssign, pcolRecv } from './pcolors.js';      // (each player's own colour: the host hands them out)
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 
 export const RELAY = 'wss://ronnie-mp12.ronnie-sim.workers.dev';      // (the 12-player room server; the old 6-player one is ronnie-mp)
@@ -31,7 +32,7 @@ export const ROOM_ONLY = new Set(['welcome', 'join', 'leave', 'host', 'pong', 'o
 // snapshots, sent just after it handed hosting on, put things back where they'd been. (Prop Hunt, Search & Destroy, the
 // Boss Fight, the READY card and the lobby check who sent theirs themselves)
 export const HOST_ONLY = new Set(['snap', 'def', 'say', 'dir', 'end', 'stun', 'announce', 'coming', 'woke', 'hitby', 'restart', 'wx', 'pu', 'bbqS', 'bbqF',
-  'imStart', 'imDead', 'imBar', 'imMeet', 'imVoted', 'imRes', 'imRound', 'imSabOn', 'imSabOff', 'imFixed', 'imWin', 'imLobby', 'imSync', 'imNo']);
+  'imStart', 'imDead', 'imBar', 'imMeet', 'imVoted', 'imRes', 'imRound', 'imSabOn', 'imSabOff', 'imFixed', 'imWin', 'imLobby', 'imSync', 'imNo', 'pcol']);
 
 export { RemoteRonnie };
 // every message from the room is checked before the game sees it. Messages only come from other copies of this game,
@@ -60,7 +61,7 @@ const SCHEMA = {
   wake: { 'i!': 'num' }, woke: { 'i!': 'num' }, dir: { left: 'num', mode: 'str', hud: 'str' }, swing: { s: 'str', k: 'str' }, music: { vol: 'num', pos: 'num' }, tv: { vol: 'num', pos: 'num' },
   save: { 'd!': 'obj' }, emote: { e: 'str', x: 'num' }, char: { 'c!': 'str' }, chat: { 's!': 'str' }, say: { 'text!': 'str' }, stun: { who: 'id' }, coming: { who: 'id' }, setup: { place: 'str', mode: 'str' },
   songpart: { i: 'num', n: 'num', d: 'str' }, vidpart: { i: 'num', n: 'num', d: 'str' }, own: { 'nid!': 'id', id: 'id' }, grab: { 'nid!': 'id' }, gone: { 'nid!': 'id' }, end: { lines: 'arr' },
-  welcome: { players: 'arr' }, join: { 'id!': 'id' }, leave: { 'id!': 'id' }, host: { 'id!': 'id' },
+  welcome: { players: 'arr' }, pcol: { 'm!': 'obj' }, join: { 'id!': 'id' }, leave: { 'id!': 'id' }, host: { 'id!': 'id' },
   // BOSS FIGHT (boss.js): the host's word on the boss, its moves, a joiner's hit on it, a joiner's hearts
   bossS: { 'b!': 'str', 'hp!': 'num', 'mx!': 'num', ph: 'num', st: 'str', a: 'str', at: 'num', x: 'num', z: 'num', y: 'num', s: 'num', dy: 'num', mi: 'arr', tm: 'num', o: 'num' },
   bossA: { 'k!': 'str', x: 'num', y: 'num', z: 'num', x0: 'num', y0: 'num', z0: 'num', x1: 'num', z1: 'num', r: 'num', r0: 'num', d: 'num', w: 'num', fl: 'num', ph: 'num', s: 'str', a: 'str', it: 'str', ids: 'arr' },
@@ -176,20 +177,23 @@ export class Net {
         const listed = new Set(m.players.map(p => p.id));
         for (const id of [...this.players.keys()]) if (!listed.has(id)) this.drop(id);      // (anyone who left while we were away)
         for (const p of m.players) { const o = this.players.get(p.id); if (o) Object.assign(o, { name: p.name, host: p.host, char: p.char || o.char }); else this.players.set(p.id, { id: p.id, name: p.name, host: p.host, char: p.char || undefined }); }
+        if (this.host && this.players.size) this.pcolSendAll = true; pcolAssign(this);      // (the host: everyone's colour, kept for anyone still here)
         this.emit('welcome', m); this.emit('status', 'connected');
         if (again && wasHost !== this.host) this.emit('host', { id: this.hostId, name: this.hostName, why: 'back' }, wasHost);      // (hosting moved on while we were gone, or came to us)
         break; }
-      case 'join': { const o = this.players.get(m.id); if (o) o.name = m.name; else this.players.set(m.id, { id: m.id, name: m.name }); this.emit('join', m); break; }      // (the same player back again keeps their Ronnie: no second copy left standing)
-      case 'leave': this.drop(m.id); this.emit('leave', m); break;
-      case 'host': { const was = this.host; this.host = m.id === this.id; this.hostId = m.id; this.hostName = m.name || ''; for (const p of this.players.values()) p.host = p.id === m.id; this.emit('host', m, was); break; }
+      case 'join': { const o = this.players.get(m.id); if (o) o.name = m.name; else this.players.set(m.id, { id: m.id, name: m.name }); this.net0join(m); break; }      // (the same player back again keeps their Ronnie: no second copy left standing)
+      case 'leave': this.drop(m.id); pcolAssign(this); this.emit('leave', m); break;
+      case 'host': { const was = this.host; this.host = m.id === this.id; this.hostId = m.id; this.hostName = m.name || ''; for (const p of this.players.values()) p.host = p.id === m.id; if (this.host) { this.pcolSendAll = true; pcolAssign(this); } this.emit('host', m, was); break; }
       case 'pong': if (m.c) { const r = performance.now() - m.c; this.rtt = this.rtt ? this.rtt * 0.7 + r * 0.3 : r; } break;
       case 'refused': this.refused = String(m.why || '').slice(0, 12); break;      // (turned away at the door, and why: before the line closes)
       case 'bye': this.bye(m); break;
+      case 'pcol': if (m.f === this.hostId) { pcolRecv(this, m); this.emit('pcol', m); } break;
       default: {
-        if (HOST_ONLY.has(m.t) && m.f !== this.hostId) { this.notHost = (this.notHost || 0) + 1; break; } if (m.f && m.f !== this.id && !this.players.has(m.f) && this.status === 'on') { this.players.set(m.f, { id: m.f, name: m.name || '' }); this.emit('join', { id: m.f, name: m.name || '', quiet: true }); }      // (someone we missed coming in, e.g. while we were reconnecting: they're plainly here, so they're seen)
+        if (HOST_ONLY.has(m.t) && m.f !== this.hostId) { this.notHost = (this.notHost || 0) + 1; break; } if (m.f && m.f !== this.id && !this.players.has(m.f) && this.status === 'on') { this.players.set(m.f, { id: m.f, name: m.name || '' }); this.net0join({ id: m.f, name: m.name || '', quiet: true }); }      // (someone we missed coming in, e.g. while we were reconnecting: they're plainly here, so they're seen)
         const p = this.players.get(m.f); if (m.t === 'p' && p) pushPose(p, m, performance.now()); this.emit(m.t, m, p); }
     }
   }
+  net0join(m) { if (this.host) { this.pcolSendAll = true; pcolAssign(this); } this.emit('join', m); }      // (a newcomer: the host sends everyone's colours, theirs too)
   drop(id) { const p = this.players.get(id); if (p && p.avatar) p.avatar.dispose(); this.players.delete(id); }
   // the room closing this line, and why. 'replaced': this player came in again on another line. If that wasn't one of this
   // game's own tries, it's another tab or device, and this one stops (they used to knock each other out of the room for

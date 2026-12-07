@@ -25,7 +25,11 @@ class FakePlayer {
   constructor(code, i, relay, pid0) {
     const chars = Object.keys(SQUAD).filter(c => c !== 'ronnie');
     // (sessionStorage rs_fakechars = 'connor,ethan': the fakes play those, in turn: a room of chosen bodies, for tests)
-    let pick = null; try { const l = (sessionStorage.getItem('rs_fakechars') || '').split(',').filter(c => SQUAD[c]); if (l.length) pick = l[i % l.length]; } catch (e) {}
+    // (sessionStorage rs_fakesame = '1': every fake plays the same character as you (or 'aidan' etc.: that one), a room
+    // of twelve the same, 2.31.283; rs_fakedup = '1': each picks at random, two the same allowed, like real players)
+    let pick = null; try { const l = (sessionStorage.getItem('rs_fakechars') || '').split(',').filter(c => SQUAD[c]); if (l.length) pick = l[i % l.length];
+      const same = sessionStorage.getItem('rs_fakesame'); if (same) { const mine = (localStorage.getItem('rs_mp_char') || '').replace(/^aidano$/, 'aidan'); pick = SQUAD[same] ? same : SQUAD[mine] && mine !== 'ronnie' ? mine : 'aidan'; }
+      else if (!pick && sessionStorage.getItem('rs_fakedup') === '1') pick = chars[Math.floor(Math.random() * chars.length)]; } catch (e) {}
     const ch = pick || chars.find(c => c.toUpperCase().startsWith(NAMES[i % NAMES.length].slice(0, 4))) || chars[i % chars.length] || 'ethan';
     this.i = i; this.char = ch; this.name = `BOT ${NAMES[i % NAMES.length]}`; this.id = null; this.hostId = null; this.poses = new Map(); this.alive = true;
     this.pos = null; this.yaw = Math.random() * 6.28; this.path = []; this.waitT = rnd(0.5, 2); this.eatT = 0; this.t0 = performance.now();

@@ -127,9 +127,9 @@ export class EatOffHud {
     this.comboN = s.combo;
     // RANKED: the ladder; otherwise the tug of war against the score to beat
     const rk = !!(s.rows && s.rows.length); if (this.el.classList.contains('rk') !== rk) this.el.classList.toggle('rk', rk);
-    if (rk) { const k = s.rows.map(r => `${r.n}|${r.s}|${r.me ? 1 : 0}|${r.c || ''}`).join(',');
+    if (rk) { const k = s.rows.map(r => `${r.n}|${r.s}|${r.me ? 1 : 0}|${r.c || ''}|${r.col || ''}`).join(',');
       if (k !== this.ladK) { const myOld = this.myRank; this.ladK = k; this.myRank = s.rows.findIndex(r => r.me);
-        this.ladder.innerHTML = s.rows.slice(0, 6).map((r, i) => `<div class="lr${r.me ? ' me' : ''}${r.me && myOld != null && this.myRank < myOld ? ' up' : ''}"><span class="n">${i + 1}</span>${faceHTML(r.c || 'ronnie', 18, r.me ? '1.5px solid #060a22' : '1px solid #fff3d6')}<span class="nm">${esc(r.n).toUpperCase()}</span><b>${r.s}</b></div>`).join(''); }
+        this.ladder.innerHTML = s.rows.slice(0, 6).map((r, i) => `<div class="lr${r.me ? ' me' : ''}${r.me && myOld != null && this.myRank < myOld ? ' up' : ''}"><span class="n">${i + 1}</span>${faceHTML(r.c || 'ronnie', 18, r.me ? '1.5px solid #060a22' : '1px solid #fff3d6')}<span class="nm">${r.col ? `<i style="display:inline-block;width:7px;height:7px;border-radius:50%;background:${r.col};box-shadow:0 0 0 1px #060a22;margin-right:3px;vertical-align:1px"></i>` : ''}${esc(r.n).toUpperCase()}</span><b>${r.s}</b></div>`).join(''); }
       if (this.vsK) { this.vsK = ''; this.vs.classList.remove('on'); } return; }
     const me = s.me ?? 0, them = s.them, k = `${me}|${them}|${s.themName}|${s.meFace}|${s.themFace}`;
     if (k !== this.tugK) { const was = this.tugK ? +this.tugK.split('|')[0] : me; this.tugK = k;

@@ -57,7 +57,10 @@ function build(c, e) {
   const u = c.bubble.userData, chat = c.bubbleStyle === 'chat', L = layoutBubble(c.bubbleText || '', chat, chat ? null : String(c.name || '').toUpperCase());
   const fill = chat ? '#0c0c10' : '#ffffff', edge = chat ? '#ffffff' : c.color;
   e.box.style.background = fill; e.box.style.borderColor = edge; e.words.textContent = '';
-  if (L.name) { const n = document.createElement('div'); n.className = 'rsb-name'; n.textContent = L.name; n.style.background = c.color; n.style.color = nameInk(c.color); e.words.appendChild(n); }
+  if (L.name) { const n = document.createElement('div'); n.className = 'rsb-name'; n.textContent = L.name; n.style.background = c.color; n.style.color = nameInk(c.color);
+    // (a player in a team mode: the tab's their team's colour, their own's a dot by the name, pcolors.js)
+    if (c.nameDot) { const d = document.createElement('i'); d.className = 'rsb-dot'; d.style.cssText = `display:inline-block;width:calc(var(--s) * 40);height:calc(var(--s) * 40);border-radius:50%;background:${c.nameDot};box-shadow:0 0 0 calc(var(--s) * 5) #111;margin-right:calc(var(--s) * 16);vertical-align:middle`; n.prepend(d); }
+    e.words.appendChild(n); }
   const say = block('rsb-say', L.say); say.style.color = chat ? '#fff' : '#111'; e.words.appendChild(say);
   if (L.dir) e.words.appendChild(block('rsb-dir', L.dir));
   e.tail[0].setAttribute('fill', edge); e.tail[1].setAttribute('fill', fill); u.domLayout = L;
@@ -99,7 +102,7 @@ export function bubbleDom(chars, talk, cam, notes, W, H, dt = 1 / 60) {
     if (notes.some(q => q.x0 < box.x1 && q.x1 > box.x0 && q.y0 < box.y1 && q.y1 > box.y0)) u.underNote = UNDER_NOTE; else u.underNote = Math.max(0, (u.underNote || 0) - dt);
     if (u.underNote > 0) { sprite(s, true); if (e) hide(e); continue; }
     sprite(s, false); const el = e || elFor(c); seen.add(c);
-    const key = (c.bubbleStyle || '') + '|' + c.bubbleText + '|' + c.color + '|' + c.name; if (el.key !== key) { el.key = key; build(c, el); }
+    const key = (c.bubbleStyle || '') + '|' + c.bubbleText + '|' + c.color + '|' + c.name + '|' + (c.nameDot || ''); if (el.key !== key) { el.key = key; build(c, el); }
     const k = bw / BOX.w, dpr = window.devicePixelRatio || 1, rp = (v) => Math.round(v * dpr) / dpr;
     set(el, 'display', 'block'); set(el, '--s', (Math.round(k * 2e4) / 2e4) + 'px'); set(el, 'width', rp(bw) + 'px'); set(el, 'height', rp(bh) + 'px');
     set(el, 'transform', `translate(${rp(box.x0)}px, ${rp(box.y0)}px)`); set(el, 'opacity', String(Math.round(op * 100) / 100)); set(el, 'zIndex', String(u.domZ));

@@ -35,7 +35,8 @@ export function roundCard(g, d, t) {
     ticket(g, 24, y - rh / 2 + 1, 464, rh - 3, { col: r.me ? '#ffe9a8' : CREAM, edge: r.me ? '#c8901a' : 'rgba(122,15,15,0.5)' });
     g.strokeStyle = 'rgba(122,15,15,0.35)'; g.setLineDash([3, 3]); g.beginPath(); g.moveTo(340, y - rh / 2 + 4); g.lineTo(340, y + rh / 2 - 6); g.stroke(); g.setLineDash([]);
     const fr = rh / 2 - 4; face(g, r.img, 44, y - 1, fr, { ring: INK, lw: 1.5, grey: r.role === 'ghost' }); roleIcon(g, r.role, 44 + fr + 13, y - 1, Math.min(18, rh * 0.62));
-    say(g, r.name + (r.me ? ' (YOU)' : ''), 44 + fr + 26, y - 1, { size: Math.min(16, rh * 0.56), col: INK, align: 'left', maxW: 230 });
+    const dx = r.col ? 13 : 0; if (r.col) { g.beginPath(); g.arc(44 + fr + 31, y - 1, 5, 0, Math.PI * 2); g.fillStyle = r.col; g.fill(); g.lineWidth = 1.5; g.strokeStyle = 'rgba(0,0,0,0.6)'; g.stroke(); }      // (their own colour, pcolors.js) 
+    say(g, r.name + (r.me ? ' (YOU)' : ''), 44 + fr + 26 + dx, y - 1, { size: Math.min(16, rh * 0.56), col: INK, align: 'left', maxW: 230 - dx });
     say(g, (r.round > 0 ? '+' : '') + r.round, 380, y - 1, { size: Math.min(17, rh * 0.6), col: r.round > 0 ? '#1d7a2c' : r.round < 0 ? '#c4161c' : '#8a7fa8', maxW: 60 });
     coin(g, 456, y - 1, Math.min(13, rh * 0.44), String(r.total));
     g.restore(); });

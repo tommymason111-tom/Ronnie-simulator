@@ -9,7 +9,8 @@ import { sfx } from './audio.js';
 import { track } from './awards.js';
 import { rr, txt } from './impgames.js';
 import { MapView } from './minimap.js';
-import { svg } from './menuart.js';      // (drawn icons on its menus, not emoji)
+import { svg } from './menuart.js';
+import { pcolDot, pcolOf } from './pcolors.js';      // (each player's own colour: a dot by their name, the team's colour stays the team's)      // (drawn icons on its menus, not emoji)
 import { viewW, viewH } from './perf.js';      // (the screen's size without a layout)
 import { HP, GUNS, GUN, PRIMARIES, SIDEARMS, FREE_GUN, gunBars, drawGunArt, foodGuns, PERKS, money, newGun, TEAMS, SDW } from './sndkit.js';
 
@@ -21,6 +22,8 @@ const esc = (t) => String(t).replace(/[<>&"]/g, (c) => ({ '<': '&lt;', '>': '&gt
 const CARD_ART = new Map();      // (the shop cards' gun pictures, by look and gun)
 const pic = (c) => `./assets/portraits/${esc(String(c || 'ronnie').replace(/[^a-z0-9_]/gi, ''))}.webp`;
 const nm = (f) => esc(String(f.name || '').replace(/^\uE027 /, ''));
+// (a player's own colour, a dot by their username: never a bot's)
+function pdot(net, me, f) { return !f || f.bot || !net ? '' : pcolDot(net, f.id === me ? 'me' : f.id); }
 const SHOP_ORDER = [...PRIMARIES, ...SIDEARMS];
 const _v = new THREE.Vector3();
 
@@ -90,7 +93,8 @@ body.snd.flat #sd-top { display: flex; } #sd-top .bar { display: flex; align-ite
 body.snd.flat #sd-left { display: flex; } body.snd #chat-log { max-width: 27vw !important; }      /* (the chat lines keep to the left edge: the middle stays clear) */ body.sd-splash-on #sd-left, body.sd-splash-on #mm-mini, body.sd-picking #sd-left, body.sd-scoped #sd-left { visibility: hidden; }
 @media (max-aspect-ratio: 1/1) { body.compact-ui #sd-left { top: calc(max(10px, env(safe-area-inset-top)) + 116px); } }      /* (an upright phone: the notes go under the score bar, which needs the width) */
 #sd-note { display: flex; flex-direction: column; gap: 3px; align-items: flex-start; max-width: 100%; } #sd-note span { font-size: 10px !important; padding: 2px 8px !important; max-width: 100%; box-sizing: border-box; white-space: normal !important; word-break: keep-all; overflow-wrap: normal; line-height: 1.25; }      /* (a note too wide for the column goes onto a second line at a space: never cut off with ..., never split mid-word) */ #sd-note span.role.dead { white-space: nowrap !important; overflow: hidden; text-overflow: ellipsis; }
-#sd-feed { position: fixed; right: max(12px, calc(env(safe-area-inset-right) + 4px)); top: 170px; z-index: 43; display: none; flex-direction: column; gap: 2px; align-items: flex-end; pointer-events: none; font: 900 9px "Arial Black", Arial, sans-serif; color: #fff; max-width: calc(30vw - 8px); } body.snd.flat #sd-feed { display: flex; } body.sd-picking #sd-feed, body.sd-scoped #sd-feed { visibility: hidden; } #sd-feed > div { max-width: calc(30vw - 8px) !important; box-sizing: border-box; min-width: 0; }
+#sd-feed { position: fixed; right: max(12px, calc(env(safe-area-inset-right) + 4px)); top: 170px; z-index: 43; display: none; flex-direction: column; gap: 2px; align-items: flex-end; pointer-events: none; font: 900 9px "Arial Black", Arial, sans-serif; color: #fff; max-width: calc(30vw - 16px); } body.snd.flat #sd-feed { display: flex; } body.sd-picking #sd-feed, body.sd-scoped #sd-feed { visibility: hidden; } #sd-feed > div { max-width: calc(30vw - 8px) !important; box-sizing: border-box; min-width: 0; }
+@media (orientation: portrait) { #sd-feed { max-height: max(30px, calc(30vh - 172px)); overflow: hidden; } }      /* (an upright phone: never into the middle of the screen, where the round's banner is; main.js layout sets it from where the feed is put) */
 #sd-feed div { background: rgba(8,10,22,0.78); border-radius: 8px; padding: 3px 8px; overflow-wrap: anywhere; text-align: right; max-width: 100%; transition: opacity .8s; } #sd-feed div.me { border: 2px solid #f0b440; } #sd-feed div.old { opacity: 0; } #sd-feed .R { color: #ff8a70; } #sd-feed .B { color: #7cc4ff; } #sd-feed small { font-size: 10px; opacity: 0.85; }
 #sd-splash { position: fixed; left: 50%; top: calc(max(10px, env(safe-area-inset-top)) + 96px); transform: translateX(-50%); max-height: calc(30vh - 100px); overflow: hidden; z-index: 48; pointer-events: none; text-align: center; font-family: "Arial Black", Arial, sans-serif; display: none; width: min(560px, 90vw); }
 @media (max-aspect-ratio: 1/1) and (max-width: 700px) { #sd-splash .imgs, #sd-splash .mvp, #sd-splash .rec, #sd-splash .hist, #sd-splash p.sm { display: none !important; } #sd-splash > div { padding: 4px 10px !important; border-width: 3px !important; } #sd-splash h1 { font-size: 20px !important; } #sd-splash p { font-size: 11px !important; margin: 1px 0 !important; } }
@@ -387,7 +391,7 @@ export const UI = {
   renderBoard() {
     const el = this.boardEl, mt = this.myTeam(), rows = this.boardRows();
     const row = (f) => { const c = this.cash[f.id], carry = this.bomb.st === 'carried' && this.bomb.id === f.id && (f.team === mt || this.phase === 'over');
-      return `<tr class="${f.team}${f.id === this.me ? ' me' : ''}${f.alive || !this.inRound() ? '' : ' dead'}"><td class="n"><img src="${pic(f.char)}" alt="">${carry ? svg('bomb') : ''}${!f.alive && this.inRound() ? svg('skull') : ''}${nm(f)}${f.bot ? '<span class="bt">BOT</span>' : ''}</td><td>${f.k || 0}</td><td>${f.d || 0}</td><td>${f.mvp || 0}</td><td>${f.a || 0}</td></tr>`; };
+      return `<tr class="${f.team}${f.id === this.me ? ' me' : ''}${f.alive || !this.inRound() ? '' : ' dead'}"><td class="n"><img src="${pic(f.char)}" alt="">${carry ? svg('bomb') : ''}${!f.alive && this.inRound() ? svg('skull') : ''}${pdot(this.net, this.me, f)}${nm(f)}${f.bot ? '<span class="bt">BOT</span>' : ''}</td><td>${f.k || 0}</td><td>${f.d || 0}</td><td>${f.mvp || 0}</td><td>${f.a || 0}</td></tr>`; };
     const head = `<tr><th style="width:50%">PLAYER</th><th>K</th><th>D</th><th>${svg('star')}</th><th style="width:19%">A</th></tr>`;
     const team = (t) => `<div class="tt ${t}">${TM(t)}${TEAMS[t].short} · ${t === this.att ? 'ATTACK' : 'DEFENCE'}</div><table>${head}${rows[t].map(row).join('')}</table>`;
     el.innerHTML = `<div class="hd"><span class="R">${TM('R')} ${this.sc.R}</span><div><small>ROUND ${this.round} · FIRST TO ${this.win}</small>SCOREBOARD</div><span class="B">${this.sc.B} ${TM('B')}</span></div><div class="hist">${this.histHtml()}</div>${team(mt === 'B' ? 'B' : 'R')}${team(mt === 'B' ? 'R' : 'B')}`;
@@ -400,7 +404,7 @@ export const UI = {
     const m = this.overMsg || {}, win = m.win === 'B' ? 'B' : 'R', mt = this.myTeam(), rows = this.boardRows(), room = !!this.net.connected, boss = !room || !!this.net.host;
     const st0 = m.st && Array.isArray(m.st[this.me]) ? m.st[this.me] : [], st = (i) => Number.isFinite(st0[i]) ? st0[i] : 0;
     // (simple and big: the winners, then each team in its colours, best first: name, kills, deaths, MVP stars. MORE adds assists and the bomb)
-    const row = (f) => `<tr class="${f.team}${f.id === this.me ? ' me' : ''}"><td class="n">${f.id === this.me ? '\uE004 ' : ''}${nm(f)}${f.bot ? '<span class="bt">BOT</span>' : ''}</td><td class="k">${f.k || 0}</td><td>${f.d || 0}</td><td class="x">${f.a || 0}</td><td class="x">${(f.pl || 0) + (f.df || 0)}</td><td>${f.mvp ? svg('star') + f.mvp : ''}</td></tr>`;
+    const row = (f) => `<tr class="${f.team}${f.id === this.me ? ' me' : ''}"><td class="n">${f.id === this.me ? '\uE004 ' : ''}${pdot(this.net, this.me, f)}${nm(f)}${f.bot ? '<span class="bt">BOT</span>' : ''}</td><td class="k">${f.k || 0}</td><td>${f.d || 0}</td><td class="x">${f.a || 0}</td><td class="x">${(f.pl || 0) + (f.df || 0)}</td><td>${f.mvp ? svg('star') + f.mvp : ''}</td></tr>`;
     const head = `<tr><th style="width:52%">PLAYER</th><th>KILLS</th><th>DEATHS</th><th class="x">ASSISTS</th><th class="x">${svg('bomb')}</th><th>MVP</th></tr>`;
     const team = (t) => `<div class="tt ${t}"><b>${TM(t)}${TEAMS[t].short}</b><b>${this.sc[t]}</b></div><table class="${t}">${head}${rows[t].map(row).join('')}</table>`;
     const aw = (Array.isArray(m.aw) ? m.aw : []).slice(0, 3).filter(Array.isArray).map(a => `<span>${svg('medal')} ${esc(a[1])}: ${esc(String(this.nameOf(String(a[2]))).replace(/^\uE027 /, ''))}</span>`).join('');
@@ -429,7 +433,8 @@ export const UI = {
       const rows = this.boardRows(), mt = this.myTeam(); let y = 82;
       for (const t of [mt === 'B' ? 'B' : 'R', mt === 'B' ? 'R' : 'B']) { g.fillStyle = TEAMS[t].col; rr(g, 14, y, 484, 22, 8); g.fill(); txt(g, `${TEAMS[t].short}   K   D   A   PLANTS   MVP`, 256, y + 11, 13, '#fff'); y += 28;
         for (const f of rows[t]) { if (f.id === this.me) { g.fillStyle = 'rgba(240,180,64,0.18)'; g.fillRect(14, y - 2, 484, 24); } g.globalAlpha = f.alive || !this.inRound() ? 1 : 0.5;
-          txt(g, `${f.alive || !this.inRound() ? '' : 'X '}${String(f.name).replace(/^\uE027 /, '')}${f.bot ? ' (BOT)' : ''}`, 22, y + 10, 14, '#fff', 'left', 230); [f.k, f.d, f.a, (f.pl || 0) + (f.df || 0), f.mvp].forEach((v, j) => txt(g, String(v || 0), 300 + j * 44, y + 10, 14, '#fff'));
+          const pc = f.bot ? null : pcolOf(this.net, f.id === this.me ? 'me' : f.id); if (pc) { g.beginPath(); g.arc(25, y + 10, 5, 0, Math.PI * 2); g.fillStyle = pc; g.fill(); }      // (their own colour)
+          txt(g, `${f.alive || !this.inRound() ? '' : 'X '}${String(f.name).replace(/^\uE027 /, '')}${f.bot ? ' (BOT)' : ''}`, pc ? 36 : 22, y + 10, 14, '#fff', 'left', 216); [f.k, f.d, f.a, (f.pl || 0) + (f.df || 0), f.mvp].forEach((v, j) => txt(g, String(v || 0), 300 + j * 44, y + 10, 14, '#fff'));
           g.globalAlpha = 1; y += 24; } y += 6; } };
     s.down = () => {}; s.move = () => {}; s.up = () => {}; s.update = () => {};
     return s;
@@ -551,7 +556,7 @@ export const UI = {
   pop(s, col) { const e = this.popEl; if (!e) return; e.textContent = s; e.style.color = col || '#fff'; e.className = ''; void e.offsetWidth; e.className = 'on'; },
   multiKill(n) { if (n < 2) return; const s = SDW.multi[Math.min(5, n)]; sfx('sd_multi', null, 0.9); track('sdMulti'); if (this.g.renderer.xr.isPresenting) { this.g.showBanner(s, ''); return; } const e = this.multiEl; if (!e) return; e.textContent = s; e.className = ''; void e.offsetWidth; e.className = 'on'; },
   feed(html, mine) { const d = document.createElement('div'); d.innerHTML = html; if (mine) d.className = 'me'; this.feedEl.prepend(d); const most = innerWidth < 760 || innerHeight < 500 ? 3 : 5; while (this.feedEl.children.length > most) this.feedEl.lastChild.remove(); setTimeout(() => d.classList.add('old'), 6500); setTimeout(() => d.remove(), 7400); },
-  feedKill(K, V, ico, hs, as) { const n = (f) => `<span class="${f.team}">${esc(f.name.replace(/^\uE027 /, '\uE027'))}</span>`; const ass = as && as.length ? ` <small>+ ${as.map(a => esc(a.name.replace(/^\uE027 /, ''))).join(', ')}</small>` : '';
+  feedKill(K, V, ico, hs, as) { const n = (f) => `${pdot(this.net, this.me, f)}<span class="${f.team}">${esc(f.name.replace(/^\uE027 /, '\uE027'))}</span>`; const ass = as && as.length ? ` <small>+ ${as.map(a => esc(a.name.replace(/^\uE027 /, ''))).join(', ')}</small>` : '';
     this.feed(K ? `${n(K)}${ass} ${ico}${hs ? '\uE06A' : ''} ${n(V)}` : `${ico} ${n(V)}`, (K && K.id === this.me) || V.id === this.me || (as || []).some(a => a.id === this.me)); },
   // (scr: a menu-type screen, the round's end or the death recap, rather than a passing popup; ms 0: up until something else shuts it)
   splash(col, html, ms, scr) { const sp = this.splashEl; if (!sp) return; if (scr) this.only(scr); this.scr = scr || null; sp.style.color = col; sp.style.setProperty('--sp-ac', sp.style.color); sp.innerHTML = `<div>${html}</div>`; sp.classList.toggle('scr', !!scr); sp.classList.remove('on'); void sp.offsetWidth; sp.classList.add('on'); clearTimeout(this.splashT); if (ms !== 0) this.splashT = setTimeout(() => { sp.classList.remove('on'); this.scr = null; }, ms || 2500); },
