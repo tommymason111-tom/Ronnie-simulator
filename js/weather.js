@@ -248,11 +248,11 @@ const SKY_FS = `uniform vec3 uSun, uMoon, uZen, uHor, uFogCol, uSunCol, uCloudLi
       add += vec3(0.25, 0.28, 0.38) * uStars * 0.12 * (1.0 - smoothstep(0.0, 0.55, abs(dot(d, normalize(vec3(0.3, 0.6, -0.74)))))) * fbm(d.xz * 9.0 / (h + 0.3));   // the milky way
     }
     if (uMoonK > 0.003) { float md = dot(d, uMoon);
-      vec2 mu = vec2(dot(d, normalize(cross(uMoon, vec3(0.0, 1.0, 0.0)))), d.y - uMoon.y) * 90.0;
-      float disc = smoothstep(0.99962, 0.99972, md);
+      vec2 mu = vec2(dot(d, normalize(cross(uMoon, vec3(0.0, 1.0, 0.0)))), d.y - uMoon.y) * 45.0;
+      float disc = smoothstep(0.99895, 0.99910, md);
       float crater = 0.78 + 0.22 * noise(mu * 1.6 + 4.0) - 0.15 * smoothstep(0.55, 0.7, noise(mu * 0.9));
-      add = mix(add, vec3(0.95, 0.94, 0.86) * crater * 1.15, disc * uMoonK); keep *= 1.0 - disc * uMoonK;
-      add += vec3(0.35, 0.4, 0.55) * (pow(max(md, 0.0), 900.0) * 0.6 + pow(max(md, 0.0), 60.0) * 0.12) * uMoonK; }
+      add = mix(add, vec3(0.98, 0.96, 0.88) * crater * 1.3, disc * uMoonK); keep *= 1.0 - disc * uMoonK;
+      add += vec3(0.4, 0.46, 0.62) * (pow(max(md, 0.0), 700.0) * 0.7 + pow(max(md, 0.0), 40.0) * 0.2 + pow(max(md, 0.0), 8.0) * 0.04) * uMoonK; }
     // clouds: a high layer drifting with the wind, thickening into overcast
     if (h > -0.02 && uCover > 0.01) {
       vec2 uv = d.xz / (max(h, 0.0) + 0.14) * 1.25 + uDrift;
@@ -547,7 +547,7 @@ export function setupWeather({ renderer, scene, room, camera, place }) {
 
   // ---------------------------------------------------------------- per frame
   const sunDir = new THREE.Vector3(0, 1, 0), moonDir = new THREE.Vector3(0, 1, 0), tmpV = new THREE.Vector3();
-  const C = { night: { zen: v3(0.004, 0.007, 0.022), hor: v3(0.02, 0.03, 0.065) }, dusk: { zen: v3(0.12, 0.17, 0.38), hor: v3(1.0, 0.5, 0.24) } };
+  const C = { night: { zen: v3(0.02, 0.04, 0.13), hor: v3(0.06, 0.10, 0.24) }, dusk: { zen: v3(0.12, 0.17, 0.38), hor: v3(1.0, 0.5, 0.24) } };
   const cBuf = { a: new THREE.Color(), b: new THREE.Color() };
   let lastSend = 0, sentKey = '', sentTod = 0;
   function retarget(type, quick) { if (!WEATHERS[type]) return; S.type = type; S.blendRate = quick ? 1 / 6 : 1 / 25; }
@@ -582,7 +582,7 @@ export function setupWeather({ renderer, scene, room, camera, place }) {
 
     // where the sun and moon are
     const tod = S.hold ?? S.tod;      // (hold: a cutscene's own time of day, here only: Imposter's throw-out is always at night)
-    skyDir(tod, 5, PL.south || [0, 1], sunDir); skyDir((tod + 0.5) % 1, 12, PL.south || [0, 1], moonDir);
+    skyDir(tod, 5, PL.south || [0, 1], sunDir); skyDir((tod + 0.5) % 1, 12, PL.south || [0, 1], moonDir); if (moonDir.y > 0) { moonDir.y = Math.min(moonDir.y * 0.5, 0.42); moonDir.normalize(); }      // (the moon rides low enough to be in view when you look about, not straight overhead)
     const el = sunDir.y, day = smooth(-0.1, 0.2, el), twi = smooth(-0.26, 0.04, el), golden = smooth(0.34, 0.03, el) * smooth(-0.12, 0.0, el), night = 1 - twi;
     const cloud = P.cloud, dark = P.dark, fogK = clamp01(P.fog + P.rain * 0.12 + P.snow * 0.2), moonUp = smooth(-0.02, 0.15, moonDir.y);
     const clearSky = 1 - cloud * 0.92;
@@ -590,7 +590,7 @@ export function setupWeather({ renderer, scene, room, camera, place }) {
     let dayCol = mixc(v3(1, 1, 1), v3(1.0, 0.76, 0.52), golden * clearSky);
     dayCol = mixc(dayCol, v3(0.86, 0.88, 0.92), cloud * 0.6); dayCol = mulc(dayCol, 1 - dark * 0.4 - fogK * 0.05);
     if (P.heat > 0.01) dayCol = mixc(dayCol, v3(1.08, 1.0, 0.86), P.heat);
-    const nightCol = mulc(v3(0.14, 0.17, 0.3), (1 - cloud * 0.3) * (1 - dark * 0.35) * (0.75 + moonUp * 0.35));
+    const nightCol = mulc(v3(0.34, 0.41, 0.68), (1 - cloud * 0.3) * (1 - dark * 0.35) * (0.85 + moonUp * 0.3));
     const outCol = mixc(nightCol, dayCol, twi * (0.55 + 0.45 * day));
     const lampK = smooth(0.12, -0.06, el) + dark * 0.35;
     const dim = scene.userData.wxDim ? 1 : 0;
@@ -603,7 +603,7 @@ export function setupWeather({ renderer, scene, room, camera, place }) {
     fogCol = mixc(fogCol, v3(0.62, 0.65, 0.7), cloud * 0.7); fogCol = mixc(fogCol, v3(0.78, 0.79, 0.8), P.fog * 0.6);
     fogCol = mixc(fogCol, v3(1.0, 0.62, 0.38), golden * clearSky * 0.55); fogCol = mulc(fogCol, (1 - dark * 0.55));
     if (P.heat > 0.01) fogCol = mixc(fogCol, v3(0.95, 0.88, 0.72), P.heat * 0.5);
-    fogCol = mixc(v3(0.018, 0.024, 0.045), fogCol, twi * (0.25 + 0.75 * day) + 0.02);
+    fogCol = mixc(v3(0.05, 0.075, 0.15), fogCol, twi * (0.25 + 0.75 * day) + 0.02);
 
     // ---- every lit surface
     U.wxA.z = S.t; U.wxA.w = acc.flash * 0.9 * (dim ? 0.2 : 1);
@@ -624,7 +624,7 @@ export function setupWeather({ renderer, scene, room, camera, place }) {
       void lightDir;
       let I, col;
       const sunLight = sunUp * (1 - cloud * 0.78) * (1 - dark * 0.4) * (1 + P.heat * 0.25);
-      const moonLight = (1 - sunUp) * moonUp * 0.22 * (1 - cloud * 0.8);
+      const moonLight = (1 - sunUp) * moonUp * 0.6 * (1 - cloud * 0.8);
       if (outdoor) { I = sun0.I * (sunLight * (1 + golden * 0.15) + moonLight); col = mixc(mixc(v3(sun0.col.r, sun0.col.g, sun0.col.b), v3(1.0, 0.62, 0.32), golden * 0.85), v3(0.55, 0.65, 1.0), 1 - sunUp); }
       else { const lo = PL.sunLo ?? 0.5; I = sun0.I * (lo + (1 - lo) * sunUp * (1 - cloud * 0.6) * (1 - dark * 0.5)); col = mixc(mixc(v3(sun0.col.r, sun0.col.g, sun0.col.b), v3(1.0, 0.7, 0.45), golden * 0.7), v3(0.6, 0.68, 1.0), (1 - sunUp) * 0.8); }
       I += acc.flash * (outdoor ? 2.2 : 0.6) * sun0.I / Math.max(0.5, sun0.I);
