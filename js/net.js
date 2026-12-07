@@ -118,7 +118,7 @@ export class Net {
     clearInterval(this.ping); this.ping = setInterval(() => {      // every 2s: the ping display, and a check the line's still alive
       const now = performance.now(), stalled = now - (this.lastTick || now) > 3500; this.lastTick = now;
       if (stalled) this.lastMsg = Math.max(this.lastMsg || 0, now - 2000);      // (this page was frozen, e.g. loading a level: that silence was ours, not the line's)
-      if (this.connected) { this.ws.send(JSON.stringify({ t: 'ping', c: Math.round(now) }));
+      if (this.connected) { this.pingNow(now);
         if (this.id && this.status === 'on' && now - (this.lastMsg || 0) > 7000) this.lost(true); } }, 2000);
     this.open();
     // (given up on: the line is closed too. Left open, a slow line got in later anyway, and everyone in the room had a
@@ -131,8 +131,13 @@ export class Net {
     const ws = this.ws = new WebSocket(`${this.relay}/room/${this.code}?name=${encodeURIComponent(this.name)}${pid ? '&pid=' + pid : ''}&c=${cn}`);
     // getting back in after a drop: a try that's still not in after a few seconds (made while the line was down, it hangs on
     // the phone's own retries, the next one up to half a minute after the line's back) is dropped and a fresh one made
-    if (this.status === 'reconnecting') { clearTimeout(this.openT); this.openT = setTimeout(() => { if (this.ws !== ws || this.status !== 'reconnecting') return;
-      ws.onclose = ws.onmessage = ws.onerror = null; try { ws.close(); } catch (e) {} this.ws = null; this.lost(); }, Math.min(15000, 4000 + 2000 * this.tries)); }
+    // (but not one the page held up meanwhile (loading a level: its timer comes late, the try's own news queued behind it),
+    // nor one that's open, the room's welcome on its way: each gets its time again, three times at most)
+    if (this.status === 'reconnecting') { const ms = Math.min(15000, 4000 + 2000 * this.tries); let due = performance.now() + ms, again = 0;
+      const check = () => { if (this.ws !== ws || this.status !== 'reconnecting') return;
+        if ((performance.now() - due > 1500 || ws.readyState === 1) && again++ < 3) { due = performance.now() + ms; this.openT = setTimeout(check, ms); return; }
+        ws.onclose = ws.onmessage = ws.onerror = null; try { ws.close(); } catch (e) {} this.ws = null; this.lost(); };
+      clearTimeout(this.openT); this.openT = setTimeout(check, ms); }
     // (who sent it is what the room put at the very front: {"f":"<their id>",... A message that carried its own "f" (the
     // Boss Fight's drops, Ian's food) came out as from someone who isn't here: a nameless extra player in everyone's game,
     // holding up every READY card, and the host's own word ignored as not the host's)
@@ -165,6 +170,12 @@ export class Net {
   off() { this.status = 'off'; this.emit('status', 'disconnected'); for (const id of [...this.players.keys()]) this.drop(id); }
   leave() { for (const o of this.stale || []) try { o.close(); } catch (e) {} this.stale = []; this.wanted = false; clearTimeout(this.retryT); clearTimeout(this.openT); clearInterval(this.ping); if (this.ws) { const w = this.ws; this.ws = null; try { w.close(); } catch (e) {} } for (const id of [...this.players.keys()]) this.drop(id); this.status = 'off'; }
   send(m) { if (this.connected) this.ws.send(JSON.stringify(m)); }
+  // (a ping says while this page is loading a game: building a level holds the page up in one go (seconds on a phone), so
+  // nothing at all is heard from it meanwhile, and a room that takes out lines silent for long leaves it be (busy: up to
+  // that many seconds). Old rooms answer it as any ping)
+  pingNow(now = performance.now()) { if (!this.connected) return; const busy = this.loading && now - this.loading < 300000;
+    this.ws.send(JSON.stringify(busy ? { t: 'ping', c: Math.round(now), busy: 180 } : { t: 'ping', c: Math.round(now) })); }
+  loadingNow(on = true) { this.loading = on ? performance.now() : 0; this.pingNow(); }
   // (one message that trips a bug mustn't take the game down: it's caught, reported once, and the game carries on)
   emit(k, ...a) { const f = this.on[k]; if (!f) return; try { f(...a); } catch (e) { const n = (this.emitErrs = this.emitErrs || {}); if (!n[k]) { n[k] = 1; try { window.__crash && window.__crash('caught', e, { where: 'net ' + String(k).slice(0, 16) }); } catch (e2) {} } } }
   handle(m) {

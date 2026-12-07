@@ -126,6 +126,18 @@ export default async function () {
         C.ok(w.host === 'frienddd' && w.friend, `a player's message dressed up as the room's own was believed: host ${w.host}, friend still in: ${w.friend}`);
         C.ok(w.dirOther !== 777 && w.dirHost === 555, `the host's clock was taken from a player who isn't the host (${w.dirOther}), or not from the host (${w.dirHost})`);
         C.ok(w.ownTry === 'reconnecting' && w.otherTab[0] === 'off' && !w.otherTab[1] && w.otherTab[2] === 'replaced', `taken over by another tab, or by its own try: ${JSON.stringify(w)}`);
+        // a try to get back in that the page held up (loading a level: its timer comes late, its news queued behind) gets its
+        // time again; one that's simply hanging is dropped after its time and a fresh one made (2.31.292)
+        const tr = await p.evaluate(async () => {
+          const n = RS.net, Real = window.WebSocket, c = { made: 0, closed: 0 };
+          window.WebSocket = class { constructor(u) { this.url = u; this.readyState = 0; c.made++; } send() {} close() { this.readyState = 3; c.closed++; } };
+          try { n.wanted = true; n.id = 'meeeeeee'; n.status = 'reconnecting'; n.tries = 0; n.lostAt = performance.now(); n.relay = 'ws://pretend'; n.open();
+            const t = performance.now(); while (performance.now() - t < 6500) { /* held up */ }
+            await new Promise(r => setTimeout(r, 300)); const held = { ...c }, t1 = performance.now();
+            while (c.made < 2 && performance.now() - t1 < 20000) await new Promise(r => setTimeout(r, 200));      // (its time, three more at most, then a fresh try)
+            return { held, after: { ...c } };
+          } finally { window.WebSocket = Real; n.leave(); } });
+        C.ok(tr.held.closed === 0 && tr.after.closed >= 1 && tr.after.made >= 2, `a try to get back in that the page held up was dropped, or a hanging one never was: ${JSON.stringify(tr)}`);
       }
       const label = (asHost ? 'as host' : 'as guest') + (boss ? ' (boss fight)' : '');
       C.ok(!r.thrown.length, `${label}: ${r.thrown.length} hostile messages threw: ` + [...new Set(r.thrown.map(x => x.replace(/: .*/, m => m.slice(0, 90))))].slice(0, 8).join(' | '));

@@ -121,7 +121,9 @@ window.__memNet = (room, place) => {
   catch (e) { if (e && e.no3d) return; console.error('game', e); try { window.__crash && window.__crash('caught', e, { where: 'starting the game' }); } catch (er) {} try { window.__life.end(); } catch (er) {}
     // (it broke while it was being built: the loading screen's still up, so the page starts again behind it, into the same game. Never again and again)
     let again = false; try { again = sessionStorage.getItem('rs_buildfail') === SEL.place + '/' + SEL.mode; sessionStorage.setItem('rs_buildfail', SEL.place + '/' + SEL.mode); } catch (er) {}
-    if (!again) { window.__noNavCount = (window.__noNavCount || 0) + 1; location.replace(location.pathname + '?go=1&place=' + encodeURIComponent(SEL.place) + '&mode=' + encodeURIComponent(SEL.mode)); }
+    // (in a room, back into the room and its game, not on your own: the owner's iPhone, in a room of two, was put out of it
+    // just as its loading finished, 2026-12-07: menu.js __startAgain)
+    if (!again && !(window.__startAgain && window.__startAgain(SEL.place, SEL.mode, 'the game broke while it was built'))) { window.__noNavCount = (window.__noNavCount || 0) + 1; location.replace(location.pathname + '?go=1&place=' + encodeURIComponent(SEL.place) + '&mode=' + encodeURIComponent(SEL.mode)); }
     return; }
   try { sessionStorage.removeItem('rs_buildfail'); } catch (e) {}
   await left; GAME.exit = null;
@@ -1493,7 +1495,7 @@ document.addEventListener('visibilitychange', () => { if (document.hidden && pla
 
 // the loading screen goes once the first frame of the level has been drawn
 let loadShown = true;
-function hideLoading() { window.__crashStep = 'playing ' + (director.fullMode || director.mode || ''); if (!loadShown) return; loadShown = false; const ls = document.getElementById('loadscreen'); if (ls && ls.classList.contains('on')) { window.__ls && window.__ls('go'); setTimeout(() => { ls.classList.add('fade'); setTimeout(() => ls.classList.remove('on', 'fade'), 320); }, 220); } }
+function hideLoading() { window.__crashStep = 'playing ' + (director.fullMode || director.mode || ''); net.loading = 0;      /* (loaded: its pings stop saying so, net.js) */ if (!loadShown) return; loadShown = false; const ls = document.getElementById('loadscreen'); if (ls && ls.classList.contains('on')) { window.__ls && window.__ls('go'); setTimeout(() => { ls.classList.add('fade'); setTimeout(() => ls.classList.remove('on', 'fade'), 320); }, 220); } }
 const menuCam = new THREE.PerspectiveCamera(70, 1, 0.05, 40), menuShot = { t: 0, yaw: 0, dir: 1 };
 // ---------------- the pause menu in the headset ----------------
 // The phone's pause menu, drawn on a panel that floats in front of you: point a controller (or your hand) at a
@@ -2012,7 +2014,7 @@ net.char = net.char || (window.ronnieMP && window.ronnieMP.char().id) || 'ronnie
   net.on.whatgame = (m, p) => { if (net.host && p && p.id && !G.over) net.send({ t: 'setup', to: p.id, place: room.placeId, mode: hostMode(), warm: warm ? 1 : 0 }); };
   net.on.leave = () => { chip(); window.__rc && window.__rc.left(); }; net.on.status = () => chip();
   // (out of the room for good: the game carries on, on your own, and says so instead of the room chip just going)
-  net.on.gone = (why) => { chip(); showBanner('\uE060 ' + (why === 'replaced' ? 'OPEN ON ANOTHER TAB' : 'LOST THE ROOM'), why === 'replaced' ? 'THIS ROOM IS OPEN SOMEWHERE ELSE' : 'PLAYING ON YOUR OWN NOW'); };
+  net.on.gone = (why) => { chip(); try { sessionStorage.removeItem('rs_inroom'); } catch (e) {} showBanner('\uE060 ' + (why === 'replaced' ? 'OPEN ON ANOTHER TAB' : 'LOST THE ROOM'), why === 'replaced' ? 'THIS ROOM IS OPEN SOMEWHERE ELSE' : 'PLAYING ON YOUR OWN NOW'); };
   window.__rc = createReadyCheck({ net, start: (id) => startForAll(id), modeName: (id) => (PAUSE_MODES[id] ? PAUSE_MODES[id][1] : String(id).toUpperCase()), inVR: () => renderer.xr.isPresenting, portrait: (ch) => './assets/portraits/' + String(ch || 'ronnie').replace(/[^a-z0-9_]/gi, '') + '.webp' });
   // a new host (the old one left, or handed it over): everyone's told who; if it's you, your game takes over running
   // everything (the squad, the food, the game) from exactly where it was
@@ -2021,7 +2023,12 @@ net.char = net.char || (window.ronnieMP && window.ronnieMP.char().id) || 'ronnie
     if (m.id === net.id) G.handedOffAt = 0;
     if (m.id === net.id && !was) { mp.becomeHost(); window.__rc && window.__rc.becameHost(); director.imposter && director.imposter.becomeHost && director.imposter.becomeHost(); director.prophunt && director.prophunt.becomeHost(); director.snd && director.snd.becomeHost(); showBanner('\uE066 YOU\'RE THE HOST NOW', m.why === 'given' ? 'HANDED BACK TO YOU' : 'THE HOST LEFT: YOU\'RE RUNNING THE GAME'); }
     else if (m.id !== net.id) showBanner('\uE066 ' + String(m.name || 'SOMEONE').toUpperCase() + ' IS THE HOST', m.why === 'given' ? 'HOSTING WAS HANDED OVER' : 'THE HOST LEFT');
-    if (was && m.id !== net.id) mp.becomeGuest && mp.becomeGuest(); };
+    if (was && m.id !== net.id) mp.becomeGuest && mp.becomeGuest();
+    // (we were the host, and the room took us out for a moment (this page held up: building the level, the phone locked)
+    // and gave hosting to someone: ask for it back, as a page back from a reload does (menu.js rejoin). Whoever has it
+    // hands it straight back if they're waiting in the lobby (menu.js hostBack); one already running the game keeps it.
+    // Left alone, a mate whose page had started again sat in the lobby as the host, and never got into the game)
+    if (was && m.id !== net.id && m.why === 'back') { let n = 0; const ask = () => { if (net.host || G.over || ++n > 20) return; net.send({ t: 'hostBack' }); setTimeout(ask, 3000); }; ask(); } };
   // your progress (how big you've got, what you've eaten), kept by the room: drop out and come back, and it's yours again
   // the host's phone locked or went to another app: a phone stops the page, so everyone's game would stop with it.
   // Hand hosting on to the next player before it does (the room tells everyone; it can be handed back later)
@@ -2697,6 +2704,9 @@ renderer.domElement.addEventListener('webglcontextlost', (e) => { e.preventDefau
 renderer.domElement.addEventListener('webglcontextrestored', () => { window.__glLost = true;      // (a phone that dropped the graphics while the game was in the background: start again, back in your room, or the same place and game)
   // (in the menus, with no game on: not now. The next game's loading screen starts the page again behind it: menu.js)
   if (!GAME.busy) { window.__needReload = 'graphics'; return; }
+  // (behind the loading screen, back into the room and its game, or this place and game on your own: menu.js __startAgain)
+  try { const sel = window.__crashSel || {}, R = window.RS || {}, pl = (R.room && R.room.placeId) || sel.place, md = (R.director && R.director.fullMode) || sel.mode;
+    if (pl && md && window.__startAgain && window.__startAgain(pl, md, 'graphics')) return; } catch (e) {}
   window.__noNavCount = (window.__noNavCount || 0) + 1;
   try { const n = window.ronnieMP && window.ronnieMP.net, sel = window.__crashSel || {}, R = window.RS || {};
     if (n && n.connected && n.code) { location.href = location.pathname + '?lobby=' + encodeURIComponent(n.code) + '&u=' + Date.now(); return; }
