@@ -143,6 +143,15 @@ it curls short of the thing; "tuck": it folds into the palm; "extend": it stays 
   across it toward the thumb or the little finger, and from a fully open hand (the scans' own resting curl taken out
   first: some scans hold their fingers half bent); a precision grasp whose pads land far off opens its shape and
   comes in again. The try with the fewest misses wins, skin inside counted worst.
+- **Awkward scans** (2.31.275): fingers the scan has bent back (Chloe's, a quarter of a right angle at the knuckle) are
+  brought into line with the palm first, and bend that much further. With fewer than two fingers on it, the thing is
+  laid on the palm as that hand's palm really lies (the plane most of it and the fingers' roots rest on), or tipped up
+  off the wrist (a long thing held by its end otherwise lies back on a thick wrist, Oliver's). A hold kept off the
+  palm (an orange in the fingertips) is brought to the touch and then out by that much (the surface's distance is only
+  exact close to it, so the old way stopped at the edge of its box). A pinch kept off the pads by the fingers that
+  aren't pinching shuts those into the palm; one on fingers curled at rest is shaped from straight fingers. The thumb
+  is put on again when pulling the palm in left it off, and the ball of the thumb is never swung through a thin wall
+  (a paper cup's) into the hollow behind it.
 - **Picking it up**: the hand opens as it reaches (wider than the thing), then each digit closes in turn onto its
   fitted pose. Letting go opens it again.
 - **Held**: one fixed pose per item in the hand (the same however it was picked up, never spinning as the camera
@@ -168,8 +177,9 @@ it curls short of the thing; "tuck": it folds into the palm; "extend": it stays 
   flat hand round a pint fails it: 20.8 to 31.9 mm of hand inside the glass, the palm facing away or side on (Connor
   31.9 mm, Alfie 29.4 mm, Aidan 20.8 mm). Now: nothing inside, the palm 1.5 to 2 mm off it and facing it, every digit
   within 1.5 mm.
-- Every hold (2.31.274): 1927 of 1965 right; the deepest skin inside anything 4 mm (Ethan's thumb tip on a soft
-  drink at his mouth), every other one 3.7 mm or less. Ronnie, Connor, Ian, Aidan W and Ben hold everything right.
+- Every hold (2.31.275): 1944 of 1965 right (1927 in 2.31.274); the deepest skin inside anything 4 mm (Ethan's thumb
+  tip on a soft drink at his mouth), every other one 3.7 mm or less. Ronnie, Chloe, Connor, Dylan, Ian, Alfie, Aidan W,
+  Ben and Tommy hold everything right.
   Walking with two pints the wrist's skin stretches 1.1 to 1.8 times at most (it was up to 2.6 with the arm left
   swinging).
 - `tests/heldpose.test.mjs`: the same hold from three ways of picking it up, a full turn of the camera, the bitten
@@ -184,20 +194,17 @@ skin between them (Alfie's thumb lies along his palm; Aidan's first and middle f
 joins two digits, any hand that closes, a fist as much as a grip, stretches the skin between them. The hold never
 stretches it more than the character's own fist does, and a resting hand leaves the thumb where the scan has it.
 
-Still wrong (2.31.274, 38 of 1965, all on hands the scan made awkward: fingers half bent at rest, a thumb along the
-first finger, a knuckle line far off the wrist's):
+Still wrong (2.31.275, 21 of 1965, all on hands the scan made awkward: fingers half bent at rest, a thumb along the
+first finger, knuckles well behind the palm):
 
-- Chloe: an orange and a pain au chocolat with no finger on them; a croissant with the thumb off it (166 mm); a
-  banknote's thumb 36 mm off.
 - Aidan: a burger, an ice cream, a pain au chocolat at his mouth, a fishing rod, a mic and a spatula with the palm
-  3 to 13 mm off them; a pretzel with no finger on it.
-- Lewis: a beer bottle's thumb 6 mm off, a mic's 5 mm; one finger of four on a fishing rod.
-- Harry: no finger on a dart; the palm side on to a fishing rod; a phone in his left hand with the thumb 33 mm off.
+  3 to 13 mm off them (the ball of his thumb, which lies along his first finger, meets them first); a pretzel with no
+  finger on it.
+- Lewis: a beer bottle's thumb 6 mm off, a mic's 5 mm.
+- Harry: the palm side on to a fishing rod.
 - Noah: a burger and a pain au chocolat at his mouth, pancakes: the palm 3.3 to 3.7 mm off.
-- Oliver: a chocolate bar at his mouth 3.7 mm into his first finger; an ice cream with the palm side on; one finger
-  of four on a pain au chocolat.
-- Dylan: broccoli's thumb 5.7 mm off. Ethan: a soft drink at his mouth 4 mm into his thumb. Alfie: churros with the
-  palm facing away. Tommy: a banknote in his left hand with the thumb off it.
+- Oliver: a chocolate bar at his mouth 3.7 mm into his first finger; an ice cream with the palm side on.
+- Ethan: a soft drink at his mouth 4 mm into his thumb.
 
 ## Sources
 
