@@ -31,7 +31,7 @@ class FakePlayer {
       const same = sessionStorage.getItem('rs_fakesame'); if (same) { const mine = (localStorage.getItem('rs_mp_char') || '').replace(/^aidano$/, 'aidan'); pick = SQUAD[same] ? same : SQUAD[mine] && mine !== 'ronnie' ? mine : 'aidan'; }
       else if (!pick && sessionStorage.getItem('rs_fakedup') === '1') pick = chars[Math.floor(Math.random() * chars.length)]; } catch (e) {}
     const ch = pick || chars.find(c => c.toUpperCase().startsWith(NAMES[i % NAMES.length].slice(0, 4))) || chars[i % chars.length] || 'ethan';
-    this.i = i; this.char = ch; this.name = `BOT ${NAMES[i % NAMES.length]}`; this.id = null; this.hostId = null; this.poses = new Map(); this.alive = true;
+    this.i = i; this.char = ch; this.name = `BOT ${NAMES[i % NAMES.length]}${i >= NAMES.length ? ' ' + (Math.floor(i / NAMES.length) + 1) : ''}`; this.id = null; this.hostId = null; this.poses = new Map(); this.alive = true;
     this.pos = null; this.yaw = Math.random() * 6.28; this.path = []; this.waitT = rnd(0.5, 2); this.eatT = 0; this.t0 = performance.now();
     this.mode = null; this.ph = null; this.im = null; this.boss = null; this.sentAt = 0; this.last = '';
     const pid = this.pid = pid0 || Array.from({ length: 10 }, () => 'abcdefghjkmnpqrstuvwxyz23456789'[Math.floor(Math.random() * 31)]).join('');      // (the same id again after a page reload: the room knows it's the same player back)
@@ -206,7 +206,7 @@ export function startFakePlayers(code, n, relay = RELAY, pids = []) {
   const tick = () => { const now = performance.now(), dt = Math.min(0.1, (now - last) / 1000); last = now; for (const b of bots) { try { b.update(dt); } catch (e) { if (!b.warned) { b.warned = true; console.warn('fake player', e); } } } raf = requestAnimationFrame(tick); };      // (one fake player tripping up never stops the rest, or the game)
   const ctl = {
     bots, code,
-    set(k) { k = Math.max(0, Math.min(11, k | 0)); while (bots.length > k) bots.pop().stop(); while (bots.length < k) bots.push(new FakePlayer(code, bots.length, relay, pids[bots.length])); return bots.length; },
+    set(k) { k = Math.max(0, Math.min(19, k | 0)); while (bots.length > k) bots.pop().stop(); while (bots.length < k) bots.push(new FakePlayer(code, bots.length, relay, pids[bots.length])); return bots.length; },
     pids() { return bots.map(b => b.pid); },
     stop() { cancelAnimationFrame(raf); clearInterval(ctl.bg); while (bots.length) bots.pop().stop(); },
   };

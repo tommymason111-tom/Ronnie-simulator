@@ -1,12 +1,12 @@
 // DEVELOPER MODE'S TEST ROOM: the dev panel's MULTIPLAYER page opens a room (?devmp=N) and fills it with N fake players
 // (js/fakeplayers.js). Here, on a local room server: they all join and ready up (START unlocks), walk about once the
 // game's going, tap I'M READY on the host's ready card, and play along: in Prop Hunt the hiders turn into things and lock
-// in, in Imposter the crew do their jobs. The lobby's bar adds and takes them away. FAKES=4 (1 to 11)
+// in, in Imposter the crew do their jobs. The lobby's bar adds and takes them away. FAKES=4 (1 to 19)
 import { launch, newPage, sleep, checker } from './lib/game.mjs';
 import { startRoomHost } from './lib/roomhost.mjs';
 
 export default async function () {
-  const C = checker('fakeplayers'), N = Math.max(1, Math.min(11, Number(process.env.FAKES) || 4)), host = await startRoomHost(), b = await launch();
+  const C = checker('fakeplayers'), N = Math.max(1, Math.min(19, Number(process.env.FAKES) || 4)), host = await startRoomHost(), b = await launch();
   try {
     const p = await newPage(b, { width: 640, height: 400 });
     await p.addInitScript(() => { try { sessionStorage.setItem('rs_devmp_ok', '1'); } catch (e) {} });
@@ -18,10 +18,9 @@ export default async function () {
     C.ok(inRoom && r0.host === 'host' && r0.bar, `the test room didn't fill with ${N} ready fake players: ${JSON.stringify(r0)}`);
     console.log(`  room: ${r0.names.join(', ')}`);
     // the green bar: one more, one fewer
-    await ev(() => document.querySelector('#room-fakes [data-f="1"]').click());
-    const up = await p.waitForFunction((n) => window.ronnieMP.net.players.size === n, N + 1, { timeout: 30000 }).then(() => true, () => false);
-    await ev(() => document.querySelector('#room-fakes [data-f="-1"]').click());
-    const down = await p.waitForFunction((n) => window.ronnieMP.net.players.size === n, N, { timeout: 30000 }).then(() => true, () => false);
+    // (a full room of twenty, FAKES=19: one fewer first, then one more)
+    const one = async (d, n) => { await ev((d) => document.querySelector(`#room-fakes [data-f="${d}"]`).click(), d); return p.waitForFunction((n) => window.ronnieMP.net.players.size === n, n, { timeout: 30000 }).then(() => true, () => false); };
+    let up, down; if (N >= 19) { down = await one('-1', N - 1); up = await one('1', N); } else { up = await one('1', N + 1); down = await one('-1', N); }
     C.ok(up && down, `the lobby's + and − didn't add and take away a fake player (${up}, ${down})`);
     // into a game (the pub, free roam)
     await ev(() => document.getElementById('room-go').click()); await sleep(400);
@@ -63,6 +62,7 @@ export default async function () {
       C.ok(jobs, `Imposter: no fake crewmate did a job: ${JSON.stringify(st)}`);
       console.log(`  imposter: ${JSON.stringify(st)}`); }
     C.ok(!p.errors.length, 'page errors: ' + [...new Set(p.errors)].slice(0, 3).join(' | '));
+    await p.context().close();      // (its fake players stop too: nineteen of them still playing Imposter starved the pages below, FAKES=19)
     // the dev panel's request still opens the room when the address loses it on the way (an update reload, an old cached
     // page): it's in the tab's storage too (it used to land on the title screen and sit there)
     const q = await newPage(b, { width: 390, height: 844, mobile: true });

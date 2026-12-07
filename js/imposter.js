@@ -237,7 +237,7 @@ export class Imposter {
   hostDeal() {
     impOpts(); const list = this.roster();
     if (list.length < IMP.MIN_PLAYERS) { this.send('imLobby', { n: list.length }); this.toast(`NEED ${IMP.MIN_PLAYERS}+ PLAYERS (${list.length} HERE)`); return; }
-    let n = this.nImp; if (n > 1 && list.length < 5) n = 1;
+    let n = this.nImp; if (n > 1 && list.length < 5) n = 1; if (n === 2 && list.length >= 14) n = 3;      // (TWO IMPOSTERS in a room of fourteen to twenty: three, 2.31.293)
     const imps = shuffle(list.map(p => p.id)).slice(0, n), pool = TASKS.map(t => t.id), tasks = {};
     for (const p of list) tasks[p.id] = shuffle(pool).slice(0, IMP.TASKS_EACH);
     this.H = { killCD: new Map(imps.map(id => [id, IMP.START_CD + 4])), emerg: new Map(list.map(p => [p.id, IMP.EMERGS])), emergCD: IMP.EMERG_CD - 1, sabCD: 14, votes: null };
@@ -266,7 +266,7 @@ export class Imposter {
         if (why) { if (from === this.me) this.toast(why); else this.net.send({ t: 'imNo', to: from, why }); return; } H.emerg.set(from, H.emerg.get(from) - 1); }
       else { const b = this.bodies.find(b => b.id === m.body && !b.found); if (!b) return; }
       H.votes = new Map(); H.meetEnd = now() + IMP.MEET_T;
-      const seats = {}; this.roster().forEach((p, i) => { seats[p.id] = i % SEATS.length; });
+      const seats = {}; this.roster().forEach((p, i) => { seats[p.id] = i; });
       this.send('imMeet', { by: from, body: m.body || null, dur: IMP.MEET_T, seats, emerg: m.body ? null : H.emerg.get(from) });
     } else if (k === 'imV') {   // a vote
       if (this.phase !== 'meeting' || !P.alive || !H.votes || H.votes.has(from)) return;
@@ -682,8 +682,17 @@ body.imposter.flat #imp-tasks { display: block; } #imp-tasks.imp { border-color:
   doSpectate() { const live = [...this.players.values()].filter(p => p.alive && p.id !== this.me); if (!live.length) { this.spect = null; return; } const i = live.findIndex(p => p.id === this.spect); this.spect = i + 1 >= live.length ? null : live[i + 1].id; this.toast(this.spect ? `WATCHING ${this.nameOf(this.spect).toUpperCase()}` : 'FREE GHOST'); }
   toast(s) { this.g.words && this.g.words.show(s, this.g.player.head.clone().addScaledVector(this.g.player.fwd, 0.8).add({ x: 0, y: 0.1, z: 0 }), '#f0b440', 0.07, 1.4); }
   // move myself (keeps a VR player's place in their play space)
+  // a place round the bell: the sixteen seats, then (twenty in a room, 2.31.293) the free floor nearby furthest from
+  // everyone already placed (the same on every game: it's worked out from the pub's own floor plan)
+  seat(i) { i = Math.max(0, i | 0); if (i < SEATS.length) return SEATS[i];
+    const X = this.extraSeats || (this.extraSeats = []), nav = this.g.room && this.g.room.nav;
+    while (X.length <= i - SEATS.length) { const all = [...SEATS, ...X]; let best = null, bd = 0;
+      if (nav) for (let k = 0; k < nav.free.length; k++) { if (!nav.free[k]) continue; const c = nav.center(k); if (Math.hypot(c.x - CENTRE.x, c.y - CENTRE.z) > 3) continue;
+        const d = Math.min(...all.map(q => Math.hypot(q[0] - c.x, q[1] - c.y))); if (d > bd) { bd = d; best = [Math.round(c.x * 100) / 100, Math.round(c.y * 100) / 100]; } }
+      X.push(best || SEATS[X.length % SEATS.length]); }
+    return X[i - SEATS.length]; }
   teleport(x, z, yaw) { const P = this.g.player, cam = P.camera.getWorldPosition(new THREE.Vector3()); P.rig.position.x += x - cam.x; P.rig.position.z += z - cam.z; P.head.x = x; P.head.z = z; if (yaw !== undefined && P.flatMode) { P.flatYaw = yaw - P.rig.rotation.y; } }
-  respawnRing() { const list = this.roster(), i = Math.max(0, list.findIndex(p => p.id === this.me)), s = SEATS[i % SEATS.length]; this.teleport(s[0], s[1], Math.atan2(CENTRE.x - s[0], CENTRE.z - s[1]) + Math.PI); }
+  respawnRing() { const list = this.roster(), i = Math.max(0, list.findIndex(p => p.id === this.me)), s = this.seat(i); this.teleport(s[0], s[1], Math.atan2(CENTRE.x - s[0], CENTRE.z - s[1]) + Math.PI); }
 
   // ------------------------------------------------------------------ the big moments
   showRole() {
@@ -711,7 +720,7 @@ body.imposter.flat #imp-tasks { display: block; } #imp-tasks.imp { border-color:
     this.meeting = { by: m.by, body: m.body, end: now() + m.dur, voted: new Set(), myVote: null, pick: null, res: null };
     if (m.by === this.me && !m.body) this.emergLeft = m.emerg ?? 0;
     // everyone round the bell
-    const s = SEATS[(m.seats && m.seats[this.me]) ?? 0]; this.teleport(s[0], s[1], Math.atan2(CENTRE.x - s[0], CENTRE.z - s[1]) + Math.PI);
+    const s = this.seat((m.seats && m.seats[this.me]) ?? 0); this.teleport(s[0], s[1], Math.atan2(CENTRE.x - s[0], CENTRE.z - s[1]) + Math.PI);
     for (let i = 0; i < 3; i++) setTimeout(() => sfx('emergency', null, 1), i * 260); sfx('alarm', null, 0.6);
     const sp = this.splash; sp.style.color = m.body ? '#ffab40' : '#f0b440'; sp.style.setProperty('--sp-ac', sp.style.color);
     sp.style.color = m.body ? '#b3121a' : '#8a5a00'; sp.style.setProperty('--sp-ac', sp.style.color);

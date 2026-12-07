@@ -8,7 +8,7 @@ export const OPT_DEFS = [
   { k: 'food', ico: '\uE000', name: 'FOOD ABOUT', vals: [['less', 'LESS', 0.5], ['normal', 'NORMAL', 1], ['loads', 'LOADS', 1.6]], def: 'normal' },
   { k: 'pvp', ico: '\uE07D', name: 'PUNCH EACH OTHER', vals: [['off', 'OFF', 0], ['on', 'ON', 1]], def: 'on' },
   { k: 'botDiff', ico: '\uE027', name: 'BOT DIFFICULTY', vals: [['easy', 'EASY', 0], ['normal', 'NORMAL', 1], ['hard', 'HARD', 2]], def: 'normal' },
-  { k: 'max', ico: '\uE009', name: 'MAX PLAYERS', vals: [['4', '4', 4], ['6', '6', 6], ['8', '8', 8], ['12', '12', 12]], def: '12' },
+  { k: 'max', ico: '\uE009', name: 'MAX PLAYERS', vals: [['4', '4', 4], ['6', '6', 6], ['8', '8', 8], ['12', '12', 12], ['16', '16', 16], ['20', '20', 20]], def: '20' },
   // Imposter's own (Among Us style lobby settings)
   { k: 'kcd', ico: '\uE019', name: 'IMPOSTER: KILL COOLDOWN', vals: [['20', '20s', 20], ['30', '30s', 30], ['45', '45s', 45]], def: '30', imp: true },
   { k: 'jobs', ico: '\uE01A', name: 'IMPOSTER: JOBS EACH', vals: [['3', '3', 3], ['5', '5', 5], ['7', '7', 7]], def: '5', imp: true },

@@ -1119,7 +1119,7 @@ export class Director {
     net.on.rkask = (m, p) => { if (p && p.host) net.send({ t: 'rk', to: p.id, s: Math.round(this.stats.bulk), pid: devicePid(), n: net.name || 'Ronnie', c: net.char || 'ronnie' }); };
     net.on.rkL = (m, p) => { if (p && Number.isFinite(+m.s)) (this.rkLive || (this.rkLive = new Map())).set(p.id, { n: String(p.name || 'Player').slice(0, 16), s: Math.max(0, Math.min(1e6, Math.round(+m.s))) }); };
     net.on.rk = (m, p) => { if (this.rkRows && p && Number.isFinite(+m.s)) this.rkRows.set(p.id, { pid: String(m.pid || ''), n: String(m.n || 'Player').slice(0, 16), c: String(m.c || 'ronnie').slice(0, 12), s: Math.max(0, Math.round(+m.s)) }); };
-    net.on.rkres = (m, p) => { if (p && p.host && Array.isArray(m.rows)) this.showRanked(m.rows.slice(0, 12)); };
+    net.on.rkres = (m, p) => { if (p && p.host && Array.isArray(m.rows)) this.showRanked(m.rows.slice(0, 20)); };
   }
   rankedEnd(score) {
     const net = this.mp && this.mp.net; if (!net) return; this.rankedWire();

@@ -21,10 +21,10 @@ const INFO = {
   bulkoff: { ac: '#e39a35', vs: 'RONNIE vs THE CLOCK', stub: '1P', f: [['clock', '60 seconds'], ['fries', 'Eat everything'], ['trophy', 'Beat your best']] },
   bulkoff2:{ ac: '#e39a35', vs: 'PLAYER 1 vs PLAYER 2', stub: '2P', f: [['clock', '60s each'], ['pass', 'Pass and play'], ['trophy', 'Most eaten wins']] },
   bulkoffr:{ ac: '#cd8a4a', vs: 'EVERYONE vs EVERYONE', stub: 'ROOM', f: [['clock', '60 seconds'], ['crowd', 'Everyone at once'], ['medal', 'Your rating']] },
-  imposter: { ac: '#d8464a', vs: 'THE FAITHFUL vs THE IMPOSTER', stub: '3-12', f: [['knife', 'Find the imposter'], ['spanner', 'Do your jobs'], ['bell', 'Call a meeting']] },
-  prophunt: { ac: '#9a7ae0', vs: 'HIDERS vs SEEKERS', stub: '2-12', f: [['mask', 'Become anything'], ['magnifier', 'Find the hiders'], ['horn', 'Taunt for points']] },
+  imposter: { ac: '#d8464a', vs: 'THE FAITHFUL vs THE IMPOSTER', stub: '3-20', f: [['knife', 'Find the imposter'], ['spanner', 'Do your jobs'], ['bell', 'Call a meeting']] },
+  prophunt: { ac: '#9a7ae0', vs: 'HIDERS vs SEEKERS', stub: '2-20', f: [['mask', 'Become anything'], ['magnifier', 'Find the hiders'], ['horn', 'Taunt for points']] },
   boss:     { ac: '#c8323c', vs: 'THE SQUAD vs A GIANT MATE', stub: 'CO-OP', f: [['monster', 'Giant boss'], ['throw', 'Throw food'], ['coop', 'Solo or co-op']] },
-  snd:      { ac: '#e0832a', vs: 'ATTACKERS vs DEFENDERS', stub: '1-12', f: [['blaster', 'Buy guns'], ['bomb', 'Plant or defuse'], ['robot', 'Bots fill teams']] },
+  snd:      { ac: '#e0832a', vs: 'ATTACKERS vs DEFENDERS', stub: '1-20', f: [['blaster', 'Buy guns'], ['bomb', 'Plant or defuse'], ['robot', 'Bots fill teams']] },
   roam:     { ac: '#6cc0e0', vs: 'RONNIE vs NOBODY AT ALL', stub: 'SOLO', f: [['feet', 'Explore'], ['dove', 'No attacks'], ['infinity', 'No timer']] },
 };
 const info = (mode) => { mode = String(mode || '');

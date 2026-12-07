@@ -61,7 +61,7 @@ let SEL = null; if (window.ronnieMenu && window.ronnieMenu.then) window.ronnieMe
 const inGame = () => { const st = document.getElementById('start'); return !!(st && st.classList.contains('gone')); };
 function doing() {
   const menus = !inGame(), n = (window.ronnieMP && window.ronnieMP.net) || (window.RS && window.RS.net), inRoom = !!(n && n.connected && n.code && n.status === 'on');
-  const full = inRoom && (n.players ? n.players.size + 1 : 1) >= (n.max || 12), locked = !!(window.ronnieMP && window.ronnieMP.locked);
+  const full = inRoom && (n.players ? n.players.size + 1 : 1) >= (n.max || 20), locked = !!(window.ronnieMP && window.ronnieMP.locked);
   const d = window.RS && window.RS.director, mode = !menus && d ? (d.fullMode || d.mode || '') : '';
   return { s: menus ? (inRoom ? 'room' : 'menu') : 'game', room: inRoom ? n.code : '', open: inRoom && !full && !locked, mode: String(mode || '').slice(0, 16), place: !menus && (window.__crashSel || SEL) ? String((window.__crashSel || SEL).place || '').slice(0, 16) : '' };      // (__crashSel: the game picked last, menu.js; one page plays game after game, 2.31.261)
 }

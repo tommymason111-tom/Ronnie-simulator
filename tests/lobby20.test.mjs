@@ -1,7 +1,7 @@
-// A BUSY LOBBY, through the real room server (run locally). LOBBY12_ONLY=full,leave,back,spoof,ingame,ver,slow picks parts.
-//  full:  twelve in a room (four real games on upright phones, one a 12-letter name, and eight light players from
+// A BUSY LOBBY, through the real room server (run locally). LOBBY20_ONLY=full,leave,back,spoof,ingame,ver,slow picks parts.
+//  full:  twenty in a room (four real games on upright phones, one a 12-letter name, and sixteen light players from
 //         lib/bots.mjs): everyone's card on every phone, nothing off the side or covered (a long name pushed the third
-//         column off the screen), a guest's READY button says it's ready, START waits for everyone, the 13th is turned
+//         column off the screen), a guest's READY button says it's ready, START waits for everyone, the 21st is turned
 //         away and told the room's full (not to check their internet)
 //  leave: the host leaves the lobby: the next player really is the host (CHOOSE THE GAME, options, kick: a guest left
 //         holding hosting couldn't start anything), only the host's word on the game counts, and the game they start
@@ -24,13 +24,13 @@ import { startRoomHost } from './lib/roomhost.mjs';
 import { startBot } from './lib/bots.mjs';
 import WebSocket from 'ws';
 import { ev, openMenu, hostRoom, joinRoom, readyUp, pickGame, tapIn, freeRun } from './lib/room.mjs';
-const ONLY = (process.env.LOBBY12_ONLY || 'full,leave,back,spoof,ingame,ver,slow').split(',');
+const ONLY = (process.env.LOBBY20_ONLY || process.env.LOBBY12_ONLY || 'full,leave,back,spoof,ingame,ver,slow').split(',');
 const BTN = fs.readFileSync(new URL('./lib/btncheck.js', import.meta.url), 'utf8'), TXT = fs.readFileSync(new URL('./lib/textcheck.js', import.meta.url), 'utf8');
 const PHONE = { width: 390, height: 844, mobile: true };
 const lob = (p) => ev(p, () => ({ role: ronnieMP.role, host: !!(ronnieMP.net && ronnieMP.net.host), go: document.querySelector('#room-go').style.display !== 'none', ready: document.querySelector('#room-ready').style.display !== 'none', opts: !document.querySelector('#room-opts-btn').hidden, kick: document.querySelectorAll('#room-players [data-kick]').length, hostTag: [...document.querySelectorAll('#room-players .rp')].filter(e => [...e.querySelectorAll('.tag')].some(t => t.textContent === 'HOST')).map(e => e.querySelector('b').textContent) }));
 
 export default async function () {
-  const C = checker('lobby12'), host = await startRoomHost(), b = await launch();
+  const C = checker('lobby20'), host = await startRoomHost(), b = await launch();
   const pages = [], bots = [];
   const fresh = async (opts = PHONE) => { const p = await newPage(b, opts); pages.push(p); await openMenu(p, host.url); return p; };
   const done = async () => { for (const x of bots.splice(0)) x.stop(); for (const p of pages.splice(0)) { for (const e of [...new Set(p.errors)].slice(0, 3)) C.ok(false, `${p.pname || 'a page'}: ${e}`); const cr = p.crashes.filter(c => c.k !== 'start' && c.k !== 'hang'); C.ok(!cr.length, `${p.pname}: crash reports ${JSON.stringify(cr).slice(0, 300)}`); await p.context().close().catch(() => {}); } };
@@ -39,9 +39,9 @@ export default async function () {
       const H = await fresh(); H.pname = 'HOST'; const code = await hostRoom(H, 'HOSTY', 'lewis');
       const NAMES = [['WWWWWWWWWWWW', 'chloe'], ['MAXIMILLIANA', 'harry'], ['BEN', 'ethan']], G = [];
       for (const [n, c] of NAMES) { const p = await fresh(); p.pname = n; await joinRoom(p, code, n, c); G.push(p); }
-      for (let i = 0; i < 8; i++) bots.push(startBot(host.url, code, { name: 'BOT ' + (i + 1) }));
+      for (let i = 0; i < 16; i++) bots.push(startBot(host.url, code, { name: 'BOT ' + (i + 1) }));
       await sleep(3000);
-      for (const p of [H, ...G]) { const n = await ev(p, () => document.querySelectorAll('#room-players .rp:not(.empty)').length); C.ok(n === 12, `${p.pname} sees ${n} cards, not 12`); }
+      for (const p of [H, ...G]) { const n = await ev(p, () => document.querySelectorAll('#room-players .rp:not(.empty)').length); C.ok(n === 20, `${p.pname} sees ${n} cards, not 20`); }
       await readyUp(G[0]); await sleep(1200);
       const rb = await ev(G[0], () => ({ txt: document.querySelector('#room-ready').textContent, on: document.querySelector('#room-ready').classList.contains('on') }));
       C.ok(rb.on && /READY!/.test(rb.txt), `the READY button doesn't say you're ready after tapping it: ${JSON.stringify(rb)}`);
@@ -57,19 +57,19 @@ export default async function () {
         C.ok(!tb.length, `${p.pname}: lobby text cut off or covered: ${JSON.stringify(tb.slice(0, 4))}`);
         C.ok(!bb.length, `${p.pname}: lobby buttons off screen or covered: ${JSON.stringify(bb.slice(0, 4))}`);
       }
-      // START waits for the eight who haven't readied
+      // START waits for the sixteen who haven't readied
       await pickGame(H, 'pub', 'everyone', false);
       const gate = await ev(H, () => { document.getElementById('go').click(); return { txt: document.getElementById('go').textContent, loading: document.getElementById('loadscreen').classList.contains('on') }; });
-      C.ok(/WAITING FOR 8/.test(gate.txt) && !gate.loading, `START should wait for the 8 not ready: ${JSON.stringify(gate)}`);
-      // the 13th: a real phone, turned away, told it's full
-      const X = await fresh(); X.pname = '13TH';
+      C.ok(/WAITING FOR 16/.test(gate.txt) && !gate.loading, `START should wait for the 16 not ready: ${JSON.stringify(gate)}`);
+      // the 21st: a real phone, turned away, told it's full
+      const X = await fresh(); X.pname = '21ST';
       await (async () => { await ev(X, () => document.querySelector('.playbtn').click()); await sleep(300); await ev(X, () => document.querySelector('#pick-multi').click()); await sleep(300);
         await ev(X, () => { localStorage.setItem('rs_uname', 'LATE'); document.querySelector('#char-next').click(); }); await sleep(300);
         await ev(X, (c) => { document.querySelector('#mp-code2').value = c; document.querySelector('#mp-join2').click(); }, code); })();
       await X.waitForFunction(() => !/Connecting/.test(document.querySelector('#mp-status2').textContent), null, { timeout: 15000, polling: 300 }).catch(() => {});
       const x = await ev(X, () => ({ msg: document.querySelector('#mp-status2').textContent, inRoom: !!document.querySelector('.screen.on[data-s="room"]') }));
-      C.ok(!x.inRoom && /full/i.test(x.msg), `the 13th player wasn't told the room is full: ${JSON.stringify(x)}`);
-      const n12 = await ev(H, () => ronnieMP.net.players.size + 1); C.ok(n12 === 12, `the room has ${n12} after the 13th tried`);
+      C.ok(!x.inRoom && /full/i.test(x.msg), `the 21st player wasn't told the room is full: ${JSON.stringify(x)}`);
+      const n20 = await ev(H, () => ronnieMP.net.players.size + 1); C.ok(n20 === 20, `the room has ${n20} after the 21st tried`);
       await done();
     }
     if (ONLY.includes('leave')) {

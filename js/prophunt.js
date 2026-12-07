@@ -1,5 +1,5 @@
 // PROP HUNT: a multiplayer game of hide and seek where the hiders turn into things. Played at the Oysterfleet (place
-// 'pub'), in Lidl ('shop') and round Lewis's house ('garden'), 2 to 12 players.
+// 'pub'), in Lidl ('shop') and round Lewis's house ('garden'), 2 to 20 players.
 //   - Each round the host's game deals the teams: a few SEEKERS (one for 2-4 players, two for 5-8, three for 9-12), the
 //     rest are HIDERS. Teams swap round: whoever's sought least seeks next. Four rounds (two each with two players).
 //   - THE HIDE (40s): the seekers are blindfolded and held at the start. The hiders run off and turn into one of the
@@ -301,7 +301,7 @@ export class PropHunt {
   hostRound() {
     const H = this.H, list = this.dealList(); if (list.length < PH.MIN) { this.phase = 'waiting'; this.send('phLobby', { n: list.length }); return; }
     H.r++; for (const p of list) if (H.tot[p.id] == null) H.tot[p.id] = 0;
-    const nS = list.length <= 4 ? 1 : list.length <= 8 ? 2 : 3;
+    const nS = list.length <= 4 ? 1 : list.length <= 8 ? 2 : list.length <= 12 ? 3 : list.length <= 16 ? 4 : 5;      // (twenty in a room: five seekers)
     const order = shuffle(list).sort((a, b) => (H.sought[a.id] || 0) - (H.sought[b.id] || 0) || (H.lastSought[a.id] || 0) - (H.lastSought[b.id] || 0));
     const seek = order.slice(0, nS).map(p => p.id), hide = list.map(p => p.id).filter(id => !seek.includes(id));
     for (const id of seek) { H.sought[id] = (H.sought[id] || 0) + 1; H.lastSought[id] = H.r; H.hp[id] = PH.HP; }
@@ -656,7 +656,10 @@ export class PropHunt {
   respawn() {
     const room = this.g.room, s = room.start || { x: 0, z: 0, yaw: 0 }, list = this.roster(), i = Math.max(0, list.findIndex(p => p.id === this.me)), a = (i / Math.max(1, list.length)) * Math.PI * 2;
     let x = s.x + Math.cos(a) * (i ? 0.9 : 0), z = s.z + Math.sin(a) * (i ? 0.9 : 0); const nav = room.nav;
-    if (nav) { const k = nav.nearestFree(x, z); if (k >= 0) { const c = nav.center(k); x = c.x; z = c.y; } }
+    // (twenty in a room, 2.31.293: a ring 0.9m round put twenty bodies 30cm apart: a body's width apart round the start
+    // on the floor plan instead, the same on every game, nav.js spread)
+    const spot = nav && nav.spread ? nav.spread(s.x, s.z, s.yaw || 0, Math.max(12, list.length), 0.8)[i] : null;
+    if (spot) { x = spot.x; z = spot.y; } else if (nav) { const k = nav.nearestFree(x, z); if (k >= 0) { const c = nav.center(k); x = c.x; z = c.y; } }
     this.teleport(x, z, s.yaw);
   }
   teleport(x, z, yaw) { this.pinAt = null; const P = this.g.player, cam = P.camera.getWorldPosition(new THREE.Vector3()); P.rig.position.x += x - cam.x; P.rig.position.z += z - cam.z; P.head.x = x; P.head.z = z; if (yaw !== undefined && P.flatMode) P.flatYaw = yaw - P.rig.rotation.y; }
@@ -1082,7 +1085,7 @@ body.prophunt.flat #ph-feed { display: flex; } #ph-feed div { background: rgba(1
   }
   // the end of a round: who won, everyone's points this round and in all
   summaryScreen(m) {
-    const ids = [...new Set([...Object.keys(m.tot || {}), ...this.players.keys()])].sort((a, b) => (m.tot[b] || 0) - (m.tot[a] || 0)).slice(0, 12), alive = new Set(m.alive || []);
+    const ids = [...new Set([...Object.keys(m.tot || {}), ...this.players.keys()])].sort((a, b) => (m.tot[b] || 0) - (m.tot[a] || 0)).slice(0, 20), alive = new Set(m.alive || []);
     const t0 = performance.now();      // (the rows come in on the clock, not the frame count: a slow phone still gets them all)
     return { draw: (g) => { const t = (performance.now() - t0) / 1000, left = Math.max(0, Math.ceil(this.endsAt - now()));
         roundCard(g, { r: m.r, of: m.of, seekersWin: m.win === 'seekers', why: m.why, footer: m.last ? `FINAL SCORES IN ${left}s...` : `TEAMS SWAP · NEXT ROUND IN ${left}s`,

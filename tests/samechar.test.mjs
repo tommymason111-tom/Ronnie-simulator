@@ -14,7 +14,7 @@ const CHECK = fs.readFileSync(new URL('./lib/hudoverlap.js', import.meta.url), '
 const CH = process.env.SAME || 'aidan', SHOTS = process.env.SHOTS || '';
 
 export default async function () {
-  const C = checker('samechar'), N = 11, host = await startRoomHost(), b = await launch();
+  const C = checker('samechar'), N = Math.max(1, Math.min(19, +process.env.FAKES || 11)), host = await startRoomHost(), b = await launch();
   if (SHOTS) fs.mkdirSync(SHOTS, { recursive: true });
   try {
     const p = await newPage(b, { width: 390, height: 844, mobile: true });

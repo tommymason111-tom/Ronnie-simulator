@@ -1,6 +1,6 @@
 // Getting several real games into one room through the real menus: openMenu(page, relayUrl), hostRoom(page, name, char)
 // -> code, joinRoom(page, code, name, char), readyUp(page), pickGame(hostPage, place, mode), tapIn(page) (through the
-// intro and PLAY into the game). Used by the many-player tests (lobby12, churn).
+// intro and PLAY into the game). Used by the many-player tests (lobby20, churn).
 import { sleep } from './game.mjs';
 
 export const ev = (p, f, a) => p.evaluate(f, a);

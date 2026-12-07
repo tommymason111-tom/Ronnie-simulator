@@ -143,7 +143,7 @@ export class Net {
     // holding up every READY card, and the host's own word ignored as not the host's)
     ws.onmessage = (ev) => { if (this.ws === ws) this.recv(ev.data); };
     ws.onclose = () => { if (this.ws !== ws) return;
-      if (this.status === 'connecting') { const e = new Error('The room is full (12 players) or couldn\'t be reached'); e.why = this.refused || ''; if (this.on.welcomeFail) this.on.welcomeFail(e); this.wanted = false; this.off(); return; }      // (why: the room said, e.g. 'full')
+      if (this.status === 'connecting') { const e = new Error(`The room is full (${this.max || 20} players) or couldn't be reached`); e.why = this.refused || ''; if (this.on.welcomeFail) this.on.welcomeFail(e); this.wanted = false; this.off(); return; }      // (why: the room said, e.g. 'full')
       if (this.wanted && this.id) { this.lost(); return; }      // dropped out mid-game (Wi-Fi to 4G, a tunnel, the phone slept): get back in
       this.off(); };
     ws.onerror = () => { if (this.ws !== ws) return; this.emit('status', 'error'); };

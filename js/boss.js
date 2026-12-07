@@ -1058,7 +1058,10 @@ export class BossFight {
     const ids = [net.id, ...net.players.keys()].filter(Boolean).sort(), i = net.connected ? Math.max(0, ids.indexOf(net.id)) : 0;
     const off = (i % 2 ? 1 : -1) * Math.ceil(i / 2) * 0.9;
     P.flatDrop && P.flatDrop(); for (const h of P.hands) if (h.held) { h.held.heldBy = null; h.held = null; }
-    P.rig.position.set(s[0] + off, 0, s[1]); P.rig.rotation.y = s[2];
+    // (twenty in a room, 2.31.293: a line of twenty ran 9m either side, into the hedges and walls: a body's width apart round
+    // the start on the floor plan instead, like everywhere else, nav.js spread; the line only if there's no plan)
+    const nav = this.g.room && this.g.room.nav, n = Math.max(12, ids.length), spot = nav && nav.spread ? nav.spread(s[0], s[1], s[2], n, 0.8)[i] : null;
+    if (spot) P.rig.position.set(spot.x, 0, spot.y); else P.rig.position.set(s[0] + off, 0, s[1]); P.rig.rotation.y = s[2];
     if (P.flatMode) { P.flatYaw = 0; P.flatPitch = 0.12; }
     P.resetHandHistory && P.resetHandHistory();
     const [hx, hz] = this.A.home; P.faceToward && P.faceToward(hx, hz, 0.3);

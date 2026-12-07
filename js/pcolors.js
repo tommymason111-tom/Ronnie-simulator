@@ -1,12 +1,13 @@
 // PLAYER COLOURS (2.31.291, the owner: several players can be the same character, a whole room of Aidans): in a room
-// each player is told apart by their username and their own colour, never by who they're playing as. Twelve colours,
+// each player is told apart by their username and their own colour, never by who they're playing as. Twenty colours,
 // one each, nobody sharing: the host hands them out (`pcol`: player id -> palette slot, sent to everyone whenever
 // someone comes or goes; a player keeps theirs while they're in the room, a newcomer gets the first one free). Until the
 // host's list arrives, everyone works the same list out for themselves (by id), so there are never two the same.
 // Used on the lobby's rows, name tags, speech bubbles' name tabs, scoreboards and the kill feed. In a team mode (Search &
 // Destroy) the tags, bodies and team UI keep the team's colours, and this colour is a small dot by the username.
-export const PCOLS = ['#ff5a5a', '#3da5ff', '#ffd400', '#4cd964', '#ff9a1f', '#b979ff', '#ff6fc0', '#22e0d0', '#a3e635', '#8f9bff', '#f2efe6', '#c98a55'];
-export const PCOL_NAMES = ['RED', 'BLUE', 'YELLOW', 'GREEN', 'ORANGE', 'PURPLE', 'PINK', 'TEAL', 'LIME', 'PERIWINKLE', 'WHITE', 'BROWN'];
+export const PCOLS = ['#ff5a5a', '#3da5ff', '#ffd400', '#4cd964', '#ff9a1f', '#b979ff', '#ff6fc0', '#22e0d0', '#a3e635', '#8f9bff', '#f2efe6', '#c98a55',
+  '#98ffcf', '#9ad8ff', '#ffa48a', '#dcc2ff', '#b5c23a', '#ff3df0', '#9aa3ad', '#c9a227'];      // (twenty in a room, 2.31.293)
+export const PCOL_NAMES = ['RED', 'BLUE', 'YELLOW', 'GREEN', 'ORANGE', 'PURPLE', 'PINK', 'TEAL', 'LIME', 'PERIWINKLE', 'WHITE', 'BROWN', 'MINT', 'SKY', 'SALMON', 'LAVENDER', 'OLIVE', 'MAGENTA', 'GREY', 'GOLD'];
 
 // everyone in the room, in the order they're listed (you first)
 const ids = (net) => { const a = []; if (net && net.id != null) a.push(String(net.id)); if (net && net.players) for (const k of net.players.keys()) a.push(String(k)); return a; };
