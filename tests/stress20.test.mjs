@@ -13,13 +13,17 @@
 //             (lib/mplab.mjs syncReport: jumps, freezes, wobble, how far behind)
 //   E         B again with chaos: SIMULATED phone networks on every player (4G, weak Wi-Fi), lines cut and back, a real
 //             game's network out for 6s, a light player frozen for 10s: everyone's back in, and agrees again
+//   X         B again, the HOST's line cut mid-round (network out 8s): hosting moves to the next in (G1), the match goes
+//             on, the old host is back as a player and agrees with the new host at every round's end
+//   M         match after match, mode after mode: S&D played to the end, PLAY AGAIN (everyone's READY card), THE WHOLE
+//             SQUAD from the host's GAME MODE menu, S&D again: every game follows the host, everyone dealt in each time
 // ST_ROUNDS= S&D rounds to check (2), ST_SECS= seconds measured (12), ST_PLACE= the map (pub), ST_LIGHT=/ST_FAKES= the mix.
 import { checker, sleep } from './lib/game.mjs';
 import { startRoomHost } from './lib/roomhost.mjs';
 import { stressRoom, lightPlayer, sdLook, sdAgree, bandwidth, ev } from './lib/stress.mjs';
 import { pilot, traceOn, traces, syncReport, headless } from './lib/mplab.mjs';
 
-const PARTS = (process.env.ST || 'refuse,measure,B,D,E').split(','), PLACE = process.env.ST_PLACE || 'pub';
+const PARTS = (process.env.ST || 'refuse,measure,B,D,E,X,M').split(','), PLACE = process.env.ST_PLACE || 'pub';
 const ROUNDS = +(process.env.ST_ROUNDS || 2), SECS = +(process.env.ST_SECS || 12);
 const say = (...a) => console.log('  ', ...a);
 const dropsOf = (host) => { const out = {}; for (const [, R] of host.rooms) for (const a of R.room.att.values()) if (a && a.dropped) out[a.name] = a.dropped; return out; };
@@ -80,6 +84,8 @@ const RUN = {
   // ---- Search & Destroy, 20 shooting
   async B(C) { await sd(C, 'B', {}); },
   async E(C) { await sd(C, 'E', { chaos: true }); },
+  // (the host's phone drops mid-round: hosting moves on and the match carries on; the old host is back as a player)
+  async X(C) { await sd(C, 'X', { hostDrop: true }); },
 
   // ---- 20 all moving: how smoothly everyone's drawn
   async D(C) {
@@ -94,10 +100,50 @@ const RUN = {
       for (const p of R.pages) C.ok(!p.errors.length, `D ${p.key}: page errors ${p.errors.slice(0, 3).join(' | ')}`);
     } finally { await R.close(); }
   },
+  // ---- match after match, mode after mode, with 20: S&D to the end, PLAY AGAIN (everyone's READY card), THE WHOLE SQUAD,
+  // then S&D again. Every real game follows the host each time, nobody's lost on the way, everyone's dealt in
+  async M(C) {
+    const R = await stressRoom({ place: PLACE, mode: 'snd', guests: 1, fakes: +(process.env.ST_FAKES || 10), light: +(process.env.ST_LIGHT || 7) });
+    try {
+      const n = R.pages.length + R.fakes + R.lights.length, guests = R.pages.filter(p => p !== R.H);
+      say(`M: ${n} players (${R.pages.length} real games, ${R.fakes} fakes, ${R.lights.length} light) at ${PLACE}`);
+      const looks = () => Promise.all(R.pages.map(p => ev(p, () => { const d = RS.director, s = d && d.snd, n = ronnieMP.net; return { mode: d && d.fullMode, run: !!(d && d.running), ph: s ? s.phase : null, r: s ? s.round : null, F: s ? s.F.size : null, others: n.players.size, line: n.status }; }).catch(e => ({ err: String(e).slice(0, 80) }))));
+      const all = async (label, ok, secs = 120) => { let L = []; for (let k = 0; k < secs / 2; k++) { L = await looks(); if (L.every(ok)) break; await sleep(2000); }
+        const good = L.every(ok); C.ok(good, `M ${label}: ${JSON.stringify(L)}`); say(`M: ${label}: ${good ? 'every game' : 'NOT every game'} ${JSON.stringify(L[1] || {})}`); return good; };
+      const ready = async () => {      // (the READY card: each real guest taps READY, the light players and fakes answer by themselves, the host GO)
+        for (const G of guests) { await G.waitForFunction(() => document.querySelector('#rc-card.on .rc-ready'), null, { timeout: 30000 }).catch(() => {}); await ev(G, () => { const r = document.querySelector('#rc-card .rc-ready'); if (r && !r.classList.contains('on')) r.click(); }); }
+        const go = await R.H.waitForFunction(() => { const g = document.querySelector('#rc-card .rc-go'); return g && !g.disabled; }, null, { timeout: 45000 }).then(() => true, () => false);
+        C.ok(go, 'M: the READY card never let the host start'); await ev(R.H, () => { const g = document.querySelector('#rc-card .rc-go'); if (g) g.click(); }); };
+      const pick = async (id) => { await ev(R.H, () => { const m = document.getElementById('pause-mode'); if (!m.getClientRects().length) document.getElementById('menu-btn').click(); }); await sleep(600);
+        await ev(R.H, () => document.getElementById('pause-mode').click()); await sleep(600);
+        await ev(R.H, (id) => { const c = document.querySelector(`#pause-mode-list .flip[data-id="${id}"]`); if (!c.classList.contains('sel')) c.click(); }, id); await sleep(400);
+        await ev(R.H, () => document.querySelector('#pause-mode-list .mp-go').click()); await ready(); };
+      const sdIn = (x) => x.mode === 'snd' && x.run && x.r === 1 && (x.ph === 'buy' || x.ph === 'live') && x.F >= Math.min(20, n) && x.others === n - 1;
+      const heard = () => R.lights.map(l => l.st.sdLog.filter(e => e[0] === 'sdRound').length);
+      // 1. a whole S&D match, to the end (the host plays the rounds out)
+      await all('S&D under way', (x) => x.mode === 'snd' && x.run && x.ph && x.ph !== 'wait');
+      await ev(R.H, async () => { const s = RS.director.snd; for (let k = 0; k < 60 && s.phase !== 'over'; k++) { if (s.phase === 'buy') s.H.ends = s.clock; else if (s.phase === 'live') s.hostEnd(s.att, 'wiped'); else if (s.phase === 'post') s.H.nextAt = s.clock; await new Promise(r => setTimeout(r, 500)); } });
+      await all('the match over', (x) => x.ph === 'over', 60);
+      // 2. PLAY AGAIN (everyone)
+      const h0 = heard(); await ev(R.H, () => document.getElementById('over-again').click()); await ready();
+      await all('S&D again after PLAY AGAIN, everyone dealt in', sdIn);
+      C.ok(heard().every((c, i) => c > h0[i]), `M: a light player never heard the new match's first round: ${JSON.stringify(heard())} (before ${JSON.stringify(h0)})`);
+      // 3. THE WHOLE SQUAD (from the host's GAME MODE menu)
+      await pick('everyone');
+      await all('THE WHOLE SQUAD', (x) => x.mode === 'everyone' && x.run && x.others === n - 1 && !x.F);
+      await sleep(4000);
+      // 4. and S&D again
+      const h1 = heard(); await pick('snd');
+      await all('S&D again after THE WHOLE SQUAD, everyone dealt in', sdIn);
+      C.ok(heard().every((c, i) => c > h1[i]), `M: a light player never heard S&D's first round after the mode change: ${JSON.stringify(heard())}`);
+      const d = dropsOf(R.host); C.ok(!Object.keys(d).length, `M: the server dropped messages over the rate limit: ${JSON.stringify(d)}`);
+      for (const p of R.pages) C.ok(!p.errors.length, `M ${p.key}: page errors ${p.errors.slice(0, 3).join(' | ')}`);
+    } finally { await R.close(); }
+  },
 };
 
 // S&D with 20: each round's end checked on every real game; E adds the chaos
-async function sd(C, tag, { chaos = false } = {}) {
+async function sd(C, tag, { chaos = false, hostDrop = false } = {}) {
   const nets = chaos ? { H: 'wifi', G1: 'g4', F: 'wifiweak', FK: 'wifi' } : {};
   const R = await stressRoom({ place: PLACE, mode: 'snd', guests: 1, fakes: +(process.env.ST_FAKES || 10), light: +(process.env.ST_LIGHT || 7), nets, lightNet: chaos ? 'g4' : 'lan' });
   const T0 = Date.now(); let rounds = 0, checked = 0;
@@ -106,15 +152,18 @@ async function sd(C, tag, { chaos = false } = {}) {
     let lastEnd = 0, chaosDone = false;
     while (rounds < ROUNDS && Date.now() - T0 < 600000) {
       await sleep(1000);
-      const h = await sdLook(R.H); if (!h || h.err) continue;
+      // (whoever hosts now: after the host's line drops it's the next in, G1)
+      let HP = R.H; if (hostDrop) for (const p of R.pages) if (await ev(p, () => !!(window.ronnieMP && ronnieMP.net && ronnieMP.net.host && ronnieMP.net.status === 'on')).catch(() => false)) { HP = p; break; }
+      const h = await sdLook(HP); if (!h || h.err) continue;
       // chaos once the first round's live: lines cut and back, a real game's network out, a light player frozen
       if (chaos && !chaosDone && h.phase === 'live') { chaosDone = true;
         R.lights[0] && R.lights[0].cut(2500); R.lights[1] && R.lights[1].freeze(10000); R.host.links.outage('F', 6000); R.host.links.cut('G1');
         say(`${tag}: chaos: light 1 cut (back in 2.5s), light 2 frozen 10s, the fakes' page's network out 6s, G1's line cut`); }
+      if (hostDrop && !chaosDone && h.phase === 'live') { chaosDone = true; R.host.links.outage('H', 8000); R.host.links.cut('H'); say(`${tag}: the host's line cut, its network out 8s`); }
       const ends = h.sc ? h.sc.R + h.sc.B : 0;
       if (ends > lastEnd) { lastEnd = ends; rounds++;
         await sleep(chaos ? 4000 : 1500);      // (everyone's heard the end of the round)
-        const looks = []; for (const p of R.pages) looks.push(await sdLook(p));
+        const looks = []; for (const p of [HP, ...R.pages.filter(q => q !== HP)]) looks.push(await sdLook(p));      // (the host's first: the others are checked against it)
         const bad = sdAgree(looks, { hp: false }); checked++;
         const nf = Object.keys(looks[0].F).length; C.ok(nf >= Math.min(20, n), `${tag} round ${looks[0].round}: only ${nf} fighters for ${n} players (everyone must be dealt in)`);
         say(`${tag}: round ${looks[0].round} over ${JSON.stringify(looks[0].sc)}; ${Object.keys(looks[0].F).length} fighters; ${bad.length ? 'DISAGREE: ' + bad.slice(0, 6).join(' | ') : 'every game agrees'}`);
@@ -131,6 +180,8 @@ async function sd(C, tag, { chaos = false } = {}) {
     say(`${tag}: light players fired ${shots}, claimed ${hits} hits, got ${kills} kills; reloads ${R.lights.reduce((a, l) => a + l.st.reloads, 0)}, switches ${R.lights.reduce((a, l) => a + l.st.switches, 0)}`);
     const d = dropsOf(R.host); C.ok(!Object.keys(d).length, `${tag}: the server dropped messages over the rate limit: ${JSON.stringify(d)}`);
     for (const p of R.pages) { const st = await ev(p, () => window.ronnieMP && ronnieMP.net && ronnieMP.net.status).catch(() => null); C.ok(st === 'on', `${tag} ${p.key}: line ${st}`); C.ok(!p.errors.length, `${tag} ${p.key}: page errors ${p.errors.slice(0, 3).join(' | ')}`); }
+    if (hostDrop) { const hosts = []; for (const p of R.pages) hosts.push(await ev(p, () => !!ronnieMP.net.host).catch(() => null));
+      C.ok(hosts.filter(Boolean).length === 1 && !hosts[0] && chaosDone, `${tag}: hosting after the host's line dropped (H, G1, F): ${JSON.stringify(hosts)}`); }
     if (chaos) for (const [i, l] of R.lights.slice(0, 2).entries()) C.ok(l.st.opened >= 1 && l.st.id, `${tag}: light ${i + 1} not back in`);
   } finally { await R.close(); }
 }

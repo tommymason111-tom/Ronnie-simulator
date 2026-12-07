@@ -59,6 +59,20 @@ export default async function () {
     C.ok(moved < 0.5, `the guest was moved ${moved.toFixed(2)}m when its line came back (dealt in again at its spawn?)`);
     for (const p of [H, G]) C.ok(!p.errors.length, `page errors: ${p.errors.slice(0, 3).join(' | ')}`);
     console.log(`  line down mid-round while ${gone.length} died: back ${resync}, the same kills and deaths ${JSON.stringify(h2.F) === JSON.stringify(g2.F)}, moved ${moved.toFixed(2)}m`);
+    // ---- the HOST's line drops mid-round: hosting moves to the guest, whose game carries the round on (two more killed
+    // there); the old host is back as a player, up to date with the new host. (2.31.306: a host never counted its own
+    // drops, so back as a player it never asked, and kept the round as it had it; stress20 X found it)
+    host.links.outage('H', 6000); host.links.cut('H');
+    const took = await G.waitForFunction(() => ronnieMP.net.host && RS.director.snd.host, null, { timeout: 30000, polling: 200 }).then(() => true, () => false);
+    C.ok(took, `hosting never moved to the guest when the host's line dropped: ${JSON.stringify(await kd(G))}`);
+    const gone2 = await ev(G, () => { const s = RS.director.snd, out = []; s.botsFrozen = true; if (s.phase !== 'live') return out; for (const t of ['R', 'B']) { const b = [...s.F.values()].find(f => f.bot && f.alive && f.team === t); if (b) { s.hostKill(b.id, s.me, false, '', null, 0); out.push(b.id); } } return out; });
+    C.ok(gone2.length === 2, `the round wasn't live on the new host, or no bots to kill: ${JSON.stringify(await kd(G))}`);
+    const back2 = await H.waitForFunction((ids) => { const s = RS.director.snd; return ronnieMP.net.status === 'on' && !ronnieMP.net.host && !s.host && ids.every(id => s.F.get(id) && !s.F.get(id).alive); }, gone2, { timeout: 60000, polling: 500 }).then(() => true, () => false);
+    await sleep(500);
+    const g3 = await kd(G), h3 = await kd(H);
+    C.ok(back2 && JSON.stringify(h3.F) === JSON.stringify(g3.F) && h3.r === g3.r, `the old host, back as a player, isn't up to date with the new host: back ${back2} new host ${JSON.stringify(g3)} old host ${JSON.stringify(h3)}`);
+    for (const p of [H, G]) C.ok(!p.errors.length, `page errors after the host's line dropped: ${p.errors.slice(0, 3).join(' | ')}`);
+    console.log(`  the host's line down mid-round: hosting moved ${took}, ${gone2.length} killed on the new host's game, the old host back up to date ${back2}`);
   } finally { await b.close(); await host.close(); }
   return C.fails;
 }
