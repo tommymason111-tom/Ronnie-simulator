@@ -128,7 +128,7 @@ export const MAPS = {
   // freezers; the owner, 2026-12-04: not the stock room / break room)
   shop:   { att: [12.78, 10.35], def: [-17.0, -12.6], A: [-4.02, 0.15, 2.4], B: [-6.12, -10.05, 2.4], team: 5, names: { A: 'THE MIDDLE AISLES', B: 'THE BACK AISLE' }, spawnNames: { att: 'THE ENTRANCE', def: 'THE FREEZERS' } },
   // Lewis's: the attackers come out of the living room, the defenders from the summer house at the bottom of the garden
-  garden: { att: [-0.35, 9.15], def: [-3.65, -16.35], A: [3.55, -6.15, 2.2], B: [-3.05, -11.55, 2.6], team: 4, names: { A: 'THE PATIO', B: 'THE LAWN' }, spawnNames: { att: 'THE LIVING ROOM', def: 'THE SUMMER HOUSE' } },
+  garden: { att: [-0.35, 9.15], def: [-3.65, -16.35], A: [0.15, -6.15, 2.2], B: [-3.05, -11.55, 2.6], team: 4, names: { A: 'THE PATIO', B: 'THE LAWN' }, spawnNames: { att: 'THE LIVING ROOM', def: 'THE SUMMER HOUSE' } },
 };
 
 // ------------------------------------------------------------------ building bits

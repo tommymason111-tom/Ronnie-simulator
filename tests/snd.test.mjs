@@ -109,12 +109,23 @@ async function maps(b, place, C) {
       const free = (x, z) => { const k = nav.nearestFree(x, z), c = nav.center(k); return Math.hypot(c.x - x, c.y - z) < 0.5; };
       for (const k of ['att', 'att2', 'def', 'A', 'B']) if (M[k] && !free(M[k][0], M[k][1])) out.bad.push(k + ' is off the floor');
       for (const a of ['att', 'att2', 'def'].filter(k => M[k])) for (const L of ['A', 'B']) { const pa = nav.path(M[a][0], M[a][1], M[L][0], M[L][1]); out.paths[a + L] = !!pa; }
+      { const lab = new Int32Array(nav.free.length).fill(-1), sizes = []; const dirs = [[1, 0], [-1, 0], [0, 1], [0, -1], [1, 1], [1, -1], [-1, 1], [-1, -1]];
+        for (let s0 = 0; s0 < lab.length; s0++) { if (!nav.free[s0] || lab[s0] >= 0) continue; const id = sizes.length, q = [s0]; lab[s0] = id; let n = 0;
+          while (q.length) { const k = q.pop(), ki = k % nav.nx, kj = (k - ki) / nav.nx; n++;
+            for (const [di, dj] of dirs) { const i = ki + di, j = kj + dj; if (i < 0 || j < 0 || i >= nav.nx || j >= nav.nz) continue; const m = j * nav.nx + i;
+              if (!nav.free[m] || lab[m] >= 0 || (di && dj && (!nav.free[kj * nav.nx + i] || !nav.free[j * nav.nx + ki]))) continue; lab[m] = id; q.push(m); } }
+          sizes.push(n); }
+        const comp = (x, z) => lab[nav.nearestFree(x, z)], main = comp(M.att[0], M.att[1]);
+        out.apart = ['att2', 'def', 'A', 'B'].filter(k => M[k] && comp(M[k][0], M[k][1]) !== main);      // (a spawn or site in a patch cut off from the attackers' spawn)
+        out.patches = sizes.map((n, id) => [id, n]).filter(([id, n]) => id !== main && n >= 4).length; out.patchCells = sizes.reduce((a, n, id) => a + (id !== main ? n : 0), 0); out.mainCells = sizes[main]; }
       out.pk = s.pk.length; out.pkBad = s.pk.filter(q => !free(q.x, q.z) || !nav.path(M.att[0], M.att[1], q.x, q.z)).length; out.kinds = [...new Set(s.pk.map(q => q.k))].length;
       out.spawnsBad = Object.entries(s.roundMsg.sp).filter(([, v]) => !free(v[0], v[1])).map(([k]) => k);
       out.teams = [...s.F.values()].map(f => f.team).join(''); out.size = M.team; out.props = s.grp.children.filter(o => /site props|beacon/.test(o.name)).length; out.decals = s.grp.children.filter(o => /^sd site [AB]$/.test(o.name)).length;
       return out; });
     C.ok(!r.bad.length, `${place}: ${r.bad.join(', ')}`);
     C.ok(Object.values(r.paths).every(Boolean), `${place}: no path between a spawn and a site: ${JSON.stringify(r.paths)}`);
+    C.ok(!r.apart.length, `${place}: a spawn or bomb site is in a patch of floor the attackers can't walk to: ${r.apart.join(', ')}`);
+    C.ok(r.patches === 0, `${place}: ${r.patches} cut-off patches of walkable floor in the nav grid (${r.patchCells} cells; the main floor ${r.mainCells}): bots aim for cells they can't reach`);
     C.ok(r.pk >= 10 && r.pkBad === 0 && r.kinds >= 6, `${place}: pick-ups: ${r.pk} laid, ${r.pkBad} off the floor or out of reach, ${r.kinds} kinds`);
     C.ok(r.atStart === true, `${place}: I didn't start at my team's spot: ${JSON.stringify(r.atStart)}`);
     if (place === 'pub') C.ok(r.attOut && !r.attOut.length, `pub: attackers not out in the car park: ${JSON.stringify(r.attOut)}`);

@@ -151,4 +151,17 @@ export class NavGrid {
     }
     return out;
   }
+  // take out every walkable patch that can't be walked to from (x, z) (8-way, no corner cutting, as paths go): a nook shut in by
+  // furniture or a garage's back store with no way in. Cells nobody can reach are never a place to aim for. Returns the cells removed.
+  prune(x, z) {
+    const s = this.nearestFree(x, z); if (s < 0) return 0;
+    const seen = new Uint8Array(this.free.length), q = [s]; seen[s] = 1;
+    while (q.length) { const k = q.pop(), ki = k % this.nx, kj = (k - ki) / this.nx;
+      for (let dj = -1; dj <= 1; dj++) for (let di = -1; di <= 1; di++) { if (!di && !dj) continue; const i = ki + di, j = kj + dj;
+        if (i < 0 || j < 0 || i >= this.nx || j >= this.nz) continue; const m = j * this.nx + i;
+        if (!this.free[m] || seen[m] || (di && dj && (!this.free[kj * this.nx + i] || !this.free[j * this.nx + ki]))) continue;
+        seen[m] = 1; q.push(m); } }
+    let n = 0; for (let k = 0; k < this.free.length; k++) if (this.free[k] && !seen[k]) { this.free[k] = 0; n++; }
+    if (n) this._joined = null; return n;
+  }
 }
