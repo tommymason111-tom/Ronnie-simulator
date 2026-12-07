@@ -13,7 +13,7 @@
 // palm facing the glass and on it, every digit on it, none of the hand inside it. On an upright phone (390x844).
 // SHOTS=dir: close-ups of every item in Ronnie's hand (two angles each, 390x844) and a contact sheet of them all (GRIP_SHOT=who: someone else's).
 // GRIP_WHO=ronnie,ethan / GRIP_ITEMS=pint,mug: some of them. GRIP_V=1: every hold's numbers. GRIP_PUB=0: skip the pub.
-// GRIP_WALK=0: skip the walk with two pints.
+// GRIP_WALK=0: skip the walks with two things held (two pints; a phone, food, a tool).
 import fs from 'fs';
 import path from 'path';
 import { launch, newPage, startGame, checker, ROOT } from './lib/game.mjs';
@@ -201,26 +201,28 @@ export default async function () {
         // (and the forearm rolled with it): the wrist where the forearm's bone puts it and where the hand's does, the elbow
         // where the upper arm's and the forearm's do; the skin round the wrist never pulled apart (no triangle there over
         // 2.5 times its size); the glass where its hold puts it on the hand, that frame
-        let walk = null;
-        if (walkOn) {
+        // (and since 2.31.282 the same walk with the other things carried about: a phone and a pint, a burger and Punter's
+        // phone, the barbecue's spatula and a note: food, a phone, a tool, each in the hand it's held in in the game)
+        const walks = [];
+        if (walkOn) for (const pair of [['pint', 'pint'], ['phone', 'pint'], ['burger', 'phoneb'], ['spatula', 'note']]) {
           const fw = new T.Vector3(P.fwd.x, 0, P.fwd.z).normalize(), yaw = Math.atan2(-fw.x, -fw.z), q = new T.Quaternion().setFromEuler(new T.Euler(0, yaw - Math.PI, 0, 'YXZ'));
-          const pints = ['lArmR', 'lArmL'].map(side => { const o = new F.Item('pint').obj; RS.scene.add(o); o.scale.setScalar(1); o.traverse(x => { x.visible = true; }); return [side, o]; });
+          const pints = ['lArmR', 'lArmL'].map((side, i) => { const o = make(pair[i]); RS.scene.add(o); o.scale.setScalar(1); o.traverse(x => { x.visible = true; }); return [side, o, pair[i]]; });
           const cen = rag.rig ? rag.rig.centre : rag.list.map(pt => pt.def.center), ONE = new T.Vector3(1, 1, 1), _m = new T.Matrix4(), _m2 = new T.Matrix4();
           const moveOf = (i, out) => out.compose(rag.bones[i].position, rag.bones[i].quaternion, ONE).multiply(_m2.makeTranslation(-cen[i].x, -cen[i].y, -cen[i].z)).premultiply(rag.group.matrixWorld);
           // (each side: its bones, its wrist (where the hand turns: js/ragdoll.js, rig.js handAxes) and elbow (bind), and the skin round the wrist: the triangles within 4cm of it
           // up the forearm and 2cm into the hand, and each one's edges as made)
           const B = base.attributes.position, ix = base.index.array, vv = new T.Vector3();
-          const arms = pints.map(([side, o]) => { const D = rag.digits[side], fore = rag.list.indexOf(rag.parts[side]), up = rag.list.indexOf(rag.parts[side === 'lArmR' ? 'uArmR' : 'uArmL']);
+          const arms = pints.map(([side, o, type]) => { const D = rag.digits[side], fore = rag.list.indexOf(rag.parts[side]), up = rag.list.indexOf(rag.parts[side === 'lArmR' ? 'uArmR' : 'uArmL']);
             const wrist = (rag.handAxes && rag.handAxes[side] ? rag.handAxes[side].wrist : D.wrist).clone(), elbow = rag.parts[side].def.a.clone(), along = wrist.clone().sub(elbow).normalize(), near = new Set();
             for (let i = 0; i < B.count; i++) { vv.fromBufferAttribute(B, i).sub(wrist); const t = vv.dot(along); if (t < -0.04 || t > 0.02) continue; if (vv.addScaledVector(along, -t).length() < 0.07) near.add(i); }
             const tris = []; for (let f = 0; f < ix.length; f += 3) if (near.has(ix[f]) && near.has(ix[f + 1]) && near.has(ix[f + 2])) tris.push(f);
             const rest = new Map(); for (const i of near) rest.set(i, new T.Vector3().fromBufferAttribute(B, i));
-            return { side, o, D, fore, up, hand: rag.handBone[side], wrist, elbow, near: [...near], tris, rest }; });
-          walk = { frames: 0, joint: 0, jointAt: '', torn: 0, tornAt: '', worst: 0, slip: 0, tris: arms.map(a => a.tris.length) };
+            return { side, o, type, D, fore, up, hand: rag.handBone[side], wrist, elbow, near: [...near], tris, rest }; });
+          const walk = { what: pair.join(' + '), frames: 0, joint: 0, jointAt: '', torn: 0, tornAt: '', worst: 0, slip: 0, tris: arms.map(a => a.tris.length) };
           const at0 = P.head.clone().addScaledVector(fw, 3); at0.y = 0; const pos = at0.clone(); let t = 0;
           for (const [v, secs] of [[0, 0.5], [1.4, 2.5], [3.5, 1.5]]) for (let f = 0; f < secs * 60; f++) {
             const dt = 1 / 60; t += dt; pos.addScaledVector(fw, -v * dt); RS.sim(dt, dt);
-            for (const a of arms) G.holdItem(rag, a.side, a.o, 'pint');
+            for (const a of arms) G.holdItem(rag, a.side, a.o, a.type, KEYS[a.type] ? { key: KEYS[a.type] } : undefined);
             const hh = pos.clone(); hh.y = 1.62;
             av.update(dt, { t: 'p', c: who, h: hh.toArray(), q: q.toArray(), l: hh.clone().add(new T.Vector3(-0.2, -0.55, 0.1)).toArray(), rh: hh.clone().add(new T.Vector3(0.2, -0.55, 0.1)).toArray(), s: 1, st: v > 2 ? 1 : 0, flat: 1 });
             if (f % 2 || (v === 0 && f < 20)) continue;
@@ -243,7 +245,7 @@ export default async function () {
             mesh.geometry = g0;
           }
           for (const a of arms) { G.releaseItem(rag, a.side); RS.scene.remove(a.o); }
-          walk.joint = +(walk.joint * 1000).toFixed(1); walk.slip = +(walk.slip * 1000).toFixed(1); walk.worst = +walk.worst.toFixed(2);
+          walk.joint = +(walk.joint * 1000).toFixed(1); walk.slip = +(walk.slip * 1000).toFixed(1); walk.worst = +walk.worst.toFixed(2); walks.push(walk);
         }
         // ---- a hold taken before the hand can be fitted (a body still loading, its hands not worked out yet) isn't held: the
         // caller puts the thing at the hand itself till it is. It used to say held with nothing to put it in the hand: a
@@ -253,16 +255,16 @@ export default async function () {
           const was = !!G.holdItem(rag, 'lArmR', o, 'pint'), held0 = !!G.holding(rag, 'lArmR'); rag.digits = dg; rag.handAxes = ax;
           const now = !!G.holdItem(rag, 'lArmR', o, 'pint') && !!G.holding(rag, 'lArmR'); G.releaseItem(rag, 'lArmR'); RS.scene.remove(o); early = { was, held0, now }; }
         try { av.dispose && av.dispose(); } catch (e) {}
-        return { out, shots: shotsOut, walk, early };
+        return { out, shots: shotsOut, walks, early };
       }, [who, ITEMS, LEFTS, PROPS, KEYS, SHOTS && who === (process.env.GRIP_SHOT || 'ronnie'), process.env.GRIP_WALK !== '0']);
       if (r.err) { C.ok(false, r.err); continue; }
       C.ok(r.early && !r.early.was && !r.early.held0 && r.early.now, `${who}: a hold taken before the hand could be fitted said it was held, with nothing to put it in the hand (or never held once it could be): ${JSON.stringify(r.early)}`);
-      if (r.walk) { const w = r.walk;
-        console.log(`  ${who} walking with two pints: ${w.frames} frames, joints apart ${w.joint}mm (${w.jointAt || '-'}), wrist skin torn ${w.torn} of ${w.tris.join('/')} (worst ${w.worst}x ${w.tornAt}), glass off its hold ${w.slip}mm`);
-        C.ok(w.frames > 50 && w.tris.every(n => n > 20), `${who}: walking with a pint wasn't measured (${w.frames} frames, wrist triangles ${w.tris.join('/')})`);
-        C.ok(w.joint <= 5, `${who}: walking with a pint, the hand came off the arm: ${w.joint}mm at the ${w.jointAt}`);
-        C.ok(!w.torn, `${who}: walking with a pint, the skin round the wrist tore: ${w.torn} triangles over 2.5x (${w.tornAt}, worst ${w.worst}x)`);
-        C.ok(w.slip <= 2, `${who}: walking with a pint, the glass came ${w.slip}mm off its place in the hand`); }
+      for (const w of r.walks || []) {
+        console.log(`  ${who} walking with ${w.what}: ${w.frames} frames, joints apart ${w.joint}mm (${w.jointAt || '-'}), wrist skin torn ${w.torn} of ${w.tris.join('/')} (worst ${w.worst}x ${w.tornAt}), held off its hold ${w.slip}mm`);
+        C.ok(w.frames > 50 && w.tris.every(n => n > 20), `${who}: walking with ${w.what} wasn't measured (${w.frames} frames, wrist triangles ${w.tris.join('/')})`);
+        C.ok(w.joint <= 5, `${who}: walking with ${w.what}, the hand came off the arm: ${w.joint}mm at the ${w.jointAt}`);
+        C.ok(!w.torn, `${who}: walking with ${w.what}, the skin round the wrist tore: ${w.torn} triangles over 2.5x (${w.tornAt}, worst ${w.worst}x)`);
+        C.ok(w.slip <= 2, `${who}: walking with ${w.what}, what's held came ${w.slip}mm off its place in the hand`); }
       for (const [k, d] of r.shots) { fs.mkdirSync(SHOTS, { recursive: true }); fs.writeFileSync(path.join(SHOTS, `grip_${k}.png`), Buffer.from(d.split(',')[1], 'base64')); if (!k.includes('_eat')) sheet.push(k); }
       const bad = []; let wp = 0, mt = 0, nm = 0, mf = 0;
       for (const o of r.out) {

@@ -2157,6 +2157,12 @@ const PORTRAITS = new Map();
 function portrait(ch, onload) { if (!ch) return null; let e = PORTRAITS.get(ch);
   if (!e) { const img = new Image(); e = { img, wait: [] }; PORTRAITS.set(ch, e); img.onload = () => { const w = e.wait; e.wait = []; for (const f of w) try { f(); } catch (er) {} }; img.onerror = () => { e.wait = []; }; img.src = `./assets/portraits/${ch}.webp`; }
   if (!e.img.complete && onload && e.wait.length < 30) e.wait.push(onload); return e.img; }
+// (a slerp from a to b just as they're signed: the way round the caller chose, not always the shorter one)
+function slerpAsIs(out, a, b, t) {
+  const c = Math.max(-1, Math.min(1, a.x * b.x + a.y * b.y + a.z * b.z + a.w * b.w)), th = Math.acos(c), s = Math.sin(th);
+  const ka = s < 1e-4 ? 1 - t : Math.sin((1 - t) * th) / s, kb = s < 1e-4 ? t : Math.sin(t * th) / s;
+  return out.set(a.x * ka + b.x * kb, a.y * ka + b.y * kb, a.z * ka + b.z * kb, a.w * ka + b.w * kb).normalize();
+}
 class SquadPuppet {
   constructor(p) { this.c = p.char === 'tommy' ? (() => { const t = new Tommy(scene, room, physics); t.load(); return t; })() : new SquadMemberMP(scene, room, physics, p.char, [0, 0, 0], director); this.c.attacks = false; this.c.mpPuppet = true; this.c.active = false; if (this.c.prop) { scene.remove(this.c.prop); this.c.prop = null; }   /* (a player's or bot's body holds what they really hold: the character's own prop (Aidan's pint) was never placed in their hand, and stood in the middle of the pub floor) */ this.pos = new THREE.Vector3(); this.yaw = 0; this.rh = new THREE.Vector3(); this.lh = new THREE.Vector3(); this.first = true; this.c.name = p.name || this.c.name;
     // a name tag over their head (so you can tell a real player from the squad): their name, and who they're playing as
@@ -2344,8 +2350,11 @@ class SquadPuppet {
       const atMouth = h.distanceTo(head) < 0.28, swinging = !pose.flat && hv > 2.2;
       // (a rigged body (js/rig.js) eats with a motion-captured hand to the mouth, a phone player's hand only)
       // (and the IK takes the hand the last bit to the mouth, its elbow well out: round the belly, not through it)
-      if (pose.flat && side === 'R' && r.clips) { if (atMouth && !r.clips.busy()) r.clips.play('eat', 1.6);
-        if (r.clips.busy()) { this.armW[side] = 0; const k = r.clips.reach(); if (k > 0.01) { this.ikDt = dt; this.reachArm(side, this.p.self && atMouth ? h : this.mouth(_b, pose), k, 1.5); } continue; } }
+      if (pose.flat && side === 'R' && r.clips) { if (atMouth && !r.clips.busy()) r.clips.play('eat', 1.6, 0.35);
+        // (the arm the spring had already brought up handed over to the clip as it fades in (0.35s), not dropped: switched
+        // off the frame the clip started, with the clip still fading in, it fell 15-48cm in a frame and came back up, 2.31.282)
+        if (r.clips.busy()) { const w0 = this.armW[side] = Math.min(this.armW[side], 1 - r.clips.curW); if (this.armV) this.armV[side] = 0;
+          const k = Math.max(r.clips.reach(), w0); if (k > 0.01) { this.ikDt = dt; this.reachArm(side, this.p.self && atMouth ? h : this.mouth(_b, pose), k, 1.5); } continue; } }
       const punching = this.swingT > 0 && (side === (this.swingSide || 'R') || !pose.flat);
       // (and up to carry what they're holding (mpsync.js placeHeld: it's in this hand), not hung at their side)
       if (!pose.flat || atMouth || swinging || punching || (this.gunArm && side === 'R') || (side === 'R' && performance.now() - (this.carry || -1e9) < 250)) this.armT[side] = 0.45;
@@ -2400,7 +2409,15 @@ class SquadPuppet {
     const ik = this.ik || (this.ik = {}), prev = ik[side];
     if (prev) { const ke = 1 - Math.exp(-(this.ikDt || 1 / 72) * 30); du = prev.u.lerp(du, ke).normalize(); dl = prev.l.lerp(dl, ke).normalize(); }
     ik[side] = { u: du.clone(), l: dl.clone() };
-    for (const [n, d] of [['uArm' + side, du], ['lArm' + side, dl]]) { const rest = r.pose[n].clone(); r.aim(n, d.x, d.y, d.z); r.pose[n].copy(rest.slerp(r.pose[n], w)); }
+    // (part way from the animation's arm to the reach: along the same way round as last frame. Taken the short way each
+    // frame, an arm whose animation and reach are half a turn apart (Lewis's, raised to eat) flipped to the other way
+    // round for a frame now and then: his forearm jumped 30cm and back, 2.31.282)
+    const now = performance.now(), fresh = ik.at != null && now - ik.at < 100; ik.at = now;
+    for (const [n, d] of [['uArm' + side, du], ['lArm' + side, dl]]) { const rest = r.pose[n].clone(); r.aim(n, d.x, d.y, d.z); const tg = r.pose[n];
+      const pr = ik['r' + n], pt = ik['t' + n];
+      if (fresh && pr && pr.dot(rest) < 0) rest.set(-rest.x, -rest.y, -rest.z, -rest.w);
+      if (fresh && pt ? pt.dot(tg) < 0 : rest.dot(tg) < 0) tg.set(-tg.x, -tg.y, -tg.z, -tg.w);
+      ik['r' + n] = rest.clone(); ik['t' + n] = tg.clone(); slerpAsIs(tg, rest, tg, w); }
   }
   swing(side = 'R', kind = '') { this.swingT = 0.38; this.swingSide = side;
     // (a rigged body (js/rig.js) throws with a motion-captured overhand throw, its right arm: the clip is right-handed)

@@ -787,7 +787,7 @@ export class ClipLayer {
     this.mix = 1;           // how much the clips take over (1 = all of the chest, head and arms)
   }
   // a one-off: 'eat' or 'throw' (speed: how much faster than captured)
-  play(name, speed = 1) { const c = this.lib.clips[name]; if (!c || c.loop) return false; this.cur = name; this.curT = 0; this.curW = 0; const a = this.acts[name]; a.reset(); a.timeScale = speed; a.setEffectiveWeight(1); a.play(); this.curDur = c.dur / speed; return true; }
+  play(name, speed = 1, fadeIn = 0.18) { const c = this.lib.clips[name]; if (!c || c.loop) return false; this.cur = name; this.curT = 0; this.curW = 0; this.curIn = fadeIn; const a = this.acts[name]; a.reset(); a.timeScale = speed; a.setEffectiveWeight(1); a.play(); this.curDur = c.dur / speed; return true; }
   busy() { return !!this.cur; }
   // eating: how much the hand should be pinned at the mouth now (the clip lifts it there and holds it; the person it was
   // captured from was a different shape, so the game's arm reach puts the hand right on the mouth while it's up)
@@ -807,7 +807,7 @@ export class ClipLayer {
       // loose) swung a third of a stride late, nearly in step with the legs)
       this.base.update(0);
       // (one-offs eased in and out: slow in, slow out)
-      if (this.cur) { this.curT += dt; const D = this.curDur, k = Math.min(1, this.curT / 0.18, (D - this.curT) / 0.3); this.curW = smooth(k); this.one.update(dt); if (this.curT >= D) { this.acts[this.cur].stop(); this.cur = null; this.curW = 0; } }
+      if (this.cur) { this.curT += dt; const D = this.curDur, k = Math.min(1, this.curT / (this.curIn || 0.18), (D - this.curT) / 0.3); this.curW = smooth(k); this.one.update(dt); if (this.curT >= D) { this.acts[this.cur].stop(); this.cur = null; this.curW = 0; } }
     }
     const k = this.mix; if (k <= 0) return;
     // (on the move the trunk is mostly gait.js's: the library's jog and sprint lean far more than real runners do)
