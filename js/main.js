@@ -1121,7 +1121,6 @@ const chatUI = (() => {
 /* (PAUSE, CHAT and VOICE stay on top in the corner, over Search & Destroy's full-screen shop and scoreboard too, whose tops
    start under them on a phone) */
 body.sd-pick-on :is(#menu-btn, #chat-btn, #vc-bar), body.sd-board-on :is(#menu-btn, #chat-btn, #vc-bar) { z-index: 62 !important; }
-body.compact-ui #sd-pick.on { padding-top: calc(max(10px, env(safe-area-inset-top)) + 50px) !important; }
 #chat-btn { position: fixed; top: calc(max(10px, env(safe-area-inset-top)) + 40px); right: max(10px, env(safe-area-inset-right)); z-index: 20; display: none; font: 900 12px Arial, sans-serif; padding: 8px 12px; border-radius: 12px; border: 0; background: rgba(0,0,0,0.6); color: #fff; }
 body.flat.mpon #chat-btn { display: block; }
 body.compact-ui #chat-box { top: calc(max(10px, env(safe-area-inset-top)) + 56px); }
@@ -1900,8 +1899,11 @@ function frame(simDt) {
     for (const gr of groups) { if (!gr || !gr.visible) continue; const near = gr === (selfBody && selfBody.c && selfBody.c.rag.group) || (() => { const w = gr.getWorldPosition(new THREE.Vector3()); return Math.hypot(w.x - cp.x, w.z - cp.z) < 1.5; })(); if (near) { gr.visible = false; cineHid.push(gr); } } }
   const dateC = simDt == null && director.date ? director.date.cineCam() : null;      // (DATE NIGHT's film shots, on a phone or a computer: datenight.js)
   const view = simDt == null ? (cineC || dateC || (director.prophunt && director.prophunt.viewCam()) || (director.snd && director.snd.viewCam()) || (director.imposter && ((director.imposter.replay && director.imposter.replay.cam) || (director.imposter.film && director.imposter.film.cam))) || (window.__devCam && window.__devCam()) || emoteCam() || camera) : camera, emoView = view === thirdCam;      // (the camera this frame is drawn with: the levels of detail and shadow casters are picked for it)
-  try { quality.frame(simDt, !!(emoView || vrEC || paused || G.over || loadShown || cineC || dateC || attackFx.inCutscene || attackFx.cut || (director.imposter && (director.imposter.replay || director.imposter.film))), view); } catch (e) { console.warn('quality', e); }      // (levels of detail, and AUTO's frame-rate watch)      // (emoView, vrEC: watching your own emote is a shot, like a film: the frame-rate watch doesn't count it, so it never steps the game's quality down)
-  if (simDt == null) { fpHide(view); bodyHide(view, Character.ALL, selfBody && selfBody.c); try { renderer.render(scene, view); } finally { fpShow(); bodyShow(); } }      /* (__devCam: developer mode MODELS camera) */      // (Imposter's replay, the BOSS FIGHT entrance and a PROP HUNT hider's view of their prop have their own cameras)
+  // (Search & Destroy's shop: its showcase covers the whole screen while it's up, so the world isn't drawn under it at all;
+  // while it fades in or out it's drawn over the world. sndshop.js. Not a frame of play for AUTO's frame-rate watch)
+  const shopV = simDt == null && director.snd && director.snd.shopLevel ? director.snd.shopLevel() : 0;
+  try { quality.frame(simDt, !!(shopV || emoView || vrEC || paused || G.over || loadShown || cineC || dateC || attackFx.inCutscene || attackFx.cut || (director.imposter && (director.imposter.replay || director.imposter.film))), view); } catch (e) { console.warn('quality', e); }      // (levels of detail, and AUTO's frame-rate watch)      // (emoView, vrEC: watching your own emote is a shot, like a film: the frame-rate watch doesn't count it, so it never steps the game's quality down)
+  if (simDt == null) { if (shopV < 1) { fpHide(view); bodyHide(view, Character.ALL, selfBody && selfBody.c); try { renderer.render(scene, view); } finally { fpShow(); bodyShow(); } } if (shopV > 0) try { director.snd.shopDraw(renderer, shopV < 1); } catch (e) { console.warn('shop', e); } }      /* (__devCam: developer mode MODELS camera) */      // (Imposter's replay, the BOSS FIGHT entrance and a PROP HUNT hider's view of their prop have their own cameras)
   for (const gr of cineHid) gr.visible = true;
   learnShader();      // (a shader built during play: remember its kind, so next time it's built up front)
 }

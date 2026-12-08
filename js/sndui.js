@@ -12,7 +12,8 @@ import { MapView } from './minimap.js';
 import { svg } from './menuart.js';
 import { pcolDot, pcolOf } from './pcolors.js';      // (each player's own colour: a dot by their name, the team's colour stays the team's)      // (drawn icons on its menus, not emoji)
 import { viewW, viewH } from './perf.js';      // (the screen's size without a layout)
-import { HP, GUNS, GUN, PRIMARIES, SIDEARMS, FREE_GUN, gunBars, drawGunArt, foodGuns, PERKS, money, newGun, TEAMS, SDW } from './sndkit.js';
+import { HP, GUNS, GUN, PRIMARIES, SIDEARMS, FREE_GUN, gunBars, drawGunArt, foodGuns, PERKS, money, TEAMS, SDW } from './sndkit.js';
+import { SHOP, gunSheet, gunTraits } from './sndshop.js';      // (the shop's showcase, and a gun's numbers)
 
 // (the teams' names, the kill verbs and the multi-kill calls: sndkit.js, food or not)
 const WHY = Object.assign(Object.create(null), { wiped: svg('skull'), boom: svg('bomb'), defused: svg('check'), time: svg('clock') });
@@ -122,39 +123,80 @@ body.sd-team-R #sd-top .bar { border-color: #ff5a3d; } body.sd-team-B #sd-top .b
 #sd-adot::after { content: ''; position: absolute; left: 50%; top: 50%; width: 4px; height: 4px; margin: -2px 0 0 -2px; border-radius: 50%; background: #ff2020; box-shadow: 0 0 4px #ff2020; } #sd-adot.on { display: block; }      /* (aimed: a see-through sight, a thin ring and a red dot; the gun itself drops right down) */
 body.sd-scoped #sd-top, body.sd-scoped #sd-feed, body.sd-scoped #sd-ammo, body.sd-scoped #sd-ui .swap, body.sd-scoped #sd-ui .reload, body.sd-scoped #sd-ui .act, body.sd-scoped #sd-ui .guns, body.sd-scoped #sd-pop, body.sd-scoped #sd-multi, body.sd-scoped #sd-dir, body.sd-scoped .hud-top, body.sd-scoped #chat-log, body.sd-scoped #mp-chip, body.sd-scoped #btn-sprint, body.sd-scoped #btn-emote, body.sd-scoped #btn-crouch, body.sd-scoped #sd-mapb, body.sd-scoped #sd-mini, body.sd-scoped #sd-marks, body.sd-scoped #banner, body.sd-scoped .banner, body.sd-scoped #hint, body.sd-scoped #nextAttack, body.sd-scoped #net-stats { visibility: hidden !important; }
 body.sd-scoped #sd-ui .fire, body.sd-scoped #sd-ui .aim, body.sd-scoped #touch, body.sd-scoped #stick, body.sd-scoped #menu-btn, body.sd-scoped #chat-btn, body.sd-scoped #vc-bar { opacity: 0.28 !important; }
-#sd-pick { position: fixed; inset: 0; z-index: 60; display: none; pointer-events: none; font-family: "Arial Black", Arial, sans-serif; color: #fff; }
-#sd-pick.on { display: block; } #sd-pick > div { position: absolute; left: max(8px, env(safe-area-inset-left)); right: max(8px, env(safe-area-inset-right)); box-sizing: border-box; pointer-events: auto; touch-action: none; background: linear-gradient(rgba(40,20,70,0.95), rgba(10,8,24,0.96)); border: 3px solid #f0b440; border-radius: 16px; animation: sdin .2s ease-out; }
-@keyframes sdin { from { opacity: 0; transform: translateY(8px); } }
-#sd-pick .hd { top: calc(max(10px, env(safe-area-inset-top)) + 48px); height: 44px; padding: 3px 10px 4px; text-align: center; overflow: hidden; display: flex; flex-direction: column; gap: 2px; border-width: 2px; border-radius: 12px; }
-#sd-pick .hd h2 { margin: 0; font-size: 12px; line-height: 16px; color: #f0b440; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; } #sd-pick .hd .cash { color: #a8d08d; }
-#sd-pick .warn { padding: 0 6px; line-height: 13px; border-radius: 6px; background: rgba(255,59,59,0.22); color: #f0b440; font-size: 10px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; } #sd-pick .warn.hot { background: #c62828; color: #fff; animation: sdblink .5s infinite alternate; }
-#sd-pick .tbar { height: 3px; border-radius: 3px; background: rgba(255,255,255,0.15); overflow: hidden; flex: none; } #sd-pick .tbar u { display: block; height: 100%; background: linear-gradient(90deg, #a8d08d, #f0b440, #ff3b3b); width: 100%; }
-#sd-pick > .view { display: none; top: calc(max(10px, env(safe-area-inset-top)) + 98px); height: min(130px, 16vh); background: none; border: 2px solid #f0b440; border-radius: 12px; pointer-events: none; animation: none; } #sd-pick.det > .view { display: block; }      /* (see-through: the game draws the turning gun in it) */
-#sd-pick .view b { position: absolute; left: 6px; top: 4px; font-size: 10px; color: #111; background: #f0b440; border-radius: 6px; padding: 1px 6px; z-index: 1; }
-#sd-pick .bt { bottom: max(8px, env(safe-area-inset-bottom)); max-height: calc(30vh - max(8px, env(safe-area-inset-bottom)) - 4px); padding: 8px; display: flex; flex-direction: column; gap: 6px; overflow: hidden; }
-#sd-pick .lb { font-size: 11px; color: #f0b440; letter-spacing: 1px; text-align: center; }
-#sd-pick .types, #sd-pick .list, #sd-pick .dv { display: none; } #sd-pick.st-types .types { display: grid; } #sd-pick.st-list .list { display: flex; } #sd-pick.det .dv { display: flex; } #sd-pick.det .types, #sd-pick.det .list, #sd-pick.det .go { display: none; }
-#sd-pick .types { grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 6px; }
-#sd-pick .tile { position: relative; display: flex; flex-direction: column; align-items: center; gap: 1px; padding: 6px 2px; border-radius: 12px; border: 2px solid rgba(255,255,255,0.3); background: rgba(255,255,255,0.08); color: #fff; font: inherit; cursor: pointer; min-width: 0; }
-#sd-pick .tile b { font-size: 20px; font-weight: normal; line-height: 1.1; display: block; width: 100%; } #sd-pick .tile b canvas { display: block; width: 100%; max-width: 110px; height: auto; margin: 0 auto; } #sd-pick .tile span { font-size: 10px; letter-spacing: .5px; } #sd-pick .tile small { font-size: 8px; color: #c3cad6; } #sd-pick .tile.cur { border-color: #a8d08d; background: rgba(168,208,141,0.18); }
-#sd-pick .list { flex-direction: column; gap: 6px; } #sd-pick .grid { display: flex; gap: 6px; justify-content: center; } #sd-pick .grid .card[hidden] { display: none; }
-#sd-pick .card { position: relative; display: flex; flex-direction: column; align-items: stretch; gap: 2px; padding: 4px 5px 5px; border-radius: 12px; border: 3px solid rgba(255,255,255,0.25); background: linear-gradient(160deg, rgba(255,255,255,0.1), rgba(255,255,255,0.03)); color: #fff; font: inherit; text-align: left; cursor: pointer; min-width: 0; flex: 0 1 120px; }
-#sd-pick .card:active, #sd-pick .tile:active { transform: scale(0.97); } #sd-pick .card.cur { border-color: #a8d08d; background: linear-gradient(160deg, rgba(168,208,141,0.25), rgba(168,208,141,0.06)); } #sd-pick .card.no { filter: grayscale(0.85) brightness(0.7); }
-#sd-pick .card canvas { width: 100%; height: 38px; display: block; } #sd-pick .card .nm { font-size: 9px; line-height: 1.1; overflow-wrap: anywhere; color: #e8e8f0; }
-#sd-pick .card .ty { display: none; } #sd-pick .card .pr { font-size: 12px; color: #a8d08d; } #sd-pick .card.no .pr { color: #ff6b6b; }
-#sd-pick .card .tick { position: absolute; right: 4px; top: 2px; font-size: 12px; display: none; } #sd-pick .card.cur .tick { display: block; }
-#sd-pick .row2 { display: flex; gap: 8px; justify-content: center; } #sd-pick .row2 button, #sd-pick .go { padding: 7px 16px; border-radius: 16px; border: 3px solid #fff; color: #fff; font: 900 13px "Arial Black", Arial, sans-serif; cursor: pointer; } #sd-pick .go { background: #2e7d32; align-self: center; } #sd-pick .tb { background: #455a64; }
-#sd-pick .dv { flex-direction: column; align-items: center; gap: 4px; } #sd-pick .dv h3 { margin: 0; font-size: 14px; text-align: center; } #sd-pick .dv p { margin: 0; font-size: 10px; color: #c3cad6; text-align: center; } #sd-pick .dv .ln { display: none; }
-#sd-pick .dv .st { width: min(520px, 100%); display: grid; grid-template-columns: 76px 1fr 50px; gap: 2px 6px; align-items: center; font-size: 9px; } #sd-pick .dv .st s { display: block; height: 7px; border-radius: 4px; background: rgba(255,255,255,0.15); overflow: hidden; text-decoration: none; } #sd-pick .dv .st s u { display: block; height: 100%; } #sd-pick .dv .st em { font-style: normal; color: #c3cad6; text-align: right; }
-#sd-pick .dv .bt2 { display: flex; gap: 10px; } #sd-pick .dv .bt2 button { padding: 7px 16px; border-radius: 16px; border: 3px solid #fff; font: 900 13px "Arial Black", Arial, sans-serif; color: #fff; cursor: pointer; } #sd-pick .dv .buy { background: #2e7d32; } #sd-pick .dv .buy.no { background: #555; } #sd-pick .dv .back { background: #455a64; }
-@media (min-aspect-ratio: 1/1), (min-width: 701px) { #sd-pick .hd, #sd-pick > .view { right: auto; width: min(340px, 44vw); } #sd-pick > .view { height: min(150px, calc(100vh - 170px)); } #sd-pick .bt { left: auto; width: min(520px, 52vw); max-height: calc(100vh - 70px); top: calc(max(10px, env(safe-area-inset-top)) + 48px); bottom: auto; } }
-/* the shop takes the whole screen (PAUSE stays on top of it, and the pause menu over the shop) */
-#sd-pick.on { background: linear-gradient(rgba(6,4,18,0.55), rgba(6,4,18,0.82)); } body.sd-picking #menu-btn { z-index: 61; } body.paused #sd-pick, body.rc-on #sd-pick { display: none !important; }      /* (the READY card for a new game: the shop sat over its START and CANCEL on an upright phone) */
-@media (max-aspect-ratio: 1/1) and (max-width: 700px) { #sd-pick .bt { top: calc(max(10px, env(safe-area-inset-top)) + 98px); max-height: none; padding: 10px; gap: 10px; overflow-y: auto; touch-action: pan-y; } #sd-pick.det .bt { top: calc(max(10px, env(safe-area-inset-top)) + 104px + min(130px, 16vh)); }
-  #sd-pick .types { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; } #sd-pick .tile { padding: 16px 4px; gap: 4px; } #sd-pick .tile b { font-size: 36px; } #sd-pick .tile span { font-size: 13px; } #sd-pick .tile small { font-size: 10px; }
-  #sd-pick .lb { font-size: 13px; } #sd-pick .grid { flex-wrap: wrap; gap: 8px; } #sd-pick .card { flex: 0 1 calc(50% - 4px); padding: 6px; } #sd-pick .card canvas { height: auto; aspect-ratio: 300 / 110; } #sd-pick .card .nm { font-size: 11px; }
-  #sd-pick .go, #sd-pick .row2 { margin-top: auto; } #sd-pick .go { padding: 11px 34px; font-size: 15px; } #sd-pick .dv h3 { font-size: 18px; } #sd-pick .dv p { font-size: 12px; } #sd-pick .dv .st { font-size: 11px; gap: 7px 8px; } #sd-pick .dv .st s { height: 9px; } #sd-pick .dv .ln { display: block; } }
-@media (min-aspect-ratio: 1/1), (min-width: 701px) { #sd-pick .bt { bottom: max(8px, env(safe-area-inset-bottom)); max-height: none; overflow-y: auto; } }
+/* THE SHOP (2.31.358 on): the gun on its own in the middle, big, lit like a product shot (sndshop.js draws it on the
+   game's canvas, which is lifted over the rest of the HUD while the shop's up: body.sd-shop3d), the round and its clock
+   along the top (beside PAUSE, CHAT and VOICE when there's room, else under them), the gun's name, what it is and its
+   numbers under it, then its type's guns and EQUIP at the bottom; on its side or a computer the gun on the left and the
+   rest down the right. Every box is placed by layoutShop() inside the safe area and clear of the corner's buttons, and
+   the gun is fitted into what's left. PAUSE stays over it (and the pause menu shuts it away) */
+#sd-pick { position: fixed; inset: 0; z-index: 60; display: none; font-family: "Arial Black", Arial, sans-serif; color: #fff; touch-action: none; overscroll-behavior: none; overflow: hidden; }
+#sd-pick.on { display: block; } #sd-pick > div { position: absolute; box-sizing: border-box; animation: shin .18s ease-out both; } #sd-pick > .stg { animation: none; }
+@keyframes shin { from { opacity: 0; transform: translateY(6px); } }
+#sd-pick .pn { background: rgba(12,10,30,0.76); border: 1px solid rgba(255,255,255,0.12); border-radius: 16px; box-shadow: 0 6px 18px rgba(0,0,0,0.28); }
+body.sd-shop3d:not(.paused):not(.rc-on) #app canvas { position: fixed; left: 0; top: 0; z-index: 59; }
+body.sd-picking :is(#touch, #sd-hp, #sd-count, #sd-marks, #sd-left, #sd-pop, #sd-multi, #sd-prog, #sd-dir, #sd-splash:not(.scr), #mp-chip, #roster-pop, #chat-log, #vc-list) { visibility: hidden !important; }
+#sd-pick .sa { position: fixed; left: 0; top: 0; width: 0; height: 0; padding: env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left); visibility: hidden; pointer-events: none; }      /* (the safe area, measured: layoutShop) */
+body.sd-pick-on #chat-box { z-index: 63; } body.paused #sd-pick, body.rc-on #sd-pick { display: none !important; }      /* (the READY card for a new game: the shop sat over its START and CANCEL on an upright phone) */
+/* the round: its number, your side and the score, what you're doing, the clock to LIVE and a bar running down */
+#sd-pick .rb { display: flex; align-items: center; gap: 10px; padding: 3px 12px 6px 10px; border-left: 4px solid var(--tc, #f0b440); overflow: hidden; }
+#sd-pick .rb .rl { flex: 1 1 auto; min-width: 0; display: flex; flex-direction: column; gap: 1px; } #sd-pick .rb .r1 { display: flex; align-items: center; gap: 6px; font-size: 13px; line-height: 17px; white-space: nowrap; }
+#sd-pick .rb .rn { color: #f0b440; } #sd-pick .rb .sd { font-size: 9.5px; line-height: 15px; padding: 0 6px; border-radius: 8px; letter-spacing: .6px; background: var(--tc, #f0b440); color: #10081c; }
+#sd-pick .rb .sc { font-size: 11px; color: #dfe3f0; } #sd-pick .rb .sc .tm { width: 8px; height: 8px; margin: 0 3px; } #sd-pick .rb .ob { font: 700 10px/13px Arial, sans-serif; color: #c3cad6; white-space: nowrap; }
+#sd-pick .rb .rt { flex: none; display: flex; flex-direction: column; align-items: flex-end; } #sd-pick .rb .rt small { font-size: 8.5px; line-height: 11px; color: #9aa3b8; letter-spacing: .6px; white-space: nowrap; }
+#sd-pick .rb .rt b { font-size: 20px; line-height: 23px; font-variant-numeric: tabular-nums; } #sd-pick .rb.hot .rt b { color: #ff5a4a; animation: sdblink .45s infinite alternate; }
+#sd-pick .rb > i { position: absolute; left: 0; right: 0; bottom: 0; height: 3px; background: rgba(255,255,255,0.1); } #sd-pick .rb > i u { display: block; height: 100%; background: linear-gradient(90deg, #a8d08d, #f0b440); transform-origin: 0 50%; }
+#sd-pick .rb.hot > i u { background: #ff3b3b; }
+/* the showcase: see-through (the gun's drawn under it); drag to turn, pinch or the wheel to zoom; a gun either way, RESET and INSPECT along its foot */
+#sd-pick .stg { cursor: grab; } #sd-pick .stg.drag { cursor: grabbing; }
+#sd-pick .stg .hint { position: absolute; left: 0; right: 0; top: 2px; text-align: center; font-size: 9.5px; line-height: 14px; letter-spacing: .8px; color: rgba(214,220,255,0.6); white-space: nowrap; pointer-events: none; transition: opacity .35s; } #sd-pick .stg.used .hint { opacity: 0; }
+#sd-pick .stg .tl { position: absolute; left: 0; right: var(--tr, 0px); bottom: 0; height: 44px; display: flex; align-items: center; justify-content: center; gap: 8px; pointer-events: none; }
+#sd-pick .stg button { pointer-events: auto; height: 40px; border-radius: 20px; border: 1px solid rgba(255,255,255,0.22); background: rgba(14,11,34,0.72); color: #fff; font: 900 11px "Arial Black", Arial, sans-serif; letter-spacing: .5px; padding: 0 14px; display: flex; align-items: center; justify-content: center; gap: 6px; cursor: pointer; white-space: nowrap; transition: background .15s, color .15s, transform .1s; }
+#sd-pick .stg .nav { position: absolute; bottom: 2px; width: 50px; padding: 0; font-size: 18px; } #sd-pick .stg .nav.l { left: 0; } #sd-pick .stg .nav.r { right: 0; }
+#sd-pick .stg .rs[hidden] { display: none; } #sd-pick.insp .stg .ins { background: #f0b440; border-color: #f0b440; color: #1a1020; } #sd-pick .stg button:active { transform: scale(0.94); }
+/* the gun: what it is, its name, a line about it, its numbers (the same scale for every gun; the green mark: the one you've got in that slot) */
+#sd-pick .inf { padding: 9px 12px 10px; display: flex; flex-direction: column; gap: 6px; } #sd-pick .inf.sw > * { animation: shsw .2s ease-out both; }
+@keyframes shsw { from { opacity: 0; transform: translateX(calc(var(--d, 0) * 12px)); } }
+#sd-pick .inf .tg, #sd-pick .inf .tr { display: flex; align-items: center; gap: 5px; height: 17px; overflow: hidden; }
+#sd-pick .inf .tg span, #sd-pick .inf .tr span { flex: none; font-size: 9px; line-height: 17px; padding: 0 7px; border-radius: 8px; letter-spacing: .6px; background: rgba(255,255,255,0.1); color: #dfe3f0; white-space: nowrap; }
+#sd-pick .inf .tg .ty { background: #f0b440; color: #1a1020; } #sd-pick .inf .tg .fr { background: rgba(168,208,141,0.18); color: #b9e09f; } #sd-pick .inf .tg .own { background: #a8d08d; color: #10200c; }
+#sd-pick .inf .tg .vs { background: none; padding: 0 2px; color: #b9e09f; } #sd-pick .inf .tg .vs i { display: inline-block; width: 3px; height: 11px; margin-right: 4px; border-radius: 2px; background: #a8d08d; vertical-align: -1px; }
+#sd-pick .inf .tg [hidden], #sd-pick .inf .tr [hidden] { display: none; }
+#sd-pick .inf h2 { margin: 0; font-size: 21px; line-height: 1.2; white-space: nowrap; letter-spacing: .3px; } #sd-pick .inf .ln { margin: 0; font: 700 11.5px/15px Arial, sans-serif; color: #c3cad6; }
+#sd-pick .st { display: grid; grid-template-columns: max-content minmax(0, 1fr) max-content; gap: 5px 9px; align-items: center; }
+#sd-pick .st > span { font-size: 9px; letter-spacing: .6px; color: #9aa3b8; white-space: nowrap; }
+#sd-pick .st > s { position: relative; display: block; height: 7px; border-radius: 4px; background: rgba(255,255,255,0.1); text-decoration: none; }
+#sd-pick .st > s > u { position: absolute; inset: 0; border-radius: 4px; background: linear-gradient(90deg, #d99a2b, #f0b440 70%, #ffd27a); transform-origin: 0 50%; transform: scaleX(var(--v, 0)); transition: transform .3s cubic-bezier(.2,.8,.2,1); }
+#sd-pick .st > s > i { position: absolute; top: -3px; bottom: -3px; left: calc(var(--m, 0) * 100%); width: 3px; margin-left: -1.5px; border-radius: 2px; background: #a8d08d; box-shadow: 0 0 0 1px rgba(10,8,26,0.85); transition: left .3s cubic-bezier(.2,.8,.2,1); } #sd-pick .st > s > i[hidden] { display: none; }
+#sd-pick .st > em { font-style: normal; font-size: 11px; text-align: right; white-space: nowrap; font-variant-numeric: tabular-nums; } #sd-pick .st > em small { font-size: 9px; color: #9aa3b8; }
+#sd-pick .st > em.up { color: #b9e09f; } #sd-pick .st > em.dn { color: #ff9d8f; }
+/* the bottom: the types, that type's guns (yours ticked, the one you're looking at gold), CLOSE and EQUIP */
+#sd-pick .dk { display: flex; flex-direction: column; gap: 8px; }
+#sd-pick .tabs { display: grid; grid-template-columns: repeat(6, minmax(0, 1fr)); gap: 3px; padding: 3px; margin: 0; }      /* (not the menus' tabs: no gap under) */
+#sd-pick .tab { position: relative; min-height: 40px; padding: 2px; border: 0; border-radius: 12px; background: none; color: #c3cad6; font: 900 9.5px/1.15 "Arial Black", Arial, sans-serif; letter-spacing: .3px; cursor: pointer; overflow-wrap: anywhere; transition: background .15s, color .15s; }
+#sd-pick .tab.on { background: #f0b440; color: #1a1020; } #sd-pick .tab.has::after { content: ''; position: absolute; top: 4px; right: 4px; width: 6px; height: 6px; border-radius: 50%; background: #a8d08d; box-shadow: 0 0 0 1.5px rgba(10,8,26,0.9); }
+#sd-pick .strip { display: flex; justify-content: center; gap: 6px; }
+#sd-pick .card { position: relative; flex: 0 0 calc((100% - 12px) / 3); box-sizing: border-box; display: flex; flex-direction: column; align-items: stretch; gap: 3px; padding: 6px 6px 7px; min-width: 0; border-radius: 14px; border: 2px solid rgba(255,255,255,0.12); background: rgba(12,10,30,0.76); color: #fff; font: inherit; text-align: center; cursor: pointer; transition: border-color .15s, background .15s, transform .1s; animation: shcd .2s ease-out both; animation-delay: calc(var(--i, 0) * 35ms); }
+@keyframes shcd { from { opacity: 0; transform: translateY(8px); } }
+#sd-pick .card[hidden] { display: none; } #sd-pick .card canvas { display: block; width: 100%; height: auto; aspect-ratio: 300 / 110; object-fit: contain; } #sd-pick .card .ty { display: none; }
+#sd-pick .card .nm { display: flex; align-items: center; justify-content: center; min-height: 22px; font-size: 9.5px; line-height: 11px; overflow-wrap: anywhere; color: #e8e8f0; }
+#sd-pick .card.sel { border-color: #f0b440; background: linear-gradient(180deg, rgba(240,180,64,0.24), rgba(12,10,30,0.82)); } #sd-pick .card:active { transform: scale(0.96); } #sd-pick .card.no { filter: grayscale(0.85) brightness(0.7); }
+#sd-pick .card .tick { position: absolute; right: 5px; top: 4px; width: 17px; height: 17px; border-radius: 50%; background: #a8d08d; color: #10200c; display: none; align-items: center; justify-content: center; } #sd-pick .card .tick svg { width: 12px; height: 12px; } #sd-pick .card.cur .tick { display: flex; }
+#sd-pick .acts { display: grid; grid-template-columns: minmax(0, 2fr) minmax(0, 3fr); gap: 8px; }
+#sd-pick .acts button { height: 50px; border-radius: 16px; border: 0; color: #fff; font: 900 15px "Arial Black", Arial, sans-serif; letter-spacing: .6px; cursor: pointer; display: flex; align-items: center; justify-content: center; gap: 8px; padding: 0 10px; white-space: nowrap; transition: background .15s, transform .1s; }
+#sd-pick .acts .x { background: rgba(255,255,255,0.1); border: 1px solid rgba(255,255,255,0.22); } #sd-pick .acts .x:active { transform: scale(0.97); }
+#sd-pick .acts .eq { background: linear-gradient(#4cb050, #2e7d32); box-shadow: 0 4px 0 #1b4d1f, 0 8px 18px rgba(0,0,0,0.35); } #sd-pick .acts .eq:active { transform: translateY(2px); box-shadow: 0 2px 0 #1b4d1f; }
+#sd-pick .acts .eq.done { background: rgba(168,208,141,0.14); color: #b9e09f; box-shadow: none; border: 2px solid rgba(168,208,141,0.6); cursor: default; transform: none; }
+#sd-pick .acts .eq.wait { opacity: 0.7; cursor: progress; } #sd-pick .acts .eq.no { background: #4a4a54; color: #d0d0da; box-shadow: none; cursor: not-allowed; }
+#sd-pick .acts .eq.go { animation: sheq .3s ease-out; } @keyframes sheq { 40% { transform: scale(1.05); filter: brightness(1.35); } }
+/* INSPECT: just the gun (and the round's clock, BACK and EQUIP) */
+#sd-pick.insp .inf, #sd-pick.insp .tabs, #sd-pick.insp .strip { display: none; }
+/* shorter screens: no line about the gun, the numbers in two columns; then no traits, smaller cards and buttons */
+#sd-pick.cmp .inf { gap: 5px; padding: 8px 10px 9px; } #sd-pick.cmp .inf .ln { display: none; } #sd-pick.cmp .st { grid-template-columns: max-content minmax(0, 1fr) max-content max-content minmax(0, 1fr) max-content; gap: 6px 7px; } #sd-pick.cmp .st > em { font-size: 10px; }
+#sd-pick.tiny .inf .tr { display: none; } #sd-pick.tiny .tab { min-height: 34px; } #sd-pick.tiny .card { padding: 4px 5px 5px; gap: 2px; } #sd-pick.tiny .card canvas { aspect-ratio: 300 / 84; } #sd-pick.tiny .card .nm { min-height: 20px; font-size: 9px; line-height: 10px; } #sd-pick.tiny .acts button { height: 44px; font-size: 14px; }
+/* a tablet or a computer: more room, bigger words */
+#sd-pick.big .rb .r1 { font-size: 15px; line-height: 19px; } #sd-pick.big .rb .ob { font-size: 11px; line-height: 14px; } #sd-pick.big .rb .rt b { font-size: 24px; line-height: 27px; } #sd-pick.big .stg .hint { font-size: 10.5px; }
+#sd-pick.big .inf { padding: 12px 16px 14px; gap: 8px; } #sd-pick.big .inf .ln { font-size: 13px; line-height: 17px; } #sd-pick.big .inf .tg span, #sd-pick.big .inf .tr span { font-size: 10px; } #sd-pick.big .st > span { font-size: 10.5px; } #sd-pick.big .st > em { font-size: 13px; } #sd-pick.big .st > s { height: 9px; } #sd-pick.big .st { gap: 7px 10px; }
+#sd-pick.big .tab { min-height: 44px; font-size: 10.5px; } #sd-pick.big .card .nm { min-height: 26px; font-size: 11px; line-height: 13px; } #sd-pick.big .acts button { height: 56px; font-size: 17px; } #sd-pick.big .stg button { height: 46px; border-radius: 23px; font-size: 12.5px; padding: 0 18px; } #sd-pick.big .stg .nav { width: 58px; font-size: 20px; } #sd-pick.big .stg .tl { height: 50px; }
 /* PICKING TEAMS: over everything (bar PAUSE) until you're stood at your team's spot */
 #sd-teams { position: fixed; inset: 0; z-index: 62; display: none; flex-direction: column; align-items: center; justify-content: center; gap: 10px; padding: 16px; box-sizing: border-box; text-align: center; color: #fff; font-family: "Arial Black", Arial, sans-serif; background: radial-gradient(circle at 50% 40%, #3a1458, #0a0818 75%); }
 #sd-teams.on { display: flex; } body.sd-teams #menu-btn { z-index: 63; } #sd-teams .tb { font-size: 60px; animation: sdteams .6s ease-in-out infinite alternate; } #sd-teams small { font-size: 12px; color: #c3cad6; letter-spacing: 2px; }
@@ -182,11 +224,7 @@ body.sd-over.flat #sd-end { display: flex; animation: sdein .3s ease-out; } @key
 /* the round's end and the death recap are screens: on a tablet or computer, the whole card in the middle, always inside the screen (smaller when it's short) */
 #sd-splash p.nx { color: #f0b440; font-size: 14px; letter-spacing: 1px; margin-top: 6px; } #sd-splash p.nx b { font-size: 1.5em; }
 @media (min-aspect-ratio: 1/1), (min-width: 701px) { #sd-splash.scr { top: 50%; transform: translate(-50%, -50%); max-height: calc(100vh - 20px); max-height: calc(100dvh - 20px); overflow-y: auto; z-index: 57; } }
-@media (min-width: 701px) and (min-height: 600px) { #sd-splash { max-height: calc(100dvh - 110px); }
-  body.sd-picking #sd-splash:not(.scr) { left: max(8px, env(safe-area-inset-left)); transform: none; width: min(340px, 44vw); top: calc(max(10px, env(safe-area-inset-top)) + 100px); max-height: calc(100dvh - 120px); z-index: 61; animation-name: sdin; }      /* (the round's start beside the shop, under its header: never under the shop) */
-  #sd-pick .bt { bottom: auto; max-height: calc(100vh - 70px); max-height: calc(100dvh - 70px); padding: 10px; gap: 8px; } #sd-pick .tile { padding: 14px 4px; gap: 3px; } #sd-pick .tile b { font-size: 32px; } #sd-pick .tile span { font-size: 12px; } #sd-pick .tile small { font-size: 9px; }      /* (a tablet or a big screen: the shop's as tall as it needs, with bigger things to press) */
-  #sd-pick .card { flex-basis: 150px; padding: 6px; } #sd-pick .card canvas { height: 54px; } #sd-pick .card .nm { font-size: 11px; } #sd-pick .card .pr { font-size: 14px; } #sd-pick .go, #sd-pick .row2 button, #sd-pick .dv .bt2 button { padding: 10px 22px; font-size: 15px; } #sd-pick .dv h3 { font-size: 17px; } #sd-pick .dv p { font-size: 12px; } #sd-pick .dv .st { font-size: 11px; gap: 5px 8px; } #sd-pick .dv .ln { display: block; }
-  body.sd-picking.sd-touch #sd-splash:not(.scr) { pointer-events: none; } body.sd-picking #sd-splash h1 { font-size: 24px; } body.sd-picking #sd-splash > div { padding: 10px 12px; } }
+@media (min-width: 701px) and (min-height: 600px) { #sd-splash { max-height: calc(100dvh - 110px); } }      /* (the round's start: under the shop now, its round, side and job in the shop's own top bar) */
 @media (max-height: 600px) and (min-aspect-ratio: 1/1) { #sd-splash.scr > div { padding: 6px 12px; border-width: 3px; } #sd-splash.scr h1 { font-size: 24px; } #sd-splash.scr p { margin: 2px 0; font-size: 12px; } #sd-splash.scr .sc { font-size: 24px; } #sd-splash.scr .imgs img { width: 36px; height: 36px; margin: 2px; } #sd-splash.scr .mvp { margin: 3px auto 0; padding: 3px 8px; } #sd-splash.scr .mvp img { width: 32px; height: 32px; } }
 /* behind any screen: a dark retro tint over the world (a vignette and faint scanlines); PAUSE is over every screen */
 #sd-tint { position: fixed; inset: 0; z-index: 37; pointer-events: none; display: none; background: repeating-linear-gradient(rgba(0,0,0,0) 0 2px, rgba(0,0,0,0.16) 2px 3px), radial-gradient(ellipse at center, rgba(24,10,48,0.22) 35%, rgba(0,0,0,0.72) 100%); }
@@ -209,7 +247,6 @@ body.sd-menu #sd-tint { display: block; animation: sdtint .25s ease-out; } @keyf
 body.sd-over .hud-top, body.sd-over #sd-note, body.sd-over #sd-left { display: none !important; }      /* (the round's ATTACKING / PLANT AT A box, out from under the end screen) */ #sd-board .tt.R { background: rgba(255,90,61,0.3); } #sd-board .tt.B { background: rgba(61,165,255,0.3); }
 `;
 
-const _pc = new THREE.Vector3(), _pa = new THREE.Vector3(), _pb = new THREE.Vector3();
 export const UI = {
   buildUI() {
     const st = document.createElement('style'); st.id = 'sd-style'; st.textContent = CSS; document.head.appendChild(st); this.style = st;
@@ -222,7 +259,7 @@ export const UI = {
     cr.addEventListener('pointerdown', (e) => { e.stopPropagation(); e.preventDefault(); this.toggleCrouch(); }); document.body.classList.add('snd'); if ('ontouchstart' in window || navigator.maxTouchPoints > 0) document.body.classList.add('sd-touch');
     const Q = (c) => ui.querySelector('.' + c); this.B = { aim: Q('aim'), swap: Q('swap'), act: Q('act'), reload: Q('reload'), fire: Q('fire'), watch: Q('watch'), guns: Q('guns'), view: Q('view') }; this.B.scope = this.B.aim; this.ammoEl = ui.querySelector('#sd-ammo');
     const tap = (el, f) => el.addEventListener('pointerdown', (e) => { e.stopPropagation(); e.preventDefault(); f(e); });
-    tap(this.B.reload, () => this.doReload()); tap(this.B.aim, () => this.toggleAds()); tap(this.B.swap, () => this.swapGun()); tap(this.B.watch, () => this.doWatch()); tap(this.B.view, () => this.toggleView()); tap(this.B.guns, () => this.openPicker());
+    tap(this.B.reload, () => this.doReload()); tap(this.B.aim, () => this.toggleAds()); tap(this.B.swap, () => this.swapGun()); tap(this.B.watch, () => this.doWatch()); tap(this.B.view, () => this.toggleView()); tap(this.B.guns, () => { if (performance.now() - (this.shopShut || -1e9) > 450) this.openPicker(); });
     // the ammo box: a tap flicks the fire mode, held it's the inspect
     let am = 0; this.ammoEl.addEventListener('pointerdown', (e) => { e.stopPropagation(); e.preventDefault(); am = performance.now(); clearTimeout(this.amT); this.amT = setTimeout(() => { am = 0; this.cycleMode(); }, 450); });
     const amUp = (e) => { e.stopPropagation(); clearTimeout(this.amT); if (am && performance.now() - am < 450) { if (this.my.slots[this.my.cur === 'P' ? 'S' : 'P']) this.swapGun(); else this.cycleMode(); } am = 0; }; this.ammoEl.addEventListener('pointerup', amUp); this.ammoEl.addEventListener('pointercancel', () => { clearTimeout(this.amT); am = 0; });
@@ -276,10 +313,14 @@ export const UI = {
       else if (k === 'KeyV') { if (down && !e.repeat) this.doWatch(); }
       else if (k === 'KeyB') { if (down && !e.repeat) { if (this.pickOpen) this.closePicker(); else this.openPicker(); } }
       else if (k === 'KeyC' || k === 'ControlLeft' || k === 'ControlRight') { if (down && !e.repeat) this.toggleCrouch(); }
-      else if (/^Digit[1-9]$/.test(k)) { if (!down || e.repeat) return; const n = +k.slice(5); if (this.pickOpen) { const G = SHOP_ORDER[n - 1]; if (G) this.pickGun(G.id); } else if (n <= 2) this.switchTo(n === 1 ? 'P' : 'S'); }
+      else if (this.pickOpen && (k === 'ArrowLeft' || k === 'ArrowRight')) { if (down) this.shopStep(k === 'ArrowLeft' ? -1 : 1); }
+      else if (this.pickOpen && (k === 'Enter' || k === 'NumpadEnter')) { if (down && !e.repeat) this.shopEquip(); }
+      else if (this.pickOpen && k === 'KeyI') { if (down && !e.repeat) this.shopInspect(!this.shopInsp); }
+      else if (/^Digit[1-9]$/.test(k)) { if (!down || e.repeat) return; const n = +k.slice(5); if (this.pickOpen) { const G = SHOP_ORDER[n - 1]; if (G) { this.shopShow(G.id); this.pickGun(G.id); } } else if (n <= 2) this.switchTo(n === 1 ? 'P' : 'S'); }
       else return; e.stopPropagation(); e.preventDefault(); };
     window.addEventListener('keydown', this.onKey, true); window.addEventListener('keyup', this.onKey, true);
     this.g.player.sprint = false;
+    try { SHOP.warm(this.g.renderer); } catch (e) {}      // (the shop's showcase: its shaders built now, off the main thread where it can, so its first opening doesn't stutter)
   },
   coverTick(xr) { const on = !!this.covering; if (this.teamsEl.classList.contains('on') !== (on && !xr)) { this.teamsEl.classList.toggle('on', on && !xr); document.body.classList.toggle('sd-teams', on && !xr); } this.coverVR.visible = on && xr; },
   coverOff() { this.covering = false; this.coverTick(false); },
@@ -288,91 +329,202 @@ export const UI = {
     for (const e of [this.teamsEl, this.leftEl, this.hpEl, this.ui, this.style, this.topEl, this.crossEl, this.dirEl, this.vigEl, this.flashEl, this.deadEl, this.progEl, this.popEl, this.multiEl, this.countEl, this.feedEl, this.splashEl, this.tintEl, this.scopeEl, this.adotEl, this.marksEl, this.pickEl, this.boardEl, this.endEl, this.crouchEl, this.hmEl]) e && e.remove();
     if (this.onObs) { this.onObs.disconnect(); this.onObs = null; } document.body.classList.remove('snd', 'sd-touch', 'sd-alive', 'sd-over', 'sd-again', 'sd-picking', 'sd-teams', 'sd-scoped', 'sd-team-R', 'sd-team-B', 'sd-menu', 'sd-pick-on', 'sd-board-on', 'sd-splash-on'); clearInterval(this.againT); window.removeEventListener('keydown', this.onKey, true); window.removeEventListener('keyup', this.onKey, true);
     const cv = this.g.renderer.domElement; cv.removeEventListener('pointerdown', this.onMouse); window.removeEventListener('pointerup', this.onMouseUp); cv.removeEventListener('contextmenu', this.onCtx); cv.removeEventListener('wheel', this.onWheel);
-    clearInterval(this.pickTimer); clearTimeout(this.amT); clearTimeout(this.boardT); if (this.pv) this.g.camera.remove(this.pv.g); if (this.coverVR) this.g.camera.remove(this.coverVR);
+    clearInterval(this.pickTimer); clearTimeout(this.amT); clearTimeout(this.boardT); SHOP.close(); document.body.classList.remove('sd-shop3d'); removeEventListener('resize', this.onShopSize); if (window.visualViewport) visualViewport.removeEventListener('resize', this.onShopSize); if (this.coverVR) this.g.camera.remove(this.coverVR);
   },
   // a tap on the picture (main.js, from touch.js): on a phone, a shot at what you tapped (a mouse has already fired)
   tap(x, y) { if (performance.now() - (this.mouseAt || -1e9) < 800) return; if (!('ontouchstart' in window) && !(navigator.maxTouchPoints > 0)) return; this.fire(x, y); },
 
   // ------------------------------------------------------------------ the shop (every round)
+  // The whole screen (2.31.358 on): the gun big in the middle, in its own little studio (sndshop.js: drawn on the game's
+  // canvas instead of the map while the shop's up, so it looks the same on every map), the round and its clock along the
+  // top, the gun's name, what it is and its numbers under it, its type's guns and EQUIP at the bottom. Tap a type, a gun
+  // (or the arrows, 1-9, the arrow keys), EQUIP: it's in your hands and the shop shuts (SHOP opens it again). Drag the
+  // gun round, pinch or scroll to zoom, INSPECT for just the gun. Twelve seconds: nothing in it ever waits on anything.
   openPicker() {
     const me = this.mine(); if (!me || (this.phase !== 'buy' && this.phase !== 'wait')) return;
     if (this.g.renderer.xr.isPresenting || !this.g.player.flatMode) { if (!this.panel.open || !this.panel.cur.sdPick) this.panel.show(this.pickerScreen(), { canClose: true }); return; }
+    if (this.pickOpen) { this.shopRefresh(); return; }      // (up already)
     this.only('shop'); const el = this.pickEl; this.pickOpen = true; this.g.player.menuLock = true; this.my.ads = false; document.body.classList.add('sd-picking');
-    // a card each: the picture, its TYPE, the name small, the price
-    const card = (G) => `<button class="card" data-g="${G.id}" style="border-color:${G.col}66"><span class="tick">${svg('check')}</span><canvas width="300" height="110"></canvas><span class="ty">${G.type}</span><span class="nm">${esc(G.name)}</span><span class="pr">${G.cost ? money(G.cost) : 'FREE'}</span></button>`;
-    const TYPES = [...new Set(SHOP_ORDER.map(G => G.type))], tile = (t) => { const gs = SHOP_ORDER.filter(G => G.type === t); return `<button class="tile" data-t="${t}" type="button"><b data-art="${gs[0].id}"></b><span>${t}</span><small>${gs.length} GUN${gs.length > 1 ? 'S' : ''}</small></button>`; };
-    el.innerHTML = `<div class="hd"><h2>${svg('cart')} ROUND ${this.round} · <span class="cash"></span></h2><div class="warn"></div><div class="tbar"><u></u></div></div><div class="view"><b></b></div>
-<div class="bt"><div class="types">${TYPES.map(tile).join('')}</div><div class="list"><div class="lb"></div><div class="grid">${SHOP_ORDER.map(card).join('')}</div><div class="row2"><button class="tb" type="button">\uE050 TYPES</button></div></div>
-<div class="dv"><h3></h3><p class="kd"></p><div class="st"></div><p class="ln"></p><div class="bt2"><button class="back" type="button">\uE050 BACK</button><button class="buy" type="button">BUY</button></div></div><button class="go" type="button">\uE04A DONE</button></div>`;
-    el.className = 'on st-types';
-    el.querySelectorAll('.tile').forEach(b => b.addEventListener('click', (e) => { e.stopPropagation(); this.shopType(b.dataset.t); }));
-    el.querySelector('.tb').addEventListener('click', (e) => { e.stopPropagation(); this.shopType(null); });
+    const TYPES = [...new Set(SHOP_ORDER.map(G => G.type))], touch = document.body.classList.contains('sd-touch');
+    const card = (G) => `<button class="card" type="button" data-g="${G.id}" data-t="${esc(G.type)}"><span class="tick">${svg('check')}</span><canvas width="300" height="110"></canvas><span class="ty">${esc(G.type)}</span><span class="nm">${esc(G.name)}</span></button>`;
+    el.innerHTML = `<div class="rb pn"><div class="rl"><div class="r1"><b class="rn"></b><span class="sd"></span><span class="sc"></span></div><div class="ob"></div></div><div class="rt"><small></small><b></b></div><i><u></u></i></div>
+<div class="stg"><div class="hint">${touch ? 'DRAG TO TURN · PINCH TO ZOOM' : 'DRAG TO TURN · SCROLL TO ZOOM'}</div><div class="tl"><button class="nav l" type="button" aria-label="The gun before"></button><button class="rs" type="button" hidden> RESET</button><button class="ins" type="button" aria-pressed="false"> INSPECT</button><button class="nav r" type="button" aria-label="The next gun"></button></div></div>
+<div class="inf pn"><div class="tg"><span class="ty"></span><span class="sl"></span><span class="fr"></span><span class="own" hidden></span><span class="vs" hidden><i></i>YOURS</span></div><h2></h2><p class="ln"></p><div class="st">${['DAMAGE', 'FIRE RATE', 'RANGE', 'MOBILITY', 'MAGAZINE'].map(n => `<span>${n}</span><s><u></u><i hidden></i></s><em></em>`).join('')}</div><div class="tr"></div></div>
+<div class="dk"><div class="tabs pn">${TYPES.map(t => `<button class="tab" type="button" data-t="${esc(t)}" aria-pressed="false">${esc(t)}</button>`).join('')}</div><div class="strip">${SHOP_ORDER.map(card).join('')}</div><div class="acts"><button class="x" type="button"> CLOSE</button><button class="eq" type="button">EQUIP</button></div></div><i class="sa"></i>`;
+    el.className = 'on';
     // (each card's picture drawn once and its canvas put back in the new card every round: twelve new canvases, each
     // with its own drawing context, every time the shop opened was a freeze between rounds on a phone)
     el.querySelectorAll('.card canvas').forEach((c) => { const k = (foodGuns() ? 'f' : 'r') + c.closest('.card').dataset.g; let a = CARD_ART.get(k);
       if (!a) { a = c; drawGunArt(c.getContext('2d'), c.closest('.card').dataset.g, 6, 4, 288, 102); CARD_ART.set(k, a); } else c.replaceWith(a); });
-    // (each type's tile: a small picture of its first gun, drawn once and kept like the cards')
-    el.querySelectorAll('.tile b[data-art]').forEach((b) => { const k = 't' + (foodGuns() ? 'f' : 'r') + b.dataset.art; let a = CARD_ART.get(k);
-      if (!a) { a = document.createElement('canvas'); a.width = 150; a.height = 55; drawGunArt(a.getContext('2d'), b.dataset.art, 3, 2, 144, 51); CARD_ART.set(k, a); } b.appendChild(a); });
-    el.querySelectorAll('.card').forEach(b => b.addEventListener('click', (e) => { e.stopPropagation(); this.showDetail(b.dataset.g); }));
-    el.querySelector('.go').addEventListener('click', (e) => { e.stopPropagation(); this.my.picked = true; sfx('tap', null, 0.5); this.closePicker(); });
-    el.querySelector('.dv .back').addEventListener('click', (e) => { e.stopPropagation(); this.showDetail(null); });
-    el.querySelector('.dv .buy').addEventListener('click', (e) => { e.stopPropagation(); const id = this.detailG; if (!id) return; this.pickGun(id); this.my.picked = true; this.closePicker(); });      // (taken or equipped: the whole shop shuts, SHOP opens it again)
-    clearInterval(this.pickTimer); this.shopRefresh();
-    const bar = el.querySelector('.tbar u'), warn = el.querySelector('.warn'), T = Math.max(1, this.endsAt - this.clock);
-    // (the warning: when the round goes live: everyone can move, and shoot you, menu or no menu)
-    const tick = () => { if (!this.pickOpen) { clearInterval(this.pickTimer); return; } const left = this.endsAt - this.clock; bar.style.width = Math.max(0, Math.min(100, left / T * 100)) + '%';
-      const sec = Math.max(0, Math.ceil(left)), txt2 = this.phase === 'wait' ? 'PICKING TEAMS…' : `ENEMIES LIVE IN 0:${String(sec).padStart(2, '0')}`; if (warn.textContent !== txt2) warn.textContent = txt2; warn.classList.toggle('hot', this.phase === 'buy' && left < 6);
+    // (a tap does its thing at once; never while a finger's turning or pinching the gun: a gesture never presses a button)
+    const on = (sel, f) => el.querySelectorAll(sel).forEach(b => b.addEventListener('click', (e) => { e.stopPropagation(); const sw = this.shopSwallow; if (sw && sw.b === b && performance.now() - sw.t < 400) { this.shopSwallow = null; return; } if (!this.stageHeld && this.pickOpen) f(b, e); }));
+    on('.tab', (b) => this.shopTab(b.dataset.t)); on('.card', (b) => this.shopPick(b.dataset.g)); on('.nav.l', () => this.shopStep(-1)); on('.nav.r', () => this.shopStep(1));
+    on('.ins', () => this.shopInspect(!this.shopInsp)); on('.rs', (b) => { SHOP.reset(); b.hidden = true; sfx('tap', null, 0.3); });
+    on('.x', () => { if (this.shopInsp) this.shopInspect(false); else { sfx('tap', null, 0.3); this.my.picked = true; this.closePicker(); } }); on('.eq', () => this.shopEquip());
+    this.shopStage(el.querySelector('.stg'));
+    // the gun it opens on: where you were this round, else your primary, else the one you took last time, else the rifle
+    const L = me.load || {}; let first = this.shopRound === this.round && GUN[this.detailG] ? this.detailG : L.P && GUN[L.P] ? L.P : null;
+    if (!first) { try { const s = localStorage.getItem('rs_sd_gun'); if (s && GUN[s] && GUN[s].slot === 'P') first = s; } catch (e) {} }
+    this.detailG = null; this.shopT = null; this.shopInsp = false; this.stageHeld = false; this.shopShort = false; SHOP.open(); this.shopShow(first || 'monstor', 0);
+    // the clock: ENEMIES LIVE IN, and a bar running down (red for the last five seconds); it shuts when the round goes live
+    const rb = el.querySelector('.rb'), bar = rb.querySelector('i u'), tm = rb.querySelector('.rt b'), lb = rb.querySelector('.rt small'), T = Math.max(1, this.endsAt - this.clock);
+    clearInterval(this.pickTimer);
+    this.shopTick = () => { if (!this.pickOpen) { clearInterval(this.pickTimer); return; }
+      const left = this.endsAt - this.clock, wait = this.phase === 'wait', t1 = wait ? 'PICKING TEAMS' : this.shopShort ? 'LIVE IN' : 'ENEMIES LIVE IN', t2 = wait ? '…' : fmt(left);
+      if (lb.textContent !== t1) lb.textContent = t1; if (tm.textContent !== t2) tm.textContent = t2; bar.style.transform = `scaleX(${wait ? 1 : Math.max(0, Math.min(1, left / T)).toFixed(3)})`; rb.classList.toggle('hot', this.phase === 'buy' && left < 5.5);
       if (this.phase !== 'buy' && this.phase !== 'wait') this.closePicker(); };
-    tick(); this.pickTimer = setInterval(tick, 120);
+    this.shopTick(); this.pickTimer = setInterval(this.shopTick, 120);
+    // laid out now (the corner's buttons first: without the top-left box they're one row), and again whenever the screen changes
+    try { window.__layoutHud && window.__layoutHud(); } catch (e) {} this.layoutShop(true);
+    this.onShopSize = () => { this.shopLay = null; this.shopChk = 0; }; addEventListener('resize', this.onShopSize); if (window.visualViewport) visualViewport.addEventListener('resize', this.onShopSize);
+    sfx('page_flip', null, 0.22);
   },
-  // the shop's second screen: just the guns of one TYPE (null: back to the types)
-  shopType(t) {
-    const el = this.pickEl; if (!el) return; this.shopT = t; sfx('tap', null, 0.4); this.showDetail(null); el.classList.toggle('st-types', !t); el.classList.toggle('st-list', !!t);
-    if (t) { el.querySelectorAll('.card').forEach(c => { c.hidden = GUN[c.dataset.g].type !== t; }); el.querySelector('.lb').textContent = `${t} · TAP ONE TO LOOK`; }
+  // a type: its guns along the bottom, and (tapped) the first of them in the showcase (or the one of them you've got)
+  shopTab(t, quiet) {
+    const el = this.pickEl; if (!el || !t) return; const was = this.shopT; this.shopT = t;
+    el.querySelectorAll('.tab').forEach(b => { const on = b.dataset.t === t; if (b.classList.contains('on') !== on) { b.classList.toggle('on', on); b.setAttribute('aria-pressed', String(on)); } });
+    if (was !== t) { let i = 0; el.querySelectorAll('.card').forEach(c => { const on = c.dataset.t === t; c.hidden = !on; if (on) c.style.setProperty('--i', i++); }); }
+    if (quiet) return; const me = this.mine(), L = (me && me.load) || {}, gs = SHOP_ORDER.filter(G => G.type === t), G = gs.find(g => L[g.slot] === g.id) || gs[0];
+    sfx('tap', null, 0.3); if (G) this.shopShow(G.id, Math.sign(SHOP_ORDER.indexOf(G) - SHOP_ORDER.findIndex(g => g.id === this.detailG)));
   },
-  // one gun up close: a big picture of it turning round, its numbers as bars, the price, BUY (or EQUIP if it's yours)
-  showDetail(id) {
-    const el = this.pickEl; if (!el) return; this.detailG = id && GUN[id] ? id : null; el.classList.toggle('det', !!this.detailG); if (!this.detailG) { this.preview(null); return; }
-    if (this.shopT !== GUN[id].type) { this.shopT = GUN[id].type; el.classList.remove('st-types'); el.classList.add('st-list'); el.querySelectorAll('.card').forEach(c => { c.hidden = GUN[c.dataset.g].type !== this.shopT; }); el.querySelector('.lb').textContent = `${this.shopT} · TAP ONE TO LOOK`; }
-    const G = GUN[id], dv = el.querySelector('.dv'); sfx('tap', null, 0.4);
-    el.querySelector('.view b').textContent = G.type; dv.querySelector('h3').textContent = `${G.icon} ${G.name}`; dv.querySelector('.kd').textContent = `${G.kind} · ${G.slot === 'P' ? 'PRIMARY' : 'SIDEARM'} · ${G.modes.map(m => m.toUpperCase()).join(' / ')}`; dv.querySelector('.ln').textContent = G.line;
-    const fr = Math.round(60 / G.rate), bars = [['DAMAGE', Math.min(1, (G.proj && G.proj.sdmg ? G.proj.sdmg : G.dmg * G.pellets) / 130), String(G.pellets > 1 ? `${G.dmg}×${G.pellets}` : G.proj && G.proj.sdmg ? `${G.proj.sdmg}\uE064` : G.dmg)], ['FIRE RATE', Math.min(1, 0.065 / G.rate), `${fr}/MIN`], ['RANGE', Math.min(1, (G.fall ? G.fall[1] : G.range) / 120), `${G.range}M`], ['MOBILITY', Math.max(0.05, Math.min(1, (G.move - 0.65) / 0.45)), `×${G.move.toFixed(2)}`], ['MAGAZINE', Math.min(1, G.mag / 100), String(G.mag)]];
-    dv.querySelector('.st').innerHTML = bars.map(([n, v, t]) => `<span>${n}</span><s><u style="width:${Math.round(v * 100)}%;background:${G.col}"></u></s><em>${t}</em>`).join('');
-    this.shopRefresh(); this.preview(id);
+  shopPick(id) { if (id === this.detailG) return; sfx('tap', null, 0.3); this.shopShow(id, Math.sign(SHOP_ORDER.findIndex(g => g.id === id) - SHOP_ORDER.findIndex(g => g.id === this.detailG))); },
+  shopStep(d) { const n = SHOP_ORDER.length, i = SHOP_ORDER.findIndex(g => g.id === this.detailG), G = SHOP_ORDER[((i < 0 ? 0 : i + d) % n + n) % n]; sfx('tap', null, 0.3); this.shopShow(G.id, d); },
+  // a gun into the showcase (dir: the side it was browsed from, it swings in from there), its words and numbers, its tab
+  shopShow(id, dir = 0) {
+    const el = this.pickEl, G = GUN[id]; if (!this.pickOpen || !el || !G) return; this.shopRound = this.round;
+    if (this.detailG === id) { this.shopRefresh(); return; } const first = !this.detailG; this.detailG = id;
+    SHOP.show(id, dir); SHOP.accent(G.col); this.shopTab(G.type, true); el.querySelectorAll('.card').forEach(c => { const on = c.dataset.g === id; if (c.classList.contains('sel') !== on) c.classList.toggle('sel', on); });
+    const inf = el.querySelector('.inf'), q = (c) => inf.querySelector(c), rs = el.querySelector('.stg .rs'); if (rs) rs.hidden = true;
+    q('h2').textContent = `${G.icon} ${G.name}`; q('.ln').textContent = G.line || ''; q('.tg .ty').textContent = G.type; q('.tg .sl').textContent = G.slot === 'P' ? 'PRIMARY' : 'SIDEARM'; q('.tg .fr').textContent = G.cost ? money(G.cost) : 'FREE';
+    const tr = q('.tr'); tr.innerHTML = gunTraits(G).map(t => `<span>${esc(t)}</span>`).join(''); this.fitChips(tr);
+    inf.style.setProperty('--d', String(dir)); if (!first) { inf.classList.remove('sw'); void inf.offsetWidth; inf.classList.add('sw'); }
+    this.shopRefresh();
   },
-  // the turning gun in the detail view: the real model, drawn by the game itself just in front of the camera, lined up
-  // with the window in the screen (nothing new to build: the same materials as the guns in your hands)
-  preview(id) {
-    const cam = this.g.camera; if (!id) { if (this.pv) { this.pv.g.visible = false; } return; }
-    if (!this.pv) { const g = new THREE.Group(), bg = new THREE.Mesh(new THREE.PlaneGeometry(1, 1), new THREE.MeshBasicMaterial({ color: 0x5a6680 })); bg.renderOrder = 13; /* (depth tested: so it writes depth, and the sky drawn after it can't cover it) */ g.add(bg); g.traverse(o => { o.frustumCulled = false; }); cam.add(g); this.pv = { g, bg, gun: null, id: null, spin: 0 }; }
-    const pv = this.pv; if (pv.id !== id) { if (pv.gun) pv.g.remove(pv.gun); const gun = newGun(id), box = new THREE.Box3().setFromObject(gun), c = box.getCenter(new THREE.Vector3()); pv.size = box.getSize(new THREE.Vector3());
-      gun.position.sub(c); pv.gun = new THREE.Group(); pv.gun.add(gun); pv.gun.traverse(o => { o.frustumCulled = false; o.renderOrder = 14; }); pv.g.add(pv.gun); pv.id = id; pv.spin = 0; }      // (turned about its middle)
-    pv.g.visible = true; this.previewTick(0);
+  // (the traits: as many as fit on their line, never one cut in half)
+  fitChips(tr) { const k = [...tr.children]; for (const c of k) c.hidden = false; for (let i = k.length - 1; i > 0 && tr.scrollWidth > tr.clientWidth + 1; i--) k[i].hidden = true; },
+  // INSPECT: just the gun, as big as the screen will take (the round's clock, BACK and EQUIP stay)
+  shopInspect(on) {
+    const el = this.pickEl; on = !!on; if (!this.pickOpen || !el || on === !!this.shopInsp) return; this.shopInsp = on; el.classList.toggle('insp', on);
+    el.querySelector('.ins').setAttribute('aria-pressed', String(on)); el.querySelector('.acts .x').textContent = on ? ' BACK' : ' CLOSE'; sfx('tap', null, 0.3); this.layoutShop();
   },
+  // EQUIP: the gun in your hands and the shop shut (taken or equipped: the whole shop shuts, SHOP opens it again). Once:
+  // a second tap while the first is on its way to the host does nothing, and SHOP under your finger can't open it again
+  // straight away
+  shopEquip() {
+    const id = this.detailG, G = GUN[id]; if (!this.pickOpen || !G || this.stageHeld) return;
+    const me = this.mine(), L = (me && me.load) || {}, cur = L[G.slot] === G.id, now = performance.now(), b = this.pickEl.querySelector('.acts .eq');
+    if (cur && this.my.cur === G.slot) return;      // (in your hands already: the button says so)
+    if (!cur && this.eqBusy && this.eqBusy.id === id && now - this.eqBusy.t < 1500) return;
+    if (!cur && G.cost > (this.cash[this.me] ?? 0) + this.refundFor(G.slot)) { sfx('sd_nocash', null, 0.8); return; }
+    if (this.phase !== 'buy') { this.pickGun(id); return; }
+    this.eqBusy = { id, t: now }; if (b) { b.classList.remove('go'); void b.offsetWidth; b.classList.add('go'); }
+    this.pickGun(id); this.my.picked = true; this.shopShut = now; this.closePicker();
+  },
+  // the showcase's own fingers: one drags the gun round (and tips it), two pinch to zoom, a double tap is INSPECT; the
+  // wheel zooms. Its buttons are its own (a press on one never starts a drag)
+  shopStage(stg) {
+    const P = new Map(); let pinch = 0, z0 = 1, moved = 0, t0 = 0, lastTap = 0;
+    const pair = () => { const [a, b] = [...P.values()]; return Math.hypot(a.x - b.x, a.y - b.y); }, rs = () => { const b = stg.querySelector('.rs'); if (b && b.hidden) b.hidden = false; };
+    stg.addEventListener('pointerdown', (e) => { if (e.target.closest('button')) return; e.preventDefault(); try { stg.setPointerCapture(e.pointerId); } catch (er) {}
+      P.set(e.pointerId, { x: e.clientX, y: e.clientY }); this.stageHeld = true; stg.classList.add('drag', 'used');
+      if (P.size === 1) { SHOP.grab(); moved = 0; t0 = performance.now(); } else if (P.size === 2) { pinch = pair(); z0 = SHOP.zoomNow; moved = 99; } });
+    stg.addEventListener('pointermove', (e) => { const q = P.get(e.pointerId); if (!q) return; const dx = e.clientX - q.x, dy = e.clientY - q.y; q.x = e.clientX; q.y = e.clientY;
+      if (P.size >= 2) { if (pinch > 8) SHOP.zoomTo(z0 * pair() / pinch); } else { SHOP.drag(dx, dy); moved += Math.abs(dx) + Math.abs(dy); } if (moved > 6) rs(); });
+    const up = (e) => { if (!P.delete(e.pointerId)) return; if (P.size === 1) { SHOP.grab(); return; } if (P.size) return;      // (one finger of a pinch up: the other turns it again)
+      this.stageHeld = false; stg.classList.remove('drag'); SHOP.release(); const now = performance.now();
+      // (a drag let go over a button: whatever click the browser makes of it doesn't press that button)
+      if (moved >= 10) { const u = document.elementFromPoint(e.clientX, e.clientY), bt = u && u.closest && u.closest('#sd-pick button'); this.shopSwallow = bt ? { b: bt, t: now } : null; }
+      if (moved < 10 && now - t0 < 350) { if (now - lastTap < 330) { lastTap = 0; this.shopInspect(!this.shopInsp); } else lastTap = now; } };
+    for (const k of ['pointerup', 'pointercancel', 'lostpointercapture']) stg.addEventListener(k, up);
+    stg.addEventListener('wheel', (e) => { e.preventDefault(); e.stopPropagation(); SHOP.zoomBy(Math.exp(-Math.max(-80, Math.min(80, e.deltaY)) * 0.004)); stg.classList.add('used'); rs(); }, { passive: false });
+  },
+  // WHERE EVERYTHING GOES: inside the safe area (the notch, the home bar), clear of the corner's buttons (PAUSE, CHAT and
+  // VOICE stay on top of the shop), everything else's height its own, the gun's box whatever's left. A phone held upright:
+  // stacked, shorter screens dropping the line about the gun and then the traits; on its side, a tablet or a computer:
+  // the gun on the left, the rest down the right. Again whenever the screen changes size or turns, or the buttons move
+  layoutShop(snap) {
+    const el = this.pickEl; if (!this.pickOpen || !el || !el.querySelector('.rb')) return;
+    const W = innerWidth, H = innerHeight, gap = 8, sa = getComputedStyle(el.querySelector('.sa')), px = (v) => parseFloat(v) || 0;
+    const top0 = Math.max(8, px(sa.paddingTop)), bot = H - Math.max(8, px(sa.paddingBottom)), x0 = Math.max(8, px(sa.paddingLeft)), x1 = W - Math.max(8, px(sa.paddingRight));
+    let cb = null; for (const id of ['menu-btn', 'chat-btn', 'vc-bar']) { const e = document.getElementById(id); if (!e) continue; const cs = getComputedStyle(e); if (cs.display === 'none' || cs.visibility === 'hidden') continue;
+      const r = e.getBoundingClientRect(); if (r.width < 4 || r.height < 4 || r.top > H * 0.5) continue; cb = cb ? { l: Math.min(cb.l, r.left), t: Math.min(cb.t, r.top), r: Math.max(cb.r, r.right), b: Math.max(cb.b, r.bottom) } : { l: r.left, t: r.top, r: r.right, b: r.bottom }; }
+    const insp = !!this.shopInsp, land = W > H * 1.05, big = Math.min(W, H) >= 600, Q = (c) => el.querySelector(c), rb = Q('.rb'), stg = Q('.stg'), inf = Q('.inf'), dk = Q('.dk'), rbH = big ? 52 : 44;
+    el.classList.toggle('land', land); el.classList.toggle('big', big);
+    const put = (e, x, y, w, h) => { e.style.left = Math.round(x) + 'px'; e.style.top = Math.round(y) + 'px'; e.style.width = Math.round(w) + 'px'; e.style.height = h == null ? '' : Math.round(h) + 'px'; };
+    let st = null, foot = big ? 52 : 46, tr = 0;
+    for (const lv of ['', 'cmp', 'tiny']) {
+      el.classList.toggle('cmp', lv !== ''); el.classList.toggle('tiny', lv === 'tiny');
+      if (!land) {
+        const cw = x1 - x0, pw = Math.min(cw, big ? 640 : 560), pX = x0 + (cw - pw) / 2; let rbX = pX, rbW = pw, rbY = top0, below;
+        if (cb && cb.l - gap - x0 >= 230 && cb.t < top0 + 30) { rbX = x0; rbW = Math.min(cb.l - gap - x0, big ? 640 : 1e4); rbY = cb.t + Math.max(0, (Math.min(cb.b - cb.t, 64) - rbH) / 2); below = Math.max(cb.b, rbY + rbH) + gap; }      // (beside the buttons)
+        else { if (cb) rbY = cb.b + gap; below = rbY + rbH + gap; }      // (under them)
+        put(rb, rbX, rbY, rbW, rbH); put(dk, pX, 0, pw); const dkY = bot - dk.offsetHeight; dk.style.top = Math.round(dkY) + 'px';
+        let infY = dkY; if (!insp) { put(inf, pX, 0, pw); this.fitInfo(inf); infY = dkY - gap - inf.offsetHeight; inf.style.top = Math.round(infY) + 'px'; }
+        st = { x: x0, y: below, w: cw, h: infY - 4 - below }; if (st.h >= H * (big ? 0.38 : 0.3) || lv === 'tiny') break;
+      } else {
+        const rw = Math.round(Math.max(300, Math.min(W * 0.4, big ? 480 : 420))), rX = x1 - rw, lX1 = rX - 12, rTop = cb ? Math.max(top0, cb.b + gap) : top0;
+        put(rb, x0, top0, Math.min(lX1 - x0, big ? 560 : 440, cb ? cb.l - gap - x0 : 1e4), rbH); put(dk, rX, 0, rw); const dkY = bot - dk.offsetHeight; dk.style.top = Math.round(dkY) + 'px';
+        let infY = dkY; if (!insp) { put(inf, rX, 0, rw); this.fitInfo(inf); infY = dkY - gap - inf.offsetHeight; inf.style.top = Math.round(infY) + 'px'; }
+        const sTop = top0 + rbH + gap;
+        // (inspecting: the whole screen under the buttons, down to the foot, its own buttons kept left of BACK and EQUIP)
+        if (insp) { const y = Math.max(sTop, cb ? cb.b + gap : 0); st = { x: x0, y, w: x1 - x0, h: bot - y }; foot = Math.max(foot, bot - dkY + 4); tr = x1 - rX + 12; } else st = { x: x0, y: sTop, w: lX1 - x0, h: bot - sTop };
+        if (insp || infY >= rTop || lv === 'tiny') break;
+      }
+    }
+    st.h = Math.max(90, st.h); put(stg, st.x, st.y, st.w, st.h); stg.style.setProperty('--tr', tr + 'px'); this.fitRb();
+    // the gun's own box: the showcase less its hint along the top and its buttons along the foot (from the canvas's corner)
+    const cv = this.g.renderer.domElement.getBoundingClientRect(), sx = st.x - cv.left, sy = st.y - cv.top;
+    SHOP.place({ x: sx, y: sy, w: st.w, h: st.h }, { x: sx + 6, y: sy + 16, w: st.w - 12, h: Math.max(40, st.h - 16 - foot) }, cv.width, cv.height, snap);
+    this.shopLay = this.shopSig();
+  },
+  // (the name's size: the longest name fits the box, so it's the same for every gun; room kept for the longest line about one)
+  fitInfo(inf) {
+    this.fitChips(inf.querySelector('.tr'));
+    const h2 = inf.querySelector('h2'), ln = inf.querySelector('.ln'), base = this.pickEl.classList.contains('big') ? 28 : 21, g = this.mctx || (this.mctx = document.createElement('canvas').getContext('2d'));
+    g.font = `900 ${base}px "Arial Black", Arial, sans-serif`; let wmax = 0; for (const G of SHOP_ORDER) wmax = Math.max(wmax, g.measureText(G.name).width + G.name.length * 0.3);
+    const room = h2.clientWidth - base * 1.4; h2.style.fontSize = (wmax > room ? Math.max(13, Math.floor(base * room / wmax)) : base) + 'px';
+    if (getComputedStyle(ln).display === 'none') return; const was = ln.textContent; ln.style.minHeight = ''; ln.textContent = SHOP_ORDER.reduce((a, G) => (G.line || '').length > a.length ? G.line : a, '');
+    const lh = ln.offsetHeight; ln.textContent = was; ln.style.minHeight = lh + 'px';
+  },
+  // (the round's bar: its words to fit: shorter ones, then no score, then no line about what you're doing)
+  fitRb() {
+    const rb = this.pickEl.querySelector('.rb'); if (!rb) return; const r1 = rb.querySelector('.r1'), ob = rb.querySelector('.ob'), sc = rb.querySelector('.sc');
+    const over = () => r1.scrollWidth > r1.clientWidth + 1 || ob.scrollWidth > ob.clientWidth + 1 || rb.scrollWidth > rb.clientWidth + 1;
+    sc.hidden = false; ob.hidden = false; this.shopShort = false; this.shopRefresh(); this.shopTick && this.shopTick();
+    if (over()) { this.shopShort = true; this.shopRefresh(); this.shopTick && this.shopTick(); } if (over()) sc.hidden = true; if (over()) ob.hidden = true;
+  },
+  shopSig() { let s = innerWidth + 'x' + innerHeight + (this.shopInsp ? 'i' : ''); for (const id of ['menu-btn', 'chat-btn', 'vc-bar']) { const e = document.getElementById(id), r = e && e.getBoundingClientRect(); s += r && r.width > 3 ? `|${r.left | 0},${r.top | 0},${r.right | 0},${r.bottom | 0}` : '|-'; } return s; },
+  // every frame: the showcase's clock, the canvas lifted over the HUD while any of it's on the screen, the layout kept right
   previewTick(dt) {
-    const pv = this.pv; if (!pv || !pv.g.visible) return; const view = this.pickOpen && this.detailG && this.pickEl.querySelector('.view'); if (!view) { pv.g.visible = false; return; }
-    // the box's middle and corners as rays out of the camera (through its real projection, whatever its zoom), at 1m deep
-    const r = view.getBoundingClientRect(), cv = this.g.renderer.domElement.getBoundingClientRect(), cam = this.g.camera, pi = cam.projectionMatrixInverse;
-    const ray = (x, y, out) => { out.set((x - cv.left) / cv.width * 2 - 1, 1 - (y - cv.top) / cv.height * 2, 0.5).applyMatrix4(pi); return out.multiplyScalar(-1 / out.z); };
-    const c = ray(r.left + r.width / 2, r.top + r.height / 2, _pc), a = ray(r.left, r.top, _pa), b = ray(r.right, r.bottom, _pb), w1 = b.x - a.x, h1 = a.y - b.y;
-    // (it fits the box whichever way it's turned: its longest side across at most 70% of the width, its height in 80% of the box's,
-    // and short enough for its depth that its near end, turned at you, never swells past the box)
-    const D = 0.6, z = pv.size, L = Math.max(z.x, z.y, z.z, 0.05), sc = Math.min(w1 * D * 0.7 / L, h1 * D * 0.8 / Math.max(z.y + L * 0.25, 0.02), D * 0.5 / L); pv.spin += dt * 0.7;
-    pv.g.position.set(0, 0, 0); pv.g.rotation.set(0, 0, 0);
-    pv.gun.scale.setScalar(sc); pv.gun.rotation.set(0.25, pv.spin + Math.PI / 2, 0); pv.gun.position.copy(c).multiplyScalar(D);
-    const Db = D + L * sc * 0.6 + 0.02; pv.bg.position.copy(c).multiplyScalar(Db); pv.bg.scale.set(w1 * Db * 0.98, h1 * Db * 0.97, 1);
+    SHOP.tick(dt); const on = this.shopLevel() > 0; if (on !== !!this.shop3d) { this.shop3d = on; document.body.classList.toggle('sd-shop3d', on); }
+    if (this.pickOpen && (this.shopChk = (this.shopChk || 0) - dt) <= 0) { this.shopChk = 0.4; if (this.shopLay !== this.shopSig()) this.layoutShop(); }
   },
-  // the cards: what you've got ticked, what you can't afford greyed, your money; the detail view's button
+  // (main.js: how much of the screen the shop's showcase covers (1: all of it, so the map isn't drawn), and drawing it)
+  shopLevel() { if (this.disposed || !this.g.player.flatMode || this.g.renderer.xr.isPresenting) return 0; const b = document.body.classList; return b.contains('paused') || b.contains('rc-on') ? 0 : SHOP.level(); },
+  shopDraw(r, over) { return SHOP.draw(r, over); },
+  // the cards (yours ticked, what you can't have greyed), the types you've a gun of, the round, the gun's numbers against
+  // the one you've got in its slot, and what EQUIP will do
   shopRefresh() {
-    if (!this.pickOpen) return; const el = this.pickEl, me = this.mine(), L = (me && me.load) || {}, c = this.cash[this.me] ?? 0;
-    const h = el.querySelector('.hd .cash'); if (h) h.textContent = 'PICK ANY GUN · ALL FREE';
-    el.querySelectorAll('.card').forEach(b => { const G = GUN[b.dataset.g], cur = L[G.slot] === G.id, b2 = b.querySelector('.pr'); b.classList.toggle('cur', cur); b.classList.toggle('no', !cur && G.cost > c + this.refundFor(G.slot)); b.style.borderColor = cur ? '' : G.col + '66'; b2.textContent = cur ? '\uE04A IN YOUR HANDS' : ''; });
-    el.querySelectorAll('.tile').forEach(b => b.classList.toggle('cur', !!(L.P && GUN[L.P] && GUN[L.P].type === b.dataset.t) || !!(L.S && GUN[L.S] && GUN[L.S].type === b.dataset.t && L.S !== FREE_GUN)));
-    const bb = el.querySelector('.dv .buy'); if (bb && this.detailG) { const G = GUN[this.detailG], cur = L[G.slot] === G.id, ok = G.cost <= c + this.refundFor(G.slot); bb.textContent = cur ? (this.my.cur === G.slot ? '\uE04A EQUIPPED' : 'EQUIP') : 'TAKE IT'; bb.classList.toggle('no', !cur && !ok); }
+    if (!this.pickOpen) return; const el = this.pickEl, me = this.mine(), L = (me && me.load) || {}, c = this.cash[this.me] ?? 0, G = GUN[this.detailG];
+    el.querySelectorAll('.card').forEach(b => { const g = GUN[b.dataset.g], cur = L[g.slot] === g.id, no = !cur && g.cost > c + this.refundFor(g.slot); if (b.classList.contains('cur') !== cur) b.classList.toggle('cur', cur); if (b.classList.contains('no') !== no) b.classList.toggle('no', no); });
+    el.querySelectorAll('.tab').forEach(b => b.classList.toggle('has', SHOP_ORDER.some(g => g.type === b.dataset.t && L[g.slot] === g.id && g.id !== FREE_GUN)));
+    const rb = el.querySelector('.rb'); if (rb && me) { const att = me.team === this.att, sw = this.roundMsg && this.roundMsg.sw ? 'SIDES SWAPPED · ' : '', set = (k, v) => { const e = rb.querySelector(k); if (e.textContent !== v) e.textContent = v; };
+      rb.style.setProperty('--tc', TEAMS[me.team].col); set('.rn', `ROUND ${this.round}`); set('.sd', att ? 'ATTACK' : 'DEFEND'); const sc = `${TM('R')}${this.sc.R}–${this.sc.B}${TM('B')}`; if (rb.querySelector('.sc').innerHTML !== sc) rb.querySelector('.sc').innerHTML = sc;
+      set('.ob', sw + (this.shopShort ? (att ? 'PLANT AT A OR B' : 'GUARD A AND B') : (att ? 'PLANT THE BOMB AT A OR B' : 'STOP THE BOMB: GUARD A AND B'))); }
+    if (!G) return; const cur = L[G.slot] === G.id, held = cur && this.my.cur === G.slot, mine = !cur && L[G.slot] && GUN[L[G.slot]] ? GUN[L[G.slot]] : null;
+    const own = el.querySelector('.inf .own'), vs = el.querySelector('.inf .vs'); own.hidden = !cur; own.textContent = held ? 'IN YOUR HANDS' : 'YOURS'; vs.hidden = !mine;
+    const sh = gunSheet(G), ms = mine ? gunSheet(mine) : null, st = el.querySelector('.inf .st');
+    sh.forEach((r, i) => { const s = st.children[i * 3 + 1], em = st.children[i * 3 + 2], u = s.firstChild, mk = s.lastChild, t = r.k === 'mag' ? `${G.mag}<small> / ${G.reserve}</small>` : esc(r.t);
+      u.style.setProperty('--v', Math.max(0.02, Math.min(1, r.v)).toFixed(3)); if (em.innerHTML !== t) em.innerHTML = t; mk.hidden = !ms; if (ms) mk.style.setProperty('--m', Math.max(0, Math.min(1, ms[i].v)).toFixed(3));
+      em.classList.toggle('up', !!ms && r.v > ms[i].v + 1e-6); em.classList.toggle('dn', !!ms && r.v < ms[i].v - 1e-6); });
+    const b = el.querySelector('.acts .eq'), ok = cur || G.cost <= c + this.refundFor(G.slot), busy = !cur && !!this.eqBusy && this.eqBusy.id === G.id && performance.now() - this.eqBusy.t < 1500;
+    const lbl = held ? ' EQUIPPED' : busy ? 'EQUIPPING…' : ok ? 'EQUIP' : `NEED ${money(G.cost)}`; if (b.textContent !== lbl) b.textContent = lbl;
+    b.classList.toggle('done', held); b.classList.toggle('wait', busy && !held); b.classList.toggle('no', !held && !busy && !ok); b.setAttribute('aria-disabled', String(held || busy || !ok));
   },
   closePicker() {
-    document.body.classList.remove('sd-picking'); if (this.pickOpen) { this.pickOpen = false; this.pickEl.className = ''; this.pickEl.innerHTML = ''; this.shopT = null; this.g.player.menuLock = false; clearInterval(this.pickTimer); this.detailG = null; this.preview(null);
+    document.body.classList.remove('sd-picking');
+    if (this.pickOpen) { this.pickOpen = false; this.pickEl.className = ''; this.pickEl.innerHTML = ''; this.shopT = null; this.shopInsp = false; this.stageHeld = false; this.shopLay = null; this.g.player.menuLock = false; clearInterval(this.pickTimer); SHOP.close();
+      removeEventListener('resize', this.onShopSize); if (window.visualViewport) visualViewport.removeEventListener('resize', this.onShopSize); try { window.__layoutHud && window.__layoutHud(); } catch (e) {}
       if (this.introDue) setTimeout(() => !this.disposed && this.introDue && this.introBanner(), this.phase === 'live' ? 1900 : 0); }      // (the intro waits for the shop, and the GO GO GO! splash)
     if (this.panel.open && this.panel.cur && this.panel.cur.sdPick) this.panel.close(true);
   },
@@ -591,7 +743,7 @@ export const UI = {
     if (this.phase !== 'post') { if (this.scr === 'end') { sp.classList.remove('on'); this.scr = null; } }
     else if (!xr) { if (this.scr !== 'end' && !this.boardOn && !this.pickOpen && this.endShown) this.splash(...this.endShown, 0, 'end');
       const b = sp.querySelector('.nx b'), n = String(Math.max(1, Math.ceil(this.endsAt - this.clock))); if (b && b.textContent !== n) b.textContent = n; }
-    const tint = !xr && !!(this.pickOpen || this.boardOn || (this.scr && sp.classList.contains('on')) || this.phase === 'over');
+    const tint = !xr && !!((this.pickOpen && !this.shop3d) || this.boardOn || (this.scr && sp.classList.contains('on')) || this.phase === 'over');
     if (tint !== this.tintOn) { this.tintOn = tint; document.body.classList.toggle('sd-menu', tint); }
     if (xr && this.phase === 'post' && !this.panel.open) { const b = this.boardScreen(); b.sdBoard = false; b.sdPost = true; b.update = () => { if (this.phase !== 'post') b.quit = true; }; this.panel.show(b, { canClose: true }); }      // (a headset: the scoreboard, counting down)
     if (xr && !this.dimVR) { this.dimVR = new THREE.Mesh(new THREE.PlaneGeometry(1.5, 1.1), new THREE.MeshBasicMaterial({ color: 0x05030c, transparent: true, opacity: 0.6, depthTest: false, depthWrite: false })); this.dimVR.position.z = -0.02; this.dimVR.renderOrder = 63; this.panel.mesh.add(this.dimVR); }      // (and a dim panel behind whatever's on the panel: it goes with it)

@@ -353,6 +353,10 @@ html:not([data-ui="title"]):not([data-ui="notifications"]) #fr-bell { display: n
   const BOXES = { pause: '#pause .box, #pause > div', settings: '#settings .setbox', leaderboards: '#lb-modal > div', friends: '#fr-modal > div', 'room-sheet': '.rsheet.open', end: '#over > div, #over' };
   function where() {
     const W = innerWidth, H = innerHeight, top = Math.max(10, safeTop() + 6), w = Math.min(380, W - 16), x = (W - w) / 2;
+    // (Search & Destroy's shop: the top of its showcase, under its hint line (DRAG TO TURN), so clear of the round's bar, the
+    // gun's panel and every button: sndui.js)
+    if (cur.layer === 'shop') { const st = box(document.querySelector('#sd-pick .stg')); if (st && st.width > 120) { const w2 = Math.min(380, st.width - 16);
+      return { x: st.left + (st.width - w2) / 2, y: st.top + 20, w: w2, maxH: Math.max(NH, Math.min(NH * 2 + GAP, st.height * 0.3)), ok: true, in: 'shop' }; } }
     if (cur.screen === 'play' && lay && !BOXES[cur.layer] && performance.now() - lay.at < 3000) return gameSpace();
     let b = null; const sel = BOXES[cur.layer];
     if (sel) for (const e of document.querySelectorAll(sel)) { const q = box(e); if (q && q.width > 40 && q.height > 40) { b = q; break; } }

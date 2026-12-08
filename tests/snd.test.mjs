@@ -407,12 +407,13 @@ async function teamPick(b, C) {
     { const t = await textProblems(p, '#sd-teams'); C.ok(!t.length, `phone: PICKING TEAMS' text: ${JSON.stringify(t.slice(0, 3))}`); } await shot('teampick');
     await ev(p, () => T.s().coverOff());
     // ---- the shop: the whole screen, PAUSE over it (on screen, nothing on top of it)
-    const fit = async (what) => { await sleep(350); const r = await ev(p, () => { const W = innerWidth, H = innerHeight, bt = document.querySelector('#sd-pick .bt').getBoundingClientRect(), hd = document.querySelector('#sd-pick .hd').getBoundingClientRect(), pb = document.getElementById('menu-btn'), pr = pb.getBoundingClientRect(), u = document.elementFromPoint(pr.left + pr.width / 2, pr.top + pr.height / 2);
-      return { big: bt.bottom - hd.top > H * 0.8 && bt.width > W * 0.9, bt: [bt.left, bt.top, bt.right, bt.bottom].map(Math.round), pause: getComputedStyle(pb).display !== 'none' && pr.width > 10 && pr.left >= 0 && pr.top >= 0 && pr.right <= W && pr.bottom <= H && (u === pb || pb.contains(u)), over: u && (u.id || u.className) }; });
+    const fit = async (what) => { await sleep(350); const r = await ev(p, () => { const W = innerWidth, H = innerHeight, q = (c) => document.querySelector('#sd-pick ' + c).getBoundingClientRect(), rb = q('.rb'), dk = q('.dk'), stg = q('.stg'), pb = document.getElementById('menu-btn'), pr = pb.getBoundingClientRect(), u = document.elementFromPoint(pr.left + pr.width / 2, pr.top + pr.height / 2);
+      return { big: dk.bottom - rb.top > H * 0.8 && dk.width > W * 0.9 && stg.height > H * 0.3, dk: [dk.left, dk.top, dk.right, dk.bottom].map(Math.round), pause: getComputedStyle(pb).display !== 'none' && pr.width > 10 && pr.left >= 0 && pr.top >= 0 && pr.right <= W && pr.bottom <= H && (u === pb || pb.contains(u)), over: u && (u.id || u.className) }; });
       const bt = await btnProblems(p, '#sd-pick'), t = await textProblems(p, '#sd-pick');
       C.ok(r.big && r.pause, `phone: the shop (${what}) doesn't fill the screen, or PAUSE isn't on top of it: ${JSON.stringify(r)}`); C.ok(!bt.length && !t.length, `phone: the shop (${what}): ${JSON.stringify([...bt, ...t].slice(0, 3))}`); };
-    await ev(p, () => { const s = T.s(); if (!s.pickOpen) s.openPicker(); }); await fit('types'); await shot('shop');
-    await ev(p, () => document.querySelector('#sd-pick .tile').click()); await fit('a type'); await shot('shop-list');
+    await ev(p, () => { const s = T.s(); if (!s.pickOpen) s.openPicker(); }); await fit('open'); await shot('shop');
+    await ev(p, () => document.querySelector('#sd-pick .tab[data-t="SNIPER"]').click()); await fit('a type'); await shot('shop-list');
+    await ev(p, () => document.querySelector('#sd-pick .ins').click()); await fit('inspect'); await shot('shop-inspect');
     await ev(p, () => { T.s().closePicker(); });
     // ---- the site: one picture on the floor (a soft red patch with no ring round its edge (the owner's call, 2.31.247), a warning sign, the letter), nothing round it
     const site = await ev(p, () => { const s = T.s(), A = s.sites.A, img = A.decal.material.map.image.getContext('2d'), px = (x, y) => [...img.getImageData(x, y, 1, 1).data];
@@ -452,36 +453,39 @@ async function solo(b, C) {
   const L = (s) => process.env.VERBOSE && console.log('   ', s);
   try {
     // ---- the shop, round 1
-    const pick = await ev(p, () => { const s = T.s(), el = document.getElementById('sd-pick'); return { left: +(s.endsAt - s.clock).toFixed(1), warn: (el.querySelector('.warn') || {}).textContent, types: el.querySelectorAll('.card .ty').length, open: el.classList.contains('on'), cards: el.querySelectorAll('.card').length, cash: el.querySelector('.hd .cash').textContent, money: s.cash[s.me], phase: s.phase, gun: s.my.gun }; });
-    C.ok(pick.left >= 9 && pick.left <= 12 && /ENEMIES LIVE IN|PICKING/.test(pick.warn) && pick.types === 13, `solo: the buy time (12s), the ENEMIES LIVE warning or the TYPE labels: ${JSON.stringify(pick)}`);
-    C.ok(pick.open && pick.cards === 13 && /PICK ANY GUN/.test(pick.cash) && !/£/.test(pick.cash) && pick.gun === 'ketchup', `solo: the shop isn't open at the start of round 1 with twelve guns and £2,000 (just the ketchup pistol to start): ${JSON.stringify(pick)}`);
+    const pick = await ev(p, () => { const s = T.s(), el = document.getElementById('sd-pick'); return { left: +(s.endsAt - s.clock).toFixed(1), warn: (el.querySelector('.rb .rt small') || {}).textContent, types: el.querySelectorAll('.card .ty').length, tabs: el.querySelectorAll('.tab').length, open: el.classList.contains('on'), cards: el.querySelectorAll('.card').length, tags: el.querySelector('.inf .tg').textContent, eq: el.querySelector('.acts .eq').textContent, money: s.cash[s.me], phase: s.phase, gun: s.my.gun }; });
+    C.ok(pick.left >= 9 && pick.left <= 12 && /ENEMIES LIVE IN|PICKING/.test(pick.warn) && pick.types === 13 && pick.tabs === 6, `solo: the buy time (12s), the ENEMIES LIVE countdown or the TYPE tabs: ${JSON.stringify(pick)}`);
+    C.ok(pick.open && pick.cards === 13 && /FREE/.test(pick.tags) && !/£/.test(pick.tags) && /EQUIP/.test(pick.eq) && pick.gun === 'ketchup', `solo: the shop isn't open at the start of round 1 with thirteen guns, all free, and EQUIP (just the ketchup pistol to start): ${JSON.stringify(pick)}`);
     await sleep(600);
     { const t = await textProblems(p, '#sd-pick'), bt = await btnProblems(p, '#sd-pick');
       C.ok(!t.length, `phone: the shop's text: ${JSON.stringify(t.slice(0, 3))}`); C.ok(!bt.length, `phone: the shop's buttons: ${JSON.stringify(bt.slice(0, 3))}`); }
     if (process.env.SHOTS) await p.screenshot({ path: process.env.SHOTS + '/snd-shop-phone.png' });
-    const buy = await ev(p, () => { const s = T.s(), el = document.getElementById('sd-pick'), card = (g) => { if (!s.pickOpen) s.openPicker(); return document.querySelector(`#sd-pick .card[data-g="${g}"]`); }, out = { shut: [] }, buyG = (g) => { card(g).click(); T.step(0.05); out.det = out.det || { on: el.classList.contains('det'), bars: document.querySelectorAll('#sd-pick .dv .st s').length, ty: card(g).querySelector('.ty') && card(g).querySelector('.ty').textContent };
-        // (the turning gun: drawn inside its own box, the box under the top card, never over it)
-        if (!out.pv) { const Th = RS.THREE, v = el.querySelector('.view').getBoundingClientRect(), hd = el.querySelector('.hd').getBoundingClientRect(), cam = s.g.camera, cv = RS.renderer.domElement.getBoundingClientRect(); cam.updateMatrixWorld(true); const bx = new Th.Box3().setFromObject(s.pv.gun); let x0 = 1e9, y0 = 1e9, x1 = -1e9, y1 = -1e9;
-          for (let k = 0; k < 8; k++) { const q = new Th.Vector3(k & 1 ? bx.max.x : bx.min.x, k & 2 ? bx.max.y : bx.min.y, k & 4 ? bx.max.z : bx.min.z).project(cam), sx = cv.left + (q.x + 1) / 2 * cv.width, sy = cv.top + (1 - q.y) / 2 * cv.height; x0 = Math.min(x0, sx); x1 = Math.max(x1, sx); y0 = Math.min(y0, sy); y1 = Math.max(y1, sy); }
-          out.pv = { gun: [x0, y0, x1, y1].map(Math.round), view: [v.left, v.top, v.right, v.bottom].map(Math.round), hdBottom: Math.round(hd.bottom), inside: x0 >= v.left - 2 && x1 <= v.right + 2 && y0 >= v.top - 2 && y1 <= v.bottom + 2, clear: v.top >= hd.bottom - 1 && v.height > 40, seen: s.pv.g.visible }; }
-        document.querySelector('#sd-pick .dv .buy').click(); out.shut.push(!el.classList.contains('on') && !s.pickOpen); out.pop = out.pop || document.getElementById('sd-pop').textContent; };
-      buyG('sausage'); T.step(0.1); out.dear = { gun: s.my.gun, pr: card('sausage').querySelector('.pr').textContent };
+    const buy = await ev(p, () => { const s = T.s(), el = document.getElementById('sd-pick'), card = (g) => { if (!s.pickOpen) s.openPicker(); return document.querySelector(`#sd-pick .card[data-g="${g}"]`); }, out = { shut: [] }, buyG = (g) => { card(g).click(); T.step(0.05); out.det = out.det || { sel: card(g).classList.contains('sel'), name: el.querySelector('.inf h2').textContent, bars: el.querySelectorAll('.inf .st > s').length, ty: el.querySelector('.inf .tg .ty').textContent, tab: (el.querySelector('.tab.on') || {}).textContent };
+        // (the showcase: under the round's bar and over the gun's card, never under either)
+        if (!out.pv) { const v = el.querySelector('.stg').getBoundingClientRect(), rb = el.querySelector('.rb').getBoundingClientRect(), inf = el.querySelector('.inf').getBoundingClientRect();
+          out.pv = { view: [v.left, v.top, v.right, v.bottom].map(Math.round), rb: Math.round(rb.bottom), inf: Math.round(inf.top), clear: v.top >= rb.bottom - 1 && v.bottom <= inf.top + 1 && v.height > 150 }; }
+        el.querySelector('.acts .eq').click(); out.shut.push(!el.classList.contains('on') && !s.pickOpen); out.pop = out.pop || document.getElementById('sd-pop').textContent; };
+      buyG('sausage'); T.step(0.1); card('sausage'); out.dear = { gun: s.my.gun, pr: el.querySelector('.inf .tg').textContent };
       buyG('cheese'); T.step(0.1); out.cheese = { gun: s.my.gun, mag: s.my.mag, reserve: s.my.reserve, cur: card('cheese').classList.contains('cur') };
       buyG('beans'); T.step(0.1); out.beans = { gun: s.my.gun };
-      buyG('mustard'); T.step(0.1); card('mustard'); out.brown = { S: s.my.slots.S.g, hud: document.querySelector('#sd-pick .hd .cash').textContent };
-      card('mustard').click(); document.querySelector('#sd-pick .dv .back').click(); out.back = !el.classList.contains('det'); document.querySelector('#sd-pick .go').click(); T.step(0.1); out.closed = !el.classList.contains('on'); out.shopBtn = !document.querySelector('#sd-ui .guns').hidden;
-      T.press('#sd-ui .guns'); out.reopen = el.classList.contains('on'); T.rich(); buyG('monstor'); T.step(0.1); out.monstor = { gun: s.my.gun, mag: s.my.mag }; s.closePicker(); return out; });
+      buyG('mustard'); T.step(0.1); card('mustard'); out.brown = { S: s.my.slots.S.g, hud: el.querySelector('.inf .tg').textContent };
+      // (INSPECT: just the gun, CLOSE now BACK; BACK: the shop again; CLOSE: shut, the gun you had kept)
+      card('mustard').click(); el.querySelector('.ins').click(); out.insp = el.classList.contains('insp') && /BACK/.test(el.querySelector('.acts .x').textContent); el.querySelector('.acts .x').click(); out.back = !el.classList.contains('insp') && s.pickOpen;
+      el.querySelector('.acts .x').click(); T.step(0.1); out.closed = !el.classList.contains('on') && !s.pickOpen; out.kept = s.my.slots.S.g; out.shopBtn = !document.querySelector('#sd-ui .guns').hidden; return out; });
+    await sleep(500);      // (SHOP straight after EQUIP is the same tap landing twice: it only opens it again after that)
+    Object.assign(buy, await ev(p, () => { const s = T.s(), el = document.getElementById('sd-pick'), out = {}; T.press('#sd-ui .guns'); out.reopen = el.classList.contains('on') && s.pickOpen; T.rich();
+      el.querySelector('.card[data-g="monstor"]').click(); T.step(0.05); el.querySelector('.acts .eq').click(); out.shut5 = !el.classList.contains('on') && !s.pickOpen; T.step(0.1); out.monstor = { gun: s.my.gun, mag: s.my.mag }; s.closePicker(); return out; }));
     { const sp = await ev(p, () => { const P = RS.player, b = document.getElementById('btn-sprint'); P.sprint = true; T.step(0.05); const on = b.textContent; P.sprint = false; T.step(0.05); return [on, b.textContent]; });
       C.ok(/SPRINTING/.test(sp[0]) && !/SPRINTING/.test(sp[1]), `solo: the SPRINT button doesn't follow the player's sprint: ${JSON.stringify(sp)}`); }
-    C.ok(buy.shut.length === 5 && buy.shut.every(Boolean), `solo: TAKE IT / EQUIP didn't close the whole shop: ${JSON.stringify(buy.shut)}`);
-    C.ok(buy.pv && buy.pv.seen && buy.pv.inside && buy.pv.clear, `solo: the turning gun isn't inside its own box under the top card: ${JSON.stringify(buy.pv)}`);
+    C.ok(buy.shut.length === 4 && buy.shut.every(Boolean) && buy.shut5, `solo: EQUIP didn't close the whole shop: ${JSON.stringify([buy.shut, buy.shut5])}`);
+    C.ok(buy.pv && buy.pv.clear, `solo: the showcase isn't between the round's bar and the gun's card: ${JSON.stringify(buy.pv)}`);
     C.ok(!/£/.test(buy.pop || ''), `solo: the gun's pop still shows a price: ${buy.pop}`);
-    C.ok(buy.dear.gun === 'sausage' && !/£/.test(buy.dear.pr), `solo: the sniper wasn't free to take (every gun's free now): ${JSON.stringify(buy.dear)}`);
+    C.ok(buy.dear.gun === 'sausage' && !/£/.test(buy.dear.pr) && /FREE/.test(buy.dear.pr), `solo: the sniper wasn't free to take (every gun's free now): ${JSON.stringify(buy.dear)}`);
     C.ok(buy.cheese.gun === 'cheese' && buy.cheese.mag === 30 && buy.cheese.reserve === 120 && buy.cheese.cur, `solo: taking the SMG: ${JSON.stringify(buy.cheese)}`);
     C.ok(buy.beans.gun === 'beans', `solo: swapping it for the shotgun: ${JSON.stringify(buy.beans)}`);
     C.ok(buy.brown.S === 'mustard' && !/£/.test(buy.brown.hud), `solo: a sidearm as well (no money shown): ${JSON.stringify(buy.brown)}`);
-    C.ok(buy.det && buy.det.on && buy.det.bars === 5 && /SNIPER/.test(buy.det.ty) && buy.back, `solo: tapping a card didn't open its detail view (TYPE label, five stat bars, BACK): ${JSON.stringify(buy.det)}`);
-    C.ok(buy.closed && buy.shopBtn && buy.reopen, `solo: DONE didn't close the shop, or SHOP didn't open it again: ${JSON.stringify(buy)}`);
+    C.ok(buy.det && buy.det.sel && buy.det.bars === 5 && /SNIPER/.test(buy.det.ty) && /SNIPER/.test(buy.det.tab) && /SNIPER/.test(buy.det.name) && buy.insp && buy.back, `solo: tapping a card didn't show it (its type, name, five stat bars), or INSPECT / BACK: ${JSON.stringify([buy.det, buy.insp, buy.back])}`);
+    C.ok(buy.closed && buy.kept === 'mustard' && buy.shopBtn && buy.reopen, `solo: CLOSE didn't close the shop (keeping the guns), or SHOP didn't open it again: ${JSON.stringify(buy)}`);
     C.ok(buy.monstor.gun === 'monstor' && buy.monstor.mag === 30, `solo: the rifle: ${JSON.stringify(buy.monstor)}`);
     // ---- live: shooting a bot stood in front of me
     const shoot = await ev(p, () => { const s = T.s(); s.closePicker(); s.botsFrozen = true; s.H.ends = s.clock; T.step(0.8); const me = s.mine();
@@ -766,14 +770,15 @@ async function ipad(b, C, width, height) {
   const IN = () => { const r = (sel) => { const e = document.querySelector(sel); if (!e || getComputedStyle(e).display === 'none') return null; const q = e.getBoundingClientRect(); return q.width ? [q.left, q.top, q.right, q.bottom].map(Math.round) : null; };
     const ok = (q) => !!q && q[0] >= 0 && q[1] >= 0 && q[2] <= innerWidth + 0.5 && q[3] <= innerHeight + 0.5;
     const sp = document.getElementById('sd-splash'), cut = sp.scrollHeight > sp.clientHeight + 2;      // (a card taller than its box: clipped or scrolling)
-    return { splash: r('#sd-splash'), splashIn: ok(r('#sd-splash')), cut, hd: ok(r('#sd-pick .hd')), bt: ok(r('#sd-pick .bt')), btR: r('#sd-pick .bt'), pause: ok(r('#menu-btn')), tint: document.body.classList.contains('sd-menu') && getComputedStyle(document.getElementById('sd-tint')).display !== 'none' }; };
+    return { splash: r('#sd-splash'), splashIn: ok(r('#sd-splash')), cut, rb: ok(r('#sd-pick .rb')), stg: ok(r('#sd-pick .stg')), inf: ok(r('#sd-pick .inf')), dk: ok(r('#sd-pick .dk')), infR: r('#sd-pick .inf'), pause: ok(r('#menu-btn')), tint: document.body.classList.contains('sd-menu') && getComputedStyle(document.getElementById('sd-tint')).display !== 'none', studio: document.body.classList.contains('sd-shop3d') }; };
   try {
     await ev(p, `window.IN = ${IN};`); await ev(p, () => { const s = T.s(); T.step(0.3); s.roundSplash(s.roundMsg); }); await sleep(900);      // (the round's start again: its own clock may have run out while the page loaded)
     const a = await ev(p, () => ({ ...IN(), open: T.s().pickOpen, rings: RS.scene.getObjectByName('sd pick rings') || RS.scene.getObjectByName('sd pick glow') ? 1 : 0, picks: T.s().pk.length }));
     C.ok(a.rings === 0 && a.picks > 0, `${tag}: the pick-ups still have floor rings or light columns: ${JSON.stringify(a)}`);
-    C.ok(a.open && a.tint && a.pause, `${tag}: the shop's not open with the tint behind it and PAUSE in view: ${JSON.stringify(a)}`);
-    if (tab) { C.ok(a.hd && a.bt && a.splashIn && !a.cut, `${tag}: the shop or the round's start isn't all inside the screen: ${JSON.stringify(a)}`);
-      C.ok(a.btR && a.btR[2] - a.btR[0] < width * 0.7 && a.btR[3] - a.btR[1] < height * 0.6, `${tag}: an iPad's shop isn't the computer's (beside the game, as tall as what's in it): ${JSON.stringify(a.btR)}`); }
+    C.ok(a.open && (a.tint || a.studio) && a.pause, `${tag}: the shop's not open over its own backdrop (or the tint) with PAUSE in view: ${JSON.stringify(a)}`);
+    // (the shop's every part inside the screen; on an iPad its panels no wider than they need be)
+    C.ok(a.rb && a.stg && a.inf && a.dk, `${tag}: the shop isn't all inside the screen: ${JSON.stringify(a)}`);
+    if (tab) C.ok(a.infR && a.infR[2] - a.infR[0] <= 640, `${tag}: an iPad's shop panels are stretched right across: ${JSON.stringify(a.infR)}`);
     if (dir) await p.screenshot({ path: `${dir}/snd-ipad-${tag}-shop.png`, timeout: 120000 }).catch(() => {});
     // one screen at a time: the scoreboard shuts the shop
     const one = await ev(p, () => { const s = T.s(); s.showBoard(true); const r = { board: s.boardOn, shop: s.pickOpen, tint: document.body.classList.contains('sd-menu') }; T.step(0.1); r.tint = document.body.classList.contains('sd-menu'); s.showBoard(false); T.step(0.1); r.after = document.body.classList.contains('sd-menu'); return r; });
@@ -877,7 +882,10 @@ async function mp(C) {
     C.ok(ids.teams[ids.me] !== ids.teams[ids.guest], `mp: the two players are on the same side (humans should be split): ${JSON.stringify(ids.teams)}`);
     C.ok(ids.n === 8 && ids.bots === 6, `mp: two people in Lewis's garden aren't filled up to 4 a side with bots: ${JSON.stringify(ids)}`);
     // ---- the guest's buy reaches the host (and comes back with their money)
-    const gp = await ev(G, () => { const o = document.getElementById('sd-pick').classList.contains('on'); document.querySelector('#sd-pick .card[data-g="cheese"]').click(); document.querySelector('#sd-pick .dv .buy').click(); return o; });      // (a card opens its detail view: BUY buys)
+    // (first the line drops and comes back mid-shop: the guest asks the host for the round again; the shop stays up and still buys)
+    await ev(G, () => { const s = T.s(); s._back = 0; const ap = s.apply.bind(s); s.apply = (k, m) => { if (k === 'sdState') s._back++; return ap(k, m); }; RS.net.send({ t: 'sdHello' }); });
+    C.ok(await G.waitForFunction(() => T.s()._back > 0, null, { timeout: 30000 }).then(() => true, () => false), 'mp: the guest\'s catch-up (sdHello) never came back mid-shop');
+    const gp = await ev(G, () => { const o = document.getElementById('sd-pick').classList.contains('on') && T.s().pickOpen; document.querySelector('#sd-pick .card[data-g="cheese"]').click(); document.querySelector('#sd-pick .acts .eq').click(); return o; });      // (a card shows its gun: EQUIP takes it)
     C.ok(gp, 'mp: the guest has no shop');
     const hg = await H.waitForFunction((id) => T.s().F.get(id).load.P === 'cheese' && T.s().F.get(id).gun === 'cheese', ids.guest, { timeout: 30000 }).then(() => true, () => false); C.ok(hg, 'mp: the host never heard the guest bought the cheese SMG');
     const gc = await G.waitForFunction(() => T.s().my.gun === 'cheese', null, { timeout: 30000 }).then(() => true, () => false); C.ok(gc, 'mp: the guest never got the cheese SMG (and £800 back)');

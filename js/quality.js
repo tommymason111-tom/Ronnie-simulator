@@ -439,6 +439,7 @@ function updateBlobs() {
 // glass get a faint sheen of the cube. The Lambert look everywhere else is left as it is (no env on it).
 let ENV = null;
 export const envTex = () => ENV && ENV.pmrem;      // (the guns' material uses it at full strength: js/weapons/mat.js)
+export const envMaps = () => ENV;      // (the S&D shop's studio uses the same one: sndshop.js)
 function makeEnv(renderer, scene) {
   if (!ENV) {
     const cube = new THREE.WebGLCubeRenderTarget(64, { type: THREE.UnsignedByteType }); cube.texture.userData.keep = true;
