@@ -7,6 +7,7 @@ import { buildGrid } from './levels/grid.js';
 import { ItemManager } from './foods.js';
 import { BagOpener, BAG_FOOD } from './bagopen.js';
 import { Character } from './character.js';
+import { bodyPush, bodyHide, bodyShow, inside as bodyInside } from './bodyspace.js';      // (nobody walks into anyone, and the camera's never inside a body)
 import { bubbleSight, bubbleFade, BOX_FW, BOX_FH, sightReset, sightClear } from './bubblesight.js';      // (speech bubbles: only for people you can see)
 import { bubbleDom, bubbleEl, bubbleReset } from './bubbledom.js';      // (on a screen, speech bubbles drawn by the page: sharp words)
 import { Crumbs, Words, Tint, Puffs, Sauce } from './fx.js';
@@ -201,6 +202,9 @@ const words = new Words(scene); words.camera = camera;      // (so words can kee
 Character.onBlink = (from, to) => { try { const W = ['#ffffff', '#d8e4ff', '#b8ffb0', '#f0b440']; crumbs.burst(from.clone().setY(1.0), W, 26, 1.4); crumbs.burst(to.clone().setY(1.0), W, 34, 1.6); sfx('blink', to, 0.7);
   words.show('POOF!', to.clone().setY(2.1), '#ffffff', 0.16, 0.7); } catch (e) {} };
 // (where an attacker mustn't appear: on top of a player. character.js blinkTo)
+// personal space (bodyspace.js): your head's pushed out of everyone else's body (player.js clampHead), not while you're
+// held for an attack, thrown, lying down or on a date (you're put where you are)
+player.bodyPush = (x, y, z, r) => (player.locked || player.throwAnim || player.lyingDown || director.date) ? null : bodyPush(x, y, z, r, Character.ALL, selfBody && selfBody.c);
 Character.crowd = () => { const out = [player.head]; try { for (const p of net.players.values()) if (p.avatar && p.avatar.headPos) out.push(p.avatar.headPos()); } catch (e) {} return out; };
 // (an attack on you holds you still (player.js lockOn): your own emote stops, there and then, on everyone's game)
 player.onLock = () => { const E = selfBody && selfBody.emote; if (E && E.active) { E.stop(); selfBody.emo0 = null; net.send({ t: 'emote', x: 1 }); } };
@@ -1884,6 +1888,8 @@ function frame(simDt) {
     });
   }
 
+  // (out of anyone who moved into you since you moved: the room's players, the squad and the modes' bots all move after you in a frame)
+  if (player.bodyPush && !player.ghost && !renderer.xr.isPresenting) player.clampHead(true);
   _b.set(0, 1, 0).applyQuaternion(camera.getWorldQuaternion(_q));
   setListener(player.head, player.fwd, _b);
 
@@ -1895,7 +1901,7 @@ function frame(simDt) {
   const dateC = simDt == null && director.date ? director.date.cineCam() : null;      // (DATE NIGHT's film shots, on a phone or a computer: datenight.js)
   const view = simDt == null ? (cineC || dateC || (director.prophunt && director.prophunt.viewCam()) || (director.snd && director.snd.viewCam()) || (director.imposter && ((director.imposter.replay && director.imposter.replay.cam) || (director.imposter.film && director.imposter.film.cam))) || (window.__devCam && window.__devCam()) || emoteCam() || camera) : camera, emoView = view === thirdCam;      // (the camera this frame is drawn with: the levels of detail and shadow casters are picked for it)
   try { quality.frame(simDt, !!(emoView || vrEC || paused || G.over || loadShown || cineC || dateC || attackFx.inCutscene || attackFx.cut || (director.imposter && (director.imposter.replay || director.imposter.film))), view); } catch (e) { console.warn('quality', e); }      // (levels of detail, and AUTO's frame-rate watch)      // (emoView, vrEC: watching your own emote is a shot, like a film: the frame-rate watch doesn't count it, so it never steps the game's quality down)
-  if (simDt == null) { fpHide(view); try { renderer.render(scene, view); } finally { fpShow(); } }      /* (__devCam: developer mode MODELS camera) */      // (Imposter's replay, the BOSS FIGHT entrance and a PROP HUNT hider's view of their prop have their own cameras)
+  if (simDt == null) { fpHide(view); bodyHide(view, Character.ALL, selfBody && selfBody.c); try { renderer.render(scene, view); } finally { fpShow(); bodyShow(); } }      /* (__devCam: developer mode MODELS camera) */      // (Imposter's replay, the BOSS FIGHT entrance and a PROP HUNT hider's view of their prop have their own cameras)
   for (const gr of cineHid) gr.visible = true;
   learnShader();      // (a shader built during play: remember its kind, so next time it's built up front)
 }
@@ -2692,7 +2698,7 @@ function noteRects() {
   for (const id of ['tl-hud', 'nextAttack', 'hint', 'imp-alert', 'ph-top', 'ph-pop', 'pu', 'pu-hud', 'warm-bar', 'boss-hud', 'rp-jobpop', 'rp-note']) { const e = document.getElementById(id); if (!e || !e.getClientRects().length) continue; const c = getComputedStyle(e); if (c.visibility === 'hidden' || +c.opacity < 0.2) continue; const r = e.getBoundingClientRect(); if (r.width > 2 && r.height > 2) out.push({ k: '#' + id, x0: r.left, y0: r.top, x1: r.right, y1: r.bottom }); }
   return out.filter(r => r.x1 > 0 && r.x0 < W && r.y1 > 0 && r.y0 < H);
 }
-window.RS = { emoteStats, bubbleEl, bagOpen, atkArrow: atkState, juice, crumbs, sauce, puffs, foodDetail, biteStats, notes: () => noteRects(), bite: (it) => { G.lastBite = -99; bite(it, null); }, drink: (it, dt) => drinkUpdate(it, null, dt), showBanner: (a, b) => showBanner(a, b), attackFx, words, warm: () => warm && warm.mode, warmStart: () => warmStart(), hudExtras: () => hudExtras(), emoteCamAt: () => { const c = emoteCam(); return c ? c.position.toArray() : null; }, draw: () => frame(), emoteCamState: () => ecLock && { yaw: ecLock.yaw, pitch: ecLock.pitch, dist: ecLock.dist, k: ecK, look: ecLock.look.toArray() }, selfBody: () => selfBody, onFrame: [], vrPanels: () => ({ pause: vrPause.panel, dev: vrDev.menu.panel }), resetSelfBody: () => { if (selfBody) { selfBody.dispose(); selfBody = null; } }, emoteCamSpot, emoteBestSpot, newGame: (m) => newGame(m), time: () => time, room, roomSpawns: () => room.spawns, floorAt: room.floorAt, powerups, net, mp, music, tvs, tvShows, THREE, G, player, items, tommy, cast, director, addBulk, scene, renderer, physics, startFlat, shot: () => { renderer.render(scene, emoteCam() || camera); return renderer.domElement.toDataURL('image/jpeg', 0.8); }, sim: (secs, step = 1 / 30) => { for (let t = 0; t < secs; t += step) frame(step); } };   // (sim: run the game without drawing, for tests)
+window.RS = { bodySpace: { inside: bodyInside, hide: bodyHide, show: bodyShow, chars: () => Character.ALL }, emoteStats, bubbleEl, bagOpen, atkArrow: atkState, juice, crumbs, sauce, puffs, foodDetail, biteStats, notes: () => noteRects(), bite: (it) => { G.lastBite = -99; bite(it, null); }, drink: (it, dt) => drinkUpdate(it, null, dt), showBanner: (a, b) => showBanner(a, b), attackFx, words, warm: () => warm && warm.mode, warmStart: () => warmStart(), hudExtras: () => hudExtras(), emoteCamAt: () => { const c = emoteCam(); return c ? c.position.toArray() : null; }, draw: () => frame(), emoteCamState: () => ecLock && { yaw: ecLock.yaw, pitch: ecLock.pitch, dist: ecLock.dist, k: ecK, look: ecLock.look.toArray() }, selfBody: () => selfBody, onFrame: [], vrPanels: () => ({ pause: vrPause.panel, dev: vrDev.menu.panel }), resetSelfBody: () => { if (selfBody) { selfBody.dispose(); selfBody = null; } }, emoteCamSpot, emoteBestSpot, newGame: (m) => newGame(m), time: () => time, room, roomSpawns: () => room.spawns, floorAt: room.floorAt, powerups, net, mp, music, tvs, tvShows, THREE, G, player, items, tommy, cast, director, addBulk, scene, renderer, physics, startFlat, shot: () => { renderer.render(scene, emoteCam() || camera); return renderer.domElement.toDataURL('image/jpeg', 0.8); }, sim: (secs, step = 1 / 30) => { for (let t = 0; t < secs; t += step) frame(step); } };   // (sim: run the game without drawing, for tests)
 window.RS.ambience = ambience; window.RS.ronnie = startRonnie(window.RS); window.RS.narrator = startNarrator(window.RS);      // (the player, Ronnie, says his own lines: ronnie.js)
 window.RS.hint = (t) => touch.hint(t);      // (the game's hint along the middle: tests/uistate)
 // developer mode (Settings cog -> DEVELOPER MODE): the test bench comes up once you press PLAY. (Only for this visit:

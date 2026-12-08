@@ -519,14 +519,17 @@ export class Player {
   }
 
   // Keep Ronnie's head inside the room and out of the furniture.
-  clampHead() {
+  clampHead(late = false) {      // (late: once more just before drawing, after everyone else has moved this frame: bodies and walls only, main.js)
     this.rig.updateMatrixWorld(true);
     this.camera.getWorldPosition(_v);
     if (this.zoomLean > 0.001) { const f = new THREE.Vector3(0, 0, -1).applyQuaternion(this.camera.getWorldQuaternion(new THREE.Quaternion())); _v.addScaledVector(f, -this.zoomLean); }   // (ignore the darts lean-in)
     const room = this.zone || this.room;      // (zone: a place of its own, e.g. Prop Hunt's practice range under the map)
     const m = 0.2, B = room ? room.bounds : { x0: -ROOM.w / 2, x1: ROOM.w / 2, z0: -ROOM.d / 2, z1: ROOM.d / 2 };
     let cx = THREE.MathUtils.clamp(_v.x, B.x0 + m, B.x1 - m), cz = THREE.MathUtils.clamp(_v.z, B.z0 + m, B.z1 - m);
-    const r = 0.22 + 0.04 * Math.min(1, Math.max(0, ((this.scale || 1) - 1) / 0.75)), sx = cx, sz = cz;      // (wider as you grow, but capped well under the narrowest door: you squeeze through, never get stuck)
+    const r = 0.22 + 0.04 * Math.min(1, Math.max(0, ((this.scale || 1) - 1) / 0.75));      // (wider as you grow, but capped well under the narrowest door: you squeeze through, never get stuck)
+    // other people's bodies: you're pushed out of them first, then the walls below have the last word (nobody goes through a wall). bodyspace.js
+    if (this.bodyPush && !this.ghost) { const o = this.bodyPush(cx, _v.y, cz, r); if (o) { cx = THREE.MathUtils.clamp(cx + o.x, B.x0 + m, B.x1 - m); cz = THREE.MathUtils.clamp(cz + o.z, B.z0 + m, B.z1 - m); } }
+    const sx = cx, sz = cz;
     // (a ghost (Imposter, once you're dead) floats straight through walls and furniture, anywhere in the map)
     if (this.ghost) { this.rig.position.x += cx - _v.x; this.rig.position.z += cz - _v.z; return; }
     // standing on things: your feet (floor + how high you've jumped) over a box's top, or within a step of it: it's floor, not a wall
@@ -542,6 +545,7 @@ export class Player {
     if (room) { push(nearBlockers(room, sx, sz));      // (only the furniture near you: perf.js; the whole lot if you were ever pushed further than that covers)
       if (far) { cx = sx; cz = sz; push(room.blockers || []); } }
     this.rig.position.x += cx - _v.x; this.rig.position.z += cz - _v.z;
+    if (late) return;
     // raised floors (the Oysterfleet's top-left seating area): step up and down smoothly. The top of a table, a crate or a
     // low step you're over counts too; off its edge (more than a step down) you fall
     let fy = room?.floorAt ? room.floorAt(cx, cz) : 0;
