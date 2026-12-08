@@ -755,3 +755,26 @@ export function fall(obj, F, tau) {
   obj.quaternion.slerpQuaternions(F.q, F.qL, k).multiply(_fq.setFromAxisAngle(F.ax || _fX, (F.w || 0) * a * (1 - k)));
   return tau >= F.t1;
 }
+// ================================================================ HIS LIPS (group A, Tommy's and on)
+// lips(rag)            his lips (bind pose, the model's frame): just under the tip of his nose (worked out once per body)
+// lipsFK(em, bob)      where they are this frame (the pose so far); lipsNow(rag): where they are after the body's moved
+// toLips(em, c, obj, end, k)  a held thing's end (its own frame) brought to his lips: the arm aims for them, then it's put
+//                      right each frame by how far it landed from them (c: that go's correction, a Vector3 kept in
+//                      em.marks; it settles in a few frames); k: how much (0..1)
+export function lips(rag) { return rag._kitLips || (rag._kitLips = nose(rag).p.clone().add(new THREE.Vector3(0, -0.042 * rag.height / 1.8, -0.012))); }
+export const lipsFK = (em, bob = 0, out = new THREE.Vector3()) => onPart(em, 'head', lips(em.c.rag), bob, out);
+const _lq = new THREE.Quaternion(), _lv = new THREE.Vector3(), _la = new THREE.Vector3(), _lb = new THREE.Vector3(), LIPEND = new WeakMap();
+export function lipsNow(rag, out = new THREE.Vector3()) { const h = rag.parts.head, b = h.body;
+  return out.copy(lips(rag)).sub(h.def.center).applyQuaternion(_lq.set(b.quaternion.x, b.quaternion.y, b.quaternion.z, b.quaternion.w)).add(_lv.set(b.position.x, b.position.y, b.position.z)); }
+export function toLips(em, c, obj, end, k) {
+  if (em.warm || !(k > 0.001) || !obj) return; const r = em.c.rag, e = LIPEND.get(c) || new THREE.Vector3(); LIPEND.set(c, e.copy(end));
+  late(em, () => { obj.updateWorldMatrix(true, false); const p = obj.localToWorld(_la.copy(e)), m = lipsNow(r, _lb); c.addScaledVector(m.sub(p), 0.7 * k); if (c.length() > 0.32) c.setLength(0.32); });
+}
+// ================================================================ PUT ON SOMETHING ELSE (2.31.330)
+// a prop put on something other than the scene (another prop, an anchor on him): taken off it when the emote ends. The
+// emote player only takes its props out of the scene, so one left on another thing stayed in the world (tests/crowd20:
+// Oliver's radio and mic on their clips, his spatula in the parcel). Once a go for each; call it every frame if easier
+export function offAtEnd(em, ...objs) {
+  if (em.warm) return; const S = em._kitOff || (em._kitOff = new Set());
+  for (const o of objs) if (o && !S.has(o)) { S.add(o); em.onStop(() => { o.removeFromParent(); S.delete(o); }); }
+}

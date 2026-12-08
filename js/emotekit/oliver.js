@@ -229,6 +229,7 @@ export function security(em, t) {
     K.pin(em, clipAt, 'chest', clipAt.userData.b.p, clipAt.userData.b.q); K.pin(em, radAt, 'pelvis', radAt.userData.b.p, radAt.userData.b.q);
     K.pin(em, patch, 'chest', patch.userData.b.p, patch.userData.b.q); K.pin(em, card, 'uArmL', card.userData.b.p, card.userData.b.q);
     if (radio.parent !== radAt) { radAt.add(radio); radio.position.set(0, 0, 0); radio.quaternion.identity(); }
+    K.offAtEnd(em, radio, mic);      // (on their clips when it ends: taken off them too, not left hanging on them)
   }
   // ---- the mic: his hand to its clip, off it and up to his mouth (its grille to his lips), talking; then back on
   const held = up > 0.02 && t < 4.1;
@@ -554,6 +555,7 @@ export function unbox(em, t) {
   // ---- the spatula: in the box till he takes it, his fist round it, eased in to his grip; tossed back in, the box's again
   const S = spat.userData;
   if (!warm) {
+    K.offAtEnd(em, spat);      // (in the parcel when it ends: taken out of it too)
     if (!grabbed) { if (spat.parent !== box) box.add(spat); spat.position.copy(SP_AT); spat.quaternion.setFromAxisAngle(Y, -Math.PI / 2); }
     else if (held) { if (spat.parent !== em.scene) { em.scene.attach(spat); S.p0 = spat.position.clone(); S.q0 = spat.quaternion.clone(); }
       const aim = Lw(em, -0.3, 2.9, 0.5).lerp(Lw(em, 0.35, 1.45, 0.75), dead);

@@ -1,7 +1,7 @@
 // A character's emotes (js/emotekit/<char>.js), played on a phone held upright (390x844) with the clock stepped by hand,
 // each four ways: to its end; stopped part way (a cancel: the same stop() as a map change, a kill or a player leaving);
 // swapped for another emote part way (a start); and knocked down part way. Each time, after it:
-//   - nothing of it left on the body or in the scene (none of its props; nothing new showing on him; nothing more there than after the first go)
+//   - nothing of it left on the body or in the scene (none of its props, nor on anything else; nothing new showing on him; nothing more there than after the first go)
 //   - the character back as he was: his body shown, his face and hands let go, his stretch undone, his props all gone
 // and while it plays, per emote (spec):
 //   hand:  [{ prop, side: 'L'|'R', from, to, max }]  the prop stays where it was in that hand (no drift), to `max` metres
@@ -55,7 +55,7 @@ export function kitTest(char, specs, o = {}) {
 async function PLAY({ id, spec, other }) {
   const T = RS.THREE, KP = window.__kit, sb = KP ? KP.pup : RS.selfBody(), em = sb.emote, r = sb.c.rag, fails = [], info = {}, dt = 1 / 30;
   const go = (e) => { if (KP) em.start(e); else { RS.mp.emoteCool = 0; RS.mp.emote(e); } };      // (a stand-in has no menu: start it on its own player)
-  const seen = new Set(), step = (n = 1) => { for (let i = 0; i < n; i++) { RS.sim(dt, dt); if (KP) KP.pup.update(dt, KP.pose()); for (const k in em.props) em.props[k].traverse(o => seen.add(o)); } };      // (seen: everything its props were made of)
+  const seen = new Set(), tops = new Set(), step = (n = 1) => { for (let i = 0; i < n; i++) { RS.sim(dt, dt); if (KP) KP.pup.update(dt, KP.pose()); for (const k in em.props) { tops.add(em.props[k]); em.props[k].traverse(o => seen.add(o)); } } };      // (seen: everything its props were made of)
   const K = await import('./js/emotekit/common.js');
   // (everything made beforehand, as it would be a few seconds into a game)
   let n = 0; while (!RS.emoteStats.ready && n++ < 30 * 90) step(); info.warmFrames = n; step(10);
@@ -69,6 +69,10 @@ async function PLAY({ id, spec, other }) {
     if (!after1) after1 = now.size; else if (now.size > after1) fails.push(`${how}: his body has ${now.size - after1} more things on it than after the first go`);
     const sx = []; RS.scene.traverse(o => { if (seen.has(o)) sx.push(o.name || o.type); });
     if (sx.length) fails.push(`${how}: left in the scene: ${[...new Set(sx)].slice(0, 6).join(', ')}`);
+    // (each prop let go of altogether: not left on something of its own, or on him (tests/crowd20 counts a prop with anything
+    // to hang on as left in the world: Oliver's radio and mic stayed on their clips, 2.31.330))
+    const on = [...tops].filter(o => o.parent).map(o => (o.name || o.type) + ' (on ' + (o.parent.name || o.parent.type) + ')');
+    if (on.length) fails.push(`${how}: props still put on something: ${[...new Set(on)].slice(0, 6).join(', ')}`);
     if (Object.keys(em.props).length) fails.push(`${how}: props still held: ${Object.keys(em.props)}`);
     if (r.emoteFace) fails.push(`${how}: his face is still set by it`);
     if (!r.mesh.visible || !r.group.visible) fails.push(`${how}: his body is hidden`);

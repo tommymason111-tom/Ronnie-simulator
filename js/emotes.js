@@ -25,6 +25,7 @@ import * as LEWIS from './emotekit/lewis.js';
 import { warmKit, kitBusy } from './emotekit/common.js';
 import * as OLIVER from './emotekit/oliver.js';
 import * as RONNIE from './emotekit/ronnie.js';      // (Ronnie's)
+import * as TOMMY from './emotekit/tommy.js';      // (Tommy's)
 import * as HK from './emotekit/harry.js';      // (group C's characters' emotes: Harry)
 import * as KC from './emotekit/kitc.js';      // (group C's kit: props held in the jointed hand)
 import * as IAN from './emotekit/ian.js';      // (Ian's emotes)
@@ -428,29 +429,8 @@ export class EmotePlayer {
   hairline(t) { return BEN.hairline(this, t); }
   oldman(t) { return BEN.oldman(this, t); }
 
-  // ---- TOMMY: his ball, out of the front of his trousers, thrown up twice and caught, then put back
-  ball(t) {
-    // 0.2 hand down the front of his trousers... 0.6-1.7 a struggle (tugging, leaning back, wincing)... POP, it's out;
-    // thrown up and caught twice (watching it the whole way), then tucked back where it came from
-    const r = this.c.rag, P = r.pose, kH = this.kH;
-    const reach = ramp(t, 0.2, 0.55), tug = t > 0.6 && t < 1.7 ? Math.abs(Math.sin((t - 0.6) * 11)) : 0, popped = t > 1.7, back = ramp(t, 5.0, 5.35);
-    const out = popped && t < 5.35, toss = [[2.3, 3.3], [3.6, 4.6]], inAir = toss.find(([a, b]) => t > a && t < b);
-    const throwArm = toss.some(([a]) => t > a - 0.25 && t < a + 0.1) ? 1 : 0, show = out && !back ? ramp(t, 1.7, 2.0) : 0;
-    let u = mixv([0.2, -1, 0.1], [0.05, -0.9, 0.35], Math.max(reach * (1 - show), back)), l = mixv([0.1, -1, 0.2], [-0.5, -0.6, 0.5 + tug * 0.12], Math.max(reach * (1 - show), back));
-    u = mixv(u, [0.25, -0.3, 0.9], show); l = mixv(l, [0.0, 0.25 + throwArm * 0.5, 1], show);
-    this.standArms('R', -1, u, l);
-    this.standArms('L', 1, tug ? [0.35, -0.7, 0.3] : [0.25, -1, 0.05], tug ? [0.5, -0.2, 0.5] : [0.2, -1, 0.1]);         // (the other hand out for balance while he tugs)
-    this.legsStand(0.12 + tug * 0.04, tug * 0.5);
-    P.chest.setFromAxisAngle(X, 0.12 * reach - 0.18 * tug).multiply(_q.setFromAxisAngle(Z, Math.sin(t * 13) * 0.05 * (tug ? 1 : 0)));
-    P.head.setFromAxisAngle(X, (inAir ? -0.6 : 0.35 * (1 - show)) - 0.2 * tug).multiply(_q.setFromAxisAngle(Z, tug * 0.15));
-    const b = this.prop('ball', () => hairyBall(0.045));
-    b.visible = out; b.scale.setScalar(kH * (1 + Math.sin(t * 8) * 0.14 + Math.sin(t * 13.7) * 0.04));       // (pulsing)
-    if (inAir) { const [a, z] = inAir, k = (t - a) / (z - a); r.grip('lArmR', b.position); b.position.y += 4 * k * (1 - k) * 0.9 * kH; b.rotation.x += 0.2; }
-    else r.grip('lArmR', b.position);
-    this.at(t, 0.7, 'n', () => this.say('NNNGH...', null, 'grunt')); this.at(t, 1.2, 'o', () => this.say('IT\'S STUCK...')); this.at(t, 1.7, 'p', () => this.say('POP!', null, 'pop'));
-    this.at(t, 2.0, 'a', () => this.say('THE FINAL BALL.')); this.at(t, 2.3, 'b', () => this.say('', null, 'whoosh')); this.at(t, 3.6, 'c', () => this.say('', null, 'whoosh'));
-    return { hand: { L: tug ? 'grip' : 'open', R: out || (reach > 0.5 && !popped) ? 'grip' : 'open' }, bob: (-0.01 - 0.03 * tug) * kH };
-  }
+  // ---- TOMMY: his ball, out of the front of his trousers, thrown up twice and caught, then put back (js/emotekit/tommy.js)
+  ball(t) { return TOMMY.ball(this, t); }
 
   // ---- TOMMY'S ATTACK: the final ball out of the front of his trousers, wound up and thrown (the flight is in tommy.js)
   ballthrow(t) {
@@ -470,11 +450,7 @@ export class EmotePlayer {
   kfc(t) { return ETHAN.kfc(this, t); }
   turkey(t) { return BEN.turkey(this, t); }
   // ---- TOMMY: one day older than you: a finger up, smug, tapping his chest
-  older(t) { const r = this.c.rag, P = r.pose, tap = Math.max(0, Math.sin(t * 6)) * ramp(t, 1.8, 2.0);
-    this.standArms('R', -1, [0.15, -0.2, 0.95], [0.05, 0.95, 0.25]); this.standArms('L', 1, [0.25, -0.8, 0.5], [-0.7, 0.3, 0.3 - tap * 0.2]); this.legsStand(0.12);
-    P.chest.setFromAxisAngle(X, -0.1); P.head.setFromAxisAngle(X, -0.25).multiply(_q.setFromAxisAngle(Z, 0.15));
-    this.at(t, 0.4, 'a', () => this.say('ONE. WHOLE. DAY.')); this.at(t, 2.0, 'b', () => this.say('RESPECT YOUR ELDERS, RONNIE.'));
-    return { hand: { R: 'point', L: 'open' }, back: { R: [0, 0, 1] } }; }
+  older(t) { return TOMMY.older(this, t); }      // (js/emotekit/tommy.js)
   // ---- LEWIS: LEG DAY (emotekit/lewis.js)
   legday(t) { return LEWIS.legday(this, t); }
   // ---- CHLOE: UCL EARS, WAGAMAMA SPECIAL, COUNTING CALORIES, CHESTER! (emotekit/chloe.js)
@@ -635,21 +611,10 @@ export class EmotePlayer {
   // ======================== batch 2: four each, taking the mick ========================
   hala(t) { kitRag(this, 0xf5f5f5, 0.3, 0.84); return ETHAN.hala(this, t); }
   windy(t) { return BEN.windy(this, t); }
-  // ---- TOMMY: just trying to help (the shrug)
-  help(t) { const r = this.c.rag, P = r.pose, sh = ramp(t, 0.2, 0.5), bob = Math.abs(Math.sin(t * 3)) * sh;
-    for (const [S, sx] of [['L', 1], ['R', -1]]) this.standArms(S, sx, mixv([0.2, -1, 0.1], [0.32, -0.8 + bob * 0.1, 0.35], sh), mixv([0.2, -1, 0.15], [0.5, -0.1, 0.85], sh)); this.legsStand(0.1);
-    P.head.setFromAxisAngle(Z, 0.25 * sh).multiply(_q.setFromAxisAngle(X, -0.1)); P.chest.setFromAxisAngle(X, -0.08 * sh);
-    this.at(t, 0.4, 'a', () => this.say('I\'M JUST TRYING TO HELP, RON \uE0A5')); this.at(t, 2.4, 'b', () => this.say('...AND I\'M OLDER THAN YOU.'));
-    return { hand: { L: 'palm', R: 'palm' }, back: { L: [0, -1, 0], R: [0, -1, 0] }, bob: bob * 0.03 * this.kH }; }
-  // ---- TOMMY: eat your greens: here comes the aeroplane... with a broccoli
-  broccoli(t) { const r = this.c.rag, P = r.pose, a = t * 3, k = ramp(t, 0.2, 0.6);
-    this.standArms('R', -1, mixv([0.2, -1, 0.1], [0.3 + Math.sin(a) * 0.3, 0.15 + Math.cos(a) * 0.3, 0.9], k), mixv([0.2, -1, 0.15], [0.2 + Math.sin(a) * 0.3, 0.25 + Math.cos(a) * 0.3, 0.95], k));
-    this.standArms('L', 1, [0.9, 0.05, 0.1], [0.95, 0.1, 0.05]); this.legsStand(0.12); P.chest.setFromAxisAngle(Z, Math.sin(a) * 0.1);
-    const b = this.prop('broc', () => { const g = new THREE.Group(); const st = new THREE.Mesh(new THREE.CylinderGeometry(0.022, 0.03, 0.12, 8), lam(0x9ccc65)); g.add(st);
-      for (let i = 0; i < 9; i++) { const f = new THREE.Mesh(new THREE.SphereGeometry(0.035, 8, 6), lam(i % 2 ? 0x2e7d32 : 0x388e3c)); f.position.set(Math.cos(i * 2.4) * 0.04 * (i ? 1 : 0), 0.09 + (i % 3) * 0.012, Math.sin(i * 2.4) * 0.04 * (i ? 1 : 0)); g.add(f); } return g; });
-    this.inHand(b, 'R', [0, 0.02, 0], [Math.PI / 2, 0, 0]);
-    this.at(t, 0.3, 'a', () => this.say('\uE08C HERE COMES THE AEROPLANE, RON...')); this.at(t, 2.6, 'b', () => this.say('\uE03C EAT YOUR GREENS!', null, 'plane'));
-    return { hand: { L: 'open', R: 'grip' } }; }
+  // ---- TOMMY: just trying to help (the shrug, the halo) (js/emotekit/tommy.js)
+  help(t) { return TOMMY.help(this, t); }
+  // ---- TOMMY: eat your greens: here comes the aeroplane... with a broccoli (js/emotekit/tommy.js)
+  broccoli(t) { return TOMMY.broccoli(this, t); }
   // ---- LEWIS: GLAD ALL OVER (emotekit/lewis.js)
   palace(t) { return LEWIS.palace(this, t); }
   calories(t) { return CHLOE.calories(this, t); }
