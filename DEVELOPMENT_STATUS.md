@@ -5,7 +5,7 @@ The master task list. Kept by the chief-of-staff session; agents report to it an
 - Code map: `docs/WHERE.md` (grep it).
 - Live branch: `claude/ronnie-webxr-quest-x7q4x5`.
 
-**Last updated:** 2026-12-08. **Live:** 2.31.368.
+**Last updated:** 2026-12-08. **Live:** 2.31.369.
 
 ## In progress (one agent per area; briefs are condensed in the session scratchpad: brief_*.md)
 | Area | Scope | Shared dependency |
@@ -14,7 +14,6 @@ The master task list. Kept by the chief-of-staff session; agents report to it an
 | **Hands & skin tone** | Part 1 is out (.353–.355): js/anatomy.js holds the per-character hand config; the stand-in WebXR hands are gone and emotes pose each character's own fingers; skin tone is matched in the material (arms and hands to the face); Harry's SWIPE RIGHT is remade; CHARACTER_ANIMATION_STANDARDS.md exists; there's a dev ANIMATION VIEWER; tests/anatomy and tests/animviewer. BEING FIXED NOW: curled scanned fingers look jagged and shard-like close up (Tommy's finger). Still to do: legs' tone, sleeve stretch, the per-emote reference audit, Oliver's grips. Each character's OWN hands in every emote and interaction (no separate gesture hands; Tommy's middle finger), skin tone matching from face to hand (Harry's hands too dark), one hand/anatomy config per character (the first-person arms read it), and Harry's SWIPE RIGHT remade so it reads. RULE: animations change the pose, never the anatomy. | The first-person agent reads its config. |
 | **First person** | Part 1 is out (.363): S&D holds every gun (13) in your own character's arms, a second copy of their body on the camera (gets the anatomy.js skin), hands on grip_R/grip_L/hand_L through reloads, above the buttons, bob/sway/kick as one; tests/fparms. Still to do: the minigun's right hand, the Whole Squad food hand, the Prop Hunt gun, the Run the Pub plate, PC long-gun size, reading anatomy hands directly. Per-character first-person arms built from each character's own model. Hands at least as good as Whole Squad's. Fix the long arms at the root. A real grip per weapon, kept above the buttons. Bob, sway and transitions, in every mode. | Weapon nodes. |
 | **Third person** | Part 2 is out (.368): Prop Hunt seekers use tphold, smooth blends into holds from emotes and getUp (getUp moves as one body), backwards walk and bot crouch with no foot slide, the 2 cm playback hop gone, guests' held food on the hand bone (tests/heldfood). Part 1 is out (.348, .350): js/tphold.js, so other players' guns sit on the chest pose with both hands on the grips (it reads the weapon nodes); guests play other bodies from buffered snapshots as one (the saw-tooth speed is gone). Rules on who drives which bone: scratchpad/fpmove/BONES.md. Still to do: Prop Hunt guns, blends out of emotes and knockdowns, food a guest sees ~80 ms ahead of the hand, strafe/back/crouch/jump checks. No "jelly": body, arms and held items move as one. Walk, run and sprint cycles; upper-body holds; blends out of emotes and knockdowns; remote bodies stay coherent; 20 players. | Weapon nodes; the rig. |
-| **UI / HUD / menus** | 1) Feed Ronnie over Settings (root cause). 2) Audit every element. 3) A central UI state manager, screen regions and input rules (built on main.js `layout()`). 4) The notification system. 5) The Settings redesign. 6) An overlap test across every state. | The shop registers with it. |
 
 ## Awaiting the owner
 - Nothing. (Dropped by the owner 2026-12-08: the Connor skin test, Lewis's shirt slit, Ian's BBQ title, mode locks.) Server deploys always need the owner's OK.
@@ -22,6 +21,7 @@ The master task list. Kept by the chief-of-staff session; agents report to it an
 ## Done (2026-12-08)
 | Area | What |
 |---|---|
+| **UI / HUD / menus** | (.342 .347 .349 .360 .369) Feed Ronnie fixed (js/uistate.js); input rules and a late-tap guard (js/fasttap.js); one notification system; Settings is one card with GAME/SOUND/ABOUT/DEV tabs; tests/hudoverlap.test.mjs checks every state and menu, and 5 overlaps were fixed. EMOTE hides on phones ≤440 px while SHOP shows in buy time. The brief was cut off at §9 (consistent visual style not started). |
 | **Emote overhaul** | All 15 characters plus the shared four (2.31.313–.331). Ollie's MY HONEST REACTION kept as the ORIGINAL. Lewis's TOO TALL is the NEW one. Harry's ON A DATE is now a walk side by side (.336). Props are detached when an emote ends (.335). |
 | **Character model rework** | REJECTED by the owner: keep the original models. Don't propose it again unless asked. |
 | **Loading screens** | Arm lines the same for everyone, and the jitter fixed (.337). |
