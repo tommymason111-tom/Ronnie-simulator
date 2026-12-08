@@ -99,9 +99,8 @@ export function guinness(em, t) {
     const p = em.prop('pint' + S, pintModel), vis = t > 0.12 && t < gone;
     em.holdGlass(p, S, { tilt: st.tilt, drink: st.up, lvl: st.lvl, visible: vis });
     if (vis) { const sk = st.surge; if (p.userData.surgeK !== sk) { p.userData.surgeK = sk; setPintSurge(p, sk); } p.scale.setScalar(kH * outBack(lin(t, 0.12, 0.32))); }
-    const sh = em.prop('shim' + S, () => sparkles(7)), wr = r.grip('lArm' + S, _v2);
-    const k0 = lin(t, 0.05, 0.5), kEnd = lin(t, gone - 0.1, gone + 0.45);
-    drawSparkles(sh, wr, k0 > 0 && k0 < 1 ? k0 : st.shim > 0 && st.shim < 1 ? st.shim : kEnd, 0.11 * kH, 0.07 * kH, t, S === 'R' ? 0 : 3);
+    const sh = em.prop('shim' + S, () => sparkles(7)), k0 = lin(t, 0.05, 0.5), kEnd = lin(t, gone - 0.1, gone + 0.45), ks = k0 > 0 && k0 < 1 ? k0 : st.shim > 0 && st.shim < 1 ? st.shim : kEnd;
+    K.late(em, () => drawSparkles(sh, r.grip('lArm' + S, _v2), ks, 0.11 * kH, 0.07 * kH, t, S === 'R' ? 0 : 3));      // (round the hand where it is once he's moved this frame)
   }
   // ---- the moustache: after the first pint, fuller every one; wiped off as he springs back up
   const fm = em.prop('foam', () => new THREE.Mesh(foamGeo(), K.VC())), pints = (t > G_T0 + 0.45 ? 1 : 0) + Math.max(0, Math.min(5, Math.floor((t - G_T0 - 0.45) / G_D)));
@@ -165,7 +164,7 @@ export function splitg(em, t) {
   bp.visible = big > 0.01; if (bp.visible) { setPintLevel(bp.getObjectByName('pint'), LVL_G); bp.position.copy(hand).lerp(spot, ss(big)); bp.rotation.set(0, r.yaw + Math.sin(t * 1.4) * 0.35, 0); bp.scale.setScalar(kH * (1 + 2.6 * outBack(big, 1.2)));
     bp.getObjectByName('glow').material.opacity = 1; bp.getObjectByName('tag').visible = big > 0.6; }
   const sp = em.prop('spark', () => sparkles(12)); drawSparkles(sp, bp.position, big > 0.3 ? 0.5 + 0.3 * Math.sin(t * 3) : 0, 0.3 * kH, 0.06 * kH, t);
-  const pf = em.prop('puff', () => sparkles(8)); drawSparkles(pf, r.grip('lArmR', _v2), lin(t, 5.2, 5.7), 0.09 * kH, 0.06 * kH, t, 5);
+  const pf = em.prop('puff', () => sparkles(8)); K.late(em, () => drawSparkles(pf, r.grip('lArmR', _v2), lin(t, 5.2, 5.7), 0.09 * kH, 0.06 * kH, t, 5));
   K.face(em, { jaw: Math.max(K.talk(t, 0.35, 0.9), K.talk(t, 3.6, 0.6) * 1.2, K.talk(t, 4.45, 1.1)), shut: Math.max(0.7 * sip, 0.35 * show, 0.25 * check * (1 - big)), brow: -0.4 * check * (1 - big) + 0.7 * big });
   em.at(t, 0.35, 'a', () => em.say('RIGHT. WATCH THIS.')); em.at(t, 1.35, 'b', () => em.say('', null, 'gulp')); em.at(t, 2.2, 'b2', () => em.say('', null, 'gulp'));
   em.at(t, 3.05, 'roll', () => em.say('...', null, 'drumroll')); em.at(t, 3.6, 'c', () => em.say(' SPLIT THE G!', null, 'fanfare'));
@@ -209,7 +208,7 @@ export function drunk(em, t) {
       if (d.visible) { const from = r.grip('lArmR', _v2).add(_v.set(0, 0.08 * kH, 0)), land = K.onFloor(em, SPL[j][0] + (hash(i + j * 4) - 0.5) * 0.08, SPL[j][1] + (hash(i + 9) - 0.5) * 0.06, _v);
         d.position.copy(from).lerp(land, k); d.position.y = from.y + (land.y - from.y) * k * k + Math.sin(Math.PI * k) * 0.12 * kH; d.scale.setScalar(kH * (1 - 0.3 * k)); } }
     const sp = em.prop('s' + j, () => new THREE.Mesh(splashGeo(), stoutMat())), ks = lin(t, t0 + 0.5, t0 + 0.62); sp.visible = ks > 0 && t < D - 0.2; if (sp.visible) { K.onFloor(em, SPL[j][0], SPL[j][1], sp.position); sp.position.y += 0.003; sp.scale.set(kH * ks * (1 - lin(t, D - 0.5, D - 0.2)), 1, kH * ks * (1 - lin(t, D - 0.5, D - 0.2))); sp.rotation.y = j * 1.7; } }
-  const pf = em.prop('puff', () => sparkles(6)); drawSparkles(pf, r.grip('lArmR', _v2), lin(t, D - 0.55, D - 0.15), 0.08 * kH, 0.05 * kH, t, 2);
+  const pf = em.prop('puff', () => sparkles(6)); K.late(em, () => drawSparkles(pf, r.grip('lArmR', _v2), lin(t, D - 0.55, D - 0.15), 0.08 * kH, 0.05 * kH, t, 2));
   K.face(em, { jaw: Math.max(K.talk(t, 0.25, 1.2), K.talk(t, 1.6, 1.0), K.talk(t, 2.95, 1.1), K.talk(t, 4.75, 0.4), hic * 0.4, 0.35 * down), shut: 0.45 + 0.25 * Math.sin(t * 0.9) ** 2 - 0.3 * hic, brow: 0.25 * heart - 0.2 });
   const L = ['JUST THE ONE, LADS... *HIC*', 'WHO MOVED THE FLOOR?', 'YOU\'RE ALL MY BEST MATES. ALL OF YOUS.', 'SAME AGAIN?'], at = [0.25, 1.6, 2.95, 4.75];
   for (let i = 0; i < 4; i++) em.at(t, at[i], 'd' + i, () => em.say(L[i], null, i === 3 ? 'clink' : null));
@@ -325,7 +324,7 @@ export function kebab(em, t) {
   dr.visible = dk > 0 && dk < 1; if (dr.visible) { const from = r.grip('lArmR', _v2), to = K.at(em, 0.03, 1.12, 0.14, _v); dr.position.copy(from).lerp(to, dk * dk); dr.scale.set(kH, kH * 1.6, kH); }
   const st = em.prop('stain', () => new THREE.Mesh(splatGeo(), K.lamb('aidan_stain', { color: 0xa8180f }))); st.visible = t > 2.45 && t < D - 0.05;
   st.userData.k = outBack(lin(t, 2.45, 2.6)); if (st.visible) wear(em, st, 'chest', 0.03, -0.03, 0.135, 0, 0, 0, st.userData.k);
-  const pf = em.prop('puff', () => sparkles(7)); drawSparkles(pf, r.grip('lArmR', _v2), lin(t, D - 0.6, D - 0.2), 0.08 * kH, 0.05 * kH, t, 1);
+  const pf = em.prop('puff', () => sparkles(7)); K.late(em, () => drawSparkles(pf, r.grip('lArmR', _v2), lin(t, D - 0.6, D - 0.2), 0.08 * kH, 0.05 * kH, t, 1));
   K.face(em, { jaw: Math.max(0.62 * open, chew ? 0.22 + 0.18 * Math.sin(t * 13.8) : 0, K.talk(t, 0.3, 0.7), K.talk(t, 3.6, 1.4)), shut: chew ? 0.4 : 0.1 + 0.2 * look, brow: 0.35 * look + 0.25 * raise });
   em.at(t, 0.3, 'a', () => em.say(' 3AM KEBAB')); for (let i = 0; i < 3; i++) em.at(t, BITES[i], 'b' + i, () => em.say('', null, 'chomp'));
   em.at(t, 2.45, 'drip', () => em.say('', null, 'splat')); em.at(t, 3.6, 'c', () => em.say('BEST MEAL OF THE DAY. EVERY DAY.'));

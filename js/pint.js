@@ -161,6 +161,13 @@ export function pintModel() {
   g.userData.level = 1; setPintLevel(g, 1);
   return g;
 }
+// the stout at rest (every pint's the same), as rings: the few heights its points are at, which one each point's on, and
+// how far out from the middle each one is (worked out once)
+let _rings = null;
+function stoutRings(rest) {
+  if (_rings && _rings.rest === rest) return _rings; const N = rest.length / 3, ys = [], of = new Uint16Array(N), r0 = new Float64Array(N);
+  for (let i = 0; i < N; i++) { const y = rest[i * 3 + 1]; let j = ys.indexOf(y); if (j < 0) { j = ys.length; ys.push(y); } of[i] = j; r0[i] = Math.hypot(rest[i * 3], rest[i * 3 + 2]); }
+  return (_rings = { rest, y: new Float64Array(ys), of, r0, ny: new Float64Array(ys.length), r: new Float64Array(ys.length) }); }
 // lvl: 1 full, 0 empty. tilt: how far the glass is tipped (radians), the head slides down the high side and the surface
 // tries to stay level
 export function setPintLevel(g, lvl, tilt = 0) {
@@ -168,10 +175,13 @@ export function setPintLevel(g, lvl, tilt = 0) {
   const stout = g.getObjectByName('stout'), head = g.getObjectByName('head'); if (!stout || !head) return;
   // the stout's top drops (the head goes down with it); its sides keep to the glass all the way
   const span = HEAD0 - FLOOR, top = FLOOR + span * lvl, P = stout.geometry.attributes.position, rest = stout.userData.rest;
-  for (let i = 0; i < P.count; i++) { const x = rest[i * 3], y = rest[i * 3 + 1], z = rest[i * 3 + 2], k = (y - FLOOR) / span, ny = FLOOR + (top - FLOOR) * Math.max(0, k);
-    const r0 = Math.hypot(x, z), want = r0 < 1e-5 ? 0 : pintRadius(ny) - 0.0004, s = r0 < 1e-5 ? 0 : want / r0;
-    P.setXYZ(i, x * s, Math.max(FLOOR + 0.0004, ny), z * s); }
-  P.needsUpdate = true; stout.geometry.computeBoundingSphere(); stout.visible = lvl > 0.015;
+  if (stout.userData.lvlAt !== lvl) { stout.userData.lvlAt = lvl;      // (only when it's changed: a pint held still keeps its shape, most frames)
+    const A = P.array, ring = stoutRings(rest), n = ring.y.length;      // (a ring at a time: all the way round it, the same height)
+    for (let j = 0; j < n; j++) { const ny = FLOOR + (top - FLOOR) * Math.max(0, (ring.y[j] - FLOOR) / span); ring.ny[j] = Math.max(FLOOR + 0.0004, ny); ring.r[j] = pintRadius(ny) - 0.0004; }
+    for (let i = 0; i < P.count; i++) { const j = ring.of[i], r0 = ring.r0[i], s = r0 < 1e-5 ? 0 : ring.r[j] / r0; A[i * 3] = rest[i * 3] * s; A[i * 3 + 1] = ring.ny[j]; A[i * 3 + 2] = rest[i * 3 + 2] * s; }
+    P.needsUpdate = true; const bs = stout.geometry.boundingSphere || (stout.geometry.boundingSphere = new THREE.Sphere());      // (round it, worked out: it's round)
+    bs.center.set(0, (FLOOR + top) / 2, 0); bs.radius = Math.hypot(0.043, (top - FLOOR) / 2 + 0.001); }
+  stout.visible = lvl > 0.015;
   // the head: thinner as it goes (what's left clings on as a lace at the bottom), narrower lower down the glass
   const thick = 0.25 + 0.75 * Math.min(1, lvl * 2.2), w = pintRadius(top + 0.01) / pintRadius(HEAD0 + 0.01);
   head.visible = lvl > 0.02;
@@ -217,10 +227,12 @@ export function pintInHand({ skin = 0xf3cdb4, sleeve = 0x7ec8e3, cuff = 0x7a1f3d
 const SURGE = new THREE.Color(0x8a6446), SURGE2 = new THREE.Color(0xa88462);
 export function setPintSurge(g, k) {
   const stout = g.getObjectByName('stout'); if (!stout) return; const col = stout.geometry.attributes.color, pos = stout.geometry.attributes.position;
-  const rest = stout.userData.restCol || (stout.userData.restCol = _restCol || (_restCol = new Float32Array(col.array))), c = new THREE.Color(), r = new THREE.Color();
+  const rest = stout.userData.restCol || (stout.userData.restCol = _restCol || (_restCol = new Float32Array(col.array))), C = col.array, Y = pos.array;
   const line = FLOOR + (HEAD0 - FLOOR) * Math.min(1, Math.max(0, k)) * 1.05;      // (the settled stout rises up the glass)
-  for (let i = 0; i < pos.count; i++) { const y = pos.getY(i); r.setRGB(rest[i * 3], rest[i * 3 + 1], rest[i * 3 + 2]);
-    const a = Math.min(1, Math.max(0, (y - line) / 0.012)), n = 0.5 + 0.5 * Math.sin(i * 12.9898 + k * 9);      // (above the line: the surge, mottled)
-    c.copy(r).lerp(SURGE, a * (0.75 + 0.25 * n)); if (a > 0.5 && n > 0.8) c.lerp(SURGE2, 0.4); col.setXYZ(i, c.r, c.g, c.b); }
+  for (let i = 0; i < pos.count; i++) { const y = Y[i * 3 + 1], j = i * 3;
+    const a = Math.min(1, Math.max(0, (y - line) / 0.012)), n = 0.5 + 0.5 * Math.sin(i * 12.9898 + k * 9), w = a * (0.75 + 0.25 * n);      // (above the line: the surge, mottled)
+    let r = rest[j] + (SURGE.r - rest[j]) * w, gg = rest[j + 1] + (SURGE.g - rest[j + 1]) * w, b = rest[j + 2] + (SURGE.b - rest[j + 2]) * w;
+    if (a > 0.5 && n > 0.8) { r += (SURGE2.r - r) * 0.4; gg += (SURGE2.g - gg) * 0.4; b += (SURGE2.b - b) * 0.4; }
+    C[j] = r; C[j + 1] = gg; C[j + 2] = b; }
   col.needsUpdate = true;
 }

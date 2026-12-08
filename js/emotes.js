@@ -21,6 +21,7 @@ import * as BEN from './emotekit/ben.js';      // (Ben)
 import * as ETHAN from './emotekit/ethan.js';
 import * as CHLOE from './emotekit/chloe.js';
 import * as AIDANW from './emotekit/aidanw.js';
+import * as LEWIS from './emotekit/lewis.js';
 import { warmKit, kitBusy } from './emotekit/common.js';
 import * as OLIVER from './emotekit/oliver.js';
 import * as HK from './emotekit/harry.js';      // (group C's characters' emotes: Harry)
@@ -41,7 +42,7 @@ export const CHAR_EMOTES = {
   ethan: [{ id: 'fifa', name: 'FIFA RAGE', icon: '\uE074', dur: 5.2 }, { id: 'pepsi', name: 'PEPSI MAX PILE', icon: '\uE03F', dur: 5.0 }, { id: 'kfc', name: 'BARGAIN BUCKET', icon: '\uE035', dur: 5.6 }, { id: 'hala', name: 'HALA MADRID', icon: '\uE066', dur: 5.2 , cam: 1.2 }],
   ben: [{ id: 'hairline', name: 'NEW HAIRLINE', icon: '\uE079', dur: 4.6 }, { id: 'oldman', name: 'MY BACK', icon: '\uE079', dur: 5.4 }, { id: 'turkey', name: 'TO TURKEY!', icon: '\uE08C', dur: 9.6 , cam: 1.5 }, { id: 'windy', name: 'HAIR IN THE WIND', icon: '\uE088', dur: 5.0 }],
   tommy: [{ id: 'ball', name: 'MY BALL', icon: '\uE059', dur: 5.8 }, { id: 'older', name: 'ONE DAY OLDER', icon: '\uE07C', dur: 4.0 }, { id: 'help', name: 'JUST TRYING TO HELP', icon: '\uE0A5', dur: 4.4 }, { id: 'broccoli', name: 'EAT YOUR GREENS', icon: '\uE03C', dur: 4.6 }],
-  lewis: [{ id: 'siu', name: 'SIUUU', icon: '\uE091', dur: 3.6 }, { id: 'tall', name: 'TOO TALL', icon: '\uE091', dur: 5.0 }, { id: 'legday', name: 'LEG DAY', icon: '\uE07A', dur: 5.0 }, { id: 'palace', name: 'GLAD ALL OVER', icon: '\uE020', dur: 5.6 , cam: 1.3 }],
+  lewis: [{ id: 'siu', name: 'SIUUU', icon: '\uE091', dur: 3.6 }, { id: 'tall', name: 'TOO TALL', icon: '\uE091', dur: 5.0, cam: 1.5 }, { id: 'legday', name: 'LEG DAY', icon: '\uE07A', dur: 5.0, cam: 1.55 }, { id: 'palace', name: 'GLAD ALL OVER', icon: '\uE020', dur: 5.6 , cam: 1.3 }],
   chloe: [{ id: 'ears', name: 'UCL EARS', icon: '\uE002', dur: 5.0 }, { id: 'wagamama', name: 'WAGAMAMA SPECIAL', icon: '\uE047', dur: 5.4 }, { id: 'calories', name: 'COUNTING CALORIES', icon: '\uE077', dur: 5.6 }, { id: 'chester', name: 'CHESTER!', icon: '\uE090', dur: 5.0 , cam: 1.1 }],
   aidanw: [{ id: 'knee', name: 'THE KNEE', icon: '\uE01F', dur: 6.0 }, { id: 'beard', name: 'BEARD GROWTH', icon: '\uE079', dur: 6.4 }, { id: 'spurs', name: 'TROPHY CABINET', icon: '\uE002', dur: 5.0, cam: 1.5 }, { id: 'year', name: 'OUR YEAR', icon: '\uE067', dur: 5.0 }],
   aidan: [{ id: 'guinness', name: 'GUINNESS DREAM', icon: '\uE017', dur: 6.8 }, { id: 'splitg', name: 'SPLIT THE G', icon: '\uE06A', dur: 5.6 }, { id: 'drunk', name: 'JUST THE ONE', icon: '\uE0A3', dur: 5.2 }, { id: 'kebab', name: '3AM KEBAB', icon: '\uE03E', dur: 5.4 }],
@@ -468,23 +469,8 @@ export class EmotePlayer {
     P.chest.setFromAxisAngle(X, -0.1); P.head.setFromAxisAngle(X, -0.25).multiply(_q.setFromAxisAngle(Z, 0.15));
     this.at(t, 0.4, 'a', () => this.say('ONE. WHOLE. DAY.')); this.at(t, 2.0, 'b', () => this.say('RESPECT YOUR ELDERS, RONNIE.'));
     return { hand: { R: 'point', L: 'open' }, back: { R: [0, 0, 1] } }; }
-  // ---- LEWIS: leg day: squats with an imaginary bar across his shoulders
-  legday(t) {
-    // a loaded barbell across his shoulders (big plates on each end), squatting deep, counting his reps
-    const r = this.c.rag, P = r.pose, sq = (1 - Math.cos(Math.max(0, t - 0.4) * 3.2)) / 2 * ramp(t, 0.3, 0.6), kH = this.kH;
-    for (const [S, sx] of [['L', 1], ['R', -1]]) { this.standArms(S, sx, [0.72, -0.62, -0.3], [0.2, 0.72, -0.62]); r.aim('uLeg' + S, sx * 0.2, -Math.cos(sq * 1.35), Math.sin(sq * 1.35)); r.aim('lLeg' + S, sx * 0.15, -1, -sq * 0.45); }
-    P.chest.setFromAxisAngle(X, sq * 0.45); P.head.setFromAxisAngle(X, -0.3 * sq);
-    const bar = this.prop('barbell', () => { const g = new THREE.Group(), steel = lam(0xb8bcc2), plate = lam(0x1a1a1a);
-      const b = new THREE.Mesh(new THREE.CylinderGeometry(0.014, 0.014, 1.8, 10), steel); b.rotation.z = Math.PI / 2; g.add(b);
-      for (const sx of [-1, 1]) for (const [x, rad] of [[0.62, 0.22], [0.67, 0.22], [0.72, 0.16]]) { const p = new THREE.Mesh(new THREE.CylinderGeometry(rad, rad, 0.04, 22), x === 0.72 ? lam(0xc62828) : plate); p.rotation.z = Math.PI / 2; p.position.x = sx * x; g.add(p); }
-      for (const sx of [-1, 1]) { const col = new THREE.Mesh(new THREE.CylinderGeometry(0.03, 0.03, 0.05, 10), steel); col.rotation.z = Math.PI / 2; col.position.x = sx * 0.55; g.add(col); } return g; });
-    // the bar lives in his hands: centred between the two grips, pointing from one hand to the other
-    const gL = r.grip('lArmL', new THREE.Vector3()), gR = r.grip('lArmR', new THREE.Vector3()); bar.position.copy(gL).add(gR).multiplyScalar(0.5);
-    bar.quaternion.setFromUnitVectors(X, gL.sub(gR).normalize()); bar.scale.setScalar(kH);
-    const n = Math.floor(Math.max(0, t - 0.4) * 3.2 / (Math.PI * 2) + 0.5); if (n > 0 && n !== this.lastBeat) { this.lastBeat = n; this.say(`${n}...`, null, 'tick'); }
-    this.at(t, 4.2, 'z', () => this.say('LEG DAY, RON. EVERY DAY.'));
-    return { hand: { L: 'grip', R: 'grip' }, back: { L: [0, 0, -1], R: [0, 0, -1] }, bob: -sq * 0.42 * kH };
-  }
+  // ---- LEWIS: LEG DAY (emotekit/lewis.js)
+  legday(t) { return LEWIS.legday(this, t); }
   // ---- CHLOE: UCL EARS, WAGAMAMA SPECIAL, COUNTING CALORIES, CHESTER! (emotekit/chloe.js)
   wagamama(t) { return CHLOE.wagamama(this, t); }
   // ---- AIDAN W: BAD KNEE, OUR YEAR, THE TROPHY CABINET, THE BEARD (emotekit/aidanw.js)
@@ -658,28 +644,8 @@ export class EmotePlayer {
     this.inHand(b, 'R', [0, 0.02, 0], [Math.PI / 2, 0, 0]);
     this.at(t, 0.3, 'a', () => this.say('\uE08C HERE COMES THE AEROPLANE, RON...')); this.at(t, 2.6, 'b', () => this.say('\uE03C EAT YOUR GREENS!', null, 'plane'));
     return { hand: { L: 'open', R: 'grip' } }; }
-  // ---- LEWIS: Man United, 14th: he points at the table, then the facepalm, then down on his knees
-  palace(t) {
-    // GLAD ALL OVER: the Palace flag up on its pole, waving, an eagle (KAYLA) soaring round over his head, and on the
-    // chorus the stomp-stomp and the clap
-    const r = this.c.rag, P = r.pose, kH = this.kH, chorus = t > 2.4, beat = (t * 2) % 1, stomp = chorus ? Math.max(0, Math.sin(beat * Math.PI * 2)) : 0, clap = chorus && beat > 0.5 ? Math.sin((beat - 0.5) * Math.PI * 2) : 0;
-    const wave = Math.sin(t * 4);
-    if (!chorus) { this.standArms('R', -1, [0.3, 0.85, 0.3], [0.2 + wave * 0.15, 0.95, 0.2]); this.standArms('L', 1, [0.3, -0.6, 0.3], [-0.4, 0.4, 0.6]); this.legsStand(0.14); }
-    else { for (const [S, sx] of [['L', 1], ['R', -1]]) this.standArms(S, sx, [0.25, -0.35, 0.85], [-0.2 - clap * 0.5, 0.3 + clap * 0.2, 0.95]); r.aim('uLegL', 0.14, -1, stomp * 0.45); r.aim('lLegL', 0.1, -1, -stomp * 0.3); r.aim('uLegR', -0.14, -1, 0); r.aim('lLegR', -0.1, -1, 0); }
-    P.head.setFromAxisAngle(X, -0.3);
-    const flag = this.prop('pflag', () => { const g = new THREE.Group(); const pole = new THREE.Mesh(new THREE.CylinderGeometry(0.012, 0.012, 1.3, 8), lam(0xd4af37)); pole.position.y = 0.65; g.add(pole);
-      const cloth = new THREE.Mesh(new THREE.PlaneGeometry(0.75, 0.48, 12, 1), new THREE.MeshLambertMaterial({ side: THREE.DoubleSide, map: cvTex(300, 192, (c, w, h) => { for (let i = 0; i < 6; i++) { c.fillStyle = i % 2 ? '#1b458f' : '#c4122e'; c.fillRect(i * 50, 0, 50, h); } c.fillStyle = 'rgba(255,255,255,0.92)'; c.beginPath(); c.arc(150, 96, 62, 0, 7); c.fill(); cvTxt(c, '\uE020', 150, 92, 70, '#1b458f'); cvTxt(c, 'CPFC', 150, 150, 22, '#c4122e'); }) })); cloth.position.set(0.38, 1.05, 0); cloth.name = 'cloth'; g.add(cloth); return g; });
-    flag.visible = !chorus; if (!chorus) { this.inHand(flag, 'R', [0, 0.02, 0], [Math.PI / 2, 0, 0]); const cl = flag.getObjectByName('cloth'), pa = cl.geometry.attributes.position; for (let i = 0; i < pa.count; i++) { const x = pa.getX(i); pa.setZ(i, Math.sin(x * 9 - t * 9) * 0.05 * (x + 0.38)); } pa.needsUpdate = true; }
-    const eagle = this.prop('eagle', () => { const g = new THREE.Group(), br = lam(0x5a3a1a), wh = lam(0xffffff), yl = lam(0xffc107); const b = new THREE.Mesh(new THREE.CapsuleGeometry(0.06, 0.2, 4, 8), br); b.rotation.x = Math.PI / 2; g.add(b);
-      const hd = new THREE.Mesh(new THREE.SphereGeometry(0.06, 12, 8), wh); hd.position.z = 0.17; g.add(hd); const bk = new THREE.Mesh(new THREE.ConeGeometry(0.02, 0.06, 6), yl); bk.rotation.x = Math.PI / 2; bk.position.set(0, -0.01, 0.24); g.add(bk);
-      for (const sx of [-1, 1]) { const w = new THREE.Group(); w.name = 'w' + sx; const ws = new THREE.Mesh(new THREE.BoxGeometry(0.45, 0.012, 0.18), br); ws.position.x = sx * 0.23; w.add(ws); const tip = new THREE.Mesh(new THREE.BoxGeometry(0.14, 0.01, 0.1), lam(0x2a1a0a)); tip.position.set(sx * 0.45, 0, -0.02); w.add(tip); g.add(w); }
-      const tl = new THREE.Mesh(new THREE.BoxGeometry(0.14, 0.01, 0.14), wh); tl.position.z = -0.2; g.add(tl); return g; });
-    const a = t * 1.3, hp = this.c.headPos(new THREE.Vector3()); eagle.position.set(hp.x + Math.cos(a) * 1.1, hp.y + 0.9 + Math.sin(t * 2) * 0.12, hp.z + Math.sin(a) * 1.1); eagle.rotation.set(0, -a, Math.sin(t * 2) * 0.3); eagle.scale.setScalar(kH);
-    for (const sx of [-1, 1]) eagle.getObjectByName('w' + sx).rotation.z = sx * Math.sin(t * 9) * 0.45;
-    this.at(t, 0.3, 'a', () => this.say('\uE020 EAGLES!')); this.at(t, 2.4, 'b', () => this.say('\uE06E I\'M FEELIN\' GLAD ALL OVER...', null, 'stomp')); this.at(t, 3.6, 'c', () => this.say('*STOMP STOMP* \uE07B *STOMP STOMP* \uE07B', null, 'clap'));
-    this.at(t, 4.6, 'd', () => this.say('SOUTH LONDON AND PROUD.'));
-    return { hand: { L: chorus ? 'palm' : 'open', R: chorus ? 'palm' : 'grip' }, bob: stomp * 0.02 * kH };
-  }
+  // ---- LEWIS: GLAD ALL OVER (emotekit/lewis.js)
+  palace(t) { return LEWIS.palace(this, t); }
   calories(t) { return CHLOE.calories(this, t); }
   chester(t) { return CHLOE.chester(this, t); }
   spurs(t) { return AIDANW.spurs(this, t); }
@@ -809,36 +775,9 @@ export class EmotePlayer {
   // ---- CONNOR: an Irish jig: arms dead straight down, feet flying
   jig(t) { return CONNOR.jig(this, t); }
 
-  // ---- LEWIS: SIUUU: a run, a jump with a half-turn in the air, landing legs wide, arms flung down and out
-  siu(t) {
-    const r = this.c.rag, P = r.pose, kH = this.kH;
-    const run = t < 0.8, jump = t >= 0.8 && t < 1.45, land = ramp(t, 1.4, 1.55);
-    let bob = 0, spin = 0;
-    // the 7 on his back (RONALDO across the top)
-    const seven = this.prop('seven', () => signMesh(0.28, 0.36, cvTex(256, 330, (c, w, h) => { c.lineJoin = 'round'; c.font = '900 40px Arial Black, Arial'; c.textAlign = 'center'; c.lineWidth = 6; c.strokeStyle = '#c8102e'; c.strokeText('RONALDO', w / 2, 40); c.fillStyle = '#fff'; c.fillText('RONALDO', w / 2, 40);
-      c.font = '900 250px Arial Black, Arial'; c.lineWidth = 14; c.strokeText('7', w / 2, 270); c.fillText('7', w / 2, 270); })));
-    this.onChest(seven, 0, 0.04, -0.158, Math.PI);
-    if (run) { const s = this.walkLegs(t, 2.6, 0.55); for (const [S, sx] of [['L', 1], ['R', -1]]) this.standArms(S, sx, [0.15, -0.7, -0.6 * s * sx], [0.1, -0.2, 1]); P.chest.setFromAxisAngle(X, 0.25); }
-    else {
-      const k = clamp01((t - 0.8) / 0.65); bob = jump ? 4 * k * (1 - k) * 0.55 * kH : 0; spin = Math.PI * ss(k);
-      for (const [S, sx] of [['L', 1], ['R', -1]]) {
-        r.aim('uLeg' + S, sx * (0.12 + land * 0.32), -1, jump ? 0.3 : 0); r.aim('lLeg' + S, sx * (0.1 + land * 0.3), -1, jump ? -0.3 : 0);
-        this.standArms(S, sx, mixv([0.3, 0.9, 0.1], [0.7, -0.65, 0.05], land), mixv([0.2, 0.95, 0], [0.7, -0.7, 0.05], land));
-      }
-      P.chest.setFromAxisAngle(X, -0.2 * land); P.head.setFromAxisAngle(X, -0.3 * land);
-      bob -= land * 0.1 * kH;
-    }
-    this.at(t, 1.42, 's', () => this.say('SIUUUUU!', null, 'siu'));
-    return { hand: { L: 'open', R: 'open' }, back: land > 0.5 ? { L: [0, 0, -1], R: [0, 0, -1] } : null, bob, spin };
-  }
-  // ---- LEWIS: too tall: grows tall and lanky, head through the ceiling
-  tall(t) {
-    const r = this.c.rag, P = r.pose, g = ramp(t, 0.3, 1.6) * (1 - ramp(t, 4.0, 4.7)), wob = Math.sin(t * 3) * 0.06 * g;
-    for (const [S, sx] of [['L', 1], ['R', -1]]) this.standArms(S, sx, [0.18 + wob, -1, 0.05], [0.12, -1, 0.1 + wob]);
-    this.legsStand(0.06); P.head.setFromAxisAngle(X, 0.2 * g).multiply(_q.setFromAxisAngle(Z, wob * 2));
-    this.at(t, 1.7, 'a', () => this.say('MIND YOUR HEAD, LEWY!', null, 'thud')); this.at(t, 3.0, 'b', () => this.say('IS IT COLD UP HERE?'));
-    return { hand: { L: 'open', R: 'open' }, stretch: [1 + 1.6 * g, 1 - 0.3 * g] };
-  }
+  // ---- LEWIS: SIUUU, TOO TALL, LEG DAY, GLAD ALL OVER (emotekit/lewis.js)
+  siu(t) { return LEWIS.siu(this, t); }
+  tall(t) { return LEWIS.tall(this, t); }
 
   ears(t) { return CHLOE.ears(this, t); }
   knee(t) { return AIDANW.knee(this, t); }

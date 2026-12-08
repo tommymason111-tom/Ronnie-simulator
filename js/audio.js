@@ -420,6 +420,10 @@ const SOUNDS = {
   bounce(d, t) { tone(d, t, 'sine', 2350, 2200, 0.025, 0.3, 0.001); tone(d, t, 'sine', 3720, 3600, 0.015, 0.12, 0.001); tone(d, t, 'triangle', 900, 800, 0.02, 0.12, 0.001); click(d, t, 5000, 0.15); },      // the ball on the table: a hollow celluloid pik
   // ---- the voice of things: a dog, a grunt, a buzzer, an engine
   bark(d, t) { for (const dt of [0, 0.26]) { tone(d, t + dt, 'sawtooth', 520, 300, 0.12, 0.3, 0.008); noise(d, t + dt, 0.1, 'bandpass', 1100, 2, 0.35, 0.005); } },
+  screech(d, t) {      // an eagle's cry (Kayla, in Lewis's GLAD ALL OVER): the film eagle's raspy, high "kee-eeerr", falling away
+    const bp = filt(d, 'bandpass', 2600, 1.2), o = tone(bp, t, 'sawtooth', 3100, 1700, 0.62, 0.5, 0.015); wobble(o, t, 0.7, 70, 240);
+    tone(bp, t + 0.02, 'square', 1550, 900, 0.5, 0.12, 0.02); noise(d, t, 0.5, 'bandpass', 3000, 3, 0.18, 0.02);
+  },
   grunt(d, t) { const o = tone(d, t, 'sawtooth', 110, 85, 0.45, 0.35, 0.04); wobble(o, t, 0.5, 9, 8); noise(d, t, 0.4, 'bandpass', 500, 2, 0.25, 0.04); },
   buzz(d, t) { const o = tone(d, t, 'sawtooth', 140, 150, 1.2, 0.2, 0.02); wobble(o, t, 1.3, 32, 20); noise(d, t, 1.2, 'bandpass', 3000, 2, 0.08, 0.02); },   // clippers
   engine(d, t) {        // a van pulling away: a revving engine that drops into the distance

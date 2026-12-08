@@ -172,6 +172,32 @@ export function armTo(em, S, wrist, pole, bob = 0, k = 1) {
   const up = _v1.copy(d).multiplyScalar(Math.cos(a1)).addScaledVector(perp, Math.sin(a1)), hand = _v6.copy(sh).addScaledVector(d, dist), fore = hand.sub(_v3.addScaledVector(up, L1)).normalize();
   toChar(em, up); toChar(em, fore); aimK(r, 'uArm' + S, up, k); aimK(r, 'lArm' + S, fore, k);
 }
+// the same for a leg: both bones aimed so the ANKLE (where the foot's own bone hinges: the rig keeps the foot flat on
+// the floor round it) lands on `ankle` (world), the knee bending towards `pole` (a world direction). (A squat: the
+// feet stay put on the floor while the hips go down and back.)
+export function ankleRest(em, S) { const r = em.c.rag, fa = r.footAxes && r.footAxes['lLeg' + S], ld = r.parts['lLeg' + S].def; return fa ? fa.ankle : _v1.copy(ld.b).lerp(ld.a, 0.08); }
+export function legTo(em, S, ankle, pole, bob = 0, k = 1) {
+  if (k <= 0) return;
+  const r = em.c.rag, ud = r.parts['uLeg' + S].def, ld = r.parts['lLeg' + S].def, L1 = ud.a.distanceTo(ud.b), L2 = Math.max(0.05, ld.a.distanceTo(ankleRest(em, S)));
+  chestFK(em, bob); const hip = _v3.copy(ud.a).sub(r.parts.pelvis.def.center).applyQuaternion(_pq).add(_pp);
+  const d = _v4.copy(ankle).sub(hip); let dist = d.length(); if (dist < 1e-4) return; d.divideScalar(dist); dist = Math.min(dist, (L1 + L2) * 0.999);
+  const ca = THREE.MathUtils.clamp((L1 * L1 + dist * dist - L2 * L2) / (2 * L1 * dist), -1, 1), a1 = Math.acos(ca);
+  const perp = _v5.copy(pole).addScaledVector(d, -pole.dot(d)); if (perp.lengthSq() < 1e-8) perp.set(Math.sin(r.yaw), 0, Math.cos(r.yaw)).addScaledVector(d, -d.y); perp.normalize();
+  const thigh = _v1.copy(d).multiplyScalar(Math.cos(a1)).addScaledVector(perp, Math.sin(a1)), foot = _v6.copy(hip).addScaledVector(d, dist), shin = foot.sub(_v3.addScaledVector(thigh, L1)).normalize();
+  toChar(em, thigh); toChar(em, shin); aimK(r, 'uLeg' + S, thigh, k); aimK(r, 'lLeg' + S, shin, k);
+}
+// the foot flat on the floor whatever the shin's doing (its toes turned out by `yaw`), k of the way: call once the legs
+// are posed. (Under an emote the walking lets go of the feet, easing them a fifth of the way back to the shin's own turn
+// each frame before they're drawn (gait.js relax): turned that much further here, so they come out flat.)
+const _fq = new THREE.Quaternion(), _fF = new THREE.Quaternion();
+export function flatFoot(em, S, yaw = 0, k = 1) {
+  const r = em.c.rag, fp = r.footPose && r.footPose['lLeg' + S]; if (!fp || k <= 0) return;
+  if (!em._flatF) { em._flatF = true; em.onStop(() => { em._flatF = false; if (r.footPose) for (const n in r.footPose) r.footPose[n].q.identity(); }); }
+  _fF.setFromAxisAngle(Y, yaw); _fq.copy(r.pose['lLeg' + S]).invert().multiply(_fF); if (_fq.w < 0) { _fq.x = -_fq.x; _fq.y = -_fq.y; _fq.z = -_fq.z; _fq.w = -_fq.w; }
+  let ang = 2 * Math.acos(Math.min(1, _fq.w)); if (ang < 1e-5) { fp.q.identity(); return; }
+  const want = Math.min(0.7, ang) * k * (r.legIK ? 1.25 : 1), sn = Math.sin(ang / 2);
+  fp.q.setFromAxisAngle(_v1.set(_fq.x / sn, _fq.y / sn, _fq.z / sn), want);
+}
 // the jointed hand's turn for fingers along `along` and the back of the hand to `back` (both in the character's frame,
 // as an emote returns them in out.along / out.back), in the world
 export function handQ(em, along, back, q = new THREE.Quaternion()) {
