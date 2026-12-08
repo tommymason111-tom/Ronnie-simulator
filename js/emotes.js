@@ -19,6 +19,7 @@ import { loadSfx } from './audio.js';
 import { SONG } from './dylansong.js';
 import * as AIDAN from './emotekit/aidan.js';      // (group B's characters' emotes: Aidan O)
 import * as BEN from './emotekit/ben.js';      // (Ben)
+import * as ETHAN from './emotekit/ethan.js';
 
 export const EMOTES = [
   { id: 'finger', name: 'MIDDLE FINGER', icon: '\uE07B', dur: 3.4 },
@@ -402,47 +403,9 @@ export class EmotePlayer {
   // lying flat on the back (k: 0 standing .. 1 down)
   lieBack(k) { return { flip: -Math.PI / 2 * k, bob: -0.78 * this.kH * k, flipNoBlend: false }; }
 
-  // ---- ETHAN: playing FIFA, losing, the controller goes flying
-  fifa(t) {
-    const r = this.c.rag, P = r.pose, kH = this.kH;
-    const rage = ramp(t, 2.9, 3.1), thrown = t > 3.15;
-    const shake = Math.sin(t * 38) * 0.04 * (1 - rage);
-    // both hands on the pad in front of his belly (elbows tucked in), thumbs going; then the right arm hurls it
-    for (const [S, sx] of [['L', 1], ['R', -1]]) this.standArms(S, sx, [0.2, -0.85, 0.42], [-0.22 + shake, 0.2, 1]);
-    if (rage > 0) { this.standArms('R', -1, mixv([0.2, -0.85, 0.42], [0.3, 0.9, -0.2], rage), mixv([-0.22, 0.2, 1], [0.1, 0.8, 0.7], rage)); }
-    this.legsStand(0.1, 0.15);
-    P.chest.setFromAxisAngle(X, 0.25 - rage * 0.3); P.head.setFromAxisAngle(X, 0.35 - rage * 0.5).multiply(_q.setFromAxisAngle(Z, Math.sin(t * 9) * 0.05));
-    const pad = this.prop('pad', () => { const g = new THREE.Group(); const m = lam(0x1a1a1e);
-      const body = new THREE.Mesh(new THREE.BoxGeometry(0.15, 0.035, 0.07), m); g.add(body);
-      for (const x of [-0.06, 0.06]) { const grip = new THREE.Mesh(new THREE.CapsuleGeometry(0.02, 0.04, 4, 8), m); grip.position.set(x, -0.005, -0.04); grip.rotation.x = 1.2; g.add(grip); }
-      for (const [x, c] of [[0.04, 0x3fc0ff], [0.055, 0xff4040], [0.025, 0x40ff60], [0.04, 0xffd000]]) { const b = new THREE.Mesh(new THREE.SphereGeometry(0.006, 6, 4), lam(c)); b.position.set(x + (c === 0xffd000 ? 0 : 0), 0.02, c === 0xffd000 ? -0.012 : c === 0x40ff60 ? 0.012 : 0); g.add(b); }
-      const lb = new THREE.Mesh(new THREE.BoxGeometry(0.03, 0.004, 0.01), lam(0x3060ff, { emissive: 0x2040ff })); lb.position.set(0, 0.019, 0.03); g.add(lb); return g; });
-    if (!thrown) { r.grip('lArmL', _v); r.grip('lArmR', _v2); pad.position.copy(_v).add(_v2).multiplyScalar(0.5).add({ x: 0, y: 0.015, z: 0 }); pad.rotation.set(0, r.yaw, 0); pad.rotateX(0.75); pad.scale.setScalar(this.kH * Math.max(1, _v.distanceTo(_v2) / 0.15)); pad.userData.v = null; this.padHands = true; }
-    else { if (!pad.userData.v) { pad.userData.v = this.L(0, 0, 0).sub(this.L(0, 0, -1)).multiplyScalar(3.5).add({ x: 0, y: 3.5, z: 0 }); }
-      const v = pad.userData.v; v.y -= 9.8 * 0.016; pad.position.addScaledVector(v, 0.016); pad.rotation.x += 0.4; pad.rotation.z += 0.25; if (pad.position.y < 0.03) { pad.position.y = 0.03; v.y = Math.abs(v.y) * 0.35; v.x *= 0.6; v.z *= 0.6; } }
-    this.at(t, 1.0, 'a', () => this.say('COME ON!!')); this.at(t, 2.2, 'b', () => this.say('THAT\'S NEVER OFFSIDE!')); this.at(t, 3.0, 'c', () => this.say('THIS GAME IS RIGGED!', null, 'smash'));
-    return { hand: thrown ? { L: 'grip', R: 'open' } : { L: 'grip', R: 'grip' }, bob: -0.02 * kH };
-  }
-  // ---- ETHAN: a can of Pepsi Max, down in one, crushed and lobbed onto the pile of cans next to him
-  pepsi(t) {
-    const r = this.c.rag, P = r.pose;
-    const drink = ramp(t, 0.5, 1.0) * (1 - ramp(t, 2.6, 2.9)), throwK = ramp(t, 2.9, 3.3);
-    this.standArms('R', -1, mixv(mixv([0.2, -1, 0.1], DRINK_U, drink), [0.3, 0.9, -0.3], throwK), mixv(mixv([0.1, -1, 0.2], DRINK_L, drink), [0.1, 0.8, 0.6], throwK));
-    this.standArms('L', 1, [0.25, -1, 0.05], [0.25, -1, 0.15]); this.legsStand();
-    P.head.setFromAxisAngle(X, -0.55 * drink); P.chest.setFromAxisAngle(X, -0.12 * drink);
-    // the pile of empties: proper printed cans, a pyramid with a few crushed ones round the bottom
-    const pile = this.prop('pile', () => { const g = new THREE.Group(); let i = 0;
-      for (let row = 0; row < 5; row++) for (let k = 0; k < 6 - row; k++) { const m = pepsiCan(); m.position.set((k - (5 - row) / 2) * 0.07, 0.06 + row * 0.122, Math.sin(i * 7) * 0.02); m.rotation.y = i * 1.3; g.add(m); i++; }
-      for (let k = 0; k < 9; k++) { const m = pepsiCan(); m.scale.set(1, 0.4, 1); m.rotation.set(0, k, Math.PI / 2); m.position.set(Math.sin(k * 2.3) * 0.3, 0.034, Math.cos(k * 2.3) * 0.2); g.add(m); }
-      return g; });
-    this.L(0.75, 0, 0.2, pile.position); pile.rotation.y = r.yaw; pile.scale.setScalar(this.kH * ramp(t, 0, 0.4));
-    const can = this.prop('can', pepsiCan);
-    if (t < 3.25) { this.inHand(can, 'R', [0, 0, 0], [Math.PI / 2, 0, 0]); can.scale.set(1, t > 2.6 ? 0.45 : 1, 1); can.userData.v = null; }
-    else { if (!can.userData.v) { const to = this.L(0.75, 0.75, 0.2); can.userData.v = to.sub(can.position).multiplyScalar(1.4).add({ x: 0, y: 2.2, z: 0 }); }
-      const v = can.userData.v, top = this.L(0.75, 0.68, 0.2).y; v.y -= 9.8 * 0.016; can.position.addScaledVector(v, 0.016); can.rotation.x += 0.3; if (can.position.y < top && v.y < 0) { v.set(0, 0, 0); can.position.y = top; } }
-    this.at(t, 1.0, 'g', () => this.say('', null, 'slurp')); this.at(t, 2.65, 'c', () => this.say('*CRUNCH*', null, 'crunch')); this.at(t, 3.9, 'p', () => this.say('THAT\'S 4,000, LADS', null, 'coin'));
-    return { hand: { L: 'open', R: 'grip' } };
-  }
+  // ---- ETHAN: FIFA RAGE, PEPSI MAX PILE, BARGAIN BUCKET, HALA MADRID (emotekit/ethan.js)
+  fifa(t) { return ETHAN.fifa(this, t); }
+  pepsi(t) { return ETHAN.pepsi(this, t); }
   // ---- BEN: NEW HAIRLINE, MY BACK, TO TURKEY!, HAIR IN THE WIND (emotekit/ben.js)
   hairline(t) { return BEN.hairline(this, t); }
   oldman(t) { return BEN.oldman(this, t); }
@@ -486,21 +449,7 @@ export class EmotePlayer {
   }
 
   // ================================================================ MORE CHARACTER EMOTES
-  // ---- ETHAN: smells a pasty from three postcodes away: nose up, sniffing, turning to find it
-  kfc(t) {
-    // a KFC Bargain Bucket "for one": bucket in one arm, a drumstick at a time up to the mouth, the bones flung on the floor
-    const r = this.c.rag, P = r.pose, kH = this.kH, cyc = (t * 0.9) % 1, bite = Math.sin(cyc * Math.PI), n = Math.floor(t * 0.9);
-    this.standArms('L', 1, [0.25, -0.75, 0.45], [-0.55, -0.1, 0.8]); this.legsStand(0.1);
-    this.standArms('R', -1, mixv([0.3, -0.75, 0.5], DRINK_U, bite), mixv([-0.2, -0.3, 0.9], DRINK_L, bite));
-    P.head.setFromAxisAngle(X, 0.25 - bite * 0.35); P.chest.setFromAxisAngle(X, 0.08);
-    const b = this.prop('bucket', bucketMesh); this.inHand(b, 'L', [0, 0.06, 0.02], [0, 0, 0]);
-    const d = this.prop('drum', drumstick); this.inHand(d, 'R', [0, 0.02, 0], [Math.PI / 2, 0, 0]); d.scale.setScalar(this.kH * (1 - clamp01((cyc - 0.55) / 0.3) * 0.5));
-    for (let i = 0; i < 9; i++) { const p = b.getObjectByName('piece' + i); if (p) p.visible = i >= n; }
-    for (let i = 0; i < 5; i++) { const bn = this.prop('bone' + i, () => { const g = new THREE.Group(); const s = new THREE.Mesh(new THREE.CylinderGeometry(0.006, 0.008, 0.07, 6), lam(0xf4ead8)); s.rotation.z = Math.PI / 2; g.add(s); return g; });
-      bn.visible = n > i; this.L(0.3 + Math.sin(i * 2) * 0.25, 0.01, 0.35 + Math.cos(i * 3) * 0.15, bn.position); bn.rotation.y = i * 1.7; }
-    if (n !== this.lastBeat) { this.lastBeat = n; this.say(['\uE035 BARGAIN BUCKET', 'FOR ONE.', 'FINGER LICKIN\'', 'ANOTHER ONE', 'SAVE SOME? NO.'][n % 5], null, 'crunch'); }
-    return { hand: { L: 'grip', R: 'grip' } };
-  }
+  kfc(t) { return ETHAN.kfc(this, t); }
   turkey(t) { return BEN.turkey(this, t); }
   // ---- TOMMY: one day older than you: a finger up, smug, tapping his chest
   older(t) { const r = this.c.rag, P = r.pose, tap = Math.max(0, Math.sin(t * 6)) * ramp(t, 1.8, 2.0);
@@ -687,27 +636,7 @@ export class EmotePlayer {
   onChest(p, x = 0, y = 0.06, z = -0.16, face = Math.PI) { const r = this.c.rag, k = this.kH, cq = r.partQuat('chest', new THREE.Quaternion()), cp = r.pos('chest', new THREE.Vector3());
     p.quaternion.copy(cq).multiply(new THREE.Quaternion().setFromAxisAngle(Y, face)); p.position.copy(cp).add(new THREE.Vector3(x * k, y * k, z * k).applyQuaternion(cq)); p.scale.setScalar(k); }
   // ======================== batch 2: four each, taking the mick ========================
-  // ---- ETHAN: Wolves. Scarf up, singing... the score comes in, down on his knees in tears
-  hala(t) {
-    // HALA MADRID: all in white, the scarf held up over his head singing, then THE trophy (big ears) lifted high, the
-    // confetti coming down
-    const r = this.c.rag, P = r.pose, kH = this.kH, lift = ramp(t, 2.2, 2.7), sing = Math.sin(t * 5) * 0.08;
-    kitRag(this, 0xf5f5f5, 0.3, 0.84);
-    for (const [S, sx] of [['L', 1], ['R', -1]]) this.standArms(S, sx, mixv([0.45, 0.85, 0.12 + sing], [0.2, 0.95, 0.15], lift), mixv([0.3, 0.95, 0.1], [0.08, 0.99, 0.05], lift));
-    this.legsStand(0.15); P.head.setFromAxisAngle(X, -0.4 - 0.15 * lift); P.chest.setFromAxisAngle(X, -0.12 * lift);
-    const sc = this.prop('rmscarf', () => signMesh(1.0, 0.14, cvTex(512, 72, (c, w, h) => { c.fillStyle = '#fff'; c.fillRect(0, 0, w, h); c.fillStyle = '#5b2a86'; c.fillRect(0, 0, w, 10); c.fillRect(0, h - 10, w, 10); c.fillStyle = '#d4af37'; c.fillRect(0, 10, w, 4); c.fillRect(0, h - 14, w, 4); cvTxt(c, '\uE066 REAL MADRID \uE066', w / 2, h / 2 + 2, 34, '#5b2a86'); })));
-    const a = r.grip('lArmL', new THREE.Vector3()), b = r.grip('lArmR', new THREE.Vector3()), mid = a.clone().add(b).multiplyScalar(0.5);
-    sc.visible = lift < 0.5; sc.position.copy(mid); sc.lookAt(mid.clone().add(new THREE.Vector3(Math.sin(r.yaw), 0, Math.cos(r.yaw))));
-    const cup = this.prop('ucl', () => { const g = new THREE.Group(), s = new THREE.MeshPhongMaterial({ color: 0xdfe3e8, shininess: 140, specular: 0xffffff });
-      const base = new THREE.Mesh(new THREE.CylinderGeometry(0.08, 0.1, 0.12, 20), s); g.add(base); const stem = new THREE.Mesh(new THREE.CylinderGeometry(0.035, 0.06, 0.18, 16), s); stem.position.y = 0.15; g.add(stem);
-      const bowl = new THREE.Mesh(new THREE.SphereGeometry(0.15, 22, 14, 0, Math.PI * 2, 0, Math.PI * 0.62), s); bowl.rotation.x = Math.PI; bowl.position.y = 0.4; g.add(bowl);
-      for (const sx of [-1, 1]) { const ear = new THREE.Mesh(new THREE.TorusGeometry(0.11, 0.018, 8, 24, Math.PI * 1.4), s); ear.position.set(sx * 0.15, 0.36, 0); ear.rotation.set(0, Math.PI / 2, sx > 0 ? -0.4 : Math.PI + 0.4); g.add(ear); } return g; });
-    cup.visible = lift > 0.3; cup.position.copy(mid).add({ x: 0, y: 0.05, z: 0 }); cup.rotation.y = t; cup.scale.setScalar(kH);
-    for (let i = 0; i < 24; i++) { const cf = this.prop('cf' + i, () => new THREE.Mesh(new THREE.PlaneGeometry(0.03, 0.05), new THREE.MeshBasicMaterial({ color: [0xffffff, 0xd4af37, 0x5b2a86][i % 3], side: THREE.DoubleSide })));
-      const k = ((t * 0.5 + i / 24) % 1); cf.visible = lift > 0.5; cf.position.copy(this.L(Math.sin(i * 2.7) * 1.2, 2.6 - k * 2.6, Math.cos(i * 1.9) * 1.0)); cf.rotation.set(t * 3 + i, t * 2, i); }
-    this.at(t, 0.3, 'a', () => this.say('\uE06E HALA MADRID... Y NADA MÁS! \uE06E')); this.at(t, 2.3, 'b', () => this.say('\uE002 NUMBER FIFTEEN!', null, 'cheer')); this.at(t, 3.6, 'c', () => this.say('THE KINGS OF EUROPE, RON. THE KINGS.'));
-    return { hand: { L: 'grip', R: 'grip' } };
-  }
+  hala(t) { kitRag(this, 0xf5f5f5, 0.3, 0.84); return ETHAN.hala(this, t); }
   windy(t) { return BEN.windy(this, t); }
   // ---- TOMMY: just trying to help (the shrug)
   help(t) { const r = this.c.rag, P = r.pose, sh = ramp(t, 0.2, 0.5), bob = Math.abs(Math.sin(t * 3)) * sh;
@@ -1561,35 +1490,6 @@ function labelTex(txt, bg = '#ffffff', fg = '#1a3fa8') { const c = document.crea
 function cvTex(w, h, f) { const c = document.createElement('canvas'); c.width = w; c.height = h; f(c.getContext('2d'), w, h); const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 4; return t; }
 const cvTxt = (g, s, x, y, size, col, font = 'Arial Black, Arial') => { g.font = `900 ${size}px ${font}`; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillStyle = col; g.fillText(s, x, y); };
 const signMesh = (w, h, tex) => new THREE.Mesh(new THREE.PlaneGeometry(w, h), new THREE.MeshBasicMaterial({ map: tex, side: THREE.DoubleSide, transparent: true }));
-// a Pepsi Max can: printed body (black, the blue band, the globe), silver lid with a ring pull, rims top and bottom
-let _pepsiTex = null;
-function pepsiCan() {
-  _pepsiTex = _pepsiTex || cvTex(256, 128, (g, w, h) => { g.fillStyle = '#05070c'; g.fillRect(0, 0, w, h); const gr = g.createLinearGradient(0, 0, 0, h); gr.addColorStop(0, '#1a3fa8'); gr.addColorStop(1, '#0b1f66'); g.fillStyle = gr; g.fillRect(0, 70, w, 26);
-    for (const cx of [60, 188]) { g.fillStyle = '#fff'; g.beginPath(); g.arc(cx, 40, 20, 0, 7); g.fill(); g.fillStyle = '#e4002b'; g.beginPath(); g.arc(cx, 40, 20, Math.PI * 1.05, Math.PI * 1.95); g.fill(); g.fillStyle = '#1a3fa8'; g.beginPath(); g.arc(cx, 40, 20, Math.PI * 0.05, Math.PI * 0.95); g.fill(); }
-    cvTxt(g, 'pepsi', 124, 40, 26, '#fff', 'Arial'); cvTxt(g, 'MAX', 124, 83, 20, '#fff'); cvTxt(g, 'MAX', 252, 83, 20, '#fff'); });
-  const g = new THREE.Group(), metal = new THREE.MeshPhongMaterial({ color: 0xc8ccd2, shininess: 90, specular: 0xffffff });
-  g.add(new THREE.Mesh(new THREE.CylinderGeometry(0.033, 0.033, 0.11, 20, 1, true), new THREE.MeshPhongMaterial({ map: _pepsiTex, shininess: 60, specular: 0x666666 })));
-  const top = new THREE.Mesh(new THREE.CylinderGeometry(0.027, 0.033, 0.012, 20), metal); top.position.y = 0.061; g.add(top);
-  const bot = new THREE.Mesh(new THREE.CylinderGeometry(0.033, 0.027, 0.01, 20), metal); bot.position.y = -0.06; g.add(bot);
-  const ring = new THREE.Mesh(new THREE.TorusGeometry(0.008, 0.002, 4, 10), metal); ring.rotation.x = Math.PI / 2; ring.position.set(0.006, 0.068, 0); g.add(ring);
-  return g;
-}
-// KFC bargain bucket: red and white stripes, the Colonel, "BARGAIN BUCKET", piled with fried chicken
-function bucketMesh() {
-  const tex = cvTex(512, 256, (c, w, h) => { for (let i = 0; i < 16; i++) { c.fillStyle = i % 2 ? '#fff' : '#d0021b'; c.fillRect(i * w / 16, 0, w / 16 + 1, h); }
-    for (const cx of [128, 384]) { c.fillStyle = '#fff'; c.beginPath(); c.arc(cx, 110, 62, 0, 7); c.fill(); c.fillStyle = '#d0021b'; c.beginPath(); c.arc(cx, 110, 56, 0, 7); c.fill(); c.fillStyle = '#fff'; c.beginPath(); c.arc(cx, 102, 34, 0, 7); c.fill();
-      c.fillStyle = '#222'; c.fillRect(cx - 20, 92, 14, 6); c.fillRect(cx + 6, 92, 14, 6); c.fillStyle = '#eee'; c.beginPath(); c.moveTo(cx - 18, 118); c.quadraticCurveTo(cx, 150, cx + 18, 118); c.fill(); cvTxt(c, 'KFC', cx, 196, 40, '#fff'); }
-    cvTxt(c, 'BARGAIN', 256, 60, 26, '#d0021b'); });
-  const g = new THREE.Group();
-  g.add(new THREE.Mesh(new THREE.CylinderGeometry(0.13, 0.095, 0.22, 26, 1, true), new THREE.MeshLambertMaterial({ map: tex, side: THREE.DoubleSide })));
-  const base = new THREE.Mesh(new THREE.CircleGeometry(0.095, 24), lam(0xffffff)); base.rotation.x = -Math.PI / 2; base.position.y = -0.11; g.add(base);
-  for (let i = 0; i < 9; i++) { const d = drumstick(); d.position.set(Math.cos(i * 2.4) * 0.06, 0.1 + (i % 3) * 0.025, Math.sin(i * 2.4) * 0.06); d.rotation.set(Math.sin(i) * 1.2, i, Math.cos(i) * 1.2); d.name = 'piece' + i; g.add(d); }
-  return g;
-}
-function drumstick() { const g = new THREE.Group(), crust = lam(0xb5651d), dark = lam(0x8a4a14);
-  const m = new THREE.Mesh(new THREE.SphereGeometry(0.035, 10, 8), crust); m.scale.set(1, 1.45, 1); g.add(m);
-  for (let i = 0; i < 6; i++) { const b = new THREE.Mesh(new THREE.SphereGeometry(0.012, 6, 4), i % 2 ? crust : dark); b.position.set(Math.cos(i) * 0.032, (i - 3) * 0.012, Math.sin(i) * 0.032); g.add(b); }
-  const bone = new THREE.Mesh(new THREE.CylinderGeometry(0.006, 0.008, 0.05, 6), lam(0xf4ead8)); bone.position.y = 0.07; g.add(bone); const knob = new THREE.Mesh(new THREE.SphereGeometry(0.011, 8, 6), lam(0xf4ead8)); knob.position.y = 0.096; g.add(knob); return g; }
 // Chester, Chloe's cockapoo: apricot curls all over (a body of little curls, curly legs, a domed curly head), long
 // floppy curly ears, a black nose, glossy eyes with a glint, a pink tongue, a red collar with a gold tag, a curly tail
 function dogMesh() {
