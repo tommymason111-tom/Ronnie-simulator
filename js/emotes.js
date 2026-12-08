@@ -688,18 +688,7 @@ export class EmotePlayer {
   // ---- AIDAN O: 3AM KEBAB (emotekit/aidan.js)
   kebab(t) { return AIDAN.kebab(this, t); }
   // ---- DYLAN: West Ham: forever blowing bubbles... and the score: they all pop at once
-  bubbles(t) { const r = this.c.rag, P = r.pose, kH = this.kH, pop = t > 3.3;
-    this.standArms('R', -1, DRINK_U, DRINK_L); this.standArms('L', 1, [0.5, 0.2 + Math.sin(t * 2) * 0.2, 0.5], [0.4, 0.6, 0.6]); this.legsStand(0.1); P.head.setFromAxisAngle(X, -0.2).multiply(_q.setFromAxisAngle(Z, Math.sin(t * 2) * 0.15));
-    const wand = this.prop('wand', () => { const g = new THREE.Group(); const s = new THREE.Mesh(new THREE.CylinderGeometry(0.004, 0.004, 0.14, 6), lam(0x7a263a)); s.position.y = 0.07; g.add(s); const ring = new THREE.Mesh(new THREE.TorusGeometry(0.025, 0.004, 6, 16), lam(0x1bb1e7)); ring.position.y = 0.16; g.add(ring); return g; });
-    this.inHand(wand, 'R', [0, 0.02, 0], [Math.PI / 2 + 0.8, 0, 0]);
-    const mouth = this.c.headPos(new THREE.Vector3());
-    for (let i = 0; i < 10; i++) { const b = this.prop('bub' + i, () => new THREE.Mesh(new THREE.SphereGeometry(0.06, 14, 10), new THREE.MeshPhongMaterial({ color: i % 2 ? 0x9fd8ff : 0xffc6e0, transparent: true, opacity: 0.35, shininess: 120, depthWrite: false })));
-      const k = ((t * 0.35 + i / 10) % 1); b.visible = !pop || t < 3.35; b.position.copy(mouth).add(this.L(Math.sin(i * 2.1) * 0.6 * k, 0, 0.3 + k * 0.9).sub(this.L(0, 0, 0)).setY(0.1 + k * 1.2)); b.scale.setScalar((0.5 + (i % 3) * 0.3) * kH); }
-    const sc = this.prop('whu', () => new THREE.Sprite(new THREE.SpriteMaterial({ map: cvTex(512, 140, (c, w, h) => { c.fillStyle = '#7a263a'; c.fillRect(0, 0, w, h); c.strokeStyle = '#1bb1e7'; c.lineWidth = 10; c.strokeRect(5, 5, w - 10, h - 10); cvTxt(c, 'WEST HAM 0 - 3', w / 2, h / 2, 56, '#fff'); }) })));
-    sc.visible = pop; this.L(0, 2.3, 0.4, sc.position); sc.scale.set(1.1 * kH, 0.3 * kH, 1);
-    this.at(t, 0.3, 'a', () => this.say('\uE06E I\'M FOREVER BLOWING BUBBLES...')); this.at(t, 1.8, 'b', () => this.say('\uE06E PRETTY BUBBLES IN THE AIR...'));
-    this.at(t, 3.3, 'c', () => this.say('*POP POP POP*', null, 'pop')); this.at(t, 3.9, 'd', () => this.say('...THEY FLY SO HIGH, THEY NEARLY REACH THE SKY... THEN LOSE 3-0.', null, 'sadviolin'));
-    return { hand: { L: 'open', R: 'grip' } }; }
+  bubbles(t) { return DYLAN.bubbles(this, t); }
   // ---- IAN: the big catch... reeling in, heaving, and out flies an old boot
   boot(t) { return IAN.boot(this, t); }
   // ---- OLIVER: Lidl security: a real hi-vis, his licence on his arm, the radio and its mic (js/emotekit/oliver.js)
@@ -879,57 +868,15 @@ export class EmotePlayer {
   // ---- DYLAN: the ACL goes, cartoon style: a wobble, the knee swells up like a balloon, BANG, the bottom half of the
   // leg pings off (spinning, bouncing across the floor, a sock and trainer still on it), a stump with a little red cap
   // and a few red cartoon splats, stars round his head, and he topples over clutching what's left
-  acl(t) {
-    const r = this.c.rag, P = r.pose, kH = this.kH, kick = ramp(t, 0.2, 0.6) * (1 - ramp(t, 0.7, 0.9)), swell = ramp(t, 0.6, 1.25), off = t >= 1.25, down = ramp(t, 1.9, 2.4);
-    const wob = t > 0.6 && !off ? Math.sin(t * 40) * 0.08 * swell : 0;
-    r.aim('uLegR', -0.08, -Math.cos(kick * 1.2) , Math.sin(kick * 1.2) + wob); r.aim('lLegR', -0.06, -Math.cos(kick * 1.1), Math.sin(kick * 1.1));
-    r.aim('uLegL', 0.08, -1, down * 0.5); r.aim('lLegL', 0.06, -1, down * 0.3);
-    for (const [S, sx] of [['L', 1], ['R', -1]]) this.standArms(S, sx, mixv(off ? [0.9, 0.5, 0.2] : [0.6, 0.1, 0.1], [0.15, -0.6, 0.75], down), mixv(off ? [0.6, 0.9, 0.1] : [0.6, 0.2, 0.1], [-0.3, -0.5, 0.6], down));
-    P.chest.setFromAxisAngle(X, 0.2 * down - (off && !down ? 0.15 : 0)); P.head.setFromAxisAngle(X, 0.3 * down - (off && down < 0.5 ? 0.3 : 0));
-    if (!r.partHide) r.partHide = {}; r.partHide.lLegR = off; if (!this.undo || !this.undo.length) this.onStop(() => { if (r.partHide) r.partHide.lLegR = false; });
-    const knee = r.tip('uLegR', new THREE.Vector3());
-    // the swelling knee: a balloon of skin growing at the joint
-    const bal = this.prop('balloon', () => new THREE.Mesh(new THREE.SphereGeometry(0.05, 16, 12), lam(0xe8b08c, { emissive: 0x401810 })));
-    bal.visible = t > 0.6 && !off; bal.position.copy(knee); bal.scale.setScalar(kH * (0.8 + swell * 1.6 + Math.sin(t * 30) * 0.05 * swell));
-    // the leg that comes off
-    const leg = this.prop('leg', () => { const g = new THREE.Group(); const shin = new THREE.Mesh(new THREE.CapsuleGeometry(0.045, 0.3, 6, 12), lam(0xe0a882)); shin.position.y = -0.17; g.add(shin);
-      const sock = new THREE.Mesh(new THREE.CylinderGeometry(0.047, 0.045, 0.1, 12), lam(0xf5f5f5)); sock.position.y = -0.33; g.add(sock);
-      const shoe = new THREE.Mesh(new THREE.BoxGeometry(0.1, 0.07, 0.25), lam(0xf5f5f5)); shoe.position.set(0, -0.4, 0.06); g.add(shoe); const sole = new THREE.Mesh(new THREE.BoxGeometry(0.105, 0.02, 0.26), lam(0x888888)); sole.position.set(0, -0.44, 0.06); g.add(sole);
-      const cap = new THREE.Mesh(new THREE.CircleGeometry(0.046, 16), lam(0xd81b2a, { side: THREE.DoubleSide })); cap.rotation.x = -Math.PI / 2; cap.position.y = 0.01; g.add(cap); g.visible = false; return g; });
-    if (off) { if (!leg.visible) { leg.visible = true; leg.position.copy(knee); leg.rotation.set(0, r.yaw, 0); const out = this.L(-0.6, 0, 0.3).sub(this.L(0, 0, 0)); leg.userData.v = out.multiplyScalar(2.2).add(new THREE.Vector3(0, 3.2, 0)); leg.userData.w = 9; }
-      const v = leg.userData.v; v.y -= 9.8 / 60; leg.position.addScaledVector(v, 1 / 60); leg.rotation.x += leg.userData.w / 60; leg.rotation.z += leg.userData.w * 0.4 / 60;
-      if (leg.position.y < 0.12 * kH) { leg.position.y = 0.12 * kH; v.y = Math.abs(v.y) * 0.45; v.x *= 0.7; v.z *= 0.7; leg.userData.w *= 0.6; } leg.scale.setScalar(kH); }
-    // the stump: a cartoon red cap (and a bone end) on the knee
-    const stump = this.prop('stump', () => { const g = new THREE.Group(); g.add(new THREE.Mesh(new THREE.SphereGeometry(0.05, 14, 8, 0, Math.PI * 2, 0, Math.PI / 2), lam(0xd81b2a))); const bone = new THREE.Mesh(new THREE.CylinderGeometry(0.012, 0.016, 0.04, 8), lam(0xfff4e0)); bone.position.y = -0.02; g.add(bone); g.rotation.x = Math.PI; return g; });
-    stump.visible = off; stump.position.copy(knee); stump.scale.setScalar(kH);
-    // the bang: red and white cartoon splats and stars flying out of the knee
-    const bits = this.prop('bits', () => { const g = new THREE.Group(); for (let i = 0; i < 30; i++) { const m = new THREE.Mesh(i % 3 ? new THREE.SphereGeometry(0.018, 6, 4) : new THREE.OctahedronGeometry(0.022), lam(i % 3 ? 0xd81b2a : i % 2 ? 0xffd400 : 0xffffff, { emissive: 0x330000 })); m.userData.v = new THREE.Vector3(Math.sin(i * 2.4) * 1.8, 1.2 + (i % 5) * 0.5, Math.cos(i * 2.4) * 1.8); g.add(m); } g.visible = false; return g; });
-    if (off) { if (!bits.visible) { bits.visible = true; bits.position.copy(knee); for (const m of bits.children) m.position.set(0, 0, 0); }
-      for (const m of bits.children) { m.userData.v.y -= 9.8 / 60; m.position.addScaledVector(m.userData.v, 1 / 60); if (m.position.y + bits.position.y < 0.01) { m.position.y = 0.01 - bits.position.y; m.userData.v.set(0, 0, 0); m.scale.set(1.8, 0.2, 1.8); } } }
-    this.at(t, 0.65, 'w', () => this.say('UH OH...', null, 'boing')); this.at(t, 1.25, 'p', () => this.say('\uE064 BANG! \uE064', null, 'pop')); this.at(t, 1.3, 'q', () => this.say('', null, 'smash'));
-    this.at(t, 1.8, 'r', () => this.say('...THAT\'S NOT MEANT TO DO THAT', null, 'boing')); this.at(t, 2.8, 's', () => this.say('ACL: GONE. LEG: ALSO GONE.', null, 'sadviolin'));
-    const lie = this.lieBack(down);
-    return { hand: { L: down > 0.5 ? 'grip' : 'open', R: down > 0.5 ? 'grip' : 'open' }, bob: (off && down < 0.1 ? Math.abs(Math.sin(t * 9)) * 0.06 * kH : 0) + lie.bob, flip: lie.flip, full: true };
-  }
+  acl(t) { return DYLAN.acl(this, t); }
+
   // ---- DYLAN: DON'T LOOK BACK: Liam at a handheld wireless mic, his own recording (js/emotekit/dylan.js)
   airguitar(t) { return DYLAN.airguitar(this, t); }
 
   // ---- DYLAN: the Oompa Loompa dance: orange all over, bright green hair, the little side-step and knee bob with
   // the arms swinging across, "OOMPA LOOMPA DOOMPETY DOO"
-  oompa(t) {
-    const r = this.c.rag, P = r.pose, kH = this.kH, ph = t * 3.6, step = Math.sin(ph), bounce = Math.abs(Math.sin(ph)), turn = ramp(t, 0, 0.4);
-    // turning orange and the hair dyed bright green: painted onto his own model (a plain tint if there's no model)
-    if (!paintRag(this, { uOrange: turn * this.w, uHair: turn * this.w })) { const mat = r.mesh && r.mesh.material; if (mat && mat.color && !this.orange) { const o = this.orange = mat.color.clone(); this.onStop(() => { mat.color.copy(o); this.orange = null; }); }
-      if (mat && mat.color) mat.color.copy(this.orange).lerp(new THREE.Color(0xff7a10), 0.9 * turn * this.w); }
-    // side to side: step out, close, knees bobbing; arms bent, swinging across the body together
-    r.aim('uLegL', 0.12 + Math.max(0, step) * 0.15, -1, 0.15 * bounce); r.aim('lLegL', 0.08, -1, -0.15 * bounce);
-    r.aim('uLegR', -0.12 - Math.max(0, -step) * 0.15, -1, 0.15 * bounce); r.aim('lLegR', -0.08, -1, -0.15 * bounce);
-    for (const [S, sx] of [['L', 1], ['R', -1]]) this.standArms(S, sx, [0.35, -0.75, 0.35], [-0.35 * step * sx - 0.05, 0.25, 0.9]);
-    P.pelvis.setFromAxisAngle(Y, step * 0.25); P.chest.setFromAxisAngle(Z, step * 0.1); P.head.setFromAxisAngle(Z, -step * 0.18).multiply(_q.setFromAxisAngle(X, -0.1));
-    const LY = ['\uE06E OOMPA LOOMPA', 'DOOMPETY DOO \uE06E', 'I\'VE GOT ANOTHER', 'PUZZLE FOR YOU \uE06E'];
-    LY.forEach((l, i) => this.at(t, 0.5 + i * 0.95, 'o' + i, () => this.say(l, null, i % 2 ? 'boing' : 'pop')));
-    return { hand: { L: 'fist', R: 'fist' }, bob: (-0.05 * bounce) * kH, spin: Math.sin(t * 1.8) * 0.5 };
-  }
+  oompa(t) { return DYLAN.oompa(this, t, paintRag); }
+
 
   // ---- IAN: shouting abuse (all of it bleeped)
   abuse(t) { return IAN.abuse(this, t); }

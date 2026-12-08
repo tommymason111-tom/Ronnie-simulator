@@ -7,6 +7,7 @@
 import * as THREE from 'three';
 import * as K from './common.js';
 import { SONG } from '../dylansong.js';
+import { floorAt } from './space.js';
 
 const X = new THREE.Vector3(1, 0, 0), Y = new THREE.Vector3(0, 1, 0), Z = new THREE.Vector3(0, 0, 1);
 const ss = (x) => (x <= 0 ? 0 : x >= 1 ? 1 : x * x * (3 - 2 * x)), ramp = (t, a, b) => ss((t - a) / (b - a)), bump = (t, a, b, c, d) => ramp(t, a, b) * (1 - ramp(t, c, d));
@@ -202,4 +203,378 @@ export function shadeAt(rag) {
   let cx = H.a.x, bz = -Infinity;
   if (P) for (let i = 0; i < P.count; i++) { const y = P.getY(i), x = P.getX(i); if (y < eyeY && y > eyeY - 0.06 * kH && Math.abs(x - H.a.x) < 0.04 * kH) { const z = P.getZ(i); if (z > bz) { bz = z; cx = x; } } }
   return (rag.__shadeAt = new THREE.Vector3(cx, eyeY, H.a.z + 0.096 * kH));
+}
+
+// ===================================================================== BLOWING BUBBLES
+// West Ham's song: a tub of bubble mix in his left hand, the wand in his right. He dips it, lifts it to his lips and blows a
+// stream of bubbles that drift up and away (each a soap film: clear, the colours swirling round its rim, the light on it),
+// sings, they all pop, and the score comes up on the ground's board: 0-3. His West Ham scarf on throughout.
+const CLARET = '#7a263a', SKY = '#1bb1e7';
+const WAND = { ring: 0.146, r: 0.0145, grip: 0.012 };      // (the ring's middle, its radius, where the fist goes: metres along +z)
+K.defineGrip('bubblewand', 'wrap', { abs: [0, 0, WAND.grip], m1: ['+z', 'w'], m2: ['-y', '-n'], dig: ['top', 'close', 'close', 'close', 'close'] });      // (a fist round its end, the thumb along it toward the ring)
+const keepM = (m) => { m.userData.keep = true; return m; };
+// a soap film standing up: thin and silvery-gold at its top, banded magenta, blue, green below as it drains
+const filmTex = () => K.tex('dy-film', 128, 128, (g, w, h) => {
+  const gr = g.createLinearGradient(0, 0, 0, h);
+  for (const [k, c] of [[0, 'rgba(255,250,235,0.10)'], [0.2, 'rgba(255,222,140,0.24)'], [0.34, 'rgba(255,120,205,0.32)'], [0.46, 'rgba(120,140,255,0.32)'], [0.58, 'rgba(90,230,200,0.32)'], [0.7, 'rgba(255,240,120,0.3)'], [0.84, 'rgba(255,110,190,0.34)'], [1, 'rgba(90,210,190,0.36)']]) gr.addColorStop(k, c);
+  g.fillStyle = gr; g.fillRect(0, 0, w, h); g.globalCompositeOperation = 'lighter';
+  for (let i = 0; i < 6; i++) { g.strokeStyle = `rgba(${i % 2 ? '255,160,230' : '140,255,220'},0.14)`; g.lineWidth = 3; g.beginPath(); g.arc(w * (0.3 + 0.08 * i), h * (0.45 + 0.05 * i), w * (0.15 + 0.05 * i), 0.3 * i, 0.3 * i + 2.2); g.stroke(); }
+  g.globalCompositeOperation = 'source-over'; g.fillStyle = 'rgba(255,255,255,0.6)'; g.beginPath(); g.ellipse(w * 0.34, h * 0.3, w * 0.1, h * 0.05, -0.6, 0, Math.PI * 2); g.fill();
+});
+// the wand: a claret plastic stick, a knob at its end, the ring (ridged round its inside to hold the film) and the film
+export function bubbleWand() {
+  const g = new THREE.Group(); g.name = 'bubblewand';
+  const pl = K.mat.phong(0x8a2340, { shininess: 80, specular: 0x4a3038 }), ridge = K.mat.phong(0xb03a5a, { shininess: 60 });
+  g.add(new THREE.Mesh(K.geo('dy-wand-stick', () => new THREE.CylinderGeometry(0.0034, 0.0042, 0.142, 10).rotateX(Math.PI / 2).translate(0, 0, 0.059)), pl));
+  g.add(new THREE.Mesh(K.geo('dy-wand-knob', () => new THREE.SphereGeometry(0.0062, 12, 8).scale(1, 1, 1.4).translate(0, 0, -0.013)), pl));
+  g.add(new THREE.Mesh(K.geo('dy-wand-ring', () => new THREE.TorusGeometry(WAND.r, 0.0027, 8, 40).rotateX(Math.PI / 2).translate(0, 0, WAND.ring)), pl));
+  g.add(new THREE.Mesh(K.geo('dy-wand-ridge', () => new THREE.TorusGeometry(WAND.r - 0.0026, 0.0012, 3, 48).rotateX(Math.PI / 2).translate(0, 0, WAND.ring)), ridge));
+  const film = new THREE.Mesh(K.geo('dy-wand-film', () => new THREE.CircleGeometry(WAND.r - 0.0018, 32).rotateX(Math.PI / 2).translate(0, 0, WAND.ring)),
+    K.mat.basic(0xffffff, { map: filmTex(), transparent: true, depthWrite: false, side: THREE.DoubleSide }));
+  film.visible = false; film.renderOrder = 2; g.add(film); g.userData.film = film;
+  return g;
+}
+// the tub: a short bottle of see-through blue plastic with its screw neck, the mix inside, its label round it
+const tubLabel = () => K.tex('dy-tub-label', 512, 128, (g, w, h) => {
+  const gr = g.createLinearGradient(0, 0, 0, h); gr.addColorStop(0, '#dff3ff'); gr.addColorStop(1, '#9fd6f7'); g.fillStyle = gr; g.fillRect(0, 0, w, h);
+  let s = 11; const R = () => ((s = (s * 16807) % 2147483647) / 2147483647);
+  for (let i = 0; i < 26; i++) { const x = R() * w, y = R() * h, rr = 4 + R() * 12; g.strokeStyle = `hsla(${R() * 360},90%,60%,0.8)`; g.lineWidth = 2; g.beginPath(); g.arc(x, y, rr, 0, Math.PI * 2); g.stroke(); g.fillStyle = 'rgba(255,255,255,0.8)'; g.beginPath(); g.arc(x - rr * 0.35, y - rr * 0.35, rr * 0.22, 0, Math.PI * 2); g.fill(); }
+  g.textAlign = 'center'; g.textBaseline = 'middle'; g.font = '900 58px Arial, sans-serif'; g.lineJoin = 'round';
+  for (const x of [w * 0.25, w * 0.75]) { g.lineWidth = 10; g.strokeStyle = '#fff'; g.strokeText('BUBBLES', x, h * 0.5); g.fillStyle = CLARET; g.fillText('BUBBLES', x, h * 0.5); }
+});
+export function bubbleTub() {
+  const g = new THREE.Group(); g.name = 'bubbletub';
+  const shell = [[0.0001, 0], [0.021, 0], [0.0252, 0.002], [0.026, 0.006], [0.026, 0.08], [0.0252, 0.087], [0.0222, 0.092], [0.0205, 0.094]];
+  for (let i = 0; i < 4; i++) shell.push([0.0216, 0.096 + i * 0.003], [0.0205, 0.0975 + i * 0.003]);      // (the screw thread round its neck)
+  shell.push([0.0205, 0.108], [0.0192, 0.1084]);
+  const body = new THREE.Mesh(lathe('dy-tub', shell, 32), K.mat.phong(0x3f9be0, { transparent: true, opacity: 0.42, shininess: 100, specular: 0x888888, depthWrite: false }));
+  body.renderOrder = 1; g.add(body);
+  g.add(new THREE.Mesh(K.geo('dy-tub-mix', () => new THREE.CylinderGeometry(0.0244, 0.0244, 0.066, 24).translate(0, 0.036, 0)), K.mat.phong(0xa9def5, { shininess: 70, specular: 0x666666 })));
+  g.add(new THREE.Mesh(K.geo('dy-tub-band', () => new THREE.CylinderGeometry(0.0264, 0.0264, 0.05, 40, 1, true, Math.PI, Math.PI * 2).translate(0, 0.045, 0)), K.mat.phong(0xffffff, { map: tubLabel(), shininess: 40 })));
+  g.userData.mouth = new THREE.Vector3(0, 0.108, 0);
+  return g;
+}
+// a bubble: a soap film seen through (all but clear in its middle, more of it toward its rim), the colours swirling round
+// its rim, the window's light on it. Drawn facing you, as a ball always is
+const bubbleTex = () => K.tex('dy-bubble', 256, 256, (g, w, h) => {
+  const c = w / 2, R = w / 2 - 3;
+  const gr = g.createRadialGradient(c, c, 0, c, c, R);
+  gr.addColorStop(0, 'rgba(255,255,255,0.02)'); gr.addColorStop(0.7, 'rgba(235,245,255,0.05)'); gr.addColorStop(0.92, 'rgba(225,240,255,0.16)'); gr.addColorStop(1, 'rgba(255,255,255,0)');
+  g.fillStyle = gr; g.beginPath(); g.arc(c, c, R, 0, Math.PI * 2); g.fill();
+  const o = document.createElement('canvas'); o.width = w; o.height = h; const q = o.getContext('2d');
+  const cg = q.createConicGradient ? q.createConicGradient(0.6, c, c) : q.createLinearGradient(0, 0, w, h);
+  ['#ff4fd0', '#ffcf4a', '#59f59a', '#4ccfff', '#8f63ff', '#ff4fd0'].forEach((col, i, a) => cg.addColorStop(i / (a.length - 1), col));
+  q.fillStyle = cg; q.fillRect(0, 0, w, h);
+  const mk = q.createRadialGradient(c, c, R * 0.5, c, c, R);
+  mk.addColorStop(0, 'rgba(0,0,0,0)'); mk.addColorStop(0.5, 'rgba(0,0,0,0.08)'); mk.addColorStop(0.86, 'rgba(0,0,0,0.5)'); mk.addColorStop(0.96, 'rgba(0,0,0,0.68)'); mk.addColorStop(1, 'rgba(0,0,0,0)');
+  q.globalCompositeOperation = 'destination-in'; q.fillStyle = mk; q.fillRect(0, 0, w, h); g.drawImage(o, 0, 0);
+  g.save(); g.translate(c - R * 0.42, c - R * 0.42); g.rotate(-0.6); g.shadowColor = 'rgba(255,255,255,0.9)'; g.shadowBlur = 8; g.fillStyle = 'rgba(255,255,255,0.85)';
+  K.rrect(g, -R * 0.17, -R * 0.11, R * 0.15, R * 0.22, R * 0.04); g.fill(); K.rrect(g, R * 0.02, -R * 0.11, R * 0.15, R * 0.22, R * 0.04); g.fill(); g.restore();
+  g.fillStyle = 'rgba(255,255,255,0.45)'; g.beginPath(); g.arc(c + R * 0.52, c + R * 0.5, R * 0.07, 0, Math.PI * 2); g.fill();
+  g.strokeStyle = 'rgba(255,255,255,0.3)'; g.lineWidth = 2; g.beginPath(); g.arc(c, c, R - 1.5, 0, Math.PI * 2); g.stroke();
+});
+// (one popping: a ring of droplets where it was)
+const popTex = () => K.tex('dy-bubble-pop', 128, 128, (g, w) => {
+  const c = w / 2; for (let i = 0; i < 16; i++) { const a = i / 16 * Math.PI * 2 + (i % 3) * 0.13, rr = c * (0.72 + 0.2 * ((i * 7) % 5) / 4); g.fillStyle = `rgba(255,255,255,${0.55 + 0.3 * (i % 2)})`; g.beginPath(); g.arc(c + Math.cos(a) * rr, c + Math.sin(a) * rr, 1.8 + (i % 3), 0, Math.PI * 2); g.fill(); }
+  g.strokeStyle = 'rgba(255,255,255,0.22)'; g.lineWidth = 2; g.beginPath(); g.arc(c, c, c * 0.78, 0, Math.PI * 2); g.stroke();
+});
+let _bm = null;
+const bubMats = () => _bm || (_bm = { bub: keepM(new THREE.SpriteMaterial({ map: bubbleTex(), depthWrite: false })), pop: keepM(new THREE.SpriteMaterial({ map: popTex(), depthWrite: false })) });
+const BUB = { n: 18, t0: 1.42, dt: 0.081, grow: 0.14, pop: 3.3 };
+const rnd = (i, k) => { const x = Math.sin(i * 127.1 + k * 311.7) * 43758.5453; return x - Math.floor(x); };
+function bubbleFlock() { const g = new THREE.Group(); g.name = 'bubbles'; const M = bubMats(); for (let i = 0; i < BUB.n; i++) { const s = new THREE.Sprite(M.bub); s.visible = false; g.add(s); } g.userData.o = []; return g; }
+// the ground's LED scoreboard: the score in amber dots, FULL TIME in red under it
+const boardTex = () => K.tex('dy-whu-board', 512, 224, (g, w, h) => {
+  g.fillStyle = '#2a2c31'; K.rrect(g, 0, 0, w, h, 16); g.fill(); g.fillStyle = '#050506'; K.rrect(g, 10, 10, w - 20, h - 20, 9); g.fill();
+  const cols = 100, rows = 42, cw = (w - 36) / cols, ch = (h - 36) / rows, s = document.createElement('canvas'); s.width = cols; s.height = rows; const q = s.getContext('2d');
+  q.fillStyle = '#000'; q.fillRect(0, 0, cols, rows); q.fillStyle = '#fff'; q.textAlign = 'center'; q.textBaseline = 'middle';
+  q.font = 'bold 15px Arial, sans-serif'; q.fillText('WEST HAM 0-3', cols / 2, 12); q.font = 'bold 11px Arial, sans-serif'; q.fillText('FULL TIME', cols / 2, 31);
+  const d = q.getImageData(0, 0, cols, rows).data;
+  for (let y = 0; y < rows; y++) for (let x = 0; x < cols; x++) { const on = d[(y * cols + x) * 4] > 110; g.fillStyle = on ? (y < 22 ? '#ffb21e' : '#ff4430') : 'rgba(255,170,40,0.08)';
+    g.beginPath(); g.arc(18 + (x + 0.5) * cw, 18 + (y + 0.5) * ch, Math.min(cw, ch) * (on ? 0.44 : 0.3), 0, Math.PI * 2); g.fill(); }
+});
+function scoreBoard() { const s = new THREE.Sprite(new THREE.SpriteMaterial({ map: boardTex(), depthWrite: false })); s.name = 'whu-board'; s.visible = false; return s; }
+// his West Ham scarf: round his neck, its two ends down his front (one longer), claret and sky blue bars, WEST HAM down
+// each end, a fringe at the ends; thick knit
+function scarfSpec(rag) {
+  const kH = rag.height / 1.68, D = {}; for (const d of rag.defs) D[d.name] = d;
+  const neck = D.head.a.y, ax = D.head.a.x, az = D.head.a.z, b0 = neck - 0.045 * kH, b1 = neck + 0.028 * kH, rr = 0.082 * kH;      // (round his neck: from its foot to under his jaw)
+  const ends = [{ x0: -0.098 * kH, x1: -0.014 * kH, y0: D.pelvis.b.y - 0.01 * kH }, { x0: 0.006 * kH, x1: 0.09 * kH, y0: D.pelvis.b.y + 0.07 * kH }];
+  return {
+    cut: (p, w, n) => {
+      if (w.uArmL + w.uArmR + w.lArmL + w.lArmR > 0.25 || w.head > 0.85) return -1;
+      let best = Math.min(rr - Math.hypot(p.x - ax, p.z - az), p.y - b0, b1 - p.y);
+      for (const e of ends) best = Math.max(best, Math.min(p.x - (ax + e.x0), ax + e.x1 - p.x, p.y - e.y0, b0 + 0.025 * kH - p.y, (n.z - 0.15) * 0.2));
+      return best;
+    },
+    off: (p) => (p.y > b0 - 0.01 ? 0.02 : 0.024), size: 1024, seam: 'back', color: CLARET, inner: '#4e1525', shininess: 4, specular: 0x140a0c, bumpScale: 1.4,
+    rim: { r: 0.0035, w: 0.006, color: CLARET, stitch: '#3e0f1d' }, island: 0.002,
+    paint: (g, P) => {
+      const m = P.ppm; g.fillStyle = CLARET; g.fillRect(0, 0, P.w, P.h);
+      // (the band round his neck: a sky-blue stripe through it)
+      g.fillStyle = SKY; g.fillRect(0, P.y(neck - 0.005 * kH), P.w, 0.014 * kH * m);
+      g.fillStyle = '#f3efe6'; g.fillRect(0, P.y(neck - 0.005 * kH) - 2, P.w, 2); g.fillRect(0, P.y(neck - 0.005 * kH) + 0.014 * kH * m, P.w, 2);
+      for (const e of ends) { const xa = P.frontX(ax + e.x0), xb = P.frontX(ax + e.x1), X0 = Math.min(xa, xb), W = Math.abs(xb - xa), cx = X0 + W / 2;
+        // (down from its top: WEST HAM on claret, then sky-blue and claret bars, white lines between)
+        const top = b0 - 0.005 * kH, words = top - 0.17 * kH;
+        g.save(); g.translate(cx, P.y((top + words) / 2)); g.rotate(Math.PI / 2); g.textAlign = 'center'; g.textBaseline = 'middle'; g.font = `900 ${Math.round(0.05 * kH * m)}px Arial, sans-serif`;
+        g.fillStyle = '#f3efe6'; g.fillText('WEST HAM', 0, 0, 0.16 * kH * m); g.restore();
+        let k = 0; for (let y = words; y > e.y0 + 0.035 * kH; k++) { const hh = (k % 2 ? 0.05 : 0.032) * kH; g.fillStyle = k % 2 ? CLARET : SKY; g.fillRect(X0, P.y(y), W, hh * m);
+          g.fillStyle = '#f3efe6'; g.fillRect(X0, P.y(y) - 1, W, 2); y -= hh; }
+        // (the fringe: tassels of each colour, darker between)
+        const f0 = P.y(e.y0 + 0.035 * kH), f1 = P.y(e.y0); g.fillStyle = '#2a0b14'; g.fillRect(X0, f0, W, f1 - f0);
+        for (let x = X0 + 1, i = 0; x < X0 + W - 1; x += 0.007 * kH * m, i++) { g.fillStyle = [CLARET, SKY, '#f3efe6'][i % 3]; g.fillRect(x, f0, 0.0045 * kH * m, f1 - f0); }
+      }
+    },
+    bump: (g, P) => { g.fillStyle = 'rgba(255,255,255,0.16)'; for (let x = 0; x < P.w; x += 4) g.fillRect(x, 0, 2, P.h); g.fillStyle = 'rgba(0,0,0,0.12)'; for (let y = 0; y < P.h; y += 3) g.fillRect(0, y, P.w, 1); },
+  };
+}
+export function bubbles(em, t) {
+  const r = em.c.rag, P = r.pose, kH = em.kH, warm = em.warm, D = em.dur || 5.6;
+  const wand = em.prop('wand', bubbleWand), tub = em.prop('tub', bubbleTub), flock = em.prop('bubbles', bubbleFlock), board = em.prop('board', scoreBoard);
+  const scarf = em.prop('scarf', () => K.garment(em, 'whu-scarf', scarfSpec(r))), on = ramp(t, 0.05, 0.4) * (1 - ramp(t, D - 0.3, D - 0.05));
+  // ---- the story: dip (0.3-0.95), up to his lips (to 1.3), blowing (1.36-2.9), watching them go up, they pop (3.3), slump
+  const dipK = bump(t, 0.55, 0.64, 0.72, 0.84), up = ramp(t, 0.9, 1.3), watch = ramp(t, 2.9, 3.25), look = bump(t, 2.85, 3.15, 3.4, 3.7), slump = ramp(t, 3.75, 4.35);
+  const sway = Math.sin(t * 2.2) * 0.05 * (1 - slump);
+  em.legsStand(0.1, 0.02 + 0.06 * slump);
+  P.pelvis.setFromAxisAngle(Z, sway * 0.4);
+  P.chest.setFromAxisAngle(X, 0.06 + 0.12 * ramp(t, 0.3, 0.55) * (1 - up) + 0.24 * slump).multiply(_q.setFromAxisAngle(Z, sway));
+  P.head.setFromAxisAngle(X, 0.3 * ramp(t, 0.3, 0.55) * (1 - up) - 0.06 * up - 0.4 * look + 0.45 * slump).multiply(_q.setFromAxisAngle(Z, -sway * 1.2 + 0.1 * look)).multiply(_q2.setFromAxisAngle(Y, -0.18 * look));
+  // ---- where things are: his lips (his head where this frame puts it), the floor, his way
+  const hf = warm ? null : K.fk(em, 'head'), q = hf ? hf.q : r.partQuat('head', new THREE.Quaternion()), hp = hf ? hf.p : r.parts.head.body.position;
+  const head = new THREE.Vector3(hp.x, hp.y, hp.z), mouth = new THREE.Vector3(0, -0.06 * kH, 0.1 * kH).applyQuaternion(q).add(head), hfwd = new THREE.Vector3(0, 0, 1).applyQuaternion(q);
+  const fy = floorAt(r.root.x, r.root.z), Lw = (x, y, z) => em.L(x, y, z, new THREE.Vector3()).add(_v.set(0, fy, 0));
+  const left = new THREE.Vector3(Math.cos(r.yaw), 0, -Math.sin(r.yaw)), fwd = new THREE.Vector3(Math.sin(r.yaw), 0, Math.cos(r.yaw)), upV = Y;
+  const M = em._bub || (em._bub = { mouth: null, res: null, ao: null }); if (!M.on && !warm) { M.on = true; em.onStop(() => { em._bub = null; }); }
+  // ---- the tub, in his left hand: in front of him to dip into, then down by his side
+  const tubAt = Lw(0.07, 1.04, 0.3).lerp(Lw(0.2, 0.93, 0.16), up).lerp(Lw(0.22, 0.83, 0.1), slump);
+  if (!warm) K.reach(em, 'L', tubAt, 0.075, 1, [0.55, 1]);
+  const heldT = K.hold(em, 'L', tub, 'can');
+  if (heldT) K.late(em, () => { tub.updateWorldMatrix(true, false); M.mouth = tub.localToWorld(new THREE.Vector3(0, 0.1, 0)); });
+  // ---- the wand, in his right: the ring down into the mix, up to just off his lips (square on to them), blowing, then down
+  const tubTop = M.mouth || tubAt.clone().add(_v.set(0, 0.07, 0.02));
+  const rest = Lw(-0.1, 1.16, 0.32), over = tubTop.clone().addScaledVector(upV, 0.05), inMix = tubTop.clone().addScaledVector(upV, -0.045);
+  const lips = mouth.clone().addScaledVector(hfwd, 0.072 * kH).addScaledVector(upV, -0.026 * kH + 0.006 * Math.sin(t * 2.7)), chest = Lw(-0.06, 1.2, 0.36), side = Lw(-0.2, 0.88, 0.16);
+  const ring = rest.clone().lerp(over, ramp(t, 0.28, 0.55)).lerp(inMix, dipK).lerp(lips, up).lerp(chest, watch).lerp(side, slump);
+  ring.addScaledVector(left, 0.004 * Math.sin(t * 40) * dipK);      // (stirred round in it)
+  // (the stick's way, from his fist to the ring: down into the tub, out level on the way up, then up to the ring at his lips)
+  const dDip = left.clone().multiplyScalar(0.4).addScaledVector(upV, -0.88).addScaledVector(fwd, 0.12).normalize(), dUp = upV.clone().multiplyScalar(0.9).addScaledVector(hfwd, -0.25).addScaledVector(left, 0.15).normalize();
+  const dir = dDip.clone().lerp(fwd, ramp(t, 0.84, 1.05)).normalize().lerp(dUp, ramp(t, 1.0, 1.3)).normalize();
+  const res = M.res || _v2.set(0, 0, 0), gripAt = ring.clone().addScaledVector(dir, -(WAND.ring - WAND.grip)).sub(res);
+  if (!warm) K.reach(em, 'R', gripAt, 0.075, 1, [0.45, 1]);
+  const heldW = K.hold(em, 'R', wand, 'bubblewand', { aim: { at: ring.clone().addScaledVector(dir, 0.25).add(M.ao || _v3.set(0, 0, 0)), axis: '+z' } });
+  if (heldW) { const want = ring.clone(); K.late(em, () => {
+    wand.updateWorldMatrix(true, false);
+    // (how far his hand's middle is off the stick's line: aimed by it. Where the ring came out from where it was meant to be: put right)
+    const off = wand.worldToLocal(r.grip('lArmR', _v3)); off.z = 0; off.applyQuaternion(wand.getWorldQuaternion(_q)); if (M.ao) M.ao.lerp(off, 0.5); else M.ao = off.clone();
+    if ((em.w ?? 1) < 0.97) return;
+    const err = wand.localToWorld(_v2.set(0, 0, WAND.ring)).sub(want), nr = M.res ? M.res.clone() : new THREE.Vector3(); nr.addScaledVector(err, 0.5); if (nr.length() > 0.12) nr.setLength(0.12); M.res = nr; }); }
+  if (wand.userData.film) wand.userData.film.visible = t > 0.8 && t < 2.92;
+  // ---- the bubbles: each grows out of the ring as he blows, lets go, drifts off ahead and up on his breath; all pop at 3.3
+  if (!warm) K.late(em, () => {
+    wand.updateWorldMatrix(true, false); const rw = wand.localToWorld(_v.set(0, 0, WAND.ring)), M2 = bubMats(), O = flock.userData.o;
+    for (let i = 0; i < BUB.n; i++) { const s = flock.children[i], tb = BUB.t0 + i * BUB.dt, tau = t - tb, tp = BUB.pop + 0.022 * i + 0.05 * rnd(i, 9);
+      if (tau < 0 || t > tp + 0.07) { s.visible = false; continue; }
+      const rad = (0.014 + 0.026 * rnd(i, 1) ** 2) * kH; s.visible = true;
+      if (tau < BUB.grow || !O[i]) { const k = ss(Math.max(0, tau) / BUB.grow); s.position.copy(rw).addScaledVector(hfwd, rad * k); s.scale.setScalar(2 * rad * Math.max(0.05, k)); s.material = M2.bub;
+        if (tau >= BUB.grow * 0.9) O[i] = { o: s.position.clone(), f: hfwd.clone().setY(Math.max(0.1, hfwd.y + 0.15)).normalize() }; continue; }
+      const T = tau - BUB.grow, b = O[i], kd = 1.3, sp = (0.5 + 0.4 * rnd(i, 2)) * kH, drift = (1 - Math.exp(-kd * T)) / kd;
+      s.position.copy(b.o).addScaledVector(b.f, sp * drift).addScaledVector(left, (rnd(i, 3) - 0.5) * 0.36 * T + 0.025 * Math.sin(T * 2.3 + i))
+        .addScaledVector(upV, (0.09 + 0.16 * rnd(i, 4)) * T + 0.02 * Math.sin(T * 1.7 + i * 2));
+      const popping = t > tp; s.material = popping ? M2.pop : M2.bub; s.scale.setScalar(2 * rad * (popping ? 1.3 : 1 + 0.04 * Math.sin(T * 14 + i))); }
+  });
+  flock.visible = true;
+  // ---- the score comes up when they pop: flickering on, over his head
+  if (!warm) { const sb = t - BUB.pop, k = sb < 0 ? 0 : sb < 0.2 ? (Math.floor(sb * 40) % 2) : 1; board.visible = k > 0 && t < D - 0.05; board.material.opacity = 1 - ramp(t, D - 0.4, D - 0.08);
+    board.position.copy(Lw(0, 2.28, 0.2)); board.position.y += 0.04 * Math.sin(t * 3); board.scale.set(1.04 * kH, 0.455 * kH, 1); }
+  // ---- his scarf
+  K.wear(em, scarf, on);
+  // ---- his face: singing, lips pursed to blow, made up watching them, mouth open as they go, gutted
+  const sing = (a, b) => bump(t, a, a + 0.08, b - 0.08, b) * (0.35 + 0.75 * Math.abs(Math.sin(t * 8.6)));
+  const blow = bump(t, 1.3, 1.4, 2.82, 2.92);
+  K.face(em, { jaw: sing(0.3, 1.25) + 0.16 * blow + sing(2.95, 3.28) + 1.2 * bump(t, 3.3, 3.38, 3.7, 3.9) + 0.7 * sing(3.9, 5.2), blink: 0.25 * slump, brow: 0.35 * blow + 0.7 * look + 0.6 * bump(t, 3.3, 3.38, 3.7, 3.9) - 0.9 * slump });
+  // ---- the words and sounds
+  em.at(t, 0.3, 'a', () => em.say(' I\'M FOREVER BLOWING BUBBLES...')); em.at(t, 0.6, 'dip', () => em.say('', null, 'bubble'));
+  em.at(t, 2.95, 'b', () => em.say(' PRETTY BUBBLES IN THE AIR...'));
+  em.at(t, BUB.pop, 'c', () => em.say('*POP POP POP*', null, 'pop')); em.at(t, BUB.pop + 0.13, 'c2', () => em.say('', null, 'pop')); em.at(t, BUB.pop + 0.27, 'c3', () => em.say('', null, 'pop'));
+  em.at(t, 3.9, 'd', () => em.say('...THEY FLY SO HIGH, THEY NEARLY REACH THE SKY... THEN LOSE 3-0.', null, 'sadviolin'));
+  return { hand: { L: heldT ? undefined : 'grip', R: heldW ? undefined : 'grip' } };
+}
+
+// ===================================================================== OOMPA LOOMPA
+// Orange all over, bright green hair (painted onto his own model), in white dungarees (baggy breeches gathered under the
+// knee, the bib and its straps) over a brown top; the little side-step and knee bob, the arms swinging across together, on
+// the beat of the words
+function oompaPlan(rag) { const kH = rag.height / 1.68, D = {}; for (const d of rag.defs) D[d.name] = d; return { kH, D, ax: D.head.a.x, az: D.head.a.z, knee: D.lLegL.a.y, waist: D.pelvis.b.y + 0.012 * kH, bibTop: D.chest.a.y + 0.27 * kH, neck: D.head.a.y, cz: D.chest.center.z }; }
+function dungSpec(rag) {
+  const pl = oompaPlan(rag), { kH, knee, waist, bibTop, cz, neck, ax, az } = pl, sx = 0.115 * kH, sw = 0.02 * kH, D = pl.D, segd = (p, a, b) => { const ex = b.x - a.x, ey = b.y - a.y, ez = b.z - a.z, k = Math.max(0, Math.min(1, ((p.x - a.x) * ex + (p.y - a.y) * ey + (p.z - a.z) * ez) / (ex * ex + ey * ey + ez * ez))); return Math.hypot(a.x + ex * k - p.x, a.y + ey * k - p.y, a.z + ez * k - p.z); }, cuff = knee - 0.055 * kH;
+  return {
+    cut: (p, w) => {
+      if (w.uArmL + w.uArmR + w.lArmL + w.lArmR > 0.3 || w.head > 0.3) return -1;
+      for (const L of [D.lArmL, D.lArmR]) if (segd(p, L.a, _v.copy(L.b).sub(L.a).multiplyScalar(1.5).add(L.a)) < 0.075 * kH) return -1;      // (his forearms and hands, hanging by his hips)
+      const legs = Math.min(p.y - cuff, waist - p.y);      // (the breeches: his hips and legs to just under the knee)
+      const bib = Math.min(p.y - waist + 0.02 * kH, bibTop - p.y, 0.1 * kH - Math.abs(p.x), p.z - cz - 0.02 * kH);      // (the bib, on his front)
+      const strap = Math.min(sw - Math.abs(Math.abs(p.x) - sx), p.y - waist + 0.02 * kH, Math.max(Math.hypot(p.x - ax, p.z - az) - 0.105 * kH, neck - 0.075 * kH - p.y));      // (its straps: up from the bib, over his shoulders, down his back)
+      return Math.max(legs, bib, strap);
+    },
+    off: (p, w) => { const leg = w.uLegL + w.uLegR + w.lLegL + w.lLegR; return 0.016 + 0.03 * leg * ss((p.y - cuff) / (0.12 * kH)) * (1 - 0.35 * ss((p.y - waist + 0.1 * kH) / (0.1 * kH))); },      // (baggy, gathered at the knee)
+    size: 1024, seam: 'back', color: '#f4f1e8', inner: '#d9d4c4', shininess: 6, specular: 0x1a1a18, bumpScale: 1.1,
+    rim: { r: 0.004, w: 0.009, color: '#ebe7da', stitch: '#bdb6a2' },
+    paint: (g, P) => {
+      const m = P.ppm; g.fillStyle = '#f4f1e8'; g.fillRect(0, 0, P.w, P.h);
+      let s = 5; const R = () => ((s = (s * 16807) % 2147483647) / 2147483647);
+      for (let i = 0; i < P.w * P.h / 90; i++) { g.fillStyle = R() < 0.5 ? 'rgba(120,110,90,0.06)' : 'rgba(255,255,255,0.08)'; g.fillRect(R() * P.w, R() * P.h, 1 + R() * 3, 1); }      // (twill)
+      const st = (x0, y0, x1, y1) => { g.setLineDash([3, 3]); g.strokeStyle = 'rgba(150,135,105,0.7)'; g.lineWidth = 1.5; g.beginPath(); g.moveTo(x0, y0); g.lineTo(x1, y1); g.stroke(); g.setLineDash([]); };
+      // (the waistband: a seam round him, stitched either side)
+      const yw = P.y(waist); g.fillStyle = 'rgba(140,128,100,0.18)'; g.fillRect(0, yw - 0.03 * kH * m, P.w, 0.03 * kH * m); st(0, yw, P.w, yw); st(0, yw - 0.03 * kH * m, P.w, yw - 0.03 * kH * m);
+      // (the bib's pocket, and the buttons where its straps meet it and at his hips)
+      const bx = P.frontX(0), by0 = P.y(bibTop - 0.04 * kH), pw = 0.075 * kH * m, ph = 0.06 * kH * m;
+      g.fillStyle = 'rgba(140,128,100,0.15)'; g.fillRect(bx - pw / 2, by0, pw, ph); st(bx - pw / 2, by0, bx + pw / 2, by0); st(bx - pw / 2, by0, bx - pw / 2, by0 + ph); st(bx + pw / 2, by0, bx + pw / 2, by0 + ph); st(bx - pw / 2, by0 + ph, bx + pw / 2, by0 + ph);
+      for (const [x, y] of [[-0.105, bibTop - 0.015 * kH], [0.105, bibTop - 0.015 * kH], [-0.12, waist - 0.015 * kH], [0.12, waist - 0.015 * kH]]) { const cx = P.frontX(x * kH), cy = P.y(y), rr = 0.009 * kH * m;
+        g.fillStyle = '#3a3226'; g.beginPath(); g.arc(cx, cy, rr, 0, Math.PI * 2); g.fill(); g.fillStyle = '#7a6c55'; g.beginPath(); g.arc(cx - rr * 0.25, cy - rr * 0.25, rr * 0.5, 0, Math.PI * 2); g.fill(); }
+      // (the fly, the side seams down his legs, the gathers at the cuffs)
+      st(bx + 0.012 * kH * m, yw, bx + 0.012 * kH * m, P.y(waist - 0.17 * kH));
+      for (const x of [P.x(P.Href / 2), P.x(-P.Href / 2)]) st(x, yw, x, P.h);
+      const yc = P.y(cuff + 0.035 * kH); g.fillStyle = 'rgba(120,108,85,0.25)'; for (let x = 0; x < P.w; x += 0.012 * kH * m) g.fillRect(x, yc, 1.5, P.y(cuff) - yc);
+    },
+    bump: (g, P) => { g.fillStyle = 'rgba(255,255,255,0.08)'; for (let y = 0; y < P.h; y += 3) g.fillRect(0, y, P.w, 1); g.fillStyle = 'rgba(0,0,0,0.3)'; const yw = P.y(pl.waist); g.fillRect(0, yw - 1, P.w, 2); },
+  };
+}
+// (the hands an emote's gestures are made with are models of their own, coloured like his skin: orange with him)
+const ORANGE = new THREE.Color().setRGB(0.92, 0.16, 0.012), _tc = new THREE.Color();
+function tintHands(em, col, k) {
+  if (em.warm || !em.mh) return;
+  const each = (f) => { for (const S of ['L', 'R']) em.mh[S] && em.mh[S].root.traverse(o => { if (o.isMesh && o.material && o.material.color) f(o.material); }); };
+  if (!em._tint) { em._tint = true; em.onStop(() => { each(m => { if (m.userData.c0) { m.color.copy(m.userData.c0); m.emissive.copy(m.userData.e0); } }); em._tint = false; }); }
+  each(m => { if (!m.userData.c0) { m.userData.c0 = m.color.clone(); m.userData.e0 = m.emissive.clone(); } m.color.copy(m.userData.c0).lerp(col, k * (em.w ?? 1)); m.emissive.copy(m.userData.e0).lerp(_tc.copy(col).multiplyScalar(0.18), k * (em.w ?? 1)); });
+}
+export function oompa(em, t, paintRag) {
+  const r = em.c.rag, P = r.pose, kH = em.kH, warm = em.warm, D = em.dur || 5.4, B = 0.95;
+  const ph = t * Math.PI / B, step = Math.sin(ph), bounce = Math.abs(Math.sin(ph)), turn = ramp(t, 0, 0.4), on = ramp(t, 0.05, 0.45) * (1 - ramp(t, D - 0.35, D - 0.05));
+  // turning orange and the hair dyed bright green: painted onto his own model (a plain tint if there's no model)
+  if (!warm && !paintRag(em, { uOrange: turn * em.w, uHair: turn * em.w })) { const mat = r.mesh && r.mesh.material; if (mat && mat.color && !em.orange) { const o = em.orange = mat.color.clone(); em.onStop(() => { mat.color.copy(o); em.orange = null; }); }
+    if (mat && mat.color) mat.color.copy(em.orange).lerp(new THREE.Color(0xff7a10), 0.9 * turn * em.w); }
+  // his dungarees and brown top (his own top painted under them)
+  const dung = em.prop('dungarees', () => K.garment(em, 'oompa-dungarees', dungSpec(r))), pl = oompaPlan(r);
+  K.wear(em, dung, on); K.under(em, 0x3b2417, pl.waist - 0.04 * kH, pl.neck + 0.02 * kH, on); tintHands(em, ORANGE, turn);
+  const puff = K.puff(em, 'puff', 8); K.puffAt(puff, r.parts.chest.body.position, 0.9 * kH, t < 1 ? (t - 0.02) / 0.45 : (t - (D - 0.4)) / 0.4);
+  // side to side: step out, close, knees bobbing down on each beat; arms bent, swinging across the body together
+  const dn = bounce ** 1.5;
+  r.aim('uLegL', 0.12 + Math.max(0, step) * 0.15, -1, 0.2 * dn); r.aim('lLegL', 0.08, -1, -0.2 * dn);
+  r.aim('uLegR', -0.12 - Math.max(0, -step) * 0.15, -1, 0.2 * dn); r.aim('lLegR', -0.08, -1, -0.2 * dn);
+  for (const [S, sx] of [['L', 1], ['R', -1]]) em.standArms(S, sx, [0.35, -0.75, 0.35], [-0.38 * step * sx - 0.05, 0.25, 0.9]);
+  P.pelvis.setFromAxisAngle(Y, step * 0.25); P.chest.setFromAxisAngle(Z, step * 0.1).multiply(_q.setFromAxisAngle(X, 0.05 * dn)); P.head.setFromAxisAngle(Z, -step * 0.18).multiply(_q.setFromAxisAngle(X, -0.1 + 0.08 * dn));
+  K.face(em, { jaw: 0.25 + 0.9 * bump(t, 0.45, 0.5, 4.2, 4.4) * Math.abs(Math.sin(t * 7.5)), brow: 0.9, blink: 0.1 });
+  const LY = [' OOMPA LOOMPA', 'DOOMPETY DOO ', 'I\'VE GOT ANOTHER', 'PUZZLE FOR YOU '];
+  LY.forEach((l, i) => em.at(t, 0.5 + i * B, 'o' + i, () => em.say(l, null, i % 2 ? 'boing' : 'pop')));
+  for (let i = 0; i < 5; i++) em.at(t, B * (i + 0.5), 'st' + i, () => em.say('', null, 'thud'));      // (his feet down on the beat)
+  return { hand: { L: 'fist', R: 'fist' }, bob: (-0.05 * bounce) * kH, spin: Math.sin(t * 1.8) * 0.5 };
+}
+
+// ===================================================================== ACL EXPLOSION
+// A kick, his knee goes ("UH OH"), swells up like a balloon, and BANG: his own lower leg (cut from his scan: his skin, sock
+// and shoe) flies off, tumbles and bounces across the floor, the bits fly, he hops on the other leg with the stump, and
+// goes over on his back
+const ACL = { bang: 1.25 };
+const LEGS = new Map(), SKINC = new Map();
+// his lower leg from his own model: every triangle wholly below the knee on his right, in the knee's frame (bind pose); its
+// cut end capped. Made once for each body, at the start of the first go (a few milliseconds)
+function legGeo(rag) {
+  const src = rag.mesh.geometry, key = (rag.modelKey || 'body') + '|' + src.uuid; let G = LEGS.get(key); if (G) return G;
+  const d = rag.parts.lLegR.def, kn = d.a, mid = (rag.parts.uLegL.def.a.x + rag.parts.uLegR.def.a.x) / 2, cutY = kn.y - 0.012 * rag.height / 1.68;
+  const Pa = src.attributes.position, Na = src.attributes.normal, Ua = src.attributes.uv, ix = src.index, n = Pa.count, sideR = rag.parts.uLegR.def.a.x < mid;
+  const ok = new Uint8Array(n); for (let i = 0; i < n; i++) ok[i] = Pa.getY(i) < cutY && ((Pa.getX(i) < mid) === sideR) ? 1 : 0;
+  const map = new Int32Array(n).fill(-1), pos = [], nrm = [], uv = [], idx = [], tri = ix ? ix.count : n;
+  const vid = (i) => { if (map[i] < 0) { map[i] = pos.length / 3; pos.push(Pa.getX(i) - kn.x, Pa.getY(i) - kn.y, Pa.getZ(i) - kn.z); if (Na) nrm.push(Na.getX(i), Na.getY(i), Na.getZ(i)); if (Ua) uv.push(Ua.getX(i), Ua.getY(i)); } return map[i]; };
+  for (let k = 0; k < tri; k += 3) { const a = ix ? ix.getX(k) : k, b = ix ? ix.getX(k + 1) : k + 1, c = ix ? ix.getX(k + 2) : k + 2; if (ok[a] && ok[b] && ok[c]) idx.push(vid(a), vid(b), vid(c)); }
+  G = new THREE.BufferGeometry(); G.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); if (nrm.length) G.setAttribute('normal', new THREE.Float32BufferAttribute(nrm, 3)); else G.computeVertexNormals();
+  if (uv.length) G.setAttribute('uv', new THREE.Float32BufferAttribute(uv, 2)); G.setIndex(idx); G.computeBoundingSphere(); G.userData.shared = true; G.userData.keep = true;
+  // (the cut end: how wide it is, for its cap; and the points it lands on: the knee end, the heel, the toe)
+  let cr = 0, toe = new THREE.Vector3(0, -0.4, 0.1), heel = new THREE.Vector3(0, -0.4, -0.05), lowY = 0;
+  for (let i = 0; i < pos.length; i += 3) { const x = pos[i], y = pos[i + 1], z = pos[i + 2]; if (y > -0.04) cr = Math.max(cr, Math.hypot(x, z)); lowY = Math.min(lowY, y); }
+  for (let i = 0; i < pos.length; i += 3) { const y = pos[i + 1]; if (y < lowY + 0.03) { if (pos[i + 2] > toe.z) toe.set(pos[i], y, pos[i + 2]); if (pos[i + 2] < heel.z) heel.set(pos[i], y, pos[i + 2]); } }
+  G.userData.cap = { r: Math.max(0.035, Math.min(0.07, cr)), y: cutY - kn.y }; G.userData.keys = [[new THREE.Vector3(0, 0, 0), 0.045], [d.b.clone().sub(kn), 0.04], [toe, 0.012], [heel, 0.012]];
+  LEGS.set(key, G); return G;
+}
+// the colour of his skin at the knee, from his model's own picture (its little copy)
+function kneeSkin(rag) {
+  const key = rag.modelKey || 'body'; let c = SKINC.get(key); if (c) return c; c = new THREE.Color(0xe0a882);
+  try { const img = rag.mesh.material.map && rag.mesh.material.map.userData.thumb, g = img && img.getContext && img.getContext('2d'), src = rag.mesh.geometry, P = src.attributes.position, U = src.attributes.uv, kn = rag.parts.lLegR.def.a;
+    if (g && U) { const d = g.getImageData(0, 0, img.width, img.height).data; let R = 0, G = 0, B = 0, n = 0;
+      for (let i = 0; i < P.count && n < 300; i++) { const y = P.getY(i); if (y > kn.y - 0.06 || y < kn.y - 0.17 || Math.abs(P.getX(i) - kn.x) > 0.06 || P.getZ(i) < kn.z + 0.01) continue; const px = Math.min(img.width - 1, Math.max(0, Math.floor(U.getX(i) * img.width))), py = Math.min(img.height - 1, Math.max(0, Math.floor(U.getY(i) * img.height))), k = (py * img.width + px) * 4; R += d[k]; G += d[k + 1]; B += d[k + 2]; n++; }
+      if (n > 8) c = new THREE.Color().setRGB(R / n / 255, G / n / 255, B / n / 255, THREE.SRGBColorSpace); } } catch (e) { /* (the default) */ }
+  SKINC.set(key, c); return c;
+}
+// the cut end of a leg (a stump's, or the leg's own): the flesh, the bone's end, the skin's edge round it; made 1 across, along -y
+function legEnd(up) {
+  const g = new THREE.Group(), flesh = K.mat.phong(0xa61e2c, { shininess: 45, specular: 0x442222 }), bone = K.mat.phong(0xf1e8d4, { shininess: 30 });
+  g.add(new THREE.Mesh(K.geo('dy-end-flesh', () => new THREE.SphereGeometry(1, 18, 6, 0, Math.PI * 2, Math.PI / 2, Math.PI / 2).scale(1, 0.32, 1)), flesh));
+  const bg = K.geo('dy-end-bone', () => new THREE.SphereGeometry(0.3, 12, 8).scale(1.25, 0.9, 1));
+  for (const x of [-0.22, 0.22]) { const b = new THREE.Mesh(bg, bone); b.position.set(x, -0.18, 0); g.add(b); }      // (the bone's end through it: its two knuckles)
+  if (up) g.rotation.x = Math.PI;      // (the leg's own: facing up its length)
+  return g;
+}
+function aclLeg() { const g = new THREE.Group(); g.name = 'acl-leg'; const m = new THREE.Mesh(new THREE.BufferGeometry(), K.mat.lam(0xe6e6e6)); m.name = 'acl-leg-skin'; g.add(m); g.userData.mesh = m; const e = legEnd(true); e.name = 'acl-leg-end'; g.add(e); g.userData.end = e; g.visible = false; return g; }
+function aclBits() {
+  const g = new THREE.Group(); g.name = 'acl-bits';
+  const red = new THREE.InstancedMesh(K.geo('dy-bit-drop', () => new THREE.SphereGeometry(0.016, 8, 6)), K.mat.lam(0xc0102a, { emissive: 0x300000 }), 22);
+  const star = new THREE.InstancedMesh(K.geo('dy-bit-star', () => new THREE.OctahedronGeometry(0.022)), K.mat.lam(0xffd400, { emissive: 0x554400 }), 9);
+  for (const im of [red, star]) { im.frustumCulled = false; im.instanceMatrix.setUsage(THREE.DynamicDrawUsage); g.add(im); } g.userData.red = red; g.userData.star = star; g.visible = false; return g;
+}
+const _m4 = new THREE.Matrix4(), _s3 = new THREE.Vector3(), _e = new THREE.Euler();
+export function acl(em, t) {
+  const r = em.c.rag, P = r.pose, kH = em.kH, warm = em.warm, mixv = (a, b, k) => a.map((x, i) => x + (b[i] - x) * k);
+  const kick = ramp(t, 0.2, 0.6) * (1 - ramp(t, 0.7, 0.9)), swell = ramp(t, 0.6, ACL.bang), off = t >= ACL.bang, down = ramp(t, 1.9, 2.4);
+  const wob = t > 0.6 && !off ? Math.sin(t * 40) * 0.08 * swell : 0, hop = off && down < 0.1 ? Math.abs(Math.sin(t * 9)) : 0;
+  // ---- the kick, the wobble, hopping on his left with the stump held up, over on his back
+  if (!off) { r.aim('uLegR', -0.08, -Math.cos(kick * 1.2), Math.sin(kick * 1.2) + wob); r.aim('lLegR', -0.06, -Math.cos(kick * 1.1), Math.sin(kick * 1.1)); }
+  else r.aim('uLegR', -0.1, -0.75 + 0.3 * down, 0.6 - 0.2 * down);
+  r.aim('uLegL', 0.08, -1, down * 0.5 + 0.12 * hop); r.aim('lLegL', 0.06, -1, down * 0.3 - 0.12 * hop);
+  for (const [S, sx] of [['L', 1], ['R', -1]]) em.standArms(S, sx, mixv(off ? [0.9, 0.5, 0.2] : [0.6, 0.1, 0.1], [0.15, -0.6, 0.75], down), mixv(off ? [0.6, 0.9, 0.1] : [0.6, 0.2, 0.1], [-0.3, -0.5, 0.6], down));
+  P.chest.setFromAxisAngle(X, 0.2 * down - (off && !down ? 0.15 : 0) + 0.12 * swell * (1 - (off ? 1 : 0))); P.head.setFromAxisAngle(X, 0.3 * down - (off && down < 0.5 ? 0.3 : 0) + 0.35 * swell * (off ? 0 : 1));      // (looking down at his knee as it goes, then up as it goes off)
+  // ---- his lower leg gone from him (it's the one flying)
+  if (!warm) { if (!r.partHide) r.partHide = {}; r.partHide.lLegR = off; if (!em._aclHide) { em._aclHide = true; em.onStop(() => { if (r.partHide) r.partHide.lLegR = false; em._aclHide = false; }); } }
+  const leg = em.prop('leg', aclLeg), stump = em.prop('stump', () => { const s = legEnd(false); s.name = 'acl-stump'; return s; }), bits = em.prop('bits', aclBits), puff = K.puff(em, 'puff', 10);
+  const knee = em.prop('knee', () => new THREE.Mesh(K.geo('dy-knee', () => new THREE.SphereGeometry(0.05, 20, 14)), K.mat.phong(0xe0a882)));
+  if (!warm && !leg.userData.ready) { const G = legGeo(r), skin = kneeSkin(r); leg.userData.mesh.geometry = G; leg.userData.mesh.material = K.mat.lam(0xe6e6e6, { map: r.mesh.material.map }); leg.userData.ready = true;
+    const c = G.userData.cap; leg.userData.end.scale.set(c.r, c.r, c.r); leg.userData.end.position.set(0, c.y, 0);
+    const kc = skin.clone().lerp(new THREE.Color(0xd2585a), 0.15); knee.material = K.mat.phong(kc.getHex(), { shininess: 80, specular: 0x777070, emissive: kc.clone().multiplyScalar(0.2).getHex() }); }
+  const fy = floorAt(r.root.x, r.root.z);
+  // (all placed once his body's moved this frame: on his knee as it's drawn)
+  if (!warm) K.late(em, () => {
+    const U = r.parts.uLegR, ub = U.body, uq = _q.set(ub.quaternion.x, ub.quaternion.y, ub.quaternion.z, ub.quaternion.w), kp = _v.copy(U.def.b).sub(U.def.center).applyQuaternion(uq).add(ub.position);
+    const Lp = r.parts.lLegR, lb = Lp.body, lq = _q2.set(lb.quaternion.x, lb.quaternion.y, lb.quaternion.z, lb.quaternion.w), cr = leg.userData.ready ? leg.userData.mesh.geometry.userData.cap.r : 0.05 * kH;
+    // the knee swelling up (shiny, tight, wobbling) till it goes
+    knee.visible = t > 0.6 && !off; if (knee.visible) { knee.position.copy(kp).add(_v2.set(0, -0.005, 0.03 * kH).applyQuaternion(lq)); knee.scale.setScalar(kH * (0.75 + 1.5 * swell + Math.sin(t * 30) * 0.06 * swell)); }
+    // the stump: the cut end on his knee, along his thigh
+    stump.visible = off; if (off) { stump.position.copy(kp); stump.quaternion.copy(uq); stump.scale.setScalar(cr * 1.02); }
+    // the leg: from where it was when it went, a real throw (the same steps for everyone: 120 a second from the bang)
+    const S = leg.userData; if (!off) { leg.visible = false; S.s = null; }
+    else { if (!S.s) { const p0 = _v2.copy(Lp.def.a).sub(Lp.def.center).applyQuaternion(lq).add(lb.position), right = new THREE.Vector3(-Math.cos(r.yaw), 0, Math.sin(r.yaw)), f = new THREE.Vector3(Math.sin(r.yaw), 0, Math.cos(r.yaw));
+          const v = right.clone().multiplyScalar(0.95).addScaledVector(f, 0.55).add(_v3.set(0, 3.0, 0)), ax = new THREE.Vector3(0, 1, 0).cross(v).setY(0).normalize();
+          S.s = { p: p0.clone(), q: lq.clone(), v, ax, w: 11, n: 0, landed: false }; bits.userData.p0 = p0.clone(); }
+      const s = S.s, N = Math.min(600, Math.floor((t - ACL.bang) * 120)), dt = 1 / 120, keys = leg.userData.ready ? leg.userData.mesh.geometry.userData.keys : [[new THREE.Vector3(), 0.045]];
+      for (; s.n < N; s.n++) { s.v.y -= 9.8 * dt; s.p.addScaledVector(s.v, dt); s.q.premultiply(_q.setFromAxisAngle(s.ax, s.w * dt));
+        let low = Infinity; for (const [k, rad] of keys) low = Math.min(low, _v3.copy(k).applyQuaternion(s.q).add(s.p).y - rad);
+        if (low < fy) { s.p.y += fy - low; if (s.v.y < 0) { if (!s.landed && s.v.y < -1) { s.landed = true; s.thud = true; } s.v.y = -s.v.y * (s.v.y < -1.2 ? 0.34 : 0); s.v.x *= 0.62; s.v.z *= 0.62; s.w *= 0.5; } }
+        if (s.landed && s.v.lengthSq() < 0.09) { s.v.multiplyScalar(0.9); s.w *= 0.85;      // (come to rest lying down: its length along the floor)
+          const a = _v3.set(0, -1, 0).applyQuaternion(s.q), ah = _v2.set(a.x, 0, a.z); if (ah.lengthSq() > 1e-6) { ah.normalize(); s.q.premultiply(_q.setFromUnitVectors(a, ah).slerp(_q2.identity(), 1 - 0.05)); } } }
+      leg.visible = true; leg.position.copy(s.p); leg.quaternion.copy(s.q); leg.scale.setScalar(1);
+      if (s.thud) { s.thud = false; em.say('', null, 'thud'); } }
+    // the bits: red drops and stars thrown out of the knee, splatting on the floor
+    bits.visible = off; if (bits.visible && bits.userData.p0) { const p0 = bits.userData.p0, tau = t - ACL.bang;
+      for (const [im, n, isStar] of [[bits.userData.red, 22, false], [bits.userData.star, 9, true]]) { for (let i = 0; i < n; i++) { const a = i * 2.4 + (isStar ? 1 : 0), h = 0.7 + 1.1 * rnd(i, isStar ? 5 : 6), u = 1.1 + 2.2 * rnd(i, isStar ? 7 : 8);
+          const g = 9.8, y0 = p0.y - fy, th = (u + Math.sqrt(u * u + 2 * g * Math.max(0, y0))) / g, tt = Math.min(tau, th), landed = tau >= th;
+          _v2.set(p0.x + Math.cos(a) * h * tt, p0.y + u * tt - 0.5 * g * tt * tt, p0.z + Math.sin(a) * h * tt); if (landed) _v2.y = fy + 0.004;
+          const sc = isStar ? (tau < 0.9 ? 1 - tau / 0.9 : 0) : 1; _s3.set(sc, sc, sc); if (landed && !isStar) _s3.set(1.8, 0.16, 1.8);
+          _q2.setFromEuler(_e.set(tau * 9 + i, tau * 7, 0)); im.setMatrixAt(i, _m4.compose(_v2, landed ? _q2.identity() : _q2, _s3)); }
+        im.instanceMatrix.needsUpdate = true; } }
+    K.puffAt(puff, bits.userData.p0 || kp, 0.7 * kH, (t - ACL.bang) / 0.5);
+  });
+  // ---- his face: worried as it swells, screaming at the bang, then flat out
+  K.face(em, { jaw: 0.4 * swell * (off ? 0 : 1) + 2 * bump(t, ACL.bang, ACL.bang + 0.05, 1.8, 2.1) + 0.9 * down, blink: 0.4 * down, brow: (off ? 1.4 * bump(t, ACL.bang, ACL.bang + 0.05, 1.8, 2.1) : 1.2 * swell) - 0.8 * down });
+  em.at(t, 0.65, 'w', () => em.say('UH OH...', null, 'boing')); em.at(t, ACL.bang, 'p', () => em.say(' BANG! ', null, 'pop')); em.at(t, ACL.bang + 0.05, 'q', () => em.say('', null, 'smash'));
+  em.at(t, 1.8, 'r', () => em.say('...THAT\'S NOT MEANT TO DO THAT', null, 'boing')); em.at(t, 2.8, 's', () => em.say('ACL: GONE. LEG: ALSO GONE.', null, 'sadviolin'));
+  const lie = em.lieBack(down);
+  return { hand: { L: down > 0.5 ? 'grip' : 'open', R: down > 0.5 ? 'grip' : 'open' }, bob: hop * 0.06 * kH + lie.bob, flip: lie.flip, full: true };
 }

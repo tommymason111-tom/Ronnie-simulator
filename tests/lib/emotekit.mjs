@@ -52,7 +52,7 @@ async function PLAY({ id, spec, other }) {
   let n = 0; while (!RS.emoteStats.ready && n++ < 30 * 90) step(); info.warmFrames = n; step(10);
   const vis = (o) => { for (; o; o = o.parent) if (!o.visible) return false; return true; };
   const ids = () => { const s = new Set(); r.group.traverse(o => s.add(o.uuid)); return s; };
-  const base = ids(); let after1 = 0;
+  const base = ids(), hid0 = { ...(r.partHide || {}) }; let after1 = 0;
   const check = (how) => {
     step(4);      // (a hand lets go of what it held two frames after it's last held)
     const now = ids(), extra = []; r.group.traverse(o => { if (!base.has(o.uuid) && vis(o) && (o.isMesh || o.isLine || o.isPoints || o.isSprite)) extra.push(o.name || o.type); });
@@ -64,6 +64,8 @@ async function PLAY({ id, spec, other }) {
     if (r.emoteFace) fails.push(`${how}: his face is still set by it`);
     if (!r.mesh.visible || !r.group.visible) fails.push(`${how}: his body is hidden`);
     if (r.stretchS) fails.push(`${how}: his stretch wasn't undone`);
+    if (r.partHide) for (const k in r.partHide) if (!!r.partHide[k] !== !!hid0[k]) fails.push(`${how}: his ${k} is ${r.partHide[k] ? 'still hidden' : 'shown (it was hidden before)'}`);
+    if (r.paint) for (const k of ['uOrange', 'uHair', 'uCoat']) if (r.paint[k] && r.paint[k].value > 0.001) fails.push(`${how}: his paint ${k} wasn't undone`);
     if (r.holds) for (const s in r.holds) if (r.holds[s] && r.holds[s].bake && !r.holds[s].out) fails.push(`${how}: his ${s.slice(-1)} hand still holds something`);
   };
   const handM = (S) => { const hb = r.handBone && r.handBone['lArm' + S], bone = hb >= 0 ? r.bones[hb] : null; if (!bone) return null; r.group.updateWorldMatrix(true, false); return new T.Matrix4().compose(bone.position, bone.quaternion, new T.Vector3(1, 1, 1)).premultiply(r.group.matrixWorld); };
