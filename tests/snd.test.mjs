@@ -287,6 +287,19 @@ async function guns(b, C) {
       s.loadGun('monstor'); return out; });
     C.ok(fx.bow === 0 && !fx.bowFp && fx.rpg >= 2 && fx.rpgMine === 1 && Math.abs(fx.back - 1.23) < 0.05, `guns: the flashes by each gun's fx (none for the crossbow; the RPG's backblast just behind the tube, 1.23 m back from its muzzle): ${JSON.stringify(fx)}`);
     C.ok(fx.cal.length === 2 && fx.cal[0] < 1 && fx.cal[1] > 2 && fx.still.length >= 1 && fx.still.every(([y, h]) => y < 0.05 && Math.abs(h - 1) < 0.1), `guns: the empties by calibre, lying on the floor once still: ${JSON.stringify(fx)}`);
+    // what the launchers and the crossbow fire is the gun's own round (js/weapons/guns.js round: the rocket, the 40 mm
+    // grenade, the bolt; they flew as a white tube, an olive ball and a yellow stick), in the guns' material, nose first
+    // along its path; a bolt that misses sticks where it lands, nose in
+    const rd = await ev(p, async () => { const s = T.s(), Th = RS.THREE, A = await import('./js/weapons/asset.js'), M = await import('./js/weapons/mat.js'), out = {};
+      const noProj = () => { for (const q of s.projs || []) if (q.m.parent) q.m.parent.remove(q.m); s.projs = []; };
+      for (const id of ['rpg', 'scotch', 'xbow']) { noProj(); s.loadGun(id); s.my.drawEnd = 0; s.my.mag = 3; s.my.nextShot = 0; s.fire(); s.projTick(1 / 240); const pr = (s.projs || [])[0];
+        if (!pr) { out[id] = 'none'; continue; } const nose = new Th.Vector3(0, 0, -1).applyQuaternion(pr.m.quaternion);
+        out[id] = { own: pr.m.geometry === A.wpnRound(id), mat: pr.m.material === M.wpnMaterial(), along: +nose.dot(pr.v.clone().normalize()).toFixed(2) }; }
+      const pr = (s.projs || [])[0]; if (pr) { const at = pr.p.clone(), v = pr.v.clone().normalize(); s.projHit(pr, at, new Th.Vector3(0, 1, 0), null); const st = s.stuck[s.stuck.length - 1];      // (the bolt lands where it is now)
+        out.stuck = { own: st.m.geometry === A.wpnRound('xbow'), along: +new Th.Vector3(0, 0, -1).applyQuaternion(st.m.quaternion).dot(v).toFixed(2), deep: +st.m.position.clone().sub(at).dot(v).toFixed(3) }; }
+      noProj(); s.loadGun('monstor'); return out; });
+    C.ok(['rpg', 'scotch', 'xbow'].every(id => rd[id].own && rd[id].mat && rd[id].along > 0.99) && rd.stuck && rd.stuck.own && rd.stuck.along > 0.99 && Math.abs(rd.stuck.deep - 0.05) < 0.002,
+      `guns: the launchers and the crossbow fire their own rounds, nose first (a bolt that sticks: 5 cm in): ${JSON.stringify(rd)}`);
     // damage: tails off with range, heads more, legs less; walls only the right guns get through
     const dm = await ev(p, () => { const s = T.s(), Th = RS.THREE, out = {}, G = (id) => ({ ...s.curG.call({ my: { gun: id } }) });
       const fo = (id, d) => +s.dmgAt(id, d).toFixed(2); out.fall = [fo('monstor', 5), fo('monstor', 40), fo('monstor', 90), fo('beans', 3), fo('beans', 20)];

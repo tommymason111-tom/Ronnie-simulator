@@ -29,6 +29,17 @@ export function wpnGeos(id, q = 0) {
   if (g.act && piv) g.act.translate(-piv[0], -piv[1], -piv[2]); if (g.spin && P.spinAt) g.spin.translate(-P.spinAt[0], -P.spinAt[1], -P.spinAt[2]);
   geoCache.set(key, g); return g;
 }
+// WHAT A LAUNCHER OR THE CROSSBOW FIRES, as it flies (its round in guns.js: the rocket, the 40 mm grenade, the bolt):
+// one geometry in the guns' material, pointing down -z with its nose at the origin (where the shot is: it flies nose
+// first and the rest of it trails behind; a bolt that sticks goes in nose first); null for a gun that fires none
+const roundCache = new Map();
+export function wpnRound(id, q = 0) {
+  const key = id + ':' + q; if (roundCache.has(key)) return roundCache.get(key);
+  const W = WPN[id]; let g = null;
+  if (W && W.round) { const k = new Kit(q, W.wear ?? 0.6); W.round(k); g = k.done().body;
+    if (g) { g.translate(0, 0, -g.boundingBox.min.z); g.computeBoundingBox(); g.computeBoundingSphere(); g.userData.tris = Math.round(k.tris); g.userData.len = g.boundingBox.max.z; } }
+  roundCache.set(key, g); return g;
+}
 // the model sndkit.js gunModel() hands out: the same fields as the old ones, plus nodes, hold, LODs
 export function wpnModel(id) {
   const W = WPN[id], P = W.pts, g0 = wpnGeos(id, 0), bb = new THREE.Box3();
@@ -89,8 +100,8 @@ export function setLod(g, q) {
 // warm every level of every gun ahead of time (a few at a time, when the page has a moment), so nobody's first sight
 // of a gun builds it mid-round
 export function prebuildAll(ids, done) {
-  const q = []; for (const id of ids) if (WPN[id]) for (const l of [0, 1, 2]) q.push([id, l]);
-  const step = (dl) => { const t0 = performance.now(); while (q.length && performance.now() - t0 < 8) { const [id, l] = q.shift(); wpnGeos(id, l); } if (q.length) idle(step); else if (done) done(); };
+  const q = []; for (const id of ids) if (WPN[id]) { for (const l of [0, 1, 2]) q.push([id, l]); if (WPN[id].round) q.push([id, 'round']); }
+  const step = (dl) => { const t0 = performance.now(); while (q.length && performance.now() - t0 < 8) { const [id, l] = q.shift(); if (l === 'round') wpnRound(id); else wpnGeos(id, l); } if (q.length) idle(step); else if (done) done(); };
   idle(step);
 }
 const idle = (f) => (typeof requestIdleCallback === 'function' ? requestIdleCallback(f, { timeout: 300 }) : setTimeout(f, 30));

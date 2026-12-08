@@ -15,7 +15,7 @@ import { SQUAD } from './squad.js';
 import { GUN, GUNS, FREE_GUN, falloff, newGun, gunModel, foodGuns, handGeos, beanShellGeo, pliersGeo, bombGeo, flashGeo, flashTexture, projGeo } from './sndkit.js';
 import { vcLambert, vcPhong } from './geo.js';
 import { poseGun } from './weapons/anim.js';
-import { flashSize } from './weapons/asset.js';
+import { flashSize, wpnRound } from './weapons/asset.js';
 // (your own gun's flash: sized by its fx, js/weapons/guns.js; none on a crossbow; a gun without one keeps the old sizes)
 const fpFlash = (G) => flashSize(G.id, 0.75, 0.3) ?? (G.pellets > 1 || G.dmg > 45 ? 0.16 : 0.1);
 import { setHold, heldPlaced } from './tphold.js';      // (other people's guns: held by their bodies, js/tphold.js)
@@ -98,6 +98,10 @@ function slab(o, d, b) {
     if (a > t0) { t0 = a; a0 = k; s0 = od > 0 ? -1 : 1; } if (e < t1) { t1 = e; a1 = k; s1 = od > 0 ? 1 : -1; } if (t0 > t1) return null; }
   if (t1 < 0) return null; const n = new THREE.Vector3(), n2 = new THREE.Vector3(); if (a0 >= 0) n.setComponent(a0, s0); if (a1 >= 0) n2.setComponent(a1, s1); return [Math.max(0, t0), t1, n, 0, n2];
 }
+
+// a launcher's or the crossbow's round in flight: the real gun's own (js/weapons/guns.js round, in the guns' material),
+// or with FOOD WEAPONS on the old food one (a scotch egg, a chip on a fork)
+const projMesh = (G, kind) => { const geo = !foodGuns() && wpnRound(G.id), m = new THREE.Mesh(geo || projGeo(kind), geo ? wpnMaterial() : vcLambert); m.userData.round = !!geo; return m; };
 
 export const GUNSYS = {
   // ------------------------------------------------------------------ the loadout
@@ -205,10 +209,11 @@ export const GUNSYS = {
     if (this.my.mag <= 0 && this.my.reserve > 0) this.my.autoRl = t + 0.22;
     return true;
   },
-  // something flying: an egg on an arc, a chip almost flat. owner: whose it is (only the thrower's own game does the damage)
+  // something flying: an egg on an arc, a chip almost flat (the real guns: the gun's own round, nose first along its path:
+  // the rocket, the 40 mm grenade, the bolt). owner: whose it is (only the thrower's own game does the damage)
   addProj(G, at, v, owner) {
-    const kind = G.proj.bolt ? 'bolt' : G.proj.rocket ? 'rocket' : 'egg', m = new THREE.Mesh(projGeo(kind), vcLambert); m.position.copy(at); m.frustumCulled = false; this.grp.add(m);
-    (this.projs || (this.projs = [])).push({ G, p: at.clone(), v: v.clone(), owner, m, t: 0, kind });
+    const kind = G.proj.bolt ? 'bolt' : G.proj.rocket ? 'rocket' : 'egg', m = projMesh(G, kind); m.position.copy(at); m.frustumCulled = false; this.grp.add(m);
+    (this.projs || (this.projs = [])).push({ G, p: at.clone(), v: v.clone(), owner, m, t: 0, kind, along: kind !== 'egg' || m.userData.round });
   },
   projTick(dt) {
     if (!this.projs || !this.projs.length) { this.stuckTick(dt); return; }
@@ -221,8 +226,8 @@ export const GUNSYS = {
         const fl = this.floor(pr.p.x, pr.p.z); if (!at && pr.p.y < fl + 0.03) { at = new THREE.Vector3(pr.p.x, fl + 0.03, pr.p.z); n = new THREE.Vector3(0, 1, 0); }
         if (at) { done = true; if (mine && tr.glass >= 0) this.ask('sdGlass', { i: tr.glass }); this.projHit(pr, at, n, mine ? tr.hit : null); } }
       if (done) { this.grp.remove(pr.m); continue; }
-      if (pr.kind === 'rocket' && (pr.sm = (pr.sm || 0) + dt) > 0.05) { pr.sm = 0; this.burst(pr.p, [0xd0d0d0, 0xffa030], 2, 0.6); }      // (a puff of smoke and a spark behind it)
-      pr.m.position.copy(pr.p); if (pr.kind === 'bolt' || pr.kind === 'rocket') pr.m.lookAt(_v.copy(pr.p).sub(pr.v)); else pr.m.rotation.set(pr.t * 9, pr.t * 5, 0); keep.push(pr); }
+      if (pr.kind === 'rocket' && (pr.sm = (pr.sm || 0) + dt) > 0.05) { pr.sm = 0; const L = pr.m.geometry.userData.len || 0; this.burst(L ? _v.copy(pr.p).addScaledVector(pr.v, -L / Math.max(1, pr.v.length())) : pr.p, [0xd0d0d0, 0xffa030], 2, 0.6); }      // (a puff of smoke and a spark behind it: out of its nozzle)
+      pr.m.position.copy(pr.p); if (pr.along) pr.m.lookAt(_v.copy(pr.p).sub(pr.v)); else pr.m.rotation.set(pr.t * 9, pr.t * 5, 0); keep.push(pr); }
     this.projs = keep; this.stuckTick(dt);
   },
   // where it ends up: an egg goes off (everyone near it, if nothing solid's between, is hurt: the nearer, the more); a
@@ -231,7 +236,7 @@ export const GUNSYS = {
     const G = pr.G, mine = pr.owner === this.me;
     if (pr.kind === 'bolt') { if (mine && hit && !hit.mate) this.ask('sdHit', { v: hit.id, d: Math.round(G.dmg * (hit.z === 1 ? G.hs : hit.z === 2 ? G.limb : 1) * (this.perk('dmg') ? 1.5 : 1)), hs: hit.z === 1 ? 1 : 0, z: hit.z, g: G.id, p: [r2(at.x), r2(at.y), r2(at.z)] });
       if (mine && hit && hit.mate && this.clock > (this.mateT || 0)) { this.mateT = this.clock + 1.2; this.pop('\uE05B THAT\'S YOUR TEAM-MATE!', '#4fc3ff'); }
-      sfx('sd_thunk', at, 0.7); if (!hit) { const m = new THREE.Mesh(projGeo('bolt'), vcLambert); m.position.copy(at); m.lookAt(_v.copy(at).sub(pr.v)); this.grp.add(m); (this.stuck || (this.stuck = [])).push({ m, t: 0 }); if (this.stuck.length > 12) this.grp.remove(this.stuck.shift().m); } return; }
+      sfx('sd_thunk', at, 0.7); if (!hit) { const m = projMesh(G, 'bolt'); m.position.copy(at); if (m.userData.round) m.position.addScaledVector(_v.copy(pr.v).normalize(), 0.05); m.lookAt(_v.copy(m.position).sub(pr.v)); this.grp.add(m); (this.stuck || (this.stuck = [])).push({ m, t: 0 }); if (this.stuck.length > 12) this.grp.remove(this.stuck.shift().m); } return; }      // (the real bolt 5 cm in, nose first)
     // the egg: a bang of breadcrumbs and sausage meat, a scorch on the floor
     this.burst(at, [0xff8a1a, 0xffd400, 0x9a5a2a, 0xc8823a, 0xffffff], G.proj.rocket ? 60 : 34, G.proj.rocket ? 6 : 4); this.mark(new THREE.Vector3(at.x, this.floor(at.x, at.z) + 0.006, at.z), new THREE.Vector3(0, 1, 0), 0x5a3a1a, G.proj.splash * 0.6);
     sfx(G.proj.rocket ? 'sd_rpgboom' : 'sd_eggboom', at, 1.2); const P = this.g.player, dd = Math.hypot(P.head.x - at.x, P.head.z - at.z); if (dd < 10 && P.flatMode) this.shake = Math.max(this.shake || 0, 0.5 * (1 - dd / 10));

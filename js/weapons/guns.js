@@ -519,13 +519,18 @@ function crossbow(k) {
   k.fine(k => { k.cyl(0.002, 0.0008, { at: [-0.0226, ys + 0.004, 0.015], rot: ACROSS, s: 'red', n: 8, ch: 0 });
     for (let i = 0; i < 12; i++) { const a = i / 12 * Math.PI * 2; k.blk(0.002, 0.012, 0.0012, { at: [Math.sin(a) * 0.0096, ys + 0.0195, 0.015 + Math.cos(a) * 0.0096], rot: [0, -a, 0], s }); } });
   // ---- the bolt: its carbon shaft on the deck, the nock against the string, three vanes, the broadhead
-  k.part('mag');
-  k.cyl(0.0045, 0.39, { at: [0, yb, -0.249], s: 'plastic', n: 12, ch: 0 });
-  k.fine(k => k.lathe([[0, zl + 0.001], [0.004, zl + 0.001, 0.001], [0.0049, zl - 0.005], [0.0049, zl - 0.014], [0.0045, zl - 0.016]], { at: [0, yb, 0], s: 'yellow', n: 12 }), 1);
+  k.part('mag'); boltParts(k, yb, zl, 0);
+}
+// a crossbow bolt along z at height yb (zo along z): the carbon shaft, the nock at zl, three vanes (the cock vane white,
+// down), the broadhead and its three blades. On the crossbow (its magazine) and in flight (WPN.xbow.round)
+function boltParts(k, yb, zl, zo) {
+  const at = [0, yb, zo];
+  k.cyl(0.0045, 0.39, { at: [0, yb, -0.249 + zo], s: 'plastic', n: 12, ch: 0 });
+  k.fine(k => k.lathe([[0, zl + 0.001], [0.004, zl + 0.001, 0.001], [0.0049, zl - 0.005], [0.0049, zl - 0.014], [0.0045, zl - 0.016]], { at, s: 'yellow', n: 12 }), 1);
   for (const [a, c] of [[Math.PI, 'white'], [Math.PI / 3, 'yellow'], [-Math.PI / 3, 'yellow']]) k.fine(k => k.ext([[-0.072, 0.0042], [-0.084, 0.0145, 0.004], [-0.14, 0.012, 0.01], [-0.156, 0.0042]], 0.0009,
-    { s: c, b: 0.0003, rr: 0.001, rot: [0, 0, a], at: [0, yb, 0] }), a === Math.PI ? 0 : 1);
-  k.lathe([[0.0045, -0.442], [0.0052, -0.446, 0.001], [0.0052, -0.458, 0.001], [0.0028, -0.468], [0, -0.478]], { at: [0, yb, 0], s: 'steel', n: 12 });
-  k.fine(k => { for (let i = 0; i < 3; i++) k.ext([[-0.447, 0.004], [-0.452, 0.0135, 0.001], [-0.47, 0.004]], 0.0007, { s: 'stainless', b: 0.0002, rr: 0.0005, rot: [0, 0, i / 3 * Math.PI * 2], at: [0, yb, 0] }); });
+    { s: c, b: 0.0003, rr: 0.001, rot: [0, 0, a], at }), a === Math.PI ? 0 : 1);
+  k.lathe([[0.0045, -0.442], [0.0052, -0.446, 0.001], [0.0052, -0.458, 0.001], [0.0028, -0.468], [0, -0.478]], { at, s: 'steel', n: 12 });
+  k.fine(k => { for (let i = 0; i < 3; i++) k.ext([[-0.447, 0.004], [-0.452, 0.0135, 0.001], [-0.47, 0.004]], 0.0007, { s: 'stainless', b: 0.0002, rr: 0.0005, rot: [0, 0, i / 3 * Math.PI * 2], at }); });
 }
 
 // THE MINIGUN (gravy): a hand-held six-barrel rotary gun. The receiver (side plates and their screws; the feeder on its
@@ -721,11 +726,37 @@ function rocketLauncher(k) {
   // the sling loops under the tube
   k.fine(k => { for (const z of [-0.45, 0.165]) { k.box(0.008, 0.008, 0.016, { at: [0, yt - 0.029, z], s: 'steelDk', r0: 0.002 }); k.torus(0.008, 0.0016, { at: [0, yt - 0.04, z], rot: [0, Math.PI / 2, 0], s: 'steelDk', n: 14, rs: 5 }); } });
   // ---- the rocket: the motor's neck out of the tube, the warhead (its yellow band), the nose cone, the fuze probe
-  k.part('mag');
-  k.lathe(q2 ? [[0, -0.6], [0.0195, -0.6], [0.0195, -0.645], [0.042, -0.69], [0.042, -0.765], [0.014, -0.85], [0, -0.851]] : [[0, -0.6], [0.0195, -0.6], [0.0195, -0.645], [0.042, -0.69, 0.006], [0.042, -0.765, 0.004], [0.031, -0.81], [0.014, -0.85, 0.004], [0, -0.851]], { at: [0, yt, 0], s: 'paintGrn', n: 28 });
-  k.fine(k => k.lathe([[0, -0.849], [0.0085, -0.849], [0.0085, -0.895, 0.002], [0.005, -0.905], [0, -0.906]], { at: [0, yt, 0], s: 'stainless', n: 14 }), 1);
-  k.fine(k => { k.lathe([[0.0423, -0.7], [0.0423, -0.712]], { at: [0, yt, 0], s: 'yellow', n: 28 }); k.lathe([[0.0198, -0.62], [0.0198, -0.628]], { at: [0, yt, 0], s: 'yellow', n: 16 }); }, 1);
-  k.fine(k => { for (let i = 0; i < 4; i++) { const a = i / 4 * Math.PI * 2 + Math.PI / 4; k.blk(0.0012, 0.006, 0.03, { at: [Math.sin(a) * 0.0198, yt + Math.cos(a) * 0.0198, -0.63], rot: [0, 0, -a], s: 'steel' }); } });
+  k.part('mag'); warhead(k, yt, 0);
+}
+// the rocket's front along z at height yt (zo along z): what shows out of the launcher's tube (its magazine), and the
+// front of the rocket in flight (WPN.rpg.round)
+function warhead(k, yt, zo) {
+  const at = [0, yt, zo];
+  k.lathe(k.q === 2 ? [[0, -0.6], [0.0195, -0.6], [0.0195, -0.645], [0.042, -0.69], [0.042, -0.765], [0.014, -0.85], [0, -0.851]] : [[0, -0.6], [0.0195, -0.6], [0.0195, -0.645], [0.042, -0.69, 0.006], [0.042, -0.765, 0.004], [0.031, -0.81], [0.014, -0.85, 0.004], [0, -0.851]], { at, s: 'paintGrn', n: 28 });
+  k.fine(k => k.lathe([[0, -0.849], [0.0085, -0.849], [0.0085, -0.895, 0.002], [0.005, -0.905], [0, -0.906]], { at, s: 'stainless', n: 14 }), 1);
+  k.fine(k => { k.lathe([[0.0423, -0.7], [0.0423, -0.712]], { at, s: 'yellow', n: 28 }); k.lathe([[0.0198, -0.62], [0.0198, -0.628]], { at, s: 'yellow', n: 16 }); }, 1);
+  k.fine(k => { for (let i = 0; i < 4; i++) { const a = i / 4 * Math.PI * 2 + Math.PI / 4; k.blk(0.0012, 0.006, 0.03, { at: [Math.sin(a) * 0.0198, yt + Math.cos(a) * 0.0198, -0.63 + zo], rot: [0, 0, -a], s: 'steel' }); } });
+}
+
+// ---- WHAT THE LAUNCHERS AND THE CROSSBOW FIRE, as it flies (WPN[id].round; js/weapons/asset.js wpnRound): the round on
+// the gun (its magazine part) and what the gun hides of it, built round its own middle, nose to -z (it flies nose
+// first: sndguns.js turns it along its path)
+// the rocket: the warhead, then the motor the tube hid, its tail boom, four fins and the nozzle (glowing: it's lit)
+function rocketRound(k) {
+  const zo = 0.598, at = [0, 0, zo];
+  k.part('body'); warhead(k, 0, zo);
+  k.lathe([[0.0195, -0.6], [0.0195, -0.372, 0.002], [0.0125, -0.358, 0.001], [0.0125, -0.302], [0.0158, -0.292, 0.001], [0.0158, -0.287], [0.0106, -0.287], [0.0106, -0.297], [0, -0.297]], { at, s: 'park', n: 20 });
+  k.fine(k => k.lathe([[0.0197, -0.52], [0.0197, -0.528]], { at, s: 'yellow', n: 20 }), 1);
+  k.cyl(0.0104, 0.0008, { at: [0, 0, -0.2955 + zo], s: 'glowAmb', n: 12, ch: 0 });
+  for (let i = 0; i < 4; i++) k.ext([[-0.362, 0.011], [-0.338, 0.047, 0.003], [-0.3, 0.047, 0.002], [-0.293, 0.011]], 0.0014, { s: 'steelDk', b: 0.0004, rr: 0.001, rot: [0, 0, Math.PI / 4 + i * Math.PI / 2], at });
+}
+// the grenade: the 40 mm round's projectile without its case (z 0 = where the case's mouth was): the olive nose, the
+// yellow band, the copper driving band round the base, the base itself
+function grenadeRound(k) {
+  const at = [0, 0, 0.0165];
+  k.part('body');
+  k.lathe([[0, 0.012], [0.0165, 0.012, 0.001], [0.0186, 0.005], [0.0196, 0.001], [0.0196, -0.023], [0.0186, -0.031], [0.0155, -0.037], [0.011, -0.0415], [0.0055, -0.0442], [0, -0.045]], { at, s: 'paintOD', n: 18 });
+  k.fine(k => { k.lathe([[0.0198, -0.003], [0.0198, -0.009]], { at, s: 'yellow', n: 18 }); k.lathe([[0.0199, 0.0045], [0.0199, 0.009]], { at, s: 'copper', n: 18 }); }, 1);
 }
 
 // THE REVOLVER (mustard): a made-up big-bore six-shot double-action revolver with a long barrel. A stainless frame (the
@@ -849,7 +880,7 @@ export const WPN = {
     nodes: { grip_R: { p: [0, 0, 0], rx: -0.44, w: 0.027, d: 0.038, h: 0.11, angle: 0.44 }, grip_L: { p: [0, 0.03, -0.32], kind: 'handguard', w: 0.05, d: 0.06 },
       mag: { p: [0, 0.031, -0.1225], dir: [0, -1, 0] }, sight: { optic: 'scope' }, stock: { p: [0, 0.0, 0.355] } },
     fx: { flash: 0.2, kind: 'brake', casing: '338', smoke: 0.6 } },
-  xbow: { name: 'CROSSBOW', hold: 'rifle', wear: 0.45,
+  xbow: { name: 'CROSSBOW', hold: 'rifle', wear: 0.45, round: (k) => { k.part('body'); boltParts(k, 0, -0.048, 0.2625); },
     build: (k) => crossbow(k),
     pts: { muzzle: [0, 0.068, -0.478], eject: [0.02, 0.05, -0.1], sight: [0, 0.121, 0.128], fore: [0, 0.012, -0.245], magAt: [0, 0.068, -0.26], magDir: [0.3, 1, 0], actK: 'none', actLen: 0, shell: true },
     nodes: { grip_R: { p: [0, 0, 0], rx: -0.44, w: 0.027, d: 0.038, h: 0.11, angle: 0.44 }, grip_L: { p: [0, 0.012, -0.245], kind: 'handguard', w: 0.036, d: 0.14 },
@@ -861,12 +892,12 @@ export const WPN = {
     nodes: { grip_R: { p: [0, 0, 0], rx: -0.44, w: 0.027, d: 0.038, h: 0.11, angle: 0.44 }, grip_L: { p: [0, -0.015, -0.1153], kind: 'vgrip', w: 0.027, d: 0.027 },
       mag: { p: [-0.123, 0.045, -0.03], dir: [-1, -0.5, 0] }, sight: { optic: 'red' } },
     fx: { flash: 0.3, kind: 'rotary', casing: '762', smoke: 0.5 } },
-  scotch: { name: 'GRENADE LAUNCHER', hold: 'rifle', wear: 0.5, build: (k) => launcher(k),
+  scotch: { name: 'GRENADE LAUNCHER', hold: 'rifle', wear: 0.5, build: (k) => launcher(k), round: (k) => grenadeRound(k),
     pts: { muzzle: [0, 0.075, -0.48], eject: [0.04, 0.06, -0.09], sight: [0, 0.162, -0.03], fore: [0, -0.012, -0.32], magAt: [0, 0.041, -0.15], magDir: [-0.4, -1, 0.3], actK: 'cyl', actLen: 0.06, cylAt: [0, 0.041, -0.15], hideMag: true },
     nodes: { grip_R: { p: [0, 0, 0], rx: -0.44, w: 0.027, d: 0.038, h: 0.11, angle: 0.44 }, grip_L: { p: [0, -0.012, -0.3203], kind: 'vgrip', w: 0.027, d: 0.027 },
       mag: { p: [0, 0.041, -0.15], dir: [-0.4, -1, 0.3] }, sight: { optic: 'red' }, stock: { p: [0, 0.042, 0.27] } },
     fx: { flash: 0.5, kind: 'launcher', casing: null, smoke: 0.6 } },
-  rpg: { name: 'ROCKET LAUNCHER', hold: 'shoulder', wear: 0.5, build: (k) => rocketLauncher(k),
+  rpg: { name: 'ROCKET LAUNCHER', hold: 'shoulder', wear: 0.5, build: (k) => rocketLauncher(k), round: (k) => rocketRound(k),
     pts: { muzzle: [0, 0.08, -0.82], eject: [0.02, 0.06, 0.1], sight: [0, 0.154, -0.01], fore: [0, -0.008, -0.26], magAt: [0, 0.08, -0.72], magDir: [0.3, 1, 0], actK: 'none', actLen: 0, shell: true },
     nodes: { grip_R: { p: [0, 0, 0], rx: -0.44, w: 0.027, d: 0.038, h: 0.11, angle: 0.44 }, grip_L: { p: [0, -0.008, -0.2603], kind: 'vgrip', w: 0.027, d: 0.027 },
       mag: { p: [0, 0.08, -0.72], dir: [0.3, 1, 0] }, sight: { optic: 'scope' } },
