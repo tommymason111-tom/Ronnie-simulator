@@ -182,7 +182,7 @@ export function round(em, t) {
   const H = { along: {}, back: {} };
   for (const [S, c] of [['L', cL], ['R', cR]]) { const F = GF[S], wr = glassWrist(em, S, c, tilts[S], S === 'R' ? drink : 0, mouth, F, new THREE.Vector3());
     KC.armTo(em, S, wr, poleOut(yaw, S, 0.9, 0.15), 0, 0);
-    const g = em.prop('pint' + S, pintModel); g.visible = true; setPintLevel(g, S === 'R' ? lvl : 1, tilts[S]); g.userData.hold = { S, at: HOLD_AT[S] };
+    const g = em.prop('pint' + S, pintModel); g.visible = true; setPintLevel(g, S === 'R' ? lvl : 1, tilts[S]); g.userData.hold = { S, at: HOLD_AT[S] }; g.userData.drink = S === 'R' ? drink : 0;
     H.along[S] = KC.toBody(em, F.along); H.back[S] = KC.toBody(em, _v.copy(F.palm).negate()); }
   // (each glass in its hand once the body's moved: on the wrist where it is now, never a frame behind; the thumb round it)
   KC.late(em, () => { for (const S of ['L', 'R']) { const g = em.props['pint' + S], F = GF[S]; if (!g || !g.parent) continue;
@@ -287,7 +287,7 @@ const bandSpec = (rag) => { const V = kitPlan(rag), kH = V.kH;      // (the armb
 };
 // the ball: a classic one, black patches on white (made once, shared)
 let _ballMat = null;
-function ballModel() {
+export function ballModel() {
   const geo = K.geo('con_ball', () => { const g = new THREE.IcosahedronGeometry(0.11, 9), pos = g.attributes.position, col = new Float32Array(pos.count * 3), ico = new THREE.IcosahedronGeometry(1, 0).attributes.position, cen = [];
     for (let i = 0; i < ico.count; i++) { const v = new THREE.Vector3().fromBufferAttribute(ico, i).normalize(); if (!cen.some(c => c.distanceToSquared(v) < 1e-6)) cen.push(v); }
     const a = new THREE.Vector3(), b = new THREE.Vector3(), c = new THREE.Vector3(), m = new THREE.Vector3();
@@ -299,12 +299,12 @@ function ballModel() {
   ball.name = 'conball'; return ball;
 }
 // the goal: posts and bar, the back frame, a real net (its mesh a picture, see-through between the strings)
-const GW = 3.2, GH = 1.6, GD = 1.0;
+export const GW = 3.2, GH = 1.6, GD = 1.0;
 let _netMat = null;
 function netMat() { return _netMat || (_netMat = new THREE.MeshStandardMaterial({ roughness: 0.9, side: THREE.DoubleSide, alphaTest: 0.4,
   map: K.tex('con_net', 64, 64, (g, w, h) => { g.clearRect(0, 0, w, h); g.strokeStyle = '#f4f4f4'; g.lineWidth = 3; g.beginPath(); g.moveTo(0, h / 2); g.lineTo(w / 2, 0); g.lineTo(w, h / 2); g.lineTo(w / 2, h); g.closePath(); g.stroke(); }, { repeat: true }) })); }
 function netPanel(w, h) { return K.geo(`con_netp|${w}|${h}`, () => { const g = new THREE.PlaneGeometry(w, h), uv = g.attributes.uv; for (let i = 0; i < uv.count; i++) uv.setXY(i, uv.getX(i) * w / 0.14, uv.getY(i) * h / 0.14); return g; }); }
-function goalModel() {
+export function goalModel() {
   const g = new THREE.Group(); g.name = 'congoal'; const w = std(0xf6f6f6, { rough: 0.35 }), tube = (r, len) => K.geo(`con_tube|${r}|${len}`, () => new THREE.CylinderGeometry(r, r, len, 14));
   for (const sx of [-1, 1]) { const p = new THREE.Mesh(tube(0.05, GH), w); p.position.set(sx * GW / 2, GH / 2, 0); g.add(p);
     const st = new THREE.Mesh(tube(0.02, Math.hypot(GD, GH)), w); st.position.set(sx * GW / 2, GH / 2, -GD / 2); st.rotation.x = -Math.atan2(GD, GH); g.add(st);

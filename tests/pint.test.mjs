@@ -103,8 +103,13 @@ export default async function () {
         const step = (s) => { for (let t = 0; t < s; t += 1 / 30) { RS.sim(1 / 30); pup.update(1 / 30, pose); } };
         for (let i = 0; i < 100 && !(pup.c && pup.c.rag && pup.c.rag.mesh); i++) { await new Promise(r => setTimeout(r, 100)); step(0.1); }
         step(1); pup.doEmote(em); const r = { far: 0, tiltIdle: 0, tiltDrink: 0, minLvl: 1, n: 0 };
-        for (let t = 0; t < secs; t += 1 / 30) { step(1 / 30); const E = pup.emote; if (!E || !E.glasses) continue;
-          for (const [S, gl] of E.glasses) { const p2 = gl.p; if (!p2.visible) continue; r.n++; if (!gl.wr) continue; r.far = Math.max(r.far, gl.wr.distanceTo(p2.position));      // (from the wrist of the hand round it)
+        for (let t = 0; t < secs; t += 1 / 30) { step(1 / 30); const E = pup.emote; if (!E) continue;
+          // (the glasses the emote player holds for it (holdGlass), and pint.js glasses an emote holds itself: Connor's round
+          // (emotekit/connor.js) grips its own, each saying which hand (userData.hold) and how far it's tipped up to drink)
+          const held = E.glasses ? [...E.glasses].map(([, gl]) => gl) : [];
+          for (const k in E.props || {}) { const p2 = E.props[k], h = p2.userData.hold; if (!h || p2.userData.level == null || held.some(g => g.p === p2)) continue;
+            held.push({ p: p2, wr: pup.c.rag.wrist('lArm' + h.S, new T.Vector3(), new T.Vector3()), drink: p2.userData.drink ?? 0 }); }
+          for (const gl of held) { const p2 = gl.p; if (!p2.visible) continue; r.n++; if (!gl.wr) continue; r.far = Math.max(r.far, gl.wr.distanceTo(p2.position));      // (from the wrist of the hand round it)
             const tilt = Math.acos(Math.min(1, new T.Vector3(0, 1, 0).applyQuaternion(p2.quaternion).y)); if (gl.drink > 0.5) r.tiltDrink = Math.max(r.tiltDrink, tilt); else if (gl.drink === 0) r.tiltIdle = Math.max(r.tiltIdle, tilt);
             r.minLvl = Math.min(r.minLvl, p2.userData.level ?? 1); } }
         res[em] = Object.fromEntries(Object.entries(r).map(([k, v]) => [k, +(+v).toFixed(3)])); pup.dispose(); }

@@ -117,7 +117,7 @@ export class BagOpener {
     // tell everyone (once the room's heard you've got it: the frame after it was grabbed, mpsync.js ownership)
     if (!m.sent && m.frames >= 2) { m.sent = true; if (net && bag.nid) this.mp.bagOut(bag.nid, m.kinds); }
     if (t > 0.3 && !m.rustled) { m.rustled = true; sfx('rustle', bag.pos, 0.9); }      // (the handles coming apart)
-    if (t >= PEEK - 0.05 && !m.dinged) { m.dinged = true; sfx('ding', bag.pos, 0.35); }
+    if (t >= PEEK - 0.05 && !m.dinged) { m.dinged = true; sfx('bag_peek', bag.pos, 0.35); }
     const xr = !!(P.renderer && P.renderer.xr.isPresenting), hs = P.rig.scale.x || 1;
     P.camera.matrixWorld.decompose(_c, _qc, _s);
     _f.set(0, 0, -1).applyQuaternion(_qc); const yaw = Math.atan2(-_f.x, -_f.z); _qy.setFromAxisAngle(AY, yaw);
