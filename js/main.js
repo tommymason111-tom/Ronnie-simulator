@@ -199,6 +199,10 @@ const words = new Words(scene); words.camera = camera;      // (so words can kee
 // someone appearing in front of you for an attack: a puff where they were, a puff where they land, a zap
 Character.onBlink = (from, to) => { try { const W = ['#ffffff', '#d8e4ff', '#b8ffb0', '#f0b440']; crumbs.burst(from.clone().setY(1.0), W, 26, 1.4); crumbs.burst(to.clone().setY(1.0), W, 34, 1.6); sfx('blink', to, 0.7);
   words.show('POOF!', to.clone().setY(2.1), '#ffffff', 0.16, 0.7); } catch (e) {} };
+// (where an attacker mustn't appear: on top of a player. character.js blinkTo)
+Character.crowd = () => { const out = [player.head]; try { for (const p of net.players.values()) if (p.avatar && p.avatar.headPos) out.push(p.avatar.headPos()); } catch (e) {} return out; };
+// (an attack on you holds you still (player.js lockOn): your own emote stops, there and then, on everyone's game)
+player.onLock = () => { const E = selfBody && selfBody.emote; if (E && E.active) { E.stop(); selfBody.emo0 = null; net.send({ t: 'emote', x: 1 }); } };
 for (const gm of room.games || []) gm.words = words;
 const attackFx = new AttackFX(scene, camera, player);
 const tint = new Tint(camera);
@@ -676,6 +680,7 @@ const touch = setupTouch({
   onLook: (dx, dy) => { if (G.over) return;      // (the game's over: you're looking at your receipt)
     if (!player.flatMode) return;
     if (emoteOrbit(dx, dy)) return;      // (your emote's camera: a drag spins it round you instead)
+    if (player.locked) return;      // (someone's attacking you: you watch it. player.js lockOn)
     player.faceGoal = null; player.flatYaw -= dx; player.flatPitch = THREE.MathUtils.clamp(player.flatPitch - dy, -1.35, 1.35);
   },
   onEat: () => { const h = player.flatHolder?.held; if (h && h.def.gun && director.runpub && director.runpub.bar) { director.runpub.bar.toggleFlavour(); return; } if (h) player.flatEat(); },
@@ -2574,6 +2579,22 @@ function noteObstacles() { const obs = [];
 function slideClear(r, up0, obs, downFirst) { const H = viewH(), base = { x0: r.x0, x1: r.x1, y0: r.y0 + up0, y1: r.y1 + up0 }, at = (u) => ({ x0: base.x0, x1: base.x1, y0: base.y0 - u, y1: base.y1 - u }), ok = (u) => { const b = at(u); return b.y0 >= 2 && b.y1 <= H - 2 && !obs.some(q => noteHit(b, q, 14)); };
   let best = 0; if (!ok(0)) for (let d = 8, f = false; d <= H && !f; d += 8) for (const u of downFirst ? [-d, d] : [d, -d]) if (ok(u)) { best = u; f = true; break; }
   return { up: best, r: at(best), clear: ok(best) }; }
+// SOMEONE ELSE'S ATTACK, IN A ROOM (the owner, 2.31.335: "the notification of the attack should come up slightly smaller
+// underneath the eat o meter on the top left. Make sure it doesn't overlap the meter at all"): the biggest card that fits
+// down the left edge under the meter, a gap clear of it and of every other part of the HUD, and never in the clear middle
+// of the screen (x 30-70%, y 30-70%). -> { r: its box in px, pin: where attackfx.js puts it (camera space, 0.75m out) }
+function smallCardSpot() {
+  // (not the ATTACK IN PROGRESS pill: the same attack's news, it steps out of sight while the card's on it, as it does for your own)
+  const na = attackFx.cdEl && attackFx.cdEl.getBoundingClientRect(), isPill = (q) => na && Math.abs(q.x0 - na.left) < 1 && Math.abs(q.y0 - na.top) < 1 && Math.abs(q.x1 - na.right) < 1;
+  const W = viewW(), H = viewH(), m = player.wrist && player.wrist.visible ? wristBox() : null, obs = noteObstacles().filter(q => !isPill(q)), GAP = 8;
+  const ppm = H / (2 * Math.tan(camera.fov * Math.PI / 360) * 0.75), left = Math.max(8, m ? m.x0 : 8), top = Math.max(8, m ? m.y1 + GAP : 8);
+  const mid = { x0: W * 0.3, x1: W * 0.7, y0: H * 0.3, y1: H * 0.7 };
+  // (right under the meter first, as big as fits there; only if nothing fits there, further down the edge)
+  for (const slack of [36, H]) for (let w = Math.min(W * 0.6, 400); w >= 96; w *= 0.9) { const h = w * 0.254 / 0.62;
+    for (let y = top; y + h <= H - 8 && y <= top + slack; y += 6) { const r = { x0: left, x1: left + w, y0: y, y1: y + h };
+      if (noteHit(r, mid, 0) || (m && noteHit(r, m, GAP - 1)) || obs.some(q => noteHit(r, q, 4))) continue;
+      return { r, pin: { x: (left + w / 2 - W / 2) / ppm, y: (H / 2 - (y + h / 2)) / ppm, s: w / (0.62 * ppm) } }; } }
+  return null; }
 function arbitrateNotes(dt = 1 / 60) {
   { const ft = player.flatMode && !renderer.xr.isPresenting ? Math.tan(camera.fov * Math.PI / 360) : 0; for (const c of Character.ALL) if (c.bubble) c.bubble.userData.fovT = ft; }
   // (whose speech bubbles show at all: only those you can see, faded in and out: bubblesight.js)
@@ -2584,7 +2605,8 @@ function arbitrateNotes(dt = 1 / 60) {
   const placed = [], card = attackFx.card && attackFx.card.visible && attackFx.card.parent && attackFx.card.parent.visible; let cardR = null;
   if (!player.flatMode || renderer.xr.isPresenting) { if (banner.visible && card) { banner.visible = false; bannerT = 0; } bubbleDom(Character.ALL, talk, null); return; }      // (in a headset too: the card and a banner are in the same place in front of you)
   const notes3d = [];      // (the 3D notes' boxes: a bubble's page picture never sits over one, its sprite's drawn under it there: bubbledom.js)
-  if (card) { if (banner.visible) { banner.visible = false; bannerT = 0; } const h = document.getElementById('hint'); if (h && h.classList.contains('on')) h.classList.remove('on');
+  if (card && attackFx.cardSmall) { const R = smallCardSpot(); attackFx.cardPin = R ? R.pin : null; if (R) { placed.push(R.r); notes3d.push(R.r); cardR = R.r; } }      // (someone else's attack: under the eat meter)
+  else if (card) { if (banner.visible) { banner.visible = false; bannerT = 0; } const h = document.getElementById('hint'); if (h && h.classList.contains('on')) h.classList.remove('on');
     // (the card may sit in the middle, but never on anything: if it would be, it slides up or down to the nearest clear place)
     let r = meshBox(attackFx.card); const now = r;
     if (r && !renderer.xr.isPresenting) { const ppm = viewH() / (2 * Math.tan(camera.fov * Math.PI / 360) * 0.75), sl = slideClear(r, (attackFx.cardNudge || 0) * ppm, noteObstacles(), false); attackFx.cardNudge = sl.up / ppm; r = sl.r; }
@@ -2602,6 +2624,7 @@ function arbitrateNotes(dt = 1 / 60) {
   // bottom), so it shrinks until there is one)
   let banR = null; if (banner.visible) { const r = noteBox(banner, banner.scale.x, banner.scale.y); banR = r;
     if (r) { const f0 = banner.userData.fit || 1, cx = (r.x0 + r.x1) / 2, cy = (r.y0 + r.y1) / 2, hw = (r.x1 - r.x0) * 0.6 / f0, hh = (r.y1 - r.y0) * 0.6 / f0, obs = noteObstacles(), up0 = banner.userData.nudge ? banner.userData.nudge * r.ppm : 0;
+      if (cardR) obs.push(cardR);      // (someone else's little card, top left)
       let sl = null, f = 1; for (f of [1, 0.85, 0.72, 0.6, 0.5, 0.42]) { sl = slideClear({ x0: cx - hw * f, x1: cx + hw * f, y0: cy - hh * f, y1: cy + hh * f }, up0, obs, true); if (sl.clear) break; }
       banner.userData.fit = f; banner.userData.nudge = sl.up / r.ppm; placed.push(sl.r); placed.push(r); notes3d.push(sl.r, r); } }      // (a slide only moves the banner next frame: keep clear of where it is now too)
   // RONNIE'S CAPTION (ronnie.js finds it a gap every 0.3s): a card or banner that's come up on it since, with nowhere clear
@@ -2684,7 +2707,7 @@ function exitGame(to = 'title', o = {}) {
   step('tvs', () => { if (tvs && tvs.el) { tvs.el.pause(); tvs.el.removeAttribute('src'); } });
   step('map', () => { if (roamMap) { roamMap.dispose(); roamMap = null; } });
   step('sound', () => { stopLocoMusic(); bossMusic(false); weatherSound({}); setMuffle(0); setHush(false); setRush(false); setPitchScale(1); setMuted(false); stopAmbience(); endAmbience(); try { window.speechSynthesis && speechSynthesis.cancel(); } catch (e) {} });
-  step('services', () => { juice.reset(); quality.detach(); stopNarrator(); stopRonnie(); haptics.hook(null, null); if (haptics.hookShake) haptics.hookShake(null); Character.onBlink = null; Gait.onLand = null;
+  step('services', () => { juice.reset(); quality.detach(); stopNarrator(); stopRonnie(); haptics.hook(null, null); if (haptics.hookShake) haptics.hookShake(null); Character.onBlink = null; Character.crowd = null; Gait.onLand = null;
     Character.hearers = null; FLOOR.at = null; MPSync.cur = null; resetYou(); offFaceLoad(faceLanded); xrRestore(GAME.xr); GAME.xr = null; forgetWorld(); sightReset(); voicesReset(); forgetSigns(); bubbleReset(); });
   // (the level and everything else this game drew, let go of on the graphics chip; then the world taken apart, so
   // nothing that still looks at it (a cache, a list) finds it in one piece)

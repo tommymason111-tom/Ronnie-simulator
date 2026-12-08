@@ -24,7 +24,6 @@ const PHONE_UI = typeof navigator !== 'undefined' && (/iPhone|iPad|iPod|Android/
 
 const _v = new THREE.Vector3(), _v2 = new THREE.Vector3(), _vTop = new THREE.Vector3(), _WUP = new THREE.Vector3(0, 1, 0), _q = new THREE.Quaternion(), _q2 = new THREE.Quaternion();
 export const KO_IMPULSE = 6;          // N·s — anything harder than this knocks someone out
-export const ATK_GRACE = 1.5;       // s after an attack ends that its attacker still can't be hit (the get-away)
 
 let starTex = null;
 
@@ -158,12 +157,14 @@ export class Character {
   // drawn bigger (a player's stage, an emote's stretch, the boss): where a speech bubble's tail points
   headTop(out) { const r = this.rag; r.pos('head', out); out.y += r.tip('head', _v2).distanceTo(out); return r.drawn ? r.drawn(out) : out; }
   get down() { return this.state === 'ko' || this.state === 'recover' || this.state === 'grabbed' || this.state === 'clinging'; }
-  // (the owner, 2.31.219: "If someone's attacking you you shouldn't be able to hit them". From the walk-up and the card
-  // through the move to a moment after (the get-away), the one attacking you can't be slapped, punched, hit with food or
-  // grabbed: it passes them by with a WHIFF. A joining player's game is told by the host's snapshot (netAtk). Dylan
-  // hanging off your hand is the exception: shaking or slapping him off is how you get out of it)
-  get attackImmune() { if (this.state === 'clinging' || this.disposed) return false; return this.netDriven ? !!this.netAtk : (this.atkUntil || 0) > this.t; }
-  get attackingNow() { return this.state === 'act' ? !!this.attack && !this.bossMinion : !!this.busyAttacking; }
+  // (the owner, 2.31.219: "If someone's attacking you you shouldn't be able to hit them". From the moment they appear in
+  // front of you, through the card and the move, the one attacking you can't be slapped, punched, hit with food or
+  // grabbed: it passes them by with a WHIFF. The moment the attack's over (you're let go: player.js lockOn) they can be:
+  // no get-away (the owner, 2.31.335: "once the attack is finished you should be able to hit the attacker straight
+  // away"). A joining player's game is told by the host's snapshot (netAtk). Dylan hanging off your hand is the
+  // exception: shaking or slapping him off is how you get out of it)
+  get attackImmune() { if (this.state === 'clinging' || this.disposed) return false; return this.netDriven ? !!this.netAtk : this.attackingNow; }
+  get attackingNow() { return this.state === 'act' && (!this.attack || this.bossMinion) ? false : !!this.busyAttacking; }
   get busy() { return this.down || this.state === 'act' || this.state === 'windup' || this.state === 'throw'; }
 
   // ---------------- speech ----------------
@@ -488,7 +489,6 @@ export class Character {
   update(dt, ctx) {
     const r = this.rag;
     this.t += dt; this.stateT += dt;
-    if (!this.netDriven && this.attackingNow) this.atkUntil = this.t + ATK_GRACE;
     if (this.benched) { this.rag.setMode('anim', 0); this.rag.root.set(0, -50, -60); this.rag.animate(dt); this.rag.sync(); return; }    // (a player is being him in multiplayer)
     if (this.netDriven) { this.netUpdate(dt); return; }
     if (this.slapCool > 0) this.slapCool -= dt;
@@ -638,17 +638,27 @@ export class Character {
     return dir;
   }
   // Appear right in front of someone (an attack starting): no walking over, so no time wasted and no getting stuck on the
-  // furniture on the way. The spot is the nearest clear one in front of them (then off to the sides, then behind),
-  // in sight of them, `dist` away. Returns false if there isn't one (they walk over like before)
+  // furniture on the way (the owner, 2.31.335: "the attackers ... just teleport in front of the person they're attacking").
+  // The spot is the nearest clear one in front of them (then off to the sides, then behind), in sight of them, `dist`
+  // away: on the walkable grid (nav.js: walls, furniture and the level's edges, padded by a body width) and not on top
+  // of anyone else. Failing all that, the nearest clear spot of all. Facing them. Returns false only with nowhere at all
   blinkTo(head, fwd, dist) {
-    const nav = this.room.nav, d = Math.max(0.9, dist || 1), fx = fwd && Math.hypot(fwd.x, fwd.z) > 0.01 ? fwd.x / Math.hypot(fwd.x, fwd.z) : 0, fz = fwd && Math.hypot(fwd.x, fwd.z) > 0.01 ? fwd.z / Math.hypot(fwd.x, fwd.z) : -1;
-    const ok = (x, z) => { if (!nav) return true; const k = nav.idx(x, z); if (k < 0 || !nav.free[k]) return false; return nav.clear(new THREE.Vector2(head.x, head.z), new THREE.Vector2(x, z)); };
-    for (const dd of [d, d * 0.8, d * 1.25]) for (const a of [0, 0.45, -0.45, 0.9, -0.9, 1.4, -1.4, 2.2, -2.2, Math.PI]) {
+    const nav = this.room.nav, d = Math.max(0.9, dist || 1), fl = fwd ? Math.hypot(fwd.x, fwd.z) : 0, fx = fl > 0.01 ? fwd.x / fl : 0, fz = fl > 0.01 ? fwd.z / fl : -1;
+    const crowd = []; for (const o of Character.ALL || []) if (o !== this && !o.disposed && !o.benched && o.rag && o.rag.mesh) crowd.push(o.pos.clone());
+    try { if (Character.crowd) for (const q of Character.crowd() || []) if (Math.hypot(q.x - head.x, q.z - head.z) > 0.3) crowd.push(q); } catch (e) {}      // (the other players: main.js)
+    const roomy = (x, z) => crowd.every(q => Math.hypot(q.x - x, q.z - z) > 0.55);
+    const cell = (x, z) => { const k = nav.idx(x, z); return k >= 0 && !!nav.free[k]; };
+    const free = (x, z) => !nav || (cell(x, z) && cell(x + 0.15, z) && cell(x - 0.15, z) && cell(x, z + 0.15) && cell(x, z - 0.15));      // (a body's width clear all round, not just the point)
+    const seen = (x, z) => !nav || nav.clear(new THREE.Vector2(head.x, head.z), new THREE.Vector2(x, z));
+    const put = (x, z) => { const from = this.pos.clone(); this.rag.placeAt(x, z, Math.atan2(head.x - x, head.z - z)); this.chase = null; this.path = null; this.netPop = true;
+      this.blinkHead = { x: head.x, z: head.z }; Character.onBlink && Character.onBlink(from, new THREE.Vector3(x, 0, z)); return true; };
+    const ANG = [0, 0.35, -0.35, 0.7, -0.7, 1.05, -1.05, 1.4, -1.4, 1.8, -1.8, 2.2, -2.2, 2.7, -2.7, Math.PI];
+    for (const pass of [0, 1, 2]) for (const dd of [d, d * 0.8, d * 1.25, d * 1.6, Math.max(0.75, d * 0.65)]) for (const a of ANG) {
       const c = Math.cos(a), sn = Math.sin(a), x = head.x + (fx * c - fz * sn) * dd, z = head.z + (fx * sn + fz * c) * dd;
-      if (!ok(x, z)) continue;
-      const from = this.pos.clone(); this.rag.placeAt(x, z, Math.atan2(head.x - x, head.z - z)); this.chase = null; this.path = null;
-      Character.onBlink && Character.onBlink(from, new THREE.Vector3(x, 0, z));
-      return true; }
+      // (first: clear, in sight and nobody there; then let the crowd go; then not in sight, e.g. they're stood in a gap)
+      if (!free(x, z) || (pass < 2 && !seen(x, z)) || (pass < 1 && !roomy(x, z))) continue;
+      return put(x, z); }
+    if (nav) { const k = nav.nearestFree(head.x + fx * d, head.z + fz * d); if (k >= 0) { const c = nav.center(k); return put(c.x, c.y); } }
     return false;
   }
   // Follow a nav path toward a moving goal (Ronnie), re-planning a few times a second; returns the distance left.

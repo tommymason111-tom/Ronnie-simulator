@@ -524,6 +524,7 @@ export class Director {
     if (this.mp && this.mp.on && this.mp.host) this.mp.net.send({ t: 'announce', who: who.id, key, target: vs, targetId: who.mpTarget && who.mpTarget.id });
     const tid = who.mpTarget && who.mpTarget.id; this.showAnnounce(who, key, tid ? vs : (this.mp && this.mp.on ? 'YOU' : null));
     if (!tid) this.faceAttacker(who);
+    if (!tid && g.player && !(g.player.atkLocks || []).some(l => l.key === 'npc_' + who.id)) this.lockMe(who, key);      // (Tommy's own trip, not started by launch: held all the same)
     // (Tommy's trip and Noah's tackle land when they reach you, a few seconds on: you stand still and keep facing them until they do, not walking about
     // with your back to them. The hit puts the frozen time right for the knockdown, stun())
     if (!tid && (key === 'trip' || key === 'tackle') && g.player && g.player.fx) { g.player.fx.frozen = Math.max(g.player.fx.frozen || 0, ANNOUNCE_T + 4.5); this.hold = { who, until: performance.now() + (ANNOUNCE_T + 5) * 1000 }; }
@@ -700,8 +701,19 @@ export class Director {
     const { c, attack } = pick;
     const ok = c === this.g.tommy ? c.startTrip() : c.intervene(attack.key);
     if (ok) { if (this.mp && this.mp.on && this.mp.host) this.mp.pickTarget(c); else if (this.g.fx && this.g.fx.coming) this.g.fx.coming(c); }
+    if (ok && !(c.mpTarget && c.mpTarget.id)) this.lockMe(c, attack.key);      // (it's you they're after: held still, watching. Someone else in a room: their own game holds them, mpsync.js on_coming)
     if (ok) this.markUsed(c, attack.key);      // counts as their go from the moment they're picked
     return ok;
+  }
+  // you're held still facing them from the moment they appear until their attack's over (player.js lockOn): their
+  // card, the wait while it's up, the move. Let go the moment it ends, or they're gone, the game's over, a mode
+  // without attacks has taken over, or the hard stop
+  lockMe(who, key) {
+    const P = this.g.player; if (!P || !P.lockOn || !who || !who.headPos) return;
+    const v = new THREE.Vector3(), G = this.g.G;
+    P.lockOn('npc_' + who.id, () => {
+      if (who.disposed || who.benched || (G && G.over) || (who.mpTarget && who.mpTarget.id) || this.imposter || this.prophunt || this.snd || this.boss) return null;
+      return !who.down && (who.busyAttacking || (this.pending && this.pending.who === who)) ? who.headPos(v) : null; }, key === 'oasis' ? 26 : 16);
   }
   // only the attack itself (walk up, pop-up, the move) holds the clock; follow-ups like
   // Oliver filming or Harry's food passes carry on while the next countdown runs

@@ -404,7 +404,7 @@ export class Ragdoll {
     // emote paint: dye the hair (dark texels on the top of the head), turn the skin orange, put a navy coat on (clothes
     // between the knees and the neck), all from the model's own texture. Heights are bind-pose fractions of the model.
     geo.computeBoundingBox(); const bb = geo.boundingBox, hgt = bb.max.y - bb.min.y;
-    const paint = this.paint = { uOrange: { value: 0 }, uHair: { value: 0 }, uHairCol: { value: new THREE.Color(0x39ff14) }, uCoat: { value: 0 }, uCoatCol: { value: new THREE.Color(0x14213d) },
+    const paint = this.paint = { uGrey: { value: 0 }, uOrange: { value: 0 }, uHair: { value: 0 }, uHairCol: { value: new THREE.Color(0x39ff14) }, uCoat: { value: 0 }, uCoatCol: { value: new THREE.Color(0x14213d) },
       uHairY: { value: bb.max.y - hgt * 0.065 }, uCoatY: { value: new THREE.Vector2(bb.min.y + hgt * 0.3, bb.min.y + hgt * 0.84) } };
     this.paintBB = { min: bb.min.y, h: hgt };
     // (eyeballs baked into the model, e.g. Tommy's (tools/tommy_eyes.py): their picture is the corner of his texture below
@@ -413,7 +413,7 @@ export class Ragdoll {
     mat.onBeforeCompile = (sh) => {
       Object.assign(sh.uniforms, paint);
       sh.vertexShader = sh.vertexShader.replace('#include <common>', '#include <common>\nvarying float vBindY;').replace('#include <begin_vertex>', '#include <begin_vertex>\nvBindY = position.y;');
-      sh.fragmentShader = sh.fragmentShader.replace('#include <common>', '#include <common>\nvarying float vBindY; uniform float uOrange, uHair, uHairY, uCoat; uniform vec3 uHairCol, uCoatCol; uniform vec2 uCoatY;')
+      sh.fragmentShader = sh.fragmentShader.replace('#include <common>', '#include <common>\nvarying float vBindY; uniform float uOrange, uHair, uHairY, uCoat, uGrey; uniform vec3 uHairCol, uCoatCol; uniform vec2 uCoatY;')
         .replace('#include <map_fragment>', `#include <map_fragment>
         #ifdef RS_EYEV
         if (uOrange + uHair + uCoat > 0.0 && (vMapUv.y < RS_EYEV || vMapUv.x > RS_EYEU)) {
@@ -427,8 +427,10 @@ export class Ragdoll {
           c = mix(c, vec3(1.0, 0.17, 0.01) * (0.45 + lum * 1.1), uOrange * mix(0.8, 1.0, skin));
           c = mix(c, uHairCol * (0.75 + lum * 2.0), hair);
           c = mix(c, uCoatCol * (0.7 + lum * 0.8), coat);
-          diffuseColor.rgb = c; }`)
-        .replace('#include <emissivemap_fragment>', '#include <emissivemap_fragment>\n        totalEmissiveRadiance = mix(totalEmissiveRadiance, diffuseColor.rgb * 0.3, clamp(uOrange + uHair + uCoat, 0.0, 1.0));');
+          diffuseColor.rgb = c; }
+        // (just hit by another player in a room: a grey blink while they can't be hit again. mpsync.js guardFlash)
+        if (uGrey > 0.0) { float gl = dot(diffuseColor.rgb, vec3(0.299, 0.587, 0.114)); diffuseColor.rgb = mix(diffuseColor.rgb, vec3(0.42 + gl * 0.5), uGrey); }`)
+        .replace('#include <emissivemap_fragment>', '#include <emissivemap_fragment>\n        totalEmissiveRadiance = mix(totalEmissiveRadiance, diffuseColor.rgb * 0.3, clamp(uOrange + uHair + uCoat, 0.0, 1.0));\n        totalEmissiveRadiance = mix(totalEmissiveRadiance, vec3(0.32), uGrey * 0.7);');
     };
 
     charMat(mat);      // (ULTRA's skin and cloth detail: quality.js)

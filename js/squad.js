@@ -899,7 +899,7 @@ export class SquadMember extends Character {
   // ---------------------------------------------------------------------------
   intervene(key = null) {
     if (this.down || this.state === 'act') return false;
-    this.state = 'act'; this.stateT = 0; this.phase = 0; this.blinked = false;
+    this.state = 'act'; this.stateT = 0; this.phase = 0; this.blinked = false; this.blinkOk = false; this.blinkHead = null;
     this.attack = key || { ian: 'bbq', dylan: 'oasis', ben: 'turkey' }[this.id] || null;
     this.say(this.attack === 'rod' ? 'Hold still, Ronnie, I\'ve caught bigger than you up the lake! Well. No I haven\'t.' : this.attack === 'oasis' ? 'Right, Ronnie. Sit down. Don\'t Look Back in Anger. Then the B-sides. ALL the B-sides.' : 'intervene', 4);
     this.actStart && this.actStart();
@@ -927,7 +927,7 @@ export class SquadMember extends Character {
     return true;
   }
 
-  get busyAttacking() { return this.state === 'act' && (this.approach > 0 || this.announceT > 0 || this.signT > 0 || (this.id === 'noah' && this.stateT < 5) || this.attack === 'bbq'); }
+  get busyAttacking() { return this.state === 'act' && (this.approach > 0 || this.announceNow || this.announceT > 0 || this.signT > 0 || (this.id === 'noah' && this.stateT < 5) || this.attack === 'bbq'); }
 
   // ---------------- attack props & poses ----------------
   startAttackProps() {
@@ -1059,16 +1059,19 @@ export class SquadMember extends Character {
     const r = this.rag, g = this.game;
     this.setIdlePose(this.t);
     const done = () => { this.state = 'idle'; this.stateT = 0; this.nextMove = 3; this.onEvent && this.onEvent('acted', this); };
-    // Noah's tackle (a charge: he appears a few strides away, then runs at you) and Aidan W's knee (he's suddenly right
-    // there, telling you all about it): no long walk over for them either
-    if (!this.blinked && (this.attack === 'tackle' || this.attack === 'knee')) { this.blinked = true; this.blinkTo(ctx.head, ctx.fwd, this.attack === 'tackle' ? 5 : 1.2); }
+    // EVERY attack starts with them appearing right in front of whoever they're attacking, facing them (the owner,
+    // 2.31.335: "It takes too long for the attackers to get to people ... just teleport in front of the person"): no
+    // walk, run or chase over. Noah's tackle is a short charge from a couple of strides; Aidan W's knee right there
+    const want = this.attack === 'tackle' ? 1.8 : this.attack === 'knee' ? 1.2 : this.approach;
+    if (!this.blinked && want) { this.blinked = true; this.blinkDist = want; this.blinkOk = this.blinkTo(ctx.head, ctx.fwd, want); }
+    // (in a room the host sees where the target was a moment ago: if they turn out to be somewhere else by the time
+    // their own game has them held still, straight back in front of them)
+    { const bh = this.blinkHead; if (this.blinkOk && bh && (this.approach || this.announceT > 0) && this.stateT < 1.5 && !(this.attack === 'tackle' && this.stateT > 0) && Math.hypot(ctx.head.x - bh.x, ctx.head.z - bh.z) > 0.7) this.blinkTo(ctx.head, ctx.fwd, this.blinkDist); }
     if (this.announceNow) { this.announceNow = false; this.stateT = 0; this.arriveT = 0.35;
       this.announceT = ANNOUNCE_T; g.announce && g.announce(this, this.attack); }
     if (this.approach) {
-      // they appear right in front of whoever they're attacking (no walking over: quicker, and nothing to get stuck on)
-      if (!this.blinked) { this.blinked = true; this.blinkTo(ctx.head, ctx.fwd, this.approach); }
-      // (if there was nowhere clear to appear: run over along a proper path round the furniture, then square up)
-      const d = this.chaseTo(ctx.head.x, ctx.head.z, dt, 5.2, this.approach);      // (a sprint from far off, a jog as they get close: chaseTo slows them as they arrive)
+      // (only if there was nowhere at all to appear (never on a real map): run over along a path round the furniture)
+      const d = this.blinkOk ? 0 : this.chaseTo(ctx.head.x, ctx.head.z, dt, 5.2, this.approach);
       if (d > this.approach && this.stateT < 14) { if (Math.random() < dt * 0.25 && this.speakT <= 0) this.say(['RONNIE!', 'Oi! Ron!', 'Don\'t you move!', 'Stay there, Ronnie!', 'Right, you!'][Math.floor(Math.random() * 5)], 3); return; }
       this.chase = null; this.approach = 0; this.stateT = 0; this.arriveT = 0.35;
       this.announceT = ANNOUNCE_T;                         // the pop-up first...

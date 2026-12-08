@@ -232,6 +232,7 @@ export class Net {
       const r2 = (v) => Math.round(v * 100) / 100;      // (head and hands to the millimetre, which way you're looking to 1/100)
       const m = { t: 'p', c: this.char || 'ronnie', h: [r(P.head.x), r(P.head.y), r(P.head.z)], q: [r2(q.x), r2(q.y), r2(q.z), r2(q.w)], l: [r(hands[1].x), r(hands[1].y), r(hands[1].z)], rh: [r(hands[0].x), r(hands[0].y), r(hands[0].z)], s: r(P.scale), st: G.stage, flat: P.flatMode ? 1 : 0 };
       // (watching your own emote from out front in VR: everyone else still sees you where you were standing)
+      if (P.guardT > 0) m.gd = 1; else if (P.guardWait) m.gd = 2;      // (just hit by another player: can't be hit again yet, and blinking grey once you're up. player.js hurtByPlayer)
       const H = P.vrEmoteHold; if (H) { m.h = H.h.map(r); m.q = H.q.map(r2); m.l = H.l.map(r); m.rh = H.rh.map(r); m.flat = 0; }
       // hand tracking (only if you're actually using it): how bent each finger is, 10 characters for both hands. (Called
       // fc: the room marks every message with who sent it as f, which would overwrite it and lose where you are)

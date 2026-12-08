@@ -165,6 +165,7 @@ export class MPSync {
   }
   // a joining player's game: the host's people and food replace ours
   becomeClient() {
+    if (this.player && this.player.unlockAll) this.player.unlockAll();
     const { items, director } = this;
     // (how much food the mode keeps about is left as the mode set it: a guest's game never tops up anyway (clientMode). Swapped for
     // 0 here and put back from the first game's when hosting came over, the new host filled Run the Pub with 150 pints)
@@ -183,6 +184,7 @@ export class MPSync {
   // the food we were shown is real food, the squad we were shown come to life, the game carries on
   becomeHost() {
     const { items, director } = this; if (!director.remote) return;
+    if (this.player && this.player.unlockAll) this.player.unlockAll();      // (an attack on us from the old host's squad: over)
     director.remote = false; items.clientMode = false;
     for (const it of items.items) if (it.netMirror) {
       it.netMirror = false; if (it.netT) { it.pos.copy(it.netT.p); it.obj.quaternion.copy(it.netT.q); } it.netT = null; it.prev.copy(it.pos);
@@ -207,6 +209,7 @@ export class MPSync {
     if (bench) { T.attacks = false; T.directed = false; }
     this.ownership(dt);
     if (this.host) { this.hostUpdate(dt); this.holdGrabs(dt); } else { this.clientUpdate(dt); this.grabMoves(dt); }
+    this.guardFlash(dt);
     this.punches();
     this.placeHeld();
   }
@@ -241,7 +244,10 @@ export class MPSync {
       if (!c.rag || !c.rag.list) continue;
       if (!full && (ci + this.snapN) % 2) continue;      // (each person's whole body 10 times a second, half of them in each snapshot: the same as before, sent twice as often)
       if (c.id.startsWith('p') && !this.sentDefs.has(c.id) && SQUAD[c.id]) { this.sentDefs.add(c.id); this.net.send({ t: 'def', id: c.id, def: SQUAD[c.id] }); }
-      const a = [c.id, (c.rag.mode === 'ragdoll' ? 1 : 0) | (c.attackImmune ? 2 : 0)];      // (bit 2: attacking someone, so nobody can hit them)
+      // (bit 2: attacking someone, so nobody can hit them. Bit 4: their attack's on, so its target is held still
+      // (on_coming). Bit 8: they've just appeared in front of someone (character.js blinkTo): everyone's game puts them
+      // there in one go, no slide. Older games read only bits 1 and 2)
+      const a = [c.id, (c.rag.mode === 'ragdoll' ? 1 : 0) | (c.attackImmune ? 2 : 0) | (c.busyAttacking ? 4 : 0) | (c.netPop ? 8 : 0)]; c.netPop = false;
       for (const p of c.rag.list) { const b = p.body; a.push(q3(b.position.x), q3(b.position.y), q3(b.position.z), q2(b.quaternion.x), q2(b.quaternion.y), q2(b.quaternion.z), q2(b.quaternion.w)); }
       const key = a.join(','); if (!full && this.lastChar.get(c.id) === key) continue; this.lastChar.set(c.id, key);      // (not moved: not sent)
       chars.push(a);
@@ -264,8 +270,9 @@ export class MPSync {
     for (const it of this.items.items) {
       if (it.dead || it.heldBy || it.resting || !(it.thrownByPlayer || it.incoming) || it.vel.lengthSq() < 4) continue;
       for (const p of this.net.players.values()) { const av = p.avatar; if (!av || it.thrower === p.id) continue;
+        if (it.thrownByPlayer && p.pose && p.pose.gd) continue;      // (just hit by a player: their grace, player.js hurtByPlayer. It flies through)
         const hd = av.headPos(); if (it.pos.distanceTo(hd) < 0.22 + it.radius || it.pos.distanceTo(_v.copy(hd).add({ x: 0, y: -0.45, z: 0 })) < 0.3 + it.radius) {
-          this.net.send({ t: 'hitby', to: p.id, veg: it.def.veg ? 1 : 0, v: [q2(it.vel.x), q2(it.vel.z)], type: it.type });
+          this.net.send({ t: 'hitby', to: p.id, veg: it.def.veg ? 1 : 0, v: [q2(it.vel.x), q2(it.vel.z)], type: it.type, pl: it.thrownByPlayer ? 1 : 0 });      // (pl: a player threw it)
           this.words.show('SPLAT!', it.pos.clone().add({ x: 0, y: 0.2, z: 0 }), '#ff9a36', 0.16, 0.9); sfx('splat', it.pos, 0.7);
           it.vel.multiplyScalar(-0.25); it.thrownByPlayer = false; it.incoming = false; break; } }
     }
@@ -336,7 +343,9 @@ export class MPSync {
       c.netDriven = true;
       const tg = c.netTarget || (c.netTarget = []);
       for (let i = 0; i < c.rag.list.length; i++) { const o = 2 + i * 7; tg[i] = a.slice(o, o + 7); }
-      c.netRag = a[1] & 1; c.netAtk = !!(a[1] & 2);
+      c.netRag = a[1] & 1; c.netAtk = !!(a[1] & 2); c.netHold = !!(a[1] & 4);
+      if (a[1] & 8) { const r = c.rag, pi = r.list.indexOf(r.parts.pelvis), to = tg[pi]; if (to) { const from = c.pos.clone(); for (const q of r.list) q.netInit = false;      // (popped up somewhere: straight there, with the poof)
+        if (Math.hypot(to[0] - from.x, to[2] - from.z) > 0.5) Character.onBlink && Character.onBlink(from, new THREE.Vector3(to[0], 0, to[2])); } }
     }
     if (m.full) for (const c of this.cast.slice(1)) if (!seen.has(c.id)) { c.dispose(); this.cast.splice(this.cast.indexOf(c), 1); }
     // the food
@@ -380,7 +389,7 @@ export class MPSync {
     const pick = t[0]; this.lastHit.set(pick.id || 'host', performance.now());
     c.mpTarget = pick.id ? pick : null;
     const label = pick.id ? pick.name : (this.net.name || 'the host');
-    this.net.send({ t: 'coming', who: c.id, target: pick.id, name: label });
+    this.net.send({ t: 'coming', who: c.id, target: pick.id, name: label, lk: 1 });      // (lk: they're held still for it, on_coming. Older games ignore it)
     this.fx && this.fx.coming(c, pick.id ? label : null);
     return pick;
   }
@@ -398,11 +407,31 @@ export class MPSync {
     if (mine) this.director.faceAttacker && this.director.faceAttacker(who);
     // (someone else is getting it: a target over their head. No targetId: it's the host)
     if (!mine && this.fx && this.fx.markTarget) { const pl = () => m.targetId ? this.net.players.get(m.targetId) : [...this.net.players.values()].find(p => p.host); this.fx.markTarget(() => { const p = pl(); return p && p.avatar && p.avatar.headPos ? p.avatar.headPos() : null; }, who.name || m.who, (SQUAD[m.who] && SQUAD[m.who].color) || '#ff1744', 7); } }
-  on_coming(m) { if (this.host) return; const c = this.cast.find(x => x.id === m.who); if (!c) return; const mine = m.target === this.net.id; this.fx && this.fx.coming(c, mine ? null : m.name); }
+  on_coming(m) { if (this.host) return; const c = this.cast.find(x => x.id === m.who); if (!c) return; const mine = m.target === this.net.id; this.fx && this.fx.coming(c, mine ? null : m.name);
+    if (mine && m.lk) this.lockOn(c); }
+  // it's you they're after: held still facing them (player.js lockOn) while the host's snapshots say their attack's on
+  // (bit 4). Let go as soon as one says it's over, or none has said it's on within 3s (it never started), they're gone,
+  // or the host's changed (becomeHost / becomeClient: their attack went with the old host)
+  lockOn(c) {
+    const P = this.player; if (!P || !P.lockOn || !c.headPos) return;
+    const v = new THREE.Vector3(); let seen = false;
+    P.lockOn('npc_' + c.id, (L) => { if (c.disposed || !c.netDriven || !this.on || this.host) return null;
+      if (c.netHold) seen = true; else if (seen || L.t > 3) return null;
+      return c.headPos(v); }, c.id === 'dylan' ? 26 : 16);
+  }
 
+  // everyone in their grace after a hit (their pose's gd 1: player.js hurtByPlayer) blinks grey, 7 times a second: one
+  // number in their body's own shader (ragdoll.js uGrey), nothing rebuilt, the same on all 20
+  guardFlash(dt) {
+    const k = 0.5 + 0.5 * Math.sin((this.gfT = (this.gfT || 0) + dt) * Math.PI * 2 * 7);
+    for (const p of this.net.players.values()) { const c = p.avatar && p.avatar.c, pt = c && c.rag && c.rag.paint; if (!pt || !pt.uGrey) continue;
+      pt.uGrey.value = p.pose && p.pose.gd === 1 ? 0.12 + 0.5 * k : 0; }
+  }
   // ------------------------------------------------------------------ getting hit by food, punching each other
   on_hitby(m) {
-    const P = this.player; sfx('splat', P.head, 1);
+    const P = this.player; if (m.pl && P.guarded) return;      // (a player's throw, in your grace after a hit: it can't touch you)
+    if (m.pl && P.hurtByPlayer) P.hurtByPlayer();
+    sfx('splat', P.head, 1);
     this.words.show(m.veg ? 'BLEURGH!' : 'SPLAT!', P.head.clone().addScaledVector(P.fwd, 0.6), m.veg ? '#a8d08d' : '#ff9a36', 0.14, 1);
     P.rig.position.x += (m.v[0] || 0) * 0.03; P.rig.position.z += (m.v[1] || 0) * 0.03;
     juice.flash(m.veg ? 0x5ad45a : 0xff8a1e, 0.45, 0.5, 'hitby'); juice.shake(0.45, 'hitby');      // (it hit YOU: a splat of colour over the view, a jolt)
@@ -418,7 +447,9 @@ export class MPSync {
   punch(p, vel, at) {
     if (this.noPunch) return;
     if (!roomNum('pvp')) { this.words.show('NO PUNCHING IN THIS ROOM', at.clone().add({ x: 0, y: 0.25, z: 0 }), '#f0b440', 0.1, 1.2); return; }      // (the host set PUNCH EACH OTHER: OFF)
-    this.punchCool = 0.5;
+    this.punchCool = 0.5; if (this.player.endGuard) this.player.endGuard();      // (you've gone for someone: your own grace after a hit is over)
+    // (in their grace after a hit (their pose says so, player.js hurtByPlayer): it goes straight through them)
+    if (p.pose && p.pose.gd) { sfx('whoosh', at, 0.7); this.words.show('WHIFF!', at.clone().add({ x: 0, y: 0.25, z: 0 }), '#cfd8dc', 0.16, 0.9); return; }
     // (sent to everyone: the one who got hit falls over on their own screen, everyone else sees them go flying)
     this.net.send({ t: 'punch', side: vel.side || 'R', target: p.id, v: [q2(vel.x), q2(vel.z)], s: q2(vel.length()), at: [q2(at.x), q2(at.y), q2(at.z)] });
     sfx('punch', at, 1); this.sfxOut('thwack', at, 1); this.words.show(vel.length() > 3.5 ? 'KAPOW!' : 'POW!', at.clone().add({ x: 0, y: 0.25, z: 0 }), '#ff5a36', 0.2, 1);
@@ -429,8 +460,11 @@ export class MPSync {
     if (!roomNum('pvp')) return;
     const v = new THREE.Vector3(m.v[0] || 0, 0, m.v[1] || 0);
     if (from && from.avatar && from.avatar.swing) from.avatar.swing(m.side || 'R');          // the puncher throws the punch
-    if (m.target && m.target !== this.net.id) { this.knockAvatar(this.net.players.get(m.target), v, m.s || 3, m.at && new THREE.Vector3(...m.at)); return; }
+    if (m.target && m.target !== this.net.id) { const tp = this.net.players.get(m.target); if (tp && tp.pose && tp.pose.gd) return;      // (in their grace: they don't go over)
+      this.knockAvatar(this.net.players.get(m.target), v, m.s || 3, m.at && new THREE.Vector3(...m.at)); return; }
     const P = this.player, s = m.s || 3, d = { x: m.v[0] || 0, z: m.v[1] || 0 };
+    if (P.guarded) return;      // (in your grace after the last hit: it can't touch you)
+    if (P.hurtByPlayer) P.hurtByPlayer();
     sfx('punch', P.head, 1); track('ouch'); this.words.show('OOF!', P.head.clone().addScaledVector(P.fwd, 0.5), '#ff5a36', 0.16, 1);
     if (s > 3.2) juice.knock('punched'); else { juice.flash(0xff3030, 0.45, 0.5, 'punched'); juice.shake(0.6, 'punched'); }
     if (s > 3.2 && P.knockDown) P.knockDown(d, 2.4);

@@ -28,6 +28,7 @@ import { GROUP } from './physics.js';
 import { holdTransform } from './hold.js';
 import { CADENCE, DUTY, ev as gaitEv } from './gait.js';
 import { haptics } from './haptics.js';
+export const GUARD_T = 2;      // s after you're back on your feet that another player's hits can't touch you (hurtByPlayer)
 const STEP = 0.25;      // (the highest ledge you walk straight up onto)
 
 const HIST = 6;
@@ -183,8 +184,45 @@ export class Player {
     if (kind === 'siu') { this.siuAnim = { t: 0 }; fx.frozen = Math.max(fx.frozen, dur); return; }
     fx[kind] = Math.max(fx[kind] || 0, dur);
   }
-  clearEffects() { if (this.jigY) this.rig.position.y -= this.jigY; if (this.siuY) { this.rig.position.y -= this.siuY; this.siuY = 0; } this.siuAnim = null; this.fx = { dizzy: 0, frozen: 0, jig: 0, tether: null, spin: 0, spinLeft: 0, slow: 0, noEat: 0 }; this.jigY = 0; }
-  get stunned() { return !!(this.knock || this.throwAnim || this.fx.frozen > 0 || this.fx.jig > 0); }
+  clearEffects() { if (this.jigY) this.rig.position.y -= this.jigY; if (this.siuY) { this.rig.position.y -= this.siuY; this.siuY = 0; } this.siuAnim = null; this.fx = { dizzy: 0, frozen: 0, jig: 0, tether: null, spin: 0, spinLeft: 0, slow: 0, noEat: 0 }; this.jigY = 0; this.unlockAll(); this.endGuard(); }
+  get stunned() { return !!(this.knock || this.throwAnim || this.fx.frozen > 0 || this.fx.jig > 0 || (this.atkLocks && this.atkLocks.length)); }
+  // AN ATTACK ON YOU (the owner, 2.31.335: "the person is then locked there and they have to watch the attack"): from
+  // the moment the attacker appears in front of you until their attack's over you can't move, and the flat view is held
+  // on their head (your look drags do nothing: main.js onLook). `of(lock)` says where their head is while it's still on,
+  // null once it's over (modes.js lockMe, mpsync.js on_coming); `max` is the hard stop whatever happens. Two at once:
+  // held till both are over, watching the newest. Never moves a headset's view (VR: only the standing still)
+  lockOn(key, of, max = 20) {
+    const L = (this.atkLocks || (this.atkLocks = [])).filter(l => l.key !== key); L.push({ key, of, t: 0, max }); this.atkLocks = L;
+    this.flatMove = { x: 0, z: 0 }; this.sprint = false;
+    try { this.onLock && this.onLock(); } catch (e) { console.warn('lock', e); }      // (your own emote stops: main.js)
+  }
+  // HIT BY ANOTHER PLAYER, in a room (the owner, 2.31.335: "a grace period after a player on multiplayer hits another
+  // player. A couple seconds so they can get up and walk around after ... a slight flash grey on them like in other games
+  // like Mario Kart"): from the hit until GUARD_T seconds after you can move again, other players' punches and thrown food
+  // don't touch you (mpsync.js), and everyone sees you blink grey (your pose's gd: 2 while you're down, 1 the window
+  // after). It ends early the moment you punch someone or throw something yourself
+  hurtByPlayer() { if (!(this.guardT > 0)) this.guardWait = true; }
+  endGuard() { this.guardWait = false; this.guardT = 0; }
+  get guarded() { return !!this.guardWait || this.guardT > 0; }
+  tickGuard(dt) {
+    if (this.guardWait) { if (!this.knock && !this.throwAnim && !(this.fx.frozen > 0)) { this.guardWait = false; this.guardT = GUARD_T; } }
+    else if (this.guardT > 0) this.guardT = Math.max(0, this.guardT - dt);
+  }
+  unlockAll() { this.atkLocks = []; if (this.faceGoal && this.faceGoal.lock) this.faceGoal = null; }
+  get locked() { return !!(this.atkLocks && this.atkLocks.length); }
+  updateLock(dt) {
+    const L = this.atkLocks; if (!L || !L.length) return;
+    let h = null;
+    for (let i = L.length - 1; i >= 0; i--) { const l = L[i]; l.t += dt; let p = null; try { p = l.t <= l.max ? l.of(l) : null; } catch (e) { p = null; }
+      if (!p || !Number.isFinite(p.x) || !Number.isFinite(p.z)) L.splice(i, 1); else if (!h) h = p; }
+    if (!h) { if (this.faceGoal && this.faceGoal.lock) this.faceGoal = null; return; }
+    // (the view, held on them: one eased turn, then kept there. Not while you're down, thrown, spun round or SIUUUing:
+    // those move the view themselves)
+    const fx = this.fx, busy = this.knock || this.throwAnim || this.siuAnim || fx.spinLeft > 0 || fx.jig > 0;
+    if (!this.flatMode || (this.renderer && this.renderer.xr.isPresenting) || busy) { if (this.faceGoal && this.faceGoal.lock) this.faceGoal = null; return; }
+    const f = this.faceGoal && this.faceGoal.lock ? this.faceGoal : (this.faceGoal = { t: 0, dur: 0.6, lock: true });
+    f.x = h.x; f.y = h.y; f.z = h.z; f.of = null; if (f.t > 0.5) f.t = 0.5;      // (never times out while it's on)
+  }
   get canEat() { return !(this.fx.noEat > 0) && !this.knock && !this.throwAnim; }
   // Lewis picks you up and throws you across the room: fly in an arc to `to`, land in a heap
   throwTo(to, height = 1.2) {
@@ -576,7 +614,7 @@ export class Player {
     // it tumbles end over end, the way a thrown thing does (a bit of wobble; a magazine flaps, a pint barely turns)
     const side = new THREE.Vector3(-this.fwd.z, 0, this.fwd.x).normalize(), tum = it.def.mag || it.def.mat ? 6 : it.def.drink || it.def.vessel ? 4 : it.def.chair ? 2 : 11;
     it.spin.copy(side).multiplyScalar(tum * (0.8 + Math.random() * 0.4)).add(new THREE.Vector3(Math.random() - 0.5, Math.random() - 0.5, Math.random() - 0.5).multiplyScalar(tum * 0.5));
-    it.thrownByPlayer = true;
+    it.thrownByPlayer = true; this.endGuard();      // (you've thrown: your grace after a hit is over)
     this.onRelease && this.onRelease(it, f, power);
   }
 
@@ -656,6 +694,7 @@ export class Player {
   // (y: a point to look at, e.g. the attacker's head: flat view only, the pitch eases to it too)
   faceToward(x, z, dur = 0.45, y = null) { this.faceGoal = { x, z, y, t: 0, dur }; }
   updateFace(dt) {
+    this.updateLock(dt); this.tickGuard(dt);
     const f = this.faceGoal; if (!f) return;
     f.t += dt; if (f.of) { const h = f.of(); if (h) { f.x = h.x; f.y = h.y; f.z = h.z; } }      // (a moving target: the attacker's head, wherever they've just appeared)
     this.rig.updateMatrixWorld(true); this.camera.getWorldPosition(_v); this.camera.getWorldDirection(_v2);

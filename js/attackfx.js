@@ -73,6 +73,9 @@ export class AttackFX {
     g.restore();
     this.cardTex.needsUpdate = true;
     this.cardTh = th; this.cardT = 0; this.cardOut = -1; this.card.visible = true; this.cardPartT = 0; this.cardFlash = th.enter === 'flash' ? 1 : 0;
+    // (in a room, someone else's attack (the owner, 2.31.335): a smaller card tucked under the eat meter, top left, where
+    // main.js arbitrateNotes finds it room (cardPin, smallCardSpot); no bits flying off it and no white flash on your screen)
+    this.cardSmall = !this.vr && !!vs && vs !== 'YOU'; this.cardPin = null; if (this.cardSmall) this.cardFlash = 0;
   }
   // bits flying off the card (in front of your eyes, so in the camera's space)
   cardBit(kind) {
@@ -120,7 +123,7 @@ export class AttackFX {
         default: if (th.enter !== 'swing') { rot += Math.sin(k * 18) * 0.06 * Math.exp(-k * 3); sc *= 1 + Math.sin(k * 5) * 0.03; }
       }
       // its bits
-      if (th.parts && this.cardOut < 0 && (this.cardPartT -= dt) <= 0) { this.cardPartT = BIT[th.parts] ? BIT[th.parts].every || 0.12 : 0.12; this.cardBit(th.parts); if (t < 0.6) this.cardBit(th.parts); }
+      if (th.parts && !this.cardSmall && this.cardOut < 0 && (this.cardPartT -= dt) <= 0) { this.cardPartT = BIT[th.parts] ? BIT[th.parts].every || 0.12 : 0.12; this.cardBit(th.parts); if (t < 0.6) this.cardBit(th.parts); }
     }
     if (this.cardOut >= 0) {
       this.cardOut += dt; const v = Math.min(1, this.cardOut / 0.35);
@@ -133,6 +136,10 @@ export class AttackFX {
     let oy = this.cardNudge || 0;
     if (!this.vr && this.camera.aspect < 1) { const hh = 0.75 * Math.tan(THREE.MathUtils.degToRad(this.camera.fov / 2)), hw = hh * this.camera.aspect, fit = Math.min(1, 0.94 * 2 * hw / (0.62 * 1.15));
       sc *= fit; }
+    if (this.cardSmall && !this.vr) {      // (someone else's: pinned under the eat meter; it fades and grows in there, no overshoot, so never past its box)
+      const pin = this.cardPin, pop = Math.min(1, t / 0.3), e = 1 - (1 - pop) ** 3, out = this.cardOut >= 0 ? Math.min(1, this.cardOut / 0.35) : 0;
+      if (!pin) { c.material.opacity = 0; c.scale.setScalar(1e-3); return; }
+      const s = pin.s * (0.85 + 0.15 * e) * (1 - out * 0.3); c.position.set(pin.x, pin.y, -0.75); c.rotation.set(0, 0, 0); c.scale.set(s, s, s); c.material.opacity = Math.min(e, 1 - out); return; }
     c.position.set(x, y * 0.9 + oy, -0.75); c.rotation.set(0, 0, rot); c.scale.set(sc * sx, sc, sc); c.material.opacity = op;
     // Oliver's: the camera flash going off first (a white screen fading)
     if (this.cardFlash > 0 && !this.vr) { this.cardFlash = Math.max(0, this.cardFlash - dt * 2.2); if (!this.flashEl) { const f = document.createElement('div'); f.style.cssText = 'position:fixed;inset:0;background:#fff;pointer-events:none;z-index:19;opacity:0;transition:none'; document.body.appendChild(f); this.flashEl = f; } this.flashEl.style.opacity = this.cardFlash; }
