@@ -1,5 +1,5 @@
 // THE WEAPON ASSETS (js/weapons/, docs/WHERE.md "Weapon assets"): every remodelled S&D gun builds at each level of
-// detail inside its triangle budget, has no piece floating free of the rest (at any level of detail), every lathe faces out, carries every named node where the hands and effects expect it (the right hand's
+// detail inside its triangle budget, has no piece floating free of the rest (at any level of detail), no flat face whose triangles miss or overfill its outline, every lathe faces out, carries every named node where the hands and effects expect it (the right hand's
 // grip on the old grip spot, so other players' arms still reach it: sndguns.js othersGuns; the muzzle out in front, on the
 // bore; the sight above it), keeps the old API (parts, rest, model fields), turns simpler further away (LOD by distance,
 // both ways), and the shop's weaponInfo / gunPreview answer for every gun. Then in a real S&D round on an upright phone:
@@ -26,8 +26,11 @@ export default async function () {
         for (const d of [0.5, 30, 0.5]) { cam.position.set(0, 0, d); cam.lookAt(0, 0, 0); cam.updateMatrixWorld(); RS.renderer.render(sc, cam); lod.push(U.lod); }
         o.lod = lod; sc.remove(g); }
       // (nothing floating: every piece's box touches the rest of the gun, at every level of detail: js/weapons/kit.js floating)
-      { const KT = await import('/js/weapons/kit.js'), GN = await import('/js/weapons/guns.js'); KT.Kit.debug = true; out.float = [];
-        for (const id of Object.keys(A.WPN)) for (const q of [0, 1, 2]) { const k = new KT.Kit(q, 0.5); GN.WPN[id].build(k); for (const g of KT.floating(k.pieces)) out.float.push(`${id} LOD${q}: ${g.map(p => `${p.part} (guns.js:${p.line}, ${p.s})`).join(', ')}`); }
+      // (and every flat face's triangles fill its outline, no more, no less: a corner rounded tighter than its bevel folded
+      // the face's outline over itself, and a hole came out half filled, part of a frame missing: kit.js unfold, Kit.faults)
+      { const KT = await import('/js/weapons/kit.js'), GN = await import('/js/weapons/guns.js'); KT.Kit.debug = true; out.float = []; out.faces = [];
+        for (const id of Object.keys(A.WPN)) for (const q of [0, 1, 2]) { KT.Kit.faults = []; const k = new KT.Kit(q, 0.5); GN.WPN[id].build(k); for (const g of KT.floating(k.pieces)) out.float.push(`${id} LOD${q}: ${g.map(p => `${p.part} (guns.js:${p.line}, ${p.s})`).join(', ')}`);
+          for (const f of KT.Kit.faults) out.faces.push(`${id} LOD${q}: ${f}`); }
         KT.Kit.debug = false; }
       // (every lathe faces out whichever way its profile runs: drawn back to front, one came out inside out, lit from the
       // wrong side with its near side culled: the shotgun's pump, its magazine tube, the rifles' buffer tubes. 2.31.347)
@@ -57,6 +60,7 @@ export default async function () {
       C.ok(o.lod[0] === 0 && o.lod[1] === 2 && o.lod[2] === 0, `${id}: the level of detail by distance went ${o.lod.join('>')} (want 0>2>0)`);
     }
     for (const f of r.float) C.ok(false, `a piece floats, touching nothing else: ${f}`);
+    C.ok(r.faces.length === 0, `${r.faces.length} flat face(s) whose triangles don't fill their outline: ${r.faces.slice(0, 4).join(' | ')}`);
     for (const [name, n, bad] of r.lathe) C.ok(n > 0 && bad === 0, `a lathe drawn ${name} doesn't face out (${bad} of ${n} side normals point in)`);
     for (const [id, n, ok, pv] of r.info) C.ok(n >= 10 && ok && pv, `${id}: weaponInfo/gunPreview incomplete (stats ${n}, values ok ${ok}, preview ${pv})`);
     for (const [id, now, progs] of r.built) { console.log(`  in the round: ${id} out, ${progs} new shaders`); C.ok(now === id, `couldn't get the ${id} out`); C.ok(progs === 0, `getting the ${id} out built ${progs} shader(s) mid-game (weaponWarmProbe)`); }

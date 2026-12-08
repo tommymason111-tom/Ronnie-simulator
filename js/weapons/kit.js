@@ -68,6 +68,7 @@ export function extrude(pts, w, o = {}) {
     for (let i = 0; i < n; i++) { const a = lp[i], c = lp[(i + 1) % n], du = c.u - a.u, dv = c.v - a.v, l = Math.hypot(du, dv) || 1; en.push([dv / l, -du / l]); if (i) s.push(s[i - 1] + Math.hypot(lp[i].u - lp[i - 1].u, lp[i].v - lp[i - 1].v)); }
     s.push(s[n - 1] + Math.hypot(lp[0].u - lp[n - 1].u, lp[0].v - lp[n - 1].v));
     for (let i = 0; i < n; i++) { const n0 = en[(i + n - 1) % n], n1 = en[i], d = n0[0] * n1[0] + n0[1] * n1[1]; sm.push(d > crease); let mx = (n0[0] + n1[0]) / (1 + d), my = (n0[1] + n1[1]) / (1 + d); const ml = Math.hypot(mx, my); if (ml > 3) { mx *= 3 / ml; my *= 3 / ml; } mi.push([mx, my]); }
+    if (b > 0) unfold(lp, mi, b);
     const nrm = (i, side) => { const k = side ? i : i; const n0 = en[(k + n - 1) % n], n1 = en[k]; if (!sm[k]) return side === 'start' ? n1 : n0; const x = n0[0] + n1[0], y = n0[1] + n1[1], l = Math.hypot(x, y) || 1; return [x / l, y / l]; };
     for (let i = 0; i < n; i++) { const j = (i + 1) % n, A = lp[i], C = lp[j], nA = sm[i] ? nrm(i) : en[i], nC = sm[j] ? nrm(j) : en[i], row = [];
       for (const [x, d, nx, k, le] of L) { row.push([
@@ -78,9 +79,43 @@ export function extrude(pts, w, o = {}) {
   }
   // the two faces (the outline inset by the bevel, holes and all)
   const faces = THREE.ShapeUtils.triangulateShape(inset[0].slice(), inset.slice(1).map(h => h.slice())), flat = inset.flat();
+  if (Kit.debug) { const fa = faces.reduce((t, f) => { const p = flat[f[0]], q = flat[f[1]], r = flat[f[2]]; return t + Math.abs((q.x - p.x) * (r.y - p.y) - (r.x - p.x) * (q.y - p.y)) / 2; }, 0);
+    const ar = (L) => Math.abs(L.reduce((t, p, i) => { const q = L[(i + 1) % L.length]; return t + p.x * q.y - q.x * p.y; }, 0) / 2), pa = ar(inset[0]) - inset.slice(1).reduce((t, h) => t + ar(h), 0);
+    if (Math.abs(fa - pa) > 1e-8 + pa * 0.002) (Kit.faults || (Kit.faults = [])).push(`guns.js:${gunsLine()} (its face ${(fa * 1e4).toFixed(2)} cm2, its outline ${(pa * 1e4).toFixed(2)} cm2)`); }
   for (const sx of [-1, 1]) { const base = M.P.length / 3; for (const q of flat) M.v(sx * w / 2, q.y, q.x, sx, 0, 0, q.x, q.y, 0); for (const f of faces) M.tri(base + f[0], base + f[1], base + f[2]); }
   return M.geo();
 }
+
+// a corner rounded tighter than the bevel (r under b) folds the face's outline back over itself there (the inset runs
+// backwards round it), and the face's triangles come out wrong (a hole half filled, part of the frame missing). Each
+// run of edges that comes out backwards closes up to the point where the lines of the edges either side meet (the
+// sharp corner the inset should have), and the bevel's rows there run straight to it
+function unfold(lp, mi, b) {
+  const n = lp.length, Q = lp.map((p, i) => [p.u - mi[i][0] * b, p.v - mi[i][1] * b]), nx = (i) => (i + 1) % n, pv = (i) => (i + n - 1) % n;
+  const fwd = (a, c, i, j) => (c[0] - a[0]) * (lp[j].u - lp[i].u) + (c[1] - a[1]) * (lp[j].v - lp[i].v) >= 0;      // (the inset a to c runs the way the outline runs from i to j)
+  for (let pass = 0; pass < 3; pass++) {
+    let start = -1; for (let i = 0; i < n; i++) if (fwd(Q[i], Q[nx(i)], i, nx(i))) { start = i; break; }
+    if (start < 0) return;
+    let moved = false;
+    for (let c = 1; c <= n; c++) {
+      let i = (start + c) % n, e = nx(i), len = 1, K = null; if (fwd(Q[i], Q[e], i, e)) continue;
+      for (let g = 0; g < n; g++) {      // (the run grows until the edges either side run forwards into the point it closes up to)
+        while (len < n - 2 && !fwd(Q[e], Q[nx(e)], e, nx(e))) { e = nx(e); len++; }
+        const p0 = pv(i), p1 = nx(e), d1 = [lp[i].u - lp[p0].u, lp[i].v - lp[p0].v], d2 = [lp[p1].u - lp[e].u, lp[p1].v - lp[e].v], cr = d1[0] * d2[1] - d1[1] * d2[0];
+        let au = 0, av = 0; for (let m = 0; m <= len; m++) { au += Q[(i + m) % n][0]; av += Q[(i + m) % n][1]; } K = [au / (len + 1), av / (len + 1)];
+        if (Math.abs(cr) > 1e-14) { const t = ((Q[p1][0] - Q[p0][0]) * d2[1] - (Q[p1][1] - Q[p0][1]) * d2[0]) / cr, x = Q[p0][0] + d1[0] * t, y = Q[p0][1] + d1[1] * t; if (Math.hypot(x - K[0], y - K[1]) < 2 * b) K = [x, y]; }
+        let grew = false;
+        if (len < n - 2 && !fwd(Q[p0], K, p0, i)) { i = p0; len++; grew = true; }
+        if (len < n - 2 && !fwd(K, Q[p1], e, p1)) { e = p1; len++; grew = true; }
+        if (!grew) break;
+      }
+      for (let m = 0; m <= len; m++) { const k = (i + m) % n; Q[k] = K; mi[k] = [(lp[k].u - K[0]) / b, (lp[k].v - K[1]) / b]; }
+      moved = true; c += len;
+    }
+    if (!moved) return;
+  }
+}
+const gunsLine = () => ((new Error().stack.split('\n').find(l => /guns\.js:\d+/.test(l)) || '').match(/guns\.js:(\d+)/) || [])[1];
 
 // ---- LATHE: a profile [[r, z, fillet?], ...] turned round the z axis (the barrel axis), along the outside either way
 // (front to back or back to front: it's turned round to face out, below). Open (a tube's end left open) unless it starts
