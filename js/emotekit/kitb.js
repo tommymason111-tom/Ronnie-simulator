@@ -148,6 +148,11 @@ function chestFK(em, bob) {
 }
 // the shoulder joint (world), this frame
 export function shoulder(em, S, bob = 0, out = new THREE.Vector3()) { chestFK(em, bob); const r = em.c.rag, ud = r.parts['uArm' + S].def, cd = r.parts.chest.def; return out.copy(ud.a).sub(cd.center).applyQuaternion(_cq).add(_cp); }
+// the knee (world) this frame: the thigh hung off the pelvis, turned by its pose (a hand on the knee; lying down, the
+// emote's flip turns it with the rest of him)
+const _kq = new THREE.Quaternion();
+export function kneeFK(em, S, bob = 0, out = new THREE.Vector3()) { chestFK(em, bob); const r = em.c.rag, ud = r.parts['uLeg' + S].def, pd = r.parts.pelvis.def;
+  out.copy(ud.a).sub(pd.center).applyQuaternion(_pq).add(_pp); _kq.copy(_yq).multiply(r.pose['uLeg' + S]); return out.add(_v6.copy(ud.b).sub(ud.a).applyQuaternion(_kq)); }
 // the head's centre (world) this frame, and its turn
 export function headFK(em, bob = 0, out = new THREE.Vector3(), q = new THREE.Quaternion()) { chestFK(em, bob); const r = em.c.rag, hd = r.parts.head.def, cd = r.parts.chest.def;
   out.copy(hd.a).sub(cd.center).applyQuaternion(_cq).add(_cp); q.copy(_yq).multiply(r.pose.head); return out.add(_v6.copy(hd.center).sub(hd.a).applyQuaternion(q)); }

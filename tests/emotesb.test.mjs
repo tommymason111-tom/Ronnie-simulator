@@ -47,7 +47,7 @@ export default async function () {
                 // the hand's own frame as gestures() placed it (ModelHand.place: model.matrix = frame x wristInv), in it per 1.68m body
                 M.copy(mh.model.matrix).multiply(Mi.copy(mh.wristInv).invert()).invert(); const lp = pr.getWorldPosition(v).applyMatrix4(M), was = ref.get(pr); e.n++;
                 if (was) { const d = lp.distanceTo(was); if (d > e.drift) { e.drift = d; e.driftAt = k + '@' + t.toFixed(2); } } ref.set(pr, lp.clone()); }
-              if (pr.isMesh && !pr.isSprite && (Math.round(t * 30) % 5 === 0)) { box.setFromObject(pr); if (!box.isEmpty()) { const fl = FLOOR.at ? FLOOR.at(pr.position.x, pr.position.z) || 0 : 0, u = fl - box.min.y; if (u > e.under) { e.under = u; e.underAt = k + '@' + t.toFixed(2); } } } }
+              if (pr.isMesh && !pr.isSprite && (Math.round(t * 30) % 5 === 0)) { box.setFromObject(pr, true); if (!box.isEmpty()) { const fl = FLOOR.at ? FLOOR.at(pr.position.x, pr.position.z) || 0 : 0, u = fl - box.min.y; if (u > e.under) { e.under = u; e.underAt = k + '@' + t.toFixed(2); } } } }
             if (E.glasses) for (const [S, gl] of E.glasses) if (gl.p.visible && gl.wr) e.glass = Math.max(e.glass, gl.wr.distanceTo(gl.p.position) / kH); }
           e.t = +t.toFixed(2); step(10); const c1 = clean('at the end'); if (c1) e.bad.push(c1);
           // 2. stopped part-way (walked off, a new emote, the map changing, leaving: emotes.js stop())
