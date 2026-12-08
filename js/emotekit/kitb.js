@@ -226,6 +226,17 @@ export function mouth(em, up = 0, out_ = 0, out = new THREE.Vector3(), bob = 0, 
 // the same on the body as it's drawn now (after it's moved: for things placed late, e.g. a moustache)
 export function mouthNow(em, up = 0, out_ = 0, out = new THREE.Vector3(), q = new THREE.Quaternion()) { const r = em.c.rag, F = faceOf(em), s = kH(em), dy = F.mouth + up;
   r.partQuat('head', q); return em.c.headPos(out).add(_v6.set(0, dy * s, (F.z(dy) + out_) * s).applyQuaternion(q)); }
+// a point on the hips or the chest (in the part's own rest frame from its centre, metres for a 1.68m body), world, this
+// frame (e.g. the small of the back for a hand to go to)
+export function onBody(em, part, x, y, z, out = new THREE.Vector3(), bob = 0) { chestFK(em, bob); const s = kH(em);
+  return out.set(x * s, y * s, z * s).applyQuaternion(part === 'pelvis' ? _pq : _cq).add(part === 'pelvis' ? _pp : _cp); }
+// something worn: on a body part as it's drawn this frame (after it's moved: it never trails it); offsets in the
+// part's frame, metres for a 1.68m body
+const _we = new THREE.Euler(), _wq = new THREE.Quaternion(), _wv = new THREE.Vector3();
+export function wear(em, p, part, x, y, z, rx = 0, ry = 0, rz = 0, sc = 1) {
+  late(em, () => { if (!p.parent) return; const r = em.c.rag, s = kH(em); r.partQuat(part, p.quaternion); _wq.copy(p.quaternion); p.quaternion.multiply(_q.setFromEuler(_we.set(rx, ry, rz)));
+    r.pos(part, p.position).add(_wv.set(x * s, y * s, z * s).applyQuaternion(_wq)); p.scale.setScalar(s * sc * (p.userData.k ?? 1)); });
+}
 // a point in the character's frame (x left, y up from the floor under them, z ahead), world
 export function at(em, x, y, z, out = new THREE.Vector3()) { const r = em.c.rag; em.L(x, 0, z, out); out.y = floorY(r.root.x, r.root.z) + y * kH(em); return out; }
 // a world direction from one in the character's frame

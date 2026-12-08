@@ -18,6 +18,7 @@ import { pintModel, setPintLevel, pintRadius, PINT } from './pint.js';
 import { loadSfx } from './audio.js';
 import { SONG } from './dylansong.js';
 import * as AIDAN from './emotekit/aidan.js';      // (group B's characters' emotes: Aidan O)
+import * as BEN from './emotekit/ben.js';      // (Ben)
 
 export const EMOTES = [
   { id: 'finger', name: 'MIDDLE FINGER', icon: '\uE07B', dur: 3.4 },
@@ -268,6 +269,7 @@ export class EmotePlayer {
       mh.pose(typeof kind === 'object' ? kind : CURLS[kind] || CURLS.open); mh.place(wr, dir, back, this.kH * 1.02 * gk);      // (a shape by name, or a prop's own curls: emotekit/)
     }
   }
+  skin() { return skinColour(this.c.rag); }      // (the colour of his skin, off his texture: emotekit/ uses it)
   makeHands() { const col = skinColour(this.c.rag); this.mh = { L: new ModelHand('left', col, this.scene), R: new ModelHand('right', col, this.scene) }; }
   hideHands() { if (this.mh) for (const S of ['L', 'R']) this.mh[S].root.visible = false; }
 
@@ -441,35 +443,9 @@ export class EmotePlayer {
     this.at(t, 1.0, 'g', () => this.say('', null, 'slurp')); this.at(t, 2.65, 'c', () => this.say('*CRUNCH*', null, 'crunch')); this.at(t, 3.9, 'p', () => this.say('THAT\'S 4,000, LADS', null, 'coin'));
     return { hand: { L: 'open', R: 'grip' } };
   }
-  // ---- BEN: the new hairline (fresh from Turkey), shown off
-  hairline(t) {
-    // head pushed forward and tipped down to show it off, one finger pointing right at the new hairline, the other
-    // hand running back through his hair (front to back, again and again)
-    const r = this.c.rag, P = r.pose, up = ramp(t, 0.15, 0.6), brush = ((t - 0.6) % 1.1) / 1.1, br = t > 0.6 ? brush : 0;
-    this.standArms('R', -1, mixv([0.2, -1, 0.05], [-0.3, -0.3, 0.9], up), mixv([0.2, -1, 0.1], [-0.2, 0.92, -0.2], up));           // elbow out front, finger up at the hairline
-    const bu = mixv([0.55, 0.55, 0.45], [0.45, 0.85, -0.2], ss(br)), bl = mixv([-0.55, 0.45, 0.4], [-0.5, -0.05, -0.75], ss(br));      // brushing back over the top
-    this.standArms('L', 1, mixv([0.25, -1, 0.05], bu, up), mixv([0.2, -1, 0.1], bl, up));
-    this.legsStand(0.1, 0.1);
-    P.chest.setFromAxisAngle(X, 0.22 * up); P.head.setFromAxisAngle(X, 0.35 * up).multiply(_q.setFromAxisAngle(Y, Math.sin(t * 1.4) * 0.25 * up));
-    const hair = this.prop('hair', () => { const m = new THREE.Mesh(new THREE.SphereGeometry(0.1, 20, 12, 0, Math.PI * 2, 0, Math.PI * 0.42), lam(0x3a2414)); return m; });
-    const head = this.c.headPos(new THREE.Vector3()); r.partQuat('head', hair.quaternion);
-    hair.position.copy(head).add(_v.set(0, 0.06 * this.kH, 0.018 * this.kH).applyQuaternion(hair.quaternion)); hair.scale.setScalar(this.kH * 1.06 * ramp(t, 0.8, 1.6)); hair.scale.y *= 0.62;
-    this.at(t, 0.9, 'a', () => this.say('LOOK AT THAT. LOOK.', null, 'ting')); this.at(t, 2.3, 'b', () => this.say('\uE061 4,000 GRAFTS \uE061', null, 'coin')); this.at(t, 3.6, 'c', () => this.say('FRESH FROM TURKEY, BOYS'));
-    return { hand: { R: 'point', L: 'open' }, back: { L: [0, 1, 0] } };
-  }
-  // ---- BEN: old age: hunched over a walking stick, hand on his bad back, shuffling
-  oldman(t) {
-    const r = this.c.rag, P = r.pose, s = Math.sin(t * 1.1 * Math.PI * 2);
-    r.aim('uLegL', 0.07, -1, 0.15 + 0.12 * s); r.aim('lLegL', 0.05, -1, -0.05 + 0.12 * s); r.aim('uLegR', -0.07, -1, 0.15 - 0.12 * s); r.aim('lLegR', -0.05, -1, -0.05 - 0.12 * s);
-    this.standArms('R', -1, [0.25, -0.8, 0.55], [0.1, -1, 0.35]);
-    this.standArms('L', 1, [0.4, -0.6, -0.6], [-0.6, 0.1, -0.6]);       // hand round on the small of his back
-    P.chest.setFromAxisAngle(X, 0.55 + Math.abs(s) * 0.05); P.pelvis.setFromAxisAngle(X, 0.15); P.head.setFromAxisAngle(X, -0.35).multiply(_q.setFromAxisAngle(Z, s * 0.05));
-    const stick = this.prop('stick', () => { const g = new THREE.Group(); const m = lam(0x5a3a1a); const shaft = new THREE.Mesh(new THREE.CylinderGeometry(0.012, 0.012, 0.9, 8), m); shaft.position.y = -0.45; g.add(shaft);
-      const hook = new THREE.Mesh(new THREE.TorusGeometry(0.05, 0.012, 6, 12, Math.PI), m); hook.position.set(0.05, 0, 0); g.add(hook); const tip = new THREE.Mesh(new THREE.CylinderGeometry(0.015, 0.015, 0.03, 8), lam(0x111111)); tip.position.y = -0.9; g.add(tip); return g; });
-    r.grip('lArmR', stick.position); stick.rotation.set(0.12, r.yaw, 0); stick.scale.setScalar(Math.max(0.6, stick.position.y / 0.9));
-    this.at(t, 0.6, 'a', () => this.say('OOOH, ME BACK...')); this.at(t, 2.8, 'b', () => this.say('IN MY DAY THIS WAS ALL FIELDS'));
-    return { hand: { L: 'open', R: 'grip' }, bob: -0.05 * this.kH };
-  }
+  // ---- BEN: NEW HAIRLINE, MY BACK, TO TURKEY!, HAIR IN THE WIND (emotekit/ben.js)
+  hairline(t) { return BEN.hairline(this, t); }
+  oldman(t) { return BEN.oldman(this, t); }
 
   // ---- TOMMY: his ball, out of the front of his trousers, thrown up twice and caught, then put back
   ball(t) {
@@ -525,36 +501,7 @@ export class EmotePlayer {
     if (n !== this.lastBeat) { this.lastBeat = n; this.say(['\uE035 BARGAIN BUCKET', 'FOR ONE.', 'FINGER LICKIN\'', 'ANOTHER ONE', 'SAVE SOME? NO.'][n % 5], null, 'crunch'); }
     return { hand: { L: 'grip', R: 'grip' } };
   }
-  // ---- BEN: arms out like a plane, banking round: off to Turkey
-  turkey(t) {
-    // the Turkish Airlines plane, a huge Turkish flag down its side, lands right in front of him (side on), the stairs
-    // come down, he waves his little flag and goes up; the plane takes off; "two weeks later" it's back and so is he
-    const r = this.c.rag, P = r.pose, kH = this.kH, gone = t > 3.7 && t < 8.3;
-    if (!this.benBack) { this.benBack = true; this.onStop(() => { if (r.group) r.group.visible = true; this.benBack = false; }); }
-    if (r.group) r.group.visible = !gone;
-    const wave = Math.sin(t * 9);
-    if (t < 3.0 || t > 8.3) { const cheer = ramp(t, 8.3, 8.6);
-      this.standArms('R', -1, [0.45, 0.85, 0.1], [0.3 + wave * 0.3, 0.95, 0.1]); this.standArms('L', 1, mixv([0.2, -1, 0.1], [0.4, 0.9, 0.1], cheer), mixv([0.2, -1, 0.15], [0.3, 0.95, 0.1], cheer)); this.legsStand(0.1); P.head.setFromAxisAngle(X, -0.15); }
-    else { const s = this.walkLegs(t, 2, 0.4); this.standArms('L', 1, [0.15, -0.9, 0.5 * s], [0.12, -0.5, 0.9]); this.standArms('R', -1, [0.45, 0.85, 0.1], [0.3 + wave * 0.3, 0.95, 0.1]); }
-    const fl = this.prop('trflag', () => { const g = new THREE.Group(); const pole = new THREE.Mesh(new THREE.CylinderGeometry(0.008, 0.008, 0.6, 6), lam(0xd4af37)); pole.position.y = 0.3; g.add(pole);
-      const cl = new THREE.Mesh(new THREE.PlaneGeometry(0.36, 0.24, 10, 1), new THREE.MeshBasicMaterial({ side: THREE.DoubleSide, map: trFlagTex() })); cl.position.set(0.18, 0.47, 0); cl.name = 'cloth'; g.add(cl); return g; });
-    this.inHand(fl, 'R', [0, 0.02, 0], [Math.PI / 2, 0, 0]); const pa = fl.getObjectByName('cloth').geometry.attributes.position; for (let i = 0; i < pa.count; i++) { const x = pa.getX(i); pa.setZ(i, Math.sin(x * 14 - t * 10) * 0.025 * (x + 0.18) * 4); } pa.needsUpdate = true;
-    const pl = this.prop('plane', planeMesh);
-    let x, y, pitch = 0, spin = 0;
-    if (t < 3.8) { const k = clamp01(t / 2.6); x = -26 * Math.pow(1 - k, 2); y = 7 * Math.pow(1 - clamp01(k * 1.25), 2); pitch = -0.08 * (1 - k); spin = (1 - k) * 2; }
-    else if (t < 6.2) { const k = clamp01((t - 3.8) / 2.0); x = 32 * k * k; y = 10 * Math.pow(Math.max(0, k - 0.25) / 0.75, 1.6); pitch = 0.22 * Math.min(1, k * 3); spin = k * 2; }
-    else { const k = clamp01((t - 6.2) / 1.9); x = -26 * Math.pow(1 - k, 2); y = 7 * Math.pow(1 - clamp01(k * 1.25), 2); pitch = -0.08 * (1 - k); spin = (1 - k) * 2; }
-    // side on behind him (so the camera in front sees it), nose to his right, the door (3m along) right behind him
-    const PS = 0.5; this.L((3.0 - x) * PS, 0, -2.9, pl.position); pl.position.y = y * PS; pl.rotation.set(0, r.yaw - Math.PI / 2, 0); pl.rotateX(-pitch); pl.scale.setScalar(PS * kH);
-    for (const w of pl.userData.wheels) w.rotation.y += spin * 0.5;
-    const st = pl.getObjectByName('stairs'); st.visible = (t > 2.4 && t < 3.9) || t > 7.9;
-    for (let i = 0; i < 4; i++) { const tx = this.prop('cf' + i, () => new THREE.Sprite(new THREE.SpriteMaterial({ map: trFlagTex(), transparent: true }))); const k = ((t * 0.7 + i / 4) % 1);
-      tx.visible = t > 8.3; tx.position.copy(this.L(Math.sin(i * 2.1) * 1.2, 2.4 - k * 1.8, 0.8 + Math.cos(i) * 0.4)); tx.scale.set(0.24 * kH, 0.16 * kH, 1); }
-    this.at(t, 0.3, 'a', () => this.say('\uE08C MY FLIGHT\'S IN, LADS', null, 'plane')); this.at(t, 2.6, 'b', () => this.say('ISTANBUL, HERE I COME!'));
-    this.at(t, 3.9, 'c', () => this.say('', null, 'plane')); this.at(t, 5.6, 'd', () => this.say('...TWO WEEKS LATER...'));
-    this.at(t, 8.4, 'e', () => this.say('I\'M BACK! TEŞEKKÜRLER TURKEY!', null, 'fanfare'));
-    return { hand: { L: 'open', R: 'grip' } };
-  }
+  turkey(t) { return BEN.turkey(this, t); }
   // ---- TOMMY: one day older than you: a finger up, smug, tapping his chest
   older(t) { const r = this.c.rag, P = r.pose, tap = Math.max(0, Math.sin(t * 6)) * ramp(t, 1.8, 2.0);
     this.standArms('R', -1, [0.15, -0.2, 0.95], [0.05, 0.95, 0.25]); this.standArms('L', 1, [0.25, -0.8, 0.5], [-0.7, 0.3, 0.3 - tap * 0.2]); this.legsStand(0.12);
@@ -761,26 +708,7 @@ export class EmotePlayer {
     this.at(t, 0.3, 'a', () => this.say('\uE06E HALA MADRID... Y NADA MÁS! \uE06E')); this.at(t, 2.3, 'b', () => this.say('\uE002 NUMBER FIFTEEN!', null, 'cheer')); this.at(t, 3.6, 'c', () => this.say('THE KINGS OF EUROPE, RON. THE KINGS.'));
     return { hand: { L: 'grip', R: 'grip' } };
   }
-  // ---- BEN: Turkey teeth: the grin, the gleam
-  windy(t) {
-    // the new hair, in the wind: a gust picks up, his grafts start lifting off one by one and blowing away, and he's
-    // chasing them round grabbing at the air
-    const r = this.c.rag, P = r.pose, kH = this.kH, gust = ramp(t, 0.6, 1.2), chase = ramp(t, 2.4, 2.8);
-    if (chase < 0.5) { this.standArms('R', -1, [0.35, 0.65, 0.5], [0.0, 0.9, 0.35]); this.standArms('L', 1, [0.3, 0.6, 0.55], [-0.05, 0.9, 0.35]); this.legsStand(0.14); P.head.setFromAxisAngle(X, 0.2 * gust).multiply(_q.setFromAxisAngle(Z, Math.sin(t * 7) * 0.1 * gust)); }
-    else { const s = this.walkLegs(t, 2.4, 0.45); this.standArms('R', -1, [0.4, 0.75 + Math.sin(t * 8) * 0.2, 0.5], [0.2, 0.9, 0.4]); this.standArms('L', 1, [0.4, 0.5 + Math.cos(t * 8) * 0.2, 0.6], [0.2, 0.8, 0.5]); P.head.setFromAxisAngle(X, -0.4); void s; }
-    const hp = this.c.headPos(new THREE.Vector3()), hq = r.partQuat('head', new THREE.Quaternion()), hair = 0x3a2416;
-    const bald = this.prop('bald', () => new THREE.Mesh(new THREE.SphereGeometry(0.1, 18, 12, 0, Math.PI * 2, 0, Math.PI * 0.42), lam(skinColour(r))));
-    bald.quaternion.copy(hq); bald.position.copy(hp).add(_v.set(0, 0.03 * kH, -0.005 * kH).applyQuaternion(hq)); bald.scale.setScalar(kH * 1.05); bald.visible = gust > 0.1;
-    for (let i = 0; i < 9; i++) { const pl = this.prop('plug' + i, () => { const g = new THREE.Group(); const d = new THREE.Mesh(new THREE.CircleGeometry(0.05, 12), lam(hair, { side: THREE.DoubleSide })); d.rotation.x = -Math.PI / 2; g.add(d); for (let k = 0; k < 14; k++) { const h = new THREE.Mesh(new THREE.CylinderGeometry(0.003, 0.002, 0.06, 4), lam(hair)); h.position.set(Math.cos(k) * 0.02, 0.02, Math.sin(k) * 0.02); g.add(h); } return g; });
-      const t0 = 1.0 + i * 0.22, k = clamp01((t - t0) / 2.4), a = i * 0.7, home = _v2.set(Math.cos(a) * 0.06, 0.1, Math.sin(a) * 0.06).applyQuaternion(hq).multiplyScalar(kH).add(hp);
-      if (k <= 0) { pl.position.copy(home); pl.quaternion.copy(hq); } else { pl.position.copy(home).add(this.L(-k * 2.5 - Math.sin(i) * 0.3, 0, k * 0.4 + Math.cos(i) * 0.3).sub(this.L(0, 0, 0))); pl.position.y += Math.sin(k * 6 + i) * 0.25 + k * 0.6; pl.rotation.set(k * 9 + i, k * 7, k * 5); }
-      pl.scale.setScalar(kH); }
-    for (let i = 0; i < 5; i++) { const w = this.prop('wind' + i, () => new THREE.Mesh(new THREE.PlaneGeometry(0.6, 0.012), new THREE.MeshBasicMaterial({ color: 0xffffff, transparent: true, opacity: 0.6, side: THREE.DoubleSide })));
-      const k = (t * 1.4 + i / 5) % 1; w.visible = gust > 0.2; w.position.copy(this.L(1.5 - k * 3.5, 1.2 + i * 0.18, 0.2 + Math.sin(i) * 0.3)); w.rotation.set(0, r.yaw + Math.PI / 2, 0); w.material.opacity = 0.6 * Math.sin(k * Math.PI); }
-    this.at(t, 0.3, 'a', () => this.say('FRESH FROM ISTANBUL. NOT ONE GREY.')); this.at(t, 1.1, 'b', () => this.say('', null, 'whoosh')); this.at(t, 1.6, 'c', () => this.say('...NO. NO NO NO NO.', null, 'boing'));
-    this.at(t, 2.6, 'd', () => this.say('MY GRAFTS!! COME BACK!! THAT WAS £2,000!', null, 'sadviolin'));
-    return { hand: { L: 'open', R: 'open' } };
-  }
+  windy(t) { return BEN.windy(this, t); }
   // ---- TOMMY: just trying to help (the shrug)
   help(t) { const r = this.c.rag, P = r.pose, sh = ramp(t, 0.2, 0.5), bob = Math.abs(Math.sin(t * 3)) * sh;
     for (const [S, sx] of [['L', 1], ['R', -1]]) this.standArms(S, sx, mixv([0.2, -1, 0.1], [0.32, -0.8 + bob * 0.1, 0.35], sh), mixv([0.2, -1, 0.15], [0.5, -0.1, 0.85], sh)); this.legsStand(0.1);
@@ -1646,41 +1574,6 @@ function pepsiCan() {
   const ring = new THREE.Mesh(new THREE.TorusGeometry(0.008, 0.002, 4, 10), metal); ring.rotation.x = Math.PI / 2; ring.position.set(0.006, 0.068, 0); g.add(ring);
   return g;
 }
-// the Turkish Airlines plane: white fuselage, red tail with the Turkish flag, the name down the side, windows, wings,
-// engines, landing gear, a door on the left with stairs that fold down
-function planeMesh() {
-  const g = new THREE.Group(), white = new THREE.MeshPhongMaterial({ color: 0xf6f6f6, shininess: 50 }), red = lam(0xc8102e), grey = lam(0x9aa0a6), dark = lam(0x1c2430), blk = lam(0x111111);
-  const add = (geo, m, x, y, z, rx = 0, ry = 0, rz = 0, p = g) => { const o = new THREE.Mesh(geo, m); o.position.set(x, y, z); o.rotation.set(rx, ry, rz); p.add(o); return o; };
-  add(new THREE.CylinderGeometry(0.95, 0.95, 9, 28), white, 0, 2.0, 0, Math.PI / 2);
-  add(new THREE.SphereGeometry(0.95, 24, 16, 0, Math.PI * 2, 0, Math.PI / 2), white, 0, 2.0, 4.5, Math.PI / 2).scale.set(1, 1.7, 1);
-  add(new THREE.ConeGeometry(0.95, 3.2, 28), white, 0, 2.15, -6.1, -Math.PI / 2).scale.set(1, 1, 0.8);
-  add(new THREE.CylinderGeometry(0.96, 0.96, 9, 28, 1, true, Math.PI * 0.85, Math.PI * 0.3), red, 0, 2.0, 0, Math.PI / 2);     // the red belly stripe
-  const name = cvTex(1024, 128, (c, w, h) => { cvTxt(c, 'TURKISH AIRLINES', w / 2, h / 2, 92, '#c8102e'); });
-  const flag = cvTex(256, 170, (c, w, h) => { c.fillStyle = '#e30a17'; c.fillRect(0, 0, w, h); c.fillStyle = '#fff'; c.beginPath(); c.arc(100, 85, 48, 0, 7); c.fill(); c.fillStyle = '#e30a17'; c.beginPath(); c.arc(114, 85, 39, 0, 7); c.fill();
-    c.fillStyle = '#fff'; c.beginPath(); for (let i = 0; i < 10; i++) { const a = -Math.PI / 2 + i * Math.PI / 5, r = i % 2 ? 9 : 22; c.lineTo(168 + Math.cos(a) * r, 85 + Math.sin(a) * r); } c.fill(); });
-  const wins = cvTex(1024, 64, (c, w, h) => { for (let i = 0; i < 26; i++) { c.fillStyle = '#1c2430'; c.beginPath(); c.ellipse(30 + i * 38, 32, 10, 15, 0, 0, 7); c.fill(); } });
-  for (const sx of [-1, 1]) {
-    add(new THREE.PlaneGeometry(4.6, 0.54), new THREE.MeshBasicMaterial({ map: name, transparent: true }), sx * 0.955, 2.6, 0.4, 0, sx * Math.PI / 2);
-    add(new THREE.PlaneGeometry(5.4, 0.3), new THREE.MeshBasicMaterial({ map: wins, transparent: true }), sx * 0.957, 2.12, 0.4, 0, sx * Math.PI / 2);
-    add(new THREE.PlaneGeometry(2.1, 1.4), new THREE.MeshBasicMaterial({ map: flag }), sx * 0.962, 2.0, -3.15, 0, sx * Math.PI / 2);          // a huge Turkish flag down the side
-    add(new THREE.PlaneGeometry(1.2, 0.8), new THREE.MeshBasicMaterial({ map: flag, side: THREE.DoubleSide }), sx * 3.3, 1.54, -0.5, -Math.PI / 2, 0, sx * 0.28);   // and on top of each wing
-    add(new THREE.BoxGeometry(4.2, 0.16, 1.9), white, sx * 2.9, 1.45, -0.4, 0, sx * -0.28, sx * -0.06);          // wings, swept back
-    add(new THREE.BoxGeometry(0.1, 0.5, 0.5), white, sx * 5.0, 1.65, -1.2);                                         // winglets
-    add(new THREE.CylinderGeometry(0.42, 0.38, 1.6, 18), grey, sx * 2.3, 1.0, 0.4, Math.PI / 2);                    // engines
-    add(new THREE.CircleGeometry(0.38, 18), dark, sx * 2.3, 1.0, 1.21);
-    add(new THREE.BoxGeometry(1.8, 0.1, 0.9), white, sx * 1.2, 2.45, -6.4, 0, sx * -0.3);                           // tailplanes
-    add(new THREE.PlaneGeometry(1.6, 1.05), new THREE.MeshBasicMaterial({ map: flag }), sx * 0.09, 3.85, -6.3, 0, sx * Math.PI / 2);
-  }
-  add(new THREE.BoxGeometry(0.14, 2.6, 2.4), red, 0, 3.8, -6.2, -0.35);                                              // the tail fin
-  add(new THREE.PlaneGeometry(1.1, 0.35), dark, 0, 2.55, 5.6, -0.6);                                                 // cockpit windows
-  const door = add(new THREE.PlaneGeometry(0.75, 1.45), new THREE.MeshBasicMaterial({ color: 0x2a3a4a }), 0.958, 1.95, 3.0, 0, Math.PI / 2); door.name = 'door';
-  const st = new THREE.Group(); st.name = 'stairs'; g.add(st); st.position.set(0.96, 1.3, 3.0);
-  for (let i = 0; i < 7; i++) add(new THREE.BoxGeometry(0.28, 0.06, 0.8), grey, 0.14 + i * 0.28, -i * 0.19, 0, 0, 0, 0, st);
-  for (const sz of [-0.42, 0.42]) add(new THREE.BoxGeometry(2.1, 0.05, 0.04), lam(0xdddddd), 1.0, 0.25 - 0.62, sz, 0, 0, -0.6, st);
-  g.userData.wheels = [];
-  for (const [x, z] of [[0, 3.6], [-1.3, -0.4], [1.3, -0.4]]) { add(new THREE.CylinderGeometry(0.04, 0.04, 0.9, 6), grey, x, 0.95, z); const w = add(new THREE.CylinderGeometry(0.3, 0.3, 0.22, 16), blk, x, 0.3, z, 0, 0, Math.PI / 2); g.userData.wheels.push(w); }
-  return g;
-}
 // KFC bargain bucket: red and white stripes, the Colonel, "BARGAIN BUCKET", piled with fried chicken
 function bucketMesh() {
   const tex = cvTex(512, 256, (c, w, h) => { for (let i = 0; i < 16; i++) { c.fillStyle = i % 2 ? '#fff' : '#d0021b'; c.fillRect(i * w / 16, 0, w / 16 + 1, h); }
@@ -1731,6 +1624,3 @@ function dogMesh() {
   tag.position.set(0, 0.36, 0.245); g.add(tag);
   return g;
 }
-let _trFlag = null;
-function trFlagTex() { return _trFlag || (_trFlag = cvTex(256, 170, (c) => { c.fillStyle = '#e30a17'; c.fillRect(0, 0, 256, 170); c.fillStyle = '#fff'; c.beginPath(); c.arc(100, 85, 48, 0, 7); c.fill(); c.fillStyle = '#e30a17'; c.beginPath(); c.arc(114, 85, 39, 0, 7); c.fill();
-  c.fillStyle = '#fff'; c.beginPath(); for (let i = 0; i < 10; i++) { const a = -Math.PI / 2 + i * Math.PI / 5, rr = i % 2 ? 9 : 22; c.lineTo(168 + Math.cos(a) * rr, 85 + Math.sin(a) * rr); } c.fill(); })); }
