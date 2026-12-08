@@ -1,11 +1,11 @@
 // CHARACTER INTEGRITY (CHARACTER_ANIMATION_STANDARDS.md, js/anatomy.js): every character's own body in everything it
-// does. For each of the 15 characters (ANATOMY=tommy,harry: only those), on a phone held upright:
+// does. For each of the 15 characters (ANATOMY=tommy,harry: only those; ANATOMY_EMOTES=all: every emote each one has, the full matrix, not only MIDDLE FINGER), on a phone held upright:
 //   - its anatomy config is there and sane: both hands its own, with their own finger joints, a hand 15-25cm long (for
 //     its height), wrists and forearms with skin round them, a bare forearm no thinner than the wrist;
 //   - the hand axes the game reads face where the scan's palm really faces (2.31.346: a T-pose's palm-down guess put
 //     Harry's phone on the back of his hand);
 //   - through MIDDLE FINGER (and Harry's SWIPE RIGHT): no hand but his own (no extra hand meshes in the scene, nothing
-//     made of the old generic hand), his hands never hidden or shrunk (the bones' scale stays 1: the old swap shrank
+//     made of the old generic hand), no elbow pulled apart (1.5cm), his hands never hidden or shrunk (the bones' scale stays 1: the old swap shrank
 //     his own hand into the wrist and pinched the wrist thin), the gesture made on his own fingers (the middle one up,
 //     the rest folded), every bone's transform finite;
 //   - and after it: his hands let go (no curls, no wrist turn, no thumb target of the emote's), nothing left behind.
@@ -13,13 +13,13 @@ import { launch, newPage, startGame, checker } from './lib/game.mjs';
 
 const ALL = ['tommy', 'ronnie', 'ethan', 'ben', 'lewis', 'chloe', 'aidanw', 'aidan', 'dylan', 'ian', 'oliver', 'noah', 'harry', 'alfie', 'connor'];
 export default async function () {
-  const C = checker('anatomy'), b = await launch(), want = (process.env.ANATOMY || '').split(',').filter(Boolean), chars = want.length ? want : ALL;
+  const C = checker('anatomy'), b = await launch(), all = process.env.ANATOMY_EMOTES === 'all', want = (process.env.ANATOMY || '').split(',').filter(Boolean), chars = want.length ? want : ALL;
   try {
     const p = await newPage(b, { width: 390, height: 844, mobile: true });
     await startGame(p, { place: 'grid', mode: 'roam', dev: true });
     await p.evaluate(() => RS.renderer.setAnimationLoop(null));
     for (const ch of chars) {
-      const r = await p.evaluate(async (ch) => {
+      const r = await p.evaluate(async ({ ch, all }) => {
         const T = RS.THREE, A = await import('./js/anatomy.js'), P = RS.player, f = new T.Vector3(P.fwd.x, 0, P.fwd.z).normalize(), at = P.head.clone().addScaledVector(f, 3);
         const yaw = Math.atan2(-f.x, -f.z), q = new T.Quaternion().setFromEuler(new T.Euler(0, yaw, 0)), fy = RS.floorAt ? RS.floorAt(at.x, at.z) || 0 : 0;
         const pup = RS.net.makeAvatar({ id: 'anat_' + ch, name: '', char: ch }); pup.noTag = true;
@@ -54,14 +54,21 @@ export default async function () {
         const n0 = handMeshes(), scales = (rag) => { let worst = 0; for (const S of ['L', 'R']) { const bn = rag.bones[rag.handBone['lArm' + S]]; if (bn) worst = Math.max(worst, Math.abs(bn.scale.x - 1), Math.abs(bn.scale.y - 1), Math.abs(bn.scale.z - 1)); } return worst; };
         const finite = () => rag.bones.every(bn => [bn.position.x, bn.position.y, bn.position.z, bn.quaternion.w].every(Number.isFinite));
         const info = { HL: +an.hands.R.HL.toFixed(3), wristR: +an.hands.R.wristR.toFixed(4), forearmR: +an.hands.R.forearmR.toFixed(4) }; info.tone = toneInfo;
-        const emotes = ['finger', ...(ch === 'harry' ? ['swipe'] : [])];
+        // (ANATOMY_EMOTES=all: every emote the character has, the shared ones and their own: the full matrix)
+        const E = await import('./js/emotes.js'), emotes = all ? [...E.EMOTES.map(e => e.id), ...(E.CHAR_EMOTES[ch] || []).map(e => e.id)] : ['finger', ...(ch === 'harry' ? ['swipe'] : [])];
+        // (each elbow held together: the end of the upper arm where the forearm starts, all through; a stretched arm pulls them apart)
+        const _a = new T.Vector3(), _b = new T.Vector3(), _q = new T.Quaternion(), end = (n, k, out) => { const pt = rag.parts[n], d = pt.def, bd = pt.body; _q.set(bd.quaternion.x, bd.quaternion.y, bd.quaternion.z, bd.quaternion.w);
+          return out.copy(k).sub(d.center).applyQuaternion(_q).add(_b.set(bd.position.x, bd.position.y, bd.position.z)); };
+        const _c = new T.Vector3(), lens = () => ['L', 'R'].map(S => end('uArm' + S, rag.parts['uArm' + S].def.b, _c).distanceTo(end('lArm' + S, rag.parts['lArm' + S].def.a, _a)));
+        info.stretch = {};
         for (const id of emotes) {
           const q0 = ['L', 'R'].map(S => rag.handPose['lArm' + S].q.clone());      // (the rest of the game's own wrist turn (the idle's): what it goes back to)
-          pup.doEmote(id); let worstScale = 0, hid = false, fin = true, shape = null, extra = 0;
-          for (let i = 0; i < Math.round((id === 'finger' ? 3.4 : 4.4) * 30) + 5; i++) { step(1); worstScale = Math.max(worstScale, scales(rag)); hid = hid || rag.handHide.lArmL || rag.handHide.lArmR; fin = fin && finite(); extra = Math.max(extra, handMeshes() - n0);
+          const L0 = lens(); pup.doEmote(id); let worstScale = 0, hid = false, fin = true, shape = null, extra = 0, worstLen = 0;
+          for (let i = 0; i < Math.round(((E.emoteInfo(id) || {}).dur || 4) * 30) + 5; i++) { step(1); worstScale = Math.max(worstScale, scales(rag)); lens().forEach((l, k) => { worstLen = Math.max(worstLen, Math.abs(l - L0[k])); }); hid = hid || rag.handHide.lArmL || rag.handHide.lArmR; fin = fin && finite(); extra = Math.max(extra, handMeshes() - n0);
             if (id === 'finger' && i === 45) shape = Array.from(rag.handPose.lArmR.fc || []); }
           if (hid) bad.push(id + ': a hand was hidden (swapped for another)');
           if (worstScale > 1e-3) bad.push(`${id}: a hand bone scaled by ${worstScale.toFixed(3)}`);
+          info.stretch[id] = +(worstLen * 100).toFixed(1); if (worstLen > 0.015) bad.push(`${id}: an elbow pulled ${(worstLen * 100).toFixed(1)}cm apart`);
           if (extra) bad.push(`${id}: ${extra} hand meshes added to the scene`);
           if (!fin) bad.push(id + ': a bone went NaN');
           if (id === 'finger' && !(shape && shape.length === 5 && shape[2] < 0.05 && shape[1] > 0.5 && shape[3] > 0.5 && shape[4] > 0.5)) bad.push('finger: not made on his own fingers: ' + JSON.stringify(shape));
@@ -70,7 +77,7 @@ export default async function () {
           if (rag.handsPre) bad.push(id + ': its hand hook left on the body');
         }
         pup.dispose(); step(2); return { bad, info };
-      }, ch);
+      }, { ch, all });
       console.log(`  ${ch}: ${JSON.stringify(r.info || {})}${r.bad.length ? ' BAD ' + r.bad.join('; ') : ''}`);
       for (const x of r.bad) C.ok(false, `${ch}: ${x}`);
     }
