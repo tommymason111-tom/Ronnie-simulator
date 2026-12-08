@@ -67,7 +67,11 @@ export default async function () {
         }
         av.dispose();
         // the measurements (after the first second)
-        const R2 = rec.filter(e => e.t > 2000); let reach = 0, leap = 0, bodyLeap = 0; const wob = [];
+        const R2 = rec.filter(e => e.t > 2000); let reach = 0, leap = 0, bodyLeap = 0, hop = 0, hopAt = null; const wob = [];
+        // (a hop: where they're played back from changes speed all at once (m/s, from one frame to the next). Walking along a
+        // smooth path it hardly changes (stopgo and bot stop dead and set off again: left out); a pose that came quicker than any before moved the playback 10-30ms on in one frame)
+        for (let i = 2; i < R2.length; i++) { const [a, b2, c2] = [R2[i - 2], R2[i - 1], R2[i]], d1 = (b2.t - a.t) / 1000, d2 = (c2.t - b2.t) / 1000; if (d1 <= 0 || d2 <= 0) continue;
+          const dv = Math.hypot((c2.bp[0] - b2.bp[0]) / d2 - (b2.bp[0] - a.bp[0]) / d1, (c2.bp[1] - b2.bp[1]) / d2 - (b2.bp[1] - a.bp[1]) / d1); if (dv > hop) { hop = dv; hopAt = Math.round(c2.t); } }
         for (let i = 0; i < R2.length; i++) { const e = R2[i]; for (const [hd, s] of [[e.R, e.shR], [e.L, e.shL]]) reach = Math.max(reach, Math.hypot(hd[0] - s[0], hd[1] - s[1], hd[2] - s[2]) / (0.82 * e.h / 1.7));
           if (i) { const a = R2[i - 1], dt = (e.t - a.t) / 1000; { const bl = Math.hypot(e.sR[0] - a.sR[0], e.sR[2] - a.sR[2]) / dt; if (bl > bodyLeap) { bodyLeap = bl; window.__bl = { t: Math.round(e.t), J: R2.slice(Math.max(0, i - 2), i + 2).map(x => x.J) }; } } for (const k of ['R', 'L']) { const lv = Math.hypot(e[k][0] - a[k][0], e[k][1] - a[k][1], e[k][2] - a[k][2]) / dt; if (lv > leap) { leap = lv; window.__lw = { k, t: e.t, body: (Math.hypot(e.sR[0] - a.sR[0], e.sR[2] - a.sR[2]) / dt).toFixed(2), rel: (Math.hypot(...[0,1,2].map(j => (e[k][j] - e.sR[j]) - (a[k][j] - a.sR[j]))) / dt).toFixed(2) }; } } }
           if (i > 1 && i < R2.length - 2) { for (const k of ['R', 'L']) { const sk = 's' + k, rel = (x) => [0, 1, 2].map(j => x[k][j] - x[sk][j]); const w5 = [-3, 12, 17, 12, -3], P = [-2, -1, 0, 1, 2].map(o => rel(R2[i + o])); const E = P[2], m = [0, 1, 2].map(j => P.reduce((acc, x, n) => acc + x[j] * w5[n], 0) / 35); wob.push(Math.hypot(...[0, 1, 2].map(j => E[j] - m[j])) * 1000); } } }
@@ -78,7 +82,7 @@ export default async function () {
         // how far off it is even then (in cm). Only when they're moving
         let lag = null, lagErr = null; { const B = R2; if (B.length > 20) { const at = (tt) => { const k = Math.max(0, Math.round(tt * fps / 1000)); return truth(k / fps).h; }; let best = 1e9;
           for (let tau = 0; tau <= 800; tau += 10) { let e = 0; for (const x of B) { const h = truth(Math.max(0, x.t - tau) / 1000).h; e += Math.hypot(x.bp[0] - h[0], x.bp[1] - h[2]); } e /= B.length; if (e < best) { best = e; lag = tau; } } lagErr = best * 100; } }
-        res.push({ c: kind + ':' + motion, net, fps, reach, leap, wobMed: wob[wob.length >> 1] || 0, wob99: wob[Math.floor(wob.length * 0.99)] || 0, drawn, realR, leapAt: window.__lw, lag, lagErr, bodyLeap, bodyAt: window.__bl, stall: !!stall, lat, jit });
+        res.push({ c: kind + ':' + motion, net, fps, reach, leap, wobMed: wob[wob.length >> 1] || 0, wob99: wob[Math.floor(wob.length * 0.99)] || 0, drawn, realR, leapAt: window.__lw, lag, lagErr, bodyLeap, bodyAt: window.__bl, hop, hopAt, stall: !!stall, lat, jit });
       }
       performance.now = real; return res; }, { CASES, NETS, FPS });
     const late = await p.evaluate(() => { const real = performance.now.bind(performance); let now = 0; performance.now = () => now;
@@ -92,7 +96,7 @@ export default async function () {
     console.log(`  late pose after a hitch: drawn ${(100 * Math.abs(late.x - late.truth)).toFixed(1)}cm from the truth`);
     for (const r of out) {
       const k = `${r.c} (net ${r.net}, ${r.fps}fps)`;
-      console.log(`  ${r.c.padEnd(15)} net ${r.net.padEnd(7)} ${String(r.fps).padStart(2)}fps  reach ${r.reach.toFixed(2)}  leap ${r.leap.toFixed(1)}m/s  wobble ${r.wobMed.toFixed(1)}/${r.wob99.toFixed(1)}mm  body ${r.bodyLeap.toFixed(1)}m/s  range ${r.drawn.toFixed(2)}/${r.realR.toFixed(2)}m  lag ${r.lag}ms (${r.lagErr == null ? "-" : r.lagErr.toFixed(1)}cm)`);
+      console.log(`  ${r.c.padEnd(15)} net ${r.net.padEnd(7)} ${String(r.fps).padStart(2)}fps  reach ${r.reach.toFixed(2)}  leap ${r.leap.toFixed(1)}m/s  wobble ${r.wobMed.toFixed(1)}/${r.wob99.toFixed(1)}mm  body ${r.bodyLeap.toFixed(1)}m/s hop ${r.hop.toFixed(2)}  range ${r.drawn.toFixed(2)}/${r.realR.toFixed(2)}m  lag ${r.lag}ms (${r.lagErr == null ? "-" : r.lagErr.toFixed(1)}cm)`);
       C.ok(r.reach <= 1.05, `${k}: arm stretched to ${r.reach.toFixed(2)} of its length (flailing)`);
       // (after a phone network's hiccup they catch up a little faster than real time, a quick glide: a running player's
       // arms swing harder for a moment then. Never a jump: the body stays under 6 m/s, a hand under 12)
@@ -100,6 +104,7 @@ export default async function () {
       // (lag: drawn no further behind than their connection's own delay and jitter, plus a little for the smoothing)
       if (r.lag != null && r.lagErr < 5) C.ok(r.lag <= r.lat + r.jit + 110, `${k}: drawn ${r.lag}ms behind them (laggy: their connection only accounts for ${r.lat + r.jit}ms)`);
       C.ok(r.bodyLeap < 6, `${k}: their whole body leapt at ${r.bodyLeap.toFixed(1)} m/s ${JSON.stringify(r.bodyAt)}`);
+      if (!r.stall && r.fps && !/stopgo|bot/.test(r.c)) C.ok(r.hop < 0.5, `${k}: their body hopped (its speed changed ${r.hop.toFixed(2)} m/s in a frame at ${r.hopAt}ms; main.js smoothPose)`);
       // (at 30 frames a second a fast circle or a sharp punch really does bend a lot between frames: allowed more there)
       const [wm, w99] = r.fps >= 60 ? [3, 20] : [6, 32];
       C.ok(r.wobMed < wm && r.wob99 < w99, `${k}: jittery hand: wobble ${r.wobMed.toFixed(1)}mm typical, ${r.wob99.toFixed(1)}mm worst`);

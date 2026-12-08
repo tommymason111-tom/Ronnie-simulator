@@ -12,9 +12,16 @@ export default async function () { const C = checker('getup'), b = await launch(
       const placed = new Set(); for (const c of RS.cast) { if (!c.rag || c.rag.__pl) continue; c.rag.__pl = 1; const pa = c.rag.placeAt.bind(c.rag); c.rag.placeAt = (...a) => { if (/datenight\.js/.test(new Error().stack)) placed.add(c); return pa(...a); }; }
       for (let round = 0; round < 3; round++) {
         for (const c of CAST) { if (!c.rag || c.down) continue; c.knockOut('hit'); const pel = c.rag.parts.pelvis.body; const a = rnd() * 6.28, sp = 4 + rnd() * 6; pel.velocity.set(Math.cos(a) * sp, 2 + rnd() * 3, Math.sin(a) * sp); }
-        const last = new Map(), info = new Map();
+        const last = new Map(), info = new Map(), g0 = new Map();
+        // (the worst joint: how far apart the two parts either side of it put it)
+        const jointGap = (r) => { let g = 0; r.defs.forEach((d, i) => { if (!d.parent) return; const P = r.parts[d.parent], cb = r.list[i].body, pb = P.body;
+          const A = new T.Vector3().copy(d.a).sub(d.center).applyQuaternion(new T.Quaternion().copy(cb.quaternion)).add(cb.position), B = new T.Vector3().copy(d.a).sub(P.def.center).applyQuaternion(new T.Quaternion().copy(pb.quaternion)).add(pb.position);
+          g = Math.max(g, A.distanceTo(B)); }); return g; };
         for (let f = 0; f < 30 * 14; f++) { placed.clear(); RS.sim(1 / 30);
           for (const c of RS.cast) { if (!c.rag) continue; const rt = c.rag.root, pel = c.rag.parts.pelvis.body.position; const now = { x: rt.x, z: rt.z, px: pel.x, pz: pel.z, s: c.tripping ? 'act' : c.state, m: c.rag.mode };      /* (Tommy's ball attack counts as an attack too) */
+            // getting up, the body moves as one: no joint further apart than it was as they lay (each part slid up on its own, the
+            // joints came 13-20cm apart halfway up: the head off the neck, the arms off the shoulders, 2.31.368)
+            if (now.m === 'blend') { const gp = jointGap(c.rag); if (!g0.has(c)) g0.set(c, gp); else if (gp > g0.get(c) + 0.02) { out.push(`${c.id} round ${round} f${f}: getting up, a joint ${(gp * 100).toFixed(0)}cm apart`); g0.set(c, 9); } } else g0.delete(c);
             const L = last.get(c); if (L && L.m !== 'ragdoll' && now.m !== 'ragdoll' && L.s !== 'act' && now.s !== 'act' && !placed.has(c)) { const d = Math.hypot(now.px - L.px, now.pz - L.pz); if (d > 0.65) out.push(`${c.id} round ${round} f${f}: pelvis jumped ${d.toFixed(2)}m (${L.s}/${L.m} -> ${now.s}/${now.m})`); }
             if (L && L.s === 'ko' && now.s === 'recover') { const d = Math.hypot(now.x - L.px, now.z - L.pz); if (d > 1.2) out.push(`${c.id} round ${round}: stood up ${d.toFixed(2)}m from where it lay`); }
             last.set(c, now); } } }

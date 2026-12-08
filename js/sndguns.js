@@ -588,7 +588,10 @@ export const GUNSYS = {
       const W = 10, st = Math.min(dt, 0.05), stepR = (x, v, to) => { v += (W * W * (to - x) - 2 * W * v) * st; return [x + v * st, v]; };
       if (f.runK == null) { f.runK = +running; f.runV = 0; } else [f.runK, f.runV] = stepR(f.runK, f.runV, f.runTo ?? +running); f.runTo = +running;
       const rk = Math.min(1, Math.max(0, f.runK));
-      if (av.c) av.c.crouchK = (av.c.crouchK || 0) + (((f.bot ? !!f.acting : !!f.cr) ? 1 : 0) - (av.c.crouchK || 0)) * Math.min(1, dt * 8);
+      // (down and up on a spring, the same as the sprint: eased straight at it, the hips set off at full speed, 4cm in the
+      // first frame, and every bone above them jolted with it as they crouched or stood)
+      if (av.c) { const c = av.c, to = (f.bot ? !!f.acting : !!f.cr) ? 1 : 0, W2 = 9; c.crouchV = (c.crouchV || 0) + (W2 * W2 * (to - (c.crouchK || 0)) - 2 * W2 * (c.crouchV || 0)) * st;
+        c.crouchK = (c.crouchK || 0) + c.crouchV * st; if (c.crouchK < 0 || c.crouchK > 1) { c.crouchK = Math.min(1, Math.max(0, c.crouchK)); c.crouchV = 0; } }
       live.add(id); av.gunArm = true; const G = GUN[gm.userData.gun], base = (gm.userData.model && gm.userData.model.hold) || (G.id === 'gravy' ? 'hip' : G.id === 'mustard' ? 'one' : G.id === 'rpg' ? 'shoulder' : G.slot === 'S' || G.id === 'brown' ? 'pistol' : 'rifle');      // (a model's own `hold` when it names one)
       // (and not while their body's getting up off the floor, a new round started where they fell: the gun hung in the air
       // at the spawn while the body rose and walked over to it, 2.31.294)

@@ -1099,6 +1099,13 @@ export class Ragdoll {
     if (mode === 'blend') {
       this.list.forEach((p, i) => { const b = p.body; this._from[i].p.set(b.position.x, b.position.y, b.position.z); this._from[i].q.set(b.quaternion.x, b.quaternion.y, b.quaternion.z, b.quaternion.w); });
       this.blendT = 0;
+      // (how far each part lay off its parent's joint (the physics' joints give a little), faded out as it gets up; and how
+      // low the body lay: blendFK)
+      const F = this._from, E = this._fromErr || (this._fromErr = this.defs.map(() => new THREE.Vector3()));
+      this.defs.forEach((d, i) => { const pi = this.parentIx(i); if (pi < 0) { E[i].set(0, 0, 0); return; }
+        _v.copy(d.a).sub(this.defs[pi].center).applyQuaternion(F[pi].q).add(F[pi].p);
+        E[i].copy(F[i].p).sub(_v.add(_v2.copy(d.center).sub(d.a).applyQuaternion(F[i].q))); });
+      this._lowFrom = this.lowest(F);
     }
     this.mode = mode; this.syncJoints();
   }
@@ -1135,10 +1142,10 @@ export class Ragdoll {
       k = t * t * (3 - 2 * t);
     }
     const last = this._lastP || (this._lastP = this.list.map(() => null)); this.fkReady = true;
+    const B = k < 1 ? this.blendFK(fk, k) : fk;
     this.list.forEach((p, i) => {
       const b = p.body;
-      let P = fk[i].p, Q = fk[i].q;
-      if (k < 1) { P = _v.copy(this._from[i].p).lerp(fk[i].p, k); Q = _q.copy(this._from[i].q).slerp(fk[i].q, k); }
+      const P = B[i].p, Q = B[i].q;
       // its speed is how far the ANIMATION moved it since last frame, never measured from where the body is now: the physics
       // step carries a moving body on past its spot, and measuring from there fed back on itself (an arm overshooting further
       // each frame, then swinging metres either side of the body; worst at a headset's 72/90 frames a second)
@@ -1151,6 +1158,30 @@ export class Ragdoll {
     });
     if (this.mode === 'blend' && k >= 1) this.setMode('anim');
   }
+
+  // GETTING UP (blend mode, k 0..1): the body moves as one. Each part turns from how it lay to the pose at its own joint
+  // (how it's bent from its parent, so a knee or an elbow only ever bends between the two), and hangs off its parent's
+  // joint; the hips go straight from where they lay to where they stand. Each part used to slide from where it lay to
+  // where it stands on its own: halfway up the joints were 13-20cm apart (the head off the neck, the arms off the
+  // shoulders, the skin stretched between). Lifted if need be, so its lowest point never goes under the line from how
+  // low it lay to how low it stands (the legs swinging down under a body coming up went through the floor)
+  blendFK(fk, k) {
+    const D = this.defs, F = this._from, E = this._fromErr, B = this._bl || (this._bl = D.map(() => ({ p: new THREE.Vector3(), q: new THREE.Quaternion() })));
+    for (let i = 0; i < D.length; i++) { const d = D[i], o = B[i], pi = this.parentIx(i);
+      if (pi < 0) { o.q.copy(F[i].q).slerp(fk[i].q, k); o.p.copy(F[i].p).lerp(fk[i].p, k); continue; }
+      _q.copy(F[pi].q).invert().multiply(F[i].q); _q2.copy(fk[pi].q).invert().multiply(fk[i].q);
+      o.q.copy(B[pi].q).multiply(_q.slerp(_q2, k));
+      _v.copy(d.a).sub(D[pi].center).applyQuaternion(B[pi].q).add(B[pi].p);
+      o.p.copy(d.center).sub(d.a).applyQuaternion(o.q).add(_v);
+      if (E) o.p.addScaledVector(E[i], 1 - k);
+    }
+    const lo = this.lowest(B), ref = this._lowFrom + (this.lowest(fk) - this._lowFrom) * k;
+    if (isFinite(ref) && lo < ref) for (const o of B) o.p.y += ref - lo;
+    return B;
+  }
+  parentIx(i) { const d = this.defs[i]; return d._pi ?? (d._pi = d.parent ? this.defs.indexOf(this.parts[d.parent].def) : -1); }
+  // the lowest end of any bone, for these places of the parts ([{ p, q }] in defs' order)
+  lowest(T) { let lo = Infinity; this.defs.forEach((d, i) => { for (const e of [d.a, d.b]) lo = Math.min(lo, _v2.copy(e).sub(d.center).applyQuaternion(T[i].q).y + T[i].p.y); }); return lo; }
 
   // Helper: target local rotation that points a limb (bind direction) along dir.
   aim(name, x, y, z) {
@@ -1273,7 +1304,7 @@ export class Ragdoll {
   // ---- queries ----
   pos(name, out) { const b = this.parts[name].body.position; return out.set(b.x, b.y, b.z); }
   animPos(name, out) { const i = this.list.indexOf(this.parts[name]), L = this._lastP && this._lastP[i]; if (this.fkReady && L) return out.copy(L); return this.pos(name, out); }
-  animQuat(name, out) { const i = this.list.indexOf(this.parts[name]); if (this.fkReady && this._fk && this._fk[i]) return out.copy(this._fk[i].q); return this.partQuat(name, out); }
+  animQuat(name, out) { const i = this.list.indexOf(this.parts[name]), T = this.mode === 'blend' && this._bl ? this._bl : this._fk; if (this.fkReady && T && T[i]) return out.copy(T[i].q); return this.partQuat(name, out); }      // (getting up: as drawn, blendFK)
   vel(name, out) { const b = this.parts[name].body.velocity; return out.set(b.x, b.y, b.z); }
   // world point at the end of a limb (e.g. the hand)
   tip(name, out) {

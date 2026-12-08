@@ -32,6 +32,9 @@ import { TASKS } from './imposter.js';
 import { gallery, roundCard, finalCard } from './phscreens.js';      // (the round's and the game's scores: the shooting gallery look)
 import { svg, ribbon } from './menuart.js';
 import { pcolOf } from './pcolors.js';      // (each player's own colour on the scoreboards)
+import { setHold, heldPlaced } from './tphold.js';      // (the seekers' guns, held by their bodies)
+// (the toy blaster's grips, in its own frame: the pistol grip at middle-finger height, the vertical front grip)
+const PH_GRIP = new THREE.Vector3(0, -0.05, 0.012), PH_FORE = new THREE.Vector3(0, -0.035, -0.27);
 
 export const PH = {
   FLASH_R: 9, RANGE_Y: -60, DECOYS: 6,
@@ -920,8 +923,13 @@ export class PropHunt {
       else { const np = this.net.players.get(p.id); av = np && np.avatar; pq = np && np.pose && Array.isArray(np.pose.q) ? np.pose.q : null; } if (!av || !pq) continue;
       live.add(p.id); let gm = this.rGuns.get(p.id); if (!gm) { gm = this.newGun(); gm.scale.setScalar(1.15); this.grp.add(gm); this.rGuns.set(p.id, gm); }
       const out = p.out > t; av.gunArm = !out; gm.visible = !out && !(av.emote && av.emote.active); if (!gm.visible) continue;
+      // held by their body (tphold.js, as in S&D): the butt in the shoulder, the right hand on the grip, the left on the
+      // front grip, placed from the chest as it's posed. It used to hang from the right hand, turned the way they looked,
+      // the left hand nowhere near it. (Not placed by the body this frame: from the hand, as before)
+      const k = this.gunKick[p.id] || 0; setHold(av, { gm, kind: 'rifle', kick: k, grip: PH_GRIP, left: PH_FORE, leftFore: true });
+      if (heldPlaced(av)) continue;
       const hp = av.handPos ? av.handPos() : null; if (!hp || !isFinite(hp.x)) { gm.visible = false; continue; }
-      gm.quaternion.set(...pq); const k = this.gunKick[p.id] || 0; gm.position.copy(hp); gm.rotateX(k * 0.35); }
+      gm.quaternion.set(...pq); gm.position.copy(hp); gm.rotateX(k * 0.35); }
     for (const [id, gm] of this.rGuns) if (!live.has(id)) { this.grp.remove(gm); this.rGuns.delete(id); const np = this.net.players.get(id); if (np && np.avatar) np.avatar.gunArm = false; }
   }
   // spectating (found, or sat out): whose eyes next

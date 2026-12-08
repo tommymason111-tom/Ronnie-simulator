@@ -58,7 +58,7 @@ import { Imposter } from './imposter.js';
 import { BossFight } from './boss.js';      // (BOSS FIGHT)
 import { PropHunt } from './prophunt.js';
 import { SearchDestroy } from './snd.js';      // (SEARCH AND DESTROY)
-import { holdAim, holdPlace, holdHands } from './tphold.js';      // (a gun in someone else's hands: their body and it one thing)
+import { holdAim, holdPlace, holdHands, holdLetGo } from './tphold.js';      // (a gun in someone else's hands: their body and it one thing)
 import { svg as iconSvg, theme as modeTheme } from './menuart.js';      // (the modes' own screens: drawn icons, each mode's look)
 import { createReadyCheck } from './readycheck.js';      // (READY CHECK before a room's new game)      // (PROP HUNT)
 import { TVs } from './tv.js';
@@ -2232,8 +2232,11 @@ class SquadPuppet {
     const J = this.jit || (this.jit = { off: null, dev: 25, gap: 67, D: 110, seen: null, at: 0 }), now = performance.now(), last = buf[buf.length - 1];
     const T = (e) => e.ts != null && J.off != null ? e.ts + J.off : e.t;          // a pose's time on our clock
     if (last !== J.seen) {
-      if (last.ts != null) { const o = last.t - last.ts;          // (their clock -> ours: the quickest trip seen, creeping up slowly so a drifting clock can't strand it)
+      if (last.ts != null) { const o = last.t - last.ts, off0 = J.off;          // (their clock -> ours: the quickest trip seen, creeping up slowly so a drifting clock can't strand it)
         J.off = J.off == null ? o : Math.min(o, J.off + (now - (J.at || now)) * 0.002);
+        // (every pose moves on our clock with it, so the playback clock goes with them: where they're drawn doesn't change.
+        // A pose that came quicker than any before moved them all 10-30ms earlier at once, and the body hopped 2cm ahead)
+        if (off0 != null && J.pt != null) J.pt += J.off - off0;
         const late = o - J.off, L = J.lt || (J.lt = []); L.push(late); if (L.length > 60) L.shift();
         // (how late a pose usually is: most of the last 3 seconds' worth, not the worst. A phone network's odd hiccup (a 4G
         // handover) is ridden out by the catching up below, not by drawing everyone a third of a second behind from then on)
@@ -2371,6 +2374,9 @@ class SquadPuppet {
       c.setIdlePose(c.t += dt); if (ww > 0.005) c.walkPose(dt, sp, ww); }
     // an emote off the wheel: the whole body does it (a VR player's arms stay their own real arms)
     // (a VR player's emote is the whole body too: their real arms would only fight it and flail about)
+    // (holding a gun as it starts: the upper body eases off the aim and the arms off the grips as the emote comes in (tphold.js),
+    // not thrown straight back to standing in its first frame)
+    if (this.emote.active && this.tpHold) { if (this.tpHold.w > 0) holdAim(this, dt); holdLetGo(this, dt, false); }
     const em = this.emote.active ? this.emote.update(dt, false) : 0;
     if (em > 0) { r.animate(dt); r.sync(); this.emote.place(); c.fx.position.set(this.pos.x, 0, this.pos.z); this.placeTag(dt); return; }
     // a VR player's arms are their real arms: shoulder to elbow to hand, wherever they hold them.
@@ -2413,7 +2419,9 @@ class SquadPuppet {
           const k = Math.max(r.clips.reach(), w0); if (k > 0.01) { this.ikDt = dt; this.reachArm(side, this.p.self && atMouth ? h : this.mouth(_b, pose), k, 1.5); } continue; } }
       const punching = this.swingT > 0 && (side === (this.swingSide || 'R') || !pose.flat);
       // (and up to carry what they're holding (mpsync.js placeHeld: it's in this hand), not hung at their side)
-      if (!pose.flat || atMouth || swinging || punching || (this.gunArm && side === 'R') || (side === 'R' && performance.now() - (this.carry || -1e9) < 250)) this.armT[side] = 0.45;
+      // (a gun their body holds (tphold.js) is its own business: with it hidden (an emote, getting up, a plant) the arm hangs.
+      // Raised to the hand the network last sent, it stretched a metre out to the side as they got up off the floor)
+      if (!pose.flat || atMouth || swinging || punching || (this.gunArm && side === 'R' && !this.tpHold) || (side === 'R' && performance.now() - (this.carry || -1e9) < 250)) this.armT[side] = 0.45;
       else this.armT[side] -= dt;
       let want = this.armT[side] > 0 ? 1 : 0;
       if (!pose.flat) this.armW[side] += (want - this.armW[side]) * Math.min(1, dt * (want ? 14 : 5));
@@ -2432,6 +2440,7 @@ class SquadPuppet {
       d.normalize();
       for (const n of ['uArm' + side, 'lArm' + side]) { const rest = r.pose[n].clone(); r.aim(n, d.x, d.y, d.z); r.pose[n].copy(rest.slerp(r.pose[n], w)); }
     }
+    holdLetGo(this, dt, !!held);      // (a gun just put away: the arms come off its grips over a fifth of a second, tphold.js)
     // hand tracking: their real fingers (sent only by players using it): how bent the fingers are, and the middle one
     if (!em && pose.fc && r.handPose) for (const [side, o] of [['R', 0], ['L', 5]]) { const hp = r.handPose['lArm' + side], s5 = pose.fc.slice(o, o + 5); if (!hp || s5[1] === '-') continue;
       const d = (i) => pose.fcv && pose.fcv[o + i] != null ? pose.fcv[o + i] : (s5.charCodeAt(i) - 48) / 9, curl = (d(1) + d(3) + d(4)) / 3, mid = d(2); hp.curl += (curl - hp.curl) * Math.min(1, dt * 15); hp.mid += (mid - hp.mid) * Math.min(1, dt * 15); hp.netF = r.frameNo; }      // (netF: gait.js leaves these fingers alone)
@@ -2464,7 +2473,13 @@ class SquadPuppet {
     const E = S.clone().addScaledVector(dir, a).addScaledVector(perp, hh), T = S.clone().addScaledVector(dir, D);
     let du = E.clone().sub(S).applyAxisAngle(Yax, -this.yaw).normalize(), dl = T.clone().sub(E).applyAxisAngle(Yax, -this.yaw).normalize();
     // (eased from last frame, so the elbow never flicks from one side to the other)
-    const ik = this.ik || (this.ik = {}), prev = ik[side];
+    const ik = this.ik || (this.ik = {}); let prev = ik[side];
+    // (reaching again after a while (a gun drawn after an emote, a plant, getting up): eased from where the arm is now, not
+    // from where the elbow was the last time it reached, a second or more ago: the elbow swung across in a frame or two)
+    { const nowS = performance.now(), at = ik['at' + side]; ik['at' + side] = nowS;
+      if (prev && (at == null || nowS - at > 100)) { const u0 = U.def.dir.clone().applyQuaternion(r.pose['uArm' + side]).normalize(), l0 = L.def.dir.clone().applyQuaternion(r.pose['lArm' + side]).normalize();
+        const dB = dir.clone().applyAxisAngle(Yax, -this.yaw), p0 = u0.clone().addScaledVector(dB, -u0.dot(dB));
+        prev = ik[side] = { u: u0, l: l0, p: p0.lengthSq() > 1e-6 ? p0.normalize() : null }; } }
     const ke = prev ? 1 - Math.exp(-(this.ikDt || 1 / 72) * 30) : 1, pb = perp.clone().applyAxisAngle(Yax, -this.yaw);
     if (prev && this.holdIK && prev.p) {
       // (on the S&D gun only the way the elbow points is eased: the arm's still solved to end right on the grip, so a hand on

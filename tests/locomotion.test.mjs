@@ -36,16 +36,17 @@ export default async function () {
       const cam = new T.PerspectiveCamera(30, 0.5, 0.05, 80);
       // one run: drive them in a straight line at v (their real walking: moveVel), or a network player at v
       const run = async (label, c, v, drive) => {
-        const rg = drive === 'net' ? c.c.rag : c.rag, g = drive === 'net' ? null : c.gait; rg.placeAt(0, -14, 0);
+        const net = drive === 'net' || drive === 'netback';      // (netback: walking backwards, facing the other way)
+        const rg = net ? c.c.rag : c.rag, g = net ? null : c.gait; rg.placeAt(0, -14, 0);
         let t0 = 0;
         if (drive === 'npc') { c.state = 'act'; c.actUpdate = (dt) => { t0 += dt; const k = Math.min(1, t0 / 0.6); rg.moveVel.set(0, 0, v * k); c.walkPose(dt, v * k); }; }
-        const step = (dt) => { if (drive === 'net') { t0 += dt; const k = Math.min(1, t0 / 0.6); c.netZ = (c.netZ ?? -14) + v * k * dt; const q = [0, 1, 0, 0];
+        const step = (dt) => { if (net) { t0 += dt; const k = Math.min(1, t0 / 0.6); c.netZ = (c.netZ ?? -14) + v * k * dt; const q = drive === 'netback' ? [0, 0, 0, 1] : [0, 1, 0, 0];
             c.update(dt, { h: [0, 1.62, c.netZ], q, rh: [-0.25, 1.05, c.netZ + 0.15], l: [0.25, 1.0, c.netZ + 0.1], s: 1, st: c.st || 0, flat: 1 }); }
           RS.player.rig.position.set(3, 0, rg.root.z); RS.sim(dt, dt); };      // (watched from close by: far away a body takes a cheaper path)
-        const body = drive === 'net' ? c.c : c, R = body.rag;
-        if (drive === 'net') c.netZ = -14;
+        const body = net ? c.c : c, R = body.rag;
+        if (net) c.netZ = -14;
         for (let i = 0; i < 120; i++) step(1 / 60);
-        const gg = drive === 'net' ? body.gait : g;
+        const gg = net ? body.gait : g;
         const legs = ['L', 'R'].map(S => { const name = 'lLeg' + S, fa = R.footAxes && R.footAxes[name], d = R.parts[name].def; return { S, name, fa, centre: d.center, bi: R.footBone ? R.footBone[name] : -1, heel: fa ? new T.Vector3(fa.ankle.x, fa.sole, fa.heel) : null, ball: fa ? new T.Vector3(fa.ankle.x, fa.sole, fa.ball) : null, ank: fa ? fa.ankle : d.b }; });
         const st = { slide: [0, 0], slideAt: ['', ''], lands: 0, t: 0, hipArm: [], elbow: [], kneeBad: 0, reach: 0, nan: 0, stretch: 0, bob: [] };
         const prevC = [null, null], wasSt = [true, true];
@@ -98,6 +99,8 @@ export default async function () {
       const av = RS.net.makeAvatar({ id: 'loco', name: 'RUNNER', char: 'lewis' });
       for (let i = 0; i < 300 && !av.c.rag.modelLoaded; i++) await new Promise(res => setTimeout(res, 100));
       for (const [gaitName, v] of [['walk', 1.3], ['jog', 2.34], ['sprint', 4.9]]) { av.first = true; av.netZ = -14; out.runs.push(await run(`remote ${gaitName}`, av, v, 'net')); }
+      // (and walking backwards: the leg about to lift is then the one out in front, 2.31.368)
+      { av.first = true; av.netZ = -14; out.runs.push(await run('remote backwards', av, 1.2, 'netback')); }
       // stood still: feet planted (nothing moves at all), then turned on the spot: they step round
       { const c = thin, rg = c.rag; rg.placeAt(0, 0, 0); c.state = 'idle'; c.faceYaw = 0; c.lookOverride = 0;
         for (let i = 0; i < 60; i++) RS.sim(1 / 60, 1 / 60);
@@ -169,6 +172,14 @@ export default async function () {
         C.ok(x.bob[0] > -25, `${x.label}: the hips dropped ${-x.bob[0]}cm`);
       }
     }
+    // walking backwards (another player): the feet planted as walking forwards, the hips not hauled down after the foot out
+    // in front, and each foot landing on its ball and leaving from its heel (gait.js: a foot "behind" is behind along the
+    // way they go; it slid 1-2cm a frame and the hips dropped 15-20cm, 2.31.368)
+    { const x = by('remote backwards');
+      C.ok(x.checked > 20, `${x.label}: only ${x.checked} frames of planted feet measured`);
+      C.ok(Math.max(...x.slide) < 3, `${x.label}: a planted foot slid ${Math.max(...x.slide)}cm over the run (${x.slideAt.join(' / ')})`);
+      C.ok(x.bob[0] > -12, `${x.label}: the hips dropped ${-x.bob[0]}cm (hauled down after the foot out in front)`);
+      C.ok(x.reach < 1.5 && x.kneeBad === 0 && x.nan === 0 && x.stretch < 1, `${x.label}: legs: ankle ${x.reach}cm off, ${x.kneeBad} knees backwards, ${x.nan} NaN, stretched ${x.stretch}mm`); }
     C.ok(by('fat sprint').stride < by('thin sprint').stride, `the biggest body's sprint stride (${by('fat sprint').stride}) isn't shorter than a thin one's (${by('thin sprint').stride})`);
     if (SHOTS) { fs.mkdirSync(SHOTS, { recursive: true }); for (const [k, u] of Object.entries(r.shots)) fs.writeFileSync(`${SHOTS}/loco_${k}.jpg`, Buffer.from(u.split(',')[1], 'base64')); }
     C.ok(!p.errors.length, 'page errors: ' + p.errors.slice(0, 3).join(' | '));

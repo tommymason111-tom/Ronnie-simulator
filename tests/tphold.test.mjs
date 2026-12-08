@@ -7,7 +7,7 @@
 // gun's way against the chest's.
 import { launch, newPage, startGame, checker } from './lib/game.mjs';
 
-const WALK_P90_MM = 3, LEFT_MED_MM = 15, TURN_MAX_DEG = 55, RIGHT_MAX_MM = 30;
+const WALK_P90_MM = 3, LEFT_MED_MM = 15, TURN_MAX_DEG = 55, RIGHT_MAX_MM = 30, PLANT_POP = 60, PLANT_FEET_MM = 1.5;
 
 export default async function () {
   const C = checker('tphold');
@@ -49,9 +49,37 @@ export default async function () {
       }
       // put away (planting: the gun hidden): the arms let go at once, not a fifth of a second later on a gun nobody sees
       f.acting = true; let held = 0; for (let i = 0; i < 4; i++) { RS.sim(1 / 60, 1 / 60); if (i >= 1 && av.holdIK) held++; } f.acting = false;      // (holdIK: main.js, the arms on the held gun this frame)
+      // into an emote and back to the gun, then knocked flat and up again to it: never a jump in one frame. The emote's first
+      // frame threw the upper body 24 degrees and the hand 65cm; its last frame threw the chest 24 degrees back to the aim
+      // and the next the hand 65cm onto the grip; up off the floor, the hand went 14cm onto the grip in a frame (2.31.368:
+      // tphold.js holdLetGo and the draw, ragdoll.js blendFK)
+      const x1 = bot.x, z1 = bot.z; s.puppetsUpdate = (dt) => { bot.x = x1; bot.z = z1; bot.yaw = Math.PI; bot.pitch = 0; f.shotT = s.clock; orig(dt); };
+      for (let i = 0; i < 40; i++) RS.sim(1 / 60, 1 / 60);
+      // (a jump: how much the hand's move against the hips changes from one frame to the next (mm a frame, a frame); a hand
+      // swung quickly but smoothly changes a little each frame, one thrown somewhere in a frame all at once. Against the
+      // hips: a body knocked a long way slides back to where the bot is as it gets up)
+      const hand = () => palm('R').sub(bone('pelvis').position);
+      let pp = hand(), pv = new T.Vector3(), pq = bone('chest').quaternion.clone(); const J = { emIn: 0, emInDeg: 0, emOut: 0, emOutDeg: 0, up: 0 };
+      const step = () => { RS.sim(1 / 60, 1 / 60); const np = hand(), nq = bone('chest').quaternion.clone(), v = np.clone().sub(pp), d = v.distanceTo(pv) * 1000, a = 2 * Math.acos(Math.min(1, Math.abs(nq.dot(pq)))) * 57.3; pp = np; pv = v; pq = nq; const gm = s.rGuns.get(id); return { d, a, vis: !!(gm && gm.visible) }; };
+      av.emote.start('finger'); for (let i = 0; i < 2; i++) { const o = step(); J.emIn = Math.max(J.emIn, o.d); J.emInDeg = Math.max(J.emInDeg, o.a); }
+      for (let i = 0; i < 600 && av.emote.active; i++) step();
+      for (let i = 0, shown = 0; i < 40; i++) { const o = step(); if (o.vis) shown++; J.emOutDeg = Math.max(J.emOutDeg, o.a); if (shown && shown < 30) J.emOut = Math.max(J.emOut, o.d); }
+      av.knock(new T.Vector3(1, 0, 0.3), 4); for (let i = 0; i < 600 && (av.down > 0 || rag.mode !== 'anim'); i++) step();
+      for (let i = 0, shown = 0; i < 40; i++) { const o = step(); if (o.vis) shown++; if (shown && shown < 30) J.up = Math.max(J.up, o.d); }
+      // down to plant (the gun put away) and up again to it: no part of the body thrown about in a frame (a part's move
+      // changing by more than PLANT_POP mm a frame, a frame), the feet where they are. The head nodded 35 degrees down in a
+      // frame and the arm jumped onto the gun after it (26cm a frame, a frame), the hips set off 4cm in the first frame
+      // and the feet slid 8mm a frame tipping onto their toes (2.31.368: snd.js the look down, sndguns.js the crouch,
+      // main.js reachArm eased from the arm as it is, gait.js the hips back)
+      const names = Object.keys(rag.parts), bps = () => names.map(n => bone(n).position.clone()), fb = ['lLegL', 'lLegR'].map(n => rag.footBone ? rag.bones[rag.footBone[n]] : null).filter(Boolean);
+      let b1 = bps(), b2 = null, fp = fb.map(x => x.position.clone()); J.plant = 0; J.plantFeet = 0; let plantAt = '';
+      const pstep = () => { RS.sim(1 / 60, 1 / 60); const b0 = bps(); if (b2) b0.forEach((v, i) => { const a = v.clone().sub(b1[i]).sub(b1[i].clone().sub(b2[i])).length() * 1000; if (a > J.plant) { J.plant = a; plantAt = names[i]; } }); b2 = b1; b1 = b0;
+        fb.forEach((x, i) => { J.plantFeet = Math.max(J.plantFeet, Math.hypot(x.position.x - fp[i].x, x.position.z - fp[i].z) * 1000); fp[i] = x.position.clone(); }); };
+      f.acting = 'plant'; for (let i = 0; i < 70; i++) pstep(); f.acting = null; for (let i = 0; i < 60; i++) pstep();
+      for (const k in J) J[k] = +J[k].toFixed(1); J.plantAt = plantAt;
       s.puppetsUpdate = orig;
       const q = (a, k) => { if (!a.length) return -1; const v = a.slice().sort((x, y) => x - y); return +v[Math.min(v.length - 1, Math.floor(v.length * k))].toFixed(1); };
-      return { char: av.p.char, frames: out.frames, walkP90: q(out.walk, 0.9), walkMax: q(out.walk, 1), leftMed: q(out.left, 0.5), rightMax: q(out.right, 1), turn: +out.turn.toFixed(1), sprint: +out.sprint.toFixed(1), held };
+      return { char: av.p.char, frames: out.frames, walkP90: q(out.walk, 0.9), walkMax: q(out.walk, 1), leftMed: q(out.left, 0.5), rightMax: q(out.right, 1), turn: +out.turn.toFixed(1), sprint: +out.sprint.toFixed(1), held, J };
     });
     console.log(`  ${r.char}: gun vs chest walking p90 ${r.walkP90}mm (max ${r.walkMax}), left palm off its place median ${r.leftMed}mm, right palm worst ${r.rightMax}mm, gun vs chest turning worst ${r.turn} deg, sprinting ${r.sprint} deg`);
     C.ok(r.frames > 200, `the gun was shown for only ${r.frames} frames`);
@@ -60,6 +88,13 @@ export default async function () {
     C.ok(r.rightMax >= 0 && r.rightMax <= RIGHT_MAX_MM, `the right hand was up to ${r.rightMax}mm off the grip (at most ${RIGHT_MAX_MM})`);
     C.ok(r.turn <= TURN_MAX_DEG, `turning, the gun pointed ${r.turn} degrees off the chest's way (at most ${TURN_MAX_DEG}: tphold.js holdAim turns the chest with the aim)`);
     C.ok(r.held === 0, `put away, the hands stayed on the hidden gun for ${r.held} more frames (tphold.js holdPlace)`);
+    const J = r.J; console.log(`  jumps: emote in: hand ${J.emIn}mm, chest ${J.emInDeg} deg a frame; out to the gun: hand ${J.emOut}mm, chest ${J.emOutDeg} deg; up off the floor to the gun: hand ${J.up}mm`);
+    C.ok(J.emIn < 100 && J.emInDeg < 8, `an emote starting threw the hand ${J.emIn}mm and the chest ${J.emInDeg} degrees in a frame (at most 100mm, 8: tphold.js holdLetGo)`);
+    C.ok(J.emOut < 30 && J.emOutDeg < 8, `back to the gun after an emote, the hand jumped ${J.emOut}mm and the chest ${J.emOutDeg} degrees in a frame (at most 30mm, 8: tphold.js holdAim, the draw)`);
+    C.ok(J.up < 30, `up off the floor to the gun, the hand jumped ${J.up}mm in a frame (at most 30: tphold.js holdPlace's draw)`);
+    console.log(`  plant: a part's move changed ${J.plant}mm in a frame at most (${J.plantAt}), the feet moved ${J.plantFeet}mm in a frame at most`);
+    C.ok(J.plant < PLANT_POP, `down to plant and up again to the gun, the ${J.plantAt} was thrown ${J.plant}mm a frame, a frame (at most ${PLANT_POP}: snd.js, sndguns.js, main.js reachArm, gait.js)`);
+    C.ok(J.plantFeet < PLANT_FEET_MM, `down to plant and up again, a foot moved ${J.plantFeet}mm in a frame (at most ${PLANT_FEET_MM}: gait.js, the hips back)`);
     C.ok(!errs.length, 'page errors: ' + errs.slice(0, 3).join(' | '));
   } finally { await b.close(); }
   return C.fails;

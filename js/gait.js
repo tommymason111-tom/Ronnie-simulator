@@ -89,6 +89,8 @@ const SW_KNEE = tri([0, 38, 0.15, 55, 0.32, 63, 0.5, 55, 0.75, 25, 1, 4], [0, 28
 // heel toes up (~18 deg), goes flat, peels off the ball; a jog lands nearer the middle of the foot; a sprint lands on the
 // ball and the heel barely touches.
 const ST_PITCH = tri([0, -18, 0.15, 0, 0.55, 0, 0.8, 14, 1, 36], [0, -8, 0.12, 0, 0.45, 0, 0.75, 14, 1, 32], [0, 7, 0.3, 2, 0.55, 7, 0.8, 24, 1, 44]);
+// (crouched (Search & Destroy): how far the hips sit back as they go down, for a body 1.68m tall)
+const CK_BACK = 0.1;
 
 const _q = new THREE.Quaternion(), _q2 = new THREE.Quaternion(), _v = new THREE.Vector3(), _v2 = new THREE.Vector3(), _v3 = new THREE.Vector3();
 const _H = new THREE.Vector3(), _T = new THREE.Vector3(), _K = new THREE.Vector3(), _P = new THREE.Vector3(), _n = new THREE.Vector3(), _u = new THREE.Vector3(), _s = new THREE.Vector3();
@@ -128,7 +130,7 @@ export class Gait {
     this.ph = 0.05; this.frame = -1; this.lastT = null; this.reset = true; this.hard = true;
     this.vx = 0; this.vz = 0; this.vb = 0; this.acc = 0; this.accL = 0; this.yawRate = 0; this.lastYaw = 0; this.lx = 0; this.lz = 0;
     this.run = 0; this.spr = 0; this.duty = 0.66; this.f = 0; this.moveW = 0; this.idleW = 1; this.heavy = 0; this.shift = 0; this.need = false;
-    this.thud = 0; this.thudV = 0; this.meas = 0; this.mvT = 0; this.lean = 0; this.bank = 0; this.dropS = 0;
+    this.thud = 0; this.thudV = 0; this.meas = 0; this.mvT = 0; this.lean = 0; this.bank = 0; this.dropS = 0; this.back = 0;
     this.feet = [makeFoot(1), makeFoot(-1)];
     this.wq = [new THREE.Quaternion(), new THREE.Quaternion(), new THREE.Quaternion(), new THREE.Quaternion()];
     this.written = false; this.curlF = -1;
@@ -242,6 +244,9 @@ export class Gait {
     const vd = Math.hypot(this.vx, this.vz), vb = vd / sx, vn = vd / sy * this.norm;
     if (dt > 0) { const a = (vb - this.vb) / dt; this.acc += (clamp(a, -12, 12) - this.acc) * (1 - Math.exp(-dt / 0.2)); }
     this.vb = vb; this.vn = vn;
+    // (going backwards, how much (eased): a foot then lands on its ball and leaves from its heel, the walk's roll run backwards.
+    // Rolled as walking forwards, the foot out in front was tipped onto its toes past what the ankle bends, and slid)
+    if (vb > 0.15) this.back += (sstep(0.2, 0.6, -(this.vx * Math.sin(r.yaw) + this.vz * Math.cos(r.yaw)) / vd) - this.back) * (dt > 0 ? 1 - Math.exp(-dt / 0.15) : 0);
     const g = c.cfg && c.cfg.body && c.cfg.body.girth || 1;
     this.heavy = clamp(Math.max(r.fat || 0, c.heavy || 0, (g - 1.1) * 1.8), 0, 1);
     const h = this.heavy;
@@ -325,6 +330,9 @@ export class Gait {
     ft.tx = n.x; ft.tz = n.z; ft.tyaw = n.yaw; ft.ty = this.floorAt(n.x, n.z) + 0.02 + this.leg[0].ank.y;
   }
 
+  // the pitch a foot lands at: the one its stance starts with (a walk's heel, a backwards walk's ball; less as they stop).
+  // (landing at the full one as they stopped, the next frame's flatter stance put the ankle 3-7cm somewhere else: the shin popped)
+  landPitch() { return (ev3(ST_PITCH, 0, this.run, this.spr) * (1 - this.back) + ev3(ST_PITCH, 1, this.run, this.spr) * this.back) * (1 - this.idleW) * Math.min(1, this.moveW * 2 + 0.3); }
   // the ankle of a planted foot, rolled to `pitch` round its heel (toes up) or its ball (heel up)
   rocker(ft, leg, px, py, pz, yaw, pitch, out) {
     const C = pitch < 0 ? leg.heel : leg.ball, cp = Math.cos(pitch), sp = Math.sin(pitch);
@@ -361,6 +369,10 @@ export class Gait {
     const amp = 1 + 0.7 * h;
     const bw = (0.018 * dbl * amp - 0.024) * kH, br = (-mix3(0.035, 0.035, 0.027, 1, spr) * amp * dbl - mix3(0.03, 0.03, 0.05, 1, spr)) * kH;
     r.bob = (bw * (1 - run) + br * run) * mw - 0.008 * kH * Math.abs(this.shift) * (1 - mw) + this.thud - 0.3 * kH * ck;
+    // (crouched, the hips sit back as well as down, as a person's do: straight down, the shins tipped past what an ankle
+    // bends and the feet were tipped onto their toes about the ankle, sliding 1cm a frame and lifting off the floor as they
+    // crouched and stood. Last frame's taken back off first, unless something else has set it since)
+    if (ck > 0 || this.ckSh) { if (r.shiftZ === this.ckShW) r.shiftZ -= this.ckSh; this.ckSh = -CK_BACK * kH * ck; r.shiftZ = (r.shiftZ || 0) + this.ckSh; this.ckShW = r.shiftZ; }
     r.jiggle = h > 0.02 ? clamp(-this.thud / kH * 6 * h, -0.25, 0.25) : 0;
     this.upper(walking);
   }
@@ -436,7 +448,8 @@ export class Gait {
       const ft = this.feet[i], leg = this.leg[i];
       if (ft.stance) {
         const u = clamp(ft.ph / Math.max(0.05, this.duty), 0, 1);
-        let pitch = ev3(ST_PITCH, u, this.run, this.spr) * (1 - this.idleW) * Math.min(1, this.moveW * 2 + 0.3);
+        const bk = this.back, pu = bk > 0.001 ? ev3(ST_PITCH, u, this.run, this.spr) * (1 - bk) + ev3(ST_PITCH, 1 - u, this.run, this.spr) * bk : ev3(ST_PITCH, u, this.run, this.spr);
+        let pitch = pu * (1 - this.idleW) * Math.min(1, this.moveW * 2 + 0.3);
         if (!leg.foot) pitch = clamp(ft.rigid, -0.5, 0.6);        // (no ankle in this body: the whole foot rolls as the shin tips)
         this.rocker(ft, leg, ft.px, ft.py, ft.pz, ft.pyaw, pitch, _rk);
         ft.ax = _rk.x; ft.ay = _rk.y; ft.az = _rk.z; ft.pitch = pitch; ft.fyaw = ft.pyaw;
@@ -444,7 +457,7 @@ export class Gait {
         // in the air: the hip's own swing (the hip and knee curves, so it's always in reach: the heel kicks up behind, the
         // knee drives through), carried along with the hips, eased from where it took off to where it'll land
         const w = ft.w, s = minJerk(w);
-        const hs = leg.foot ? ev3(ST_PITCH, 0, this.run, this.spr) : clamp(ft.rigid, -0.5, 0.6);
+        const hs = leg.foot ? this.landPitch() : clamp(ft.rigid, -0.5, 0.6);
         this.rocker(ft, leg, ft.tx, ft.ty, ft.tz, ft.tyaw, hs, _rk);
         const x1 = _rk.x, y1 = _rk.y, z1 = _rk.z, tr = (1 - w) * (1 - ft.phL) / Math.max(0.3, this.f);
         this.swingPoint(ft, i, 1, _P); const o1x = x1 - _P.x - this.vx * tr, o1y = y1 - _P.y, o1z = z1 - _P.z - this.vz * tr;
@@ -469,6 +482,10 @@ export class Gait {
     const yaw = r.yaw, sn = Math.sin(yaw), cs = Math.cos(yaw), sz = r.shiftZ || 0, sw = r.swayX || 0;
     const bx = root.x + sn * sz + cs * sw, bz = root.z + cs * sz - sn * sw;
     let by = 0.02 + r.bob + (FLOOR.at ? FLOOR.at(root.x, root.z) : 0);
+    // (which way they're going, in the body's own frame: a planted foot "behind" is behind along that, not along the way
+    // they face. Walking backwards the leg about to lift is the one out in front: taken as the leading leg, the hips were
+    // hauled down 15-20cm after it and the foot dragged 1-2cm a frame along the floor till it was let go)
+    const gv = this.vb > 0.25, gx = this.vx * cs - this.vz * sn, gz = this.vx * sn + this.vz * cs;
     // hips and ankles in the body's own frame
     for (let pass = 0; pass < 2; pass++) {
       let drop = 0;
@@ -488,7 +505,7 @@ export class Gait {
           // (a planted foot that's somehow miles out of reach (another player catching up after a stall): lifted and put
           // back down under them rather than hauling the hips down after it)
           if (pass === 0 && ft.stance && need > 0.15 * this.kH) ft.stretch = true;
-          const behind = ft.stance && _T.z < _H.z;
+          const behind = ft.stance && (gv ? (_T.x - _H.x) * gx + (_T.z - _H.z) * gz < 0 : _T.z < _H.z);
           if (behind) { need = Math.min(need, 0.085 * this.kH);       // (a trailing leg never drags the hips right down: it's about to lift)
             // (and lifts a couple of frames early rather than late: near full stretch what it needs grows fast)
             const dh = Math.sqrt(dh2) + this.vb * 0.012, nAhead = dh < L ? _H.y - (_T.y + Math.sqrt(L * L - dh * dh)) : 1;
@@ -526,7 +543,7 @@ export class Gait {
       // the foot: flat on the floor (or rolled to its pitch) whatever the shin's doing, within what an ankle can do
       _v.copy(_Z).applyQuaternion(P['lLeg' + S]); const rigid = Math.atan2(-_v.y, Math.hypot(_v.x, _v.z)); ft.rigid = rigid;
       if (!ft.stance) {        // in the air: the ankle points the toes after toe-off, comes back to neutral, then sets for landing
-        const w = ft.w, hs = ev3(ST_PITCH, 0, this.run, this.spr);
+        const w = ft.w, hs = this.landPitch();
         const rel = ft.ank0 * (1 - sstep(0, 0.55, w)), gw = sstep(0.6, 1, w);
         ft.pitch = (rigid + rel) * (1 - gw) + hs * gw;
       }

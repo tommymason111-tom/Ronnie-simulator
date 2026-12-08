@@ -35,7 +35,8 @@ function netPlay(c, now) {
   const buf = c.netBuf; if (!buf || buf.length < 2) return null;
   const J = c.netJ || (c.netJ = { off: null, dev: 20, D: 150, seen: null, at: 0, lt: [] }), last = buf[buf.length - 1];
   if (last !== J.seen) { J.seen = last;
-    if (last.ts != null) { const o = last.t - last.ts; J.off = J.off == null ? o : Math.min(o, J.off + (now - (J.at || now)) * 0.002);
+    if (last.ts != null) { const o = last.t - last.ts, off0 = J.off; J.off = J.off == null ? o : Math.min(o, J.off + (now - (J.at || now)) * 0.002);
+      if (off0 != null) J.D -= J.off - off0;      // (every snapshot moves on our clock with it: played back from the same moment of it, no hop)
       J.lt.push(o - J.off); if (J.lt.length > 40) J.lt.shift(); if (J.lt.length >= 6) { const so = J.lt.slice().sort((x, y) => x - y); J.dev = so[Math.floor(so.length * 0.85)]; } }
     J.at = now; }
   J.D += (Math.min(320, Math.max(120, 115 + J.dev)) - J.D) * 0.02;

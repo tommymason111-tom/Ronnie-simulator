@@ -24,12 +24,20 @@ const smooth = (k) => { k = clamp(k, 0, 1); return k * k * (3 - 2 * k); };
 const _e = new THREE.Euler(), _q = new THREE.Quaternion(), _q2 = new THREE.Quaternion(), _q3 = new THREE.Quaternion(), _qa = new THREE.Quaternion(), _qc = new THREE.Quaternion();
 const _v = new THREE.Vector3(), _v2 = new THREE.Vector3(), _sR = new THREE.Vector3(), _sL = new THREE.Vector3(), _mid = new THREE.Vector3(), _Xa = new THREE.Vector3(), _Xc = new THREE.Vector3(), _g = new THREE.Vector3();
 const _m = new THREE.Matrix4(), _m2 = new THREE.Matrix4(), _Y = new THREE.Vector3(0, 1, 0), _X = new THREE.Vector3(1, 0, 0), _v3 = new THREE.Vector3(), _v4 = new THREE.Vector3();
+const _qd = new THREE.Quaternion(), _Xd = new THREE.Vector3();
 const AX = ['x', 'y', 'z'];
 const GRIP_R = new THREE.Vector3(0, -0.03, 0.02);      // (the right hand's place on a gun with no grip_R: its model's origin is the grip)
 
 // a critically damped spring stepped exactly (the same at any frame rate): x chases `to`, v is its speed
 const _cr = { x: 0, v: 0 };
 function crit(x, v, to, w, dt) { const e = x - to, a = v + w * e, k = Math.exp(-w * dt); _cr.x = to + (e + a * dt) * k; _cr.v = (v - w * a * dt) * k; return _cr; }
+// a gun carried low (its muzzle down: across the body, or for one hand ahead by the thigh), turned with the chest (cq)
+function lowQ(cq, one, out) {
+  if (one) { _v.set(0.05, -0.8, 0.6).normalize(); _v2.set(0, 0.6, 0.8); }
+  else { _v.set(0.62, -0.52, 0.58).normalize(); _v2.set(0, 0.55, 0.85); }      // (the muzzle's way, in the body's own frame: +x its left, +z ahead)
+  _v2.addScaledVector(_v, -_v2.dot(_v)).normalize();
+  _v3.copy(_v).negate(); _m2.makeBasis(_v4.crossVectors(_v2, _v3), _v2, _v3); return out.setFromRotationMatrix(_m2).premultiply(cq);
+}
 
 // a named point of a gun in its own frame (grip_R, grip_L, muzzle...: the remodelled guns name them), as it's posed now
 // (a pump's grip moves with the pump), or null if it has none
@@ -58,8 +66,8 @@ function buttOf(gm) {
 // run: 0..1 into the sprint carry, kick: 0..1 a shot's kick, left: the left hand's place on the gun (its own frame) or
 // null for none, sw: 0..1 a gun being switched (it dips out of sight and comes back up) }
 export function setHold(av, o) {
-  const H = av.tpHold || (av.tpHold = { w: 0, wL: 0, n: 0, seenN: -1, miss: 9, up: null, upV: 0, lS: null, lV: new THREE.Vector3(), R: new THREE.Vector3(), L: new THREE.Vector3(), placedN: -1 });
-  H.gm = o.gm; H.kind = o.kind || 'rifle'; H.run = o.run || 0; H.kick = o.kick || 0; H.left = o.left || null; H.leftFore = !!o.leftFore; H.sw = o.sw || 0; H.n++;
+  const H = av.tpHold || (av.tpHold = { w: 0, wL: 0, n: 0, seenN: -1, aimN: -1, miss: 9, up: null, upV: 0, lS: null, lV: new THREE.Vector3(), R: new THREE.Vector3(), L: new THREE.Vector3(), placedN: -1, dw: 0, let: 0, armQ: null });
+  H.gm = o.gm; H.kind = o.kind || 'rifle'; H.run = o.run || 0; H.kick = o.kick || 0; H.left = o.left || null; H.leftFore = !!o.leftFore; H.sw = o.sw || 0; H.grip = o.grip || null; H.n++;
   return H;
 }
 // did the body place the gun itself this frame (the mode then leaves it be)? (its setHold came after)
@@ -70,9 +78,12 @@ export function holdAim(av, dt) {
   const H = av.tpHold; if (!H) return 0;
   const r = av.c.rag, P = r.pose; dt = clamp(dt || 0, 0, 0.1);
   if (H.n !== H.seenN) { H.seenN = H.n; H.miss = 0; } else H.miss++;
+  // (not aimed for a while though still theirs (an emote: main.js doesn't call this then): back in from nothing. It came
+  // back at full the frame the emote ended, the upper body thrown round to the aim in one frame)
+  if (H.n - H.aimN > 3) { H.w = 0; H.up = null; H.pt = null; } H.aimN = H.n;
   const on = H.miss < 3 && H.gm && H.gm.visible !== false && r.mode === 'anim';
   H.w = clamp(H.w + (on ? dt : -dt) / 0.2, 0, 1);
-  if (H.w <= 0) { H.up = null; av.gunHold = null; return 0; }
+  if (H.w <= 0) { H.up = null; H.pt = null; av.gunHold = null; return 0; }
   const w = smooth(H.w), lq = av.lookQ || _q.identity(); _e.setFromQuaternion(lq, 'YXZ');
   const aim = wrap(_e.y + Math.PI), pitch = clamp(_e.x, -1.2, 1.2), run = smooth(H.run);
   // (the upper body after the aim: quick, never overshooting; the legs follow on their own spring, main.js)
@@ -81,15 +92,18 @@ export function holdAim(av, dt) {
   // (and never twisted more than 50 degrees against the hips: past that the hips come round with it, the feet stepping)
   let tw = wrap(H.up - r.yaw); const TW = 0.87;
   if (Math.abs(tw) > TW) { const d = tw - Math.sign(tw) * TW; r.yaw = wrap(r.yaw + d); av.yaw = r.yaw; tw -= d; }
-  H.pitch = pitch;
+  // (and up and down on the same spring: a bot's look snaps (a new target, crouching to plant: 0.6 rad in a frame), and the
+  // gun, both arms and the head went with it in that one frame)
+  if (H.pt == null) { H.pt = pitch; H.ptV = 0; } else { const c = crit(H.pt - pitch, H.ptV, 0, 26, dt); H.pt = pitch + c.x; H.ptV = c.v; }
+  H.pitch = H.pt;
   // the chest: turned to the aim (a rifle bladed, the left shoulder forward), bent a little with the aim, and its stride's
   // twist and swing softened (the gun's on it). On the sprint carry it runs as it would
   const blade = (H.kind === 'rifle' || H.kind === 'shoulder' ? 0.42 : H.kind === 'hip' ? 0.3 : H.kind === 'one' ? 0.18 : 0) * (1 - run), keep = 0.35 + 0.65 * run;
   _q2.identity().slerp(P.chest, keep);
-  _q3.setFromAxisAngle(_Y, wrap(tw - blade)).multiply(_q.setFromAxisAngle(_X, -pitch * 0.22 * (1 - run))).multiply(_q2);
+  _q3.setFromAxisAngle(_Y, wrap(tw - blade)).multiply(_q.setFromAxisAngle(_X, -H.pt * 0.22 * (1 - run))).multiply(_q2);
   if (w >= 0.999) P.chest.copy(_q3); else P.chest.slerp(_q3, w);
   // the head along the aim (never turned more than 70 degrees off the chest)
-  const hy = wrap(aim - r.yaw), cyw = wrap(tw - blade), hrel = clamp(wrap(hy - cyw), -1.2, 1.2), hp = clamp(pitch, -0.7, 0.7) * (1 - 0.22 * (1 - run));
+  const hy = wrap(aim - r.yaw), cyw = wrap(tw - blade), hrel = clamp(wrap(hy - cyw), -1.2, 1.2), hp = clamp(H.pt, -0.7, 0.7) * (1 - 0.22 * (1 - run));
   _q3.setFromAxisAngle(_Y, cyw + hrel).multiply(_q.setFromAxisAngle(_X, -hp));
   if (w >= 0.999) P.head.copy(_q3); else P.head.slerp(_q3, w);
   return w;
@@ -99,14 +113,14 @@ export function holdAim(av, dt) {
 // Returns { R, L, wR, wL, oR, oL } (points in the world, how much each arm's on it, which way its elbow goes) or null
 export function holdPlace(av, fk, dt) {
   const H = av.tpHold; if (!H || H.w <= 0.001 || !H.gm) return null;
-  if (H.gm.visible === false) { av.gunHold = null; return null; }      // (put away: the arms let go at once, only the chest eases back)
+  if (H.gm.visible === false || !H.gm.parent) { av.gunHold = null; return null; }      // (put away, or gone (the round over): the arms let go (holdLetGo), only the chest eases back)
   const r = av.c.rag, gm = H.gm, kH = r.height / 1.68, run = smooth(H.run), list = r.list;
   const C = fk[list.indexOf(r.parts.chest)], cd = r.parts.chest.def;
   // the shoulders as posed this frame (where the arms hang from)
   _sR.copy(r.parts.uArmR.def.a).sub(cd.center).applyQuaternion(C.q).add(C.p);
   _sL.copy(r.parts.uArmL.def.a).sub(cd.center).applyQuaternion(C.q).add(C.p);
   _mid.copy(_sR).add(_sL).multiplyScalar(0.5);
-  const s = gm.scale.x || 1, gR = gunNode(gm, 'grip_R', _g) || _g.copy(GRIP_R);
+  const s = gm.scale.x || 1, gR = gunNode(gm, 'grip_R', _g) || _g.copy(H.grip || GRIP_R);      // (grip: the mode's own, for a gun with no grip_R)
   // aimed: along the upper body's aim (its yaw on the spring above), the look's pitch
   const K = H.kind, pitch = H.pitch || 0;
   _qa.setFromEuler(_e.set(K === 'hip' ? pitch * 0.35 : pitch, H.up + Math.PI, 0, 'YXZ'));
@@ -127,10 +141,7 @@ export function holdPlace(av, fk, dt) {
   // (a pistol: low in the right hand by the thigh, the muzzle down and ahead, the left arm free to swing)
   const one = K === 'pistol' || K === 'one';
   if (run > 0.001) {
-    if (one) { _v.set(0.05, -0.8, 0.6).normalize(); _v2.set(0, 0.6, 0.8); }
-    else { _v.set(0.62, -0.52, 0.58).normalize(); _v2.set(0, 0.55, 0.85); }      // (the muzzle's way, in the body's own frame: +x its left, +z ahead)
-    _v2.addScaledVector(_v, -_v2.dot(_v)).normalize();
-    _v3.copy(_v).negate(); _m2.makeBasis(_v4.crossVectors(_v2, _v3), _v2, _v3); _qc.setFromRotationMatrix(_m2).premultiply(C.q);
+    lowQ(C.q, one, _qc);
     if (one) _v.set(-0.04, -0.5, 0.13).multiplyScalar(kH).applyQuaternion(C.q).add(_sR);
     else _v.set(-0.1, -0.31, 0.25).multiplyScalar(kH).applyQuaternion(C.q).add(_mid);
     _Xc.copy(gR).multiplyScalar(s).applyQuaternion(_qc).negate().add(_v);
@@ -140,6 +151,18 @@ export function holdPlace(av, fk, dt) {
   const kick = H.kick || 0, dip = smooth(H.sw || 0) * 1.1;
   if (kick > 0 || dip > 0) { _v.copy(gR).multiplyScalar(s).applyQuaternion(_qa).add(_Xa);      // (the grip, where it is)
     _qa.multiply(_q.setFromAxisAngle(_X, kick * 0.25 - dip)); _Xa.copy(gR).multiplyScalar(s).applyQuaternion(_qa).negate().add(_v); _Xa.add(_v2.set(0, 0, kick * 0.04).applyQuaternion(_qa)); }
+  // brought up from where the right hand hangs, when it's new in their hands (their first frame with it, or after an emote,
+  // getting up, a plant): it shows in the hand where the hand is, then comes up to the hold in 0.4s, the
+  // left hand going on as it comes. The arm used to jump onto the grip in one frame, 40cm at the shoulder
+  if (H.placedN !== H.n - 1) { H.dw = 0;      // (where the right palm was drawn last frame, in the chest's frame as drawn then)
+    const ld = r.parts.lArmR.def, len = ld.a.distanceTo(ld.b), L2 = Math.max(0.12, len - 0.085 * kH);
+    r.animPos('lArmR', _v4); r.animQuat('lArmR', _q); _v4.add(_v.copy(ld.b).sub(ld.a).multiplyScalar(L2 / len).add(ld.a).sub(ld.center).applyQuaternion(_q));
+    r.animPos('chest', _v); r.animQuat('chest', _q); H.p0 = (H.p0 || new THREE.Vector3()).copy(_v4).sub(_v).applyQuaternion(_q.invert()); }
+  H.dw = Math.min(1, H.dw + clamp(dt || 0, 0, 0.1) / 0.4); const de = smooth(H.dw);
+  if (de < 1 && H.p0) { lowQ(C.q, true, _qd); _v4.copy(H.p0).applyQuaternion(C.q).add(C.p);
+    _Xd.copy(gR).multiplyScalar(s).applyQuaternion(_qd).negate().add(_v4);
+    _Xa.lerp(_Xd, 1 - de); _qa.slerp(_qd, 1 - de); }
+  H.de = de;
   // the gun where the body has it (drawn: a body drawn bigger has its hands further out, the gun goes with them)
   gm.quaternion.copy(_qa); gm.position.copy(_Xa); if (r.drawn) r.drawn(gm.position); H.placedN = H.n;
   // where the hands go: the right on the grip; the left on the front (or wherever the reload has it), eased in the
@@ -157,7 +180,7 @@ export function holdPlace(av, fk, dt) {
       if (d2 > R * R) { _v2.set(0, 0, 1).applyQuaternion(_qa); const bd = _v.dot(_v2), disc = bd * bd - d2 + R * R;
         const tMax = Math.max(0, (gR.z - H.lS.z) * s - 0.1 * kH), t = clamp(disc >= 0 ? -bd - Math.sqrt(disc) : -bd, 0, tMax);
         H.L.addScaledVector(_v2, t); } } }
-  H.lk = smooth(H.wL) * (one ? 1 - run : 1);
+  H.lk = smooth(H.wL) * de * (one ? 1 - run : 1);
   const out = { R: H.R, L: H.wL > 0 && H.lS ? H.L : null, wR: 1, wL: H.lk, oR: K === 'pistol' ? 0.35 : 0.75, oL: K === 'rifle' ? 0.25 : 0.45 };
   av.gunHold = { R: H.R, L: out.L };      // (as before: where the hands go)
   return out;
@@ -166,6 +189,19 @@ export function holdPlace(av, fk, dt) {
 // the hands round what they hold: closed on the grip (the gait's walk and the clips' swing leave the wrists alone)
 export function holdHands(av, w) {
   const r = av.c.rag, hp = r.handPose; if (!hp || w <= 0) return;
-  for (const S of ['R', 'L']) { const p = hp['lArm' + S]; if (!p) continue; const k = S === 'R' ? w : w * (av.tpHold ? av.tpHold.lk || 0 : 0); if (k <= 0) continue;
+  const H = av.tpHold, dk = H ? smooth(Math.min(1, (H.de ?? 1) * 4)) : 1;      // (closing on the grip as the gun shows in the hand, not in one frame)
+  for (const S of ['R', 'L']) { const p = hp['lArm' + S]; if (!p) continue; const k = S === 'R' ? w * dk : w * (H ? H.lk || 0 : 0); if (k <= 0) continue;
     p.q.slerp(_q.identity(), k); p.curl += ((S === 'R' ? 0.92 : 0.7) - p.curl) * k; p.mid += ((S === 'R' ? 0.92 : 0.7) - p.mid) * k; p.netF = r.frameNo; }
+}
+
+// the arms off the grips (the gun put away, an emote starting): from where they held it to where they'd be now, over a
+// fifth of a second (they dropped in one frame, both arms 30-40cm). main.js calls it once a frame: after the arms have
+// reached for the gun (held: remembered), or before an emote takes the body (so the emote comes in from them)
+const ARMS = ['uArmR', 'lArmR', 'uArmL', 'lArmL'];
+export function holdLetGo(av, dt, held) {
+  const H = av.tpHold; if (!H) return; const P = av.c.rag.pose;
+  if (held) { const S = H.armQ || (H.armQ = ARMS.map(() => new THREE.Quaternion())); ARMS.forEach((n, i) => S[i].copy(P[n])); H.let = 1; return; }
+  if (!(H.let > 0) || !H.armQ) return;
+  H.let = Math.max(0, H.let - clamp(dt || 0, 0, 0.1) / 0.2); const k = smooth(H.let);
+  if (k > 0) ARMS.forEach((n, i) => P[n].slerp(H.armQ[i], k));
 }

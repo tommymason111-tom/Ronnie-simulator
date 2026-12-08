@@ -477,7 +477,7 @@ export class SearchDestroy {
         // a moment behind, along a smooth curve). Chased straight at each one as it came, ten a second, it sped up and
         // slowed down ten times a second, and its gun and arms with it, 2.31.348. A jump across the map starts afresh)
         const pu = this.puppets.get(f.id); if (pu && pu.p) { const lp = pu.p.pose; if (lp && lp.h && Math.hypot(lp.h[0] - x, lp.h[2] - z) > 3) pu.p.buf = [];
-          const pm = this.botPoseMsg(x, z, yaw, f.acting ? -0.6 : pitch, !!f.acting); if (finite(m.ts)) pm.ts = m.ts; pushPose(pu.p, pm, performance.now()); } } return; }
+          const pm = this.botPoseMsg(x, z, yaw, pitch + (-0.6 - pitch) * (f.actP || 0), !!f.acting); if (finite(m.ts)) pm.ts = m.ts; pushPose(pu.p, pm, performance.now()); } } return; }
     if (k === 'sdState') {
       // (the round we're already in: back after the line dropped. Brought up to date where we stand, not dealt in again at
       // the spawn with the round's first loadout. Joining late, or a new round began while we were away: dealt in as before)
@@ -825,7 +825,9 @@ export class SearchDestroy {
       if (this.host && this.bots && this.bots.get(id)) { const b = this.bots.get(id); x = b.x; z = b.z; yaw = b.yaw; pitch = b.pitch; if (pu.p && pu.p.buf) pu.p.buf = null; }      // (host now (handed over): its own bots, not what it was sent)
       else { const bp = this.botPose.get(id); if (!bp) continue; const k = Math.min(1, dt * 10); bp.x += ((bp.tx ?? bp.x) - bp.x) * k; bp.z += ((bp.tz ?? bp.z) - bp.z) * k; let dy = (bp.tyaw ?? bp.yaw) - bp.yaw; while (dy > Math.PI) dy -= Math.PI * 2; while (dy < -Math.PI) dy += Math.PI * 2; bp.yaw += dy * k; x = bp.x; z = bp.z; yaw = bp.yaw; pitch = bp.pitch || 0; }
       if (!finite(x, z, yaw, pitch)) continue;
-      try { pu.update(dt, !this.host && pu.p && pu.p.buf && pu.p.buf.length > 1 ? pu.p.pose : this.botPoseMsg(x, z, yaw, f.acting ? -0.6 : pitch, !!f.acting)); } catch (e) { if (!this.puWarn) { this.puWarn = true; console.warn('snd puppet', e); } } }
+      // (looking down to plant or defuse, and back up, on a spring: snapped in one frame, the head nodded 35 degrees at once)
+      { const st = Math.min(dt, 0.05); f.actV = (f.actV || 0) + (81 * ((f.acting ? 1 : 0) - (f.actP || 0)) - 18 * (f.actV || 0)) * st; f.actP = clamp((f.actP || 0) + f.actV * st, 0, 1); }
+      try { pu.update(dt, !this.host && pu.p && pu.p.buf && pu.p.buf.length > 1 ? pu.p.pose : this.botPoseMsg(x, z, yaw, pitch + (-0.6 - pitch) * f.actP, !!f.acting)); } catch (e) { if (!this.puWarn) { this.puWarn = true; console.warn('snd puppet', e); } } }
   }
 
   // ------------------------------------------------------------------ every frame
