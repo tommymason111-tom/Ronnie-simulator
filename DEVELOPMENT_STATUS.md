@@ -5,7 +5,7 @@ The master task list. Kept by the chief-of-staff session; agents report to it an
 - Code map: `docs/WHERE.md` (grep it).
 - Live branch: `claude/ronnie-webxr-quest-x7q4x5`.
 
-**Last updated:** 2026-12-08. **Live:** 2.31.369.
+**Last updated:** 2026-12-08. **Live:** 2.31.375.
 
 ## In progress (one agent per area; briefs are condensed in the session scratchpad: brief_*.md)
 | Area | Scope | Shared dependency |
@@ -22,6 +22,8 @@ The master task list. Kept by the chief-of-staff session; agents report to it an
 - **Third person (paused for usage, 2.31.373):** get-up slide, stall lunge, leg flick fixed. Open: tphold bot walk-then-plant within 0.5 s throws an arm (test now waits 1.5 s, cause not found); snd guns test unconfirmed.
 
 - **Weapons & items (paused, 2.31.370/.372/.374):** tracers, bullet holes, dust, muzzle smoke; THE VINDALOO and laptop rebuilt; soda gun, shake, dart detailed up close. Left: carried bomb has no hand on it (grip nodes ready), ping-pong bat, glasses and wine still opaque white; 20-player stress not run.
+
+- **FP arms (paused, 2.31.375):** straight left arm on every two-handed gun; minigun hands; RPG/crossbow reload hold their own round; no hand jumps. Left: Whole Squad food hand, Prop Hunt seeker gun, Run the Pub plate, smaller long guns on PC, read anatomy hands directly, right forearm twist. fparms.test not re-run after the last rebase.
 
 ## Awaiting the owner
 - First-step jolt on other players: keep (less lag) or ease the body's start (smoother, a touch more lag)?
