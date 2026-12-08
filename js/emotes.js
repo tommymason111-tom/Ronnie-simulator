@@ -46,7 +46,7 @@ export const CHAR_EMOTES = {
   ethan: [{ id: 'fifa', name: 'FIFA RAGE', icon: '\uE074', dur: 5.2 }, { id: 'pepsi', name: 'PEPSI MAX PILE', icon: '\uE03F', dur: 5.0 }, { id: 'kfc', name: 'BARGAIN BUCKET', icon: '\uE035', dur: 5.6 }, { id: 'hala', name: 'HALA MADRID', icon: '\uE066', dur: 5.2 , cam: 1.2 }],
   ben: [{ id: 'hairline', name: 'NEW HAIRLINE', icon: '\uE079', dur: 4.6 }, { id: 'oldman', name: 'MY BACK', icon: '\uE079', dur: 5.4 }, { id: 'turkey', name: 'TO TURKEY!', icon: '\uE08C', dur: 9.6 , cam: 1.5 }, { id: 'windy', name: 'HAIR IN THE WIND', icon: '\uE088', dur: 5.0 }],
   tommy: [{ id: 'ball', name: 'MY BALL', icon: '\uE059', dur: 5.8 }, { id: 'older', name: 'ONE DAY OLDER', icon: '\uE07C', dur: 4.0 }, { id: 'help', name: 'JUST TRYING TO HELP', icon: '\uE0A5', dur: 4.4 }, { id: 'broccoli', name: 'EAT YOUR GREENS', icon: '\uE03C', dur: 4.6 }],
-  lewis: [{ id: 'siu', name: 'SIUUU', icon: '\uE091', dur: 3.6 }, { id: 'tall', name: 'TOO TALL', icon: '\uE091', dur: 5.0, cam: 1.5 }, { id: 'legday', name: 'LEG DAY', icon: '\uE07A', dur: 5.0, cam: 1.55 }, { id: 'palace', name: 'GLAD ALL OVER', icon: '\uE020', dur: 5.6 , cam: 1.3 }],
+  lewis: [{ id: 'siu', name: 'SIUUU', icon: '\uE091', dur: 3.6 }, { id: 'tall', name: 'TOO TALL', icon: '\uE091', dur: 5.0 }, { id: 'legday', name: 'LEG DAY', icon: '\uE07A', dur: 5.0, cam: 1.55 }, { id: 'palace', name: 'GLAD ALL OVER', icon: '\uE020', dur: 5.6 , cam: 1.3 }],
   chloe: [{ id: 'ears', name: 'UCL EARS', icon: '\uE002', dur: 5.0 }, { id: 'wagamama', name: 'WAGAMAMA SPECIAL', icon: '\uE047', dur: 5.4 }, { id: 'calories', name: 'COUNTING CALORIES', icon: '\uE077', dur: 5.6 }, { id: 'chester', name: 'CHESTER!', icon: '\uE090', dur: 5.0 , cam: 1.1 }],
   aidanw: [{ id: 'knee', name: 'THE KNEE', icon: '\uE01F', dur: 6.0 }, { id: 'beard', name: 'BEARD GROWTH', icon: '\uE079', dur: 6.4 }, { id: 'spurs', name: 'TROPHY CABINET', icon: '\uE002', dur: 5.0, cam: 1.5 }, { id: 'year', name: 'OUR YEAR', icon: '\uE067', dur: 5.0 }],
   aidan: [{ id: 'guinness', name: 'GUINNESS DREAM', icon: '\uE017', dur: 6.8 }, { id: 'splitg', name: 'SPLIT THE G', icon: '\uE06A', dur: 5.6 }, { id: 'drunk', name: 'JUST THE ONE', icon: '\uE0A3', dur: 5.2 }, { id: 'kebab', name: '3AM KEBAB', icon: '\uE03E', dur: 5.4 }],
@@ -539,7 +539,14 @@ export class EmotePlayer {
 
   // ---- LEWIS: SIUUU, TOO TALL, LEG DAY, GLAD ALL OVER (emotekit/lewis.js)
   siu(t) { return LEWIS.siu(this, t); }
-  tall(t) { return LEWIS.tall(this, t); }
+  // ---- LEWIS: too tall: grows tall and lanky, head through the ceiling. (The original, kept by the owner, 2026-12-08: not the 2.31.325 remake)
+  tall(t) {
+    const r = this.c.rag, P = r.pose, g = ramp(t, 0.3, 1.6) * (1 - ramp(t, 4.0, 4.7)), wob = Math.sin(t * 3) * 0.06 * g;
+    for (const [S, sx] of [['L', 1], ['R', -1]]) this.standArms(S, sx, [0.18 + wob, -1, 0.05], [0.12, -1, 0.1 + wob]);
+    this.legsStand(0.06); P.head.setFromAxisAngle(X, 0.2 * g).multiply(_q.setFromAxisAngle(Z, wob * 2));
+    this.at(t, 1.7, 'a', () => this.say('MIND YOUR HEAD, LEWY!', null, 'thud')); this.at(t, 3.0, 'b', () => this.say('IS IT COLD UP HERE?'));
+    return { hand: { L: 'open', R: 'open' }, stretch: [1 + 1.6 * g, 1 - 0.3 * g] };
+  }
 
   ears(t) { return CHLOE.ears(this, t); }
   knee(t) { return AIDANW.knee(this, t); }

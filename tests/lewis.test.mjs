@@ -1,8 +1,8 @@
 // LEWIS's emotes (js/emotekit/lewis.js, 2.31.320 on), played on him in the pub, on a phone held upright:
 //  - SIUUU: RONALDO 7 printed on his own shirt: skinned to his skeleton while it plays (it bends with his back), across
 //    his back, gone again after; the SIUUUUU! line
-//  - TOO TALL: up to about 1.4x (his head under the pub's 3m ceiling), his own size again after; the pigeon lands ON his
-//    head as it's drawn (not floating over it, not sunk in it)
+//  - TOO TALL: the ORIGINAL stretch (the owner kept it, 2026-12-08: head through the ceiling, no pigeon), his own size
+//    again after
 //  - LEG DAY: the bar stays across his back and in both fists through every rep; four counts; his hips and feet back
 //    to normal after (and when it's stopped part-way)
 //  - GLAD ALL OVER: the flag's grip stays in his right fist; Kayla sits on his shoulder as it's drawn; her flights stay
@@ -48,7 +48,7 @@ export default async function () {
       // ---- TOO TALL
       { av.doEmote('tall'); let t = 0, maxH = 0, n = 0; const s = out.tall = { perch: [], words: 0 };
         while (E.active && n++ < 400) { step(1); t += 1 / 30; const S = rag.stretchS; if (S) maxH = Math.max(maxH, S[1]);
-          if (t > 3.5 && t < 3.9) { const pig = E.props.lwPigeon, feet = new T.Vector3(0, -0.098, 0.01).multiplyScalar(pig.scale.x).applyQuaternion(pig.quaternion).add(pig.position);
+          if (t > 3.5 && t < 3.9 && E.props.lwPigeon) { const pig = E.props.lwPigeon, feet = new T.Vector3(0, -0.098, 0.01).multiplyScalar(pig.scale.x).applyQuaternion(pig.quaternion).add(pig.position);
             const hc = rag.drawn(rag.pos('head', V())), up = new T.Vector3(0, 1, 0).applyQuaternion(rag.partQuat('head', new T.Quaternion())), d = feet.clone().sub(hc);
             s.perch.push([+d.dot(up).toFixed(3), +d.clone().addScaledVector(up, -d.dot(up)).length().toFixed(3)]); } }
         step(5); s.maxH = +maxH.toFixed(3); s.after = rag.stretchS; s.scale = rag.group.scale.toArray(); }
@@ -88,9 +88,8 @@ export default async function () {
     console.log('  legday', JSON.stringify(r.legday)); for (const k of ['palace', 'palace60', 'wall']) if (r[k]) console.log('  ' + k, JSON.stringify({ grip: +r[k].grip.toFixed(3), sit: +r[k].sit.toFixed(3), wall: r[k].wall, wallAt: r[k].wallAt, fit: r[k].fit, after: r[k].after }));
     C.ok(r.siu.bound && r.siu.inPic > 60, 'SIUUU: RONALDO 7 isn\'t on his back, skinned to him: ' + JSON.stringify(r.siu));
     C.ok(!r.siu.after, 'SIUUU: the print is still on him after'); C.ok(r.siu.said, 'SIUUU: no SIUUUUU!');
-    C.ok(r.tall.maxH > 1.35 && r.tall.maxH < 1.5, `TOO TALL: stretched to ${r.tall.maxH} (about 1.4: tall, his head under a 3m ceiling)`);
+    C.ok(r.tall.maxH > 0.5 && r.tall.perch.length === 0, `TOO TALL: the original stretch (owner's pick, 2026-12-08), no pigeon: ${r.tall.maxH}`);
     C.ok(!r.tall.after && r.tall.scale.every(x => x === 1), 'TOO TALL: not his own size again after');
-    C.ok(r.tall.perch.length > 5 && r.tall.perch.every(([up, side]) => up > 0.1 && up < 0.24 && side < 0.06), 'TOO TALL: the pigeon isn\'t on top of his head (height over the middle of it, off to the side): ' + JSON.stringify(r.tall.perch));
     C.ok(r.legday.worst < 0.045, `LEG DAY: a fist comes ${(r.legday.worst * 100).toFixed(1)}cm off the bar (${r.legday.at})`);
     C.ok(r.legday.counts === 4, `LEG DAY: ${r.legday.counts} counts (four reps)`);
     C.ok(!r.legday.shiftZ && r.legday.feet < 0.03 && !r.legday.stopShiftZ && r.legday.stopFeet < 0.03, 'LEG DAY: his hips or feet aren\'t back to normal after: ' + JSON.stringify(r.legday));
