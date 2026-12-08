@@ -16,7 +16,7 @@
   var LIB = /lifetime\.js|cdn\.jsdelivr|unpkg\.com|three\.module|\/three@|\/examples\/jsm\/|cannon-es|node_modules|\/vendor\//;
   // (the files whose hooks last for the whole visit: the menus and everything they use, and the services the game shares
   // with them: the room's connection, the sound, the voices, the crash reports)
-  var PERSIST = /\/js\/(crash|lifetime|icons|fasttap|playposter|howto|loadart|menu|inkfolk_data|inkfolk|ronnieHero|friends|homefun|net|audio|ambience|voices|leaderboard|mixui|fakeplayers|quality|haptics|roomopts|sndkit)\.js/;
+  var PERSIST = /\/js\/(crash|lifetime|uistate|icons|fasttap|playposter|howto|loadart|menu|inkfolk_data|inkfolk|ronnieHero|friends|homefun|net|audio|ambience|voices|leaderboard|mixui|fakeplayers|quality|haptics|roomopts|sndkit)\.js/;
   var on = false, nest = 0;
   var L = [], T = new Map(), OBS = new Set(), ADDED = [], before = null, docAttrs = null;
   var stats = { listeners: 0, timers: 0, nodes: 0, globals: 0, observers: 0, ends: 0 };

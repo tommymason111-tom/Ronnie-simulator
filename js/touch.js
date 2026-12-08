@@ -119,6 +119,8 @@ export function setupTouch(cb) {
   };
   canvas.addEventListener('pointerup', endLook); canvas.addEventListener('pointercancel', (e) => looks.delete(e.pointerId));
 
+  if (window.RSUI) window.RSUI.on((now) => { if (!window.RSUI.RULES[now.state] || !window.RSUI.RULES[now.state].prompts) { clearTimeout(hint._t); hint.classList.remove('on'); } });
+
   // ---- keyboard (desktop) ----
   const keys = new Set();
   const updKeys = () => {
@@ -146,6 +148,8 @@ export function setupTouch(cb) {
     setEatLabel(txt, enabled) { eat.textContent = txt; eat.classList.toggle('off', !enabled); },
     setEmotes, setEmoteAvailable(on) { if (emb.classList.contains('show') !== on) emb.classList.toggle('show', on); if (!on) openWheel(false); },
     setThrowEnabled(on) { thr.classList.toggle('off', !on); },
-    hint(txt) { hint.textContent = txt; hint.classList.add('on'); clearTimeout(hint._t); hint._t = setTimeout(() => hint.classList.remove('on'), 2200); },
+    // (a contextual prompt: only while you're playing with nothing up over the game (js/uistate.js); a menu, the chat box
+    // or a picker coming up clears it, so it never comes back stale when that closes)
+    hint(txt) { if (window.RSUI && !window.RSUI.allows('prompt')) return; hint.textContent = txt; hint.classList.add('on'); clearTimeout(hint._t); hint._t = setTimeout(() => hint.classList.remove('on'), 2200); },
   };
 }
