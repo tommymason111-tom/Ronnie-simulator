@@ -31,12 +31,13 @@
 import * as THREE from 'three';
 
 // how far each digit curls for each hand shape (0 straight .. 1 a tight fist). The thumb's curl swings it across the
-// palm (rig.js digitPose); pinky is the little finger. A folded finger stops a little short of a full curl (0.8-0.9):
-// the scans' fingers are joined by their skin and coarse at the joints, and folded right in their ends tore through
-// the back of the hand in spikes (anatomy/ shots, 2.31.346)
+// palm (rig.js digitPose); pinky is the little finger. Since 2.31.360 the hands are fine enough to close all the way
+// (js/handmesh.js: joined fingers parted, each joint's bend spread over the skin round it), so a fist and the middle
+// finger's other fingers fold right in (rig.js takes off what a finger's already bent in its scan); before, they stopped
+// short at 0.8-0.9, coarse joints and joined fingers tearing through the back of the hand in spikes (2.31.346)
 export const HAND_SHAPES = {
-  fist: { thumb: 0.8, index: 0.82, middle: 0.85, ring: 0.87, pinky: 0.9 },
-  finger: { thumb: 0.75, index: 0.8, middle: 0, ring: 0.84, pinky: 0.88 },
+  fist: { thumb: 1, index: 1, middle: 1, ring: 1, pinky: 1 },
+  finger: { thumb: 1, index: 1, middle: 0, ring: 1, pinky: 1 },
   palm: { thumb: 0.15, index: 0.08, middle: 0.06, ring: 0.1, pinky: 0.14 },
   goggle: { thumb: 0.45, index: 0.62, middle: 0.2, ring: 0.18, pinky: 0.15 },
   grip: { thumb: 0.6, index: 0.7, middle: 0.72, ring: 0.75, pinky: 0.78 },
@@ -61,9 +62,9 @@ export const STATIC = {
 
 const V = (a) => new THREE.Vector3(a.x, a.y, a.z);
 // the skin round an axis at a point: the mean distance from the axis of the skin within a thin slice there (model metres)
-function girth(pos, at, ax, keep, slice = 0.006, rmax = 0.09) {
+function girth(pos, at, ax, keep, slice = 0.006, rmax = 0.09, count = pos.count) {
   let s = 0, n = 0; const v = new THREE.Vector3(), d = new THREE.Vector3();
-  for (let i = 0; i < pos.count; i++) { if (keep && !keep(i)) continue; v.fromBufferAttribute(pos, i); d.subVectors(v, at); const a = d.dot(ax); if (Math.abs(a) > slice) continue;
+  for (let i = 0; i < count; i++) { if (keep && !keep(i)) continue; v.fromBufferAttribute(pos, i); d.subVectors(v, at); const a = d.dot(ax); if (Math.abs(a) > slice) continue;
     const r = d.addScaledVector(ax, -a).length(); if (r > rmax) continue; s += r; n++; }
   return n > 4 ? s / n : 0;
 }
@@ -73,6 +74,8 @@ export function anatomy(rag) {
   if (rag.anatomy && rag.anatomy.mesh === rag.mesh) return rag.anatomy;
   const geo = rag.mesh.geometry; let A = CACHE.get(geo);
   if (!A) {
+    // (the scan's own points only: js/handmesh.js adds finer ones to the hands after them, thickest round the palm's edge)
+    const n0 = Math.min(geo.userData.handN0 || Infinity, geo.attributes.position.count);
     const pos = geo.attributes.position, si = geo.attributes.skinIndex, kH = rag.height / 1.68, hands = {}, arms = {};
     const coarse = (i) => (rag.coarseOf ? rag.coarseOf(si.getX(i)) : si.getX(i));
     for (const S of ['L', 'R']) {
@@ -85,7 +88,7 @@ export function anatomy(rag) {
       const not = new Set(['pelvis', 'chest', 'head', 'uLegL', 'uLegR', 'lLegL', 'lLegR', 'uArm' + (S === 'L' ? 'R' : 'L'), 'lArm' + (S === 'L' ? 'R' : 'L')].map(n => rag.parts[n] ? rag.list.indexOf(rag.parts[n]) : -1));
       const onArm = si ? (i) => !not.has(coarse(i)) : null;
       hands[S] = { own: true, side, wrist, along, palm, across, HL: D ? D.HL : rag.handLen || 0.18 * kH, digits: !!D,
-        width: 0, wristR: girth(pos, wrist, fore, onArm, 0.01), forearmR: girth(pos, el.clone().lerp(wrist, 0.55), fore, onArm, 0.02) };      // (the scans' forearms are coarse: a wider slice)
+        width: 0, wristR: girth(pos, wrist, fore, onArm, 0.01, 0.09, n0), forearmR: girth(pos, el.clone().lerp(wrist, 0.55), fore, onArm, 0.02, 0.09, n0) };      // (the scans' forearms are coarse: a wider slice)
       // across the knuckles: the hand's skin a third of the way down it, from one side to the other
       { const at = wrist.clone().addScaledVector(along, hands[S].HL * 0.32), v = new THREE.Vector3(); let lo = Infinity, hi = -Infinity;
         for (let i = 0; i < pos.count; i++) { if (onArm && !onArm(i)) continue; v.fromBufferAttribute(pos, i).sub(at); if (Math.abs(v.dot(along)) > 0.008 || Math.abs(v.dot(palm)) > 0.03) continue; const x = v.dot(across); lo = Math.min(lo, x); hi = Math.max(hi, x); }

@@ -154,14 +154,42 @@ export function analyseHand(M, S, over = {}) {
   const share = (x) => { const m = [0, 0, 0, 0]; let k = 0; while (k < 3 && x > bounds[k]) k++; m[k] = 1;
     for (let b = 0; b < 3; b++) { const h = 0.16 * Math.min(bandW(b), bandW(b + 1)), d = x - bounds[b]; if (Math.abs(d) < h) { const t = smooth((d + h) / (2 * h)); m[b] = (m[b] ? m[b] : 0) * 0 + (1 - t); m[b + 1] = t; for (let o = 0; o < 4; o++) if (o !== b && o !== b + 1) m[o] = 0; } }
     return m; };
+  // (and where the scan's fingers each have a tip of their own (four far ends of the merge tree past the knuckles, spread
+  // across the hand), each point goes with the tip it's nearest along the skin, blended over a few millimetres where two
+  // are as near: the line between two fingers then follows the scan's own groove between them, wherever the fingers
+  // point. By angle alone a hand whose fingers were curled or splayed in the scan (Dylan, Connor, Noah) had its middle
+  // finger's skin given half to the next finger and back, and a straight middle finger came out in two prongs)
+  let G = null;
+  if (!over.bounds && over.geo !== false) {
+    // (a split fingertip's two ends, or a nail's edge and the pad under it: one finger, near in space or straight across
+    // the hand from each other)
+    const cand = tips.filter(T => T.tip !== thumbTip && label[T.tip] !== thumbLab && !inThumb[T.tip] && live(T.tip) && C[T.tip][0] > kline(C[T.tip][1]) + 0.08 && T.pers > 0.01)
+      .sort((x, y) => y.pers - x.pers).reduce((A, T) => { if (A.length < 4 && A.every(t => len(sub(wp[t], wp[T.tip])) > 0.07 * HL && Math.abs(C[t][1] - C[T.tip][1]) > 0.055)) A.push(T.tip); return A; }, []);
+    // (a hand whose fingers were scanned joined (Lewis, Oliver, Aidan) has fewer tips of its own: each finger with none
+    // is given the furthest point out of its own band of the hand, by angle, to grow from)
+    if (cand.length >= 1 && cand.length < 4) { const lane = (v) => { const m = share(phi(C[v])); let k = 0; for (let i = 1; i < 4; i++) if (m[i] > m[k]) k = i; return k; };
+      const have = new Set(cand.map(lane));
+      for (let k = 0; k < 4; k++) { if (have.has(k)) continue; let best = -1, bv = -Infinity; for (const v of D) { if (!live(v) || share(phi(C[v]))[k] < 0.99) continue; const c = C[v][0] - kline(C[v][1]); if (c > bv) { bv = c; best = v; } }
+        if (best >= 0) { cand.push(best); have.add(k); } } }
+    cand.sort((x, y) => C[x][1] - C[y][1]);
+    let ok = cand.length === 4 && C[cand[3]][1] - C[cand[0]][1] > 0.12;
+    if (ok) {
+      const dist = cand.map(t0 => { const dd = new Float64Array(NW).fill(Infinity), hp = []; dd[t0] = 0; heapPush(hp, 0, t0);
+        while (hp.length) { const [d, v] = heapPop(hp); if (d > dd[v]) continue; for (const u of adj[v]) { const nd = d + len(sub(wp[u], wp[v])); if (nd < dd[u]) { dd[u] = nd; heapPush(hp, nd, u); } } } return dd; });
+      const hB = 0.035 * HL;
+      G = (v) => { const d = dist.map(D2 => D2[v]); let i1 = 0; for (let i = 1; i < 4; i++) if (d[i] < d[i1]) i1 = i; let i2 = i1 ? 0 : 1; for (let i = 0; i < 4; i++) if (i !== i1 && d[i] < d[i2]) i2 = i;
+        if (!isFinite(d[i1])) return share(phi(C[v])); const m = [0, 0, 0, 0], t = isFinite(d[i2]) ? smooth(0.5 + 0.5 * Math.min(1, (d[i2] - d[i1]) / hB)) : 1; m[i1] = t; m[i2] = 1 - t; return m; };
+    }
+  }
+  const shareV = (v) => (G ? G(v) : share(phi(C[v])));
   const fingers = {};
   ['little', 'ring', 'middle', 'index'].forEach((name, k) => {
-    const mem = Fv.filter(v => share(phi(C[v]))[k] > 0.5), far = mem.filter(v => C[v][0] >= kline(C[v][1]));
+    const mem = Fv.filter(v => shareV(v)[k] > 0.5), far = mem.filter(v => C[v][0] >= kline(C[v][1]));
     if (far.length < 6) throw new Error('finger ' + name + ' has no skin');
     const ax = axisOf(far.map(v => wp[v]), a), d = ax.d;
     // (its tip: the furthest of its own skin, not the next finger's at the edge of its share (Chloe's right little
     // finger was taken to end where her ring finger's tip leans over it, 20mm past its own, and shut on the air))
-    const core = far.filter(v => share(phi(C[v]))[k] > 0.95);
+    const core = far.filter(v => shareV(v)[k] > 0.95);
     let tipT = -Infinity; for (const v of (core.length >= 6 ? core : far)) tipT = Math.max(tipT, dot(sub(wp[v], ax.c), d));
     // (the knuckle: the middle of the finger's skin where it meets the knuckle line, on its axis)
     const ring = mem.filter(v => Math.abs(C[v][0] - kline(C[v][1])) < 0.05); const kc = ring.length ? mean(ring.map(v => wp[v])) : add(ax.c, mul(d, -0.25 * HL));
@@ -208,7 +236,7 @@ export function analyseHand(M, S, over = {}) {
       const rad = 0.13 * HL, th = dot(sub(p, cl), n) > -0.04 * HL ? smooth(1 - dd / rad) * smooth(tt * 1.6) * 0.85 : 0;
       const c = C[v];
       if (!inThumb[v] && c[0] >= kline(c[1]) - 0.1) {      // a finger
-        const m = share(phi(c));
+        const m = shareV(v);
         ['little', 'ring', 'middle', 'index'].forEach((name, k) => { if (!m[k]) return; const F = fingers[name], A = FINGER[name], sv = dot(sub(p, F.mcp), F.d) / F.L;
           const w3 = segW(sv, A.pip, A.dip, 0.045), into = smooth((sv + 0.1) / 0.17);      // (into the palm below the knuckle)
           for (let sg = 0; sg < 3; sg++) put(roles[name + sg], m[k] * w3[sg] * into); });
@@ -277,5 +305,5 @@ export function analyseHand(M, S, over = {}) {
     fixV.push(i); for (let k = 0; k < 4; k++) { fixI.push(L4[k] ? L4[k][0] : 0); fixW.push(L4[k] ? L4[k][1] / (t || 1) : 0); } }
   return { S, frame: { wrist: Wr, along: a, palm: n, across: w, HL, knuckle: Kn, thumbSign: dot(cross(a, w), n) > 0 ? 1 : -1 }, fingers, thumb, roles, hand: handDrv,
     fix: { v: Int32Array.from(fixV), i: Uint16Array.from(fixI), w: Float32Array.from(fixW) }, skin: Int32Array.from(H.filter(i => wid[i] >= 0 && live(wid[i]))),
-    stats: { verts: H.length, thumbVerts: thPts.length, tips: tips.filter(t => t.pers > 0.08).length, bounds: bounds.map(b => +((b - lo0) / span).toFixed(2)), thumbAt: C[thumbTip].map(x => +x.toFixed(2)) } };
+    stats: { geoShare: !!G, verts: H.length, thumbVerts: thPts.length, tips: tips.filter(t => t.pers > 0.08).length, bounds: bounds.map(b => +((b - lo0) / span).toFixed(2)), thumbAt: C[thumbTip].map(x => +x.toFixed(2)) } };
 }

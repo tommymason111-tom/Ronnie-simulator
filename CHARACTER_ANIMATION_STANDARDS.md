@@ -13,6 +13,8 @@ facts (each hand's wrist, axes, size, girth, sleeves) are in `js/anatomy.js`; `d
    hand-pick a recolour, and never change a base skin colour to fix lighting.
 4. **Anatomical continuity.** Hand, wrist and forearm are one structure from every angle: no seams, tone jumps, gaps,
    wrist narrowing, oversized hands, thin forearms or visible joins. Don't hide a join under a sleeve or a prop.
+   A posed hand's skin bends smoothly: no shards, spikes or faces turned inside out round the knuckles from any angle
+   (`js/handmesh.js`; `tests/anatomy.test.mjs` measures it).
 5. **Proportion preservation.** Bone lengths and scales stay constant (a deliberate gag such as TOO TALL excepted). An
    emote never rescales a hand or a wrist.
 6. **Anatomical volume preservation.** Forearms keep their volume through bends and twists: a wrist turn beyond its

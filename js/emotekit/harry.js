@@ -693,9 +693,10 @@ export function swipe(em, t) {
   // the phone: from his side up to in front of his chest, screen to his eyes; at the match up by his shoulder, turned to you
   const hy = lerpN(0.86, 1.16, out) + 0.13 * show + 0.004 * buzz, at = em.L(lerpN(-0.2, -0.08, out) - 0.08 * show, 0, lerpN(0.1, 0.3, out) + 0.14 * show, _sw).setY(fy + hy * kH);
   em.reachTo('R', at, 0.075 * kH, { hint: [0.55 + 0.3 * show, 0.9 - 0.4 * show] });
-  // his left arm: easy by his side, then the fist pumped up by his shoulder
+  // his left arm: easy by his side, then a "YES!" fist pumped up beside his head, knuckles out (2.31.360: lower, it read as a
+  // hand held up, not a fist)
   em.standArms('L', 1, [0.13, -1, 0.04], [0.1, -1, 0.22]);
-  if (fist > 0) { const kL = em.reachTo('L', em.L(0.2, 0, 0.2, _sw2).setY(fy + (1.24 + 0.12 * pump) * kH), 0.05 * kH, { hint: [0.35, 1], get: true }); if (kL) { const r0 = r.pose.uArmL.clone(), l0 = r.pose.lArmL.clone(); r.aim('uArmL', ...kL[0]); r.aim('lArmL', ...kL[1]); r.pose.uArmL.copy(r0.slerp(r.pose.uArmL, fist)); r.pose.lArmL.copy(l0.slerp(r.pose.lArmL, fist)); } }
+  if (fist > 0) { const kL = em.reachTo('L', em.L(0.24, 0, 0.24, _sw2).setY(fy + (1.3 + 0.17 * pump) * kH), 0.05 * kH, { hint: [0.35, 1], get: true }); if (kL) { const r0 = r.pose.uArmL.clone(), l0 = r.pose.lArmL.clone(); r.aim('uArmL', ...kL[0]); r.aim('lArmL', ...kL[1]); r.pose.uArmL.copy(r0.slerp(r.pose.uArmL, fist)); r.pose.lArmL.copy(l0.slerp(r.pose.lArmL, fist)); } }
   em.legsStand(0.1); P.pelvis.setFromAxisAngle(Z3, 0.02 * Math.sin(t * 1.4));
   P.head.setFromAxisAngle(X3, (0.5 + 0.05 * Math.sin(Math.min(1, cyc / 0.6) * Math.PI) * (t > T0 && t < TM ? 1 : 0)) * out * (1 - show) - 0.04 * show)
     .multiply(_swq.setFromAxisAngle(Y3, -0.18 * show)).multiply(_swq2.setFromAxisAngle(Z3, 0.08 * show));
@@ -719,6 +720,6 @@ export function swipe(em, t) {
     h.scale.setScalar((0.06 + 0.04 * v) * kH); h.material.opacity = 1 - v * v; }
   if (t > T0 && t < TM) em.at(t, T0 + n * CY + 0.5, 'y' + n, () => em.say(['YES! ', 'YES.', 'OBVIOUSLY YES', 'YES YES YES'][n], null, 'ding'));
   em.at(t, TM + 0.05, 'm', () => em.say('IT\'S A MATCH!', null, 'cheer'));
-  return fist > 0.3 ? { hand: { L: 'fist' }, along: { L: [0.1, 1, 0.15] }, back: { L: [0.35, 0, 1] } } : { hand: { L: { thumb: 0.2, index: 0.28, middle: 0.32, ring: 0.36, pinky: 0.4 } } };      // (the pumped fist: knuckles up, its back out to you)
+  return fist > 0.3 ? { hand: { L: 'fist' }, along: { L: [0.1, 1, 0.15] }, back: { L: [-0.6, 0, 1] } } : { hand: { L: { thumb: 0.2, index: 0.28, middle: 0.32, ring: 0.36, pinky: 0.4 } } };      // (the pumped fist: knuckles up, its back out to you)
 }
 const X3 = new THREE.Vector3(1, 0, 0), Y3 = new THREE.Vector3(0, 1, 0), Z3 = new THREE.Vector3(0, 0, 1), _swq = new THREE.Quaternion(), _swq2 = new THREE.Quaternion();

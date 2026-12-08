@@ -37,7 +37,7 @@ export const SQUAD = {
   // Ronnie himself, full body (only ever a player in multiplayer: never one of the squad)
   ronnie: {
     name: 'Ronnie', color: '#ffd400', voicePitch: 0.85, playerOnly: true,
-    model: './assets/squad/ronnie.glb', modelBody: { h: 1.80, girth: 1.3, bind: { sh: [0.21, 1.44, 0.01], el: [0.52, 1.44, 0.02], ha: [0.89, 1.43, 0.03], hipX: 0.095, hipY: 0.9, kneeY: 0.47, neckY: 1.53, topY: 1.80, headZ: 0.01, chestW: 0.22, chestD: 0.17, pelvisW: 0.17, arm: 0.055, leg: 0.08 } },
+    model: './assets/squad/ronnie.glb', modelBody: { h: 1.80, remakeFingers: true, girth: 1.3, bind: { sh: [0.21, 1.44, 0.01], el: [0.52, 1.44, 0.02], ha: [0.89, 1.43, 0.03], hipX: 0.095, hipY: 0.9, kneeY: 0.47, neckY: 1.53, topY: 1.80, headZ: 0.01, chestW: 0.22, chestD: 0.17, pelvisW: 0.17, arm: 0.055, leg: 0.08 } },
     // his rigged model (tools/rig: a real skeleton, smooth weights; js/rig.js), its bind = the rig's joints (tools/rig/chars.json)
     rig: { on: true, model: './assets/squad/ronnie_rig.glb', bind: { sh: [0.20, 1.44, -0.05], el: [0.5, 1.426, -0.051], ha: [0.89, 1.427, 0.02], hipX: 0.10, hipY: 0.9, kneeY: 0.47, kneeZ: -0.021, neckY: 1.55, topY: 1.80, headZ: 0, zOff: -0.01, chestW: 0.22, chestD: 0.17, pelvisW: 0.17, arm: 0.055, leg: 0.08 } },
     body: { h: 1.80, sw: 1.05, girth: 1.3, limb: 1.0 },
@@ -67,7 +67,7 @@ export const SQUAD = {
   },
   lewis: {
     name: 'Lewis', color: '#E8303A', voicePitch: 0.85,
-    model: './assets/squad/lewis.glb', modelBody: { h: 1.91, bind: { zOff: -0.15, sh: [0.24, 1.50, -0.15], el: [0.42, 1.31, -0.15], ha: [0.29, 1.27, 0.35], hipX: 0.12, hipY: 0.97, kneeY: 0.53, neckY: 1.60, topY: 1.91, headZ: -0.12, chestW: 0.22, chestD: 0.13, pelvisW: 0.17, arm: 0.06, leg: 0.085 } },
+    model: './assets/squad/lewis.glb', modelBody: { h: 1.91, remakeFingers: true, bind: { zOff: -0.15, sh: [0.24, 1.50, -0.15], el: [0.42, 1.31, -0.15], ha: [0.29, 1.27, 0.35], hipX: 0.12, hipY: 0.97, kneeY: 0.53, neckY: 1.60, topY: 1.91, headZ: -0.12, chestW: 0.22, chestD: 0.13, pelvisW: 0.17, arm: 0.06, leg: 0.085 } },
     // the detailed rig (tools/rig: autojoints.py, detail.py; js/rig.js), its bind = the rig's joints (tools/rig/chars.json)
     rig: { on: true, model: './assets/squad/lewis_rig.glb', bind: { sh: [0.24, 1.5, -0.155], el: [0.42, 1.31, -0.15], ha: [0.323, 1.269, 0.352], hipX: 0.12, hipY: 0.97, kneeY: 0.53, kneeZ: -0.183, kneeX: 0.126, ankX: 0.166, neckY: 1.62, topY: 1.91, headZ: -0.134, zOff: -0.143, chestW: 0.22, chestD: 0.13, pelvisW: 0.17, arm: 0.06, leg: 0.085 } },
     body: { h: 1.91, sw: 1.4, girth: 1.1, limb: 1.35 },
@@ -87,7 +87,7 @@ export const SQUAD = {
   },
   harry: {
     name: 'Harry H', color: '#7A1F3D', voicePitch: 1.15,
-    model: './assets/squad/harry.glb', modelBody: { h: 1.83, bind: { sh: [0.20, 1.44, 0], el: [0.26, 1.19, 0], ha: [0.27, 0.76, 0.05], hipX: 0.11, hipY: 0.92, kneeY: 0.50, neckY: 1.53, topY: 1.82, headZ: 0.05, chestW: 0.17, chestD: 0.13, pelvisW: 0.15, arm: 0.05, leg: 0.07 } },
+    model: './assets/squad/harry.glb', modelBody: { h: 1.83, remakeFingers: true, bind: { sh: [0.20, 1.44, 0], el: [0.26, 1.19, 0], ha: [0.27, 0.76, 0.05], hipX: 0.11, hipY: 0.92, kneeY: 0.50, neckY: 1.53, topY: 1.82, headZ: 0.05, chestW: 0.17, chestD: 0.13, pelvisW: 0.15, arm: 0.05, leg: 0.07 } },
     // the detailed rig (tools/rig: autojoints.py, detail.py; js/rig.js), its bind = the rig's joints (tools/rig/chars.json)
     rig: { on: true, model: './assets/squad/harry_rig.glb', bind: { sh: [0.2, 1.44, -0.01], el: [0.23, 1.185, -0.035], ha: [0.226, 0.759, 0.072], hipX: 0.11, hipY: 0.92, kneeY: 0.5, kneeZ: -0.021, kneeX: 0.117, ankX: 0.168, neckY: 1.55, topY: 1.82, headZ: 0.021, zOff: 0, chestW: 0.17, chestD: 0.13, pelvisW: 0.15, arm: 0.05, leg: 0.07 } },
     body: { h: 1.83, sw: 0.95, girth: 0.82, limb: 0.78 },
@@ -107,7 +107,7 @@ export const SQUAD = {
   },
   aidan: {
     name: 'Aidan O', color: '#2E7D32', voicePitch: 0.8,
-    model: './assets/squad/aidan.glb', modelBody: { h: 1.78, bind: { sh: [0.21, 1.44, 0], el: [0.28, 1.17, 0], ha: [0.28, 0.69, 0.08], hipX: 0.10, hipY: 0.89, kneeY: 0.49, neckY: 1.50, topY: 1.78, headZ: 0.04, chestW: 0.19, chestD: 0.13, pelvisW: 0.16, arm: 0.06, leg: 0.08 } },
+    model: './assets/squad/aidan.glb', modelBody: { h: 1.78, remakeFingers: true, bind: { sh: [0.21, 1.44, 0], el: [0.28, 1.17, 0], ha: [0.28, 0.69, 0.08], hipX: 0.10, hipY: 0.89, kneeY: 0.49, neckY: 1.50, topY: 1.78, headZ: 0.04, chestW: 0.19, chestD: 0.13, pelvisW: 0.16, arm: 0.06, leg: 0.08 } },
     // the detailed rig (tools/rig: autojoints.py, detail.py; js/rig.js), its bind = the rig's joints (tools/rig/chars.json)
     rig: { on: true, model: './assets/squad/aidan_rig.glb', bind: { sh: [0.21, 1.44, -0.01], el: [0.24, 1.174, -0.006], ha: [0.231, 0.681, 0.106], hipX: 0.1, hipY: 0.89, kneeY: 0.49, kneeZ: -0.015, kneeX: 0.103, ankX: 0.132, neckY: 1.52, topY: 1.78, headZ: 0.022, zOff: 0.008, chestW: 0.19, chestD: 0.13, pelvisW: 0.16, arm: 0.06, leg: 0.08 } },
     body: { h: 1.78, sw: 1.0, girth: 1.0, limb: 1.0 },
@@ -231,7 +231,7 @@ export const SQUAD = {
   },
   ian: {
     name: 'Ian', color: '#6B8E23', voicePitch: 0.72,
-    model: './assets/squad/ian.glb', modelBody: { h: 1.78, girth: 1.3, bind: { sh: [0.22, 1.42, 0], el: [0.50, 1.41, 0], ha: [0.88, 1.42, 0], hipX: 0.11, hipY: 0.86, kneeY: 0.48, neckY: 1.47, topY: 1.78, headZ: 0.08, chestW: 0.21, chestD: 0.15, pelvisW: 0.18, arm: 0.06, leg: 0.09 } },
+    model: './assets/squad/ian.glb', modelBody: { h: 1.78, remakeFingers: true, girth: 1.3, bind: { sh: [0.22, 1.42, 0], el: [0.50, 1.41, 0], ha: [0.88, 1.42, 0], hipX: 0.11, hipY: 0.86, kneeY: 0.48, neckY: 1.47, topY: 1.78, headZ: 0.08, chestW: 0.21, chestD: 0.15, pelvisW: 0.18, arm: 0.06, leg: 0.09 } },
     // the detailed rig (tools/rig: autojoints.py, detail.py; js/rig.js), its bind = the rig's joints (tools/rig/chars.json)
     rig: { on: true, model: './assets/squad/ian_rig.glb', bind: { sh: [0.22, 1.4, -0.035], el: [0.5, 1.395, -0.057], ha: [0.883, 1.446, -0.036], wr: [0.685, 1.425, -0.03], hipX: 0.11, hipY: 0.86, kneeY: 0.48, kneeZ: -0.002, kneeX: 0.129, ankX: 0.169, neckY: 1.49, topY: 1.78, headZ: -0.005, zOff: 0.008, chestW: 0.21, chestD: 0.15, pelvisW: 0.18, arm: 0.06, leg: 0.09 } },
     body: { h: 1.78, sw: 1.1, girth: 1.3, limb: 1.0 },
@@ -325,7 +325,7 @@ export const SQUAD = {
   },
   ben: {
     name: 'Ben', color: '#2f6fd6', voicePitch: 0.95,
-    model: './assets/squad/ben.glb', modelBody: { h: 1.80, girth: 1.2, bind: { sh: [0.20, 1.40, 0], el: [0.50, 1.38, 0], ha: [0.90, 1.37, 0], hipX: 0.11, hipY: 0.88, kneeY: 0.48, neckY: 1.53, topY: 1.80, headZ: 0.05, chestW: 0.20, chestD: 0.14, pelvisW: 0.17, arm: 0.055, leg: 0.08 } },
+    model: './assets/squad/ben.glb', modelBody: { h: 1.80, remakeFingers: true, girth: 1.2, bind: { sh: [0.20, 1.40, 0], el: [0.50, 1.38, 0], ha: [0.90, 1.37, 0], hipX: 0.11, hipY: 0.88, kneeY: 0.48, neckY: 1.53, topY: 1.80, headZ: 0.05, chestW: 0.20, chestD: 0.14, pelvisW: 0.17, arm: 0.055, leg: 0.08 } },
     // the detailed rig (tools/rig: autojoints.py, detail.py; js/rig.js), its bind = the rig's joints (tools/rig/chars.json)
     rig: { on: true, model: './assets/squad/ben_rig.glb', bind: { sh: [0.2, 1.4, -0.028], el: [0.5, 1.388, -0.051], ha: [0.899, 1.372, -0.026], wr: [0.699, 1.388, -0.036], hipX: 0.11, hipY: 0.88, kneeY: 0.48, kneeZ: -0.011, kneeX: 0.131, ankX: 0.162, neckY: 1.55, topY: 1.8, headZ: 0.045, zOff: 0.031, chestW: 0.20, chestD: 0.14, pelvisW: 0.17, arm: 0.055, leg: 0.08 } },
     body: { h: 1.80, sw: 1.05, girth: 1.2, limb: 1.05 },

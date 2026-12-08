@@ -8,6 +8,10 @@
 //     made of the old generic hand), no elbow pulled apart (1.5cm), his hands never hidden or shrunk (the bones' scale stays 1: the old swap shrank
 //     his own hand into the wrist and pinched the wrist thin), the gesture made on his own fingers (the middle one up,
 //     the rest folded), every bone's transform finite;
+//   - and the skin of his hands smooth through it (js/handmesh.js; 2.31.360): with the middle finger up and the rest
+//     folded, under 6% of the fingers' and thumb's skin (by area) turned inside out and under 6% of their edges folded
+//     75 degrees sharper than at rest, on each hand (the shards and spikes round the knuckles of 2.31.353: 7-17% and
+//     6-13% then; the hands made fine and the joined fingers parted, 1-5%);
 //   - and after it: his hands let go (no curls, no wrist turn, no thumb target of the emote's), nothing left behind.
 import { launch, newPage, startGame, checker } from './lib/game.mjs';
 
@@ -52,6 +56,29 @@ export default async function () {
             toneInfo = T.gain.map(g => +g.toFixed(2)); } }
         const handMeshes = () => { let n = 0; RS.scene.traverse(o => { if (o.isMesh && /handMeshNode|^hand_?model/i.test(o.name || '')) n++; }); return n; };
         const n0 = handMeshes(), scales = (rag) => { let worst = 0; for (const S of ['L', 'R']) { const bn = rag.bones[rag.handBone['lArm' + S]]; if (bn) worst = Math.max(worst, Math.abs(bn.scale.x - 1), Math.abs(bn.scale.y - 1), Math.abs(bn.scale.z - 1)); } return worst; };
+        // (the skin of each hand as posed now, skinned here as the GPU does: the share of its digits' skin turned inside out
+        // (a face pointing against its bones' turn of its rest facing) and of their edges folded 75 degrees sharper than at rest)
+        const skin = () => { const mesh = rag.mesh, geo = mesh.geometry, pos = geo.attributes.position, idx = geo.index.array, SI = geo.attributes.skinIndex, SW = geo.attributes.skinWeight;
+          RS.scene.updateMatrixWorld(true); mesh.skeleton.update(); const BM = mesh.skeleton.boneMatrices, roleS = new Map();
+          for (const S of ['L', 'R']) { const D = rag.digits && rag.digits['lArm' + S]; if (D) for (const q in D.h.roles) roleS.set(D.h.roles[q], S === 'R' ? 1 : 0); }
+          const n = pos.count, side = new Int8Array(n).fill(-1), R0 = new Float32Array(n * 3), R1 = new Float32Array(n * 3), v = new T.Vector3(), acc = new T.Vector3(), tv = new T.Vector3(), M4 = new T.Matrix4();
+          for (let i = 0; i < n; i++) { let w = 0, wr = 0; for (let k = 0; k < 4; k++) { const b = SI.getComponent(i, k), x = SW.getComponent(i, k); if (roleS.has(b)) { w += x; wr += x * roleS.get(b); } } if (w < 0.5) continue; side[i] = wr > w / 2 ? 1 : 0;
+            v.fromBufferAttribute(pos, i); R0.set([v.x, v.y, v.z], i * 3); v.applyMatrix4(mesh.bindMatrix); acc.set(0, 0, 0);
+            for (let k = 0; k < 4; k++) { const x = SW.getComponent(i, k); if (x > 0) acc.addScaledVector(tv.copy(v).applyMatrix4(M4.fromArray(BM, SI.getComponent(i, k) * 16)), x); }
+            acc.applyMatrix4(mesh.bindMatrixInverse); R1.set([acc.x, acc.y, acc.z], i * 3); }
+          const g = (A, i) => [A[i * 3], A[i * 3 + 1], A[i * 3 + 2]], sub = (a, b) => [a[0] - b[0], a[1] - b[1], a[2] - b[2]], cr = (a, b) => [a[1] * b[2] - a[2] * b[1], a[2] * b[0] - a[0] * b[2], a[0] * b[1] - a[1] * b[0]], dt = (a, b) => a[0] * b[0] + a[1] * b[1] + a[2] * b[2], ln = (a) => Math.hypot(...a);
+          const rotN = (i, nn) => { const o = [0, 0, 0]; for (let k = 0; k < 4; k++) { const w = SW.getComponent(i, k); if (!(w > 0)) continue; const e = BM.subarray(SI.getComponent(i, k) * 16);
+            o[0] += w * (e[0] * nn[0] + e[4] * nn[1] + e[8] * nn[2]); o[1] += w * (e[1] * nn[0] + e[5] * nn[1] + e[9] * nn[2]); o[2] += w * (e[2] * nn[0] + e[6] * nn[1] + e[10] * nn[2]); } return o; };
+          const res = {};
+          for (const S of [0, 1]) { let area = 0, flip = 0; const fN = new Map(), key = (i) => Math.round(R0[i * 3] * 2e4) + ',' + Math.round(R0[i * 3 + 1] * 2e4) + ',' + Math.round(R0[i * 3 + 2] * 2e4);
+            for (let t = 0; t < idx.length; t += 3) { const a = idx[t], b = idx[t + 1], c = idx[t + 2]; if (side[a] !== S || side[b] !== S || side[c] !== S) continue;
+              const n0 = cr(sub(g(R0, b), g(R0, a)), sub(g(R0, c), g(R0, a))), A0 = ln(n0) / 2; if (!(A0 > 1e-9)) continue; area += A0;
+              const n1 = cr(sub(g(R1, b), g(R1, a)), sub(g(R1, c), g(R1, a))), ra = rotN(a, n0), rb = rotN(b, n0), rc = rotN(c, n0); if (dt(n1, [ra[0] + rb[0] + rc[0], ra[1] + rb[1] + rc[1], ra[2] + rb[2] + rc[2]]) < 0) flip += A0;
+              for (const [x, y] of [[a, b], [b, c], [c, a]]) { const kx = key(x), ky = key(y), k = kx < ky ? kx + '|' + ky : ky + '|' + kx; (fN.get(k) || fN.set(k, []).get(k)).push([n0, n1]); } }
+            let crease = 0, ce = 0; const ang = (p, q) => Math.acos(Math.max(-1, Math.min(1, dt(p, q) / (ln(p) * ln(q) || 1))));
+            for (const L of fN.values()) { if (L.length !== 2) continue; ce++; if (ang(L[0][1], L[1][1]) - ang(L[0][0], L[1][0]) > 75 / 57.3) crease++; }
+            res[S ? 'R' : 'L'] = [+(100 * flip / (area || 1)).toFixed(1), +(100 * crease / Math.max(1, ce)).toFixed(1)]; }
+          return res; };
         const finite = () => rag.bones.every(bn => [bn.position.x, bn.position.y, bn.position.z, bn.quaternion.w].every(Number.isFinite));
         const info = { HL: +an.hands.R.HL.toFixed(3), wristR: +an.hands.R.wristR.toFixed(4), forearmR: +an.hands.R.forearmR.toFixed(4) }; info.tone = toneInfo;
         // (ANATOMY_EMOTES=all: every emote the character has, the shared ones and their own: the full matrix)
@@ -63,14 +90,15 @@ export default async function () {
         info.stretch = {};
         for (const id of emotes) {
           const q0 = ['L', 'R'].map(S => rag.handPose['lArm' + S].q.clone());      // (the rest of the game's own wrist turn (the idle's): what it goes back to)
-          const L0 = lens(); pup.doEmote(id); let worstScale = 0, hid = false, fin = true, shape = null, extra = 0, worstLen = 0;
+          const L0 = lens(); pup.doEmote(id); let worstScale = 0, hid = false, fin = true, shape = null, extra = 0, worstLen = 0, sk = null;
           for (let i = 0; i < Math.round(((E.emoteInfo(id) || {}).dur || 4) * 30) + 5; i++) { step(1); worstScale = Math.max(worstScale, scales(rag)); lens().forEach((l, k) => { worstLen = Math.max(worstLen, Math.abs(l - L0[k])); }); hid = hid || rag.handHide.lArmL || rag.handHide.lArmR; fin = fin && finite(); extra = Math.max(extra, handMeshes() - n0);
-            if (id === 'finger' && i === 45) shape = Array.from(rag.handPose.lArmR.fc || []); }
+            if (id === 'finger' && i === 45) { shape = Array.from(rag.handPose.lArmR.fc || []); sk = skin(); } }
           if (hid) bad.push(id + ': a hand was hidden (swapped for another)');
           if (worstScale > 1e-3) bad.push(`${id}: a hand bone scaled by ${worstScale.toFixed(3)}`);
           info.stretch[id] = +(worstLen * 100).toFixed(1); if (worstLen > 0.015) bad.push(`${id}: an elbow pulled ${(worstLen * 100).toFixed(1)}cm apart`);
           if (extra) bad.push(`${id}: ${extra} hand meshes added to the scene`);
           if (!fin) bad.push(id + ': a bone went NaN');
+          if (sk) { info.skin = sk; for (const S of ['L', 'R']) if (!(sk[S][0] < 6 && sk[S][1] < 6)) bad.push(`finger: ${S} hand's skin in shards (${sk[S][0]}% inside out, ${sk[S][1]}% of its edges folded sharp)`); }
           if (id === 'finger' && !(shape && shape.length === 5 && shape[2] < 0.05 && shape[1] > 0.5 && shape[3] > 0.5 && shape[4] > 0.5)) bad.push('finger: not made on his own fingers: ' + JSON.stringify(shape));
           step(10);
           ['L', 'R'].forEach((S, k) => { const hp = rag.handPose['lArm' + S], dq = hp.q.angleTo(q0[k]); if (hp.fc || hp.thumbAt || dq > 0.02) bad.push(`${id}: ${S} hand not let go after it (${JSON.stringify({ fc: !!hp.fc, thumb: !!hp.thumbAt, dq })})`); });

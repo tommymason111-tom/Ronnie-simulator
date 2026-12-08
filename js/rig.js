@@ -314,7 +314,11 @@ function bindDigits(rag, rig, geo, k) {
     { const ha = rag.handAxes && rag.handAxes[side]; if (ha) { const pa = V3(h.frame.palm); pa.addScaledVector(ha.along, -pa.dot(ha.along));
       if (pa.lengthSq() > 1e-6) { ha.palm.copy(pa.normalize()); ha.width.crossVectors(ha.palm, ha.along).normalize(); if (ha.width.z < 0) ha.width.negate();
         ha.curlSign = new THREE.Vector3().crossVectors(ha.width, ha.along).dot(ha.palm) > 0 ? 1 : -1; } } }
-    rag.digits[side] = { h, piv, ax, palm: V3(h.frame.palm), along: V3(h.frame.along), across: V3(h.frame.across), wrist: V3(h.frame.wrist), HL: h.frame.HL, q: new Float32Array(60), thumbFist };
+    // (how far each finger is already bent at its knuckle in the scan (towards the palm +): a curl closes it that much less,
+    // so a fist's knuckles stop at a real fist's right angle, not past it (Tommy's little finger, bent a sixth in his scan,
+    // folded the skin under its knuckle inside out))
+    const restF = [0].concat(['index', 'middle', 'ring', 'little'].map(f => { const d = fi[f].d; return Math.atan2(d[0] * fr.palm[0] + d[1] * fr.palm[1] + d[2] * fr.palm[2], d[0] * fr.along[0] + d[1] * fr.along[1] + d[2] * fr.along[2]); }));
+    rag.digits[side] = { h, piv, ax, palm: V3(h.frame.palm), along: V3(h.frame.along), across: V3(h.frame.across), wrist: V3(h.frame.wrist), HL: h.frame.HL, q: new Float32Array(60), thumbFist, restF };
   }
   if (!Object.keys(rag.digits).length) rag.digits = null;
 }
@@ -326,6 +330,7 @@ const _dq = new THREE.Quaternion(), _dq2 = new THREE.Quaternion(), _dq3 = new TH
 // thumb comes across the palm)
 const OPEN_DEG = [14, 6, 3];      // (a hand opened wide: each finger's knuckle, middle and end joints back past straight)
 const CURL_DEG = { thumb: [28, 30, 35], index: [72, 90, 55], middle: [78, 95, 60], ring: [82, 98, 62], little: [86, 100, 64] };
+const RS_REMADE_OFF = false;
 export function digitPose(rag, side, out) {
   const D = rag.digits[side], hp = rag.handPose && rag.handPose[side]; if (!hp) return out.fill(0);
   const fc = hp.fc, g = hp.grip, gw = hp.gw, op = hp.open || 0;
@@ -338,7 +343,7 @@ export function digitPose(rag, side, out) {
       if (dn === 'thumb' && sg === 0) _dq.identity().slerp(D.thumbFist, (c < 0 ? Math.max(-0.3, c) : smooth((c - 0.35) / 0.65)) * 0.85);
       // (and a finger a little straighter than its share of a fist while it's only half closed (a hand at rest bent a
       // sixth less), a fist the same: the scans' coarse fingers bent further fold their palm side's skin inside out)
-      else _dq.setFromAxisAngle(D.ax[d * 3 + sg], (c > 0 ? c * (0.75 + 0.25 * Math.min(1, c)) : c) * deg[sg] * Math.PI / 180);
+      else _dq.setFromAxisAngle(D.ax[d * 3 + sg], (c > 0 ? c * (0.75 + 0.25 * Math.min(1, c)) : c) * deg[sg] * Math.PI / 180 - (sg === 0 && D.restF ? (D.remade && RS_REMADE_OFF ? Math.max(0, Math.min(0.9, D.restF[d])) : c > 0 ? Math.max(0, Math.min(0.26, D.restF[d])) * Math.min(1, c) : 0) : 0));
       // (opened, taking hold of something (js/grips.js): the fingers straight and a little back, the thumb already
       // swung round to where it'll hold)
       if (op > 0) { if (d === 0 && sg === 0) { if (g) _dq3.set(g[o], g[o + 1], g[o + 2], g[o + 3]); else _dq3.identity().slerp(D.thumbFist, -0.3); }
