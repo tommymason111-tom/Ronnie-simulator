@@ -5,16 +5,17 @@ The master task list. Kept by the chief-of-staff session; agents report to it an
 - Code map: `docs/WHERE.md` (grep it).
 - Live branch: `claude/ronnie-webxr-quest-x7q4x5`.
 
-**Last updated:** 2026-12-08. **Live:** 2.31.345.
+**Last updated:** 2026-12-08. **Live:** 2.31.350.
 
 ## In progress (one agent per area; briefs are condensed in the session scratchpad: brief_*.md)
 | Area | Scope | Shared dependency |
 |---|---|---|
 | **Weapon & item assets** | (The owner 2026-12-08: the shop's old rifle "looks terrible, bits floating", so primaries come next.) Remodel every gun, throwable and item with real materials. One config-driven asset system with named nodes (grip_R/L, muzzle, mag, eject, sight). Reference sheets and exploded views in `docs/weapons/`. Part animations, effects, LOD, a 20-player test. | Its nodes feed the first-person grips, the third-person holds and the shop preview. |
 | **Hands & skin tone** | Each character's OWN hands in every emote and interaction (no separate gesture hands; Tommy's middle finger), skin tone matching from face to hand (Harry's hands too dark), one hand/anatomy config per character (the first-person arms read it), and Harry's SWIPE RIGHT remade so it reads. RULE: animations change the pose, never the anatomy. | The first-person agent reads its config. |
+| **No seeing inside players** | Bodies push each other out; the camera never goes inside a body (near-camera fade as a backstop), in every mode. | Touches player.js/character.js. |
 | **Weapon shop** | Redesign the S&D buy screen: the weapon is the centrepiece with studio lighting independent of the map, drag and pinch to inspect, stats from the config, EQUIP, safe areas, stops rendering when closed. | Weapon asset config; the UI manager. |
 | **First person** | Per-character first-person arms built from each character's own model. Hands at least as good as Whole Squad's. Fix the long arms at the root. A real grip per weapon, kept above the buttons. Bob, sway and transitions, in every mode. | Weapon nodes. |
-| **Third person** | No "jelly": body, arms and held items move as one. Walk, run and sprint cycles; upper-body holds; blends out of emotes and knockdowns; remote bodies stay coherent; 20 players. | Weapon nodes; the rig. |
+| **Third person** | Part 1 is out (.348, .350): js/tphold.js, so other players' guns sit on the chest pose with both hands on the grips (it reads the weapon nodes); guests play other bodies from buffered snapshots as one (the saw-tooth speed is gone). Rules on who drives which bone: scratchpad/fpmove/BONES.md. Still to do: Prop Hunt guns, blends out of emotes and knockdowns, food a guest sees ~80 ms ahead of the hand, strafe/back/crouch/jump checks. No "jelly": body, arms and held items move as one. Walk, run and sprint cycles; upper-body holds; blends out of emotes and knockdowns; remote bodies stay coherent; 20 players. | Weapon nodes; the rig. |
 | **UI / HUD / menus** | 1) Feed Ronnie over Settings (root cause). 2) Audit every element. 3) A central UI state manager, screen regions and input rules (built on main.js `layout()`). 4) The notification system. 5) The Settings redesign. 6) An overlap test across every state. | The shop registers with it. |
 
 ## Awaiting the owner
