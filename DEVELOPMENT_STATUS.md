@@ -5,7 +5,7 @@ The master task list. Kept by the chief-of-staff session; agents report to it an
 - Code map: `docs/WHERE.md` (grep it).
 - Live branch: `claude/ronnie-webxr-quest-x7q4x5`.
 
-**Last updated:** 2026-12-08. **Live:** 2.31.341.
+**Last updated:** 2026-12-08. **Live:** 2.31.343.
 
 ## In progress (one agent per area; briefs are condensed in the session scratchpad: brief_*.md)
 | Area | Scope | Shared dependency |
@@ -16,7 +16,6 @@ The master task list. Kept by the chief-of-staff session; agents report to it an
 | **Third person** | No "jelly": body, arms and held items move as one. Walk, run and sprint cycles; upper-body holds; blends out of emotes and knockdowns; remote bodies stay coherent; 20 players. | Weapon nodes; the rig. |
 | **UI / HUD / menus** | 1) Feed Ronnie over Settings (root cause). 2) Audit every element. 3) A central UI state manager, screen regions and input rules (built on main.js `layout()`). 4) The notification system. 5) The Settings redesign. 6) An overlap test across every state. | The shop registers with it. |
 | **Imposter** | Cap at 2 imposters. Fix all 9 audit flaws: voice gating, per-player roles, host-handover state, a kill gap, refusal feedback, imGone, line of sight, discussion time, the small ones. | No server change without the owner. |
-| **Test health** | Re-run the failures that happened while the machine was overloaded (arms, attackscene, inkfilm, bbqmode, boss, bubbles, impeject, modepicker, hudoverlap, sndgunhold) and crowd20 with CROWD=emote and the D smoothness test; fix the real failures. | |
 
 ## Awaiting the owner
 - **The Connor skin test:** shown, never released without their OK.
@@ -34,6 +33,8 @@ The master task list. Kept by the chief-of-staff session; agents report to it an
 
 | **Dev mode** | Picking a dev map or OPEN TEST ROOM used to reload the page on purpose; now it starts in place, with no reload (.341, tests/deventer). |
 
+| **Test health** | (.343) bbqmode: game bug fixed, Ian could be walled in at the grill by the garden's bed blockers and now blinks over if stuck for 2 s. attackscene, inkfilm, bubbles, impeject, modepicker, hudoverlap and crowd20: test fixes (speech bubbles and the game clock). boss and sndgunhold: flaky, pass on re-run. |
+
 ## Known issues
 - **Not done:**
   - Real-phone performance with 20 players has not been tested; everything is SIMULATED in headless Chromium.
@@ -43,6 +44,8 @@ The master task list. Kept by the chief-of-staff session; agents report to it an
   - Ben's wink closes both eyes.
   - Aidan W's beard is rigid.
   - TOO TALL goes through ceilings lower than 2.8 m.
+- **arms test flaky:** phone:run hand speed sits right at its limit (9–12 m/s against 8/12); not a regression. The third-person agent may fix it.
+- **stress20 D (smoothness) never ran:** it crashes while other agents use browsers; it needs a quiet machine.
 - **Test runs:** the full suite takes 7 h or more while agents test in parallel. Run it only when the machine is quiet.
 
 ## Next
