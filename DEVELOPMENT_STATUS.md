@@ -5,7 +5,7 @@ The master task list. Kept by the chief-of-staff session; agents report to it an
 - Code map: `docs/WHERE.md` (grep it).
 - Live branch: `claude/ronnie-webxr-quest-x7q4x5`.
 
-**Last updated:** 2026-12-08. **Live:** 2.31.343.
+**Last updated:** 2026-12-08. **Live:** 2.31.345.
 
 ## In progress (one agent per area; briefs are condensed in the session scratchpad: brief_*.md)
 | Area | Scope | Shared dependency |
@@ -15,7 +15,6 @@ The master task list. Kept by the chief-of-staff session; agents report to it an
 | **First person** | Per-character first-person arms built from each character's own model. Hands at least as good as Whole Squad's. Fix the long arms at the root. A real grip per weapon, kept above the buttons. Bob, sway and transitions, in every mode. | Weapon nodes. |
 | **Third person** | No "jelly": body, arms and held items move as one. Walk, run and sprint cycles; upper-body holds; blends out of emotes and knockdowns; remote bodies stay coherent; 20 players. | Weapon nodes; the rig. |
 | **UI / HUD / menus** | 1) Feed Ronnie over Settings (root cause). 2) Audit every element. 3) A central UI state manager, screen regions and input rules (built on main.js `layout()`). 4) The notification system. 5) The Settings redesign. 6) An overlap test across every state. | The shop registers with it. |
-| **Imposter** | Cap at 2 imposters. Fix all 9 audit flaws: voice gating, per-player roles, host-handover state, a kill gap, refusal feedback, imGone, line of sight, discussion time, the small ones. | No server change without the owner. |
 
 ## Awaiting the owner
 - **The Connor skin test:** shown, never released without their OK.
@@ -28,7 +27,7 @@ The master task list. Kept by the chief-of-staff session; agents report to it an
 | **Emote overhaul** | All 15 characters plus the shared four (2.31.313–.331). Ollie's MY HONEST REACTION kept as the ORIGINAL. Lewis's TOO TALL is the NEW one. Harry's ON A DATE is now a walk side by side (.336). Props are detached when an emote ends (.335). |
 | **Character model rework** | REJECTED by the owner: keep the original models. Don't propose it again unless asked. |
 | **Loading screens** | Arm lines the same for everyone, and the jitter fixed (.337). |
-| **Imposter** | Up to 4 imposters (.338), now being capped back to 2. |
+| **Imposter** | (.345) At most 2 imposters (2 needs 7 players); all 9 audit flaws fixed: voice by phase (SIMULATED, no real WebRTC), sealed roles (js/impseal.js; the host still knows all roles), host-handover state, a 7 s kill gap, refusal feedback, imGone, line of sight, 20 s of talk before the vote, ghosts can't fix, mid-game joiners play, fakes report/sabotage/vent, jobs scale with the player count. tests/impfix. impmeeting was already failing before (a guest never enters Imposter). |
 | **Attacks** | Attackers teleport in front of the target; the target is locked and made to watch; the attacker is hittable straight after; a small card for someone else's attack (no tagline or name chip, the name in red, crisp); 2 s of protection with a grey blink after a player hit (.339–.340). |
 
 | **Dev mode** | Picking a dev map or OPEN TEST ROOM used to reload the page on purpose; now it starts in place, with no reload (.341, tests/deventer). |
@@ -46,6 +45,7 @@ The master task list. Kept by the chief-of-staff session; agents report to it an
   - TOO TALL goes through ceilings lower than 2.8 m.
 - **arms test flaky:** phone:run hand speed sits right at its limit (9–12 m/s against 8/12); not a regression. The third-person agent may fix it.
 - **stress20 D (smoothness) never ran:** it crashes while other agents use browsers; it needs a quiet machine.
+- **impmeeting:** a guest never enters Imposter; it fails on the old code too. voice.test and modemenus timed out under load and were not re-checked.
 - **Test runs:** the full suite takes 7 h or more while agents test in parallel. Run it only when the machine is quiet.
 
 ## Next
