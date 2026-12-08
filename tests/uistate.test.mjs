@@ -5,10 +5,13 @@
 //   - RSUI's state follows what's up: title, settings, leaderboards, the menu pages
 //   - in a game: the game's hint goes the moment the pause menu opens and doesn't come back when it closes, none is shown
 //     while paused, and any contextual prompt (.rs-prompt) is hidden under the pause menu
-// UISTATE=title,game (parts)
+//   - the input (the brief's section 7): under the pause menu the game's buttons and keys do nothing (its own keys do);
+//     a tap straight after RESUME presses nothing under where it was; the chat box opened while walking stops you and a key
+//     let go in it is let go; the emote wheel's own button still works over it; a tap outside the room's list only closes it
+// UISTATE=title,game,input (parts)
 import { launch, newPage, startGame, sleep, checker } from './lib/game.mjs';
 
-const PARTS = (process.env.UISTATE || 'title,game').split(',');
+const PARTS = (process.env.UISTATE || 'title,game,input').split(',');
 const frame = (p) => p.evaluate(() => new Promise(r => requestAnimationFrame(() => requestAnimationFrame(r))));
 const hintUp = (p) => p.evaluate(() => { const t = document.getElementById('feed-hint'); return !!(t && t.classList.contains('on') && t.checkVisibility({ opacityProperty: false, visibilityProperty: true })); });
 const tapEl = async (p, sel) => { const c = await p.evaluate((s) => { const e = document.querySelector(s); if (!e) return null; const r = e.getBoundingClientRect(); return [r.left + r.width / 2, r.top + r.height / 2]; }, sel); if (!c) return false; await p.touchscreen.tap(c[0], c[1]); return true; };
@@ -97,6 +100,60 @@ export default async function () {
         C.ok(await ev(() => window.RSUI.state) === 'play', `${n}: RSUI's state after RESUME is ${await ev(() => window.RSUI.state)}`);
         C.ok(!(await hintOn()), `${n}: a stale hint came back when the pause menu closed`);
         C.ok(await ev(() => getComputedStyle(document.getElementById('__prompt')).visibility !== 'hidden'), `${n}: the contextual prompt didn't come back after RESUME`);
+        C.ok(!p.errors.length, `${n}: page errors: ${[...new Set(p.errors)].slice(0, 3).join(' | ')}`);
+      } finally { await p.context().close(); }
+    }
+    if (PARTS.includes('input')) {
+      const n = 'input', p = await newPage(b, { width: 390, height: 844, mobile: true });
+      try {
+        await startGame(p, { place: 'pub', mode: 'roam' });
+        const ev = (f, a) => p.evaluate(f, a);
+        // a finger going down on a game button that shows through (as a phone sends it): -> did the game take it (touch.js
+        // marks a button it's pressed 'down')
+        await ev(() => { window.__press = (s) => { const e = document.querySelector(s); if (!e) return null; e.classList.remove('down'); const r = e.getBoundingClientRect();
+          e.dispatchEvent(new PointerEvent('pointerdown', { bubbles: true, cancelable: true, composed: true, pointerId: 7, pointerType: 'touch', isPrimary: true, clientX: r.left + r.width / 2, clientY: r.top + r.height / 2 }));
+          const d = e.classList.contains('down'); e.classList.remove('down'); return d; };
+          window.__keys = []; addEventListener('keydown', (e) => window.__keys.push(e.code), true); });
+        const key = (code) => ev((c) => { window.__keys.length = 0; document.body.dispatchEvent(new KeyboardEvent('keydown', { code: c, key: c, bubbles: true, cancelable: true })); document.body.dispatchEvent(new KeyboardEvent('keyup', { code: c, key: c, bubbles: true })); return window.__keys.includes(c); }, code);
+        C.ok(await ev(() => window.__press('#btn-eat')) === true, `${n}: (control) EAT didn't take a press while playing`);
+        // the pause menu up: the game's buttons and keys under it do nothing (its own keys still work)
+        await tapEl(p, '#menu-btn'); await frame(p);
+        C.ok(await ev(() => window.RSUI.state) === 'paused', `${n}: the pause menu didn't open`);
+        C.ok(await ev(() => window.__press('#btn-eat')) === false, `${n}: EAT took a press under the pause menu`);
+        C.ok(!(await key('KeyE')) && !(await key('KeyM')), `${n}: the game's keys (E, M) got through under the pause menu`);
+        C.ok(await key('ArrowLeft') && await key('Escape') === true, `${n}: the pause menu's own keys (arrows, Escape) were stopped`);
+        await ev(() => { if (!document.getElementById('pause').classList.contains('on')) document.getElementById('menu-btn').click(); });
+        // RESUME: the moment after, a tap where the menu was presses nothing; a little later it does
+        C.ok(await ev(() => { document.getElementById('pause-resume').click(); return window.__press('#btn-eat'); }) === false, `${n}: a tap straight after RESUME pressed EAT under where the menu was`);
+        C.ok(await ev(() => window.RSUI.state) === 'play', `${n}: RESUME didn't close the pause menu`);
+        await sleep(450);
+        C.ok(await ev(() => window.__press('#btn-eat')) === true, `${n}: EAT didn't take a press a moment after RESUME`);
+        C.ok(await key('KeyE'), `${n}: (control) E didn't get through while playing`);
+        // the chat box opened while walking (W held): you stop, and letting go of W in the chat box doesn't leave you walking
+        if (await ev(() => !!document.getElementById('chat-box'))) {
+          const mv = () => ev(() => { const m = window.RS.player.flatMove; return Math.abs(m.x) + Math.abs(m.z); });
+          await ev(() => document.body.dispatchEvent(new KeyboardEvent('keydown', { code: 'KeyW', key: 'w', bubbles: true })));
+          C.ok(await mv() > 0, `${n}: (control) W didn't walk`);
+          await ev(() => { document.getElementById('chat-box').classList.add('on'); window.RSUI.sync(); });
+          C.ok(await mv() === 0, `${n}: still walking with the chat box open`);
+          await ev(() => { const i = document.getElementById('chat-in'); i.focus(); i.dispatchEvent(new KeyboardEvent('keyup', { code: 'KeyW', key: 'w', bubbles: true })); document.getElementById('chat-box').classList.remove('on'); i.blur(); window.RSUI.sync(); });
+          await frame(p); await sleep(200);
+          C.ok(await mv() === 0, `${n}: walking on after typing in the chat box (W let go in it)`);
+        }
+        // the emote wheel: its own button still closes it; the rest of the game's buttons under it don't press
+        // (all in one go: emotes are a room's, so a solo game shuts the wheel again on its next frame)
+        const ew = await ev(() => { const w = document.getElementById('emote-wheel'); w.classList.add('open'); const st = window.RSUI.state, eat = window.__press('#btn-eat'), own = window.__press('#btn-emote'); w.classList.remove('open'); return { st, eat, own }; });
+        C.ok(ew.st === 'emote-select', `${n}: RSUI's state with the emote wheel open is ${ew.st}`);
+        C.ok(ew.eat === false, `${n}: EAT took a press under the emote wheel`);
+        C.ok(ew.own === true, `${n}: the emote button (its own) didn't take a press with the wheel open`);
+        await sleep(450);
+        // the room's list (a pop-up from the room chip): a tap outside closes it and presses nothing else
+        if (await ev(() => !!document.getElementById('roster-pop'))) {
+          await ev(() => document.getElementById('roster-pop').classList.add('on'));
+          C.ok(await ev(() => window.__press('#btn-eat')) === false, `${n}: a tap outside the room's list pressed EAT as it closed the list`);
+          C.ok(await ev(() => !document.getElementById('roster-pop').classList.contains('on')), `${n}: a tap outside the room's list didn't close it`);
+          await sleep(100); C.ok(await ev(() => window.__press('#btn-eat')) === true, `${n}: (control) EAT didn't press once the list was shut`);
+        }
         C.ok(!p.errors.length, `${n}: page errors: ${[...new Set(p.errors)].slice(0, 3).join(' | ')}`);
       } finally { await p.context().close(); }
     }

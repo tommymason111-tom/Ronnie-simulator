@@ -69,7 +69,9 @@ export function setupTouch(cb) {
   const zm = root.querySelector('#btn-zoom'), showZoom = (on) => { zm.classList.toggle('on', on); zm.textContent = on ? '\uE01D ZOOMED' : '\uE01D ZOOM'; };
   press(zm, () => showZoom(cb.onZoom()));
   // mouse wheel zooms too (while it's allowed)
-  window.addEventListener('wheel', (e) => { if (e.target === cb.canvas && cb.onPinch && cb.onPinch(e.deltaY > 0 ? 1.12 : 1 / 1.12)) return; if (!root.classList.contains('on') || !zm.classList.contains('show')) return; showZoom(cb.onZoom(e.deltaY < 0)); }, { passive: true });          // tap to switch sprinting on / off (no cooldown)
+  window.addEventListener('wheel', (e) => { if (e.target === cb.canvas && cb.onPinch && cb.onPinch(e.deltaY > 0 ? 1.12 : 1 / 1.12)) return; if (!root.classList.contains('on') || !zm.classList.contains('show')) return;
+    if (e.target !== cb.canvas && !root.contains(e.target)) return;      // (only over the game itself: scrolling the pause menu's settings, the chat or a list zoomed the view)
+    if (window.RSUI && !window.RSUI.allows('input')) return; showZoom(cb.onZoom(e.deltaY < 0)); }, { passive: true });          // tap to switch sprinting on / off (no cooldown)
 
   // ---- emotes (multiplayer): the button opens a wheel, tap one ----
   const emb = root.querySelector('#btn-emote'), wheel = root.querySelector('#emote-wheel');
@@ -138,7 +140,12 @@ export function setupTouch(cb) {
     else if ((e.code === 'ShiftLeft' || e.code === 'ShiftRight' || e.code === 'KeyR') && !e.repeat) showSprint(cb.onSprint());
     keys.add(e.code); updKeys();
   });
-  window.addEventListener('keyup', (e) => { keys.delete(e.code); updKeys(); });
+  // (in the capture phase: a key let go while the chat box has the keyboard (it keeps its keys to itself) is still let go,
+  // or you walked on and on after typing)
+  window.addEventListener('keyup', (e) => { keys.delete(e.code); updKeys(); }, true);
+  // a box that blocks the game or takes the keyboard has opened over it (the pause menu, the chat box, the shop, the emote
+  // wheel: js/uistate.js): let go of the stick, the look and every held key, so nothing walks on (or taps) under it
+  window.addEventListener('rs-release', () => { keys.clear(); looks.clear(); if (stickId !== null) { stickId = null; setKnob(0, 0); } else cb.onMove(0, 0); });
 
   return {
     show(on) { root.classList.toggle('on', on); },
