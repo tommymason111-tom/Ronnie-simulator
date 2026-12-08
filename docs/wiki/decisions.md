@@ -224,5 +224,5 @@
 - 2026-12-07 (owner): mode locks from the dev menu apply to the whole game for everyone (modelocks.json now; dev-menu writes via the server's /locks after the server deploy). Locked modes are greyed at the bottom of the picker.
 - 2026-12-08: character models: owner wants AAA proposals SHOWN first (reference / current / proposed renders per character, options A/B/C, roster line-up, gallery page) and approves per character before ANY change to models, textures, rigs, outfits or proportions. Approval for one character is not approval for others.
 - 2026-12-08: the owner kept the ORIGINAL Oliver MY HONEST REACTION (nodding, hands crossed, no boom); the 2.31.327 remake (js/emotekit/oliver.js honest) is no longer used. Restored in 2.31.332.
-- 2026-12-08: the owner kept the ORIGINAL Lewis TOO TALL (2.6x stretch, head through the ceiling, no pigeon, no cam); the 2.31.325 remake (js/emotekit/lewis.js tall) is no longer used. Restored in 2.31.333.
+- 2026-12-08: Lewis TOO TALL: the owner first asked for the original (2.31.333), then changed their mind: KEEP THE NEW ONE (js/emotekit/lewis.js tall, pigeon, cam 1.5), restored in 2.31.334.
 - 2026-12-08: CHARACTER MODELS: the owner REJECTED all the model proposals (options A/B/C, every character): keep the original models. Nothing from them was ever in the game; don't propose model rework again unless the owner asks.
