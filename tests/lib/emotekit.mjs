@@ -7,7 +7,7 @@
 //   hand:  [{ prop, side: 'L'|'R', from, to, max }]  the prop stays where it was in that hand (no drift), to `max` metres
 //   mouth: [{ prop, at: [x,y,z] (on the prop), from, to, max, min }]  that point of the prop within `max` m of his lips (and
 //          never nearer than `min`)
-//   near:  [{ prop, part, max }]  the prop stays within `max` m of that part of him (the whole time it's showing)
+//   near:  [{ prop, part, max, from? }]  the prop stays within `max` m of that part of him (the whole time it's showing, or from `from` s)
 //   worn:  [prop, ...]  a garment on his body (bound to it, with its shape) from 1s in
 // and the first go builds nothing on the spot (all of it made beforehand, in spare moments: emotes.js warmEmotes).
 // Used by tests/emotekit_<char>.test.mjs: export default kitTest('<char>', { <emote id>: spec, ... }).
@@ -82,7 +82,7 @@ async function PLAY({ id, spec, other }) {
     for (const [i, h] of (spec.hand || []).entries()) { const p = em.props[h.prop]; if (!p || t < h.from || t > h.to) continue; const M = handM(h.side); if (!M) continue; const w = wp(p);
       if (!l0[i]) l0[i] = w.clone().applyMatrix4(M.clone().invert()); else drift[i] = Math.max(drift[i] || 0, l0[i].clone().applyMatrix4(M).distanceTo(w)); }
     for (const [i, m] of (spec.mouth || []).entries()) { const p = em.props[m.prop]; if (!p || t < m.from || t > m.to) continue; const d = wp(p, m.at).distanceTo(mouth()); lips[i] = Math.max(lips[i] || 0, d); lipsMin[i] = Math.min(lipsMin[i] ?? 9, d); }
-    for (const [i, m] of (spec.near || []).entries()) { const p = em.props[m.prop]; if (!p || !vis(p)) continue; const b = r.parts[m.part].body.position; near[i] = Math.max(near[i] || 0, wp(p).distanceTo(new T.Vector3(b.x, b.y, b.z))); }
+    for (const [i, m] of (spec.near || []).entries()) { const p = em.props[m.prop]; if (!p || !vis(p) || t < (m.from || 0)) continue; const b = r.parts[m.part].body.position; near[i] = Math.max(near[i] || 0, wp(p).distanceTo(new T.Vector3(b.x, b.y, b.z))); }
     if (Math.abs(t - 1.2) < dt / 2) for (const k of (spec.worn || [])) { const g = em.props[k]; worn[k] = !!(g && g.parent === r.group && g.visible && g.skeleton === r.mesh.skeleton && g.geometry.attributes.position && g.geometry.attributes.position.count > 24); info['worn_' + k] = g ? [g.parent === r.group, g.visible, g.skeleton === r.mesh.skeleton, g.geometry.attributes.position && g.geometry.attributes.position.count] : 'none'; }
   }
   info.len = +t.toFixed(2); info.built = RS.emoteStats.built - built0; info.forced = K.kitStats.forced - forced0;

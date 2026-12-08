@@ -119,8 +119,12 @@ function skinColour(rag) {
   if (rag._skinCol) return rag._skinCol; let col = new THREE.Color(0xe2b08c);
   try { const mesh = rag.mesh, img = mesh.material.map && (mesh.material.map.userData.thumb || mesh.material.map.image), uv = mesh.geometry.attributes.uv, si = mesh.geometry.attributes.skinIndex;
     if (img && uv && si && rag.handBone) { const c = document.createElement('canvas'); c.width = c.height = 128; const g = c.getContext('2d'); g.drawImage(img, 0, 0, 128, 128); const d = g.getImageData(0, 0, 128, 128).data;
-      const hb = new Set(Object.values(rag.handBone)); let r = 0, gg = 0, b = 0, n = 0;
-      for (let i = 0; i < uv.count && n < 400; i += 3) { if (!hb.has(rag.coarseOf ? rag.coarseOf(si.getX(i)) : si.getX(i))) continue; const px = Math.min(127, Math.max(0, Math.floor(uv.getX(i) * 128))), py = Math.min(127, Math.max(0, Math.floor(uv.getY(i) * 128))), k = (py * 128 + px) * 4; r += d[k]; gg += d[k + 1]; b += d[k + 2]; n++; }
+      const hb = new Set(Object.values(rag.handBone)), S = [];
+      for (let i = 0; i < uv.count && S.length < 400; i += 3) { if (!hb.has(rag.coarseOf ? rag.coarseOf(si.getX(i)) : si.getX(i))) continue; const px = Math.min(127, Math.max(0, Math.floor(uv.getX(i) * 128))), py = Math.min(127, Math.max(0, Math.floor(uv.getY(i) * 128))), k = (py * 128 + px) * 4; S.push([d[k], d[k + 1], d[k + 2]]); }
+      // (the skin, not the sleeve round his wrist: reddish, not grey, black or a jacket's orange; the middle of those by brightness.
+      // A dark sleeve had made Oliver's, Harry's and Aidan's hands nearly black)
+      const sk = S.filter(([r, g, b]) => r > 35 && r >= g && g >= b * 0.95 && b / r > 0.28 && g / r > 0.45 && g / r < 0.93).sort((p, q) => p[0] + p[1] + p[2] - q[0] - q[1] - q[2]);
+      const use = sk.length >= 10 ? sk.slice(Math.floor(sk.length * 0.3), Math.ceil(sk.length * 0.8)) : S; let r = 0, gg = 0, b = 0; for (const q of use) { r += q[0]; gg += q[1]; b += q[2]; } const n = use.length;
       if (n > 10) col = new THREE.Color().setRGB(r / n / 255, gg / n / 255, b / n / 255, THREE.SRGBColorSpace); } } catch (e) { /* (a texture we can't read: the default) */ }
   return (rag._skinCol = col);
 }
@@ -139,7 +143,7 @@ const EM_SHARED = { year_cheer: 'em_hala_cheer', cast_reel: 'em_boot_whoosh', be
 // Used, a body's props for that emote are made again in spare moments for the go after.
 export const emoteStats = { built: 0, spare: 0, hands: 0, warmMs: 0, ready: false };      // (built: props made the moment an emote wanted them; spare: ones made beforehand)
 const warmQ = new Set();
-function dropProp(p) { p.traverse(o => { if (o.geometry && !o.geometry.userData.shared) o.geometry.dispose(); }); }
+function dropProp(p) { p.traverse(o => { if (o.geometry && !o.geometry.userData.shared && !o.isSprite) o.geometry.dispose(); }); }      // (a sprite's shape is every sprite's: three.js shares it)
 // a read-only look-alike of an object (and of everything reached through it): reads go to the real one, changes go nowhere
 const _ro = new WeakMap(), _isRo = new WeakSet();
 function readOnly(o) {
@@ -660,20 +664,8 @@ export class EmotePlayer {
   boot(t) { return IAN.boot(this, t); }
   // ---- OLIVER: Lidl security: a real hi-vis, his licence on his arm, the radio and its mic (js/emotekit/oliver.js)
   security(t) { return OLIVER.security(this, t); }
-  // ---- OLIVER: the unboxing video: crouch, rip it open, the FAKE shock face... it's a spatula
-  unbox(t) { const r = this.c.rag, P = r.pose, kH = this.kH, crouch = ramp(t, 0.2, 0.6) * (1 - ramp(t, 2.4, 2.8)), open = ramp(t, 1.0, 1.5), shock = ramp(t, 2.6, 2.9);
-    r.aim('uLegL', 0.15, -1, 0.95 * crouch); r.aim('lLegL', 0.12, -1, -1.2 * crouch); r.aim('uLegR', -0.15, -1, 0.95 * crouch); r.aim('lLegR', -0.12, -1, -1.2 * crouch);
-    for (const [S, sx] of [['L', 1], ['R', -1]]) this.standArms(S, sx, mixv([0.25, -0.6, 0.75], [0.35, 0.6, 0.6], shock), mixv([0.1, -0.7, 0.75], [-0.45, 0.85, 0.2], shock));
-    P.chest.setFromAxisAngle(X, 0.5 * crouch - 0.15 * shock); P.head.setFromAxisAngle(X, 0.4 * crouch - 0.2 * shock);
-    const box = this.prop('box', () => { const g = new THREE.Group(), card = lam(0xc49a6c); const b = new THREE.Mesh(new THREE.BoxGeometry(0.5, 0.4, 0.4), card); b.position.y = 0.2; g.add(b);
-      const tape = new THREE.Mesh(new THREE.BoxGeometry(0.06, 0.402, 0.402), lam(0xd9c49a)); tape.position.y = 0.2; g.add(tape);
-      for (const sx of [-1, 1]) { const piv = new THREE.Group(); piv.position.set(sx * 0.25, 0.4, 0); piv.name = 'flap' + sx; const f = new THREE.Mesh(new THREE.BoxGeometry(0.25, 0.01, 0.4), card); f.position.x = -sx * 0.125; piv.add(f); g.add(piv); }
-      const sp = new THREE.Group(); sp.name = 'spat'; const h = new THREE.Mesh(new THREE.CylinderGeometry(0.01, 0.01, 0.2, 6), lam(0x222222)); h.position.y = 0.1; sp.add(h); const head = new THREE.Mesh(new THREE.BoxGeometry(0.08, 0.1, 0.008), lam(0x444444)); head.position.y = 0.24; sp.add(head); g.add(sp); return g; });
-    this.L(0, 0, 0.55, box.position); box.rotation.y = r.yaw; box.scale.setScalar(kH);
-    for (const sx of [-1, 1]) box.getObjectByName('flap' + sx).rotation.z = sx * -open * 2.2;
-    const sp = box.getObjectByName('spat'); sp.position.y = 0.1 + ramp(t, 1.6, 2.4) * 0.55; sp.rotation.z = Math.sin(t * 4) * 0.2;
-    this.at(t, 0.3, 'a', () => this.say('HEY GUYS! UNBOXING TIME \uE076')); this.at(t, 1.2, 'b', () => this.say('*RIIIP*', null, 'rip')); this.at(t, 2.7, 'c', () => this.say('\uE0A3 OH. MY. GOD.', null, 'fanfare')); this.at(t, 3.7, 'd', () => this.say('...IT\'S A SPATULA. LIKE AND SUBSCRIBE.'));
-    return { hand: { L: shock > 0.5 ? 'open' : 'grip', R: shock > 0.5 ? 'open' : 'grip' }, bob: -0.35 * crouch * kH }; }
+  // ---- OLIVER: the unboxing video: the parcel, the tape, the flaps, the FAKE shock face... it's a spatula (js/emotekit/oliver.js)
+  unbox(t) { return OLIVER.unbox(this, t); }
   // ---- NOAH: SCRUM DOWN, TRY TIME, BELLY BOUNCE, CONVERSION KICK (emotekit/noah.js)
   scrum(t) { return NOAH.scrum(this, t); }
   tryline(t) { return NOAH.tryline(this, t); }
@@ -800,27 +792,10 @@ export class EmotePlayer {
   abuse(t) { return IAN.abuse(this, t); }
   // ---- IAN: casting the rod out
   cast(t) { return IAN.cast(this, t); }
-  // ---- OLIVER: "my honest reaction": feet together, hands crossed in front, head tipped forward. Dead still.
-  honest(t) {
-    // feet together, hands crossed in front, head tipped forward... nodding slowly up and down
-    const r = this.c.rag, P = r.pose, nod = Math.sin(t * 4.2) * 0.22 * ramp(t, 0.4, 0.8);
-    r.aim('uLegL', 0.02, -1, 0); r.aim('lLegL', 0.015, -1, 0); r.aim('uLegR', -0.02, -1, 0); r.aim('lLegR', -0.015, -1, 0);
-    this.standArms('L', 1, [0.12, -1, 0.32], [-0.45, -0.8, 0.35]); this.standArms('R', -1, [0.12, -1, 0.3], [-0.5, -0.8, 0.38]);
-    P.head.setFromAxisAngle(X, 0.3 + nod); P.chest.setFromAxisAngle(X, 0.04 + nod * 0.1);
-    this.at(t, 0.5, 'a', () => this.say('MY HONEST REACTION'));
-    return { hand: { L: 'open', R: 'open' } };
-  }
-  // ---- OLIVER: going live: phone out at arm's length, selfie, flash
-  live(t) {
-    const r = this.c.rag, P = r.pose;
-    this.standArms('R', -1, [0.25, 0.25, 0.9], [0.1, 0.35, 0.95]); this.standArms('L', 1, [0.3, -0.8, 0.3], [0.5 + Math.sin(t * 6) * 0.2, 0.3, 0.6]);
-    this.legsStand(0.1); P.head.setFromAxisAngle(X, -0.1).multiply(_q.setFromAxisAngle(Z, Math.sin(t * 2) * 0.15));
-    const ph = this.prop('phone', () => { const g = new THREE.Group(); g.add(new THREE.Mesh(new THREE.BoxGeometry(0.075, 0.15, 0.01), lam(0x111111))); const scr = new THREE.Mesh(new THREE.PlaneGeometry(0.066, 0.14), new THREE.MeshBasicMaterial({ color: 0xff3a6a })); scr.position.z = -0.006; scr.rotation.y = Math.PI; g.add(scr);
-      const fl = new THREE.PointLight(0xffffff, 0, 3); fl.name = 'flash'; g.add(fl); return g; });
-    this.inHand(ph, 'R', [0, 0.03, 0]); ph.lookAt(this.c.headPos(_v)); ph.getObjectByName('flash').intensity = (t > 2.0 && t < 2.15) || (t > 3.0 && t < 3.15) ? 8 : 0;
-    this.at(t, 0.5, 'a', () => this.say('\uE056 LIVE')); this.at(t, 2.0, 'b', () => this.say('\uE06F', null, 'shutter')); this.at(t, 3.0, 'c', () => this.say('\uE06F GONE VIRAL', null, 'shutter'));
-    return { hand: { L: 'open', R: 'grip' } };
-  }
+  // ---- OLIVER: "my honest reaction": feet together, hands folded in front, head tipped forward, dead still (js/emotekit/oliver.js)
+  honest(t) { return OLIVER.honest(this, t); }
+  // ---- OLIVER: going live: his phone up at arm's length, selfies, the hearts coming up (js/emotekit/oliver.js)
+  live(t) { return OLIVER.live(this, t); }
 
   bellybounce(t) { return NOAH.bellybounce(this, t); }
   conversion(t) { return NOAH.conversion(this, t); }

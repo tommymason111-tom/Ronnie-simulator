@@ -359,6 +359,7 @@ const SOUNDS = {
     });
   },
   thud(d, t) { tone(d, t, 'sine', 90, 40, 0.12, 0.5); noise(d, t, 0.06, 'lowpass', 500, 1, 0.3); },
+  boom(d, t) { tone(d, t, 'sine', 78, 36, 1.1, 0.9, 0.004); tone(d, t, 'square', 82, 41, 0.45, 0.08, 0.004); tone(d, t, 'sine', 160, 60, 0.3, 0.4, 0.003); noise(d, t, 0.25, 'lowpass', 320, 0.8, 0.5, 0.002); noise(d, t, 0.04, 'lowpass', 1200, 1, 0.22, 0.001); },      // (the meme's boom: deep, a long tail)
   shutter(d, t) { noise(d, t, 0.03, 'highpass', 3000, 1, 0.5, 0.001); noise(d, t + 0.06, 0.04, 'bandpass', 2000, 2, 0.4, 0.001); const o = tone(d, t + 0.12, 'sawtooth', 220, 260, 0.14, 0.07, 0.01); wobble(o, t + 0.12, 0.16, 60, 40); },      // a camera: click-clack and the film winding on
   sizzle(d, t) { noise(d, t, 1.6, 'highpass', 4000, 0.5, 0.25, 0.1); },
   fizz(d, t) { noise(d, t, 1.2, 'bandpass', 5000, 0.8, 0.5, 0.02); tone(d, t, 'sine', 200, 900, 0.3, 0.2); },
