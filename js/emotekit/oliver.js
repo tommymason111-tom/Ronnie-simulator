@@ -428,7 +428,7 @@ export function live(em, t) {
   // ---- his face: talking to them, eyebrows up; the pout for the pictures; going viral; reading the comments
   const talk = (t > 0.5 && t < 1.5) || (t > 3.05 && t < 3.5);
   K.face(em, { jaw: talk ? 0.3 + 0.45 * Math.abs(Math.sin(t * 14)) : 0.06, blink: 0.08 + 0.3 * Math.min(1, peace) + 0.15 * look, brow: 0.5 + 0.5 * viral - 0.3 * look });
-  em.at(t, 0.5, 'a', () => em.say(' LIVE')); em.at(t, 2.0, 'b', () => em.say('', null, 'shutter')); em.at(t, 3.0, 'c', () => em.say(' GONE VIRAL', null, 'shutter'));
+  em.at(t, 0.5, 'a', () => em.say('\uE056 LIVE')); em.at(t, 2.0, 'b', () => em.say('\uE06F', null, 'shutter')); em.at(t, 3.0, 'c', () => em.say('\uE06F GONE VIRAL', null, 'shutter'));
   return { hand: { L: wave > 0.3 ? 'open' : peace > 0.5 ? 'peace' : scroll > 0.4 ? 'point' : undefined, R: !shown || held ? undefined : 'grip' } };
 }
 
@@ -583,8 +583,8 @@ export function unbox(em, t) {
   // ---- his face: hello to the camera; concentrating; the fake shock (mouth wide, eyebrows up); then nothing
   const talk = (t > 0.3 && t < 1.0) || (t > 3.7 && t < 4.4);
   K.face(em, { jaw: (talk ? 0.3 + 0.45 * Math.abs(Math.sin(t * 15)) : 0.05) * (1 - shock) + shock, blink: 0.38 * dead * (1 - shock), brow: 0.5 * camLook * (1 - dead) - 0.25 * down * (1 - shock) + 1.4 * shock - 0.45 * dead });
-  em.at(t, 0.3, 'a', () => em.say('HEY GUYS! UNBOXING TIME ')); em.at(t, 0.4, 'l', () => em.say('', bp.clone(), 'thud')); em.at(t, 1.05, 'b', () => em.say('*RIIIP*', null, 'rip'));
-  em.at(t, 1.96, 'k', () => em.say('', BL(new THREE.Vector3(BX.L / 2 + 0.32, 0.02, 0.14)), 'tap')); em.at(t, 2.8, 'c', () => em.say(' OH. MY. GOD.', null, 'fanfare'));
+  em.at(t, 0.3, 'a', () => em.say('HEY GUYS! UNBOXING TIME \uE076')); em.at(t, 0.4, 'l', () => em.say('', bp.clone(), 'thud')); em.at(t, 1.05, 'b', () => em.say('*RIIIP*', null, 'rip'));
+  em.at(t, 1.96, 'k', () => em.say('', BL(new THREE.Vector3(BX.L / 2 + 0.32, 0.02, 0.14)), 'tap')); em.at(t, 2.8, 'c', () => em.say('\uE0A3 OH. MY. GOD.', null, 'fanfare'));
   em.at(t, 3.7, 'd', () => em.say('...IT\'S A SPATULA. LIKE AND SUBSCRIBE.')); em.at(t, 4.32, 'e', () => em.say('', BL(SP_AT.clone()), 'tap'));
   const hR = held ? (S.inHand ? undefined : 'grip') : t > 0.95 && t < 1.42 ? 'ok' : t >= 1.42 && t < 1.64 ? 'fist' : t >= 2.15 && t < 2.3 ? 'open' : t >= 4.1 ? 'open' : t > 0.5 ? 'palm' : undefined;
   const hL = t < 0.28 ? undefined : t < 0.8 ? 'open' : t > 3.9 && t < 4.4 ? 'point' : 'palm';

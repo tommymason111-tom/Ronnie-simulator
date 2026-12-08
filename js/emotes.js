@@ -24,6 +24,7 @@ import * as AIDANW from './emotekit/aidanw.js';
 import * as LEWIS from './emotekit/lewis.js';
 import { warmKit, kitBusy } from './emotekit/common.js';
 import * as OLIVER from './emotekit/oliver.js';
+import * as RONNIE from './emotekit/ronnie.js';      // (Ronnie's)
 import * as HK from './emotekit/harry.js';      // (group C's characters' emotes: Harry)
 import * as KC from './emotekit/kitc.js';      // (group C's kit: props held in the jointed hand)
 import * as IAN from './emotekit/ian.js';      // (Ian's emotes)
@@ -721,26 +722,10 @@ export class EmotePlayer {
   }
   // ---- CONNOR: the slip: running in for the big moment... banana skin, legs up, flat on his back
   slip(t) { return CONNOR.slip(this, t, kitRag); }
-  // ---- RONNIE: the fridge raid: the fridge, the light, everything out of it and into him
-  fridge(t) { const r = this.c.rag, P = r.pose, kH = this.kH, open = ramp(t, 0.4, 0.9), cyc = (t * 0.9) % 1, eat = t > 1.2 ? Math.sin(cyc * Math.PI) : 0, n = Math.floor(t * 0.9);
-    this.standArms('R', -1, DRINK_U.map((v, i) => v * eat + [0.3, -0.9, 0.2][i] * (1 - eat)), DRINK_L.map((v, i) => v * eat + [0.2, -0.95, 0.2][i] * (1 - eat))); this.standArms('L', 1, [0.95, 0.15, 0.25], [0.95, 0.25, 0.2]); this.legsStand(0.14); P.chest.setFromAxisAngle(Z, 0.12 * (1 - eat)); P.head.setFromAxisAngle(Y, 0.7 * (1 - eat)).multiply(_q.setFromAxisAngle(X, 0.1 - eat * 0.2));
-    const f = this.prop('fridge', () => { const g = new THREE.Group(), white = lam(0xf2f2f2); const b = new THREE.Mesh(new THREE.BoxGeometry(0.75, 1.8, 0.65), white); b.position.y = 0.9; g.add(b); const inn = new THREE.Mesh(new THREE.BoxGeometry(0.68, 1.7, 0.02), new THREE.MeshBasicMaterial({ color: 0xfff6d0 })); inn.position.set(0, 0.92, 0.325); g.add(inn);
-      ['\uE000', '\uE037', '\uE033', '\uE034', '\uE035', '\uE041'].forEach((e, i) => { const s = new THREE.Sprite(new THREE.SpriteMaterial({ map: cvTex(64, 64, (c) => { c.font = '50px serif'; c.textAlign = 'center'; c.textBaseline = 'middle'; c.fillText(e, 32, 36); }) })); s.scale.setScalar(0.18); s.position.set(-0.18 + (i % 3) * 0.18, 0.55 + Math.floor(i / 3) * 0.45, 0.35); s.name = 'f' + i; g.add(s); });
-      const piv = new THREE.Group(); piv.position.set(0.375, 0.9, 0.33); piv.name = 'door'; const d = new THREE.Mesh(new THREE.BoxGeometry(0.75, 1.8, 0.05), white); d.position.x = -0.375; piv.add(d); g.add(piv); return g; });
-    this.L(0.95, 0, 0.05, f.position); f.rotation.y = r.yaw;      // (beside him, open towards whoever's watching, so you see him raid it)
-    f.scale.setScalar(kH); f.getObjectByName('door').rotation.y = open * 1.8;
-    for (let i = 0; i < 6; i++) f.getObjectByName('f' + i).visible = i >= n;
-    if (n !== this.lastBeat && t > 1.2) { this.lastBeat = n; this.say(['\uE084 MIDNIGHT SNACK', 'AND THAT', 'AND THAT ONE', 'IS THERE MORE?'][n % 4], null, 'chomp'); }
-    return { hand: { L: 'open', R: 'grip' } }; }
-  // ---- RONNIE: the food coma: big stretch and yawn, a pat of the belly, flat out, snoring
-  nap(t) { const r = this.c.rag, P = r.pose, kH = this.kH, yawn = ramp(t, 0.2, 0.7) * (1 - ramp(t, 1.4, 1.8)), down = ramp(t, 1.9, 2.5);
-    for (const [S, sx] of [['L', 1], ['R', -1]]) this.standArms(S, sx, mixv(mixv([0.2, -1, 0.1], [0.3, 0.95, 0], yawn), [0.3, -0.6, 0.6], down), mixv(mixv([0.2, -1, 0.15], [0.2, 0.98, 0], yawn), [-0.6, -0.1, 0.6], down));
-    this.legsStand(0.12); P.head.setFromAxisAngle(X, -0.4 * yawn);
-    for (let i = 0; i < 3; i++) { const z = this.prop('z' + i, () => new THREE.Sprite(new THREE.SpriteMaterial({ map: cvTex(64, 64, (c) => cvTxt(c, 'Z', 32, 34, 52, '#9fd8ff')), transparent: true, depthWrite: false })));
-      const k = ((t * 0.5 + i / 3) % 1), hp = this.c.headPos(new THREE.Vector3()); z.visible = down > 0.8; z.position.copy(hp).add({ x: k * 0.3, y: 0.15 + k * 0.6, z: 0 }); z.scale.setScalar((0.1 + k * 0.15) * kH); z.material.opacity = 1 - k; }
-    this.at(t, 0.3, 'a', () => this.say('*YAAAWN*')); this.at(t, 1.6, 'b', () => this.say('FOOD COMA. NIGHT LADS.')); this.at(t, 2.8, 'c', () => this.say('\uE09D ZZZZZ...', null, 'snore'));
-    const lie = this.lieBack(down);
-    return { hand: { L: 'open', R: 'open' }, bob: lie.bob, flip: lie.flip, full: true }; }
+  // ---- RONNIE: the fridge raid: the fridge, the light, everything out of it and into him (js/emotekit/ronnie.js)
+  fridge(t) { return RONNIE.fridge(this, t); }
+  // ---- RONNIE: the food coma: big stretch and yawn, a pat of the belly, flat out, snoring (js/emotekit/ronnie.js)
+  nap(t) { return RONNIE.nap(this, t); }
 
   // ---- ALFIE: the nutmeg: a ball at his feet, step-overs, then through the legs
   topbins(t) {
@@ -909,26 +894,10 @@ export class EmotePlayer {
   // ---- CONNOR: his round: a pint in each hand, cheers
   round(t) { return CONNOR.round(this, t); }
 
-  // ---- RONNIE: drumming on his own belly
-  drum(t) {
-    // both hands slapping down on the front of his belly in turn (palms on it), the belly wobbling, BOM BOM
-    const r = this.c.rag, P = r.pose, a = Math.max(0, Math.sin(t * 16)), b = Math.max(0, Math.sin(t * 16 + Math.PI)), fat = 1 + (r.fat || 0) * 0.6;
-    this.standArms('L', 1, [0.3, -0.8, 0.5], [-0.35, -0.35 + a * 0.35, 0.85 * fat]); this.standArms('R', -1, [0.3, -0.8, 0.5], [-0.35, -0.35 + b * 0.35, 0.85 * fat]);
-    this.legsStand(0.14, 0.15); P.chest.setFromAxisAngle(X, -0.18); P.pelvis.setFromAxisAngle(X, -0.06); P.head.setFromAxisAngle(X, 0.3).multiply(_q.setFromAxisAngle(Z, Math.sin(t * 8) * 0.1));
-    const beat = Math.floor(t * 16 / Math.PI); if (beat !== this.lastBeat && t > 0.4 && t < 3.8) { this.lastBeat = beat; this.say(beat % 4 ? '' : 'BOM', null, 'drum'); }
-    return { hand: { L: 'palm', R: 'palm' }, back: { L: [0, 0, -1], R: [0, 0, -1] }, bob: Math.abs(Math.sin(t * 8)) * -0.02 * this.kH };
-  }
-  // ---- RONNIE: chugs a MANGO LOCO, arms up
-  loco(t) {
-    const r = this.c.rag, P = r.pose, drink = ramp(t, 0.4, 0.9) * (1 - ramp(t, 2.6, 2.9)), cheer = ramp(t, 2.9, 3.2);
-    this.standArms('R', -1, mixv(mixv([0.2, -1, 0.1], DRINK_U, drink), [0.4, 1, 0.1], cheer), mixv(mixv([0.1, -1, 0.2], DRINK_L, drink), [0.3, 1, 0], cheer));
-    this.standArms('L', 1, mixv([0.25, -1, 0.05], [0.4, 1, 0.1], cheer), mixv([0.2, -1, 0.1], [0.3, 1, 0], cheer)); this.legsStand(0.12);
-    P.head.setFromAxisAngle(X, -0.6 * drink - 0.2 * cheer);
-    const can = this.prop('mango', () => { const g = new THREE.Group(); g.add(new THREE.Mesh(new THREE.CylinderGeometry(0.033, 0.033, 0.16, 14), lam(0xffffff))); const band = new THREE.Mesh(new THREE.CylinderGeometry(0.0335, 0.0335, 0.07, 14), lam(0xff7a1a)); g.add(band); return g; });
-    this.inHand(can, 'R', [0, 0, 0], [Math.PI / 2, 0, 0]);
-    this.at(t, 1.0, 'a', () => this.say('', null, 'slurp')); this.at(t, 3.0, 'b', () => this.say('\uE043 MANGO LOCO MODE! \uE043', null, 'fanfare'));
-    return { hand: { L: 'open', R: 'grip' } };
-  }
+  // ---- RONNIE: drumming on his own belly (js/emotekit/ronnie.js)
+  drum(t) { return RONNIE.drum(this, t); }
+  // ---- RONNIE: chugs a MANGO LOCO, arms up (js/emotekit/ronnie.js)
+  loco(t) { return RONNIE.loco(this, t); }
 }
 
 // Tommy's ball: beige and a bit wrinkled, with short curly hairs growing out of it (each rooted in the skin and

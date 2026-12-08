@@ -7,10 +7,11 @@
 //   hand:  [{ prop, side: 'L'|'R', from, to, max }]  the prop stays where it was in that hand (no drift), to `max` metres
 //   mouth: [{ prop, at: [x,y,z] (on the prop), from, to, max, min }]  that point of the prop within `max` m of his lips (and
 //          never nearer than `min`)
-//   near:  [{ prop, part, max, from? }]  the prop stays within `max` m of that part of him (the whole time it's showing, or from `from` s)
+//   near:  [{ prop, part, max, from?, to? }]  the prop stays within `max` m of that part of him (the whole time it's showing, or from `from` s, to `to` s)
 //   worn:  [prop, ...]  a garment on his body (bound to it, with its shape) from 1s in
 // and the first go builds nothing on the spot (all of it made beforehand, in spare moments: emotes.js warmEmotes).
-// Used by tests/emotekit_<char>.test.mjs: export default kitTest('<char>', { <emote id>: spec, ... }).
+// Used by tests/emotekit_<char>.test.mjs: export default kitTest('<char>', { <emote id>: spec, ... }). o.avatar: played on a stand-in
+// (an avatar as everyone else sees it) instead of your own body (Ronnie has none: he's the camera).
 import { launch, newPage, sleep, checker } from './game.mjs';
 import { startRoomHost } from './roomhost.mjs';
 
@@ -31,6 +32,13 @@ export function kitTest(char, specs, o = {}) {
       await ev(() => document.getElementById('play-flat').click()); await sleep(2000);
       await H.waitForFunction(() => !!RS.selfBody(), null, { timeout: 20000 }).catch(() => {});
       await ev(() => RS.renderer.setAnimationLoop(null));
+      // (o.avatar: the character played on a stand-in, as everyone else sees them: Ronnie has no body of his own, he's the camera)
+      if (o.avatar) await ev(async (ch) => { const T = RS.THREE, sp = RS.player.rig.position.clone(), at = new T.Vector3(sp.x + 2, 0, sp.z), q = [0, 0, 0, 1];
+        RS.player.rig.position.set(at.x, sp.y, at.z - 12);
+        const fy = () => (RS.floorAt ? RS.floorAt(at.x, at.z) || 0 : 0), pose = () => ({ t: 'p', c: ch, h: [at.x, fy() + 1.62, at.z], q, l: [at.x + 0.25, fy() + 1.0, at.z + 0.1], rh: [at.x - 0.25, fy() + 1.05, at.z + 0.15], s: 1, st: 0, flat: 1 });
+        const pup = RS.net.makeAvatar({ id: 'kit_' + ch, name: '', char: ch }); pup.noTag = true; window.__kit = { pup, pose };
+        for (let i = 0; i < 900; i++) { if (pup.c.rag && pup.c.rag.mesh && pup.c.rag.ready !== false) break; RS.sim(1 / 30, 1 / 30); pup.update(1 / 30, pose()); await new Promise(r => setTimeout(r, 20)); }
+        for (let i = 0; i < 60; i++) { RS.sim(1 / 30, 1 / 30); pup.update(1 / 30, pose()); } }, char);
       const ids = (process.env.EMOTES || '').split(',').filter(Boolean), list = Object.keys(specs).filter(id => !ids.length || ids.includes(id));
       for (const id of list) {
         const r = await ev(PLAY, { id, spec: specs[id], other: o.other || 'griddy' });
@@ -45,8 +53,9 @@ export function kitTest(char, specs, o = {}) {
 
 // (in the page) one emote, four ways
 async function PLAY({ id, spec, other }) {
-  const T = RS.THREE, sb = RS.selfBody(), em = sb.emote, r = sb.c.rag, fails = [], info = {}, dt = 1 / 30;
-  const seen = new Set(), step = (n = 1) => { for (let i = 0; i < n; i++) { RS.sim(dt, dt); for (const k in em.props) em.props[k].traverse(o => seen.add(o)); } };      // (seen: everything its props were made of)
+  const T = RS.THREE, KP = window.__kit, sb = KP ? KP.pup : RS.selfBody(), em = sb.emote, r = sb.c.rag, fails = [], info = {}, dt = 1 / 30;
+  const go = (e) => { if (KP) em.start(e); else { RS.mp.emoteCool = 0; RS.mp.emote(e); } };      // (a stand-in has no menu: start it on its own player)
+  const seen = new Set(), step = (n = 1) => { for (let i = 0; i < n; i++) { RS.sim(dt, dt); if (KP) KP.pup.update(dt, KP.pose()); for (const k in em.props) em.props[k].traverse(o => seen.add(o)); } };      // (seen: everything its props were made of)
   const K = await import('./js/emotekit/common.js');
   // (everything made beforehand, as it would be a few seconds into a game)
   let n = 0; while (!RS.emoteStats.ready && n++ < 30 * 90) step(); info.warmFrames = n; step(10);
@@ -76,13 +85,13 @@ async function PLAY({ id, spec, other }) {
   const wp = (p, at) => { p.updateWorldMatrix(true, false); return p.localToWorld(new T.Vector3(...(at || [0, 0, 0]))); };
   // ---- to its end, watching its props
   const built0 = RS.emoteStats.built, forced0 = K.kitStats.forced, drift = {}, lips = {}, lipsMin = {}, near = {}, worn = {}, l0 = {};
-  RS.mp.emoteCool = 0; RS.mp.emote(id); let t = 0;
+  go(id); let t = 0;
   if (em.id !== id) { fails.push('it didn\'t start'); return { fails, info }; }
   while (em.active && t < 30) { step(); t += dt;
     for (const [i, h] of (spec.hand || []).entries()) { const p = em.props[h.prop]; if (!p || t < h.from || t > h.to) continue; const M = handM(h.side); if (!M) continue; const w = wp(p);
       if (!l0[i]) l0[i] = w.clone().applyMatrix4(M.clone().invert()); else drift[i] = Math.max(drift[i] || 0, l0[i].clone().applyMatrix4(M).distanceTo(w)); }
     for (const [i, m] of (spec.mouth || []).entries()) { const p = em.props[m.prop]; if (!p || t < m.from || t > m.to) continue; const d = wp(p, m.at).distanceTo(mouth()); lips[i] = Math.max(lips[i] || 0, d); lipsMin[i] = Math.min(lipsMin[i] ?? 9, d); }
-    for (const [i, m] of (spec.near || []).entries()) { const p = em.props[m.prop]; if (!p || !vis(p) || t < (m.from || 0)) continue; const b = r.parts[m.part].body.position; near[i] = Math.max(near[i] || 0, wp(p).distanceTo(new T.Vector3(b.x, b.y, b.z))); }
+    for (const [i, m] of (spec.near || []).entries()) { const p = em.props[m.prop]; if (!p || !vis(p) || t < (m.from || 0) || t > (m.to ?? 1e9)) continue; const b = r.parts[m.part].body.position; near[i] = Math.max(near[i] || 0, wp(p).distanceTo(new T.Vector3(b.x, b.y, b.z))); }
     if (Math.abs(t - 1.2) < dt / 2) for (const k of (spec.worn || [])) { const g = em.props[k]; worn[k] = !!(g && g.parent === r.group && g.visible && g.skeleton === r.mesh.skeleton && g.geometry.attributes.position && g.geometry.attributes.position.count > 24); info['worn_' + k] = g ? [g.parent === r.group, g.visible, g.skeleton === r.mesh.skeleton, g.geometry.attributes.position && g.geometry.attributes.position.count] : 'none'; }
   }
   info.len = +t.toFixed(2); info.built = RS.emoteStats.built - built0; info.forced = K.kitStats.forced - forced0;
@@ -95,9 +104,9 @@ async function PLAY({ id, spec, other }) {
   check('at its end');
   // ---- stopped part way; swapped for another; knocked down
   const mid = spec.mid || 2.5;
-  const part = (f) => { RS.mp.emoteCool = 0; RS.mp.emote(id); for (let s = 0; s < mid; s += dt) step(); if (em.id !== id) { fails.push('it ended before ' + mid + 's'); return false; } f(); return true; };
+  const part = (f) => { go(id); for (let s = 0; s < mid; s += dt) step(); if (em.id !== id) { fails.push('it ended before ' + mid + 's'); return false; } f(); return true; };
   if (part(() => em.stop())) check('stopped');
-  if (part(() => { RS.mp.emoteCool = 0; RS.mp.emote(other); })) { if (em.id !== other) fails.push(`${other} didn't take over`); for (let i = 0; i < 30 * 30 && em.active; i++) step(); check('swapped for ' + other); }
+  if (part(() => go(other))) { if (em.id !== other) fails.push(`${other} didn't take over`); for (let i = 0; i < 30 * 30 && em.active; i++) step(); check('swapped for ' + other); }
   if (part(() => sb.knock(new T.Vector3(1, 0, 0), 5))) { step(2); const left = Object.keys(em.props).length; if (left || em.active) fails.push(`knocked down: still on (${left} props)`);
     for (let i = 0; i < 30 * 6 && sb.down > 0; i++) step(); step(15); check('knocked down'); }
   return { fails, info };

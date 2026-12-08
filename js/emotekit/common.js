@@ -45,6 +45,8 @@
 import * as THREE from 'three';
 import { holdItem, releaseItem, defineGrip as gripsDefine } from '../grips.js';
 import { shellGeo } from '../quality.js';
+import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
+import { floorAt } from './space.js';
 
 const keep = (x) => { if (x && x.userData) x.userData.keep = true; return x; };
 // ================================================================ MATERIALS, SHARED
@@ -661,4 +663,95 @@ function* garmentSteps(rag, src, spec, G) {
   const near = (q) => { let best = 0, bd = Infinity; for (let i = 0; i < nv; i++) { const d = (pos[i * 3] - q.x) ** 2 + (pos[i * 3 + 1] - q.y) ** 2 + (pos[i * 3 + 2] - q.z) ** 2; if (d < bd) { bd = d; best = i; } }
     return { p: new THREE.Vector3(pos[best * 3], pos[best * 3 + 1], pos[best * 3 + 2]), n: new THREE.Vector3(nrm[best * 3], nrm[best * 3 + 1], nrm[best * 3 + 2]), i: best }; };
   Object.assign(G, { geo: geom, mat: M, fs: GARMENT_FS(inner), rim: rimGeo, rimMat, rimFs: GARMENT_FS(null), frame, near, P: PP, y0: by0, y1: by1, tm, verts: nv2, src: { n, nu, ...TP.fix }, loops: nLoops, wrapped, kMin });
+}
+// ================================================================ MORE HELPERS (group A, 2.31.328: Ronnie's and on)
+// onFloor(em, x, y, z)  a point in his own frame (x to his left, y up from the floor under him, z ahead; metres for a
+//                       1.68m man) in the world. fwdOf(r) / leftOf(r): his flat forward and left
+// endAt(em, part, end, bob)  where a part's end ('a', 'b') or middle is this frame, from the pose so far (hips lowered by bob)
+// tipNow(r, S, back)    after the body's moved (late): `back` m in from his fingertips (~0.03 between finger and thumb, ~0.075 palm)
+// squat(r, a, o)        thighs tipped forward a (radians) and out by o, the feet kept where they stood: returns the bob
+// chain(t, keys, out)   keyframes for a point: keys[0]() then each [from, to, f] it moves on to
+// bake(key, make)       parts merged into one shape with a group per material (one draw each), once for everyone:
+//                       make() gives [[geometry, material no.], ...]
+// slab(w, h, d, r, bv)  a slab with rounded corners and eased edges; lump(r, detail): a dented ball; rnd(i): 0..1
+// keepMat(m)            a material shared at module level (never disposed with a prop)
+// surface(rag, x, y, r) the front of his body (bind pose, the model's frame) at (x, y): the furthest-forward point of his
+//                       skin within r of it, and its normal ({ p, n }, worked out once per body); nose(rag): the tip of his nose
+export const onFloor = (em, x, y, z, out = new THREE.Vector3()) => { const r = em.c.rag; em.L(x, y, z, out); out.y += floorAt(r.root.x, r.root.z); return out; };
+export const fwdOf = (r, out = new THREE.Vector3()) => out.set(Math.sin(r.yaw), 0, Math.cos(r.yaw));
+export const leftOf = (r, out = new THREE.Vector3()) => out.set(Math.cos(r.yaw), 0, -Math.sin(r.yaw));
+export function endAt(em, part, end, bob = 0, out = new THREE.Vector3()) {
+  const r = em.c.rag, P = r.parts[part]; if (em.warm || !P) return out.set(r.root.x, r.root.y, r.root.z);
+  const f = fk(em, part, bob), d = P.def; return out.copy(end === 'a' ? d.a : end === 'b' ? d.b : d.center).sub(d.center).applyQuaternion(f.q).add(f.p);
+}
+// (a point fixed to a part in the bind pose (the model's frame), where it is this frame: the pose so far, hips lowered by bob)
+export function onPart(em, part, p, bob = 0, out = new THREE.Vector3()) {
+  const r = em.c.rag, P = r.parts[part]; if (em.warm || !P) return out.set(r.root.x, r.root.y, r.root.z);
+  const f = fk(em, part, bob); return out.copy(p).sub(P.def.center).applyQuaternion(f.q).add(f.p);
+}
+const _hq = new THREE.Quaternion(), _hv = new THREE.Vector3(), _hs = new THREE.Vector3(), _hu = new THREE.Vector3();
+export function tipNow(r, S, back, out = new THREE.Vector3()) { const p = r.parts['lArm' + S], d = p.def, b = p.body; out.copy(d.b).sub(d.center); const L = out.length();
+  return out.multiplyScalar((L - back) / L).applyQuaternion(_hq.set(b.quaternion.x, b.quaternion.y, b.quaternion.z, b.quaternion.w)).add(_hv.set(b.position.x, b.position.y, b.position.z)); }
+export function squat(r, a, o) {
+  let bob = 0;
+  for (const [S, sx] of [['L', 1], ['R', -1]]) {
+    const U = r.parts['uLeg' + S].def, Lo = r.parts['lLeg' + S].def, L1 = U.a.distanceTo(U.b), L2 = Lo.a.distanceTo(Lo.b);
+    const u = _hs.set(sx * o * Math.sin(a), -Math.cos(a), Math.sin(a)).normalize(), an = _hu.copy(Lo.b).sub(U.a);
+    const dx = an.x - u.x * L1, dz = an.z - u.z * L1, dy = -Math.sqrt(Math.max(0.0004, L2 * L2 - dx * dx - dz * dz));
+    r.aim('uLeg' + S, u.x, u.y, u.z); r.aim('lLeg' + S, dx, dy, dz); bob = Math.min(bob, an.y - (u.y * L1 + dy));
+  }
+  return bob;
+}
+const _ss = (x) => (x <= 0 ? 0 : x >= 1 ? 1 : x * x * (3 - 2 * x));
+export function chain(t, keys, out) { out.copy(keys[0]()); for (let i = 1; i < keys.length; i++) { const [a, b, f] = keys[i]; if (t <= a) break; out.lerp(f(), _ss((t - a) / (b - a))); } return out; }
+export function bake(key, make) {
+  return geo(key, () => { const by = [];
+    for (const [g0, i] of make()) { const g = g0.index ? g0.toNonIndexed() : g0; for (const k of Object.keys(g.attributes)) if (k !== 'position' && k !== 'normal' && k !== 'uv') g.deleteAttribute(k); g.clearGroups(); (by[i] || (by[i] = [])).push(g); }
+    for (let i = 0; i < by.length; i++) if (!by[i]) { const e = new THREE.BufferGeometry(); for (const k of ['position', 'normal']) e.setAttribute(k, new THREE.Float32BufferAttribute([], 3)); e.setAttribute('uv', new THREE.Float32BufferAttribute([], 2)); by[i] = [e]; }      // (a material no. nothing uses: an empty group)
+    const out = mergeGeometries(by.map(gs => mergeGeometries(gs, false)), true); out.computeBoundingSphere(); return out; });
+}
+export function slab(w, h, d, r, bv) {
+  const s = new THREE.Shape(), x = w / 2 - bv, y = h / 2 - bv, q = Math.max(0.0004, r - bv);
+  s.moveTo(-x + q, -y); s.lineTo(x - q, -y); s.quadraticCurveTo(x, -y, x, -y + q); s.lineTo(x, y - q); s.quadraticCurveTo(x, y, x - q, y); s.lineTo(-x + q, y); s.quadraticCurveTo(-x, y, -x, y - q); s.lineTo(-x, -y + q); s.quadraticCurveTo(-x, -y, -x + q, -y);
+  const dd = Math.max(0.0001, d - 2 * bv), g = new THREE.ExtrudeGeometry(s, { depth: dd, bevelEnabled: bv > 0, bevelThickness: bv, bevelSize: bv, bevelSegments: 2, curveSegments: 6 }); return g.translate(0, 0, -dd / 2);
+}
+export function lump(r, detail, seed = 0) { const g = new THREE.IcosahedronGeometry(r, detail), p = g.attributes.position;
+  for (let i = 0; i < p.count; i++) { const x = p.getX(i), y = p.getY(i), z = p.getZ(i), h = Math.sin(x * 1271.1 + y * 3117.7 + z * 747.3 + seed * 17.3) * 43758.5453, k = 0.76 + 0.44 * (h - Math.floor(h)); p.setXYZ(i, x * k, y * k, z * k); }
+  g.computeVertexNormals(); return g; }
+export const rnd = (i) => { const x = Math.sin(i * 91.7 + 13.1) * 43758.5453; return x - Math.floor(x); };
+export const keepMat = (m) => { m.userData.keep = true; return m; };
+const SURF = new Map();
+function skinPoints(rag) {
+  const g = rag.mesh && rag.mesh.geometry; if (!g || !g.attributes.position) return null;
+  const P = g.attributes.position, N = g.attributes.normal, mp = g.morphAttributes && g.morphAttributes.position && g.morphAttributes.position[0], mi = rag.mesh.morphTargetInfluences ? rag.mesh.morphTargetInfluences[0] || 0 : 0;
+  return { n: P.count, x: (i) => P.getX(i) + (mp ? mp.getX(i) * mi : 0), y: (i) => P.getY(i) + (mp ? mp.getY(i) * mi : 0), z: (i) => P.getZ(i) + (mp ? mp.getZ(i) * mi : 0), N };
+}
+export function surface(rag, x, y, rad = 0.03) {
+  const key = (rag.mesh && rag.mesh.geometry ? rag.mesh.geometry.uuid : 'x') + '|' + x.toFixed(3) + '|' + y.toFixed(3) + '|' + rad; let s = SURF.get(key); if (s) return s;
+  const S = skinPoints(rag); let best = -1, bz = -Infinity;
+  if (S) for (let i = 0; i < S.n; i++) { const dx = S.x(i) - x, dy = S.y(i) - y; if (dx * dx + dy * dy > rad * rad) continue; const z = S.z(i); if (z > bz) { bz = z; best = i; } }
+  if (best < 0) { const c = rag.parts.chest ? rag.parts.chest.def.center : new THREE.Vector3(); s = { p: new THREE.Vector3(x, y, c.z + 0.15), n: new THREE.Vector3(0, 0, 1) }; }
+  else s = { p: new THREE.Vector3(S.x(best), S.y(best), bz), n: S.N ? new THREE.Vector3(S.N.getX(best), S.N.getY(best), S.N.getZ(best)).normalize() : new THREE.Vector3(0, 0, 1) };
+  SURF.set(key, s); return s;
+}
+export function nose(rag) {
+  const key = (rag.mesh && rag.mesh.geometry ? rag.mesh.geometry.uuid : 'x') + '|nose'; let s = SURF.get(key); if (s) return s;
+  const h = rag.parts.head ? rag.parts.head.def : null, y0 = h ? Math.min(h.a.y, h.b.y) : 1.5, y1 = h ? Math.max(h.a.y, h.b.y) : 1.75, S = skinPoints(rag); let best = -1, bz = -Infinity;
+  if (S) for (let i = 0; i < S.n; i++) { const vy = S.y(i); if (Math.abs(S.x(i)) > 0.02 || vy < y0 + 0.25 * (y1 - y0) || vy > y0 + 0.62 * (y1 - y0)) continue; const z = S.z(i); if (z > bz) { bz = z; best = i; } }
+  s = best < 0 ? { p: new THREE.Vector3(0, (y0 + y1) / 2, (h ? h.center.z : 0) + 0.1) } : { p: new THREE.Vector3(S.x(best), S.y(best), bz) };
+  SURF.set(key, s); return s;
+}
+// ================================================================ FALLING (group A, Ronnie's)
+// a thing let go of (dropped, tossed), tau s on: from F.p (world) at F.v (m/s) under gravity to the floor where it lands
+// (F.lie: its rest height off it), one small bounce, then still; tumbling (F.w rad/s about F.ax, its own frame) from its
+// turn when let go (F.q) to its turn lying there (F.qL). F is the caller's (filled in on the first call: F.t1, when it
+// lands). Worked out from tau alone (the same on every screen, joined late or not). True once it's landed
+const _fq = new THREE.Quaternion(), _fX = new THREE.Vector3(1, 0, 0);
+export function fall(obj, F, tau) {
+  if (F.t1 == null) { F.y = floorAt(F.p.x + F.v.x * 0.5, F.p.z + F.v.z * 0.5) + (F.lie || 0); const h = Math.max(0, F.p.y - F.y);
+    F.t1 = (F.v.y + Math.sqrt(F.v.y * F.v.y + 19.6 * h)) / 9.8; F.vb = 0.25 * (9.8 * F.t1 - F.v.y); F.t2 = 2 * F.vb / 9.8; }
+  const a = Math.max(0, Math.min(tau, F.t1)), b = Math.max(0, Math.min(tau - F.t1, F.t2)), hz = a + 0.4 * b, k = _ss(a / F.t1);
+  obj.position.set(F.p.x + F.v.x * hz, tau < F.t1 ? F.p.y + F.v.y * a - 4.9 * a * a : F.y + F.vb * b - 4.9 * b * b, F.p.z + F.v.z * hz);
+  obj.quaternion.slerpQuaternions(F.q, F.qL, k).multiply(_fq.setFromAxisAngle(F.ax || _fX, (F.w || 0) * a * (1 - k)));
+  return tau >= F.t1;
 }
