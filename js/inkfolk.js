@@ -53,7 +53,7 @@
     if (ARMP[who]) return ARMP[who]; const im = IMG[who], U = fr(who, 'upper_L'), F = fr(who, 'fore_L'); if (!im || !im.ok || !U || !F) return null;
     const c = document.createElement('canvas'), W = U[2] + F[2] + 4, H = Math.max(U[3], F[3]); c.width = W; c.height = H; const x = c.getContext('2d', { willReadFrequently: true });
     x.drawImage(im, U[0], U[1], U[2], U[3], 0, 0, U[2], U[3]); x.drawImage(im, F[0], F[1], F[2], F[3], U[2] + 4, 0, F[2], F[3]);
-    let d; try { d = x.getImageData(0, 0, W, H).data; } catch (e) { return (ARMP[who] = { A: '#555', B: '#e0b090', S: '#e0b090', s: 0.5, h: 0.8, uw: U[2] * 0.75, fw: F[2] * 0.75, t: 2 }); }
+    let d; try { d = x.getImageData(0, 0, W, H).data; } catch (e) { return (ARMP[who] = { A: '#555', B: '#e0b090', S: '#e0b090', s: 0.5, h: 0.8, uw: U[2] * 0.75, fw: F[2] * 0.75, t: 2, tb: 2 }); }
     const px = (X, Y) => { const o = (Y * W + X) * 4; return [d[o], d[o + 1], d[o + 2], d[o + 3]]; };
     const lum = (p) => p[0] * 0.3 + p[1] * 0.59 + p[2] * 0.11;
     // a row's colour: the brightest of the few pixels left of the middle (the lit side, clear of the shading hatch)
@@ -66,7 +66,19 @@
     let s = 1; for (let Y = Math.round(ut + U[6].len * 0.15); Y < Math.round(ut + U[6].len); Y++) if (dist(row(0, U[2], Y), A) > 70) { s = (Y - ut) / U[6].len; break; }
     let h = 0.78; for (let Y = Math.round(ft + F[6].len * 0.4); Y < Math.min(F[3] - 2, Math.round(ft + F[6].len)); Y++) if (dist(row(U[2] + 4, F[2], Y), B) > 70) { h = (Y - ft) / F[6].len; break; }
     const [uw, t] = width(0, U[2], Math.round(ut + U[6].len * 0.5)), [fw] = width(U[2] + 4, F[2], Math.round(ft + F[6].len * 0.35));
-    return (ARMP[who] = { A: hex(A), B: hex(B), S: hex(S), s: Math.max(0.15, Math.min(1, s)), h: Math.max(0.5, Math.min(0.95, h)), uw: uw - 2 * t, fw: fw - 2 * t, t });
+    return (ARMP[who] = { A: hex(A), B: hex(B), S: hex(S), s: Math.max(0.15, Math.min(1, s)), h: Math.max(0.5, Math.min(0.95, h)), uw: uw - 2 * t, fw: fw - 2 * t, t, tb: Math.min(t, lineOf(im, who) || t) });
+  }
+  // the body's own ink line (sheet px): the dark run at the torso's edge, halfway down it. The arm's outline is drawn at this
+  // weight (the owner, 2026-12-08: "black chunky lines around the arms": the baked arm pieces are inked a pixel heavier than
+  // the body, 3 against 2, and the arm's outline was that and a tenth more, so every arm wore a fat black ring)
+  function lineOf(im, who) {
+    const B = fr(who, 'body_front'); if (!B) return 0;
+    const Y = Math.round(B[5] + Math.min(B[6].sh.L[1], B[6].sh.R[1]) * 0.7), c = document.createElement('canvas'); c.width = B[2]; c.height = 1;
+    const x = c.getContext('2d', { willReadFrequently: true }); x.drawImage(im, B[0], B[1] + Y, B[2], 1, 0, 0, B[2], 1);
+    let d; try { d = x.getImageData(0, 0, B[2], 1).data; } catch (e) { return 0; } c.width = c.height = 1;
+    const runs = []; for (const dir of [1, -1]) { let X = dir > 0 ? 0 : B[2] - 1; while (X >= 0 && X < B[2] && d[X * 4 + 3] <= 128) X += dir; let n = 0;
+      while (X >= 0 && X < B[2] && d[X * 4 + 3] > 128 && d[X * 4] * 0.3 + d[X * 4 + 1] * 0.59 + d[X * 4 + 2] * 0.11 < 45) { n++; X += dir; } if (n) runs.push(n); }
+    return runs.length ? Math.min(...runs) : 0;
   }
   // the arm from shoulder (sx, sy): upper arm at angle a, forearm at a + e, both measured from straight down, + = towards dir;
   // returns the hand (where the palm holds things)
@@ -77,7 +89,8 @@
     const hand = [ex + ux * fl * 0.86, ey + uy * fl * 0.86];
     if (window.__inkArms) window.__inkArms.push([who, side, a, e, dir]);
     const P = g && armProfile(who); if (!P) return hand;
-    const w1 = P.uw * k, w2 = P.fw * k, t = P.t * k * 1.1, wr = [ex + ux * fl * P.h, ey + uy * fl * P.h], hr = w2 * 0.62;
+    const w1 = (P.uw + 2 * (P.t - P.tb)) * k, w2 = (P.fw + 2 * (P.t - P.tb)) * k, t = P.tb * k,      // (the arm as thick as before overall: only its line thinner)
+      wr = [ex + ux * fl * P.h, ey + uy * fl * P.h], hr = w2 * 0.62;
     const seg = (x0, y0, x1, y1, w, col, cap) => { g.lineCap = cap || 'round'; g.strokeStyle = col; g.lineWidth = w; g.beginPath(); g.moveTo(x0, y0); g.lineTo(x1, y1); g.stroke(); };
     const blob = (x, y, r, col) => { if (!(r > 0)) return; g.fillStyle = col; g.beginPath(); g.ellipse(x, y, r * 0.86, r, Math.atan2(-ux, uy), 0, 7); g.fill(); };      // (r > 0: a picture drawn at no size at all, its canvas refused (Safari's canvas limit), threw)
     g.save(); g.lineJoin = 'round';

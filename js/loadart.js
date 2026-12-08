@@ -161,8 +161,10 @@
     ls.style.setProperty('--ay', (ay + ah * 0.1) + 'px'); ls.style.setProperty('--gy', gy + 'px');
     // ---- the picture itself, faded into the sky at the top (and into the scene at the sides on a wide screen)
     const art = sc.querySelector('.lsart'), upx = ah * S.up / H; Object.assign(art.style, { left: Math.round((vw - aw) / 2) + 'px', top: (ay - upx) + 'px', width: aw + 'px', height: (ah + upx) + 'px' }); art.dataset.up = upx.toFixed(2); art.style.setProperty('--pa', pan.toFixed(1) + 'px');
-    const mk = aw < vw - 2 ? 'linear-gradient(180deg, transparent, #000 3%), linear-gradient(90deg, transparent, #000 8%, #000 92%, transparent)' : 'linear-gradient(180deg, transparent, #000 3%)';
-    art.style.webkitMaskImage = art.style.maskImage = mk; art.style.webkitMaskComposite = 'source-in'; art.style.maskComposite = 'intersect';
+    // (no longer faded out at the sides on a wide screen: the street carries on either side of it instead, below; the owner
+    // 2026-12-08: "on other devices they look weird and fade out at the sides", make them look like the iPhone's)
+    const mk = 'linear-gradient(180deg, transparent, #000 3%)';
+    art.style.webkitMaskImage = art.style.maskImage = mk;
     sc.querySelector('.lsground').style.top = (gy - 1) + 'px';
     // ---- LOADING and the place's name: down from under the notch, into the middle of the sky above the building (the
     // owner, 2026-12-06), at least a line of the name clear of its highest roof or chimney, and never over the middle of an
@@ -185,13 +187,19 @@
       x.fillStyle = c1; for (let X = -20; X < fw; X += 30 + r() * 40) { const w = 40 + r() * 50, h = fh * (0.35 + r() * 0.4); x.fillRect(X, fh - h, w, h); x.beginPath(); x.moveTo(X - 4, fh - h); x.lineTo(X + w / 2, fh - h - 16 - r() * 12); x.lineTo(X + w + 4, fh - h); x.fill(); }
       x.fillStyle = c2; for (let X = 0; X < fw; X += 50 + r() * 70) { const rr = 14 + r() * 16; x.beginPath(); x.arc(X, fh - rr * 0.6, rr, 0, 7); x.arc(X + rr * 0.8, fh - rr * 0.9, rr * 0.9, 0, 7); x.fill(); x.fillRect(X - rr, fh - rr * 0.6, rr * 2.6, rr * 0.6); }
       if (night > 0.4) { x.fillStyle = 'rgba(255,214,120,0.8)'; for (let i = 0; i < fw / 40; i++) x.fillRect(r() * fw, fh * (0.45 + r() * 0.45), 3, 4); } });
-    if (S.place === 'bedroom') { const wh = Math.round(ah * 0.9); Object.assign(far.style, { left: Math.round(-fp - 4) + 'px', top: Math.round(ay + ah * 0.12 - wh) + 'px', display: '' });
-      sprite(far, fw, wh, (x) => { const kx = aw / W; x.fillStyle = 'rgba(255,255,255,0.05)'; for (let X = ((vw - aw) / 2 + fp + 4) % (24 * kx) - 24 * kx; X < fw; X += 24 * kx) x.fillRect(X, 0, 12 * kx, wh);
+    let roomArt = null; if (S.place === 'bedroom') { const wh = Math.round(ah * 0.9); Object.assign(far.style, { left: Math.round(-fp - 4) + 'px', top: Math.round(ay + ah * 0.12 - wh) + 'px', display: '' });
+      sprite(far, fw, wh, roomArt = (x) => { const kx = aw / W; x.fillStyle = 'rgba(255,255,255,0.05)'; for (let X = ((vw - aw) / 2 + fp + 4) % (24 * kx) - 24 * kx; X < fw; X += 24 * kx) x.fillRect(X, 0, 12 * kx, wh);
         const sx = fw * 0.62, sy = wh * 0.78; x.fillStyle = '#6b4a2e'; x.fillRect(sx - 70, sy, 140, 8); x.fillStyle = '#4a3020'; x.fillRect(sx - 60, sy + 8, 6, 14); x.fillRect(sx + 54, sy + 8, 6, 14);
         x.fillStyle = '#e0b000'; x.beginPath(); x.moveTo(sx - 40, sy); x.lineTo(sx - 46, sy - 10); x.lineTo(sx - 26, sy - 10); x.lineTo(sx - 32, sy); x.fill(); x.beginPath(); x.ellipse(sx - 36, sy - 24, 14, 14, 0, 0, Math.PI); x.fill(); x.fillRect(sx - 50, sy - 26, 28, 3);      // (a trophy: EATING, presumably)
         x.fillStyle = '#034694'; x.fillRect(sx + 40, sy - 30, 22, 30); x.fillStyle = '#fff'; x.fillRect(sx + 44, sy - 24, 14, 3);
         x.strokeStyle = 'rgba(30,20,40,0.7)'; x.lineWidth = 1.5; x.beginPath(); x.moveTo(0, wh * 0.45); for (let X = 0; X <= fw; X += 60) x.quadraticCurveTo(X + 30, wh * 0.45 + 22, X + 60, wh * 0.45); x.stroke();
         for (let X = 15; X < fw; X += 30) { const y = wh * 0.45 + 11 * Math.sin(((X % 60) / 60) * Math.PI) + 4; x.fillStyle = ['#ff5a6e', '#ffd27a', '#5ad6ff', '#6cf09a'][(X / 30 | 0) % 4]; x.beginPath(); x.arc(X, y, 3.5, 0, 7); x.fill(); x.globalAlpha = 0.25; x.beginPath(); x.arc(X, y, 9, 0, 7); x.fill(); x.globalAlpha = 1; } }); }
+    // ---- a wide screen: the place carries on either side of the picture, as far as the screen goes (its ground, row by row,
+    // and the next buildings along the street, in the picture's own style), so it fills the screen like on an upright phone
+    const side = $('ls-side'), sst = Math.round(ay - upx), ssh = Math.round(gy - sst + 2);
+    if (side) { if (aw < vw - 2) { Object.assign(side.style, { left: '0px', top: sst + 'px', display: '' }); side.style.webkitMaskImage = side.style.maskImage = mk;
+      sprite(side, vw, ssh, (x) => street(x, vw, ssh, sst, Math.round((vw - aw) / 2), aw, ah, ay, upx, dark, night, sk, roomArt && (() => { x.save(); x.translate(-4, Math.round(ay + ah * 0.12 - Math.round(ah * 0.9)) - sst); roomArt(x); x.restore(); }))); }
+    else { side.style.display = 'none'; side.width = side.height = 1; } }
     // ---- the near side: kerb, road, hedges, lamps (pans the most)
     const band = vh - gy, tall = band > 150, fpn = pan * 1.6, fore = $('ls-fore'), ow = vw + 2 * fpn + 8, oy = Math.round(ah * 0.55), oh = band + oy;
     Object.assign(fore.style, { left: Math.round(-fpn - 4) + 'px', top: (gy - oy) + 'px' }); fore.style.setProperty('--pa', fpn.toFixed(1) + 'px');
@@ -208,6 +216,77 @@
     const wx = sc.querySelector('.lswx'); wx.style.display = out && (sk.rain || sk.hail || sk.snow) ? 'block' : 'none'; wx.classList.toggle('snow', !!sk.snow); wx.querySelector('b').style.display = sk.storm ? '' : 'none';
     sc.querySelector('.lsfog').style.display = out && sk.fog ? 'block' : 'none';
     return { aw, ah, ay, gy };
+  }
+  // THE STREET CARRYING ON either side of the picture (a wide screen). x: the canvas (w x h, its top at page y st); the
+  // picture at L, ay (aw x ah, upx above it). Its ground goes on, each row the colour of the picture's own edge there (the
+  // car park, the lawn and fence, the hedge, the flagstones); on it, the next buildings along, flat-coloured like the
+  // picture's (no ink lines: the places are drawn without them), lit at night, dusk and dark laid over them like the picture
+  const FOOT = { pub: 152, garden: 160, shop: 150, restaurant: 166 };      // (the buildings' foot in the place's own units)
+  function street(x, w, h, st, L, aw, ah, ay, upx, dark, night, sk, room) {
+    const Z = (window.__howto.PLACE_ZOOM || {})[S.place], z = Z ? Z.z : 1, u = aw / W * z, yOf = (sy) => ay + ah / H * (200 + z * (sy - 200)) - st;
+    const BW = bg.width, BH = bg.height; let d; try { d = bg.getContext('2d').getImageData(0, 0, BW, BH).data; } catch (e) { return; }
+    const ry = (ah + upx) / BH, foot = FOOT[S.place] ? yOf(FOOT[S.place]) : 0, r = seeded(S.place.length * 97 + 3);
+    const med = (by, x0, x1) => { const c = [[], [], []]; for (let bx = x0; bx < x1; bx++) { const o = (by * BW + bx) * 4; if (d[o + 3] > 200) for (let i = 0; i < 3; i++) c[i].push(d[o + i]); }
+      return c[0].length < 3 ? null : c.map((a) => a.sort((p, q) => p - q)[a.length >> 1]); };
+    // (the bedroom: its wall one colour, from a clear patch of it (the right-hand edge, high up: no curtain, bed or telly),
+    // its floor the boards' colour, the wall's stripes and fairy lights over it)
+    const fl = room ? Math.floor(BH * (1 - (1 - HZ.bedroom) * H / (H + S.up))) : 0;
+    if (room) { const c = [[], [], []]; for (let by = Math.round(BH * 0.08); by < BH * 0.35; by += 2) { const m = med(by, Math.round(BW * 0.9), Math.round(BW * 0.97)); if (m) for (let i = 0; i < 3; i++) c[i].push(m[i]); }
+      if (c[0].length) { x.fillStyle = rgb(c.map((a) => a.sort((p, q) => p - q)[a.length >> 1])); x.fillRect(0, 0, w, fl * ry + 1); }
+      const fc = med(BH - 3, Math.round(BW * 0.3), Math.round(BW * 0.7)); if (fc) { x.fillStyle = rgb(fc); x.fillRect(0, fl * ry, w, h - fl * ry); }      // (the floorboards, as in front)
+      x.strokeStyle = 'rgba(0,0,0,0.22)'; x.lineWidth = 1.5; for (let y = fl * ry + 8; y < h; y += 12 + (y - fl * ry) * 0.12) { x.beginPath(); x.moveTo(0, y); x.lineTo(w, y); x.stroke(); }
+      room(); return; }
+    for (const [x0, x1, b0, b1] of [[0, L + aw / 2, 0.05, 0.1], [L + aw / 2, w, 0.9, 0.95]]) { let last = null;
+      for (let by = Math.max(0, Math.floor(foot / ry)); by < BH; by++) { const c = med(by, Math.round(BW * b0), Math.round(BW * b1)) || last; if (!c) continue; last = c; x.fillStyle = rgb(c); x.fillRect(x0, by * ry, x1 - x0, ry + 0.7); } }
+    const lit = [], win = (X, Y, ww, hh, frame, glass, on) => { x.fillStyle = frame; x.fillRect(X - u * 1.5, Y - u * 1.5, ww + u * 3, hh + u * 3);
+      if (on) lit.push([X, Y, ww, hh]); else { x.fillStyle = glass; x.fillRect(X, Y, ww, hh); x.fillStyle = 'rgba(255,255,255,0.4)'; x.fillRect(X, Y, ww, hh * 0.35); } x.fillStyle = frame; x.fillRect(X + ww / 2 - u * 0.7, Y, u * 1.4, hh); };
+    const lines = (X, Y, ww, hh, col, step, brick) => { x.fillStyle = col; for (let yy = Y + step; yy < Y + hh; yy += step) { x.fillRect(X, yy, ww, Math.max(0.6, u * 0.8)); if (brick) for (let xx = X + ((Math.round((yy - Y) / step)) % 2) * step; xx < X + ww; xx += step * 2) x.fillRect(xx, yy - step, Math.max(0.6, u * 0.8), step); } };
+    const gable = (X0, X1, top, rh, col, lineCol) => { x.fillStyle = col; x.beginPath(); x.moveTo(X0 - u * 3, top); x.lineTo(X0 + (X1 - X0) * 0.18, top - rh); x.lineTo(X1 - (X1 - X0) * 0.18, top - rh); x.lineTo(X1 + u * 3, top); x.closePath(); x.fill();
+      x.save(); x.clip(); lines(X0 - u * 3, top - rh, X1 - X0 + u * 6, rh, lineCol, u * 4); x.restore(); };
+    const nightOn = () => night > 0.4 && r() < 0.6;
+    const one = (X0, bw) => {      // one building, X0..X0 + bw, standing on foot
+      const X1 = X0 + bw, p = S.place, k = r();
+      if (p === 'pub' || p === 'garden') {
+        const hw = (p === 'pub' ? 70 : 88) * u * (0.85 + r() * 0.25), top = foot - hw, brick = p === 'pub' ? k < 0.5 : k < 0.4;
+        if (p === 'pub' && r() < 0.6) { const ch = top - 16 * u; x.fillStyle = '#8a4a32'; x.fillRect(X0 + bw * 0.7, ch - 8 * u, 8 * u, 20 * u); x.fillStyle = '#5a3022'; x.fillRect(X0 + bw * 0.7 - u, ch - 9 * u, 10 * u, 3 * u); }
+        if (p === 'garden') { x.fillStyle = '#9a4a30'; x.fillRect(X0 + bw * 0.25, top - 30 * u, 10 * u, 22 * u); x.fillStyle = '#6a3020'; x.fillRect(X0 + bw * 0.25 - 2 * u, top - 32 * u, 14 * u, 4 * u); }
+        gable(X0, X1, top + u, (p === 'pub' ? 24 : 32) * u, p === 'pub' ? '#d0643a' : '#6e4a36', p === 'pub' ? 'rgba(120,40,10,0.35)' : 'rgba(0,0,0,0.13)');
+        const wall = p === 'pub' ? (brick ? '#c98a5a' : '#1d2024') : (brick ? '#a8553c' : '#f3f2ee');
+        x.fillStyle = wall; x.fillRect(X0, top, bw, hw);
+        if (p === 'pub' && !brick) { x.fillStyle = 'rgba(255,255,255,0.07)'; for (let yy = top + 3 * u; yy < foot - 34 * u; yy += 4 * u) x.fillRect(X0, yy, bw, u); x.fillStyle = '#c98a5a'; x.fillRect(X0, foot - 34 * u, bw, 34 * u); lines(X0, foot - 34 * u, bw, 34 * u, 'rgba(90,40,20,0.22)', u * 4, true); x.fillStyle = '#e8e2d6'; x.fillRect(X0, foot - 36 * u, bw, 3 * u); }
+        else lines(X0, top, bw, hw, brick ? 'rgba(90,40,20,0.22)' : 'rgba(0,0,0,0.05)', u * (brick ? 4 : 8), brick);
+        const n = Math.max(1, Math.floor(bw / (26 * u))), ww = (p === 'pub' ? 16 : 20) * u, wh = (p === 'pub' ? 13 : 17) * u, sp = bw / n;
+        for (let i = 0; i < n; i++) { const X = X0 + sp * (i + 0.5) - ww / 2; win(X, top + hw * 0.18, ww, wh, p === 'garden' ? '#ffffff' : '#f4f4f0', p === 'garden' ? '#9ab7cc' : '#8fb3cf', nightOn());
+          if (i === n - 1 && n > 1) { x.fillStyle = p === 'pub' ? '#3a2416' : ['#1e3d8a', '#7a1022', '#2e5a2e'][Math.floor(k * 3)]; x.fillRect(X + ww * 0.15, foot - 30 * u, ww * 0.7, 30 * u); }
+          else win(X, top + hw * 0.6, ww, wh * (p === 'pub' ? 1 : 1.2), p === 'garden' ? '#ffffff' : '#f4f4f0', p === 'garden' ? '#9ab7cc' : '#8fb3cf', nightOn()); }
+      } else if (p === 'shop') {
+        if (k < 0.45) { for (let i = 0; i < 3; i++) { x.fillStyle = i % 2 ? '#356535' : '#3c6e3a'; const cx = X0 + bw * (0.2 + i * 0.3), rr = (12 + r() * 6) * u; x.beginPath(); x.arc(cx, foot - 22 * u - rr * 0.6, rr, 0, 7); x.arc(cx + rr * 0.6, foot - 18 * u - rr * 0.3, rr * 0.8, 0, 7); x.fill(); x.fillStyle = '#5a4030'; x.fillRect(cx - u, foot - 20 * u, 2 * u, 20 * u); } return; }
+        const hw = (48 + r() * 18) * u, top = foot - hw; x.fillStyle = '#d6d9de'; x.fillRect(X0, top, bw, hw); lines(X0, top, bw, hw, 'rgba(80,90,105,0.25)', 12 * u);
+        x.fillStyle = 'rgba(80,90,105,0.25)'; for (let xx = X0 + 26 * u; xx < X1; xx += 26 * u) x.fillRect(xx, top, u * 0.8, hw);
+        x.fillStyle = '#eef0f3'; x.fillRect(X0 - u, top - 3 * u, bw + 2 * u, 4 * u); x.fillStyle = '#9a5a40'; x.fillRect(X0, foot - 8 * u, bw, 8 * u);
+        const gl = x.createLinearGradient(0, foot - 30 * u, 0, foot - 8 * u); gl.addColorStop(0, '#3a4a5c'); gl.addColorStop(1, '#22303e'); x.fillStyle = gl; x.fillRect(X0 + bw * 0.15, foot - 30 * u, bw * 0.7, 22 * u);
+        if (night > 0.4) lit.push([X0 + bw * 0.15, foot - 30 * u, bw * 0.7, 22 * u]);
+        x.fillStyle = ['#e53935', '#1e88e5', '#43a047'][Math.floor(r() * 3)]; x.fillRect(X0 + bw * 0.3, top + 6 * u, bw * 0.4, 9 * u);
+      } else {      // the restaurant's street: stone fronts with a cornice, tall arched windows, an awning over the shop below
+        const hw = (110 + r() * 18) * u, top = foot - hw; x.fillStyle = '#e4d5b4'; x.fillRect(X0, top, bw, hw); lines(X0, top, bw, hw, 'rgba(120,90,50,0.12)', 6 * u, true);
+        x.fillStyle = '#e8dcc0'; x.fillRect(X0 - 2 * u, top - 4 * u, bw + 4 * u, 5 * u); x.fillStyle = 'rgba(0,0,0,0.25)'; x.fillRect(X0, top + u, bw, 2 * u);
+        const n = Math.max(1, Math.floor(bw / (34 * u))), sp = bw / n, ww = 16 * u, wh = 30 * u;
+        for (let i = 0; i < n; i++) { const X = X0 + sp * (i + 0.5) - ww / 2, Y = top + 14 * u; x.fillStyle = '#c9a24a'; x.beginPath(); if (x.roundRect) x.roundRect(X - u * 1.5, Y - u * 1.5, ww + u * 3, wh + u * 3, [ww / 2 + u, ww / 2 + u, 0, 0]); else x.rect(X, Y, ww, wh); x.fill();
+          if (r() < 0.7) lit.push([X, Y + ww * 0.3, ww, wh - ww * 0.3, 'arch']); else { x.fillStyle = '#2a2230'; x.beginPath(); if (x.roundRect) x.roundRect(X, Y, ww, wh, [ww / 2, ww / 2, 0, 0]); else x.rect(X, Y, ww, wh); x.fill(); } }
+        const aw2 = bw * 0.9, ax = X0 + bw * 0.05, ay2 = foot - 52 * u, col = ['#1f5f3a', '#28407a', '#6a1b2a'][Math.floor(k * 3)];
+        x.fillStyle = '#2a2230'; x.fillRect(ax, ay2 + 10 * u, aw2, 42 * u); lit.push([ax + aw2 * 0.1, ay2 + 18 * u, aw2 * 0.8, 26 * u]);
+        x.fillStyle = col; x.fillRect(ax - 2 * u, ay2, aw2 + 4 * u, 10 * u); for (let xx = ax; xx < ax + aw2; xx += 8 * u) { x.beginPath(); x.arc(xx + 4 * u, ay2 + 10 * u, 4 * u, 0, Math.PI); x.fill(); }
+      }
+    };
+    // along the street from each edge of the picture out to the screen's edge: sometimes a gap between them
+    for (const s of [-1, 1]) { let X = s < 0 ? L : L + aw; while (s < 0 ? X > -4 : X < w + 4) { const gap = r() < 0.3 ? (5 + r() * 9) * u : 0, bw = (S.place === 'restaurant' ? 70 + r() * 40 : 52 + r() * 40) * u;
+      X += s * gap; one(s < 0 ? X - bw : X, bw); X += s * bw; } }
+    // dusk and night over it, as over the picture; then the lit windows
+    if (OUTSIDE[S.place]) { x.save(); x.globalCompositeOperation = 'source-atop'; if (sk.dusk > 0.05) { x.fillStyle = `rgba(255,120,60,${0.22 * sk.dusk})`; x.fillRect(0, 0, w, h); }
+      if (dark > 0.01) { const gr = x.createLinearGradient(0, 0, 0, h); gr.addColorStop(0, `rgba(6,10,40,${Math.min(0.85, dark * 1.25)})`); gr.addColorStop(1, `rgba(6,10,40,${dark})`); x.fillStyle = gr; x.fillRect(0, 0, w, h); } x.restore(); }
+    else if (S.place === 'restaurant') { x.save(); x.globalCompositeOperation = 'source-atop'; x.fillStyle = 'rgba(10,8,30,0.35)'; x.fillRect(0, 0, w, foot); x.restore(); }      // (the neighbours a shade darker: La Grande Portion's the one lit up)
+    for (const [X, Y, ww, hh, arch] of lit) { x.fillStyle = arch ? '#ffcf7a' : '#ffd98a'; x.beginPath(); if (arch && x.roundRect) x.roundRect(X, Y - ww * 0.3, ww, hh + ww * 0.3, [ww / 2, ww / 2, 0, 0]); else x.rect(X, Y, ww, hh); x.fill();
+      x.fillStyle = 'rgba(255,200,110,0.12)'; x.fillRect(X - 4 * u, Y - 4 * u, ww + 8 * u, hh + 8 * u); }
   }
   // LOADING and the place's name: down from under the notch, into the middle of the sky above the building (the owner,
   // 2026-12-06), at least a line of the name clear of its highest roof or chimney, and never over the middle of an upright
@@ -258,8 +337,9 @@
     const lf = tall ? roadY - 21 : near, lh = tall ? Math.min(oy + band * 0.2, 230) : Math.min(oy * 0.9, 200);
     if (place === 'shop') { for (let X = 30; X < w; X += 70) { if (X !== side(X, 8)) continue; x.fillStyle = '#ffd400'; x.fillRect(X, near - 26, 8, 26); x.fillStyle = '#222'; x.fillRect(X, near - 20, 8, 4); }
       if (P) { x.strokeStyle = '#8a929c'; x.lineWidth = 2.5; for (let i = 0; i < 4; i++) { const X = side(w - 120, 40) + i * 10; x.beginPath(); x.moveTo(X, near - 30); x.lineTo(X + 26, near - 30); x.lineTo(X + 22, near - 12); x.lineTo(X + 4, near - 12); x.closePath(); x.stroke(); } } }
-    else if (place === 'garden') { x.fillStyle = '#a8553c'; x.fillRect(0, near - 26, w, 26); x.fillStyle = 'rgba(0,0,0,0.18)'; for (let y = near - 22; y < near; y += 7) x.fillRect(0, y, w, 1.2); x.fillStyle = '#c8c4bc'; x.fillRect(0, near - 30, w, 5); if (!tall) { hedge(10, near - 38, 6); hedge(w - 110, near - 38, 6, '#2f6b26'); } }
-    else if (tall) { hedge(14, near - 14, 5); hedge(w - 96, near - 14, 6, '#2f6b26'); } else { hedge(side(14, 90), near - 14, 5); hedge(side(w - 96, 100), near - 14, 6, '#2f6b26'); }
+    else if (place === 'garden') { x.fillStyle = '#a8553c'; x.fillRect(0, near - 26, w, 26); x.fillStyle = 'rgba(0,0,0,0.18)'; for (let y = near - 22; y < near; y += 7) x.fillRect(0, y, w, 1.2); x.fillStyle = '#c8c4bc'; x.fillRect(0, near - 30, w, 5); if (!tall) { hedge(10, Math.min(near - 38, keep.top), 6); hedge(w - 110, Math.min(near - 38, keep.top), 6, '#2f6b26'); } }
+    else if (tall) { hedge(14, near - 14, 5); hedge(w - 96, near - 14, 6, '#2f6b26'); } else { const hy = Math.min(near - 14, keep.top);      // (their tops stir: never lower than the top of the pint, 2.31.312)
+      hedge(side(14, 90), hy, 5); hedge(side(w - 96, 100), hy, 6, '#2f6b26'); }
     if (place === 'restaurant') { x.save(); if (tall) { x.translate(w * 0.88, roadY - 25); x.scale(0.85, 0.85); } else x.translate(side(w * 0.78, 24), near);      // (the board: on the far pavement on a phone)
       x.fillStyle = '#3a2416'; x.beginPath(); x.moveTo(-22, 0); x.lineTo(-14, -60); x.lineTo(14, -60); x.lineTo(22, 0); x.lineTo(16, 0); x.lineTo(10, -54); x.lineTo(-10, -54); x.lineTo(-16, 0); x.fill();
       x.fillStyle = '#1a1a1a'; x.fillRect(-12, -56, 24, 40); x.fillStyle = '#fff'; x.font = '900 7px "Arial Black", Arial'; x.textAlign = 'center'; x.fillText('TODAY:', 0, -44); x.fillText('EVERY-', 0, -33); x.fillText('THING', 0, -23); x.restore(); }
@@ -318,20 +398,31 @@
   // (laid out in rows, never more than SHEET device pixels a side: Safari on an iPhone doesn't draw a canvas wider than its
   // graphics chip's biggest picture, so the frames past that edge came up empty and the person in them blinked out: the
   // owner, 2026-12-06)
-  const SHEET = 4096;
+  // (and since 2.31.312 no more than 2000 a side, either way: Safari keeps a moving layer bigger than that as tiles, painting
+  // only the ones in view, so a frame further along the sheet wasn't there yet when its turn came, and while the level was
+  // being built nobody could paint it: the people standing about, whose sheets were 4000 wide, stuttered and lagged while
+  // the walkers, 1300 wide, went smoothly: the owner, 2026-12-08. tests/loadstep.test.mjs)
+  const SHEET = 2000;
+  const fit = (cw, ch, r = Math.min(2, window.devicePixelRatio || 1)) => Math.max(1, Math.floor(SHEET / (cw * r))) * Math.max(1, Math.floor(SHEET / (ch * r)));      // (frames that fit on one)
   function sheet(par, x, y, cw, ch, n, ms, f, o = {}) {
     cw = Math.round(cw); ch = Math.round(ch); const d = el(par, x, y, cw, ch, 'sh' + (o.cls ? ' ' + o.cls : ''));
-    const r = Math.min(2, window.devicePixelRatio || 1), cols = Math.max(1, Math.min(n, Math.floor(SHEET / (cw * r)))), rows = Math.ceil(n / cols);
-    const c = el(d, 0, 0, cw * cols, ch * rows, 'shf');      // (the frames, each its own picture where it sits on the sheet; the sheet's moved to show one)
-    for (let i = 0; i < n; i++) paint(c, (i % cols) * cw, Math.floor(i / cols) * ch, cw, ch, (g2) => { g2.beginPath(); g2.rect(0, 0, cw, ch); g2.clip(); f(g2, i, 0, ch - (o.foot ?? 1)); }, o.dim);
-    if (n > 1) go(c, frames(n, cw, ch, cols), ms, { delay: -ms * (o.ph || 0) });
+    // (more frames than fit on one: two or more sheets, each showing only while one of its own frames is due)
+    const r = Math.min(2, window.devicePixelRatio || 1), per = Math.max(1, Math.min(n, fit(cw, ch, r))), many = per < n;
+    for (let i0 = 0; i0 < n; i0 += per) { const m = Math.min(per, n - i0), cols = Math.max(1, Math.min(m, Math.floor(SHEET / (cw * r)))), rows = Math.ceil(m / cols);
+      const c = el(d, 0, 0, cw * cols, ch * rows, 'shf');      // (the frames, each its own picture where it sits on the sheet; the sheet's moved to show one)
+      for (let j = 0; j < m; j++) paint(c, (j % cols) * cw, Math.floor(j / cols) * ch, cw, ch, (g2) => { g2.beginPath(); g2.rect(0, 0, cw, ch); g2.clip(); f(g2, i0 + j, 0, ch - (o.foot ?? 1)); }, o.dim);
+      if (n > 1) go(c, frames(n, cw, ch, cols, i0, m), ms, { delay: -ms * (o.ph || 0) });
+      if (many) go(c, frames(n, 0, 0, 1, i0, m, true), ms, { delay: -ms * (o.ph || 0) }); }
     return d;
   }
   // the frames of a sheet, each held for its share of the time (linear keyframes, NOT steps(n): Safari can't run a steps()
   // animation off the page's thread, so on an iPhone everyone's legs froze while the level was built, the walkers gliding
   // and the one waving stuck with an arm up, then all of it rushing on at the end: the owner, 2026-12-06)
-  function frames(n, cw, ch = 0, cols = n) {
-    const k = []; for (let i = 0; i < n; i++) { const t = `translate3d(${-cw * (i % cols)}px,${-ch * Math.floor(i / cols)}px,0)`; k.push({ offset: i / n, transform: t }, { offset: i === n - 1 ? 1 : (i + 1) / n - 0.0004, transform: t }); }
+  // (i0, m: a sheet holding frames i0 .. i0 + m - 1 of the n, staying on its first between its turns; op: its opacity instead,
+  // there only for its own turns)
+  function frames(n, cw, ch = 0, cols = n, i0 = 0, m = n, op = false) {
+    const k = []; for (let i = 0; i < n; i++) { const j = Math.max(0, Math.min(m - 1, i - i0)), t = `translate3d(${-cw * (j % cols)}px,${-ch * Math.floor(j / cols)}px,0)`, v = op ? { opacity: i >= i0 && i < i0 + m ? 1 : 0 } : { transform: t };
+      k.push({ offset: i / n, ...v }, { offset: i === n - 1 ? 1 : (i + 1) / n - 0.0004, ...v }); }
     return k;
   }
   // a path: across from x0 to x1 in (1 - gap) of the time, then on out of sight at the same pace for the rest (always moving)
@@ -377,7 +468,10 @@
   // through in ms; carry(g, hands, p, i, x, by, pose) for what they hold
   function stander(par, who, x, poses, ms, o = {}) {
     const I = A.I, p = person(who), H = I.height(who) * p, cw = Math.round(H * (o.w || 0.95)), ch = Math.round(H * 1.15), y = o.y ?? A.foot;
-    const dpr = Math.min(2, window.devicePixelRatio || 1); poses = tween(poses, Math.min(20, poses.length * 2, Math.floor(8000 / (cw * dpr))));      // (a sheet no wider than 8000 pixels)
+    // (gestures stepped as often as the walkers' legs, a frame every 100 ms at most: at 20 frames for 3.6 s the wave went by at
+    // 5 a second and looked to lag behind everyone else, the owner 2026-12-08; on sheets SHEET a side)
+    // (and no more than 6 million pixels of them: on a tablet, a little slower)
+    const dpr = Math.min(2, window.devicePixelRatio || 1); poses = tween(poses, Math.max(poses.length, Math.min(Math.ceil(ms / 100), Math.floor(6e6 / (cw * ch * dpr * dpr)), 32)));
     const d = sheet(par, x - cw / 2, y - ch + 1, cw, ch, poses.length, ms, (g2, i, x0, by) => { const q = poses[i], cx = x0 + cw / 2, r = I.stand(g2, who, cx, by - (q.bob || 0) * p, p, { lidl: o.lidl, ...q });
       if (r && o.carry && I.ready(who)) o.carry(g2, r, p, i, cx, by, q); }, { dim: A.dk, ph: o.ph, cls: 'who stand' });
     d.dataset.who = who; idle(d, H, 4200 + (A.people.length % 3) * 600, (A.people.length * 0.37) % 1); return d;
@@ -458,7 +552,7 @@
       // the people: one of the squad chatting out the front with a pint, waving to you now and then; two more going by
       const chat = A.I.castFor('place/pub', 'chat'), bur = A.I.castFor('place/pub', 'burger'), pin = A.I.castFor('place/pub', 'pints');
       traffic(mid, near, ['#c62828', '#1e4ea8'], 2, [0.765, 0.062]);
-      stander(ppl, chat, A.L + aw * 0.6, waving(), 3600, { carry: (x, r, p) => A.P.pint(x, r.l[0], r.l[1] + 0.06 * p, 0.17 * p, '#3a1a0a') });
+      stander(ppl, chat, A.L + aw * 0.6, waving(), 2400, { carry: (x, r, p) => A.P.pint(x, r.l[0], r.l[1] + 0.06 * p, 0.17 * p, '#3a1a0a') });
       walker(ppl, bur, { dir: 1, ms: 19000, ph: 0.05, gap: 0.12, arms: [[0.95, 1.45], [0.3, 0.35]], mouth: (i) => (i < 4 ? 'open' : 'smile'), puff: 1, carry: (x, r, p) => A.P.burger(x, r.n[0] + 0.01 * p, r.n[1] - 0.03 * p, 0.2 * p, -0.2) });
       walker(ppl, pin, { dir: -1, ms: 23000, ph: 0.55, gap: 0.12, arms: [[0.55, 0.75], [0.45, 0.8]], carry: (x, r, p) => { A.P.pint(x, r.f[0], r.f[1] + 0.09 * p, 0.17 * p, '#3a1a0a'); A.P.pint(x, r.n[0], r.n[1] + 0.09 * p, 0.17 * p); } });
     },
@@ -490,7 +584,7 @@
       traffic(mid, near, ['#1e4ea8', '#f2f2f2'], 2, [0.84, 0.1]);
       // Ollie out the front in his uniform waving folk in; Aidan bringing the trolleys back; a shopper going home with the bags
       const ol = A.I.castFor('place/shop', 'oliver'), ai = A.I.castFor('place/shop', 'aidan'), sh = A.I.castFor('place/shop', 'bags');
-      stander(ppl, ol, A.L + aw * 0.6, waving(), 3000, { lidl: 1 });
+      stander(ppl, ol, A.L + aw * 0.6, waving(), 2400, { lidl: 1 });
       walker(ppl, ai, { dir: 1, ms: 26000, ph: 0.1, gap: 0.1, lidl: 1, arms: 'push', ahead: 2.35, carry: (x, r, p, i, px, by) => { for (let k = 2; k >= 0; k--) A.P.trolley(x, px + p * (0.55 + k * 0.38), by, 1.05 * p, 1); } });
       walker(ppl, sh, { dir: -1, ms: 21000, ph: 0.6, gap: 0.15, arms: [[0.08, 0.12], [0.05, 0.12]], carry: (x, r, p) => { for (const h of [r.f, r.n]) { x.fillStyle = h === r.n ? '#f2f2f2' : '#dcdcdc'; ink(x, 1.2); x.beginPath(); x.rect(h[0] - 0.12 * p, h[1] + 0.05 * p, 0.24 * p, 0.3 * p); x.fill(); x.stroke(); } } });
     },
@@ -512,7 +606,7 @@
         pic(ppl, cx, A.foot - chh + 1.5 * s + ah * 0.01, cw, chh, (x2) => { x2.translate(cw / 2, chh - 1.5 * s); x2.scale(-1, 1); A.P.car(x2, 0, 0, '#1d3f7a', s, { bmw: 1 }); }, { dim: A.dk }); }
       stander(ppl, lw, lx, Array.from({ length: 8 }, (_, i) => { const a = i / 8 * Math.PI * 2; return { la: 0.22, ra: 1.15 + Math.sin(a) * 0.22, re: -0.5 + Math.cos(a) * 0.25, mouth: i === 5 || i === 6 ? 'open' : 'smile' }; }), 1400,
         { carry: (x, r, p) => { x.fillStyle = '#ffd84a'; x.fillRect(r.r[0] - 0.06 * p, r.r[1] - 0.05 * p, 0.13 * p, 0.09 * p); } });
-      stander(ppl, ian, A.L + aw * 0.2, Array.from({ length: 8 }, (_, i) => { const wd = 0.5 - 0.5 * Math.cos(i / 8 * Math.PI * 2); return { la: 1.05 + wd * 0.35, ra: 1.05 + wd * 0.35, le: -0.55 + wd * 0.4, re: -0.55 + wd * 0.4, mouth: i % 2 ? 'open' : 'smile' }; }), 2600,
+      stander(ppl, ian, A.L + aw * 0.2, Array.from({ length: 8 }, (_, i) => { const wd = 0.5 - 0.5 * Math.cos(i / 8 * Math.PI * 2); return { la: 1.05 + wd * 0.35, ra: 1.05 + wd * 0.35, le: -0.55 + wd * 0.4, re: -0.55 + wd * 0.4, mouth: i % 2 ? 'open' : 'smile' }; }), 2400,
         { w: 1.25, carry: (x, r, p, i, cx, by) => { x.fillStyle = '#2e6b3a'; ink(x, 1.2); x.beginPath(); x.rect(cx + 0.3 * p, by - 0.2 * p, 0.42 * p, 0.2 * p); x.fill(); x.stroke(); x.fillStyle = '#e0c040'; x.fillRect(cx + 0.48 * p, by - 0.14 * p, 0.06 * p, 0.04 * p); } });
       dogs(ppl, A.foot + ah * 0.02, A.L + aw * 0.28, Math.min(A.vw, A.L + aw * 0.98), 9000);
     },
@@ -648,7 +742,7 @@
   }
   let rsz = 0; addEventListener('resize', () => { clearTimeout(rsz); rsz = setTimeout(() => { const ls = $('loadscreen'); if (S && ls && ls.classList.contains('on') && !(S.sz && S.sz[0] === innerWidth && Math.abs(S.sz[1] - innerHeight) < innerHeight * 0.2)) try { scene(); } catch (e) {} }, 150); });      // (not for an iPhone's address bar coming and going: everyone stays put)
   function wake() { if (!raf && S) raf = requestAnimationFrame(frame); }
-  function stop() { BUILD++; if (raf) cancelAnimationFrame(raf); raf = 0; S = null; A = null; for (const c of [cv, bg, ...['ls-far', 'ls-fore'].map($)]) if (c) { c.width = c.height = 1; } document.querySelectorAll('#loadscreen .lsact').forEach((l) => { drop(l); l.textContent = ''; }); g = null; }      // (their memory back straight away)
+  function stop() { BUILD++; if (raf) cancelAnimationFrame(raf); raf = 0; S = null; A = null; for (const c of [cv, bg, ...['ls-far', 'ls-fore', 'ls-side'].map($)]) if (c) { c.width = c.height = 1; } document.querySelectorAll('#loadscreen .lsact').forEach((l) => { drop(l); l.textContent = ''; }); g = null; }      // (their memory back straight away)
   document.addEventListener('visibilitychange', wake);
   // ---------------------------------------------------------------- THE PINT: real loading, creeping on between the steps
   const bar = {
