@@ -121,7 +121,66 @@ export function itemMesh(id, lock = null) {
 }
 // its nodes as plain Object3Ds on a Group (by name, and on userData.nodes): position, and the rest in userData
 export function addItemNodes(group, id) {
-  const I = ITEM[id], nodes = {}; if (!I) return nodes;
+  const I = ITEM[id] || PROP[id], nodes = {}; if (!I) return nodes;
   for (const [name, d] of Object.entries(I.nodes)) { const o = new THREE.Object3D(); o.name = name; o.position.set(...d.p); if (d.rx) o.rotation.x = d.rx; const { p, ...extra } = d; o.userData = extra; group.add(o); nodes[name] = o; }
   group.userData.nodes = nodes; return nodes;
+}
+
+// ---- THE MAIN GAME'S PROPS, close up: the bar's soft-drink gun, the protein shake and the dart, made with the Kit at
+// their old size and shape (the old model is still drawn further off: js/foods.js sizedMesh, HI_NEAR) and drawn in the
+// food look (js/foodmodels.js foodMat: colour, and surf = gloss and bump per vertex), so they need no new shader. The
+// hands (js/grips.js) fit to this close-up shape; their nodes say where the hold is (grip_R; the soda gun's thumb)
+function sodagun(k) {      // (held upright: its buttons on top under the thumb, the nozzle pointing down, the hose off its back)
+  k.box(0.034, 0.05, 0.03, { s: 'polymer', c: 0x1e1f22, r0: 0.008, b: 0.004 });
+  k.box(0.0018, 0.03, 0.021, { s: 'rubber', c: 0x111214, r0: 0.004, b: 0.0008, mir: true, at: [0.0168, -0.004, 0] });      // (its rubber side panels)
+  k.fine(k => { for (let i = 0; i < 6; i++) k.blk(0.001, 0.0016, 0.018, { s: 'rubber', c: 0x0b0b0c, mir: true, at: [0.0179, -0.016 + i * 0.0048, 0] }); });
+  // the chrome collar at its foot and the nozzle under it, its outlet
+  k.lathe([[0, -0.0255], [0.0128, -0.0255], [0.0128, -0.0305, 0.0012], [0.0108, -0.0312], [0, -0.0312]], { n: 24, s: 'nickel', rot: UP, at: [0, 0, 0.003] });
+  k.lathe([[0, -0.031], [0.0102, -0.031], [0.0094, -0.0445, 0.0012], [0.0084, -0.0498, 0.0008], [0.0046, -0.0498], [0.0046, -0.0462], [0, -0.0462]], { n: 24, s: 'stainless', rot: UP, at: [0, 0, 0.003] });
+  // the buttons on top in a rubber pad, each its drink's colour in a chrome ring: cola, orange, lemonade; soda, tonic
+  k.box(0.028, 0.003, 0.024, { s: 'rubber', c: 0x141517, r0: 0.0012, b: 0.0008, at: [0, 0.0253, 0] });
+  for (const [x, z, r, c] of [[-0.0095, -0.004, 0.0042, 0xc8102e], [0, -0.004, 0.0042, 0xff8a00], [0.0095, -0.004, 0.0042, 0x7cc84a], [-0.006, 0.0075, 0.0031, 0xeef2f5], [0.006, 0.0075, 0.0031, 0x2f6fd6]]) {
+    k.cyl(r, 0.004, { s: 'plastic', c, r: 0.3, rot: UP, at: [x, 0.0282, z] }); k.torus(r + 0.0006, 0.0006, { s: 'nickel', n: 16, rs: 4, rot: [PI / 2, 0, 0], at: [x, 0.0272, z] }); }
+  // the hose: a braided line out of the back of its top, crimped in chrome where it goes in
+  const hp = [[0, 0.016, -0.009], [0, 0.034, -0.016], [0, 0.053, -0.022], [0, 0.072, -0.0255]];
+  k.tube([[0, 0.022, -0.0115], [0, 0.034, -0.016]], 0.0086, { s: 'nickel', rs: 12, n: 4 });
+  k.tube(hp, 0.0074, { s: 'fabric', c: 0x34373c, rs: 12, n: 14 });
+  k.cyl(0.0048, 0.002, { s: 'rubber', c: 0x0a0a0a, rot: [-PI / 2 + 0.2, 0, 0], at: [0, 0.0728, -0.0256] });      // (its cut end)
+}
+function shake(k) {      // (the bottle in white plastic, a red screw lid with its flip cap, a sporty blue label, the marks up its back)
+  k.lathe([[0, -0.065], [0.031, -0.065, 0.004], [0.0345, -0.061, 0.003], [0.0345, 0.057], [0.0335, 0.058], [0.0335, 0.063], [0, 0.063]], { n: 36, s: 'plastic', c: 0xeceef0, r: 0.42, rot: UP });
+  k.lathe([[0, 0.058], [0.0368, 0.058, 0.0012], [0.0372, 0.0845, 0.002], [0.0345, 0.0875, 0.0018], [0, 0.0875]], { n: 36, s: 'polyRed', c: 0xc62828, r: 0.35, rot: UP });
+  k.fine(k => { for (let i = 0; i < 30; i++) { const t = i / 30 * PI * 2; k.blk(0.0016, 0.019, 0.0012, { s: 'polyRed', c: 0xb71c1c, rot: [0, -t, 0], at: [0.0373 * Math.cos(t), 0.07, 0.0373 * Math.sin(t)] }); } });      // (its grip ridges)
+  k.lathe([[0, 0.0875], [0.0125, 0.0875], [0.012, 0.0905, 0.0018], [0, 0.0912]], { n: 20, s: 'polyRed', c: 0xd32f2f, r: 0.3, rot: UP, at: [0, 0, 0.014] });      // (the flip cap over its spout)
+  k.box(0.012, 0.0026, 0.005, { s: 'polyRed', c: 0xa31515, r0: 0.001, at: [0, 0.0885, 0.0015] });      // (its hinge)
+  const band = (y0, y1, r, c, s = 'paintBlk') => k.lathe([[0.0344, y0], [r, y0], [r, y1], [0.0344, y1]], { n: 24, closed: true, arc: 2.2, a0: -PI / 2 - 1.1, s, c, r: 0.4, rot: UP });
+  band(-0.034, 0.03, 0.0352, 0x1565c0); band(0.004, 0.012, 0.0356, 0xf4f4f4, 'white'); band(-0.004, 0.0005, 0.0356, 0xe53935, 'red');
+  k.fine(k => { for (let i = 0; i < 7; i++) k.blk(i % 2 ? 0.006 : 0.011, 0.0009, 0.0012, { s: 'plastic', c: 0x9aa3ad, at: [0, -0.045 + i * 0.013, -0.0347] }); });      // (the marks up its back)
+}
+function dart(k) {      // (along -z: the steel point, the tungsten barrel with its rings cut in, the shaft, four flights)
+  k.lathe([[0, -0.075], [0.0006, -0.0745, 0.0003], [0.0011, -0.06], [0.0013, -0.0472], [0.0029, -0.0468, 0.0004], [0.0029, -0.0449], [0, -0.0449]], { n: 14, s: 'stainless', r: 0.22 });
+  const pr = [[0, -0.045], [0.0034, -0.045], [0.0047, -0.039, 0.0015]]; for (let i = 0; i < 7; i++) { const z = -0.0345 + i * 0.0046; pr.push([0.0047, z], [0.004, z + 0.0007], [0.004, z + 0.0017], [0.0047, z + 0.0024]); }
+  pr.push([0.0047, -0.0025], [0.0036, 0.0025, 0.0008], [0.0036, 0.0035], [0, 0.0035]);
+  k.lathe(pr, { n: 18, s: 'steel', c: 0x60656d, r: 0.3 });
+  k.lathe([[0, 0.003], [0.0026, 0.003], [0.0024, 0.0395], [0.0032, 0.0405, 0.0004], [0.0032, 0.0452], [0, 0.0452]], { n: 12, s: 'plastic', c: 0x161616, r: 0.4 });
+  const fl = [[0.0675, -0.0195, 0.001], [0.05, -0.0195, 0.002], [0.034, -0.0015], [0.034, 0.0015], [0.05, 0.0195, 0.002], [0.0675, 0.0195, 0.001]];
+  for (const rz of [0, PI / 2]) { k.ext(fl, 0.0007, { s: 'paintRed', c: 0xd32f2f, r: 0.45, rr: 0.0008, b: 0.0002, rot: [0, 0, rz] }); k.fine(k => k.ext([[0.0675, -0.0195], [0.062, -0.0195], [0.062, 0.0195], [0.0675, 0.0195]], 0.0009, { s: 'white', c: 0xf2f2f2, rr: 0.0005, b: 0.0002, rot: [0, 0, rz] })); }
+}
+export const PROP = {
+  sodagun: { build: sodagun, nodes: { grip_R: { p: [0, -0.004, 0], kind: 'wrap', up: [0, 1, 0] }, thumb: { p: [0, 0.03, 0], kind: 'press' } } },
+  shake: { build: shake, nodes: { grip_R: { p: [0, -0.018, 0], kind: 'wrap', up: [0, 1, 0] } } },
+  dart: { build: dart, nodes: { grip_R: { p: [0, 0, -0.02], kind: 'pinch', along: [0, 0, -1] } } },
+};
+// a prop's close-up shape in the food look (made once): the kit's colour shaded by its baked occlusion, and its
+// roughness and metal turned into the food's gloss (metal a little darker and polished, so it reads as metal in a
+// material with no metal in it) and grain (only rubber and cloth get the food's grain: on clean plastic it's glitter)
+const propCache = new Map();
+export function propGeo(type) {
+  if (propCache.has(type)) return propCache.get(type); const P = PROP[type]; if (!P) return null;
+  const k = new Kit(0, 0.4); P.build(k); const g = k.done().body, S = g.attributes.surf, C = g.attributes.color, n = S.count, sf = new Float32Array(n * 2), col = new Float32Array(n * 3);
+  for (let i = 0; i < n; i++) { const rough = S.getX(i), metal = S.getY(i), ao = S.getZ(i), lift = metal > 0.5 ? 0.82 : 1;
+    sf[i * 2] = metal > 0.5 ? 1 : Math.min(1, Math.max(0, (0.86 - rough) / 0.66)); sf[i * 2 + 1] = metal > 0.5 ? 0 : rough > 0.8 ? 0.1 : 0.015;
+    for (let c = 0; c < 3; c++) col[i * 3 + c] = Math.min(1, C.getComponent(i, c) * (0.62 + 0.38 * ao) * lift); }
+  g.setAttribute('surf', new THREE.BufferAttribute(sf, 2)); g.setAttribute('color', new THREE.BufferAttribute(col, 3)); g.deleteAttribute('wuv');
+  g.computeBoundingBox(); g.computeBoundingSphere(); g.userData.tris = Math.round(k.tris); g.userData.keepCPU = true; propCache.set(type, g); return g;
 }

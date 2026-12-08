@@ -13,6 +13,7 @@ import { pintGeo, pintGeoLow, pintMat } from './pint.js';
 import { brandLambert, setPrintUV, atlasUV, NULL_UV, isNullUV } from './brands.js';
 import { loadSfx } from './audio.js';
 import { sp, bev, turned, surfMat, WOOD } from './levels/surface.js';
+import { PROP, propGeo, addItemNodes } from './weapons/items.js';
 
 // ---------- geometry ----------
 function burgerGeo() {
@@ -899,7 +900,8 @@ function foodMatStandIns(scene) {
 const sizedMesh = (type, v) => {
   let m = meshFor(type, v);
   if (HIALL[type]) { const lod = new THREE.LOD(); lod.addLevel(new THREE.Mesh(hiCache[type] || (hiCache[type] = sealSolid(solidOnly(HIALL[type](), type))), PRINTED.has(type) ? foodPrintMat() : foodMat), 0); lod.addLevel(m, HI_NEAR); m = lod; queueFar(type, hiCache[type]); }
-  else if (type === 'pint') { const lod = new THREE.LOD(); lod.addLevel(new THREE.Mesh(pintGeo(), pintMat()), 0); lod.addLevel(m, HI_NEAR); m = lod; }      // (the detailed pint close up: pint.js)
+  else if (type === 'pint') { const lod = new THREE.LOD(); lod.addLevel(new THREE.Mesh(pintGeo(), pintMat()), 0); lod.addLevel(m, HI_NEAR); m = lod; }
+  else if (PROP[type]) { const lod = new THREE.LOD(), hi = new THREE.Mesh(propGeo(type), foodMat); hi.name = type + ' close up'; addItemNodes(hi, type); lod.addLevel(hi, 0); lod.addLevel(m, HI_NEAR); m = lod; }      // (the soda gun, shake and dart made like the guns close up, in the food look: weapons/items.js PROP; their hold on the close-up's nodes)      // (the detailed pint close up: pint.js)
   const k = bigFor(FOODS[type]); if (k !== 1) m.scale.multiplyScalar(k); return m; };
 // THE GLOW round food you can pick up: one soft warm halo per item, gently pulsing. All of them are drawn together, as
 // ONE instanced layer of camera-facing squares (it was a sprite per item: 300 food in the shop = 300 separate draws, a
