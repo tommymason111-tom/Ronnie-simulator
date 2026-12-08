@@ -43,6 +43,7 @@ export class AttackFX {
     if (this.inScene) { const a = arguments[0]; return whenClear(() => this.showCard(a)); }      // (an attack's scene is on: the card waits for it)
     if (key === 'turkey' && (!vs || vs === 'YOU')) try { preloadInkTurkey(this.victim().id); } catch (e) {}      // (Ben's film is next: your body's picture loads now)
     const g = this.cardCanvas.getContext('2d'), w = 1024, h = 420, th = THEMES[key] || (style === 'portugal' ? THEMES.siu : null) || { enter: 'slam', parts: 'star' };
+    if (!this.vr && vs && vs !== 'YOU') { this.showMini(th, color, icon, title, vs); return; }      // (someone else's, in a room: the little one)
     if (vs && vs !== 'YOU') { title = aimAt(title, vs); sub = sub && aimAt(sub, vs); }
     else { title = toYou(title); sub = sub && toYou(sub); }      // (your own card: "DANCE, RONNIE!" to whoever you're playing as)
     const c0 = th.bg ? th.bg[0] : shade(color, 1.25), c1 = th.bg ? th.bg[1] : shade(color, 0.7), edge = th.edge || '#f0b440';
@@ -73,9 +74,7 @@ export class AttackFX {
     g.restore();
     this.cardTex.needsUpdate = true;
     this.cardTh = th; this.cardT = 0; this.cardOut = -1; this.card.visible = true; this.cardPartT = 0; this.cardFlash = th.enter === 'flash' ? 1 : 0;
-    // (in a room, someone else's attack (the owner, 2.31.335): a smaller card tucked under the eat meter, top left, where
-    // main.js arbitrateNotes finds it room (cardPin, smallCardSpot); no bits flying off it and no white flash on your screen)
-    this.cardSmall = !this.vr && !!vs && vs !== 'YOU'; this.cardPin = null; if (this.cardSmall) this.cardFlash = 0;
+    this.cardSmall = false; this.cardPin = null; if (this.miniEl) this.miniEl.style.display = 'none';
   }
   // bits flying off the card (in front of your eyes, so in the camera's space)
   cardBit(kind) {
@@ -129,21 +128,48 @@ export class AttackFX {
       this.cardOut += dt; const v = Math.min(1, this.cardOut / 0.35);
       if (this.vr) y += v * 0.08;      // (a phone/PC: shrinks and fades where it is: flying off took it through the eat meter in the corner)
       op = Math.min(op, 1 - v); sc *= 1 - v * (this.vr ? 0.15 : 0.4); rot += v * (th.enter === 'spin' ? 1.2 : 0);
-      if (v >= 1) { c.visible = false; this.cardT = -1; this.cardOut = -1; this.flashEl && (this.flashEl.style.opacity = 0); return; }
+      if (v >= 1) { c.visible = false; this.cardT = -1; this.cardOut = -1; this.flashEl && (this.flashEl.style.opacity = 0); if (this.miniEl) this.miniEl.style.display = 'none'; return; }
     }
     // (a phone held upright: the card is fitted to the width and sits in the middle (the owner allows that: 2026-12-03); main.js
     // arbitrateNotes nudges it up or down (cardNudge) when something else of the HUD would be under it)
     let oy = this.cardNudge || 0;
     if (!this.vr && this.camera.aspect < 1) { const hh = 0.75 * Math.tan(THREE.MathUtils.degToRad(this.camera.fov / 2)), hw = hh * this.camera.aspect, fit = Math.min(1, 0.94 * 2 * hw / (0.62 * 1.15));
       sc *= fit; }
-    if (this.cardSmall && !this.vr) {      // (someone else's: pinned under the eat meter; it fades and grows in there, no overshoot, so never past its box)
-      const pin = this.cardPin, pop = Math.min(1, t / 0.3), e = 1 - (1 - pop) ** 3, out = this.cardOut >= 0 ? Math.min(1, this.cardOut / 0.35) : 0;
-      if (!pin) { c.material.opacity = 0; c.scale.setScalar(1e-3); return; }
-      const s = pin.s * (0.85 + 0.15 * e) * (1 - out * 0.3); c.position.set(pin.x, pin.y, -0.75); c.rotation.set(0, 0, 0); c.scale.set(s, s, s); c.material.opacity = Math.min(e, 1 - out); return; }
+    if (this.cardSmall) {      // (someone else's: on the page, where main.js put it (placeMini); it fades and grows in there from its corner, never past its box)
+      const el = this.miniEl, pop = Math.min(1, t / 0.3), e = 1 - (1 - pop) ** 3, out = this.cardOut >= 0 ? Math.min(1, this.cardOut / 0.35) : 0; c.visible = false;
+      if (el) { el.style.opacity = this.cardPin ? String(Math.min(e, 1 - out)) : '0'; el.style.transform = `scale(${(0.9 + 0.1 * e) * (1 - out * 0.1)})`; }
+      return; }
     c.position.set(x, y * 0.9 + oy, -0.75); c.rotation.set(0, 0, rot); c.scale.set(sc * sx, sc, sc); c.material.opacity = op;
     // Oliver's: the camera flash going off first (a white screen fading)
     if (this.cardFlash > 0 && !this.vr) { this.cardFlash = Math.max(0, this.cardFlash - dt * 2.2); if (!this.flashEl) { const f = document.createElement('div'); f.style.cssText = 'position:fixed;inset:0;background:#fff;pointer-events:none;z-index:19;opacity:0;transition:none'; document.body.appendChild(f); this.flashEl = f; } this.flashEl.style.opacity = this.cardFlash; }
   }
+  // SOMEONE ELSE'S ATTACK, IN A ROOM (the owner, 2.31.335: smaller, under the eat meter; and then: no tagline, no name chip,
+  // the one getting it in red, crisp): a card made of the page itself, not a picture, so its words and icon are drawn sharp
+  // at the phone's own resolution. The attack's line, with their real name in red with a dark edge, wrapping (a long name
+  // breaks where it must) and shrinking to fit. main.js smallCardSpot finds it a place (miniFit, placeMini)
+  showMini(th, color, icon, title, vs) {
+    let el = this.miniEl;
+    if (!el) { el = this.miniEl = document.createElement('div'); el.id = 'atk-mini'; document.body.appendChild(el);
+      const st = document.createElement('style'); st.textContent = `#atk-mini{position:fixed;left:0;top:0;z-index:17;pointer-events:none;display:none;box-sizing:border-box;align-items:center;gap:7px;padding:5px 9px 5px 5px;border-radius:12px;border:2.5px solid #f0b440;box-shadow:0 3px 0 rgba(0,0,0,.45);transform-origin:0 0;font-family:${FONT};font-weight:900;color:#fff;letter-spacing:.01em}
+#atk-mini .am-ic{flex:0 0 auto;width:34px;height:34px;border-radius:50%;display:flex;align-items:center;justify-content:center;font-size:24px;line-height:1;box-shadow:inset 0 0 0 2px rgba(27,20,51,.85)}
+#atk-mini .am-tx{flex:1 1 auto;min-width:0;line-height:1.12;overflow-wrap:anywhere;text-shadow:0 0 2px #111,1px 1px 0 #111,-1px -1px 0 #111,1px -1px 0 #111,-1px 1px 0 #111,0 2px 0 #111}
+#atk-mini .am-nm{color:#ff2d3d;text-shadow:0 0 3px #000,1.5px 1.5px 0 #000,-1.5px -1.5px 0 #000,1.5px -1.5px 0 #000,-1.5px 1.5px 0 #000,0 2px 0 #000}`;
+      document.head.appendChild(st); }
+    const esc = (x) => String(x).replace(/[&<>"]/g, (ch) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[ch]);
+    const MARK = '\u0001', parts = aimAt(title, MARK).split(MARK), nm = `<span class="am-nm">${esc(String(vs).toUpperCase())}</span>`;
+    el.style.background = `linear-gradient(160deg, ${th.bg ? th.bg[0] : shade(color, 1.25)}, ${th.bg ? th.bg[1] : shade(color, 0.7)})`; el.style.borderColor = th.edge || '#f0b440';
+    el.innerHTML = `<div class="am-ic" style="background:${th.badgeCol || '#fff3b0'};color:#1b1433">${esc(icon || '!')}</div><div class="am-tx">${parts.map(esc).join(nm)}</div>`;
+    try { window.Icons && window.Icons.fix(el); } catch (e) {}      // (the icon as its drawing, now: sharp at any size)
+    el.style.display = 'flex'; el.style.opacity = '0'; this.miniSeq = (this.miniSeq || 0) + 1;
+    this.cardTh = th; this.cardT = 0; this.cardOut = -1; this.card.visible = false; this.cardPartT = 0; this.cardFlash = 0; this.cardSmall = true; this.cardPin = null;
+  }
+  // the little card at w px wide, its words shrunk till they fit in three lines: -> its height in px
+  miniFit(w) {
+    const el = this.miniEl, tx = el && el.querySelector('.am-tx'); if (!tx) return 0; el.style.width = Math.round(w) + 'px';
+    for (let f = 15; f >= 10; f--) { tx.style.fontSize = f + 'px'; if (tx.scrollHeight <= f * 1.12 * 3 + 2 && tx.scrollWidth <= tx.clientWidth + 1) break; }
+    return el.offsetHeight;
+  }
+  placeMini(r) { const el = this.miniEl; if (!el) return; this.miniFit(r.x1 - r.x0); el.style.left = Math.round(r.x0) + 'px'; el.style.top = Math.round(r.y0) + 'px'; this.cardPin = r; }
   // a marker over the player being attacked (multiplayer, on everyone else's screen): a red target and "OLIVER"
   markTarget(getPos, name, color = '#ff1744', dur = 7) {
     if (!this.tgt) { const cv = document.createElement('canvas'); cv.width = 256; cv.height = 300; this.tgtCv = cv; this.tgtTex = new THREE.CanvasTexture(cv); this.tgtTex.colorSpace = THREE.SRGBColorSpace;
@@ -222,7 +248,7 @@ export class AttackFX {
     this.items.push({ obj, t: 0, dur, update, parent: this.scene, base: obj.position.clone() });
     return obj;
   }
-  removeAll() { if (this.cardParts) { for (const p of this.cardParts) { this.camera.remove(p.s); p.s.material.dispose(); } this.cardParts = []; } if (this.tgt) this.tgt.visible = false; if (this.flashEl) this.flashEl.style.opacity = 0; for (const it of this.items) it.parent.remove(it.obj); this.items = []; for (const p of this.parts) this.scene.remove(p.sprite); this.parts = []; this.endCutscene(); }
+  removeAll() { if (this.miniEl) { this.miniEl.style.display = 'none'; this.cardSmall = false; } if (this.cardParts) { for (const p of this.cardParts) { this.camera.remove(p.s); p.s.material.dispose(); } this.cardParts = []; } if (this.tgt) this.tgt.visible = false; if (this.flashEl) this.flashEl.style.opacity = 0; for (const it of this.items) it.parent.remove(it.obj); this.items = []; for (const p of this.parts) this.scene.remove(p.sprite); this.parts = []; this.endCutscene(); }
 
   // ---------------------------------------------------------------- particles
   notes(pos, n = 1) {

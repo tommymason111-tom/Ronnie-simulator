@@ -2587,14 +2587,17 @@ function smallCardSpot() {
   // (not the ATTACK IN PROGRESS pill: the same attack's news, it steps out of sight while the card's on it, as it does for your own)
   const na = attackFx.cdEl && attackFx.cdEl.getBoundingClientRect(), isPill = (q) => na && Math.abs(q.x0 - na.left) < 1 && Math.abs(q.y0 - na.top) < 1 && Math.abs(q.x1 - na.right) < 1;
   const W = viewW(), H = viewH(), m = player.wrist && player.wrist.visible ? wristBox() : null, obs = noteObstacles().filter(q => !isPill(q)), GAP = 8;
-  const ppm = H / (2 * Math.tan(camera.fov * Math.PI / 360) * 0.75), left = Math.max(8, m ? m.x0 : 8), top = Math.max(8, m ? m.y1 + GAP : 8);
-  const mid = { x0: W * 0.3, x1: W * 0.7, y0: H * 0.3, y1: H * 0.7 };
+  // (it's the page's own: sized by its words, so worked out again only when something round it has changed)
+  const rk = (q) => q ? [q.x0, q.y0, q.x1, q.y1].map(Math.round).join(',') : '-', key = [W, H, attackFx.miniSeq, rk(m), ...obs.map(rk)].join('|'), C = smallCardSpot.c;
+  if (C && C.key === key) return C.R;
+  const left = Math.max(8, m ? m.x0 : 8), top = Math.max(8, m ? m.y1 + GAP : 8), mid = { x0: W * 0.3, x1: W * 0.7, y0: H * 0.3, y1: H * 0.7 };
+  let R = null;
   // (right under the meter first, as big as fits there; only if nothing fits there, further down the edge)
-  for (const slack of [36, H]) for (let w = Math.min(W * 0.6, 400); w >= 96; w *= 0.9) { const h = w * 0.254 / 0.62;
+  find: for (const slack of [36, H]) for (let w = Math.min(W * 0.52, 290); w >= 130; w *= 0.9) { const h = attackFx.miniFit(w);
     for (let y = top; y + h <= H - 8 && y <= top + slack; y += 6) { const r = { x0: left, x1: left + w, y0: y, y1: y + h };
       if (noteHit(r, mid, 0) || (m && noteHit(r, m, GAP - 1)) || obs.some(q => noteHit(r, q, 4))) continue;
-      return { r, pin: { x: (left + w / 2 - W / 2) / ppm, y: (H / 2 - (y + h / 2)) / ppm, s: w / (0.62 * ppm) } }; } }
-  return null; }
+      R = { r }; break find; } }
+  smallCardSpot.c = { key, R }; return R; }
 function arbitrateNotes(dt = 1 / 60) {
   { const ft = player.flatMode && !renderer.xr.isPresenting ? Math.tan(camera.fov * Math.PI / 360) : 0; for (const c of Character.ALL) if (c.bubble) c.bubble.userData.fovT = ft; }
   // (whose speech bubbles show at all: only those you can see, faded in and out: bubblesight.js)
@@ -2605,7 +2608,7 @@ function arbitrateNotes(dt = 1 / 60) {
   const placed = [], card = attackFx.card && attackFx.card.visible && attackFx.card.parent && attackFx.card.parent.visible; let cardR = null;
   if (!player.flatMode || renderer.xr.isPresenting) { if (banner.visible && card) { banner.visible = false; bannerT = 0; } bubbleDom(Character.ALL, talk, null); return; }      // (in a headset too: the card and a banner are in the same place in front of you)
   const notes3d = [];      // (the 3D notes' boxes: a bubble's page picture never sits over one, its sprite's drawn under it there: bubbledom.js)
-  if (card && attackFx.cardSmall) { const R = smallCardSpot(); attackFx.cardPin = R ? R.pin : null; if (R) { placed.push(R.r); notes3d.push(R.r); cardR = R.r; } }      // (someone else's attack: under the eat meter)
+  if (attackFx.cardSmall && attackFx.cardT >= 0 && player.flatMode && !renderer.xr.isPresenting) { const R = smallCardSpot(); if (R) { if (attackFx.cardPin !== R.r) attackFx.placeMini(R.r); placed.push(R.r); cardR = R.r; } else attackFx.cardPin = null; }      // (someone else's attack: under the eat meter)
   else if (card) { if (banner.visible) { banner.visible = false; bannerT = 0; } const h = document.getElementById('hint'); if (h && h.classList.contains('on')) h.classList.remove('on');
     // (the card may sit in the middle, but never on anything: if it would be, it slides up or down to the nearest clear place)
     let r = meshBox(attackFx.card); const now = r;
@@ -2668,7 +2671,7 @@ function noteRects() {
     out.push({ k, x0: c[0] - w * ppm / 2, x1: c[0] + w * ppm / 2, y0: c[1] - h * ppm / 2, y1: c[1] + h * ppm / 2 }); };
   const mesh = (k, m) => { if (!m || !visibleUp(m) || (m.material && m.material.opacity < 0.2)) return; const r = meshBox(m); if (r) out.push({ k, ...r }); };
   if (banner.visible) sprite('banner', banner, banner.scale.x, banner.scale.y);
-  mesh('attack card', attackFx.card); if (attackFx.cdMesh && player.flatMode === false) mesh('countdown', attackFx.cdMesh);
+  mesh('attack card', attackFx.card); { const e = attackFx.miniEl; if (e && e.style.display !== 'none' && +e.style.opacity > 0.2) { const q = e.getBoundingClientRect(); out.push({ k: 'attack card', x0: q.left, y0: q.top, x1: q.right, y1: q.bottom }); } } if (attackFx.cdMesh && player.flatMode === false) mesh('countdown', attackFx.cdMesh);
   for (const w of words.live) if (w.t / w.life < 0.85) sprite('word', w.s, w.s.scale.x * 0.92, w.s.scale.y * 0.8);      // (the text in the picture, not its empty margins)
   for (const c of Character.ALL) if (c.bubble && c.bubble.visible) sprite('speech ' + c.id, c.bubble, c.bubble.scale.x * BOX_FW, c.bubble.scale.y * BOX_FH);
   if (player.wrist && player.wrist.visible && player.flatMode && visibleUp(player.wrist)) { const r = wristBox(); if (r) out.push({ k: 'eat meter', ...r }); }
