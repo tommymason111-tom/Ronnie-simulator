@@ -22,6 +22,12 @@
 //                                turn, and `s`: the kits' held-prop offsets were laid out on an average hand 0.178m from
 //                                wrist to middle fingertip, so they're scaled by the character's own hand against it
 //   handPoint(rag, side, p, out) a point of the hand's bind pose (model metres) where it is now (world, undrawn)
+//   skinTone(rag)                one person's skin head to toe: the scans' arms and hands were photographed (or made)
+//                                apart from their faces, in another light, so their skin came out another colour (Harry's
+//                                rosy hands under a pale grey face, Ronnie's pink hands under a tanned one). Measured once
+//                                per model from his own texture: the face's skin against the hands', and the arms' skin
+//                                brought to the face's in the material (ragdoll.js: a gain per colour, on skin-coloured
+//                                texels only, eased over the joints by the skin weights). No colour is picked by hand
 import * as THREE from 'three';
 
 // how far each digit curls for each hand shape (0 straight .. 1 a tight fist). The thumb's curl swings it across the
@@ -91,6 +97,69 @@ export function anatomy(rag) {
   }
   const who = rag.who || rag.modelKey || null;
   return (rag.anatomy = Object.assign({ mesh: rag.mesh, who }, A, STATIC[who] || {}));
+}
+
+// ------------------------------------------------------------------ one skin tone, head to toe
+// (sRGB 0-255 -> linear 0-1)
+const lin = (c) => { c /= 255; return c <= 0.04045 ? c / 12.92 : Math.pow((c + 0.055) / 1.055, 2.4); };
+// skin, not a sleeve, a watch, hair or a shadow: reddish, not grey, black or an orange jacket (emotes.js skinColour's test)
+const skinLike = (r, g, b) => r > 35 && r >= g && g >= b * 0.95 && b / r > 0.28 && g / r > 0.45 && g / r < 0.93;
+// the skin's colour from a set of texels: the lighter part of them (not the stubble, brows, creases and shadows baked in), linear
+function skinStat(S) {
+  if (S.length < 12) return null; S.sort((p, q) => p[0] + p[1] + p[2] - q[0] - q[1] - q[2]);
+  const a = Math.floor(S.length * 0.35), b = Math.max(a + 1, Math.floor(S.length * 0.8)), o = [0, 0, 0];
+  for (let i = a; i < b; i++) for (let k = 0; k < 3; k++) o[k] += lin(S[i][k]);
+  return o.map(x => x / (b - a));
+}
+const TONE = new WeakMap();
+export function skinTone(rag) {
+  const mesh = rag && rag.mesh, geo = mesh && mesh.geometry; if (!geo || !rag.parts || !rag.list) return null;
+  let T = TONE.get(geo); if (T !== undefined) return T; T = null;
+  try {
+    const img = mesh.material.map && mesh.material.map.userData && mesh.material.map.userData.thumb, uv = geo.attributes.uv, pos = geo.attributes.position, nrm = geo.attributes.normal;
+    const si = geo.attributes.skinIndex, sw = geo.attributes.skinWeight;
+    if (img && uv && pos && nrm && si && sw) {
+      const N = img.width, c = document.createElement('canvas'); c.width = c.height = N; const g = c.getContext('2d', { willReadFrequently: true }); g.drawImage(img, 0, 0, N, N);
+      const d = g.getImageData(0, 0, N, N).data, flip = mesh.material.map.flipY !== false;
+      const texAt = (uu, vv) => { const x = Math.min(N - 1, Math.max(0, Math.floor(uu * N))), y = Math.min(N - 1, Math.max(0, Math.floor((flip ? 1 - vv : vv) * N))), k = (y * N + x) * 4; return [d[k], d[k + 1], d[k + 2]]; };
+      const coarse = (j) => (rag.coarseOf ? rag.coarseOf(j) : j), at = (n) => rag.parts[n] ? rag.list.indexOf(rag.parts[n]) : -2;
+      const head = at('head'), bones = mesh.skeleton ? mesh.skeleton.bones : [], arm = new Map();
+      // (the arm's bones: by name in a rig (its twist bones too), the ragdoll's arm parts in a plain body)
+      const isArm = (j) => { const c = coarse(j); let k = arm.get(c); if (k === undefined) { const b = bones[c], n = b && b.name || '', pn = rag.list[c] && rag.list[c].def.name;
+        k = /^(upperarm|forearm|lowerarm|hand|fingers|middle|thumb|index|ring|pinky|elbow|wrist)/i.test(n) || /^[ul]Arm[LR]$/.test(pn || ''); arm.set(c, k); } return k; };
+      // (the face: the front of the head from the chin to the brows (hair, brows, eyes and a cap's peak aren't skin-coloured
+      // and are left out by the colour test; stubble and shadows by taking the lighter middle of what's left))
+      const hd = rag.parts.head.def, hy0 = hd.a.y, hh = (hd.b ? hd.b.y : hy0 + 0.25) - hy0, fy0 = hy0 + 0.08 * hh, fy1 = hy0 + 0.6 * hh, fz = hd.a.z;
+      const face = [], hand = [], w = new Float32Array(pos.count), v = new THREE.Vector3(), u = new THREE.Vector3(), HN = [];
+      for (const S of ['L', 'R']) { const side = 'lArm' + S, D = rag.digits && rag.digits[side], ax = rag.handAxes && rag.handAxes[side]; if (D || ax) HN.push({ wr: (D ? D.wrist : ax.wrist), al: (D ? D.along : ax.along).clone().normalize(), pa: (D ? D.palm : ax.palm).clone().normalize(), HL: D ? D.HL : 0.18 }); }
+      const n = new THREE.Vector3();
+      const reg = new Uint8Array(pos.count);      // (1 the face, 2 the back of a hand)
+      for (let i = 0; i < pos.count; i++) {
+        // (the arm's share of this point of skin: its skin weights on the arm's bones, so the change eases in over the
+        // shoulder and never stops at a line)
+        let a = 0; for (let k = 0; k < 4; k++) { const wk = sw.getComponent(i, k); if (wk > 0 && isArm(si.getComponent(i, k))) a += wk; } w[i] = a;
+        if (coarse(si.getX(i)) === head && sw.getX(i) > 0.8 && nrm.getZ(i) > 0.3) { const y = pos.getY(i); if (y > fy0 && y < fy1 && pos.getZ(i) > fz) reg[i] = 1; continue; }
+        if (a > 0.9) { v.fromBufferAttribute(pos, i); for (const H of HN) { const t = u.copy(v).sub(H.wr).dot(H.al); if (t > 0.01 && t < H.HL && v.distanceTo(H.wr) < H.HL && n.fromBufferAttribute(nrm, i).dot(H.pa) < -0.3) { reg[i] = 2; break; } } }      // (the back of the hand: palms are lighter)
+      }
+      // (the texture over each triangle of those, not only at its corners: a face has few corners and many texels)
+      const ix = geo.index, nt = ix ? ix.count / 3 : pos.count / 3, BC = [[1 / 3, 1 / 3], [0.6, 0.2], [0.2, 0.6], [0.2, 0.2], [0.45, 0.45], [0.1, 0.45], [0.45, 0.1]];
+      for (let t = 0; t < nt; t++) {
+        const a0 = ix ? ix.getX(t * 3) : t * 3, a1 = ix ? ix.getX(t * 3 + 1) : t * 3 + 1, a2 = ix ? ix.getX(t * 3 + 2) : t * 3 + 2, R = reg[a0] || reg[a1]; if (!R || (reg[a0] === R) + (reg[a1] === R) + (reg[a2] === R) < 2) continue;
+        for (const [b1, b2] of BC) { const b0 = 1 - b1 - b2, uu = uv.getX(a0) * b0 + uv.getX(a1) * b1 + uv.getX(a2) * b2, vv = uv.getY(a0) * b0 + uv.getY(a1) * b1 + uv.getY(a2) * b2;
+          const c0 = texAt(uu, vv); if (skinLike(c0[0], c0[1], c0[2])) (R === 1 ? face : hand).push(c0); }
+      }
+      const F = skinStat(face), Hd = skinStat(hand);
+      if (F && Hd) {
+        // (the colour's balance in full (the scans' white balance: rosy hands under a grey face); its brightness only a
+        // little (baked-in light and shade differ from part to part of a scan, and a face is lit from above))
+        const lum = (c) => 0.2126 * c[0] + 0.7152 * c[1] + 0.0722 * c[2], lr = lum(F) / Math.max(1e-4, lum(Hd)), lk = Math.min(1.15, Math.max(0.87, lr));
+        const gain = F.map((x, k) => Math.min(1.25, Math.max(0.8, x / Math.max(1e-4, Hd[k]) / lr)) * lk);
+        T = { face: F, hand: Hd, gain, n: [face.length, hand.length] };
+        geo.setAttribute('aTone', new THREE.BufferAttribute(w, 1));
+      }
+    }
+  } catch (e) { console.warn('skin tone', e); T = null; }
+  TONE.set(geo, T); return T;
 }
 
 // ------------------------------------------------------------------ posing the character's own hand

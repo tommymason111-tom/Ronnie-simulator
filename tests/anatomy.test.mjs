@@ -37,10 +37,23 @@ export default async function () {
           if (!(H.forearmR > 0.02)) bad.push(`${S}: no forearm measured (${H.forearmR})`);
           if (an.sleeves === 'short' && !(H.forearmR >= H.wristR * 0.95)) bad.push(`${S}: forearm (${H.forearmR.toFixed(4)}) thinner than the wrist (${H.wristR.toFixed(4)})`);
           const ha = rag.handAxes[side]; if (D && ha.palm.dot(D.palm) < 0.9) bad.push(`${S}: handAxes palm ${ha.palm.toArray().map(x => x.toFixed(2))} isn't the scan's ${D.palm.toArray().map(x => x.toFixed(2))}`); }
+        // (one skin head to toe, js/anatomy.js skinTone: measured from his own texture, the arms' skin brought to the face's in his
+        // material, nothing on the head touched, the change within what a scan's white balance can be out by)
+        let toneInfo = null; { const T = A.skinTone(rag), at = rag.mesh.geometry.attributes.aTone, u = rag.paint && rag.paint.uToneGain;
+          if (!T) bad.push('no skin tone measured');
+          else {
+            if (T.n[0] < 100 || T.n[1] < 100) bad.push(`skin tone from too few texels (face ${T.n[0]}, hands ${T.n[1]})`);
+            if (!T.gain.every(g => g >= 0.69 && g <= 1.44)) bad.push(`skin tone gain ${T.gain.map(g => g.toFixed(2))}`);
+            if (!u || T.gain.some((g, k) => Math.abs(u.value.getComponent(k) - g) > 1e-6)) bad.push('the material has no skin-tone gain');
+            if (!at) bad.push('no arm skin weights (aTone)');
+            else { const si = rag.mesh.geometry.attributes.skinIndex, hi = rag.list.indexOf(rag.parts.head); let onHead = 0, arms = 0;
+              for (let i = 0; i < at.count; i++) { const v = at.getX(i); if (rag.coarseOf(si.getX(i)) === hi && v > 0.01) onHead++; if (v > 0.9) arms++; }
+              if (onHead) bad.push(`${onHead} points of the head's skin would be re-toned`); if (arms < 200) bad.push(`only ${arms} points of arm skin`); }
+            toneInfo = T.gain.map(g => +g.toFixed(2)); } }
         const handMeshes = () => { let n = 0; RS.scene.traverse(o => { if (o.isMesh && /handMeshNode|^hand_?model/i.test(o.name || '')) n++; }); return n; };
         const n0 = handMeshes(), scales = (rag) => { let worst = 0; for (const S of ['L', 'R']) { const bn = rag.bones[rag.handBone['lArm' + S]]; if (bn) worst = Math.max(worst, Math.abs(bn.scale.x - 1), Math.abs(bn.scale.y - 1), Math.abs(bn.scale.z - 1)); } return worst; };
         const finite = () => rag.bones.every(bn => [bn.position.x, bn.position.y, bn.position.z, bn.quaternion.w].every(Number.isFinite));
-        const info = { HL: +an.hands.R.HL.toFixed(3), wristR: +an.hands.R.wristR.toFixed(4), forearmR: +an.hands.R.forearmR.toFixed(4) };
+        const info = { HL: +an.hands.R.HL.toFixed(3), wristR: +an.hands.R.wristR.toFixed(4), forearmR: +an.hands.R.forearmR.toFixed(4) }; info.tone = toneInfo;
         const emotes = ['finger', ...(ch === 'harry' ? ['swipe'] : [])];
         for (const id of emotes) {
           const q0 = ['L', 'R'].map(S => rag.handPose['lArm' + S].q.clone());      // (the rest of the game's own wrist turn (the idle's): what it goes back to)
