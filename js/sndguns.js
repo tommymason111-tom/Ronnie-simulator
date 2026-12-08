@@ -43,14 +43,19 @@ function fpGrips(id) {
   const long = kind ? kind !== 'cup' : M.fore.z < -0.08;
   const frame = (o, at) => { if (o) { o.updateMatrix(); return o.matrix.clone(); } return new THREE.Matrix4().makeTranslation(at.x, at.y, at.z); };
   // (the gun as seen from the grip's frame: what the fit's done against)
-  const surf = (F) => () => { const w = new THREE.Group(), g = newGun(id); F.clone().invert().decompose(g.position, g.quaternion, g.scale); w.add(g); w.updateMatrixWorld(true); return w; };
+  // (for the other hand, without the magazine: the minigun's ammo box beside its front grip had the hand fitted to the
+  // box's far side, 17cm off the grip, the arm bent double)
+  const surf = (F, noMag) => () => { const w = new THREE.Group(), g = newGun(id), pm = noMag && g.userData.parts && g.userData.parts.mag; if (pm) pm.removeFromParent();
+    F.clone().invert().decompose(g.position, g.quaternion, g.scale); w.add(g); w.updateMatrixWorld(true); return w; };
   const fR = frame(N.grip_R, new THREE.Vector3(0, -0.035, 0.008)), R = makeGrip('sd:' + fk + ':R', tw && tw.R ? defineGrip('fp_sd_R_' + fk, 'trigger', { ...GRIP_R, ...tw.R }) : GRIP_R, surf(fR), fR);
   let L = null;
   if (long) { const fL = frame(nL, M.fore), v = kind === 'vgrip';
-    // (the thumb along the side of a handguard, pointing forward; bent onto the top of a vertical grip, by the rail)
-    const sp = v ? { abs: [0, 0, 0], m1: ['+y', 'w'], m2: ['-x', '-n'], spread: [0, 0, 1, 2], dig: ['top', 'close', 'close', 'close', 'close'] }
-      : { abs: [0, 0, 0], m1: ['-z', 'w'], m2: ['-y', '-n'], spread: [0, 0, 2, 4], dig: ['side', 'close', 'close', 'close', 'close'] };
-    L = makeGrip('sd:' + fk + ':L', defineGrip('fp_sd_L_' + fk, (tw && tw.L && tw.L.fam) || 'wrap', { ...sp, ...(tw && tw.L) }), surf(fL), fL); }
+    // (the palm on the grip's left side, the thumb bent onto its top by the rail. Round a handguard or a pump too, the
+    // fingers up and forward over it: the forearm then rises to it from under the gun, one straight line like a
+    // pistol's other arm, hardly rolled. Held from under, palm up, the forearm came in flat from the left, rolled
+    // 145 degrees so its skin twisted, the owner's 'bent and squiggly' arm, 2.31.363)
+    const sp = { abs: [0, 0, 0], m1: ['+y', 'w'], m2: ['-x', '-n'], spread: [0, 0, 1, 2], dig: ['top', 'close', 'close', 'close', 'close'], ...(v ? {} : { tilt: 20 }) };
+    L = makeGrip('sd:' + fk + ':L', defineGrip('fp_sd_L_' + fk, (tw && tw.L && tw.L.fam) || 'wrap', { ...sp, ...(tw && tw.L) }), surf(fL, true), fL); }
   return (FPG[fk] = { R, L, long });
 }
 const _aimRc = new THREE.Raycaster(), _aimXY = new THREE.Vector2(), _q = new THREE.Quaternion(), _qi = new THREE.Quaternion(), _q2 = new THREE.Quaternion(), _e = new THREE.Euler(), _v = new THREE.Vector3(), _w = new THREE.Vector3(), _m4 = new THREE.Matrix4(), _up = new THREE.Vector3(0, 1, 0);
@@ -405,6 +410,16 @@ export const GUNSYS = {
     const vm = new THREE.Group(); vm.name = 'sd view model'; const g = newGun(this.my.gun), ch = SQUAD[this.net.char || 'ronnie'], skin = (ch && ch.look && ch.look.skin) || 0xf1c3a5, hg = handGeos(skin, SLEEVE[me ? me.team : 'R'] || 0xff5a3d);
     const rH = new THREE.Mesh(hg.r, vcLambert), lH = new THREE.Mesh(hg.l, vcLambert), lHold = new THREE.Group(); rH.name = 'right hand'; lH.name = 'left hand'; rH.userData.fpSkip = lH.userData.fpSkip = true;      /* (never in your own arms' view: fparms.js fpify) */ g.add(rH); g.add(lHold); lHold.add(lH);
     const shell = new THREE.Mesh(beanShellGeo(), vcPhong); shell.visible = false; shell.position.set(0.0, 0.0, -0.03); lHold.add(shell);
+    // (a launcher's rocket or a crossbow's bolt in the hand that loads it, not a shotgun shell: the gun's own one, its
+    // 'mag' part, set in the hand so that it's where it rests on the gun as the hand gets to the gun (weapons/anim.js:
+    // the hand rises to 2cm over magAt), where the gun's own takes over)
+    const GG = GUN[this.my.gun], PM = g.userData.parts && g.userData.parts.mag, gM = g.userData.model; let heldMag = null;
+    if (PM && GG && GG.rtype === 'shell' && GG.id !== 'beans' && gM && gM.magAt) { const rp = (g.userData.rest && g.userData.rest.mag) || PM.position;
+      heldMag = PM.clone(true); heldMag.visible = false; heldMag.rotation.set(0, 0, 0); heldMag.position.set(rp.x - gM.magAt.x - 0.01, rp.y - gM.magAt.y - 0.02, rp.z - gM.magAt.z - 0.02); lHold.add(heldMag);
+      // (its middle and half its height, its own frame: your own hand holds it there, from under it: fpHands)
+      const bb = new THREE.Box3(), mI = new THREE.Matrix4(); heldMag.updateMatrixWorld(true); mI.copy(heldMag.matrixWorld).invert();
+      heldMag.traverse(o => { if (o.isMesh && o.geometry) { if (!o.geometry.boundingBox) o.geometry.computeBoundingBox(); bb.union(o.geometry.boundingBox.clone().applyMatrix4(new THREE.Matrix4().multiplyMatrices(mI, o.matrixWorld))); } });
+      heldMag.userData.base = heldMag.position.clone(); heldMag.userData.mid = bb.isEmpty() ? new THREE.Vector3() : bb.getCenter(new THREE.Vector3()); heldMag.userData.ry = bb.isEmpty() ? 0.02 : (bb.max.y - bb.min.y) / 2; }
     const fl = this.mkFlash(); g.add(fl);
     // (planting and defusing: the bomb, or the pliers, in your hands instead)
     if (!pliers) pliers = pliersGeo();
@@ -414,7 +429,7 @@ export const GUNSYS = {
     // (your own character's arms and hands hold it instead: fparms.js. The gun's drawn through their lens, at its real size)
     // (once they're built: the old hands until then)
     const fpWant = !FP_OFF && !!fpArms.use(this.net.char || 'ronnie');
-    vm.userData = { gun: this.my.gun, food: foodGuns(), team: me ? me.team : null, g, rH, lH, lHold, shell, flash: fl, actG, bomb, pl, aH, sway: new THREE.Vector2(), swayV: new THREE.Vector2(), bob: 0, kick: 0, fpWant, fpOn: false };
+    vm.userData = { gun: this.my.gun, food: foodGuns(), team: me ? me.team : null, g, rH, lH, lHold, shell, heldMag, flash: fl, actG, bomb, pl, aH, sway: new THREE.Vector2(), swayV: new THREE.Vector2(), bob: 0, kick: 0, fpWant, fpOn: false };
     vm.userData.fp = true; P.camera.add(vm); this.vm = vm;      // (fp: first-person, hidden while you watch your own emote: main.js fpHide)
     this.fpSwitch();
   },
@@ -492,9 +507,16 @@ export const GUNSYS = {
     g.position.set(hx + (ax - hx) * k + bx + sw.x * 0.5 - iy * 0.06, hy + (ay - hy) * k + by + br + sw.y * 0.5 - draw * 0.22 - pp.tilt * 0.02 + pp.lift * 0.02 - this.vmPut * 0.35, hz + (az - hz) * k + kz + iy * 0.03);
     g.rotation.set(kr - draw * 0.9 + pp.tilt * 0.3 + pp.lift + sw.y * 1.2 + iy * 0.15 + (fpOn ? hip.rx : V.rx ?? 0.02) * (1 - k) + arx * k - this.vmRun * 0.55, hry * (1 - k) + sw.x * 1.5 + iy * 1.1 + this.vmRun * 0.5, pp.roll * 0.8 + pp.tilt * 0.25 + ir * 0.45 - sw.x * 0.6 + hrz * (1 - k), 'XYZ');
     g.scale.setScalar(sc); g.visible = !scoped && this.vmPut < 0.95;
+    // (a round that goes in out of your other hand's reach (a launcher's rocket, into its muzzle): the gun's brought back
+    // off your shoulder and turned towards that hand while it's loaded, as far as it needs. Worked out as the reload
+    // starts, from where the gun is then)
+    const rl = my.rl; if (fpOn && gq && rl && rl.k === 'shell' && rl.fpS == null) rl.fpS = this.fpLoadPull(g, M, gq, k);
+    const ps = fpOn && rl && rl.fpS > 0 ? rl.fpS * smooth(pp.tilt) : 0; if (ps > 0) { g.position.x += 0.02 * ps; g.position.z += 0.38 * ps; g.rotation.x -= 0.05 * ps; g.rotation.y += 0.15 * ps; }
     // the other hand: on the front of the gun, or doing the reload
     const hand = pp.hand || [M.fore.x, M.fore.y, M.fore.z]; U.lHold.position.lerp(_v.set(hand[0], hand[1], hand[2]), Math.min(1, dt * (pp.hand ? 22 : 12)));
-    U.lH.rotation.set(pp.hand ? -0.4 : 0, 0, pp.hand ? 0.3 : 0); U.shell.visible = !!pp.shell;
+    U.lH.rotation.set(pp.hand ? -0.4 : 0, 0, pp.hand ? 0.3 : 0); U.shell.visible = !!pp.shell && !U.heldMag; if (U.heldMag) U.heldMag.visible = !!pp.shell;
+    // (where they sit in the old hand: your own hand moves them each frame, fparms.js carry)
+    U.shell.position.set(0, 0, -0.03); U.shell.quaternion.identity(); U.shell.scale.setScalar(1); if (U.heldMag) { U.heldMag.position.copy(U.heldMag.userData.base); U.heldMag.quaternion.identity(); U.heldMag.scale.setScalar(1); }
     // the muzzle flash
     const fl = U.flash, fk = (t - (this.flashT ?? -9)) / 0.05, fs = fpFlash(G); fl.visible = fk >= 0 && fk < 1 && !scoped && fs > 0; if (fl.visible) { fl.position.copy(M.muzzle); fl.rotation.set(0, 0, Math.random() * 6); fl.scale.setScalar(fs * (1.2 - fk * 0.5)); flashMat.color.setHex(G.tr || 0xffd890); }
     // planting (the bomb in your hands, going down, a finger on the keypad); defusing, you're lying at the laptop (snd.js bombTick)
@@ -503,11 +525,17 @@ export const GUNSYS = {
       U.bomb.visible = true; U.bomb.position.set(0, a.k === 'plant' ? -0.04 - pk * 0.12 : -0.16, 0); U.bomb.rotation.set(-0.4, 0, 0);      // (its screen and keypad towards you)
       U.pl.visible = a.k === 'defuse'; U.pl.position.set(0.06, 0.02, 0.18); U.pl.rotation.set(-0.9, 0, Math.sin(t * 14) * 0.25);
       U.aH.visible = !fpOn; if (a.k === 'plant') U.aH.position.set(0.02 + Math.sin(t * 7) * 0.02, 0.07 + Math.abs(Math.sin(t * 9)) * 0.03 - pk * 0.12, 0.16); else U.aH.position.set(0.07, 0.03, 0.3); U.aH.rotation.set(-1.1, 0.2, 0); }
-    if (fpOn) this.fpHands(U, g, gq, A, k, pp);
+    if (fpOn) this.fpHands(U, g, gq, A, k, pp, dt);
   },
   // your stance with a gun (fparms.js): the chest turned well round for a long gun (its front further out, the firing arm back along it: a straight wrist), and your body a little
   // further in front of your eyes than it really is (the gun and hands seen from further back: their real size and
   // shape, not filling the screen), less so aimed
+  // how far the gun's to come back for a round to go in by the other hand: 0 (it's in reach) .. 1 (a launcher's muzzle)
+  fpLoadPull(g, M, gq, k) {
+    const vm = this.vm, { st, off } = this.fpStance(gq, k), sL = fpArms.shoulder('L', st, off); if (!vm || !sL || !M.magAt) return 0;
+    vm.updateMatrix(); g.updateMatrix(); const p = new THREE.Vector3(M.magAt.x + 0.01, M.magAt.y + 0.02, M.magAt.z + 0.02).applyMatrix4(g.matrix).applyMatrix4(vm.matrix);
+    return clamp((p.distanceTo(sL) - fpArms.reach('L') * 0.9) / 0.4, 0, 1);
+  },
   fpStance(gq, k = 0) {
     const s = (window.__fpst && window.__fpst[gq.long ? 1 : 0]) || (gq.long ? { blade: 0.65, lean: 0.12 } : { blade: 0.1, lean: 0.06 });
     const o = window.__fpsh || [0, -0.05, -0.28], a = [0, -0.02, -0.12]; return { st: s, off: _fpOff.set(o[0] + (a[0] - o[0]) * k, o[1] + (a[1] - o[1]) * k, o[2] + (a[2] - o[2]) * k) };
@@ -525,14 +553,17 @@ export const GUNSYS = {
     const { st, off } = this.fpStance(gq), sL = fpArms.shoulder('L', st, off), sR = fpArms.shoulder('R', st, off); let d = d0;
     if (sL && sR) { const rL = fpArms.reach('L') * 0.9, rR = fpArms.reach('R') * 0.9, q = _q2.setFromEuler(_e.set(rx, ry, rz, 'XYZ')), at = new THREE.Vector3(), o = new THREE.Vector3();
       const fore = gq.long ? new THREE.Vector3(M.fore.x, M.fore.y, M.fore.z) : new THREE.Vector3(...FP_CUP);      // (a pistol: the left hand round the right)
-      const ok = (d) => { o.set(u * d - M.sight.x, v * d - M.sight.y, -d - M.sight.z); if (o.distanceTo(sR) > rR) return false;      // (the gun where poseVM puts it)
-        return at.copy(fore).applyQuaternion(q).add(o).distanceTo(sL) <= rL; };
+      // (each wrist where its fitted grip puts it, within 90% of the arm's length; till fitted, the palm's middle on it)
+      const wR = fpArms.wristOn('R', gq.R), wL = gq.long && gq.L ? fpArms.wristOn('L', gq.L) : null, aR = fpArms.armLen('R') * 0.9, aL = fpArms.armLen('L') * 0.9;
+      const ok = (d) => { o.set(u * d - M.sight.x, v * d - M.sight.y, -d - M.sight.z);      // (the gun where poseVM puts it)
+        if (wR ? at.copy(wR).applyQuaternion(q).add(o).distanceTo(sR) > aR : o.distanceTo(sR) > rR) return false;
+        return wL ? at.copy(wL).applyQuaternion(q).add(o).distanceTo(sL) <= aL : at.copy(fore).applyQuaternion(q).add(o).distanceTo(sL) <= rL; };
       if (!ok(d)) { let lo = 0.16, hi = d; for (let i = 0; i < 14; i++) { const m = (lo + hi) / 2; if (ok(m)) lo = m; else hi = m; } d = lo; } }
     return d;
   },
   // YOUR OWN HANDS (fparms.js): the right round the grip, the left on the front (or doing the reload), from where the gun
   // is this frame: nothing eases after it, so the arms, hands and gun are one picture. Planting: both on the bomb
-  fpHands(U, g, gq, A, k, pp) {
+  fpHands(U, g, gq, A, k, pp, dt = 1 / 60) {
     const vm = this.vm; vm.updateMatrix(); g.updateMatrix(); const gm = _m4.multiplyMatrices(vm.matrix, g.matrix), gr = _q.setFromRotationMatrix(gm);
     const cp = (x, y, z) => new THREE.Vector3(x, y, z).applyMatrix4(gm), cd = (x, y, z) => new THREE.Vector3(x, y, z).applyQuaternion(gr).normalize();
     if (A.visible && this.vmPut > 0.5) {      // (planting: a finger on the keypad, the other hand holding the bomb's side)
@@ -544,16 +575,39 @@ export const GUNSYS = {
     }
     if (!g.visible || !vm.visible || !this.fpReady()) return;
     fpArms.hold('R', { obj: g, grip: gq.R });
-    // (the reload's hand: where the gun's own animation has it this frame (poseParts' hand), not eased after it)
-    const M = g.userData.model, lp = pp && pp.hand ? _w.set(pp.hand[0], pp.hand[1], pp.hand[2]) : _w.set(M.fore.x, M.fore.y, M.fore.z), base = gq.long ? { obj: g, grip: gq.L, soft: !!(pp && pp.tilt > 0.02) }
+    // (the reload's hand: where the gun's own animation has it this frame (poseParts' hand). Once a rocket or a bolt is
+    // in, the hand's back on the gun's front, not left in the air while the reload ends)
+    const M = g.userData.model, HM = U.heldMag, back = !!(HM && pp && pp.on === 'shell' && !pp.shell), free = !!(pp && pp.hand && pp.on !== 'pump') && !back;
+    const lp = pp && pp.hand && !back ? _w.set(pp.hand[0], pp.hand[1], pp.hand[2]) : _w.set(M.fore.x, M.fore.y, M.fore.z), base = gq.long ? { obj: g, grip: gq.L, soft: !!(pp && pp.tilt > 0.02) }
       : { pos: cp(...FP_CUP), along: cd(0.3, -0.32, -0.9), palm: cd(1, 0.3, 0.12), curl: 0.72, on: true };      // (a pistol: the left hand round the right one)
-    // (working a pump: the hand as it holds it, slid with it)
-    if (gq.long && pp && pp.on === 'pump' && pp.hand) { fpArms.hold('L', { obj: g, grip: gq.L, slide: [lp.x - M.fore.x, lp.y - M.fore.y, lp.z - M.fore.z] }); const { st, off } = this.fpStance(gq, k); fpArms.stance(st); fpArms.shift(off.x, off.y, off.z); return; }
-    const away = gq.long || (pp && pp.hand) ? smooth((lp.distanceTo(_v.set(M.fore.x, M.fore.y, M.fore.z)) - 0.012) / 0.05) : 0;
+    // (the reload's hand can jump: from the gun's front to under the port for a round, from there to the next one, back to
+    // the pump. Your own hand gets there in a blink instead: each jump eased out (a critically damped spring, a long way
+    // a little slower), any steady move followed as it is. A jump from one spot on the gun to another (a pump started
+    // again) isn't: that hand's on it)
+    const J = U.fpJ || (U.fpJ = { o: new THREE.Vector3(), v: new THREE.Vector3(), last: lp.clone(), free: false, k: 0 }), jd = _v.copy(lp).sub(J.last);
+    if ((free || J.free) && jd.length() > Math.max(0.03, 1.5 * dt)) { J.o.sub(jd); J.w = clamp(24 * Math.sqrt(0.16 / Math.max(0.16, J.o.length())), 14, 24); } J.last.copy(lp); J.free = free;
+    if (J.o.lengthSq() + J.v.lengthSq() * 1e-3 > 1e-8) { const w = J.w || 24, e = Math.exp(-w * dt), c = _v.copy(J.v).addScaledVector(J.o, w); J.o.addScaledVector(c, dt).multiplyScalar(e); J.v.addScaledVector(c, -w * dt).multiplyScalar(e); lp.add(J.o); }
+    else { J.o.set(0, 0, 0); J.v.set(0, 0, 0); }
+    // (and the hand's hold turns from the gun's to the reload's (and back, once it's nearly there) over a moment as it goes)
+    const it = pp && pp.shell ? (HM || U.shell) : null; J.k = clamp(J.k + (free || it || J.o.length() > 0.01 ? dt : -dt) / 0.16, 0, 1); const kf = smooth(J.k);
     const { st, off } = this.fpStance(gq, k); fpArms.stance(st); fpArms.shift(off.x, off.y, off.z);
-    if (away > 0) { const at = { pos: cp(lp.x, lp.y - 0.025, lp.z + 0.01), along: cd(0, 0.15, -1), palm: cd(0.1, 1, 0.1), curl: 0.55 };      // (a spot out of reach (a magazine fetched from under the gun): as far as the arm goes, fparms.js)
-      fpArms.hold('L', away >= 1 ? at : { mix: { a: base, b: at, k: away } }); }
-    else fpArms.hold('L', base);
+    // (working a pump: the hand as it holds it, slid with it)
+    const pump = !!(gq.long && pp && pp.on === 'pump' && pp.hand), onG = pump ? { obj: g, grip: gq.L, slide: [lp.x - M.fore.x, lp.y - M.fore.y, lp.z - M.fore.z] } : base;
+    const away = kf;
+    if (!(away > 0)) { fpArms.hold('L', onG); return; }
+    // (a spot out of reach (a magazine fetched from under the gun): as far as the arm goes, fparms.js)
+    let at = { pos: cp(lp.x, lp.y - 0.025, lp.z + 0.01), along: cd(0, 0.15, -1), palm: cd(0.1, 1, 0.1), curl: 0.55 };
+    // (a round being loaded is in that hand: a shotgun's tin on the fingers; a launcher's rocket or a crossbow's bolt
+    // round its middle from under it, the fingers round it and the thumb to the front. It goes where the hand gets
+    // (fparms.js carry), never left in the air, then from the hand into its place as it goes in)
+    // (and held so after it's gone in, as the hand goes back to the gun's front)
+    let iat = null; if (HM && (it || back)) { const bs = HM.userData.base, md = HM.userData.mid, ry = HM.userData.ry || 0.02, x = lp.x + bs.x, y = lp.y + bs.y, z = lp.z + bs.z;
+      at = { pos: cp(x + md.x, y + md.y - ry - 0.012, z + md.z), along: cd(0.7, 0.1, -0.7), palm: cd(0, 1, 0), curl: clamp(0.85 - ry * 8, 0.5, 0.8) };
+      iat = new THREE.Matrix4().makeTranslation(x, y, z); }
+    if (it) { if (!iat) iat = new THREE.Matrix4().makeTranslation(lp.x, lp.y, lp.z - 0.03);
+      const rl = this.my.rl, u = rl && rl.k === 'shell' && rl.per > 0 ? ((this.clock - rl.t0 - rl.pre) % rl.per) / rl.per : 0;
+      fpArms.carry('L', it, at, iat.premultiply(gm), HM ? smooth((u - 0.5) / 0.22) : 0); }
+    fpArms.hold('L', away >= 1 ? at : { mix: { a: onG, b: at, k: away } });
   },
   // the headset: the gun on the right controller; the left hand on its front (holding grip) aims it with both
   poseVR(dt, G, h) {

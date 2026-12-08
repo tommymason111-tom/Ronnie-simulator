@@ -234,6 +234,10 @@ export class FPArms {
   stance(st) { this.want.stance = st; }      // (this frame: { blade, lean } radians: the chest turned and leant)
   // (this frame: the body moved this far from where your eyes put it, camera space: forward is -z)
   shift(x, y, z) { (this.want.off || (this.want.off = new THREE.Vector3())).set(x, y, z); }
+  // (this frame: something in a hand as it's loaded (a shell, a rocket, a bolt): it goes where the hand GETS, held as it
+  // would be by a hand at `w` ({ pos, along, palm }, camera space) with the thing at `at` (camera space). So it's never
+  // left in the air when a hand falls short; k (0..1) takes it from the hand to `at` itself, as the hand lets it go)
+  carry(S, obj, w, at, k = 0) { (this.want.carry || (this.want.carry = [])).push({ S, obj, w, at, k }); }
   // the arms posed and drawn this frame (or hidden): once everything they hold is in place, before the picture's drawn
   frame(dt, show) {
     const b = this.bodies.get(this.ch), W = this.want; this.want = { L: null, R: null, stance: null, off: null };
@@ -254,8 +258,10 @@ export class FPArms {
     C.body.quaternion.set(cq.x, cq.y, cq.z, cq.w); _v.copy(C.def.center).sub(ca).applyQuaternion(cq).add(ca); C.body.position.set(_v.x, _v.y, _v.z);
     for (const S of ['L', 'R']) { const A = b.arm[S]; A.S = (A.S || new THREE.Vector3()).copy(A.sh).sub(ca).applyQuaternion(cq).add(ca); }
     const gInv = _m.copy(rag.group.matrixWorld).invert();
+    b.eyeB = (b.eyeB || new THREE.Vector3()).setFromMatrixPosition(cam.matrixWorld).applyMatrix4(gInv);      // (your eye, in the body's frame: arm)
     for (const S of ['L', 'R']) this.arm(b, S, W[S], gInv);
     rag.sync();
+    if (W.carry) for (const c of W.carry) this.carryPut(b, c);
     this.stats.ms += performance.now() - t0; this.stats.n++;
     return true;
   }
@@ -281,15 +287,19 @@ export class FPArms {
     const P = window.__fppole, dn = d.normalize(), sx = S === 'L' ? 1 : -1, pole = _v3.set(sx * (w.out ?? (P ? P[0] : 0.55)), -1, -(w.back ?? (P ? P[1] : 0.3))).normalize();
     const perp = pole.addScaledVector(dn, -pole.dot(dn)); if (perp.lengthSq() < 1e-6) perp.set(sx, 0, 0); perp.normalize();
     const a = (Lu * Lu - Lf * Lf + D * D) / (2 * D), hh = Math.sqrt(Math.max(0, Lu * Lu - a * a)), Wc = new THREE.Vector3().copy(sh).addScaledVector(dn, D);
-    // (the elbow swung round the shoulder-to-wrist line, from there, to where the wrist's least bent (the hand's turn is
-    // the hold's; how the arm brings it there is what makes it look natural); followed at most 4 radians a second, so
-    // it moves on smoothly from frame to frame, never jumps)
+    // (the elbow swung round the shoulder-to-wrist line, from there, onto the plane through your eye and the arm's two
+    // ends, on the far side from your eye (down, under what the hand holds): seen from your eye the upper arm and the
+    // forearm then make one straight line, never a kink, however bent the elbow is. Unless the wrist would bend too far
+    // for it: then as far round as keeps the wrist in its range (the hand's turn is the hold's; how the arm brings it
+    // there is what makes it look natural). Followed at most 4 radians a second, so it moves on smoothly, never jumps)
     const sd = _sS.crossVectors(dn, perp), at = (th, out) => out.copy(sh).addScaledVector(dn, a).addScaledVector(perp, hh * Math.cos(th)).addScaledVector(sd, hh * Math.sin(th));
+    let tE = 0; if (b.eyeB) { const ey = _sh.copy(sh).addScaledVector(dn, a).sub(b.eyeB); ey.addScaledVector(dn, -ey.dot(dn)); if (ey.lengthSq() > 1e-6) tE = THREE.MathUtils.clamp(Math.atan2(ey.dot(sd), ey.dot(perp)), -1.2, 1.2); }
+    A.tE = tE;
     const bend = (th) => { at(th, _sE); _su.subVectors(_sE, sh).normalize(); _sf.subVectors(Wc, _sE).normalize(); _sh.crossVectors(_su, _sf); if (_sh.lengthSq() < 1e-5) _sh.crossVectors(perp, _su); _sh.normalize();
       const q0 = frameTurn(A.f0, A.h0, _sf, _sh, _sq).invert().multiply(Rh), dd = q0.x * A.f0.x + q0.y * A.f0.y + q0.z * A.f0.z, tw = _sq2.set(A.f0.x * dd, A.f0.y * dd, A.f0.z * dd, q0.w).normalize();
       let g = 2 * Math.atan2(Math.hypot(tw.x, tw.y, tw.z), tw.w); if (dd < 0) g = -g; while (g > Math.PI) g -= 2 * Math.PI; while (g < -Math.PI) g += 2 * Math.PI;
-      const wq = _sq2.setFromAxisAngle(A.f0, THREE.MathUtils.clamp(g, -2.4, 2.4)).invert().multiply(q0); return 2 * Math.acos(Math.min(1, Math.abs(wq.w))) + 0.1 * Math.abs(th); };
-    let th = A.swv ?? 0;
+      const wq = _sq2.setFromAxisAngle(A.f0, THREE.MathUtils.clamp(g, -2.4, 2.4)).invert().multiply(q0); return 0.6 * Math.abs(th - tE) + 4 * Math.max(0, 2 * Math.acos(Math.min(1, Math.abs(wq.w))) - 0.75); };
+    let th = A.swv ?? tE;
     if (hh > 0.005) { const t0 = th; let lo = Math.max(-1.2, t0 - 0.3), hi = Math.min(1.2, t0 + 0.3);
       for (let i = 0; i < 6; i++) { const m1 = lo + (hi - lo) * 0.382, m2 = lo + (hi - lo) * 0.618; if (bend(m1) < bend(m2)) hi = m2; else lo = m1; }
       const st = 4 * Math.max(1 / 120, Math.min(0.1, rag.lastDt || 1 / 30)); th = t0 + THREE.MathUtils.clamp((lo + hi) / 2 - t0, -st, st); }
@@ -320,7 +330,10 @@ export class FPArms {
     // (part way between two holds: a fitted grip and a hand put somewhere, say, as a reload's hand leaves the gun's front)
     if (w.mix) { const k = THREE.MathUtils.clamp(w.mix.k, 0, 1), A = this.handMove(b, S, w.mix.a, gInv), Am = A && A.clone(), B = this.handMove(b, S, w.mix.b, gInv); if (!Am) return B; if (!B) return Am;
       w.fit = w.mix.a.fit || w.mix.b.fit; w.gw = w.fit ? (w.mix.a.fit ? 1 - k : k) : 0; w.curl = (w.mix.a.curl ?? 0.4) * (1 - k) + (w.mix.b.curl ?? 0.4) * k; if (k < 0.5 && w.mix.a.fc) w.fc = w.mix.a.fc; else if (k >= 0.5 && w.mix.b.fc) w.fc = w.mix.b.fc;
-      Am.decompose(_v, _q, _s); B.decompose(_v2, _q2, _s); _v.lerp(_v2, k); _q.slerp(_q2, k); return Am.compose(_v, _q, _s.set(1, 1, 1)); }
+      // (the palm's middle goes straight from one to the other as the hand turns: not the moves' own origins, far off in
+      // the bind pose, which swung the palm round a wide arc, 35cm off for a frame or two, 2.31.375)
+      const hc = b.arm[S].hc; _v.copy(hc).applyMatrix4(Am).lerp(_v2.copy(hc).applyMatrix4(B), k); Am.decompose(_v3, _q, _s); B.decompose(_v3, _q2, _s); _q.slerp(_q2, k);
+      return Am.compose(_v.sub(_v3.copy(hc).applyQuaternion(_q)), _q, _s.set(1, 1, 1)); }
     // (a hand put somewhere: the palm's middle at pos, the fingers along `along` and the palm facing `palm`, camera space)
     if (w.pos) { const A = b.arm[S], D = b.rag.digits && b.rag.digits[A.side], al0 = D ? D.along : A.ax.along, pa0 = D ? D.palm : A.ax.palm, cw = this.camera.matrixWorld;
       _v.copy(w.pos).applyMatrix4(cw).applyMatrix4(gInv); _v2.copy(w.along).transformDirection(cw).transformDirection(gInv); _v3.copy(w.palm).transformDirection(cw).transformDirection(gInv);
@@ -341,6 +354,11 @@ export class FPArms {
     out.copy(A.sh).sub(ca).applyQuaternion(_q).add(ca);
     out.set(b.eye.x - out.x, out.y - b.eye.y, b.eye.z - out.z); if (off) out.add(off); return out;
   }
+  // where a hand's wrist is, held by this grip, in the held thing's own frame (null until it's fitted): for whoever
+  // places it to keep the wrist, not just the palm, in the arm's reach (a raked grip puts the wrist well back of it)
+  wristOn(S, grip, out = new THREE.Vector3()) { const b = this.bodies.get(this.ch); if (!b || !b.ready || !grip) return null; const f = FITS.get(this.ch + '|' + S + '|' + grip.key); if (!f) return null;
+    out.copy(b.arm[S].wr).applyMatrix4(f.Ti); if (grip.frame) out.applyMatrix4(grip.frame); return out; }
+  armLen(S) { const b = this.bodies.get(this.ch); if (!b || !b.ready) return 0; const A = b.arm[S]; return A.Lu + A.Lf; }
   // how far a hand reaches from its shoulder (to the palm's middle, the arm straight)
   reach(S) { const b = this.bodies.get(this.ch); if (!b || !b.ready) return 0; const A = b.arm[S]; return A.Lu + A.Lf + A.wr.distanceTo(A.hc); }
   // the palm's middle this frame (camera space), for tests and for anything placed by the hand
@@ -349,6 +367,20 @@ export class FPArms {
     const bone = rag.bones[hb], c = rag.rig ? rag.rig.centre[hb] : rag.parts[A.side].def.center;
     _m.compose(bone.position, bone.quaternion, _s.set(1, 1, 1)).multiply(_m2.makeTranslation(-c.x, -c.y, -c.z)); out.copy(A.hc).applyMatrix4(_m).applyMatrix4(rag.group.matrixWorld);
     return this.camera ? this.camera.worldToLocal(out) : out;
+  }
+  // (a thing carried in a hand, put where the hand got: the hand's frame as it is (its palm's middle, fingers' way and
+  // palm, from its bone) against the frame it was asked for, the thing moved by the difference)
+  carryPut(b, c) {
+    const rag = b.rag, A = b.arm[c.S], hb = rag.handBone[A.side], o = c.obj, cw = this.camera.matrixWorld; if (!(hb >= 0) || !o || !o.parent || !c.w || !c.at) return;
+    const D = rag.digits && rag.digits[A.side], al0 = D ? D.along : A.ax.along, pa0 = D ? D.palm : A.ax.palm, bone = rag.bones[hb], cc = rag.rig ? rag.rig.centre[hb] : rag.parts[A.side].def.center;
+    const H = _m.compose(bone.position, bone.quaternion, _s.set(1, 1, 1)).multiply(_m2.makeTranslation(-cc.x, -cc.y, -cc.z)).premultiply(rag.group.matrixWorld);
+    const frameOf = (p, al, pa, out) => { const z = _fa.copy(al).normalize(), y = _fb.copy(pa).addScaledVector(z, -pa.dot(z)).normalize(), x = _fc.crossVectors(y, z);
+      return out.makeBasis(x, y, z).setPosition(p); };
+    const Fa = frameOf(_v.copy(A.hc).applyMatrix4(H), _v2.copy(al0).transformDirection(H), _v3.copy(pa0).transformDirection(H), _fm);
+    const Fw = frameOf(_v.copy(c.w.pos).applyMatrix4(cw), _v2.copy(c.w.along).transformDirection(cw), _v3.copy(c.w.palm).transformDirection(cw), _fn).invert();
+    const atW = _m3.multiplyMatrices(cw, c.at), W = Fa.multiply(Fw).multiply(atW);
+    if (c.k > 0) { W.decompose(_v, _q, _s); atW.decompose(_v2, _q2, _v3); _v.lerp(_v2, Math.min(1, c.k)); _q.slerp(_q2, Math.min(1, c.k)); W.compose(_v, _q, _v3); }
+    o.parent.updateWorldMatrix(true, false); W.premultiply(_m2.copy(o.parent.matrixWorld).invert()); W.decompose(o.position, o.quaternion, o.scale);
   }
   dispose() { for (const b of this.bodies.values()) b.dispose(); this.bodies.clear(); this.body = null; if (this.root) this.root.removeFromParent(); }
 }
