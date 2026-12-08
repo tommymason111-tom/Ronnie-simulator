@@ -728,6 +728,77 @@ function rocketLauncher(k) {
   k.fine(k => { for (let i = 0; i < 4; i++) { const a = i / 4 * Math.PI * 2 + Math.PI / 4; k.blk(0.0012, 0.006, 0.03, { at: [Math.sin(a) * 0.0198, yt + Math.cos(a) * 0.0198, -0.63], rot: [0, 0, -a], s: 'steel' }); } });
 }
 
+// THE REVOLVER (mustard): a made-up big-bore six-shot double-action revolver with a long barrel. A stainless frame (the
+// cylinder in its window, the top strap, the latch on the left, the side plate's screws on the right), the barrel with
+// a vented rib on top and a full-length lug under it (the ejector rod's shroud), a ramp front sight with a red insert,
+// a notched rear sight, the hammer (its spur chequered) and a smooth trigger in a round guard, a walnut grip
+// (chequered panels, its screw). The cylinder (act, about cylAt: it swings out to reload) has six chambers with a round
+// in each (the bullets' noses at the front, the case heads at the back), a flute between each pair, the ejector rod out
+// front. The magazine is the speedloader: six rounds round a knurled knob (only seen in a reload)
+function revolver(k) {
+  const yb = 0.058, yc = 0.0445, cz = -0.03, rc = 0.0135, s = 'bare', q2 = k.q === 2, W = 0x48301e;
+  k.part('body');
+  // the frame: the cylinder's window, the top strap, the backstrap down into the grip; the hammer's slot
+  k.ext([[-0.076, 0.074], [0.012, 0.074, 0.002], [0.024, 0.071, 0.006], [0.037, 0.05, 0.012], [0.0365, 0.02], [0.0345, 0.004], [0, 0.004], [-0.004, 0.012],
+    [-0.06, 0.012, 0.004], [-0.068, 0.02, 0.006], [-0.072, 0.034, 0.004], [-0.076, 0.034]], 0.032,
+    { s, b: 0.002, rr: 0.0015, holes: [[[-0.0535, 0.0205, 0.003], [-0.0065, 0.0205, 0.003], [-0.0065, 0.0685, 0.003], [-0.0535, 0.0685, 0.003]]], hr: 0.003 });
+  k.fine(k => k.blk(0.009, 0.001, 0.016, { at: [0, 0.0724, 0.019], rot: [-0.2, 0, 0], s: 'polymer', c: 0x050506, ao: 0.3 }), 1);
+  // the barrel (dark down its bore), its rib (a rail on posts: you see through the vents between them), the full lug under it
+  k.lathe([[0.0056, -0.35], [0.0105, -0.35, 0.0012], [0.0105, -0.07], [0.0056, -0.07]], { at: [0, yb, 0], s, closed: true, n: 22 });
+  k.fine(k => k.cyl(0.0056, 0.001, { at: [0, yb, -0.336], s: 'polymer', c: 0x050506, n: 10, ch: 0 }), 1);
+  const vents = q2 ? [] : [...Array(8)].map((_, i) => { const z = -0.092 - i * 0.032; return [[z + 0.011, 0.0689], [z - 0.011, 0.0689], [z - 0.011, 0.0717], [z + 0.011, 0.0717]]; });
+  k.ext([[-0.346, 0.07375, 0.0008], [-0.072, 0.07375], [-0.072, 0.0655], [-0.346, 0.0655]], 0.009, { s, b: 0.0006, rr: 0, holes: vents, hr: k.q ? 0 : 0.0007 });
+  k.ext([[-0.072, 0.058], [-0.3465, 0.058], [-0.3465, 0.041, 0.006], [-0.339, 0.034, 0.004], [-0.072, 0.034]], 0.019, { s, b: 0.006, rr: 0.002 });
+  // the sights: the ramp at the muzzle (a red insert), the notched rear one on the top strap
+  k.ext([[-0.346, 0.0735], [-0.326, 0.0835, 0.001], [-0.316, 0.0835, 0.001], [-0.316, 0.0735]], 0.0032, { s, b: 0.0006, rr: 0.0006 });
+  k.fine(k => k.blk(0.0034, 0.0035, 0.004, { at: [0, 0.081, -0.3195], s: 'paintRed' }), 1);
+  for (const sx of [-1, 1]) k.box(0.0055, 0.0072, 0.014, { at: [sx * 0.0045, 0.0772, 0.006], s: 'steelDk', r0: 0.001 });
+  k.box(0.016, 0.0035, 0.014, { at: [0, 0.0745, 0.006], s: 'steelDk', r0: 0.001 });
+  k.fine(k => { for (const sx of [-1, 1]) k.blk(0.0008, 0.0062, 0.0004, { at: [sx * 0.0028, 0.0776, 0.0132], s: 'white' }); }, 1);
+  // the hammer (its spur chequered), the trigger in its round guard
+  k.ext([[0.016, 0.046], [0.016, 0.068, 0.004], [0.022, 0.078, 0.004], [0.036, 0.087, 0.003], [0.046, 0.0855, 0.003], [0.045, 0.079, 0.003], [0.035, 0.073, 0.005], [0.03, 0.046]], 0.008, { s: 'blued', b: 0.0012, rr: 0.001 });
+  k.fine(k => k.ext([[0.03, 0.081], [0.036, 0.085], [0.044, 0.0838], [0.044, 0.08]], 0.0082, { s: 'blued', t: T.KNURL, b: 0.0005, rr: 0.0005 }));
+  k.ext([[-0.055, 0.013], [-0.0565, -0.004, 0.01], [-0.044, -0.019, 0.01], [-0.009, -0.019, 0.008], [-0.001, -0.007, 0.006], [0.0005, 0.013],
+    [-0.003, 0.013], [-0.0045, -0.005, 0.005], [-0.0105, -0.015, 0.006], [-0.041, -0.015, 0.008], [-0.0515, -0.003, 0.008], [-0.051, 0.013]], 0.008, { s, b: 0.0014, rr: 0.001 });
+  k.ext([[-0.031, 0.014], [-0.0335, 0.002, 0.006], [-0.032, -0.009, 0.004], [-0.0275, -0.0135, 0.002], [-0.0245, -0.011], [-0.0255, 0, 0.006], [-0.0235, 0.014]], 0.0085, { s: 'blued', b: 0.0012, rr: 0.0008 });
+  // the cylinder latch (left), the side plate's screws (right)
+  k.fine(k => { k.box(0.004, 0.009, 0.016, { at: [-0.0165, 0.05, 0.006], s, r0: 0.0015 }); for (let i = 0; i < 4; i++) k.blk(0.0006, 0.009, 0.0008, { at: [-0.0187, 0.05, 0.0005 + i * 0.0035], s: 'steelDk' }); }, 1);
+  k.fine(k => { for (const [z, y] of [[0.022, 0.036], [0.008, 0.026], [0.026, 0.06]]) { k.cyl(0.0025, 0.0008, { at: [0.0161, y, z], rot: ACROSS, s, n: 10, ch: 0 }); k.blk(0.0004, 0.0042, 0.0006, { at: [0.0165, y, z], s: 'steelDk' }); } });
+  // the walnut grip: its chequered panels, the grip screw
+  k.ext([[-0.004, 0.012], [0.001, -0.015, 0.01], [0.006, -0.04, 0.012], [0.014, -0.068, 0.01], [0.019, -0.08, 0.008], [0.05, -0.08, 0.012], [0.055, -0.068, 0.012],
+    [0.044, -0.025, 0.02], [0.039, 0.012, 0.012], [0.0355, 0.038, 0.008], [0.028, 0.047, 0.004], [0.018, 0.04, 0.004], [0.008, 0.026, 0.006], [0, 0.016]], 0.034, { s: 'wood', c: W, b: 0.008, rr: 0.002 });
+  k.fine(k => k.ext([[0.01, -0.008, 0.005], [0.021, -0.058, 0.005], [0.039, -0.062, 0.005], [0.032, -0.008, 0.005]], 0.0342, { s: 'wood', c: W, t: T.KNURL, b: 0.0006, rr: 0.002 }), 1);
+  k.fine(k => { k.cyl(0.0034, 0.0346, { at: [0, -0.035, 0.027], rot: ACROSS, s, n: 12, ch: 0.0004 }); for (const sx of [-1, 1]) k.blk(0.0004, 0.0052, 0.0007, { at: [sx * 0.0173, -0.035, 0.027], s: 'steelDk' }); });
+  // ---- the cylinder (it swings out to reload): six chambers, a round in each, a flute between each pair; the ejector rod
+  k.part('act');
+  const ch = [0, 1, 2, 3, 4, 5].map(i => { const a = Math.PI / 2 + i * Math.PI / 3; return [Math.cos(a) * rc, yc + Math.sin(a) * rc]; });
+  if (q2) k.cyl(0.0225, 0.046, { at: [0, yc, cz], s, n: 24 });
+  else {
+    k.lathe([[0, -0.007], [0.0216, -0.007], [0.0225, -0.0078], [0.0225, -0.014], [0, -0.014]], { at: [0, yc, 0], s, n: 36 });
+    runZ(k, fluted(yc, 0.0225, 6, 0.0035, 0.0205, k.q ? 0.3 : 0.12, k.q ? 2 : 4), -0.014, -0.044, { s, b: 0, rr: 0 });
+    runZ(k, ring(0, yc, 0.0225, k.q ? 24 : 48), -0.044, -0.053, { s, b: 0.0006, rr: 0, hr: 0, holes: ch.map(([x, y]) => ring(x, y, 0.0056, k.q ? 8 : 14)) });
+    for (const [x, y] of ch) {
+      k.lathe([[0.0055, -0.044], [0.0055, -0.0472], [0.0041, -0.0506], [0, -0.0514]], { at: [x, y, 0], s: 'copper', n: 10 });
+      k.fine(k => { k.cyl(0.0062, 0.0006, { at: [x, y, -0.0069], s: 'brass', n: 12, ch: 0 }); k.cyl(0.0022, 0.0004, { at: [x, y, -0.0064], s: 'nickel', n: 8, ch: 0 }); });
+    }
+    k.fine(k => k.cyl(0.0055, 0.0008, { at: [0, yc, -0.0068], s: 'steel', n: 6, ch: 0 }));
+  }
+  k.cyl(0.0032, 0.052, { at: [0, yc, -0.079], s, n: 10 });
+  k.fine(k => k.cyl(0.0042, 0.008, { at: [0, yc, -0.1], s, n: 12, ch: 0.0006 }), 1);
+  // ---- the speedloader (built where anim.js brings it: the cylinder turned 1.1 rad), six rounds round its knob
+  k.part('mag');
+  const a0 = Math.PI / 2 + 1.1;
+  if (q2) k.cyl(0.022, 0.044, { at: [0, 0, -0.01], s: 'alu', n: 12 });
+  else {
+    k.lathe([[0, 0.004], [0.021, 0.004, 0.002], [0.021, 0.012, 0.002], [0.009, 0.013], [0.0085, 0.03, 0.002], [0, 0.03]], { at: [0, 0, 0], s: 'alu', n: 24 });
+    k.fine(k => k.lathe([[0.0087, 0.016], [0.0087, 0.028]], { at: [0, 0, 0], s: 'alu', t: T.KNURL, n: 20 }));
+    for (let i = 0; i < 6; i++) { const a = a0 + i * Math.PI / 3, x = Math.cos(a) * rc, y = Math.sin(a) * rc;
+      // (further off, the ends hidden in the knob and the case mouth go, and the nose has one step less)
+      k.lathe(k.q ? [[0.0066, 0.004], [0.0066, 0.0028], [0.0058, 0.002], [0.0058, -0.027]] : [[0, 0.004], [0.0066, 0.004], [0.0066, 0.0028], [0.0058, 0.002], [0.0058, -0.027], [0, -0.027]], { at: [x, y, 0], s: 'brass', n: 12 });
+      k.lathe(k.q ? [[0.0055, -0.0268], [0.0055, -0.033], [0.0042, -0.0375], [0, -0.04]] : [[0, -0.027], [0.0055, -0.027], [0.0055, -0.033], [0.0042, -0.0375], [0.0018, -0.0398], [0, -0.04]], { at: [x, y, 0], s: 'copper', n: 12 }); }
+  }
+}
+
 // ------------------------------------------------------------------ the guns
 // every gun's entry: the same fields, read the same way
 export const WPN = {
@@ -743,6 +814,11 @@ export const WPN = {
     nodes: { grip_R: { p: [0, -0.025, 0.012], rx: -0.255, w: 0.0295, d: 0.0485, h: 0.072, angle: 0.255 }, grip_L: { p: [0, -0.006, -0.1055], rx: -0.08, kind: 'vgrip', w: 0.022, d: 0.022 },
       mag: { p: [0, 0.026, -0.004], dir: [0, -1, 0.26] }, sight: { optic: 'iron' }, stock: null },
     fx: { flash: 0.12, kind: 'comp', casing: '9mm', smoke: 0.35 } },
+  mustard: { name: 'REVOLVER', hold: 'one', wear: 0.45, build: (k) => revolver(k),
+    pts: { muzzle: [0, 0.058, -0.35], eject: [-0.045, 0.045, -0.005], sight: [0, 0.0805, 0.006], fore: [-0.022, -0.035, 0.028], magAt: [0, 0.0445, -0.03], magDir: [-0.4, -1, 0.3], actK: 'cyl', actLen: 0.045, cylAt: [0, 0.0445, -0.03], hideMag: true },
+    nodes: { grip_R: { p: [0, -0.03, 0.026], rx: -0.3, w: 0.035, d: 0.045, h: 0.09, angle: 0.3 }, grip_L: { p: [-0.022, -0.035, 0.028], rx: -0.3, kind: 'cup', w: 0.035, d: 0.045 },
+      mag: { p: [0, 0.0445, -0.03], dir: [-0.4, -1, 0.3] }, sight: { optic: 'iron' }, stock: null },
+    fx: { flash: 0.25, kind: 'revolver', casing: '44', smoke: 0.5 } },
   cheese: { name: 'SMG', hold: 'rifle', wear: 0.55,
     build: (k) => smg(k),
     pts: { muzzle: [0, 0.058, -0.338], eject: [0.017, 0.066, -0.072], sight: [0, 0.125, -0.03], fore: [0, 0.026, -0.228], magAt: [0, -0.06, -0.103], magDir: [0, -1, -0.12], actK: 'charge', actLen: 0.05, actAt: [-0.06, 0.075, -0.273] },
