@@ -19,6 +19,7 @@ import { seatInfo, sitLegs, seatArms, smoothPose } from './seating.js';
 import { playClip, fadeOut, poseAt } from './punteranims.js';
 import { modelFor } from './rig.js';
 import { holdItem } from './grips.js';
+import { vocalMic, roundShades, shadeAt } from './emotekit/dylan.js';
 
 const _v = new THREE.Vector3(), _v2 = new THREE.Vector3(), _q = new THREE.Quaternion(), _m = new THREE.Matrix4(), _lq = new THREE.Quaternion(), _lx = new THREE.Vector3(1, 0, 0);
 // how long each signature move lasts (seconds)
@@ -642,11 +643,7 @@ export function attackProp(kind) {
     const lab = new THREE.Mesh(new THREE.CylinderGeometry(0.047, 0.047, 0.08, 12), L(0x0b3fa8)); b.add(lab);
     const cap = new THREE.Mesh(new THREE.CylinderGeometry(0.02, 0.025, 0.05, 8), L(0x111111)); cap.position.y = 0.14; b.add(cap);
     return b; }
-  if (kind === 'mic') { const mic = new THREE.Group(), blk = L(0x161616), chrome = L(0xb8bcc2);
-    const h = new THREE.Mesh(new THREE.CylinderGeometry(0.019, 0.013, 0.13, 12), blk); h.rotation.x = Math.PI / 2; h.position.z = -0.065; mic.add(h);
-    const gr = new THREE.Mesh(new THREE.SphereGeometry(0.028, 12, 8), chrome); mic.add(gr);
-    const band = new THREE.Mesh(new THREE.CylinderGeometry(0.021, 0.021, 0.012, 12), chrome); band.rotation.x = Math.PI / 2; band.position.z = -0.025; mic.add(band);
-    return mic; }
+  if (kind === 'mic') return vocalMic();      // (a real handheld wireless vocal mic: js/emotekit/dylan.js, as in his emote)
   if (kind === 'tamb') { const tamb = new THREE.Group(), chrome = L(0xb8bcc2);
     const ring = new THREE.Mesh(new THREE.TorusGeometry(0.1, 0.018, 6, 22), L(0x8a1a1a)); tamb.add(ring);
     for (let i = 0; i < 6; i++) { const a = i / 6 * Math.PI * 2 + 0.3; for (const dz of [-0.012, 0.012]) { const j = new THREE.Mesh(new THREE.CylinderGeometry(0.02, 0.02, 0.005, 10), chrome); j.rotation.x = Math.PI / 2; j.position.set(Math.cos(a) * 0.1, Math.sin(a) * 0.1, dz); tamb.add(j); } }
@@ -957,15 +954,13 @@ export class SquadMember extends Character {
       const mouthY = this.headPos(_v).y - 0.05 * k;
       const stand = add(new THREE.Group());
       { const base = new THREE.Mesh(new THREE.CylinderGeometry(0.15, 0.16, 0.025, 20), blk); base.position.y = 0.012; stand.add(base);
-        const pole = new THREE.Mesh(new THREE.CylinderGeometry(0.011, 0.011, mouthY - 0.05, 8), chrome); pole.position.y = (mouthY - 0.05) / 2;      // (up to the clip: the mic sits on the pole, not floating over it) stand.add(pole);
+        const pole = new THREE.Mesh(new THREE.CylinderGeometry(0.011, 0.011, mouthY - 0.05, 8), chrome); pole.position.y = (mouthY - 0.05) / 2;      // (up to the clip: the mic sits on the pole, not floating over it)
+        stand.add(pole);
         const clip = new THREE.Mesh(new THREE.CylinderGeometry(0.013, 0.013, 0.08, 8), blk); clip.position.set(0, mouthY - 0.03, 0.0); clip.rotation.x = -0.9; stand.add(clip); }
-      stand.position.set(P.x + Math.sin(yaw) * 0.36 * k, 0, P.z + Math.cos(yaw) * 0.36 * k); stand.rotation.y = yaw;
+      stand.position.set(P.x + Math.sin(yaw) * 0.425 * k, 0, P.z + Math.cos(yaw) * 0.425 * k); stand.rotation.y = yaw;      // (far enough that leaning into it his lips stay 5-8cm off the grille)
       const mic = add(attackProp('mic')), tamb = add(attackProp('tamb'));
       tamb.visible = false;
-      const shades = add(new THREE.Group());
-      { const lens = new THREE.MeshLambertMaterial({ color: 0x1a1030 });
-        for (const sx of [-1, 1]) { const l = new THREE.Mesh(new THREE.CylinderGeometry(0.026, 0.026, 0.006, 14), lens); l.rotation.x = Math.PI / 2; l.position.set(sx * 0.034, 0, 0); shades.add(l); }
-        const br = new THREE.Mesh(new THREE.BoxGeometry(0.02, 0.004, 0.004), blk); shades.add(br); }
+      const shades = add(roundShades());      // (Liam's round shades, as in his emote)
       shades.scale.setScalar(k);
       this.oasisKit = { stand, mic, tamb, shades, k, micAt: new THREE.Vector3(stand.position.x + Math.sin(yaw) * -0.05, mouthY + 0.01, stand.position.z + Math.cos(yaw) * -0.05), said: {} };
     } else if (this.attack === 'diet') {               // Chloe holds up a salad
@@ -1040,10 +1035,12 @@ export class SquadMember extends Character {
     const mouth = (kit.mouth || (kit.mouth = new THREE.Vector3())).copy(this.headPos(_v2)).add(_v.set(Math.sin(r.yaw) * 0.08, -0.05, Math.cos(r.yaw) * 0.08));
     // (off the stand into his fist (js/grips.js: round the handle, the head turned to his mouth); the tambourine by its rim)
     if (t < 2.15) { kit.mic.position.copy(kit.micAt); kit.mic.lookAt(mouth); }
-    else if (!holdItem(r, 'lArmR', kit.mic, 'mic', { aim: { at: mouth, axis: '+z' } })) { r.grip('lArmR', kit.mic.position); kit.mic.position.y += 0.02 * kit.k; kit.mic.lookAt(mouth); }
+    // (aimed so its line runs to his lips: his hand's middle, what it's aimed from, is 6cm off the handle's line, learnt as it's held)
+    else if (!holdItem(r, 'lArmR', kit.mic, 'vocalmic', { aim: { at: kit.ao ? (kit.aimAt || (kit.aimAt = new THREE.Vector3())).copy(mouth).add(kit.ao) : mouth, axis: '+z' } })) { r.grip('lArmR', kit.mic.position); kit.mic.position.y += 0.02 * kit.k; kit.mic.lookAt(mouth); }
+    else if (kit.mic.parent) { kit.mic.updateWorldMatrix(true, false); const off = kit.mic.worldToLocal(r.grip('lArmR', _v)); off.z = 0; off.applyQuaternion(kit.mic.getWorldQuaternion(_q)); if (kit.ao) kit.ao.lerp(off, 0.5); else kit.ao = off.clone(); }
     kit.tamb.visible = t > 2.35 && t < 6.6;
     if (kit.tamb.visible && !holdItem(r, 'lArmL', kit.tamb, 'tamb')) { r.grip('lArmL', kit.tamb.position); r.partQuat('lArmL', kit.tamb.quaternion); kit.tamb.rotateY(Math.PI / 2); }
-    { const hp = r.parts.head.body.position; r.partQuat('head', kit.shades.quaternion); kit.shades.position.set(hp.x, hp.y, hp.z).add(_v.set(0, 0.02 * kit.k, 0.112 * kit.k).applyQuaternion(kit.shades.quaternion)); }
+    { const hp = r.parts.head.body.position; r.partQuat('head', kit.shades.quaternion); kit.shades.position.set(hp.x, hp.y, hp.z).add(_v.copy(shadeAt(r)).sub(r.parts.head.def.center).applyQuaternion(kit.shades.quaternion)); }      // (on his nose: emotekit/dylan.js shadeAt)
   }
 
   cancelAction() {

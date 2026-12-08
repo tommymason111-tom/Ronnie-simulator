@@ -16,7 +16,6 @@ import { clone as skelClone } from 'three/addons/utils/SkeletonUtils.js';
 import { FINGERS, BENDS } from './hands.js';
 import { pintModel, setPintLevel, pintRadius, PINT } from './pint.js';
 import { loadSfx } from './audio.js';
-import { SONG } from './dylansong.js';
 import * as AIDAN from './emotekit/aidan.js';      // (group B's characters' emotes: Aidan O)
 import * as BEN from './emotekit/ben.js';      // (Ben)
 import * as ETHAN from './emotekit/ethan.js';
@@ -27,6 +26,7 @@ import * as OLIVER from './emotekit/oliver.js';
 import * as HK from './emotekit/harry.js';      // (group C's characters' emotes: Harry)
 import * as KC from './emotekit/kitc.js';      // (group C's kit: props held in the jointed hand)
 import * as IAN from './emotekit/ian.js';      // (Ian's emotes)
+import * as DYLAN from './emotekit/dylan.js';      // (Dylan's)
 
 export const EMOTES = [
   { id: 'finger', name: 'MIDDLE FINGER', icon: '\uE07B', dur: 3.4 },
@@ -963,39 +963,9 @@ export class EmotePlayer {
     const lie = this.lieBack(down);
     return { hand: { L: down > 0.5 ? 'grip' : 'open', R: down > 0.5 ? 'grip' : 'open' }, bob: (off && down < 0.1 ? Math.abs(Math.sin(t * 9)) * 0.06 * kH : 0) + lie.bob, flip: lie.flip, full: true };
   }
-  // ---- DYLAN: Wonderwall, Liam style: hands clasped behind his back, leaning in, head tipped up into the mic on its stand
-  airguitar(t) {
-    const r = this.c.rag, P = r.pose, kH = this.kH, build = ramp(t, 11.4, 12.4), sway = Math.sin(t * 2.1) * (0.05 + 0.04 * build), belt = Math.abs(Math.sin(t * 3.5)) * (0.6 + 0.4 * ramp(t, 5, 5.5) + 0.8 * build);
-    for (const [S, sx] of [['L', 1], ['R', -1]]) this.standArms(S, sx, [0.18, -0.85, -0.45], [-0.75, -0.2, -0.55]);           // hands behind his back
-    r.aim('uLegL', 0.13, -1, 0.04); r.aim('lLegL', 0.1, -1, 0); r.aim('uLegR', -0.13, -1, -0.02); r.aim('lLegR', -0.1, -1, 0);
-    P.pelvis.setFromAxisAngle(X, 0.22); P.chest.setFromAxisAngle(X, 0.58 + sway + 0.12 * build).multiply(_q.setFromAxisAngle(Z, sway));
-    P.head.setFromAxisAngle(X, -0.8 - belt * 0.1 - 0.15 * build).multiply(_q.setFromAxisAngle(Z, -sway * 2));
-    const mic = this.prop('mic', () => { const g = new THREE.Group(), m = lam(0x1a1a1a), silver = lam(0xb8bcc2);
-      const base = new THREE.Mesh(new THREE.CylinderGeometry(0.14, 0.15, 0.025, 20), m); base.position.y = 0.012; g.add(base);
-      const pole = new THREE.Mesh(new THREE.CylinderGeometry(0.012, 0.012, 1.38, 8), silver); pole.position.y = 0.7; g.add(pole);
-      // (the mic's on a short neck angled up towards his face, all joined to the top of the pole, its head right at his lips: local +z is towards him. It
-      // used to lean the other way, 20cm off his mouth)
-      const joint = new THREE.Mesh(new THREE.SphereGeometry(0.016, 8, 6), m); joint.position.set(0, 1.39, 0); g.add(joint);
-      const clip = new THREE.Mesh(new THREE.CylinderGeometry(0.014, 0.014, 0.07, 8), m); clip.position.set(0, 1.42, 0.012); clip.rotation.x = 0.9; g.add(clip);
-      const mc = new THREE.Mesh(new THREE.CylinderGeometry(0.02, 0.014, 0.1, 12), m); mc.position.set(0, 1.455, 0.026); mc.rotation.x = 0.9; g.add(mc);
-      const grille = new THREE.Mesh(new THREE.SphereGeometry(0.027, 12, 8), silver); grille.position.set(0, 1.488, 0.04); g.add(grille); return g; });
-    // the long navy trench coat: his clothes painted navy, plus the long skirt of the coat hanging from the hips to his
-    // shins (follows the pelvis), the collar turned up
-    paintRag(this, { uCoat: this.w });
-    const coat = this.prop('coat', () => { const g = new THREE.Group(), navy = lam(0x14213d, { side: THREE.DoubleSide }), dark = lam(0x0c1528, { side: THREE.DoubleSide });
-      const skirt = new THREE.Mesh(new THREE.CylinderGeometry(0.19, 0.27, 0.62, 22, 1, true, 0.25, Math.PI * 2 - 0.5), navy); skirt.position.y = -0.33; g.add(skirt);   // (split at the front)
-      const belt = new THREE.Mesh(new THREE.TorusGeometry(0.19, 0.018, 6, 22), dark); belt.rotation.x = Math.PI / 2; belt.scale.set(1, 0.75, 1); g.add(belt);
-      for (const sx of [-1, 1]) for (const y of [0.12, -0.08]) { const b = new THREE.Mesh(new THREE.SphereGeometry(0.012, 6, 4), dark); b.position.set(sx * 0.06, y - 0.12, 0.2 + y * 0.1); g.add(b); }
-      return g; });
-    const coll = this.prop('collar', () => { const m = new THREE.Mesh(new THREE.CylinderGeometry(0.11, 0.15, 0.1, 18, 1, true, 0.6, Math.PI * 2 - 1.2), lam(0x14213d, { side: THREE.DoubleSide })); return m; });
-    { const b = r.parts.pelvis.body.position; coat.position.set(b.x, b.y, b.z); } r.partQuat('pelvis', coat.quaternion); coat.position.y += 0.08 * kH; coat.scale.set(kH, kH, kH * 0.8); coat.scale.y = kH;
-    const nk = this.c.headPos(new THREE.Vector3()); r.partQuat('chest', coll.quaternion); coll.position.copy(nk).add(_v.set(0, -0.13 * kH, -0.01 * kH).applyQuaternion(coll.quaternion)); coll.scale.setScalar(kH);
-    this.L(0, 0, 0.4, mic.position); mic.rotation.y = r.yaw + Math.PI; mic.scale.setScalar(kH);
-    // the recording (dylansong.js) starts with the emote and each line is his bubble as it's sung (cut off if the emote is)
-    this.at(t, 0, 'song', () => { const stop = this.onSong && this.onSong(); if (stop) this.onStop(stop); });
-    SONG.lines.forEach(([at, l], i) => this.at(t, at, 'l' + i, () => this.onLyric ? this.onLyric(l) : this.say(l)));      // (his speech bubble, sung: the floating words are too short-lived for a line)
-    return { hand: { L: 'grip', R: 'grip' }, bob: -0.03 * kH };
-  }
+  // ---- DYLAN: DON'T LOOK BACK: Liam at a handheld wireless mic, his own recording (js/emotekit/dylan.js)
+  airguitar(t) { return DYLAN.airguitar(this, t); }
+
   // ---- DYLAN: the Oompa Loompa dance: orange all over, bright green hair, the little side-step and knee bob with
   // the arms swinging across, "OOMPA LOOMPA DOOMPETY DOO"
   oompa(t) {

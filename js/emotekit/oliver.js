@@ -212,10 +212,10 @@ export function security(em, t) {
   // the tug: both hands to the front of it at the hem, pulling it down
   if (tug > 0.01 && !warm) { const G = vest.userData.G.ready ? vest.userData.G : null;
     for (const [S, sx] of [['L', 1], ['R', -1]]) { const p = G ? G.near(_v.set(sx * 0.1 * kH, V.hem + 0.03 * kH, 0.6)).p : _v.set(sx * 0.1 * kH, V.hem + 0.03 * kH, 0.2 * kH);
-      blendReach(em, S, loc(em, p.x / kH, (p.y - 0.03 * kH * ramp(t, 0.62, 0.86)) / kH, p.z / kH + 0.03, new THREE.Vector3()), 0.035, tug, [0.9, 0.5]); } }
+      K.reach(em, S, loc(em, p.x / kH, (p.y - 0.03 * kH * ramp(t, 0.62, 0.86)) / kH, p.z / kH + 0.03, new THREE.Vector3()), 0.035, tug, [0.9, 0.5]); } }
   // "I'm watching you": two fingers to his eyes, then out at you
   if (watch > 0.01) { const eyes = new THREE.Vector3(0, 0.03 * kH, 0.2 * kH).applyQuaternion(q).add(head), you = head.clone().addScaledVector(fwd, 0.55 * kH).addScaledVector(left, -0.1 * kH).add(_v.set(0, -0.04 * kH, 0));
-    blendReach(em, 'R', eyes.lerp(you, ramp(t, 1.18, 1.32)), 0.02, watch, [0.7, 0.4]); }
+    K.reach(em, 'R', eyes.lerp(you, ramp(t, 1.18, 1.32)), 0.02, watch, [0.7, 0.4]); }
   // ---- the kit on him: the mic's clip on his left brace, the radio on his left hip, the card in the armband, the patch
   if (!warm) {
     const G = vest.userData.G.ready ? vest.userData.G : (vest.userData.near(_v.set(0, 0, 0)), vest.userData.G), B = band.userData.G.ready ? band.userData.G : (band.userData.near(_v.set(0, 0, 0)), band.userData.G);
@@ -234,13 +234,13 @@ export function security(em, t) {
     if (held) {
       if (mic.parent !== em.scene) em.scene.attach(mic); mic.userData.wasHeld = true;
       const at = mouth.clone().addScaledVector(fwd, 0.06 * kH).addScaledVector(left, 0.01 * kH).add(_v.set(0, -0.01 * kH, 0)), from = clipAt.getWorldPosition(new THREE.Vector3());
-      blendReach(em, 'L', from.lerp(at, up), 0.075, 1, [0.35, 1]);
+      K.reach(em, 'L', from.lerp(at, up), 0.075, 1, [0.35, 1]);
       K.hold(em, 'L', mic, 'spkmic', { aim: { at: mouth, axis: '+z' } });
     } else {
       if (mic.parent !== clipAt) { if (mic.parent === em.scene) K.letGo(em, 'L'); clipAt.attach(mic); mic.userData.t0 = mic.userData.wasHeld ? t : -9; mic.userData.wasHeld = false; mic.userData.p0 = mic.position.clone(); mic.userData.q0 = mic.quaternion.clone(); }
       { const k = ss((t - (mic.userData.t0 ?? -9)) / 0.22); mic.position.copy(mic.userData.p0 || _v.set(0, 0, 0)).multiplyScalar(1 - k); mic.quaternion.copy(mic.userData.q0 || _q.identity()).slerp(_q.identity(), k); }
 
-      const rw = Math.max(reach, back); if (rw > 0.01) blendReach(em, 'L', clipAt.getWorldPosition(new THREE.Vector3()).addScaledVector(fwd, 0.015 * kH), 0.06, rw, [0.6, 0.85]);
+      const rw = Math.max(reach, back); if (rw > 0.01) K.reach(em, 'L', clipAt.getWorldPosition(new THREE.Vector3()).addScaledVector(fwd, 0.015 * kH), 0.06, rw, [0.6, 0.85]);
     }
   }
   K.wear(em, vest, on); K.wear(em, band, on);
@@ -259,8 +259,3 @@ export function security(em, t) {
 }
 // its place on the cloth: its back at p (normal n), upright, out by `depth`
 function onSurface(p, n, depth) { _v.copy(Y).addScaledVector(n, -Y.dot(n)).normalize(); _v2.crossVectors(_v, n).normalize(); _m.makeBasis(_v2, _v, n); return { p: p.clone().addScaledVector(n, depth), q: new THREE.Quaternion().setFromRotationMatrix(_m) }; }
-// a hand reaching for a point, k of the way from where its arm was put
-function blendReach(em, S, at, tip, k, hint) {
-  const cur = em.reachTo(S, at, tip, { get: true, hint }); if (!cur) return; const r = em.c.rag, U = r.pose['uArm' + S], L = r.pose['lArm' + S]; if (!U || !L) return;
-  const u0 = U.clone(), l0 = L.clone(); r.aim('uArm' + S, ...cur[0]); r.aim('lArm' + S, ...cur[1]); if (k < 0.999) { U.copy(u0.slerp(U, k)); L.copy(l0.slerp(L, k)); }
-}

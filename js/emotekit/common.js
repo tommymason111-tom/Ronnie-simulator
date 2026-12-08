@@ -17,6 +17,11 @@
 //                       true when it's held that way (leave out.hand[S] then: the body's own hand holds it); otherwise it's
 //                       put in the hand the old way (em.inHand) and false. Let go when the emote ends.
 //   defineGrip(name, fam, o)  a hold of your own for hold() (grips.js FAM: 'wrap', 'handle', 'pinch', 'slab'...)
+//   reach(em, S, at, tip, k, hint, bob)  hand S to a world point (tip: metres back from the arm's end, the palm ~0.075),
+//                       k of the way from where the emote had the arm; hint [out, down]: the elbow's way; bob: the
+//                       hip bob the emote returns. Exact this frame (from the pose so far), steady however it moves
+//   fk(em, part, bob)  this frame's pose worked out now: { p, q } (world) of a part (all parts with no part named), to
+//                       aim at the head where it's about to be, not where it was last frame
 //   face(em, { jaw, blink, brow })  the face this frame (eased in and out with the emote): jaw 0..2.2 (1 a bite, 2 wide
 //                       open, singing), blink 0..1 (eyes narrowed), brow -1 (knitted) .. 1.5 (raised)
 //   pin(em, obj, part, at, q)  fixed to a body part (or a rig bone by name: 'spine_02', 'neck'...) so it moves with it,
@@ -28,6 +33,8 @@
 //                       by the cloth's thickness, a bound edge (thickness) round every opening, its own picture laid round
 //                       the body by real distance (words follow the body's curve, never stretched). See garment() below.
 //   wear(em, g, k)      on (or coming off) with the reveal: k 0..1, how much of it is on
+//   under(em, col, y0, y1, k)  his own clothes painted col between two heights (bind pose, metres; skin left): under a
+//                       garment, so a slit in it shows cloth
 //   puff(em, key)       a little burst of dust (a costume change, something appearing or going): puffAt(p, at, scale, t)
 //   cord(o)             a cable between two points (a radio's coiled lead, a lead, a hose): .userData.set(a, b, sag)
 //                       each frame (world points; sag: metres it hangs); o: r (thickness), coil (coil radius, 0: a
@@ -120,6 +127,40 @@ export function hold(em, S, obj, type, opts = {}) {
   let h = null; try { h = holdItem(r, side, obj, type, opts); } catch (e) { h = null; }
   if (h) return true;
   em.inHand(obj, S, opts.off || [0, 0, 0], opts.rot || null); return false;
+}
+// this frame's pose worked out now, before the body's moved to it (forward kinematics from the emote's pose so far): each
+// part's place and turn (world), or one part's ({ p, q }). bob: the hip bob the emote returns (the body's lowered by it after)
+const FKS = new WeakMap();
+export function fk(em, part = null, bob = 0) {
+  const r = em.c.rag; let buf = FKS.get(r); if (!buf || buf.length !== r.defs.length) FKS.set(r, buf = r.defs.map(() => ({ p: new THREE.Vector3(), q: new THREE.Quaternion() })));
+  const b0 = r.bob; r.bob = (b0 || 0) + bob; try { r.computeFK(buf); } finally { r.bob = b0; }
+  return part ? buf[r.defs.indexOf(r.parts[part].def)] : buf;
+}
+// a hand reaching for a point (world), k (0..1) of the way from where the emote had put that arm; tip: metres back from
+// the arm's end to the point that's put there (the palm ~0.075); hint [out, down]: which way the elbow goes; bob: as fk
+// (the shoulder from this frame's pose, never from the arm's body: the physics step carries a body on past its spot, and
+// an arm reaching from where its shoulder had been carried to swung further each frame, 20cm either way (Dylan's mic))
+const _ra = new THREE.Vector3(), _rb = new THREE.Vector3(), _rc = new THREE.Vector3(), _rd = new THREE.Vector3(), _re = new THREE.Vector3(), _rY = new THREE.Vector3(0, 1, 0);
+export function reach(em, S, at, tip = 0, k = 1, hint = null, bob = 0) {
+  const r = em.c.rag, Up = r.parts['uArm' + S], Lp = r.parts['lArm' + S], U = r.pose['uArm' + S], L = r.pose['lArm' + S]; if (!Up || !Lp || !U || !L || !at) return;
+  const par = r.parts[Up.def.parent]; if (!par || !r.computeFK) return;
+  const F = fk(em, null, bob)[r.defs.indexOf(par.def)], sh = _ra.copy(Up.def.a).sub(par.def.center).applyQuaternion(F.q).add(F.p);
+  const L1 = Up.def.a.distanceTo(Up.def.b), L2 = Math.max(0.12, Lp.def.a.distanceTo(Lp.def.b) - tip);
+  const dir = _rb.copy(at).sub(sh), D = THREE.MathUtils.clamp(dir.length(), Math.abs(L1 - L2) + 0.02, L1 + L2 - 0.005); dir.normalize();
+  const a = (L1 * L1 - L2 * L2 + D * D) / (2 * D), h = Math.sqrt(Math.max(0, L1 * L1 - a * a)), outw = _rc.set(S === 'L' ? 1 : -1, 0, 0).applyAxisAngle(_rY, r.yaw);
+  const perp = _rd.set(0, -(hint ? hint[1] : 1), 0).addScaledVector(outw, hint ? hint[0] : 0.7); perp.addScaledVector(dir, -perp.dot(dir)); if (perp.lengthSq() < 1e-6) perp.copy(outw); perp.normalize();
+  const E = _re.copy(sh).addScaledVector(dir, a).addScaledVector(perp, h), du = outw.copy(E).sub(sh).applyAxisAngle(_rY, -r.yaw).normalize();
+  const dl = perp.copy(sh).addScaledVector(dir, D).sub(E).applyAxisAngle(_rY, -r.yaw).normalize();
+  const u0 = k < 0.999 ? U.clone() : null, l0 = k < 0.999 ? L.clone() : null; r.aim('uArm' + S, du.x, du.y, du.z); r.aim('lArm' + S, dl.x, dl.y, dl.z);
+  if (u0) { U.copy(u0.slerp(U, k)); L.copy(l0.slerp(L, k)); }
+}
+// the body's own clothes painted over between two heights (bind pose, metres), skin left as it is (ragdoll.js paint
+// uCoat): what's under a garment, so where the scan's folds leave a slit in the cloth you see cloth, not his shirt. Eased
+// with the emote; put back when it ends
+export function under(em, col, y0, y1, k = 1) {
+  if (em.warm) return; const p = em.c.rag.paint; if (!p || !p.uCoat || !p.uCoatY) return;
+  if (!em._kitUnder) { em._kitUnder = true; const oy = p.uCoatY.value.clone(), oc = p.uCoatCol.value.clone(); em.onStop(() => { p.uCoat.value = 0; p.uCoatY.value.copy(oy); p.uCoatCol.value.copy(oc); em._kitUnder = false; }); }
+  p.uCoat.value = Math.max(0, Math.min(1, k)) * (em.w ?? 1); p.uCoatCol.value.set(col); p.uCoatY.value.set(y0, y1);
 }
 // ================================================================ THE FACE
 export function face(em, f) {
