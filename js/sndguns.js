@@ -15,6 +15,7 @@ import { SQUAD } from './squad.js';
 import { GUN, GUNS, FREE_GUN, falloff, newGun, gunModel, foodGuns, handGeos, beanShellGeo, pliersGeo, bombGeo, flashGeo, flashTexture, projGeo } from './sndkit.js';
 import { vcLambert, vcPhong } from './geo.js';
 import { poseGun } from './weapons/anim.js';
+import { setHold, heldPlaced } from './tphold.js';      // (other people's guns: held by their bodies, js/tphold.js)
 
 const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
 const r2 = (v) => Math.round(v * 100) / 100;
@@ -429,7 +430,7 @@ export const GUNSYS = {
       // (from their head and look as they're drawn, when they've been drawn: the puppet's arms reach for the gun from these
       // same two (main.js), so the hands are on it however fast they run or turn, 2.31.294)
       if (av.lookQ && av.pos && !av.first && isFinite(av.pos.x)) { q = _q.copy(av.lookQ); h.copy(av.pos); } _qi.copy(q).invert();      // (_qi: back into the head's frame, below)
-      let gm = this.rGuns.get(id); if (gm && (gm.userData.gun !== f.gun || gm.userData.food !== foodGuns())) { this.grp.remove(gm); gm = null; } if (!gm) { gm = newGun(GUN[f.gun] ? f.gun : FREE_GUN); this.grp.add(gm); this.rGuns.set(id, gm); }
+      let gm = this.rGuns.get(id); if (gm && (gm.userData.gun !== f.gun || gm.userData.food !== foodGuns())) { if (gm.userData.gun !== f.gun) f.swT = this.clock; this.grp.remove(gm); gm = null; } if (!gm) { gm = newGun(GUN[f.gun] ? f.gun : FREE_GUN); this.grp.add(gm); this.rGuns.set(id, gm); }      // (swT: a switch, the new one comes up into their hands)
       // crouched (a player who's crouching, a bot planting or defusing): the hips down and the knees bent (gait.js);
       // sprinting (a player on SPRINT, a bot on the move that hasn't fired for a bit): the gun down across the body
       const pv = this.prevH || (this.prevH = new Map()), p0 = pv.get(id), d0 = p0 ? Math.hypot(h.x - p0[0], h.z - p0[1]) : 0, spd = dt > 0 && d0 < 1.5 ? d0 / dt : 0; pv.set(id, [h.x, h.z]);      // (d0 under 1.5m: not a respawn's jump across the map)
@@ -441,7 +442,7 @@ export const GUNSYS = {
       if (f.runK == null) { f.runK = +running; f.runV = 0; } else [f.runK, f.runV] = stepR(f.runK, f.runV, f.runTo ?? +running); f.runTo = +running;
       const rk = Math.min(1, Math.max(0, f.runK));
       if (av.c) av.c.crouchK = (av.c.crouchK || 0) + (((f.bot ? !!f.acting : !!f.cr) ? 1 : 0) - (av.c.crouchK || 0)) * Math.min(1, dt * 8);
-      live.add(id); av.gunArm = true; const G = GUN[gm.userData.gun], base = G.id === 'gravy' ? 'hip' : G.id === 'mustard' ? 'one' : G.slot === 'S' ? 'pistol' : 'rifle', hold = rk > 0.5 ? 'run' : base;
+      live.add(id); av.gunArm = true; const G = GUN[gm.userData.gun], base = (gm.userData.model && gm.userData.model.hold) || (G.id === 'gravy' ? 'hip' : G.id === 'mustard' ? 'one' : G.id === 'rpg' ? 'shoulder' : G.slot === 'S' || G.id === 'brown' ? 'pistol' : 'rifle');      // (a model's own `hold` when it names one)
       // (and not while their body's getting up off the floor, a new round started where they fell: the gun hung in the air
       // at the spawn while the body rose and walked over to it, 2.31.294)
       gm.visible = !(av.emote && av.emote.active) && !f.acting && !(av.c && av.c.rag && av.c.rag.mode !== 'anim');
@@ -450,19 +451,16 @@ export const GUNSYS = {
       const o0 = base === 'hip' ? [0.2, -0.66, -0.3] : base === 'pistol' ? [0.04, -0.3, -0.4] : base === 'one' ? [0.2, -0.26, -0.48] : [0.14, -0.27, -0.26], o1 = [0.05, -0.5, -0.2];
       const place = (rk, k) => { _e.set((base === 'hip' ? lp * 0.35 : lp) * (1 - rk) - 0.85 * rk, ly + 0.55 * rk, 0, 'YXZ'); gm.quaternion.setFromEuler(_e);
         gm.position.copy(h).add(_v.set(o0[0] + (o1[0] - o0[0]) * rk, o0[1] + (o1[1] - o0[1]) * rk, o0[2] + (o1[2] - o0[2]) * rk).applyQuaternion(gm.quaternion)); gm.rotateX(k * 0.25); gm.translateZ(k * 0.04); };
-      // (first where it'll be next frame, if they keep doing what they're doing: their arms reach for it before it's placed
-      // again (main.js), and a frame behind the blend into a sprint the hands were 12cm off the gun, 2.31.294)
-      place(Math.min(1, Math.max(0, stepR(f.runK, f.runV, f.runTo)[0])), Math.max(0, k - dt * 8));
       const rl = f.rlT != null && this.clock - f.rlT < G.reload ? { k: G.rtype === 'shell' ? 'mag' : G.rtype, t0: f.rlT, T: G.rtype === 'shell' ? 1.6 : G.reload } : null;
-      const pp = this.poseParts(gm, G, { rl, cyc: null, lastShot: f.shotT, mag: 1, spinK: k > 0 ? dt * 30 : 0 }), M = gm.userData.model; gm.updateMatrixWorld(true);
-      // the hands: the right on the grip; the left on the front (or the magazine, the pump), none for the revolver
-      const gh = av.gunHold || (av.gunHold = { R: new THREE.Vector3(), L: new THREE.Vector3() }), fh = hold === 'one' && !pp.hand ? null : pp.hand || [M.fore.x, M.fore.y, M.fore.z];
-      // (both in the head's own frame, for the puppet to place them from where its head is when it reaches)
-      gh.lR = (gh.lR || new THREE.Vector3()).copy(gm.localToWorld(_v.set(0, -0.03, 0.02))).sub(h).applyQuaternion(_qi);
-      if (fh) gh.lL = (gh.lL || new THREE.Vector3()).copy(gm.localToWorld(_v.set(fh[0], fh[1], fh[2]))).sub(h).applyQuaternion(_qi); else gh.lL = null;
-      // then where it is now
-      place(rk, k); gm.updateMatrixWorld(true); gh.R.copy(gm.localToWorld(_v.set(0, -0.03, 0.02)));
-      if (!fh) gh.L = null; else { if (!gh.L) gh.L = new THREE.Vector3(); gh.L.copy(gm.localToWorld(_v.set(fh[0], fh[1], fh[2]))); }
+      const pp = this.poseParts(gm, G, { rl, cyc: null, lastShot: f.shotT, mag: 1, spinK: k > 0 ? dt * 30 : 0 }), M = gm.userData.model;
+      // the hands: the right on the grip; the left on the front (or the magazine, the pump, the cylinder), none for the revolver
+      const fh = base === 'one' && !pp.hand ? null : (f.leftV || (f.leftV = new THREE.Vector3())).set(...(pp.hand || [M.fore.x, M.fore.y, M.fore.z]));
+      // their body holds it (tphold.js): placed from the chest as it's posed, both arms on its grips, in the same go. It used
+      // to be placed here from their head and look, the arms reaching for it from a body turning and bobbing after them: it
+      // swung round ahead of the body, rose to the face at a sprint and was carried behind the hips (2.31.348)
+      setHold(av, { gm, kind: base, run: rk, kick: k, left: fh, leftFore: !pp.hand, sw: f.swT != null ? Math.max(0, 1 - (this.clock - f.swT) / 0.35) : 0 });
+      // (a body that hasn't placed it itself this frame (its first with it, or one that can't): from their head and look)
+      if (!heldPlaced(av)) place(rk, k);
       if (!gm.visible) av.gunHold = null; }
     for (const [id, gm] of this.rGuns) if (!live.has(id)) { this.grp.remove(gm); this.rGuns.delete(id); const av = this.avatar(id); if (av) { av.gunArm = false; av.gunHold = null; } }
   },

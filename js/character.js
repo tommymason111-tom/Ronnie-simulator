@@ -27,6 +27,24 @@ export const KO_IMPULSE = 6;          // N·s — anything harder than this knoc
 
 let starTex = null;
 
+// A squad member on a guest's game, played back a moment behind from the host's snapshots (mpsync.js on_snap keeps the
+// last few in c.netBuf, each with when it was sent, on the host's clock, and when it came): the two either side of
+// "now, a moment ago" and how far between them. How far behind grows on a jittery connection. A body that stood still
+// isn't sent (a long gap): held until just before the next. Past the newest: held there. Fewer than two: null (chased).
+function netPlay(c, now) {
+  const buf = c.netBuf; if (!buf || buf.length < 2) return null;
+  const J = c.netJ || (c.netJ = { off: null, dev: 20, D: 150, seen: null, at: 0, lt: [] }), last = buf[buf.length - 1];
+  if (last !== J.seen) { J.seen = last;
+    if (last.ts != null) { const o = last.t - last.ts; J.off = J.off == null ? o : Math.min(o, J.off + (now - (J.at || now)) * 0.002);
+      J.lt.push(o - J.off); if (J.lt.length > 40) J.lt.shift(); if (J.lt.length >= 6) { const so = J.lt.slice().sort((x, y) => x - y); J.dev = so[Math.floor(so.length * 0.85)]; } }
+    J.at = now; }
+  J.D += (Math.min(320, Math.max(120, 115 + J.dev)) - J.D) * 0.02;
+  const T = (e) => e.ts != null && J.off != null ? e.ts + J.off : e.t, rt = now - J.D;
+  let i = buf.length - 2; while (i > 0 && T(buf[i]) > rt) i--;
+  const a = buf[i], b = buf[i + 1], tb = T(b), span = tb - T(a) > 250 ? 100 : Math.max(1, tb - T(a));
+  return { A: a.p, B: b.p, k: Math.min(1, Math.max(0, (rt - (tb - span)) / span)) };
+}
+
 export class Character {
   static ALL = new Set();          // everyone currently in the level (for steering round each other)
   // cfg: { id, name, color, body: {h, sw, girth, limb}, banks: { bank: [lines] }, spawn: [x, z, yaw] }
@@ -685,9 +703,16 @@ export class Character {
   netUpdate(dt) {
     const r = this.rag, tg = this.netTarget;
     this.tickBubble(dt);
-    if (tg && r.list) { const k = Math.min(1, dt * 14);
+    if (tg && r.list) { const k = Math.min(1, dt * 14), pl = netPlay(this, performance.now());
       if (r.mode !== 'anim') r.setMode('anim', 0);
       r.list.forEach((p, i) => { const a = tg[i]; if (!a) return; const b = p.body;
+        // (played back: every part at the same point between the same two snapshots, so the body's one pose, moving at an
+        // even pace. Each part chasing the newest on its own, the body sped up and slowed down ten times a second and
+        // its parts trailed by different amounts, 2.31.348)
+        const A = pl && pl.A[i], B = pl && pl.B[i];
+        if (A && B) { const u = pl.k; b.position.set(A[0] + (B[0] - A[0]) * u, A[1] + (B[1] - A[1]) * u, A[2] + (B[2] - A[2]) * u);
+          _q.set(A[3], A[4], A[5], A[6]).normalize().slerp(_q2.set(B[3], B[4], B[5], B[6]).normalize(), u); b.quaternion.set(_q.x, _q.y, _q.z, _q.w);
+          b.velocity.set(0, 0, 0); b.angularVelocity.set(0, 0, 0); p.netInit = true; return; }
         if (!p.netInit) { b.position.set(a[0], a[1], a[2]); b.quaternion.set(a[3], a[4], a[5], a[6]); p.netInit = true; }
         b.position.x += (a[0] - b.position.x) * k; b.position.y += (a[1] - b.position.y) * k; b.position.z += (a[2] - b.position.z) * k;
         _q.set(b.quaternion.x, b.quaternion.y, b.quaternion.z, b.quaternion.w).slerp(_q2.set(a[3], a[4], a[5], a[6]).normalize(), k);

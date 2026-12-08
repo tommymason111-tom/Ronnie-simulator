@@ -32,6 +32,7 @@ import { orbitEye } from './imposter.js';
 import { HP, GUNS, GUN, PRIMARIES, SIDEARMS, effRange, FREE_GUN, PICKS, PICK_KINDS, MAPS, pickModel, plinthGeo, bombGeo, bombLightGeo, bombFace, BOMB_FACE, siteTexture, newGun, falloff, maxHit, money, TEAMS, SDW, PERKS, foodGuns, laptopGeo, laptopScreen, LAPTOP_LID } from './sndkit.js';
 import { UI } from './sndui.js';
 import { GUNSYS } from './sndguns.js';
+import { pushPose } from './net.js';      // (the bots' bodies on a guest: played back like a player's)
 import { FX } from './sndfx.js';
 import { WORLD } from './sndworld.js';
 
@@ -469,7 +470,12 @@ export class SearchDestroy {
     if (k === 'sdGlass') { const i = Number(m.i); if (Number.isInteger(i)) this.breakGlass(i); return; }
     if (k === 'sdHp') { const f = this.F.get(String(m.id)); if (f) { if (finite(m.hp)) f.hp = clamp(m.hp, 0, SD.HP); if (finite(m.ar)) f.ar = clamp(m.ar, 0, SD.AR_MAX); } return; }
     if (k === 'sdBots') { if (!Array.isArray(m.b)) return; for (const e of m.b.slice(0, SD.MAX)) { if (!Array.isArray(e) || e.length < 6) continue; const [id, x, z, yaw, pitch, fl] = e; if (!finite(x, z, yaw, pitch) || Math.abs(x) > 1e3 || Math.abs(z) > 1e3) continue; const f = this.F.get(String(id)); if (!f || !f.bot) continue;
-        const bp = this.botPose.get(f.id) || { x, z, yaw, pitch, dx: x, dz: z }; bp.tx = x; bp.tz = z; bp.tyaw = yaw; bp.pitch = pitch; bp.fl = fl | 0; if (Math.hypot(bp.x - x, bp.z - z) > 3) { bp.x = x; bp.z = z; } this.botPose.set(f.id, bp); } return; }
+        const bp = this.botPose.get(f.id) || { x, z, yaw, pitch, dx: x, dz: z }; bp.tx = x; bp.tz = z; bp.tyaw = yaw; bp.pitch = pitch; bp.fl = fl | 0; if (Math.hypot(bp.x - x, bp.z - z) > 3) { bp.x = x; bp.z = z; } this.botPose.set(f.id, bp);
+        // (and their body, played back from these the way a player's is (main.js smoothPose: by when the host sent them,
+        // a moment behind, along a smooth curve). Chased straight at each one as it came, ten a second, it sped up and
+        // slowed down ten times a second, and its gun and arms with it, 2.31.348. A jump across the map starts afresh)
+        const pu = this.puppets.get(f.id); if (pu && pu.p) { const lp = pu.p.pose; if (lp && lp.h && Math.hypot(lp.h[0] - x, lp.h[2] - z) > 3) pu.p.buf = [];
+          const pm = this.botPoseMsg(x, z, yaw, f.acting ? -0.6 : pitch, !!f.acting); if (finite(m.ts)) pm.ts = m.ts; pushPose(pu.p, pm, performance.now()); } } return; }
     if (k === 'sdState') {
       // (the round we're already in: back after the line dropped. Brought up to date where we stand, not dealt in again at
       // the spawn with the round's first loadout. Joining late, or a new round began while we were away: dealt in as before)
@@ -746,7 +752,7 @@ export class SearchDestroy {
       b.fl = (b.actT ? 2 : 0) | (b.reloadT ? 4 : 0) | (t - (b.shotAt || -9) < 0.15 ? 1 : 0);
     }
     // the bots' moves out to everyone else (10 a second)
-    if (this.online && (this.H.botT -= dt) <= 0) { this.H.botT = 0.1; const out = []; for (const [id, b] of this.bots) out.push([id, r2(b.x), r2(b.z), r2(b.yaw), r2(b.pitch), b.fl]); this.net.send({ t: 'sdBots', b: out }); }
+    if (this.online && (this.H.botT -= dt) <= 0) { this.H.botT = 0.1; const out = []; for (const [id, b] of this.bots) out.push([id, r2(b.x), r2(b.z), r2(b.yaw), r2(b.pitch), b.fl]); this.net.send({ t: 'sdBots', b: out, ts: Math.round(performance.now()) }); }      // (ts: when, on our clock, for their playback: main.js smoothPose)
   }
   botFire(b, f, G, q, dist) {
     const t = this.clock, auto = G.modes[0] === 'auto' || G.modes[0] === 'burst'; b.mag--; b.nextShot = t + G.rate * (auto ? 1.15 : 1.6 + Math.random() * 0.6) + (G.cycle || 0) * 0.4; b.shotAt = t;
@@ -814,10 +820,10 @@ export class SearchDestroy {
   }
   puppetsUpdate(dt) {
     for (const [id, pu] of this.puppets) { const f = this.F.get(id); if (!f) continue; let x, z, yaw, pitch;
-      if (this.host && this.bots && this.bots.get(id)) { const b = this.bots.get(id); x = b.x; z = b.z; yaw = b.yaw; pitch = b.pitch; }
+      if (this.host && this.bots && this.bots.get(id)) { const b = this.bots.get(id); x = b.x; z = b.z; yaw = b.yaw; pitch = b.pitch; if (pu.p && pu.p.buf) pu.p.buf = null; }      // (host now (handed over): its own bots, not what it was sent)
       else { const bp = this.botPose.get(id); if (!bp) continue; const k = Math.min(1, dt * 10); bp.x += ((bp.tx ?? bp.x) - bp.x) * k; bp.z += ((bp.tz ?? bp.z) - bp.z) * k; let dy = (bp.tyaw ?? bp.yaw) - bp.yaw; while (dy > Math.PI) dy -= Math.PI * 2; while (dy < -Math.PI) dy += Math.PI * 2; bp.yaw += dy * k; x = bp.x; z = bp.z; yaw = bp.yaw; pitch = bp.pitch || 0; }
       if (!finite(x, z, yaw, pitch)) continue;
-      try { pu.update(dt, this.botPoseMsg(x, z, yaw, f.acting ? -0.6 : pitch, !!f.acting)); } catch (e) { if (!this.puWarn) { this.puWarn = true; console.warn('snd puppet', e); } } }
+      try { pu.update(dt, !this.host && pu.p && pu.p.buf && pu.p.buf.length > 1 ? pu.p.pose : this.botPoseMsg(x, z, yaw, f.acting ? -0.6 : pitch, !!f.acting)); } catch (e) { if (!this.puWarn) { this.puWarn = true; console.warn('snd puppet', e); } } }
   }
 
   // ------------------------------------------------------------------ every frame

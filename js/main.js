@@ -57,6 +57,7 @@ import { Imposter } from './imposter.js';
 import { BossFight } from './boss.js';      // (BOSS FIGHT)
 import { PropHunt } from './prophunt.js';
 import { SearchDestroy } from './snd.js';      // (SEARCH AND DESTROY)
+import { holdAim, holdPlace, holdHands } from './tphold.js';      // (a gun in someone else's hands: their body and it one thing)
 import { svg as iconSvg, theme as modeTheme } from './menuart.js';      // (the modes' own screens: drawn icons, each mode's look)
 import { createReadyCheck } from './readycheck.js';      // (READY CHECK before a room's new game)      // (PROP HUNT)
 import { TVs } from './tv.js';
@@ -2357,15 +2358,17 @@ class SquadPuppet {
     const head = this.pos, chest = r.pos('chest', new THREE.Vector3());
     if (this.swingT > 0) this.swingT -= dt;
     if (!em) r.pose.head.setFromAxisAngle(new THREE.Vector3(1, 0, 0), THREE.MathUtils.clamp(-Math.asin(f.y), -0.6, 0.6));
+    // a gun in their hands (S&D: tphold.js): the upper body turned to the aim, before the flinch leans the lot
+    const hw = em ? 0 : holdAim(this, dt);
     // (the flinch before the arms: leant after them, a bot shot holding the S&D gun took its hands 15cm off it, 2.31.294)
     if (!em && c.flinchDir) c.applyFlinch(dt);      // (a hit: the flinch, leaning off the shot, on top of the pose (Search & Destroy: snd.js hitReact); it was only ever applied to the squad, so a player never showed it)
+    // ...then the gun placed from the chest as it's posed now, and both arms on its grips from this frame's shoulders: the
+    // body, the arms, the hands and the gun one thing (it used to be placed from their head and look, and swung round ahead of
+    // the body in a turn, rose to the face at a sprint and was carried behind the hips: 2.31.348)
+    let held = null; if (hw > 0) { this.fkNow = r.computeFK(this.fkNow || r.defs.map(() => ({ p: new THREE.Vector3(), q: new THREE.Quaternion() }))); held = holdPlace(this, this.fkNow, dt); if (held) holdHands(this, 1); }      // (the hands on it whenever it's shown: only the chest eases into the hold)
+    this.holdIK = !!held;
     for (const [side, h] of [['R', this.rh], ['L', this.lh]]) {
-      // (the gun's held where it is this frame: sndguns.js keeps the grip and front in the head's own frame, as they're placed
-      // from this same head and look after this. Reaching for last frame's gun, the hands trailed it by a frame walking and
-      // by a hand's width turning: 2.31.294)
-      const gh = this.gunHold; if (gh && side === 'R') this.fkNow = r.computeFK(this.fkNow || r.defs.map(() => ({ p: new THREE.Vector3(), q: new THREE.Quaternion() })));
-      if (gh && gh.lR && side === 'R') { gh.R.copy(gh.lR).applyQuaternion(this.lookQ).add(head); if (gh.L && gh.lL) gh.L.copy(gh.lL).applyQuaternion(this.lookQ).add(head); }
-      if (this.gunHold && this.gunHold[side]) { this.ikDt = dt; this.reachArm(side, this.gunHold[side], 1); continue; }      // (SEARCH AND DESTROY: both hands on the gun, wherever its grip and front are)
+      if (held) { const tg = held[side], wv = side === 'R' ? held.wR : held.wL; if (tg && wv > 0.001) { this.ikDt = dt; this.reachArm(side, tg, wv, side === 'R' ? held.oR : held.oL); continue; } }
       if (pose.flat && side === 'L') continue;                 // (phone players only have the one hand)
       // a VR hand: smoothed, with a little dead zone (a still hand is a still arm: tracking jitter and the uneven updates
       // made the arms flap about), and nothing taken from a hand that isn't really there (an untracked controller sends
@@ -2425,9 +2428,9 @@ class SquadPuppet {
   reachArm(side, target, w, out = 0.6) {
     const r = this.c.rag, U = r.parts['uArm' + side], L = r.parts['lArm' + side], kH = r.height / 1.68, Yax = new THREE.Vector3(0, 1, 0);
     // the shoulder: where the animation last put the upper arm (not where the physics has carried it on to since)
-    // (holding the S&D gun: where this frame's pose puts it, as the gun's placed from this frame's head. From last frame's,
-    // the hands were a frame behind the gun running, 8cm at a sprint: 2.31.294)
-    const fi = this.gunHold && this.fkNow ? r.list.indexOf(U) : -1, F = fi >= 0 ? this.fkNow[fi] : null;
+    // (holding the S&D gun: where this frame's pose puts it, as the gun's placed from this frame's chest (tphold.js). From
+    // last frame's, the hands were a frame behind the gun running, 8cm at a sprint: 2.31.294)
+    const fi = this.holdIK && this.fkNow ? r.list.indexOf(U) : -1, F = fi >= 0 ? this.fkNow[fi] : null;
     const q = F ? F.q.clone() : r.animQuat('uArm' + side, new THREE.Quaternion());
     const S = U.def.a.clone().sub(U.def.center).applyQuaternion(q).add(F ? F.p : r.animPos('uArm' + side, new THREE.Vector3()));
     const L1 = U.def.a.distanceTo(U.def.b), L2 = Math.max(0.12, L.def.a.distanceTo(L.def.b) - 0.085 * kH);     // upper arm; forearm to the palm
@@ -2441,7 +2444,7 @@ class SquadPuppet {
     // (eased from last frame, so the elbow never flicks from one side to the other)
     const ik = this.ik || (this.ik = {}), prev = ik[side];
     const ke = prev ? 1 - Math.exp(-(this.ikDt || 1 / 72) * 30) : 1, pb = perp.clone().applyAxisAngle(Yax, -this.yaw);
-    if (prev && this.gunHold && prev.p) {
+    if (prev && this.holdIK && prev.p) {
       // (on the S&D gun only the way the elbow points is eased: the arm's still solved to end right on the grip, so a hand on
       // a gun swinging up or down, or into the sprint, stays on it, not a hand's width behind it, 2.31.294)
       pb.copy(prev.p).lerp(pb, ke); const dB = dir.clone().applyAxisAngle(Yax, -this.yaw); pb.addScaledVector(dB, -pb.dot(dB));
@@ -2530,7 +2533,7 @@ class SquadPuppet {
   // and red IMPOSTER tags (2.31.295). Up where they are, drawn from their next pose
   fresh() {
     this.impBody = this.impHidden = this.impRed = this.impLaid = false; this.layK = 0; this.prone = this.proneAt = null; this.proneK = 0;
-    this.tagTeam = null; this.noTag = false; this.gunHold = null;
+    this.tagTeam = null; this.noTag = false; this.gunHold = null; this.tpHold = null; this.holdIK = false;
     if (this.impOff) { this.impOff = false; this.impVis(true); }
     const c = this.c, r = c.rag; if (!r) return;
     if (this.down > 0 || r.mode !== 'anim') { this.down = 0; c.state = 'idle'; if (c.setIdlePose) c.setIdlePose(c.t || 0); if (r.pose && r.pose.head) r.pose.head.identity(); r.setMode('anim'); this.first = true; }

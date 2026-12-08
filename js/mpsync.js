@@ -189,7 +189,7 @@ export class MPSync {
     for (const it of items.items) if (it.netMirror) {
       it.netMirror = false; if (it.netT) { it.pos.copy(it.netT.p); it.obj.quaternion.copy(it.netT.q); } it.netT = null; it.prev.copy(it.pos);
       if (!it.heldBy && !it.ownedHere) { it.vel.set(0, 0, 0); it.resting = true; } it.netSent = false; this.seq = Math.max(this.seq, it.nid || 0); }
-    for (const c of this.cast.slice(1)) { c.netDriven = false; c.netTarget = null; c.active = true; if (c.rag && c.rag.mode === 'ragdoll' && c.recover) c.recover(); }
+    for (const c of this.cast.slice(1)) { c.netDriven = false; c.netTarget = null; c.netBuf = null; c.active = true; if (c.rag && c.rag.mode === 'ragdoll' && c.recover) c.recover(); }
     if (this.tommy) this.tommy.netDriven = false;
     this.lastChar.clear(); this.fullT = 0; this.snapT = 0;
   }
@@ -262,7 +262,7 @@ export class MPSync {
       const r = it.obj.quaternion, s = it.obj.scale.x;
       its.push([it.nid, TYPES.indexOf(it.type), it.variant || 0, q3(it.pos.x), q3(it.pos.y), q3(it.pos.z), q2(r.x), q2(r.y), q2(r.z), q2(r.w), q2(s), it.empty ? 1 : 0, it.heldBy ? (it.heldBy.remote || 'h') : 0, it.bitesLeft]);      // (bites left: everyone sees the bites out of it)
     }
-    if (full || chars.length || its.length) this.net.send({ t: 'snap', c: chars, i: its, full: full ? 1 : 0 });      // (nothing's moved: nothing sent. An empty one went to everyone 20 times a second)
+    if (full || chars.length || its.length) this.net.send({ t: 'snap', c: chars, i: its, full: full ? 1 : 0, ts: Math.round(performance.now()) });      // (nothing's moved: nothing sent. An empty one went to everyone 20 times a second)
     if ((this.dirT -= 1 / SNAP_HZ) <= 0) { this.dirT = 0.5; const d = this.director; this.net.send({ t: 'dir', mode: d.fullMode || d.mode, left: d.timeLeft, hud: d.hud(), running: d.running }); }
   }
   // food anyone throws hits the other players too
@@ -343,6 +343,9 @@ export class MPSync {
       c.netDriven = true;
       const tg = c.netTarget || (c.netTarget = []);
       for (let i = 0; i < c.rag.list.length; i++) { const o = 2 + i * 7; tg[i] = a.slice(o, o + 7); }
+      // (kept, with when, for the body's playback: character.js netPlay. Popped up somewhere: from there, no slide)
+      { const nb = c.netBuf || (c.netBuf = []), now = performance.now(); if (a[1] & 8) nb.length = 0;
+        nb.push({ t: now, ts: typeof m.ts === 'number' && isFinite(m.ts) ? m.ts : null, p: tg.slice() }); while (nb.length > 12 || (nb.length > 2 && now - nb[0].t > 2500)) nb.shift(); }
       c.netRag = a[1] & 1; c.netAtk = !!(a[1] & 2); c.netHold = !!(a[1] & 4);
       if (a[1] & 8) { const r = c.rag, pi = r.list.indexOf(r.parts.pelvis), to = tg[pi]; if (to) { const from = c.pos.clone(); for (const q of r.list) q.netInit = false;      // (popped up somewhere: straight there, with the poof)
         if (Math.hypot(to[0] - from.x, to[2] - from.z) > 0.5) Character.onBlink && Character.onBlink(from, new THREE.Vector3(to[0], 0, to[2])); } }

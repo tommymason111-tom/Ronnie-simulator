@@ -28,7 +28,7 @@ export default async function () {
           v.copy(d.b).sub(d.a).multiplyScalar(L2 / len).add(d.a).sub(d.center);
           if (bi >= 0) { const bn = rag.bones[bi]; bn.updateWorldMatrix(true, false); bn.localToWorld(v); }
           else { const bq = L.body.quaternion, bp = L.body.position; v.applyQuaternion(q.set(bq.x, bq.y, bq.z, bq.w)).add(w.set(bp.x, bp.y, bp.z)); }
-          gm.updateMatrixWorld(true); const grip = gm.localToWorld(w.set(0, -0.03, 0.02)), mm = v.distanceTo(grip) * 1000;
+          gm.updateMatrixWorld(true); const gn = gm.getObjectByName('grip_R'), grip = gn ? gn.getWorldPosition(w) : gm.localToWorld(w.set(0, -0.03, 0.02)), mm = v.distanceTo(grip) * 1000;      // (its grip_R, on a remodelled gun)
           const R = rows.get(id) || (rows.set(id, { d: [], worst: 0, at: 0, last: null }), rows.get(id)); R.d.push(mm); if (mm > R.worst) { R.worst = mm; R.at = f; }
           if (R.last && Math.hypot(av.pos.x - R.last[0], av.pos.z - R.last[1]) * 60 > 2) moving++; R.last = [av.pos.x, av.pos.z]; } }
       return { moving, rows: [...rows.entries()].map(([id, R]) => { const d = R.d.slice().sort((a, b) => a - b); return { id, n: d.length, med: +d[d.length >> 1].toFixed(1), worst: +R.worst.toFixed(1), at: R.at }; }) };
