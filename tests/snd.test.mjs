@@ -240,6 +240,7 @@ async function guns(b, C) {
         const mag0 = s.my.mag, hp0 = e.hp; if (G.spin || G.flame) { s.my.firing = true; s.fire(); T.step(0.6); s.my.firing = false; } else { s.my.nextShot = 0; s.fire(); out.magNow = s.my.mag; T.step(G.proj ? 1.2 : 0.45); }
         out.fired = mag0 - (out.magNow ?? s.my.mag); out.hit = hp0 - e.hp; out.marks = s.markM.count; s.toggleAds(false); T.step(0.3);
         // reloaded (its own way)
+        out.perks = Object.keys(s.my.perks).filter(k => s.perk(k)).join(',') || undefined; s.my.perks = {};      // (no perks: a reload perk picked up on the way halves the time, two shells a step)
         s.my.mag = G.mag > 1 ? 1 : 0; s.my.cyc = null; s.doReload(); out.rlType = s.my.rl && s.my.rl.k; out.len = +s.my.reloadLen.toFixed(2);
         if (G.rtype === 'shell') { T.step(0.35 + G.reload * 0.8); out.shell1 = s.my.mag; T.step(G.reload); out.shell2 = s.my.mag; if (G.mag === 1) { out.shell1 = 2; out.shell2 = 3; } }
         else { T.step(s.my.reloadLen * 0.48); const P = s.vGun && s.vGun.userData.parts; out.magOut = !!P && !!P.mag && (!P.mag.visible || P.mag.position.length() > 0.05 || P.mag.position.distanceTo(P.mag.userData.rest || new RS.THREE.Vector3()) > 0.05); }

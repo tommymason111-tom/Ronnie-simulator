@@ -286,27 +286,35 @@ export class Gait {
         const wrapped = phf < prev - 0.3;
         ft.w = wrapped ? 1 : Math.max(ft.w, clamp((phf - ft.phL) / Math.max(0.05, 1 - ft.phL), 0, 1));
         if (ft.w < 0.85) this.target(ft, phf, f, Tst);
+        // (which way it swings, turned to over a few frames, not flipped in one: setting off with a foot in the air, its
+        // swing went from towards where it was stepping to the way they set off all at once and the shin popped 6-10cm)
+        { const a = this.swingAng(ft); ft.sdA = ft.sdA == null ? a : ft.sdA + wrap(a - ft.sdA) * (dt > 0 ? 1 - Math.exp(-dt / 0.06) : 0); }
         if (ft.w >= 1) this.land(ft);
       }
     }
   }
-  lift(ft, phf) { ft.stance = false; ft.phL = Math.min(phf, 0.97); ft.w = 0; ft.x0 = ft.ax; ft.y0 = ft.ay; ft.z0 = ft.az; ft.pitch0 = ft.pitch; ft.ank0 = ft.ankRel; this.target(ft, phf, this.f, this.duty / Math.max(0.3, this.f));
+  lift(ft, phf) { ft.stance = false; ft.phL = Math.min(phf, 0.97); ft.w = 0; ft.x0 = ft.ax; ft.y0 = ft.ay; ft.z0 = ft.az; ft.pitch0 = ft.pitch; ft.ank0 = ft.ankRel; this.target(ft, phf, this.f, this.duty / Math.max(0.3, this.f)); ft.sdA = this.swingAng(ft); ft.dyw = wrap(ft.tyaw - ft.pyaw);
     const i = ft.side > 0 ? 0 : 1, sx = this._s[0]; this.swingPoint(ft, i, 0, _P);
     // (a foot that leaves the floor at full stretch: taken from just within the leg's reach, never stretching it)
     // (the hips as low as they still are: lowered for a stretched leg, solveLegs holds them there while this foot needs it)
     const hp = this._hip, hy = hp.y - this.dropMin(), dx = (ft.ax - hp.x) / sx, dy = ft.ay - hy, dz = (ft.az - hp.z) / sx, d = Math.hypot(dx, dy, dz), L = (this.leg[i].L1 + this.leg[i].L2) * 0.995;
     if (d > L) { const k = L / d; ft.ax = hp.x + dx * k * sx; ft.ay = hy + dy * k; ft.az = hp.z + dz * k * sx; }
     ft.o0x = ft.ax - _P.x; ft.o0y = ft.ay - _P.y; ft.o0z = ft.az - _P.z; ft.lfx = ft.ax; ft.lfy = ft.ay; ft.lfz = ft.az; ft.o0new = true; }
+  // which way a foot swings (an angle: sin, cos = x, z): towards where it'll land stepping on the spot, the way they're
+  // going once they're moving, blended between the two by speed (it switched at 0.25 m/s)
+  swingAng(ft) {
+    const ex = ft.tx - ft.x0, ez = ft.tz - ft.z0, l = Math.hypot(ex, ez), aS = l > 0.05 * this.kH ? Math.atan2(ex, ez) : this.r.yaw;
+    const kv = sstep(0.1, 0.4, this.vb); if (kv <= 0 || Math.hypot(this.vx, this.vz) < 1e-6) return aS;
+    return aS + wrap(Math.atan2(this.vx, this.vz) - aS) * kv;
+  }
   // the swinging ankle w of the way through its swing, by the swing curves, from where the hip is now (x, z as drawn)
   swingPoint(ft, i, w, out) {
     const r = this.r, P = r.pose, root = r.root, sx = this._s[0], leg = this.leg[i], yaw = r.yaw, sn = Math.sin(yaw), cs = Math.cos(yaw);
     _H.copy(leg.hip).sub(this.pelA).applyQuaternion(P.pelvis).add(this.pelA);
     const sz = r.shiftZ || 0, sw = r.swayX || 0, by = 0.02 + r.bob + this.floorAt(root.x, root.z);
     const hx = sn * sz + cs * sw + _H.x * cs + _H.z * sn, hz = cs * sz - sn * sw - _H.x * sn + _H.z * cs;
-    // which way it swings: the way they're going (or towards where it'll land, stepping on the spot)
-    let dx = sn, dz = cs; const v = this.vb;
-    if (v > 0.25) { const l = Math.hypot(this.vx, this.vz); dx = this.vx / l; dz = this.vz / l; }
-    else { const ex = ft.tx - ft.x0, ez = ft.tz - ft.z0, l = Math.hypot(ex, ez); if (l > 0.05 * this.kH) { dx = ex / l; dz = ez / l; } }
+    // which way it swings: the way they're going (or towards where it'll land, stepping on the spot), eased (swingAng)
+    const sa = ft.sdA != null ? ft.sdA : this.swingAng(ft), dx = Math.sin(sa), dz = Math.cos(sa);
     const amp = clamp(this.vn / 1.3, 0.3, 1) * (0.4 + 0.6 * Math.max(0, dx * sn + dz * cs));
     this.swingFK(w, leg, amp, _fk);
     const hp = this._hip || (this._hip = { x: 0, y: 0, z: 0 }); hp.x = root.x + hx * sx; hp.y = by + _H.y; hp.z = root.z + hz * sx;
@@ -472,7 +480,11 @@ export class Gait {
         ft.az = _P.z + ft.o0z * (1 - s) + o1z * s - out * sy_ * sx;
         // (never through the floor: at least a little clearance mid-swing)
         ft.ay = Math.max(_P.y + ft.o0y * (1 - s) + o1y * s, ft.y0 + (y1 - ft.y0) * s + 0.035 * kH * Math.sin(Math.PI * w));
-        ft.fyaw = ft.pyaw + wrap(ft.tyaw - ft.pyaw) * s;
+        // (turned from the way it took off by the shortest way, kept going the way it started: turning round on the run, the
+        // way it lands passed half a turn from the way it lifted, the shortest way flipped to the other side mid-swing, the
+        // foot's yaw jumped ~170 degrees and the knee that points with it swung round: the leg popped 40cm in a frame)
+        ft.dyw = ft.dyw == null ? wrap(ft.tyaw - ft.pyaw) : ft.dyw + wrap(ft.tyaw - ft.pyaw - ft.dyw);
+        ft.fyaw = ft.pyaw + ft.dyw * s;
       }
     }
   }

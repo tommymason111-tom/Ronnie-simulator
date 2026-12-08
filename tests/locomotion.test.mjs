@@ -16,7 +16,7 @@ export default async function () {
   try {
     const p = await newPage(b, { width: 390, height: 844, mobile: true });
     await startGame(p, { place: 'grid', mode: 'roam', dev: true });
-    const r = await p.evaluate(async (shots) => {
+    const r = await p.evaluate(async ([shots, STARTS]) => {
       RS.renderer.setAnimationLoop(null);
       const T = RS.THREE, out = { bad: [], runs: [], shots: {} };
       const { SquadMember } = await import('./js/squad.js');
@@ -113,6 +113,31 @@ export default async function () {
         out.turn = { lands, yawErr: yawErr.map(x => +x.toFixed(2)) };
         if (lands < 2) out.bad.push(`turning round on the spot took ${lands} steps (should step round)`);
         if (Math.max(...yawErr) > 0.6) out.bad.push(`after turning round the feet still point ${Math.max(...yawErr).toFixed(2)} rad away from the body`); }
+      // SETTING OFF from standing (a bot's or a player's first frame running is at full speed) and TURNING ROUND on the run
+      // (the stick pulled straight back): how much the legs jolt in a frame against the body (mm/frame^2: the change in each
+      // part's move against the body's own, frame to frame). 2.31.373: turning round, the way a foot in the air was to land
+      // passed half a turn from the way it lifted, the shortest way round flipped to the other side mid-swing and the knee,
+      // which points with the foot, swung round: the leg popped 40cm in a frame. (Setting off at a jog, the first step still
+      // jolts ~1.6-1.9x a stride of the jog itself: the body's at full speed before a foot's left the floor. Kept from getting worse.)
+      out.starts = [];
+      for (const [who, c, net, V, back] of [...STARTS.flatMap(V => [['thin', thin, false, V, 0], ['remote', av, true, V, 0]]), ...[90, 94, 98, 102, 106].map(f => ['remote', av, true, 2.6, f])]) {
+        const R = net ? c.c.rag : c.rag; let v = back ? V : 0, x = 0, z = -14, yaw = 0; R.placeAt(0, z, 0);
+        if (net) c.first = true; else { c.state = 'act'; c.actUpdate = (dt) => { R.moveVel.set(0, 0, v); c.walkPose(dt, v); }; }
+        const names = Object.keys(R.parts).filter(n => !back || /Leg/.test(n)), bone = (n) => R.bones[R.list.indexOf(R.parts[n])]; let p1 = null, p2 = null; const pops = [];
+        const g = net ? c.c.gait : c.gait; let fy0 = null, ftTurn = 0;      // (how far a foot in the air turned in a frame, degrees)
+        for (let f = 0; f < 240; f++) {
+          if (f === (back || 90)) { v = V; if (back) yaw = Math.PI; }      // (turning round: at a few points in the stride)
+          if (net) { const sn = Math.sin(yaw), cs = Math.cos(yaw), q = new T.Quaternion().setFromAxisAngle(new T.Vector3(0, 1, 0), yaw + Math.PI); x += sn * v / 60; z += cs * v / 60;
+            c.update(1 / 60, { h: [x, 1.62, z], q: [q.x, q.y, q.z, q.w], rh: [x - 0.25 * cs + 0.15 * sn, 1.05, z + 0.25 * sn + 0.15 * cs], l: [x + 0.25 * cs + 0.1 * sn, 1.0, z - 0.25 * sn + 0.1 * cs], s: 1, st: 0, flat: 1 }); }
+          RS.player.rig.position.set(R.root.x + 3, 0, R.root.z); RS.sim(1 / 60, 1 / 60);
+          const P = names.map(n => bone(n).position.clone().sub(new T.Vector3(R.root.x, 0, R.root.z)));
+          let mx = 0, at = ''; if (p1 && p2) P.forEach((x, i) => { const a = x.clone().sub(p1[i]).sub(p1[i].clone().sub(p2[i])).length() * 1000; if (a > mx) { mx = a; at = names[i]; } });
+          pops.push({ mx, at }); p2 = p1; p1 = P;
+          const fy = g.feet.map(ft => ft.stance ? null : ft.fyaw); if (fy0 && f >= (back || 90)) fy.forEach((y, i) => { if (y != null && fy0[i] != null) ftTurn = Math.max(ftTurn, Math.abs(Math.atan2(Math.sin(y - fy0[i]), Math.cos(y - fy0[i]))) * 57.3); }); fy0 = fy; }
+        const worst = (a) => a.reduce((m, x, i) => x.mx > m.mx ? { ...x, f: i } : m, { mx: 0 });
+        const w0 = worst(pops.slice(back || 90, (back || 90) + 60)), w1 = worst(pops.slice(180));
+        out.starts.push({ who: `${who} ${back ? `turning round (frame ${back}) at` : 'setting off at'} ${V}`, back, start: +w0.mx.toFixed(1), at: `${w0.at} +${w0.f}f`, run: +w1.mx.toFixed(1), ftTurn: +ftTurn.toFixed(0) }); }
+      thin.state = 'idle'; thin.actUpdate = null; thin.rag.moveVel.set(0, 0, 0);
       try { av.dispose(); } catch (e) {}
       // the biggest belly sprinting and sat down: the upper thigh never comes up through the shirt (thigh skin more than
       // 1.5cm in front of the belly's own surface, well above the hem: the shorts tore up through the shirt before the
@@ -146,9 +171,14 @@ export default async function () {
         out.poke[who] = { sprint, sat, thigh: thighV.length };
       }
       return out;
-    }, SHOTS);
+    }, [SHOTS, (process.env.LOCO_STARTS || '2.6,4.9').split(',').map(Number)]);
     for (const x of r.runs) console.log('   ', JSON.stringify(x));
     console.log('    turn', JSON.stringify(r.turn));
+    console.log('    setting off / turning round', JSON.stringify(r.starts));
+    for (const x of r.starts || []) {
+      if (x.back) { C.ok(x.ftTurn < 30, `${x.who}: a foot in the air turned ${x.ftTurn} degrees in a frame, and the knee with it (up to ~170 before 2.31.373, the leg popping 40cm: gait.js place, ft.dyw)`);
+        C.ok(x.start < 250, `${x.who}: a leg jolted ${x.start}mm in a frame (${x.at})`); }
+      else C.ok(x.start <= Math.max(80, x.run * 2.2), `${x.who}: the legs jolted ${x.start}mm in a frame (${x.at}; running on, at most ${x.run})`); }
     r.bad.forEach(x => C.ok(false, x));
     console.log('    poke-through', JSON.stringify(r.poke));
     for (const [who, x] of Object.entries(r.poke || {})) { C.ok(x.thigh > 50, `${who}: found only ${x.thigh} upper-thigh points to check`); C.ok(x.sprint < 120 && x.sat < 120, `${who} at the biggest: ${Math.max(x.sprint, x.sat)} points of the upper thigh came up through the shirt (${x.sprint} sprinting, ${x.sat} sat)`); }

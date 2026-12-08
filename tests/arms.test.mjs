@@ -105,6 +105,10 @@ export default async function () {
       if (r.lag != null && r.lagErr < 5) C.ok(r.lag <= r.lat + r.jit + 110, `${k}: drawn ${r.lag}ms behind them (laggy: their connection only accounts for ${r.lat + r.jit}ms)`);
       C.ok(r.bodyLeap < 6, `${k}: their whole body leapt at ${r.bodyLeap.toFixed(1)} m/s ${JSON.stringify(r.bodyAt)}`);
       if (!r.stall && r.fps && !/stopgo|bot/.test(r.c)) C.ok(r.hop < 0.5, `${k}: their body hopped (its speed changed ${r.hop.toFixed(2)} m/s in a frame at ${r.hopAt}ms; main.js smoothPose)`);
+      // (after a stall, the late poses all arriving at once, the playback set off again at 1.6x real time in one frame: the body
+      // went from stood still to 3.8m/s, and running, the gait lunged and flung the arms out (hands at 12m/s). It speeds up
+      // smoothly now, and the guess it carried on with is let out, not jumped: 2.31.373)
+      if (r.stall && r.fps && !/stopgo|bot/.test(r.c)) C.ok(r.hop < 1.5, `${k}: after a stall their body lunged (its speed changed ${r.hop.toFixed(2)} m/s in a frame at ${r.hopAt}ms; main.js smoothPose)`);
       // (at 30 frames a second a fast circle or a sharp punch really does bend a lot between frames: allowed more there)
       const [wm, w99] = r.fps >= 60 ? [3, 20] : [6, 32];
       C.ok(r.wobMed < wm && r.wob99 < w99, `${k}: jittery hand: wobble ${r.wobMed.toFixed(1)}mm typical, ${r.wob99.toFixed(1)}mm worst`);

@@ -2253,18 +2253,25 @@ class SquadPuppet {
     // everything behind it), it slows down smoothly as it runs out instead of freezing, then catches up a little faster
     // than real time when they arrive, instead of jumping
     const want = now - J.D, Tl = T(last);
-    if (J.pt == null || Math.abs(want - J.pt) > 3000) J.pt = want;
+    if (J.pt == null || Math.abs(want - J.pt) > 3000) { J.pt = want; J.rv = 1; J.xo = J.xb = null; }
     // (behind after a hiccup: catches up faster the further behind it is, a quick glide rather than a long drag or a jump)
-    else { let rate = 1 + Math.max(-0.5, Math.min(0.6, (want - J.pt) / 300)); const ahead = Tl - J.pt; if (ahead < -40) rate = Math.min(rate, Math.max(0, 1 + (ahead + 40) / 80));      // (out of poses: carries on the way they were going for a moment, then eases to a stop. It used to start slowing 50ms before running out, every time a pose was a little late: a stutter)
-      J.pt += Math.max(0, now - (J.pn || now)) * rate; }
+    else { const rate = 1 + Math.max(-0.5, Math.min(0.6, (want - J.pt) / 300)), ahead = Tl - J.pt, cap = ahead < -40 ? Math.max(0, 1 + (ahead + 40) / 80) : 9;      // (out of poses: carries on the way they were going for a moment, then eases to a stop. It used to start slowing 50ms before running out, every time a pose was a little late: a stutter)
+      // (its speed changes by at most 4x real time a second, and never past the poses it has: after a stall, every late pose
+      // arriving at once, it went from stood still to 1.6x real time in one frame, the body from 0 to 3.8m/s, and running,
+      // the gait leant into it and flung the arms out: the hands at 12m/s)
+      const dtp = Math.max(0, now - (J.pn || now)), rv = J.rv ?? 1; J.rv = Math.min(cap, Math.max(rv - dtp * 0.004, Math.min(rv + dtp * 0.004, rate)));
+      J.pt += dtp * J.rv; }
     J.pn = now;
+    // (an offset being let out: the difference between a guess and where they really were, fading over ~0.1s)
+    const xFade = (res) => { const xo = xFade.at(); if (!xo) return res; const add = (a) => a.map((v, n) => v + xo[n]); return { ...res, h: add(res.h), rh: add(res.rh), l: add(res.l) }; };
+    xFade.at = () => { if (!J.xo) return null; const kx = Math.exp(-Math.max(0, now - (J.xn ?? now)) / 120); J.xn = now; J.xo = J.xo.map(v => v * kx); if (Math.hypot(...J.xo) < 1e-4) J.xo = null; return J.xo; };
     // a long gap between two of their poses: nothing changed (a game only sends what's changed: they stood still), or their
     // game froze for a moment. Nothing happened in it, so they're held where they were until just before the next pose
     // and the clock skips across it. (Played out as time, someone who stood still a second and set off was drawn a second
     // late, then sped up to catch up)
     const IDLE = 250, n = buf.length;
     for (let j = n - 1; j > 0; j--) { const tA = T(buf[j - 1]), tB = T(buf[j]); if (tB <= J.pt) break;
-      if (tB - tA > IDLE && J.pt > tA && J.pt < tB - J.gap) { J.pt = Math.max(J.pt, Math.min(want, tB - J.gap)); break; } }
+      if (tB - tA > IDLE && J.pt > tA && J.pt < tB - J.gap) { J.pt = Math.max(J.pt, Math.min(want, tB - J.gap)); J.rv = Math.max(J.rv ?? 1, 1); break; } }      // (stood still: they set off from standing, at full speed straight away (the clock had run out of poses and stopped while they stood))
     const rt = J.pt;
     let i = n - 2; while (i > 0 && T(buf[i]) > rt) i--;
     this.p.keepFrom = (buf[Math.max(0, i - 1)] || {}).ts;      // (the buffer keeps these: net.js pushPose)
@@ -2280,7 +2287,8 @@ class SquadPuppet {
       const o = buf[j], to = T(o), dtv = Math.max(40, tb - to);
       const on = (key, vmax) => B[key].map((v, n) => { const vel = Math.max(-vmax, Math.min(vmax, (v - o.m[key][n]) / dtv)); return v + vel * ex; });
       const q2 = new THREE.Quaternion(...B.q);
-      return { ...B, h: on('h', 0.006), rh: on('rh', 0.004), l: on('l', 0.004), q: [q2.x, q2.y, q2.z, q2.w], fcv: null, rl: B.flat ? localHand(B) : null }; }
+      J.xb = { b, o, dtv };      // (the guess it's carrying on with, to take over from smoothly when the poses come again)
+      return xFade({ ...B, h: on('h', 0.006), rh: on('rh', 0.004), l: on('l', 0.004), q: [q2.x, q2.y, q2.z, q2.w], fcv: null, rl: B.flat ? localHand(B) : null }); }
     // between two poses: a smooth curve through them, its slopes scaled by the real time between each pair (they don't
     // arrive evenly: assuming they did bent the curve out past the poses when one gap was short and the next long)
     const s0 = Math.max(1, tb - T(e0)), s3 = Math.max(1, T(e3) - ta), f1 = held ? 0 : e0 === a ? 1 : span / s0, f2 = e3 === b ? 1 : span / s3;      // (held still: it sets off from a standstill)
@@ -2293,7 +2301,13 @@ class SquadPuppet {
     // (a phone player's hand, in front of them: blended where it is to them (in front, to the right), not where it is in the
     // room. In the room, turning round took it straight across, through their head, and up came the arm to eat)
     let rl = null; if (B.flat && A.flat) { const la = localHand(A), lb = localHand(B), kk = Math.min(1, k); rl = la.map((v, j) => v + (lb[j] - v) * kk); }
-    return { ...B, h: cr(P0.h, A.h, B.h, P3.h), rh: cr(P0.rh, A.rh, B.rh, P3.rh), l: cr(P0.l, A.l, B.l, P3.l), q: [q.x, q.y, q.z, q.w], fcv, rl };
+    const res = { ...B, h: cr(P0.h, A.h, B.h, P3.h), rh: cr(P0.rh, A.rh, B.rh, P3.rh), l: cr(P0.l, A.l, B.l, P3.l), q: [q.x, q.y, q.z, q.w], fcv, rl };
+    // (back on their poses after running out: the guess it carried on with (a straight line) was a little off their real way
+    // (a curve): the difference is let out over a moment, not jumped in a frame (2cm, after every phone network hiccup)
+    if (J.xb) { const X = J.xb, tX = T(X.b), ex = Math.max(0, Math.min(rt - tX, 120)), xo = (J.xo && xFade.at()) || [0, 0, 0];
+      const e = X.b.m.h.map((v, n) => v + Math.max(-0.006, Math.min(0.006, (v - X.o.m.h[n]) / X.dtv)) * ex + xo[n] - res.h[n]);      // (where the guess has them now, less where they really were)
+      J.xb = null; J.xo = Math.hypot(...e) < 1 ? e : null; J.xn = now; }
+    return xFade(res);
   }
   // Imposter: a body (flat out where they were killed), hidden (a ghost, or down a trapdoor), or an imposter's mate (red tag)
   impVis(v) { const r = this.c.rag; if (r.group) r.group.visible = v; if (this.c.fx) this.c.fx.visible = v; if (this.c.prop) this.c.prop.visible = v && !this.emote.active; this.tag.visible = v && !this.p.self && !this.noTag; if (!v) { if (this.c.bubble) this.c.bubble.visible = false; this.emote.active && this.emote.stop && this.emote.stop(); } }
@@ -2348,12 +2362,23 @@ class SquadPuppet {
     // comes in after a hiccup), the jump is taken up and let out over a moment, the whole body and its hands together.
     // A real jump (a respawn: 2m or more) still snaps straight there)
     const tH = _a.set(...pose.h), off = this.hOff || (this.hOff = new THREE.Vector3());
-    if (this.lastH && !this.first && !this.p.self) { const d = _c.copy(tH).sub(this.lastH), L = d.length(), lim = 4 * Math.max(dt, 1 / 120) + 0.005; if (L >= 2) off.set(0, 0, 0); else if (L > lim) off.addScaledVector(d, -(1 - lim / L)); }
-    (this.lastH || (this.lastH = new THREE.Vector3())).copy(tH); off.multiplyScalar(Math.exp(-dt / 0.15)); tH.add(off);
+    if (this.lastH && !this.first && !this.p.self) { const d = _c.copy(tH).sub(this.lastH), L = d.length(), lim = 4 * Math.max(dt, 1 / 120) + 0.005; if (L >= 2) { off.set(0, 0, 0); if (this.upHold != null) { this.upHold = null; if (r.mode === 'blend') { r.setMode('anim'); this.first = true; } } } else if (L > lim) off.addScaledVector(d, -(1 - lim / L)); }
+    (this.lastH || (this.lastH = new THREE.Vector3())).copy(tH);
+    // (up off the floor where they landed: held there while they get up, then walking (not sliding) over to where they really are)
+    if (this.upHold != null) { if ((this.upHold -= dt) > 0) off.set(this.upAt.x - tH.x, 0, this.upAt.z - tH.z);
+      else { const L = Math.hypot(off.x, off.z); this.upV = Math.min(2, (this.upV || 0) + 6 * dt, L / 0.25); const st = this.upV * dt; if (L <= st + 1e-3) { off.set(0, 0, 0); this.upHold = null; } else off.multiplyScalar(1 - st / L); } }
+    else off.multiplyScalar(Math.exp(-dt / 0.15));
+    tH.add(off);
     const prev = this.pos.clone(); this.pos.lerp(tH, k); if (pose.flat) { this.rh.lerp(_b.set(...pose.rh).add(off), k); this.lh.lerp(_b.set(...pose.l).add(off), k); } else { this.rh.set(...pose.rh).add(off); this.lh.set(...pose.l).add(off); }
     // knocked flat: a limp ragdoll (like the NPCs), then up again where they landed
-    if (this.down > 0) { this.down -= dt; r.sync(); const pl = r.parts.pelvis.body.position; c.fx.position.set(pl.x, 0, pl.z);
-      if (this.down <= 0) { c.state = 'idle'; c.setIdlePose(c.t); r.pose.head.identity(); r.getUp(0.9); }
+    if (this.down > 0) { if (this.down > 1e5) this.wasDead = true; this.down -= dt; r.sync(); const pl = r.parts.pelvis.body.position; c.fx.position.set(pl.x, 0, pl.z);
+      if (this.down <= 0) { c.state = 'idle'; c.setIdlePose(c.t); r.pose.head.identity(); r.getUp(0.9);
+        // (up where they landed, then walking over to where they really are: the body was carried across the floor to its
+        // spot as it got up, a knocked bot to wherever it had got to meanwhile, 2.31.373. Shot dead last round (up at the
+        // new round's spawn) or somewhere else altogether: up there at once, not slid across the map)
+        const dead = this.wasDead; this.wasDead = false;
+        if (this.p.self) {} else if (!dead && Math.hypot(r.root.x - (tH.x - off.x), r.root.z - (tH.z - off.z)) < 8) { this.upHold = 0.9; this.upV = 0; this.upAt = { x: r.root.x, z: r.root.z }; this.pos.x = r.root.x; this.pos.z = r.root.z; }
+        else { r.setMode('anim'); this.first = true; this.upHold = null; } }
       this.placeTag(dt); return; }
     // (which way they face, from their head's turn alone: worked out from the look direction, it went wild whenever they
     // looked down at food or up at the ceiling, and their own emote camera ended up round the side or behind them)
@@ -2578,7 +2603,7 @@ class SquadPuppet {
     this.tagTeam = null; this.noTag = false; this.gunHold = null; this.tpHold = null; this.holdIK = false;
     if (this.impOff) { this.impOff = false; this.impVis(true); }
     const c = this.c, r = c.rag; if (!r) return;
-    if (this.down > 0 || r.mode !== 'anim') { this.down = 0; c.state = 'idle'; if (c.setIdlePose) c.setIdlePose(c.t || 0); if (r.pose && r.pose.head) r.pose.head.identity(); r.setMode('anim'); this.first = true; }
+    this.upHold = null; this.wasDead = false; if (this.down > 0 || r.mode !== 'anim') { this.down = 0; c.state = 'idle'; if (c.setIdlePose) c.setIdlePose(c.t || 0); if (r.pose && r.pose.head) r.pose.head.identity(); r.setMode('anim'); this.first = true; }
     if (r.group) r.group.visible = true; if (c.fx) c.fx.visible = true;
   }
   dispose() { scene.remove(this.tag); this.tagTex.dispose(); this.emote.dispose(); this.c.dispose(); }
