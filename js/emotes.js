@@ -26,6 +26,7 @@ import { warmKit, kitBusy } from './emotekit/common.js';
 import * as OLIVER from './emotekit/oliver.js';
 import * as HK from './emotekit/harry.js';      // (group C's characters' emotes: Harry)
 import * as KC from './emotekit/kitc.js';      // (group C's kit: props held in the jointed hand)
+import * as IAN from './emotekit/ian.js';      // (Ian's emotes)
 
 export const EMOTES = [
   { id: 'finger', name: 'MIDDLE FINGER', icon: '\uE07B', dur: 3.4 },
@@ -43,7 +44,7 @@ export const CHAR_EMOTES = {
   aidanw: [{ id: 'knee', name: 'THE KNEE', icon: '\uE01F', dur: 6.0 }, { id: 'beard', name: 'BEARD GROWTH', icon: '\uE079', dur: 6.4 }, { id: 'spurs', name: 'TROPHY CABINET', icon: '\uE002', dur: 5.0, cam: 1.5 }, { id: 'year', name: 'OUR YEAR', icon: '\uE067', dur: 5.0 }],
   aidan: [{ id: 'guinness', name: 'GUINNESS DREAM', icon: '\uE017', dur: 6.8 }, { id: 'splitg', name: 'SPLIT THE G', icon: '\uE06A', dur: 5.6 }, { id: 'drunk', name: 'JUST THE ONE', icon: '\uE0A3', dur: 5.2 }, { id: 'kebab', name: '3AM KEBAB', icon: '\uE03E', dur: 5.4 }],
   dylan: [{ id: 'acl', name: 'ACL EXPLOSION', icon: '\uE064', dur: 5.4 }, { id: 'airguitar', name: 'DON\'T LOOK BACK', icon: '\uE06C', dur: 13.1 }, { id: 'oompa', name: 'OOMPA LOOMPA', icon: '\uE044', dur: 5.4 }, { id: 'bubbles', name: 'BLOWING BUBBLES', icon: '\uE09E', dur: 5.6 }],
-  ian: [{ id: 'abuse', name: 'SHOUTING ABUSE', icon: '\uE0A2', dur: 4.6 }, { id: 'cast', name: 'GONE FISHING', icon: '\uE09F', dur: 4.8 }, { id: 'flip', name: 'BURGER FLIP', icon: '\uE000', dur: 4.6 }, { id: 'boot', name: 'THE BIG CATCH', icon: '\uE01F', dur: 4.8 }],
+  ian: [{ id: 'abuse', name: 'SHOUTING ABUSE', icon: '\uE0A2', dur: 4.6 }, { id: 'cast', name: 'GONE FISHING', icon: '\uE09F', dur: 4.8, cam: 1.45 }, { id: 'flip', name: 'BURGER FLIP', icon: '\uE000', dur: 4.6 }, { id: 'boot', name: 'THE BIG CATCH', icon: '\uE01F', dur: 4.8, cam: 1.45 }],
   oliver: [{ id: 'honest', name: 'MY HONEST REACTION', icon: '\uE0A3', dur: 4.6 }, { id: 'live', name: 'GOING LIVE', icon: '\uE06F', dur: 4.4 }, { id: 'security', name: 'LIDL SECURITY', icon: '\uE008', dur: 4.8 }, { id: 'unbox', name: 'UNBOXING', icon: '\uE076', dur: 4.8 }],
   noah: [{ id: 'bellybounce', name: 'BELLY BOUNCE', icon: '\uE079', dur: 4.2 }, { id: 'conversion', name: 'CONVERSION KICK', icon: '\uE08F', dur: 4.6 }, { id: 'scrum', name: 'SCRUM DOWN', icon: '\uE010', dur: 4.4 }, { id: 'tryline', name: 'TRY TIME', icon: '\uE08F', dur: 4.6 , cam: 1.4 }],
   harry: [{ id: 'date', name: 'ON A DATE', icon: '\uE028', dur: 6.0 }, { id: 'spike', name: 'TOUCHDOWN', icon: '\uE08F', dur: 4.4 }, { id: 'swipe', name: 'SWIPE RIGHT', icon: '\uE07C', dur: 4.4 }, { id: 'van', name: 'HARRY\'S VAN', icon: '\uE08D', dur: 9.0 , cam: 2.0 }],
@@ -125,7 +126,7 @@ function skinColour(rag) {
 // Runs on a character after its normal (idle / walk) pose has been set and before the ragdoll animates.
 // Arm/leg aims are directions in the character's own frame: +x to their left, +y up, +z the way they face.
 // an emote's sound that is another emote's recording (the same crowd roar), by its `<emote>_<sound>`
-const EM_SHARED = { year_cheer: 'em_hala_cheer' };
+const EM_SHARED = { year_cheer: 'em_hala_cheer', cast_reel: 'em_boot_whoosh' };
 // EVERYTHING AN EMOTE NEEDS IS MADE BEFOREHAND, a little at a time (warmEmotes, every frame from main.js): each body's
 // pair of jointed hands, and the props of every emote it can do (its character's own and the default ones), so twenty
 // people starting emotes at the same moment build nothing (a 20-player room's phone stopped for a third of a frame
@@ -489,30 +490,7 @@ export class EmotePlayer {
   // ---- AIDAN O: SPLIT THE G (emotekit/aidan.js)
   splitg(t) { return AIDAN.splitg(this, t); }
   // ---- IAN: flipping burgers on the barbecue with his spatula
-  flip(t) {
-    // at his barbecue: the grill in front of him, coals glowing, a burger sizzling; the spatula slides under it and
-    // flips it (up, a full turn over, back down on the grill), again and again
-    const r = this.c.rag, P = r.pose, kH = this.kH, F = 1.4, ph = (t % F) / F, n = Math.floor(t / F);
-    const scoop = ph < 0.3 ? ss(ph / 0.3) : ph < 0.55 ? 1 : 1 - ss((ph - 0.55) / 0.3), lift = ph > 0.3 && ph < 0.55 ? Math.sin((ph - 0.3) / 0.25 * Math.PI) : 0;
-    this.standArms('R', -1, [0.3, -0.55, 0.8], [-0.1, -0.5 + lift * 0.9 + scoop * 0.2, 0.95]); this.standArms('L', 1, [0.35, -0.85, 0.3], [0.2, -0.7, 0.6]); this.legsStand(0.14);
-    P.chest.setFromAxisAngle(X, 0.3); P.head.setFromAxisAngle(X, 0.45);
-    const bbq = this.prop('bbq', () => { const g = new THREE.Group(), blk = lam(0x1c1c1c);
-      const body = new THREE.Mesh(new THREE.BoxGeometry(0.62, 0.16, 0.4), blk); body.position.y = 0.76; g.add(body);
-      for (const [x, z] of [[-0.27, -0.16], [0.27, -0.16], [-0.27, 0.16], [0.27, 0.16]]) { const l = new THREE.Mesh(new THREE.CylinderGeometry(0.015, 0.015, 0.7, 6), blk); l.position.set(x, 0.35, z); g.add(l); }
-      const coals = new THREE.Mesh(new THREE.BoxGeometry(0.56, 0.02, 0.34), lam(0xff4a10, { emissive: 0xc02800 })); coals.position.y = 0.8; g.add(coals);
-      for (let i = -6; i <= 6; i++) { const bar = new THREE.Mesh(new THREE.CylinderGeometry(0.004, 0.004, 0.38, 4), lam(0x888888)); bar.rotation.x = Math.PI / 2; bar.position.set(i * 0.045, 0.845, 0); g.add(bar); }
-      const shelf = new THREE.Mesh(new THREE.BoxGeometry(0.2, 0.02, 0.3), lam(0x6a4426)); shelf.position.set(0.42, 0.8, 0); g.add(shelf);
-      const pat = new THREE.Group(); pat.name = 'patty'; const meat = new THREE.Mesh(new THREE.CylinderGeometry(0.055, 0.055, 0.02, 18), lam(0x5a2a14)); pat.add(meat);
-      const marks = new THREE.Mesh(new THREE.CylinderGeometry(0.056, 0.056, 0.004, 18), lam(0x2a1206)); marks.position.y = 0.01; pat.add(marks); pat.position.set(-0.05, 0.86, 0.02); g.add(pat); return g; });
-    this.L(0.05, 0, 0.62, bbq.position); bbq.rotation.y = r.yaw; bbq.scale.setScalar(kH);
-    const pat = bbq.getObjectByName('patty'); pat.position.y = 0.86 + lift * 0.22; pat.rotation.x = n * Math.PI + (ph > 0.3 && ph < 0.55 ? (ph - 0.3) / 0.25 * Math.PI : ph >= 0.55 ? Math.PI : 0);
-    const sp = this.prop('spatula', () => { const g = new THREE.Group(); const h = new THREE.Mesh(new THREE.CylinderGeometry(0.01, 0.01, 0.25, 6), lam(0x3a2414)); h.position.y = 0.12; g.add(h); const b = new THREE.Mesh(new THREE.BoxGeometry(0.09, 0.005, 0.11), lam(0xb0b4b8)); b.position.set(0, 0.26, 0.04); g.add(b); return g; });
-    // the spatula from his hand to the burger
-    const hand = r.grip('lArmR', new THREE.Vector3()), pw = new THREE.Vector3(); pat.getWorldPosition(pw); sp.position.copy(hand); sp.quaternion.setFromUnitVectors(Y, pw.clone().sub(hand).normalize()); sp.scale.setScalar(Math.min(1.4, hand.distanceTo(pw) / 0.28));
-    if (ph > 0.3 && Math.floor((t - 1 / 60) / F) === n && ((t - 1 / 60) % F) / F <= 0.3) this.say(['FLIP!', 'SIZZLE!', 'HEALTHY? NEVER.', 'PERFECT!'][n % 4], null, n % 2 ? 'sizzle' : 'whoosh');
-    if (Math.random() < 0.02) this.say('', null, 'sizzle');
-    return { hand: { R: 'grip', L: 'open' } };
-  }
+  flip(t) { return IAN.flip(this, t); }
   // ---- HARRY: SWIPE RIGHT on his phone, again and again
   swipe(t) {
     // SWIPE RIGHT on every single one: the phone flat on his left palm, the screen to his face; his right forefinger lands
@@ -722,20 +700,7 @@ export class EmotePlayer {
     this.at(t, 3.3, 'c', () => this.say('*POP POP POP*', null, 'pop')); this.at(t, 3.9, 'd', () => this.say('...THEY FLY SO HIGH, THEY NEARLY REACH THE SKY... THEN LOSE 3-0.', null, 'sadviolin'));
     return { hand: { L: 'open', R: 'grip' } }; }
   // ---- IAN: the big catch... reeling in, heaving, and out flies an old boot
-  boot(t) { const r = this.c.rag, P = r.pose, kH = this.kH, heave = Math.sin(t * 5) * 0.5 + 0.5, out = clamp01((t - 2.6) / 0.9);
-    for (const [S, sx] of [['L', 1], ['R', -1]]) this.standArms(S, sx, [0.15, -0.2 + heave * 0.25 * (1 - out), 0.85], [-0.25, 0.3 + heave * 0.3 * (1 - out), 0.9]);
-    r.aim('uLegL', 0.15, -1, -0.25 * (1 - out)); r.aim('lLegL', 0.12, -1, 0.1); r.aim('uLegR', -0.15, -1, 0.35 * (1 - out)); r.aim('lLegR', -0.12, -1, -0.3 * (1 - out));
-    P.chest.setFromAxisAngle(X, -0.3 * heave * (1 - out)); P.head.setFromAxisAngle(X, -0.2);
-    const rod = this.prop('rod', () => { const g = new THREE.Group(); const m = new THREE.Mesh(new THREE.CylinderGeometry(0.004, 0.012, 1.6, 6), lam(0x2a2a2a)); m.position.y = 0.8; g.add(m); return g; });
-    r.grip('lArmR', rod.position); const d = new THREE.Vector3(0, 0.75 + heave * 0.2 * (1 - out), 0.66).normalize().applyAxisAngle(Y, r.yaw); rod.quaternion.setFromUnitVectors(Y, d); rod.scale.setScalar(1 - 0.25 * heave * (1 - out));
-    const tip = rod.position.clone().addScaledVector(d, 1.6);
-    const boot = this.prop('boot', () => { const g = new THREE.Group(), lea = lam(0x4a3220); const leg = new THREE.Mesh(new THREE.BoxGeometry(0.1, 0.22, 0.12), lea); leg.position.y = 0.16; g.add(leg); const foot = new THREE.Mesh(new THREE.BoxGeometry(0.11, 0.08, 0.28), lea); foot.position.set(0, 0.04, 0.08); g.add(foot);
-      const sole = new THREE.Mesh(new THREE.BoxGeometry(0.115, 0.02, 0.29), lam(0x111111)); sole.position.set(0, 0, 0.08); g.add(sole); const weed = new THREE.Mesh(new THREE.TorusGeometry(0.05, 0.008, 4, 10), lam(0x3a7a2a)); weed.position.set(0, 0.27, 0); g.add(weed); return g; });
-    const far = this.L(0, -0.4, 4), land = this.L(0.4, 0, 0.7), mid = far.clone().lerp(land, out); mid.y = out < 1 ? -0.4 + Math.sin(out * Math.PI) * 2 + out * 0.4 : 0; boot.position.copy(mid); boot.rotation.set(out * 8, r.yaw, 0); boot.visible = out > 0;
-    const line = this.prop('line', () => new THREE.Line(new THREE.BufferGeometry().setFromPoints([new THREE.Vector3(), new THREE.Vector3()]), new THREE.LineBasicMaterial({ color: 0xdddddd })));
-    const lp = line.geometry.attributes.position; lp.setXYZ(0, tip.x, tip.y, tip.z); const e = out > 0 ? boot.position : far; lp.setXYZ(1, e.x, Math.max(e.y, 0), e.z); lp.needsUpdate = true;
-    this.at(t, 0.3, 'a', () => this.say('IT\'S A BIG ONE! IT\'S A BIG ONE!!')); this.at(t, 2.7, 'b', () => this.say('', null, 'whoosh')); this.at(t, 3.6, 'c', () => this.say('...A BOOT. AGAIN. CANVEY LAKE.', null, 'land'));
-    return { hand: { L: 'grip', R: 'grip' } }; }
+  boot(t) { return IAN.boot(this, t); }
   // ---- OLIVER: Lidl security: a real hi-vis, his licence on his arm, the radio and its mic (js/emotekit/oliver.js)
   security(t) { return OLIVER.security(this, t); }
   // ---- OLIVER: the unboxing video: crouch, rip it open, the FAKE shock face... it's a spatula
@@ -1049,37 +1014,9 @@ export class EmotePlayer {
   }
 
   // ---- IAN: shouting abuse (all of it bleeped)
-  abuse(t) {
-    const r = this.c.rag, P = r.pose, jab = Math.max(0, Math.sin(t * 7)), shake = Math.sin(t * 22) * 0.06;
-    this.standArms('R', -1, [0.25, -0.1 + jab * 0.2, 0.9], [0.05, 0.1 + shake, 1]);
-    this.standArms('L', 1, [0.3, -0.7, 0.3], [0.2, -0.2, 0.8]);
-    this.legsStand(0.12, 0.1); P.chest.setFromAxisAngle(X, 0.3 + jab * 0.1); P.head.setFromAxisAngle(X, -0.15 + jab * 0.15).multiply(_q.setFromAxisAngle(Z, shake));
-    const L = ['#@%&*!', 'YOU ABSOLUTE ****!', '[BLEEP] [BLEEP]!', '%$#@ OFF!', 'REF! ARE YOU ****ING BLIND?!'];
-    for (let i = 0; i < 5; i++) this.at(t, 0.3 + i * 0.8, 'w' + i, () => this.say(L[i], null, i % 2 ? 'whistle' : 'thwack'));
-    return { hand: { L: 'fist', R: 'fist' } };
-  }
+  abuse(t) { return IAN.abuse(this, t); }
   // ---- IAN: casting the rod out
-  cast(t) {
-    // the rod held up in front, swung back over his shoulder, then whipped forward: the line flies out in an arc to
-    // the float bobbing far out in front, a wait... and nothing
-    const r = this.c.rag, P = r.pose, kH = this.kH, back = ramp(t, 0.3, 0.9) * (1 - ramp(t, 1.0, 1.15)), out = ramp(t, 1.0, 1.2);
-    for (const [S, sx] of [['L', 1], ['R', -1]]) this.standArms(S, sx, mixv(mixv([0.15, -0.5, 0.75], [0.2, 0.75, 0.2], back), [0.15, -0.3, 0.9], out), mixv(mixv([-0.25, -0.1, 0.95], [-0.1, 0.9, -0.3], back), [-0.15, 0.15, 0.98], out));
-    this.legsStand(0.14, 0.1); P.chest.setFromAxisAngle(X, -0.15 * back + 0.1 * out);
-    const rod = this.prop('rod', () => { const g = new THREE.Group(); const m = new THREE.Mesh(new THREE.CylinderGeometry(0.004, 0.012, 1.6, 6), lam(0x2a2a2a)); m.position.y = 0.8; g.add(m); const reel = new THREE.Mesh(new THREE.CylinderGeometry(0.03, 0.03, 0.03, 10), lam(0x888888)); reel.rotation.z = Math.PI / 2; reel.position.y = 0.12; g.add(reel); return g; });
-    // which way the rod points: up and a little forward at rest, right back over his shoulder, then out at 40°
-    const rest = new THREE.Vector3(0, 0.75, 0.66), up = new THREE.Vector3(0, 0.7, -0.7), cast = new THREE.Vector3(0, 0.62, 0.78);
-    const d = rest.clone().lerp(up, back).lerp(cast, out).normalize().applyAxisAngle(Y, r.yaw);
-    r.grip('lArmR', rod.position); rod.quaternion.setFromUnitVectors(Y, d); rod.scale.setScalar(kH);
-    const tip = rod.position.clone().addScaledVector(d, 1.6 * kH);
-    const line = this.prop('line', () => new THREE.Line(new THREE.BufferGeometry().setFromPoints(Array.from({ length: 16 }, () => new THREE.Vector3())), new THREE.LineBasicMaterial({ color: 0xeeeeee })));
-    const flo = this.prop('float', () => { const g = new THREE.Group(); const a = new THREE.Mesh(new THREE.SphereGeometry(0.03, 10, 8), lam(0xff3a3a)); g.add(a); const b2 = new THREE.Mesh(new THREE.SphereGeometry(0.03, 10, 8, 0, Math.PI * 2, Math.PI / 2, Math.PI / 2), lam(0xffffff)); g.add(b2); return g; });
-    const fly = clamp01((t - 1.05) / 0.7), far = this.L(0, 0.02, 0.5 + 4.5 * fly); far.y = 0.02 + (fly < 1 ? Math.sin(fly * Math.PI) * 1.4 : Math.sin(t * 3) * 0.01);
-    flo.visible = t > 1.05; flo.position.copy(t > 1.05 ? far : tip); flo.scale.setScalar(kH);
-    const pts = []; for (let i = 0; i < 16; i++) { const k = i / 15, p = tip.clone().lerp(t > 1.05 ? far : tip.clone().add({ x: 0, y: -0.3, z: 0 }), k); p.y -= Math.sin(k * Math.PI) * 0.25 * (t > 1.05 ? 1 : 0.3); pts.push(p); }
-    line.geometry.setFromPoints(pts);
-    this.at(t, 1.0, 'c', () => this.say('', null, 'whoosh')); this.at(t, 1.8, 'p', () => this.say('*PLOP*', null, 'pop')); this.at(t, 3.0, 'q', () => this.say('...NOTHING. AGAIN.'));
-    return { hand: { L: 'grip', R: 'grip' } };
-  }
+  cast(t) { return IAN.cast(this, t); }
   // ---- OLIVER: "my honest reaction": feet together, hands crossed in front, head tipped forward. Dead still.
   honest(t) {
     // feet together, hands crossed in front, head tipped forward... nodding slowly up and down

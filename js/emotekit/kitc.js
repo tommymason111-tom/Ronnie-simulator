@@ -4,6 +4,10 @@
 //     (the emote player's post jobs), so it never trails the hand and never slides about in the fingers - hold()
 //   - a forearm turned about its own length so the palm (and anything on it) faces a given way - palmTo()
 //   - finger curls for the jointed hand round group C's props
+//   - an arm reached from where the shoulder WILL be this frame (the chest's turn, the whole body spun round to face
+//     something, the hips dropped: ragdoll.js computeFK worked through with the pose set so far) - fk(), armTo()
+//   - a hand put so a point of what it holds lands on a spot, turned a given way - gripTo(); round a stick (a rod, a
+//     spatula, a scarf's end) with the wrist hardly bent - stickHand(); the stick's own turn in that hand - STICK_R
 import * as THREE from 'three';
 import { floorAt } from './space.js';
 
@@ -62,3 +66,76 @@ export const CURL = {
   rod: { thumb: 0.7, index: 0.84, middle: 0.88, ring: 0.9, pinky: 0.92 },            // round a rod, a handle, a spatula (2-3cm)
   pen: { thumb: 0.55, index: 0.6, middle: 0.75, ring: 0.85, pinky: 0.9 },            // a pen
 };
+
+// ======================================================================= REACHING, EXACTLY
+// where a point of a part (the model's own bind-pose metres: def.a, def.b...) will be once the body moves this frame:
+// ragdoll.js computeFK with the pose as the emote has set it so far, `spin` (the whole body turned round by the emote's
+// out.spin, times its weight) and `bob` (out.bob times its weight) added
+const _fy = new THREE.Quaternion(), _fs = new THREE.Quaternion(), _fq = new THREE.Quaternion(), _fn = new THREE.Quaternion(), _fp = new THREE.Vector3(), _fj = new THREE.Vector3(), _fb = new THREE.Vector3();
+const _chain = [];
+export function fk(em, name, pt, spin = 0, bob = 0, out = new THREE.Vector3()) {
+  const r = em.c.rag; _chain.length = 0; for (let d = r.parts[name].def; d; d = d.parent ? r.parts[d.parent].def : null) _chain.push(d);
+  _fy.setFromAxisAngle(Y, r.yaw); _fs.setFromAxisAngle(Y, r.yaw + spin);
+  _fb.set(r.root.x, 0.02 + (r.bob || 0) + bob + floorAt(r.root.x, r.root.z), r.root.z);
+  if (r.shiftZ) { _fb.x += Math.sin(r.yaw) * r.shiftZ; _fb.z += Math.cos(r.yaw) * r.shiftZ; }
+  if (r.swayX) { _fb.x += Math.cos(r.yaw) * r.swayX; _fb.z -= Math.sin(r.yaw) * r.swayX; }
+  let pd = null;
+  for (let i = _chain.length - 1; i >= 0; i--) { const d = _chain[i]; _fn.copy(_fs).multiply(r.pose[d.name]);
+    if (!pd) _fj.copy(d.a).applyQuaternion(_fy).add(_fb); else _fj.copy(d.a).sub(pd.center).applyQuaternion(_fq).add(_fp);
+    _fp.copy(d.center).sub(d.a).applyQuaternion(_fn).add(_fj); _fq.copy(_fn); pd = d; }
+  return out.copy(pt).sub(pd.center).applyQuaternion(_fq).add(_fp);
+}
+// the wrist on W (world), the elbow out towards `pole` (world): both arm parts aimed (from the shoulder as fk() puts it).
+// Returns the forearm's way (world)
+const _a1 = new THREE.Vector3(), _a2 = new THREE.Vector3(), _a3 = new THREE.Vector3(), _a4 = new THREE.Vector3(), _a5 = new THREE.Vector3();
+export function armTo(em, S, W, pole, spin = 0, bob = 0, fore = new THREE.Vector3()) {
+  const r = em.c.rag, U = r.parts['uArm' + S], Lw = r.parts['lArm' + S]; if (!U || !Lw) return fore.set(0, -1, 0);
+  const sh = fk(em, 'uArm' + S, U.def.a, spin, bob, _a1);
+  const L1 = U.def.a.distanceTo(U.def.b), L2 = Math.max(0.12, Lw.def.a.distanceTo(Lw.def.b) - (r.handLen || 0.165 * r.height / 1.68));
+  const to = _a2.copy(W).sub(sh), D = THREE.MathUtils.clamp(to.length(), Math.abs(L1 - L2) + 0.02, L1 + L2 - 0.004), dir = to.normalize();
+  const a = (L1 * L1 - L2 * L2 + D * D) / (2 * D), h = Math.sqrt(Math.max(0, L1 * L1 - a * a));
+  const perp = _a3.copy(pole).addScaledVector(dir, -pole.dot(dir)); if (perp.lengthSq() < 1e-8) perp.set(0, -1, 0).addScaledVector(dir, dir.y); perp.normalize();
+  const E = _a4.copy(sh).addScaledVector(dir, a).addScaledVector(perp, h), Wp = _a5.copy(sh).addScaledVector(dir, D);
+  const iy = -(r.yaw + spin);
+  fore.copy(Wp).sub(E).normalize();
+  const du = E.sub(sh).applyAxisAngle(Y, iy).normalize(), dl = Wp.copy(fore).applyAxisAngle(Y, iy);
+  r.aim('uArm' + S, du.x, du.y, du.z); r.aim('lArm' + S, dl.x, dl.y, dl.z);
+  return fore;
+}
+// the jointed hand's frame for fingers pointing `along` and the back of the hand facing `back` (world), as gestures()
+// and handFrame() build it
+const _h1 = new THREE.Vector3(), _h2 = new THREE.Vector3(), _h3 = new THREE.Vector3();
+export function handQ(along, back, q = new THREE.Quaternion()) {
+  const z = _h1.copy(along).normalize().negate(), y = _h2.copy(back).addScaledVector(z, -back.dot(z)); if (y.lengthSq() < 1e-8) y.set(0, 1, 0).addScaledVector(z, -z.y); y.normalize();
+  return q.setFromRotationMatrix(_m.makeBasis(_h3.crossVectors(y, z), y, z));
+}
+// a world direction in the body's own frame (out.along / out.back are given that way: gestures() turns them by its yaw)
+export const toBody = (em, v) => { const a = -em.c.rag.yaw, c = Math.cos(a), s = Math.sin(a); return [v.x * c + v.z * s, v.y, -v.x * s + v.z * c]; };
+// a hand closed round a stick pointing `a` (world), its thumb towards the stick's far end: the knuckles along the stick,
+// the fingers as near the forearm's own way `f` as they can be (the wrist hardly bent), the back of the hand outside
+export function stickHand(S, a, f, along = new THREE.Vector3(), back = new THREE.Vector3()) {
+  along.copy(f).addScaledVector(a, -f.dot(a)); if (along.lengthSq() < 1e-6) along.set(0, -1, 0).addScaledVector(a, a.y); if (along.lengthSq() < 1e-6) along.set(1, 0, 0); along.normalize();
+  if (S === 'R') back.crossVectors(along, a); else back.crossVectors(a, along);
+  return back.normalize(), along;
+}
+// a stick's own frame in that hand (its +y along the stick to the far end, -z the side the fingers close round, +x the
+// back of the hand): the right hand's frame turned a quarter about its z (the left's the other way)
+export const STICK_R = new THREE.Quaternion().setFromAxisAngle(new THREE.Vector3(0, 0, 1), Math.PI / 2), STICK_L = new THREE.Quaternion().setFromAxisAngle(new THREE.Vector3(0, 0, 1), -Math.PI / 2);
+// put a hand so the point `at` of what it holds (the hand's frame, as hold() takes it) lands on `p` (world), the hand
+// round a stick pointing `a` (world): the arm reached twice (the hand's turn depends on the forearm's way, and the wrist
+// on the hand's turn). Returns [along, back] in the body's frame (for the emote's out.along / out.back)
+const _g1 = new THREE.Vector3(), _g2 = new THREE.Vector3(), _g3 = new THREE.Vector3(), _g4 = new THREE.Vector3(), _gq = new THREE.Quaternion();
+export function gripStick(em, S, p, at, a, pole, spin = 0, bob = 0, f0 = null) {
+  const s = kH(em) * 1.02, f = _g3.copy(f0 || _g4.set(0, -0.5, 0).addScaledVector(a, 0.8)).normalize(), along = _g1, back = _g2;
+  // (the hand's turn handed back is the one its wrist was placed for: the grip lands exactly; the wrist bent the little
+  // the forearm still moved on the last pass)
+  for (let i = 0; i < 3; i++) { stickHand(S, a, f, along, back); handQ(along, back, _gq);
+    const W = _g4.set(at[0], at[1], at[2]).multiplyScalar(s).applyQuaternion(_gq).negate().add(p); armTo(em, S, W, pole, spin, bob, f); }
+  return [toBody(em, along), toBody(em, back)];
+}
+// put a hand so `at` (its frame) lands on `p`, the fingers `along` and the back of the hand `back` (world)
+export function gripTo(em, S, p, at, along, back, pole, spin = 0, bob = 0) {
+  handQ(along, back, _gq); const W = _g4.set(at[0], at[1], at[2]).multiplyScalar(kH(em) * 1.02).applyQuaternion(_gq).negate().add(p);
+  armTo(em, S, W, pole, spin, bob, _g3); return [toBody(em, along), toBody(em, back)];
+}
+

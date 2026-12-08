@@ -14,7 +14,7 @@ import { launch, newPage, startGame, checker } from './lib/game.mjs';
 
 const CH = { harry: ['date', 'spike', 'swipe', 'van'], ian: ['abuse', 'cast', 'flip', 'boot'], noah: ['bellybounce', 'conversion', 'scrum', 'tryline'],
   alfie: ['sugar', 'topbins', 'signing', 'tattoo'], connor: ['ynwa', 'round', 'jig', 'slip'] };
-const DONE = ['harry'];
+const DONE = ['harry', 'ian'];
 const ONLY = (process.env.EMOTESC || DONE.join(',')).split(',').filter(c => CH[c]);
 
 export default async function () {
@@ -42,6 +42,8 @@ export default async function () {
         for (let i = 0; i <= 8; i++) for (let j = 0; j <= 4; j++) for (const hy of [0.25, 0.55, 0.85]) { w.set(lb.min.x + (lb.max.x - lb.min.x) * j / 4, lb.min.y + (lb.max.y - lb.min.y) * hy, lb.min.z + (lb.max.z - lb.min.z) * i / 8).applyMatrix4(o.matrixWorld); n++; if (blocked(w.x, w.y, w.z)) bad++; }
         return bad / n; };
       for (const ch of ONLY) {
+        // (an emote handed to its character's own kit file, js/emotekit/<char>.js: that file's rolling no dice either)
+        const kitSrc = await fetch('js/emotekit/' + ch + '.js').then(r => r.ok ? r.text() : '').catch(() => '');
         const av = RS.net.makeAvatar({ id: 'ec_' + ch, name: ch, char: ch }), r0 = {}; out[ch] = r0;
         const pose = { t: 'p', c: ch, h: [at.x, fy + 1.62, at.z], q: [q.x, q.y, q.z, q.w], l: [at.x, fy + 1, at.z], rh: [at.x, fy + 1.05, at.z], s: 1, st: 0, flat: 1 };
         const step = (n) => { for (let i = 0; i < n; i++) av.update(1 / 30, pose); };
@@ -58,7 +60,7 @@ export default async function () {
         const snap = () => { const s = {}; for (const k in E.props) { const pr = E.props[k]; if (pr.visible && pr.parent && !(pr.userData.hold)) s[k] = pr.getWorldPosition(new T.Vector3()); } return s; };
         for (const id of CH[ch]) {
           const e = { n: 0, drift: 0, driftAt: '', off: 0, offAt: '', under: 0, underAt: '', wall: 0, wallAt: '', same: 0, sameAt: '', rnd: false, bad: [] }; r0[id] = e;
-          e.rnd = typeof E[id] === 'function' && /Math\.random/.test(E[id].toString());
+          e.rnd = typeof E[id] === 'function' && (/Math\.random/.test(E[id].toString()) || (/emotekit|\(this, t\)/.test(E[id].toString()) && /Math\.random/.test(kitSrc)));
           let snapA = null;
           // 1. all the way through
           av.doEmote(id); const ref = new Map(); let t = 0, fr = 0; const half = Math.round(E.dur * 0.45 * 30);
