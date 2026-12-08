@@ -5,7 +5,7 @@ The master task list. Kept by the chief-of-staff session; agents report to it an
 - Code map: `docs/WHERE.md` (grep it).
 - Live branch: `claude/ronnie-webxr-quest-x7q4x5`.
 
-**Last updated:** 2026-12-08. **Live:** 2.31.350.
+**Last updated:** 2026-12-08. **Live:** 2.31.351.
 
 ## In progress (one agent per area; briefs are condensed in the session scratchpad: brief_*.md)
 | Area | Scope | Shared dependency |
@@ -30,7 +30,7 @@ The master task list. Kept by the chief-of-staff session; agents report to it an
 | **Imposter** | (.345) At most 2 imposters (2 needs 7 players); all 9 audit flaws fixed: voice by phase (SIMULATED, no real WebRTC), sealed roles (js/impseal.js; the host still knows all roles), host-handover state, a 7 s kill gap, refusal feedback, imGone, line of sight, 20 s of talk before the vote, ghosts can't fix, mid-game joiners play, fakes report/sabotage/vent, jobs scale with the player count. tests/impfix. impmeeting was already failing before (a guest never enters Imposter). |
 | **Attacks** | Attackers teleport in front of the target; the target is locked and made to watch; the attacker is hittable straight after; a small card for someone else's attack (no tagline or name chip, the name in red, crisp); 2 s of protection with a grey blink after a player hit (.339–.340). |
 
-| **Dev mode** | Picking a dev map or OPEN TEST ROOM used to reload the page on purpose; now it starts in place, with no reload (.341, tests/deventer). |
+| **Dev mode** | Picking a dev map or OPEN TEST ROOM used to reload the page on purpose; now it starts in place, with no reload (.341, tests/deventer). (.351) The DEV button is on the first frame; Safari bringing a tab back returns to the same place and mode (the address holds place/mode/&dev=1; rooms use markRoom; tests/comeback). |
 
 | **Test health** | (.343) bbqmode: game bug fixed, Ian could be walled in at the grill by the garden's bed blockers and now blinks over if stuck for 2 s. attackscene, inkfilm, bubbles, impeject, modepicker, hudoverlap and crowd20: test fixes (speech bubbles and the game clock). boss and sndgunhold: flaky, pass on re-run. |
 
@@ -46,6 +46,7 @@ The master task list. Kept by the chief-of-staff session; agents report to it an
 - **arms test flaky:** phone:run hand speed sits right at its limit (9–12 m/s against 8/12); not a regression. The third-person agent may fix it.
 - **stress20 D (smoothness) never ran:** it crashes while other agents use browsers; it needs a quiet machine.
 - **impmeeting:** a guest never enters Imposter; it fails on the old code too. Not reproduced yet (the host page was OOM-killed under load). Lead: the test starts Imposter with the local `RS.newGame` only; a real host also sends `{t:'restart'}` (main.js startForAll), so it might be a stale test. A test-only patch is sitting uncommitted in worktree agent-acba2accd7faea4b4. Re-run it on a quiet machine. voice.test and modemenus timed out under load and were not re-checked.
+- **noreload flow fails:** "last game still held in memory" (a possible leak between games). It fails on the live branch without the .351 changes too. Look at it on a quiet machine.
 - **Test runs:** the full suite takes 7 h or more while agents test in parallel. Run it only when the machine is quiet.
 
 ## Next
