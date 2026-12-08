@@ -10,7 +10,7 @@ import { setWeaponEnv } from '../../js/weapons/mat.js';
 import { poseGun } from '../../js/weapons/anim.js';
 import { WPN, wpnGeos } from '../../js/weapons/asset.js';
 
-const W = 1800, H = 1200;
+const W = 1800, H = 1500, H0 = 1200;      // (H: the views sheet with its row of in-game shots; the others are H0 tall)
 const renderer = new THREE.WebGLRenderer({ antialias: true, alpha: true, preserveDrawingBuffer: true });
 renderer.setPixelRatio(1); renderer.setSize(W, H); renderer.outputColorSpace = THREE.SRGBColorSpace; renderer.toneMapping = THREE.ACESFilmicToneMapping; renderer.toneMappingExposure = 1.0;
 renderer.setClearColor(0x000000, 0); document.body.appendChild(renderer.domElement);
@@ -51,7 +51,7 @@ const fresh = (id) => { const g = newGun(id); g.userData.lodLock = 0; return g; 
 const flashMat = new THREE.MeshBasicMaterial({ map: flashTexture(), transparent: true, depthWrite: false, side: THREE.DoubleSide, blending: THREE.AdditiveBlending, color: 0xffd890 });
 
 // ---- sheet 1: the views
-function viewsSheet(id) {
+function viewsSheet(id, im) {
   const G = GUN[id], m = gunModel(id), gun = fresh(id), box = new THREE.Box3().setFromObject(gun), size = box.getSize(new THREE.Vector3()), Wd = WPN[id];
   renderer.setScissorTest(false); renderer.clear(); bg();
   const T = (dir, up, x, y, w, h, t, o) => { const cam = camFor(gun, dir, up, w, h, { box, ...o }); shot(gun, cam, x, y, w, h); frame(x, y, w, h, t); return cam; };
@@ -62,14 +62,17 @@ function viewsSheet(id) {
   const N = gun.userData.nodes, near = (node, dir, x, y, t, r = 0.05) => { if (!node) return; gun.updateMatrixWorld(true); const c = node.getWorldPosition(new THREE.Vector3()), bx = new THREE.Box3(c.clone().subScalar(r), c.clone().addScalar(r)); T(dir, null, x, y, 300, 300, t, { box: bx, center: c, fov: 30 }); };
   near(N.muzzle, [-0.6, 0.35, -1], 900, 780, 'CLOSE: MUZZLE', Math.max(0.035, size.y * 0.35)); near(N.eject, [1, 0.5, 0.2], 1200, 780, 'CLOSE: ACTION', Math.max(0.04, size.y * 0.4)); near(N.grip_R, [-1, 0.2, 0.25], 1500, 780, 'CLOSE: GRIP', Math.max(0.035, Math.min(0.075, size.z * 0.085)));
   // first person (the view model's place on an upright phone, sndguns.js poseVM's hip spot, with the hands as they are now)
-  fpTile(id, 1500, 480, 300, 300);
+  if (im && im.fp) imgTile(im.fp, 1500, 480, 300, 300, 'FIRST PERSON (IN THE GAME, PHONE)'); else fpTile(id, 1500, 480, 300, 300);
+  // in the game (sheet.mjs takes them there): another player holding it (js/tphold.js), and the shop's showcase
+  if (im) { imgTile(im.held, 0, 1080, 600, 420, 'THIRD PERSON: HELD BY ANOTHER PLAYER (FRONT RIGHT)'); imgTile(im.held2, 600, 1080, 600, 420, 'THIRD PERSON: HELD (FRONT LEFT)');
+    imgTile(im.shop, 1200, 1080, 600, 420, 'IN THE SHOP (ITS SHOWCASE, STUDIO LIGHT)'); }
   // the header
   gl2.fillStyle = 'rgba(0,0,0,0.5)'; gl2.fillRect(0, 0, W, 58); label(`${G.name}  (${id})`, 14, 26, { s: 22, b: true, c: '#f0b440' });
   const geos = [0, 1, 2].map(q => wpnGeos(id, q)), dc = ['body', 'mag', 'act', 'spin'].filter(k => geos[0] && geos[0][k]).length;
   label(`${G.kind} · ${G.slot === 'P' ? 'PRIMARY' : 'SIDEARM'} · hold: ${m.hold}   size ${mm(size.z)} x ${mm(size.y)} x ${mm(size.x)} mm (L x H x W)   triangles LOD0 ${geos[0] ? geos[0].tris : '?'} / LOD1 ${geos[1] ? geos[1].tris : '?'} / LOD2 ${geos[2] ? geos[2].tris : '?'}   draws: ${dc}`, 14, 48, { s: 13 });
   label(`materials: ${geos[0] ? geos[0].mats.join(', ') : ''}   wear ${Wd ? Wd.wear : ''}`, W - 14, 26, { s: 12, a: 'right', c: '#c3cad6' });
   label('Ronnie Simulator · weapon reference (rendered from the game\'s own model, js/weapons)', W - 14, 48, { s: 11, a: 'right', c: '#8a93a3' });
-  return compose();
+  return compose(im ? H : H0);
 }
 // the first-person framing: camera at the eye, the gun at the hip spot (portrait), with the current hands
 function fpTile(id, x, y, w, h) {
@@ -80,7 +83,9 @@ function fpTile(id, x, y, w, h) {
   cam.setViewOffset(390, 844, 90, 544, 300, 300); cam.updateProjectionMatrix(); cam.updateMatrixWorld();
   g2.fillStyle = '#56606e'; g2.fillRect(x, y, w, h); shot(rig, cam, x, y, w, h, gun.getWorldPosition(new THREE.Vector3())); frame(x, y, w, h, 'FIRST PERSON (PHONE, BOTTOM RIGHT)');
 }
-function compose() { const c = document.createElement('canvas'); c.width = W; c.height = H; const g = c.getContext('2d'); g.drawImage(out, 0, 0); g.drawImage(renderer.domElement, 0, 0); g.drawImage(lab, 0, 0); return c.toDataURL('image/png'); }
+// (an image from the game in a tile: cropped to fill it)
+function imgTile(img, x, y, w, h, t) { if (img) { const k = Math.max(w / img.width, h / img.height), sw = w / k, sh = h / k; g2.drawImage(img, (img.width - sw) / 2, (img.height - sh) / 2, sw, sh, x, y, w, h); } else { g2.fillStyle = '#2a2f37'; g2.fillRect(x, y, w, h); } frame(x, y, w, h, t); }
+function compose(h = H0) { const c = document.createElement('canvas'); c.width = W; c.height = h; const g = c.getContext('2d'); g.drawImage(out, 0, 0); g.drawImage(renderer.domElement, 0, 0); g.drawImage(lab, 0, 0); return c.toDataURL('image/png'); }
 // (labels drawn after the 3D: their own layer)
 const lab = document.createElement('canvas'); lab.width = W; lab.height = H; const gl2 = lab.getContext('2d');
 
@@ -144,5 +149,7 @@ function turnSheet(id) {
   return compose();
 }
 const setLodNow = (g, q) => { const P = g.userData.parts, gs = wpnGeos(g.userData.gun, q); if (!gs) return; for (const k of ['body', 'mag', 'act', 'spin']) if (P[k] && gs[k]) P[k].geometry = gs[k]; };
-window.sheet = (id, which = 'views,parts') => { const r = {}; for (const w of which.split(',')) { gl2.clearRect(0, 0, W, H); r[w] = w === 'views' ? viewsSheet(id) : w === 'parts' ? partsSheet(id) : turnSheet(id); } return r; };
+window.sheet = async (id, which = 'views,parts', shots = null) => { let im = null;
+  if (shots) { im = {}; for (const [k, u] of Object.entries(shots)) { if (!u) continue; const i = new Image(); i.src = u; await i.decode(); im[k] = i; } }
+  const r = {}; for (const w of which.split(',')) { gl2.clearRect(0, 0, W, H); g2.clearRect(0, 0, W, H); r[w] = w === 'views' ? viewsSheet(id, im) : w === 'parts' ? partsSheet(id) : turnSheet(id); } return r; };
 window.studioReady = true;
