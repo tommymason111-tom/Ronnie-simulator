@@ -226,3 +226,4 @@
 - 2026-12-08: the owner kept the ORIGINAL Oliver MY HONEST REACTION (nodding, hands crossed, no boom); the 2.31.327 remake (js/emotekit/oliver.js honest) is no longer used. Restored in 2.31.332.
 - 2026-12-08: Lewis TOO TALL: the owner first asked for the original (2.31.333), then changed their mind: KEEP THE NEW ONE (js/emotekit/lewis.js tall, pigeon, cam 1.5), restored in 2.31.334.
 - 2026-12-08: CHARACTER MODELS: the owner REJECTED all the model proposals (options A/B/C, every character): keep the original models. Nothing from them was ever in the game; don't propose model rework again unless the owner asks.
+- 2026-12-08: Imposter: MAX 2 IMPOSTERS (the owner, after trying the 4-imposter version); fix every flaw in the audit. Attack card for someone else's attack: no tagline (GONE VIRAL! etc.), no 'A → B' name chip, the target's name in red and clearer, crisper and a bit smaller.
