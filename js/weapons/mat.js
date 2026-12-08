@@ -18,7 +18,7 @@ export const T = { SMOOTH: 0, STIPPLE: 1, BRUSH: 2, BLAST: 3, WOOD: 4, KNURL: 5,
 export const SURF = {
   polymer:   [0x1c1d1f, 0.62, 0.0, T.STIPPLE],      // moulded black polymer (frames, grips, stocks, magazines)
   polyGrey:  [0x3a3c40, 0.62, 0.0, T.STIPPLE],
-  polyTan:   [0x8a7752, 0.64, 0.0, T.STIPPLE],      // flat dark earth
+  polyTan:   [0x7b6849, 0.64, 0.0, T.STIPPLE],      // flat dark earth
   polyOD:    [0x4a4f33, 0.64, 0.0, T.STIPPLE],      // olive drab
   polyRed:   [0x8e1d1a, 0.55, 0.0, T.STIPPLE],
   steel:     [0x2c2e32, 0.38, 0.85, T.BLAST],       // black nitrided / oxide steel (slides, barrels, bolts)
@@ -27,7 +27,7 @@ export const SURF = {
   stainless: [0x9ea3a9, 0.3, 1.0, T.BRUSH],         // bare / stainless steel (pins, springs, a revolver's cylinder)
   bare:      [0x7d8288, 0.42, 1.0, T.BLAST],        // machined steel (bolt carriers, feed ramps, the bore)
   alu:       [0x2a2c30, 0.5, 0.55, T.BLAST],        // hard-anodised aluminium (receivers, rails, handguards)
-  aluTan:    [0x8c7a56, 0.55, 0.35, T.BLAST],       // cerakoted aluminium
+  aluTan:    [0x7f6d4d, 0.55, 0.35, T.BLAST],       // cerakoted aluminium
   aluOD:     [0x4b5034, 0.58, 0.3, T.BLAST],
   park:      [0x37393b, 0.68, 0.5, T.BLAST],        // parkerised steel (older military parts)
   paintOD:   [0x515a36, 0.6, 0.0, T.SMOOTH],        // painted metal (warheads, tanks)

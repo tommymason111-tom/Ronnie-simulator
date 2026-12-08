@@ -1,5 +1,5 @@
 // THE WEAPON ASSETS (js/weapons/, docs/WHERE.md "Weapon assets"): every remodelled S&D gun builds at each level of
-// detail inside its triangle budget, has no piece floating free of the rest (at any level of detail), carries every named node where the hands and effects expect it (the right hand's
+// detail inside its triangle budget, has no piece floating free of the rest (at any level of detail), every lathe faces out, carries every named node where the hands and effects expect it (the right hand's
 // grip on the old grip spot, so other players' arms still reach it: sndguns.js othersGuns; the muzzle out in front, on the
 // bore; the sight above it), keeps the old API (parts, rest, model fields), turns simpler further away (LOD by distance,
 // both ways), and the shop's weaponInfo / gunPreview answer for every gun. Then in a real S&D round on an upright phone:
@@ -29,6 +29,13 @@ export default async function () {
       { const KT = await import('/js/weapons/kit.js'), GN = await import('/js/weapons/guns.js'); KT.Kit.debug = true; out.float = [];
         for (const id of Object.keys(A.WPN)) for (const q of [0, 1, 2]) { const k = new KT.Kit(q, 0.5); GN.WPN[id].build(k); for (const g of KT.floating(k.pieces)) out.float.push(`${id} LOD${q}: ${g.map(p => `${p.part} (guns.js:${p.line}, ${p.s})`).join(', ')}`); }
         KT.Kit.debug = false; }
+      // (every lathe faces out whichever way its profile runs: drawn back to front, one came out inside out, lit from the
+      // wrong side with its near side culled: the shotgun's pump, its magazine tube, the rifles' buffer tubes. 2.31.347)
+      { const KT = await import('/js/weapons/kit.js'); out.lathe = [];
+        for (const [name, prof] of [['front to back', [[0, -0.1], [0.01, -0.1], [0.01, 0], [0, 0]]], ['back to front', [[0, 0], [0.01, 0], [0.01, -0.1], [0, -0.1]]], ['a band, back to front', [[0.01, 0], [0.01, -0.1]]]]) {
+          const g = KT.lathe(prof, { n: 12 }), P = g.attributes.position, N = g.attributes.normal; let n = 0, bad = 0;
+          for (let i = 0; i < P.count; i++) { const x = P.getX(i), y = P.getY(i), r = Math.hypot(x, y), nr = (N.getX(i) * x + N.getY(i) * y) / Math.max(r, 1e-9); if (r < 0.0099 || Math.abs(nr) < 0.5) continue; n++; if (nr < 0) bad++; }      // (the side's normals, not the ends')
+          out.lathe.push([name, n, bad]); } }
       for (const G of K.GUNS) { const i = K.weaponInfo(G.id), pv = K.gunPreview(G.id); out.info.push([G.id, i && i.stats.length, i && i.stats.every(s => isFinite(s.value) && s.bar >= 0 && s.bar <= 1), pv && pv.radius > 0.05]); pv.dispose(); }
       // in the round: get each one out
       RS.renderer.setAnimationLoop(null); const s = RS.director.snd; s.startT = 0;
@@ -50,6 +57,7 @@ export default async function () {
       C.ok(o.lod[0] === 0 && o.lod[1] === 2 && o.lod[2] === 0, `${id}: the level of detail by distance went ${o.lod.join('>')} (want 0>2>0)`);
     }
     for (const f of r.float) C.ok(false, `a piece floats, touching nothing else: ${f}`);
+    for (const [name, n, bad] of r.lathe) C.ok(n > 0 && bad === 0, `a lathe drawn ${name} doesn't face out (${bad} of ${n} side normals point in)`);
     for (const [id, n, ok, pv] of r.info) C.ok(n >= 10 && ok && pv, `${id}: weaponInfo/gunPreview incomplete (stats ${n}, values ok ${ok}, preview ${pv})`);
     for (const [id, now, progs] of r.built) { console.log(`  in the round: ${id} out, ${progs} new shaders`); C.ok(now === id, `couldn't get the ${id} out`); C.ok(progs === 0, `getting the ${id} out built ${progs} shader(s) mid-game (weaponWarmProbe)`); }
     C.ok(!errs.length, 'page errors: ' + errs.slice(0, 3).join(' | '));

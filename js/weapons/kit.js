@@ -82,12 +82,18 @@ export function extrude(pts, w, o = {}) {
   return M.geo();
 }
 
-// ---- LATHE: a profile [[r, z, fillet?], ...] turned round the z axis (the barrel axis), front to back along the
-// outside. Open (a tube's end left open) unless it starts and ends on the axis or loops back round (a hollow barrel:
-// outside front to back, the back face in, the bore back to front, the muzzle face out)
+// ---- LATHE: a profile [[r, z, fillet?], ...] turned round the z axis (the barrel axis), along the outside either way
+// (front to back or back to front: it's turned round to face out, below). Open (a tube's end left open) unless it starts
+// and ends on the axis or loops back round (a hollow barrel: outside front to back, the back face in, the bore back to
+// front, the muzzle face out)
 export function lathe(prof, o = {}) {
   const segs = o.n ?? 24, arc = o.arc ?? Math.PI * 2, a0 = o.a0 ?? 0, crease = Math.cos(o.crease ?? 0.62), closed = !!o.closed, M = new Mesh();
-  const pts = clean(outline(prof.map(p => [p[0], p[1], p[2] ?? 0]), 0, o.fs ?? 2).map(p => ({ u: p.u, v: p.v, e: p.e }))), n = pts.length;
+  let P = prof.map(p => [p[0], p[1], p[2] ?? 0]);
+  // (its faces out: the profile anticlockwise in (r, z), or a band with no area front to back. Drawn back to front it
+  // came out inside out: lit from the wrong side, its near side culled and the inside of its far side seen)
+  const ar = P.reduce((t, p, i) => { const q = P[(i + 1) % P.length]; return t + p[0] * q[1] - q[0] * p[1]; }, 0);
+  if (ar < -1e-12 || (Math.abs(ar) <= 1e-12 && P[P.length - 1][1] < P[0][1])) P = P.reverse();
+  const pts = clean(outline(P, 0, o.fs ?? 2).map(p => ({ u: p.u, v: p.v, e: p.e }))), n = pts.length;
   const en = [], m = closed ? n : n - 1; for (let i = 0; i < m; i++) { const a = pts[i], c = pts[(i + 1) % n], dr = c.u - a.u, dz = c.v - a.v, l = Math.hypot(dr, dz) || 1; en.push([dz / l, -dr / l]); }
   const s = [0]; for (let i = 1; i <= m; i++) s.push(s[i - 1] + Math.hypot(pts[i % n].u - pts[i - 1].u, pts[i % n].v - pts[i - 1].v));
   const rAvg = Math.max(0.002, pts.reduce((t, p) => t + p.u, 0) / n);
