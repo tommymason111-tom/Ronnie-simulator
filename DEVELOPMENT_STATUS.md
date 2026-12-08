@@ -5,7 +5,7 @@ The master task list. Kept by the chief-of-staff session; agents report to it an
 - Code map: `docs/WHERE.md` (grep it).
 - Live branch: `claude/ronnie-webxr-quest-x7q4x5`.
 
-**Last updated:** 2026-12-08. **Live:** 2.31.375.
+**Last updated:** 2026-12-08. **Live:** 2.31.377.
 
 ## In progress (one agent per area; briefs are condensed in the session scratchpad: brief_*.md)
 | Area | Scope | Shared dependency |
@@ -15,7 +15,7 @@ The master task list. Kept by the chief-of-staff session; agents report to it an
 | **First person** | Part 1 is out (.363): S&D holds every gun (13) in your own character's arms, a second copy of their body on the camera (gets the anatomy.js skin), hands on grip_R/grip_L/hand_L through reloads, above the buttons, bob/sway/kick as one; tests/fparms. Still to do: the minigun's right hand, the Whole Squad food hand, the Prop Hunt gun, the Run the Pub plate, PC long-gun size, reading anatomy hands directly. Per-character first-person arms built from each character's own model. Hands at least as good as Whole Squad's. Fix the long arms at the root. A real grip per weapon, kept above the buttons. Bob, sway and transitions, in every mode. | Weapon nodes. |
 | **Third person** | Part 2 is out (.368): Prop Hunt seekers use tphold, smooth blends into holds from emotes and getUp (getUp moves as one body), backwards walk and bot crouch with no foot slide, the 2 cm playback hop gone, guests' held food on the hand bone (tests/heldfood). Part 1 is out (.348, .350): js/tphold.js, so other players' guns sit on the chest pose with both hands on the grips (it reads the weapon nodes); guests play other bodies from buffered snapshots as one (the saw-tooth speed is gone). Rules on who drives which bone: scratchpad/fpmove/BONES.md. Still to do: Prop Hunt guns, blends out of emotes and knockdowns, food a guest sees ~80 ms ahead of the hand, strafe/back/crouch/jump checks. No "jelly": body, arms and held items move as one. Walk, run and sprint cycles; upper-body holds; blends out of emotes and knockdowns; remote bodies stay coherent; 20 players. | Weapon nodes; the rig. |
 
-- **S&D pick-ups and explosions** (shop/S&D agent): only ammo box, health kit and bomb; all power-ups, kebab and vest removed; bigger, lethal explosions with one shared function for throwables.
+- **S&D (paused, 2.31.376/.377):** shop EQUIP tap, bots fall from the shot, shader warm-up, texture creep fixed; pick-ups cut to ammo box, health kit, bomb (armour gone too). NEXT: the explosion revamp, an untested draft at docs/drafts/sndblast.draft.js (kill radius, falloff, fireball/smoke/debris, walls block); watch snd.test "the carrier never planted" (failed 2 of 4 runs after the pick-ups change).
 
 - **Hands (paused for usage):** scan hands kept (the made-to-fit hand looked worse). Unfinished fist fix (fistFit in js/rig.js, thumbIK in js/anatomy.js, a thumb test) is uncommitted in worktree agent-a12e27f6604f6191e: Harry still loose, Tommy has a crease hole, Lewis's thumb overshoots. Grips, leg tone and sleeve stretch not started.
 
