@@ -27,6 +27,7 @@ import * as HK from './emotekit/harry.js';      // (group C's characters' emotes
 import * as KC from './emotekit/kitc.js';      // (group C's kit: props held in the jointed hand)
 import * as IAN from './emotekit/ian.js';      // (Ian's emotes)
 import * as DYLAN from './emotekit/dylan.js';      // (Dylan's)
+import * as CONNOR from './emotekit/connor.js';      // (Connor's emotes)
 
 export const EMOTES = [
   { id: 'finger', name: 'MIDDLE FINGER', icon: '\uE07B', dur: 3.4 },
@@ -793,53 +794,7 @@ export class EmotePlayer {
     return { hand: { L: 'open', R: 'open' }, flip: Math.PI / 2 * lie, bob: (-0.08 * lie + Math.sin(up * Math.PI) * 0.35) * kH, full: true };
   }
   // ---- CONNOR: the slip: running in for the big moment... banana skin, legs up, flat on his back
-  slip(t) {
-    // THE GERRARD SLIP (Anfield, April 2014): full Liverpool kit, the 8 and the armband. Sakho's pass rolls in, he goes
-    // to take it... it runs under his foot, his standing leg goes and he's down on his backside. He scrambles, can't get
-    // up, and Demba Ba is away, all the way through, and slots it. Then the long chase back that's never going to make it
-    const r = this.c.rag, P = r.pose, kH = this.kH, go = ramp(t, 0.85, 1.1), sit = ramp(t, 0.95, 1.25) * (1 - ramp(t, 2.5, 2.9)), chase = ramp(t, 2.7, 3.0);
-    kitRag(this, 0xc8102e, 0.08, 0.84);
-    const scr = t > 1.3 && t < 2.6 ? Math.sin(t * 11) : 0;
-    if (t < 0.85) { this.legsStand(0.13); for (const [S, sx] of [['L', 1], ['R', -1]]) this.standArms(S, sx, [0.35, -0.85, 0.2], [0.3, -0.8, 0.4]); P.head.setFromAxisAngle(X, 0.45).multiply(_q.setFromAxisAngle(Y, -0.5 * (1 - ramp(t, 0.4, 0.8)))); }
-    else if (sit > 0.05 || t < 2.6) {
-      // the right foot goes to the ball and slides on, the left skids out: arms fly up, then back to the floor behind him
-      r.aim('uLegR', -0.12, mixv([-1, 0.3], [-0.25, 1], sit)[0], mixv([-1, 0.3], [-0.25, 1], sit)[1]); r.aim('lLegR', -0.1, -0.15 + scr * 0.08, 1);
-      r.aim('uLegL', 0.14, -0.35 - scr * 0.15, 0.95); r.aim('lLegL', 0.1, -0.6 + scr * 0.3, 0.75 - scr * 0.2);
-      const fly = ramp(t, 0.85, 1.0) * (1 - ramp(t, 1.05, 1.25));
-      for (const [S, sx] of [['L', 1], ['R', -1]]) this.standArms(S, sx, mixv([0.4, -0.75, -0.45 - (S === 'L' ? scr : -scr) * 0.15], [0.7, 0.6, 0.2], fly), mixv([0.3, -0.9, -0.3], [0.6, 0.75, 0.2], fly));
-      P.head.setFromAxisAngle(X, -0.2 + 0.15 * scr).multiply(_q.setFromAxisAngle(Y, 0.8 * ramp(t, 1.5, 1.9)));     // (watching Ba go)
-    } else { this.walkLegs(t, 2.6, 0.55 * chase); for (const [S, sx] of [['L', 1], ['R', -1]]) this.standArms(S, sx, [0.2, -0.8, 0.45 * Math.sin(t * 16) * sx], [0.15, -0.3, 0.95]); P.chest.setFromAxisAngle(X, 0.2); P.head.setFromAxisAngle(Y, 0.9).multiply(_q.setFromAxisAngle(X, 0.25)); }
-    // the 8 on his back, the captain's armband
-    const num = this.prop('lfc8', () => signMesh(0.16, 0.2, cvTex(96, 120, (c, w, h) => { cvTxt(c, 'GERRARD', w / 2, 14, 15, '#fff'); cvTxt(c, '8', w / 2, 72, 84, '#fff'); })));
-    const cd = ((r.parts.chest.def.half && r.parts.chest.def.half[2]) || 0.13) / kH; this.onChest(num, 0, 0.06, -(cd + 0.012), Math.PI);
-    const crest = this.prop('lfc', () => signMesh(0.06, 0.07, cvTex(80, 96, (c) => { cvTxt(c, '\uE020', 40, 40, 50, '#f6eb61'); cvTxt(c, 'LFC', 40, 84, 20, '#f6eb61'); }))); this.onChest(crest, -0.06, 0.12, cd + 0.012, 0);
-    const band = this.prop('armband', () => new THREE.Mesh(new THREE.CylinderGeometry(0.052, 0.052, 0.05, 14, 1, true), lam(0xffd400, { side: THREE.DoubleSide })));
-    r.pos('uArmL', band.position); r.partQuat('uArmL', band.quaternion); band.scale.setScalar(kH);
-    // the pass, the ball under his foot, Ba taking it on and away to the goal
-    const ball = this.prop('fball', () => { const b = new THREE.Mesh(new THREE.IcosahedronGeometry(0.11, 1), new THREE.MeshLambertMaterial({ color: 0xffffff, flatShading: true })); b.add(new THREE.Mesh(new THREE.IcosahedronGeometry(0.112, 0), new THREE.MeshBasicMaterial({ color: 0x111111, wireframe: true }))); return b; });
-    const ba = this.prop('ba', () => { const g = kidMesh(0x034694, 0x111111, false, 1.15); g.traverse(o => { if (o.isMesh && o.material.color && o.material.color.getHex() === 0xf0c4a4) o.material = lam(0x5a3a22); }); const n = signMesh(0.14, 0.16, cvTex(96, 110, (c, w) => { cvTxt(c, 'BA', w / 2, 14, 16, '#fff'); cvTxt(c, '19', w / 2, 70, 66, '#fff'); })); n.position.set(0, 1.25, -0.16); n.rotation.y = Math.PI; g.add(n); return g; });
-    const goal = this.prop('goal', () => { const g = new THREE.Group(), w = lam(0xffffff), W = 3.2, Hh = 1.6, D = 1.0;
-      for (const sx of [-1, 1]) { const p = new THREE.Mesh(new THREE.CylinderGeometry(0.04, 0.04, Hh, 10), w); p.position.set(sx * W / 2, Hh / 2, 0); g.add(p); }
-      const bar = new THREE.Mesh(new THREE.CylinderGeometry(0.04, 0.04, W, 10), w); bar.rotation.z = Math.PI / 2; bar.position.y = Hh; g.add(bar);
-      const net = new THREE.Mesh(new THREE.BoxGeometry(W, Hh, D, 16, 8, 6), new THREE.MeshBasicMaterial({ color: 0xffffff, wireframe: true, transparent: true, opacity: 0.45 })); net.position.set(0, Hh / 2, D / 2); net.name = 'net'; g.add(net); return g; });
-    this.L(-3.6, 0, -3.6, goal.position); goal.rotation.y = r.yaw - Math.PI * 0.75; goal.scale.setScalar(kH);
-    const pass0 = this.L(2.6, 0.11, 1.1), foot = this.L(0.05, 0.11, 0.3), under = this.L(-0.35, 0.11, -0.45), baPick = this.L(-0.6, 0, -0.8), shot = this.L(-2.6, 0, -2.6), net = this.L(-3.9, 0.3, -3.6);
-    if (t < 0.85) ball.position.copy(pass0).lerp(foot, ss(t / 0.85));
-    else if (t < 1.65) ball.position.copy(foot).lerp(under, clamp01((t - 0.85) / 0.8));
-    else if (t < 3.1) { const k = (t - 1.65) / 1.45; ball.position.copy(under).lerp(shot, k).add(this.L(0, 0, 0.3).sub(this.L(0, 0, 0)).multiplyScalar(0)); ball.position.y = 0.11; }
-    else ball.position.copy(shot).setY(0.11).lerp(net, clamp01((t - 3.1) / 0.3));
-    ball.rotation.x += 0.25; ball.scale.setScalar(kH);
-    const baFrom = this.L(1.8, 0, -1.6); let bp;
-    if (t < 1.65) bp = baFrom.clone().lerp(baPick, ss(clamp01((t - 0.9) / 0.75))); else bp = baPick.clone().lerp(shot, clamp01((t - 1.65) / 1.45));
-    ba.visible = t > 0.9; const dir = t < 1.65 ? baPick.clone().sub(baFrom) : shot.clone().sub(baPick); ba.position.copy(bp); ba.rotation.y = Math.atan2(dir.x, dir.z); walkKid(ba, t * 15); ba.scale.setScalar(kH);
-    goal.getObjectByName('net').scale.z = 1 + (t > 3.4 ? Math.max(0, 0.35 - (t - 3.4) * 0.6) : 0);
-    const card = this.prop('slipcard', () => new THREE.Sprite(new THREE.SpriteMaterial({ map: cvTex(640, 200, (c, w, h) => { c.fillStyle = '#111'; c.fillRect(0, 0, w, h); c.strokeStyle = '#c8102e'; c.lineWidth = 10; c.strokeRect(5, 5, w - 10, h - 10); cvTxt(c, 'GERRARD HAS SLIPPED...', w / 2, 70, 50, '#fff'); cvTxt(c, '...DEMBA BA IS IN HERE!', w / 2, 140, 46, '#4fc3ff'); }) })));
-    card.visible = t > 1.4; this.L(0, 2.35, 0.2, card.position); card.scale.set(1.3 * kH, 0.41 * kH, 1);
-    this.at(t, 0.15, 'a', () => this.say('THIS DOES NOT SLIP. WE GO TO NORWICH, WE DO THE SAME.')); this.at(t, 0.95, 'b', () => this.say('WHOA—', null, 'boing')); this.at(t, 1.15, 'c', () => this.say('', null, 'thud'));
-    this.at(t, 1.5, 'd', () => this.say('\uE06C GERRARD HAS SLIPPED!', null, 'whistle')); this.at(t, 2.2, 'e', () => this.say('\uE06C ...AND DEMBA BA IS IN HERE!'));
-    this.at(t, 3.4, 'f', () => this.say('\uE06C ...AND HE SCORES. 0-1.', null, 'sadviolin'));
-    return { hand: { L: 'open', R: 'open' }, bob: (-0.7 * sit) * kH, flip: -0.55 * sit, full: true };
-  }
+  slip(t) { return CONNOR.slip(this, t, kitRag); }
   // ---- RONNIE: the fridge raid: the fridge, the light, everything out of it and into him
   fridge(t) { const r = this.c.rag, P = r.pose, kH = this.kH, open = ramp(t, 0.4, 0.9), cyc = (t * 0.9) % 1, eat = t > 1.2 ? Math.sin(cyc * Math.PI) : 0, n = Math.floor(t * 0.9);
     this.standArms('R', -1, DRINK_U.map((v, i) => v * eat + [0.3, -0.9, 0.2][i] * (1 - eat)), DRINK_L.map((v, i) => v * eat + [0.2, -0.95, 0.2][i] * (1 - eat))); this.standArms('L', 1, [0.95, 0.15, 0.25], [0.95, 0.25, 0.2]); this.legsStand(0.14); P.chest.setFromAxisAngle(Z, 0.12 * (1 - eat)); P.head.setFromAxisAngle(Y, 0.7 * (1 - eat)).multiply(_q.setFromAxisAngle(X, 0.1 - eat * 0.2));
@@ -884,14 +839,7 @@ export class EmotePlayer {
     return { hand: { L: 'open', R: 'open' }, bob: -slide * 0.42 * kH, spin: fa };
   }
   // ---- CONNOR: an Irish jig: arms dead straight down, feet flying
-  jig(t) { const r = this.c.rag, P = r.pose, kH = this.kH, b = t * 7, s1 = Math.sin(b), s2 = Math.sin(b * 2);
-    for (const [S, sx] of [['L', 1], ['R', -1]]) this.standArms(S, sx, [0.05, -1, 0], [0.04, -1, 0.02]);
-    const kick = (ph) => Math.max(0, Math.sin(ph)); r.aim('uLegL', 0.08, -1, 0.5 * kick(b)); r.aim('lLegL', 0.06, -1, 0.5 * kick(b) - kick(b + 1) * 0.9);
-    r.aim('uLegR', -0.08, -1, 0.5 * kick(b + Math.PI)); r.aim('lLegR', -0.06, -1, 0.5 * kick(b + Math.PI) - kick(b + Math.PI + 1) * 0.9);
-    P.chest.setFromAxisAngle(X, -0.05); P.head.setFromAxisAngle(X, -0.1);
-    const beat = Math.floor(b / Math.PI); if (beat !== this.lastBeat && t > 0.3) { this.lastBeat = beat; if (beat % 2) this.say('', null, 'thud'); }
-    this.at(t, 0.5, 'a', () => this.say('\uE089 DIDDLY-AYE!')); this.at(t, 3.0, 'b', () => this.say('UP THE REDS!'));
-    return { hand: { L: 'fist', R: 'fist' }, bob: Math.abs(s2) * 0.05 * kH }; }
+  jig(t) { return CONNOR.jig(this, t); }
 
   // ---- LEWIS: SIUUU: a run, a jump with a half-turn in the air, landing legs wide, arms flung down and out
   siu(t) {
@@ -1139,24 +1087,9 @@ export class EmotePlayer {
     return { hand: { L: 'open', R: 'open' }, bob: -0.26 * bend * kH + Math.abs(Math.sin(t * 20)) * 0.03 * wild * kH };
   }
   // ---- CONNOR: scarf up over his head, You'll Never Walk Alone
-  ynwa(t) {
-    const r = this.c.rag, P = r.pose, up = ramp(t, 0.2, 0.7), sw = Math.sin(t * 2.2) * 0.15;
-    for (const [S, sx] of [['L', 1], ['R', -1]]) this.standArms(S, sx, mixv([0.2, -1, 0.05], [0.5, 0.85, 0.05], up), mixv([0.2, -1, 0.1], [0.35, 0.95, 0], up));
-    this.legsStand(0.12); P.chest.setFromAxisAngle(Z, sw); P.head.setFromAxisAngle(X, -0.3 * up);
-    const sc = this.prop('scarf', () => { const g = new THREE.Group(); const m = new THREE.Mesh(new THREE.BoxGeometry(1, 0.13, 0.01, 20, 1, 1), new THREE.MeshLambertMaterial({ map: labelTex('YOU\'LL NEVER WALK ALONE', '#c8102e', '#fff'), side: THREE.DoubleSide })); g.add(m); return g; });
-    r.grip('lArmL', _v); r.grip('lArmR', _v2); sc.position.copy(_v).add(_v2).multiplyScalar(0.5); sc.rotation.set(0, r.yaw, 0); sc.scale.set(Math.max(0.2, _v.distanceTo(_v2)) * 1.1, this.kH, 1);
-    this.at(t, 0.8, 'a', () => this.say('\uE06E WALK ON... WALK ON... \uE06E')); this.at(t, 2.8, 'b', () => this.say('\uE06E YOU\'LL NEVER WALK ALONE! \uE06E', null, 'anthem'));
-    return { hand: { L: 'grip', R: 'grip' } };
-  }
+  ynwa(t) { return CONNOR.ynwa(this, t); }
   // ---- CONNOR: his round: a pint in each hand, cheers
-  round(t) {
-    const r = this.c.rag, P = r.pose, up = ramp(t, 0.3, 0.8), clink = pulse(t, 1.4, 0.12);
-    for (const [S, sx] of [['L', 1], ['R', -1]]) this.standArms(S, sx, mixv([0.2, -1, 0.05], [0.3 - clink * 0.2, 0.2, 0.9], up), mixv([0.2, -1, 0.1], [0.15 - clink * 0.25, 0.6, 0.7], up));
-    this.legsStand(0.1); P.head.setFromAxisAngle(X, -0.15 * up);
-    for (const S of ['L', 'R']) { const p = this.prop('pint' + S, pintModel); this.holdGlass(p, S, { tilt: -0.12 * clink, lvl: 1 - 0.08 * ramp(t, 1.5, 2.2) }); }
-    this.at(t, 1.4, 'c', () => this.say('SLÁINTE!', null, 'glass')); this.at(t, 2.6, 'b', () => this.say('MY ROUND, LADS!'));
-    return { hand: { L: 'grip', R: 'grip' } };
-  }
+  round(t) { return CONNOR.round(this, t); }
 
   // ---- RONNIE: drumming on his own belly
   drum(t) {

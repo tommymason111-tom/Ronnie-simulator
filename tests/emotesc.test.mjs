@@ -14,7 +14,7 @@ import { launch, newPage, startGame, checker } from './lib/game.mjs';
 
 const CH = { harry: ['date', 'spike', 'swipe', 'van'], ian: ['abuse', 'cast', 'flip', 'boot'], noah: ['bellybounce', 'conversion', 'scrum', 'tryline'],
   alfie: ['sugar', 'topbins', 'signing', 'tattoo'], connor: ['ynwa', 'round', 'jig', 'slip'] };
-const DONE = ['harry', 'ian'];
+const DONE = ['harry', 'ian', 'connor'];
 const ONLY = (process.env.EMOTESC || DONE.join(',')).split(',').filter(c => CH[c]);
 
 export default async function () {
