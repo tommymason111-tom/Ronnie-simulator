@@ -9,6 +9,8 @@
 //          never nearer than `min`)
 //   near:  [{ prop, part, max, from?, to? }]  the prop stays within `max` m of that part of him (the whole time it's showing, or from `from` s, to `to` s)
 //   worn:  [prop, ...]  a garment on his body (bound to it, with its shape) from 1s in
+//   feet:  [{ from, to, max }]  his lower foot on the floor (within `max` m of where it is when he stands), from `from` s to `to` s
+//          (his pose as drawn: forward kinematics)
 // and the first go builds nothing on the spot (all of it made beforehand, in spare moments: emotes.js warmEmotes).
 // Used by tests/emotekit_<char>.test.mjs: export default kitTest('<char>', { <emote id>: spec, ... }). o.avatar: played on a stand-in
 // (an avatar as everyone else sees it) instead of your own body (Ronnie has none: he's the camera).
@@ -86,15 +88,19 @@ async function PLAY({ id, spec, other }) {
   // head's body on past it by its speed (1cm on a quick nod), so a mic held still at his lips measured from that moved)
   const fkb = r.defs.map(() => ({ p: new T.Vector3(), q: new T.Quaternion() })), hix = r.defs.indexOf(r.parts.head.def);
   const mouth = () => { r.computeFK(fkb); const { p, q } = fkb[hix]; return new T.Vector3(0, -0.06 * em.kH, 0.1 * em.kH).applyQuaternion(q).add(p); };
+  const lix = ['L', 'R'].map(S => r.defs.indexOf(r.parts['lLeg' + S].def)), flY = () => (RS.floorAt ? RS.floorAt(r.root.x, r.root.z) || 0 : 0);
+  const sole = () => { r.computeFK(fkb); return Math.min(...lix.map(i => { const d = r.defs[i], { p, q } = fkb[i]; return d.b.clone().sub(d.center).applyQuaternion(q).add(p).y - d.b.y; })) - flY(); };
   const wp = (p, at) => { p.updateWorldMatrix(true, false); return p.localToWorld(new T.Vector3(...(at || [0, 0, 0]))); };
   // ---- to its end, watching its props
   const built0 = RS.emoteStats.built, forced0 = K.kitStats.forced, drift = {}, lips = {}, lipsMin = {}, near = {}, worn = {}, l0 = {};
+  const sole0 = sole(), feet = {};
   go(id); let t = 0;
   if (em.id !== id) { fails.push('it didn\'t start'); return { fails, info }; }
   while (em.active && t < 30) { step(); t += dt;
     for (const [i, h] of (spec.hand || []).entries()) { const p = em.props[h.prop]; if (!p || t < h.from || t > h.to) continue; const M = handM(h.side); if (!M) continue; const w = wp(p);
       if (!l0[i]) l0[i] = w.clone().applyMatrix4(M.clone().invert()); else drift[i] = Math.max(drift[i] || 0, l0[i].clone().applyMatrix4(M).distanceTo(w)); }
     for (const [i, m] of (spec.mouth || []).entries()) { const p = em.props[m.prop]; if (!p || t < m.from || t > m.to) continue; const d = wp(p, m.at).distanceTo(mouth()); lips[i] = Math.max(lips[i] || 0, d); lipsMin[i] = Math.min(lipsMin[i] ?? 9, d); }
+    for (const [i, f] of (spec.feet || []).entries()) { if (t < f.from || t > f.to) continue; feet[i] = Math.max(feet[i] || 0, Math.abs(sole() - sole0)); }
     for (const [i, m] of (spec.near || []).entries()) { const p = em.props[m.prop]; if (!p || !vis(p) || t < (m.from || 0) || t > (m.to ?? 1e9)) continue; const b = r.parts[m.part].body.position; near[i] = Math.max(near[i] || 0, wp(p).distanceTo(new T.Vector3(b.x, b.y, b.z))); }
     if (Math.abs(t - 1.2) < dt / 2) for (const k of (spec.worn || [])) { const g = em.props[k]; worn[k] = !!(g && g.parent === r.group && g.visible && g.skeleton === r.mesh.skeleton && g.geometry.attributes.position && g.geometry.attributes.position.count > 24); info['worn_' + k] = g ? [g.parent === r.group, g.visible, g.skeleton === r.mesh.skeleton, g.geometry.attributes.position && g.geometry.attributes.position.count] : 'none'; }
   }
@@ -104,6 +110,7 @@ async function PLAY({ id, spec, other }) {
   (spec.mouth || []).forEach((m, i) => { info['lips_' + m.prop] = +(lips[i] ?? -1).toFixed(3); if (lips[i] == null || lips[i] > m.max) fails.push(`the ${m.prop} was ${lips[i] == null ? 'never' : lips[i].toFixed(3) + ' m'} from his lips (want within ${m.max})`);
     if (m.min != null) { info['lipsMin_' + m.prop] = +(lipsMin[i] ?? -1).toFixed(3); if (lipsMin[i] != null && lipsMin[i] < m.min) fails.push(`the ${m.prop} came ${lipsMin[i].toFixed(3)} m from his lips (want never nearer than ${m.min})`); } });
   (spec.near || []).forEach((m, i) => { info['near_' + m.prop] = +(near[i] ?? -1).toFixed(3); if (near[i] == null || near[i] > m.max) fails.push(`the ${m.prop} was ${near[i] == null ? 'never shown' : near[i].toFixed(3) + ' m'} from his ${m.part} (want within ${m.max})`); });
+  (spec.feet || []).forEach((f, i) => { info['feet' + (i || '')] = +(feet[i] ?? -1).toFixed(3); if (feet[i] > f.max) fails.push(`his lower foot was ${feet[i].toFixed(3)} m off the floor (or through it) between ${f.from}s and ${f.to}s (want within ${f.max})`); });
   for (const k of (spec.worn || [])) if (!worn[k]) fails.push(`the ${k} wasn't on him 1.2s in`);
   check('at its end');
   // ---- stopped part way; swapped for another; knocked down

@@ -26,6 +26,7 @@ import { warmKit, kitBusy } from './emotekit/common.js';
 import * as OLIVER from './emotekit/oliver.js';
 import * as RONNIE from './emotekit/ronnie.js';      // (Ronnie's)
 import * as TOMMY from './emotekit/tommy.js';      // (Tommy's)
+import * as SHARED from './emotekit/shared.js';      // (everyone's: MIDDLE FINGER, THE GRIDDY, BACKFLIP, SIX SEVEN)
 import * as HK from './emotekit/harry.js';      // (group C's characters' emotes: Harry)
 import * as KC from './emotekit/kitc.js';      // (group C's kit: props held in the jointed hand)
 import * as IAN from './emotekit/ian.js';      // (Ian's emotes)
@@ -294,124 +295,10 @@ export class EmotePlayer {
   hideHands() { if (this.mh) for (const S of ['L', 'R']) this.mh[S].root.visible = false; }
 
   // ================================================================ DEFAULT EMOTES
-  finger(t) {
-    const r = this.c.rag, P = r.pose;
-    const up = ramp(t, 0.1, 0.45);
-    const pump = pulse(t, 1.15, 0.09) + pulse(t, 1.95, 0.09) * 1.1 + pulse(t, 2.6, 0.11) * 0.6;
-    for (const [S, sx] of [['L', 1], ['R', -1]]) {
-      r.aim('uArm' + S, sx * (0.32 - up * 0.06), -0.55 + up * 0.25, 0.75 + pump * 0.25);
-      r.aim('lArm' + S, sx * 0.04, 0.95 * up - 0.4 * (1 - up), 0.32 + pump * 0.45 + (1 - up) * 0.6);
-    }
-    r.aim('uLegL', 0.14, -1, 0.05); r.aim('lLegL', 0.1, -1, -0.1);
-    r.aim('uLegR', -0.05, -1, 0.0); r.aim('lLegR', -0.03, -1, 0.0);
-    P.pelvis.setFromAxisAngle(Z, -0.07).multiply(_q.setFromAxisAngle(Y, 0.08));
-    P.chest.setFromAxisAngle(X, 0.05 + pump * 0.14).multiply(_q.setFromAxisAngle(Z, 0.05));
-    P.head.setFromAxisAngle(X, -0.2 + pump * 0.22).multiply(_q.setFromAxisAngle(Z, 0.14)).multiply(_q.setFromAxisAngle(Y, -0.08));
-    return { hand: t > 0.25 ? { L: 'finger', R: 'finger' } : null, back: { L: [0, 0, 1], R: [0, 0, 1] }, bob: -0.012 * this.kH };
-  }
-
-  // THE GRIDDY, keyed limb by limb from the Fortnite "Get Griddy" emote (one 6.15 s loop):
-  //   0.0-2.5 s  the shuffle: a step every 0.4 s, the right heel strikes at 0.2 s. The standing leg is bent and springs
-  //              a little hop every step; the other leg kicks its heel back (knee bent ~80°) then swings through to land
-  //              HEEL FIRST out in front, leg nearly straight, toes up ~30°, in line (no sideways step), all on the spot.
-  //              Both arms move TOGETHER: flared out wide (upper arms ~70° out, elbows bent ~90°, fists forward) as the
-  //              right heel lands, tucked in to the ribs (elbows ~80°, fists in front of the waist) as the left lands.
-  //              Loose fists. The body leans ~20° forward, the hips sway and twist with the lead leg, the head keeps
-  //              looking ahead and nods on every hop.
-  //   2.5-2.9 s  the hunch: a quick dip, knees bent, the chest down to ~45°, head dipping
-  //   2.9-3.6 s  the goggles: pop upright, both hands up over the eyes in the OK sign (thumb and first finger in a ring
-  //              round each eye, the other three fingers up and fanned), palms to the face, elbows out wide; the feet
-  //              keep hopping
-  //   3.6-6.15 s the shuffle again
-  griddy(t) {
-    const r = this.c.rag, P = r.pose, kH = this.kH, TAU = Math.PI * 2;
-    const hunch = ramp(t, 2.45, 2.66) * (1 - ramp(t, 2.84, 3.0)), gog = ramp(t, 2.86, 3.04) * (1 - ramp(t, 3.48, 3.68));
-    // ---- legs: each leg's own 0.8 s cycle (q = 0: its heel strike out in front)
-    const qR = (((t - 0.2) / 0.8) % 1 + 1) % 1, qL = (qR + 0.5) % 1;
-    // [q, thigh angle forward from straight down, knee bend] (radians)
-    const KEYS = [[0, 0.5, 0.06], [0.22, 0.42, 0.1], [0.45, 0.1, 0.32], [0.62, 0.02, 0.42], [0.76, -0.04, 0.4], [0.86, 0.3, 1.4], [0.95, 0.52, 0.55], [1, 0.5, 0.06]];
-    const legAt = (q) => { let k = 0; while (k < KEYS.length - 2 && q > KEYS[k + 1][0]) k++; const [q0, a0, b0] = KEYS[k], [q1, a1, b1] = KEYS[k + 1], u = ss((q - q0) / (q1 - q0)); return [a0 + (a1 - a0) * u, b0 + (b1 - b0) * u]; };
-    const T1 = 0.37, T2 = 0.43;      // thigh and shin (the rig's proportions)
-    let lowest = 0;
-    for (const [S, sx, q] of [['L', 1, qL], ['R', -1, qR]]) {
-      let [a, b] = legAt(q); a = a + (0.5 - a) * hunch * 0.6; b = b + (1.15 - b) * hunch;      // (the hunch: both knees well bent)
-      r.aim('uLeg' + S, sx * 0.045, -Math.cos(a), Math.sin(a)); r.aim('lLeg' + S, sx * 0.03, -Math.cos(a - b), Math.sin(a - b));
-      lowest = Math.max(lowest, T1 * Math.cos(a) + T2 * Math.cos(a - b));      // (how far down this foot reaches)
-    }
-    // the body sits down onto the lower foot, and hops up off it once a step (landing on each heel strike)
-    const sp = (((t - 0.2) / 0.4) % 1 + 1) % 1, hop = Math.sin(Math.PI * sp) * 0.045 * (1 - hunch);
-    const bob = ((lowest - (T1 + T2)) + hop) * kH;
-    // ---- arms: together, out wide as the right heel lands, in to the ribs as the left lands
-    const o = 0.5 + 0.5 * Math.cos(TAU * qR);
-    const uOut = [0.95, -0.27, 0.16], lOut = [0.5, -0.12, 0.86], uIn = [0.2, -0.95, 0.24], lIn = [-0.5, 0.14, 0.86];
-    const uHun = [0.28, -0.9, 0.35], lHun = [-0.2, -0.1, 0.97];
-    const uGog = [0.63, 0.33, 0.7], lGog = [-0.94, 0.3, -0.16];      // (elbows out wide at shoulder height, forearms in across to the cheeks: the OK rings over the eyes)
-    // (the goggles reach for this character's own eyes, whatever their build: the wrist just under and outside each eye,
-    // in front of the face, elbows out wide at shoulder height)
-    for (const [S, sx] of [['L', 1], ['R', -1]]) {
-      let u = mixv(uIn, uOut, o), l = mixv(lIn, lOut, o);
-      let ug = uGog, lg = lGog;
-      if (gog > 0) { const got = this.reachLocal(S, r.parts.head.def.center.clone().add(_v3.set(sx * 0.088, -0.07, 0.15).multiplyScalar(kH)), this.armsDownBind(S) ? [sx * 0.55, -1, 0.35] : [sx, -0.5, 0.1]); if (got) [ug, lg] = got.map(v => [v[0] * sx, v[1], v[2]]); }      // (back into standArms' mirrored frame)
-      u = mixv(u, uHun, hunch); l = mixv(l, lHun, hunch); u = mixv(u, ug, gog); l = mixv(l, lg, gog);
-      this.standArms(S, sx, u, l);
-    }
-    // ---- body: leant forward ~20°, down to ~45° in the hunch, upright for the goggles; hips sway and twist with the
-    // lead leg; the head looks ahead, nods on each hop, dips with the hunch and snaps up for the goggles
-    const lead = Math.cos(TAU * qR), land = Math.pow(Math.cos(Math.PI * sp), 8);
-    const lean = 0.35 + (0.8 - 0.35) * hunch - 0.27 * gog;
-    P.pelvis.setFromAxisAngle(Y, -lead * 0.12).multiply(_q.setFromAxisAngle(Z, lead * 0.06));
-    P.chest.setFromAxisAngle(X, lean).multiply(_q.setFromAxisAngle(Y, lead * 0.1));
-    P.head.setFromAxisAngle(X, 0.06 + land * 0.1 * (1 - gog) + hunch * 0.35 - gog * 0.16).multiply(_q.setFromAxisAngle(Y, lead * 0.04));
-    this.at(t, 0.2, 'a', () => this.say('\uE07A THE GRIDDY', null, 'drum')); this.at(t, 2.95, 'b', () => this.say('\uE07B \uE07B', null, 'clap'));
-    const G = gog > 0.5;      // goggles: fingers straight up (fanned), the backs of the hands out (palms to the face)
-    return { hand: { L: G ? 'ok' : 'grip', R: G ? 'ok' : 'grip' }, back: G ? { L: [0, 0, 1], R: [0, 0, 1] } : null, along: G ? { L: [-0.1, 1, 0.04], R: [0.1, 1, 0.04] } : null, bob };
-  }
-  backflip(t) {
-    const r = this.c.rag, P = r.pose, kH = this.kH;
-    const crouch = ramp(t, 0.05, 0.42) * (1 - ramp(t, 0.42, 0.56));
-    const air = clamp01((t - 0.55) / 0.85), flying = t > 0.55 && t < 1.4;
-    const tuck = ramp(t, 0.6, 0.78) * (1 - ramp(t, 1.15, 1.35));
-    const land = ramp(t, 1.38, 1.5) * (1 - ramp(t, 1.6, 2.0));
-    const cheer = ramp(t, 1.75, 1.95);
-    const knee = Math.max(crouch * 1.5, land * 1.1), hip = Math.max(crouch * 0.9, land * 0.7);
-    for (const [S, sx] of [['L', 1], ['R', -1]]) {
-      const th = hip * (1 - tuck) + tuck * 1.7, kn = knee * (1 - tuck) + tuck * 2.3;
-      r.aim('uLeg' + S, sx * (0.06 + tuck * 0.05), -Math.cos(th), Math.sin(th));
-      r.aim('lLeg' + S, sx * 0.04, -Math.cos(th - kn), Math.sin(th - kn));
-    }
-    const up = ramp(t, 0.42, 0.56) * (1 - tuck);
-    for (const [S, sx] of [['L', 1], ['R', -1]]) {
-      let u = [sx * 0.2, -0.55, -0.8], l = [sx * 0.15, -0.6, -0.75];
-      u = mixv(u, [sx * 0.15, 1, 0.15], up); l = mixv(l, [sx * 0.1, 1, 0.1], up);
-      u = mixv(u, [sx * 0.25, -0.3, 1], tuck); l = mixv(l, [sx * -0.1, -0.8, 0.5], tuck);
-      u = mixv(u, [sx * 1, 0.1, 0.25], land); l = mixv(l, [sx * 1, 0.15, 0.2], land);
-      u = mixv(u, [sx * 0.45, 1, 0.1], cheer); l = mixv(l, [sx * 0.35, 1, 0], cheer);
-      r.aim('uArm' + S, ...u); r.aim('lArm' + S, ...l);
-    }
-    P.chest.setFromAxisAngle(X, crouch * 0.45 + tuck * 0.5 + land * 0.25 - cheer * 0.08);
-    P.head.setFromAxisAngle(X, tuck * 0.45 - up * 0.25 - cheer * 0.2);
-    const bob = (flying ? 0.95 * kH * 4 * air * (1 - air) : 0) - crouch * 0.28 * kH - land * 0.2 * kH + tuck * 0.25 * kH * (flying ? 1 : 0);
-    const flip = flying ? -Math.PI * 2 * ss((t - 0.58) / 0.78) : 0;
-    this.at(t, 0.5, 'whoosh', () => this.say('', null, 'whoosh'));
-    return { hand: tuck > 0.5 ? { L: 'fist', R: 'fist' } : cheer > 0.5 ? { L: 'open', R: 'open' } : null, bob, flip, full: true };
-  }
-
-  // SIX SEVEN: "six" on the right hand, "seven" on the left
-  sixseven(t) {
-    const r = this.c.rag, P = r.pose, kH = this.kH;
-    const f = 2.3, s = Math.sin(2 * Math.PI * f * (t - 0.2)), go = ramp(t, 0.05, 0.3);
-    r.aim('uArmL', 0.24, -1, 0.12); r.aim('lArmL', 0.1, (0.05 - 0.62 * s) * go, 1);
-    r.aim('uArmR', -0.24, -1, 0.12); r.aim('lArmR', -0.1, (0.05 + 0.62 * s) * go, 1);
-    P.chest.setFromAxisAngle(Z, -0.07 * s).multiply(_q.setFromAxisAngle(X, -0.04)).multiply(_q.setFromAxisAngle(Y, -0.05 * s));
-    P.pelvis.setFromAxisAngle(Z, 0.035 * s);
-    P.head.setFromAxisAngle(X, 0.1 * Math.abs(s) - 0.04).multiply(_q.setFromAxisAngle(Z, 0.13 * s)).multiply(_q.setFromAxisAngle(Y, -0.08 * s));
-    const k = Math.abs(s);
-    r.aim('uLegL', 0.07, -1, 0.07 * k); r.aim('lLegL', 0.05, -1, -0.12 * k);
-    r.aim('uLegR', -0.07, -1, 0.07 * k); r.aim('lLegR', -0.05, -1, -0.12 * k);
-    const beat = Math.floor(f * (t - 0.2) * 2 + 0.5);
-    if (t > 0.3 && beat !== this.lastBeat) { this.lastBeat = beat; const six = beat % 2 === 0, S = six ? 'R' : 'L'; this.say(six ? '6' : '7', r.tip('lArm' + S, new THREE.Vector3())); }
-    return { hand: { L: 'palm', R: 'palm' }, back: { L: [0, -1, 0], R: [0, -1, 0] }, bob: -0.02 * k * kH };
-  }
+  finger(t) { return SHARED.finger(this, t); }      // (everyone's four: emotekit/shared.js)
+  griddy(t) { return SHARED.griddy(this, t); }
+  backflip(t) { return SHARED.backflip(this, t); }
+  sixseven(t) { return SHARED.sixseven(this, t); }
 
   // ================================================================ CHARACTER EMOTES
   // ---- shared poses

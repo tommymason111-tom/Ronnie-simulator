@@ -359,6 +359,7 @@ const SOUNDS = {
     });
   },
   thud(d, t) { tone(d, t, 'sine', 90, 40, 0.12, 0.5); noise(d, t, 0.06, 'lowpass', 500, 1, 0.3); },
+  bleep(d, t) { const o = ctx.createOscillator(); o.type = 'sine'; o.frequency.value = 1000 * _pv; const g = ctx.createGain(); g.gain.setValueAtTime(0.0001, t); g.gain.exponentialRampToValueAtTime(0.24, t + 0.012); g.gain.setValueAtTime(0.24, t + 0.36); g.gain.exponentialRampToValueAtTime(0.0001, t + 0.39); o.connect(g); g.connect(d); o.start(t); o.stop(t + 0.42); _endT = Math.max(_endT, t + 0.45); },      // a TV censor's bleep: a flat 1 kHz tone (MIDDLE FINGER)
   yawn(d, t) { const lp = filt(d, 'lowpass', 1100, 2); tone(lp, t, 'sawtooth', 140, 210, 0.48, 0.16, 0.18); tone(lp, t + 0.45, 'sawtooth', 210, 110, 0.8, 0.16, 0.06); noise(d, t, 1.25, 'bandpass', 850, 1.4, 0.28, 0.3); },      // (a big yawn: a breathy voice up, then sighing down)
   boom(d, t) { tone(d, t, 'sine', 78, 36, 1.1, 0.9, 0.004); tone(d, t, 'square', 82, 41, 0.45, 0.08, 0.004); tone(d, t, 'sine', 160, 60, 0.3, 0.4, 0.003); noise(d, t, 0.25, 'lowpass', 320, 0.8, 0.5, 0.002); noise(d, t, 0.04, 'lowpass', 1200, 1, 0.22, 0.001); },      // (the meme's boom: deep, a long tail)
   shutter(d, t) { noise(d, t, 0.03, 'highpass', 3000, 1, 0.5, 0.001); noise(d, t + 0.06, 0.04, 'bandpass', 2000, 2, 0.4, 0.001); const o = tone(d, t + 0.12, 'sawtooth', 220, 260, 0.14, 0.07, 0.01); wobble(o, t + 0.12, 0.16, 60, 40); },      // a camera: click-clack and the film winding on
@@ -1000,7 +1001,7 @@ export function renderSound(name, { seconds = 4, rate = 22050, pitch = 1 } = {})
   try { SOUNDS[name](m, 0.005); } finally { ctx = was.ctx; noiseBuf = was.noiseBuf; pitchScale = was.pitchScale; _endT = was._endT; _pv = 1; }
   return oc.startRendering();
 }
-const NOVARY = new Set(['sd_hittick', 'sd_hittick_hs', 'sd_hittick_kill', 'fanfare', 'sadviolin', 'trumpet', 'siu', 'jackpot', 'crewmate', 'anthem', 'combo', 'stageup', 'countdown', 'go', 'gamestart', 'award', 'victory', 'oneeighty', 'join', 'leave', 'ready', 'game_on', 'point', 'point_lose', 'cherry', 'keypad']);
+const NOVARY = new Set(['bleep', 'sd_hittick', 'sd_hittick_hs', 'sd_hittick_kill', 'fanfare', 'sadviolin', 'trumpet', 'siu', 'jackpot', 'crewmate', 'anthem', 'combo', 'stageup', 'countdown', 'go', 'gamestart', 'award', 'victory', 'oneeighty', 'join', 'leave', 'ready', 'game_on', 'point', 'point_lose', 'cherry', 'keypad']);
 
 // Tommy "speaks" in a smooth little babble while his speech bubble is up.
 export function babble(pos, syllables = 8, pitch = 1) {
