@@ -1,9 +1,10 @@
 // the game's version (bump this with each release)
-var GAME_VERSION = '2.31.340';
+var GAME_VERSION = '2.31.341';
 // when each update came out (UK time)
 var GAME_WHEN = {'2.31.86': '2026-12-05T02:00', '2.31.85': '2026-12-05T00:00', '2.31.84': '2026-12-04T22:00', '2.31.83': '2026-12-04T20:00', '2.31.82': '2026-12-04T18:00', '2.31.81': '2026-12-04T16:00', '2.31.80': '2026-12-04T14:00', '2.31.79': '2026-12-04T12:00', '2.31.78': '2026-12-03T23:00', '2.31.77': '2026-12-03T21:00', '2.31.76': '2026-12-03T19:00', '2.31.75': '2026-12-03T17:00', '2.31.74': '2026-12-03T15:00', '2.31.73': '2026-12-03T13:00', '2.31.72': '2026-12-03T11:00', '2.31.71': '2026-12-03T09:00', '2.31.70': '2026-12-03T07:00', '2.31.69': '2026-12-03T05:00', '2.31.68': '2026-12-03T04:00', '2.31.67': '2026-12-03T02:00', '2.31.66': '2026-12-02T23:30', '2.31.65': '2026-12-02T22:00', '2.31.64': '2026-12-02T18:00', '2.31.63': '2026-12-02T16:00', '2.31.62': '2026-12-02T14:00', '2.31.61': '2026-12-02T10:00', '2.31.60': '2026-12-02T02:00', '2.31.59': '2026-12-01T20:00', '2.31.58': '2026-12-01T16:00', '2.31.57': '2026-12-01T13:00', '2.31.56': '2026-11-30T05:00', '2.31.55': '2026-11-30T03:00', '2.31.54': '2026-11-30T02:00', '2.31.53': '2026-11-30T01:00', '2.31.52': '2026-11-30T00:00', '2.31.51': '2026-11-29T23:00', '2.31.50': '2026-11-29T20:00', '2.31.49': '2026-11-29T18:00', '2.31.48': '2026-11-25T10:00', '2.31.47': '2026-11-25T08:00', '2.31.46': '2026-11-25T03:00', '2.31.45': '2026-11-25T02:00', '2.31.44': '2026-11-25T01:00', '2.31.43': '2026-11-25T00:30', '2.31.42': '2026-11-24T23:00', '2.31.41': '2026-11-24T21:30', '2.31.40': '2026-11-24T19:30', '2.31.39': '2026-11-24T11:30', '2.31.38': '2026-11-26T21:00', '2.31.37': '2026-11-26T11:00', '2.31.36': '2026-11-26T10:00', '2.31.35': '2026-11-26T07:00', '2.31.34': '2026-11-26T04:00', '2.31.33': '2026-11-26T01:00', '2.31.32': '2026-11-25T23:30', '2.31.31': '2026-11-25T22:00', '2.31.30': '2026-11-25T21:00', '2.31.29': '2026-11-25T19:00', '2.31.28': '2026-11-25T17:30', '2.31.27': '2026-11-25T16:30', '2.31.26': '2026-11-25T16:00', '2.31.25': '2026-11-25T10:00', '2.31.24': '2026-11-24T21:00', '2.31.23': '2026-11-24T18:00', '2.31.22': '2026-11-24T14:00', '2.31.21': '2026-11-24T10:00', '2.31.20': '2026-11-23T22:00', '2.31.19': '2026-11-23T19:00', '2.31.18': '2026-11-23T17:00', '2.31.17': '2026-11-23T15:00', '2.31.16': '2026-11-23T13:30', '2.31.15': '2026-11-23T12:00', '2.31.14': '2026-11-23T10:30', '2.31.13': '2026-11-23T09:00', '2.31.12': '2026-11-23T05:30', '2.31.11': '2026-11-23T04:30', '2.31.10': '2026-11-23T03:00', '2.31.9': '2026-11-23T01:30', '2.31.8': '2026-11-23T00:30', '2.31.7': '2026-11-22T22:30', '2.31.6': '2026-11-22T21:30', '2.31.5': '2026-11-22T20:30', '2.31.4': '2026-11-22T19:30', '2.31.3': '2026-11-22T18:30', '2.31.2': '2026-11-22T17:00', '2.31.1': '2026-11-22T15:00', '2.31.0': '2026-11-22T13:00', '2.30.1': '2026-11-22T10:00', '2.30.0': '2026-11-22T08:00', '2.29.2': '2026-11-22T05:00', '2.29.1': '2026-11-22T03:00', '2.29.0': '2026-11-22T01:00', '2.28.2': '2026-11-21T21:00', '2.28.1': '2026-11-21T20:00', '2.28.0': '2026-11-21T19:00', '2.27.11': '2026-11-21T17:00', '2.27.10': '2026-11-21T16:00', '2.27.9': '2026-11-21T14:30', '2.27.8': '2026-11-21T14:00', '2.27.7': '2026-11-21T12:00', '2.27.6': '2026-11-20T21:00', '2.27.5': '2026-11-20T17:30', '2.27.4': '2026-11-20T16:00', '2.27.3': '2026-11-20T12:00', '2.27.2': '2026-11-20T09:00', '2.27.1': '2026-11-20T03:00', '2.27.0': '2026-11-20T01:00', '2.26.2': '2026-11-19T23:00', '2.26.1': '2026-11-19T22:30', '2.26.0': '2026-11-19T22:00', '2.25.1': '2026-11-19T21:30', '2.25.0': '2026-11-19T21:00', '2.24.9': '2026-11-19T18:00', '2.24.8': '2026-11-19T17:00', '2.24.7': '2026-11-19T16:00', '2.24.6': '2026-11-19T14:00', '2.24.5': '2026-11-19T12:00', '2.24.4': '2026-11-19T04:00', '2.24.3': '2026-11-19T03:00', '2.24.2': '2026-11-19T02:00', '2.24.1': '2026-11-19T01:00', '2.24.0': '2026-11-19T00:00', '2.23.9': '2026-11-18T23:00', '2.23.8': '2026-11-18T22:00', '2.23.7': '2026-11-18T21:00', '2.23.6': '2026-11-18T20:00', '2.23.5': '2026-11-18T19:00', '2.23.4': '2026-11-18T17:00', '2.23.3': '2026-11-18T16:00', '2.23.2': '2026-11-18T15:00', '2.23.1': '2026-11-18T14:00', '2.23.0': '2026-11-18T10:00', '2.22.33': '2026-11-18T01:00', '2.22.32': '2026-11-18T00:00', '2.22.31': '2026-11-17T23:00', '2.22.30': '2026-11-17T22:00', '2.22.29': '2026-11-17T21:00', '2.22.28': '2026-11-17T20:00', '2.22.27': '2026-11-17T19:00', '2.22.26': '2026-11-17T18:00', '2.22.25': '2026-11-17T17:00', '2.22.24': '2026-11-17T16:00', '2.22.23': '2026-11-17T14:00', '2.22.17': '2026-11-17T02:30', '2.22.16': '2026-11-17T00:30', '2.22.15': '2026-11-16T22:00', '2.22.14': '2026-11-16T20:30', '2.22.13': '2026-11-16T19:30', '2.22.12': '2026-11-16T18:00', '2.22.11': '2026-11-16T16:20', '2.22.10': '2026-11-16T15:40', '2.22.9': '2026-11-16T15:00', '2.22.8': '2026-11-16T13:40', '2.22.7': '2026-11-16T12:30', '2.22.6': '2026-11-16T09:30', '2.22.5': '2026-11-16T07:15', '2.22.4': '2026-11-16T03:45', '2.22.3': '2026-11-16T03:00', '2.17.0': '2026-11-15T23:59', '2.16.1': '2026-11-15T23:55', '2.16.0': '2026-11-15T23:30', '2.15.0': '2026-11-15T21:30', '2.14.0': '2026-11-15T20:24', '2.13.0': '2026-11-15T19:42', '2.12.0': '2026-11-15T19:05', '2.11.0': '2026-11-15T17:55', '2.10.0': '2026-11-15T17:10', '1.4.0': '2026-11-14T18:10', '1.5.0': '2026-11-14T19:04', '1.5.1': '2026-11-14T19:28', '1.5.2': '2026-11-14T19:32', '1.5.3': '2026-11-14T19:36', '1.5.4': '2026-11-14T19:46', '1.5.5': '2026-11-14T19:59', '1.5.6': '2026-11-14T21:33', '1.5.7': '2026-11-14T21:42', '1.5.8': '2026-11-14T22:20', '1.5.9': '2026-11-14T23:17', '1.6.0': '2026-11-15T08:50', '1.6.1': '2026-11-15T08:56', '1.6.2': '2026-11-15T08:57', '1.6.3': '2026-11-15T09:04', '1.6.4': '2026-11-15T09:06', '1.6.5': '2026-11-15T09:08', '1.6.6': '2026-11-15T09:10', '1.7.0': '2026-11-15T09:44', '1.7.1': '2026-11-15T09:50', '1.7.2': '2026-11-15T09:53', '1.7.3': '2026-11-15T10:00', '1.7.4': '2026-11-15T10:02', '1.8.0': '2026-11-15T11:15', '1.8.1': '2026-11-15T11:33', '1.8.2': '2026-11-15T11:39', '1.8.3': '2026-11-15T11:43', '1.8.4': '2026-11-15T11:47', '1.8.5': '2026-11-15T11:52', '1.8.6': '2026-11-15T11:53', '1.9.0': '2026-11-15T12:24', '1.9.1': '2026-11-15T12:25', '2.0.0': '2026-11-15T13:53', '2.0.1': '2026-11-15T14:11', '2.0.2': '2026-11-15T14:15', '2.1.0': '2026-11-15T14:21', '2.2.0': '2026-11-15T14:33', '2.9.0': '2026-11-15T16:54', '2.8.0': '2026-11-15T16:45', '2.7.0': '2026-11-15T16:34', '2.6.3': '2026-11-15T16:15', '2.6.2': '2026-11-15T16:15', '2.6.1': '2026-11-15T16:00', '2.6.0': '2026-11-15T15:54', '2.5.3': '2026-11-15T15:48', '2.5.2': '2026-11-15T15:46', '2.5.1': '2026-11-15T15:43', '2.5.0': '2026-11-15T15:42', '2.4.4': '2026-11-15T15:17', '2.4.3': '2026-11-15T15:15', '2.4.2': '2026-11-15T15:13', '2.4.1': '2026-11-15T15:10', '2.4.0': '2026-11-15T15:04', '2.3.0': '2026-11-15T14:44'};
 // what's new (newest first) — shown under the settings cog
 var GAME_UPDATES = [
+  ['2.31.341', ["Developer mode no longer freezes and refreshes the page on the way in: picking its map now starts it straight away on the same page, behind the loading screen, like any other game (it used to load the whole page again). The dev panel's OPEN TEST ROOM does the same: the room opens on the page, no reload", "After developer mode, back on the title, the next game is an ordinary one again (its terminal-style start card no longer stays on)"]],
   ['2.31.340', ["Someone else's attack card in a room is cleaner: just the one line, with the person being attacked in bold red, no tagline and no name tag. It's sharp on every phone now, and a bit smaller."]],
   ['2.31.339', ["Attacks: no more waiting for them to get to you. Whoever's attacking just appears right in front of you (POOF!), on a clear spot, and you're held there facing them till it's over: you have to watch. The moment it's over you can move, and you can hit them straight away (no get-away any more).", "In a room, someone else getting attacked: their card comes up smaller, tucked under your eat meter, top left. Yours is still the big one.", "In a room, knocked over by another player: two seconds once you're back up where nobody can hit you, and you blink grey so everyone can see. Hit or throw at someone yourself and it ends."]],
   ['2.31.338', ["Imposter: up to FOUR imposters. The host picks 1, 2, 3 or 4 (HOW MANY IMPOSTERS?). One imposter for every three players, so 2 needs 7 in the room, 3 needs 10 and 4 needs 13; a smaller room gets as many as fit, and the pub says so before the bell's rung", "Imposter: three or four imposters all see each other: on the role card (every fellow imposter's photo, in one row on a phone), ringed red on the top-left box, and on the end card's case file. A vote says how many are left (2 IMPOSTERS REMAIN) and that someone WAS (or WASN'T) AN imposter", "Imposter: the top-left box always ends above the middle of an upright phone, even in a room of twenty with seven jobs each: tighter lines, the faces in one row, then the jobs you've done folded into one line", "Imposter with two imposters: no power-ups, the right look on its screens, Ronnie's own lines, and a phone that joins late catches up (it was missing all four, like a different game)", "Developer mode: the fake player buttons are 6, 9 and 12 now (a room just big enough for 2, 3 or 4 imposters)"]],
@@ -596,6 +597,8 @@ if (typeof CanvasRenderingContext2D !== 'undefined' && !CanvasRenderingContext2D
   $('#set-close').addEventListener('click', () => { $('#settings').hidden = true; });
   $('#set-x').addEventListener('click', () => { $('#settings').hidden = true; });
   $('#settings').addEventListener('click', (e) => { if (e.target.id === 'settings') $('#settings').hidden = true; });      // (a tap outside the box closes it too)
+  // (developer mode's map picker starts its free roam on this page: set where the game's started, below)
+  let devStart = null, devWas = null;
   // developer mode is behind a code. A wrong guess just says so: never locked out (devices locked by the old rule are freed)
   { try { localStorage.removeItem('rs_dev_locked'); } catch (e) {}
     // SOUND & FEEL: the mix and the buzz (mixui.js)
@@ -611,7 +614,13 @@ if (typeof CanvasRenderingContext2D !== 'undefined' && !CanvasRenderingContext2D
     // ...then which map to test on (the Oysterfleet, any of the others, or the empty test grid)
     $('#dev-maps').innerHTML = '<div class="dv-maps-h">&gt;_ CHOOSE A MAP</div>' + [['grid', '\uE055', 'TEST GRID'], ['pub', '\uE017', 'OYSTERFLEET'], ['garden', '\uE029', "LEWIS'S HOUSE"], ['shop', '\uE00C', 'LIDL'], ['restaurant', '\uE02A', 'LA GRANDE PORTION'], ['bedroom', '\uE02B', 'BEDROOM']]
       .map(([id, ic, nm]) => `<button data-map="${id}"><b>${ic}</b>${nm}</button>`).join('');
-    $('#dev-maps').addEventListener('click', (e) => { const b = e.target.closest('[data-map]'); if (!b) return; try { sessionStorage.setItem('rs_dev', '1'); } catch (er) {} location.href = location.pathname + '?go=1&place=' + b.dataset.map + '&mode=roam'; });
+    // (2.31.341, the owner on his iPhone: "sometimes going into developer mode freezes for a second and refreshes the page".
+    // It did: picking a map loaded the whole page again (?go=1&place=..&mode=roam). Now it starts here like any other game,
+    // behind the loading screen, nothing reloaded: devStart in the start-the-game block below. The address is only the
+    // fallback if that isn't there)
+    $('#dev-maps').addEventListener('click', (e) => { const b = e.target.closest('[data-map]'); if (!b) return; try { sessionStorage.setItem('rs_dev', '1'); } catch (er) {}
+      if (devStart && devStart(b.dataset.map)) return;
+      window.__noNavCount = (window.__noNavCount || 0) + 1; location.href = location.pathname + '?go=1&place=' + b.dataset.map + '&mode=roam'; });
     $('#dev-go').addEventListener('click', tryCode); $('#dev-pin').addEventListener('keydown', (e) => { if (e.key === 'Enter') tryCode(); }); }
   $('#settings').addEventListener('click', (e) => { if (e.target.id === 'settings') $('#settings').hidden = true; });
   const start = $('#start');
@@ -1341,7 +1350,7 @@ if (typeof CanvasRenderingContext2D !== 'undefined' && !CanvasRenderingContext2D
   { let req = null, ok = false; try { req = JSON.parse(sessionStorage.getItem('rs_devmp_req') || 'null'); ok = sessionStorage.getItem('rs_devmp_ok') === '1'; } catch (e) {}
     // (asked for in the address, or in this tab's storage in the last two minutes: the address can be lost on the way,
     // by an update reload or an old copy of the page, and you'd just have landed on the title screen)
-    const n = Math.min(19, +(q.get('devmp') || 0) || (req && Date.now() - req.t < 120000 ? +req.n || 0 : 0));
+    let n = Math.min(19, +(q.get('devmp') || 0) || (req && Date.now() - req.t < 120000 ? +req.n || 0 : 0));
     // (the request stays in the tab, and the address keeps ?devmp, until the room's really open: the update check can reload
     // the page into a newer version part-way through setting up, and that reload used to land on the title screen)
     const open = async () => {
@@ -1353,7 +1362,10 @@ if (typeof CanvasRenderingContext2D !== 'undefined' && !CanvasRenderingContext2D
       } catch (e) { console.warn('test room', e); try { window.__crash && window.__crash('caught', e, { where: 'dev test room' }); } catch (er) {}
         show('mp'); mpStatus(`Couldn't set up the test room (${String(e && e.message || e).slice(0, 80)}). <button type="button" id="devmp-retry" class="midbtn">\uE006 TRY AGAIN</button>`);
         const rb = document.getElementById('devmp-retry'); if (rb) rb.addEventListener('click', () => open()); } };
-    if (n > 0 && ok) { window.__devmpOpening = true; setTimeout(open, 0); } }
+    if (n > 0 && ok) { window.__devmpOpening = true; setTimeout(open, 0); }
+    // (2.31.341: the dev panel's OPEN TEST ROOM in a game, on this page: the game's taken down (main.js exitGame) and the
+    // room opens here, instead of loading the page again with ?devmp)
+    window.__devmpOpen = (k) => { n = Math.max(1, Math.min(19, +k || 1)); try { sessionStorage.setItem('rs_devmp_ok', '1'); } catch (e) {} open(); }; }
   // ---- THE PHONE'S BACK (2.31.261: the game stays on its page, like an app). One spare step in the page's history (put
   // there with your first tap, and again after each use): in a game, the pause menu (main.js __gameBack); in the menus, an
   // open panel closes, or the screen's own BACK; on the title it's the browser's back, as normal (out of the game)
@@ -1451,7 +1463,7 @@ if (typeof CanvasRenderingContext2D !== 'undefined' && !CanvasRenderingContext2D
       try { const mem = window.__memNet && window.__memNet(!!(mp.net && mp.net.connected), place); window.__memLast = mem; if (mem && mem.why && !window.__needReload) window.__needReload = 'memory: ' + mem.why; } catch (e) {}
       if ((window.__updateReady || window.__needReload) && updateNow(place, mode)) return;
       if (window.ronnieHero && window.ronnieHero.inVR && window.ronnieHero.handOff) window.ronnieHero.handOff();   // (in the headset: the game carries on in the same VR session)
-      try { if (place !== 'grid') localStorage.setItem('rs_menu', JSON.stringify({ place, mode })); } catch (e) {}
+      try { if (place !== 'grid' && !devWas) localStorage.setItem('rs_menu', JSON.stringify({ place, mode })); } catch (e) {}      // (developer mode's map isn't your pick)
       if (window.ronnieMP && window.ronnieMP.role && window.ronnieMP.net && window.ronnieMP.net.host) window.ronnieMP.net.send({ t: 'setup', place, mode });   // everyone waiting in the lobby comes too
       let finished = false;
       const finish = () => { if (finished) return; finished = true;
@@ -1478,6 +1490,20 @@ if (typeof CanvasRenderingContext2D !== 'undefined' && !CanvasRenderingContext2D
       // (and the loading screen's people ready to show first, js/loadart.js: once the level's being built nothing new gets drawn)
       else { const shown = () => { let r = null; try { r = window.LoadArt && window.LoadArt.ready && window.LoadArt.ready(); } catch (e) {} return Promise.race([r || Promise.resolve(), new Promise((ok) => setTimeout(ok, 450))]); };
         requestAnimationFrame(() => requestAnimationFrame(() => shown().then(() => setTimeout(finish, 60)))); setTimeout(finish, 700); }
+    };
+    // DEVELOPER MODE from the settings cog: its free roam on the map picked, started here like any game (it used to load
+    // the page again: on an iPhone a second's freeze and a fresh page). Out of a room first (developer mode is on your own;
+    // a room's host would take everyone with it). False: not now (a game's on or on its way), so the caller does it the old way
+    devStart = (pl) => {
+      if (going || start.classList.contains('gone') || window.__gameOn) return false;
+      if (!devWas) devWas = { place, mode };
+      if (mp.net) { try { sessionStorage.removeItem('rs_fakes'); } catch (e) {} if (window.__fakes) { window.__fakes.stop(); window.__fakes = null; drawFakes(); } mp.net.leave(); mp.net = null; mp.role = null; $('#mp-code-chip').textContent = ''; }
+      $('#settings').hidden = true; $('#dev-maps').hidden = true;      // (the code's asked for again next time, as on a new page)
+      // (straight from the title: the 3D Ronnie there stops drawing now, as he does when you leave the title for the pickers,
+      // so the loading screen comes up at once and the level isn't built while he's still being drawn every frame)
+      if (window.ronnieHero) try { window.ronnieHero.pause(); } catch (e) {}
+      place = ALLPLACES.some(p => p.id === pl) ? pl : 'grid'; mode = 'roam';
+      go(); return true;
     };
     // ---- LOADING: LOADING, the place and mode, a drawing of the place, the pint filling, one funny line
     const showLoading = (ls, place, mode) => {
@@ -1526,7 +1552,8 @@ if (typeof CanvasRenderingContext2D !== 'undefined' && !CanvasRenderingContext2D
       snd:      { ac: '#ff9f1c', ac2: '#7a2e00', ink: '#fff', chips: [['\uE00C', 'Buy guns'], ['\uE026', 'Plant or defuse'], ['\uE027', 'Bots fill teams']] },      // (SEARCH AND DESTROY)
     };
     // developer mode (the code was right): its own start card, a hacker's terminal, instead of the game's
-    const DEV = (() => { try { return sessionStorage.getItem('rs_dev') === '1'; } catch (e) { return false; } })();
+    // (read each time: developer mode starts on this page now, and ends back on the title)
+    const DEV = () => { try { return sessionStorage.getItem('rs_dev') === '1'; } catch (e) { return false; } };
     const devCard = () => { const ui = document.getElementById('ui'); if (!ui) return; document.body.classList.add('devmode');
       const PP = window.PlayPoster, pl = $('#ui-place span'); if (pl) pl.textContent = '>_ ' + pl.textContent.replace(/^>_ /, ''); const pi = $('#ui-place .pp-ic'); if (PP && pi) pi.outerHTML = PP.icon('term'); $('#ui-tagline').textContent = 'ACCESS GRANTED'; $('#ui-vs').textContent = 'NO RANDOM ATTACKS'; $('#ui-mode').innerHTML = '<span class="dv-glitch" data-t="DEVELOPER MODE">DEVELOPER MODE</span><span class="dv-cur">█</span>';
       $('#ui-chips').innerHTML = [['mask', 'EMOTES'], ['monster', 'ATTACKS'], ['knife', 'IMPOSTER JOBS']].map(([e, t]) => `<span>${window.PlayPoster ? window.PlayPoster.icon(e) : ''}<i>${t}</i></span>`).join('');
@@ -1541,7 +1568,7 @@ if (typeof CanvasRenderingContext2D !== 'undefined' && !CanvasRenderingContext2D
       if (window.PlayPoster) window.PlayPoster.fill(ui, { p, m, mode, art: cardOf(mode), room: mpr }); else $('#ui-mode').textContent = m.name;
       let seen = false; try { seen = !!localStorage.getItem('rs_seen_' + mode); } catch (e) {}
       $('#ui-howto-btn').classList.toggle('fresh', !seen);      // (a game you've never played: the HOW TO PLAY button stands out)
-      if (DEV) devCard();
+      if (DEV()) devCard(); else document.body.classList.remove('devmode');
     };
     // ---- HOW TO PLAY: a few pages on how THIS game works, on the panel over the level (reference only)
     const intro = (then, inUi = true) => {
@@ -1681,6 +1708,7 @@ if (typeof CanvasRenderingContext2D !== 'undefined' && !CanvasRenderingContext2D
       window.__setupSeen = false; window.__setupWarm = undefined; window.__pendingWarm = null; window.__gameOn = false; document.body.classList.remove('ready', 'flat');
       window.__crashStep = 'menu: back from the game'; window.__crashBeat && window.__crashBeat();
       try { sessionStorage.removeItem('rs_dev'); } catch (e) {}      // (developer mode ends back here, as it did when this was a new page)
+      document.body.classList.remove('devmode'); if (devWas) { place = devWas.place; mode = devWas.mode; devWas = null; }      // (and what you'd picked before it is picked again)
       const ls = document.getElementById('loadscreen'); if (ls) ls.classList.remove('on', 'fade', 'no3d');
       try { if (window.LoadArt && window.LoadArt.stop) window.LoadArt.stop(); } catch (e) {}
       try { $('#go').classList.remove('pressed'); document.getElementById('ui').classList.remove('howto'); } catch (e) {}
@@ -1690,6 +1718,7 @@ if (typeof CanvasRenderingContext2D !== 'undefined' && !CanvasRenderingContext2D
       // (the title's 3D Ronnie was stopped when the game started: let go of now, made again when the title shows, heroAgain)
       if (window.ronnieHero) { try { window.ronnieHero.stop(); } catch (e) {} window.ronnieHero = null; }
       start.classList.remove('gone');
+      if (o.devRoom && window.__devmpOpen) { window.__devmpOpen(o.devRoom); window.dispatchEvent(new Event('rs-screen')); return; }      // (the dev panel's test room)
       if (to === 'lobby' && mp.net && mp.net.connected) { mp.ready = false; try { mp.net.send({ t: 'ready', r: 0 }); } catch (e) {} show('room', -1); lobby(); }
       else if (to === 'pick') { drawPlace(); show('place', -1); }
       else show('title', -1);

@@ -269,7 +269,8 @@ export function startDev(RS) {
     if (d.fksame) { try { if (sessionStorage.getItem('rs_fakesame')) sessionStorage.removeItem('rs_fakesame'); else sessionStorage.setItem('rs_fakesame', '1'); } catch (er) {} render(); return; }      // (every fake plays your character: a room of twelve the same)
     if (d.mproom) {      // (the request goes in this tab's storage as well as the address, and the address can't be an old cached copy: either way the menu opens the room)
       try { sessionStorage.setItem('rs_devmp_ok', '1'); sessionStorage.setItem('rs_devmp_req', JSON.stringify({ n: nFake, t: Date.now() })); } catch (er) {}
-      b.textContent = '\uE00B OPENING THE TEST ROOM…'; setTimeout(() => { location.href = location.pathname + '?devmp=' + nFake + '&u=' + Date.now(); }, 60); return; }
+      b.textContent = '\uE00B OPENING THE TEST ROOM…';      // (2.31.341: on this page, nothing reloaded: the game's taken down and the menu opens the room. The address only if that's not there)
+      setTimeout(() => { if (window.__devmpOpen && window.__gameExit && window.__gameExit('title', { devRoom: nFake })) return; location.href = location.pathname + '?devmp=' + nFake + '&u=' + Date.now(); }, 60); return; }
     if (d.all) return playAll(d.all);
     if (d.em) return play(sel, d.em);
     if (d.who) return attack(d.who, d.key);
