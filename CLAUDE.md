@@ -32,6 +32,8 @@ Every update bumps the version (`2.23.x` from the merge on).
 
 ## Where things are
 
+**Characters or animation** (emotes, hands, grips, rig, skin, clothing): load `CHARACTER_ANIMATION_STANDARDS.md` first.
+
 `docs/WHERE.md` is the map of the code (one entry per system, with its files and tests). Don't read it all: grep it for the feature you're touching. When you add a system, add its entry there, not here.
 
 ## Working cheaply (the owner's rule: use as few tokens as possible)
