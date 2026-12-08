@@ -677,13 +677,14 @@ export class Player {
     const on = haptics.shake && !this.ghost && !(this.renderer && this.renderer.xr.isPresenting);
     const vn = on ? v : 0, k = 1 - Math.exp(-dt / 0.12);
     this.bobV = (this.bobV || 0) + (vn - (this.bobV || 0)) * k;
-    const sp = this.bobV, w = THREE.MathUtils.smoothstep(sp, 0.05, 0.6); if (w < 0.001) { this.pump = 0; this.pumpRun = 0; return; }
+    const sp = this.bobV, w = THREE.MathUtils.smoothstep(sp, 0.05, 0.6); if (w < 0.001) { this.pump = 0; this.pumpRun = 0; this.bobX = this.bobY = 0; return; }
     const run = THREE.MathUtils.smoothstep(sp, 1.95, 2.35), spr = THREE.MathUtils.smoothstep(sp, 3.4, 4.8);
     this.bobPh = ((this.bobPh || 0) + gaitEv(CADENCE, sp) / 120 * dt) % 1;
     const ph = this.bobPh, m = gaitEv(DUTY, sp) * 0.5, dbl = Math.cos(4 * Math.PI * (ph - m)), side = Math.cos(2 * Math.PI * (ph - m));
     // (centimetres: a softened copy of the body's own bob, ~1 cm walking, ~2 cm jogging, ~2.5 cm sprinting)
     const up = (0.009 * dbl * (1 - run) - (0.02 + 0.006 * spr) * dbl * run) * w;
-    const c = this.camera; c.position.y += up; c.position.x += 0.006 * side * w * (1 - 0.5 * run);
+    const c = this.camera, sx = 0.006 * side * w * (1 - 0.5 * run); c.position.y += up; c.position.x += sx;
+    this.bobX = sx; this.bobY = up;      // (what your gun in first person rides: sndguns.js poseVM)
     c.rotation.z += (0.004 + 0.006 * spr) * side * w; c.rotation.x += 0.004 * dbl * run * w;
     this.pump = Math.cos(2 * Math.PI * (ph - 0.05)) * w; this.pumpRun = 0.25 + 0.75 * run;
   }

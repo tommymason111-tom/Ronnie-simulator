@@ -1,0 +1,359 @@
+// FIRST-PERSON ARMS (2.31.341, the owner's brief of 2026-12-08): on a phone or a computer, the arms and hands you see
+// are your own character's, built from their own model: the same mesh, picture, sleeves, watch and skin as everyone else
+// sees on you (Chloe's arms when you're Chloe), with real fingers that close round whatever's in them.
+//
+// HOW (one system, no lag): a second copy of your character's body (js/ragdoll.js, its rig: js/rig.js, its hands:
+// js/handrig.js) that lives on the camera. Only its arms and hands are drawn. Every frame, once whatever you're holding
+// is in place (S&D's gun, Prop Hunt's, Run the Pub's plate, the food in your hand), each hand is put exactly where its
+// grip on that thing says (js/grips.js fitGrip: fitted to the thing's own mesh, once per character, hand and thing) and
+// the arm is solved to it from your shoulder (two bones, the elbow down and out, the forearm rolling to turn the hand),
+// so the body, arms, hands and the thing are one rigid picture: nothing eases after anything else.
+//
+// THE LENS: the arms and what they hold are drawn through their own narrower lens (a view model's field of view: rsFpProj
+// in their shaders), always in front of the world. A phone held upright sees the world through 100 degrees top to
+// bottom, and anything near the bottom of that view is stretched to twice its length (the long tube arms coming in from
+// off the screen). Through ~90 degrees (and seen from a little further back: the hip spot, sndguns.js fpStance) they're their real size and shape.
+import * as THREE from 'three';
+import { Ragdoll } from './ragdoll.js';
+import { modelFor } from './rig.js';
+import { SQUAD } from './squad.js';
+import { TOMMY_DEF } from './tommy.js';
+import { fitGrip, surfaceOf } from './grips.js';
+
+const ss = (k) => { try { return sessionStorage.getItem(k); } catch (e) { return null; } };
+export const FP_OFF = ss('rs_fparms') === '0';      // (sessionStorage rs_fparms = '0': the old view models, for comparing)
+
+// ---------------------------------------------------------------- THE LENS
+// The view model's own projection: every first-person material's vertex shader uses it instead of the camera's, and
+// puts its depth in the nearest 1% (in front of anything in the world; nothing in the world is that close: the near
+// plane is 5cm). Light, shadows and fog still work from the real place (the view-space position is the camera's).
+export const fpProj = { value: new THREE.Matrix4() };
+const LENS = { fov: 0, aspect: 0, near: 0.01 };
+// the lens for a camera: upright phones ~90 degrees top to bottom (their world is 100), wide screens the world's own (60)
+// at most. (window.__fpfov: tuning)
+// (from the camera's own unzoomed field of view (main.js fitCamera: userData.fov0): aiming down the sights zooms the
+// world, not your hands)
+export function fpFov(cam) { const w = window.__fpfov; if (w) return w; const a = cam.aspect || 1; return Math.min((cam.userData && cam.userData.fov0) || cam.fov, a < 1 ? 78 + 26 * a : Math.max(58, 104 - 115 * (a - 1))); }
+export function fpLens(cam) {
+  const fov = fpFov(cam), a = cam.aspect || 1; if (fov === LENS.fov && a === LENS.aspect && cam.fov === LENS.camFov) return LENS;
+  const t = Math.tan(THREE.MathUtils.degToRad(fov) / 2), n = LENS.near, f = 20;
+  if (fov !== LENS.fov || a !== LENS.aspect) { LENS.fov = fov; LENS.aspect = a; fpProj.value.set(1 / (t * a), 0, 0, 0, 0, 1 / t, 0, 0, 0, 0, -(f + n) / (f - n), -2 * f * n / (f - n), 0, 0, -1, 0); }
+  LENS.k = Math.tan(THREE.MathUtils.degToRad(cam.fov) / 2) / t;      // (a point drawn through this lens sits where the camera's would draw a point k times further off the middle)
+  LENS.camFov = cam.fov; return LENS;
+}
+// where a point on the view model (camera space) looks to be in the world: the same spot on the screen at the same
+// distance (a tracer leaves the muzzle you see)
+export function fpApparent(cam, local, out = new THREE.Vector3()) {
+  const k = fpLens(cam).k; out.set(local.x * k, local.y * k, local.z); return cam.localToWorld(out);
+}
+const MATS = new WeakMap();
+const FP_VERT = '#include <project_vertex>\n  gl_Position = rsFpProj * mvPosition; gl_Position.z = 0.01 * gl_Position.z - 0.99 * gl_Position.w;';
+// a material's first-person twin (made once, kept): the same in every way but drawn through the view model's lens
+export function fpMat(m) {
+  if (!m || (m.userData && m.userData.fpOf)) return m;
+  let f = MATS.get(m); if (f) return f;
+  f = m.clone(); f.userData = { fpOf: true }; const prev = m.onBeforeCompile, key = m.customProgramCacheKey();
+  f.onBeforeCompile = function (sh, r) { prev.call(this, sh, r); sh.uniforms.rsFpProj = fpProj;
+    sh.vertexShader = sh.vertexShader.replace('#include <common>', '#include <common>\nuniform mat4 rsFpProj;').replace('#include <project_vertex>', FP_VERT); };
+  f.customProgramCacheKey = () => 'rsfp|' + key;
+  MATS.set(m, f); return f;
+}
+// everything in a first-person thing drawn through the lens (and never casting a shadow: it's 40cm from your eyes)
+// (not what first person never shows: userData.fpSkip, the old floating hands)
+export function fpify(obj) {
+  const walk = (o) => { if (o.userData && o.userData.fpSkip) return; if (o.material) { o.material = Array.isArray(o.material) ? o.material.map(fpMat) : fpMat(o.material); o.castShadow = false; o.frustumCulled = false; } for (const c of o.children) walk(c); };
+  walk(obj); return obj;
+}
+// each twin a first-person thing will draw, with the kind of thing it's on (its program's key here)
+function twins(obj, fn) {
+  const walk = (o) => { if (o.userData && o.userData.fpSkip) return;
+    if ((o.isMesh || o.isSprite || o.isPoints || o.isLine) && o.material && !o.isSkinnedMesh) for (const m of [].concat(o.material)) { const t = fpMat(m); if (t) fn(t.id + (o.isInstancedMesh ? 'i' : o.isSprite ? 's' : o.isPoints ? 'p' : o.isLine ? 'l' : ''), t, o); }
+    for (const c of o.children) walk(c); };
+  walk(obj);
+}
+const WARMED = new Set(), WARMING = new Set();
+async function waitReady(R, maxMs = 6000) {      // (as shaderwarm.js: until the browser's built them, where it builds in the background)
+  const t0 = performance.now();
+  for (;;) { let n = 0; for (const p of R.info.programs || []) { try { if (p.isReady && !p.isReady()) n++; } catch (e) {} }
+    if (!n || performance.now() - t0 > maxMs) return; await new Promise(r => setTimeout(r, 30)); }
+}
+
+// ---------------------------------------------------------------- YOUR CHARACTER'S BODY, ON THE CAMERA
+const NOPHYS = { world: { addBody() {}, removeBody() {}, addConstraint() {}, removeConstraint() {}, addEventListener() {}, removeEventListener() {} }, STEP: 1 / 60, alpha: 1 };
+const ARM_PARTS = ['upper arm L', 'upper arm R', 'forearm L', 'forearm R', 'hand L', 'hand R', 'fingers L', 'fingers R'];
+const defOf = (ch) => ch === 'tommy' ? TOMMY_DEF : SQUAD[ch];
+const SIDE = { R: 'lArmR', L: 'lArmL' };
+const _m = new THREE.Matrix4(), _m2 = new THREE.Matrix4(), _m3 = new THREE.Matrix4(), _q = new THREE.Quaternion(), _q2 = new THREE.Quaternion(), _q3 = new THREE.Quaternion();
+const _v = new THREE.Vector3(), _v2 = new THREE.Vector3(), _v3 = new THREE.Vector3(), _v4 = new THREE.Vector3(), _s = new THREE.Vector3();
+const I = new THREE.Quaternion(), _e = new THREE.Euler();
+// a rotation taking the frame (a0, b0) to (a1, b1) (each pair: two directions at right angles)
+const _fa = new THREE.Vector3(), _fb = new THREE.Vector3(), _fc = new THREE.Vector3(), _fd = new THREE.Vector3(), _fm = new THREE.Matrix4(), _fn = new THREE.Matrix4();
+function frameTurn(a0, b0, a1, b1, out) {
+  _fa.copy(b0).addScaledVector(a0, -b0.dot(a0)).normalize(); _fb.copy(b1).addScaledVector(a1, -b1.dot(a1)).normalize();
+  _fm.makeBasis(a0, _fa, _fc.crossVectors(a0, _fa)); _fn.makeBasis(a1, _fb, _fd.crossVectors(a1, _fb));
+  return out.setFromRotationMatrix(_fn.multiply(_fm.transpose()));
+}
+
+class Body {
+  constructor(ch) { this.ch = ch; this.ready = false; this.failed = false; }
+  async load() {
+    const def = defOf(this.ch); if (!def || !def.model) throw new Error('fparms: no model for ' + this.ch);
+    const mf = modelFor(def), holder = new THREE.Group();
+    const rag = this.rag = new Ragdoll(holder, NOPHYS, mf.body); rag.keepNear = true; rag.fp = true;
+    // (built exactly as everyone else sees you: whatever the model load does to a character's skin, hands and anatomy
+    // (ragdoll.js loadModel, rig.js; the characters' anatomy config) your arms have too. One source, nothing copied here)
+    await rag.loadModel(mf.url);
+    if (!rag.rig || !rag.handAxes || !rag.mesh) throw new Error('fparms: ' + this.ch + ' has no rig');
+    // only the arms and hands are drawn (the body still moves under them: the skin at the shoulders blends with it)
+    const R = rag.rig, base = (rag.qlod && rag.qlod.base) || rag.mesh.geometry, ix = base.index.array;
+    const tp = Uint8Array.from(atob(R.tpart), c => c.charCodeAt(0)), keep = new Set(ARM_PARTS.map(n => R.parts.indexOf(n)).filter(i => i >= 0));
+    const out = []; for (let t = 0; t < tp.length && t * 3 + 2 < ix.length; t++) if (keep.has(tp[t])) out.push(ix[t * 3], ix[t * 3 + 1], ix[t * 3 + 2]);
+    const g = new THREE.BufferGeometry(); for (const k in base.attributes) g.setAttribute(k, base.attributes[k]);
+    if (base.morphAttributes.position) { g.morphAttributes.position = base.morphAttributes.position; }
+    g.setIndex(out); g.boundingSphere = new THREE.Sphere(new THREE.Vector3(), 3);
+    const mesh = this.mesh = new THREE.SkinnedMesh(g, fpMat(rag.mesh.material)); mesh.name = 'fp arms ' + this.ch;
+    mesh.frustumCulled = false; mesh.castShadow = false; mesh.receiveShadow = rag.mesh.receiveShadow; mesh.renderOrder = 4;
+    rag.group.add(mesh); mesh.bind(rag.mesh.skeleton, rag.mesh.bindMatrix);
+    if (rag.mesh.morphTargetInfluences) { mesh.updateMorphTargets(); }
+    rag.mesh.visible = false; rag.__rigHooked = null;      // (the rig hooks its skin work onto whatever of it is drawn: rig.js hookSkin, again with this one)
+    rag.hideHead = true;
+    // the eye: where the camera is in this body (its bind: facing +z, its left +x)
+    const hd = rag.parts.head.def, kH = rag.height / 1.68;
+    this.eye = new THREE.Vector3(0, hd.b.y - 0.12 * kH, hd.a.z + 0.085 * kH);
+    // each arm: the shoulder, elbow and wrist in the bind, their lengths and the elbow's hinge
+    this.arm = {};
+    for (const S of ['L', 'R']) {
+      const U = rag.parts['uArm' + S].def, F = rag.parts['lArm' + S].def, ax = rag.handAxes['lArm' + S];
+      const sh = U.a.clone(), el = F.a.clone(), wr = ax.wrist.clone(), u0 = el.clone().sub(sh).normalize(), f0 = wr.clone().sub(el).normalize();
+      let h0 = new THREE.Vector3().crossVectors(u0, f0);
+      if (u0.angleTo(f0) < 0.45 || h0.lengthSq() < 1e-6) { const fw = new THREE.Vector3(0, 0, 1); fw.addScaledVector(u0, -fw.dot(u0)).normalize(); h0.crossVectors(u0, fw); }
+      h0.normalize();
+      this.arm[S] = { sh, el, wr, u0, f0, h0, Lu: sh.distanceTo(el), Lf: el.distanceTo(wr), U, F, ax, side: 'lArm' + S, hc: rag.handC['lArm' + S].clone(), reach: 0, miss: 0 };
+    }
+    // (the hands' own shape, in a few numbers: a kept fit is only for these hands)
+    const D = rag.digits || {}; this.sig = hashStr([mf.url, ...['L', 'R'].flatMap(S => { const A = this.arm[S], d = D[SIDE[S]]; return [A.Lu, A.Lf, ...A.wr.toArray(), ...A.hc.toArray(), d ? d.HL || 0 : 0]; })].map(v => typeof v === 'number' ? r4(v) : v).join(','));
+    this.ready = true;
+    return this;
+  }
+  dispose() { if (this.rag) { try { this.rag.dispose(); } catch (e) {} if (this.rag.group) this.rag.group.removeFromParent(); } if (this.mesh) { this.mesh.removeFromParent(); this.mesh.geometry.dispose(); } }
+}
+
+// ---------------------------------------------------------------- THE GRIPS
+// Fitted once per character, hand and thing (grips.js fitGrip: ~20-50ms each), and kept: in memory, and on this device
+// (localStorage), so a gun you've held before is never fitted again. A kept fit's key has the hand's and the thing's
+// own shapes in it (a new model of either: fitted afresh). The ones you're likely to need are fitted in the background
+// while nothing's happening (prefit: every gun, once your arms are built)
+const FITS = new Map(), STORE_KEY = 'rs_fpfits1', STORE_MAX = 260;
+let STORE = null, saveT = 0;
+const store = () => { if (!STORE) { try { STORE = JSON.parse(localStorage.getItem(STORE_KEY) || '{}') || {}; } catch (e) { STORE = {}; } } return STORE; };
+const saveSoon = () => { if (saveT) return; saveT = setTimeout(() => { saveT = 0; try { const k = Object.keys(STORE); for (const x of k.slice(0, Math.max(0, k.length - STORE_MAX))) delete STORE[x]; localStorage.setItem(STORE_KEY, JSON.stringify(STORE)); } catch (e) {} }, 1500); };
+const r4 = (v) => Math.round(v * 1e4) / 1e4;
+function hashStr(s) { let h = 2166136261; for (let i = 0; i < s.length; i++) { h ^= s.charCodeAt(i); h = Math.imul(h, 16777619); } return (h >>> 0).toString(36); }
+// (a thing's shape, in a few numbers: its corners' count and their sums)
+function shapeSig(obj) { let n = 0, a = 0, b = 0, c = 0; obj.updateMatrixWorld(true);
+  obj.traverse(o => { const p = o.geometry && o.geometry.attributes && o.geometry.attributes.position; if (!p) return; const e = o.matrixWorld.elements;
+    for (let i = 0; i < p.count; i++) { const x = p.getX(i), y = p.getY(i), z = p.getZ(i); a += e[0] * x + e[4] * y + e[8] * z + e[12]; b += e[1] * x + e[5] * y + e[9] * z + e[13]; c += e[2] * x + e[6] * y + e[10] * z + e[14]; n++; } });
+  return hashStr(n + ':' + r4(a) + ':' + r4(b) + ':' + r4(c)); }
+function fitFor(body, S, g) {
+  const key = body.ch + '|' + S + '|' + g.key; let b = FITS.get(key); if (b !== undefined) return b;
+  const D = body.rag.digits && body.rag.digits[SIDE[S]]; b = null;
+  if (D) { try { const obj = g.surf(), sk = body.sig + '|' + S + '|' + g.key + '|' + hashStr(JSON.stringify(g.spec)) + '|' + shapeSig(obj), kept = store()[sk];
+    if (kept && kept.length === 77) b = { pen: kept[0], T: new THREE.Matrix4().fromArray(kept, 1), q: Float32Array.from(kept.slice(17)), kept: true };
+    else { const Sf = surfaceOf('fp|' + g.key, obj, g.spec.abs ? new THREE.Vector3(...g.spec.abs) : null); if (Sf) b = fitGrip(D, Sf, g.spec, 1);
+      if (b && !b.T.elements.every(Number.isFinite)) b = null;
+      if (b) { STORE[sk] = [r4(b.pen), ...b.T.elements.map(r4), ...Array.from(b.q, r4)]; saveSoon(); } }
+    if (b) b.Ti = b.T.clone().invert(); } catch (e) { console.warn('fparms grip', g.key, e); b = null; } }
+  FITS.set(key, b); return b;
+}
+// fitted in the background, one at a time while the page is idle: [{ S, grip }] for your arms as they are now
+const QUEUE = []; let qOn = false;
+function pump() {
+  if (qOn || !QUEUE.length) return; qOn = true;
+  const go = () => { qOn = false; const x = QUEUE.shift(); if (x) { const b = fpArms.bodies.get(x.ch); if (b && b.ready) fitFor(b, x.S, x.grip); } pump(); };
+  if (typeof requestIdleCallback === 'function') requestIdleCallback(go, { timeout: 2000 }); else setTimeout(go, 80);
+}
+
+// ---------------------------------------------------------------- THE ARMS
+export class FPArms {
+  constructor() { this.bodies = new Map(); this.want = { L: null, R: null }; this.root = null; this.body = null; this.ch = null; this.stats = { ms: 0, n: 0, miss: 0, reach: 0 }; }
+  // on the game's camera (main.js), drawn by its renderer into its scene
+  attach(camera, renderer, scene) {
+    this.renderer = renderer || this.renderer; this.scene = scene || this.scene;
+    if (this.root && this.root.parent === camera) return; this.camera = camera;
+    if (!this.root) { this.root = new THREE.Group(); this.root.name = 'fp arms'; this.root.userData.fp = true; this.frame0 = new THREE.Group(); this.root.add(this.frame0); }
+    camera.add(this.root); this.root.visible = false;
+  }
+  // (hidden until this frame's frame() shows them: anything drawn before it (the menu's camera, a cut scene) never has them)
+  hide() { if (this.root) this.root.visible = false; }
+  // whose arms (a squad id, 'tommy', 'ronnie'): built in the background the first time (and their shaders with them,
+  // so the first frame they're in isn't a stutter)
+  use(ch) {
+    if (FP_OFF || !ch) return; this.ch = ch;
+    let b = this.bodies.get(ch);
+    if (!b) { b = new Body(ch); this.bodies.set(ch, b); b.load().then(() => { this.warm(b); if (b.whenReady) b.whenReady(); }).catch(e => { b.failed = true; console.warn('fparms', ch, e); }); }
+    return b;
+  }
+  // their programs built in the background before they're first drawn, a few at a time (shaderwarm.js's way: never a
+  // burst of programs in one go, tests/shaderburst.test.mjs): one stand-in for each of the arms' materials
+  warm(b) {
+    if (!b || !b.ready || b.warming) return; b.warming = true; const m = b.mesh, list = [];
+    for (const mat of [].concat(m.material)) { const s = new THREE.SkinnedMesh(m.geometry, mat); s.bind(m.skeleton, m.bindMatrix); s.frustumCulled = false; list.push(s); }
+    this.gently(list).then(() => { b.warm = true; });
+  }
+  // a first-person thing's twins (fpify): true once all their programs are built; until then they're being built in
+  // the background (one stand-in for each material on each kind of thing), and the thing's drawn the old way
+  warmFor(obj) {
+    if (!obj || !this.renderer) return true; let ok = true; const list = [];
+    twins(obj, (k, t, o) => { if (WARMED.has(k)) return; ok = false; if (WARMING.has(k)) return; WARMING.add(k);
+      const s = o.isSprite ? new THREE.Sprite(t) : o.isInstancedMesh ? new THREE.InstancedMesh(o.geometry, t, 1) : o.isPoints ? new THREE.Points(o.geometry, t) : o.isLine ? new THREE.Line(o.geometry, t) : new THREE.Mesh(o.geometry, t);
+      s.userData.wk = k; s.frustumCulled = false; list.push(s); });
+    if (list.length) this.gently(list).then(() => { for (const s of list) { WARMED.add(s.userData.wk); WARMING.delete(s.userData.wk); } });
+    return ok;
+  }
+  // (one after another, four new programs at most before waiting for them to be built and a frame's breath)
+  gently(list) {
+    const run = async () => { const R = this.renderer, cam = this.camera, sc = this.scene; if (!R || !cam || !sc) return; let made = 0;
+      for (const s of list) { const n = R.info.programs.length; try { R.compile(s, cam, sc); } catch (e) { console.warn('fparms warm', e); } made += R.info.programs.length - n;
+        if (made >= 4) { made = 0; await waitReady(R); await new Promise(r => setTimeout(r, 16)); } }
+      await waitReady(R); };
+    return (this.wq = (this.wq || Promise.resolve()).then(run, run));
+  }
+  get ok() { const b = this.bodies.get(this.ch); return !!(b && b.ready && b.warm); }
+  // grips likely to be needed soon, fitted in the background ([{ S, grip }])
+  prefit(list, first = false) { if (!this.ch) return; const b = this.bodies.get(this.ch), add = [];
+    for (const x of list) { if (!x || !x.grip) continue; const k = this.ch + '|' + x.S + '|' + x.grip.key; if (FITS.has(k)) continue;
+      const i = QUEUE.findIndex(q => q.k === k); if (i >= 0) { if (!first) continue; QUEUE.splice(i, 1); } add.push({ k, ch: this.ch, S: x.S, grip: x.grip }); }
+    if (!add.length) return; if (first) QUEUE.unshift(...add); else QUEUE.push(...add); if (b && b.ready) pump(); else if (b) b.whenReady = () => pump(); }
+  get pending() { return QUEUE.length + (qOn ? 1 : 0) + WARMING.size; }      // (grips still to fit, shaders still to build, in the background)
+  // is this grip fitted yet (or kept)?
+  fitted(S, grip) { return FITS.has(this.ch + '|' + S + '|' + grip.key); }
+  // this frame, the hand on this side holds:
+  //   { obj, grip }: a thing (its matrix this frame) and its grip (makeGrip below), or
+  //   { at: Matrix4 } the hand's own move (bind -> camera space), with { curl } or { fc: [5 curls] }
+  hold(S, w) { this.want[S] = w; }
+  stance(st) { this.want.stance = st; }      // (this frame: { blade, lean } radians: the chest turned and leant)
+  // (this frame: the body moved this far from where your eyes put it, camera space: forward is -z)
+  shift(x, y, z) { (this.want.off || (this.want.off = new THREE.Vector3())).set(x, y, z); }
+  // the arms posed and drawn this frame (or hidden): once everything they hold is in place, before the picture's drawn
+  frame(dt, show) {
+    const b = this.bodies.get(this.ch), W = this.want; this.want = { L: null, R: null, stance: null, off: null };
+    const on = !!(show && b && b.ready && this.root && (W.L || W.R));
+    if (this.root) this.root.visible = on; if (!on) return false;
+    const t0 = performance.now(), cam = this.camera; fpLens(cam);
+    if (this.body !== b) { if (this.body && this.body.rag.group.parent) this.body.rag.group.removeFromParent(); this.body = b; this.frame0.add(b.rag.group); }
+    // the body stood so its eyes are the camera: facing -z (the camera's way) instead of its bind's +z
+    const f0 = this.frame0, o = window.__fpoff || W.off; f0.rotation.set(0, Math.PI, 0); f0.position.set(b.eye.x, -b.eye.y, b.eye.z);      // (R_y(pi) of -eye)
+    if (o) f0.position.add(o);
+    this.root.updateWorldMatrix(true, true);      // (from the camera as it is this frame: what's held was placed from it)
+    const rag = b.rag; rag.frameNo = (rag.frameNo || 0) + 1; rag.lastDt = dt;
+    for (const p of rag.list) { const d = p.def; p.body.position.set(d.center.x, d.center.y, d.center.z); p.body.quaternion.set(0, 0, 0, 1); }
+    // the stance: the chest turned (bladed: the left shoulder forward, for a long gun) and leant into it, about the
+    // bottom of the chest. The shoulders go with it (the arms are solved from them)
+    const st = W.stance || W.R?.stance || W.L?.stance || null, C = rag.parts.chest, ca = C.def.a;
+    const cq = _q.setFromEuler(_e.set(-(st ? st.lean || 0 : 0), -(st ? st.blade || 0 : 0), 0, 'YXZ'));
+    C.body.quaternion.set(cq.x, cq.y, cq.z, cq.w); _v.copy(C.def.center).sub(ca).applyQuaternion(cq).add(ca); C.body.position.set(_v.x, _v.y, _v.z);
+    for (const S of ['L', 'R']) { const A = b.arm[S]; A.S = (A.S || new THREE.Vector3()).copy(A.sh).sub(ca).applyQuaternion(cq).add(ca); }
+    const gInv = _m.copy(rag.group.matrixWorld).invert();
+    for (const S of ['L', 'R']) this.arm(b, S, W[S], gInv);
+    rag.sync();
+    this.stats.ms += performance.now() - t0; this.stats.n++;
+    return true;
+  }
+  // one arm: the hand's move (bind -> the body's frame), then the arm solved to it
+  arm(b, S, w, gInv) {
+    const A = b.arm[S], rag = b.rag, hp = rag.handPose[A.side], U = rag.parts['uArm' + S].body, F = rag.parts['lArm' + S].body;
+    if (!w) {      // (nothing in it: down by your side, out of view)
+      _q.setFromUnitVectors(A.u0, _v.set(0, -1, 0)); U.quaternion.set(_q.x, _q.y, _q.z, _q.w); _v.copy(A.U.center).sub(A.sh).applyQuaternion(_q).add(A.S); U.position.set(_v.x, _v.y, _v.z);
+      _q2.setFromUnitVectors(A.f0, _v.set(0, -1, 0)); _v.copy(A.F.center).sub(A.el).applyQuaternion(_q2).add(_v2.copy(A.el).sub(A.sh).applyQuaternion(_q).add(A.S)); F.quaternion.set(_q2.x, _q2.y, _q2.z, _q2.w); F.position.set(_v.x, _v.y, _v.z);
+      hp.q.identity(); hp.grip = null; hp.gw = null; hp.fc = null; hp.curl = 0.3; hp.mid = 0.3; hp.open = 0; return;
+    }
+    // the hand's move in the body's frame
+    const H = this.handMove(b, S, w, gInv); if (!H) return;
+    const Rh = _q3.setFromRotationMatrix(_m3.extractRotation(H)), Wt = _v.copy(A.wr).applyMatrix4(H);
+    // (a hand that's only somewhere, not on a thing (a reload's magazine fetched from under the gun): as far that way as
+    // the arm goes, the elbow still a little bent; never a hand left short of where its arm ends. w.on: it's on
+    // something (round the other hand, on a keypad): exactly there. w.soft: on a thing, but it may slip off it a little
+    // rather than leave the arm (a reload's start, the gun tipped away from the hand on its front)
+    if ((!w.obj && !w.on) || w.soft) { const m = (A.Lu + A.Lf) * 0.94, dw = _v2.copy(Wt).sub(A.S), dd = dw.length(); if (dd > m) { dw.multiplyScalar(m / dd - 1); H.premultiply(_mT.makeTranslation(dw.x, dw.y, dw.z)); Wt.add(dw); } }
+    // two bones from the shoulder: the elbow down, out and a little back
+    const sh = A.S, d = _v2.copy(Wt).sub(sh), dist = d.length(), Lu = A.Lu, Lf = A.Lf;
+    const D = THREE.MathUtils.clamp(dist, Math.abs(Lu - Lf) + 0.01, Lu + Lf - 0.002); A.reach = dist / (Lu + Lf); A.miss = Math.max(0, dist - D);
+    const P = window.__fppole, dn = d.normalize(), sx = S === 'L' ? 1 : -1, pole = _v3.set(sx * (w.out ?? (P ? P[0] : 0.55)), -1, -(w.back ?? (P ? P[1] : 0.3))).normalize();
+    const perp = pole.addScaledVector(dn, -pole.dot(dn)); if (perp.lengthSq() < 1e-6) perp.set(sx, 0, 0); perp.normalize();
+    const a = (Lu * Lu - Lf * Lf + D * D) / (2 * D), hh = Math.sqrt(Math.max(0, Lu * Lu - a * a)), Wc = new THREE.Vector3().copy(sh).addScaledVector(dn, D);
+    // (the elbow swung round the shoulder-to-wrist line, from there, to where the wrist's least bent (the hand's turn is
+    // the hold's; how the arm brings it there is what makes it look natural); followed at most 4 radians a second, so
+    // it moves on smoothly from frame to frame, never jumps)
+    const sd = _sS.crossVectors(dn, perp), at = (th, out) => out.copy(sh).addScaledVector(dn, a).addScaledVector(perp, hh * Math.cos(th)).addScaledVector(sd, hh * Math.sin(th));
+    const bend = (th) => { at(th, _sE); _su.subVectors(_sE, sh).normalize(); _sf.subVectors(Wc, _sE).normalize(); _sh.crossVectors(_su, _sf); if (_sh.lengthSq() < 1e-5) _sh.crossVectors(perp, _su); _sh.normalize();
+      const q0 = frameTurn(A.f0, A.h0, _sf, _sh, _sq).invert().multiply(Rh), dd = q0.x * A.f0.x + q0.y * A.f0.y + q0.z * A.f0.z, tw = _sq2.set(A.f0.x * dd, A.f0.y * dd, A.f0.z * dd, q0.w).normalize();
+      let g = 2 * Math.atan2(Math.hypot(tw.x, tw.y, tw.z), tw.w); if (dd < 0) g = -g; while (g > Math.PI) g -= 2 * Math.PI; while (g < -Math.PI) g += 2 * Math.PI;
+      const wq = _sq2.setFromAxisAngle(A.f0, THREE.MathUtils.clamp(g, -2.4, 2.4)).invert().multiply(q0); return 2 * Math.acos(Math.min(1, Math.abs(wq.w))) + 0.1 * Math.abs(th); };
+    let th = A.swv ?? 0;
+    if (hh > 0.005) { const t0 = th; let lo = Math.max(-1.2, t0 - 0.3), hi = Math.min(1.2, t0 + 0.3);
+      for (let i = 0; i < 6; i++) { const m1 = lo + (hi - lo) * 0.382, m2 = lo + (hi - lo) * 0.618; if (bend(m1) < bend(m2)) hi = m2; else lo = m1; }
+      const st = 4 * Math.max(1 / 120, Math.min(0.1, rag.lastDt || 1 / 30)); th = t0 + THREE.MathUtils.clamp((lo + hi) / 2 - t0, -st, st); }
+    A.swv = th; const E = at(th, _v4);
+    const u1 = new THREE.Vector3().subVectors(E, sh).normalize(), f1 = new THREE.Vector3().subVectors(Wc, E).normalize();
+    const h1 = new THREE.Vector3().crossVectors(u1, f1); if (h1.lengthSq() < 1e-5) h1.crossVectors(perp, u1); h1.normalize();
+    // upper arm and forearm turned as a hinge (the elbow's axis kept), the forearm rolled to turn the hand
+    const qu = frameTurn(A.u0, A.h0, u1, h1, new THREE.Quaternion());
+    const qh = frameTurn(A.f0, A.h0, f1, h1, new THREE.Quaternion());
+    const q0 = qh.clone().invert().multiply(Rh);      // (the hand's turn against the forearm, no roll)
+    const dd = q0.x * A.f0.x + q0.y * A.f0.y + q0.z * A.f0.z, tw = new THREE.Quaternion(A.f0.x * dd, A.f0.y * dd, A.f0.z * dd, q0.w).normalize();
+    let ang = 2 * Math.atan2(Math.hypot(tw.x, tw.y, tw.z), tw.w); if (dd < 0) ang = -ang; while (ang > Math.PI) ang -= 2 * Math.PI; while (ang < -Math.PI) ang += 2 * Math.PI;
+    const roll = THREE.MathUtils.clamp(ang, -2.4, 2.4), qr = new THREE.Quaternion().setFromAxisAngle(A.f0, roll), qf = qh.clone().multiply(qr);
+    const wq = qr.clone().invert().multiply(q0);      // (what's left for the wrist: a bend, 75 degrees at most)
+    const wa = 2 * Math.acos(Math.min(1, Math.abs(wq.w))); if (wa > 1.31) wq.slerp(I, 1 - 1.31 / wa); A.wa = wa; A.tw = ang;      // (kept: the wrist's bend and the forearm's roll asked for)
+    U.quaternion.set(qu.x, qu.y, qu.z, qu.w); _s.copy(A.U.center).sub(A.sh).applyQuaternion(qu).add(sh); U.position.set(_s.x, _s.y, _s.z);
+    F.quaternion.set(qf.x, qf.y, qf.z, qf.w); _s.copy(A.F.center).sub(A.el).applyQuaternion(qf).add(E); F.position.set(_s.x, _s.y, _s.z);
+    hp.q.copy(wq);
+    // the fingers: the fitted grip's, or a curl
+    const gw = w.gw ?? 1;
+    if (w.fit && gw > 0) { hp.grip = w.fit.q; hp.gw = hp.gw && hp.gw.length === 5 ? hp.gw.fill(gw) : new Float32Array(5).fill(gw); hp.open = 0; }
+    else { hp.grip = null; hp.gw = null; hp.open = 0; }
+    if (w.fc) hp.fc = w.fc; else { hp.fc = null; hp.curl = w.curl ?? 0.35; hp.mid = hp.curl; }
+  }
+  // where the hand goes (its move: bind -> the body's frame, as the rig's hand bone moves), from what it holds
+  handMove(b, S, w, gInv) {
+    if (w.at) return _m2.multiplyMatrices(gInv, w.at);
+    // (part way between two holds: a fitted grip and a hand put somewhere, say, as a reload's hand leaves the gun's front)
+    if (w.mix) { const k = THREE.MathUtils.clamp(w.mix.k, 0, 1), A = this.handMove(b, S, w.mix.a, gInv), Am = A && A.clone(), B = this.handMove(b, S, w.mix.b, gInv); if (!Am) return B; if (!B) return Am;
+      w.fit = w.mix.a.fit || w.mix.b.fit; w.gw = w.fit ? (w.mix.a.fit ? 1 - k : k) : 0; w.curl = (w.mix.a.curl ?? 0.4) * (1 - k) + (w.mix.b.curl ?? 0.4) * k; if (k < 0.5 && w.mix.a.fc) w.fc = w.mix.a.fc; else if (k >= 0.5 && w.mix.b.fc) w.fc = w.mix.b.fc;
+      Am.decompose(_v, _q, _s); B.decompose(_v2, _q2, _s); _v.lerp(_v2, k); _q.slerp(_q2, k); return Am.compose(_v, _q, _s.set(1, 1, 1)); }
+    // (a hand put somewhere: the palm's middle at pos, the fingers along `along` and the palm facing `palm`, camera space)
+    if (w.pos) { const A = b.arm[S], D = b.rag.digits && b.rag.digits[A.side], al0 = D ? D.along : A.ax.along, pa0 = D ? D.palm : A.ax.palm, cw = this.camera.matrixWorld;
+      _v.copy(w.pos).applyMatrix4(cw).applyMatrix4(gInv); _v2.copy(w.along).transformDirection(cw).transformDirection(gInv); _v3.copy(w.palm).transformDirection(cw).transformDirection(gInv);
+      const R = frameTurn(al0, pa0, _v2, _v3, _q); _v4.copy(A.hc).applyQuaternion(R); return new THREE.Matrix4().compose(_v.sub(_v4), R, _s.set(1, 1, 1)); }
+    if (!w.obj || !w.grip) return null;
+    const fit = w.fit = fitFor(b, S, w.grip); if (!fit) return null;
+    w.obj.updateWorldMatrix(true, false);
+    const M = new THREE.Matrix4().multiplyMatrices(gInv, w.obj.matrixWorld); if (w.slide) M.multiply(_mT.makeTranslation(w.slide[0], w.slide[1], w.slide[2])); if (w.grip.frame) M.multiply(w.grip.frame);      // (slide: the grip moved along the thing (a pump worked))
+    // (the thing's own scale left out: the fit's for it at its size)
+    M.decompose(_v, _q, _s); M.compose(_v, _q, _s.set(1, 1, 1));
+    return M.multiply(fit.Ti);
+  }
+  // where a shoulder is (camera space) with this stance ({ blade, lean }) and shift, before anything's posed: for
+  // whoever places something to be held to keep it in reach
+  shoulder(S, st, off, out = new THREE.Vector3()) {
+    const b = this.bodies.get(this.ch); if (!b || !b.ready) return null; const A = b.arm[S], ca = b.rag.parts.chest.def.a;
+    _q.setFromEuler(_e.set(-(st ? st.lean || 0 : 0), -(st ? st.blade || 0 : 0), 0, 'YXZ'));
+    out.copy(A.sh).sub(ca).applyQuaternion(_q).add(ca);
+    out.set(b.eye.x - out.x, out.y - b.eye.y, b.eye.z - out.z); if (off) out.add(off); return out;
+  }
+  // how far a hand reaches from its shoulder (to the palm's middle, the arm straight)
+  reach(S) { const b = this.bodies.get(this.ch); if (!b || !b.ready) return 0; const A = b.arm[S]; return A.Lu + A.Lf + A.wr.distanceTo(A.hc); }
+  // the palm's middle this frame (camera space), for tests and for anything placed by the hand
+  palm(S, out = new THREE.Vector3()) {
+    const b = this.body; if (!b || !b.ready) return null; const rag = b.rag, A = b.arm[S], hb = rag.handBone[A.side]; if (!(hb >= 0)) return null;
+    const bone = rag.bones[hb], c = rag.rig ? rag.rig.centre[hb] : rag.parts[A.side].def.center;
+    _m.compose(bone.position, bone.quaternion, _s.set(1, 1, 1)).multiply(_m2.makeTranslation(-c.x, -c.y, -c.z)); out.copy(A.hc).applyMatrix4(_m).applyMatrix4(rag.group.matrixWorld);
+    return this.camera ? this.camera.worldToLocal(out) : out;
+  }
+  dispose() { for (const b of this.bodies.values()) b.dispose(); this.bodies.clear(); this.body = null; if (this.root) this.root.removeFromParent(); }
+}
+// a grip: a thing's own mesh (surf() builds a copy of it in the grip's frame), a hold (grips.js spec) and a key
+//   frame: the grip's frame against the thing (null: the thing's own)
+export function makeGrip(key, spec, surf, frame = null) { return { key, spec, surf, frame }; }
+const _mT = new THREE.Matrix4(), _sS = new THREE.Vector3(), _sE = new THREE.Vector3(), _su = new THREE.Vector3(), _sf = new THREE.Vector3(), _sh = new THREE.Vector3(), _sq = new THREE.Quaternion(), _sq2 = new THREE.Quaternion();
+export const fpArms = new FPArms();
