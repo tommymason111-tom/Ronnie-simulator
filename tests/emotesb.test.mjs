@@ -23,17 +23,17 @@ export default async function () {
       const P = RS.player, f = new T.Vector3(P.fwd.x, 0, P.fwd.z).normalize(), at = P.head.clone().addScaledVector(f, 2.0);
       const q = new T.Quaternion().setFromEuler(new T.Euler(0, Math.atan2(at.x - P.head.x, at.z - P.head.z), 0)), fy = FLOOR.at ? FLOOR.at(at.x, at.z) || 0 : 0;
       const count = () => { let n = 0; RS.scene.traverse(() => n++); return n; };
-      const box = new T.Box3(), v = new T.Vector3(), M = new T.Matrix4(), Mi = new T.Matrix4();
+      const box = new T.Box3(), v = new T.Vector3(), M = new T.Matrix4(), HF = (await import('./js/emotekit/kitc.js')).handFrame;
       for (const ch of ONLY) {
         const av = RS.net.makeAvatar({ id: 'eb_' + ch, name: ch, char: ch }), r0 = {}; out[ch] = r0;
         const pose = { t: 'p', c: ch, h: [at.x, fy + 1.62, at.z], q: [q.x, q.y, q.z, q.w], l: [at.x, fy + 1, at.z], rh: [at.x, fy + 1.05, at.z], s: 1, st: 0, flat: 1 };
         const step = (n) => { for (let i = 0; i < n; i++) av.update(1 / 30, pose); };
         for (let i = 0; i < 150 && !(av.c && av.c.rag && av.c.rag.mesh && av.c.rag.handPose); i++) { step(3); await new Promise(r => setTimeout(r, 50)); }
-        const E = av.emote; if (!E.mh) E.makeHands(); for (let i = 0; i < 100 && !(E.mh.L.ready && E.mh.R.ready); i++) await new Promise(r => setTimeout(r, 50));
+        const E = av.emote;      // (his own hands make the gestures: js/anatomy.js; nothing to load)
         step(20);
         const rag = av.c.rag, kH = rag.height / 1.68;
         const look = () => JSON.stringify({ face: rag.emoteFace || null, hide: rag.handHide, paint: rag.paint ? ['uOrange', 'uHair', 'uCoat'].map(k => +rag.paint[k].value.toFixed(3)) : null,
-          stretch: rag.stretchS || null, scale: rag.group ? rag.group.scale.toArray().map(x => +x.toFixed(3)) : null, prop: av.c.prop ? av.c.prop.visible : null, hands: [E.mh.L.root.visible, E.mh.R.root.visible], glasses: !!E.glasses });
+          stretch: rag.stretchS || null, scale: rag.group ? rag.group.scale.toArray().map(x => +x.toFixed(3)) : null, prop: av.c.prop ? av.c.prop.visible : null, hands: ['L', 'R'].map(S => { const hp = rag.handPose['lArm' + S]; return [!!hp.fc, !!hp.thumbAt, +Math.abs(hp.q.w).toFixed(4)]; }), handsPre: !!rag.handsPre, glasses: !!E.glasses });
         const base = look(), n0 = count();
         const clean = (how) => { const bad = []; if (Object.keys(E.props).length) bad.push('props kept: ' + Object.keys(E.props).join(','));
           const now = look(); if (now !== base) bad.push('body not restored: ' + now + ' (was ' + base + ')'); const n = count(); if (n !== n0) bad.push(`scene has ${n - n0} more things`); return bad.length ? how + ': ' + bad.join('; ') : ''; };
@@ -43,9 +43,9 @@ export default async function () {
           av.doEmote(id); const ref = new Map(); let t = 0;
           while (E.active && t < 30) { step(1); t += 1 / 30;
             for (const k in E.props) { const pr = E.props[k], h = pr.userData.hold; if (!pr.visible || !pr.parent) continue;
-              if (h) { const mh = E.mh[h.S]; if (!mh.root.visible || !mh.model) { ref.delete(pr); continue; }
-                // the hand's own frame as gestures() placed it (ModelHand.place: model.matrix = frame x wristInv), in it per 1.68m body
-                M.copy(mh.model.matrix).multiply(Mi.copy(mh.wristInv).invert()).invert(); const lp = pr.getWorldPosition(v).applyMatrix4(M), was = ref.get(pr); e.n++;
+              if (h) { const Fh = HF(E, h.S); if (!Fh) { ref.delete(pr); continue; }
+                // his own hand's frame as the props use it (js/anatomy.js handFrame: the wrist, the turn, the size), in it per 1.68m body
+                M.compose(Fh.wr, Fh.q, v.setScalar(Fh.s)).invert(); const lp = pr.getWorldPosition(v).applyMatrix4(M), was = ref.get(pr); e.n++;
                 if (was) { const d = lp.distanceTo(was); if (d > e.drift) { e.drift = d; e.driftAt = k + '@' + t.toFixed(2); } } ref.set(pr, lp.clone()); }
               if (pr.isMesh && !pr.isSprite && (Math.round(t * 30) % 5 === 0)) { box.setFromObject(pr, true); if (!box.isEmpty()) { const fl = FLOOR.at ? FLOOR.at(pr.position.x, pr.position.z) || 0 : 0, u = fl - box.min.y; if (u > e.under) { e.under = u; e.underAt = k + '@' + t.toFixed(2); } } } }
             if (E.glasses) for (const [S, gl] of E.glasses) if (gl.p.visible && gl.wr) e.glass = Math.max(e.glass, gl.wr.distanceTo(gl.p.position) / kH); }

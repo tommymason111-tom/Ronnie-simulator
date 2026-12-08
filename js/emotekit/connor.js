@@ -18,6 +18,7 @@ import * as KC from './kitc.js';
 import { anyHit, floorAt } from './space.js';
 import { folk } from './folk.js';
 import { pintModel, pintRadius, setPintLevel, PINT } from '../pint.js';
+import { anatomy } from '../anatomy.js';
 
 const X = new THREE.Vector3(1, 0, 0), Y = new THREE.Vector3(0, 1, 0), Z = new THREE.Vector3(0, 0, 1);
 const clamp01 = (x) => (x < 0 ? 0 : x > 1 ? 1 : x);
@@ -132,13 +133,17 @@ export function ynwa(em, t) {
 // axis is up the hand's width, the palm turned to it, the fingers round it (as holdGlass). Worked backwards here: the
 // wrist that puts a glass's middle on `c`
 const GRAD = pintRadius(PINT.gY) + 0.016, G_AL = 0.042, G_UP = 0.038, G_OUT = GRAD + 0.012;
-const GLASS_HAND = { thumb: 1, index: 0.7, middle: 0.7, ring: 0.65, pinky: 0.55 };
+const GLASS_HAND = { thumb: 0.5, index: 0.62, middle: 0.64, ring: 0.62, pinky: 0.58 };      // (his own fingers round the glass, the thumb round the other side)
 const THUMB_OPP = { R: [0.8, 1.8, 0], L: [-0.8, 1.8, 0] };      // (the twist about its first bone, the swing out, the swing's way round)
 const THUMB = ['thumb-metacarpal', 'thumb-phalanx-proximal', 'thumb-phalanx-distal', 'thumb-tip'];
 // (where the glass's middle is in the hand's own frame (emotes.js ModelHand.place), per 1.68m body: tests/emotesc)
-const HOLD_AT = { R: [-G_UP / 1.02, -G_OUT / 1.02, -G_AL / 1.02], L: [G_UP / 1.02, -G_OUT / 1.02, -G_AL / 1.02] };
+// (how far along his own hand from the wrist the glass's middle is: under the middle of his palm, 0.4 of his hand's length
+// (js/anatomy.js), a hand's own size; the glass's own sizes go with his height. Where it is in the hand's frame: HOLD_AT)
+const gAl = (em, S) => { const A = anatomy(em.c.rag), H = A && A.hands[S]; return H ? 0.4 * H.HL : G_AL * em.kH; };
+const HOLD_AT = (em, S) => { const A = anatomy(em.c.rag), H = A && A.hands[S], s = H ? H.HL / 0.178 : 1.02 * em.kH, kH = em.kH; return [(S === 'R' ? -1 : 1) * G_UP * kH / s, -G_OUT * kH / s, -gAl(em, S) / s]; };
 const [RMAX] = (() => { let m = 0, my = 0; for (let i = 0; i <= 40; i++) { const y = PINT.bottom + (PINT.top - PINT.bottom) * i / 40, rr = pintRadius(y); if (rr > m) { m = rr; my = y; } } return [m, my]; })();
 const _gt = new THREE.Vector3(), _gm = new THREE.Vector3();
+const _hfC = { L: { wr: new THREE.Vector3(), along: new THREE.Vector3(), back: new THREE.Vector3(), x: new THREE.Vector3(), q: new THREE.Quaternion(), s: 1 }, R: { wr: new THREE.Vector3(), along: new THREE.Vector3(), back: new THREE.Vector3(), x: new THREE.Vector3(), q: new THREE.Quaternion(), s: 1 } };
 // F: { A, palm, along } (the glass's axis, the palm's way to it, the fingers' way): set here for the glass at `c`
 function glassWrist(em, S, c, tilt, drink, mouth, F, out) {
   const r = em.c.rag, kH = em.kH, fwd = D(r.yaw, 0, 0, 1, _v), left = D(r.yaw, 1, 0, 0, _v2), inw = S === 'R' ? 1 : -1;
@@ -147,7 +152,7 @@ function glassWrist(em, S, c, tilt, drink, mouth, F, out) {
     if (drink > 0) { const m = _gm.copy(mouth).sub(out); if (m.lengthSq() > 1e-6) to.lerp(m.normalize(), drink); }
     const palm = F.palm.copy(to).addScaledVector(A, -to.dot(A)); if (palm.lengthSq() < 1e-6) palm.copy(fwd); palm.normalize();
     const along = S === 'R' ? F.along.crossVectors(palm, A) : F.along.crossVectors(A, palm); along.normalize();
-    out.copy(c).addScaledVector(along, -G_AL * kH).addScaledVector(palm, -G_OUT * kH).addScaledVector(A, -G_UP * kH); }
+    out.copy(c).addScaledVector(along, -gAl(em, S)).addScaledVector(palm, -G_OUT * kH).addScaledVector(A, -G_UP * kH); }
   return out;
 }
 // the thumb turned to oppose the fingers: its joints (all the wrist's children, side by side) turned about its root, as
@@ -182,12 +187,14 @@ export function round(em, t) {
   const H = { along: {}, back: {} };
   for (const [S, c] of [['L', cL], ['R', cR]]) { const F = GF[S], wr = glassWrist(em, S, c, tilts[S], S === 'R' ? drink : 0, mouth, F, new THREE.Vector3());
     KC.armTo(em, S, wr, poleOut(yaw, S, 0.9, 0.15), 0, 0);
-    const g = em.prop('pint' + S, pintModel); g.visible = true; setPintLevel(g, S === 'R' ? lvl : 1, tilts[S]); g.userData.hold = { S, at: HOLD_AT[S] }; g.userData.drink = S === 'R' ? drink : 0;
+    const g = em.prop('pint' + S, pintModel); g.visible = true; setPintLevel(g, S === 'R' ? lvl : 1, tilts[S]); g.userData.hold = { S, at: HOLD_AT(em, S) }; g.userData.drink = S === 'R' ? drink : 0;
     H.along[S] = KC.toBody(em, F.along); H.back[S] = KC.toBody(em, _v.copy(F.palm).negate()); }
   // (each glass in its hand once the body's moved: on the wrist where it is now, never a frame behind; the thumb round it)
   KC.late(em, () => { for (const S of ['L', 'R']) { const g = em.props['pint' + S], F = GF[S]; if (!g || !g.parent) continue;
-    const wr = r.wrist('lArm' + S, _v3, _v4); g.position.copy(wr).addScaledVector(F.along, G_AL * kH).addScaledVector(F.palm, G_OUT * kH).addScaledVector(F.A, G_UP * kH);
-    _v2.crossVectors(F.A, F.palm).normalize(); g.quaternion.setFromRotationMatrix(_m.makeBasis(_v2, F.A, F.palm)); g.scale.setScalar(kH); oppose(em, S); } });
+    // (on his own hand as it's turned now (js/anatomy.js): its wrist, its fingers' way, its palm; the glass up its width)
+    const Fh = KC.handFrame(em, S, _hfC[S]), al = Fh.along, pa = _v4.copy(Fh.back).negate(), A = S === 'R' ? _v3.crossVectors(al, pa).normalize() : _v3.crossVectors(pa, al).normalize();
+    g.position.copy(Fh.wr).addScaledVector(al, gAl(em, S)).addScaledVector(pa, G_OUT * kH).addScaledVector(A, G_UP * kH);
+    _v2.crossVectors(A, pa).normalize(); g.quaternion.setFromRotationMatrix(_m.makeBasis(_v2, A, pa)); g.scale.setScalar(kH); oppose(em, S); } });
   em.at(t, 1.0, 'c', () => em.say('SLÁINTE!', null, 'clink'));
   for (const [k, w] of [['g1', 1.78], ['g2', 2.06], ['g3', 2.34]]) em.at(t, w, k, () => em.say('', null, 'gulp'));
   em.at(t, 2.82, 'h', () => em.say('AAAH.', null, 'ahh')); em.at(t, 3.1, 'b', () => em.say('MY ROUND, LADS!'));

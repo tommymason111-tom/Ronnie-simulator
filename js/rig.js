@@ -14,6 +14,7 @@
 // Trial: Ronnie only, behind sessionStorage rs_rig = '1' (a squad.js def with `rig`).
 import * as THREE from 'three';
 import { analyseHands, DIGITS } from './handrig.js';
+import { thumbIK } from './anatomy.js';      // (each character's own hands: js/anatomy.js)
 
 const ss = (k) => { try { return sessionStorage.getItem(k); } catch (e) { return null; } };
 // the trial switch: rs_rig = '1' on, '0' off; otherwise a character's def says (def.rig.on)
@@ -307,6 +308,12 @@ function bindDigits(rag, rig, geo, k) {
     // (a full curl of the thumb: across the palm towards the middle finger's middle bone, as in a fist)
     const fr = h.frame, aim = new THREE.Vector3(...fr.along).multiplyScalar(0.5).addScaledVector(V3(fr.palm), 0.55).addScaledVector(V3(fr.across), -0.3).normalize();
     const thumbFist = new THREE.Quaternion().setFromUnitVectors(V3(th.d), aim);
+    // (and the hand's axes the rest of the game reads (handAxes: emotes, grips, a held pint's turn) given the palm's real
+    // facing off the scan, not the T-pose's palm-down guess: on an A-posed scan (Harry, Aidan O, Noah...) the guess was up
+    // to 130 degrees out, so a phone 'on his palm' went on the back of his hand (js/anatomy.js, 2.31.346)
+    { const ha = rag.handAxes && rag.handAxes[side]; if (ha) { const pa = V3(h.frame.palm); pa.addScaledVector(ha.along, -pa.dot(ha.along));
+      if (pa.lengthSq() > 1e-6) { ha.palm.copy(pa.normalize()); ha.width.crossVectors(ha.palm, ha.along).normalize(); if (ha.width.z < 0) ha.width.negate();
+        ha.curlSign = new THREE.Vector3().crossVectors(ha.width, ha.along).dot(ha.palm) > 0 ? 1 : -1; } } }
     rag.digits[side] = { h, piv, ax, palm: V3(h.frame.palm), along: V3(h.frame.along), across: V3(h.frame.across), wrist: V3(h.frame.wrist), HL: h.frame.HL, q: new Float32Array(60), thumbFist };
   }
   if (!Object.keys(rag.digits).length) rag.digits = null;
@@ -342,6 +349,8 @@ export function digitPose(rag, side, out) {
       out[o] = _dq.x; out[o + 1] = _dq.y; out[o + 2] = _dq.z; out[o + 3] = _dq.w;
     }
   });
+  // (the thumb's tip put on a point of what the hand holds: a phone's screen, swiped: js/anatomy.js thumbOn)
+  if (hp.thumbAt && rag.holds && rag.holds[side] && rag.holds[side].bake) thumbIK(D, rag.holds[side].bake.T, hp.thumbAt, hp.thumbW ?? 1, out);
   return out;
 }
 function bindSkin(rag, rig, geo) {

@@ -1204,6 +1204,8 @@ export class Ragdoll {
         .multiply(_hm3.makeTranslation(a.x, a.y, a.z).multiply(_pmR.makeScale(0.001, 0.001, 0.001)).multiply(_pmT.makeTranslation(-a.x, -a.y, -a.z))).multiply(_hm2.makeTranslation(c.x, c.y, c.z));
       _hm.decompose(bone.position, bone.quaternion, bone.scale); }
     // (anything held: the wrist and forearm turned to keep it upright, or to bring it to the mouth: grips.js)
+    // (an emote's hand shapes, on his own hands: js/anatomy.js poseHand, the forearms' final turns known by now)
+    if (this.handsPre) this.handsPre(this);
     if (this.holds) holdsPre(this, Math.min(1 / 15, Math.max(0, this.lastDt || 1 / 60)));
     // the hands (and their fingers) ride on the forearms, turned at the wrist and curled at the knuckles as posed
     if (this.extraBones) this.extraBones.forEach((eb, j) => {

@@ -30,7 +30,7 @@ export default async function () {
         const pose = { t: 'p', c: 'lewis', h: [at.x, fy + 1.62, at.z], q: [q.x, q.y, q.z, q.w], l: [at.x, fy + 1, at.z], rh: [at.x, fy + 1.05, at.z], s: 1, st: 0, flat: 1 };
         const step = (n, dt = 1 / 30) => { for (let i = 0; i < n; i++) av.update(dt, pose); };
         for (let i = 0; i < 150 && !(av.c && av.c.rag && av.c.rag.mesh && av.c.rag.handPose); i++) { step(3); await new Promise(res => setTimeout(res, 50)); }
-        const E = av.emote; if (!E.mh) E.makeHands(); for (let i = 0; i < 100 && !(E.mh.L.ready && E.mh.R.ready); i++) await new Promise(res => setTimeout(res, 50));
+        const E = av.emote;      // (his own hands make the gestures: js/anatomy.js; nothing to load)
         step(20); const words = [], ow = E.onWord; E.onWord = (txt, ...a) => { if (txt) words.push(txt); return ow && ow.call(E, txt, ...a); };
         return { av, E, rag: av.c.rag, step, words, kH: av.c.rag.height / 1.68 };
       };

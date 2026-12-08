@@ -2422,7 +2422,8 @@ class SquadPuppet {
     // hand tracking: their real fingers (sent only by players using it): how bent the fingers are, and the middle one
     if (!em && pose.fc && r.handPose) for (const [side, o] of [['R', 0], ['L', 5]]) { const hp = r.handPose['lArm' + side], s5 = pose.fc.slice(o, o + 5); if (!hp || s5[1] === '-') continue;
       const d = (i) => pose.fcv && pose.fcv[o + i] != null ? pose.fcv[o + i] : (s5.charCodeAt(i) - 48) / 9, curl = (d(1) + d(3) + d(4)) / 3, mid = d(2); hp.curl += (curl - hp.curl) * Math.min(1, dt * 15); hp.mid += (mid - hp.mid) * Math.min(1, dt * 15); hp.netF = r.frameNo; }      // (netF: gait.js leaves these fingers alone)
-    r.animate(dt); r.sync(); if (em) this.emote.place(); c.fx.position.set(this.pos.x, 0, this.pos.z); this.placeTag(dt);
+    r.animate(dt); r.sync(); if (this.emote.active) this.emote.place();      // (its last moment too, w at 0: what it holds stays in the hand)
+    c.fx.position.set(this.pos.x, 0, this.pos.z); this.placeTag(dt);
   }
   headPos() { return this.c.headPos(new THREE.Vector3()); }
   fwd() { return new THREE.Vector3(Math.sin(this.yaw), 0, Math.cos(this.yaw)); }

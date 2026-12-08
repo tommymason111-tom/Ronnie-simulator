@@ -1,0 +1,67 @@
+// CHARACTER INTEGRITY (CHARACTER_ANIMATION_STANDARDS.md, js/anatomy.js): every character's own body in everything it
+// does. For each of the 15 characters (ANATOMY=tommy,harry: only those), on a phone held upright:
+//   - its anatomy config is there and sane: both hands its own, with their own finger joints, a hand 15-25cm long (for
+//     its height), wrists and forearms with skin round them, a bare forearm no thinner than the wrist;
+//   - the hand axes the game reads face where the scan's palm really faces (2.31.346: a T-pose's palm-down guess put
+//     Harry's phone on the back of his hand);
+//   - through MIDDLE FINGER (and Harry's SWIPE RIGHT): no hand but his own (no extra hand meshes in the scene, nothing
+//     made of the old generic hand), his hands never hidden or shrunk (the bones' scale stays 1: the old swap shrank
+//     his own hand into the wrist and pinched the wrist thin), the gesture made on his own fingers (the middle one up,
+//     the rest folded), every bone's transform finite;
+//   - and after it: his hands let go (no curls, no wrist turn, no thumb target of the emote's), nothing left behind.
+import { launch, newPage, startGame, checker } from './lib/game.mjs';
+
+const ALL = ['tommy', 'ronnie', 'ethan', 'ben', 'lewis', 'chloe', 'aidanw', 'aidan', 'dylan', 'ian', 'oliver', 'noah', 'harry', 'alfie', 'connor'];
+export default async function () {
+  const C = checker('anatomy'), b = await launch(), want = (process.env.ANATOMY || '').split(',').filter(Boolean), chars = want.length ? want : ALL;
+  try {
+    const p = await newPage(b, { width: 390, height: 844, mobile: true });
+    await startGame(p, { place: 'grid', mode: 'roam', dev: true });
+    await p.evaluate(() => RS.renderer.setAnimationLoop(null));
+    for (const ch of chars) {
+      const r = await p.evaluate(async (ch) => {
+        const T = RS.THREE, A = await import('./js/anatomy.js'), P = RS.player, f = new T.Vector3(P.fwd.x, 0, P.fwd.z).normalize(), at = P.head.clone().addScaledVector(f, 3);
+        const yaw = Math.atan2(-f.x, -f.z), q = new T.Quaternion().setFromEuler(new T.Euler(0, yaw, 0)), fy = RS.floorAt ? RS.floorAt(at.x, at.z) || 0 : 0;
+        const pup = RS.net.makeAvatar({ id: 'anat_' + ch, name: '', char: ch }); pup.noTag = true;
+        const pose = () => ({ t: 'p', c: ch, h: [at.x, fy + 1.62, at.z], q: [q.x, q.y, q.z, q.w], l: [at.x, fy + 1, at.z], rh: [at.x, fy + 1.05, at.z], s: 1, st: 0, flat: 1 });
+        const step = (n) => { for (let i = 0; i < n; i++) { RS.sim(1 / 30, 1 / 30); pup.update(1 / 30, pose()); } };
+        for (let i = 0; i < 600 && !(pup.c.rag && pup.c.rag.mesh && pup.c.rag.digits); i++) { step(1); await new Promise(res => setTimeout(res, 20)); }
+        step(20);
+        const rag = pup.c.rag, kH = rag.height / 1.68, bad = [], an = A.anatomy(rag);
+        if (!an) return { bad: ['no anatomy config'] };
+        for (const S of ['L', 'R']) { const H = an.hands[S], side = 'lArm' + S, D = rag.digits && rag.digits[side];
+          if (!H || !H.own) { bad.push(S + ': no own hand in the config'); continue; }
+          if (!H.digits) bad.push(S + ': no finger joints of its own');
+          if (!(H.HL > 0.15 * kH && H.HL < 0.25 * kH)) bad.push(`${S}: hand ${H.HL.toFixed(3)}m long`);
+          if (!(H.wristR > 0.018 && H.wristR < (an.sleeves === 'long' ? 0.07 : 0.05))) bad.push(`${S}: wrist radius ${H.wristR.toFixed(4)}m`);
+          if (!(H.forearmR > 0.02)) bad.push(`${S}: no forearm measured (${H.forearmR})`);
+          if (an.sleeves === 'short' && !(H.forearmR >= H.wristR * 0.95)) bad.push(`${S}: forearm (${H.forearmR.toFixed(4)}) thinner than the wrist (${H.wristR.toFixed(4)})`);
+          const ha = rag.handAxes[side]; if (D && ha.palm.dot(D.palm) < 0.9) bad.push(`${S}: handAxes palm ${ha.palm.toArray().map(x => x.toFixed(2))} isn't the scan's ${D.palm.toArray().map(x => x.toFixed(2))}`); }
+        const handMeshes = () => { let n = 0; RS.scene.traverse(o => { if (o.isMesh && /handMeshNode|^hand_?model/i.test(o.name || '')) n++; }); return n; };
+        const n0 = handMeshes(), scales = (rag) => { let worst = 0; for (const S of ['L', 'R']) { const bn = rag.bones[rag.handBone['lArm' + S]]; if (bn) worst = Math.max(worst, Math.abs(bn.scale.x - 1), Math.abs(bn.scale.y - 1), Math.abs(bn.scale.z - 1)); } return worst; };
+        const finite = () => rag.bones.every(bn => [bn.position.x, bn.position.y, bn.position.z, bn.quaternion.w].every(Number.isFinite));
+        const info = { HL: +an.hands.R.HL.toFixed(3), wristR: +an.hands.R.wristR.toFixed(4), forearmR: +an.hands.R.forearmR.toFixed(4) };
+        const emotes = ['finger', ...(ch === 'harry' ? ['swipe'] : [])];
+        for (const id of emotes) {
+          const q0 = ['L', 'R'].map(S => rag.handPose['lArm' + S].q.clone());      // (the rest of the game's own wrist turn (the idle's): what it goes back to)
+          pup.doEmote(id); let worstScale = 0, hid = false, fin = true, shape = null, extra = 0;
+          for (let i = 0; i < Math.round((id === 'finger' ? 3.4 : 4.4) * 30) + 5; i++) { step(1); worstScale = Math.max(worstScale, scales(rag)); hid = hid || rag.handHide.lArmL || rag.handHide.lArmR; fin = fin && finite(); extra = Math.max(extra, handMeshes() - n0);
+            if (id === 'finger' && i === 45) shape = Array.from(rag.handPose.lArmR.fc || []); }
+          if (hid) bad.push(id + ': a hand was hidden (swapped for another)');
+          if (worstScale > 1e-3) bad.push(`${id}: a hand bone scaled by ${worstScale.toFixed(3)}`);
+          if (extra) bad.push(`${id}: ${extra} hand meshes added to the scene`);
+          if (!fin) bad.push(id + ': a bone went NaN');
+          if (id === 'finger' && !(shape && shape.length === 5 && shape[2] < 0.05 && shape[1] > 0.5 && shape[3] > 0.5 && shape[4] > 0.5)) bad.push('finger: not made on his own fingers: ' + JSON.stringify(shape));
+          step(10);
+          ['L', 'R'].forEach((S, k) => { const hp = rag.handPose['lArm' + S], dq = hp.q.angleTo(q0[k]); if (hp.fc || hp.thumbAt || dq > 0.02) bad.push(`${id}: ${S} hand not let go after it (${JSON.stringify({ fc: !!hp.fc, thumb: !!hp.thumbAt, dq })})`); });
+          if (rag.handsPre) bad.push(id + ': its hand hook left on the body');
+        }
+        pup.dispose(); step(2); return { bad, info };
+      }, ch);
+      console.log(`  ${ch}: ${JSON.stringify(r.info || {})}${r.bad.length ? ' BAD ' + r.bad.join('; ') : ''}`);
+      for (const x of r.bad) C.ok(false, `${ch}: ${x}`);
+    }
+    C.ok(!p.errors.length, 'page errors: ' + [...new Set(p.errors)].slice(0, 3).join(' | '));
+  } finally { await b.close(); }
+  return C.fails;
+}

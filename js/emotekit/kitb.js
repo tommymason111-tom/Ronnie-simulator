@@ -9,6 +9,7 @@
 //   - the emote's own FACE (the jaw, the lids, the brows: rig.js emoteFace), cleared when the emote stops
 //   - the floor under a prop (uneven ground: ragdoll.js FLOOR)
 import * as THREE from 'three';
+import { handFrame as handFrameOwn } from '../anatomy.js';
 import { FLOOR } from '../ragdoll.js';
 import { part, merge } from '../geo.js';
 import { pintRadius, PINT } from '../pint.js';
@@ -82,6 +83,7 @@ export function late(em, f) { (em.post || (em.post = [])).push(f); }
 const _q = new THREE.Quaternion(), _m = new THREE.Matrix4();
 export function handFrame(em, S, F = { wr: new THREE.Vector3(), along: new THREE.Vector3(), back: new THREE.Vector3(), x: new THREE.Vector3(), q: new THREE.Quaternion(), s: 1 }) {
   const r = em.c.rag, name = 'lArm' + S, o = em.out || {}, ax = r.handAxes && r.handAxes[name];
+  if (!em.warm && handFrameOwn(r, name, F)) return F;      // (his own hand as it is now, posed by gestures(): js/anatomy.js)
   r.wrist(name, F.wr, F.along);
   if (o.along && o.along[S]) F.along.set(...o.along[S]).normalize().applyAxisAngle(Y, r.yaw);
   if (o.back && o.back[S]) F.back.set(...o.back[S]).applyAxisAngle(Y, r.yaw);

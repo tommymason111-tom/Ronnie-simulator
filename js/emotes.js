@@ -11,9 +11,7 @@
 //   SIX SEVEN      elbows tucked in, forearms out front palms up, see-sawing ("six" right hand, "seven" left hand)
 //   BACKFLIP       crouch, jump, tucked backwards somersault, land, arms up.
 import * as THREE from 'three';
-import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
-import { clone as skelClone } from 'three/addons/utils/SkeletonUtils.js';
-import { FINGERS, BENDS } from './hands.js';
+import { HAND_SHAPES, poseHand, releaseHand, anatomy, handPoint, handQuat } from './anatomy.js';      // (each character's own hands: the one source of truth)
 import { pintModel, setPintLevel, pintRadius, PINT } from './pint.js';
 import { loadSfx } from './audio.js';
 import * as AIDAN from './emotekit/aidan.js';      // (group B's characters' emotes: Aidan O)
@@ -77,47 +75,11 @@ const HANDS = { ok: { curl: 0.65, mid: 0 }, peace: { curl: 1, mid: 0 }, spidey: 
 const lam = (c, extra = {}) => new THREE.MeshLambertMaterial({ color: c, ...extra });
 
 // ------------------------------------------------------------------ hands for gestures
-// The scanned models' fingers are joined together (no gaps between them), so bending them leaves stretched skin.
-// For a gesture (a fist, the middle finger, palms up...) the character's hand is swapped for a fully jointed hand
-// (every finger bone), coloured to match their own skin from their model, at their wrist, for as long as the gesture.
-const HAND_SRC = {}; const loadHand = (side) => HAND_SRC[side] || (HAND_SRC[side] = new GLTFLoader().loadAsync(`./assets/hands/${side}.glb`).then(g => g.scene).catch(e => { console.warn('hand', e); return null; }));
-loadHand('left'); loadHand('right');
-// per hand shape, how far each finger curls (0 straight .. 1 a tight fist)
-const CURLS = {
-  fist: { thumb: 0.8, index: 1, middle: 1, ring: 1, pinky: 1 },
-  finger: { thumb: 0.85, index: 1, middle: 0, ring: 1, pinky: 1 },
-  palm: { thumb: 0.15, index: 0.08, middle: 0.06, ring: 0.1, pinky: 0.14 },
-  goggle: { thumb: 0.45, index: 0.62, middle: 0.2, ring: 0.18, pinky: 0.15 },
-  grip: { thumb: 0.6, index: 0.7, middle: 0.72, ring: 0.75, pinky: 0.78 },
-  glass: { thumb: 0.42, index: 0.4, middle: 0.43, ring: 0.47, pinky: 0.52 },      // (round a pint glass: fingers wrapped round the side, the thumb across the other way)
-  open: { thumb: 0.15, index: 0.1, middle: 0.12, ring: 0.14, pinky: 0.16 },
-  point: { thumb: 0.8, index: 0, middle: 1, ring: 1, pinky: 1 },
-  spidey: { thumb: 0.1, index: 0, middle: 1, ring: 1, pinky: 0 },
-  peace: { thumb: 0.9, index: 0, middle: 0, ring: 1, pinky: 1 },
-  ok: { thumb: 0.8, index: 0.95, middle: 0.04, ring: 0.06, pinky: 0.1 },      // (the OK sign: thumb and first finger touching in a ring, the other three up)
-};
-class ModelHand {
-  constructor(side, color, scene) {
-    this.side = side; this.root = new THREE.Group(); this.root.visible = false; scene.add(this.root); this.ready = false;
-    loadHand(side).then(src => { if (!src) return; const m = skelClone(src); m.traverse(o => { if (o.isMesh) { o.frustumCulled = false; o.material = new THREE.MeshLambertMaterial({ color, emissive: new THREE.Color(color).multiplyScalar(0.18) }); } });
-      this.bones = {}; for (const ch of Object.values(FINGERS)) for (const n of ch) this.bones[n] = m.getObjectByName(n); this.wrist = m.getObjectByName('wrist');
-      this.rest = {}; for (const [n, b] of Object.entries(this.bones)) this.rest[n] = { p: b.position.clone(), q: b.quaternion.clone() };
-      m.updateMatrixWorld(true); this.wristInv = this.wrist.matrixWorld.clone().invert(); this.model = m; m.matrixAutoUpdate = false; this.root.add(m); this.ready = true; });
-  }
-  pose(curl) {
-    if (!this.ready) return; const ax = new THREE.Vector3(), q = new THREE.Quaternion();
-    for (const [f, chain] of Object.entries(FINGERS)) { const c = THREE.MathUtils.clamp(curl[f] ?? 0, 0, 1), P = chain.map(n => this.rest[n].p.clone()), Q = chain.map(n => this.rest[n].q.clone());
-      for (const [j, full] of BENDS[f]) { ax.set(1, 0, 0).applyQuaternion(Q[j]); q.setFromAxisAngle(ax, -full * c); for (let k = j + 1; k < chain.length; k++) P[k].sub(P[j]).applyQuaternion(q).add(P[j]); for (let k = j; k < chain.length; k++) Q[k].premultiply(q); }
-      chain.forEach((n, i) => { this.bones[n].position.copy(P[i]); this.bones[n].quaternion.copy(Q[i]); }); }
-  }
-  // the wrist at `at`, fingers pointing along `along`, the back of the hand towards `back`
-  place(at, along, back, scale) {
-    if (!this.ready) return; const z = along.clone().negate().normalize(), y = back.clone().addScaledVector(z, -back.dot(z)); if (y.lengthSq() < 1e-6) y.set(0, 1, 0).addScaledVector(z, -z.y); y.normalize();
-    const x = new THREE.Vector3().crossVectors(y, z), m = new THREE.Matrix4().makeBasis(x, y, z).setPosition(at); m.scale(new THREE.Vector3(scale, scale, scale));
-    this.model.matrix.copy(m).multiply(this.wristInv); this.model.matrixWorldNeedsUpdate = true;
-  }
-  dispose() { this.root.parent && this.root.parent.remove(this.root); }
-}
+// A gesture (a fist, the middle finger, palms up, a can held...) is made with the character's OWN hand: its own fingers
+// curled on their own joints and the hand turned at its own wrist, the forearm rolling for what a wrist can't
+// (js/anatomy.js poseHand; CHARACTER_ANIMATION_STANDARDS.md). Nothing is swapped in for it.
+// per hand shape, how far each finger curls (0 straight .. 1 a tight fist): js/anatomy.js
+const CURLS = HAND_SHAPES;
 // the colour of a character's skin, from their own model's texture round the hands
 function skinColour(rag) {
   if (rag._skinCol) return rag._skinCol; let col = new THREE.Color(0xe2b08c);
@@ -177,7 +139,7 @@ export function warmEmotes(ms = 1) {
   if (!warmQ.size) return !(emoteStats.ready = true);
   for (const ep of warmQ) {
     const r = ep.c && ep.c.rag; if (!r || !r.mesh || !r.pose) continue;
-    if (!ep.mh && r.handPose) { ep.makeHands(); if (performance.now() - t0 > ms) { emoteStats.warmMs += performance.now() - t0; return true; } }
+    if (r.handPose && !ep.anat) { ep.anat = anatomy(r); if (performance.now() - t0 > ms) { emoteStats.warmMs += performance.now() - t0; return true; } }      // (his hands measured once: js/anatomy.js)
     const list = ep.char ? (CHAR_EMOTES[ep.char] || []).concat(EMOTES) : []; ep.warmed = ep.warmed || new Set();      // (a body that plays one thing (Tommy's ball throw): its hands only)
     for (const em of list) { if (ep.id === em.id || ep.warmed.has(em.id)) continue;
       const g = ep.warming && ep.warming.id === em.id ? ep.warming.g : (ep.warming = { id: em.id, g: harvest(ep, em.id) }).g;
@@ -195,8 +157,8 @@ export class EmotePlayer {
   start(id) { const e = emoteInfo(id); if (!e) return; if (this.id) this.stop(); this.id = this.lastId = id; loadSfx('em_' + id, ...Object.keys(EM_SHARED).filter(k => k.startsWith(id + '_')).map(k => EM_SHARED[k])); this.dur = e.dur; this.t = 0; this.lastBeat = -1; this.marks = {}; this.tblAt = null; }
   stop() { this.id = null; this.glasses = this.post = null; this.hide(); this.clearProps(); this.unstretch(); if (this.undo) { for (const f of this.undo) try { f(); } catch (e) {} this.undo = null; } }
   onStop(f) { (this.undo || (this.undo = [])).push(f); }
-  hide() { this.hideHands(); const r = this.c.rag; if (r.handHide) r.handHide.lArmL = r.handHide.lArmR = false; if (r.handPose) for (const k in r.handPose) { r.handPose[k].curl = 0; r.handPose[k].mid = 0; r.handPose[k].q.identity(); } }
-  dispose() { this.stop(); warmQ.delete(this); if (this.spare) { for (const p of this.spare.values()) dropProp(p); this.spare = null; } if (this.mh) { this.mh.L.dispose(); this.mh.R.dispose(); this.mh = null; } }
+  hide() { const r = this.c.rag; if (r.handsPre === this._pre) r.handsPre = null; if (r.handPose) for (const k in r.handPose) releaseHand(r, k); }
+  dispose() { this.stop(); warmQ.delete(this); if (this.spare) { for (const p of this.spare.values()) dropProp(p); this.spare = null; } }
   clearProps() { this.holding = null; const used = Object.keys(this.props).length; for (const k in this.props) { const p = this.props[k]; this.scene.remove(p); p.removeFromParent(); dropProp(p); } this.props = {};
     if (used && this.warmed) this.warmed.delete(this.lastId); }      // (and this emote's props made again, in spare moments, for next time: warmEmotes)
   unstretch() { const r = this.c.rag; r.stretchS = null; r.applyScale && r.applyScale(); }
@@ -211,7 +173,7 @@ export class EmotePlayer {
   // put a prop in a hand (it sits in the palm, lined up with the forearm)
   inHand(p, S, off = [0, 0, 0], rot = null) { (this.holding || (this.holding = new Map())).set(p, [S, off, rot]); this.placeInHand(p, S, off, rot); }
   placeInHand(p, S, off = [0, 0, 0], rot = null) {
-    const r = this.c.rag, name = 'lArm' + S; r.grip(name, p.position); r.partQuat(name, p.quaternion);
+    const r = this.c.rag, name = 'lArm' + S; if (r.handC && r.handC[name]) handPoint(r, name, r.handC[name], p.position); else r.grip(name, p.position); handQuat(r, name, p.quaternion);      // (on his own hand, as it's turned at the wrist)
     if (off[0] || off[1] || off[2]) p.position.add(_v.set(...off).multiplyScalar(this.kH).applyQuaternion(p.quaternion));
     if (rot) p.quaternion.multiply(_q.setFromEuler(new THREE.Euler(...rot)));
   }
@@ -225,7 +187,7 @@ export class EmotePlayer {
   // where the glass and the hand go, from the wrist (after the body has moved): the glass's axis is upright (tipped back
   // to the mouth as it drinks), the palm faces in towards the glass, the fingers point round it
   glassFrame(S, gl) {
-    const r = this.c.rag, kH = this.kH, wr = r.wrist('lArm' + S, new THREE.Vector3(), new THREE.Vector3());
+    const r = this.c.rag, kH = this.kH, An = anatomy(r), H = An && An.hands[S], wr = H ? handPoint(r, 'lArm' + S, H.wrist, new THREE.Vector3()) : r.wrist('lArm' + S, new THREE.Vector3(), new THREE.Vector3());      // (his own wrist)
     const yaw = r.yaw, fwd = new THREE.Vector3(Math.sin(yaw), 0, Math.cos(yaw)), left = new THREE.Vector3(Math.cos(yaw), 0, -Math.sin(yaw)), inw = S === 'R' ? 1 : -1;
     const A = new THREE.Vector3(0, Math.cos(gl.tilt), 0).addScaledVector(fwd, -Math.sin(gl.tilt)).normalize();
     // the glass sits in from the hand and forwards; coming up to drink, it goes towards the mouth
@@ -262,37 +224,32 @@ export class EmotePlayer {
     // stretched tall (and thin), from the floor up
     if (out.stretch) { r.stretchS = [1 + (out.stretch[1] - 1) * w, 1 + (out.stretch[0] - 1) * w]; r.applyScale(); } else this.unstretch();
     this.out = out;
+    if (!vr || out.full) r.handsPre = this._pre || (this._pre = () => { if (this.id && this.out) this.gestures(this.out, this.w); });      // (his hands, as the body's placed: gestures)
     return w;
   }
   // after the body has moved this frame: the hands (the model's own fingers), and any props
   place() { if (this.id && this.c.prop && this.c.prop.visible) { const pr = this.c.prop; pr.visible = false; this.onStop(() => { pr.visible = true; }); }      // (their usual pint / phone / rod is put away for the emote)
     if (this.id && this.c.reelLine) this.c.reelLine.visible = false;
-    if (this.id && this.out) { this.gestures(this.out, this.w); if (this.holding) for (const [p, [S, off, rot]] of this.holding) if (p.visible && p.parent) this.placeInHand(p, S, off, rot); this.placeGlasses(); if (this.post) for (const f of this.post) f(); this.drawProps(); } }
+    if (this.id && this.out) { if (this.holding) for (const [p, [S, off, rot]] of this.holding) if (p.visible && p.parent) this.placeInHand(p, S, off, rot); this.placeGlasses(); if (this.post) for (const f of this.post) f(); this.drawProps(); } }
   // a body drawn bigger (a player's stage, a stretch): the props move out with it and grow to match (undone next frame)
   drawProps() { const r = this.c.rag, g = r.group; if (!g || (g.scale.x === 1 && g.scale.y === 1)) return; const k = (g.scale.x + g.scale.y) / 2;
     for (const key in this.props) { const p = this.props[key], u = p.userData; u.rawP = p.position.clone(); u.rawS = p.scale.clone(); r.drawn(p.position); p.scale.multiplyScalar(k); } }      // (held things follow the hand after it's moved: no lagging behind)
+  // his own hands' shapes and turns this frame (out.hand / out.along / out.back, a held pint's frame): run by the body's
+  // own placing (ragdoll.js sync -> rag.handsPre), once the arms' final turns are known and before the hands go on them
   gestures(out, w) {
     const r = this.c.rag; if (!r.handPose) return;
-    if (!this.mh) { this.makeHands(); emoteStats.hands++; }
     for (const S of ['L', 'R']) {
-      const name = 'lArm' + S, hp = r.handPose[name], ax = r.handAxes && r.handAxes[name], mh = this.mh[S]; if (!hp || !ax) continue;
-      hp.curl = 0; hp.mid = 0; hp.q.identity();             // (the scanned fingers are never bent: no stretched skin)
+      const name = 'lArm' + S, hp = r.handPose[name]; if (!hp || !r.handAxes || !r.handAxes[name]) continue;
       const gl = this.glasses && this.glasses.get(S); if (gl) this.glassFrame(S, gl);
-      const kind = gl ? 'glass' : out.hand && out.hand[S], swap = !!kind && kind !== 'open' && w > 0.25 && mh.ready && !this.c.down;
-      mh.root.visible = swap; if (r.handHide) r.handHide[name] = swap;
-      if (!swap) continue;
-      const wr = new THREE.Vector3(), dir = new THREE.Vector3(); r.wrist(name, wr, dir);
-      const wantA = out.along && out.along[S]; if (wantA) dir.set(...wantA).normalize().applyAxisAngle(Y, r.yaw);      // (fingers aimed on their own, not just carrying on from the forearm)
-      if (gl) dir.copy(gl.along);
-      const fq = r.partQuat(name, new THREE.Quaternion());
-      const want = out.back && out.back[S], back = gl ? gl.palm.clone().negate() : want ? new THREE.Vector3(...want).applyAxisAngle(Y, r.yaw) : ax.palm.clone().negate().applyQuaternion(fq);
-      const g = r.group, gk = g ? (g.scale.x + g.scale.y) / 2 : 1; r.drawn(wr);
-      mh.pose(typeof kind === 'object' ? kind : CURLS[kind] || CURLS.open); mh.place(wr, dir, back, this.kH * 1.02 * gk);      // (a shape by name, or a prop's own curls: emotekit/)
+      const kind = gl ? 'glass' : out.hand && out.hand[S];
+      if (!kind || this.c.down) { if (hp.ownPose) releaseHand(r, name); continue; }
+      const wantA = out.along && out.along[S], wantB = out.back && out.back[S];
+      const along = gl ? gl.along : wantA ? _v2.set(...wantA).normalize().applyAxisAngle(Y, r.yaw) : null;
+      const back = gl ? _v3.copy(gl.palm).negate() : wantB ? _v3.set(...wantB).applyAxisAngle(Y, r.yaw) : null;
+      poseHand(r, name, typeof kind === 'object' ? kind : CURLS[kind] || CURLS.open, w, along, back);      // (a shape by name, or a prop's own curls: emotekit/)
     }
   }
   skin() { return skinColour(this.c.rag); }      // (the colour of his skin, off his texture: emotekit/ uses it)
-  makeHands() { const col = skinColour(this.c.rag); this.mh = { L: new ModelHand('left', col, this.scene), R: new ModelHand('right', col, this.scene) }; }
-  hideHands() { if (this.mh) for (const S of ['L', 'R']) this.mh[S].root.visible = false; }
 
   // ================================================================ DEFAULT EMOTES
   finger(t) { return SHARED.finger(this, t); }      // (everyone's four: emotekit/shared.js)
@@ -348,44 +305,8 @@ export class EmotePlayer {
   splitg(t) { return AIDAN.splitg(this, t); }
   // ---- IAN: flipping burgers on the barbecue with his spatula
   flip(t) { return IAN.flip(this, t); }
-  // ---- HARRY: SWIPE RIGHT on his phone, again and again
-  swipe(t) {
-    // SWIPE RIGHT on every single one: the phone flat on his left palm, the screen to his face; his right forefinger lands
-    // on the card, drags it off to the right (it tilts, LIKE stamps on it, a heart pops up off the phone), lifts, comes
-    // back for the next. Four yeses, it buzzes: IT'S A MATCH. He turns it round to show you and pumps his fist.
-    // (A dating app of the game's own: lovebug)
-    const r = this.c.rag, P = r.pose, kH = this.kH, fy = KC.floorY(this), T0 = 0.4, CY = 0.66, TM = T0 + 4 * CY;      // (TM: the match; fy: the floor under him)
-    const n = Math.max(0, Math.min(3, Math.floor((t - T0) / CY))), cyc = t < T0 ? 0 : t >= TM ? 1 : ((t - T0) / CY) % 1;
-    const down = ramp(cyc, 0.0, 0.14), k = t < T0 ? 0 : ss(clamp01((cyc - 0.14) / 0.42)), lift = ramp(cyc, 0.56, 0.7);
-    const show = ss(clamp01((t - TM - 0.25) / 0.4)), buzz = t > TM && t < TM + 0.3 ? Math.sin(t * 95) * (1 - (t - TM) / 0.3) : 0;
-    const ph = this.prop('phone', HK.harryPhone);
-    // his left hand up in front of his chest, the palm (and the screen) to his eyes; at the match, up by his face and
-    // turned round to you (the forearm turned about its own length, the phone upright on the palm)
-    this.reachTo('L', this.L(0.06 + 0.12 * show, 1.24 + 0.2 * show + 0.006 * buzz, 0.3 + 0.08 * show).setY(fy + (1.24 + 0.2 * show + 0.006 * buzz) * kH), 0.07 * kH, { hint: [0.5 + 0.4 * show, 1 - 0.3 * show] });
-    KC.palmTo(r, 'L', new THREE.Vector3(-0.13 * (1 - show), 0.86 - 0.6 * show, -0.5 + 1.45 * show));
-    this.legsStand(0.1); P.pelvis.setFromAxisAngle(Z, 0.025 * Math.sin(t * 1.4));
-    P.head.setFromAxisAngle(X, (0.52 + 0.06 * Math.sin(Math.min(1, cyc / 0.6) * Math.PI) * (t > T0 && t < TM ? 1 : 0)) * (1 - show) - 0.04 * show)
-      .multiply(_q.setFromAxisAngle(Y, 0.22 * show)).multiply(_q.setFromAxisAngle(Z, -0.1 * show));
-    P.chest.setFromAxisAngle(X, 0.06 * (1 - show) - 0.04 * show).multiply(_q.setFromAxisAngle(Y, 0.12 * show));
-    KC.hold(this, ph, 'L', HK.PHONE_HOLD.at, HK.PHONE_HOLD.rot);
-    HK.phonePose(ph, n, k, ramp(t, TM - 0.05, TM + 0.2));
-    // his right forefinger: down on the card's left, across to the right, up and back (the phone's own frame); at the
-    // match a fist, pumped twice
-    ph.updateMatrixWorld(true);
-    const fx = -0.016 + 0.036 * k, fz = 0.004 + 0.035 * (1 - down) + 0.04 * lift, tgt = ph.localToWorld(new THREE.Vector3(fx, -0.004, fz));
-    const pump = Math.abs(Math.sin(clamp01((t - TM - 0.55) / 0.7) * Math.PI * 2));
-    if (show > 0) tgt.lerp(this.L(-0.3, 1.2 + 0.13 * pump, 0.22).setY(fy + (1.2 + 0.13 * pump) * kH), show);
-    this.reachTo('R', tgt, show > 0.5 ? 0.06 * kH : 0, { hint: [0.9, 0.6] });
-    // a heart off the phone with every swipe; a burst of them at the match
-    const pp = ph.getWorldPosition(new THREE.Vector3()), hp = this.prop('swh', HK.heartSprite), u = clamp01((cyc - 0.5) / 0.5);
-    hp.visible = t > T0 && t < TM && u > 0; hp.position.copy(pp).add(new THREE.Vector3(0.03 * kH, (0.06 + 0.32 * u) * kH, 0)); hp.scale.setScalar((0.05 + 0.03 * u) * kH); hp.material.opacity = 1 - u * u;
-    for (let i = 0; i < 5; i++) { const h = this.prop('swm' + i, HK.heartSprite), v = clamp01((t - TM - 0.1 - i * 0.08) / 0.9);
-      h.visible = v > 0 && v < 1; h.position.copy(pp).add(new THREE.Vector3(Math.sin(i * 2.4) * 0.3 * v * kH, (0.08 + 0.55 * v) * kH, Math.cos(i * 1.7) * 0.12 * v * kH));
-      h.scale.setScalar((0.06 + 0.04 * v) * kH); h.material.opacity = 1 - v * v; }
-    if (t > T0 && t < TM) this.at(t, T0 + n * CY + 0.5, 'y' + n, () => this.say(['YES! ', 'YES.', 'OBVIOUSLY YES', 'YES YES YES'][n], null, 'ding'));
-    this.at(t, TM + 0.05, 'm', () => this.say('IT\'S A MATCH!', null, 'cheer'));
-    return { hand: { L: KC.CURL.flat, R: show > 0.5 ? 'fist' : 'point' } };
-  }
+  // ---- HARRY: SWIPE RIGHT on his phone, his thumb swiping card after card (emotekit/harry.js)
+  swipe(t) { return HK.swipe(this, t); }
   // ---- HARRY'S VAN: his van screeches up (HARRY'S CANDY down the side, a lad from the shop at the wheel), the sliding
   // door rolls back, and his five kids, huddled behind him, peel off one at a time, run to it, climb in and sit in a row
   // on the bench, waving. The door slams, he waves them off, the van roars away.

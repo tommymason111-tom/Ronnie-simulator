@@ -9,7 +9,9 @@ import * as THREE from 'three';
 import { mergeGeometries, mergeVertices } from 'three/addons/utils/BufferGeometryUtils.js';
 import { folk } from './folk.js';
 import * as K from './kitb.js';      // (legs and arms worked back from where the feet and hands go: the date's stroll)
-import { handFrame, late } from './kitc.js';
+import { handFrame, late, floorY } from './kitc.js';
+import { hold as gripHold } from './common.js';      // (a thing held in his own hand, the fingers fitted round it: js/grips.js)
+import { thumbOn } from '../anatomy.js';
 import { nearRoom, boxGrid, hit, anyHit, clearRun, level, floorAt, walkField, pathLen, alongPath, pathAt, angLerp } from './space.js';
 export { pathLen, alongPath };
 export { pathAt, angLerp };
@@ -673,3 +675,50 @@ export function date(em, t) {
   em.at(t, 0.6, 'a', () => em.say(' DATE NIGHT ')); em.at(t, 3.2, 'b', () => em.say('BEST DATE I\'VE HAD ALL YEAR'));
   return out;
 }
+
+// ---------------------------------------------------------------- SWIPE RIGHT (2.31.346, remade for the owner's anatomy brief)
+// Swiping on a dating app, as anyone does it: the phone held in his right hand (the back on his fingers, gripped round
+// its sides: js/grips.js 'phoneb', its screen turned to his eyes), his head down to it, and his right THUMB swiping each
+// card off to the right (swung across the screen at its root: anatomy.js thumbOn). His left arm hangs easy. Four yeses,
+// it buzzes: IT'S A MATCH. He turns the phone round to show you and pumps his left fist.
+const _sw = new THREE.Vector3(), _sw2 = new THREE.Vector3();
+const lerpN = (a, b, k) => a + (b - a) * k, rampN = (t, a, b) => smooth((t - a) / (b - a));
+export function swipe(em, t) {
+  const r = em.c.rag, P = r.pose, kH = em.kH, warm = em.warm, fy = floorY(em), T0 = 0.55, CY = 0.6, TM = T0 + 4 * CY;      // (TM: the match)
+  const out = rampN(t, 0.05, 0.5), n = Math.max(0, Math.min(3, Math.floor((t - T0) / CY))), cyc = t < T0 ? 0 : t >= TM ? 1 : ((t - T0) / CY) % 1;
+  const land = rampN(cyc, 0.0, 0.12), k = t < T0 ? 0 : smooth((cyc - 0.12) / 0.43), lift = rampN(cyc, 0.55, 0.68) * (1 - rampN(cyc, 0.88, 1));
+  const show = smooth((t - TM - 0.2) / 0.45), buzz = t > TM && t < TM + 0.3 ? Math.sin(t * 95) * (1 - (t - TM) / 0.3) : 0;
+  const pump = t > TM + 0.5 ? Math.abs(Math.sin(Math.min(1, (t - TM - 0.5) / 0.8) * Math.PI * 2)) : 0, fist = rampN(t, TM + 0.35, TM + 0.55);
+  const ph = em.prop('phone', harryPhone);
+  // the phone: from his side up to in front of his chest, screen to his eyes; at the match up by his shoulder, turned to you
+  const hy = lerpN(0.86, 1.16, out) + 0.13 * show + 0.004 * buzz, at = em.L(lerpN(-0.2, -0.08, out) - 0.08 * show, 0, lerpN(0.1, 0.3, out) + 0.14 * show, _sw).setY(fy + hy * kH);
+  em.reachTo('R', at, 0.075 * kH, { hint: [0.55 + 0.3 * show, 0.9 - 0.4 * show] });
+  // his left arm: easy by his side, then the fist pumped up by his shoulder
+  em.standArms('L', 1, [0.13, -1, 0.04], [0.1, -1, 0.22]);
+  if (fist > 0) { const kL = em.reachTo('L', em.L(0.2, 0, 0.2, _sw2).setY(fy + (1.24 + 0.12 * pump) * kH), 0.05 * kH, { hint: [0.35, 1], get: true }); if (kL) { const r0 = r.pose.uArmL.clone(), l0 = r.pose.lArmL.clone(); r.aim('uArmL', ...kL[0]); r.aim('lArmL', ...kL[1]); r.pose.uArmL.copy(r0.slerp(r.pose.uArmL, fist)); r.pose.lArmL.copy(l0.slerp(r.pose.lArmL, fist)); } }
+  em.legsStand(0.1); P.pelvis.setFromAxisAngle(Z3, 0.02 * Math.sin(t * 1.4));
+  P.head.setFromAxisAngle(X3, (0.5 + 0.05 * Math.sin(Math.min(1, cyc / 0.6) * Math.PI) * (t > T0 && t < TM ? 1 : 0)) * out * (1 - show) - 0.04 * show)
+    .multiply(_swq.setFromAxisAngle(Y3, -0.18 * show)).multiply(_swq2.setFromAxisAngle(Z3, 0.08 * show));
+  P.chest.setFromAxisAngle(X3, 0.07 * out * (1 - show) - 0.03 * show).multiply(_swq.setFromAxisAngle(Y3, -0.1 * show));
+  if (!warm) {
+    const eyes = em.c.headPos(new THREE.Vector3()), you = em.L(-0.2, 0, 1.6, new THREE.Vector3()).setY(fy + 1.5 * kH);
+    gripHold(em, 'R', ph, 'phoneb', { key: 'phoneb#harry', aim: { at: eyes.lerp(you, show), axis: '+z' } });
+    // his thumb: down on the card's left, across to the right with it, lifted off, back for the next; off the screen at
+    // the match (a point on the phone's own screen, +z out of it, x to its right: harryPhone)
+    const on = (t > T0 && t < TM ? 1 : 0) * land * (1 - lift), sw = em._swAt || (em._swAt = new THREE.Vector3());
+    sw.set(lerpN(-0.016, 0.022, k), -0.02 + 0.006 * k, PH.d / 2 + 0.004 + 0.018 * (1 - on));
+    thumbOn(r, 'lArmR', sw, out * (1 - show));
+    if (!em._swOff) { em._swOff = true; em.onStop(() => { thumbOn(r, 'lArmR', null); em._swOff = false; }); }
+  }
+  phonePose(ph, n, k, rampN(t, TM - 0.05, TM + 0.2));
+  // a heart off the phone with every swipe; a burst of them at the match
+  const pp = ph.getWorldPosition(new THREE.Vector3()), hp = em.prop('swh', heartSprite), u = Math.max(0, Math.min(1, (cyc - 0.5) / 0.5));
+  hp.visible = t > T0 && t < TM && u > 0; hp.position.copy(pp).add(_sw.set(0.03 * kH, (0.06 + 0.32 * u) * kH, 0)); hp.scale.setScalar((0.05 + 0.03 * u) * kH); hp.material.opacity = 1 - u * u;
+  for (let i = 0; i < 5; i++) { const h = em.prop('swm' + i, heartSprite), v = Math.max(0, Math.min(1, (t - TM - 0.1 - i * 0.08) / 0.9));
+    h.visible = v > 0 && v < 1; h.position.copy(pp).add(_sw.set(Math.sin(i * 2.4) * 0.3 * v * kH, (0.08 + 0.55 * v) * kH, Math.cos(i * 1.7) * 0.12 * v * kH));
+    h.scale.setScalar((0.06 + 0.04 * v) * kH); h.material.opacity = 1 - v * v; }
+  if (t > T0 && t < TM) em.at(t, T0 + n * CY + 0.5, 'y' + n, () => em.say(['YES! ', 'YES.', 'OBVIOUSLY YES', 'YES YES YES'][n], null, 'ding'));
+  em.at(t, TM + 0.05, 'm', () => em.say('IT\'S A MATCH!', null, 'cheer'));
+  return fist > 0.3 ? { hand: { L: 'fist' }, along: { L: [0.1, 1, 0.15] }, back: { L: [0.35, 0, 1] } } : { hand: { L: { thumb: 0.2, index: 0.28, middle: 0.32, ring: 0.36, pinky: 0.4 } } };      // (the pumped fist: knuckles up, its back out to you)
+}
+const X3 = new THREE.Vector3(1, 0, 0), Y3 = new THREE.Vector3(0, 1, 0), Z3 = new THREE.Vector3(0, 0, 1), _swq = new THREE.Quaternion(), _swq2 = new THREE.Quaternion();

@@ -9,6 +9,7 @@
 //   - a hand put so a point of what it holds lands on a spot, turned a given way - gripTo(); round a stick (a rod, a
 //     spatula, a scarf's end) with the wrist hardly bent - stickHand(); the stick's own turn in that hand - STICK_R
 import * as THREE from 'three';
+import { handFrame as handFrameOwn } from '../anatomy.js';
 import { floorAt } from './space.js';
 
 const Y = new THREE.Vector3(0, 1, 0), _q = new THREE.Quaternion(), _m = new THREE.Matrix4(), _e = new THREE.Euler();
@@ -23,6 +24,7 @@ export function late(em, f) { (em.post || (em.post = [])).push(f); }
 // of the hand (back: +y, so the palm is -y), across the knuckles (x: the left hand's thumb on +x, the right's on -x)
 export function handFrame(em, S, F = { wr: new THREE.Vector3(), along: new THREE.Vector3(), back: new THREE.Vector3(), x: new THREE.Vector3(), q: new THREE.Quaternion(), s: 1 }) {
   const r = em.c.rag, name = 'lArm' + S, o = em.out || {}, ax = r.handAxes && r.handAxes[name];
+  if (!em.warm && handFrameOwn(r, name, F)) return F;      // (his own hand as it is now, posed by gestures(): js/anatomy.js)
   r.wrist(name, F.wr, F.along);
   if (o.along && o.along[S]) F.along.set(...o.along[S]).normalize().applyAxisAngle(Y, r.yaw);
   if (o.back && o.back[S]) F.back.set(...o.back[S]).applyAxisAngle(Y, r.yaw);
