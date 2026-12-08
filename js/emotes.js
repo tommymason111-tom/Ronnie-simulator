@@ -197,7 +197,7 @@ export class EmotePlayer {
   onStop(f) { (this.undo || (this.undo = [])).push(f); }
   hide() { this.hideHands(); const r = this.c.rag; if (r.handHide) r.handHide.lArmL = r.handHide.lArmR = false; if (r.handPose) for (const k in r.handPose) { r.handPose[k].curl = 0; r.handPose[k].mid = 0; r.handPose[k].q.identity(); } }
   dispose() { this.stop(); warmQ.delete(this); if (this.spare) { for (const p of this.spare.values()) dropProp(p); this.spare = null; } if (this.mh) { this.mh.L.dispose(); this.mh.R.dispose(); this.mh = null; } }
-  clearProps() { this.holding = null; const used = Object.keys(this.props).length; for (const k in this.props) { const p = this.props[k]; this.scene.remove(p); dropProp(p); } this.props = {};
+  clearProps() { this.holding = null; const used = Object.keys(this.props).length; for (const k in this.props) { const p = this.props[k]; this.scene.remove(p); p.removeFromParent(); dropProp(p); } this.props = {};
     if (used && this.warmed) this.warmed.delete(this.lastId); }      // (and this emote's props made again, in spare moments, for next time: warmEmotes)
   unstretch() { const r = this.c.rag; r.stretchS = null; r.applyScale && r.applyScale(); }
   // once per emote: fire a word / sound at a moment
