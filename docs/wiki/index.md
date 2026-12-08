@@ -2,6 +2,8 @@
 
 Dated history, not a description of the present: every claim has a date or a commit. Sources (agent reports, commits) are cited, never copied. One page per decision, recurring problem or preference.
 
+**Start here for the current state:** [../../DEVELOPMENT_STATUS.md](../../DEVELOPMENT_STATUS.md), the master task list (in progress, awaiting the owner, done, known issues, next).
+
 ## Owner's decisions and preferences
 - [decisions.md](decisions.md): the owner's calls (looks, sounds, voices, rules), dated.
 
