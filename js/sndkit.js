@@ -1,5 +1,5 @@
 // SEARCH AND DESTROY: the kit. The guns (stats, their 3D models in working parts, the hands that hold them, their
-// pictures for the shop), the pick-ups (ammo, food that heals, armour, the perks), the bomb (THE BOMB), the A and B
+// pictures for the shop), the pick-ups (the ammo box and the health kit), the bomb (THE BOMB), the A and B
 // site markers and their props, the effects' little pictures, and where everything is on each of the three big maps.
 // The game itself is in snd.js (the gun handling in sndguns.js, the effects in sndfx.js, the screens in sndui.js).
 // Every model is the game's own coloured pieces merged into meshes with vertex colours (the furniture's materials), so
@@ -87,8 +87,8 @@ export const FREE_GUN = 'ketchup';
 export const EFF_RANGE = { PISTOL: 25, SMG: 30, 'CLOSE RANGE': 12, RIFLE: 45, HEAVY: 35, SNIPER: Infinity };
 export const effRange = (G) => EFF_RANGE[G.type] ?? 40;
 export const falloff = (G, d) => { const [a, b, k] = G.fall || [G.range * 0.5, G.range, 0.5], base = d <= a ? 1 : d >= b ? k : 1 - (1 - k) * (d - a) / (b - a), R = effRange(G); return d <= R ? base : base * Math.max(0.04, 1 - (d - R) / (R * 0.5)); };
-// the most a hit can do (the host's sanity check): every pellet in the head with the hot sauce perk
-export const maxHit = (G) => Math.max(G.dmg * G.pellets * Math.max(G.hs, 1), G.proj && G.proj.sdmg ? G.dmg + G.proj.sdmg : 0) * 1.5 + 1;
+// the most a hit can do (the host's sanity check): every pellet in the head
+export const maxHit = (G) => Math.max(G.dmg * G.pellets * Math.max(G.hs, 1), G.proj && G.proj.sdmg ? G.dmg + G.proj.sdmg : 0) + 1;
 export const money = (n) => '£' + Math.round(n).toLocaleString('en-GB');
 // how a gun rates in the shop (0..1 bars)
 export function gunBars(g) {
@@ -97,24 +97,15 @@ export function gunBars(g) {
 }
 
 // ------------------------------------------------------------------ the pick-ups
-// heal: health back (food: eating heals), ar: armour, perk: a timed (t seconds) or whole-round (t: 0) boost
+// only two (the owner's call, 2.31.377): the ammo box and the health kit (heal: health back; FOOD WEAPONS on, a burger: eating heals)
 export const PICKS = Object.assign(Object.create(null), {
   ammo:    { name: 'AMMO BOX', icon: '\uE076', col: 0xffd400, hex: '#f0b440', line: 'Full reserve for both guns', respawn: 30 },
   burger:  { name: 'BURGER', icon: '\uE000', col: 0x39ff14, hex: '#a8d08d', heal: 50, line: '+50 \uE028 (eating heals)', respawn: 30 },
-  kebab:   { name: 'DONER KEBAB', icon: '\uE03E', col: 0x39ff14, hex: '#a8d08d', heal: 100, line: '+100 \uE028 (the big heal)', respawn: 45 },
-  armour:  { name: 'XXL STAB VEST', icon: '\uE00D', col: 0x4fc3ff, hex: '#4fc3ff', ar: 50, line: '+50 \uE097 armour', respawn: 40 },
-  p_reload:{ name: 'FAST HANDS', icon: '\uE00B', col: 0xff4fd8, hex: '#ff4fd8', perk: 'reload', t: 30, line: 'Reload twice as fast · 30s' },
-  p_speed: { name: 'MONSTER RUSH', icon: '\uE063', col: 0xff4fd8, hex: '#ff4fd8', perk: 'speed', t: 25, line: 'Run 30% faster · 25s' },
-  p_dmg:   { name: 'EXTRA HOT SAUCE', icon: '\uE03D', col: 0xff4fd8, hex: '#ff4fd8', perk: 'dmg', t: 20, line: '1.5x damage · 20s' },
-  p_defuse:{ name: 'BOMB SQUAD PLIERS', icon: '\uE01A', col: 0xff4fd8, hex: '#ff4fd8', perk: 'defuse', t: 0, line: 'Plant and defuse twice as fast · this round' },
-  p_ammo:  { name: 'BOTTOMLESS BAG', icon: '\uE098', col: 0xff4fd8, hex: '#ff4fd8', perk: 'ammo', t: 0, line: 'Double magazine and a refill · this round' },
 });
 export const PICK_KINDS = Object.keys(PICKS);
-export const PERKS = Object.assign(Object.create(null), { reload: ['\uE00B', 'FAST HANDS'], speed: ['\uE063', 'RUSH'], dmg: ['\uE03D', 'HOT SAUCE'], defuse: ['\uE01A', 'PLIERS'], ammo: ['\uE098', 'BOTTOMLESS'] });
-// FOOD WEAPONS off (the default): nothing food anywhere in the mode. The pick-ups' and perks' names, the teams and
-// the words for the bomb, swapped by applyGunStyle (the keys sent over the network stay the same)
-const PICK_REAL = { burger: ['HEALTH KIT', '\uE096', '+50 \uE028'], kebab: ['TRAUMA KIT', '\uE00D', '+100 \uE028 (the big heal)'], p_speed: ['ADRENALINE', '\uE063'], p_dmg: ['HOLLOW POINTS', '\uE064'], p_defuse: ['DEFUSE KIT', '\uE01A'], p_ammo: ['EXTENDED MAGS', '\uE098'] };
-const PERK_REAL = { speed: ['\uE063', 'ADRENALINE'], dmg: ['\uE064', 'HOLLOW POINTS'], defuse: ['\uE01A', 'DEFUSE KIT'], ammo: ['\uE098', 'EXT. MAGS'] };
+// FOOD WEAPONS off (the default): nothing food anywhere in the mode. The health kit's name, the teams and the words for
+// the bomb, swapped by applyGunStyle (the keys sent over the network stay the same)
+const PICK_REAL = { burger: ['HEALTH KIT', '\uE096', '+50 \uE028'] };
 export const TEAMS = { R: { col: '#ff5a3d', hex: 0xff5a3d }, B: { col: '#3da5ff', hex: 0x3da5ff } };
 const TEAM_NAMES = { food: { R: ['THE GREASY SPOONS', 'GREASY SPOONS', '\uE042'], B: ['THE SALAD DODGERS', 'SALAD DODGERS', '\uE00F'] }, real: { R: ['RED TEAM', 'RED TEAM', '\uE056'], B: ['BLUE TEAM', 'BLUE TEAM', '\uE058'] } };
 // the words: the bomb's name (THE BOMB), what it does to you, the multi-kill calls, the kill verbs
@@ -342,7 +333,6 @@ export function applyGunStyle() {
   for (const G of GUNS) { if (!G.food) G.food = { name: G.name, icon: G.icon, line: G.line, tr: G.tr, splat: G.splat }; const R = REAL[G.id];
     if (food || !R) Object.assign(G, G.food); else Object.assign(G, { name: R.name, icon: R.icon, line: R.line, tr: 0xffe08a, splat: 0x2b2b2b }); }
   for (const k in PICK_REAL) { const P = PICKS[k]; if (!P.food) P.food = { name: P.name, icon: P.icon, line: P.line }; const R = PICK_REAL[k]; Object.assign(P, food ? P.food : { name: R[0], icon: R[1], line: R[2] || P.food.line }); }
-  for (const k in PERK_REAL) { const P = PERKS[k]; if (!P.food) P.food = P.slice(); P.splice(0, 2, ...(food ? P.food : PERK_REAL[k])); }
   for (const t of ['R', 'B']) { const [name, short, ico] = TEAM_NAMES[food ? 'food' : 'real'][t]; Object.assign(TEAMS[t], { name, short, ico }); }
   for (const k in SDW) delete SDW[k]; Object.assign(SDW, food ? SDW_FOOD : SDW_REAL);
   return food;
@@ -472,50 +462,19 @@ const PICK_BUILD = {
     B(p, 0.38, 0.2, 0.24, OL, 0, 0.1, 0); B(p, 0.4, 0.04, 0.26, OD, 0, 0.215, 0); B(p, 0.3, 0.035, 0.004, YL, 0, 0.12, 0.121); B(p, 0.3, 0.035, 0.004, YL, 0, 0.12, -0.121);
     for (const s of [-1, 1]) { B(p, 0.03, 0.03, 0.1, SV, s * 0.2, 0.15, 0); for (const z of [-1, 1]) B(p, 0.03, 0.21, 0.03, OD, s * 0.18, 0.105, z * 0.11); }
     for (let i = 0; i < 5; i++) { const x = -0.12 + i * 0.06; C(p, 0.014, 0.014, 0.09, GD, x, 0.28, 0, null, 10); C(p, 0.003, 0.014, 0.03, 0xb87333, x, 0.34, 0, null, 10); } return p; },
-  // (FOOD WEAPONS off) a first-aid kit: a red case with a white cross on every side, its handle and catches; the big one
-  // a fatter green trauma bag. The food versions are the game's own burger and kebab (FOOD_PICK)
-  burger(big) { const p = [], RD = big ? 0x2e7d32 : 0xd32f2f, R2 = big ? 0x1b5e20 : 0x9a1c1c, WH = 0xfafafa, SV = 0xbfc4ca, w = big ? 0.42 : 0.36, h = big ? 0.24 : 0.2, d = big ? 0.24 : 0.16, cy = h / 2 + 0.01, c = Math.min(h, d) * 0.6, t = c * 0.32;
+  // (FOOD WEAPONS off) a first-aid kit: a red case with a white cross on every side, its handle and catches. The food
+  // version is the game's own burger (FOOD_PICK)
+  burger() { const p = [], RD = 0xd32f2f, R2 = 0x9a1c1c, WH = 0xfafafa, SV = 0xbfc4ca, w = 0.36, h = 0.2, d = 0.16, cy = h / 2 + 0.01, c = Math.min(h, d) * 0.6, t = c * 0.32;
     B(p, w, h, d, RD, 0, cy, 0); B(p, w + 0.01, 0.02, d + 0.01, R2, 0, h * 0.62, 0);      // the case, its lid line
     for (const s of [-1, 1]) { B(p, c, t, 0.006, WH, 0, cy, s * d / 2); B(p, t, c, 0.006, WH, 0, cy, s * d / 2); B(p, 0.006, t, c, WH, s * w / 2, cy, 0); B(p, 0.006, c, t, WH, s * w / 2, cy, 0);      // a white cross on every side
       B(p, 0.03, 0.02, 0.01, SV, s * w * 0.3, h * 0.62, d / 2 + 0.006); B(p, 0.025, 0.05, 0.03, R2, s * 0.07, h + 0.035, 0); }      // the catches, the handle's posts
     B(p, 0.17, 0.022, 0.03, R2, 0, h + 0.065, 0); for (const s of [-1, 1]) { B(p, c, 0.006, t, WH, s * w * 0.3, h + 0.012, 0); B(p, t, 0.006, c, WH, s * w * 0.3, h + 0.012, 0); } return p; },      // the handle, two crosses on the lid
-  kebab() { return PICK_BUILD.burger(true); },
-  armour() { const p = [], NV = 0x26324a, N2 = 0x1b2438, YL = 0xd8ff3a, SV = 0xbfc4ca;
-    B(p, 0.32, 0.38, 0.09, NV, 0, 0.26, 0); for (const s of [-1, 1]) B(p, 0.07, 0.12, 0.08, NV, s * 0.11, 0.5, 0);      // the vest, shoulders
-    B(p, 0.34, 0.05, 0.1, YL, 0, 0.32, 0); for (const s of [-1, 1]) for (const y of [0.13, 0.21]) B(p, 0.09, 0.07, 0.03, N2, s * 0.08, y, 0.055);      // a hi-vis band, pouches
-    B(p, 0.03, 0.03, 0.02, SV, 0, 0.42, 0.05); B(p, 0.12, 0.05, 0.1, N2, 0, 0.47, -0.01); return p; },
-  p_reload() { const p = [], GD = 0xffc83a, WH = 0xfffdf4, BK = 0x111111;
-    C(p, 0.11, 0.11, 0.04, GD, 0, 0.2, 0, X, 24); C(p, 0.095, 0.095, 0.042, WH, 0, 0.2, 0, X, 24); C(p, 0.02, 0.02, 0.05, GD, 0, 0.33, 0, null, 10); C(p, 0.03, 0.03, 0.02, GD, 0, 0.36, 0, null, 12);
-    B(p, 0.008, 0.07, 0.006, BK, 0, 0.23, 0.024); B(p, 0.05, 0.008, 0.006, 0xff3b3b, 0.02, 0.2, 0.024); for (let i = 0; i < 12; i++) { const a = i / 12 * Math.PI * 2; B(p, 0.006, 0.016, 0.004, BK, Math.sin(a) * 0.08, 0.2 + Math.cos(a) * 0.08, 0.023, [0, 0, -a]); } return p; },
-  p_speed() { const p = [], BK = 0x111214, GN = 0x7cff3a, SV = 0xc0c4c8;
-    C(p, 0.065, 0.065, 0.24, BK, 0, 0.16, 0, null, 20); for (const y of [0.04, 0.28]) C(p, 0.06, 0.065, 0.012, SV, 0, y, 0, null, 20); C(p, 0.012, 0.012, 0.01, SV, 0.02, 0.29, 0, null, 8);
-    for (let i = 0; i < 3; i++) B(p, 0.012, 0.16, 0.012, GN, -0.02 + i * 0.022, 0.16, 0.062, [0, 0, 0.2]);
-    B(p, 0.05, 0.11, 0.02, 0xffd400, 0.12, 0.2, 0, [0, 0, 0.4]); B(p, 0.05, 0.11, 0.02, 0xffd400, 0.14, 0.12, 0, [0, 0, 0.4]); return p; },
-  p_dmg() { const p = [], RD = 0xc62828, GN = 0x2e7d32, WH = 0xfff8e1;
-    C(p, 0.05, 0.055, 0.2, RD, 0, 0.12, 0, null, 18); S(p, 0.05, RD, 0, 0.22, 0, [1, 0.6, 1]); C(p, 0.018, 0.024, 0.08, RD, 0, 0.27, 0, null, 12); C(p, 0.02, 0.02, 0.04, GN, 0, 0.33, 0, null, 12);
-    C(p, 0.0505, 0.0555, 0.09, WH, 0, 0.12, 0, null, 18); S(p, 0.022, 0xff6d00, 0, 0.13, 0.045, [1, 1.4, 0.4]); S(p, 0.013, 0xffd400, 0, 0.12, 0.052, [1, 1.3, 0.4]); return p; },
-  p_defuse() { const p = [], RD = 0xd32f2f, MT = 0x9aa0a6, BK = 0x222222;
-    for (const s of [-1, 1]) { B(p, 0.03, 0.2, 0.025, RD, s * 0.04, 0.12, 0, [0, 0, s * 0.25]); B(p, 0.022, 0.1, 0.02, MT, -s * 0.012, 0.28, 0, [0, 0, -s * 0.2]); }
-    C(p, 0.018, 0.018, 0.035, BK, 0, 0.23, 0, X, 12); B(p, 0.02, 0.03, 0.005, 0xffd400, 0.06, 0.06, 0.014); return p; },
-  p_ammo() { const p = [], BR = 0x8a5a2e, B2 = 0x6a4020, GD = 0xd4a017;
-    B(p, 0.26, 0.3, 0.14, BR, 0, 0.17, 0); S(p, 0.13, BR, 0, 0.3, 0, [1, 0.4, 0.55]); B(p, 0.2, 0.12, 0.03, B2, 0, 0.27, 0.075); B(p, 0.16, 0.08, 0.03, B2, 0, 0.1, 0.08);
-    for (const s of [-1, 1]) B(p, 0.03, 0.3, 0.02, B2, s * 0.08, 0.18, -0.08);
-    for (let i = 0; i < 6; i++) { const x = -0.08 + i * 0.032; C(p, 0.012, 0.012, 0.1, GD, x, 0.38 + (i % 2) * 0.02, 0, null, 8); C(p, 0.002, 0.012, 0.025, 0xb87333, x, 0.445 + (i % 2) * 0.02, 0, null, 8); } return p; },
 };
-const FOOD_PICK = { burger: ['burger', 2.4], kebab: ['kebab', 2.2] };
-// (FOOD WEAPONS off) the energy can and the hot sauce bottle swapped: an adrenaline pen, a box of hollow points
-const PICK_REAL_BUILD = {
-  p_speed() { const p = [], YL = 0xffd400, BK = 0x1a1a1a, OR = 0xff6d00, GY = 0x9aa0a6;
-    C(p, 0.035, 0.035, 0.26, YL, 0, 0.2, 0, [0, 0, 0.25], 16); C(p, 0.037, 0.037, 0.06, BK, -0.03, 0.31, 0, [0, 0, 0.25], 16); C(p, 0.037, 0.037, 0.03, OR, 0.032, 0.08, 0, [0, 0, 0.25], 16);
-    B(p, 0.004, 0.12, 0.05, BK, 0.012, 0.2, 0.036, [0, 0, 0.25]); C(p, 0.005, 0.005, 0.05, GY, 0.045, 0.04, 0, [0, 0, 0.25], 6); return p; },
-  p_dmg() { const p = [], GN = 0x37474f, RD = 0xc62828, BR = 0xd4a017, CU = 0xb87333;
-    B(p, 0.28, 0.12, 0.18, GN, 0, 0.07, 0); B(p, 0.29, 0.02, 0.19, RD, 0, 0.1, 0); B(p, 0.16, 0.05, 0.004, 0xeeeeee, 0, 0.07, 0.092);
-    for (let i = 0; i < 6; i++) for (let j = 0; j < 2; j++) { const x = -0.09 + i * 0.036, z = -0.03 + j * 0.06; C(p, 0.012, 0.012, 0.06, BR, x, 0.16, z, null, 8); C(p, 0.004, 0.012, 0.02, CU, x, 0.2, z, null, 8); } return p; },
-};
+const FOOD_PICK = { burger: ['burger', 2.4] };
 // a pick-up's model: [geometry, material] pairs and how big to draw it
 export function pickModel(kind) {
   if (FOOD_PICK[kind] && foodGuns()) { const [type, s] = FOOD_PICK[kind]; let parts = null; try { parts = itemParts(type); } catch (e) { parts = null; } if (parts && parts.length) return { parts, s, lift: 0.18 }; }
-  const ps = (!foodGuns() && PICK_REAL_BUILD[kind] || PICK_BUILD[kind] || PICK_BUILD.ammo)() || PICK_BUILD.ammo(); return { parts: [[merge(ps), vcLambert]], s: 1, lift: 0.05 };
+  const ps = (PICK_BUILD[kind] || PICK_BUILD.ammo)(); return { parts: [[merge(ps), vcLambert]], s: 1, lift: 0.05 };
 }
 // the little plinth every pick-up sits on: a crate lid on a short stack of pallet boards, hazard stripes round it
 export function plinthGeo() {

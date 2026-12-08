@@ -860,7 +860,7 @@ function attackArrow() {
 }
 function hudExtras() {
   if (warm) return { chips: [{ t: net.host ? '\uE004 YOU START IT' : '\uE00B WAITING FOR THE HOST', c: net.host ? '#a8d08d' : '#f0b440', pulse: true }, { t: `\uE009 ${net.players.size + 1}`, c: '#9fd8ff' }] };
-  const d = director; if (d.snd && !window.__devMode && !window.__devPending) return d.snd.hudExtras();      // (SEARCH AND DESTROY: health, armour, ammo, perks with their timers; a guest's too)
+  const d = director; if (d.snd && !window.__devMode && !window.__devPending) return d.snd.hudExtras();      // (SEARCH AND DESTROY: health, money, ammo, the bomb; a guest's too)
   if (window.__devMode || window.__devPending || !d.running || (d.remote && !d.bbqm) || d.imposter || d.prophunt || d.runpub) return null;      // (IAN'S BARBECUE: a guest's box too, from the host's word)
   const t = Math.max(0, d.timeLeft || 0), clock = `${Math.floor(t / 60)}:${String(Math.floor(t % 60)).padStart(2, '0')}`, m = d.mode, low = t > 0 && t <= 30;      // (the last 30 seconds: red, pulsing)
   const T = () => ({ t: '\uE00B ' + clock, c: low ? '#ff5252' : '#ffffff', pulse: low });

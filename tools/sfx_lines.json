@@ -415,7 +415,6 @@
 {"id": "sd_rack", "grp": "guns", "prompt": "a gun slide racked: chk-chak", "seconds": 0.5, "variants": 2},
 {"id": "sd_magin", "grp": "guns", "prompt": "a magazine slapped into a gun, clack", "seconds": 0.5, "variants": 2},
 {"id": "sd_heal", "grp": "guns", "prompt": "a quick greedy bite and gulp of food", "seconds": 0.7, "variants": 1},
-{"id": "sd_armour", "grp": "guns", "prompt": "a stab vest put on: velcro ripped and pressed down, a buckle clanks", "seconds": 0.9, "variants": 1},
 {"id": "sd_ammo", "grp": "guns", "prompt": "an ammo box opened and loose shells rattle", "seconds": 0.8, "variants": 1},
 {"id": "sd_pickup", "grp": "guns", "prompt": "someone picks a small item up off the floor", "seconds": 0.5, "variants": 1},
 {"id": "sd_grab", "grp": "guns", "prompt": "a gun picked up off a hard floor, a metallic scrape and rattle", "seconds": 0.6, "variants": 1},

@@ -415,9 +415,9 @@ function searchDestroy(g, W, H, page, device) {
     label(g, '💣 HOLD PLANT · 3s', W * 0.2, H * 0.22, { size: 15, border: '#ff9f1c' }); label(g, '🔧 HOLD DEFUSE · 6s', W * 0.82, H * 0.56, { size: 15, border: '#39ff14' }); label(g, '⏱ 40s · BEEP BEEP BEEP', W * 0.2, H * 0.38, { size: 14, border: '#ff3b3b' }); return;
   }
   if (page === 'picks') {
-    floorScene(g, W, H, '#1e4ea8', '#122a66'); const items = [['📦', '#ffd400', 'AMMO'], [fw ? '🍔' : '🩹', '#39ff14', '+50 ❤'], ['🦺', '#4fc3ff', '+50 🛡'], ['⚡', '#ff4fd8', 'SPEED'], [fw ? '🌶️' : '💢', '#ff4fd8', '×1.5']];
-    items.forEach(([e, c, t], i) => { const x = W * (0.12 + i * 0.19); g.strokeStyle = c; g.lineWidth = 5; g.beginPath(); g.ellipse(x, fy + 22, 36, 10, 0, 0, 7); g.stroke(); emoji(g, e, x, fy - 14 + Math.sin(i) * 6, 50); label(g, t, x, fy - 62, { size: 13, border: c }); });
-    label(g, '⏱️ PERK TIMERS ON THE HUD', W / 2, 30, { size: 16 }); return;
+    floorScene(g, W, H, '#1e4ea8', '#122a66'); const items = [['📦', '#ffd400', 'FULL AMMO'], [fw ? '🍔' : '🩹', '#39ff14', '+50 ❤']];
+    items.forEach(([e, c, t], i) => { const x = W * (0.3 + i * 0.4); g.strokeStyle = c; g.lineWidth = 5; g.beginPath(); g.ellipse(x, fy + 22, 36, 10, 0, 0, 7); g.stroke(); emoji(g, e, x, fy - 14 + Math.sin(i) * 6, 50); label(g, t, x, fy - 62, { size: 13, border: c }); });
+    label(g, '🚶 WALK OVER ONE TO GRAB IT', W / 2, 30, { size: 16 }); return;
   }
   // rounds: the score, the sides swapping at half time
   bg(g, W, H, '#14202e', '#0a0f18'); g.fillStyle = '#ff5a3d'; rr(g, W / 2 - 160, 60, 110, 70, 14); g.fill(); g.fillStyle = '#3da5ff'; rr(g, W / 2 + 50, 60, 110, 70, 14); g.fill();

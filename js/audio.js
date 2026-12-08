@@ -787,9 +787,7 @@ const SOUNDS = {
   sd_dead(d, t) { const o = tone(d, t, 'sawtooth', 420, 75, 0.85, 0.3, 0.02); wobble(o, t, 0.9, 7, 25); noise(d, t, 0.8, 'lowpass', 600, 1, 0.25, 0.05); tone(d, t + 0.75, 'sine', 70, 40, 0.3, 0.6, 0.003); },      // you're out: a sad slide down and a thud
   sd_down(d, t) { tone(d, t, 'sine', 95, 40, 0.25, 0.7, 0.002); noise(d, t, 0.18, 'lowpass', 500, 0.9, 0.5, 0.002); tone(d, t + 0.1, 'sine', 1200, 260, 0.32, 0.12, 0.02); },      // someone goes down: a thump and a deflating whistle
   sd_heal(d, t) { noise(d, t, 0.1, 'lowpass', 600, 4, 0.6, 0.005); tone(d, t, 'sine', 300, 520, 0.1, 0.4, 0.005); [660, 880, 1320].forEach((f, i) => tone(d, t + 0.14 + i * 0.07, 'sine', f, f, 0.14, 0.25, 0.004)); },      // food: a gulp and a happy chime
-  sd_armour(d, t) { const r = noise(d, t, 0.25, 'highpass', 3000, 1, 0.55, 0.003); r.frequency.linearRampToValueAtTime(1800, t + 0.25); tone(d, t + 0.27, 'square', 300, 290, 0.05, 0.25, 0.002); bell(d, t + 0.27, 900, 0.35, 0.3); },      // a vest on: a rip of velcro and a clank
   sd_ammo(d, t) { for (let i = 0; i < 7; i++) click(d, t + i * 0.035 + Math.random() * 0.02, 2000 + Math.random() * 2200, 0.6); tone(d, t + 0.28, 'triangle', 700, 650, 0.06, 0.3, 0.002); },      // an ammo box: shells rattling in
-  sd_perk(d, t) { tone(d, t, 'sine', 400, 1600, 0.3, 0.3, 0.01); tone(d, t, 'triangle', 800, 3200, 0.3, 0.12, 0.01); [2093, 2637, 3136].forEach((f, i) => bell(d, t + 0.25 + i * 0.06, f, 0.3, 0.18)); },      // a perk: a magic sweep up and a sparkle
   sd_pickup(d, t) { tone(d, t, 'sine', 520, 780, 0.08, 0.35, 0.003); tone(d, t + 0.08, 'sine', 780, 1040, 0.1, 0.35, 0.003); },      // someone else picks something up
   sd_planting(d, t) { [1500, 1700, 1300, 1900, 1600].forEach((f, i) => tone(d, t + i * 0.13, 'square', f, f, 0.06, 0.16, 0.002)); },      // the bomb being armed: keypad beeps
   sd_defusing(d, t) { tone(d, t, 'sine', 250, 250, 0.6, 0.2, 0.05); for (let i = 0; i < 3; i++) noise(d, t + 0.12 + i * 0.16, 0.03, 'bandpass', 4000, 6, 0.6, 0.001); },      // defusing: a hum and snips
@@ -942,7 +940,7 @@ function smpPick(S) { let n = 0, pick = -1; S.used = S.played = ctx ? ctx.curren
 
 // `id`: the exact thing making the sound (a food's bite, a gun's shell), when one name covers several: its recording
 // is played if there is one, the name's own sound if not. Returns the recording's source node when one's playing
-// opts (recordings only): { rate: speed on top, endIn: seconds -- if the clip is shorter than that it's started late so it ENDS then (a reload's recording
+// opts (recordings only): { endIn: seconds -- if the clip is shorter than that it's started late so it ENDS then (a reload's recording
 // shorter than the reload would otherwise leave its end silent); the source's startDelay says how late }
 // (also: lp: a low-pass in Hz (a shot from across the map loses its top end), vv: how far the volume may wander each time
 // (0.2: +-10%), choke: a key: the last sound played with the same key has its tail pulled down fast as this one starts,
@@ -964,12 +962,12 @@ export function sfx(name, pos = null, vol = 1, id = null, opts = null) {
   const t = now + 0.005, o = out(pos, vol); _endT = t; _pv = (NOVARY.has(name) ? 1 : 0.92 + Math.random() * 0.16) * rushK;
   if (k >= 0) {      // (eating gets deeper as Ronnie grows, like the synthesised bites, but only half as far: it's a real mouth)
     const src = ctx.createBufferSource(), rate = _pv * (S.grp === 'food' || S.grp === 'eat' ? Math.sqrt(pitchScale) : 1); _pv = 1;
-    const rt = rate * (opts && opts.rate || 1), late = opts && opts.endIn ? Math.max(0, opts.endIn - S.bufs[k].duration / rt) : 0; src.startDelay = late;
-    src.buffer = S.bufs[k]; src.playbackRate.value = rt; o.gain.value = vol * S.g * SMP_GAIN * (opts && opts.vv ? 1 + (Math.random() - 0.5) * opts.vv : 1);
+    const late = opts && opts.endIn ? Math.max(0, opts.endIn - S.bufs[k].duration / rate) : 0; src.startDelay = late;
+    src.buffer = S.bufs[k]; src.playbackRate.value = rate; o.gain.value = vol * S.g * SMP_GAIN * (opts && opts.vv ? 1 + (Math.random() - 0.5) * opts.vv : 1);
     if (opts && opts.lp > 0 && opts.lp < 18000) { const f = ctx.createBiquadFilter(); f.type = 'lowpass'; f.frequency.value = opts.lp; f.Q.value = 0.6; src.connect(f); f.connect(o); } else src.connect(o);
     if (opts && opts.choke) { const was = _choke[opts.choke]; if (was && was !== o) { try { const gg = was.gain; gg.cancelScheduledValues(t); gg.setValueAtTime(gg.value, t); gg.setTargetAtTime(gg.value * 0.3, t, 0.012); } catch (e) {} } _choke[opts.choke] = o; }
     src.start(t + late);
-    _endT = t + late + src.buffer.duration / rt; release(o); if (window.__smpLog) window.__smpLog.push(`${key}_${k + 1}`);
+    _endT = t + late + src.buffer.duration / rate; release(o); if (window.__smpLog) window.__smpLog.push(`${key}_${k + 1}`);
     return src;
   }
   try { SOUNDS[name](o, t); } finally { _pv = 1; release(o); }
@@ -982,7 +980,7 @@ export const hasSound = (name) => !!(SOUNDS[name] || SOUNDS[ALIAS[name]]);
 export const SOUND_GROUPS = [
   ['GAME & STINGS', ['combo', 'combo_fire', 'throw_ding', 'stageup', 'meterpop', 'countdown', 'go', 'gamestart', 'timeup', 'award', 'drumroll', 'victory', 'loadwhoosh', 'airhorn', 'whistle_ref', 'fanfare', 'sadviolin', 'trumpet', 'bwoomp', 'powerup', 'powerdown']],
   ['BOSS FIGHT', ['slam', 'roar', 'rumble', 'boss_win', 'defeat', 'boss_step', 'boss_stagger', 'boss_hitme', 'boss_charge', 'boss_summon', 'fight_bell', 'boss_warn', 'boss_throw', 'boss_food_land', 'crit', 'blocked', 'heart_up']],
-  ['SEARCH & DESTROY', ['sd_pistol', 'sd_shotgun', 'sd_sniper', 'sd_smg', 'sd_rifle', 'sd_lmg', 'sd_spinup', 'sd_empty', 'sd_reload', 'sd_rack', 'sd_scope', 'sd_hitmark', 'sd_hittick', 'sd_hittick_hs', 'sd_hittick_kill', 'sd_headshot', 'sd_kill', 'sd_hurt', 'sd_dead', 'sd_down', 'sd_heal', 'sd_armour', 'sd_ammo', 'sd_perk', 'sd_pickup', 'sd_planting', 'sd_defusing', 'sd_planted', 'sd_defused', 'sd_beep', 'sd_boom', 'sd_go', 'sd_round', 'sd_win', 'sd_lose', 'sd_heartbeat', 'sd_mpistol', 'sd_magnum', 'sd_dmr', 'sd_magout', 'sd_magin', 'sd_shell', 'sd_pump', 'sd_bolt', 'sd_swap', 'sd_mode', 'sd_buy', 'sd_nocash', 'sd_grab', 'sd_tick', 'sd_multi', 'sd_mvp', 'sd_impact', 'sd_casing', 'sd_step', 'sd_glass', 'sd_egg', 'sd_eggboom', 'sd_rpg', 'sd_rpgboom', 'sd_rl_rpg', 'sd_dry_rpg', 'sd_flame', 'sd_xbow', 'sd_thunk', 'sd_rl_ketchup', 'sd_rl_brown', 'sd_rl_mustard', 'sd_rl_cheese', 'sd_rl_beans', 'sd_rl_monstor', 'sd_rl_baguette', 'sd_rl_sausage', 'sd_rl_gravy', 'sd_rl_scotch', 'sd_rl_flamer', 'sd_rl_xbow', 'sd_dry_ketchup', 'sd_dry_brown', 'sd_dry_mustard', 'sd_dry_cheese', 'sd_dry_beans', 'sd_dry_monstor', 'sd_dry_baguette', 'sd_dry_sausage', 'sd_dry_gravy', 'sd_dry_scotch', 'sd_dry_flamer', 'sd_dry_xbow']],
+  ['SEARCH & DESTROY', ['sd_pistol', 'sd_shotgun', 'sd_sniper', 'sd_smg', 'sd_rifle', 'sd_lmg', 'sd_spinup', 'sd_empty', 'sd_reload', 'sd_rack', 'sd_scope', 'sd_hitmark', 'sd_hittick', 'sd_hittick_hs', 'sd_hittick_kill', 'sd_headshot', 'sd_kill', 'sd_hurt', 'sd_dead', 'sd_down', 'sd_heal', 'sd_ammo', 'sd_pickup', 'sd_planting', 'sd_defusing', 'sd_planted', 'sd_defused', 'sd_beep', 'sd_boom', 'sd_go', 'sd_round', 'sd_win', 'sd_lose', 'sd_heartbeat', 'sd_mpistol', 'sd_magnum', 'sd_dmr', 'sd_magout', 'sd_magin', 'sd_shell', 'sd_pump', 'sd_bolt', 'sd_swap', 'sd_mode', 'sd_buy', 'sd_nocash', 'sd_grab', 'sd_tick', 'sd_multi', 'sd_mvp', 'sd_impact', 'sd_casing', 'sd_step', 'sd_glass', 'sd_egg', 'sd_eggboom', 'sd_rpg', 'sd_rpgboom', 'sd_rl_rpg', 'sd_dry_rpg', 'sd_flame', 'sd_xbow', 'sd_thunk', 'sd_rl_ketchup', 'sd_rl_brown', 'sd_rl_mustard', 'sd_rl_cheese', 'sd_rl_beans', 'sd_rl_monstor', 'sd_rl_baguette', 'sd_rl_sausage', 'sd_rl_gravy', 'sd_rl_scotch', 'sd_rl_flamer', 'sd_rl_xbow', 'sd_dry_ketchup', 'sd_dry_brown', 'sd_dry_mustard', 'sd_dry_cheese', 'sd_dry_beans', 'sd_dry_monstor', 'sd_dry_baguette', 'sd_dry_sausage', 'sd_dry_gravy', 'sd_dry_scotch', 'sd_dry_flamer', 'sd_dry_xbow']],
   ['LOBBY & CHAT', ['ready', 'join', 'leave', 'kick', 'mic_on', 'mic_off', 'tap', 'toggle', 'notify', 'error', 'tick', 'beep']],
   ['IMPACTS', ['hit_wood', 'hit_metal', 'hit_glass', 'hit_soft', 'hit_plastic', 'hit_ceramic', 'hit_cardboard', 'shatter', 'smash', 'slosh', 'tipjar', 'land', 'thud', 'body_fall', 'bonk', 'ko', 'tackle', 'punch', 'slap', 'thwack', 'splat']],
   ['CROWDS', ['crowd_ooh', 'crowd_laugh', 'cheer', 'aww', 'brawl', 'oneeighty', 'anthem', 'siu']],

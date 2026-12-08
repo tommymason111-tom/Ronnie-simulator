@@ -12,7 +12,7 @@ import { MapView } from './minimap.js';
 import { svg } from './menuart.js';
 import { pcolDot, pcolOf } from './pcolors.js';      // (each player's own colour: a dot by their name, the team's colour stays the team's)      // (drawn icons on its menus, not emoji)
 import { viewW, viewH } from './perf.js';      // (the screen's size without a layout)
-import { HP, GUNS, GUN, PRIMARIES, SIDEARMS, FREE_GUN, gunBars, drawGunArt, foodGuns, PERKS, money, TEAMS, SDW } from './sndkit.js';
+import { HP, GUNS, GUN, PRIMARIES, SIDEARMS, FREE_GUN, gunBars, drawGunArt, foodGuns, money, TEAMS, SDW } from './sndkit.js';
 import { SHOP, gunSheet, gunTraits } from './sndshop.js';      // (the shop's showcase, and a gun's numbers)
 
 // (the teams' names, the kill verbs and the multi-kill calls: sndkit.js, food or not)
@@ -59,7 +59,7 @@ body.sd-touch #sd-ui button i { display: none; }
 #sd-ammo small { display: block; font-size: 10px; color: #f0b440; letter-spacing: .5px; white-space: nowrap; } #sd-ammo.low .num b { color: #ff5252; } #sd-ammo.empty { border-color: #ff5252; animation: sdshake .4s; }
 #sd-ammo .sl { display: flex; flex-direction: column; gap: 2px; margin-left: auto; font-size: 13px; } #sd-ammo .sl span { opacity: 0.4; } #sd-ammo .sl span.on { opacity: 1; }
 #sd-hp { position: fixed; left: 50%; bottom: max(10px, calc(env(safe-area-inset-bottom) - 4px)); transform: translateX(-50%); z-index: 44; display: none; align-items: center; gap: 5px; pointer-events: none; font: 900 12px "Arial Black", Arial, sans-serif; color: #fff; text-shadow: 0 1px 2px #000; } body.snd.flat #sd-hp.on { display: flex; } body.sd-scoped #sd-hp { visibility: hidden; }      /* (on an iPhone's bottom inset it steps up as far as the buttons over it do, #sd-ui's max(14px, inset): '+ 6px' put it 10px higher, onto GUNS) */
-#sd-hp s { display: block; width: min(26vw, 120px); height: 8px; border-radius: 5px; background: rgba(0,0,0,0.55); border: 2px solid #fff; overflow: hidden; text-decoration: none; } #sd-hp s u { display: block; height: 100%; background: #a8d08d; } #sd-hp.low s u { background: #ff3b3b; } #sd-hp em { font-style: normal; color: #4fc3ff; font-size: 11px; }
+#sd-hp s { display: block; width: min(26vw, 120px); height: 8px; border-radius: 5px; background: rgba(0,0,0,0.55); border: 2px solid #fff; overflow: hidden; text-decoration: none; } #sd-hp s u { display: block; height: 100%; background: #a8d08d; } #sd-hp.low s u { background: #ff3b3b; }
 #sd-ammo u { position: absolute; left: 0; bottom: 0; height: 4px; background: #a8d08d; width: 0; } @keyframes sdshake { 25% { transform: translateX(-4px); } 75% { transform: translateX(4px); } }
 #sd-top { position: fixed; left: 50%; top: calc(max(10px, env(safe-area-inset-top)) + 50px); transform: translateX(-50%); z-index: 44; display: none; flex-direction: column; align-items: stretch; gap: 4px; pointer-events: none; font-family: "Arial Black", Arial, sans-serif; color: #fff; max-width: 60vw; }
 body.snd.flat #sd-top { display: flex; } #sd-top .bar { display: flex; align-items: stretch; height: 40px; border-radius: 12px; overflow: hidden; border: 2px solid rgba(240,180,64,.85); background: linear-gradient(180deg, rgba(34,53,138,.96), rgba(6,10,34,.96)); box-shadow: 0 4px 12px rgba(0,0,0,0.5), inset 0 0 0 1px rgba(255,243,214,.12); pointer-events: auto; touch-action: none; cursor: pointer; }
@@ -286,7 +286,7 @@ export const UI = {
     this.covering = true; this.coverTick(this.g.renderer.xr.isPresenting);
     this.topEl = el('sd-top'); this.crossEl = el('sd-cross'); this.crossEl.innerHTML = '<i class="t u"></i><i class="t d"></i><i class="t l"></i><i class="t r"></i><i class="dot"></i><i class="nf">\uE05B TEAM-MATE</i>'; this.hmEl = el('sd-hm'); this.hmEl.innerHTML = '<i></i><i></i><i></i><i></i>';
     this.dirEl = el('sd-dir'); this.vigEl = el('sd-vig'); this.flashEl = el('sd-flash'); this.deadEl = el('sd-dead'); this.progEl = el('sd-prog'); this.progEl.innerHTML = '<div class="ring"><b>\uE026</b></div><span>PLANTING</span>';
-    this.popEl = el('sd-pop'); this.multiEl = el('sd-multi'); this.countEl = el('sd-count'); this.feedEl = el('sd-feed'); this.leftEl = el('sd-left'); this.noteEl = document.createElement('div'); this.noteEl.id = 'sd-note'; this.leftEl.append(this.noteEl); this.hpEl = el('sd-hp'); this.hpEl.innerHTML = '<span>\uE028 <b>150</b></span><s><u></u></s><em></em>'; this.splashEl = el('sd-splash'); this.tintEl = el('sd-tint'); this.scopeEl = el('sd-scope'); this.scopeEl.innerHTML = '<i class="rg"></i><i class="h"></i><i class="v"></i>' + [-3, -2, -1, 1, 2, 3].map(k => `<i class="tk" style="transform:translate(${k * 7}vmin,0)"><b style="left:-1px;top:-6px;width:2px;height:12px"></b></i><i class="tk" style="transform:translate(0,${k * 7}vmin)"><b style="left:-6px;top:-1px;width:12px;height:2px"></b></i>`).join('') + '<i class="md"></i><i class="dt"></i><i class="rd">ZOOM ×3.6</i>'; this.adotEl = el('sd-adot'); this.marksEl = el('sd-marks'); this.pickEl = el('sd-pick'); this.boardEl = el('sd-board'); this.endEl = el('sd-end');
+    this.popEl = el('sd-pop'); this.multiEl = el('sd-multi'); this.countEl = el('sd-count'); this.feedEl = el('sd-feed'); this.leftEl = el('sd-left'); this.noteEl = document.createElement('div'); this.noteEl.id = 'sd-note'; this.leftEl.append(this.noteEl); this.hpEl = el('sd-hp'); this.hpEl.innerHTML = '<span>\uE028 <b>150</b></span><s><u></u></s>'; this.splashEl = el('sd-splash'); this.tintEl = el('sd-tint'); this.scopeEl = el('sd-scope'); this.scopeEl.innerHTML = '<i class="rg"></i><i class="h"></i><i class="v"></i>' + [-3, -2, -1, 1, 2, 3].map(k => `<i class="tk" style="transform:translate(${k * 7}vmin,0)"><b style="left:-1px;top:-6px;width:2px;height:12px"></b></i><i class="tk" style="transform:translate(0,${k * 7}vmin)"><b style="left:-6px;top:-1px;width:12px;height:2px"></b></i>`).join('') + '<i class="md"></i><i class="dt"></i><i class="rd">ZOOM ×3.6</i>'; this.adotEl = el('sd-adot'); this.marksEl = el('sd-marks'); this.pickEl = el('sd-pick'); this.boardEl = el('sd-board'); this.endEl = el('sd-end');
     // (the shop, the scoreboard and the round's splash being up is mirrored onto the body as sd-pick-on / sd-board-on /
     // sd-splash-on, for the rules that move other things out of their way. Those rules were body:has(#sd-pick.on): with
     // a :has() on the body, every class or text change anywhere on the page (the HUD's numbers, every frame) made the
@@ -613,7 +613,7 @@ export const UI = {
 
   // ------------------------------------------------------------------ the HUD
   drawHud(me) {
-    const B = this.B, t = this.clock, alive = !!(me && me.alive && this.inRound()), G = this.curG(), cap = this.cap(G), buy = this.phase === 'buy';
+    const B = this.B, t = this.clock, alive = !!(me && me.alive && this.inRound()), G = this.curG(), cap = G.mag, buy = this.phase === 'buy';
     document.body.classList.toggle('sd-alive', alive);      // (EMOTE only once you're out: its corner's needed for the gun's buttons)
     B.fire.hidden = !alive; B.reload.hidden = !alive; B.watch.hidden = !(me && !me.alive && this.inRound()); B.view.hidden = B.watch.hidden || !this.spect; B.guns.hidden = !(buy && alive && !this.pickOpen);
     const other = this.my.slots[this.my.cur === 'P' ? 'S' : 'P']; B.swap.hidden = true;      /* (no SWAP button: a tap on the ammo box swaps) */ if (!B.swap.hidden) { const og = GUN[other.g], k = og.id + '|' + this.my.cur; if (k !== this.swapKey) { this.swapKey = k; B.swap.querySelector('b').textContent = og.icon; } }
@@ -662,7 +662,7 @@ export const UI = {
     if (h !== this.topHtml) { this.topHtml = h; this.topEl.innerHTML = h; const was = this.scShown || {}; for (const k of ['R', 'B']) if (this.sc && was[k] != null && this.sc[k] > was[k]) { const e = this.topEl.querySelector('.tm.' + k); e && e.classList.add('pop'); } this.scShown = this.sc ? { ...this.sc } : null; }      // (a round won: that team's score pops)
     if (nh !== this.noteHtml) { this.noteHtml = nh; this.noteEl.innerHTML = nh; }
     // health: a bar along the bottom
-    { const on = !!(me && me.alive && this.inRound()); this.hpEl.classList.toggle('on', on); if (on) { const k = Math.max(0, Math.min(1, me.hp / HP)), key = Math.ceil(me.hp) + '|' + Math.round(me.ar || 0); if (key !== this.hpKey) { this.hpKey = key; this.hpEl.querySelector('b').textContent = Math.ceil(me.hp); this.hpEl.querySelector('u').style.width = (k * 100) + '%'; this.hpEl.querySelector('em').textContent = me.ar > 0 ? '\uE097 ' + Math.round(me.ar) : ''; this.hpEl.classList.toggle('low', k < 0.34); } } }
+    { const on = !!(me && me.alive && this.inRound()); this.hpEl.classList.toggle('on', on); if (on) { const k = Math.max(0, Math.min(1, me.hp / HP)), key = Math.ceil(me.hp); if (key !== this.hpKey) { this.hpKey = key; this.hpEl.querySelector('b').textContent = Math.ceil(me.hp); this.hpEl.querySelector('u').style.width = (k * 100) + '%'; this.hpEl.classList.toggle('low', k < 0.34); } } }
   },
   // where things are, on the screen: A and B (with how far), the bomb when your side knows where it is, the carrier over
   // your team-mate's head. Off the screen, they wait at its edge pointing the way
@@ -711,15 +711,14 @@ export const UI = {
     if (this.phase !== 'buy') { this.countN = null; return; } const n = Math.ceil(this.endsAt - this.clock); if (n > 3 || n < 1 || n === this.countN) return; this.countN = n; sfx('sd_tick', null, 0.8);
     if (this.g.renderer.xr.isPresenting) { this.g.showBanner(String(n), 'GET READY'); return; } const e = this.countEl; if (!e) return; e.textContent = n; e.className = ''; void e.offsetWidth; e.className = 'on';
   },
-  // the top-left box (main.js hudExtras): health, armour, perks with their timers, the gun, your money
+  // the top-left box (main.js hudExtras): health, your money, the gun and its ammo, the bomb if you've got it
   hudExtras() {
     const me = this.mine(); if (!me || !this.inRound()) return { box: { col: '#ff9f1c', label: '\uE026 SEARCH & DESTROY', big: this.phase === 'over' ? `${this.sc.R}–${this.sc.B}` : '...', sub: this.phase === 'over' ? 'FULL TIME' : this.phase === 'wait' ? 'PICKING TEAMS' : 'NEXT ROUND', bar: { k: this.phase === 'over' ? 1 : 0.15, col: '#ff9f1c', text: this.phase === 'over' ? 'GAME OVER' : 'GETTING READY' } } };
     const col = TEAMS[me.team].col, hp = Math.ceil(me.hp), G = this.curG(), t = this.clock, chips = [];
     if (!me.alive) return { box: { col: '#9fb3d9', label: `\uE065 OUT · ${me.team === this.att ? 'ATTACK' : 'DEFENCE'}`, big: '0', unit: '\uE028', sub: 'WATCHING', bar: { k: 0, col: '#555' } } };
     chips.push({ t: `${G.icon} ${this.my.reloadEnd ? 'RELOADING' : this.my.mag + '/' + this.my.reserve}`, c: this.my.mag === 0 ? '#ff5252' : '#ffffff' });
-    for (const k in this.my.perks) { const e = this.my.perks[k]; if (!(e > t)) continue; const [ico, nm2] = PERKS[k] || ['\uE061', k]; chips.push({ t: e > 1e8 ? `${ico} ${nm2}` : `${ico} ${Math.ceil(e - t)}s`, c: '#ff4fd8', pulse: e < 1e8 && e - t < 4 }); }
     if (this.bomb.id === this.me && this.bomb.st === 'carried') chips.push({ t: '\uE026 BOMB', c: '#ff9f1c', pulse: true });
-    return { box: { col: hp < 50 ? '#ff3b3b' : col, label: `${TEAMS[me.team].ico} ${me.team === this.att ? 'ATTACK' : 'DEFENCE'} · R${this.round}`, big: String(hp), unit: '\uE028', sub: me.ar > 0 ? `\uE00D ${Math.round(me.ar)}` : 'NO ARMOUR', bar: { k: hp / HP, col: hp < 50 ? '#ff3b3b' : hp < 95 ? '#f0b440' : '#a8d08d' }, chips } };
+    return { box: { col: hp < 50 ? '#ff3b3b' : col, label: `${TEAMS[me.team].ico} ${me.team === this.att ? 'ATTACK' : 'DEFENCE'} · R${this.round}`, big: String(hp), unit: '\uE028', sub: money(this.cash[this.me] ?? 0), bar: { k: hp / HP, col: hp < 50 ? '#ff3b3b' : hp < 95 ? '#f0b440' : '#a8d08d' }, chips } };
   },
   hudLine() { if (!this.inRound()) return 'SEARCH & DESTROY'; const planted = this.bomb.st === 'planted'; return `R${this.round} ${this.sc.R}-${this.sc.B} · ${planted ? '\uE026 ' : ''}${fmt(planted ? this.bombAt - this.clock : this.endsAt - this.clock)}`; },
   // ---- little messages
@@ -791,7 +790,7 @@ export const UI = {
     this.my.firing = false; this.my.ads = false; this.endAct(); this.cancelReload(); sfx('sd_dead', null, 1);
     const verb = why === 'boom' ? SDW.boomBy : why === 'left' ? 'OUT' : g ? SDW.verb[g.id] || (g.slot === 'S' ? 'SHOT' : 'GUNNED DOWN') : 'OUT', who = K && K.id !== this.me ? K.name.replace(/^\uE027 /, '') : null;
     let rec = ''; if (who) { const gave = this.dmgLog.filter(e => e.by === this.me && e.v === K.id), took = this.dmgLog.filter(e => e.by === K.id && e.v === this.me), sum = (a) => Math.round(a.reduce((s, e) => s + e.d, 0)), zones = (a) => { const z = [0, 0, 0]; a.forEach(e => z[e.z]++); return [z[1] ? `${z[1]} HEAD` : '', z[0] ? `${z[0]} BODY` : '', z[2] ? `${z[2]} LEGS` : ''].filter(Boolean).join(' · ') || '—'; };
-      rec = `<div class="rec"><span>THEY DID</span><span>${sum(took)} IN ${took.length} HIT${took.length === 1 ? '' : 'S'} (${zones(took)})</span><span>YOU DID</span><span>${sum(gave)} IN ${gave.length} HIT${gave.length === 1 ? '' : 'S'}</span><span>THEY'RE ON</span><span>${Math.ceil(K.hp)} \uE028${K.ar > 0 ? ` · \uE00D ${Math.round(K.ar)}` : ''}</span></div>`; }
+      rec = `<div class="rec"><span>THEY DID</span><span>${sum(took)} IN ${took.length} HIT${took.length === 1 ? '' : 'S'} (${zones(took)})</span><span>YOU DID</span><span>${sum(gave)} IN ${gave.length} HIT${gave.length === 1 ? '' : 'S'}</span><span>THEY'RE ON</span><span>${Math.ceil(K.hp)} \uE028</span></div>`; }
     this.splash('#ff5252', `<p>\uE065 YOU'RE OUT FOR THE ROUND</p><h1>${verb}${who ? ' BY ' + esc(who.toUpperCase()) : '!'}</h1>${K && K.id !== this.me ? `<div class="imgs"><img src="${pic(K.char)}" alt=""></div><p>${g ? g.icon + ' ' + esc(g.name) : ''}${hs ? ' · \uE06A HEADSHOT' : ''}${ds ? ` · ${ds}m` : ''}</p>${rec}` : ''}<p class="sm">You're watching your team now. Back next round.</p>`, 3600, 'recap');
     if (this.g.renderer.xr.isPresenting) this.g.showBanner(`${verb}${who ? ' BY ' + who.toUpperCase() : ''}`, 'WATCHING · BACK NEXT ROUND');
     this.spect = null; this.deathCam = who && this.g.player.flatMode && !this.g.renderer.xr.isPresenting ? { by: K.id, at: this.g.player.head.clone(), t0: this.clock } : null; if (!this.deathCam) this.doWatch(true);

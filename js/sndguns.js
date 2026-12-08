@@ -112,15 +112,14 @@ const projMesh = (G, kind) => { const geo = !foodGuns() && wpnRound(G.id), m = n
 export const GUNSYS = {
   // ------------------------------------------------------------------ the loadout
   newMy() { return { slots: { P: null, S: { g: FREE_GUN, mag: GUN[FREE_GUN].mag, res: GUN[FREE_GUN].reserve } }, cur: 'S', gun: FREE_GUN, mag: GUN[FREE_GUN].mag, reserve: GUN[FREE_GUN].reserve, modeI: {}, reloadEnd: 0, reloadLen: 0, rl: null, cyc: null,
-    nextShot: 0, firing: false, ads: false, adsK: 0, act: null, perks: {}, spin: 0, picked: false, hurtT: 0, bloom: 0, shotN: 0, lastShot: -9, rc: { p: 0, y: 0 }, burst: 0, burstT: 0, drawEnd: 0, insp: 0, autoRl: 0 }; },
+    nextShot: 0, firing: false, ads: false, adsK: 0, act: null, spin: 0, picked: false, hurtT: 0, bloom: 0, shotN: 0, lastShot: -9, rc: { p: 0, y: 0 }, burst: 0, burstT: 0, drawEnd: 0, insp: 0, autoRl: 0 }; },
   curG() { return GUN[this.my.gun] || GUN[FREE_GUN]; },
-  cap(G) { return G.mag * (this.my.perks.ammo ? 2 : 1); },
   // (keep what's in the gun in hand in its slot)
   stash() { const s = this.my.slots[this.my.cur]; if (s && s.g === this.my.gun) { s.mag = this.my.mag; s.res = this.my.reserve; } },
   // put a gun in its slot (a full one, or with what was in it) and take it out
   giveGun(id, mag, res, quiet) {
-    const G = GUN[id]; if (!G) return; this.stash(); const dbl = this.my.perks.ammo ? 2 : 1;
-    this.my.slots[G.slot] = { g: G.id, mag: Number.isFinite(mag) ? clamp(mag, 0, G.mag * dbl) : G.mag * dbl, res: Number.isFinite(res) ? clamp(res, 0, G.reserve * dbl) : G.reserve * dbl };
+    const G = GUN[id]; if (!G) return; this.stash();
+    this.my.slots[G.slot] = { g: G.id, mag: Number.isFinite(mag) ? clamp(mag, 0, G.mag) : G.mag, res: Number.isFinite(res) ? clamp(res, 0, G.reserve) : G.reserve };
     this.my.cur = null; this.switchTo(G.slot, quiet);
   },
   // (the old way in: a full gun of this kind, out in your hands; the tests use it)
@@ -129,7 +128,7 @@ export const GUNSYS = {
   setLoadout(P, S, fresh) {
     for (const [k, id] of [['P', P], ['S', S || FREE_GUN]]) { const cur = this.my.slots[k], G = GUN[id];
       if (!G || G.slot !== k) { if (k === 'P') this.my.slots.P = null; continue; }
-      if (!cur || cur.g !== id || fresh) { if (this.my.cur === k) this.stash(); this.my.slots[k] = { g: id, mag: this.cap(G), res: G.reserve * (this.my.perks.ammo ? 2 : 1) }; if (this.my.cur === k) this.my.cur = null; } }
+      if (!cur || cur.g !== id || fresh) { if (this.my.cur === k) this.stash(); this.my.slots[k] = { g: id, mag: G.mag, res: G.reserve }; if (this.my.cur === k) this.my.cur = null; } }
     const want = this.my.slots.P ? 'P' : 'S'; if (!this.my.cur || !this.my.slots[this.my.cur]) { this.my.cur = null; this.switchTo(want, true); }
   },
   switchTo(slot, quiet) {
@@ -180,7 +179,7 @@ export const GUNSYS = {
       if (tr.glass >= 0) glass.add(tr.glass);
       if (h && h.mate) { mates++; ends.push(h.point); continue; }
       const end = h ? h.point : tr.end; ends.push(end);
-      if (h) { const zm = h.z === 1 ? G.hs : h.z === 2 ? G.limb : 1, dmg = G.dmg * falloff(G, h.t) * zm * (this.perk('dmg') ? 1.5 : 1);
+      if (h) { const zm = h.z === 1 ? G.hs : h.z === 2 ? G.limb : 1, dmg = G.dmg * falloff(G, h.t) * zm;
         const e = hits.get(h.id) || { d: 0, z: -1, p: h.point }; e.d += dmg; if (e.z < 0 || h.z === 1 || (h.z === 0 && e.z === 2)) e.z = h.z; hits.set(h.id, e); }
       if (n < 4 || G.pellets < 2) for (const [q, nn] of tr.holes) this.impact(q, nn, G); }
     // what everyone sees: the tracer(s), the flash, the bang; your own gun kicks and spits out an empty
@@ -206,7 +205,7 @@ export const GUNSYS = {
       this.flash(from, G, ray.direction, true); this.vmFlash(); this.shotSnd(G); }
     else { const hits = new Map(), glass = new Set(); let mates = 0;
       for (let n = 0; n < 3; n++) { const d = jit(ray.direction, spread), tr = this.trace(ray.origin, d, G.range, G); if (tr.glass >= 0) glass.add(tr.glass);
-        if (tr.hit && tr.hit.mate) mates++; else if (tr.hit) { const e = hits.get(tr.hit.id) || { d: 0, z: tr.hit.z, p: tr.hit.point }; e.d += G.dmg / 3 * falloff(G, tr.hit.t) * (tr.hit.z === 1 ? G.hs : 1) * (this.perk('dmg') ? 1.5 : 1); hits.set(tr.hit.id, e); } }
+        if (tr.hit && tr.hit.mate) mates++; else if (tr.hit) { const e = hits.get(tr.hit.id) || { d: 0, z: tr.hit.z, p: tr.hit.point }; e.d += G.dmg / 3 * falloff(G, tr.hit.t) * (tr.hit.z === 1 ? G.hs : 1); hits.set(tr.hit.id, e); } }
       this.spray(from, ray.direction, G); if (t > (this.flameSndT || 0)) { this.flameSndT = t + 0.2; sfx(G.sfx, null, 0.7); this.net.send({ t: 'sdShot', a: [r2(from.x), r2(from.y), r2(from.z)], b: [r2(from.x + ray.direction.x * G.range), r2(from.y + ray.direction.y * G.range), r2(from.z + ray.direction.z * G.range)], g: G.i, n: 1 }); }
       if (hits.size) this.hitMarker && this.hitMarker(false, false, true);
       for (const [id, e] of hits) this.ask('sdHit', { v: id, d: Math.max(1, Math.round(e.d)), hs: e.z === 1 ? 1 : 0, z: e.z, g: G.id, p: [r2(e.p.x), r2(e.p.y), r2(e.p.z)] });
@@ -242,7 +241,7 @@ export const GUNSYS = {
   // chip sticks where it lands, or in whoever it hit
   projHit(pr, at, n, hit) {
     const G = pr.G, mine = pr.owner === this.me;
-    if (pr.kind === 'bolt') { if (mine && hit && !hit.mate) this.ask('sdHit', { v: hit.id, d: Math.round(G.dmg * (hit.z === 1 ? G.hs : hit.z === 2 ? G.limb : 1) * (this.perk('dmg') ? 1.5 : 1)), hs: hit.z === 1 ? 1 : 0, z: hit.z, g: G.id, p: [r2(at.x), r2(at.y), r2(at.z)] });
+    if (pr.kind === 'bolt') { if (mine && hit && !hit.mate) this.ask('sdHit', { v: hit.id, d: Math.round(G.dmg * (hit.z === 1 ? G.hs : hit.z === 2 ? G.limb : 1)), hs: hit.z === 1 ? 1 : 0, z: hit.z, g: G.id, p: [r2(at.x), r2(at.y), r2(at.z)] });
       if (mine && hit && hit.mate && this.clock > (this.mateT || 0)) { this.mateT = this.clock + 1.2; this.pop('\uE05B THAT\'S YOUR TEAM-MATE!', '#4fc3ff'); }
       sfx('sd_thunk', at, 0.7); if (!hit) { const m = projMesh(G, 'bolt'); m.position.copy(at); if (m.userData.round) m.position.addScaledVector(_v.copy(pr.v).normalize(), 0.05); m.lookAt(_v.copy(m.position).sub(pr.v)); this.grp.add(m); (this.stuck || (this.stuck = [])).push({ m, t: 0 }); if (this.stuck.length > 12) this.grp.remove(this.stuck.shift().m); } return; }      // (the real bolt 5 cm in, nose first)
     // the egg: a bang of breadcrumbs and sausage meat, a scorch on the floor
@@ -251,7 +250,7 @@ export const GUNSYS = {
     if (!mine) return; const me = this.mine(), h = new THREE.Vector3(), up = at.clone().add({ x: 0, y: 0.25, z: 0 });
     for (const [id, f] of this.F) { if (!f.alive || (me && f.team === me.team)) continue; if (!this.headOf(id, h)) continue; h.y -= 0.6; const d = h.distanceTo(at); if (d > G.proj.splash) continue;
       if (!this.canSee(up, h)) continue;      // (round a corner, behind a wall: nothing)
-      const direct = hit && hit.id === id ? G.dmg : 0, dmg = direct + G.proj.sdmg * Math.pow(1 - d / G.proj.splash, 0.7) * (this.perk('dmg') ? 1.5 : 1);
+      const direct = hit && hit.id === id ? G.dmg : 0, dmg = direct + G.proj.sdmg * Math.pow(1 - d / G.proj.splash, 0.7);
       this.ask('sdHit', { v: id, d: Math.round(dmg), hs: 0, z: 0, g: G.id, p: [r2(h.x), r2(h.y), r2(h.z)] }); }
   },
   stuckTick(dt) { if (!this.stuck) return; this.stuck = this.stuck.filter(s2 => { s2.t += dt; if (s2.t > 6) { this.grp.remove(s2.m); return false; } return true; }); },
@@ -333,21 +332,21 @@ export const GUNSYS = {
   },
   // ------------------------------------------------------------------ reloading
   doReload(quiet) {
-    const G = this.curG(), cap = this.cap(G); if (this.my.reloadEnd || this.my.mag >= cap) return; const me = this.mine(); if (!me || !me.alive || this.my.act) return;
+    const G = this.curG(), cap = G.mag; if (this.my.reloadEnd || this.my.mag >= cap) return; const me = this.mine(); if (!me || !me.alive || this.my.act) return;
     if (this.my.reserve <= 0) { if (!quiet) { this.toast('NO AMMO LEFT! FIND AN AMMO BOX'); sfx('sd_empty', null, 0.8); } return; }
     if (this.clock < this.my.drawEnd) return;
-    const mul = this.perk('reload') ? 0.5 : 1; this.my.ads = false; this.my.insp = 0; this.my.burst = 0; this.my.cyc = null;
-    if (G.rtype === 'shell') { const n = Math.min(cap - this.my.mag, this.my.reserve); this.my.rl = { k: 'shell', t0: this.clock, pre: 0.35 * mul, per: G.reload * mul, n, done: 0 }; this.my.rl.T = this.my.rl.pre + n * this.my.rl.per + 0.3 * mul; }
-    else this.my.rl = { k: G.rtype, t0: this.clock, T: G.reload * mul, ev: 0 };
+    this.my.ads = false; this.my.insp = 0; this.my.burst = 0; this.my.cyc = null;
+    if (G.rtype === 'shell') { const n = Math.min(cap - this.my.mag, this.my.reserve); this.my.rl = { k: 'shell', t0: this.clock, pre: 0.35, per: G.reload, n, done: 0 }; this.my.rl.T = this.my.rl.pre + n * this.my.rl.per + 0.3; }
+    else this.my.rl = { k: G.rtype, t0: this.clock, T: G.reload, ev: 0 };
     this.my.reloadEnd = this.clock + this.my.rl.T; this.my.reloadLen = this.my.rl.T; this.net.send({ t: 'sdAct', k: 'reload', on: 1 }); this.updateSpeed();
-    // (the gun's own recorded reload runs the length of the reload, twice as fast with FAST HANDS; it stands in for the
-    // staged clicks below, except a shotgun's, which goes in shell by shell)
+    // (the gun's own recorded reload runs the length of the reload; it stands in for the staged clicks below, except a
+    // shotgun's, which goes in shell by shell)
     // (a recording shorter than the reload is started late so it ends with it; the magazine's coming out clicks in the gap)
-    const snd = sfx(`sd_rl_${G.id}`, null, 0.85, null, { rate: 1 / mul, endIn: G.rtype === 'shell' ? 0 : this.my.rl.T }); if (snd) { this.my.rl.snd = snd; if (snd.startDelay > 0.25) sfx('sd_magout', null, 0.6); } track('sdReloads');
+    const snd = sfx(`sd_rl_${G.id}`, null, 0.85, null, { endIn: G.rtype === 'shell' ? 0 : this.my.rl.T }); if (snd) { this.my.rl.snd = snd; if (snd.startDelay > 0.25) sfx('sd_magout', null, 0.6); } track('sdReloads');
   },
   cancelReload() { if (!this.my.rl && !this.my.reloadEnd) return; if (this.my.rl && this.my.rl.snd) try { this.my.rl.snd.stop(); } catch (e) {} this.my.rl = null; this.my.reloadEnd = 0; this.updateSpeed(); },
   reloadTick() {
-    const rl = this.my.rl; if (!rl) { this.my.reloadEnd = 0; return; } const G = this.curG(), t = this.clock, f = (t - rl.t0) / rl.T, cap = this.cap(G);
+    const rl = this.my.rl; if (!rl) { this.my.reloadEnd = 0; return; } const G = this.curG(), t = this.clock, f = (t - rl.t0) / rl.T, cap = G.mag;
     if (rl.k === 'shell') {      // (one tin at a time: each one counts as it goes in; fire to stop)
       while (rl.done < rl.n && t >= rl.t0 + rl.pre + (rl.done + 0.75) * rl.per) { if (this.my.reserve <= 0 || this.my.mag >= cap) { rl.n = rl.done; break; } this.my.mag++; this.my.reserve--; rl.done++; sfx('sd_shell', null, 0.75, 'sd_shell_' + G.id); }
       if (t >= rl.t0 + rl.pre + rl.n * rl.per && !rl.pumped) { rl.pumped = true; sfx('sd_pump', null, 0.8, 'sd_pump_' + G.id); }

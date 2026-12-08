@@ -11,8 +11,9 @@
 //     only the right guns get through, the reload taking the magazine out, the inspect, empties and marks left behind
 //   - solo (a phone held upright, Lewis's): the SHOP opens every round (nine guns, your dinner money, what you can't
 //     afford refused, a refund when you swap), FIRE shoots (ammo down, the bot hit, hit marker, a kill in the feed,
-//     headshots do more); health and armour, where a hit came from, the low health red edge; RELOAD (the button, the
-//     empty *click* reloading by itself, nothing in reserve), the ammo HUD; every pick-up and perk; PLANT (held, at a
+//     headshots do more); health (no armour), where a hit came from, the low health red edge; RELOAD (the button, the
+//     empty *click* reloading by itself, nothing in reserve), the ammo HUD; the two pick-ups (and an older host's other
+//     kinds kept in their places, never taken); PLANT (held, at a
 //     site) with the beeping getting faster, a dropped bomb picked up, DEFUSE, the bomb going off (everyone near it out),
 //     a wipe, time running out, half time, the money each round, the match ending with the receipt; the scoreboard (held)
 //     with kills, deaths and an assist; the phone's text never on other text and every button on screen and pressable
@@ -118,7 +119,7 @@ async function maps(b, place, C) {
         const comp = (x, z) => lab[nav.nearestFree(x, z)], main = comp(M.att[0], M.att[1]);
         out.apart = ['att2', 'def', 'A', 'B'].filter(k => M[k] && comp(M[k][0], M[k][1]) !== main);      // (a spawn or site in a patch cut off from the attackers' spawn)
         out.patches = sizes.map((n, id) => [id, n]).filter(([id, n]) => id !== main && n >= 4).length; out.patchCells = sizes.reduce((a, n, id) => a + (id !== main ? n : 0), 0); out.mainCells = sizes[main]; }
-      out.pk = s.pk.length; out.pkBad = s.pk.filter(q => !free(q.x, q.z) || !nav.path(M.att[0], M.att[1], q.x, q.z)).length; out.kinds = [...new Set(s.pk.map(q => q.k))].length;
+      out.pk = s.pk.length; out.pkBad = s.pk.filter(q => !free(q.x, q.z) || !nav.path(M.att[0], M.att[1], q.x, q.z)).length; out.kinds = [...new Set(s.pk.map(q => q.k))].sort().join(',');
       out.spawnsBad = Object.entries(s.roundMsg.sp).filter(([, v]) => !free(v[0], v[1])).map(([k]) => k);
       out.teams = [...s.F.values()].map(f => f.team).join(''); out.size = M.team; out.props = s.grp.children.filter(o => /site props|beacon/.test(o.name)).length; out.decals = s.grp.children.filter(o => /^sd site [AB]$/.test(o.name)).length;
       return out; });
@@ -126,7 +127,7 @@ async function maps(b, place, C) {
     C.ok(Object.values(r.paths).every(Boolean), `${place}: no path between a spawn and a site: ${JSON.stringify(r.paths)}`);
     C.ok(!r.apart.length, `${place}: a spawn or bomb site is in a patch of floor the attackers can't walk to: ${r.apart.join(', ')}`);
     C.ok(r.patches === 0, `${place}: ${r.patches} cut-off patches of walkable floor in the nav grid (${r.patchCells} cells; the main floor ${r.mainCells}): bots aim for cells they can't reach`);
-    C.ok(r.pk >= 10 && r.pkBad === 0 && r.kinds >= 6, `${place}: pick-ups: ${r.pk} laid, ${r.pkBad} off the floor or out of reach, ${r.kinds} kinds`);
+    C.ok(r.pk >= 8 && r.pkBad === 0 && r.kinds === 'ammo,burger', `${place}: pick-ups: ${r.pk} laid, ${r.pkBad} off the floor or out of reach, kinds ${r.kinds} (only ammo boxes and health kits)`);
     C.ok(r.atStart === true, `${place}: I didn't start at my team's spot: ${JSON.stringify(r.atStart)}`);
     if (place === 'pub') C.ok(r.attOut && !r.attOut.length, `pub: attackers not out in the car park: ${JSON.stringify(r.attOut)}`);
     // the pub's other attackers' start: the back of the restaurant. A round there (the host's pick): every attacker starts
@@ -191,7 +192,7 @@ async function maps(b, place, C) {
     C.ok(sh.built === 0, `${place}: ${sh.built} shaders built during play (each a stutter)`);
     C.ok(!p.errors.length, `${place}: page errors: ` + [...new Set(p.errors)].slice(0, 3).join(' | '));
     const cr = p.crashes.filter(c => !['start', 'hang'].includes(c.k)); C.ok(!cr.length, `${place}: crash reports: ` + cr.slice(0, 2).map(c => JSON.stringify(c).slice(0, 200)).join(' | '));
-    console.log(`  maps ${place}: ${r.pk} pick-ups (${r.kinds} kinds), teams ${r.teams}, bots: ${JSON.stringify(play)}, ${sh.built} shaders built in play`);
+    console.log(`  maps ${place}: ${r.pk} pick-ups (${r.kinds}), teams ${r.teams}, bots: ${JSON.stringify(play)}, ${sh.built} shaders built in play`);
   } catch (e) { C.ok(false, `maps ${place}: ${e.message.slice(0, 300)}`); }
   await p.context().close();
 }
@@ -391,8 +392,8 @@ async function guns(b, C) {
     const wb = await ev(p, () => { const s = T.s(), Th = RS.THREE, me = s.mine(); me.alive = true; s.botsFrozen = true; const e = T.target(6); if (!e) return { err: 'no bot' }; const b = s.bots.get(e.id), f = s.F.get(e.id);
       const BG = s.curG(); const P = RS.player.head, q = new Th.Vector3(P.x, P.y, P.z), dist = Math.hypot(b.x - P.x, b.z - P.z);
       b.yaw = Math.atan2(-(P.x - b.x), -(P.z - b.z)); b.skill = 1; b.target = s.me;
-      const shots = () => { me.hp = 150; me.ar = 0; me.alive = true; for (let i = 0; i < 40; i++) { b.mag = 30; s.botFire(b, f, BG, q.clone(), dist); } T.step(0.1); return 150 - me.hp; };
-      const claim = () => { me.hp = 150; me.ar = 0; me.alive = true; s.H.hits = {}; const L = s.load(e.id); L.P = BG.id; s.hostHit(e.id, { v: s.me, d: 10, g: BG.id, z: 0 }); T.step(0.1); return 150 - me.hp; };
+      const shots = () => { me.hp = 150; me.alive = true; for (let i = 0; i < 40; i++) { b.mag = 30; s.botFire(b, f, BG, q.clone(), dist); } T.step(0.1); return 150 - me.hp; };
+      const claim = () => { me.hp = 150; me.alive = true; s.H.hits = {}; const L = s.load(e.id); L.P = BG.id; s.hostHit(e.id, { v: s.me, d: 10, g: BG.id, z: 0 }); T.step(0.1); return 150 - me.hp; };
       const open = { bot: shots(), claim: claim() }; const mid = new Th.Vector3((b.x + P.x) / 2, 1, (b.z + P.z) / 2);
       s.extraWalls = [new Th.Box3(new Th.Vector3(mid.x - 0.4, -1, mid.z - 0.4), new Th.Vector3(mid.x + 0.4, 4, mid.z + 0.4))]; s.grid = null;
       const walled = { bot: shots(), claim: claim() }; s.extraWalls = []; s.grid = null; me.hp = 150; return { open, walled }; });
@@ -590,16 +591,16 @@ async function solo(b, C) {
       const out = { closed, scoped: !!s.my.scoped, body: document.body.classList.contains('sd-scoped'), top: vis('#sd-top'), ammo: vis('#sd-ammo'), mini: vis('#mm-mini'), marks: vis('#sd-marks'), scope: document.getElementById('sd-scope') ? document.getElementById('sd-scope').classList.contains('on') : null, fire: vis('#sd-ui .fire') };
       s.my.ads = false; T.step(0.8); out.back = !document.body.classList.contains('sd-scoped') && vis('#sd-top'); s.loadGun('monstor'); return out; });
     C.ok(sc.closed && sc.scoped && sc.body && !sc.top && !sc.ammo && !sc.mini && !sc.marks && sc.fire && sc.back, `solo: scoped in, the HUD didn't all go (FIRE stays), or didn't come back: ${JSON.stringify(sc)}`);
-    // ---- getting hurt: health, armour, the arc, the red edge
+    // ---- getting hurt: health (no armour: nothing soaks a hit up), the arc, the red edge
     const hurt = await ev(p, () => { const s = T.s(), me = s.mine(), e = T.enemies()[0], P = RS.player, from = new RS.THREE.Vector3(P.head.x + 4, 1.5, P.head.z);
       s.hostDamage('me', e.id, 30, false, from); T.step(0.05); const a = { hp: me.hp, arcs: document.querySelectorAll('#sd-dir .arc').length, flash: document.getElementById('sd-flash').className };
-      me.ar = 50; s.hostDamage('me', e.id, 40, false, from); T.step(0.05); const b = { hp: me.hp, ar: me.ar };
-      me.ar = 40; me.hp = 60; s.hostDamage('me', e.id, 50, false, from); T.step(0.1); const box = JSON.stringify(RS.hudExtras());
-      return { ...a, b, low: document.getElementById('sd-vig').classList.contains('on'), hp2: me.hp, box }; });
+      s.hostDamage('me', e.id, 40, false, from); T.step(0.05); const b = { hp: me.hp };
+      me.hp = 60; s.hostDamage('me', e.id, 50, false, from); T.step(0.1); const box = JSON.stringify(RS.hudExtras());
+      return { ...a, b, low: document.getElementById('sd-vig').classList.contains('on'), hp2: me.hp, box, cash: s.cash[s.me] ?? 0 }; });
     C.ok(hurt.hp === 120 && hurt.arcs >= 1 && /on/.test(hurt.flash), `solo: a 30 hit didn't leave 120 health with the red flash and a direction arc: ${JSON.stringify(hurt)}`);
-    C.ok(hurt.b.hp === 104 && hurt.b.ar === 26, `solo: armour (50) didn't soak up 60% of a 40 hit: ${JSON.stringify(hurt.b)}`);
+    C.ok(hurt.b.hp === 80, `solo: a 40 hit didn't take 40 (nothing soaks it up): ${JSON.stringify(hurt.b)}`);
     C.ok(hurt.low, `solo: no low health red edge at ${hurt.hp2} health`);
-    C.ok(/"box"/.test(hurt.box) && hurt.box.includes(`"big":"${Math.ceil(hurt.hp2)}"`) && /\uE00D/.test(hurt.box), `solo: the top-left box doesn't show health, armour and money: ${hurt.box}`);
+    C.ok(/"box"/.test(hurt.box) && hurt.box.includes(`"big":"${Math.ceil(hurt.hp2)}"`) && hurt.box.includes(`"sub":"£${Math.round(hurt.cash).toLocaleString('en-GB')}"`) && !/ARMOUR/.test(hurt.box), `solo: the top-left box doesn't show health and money (and nothing about armour): ${hurt.box}`);
     // ---- reload: the button, an empty gun (click, reloads itself), nothing spare
     const rl = await ev(p, () => { const s = T.s(); s.loadGun('monstor'); s.my.drawEnd = 0; s.my.mag = 7; s.my.reserve = 40; s.my.reloadEnd = 0; T.press('#sd-ui .reload'); const started = !!s.my.reloadEnd; const len = s.my.reloadLen; T.step(len + 0.1);
       const a = { started, len: +len.toFixed(2), mag: s.my.mag, reserve: s.my.reserve, hud: document.querySelector('#sd-ammo .num').textContent, mode: document.querySelector('#sd-ammo small').textContent };
@@ -613,28 +614,29 @@ async function solo(b, C) {
     C.ok(rl.auto, 'solo: firing an empty gun didn\'t start a reload');
     C.ok(!rl.none.reloading && /CLICK|AMMO/.test(rl.none.pop), `solo: an empty gun with nothing spare: ${JSON.stringify(rl.none)}`);
     C.ok(rl.swapped && rl.mode2 === 'burst', `solo: tapping the ammo box didn't swap guns (no SWAP button now), or the fire mode didn't flick to burst: ${JSON.stringify([rl.swapped, rl.mode2])}`);
-    // ---- every pick-up, laid in front of me
-    const pk = await ev(p, () => { const s = T.s(), me = s.mine(), out = {}, P = RS.player; for (const q of s.pk) { q.on = false; q.back = 0; }      // (the map's own pick-ups out of the way: one by the spot I'm testing on was taken too)
+    // ---- both pick-ups, laid in front of me (the ammo box and the health kit: nothing else any more)
+    const pk = await ev(p, () => { const s = T.s(), me = s.mine(), out = {}; for (const q of s.pk) { q.on = false; q.back = 0; }      // (the map's own pick-ups out of the way: one by the spot I'm testing on was taken too)
       const lay = (k) => { const at = T.ahead(2.5), q = { k, x: at[0], z: at[1], y: s.floor(at[0], at[1]), on: true, back: 0 }; s.pk.push(q); return s.pk.length - 1; };
       const grab = (k) => { const i = lay(k), q = s.pk[i]; T.stand(q.x, q.z); T.step(0.3); const got = !q.on; T.stand(q.x + 0.01, q.z); return got; };
       s.loadGun('monstor'); s.my.reserve = 0; out.ammo = [grab('ammo'), s.my.reserve];
-      me.hp = 40; out.burger = [grab('burger'), me.hp]; me.hp = 20; out.kebab = [grab('kebab'), me.hp]; me.hp = 150; out.fullFood = (() => { const i = lay('burger'), q = s.pk[i]; T.stand(q.x, q.z); T.step(0.3); const left = q.on; q.on = false; return left; })();
-      me.ar = 0; out.armour = [grab('armour'), me.ar];
-      out.reload = [grab('p_reload'), (() => { s.my.mag = 3; s.my.reserve = 50; s.my.reloadEnd = 0; s.doReload(); const l = s.my.reloadLen; T.step(l + 0.1); return +l.toFixed(2); })()];
-      const sp0 = P.speedMul; out.speed = [grab('p_speed'), +(P.speedMul / sp0).toFixed(2)];
-      out.dmg = grab('p_dmg'); out.defuse = grab('p_defuse'); out.ammoPerk = [grab('p_ammo'), s.my.mag, s.my.reserve];
-      out.chips = JSON.stringify(RS.hudExtras().box.chips.map(c => c.t)); out.pop = document.getElementById('sd-pop').textContent;
-      T.step(31, 1 / 10); out.after = Object.keys(s.my.perks).sort().join(','); out.speedAfter = +(P.speedMul / sp0).toFixed(2);
+      me.hp = 40; out.burger = [grab('burger'), me.hp, document.getElementById('sd-pop').textContent]; me.hp = 150; out.fullFood = (() => { const i = lay('burger'), q = s.pk[i]; T.stand(q.x, q.z); T.step(0.3); const left = q.on; q.on = false; return left; })();
+      out.chips = JSON.stringify(RS.hudExtras().box.chips.map(c => c.t));
+      // an older host's perk, stab vest or kebab (kinds this game doesn't have): they keep their places (so the host's numbers
+      // still match), aren't drawn or taken, and the host's word that someone took one, or an older guest asking for one, breaks nothing
+      const at = T.ahead(2.5), errs = []; const onErr = (e) => errs.push(String(e.message || e)); addEventListener('error', onErr);
+      try { s.layPicks([['ammo', at[0] + 3, at[1]], ['p_speed', at[0], at[1]], ['kebab', at[0] + 1, at[1]], ['armour', at[0], at[1] + 1], ['constructor', at[0] - 2, at[1]], ['__proto__', at[0], at[1] - 2]]);
+        const sp0 = RS.player.speedMul, hp0 = (me.hp = 90);
+        T.stand(at[0], at[1]); T.step(0.4); out.old = { n: s.pk.length, kinds: s.pk.map(q => q.k).join(','), on: s.pk.map(q => q.on ? 1 : 0).join('') };
+        s.got({ i: 1, by: s.me, k: 'p_speed', hp: 90 }); s.got({ i: 2, by: T.enemies()[0].id, k: 'kebab', hp: 150 }); s.hostTake(s.me, 3); T.step(0.2);
+        out.old.after = s.pk.map(q => q.on ? 1 : 0).join(''); out.old.hp = me.hp; out.old.hp0 = hp0; out.old.speed = +(RS.player.speedMul / sp0).toFixed(2); out.old.drawn = s.pkMesh.p_speed || s.pkMesh.kebab || s.pkMesh.armour ? 'yes' : 'no';
+      } catch (e) { errs.push(String(e && e.message || e)); } removeEventListener('error', onErr); out.old.errs = errs;
       return out; });
     C.ok(pk.ammo[0] && pk.ammo[1] === 90, `solo: the ammo box: ${JSON.stringify(pk.ammo)}`);
-    C.ok(pk.burger[0] && pk.burger[1] === 90 && pk.kebab[0] && pk.kebab[1] === 120, `solo: food didn't heal (40+50, 20+100): ${JSON.stringify([pk.burger, pk.kebab])}`);
-    C.ok(pk.fullFood, 'solo: food was eaten at full health');
-    C.ok(pk.armour[0] && pk.armour[1] === 50, `solo: the stab vest: ${JSON.stringify(pk.armour)}`);
-    C.ok(pk.reload[0] && pk.reload[1] > 1.0 && pk.reload[1] < 1.3, `solo: FAST HANDS didn't halve the reload: ${JSON.stringify(pk.reload)}`);
-    C.ok(pk.speed[0] && pk.speed[1] === 1.3, `solo: ADRENALINE didn't speed me up 30%: ${JSON.stringify(pk.speed)}`);
-    C.ok(pk.dmg && pk.defuse && pk.ammoPerk[0] && pk.ammoPerk[1] === 60 && pk.ammoPerk[2] === 180, `solo: the other perks: ${JSON.stringify({ dmg: pk.dmg, defuse: pk.defuse, ammo: pk.ammoPerk })}`);
-    C.ok(/\uE00B \d+s/.test(pk.chips) && /\uE063 \d+s/.test(pk.chips) && /\uE064 \d+s/.test(pk.chips) && /DEFUSE KIT/.test(pk.chips), `solo: the perk timers aren't on the HUD: ${pk.chips}`);
-    C.ok(pk.after === 'ammo,defuse' && pk.speedAfter === 1, `solo: the timed perks didn't wear off (left: ${pk.after}, speed x${pk.speedAfter})`);
+    C.ok(pk.burger[0] && pk.burger[1] === 90 && /\+50/.test(pk.burger[2]), `solo: the health kit didn't heal 40+50: ${JSON.stringify(pk.burger)}`);
+    C.ok(pk.fullFood, 'solo: a health kit was used up at full health');
+    C.ok(JSON.parse(pk.chips).every((c, i) => i === 0 || /BOMB/.test(c)), `solo: the box has more than the ammo (and the bomb) chips: ${pk.chips}`);
+    C.ok(pk.old && pk.old.n === 6 && pk.old.on === '111111' && pk.old.after === '100111' && pk.old.hp === 90 && pk.old.speed === 1 && pk.old.drawn === 'no' && !pk.old.errs.length,
+      `solo: an older host's perk / kebab / stab vest pick-ups, or a made-up kind (kept in place, never drawn, taken or acted on; nothing throws): ${JSON.stringify(pk.old)}`);
     L('pick-ups ' + JSON.stringify(pk));
     // ---- the scoreboard (held on the score bar): everyone, my kill, an assist
     const sb = await ev(p, () => { const s = T.s(), me = s.mine(), e = T.enemies()[0], mate = T.mates()[0];
@@ -979,8 +981,8 @@ async function mp(C) {
     await ev(H, ([gid, bid]) => { T.s().hostDamage(gid, bid, 25, false, new RS.THREE.Vector3(0, 1.5, 0)); }, [ids.guest, target.id]);
     const gh = await G.waitForFunction(() => T.s().mine().hp === 125, null, { timeout: 30000 }).then(() => true, () => false); C.ok(gh, 'mp: the guest\'s health didn\'t drop to 125 (150 - 25): ' + await ev(G, () => T.s().mine().hp));
     // ---- the guest walks onto a pick-up: the host gives it them (stood on it till the host's heard where they are)
-    const pki = await ev(G, () => { const s = T.s(), i = s.pk.findIndex(q => q.on && q.k === 'armour'); const j = i >= 0 ? i : s.pk.findIndex(q => q.on); return { i: j, k: s.pk[j].k }; });
-    const took = await until(G, (i) => { const s = T.s(), q = s.pk[i]; if (!q.on) return true; T.stand(q.x, q.z); return false; }, pki.i, { timeout: 40000, every: 700 });
+    const pki = await ev(G, () => { const s = T.s(), i = s.pk.findIndex(q => q.on && q.k === 'burger'); const j = i >= 0 ? i : s.pk.findIndex(q => q.on); return { i: j, k: s.pk[j].k }; });      // (a health kit: they're hurt)
+    const took = await until(G, (i) => { const s = T.s(), q = s.pk[i]; if (!q.on) return true; if (q.k === 'ammo') s.my.reserve = 0; T.stand(q.x, q.z); return false; }, pki.i, { timeout: 40000, every: 700 });
     const tookH = await H.waitForFunction((i) => !T.s().pk[i].on, pki.i, { timeout: 30000 }).then(() => true, () => false);
     C.ok(took && tookH, `mp: the guest's pick-up (${pki.k}) wasn't taken on both games (host ${tookH}, guest ${!!took})`);
     // ---- a gun on the floor by the guest: they take it (the host gives it them)
