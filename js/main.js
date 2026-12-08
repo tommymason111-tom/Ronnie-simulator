@@ -1037,11 +1037,23 @@ window.addEventListener('resize', fitCamera);
 // ---------------- memory (phones close a page that uses too much: see memory.js) ----------------
 // once, just after the level's ready: draw the whole level into a single pixel, so every shape and picture is sent to the
 // graphics chip now (and their spare copies let go of straight away), instead of bit by bit as you walk round and film
-// emotes from new angles (memory creeping up the longer you played, and a stutter each time a new room came into view)
+// emotes from new angles (memory creeping up the longer you played, and a stutter each time a new room came into view).
+// Drawn in one plain stand-in material (a handful of tiny programs, built once), the pictures sent on their own: drawn in
+// their own materials, this one frame built every shader the level needs in one go (23 to 29 on a first Search & Destroy,
+// a hitch and a peak for a phone: tests/shaderburst.test.mjs). Those are built a beat later, a few at a time (shaderwarm.js)
+const UPLOAD_MAT = new THREE.MeshBasicMaterial({ colorWrite: false, depthWrite: false }); UPLOAD_MAT.userData.keep = true;
+let uploadDrawn = null; UPLOAD_MAT.onBeforeRender = (r, sc, cam, geo, o) => { if (uploadDrawn) uploadDrawn.push(o); };      // (what it drew)
 function warmUpload() {
-  try { const was = levelMeshes.map(o => o.frustumCulled); for (const o of levelMeshes) o.frustumCulled = false;
-    renderer.setScissorTest(true); renderer.setScissor(0, 0, 1, 1); renderer.render(scene, camera);
-    renderer.setScissorTest(false); levelMeshes.forEach((o, i) => { o.frustumCulled = was[i]; }); } catch (e) { renderer.setScissorTest(false); console.warn('warm', e); }
+  const ov = scene.overrideMaterial, was = levelMeshes.map(o => o.frustumCulled); uploadDrawn = [];
+  try { for (const o of levelMeshes) o.frustumCulled = false;
+    scene.overrideMaterial = UPLOAD_MAT; renderer.setScissorTest(true); renderer.setScissor(0, 0, 1, 1); renderer.render(scene, camera);
+  } catch (e) { console.warn('warm', e); } finally { renderer.setScissorTest(false); scene.overrideMaterial = ov; levelMeshes.forEach((o, i) => { o.frustumCulled = was[i]; }); }
+  // (the pictures: what the stand-in doesn't send. Those of everything it drew, as before)
+  const sent = new Set(), send = (t) => { if (!t || !t.isTexture || sent.has(t) || t.isRenderTargetTexture || t.isVideoTexture || !(t.version > 0) || !t.image || t.image.complete === false) return;
+    sent.add(t); try { renderer.initTexture(t); } catch (e) { console.warn('warm picture', e); } };
+  const drew = uploadDrawn || []; uploadDrawn = null;
+  try { for (const o of drew) for (const m of [].concat(o.material || [])) if (m) { for (const k in m) send(m[k]); if (m.uniforms) for (const k in m.uniforms) send(m.uniforms[k] && m.uniforms[k].value); } }
+  catch (e) { console.warn('warm pictures', e); }
 }
 { let released = false, ticks = 0;
   setInterval(() => {
@@ -1777,7 +1789,7 @@ function frame(simDt) {
     if (simDt == null) renderer.render(scene, camera); return; }
   bagOpen.update(dt);      // (a Lidl bag being opened: after you've moved, bagopen.js)
   items.update(dt); foodDetail.update(dt, items.items, player.head);
-  warmEmotes(1);      // (everyone's emote hands and props made beforehand, a millisecond a frame: emotes.js)
+  if (!(director.snd && director.snd.warmHeld && director.snd.warmHeld())) warmEmotes(1);      // (everyone's emote hands and props made beforehand, a millisecond a frame: emotes.js. Not while S&D's bomb goes off or its round changes over: snd.js warmHeld)
   vegAndHits(dt);
   if (xr) slaps();
   physics.step(dt);
@@ -2750,7 +2762,7 @@ function noteRects() {
   for (const id of ['tl-hud', 'nextAttack', 'hint', 'imp-alert', 'ph-top', 'ph-pop', 'pu', 'pu-hud', 'warm-bar', 'boss-hud', 'rp-jobpop', 'rp-note']) { const e = document.getElementById(id); if (!e || !e.getClientRects().length) continue; const c = getComputedStyle(e); if (c.visibility === 'hidden' || +c.opacity < 0.2) continue; const r = e.getBoundingClientRect(); if (r.width > 2 && r.height > 2) out.push({ k: '#' + id, x0: r.left, y0: r.top, x1: r.right, y1: r.bottom }); }
   return out.filter(r => r.x1 > 0 && r.x0 < W && r.y1 > 0 && r.y0 < H);
 }
-window.RS = { fpArms, fpProj, bodySpace: { inside: bodyInside, hide: bodyHide, show: bodyShow, chars: () => Character.ALL }, emoteStats, bubbleEl, bagOpen, atkArrow: atkState, juice, crumbs, sauce, puffs, foodDetail, biteStats, notes: () => noteRects(), bite: (it) => { G.lastBite = -99; bite(it, null); }, drink: (it, dt) => drinkUpdate(it, null, dt), showBanner: (a, b) => showBanner(a, b), attackFx, words, warm: () => warm && warm.mode, warmStart: () => warmStart(), hudExtras: () => hudExtras(), emoteCamAt: () => { const c = emoteCam(); return c ? c.position.toArray() : null; }, draw: () => frame(), emoteCamState: () => ecLock && { yaw: ecLock.yaw, pitch: ecLock.pitch, dist: ecLock.dist, k: ecK, look: ecLock.look.toArray() }, selfBody: () => selfBody, onFrame: [], vrPanels: () => ({ pause: vrPause.panel, dev: vrDev.menu.panel }), resetSelfBody: () => { if (selfBody) { selfBody.dispose(); selfBody = null; } }, emoteCamSpot, emoteBestSpot, newGame: (m) => newGame(m), time: () => time, room, roomSpawns: () => room.spawns, floorAt: room.floorAt, powerups, net, mp, music, tvs, tvShows, THREE, G, player, items, tommy, cast, director, addBulk, scene, renderer, physics, startFlat, shot: () => { renderer.render(scene, emoteCam() || camera); return renderer.domElement.toDataURL('image/jpeg', 0.8); }, sim: (secs, step = 1 / 30) => { for (let t = 0; t < secs; t += step) frame(step); } };   // (sim: run the game without drawing, for tests)
+window.RS = { warmUpload, fpArms, fpProj, bodySpace: { inside: bodyInside, hide: bodyHide, show: bodyShow, chars: () => Character.ALL }, emoteStats, bubbleEl, bagOpen, atkArrow: atkState, juice, crumbs, sauce, puffs, foodDetail, biteStats, notes: () => noteRects(), bite: (it) => { G.lastBite = -99; bite(it, null); }, drink: (it, dt) => drinkUpdate(it, null, dt), showBanner: (a, b) => showBanner(a, b), attackFx, words, warm: () => warm && warm.mode, warmStart: () => warmStart(), hudExtras: () => hudExtras(), emoteCamAt: () => { const c = emoteCam(); return c ? c.position.toArray() : null; }, draw: () => frame(), emoteCamState: () => ecLock && { yaw: ecLock.yaw, pitch: ecLock.pitch, dist: ecLock.dist, k: ecK, look: ecLock.look.toArray() }, selfBody: () => selfBody, onFrame: [], vrPanels: () => ({ pause: vrPause.panel, dev: vrDev.menu.panel }), resetSelfBody: () => { if (selfBody) { selfBody.dispose(); selfBody = null; } }, emoteCamSpot, emoteBestSpot, newGame: (m) => newGame(m), time: () => time, room, roomSpawns: () => room.spawns, floorAt: room.floorAt, powerups, net, mp, music, tvs, tvShows, THREE, G, player, items, tommy, cast, director, addBulk, scene, renderer, physics, startFlat, shot: () => { renderer.render(scene, emoteCam() || camera); return renderer.domElement.toDataURL('image/jpeg', 0.8); }, sim: (secs, step = 1 / 30) => { for (let t = 0; t < secs; t += step) frame(step); } };   // (sim: run the game without drawing, for tests)
 window.RS.ambience = ambience; window.RS.ronnie = startRonnie(window.RS); window.RS.narrator = startNarrator(window.RS);      // (the player, Ronnie, says his own lines: ronnie.js)
 window.RS.hint = (t) => touch.hint(t);      // (the game's hint along the middle: tests/uistate)
 // developer mode (Settings cog -> DEVELOPER MODE): the test bench comes up once you press PLAY. (Only for this visit:

@@ -21,6 +21,8 @@ const TM = (t) => `<i class="tm ${t === 'B' ? 'B' : 'R'}"></i>`;      // (a team
 const fmt = (s) => { s = Math.max(0, Math.ceil(s)); return Math.floor(s / 60) + ':' + String(s % 60).padStart(2, '0'); };
 const esc = (t) => String(t).replace(/[<>&"]/g, (c) => ({ '<': '&lt;', '>': '&gt;', '&': '&amp;', '"': '&quot;' }[c]));
 const CARD_ART = new Map();      // (the shop cards' gun pictures, by look and gun)
+// (when a tap happened: the event's own time, when the finger did it, not when a busy phone got round to it)
+const tapAt = (e, now) => (e && e.timeStamp > 0 && e.timeStamp <= now + 1 ? e.timeStamp : now);
 const pic = (c) => `./assets/portraits/${esc(String(c || 'ronnie').replace(/[^a-z0-9_]/gi, ''))}.webp`;
 const nm = (f) => esc(String(f.name || '').replace(/^\uE027 /, ''));
 // (a player's own colour, a dot by their username: never a bot's)
@@ -260,7 +262,7 @@ export const UI = {
     cr.addEventListener('pointerdown', (e) => { e.stopPropagation(); e.preventDefault(); this.toggleCrouch(); }); document.body.classList.add('snd'); if ('ontouchstart' in window || navigator.maxTouchPoints > 0) document.body.classList.add('sd-touch');
     const Q = (c) => ui.querySelector('.' + c); this.B = { aim: Q('aim'), swap: Q('swap'), act: Q('act'), reload: Q('reload'), fire: Q('fire'), watch: Q('watch'), guns: Q('guns'), view: Q('view') }; this.B.scope = this.B.aim; this.ammoEl = ui.querySelector('#sd-ammo');
     const tap = (el, f) => el.addEventListener('pointerdown', (e) => { e.stopPropagation(); e.preventDefault(); f(e); });
-    tap(this.B.reload, () => this.doReload()); tap(this.B.aim, () => this.toggleAds()); tap(this.B.swap, () => this.swapGun()); tap(this.B.watch, () => this.doWatch()); tap(this.B.view, () => this.toggleView()); tap(this.B.guns, () => { if (performance.now() - (this.shopShut || -1e9) > 450) this.openPicker(); });
+    tap(this.B.reload, () => this.doReload()); tap(this.B.aim, () => this.toggleAds()); tap(this.B.swap, () => this.swapGun()); tap(this.B.watch, () => this.doWatch()); tap(this.B.view, () => this.toggleView()); tap(this.B.guns, (e) => { if (tapAt(e, performance.now()) - (this.shopShut || -1e9) > 450) this.openPicker(); });
     // the ammo box: a tap flicks the fire mode, held it's the inspect
     let am = 0; this.ammoEl.addEventListener('pointerdown', (e) => { e.stopPropagation(); e.preventDefault(); am = performance.now(); clearTimeout(this.amT); this.amT = setTimeout(() => { am = 0; this.cycleMode(); }, 450); });
     const amUp = (e) => { e.stopPropagation(); clearTimeout(this.amT); if (am && performance.now() - am < 450) { if (this.my.slots[this.my.cur === 'P' ? 'S' : 'P']) this.swapGun(); else this.cycleMode(); } am = 0; }; this.ammoEl.addEventListener('pointerup', amUp); this.ammoEl.addEventListener('pointercancel', () => { clearTimeout(this.amT); am = 0; });
@@ -361,7 +363,7 @@ export const UI = {
     const on = (sel, f) => el.querySelectorAll(sel).forEach(b => b.addEventListener('click', (e) => { e.stopPropagation(); const sw = this.shopSwallow; if (sw && sw.b === b && performance.now() - sw.t < 400) { this.shopSwallow = null; return; } if (!this.stageHeld && this.pickOpen) f(b, e); }));
     on('.tab', (b) => this.shopTab(b.dataset.t)); on('.card', (b) => this.shopPick(b.dataset.g)); on('.nav.l', () => this.shopStep(-1)); on('.nav.r', () => this.shopStep(1));
     on('.ins', () => this.shopInspect(!this.shopInsp)); on('.rs', (b) => { SHOP.reset(); b.hidden = true; sfx('tap', null, 0.3); });
-    on('.x', () => { if (this.shopInsp) this.shopInspect(false); else { sfx('tap', null, 0.3); this.my.picked = true; this.closePicker(); } }); on('.eq', () => this.shopEquip());
+    on('.x', () => { if (this.shopInsp) this.shopInspect(false); else { sfx('tap', null, 0.3); this.my.picked = true; this.closePicker(); } }); on('.eq', (b, e) => this.shopEquip(e));
     this.shopStage(el.querySelector('.stg'));
     // the gun it opens on: where you were this round, else your primary, else the one you took last time, else the rifle
     const L = me.load || {}; let first = this.shopRound === this.round && GUN[this.detailG] ? this.detailG : L.P && GUN[L.P] ? L.P : null;
@@ -410,8 +412,8 @@ export const UI = {
   },
   // EQUIP: the gun in your hands and the shop shut (taken or equipped: the whole shop shuts, SHOP opens it again). Once:
   // a second tap while the first is on its way to the host does nothing, and SHOP under your finger can't open it again
-  // straight away
-  shopEquip() {
+  // straight away (the two taps' own times: on a busy phone the second was handled late, after the 450ms, and opened it)
+  shopEquip(e) {
     const id = this.detailG, G = GUN[id]; if (!this.pickOpen || !G || this.stageHeld) return;
     const me = this.mine(), L = (me && me.load) || {}, cur = L[G.slot] === G.id, now = performance.now(), b = this.pickEl.querySelector('.acts .eq');
     if (cur && this.my.cur === G.slot) return;      // (in your hands already: the button says so)
@@ -419,7 +421,7 @@ export const UI = {
     if (!cur && G.cost > (this.cash[this.me] ?? 0) + this.refundFor(G.slot)) { sfx('sd_nocash', null, 0.8); return; }
     if (this.phase !== 'buy') { this.pickGun(id); return; }
     this.eqBusy = { id, t: now }; if (b) { b.classList.remove('go'); void b.offsetWidth; b.classList.add('go'); }
-    this.pickGun(id); this.my.picked = true; this.shopShut = now; this.closePicker();
+    this.pickGun(id); this.my.picked = true; this.shopShut = tapAt(e, now); this.closePicker();
   },
   // the showcase's own fingers: one drags the gun round (and tips it), two pinch to zoom, a double tap is INSPECT; the
   // wheel zooms. Its buttons are its own (a press on one never starts a drag)

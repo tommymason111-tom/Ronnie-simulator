@@ -17,6 +17,8 @@ import { launch, newPage, startGame, checker, ROOT } from './lib/game.mjs';
 const UI = new Set(['tap', 'toggle', 'error', 'tick', 'notify']);
 // sounds shared on purpose: the places they may be used in (a file, or impgames.js:<job kind>), and why it's the same
 const RELATED = {
+  sd_nocash: { why: 'you can\'t afford that gun (the buy refused, and tapping one you can\'t afford in the shop)', in: ['snd.js', 'sndui.js'] },
+  page_flip: { why: 'turning to the next page or card (an Imposter job\'s order pad, the S&D shop\'s gun cards)', in: ['impgames.js:order', 'sndui.js'] },
   slam: { why: 'something big slamming shut or down (the boss\'s ground slam, the pub doors slammed on the thrown-out player)', in: ['boss.js', 'impeject.js'] },
   rumble: { why: 'a deep rumble building up (the boss charging, the crowd before the throw)', in: ['boss.js', 'impeject.js'] },
   body_fall: { why: 'a body hitting the floor (a kill in Imposter, the thrown-out player landing)', in: ['imposter.js', 'impeject.js'] },

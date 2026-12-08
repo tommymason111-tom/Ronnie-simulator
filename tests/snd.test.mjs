@@ -250,6 +250,7 @@ async function guns(b, C) {
         // the bot carrying this gun goes down: it's left on the floor; I take it (my own one of that slot left in its place)
         if (g !== 'ketchup') { s.F.get(e.id).alive = true; s.bots.get(e.id).alive = true; e.hp = 100; const L = s.load(e.id); L[G.slot] = g; if (G.slot === 'S') L.P = null; const mine = G.slot === 'P' ? (g === 'cheese' ? 'beans' : 'cheese') : (g === 'mustard' ? 'ketchup' : 'mustard'); s.load(s.me)[G.slot] = mine; s.loadGun(mine);
           const n0 = s.drops.size; s.hostKill(e.id, s.me, false); out.dropped = [...s.drops.values()].some(d => d.g === g) && s.drops.size > n0; const D = [...s.drops.values()].reverse().find(d => d.g === g);
+          if (s.bomb.st === 'carried' && s.bomb.id === s.me) s.bomb = { st: 'none', id: null };      // (carrying the bomb, standing on a site, the button's PLANT: who carries it is random)
           if (D) { T.stand(D.x, D.z); T.step(0.2); const w = s.actWhat(); out.offer = w && w.k; T.press('#sd-ui .act'); T.step(0.3); out.took = s.my.slots[G.slot] && s.my.slots[G.slot].g; out.gunIn = s.my.gun; out.left = [...s.drops.values()].some(d => d.g === mine); }
           s.F.get(e.id).alive = true; s.bots.get(e.id).alive = true; e.hp = 100; }
         return out; }, g);
@@ -351,10 +352,13 @@ async function guns(b, C) {
         if (rl[0] !== 'sd_rl_' + g || dry[0] !== 'sd_dry_' + g) bad.push([g, rl[0], dry[0]]); }
       window.__sfxLog = null; return bad; }, GUN_IDS);
     C.ok(!snd.length, `guns: a gun's reload / empty click isn't its own: ${JSON.stringify(snd)}`);
-    // hit reactions: a bot flinches when hit, falls the way the shot went when it's down; you hear it muffled near death
-    const hr = await ev(p, () => { const s = T.s(); s.mine().alive = true; s.mine().hp = 150; s.loadGun('monstor'); const e = T.target(6); if (!e) return { err: 'no bot' }; const av = s.avatar(e.id); if (!av || !av.c) return { err: 'no puppet' };
-      let fl = null; const of = av.c.flinch; av.c.flinch = function (d, a) { fl = a; return of.call(this, d, a); }; s.hostDamage(e.id, 'me', 20, false); T.step(0.05); av.c.flinch = of;
-      const P = RS.player.head, ch = () => { const r = av.c.rag && av.c.rag.parts && av.c.rag.parts.chest; return r ? Math.hypot(r.body.position.x - P.x, r.body.position.z - P.z) : -1; }, d0 = ch(); s.hostKill(e.id, 'me', false); T.step(0.8); const d1 = ch();
+    // hit reactions: a bot flinches when hit, falls the way the shot went when it's down, even running at me (it kept its
+    // run and fell on whoever shot it, and so did one still catching up with where it had been put); you hear it muffled near death
+    const hr = await ev(p, () => { const s = T.s(); s.mine().alive = true; s.mine().hp = 150; s.loadGun('monstor'); const e = T.target(8); if (!e) return { err: 'no bot' }; const av = s.avatar(e.id); if (!av || !av.c) return { err: 'no puppet' };
+      T.step(0.6); const b = s.bots.get(e.id), P = RS.player.head, L0 = Math.hypot(P.x - b.x, P.z - b.z), ux = (P.x - b.x) / L0, uz = (P.z - b.z) / L0;
+      const run = (n) => { for (let i = 0; i < n; i++) { b.x += ux * 0.15; b.z += uz * 0.15; T.step(1 / 30); } };      // (at a sprint, straight at me)
+      run(12); let fl = null; const of = av.c.flinch; av.c.flinch = function (d, a) { fl = a; return of.call(this, d, a); }; s.hostDamage(e.id, 'me', 20, false); run(2); av.c.flinch = of;
+      const ch = () => { const r = av.c.rag && av.c.rag.parts && av.c.rag.parts.chest; return r ? Math.hypot(r.body.position.x - P.x, r.body.position.z - P.z) : -1; }, d0 = ch(); s.hostKill(e.id, 'me', false); T.step(0.8); const d1 = ch();
       const me = s.mine(); me.hp = 10; T.step(0.1); const mk = s.muffK; me.hp = 150; T.step(0.1); return { fl, down: av.down > 1e5, d0: +d0.toFixed(2), d1: +d1.toFixed(2), mk, mk2: s.muffK }; });
     C.ok(hr.fl > 0 && hr.down && hr.d1 > hr.d0 + 0.2 && hr.mk > 0.5 && !hr.mk2, `guns: hit reactions (a flinch, a fall away from the shot, muffled near death and back): ${JSON.stringify(hr)}`);
     // crouched (a bot planting): lower, knees bent; sprinting (a bot running, not shooting): its gun down
@@ -486,12 +490,15 @@ async function teamPick(b, C) {
     await sleep(200); await shot('spectate1'); await ev(p, () => window.__orb()); await sleep(200); await shot('spectate2');
     // ---- THE BANG: no new shaders, everything back as it was after
     await ev(p, () => { const s = T.s(), A = s.sites.A, R = RS.renderer, X = s.boom; s.spect = null; Object.assign(s.F.get(s.me), { alive: true, hp: 150 }); s.phase = 'live'; T.stand(A.x, A.z + 14); T.aim(A.x, s.floor(A.x, A.z) + 2, A.z); T.clearPops(); RS.sim(1 / 30); const cam = window.__shotCam; cam.fov = 60; cam.near = 0.05; cam.updateProjectionMatrix(); window.__view(11, 2.2); cam.lookAt(A.x, s.floor(A.x, A.z) + 2, A.z); cam.updateMatrixWorld(); R.render(RS.scene, cam);
-      window.__bang = { pr0: R.info.programs.length, li0: X.light && X.light.intensity, frames: [] }; s.bomb = { st: 'planted', p: [A.x, A.z] }; s.boomFx = 0; s.explode(); });
+      window.__bang = { pr0: R.info.programs.length, li0: X.light && X.light.intensity, frames: [], wm0: RS.emoteStats.warmMs, busy: !RS.emoteStats.ready }; s.bomb = { st: 'planted', p: [A.x, A.z] }; s.boomFx = 0; s.explode(); });
     for (const [i, tt] of [0.05, 0.35, 1.0].entries()) { await ev(p, (tt) => { const s = T.s(), X = s.boom, L = X.light; while (X.t >= 0 && X.t < tt) RS.sim(1 / 30); RS.renderer.render(RS.scene, window.__shotCam);
       window.__bang.frames.push({ t: +X.t.toFixed(2), vis: ['flash', 'core', 'ball', 'ring'].filter(k => X[k].visible), smoke: X.smoke.filter(m => m.visible).length, li: L && +(L.intensity / window.__bang.li0).toFixed(2) }); }, tt); await sleep(200); await shot('boom' + (i + 1)); }
     const boom = await ev(p, () => { const s = T.s(), X = s.boom, L = X.light, R = RS.renderer, B = window.__bang; for (let i = 0; i < 200 && X.t >= 0; i++) RS.sim(1 / 30); R.render(RS.scene, window.__shotCam);
-      return { frames: B.frames, done: X.t < 0, back: !L || Math.abs(L.intensity - B.li0) < 1e-6, newProgs: R.info.programs.length - B.pr0, light: !!L }; });
+      return { frames: B.frames, done: X.t < 0, back: !L || Math.abs(L.intensity - B.li0) < 1e-6, newProgs: R.info.programs.length - B.pr0, light: !!L, warm: +(RS.emoteStats.warmMs - B.wm0).toFixed(3), busy: B.busy }; });
     C.ok(boom.newProgs === 0, `THE BANG built ${boom.newProgs} new shader(s)`);
+    // (they were the background warm-up's (emotes.js: everyone's emote clothes, each one's shaders built as it's finished),
+    // landing in the bang now and then: it waits while the bomb goes off (snd.js warmHeld))
+    C.ok(boom.warm === 0, `THE BANG: the background warm-up ran through it (${boom.warm}ms${boom.busy ? ', with clothes still to make' : ''}): what it builds lands in the bang`);
     C.ok(boom.frames[0].vis.length >= 3 && boom.frames[1].smoke > 4 && boom.done && boom.back && (!boom.light || boom.frames[0].li > 1.2), `THE BANG (flash, fireball, ring, smoke, the light) didn't run and settle: ${JSON.stringify(boom)}`);
     C.ok(!p.errors.length, 'phone (teams, shop, spectate, site, bang): page errors: ' + [...new Set(p.errors)].slice(0, 3).join(' | '));
   } catch (e) { C.ok(false, `phone (teams, shop, spectate, site, bang): ${e.message.slice(0, 300)}`); }

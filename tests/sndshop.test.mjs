@@ -133,9 +133,13 @@ export default async function () {
       C.ok(ins.gun && ins.open, `a drag ending on EQUIP pressed it: ${JSON.stringify(ins)}`);
       C.ok(ins.insp && ins.bigger && ins.inside && ins.back && ins.dbl && ins.off, `INSPECT (the gun alone, bigger), BACK, a double tap: ${JSON.stringify(ins)}`);
 
-      // ---- EQUIP: the SMG in your hands, shut, everything back; SHOP straight after is the same tap (not opened), later it opens
-      const eq = await ev(p, () => { const s = T.s(); T.q('.tab[data-t="SMG"]').click(); T.q('.card[data-g="cheese"]').click(); T.q('.acts .eq').click(); T.step(0.2); const out = { gun: s.my.gun, P: s.mine().load.P, ...T.shown() };
-        T.press('#sd-ui .guns'); out.again = s.pickOpen; return out; });
+      // ---- EQUIP: the SMG in your hands, shut, everything back; SHOP straight after is the same tap (not opened), later it opens.
+      // The second tap is made straight after EQUIP but handled late, as a busy phone does (0.6s on, past the 450ms): the
+      // taps' own times are what count (it opened again under the finger when the time it was handled counted)
+      const eq = await ev(p, () => { const s = T.s(); T.q('.tab[data-t="SMG"]').click(); T.q('.card[data-g="cheese"]').click(); T.q('.acts .eq').click();
+        const dn = new PointerEvent('pointerdown', { bubbles: true, pointerId: 7, isPrimary: true }), up = new PointerEvent('pointerup', { bubbles: true, pointerId: 7, isPrimary: true }), t0 = performance.now();
+        T.step(0.2); while (performance.now() - t0 < 600);
+        const out = { gun: s.my.gun, P: s.mine().load.P, ...T.shown() }, g = document.querySelector('#sd-ui .guns'); g.dispatchEvent(dn); g.dispatchEvent(up); out.again = s.pickOpen; return out; });
       C.ok(eq.gun === 'cheese' && eq.P === 'cheese' && !eq.open && !eq.picking && eq.controls && !eq.lock, `EQUIP: the wrong gun, or the shop / controls not back: ${JSON.stringify(eq)}`);
       C.ok(!eq.again, 'EQUIP then SHOP at once (a double tap): the shop opened again under the finger');
       await sleep(500); const re = await ev(p, () => { T.press('#sd-ui .guns'); return { open: T.s().pickOpen, shows: T.s().detailG }; });

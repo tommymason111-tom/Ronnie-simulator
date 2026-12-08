@@ -175,6 +175,8 @@ export class SearchDestroy {
     this.face = bombFace(); const fm = new THREE.Mesh(new THREE.PlaneGeometry(0.12, 0.045), new THREE.MeshBasicMaterial({ map: this.face.tex })); fm.position.set(BOMB_FACE[0], BOMB_FACE[1], BOMB_FACE[2] + 0.002); fm.rotation.x = -Math.PI / 2 * 0; this.bombMesh.add(fm);
     // (a laptop for each defuser, lying on the floor at it: made as they're needed, sharing one model and screen)
     this.lapScr = new THREE.MeshBasicMaterial({ map: laptopScreen() }); this.laptops = [];
+    // (their pictures sent to the graphics card now: the first defuse or bomb seen in a round sent them then, one a round or two in)
+    for (const tx of [this.face.tex, this.lapScr.map]) try { this.g.renderer.initTexture(tx); } catch (e) {}
     this.bombMesh.visible = false; this.bombMesh.name = 'sd bomb'; this.grp.add(this.bombMesh);
     this.bombBeam = new THREE.Mesh(new THREE.CylinderGeometry(0.22, 0.22, 5, 16, 1, true).translate(0, 2.5, 0), new THREE.MeshBasicMaterial({ map: this.beamTex(), transparent: true, depthWrite: false, side: THREE.DoubleSide, color: 0xff3b3b })); this.bombBeam.visible = false; this.bombBeam.renderOrder = 3; this.grp.add(this.bombBeam);
     // VR: the aiming laser
@@ -537,7 +539,7 @@ export class SearchDestroy {
     if (Array.isArray(m.hist)) this.hist = m.hist.filter(h => Array.isArray(h) && (h[0] === 'R' || h[0] === 'B')).slice(-12).map(h => [h[0], String(h[1] || '').slice(0, 10)]);
     this.layPicks(m.pk); this.bomb = { st: m.car ? 'carried' : 'none', id: m.car != null ? String(m.car) : null }; this.bombMsg = { ...this.bomb }; this.bombAt = 0; this.boomFx = 0;
     for (const [, D] of this.drops) this.grp.remove(D.mesh); this.drops.clear(); this.clearMarks(); for (const pr of this.projs || []) this.grp.remove(pr.m); this.projs = []; for (const s2 of this.stuck || []) this.grp.remove(s2.m); this.stuck = []; this.dmgLog = []; this.deathCam = null; this.boughtNow = {}; this.mendGlass();
-    this.phase = 'buy'; this.endsAt = this.clock + (Number(m.bt) || SD.BUY_T); this.countN = null;
+    this.phase = 'buy'; this.endsAt = this.clock + (Number(m.bt) || SD.BUY_T); this.countN = null; this.warmHold = this.clock + 1;      // (warmHeld below)
     // bots on everyone's game: a puppet each (made once, kept round to round)
     for (const [id, f] of this.F) if (f.bot && !this.puppets.has(id)) this.makePuppet(f);
     for (const [id, pu] of this.puppets) if (!this.F.has(id)) { pu.dispose && pu.dispose(); this.puppets.delete(id); }
@@ -557,6 +559,10 @@ export class SearchDestroy {
   toStart() { const sp = this.roundMsg && this.roundMsg.sp && this.roundMsg.sp[this.me], me = this.mine();
     if (Array.isArray(sp) && finite(...sp)) this.respawnAt(sp[0], sp[1], sp[2]); else { const b = this.M[me && me.team !== this.att ? 'def' : this.attSpot()]; this.respawnAt(b[0], b[1]); } }
   introBanner() { this.introDue = false; this.g.showBanner('SEARCH & DESTROY', 'PLANT IT. DEFUSE IT. NO RESPAWNS'); }
+  // (main.js) the background warm-up (emotes.js warmEmotes: everyone's emote props and clothes, a millisecond a frame, each
+  // one's shaders built as it's finished) waits while the bomb goes off, through the round's end and for a second into the
+  // next: a shader built then is a stutter in the moment everyone's watching (THE BANG built 1 to 4 of them: snd.test.mjs)
+  warmHeld() { const X = this.boom; return !this.disposed && (!!(X && X.t >= 0) || this.phase === 'post' || this.clock < (this.warmHold || 0)); }
   goLive() {
     this.closePicker(); const me = this.mine(), att = me && me.team === this.att;
     sfx('sd_go', null, 1); this.splash(att ? '#ff9f1c' : '#4fc3ff', att ? `<p>${this.bomb.id === this.me ? '\uE026 YOU\'VE GOT ' + SDW.bomb : 'ATTACK'}</p><h1>GO GO GO!</h1><p>${this.bomb.id === this.me ? 'Get it to site A or B and hold PLANT' : `Get ${SDW.bomb} planted at A or B`}</p>` : '<p>DEFEND</p><h1>HOLD THEM OFF!</h1><p>Guard A and B. If it\'s planted: DEFUSE it</p>', 1800);
@@ -929,8 +935,15 @@ export class SearchDestroy {
   // down for good this round: a ragdoll falling the way the shot pushed them (it stays down till the next round)
   fall(v, from, z) {
     const av = this.avatar(v); if (!av || !av.c || !av.c.knockOut || !av.c.rag || !av.c.rag.parts || v === this.me) return false;
-    try { const r = av.c.rag, at = this.headOf(v, new THREE.Vector3()) || new THREE.Vector3(), dir = from ? at.clone().sub(from) : new THREE.Vector3(0, 0, 1); dir.y = 0; if (dir.lengthSq() < 1e-6) dir.set(0, 0, 1); dir.normalize();
+    try { const r = av.c.rag, cp = r.parts.chest && r.parts.chest.body.position, at = cp ? new THREE.Vector3(cp.x, cp.y, cp.z) : this.headOf(v, new THREE.Vector3()) || new THREE.Vector3();
+      const dir = from ? at.clone().sub(from) : new THREE.Vector3(0, 0, 1); dir.y = 0; if (dir.lengthSq() < 1e-6) dir.set(0, 0, 1); dir.normalize();      // (from the shooter to the body as it's drawn)
       av.emote && av.emote.stop && av.emote.stop(); av.c.knockOut('hit'); av.down = 1e6; av.gunHold = null;
+      // (the way they were going doesn't carry them at the shot: as it goes limp, no part of the body keeps any speed towards
+      // whoever shot them, or more than a stride's worth sideways (a bot still catching up with where it is, its feet planted
+      // and its body sliding on, or one running at you, fell on you), and the shot knocks every part back a step: the feet
+      // catch and over they go, backwards (the chest's push alone didn't tip a body leaning into its aim). Up and down's left)
+      for (const q of r.list || []) { const w = q.body.velocity, a = w.x * dir.x + w.z * dir.z, sx = w.x - a * dir.x, sz = w.z - a * dir.z, sh = Math.hypot(sx, sz), sk = sh > 1.2 ? 1.2 / sh : 1, ka = Math.min(Math.max(a, 1.2), 3);
+        w.x = ka * dir.x + sx * sk; w.z = ka * dir.z + sz * sk; }
       const part = r.parts[z === 1 ? 'head' : z === 2 ? 'uLegR' : 'chest'] || r.parts.chest, imp = dir.multiplyScalar(z === 1 ? 6 : 5); imp.y = 1.2; const p = part.body.position; r.hit(part, new THREE.Vector3(p.x, p.y, p.z), imp); return true; } catch (e) { return false; }
   }
   // the bomb: on the carrier's back, going down in front of them as they plant, on the floor where it was dropped,
