@@ -189,13 +189,14 @@ html:not([data-ui="title"]):not([data-ui="notifications"]) #fr-bell { display: n
     const pop = up.find(L => L.pop), shut = up.some(L => L.block) || (performance.now() - closedAt < CLOSE_MS && !t.closest('#stick'));      // (walking off straight away is fine: the stick presses nothing)
     if (!pop && !shut) return;
     e.stopImmediatePropagation(); e.preventDefault(); stats.blocked++;
-    swallow = { x: e.clientX, y: e.clientY, until: performance.now() + 900 };
+    swallow = { x: e.clientX, y: e.clientY, t: e.timeStamp, until: performance.now() + 900 };
     if (pop && pop.dismiss && !shut) { try { pop.dismiss(); stats.dismissed++; } catch (er) {} }
   }, true);
   // (the click a stopped tap still makes: a button's click comes after its pointerdown, and stopping one doesn't stop the other)
   addEventListener('click', (e) => {
     if (!swallow || !e.isTrusted) return;
-    if (performance.now() > swallow.until) { swallow = null; return; }
+    const same = e.timeStamp > swallow.t - 50 && e.timeStamp - swallow.t < 900;      // (its own time: when that finger lifted, however late a busy page hands it over; as in fasttap.js)
+    if (!same && performance.now() > swallow.until) { swallow = null; return; }
     if (Math.hypot(e.clientX - swallow.x, e.clientY - swallow.y) < 24) { e.stopImmediatePropagation(); e.preventDefault(); swallow = null; stats.clicks++; }
   }, true);
   addEventListener('keydown', (e) => {

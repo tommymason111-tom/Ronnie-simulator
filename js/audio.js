@@ -8,7 +8,8 @@ let master = null;
 // ---- the sound mix: master, music, voices (the squad), the narrator, effects, the background, and voice chat; 0..1
 // each, kept on this device
 const BUS = {}, MIX_KEYS = ['master', 'music', 'voices', 'narrator', 'fx', 'ambience', 'chat'];
-let MIX = { master: 1, music: 0.8, voices: 1, narrator: 0.8, fx: 1, ambience: 0.8, chat: 1 };
+export const MIX_DEFAULTS = Object.freeze({ master: 1, music: 0.8, voices: 1, narrator: 0.8, fx: 1, ambience: 0.8, chat: 1 });      // (SOUND's RESET goes back to these)
+let MIX = { ...MIX_DEFAULTS };
 try { const m = JSON.parse(localStorage.getItem('rs_mix') || 'null'); if (m) for (const k of MIX_KEYS) if (typeof m[k] === 'number' && m[k] >= 0 && m[k] <= 1) MIX[k] = m[k]; } catch (e) {}
 let muted = false, deafUntil = 0;      // (the pause menu's mute; a flashbang's deafening, until when: never 'fixed' by revive)
 function applyMix() { if (!ctx || !master) return; const t = ctx.currentTime; master.gain.setTargetAtTime(muted ? 0 : 0.8 * MIX.master, t, 0.03); for (const k in BUS) BUS[k].gain.setTargetAtTime((k === 'voices' || k === 'narrator') && npcMute ? 0 : MIX[k], t, 0.03); }

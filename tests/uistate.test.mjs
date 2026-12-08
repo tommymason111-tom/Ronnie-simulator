@@ -3,6 +3,7 @@
 //     the settings), goes the moment the settings open over it, and isn't straight back when they close; the same under the
 //     leaderboards; the notifications bell steps out from over them
 //   - RSUI's state follows what's up: title, settings, leaderboards, the menu pages
+//   - a busy page: the phone's own late click after a tap on SETTINGS' DONE presses nothing under it (fasttap.js, 2.31.360)
 //   - in a game: the game's hint goes the moment the pause menu opens and doesn't come back when it closes, none is shown
 //     while paused, and any contextual prompt (.rs-prompt) is hidden under the pause menu
 //   - the input (the brief's section 7): under the pause menu the game's buttons and keys do nothing (its own keys do);
@@ -79,6 +80,18 @@ export default async function () {
           C.ok(!(await hintUp(p)) && await ev(() => !window.__homeRonnie.hint), `${n}: FEED RONNIE came up over the leaderboards`);
           await ev(() => { const m = document.getElementById('lb-modal'); if (m) m.remove(); });
         }
+        // a busy page (2.31.360): DONE shuts SETTINGS on the tap (fasttap.js) and the page is held up 1.5s; the phone's own
+        // click comes after that, but its time is the tap's, so it mustn't press what's under DONE now (PLAY, upright)
+        await tapEl(p, '#cog'); await frame(p);
+        const at = await ev(() => { const r = document.getElementById('set-close').getBoundingClientRect(); return [r.left + r.width / 2, r.top + r.height / 2]; });
+        await ev(() => { window.__mu = 0; addEventListener('mouseup', (e) => { if (e.isTrusted) window.__mu++; }, true);
+          document.getElementById('set-close').addEventListener('click', () => setTimeout(() => { const t = performance.now(); while (performance.now() - t < 1500); }, 0), { once: true }); });
+        await tapEl(p, '#set-close'); await p.waitForFunction(() => window.__mu > 0, null, { timeout: 9000 }).catch(() => {}); await frame(p); await sleep(400);
+        const after = await ev(() => window.RSUI.state + '/' + (document.querySelector('#start > .screen.on') || { dataset: {} }).dataset.s);
+        const under = await ev(([x, y]) => { const u = document.elementFromPoint(x, y), b = u && u.closest('button, [role="button"], .scene, .flip, [data-tap]'); return b ? (b.id || String(b.className).split(' ')[0]) : ''; }, at);
+        C.ok(after !== 'title/title' || !!under, `${n}: (control) nothing to press under SETTINGS' DONE: the busy-page check can't tell`);
+        C.ok(after === 'title/title', `${n}: a busy page: the phone's own late click after DONE pressed what was under it (now ${after})`);
+        if (after !== 'title/title') { await ev(() => { if (window.__menuShow) window.__menuShow('title'); }); await sleep(500); }
         // a menu page: the state follows it
         await tapEl(p, '.playbtn'); await sleep(700);
         C.ok(await ev(() => window.RSUI.state) === 'menu' && await ev(() => window.RSUI.screen) === 'players', `${n}: RSUI on WHO'S PLAYING? is ${await ev(() => window.RSUI.state + '/' + window.RSUI.screen)}`);

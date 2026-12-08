@@ -430,9 +430,11 @@ document.addEventListener('click', async (e) => { const b = e.target.closest && 
 
 // ---- settings: USERNAME, PICTURE & BACKUP
 function settingsBtn() {
-  const after = document.getElementById('set-food'); if (!after || document.getElementById('set-friends')) return;
-  const b = document.createElement('button'); b.className = 'midbtn'; b.id = 'set-friends'; b.type = 'button'; b.dataset.ic = 'multi'; b.textContent = 'USERNAME, PICTURE & BACKUP';
-  b.addEventListener('click', () => { const x = document.getElementById('set-close'); if (x) x.click(); open('profile'); }); after.after(b);
+  const slot = document.getElementById('set-you'), after = document.getElementById('set-food'); if ((!slot && !after) || document.getElementById('set-friends')) return;
+  const b = document.createElement('button'); b.id = 'set-friends'; b.type = 'button';
+  if (slot) { b.className = 'set-row'; b.innerHTML = '<span class="set-lab" data-ic="multi"><b>Username, picture &amp; backup</b><small>Your name and face for your friends, and a backup of your account</small></span><i class="set-go" aria-hidden="true"></i>'; }      // (Settings' YOU card, 2.31.360)
+  else { b.className = 'midbtn'; b.dataset.ic = 'multi'; b.textContent = 'USERNAME, PICTURE & BACKUP'; }
+  b.addEventListener('click', () => { const x = document.getElementById('set-close'); if (x) x.click(); open('profile'); }); if (slot) slot.append(b); else after.after(b);
 }
 
 window.RSFriends = { code: () => S.id || '', state: S, open, close, hb, join, add, askName, hiInfo, fromHi, placeBell, notes, unread, shrinkPhoto };

@@ -18,7 +18,7 @@
     if (Math.hypot(e.clientX - d.x, e.clientY - d.y) > 12) return;      // (a drag or a scroll: not a tap. However long the finger stayed down, it's a press: a busy page can make even a quick tap look long)
     const under = document.elementFromPoint(e.clientX, e.clientY);
     if (!under || !d.b.contains(under) || !d.b.isConnected || d.b.disabled) return;
-    quiet = { b: d.b, x: e.clientX, y: e.clientY, until: performance.now() + 700 };
+    quiet = { b: d.b, x: e.clientX, y: e.clientY, t: e.timeStamp, until: performance.now() + 700 };
     try { d.b.click(); } catch (err) { console.warn('tap', err); }
     if (quiet) quiet.until = performance.now() + 700;      // (counted from after the click: a confirm() it opened held the page, and the phone's late click came after the old 0.7s and asked again)
   }, true);
@@ -27,7 +27,11 @@
   // game itself, isn't "trusted", so it always goes through)
   addEventListener('click', (e) => {
     if (!quiet || !e.isTrusted) return;
-    if (performance.now() > quiet.until) { quiet = null; return; }
+    // (its own time is when the finger lifted, however late a busy page hands it over: 2.31.360, SETTINGS' DONE shut on
+    // the tap, the title drew a slow frame, and the phone's click 2s on pressed PLAY, now under the finger. A click from
+    // a new touch has a new time)
+    const same = Math.abs(e.timeStamp - quiet.t) < 700;
+    if (!same && performance.now() > quiet.until) { quiet = null; return; }
     // (the same spot as the tap: even if the screen's been redrawn under the finger and it's a new button there now,
     // that's the same tap, not a second one)
     if (Math.hypot(e.clientX - quiet.x, e.clientY - quiet.y) < 24 || target(e.target) === quiet.b) { e.stopImmediatePropagation(); e.preventDefault(); quiet = null; }

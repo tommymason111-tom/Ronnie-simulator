@@ -623,16 +623,24 @@ const ORDER = ['auto', 'ultra', 'high', 'medium', 'low'];
 const label = () => `QUALITY: ${S.choice === 'auto' ? 'AUTO · ' + NAMES[S.live] : NAMES[S.choice]}`;
 function refreshUI() {
   if (typeof document === 'undefined') return;
-  for (const id of ['set-quality', 'pause-quality']) { const b = document.getElementById(id); if (b) b.textContent = label(); }
+  for (const id of ['set-quality', 'pause-quality']) { const b = document.getElementById(id); if (b) { if (b.classList.contains('set-chips')) chips(b); else b.textContent = label(); } }
   const nt = document.getElementById('set-quality-note'); if (nt) nt.textContent = noteText();
 }
-const noteText = () => (needsReload() && R ? `Characters switch to ${NAMES[S.live]} detail at the next game` : S.choice === 'auto' ? `AUTO picked ${NAMES[DETECTED]} for this device (steps down if it can't keep up)` : 'Your choice: AUTO picks for this device');
-function cycle() {
-  const c = ORDER[(ORDER.indexOf(S.choice) + 1) % ORDER.length], r = setChoice(c);
-  if (R) toast(r.nextGame ? `Quality: ${NAMES[c]}. Characters change at the next game` : `Quality: ${NAMES[c]}`);
+// (the title's SETTINGS, 2.31.360: a chip for each choice, the one you picked lit, instead of a button that steps through them)
+function chips(el) {
+  if (!el.querySelector('[data-q]')) el.innerHTML = ORDER.map(c => `<button type="button" role="radio" data-q="${c}">${NAMES[c]}</button>`).join('');
+  for (const b of el.querySelectorAll('[data-q]')) { const on = b.dataset.q === S.choice; b.classList.toggle('on', on); b.setAttribute('aria-checked', on ? 'true' : 'false'); }
 }
+const noteText = () => (needsReload() && R ? `Characters switch to ${NAMES[S.live]} detail at the next game` : S.choice === 'auto' ? `AUTO picked ${NAMES[DETECTED]} for this device (steps down if it can't keep up)` : `Kept at ${NAMES[S.choice]} (AUTO picks for this device)`);
+function pick(c) {
+  const r = setChoice(c);
+  if (R && r) toast(r.nextGame ? `Quality: ${NAMES[c]}. Characters change at the next game` : `Quality: ${NAMES[c]}`);
+}
+function cycle() { pick(ORDER[(ORDER.indexOf(S.choice) + 1) % ORDER.length]); }
 function wire() {
-  for (const id of ['set-quality', 'pause-quality']) { const b = document.getElementById(id); if (b && !b.__q) { b.__q = true; b.addEventListener('click', cycle); } }
+  for (const id of ['set-quality', 'pause-quality']) { const b = document.getElementById(id); if (!b || b.__q) continue; b.__q = true;
+    if (b.classList.contains('set-chips')) b.addEventListener('click', (e) => { const c = e.target.closest('[data-q]'); if (c && c.dataset.q !== S.choice) pick(c.dataset.q); });
+    else b.addEventListener('click', cycle); }
   refreshUI();
 }
 if (typeof document !== 'undefined') { if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', wire); else wire(); }

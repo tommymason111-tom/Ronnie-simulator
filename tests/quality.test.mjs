@@ -52,12 +52,12 @@ export default async function () {
       { const G = r.geo; c.ok(G.sub.tris === G.base.tris * 4 && G.sub.inRange && Math.abs(G.sub.size - G.base.size) < 0.01 && G.sub.wErr < 1e-4 && G.sub.morph, `smoothing: 4x triangles, same size, weights add to 1 (${JSON.stringify(G.sub)} vs ${JSON.stringify(G.base)})`);
         c.ok(G.dec.tris < G.base.tris * 0.85 && G.dec.inRange && Math.abs(G.dec.size - G.base.size) < 0.03 && G.dec.wErr < 1e-4 && G.dec.morph, `lighter model: fewer triangles, same size (${JSON.stringify(G.dec)})`); }
       c.ok(r.testTier === 'high', `an automated browser plays at HIGH unless ?q= says (${r.testTier})`);
-      // the title screen's SETTINGS: QUALITY cycles, is saved, and fits an upright phone
+      // the title screen's SETTINGS: QUALITY's chips (2.31.360; it was a button that stepped through them), one lit, saved, and it fits an upright phone
       await p.evaluate(() => { document.getElementById('settings').hidden = false; });
-      const before = await p.evaluate(() => document.getElementById('set-quality').textContent);
-      await p.click('#set-quality');
-      const after = await p.evaluate(() => ({ t: document.getElementById('set-quality').textContent, ls: localStorage.getItem('rs_quality'), note: document.getElementById('set-quality-note').textContent }));
-      c.ok(/QUALITY/.test(before) && after.t !== before && after.ls === 'medium', `title QUALITY cycles and is saved (${before} -> ${after.t}, saved ${after.ls})`);
+      const before = await p.evaluate(() => [...document.querySelectorAll('#set-quality [data-q].on')].map(b => b.dataset.q).join());
+      await p.click('#set-quality [data-q="medium"]');
+      const after = await p.evaluate(() => ({ t: [...document.querySelectorAll('#set-quality [data-q].on')].map(b => b.dataset.q).join(), ls: localStorage.getItem('rs_quality'), note: document.getElementById('set-quality-note').textContent }));
+      c.ok(before && before !== 'medium' && after.t === 'medium' && after.ls === 'medium', `title QUALITY picks and is saved (${before} -> ${after.t}, saved ${after.ls})`);
       c.ok(after.note.length > 5, 'the QUALITY note says what it does');
       await p.addScriptTag({ content: BTN }); await p.addScriptTag({ content: TXT });
       for (const x of await p.evaluate(() => window.__btnCheck('#settings'))) c.ok(false, `title settings: ${x.what} ${x.why}`);
