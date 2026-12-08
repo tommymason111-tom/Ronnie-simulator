@@ -21,6 +21,8 @@ The master task list. Kept by the chief-of-staff session; agents report to it an
 
 - **Third person (paused for usage, 2.31.373):** get-up slide, stall lunge, leg flick fixed. Open: tphold bot walk-then-plant within 0.5 s throws an arm (test now waits 1.5 s, cause not found); snd guns test unconfirmed.
 
+- **Weapons & items (paused, 2.31.370/.372/.374):** tracers, bullet holes, dust, muzzle smoke; THE VINDALOO and laptop rebuilt; soda gun, shake, dart detailed up close. Left: carried bomb has no hand on it (grip nodes ready), ping-pong bat, glasses and wine still opaque white; 20-player stress not run.
+
 ## Awaiting the owner
 - First-step jolt on other players: keep (less lag) or ease the body's start (smoother, a touch more lag)?
 - Nothing. (Dropped by the owner 2026-12-08: the Connor skin test, Lewis's shirt slit, Ian's BBQ title, mode locks.) Server deploys always need the owner's OK.
