@@ -72,9 +72,10 @@ export default async function () {
           window.__inkLog = []; LoadArt._frame(); casts.push({ sd, pic: window.__inkLog.slice(), walkers: (LoadArt.walkers || []).slice() }); }
         window.__inkLog = null; InkFolk.reseed(1); LoadArt.start(document.getElementById('ls-art'), place, 'roam'); await new Promise(r => setTimeout(r, 300));
         const cam = ['.lsart', '.lsfar', '.lsfore'].filter(s => $(s) && moving($(s))), art0 = $('.lsart').getBoundingClientRect(), up = +($('.lsart').dataset.up || 0), art = { left: art0.left, right: art0.right, width: art0.width, top: art0.top + up, height: art0.height - up };      // (the picture itself, not the room above it for the roofs)
-        // (what moves, and where: the middles of everything animated, in the picture's quarters across and halves down)
+        // (what moves, and where: the middles of everything animated, in the picture's quarters across and halves down; a
+        // sheet of someone's frames by the frame showing, not the whole sheet, most of it hidden)
         const acts = $$('.lsact .lsa').filter(moving), cells = new Set();
-        for (const e of acts) { const q = e.getBoundingClientRect(), x = (q.left + q.width / 2 - art.left) / art.width, y = (q.top + q.height / 2 - art.top) / art.height; if (x > -0.05 && x < 1.05 && y > -0.6 && y < 1.6) cells.add(Math.min(3, Math.max(0, Math.floor(x * 4))) + (y < 0.55 ? 'u' : 'd')); }
+        for (const e of acts) { const q = (e.classList.contains('shf') && e.closest('.sh') || e).getBoundingClientRect(), x = (q.left + q.width / 2 - art.left) / art.width, y = (q.top + q.height / 2 - art.top) / art.height; if (x > -0.05 && x < 1.05 && y > -0.6 && y < 1.6) cells.add(Math.min(3, Math.max(0, Math.floor(x * 4))) + (y < 0.55 ? 'u' : 'd')); }
         const people = $$('.lsact .who'), cars = $$('.lsact .car');
         return { still, frames, casts, cam, artIn: art.left >= -1 && art.right <= innerWidth + 1, artH: art.height, n: acts.length, cells: [...cells], people: (LoadArt.people || []).map(q => q.h), who: people.length,
           peopleMove: people.every(moving), cars: cars.map(e => ({ w: e.getBoundingClientRect().width, moving: moving(e) })) };

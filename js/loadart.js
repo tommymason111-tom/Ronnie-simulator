@@ -402,13 +402,18 @@
   // only the ones in view, so a frame further along the sheet wasn't there yet when its turn came, and while the level was
   // being built nobody could paint it: the people standing about, whose sheets were 4000 wide, stuttered and lagged while
   // the walkers, 1300 wide, went smoothly: the owner, 2026-12-08. tests/loadstep.test.mjs)
-  const SHEET = 2000;
-  const fit = (cw, ch, r = Math.min(2, window.devicePixelRatio || 1)) => Math.max(1, Math.floor(SHEET / (cw * r))) * Math.max(1, Math.floor(SHEET / (ch * r)));      // (frames that fit on one)
+  // (2.31.337: 2000 of the SCREEN's pixels, not the pictures': an iPhone's screen has 3 to a CSS pixel and the frames are
+  // drawn at 2 at most, so a sheet the 2.31.312 test passed at 1900 (on a 2x phone) was 2850 wide on the owner's iPhone, and
+  // still tiled; and never over 1000 CSS px either: Safari on an iPhone tiles from 1024 when memory runs low, as it does
+  // while a level's being built behind the screen. The owner, 2026-12-08: "fix the jittering it's still happening")
+  const SHEET = 2000, SHEETCSS = 1000;
+  const side = () => Math.min(SHEETCSS, SHEET / (window.devicePixelRatio || 1));      // (CSS px a sheet may be, a side)
+  const fit = (cw, ch, L = side()) => Math.max(1, Math.floor(L / cw)) * Math.max(1, Math.floor(L / ch));      // (frames that fit on one)
   function sheet(par, x, y, cw, ch, n, ms, f, o = {}) {
     cw = Math.round(cw); ch = Math.round(ch); const d = el(par, x, y, cw, ch, 'sh' + (o.cls ? ' ' + o.cls : ''));
     // (more frames than fit on one: two or more sheets, each showing only while one of its own frames is due)
-    const r = Math.min(2, window.devicePixelRatio || 1), per = Math.max(1, Math.min(n, fit(cw, ch, r))), many = per < n;
-    for (let i0 = 0; i0 < n; i0 += per) { const m = Math.min(per, n - i0), cols = Math.max(1, Math.min(m, Math.floor(SHEET / (cw * r)))), rows = Math.ceil(m / cols);
+    const L = side(), per = Math.max(1, Math.min(n, fit(cw, ch, L))), many = per < n;
+    for (let i0 = 0; i0 < n; i0 += per) { const m = Math.min(per, n - i0), cols = Math.max(1, Math.min(m, Math.floor(L / cw))), rows = Math.ceil(m / cols);
       const c = el(d, 0, 0, cw * cols, ch * rows, 'shf');      // (the frames, each its own picture where it sits on the sheet; the sheet's moved to show one)
       for (let j = 0; j < m; j++) paint(c, (j % cols) * cw, Math.floor(j / cols) * ch, cw, ch, (g2) => { g2.beginPath(); g2.rect(0, 0, cw, ch); g2.clip(); f(g2, i0 + j, 0, ch - (o.foot ?? 1)); }, o.dim);
       if (n > 1) go(c, frames(n, cw, ch, cols, i0, m), ms, { delay: -ms * (o.ph || 0) });
@@ -420,9 +425,16 @@
   // and the one waving stuck with an arm up, then all of it rushing on at the end: the owner, 2026-12-06)
   // (i0, m: a sheet holding frames i0 .. i0 + m - 1 of the n, staying on its first between its turns; op: its opacity instead,
   // there only for its own turns)
+  // (each frame held until a ten-millionth of the loop before the next: it was held until 0.0004 of the loop before, and in
+  // that last bit the sheet slid across to the next frame, or two sheets faded across; on a stander's 2.4-3.6 s loop, 1-1.4 ms
+  // of every frame change, so a 60 Hz screen caught about one change in twelve halfway (half of one pose and half of the
+  // next, or the person see-through), about once a second each: the owner's jitter, 2026-12-08. The walkers' loops are
+  // ~1 s, so theirs was rarer. (Not the same offset twice: an animation engine may merge two keyframes at one offset.)
+  // tests/loadstep.test.mjs)
   function frames(n, cw, ch = 0, cols = n, i0 = 0, m = n, op = false) {
-    const k = []; for (let i = 0; i < n; i++) { const j = Math.max(0, Math.min(m - 1, i - i0)), t = `translate3d(${-cw * (j % cols)}px,${-ch * Math.floor(j / cols)}px,0)`, v = op ? { opacity: i >= i0 && i < i0 + m ? 1 : 0 } : { transform: t };
-      k.push({ offset: i / n, ...v }, { offset: i === n - 1 ? 1 : (i + 1) / n - 0.0004, ...v }); }
+    const E = 1e-7, k = [];      // (0.4 microseconds of a 4 s loop, and still apart in single precision)
+    for (let i = 0; i < n; i++) { const j = Math.max(0, Math.min(m - 1, i - i0)), t = `translate3d(${-cw * (j % cols)}px,${-ch * Math.floor(j / cols)}px,0)`, v = op ? { opacity: i >= i0 && i < i0 + m ? 1 : 0 } : { transform: t };
+      k.push({ offset: i / n, ...v }, { offset: i === n - 1 ? 1 : (i + 1) / n - E, ...v }); }
     return k;
   }
   // a path: across from x0 to x1 in (1 - gap) of the time, then on out of sight at the same pace for the rest (always moving)
@@ -432,10 +444,16 @@
   }
   // standing still isn't standing still: breathing in and out, the weight going from one foot to the other (on the
   // compositor, over the poses' own gestures); h: their height in px
+  // (the sway on the person, the breath on their frames inside it, each there and back, slowing to turn: it was both in one
+  // five-point animation with one ease-in-out over the whole loop, so the sway turned round at full speed halfway and the
+  // breath at every quarter: a tick, side to side and up and down, every second or so: the owner's jitter, 2026-12-08.
+  // tests/loadstep.test.mjs)
   function idle(e, h, ms = 4200, ph = 0) {
-    const s = h * 0.012, b = (x, sy) => `translate3d(${x.toFixed(2)}px,0px,0) scale(${(1 + (sy - 1) * 0.5).toFixed(4)},${sy.toFixed(4)})`;
-    e.style.transformOrigin = '50% 100%';
-    return go(e, [{ transform: b(-s, 1) }, { offset: 0.25, transform: b(0, 1.016) }, { offset: 0.5, transform: b(s, 1) }, { offset: 0.75, transform: b(0, 1.016) }, { transform: b(-s, 1) }], ms, { ease: 'ease-in-out', delay: -ms * ph });
+    const s = h * 0.012, sy = 1.016, inner = document.createElement('div'); inner.className = SPEC;
+    inner.style.cssText = `left:0;top:0;width:${e.style.width};height:${e.style.height};transform-origin:50% 100%`;
+    while (e.firstChild) inner.appendChild(e.firstChild); e.appendChild(inner);
+    go(inner, [{ transform: 'scale(1,1)' }, { transform: `scale(${(1 + (sy - 1) * 0.5).toFixed(4)},${sy})` }], ms / 4, { alt: true, ease: 'ease-in-out', delay: -ms * ph });
+    return go(e, [{ transform: `translate3d(${(-s).toFixed(2)}px,0px,0)` }, { transform: `translate3d(${s.toFixed(2)}px,0px,0)` }], ms / 2, { alt: true, ease: 'ease-in-out', delay: -ms * ph });
   }
   // more poses between the ones given (smoother gestures): numbers in between, the mouth from the nearer one
   function tween(poses, n) {
@@ -603,7 +621,11 @@
       // Lewis at his BMW (its nose in from the right) with the cloth, as ever; Ian showing you the one that got away
       const lw = A.I.castFor('place/garden', 'lewis'), ian = A.I.castFor('place/garden', 'ian'), lx = A.L + aw * 0.74;
       if (A.P && A.P.car) { const cw = Math.round(4.5 * A.ppm), s = cw / 68, chh = Math.ceil(27 * s), cx = lx + 0.35 * A.ppm;
-        pic(ppl, cx, A.foot - chh + 1.5 * s + ah * 0.01, cw, chh, (x2) => { x2.translate(cw / 2, chh - 1.5 * s); x2.scale(-1, 1); A.P.car(x2, 0, 0, '#1d3f7a', s, { bmw: 1 }); }, { dim: A.dk }); }
+        pic(ppl, cx, A.foot - chh + 1.5 * s + ah * 0.01, cw, chh, (x2) => { x2.translate(cw / 2, chh - 1.5 * s); x2.scale(-1, 1); A.P.car(x2, 0, 0, '#1d3f7a', s, { bmw: 1 }); }, { dim: A.dk });
+        // (and it gleams: a glint running along the paintwork now and then, where he's been at it)
+        const gr = Math.max(3, 1.8 * s), gy = A.foot - chh * 0.42, glint = pic(ppl, cx + cw * 0.05 - gr, gy - gr, 2 * gr, 2 * gr, (x2) => { x2.translate(gr, gr); x2.fillStyle = 'rgba(255,255,255,0.95)';
+          x2.beginPath(); for (let k = 0; k < 8; k++) { const a = k * Math.PI / 4, q = k % 2 ? gr * 0.22 : gr; x2.lineTo(Math.cos(a) * q, Math.sin(a) * q); } x2.closePath(); x2.fill(); });
+        go(glint, [{ offset: 0, transform: tr(0, 0, 0.4), opacity: 0 }, { offset: 0.1, transform: tr(cw * 0.05, chh * 0.02, 1), opacity: 1 }, { offset: 0.3, transform: tr(cw * 0.15, chh * 0.05, 0.4), opacity: 0 }, { offset: 1, transform: tr(cw * 0.15, chh * 0.05, 0.4), opacity: 0 }], 3400, { delay: -900 }); }
       stander(ppl, lw, lx, Array.from({ length: 8 }, (_, i) => { const a = i / 8 * Math.PI * 2; return { la: 0.22, ra: 1.15 + Math.sin(a) * 0.22, re: -0.5 + Math.cos(a) * 0.25, mouth: i === 5 || i === 6 ? 'open' : 'smile' }; }), 1400,
         { carry: (x, r, p) => { x.fillStyle = '#ffd84a'; x.fillRect(r.r[0] - 0.06 * p, r.r[1] - 0.05 * p, 0.13 * p, 0.09 * p); } });
       stander(ppl, ian, A.L + aw * 0.2, Array.from({ length: 8 }, (_, i) => { const wd = 0.5 - 0.5 * Math.cos(i / 8 * Math.PI * 2); return { la: 1.05 + wd * 0.35, ra: 1.05 + wd * 0.35, le: -0.55 + wd * 0.4, re: -0.55 + wd * 0.4, mouth: i % 2 ? 'open' : 'smile' }; }), 2400,
@@ -637,8 +659,8 @@
         // (along the pavement to the door by 0.56 of the way round, then up the carpet and in, smaller as they go, gone by 0.78)
         const up1 = dy + (A.foot - dy) * (1 - 0.545) - A.foot, up2 = dy - A.foot, o = { delay: -MS * (PH - lag) };
         go(wrap, [{ offset: 0, transform: tr(x0, 0), opacity: 1 }, { offset: 0.56, transform: tr(x1, 0), opacity: 1 }, { offset: 0.68, transform: tr(x1, up1, 0.72), opacity: 1 }, { offset: 0.78, transform: tr(x1, up2, 0.49), opacity: 0 }, { offset: 1, transform: tr(x1, up2 * 1.15, 0.42), opacity: 0 }], MS, o);
-        go(side, [{ offset: 0, opacity: 1 }, { offset: 0.56, opacity: 1 }, { offset: 0.561, opacity: 0 }, { offset: 1, opacity: 0 }], MS, o);
-        go(away, [{ offset: 0, opacity: 0 }, { offset: 0.56, opacity: 0 }, { offset: 0.561, opacity: 1 }, { offset: 1, opacity: 1 }], MS, o);
+        go(side, [{ offset: 0, opacity: 1 }, { offset: 0.56, opacity: 1 }, { offset: 0.5600001, opacity: 0 }, { offset: 1, opacity: 0 }], MS, o);
+        go(away, [{ offset: 0, opacity: 0 }, { offset: 0.56, opacity: 0 }, { offset: 0.5600001, opacity: 1 }, { offset: 1, opacity: 1 }], MS, o);
       }
     },
     bedroom(mid, ppl) {

@@ -49,36 +49,30 @@
   // colours over it, so the upper arm and the forearm can't separate in any pose. The shoulder is the body frame's own
   // shoulder joint (the top corner of the torso) and the arm turns from there.
   const INK = '#120c0a', ARMP = {}, SWING = 0.5;      // (SWING: the arms' phase against the baked legs, matched to the baked walk frames' own arms)
+  // THE ARMS' INK LINE: the body's own, the same for everyone (sheet px: the bake's outline, tools/ink/bake_folk.mjs INKW.out
+  // 1.3 cm, at PX a cm). It used to be measured off each one's arm piece, as the run of dark pixels at its edge, and a dark
+  // sleeve (Aidan's jacket, Ethan's and Aidan W's black tops, Oliver's) is dark all the way in, so theirs came out 6 px:
+  // a fat black ring round a thin stick of an arm, while the rest had 1 to 3 (the owner, 2026-12-08: "some people have thick
+  // 2d arms some don't, remove the thick arms completely"). The arm's whole width is still the piece's. tests/inkarms.test.mjs
+  const LINE = 1.3 * PX;
   function armProfile(who) {
     if (ARMP[who]) return ARMP[who]; const im = IMG[who], U = fr(who, 'upper_L'), F = fr(who, 'fore_L'); if (!im || !im.ok || !U || !F) return null;
     const c = document.createElement('canvas'), W = U[2] + F[2] + 4, H = Math.max(U[3], F[3]); c.width = W; c.height = H; const x = c.getContext('2d', { willReadFrequently: true });
     x.drawImage(im, U[0], U[1], U[2], U[3], 0, 0, U[2], U[3]); x.drawImage(im, F[0], F[1], F[2], F[3], U[2] + 4, 0, F[2], F[3]);
-    let d; try { d = x.getImageData(0, 0, W, H).data; } catch (e) { return (ARMP[who] = { A: '#555', B: '#e0b090', S: '#e0b090', s: 0.5, h: 0.8, uw: U[2] * 0.75, fw: F[2] * 0.75, t: 2, tb: 2 }); }
+    let d; try { d = x.getImageData(0, 0, W, H).data; } catch (e) { return (ARMP[who] = { A: '#555', B: '#e0b090', S: '#e0b090', s: 0.5, h: 0.8, uw: U[2] * 0.75, fw: F[2] * 0.75, t: LINE }); }
     const px = (X, Y) => { const o = (Y * W + X) * 4; return [d[o], d[o + 1], d[o + 2], d[o + 3]]; };
     const lum = (p) => p[0] * 0.3 + p[1] * 0.59 + p[2] * 0.11;
     // a row's colour: the brightest of the few pixels left of the middle (the lit side, clear of the shading hatch)
     const row = (x0, w, Y) => { let best = null; for (let X = Math.round(x0 + w * 0.3); X <= Math.round(x0 + w * 0.5); X++) { const p = px(X, Y); if (p[3] > 200 && (!best || lum(p) > lum(best))) best = p; } return best; };
-    const width = (x0, w, Y) => { let n = 0, t = 0; for (let X = x0; X < x0 + w; X++) { const p = px(X, Y); if (p[3] > 128) { n++; if (n <= 6 && lum(p) < 45) t++; } } return [n, Math.max(1, t)]; };
+    const width = (x0, w, Y) => { let n = 0; for (let X = x0; X < x0 + w; X++) if (px(X, Y)[3] > 128) n++; return n; };      // (the piece's whole width, its ink line and all)
     const hex = (p) => p ? '#' + [0, 1, 2].map(i => p[i].toString(16).padStart(2, '0')).join('') : '#000';
     const dist = (a, b) => !a || !b ? 0 : Math.abs(a[0] - b[0]) + Math.abs(a[1] - b[1]) + Math.abs(a[2] - b[2]);
     const ut = Math.max(U[2] * 0.4, (U[3] - U[6].len) / 2), ft = F[2] * 0.55;      // (where the joints sit in the pieces: see the old limb())
     const A = row(0, U[2], Math.round(ut + U[6].len * 0.15)), B = row(U[2] + 4, F[2], Math.round(ft + F[6].len * 0.4)), S = row(U[2] + 4, F[2], Math.min(F[3] - 3, Math.round(ft + F[6].len * 0.9)));
     let s = 1; for (let Y = Math.round(ut + U[6].len * 0.15); Y < Math.round(ut + U[6].len); Y++) if (dist(row(0, U[2], Y), A) > 70) { s = (Y - ut) / U[6].len; break; }
     let h = 0.78; for (let Y = Math.round(ft + F[6].len * 0.4); Y < Math.min(F[3] - 2, Math.round(ft + F[6].len)); Y++) if (dist(row(U[2] + 4, F[2], Y), B) > 70) { h = (Y - ft) / F[6].len; break; }
-    const [uw, t] = width(0, U[2], Math.round(ut + U[6].len * 0.5)), [fw] = width(U[2] + 4, F[2], Math.round(ft + F[6].len * 0.35));
-    return (ARMP[who] = { A: hex(A), B: hex(B), S: hex(S), s: Math.max(0.15, Math.min(1, s)), h: Math.max(0.5, Math.min(0.95, h)), uw: uw - 2 * t, fw: fw - 2 * t, t, tb: Math.min(t, lineOf(im, who) || t) });
-  }
-  // the body's own ink line (sheet px): the dark run at the torso's edge, halfway down it. The arm's outline is drawn at this
-  // weight (the owner, 2026-12-08: "black chunky lines around the arms": the baked arm pieces are inked a pixel heavier than
-  // the body, 3 against 2, and the arm's outline was that and a tenth more, so every arm wore a fat black ring)
-  function lineOf(im, who) {
-    const B = fr(who, 'body_front'); if (!B) return 0;
-    const Y = Math.round(B[5] + Math.min(B[6].sh.L[1], B[6].sh.R[1]) * 0.7), c = document.createElement('canvas'); c.width = B[2]; c.height = 1;
-    const x = c.getContext('2d', { willReadFrequently: true }); x.drawImage(im, B[0], B[1] + Y, B[2], 1, 0, 0, B[2], 1);
-    let d; try { d = x.getImageData(0, 0, B[2], 1).data; } catch (e) { return 0; } c.width = c.height = 1;
-    const runs = []; for (const dir of [1, -1]) { let X = dir > 0 ? 0 : B[2] - 1; while (X >= 0 && X < B[2] && d[X * 4 + 3] <= 128) X += dir; let n = 0;
-      while (X >= 0 && X < B[2] && d[X * 4 + 3] > 128 && d[X * 4] * 0.3 + d[X * 4 + 1] * 0.59 + d[X * 4 + 2] * 0.11 < 45) { n++; X += dir; } if (n) runs.push(n); }
-    return runs.length ? Math.min(...runs) : 0;
+    const uw = width(0, U[2], Math.round(ut + U[6].len * 0.5)), fw = width(U[2] + 4, F[2], Math.round(ft + F[6].len * 0.35));
+    return (ARMP[who] = { A: hex(A), B: hex(B), S: hex(S), s: Math.max(0.15, Math.min(1, s)), h: Math.max(0.5, Math.min(0.95, h)), uw: uw - 2 * LINE, fw: fw - 2 * LINE, t: LINE });
   }
   // the arm from shoulder (sx, sy): upper arm at angle a, forearm at a + e, both measured from straight down, + = towards dir;
   // returns the hand (where the palm holds things)
@@ -89,8 +83,7 @@
     const hand = [ex + ux * fl * 0.86, ey + uy * fl * 0.86];
     if (window.__inkArms) window.__inkArms.push([who, side, a, e, dir]);
     const P = g && armProfile(who); if (!P) return hand;
-    const w1 = (P.uw + 2 * (P.t - P.tb)) * k, w2 = (P.fw + 2 * (P.t - P.tb)) * k, t = P.tb * k,      // (the arm as thick as before overall: only its line thinner)
-      wr = [ex + ux * fl * P.h, ey + uy * fl * P.h], hr = w2 * 0.62;
+    const w1 = P.uw * k, w2 = P.fw * k, t = P.t * k, wr = [ex + ux * fl * P.h, ey + uy * fl * P.h], hr = w2 * 0.62;
     const seg = (x0, y0, x1, y1, w, col, cap) => { g.lineCap = cap || 'round'; g.strokeStyle = col; g.lineWidth = w; g.beginPath(); g.moveTo(x0, y0); g.lineTo(x1, y1); g.stroke(); };
     const blob = (x, y, r, col) => { if (!(r > 0)) return; g.fillStyle = col; g.beginPath(); g.ellipse(x, y, r * 0.86, r, Math.atan2(-ux, uy), 0, 7); g.fill(); };      // (r > 0: a picture drawn at no size at all, its canvas refused (Safari's canvas limit), threw)
     g.save(); g.lineJoin = 'round';
@@ -198,6 +191,7 @@
   const height = (who) => FOLK[who] ? FOLK[who].H : 1.75;
   window.InkFolk = { ALL, load, ready, pending: () => WAIT.size, castFor, reseed: (n) => { seed = n; for (const k in CASTS) delete CASTS[k]; }, fixedScene, stand, walk, strip, cycleLen, height, preload: (list) => (list || ALL).forEach(load),
     // (tests: one arm alone, and where its joints are; tests/inkarms.test.mjs checks there's never a gap between them)
+    _prof: (who) => armProfile(who),
     _arm: (g, who, side, x, y, k, a, e, dir) => { const U = fr(who, 'upper_' + side), F = fr(who, 'fore_' + side), P = armProfile(who), el = [x + dir * Math.sin(a) * U[6].len * k, y + Math.cos(a) * U[6].len * k];
       arm(g, who, side, x, y, k, a, e, dir); return { sh: [x, y], el, wr: [el[0] + dir * Math.sin(a + e) * F[6].len * k * P.h, el[1] + Math.cos(a + e) * F[6].len * k * P.h] }; } };
 })();

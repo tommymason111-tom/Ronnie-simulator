@@ -3,6 +3,10 @@
 // inkfolk.js; each one is then drawn again alone, big, on a clear canvas, and the line from shoulder to elbow to wrist
 // is sampled every pixel or so: every sample must be solid arm. Also the shoulder must be the body's own shoulder joint
 // (the arm starts there: no floating, no sliding down the body).
+// AND EVERYONE'S ARMS HAVE THE SAME THIN INK LINE AS THEIR BODIES (the owner, 2026-12-08: "some people have thick 2d arms
+// some don't, remove the thick arms completely"): each person's arm is drawn alone, straight out, and the ink at the top
+// edge of the upper arm and the forearm is measured across: the same for everyone, and the body's own weight (dark
+// sleeves came out 6 sheet px, a fat black ring, the rest 1 to 3).
 import { launch, newPage, checker } from './lib/game.mjs';
 
 export default async function () {
@@ -28,6 +32,20 @@ export default async function () {
     C.ok(r.n > 200, `only ${r.n} arms logged: the pictures aren't drawing the squad`);
     C.ok(!r.nbad, `${r.nbad} arms come apart between shoulder, elbow and wrist: ${r.bad.join(' | ')}`);
     console.log(`  ${r.n} different arm poses drawn alone: ${r.nbad} with a gap`);
+    const K = 4, w = await p.evaluate((K) => {
+      const I = window.InkFolk, c = document.createElement('canvas'); c.width = 700; c.height = 300; const x = c.getContext('2d', { willReadFrequently: true }), out = {};
+      for (const who of I.ALL) { x.clearRect(0, 0, 700, 300); const j = I._arm(x, who, 'L', 60, 150, K, Math.PI / 2, 0, 1), d = x.getImageData(0, 0, 700, 300).data;
+        // (down from the top edge at a point along each part: how many pixels are the ink colour before the arm's own)
+        const ink = (X) => { X = Math.round(X); let Y = 0; while (Y < 300 && d[(Y * 700 + X) * 4 + 3] < 128) Y++; let n = 0;
+          while (Y < 300) { const o = (Y * 700 + X) * 4; if (d[o + 3] < 128 || Math.abs(d[o] - 18) + Math.abs(d[o + 1] - 12) + Math.abs(d[o + 2] - 10) > 20) break; n++; Y++; } return n; };
+        // (the median of a few places along each part: a sleeve's hem crosses the upper arm somewhere)
+        const along = (A, B) => [0.2, 0.35, 0.5, 0.65, 0.8].map(f => ink(A[0] + (B[0] - A[0]) * f)).sort((a, b) => a - b)[2];
+        out[who] = [along(j.sh, j.el), along(j.el, j.wr)]; }
+      return out; }, K);
+    const all = Object.values(w).flat(), LINE = 1.3 * 1.5 * K;      // (the body's outline: bake_folk.mjs INKW.out 1.3 cm at 1.5 px a cm)
+    console.log(`  arm ink lines at ${K}x (px, upper/fore): ${Object.entries(w).map(([k, v]) => k + ' ' + v.join('/')).join(', ')}`);
+    for (const [who, v] of Object.entries(w)) C.ok(v.every(n => n >= LINE * 0.7 && n <= LINE + 2), `${who}'s arm ink line is ${v.join('/')} px at ${K}x (the body's is ${LINE.toFixed(1)}): not the same line as everyone else`);
+    C.ok(Math.max(...all) - Math.min(...all) <= 2, `arm ink lines differ from person to person: ${Math.min(...all)} to ${Math.max(...all)} px`);
   } finally { await b.close(); }
   return C.fails;
 }
