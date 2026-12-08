@@ -37,7 +37,7 @@ export default async function () {
         RS.sim(0.2, 1 / 30); RS.renderer.render(RS.scene, RS.player.camera); RS.sim(1 / 30, 1 / 30);
         const KEEP = ['menu-btn', 'chat-btn', 'vc-bar', 'ink-film'];
         window.__shown = (talk = true) => { const out = [];
-          for (const e of document.querySelectorAll('body *')) { if (e.closest('#' + KEEP.join(',#') + ',.atk-scene-cv') || (!talk && e.closest('#ron-cap,#atk-arrow'))) continue; const cs = getComputedStyle(e); if (cs.visibility !== 'visible' || cs.display === 'none' || +cs.opacity < 0.05) continue;
+          for (const e of document.querySelectorAll('body *')) { if (e.closest('#' + KEEP.join(',#') + ',.atk-scene-cv') || (!talk && e.closest('#ron-cap,#atk-arrow,#rs-bubbles'))) continue; const cs = getComputedStyle(e); if (cs.visibility !== 'visible' || cs.display === 'none' || +cs.opacity < 0.05) continue;
             let o = e, hid = false; for (; o; o = o.parentElement) { const c2 = getComputedStyle(o); if (c2.display === 'none' || +c2.opacity < 0.05) { hid = true; break; } } if (hid) continue;
             const q = e.getBoundingClientRect(); if (q.width < 3 || q.height < 3 || q.right < 0 || q.bottom < 0 || q.left > innerWidth || q.top > innerHeight) continue;
             if (e.tagName === 'CANVAS' && e.parentElement && e.parentElement.id === 'app' && !e.classList.contains('eatmeter')) continue;      // (the game itself)

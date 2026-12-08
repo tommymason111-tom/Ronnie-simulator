@@ -36,13 +36,13 @@ export default async function () {
     for (const p of [H, Q]) await freeRun(p);      // (the game runs without drawing: two software-drawn games; the shots draw their own frames)
     await sleep(2000);
     // the world's name tags: every other player's (and anything else of theirs with a name on it)
-    const tags = (p) => ev(p, () => { const out = []; RS.scene.traverse(o => { if (o.isSprite && o.parent && o.visible && (o.userData.remoteRonnie || [...RS.net.players.values()].some(q => q.avatar && q.avatar.tag === o))) { let v = true; for (let x = o; x; x = x.parent) if (!x.visible) v = false; if (v) out.push(o.id); } }); return out.length; });
+    const tags = (p, inGame = false) => ev(p, (inGame) => { const out = []; RS.scene.traverse(o => { if (o.isSprite && o.parent && o.visible && (o.userData.remoteRonnie || [...RS.net.players.values()].some(q => q.avatar && q.avatar.tag === o))) { if (inGame && [...RS.net.players.values()].some(q => q.avatar && q.avatar.tag === o && q.avatar.tagLOS)) return;      /* (Imposter: a name shows only while you have a clear line to them (main.js tagLOS, impnames.test.mjs): those aren't counted, any other tag is) */ let v = true; for (let x = o; x; x = x.parent) if (!x.visible) v = false; if (v) out.push(o.id); } }); return out.length; }, inGame);
     for (const p of [H, Q]) C.ok(await tags(p) >= 2, `${p === H ? 'phone' : 'Quest'}: no name tags in the lobby (${await tags(p)})`);
     // the game: roles dealt; no tags anywhere
     await ev(H, () => { const m = RS.director.imposter; m.hostDeal(); });
     for (const p of [H, Q]) await p.waitForFunction(() => ['intro', 'play'].includes(RS.director.imposter.phase), null, { timeout: 30000 });
     await sleep(2500);
-    for (const p of [H, Q]) C.ok(await tags(p) === 0, `${p === H ? 'phone' : 'Quest'}: ${await tags(p)} name tags showing during Imposter`);
+    for (const p of [H, Q]) C.ok(await tags(p, true) === 0, `${p === H ? 'phone' : 'Quest'}: ${await tags(p, true)} name tags showing during Imposter`);
     await H.waitForFunction(() => RS.director.imposter.phase === 'play', null, { timeout: 30000 }).catch(() => {});
     const ids = await ev(H, () => { const m = RS.director.imposter; return [...m.players.values()].map(q => ({ id: q.id, imp: q.realImp, name: q.name })); });
     const me = await ev(H, () => RS.director.imposter.me), qid = await ev(Q, () => RS.director.imposter.me);
@@ -92,7 +92,7 @@ export default async function () {
       // the middle of the upright phone: clear again (nothing of the film's left)
       const mid = await ev(H, () => { const hits = new Set(); for (let x = 0.32; x <= 0.68; x += 0.06) for (let y = 0.32; y <= 0.68; y += 0.06) { const e = document.elementFromPoint(innerWidth * x, innerHeight * y); if (e && e.tagName !== 'CANVAS' && e !== document.body && e.id !== 'game') hits.add(e.id || e.className || e.tagName); } return [...hits]; });
       C.ok(!mid.length, `${kind}: things over the middle of the phone after the film: ${mid.join(', ')}`);
-      C.ok(await tags(H) === 0, `${kind}: name tags back during the game after the film`);
+      C.ok(await tags(H, true) === 0, `${kind}: name tags back during the game after the film`);
     }
     // out of Imposter: the tags are back
     await ev(H, () => RS.newGame('roam0'));

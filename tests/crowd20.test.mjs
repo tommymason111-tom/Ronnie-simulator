@@ -83,6 +83,8 @@ export default async function () {
           await p.evaluate((plan) => { const bots = window.__fakes.bots; for (const [id, , , g] of plan) { const bt = bots.find(b => b.id === id); if (!bt || g === 2) continue; bt.send({ t: 'emote', x: 1 }); if (g === 1) { bt.waitT = 0; bt.path = []; } } }, plan);
           const longest = Math.max(...plan.map(x => x[2]));
           await sleep(Math.min(14, longest + 1.5) * 1000);
+          // (an emote runs on the game's own clock, which crawls with twenty bodies drawn on a slow machine (a frame's step is capped at 0.05s): so wait for the clock to get there, up to 40s more, not just a fixed time on the wall clock)
+          for (let k = 0; k < 40 && await p.evaluate(() => [...RS.net.players.values()].some(q => q.avatar && q.avatar.emote && q.avatar.emote.active )); k++) await sleep(1000);
           await p.evaluate(() => { for (const bt of window.__fakes.bots) bt.waitT = Math.min(bt.waitT, 1); });
           const left = await p.evaluate(() => ({ on: [...RS.net.players.values()].filter(q => q.avatar && q.avatar.emote && q.avatar.emote.active).map(q => q.name + ' ' + q.avatar.emote.id),
             props: [...RS.net.players.values()].reduce((n, q) => n + (q.avatar && q.avatar.emote ? Object.keys(q.avatar.emote.props || {}).length : 0), 0),

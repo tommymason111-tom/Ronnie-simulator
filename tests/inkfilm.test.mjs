@@ -17,7 +17,7 @@ export default async function () {
       const KEEP = ['menu-btn', 'chat-btn', 'vc-bar', 'ink-film'];
       // what's showing on the screen: every element with a box, seen, not inside one of the kept ones
       const shown = (talk = true) => { const out = [];
-        for (const e of document.querySelectorAll('body *')) { if (e.closest('#' + KEEP.join(',#')) || (!talk && e.closest('#ron-cap,#atk-arrow'))) continue; const cs = getComputedStyle(e); if (cs.visibility !== 'visible' || cs.display === 'none' || +cs.opacity < 0.05) continue;
+        for (const e of document.querySelectorAll('body *')) { if (e.closest('#' + KEEP.join(',#')) || (!talk && e.closest('#ron-cap,#atk-arrow,#rs-bubbles'))) continue; const cs = getComputedStyle(e); if (cs.visibility !== 'visible' || cs.display === 'none' || +cs.opacity < 0.05) continue;
           let o = e, hid = false; for (; o; o = o.parentElement) { const c2 = getComputedStyle(o); if (c2.display === 'none' || +c2.opacity < 0.05) { hid = true; break; } } if (hid) continue;
           const q = e.getBoundingClientRect(); if (q.width < 3 || q.height < 3 || q.right < 0 || q.bottom < 0 || q.left > innerWidth || q.top > innerHeight) continue;
           if (e.tagName === 'CANVAS' && e.parentElement && e.parentElement.id === 'app' && !e.classList.contains('eatmeter')) continue;      // (the game itself, under the film)
@@ -41,7 +41,7 @@ export default async function () {
       let overlap = 0; for (let i = 0; i < keep.length; i++) for (let j = i + 1; j < keep.length; j++) { const a = keep[i], c = keep[j]; if (a[0] < c[2] && a[2] > c[0] && a[1] < c[3] && a[3] > c[1]) overlap++; }
       const dur = fx.cut.dur; while (fx.inkFilm && t < 60) { RS.sim(0.1, 1 / 30); t += 0.1; }
       const bannerNow = RS.notes().some(n => n.k === 'banner');      // (the banner that waited: up as the film ends)
-      RS.sim(3, 1 / 30); RS.renderer.render(RS.scene, RS.player.camera); RS.sim(1 / 30, 1 / 30); await new Promise(r => setTimeout(r, 900));      // (the buttons fade back in: a real-time CSS fade)
+      RS.sim(3, 1 / 30); RS.renderer.render(RS.scene, RS.player.camera); RS.sim(1 / 30, 1 / 30); for (let k = 0; k < 40 && document.getAnimations().some(a => a.playState === 'running' && a.effect && a.effect.getComputedTiming().iterations !== Infinity); k++) await new Promise(r => setTimeout(r, 100));      // (the buttons fade back in: a real-time CSS pop, waited out)
       const after = shown(false),      // (Ronnie's spoken caption and the arrow to the next attacker come and go as the game goes on: not left behind by the film)
       notesAfter = RS.notes().map(n => n.k), bubbleAfter = talker && talker.bubble && talker.bubble.visible;
       return { before, during, after, notes: notes.map(n => n.k), keep: keep.length, overlap, fz, wrist0, wrist1: RS.player.wrist.visible, inkClass: document.body.classList.contains('atk-scene'), filmLeft: !!document.getElementById('ink-film'),

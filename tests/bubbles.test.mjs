@@ -13,6 +13,7 @@ export default async function () {
     const r = await p.evaluate(() => {
       RS.renderer.setAnimationLoop(null);
       window.RS_BUBBLE_SPRITES = true;      // (the sprites themselves, measured in the game's own pixels: on a screen the page draws them, bubbledom.js)
+      RS.sim(12, 1 / 30);      // (Tommy's opening briefing is over: a bubble somebody's speaking in is kept by bubblesight.js, not by this test)
       const T = RS.THREE, W = innerWidth, H = innerHeight, out = { rows: [], bad: [] };
       const who = RS.cast.filter(c => c.rag && c.rag.mesh && c.bubble && c !== RS.tommy && c.def).slice(0, 2); if (RS.tommy && RS.tommy.rag.mesh) who.unshift(RS.tommy);
       const cam = new T.PerspectiveCamera(70, W / H, 0.05, 200), cv = document.createElement('canvas'); cv.width = RS.renderer.domElement.width; cv.height = RS.renderer.domElement.height;
@@ -21,17 +22,18 @@ export default async function () {
       // (the top of the head as it's drawn, worked out here: the head's middle, up by its reach to the crown, moved with the body when drawn bigger)
       const topOf = (c) => { const R = c.rag, v = R.pos('head', new T.Vector3()); v.y += R.tip('head', new T.Vector3()).distanceTo(v); return R.drawn ? R.drawn(v) : v; };
       const seat = (RS.room.seats || []).find(q => q.x > -9 && q.x < 5 && q.z > -8 && q.z < 7) || (RS.room.seats || [])[0];      // (a chair on the pub floor)
-      const check = (c, label, dist, from) => {
+      const check1 = (c, label, dist, from) => {
         for (const o of RS.cast) if (o.bubble) o.bubble.visible = false;
         if (!c.bubble.userData.text || !c.bubbleCanvas.width) { c.drawBubble('Alright? Pint of the usual.'); c.bubble.userData.text = 1; }      // (drawn again if it's let go of its picture since: character.js bubbleRest)
         const top = topOf(c);
+        c.bubble.userData.head.copy(top); c.bubble.position.copy(top); c.bubble.updateMatrixWorld();      // (as character.js update leaves it: the picture is only drawn if its last spot is in view)
         cam.position.set(top.x + from.x * dist, 1.6, top.z + from.z * dist); cam.lookAt(top.x, top.y + 0.25 * Math.min(1, dist / 3), top.z); cam.updateMatrixWorld();
         const u = c.bubble.userData; u.fovT = Math.tan(cam.fov * Math.PI / 360); c.bubble.material.opacity = 1;
         c.bubble.visible = true; const A = grab(); c.bubble.visible = false; const B = grab();
         // the bubble's lowest pixels: the tail's tip
         let ty = -1, sx = 0, n = 0;
         for (let y = cv.height - 1; y >= 0 && ty < 0; y--) for (let x = 0; x < cv.width; x++) { const i = (y * cv.width + x) * 4; if (Math.abs(A[i] - B[i]) + Math.abs(A[i + 1] - B[i + 1]) + Math.abs(A[i + 2] - B[i + 2]) > 60) { ty = y; } }
-        if (ty < 0) { out.bad.push(`${label}: no bubble drawn`); return; }
+        if (ty < 0) return 'blind';      // (a wall between: the caller tries another side)
         for (let y = ty; y > ty - 3 * dpr; y--) for (let x = 0; x < cv.width; x++) { const i = (y * cv.width + x) * 4; if (Math.abs(A[i] - B[i]) + Math.abs(A[i + 1] - B[i + 1]) + Math.abs(A[i + 2] - B[i + 2]) > 60) { sx += x; n++; } }
         const tipX = sx / n / dpr, tipY = ty / dpr, hp = top.clone().project(cam), hx = (hp.x + 1) / 2 * W, hy = (1 - hp.y) / 2 * H;
         // (the tip about half the box's height over the head, as the owner drew it (2.31.262): at most 0.9 of its height)
@@ -40,10 +42,13 @@ export default async function () {
         if (Math.abs(row.dx) > 4) out.bad.push(`${label} at ${dist}m: tail ${row.dx}px off the middle of the head`);
         if (row.gap < 0 || row.gap > 0.9 * bh) out.bad.push(`${label} at ${dist}m: tail tip ${row.gap}px above the top of the head (want 0 to ${Math.round(0.9 * bh)}, 0.9 of the box's height)`);
       };
+      // (from a side with a clear view: a speaker beside the bar or a wall is behind it from some sides, and where Tommy starts varies, so the walls come and go)
+      const check = (c, label, dist, from) => { for (let k = 0; k < 8; k++) { if (check1(c, label, dist, from.clone().applyAxisAngle(new T.Vector3(0, 1, 0), k * Math.PI / 4)) !== 'blind') return; } out.bad.push(`${label}: no bubble drawn`); };
       const step = (n) => { for (let i = 0; i < n; i++) RS.sim(1 / 30); };
       const ways = [new T.Vector3(1, 0, 0), new T.Vector3(0, 0, 1), new T.Vector3(-0.7, 0, -0.7)];
       // (everyone held still: no roaming, no jobs, no attacks; you out of the way)
       RS.director.updateRoam = () => {}; if (RS.director.runpub) RS.director.runpub.update = () => {}; RS.director.updateTills = () => {}; RS.player.rig.position.set(RS.room.bounds.x0 + 0.5, 0, RS.room.bounds.z0 + 0.5);
+      for (const c of RS.cast.concat(RS.tommy ? [RS.tommy] : [])) { c.speakT = 0; c.voicePending = false; }      // (Tommy's opening line is still being said on some runs: a bubble somebody's speaking in is kept by bubblesight.js, not by this test)
       for (const c of RS.cast) { c.active = false; c.attacks = false; c.roamAct = null; c.tillJob = null; c.rpJob = null; c.stayPut = true; }
       who.forEach((c, j) => { for (const d of [2, 5, 10, 18]) check(c, c.id || c.name || 'someone', d, ways[j % 3]); });
       // sat down (a pub seat)

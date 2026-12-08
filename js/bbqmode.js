@@ -168,6 +168,10 @@ export class BbqMode {
         const head = ctx.head, scale = this.targetScale(), stopAt = this.phase === 'ask' ? 1.25 + 0.3 * scale : this.phase === 'insist' ? 0.95 + 0.3 * scale : 0;
         const speed = this.phase === 'ask' ? 2.2 : this.phase === 'insist' ? 2.9 : 3.3;      // (marching over, then a run: still slower than you sprinting)
         const d = ian.chaseTo(head.x, head.z, dt, speed, stopAt);
+        // (the grill's yard can be walled in by the garden's beds: if he's barely moved in two seconds with you still far
+        // off, he's stuck: straight round in front of you, like every other attacker)
+        { const pr = this.prog || (this.prog = { x: ian.pos.x, z: ian.pos.z, t: 0 }); pr.t += dt;
+          if (pr.t > 2) { if (d > stopAt + 1.5 && Math.hypot(ian.pos.x - pr.x, ian.pos.z - pr.z) < 0.5) ian.blinkTo(head, ctx.fwd, 1.8 + 0.3 * scale); pr.x = ian.pos.x; pr.z = ian.pos.z; pr.t = 0; } }
         if (d <= stopAt + 0.05) { ian.turnTo(Math.atan2(head.x - ian.pos.x, head.z - ian.pos.z), dt, 6); }
         // holding it out to you on its plate
         r.aim('uArmR', -0.12, -0.15, 1); r.aim('lArmR', -0.02, 0.15, 1);
@@ -211,6 +215,7 @@ export class BbqMode {
   targetScale() { return (STAGES[Math.max(0, Math.min(STAGES.length - 1, this.targetStage()))] || STAGES[0]).scale; }
   setPhase(ph) {
     this.phase = ph; this.t = 0; this.lineT = 0.2;
+    if (ph === 'ask') this.prog = null;
     const ian = this.ian; if (!ian) return;
     ian.approach = ph === 'ask' || ph === 'insist' || ph === 'force' ? 1 : 0;      // (the "IAN IS COMING FOR YOU" tag and its arrow, attackfx.js)
     if (ph === 'cook') { ian.chase = null; ian.mpTarget = null; }

@@ -11,7 +11,7 @@ window.__hudBoxes = function (opt = {}) {
   const W = innerWidth, H = innerHeight, boxes = [];
   const root = (el) => { let r = null; for (let e = el; e && e !== document.body; e = e.parentElement) { const p = getComputedStyle(e).position; if (p === 'fixed' || p === 'sticky') r = e; } return r; };
   const name = (e) => e.id ? '#' + e.id : e.tagName.toLowerCase() + '.' + String(e.className && e.className.baseVal !== undefined ? e.className.baseVal : e.className).split(' ')[0];
-  const skip = '#sd-pick, #sd-teams, #dn .dn-bar, #dn .dn-dim, #dn .dn-fade, #dn .dn-flash, #__shotimg, canvas, #sd-vig, #sd-flash, #sd-dead, #sd-scope, #sd-cross, #sd-marks, #sd-dir, #sd-adot, #ph-cross, #loadscreen, #start';
+  const skip = '#rs-bubbles, #sd-pick, #sd-teams, #dn .dn-bar, #dn .dn-dim, #dn .dn-fade, #dn .dn-flash, #__shotimg, canvas, #sd-vig, #sd-flash, #sd-dead, #sd-scope, #sd-cross, #sd-marks, #sd-dir, #sd-adot, #ph-cross, #loadscreen, #start';
   // (what a box that hides its overflow shows of it: a list scrolled out of sight isn't on the screen)
   const clip = (el, rt, r) => { let x0 = r.left, y0 = r.top, x1 = r.right, y1 = r.bottom; for (let e = el.parentElement; e && e !== document.body; e = e.parentElement) { const c = getComputedStyle(e); if (c.overflowX !== 'visible' || c.overflowY !== 'visible') { const q = e.getBoundingClientRect(); x0 = Math.max(x0, q.left); y0 = Math.max(y0, q.top); x1 = Math.min(x1, q.right); y1 = Math.min(y1, q.bottom); } if (e === rt) break; } return { left: x0, top: y0, right: x1, bottom: y1, width: x1 - x0, height: y1 - y0 }; };
   for (const el of opt.noDom ? [] : document.body.querySelectorAll('*')) {

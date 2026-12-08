@@ -51,7 +51,7 @@ export default async function () {
       { const f = await fitsPhone('place'); C.ok(!f.scroll && !f.under.length, `the place picker doesn't fit above NEXT on a phone: ${JSON.stringify(f)}`); }
       const ps = await p.evaluate(async () => { document.querySelector('.screen[data-s="place"] .mp-th[data-id="shop"]').click(); await new Promise(r => setTimeout(r, 500));
         return { cur: (document.querySelector('#place-track .scene.cur') || {}).dataset.id, cnt: document.querySelector('.screen[data-s="place"] .mp-sign small').textContent, info: document.getElementById('place-info').textContent }; });
-      C.ok(ps.cur === 'shop' && ps.cnt === 'MAP 3 OF 5' && /LIDL/.test(ps.info), `the map picker didn't pick the place tapped in the strip: ${JSON.stringify(ps)}`);
+      C.ok(ps.cur === 'shop' && ps.cnt === 'MAP 3 OF 4' && /LIDL/.test(ps.info), `the map picker didn't pick the place tapped in the strip (four maps show: the bedroom's off the picker, menu.js OFF): ${JSON.stringify(ps)}`);
       await p.evaluate(() => { document.querySelector('.scene[data-id="pub"]').click(); document.querySelector('.screen[data-s="place"] .bigbtn').click(); }); await sleep(700);
       const n = await p.evaluate(watch);
       await p.evaluate(() => document.querySelector('.flip[data-id="runpub"]').click()); await sleep(400);
