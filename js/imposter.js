@@ -1,5 +1,6 @@
 // IMPOSTER: a multiplayer game at the Oysterfleet, played like Among Us.
-//   - The host's game deals the roles: one (or two, the host picks) IMPOSTER, everyone else is THE FAITHFUL.
+//   - The host's game deals the roles: one to four IMPOSTERS (the host picks; impsFor caps it at one for every three
+//     players), everyone else is THE FAITHFUL.
 //   - The faithful each get five jobs round the pub (pour a Guinness, change the barrel, unblock the toilet...): every
 //     job anyone finishes fills the TASK BAR. Fill it and the faithful win.
 //   - The imposter has fake jobs to look busy, a KILL button (30 seconds between kills, counting down on the button),
@@ -31,7 +32,12 @@ import { EjectFilm, FILM_T } from './impeject.js';
 // (the host's room options set some of these at the start of each game: roomopts.js)
 export function impOpts() { IMP.KILL_CD = roomNum('kcd'); IMP.TASKS_EACH = roomNum('jobs'); IMP.MEET_T = roomNum('meet'); IMP.EMERGS = roomNum('emerg'); IMP.EJECTS = !!roomNum('ejects'); }
 export const IMP = { EMERGS: 1, EJECTS: true, KILL_CD: 30, START_CD: 15, KILL_R: 1.8, REPORT_R: 2.6, USE_R: 1.55, MEET_T: 90, EMERG_CD: 15, TASKS_EACH: 5, SAB_CD: 30, CRIT_T: 45, MIN_PLAYERS: 3 };
+// how many imposters a game of n players gets when the host asked for `want` (1-4, 2.31.338): one for every three players
+// (at least one), so the imposters always start well short of the faithful (2 needs 7, 3 needs 10, 4 needs 13: Among Us's own)
+export const IMP_MAX = 4;
+export function impsFor(n, want) { return Math.max(1, Math.min(IMP_MAX, want | 0 || 1, Math.floor((n - 1) / 3))); }
 const V = (x, z) => new THREE.Vector3(x, 0, z);
+const hesc = (t) => String(t).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));      // (a username in the page's HTML)
 const CENTRE = V(0.9, -0.2);
 const SEATS = [[2.2, -0.2], [1.89, 0.64], [1.12, 1.08], [-0.1, 0.63], [-0.4, -0.21], [1.14, -1.48], [1.91, -1.02], [3.15, 0.62], [2.74, 1.35], [2.09, 1.88], [1.31, 2.17], [-1.36, 0.6], [-1.5, -0.22], [-0.28, -2.29], [1.35, -2.56], [2.13, -2.26]];
 // the jobs: where (stand here), what it's called, which room, which minigame
@@ -237,7 +243,7 @@ export class Imposter {
   hostDeal() {
     impOpts(); const list = this.roster();
     if (list.length < IMP.MIN_PLAYERS) { this.send('imLobby', { n: list.length }); this.toast(`NEED ${IMP.MIN_PLAYERS}+ PLAYERS (${list.length} HERE)`); return; }
-    let n = this.nImp; if (n > 1 && list.length < 5) n = 1; if (n === 2 && list.length >= 14) n = 3;      // (TWO IMPOSTERS in a room of fourteen to twenty: three, 2.31.293)
+    const n = impsFor(list.length, this.nImp);      // (the host's pick, capped by the room: impsFor)
     const imps = shuffle(list.map(p => p.id)).slice(0, n), pool = TASKS.map(t => t.id), tasks = {};
     for (const p of list) tasks[p.id] = shuffle(pool).slice(0, IMP.TASKS_EACH);
     this.H = { killCD: new Map(imps.map(id => [id, IMP.START_CD + 4])), emerg: new Map(list.map(p => [p.id, IMP.EMERGS])), emergCD: IMP.EMERG_CD - 1, sabCD: 14, votes: null };
@@ -329,7 +335,8 @@ export class Imposter {
   // ------------------------------------------------------------------ everyone: what the referee says happened
   apply(k, m) {
     const g = this.g;
-    if (k === 'imLobby') { const ok = m.n >= IMP.MIN_PLAYERS; this.lobbyN = m.n; this.lobbyMsg = ok ? `${m.n} IN THE PUB. ${this.host ? 'YOU\'RE THE HOST: RING THE LAST ORDERS BELL IN THE MIDDLE TO START!' : 'WAITING FOR THE HOST TO RING THE BELL...'}` : `WAITING FOR PLAYERS: ${m.n} HERE (${IMP.MIN_PLAYERS}+ NEEDED). HAVE A WANDER ROUND.`; return; }
+    if (k === 'imLobby') { const ok = m.n >= IMP.MIN_PLAYERS; this.lobbyN = m.n; const k = impsFor(m.n, this.nImp), cut = k < this.nImp ? ` (${this.nImp} NEED ${3 * this.nImp + 1}+)` : '';
+      this.lobbyMsg = ok ? `${m.n} IN THE PUB · ${k} IMPOSTER${k > 1 ? 'S' : ''}${cut}. ${this.host ? 'YOU\'RE THE HOST: RING THE LAST ORDERS BELL IN THE MIDDLE TO START!' : 'WAITING FOR THE HOST TO RING THE BELL...'}` : `WAITING FOR PLAYERS: ${m.n} HERE (${IMP.MIN_PLAYERS}+ NEEDED). HAVE A WANDER ROUND.`; return; }
     if (k === 'imStart') {
       // (the deal we're already playing: back after the line dropped, it's the host's imSync that brings us up to date, not
       // a fresh deal: no role card again, not sent back round the bell, nothing we've done forgotten)
@@ -633,7 +640,7 @@ body.imposter.flat #imp-tasks { display: block; } #imp-tasks.imp { border-color:
 #imp-tasks .crew .m .x { position: absolute; inset: 3px; display: grid; place-items: center; } #imp-tasks .crew .m .x svg { width: 100%; height: 100%; }
 #imp-tasks .jb { display: flex; align-items: center; gap: 6px; font: 900 10px 'Arial Black', Arial; letter-spacing: .04em; margin: 0 0 4px; white-space: nowrap; }
 #imp-tasks .bar { flex: 1; height: 8px; border-radius: 4px; background: rgba(255,243,214,.18); position: relative; overflow: hidden; } #imp-tasks .bar i { position: absolute; inset: 0 auto 0 0; background: #a8d08d; border-radius: 4px; transition: width .4s; }
-#imp-tasks p { margin: 2px 0; line-height: 1.25; } #imp-tasks p.d { color: #a8d08d; text-decoration: line-through; } #imp-tasks p.note { color: #ff8a8a; font-weight: 900; } #imp-tasks .sabl { margin-top: 5px; background: #b00; border-radius: 8px; padding: 3px 6px; font: 900 12px Arial; text-align: center; }
+#imp-tasks p { margin: 2px 0; line-height: 1.25; } #imp-tasks.fit1 p { margin: 1px 0; line-height: 1.15; } #imp-tasks.fit1 h5 { margin-bottom: 2px; } #imp-tasks.fit1 .crew { gap: 3px; margin: 1px 0 3px; } #imp-tasks.fit1 .jb { margin-bottom: 2px; } #imp-tasks.fit3 p { font-size: 11px; line-height: 1.1; }      /* (the box fitting itself above the middle: drawTasks) */ #imp-tasks p.d { color: #a8d08d; text-decoration: line-through; } #imp-tasks p.note { color: #ff8a8a; font-weight: 900; } #imp-tasks .sabl { margin-top: 5px; background: #b00; border-radius: 8px; padding: 3px 6px; font: 900 12px Arial; text-align: center; }
 #imp-ui .cd { position: absolute; font: 900 34px "Arial Black", Arial; } #imp-ui button { position: relative; }
 #imp-splash { position: fixed; inset: 0; z-index: 66; display: none; align-items: center; justify-content: center; flex-direction: column; background: radial-gradient(circle, rgba(0,0,0,0.55), rgba(0,0,0,0.92)); color: #fff; text-align: center; pointer-events: none; font-family: "Arial Black", Arial; }
 #imp-splash.on { display: flex; } #imp-splash h1 { font-size: clamp(34px, 9vw, 80px); margin: 0; letter-spacing: 2px; } #imp-splash p { font-size: clamp(15px, 3.6vw, 26px); margin: 10px 18px; } #imp-splash .imgs { display: flex; gap: 12px; margin-top: 12px; } #imp-splash img { width: 92px; height: 92px; border-radius: 50%; border: 4px solid currentColor; object-fit: cover; }
@@ -733,7 +740,7 @@ body.imposter.flat #imp-tasks { display: block; } #imp-tasks.imp { border-color:
   showRole() {
     const me = this.mine(), imps = [...this.players.values()].filter(p => p.imp && p.realImp);
     const sp = this.splash, n = this.nImpsNow;
-    if (me && me.imp) { sp.style.color = '#b3121a'; sp.style.setProperty('--sp-ac', sp.style.color); sp.innerHTML = `<i class="mt-tape a" aria-hidden="true"><span>${'CRIME SCENE · DO NOT CROSS · '.repeat(12)}</span></i><div class="card"><div class="tab">CASE FILE · TOP SECRET</div><p class="k">SHHHHH! YOU ARE THE</p><h1>${svg('knife')}IMPOSTER</h1><p>Kill the faithful without getting caught. Look busy.</p><div class="imgs">${imps.map(p => `<img src="./assets/portraits/${p.char || 'ronnie'}.webp" title="${p.name}">`).join('')}</div>${imps.length > 1 ? '<p>Your fellow imposter: <b>' + imps.filter(p => p.id !== this.me).map(p => p.name).join(', ') + '</b></p>' : ''}</div><i class="mt-tape b" aria-hidden="true"><span>${'POLICE LINE · DO NOT CROSS · '.repeat(12)}</span></i>`; sfx('sinister', null, 0.8); }
+    if (me && me.imp) { sp.style.color = '#b3121a'; sp.style.setProperty('--sp-ac', sp.style.color); sp.innerHTML = `<i class="mt-tape a" aria-hidden="true"><span>${'CRIME SCENE · DO NOT CROSS · '.repeat(12)}</span></i><div class="card"><div class="tab">CASE FILE · TOP SECRET</div><p class="k">SHHHHH! YOU ARE ${imps.length > 1 ? 'AN' : 'THE'}</p><h1>${svg('knife')}IMPOSTER</h1><p>${imps.length > 1 ? `One of ${imps.length}. ` : ''}Kill the faithful without getting caught. Look busy.</p><div class="imgs${imps.length > 2 ? ' many' : ''}">${imps.map(p => `<img src="./assets/portraits/${p.char || 'ronnie'}.webp" title="${hesc(p.name)}">`).join('')}</div>${imps.length > 1 ? `<p>Your fellow imposter${imps.length > 2 ? 's' : ''}: <b>` + imps.filter(p => p.id !== this.me).map(p => hesc(p.name)).join(', ') + '</b></p>' : ''}</div><i class="mt-tape b" aria-hidden="true"><span>${'POLICE LINE · DO NOT CROSS · '.repeat(12)}</span></i>`; sfx('sinister', null, 0.8); }
     else { sp.style.color = '#1e4ea8'; sp.style.setProperty('--sp-ac', sp.style.color); sp.innerHTML = `<i class="mt-tape a" aria-hidden="true"><span>${'CRIME SCENE · DO NOT CROSS · '.repeat(12)}</span></i><div class="card"><div class="tab">CASE FILE · WITNESS</div><p class="k">YOU ARE</p><h1>THE FAITHFUL</h1><p>There ${n > 1 ? 'are' : 'is'} <b>${n} IMPOSTER${n > 1 ? 'S' : ''}</b> among us</p><p>Do your jobs round the pub. Report bodies. Vote them out.</p></div><i class="mt-tape b" aria-hidden="true"><span>${'POLICE LINE · DO NOT CROSS · '.repeat(12)}</span></i>`; sfx('crewmate', null, 0.8); }
     sp.classList.add('on'); clearTimeout(this.splashT); this.splashT = setTimeout(() => sp.classList.remove('on'), 4800);
     if (this.g.renderer.xr.isPresenting) this.g.showBanner(me && me.imp ? 'SHHH! YOU ARE' : 'YOU ARE', me && me.imp ? 'THE IMPOSTER' : 'THE FAITHFUL');
@@ -1006,21 +1013,32 @@ body.imposter.flat #imp-tasks { display: block; } #imp-tasks.imp { border-color:
     else { this.drawButtons(me, alive); this.drawTasks(); if (this.mapEl.classList.contains('on') && (this.mapT = (this.mapT || 0) - dt) <= 0) { this.mapT = 0.2; this.drawMap(); } if (P.wrist && P.flatMode) P.wrist.visible = false; }
   }
   // phone / computer: the job list top left (role, the task bar, your jobs, what's sabotaged)
+  // (it fits itself, 2.31.338: on a phone held upright the box ends above the middle of the screen, the owner's rule. A
+  // room of thirteen to twenty, seven jobs each, three or four imposters made it run into the middle: tighter steps,
+  // fit1 tighter lines and the faces in one row, fit2 the jobs you've done folded into one line, fit3 smaller words.
+  // The step's kept until what's in the box changes shape, so the faces don't flicker)
   drawTasks() {
     if ((this.taskT = (this.taskT || 0) - 1) > 0) return; this.taskT = 8;
-    const st = this.hudState(), el = this.tasksEl, esc = (t) => String(t).replace(/</g, '&lt;');
-    el.className = st.role === 'IMPOSTER' ? 'imp' : st.role === 'GHOST' ? 'ghost' : ''; if (st.sab) el.classList.add('sab');
+    const st = this.hudState(), el = this.tasksEl, up = innerHeight > innerWidth && el.getClientRects().length > 0;      // (shown, on an upright screen)
+    const shape = [st.role, st.imp, !!st.sab, (st.crew || []).length, st.tasks.length, st.tasks.filter(t => t.done).length > 0, innerWidth, innerHeight].join('|');
+    if (shape !== this.fitKey) { this.fitKey = shape; this.fitLv = 0; }
+    for (;;) { this.renderTasks(st, this.fitLv); if (!up || this.fitLv >= 3 || el.getBoundingClientRect().bottom <= innerHeight * 0.3 - 2) break; this.fitLv++; }
+  }
+  renderTasks(st, lv) {
+    const el = this.tasksEl, esc = (t) => String(t).replace(/</g, '&lt;');
+    el.className = (st.role === 'IMPOSTER' ? 'imp' : st.role === 'GHOST' ? 'ghost' : '') + (lv ? ' fit' + Math.min(3, lv) + (lv > 1 ? ' fit1' : '') + (lv > 2 ? ' fit2' : '') : ''); if (st.sab) el.classList.add('sab');
     let h, crewH = '';
     if (!st.role) h = `<h5>\uE019 IMPOSTER</h5><p>${esc(st.msg || 'GETTING READY...')}</p>`;
     else { const k = Math.min(100, Math.round(st.bar.done / Math.max(1, st.bar.total) * 100)), I = window.Icons, crew = st.crew || [], left = crew.filter(c => c.alive).length;
       const mates = crew.filter(c => c.imp && !c.me).map(c => esc(String(c.name).split(' ')[0]).toUpperCase());
       const who = st.role === 'GHOST' ? '<span style="color:#9fb3d9">\uE07F YOU\'RE A GHOST</span>' : st.role === 'IMPOSTER' ? `<span style="color:#ff5252">\uE019 ${mates.length ? 'YOU + ' + mates.join(' + ') + ' · IMPOSTERS' : 'YOU\'RE THE IMPOSTER'}</span>` : '<span style="color:#a8d08d">\uE0A0 YOU ARE FAITHFUL</span>';
-      const sz = crew.length > 9 ? (innerHeight < 500 ? 22 : 24) : 28;
+      let sz = crew.length > 9 ? (innerHeight < 500 ? 22 : 24) : 28; if (lv) sz = Math.max(16, Math.min(sz, Math.floor((el.clientWidth - 18 + 3) / Math.max(1, crew.length)) - 3 - 4));      // (fit1: one row)
       h = `<h5>${who}<small>${st.meeting !== null ? '\uE076 MEETING ' + st.meeting + 's' : st.kill !== null ? (st.kill > 0 ? '\uE042 KILL IN ' + st.kill + 's' : '\uE042 KILL READY') : `CREW LEFT ${left}/${crew.length}`}</small></h5>`
         + '<div class="crew"></div>'; crewH = `${crew.map(c => `<span class="m${c.alive ? '' : ' out'}">${faceHTML(c.char, sz, c.alive ? (c.imp && !c.me ? '2px solid #ff5252' : c.me ? '2px solid #fff3d6' : '2px solid #f0b440') : '2px solid #555')}${c.alive ? '' : `<span class="x">${I ? I.svg('cross', '#ff5252') : ''}</span>`}</span>`).join('')}`;
       h += `<div class="jb"><span>SQUAD JOBS</span><div class="bar"><i style="width:${k}%"></i></div><span>${k}%</span></div>`
-        + (st.imp ? '<p class="note">Kill the faithful. Fake jobs to look busy:</p>' : '')
-        + st.tasks.map(t => `<p class="${t.done ? 'd' : ''}">${t.done ? '\uE04A' : '•'} <b>${esc(t.room)}</b>: ${esc(t.name)}</p>`).join('')
+        + (st.imp && lv < 2 ? '<p class="note">Kill the faithful. Fake jobs to look busy:</p>' : '')
+        + st.tasks.filter(t => !(lv >= 2 && t.done)).map(t => `<p class="${t.done ? 'd' : ''}">${t.done ? '\uE04A' : '•'} <b>${esc(t.room)}</b>: ${esc(t.name)}</p>`).join('')
+        + (lv >= 2 && st.tasks.some(t => t.done) ? `<p class="d">\uE04A ${st.tasks.filter(t => t.done).length} ${st.imp ? 'FAKE ' : ''}JOB${st.tasks.filter(t => t.done).length > 1 ? 'S' : ''} DONE</p>` : '')
         + (st.sab ? `<div class="sabl">\uE05A ${esc(st.sab)} \uE05A</div>` : ''); }
     if (h !== this.tasksHtml) { this.tasksHtml = h; const keep = el.querySelector('.crew'); el.innerHTML = h; const c = el.querySelector('.crew'); if (c && keep) c.replaceWith(keep); }
     { const c = el.querySelector('.crew'); if (c && c.__h !== crewH) { c.__h = crewH; c.innerHTML = crewH; } }      // (the faces only when someone's out or in: not every second, or the pictures flicker)

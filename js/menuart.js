@@ -43,7 +43,7 @@ export const svg = (name, cls = '') => ICONS[name] ? `<svg class="ic${cls ? ' ' 
 // which look a mode's screens wear
 export function theme(mode) {
   const m = String(mode || '');
-  if (m === 'imposter') return 'imp'; if (m === 'prophunt') return 'ph'; if (m === 'snd') return 'sd'; if (m === 'boss') return 'boss';
+  if (/^imposter/.test(m)) return 'imp'; if (m === 'prophunt') return 'ph'; if (m === 'snd') return 'sd'; if (m === 'boss') return 'boss';
   if (/^runpub/.test(m)) return 'rp'; if (m === 'bbq') return 'bbq'; if (m === 'date') return 'dn'; if (/^bulkoff/.test(m)) return 'eat'; if (m === 'sweep') return 'sweep';
   return 'roam';
 }

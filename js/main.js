@@ -1443,12 +1443,14 @@ const PAUSE_MODES = {
   runpub: ['\uE017', 'RUN THE PUB · FRIDAY NIGHT', 'Behind the bar: serve the punters, sort out the trouble'],
   runpub3: ['\uE062', 'RUN THE PUB · CUP FINAL', 'Hard: rammed, impatient, kicking off. Big tips though'],
   imposter: ['\uE019', 'IMPOSTER · 1 IMPOSTER', 'Multiplayer: do your jobs, find the imposter, vote them out'],
-  imposter2: ['\uE019', 'IMPOSTER · 2 IMPOSTERS', 'Multiplayer: two imposters among you (5+ players)'],
+  imposter2: ['\uE019', 'IMPOSTER · 2 IMPOSTERS', 'Multiplayer: two imposters among you (7+ players)'],
+  imposter3: ['\uE019', 'IMPOSTER · 3 IMPOSTERS', 'Multiplayer: three imposters among you (10+ players)'],
+  imposter4: ['\uE019', 'IMPOSTER · 4 IMPOSTERS', 'Multiplayer: four imposters among you (13+ players)'],
   boss: ['\uE022', 'BOSS FIGHT', 'A giant mate: eat to power up, throw food to bring them down'],      // (BOSS FIGHT)
   prophunt: ['\uE01C', 'PROP HUNT', 'Multiplayer: hide as a keg, a bin, a gnome... seekers find them'],      // (PROP HUNT)
   snd: ['\uE026', 'SEARCH & DESTROY', 'Multiplayer: two teams, one bomb: buy a gun, plant or defuse the bomb'],      // (SEARCH AND DESTROY)
 };
-const PLACE_GAMES = { pub: ['everyone', 'runpub1', 'runpub', 'runpub3', 'imposter', 'imposter2', 'boss', 'prophunt', 'snd', 'bulkoff', 'bulkoff2', 'bulkoffr', 'roam', 'roam0'], bedroom: ['everyone', 'bulkoff', 'bulkoff2', 'bulkoffr', 'roam', 'roam0'], shop: ['sweep', 'prophunt', 'snd', 'roam', 'roam0'], garden: ['bbq', 'boss', 'prophunt', 'snd', 'roam', 'roam0'], restaurant: ['date', 'roam', 'roam0'] };
+const PLACE_GAMES = { pub: ['everyone', 'runpub1', 'runpub', 'runpub3', 'imposter', 'imposter2', 'imposter3', 'imposter4', 'boss', 'prophunt', 'snd', 'bulkoff', 'bulkoff2', 'bulkoffr', 'roam', 'roam0'], bedroom: ['everyone', 'bulkoff', 'bulkoff2', 'bulkoffr', 'roam', 'roam0'], shop: ['sweep', 'prophunt', 'snd', 'roam', 'roam0'], garden: ['bbq', 'boss', 'prophunt', 'snd', 'roam', 'roam0'], restaurant: ['date', 'roam', 'roam0'] };
 const modeTitle = () => { const m = director.fullMode; return (PAUSE_MODES[m] && PAUSE_MODES[m][1]) || (m === 'classic' ? 'CLASSIC' : m === 'intervention' ? 'THE SQUAD' : (m || '').toUpperCase()); };
 // GAME MODE (pause menu): the title menu's game picker (menu.js makePicker): the same 4:3 game cards, its choices
 // (the night, the players, the bots) and START in the panel under it. A guest's START asks the host for it instead
@@ -2135,10 +2137,10 @@ weather.attachNet(net);      // (in a room the host's weather and time are every
 // who's close enough to hear the squad talk (character.js only lets people chat near a player): you, and when you're
 // running the game for a room, everyone in it too (their games show the lines you send them)
 Character.hearers = () => { const a = [player.head]; if (net.connected && mp.host) for (const p of net.players.values()) if (p.avatar && !p.avatar.gone) a.push(p.avatar.pos); return a; };
-director.startRemote = (id) => { if (!net.host && gameBegun && director.mode && (PAUSE_MODES[id] || id === 'imposter')) newGame(id, 'NEW GAME'); };      // (not before PLAY: 'restart' / 'warm' say what PLAY starts, once; this only catches a game up after)
+director.startRemote = (id) => { if (!net.host && gameBegun && director.mode && (PAUSE_MODES[id] || /^imposter/.test(id))) newGame(id, 'NEW GAME'); };      // (not before PLAY: 'restart' / 'warm' say what PLAY starts, once; this only catches a game up after)
 // power-ups turn up in the eating games (not Run the Pub, the Sweep or Imposter)
 loadSfx('power'); powerups = new PowerUps({ scene, room, items, player, sfx, words, net, mp, eatWhole: (it) => hooverEat(it),
-  enabled: () => director.running && !G.over && !['runpub', 'sweep', 'imposter', 'prophunt', 'snd'].includes(director.mode) && roomNum('powerups') > 0,
+  enabled: () => director.running && !G.over && !['runpub', 'sweep', 'imposter', 'prophunt', 'snd'].includes(director.mode) && !/^imposter/.test(director.mode) && roomNum('powerups') > 0,      // (every Imposter: imposter2-4 too)
   held: () => paused,      // (the pause menu open: in a room the game runs on behind it, and a power-up's clock with it; on your own nothing runs)
   noSpawn: () => director.mode === 'date' });      // (DATE NIGHT: sat at the table all night, no power-ups turn up)
 mp.selfBody = () => selfBody;      // (your emotes play on your own body too)

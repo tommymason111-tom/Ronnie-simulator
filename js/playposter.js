@@ -29,7 +29,7 @@ const INFO = {
 };
 const info = (mode) => { mode = String(mode || '');
   if (NIGHT[mode]) return { ...INFO.runpub, vs: 'RONNIE vs ' + NIGHT[mode] };
-  if (mode === 'imposter2') return { ...INFO.imposter, vs: 'THE FAITHFUL vs TWO IMPOSTERS' };
+  if (/^imposter[234]$/.test(mode)) return { ...INFO.imposter, vs: 'THE FAITHFUL vs ' + ['TWO', 'THREE', 'FOUR'][mode.slice(8) - 2] + ' IMPOSTERS' };
   if (/^imposter/.test(mode)) return INFO.imposter;
   if (/^roam/.test(mode)) return INFO.roam;
   return INFO[mode] || INFO.everyone; };

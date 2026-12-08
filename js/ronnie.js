@@ -23,7 +23,7 @@ const COOL = { bite: 14, combo: 12, bigcombo: 20, idle: 26, 'date.sweet': 16, 'd
 const CHAT = new Set(['bite', 'combo', 'idle', 'date.sweet', 'date.away', 'date.back', 'sweep.grab', 'sweep.idle', 'runpub.serve', 'runpub.idle', 'imposter.job']);
 // what the others in a room hear too
 const SENT = /^(hit|knocked|stage|rip|power|start|win|lose|boss\.(start|phase|win|lose)|snd\.(plant|defuse|kill|die)|runpub\.(fight|walkout)|sweep\.caught|bbq\.(forced|ko|fought)|eatoff\.(start|end)|date\.(caught|win|lose))/;
-const QUIET_MODES = new Set(['imposter', 'prophunt']);
+const QUIET_MODES = new Set(['imposter', 'imposter2', 'imposter3', 'imposter4', 'prophunt']);
 const BY_HASH = new Map(ALL_RONNIE_LINES.map(l => [lineHash(cleanLine(l)), l]));
 
 let RS = null, cap = null, vr = null;
@@ -151,7 +151,7 @@ function update(dt) {
   else if (cap && cap.until && (cap.placeT -= dt) <= 0) { cap.placeT = 0.3; if (!(RS.renderer.xr && RS.renderer.xr.isPresenting)) place(); }
   if (S.queue.length && S.queue[0].at <= S.t) { const q = S.queue.shift(); say(q.key, q.o); }
   const d0 = D(), G = RS.G, P = RS.player; if (!d0 || !G) return;
-  const was = { ...P0 }, mode = d0.mode, run = d0.running;
+  const was = { ...P0 }, mode = /^imposter/.test(d0.mode) ? 'imposter' : d0.mode, run = d0.running;
   // a new game
   if (d0.stats !== P0.stats) { P0.stats = d0.stats; if (run) { Object.assign(P0, { stage: G.stage, hit: d0.lastHit, combo: 0 }); startLine(mode); } }
   // the end of one

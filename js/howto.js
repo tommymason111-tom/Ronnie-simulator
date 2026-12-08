@@ -1047,7 +1047,7 @@ const NEW_MODE_ART = {
   imposter: {
     sc: { gy: 196, ppm: 48, hz: -150 },
     bg(g, V, { v }) {
-      const two = v === 'imposter2';
+      const nI = Number(String(v || '').slice(8)) || 1, two = nI > 1;
       lounge(g, V, 0, 142, 1);
       // (more of the lounge at night: a window and its moonlight, the tables with their chairs up, a dartboard)
       g.fillStyle = '#2a2236'; g.fillRect(94, 40, 40, 50); g.fillStyle = '#0e1430'; g.fillRect(97, 43, 34, 44); g.fillStyle = 'rgba(200,220,255,0.85)'; g.beginPath(); g.arc(122, 52, 4, 0, TAU); g.fill(); g.fillStyle = '#2a2236'; g.fillRect(113, 43, 2, 44); g.fillRect(97, 64, 34, 2);
@@ -1056,7 +1056,7 @@ const NEW_MODE_ART = {
       { const cx = 186, cy = 62; g.fillStyle = '#15100c'; g.beginPath(); g.arc(cx, cy, 9, 0, TAU); g.fill(); g.strokeStyle = 'rgba(200,190,170,0.35)'; g.lineWidth = 1; for (const r of [7, 4]) { g.beginPath(); g.arc(cx, cy, r, 0, TAU); g.stroke(); } }
     },
     draw(g, V, t, { v }) {
-      const two = v === 'imposter2';
+      const nI = Number(String(v || '').slice(8)) || 1, two = nI > 1;
       // Ethan wiping down a table at the back (his job)
       { const ep = F_(g, LOOK.ethan, 150, 146, { la: 0.3, ra: 1.0 + sn(t, 4, 0.25), re: -0.3 + sn(t, 4, 0.3), look: 1, bob: sn(t, 2, 0.6), mouth: 'flat' }); g.fillStyle = '#e0e0e0'; g.fillRect(ep.r[0] - 4, ep.r[1] - 2, 8, 4); }
       // the lamp, flickering
@@ -1084,7 +1084,7 @@ const NEW_MODE_ART = {
         g.fillStyle = '#2a2238'; g.fillRect(196, 50, 30, 92); g.fillStyle = '#3a2416'; g.fillRect(193, 46, 3, 96); g.fillRect(226, 46, 3, 96); g.fillRect(193, 46, 36, 4);
         const pk = 4 + Math.max(0, Math.sin(t * 1.2)) * 10; g.save(); g.beginPath(); g.rect(196, 50, 30, 92); g.clip(); front(g, LOOK.alfie, 202 + pk, 142, sz(LOOK.alfie, 142), { sil: '#07050c', look: 1 }); g.restore(); }
       if (fl < 1) { g.fillStyle = 'rgba(0,0,10,0.45)'; g.fillRect(V.x0, V.y0, V.w, V.h); }
-      pill(g, two ? '2 IMPOSTERS' : '1 IMPOSTER', 160, 16, 13, 'rgba(60,8,8,0.9)', '#ffd0d0', '#ff4040');
+      pill(g, nI > 1 ? nI + ' IMPOSTERS' : '1 IMPOSTER', 160, 16, 13, 'rgba(60,8,8,0.9)', '#ffd0d0', '#ff4040');
     },
   },
 

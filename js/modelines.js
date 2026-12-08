@@ -1,7 +1,7 @@
 // Extra chatter for each game mode: the squad still take the piss in their own way, but about what's going on right
 // now (an eat-off, the barbecue, behind the bar...). Character.line('chatter') mixes these in with their usual lines.
 const GROUP = { everyone: 'squad', classic: 'squad', intervention: 'squad', bulkoff: 'eatoff', bulkoff2: 'eatoff', bulkoffr: 'eatoff', roam: 'roam', roam0: 'roam', sweep: 'sweep', bbq: 'bbq', date: 'date',
-  runpub: 'runpub', runpub1: 'runpub', runpub3: 'runpub', boss: 'boss', snd: 'snd', prophunt: 'prophunt', imposter: 'imposter', imposter2: 'imposter' };
+  runpub: 'runpub', runpub1: 'runpub', runpub3: 'runpub', boss: 'boss', snd: 'snd', prophunt: 'prophunt', imposter: 'imposter', imposter2: 'imposter', imposter3: 'imposter', imposter4: 'imposter' };
 // In these, the squad and Tommy only chat about what's going on (no general digs about Ronnie's weight or the gym while
 // he's behind the bar, or mid-gunfight): their chatter comes from MODE_LINES alone, and Tommy's banks from MODE_BANKS
 export const STRICT = new Set(['runpub', 'boss', 'snd', 'prophunt', 'imposter']);

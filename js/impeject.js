@@ -40,7 +40,7 @@ export class EjectFilm {
     const p = m.ej && imp.players.get(m.ej); this.p = p || null; this.name = p ? p.name.toUpperCase() : '';
     const kind = !p ? (m.tie ? 'tie' : 'skip') : !reveal ? 'secret' : m.wasImp ? 'imp' : 'not', list = QUIPS[kind];
     this.kind = kind; this.quip = list[(this.name.length + (m.impsLeft || 0) + (m.votes ? m.votes.length : 0)) % list.length];
-    this.lines = p ? [`${this.name} WAS THROWN OUT OF THE OYSTERFLEET.`, kind === 'secret' ? `${this.name} WAS EJECTED.` : `${this.name} WAS ${m.wasImp ? '' : 'NOT '}THE IMPOSTER.`]
+    this.lines = p ? [`${this.name} WAS THROWN OUT OF THE OYSTERFLEET.`, kind === 'secret' ? `${this.name} WAS EJECTED.` : `${this.name} WAS ${m.wasImp ? '' : 'NOT '}${(imp.nImpsNow || 1) > 1 ? 'AN' : 'THE'} IMPOSTER.`]
       : [kind === 'tie' ? 'IT\'S A TIE.' : 'THE VOTE WAS SKIPPED.', 'NOBODY GOT THROWN OUT...'];
     this.left = reveal ? `${m.impsLeft} IMPOSTER${m.impsLeft === 1 ? '' : 'S'} REMAIN${m.impsLeft === 1 ? 'S' : ''}` : '';
     // timings: [doors open, the throw (or the shrug), doors slam, the card]
