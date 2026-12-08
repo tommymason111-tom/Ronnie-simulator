@@ -1210,6 +1210,11 @@ body.flat.mpon #chat-log { display: flex; }
         else { if (top === null) { top = top0; rowH = r.height; } put(el, xr - r.width, top + Math.max(0, (rowH - r.height) / 2)); }
         const r2 = R(el); xr = r2.left - gap; yc = r2.bottom + gap; rightLeft = Math.min(rightLeft, r2.left); placed.push(r2); ry = Math.max(ry || 0, r2.bottom + gap); } }
     else for (const id of ['menu-btn', 'chat-btn', 'vc-bar']) { const el = $(id); if (el && el.dataset.rowed) { unput(el); } }
+    // (CHAT's typing box, with the corner's buttons stacked down the edge of an upright phone: beside them, not on CHAT and
+    // VOICE; 2.31.369)
+    { const cb = $('chat-box'), col = stack ? ROW.map(id => R($(id))).filter(Boolean) : [];
+      if (cb && col.length) { const l = Math.round(Math.max(10, safeL())), w = Math.round(Math.min(...col.map(r => r.left)) - gap - l); cb.style.left = l + 'px'; cb.style.transform = 'none'; cb.style.width = w + 'px'; }
+      else if (cb && cb.style.width) { cb.style.left = ''; cb.style.transform = ''; cb.style.width = ''; } }
     // (the box's size: the room left beside whichever corner buttons are level with it)
     let m = null;
     if (box) { const btnR = ['menu-btn', 'chat-btn', 'vc-bar'].map(id => R($(id))).filter(b => b && b.top < box.bottom && b.bottom > box.top && b.right > box.left);

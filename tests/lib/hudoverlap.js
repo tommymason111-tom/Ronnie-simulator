@@ -31,7 +31,11 @@ window.__hudOverlap = function (opt = {}) {
   const out = [], seen = new Set();      // (M: overlaps thinner than this, borders and shadows touching, don't count)
   for (let i = 0; i < boxes.length; i++) for (let j = i + 1; j < boxes.length; j++) { const a = boxes[i], b = boxes[j];
     if (a.rt && a.rt === b.rt) continue; if (a.rt && b.rt && (a.rt.contains(b.rt) || b.rt.contains(a.rt))) continue;
-    if (modal) { const am = a.rt && modal.contains(a.rt), bm = b.rt && modal.contains(b.rt), btn = (x) => !!(x.rt && x.rt.matches('#menu-btn, #chat-btn, #vc-bar')) || !!(x.el && x.el.closest('#touch button, #touch .tbtn, #knob, #stick')); if ((am && !bm && !btn(b)) || (bm && !am && !btn(a))) continue; }
+    if (modal) { const note = (x) => !!(x.el && x.el.closest('#rs-notes')), btn = (x) => !!(x.rt && x.rt.matches('#menu-btn, #chat-btn, #vc-bar')) || !!(x.el && x.el.closest('#touch button, #touch .tbtn, #knob, #stick'));
+      // (a notification over the box is in its layer: it may sit over the HUD under the box, like the box, but never on the
+      // box itself or the corner's buttons: RSUI puts it above, under or beside the box)
+      const am = (a.rt && modal.contains(a.rt)) || note(a), bm = (b.rt && modal.contains(b.rt)) || note(b);
+      if ((am && !bm && !btn(b)) || (bm && !am && !btn(a))) continue; }
     const w = Math.min(a.x1, b.x1) - Math.max(a.x0, b.x0), h = Math.min(a.y1, b.y1) - Math.max(a.y0, b.y0);
     if (w > M && h > M) { const key = (a.rt ? name(a.rt) : a.k) + '|' + (b.rt ? name(b.rt) : b.k); if (seen.has(key)) continue; seen.add(key);
       out.push({ a: (a.rt ? name(a.rt) + '>' : '') + a.k, b: (b.rt ? name(b.rt) + '>' : '') + b.k, w: Math.round(w), h: Math.round(h), at: [a.x0, a.y0, a.x1, a.y1].map(Math.round).join(',') + ' / ' + [b.x0, b.y0, b.x1, b.y1].map(Math.round).join(',') }); } }
@@ -60,4 +64,48 @@ window.__hudOnTop = function (opt = {}) {
       if (i < 0 || i > c) out.add(name(o.rt) + '>' + o.k); } }
   finally { st.remove(); }
   return [...out].slice(0, 8);
+};
+// THE HUD AT REST (de-flaking, 2.31.369): resolves true once two looks 250 ms apart find the same boxes in the same places
+// (a card sliding in, a banner stepping aside or a notification fading take a few frames, a busy machine more), false
+// if it's still moving after `ms`. Waited for before every look, so a box caught mid-move isn't taken for an overlap
+window.__hudSettle = async function (opt = {}, ms = 5000) {
+  const sig = () => window.__hudBoxes(opt).boxes.map(b => b.k + ':' + [b.x0, b.y0, b.x1, b.y1].map(v => Math.round(v / 2)).join(',')).join('|');
+  const t0 = performance.now(); let a = sig();
+  while (performance.now() - t0 < ms) { await new Promise(r => setTimeout(r, 250)); await new Promise(r => requestAnimationFrame(() => r()));
+    const b = sig(); if (a === b) return true; a = b; }
+  return false;
+};
+// A MENU'S OWN BOXES (the title and what opens over it: SETTINGS, the leaderboards, FRIENDS...): every word, button,
+// and field showing in `scope`, what you can see of it (clipped by anything that scrolls), none on another unless one is
+// inside the other. -> ['#a "words" x #b "words" (WxH)']
+window.__menuOverlap = function (scope) {
+  const root = typeof scope === 'string' ? document.querySelector(scope) : scope; if (!root) return [`${scope}: not there`];
+  const W = innerWidth, H = innerHeight, M = 3, out = [];
+  const name = (e) => (e.id ? '#' + e.id : e.tagName.toLowerCase() + (e.classList && e.classList[0] ? '.' + e.classList[0] : '')) + ' "' + (e.textContent || (e.getAttribute && e.getAttribute('aria-label')) || '').trim().replace(/\s+/g, ' ').slice(0, 24) + '"';
+  // (each line of words on its own: a phrase that wraps isn't one big box over its neighbours; a heading is its words)
+  const rects = (el) => { const inl = getComputedStyle(el).display === 'inline', hd = /^H[1-6]$/.test(el.tagName);
+    let rs = inl ? [...el.getClientRects()] : [el.getBoundingClientRect()]; if (hd) { const g = document.createRange(); g.selectNodeContents(el); rs = [...g.getClientRects()]; }
+    const cl = []; for (let e = el.parentElement; e && e !== document.body; e = e.parentElement) { const c = getComputedStyle(e); if (c.overflowX !== 'visible' || c.overflowY !== 'visible') cl.push(e.getBoundingClientRect()); }
+    return rs.map(r => { let x0 = Math.max(r.left, 0), y0 = Math.max(r.top, 0), x1 = Math.min(r.right, W), y1 = Math.min(r.bottom, H);
+      for (const q of cl) { x0 = Math.max(x0, q.left); y0 = Math.max(y0, q.top); x1 = Math.min(x1, q.right); y1 = Math.min(y1, q.bottom); } return { x0, y0, x1, y1 }; }).filter(r => r.x1 - r.x0 >= 2 && r.y1 - r.y0 >= 2); };
+  // (words, buttons and fields: a picture with words on it is a design, not an overlap; a card's back isn't showing unless it's turned over)
+  const leaf = (e) => /^(BUTTON|INPUT|SELECT|TEXTAREA|H1|H2|H3|H4)$/i.test(e.tagName) || [...e.childNodes].some(n => n.nodeType === 3 && n.textContent.trim());
+  const face = (e) => { const f = e.closest('.flip .face'); if (!f) return true; const fl = f.closest('.flip'); return f.classList.contains('back') === fl.classList.contains('flipped'); };
+  const els = [...root.querySelectorAll('*')].filter(e => leaf(e) && !e.closest('svg, [aria-hidden="true"]') && face(e) && e.checkVisibility && e.checkVisibility({ opacityProperty: true, visibilityProperty: true }));
+  const bx = els.map(rects);
+  // (a word cut into letters to make them hop, like the title's RONNIE SIMULATOR: its letters touching is the lettering)
+  const letter = (e) => { const t = (e.textContent || '').trim(), q = e.parentElement; return t.length > 0 && t.length <= 2 && !!q && q.children.length > 2 && [...q.children].every(c => (c.textContent || '').trim().length <= 2); };
+  const kin = (a, c) => letter(a) && letter(c) && (a.parentElement === c.parentElement || a.parentElement.parentElement === c.parentElement.parentElement);
+  // (a list scrolling under a bar that stays put, like the squad's NEXT: fine if scrolling to one end or the other brings
+  // it clear of the bar, so nothing's ever stuck under it)
+  const scroller = (e) => { for (let x = e.parentElement; x && x !== document.body; x = x.parentElement) { const c = getComputedStyle(x); if (/(auto|scroll)/.test(c.overflowY) && x.scrollHeight > x.clientHeight + 1) return x; } return null; };
+  const floats = (e, upTo) => { for (let x = e; x && x !== upTo; x = x.parentElement) { const q = getComputedStyle(x).position; if (q === 'fixed' || q === 'sticky') return x; } return null; };
+  const under = (l, f, rf) => { const S = scroller(l); if (!S) return false; const fl = floats(f, S.contains(f) ? S : document.body); if (!fl || fl.contains(l) || floats(l, S)) return false;
+    const r = l.getBoundingClientRect(), max = S.scrollHeight - S.clientHeight, st = S.scrollTop;
+    const clear = (dy) => rf.every(c => !(Math.min(r.right, c.x1) - Math.max(r.left, c.x0) > M && Math.min(r.bottom + dy, c.y1) - Math.max(r.top + dy, c.y0) > M));
+    return clear(st) || clear(st - max); };
+  for (let i = 0; i < els.length; i++) for (let j = i + 1; j < els.length; j++) { if (els[i].contains(els[j]) || els[j].contains(els[i]) || kin(els[i], els[j])) continue;
+    let hit = null; for (const a of bx[i]) for (const c of bx[j]) { const w = Math.min(a.x1, c.x1) - Math.max(a.x0, c.x0), h = Math.min(a.y1, c.y1) - Math.max(a.y0, c.y0); if (w > M && h > M) hit = [w, h]; }
+    if (hit && !under(els[i], els[j], bx[j]) && !under(els[j], els[i], bx[i])) out.push(`${name(els[i])} x ${name(els[j])} (${Math.round(hit[0])}x${Math.round(hit[1])})`); }
+  return out.slice(0, 10);
 };

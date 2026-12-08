@@ -221,7 +221,7 @@ html:not([data-ui="title"]):not([data-ui="notifications"]) #fr-bell { display: n
   //   - they stack down their region with one gap, fading and sliding a few pixels in and out: nothing else moves for them;
   //   - THE REGION is found round what's there: in a game, round everything main.js layout() has placed (handed over each
   //     time it runs: RSUI.room) and the rest of the HUD (RSUI.avoid), the first free band down from the top; in a menu,
-  //     above or under the box that's up. In a game with no free band a note waits (only a connection warning or an
+  //     above, under or beside the box that's up, or over its heading, which makes way. In a game with no free band a note waits (only a connection warning or an
   //     error goes over something). main.js's 3D notes (the attack card, the banners) keep off them (NOTE_DOM 'rs-notes').
   // RSUI.status(key, text | null, o): a note that stays while something's true (RECONNECTING…), taken down with null.
   // RSUI.clear(key) takes one down; RSUI.notes() lists what's up and waiting (tests).
@@ -253,6 +253,7 @@ html:not([data-ui="title"]):not([data-ui="notifications"]) #fr-bell { display: n
 #rs-notes .rs-note.warn { border-color: var(--m-brass, #f0b440); background: linear-gradient(180deg, rgba(92,58,8,0.96), rgba(40,24,4,0.96)); }
 #rs-notes .rs-note.warn::before { content: ''; flex: none; width: 9px; height: 9px; border-radius: 50%; background: var(--m-brass, #f0b440); animation: rsnPulse 1s ease-in-out infinite; }
 #rs-notes .rs-note.error { border-color: #ff6b5e; background: linear-gradient(180deg, rgba(120,24,24,0.97), rgba(54,8,8,0.97)); color: #fff; }
+.rsui-way { visibility: hidden !important; }
 @keyframes rsnPulse { 50% { opacity: .35; } }
 @media (prefers-reduced-motion: reduce) { #rs-notes .rs-note { transition: opacity .15s linear; transform: translate3d(var(--x, 0px), var(--y, 0px), 0) !important; } }`;
   (document.head || document.documentElement).appendChild(noteCss);
@@ -312,11 +313,13 @@ html:not([data-ui="title"]):not([data-ui="notifications"]) #fr-bell { display: n
     stack();
   }
   // the stack: the most important at the top, one gap between, each sliding to its place
+  // (a box's heading that's made way for a note over it: where())
+  let madeWay = []; const makeWay = (els) => { for (const e of madeWay) if (!els.includes(e)) e.classList.remove('rsui-way'); for (const e of els) e.classList.add('rsui-way'); madeWay = els; };
   function stack() {
     const h = host && host.isConnected ? host : null; if (!h) return;
     const vis = notes.filter(a => !a.leaving && !a.hidden).sort((a, b) => b.pri - a.pri || a.id - b.id);
-    if (!vis.length) { if (h.style.height !== '0px') h.style.height = '0px'; return; }
-    const R = where(); h.style.left = Math.round(R.x) + 'px'; h.style.top = Math.round(R.y) + 'px'; h.style.width = Math.round(R.w) + 'px';
+    if (!vis.length) { makeWay([]); if (h.style.height !== '0px') h.style.height = '0px'; return; }
+    const R = where(); makeWay(R.way || []); h.style.left = Math.round(R.x) + 'px'; h.style.top = Math.round(R.y) + 'px'; h.style.width = Math.round(R.w) + 'px';
     let y = 0;
     for (const a of vis) { const el = a.el; if (!el) continue; el.style.maxWidth = Math.round(R.w) + 'px'; const w = el.offsetWidth, hh = el.offsetHeight;
       el.style.setProperty('--x', Math.round((R.w - w) / 2) + 'px'); el.style.setProperty('--y', Math.round(y) + 'px'); y += hh + GAP; }
@@ -325,7 +328,8 @@ html:not([data-ui="title"]):not([data-ui="notifications"]) #fr-bell { display: n
   // WHERE THEY GO: { x, y, w, maxH, ok } (ok false: no free room, so only a connection warning or an error goes over something)
   const box = (e) => { if (!e || !e.isConnected) return null; const cs = getComputedStyle(e); if (cs.display === 'none' || cs.visibility === 'hidden' || +cs.opacity < 0.2) return null; const r = e.getBoundingClientRect(); return r.width > 2 && r.height > 2 ? r : null; };
   const hit = (a, b) => a.left < b.right && a.right > b.left && a.top < b.bottom && a.bottom > b.top;
-  let topC = null; const safeTop = () => { if (topC != null) return topC; if (!document.body) return 0; const d = document.createElement('div'); d.style.cssText = 'position:fixed;visibility:hidden;padding-top:env(safe-area-inset-top)'; document.body.appendChild(d); topC = parseFloat(getComputedStyle(d).paddingTop) || 0; d.remove(); return topC; };
+  let topC = null, sideC = [0, 0]; const safeTop = () => { if (topC != null) return topC; if (!document.body) return 0; const d = document.createElement('div'); d.style.cssText = 'position:fixed;visibility:hidden;padding:env(safe-area-inset-top) env(safe-area-inset-right) 0 env(safe-area-inset-left)'; document.body.appendChild(d);
+    const c = getComputedStyle(d); topC = parseFloat(c.paddingTop) || 0; sideC = [parseFloat(c.paddingLeft) || 0, parseFloat(c.paddingRight) || 0]; d.remove(); return topC; };
   addEventListener('resize', () => { topC = null; space = null; stack(); });
   // (the first band from `from` down that's clear of `obs`, as wide as fits; narrower if the wide one only fits lower)
   function band(obs, from, lim) {
@@ -345,12 +349,17 @@ html:not([data-ui="title"]):not([data-ui="notifications"]) #fr-bell { display: n
     const now = performance.now(); if (space && space.at >= lay.at && now - space.at < 1000) return space; if (space && now - space.at < 120) return space;
     const obs = [...lay.placed];
     for (const id of ['menu-btn', 'chat-btn', 'vc-bar', 'mp-chip', 'stick', 'btn-eat', 'btn-throw', 'btn-sprint', 'btn-emote', 'btn-zoom', 'btn-crouch', ...avoidIds]) { if (id === 'rs-notes') continue; const r = box($(id)); if (r) obs.push(r); }
-    const H = innerHeight, W = innerWidth;
-    space = band(obs, Math.max(lay.mid, Math.max(10, safeTop()) + 4), H > W && W < 760 ? H * 0.7 : H * 0.6); space.at = now; space.in = 'game';
+    // (and the game's own big notes that are up already, the banner and the attack card (main.js RS.notes()): they keep off
+    // the notifications, but one with nowhere else to go (Search & Destroy on a phone on its side) stayed on them; 2.31.369)
+    const n0 = obs.length; try { for (const n of (window.RS && window.RS.notes ? window.RS.notes() : [])) if (/^(banner|attack card)/.test(n.k)) obs.push({ left: n.x0, top: n.y0, right: n.x1, bottom: n.y1 }); } catch (e) {}
+    const H = innerHeight, W = innerWidth, from = Math.max(lay.mid, Math.max(10, safeTop()) + 4), lim = H > W && W < 760 ? H * 0.7 : H * 0.6;
+    space = band(obs, from, lim);
+    if (!space.ok && obs.length > n0) { const s2 = band(obs.slice(0, n0), from, lim); if (s2.ok) space = s2; }      // (no room round them: they're the ones that move)
+    space.at = now; space.in = 'game';
     return space;
   }
-  // in a menu: above the box that's up if there's room, else under it, else along the top edge (over the box's own top:
-  // a note there is what its own buttons say back, and short)
+  // in a menu: above the box that's up if there's room, else under it, else beside it, else over its own top with its
+  // heading making way (a phone on its side: 2.31.369; a note there is what its own buttons say back, and short)
   const BOXES = { pause: '#pause .box, #pause > div', settings: '#settings .setbox', leaderboards: '#lb-modal > div', friends: '#fr-modal > div', 'room-sheet': '.rsheet.open', end: '#over > div, #over' };
   function where() {
     const W = innerWidth, H = innerHeight, top = Math.max(10, safeTop() + 6), w = Math.min(380, W - 16), x = (W - w) / 2;
@@ -359,10 +368,26 @@ html:not([data-ui="title"]):not([data-ui="notifications"]) #fr-bell { display: n
     if (cur.layer === 'shop') { const st = box(document.querySelector('#sd-pick .stg')); if (st && st.width > 120) { const w2 = Math.min(380, st.width - 16);
       return { x: st.left + (st.width - w2) / 2, y: st.top + 20, w: w2, maxH: Math.max(NH, Math.min(NH * 2 + GAP, st.height * 0.3)), ok: true, in: 'shop' }; } }
     if (cur.screen === 'play' && lay && !BOXES[cur.layer] && performance.now() - lay.at < 3000) return gameSpace();
-    let b = null; const sel = BOXES[cur.layer];
-    if (sel) for (const e of document.querySelectorAll(sel)) { const q = box(e); if (q && q.width > 40 && q.height > 40) { b = q; break; } }
+    let b = null, be = null; const sel = BOXES[cur.layer];
+    if (sel) for (const e of document.querySelectorAll(sel)) { const q = box(e); if (q && q.width > 40 && q.height > 40) { b = q; be = e; break; } }
     if (b) { if (b.top - top >= NH + 6) return { x, y: top, w, maxH: b.top - 6 - top, ok: true, in: 'above' };
       if (H - b.bottom - 14 >= NH + 6) return { x, y: b.bottom + 8, w, maxH: H - b.bottom - 16, ok: true, in: 'under' };
+      // (no room above or under, as on a phone on its side: beside it, at the top of the wider side, as wide as that is)
+      const l0 = Math.max(8, sideC[0] + 4), r1 = W - Math.max(8, sideC[1] + 4), sl = b.left - 8 - l0, sr = r1 - b.right - 8;
+      if (Math.max(sl, sr) >= 160) { const wd = Math.min(380, Math.max(sl, sr)), bx = sr >= sl ? b.right + 8 : b.left - 8 - wd;
+        const obs = ['menu-btn', 'chat-btn', 'vc-bar', 'mp-chip', 'net-stats', ...avoidIds].filter(id => id !== 'rs-notes').map(id => box($(id))).filter(Boolean); let y = top;      // (under what's in that corner)
+        for (let i = 0; i < 8; i++) { const hs = obs.filter(p => hit({ left: bx, right: bx + wd, top: y, bottom: y + NH }, p)); if (!hs.length) break; y = Math.max(...hs.map(p => p.bottom)) + GAP; }
+        if (y + NH <= H - 8) return { x: bx, y, w: wd, maxH: H - y - 10, ok: true, in: 'beside' }; }
+      // (else over its own top, where its heading and the line under it make way while a note's there: nothing sits on
+      // anything; as far down as its first button)
+      const raw = (e) => { const r = e.getBoundingClientRect(); return r.width > 2 && r.height > 2 && getComputedStyle(e).display !== 'none' ? r : null; };
+      const way = be ? [...be.querySelectorAll(':scope > :is(h1, h2, h3, .where, .sub), :scope > .set-head > h3')].filter(e => raw(e) && !e.querySelector('button, input, select')) : [];
+      if (way.length) { const low = Math.max(...way.map(e => raw(e).top)), next = [...be.children].filter(e => !way.includes(e) && !e.contains(way[0]) && raw(e) && raw(e).top >= low).map(e => raw(e).top);
+        const floor = (next.length ? Math.min(...next) : b.bottom) - 6, y = Math.max(top, Math.min(...way.map(e => raw(e).top)) - 2);
+        // (narrower, still in the middle, if a button shares that row: the settings' X)
+        let x0 = 8, x1 = W - 8; for (const c of [...be.querySelectorAll('button, input, select')].map(raw)) if (c && c.top < floor && c.bottom > y) { if (c.right <= W / 2) x0 = Math.max(x0, c.right + 8); else if (c.left >= W / 2) x1 = Math.min(x1, c.left - 8); else x1 = x0; }
+        const hw = Math.min(w / 2, W / 2 - x0, x1 - W / 2);
+        if (floor - y >= NH - 4 && hw >= 80) return { x: W / 2 - hw, y, w: hw * 2, maxH: floor - y, ok: true, in: 'over', way }; }
       return { x, y: top, w, maxH: NH * 2 + GAP, ok: true, in: 'over' }; }
     const r = band([...document.querySelectorAll('#start > .screen.on > *, #cog, #fr-bell, #fr-open, #lb-open, #menu-btn, #chat-btn, #vc-bar')].map(box).filter(Boolean), top, H * 0.7);
     return r.ok ? { ...r, in: 'menu' } : { x, y: top, w, maxH: NH * 2 + GAP, ok: true, in: 'top' };

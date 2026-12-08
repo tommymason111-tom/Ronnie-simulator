@@ -45,6 +45,7 @@ body.sd-touch #sd-ui button i { display: none; }
 #sd-ui .aim { right: calc(var(--F) / 2 - var(--S) / 2); bottom: calc(var(--F) / 2 + var(--R) - var(--S) / 2); }
 #sd-ui .act { right: calc(var(--F) / 2 + var(--R) * 1.414 - var(--S) / 2); bottom: calc(var(--F) / 2 + var(--R) * 1.414 - var(--S) / 2); }
 #sd-ui .guns { right: calc(var(--F) / 2 + var(--R) * 2 - var(--S) / 2); bottom: calc(var(--F) / 2 - var(--S) / 2); }
+@media (max-width: 440px) { body.snd:has(#sd-ui .guns:not([hidden])) #btn-emote { display: none !important; } }      /* (an upright phone: SHOP, while you can buy, has the EMOTE button's spot by the stick: EMOTE's back when the buying's over; 2.31.369) */
 #sd-ui .swap { display: none !important; }
 #sd-ui .reload { background: #2a6df4; } #sd-ui .reload.need { animation: sdpulse .6s infinite alternate; background: #ff9f1c; }
 #sd-ui .act { background: #7b2ff7; } #sd-ui .act.defuse { background: #00a86b; } #sd-ui .act.grab { background: #c77700; } #sd-ui .act.on { animation: sdpulse .35s infinite alternate; }
