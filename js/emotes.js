@@ -28,6 +28,7 @@ import * as KC from './emotekit/kitc.js';      // (group C's kit: props held in 
 import * as IAN from './emotekit/ian.js';      // (Ian's emotes)
 import * as DYLAN from './emotekit/dylan.js';      // (Dylan's)
 import * as CONNOR from './emotekit/connor.js';      // (Connor's emotes)
+import * as NOAH from './emotekit/noah.js';      // (Noah's emotes)
 
 export const EMOTES = [
   { id: 'finger', name: 'MIDDLE FINGER', icon: '\uE07B', dur: 3.4 },
@@ -127,7 +128,7 @@ function skinColour(rag) {
 // Runs on a character after its normal (idle / walk) pose has been set and before the ragdoll animates.
 // Arm/leg aims are directions in the character's own frame: +x to their left, +y up, +z the way they face.
 // an emote's sound that is another emote's recording (the same crowd roar), by its `<emote>_<sound>`
-const EM_SHARED = { year_cheer: 'em_hala_cheer', cast_reel: 'em_boot_whoosh' };
+const EM_SHARED = { year_cheer: 'em_hala_cheer', cast_reel: 'em_boot_whoosh', bellybounce_thud: 'em_tryline_thud', scrum_thud: 'em_tryline_thud' };
 // EVERYTHING AN EMOTE NEEDS IS MADE BEFOREHAND, a little at a time (warmEmotes, every frame from main.js): each body's
 // pair of jointed hands, and the props of every emote it can do (its character's own and the default ones), so twenty
 // people starting emotes at the same moment build nothing (a 20-player room's phone stopped for a third of a frame
@@ -707,31 +708,9 @@ export class EmotePlayer {
     const sp = box.getObjectByName('spat'); sp.position.y = 0.1 + ramp(t, 1.6, 2.4) * 0.55; sp.rotation.z = Math.sin(t * 4) * 0.2;
     this.at(t, 0.3, 'a', () => this.say('HEY GUYS! UNBOXING TIME \uE076')); this.at(t, 1.2, 'b', () => this.say('*RIIIP*', null, 'rip')); this.at(t, 2.7, 'c', () => this.say('\uE0A3 OH. MY. GOD.', null, 'fanfare')); this.at(t, 3.7, 'd', () => this.say('...IT\'S A SPATULA. LIKE AND SUBSCRIBE.'));
     return { hand: { L: shock > 0.5 ? 'open' : 'grip', R: shock > 0.5 ? 'open' : 'grip' }, bob: -0.35 * crouch * kH }; }
-  // ---- NOAH: scrum down: crouch, bind, set... HEAVE (legs driving)
-  scrum(t) { const r = this.c.rag, P = r.pose, kH = this.kH, down = ramp(t, 0.3, 0.9), drive = t > 2.2 ? Math.sin(t * 9) : 0;
-    r.aim('uLegL', 0.2, -1, 0.9 * down + drive * 0.2); r.aim('lLegL', 0.15, -1, -0.8 * down); r.aim('uLegR', -0.2, -1, 0.9 * down - drive * 0.2); r.aim('lLegR', -0.15, -1, -0.8 * down);
-    for (const [S, sx] of [['L', 1], ['R', -1]]) this.standArms(S, sx, mixv([0.2, -1, 0.1], [0.75, -0.1, 0.6], down), mixv([0.2, -1, 0.15], [-0.55, 0, 0.85], down));
-    P.pelvis.setFromAxisAngle(X, 0.5 * down); P.chest.setFromAxisAngle(X, 0.85 * down); P.head.setFromAxisAngle(X, -0.7 * down);
-    this.at(t, 0.3, 'a', () => this.say('CROUCH...')); this.at(t, 1.0, 'b', () => this.say('BIND...')); this.at(t, 1.7, 'c', () => this.say('SET!', null, 'clack')); this.at(t, 2.3, 'd', () => this.say('\uE010 HEEEAAAVE!!', null, 'grunt'));
-    return { hand: { L: 'grip', R: 'grip' }, bob: (-0.35 * down + Math.abs(drive) * 0.02) * kH }; }
-  // ---- NOAH: the protein shake: a massive shaker, shaken like mad, then necked
-  tryline(t) {
-    // TRY TIME: a run at the line with the ball tucked under his arm, a dive over it, ball grounded with both hands, up
-    // with the arms in the air while the crowd goes up
-    const r = this.c.rag, P = r.pose, kH = this.kH, dive = ramp(t, 1.5, 1.85), up = ramp(t, 3.0, 3.5), ground = dive * (1 - up);
-    if (t < 1.5) { const s = this.walkLegs(t, 2.6, 0.5); this.standArms('L', 1, [0.25, -0.5, 0.3], [-0.6, 0.1, 0.6]); this.standArms('R', -1, [0.15, -0.7, -0.6 * s], [0.1, -0.2, 1]); P.chest.setFromAxisAngle(X, 0.35); }
-    else if (up < 0.5) { for (const [S, sx] of [['L', 1], ['R', -1]]) { this.standArms(S, sx, [0.15, 0.95, 0.2], [0.1, 0.98, 0.1]); r.aim('uLeg' + S, sx * 0.1, -1, -0.2); r.aim('lLeg' + S, sx * 0.08, -1, 0); } P.head.setFromAxisAngle(X, -0.5); }
-    else { this.legsStand(0.14); for (const [S, sx] of [['L', 1], ['R', -1]]) this.standArms(S, sx, [0.35, 0.9, 0.1], [0.3, 0.95, 0.05]); P.head.setFromAxisAngle(X, -0.3); }
-    const ball = this.prop('rball', () => { const g = new THREE.Group(); const b = new THREE.Mesh(new THREE.SphereGeometry(0.1, 20, 14), lam(0xf4f0e6)); b.scale.set(0.62, 0.62, 1); g.add(b);
-      for (const z of [-0.05, 0.05]) { const st = new THREE.Mesh(new THREE.TorusGeometry(0.062, 0.006, 4, 18), lam(0xc8102e)); st.position.z = z; g.add(st); } const lc = new THREE.Mesh(new THREE.BoxGeometry(0.008, 0.004, 0.08), lam(0x2a2a2a)); lc.position.y = 0.063; g.add(lc); return g; });
-    if (t < 1.5) this.inHand(ball, 'L', [0, 0.04, 0], [0, 0, 0]); else { const at = this.L(0, 0.06, 1.5); ball.position.copy(at); ball.rotation.set(0, r.yaw, 0); }
-    // the try line and the posts beyond it
-    const posts = this.prop('posts', () => { const g = new THREE.Group(), w = lam(0xffffff); for (const sx of [-1, 1]) { const p = new THREE.Mesh(new THREE.CylinderGeometry(0.05, 0.05, 4.2, 10), w); p.position.set(sx * 1.4, 2.1, 0); g.add(p); const pad = new THREE.Mesh(new THREE.CylinderGeometry(0.16, 0.16, 1.2, 12), lam(0xc8102e)); pad.position.set(sx * 1.4, 0.6, 0); g.add(pad); }
-      const bar = new THREE.Mesh(new THREE.CylinderGeometry(0.045, 0.045, 2.8, 10), w); bar.rotation.z = Math.PI / 2; bar.position.y = 1.5; g.add(bar); const line = new THREE.Mesh(new THREE.PlaneGeometry(6, 0.08), new THREE.MeshBasicMaterial({ color: 0xffffff })); line.rotation.x = -Math.PI / 2; line.position.set(0, 0.012, 4.0); g.add(line); return g; });
-    this.L(0, 0, -2.6, posts.position); posts.rotation.y = r.yaw; posts.scale.setScalar(kH);
-    this.at(t, 0.2, 'a', () => this.say('\uE08F GIVE IT TO THE BIG MAN!')); this.at(t, 1.6, 'b', () => this.say('', null, 'thud')); this.at(t, 2.0, 'c', () => this.say('TRYYYYY!!', null, 'cheer')); this.at(t, 3.4, 'd', () => this.say('THAT\'S FIVE POINTS, RON. FIVE.', null, 'siu'));
-    return { hand: { L: t < 1.5 ? 'grip' : 'open', R: 'open' }, flip: Math.PI / 2 * ground, bob: (-0.78 * ground + (t < 1.5 ? Math.abs(Math.sin(t * 8)) * 0.03 : 0)) * kH, full: true };
-  }
+  // ---- NOAH: SCRUM DOWN, TRY TIME, BELLY BOUNCE, CONVERSION KICK (emotekit/noah.js)
+  scrum(t) { return NOAH.scrum(this, t); }
+  tryline(t) { return NOAH.tryline(this, t); }
   // ---- ALFIE: the Chelsea project: signing contract after contract, the pile getting taller and taller
   signing(t) {
     // SIGNING DAY: the contract on the desk, pen, signed with a flourish, then the shirt held up for the cameras (ALFIE
@@ -904,30 +883,8 @@ export class EmotePlayer {
     return { hand: { L: 'open', R: 'grip' } };
   }
 
-  // ---- NOAH: belly bounce: down onto the belly, BOING, and back up on his feet
-  bellybounce(t) {
-    const r = this.c.rag, P = r.pose, kH = this.kH;
-    const dive = ramp(t, 0.3, 0.9), up = ramp(t, 2.6, 3.3), k = dive * (1 - up);
-    const b1 = pulse(t, 1.3, 0.18), b2 = pulse(t, 1.9, 0.15) * 0.6;
-    for (const [S, sx] of [['L', 1], ['R', -1]]) { this.standArms(S, sx, mixv([0.2, -1, 0.05], [0.6, 0.1, 0.6], k), mixv([0.2, -1, 0.1], [0.6, 0.2, 0.7], k)); r.aim('uLeg' + S, sx * 0.1, -1, -0.1 * k); r.aim('lLeg' + S, sx * 0.08, -1, -0.3 * k); }
-    P.head.setFromAxisAngle(X, -0.6 * k);
-    this.at(t, 1.25, 'a', () => this.say('BOING!', null, 'boing')); this.at(t, 1.85, 'b', () => this.say('boing', null, 'boing')); this.at(t, 3.2, 'c', () => this.say('TA-DAA!', null, 'ting'));
-    return { hand: { L: 'open', R: 'open' }, flip: Math.PI / 2 * k, bob: (-0.72 * k + (b1 * 0.35 + b2 * 0.25)) * kH, full: true };
-  }
-  // ---- NOAH: a rugby conversion: ball down, steps back, kicks it through the posts
-  conversion(t) {
-    const r = this.c.rag, P = r.pose, kH = this.kH;
-    const run = t > 0.9 && t < 1.6, kick = ramp(t, 1.5, 1.75) * (1 - ramp(t, 2.0, 2.4)), cheer = ramp(t, 2.6, 2.9);
-    if (run) this.walkLegs(t, 2.4, 0.4);
-    else { r.aim('uLegR', -0.08, -Math.cos(kick * 1.4), Math.sin(kick * 1.4)); r.aim('lLegR', -0.06, -Math.cos(kick * 1.2), Math.sin(kick * 1.2)); r.aim('uLegL', 0.08, -1, 0); r.aim('lLegL', 0.06, -1, 0); }
-    for (const [S, sx] of [['L', 1], ['R', -1]]) this.standArms(S, sx, mixv([0.5, -0.4, 0.2], [0.35, 1, 0.1], cheer), mixv([0.4, -0.5, 0.3], [0.25, 1, 0], cheer));
-    P.chest.setFromAxisAngle(X, 0.2 * (1 - cheer)); P.head.setFromAxisAngle(X, 0.4 * (1 - cheer) - 0.3 * cheer);
-    const ball = this.prop('rugby', () => { const g = new THREE.Group(); const m = new THREE.Mesh(new THREE.SphereGeometry(0.1, 20, 14), lam(0xf4f0e6)); m.scale.set(0.62, 0.62, 1); g.add(m); const st = new THREE.Mesh(new THREE.TorusGeometry(0.063, 0.006, 6, 20), lam(0x1f4fbf)); st.position.z = 0.05; g.add(st); const st2 = st.clone(); st2.position.z = -0.05; g.add(st2); return g; });
-    if (t < 1.72) { this.L(0, 0.08, 0.55, ball.position); ball.rotation.set(-1.2, r.yaw, 0); ball.userData.v = null; }
-    else { if (!ball.userData.v) ball.userData.v = this.L(0, 0, 1).sub(this.L(0, 0, 0)).multiplyScalar(6).add({ x: 0, y: 6, z: 0 }); const v = ball.userData.v; v.y -= 9.8 * 0.016; ball.position.addScaledVector(v, 0.016); ball.rotation.x += 0.35; }
-    this.at(t, 1.72, 'k', () => this.say('', null, 'thwack')); this.at(t, 2.6, 'c', () => this.say('\uE08F OVER THE BAR! CONVERSION!', null, 'whistle'));
-    return { hand: { L: 'open', R: 'open' }, bob: run ? Math.abs(Math.sin(t * 15)) * 0.03 * kH : 0 };
-  }
+  bellybounce(t) { return NOAH.bellybounce(this, t); }
+  conversion(t) { return NOAH.conversion(this, t); }
 
   // ---- HARRY: ON A DATE. His date is his little girl, dressed up: she peeks out from behind his legs, runs round to his
   // front, takes both his hands and steps up onto his feet, and they dance, swaying, stepping and turning slowly, her
