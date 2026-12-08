@@ -20,6 +20,7 @@ import { SONG } from './dylansong.js';
 import * as AIDAN from './emotekit/aidan.js';      // (group B's characters' emotes: Aidan O)
 import * as BEN from './emotekit/ben.js';      // (Ben)
 import * as ETHAN from './emotekit/ethan.js';
+import * as CHLOE from './emotekit/chloe.js';
 import { warmKit, kitBusy } from './emotekit/common.js';
 import * as OLIVER from './emotekit/oliver.js';
 import * as HK from './emotekit/harry.js';      // (group C's characters' emotes: Harry)
@@ -37,7 +38,7 @@ export const CHAR_EMOTES = {
   ben: [{ id: 'hairline', name: 'NEW HAIRLINE', icon: '\uE079', dur: 4.6 }, { id: 'oldman', name: 'MY BACK', icon: '\uE079', dur: 5.4 }, { id: 'turkey', name: 'TO TURKEY!', icon: '\uE08C', dur: 9.6 , cam: 1.5 }, { id: 'windy', name: 'HAIR IN THE WIND', icon: '\uE088', dur: 5.0 }],
   tommy: [{ id: 'ball', name: 'MY BALL', icon: '\uE059', dur: 5.8 }, { id: 'older', name: 'ONE DAY OLDER', icon: '\uE07C', dur: 4.0 }, { id: 'help', name: 'JUST TRYING TO HELP', icon: '\uE0A5', dur: 4.4 }, { id: 'broccoli', name: 'EAT YOUR GREENS', icon: '\uE03C', dur: 4.6 }],
   lewis: [{ id: 'siu', name: 'SIUUU', icon: '\uE091', dur: 3.6 }, { id: 'tall', name: 'TOO TALL', icon: '\uE091', dur: 5.0 }, { id: 'legday', name: 'LEG DAY', icon: '\uE07A', dur: 5.0 }, { id: 'palace', name: 'GLAD ALL OVER', icon: '\uE020', dur: 5.6 , cam: 1.3 }],
-  chloe: [{ id: 'ears', name: 'UCL EARS', icon: '\uE002', dur: 5.0 }, { id: 'wagamama', name: 'WAGAMAMA SPECIAL', icon: '\uE047', dur: 5.4 }, { id: 'calories', name: 'COUNTING CALORIES', icon: '\uE077', dur: 4.8 }, { id: 'chester', name: 'CHESTER!', icon: '\uE090', dur: 5.0 , cam: 1.1 }],
+  chloe: [{ id: 'ears', name: 'UCL EARS', icon: '\uE002', dur: 5.0 }, { id: 'wagamama', name: 'WAGAMAMA SPECIAL', icon: '\uE047', dur: 5.4 }, { id: 'calories', name: 'COUNTING CALORIES', icon: '\uE077', dur: 5.6 }, { id: 'chester', name: 'CHESTER!', icon: '\uE090', dur: 5.0 , cam: 1.1 }],
   aidanw: [{ id: 'knee', name: 'THE KNEE', icon: '\uE01F', dur: 6.0 }, { id: 'beard', name: 'BEARD GROWTH', icon: '\uE079', dur: 6.4 }, { id: 'spurs', name: 'TROPHY CABINET', icon: '\uE002', dur: 5.0 }, { id: 'year', name: 'OUR YEAR', icon: '\uE067', dur: 5.0 }],
   aidan: [{ id: 'guinness', name: 'GUINNESS DREAM', icon: '\uE017', dur: 6.8 }, { id: 'splitg', name: 'SPLIT THE G', icon: '\uE06A', dur: 5.6 }, { id: 'drunk', name: 'JUST THE ONE', icon: '\uE0A3', dur: 5.2 }, { id: 'kebab', name: '3AM KEBAB', icon: '\uE03E', dur: 5.4 }],
   dylan: [{ id: 'acl', name: 'ACL EXPLOSION', icon: '\uE064', dur: 5.4 }, { id: 'airguitar', name: 'DON\'T LOOK BACK', icon: '\uE06C', dur: 13.1 }, { id: 'oompa', name: 'OOMPA LOOMPA', icon: '\uE044', dur: 5.4 }, { id: 'bubbles', name: 'BLOWING BUBBLES', icon: '\uE09E', dur: 5.6 }],
@@ -480,29 +481,8 @@ export class EmotePlayer {
     this.at(t, 4.2, 'z', () => this.say('LEG DAY, RON. EVERY DAY.'));
     return { hand: { L: 'grip', R: 'grip' }, back: { L: [0, 0, -1], R: [0, 0, -1] }, bob: -sq * 0.42 * kH };
   }
-  // ---- CHLOE: tossing a salad in a big bowl (for Ronnie, obviously)
-  wagamama(t) {
-    // the Wagamama special: a big bowl of ramen (noodles, broth, egg, katsu) and chopsticks: noodles up, SLURP
-    const r = this.c.rag, P = r.pose, kH = this.kH, cyc = (t * 0.8) % 1, up = Math.sin(cyc * Math.PI);
-    this.standArms('L', 1, [0.22, -0.75, 0.5], [-0.5, -0.05, 0.85]); this.legsStand(0.1);
-    this.standArms('R', -1, mixv([0.28, -0.6, 0.6], DRINK_U, up), mixv([-0.35, 0.05, 0.9], DRINK_L, up));
-    P.head.setFromAxisAngle(X, 0.3 - up * 0.3);
-    const bowl = this.prop('bowl', () => { const g = new THREE.Group();
-      const b = new THREE.Mesh(new THREE.SphereGeometry(0.13, 24, 12, 0, Math.PI * 2, Math.PI / 2, Math.PI / 2), new THREE.MeshPhongMaterial({ color: 0x111111, side: THREE.DoubleSide, shininess: 60 })); g.add(b);
-      const broth = new THREE.Mesh(new THREE.CircleGeometry(0.12, 24), lam(0xc98a3a)); broth.rotation.x = -Math.PI / 2; broth.position.y = -0.025; g.add(broth);
-      for (let i = 0; i < 14; i++) { const n = new THREE.Mesh(new THREE.TorusGeometry(0.03 + (i % 4) * 0.012, 0.004, 4, 16, Math.PI * 1.4), lam(0xf3dc9a)); n.rotation.set(Math.PI / 2, 0, i); n.position.set(Math.sin(i) * 0.03, -0.02, Math.cos(i * 1.3) * 0.03); g.add(n); }
-      for (const sx of [-1, 1]) { const e = new THREE.Mesh(new THREE.SphereGeometry(0.022, 10, 8, 0, Math.PI * 2, 0, Math.PI / 2), lam(0xffffff)); e.position.set(sx * 0.05, -0.02, 0.04); g.add(e); const y = new THREE.Mesh(new THREE.CircleGeometry(0.012, 10), lam(0xff9a1a)); y.rotation.x = -Math.PI / 2; y.position.set(sx * 0.05, -0.0005, 0.04); g.add(y); }
-      const katsu = new THREE.Mesh(new THREE.BoxGeometry(0.09, 0.015, 0.04), lam(0xc88a3a)); katsu.position.set(0.02, -0.012, -0.05); katsu.rotation.y = 0.3; g.add(katsu);
-      for (let i = 0; i < 8; i++) { const sp = new THREE.Mesh(new THREE.BoxGeometry(0.008, 0.004, 0.02), lam(0x3faa3a)); sp.position.set(-0.05 + i * 0.01, -0.015, -0.02 + Math.sin(i) * 0.02); g.add(sp); }
-      const tag = new THREE.Mesh(new THREE.PlaneGeometry(0.12, 0.03), new THREE.MeshBasicMaterial({ map: labelTex('wagamama', '#e2001a', '#fff'), side: THREE.DoubleSide })); tag.position.set(0, -0.06, 0.125); g.add(tag); return g; });
-    this.inHand(bowl, 'L', [0, 0.08, 0.02], [0, 0, 0]);
-    const sticks = this.prop('sticks', () => { const g = new THREE.Group(); for (const dx of [-0.006, 0.006]) { const s = new THREE.Mesh(new THREE.CylinderGeometry(0.003, 0.004, 0.22, 6), lam(0x2a2a2a)); s.position.set(dx, 0.08, 0); g.add(s); }
-      const nd = new THREE.Mesh(new THREE.TorusGeometry(0.02, 0.004, 4, 12, Math.PI), lam(0xf3dc9a)); nd.position.y = 0.18; nd.name = 'nd'; g.add(nd); return g; });
-    this.inHand(sticks, 'R', [0, 0, 0], [Math.PI / 2 + 0.6, 0, 0]);
-    sticks.getObjectByName('nd').visible = up > 0.15;
-    const n = Math.floor(t * 0.8); if (n !== this.lastBeat && cyc > 0.45) { this.lastBeat = n; this.say(['\uE047 SLUUURP', 'KATSU CURRY. EXTRA KATSU.', 'WAGAMAMA SPECIAL \uE0A1', 'NO SALAD TODAY'][n % 4], null, 'slurp'); }
-    return { hand: { L: 'grip', R: 'grip' } };
-  }
+  // ---- CHLOE: UCL EARS, WAGAMAMA SPECIAL, COUNTING CALORIES, CHESTER! (emotekit/chloe.js)
+  wagamama(t) { return CHLOE.wagamama(this, t); }
   // ---- AIDAN W: growing his beard out: stroking his chin as it sprouts, then grows, and GROWS, right down to his
   // belly, bushy and wide; then hands on hips, admiring it
   beard(t) {
@@ -748,38 +728,8 @@ export class EmotePlayer {
     this.at(t, 4.6, 'd', () => this.say('SOUTH LONDON AND PROUD.'));
     return { hand: { L: chorus ? 'palm' : 'open', R: chorus ? 'palm' : 'grip' }, bob: stomp * 0.02 * kH };
   }
-  // ---- CHLOE: counting calories: notebook and pen, writing it all down, shaking her head at every one
-  calories(t) { const r = this.c.rag, P = r.pose, scrib = Math.sin(t * 18) * 0.06;
-    this.standArms('L', 1, [0.25, -0.65, 0.55], [-0.45, 0.15, 0.85]); this.standArms('R', -1, [0.3, -0.7, 0.55], [-0.15 + scrib, 0.05, 0.95]); this.legsStand(0.1);
-    P.head.setFromAxisAngle(X, 0.45).multiply(_q.setFromAxisAngle(Y, Math.sin(t * 5) * 0.12 * (Math.floor(t) % 2)));
-    const nb = this.prop('note', () => signMesh(0.16, 0.2, cvTex(160, 200, (c, w, h) => { c.fillStyle = '#fff8dc'; c.fillRect(0, 0, w, h); c.strokeStyle = '#9ec5ff'; for (let y = 30; y < h; y += 18) { c.beginPath(); c.moveTo(0, y); c.lineTo(w, y); c.stroke(); } cvTxt(c, 'kcal', w / 2, 16, 18, '#c2185b'); ['900 \uE04B', '1,200 \uE04B', '45 \uE04A'].forEach((s, i) => cvTxt(c, s, w / 2, 50 + i * 36, 20, i < 2 ? '#d32f2f' : '#2e7d32')); })));
-    this.inHand(nb, 'L', [0, 0.06, 0.02], [-1.2, 0, 0]);
-    const pen = this.prop('pen', () => { const m = new THREE.Mesh(new THREE.CylinderGeometry(0.004, 0.004, 0.13, 6), lam(0xc2185b)); return m; }); this.inHand(pen, 'R', [0, 0.02, 0], [Math.PI / 2, 0, 0]);
-    const L = ['BURGER: 900 KCAL. \uE04B', 'CHIPS: 1,200. \uE04B\uE04B', 'CELERY: 6. \uE04A', 'RONNIE: OFF THE CHART \uE060'];
-    for (let i = 0; i < 4; i++) this.at(t, 0.4 + i * 1.0, 'c' + i, () => this.say(L[i], null, i === 2 ? 'ting' : 'thud'));
-    return { hand: { L: 'grip', R: 'grip' } }; }
-  // ---- CHLOE: gym selfie: phone up high, hand on hip, a pose, flash, another pose, flash
-  chester(t) {
-    // CHESTER! Her cockapoo comes bounding in, leaps up into her arms, she holds him up and spins him round, he licks
-    // her face, tail going like mad
-    const r = this.c.rag, P = r.pose, kH = this.kH, run = clamp01(t / 1.4), leap = clamp01((t - 1.4) / 0.4), held = t > 1.8, lick = held ? Math.max(0, Math.sin(t * 9)) : 0;
-    const catchK = ramp(t, 1.3, 1.6);
-    this.standArms('L', 1, mixv([0.3, -0.6, 0.6], [0.25, -0.35, 0.85], catchK), mixv([0.2, -0.3, 0.9], [-0.55, 0.2, 0.75], catchK));
-    this.standArms('R', -1, mixv([0.3, -0.6, 0.6], [0.25, -0.35, 0.85], catchK), mixv([0.2, -0.3, 0.9], [-0.55, 0.2, 0.75], catchK));
-    r.aim('uLegL', 0.12, -1, 0.35 * (1 - catchK)); r.aim('lLegL', 0.1, -1, -0.45 * (1 - catchK)); r.aim('uLegR', -0.12, -1, 0.35 * (1 - catchK)); r.aim('lLegR', -0.1, -1, -0.45 * (1 - catchK));
-    P.chest.setFromAxisAngle(X, 0.3 * (1 - catchK)); P.head.setFromAxisAngle(X, 0.25 - 0.15 * lick).multiply(_q.setFromAxisAngle(Y, Math.sin(t * 2) * 0.2 * (held ? 1 : 0)));
-    const dog = this.prop('chester', dogMesh); dog.scale.setScalar(kH * 0.72);
-    if (!held) { const from = this.L(-1.8, 0, -1.6), to = this.L(0, 0, 0.5); dog.position.copy(from).lerp(to, ss(run)); dog.position.y = run < 1 ? Math.abs(Math.sin(t * 12)) * 0.05 : 0;
-      if (leap > 0) { const c = this.c.rag.pos('chest', new THREE.Vector3()); dog.position.lerp(c.add({ x: 0, y: -0.45, z: 0 }), ss(leap)); dog.position.y += Math.sin(leap * Math.PI) * 0.4; }
-      dog.rotation.set(0, Math.atan2(to.x - from.x, to.z - from.z), 0); dog.userData.legs.forEach((l, i) => { l.rotation.x = Math.sin(t * 14 + (i % 2 ? 0 : Math.PI)) * 0.6 * (run < 1 ? 1 : 0); }); }
-    else { dog.position.copy(this.L(0, 0.78, 0.32)); dog.rotation.set(0, r.yaw + Math.sin(t * 2) * 0.3, 0); dog.userData.legs.forEach((l, i) => { l.rotation.x = i < 2 ? -0.9 : 0.4; }); }
-    dog.getObjectByName('tail').rotation.y = Math.sin(t * 22) * 0.6; dog.getObjectByName('head').rotation.x = held ? -0.35 - lick * 0.3 : Math.sin(t * 6) * 0.1;
-    dog.getObjectByName('tongue').scale.set(1, 1 + lick * 1.2, 1); for (const sx of [-1, 1]) dog.getObjectByName('head').getObjectByName('ear' + sx).rotation.z = sx * (0.1 + Math.sin(t * 12) * 0.15);
-    for (let i = 0; i < 3; i++) { const h = this.prop('hrt' + i, () => new THREE.Sprite(new THREE.SpriteMaterial({ map: heartTex(), transparent: true, depthWrite: false }))); const k = ((t * 0.6 + i / 3) % 1); h.visible = held; h.position.copy(dog.position).add({ x: Math.sin(i * 2) * 0.2, y: 0.4 + k * 0.6, z: 0 }); h.scale.setScalar(0.12 * kH); h.material.opacity = 1 - k; }
-    this.at(t, 0.2, 'a', () => this.say('CHESTERRRR! \uE090')); this.at(t, 0.8, 'b', () => this.say('WOOF WOOF!', null, 'bark')); this.at(t, 1.9, 'c', () => this.say('WHO\'S A GOOD BOY?! YOU ARE!'));
-    this.at(t, 3.4, 'd', () => this.say('*SLURP* ...EW. LOVE YOU.', null, 'slurp'));
-    return { hand: { L: 'open', R: 'open' }, bob: -0.25 * (1 - catchK) * kH * (t < 1.4 ? ramp(t, 0.6, 1.0) : 1) };
-  }
+  calories(t) { return CHLOE.calories(this, t); }
+  chester(t) { return CHLOE.chester(this, t); }
   // ---- AIDAN W: the Spurs trophy cabinet: open it up... cobwebs, dust, a tumbleweed rolls out
   spurs(t) { const r = this.c.rag, P = r.pose, kH = this.kH, open = ramp(t, 0.8, 1.4);
     this.standArms('L', 1, mixv([0.2, -1, 0.1], [0.55, -0.2, 0.75], ramp(t, 0.3, 0.8) * (1 - ramp(t, 1.5, 1.8))), [0.4, 0.05, 0.9]); this.standArms('R', -1, [0.2, -1, 0.1], [0.2, -1, 0.15]); this.legsStand(0.1);
@@ -1062,23 +1012,7 @@ export class EmotePlayer {
     return { hand: { L: 'open', R: 'open' }, stretch: [1 + 1.6 * g, 1 - 0.3 * g] };
   }
 
-  // ---- CHLOE: "UCL ears": her ears grow and grow (like the Champions League trophy's handles)
-  ears(t) {
-    const r = this.c.rag, P = r.pose, g = ramp(t, 0.5, 3.0) * (1 - ramp(t, 4.2, 4.8)), flap = Math.sin(t * 6) * 0.12 * g;
-    for (const [S, sx] of [['L', 1], ['R', -1]]) this.standArms(S, sx, [0.55, -0.1, 0.2], [0.1, 0.95, 0.1]);
-    this.legsStand(0.1); P.head.setFromAxisAngle(Z, Math.sin(t * 2) * 0.12);
-    const head = this.c.headPos(new THREE.Vector3()), hq = r.partQuat('head', new THREE.Quaternion());
-    for (const [k, sx] of [['earL', 1], ['earR', -1]]) {
-      const e = this.prop(k, () => earMesh(sx));
-      // from her own ears' size, growing out from the side of her head (the root stays where an ear joins the head),
-      // standing out sideways with the inside of the ear turned forwards, flapping a little as they get huge
-      const grow = 1 + 5.5 * g, sc = this.kH * grow, out = 0.4 + 0.5 * g + flap, yq = _q2.setFromAxisAngle(Y, r.yaw);
-      e.position.copy(head).add(_v.set(sx * (0.075 + 0.036 * (grow - 1) * Math.cos(out)), 0.004 + 0.012 * (grow - 1), -0.015 - 0.006 * (grow - 1)).multiplyScalar(this.kH).applyQuaternion(yq));
-      e.quaternion.copy(yq).multiply(_q.setFromAxisAngle(Y, -sx * out)); e.scale.setScalar(sc);
-    }
-    this.at(t, 1.2, 'a', () => this.say('\uE002 UCL EARS \uE002', null, 'anthem'));
-    return { hand: { L: 'open', R: 'open' } };
-  }
+  ears(t) { return CHLOE.ears(this, t); }
   // ---- CHLOE: her strange little victory dance
 
   // ---- AIDAN W: the knee goes: hopping, then down on his back clutching it
@@ -1420,24 +1354,6 @@ export class EmotePlayer {
   }
 }
 
-// a proper ear: the outline (round at the top, narrowing to a soft lobe), the curl of the rim, the hollow inside
-// and the little flap in front, made from the ear's own shape. Built for a right-way-out ear on that side.
-function earMesh(sx) {
-  const g = new THREE.Group(), skin = lam(0xf0c2a2), inner = lam(0xd99a82), deep = lam(0xb87262);
-  const sh = new THREE.Shape(); sh.moveTo(0, -0.032); sh.bezierCurveTo(0.014, -0.034, 0.018, -0.02, 0.016, -0.006); sh.bezierCurveTo(0.03, 0.006, 0.03, 0.03, 0.012, 0.036);
-  sh.bezierCurveTo(-0.006, 0.042, -0.02, 0.03, -0.018, 0.012); sh.bezierCurveTo(-0.017, 0.0, -0.01, -0.006, -0.012, -0.018); sh.bezierCurveTo(-0.013, -0.028, -0.008, -0.032, 0, -0.032);
-  const ext = (shape, d, b) => new THREE.ExtrudeGeometry(shape, { depth: d, bevelEnabled: true, bevelThickness: b, bevelSize: b, bevelSegments: 3, curveSegments: 18 });
-  const outer = new THREE.Mesh(ext(sh, 0.004, 0.003), skin); g.add(outer);
-  // the hollow (concha) and the curl of the rim, a little further out
-  const c = new THREE.Shape(); c.moveTo(0.002, -0.014); c.bezierCurveTo(0.012, -0.012, 0.016, 0.0, 0.014, 0.012); c.bezierCurveTo(0.01, 0.024, -0.004, 0.026, -0.008, 0.014); c.bezierCurveTo(-0.011, 0.004, -0.006, -0.012, 0.002, -0.014);
-  const hollow = new THREE.Mesh(ext(c, 0.001, 0.0015), inner); hollow.position.z = 0.0065; g.add(hollow);
-  const d = new THREE.Mesh(new THREE.SphereGeometry(0.006, 12, 8), deep); d.scale.set(1, 1.3, 0.35); d.position.set(0.002, -0.002, 0.009); g.add(d);
-  const rim = new THREE.Mesh(new THREE.TorusGeometry(0.019, 0.0035, 6, 24, Math.PI * 1.25), skin); rim.position.set(0.004, 0.012, 0.007); rim.rotation.z = -0.2; g.add(rim);
-  const tragus = new THREE.Mesh(new THREE.SphereGeometry(0.0045, 10, 8), skin); tragus.position.set(-0.012, -0.006, 0.008); g.add(tragus);
-  // face outwards from the side of the head, mirrored for the left ear
-  const holder = new THREE.Group(); g.rotation.y = sx > 0 ? Math.PI / 2 : -Math.PI / 2; if (sx > 0) g.scale.x = -1; holder.add(g); return holder;
-}
-
 // Tommy's ball: beige and a bit wrinkled, with short curly hairs growing out of it (each rooted in the skin and
 // curling over, so they're part of it), shared with his attack
 export function hairyBall(R = 0.045) {
@@ -1495,37 +1411,3 @@ function labelTex(txt, bg = '#ffffff', fg = '#1a3fa8') { const c = document.crea
 function cvTex(w, h, f) { const c = document.createElement('canvas'); c.width = w; c.height = h; f(c.getContext('2d'), w, h); const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 4; return t; }
 const cvTxt = (g, s, x, y, size, col, font = 'Arial Black, Arial') => { g.font = `900 ${size}px ${font}`; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillStyle = col; g.fillText(s, x, y); };
 const signMesh = (w, h, tex) => new THREE.Mesh(new THREE.PlaneGeometry(w, h), new THREE.MeshBasicMaterial({ map: tex, side: THREE.DoubleSide, transparent: true }));
-// Chester, Chloe's cockapoo: apricot curls all over (a body of little curls, curly legs, a domed curly head), long
-// floppy curly ears, a black nose, glossy eyes with a glint, a pink tongue, a red collar with a gold tag, a curly tail
-function dogMesh() {
-  const g = new THREE.Group(), C1 = lam(0xd9a066), C2 = lam(0xc98a4e), C3 = lam(0xe8b47a), blk = new THREE.MeshPhongMaterial({ color: 0x111111, shininess: 120, specular: 0xffffff });
-  const curl = (p, x, y, z, r, i) => { const m = new THREE.Mesh(new THREE.IcosahedronGeometry(r, 1), [C1, C2, C3][i % 3]); m.position.set(x, y, z); p.add(m); return m; };
-  const body = new THREE.Group(); body.name = 'body'; body.position.y = 0.3; g.add(body);
-  const core = new THREE.Mesh(new THREE.CapsuleGeometry(0.11, 0.22, 6, 12), C1); core.rotation.x = Math.PI / 2; body.add(core);
-  for (let i = 0; i < 46; i++) { const a = i * 2.39996, z = -0.17 + (i / 46) * 0.34, rr = 0.11; curl(body, Math.cos(a) * rr, Math.sin(a) * rr * 0.95, z, 0.04 + (i % 4) * 0.006, i); }
-  // legs: a pivot at the hip, curly all the way down, a little paw
-  g.userData.legs = [];
-  for (const [x, z] of [[-0.07, 0.13], [0.07, 0.13], [-0.07, -0.13], [0.07, -0.13]]) { const piv = new THREE.Group(); piv.position.set(x, 0.26, z); g.add(piv); g.userData.legs.push(piv);
-    const leg = new THREE.Mesh(new THREE.CylinderGeometry(0.035, 0.03, 0.22, 10), C1); leg.position.y = -0.11; piv.add(leg);
-    for (let k = 0; k < 6; k++) curl(piv, Math.cos(k * 2) * 0.03, -0.03 - k * 0.035, Math.sin(k * 2) * 0.03, 0.03, k);
-    const paw = new THREE.Mesh(new THREE.SphereGeometry(0.035, 10, 8), C2); paw.scale.set(1, 0.6, 1.3); paw.position.set(0, -0.235, 0.012); piv.add(paw); }
-  // the tail: curly, up and over, wagging
-  const tail = new THREE.Group(); tail.name = 'tail'; tail.position.set(0, 0.36, -0.2); g.add(tail);
-  for (let k = 0; k < 6; k++) curl(tail, 0, Math.sin(k * 0.5) * 0.08, -Math.cos(k * 0.45) * 0.03 - k * 0.012, 0.035 - k * 0.003, k);
-  // the head: domed curly top, a short muzzle, nose, eyes, ears, tongue, collar
-  const head = new THREE.Group(); head.name = 'head'; head.position.set(0, 0.48, 0.22); g.add(head);
-  const skull = new THREE.Mesh(new THREE.SphereGeometry(0.1, 18, 14), C1); head.add(skull);
-  for (let i = 0; i < 26; i++) { const a = i * 2.39996, y = 0.02 + (i / 26) * 0.08, rr = Math.sqrt(Math.max(0, 0.01 - (y - 0.02) * (y - 0.02))) * 9 * 0.1 + 0.04; curl(head, Math.cos(a) * rr, y + 0.03, Math.sin(a) * rr - 0.01, 0.035, i); }
-  const muzzle = new THREE.Mesh(new THREE.SphereGeometry(0.06, 14, 10), C3); muzzle.scale.set(1, 0.8, 1.1); muzzle.position.set(0, -0.03, 0.08); head.add(muzzle);
-  for (let i = 0; i < 8; i++) curl(head, Math.cos(i * 0.8) * 0.05, -0.04 + Math.sin(i * 1.7) * 0.02, 0.1, 0.022, i);
-  const nose = new THREE.Mesh(new THREE.SphereGeometry(0.022, 12, 8), blk); nose.scale.set(1.2, 0.8, 0.8); nose.position.set(0, -0.015, 0.145); head.add(nose);
-  for (const sx of [-1, 1]) { const eye = new THREE.Mesh(new THREE.SphereGeometry(0.018, 12, 8), blk); eye.position.set(sx * 0.042, 0.02, 0.085); head.add(eye);
-    const glint = new THREE.Mesh(new THREE.SphereGeometry(0.005, 6, 4), new THREE.MeshBasicMaterial({ color: 0xffffff })); glint.position.set(sx * 0.038, 0.027, 0.101); head.add(glint);
-    const ear = new THREE.Group(); ear.position.set(sx * 0.085, 0.03, 0); ear.name = 'ear' + sx; head.add(ear);
-    for (let k = 0; k < 7; k++) curl(ear, sx * 0.012, -k * 0.026, (k % 2) * 0.012 - 0.01, 0.034 - k * 0.0015, k + (sx > 0 ? 1 : 0)); }
-  const tongue = new THREE.Mesh(new THREE.CapsuleGeometry(0.014, 0.03, 4, 8), lam(0xff7a9a)); tongue.rotation.x = 1.3; tongue.position.set(0, -0.07, 0.12); tongue.name = 'tongue'; head.add(tongue);
-  const collar = new THREE.Mesh(new THREE.TorusGeometry(0.075, 0.012, 8, 20), lam(0xd32f2f)); collar.rotation.x = Math.PI / 2 - 0.5; collar.position.set(0, 0.42, 0.17); g.add(collar);
-  const tag = new THREE.Mesh(new THREE.CircleGeometry(0.022, 16), new THREE.MeshBasicMaterial({ map: cvTex(64, 64, (c) => { c.fillStyle = '#d4af37'; c.beginPath(); c.arc(32, 32, 31, 0, 7); c.fill(); cvTxt(c, 'CHESTER', 32, 34, 11, '#5a3a00'); }), side: THREE.DoubleSide }));
-  tag.position.set(0, 0.36, 0.245); g.add(tag);
-  return g;
-}

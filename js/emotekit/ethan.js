@@ -5,31 +5,10 @@
 import * as THREE from 'three';
 import * as K from './kitb.js';
 import { part, merge } from '../geo.js';
-const { ramp, lin, mixv, outBack, hash, X, Y, Z } = K;
-const _v = new THREE.Vector3(), _v2 = new THREE.Vector3(), _v3 = new THREE.Vector3(), _v4 = new THREE.Vector3(), _v5 = new THREE.Vector3(), _v6 = new THREE.Vector3();
-const _q = new THREE.Quaternion(), _q2 = new THREE.Quaternion(), _q3 = new THREE.Quaternion(), _hq = new THREE.Quaternion(), _e = new THREE.Euler();
+const { ramp, lin, mixv, outBack, hash, X, Y, Z, eq, inHandQ, atFor, atOf, heldAt, dirN, overReach } = K;
+const _v = new THREE.Vector3(), _v2 = new THREE.Vector3(), _v3 = new THREE.Vector3(), _v4 = new THREE.Vector3(), _v5 = new THREE.Vector3();
+const _q = new THREE.Quaternion(), _q2 = new THREE.Quaternion(), _q3 = new THREE.Quaternion(), _e = new THREE.Euler();
 const UP = new THREE.Vector3(0, 1, 0);
-
-// ---------------------------------------------------------------- held things
-const CHAR0 = { c: { rag: { yaw: 0 } } };      // (a stand-in facing +z: a hand's turn in the character's own frame)
-const charHandQ = (along, back) => K.handQ(CHAR0, along, back, new THREE.Quaternion());
-const eq = (r) => new THREE.Quaternion().setFromEuler(new THREE.Euler(r[0], r[1], r[2]));
-// a prop's own turn in the hand (hold()'s `extra`), from how the hand and the prop each sit in the character's frame
-const inHandQ = (along, back, propQ) => charHandQ(along, back).invert().multiply(propQ);
-// where a prop's origin goes in the hand (hold()'s `at`) so its point `p` (its own frame) sits at `palm` (the hand's)
-const atFor = (palm, p, q) => { const v = new THREE.Vector3(...p).applyQuaternion(q).divideScalar(1.02); return [palm[0] - v.x, palm[1] - v.y, palm[2] - v.z]; };
-// a point of a held prop (its own frame) in the hand's frame, for reach()
-const atOf = (at, p, q) => { const v = new THREE.Vector3(...p).applyQuaternion(q).divideScalar(1.02); return [at[0] + v.x, at[1] + v.y, at[2] + v.z]; };
-// where a held prop is (and how it's turned) when the hand's point `handAt` is on `point`, turned by along/back: hold()'s
-// sums, for the moment it's let go of (what's thrown starts from exactly where it was in the hand)
-function heldAt(em, point, handAt, along, back, propAt, propQ, outP, outQ) {
-  K.handQ(em, along, back, outQ); outP.set(propAt[0] - handAt[0], propAt[1] - handAt[1], propAt[2] - handAt[2]).multiplyScalar(em.kH * 1.02).applyQuaternion(outQ).add(point);
-  outQ.multiply(propQ); return outP; }
-// a point on his head (from its middle, in the head's frame, metres for a 1.68m body) as it is this frame
-function onHeadPt(em, x, y, z, out, bob = 0) { K.headFK(em, bob, out, _hq); return out.add(_v6.set(x, y, z).multiplyScalar(em.kH).applyQuaternion(_hq)); }
-const dirN = (a, b, k) => { const v = mixv(a, b, k), l = Math.hypot(v[0], v[1], v[2]) || 1; return [v[0] / l, v[1] / l, v[2] / l]; };
-// a rounded box on a 2D canvas (no roundRect on older phones)
-function rr(c, x, y, w, h, r) { c.beginPath(); c.moveTo(x + r, y); c.arcTo(x + w, y, x + w, y + h, r); c.arcTo(x + w, y + h, x, y + h, r); c.arcTo(x, y + h, x, y, r); c.arcTo(x, y, x + w, y, r); c.closePath(); }
 
 // ---------------------------------------------------------------- FIFA RAGE
 // a white games controller: the body and its grips, the black middle round the two sticks, the touch pad, the d-pad,
@@ -78,7 +57,7 @@ export function fifa(em, t) {
   if (wind > 0 && !thrown) K.reach(em, 'R', K.at(em, ...W_UP.p, _v2), PALM, W_UP.al, W_UP.bk, K.dirW(em, -1, 0.1, -0.4, _v4), wind);
   if (rel > 0) K.reach(em, 'R', K.at(em, ...W_REL.p, _v2), PALM, W_REL.al, W_REL.bk, K.dirW(em, -1, -0.4, -0.2, _v4), rel);
   if (fol > 0) K.reach(em, 'R', K.at(em, ...W_FOL.p, _v2), PALM, W_FOL.al, W_FOL.bk, K.dirW(em, -1, -0.4, 0, _v4), fol);
-  if (after > 0) for (const [S, sx] of [['L', 1], ['R', -1]]) K.reach(em, S, onHeadPt(em, sx * 0.07, 0.095, -0.01, _v2), [0, -0.026, -0.068], HEAD_AL(sx), HEAD_BK(sx), K.dirW(em, sx, 0.15, 0.35, _v4), after);
+  if (after > 0) for (const [S, sx] of [['L', 1], ['R', -1]]) K.reach(em, S, K.onHead(em, sx * 0.07, 0.095, -0.01, _v2), [0, -0.026, -0.068], HEAD_AL(sx), HEAD_BK(sx), K.dirW(em, sx, 0.15, 0.35, _v4), after);
   // the hands' turns, as the arms above
   let aR = AL_R, bR = BK_R, aL = AL_L, bL = BK_L;
   if (wind > 0 && !thrown) { aR = dirN(aR, W_UP.al, wind); bR = dirN(bR, W_UP.bk, wind); }
@@ -181,7 +160,7 @@ export function pepsi(em, t) {
 // piled up with fried chicken
 const bucketTex = () => K.tex('eth_bucket', 768, 256, (c, w, h) => { for (let i = 0; i < 32; i++) { c.fillStyle = i % 2 ? '#ffffff' : '#c8102e'; c.fillRect(i * w / 32, 0, w / 32 + 1, h); }
   c.fillStyle = '#ffffff'; c.fillRect(0, h * 0.04, w, h * 0.07); c.fillRect(0, h * 0.89, w, h * 0.11);
-  for (const cx of [w * 0.25, w * 0.75]) { rr(c, cx - 104, h * 0.25, 208, h * 0.5, 20); c.fillStyle = '#c8102e'; c.fill(); c.strokeStyle = '#ffffff'; c.lineWidth = 7; c.stroke();
+  for (const cx of [w * 0.25, w * 0.75]) { K.rrect(c, cx - 104, h * 0.25, 208, h * 0.5, 20); c.fillStyle = '#c8102e'; c.fill(); c.strokeStyle = '#ffffff'; c.lineWidth = 7; c.stroke();
     K.txt(c, 'KFC', cx, h * 0.42, 62, '#ffffff'); K.txt(c, 'BARGAIN BUCKET', cx, h * 0.62, 24, '#ffffff', { max: 184 }); } });
 const BKT = [[0.0001, -0.11], [0.094, -0.11], [0.096, -0.105], [0.128, 0.105], [0.134, 0.112], [0.131, 0.114], [0.124, 0.108], [0.092, -0.1], [0.0001, -0.1]];
 const bucketGeo = () => K.geo('eth_bkt', () => { const g = K.lathe(BKT, 32), U = g.attributes.uv, n = BKT.length;
@@ -264,10 +243,6 @@ const cupGeo = () => K.geo('eth_cup', () => { const parts = [K.lathe([[0.0001, 0
   for (const sx of [-1, 1]) parts.push(K.tube([[sx * 0.09, 0.32, 0], [sx * 0.17, 0.235, 0], [sx * 0.26, 0.22, 0], [sx * 0.31, 0.3, 0], [sx * 0.31, 0.44, 0], [sx * 0.27, 0.56, 0], [sx * 0.2, 0.6, 0], [sx * 0.155, 0.5, 0]], 0.0135, 48, 8));
   for (const p of parts) p.deleteAttribute('uv'); return merge(parts); });
 const EAR = [0.287, 0.245, 0];      // (held low on its ears: lifted high, the base clears his head)
-// how far past his reach a hand would have to go to put its point `at` on `point` (0 if it can: armTo()'s arm)
-function overReach(em, S, point, at, along, back) { const r = em.c.rag, ud = r.parts['uArm' + S].def, ld = r.parts['lArm' + S].def, s = em.kH;
-  const L = (ud.a.distanceTo(ud.b) + Math.max(0.05, ld.a.distanceTo(ld.b) - (r.handLen || 0.165 * s))) * 0.97;
-  K.handQ(em, along, back, _q); const w = _v6.set(at[0], at[1], at[2]).multiplyScalar(s * 1.02).applyQuaternion(_q); w.subVectors(point, w); return Math.max(0, w.distanceTo(K.shoulder(em, S, 0, _v5)) - L); }
 const confGeo = () => K.geo('eth_conf', () => new THREE.PlaneGeometry(0.03, 0.045));
 const confMat = (i) => K.lamb('eth_conf' + (i % 3), { color: [0xffffff, 0xd4af37, 0x5b2a86][i % 3], side: THREE.DoubleSide });
 const H_SC = (sx) => ({ al: [sx * 0.15, 0.95, 0.25], bk: [0, 0.1, -1] }), H_CUP = (sx, k) => ({ al: dirN([-sx * 0.4, 0.15, 0.9], [-sx * 0.45, 0.75, 0.45], k), bk: dirN([sx * 0.95, 0.2, 0.25], [sx * 0.85, 0.45, 0.1], k) });

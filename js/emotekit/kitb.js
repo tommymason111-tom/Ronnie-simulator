@@ -34,7 +34,7 @@ export const hash = (i) => { const x = Math.sin(i * 127.1 + 311.7) * 43758.5453;
 
 // ---------------------------------------------------------------- shared shapes, pictures, materials
 const CACHE = new Map();
-export function once(key, make) { let v = CACHE.get(key); if (v === undefined) { v = make(); if (v && v.isBufferGeometry) v.userData.shared = true; CACHE.set(key, v); } return v; }
+export function once(key, make) { let v = CACHE.get(key); if (v === undefined) { v = make(); if (v && v.isBufferGeometry) v.userData.shared = true; if (v && v.userData && (v.isBufferGeometry || v.isMaterial)) v.userData.keep = true; CACHE.set(key, v); } return v; }      // (keep: as common.js marks its own, memory.js never throws a shared one away between games)
 export const geo = once;
 // a merged, vertex-coloured shape from parts (geo.js part()), made once
 export const vcGeo = (key, parts) => once(key, () => { const g = merge(parts()); g.computeVertexNormals(); return g; });
@@ -241,3 +241,39 @@ export function wear(em, p, part, x, y, z, rx = 0, ry = 0, rz = 0, sc = 1) {
 export function at(em, x, y, z, out = new THREE.Vector3()) { const r = em.c.rag; em.L(x, 0, z, out); out.y = floorY(r.root.x, r.root.z) + y * kH(em); return out; }
 // a world direction from one in the character's frame
 export const dirW = (em, x, y, z, out = new THREE.Vector3()) => toWorld(em, out.set(x, y, z));
+
+// ---------------------------------------------------------------- held things, worked out beforehand (2.31.316)
+// a turn from Euler angles; a hand's turn in the character's own frame (as if facing +z)
+export const eq = (r) => new THREE.Quaternion().setFromEuler(new THREE.Euler(r[0], r[1], r[2]));
+const CHAR0 = { c: { rag: { yaw: 0 } } };
+export const charHandQ = (along, back) => handQ(CHAR0, along, back, new THREE.Quaternion());
+// a prop's own turn in the hand (hold()'s `extra`), from how the hand and the prop each sit in the character's frame
+export const inHandQ = (along, back, propQ) => charHandQ(along, back).invert().multiply(propQ);
+// where a prop's origin goes in the hand (hold()'s `at`) so its point `p` (its own frame) sits at `palm` (the hand's)
+export const atFor = (palm, p, q) => { const v = new THREE.Vector3(...p).applyQuaternion(q).divideScalar(1.02); return [palm[0] - v.x, palm[1] - v.y, palm[2] - v.z]; };
+// a point of a held prop (its own frame) in the hand's frame, for reach()
+export const atOf = (at, p, q) => { const v = new THREE.Vector3(...p).applyQuaternion(q).divideScalar(1.02); return [at[0] + v.x, at[1] + v.y, at[2] + v.z]; };
+// where a held prop is (and how it's turned) when the hand's point `handAt` is on `point`, turned by along/back: hold()'s
+// sums, for the moment it's let go of (something thrown starts from exactly where it was in the hand)
+export function heldAt(em, point, handAt, along, back, propAt, propQ, outP, outQ) {
+  handQ(em, along, back, outQ); outP.set(propAt[0] - handAt[0], propAt[1] - handAt[1], propAt[2] - handAt[2]).multiplyScalar(kH(em) * 1.02).applyQuaternion(outQ).add(point);
+  outQ.multiply(propQ); return outP; }
+// a point on the head (from its middle, in the head's frame, metres for a 1.68m body) as it is this frame
+const _oh = new THREE.Quaternion(), _ov = new THREE.Vector3();
+export function onHead(em, x, y, z, out = new THREE.Vector3(), bob = 0) { headFK(em, bob, out, _oh); return out.add(_ov.set(x, y, z).multiplyScalar(kH(em)).applyQuaternion(_oh)); }
+// two directions mixed (and made unit length again): a hand's along/back between two holds
+export const dirN = (a, b, k) => { const v = mixv(a, b, k), l = Math.hypot(v[0], v[1], v[2]) || 1; return [v[0] / l, v[1] / l, v[2] / l]; };
+// how far past the arm's reach a hand would have to go to put its point `at` on `point` (0 if it can: armTo()'s arm)
+const _rq = new THREE.Quaternion(), _rw = new THREE.Vector3(), _rs = new THREE.Vector3();
+export function overReach(em, S, point, at, along, back, bob = 0) { const r = em.c.rag, ud = r.parts['uArm' + S].def, ld = r.parts['lArm' + S].def, s = kH(em);
+  const L = (ud.a.distanceTo(ud.b) + Math.max(0.05, ld.a.distanceTo(ld.b) - (r.handLen || 0.165 * s))) * 0.97;
+  handQ(em, along, back, _rq); const w = _rw.set(at[0], at[1], at[2]).multiplyScalar(s * 1.02).applyQuaternion(_rq); w.subVectors(point, w); return Math.max(0, w.distanceTo(shoulder(em, S, bob, _rs)) - L); }
+// a rounded box on a 2D canvas (no roundRect on older phones)
+export function rrect(c, x, y, w, h, r) { c.beginPath(); c.moveTo(x + r, y); c.arcTo(x + w, y, x + w, y + h, r); c.arcTo(x + w, y + h, x, y + h, r); c.arcTo(x, y + h, x, y, r); c.arcTo(x, y, x + w, y, r); c.closePath(); }
+// is there room for something r across at a world point (x, z), from y0 to y1 above the floor there? (the level's walls,
+// furniture and solid things: room.colliders and room.blockers.) For props that run or fly about near walls
+export function roomAt(em, x, z, r = 0.2, y0 = 0.1, y1 = 0.5) {
+  const room = em.c && em.c.room; if (!room) return true; const f = floorY(x, z), lo = f + y0, hi = f + y1;
+  for (const c of room.colliders || []) if (c.max.y > lo && c.min.y < hi && x > c.min.x - r && x < c.max.x + r && z > c.min.z - r && z < c.max.z + r) return false;
+  for (const b of room.blockers || []) if ((b.y1 ?? 2) > y0 && x > b.x0 - r && x < b.x1 + r && z > b.z0 - r && z < b.z1 + r) return false;
+  return true; }
