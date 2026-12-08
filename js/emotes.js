@@ -562,8 +562,16 @@ export class EmotePlayer {
   abuse(t) { return IAN.abuse(this, t); }
   // ---- IAN: casting the rod out
   cast(t) { return IAN.cast(this, t); }
-  // ---- OLIVER: "my honest reaction": feet together, hands folded in front, head tipped forward, dead still (js/emotekit/oliver.js)
-  honest(t) { return OLIVER.honest(this, t); }
+  // ---- OLIVER: "my honest reaction": feet together, hands crossed in front, head tipped forward. Dead still. (The original, kept by the owner, 2026-12-08: not the 2.31.327 remake)
+  honest(t) {
+    // feet together, hands crossed in front, head tipped forward... nodding slowly up and down
+    const r = this.c.rag, P = r.pose, nod = Math.sin(t * 4.2) * 0.22 * ramp(t, 0.4, 0.8);
+    r.aim('uLegL', 0.02, -1, 0); r.aim('lLegL', 0.015, -1, 0); r.aim('uLegR', -0.02, -1, 0); r.aim('lLegR', -0.015, -1, 0);
+    this.standArms('L', 1, [0.12, -1, 0.32], [-0.45, -0.8, 0.35]); this.standArms('R', -1, [0.12, -1, 0.3], [-0.5, -0.8, 0.38]);
+    P.head.setFromAxisAngle(X, 0.3 + nod); P.chest.setFromAxisAngle(X, 0.04 + nod * 0.1);
+    this.at(t, 0.5, 'a', () => this.say('MY HONEST REACTION'));
+    return { hand: { L: 'open', R: 'open' } };
+  }
   // ---- OLIVER: going live: his phone up at arm's length, selfies, the hearts coming up (js/emotekit/oliver.js)
   live(t) { return OLIVER.live(this, t); }
 
