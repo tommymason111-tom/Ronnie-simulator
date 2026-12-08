@@ -31,6 +31,7 @@ import * as IAN from './emotekit/ian.js';      // (Ian's emotes)
 import * as DYLAN from './emotekit/dylan.js';      // (Dylan's)
 import * as CONNOR from './emotekit/connor.js';      // (Connor's emotes)
 import * as NOAH from './emotekit/noah.js';      // (Noah's emotes)
+import * as ALFIE from './emotekit/alfie.js';      // (Alfie's emotes)
 
 export const EMOTES = [
   { id: 'finger', name: 'MIDDLE FINGER', icon: '\uE07B', dur: 3.4 },
@@ -52,7 +53,7 @@ export const CHAR_EMOTES = {
   oliver: [{ id: 'honest', name: 'MY HONEST REACTION', icon: '\uE0A3', dur: 4.6 }, { id: 'live', name: 'GOING LIVE', icon: '\uE06F', dur: 4.4 }, { id: 'security', name: 'LIDL SECURITY', icon: '\uE008', dur: 4.8 }, { id: 'unbox', name: 'UNBOXING', icon: '\uE076', dur: 4.8 }],
   noah: [{ id: 'bellybounce', name: 'BELLY BOUNCE', icon: '\uE079', dur: 4.2 }, { id: 'conversion', name: 'CONVERSION KICK', icon: '\uE08F', dur: 4.6 }, { id: 'scrum', name: 'SCRUM DOWN', icon: '\uE010', dur: 4.4 }, { id: 'tryline', name: 'TRY TIME', icon: '\uE08F', dur: 4.6 , cam: 1.4 }],
   harry: [{ id: 'date', name: 'ON A DATE', icon: '\uE028', dur: 6.0 }, { id: 'spike', name: 'TOUCHDOWN', icon: '\uE08F', dur: 4.4 }, { id: 'swipe', name: 'SWIPE RIGHT', icon: '\uE07C', dur: 4.4 }, { id: 'van', name: 'HARRY\'S VAN', icon: '\uE08D', dur: 9.0 , cam: 2.0 }],
-  alfie: [{ id: 'sugar', name: 'SPECIAL STUFF', icon: '\uE048', dur: 5.6 }, { id: 'topbins', name: 'TOP BINS', icon: '\uE08E', dur: 4.6 , cam: 1.6 }, { id: 'signing', name: 'HERE WE GO', icon: '\uE077', dur: 4.8 , cam: 1.15 }, { id: 'tattoo', name: 'THE BACK PIECE', icon: '\uE091', dur: 4.8 , cam: 1.2 }],
+  alfie: [{ id: 'sugar', name: 'SPECIAL STUFF', icon: '\uE048', dur: 5.6 }, { id: 'topbins', name: 'TOP BINS', icon: '\uE08E', dur: 4.95 , cam: 1.6 }, { id: 'signing', name: 'HERE WE GO', icon: '\uE077', dur: 4.8 , cam: 1.4 }, { id: 'tattoo', name: 'THE BACK PIECE', icon: '\uE091', dur: 4.8 , cam: 1.2 }],
   connor: [{ id: 'ynwa', name: 'YNWA SCARF', icon: '\uE079', dur: 5.0 }, { id: 'round', name: 'MY ROUND', icon: '\uE017', dur: 4.2 }, { id: 'jig', name: 'IRISH JIG', icon: '\uE089', dur: 5.0 }, { id: 'slip', name: 'THE SLIP', icon: '\uE043', dur: 5.0 , cam: 1.4 }],
   ronnie: [{ id: 'drum', name: 'BELLY DRUM', icon: '\uE06E', dur: 4.4 }, { id: 'loco', name: 'MANGO LOCO', icon: '\uE043', dur: 4.6 }, { id: 'fridge', name: 'FRIDGE RAID', icon: '\uE09C', dur: 5.0 }, { id: 'nap', name: 'FOOD COMA', icon: '\uE09D', dur: 5.2 }],
 };
@@ -670,56 +671,9 @@ export class EmotePlayer {
   // ---- NOAH: SCRUM DOWN, TRY TIME, BELLY BOUNCE, CONVERSION KICK (emotekit/noah.js)
   scrum(t) { return NOAH.scrum(this, t); }
   tryline(t) { return NOAH.tryline(this, t); }
-  // ---- ALFIE: the Chelsea project: signing contract after contract, the pile getting taller and taller
-  signing(t) {
-    // SIGNING DAY: the contract on the desk, pen, signed with a flourish, then the shirt held up for the cameras (ALFIE
-    // 10), flashes going off. HERE WE GO.
-    const r = this.c.rag, P = r.pose, kH = this.kH, sign = t < 1.8, scrib = Math.sin(t * 16) * 0.05, show = ramp(t, 1.9, 2.3);
-    if (sign) { this.standArms('R', -1, [0.3, -0.7, 0.55], [-0.15 + scrib, -0.45, 0.85]); this.standArms('L', 1, [0.25, -0.75, 0.45], [-0.3, -0.5, 0.8]); P.chest.setFromAxisAngle(X, 0.3); P.head.setFromAxisAngle(X, 0.5); }
-    else { for (const [S, sx] of [['L', 1], ['R', -1]]) this.standArms(S, sx, mixv([0.25, -0.75, 0.45], [0.3, 0.35, 0.85], show), mixv([-0.3, -0.5, 0.8], [-0.1, 0.55, 0.8], show)); P.head.setFromAxisAngle(X, -0.1); }
-    this.legsStand(0.12);
-    const desk = this.prop('sdesk', () => { const g = new THREE.Group(); const top = new THREE.Mesh(new THREE.BoxGeometry(1.0, 0.04, 0.5), lam(0x034694)); top.position.y = 0.78; g.add(top); const front = new THREE.Mesh(new THREE.BoxGeometry(1.0, 0.74, 0.02), lam(0x022a5a)); front.position.set(0, 0.39, 0.24); g.add(front);
-      const lg = signMesh(0.3, 0.3, cvTex(128, 128, (c) => { c.fillStyle = '#034694'; c.beginPath(); c.arc(64, 64, 60, 0, 7); c.fill(); c.strokeStyle = '#d4af37'; c.lineWidth = 6; c.stroke(); cvTxt(c, '\uE091', 64, 60, 60, '#fff'); cvTxt(c, 'CFC', 64, 108, 18, '#fff'); })); lg.position.set(0, 0.45, 0.252); g.add(lg);
-      const paper = new THREE.Mesh(new THREE.PlaneGeometry(0.21, 0.28), new THREE.MeshBasicMaterial({ map: cvTex(150, 200, (c, w, h) => { c.fillStyle = '#fff'; c.fillRect(0, 0, w, h); cvTxt(c, 'CONTRACT', w / 2, 20, 16, '#034694'); c.fillStyle = '#999'; for (let y = 40; y < 170; y += 10) c.fillRect(14, y, w - 28, 2); c.strokeStyle = '#034694'; c.lineWidth = 3; c.beginPath(); c.moveTo(20, 186); c.bezierCurveTo(50, 160, 70, 200, 130, 180); c.stroke(); }) })); paper.rotation.x = -Math.PI / 2; paper.position.set(0, 0.805, 0); g.add(paper);
-      const mic = new THREE.Mesh(new THREE.CylinderGeometry(0.012, 0.02, 0.12, 8), lam(0x111111)); mic.position.set(0.35, 0.86, 0); g.add(mic); return g; });
-    this.L(0, 0, 0.55, desk.position); desk.rotation.y = r.yaw + Math.PI; desk.scale.setScalar(kH);
-    const pen = this.prop('pen', () => new THREE.Mesh(new THREE.CylinderGeometry(0.005, 0.004, 0.14, 6), lam(0xd4af37))); pen.visible = sign; if (sign) this.inHand(pen, 'R', [0, 0.02, 0], [Math.PI / 2, 0, 0]);
-    const shirt = this.prop('cshirt', () => { const g = new THREE.Group(), m = new THREE.MeshLambertMaterial({ side: THREE.DoubleSide, map: cvTex(256, 256, (c, w, h) => { c.fillStyle = '#034694'; c.fillRect(0, 0, w, h); c.fillStyle = '#fff'; c.fillRect(0, 0, w, 14); cvTxt(c, 'ALFIE', w / 2, 70, 44, '#fff'); cvTxt(c, '10', w / 2, 160, 120, '#fff'); }) });
-      const body = new THREE.Mesh(new THREE.PlaneGeometry(0.5, 0.62), m); g.add(body); for (const sx of [-1, 1]) { const sl = new THREE.Mesh(new THREE.PlaneGeometry(0.2, 0.18), lam(0x034694, { side: THREE.DoubleSide })); sl.position.set(sx * 0.33, 0.2, 0); sl.rotation.z = sx * -0.6; g.add(sl); } return g; });
-    const a = r.grip('lArmL', new THREE.Vector3()), b = r.grip('lArmR', new THREE.Vector3()); shirt.visible = !sign; shirt.position.copy(a).add(b).multiplyScalar(0.5).add({ x: 0, y: -0.2, z: 0 }); shirt.rotation.set(0, r.yaw, 0); shirt.scale.setScalar(kH);
-    for (let i = 0; i < 4; i++) { const f = this.prop('fl' + i, () => new THREE.Sprite(new THREE.SpriteMaterial({ map: cvTex(64, 64, (c) => { const gr = c.createRadialGradient(32, 32, 0, 32, 32, 32); gr.addColorStop(0, 'rgba(255,255,255,1)'); gr.addColorStop(1, 'rgba(255,255,255,0)'); c.fillStyle = gr; c.fillRect(0, 0, 64, 64); }), transparent: true, depthWrite: false })));
-      const k = ((t * 1.3 + i * 0.31) % 1); f.visible = !sign && k < 0.12; f.position.copy(this.L(-1.2 + i * 0.8, 1.5 + (i % 2) * 0.3, 2.4)); f.scale.setScalar(0.5); }
-    this.at(t, 0.3, 'a', () => this.say('\uE077 WHERE DO I SIGN?')); this.at(t, 1.6, 'b', () => this.say('', null, 'ting')); this.at(t, 2.0, 'c', () => this.say('\uE058 HERE WE GO! \uE058', null, 'anthem'));
-    this.at(t, 3.3, 'd', () => this.say('EIGHT-YEAR CONTRACT. I\'M 47 WHEN IT ENDS.'));
-    return { hand: { L: sign ? 'open' : 'grip', R: 'grip' } };
-  }
-  // ---- ALFIE: the back piece: turns round to show off his "dragon"... it's just the tail
-  tattoo(t) {
-    // the back piece: shirt off, face down on the tattoo bed, the tattooist leans in with the gun buzzing... the needle
-    // touches his back and he's straight up off the bed: OWWW! TOO PAINFUL. NOPE.
-    const r = this.c.rag, P = r.pose, kH = this.kH, touch = 2.6, up = ramp(t, touch, touch + 0.35), lie = 1 - up;
-    kitRag(this, skinColour(r), 0.5, 0.86);
-    if (lie > 0.5) { for (const [S, sx] of [['L', 1], ['R', -1]]) { this.standArms(S, sx, [0.4, 0.9, 0.1], [0.25, 0.95, 0.1]); r.aim('uLeg' + S, sx * 0.06, -1, 0); r.aim('lLeg' + S, sx * 0.05, -1, 0); } P.head.setFromAxisAngle(Y, 0.6); }
-    else { const s = this.walkLegs(t, 2.6, 0.5); for (const [S, sx] of [['L', 1], ['R', -1]]) this.standArms(S, sx, [0.5, 0.75, 0.3], [0.4, 0.85, 0.3]); P.head.setFromAxisAngle(X, -0.3); void s; }
-    const bed = this.prop('tbed', () => { const g = new THREE.Group(); const pad = new THREE.Mesh(new THREE.BoxGeometry(0.65, 0.12, 1.95), lam(0x1a1a1a)); pad.position.y = 0.7; g.add(pad); const paper = new THREE.Mesh(new THREE.BoxGeometry(0.55, 0.005, 1.8), lam(0xf4f4f4)); paper.position.y = 0.765; g.add(paper);
-      for (const [x, z] of [[-0.25, -0.85], [0.25, -0.85], [-0.25, 0.85], [0.25, 0.85]]) { const l = new THREE.Mesh(new THREE.CylinderGeometry(0.025, 0.025, 0.64, 8), lam(0xb8bcc2)); l.position.set(x, 0.32, z); g.add(l); }
-      const lamp = new THREE.Group(); const pole = new THREE.Mesh(new THREE.CylinderGeometry(0.015, 0.015, 1.6, 8), lam(0x222222)); pole.position.set(0.55, 0.8, -0.3); lamp.add(pole); const head = new THREE.Mesh(new THREE.CylinderGeometry(0.12, 0.16, 0.1, 16), lam(0xf0f0f0, { emissive: 0x666666 })); head.position.set(0.4, 1.6, -0.3); head.rotation.z = 0.6; lamp.add(head); g.add(lamp);
-      const tray = new THREE.Mesh(new THREE.BoxGeometry(0.35, 0.02, 0.25), lam(0xb8bcc2)); tray.position.set(-0.6, 0.85, 0.2); g.add(tray); for (let i = 0; i < 5; i++) { const ink = new THREE.Mesh(new THREE.CylinderGeometry(0.015, 0.015, 0.05, 8), lam([0x111111, 0xc62828, 0x1565c0, 0x2e7d32, 0xffd400][i])); ink.position.set(-0.72 + i * 0.06, 0.885, 0.2); g.add(ink); }
-      const tstand = new THREE.Mesh(new THREE.CylinderGeometry(0.02, 0.02, 0.85, 8), lam(0x222222)); tstand.position.set(-0.6, 0.42, 0.2); g.add(tstand); return g; });
-    this.L(0, 0, 0.25, bed.position); bed.rotation.y = r.yaw; bed.scale.setScalar(kH);
-    // the tattooist: black tee, sleeves of tattoos, a beard, gloves, leaning over with the gun
-    const tt = this.prop('tatman', () => { const g = new THREE.Group(), blk = lam(0x161616), skin = lam(0xd9a07a), ink = lam(0x2a4a6a);
-      const legs = new THREE.Mesh(new THREE.CapsuleGeometry(0.1, 0.65, 4, 8), lam(0x2a2a3a)); legs.position.y = 0.42; g.add(legs); const torso = new THREE.Mesh(new THREE.CapsuleGeometry(0.19, 0.42, 4, 10), blk); torso.position.y = 1.15; torso.rotation.x = 0.35; torso.name = 'torso'; g.add(torso);
-      const head = new THREE.Mesh(new THREE.SphereGeometry(0.12, 14, 10), skin); head.position.set(0, 1.55, 0.18); g.add(head); const beard = new THREE.Mesh(new THREE.SphereGeometry(0.1, 12, 8, 0, Math.PI * 2, Math.PI * 0.5), lam(0x2a1a10)); beard.position.set(0, 1.5, 0.22); g.add(beard);
-      const cap = new THREE.Mesh(new THREE.SphereGeometry(0.125, 14, 8, 0, Math.PI * 2, 0, Math.PI * 0.45), blk); cap.position.set(0, 1.58, 0.17); g.add(cap);
-      for (const sx of [-1, 1]) { const arm = new THREE.Mesh(new THREE.CapsuleGeometry(0.05, 0.4, 4, 8), ink); arm.position.set(sx * 0.24, 1.15, 0.28); arm.rotation.x = -1.1; g.add(arm); const glove = new THREE.Mesh(new THREE.SphereGeometry(0.05, 10, 8), lam(0x222222)); glove.position.set(sx * 0.2, 1.0, 0.5); g.add(glove); }
-      const gun = new THREE.Group(); gun.name = 'gun'; const gb = new THREE.Mesh(new THREE.CylinderGeometry(0.02, 0.025, 0.14, 10), lam(0x8a2a2a)); gb.rotation.x = Math.PI / 2; gun.add(gb); const nd = new THREE.Mesh(new THREE.CylinderGeometry(0.002, 0.002, 0.05, 4), lam(0xdddddd)); nd.rotation.x = Math.PI / 2; nd.position.z = 0.09; gun.add(nd); gun.position.set(-0.2, 1.02, 0.56); g.add(gun); return g; });
-    const lean = ramp(t, 0.8, touch); this.L(0.75, 0, 0.35, tt.position); tt.rotation.y = r.yaw - Math.PI / 2; tt.scale.setScalar(kH); tt.getObjectByName('gun').position.y = 1.02 - lean * 0.12 + Math.sin(t * 60) * 0.004 * lean;
-    tt.visible = true;
-    this.at(t, 0.2, 'a', () => this.say('THE BACK PIECE. A DRAGON. THE WHOLE BACK.')); this.at(t, 1.2, 'b', () => this.say('*BZZZZZZZZ*', null, 'buzz')); this.at(t, touch, 'c', () => this.say('OWWWWW!!', null, 'slap'));
-    this.at(t, touch + 0.8, 'd', () => this.say('TOO PAINFUL. NOPE. NOPE NOPE NOPE.', null, 'boing'));
-    return { hand: { L: 'open', R: 'open' }, flip: Math.PI / 2 * lie, bob: (-0.08 * lie + Math.sin(up * Math.PI) * 0.35) * kH, full: true };
-  }
+  // ---- ALFIE: SPECIAL STUFF, TOP BINS, HERE WE GO, THE BACK PIECE (emotekit/alfie.js)
+  signing(t) { return ALFIE.signing(this, t); }
+  tattoo(t) { return ALFIE.tattoo(this, t); }
   // ---- CONNOR: the slip: running in for the big moment... banana skin, legs up, flat on his back
   slip(t) { return CONNOR.slip(this, t, kitRag); }
   // ---- RONNIE: the fridge raid: the fridge, the light, everything out of it and into him (js/emotekit/ronnie.js)
@@ -727,28 +681,7 @@ export class EmotePlayer {
   // ---- RONNIE: the food coma: big stretch and yawn, a pat of the belly, flat out, snoring (js/emotekit/ronnie.js)
   nap(t) { return RONNIE.nap(this, t); }
 
-  // ---- ALFIE: the nutmeg: a ball at his feet, step-overs, then through the legs
-  topbins(t) {
-    // TOP BINS: a touch, a step back, the strike... it bends into the top corner, the net bulges, and the knee slide
-    const r = this.c.rag, P = r.pose, kH = this.kH, strike = ramp(t, 0.9, 1.15), slide = ramp(t, 2.2, 2.6), turn = ramp(t, 0, 0.35) * (1 - ramp(t, 1.9, 2.3));
-    const FACE = -2.356, fa = FACE * turn, fs = Math.sin(fa), fc = Math.cos(fa), rot = (x, z) => [x * fc + z * fs, -x * fs + z * fc];      // (he turns to face the goal and strikes it in front of him, then wheels round to slide at you)
-    if (slide < 0.1) { const back = ramp(t, 0.4, 0.9) * (1 - strike);
-      r.aim('uLegR', -0.1, -Math.cos(-0.6 * back + 1.1 * strike), Math.sin(-0.6 * back + 1.1 * strike)); r.aim('lLegR', -0.08, -Math.cos(-1.0 * back + 0.9 * strike), Math.sin(-1.0 * back + 0.9 * strike)); r.aim('uLegL', 0.12, -1, 0.1); r.aim('lLegL', 0.1, -1, 0);
-      for (const [S, sx] of [['L', 1], ['R', -1]]) this.standArms(S, sx, [0.7, -0.2, sx > 0 ? 0.3 : -0.3], [0.7, -0.1, 0.2]); P.chest.setFromAxisAngle(X, 0.2 - 0.25 * strike); P.head.setFromAxisAngle(X, 0.3 - 0.4 * strike); }
-    else { r.aim('uLegL', 0.15, -0.2, 1); r.aim('lLegL', 0.12, -1, 0); r.aim('uLegR', -0.15, -0.2, 1); r.aim('lLegR', -0.12, -1, 0); for (const [S, sx] of [['L', 1], ['R', -1]]) this.standArms(S, sx, [0.8, 0.5, 0.1], [0.7, 0.7, 0.1]); P.chest.setFromAxisAngle(X, -0.45 * slide); P.head.setFromAxisAngle(X, -0.5 * slide); }
-    const goal = this.prop('goal', () => { const g = new THREE.Group(), w = lam(0xffffff), W = 3.2, Hh = 1.6, D = 1.0;
-      for (const sx of [-1, 1]) { const p = new THREE.Mesh(new THREE.CylinderGeometry(0.04, 0.04, Hh, 10), w); p.position.set(sx * W / 2, Hh / 2, 0); g.add(p); }
-      const bar = new THREE.Mesh(new THREE.CylinderGeometry(0.04, 0.04, W, 10), w); bar.rotation.z = Math.PI / 2; bar.position.y = Hh; g.add(bar);
-      const net = new THREE.Mesh(new THREE.BoxGeometry(W, Hh, D, 16, 8, 6), new THREE.MeshBasicMaterial({ color: 0xffffff, wireframe: true, transparent: true, opacity: 0.45 })); net.position.set(0, Hh / 2, D / 2); net.name = 'net'; g.add(net); return g; });
-    this.L(-3.4, 0, -3.4, goal.position); goal.rotation.y = r.yaw - Math.PI * 0.75; goal.scale.setScalar(kH);
-    const ball = this.prop('fball', () => { const b = new THREE.Mesh(new THREE.IcosahedronGeometry(0.11, 1), new THREE.MeshLambertMaterial({ color: 0xffffff, flatShading: true })); const s = new THREE.Mesh(new THREE.IcosahedronGeometry(0.112, 0), new THREE.MeshBasicMaterial({ color: 0x111111, wireframe: true })); b.add(s); return b; });
-    const k = clamp01((t - 1.1) / 0.75), fr = rot(0.3, 0.25), from = this.L(fr[0], 0.11, fr[1]), to = this.L(-4.5, 1.42, -2.6);
-    if (t < 1.1) ball.position.copy(from); else { ball.position.copy(from).lerp(to, k); ball.position.add(this.L(Math.sin(k * Math.PI) * 0.6, 0, Math.sin(k * Math.PI) * 0.6).sub(this.L(0, 0, 0))); ball.position.y += Math.sin(k * Math.PI) * 0.5; }
-    ball.rotation.x += 0.3 * (t > 1.1 && k < 1 ? 1 : 0); ball.rotation.y += 0.25 * (t > 1.1 && k < 1 ? 1 : 0);
-    const net = goal.getObjectByName('net'); net.scale.z = 1 + (k >= 1 ? Math.max(0, 0.35 - (t - 1.85) * 0.5) : 0);
-    this.at(t, 1.0, 'a', () => this.say('', null, 'thwack')); this.at(t, 1.85, 'b', () => this.say('\uE08E TOP BINS!!', null, 'cheer')); this.at(t, 2.4, 'c', () => this.say('*KNEE SLIIIDE*', null, 'whoosh')); this.at(t, 3.6, 'd', () => this.say('PUSKÁS. CALL ME.'));
-    return { hand: { L: 'open', R: 'open' }, bob: -slide * 0.42 * kH, spin: fa };
-  }
+  topbins(t) { return ALFIE.topbins(this, t); }
   // ---- CONNOR: an Irish jig: arms dead straight down, feet flying
   jig(t) { return CONNOR.jig(this, t); }
 
@@ -863,32 +796,7 @@ export class EmotePlayer {
     return { hand: { L: dance > 0.5 ? 'point' : 'open', R: t < 1.18 ? KC.CURL.ball : dance > 0.5 ? 'point' : 'open' }, bob: dance * Math.abs(c2) * 0.03 * kH - knee * 0.05 * kH };
   }
 
-  // ---- ALFIE: "special stuff": a line of SUGAR on a little table, face down along it, gone
-  sugar(t) {
-    // bent right over the little table, nose down on the line of sugar, sliding along it (it vanishes as he goes),
-    // then straight up, wide-eyed
-    const r = this.c.rag, P = r.pose, kH = this.kH, bend = ramp(t, 0.5, 1.2) * (1 - ramp(t, 3.3, 3.6)), along = clamp01((t - 1.3) / 1.8), wild = ramp(t, 3.6, 3.8) * (1 - ramp(t, 5.0, 5.5));
-    for (const [S, sx] of [['L', 1], ['R', -1]]) { r.aim('uLeg' + S, sx * 0.16, -1, 0.55 * bend); r.aim('lLeg' + S, sx * 0.12, -1, -0.45 * bend); }
-    for (const [S, sx] of [['L', 1], ['R', -1]]) this.standArms(S, sx, mixv(mixv([0.25, -1, 0.05], [0.3, -0.45, 0.85], bend), [0.6, 0.6, 0.2], wild), mixv(mixv([0.2, -1, 0.1], [0.05, -0.75, 0.6], bend), [0.5, 0.9, 0], wild));
-    P.pelvis.setFromAxisAngle(X, 0.6 * bend);
-    P.chest.setFromAxisAngle(X, 1.3 * bend).multiply(_q.setFromAxisAngle(Y, (along - 0.5) * 0.35 * bend)); P.head.setFromAxisAngle(X, 0.45 * bend).multiply(_q.setFromAxisAngle(Y, (along - 0.5) * 0.4 * bend + Math.sin(t * 25) * 0.25 * wild));
-    const tbl = this.prop('table', () => { const g = new THREE.Group(); const wood = lam(0x6a4426); const top = new THREE.Mesh(new THREE.BoxGeometry(0.6, 0.03, 0.35), wood); top.position.y = 0.72; g.add(top);
-      for (const [x, z] of [[-0.27, -0.14], [0.27, -0.14], [-0.27, 0.14], [0.27, 0.14]]) { const lg = new THREE.Mesh(new THREE.BoxGeometry(0.03, 0.72, 0.03), wood); lg.position.set(x, 0.36, z); g.add(lg); }
-      const line = new THREE.Mesh(new THREE.BoxGeometry(0.4, 0.006, 0.018), lam(0xffffff, { emissive: 0x666666 })); line.position.set(0, 0.739, 0); line.name = 'line'; g.add(line);
-      const bag = new THREE.Mesh(new THREE.BoxGeometry(0.08, 0.12, 0.05), lam(0x2a7ad8)); bag.position.set(0.24, 0.8, 0.12); g.add(bag);
-      const lbl = new THREE.Mesh(new THREE.PlaneGeometry(0.07, 0.03), new THREE.MeshBasicMaterial({ map: labelTex('SUGAR') })); lbl.position.set(0.24, 0.82, 0.146); g.add(lbl); return g; });
-    tbl.rotation.y = r.yaw; tbl.scale.setScalar(kH * ramp(t, 0, 0.4));
-    // the table sits right under his face (and slides sideways so the line passes under his nose)
-    const face = this.c.headPos(new THREE.Vector3()), fwd = _v.set(Math.sin(r.yaw), 0, Math.cos(r.yaw)), side = _v2.set(Math.cos(r.yaw), 0, -Math.sin(r.yaw));
-    if (!this.tblAt) this.tblAt = this.L(0, 0, 0.72); const home = this.tblAt;
-    // once he's bent over, the table sits right under his face so the nose is down on the line
-    const nose = face.clone().addScaledVector(fwd, 0.08 * kH); home.x += (nose.x - home.x) * bend; home.z += (nose.z - home.z) * bend;
-    tbl.position.copy(home).addScaledVector(side, (0.5 - along) * 0.4 * kH * (bend > 0.5 ? 1 : 0));
-    tbl.scale.y = kH * ramp(t, 0, 0.4) * Math.min(1.15, Math.max(0.55, 1 + ((face.y - 0.1 * kH) / (0.74 * kH) - 1) * bend));
-    const line = tbl.getObjectByName('line'); const left = 1 - clamp01(along); line.scale.x = Math.max(0.001, left); line.position.x = 0.2 - 0.2 * left; line.visible = left > 0.01;
-    this.at(t, 0.3, 'a', () => this.say('JUST A BIT OF SUGAR, LADS')); this.at(t, 1.4, 'b', () => this.say('', null, 'psst')); this.at(t, 3.7, 'c', () => this.say('\uE063 SUGAR RUSH \uE063', null, 'zap'));
-    return { hand: { L: 'open', R: 'open' }, bob: -0.26 * bend * kH + Math.abs(Math.sin(t * 20)) * 0.03 * wild * kH };
-  }
+  sugar(t) { return ALFIE.sugar(this, t); }
   // ---- CONNOR: scarf up over his head, You'll Never Walk Alone
   ynwa(t) { return CONNOR.ynwa(this, t); }
   // ---- CONNOR: his round: a pint in each hand, cheers

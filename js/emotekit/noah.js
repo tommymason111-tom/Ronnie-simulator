@@ -77,7 +77,7 @@ function fronts(em) {
     if (!bins.some(Boolean)) for (const [y, z] of [[minY, F.heel + 0.012], [minY, F.toe - 0.012]]) c.feet.push([S, new THREE.Vector3(F.x, y, z)]); }
   if (geo) FRONT.set(geo, c); return c;
 }
-function over(r, a) { if (!a) return; _q.setFromAxisAngle(X, a); for (const k in r.pose) r.pose[k].premultiply(_q); }
+export function over(r, a) { if (!a) return; _q.setFromAxisAngle(X, a); for (const k in r.pose) r.pose[k].premultiply(_q); }
 // his lowest point now (belly, chest, face, knees, shins, heels or toes), the body's bob `bob` on top of this frame's
 const _fp2 = new THREE.Vector3(), _tq = new THREE.Quaternion(), _tv = new THREE.Vector3();
 function lowest(em, bob = 0) {
@@ -93,7 +93,7 @@ function lowest(em, bob = 0) {
 // the bob that puts his lowest point on the floor (`up` above it), standing or lying: where his soles are when he stands
 // (the rig draws them 2cm up)
 const SOLE0 = new WeakMap();
-function lift(em, up = 0) {
+export function lift(em, up = 0) {
   const r = em.c.rag, fy = floorAt(r.root.x, r.root.z);
   let s0 = SOLE0.get(r); if (s0 == null) { s0 = Infinity; for (const [, p] of fronts(em).feet) s0 = Math.min(s0, p.y); s0 += 0.02; SOLE0.set(r, s0); }
   return fy + s0 - lowest(em) + up;
