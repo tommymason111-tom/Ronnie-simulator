@@ -5,7 +5,7 @@ The master task list. Kept by the chief-of-staff session; agents report to it an
 - Code map: `docs/WHERE.md` (grep it).
 - Live branch: `claude/ronnie-webxr-quest-x7q4x5`.
 
-**Last updated:** 2026-12-08. **Live:** 2.31.340.
+**Last updated:** 2026-12-08. **Live:** 2.31.341.
 
 ## In progress (one agent per area; briefs are condensed in the session scratchpad: brief_*.md)
 | Area | Scope | Shared dependency |
@@ -16,7 +16,6 @@ The master task list. Kept by the chief-of-staff session; agents report to it an
 | **Third person** | No "jelly": body, arms and held items move as one. Walk, run and sprint cycles; upper-body holds; blends out of emotes and knockdowns; remote bodies stay coherent; 20 players. | Weapon nodes; the rig. |
 | **UI / HUD / menus** | 1) Feed Ronnie over Settings (root cause). 2) Audit every element. 3) A central UI state manager, screen regions and input rules (built on main.js `layout()`). 4) The notification system. 5) The Settings redesign. 6) An overlap test across every state. | The shop registers with it. |
 | **Imposter** | Cap at 2 imposters. Fix all 9 audit flaws: voice gating, per-player roles, host-handover state, a kill gap, refusal feedback, imGone, line of sight, discussion time, the small ones. | No server change without the owner. |
-| **Dev mode** | Entering developer mode freezes, then the page refreshes. Find the cause (a reload, memory or a stall) and fix it. | |
 | **Test health** | Re-run the failures that happened while the machine was overloaded (arms, attackscene, inkfilm, bbqmode, boss, bubbles, impeject, modepicker, hudoverlap, sndgunhold) and crowd20 with CROWD=emote and the D smoothness test; fix the real failures. | |
 
 ## Awaiting the owner
@@ -32,6 +31,8 @@ The master task list. Kept by the chief-of-staff session; agents report to it an
 | **Loading screens** | Arm lines the same for everyone, and the jitter fixed (.337). |
 | **Imposter** | Up to 4 imposters (.338), now being capped back to 2. |
 | **Attacks** | Attackers teleport in front of the target; the target is locked and made to watch; the attacker is hittable straight after; a small card for someone else's attack (no tagline or name chip, the name in red, crisp); 2 s of protection with a grey blink after a player hit (.339–.340). |
+
+| **Dev mode** | Picking a dev map or OPEN TEST ROOM used to reload the page on purpose; now it starts in place, with no reload (.341, tests/deventer). |
 
 ## Known issues
 - **Not done:**
