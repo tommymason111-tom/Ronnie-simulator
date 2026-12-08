@@ -17,6 +17,8 @@ The master task list. Kept by the chief-of-staff session; agents report to it an
 
 - **S&D pick-ups and explosions** (shop/S&D agent): only ammo box, health kit and bomb; all power-ups, kebab and vest removed; bigger, lethal explosions with one shared function for throwables.
 
+- **Hands (paused for usage):** scan hands kept (the made-to-fit hand looked worse). Unfinished fist fix (fistFit in js/rig.js, thumbIK in js/anatomy.js, a thumb test) is uncommitted in worktree agent-a12e27f6604f6191e: Harry still loose, Tommy has a crease hole, Lewis's thumb overshoots. Grips, leg tone and sleeve stretch not started.
+
 ## Awaiting the owner
 - Nothing. (Dropped by the owner 2026-12-08: the Connor skin test, Lewis's shirt slit, Ian's BBQ title, mode locks.) Server deploys always need the owner's OK.
 
