@@ -11,6 +11,14 @@ import { wpnMaterial } from './mat.js';
 
 export { WPN };
 export const hasWpn = (id) => !!WPN[id];
+// A GUN'S EFFECTS, from its fx in guns.js (sndfx.js and sndguns.js draw them): its muzzle flash's size (0: none, a
+// crossbow; null: no say, the caller's own size), its empties' calibre as [radius, length] against the casing shape
+// (6 x 22 mm), and a rocket's backblast (how far behind the muzzle it comes out, 0 for none)
+export const gunFx = (id) => (WPN[id] && WPN[id].fx) || {};
+const CAL = { '9mm': [0.82, 0.86], '44': [0.97, 1.3], '556': [0.8, 2.05], '762': [1, 2.3], '338': [1.23, 3.1], '12ga': [1.75, 3.2] };
+export const caseSize = (id) => CAL[gunFx(id).casing] || null;
+export const flashSize = (id, k, cap) => { const f = gunFx(id); return f.kind === 'bow' ? 0 : f.flash > 0 && f.kind !== 'flame' ? Math.min(cap, f.flash * k) : null; };
+export const backBlast = (id) => { const f = gunFx(id); return f.back ? Math.abs(WPN[id].pts.muzzle[2] - f.back[2]) : 0; };
 const V = (a) => a ? new THREE.Vector3(...a) : null;
 const geoCache = new Map();
 // a gun's parts at a level of detail (0 close, 1 mid, 2 far): { body, mag, act, spin, tris }, built once

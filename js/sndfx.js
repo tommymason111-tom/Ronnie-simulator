@@ -7,7 +7,7 @@ import * as THREE from 'three';
 import { sfx } from './audio.js';
 import { casingGeo, splatTexture, flashGeo, flashTexture, GUN, GUNS, SDW } from './sndkit.js';
 import { weaponWarmProbe, setWeaponEnv } from './weapons/mat.js';
-import { prebuildAll } from './weapons/asset.js';
+import { prebuildAll, flashSize, caseSize, backBlast } from './weapons/asset.js';
 import { envTex } from './quality.js';
 
 const N_BITS = 220, N_MARKS = 120, N_CASES = 48, N_TR = 28, N_FL = 8;
@@ -55,9 +55,14 @@ export const FX = {
     m.material.color.setHex(G.tr || 0xfff3c4); m.material.opacity = 0.95; m.visible = true;
   },
   // the flash at someone's muzzle (your own gun's is on the gun itself: sndguns.js)
-  flash(at, G, dir) {
-    if (!this.flPool) return; const m = this.flPool[this.flI++ % N_FL], u = m.userData; m.position.copy(at); if (dir) { _v.copy(at).add(dir); m.lookAt(_v); m.rotateZ(Math.random() * 6); } else m.rotation.set(Math.random() * 3, Math.random() * 3, 0);
-    u.t = 0; u.life = 0.06; u.s = G.pellets > 1 || G.dmg > 45 ? 0.32 : 0.2; m.scale.setScalar(u.s); m.material.color.setHex(G.id === 'monstor' ? 0xb4ff6a : 0xffd890); m.material.opacity = 1; m.visible = true;
+  // (sized by the gun's own fx, js/weapons/guns.js; a crossbow has none; a rocket's backblast out of the back of the tube,
+  // not for your own: it goes out behind you, and drawn at your own gun it was a glare over your whole view)
+  flash(at, G, dir, mine) {
+    const fs = flashSize(G.id, 1.4, 0.45); if (!this.flPool || fs === 0) return; const m = this.flPool[this.flI++ % N_FL], u = m.userData; m.position.copy(at); if (dir) { _v.copy(at).add(dir); m.lookAt(_v); m.rotateZ(Math.random() * 6); } else m.rotation.set(Math.random() * 3, Math.random() * 3, 0);
+    u.t = 0; u.life = 0.06; u.s = fs ?? (G.pellets > 1 || G.dmg > 45 ? 0.32 : 0.2); m.scale.setScalar(u.s); m.material.color.setHex(G.id === 'monstor' ? 0xb4ff6a : 0xffd890); m.material.opacity = 1; m.visible = true;
+    const bb = dir && !mine ? backBlast(G.id) : 0; if (!bb) return;
+    const b = this.flPool[this.flI++ % N_FL], ub = b.userData; b.position.copy(at).addScaledVector(dir, -bb - 0.08); _v.copy(b.position).sub(dir); b.lookAt(_v); b.rotateZ(Math.random() * 6);
+    ub.t = 0; ub.life = 0.12; ub.s = 0.55; b.scale.setScalar(ub.s); b.material.color.setHex(0xffb060); b.material.opacity = 1; b.visible = true; this.burst(b.position, [0x9e9e9e, 0x757575, 0xd7ccc8], 8, 2.4);
   },
   // where a shot lands on a wall or the floor: a splat of the gun's sauce left there, a puff, a little splat noise
   impact(at, n, G) {
@@ -87,7 +92,7 @@ export const FX = {
     g.updateMatrixWorld(true); const p = g.localToWorld(g.userData.model.eject.clone()), qw = g.getWorldQuaternion(new THREE.Quaternion());
     const right = new THREE.Vector3(1, 0, 0).applyQuaternion(qw), up = new THREE.Vector3(0, 1, 0).applyQuaternion(qw), back = new THREE.Vector3(0, 0, 1).applyQuaternion(qw);
     const v = G.rtype === 'cyl' ? up.clone().multiplyScalar(-0.6).addScaledVector(back, 0.3).add({ x: (Math.random() - 0.5) * 0.4, y: 0, z: (Math.random() - 0.5) * 0.4 }) : right.multiplyScalar(1.3 + Math.random() * 0.6).addScaledVector(up, 1.3 + Math.random() * 0.5).addScaledVector(back, 0.3);
-    if (this.cases.length >= N_CASES) this.cases.shift(); this.cases.push({ p, v, r: new THREE.Euler(Math.random() * 3, Math.random() * 3, 0), w: new THREE.Vector3(Math.random() * 20 - 10, Math.random() * 20 - 10, 0), t: 0, life: 4, c: CASE_COL[G.id] || 0xd4a74a, s: G.pellets > 1 ? 1.6 : G.dmg > 45 ? 1.3 : 1, bounced: 0, i });
+    if (this.cases.length >= N_CASES) this.cases.shift(); this.cases.push({ p, v, r: new THREE.Euler(Math.random() * 3, Math.random() * 3, 0), w: new THREE.Vector3(Math.random() * 20 - 10, Math.random() * 20 - 10, 0), t: 0, life: 4, c: CASE_COL[G.id] || 0xd4a74a, s: G.pellets > 1 ? 1.6 : G.dmg > 45 ? 1.3 : 1, cs: caseSize(G.id), bounced: 0, i });
   },
   // THE BOMB GOES OFF: a white flash, a fireball rolling up out of a white-hot core, a shockwave ring along the floor,
   // smoke rising and spreading, bits flying, scorch marks, the light of it on everything, the screen shaking, the bang
@@ -130,9 +135,9 @@ export const FX = {
       this.bitM.count = n; this.bitM.instanceMatrix.needsUpdate = true; if (this.bitM.instanceColor) this.bitM.instanceColor.needsUpdate = true; }
     // the empties: out, down, a bounce and a tinkle, then lying there a while
     if (this.caseM) { let n = 0; this.cases = this.cases.filter(c => { c.t += dt; return c.t < c.life; });
-      for (const c of this.cases) { if (c.bounced < 3) { c.v.y -= 9.8 * dt; c.p.addScaledVector(c.v, dt); c.r.x += c.w.x * dt; c.r.y += c.w.y * dt; const fl = this.floor(c.p.x, c.p.z) + 0.006;
-          if (c.p.y < fl) { c.p.y = fl; c.v.y = -c.v.y * 0.35; c.v.x *= 0.5; c.v.z *= 0.5; c.w.multiplyScalar(0.4); c.bounced++; if (c.bounced === 1 && (this.caseT || 0) < t) { this.caseT = t + 0.06; sfx('sd_casing', c.p, 0.35); } if (c.bounced >= 3) { c.r.x = Math.PI / 2; c.r.z = 0; } } }
-        _q.setFromEuler(c.r); _m.compose(c.p, _q, _s.setScalar(c.s * (c.t > c.life - 0.5 ? (c.life - c.t) / 0.5 : 1))); this.caseM.setMatrixAt(n, _m); this.caseM.setColorAt(n, _c.setHex(c.c)); n++; }
+      for (const c of this.cases) { if (c.bounced < 3) { c.v.y -= 9.8 * dt; c.p.addScaledVector(c.v, dt); c.r.x += c.w.x * dt; c.r.y += c.w.y * dt; const fl = this.floor(c.p.x, c.p.z) + 0.006 * (c.cs ? c.cs[0] : c.s);
+          if (c.p.y < fl) { c.p.y = fl; c.v.y = -c.v.y * 0.35; c.v.x *= 0.5; c.v.z *= 0.5; c.w.multiplyScalar(0.4); c.bounced++; if (c.bounced === 1 && (this.caseT || 0) < t) { this.caseT = t + 0.06; sfx('sd_casing', c.p, 0.35); } if (c.bounced >= 3) { c.r.x = 0; c.r.z = 0; } } }      // (still: on its side, along the floor; its length is the shape's z)
+        const k = c.t > c.life - 0.5 ? (c.life - c.t) / 0.5 : 1; _q.setFromEuler(c.r); _m.compose(c.p, _q, c.cs ? _s.set(c.cs[0] * k, c.cs[0] * k, c.cs[1] * k) : _s.setScalar(c.s * k)); this.caseM.setMatrixAt(n, _m); this.caseM.setColorAt(n, _c.setHex(c.c)); n++; }
       this.caseM.count = n; this.caseM.instanceMatrix.needsUpdate = true; if (this.caseM.instanceColor) this.caseM.instanceColor.needsUpdate = true; }
     // the bang
     this.boomTick(dt);

@@ -274,6 +274,19 @@ async function guns(b, C) {
     C.ok(fm.cyc && fm.bolt > 0.3 && fm.noShot && fm.cycDone, `guns: the sniper's bolt between shots: ${JSON.stringify(fm)}`);
     C.ok(Math.abs(fm.inspect) > 0.3, `guns: T (inspect) didn't turn the gun to look at: ${JSON.stringify(fm)}`);
     C.ok(fm.cases >= 3, `guns: no empties out of the gun: ${JSON.stringify(fm)}`);
+    // the effects by each gun's fx (js/weapons/guns.js): a crossbow fires with no muzzle flash (yours or the world's), a
+    // rocket's backblast comes out of the back of the tube (not in your own view), the empties by calibre (a rifle's longer than a pistol's), and
+    // an empty that's come to rest lies on its side on the floor (they stood on end or leant, half into the floor)
+    const fx = await ev(p, () => { const s = T.s(), Th = RS.THREE, out = {}, lit = () => s.flPool.filter(m => m.visible), off = () => { for (const m of s.flPool) m.visible = false; };
+      const shot = (id) => { s.loadGun(id); s.my.drawEnd = 0; s.my.mag = 5; s.my.nextShot = 0; s.fire(); }, noProj = () => { for (const q of s.projs || []) if (q.m.parent) q.m.parent.remove(q.m); s.projs = []; };
+      off(); shot('xbow'); out.bow = lit().length; T.step(1 / 30); out.bowFp = !!(s.vm && s.vm.userData.flash && s.vm.userData.flash.visible); noProj();
+      const G = (id) => s.curG.call({ my: { gun: id } }), at = new Th.Vector3(0, 1.5, 0), dn = new Th.Vector3(0, 0, -1);      // (someone else's RPG; your own: no backblast in your face)
+      off(); s.flash(at, G('rpg'), dn); const L = lit(); out.rpg = L.length; if (L.length >= 2) out.back = +L[0].position.distanceTo(L[1].position).toFixed(2); off(); s.flash(at, G('rpg'), dn, true); out.rpgMine = lit().length; off();
+      s.cases.length = 0; shot('ketchup'); shot('monstor'); out.cal = s.cases.map(c => c.cs && c.cs[1]);
+      T.step(2.5); const z = new Th.Vector3(); out.still = s.cases.filter(c => c.bounced >= 3).map(c => [+Math.abs(z.set(0, 0, 1).applyEuler(c.r).y).toFixed(2), +((c.p.y - s.floor(c.p.x, c.p.z)) / 0.006 / (c.cs ? c.cs[0] : c.s)).toFixed(2)]);
+      s.loadGun('monstor'); return out; });
+    C.ok(fx.bow === 0 && !fx.bowFp && fx.rpg >= 2 && fx.rpgMine === 1 && Math.abs(fx.back - 1.23) < 0.05, `guns: the flashes by each gun's fx (none for the crossbow; the RPG's backblast just behind the tube, 1.23 m back from its muzzle): ${JSON.stringify(fx)}`);
+    C.ok(fx.cal.length === 2 && fx.cal[0] < 1 && fx.cal[1] > 2 && fx.still.length >= 1 && fx.still.every(([y, h]) => y < 0.05 && Math.abs(h - 1) < 0.1), `guns: the empties by calibre, lying on the floor once still: ${JSON.stringify(fx)}`);
     // damage: tails off with range, heads more, legs less; walls only the right guns get through
     const dm = await ev(p, () => { const s = T.s(), Th = RS.THREE, out = {}, G = (id) => ({ ...s.curG.call({ my: { gun: id } }) });
       const fo = (id, d) => +s.dmgAt(id, d).toFixed(2); out.fall = [fo('monstor', 5), fo('monstor', 40), fo('monstor', 90), fo('beans', 3), fo('beans', 20)];
