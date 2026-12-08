@@ -702,7 +702,7 @@ export function swipe(em, t) {
   P.chest.setFromAxisAngle(X3, 0.07 * out * (1 - show) - 0.03 * show).multiply(_swq.setFromAxisAngle(Y3, -0.1 * show));
   if (!warm) {
     const eyes = em.c.headPos(new THREE.Vector3()), you = em.L(-0.2, 0, 1.6, new THREE.Vector3()).setY(fy + 1.5 * kH);
-    gripHold(em, 'R', ph, 'phoneb', { key: 'phoneb#harry', aim: { at: eyes.lerp(you, show), axis: '+z' } });
+    gripHold(em, 'R', ph, 'phoneb', { key: 'phoneb#harry', aim: { at: eyes.lerp(you, show), axis: '+z', up: '+y' } });
     // his thumb: down on the card's left, across to the right with it, lifted off, back for the next; off the screen at
     // the match (a point on the phone's own screen, +z out of it, x to its right: harryPhone)
     const on = (t > T0 && t < TM ? 1 : 0) * land * (1 - lift), sw = em._swAt || (em._swAt = new THREE.Vector3());

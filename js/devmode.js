@@ -6,6 +6,7 @@
 //   MODELS    any character (Ronnie, Tommy, the squad, the punters) at any of the 10 sizes, on a turntable in front of
 //             you: one, all ten sizes in a row, or everyone at one size; idle, walking, running or an emote; a camera
 //             to look at them. They're the very bodies other players see (a player's body at that stage: main.js)
+//             ANIMATION VIEWER (js/animviewer.js): one of them doing one animation, paused, scrubbed, slowed, from any angle
 //   MULTIPLAYER  a test room: you host a real room with as many fake players (fakeplayers.js) as you pick, 1 to 19,
 //             who join, ready up and play along in every mode, so any mode can be tried with a crowd on your own
 // Nothing here changes the game itself: the random attacks are switched off while it's open, that's all.
@@ -240,6 +241,7 @@ export function startDev(RS) {
       body += `<h5>SHOW</h5><div class="dv-mrow"><button class="dv-act${on('one')}" data-mview="one">\uE079 JUST THEM</button><button class="dv-act${on('sizes')}" data-mview="sizes">ALL SIZES</button><button class="dv-act${on('all')}" data-mview="all">\uE009 ALL CHARACTERS</button></div>`;
       body += `<h5>MOVE</h5><div class="dv-mrow">${[['idle', '\uE079 IDLE'], ['walk', '\uE07A WALK'], ['run', '\uE07A RUN'], ['emote', '\uE07A EMOTE']].map(([k, l]) => `<button class="dv-act${M.anim === k && M.view ? ' dv-wide' : ''}" data-manim="${k}">${l}</button>`).join('')}</div>`;
       body += `<div class="dv-mrow"><button class="dv-act${M.cam ? ' dv-wide' : ''}" data-mcam="1">${M.cam ? '\uE005 BACK TO YOUR EYES' : '\uE070 LOOK AT THEM'}</button><button class="dv-act" data-mclear="1">\uE04C CLEAR</button></div>`;
+      body += `<div class="dv-mrow"><button class="dv-act dv-wide" data-viewer="1">\uE070 ANIMATION VIEWER</button></div>`;
       body += `<div class="dv-note">${mChars.length} characters: Ronnie, Tommy, the squad and six kinds of punter.</div>`;
     } else if (tab === 'sounds') {
       body += `<div class="dv-note">Every sound effect (${SOUND_NAMES.length}). Tap one to hear it.</div><input class="dv-search" type="search" placeholder="SEARCH SOUNDS..." autocomplete="off">`;
@@ -265,6 +267,8 @@ export function startDev(RS) {
     if (d.manim) { if (!M.view) mShow('one'); mAnimate(d.manim); render(); return; }
     if (d.mcam) { if (M.cam) camBack(); else { if (!M.view) mShow('one'); camOn(); } render(); return; }
     if (d.mclear) { mClear(); render(); return; }
+    // (the CHARACTER ANIMATION VIEWER: one character, one animation, frame by frame: js/animviewer.js)
+    if (d.viewer) { mClear(); open(false); import('./animviewer.js').then(m => m.openViewer(RS, { ch: mChars.includes(M.ch) && !M.ch.startsWith('punter:') ? M.ch : 'ronnie', chars: mChars.filter(c => !c.startsWith('punter:')), name: NAME, onClose: () => open(true) })).catch(er => { console.warn('viewer', er); toast('VIEWER FAILED'); }); return; }
     if (d.fk || d.fkn) { nFake = Math.max(1, Math.min(19, d.fkn ? +d.fkn : nFake + +d.fk)); try { localStorage.setItem('rs_dev_nfake', nFake); } catch (er) {} render(); return; }
     if (d.vr) { try { if (sessionStorage.getItem('rs_vr') === '1') sessionStorage.removeItem('rs_vr'); else sessionStorage.setItem('rs_vr', '1'); } catch (er) {} setTimeout(() => location.reload(), 60); return; }
     if (d.fksame) { try { if (sessionStorage.getItem('rs_fakesame')) sessionStorage.removeItem('rs_fakesame'); else sessionStorage.setItem('rs_fakesame', '1'); } catch (er) {} render(); return; }      // (every fake plays your character: a room of twelve the same)

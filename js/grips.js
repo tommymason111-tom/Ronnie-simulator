@@ -1105,7 +1105,10 @@ export function holdsPre(rag, dt) {
     const fq = _q5.set(body.quaternion.x, body.quaternion.y, body.quaternion.z, body.quaternion.w);
     const Tq = new THREE.Quaternion().setFromRotationMatrix(b.T), wq = gq.clone().multiply(fq), cur = wq.clone().multiply(hp.q).multiply(Tq);
     const fix = new THREE.Quaternion();
-    if (aim && aim.at) { const ax = iAx(aim.axis || '-z').applyQuaternion(cur), hand = rag.grip(side, _v6), want = _v5.copy(aim.at).sub(hand).normalize(); fix.setFromUnitVectors(ax, want); }
+    if (aim && aim.at) { const ax = iAx(aim.axis || '-z').applyQuaternion(cur), hand = rag.grip(side, _v6), want = _v5.copy(aim.at).sub(hand).normalize(); fix.setFromUnitVectors(ax, want);
+      // (and turned about that line so its top is up, as a phone's shown to someone: aim.up, the thing's own axis that's its top)
+      if (aim.up) { const u = iAx(aim.up).applyQuaternion(cur).applyQuaternion(fix), pu = u.addScaledVector(want, -u.dot(want)), py = _v4.copy(Y).addScaledVector(want, -want.y);
+        if (pu.lengthSq() > 1e-4 && py.lengthSq() > 1e-4) { let a = pu.angleTo(py); if (pu.clone().cross(py).dot(want) < 0) a = -a; fix.premultiply(new THREE.Quaternion().setFromAxisAngle(want, a)); } } }
     else if (up) { const ax = iAx(up).applyQuaternion(cur); fix.setFromUnitVectors(ax, Y); }
     // (eating: as the hand comes up, a drink tipped to the lips (late: upright most of the way, then tipped as it
     // arrives, Alt Murphy et al. 2006), or the bitten end turned to the mouth (sooner: it leads the way in))
@@ -1121,7 +1124,7 @@ export function holdsPre(rag, dt) {
     // the turn this needs at the wrist (in the arm's own bind frame), split into the forearm's roll and the wrist's bend:
     // as much as can be done by rolling the forearm is (as a person does), the wrist bends for the rest
     let want = wq.clone().invert().multiply(fix).multiply(wq).multiply(hp.q);
-    if (!(eat > 0.001 && (h.spec.drink || h.spec.bite))) { const fa0 = fl, lu = iAx(aim && aim.at ? aim.axis || '-z' : up || '+y').applyQuaternion(Tq);
+    if (!(eat > 0.001 && (h.spec.drink || h.spec.bite)) && !(aim && aim.at && aim.up)) { const fa0 = fl, lu = iAx(aim && aim.at ? aim.axis || '-z' : up || '+y').applyQuaternion(Tq);
       const u0 = lu.clone().applyQuaternion(hp.q), u1 = lu.clone().applyQuaternion(want);      // (that axis of the thing in the arm's frame: as it is, as it's wanted)
       const p0 = u0.clone().addScaledVector(fa0, -u0.dot(fa0)), p1 = u1.clone().addScaledVector(fa0, -u1.dot(fa0));
       if (p0.lengthSq() > 1e-4 && p1.lengthSq() > 1e-4) { let r = p0.angleTo(p1); if (p0.clone().cross(p1).dot(fa0) < 0) r = -r;
