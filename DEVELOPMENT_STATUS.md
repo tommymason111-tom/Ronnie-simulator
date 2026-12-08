@@ -19,7 +19,10 @@ The master task list. Kept by the chief-of-staff session; agents report to it an
 
 - **Hands (paused for usage):** scan hands kept (the made-to-fit hand looked worse). Unfinished fist fix (fistFit in js/rig.js, thumbIK in js/anatomy.js, a thumb test) is uncommitted in worktree agent-a12e27f6604f6191e: Harry still loose, Tommy has a crease hole, Lewis's thumb overshoots. Grips, leg tone and sleeve stretch not started.
 
+- **Third person (paused for usage, 2.31.373):** get-up slide, stall lunge, leg flick fixed. Open: tphold bot walk-then-plant within 0.5 s throws an arm (test now waits 1.5 s, cause not found); snd guns test unconfirmed.
+
 ## Awaiting the owner
+- First-step jolt on other players: keep (less lag) or ease the body's start (smoother, a touch more lag)?
 - Nothing. (Dropped by the owner 2026-12-08: the Connor skin test, Lewis's shirt slit, Ian's BBQ title, mode locks.) Server deploys always need the owner's OK.
 
 ## Done (2026-12-08)
