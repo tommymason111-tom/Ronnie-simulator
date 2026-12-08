@@ -49,7 +49,6 @@ The master task list. Kept by the chief-of-staff session; agents report to it an
 - **stress20 D (smoothness) never ran:** it crashes while other agents use browsers; it needs a quiet machine.
 - **impmeeting:** a guest never enters Imposter; it fails on the old code too. Not reproduced yet (the host page was OOM-killed under load). Lead: the test starts Imposter with the local `RS.newGame` only; a real host also sends `{t:'restart'}` (main.js startForAll), so it might be a stale test. A test-only patch is sitting uncommitted in worktree agent-acba2accd7faea4b4. Re-run it on a quiet machine. voice.test and modemenus timed out under load and were not re-checked.
 - **noreload flow fails:** "last game still held in memory" (a possible leak between games). It fails on the live branch without the .351 changes too. Look at it on a quiet machine.
-- **attacklockmp fails on the live branch:** it passed at .339 and broke in a later release. Sent back to the attack agent to bisect.
 - **S&D THE BANG:** the bomb explosion builds 1–4 new shaders at the moment it goes off (a possible hitch); it was already like this before the shop.
 - **Solo S&D texture count creeps up** about 1 every 2 rounds (a slow leak?).
 - **Round-start frame** 37–188 ms vs 19–118 before the shop (SIMULATED, overloaded machine; the limit is 250); the shop's opening costs about 20–40 ms of it.
