@@ -33,7 +33,7 @@ function camFor(obj, dir, up, tw, th, o = {}) {
   const R = new THREE.Vector3().crossVectors(U, d).normalize(), U2 = new THREE.Vector3().crossVectors(d, R).normalize(); let x0 = 1e9, x1 = -1e9, y0 = 1e9, y1 = -1e9;
   for (let i = 0; i < 8; i++) { _v.set(i & 1 ? box.max.x : box.min.x, i & 2 ? box.max.y : box.min.y, i & 4 ? box.max.z : box.min.z).sub(c); const x = _v.dot(R), y = _v.dot(U2); x0 = Math.min(x0, x); x1 = Math.max(x1, x); y0 = Math.min(y0, y); y1 = Math.max(y1, y); }
   const m = o.margin ?? 1.12, cw = (x1 - x0) * m, ch = (y1 - y0) * m, asp = tw / th, sw = Math.max(cw, ch * asp), sh = sw / asp, cx = (x0 + x1) / 2, cy = (y0 + y1) / 2, ctr = c.clone().addScaledVector(R, cx).addScaledVector(U2, cy);
-  let cam; if (o.fov) { const dist = Math.max(sh / 2 / Math.tan(THREE.MathUtils.degToRad(o.fov) / 2), sw / 2 / Math.tan(THREE.MathUtils.degToRad(o.fov) / 2) / 1) * (o.zoom ?? 1) + box.getSize(_v).length() * 0.3; cam = new THREE.PerspectiveCamera(o.fov, asp, 0.005, 50); cam.position.copy(ctr).addScaledVector(d, dist); }
+  let cam; if (o.fov) { const dist = sh / 2 / Math.tan(THREE.MathUtils.degToRad(o.fov) / 2) * (o.zoom ?? 1) + box.getSize(_v).length() * (o.pad ?? 0.3); cam = new THREE.PerspectiveCamera(o.fov, asp, 0.005, 50); cam.position.copy(ctr).addScaledVector(d, dist); }
   else { cam = new THREE.OrthographicCamera(-sw / 2, sw / 2, sh / 2, -sh / 2, -10, 10); cam.position.copy(ctr).addScaledVector(d, 2); }
   cam.up.copy(U2); cam.lookAt(ctr); cam.updateProjectionMatrix(); cam.updateMatrixWorld(); return cam;
 }
@@ -60,7 +60,7 @@ function viewsSheet(id) {
   T([-1, 0.45, -0.9], null, 0, 780, 450, 300, '3/4 FRONT LEFT', { fov: 28 }); T([1, 0.45, 0.9], null, 450, 780, 450, 300, '3/4 REAR RIGHT', { fov: 28 });
   // close-ups at the muzzle, the action and the grip, from the gun's own nodes
   const N = gun.userData.nodes, near = (node, dir, x, y, t, r = 0.05) => { if (!node) return; gun.updateMatrixWorld(true); const c = node.getWorldPosition(new THREE.Vector3()), bx = new THREE.Box3(c.clone().subScalar(r), c.clone().addScalar(r)); T(dir, null, x, y, 300, 300, t, { box: bx, center: c, fov: 30 }); };
-  near(N.muzzle, [-0.6, 0.35, -1], 900, 780, 'CLOSE: MUZZLE', Math.max(0.035, size.y * 0.35)); near(N.eject, [1, 0.5, 0.2], 1200, 780, 'CLOSE: ACTION', Math.max(0.04, size.y * 0.4)); near(N.grip_R, [-1, 0.2, 0.25], 1500, 780, 'CLOSE: GRIP', Math.max(0.035, Math.min(0.06, size.y * 0.3)));
+  near(N.muzzle, [-0.6, 0.35, -1], 900, 780, 'CLOSE: MUZZLE', Math.max(0.035, size.y * 0.35)); near(N.eject, [1, 0.5, 0.2], 1200, 780, 'CLOSE: ACTION', Math.max(0.04, size.y * 0.4)); near(N.grip_R, [-1, 0.2, 0.25], 1500, 780, 'CLOSE: GRIP', Math.max(0.035, Math.min(0.075, size.z * 0.085)));
   // first person (the view model's place on an upright phone, sndguns.js poseVM's hip spot, with the hands as they are now)
   fpTile(id, 1500, 480, 300, 300);
   // the header
@@ -129,5 +129,20 @@ function partsSheet(id) {
   gl2.fillStyle = 'rgba(0,0,0,0.5)'; gl2.fillRect(0, 0, W, 58); label(`${G.name}  (${id}) · asset structure`, 14, 26, { s: 22, b: true, c: '#f0b440' }); label('parts and nodes as built in the game (js/weapons/asset.js); this is the digital asset, not the real gun\'s internals', 14, 48, { s: 13 });
   return compose();
 }
-window.sheet = (id) => { gl2.clearRect(0, 0, W, H); const a = viewsSheet(id); gl2.clearRect(0, 0, W, H); const b = partsSheet(id); return { views: a, parts: b }; };
+// ---- sheet 3: round it (the check for gaps and floating parts): eight turns at eye height, above, below, both ends,
+// in perspective like the shop's showcase, then the three levels of detail side by side
+function turnSheet(id) {
+  const G = GUN[id]; renderer.setScissorTest(false); renderer.clear(); bg(); gl2.clearRect(0, 0, W, H);
+  const gun = fresh(id), box = new THREE.Box3().setFromObject(gun), c = box.getCenter(new THREE.Vector3());
+  const T = (yaw, el, x, y, w, h, t) => { const d = [Math.sin(yaw) * Math.cos(el), Math.sin(el), Math.cos(yaw) * Math.cos(el)], cam = camFor(gun, d, null, w, h, { box, fov: 26, margin: 1.04, pad: 0.06 }); shot(gun, cam, x, y, w, h, c); frame(x, y, w, h, t); };
+  const deg = Math.PI / 180, tw = 900, th = 470;
+  [[-40, 18, 'FRONT LEFT, ABOVE'], [140, 22, 'BACK RIGHT, ABOVE'], [-130, -28, 'BACK LEFT, BELOW'], [50, -24, 'FRONT RIGHT, BELOW']].forEach(([a, e, t], i) => T((a - 90) * deg, e * deg, (i % 2) * tw, 60 + Math.floor(i / 2) * th, tw, th, t));
+  // the levels of detail, each as it'd be seen: the same view, full size
+  [0, 1, 2].forEach(q => { const g = fresh(id); g.userData.lodLock = q; setLodNow(g, q); const cam = camFor(g, [-Math.cos(30 * deg), 0.25, -Math.sin(30 * deg)], null, 600, 200, { box, fov: 26, margin: 1.04, pad: 0.06 }); shot(g, cam, q * 600, 60 + 2 * th, 600, 200, c); frame(q * 600, 60 + 2 * th, 600, 200, `LOD${q} · ${wpnGeos(id, q) ? wpnGeos(id, q).tris : '?'} triangles`); });
+  gl2.fillStyle = 'rgba(0,0,0,0.5)'; gl2.fillRect(0, 0, W, 58); label(`${G.name}  (${id}) · all round`, 14, 26, { s: 22, b: true, c: '#f0b440' });
+  label('perspective, studio light: every part should meet its neighbour from every side (no gaps, nothing floating)', 14, 48, { s: 13 });
+  return compose();
+}
+const setLodNow = (g, q) => { const P = g.userData.parts, gs = wpnGeos(g.userData.gun, q); if (!gs) return; for (const k of ['body', 'mag', 'act', 'spin']) if (P[k] && gs[k]) P[k].geometry = gs[k]; };
+window.sheet = (id, which = 'views,parts') => { const r = {}; for (const w of which.split(',')) { gl2.clearRect(0, 0, W, H); r[w] = w === 'views' ? viewsSheet(id) : w === 'parts' ? partsSheet(id) : turnSheet(id); } return r; };
 window.studioReady = true;

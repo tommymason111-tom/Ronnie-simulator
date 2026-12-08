@@ -29,11 +29,11 @@ function trigger(k, z, y, o = {}) {
 function rail(k, y, z0, z1, w = 0.021, o = {}) {
   const L = z0 - z1, s = o.s || 'alu';
   k.box(w * 0.78, 0.004, L, { at: [0, y - 0.0055, (z0 + z1) / 2], s, r0: 0.0008 });
-  if (k.q === 2) { k.box(w, 0.005, L, { at: [0, y - 0.0025, (z0 + z1) / 2], s, r0: 0.001 }); return; }
-  const n = Math.floor(L / 0.01); for (let i = 0; i < n; i++) k.ext([[0.0026, -0.005], [0.0026, -0.0012, 0.0006], [0.0016, 0], [-0.0016, 0], [-0.0026, -0.0012, 0.0006], [-0.0026, -0.005]].map(p => [p[0] + z1 + (i + 0.5) * L / n, p[1] + y, p[2]]), w, { s, b: 0.0008, rr: 0.0005 });
+  if (k.q >= 1) { k.box(w, 0.005, L, { at: [0, y - 0.0025, (z0 + z1) / 2], s, r0: 0.001 }); return; }      // (further off: the ribs are a pixel)
+  const n = Math.floor(L / 0.01); for (let i = 0; i < n; i++) k.ext([[0.0026, -0.005], [0.0026, -0.0012, 0.0006], [0.0016, 0], [-0.0016, 0], [-0.0026, -0.0012, 0.0006], [-0.0026, -0.005]].map(p => [p[0] + z1 + (i + 0.5) * L / n, p[1] + y, p[2]]), w, { s, b: 0, rr: 0 });
 }
 // a pin through the frame (seen both sides)
-const pin = (k, y, z, w, r = 0.0016, s = 'stainless') => k.fine(k => k.cyl(r, w, { at: [0, y, z], rot: ACROSS, s, n: 10, ch: 0.0004 }), 1);
+const pin = (k, y, z, w, r = 0.0016, s = 'stainless') => k.fine(k => k.cyl(r, w, { at: [0, y, z], rot: ACROSS, s, n: 10, ch: 0.0004 }));
 // a screw head on a side: x side, its slot
 const screw = (k, x, y, z, r = 0.0022, s = 'steel') => k.fine(k => { k.cyl(r, 0.0012, { at: [x, y, z], rot: ACROSS, s, n: 10, ch: 0.0004 }); k.box(0.0014, r * 1.7, 0.0005, { at: [x + Math.sign(x) * 0.0004, y, z], s: 'steelDk', r0: 0.0002, ao: 0.5 }); });
 
@@ -98,8 +98,218 @@ function pistol(k, v = {}) {
   if (v.vgrip) {      // a short vertical grip on the rail
     k.part('body'); k.ext([[-0.094, 0.021, 0.002], [-0.116, 0.021, 0.002], [-0.114, -0.028, 0.009], [-0.097, -0.03, 0.006]], 0.022, { s: 'polymer', b: 0.006 });
     k.fine(k => { for (let i = 0; i < 4; i++) k.torus(0.0118, 0.0011, { at: [0, -0.002 - i * 0.0072, -0.1055], rot: [Math.PI / 2, 0, 0], s: 'polymer', sc: [1, 0.95, 1], n: 16, rs: 5 }); });
-    k.box(0.0215, 0.006, 0.026, { at: [0, 0.0198, -0.105], s: 'alu', r0: 0.0012 });
+    k.box(0.0215, 0.0094, 0.026, { at: [0, 0.0215, -0.105], s: 'alu', r0: 0.0012 });      // (its clamp, up round the rail)
   }
+}
+
+// ------------------------------------------------------------------ long-gun parts
+const ALONG = [0, Math.PI / 2, 0];      // (an extrusion's profile drawn across the gun (x, y), run along it: z)
+// a cross-section (x, y points) run along the gun from z0 (back) to z1 (front)
+const runZ = (k, pts, z0, z1, o = {}) => k.ext(pts, z0 - z1, { ...o, rot: ALONG, at: [0, 0, (z0 + z1) / 2] });
+// a rounded box section, w wide, from y0 to y1, its corners r
+const sect = (w, y0, y1, r) => [[-w / 2, y0, r], [w / 2, y0, r], [w / 2, y1, r], [-w / 2, y1, r]];
+// a long gun's pistol grip: its axis through the origin, raked back by ang (finger grooves at the front, a beavertail)
+function lgGrip(k, ang = 0.44, o = {}) {
+  const P = [[-0.017, 0.046, 0.002], [-0.0175, 0.022, 0.006], [-0.0205, 0.009, 0.006], [-0.0165, -0.004, 0.006], [-0.0195, -0.019, 0.006], [-0.0165, -0.034, 0.006], [-0.019, -0.05, 0.006],
+    [-0.0165, -0.064, 0.005], [-0.012, -0.073, 0.004], [0.015, -0.075, 0.006], [0.0205, -0.06, 0.012], [0.0215, -0.02, 0.012], [0.019, 0.022, 0.01], [0.025, 0.038, 0.006], [0.022, 0.046, 0.002]];
+  k.ext(P, o.w || 0.027, { s: o.s || 'polymer', b: 0.0065, rr: 0.002, rot: [-ang, 0, 0] });
+  k.fine(k => k.ext([[-0.012, 0.016], [-0.013, -0.058, 0.004], [0.014, -0.06, 0.004], [0.0165, 0.016, 0.004]], (o.w || 0.027) + 0.0012, { s: o.s || 'polymer', t: T.KNURL, b: 0.0012, rr: 0.003, rot: [-ang, 0, 0] }));
+}
+// a trigger guard under a receiver: from z0 (front) to z1 (back), the receiver's underside at y0, its bottom at y1
+function lgGuard(k, z0, z1, y0, y1, o = {}) {
+  k.ext([[z0, y0], [z0 - 0.001, y1 + 0.006, 0.004], [z0 + 0.008, y1, 0.004], [z1 - 0.004, y1, 0.004], [z1, y1 + 0.008, 0.003], [z1, y0]], o.w || 0.012,
+    { s: o.s || 'alu', b: 0.0016, holes: [[[z0 + 0.005, y0 + 0.001], [z0 + 0.005, y1 + 0.0075, 0.003], [z0 + 0.011, y1 + 0.0045, 0.003], [z1 - 0.007, y1 + 0.0045, 0.003], [z1 - 0.004, y1 + 0.009, 0.002], [z1 - 0.004, y0 + 0.001]]] });
+}
+// a barrel along z at height y, from z0 (its root) to z1 (the muzzle), radius r, the bore br (seen down the end)
+const barrel = (k, y, z0, z1, r, br, o = {}) => k.lathe([[br, z1, 0], [r, z1, o.ch ?? 0.0008], [r, z0], [br, z0]], { at: [0, y, 0], s: o.s || 'steel', closed: true, n: o.n || 20 });
+// an A2-style birdcage flash hider: the cage, its slots round the top and sides (the bottom left shut)
+function birdcage(k, y, z0, len = 0.052, r = 0.0108, br = 0.0045) {
+  if (k.q === 2) { k.cyl(r, len, { at: [0, y, z0 - len / 2], s: 'steelDk', n: 12 }); return; }
+  k.lathe([[br, z0 - len, 0], [r * 0.9, z0 - len, 0.0008], [r, z0 - len + 0.004], [r, z0 - 0.008], [r * 0.82, z0 - 0.003], [r * 0.82, z0], [br, z0]], { at: [0, y, 0], s: 'steelDk', closed: true, n: 18 });
+  k.fine(k => { for (const a of [-1.2, -0.6, 0, 0.6, 1.2]) k.blk(0.0032, 0.0024, len * 0.58, { at: [Math.sin(a) * (r - 0.0006), y + Math.cos(a) * (r - 0.0006), z0 - len * 0.55], rot: [0, 0, -a], s: 'steelDk', c: 0x050506, ao: 0.15 }); }, 1);
+}
+// a muzzle brake: a block with ports out each side
+function brake(k, y, z0, len = 0.06, r = 0.012, br = 0.0045) {
+  k.lathe([[br, z0 - len, 0], [r * 0.85, z0 - len, 0.001], [r, z0 - len + 0.004], [r, z0 - 0.004], [r * 0.85, z0], [br, z0]], { at: [0, y, 0], s: 'steelDk', closed: true, n: 18 });
+  if (k.q < 2) for (const sx of [-1, 1]) for (let i = 0; i < 3; i++) k.blk(0.004, r * 1.1, 0.008, { at: [sx * (r - 0.0012), y, z0 - 0.014 - i * 0.015], s: 'steelDk', c: 0x050506, ao: 0.12 });
+}
+// a red dot on a riser: rail top at y, centred at z; the tube's axis h above the rail. Its lenses, turrets, the cross-bolt
+function redDot(k, y, z, o = {}) {
+  const r = o.r || 0.0158, L = o.L || 0.064, cy = y + (o.h || 0.04), ri = r - 0.003, s = o.s || 'alu';
+  k.box(0.02, cy - y - r * 0.6, 0.034, { at: [0, y + (cy - y - r * 0.6) / 2, z], s, r0: 0.002 });      // (the riser)
+  k.fine(k => { k.cyl(0.0045, 0.006, { at: [0.0125, y + 0.006, z], rot: ACROSS, s: 'steelDk', n: 12 }); k.cyl(0.003, 0.03, { at: [0, y + 0.005, z], rot: ACROSS, s: 'stainless', n: 8 }); }, 1);
+  k.lathe([[ri, z - L / 2], [r * 0.96, z - L / 2, 0.0006], [r, z - L / 2 + 0.004], [r, z + L / 2 - 0.004], [r * 0.96, z + L / 2, 0.0006], [ri, z + L / 2]], { at: [0, cy, 0], s, closed: true, n: 22 });
+  k.fine(k => k.cyl(ri, 0.002, { at: [0, cy, z - L / 2 + 0.006], s: 'lens', n: 18 }), 1); k.fine(k => k.cyl(ri, 0.002, { at: [0, cy, z + L / 2 - 0.004], s: 'glass', n: 18 }));
+  k.fine(k => { k.cyl(0.0068, 0.008, { at: [0, cy + r + 0.003, z], rot: DOWN, s, n: 14 }); k.cyl(0.0068, 0.008, { at: [r + 0.003, cy, z], rot: ACROSS, s, n: 14 });
+    k.torus(r * 1.01, 0.0012, { at: [0, cy, z - L / 2 + 0.003], s: 'rubber', n: 22 }); });
+  return [0, cy, z];
+}
+// a low-power prism scope (the battle rifle's): a squared body on its own mount, a ribbed objective bell, an eyepiece
+function prism(k, y, z, o = {}) {
+  const s = o.s || 'alu', cy = y + 0.032;
+  k.box(0.024, 0.0185, 0.05, { at: [0, y + 0.0092, z], s, r0: 0.002 }); k.fine(k => k.cyl(0.0055, 0.008, { at: [-0.014, y + 0.006, z], rot: ACROSS, s: 'steelDk', n: 12 }), 1);
+  k.ext([[z + 0.04, cy + 0.018, 0.006], [z - 0.035, cy + 0.018, 0.006], [z - 0.045, cy - 0.016, 0.004], [z + 0.045, cy - 0.016, 0.004]], 0.034, { s, b: 0.004, rr: 0.004 });
+  k.lathe([[0.016, z - 0.034], [0.0205, z - 0.045, 0.002], [0.0205, z - 0.088, 0.002], [0.0175, z - 0.09], [0.016, z - 0.09]], { at: [0, cy, 0], s, closed: true, n: k.q === 2 ? 12 : 22 });
+  k.fine(k => k.cyl(0.016, 0.002, { at: [0, cy, z - 0.084], s: 'lens', n: 18 }), 1);
+  if (k.q === 2) k.cyl(0.0155, 0.032, { at: [0, cy, z + 0.056], s: 'rubber', n: 10 }); else k.lathe([[0.012, z + 0.04], [0.0155, z + 0.042, 0.002], [0.0155, z + 0.07, 0.002], [0.0135, z + 0.072], [0.012, z + 0.072]], { at: [0, cy, 0], s: 'rubber', closed: true, n: 18 });
+  k.fine(k => k.cyl(0.012, 0.002, { at: [0, cy, z + 0.064], s: 'glass', n: 16 }));
+  k.fine(k => { k.cyl(0.0075, 0.007, { at: [0, cy + 0.022, z], rot: DOWN, s, n: 14 }); k.cyl(0.0075, 0.007, { at: [0.02, cy, z], rot: ACROSS, s, n: 14 }); k.box(0.004, 0.006, 0.03, { at: [0, cy + 0.021, z - 0.02], s, r0: 0.0015 }); }, 1);
+  return [0, cy, z];
+}
+// a curved box magazine from its side profile (the rear edge top to bottom, then the front bottom to top), w wide,
+// with a base plate under it and ribs down its sides
+function curvedMag(k, P, w, o = {}) {
+  k.ext(P, w, { s: o.s || 'polymer', b: o.b ?? 0.002, rr: 0.003 });
+  const n = P.length, a = P[Math.floor(n / 2) - 1], b2 = P[Math.floor(n / 2)];      // (the bottom corners: the last of the rear edge, the first of the front)
+  const mz = (a[0] + b2[0]) / 2, my = (a[1] + b2[1]) / 2, ang = Math.atan2(a[1] - b2[1], a[0] - b2[0]), L = Math.hypot(a[0] - b2[0], a[1] - b2[1]);
+  k.box(w + 0.004, 0.007, L + 0.008, { at: [0, my - 0.0025 * Math.cos(ang), mz + 0.0025 * Math.sin(ang)], rot: [-ang, 0, 0], s: o.plate || o.s || 'polymer', r0: 0.002 });
+  if (o.ribs) k.fine(k => { for (const sx of [-1, 1]) for (let i = 0; i < o.ribs.length; i++) { const [z, y, rot, l] = o.ribs[i]; k.blk(0.0012, 0.003, l, { at: [sx * (w / 2 + 0.0004), y, z], rot: [rot, 0, 0], s: o.s || 'polymer' }); } });
+}
+// an M4-style stock on a buffer tube: the tube from z0 back along the bore line y, the stock body, its butt pad
+function m4Stock(k, y, z0, o = {}) {
+  const s = o.s || 'polymer', zb = o.zb || 0.3;
+  k.lathe([[0, zb - 0.03], [0.0145, zb - 0.03, 0.002], [0.0145, z0], [0.0175, z0, 0.0006], [0.0175, z0 + 0.009, 0.0006], [0, z0 + 0.009]].map(p => [p[0], p[1]]), { at: [0, y, 0], s: 'alu', n: 20 });
+  k.fine(k => { for (let i = 0; i < 6; i++) { const a = i / 6 * Math.PI * 2; k.blk(0.004, 0.003, 0.0095, { at: [Math.sin(a) * 0.0172, y + Math.cos(a) * 0.0172, z0 + 0.0045], rot: [0, 0, -a], s: 'alu', c: 0x0a0a0b }); } });
+  const top = y + 0.024;
+  k.ext([[zb - 0.13, top - 0.002, 0.004], [zb - 0.1, top, 0.002], [zb - 0.035, top + 0.008, 0.01], [zb - 0.012, top + 0.016, 0.004], [zb - 0.012, y - 0.105, 0.004], [zb - 0.03, y - 0.1, 0.006], [zb - 0.085, y - 0.03, 0.01], [zb - 0.125, y - 0.022, 0.006]],
+    0.04, { s, b: 0.005, rr: 0.002, holes: k.q === 2 ? [] : [[[zb - 0.075, y - 0.006, 0.004], [zb - 0.032, y - 0.006, 0.006], [zb - 0.032, y - 0.066, 0.006]]] });
+  k.box(0.042, top + 0.017 - (y - 0.106), 0.014, { at: [0, (top + 0.017 + y - 0.106) / 2, zb - 0.007], s: 'rubber', r0: 0.004 });      // (the butt pad)
+  k.fine(k => { k.box(0.012, 0.006, 0.03, { at: [0, y - 0.024, zb - 0.112], s: 'polymer', r0: 0.002 }); k.torus(0.008, 0.0016, { at: [0, y - 0.088, zb - 0.045], rot: [0, Math.PI / 2, 0], s: 'steelDk', n: 12 }); }, 1);
+}
+
+// ------------------------------------------------------------------ the SMG
+// a compact 9mm sub-machine gun: a stamped steel receiver with its cocking tube over the barrel (the handle on the left,
+// out front), a ribbed polymer handguard, a hooded front sight, a polymer trigger group with its grip, a curved steel
+// magazine, a collapsing stock on two rails, a small red dot on a claw rail
+function smg(k) {
+  const yb = 0.058;
+  k.part('body');
+  k.ext([[0.07, 0.083, 0.012], [-0.155, 0.083, 0.006], [-0.16, 0.074, 0.003], [-0.16, 0.036, 0.004], [0.07, 0.036, 0.004]], 0.034, { s: 'steel', b: 0.004, rr: 0.002 });      // (the receiver)
+  k.lathe([[0, 0.0692], [0.0175, 0.0692, 0.0015], [0.0175, 0.075, 0.0015], [0, 0.0762]], { at: [0, 0.06, 0], s: 'polymer', n: 18 });      // (its rear cap)
+  k.lathe([[0, -0.155], [0.0125, -0.155, 0.001], [0.0125, -0.305, 0.002], [0.009, -0.31], [0, -0.31]], { at: [0, 0.074, 0], s: 'steel', n: 18 });      // (the cocking tube)
+  k.fine(k => k.blk(0.003, 0.004, 0.06, { at: [-0.0118, 0.074, -0.255], s: 'steelDk', c: 0x060607, ao: 0.2 }), 1);      // (the handle's slot)
+  barrel(k, yb, -0.16, -0.322, 0.0085, 0.0045);
+  k.lathe([[0.0045, -0.338], [0.0098, -0.338, 0.0008], [0.0098, -0.33], [0.011, -0.328, 0.0006], [0.011, -0.322], [0.0045, -0.322]], { at: [0, yb, 0], s: 'steelDk', closed: true, n: 18 });      // (the three-lug muzzle)
+  k.fine(k => { for (const a of [0, 2.1, -2.1]) k.box(0.004, 0.003, 0.007, { at: [Math.sin(a) * 0.0112, yb + Math.cos(a) * 0.0112, -0.325], rot: [0, 0, -a], s: 'steelDk', r0: 0.0008 }); }, 1);
+  // the front sight: a ring hood over a post on the tube's nose
+  k.box(0.012, 0.012, 0.016, { at: [0, 0.088, -0.298], s: 'steel', r0: 0.003 }); k.torus(0.0095, 0.0018, { at: [0, 0.1, -0.298], s: 'steel', n: 18, rs: 6 }); k.fine(k => k.box(0.0018, 0.008, 0.003, { at: [0, 0.098, -0.298], s: 'steelDk', r0: 0.0006 }));
+  // the handguard: ribbed polymer round the barrel and under the tube
+  runZ(k, [[-0.0215, 0.052, 0.01], [-0.019, 0.028, 0.009], [0.019, 0.028, 0.009], [0.0215, 0.052, 0.01], [0.0165, 0.068, 0.004], [-0.0165, 0.068, 0.004]], -0.163, -0.288, { s: 'polymer', b: 0.004, rr: 0.002 });
+  k.fine(k => { for (let i = 0; i < 6; i++) k.blk(0.0442, 0.0035, 0.0045, { at: [0, 0.046 - (i % 2) * 0.006, -0.18 - i * 0.019], s: 'polymer', c: 0x0b0b0c, ao: 0.4 }); }, 1);
+  // the claw rail on top, the red dot; the ejection port (right) and its deflector
+  rail(k, 0.093, 0.045, -0.12, 0.02);
+  for (const z of [0.03, -0.105]) k.box(0.034, 0.008, 0.012, { at: [0, 0.087, z], s: 'steel', r0: 0.002 });      // (the claw mounts: the rail sits on these)
+  redDot(k, 0.093, -0.03, { h: 0.032, L: 0.056, r: 0.0145 });
+  k.box(0.002, 0.016, 0.042, { at: [0.0166, 0.066, -0.072], s: 'steelDk', c: 0x070708, ao: 0.25, r0: 0.0012 }); k.fine(k => k.box(0.003, 0.012, 0.03, { at: [0.0158, 0.066, -0.07], s: 'bare', r0: 0.001 }), 1);
+  // the trigger group: housing under the receiver, the guard, the grip, the selector; pins through it
+  k.ext([[0.045, 0.037], [0.045, 0.024, 0.004], [0.02, 0.018, 0.004], [-0.072, 0.018, 0.003], [-0.072, 0.037]], 0.03, { s: 'polymer', b: 0.003 });
+  lgGuard(k, -0.07, -0.016, 0.019, -0.004, { s: 'polymer', w: 0.014 });
+  trigger(k, -0.044, 0.0135, { s: 'steel', tab: false });
+  lgGrip(k, 0.28, { w: 0.029 });
+  k.fine(k => { k.box(0.0025, 0.0055, 0.016, { at: [-0.0165, 0.03, 0.022], rot: [0.6, 0, 0], s: 'steelDk', r0: 0.0012 }); k.cyl(0.0042, 0.003, { at: [-0.0155, 0.03, 0.018], rot: ACROSS, s: 'steelDk', n: 12 }); });
+  pin(k, 0.028, 0.035, 0.0312, 0.0022); pin(k, 0.028, -0.062, 0.0312, 0.0022);
+  // the magazine well and its release
+  k.ext([[-0.072, 0.037], [-0.072, 0.003, 0.002], [-0.116, 0.003, 0.002], [-0.12, 0.037]], 0.03, { s: 'steel', b: 0.0025 });
+  k.fine(k => k.box(0.016, 0.005, 0.008, { at: [0, 0.006, -0.068], s: 'steelDk', r0: 0.0015 }), 1);
+  // the stock: two rails along the receiver, the butt cap
+  for (const sx of [-1, 1]) k.box(0.005, 0.009, 0.17, { at: [sx * 0.0195, 0.064, 0.135], s: 'steel', r0: 0.0025 });
+  k.ext([[0.205, 0.1, 0.006], [0.228, 0.1, 0.004], [0.228, 0.005, 0.004], [0.214, 0.0, 0.006], [0.205, 0.03, 0.004]], 0.044, { s: 'rubber', b: 0.005, rr: 0.002 });
+  k.box(0.046, 0.016, 0.02, { at: [0, 0.064, 0.205], s: 'polymer', r0: 0.004 });
+  // ---- the cocking handle (it's pulled back to load)
+  k.part('act');
+  k.box(0.015, 0.006, 0.008, { at: [-0.0165, 0.074, -0.27], s: 'steelDk', r0: 0.0015 });
+  k.ext([[-0.262, 0.0, 0.003], [-0.284, 0.0, 0.003], [-0.282, 0.012, 0.004], [-0.264, 0.014, 0.004]].map(p => [p[0], p[1] + 0.068, p[2]]), 0.012, { at: [-0.03, 0, 0], s: 'polymer', b: 0.003 });
+  // ---- the magazine: curved steel, its base plate; a round on top
+  k.part('mag');
+  curvedMag(k, [[-0.076, 0.04], [-0.076, 0.0], [-0.08, -0.05, 0.04], [-0.088, -0.1, 0.04], [-0.098, -0.142], [-0.141, -0.136], [-0.128, -0.09, 0.04], [-0.118, -0.045, 0.04], [-0.112, 0.0], [-0.112, 0.04]], 0.0215,
+    { s: 'steelDk', plate: 'polymer' });
+}
+
+// ------------------------------------------------------------------ the pump shotgun
+// a 12 gauge pump: steel receiver (ejection port right, loading port under it), barrel with a bead, the magazine tube
+// under it with its cap, the ribbed pump on its action bars, a synthetic stock with a pistol-grip wrist and a rubber pad,
+// a shell carrier on the left with spare shells
+function pumpGun(k) {
+  const yb = 0.056, ym = 0.025;
+  k.part('body');
+  k.ext([[0.012, 0.081, 0.004], [-0.19, 0.081, 0.004], [-0.192, 0.012, 0.003], [-0.058, 0.012, 0.002], [-0.05, 0.016, 0.003], [0.012, 0.016, 0.002], [0.022, 0.07, 0.01]], 0.034, { s: 'steel', b: 0.0035, rr: 0.002 });
+  k.box(0.002, 0.024, 0.07, { at: [0.0166, 0.058, -0.098], s: 'steelDk', c: 0x060607, ao: 0.25, r0: 0.002 }); k.fine(k => k.box(0.003, 0.016, 0.05, { at: [0.0158, 0.058, -0.1], s: 'bare', r0: 0.0015 }), 1);      // (the port, the bolt in it)
+  k.box(0.022, 0.002, 0.09, { at: [0, 0.0115, -0.12], s: 'steelDk', c: 0x060607, ao: 0.25, r0: 0.0008 });      // (the loading port)
+  barrel(k, yb, -0.19, -0.628, 0.0112, 0.0093, { n: 22 });
+  k.fine(k => { k.box(0.0075, 0.0035, 0.4, { at: [0, yb + 0.0132, -0.42], s: 'steelDk', r0: 0.0012 }); for (let i = 0; i < 9; i++) k.blk(0.0045, 0.003, 0.006, { at: [0, yb + 0.0105, -0.25 - i * 0.042], s: 'steelDk' }); }, 1);      // (the vent rib)
+  k.sphere(0.0024, { at: [0, yb + (k.q === 2 ? 0.0125 : 0.0155), -0.622], s: 'nickel', n: 10 });      // (the bead: on the rib, or the barrel far off)
+  k.lathe([[0, -0.19], [0.0128, -0.19, 0.001], [0.0128, -0.574], [0, -0.574]], { at: [0, ym, 0], s: 'steel', n: 18 });      // (the magazine tube)
+  k.lathe([[0, -0.574], [0.0145, -0.574, 0.001], [0.0145, -0.596, 0.003], [0.009, -0.603], [0, -0.603]], { at: [0, ym, 0], s: 'steelDk', n: 18 });      // (its cap)
+  k.fine(k => { for (let i = 0; i < 10; i++) { const a = i / 10 * Math.PI * 2; k.blk(0.0018, 0.0012, 0.016, { at: [Math.sin(a) * 0.0148, ym + Math.cos(a) * 0.0148, -0.586], rot: [0, 0, -a], s: 'steelDk' }); } });
+  k.ext([[-0.555, yb + 0.006, 0.004], [-0.57, yb + 0.006, 0.004], [-0.57, ym - 0.008, 0.006], [-0.555, ym - 0.008, 0.006]], 0.026, { s: 'steelDk', b: 0.003 });      // (the clamp, barrel to tube)
+  // the trigger plate, its guard and trigger, the safety, the slide release
+  k.ext([[0.012, 0.017], [0.012, 0.0, 0.004], [-0.06, 0.004, 0.004], [-0.062, 0.017]], 0.03, { s: 'alu', b: 0.0025 });
+  lgGuard(k, -0.064, -0.012, 0.004, -0.022, { s: 'alu', w: 0.012 });
+  trigger(k, -0.042, -0.006, { s: 'steel', tab: false });
+  k.fine(k => { k.cyl(0.0042, 0.032, { at: [0, 0.009, 0.0], rot: ACROSS, s: 'steelDk', n: 12 }); k.cyl(0.0043, 0.001, { at: [0.016, 0.009, 0.0], rot: ACROSS, s: 'polyRed', n: 12 }); k.box(0.003, 0.009, 0.004, { at: [-0.0165, 0.0, -0.06], rot: [0.4, 0, 0], s: 'steelDk', r0: 0.001 }); });
+  // the stock: wrist and pistol grip, comb, butt; the recoil pad
+  k.ext([[0.012, 0.081, 0.002], [0.05, 0.064, 0.02], [0.14, 0.05, 0.04], [0.31, 0.046, 0.006], [0.31, -0.084, 0.006], [0.26, -0.07, 0.04], [0.12, -0.032, 0.03], [0.05, -0.016, 0.012], [0.03, -0.03, 0.01], [0.036, -0.06, 0.008],
+    [0.03, -0.072, 0.005], [-0.006, -0.07, 0.005], [-0.012, -0.05, 0.008], [-0.019, -0.022, 0.01], [-0.02, 0.0, 0.006], [-0.012, 0.004, 0.004], [0.012, 0.016, 0.002]], 0.038, { s: 'polymer', b: 0.007, rr: 0.002 });
+  k.fine(k => k.ext([[-0.012, -0.012], [0.024, -0.02, 0.004], [0.03, -0.056, 0.006], [0.022, -0.064, 0.004], [-0.004, -0.064, 0.004], [-0.012, -0.045, 0.006]], 0.0392, { s: 'polymer', t: T.KNURL, b: 0.0012, rr: 0.002 }), 1);
+  k.ext([[0.308, 0.047, 0.004], [0.33, 0.049, 0.006], [0.334, -0.084, 0.006], [0.31, -0.087, 0.004]], 0.044, { s: 'rubber', b: 0.006 });
+  k.fine(k => { k.torus(0.0085, 0.0017, { at: [0, -0.08, 0.27], rot: [0, Math.PI / 2, 0], s: 'steelDk', n: 12 }); }, 1);
+  // the shell carrier on the left: a plate, six shells standing in it (brass down)
+  k.box(0.0035, 0.05, 0.13, { at: [-0.0192, 0.05, -0.105], s: 'alu', r0: 0.002 });
+  if (k.q === 2) k.box(0.0205, 0.066, 0.123, { at: [-0.0298, 0.054, -0.104], s: 'polyRed', r0: 0.005 });      // (far off: the row as one)
+  else for (let i = 0; i < 6; i++) { const z = -0.155 + i * 0.0205;
+    k.cyl(0.0102, 0.052, { at: [-0.0298, 0.061, z], rot: DOWN, s: 'polyRed', n: 12 }); k.cyl(0.0108, 0.014, { at: [-0.0298, 0.03, z], rot: DOWN, s: 'brass', n: 12 }); }
+  // ---- the pump: ribbed, round the tube, on its two action bars
+  k.part('act');
+  k.lathe([[0.0136, -0.212], [0.0205, -0.215, 0.003], [0.0228, -0.24, 0.006], [0.0228, -0.37, 0.006], [0.021, -0.392, 0.004], [0.0145, -0.396], [0.0136, -0.396]], { at: [0, ym + 0.004, 0], s: 'polymer', closed: true, n: 20 });
+  for (let i = 0; i < 9; i++) { const z = -0.255 - i * 0.0135; if (k.q === 0) k.torus(0.0232, 0.0016, { at: [0, ym + 0.004, z], s: 'polymer', c: 0x0b0b0c, n: 20, rs: 5, ao: 0.6 });
+    else if (k.q === 1) k.blk(0.0472, 0.022, 0.0026, { at: [0, ym + 0.004, z], s: 'polymer', c: 0x0b0b0c, ao: 0.6 }); }
+  for (const sx of [-1, 1]) k.box(0.0024, 0.006, 0.07, { at: [sx * 0.0142, ym + 0.006, -0.18], s: 'steel', r0: 0.001 });
+}
+
+// ------------------------------------------------------------------ the assault rifle (and the battle rifle)
+// an AR-pattern carbine: flat-top upper (rail, forward assist, ejection port and its deflector), the lower (magazine
+// well, bolt catch, selector, release), the pistol grip, a free-float handguard with slots and a full-length rail,
+// barrel and birdcage, folding sights, a red dot, a curved polymer magazine, an M4-style stock. v: the battle rifle's
+// differences (tan, a longer barrel and handguard, a muzzle brake, a straight 20-round magazine, a prism scope)
+function rifle(k, v = {}) {
+  const yb = 0.07, top = 0.098, s = v.s || 'alu', sp = v.sp || 'polymer', zf = v.zf || -0.44, zm = v.zm || -0.505;
+  k.part('body');
+  // the upper: receiver body, its rail, the deflector and forward assist (right), the port; the barrel nut ring
+  k.ext([[0.086, top - 0.007, 0.002], [0.086, 0.056, 0.003], [0.064, 0.052], [-0.13, 0.052], [-0.15, 0.057, 0.006], [-0.163, 0.061, 0.002], [-0.163, top - 0.007, 0.002]], 0.032, { s, b: 0.0028, rr: 0.002 });
+  rail(k, top, 0.086, -0.163, 0.021, { s });
+  k.ext([[-0.05, top - 0.008, 0.003], [-0.03, top - 0.008, 0.003], [-0.027, 0.074, 0.004], [-0.05, 0.072]], 0.006, { at: [0.0175, 0, 0], s, b: 0.0015 });
+  k.cyl(0.0068, 0.04, { at: [0.0168, 0.075, 0.052], s, n: 14 }); k.cyl(0.0075, 0.008, { at: [0.0168, 0.075, 0.076], s: 'steelDk', n: 14 });
+  k.box(0.002, 0.017, 0.056, { at: [0.0162, 0.074, -0.083], s: 'steelDk', c: 0x060607, ao: 0.25, r0: 0.0015 }); k.fine(k => k.box(0.003, 0.011, 0.045, { at: [0.0154, 0.074, -0.083], s: 'bare', r0: 0.0012 }), 1);
+  k.fine(k => k.box(0.0015, 0.02, 0.058, { at: [0.0176, 0.062, -0.083], rot: [0, 0, -0.5], s, r0: 0.001 }), 1);      // (the dust cover, open)
+  // the lower: body with the magazine well and its flare, the receiver extension's housing; bolt catch, selector, release
+  k.ext([[0.09, 0.052], [0.09, 0.043, 0.005], [0.062, 0.034, 0.006], [0.02, 0.031, 0.004], [-0.084, 0.031, 0.002], [-0.086, -0.003, 0.003], [-0.158, 0.0, 0.004], [-0.152, 0.052, 0.002]], 0.033, { s, b: 0.0028, rr: 0.002 });
+  k.ext([[-0.084, 0.006], [-0.083, -0.007, 0.002], [-0.162, -0.004, 0.002], [-0.16, 0.009]], 0.037, { s, b: 0.002 });
+  lgGuard(k, -0.086, -0.018, 0.031, 0.005, { s });
+  trigger(k, -0.055, 0.0215, { s: 'steel', tab: false });
+  k.fine(k => { k.box(0.0026, 0.011, 0.016, { at: [-0.0178, 0.042, -0.094], s: 'steelDk', r0: 0.0012 }); k.box(0.0026, 0.0055, 0.017, { at: [-0.0178, 0.045, 0.004], rot: [0.5, 0, 0], s: 'steelDk', r0: 0.0012 });
+    k.cyl(0.0048, 0.003, { at: [0.0175, 0.04, -0.079], rot: ACROSS, s: 'steelDk', n: 12 }); }, 1);
+  pin(k, 0.056, -0.148, 0.0335, 0.0022); pin(k, 0.056, 0.072, 0.0335, 0.0022); pin(k, 0.041, -0.05, 0.0335, 0.0018); pin(k, 0.041, -0.032, 0.0335, 0.0018);
+  lgGrip(k, 0.44, { s: sp });
+  // the barrel, its muzzle device; the handguard (slots each side), its rail, the folding sights
+  barrel(k, yb, -0.163, zm, 0.0095, 0.0028);
+  if (v.brake) brake(k, yb, zm); else birdcage(k, yb, zm);
+  runZ(k, sect(0.044, 0.036, top - 0.006, 0.01), -0.162, zf, { s, b: 0.003, rr: 0.002 });
+  rail(k, top, -0.163, zf, 0.021, { s });
+  k.fine(k => { const n = Math.floor((-0.2 - zf) / 0.042); for (let i = 0; i < n; i++) for (const sx of [-1, 1]) k.blk(0.0016, 0.0075, 0.03, { at: [sx * 0.0218, 0.062, -0.205 - i * 0.042], s, c: 0x050506, ao: 0.25 });
+    if (k.q === 0) for (let i = 0; i < n; i++) k.blk(0.0075, 0.0016, 0.03, { at: [0, 0.0362, -0.205 - i * 0.042], s, c: 0x050506, ao: 0.25 }); }, 1);
+  k.box(0.016, 0.009, 0.03, { at: [0, top + 0.0045, zf + 0.022], s, r0: 0.002 }); k.box(0.014, 0.008, 0.028, { at: [0, top + 0.004, 0.066], s, r0: 0.002 });      // (the folded sights)
+  // the stock
+  m4Stock(k, yb, 0.09, { s: sp, zb: v.zb || 0.3 });
+  // the optic
+  if (v.prism) prism(k, top, -0.03, { s }); else redDot(k, top, -0.03);
+  // ---- the charging handle
+  k.part('act');
+  k.box(0.008, 0.006, 0.03, { at: [0, top - 0.003, 0.074], s, r0: 0.0012 }); k.ext([[0.086, 0.0], [0.096, 0.0, 0.002], [0.098, 0.009, 0.003], [0.086, 0.009]].map(p => [p[0], p[1] + top - 0.012]), 0.044, { s, b: 0.002, rr: 0.0015 });
+  // ---- the magazine
+  k.part('mag');
+  if (v.straight) curvedMag(k, [[-0.089, 0.05], [-0.089, 0.0], [-0.091, -0.06, 0.03], [-0.096, -0.092], [-0.158, -0.085], [-0.155, -0.055, 0.03], [-0.154, 0.0], [-0.154, 0.05]], 0.026, { s: v.magS || 'steelDk', ribs: [[-0.12, -0.03, 0.05, 0.05]] });
+  else curvedMag(k, [[-0.089, 0.05], [-0.089, 0.0], [-0.093, -0.04, 0.05], [-0.102, -0.08, 0.05], [-0.115, -0.115, 0.03], [-0.128, -0.14], [-0.2, -0.125], [-0.185, -0.1, 0.03], [-0.171, -0.068, 0.05], [-0.159, -0.034, 0.05], [-0.154, 0.0], [-0.154, 0.05]], 0.0232,
+    { s: v.magS || 'polymer', ribs: [[-0.142, -0.085, 0.42, 0.055], [-0.15, -0.1, 0.42, 0.055]] });
 }
 
 // ------------------------------------------------------------------ the guns
@@ -117,4 +327,28 @@ export const WPN = {
     nodes: { grip_R: { p: [0, -0.025, 0.012], rx: -0.255, w: 0.0295, d: 0.0485, h: 0.072, angle: 0.255 }, grip_L: { p: [0, -0.006, -0.1055], rx: -0.08, kind: 'vgrip', w: 0.022, d: 0.022 },
       mag: { p: [0, 0.026, -0.004], dir: [0, -1, 0.26] }, sight: { optic: 'iron' }, stock: null },
     fx: { flash: 0.12, kind: 'comp', casing: '9mm', smoke: 0.35 } },
+  cheese: { name: 'SMG', hold: 'rifle', wear: 0.55,
+    build: (k) => smg(k),
+    pts: { muzzle: [0, 0.058, -0.338], eject: [0.017, 0.066, -0.072], sight: [0, 0.125, -0.03], fore: [0, 0.026, -0.228], magAt: [0, -0.06, -0.103], magDir: [0, -1, -0.12], actK: 'charge', actLen: 0.05, actAt: [-0.06, 0.075, -0.273] },
+    nodes: { grip_R: { p: [0, 0, 0], rx: -0.28, w: 0.029, d: 0.038, h: 0.11, angle: 0.28 }, grip_L: { p: [0, 0.026, -0.228], kind: 'handguard', w: 0.043, d: 0.04 },
+      mag: { p: [0, 0.035, -0.094], dir: [0, -1, -0.12] }, sight: { optic: 'red' }, stock: { p: [0, 0.052, 0.228] } },
+    fx: { flash: 0.13, kind: 'smg', casing: '9mm', smoke: 0.35 } },
+  beans: { name: 'PUMP SHOTGUN', hold: 'rifle', wear: 0.6,
+    build: (k) => pumpGun(k),
+    pts: { muzzle: [0, 0.056, -0.628], eject: [0.018, 0.058, -0.098], sight: [0, 0.088, 0.03], fore: [0, 0.004, -0.3], magAt: [0, 0.008, -0.11], magDir: [0, -1, 0], actK: 'pump', actLen: 0.08, shell: true },
+    nodes: { grip_R: { p: [0, -0.03, 0.009], rx: -0.2, w: 0.038, d: 0.045, h: 0.075, angle: 0.2 }, grip_L: { p: [0, 0.004, -0.3], kind: 'pump', w: 0.046, d: 0.18 },
+      mag: { p: [0, 0.012, -0.11], dir: [0, -1, 0] }, sight: { optic: 'bead' }, stock: { p: [0, -0.018, 0.332] } },
+    fx: { flash: 0.2, kind: 'shotgun', casing: '12ga', smoke: 0.7 } },
+  monstor: { name: 'ASSAULT RIFLE', hold: 'rifle', wear: 0.55,
+    build: (k) => rifle(k),
+    pts: { muzzle: [0, 0.07, -0.557], eject: [0.017, 0.074, -0.083], sight: [0, 0.138, -0.03], fore: [0, 0.03, -0.3], magAt: [0, -0.06, -0.13], magDir: [0, -1, -0.05], actK: 'charge', actLen: 0.06, actAt: [-0.03, 0.09, 0.092] },
+    nodes: { grip_R: { p: [0, 0, 0], rx: -0.44, w: 0.027, d: 0.038, h: 0.11, angle: 0.44 }, grip_L: { p: [0, 0.03, -0.3], kind: 'handguard', w: 0.044, d: 0.06 },
+      mag: { p: [0, 0.05, -0.121], dir: [0, -1, -0.05] }, sight: { optic: 'red' }, stock: { p: [0, 0.037, 0.3] } },
+    fx: { flash: 0.16, kind: 'rifle', casing: '556', smoke: 0.4 } },
+  baguette: { name: 'BATTLE RIFLE', hold: 'rifle', wear: 0.6,
+    build: (k) => rifle(k, { s: 'aluTan', sp: 'polyTan', zf: -0.5, zm: -0.58, brake: true, straight: true, prism: true, magS: 'steelDk', zb: 0.31 }),
+    pts: { muzzle: [0, 0.07, -0.64], eject: [0.017, 0.074, -0.083], sight: [0, 0.13, -0.03], fore: [0, 0.03, -0.32], magAt: [0, -0.04, -0.122], magDir: [0, -1, -0.03], actK: 'charge', actLen: 0.05, actAt: [-0.03, 0.09, 0.092] },
+    nodes: { grip_R: { p: [0, 0, 0], rx: -0.44, w: 0.027, d: 0.038, h: 0.11, angle: 0.44 }, grip_L: { p: [0, 0.03, -0.32], kind: 'handguard', w: 0.044, d: 0.06 },
+      mag: { p: [0, 0.05, -0.121], dir: [0, -1, -0.03] }, sight: { optic: 'scope' }, stock: { p: [0, 0.037, 0.31] } },
+    fx: { flash: 0.18, kind: 'brake', casing: '762', smoke: 0.55 } },
 };

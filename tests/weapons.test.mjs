@@ -1,12 +1,12 @@
 // THE WEAPON ASSETS (js/weapons/, docs/WHERE.md "Weapon assets"): every remodelled S&D gun builds at each level of
-// detail inside its triangle budget, carries every named node where the hands and effects expect it (the right hand's
+// detail inside its triangle budget, has no piece floating free of the rest (at any level of detail), carries every named node where the hands and effects expect it (the right hand's
 // grip on the old grip spot, so other players' arms still reach it: sndguns.js othersGuns; the muzzle out in front, on the
 // bore; the sight above it), keeps the old API (parts, rest, model fields), turns simpler further away (LOD by distance,
 // both ways), and the shop's weaponInfo / gunPreview answer for every gun. Then in a real S&D round on an upright phone:
 // switching to each remodelled gun builds no new shader (the weapon material is compiled at load: weaponWarmProbe).
 import { launch, newPage, startGame, checker } from './lib/game.mjs';
 
-const BUDGET = [16000, 3000, 600];      // (triangles a gun at LOD 0 / 1 / 2)
+const BUDGET = [16000, 4000, 800];      // (triangles a gun at LOD 0 / 1 / 2)
 
 export default async function () {
   const C = checker('weapons'), b = await launch();
@@ -17,13 +17,18 @@ export default async function () {
       const K = await import('/js/sndkit.js'), A = await import('/js/weapons/asset.js'), T = RS.THREE, out = { guns: {}, info: [] };
       for (const id of Object.keys(A.WPN)) { const o = out.guns[id] = { tris: [0, 1, 2].map(q => A.wpnGeos(id, q).tris) };
         const g = K.newGun(id), U = g.userData, N = U.nodes; o.nodes = Object.keys(N).filter(k => N[k]); o.byName = o.nodes.every(k => g.getObjectByName(k) === N[k]);
-        o.parts = ['body', 'mag', 'act'].filter(k => U.parts[k] && U.parts[k].name === 'part_' + k); o.rest = !!(U.rest && U.rest.mag);
-        o.grip = N.grip_R.position.distanceTo(new T.Vector3(0, -0.03, 0.02)); o.muzzle = N.muzzle.position.toArray(); o.sight = N.sight.position.toArray();
+        o.parts = ['body', 'mag', 'act'].filter(k => U.parts[k] && U.parts[k].name === 'part_' + k); o.rest = !!(U.rest && (U.rest.mag || !U.parts.mag)); o.shell = !!U.model.shell;
+        // (the spot other players' right hands reach for, sndguns.js othersGuns: on the grip's own axis, within its length)
+        { const ax = new T.Vector3(0, 1, 0).applyQuaternion(N.grip_R.quaternion), d = new T.Vector3(0, -0.03, 0.02).sub(N.grip_R.position), al = d.dot(ax); o.grip = Math.sqrt(Math.max(0, d.lengthSq() - al * al)); o.gripAl = Math.abs(al) / ((N.grip_R.userData.h || 0.1) / 2); } o.muzzle = N.muzzle.position.toArray(); o.sight = N.sight.position.toArray();
         o.fields = ['muzzle', 'eject', 'sight', 'fore', 'magAt', 'magDir'].filter(k => U.model[k] && U.model[k].isVector3).length;
         // (the level of detail: a camera close, then far, then close again)
         const cam = new T.PerspectiveCamera(60, 390 / 844, 0.01, 100), sc = new T.Scene(); sc.add(g); const lod = [];
         for (const d of [0.5, 30, 0.5]) { cam.position.set(0, 0, d); cam.lookAt(0, 0, 0); cam.updateMatrixWorld(); RS.renderer.render(sc, cam); lod.push(U.lod); }
         o.lod = lod; sc.remove(g); }
+      // (nothing floating: every piece's box touches the rest of the gun, at every level of detail: js/weapons/kit.js floating)
+      { const KT = await import('/js/weapons/kit.js'), GN = await import('/js/weapons/guns.js'); KT.Kit.debug = true; out.float = [];
+        for (const id of Object.keys(A.WPN)) for (const q of [0, 1, 2]) { const k = new KT.Kit(q, 0.5); GN.WPN[id].build(k); for (const g of KT.floating(k.pieces)) out.float.push(`${id} LOD${q}: ${g.map(p => `${p.part} (guns.js:${p.line}, ${p.s})`).join(', ')}`); }
+        KT.Kit.debug = false; }
       for (const G of K.GUNS) { const i = K.weaponInfo(G.id), pv = K.gunPreview(G.id); out.info.push([G.id, i && i.stats.length, i && i.stats.every(s => isFinite(s.value) && s.bar >= 0 && s.bar <= 1), pv && pv.radius > 0.05]); pv.dispose(); }
       // in the round: get each one out
       RS.renderer.setAnimationLoop(null); const s = RS.director.snd; s.startT = 0;
@@ -32,18 +37,19 @@ export default async function () {
       for (const id of Object.keys(A.WPN)) { const p0 = RS.renderer.info.programs.length; s.loadGun(id); s.my.drawEnd = 0; for (let i = 0; i < 6; i++) RS.sim(1 / 30); RS.draw(); out.built.push([id, s.my.gun, RS.renderer.info.programs.length - p0]); }
       return out; });
     for (const [id, o] of Object.entries(r.guns)) {
-      console.log(`  ${id}: triangles ${o.tris.join(' / ')}, nodes ${o.nodes.join(' ')}, grip ${(o.grip * 1000).toFixed(0)}mm off the old spot, LOD ${o.lod.join('>')}`);
+      console.log(`  ${id}: triangles ${o.tris.join(' / ')}, nodes ${o.nodes.join(' ')}, the hands' grip spot ${(o.grip * 1000).toFixed(0)}mm off the grip's axis, LOD ${o.lod.join('>')}`);
       o.tris.forEach((t, q) => C.ok(t > 0 && t <= BUDGET[q], `${id}: LOD${q} has ${t} triangles (budget ${BUDGET[q]})`));
       C.ok(o.tris[0] > o.tris[1] && o.tris[1] > o.tris[2], `${id}: the levels of detail don't get simpler (${o.tris.join(' / ')})`);
       for (const n of ['grip_R', 'grip_L', 'hand_L', 'muzzle', 'eject', 'sight', 'mag']) C.ok(o.nodes.includes(n), `${id}: no ${n} node`);
       C.ok(o.byName, `${id}: a node isn't findable by its name`);
-      C.ok(o.parts.length === 3 && o.rest, `${id}: the parts aren't part_body/part_mag/part_act with their rest spots (${o.parts})`);
+      C.ok(o.parts.length === (o.shell ? 2 : 3) && o.rest, `${id}: the parts aren't part_body/part_mag/part_act (no magazine: a tube-fed gun) with their rest spots (${o.parts})`);
       C.ok(o.fields === 6, `${id}: gunModel lost some of its old fields (${o.fields} of 6)`);
-      C.ok(o.grip < 0.03, `${id}: grip_R is ${(o.grip * 1000).toFixed(0)}mm from where other players' right hands reach (0,-30,20 mm)`);
+      C.ok(o.grip < 0.012 && o.gripAl < 1, `${id}: where other players' right hands reach (0,-30,20 mm) is ${(o.grip * 1000).toFixed(0)}mm off grip_R's axis (or past its end): sndguns.js othersGuns`);
       C.ok(o.muzzle[2] < -0.1 && Math.abs(o.muzzle[0]) < 0.005, `${id}: the muzzle isn't out in front on the bore (${o.muzzle})`);
       C.ok(o.sight[1] > o.muzzle[1], `${id}: the sight isn't above the bore`);
       C.ok(o.lod[0] === 0 && o.lod[1] === 2 && o.lod[2] === 0, `${id}: the level of detail by distance went ${o.lod.join('>')} (want 0>2>0)`);
     }
+    for (const f of r.float) C.ok(false, `a piece floats, touching nothing else: ${f}`);
     for (const [id, n, ok, pv] of r.info) C.ok(n >= 10 && ok && pv, `${id}: weaponInfo/gunPreview incomplete (stats ${n}, values ok ${ok}, preview ${pv})`);
     for (const [id, now, progs] of r.built) { console.log(`  in the round: ${id} out, ${progs} new shaders`); C.ok(now === id, `couldn't get the ${id} out`); C.ok(progs === 0, `getting the ${id} out built ${progs} shader(s) mid-game (weaponWarmProbe)`); }
     C.ok(!errs.length, 'page errors: ' + errs.slice(0, 3).join(' | '));

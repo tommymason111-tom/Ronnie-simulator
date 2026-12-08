@@ -124,7 +124,7 @@ function uvMetres(g, su, sv) { const uv = g.attributes.uv, U = new Float32Array(
 // (baked occlusion, 1 open), wear: how much of the rounded edges' wear shows (0 none), mir: also its mirror across x }
 export class Kit {
   constructor(q = 0, wear = 0.6) { this.q = q; this.wear = wear; this.parts = { body: [], mag: [], act: [], spin: [] }; this.cur = this.parts.body; this.tris = 0; this.used = new Set(); }
-  part(name) { this.cur = this.parts[name] || (this.parts[name] = []); return this; }
+  part(name) { this.cur = this.parts[name] || (this.parts[name] = []); this.curName = name; return this; }
   // segments for the level of detail
   segs(n) { return this.q === 0 ? n : this.q === 1 ? Math.max(6, Math.round(n * 0.5)) : Math.max(5, Math.round(n * 0.3)); }
   bev(b) { return this.q === 2 ? 0 : b; }
@@ -140,10 +140,13 @@ export class Kit {
     if (o.aoY) aoGrad(g, o.aoY);      // (a little darker towards a buried end: [axis, from, to, ao at from])
     this.cur.push(g); this.tris += (g.index ? g.index.count : n) / 3; this.used.add(o.s || 'polymer');
     if (o.mir) { const m = g.clone(); mirrorX(m); this.cur.push(m); this.tris += (m.index ? m.index.count : n) / 3; }
+    if (Kit.debug) { const at = (new Error().stack.split('\n').find(l => /guns\.js:\d+/.test(l)) || '').match(/guns\.js:(\d+)/); for (const q of o.mir ? [g, this.cur[this.cur.length - 1]] : [g]) { q.computeBoundingBox(); (this.pieces || (this.pieces = [])).push({ box: q.boundingBox.clone(), part: this.curName || 'body', line: at ? +at[1] : 0, s: o.s || 'polymer' }); } }
     return g;
   }
   // the pieces (each returns the kit)
   ext(pts, w, o = {}) { this.put(extrude(outline(pts, o.rr ?? 0.0012, this.fs()), w, { b: this.bev(o.b ?? 0.0012), bs: this.bs(), holes: (o.holes || []).map(h => outline(h, o.hr ?? 0.0008, this.fs())), crease: o.crease }), o); return this; }
+  // a plain sharp box (12 triangles) for small details: slots, notches, ribs
+  blk(w, h, d, o = {}) { const g = new THREE.BoxGeometry(w, h, d); return this.put(uvMetres(g, Math.max(w, d), Math.max(h, d)), o) && this; }
   box(w, h, d, o = {}) { const r = Math.min(o.r0 ?? 0.0015, h * 0.45, d * 0.45); return this.ext(rrect(-d / 2, -h / 2, d / 2, h / 2, r), w, { ...o, rr: r, b: Math.min(o.b ?? r, w * 0.45) }); }
   lathe(prof, o = {}) { this.put(lathe(prof, { n: this.segs(o.n ?? 24), fs: this.fs(), closed: o.closed, arc: o.arc, a0: o.a0, crease: o.crease }), o); return this; }
   // a plain cylinder along z (len long, radius r, the far end r1), its rims rounded by ch
@@ -156,6 +159,16 @@ export class Kit {
   fine(fn, upTo = 0) { if (this.q <= upTo) fn(this); return this; }
   // merge each part (null if it has nothing)
   done() { const out = {}; for (const k in this.parts) { const ps = this.parts[k]; out[k] = ps.length ? mergeGeometries(ps) : null; if (out[k]) { out[k].computeBoundingBox(); out[k].computeBoundingSphere(); } for (const p of ps) p.dispose(); } return out; }
+}
+// (Kit.debug: which pieces touch nothing else: each piece's box, grown by tol, against every other's; the groups that
+// don't join the biggest one are floating. For the weapons test and the reference sheets)
+Kit.debug = false;
+export function floating(pieces, tol = 0.0006) {
+  const n = pieces.length, up = [...Array(n).keys()], find = (i) => up[i] === i ? i : (up[i] = find(up[i]));
+  const B = pieces.map(p => p.box.clone().expandByScalar(tol));
+  for (let i = 0; i < n; i++) for (let j = i + 1; j < n; j++) if (B[i].intersectsBox(B[j])) { const a = find(i), b = find(j); if (a !== b) up[a] = b; }
+  const groups = new Map(); for (let i = 0; i < n; i++) { const r = find(i); if (!groups.has(r)) groups.set(r, []); groups.get(r).push(i); }
+  const all = [...groups.values()].sort((a, b) => b.length - a.length); return all.slice(1).map(g => g.map(i => pieces[i]));
 }
 function mirrorX(g) { const P = g.attributes.position, N = g.attributes.normal; for (let i = 0; i < P.count; i++) { P.setX(i, -P.getX(i)); N.setX(i, -N.getX(i)); } const I = g.index; if (I) for (let i = 0; i < I.count; i += 3) { const a = I.getX(i + 1); I.setX(i + 1, I.getX(i + 2)); I.setX(i + 2, a); } }
 function aoGrad(g, [ax, from, to, k]) { const P = g.attributes.position, S = g.attributes.surf, c = ax === 'x' ? 0 : ax === 'y' ? 1 : 2; for (let i = 0; i < P.count; i++) { const v = [P.getX(i), P.getY(i), P.getZ(i)][c], t = Math.min(1, Math.max(0, (v - from) / (to - from))); S.setZ(i, S.getZ(i) * (k + (1 - k) * t)); } }
