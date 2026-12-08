@@ -44,10 +44,11 @@ The master task list. Kept by the chief-of-staff session; agents report to it an
   - TOO TALL goes through ceilings lower than 2.8 m.
 - **arms test flaky:** phone:run hand speed sits right at its limit (9–12 m/s against 8/12); not a regression. The third-person agent may fix it.
 - **stress20 D (smoothness) never ran:** it crashes while other agents use browsers; it needs a quiet machine.
-- **impmeeting:** a guest never enters Imposter; it fails on the old code too. voice.test and modemenus timed out under load and were not re-checked.
+- **impmeeting:** a guest never enters Imposter; it fails on the old code too. Not reproduced yet (the host page was OOM-killed under load). Lead: the test starts Imposter with the local `RS.newGame` only; a real host also sends `{t:'restart'}` (main.js startForAll), so it might be a stale test. A test-only patch is sitting uncommitted in worktree agent-acba2accd7faea4b4. Re-run it on a quiet machine. voice.test and modemenus timed out under load and were not re-checked.
 - **Test runs:** the full suite takes 7 h or more while agents test in parallel. Run it only when the machine is quiet.
 
 ## Next
+0. When the agents finish: re-run impmeeting (it needs about 6 GB free), and the stress20 D smoothness test.
 When the area agents finish:
 1. Merge-check the weapon nodes with the first- and third-person grips.
 2. Run the full regression suite on a quiet machine.
