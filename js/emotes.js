@@ -22,6 +22,8 @@ import * as BEN from './emotekit/ben.js';      // (Ben)
 import * as ETHAN from './emotekit/ethan.js';
 import { warmKit, kitBusy } from './emotekit/common.js';
 import * as OLIVER from './emotekit/oliver.js';
+import * as HK from './emotekit/harry.js';      // (group C's characters' emotes: Harry)
+import * as KC from './emotekit/kitc.js';      // (group C's kit: props held in the jointed hand)
 
 export const EMOTES = [
   { id: 'finger', name: 'MIDDLE FINGER', icon: '\uE07B', dur: 3.4 },
@@ -559,53 +561,120 @@ export class EmotePlayer {
     if (Math.random() < 0.02) this.say('', null, 'sizzle');
     return { hand: { R: 'grip', L: 'open' } };
   }
-  // ---- HARRY: swiping left on his phone, again and again
+  // ---- HARRY: SWIPE RIGHT on his phone, again and again
   swipe(t) {
-    // swiping RIGHT on every single one: his finger goes across the phone screen, left to right. YES, yes, YES
-    const r = this.c.rag, P = r.pose, kH = this.kH, cyc = (t * 1.25) % 1, sw = ss(clamp01((cyc - 0.25) / 0.35)), lift = cyc < 0.25 ? 1 - cyc / 0.25 : cyc > 0.6 ? (cyc - 0.6) / 0.4 : 0;
-    this.standArms('L', 1, [0.22, -0.55, 0.78], [-0.38, 0.25, 0.9]); this.legsStand(0.1);
-    P.head.setFromAxisAngle(X, 0.5);
-    const ph = this.prop('phone', () => { const g = new THREE.Group(); g.add(new THREE.Mesh(new THREE.BoxGeometry(0.075, 0.15, 0.01), lam(0x111111))); const sc = new THREE.Mesh(new THREE.PlaneGeometry(0.066, 0.14), new THREE.MeshBasicMaterial({ color: 0xff3a6a })); sc.position.z = 0.006; sc.name = 'screen'; g.add(sc);
-      const card = new THREE.Mesh(new THREE.PlaneGeometry(0.05, 0.08), new THREE.MeshBasicMaterial({ map: cvTex(64, 100, (c) => { c.fillStyle = '#fff'; c.fillRect(0, 0, 64, 100); c.fillStyle = '#f4c7a1'; c.beginPath(); c.arc(32, 40, 18, 0, 7); c.fill(); c.fillStyle = '#6a3a1a'; c.fillRect(14, 18, 36, 10); cvTxt(c, '\uE028', 32, 82, 18, '#000'); }) })); card.position.z = 0.007; card.name = 'card'; g.add(card); return g; });
-    this.inHand(ph, 'L', [0, 0.03, 0], [-1.2, 0, 0]);
-    // the right forefinger on the screen: from its left edge across to the right (his right), lifted between swipes
-    const head = this.c.headPos(new THREE.Vector3()), toFace = head.clone().sub(ph.position).normalize(), right = new THREE.Vector3(-Math.cos(r.yaw), 0, Math.sin(r.yaw));
-    const tgt = ph.position.clone().addScaledVector(right, (sw - 0.5) * 0.07 * kH).addScaledVector(toFace, (0.012 + lift * 0.05) * kH);
-    this.reachTo('R', tgt, 0.05 * kH);
-    const card = ph.getObjectByName('card'); card.position.x = -(sw * 0.09); card.rotation.z = -sw * 0.5; card.visible = sw < 0.95;
-    ph.getObjectByName('screen').material.color.setHex(sw > 0.6 ? 0x2ed47a : 0xff3a6a);
-    const n = Math.floor(t * 1.25); if (n !== this.lastBeat && cyc > 0.6) { this.lastBeat = n; this.say(['YES! \uE028', 'YES.', 'OBVIOUSLY YES', 'IT\'S A MATCH!', 'YES YES YES'][n % 5], null, 'ding'); }
-    return { hand: { L: 'grip', R: 'point' } };
+    // SWIPE RIGHT on every single one: the phone flat on his left palm, the screen to his face; his right forefinger lands
+    // on the card, drags it off to the right (it tilts, LIKE stamps on it, a heart pops up off the phone), lifts, comes
+    // back for the next. Four yeses, it buzzes: IT'S A MATCH. He turns it round to show you and pumps his fist.
+    // (A dating app of the game's own: lovebug)
+    const r = this.c.rag, P = r.pose, kH = this.kH, fy = KC.floorY(this), T0 = 0.4, CY = 0.66, TM = T0 + 4 * CY;      // (TM: the match; fy: the floor under him)
+    const n = Math.max(0, Math.min(3, Math.floor((t - T0) / CY))), cyc = t < T0 ? 0 : t >= TM ? 1 : ((t - T0) / CY) % 1;
+    const down = ramp(cyc, 0.0, 0.14), k = t < T0 ? 0 : ss(clamp01((cyc - 0.14) / 0.42)), lift = ramp(cyc, 0.56, 0.7);
+    const show = ss(clamp01((t - TM - 0.25) / 0.4)), buzz = t > TM && t < TM + 0.3 ? Math.sin(t * 95) * (1 - (t - TM) / 0.3) : 0;
+    const ph = this.prop('phone', HK.harryPhone);
+    // his left hand up in front of his chest, the palm (and the screen) to his eyes; at the match, up by his face and
+    // turned round to you (the forearm turned about its own length, the phone upright on the palm)
+    this.reachTo('L', this.L(0.06 + 0.12 * show, 1.24 + 0.2 * show + 0.006 * buzz, 0.3 + 0.08 * show).setY(fy + (1.24 + 0.2 * show + 0.006 * buzz) * kH), 0.07 * kH, { hint: [0.5 + 0.4 * show, 1 - 0.3 * show] });
+    KC.palmTo(r, 'L', new THREE.Vector3(-0.13 * (1 - show), 0.86 - 0.6 * show, -0.5 + 1.45 * show));
+    this.legsStand(0.1); P.pelvis.setFromAxisAngle(Z, 0.025 * Math.sin(t * 1.4));
+    P.head.setFromAxisAngle(X, (0.52 + 0.06 * Math.sin(Math.min(1, cyc / 0.6) * Math.PI) * (t > T0 && t < TM ? 1 : 0)) * (1 - show) - 0.04 * show)
+      .multiply(_q.setFromAxisAngle(Y, 0.22 * show)).multiply(_q.setFromAxisAngle(Z, -0.1 * show));
+    P.chest.setFromAxisAngle(X, 0.06 * (1 - show) - 0.04 * show).multiply(_q.setFromAxisAngle(Y, 0.12 * show));
+    KC.hold(this, ph, 'L', HK.PHONE_HOLD.at, HK.PHONE_HOLD.rot);
+    HK.phonePose(ph, n, k, ramp(t, TM - 0.05, TM + 0.2));
+    // his right forefinger: down on the card's left, across to the right, up and back (the phone's own frame); at the
+    // match a fist, pumped twice
+    ph.updateMatrixWorld(true);
+    const fx = -0.016 + 0.036 * k, fz = 0.004 + 0.035 * (1 - down) + 0.04 * lift, tgt = ph.localToWorld(new THREE.Vector3(fx, -0.004, fz));
+    const pump = Math.abs(Math.sin(clamp01((t - TM - 0.55) / 0.7) * Math.PI * 2));
+    if (show > 0) tgt.lerp(this.L(-0.3, 1.2 + 0.13 * pump, 0.22).setY(fy + (1.2 + 0.13 * pump) * kH), show);
+    this.reachTo('R', tgt, show > 0.5 ? 0.06 * kH : 0, { hint: [0.9, 0.6] });
+    // a heart off the phone with every swipe; a burst of them at the match
+    const pp = ph.getWorldPosition(new THREE.Vector3()), hp = this.prop('swh', HK.heartSprite), u = clamp01((cyc - 0.5) / 0.5);
+    hp.visible = t > T0 && t < TM && u > 0; hp.position.copy(pp).add(new THREE.Vector3(0.03 * kH, (0.06 + 0.32 * u) * kH, 0)); hp.scale.setScalar((0.05 + 0.03 * u) * kH); hp.material.opacity = 1 - u * u;
+    for (let i = 0; i < 5; i++) { const h = this.prop('swm' + i, HK.heartSprite), v = clamp01((t - TM - 0.1 - i * 0.08) / 0.9);
+      h.visible = v > 0 && v < 1; h.position.copy(pp).add(new THREE.Vector3(Math.sin(i * 2.4) * 0.3 * v * kH, (0.08 + 0.55 * v) * kH, Math.cos(i * 1.7) * 0.12 * v * kH));
+      h.scale.setScalar((0.06 + 0.04 * v) * kH); h.material.opacity = 1 - v * v; }
+    if (t > T0 && t < TM) this.at(t, T0 + n * CY + 0.5, 'y' + n, () => this.say(['YES! ', 'YES.', 'OBVIOUSLY YES', 'YES YES YES'][n], null, 'ding'));
+    this.at(t, TM + 0.05, 'm', () => this.say('IT\'S A MATCH!', null, 'cheer'));
+    return { hand: { L: KC.CURL.flat, R: show > 0.5 ? 'fist' : 'point' } };
   }
-  // ---- HARRY'S VAN: a white van screeches up beside him, the back doors fly open, he loads his five kids in one at
-  // a time (they hop in), slams the doors and the van drives off
+  // ---- HARRY'S VAN: his van screeches up (HARRY'S CANDY down the side, a lad from the shop at the wheel), the sliding
+  // door rolls back, and his five kids, huddled behind him, peel off one at a time, run to it, climb in and sit in a row
+  // on the bench, waving. The door slams, he waves them off, the van roars away.
+  // The van parks where there's room (HK.vanPlan: behind or beside him if it can, the door facing him, never in a wall
+  // or the furniture) and comes and goes along whatever road the place has (forwards one way, reversing the other), or
+  // in a puff of smoke where there's none: decided once, from where he stood, the same on every phone.
   van(t) {
-    const r = this.c.rag, P = r.pose, kH = this.kH, arrive = ramp(t, 0, 1.6), doors = ramp(t, 1.7, 2.1) * (1 - ramp(t, 7.0, 7.3)), leave = ramp(t, 7.4, 9.0);
-    const wave = Math.sin(t * 7);
-    this.standArms('R', -1, [0.5, 0.1, 0.4], [0.3, 0.9 , 0.2 + wave * 0.3]); this.standArms('L', 1, [0.45, -0.5, 0.5], [0.4, -0.2, 0.8]); this.legsStand(0.12);
-    P.head.setFromAxisAngle(Y, 0.6);
-    const van = this.prop('van', vanMesh);
-    // the van comes in from behind him, pulls up alongside (back doors next to him), then drives away forwards
-    // (it comes from in front of him, facing him, and parks beside him with its back doors just in front: whichever way
-    // he's facing you see the kids climb in the back; then it drives off behind him)
-    const side = 2.0, along = -1.2 + 12 * (1 - ss(arrive)) - 14 * leave * leave;
-    this.L(side, 0, along, van.position); van.rotation.y = r.yaw + Math.PI; van.scale.setScalar(1);
-    for (const w of van.userData.wheels) w.rotation.x += ((arrive < 1 ? 1 - arrive : 0) * 0.6 + leave * 0.8);
-    const blink = arrive >= 1 && leave === 0 && Math.sin(t * 9) > 0; for (const m of van.userData.hazards) m.visible = blink;
-    for (const sx of [-1, 1]) van.getObjectByName('door' + sx).rotation.y = sx * -doors * 1.9;
-    // the five kids: they come out from behind Harry, run to the back of the van and hop in, one by one
-    const cols = [0xff6fa8, 0x3fa3ff, 0x7cff6a, 0xffd400, 0xff7a1a], hair = [0x6a3a1a, 0xe8c070, 0x1a1210, 0xa0522d, 0x3a2416];
-    const backDoor = this.L(side, 0, along + 2.65), inVan = this.L(side, 0, along + 1.8);
+    const r = this.c.rag, P = r.pose, kH = this.kH;
+    let st = this.hst; if (!st || st.id !== 'van' || t < st.t || st.marks !== this.marks) {
+      // (the stand-in that builds the props beforehand plans in a made-up room: reading the place through its proxy would
+      // crawl, and the planning's then quick the first time it's real)
+      if (this.scene.isScene && !HK.mayPlan()) { for (const k in this.props) this.props[k].visible = false; return { hand: {} }; }      // (a frame or two's wait, others planning)
+      const t0 = performance.now(); st = this.hst = HK.vanPlan(this.scene.isScene ? this.c.room : HK.warmRoom(r.root.x, r.root.z), r.root.x, r.root.z, r.yaw); st.marks = this.marks; HK.planned(performance.now() - t0); }
+    st.t = t;
+    const van = this.prop('van', HK.harryVan), puff = this.prop('vanpuff', HK.smokePuff), sV = Math.sin(st.yaw), cV = Math.cos(st.yaw), fy = st.y || 0;
+    // the drive, along its own z (s: from the parked spot): in from the road's far end, braking hard (the nose dips and
+    // rocks back); away along it again. Lane +1 (the road's ahead of it): it reverses in and drives off; -1: in forwards,
+    // away in reverse. A puff of smoke where it turns up and where it goes
+    const tIn = 1.6, tGo = 7.25, drive = st.mode === 'drive', none = st.mode === 'none', lane = st.lane || 1, Lr = drive ? Math.min(st.run, lane > 0 ? 12 : 7.5) - 0.3 : 0, acc = lane > 0 ? 9.5 : 6.5;
+    const tEnd = drive ? tGo + Math.sqrt(2 * Lr / acc) : 7.6, tUp = drive ? 0.1 : 1.1;
+    let s = 0; if (drive) { if (t < tIn) s = lane * Lr * (1 - t / tIn) ** 2; else if (t > tGo) s = lane * Math.min(Lr, 0.5 * acc * (t - tGo) ** 2); }
+    van.visible = !none && t >= tUp && t < tEnd + 0.06;      // (none: nowhere for it at all, so it's heard round the corner)
+    const brake = drive && t < tIn, dive = brake ? -lane * 0.035 * ramp(t, 0, 0.3) : t < tGo ? -lane * 0.035 * Math.exp(-6 * (t - tIn)) * Math.cos(10 * (t - tIn)) * (drive ? 1 : 0) : -lane * 0.03 * ramp(t, tGo, tGo + 0.3) * (1 - ramp(t, tGo + 1.0, tGo + 1.6));
+    van.position.set(st.x + sV * s, fy, st.z + cV * s); van.rotation.set(0, st.yaw, 0);
+    const open = ramp(t, 1.75, 2.15) * (1 - ramp(t, 6.55, 6.95));
+    HK.vanPose(van, { s, pitch: dive, open, brake: brake || (t > 6.9 && t < tGo + 0.1), blink: t > tIn && t < tGo && Math.sin(t * 9) > 0, wave: ramp(t, 6.95, 7.2) * (1 - ramp(t, 8.0, 8.4)), t });
+    // the puff: where it turns up (the road's far end, or its spot), then where it goes
+    const pIn = (t - tUp + 0.15) / 0.85, pOut = (t - tEnd + 0.15) / 0.85, pk = pIn < 1 ? pIn : pOut, ps = pIn < 1 ? lane * Lr : drive ? lane * Lr : 0;
+    puff.position.set(st.x + sV * ps, fy, st.z + cV * ps); puff.rotation.set(0, st.yaw, 0); HK.puffPose(puff, none ? 0 : pk, HK.VAN.len / 2, HK.VAN.wid / 2, HK.VAN.high);
+    // the kids: huddled by him on their way to the van (the one nearest it goes first); each runs to it (round the
+    // tables if they have to: the plan's path), climbs in, sits. A longer way, they run faster and go closer together
+    const D = HK.VAN.door, zc = (D.z0 + D.z1) / 2, vw = (x, y, z, out = new THREE.Vector3()) => out.set(st.x + x * cV + z * sV, fy + y, st.z - x * sV + z * cV);
+    const doorOut = vw(HK.VAN.wid / 2 + 0.42, 0, zc), doorIn = vw(0.62, 0, zc), FLOOR = D.y0 + 0.037, head = this.c.headPos(new THREE.Vector3());
+    const path = st.path, PL = path ? HK.pathLen(path) : 0, v = Math.min(4.2, Math.max(2.7, PL / 2.2)), gap = path ? Math.min(0.62, Math.max(0.15, (3.6 - PL / v) / 4)) : 0.62;
+    const kp = this.prop('kidpuff', HK.smokePuff), A = [0, 0, 0], B = [0, 0, 0]; kp.visible = false;
     for (let i = 0; i < 5; i++) {
-      const k = this.prop('kid' + i, () => kidMesh(cols[i], hair[i], i % 2 === 0)), start = 2.2 + i * 0.85, kt = clamp01((t - start) / 0.8);
-      const from = this.L(-0.5 + i * 0.25, 0, -0.5 - (i % 2) * 0.3), to = backDoor.clone();
-      const hop = clamp01((kt - 0.7) / 0.3); k.visible = t < start + 0.85;
-      k.position.copy(from).lerp(to, ss(Math.min(1, kt / 0.7))).lerp(inVan, hop); k.position.y = hop > 0 ? Math.sin(hop * Math.PI) * 0.25 + hop * 0.42 : Math.abs(Math.sin(t * 9)) * 0.03 * (kt > 0 ? 1 : 0);
-      k.rotation.y = kt > 0 ? Math.atan2(to.x - from.x, to.z - from.z) : r.yaw; k.scale.setScalar(0.85 + (i % 3) * 0.08); walkKid(k, t * 9 + i);
-      this.at(t, start + 0.8, 'k' + i, () => this.say(`${i + 1}...`, null, 'tick'));
+      const kid = this.prop('kid' + i, () => HK.person(HK.KIDS[i])), F = kid.userData.folk, hm = st.homes[i], t0 = 2.15 + i * gap, al = Math.min(HK.HUDDLE[i][1], 0.6 * PL);
+      const run = path ? Math.max(0.4, (PL - al) / v) : 0.3, tC = t0 + run, tI = path ? tC + 0.45 : t0 + 0.3, tS = tI + 0.35, tSit = tS + 0.25;
+      if (!path && hm && t > t0 - 0.1 && t < t0 + 0.5) { kp.position.set(hm[0], fy, hm[1]); HK.puffPose(kp, (t - t0 + 0.1) / 0.6, 0.35, 0.35, 1.2); }      // (no way through: a puff, and they're in)
+      kid.visible = t < 6.95 && (hm ? path || t < t0 + 0.12 || (t > tI && !none) : t > tI && !none); if (!kid.visible) continue;      // (no room by him for one: it's just in there)
+      let yaw = st.yaw - Math.PI / 2, y = fy;
+      if (t < t0) { kid.position.set(hm[0], fy, hm[1]); if (path) { HK.alongPath(path, al + 0.4, A); yaw = Math.atan2(A[0] - hm[0], A[1] - hm[1]); }
+        F.stand(); F.b.root.position.y = Math.abs(Math.sin(t * 5 + i * 1.7)) * 0.012; F.turn('head', 0, Math.sin(t * 0.9 + i) * 0.35, 0); }
+      else if (path && t < tC) { const u = (t - t0) / run, e = u < 0.2 ? u * u / 0.4 : u - 0.1, d = al + (PL - al) * e / 0.9, off = 1 - ss((d - al) / 0.5);
+        HK.alongPath(path, al, B); HK.alongPath(path, d, A); kid.position.set(A[0] + (hm[0] - B[0]) * off, fy, A[1] + (hm[1] - B[1]) * off);
+        HK.alongPath(path, d + 0.35, B); yaw = Math.atan2(B[0] - kid.position.x, B[1] - kid.position.z); F.reset(); F.walk((t - t0) * 2.8 * v / 2.7 + i * 0.37, 1.5); }
+      else if (path && t < tI) { const u = (t - tC) / (tI - tC); kid.position.copy(doorOut).lerp(doorIn, ss(u)); y = fy + FLOOR * ss(u * 1.15) + 0.07 * Math.sin(Math.PI * u);
+        F.stand(); F.aim('thighL', [0.1, -0.35 - 0.65 * u, 1 - u]); F.aim('shinL', [0.05, -1, -0.3 * (1 - u)]);
+        for (const S of ['L', 'R']) F.reachArm(S, vw(HK.VAN.wid / 2 - 0.02, FLOOR + 0.7, zc + (S === 'L' ? -1 : 1) * 0.5)); }
+      else { const seat = vw(-0.68, 0, zc + (i - 2) * 0.225), u = path ? clamp01((t - tI) / (tS - tI)) : 1; kid.position.copy(doorIn).lerp(seat, ss(u)); y = fy + FLOOR;
+        yaw = HK.angLerp(st.yaw - Math.PI / 2, st.yaw + Math.PI / 2, ramp(u, 0.45, 1)); if (u < 1) { F.reset(); F.walk((t - tI) * 2.2, 0.8); } else F.stand();
+        const sitK = path ? ramp(t, tS, tSit) : 1; if (sitK > 0) { HK.sit(F, (D.y0 + 0.375 - FLOOR) * sitK);
+          const up = ss(Math.max(0, Math.sin(t * 2.1 + i * 1.9))) * sitK, wv = Math.sin(t * 11 + i * 1.3);
+          for (const [S, sx] of [['L', 1], ['R', -1]]) { const knee = F.at('shin' + S).add(new THREE.Vector3(0, 0.03, 0.02)), wave = F.at('arm' + S).add(new THREE.Vector3(sx * (0.1 + 0.05 * wv), 0.26 * F.k, 0.1));
+            F.reachArm(S, knee.lerp(wave, S === 'R' ? up : up * 0.3), null, true); } } }
+      kid.position.y = y; kid.rotation.set(0, yaw, 0); if (t >= tC) F.lookAt(head, 0.6); F.done();
+      this.at(t, tI, 'k' + i, () => this.say(`${i + 1}...`, null, path ? 'tick' : 'ph_poof'));
     }
-    this.at(t, 1.5, 'a', () => this.say('\uE08D SCREEECH', null, 'skid')); this.at(t, 1.8, 'b', () => this.say('IN YOU GET, KIDS!')); this.at(t, 7.0, 'c', () => this.say('*SLAM*', null, 'thud')); this.at(t, 7.5, 'd', () => this.say('SEE YOU LATER KIDS! \uE07B', null, 'engine'));
-    return { hand: { L: 'open', R: 'open' } };
+    // Harry: watches it come (over his shoulder if it's behind him), waves them in with the arm on its side ("go go go"),
+    // counts them, waves them off
+    const vx = van.position.x - r.root.x, vz = van.position.z - r.root.z, lx = vx * Math.cos(r.yaw) - vz * Math.sin(r.yaw), lz = vx * Math.sin(r.yaw) + vz * Math.cos(r.yaw);
+    const av = Math.atan2(lx, lz), sg = av >= 0 ? 1 : -1, turnK = ramp(t, 0.1, 0.5) * (1 - ramp(t, 8.4, 8.9)), look = Math.min(Math.abs(av), 1.7) * turnK, ch = Math.min(0.45, look * 0.3);
+    P.chest.setFromAxisAngle(Y, sg * ch); P.head.setFromAxisAngle(Y, sg * Math.min(1.25, look - ch)).multiply(_q.setFromAxisAngle(X, 0.1));
+    this.legsStand(0.12);
+    const goK = ramp(t, 1.9, 2.2) * (1 - ramp(t, 6.4, 6.7)), byeK = ramp(t, 7.0, 7.3) * (1 - ramp(t, 8.4, 8.8)), beat = Math.sin(t * 9);
+    const S = sg > 0 ? 'L' : 'R', O = sg > 0 ? 'R' : 'L', sx = sg, aw = sg * Math.min(Math.abs(av), 1.9);      // (no further round than a little behind his shoulder)
+    const wx = Math.sin(aw), wz = Math.cos(aw), fh = KC.floorY(this), sh = this.L(sx * 0.19, 1.4, 0).setY(fh + 1.4 * kH);      // (fh: the floor under him)
+    const hang = this.L(sx * 0.22, 0.8, 0.05).setY(fh + 0.8 * kH), go = sh.clone().add(this.L(wx * 0.42, 0.1 + 0.14 * beat, wz * 0.42).sub(this.L(0, 0, 0))), bye = sh.clone().add(this.L(wx * 0.2 + sx * 0.12 * Math.sin(t * 7), 0.42, wz * 0.2 + 0.1).sub(this.L(0, 0, 0)));
+    this.reachTo(S, hang.lerp(go, goK).lerp(bye, byeK), 0.07 * kH, { hint: [0.8, 0.6] });
+    this.standArms(O, -sx, [0.2, -1, 0.0], [0.15, -1, 0.15]);
+    if (drive && lane > 0) this.at(t, 0.35, 'r', () => this.say('BEEP... BEEP... BEEP...', null, 'beep'));
+    this.at(t, Math.max(0, tUp - 0.1), 'p', () => this.say('', null, 'ph_poof'));
+    if (drive) this.at(t, 1.45, 'a', () => this.say(' SCREEECH', null, 'skid')); else this.at(t, 1.3, 'a', () => this.say(' HONK HONK', null, 'ph_honk'));
+    this.at(t, 1.9, 'b', () => this.say('IN YOU GET, KIDS!')); this.at(t, 6.95, 'c', () => this.say('*SLAM*', null, 'thud')); this.at(t, 7.45, 'd', () => this.say('SEE YOU LATER KIDS! ', null, 'engine'));
+    if (tEnd < 8.9) this.at(t, tEnd - 0.1, 'q', () => this.say('', null, 'ph_poof'));
+    return { hand: { [S]: goK > 0.5 ? 'point' : 'open', [O]: 'open' } };
   }
 
   // a model made with its arms hanging straight down (not half out, like most): lifting its elbows out sideways
@@ -1205,36 +1274,82 @@ export class EmotePlayer {
     return { hand: { L: 'open', R: 'open' }, bob: run ? Math.abs(Math.sin(t * 15)) * 0.03 * kH : 0 };
   }
 
-  // ---- HARRY: on a date: hand in hand with his little one, walking, hearts floating up between them
+  // ---- HARRY: ON A DATE. His date is his little girl, dressed up: she peeks out from behind his legs, runs round to his
+  // front, takes both his hands and steps up onto his feet, and they dance, swaying, stepping and turning slowly, her
+  // stood on his shoes looking up at him, him looking down at her; hearts float up between them. Then she hops off and
+  // runs back round behind him to hide again.
   date(t) {
-    const r = this.c.rag, P = r.pose, kH = this.kH, s = this.walkLegs(t, 1.4, 0.32);
-    this.standArms('L', 1, [0.38, -0.95, 0.08], [0.3, -0.95, 0.12]); this.standArms('R', -1, [0.15, -1, 0.25 * s], [0.1, -1, 0.3 + 0.2 * s]);
-    P.head.setFromAxisAngle(Y, 0.6).multiply(_q.setFromAxisAngle(X, 0.35)); P.chest.setFromAxisAngle(Y, 0.08);
-    const kid = this.prop('kid', () => kidMesh(0xff6fa8, 0x6a3a1a, true));
-    this.L(0.62, 0, 0.05, kid.position); kid.rotation.y = r.yaw; kid.scale.setScalar(kH);
-    walkKid(kid, t * 1.4 * Math.PI * 2); kid.position.y = Math.abs(s) * 0.02;
-    // she's holding his hand: her near arm reaches to where his hand really is
-    { const hand = r.grip('lArmL', new THREE.Vector3()); kid.updateMatrixWorld(true); const loc = kid.worldToLocal(hand), arm = kid.getObjectByName('arm-1'), sh = new THREE.Vector3(-0.13, 0.74, 0), d = loc.sub(sh), len = Math.min(0.45, Math.max(0.15, d.length()));
-      d.normalize(); arm.position.copy(sh).addScaledVector(d, len / 2); arm.quaternion.setFromUnitVectors(Y, d); arm.scale.set(1, len / 0.33, 1); }
-    for (let i = 0; i < 4; i++) { const h = this.prop('heart' + i, () => { const sp = new THREE.Sprite(new THREE.SpriteMaterial({ map: heartTex(), transparent: true, depthWrite: false })); return sp; });
-      const k = ((t * 0.5 + i / 4) % 1); this.L(0.3 + Math.sin(t * 2 + i) * 0.08, 1.0 + k * 1.1, 0.1, h.position); h.scale.setScalar(0.16 * (1 - k * 0.5) * kH); h.material.opacity = Math.min(1, (1 - k) * 2); }
-    this.at(t, 0.6, 'a', () => this.say('\uE028 DATE NIGHT \uE028')); this.at(t, 3.0, 'b', () => this.say('BEST DATE I\'VE HAD ALL YEAR'));
-    return { hand: { L: 'grip', R: 'open' } };
+    const r = this.c.rag, P = r.pose, kH = this.kH, w = this.w, fy = KC.floorY(this);      // (fy: the floor under them)
+    const girl = this.prop('girl', () => HK.person(HK.DAUGHTER)), F = girl.userData.folk;
+    const on = ramp(t, 2.0, 2.35) * (1 - ramp(t, 4.85, 5.2)), dT = clamp01((t - 2.35) / 2.5), sway = Math.sin((t - 2.35) * Math.PI * 1.2) * ramp(t, 2.3, 2.6) * (1 - ramp(t, 4.6, 4.9));
+    const spin = Math.sin(dT * Math.PI) * 1.0, a = spin * w;
+    // his frame (x his left, z ahead; y in metres), turned by the dance (a) or not
+    const H = (x, y, z, turn = a, out = new THREE.Vector3()) => { const s = Math.sin(r.yaw + turn), c = Math.cos(r.yaw + turn); return out.set(r.root.x + (x * c + z * s) * kH, fy + y, r.root.z + (-x * s + z * c) * kH); };
+    // him: stood, reaching his hands down to hers; dancing: weight from foot to foot, the free foot lifting a little
+    const reach = ramp(t, 1.55, 2.0) * (1 - ramp(t, 5.05, 5.4)), lean = 0.1 * reach + 0.06 * on, liftL = Math.max(0, -sway) ** 2 * on, liftR = Math.max(0, sway) ** 2 * on;
+    r.aim('uLegL', 0.09, -1, 0.22 * liftL); r.aim('lLegL', 0.065, -1, -0.34 * liftL); r.aim('uLegR', -0.09, -1, 0.22 * liftR); r.aim('lLegR', -0.065, -1, -0.34 * liftR);
+    P.pelvis.setFromAxisAngle(Z, sway * 0.05); P.chest.setFromAxisAngle(X, lean).multiply(_q.setFromAxisAngle(Z, -sway * 0.04));
+    const hy = 1.05 + 0.02 * Math.abs(sway), heart = ramp(t, 5.1, 5.5);
+    for (const [S, sx] of [['L', 1], ['R', -1]]) { const tg = H(sx * 0.21, 0.83 * kH, 0.06, 0).lerp(H(sx * 0.2, hy, 0.15, 0), reach);
+      if (S === 'L') tg.lerp(H(-0.02, 1.36 * kH, 0.13, 0), heart);      // (a hand on his heart as she runs off)
+      // (worked out unturned, from where his shoulder would be unturned: the dance's turn turns the whole body after)
+      const U = r.parts['uArm' + S], ub = U && U.body; if (!ub) continue;
+      const shW = U.def.a.clone().sub(U.def.center).applyQuaternion(_q2.set(ub.quaternion.x, ub.quaternion.y, ub.quaternion.z, ub.quaternion.w)).add(_v3.set(ub.position.x, ub.position.y, ub.position.z));
+      const shU = shW.clone().sub(_v2.set(r.root.x, shW.y, r.root.z)).applyAxisAngle(Y, -a).add(_v2);
+      this.reachTo(S, shW.clone().add(tg.sub(shU)), 0.075 * kH, { hint: [0.9, 0.7] }); }
+    const ML = r.grip('lArmL', new THREE.Vector3()), MR = r.grip('lArmR', new THREE.Vector3());      // (where his hands are: hers go there)
+    // her: hiding, peeking out, running round to his front, up on his feet, back again
+    const PATH = [[0.07, -0.3], [0.3, -0.26], [0.52, -0.02], [0.47, 0.3], [0.22, 0.47], [0, 0.5]];
+    const runA = ss(clamp01((t - 0.95) / 0.8)), runB = ss(clamp01((t - 5.2) / 0.7)), back = t > 4;
+    const pp = t < 0.95 ? 0.2 * ramp(t, 0.45, 0.85) : back ? 1 - runB : 0.2 + 0.8 * runA, at = HK.pathAt(PATH, pp), ah = HK.pathAt(PATH, back ? Math.max(0, pp - 0.03) : Math.min(1, pp + 0.03));
+    const gnd = this.L(at[0], 0, at[1]), dv = this.L(ah[0], 0, ah[1]).sub(gnd);
+    const ankL = r.tip('lLegL', new THREE.Vector3()), ankR = r.tip('lLegR', new THREE.Vector3()), fw = new THREE.Vector3(Math.sin(r.yaw + a), 0, Math.cos(r.yaw + a));
+    girl.position.copy(gnd).lerp(ankL.clone().add(ankR).multiplyScalar(0.5).addScaledVector(fw, 0.11 * kH), on);
+    girl.position.y = fy + 0.068 * on + 0.06 * Math.sin(Math.PI * ramp(t, 2.0, 2.35)) * (back ? 0 : 1) + 0.05 * Math.sin(Math.PI * ramp(t, 4.85, 5.2)) * (back ? 1 : 0);
+    const running = (t > 0.95 && t < 1.75) || (t > 5.2 && t < 5.9), hidden = t < 0.95 || t >= 5.9;
+    girl.rotation.set(0, hidden ? r.yaw + 0.5 * ramp(t, 0.45, 0.8) * (t < 1 ? 1 : 0) : running ? Math.atan2(dv.x, dv.z) : r.yaw + a + Math.PI, 0);
+    if (running) { F.reset(); F.walk(t * 2.6, 1.45); } else F.stand();
+    if (on > 0.01) for (const [S, ank, lift] of [['L', ankR, liftR], ['R', ankL, liftL]]) F.reachLeg(S, ank.clone().addScaledVector(fw, 0.1 * kH).setY(fy + 0.068 + 0.05 * F.k + lift * 0.06));
+    if (t < 0.95 && t > 0.4) { const pk = ramp(t, 0.45, 0.8) * (1 - ramp(t, 0.85, 0.95)); F.turn('spine', 0, 0, -0.25 * pk); F.turn('chest', 0, 0, -0.2 * pk); }
+    // her hands up into his (her palms where his grips are), looking up at his face
+    const hold = ramp(t, 1.75, 2.05) * (1 - ramp(t, 5.0, 5.25));
+    if (hold > 0.01) for (const [S, M, sx] of [['L', MR, 1], ['R', ML, -1]]) { const sh = F.toWorld(F.at('arm' + S)), tg = M.clone().addScaledVector(M.clone().sub(sh).normalize(), -F.len.hand * 0.45);
+      F.reachArm(S, sh.clone().add(new THREE.Vector3(0, -0.32 * F.k, 0)).lerp(tg, hold), [sx * 0.8, -0.6, -0.2]); }
+    if (t > 0.45) F.lookAt(this.c.headPos(new THREE.Vector3()), 1); F.done();
+    // him looking down at her (or after her)
+    const gh = F.toWorld(F.at('head')), hp = this.c.headPos(new THREE.Vector3()), d = gh.clone().sub(hp), loc = d.clone().applyAxisAngle(Y, -(r.yaw + a));
+    const yawH = THREE.MathUtils.clamp(Math.atan2(loc.x, loc.z), -1.1, 1.1) * ramp(t, 0.3, 0.6), pitH = THREE.MathUtils.clamp(Math.atan2(-d.y, Math.hypot(d.x, d.z)), 0, 1.25) - lean;
+    P.head.setFromAxisAngle(Y, yawH).multiply(_q.setFromAxisAngle(X, Math.min(0.75, Math.max(0, pitH) * 0.8) * ramp(t, 0.3, 0.7)));
+    // hearts float up between them while they dance
+    for (let i = 0; i < 5; i++) { const h = this.prop('heart' + i, HK.heartSprite), k = (((t - 2.2) * 0.42 + i / 5) % 1 + 1) % 1, vis = t > 2.2 + i * 0.18 && t < 5.4;
+      h.visible = vis; if (!vis) continue; H(Math.sin(t * 1.7 + i * 2.1) * 0.12, 0, 0.18 + Math.cos(t + i) * 0.05, a, h.position); h.position.y = fy + 1.15 + k * 1.0;
+      h.scale.setScalar(0.11 * (1 - k * 0.45)); h.material.opacity = Math.min(1, (1 - k) * 2.5, k * 6); }
+    this.at(t, 0.6, 'a', () => this.say(' DATE NIGHT ')); this.at(t, 3.2, 'b', () => this.say('BEST DATE I\'VE HAD ALL YEAR'));
+    return { hand: { L: reach > 0.3 && heart < 0.5 ? 'grip' : 'open', R: reach > 0.3 ? 'grip' : 'open' }, spin };
   }
-  // ---- HARRY: touchdown: ball up, SPIKED into the floor, then a little dance
+  // ---- HARRY: TOUCHDOWN. The ball held up high, both arms up, a wind-up, then SPIKED nose-first into the floor; it
+  // bounces off at a crazy angle, tumbling end over end, and rolls to a stop on its side while he does a little shuffle.
   spike(t) {
-    const r = this.c.rag, P = r.pose, raise = ramp(t, 0.2, 0.8), slam = ramp(t, 1.1, 1.25), dance = ramp(t, 1.6, 1.8), s = Math.sin(t * 9);
-    let u = mixv([0.2, -1, 0.1], [0.3, 1, 0.05], raise), l = mixv([0.1, -1, 0.2], [0.2, 1, 0], raise);
-    u = mixv(u, [0.3, -0.8, 0.5], slam); l = mixv(l, [0.2, -0.9, 0.4], slam);
-    u = mixv(u, [0.7, 0.3 * s, 0.2], dance); l = mixv(l, [0.1, 0.9, 0.3], dance);
-    this.standArms('R', -1, u, l); this.standArms('L', 1, mixv([0.25, -1, 0.05], [0.7, -0.3 * s, 0.2], dance), mixv([0.2, -1, 0.1], [0.1, 0.9, 0.3], dance));
-    this.legsStand(0.15, 0.2 * dance * Math.abs(s)); P.chest.setFromAxisAngle(X, 0.3 * slam * (1 - dance)).multiply(_q.setFromAxisAngle(Y, 0.3 * s * dance));
-    const ball = this.prop('nfl', () => { const g = new THREE.Group(); const m = new THREE.Mesh(new THREE.SphereGeometry(0.09, 20, 14), lam(0x7a3a16)); m.scale.set(0.62, 0.62, 1); g.add(m); const lace = new THREE.Mesh(new THREE.BoxGeometry(0.012, 0.004, 0.07), lam(0xffffff)); lace.position.y = 0.056; g.add(lace); return g; });
-    if (t < 1.25) { this.inHand(ball, 'R'); ball.userData.v = null; }
-    else { if (!ball.userData.v) { ball.userData.v = new THREE.Vector3(Math.sin(r.yaw) * 0.6, -4, Math.cos(r.yaw) * 0.6); }
-      const v = ball.userData.v; v.y -= 9.8 * 0.016; ball.position.addScaledVector(v, 0.016); ball.rotation.x += 0.3; ball.rotation.z += 0.17; if (ball.position.y < 0.06) { ball.position.y = 0.06; v.y = Math.abs(v.y) * 0.6; v.x += (Math.random() - 0.5) * 1.5; v.z += (Math.random() - 0.5) * 1.5; } }
-    this.at(t, 1.25, 's', () => this.say('\uE08F TOUCHDOWN!', null, 'cheer'));
-    return { hand: { L: 'open', R: t < 1.25 ? 'grip' : 'open' }, bob: dance * Math.abs(s) * 0.03 * this.kH };
+    const r = this.c.rag, P = r.pose, kH = this.kH, fwdK = ramp(t, 0.1, 0.4), raise = ramp(t, 0.35, 0.7), wind = ramp(t, 0.75, 1.05), slam = ramp(t, 1.05, 1.2), dance = ramp(t, 1.5, 1.8);
+    // the dance: a side-to-side shuffle, a step every 0.36s, arms pumping one up one down, hips and shoulders rolling
+    const ph = Math.max(0, t - 1.5) * Math.PI / 0.36, s = Math.sin(ph), c2 = Math.cos(ph), pumpR = 0.5 + 0.5 * s, pumpL = 1 - pumpR;
+    let u = mixv(mixv([0.2, -1, 0.15], [0.15, 0.1, 1], fwdK), [0.25, 1, 0.05], raise), l = mixv(mixv([0.1, -0.8, 0.5], [0.1, 0.35, 1], fwdK), [0.12, 1, 0.0], raise);
+    u = mixv(u, [0.2, 0.85, -0.45], wind); l = mixv(l, [0.1, 0.7, -0.6], wind);
+    u = mixv(u, [0.25, -0.55, 0.75], slam); l = mixv(l, [0.15, -0.85, 0.45], slam);
+    u = mixv(u, mixv([0.5, -0.6, 0.35], [0.35, 1, 0.1], pumpR), dance); l = mixv(l, mixv([0.1, 0.4, 1], [0.12, 1, 0.05], pumpR), dance);
+    this.standArms('R', -1, u, l);
+    this.standArms('L', 1, mixv(mixv([0.25, -1, 0.05], [0.45, 0.9, 0.1], raise * (1 - slam)), mixv([0.5, -0.6, 0.35], [0.35, 1, 0.1], pumpL), dance), mixv(mixv([0.15, -1, 0.15], [0.2, 0.95, 0.05], raise * (1 - slam)), mixv([0.1, 0.4, 1], [0.12, 1, 0.05], pumpL), dance));
+    const knee = 0.25 * wind * (1 - slam) + 0.35 * slam * (1 - dance) + dance * (0.22 + 0.1 * Math.abs(c2)), step = s * 0.09 * dance;
+    r.aim('uLegL', 0.15 + step + 0.05 * dance, -1, knee * 0.5); r.aim('lLegL', (0.15 + step) * 0.7, -1, -knee * 0.5); r.aim('uLegR', -0.15 + step - 0.05 * dance, -1, knee * 0.5); r.aim('lLegR', (-0.15 + step) * 0.7, -1, -knee * 0.5);
+    P.chest.setFromAxisAngle(X, -0.18 * wind * (1 - slam) + 0.42 * slam * (1 - dance) + 0.06 * dance).multiply(_q.setFromAxisAngle(Z, -0.12 * s * dance)).multiply(_q.setFromAxisAngle(Y, 0.18 * c2 * dance));
+    P.pelvis.setFromAxisAngle(Z, 0.1 * s * dance); P.head.setFromAxisAngle(X, -0.35 * raise * (1 - slam) + 0.45 * slam * (1 - dance) - 0.12 * dance).multiply(_q.setFromAxisAngle(Z, 0.1 * s * dance));
+    const ball = this.prop('nfl', HK.nflBall);
+    let st = this.hst; if (!st || st.id !== 'spike' || t < st.t || st.marks !== this.marks) st = this.hst = { id: 'spike', marks: this.marks, sc: HK.ballRoom(this.c.room, r.root.x, r.root.z, r.yaw), rel: null, relQ: null };
+    st.t = t;
+    if (t < 1.18) KC.hold(this, ball, 'R', HK.BALL_HOLD.at, HK.BALL_HOLD.rot, (p) => { if (st.rel) { st.rel.copy(p.position); st.relQ.copy(p.quaternion); } else { st.rel = p.position.clone(); st.relQ = p.quaternion.clone(); } });
+    else { KC.release(ball); HK.ballFlight(ball, t - 1.18, (x, z) => this.L(x * st.sc, 0, z * st.sc), st.rel, st.relQ, KC.floorY(this)); }
+    this.at(t, 1.25, 's', () => this.say(' TOUCHDOWN!', null, 'cheer'));
+    return { hand: { L: dance > 0.5 ? 'point' : 'open', R: t < 1.18 ? KC.CURL.ball : dance > 0.5 ? 'point' : 'open' }, bob: dance * Math.abs(c2) * 0.03 * kH - knee * 0.05 * kH };
   }
 
   // ---- ALFIE: "special stuff": a line of SUGAR on a little table, face down along it, gone
@@ -1354,106 +1469,6 @@ function paintRag(em, vals) { const p = em.c.rag.paint; if (!p) return false; if
 // Harry's white panel van: one shaped body (bonnet, windscreen, roof), cab windows, sliding-door seams, mirrors,
 // grille, lights, bumpers, plates, wheels with hubcaps, roof rack and ladder, a driver, and twin back doors (pivots
 // named door-1 / door1) that open onto the inside. Back of the van at z -2.2, front at +2.4.
-function vanMesh() {
-  const g = new THREE.Group(), white = lam(0xf2f2f0), glass = new THREE.MeshPhongMaterial({ color: 0x1c2a36, shininess: 90, specular: 0x8899aa }), blk = lam(0x161616), grey = lam(0x4a4d52), silver = lam(0xc4c8cc), chrome = new THREE.MeshPhongMaterial({ color: 0xdfe3e6, shininess: 120, specular: 0xffffff });
-  const add = (geo, mat, x, y, z, rx = 0, ry = 0, rz = 0, par = g) => { const m = new THREE.Mesh(geo, mat); m.position.set(x, y, z); m.rotation.set(rx, ry, rz); par.add(m); return m; };
-  // the body: a side profile (z along the van, y up) extruded across its width, edges rounded off
-  const sh = new THREE.Shape(); sh.moveTo(-2.2, 0.42); sh.lineTo(-2.2, 2.0); sh.quadraticCurveTo(-2.2, 2.08, -2.1, 2.08); sh.lineTo(0.95, 2.08); sh.quadraticCurveTo(1.1, 2.08, 1.18, 1.98);
-  sh.lineTo(1.72, 1.32); sh.quadraticCurveTo(1.8, 1.24, 1.95, 1.22); sh.lineTo(2.3, 1.14); sh.quadraticCurveTo(2.42, 1.1, 2.42, 0.95); sh.lineTo(2.42, 0.5); sh.quadraticCurveTo(2.42, 0.42, 2.32, 0.42); sh.lineTo(-2.2, 0.42);
-  const bg = new THREE.ExtrudeGeometry(sh, { depth: 1.8, bevelEnabled: true, bevelThickness: 0.05, bevelSize: 0.04, bevelSegments: 3, curveSegments: 10 }); bg.rotateY(-Math.PI / 2); bg.translate(0.9, 0, 0);
-  add(bg, white, 0, 0, 0);
-  // windscreen (follows the slope), side cab windows, the little quarter window
-  const wsLen = Math.hypot(1.72 - 1.18, 1.98 - 1.32); add(new THREE.PlaneGeometry(1.7, wsLen * 0.92), glass, 0, 1.65, 1.47, -(Math.PI / 2 - Math.atan2(1.98 - 1.32, 1.72 - 1.18)));
-  for (const sx of [-1, 1]) { const x = sx * 0.948, ry = sx * Math.PI / 2;
-    const win = new THREE.Shape(); win.moveTo(0, 0); win.lineTo(0.62, 0); win.lineTo(0.62, 0.32); win.lineTo(0.38, 0.55); win.lineTo(0, 0.55); win.lineTo(0, 0);
-    const wm = add(new THREE.ShapeGeometry(win), glass, x, 1.32, sx > 0 ? 0.78 : 1.4, 0, ry); wm.scale.x = 1;
-    add(new THREE.PlaneGeometry(0.004, 1.15), blk, x + sx * 0.002, 1.05, 0.72, 0, ry);           // cab door seams
-    add(new THREE.PlaneGeometry(0.004, 1.2), blk, x + sx * 0.002, 1.05, 1.5, 0, ry);
-    add(new THREE.BoxGeometry(0.03, 0.03, 0.14), grey, x + sx * 0.01, 1.22, 0.85);                // cab door handle
-    add(new THREE.PlaneGeometry(0.004, 1.45), blk, x + sx * 0.002, 1.2, -0.95, 0, ry);           // sliding side door seams + track
-    add(new THREE.PlaneGeometry(1.6, 0.012), grey, x + sx * 0.002, 1.62, -0.15, 0, ry);
-    add(new THREE.BoxGeometry(0.03, 0.035, 0.18), grey, x + sx * 0.01, 1.2, 0.5);                 // side door handle
-    // wing mirror on an arm
-    add(new THREE.BoxGeometry(0.12, 0.03, 0.03), blk, sx * 1.0, 1.42, 1.62); add(new THREE.BoxGeometry(0.05, 0.22, 0.14), blk, sx * 1.08, 1.45, 1.6);
-    add(new THREE.PlaneGeometry(0.12, 0.18), chrome, sx * 1.08, 1.45, 1.528, 0, Math.PI);
-    // plastic sill and wheel-arch trims
-    add(new THREE.BoxGeometry(0.03, 0.12, 2.4), grey, sx * 0.95, 0.5, 0.2);
-    for (const z of [1.55, -1.35]) { const arch = add(new THREE.TorusGeometry(0.42, 0.045, 6, 20, Math.PI), grey, sx * 0.955, 0.42, z, 0, ry); arch.scale.set(1, 1, 0.6); }
-    // indicator repeater
-    add(new THREE.BoxGeometry(0.02, 0.03, 0.06), lam(0xff9a00, { emissive: 0x663300 }), sx * 0.96, 1.0, 1.7);
-  }
-  // HARRY'S CANDY, big down both sides: a pink candy-stripe panel, the name in bubble letters, lollipops and sweets
-  const logo = cvTex(1024, 384, (c, w, h) => { c.fillStyle = '#fff0f7'; c.beginPath(); c.roundRect(8, 8, w - 16, h - 16, 60); c.fill();
-    c.save(); c.beginPath(); c.roundRect(8, 8, w - 16, h - 16, 60); c.clip(); for (let i = -10; i < 40; i++) { c.fillStyle = i % 2 ? '#ff4fa3' : '#ffd1e8'; c.beginPath(); c.moveTo(i * 40, 0); c.lineTo(i * 40 + 20, 0); c.lineTo(i * 40 - 140, h); c.lineTo(i * 40 - 160, h); c.fill(); } c.restore();
-    c.fillStyle = 'rgba(255,255,255,0.88)'; c.beginPath(); c.roundRect(120, 70, w - 240, h - 140, 50); c.fill();
-    c.lineJoin = 'round'; c.textAlign = 'center'; c.textBaseline = 'middle'; c.font = '900 120px Arial Black, Arial'; c.lineWidth = 22; c.strokeStyle = '#7a1f3d'; c.strokeText("HARRY'S", w / 2, 150); c.fillStyle = '#ff4fa3'; c.fillText("HARRY'S", w / 2, 150);
-    c.font = '900 100px Arial Black, Arial'; c.strokeText('CANDY', w / 2, 262); c.fillStyle = '#ffd400'; c.fillText('CANDY', w / 2, 262);
-    for (const [x, col] of [[70, '#2ec4ff'], [w - 70, '#7cff6a']]) { c.fillStyle = '#eee'; c.fillRect(x - 6, 190, 12, 150); c.fillStyle = col; c.beginPath(); c.arc(x, 160, 52, 0, 7); c.fill(); c.strokeStyle = '#fff'; c.lineWidth = 8; c.beginPath(); for (let a = 0; a < 12; a += 0.2) c.lineTo(x + Math.cos(a) * a * 4.2, 160 + Math.sin(a) * a * 4.2); c.stroke(); }
-    c.lineWidth = 12; c.strokeStyle = '#7a1f3d'; c.beginPath(); c.roundRect(8, 8, w - 16, h - 16, 60); c.stroke(); });
-  for (const sx of [-1, 1]) add(new THREE.PlaneGeometry(2.9, 1.09), new THREE.MeshBasicMaterial({ map: logo, transparent: true }), sx * 0.952, 1.32, -0.7, 0, sx * Math.PI / 2);
-  // front: grille with slats, badge, headlights, indicators, bumper, number plate
-  add(new THREE.BoxGeometry(1.0, 0.32, 0.04), blk, 0, 0.88, 2.45); for (let i = 0; i < 4; i++) add(new THREE.BoxGeometry(0.94, 0.02, 0.02), grey, 0, 0.77 + i * 0.075, 2.475);
-  add(new THREE.SphereGeometry(0.05, 12, 8), chrome, 0, 0.9, 2.48).scale.set(1.4, 1, 0.3);
-  for (const sx of [-1, 1]) { const hl = add(new THREE.BoxGeometry(0.34, 0.16, 0.05), new THREE.MeshBasicMaterial({ color: 0xfffbe0 }), sx * 0.7, 0.98, 2.42, 0, sx * 0.15); hl.name = 'headlight';
-    add(new THREE.BoxGeometry(0.1, 0.06, 0.04), lam(0xff9a00, { emissive: 0x884400 }), sx * 0.87, 0.86, 2.42); }
-  add(new THREE.BoxGeometry(1.95, 0.22, 0.16), grey, 0, 0.52, 2.44); add(new THREE.BoxGeometry(1.4, 0.05, 0.05), blk, 0, 0.52, 2.53);
-  for (const sx of [-1, 1]) add(new THREE.CylinderGeometry(0.05, 0.05, 0.03, 12), new THREE.MeshBasicMaterial({ color: 0xfff6c0 }), sx * 0.75, 0.5, 2.52, Math.PI / 2);   // fog lights
-  add(new THREE.PlaneGeometry(0.52, 0.11), new THREE.MeshBasicMaterial({ map: labelTex('H4 RRY', '#ffffff', '#111') }), 0, 0.62, 2.535);
-  // wipers
-  for (const sx of [-1, 1]) add(new THREE.BoxGeometry(0.55, 0.015, 0.015), blk, sx * 0.3, 1.38, 1.73, 0, 0, sx * 0.2);
-  // back: bumper with a step, tail lights, hazards (flash while parked), rear plate, reflectors, exhaust
-  add(new THREE.BoxGeometry(1.95, 0.2, 0.16), grey, 0, 0.5, -2.3); add(new THREE.BoxGeometry(0.7, 0.05, 0.22), blk, 0, 0.62, -2.33);
-  g.userData.hazards = [];
-  for (const sx of [-1, 1]) { add(new THREE.BoxGeometry(0.12, 0.6, 0.06), lam(0xc8101e, { emissive: 0x4a0008 }), sx * 0.9, 1.05, -2.27);
-    const hz = add(new THREE.BoxGeometry(0.13, 0.12, 0.07), new THREE.MeshBasicMaterial({ color: 0xffa200 }), sx * 0.9, 1.42, -2.27); hz.visible = false; g.userData.hazards.push(hz);
-    const fz = add(new THREE.BoxGeometry(0.13, 0.12, 0.07), new THREE.MeshBasicMaterial({ color: 0xffa200 }), sx * 0.87, 0.86, 2.43); fz.visible = false; g.userData.hazards.push(fz);
-    add(new THREE.CircleGeometry(0.035, 10), new THREE.MeshBasicMaterial({ color: 0xff2020 }), sx * 0.7, 0.5, -2.385, 0, Math.PI); }
-  add(new THREE.PlaneGeometry(0.52, 0.11), new THREE.MeshBasicMaterial({ map: labelTex('H4 RRY', '#ffd400', '#111'), side: THREE.DoubleSide }), 0, 0.5, -2.39, 0, Math.PI);
-  add(new THREE.BoxGeometry(0.3, 0.04, 0.05), lam(0xc8101e, { emissive: 0x4a0008 }), 0, 2.1, -2.2);   // high brake light
-  add(new THREE.CylinderGeometry(0.035, 0.035, 0.2, 10), grey, -0.6, 0.38, -2.25, Math.PI / 2);
-  // inside: a dark load bay with a floor and two benches (for the kids)
-  add(new THREE.BoxGeometry(1.76, 1.5, 0.02), lam(0x26282b), 0, 1.22, -0.2); add(new THREE.BoxGeometry(1.76, 0.03, 2.0), lam(0x5a5048), 0, 0.5, -1.2);
-  for (const sx of [-1, 1]) add(new THREE.BoxGeometry(0.3, 0.3, 1.8), lam(0x3a4a6a), sx * 0.7, 0.66, -1.2);
-  // the open doorway: a dark load bay (with the floor and a bench end) seen when the back doors swing open; the kids
-  // climbing in vanish into it. It sits just inside the closed doors, so they hide it.
-  const bay = new THREE.Group(); bay.position.set(0, 1.22, -2.262); bay.rotation.y = Math.PI; g.add(bay);
-  add(new THREE.PlaneGeometry(1.74, 1.5), new THREE.MeshBasicMaterial({ color: 0x15171a }), 0, 0, 0, 0, 0, 0, bay);
-  add(new THREE.PlaneGeometry(1.74, 0.25), new THREE.MeshBasicMaterial({ color: 0x3a342e }), 0, -0.62, 0.001, 0, 0, 0, bay);
-  for (const sx of [-1, 1]) add(new THREE.PlaneGeometry(0.3, 0.3), new THREE.MeshBasicMaterial({ color: 0x2a3550 }), sx * 0.7, -0.45, 0.002, 0, 0, 0, bay);
-  add(new THREE.PlaneGeometry(0.4, 0.4), new THREE.MeshBasicMaterial({ color: 0x3a3f44 }), 0.1, 0.45, 0.002, 0, 0, 0, bay);   // the little window into the cab
-  // the back doors: hinged at the outer edges, with windows, handles and a hinge each
-  for (const sx of [-1, 1]) { const piv = new THREE.Group(); piv.position.set(sx * 0.95, 1.22, -2.26); piv.name = 'door' + sx; g.add(piv);
-    add(new THREE.BoxGeometry(0.94, 1.56, 0.05), white, -sx * 0.475, 0, 0, 0, 0, 0, piv);
-    add(new THREE.PlaneGeometry(0.62, 0.42), glass, -sx * 0.47, 0.38, -0.028, 0, Math.PI, 0, piv);
-    add(new THREE.BoxGeometry(0.03, 0.18, 0.04), grey, -sx * 0.85, -0.05, -0.04, 0, 0, 0, piv);
-    for (const y of [0.55, -0.55]) add(new THREE.BoxGeometry(0.06, 0.1, 0.06), blk, -sx * 0.02, y, -0.02, 0, 0, 0, piv);
-  }
-  // roof rack with a ladder on it
-  for (const sx of [-1, 1]) add(new THREE.BoxGeometry(0.04, 0.04, 3.0), silver, sx * 0.82, 2.2, -0.6);
-  for (let i = 0; i < 5; i++) add(new THREE.BoxGeometry(1.68, 0.03, 0.04), silver, 0, 2.2, -2.0 + i * 0.7);
-  for (let i = 0; i < 4; i++) { const leg = add(new THREE.BoxGeometry(0.04, 0.1, 0.04), silver, (i % 2 ? 1 : -1) * 0.82, 2.14, i < 2 ? -2.0 : 0.8); }
-  for (const sx of [-1, 1]) add(new THREE.BoxGeometry(0.035, 0.035, 2.6), lam(0xb08a3a), sx * 0.2, 2.26, -0.6);
-  for (let i = 0; i < 9; i++) add(new THREE.BoxGeometry(0.4, 0.025, 0.025), lam(0xb08a3a), 0, 2.26, -1.8 + i * 0.3);
-  // the driver
-  const drv = new THREE.Group(); drv.position.set(-0.45, 1.05, 1.15); g.add(drv);
-  add(new THREE.CapsuleGeometry(0.17, 0.3, 4, 10), lam(0x2b6cc4), 0, 0.2, 0, 0, 0, 0, drv); add(new THREE.SphereGeometry(0.12, 14, 10), lam(0xe0b090), 0, 0.55, 0.02, 0, 0, 0, drv);
-  add(new THREE.SphereGeometry(0.125, 14, 10, 0, Math.PI * 2, 0, 1.3), lam(0x2a1a10), 0, 0.57, 0, 0, 0, 0, drv);
-  add(new THREE.TorusGeometry(0.16, 0.02, 6, 18), blk, 0, 0.32, 0.35, -0.9, 0, 0, drv);   // steering wheel
-  // wheels: tyre, sidewall, hubcap, nuts; each in a group that spins about its axle
-  g.userData.wheels = [];
-  for (const [x, z] of [[-0.86, 1.55], [0.86, 1.55], [-0.86, -1.35], [0.86, -1.35]]) { const w = new THREE.Group(); w.position.set(x, 0.37, z); g.add(w); g.userData.wheels.push(w);
-    const sx = Math.sign(x);
-    add(new THREE.CylinderGeometry(0.37, 0.37, 0.24, 24), blk, 0, 0, 0, 0, 0, Math.PI / 2, w);
-    add(new THREE.TorusGeometry(0.3, 0.06, 8, 24), lam(0x222222), sx * 0.1, 0, 0, 0, Math.PI / 2, 0, w);
-    add(new THREE.CylinderGeometry(0.22, 0.22, 0.02, 20), silver, sx * 0.125, 0, 0, 0, 0, Math.PI / 2, w);
-    add(new THREE.CylinderGeometry(0.07, 0.07, 0.03, 12), chrome, sx * 0.14, 0, 0, 0, 0, Math.PI / 2, w);
-    for (let i = 0; i < 5; i++) { const a = i / 5 * Math.PI * 2; add(new THREE.CylinderGeometry(0.018, 0.018, 0.03, 6), grey, sx * 0.14, Math.cos(a) * 0.13, Math.sin(a) * 0.13, 0, 0, Math.PI / 2, w); }
-    // spokes so you can see it turn
-    for (let i = 0; i < 5; i++) add(new THREE.BoxGeometry(0.01, 0.03, 0.34), grey, sx * 0.137, 0, 0, i / 5 * Math.PI, 0, 0, w);
-    add(new THREE.BoxGeometry(0.2, 0.22, 0.015), blk, x, 0.3, z - sx * 0 - 0.42);   // mud flap
-  }
-  return g;
-}
 
 // a little kid (Harry's): a body, head, hair (a ponytail if she has one), legs that walk, an arm to hold hands
 function kidMesh(top = 0xff6fa8, hairCol = 0x6a3a1a, pony = true, sc = 1) {
