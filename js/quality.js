@@ -438,6 +438,7 @@ function updateBlobs() {
 // Standard materials (metal tabs, bottles) get the blurred one; the level's shiny Phong (steel, chrome) and see-through
 // glass get a faint sheen of the cube. The Lambert look everywhere else is left as it is (no env on it).
 let ENV = null;
+export const envTex = () => ENV && ENV.pmrem;      // (the guns' material uses it at full strength: js/weapons/mat.js)
 function makeEnv(renderer, scene) {
   if (!ENV) {
     const cube = new THREE.WebGLCubeRenderTarget(64, { type: THREE.UnsignedByteType }); cube.texture.userData.keep = true;

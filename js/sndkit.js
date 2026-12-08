@@ -10,6 +10,8 @@ import { part, merge, vcLambert, vcPhong, box, cyl, sph } from './geo.js';
 import { itemParts } from './foods.js';
 import { REAL, REAL_BUILD, grenadeParts } from './sndreal.js';
 import { lumpy, paint, noise } from './foodmodels.js';
+import { hasWpn, wpnModel, wpnGeos, addNodes, lodWatch, legacyNodes, HOLD, weaponPreview } from './weapons/asset.js';
+import { wpnMaterial } from './weapons/mat.js';
 
 // ------------------------------------------------------------------ the guns
 // everyone's health: 150 (a fight's several hits: a rifle takes six to the body, or three to the head; a sniper two
@@ -349,7 +351,9 @@ applyGunStyle();
 const mg = (ps) => ps.length ? merge(ps) : null;
 // one gun's model: geometries for its parts and where things are on it (built once each)
 export function gunModel(id) {
-  const food = applyGunStyle(), ck = (food ? 'f:' : 'r:') + id; if (gunCache[ck]) return gunCache[ck]; const f = GUN_BUILD[id] || GUN_BUILD.ketchup, d0 = f(), d = food || !REAL_BUILD[id] ? d0 : { ...d0, ...REAL_BUILD[id](d0) }; if (d !== d0) { if (!d.mag.length && d0.mag.length) B(d.mag, 0.02, 0.03, 0.05, 0xb22222, d0.magAt[0], d0.magAt[1], d0.magAt[2]); if (!d.act.length && d0.act.length) B(d.act, 0.012, 0.012, 0.03, 0x26282c, 0, (d0.sight || [0, 0.05])[1] - 0.03, 0.02); }      // (a part the reload moves that the real one hadn't got: a plain one)
+  const food = applyGunStyle(), ck = (food ? 'f:' : 'r:') + id; if (gunCache[ck]) return gunCache[ck];
+  if (!food && hasWpn(id)) return (gunCache[ck] = wpnModel(id));      // (the real guns: the weapon-asset system, js/weapons)
+  const f = GUN_BUILD[id] || GUN_BUILD.ketchup, d0 = f(), d = food || !REAL_BUILD[id] ? d0 : { ...d0, ...REAL_BUILD[id](d0) }; if (d !== d0) { if (!d.mag.length && d0.mag.length) B(d.mag, 0.02, 0.03, 0.05, 0xb22222, d0.magAt[0], d0.magAt[1], d0.magAt[2]); if (!d.act.length && d0.act.length) B(d.act, 0.012, 0.012, 0.03, 0x26282c, 0, (d0.sight || [0, 0.05])[1] - 0.03, 0.02); }      // (a part the reload moves that the real one hadn't got: a plain one)
   // (finishing touches on every gun: the pins through the receiver either side of the ejection port, a steel crown at
   // the muzzle, a sling loop under the back; part of the same merged body, so no extra draws)
   if (d.eject && d.muzzle && d.body) { const [ex, ey, ez] = d.eject, w = Math.max(0.012, Math.abs(ex)) * 2 + 0.004, [mx, my, mz] = d.muzzle, ZR = [0, 0, Math.PI / 2];
@@ -358,29 +362,54 @@ export function gunModel(id) {
     if (d.len > 0.4) T(d.body, 0.008, 0.0018, 0x2a2c30, 0, ey - 0.06, ez + 0.12, [0, Math.PI / 2, 0]); }
   const geos = { body: mg(d.body), mag: mg(d.mag), act: mg(d.act), spin: mg(d.spin) }; geos.body.computeBoundingBox();
   const V = (a) => a ? new THREE.Vector3(...a) : null, bb = geos.body.boundingBox;
-  return (gunCache[ck] = { geos, muzzle: V(d.muzzle), eject: V(d.eject), sight: V(d.sight), fore: V(d.fore), magAt: V(d.magAt), magDir: V(d.magDir).normalize(), act: d.actK, actLen: d.actLen, actAt: V(d.actAt), cylAt: V(d.cylAt), spinAt: V(d.spinAt),
-    hideMag: !!d.hideMag, shell: !!d.shell, len: d.len, rear: bb.max.z, front: bb.min.z });
+  const M = { geos, muzzle: V(d.muzzle), eject: V(d.eject), sight: V(d.sight), fore: V(d.fore), magAt: V(d.magAt), magDir: V(d.magDir).normalize(), act: d.actK, actLen: d.actLen, actAt: V(d.actAt), cylAt: V(d.cylAt), spinAt: V(d.spinAt),
+    hideMag: !!d.hideMag, shell: !!d.shell, len: d.len, rear: bb.max.z, front: bb.min.z, hold: HOLD(id) };
+  M.nodes = legacyNodes(M); return (gunCache[ck] = M);
 }
 // a gun as a thing in the world: a Group of its parts (named body, mag, act, spin) so it can be taken apart.
 // Shiny (the Phong vertex-colour material the game already has)
 // (a tighter, brighter highlight than the shared vcPhong: the same program, so no new shader)
 const GUN_MAT = new THREE.MeshPhongMaterial({ vertexColors: true, shininess: 70, specular: 0x5a5e66 });
+// The parts are meshes named part_body, part_mag, part_act, part_spin (userData.parts); the named attachment nodes
+// (grip_R, grip_L, hand_L, muzzle, eject, sight, mag, stock: js/weapons/asset.js) are Object3Ds on it (userData.nodes).
+// The real guns are drawn in the weapons' own material (js/weapons/mat.js) and change their level of detail by distance
 export function newGun(id) {
-  const m = gunModel(id), g = new THREE.Group(); g.name = 'gun ' + id;
-  const add = (k, geo) => { if (!geo) return null; const ms = new THREE.Mesh(geo, GUN_MAT); ms.name = k; g.add(ms); return ms; };
-  add('body', m.geos.body);
+  const m = gunModel(id), g = new THREE.Group(); g.name = 'gun ' + id; const mat = m.pbr ? wpnMaterial() : GUN_MAT;
+  const add = (k, geo) => { if (!geo) return null; const ms = new THREE.Mesh(geo, mat); ms.name = 'part_' + k; g.add(ms); return ms; };
+  const body = add('body', m.geos.body);
   // (the parts that turn are built round their own middle so they turn on the spot)
   const mag = add('mag', m.geos.mag), act = add('act', m.geos.act), spin = add('spin', m.geos.spin);
   if (spin && m.spinAt) spin.position.copy(m.spinAt);
-  const piv = act && (m.act === 'cyl' ? m.cylAt : m.act === 'bolt' ? m.actAt : null); if (piv) { act.geometry = m.pivGeo || (m.pivGeo = act.geometry.clone().translate(-piv.x, -piv.y, -piv.z)); act.position.copy(piv); }
+  const piv = act && (m.act === 'cyl' ? m.cylAt : m.act === 'bolt' ? m.actAt : null); if (piv) { if (!m.pbr) act.geometry = m.pivGeo || (m.pivGeo = act.geometry.clone().translate(-piv.x, -piv.y, -piv.z)); act.position.copy(piv); }
   if (mag && m.hideMag) mag.visible = false;
-  g.userData = { gun: id, food: foodGuns(), muzzle: m.muzzle, eject: m.eject, sight: m.sight, fore: m.fore, model: m, parts: { body: g.getObjectByName('body'), mag, act, spin }, rest: { mag: mag ? mag.position.clone() : null, act: act ? act.position.clone() : null } };
+  g.userData = { gun: id, food: foodGuns(), muzzle: m.muzzle, eject: m.eject, sight: m.sight, fore: m.fore, model: m, parts: { body, mag, act, spin }, rest: { mag: mag ? mag.position.clone() : null, act: act ? act.position.clone() : null }, lod: 0 };
+  g.userData.nodes = addNodes(g, m); if (m.pbr && body) lodWatch(g, body);
   return g;
+}
+// FOR THE SHOP (and anything else that shows a gun off): gunPreview(id) is the gun's own model, centred on the origin
+// ({ object, gun, size, radius, dispose }: js/weapons/asset.js weaponPreview); weaponInfo(id) is everything about it, read
+// from GUNS (the stats with their units, and a 0..1 bar for each against the best gun at it) and its model (the real
+// gun's name, how it's held, its size and triangles). Nothing here changes a gun
+export const gunPreview = (id) => weaponPreview(id, newGun);
+const SPEC = [      // [key, label, unit, from a gun, bigger is better]
+  ['dmg', 'DAMAGE', 'HP a hit', G => G.dmg * (G.pellets || 1), 1], ['rpm', 'FIRE RATE', 'rounds/min', G => Math.round(60 / G.rate), 1],
+  ['dps', 'DAMAGE PER SECOND', 'HP/s', G => Math.round(G.dmg * (G.pellets || 1) / G.rate), 1], ['range', 'RANGE', 'm', G => G.range, 1],
+  ['acc', 'ACCURACY (AIMED)', 'mrad wobble', G => +(G.ads * 1000).toFixed(1), 0], ['hip', 'ACCURACY (HIP)', 'mrad wobble', G => +(G.spread * 1000).toFixed(1), 0],
+  ['kick', 'RECOIL', 'deg a shot', G => +(G.kick * 180 / Math.PI).toFixed(2), 0], ['mag', 'MAGAZINE', 'rounds', G => G.mag, 1],
+  ['reload', 'RELOAD', 's', G => G.reload, 0], ['move', 'MOBILITY', 'x walking speed', G => G.move, 1], ['draw', 'DRAW', 's', G => G.draw, 0]];
+export function weaponInfo(id) {
+  const G = GUN[id]; if (!G) return null; const m = gunModel(id), W = hasWpn(id) && !foodGuns(), g0 = W ? wpnGeos(id, 0) : null;
+  const stats = SPEC.map(([key, label, unit, f, up]) => { const v = f(G), all = GUNS.map(f).filter(x => isFinite(x) && x > 0), lo = Math.min(...all), hi = Math.max(...all);
+    return { key, label, value: v, unit, bar: hi > lo && v > 0 ? +(up ? v / hi : lo / v).toFixed(3) : 1 }; });
+  const bb = m.geos.body.boundingBox || (m.geos.body.computeBoundingBox(), m.geos.body.boundingBox);
+  return { id, name: G.name, kind: G.kind, type: G.type, icon: G.icon, slot: G.slot, cost: G.cost, killReward: G.kill, line: G.line, modes: G.modes.slice(), reserve: G.reserve,
+    pellets: G.pellets || 1, falloff: { from: G.fall[0], to: G.fall[1], min: G.fall[2] }, headshot: G.hs, legs: G.limb, pen: ['none', 'thin walls', 'most walls'][G.pen || 0],
+    scope: !!G.scope, zoom: G.zoom, stats, hold: m.hold, real: W, sizeMM: bb ? [bb.max.x - bb.min.x, bb.max.y - bb.min.y, bb.max.z - bb.min.z].map(v => Math.round(v * 1000)) : null, tris: g0 ? g0.tris : null };
 }
 // the shop's picture of a real gun: its own model, side on (every triangle, nearest last, lit from above)
 function modelArt(g, id, x, y, w, h) {
-  const M = gunModel(id), tris = [], v = [new THREE.Vector3(), new THREE.Vector3(), new THREE.Vector3()], n = new THREE.Vector3(), e1 = new THREE.Vector3(), e2 = new THREE.Vector3();
-  for (const [geo, off] of [[M.geos.body, null], [M.geos.mag, null], [M.geos.act, null], [M.geos.spin, M.spinAt]]) { if (!geo) continue; const P = geo.attributes.position, Cc = geo.attributes.color, I = geo.index; if (!P || !P.array) continue;
+  const M0 = gunModel(id), M = M0.pbr ? { geos: M0.lodGeos(1), spinAt: M0.spinAt, actPiv: M0.act === 'cyl' ? M0.cylAt : M0.act === 'bolt' ? M0.actAt : null } : M0, tris = [], v = [new THREE.Vector3(), new THREE.Vector3(), new THREE.Vector3()], n = new THREE.Vector3(), e1 = new THREE.Vector3(), e2 = new THREE.Vector3();
+  for (const [geo, off] of [[M.geos.body, null], [M.geos.mag, null], [M.geos.act, M.actPiv || null], [M.geos.spin, M.spinAt]]) { if (!geo) continue; const P = geo.attributes.position, Cc = geo.attributes.color, I = geo.index; if (!P || !P.array) continue;
     const cnt = I ? I.count : P.count; for (let t = 0; t < cnt; t += 3) { let r = 0, gg = 0, b = 0; for (let k = 0; k < 3; k++) { const i = I ? I.getX(t + k) : t + k; v[k].set(P.getX(i), P.getY(i), P.getZ(i)); if (off) v[k].add(off); if (Cc) { r += Cc.getX(i); gg += Cc.getY(i); b += Cc.getZ(i); } }
       n.crossVectors(e1.subVectors(v[1], v[0]), e2.subVectors(v[2], v[0])).normalize(); const L = 0.5 + 0.5 * Math.max(0, n.y * 0.7 + Math.abs(n.x) * 0.5), c = (q) => Math.round(255 * Math.min(1, Math.pow(Math.max(0, q / 3), 1 / 2.2) * L));
       tris.push([(v[0].x + v[1].x + v[2].x) / 3, v[0].z, -v[0].y, v[1].z, -v[1].y, v[2].z, -v[2].y, `rgb(${c(r)},${c(gg)},${c(b)})`]); } }

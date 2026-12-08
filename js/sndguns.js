@@ -14,6 +14,7 @@ import { track } from './awards.js';
 import { SQUAD } from './squad.js';
 import { GUN, GUNS, FREE_GUN, falloff, newGun, gunModel, foodGuns, handGeos, beanShellGeo, pliersGeo, bombGeo, flashGeo, flashTexture, projGeo } from './sndkit.js';
 import { vcLambert, vcPhong } from './geo.js';
+import { poseGun } from './weapons/anim.js';
 
 const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
 const r2 = (v) => Math.round(v * 100) / 100;
@@ -349,33 +350,9 @@ export const GUNSYS = {
     const m = new THREE.Mesh(fGeo, flashMat); m.name = 'flash'; m.visible = false; m.frustumCulled = false; m.renderOrder = 6; return m; },
   vmFlash() { const f = (this.vm && this.vm.visible && this.vm.userData.flash) || (this.vrGun && this.vrGun.visible && this.vrGun.getObjectByName('flash')); if (!f) return; this.flashT = this.clock; },
   // where everything is on the gun this frame: the magazine, the moving part, the spinning barrels (and for the view
-  // model: where your other hand is, the gun's tilt for a reload). Shared by the view model, the headset and everyone else's
-  poseParts(gun, G, st) {
-    const U = gun.userData, M = U.model, P = U.parts, t = this.clock, out = { tilt: 0, roll: 0, lift: 0, hand: null, shell: false, magOff: 0 };
-    if (P.mag) { P.mag.position.copy(U.rest.mag); P.mag.rotation.set(0, 0, 0); P.mag.visible = !M.hideMag; }
-    if (P.act) { P.act.position.copy(U.rest.act); P.act.rotation.set(0, 0, 0); }
-    const rl = st.rl, f = rl ? clamp((t - rl.t0) / rl.T, 0, 1) : 0, mo = M.magDir;
-    if (rl && rl.k === 'shell') { const pre = rl.pre / rl.T, endS = (rl.pre + rl.n * rl.per) / rl.T; out.tilt = span(f, 0, pre) * (1 - span(f, endS, 1)); out.roll = -out.tilt * 0.5;
-      if (f > pre && f < endS) { const per = rl.per / rl.T, u = ((f - pre) % per) / per; out.shell = u < 0.75; out.hand = [M.magAt.x + 0.01, M.magAt.y - 0.14 * (1 - span(u, 0.1, 0.55)) + 0.02 * span(u, 0.55, 0.75), M.magAt.z + 0.02]; }
-      const pf = bump(f, endS, 1); if (P.act) P.act.position.z += pf * M.actLen; if (pf > 0) out.hand = [M.fore.x, M.fore.y, M.fore.z + pf * M.actLen]; }
-    else if (rl && rl.k === 'cyl') { const sw = span(f, 0.06, 0.18) * (1 - span(f, 0.72, 0.84)); out.tilt = sw * 0.6; out.lift = bump(f, 0.18, 0.34) * 0.5;
-      if (P.act) { P.act.position.x -= sw * M.actLen; P.act.rotation.z = sw * 1.1; }
-      const ld = span(f, 0.36, 0.6), on = f > 0.34 && f < 0.66; if (P.mag) { P.mag.visible = on; P.mag.position.set(M.cylAt.x - sw * M.actLen - 0.12 * (1 - ld), M.cylAt.y - 0.18 * (1 - ld), M.cylAt.z + 0.06); }
-      out.hand = on ? [P.mag.position.x, P.mag.position.y - 0.02, P.mag.position.z + 0.03] : f > 0.1 && f < 0.9 ? [M.cylAt.x - 0.06, M.cylAt.y - 0.06, M.cylAt.z + 0.04] : null; }
-    else if (rl) { out.tilt = span(f, 0, 0.14) * (1 - span(f, 0.86, 1)); out.roll = out.tilt * (rl.k === 'box' ? -0.3 : 0.6);
-      const outK = span(f, 0.22, 0.4), inK = span(f, 0.58, 0.76), d = f < 0.5 ? outK : 1 - inK; out.magOff = d;
-      if (P.mag) { P.mag.position.addScaledVector(mo, d * 0.28); P.mag.visible = !(f > 0.42 && f < 0.56); }
-      out.hand = f < 0.15 ? null : f < 0.42 ? [M.magAt.x + mo.x * d * 0.28, M.magAt.y + mo.y * d * 0.28, M.magAt.z + mo.z * d * 0.28] : f < 0.56 ? [M.magAt.x, M.magAt.y - 0.35, M.magAt.z + 0.05] : f < 0.8 ? [M.magAt.x + mo.x * d * 0.28, M.magAt.y + mo.y * d * 0.28, M.magAt.z + mo.z * d * 0.28] : null;
-      const rk = bump(f, 0.8, 0.94); if (P.act && rl.k !== 'box') { if (M.act === 'bolt') { P.act.rotation.z = span(f, 0.8, 0.84) * (1 - span(f, 0.9, 0.94)) * 1.1; P.act.position.z += bump(f, 0.83, 0.91) * M.actLen; } else P.act.position.z += rk * M.actLen; }
-      if (rk > 0 && M.act !== 'none') out.hand = [M.actAt ? M.actAt.x + 0.03 : M.fore.x, (M.actAt ? M.actAt.y : M.fore.y), (M.actAt ? M.actAt.z : M.fore.z) + rk * M.actLen]; }
-    // between shots: the pump, the bolt, a pistol's slide blowing back
-    const cy = st.cyc; if (cy && P.act && !rl) { const k = clamp((t - cy.t0) / cy.T, 0, 1);
-      if (cy.k === 'pump') { const b = bump(k, 0.15, 0.9); P.act.position.z += b * M.actLen; out.hand = [M.fore.x, M.fore.y, M.fore.z + b * M.actLen]; }
-      else { P.act.rotation.z = span(k, 0.05, 0.25) * (1 - span(k, 0.75, 0.95)) * 1.1; P.act.position.z += bump(k, 0.22, 0.78) * M.actLen; out.hand = k > 0.05 && k < 0.95 ? [M.actAt.x + 0.04, M.actAt.y, M.actAt.z + bump(k, 0.22, 0.78) * M.actLen] : null; } }
-    if (P.act && M.act === 'slide' && !rl) { const k = (t - (st.lastShot || -9)) / 0.07; if (k >= 0 && k < 1) P.act.position.z += (1 - k) * M.actLen; if (st.mag === 0 && !rl) P.act.position.z += M.actLen; }      // (slide locked back when it's empty)
-    if (P.spin) P.spin.rotation.z += (st.spinK || 0) * 0.66;
-    return out;
-  },
+  // model: where your other hand is, the gun's tilt for a reload). Shared by the view model, the headset and everyone
+  // else's. The gun's own animation (js/weapons/anim.js): it also moves the gun's hand_L node
+  poseParts(gun, G, st) { return poseGun(gun, G, st, this.clock); },
   poseVM(dt, G, scoped, acting) {
     const U = this.vm.userData, g = U.g, t = this.clock, my = this.my, P = this.g.player, M = g.userData.model, cam = this.g.camera;
     const V = window.__vm || {}, asp = cam.aspect || 1, por = asp < 1, sc = V.sc || (por ? 0.62 : 0.72), k = smooth(my.adsK);

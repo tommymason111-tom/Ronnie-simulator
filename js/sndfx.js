@@ -5,7 +5,10 @@
 // off. All pooled: a few instanced meshes and a handful of reused ones, made once, so nothing's built mid-round.
 import * as THREE from 'three';
 import { sfx } from './audio.js';
-import { casingGeo, splatTexture, flashGeo, flashTexture, GUN, SDW } from './sndkit.js';
+import { casingGeo, splatTexture, flashGeo, flashTexture, GUN, GUNS, SDW } from './sndkit.js';
+import { weaponWarmProbe, setWeaponEnv } from './weapons/mat.js';
+import { prebuildAll } from './weapons/asset.js';
+import { envTex } from './quality.js';
 
 const N_BITS = 220, N_MARKS = 120, N_CASES = 48, N_TR = 28, N_FL = 8;
 const _eu = new THREE.Euler(), _m = new THREE.Matrix4(), _q = new THREE.Quaternion(), _q2 = new THREE.Quaternion(), _v = new THREE.Vector3(), _s = new THREE.Vector3(), _z = new THREE.Vector3(0, 0, 1), _c = new THREE.Color();
@@ -19,6 +22,9 @@ const smokeTex = () => softTex((g, c) => { for (let i = 0; i < 7; i++) { const x
 export const FX = {
   initFx() {
     const grp = this.grp;
+    // the guns' material (js/weapons): the level's reflections at full strength, its shader built while the level loads, and
+    // every gun's model made in the page's quiet moments (nobody's first sight of a gun builds it mid-round)
+    setWeaponEnv(envTex(), 1); grp.add(weaponWarmProbe()); prebuildAll(GUNS.map(G => G.id));
     // the bits (a puff when a shot lands, a burst when someone's hit or goes down): one instanced mesh, coloured each
     this.bitM = new THREE.InstancedMesh(new THREE.OctahedronGeometry(0.028), new THREE.MeshBasicMaterial({ color: 0xffffff }), N_BITS); this.bitM.count = 0; this.bitM.frustumCulled = false; this.bitM.name = 'sd bits'; this.bitM.setColorAt(0, _c.set(1, 1, 1)); grp.add(this.bitM); this.bits = [];
     // the marks on the walls and floor: one instanced mesh of splats, the oldest painted over first
