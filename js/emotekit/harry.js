@@ -8,6 +8,8 @@
 import * as THREE from 'three';
 import { mergeGeometries, mergeVertices } from 'three/addons/utils/BufferGeometryUtils.js';
 import { folk } from './folk.js';
+import * as K from './kitb.js';      // (legs and arms worked back from where the feet and hands go: the date's stroll)
+import { handFrame, late } from './kitc.js';
 import { nearRoom, boxGrid, hit, anyHit, clearRun, level, floorAt, walkField, pathLen, alongPath, pathAt, angLerp } from './space.js';
 export { pathLen, alongPath };
 export { pathAt, angLerp };
@@ -530,4 +532,144 @@ export function ballFlight(ball, tau, at, rel, relQ, fy = 0) {      // (fy: the 
   const k = Math.min(1, (tau - 0.97) / 0.95), e = 1 - (1 - k) ** 2, wob = Math.sin(e * 14) * 0.12 * (1 - k);
   q.setFromAxisAngle(long2, (e * rollLen) / (BALL.R * S)).premultiply(_bq.setFromAxisAngle(rollDir, wob)).multiply(qEnd2);
   p.copy(B2).lerp(B3, e); p.y = fy + support(q) * S;
+}
+
+// ---------------------------------------------------------------- ON A DATE (emotes.js date)
+// His date is his little girl, dressed up: she peeks out from behind his legs, runs round to his side and takes his
+// hand, and they go for a slow stroll side by side, in step: a few steps out, a turn round together (facing each other
+// halfway, swapping hands), and back to where they started, her looking up at him and him down at her, hearts floating
+// up between them. Then she lets go and runs round behind him to hide again as he turns back round, a hand on his
+// heart. Every foot stays where it lands (legs worked back from the feet: kitb.js legTo); his body really goes there
+// and back (ragdoll shiftZ); her hand is put in his after his has moved each frame (kitc.js late), so they really hold.
+// All of it from the emote's clock and where he stood: the same at any frame rate, and for everyone in a room.
+// Planned as it starts: which side she walks on (his left, or his right if that's blocked) and how far (less, or on
+// the spot, if anything's in the way or the floor isn't level).
+// Times: [start, end, steps]. Distances in his own frame per 1.68m of body (x his left, z ahead).
+export const DATE = { S: 0.5, D: 0.75, out: [1.8, 3.05, 3], turn: [3.05, 3.85, 3], back: [3.85, 5.1, 3], spin: [5.1, 5.6, 2], hold1: [1.45, 1.8, 3.1, 3.3], hold2: [3.55, 3.8, 5.0, 5.2] };
+export const DATE_FIST = [0, -0.03, -0.075];      // (the middle of his closed hand, in the hand's frame: hers goes there)
+const _dY = new THREE.Vector3(0, 1, 0), _dX = new THREE.Vector3(1, 0, 0), _dq = new THREE.Quaternion(), _dq2 = new THREE.Quaternion(), _dv = new THREE.Vector3(), _dv2 = new THREE.Vector3(), _dG = new THREE.Vector3();
+// a limb's part turned round with him: its bone pointing where it points now, but twisted round by his turn (h), not
+// left facing the way he started (a plain aim turns a bone the least way there: a leg pointing down would stay facing
+// forwards with him turned round)
+const _tq = new THREE.Quaternion(), _tv = new THREE.Vector3(), _tw = new THREE.Vector3();
+function dTwist(r, name, h) { const d = r.parts[name].def.dir, v = _tv.copy(d).applyQuaternion(r.pose[name]).applyAxisAngle(_dY, -h).normalize(); r.pose[name].setFromUnitVectors(d, v).premultiply(_tq.setFromAxisAngle(_dY, h)); }
+// a leg with its ankle exactly on `want` (world): legTo aims along the bone, and the ankle sits a little off it, so the
+// miss is measured and taken off, twice
+function dLeg(em, S, want, pole, bob, h) { const r = em.c.rag, ld = r.parts['lLeg' + S].def, tg = _tw.copy(want), knee = new THREE.Vector3();
+  for (let it = 0; it < 3; it++) { K.legTo(em, S, tg, pole, bob, 1); dTwist(r, 'uLeg' + S, h); dTwist(r, 'lLeg' + S, h); if (it === 2) break;
+    K.kneeFK(em, S, bob, knee); const ank = K.ankleRest(em, S).clone().sub(ld.a).applyQuaternion(_tq.setFromAxisAngle(_dY, r.yaw).multiply(r.pose['lLeg' + S])).add(knee);
+    tg.add(_tv.copy(want).sub(ank)); } }
+const dRamp = (t, a, b) => smooth((t - a) / (b - a)), dHold = (t, k) => dRamp(t, k[0], k[1]) * (1 - dRamp(t, k[2], k[3]));
+// where he is ([x, z, his turn]) and where she is, while they walk
+function dateHim(st, t) { const D = st.D, P = Math.PI * st.sd, [o0, o1] = DATE.out, [r0, r1] = DATE.turn, [b0, b1] = DATE.back, [s0, s1] = DATE.spin;
+  if (t < r0) return [0, D * smooth((t - o0) / (o1 - o0)), 0];
+  if (t < b0) return [0, D, P * smooth((t - r0) / (r1 - r0))];
+  if (t < s0) return [0, D * (1 - smooth((t - b0) / (b1 - b0))), P];
+  return [0, 0, P * (1 + smooth((t - s0) / (s1 - s0)))]; }
+function dateHer(st, t) { const D = st.D, x = st.sd * st.S, [o0, o1] = DATE.out, [r0, r1] = DATE.turn, [b0, b1] = DATE.back;
+  if (t < r0) return [x, D * smooth((t - o0) / (o1 - o0)), 0];
+  if (t < b0) return [x, D, -Math.PI * st.sd * smooth((t - r0) / (r1 - r0))];
+  return [x, D * (1 - smooth((t - b0) / (b1 - b0))), -Math.PI * st.sd]; }
+// every step: which foot, when it lifts and lands, and where (its spot under the body half a step after it lands).
+// start: where the feet really were as it began (the last step of each puts it back there: no shuffle as it ends)
+function dateSteps(st, track, rest, segs, start = null) {
+  const spot = (S, tau) => { const p = track(st, tau), h = p[2], [w, z0] = rest[S], c = Math.cos(h), s = Math.sin(h); return [p[0] + w * c + z0 * s, p[1] - w * s + z0 * c, h]; };
+  const init = start || { L: spot('L', 0), R: spot('R', 0) }, steps = [];
+  for (const [t0, t1, n, first] of segs) { const T = (t1 - t0) / n;
+    for (let k = 0; k < n; k++) { const S = (k % 2 === 0) === (first === 'L') ? 'L' : 'R', b = t0 + (k + 1) * T; steps.push({ S, a: t0 + (k + 0.08) * T, b, to: spot(S, Math.min(t1, b + T / 2)) }); } }
+  if (start) for (const S of ['L', 'R']) { const last = steps.filter(s => s.S === S).pop(); if (last) last.to = start[S]; }
+  return { init, steps };
+}
+// a foot at time t: [x, z, its turn, how high (0..1 of the lift)]
+function dateFoot(Fs, S, t, out) { let p = Fs.init[S];
+  for (const s of Fs.steps) { if (s.S !== S) continue; if (t >= s.b) { p = s.to; continue; }
+    if (t > s.a) { const u = (t - s.a) / (s.b - s.a), e = smooth(u); for (let j = 0; j < 3; j++) out[j] = p[j] + (s.to[j] - p[j]) * e; out[3] = Math.sin(Math.PI * u); return out; } break; }
+  out[0] = p[0]; out[1] = p[1]; out[2] = p[2]; out[3] = 0; return out; }
+// room to walk: the strip they cover (both of them, her hiding place behind him included) clear and level
+export function datePlan(room, x, z, yaw, kH) {
+  const fits = (sd, D) => { if (!room) return true; const xa = -sd * 0.3, xb = sd * (DATE.S + 0.28), z0 = -0.45, z1 = D + 0.35, s = Math.sin(yaw), c = Math.cos(yaw);
+    const lx = (xa + xb) / 2 * kH, lz = (z0 + z1) / 2 * kH, cx = x + lx * c + lz * s, cz = z - lx * s + lz * c, hl = (z1 - z0) / 2 * kH, hw = Math.abs(xb - xa) / 2 * kH;
+    return !anyHit(room, cx, cz, yaw, hl, hw, 0.08, 1.9) && level(cx, cz, yaw, hl, hw, floorAt(x, z), 0.03); };
+  for (const D of [DATE.D, 0.5, 0.3, 0]) for (const sd of [1, -1]) if (fits(sd, D)) return { sd, D };
+  return { sd: 1, D: 0 };
+}
+const DATE_IN = [[0.07, -0.3], [0.24, -0.3], [0.42, -0.22], [DATE.S, -0.07], [DATE.S, 0]], DATE_OFF = [[DATE.S, 0], [DATE.S - 0.04, -0.22], [0.3, -0.37], [0.07, -0.3]];
+export function date(em, t) {
+  const r = em.c.rag, P = r.pose, kH = em.kH, fy = K.floorY(r.root.x, r.root.z);
+  const girl = em.prop('girl', () => person(DAUGHTER)), F = girl.userData.folk;
+  let st = em.hst; if (!st || st.id !== 'date' || t < st.t || st.marks !== em.marks) st = em.hst = { id: 'date', marks: em.marks, S: DATE.S, ...datePlan(em.warm ? null : em.c.room, r.root.x, r.root.z, r.yaw, kH) };
+  const sd = st.sd, I = sd > 0 ? 'L' : 'R', O = sd > 0 ? 'R' : 'L';      // (his hand on her side as they set off; the other)
+  if (!st.H) { const ar = (S) => { const a = K.ankleRest(em, S); return [a.x / kH, a.z / kH]; }, gr = (S) => [F.J['foot' + S].x / kH, F.J['foot' + S].z / kH];
+    // (his feet where they really are as it starts, in his own frame: the walk sets off from there and ends there)
+    const now = {}, ys = {}, sy0 = Math.sin(r.yaw), cy0 = Math.cos(r.yaw);
+    for (const S of ['L', 'R']) { const a = r.pos('lLeg' + S, new THREE.Vector3()).add(K.ankleRest(em, S).clone().sub(r.parts['lLeg' + S].def.center).applyQuaternion(r.partQuat('lLeg' + S, _dq)));
+      const dx = a.x - r.root.x, dz = a.z - r.root.z, lx = (dx * cy0 - dz * sy0) / kH, lz = (dx * sy0 + dz * cy0) / kH, ok = Math.abs(lx) < 0.3 && Math.abs(lz) < 0.3;
+      now[S] = ok ? [lx, lz, 0] : [ar(S)[0], ar(S)[1], 0]; ys[S] = ok ? THREE.MathUtils.clamp(a.y - fy, 0.02, 0.12) : K.ankleRest(em, S).y; }
+    st.ankY = ys; st.bob0 = r.bob || 0;
+    st.H = dateSteps(st, dateHim, { L: ar('L'), R: ar('R') }, [[...DATE.out, O], [...DATE.turn, I], [...DATE.back, O], [...DATE.spin, I]], em.warm ? null : now);
+    st.G = dateSteps(st, dateHer, { L: gr('L'), R: gr('R') }, [[...DATE.out, O], [...DATE.turn, O], [...DATE.back, O]]); }
+  st.t = t;
+  // HIM: where he's got to and which way he's facing (h)
+  const [hx, hz, h] = dateHim(st, t), ch = Math.cos(h), sh = Math.sin(h), rot = (v) => [v[0] * ch + v[2] * sh, v[1], -v[0] * sh + v[2] * ch];
+  const HW = (x, y, z, out = new THREE.Vector3()) => em.L(hx + x * ch + z * sh, 0, hz - x * sh + z * ch, out).setY(fy + y);      // (his frame as he is now; y in metres)
+  const mv = dRamp(t, 1.75, 1.95) * (1 - dRamp(t, 5.5, 5.65)), fL = dateFoot(st.H, 'L', t, [0, 0, 0, 0]), fR = dateFoot(st.H, 'R', t, [0, 0, 0, 0]);
+  // (his hips: down a touch as he walks, up a touch as a foot passes; and back up by whatever the standing legs underneath
+  // have lowered them, finding his feet left behind as his body moves off: gait.js)
+  if (t < DATE.out[0]) st.bob0 = r.bob || 0;
+  const bob = kH * mv * (-0.022 + 0.01 * Math.max(fL[3], fR[3])) + (em.warm ? 0 : st.bob0 - (r.bob || 0));
+  if (!em.warm) { r.shiftZ = hz * kH; em.at(t, 0, 'dsz', () => em.onStop(() => { r.shiftZ = 0; })); }
+  const lean = 0.05 * mv + 0.05 * dHold(t, DATE.hold1) * (1 - mv);
+  P.pelvis.setFromAxisAngle(_dY, h); P.chest.setFromAxisAngle(_dY, h).multiply(_dq.setFromAxisAngle(_dX, lean));
+  for (const [S, f, sx] of [['L', fL, 1], ['R', fR, -1]]) {
+    dLeg(em, S, em.L(f[0], 0, f[1], _dv).setY(fy + st.ankY[S] + 0.07 * kH * f[3]), K.dirW(em, Math.sin(f[2]), 0, Math.cos(f[2]), _dv2), bob, h);
+    K.flatFoot(em, S, f[2] + sx * 0.06, 1); }
+  // his arms: hanging, swinging with the walk (each against the other leg), the one on her side holding her hand
+  const hold = { [I]: dHold(t, DATE.hold1), [O]: dHold(t, DATE.hold2) }, heart = dRamp(t, 5.15, 5.5), out = { hand: {}, along: {}, back: {}, bob };
+  for (const [S, sx, f] of [['L', 1, fR], ['R', -1, fL]]) { const as = THREE.MathUtils.clamp(((f[0] - hx) * sh + (f[1] - hz) * ch) * 1.4, -0.3, 0.3) * mv;
+    r.aim('uArm' + S, ...rot([sx * 0.12, -Math.cos(as), Math.sin(as)])); r.aim('lArm' + S, ...rot([sx * 0.08, -Math.cos(as + 0.25), Math.sin(as + 0.25)]));
+    const k = hold[S]; out.hand[S] = 'open';
+    if (k > 0.001) { const al = rot([sx * 0.25, -0.8, 0.45]), bk = rot([-sx * 0.9, -0.1, 0.35]);
+      K.reach(em, S, HW(sx * 0.27, 0.74 * kH, 0.04), DATE_FIST, al, bk, K.dirW(em, ...rot([sx * 0.6, -0.3, -0.6]), _dv2), k, bob);
+      if (k > 0.3) { out.hand[S] = 'grip'; out.along[S] = al; out.back[S] = bk; } } }
+  if (heart > 0.001) K.armTo(em, 'L', HW(0.05, 1.27 * kH, 0.17), K.dirW(em, ...rot([0.6, -0.6, -0.3]), _dv2), bob, heart);
+  for (const n of ['uArmL', 'lArmL', 'uArmR', 'lArmR']) dTwist(r, n, h);
+  if (heart > 0.5) out.hand.L = 'open';
+  // HER: hiding behind his legs, peeking out, running round to his side; walking beside him; running back to hide
+  let gx, gz, gyaw, mode = 'hide';
+  const cy = Math.cos(r.yaw), sy = Math.sin(r.yaw), pathDir = (pts, k) => { const a = pathAt(pts, Math.max(0, k - 0.02)), b = pathAt(pts, Math.min(1, k + 0.02)), dx = b[0] - a[0], dz = b[1] - a[1]; return Math.atan2(dx * cy + dz * sy, -dx * sy + dz * cy); };
+  const IN = DATE_IN.map(p => [p[0] * sd, p[1]]), OFF = DATE_OFF.map(p => [p[0] * sd, p[1]]), b1 = DATE.back[1];
+  if (t < 0.95) { gx = sd * 0.07; gz = -0.3; gyaw = r.yaw + sd * 0.5 * dRamp(t, 0.45, 0.8); mode = 'peek'; }
+  else if (t < 1.55) { const k = smooth((t - 0.95) / 0.6), p = pathAt(IN, k); gx = p[0]; gz = p[1]; gyaw = angLerp(pathDir(IN, k), r.yaw, dRamp(t, 1.38, 1.55)); mode = 'run'; }
+  else if (t < b1) { const p = dateHer(st, t); gx = p[0]; gz = p[1]; gyaw = r.yaw + p[2]; mode = 'walk'; }
+  else if (t < 5.75) { const k = smooth((t - b1) / (5.75 - b1)), p = pathAt(OFF, k); gx = p[0]; gz = p[1]; gyaw = angLerp(pathDir(OFF, k), r.yaw, dRamp(t, 5.6, 5.75)); mode = 'run'; }
+  else { gx = sd * 0.07; gz = -0.3; gyaw = r.yaw; }
+  const gmv = dRamp(t, 1.75, 1.95) * (1 - dRamp(t, 4.95, 5.1)), gL = dateFoot(st.G, 'L', t, [0, 0, 0, 0]), gR = dateFoot(st.G, 'R', t, [0, 0, 0, 0]);
+  em.L(gx, 0, gz, girl.position); girl.position.y = fy + (mode === 'walk' ? F.k * gmv * (-0.024 + 0.008 * Math.max(gL[3], gR[3])) : 0); girl.rotation.set(0, gyaw, 0);
+  if (mode === 'run') { F.reset(); F.walk(t * 2.6, 1.45); } else F.stand();
+  if (mode === 'peek' && t > 0.4) { const pk = dRamp(t, 0.45, 0.8) * (1 - dRamp(t, 0.85, 0.95)); F.turn('spine', 0, 0, -0.3 * pk * sd); F.turn('chest', 0, 0, -0.25 * pk * sd); }      // (leaning out to peek: her feet stay put)
+  if (mode === 'walk') { girl.updateMatrixWorld(true);
+    for (const [S, f, sx, fo] of [['L', gL, 1, gR], ['R', gR, -1, gL]]) {
+      const as = THREE.MathUtils.clamp(((fo[1] - gz) * Math.cos(gyaw - r.yaw) + (fo[0] - gx) * Math.sin(gyaw - r.yaw)) * 1.6, -0.35, 0.35) * gmv;      // (the free arm swings against the other leg)
+      F.aim('arm' + S, [sx * 0.1, -Math.cos(as), Math.sin(as)]); F.aim('fore' + S, [sx * 0.05, -Math.cos(as + 0.2), Math.sin(as + 0.2)]);
+      F.reachLeg(S, em.L(f[0], 0, f[1], _dv).setY(fy + F.J['foot' + S].y + 0.045 * F.k * f[3]), [0, 0, 1]);
+      F.b['foot' + S].quaternion.copy(F.acc('foot' + S, _dq).invert()).multiply(_dq2.setFromAxisAngle(_dY, r.yaw + f[2] - gyaw)); } }
+  if (t > 0.45) F.lookAt(em.c.headPos(new THREE.Vector3()), 1); F.done();
+  // her hand in his, put there once his has moved this frame: the middle of her palm on the middle of his closed hand
+  // (her right in his left as they set off, her on his left; the other way round on the way back)
+  const gHold = [[O, hold[I], I], [I, hold[O], O]];
+  if (!em.warm && (hold[I] > 0.01 || hold[O] > 0.01)) late(em, () => { if (!girl.parent) return;
+    for (const [gS, k, hS] of gHold) { if (k <= 0.01) continue;
+      const Fh = handFrame(em, hS), G = _dG.set(...DATE_FIST).multiplyScalar(Fh.s).applyQuaternion(Fh.q).add(Fh.wr), sh0 = F.toWorld(F.at('arm' + gS));
+      // (her hand carries straight on from her forearm, so her palm's middle is the end of a forearm that much longer)
+      const lf = F.len.fore; F.len.fore = lf + F.len.hand * 0.4; F.reachArm(gS, sh0.clone().add(_dv.set(0, -0.36 * F.k, 0)).lerp(G, k)); F.len.fore = lf; F.done(); } });
+  // him looking down at her (or after her)
+  const gh = F.toWorld(F.at('head')), hp = em.c.headPos(new THREE.Vector3()), d = gh.sub(hp), loc = d.clone().applyAxisAngle(_dY, -(r.yaw + h));
+  const yawH = THREE.MathUtils.clamp(Math.atan2(loc.x, loc.z), -1.1, 1.1) * dRamp(t, 0.3, 0.6), pitH = THREE.MathUtils.clamp(Math.atan2(-d.y, Math.hypot(d.x, d.z)), 0, 1.25) - lean;
+  P.head.setFromAxisAngle(_dY, h + yawH).multiply(_dq.setFromAxisAngle(_dX, Math.min(0.75, Math.max(0, pitH) * 0.8) * dRamp(t, 0.3, 0.7)));
+  // hearts floating up between them as they walk
+  for (let i = 0; i < 5; i++) { const s = em.prop('heart' + i, heartSprite), k = (((t - 2.2) * 0.42 + i / 5) % 1 + 1) % 1, vis = t > 2.2 + i * 0.18 && t < 5.4;
+    s.visible = vis; if (!vis) continue; em.L((hx + gx) / 2 + Math.sin(t * 1.7 + i * 2.1) * 0.1, 0, (hz + gz) / 2 + 0.05 + Math.cos(t + i) * 0.05, s.position); s.position.y = fy + 1.15 + k * 1.0;
+    s.scale.setScalar(0.11 * (1 - k * 0.45)); s.material.opacity = Math.min(1, (1 - k) * 2.5, k * 6); }
+  em.at(t, 0.6, 'a', () => em.say(' DATE NIGHT ')); em.at(t, 3.2, 'b', () => em.say('BEST DATE I\'VE HAD ALL YEAR'));
+  return out;
 }

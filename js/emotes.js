@@ -579,58 +579,8 @@ export class EmotePlayer {
   conversion(t) { return NOAH.conversion(this, t); }
 
   // ---- HARRY: ON A DATE. His date is his little girl, dressed up: she peeks out from behind his legs, runs round to his
-  // front, takes both his hands and steps up onto his feet, and they dance, swaying, stepping and turning slowly, her
-  // stood on his shoes looking up at him, him looking down at her; hearts float up between them. Then she hops off and
-  // runs back round behind him to hide again.
-  date(t) {
-    const r = this.c.rag, P = r.pose, kH = this.kH, w = this.w, fy = KC.floorY(this);      // (fy: the floor under them)
-    const girl = this.prop('girl', () => HK.person(HK.DAUGHTER)), F = girl.userData.folk;
-    const on = ramp(t, 2.0, 2.35) * (1 - ramp(t, 4.85, 5.2)), dT = clamp01((t - 2.35) / 2.5), sway = Math.sin((t - 2.35) * Math.PI * 1.2) * ramp(t, 2.3, 2.6) * (1 - ramp(t, 4.6, 4.9));
-    const spin = Math.sin(dT * Math.PI) * 1.0, a = spin * w;
-    // his frame (x his left, z ahead; y in metres), turned by the dance (a) or not
-    const H = (x, y, z, turn = a, out = new THREE.Vector3()) => { const s = Math.sin(r.yaw + turn), c = Math.cos(r.yaw + turn); return out.set(r.root.x + (x * c + z * s) * kH, fy + y, r.root.z + (-x * s + z * c) * kH); };
-    // him: stood, reaching his hands down to hers; dancing: weight from foot to foot, the free foot lifting a little
-    const reach = ramp(t, 1.55, 2.0) * (1 - ramp(t, 5.05, 5.4)), lean = 0.1 * reach + 0.06 * on, liftL = Math.max(0, -sway) ** 2 * on, liftR = Math.max(0, sway) ** 2 * on;
-    r.aim('uLegL', 0.09, -1, 0.22 * liftL); r.aim('lLegL', 0.065, -1, -0.34 * liftL); r.aim('uLegR', -0.09, -1, 0.22 * liftR); r.aim('lLegR', -0.065, -1, -0.34 * liftR);
-    P.pelvis.setFromAxisAngle(Z, sway * 0.05); P.chest.setFromAxisAngle(X, lean).multiply(_q.setFromAxisAngle(Z, -sway * 0.04));
-    const hy = 1.05 + 0.02 * Math.abs(sway), heart = ramp(t, 5.1, 5.5);
-    for (const [S, sx] of [['L', 1], ['R', -1]]) { const tg = H(sx * 0.21, 0.83 * kH, 0.06, 0).lerp(H(sx * 0.2, hy, 0.15, 0), reach);
-      if (S === 'L') tg.lerp(H(-0.02, 1.36 * kH, 0.13, 0), heart);      // (a hand on his heart as she runs off)
-      // (worked out unturned, from where his shoulder would be unturned: the dance's turn turns the whole body after)
-      const U = r.parts['uArm' + S], ub = U && U.body; if (!ub) continue;
-      const shW = U.def.a.clone().sub(U.def.center).applyQuaternion(_q2.set(ub.quaternion.x, ub.quaternion.y, ub.quaternion.z, ub.quaternion.w)).add(_v3.set(ub.position.x, ub.position.y, ub.position.z));
-      const shU = shW.clone().sub(_v2.set(r.root.x, shW.y, r.root.z)).applyAxisAngle(Y, -a).add(_v2);
-      this.reachTo(S, shW.clone().add(tg.sub(shU)), 0.075 * kH, { hint: [0.9, 0.7] }); }
-    const ML = r.grip('lArmL', new THREE.Vector3()), MR = r.grip('lArmR', new THREE.Vector3());      // (where his hands are: hers go there)
-    // her: hiding, peeking out, running round to his front, up on his feet, back again
-    const PATH = [[0.07, -0.3], [0.3, -0.26], [0.52, -0.02], [0.47, 0.3], [0.22, 0.47], [0, 0.5]];
-    const runA = ss(clamp01((t - 0.95) / 0.8)), runB = ss(clamp01((t - 5.2) / 0.7)), back = t > 4;
-    const pp = t < 0.95 ? 0.2 * ramp(t, 0.45, 0.85) : back ? 1 - runB : 0.2 + 0.8 * runA, at = HK.pathAt(PATH, pp), ah = HK.pathAt(PATH, back ? Math.max(0, pp - 0.03) : Math.min(1, pp + 0.03));
-    const gnd = this.L(at[0], 0, at[1]), dv = this.L(ah[0], 0, ah[1]).sub(gnd);
-    const ankL = r.tip('lLegL', new THREE.Vector3()), ankR = r.tip('lLegR', new THREE.Vector3()), fw = new THREE.Vector3(Math.sin(r.yaw + a), 0, Math.cos(r.yaw + a));
-    girl.position.copy(gnd).lerp(ankL.clone().add(ankR).multiplyScalar(0.5).addScaledVector(fw, 0.11 * kH), on);
-    girl.position.y = fy + 0.068 * on + 0.06 * Math.sin(Math.PI * ramp(t, 2.0, 2.35)) * (back ? 0 : 1) + 0.05 * Math.sin(Math.PI * ramp(t, 4.85, 5.2)) * (back ? 1 : 0);
-    const running = (t > 0.95 && t < 1.75) || (t > 5.2 && t < 5.9), hidden = t < 0.95 || t >= 5.9;
-    girl.rotation.set(0, hidden ? r.yaw + 0.5 * ramp(t, 0.45, 0.8) * (t < 1 ? 1 : 0) : running ? Math.atan2(dv.x, dv.z) : r.yaw + a + Math.PI, 0);
-    if (running) { F.reset(); F.walk(t * 2.6, 1.45); } else F.stand();
-    if (on > 0.01) for (const [S, ank, lift] of [['L', ankR, liftR], ['R', ankL, liftL]]) F.reachLeg(S, ank.clone().addScaledVector(fw, 0.1 * kH).setY(fy + 0.068 + 0.05 * F.k + lift * 0.06));
-    if (t < 0.95 && t > 0.4) { const pk = ramp(t, 0.45, 0.8) * (1 - ramp(t, 0.85, 0.95)); F.turn('spine', 0, 0, -0.25 * pk); F.turn('chest', 0, 0, -0.2 * pk); }
-    // her hands up into his (her palms where his grips are), looking up at his face
-    const hold = ramp(t, 1.75, 2.05) * (1 - ramp(t, 5.0, 5.25));
-    if (hold > 0.01) for (const [S, M, sx] of [['L', MR, 1], ['R', ML, -1]]) { const sh = F.toWorld(F.at('arm' + S)), tg = M.clone().addScaledVector(M.clone().sub(sh).normalize(), -F.len.hand * 0.45);
-      F.reachArm(S, sh.clone().add(new THREE.Vector3(0, -0.32 * F.k, 0)).lerp(tg, hold), [sx * 0.8, -0.6, -0.2]); }
-    if (t > 0.45) F.lookAt(this.c.headPos(new THREE.Vector3()), 1); F.done();
-    // him looking down at her (or after her)
-    const gh = F.toWorld(F.at('head')), hp = this.c.headPos(new THREE.Vector3()), d = gh.clone().sub(hp), loc = d.clone().applyAxisAngle(Y, -(r.yaw + a));
-    const yawH = THREE.MathUtils.clamp(Math.atan2(loc.x, loc.z), -1.1, 1.1) * ramp(t, 0.3, 0.6), pitH = THREE.MathUtils.clamp(Math.atan2(-d.y, Math.hypot(d.x, d.z)), 0, 1.25) - lean;
-    P.head.setFromAxisAngle(Y, yawH).multiply(_q.setFromAxisAngle(X, Math.min(0.75, Math.max(0, pitH) * 0.8) * ramp(t, 0.3, 0.7)));
-    // hearts float up between them while they dance
-    for (let i = 0; i < 5; i++) { const h = this.prop('heart' + i, HK.heartSprite), k = (((t - 2.2) * 0.42 + i / 5) % 1 + 1) % 1, vis = t > 2.2 + i * 0.18 && t < 5.4;
-      h.visible = vis; if (!vis) continue; H(Math.sin(t * 1.7 + i * 2.1) * 0.12, 0, 0.18 + Math.cos(t + i) * 0.05, a, h.position); h.position.y = fy + 1.15 + k * 1.0;
-      h.scale.setScalar(0.11 * (1 - k * 0.45)); h.material.opacity = Math.min(1, (1 - k) * 2.5, k * 6); }
-    this.at(t, 0.6, 'a', () => this.say(' DATE NIGHT ')); this.at(t, 3.2, 'b', () => this.say('BEST DATE I\'VE HAD ALL YEAR'));
-    return { hand: { L: reach > 0.3 && heart < 0.5 ? 'grip' : 'open', R: reach > 0.3 ? 'grip' : 'open' }, spin };
-  }
+  // side and takes his hand, and they go for a slow stroll side by side, in step, out and back (js/emotekit/harry.js)
+  date(t) { return HK.date(this, t); }
   // ---- HARRY: TOUCHDOWN. The ball held up high, both arms up, a wind-up, then SPIKED nose-first into the floor; it
   // bounces off at a crazy angle, tumbling end over end, and rolls to a stop on its side while he does a little shuffle.
   spike(t) {

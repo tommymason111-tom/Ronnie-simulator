@@ -7,6 +7,8 @@
 //    every box), on the level, its road in and out clear, the kids' places and their way to its door clear
 //  - the same moment of the same emote looks the same every time (it's all worked out from the emote's own clock and
 //    where the body stood: what everyone else in a room sees), and no emote of theirs rolls dice (Math.random)
+//  - (Harry's ON A DATE) as they walk, his little girl is beside him, not in front of him, her hand in his: the middle
+//    of her palm within 2cm of the middle of his closed hand
 //  - when it ends, and when it's cut off part-way (stopped; knocked flying), nothing it made is left in the scene and the
 //    body is back as it was: its face, hands, paint, size, and its own pint / phone / rod out again
 // EMOTESC=harry,ian (default: the ones overhauled so far, DONE)
@@ -59,13 +61,19 @@ export default async function () {
         // where every prop not held in a hand is (to compare one run with another)
         const snap = () => { const s = {}; for (const k in E.props) { const pr = E.props[k]; if (pr.visible && pr.parent && !(pr.userData.hold)) s[k] = pr.getWorldPosition(new T.Vector3()); } return s; };
         for (const id of CH[ch]) {
-          const e = { n: 0, drift: 0, driftAt: '', off: 0, offAt: '', under: 0, underAt: '', wall: 0, wallAt: '', same: 0, sameAt: '', rnd: false, bad: [] }; r0[id] = e;
+          const e = { date: [], n: 0, drift: 0, driftAt: '', off: 0, offAt: '', under: 0, underAt: '', wall: 0, wallAt: '', same: 0, sameAt: '', rnd: false, bad: [] }; r0[id] = e;
           e.rnd = typeof E[id] === 'function' && (/Math\.random/.test(E[id].toString()) || (/emotekit|\(this, t\)/.test(E[id].toString()) && /Math\.random/.test(kitSrc)));
           let snapA = null;
           // 1. all the way through
           av.doEmote(id); const ref = new Map(); let t = 0, fr = 0; const half = Math.round(E.dur * 0.45 * 30);
           while (E.active && t < 30) { step(1); t += 1 / 30; fr++;
             if (fr === half) snapA = snap();
+            // (the date: out at 2.5s, back at 4.4s: where she is from his hips, the way they face; the gap between their hands)
+            if (id === 'date' && (fr === 75 || fr === 132)) { const KC = await import('./js/emotekit/kitc.js'), HK = await import('./js/emotekit/harry.js'), g = E.props.girl, F = g && g.userData.folk;
+              if (!F) e.date.push({ t, none: true }); else { const pp = rag.pos('pelvis', new T.Vector3()), fw = new T.Vector3(0, 0, 1).applyQuaternion(rag.partQuat('pelvis', new T.Quaternion())); fw.y = 0; fw.normalize();
+                const d = g.position.clone().sub(pp); d.y = 0; let gap = 9;
+                for (const hS of ['L', 'R']) { const Fh = KC.handFrame(E, hS), G = new T.Vector3(...HK.DATE_FIST).multiplyScalar(Fh.s).applyQuaternion(Fh.q).add(Fh.wr); for (const gS of ['L', 'R']) gap = Math.min(gap, G.distanceTo(F.palm(gS))); }
+                e.date.push({ t: +t.toFixed(2), side: +d.dot(new T.Vector3(fw.z, 0, -fw.x)).toFixed(3), ahead: +d.dot(fw).toFixed(3), gap: +gap.toFixed(4) }); } }
             for (const k in E.props) { const pr = E.props[k], h = pr.userData.hold; if (!pr.visible || !pr.parent) continue;
               if (h) { const mh = E.mh[h.S]; if (!mh.root.visible || !mh.model) { ref.delete(pr); continue; }
                 // the hand's own frame as gestures() placed it (ModelHand.place: model.matrix = frame x wristInv), in it per 1.68m body
@@ -110,7 +118,13 @@ export default async function () {
       C.ok(e.wall < 0.04, `${ch} ${id}: ${(e.wall * 100).toFixed(0)}% of a big prop is in a wall or out of the room (${e.wallAt})`);
       C.ok(e.same < 0.03, `${ch} ${id}: the same moment is ${(e.same * 100).toFixed(1)}cm different from one go to the next (${e.sameAt})`);
       C.ok(!e.rnd, `${ch} ${id}: uses Math.random (everyone in a room must see the same thing)`);
-      for (const m of e.bad) C.ok(false, `${ch} ${id}: ${m}`); }
+      for (const m of e.bad) C.ok(false, `${ch} ${id}: ${m}`);
+      if (id === 'date') { C.ok(e.date.length === 2, `harry date: only ${e.date.length} of 2 walking moments looked at`);
+        for (const o of e.date) { console.log(`  harry date @${o.t}s: her ${o.side}m to his side, ${o.ahead}m ahead, hands ${(o.gap * 100).toFixed(1)}cm apart`);
+          C.ok(!o.none, `harry date @${o.t}s: no little girl`);
+          C.ok(Math.abs(o.side) > 0.3 && Math.abs(o.side) < 0.8, `harry date @${o.t}s: she isn't beside him (${o.side}m to his side)`);
+          C.ok(Math.abs(o.ahead) < 0.2, `harry date @${o.t}s: she's ${o.ahead}m in front of / behind him, not beside him`);
+          C.ok(o.gap < 0.02, `harry date @${o.t}s: her hand isn't in his (${(o.gap * 100).toFixed(1)}cm apart)`); } } }
     const vp = res.vanPlaces; if (vp) { console.log(`  harry van: planned at ${vp.n} spots round the pub: ${JSON.stringify(vp.modes)}, ${vp.bad.length} bad`);
       C.ok(vp.n >= 30, `harry van: only ${vp.n} spots to plan at`); for (const m of vp.bad.slice(0, 6)) C.ok(false, 'harry van: ' + m); }
     C.ok(!p.errors.length, 'page errors: ' + [...new Set(p.errors)].slice(0, 4).join(' | '));
