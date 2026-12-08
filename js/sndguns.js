@@ -226,7 +226,9 @@ export const GUNSYS = {
         const fl = this.floor(pr.p.x, pr.p.z); if (!at && pr.p.y < fl + 0.03) { at = new THREE.Vector3(pr.p.x, fl + 0.03, pr.p.z); n = new THREE.Vector3(0, 1, 0); }
         if (at) { done = true; if (mine && tr.glass >= 0) this.ask('sdGlass', { i: tr.glass }); this.projHit(pr, at, n, mine ? tr.hit : null); } }
       if (done) { this.grp.remove(pr.m); continue; }
-      if (pr.kind === 'rocket' && (pr.sm = (pr.sm || 0) + dt) > 0.05) { pr.sm = 0; const L = pr.m.geometry.userData.len || 0; this.burst(L ? _v.copy(pr.p).addScaledVector(pr.v, -L / Math.max(1, pr.v.length())) : pr.p, [0xd0d0d0, 0xffa030], 2, 0.6); }      // (a puff of smoke and a spark behind it: out of its nozzle)
+      if (pr.kind === 'rocket') { const RL = pr.m.geometry.userData.len || 0, sp = Math.max(1, pr.v.length()); pr.sm = (pr.sm || 0) + L;      // (its smoke trail, a puff every half metre it flies, and sparks, out of its nozzle)
+        while (pr.sm > 0.5) { pr.sm -= 0.5; this.puff(_v.copy(pr.p).addScaledVector(pr.v, -(RL + pr.sm) / sp), { c: 0xdad6cf, a: 0.42, s0: 0.09, s1: 0.55 + Math.random() * 0.2, life: 1 + Math.random() * 0.35, v: new THREE.Vector3(Math.random() - 0.5, Math.random() - 0.5, Math.random() - 0.5).multiplyScalar(0.35), up: 0.12, drag: 1.4 }); }
+        if (Math.random() < dt * 25) this.burst(_v.copy(pr.p).addScaledVector(pr.v, -RL / sp), [0xffa030, 0xffd080], 1, 0.6); }
       pr.m.position.copy(pr.p); if (pr.along) pr.m.lookAt(_v.copy(pr.p).sub(pr.v)); else pr.m.rotation.set(pr.t * 9, pr.t * 5, 0); keep.push(pr); }
     this.projs = keep; this.stuckTick(dt);
   },

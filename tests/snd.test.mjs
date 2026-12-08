@@ -300,6 +300,21 @@ async function guns(b, C) {
       noProj(); s.loadGun('monstor'); return out; });
     C.ok(['rpg', 'scotch', 'xbow'].every(id => rd[id].own && rd[id].mat && rd[id].along > 0.99) && rd.stuck && rd.stuck.own && rd.stuck.along > 0.99 && Math.abs(rd.stuck.deep - 0.05) < 0.002,
       `guns: the launchers and the crossbow fire their own rounds, nose first (a bolt that sticks: 5 cm in): ${JSON.stringify(rd)}`);
+    // tracers, holes and smoke (js/sndfx.js; the real guns, the food guns keep their splats): a lit streak (added on, not
+    // painted over) flying from the muzzle, the sniper's leaving a vapour trail; a shot into a wall leaves a bullet hole
+    // and a puff of dust, not a splat; one stopped just under a raised floor goes on the floor (it was hidden under the
+    // garden's deck); smoke out of a shotgun's muzzle, none from a crossbow; all of it gone 2 s later
+    const te = await ev(p, async () => { const s = T.s(), Th = RS.THREE, K = await import('./js/sndkit.js'), out = {}, G = (id) => s.curG.call({ my: { gun: id } });
+      const a = new Th.Vector3(0, 1.5, 0), b = new Th.Vector3(0, 1.5, -30), wall = new Th.Vector3(0.5, 1.2, -3), n = new Th.Vector3(0, 0, 1), dir = new Th.Vector3(0, 0, -1), vis = () => s.trailPool.filter(m => m.visible).length;
+      for (const m of s.trailPool) m.visible = false; s.trs.length = 0; s.tracer(a, b, G('monstor'), false); T.step(1 / 30); out.tr = [s.trM.count, s.trM.material.blending === Th.AdditiveBlending, vis()];
+      s.tracer(a, b, G('sausage'), false); out.trail = vis();
+      s.clearMarks(); s.puffs.length = 0; s.impact(wall, n, G('monstor')); out.hit = [s.holeM.count, s.markM.count, s.puffs.length];
+      s.floor = () => 0.3; s.impact(new Th.Vector3(2, 0.15, 2), new Th.Vector3(0, 1, 0), G('monstor')); delete s.floor; const mm = new Th.Matrix4(); s.holeM.getMatrixAt(s.holeM.count - 1, mm); out.deck = +(new Th.Vector3().setFromMatrixPosition(mm).y - 0.3).toFixed(3);
+      s.puffs.length = 0; s.flash(a, G('beans'), dir); out.smoke = s.puffs.length; s.puffs.length = 0; s.flash(a, G('xbow'), dir); out.bowSmoke = s.puffs.length;
+      K.setFoodGuns(true); const h0 = s.holeM.count; s.impact(wall, n, G('monstor')); out.food = [s.holeM.count - h0, s.markM.count]; K.setFoodGuns(false);
+      T.step(2); out.after = [s.trM.count, vis(), s.puffM.count]; return out; });
+    C.ok(te.tr[0] === 1 && te.tr[1] && te.tr[2] === 0 && te.trail === 1 && te.hit[0] === 1 && te.hit[1] === 0 && te.hit[2] >= 1 && Math.abs(te.deck - 0.008) < 0.002 && te.smoke >= 1 && te.bowSmoke === 0
+      && te.food[0] === 0 && te.food[1] === 1 && te.after.every(v => v === 0), `guns: tracers, bullet holes, dust and smoke (real guns; food guns' splats; gone after): ${JSON.stringify(te)}`);
     // damage: tails off with range, heads more, legs less; walls only the right guns get through
     const dm = await ev(p, () => { const s = T.s(), Th = RS.THREE, out = {}, G = (id) => ({ ...s.curG.call({ my: { gun: id } }) });
       const fo = (id, d) => +s.dmgAt(id, d).toFixed(2); out.fall = [fo('monstor', 5), fo('monstor', 40), fo('monstor', 90), fo('beans', 3), fo('beans', 20)];
