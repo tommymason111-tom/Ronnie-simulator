@@ -590,6 +590,144 @@ function minigun(k) {
     k.blk(len + 0.003, 0.012, 0.05, { at, rot, s: 'steelDk' }); k.fine(k => k.blk(0.003, 0.0135, 0.046, { at, rot, s: 'steel' })); }
 }
 
+// THE GRENADE LAUNCHER (scotch): a made-up four-shot revolving 40 mm launcher. An olive frame: the receiver over the
+// pistol grip, two round plates holding the cylinder between them (its axle through the middle, a strap over the top,
+// the axle's nut out front), the barrel out of the front plate inside a vented handguard with a front grip under it; a
+// rail all along the top with a red dot on it; a collapsing stock. The cylinder (act, about cylAt: it swings out to
+// reload) has four chambers with a round in each (the noses at the front, the case heads at the back) and a flute
+// between each pair. The magazine is the one round the hand puts in (only seen in a reload)
+const ring = (cx, cy, r, m) => Array.from({ length: m }, (_, i) => { const a = i / m * Math.PI * 2; return [cx + Math.cos(a) * r, cy + Math.sin(a) * r, 0]; });
+// a plate end on: a circle r round (its middle at 0, y) and a tab up to top, w each side of the middle; the rim every da
+function keyhole(y, r, top, w, da) {
+  const a0 = Math.acos(w / r), sw = Math.PI + 2 * a0, m = Math.max(4, Math.round(sw / da)), P = [[w, top, 0.003], [w, y + r * Math.sin(a0), 0.004]];
+  for (let i = 1; i < m; i++) { const a = a0 - sw * i / m; P.push([Math.cos(a) * r, y + Math.sin(a) * r, 0]); }
+  P.push([-w, y + r * Math.sin(a0), 0.004], [-w, top, 0.003]); return P;
+}
+// a revolving cylinder end on (its middle at 0, y): a circle r round with a flute between each pair of its n chambers
+// (w each side of the flute's middle line, its round bottom c out from the middle, fs steps round it); the rim every da
+function fluted(y, r, n, w, c, da, fs) {
+  const P = [], a = Math.asin(w / r);
+  for (let i = 0; i < n; i++) {
+    const f = Math.PI / 2 + (i + 0.5) / n * Math.PI * 2, u = [Math.cos(f), Math.sin(f)], v = [-u[1], u[0]];
+    P.push([r * Math.cos(f - a), y + r * Math.sin(f - a), 0.002]);
+    for (let j = 0; j <= fs; j++) { const t = j / fs * Math.PI, ct = Math.cos(t), st = Math.sin(t); P.push([c * u[0] - w * (ct * v[0] + st * u[0]), y + c * u[1] - w * (ct * v[1] + st * u[1]), 0]); }
+    P.push([r * Math.cos(f + a), y + r * Math.sin(f + a), 0.002]);
+    const span = Math.PI * 2 / n - 2 * a, m = Math.max(1, Math.round(span / da));
+    for (let j = 1; j < m; j++) { const t = f + a + span * j / m; P.push([r * Math.cos(t), y + r * Math.sin(t), 0]); }
+  }
+  return P;
+}
+// a 40 mm round along z at (x, y): the case head at zb (its rim, the primer), the case, the projectile's olive nose
+function round40(k, x, y, zb, o = {}) {
+  k.lathe([[0, zb], [0.021, zb, 0.0008], [0.021, zb - 0.003], [0.0196, zb - 0.004], [0.0196, zb - 0.047], [0, zb - 0.047]], { at: [x, y, 0], s: 'stainless', n: 18 });
+  k.lathe([[0, zb - 0.047], [0.0196, zb - 0.047], [0.0196, zb - 0.07], [0.0186, zb - 0.078], [0.0155, zb - 0.084], [0.011, zb - 0.0885], [0.0055, zb - 0.0912], [0, zb - 0.092]], { at: [x, y, 0], s: 'paintOD', n: 18 });
+  k.fine(k => { k.cyl(0.0045, 0.001, { at: [x, y, zb + 0.0004], s: 'brass', n: 10, ch: 0 }); k.lathe([[0.0198, zb - 0.05], [0.0198, zb - 0.056]], { at: [x, y, 0], s: 'yellow', n: 18 }); });
+}
+function launcher(k) {
+  const yb = 0.075, cy = 0.041, cz = -0.15, rc = 0.034, s = 'aluOD', top = 0.115, q2 = k.q === 2;
+  k.part('body');
+  // the receiver over the grip, the round plates either end of the cylinder, the strap over it, the axle and its nut
+  k.ext([[0.065, top, 0.004], [-0.083, top, 0], [-0.083, 0.035, 0], [0.035, 0.035, 0.008], [0.065, 0.055, 0.006]], 0.05, { s, b: 0.003, rr: 0.002 });
+  const KH = keyhole(cy, 0.064, top, 0.022, q2 ? 0.7 : k.q === 1 ? 0.4 : 0.2), pb = k.q ? 0 : 0.0015;
+  runZ(k, KH, -0.083, -0.094, { s, b: pb, rr: 0 });
+  runZ(k, [[0.024, top, 0.003], [0.034, 0.1, 0.006], [0.034, 0.06, 0.012], [0.016, 0.04, 0.008], [0.016, 0.024, 0.008], [-0.016, 0.024, 0.008], [-0.016, 0.04, 0.008],
+    [-0.034, 0.06, 0.012], [-0.034, 0.1, 0.006], [-0.024, top, 0.003]], -0.206, -0.218, { s, b: 0.0015, rr: 0 });      // (the front one only round the barrel and the axle: the rounds' noses show)
+  k.box(0.04, 0.012, 0.112, { at: [0, 0.109, cz], s, r0: 0.002 });
+  k.cyl(0.0075, 0.135, { at: [0, cy, -0.1505], s: 'bare', n: 12 });
+  k.cyl(0.012, 0.008, { at: [0, cy, -0.222], s: 'steelDk', n: 6, ch: 0.001 });
+  k.fine(k => { for (const x of [-0.0285, 0.0285]) k.cyl(0.0026, 0.0012, { at: [x, 0.101, -0.2184], s: 'steel', n: 10, ch: 0 });
+    for (const sx of [-1, 1]) k.blk(0.0008, 0.005, 0.07, { at: [sx * 0.0201, 0.109, cz], s: 'polymer', c: 0x050506, ao: 0.3 }); });
+  // the barrel (its bore dark down inside), the barrel nut on the front plate, the handguard round it (vents down its
+  // sides), the front grip under it
+  k.lathe([[0.0207, -0.48], [0.0275, -0.48, 0.0012], [0.0275, -0.462, 0.001], [0.026, -0.459], [0.026, -0.218], [0.0207, -0.218]], { at: [0, yb, 0], s: 'steel', closed: true, n: 24 });
+  k.fine(k => { k.lathe([[0.0193, -0.4786], [0.0206, -0.4786], [0.0206, -0.24], [0.0193, -0.24]], { at: [0, yb, 0], s: 'steelDk', c: 0x101012, ao: 0.4, closed: true, n: 20 });      // (the bore: dark inside)
+    k.cyl(0.0193, 0.001, { at: [0, yb, -0.2405], s: 'polymer', c: 0x050506, n: 14, ch: 0 }); }, 1);
+  k.lathe([[0.022, -0.218], [0.031, -0.218], [0.031, -0.229, 0.0012], [0.022, -0.229]], { at: [0, yb, 0], s: 'steelDk', closed: true, n: 20 });
+  runZ(k, [[-0.035, 0.04, 0.014], [0.035, 0.04, 0.014], [0.035, top, 0.005], [-0.035, top, 0.005]], -0.229, -0.4,
+    { s, b: 0.002, rr: 0.002, hr: 0, holes: q2 ? [] : [ring(0, yb, 0.028, k.q === 1 ? 14 : 22)] });
+  k.fine(k => { for (const sx of [-1, 1]) for (const z of [-0.262, -0.3, -0.338]) k.blk(0.001, 0.01, 0.026, { at: [sx * 0.0351, yb + 0.004, z], s: 'polymer', c: 0x050506, ao: 0.2 }); }, 1);
+  k.box(0.026, 0.01, 0.034, { at: [0, 0.036, -0.32], s: 'alu', r0: 0.002 });
+  k.ext([[-0.305, 0.032, 0.002], [-0.335, 0.032, 0.002], [-0.333, -0.058, 0.01], [-0.308, -0.06, 0.008]], 0.027, { s: 'polymer', b: 0.008 });
+  k.fine(k => { for (let i = 0; i < 4; i++) k.torus(0.0131, 0.0012, { at: [0, 0.011 - i * 0.0115, -0.3203], rot: [Math.PI / 2, 0, 0], s: 'polymer', sc: [1, 1.05, 1], n: 14, rs: 4 }); });
+  // the rail all along the top, the red dot
+  rail(k, 0.122, 0.062, -0.214, 0.021, { s: 'alu' });
+  redDot(k, 0.122, -0.03);
+  // the pistol grip, its guard and trigger, the safety (left), the pins through the receiver
+  lgGrip(k, 0.44, { s: 'polymer' });
+  lgGuard(k, -0.086, -0.018, 0.035, 0.005, { s });
+  trigger(k, -0.055, 0.0255, { s: 'steel', tab: false });
+  k.fine(k => { k.box(0.004, 0.01, 0.022, { at: [-0.0265, 0.062, 0.012], rot: [0.3, 0, 0], s: 'steelDk', r0: 0.001 }); k.cyl(0.006, 0.003, { at: [-0.0262, 0.062, 0.022], rot: ACROSS, s: 'steelDk', n: 12, ch: 0 }); }, 1);
+  pin(k, 0.048, -0.035, 0.0505); pin(k, 0.048, 0.03, 0.0505);
+  // the stock
+  m4Stock(k, yb, 0.065, { zb: 0.27 });
+  // ---- the cylinder (it swings out to reload): four chambers, a round in each, a flute between each pair
+  k.part('act');
+  if (q2) k.cyl(0.0605, 0.11, { at: [0, cy, cz], s: 'park', n: 24 });
+  else {
+    const ch = [0, 1, 2, 3].map(i => { const a = Math.PI / 2 + i * Math.PI / 2; return [Math.cos(a) * rc, cy + Math.sin(a) * rc]; });
+    runZ(k, fluted(cy, 0.0605, 4, 0.011, 0.055, k.q ? 0.3 : 0.13, k.q ? 2 : 5), -0.095, -0.205,
+      { s: 'park', b: 0.0012, rr: 0, hr: 0, holes: [...ch.map(([x, y]) => ring(x, y, 0.0205, k.q ? 10 : 20)), ring(0, cy, 0.0085, k.q ? 6 : 10)] });
+    for (const [x, y] of ch) {
+      k.lathe(k.q ? [[0.0196, -0.18], [0.012, -0.193], [0, -0.198]] : [[0.0196, -0.176], [0.0186, -0.184], [0.0155, -0.19], [0.011, -0.1945], [0.0055, -0.1972], [0, -0.198]], { at: [x, y, 0], s: 'paintOD', n: 16 });
+      k.fine(k => { k.cyl(0.0198, 0.003, { at: [x, y, -0.097], s: 'stainless', n: 12, ch: 0 }); k.cyl(0.0045, 0.001, { at: [x, y, -0.0955], s: 'brass', n: 8, ch: 0 }); });
+    }
+  }
+  // ---- the round the hand puts in (built where anim.js swings the cylinder's top chamber to: 1.1 rad round)
+  k.part('mag');
+  const a = Math.PI / 2 + 1.1;
+  if (k.q) k.cyl(0.0196, 0.092, { at: [Math.cos(a) * rc, Math.sin(a) * rc, -0.034], s: 'paintOD', n: 10 });
+  else round40(k, Math.cos(a) * rc, Math.sin(a) * rc, 0.012);
+}
+
+// THE ROCKET LAUNCHER (rpg; the game calls it RPG-7): a made-up reusable shoulder-fired launcher. An olive steel tube
+// with a breech housing in the middle (the trigger group and its grip under it, a rail and a prism sight on top), black
+// vented heat shields either side of it, a front grip clamped under the front one, a folding front sight near the
+// muzzle ring, a blackened exhaust bell at the back. The magazine is the rocket: its warhead out of the front of the
+// tube (a yellow band round it, the fuze probe on its nose), gone once it's fired and back as the next one goes in
+function rocketLauncher(k) {
+  const yt = 0.08, s = 'aluOD', q2 = k.q === 2;
+  k.part('body');
+  // the tube (dark down its bore), the muzzle ring, the breech housing, the exhaust bell (blackened, open at the back)
+  k.lathe([[0.0207, -0.62], [0.0265, -0.62, 0.001], [0.0265, 0.205], [0.0207, 0.205]], { at: [0, yt, 0], s, closed: true, n: 24 });
+  k.fine(k => { k.lathe([[0.0193, -0.6186], [0.0206, -0.6186], [0.0206, -0.5], [0.0193, -0.5]], { at: [0, yt, 0], s: 'steelDk', c: 0x101012, ao: 0.4, closed: true, n: 20 });
+    k.cyl(0.0193, 0.001, { at: [0, yt, -0.5005], s: 'polymer', c: 0x050506, n: 14, ch: 0 }); }, 1);
+  if (!q2) k.lathe([[0.0262, -0.6], [0.031, -0.6, 0.0012], [0.031, -0.623, 0.0012], [0.0262, -0.623]], { at: [0, yt, 0], s: 'steelDk', closed: true, n: 24 });
+  k.lathe([[0.0262, -0.125], [0.0345, -0.1, 0.004], [0.0345, 0.11, 0.004], [0.0262, 0.135]], { at: [0, yt, 0], s, closed: true, n: 26 });
+  k.lathe(k.q ? [[0.0205, 0.2], [0.0275, 0.2], [0.048, 0.332], [0.0455, 0.332], [0.0205, 0.22]] : [[0.0205, 0.2], [0.0275, 0.2], [0.031, 0.24, 0.012], [0.048, 0.318, 0.004], [0.048, 0.332], [0.0455, 0.332], [0.0455, 0.326], [0.028, 0.252, 0.01], [0.0205, 0.22]],
+    { at: [0, yt, 0], s: 'steelDk', closed: true, n: 28 });
+  k.fine(k => { k.cyl(0.0205, 0.001, { at: [0, yt, 0.221], s: 'polymer', c: 0x050506, n: 14, ch: 0 });      // (sooty inside: a dark lining down the bell)
+    k.lathe([[0.0452, 0.3255], [0.0278, 0.2522], [0.0203, 0.2205], [0.0195, 0.2205], [0.027, 0.2525], [0.0444, 0.3255]], { at: [0, yt, 0], s: 'polymer', c: 0x0c0c0d, ao: 0.5, closed: true, n: k.q ? 16 : 24 }); }, 1);
+  // the heat shields (black; the front one vented), the front grip on its clamp under it
+  k.lathe([[0.0262, -0.14], [0.036, -0.15, 0.004], [0.036, -0.37, 0.004], [0.0262, -0.38]], { at: [0, yt, 0], s: 'polymer', closed: true, n: 26 });
+  k.lathe([[0.0262, 0.135], [0.036, 0.143, 0.003], [0.036, 0.19, 0.003], [0.0262, 0.198]], { at: [0, yt, 0], s: 'polymer', closed: true, n: 26 });
+  k.fine(k => { for (const a of k.q ? [-0.6, 0.6] : [-1.25, -0.6, 0.6, 1.25]) for (const z of [-0.175, -0.215, -0.31, -0.345]) k.blk(0.0045, 0.0012, 0.026, { at: [Math.sin(a) * 0.0358, yt + Math.cos(a) * 0.0358, z], rot: [0, 0, -a], s: 'polymer', c: 0x050506, ao: 0.3 }); }, 1);
+  k.lathe([[0.0355, -0.245], [0.0378, -0.245, 0.001], [0.0378, -0.275, 0.001], [0.0355, -0.275]], { at: [0, yt, 0], s: 'alu', closed: true, n: 26 });
+  k.box(0.022, 0.012, 0.03, { at: [0, 0.0385, -0.26], s: 'alu', r0: 0.002 });
+  k.ext([[-0.245, 0.036, 0.002], [-0.275, 0.036, 0.002], [-0.273, -0.054, 0.01], [-0.248, -0.056, 0.008]], 0.027, { s: 'polymer', b: 0.008 });
+  k.fine(k => { for (let i = 0; i < 4; i++) k.torus(0.0131, 0.0012, { at: [0, 0.015 - i * 0.0115, -0.2603], rot: [Math.PI / 2, 0, 0], s: 'polymer', sc: [1, 1.05, 1], n: 14, rs: 4 }); });
+  // the trigger group under the breech: its housing, the grip, guard and trigger, the hammer behind, the cross-bolt safety
+  k.ext([[0.04, 0.056, 0.004], [-0.1, 0.056, 0.004], [-0.1, 0.035, 0.006], [0.04, 0.035, 0.006]], 0.03, { s: 'park', b: 0.003, rr: 0.002 });
+  lgGrip(k, 0.44, { s: 'polymer' });
+  lgGuard(k, -0.086, -0.018, 0.035, 0.005, { s: 'park' });
+  trigger(k, -0.055, 0.0255, { s: 'steel', tab: false });
+  k.fine(k => { k.box(0.008, 0.016, 0.01, { at: [0, 0.05, 0.043], rot: [-0.5, 0, 0], s: 'steelDk', r0: 0.002 }); k.cyl(0.004, 0.034, { at: [0, 0.046, 0.018], rot: ACROSS, s: 'steelDk', n: 10 });
+    k.cyl(0.0042, 0.001, { at: [0.0168, 0.046, 0.018], rot: ACROSS, s: 'paintRed', n: 10, ch: 0 }); }, 1);
+  // the rail on the breech (its pad), the prism sight; the folding front sight on its clamp near the muzzle
+  k.box(0.02, 0.008, 0.15, { at: [0, 0.1125, -0.0075], s, r0: 0.002 });
+  rail(k, 0.122, 0.0675, -0.0825, 0.021, { s: 'alu' });
+  prism(k, 0.122, -0.01);
+  if (!q2) { k.lathe([[0.0262, -0.51], [0.029, -0.51, 0.001], [0.029, -0.53, 0.001], [0.0262, -0.53]], { at: [0, yt, 0], s: 'steelDk', closed: true, n: 22 }); k.box(0.004, 0.026, 0.01, { at: [0, yt + 0.04, -0.52], s: 'steelDk', r0: 0.001 }); }
+  k.fine(k => { for (const sx of [-1, 1]) k.box(0.003, 0.02, 0.012, { at: [sx * 0.008, yt + 0.036, -0.52], s: 'steelDk', r0: 0.001 }); }, 1);
+  // the sling loops under the tube
+  k.fine(k => { for (const z of [-0.45, 0.165]) { k.box(0.008, 0.008, 0.016, { at: [0, yt - 0.029, z], s: 'steelDk', r0: 0.002 }); k.torus(0.008, 0.0016, { at: [0, yt - 0.04, z], rot: [0, Math.PI / 2, 0], s: 'steelDk', n: 14, rs: 5 }); } });
+  // ---- the rocket: the motor's neck out of the tube, the warhead (its yellow band), the nose cone, the fuze probe
+  k.part('mag');
+  k.lathe(q2 ? [[0, -0.6], [0.0195, -0.6], [0.0195, -0.645], [0.042, -0.69], [0.042, -0.765], [0.014, -0.85], [0, -0.851]] : [[0, -0.6], [0.0195, -0.6], [0.0195, -0.645], [0.042, -0.69, 0.006], [0.042, -0.765, 0.004], [0.031, -0.81], [0.014, -0.85, 0.004], [0, -0.851]], { at: [0, yt, 0], s: 'paintGrn', n: 28 });
+  k.fine(k => k.lathe([[0, -0.849], [0.0085, -0.849], [0.0085, -0.895, 0.002], [0.005, -0.905], [0, -0.906]], { at: [0, yt, 0], s: 'stainless', n: 14 }), 1);
+  k.fine(k => { k.lathe([[0.0423, -0.7], [0.0423, -0.712]], { at: [0, yt, 0], s: 'yellow', n: 28 }); k.lathe([[0.0198, -0.62], [0.0198, -0.628]], { at: [0, yt, 0], s: 'yellow', n: 16 }); }, 1);
+  k.fine(k => { for (let i = 0; i < 4; i++) { const a = i / 4 * Math.PI * 2 + Math.PI / 4; k.blk(0.0012, 0.006, 0.03, { at: [Math.sin(a) * 0.0198, yt + Math.cos(a) * 0.0198, -0.63], rot: [0, 0, -a], s: 'steel' }); } });
+}
+
 // ------------------------------------------------------------------ the guns
 // every gun's entry: the same fields, read the same way
 export const WPN = {
@@ -647,6 +785,16 @@ export const WPN = {
     nodes: { grip_R: { p: [0, 0, 0], rx: -0.44, w: 0.027, d: 0.038, h: 0.11, angle: 0.44 }, grip_L: { p: [0, -0.015, -0.1153], kind: 'vgrip', w: 0.027, d: 0.027 },
       mag: { p: [-0.123, 0.045, -0.03], dir: [-1, -0.5, 0] }, sight: { optic: 'red' } },
     fx: { flash: 0.3, kind: 'rotary', casing: '762', smoke: 0.5 } },
+  scotch: { name: 'GRENADE LAUNCHER', hold: 'rifle', wear: 0.5, build: (k) => launcher(k),
+    pts: { muzzle: [0, 0.075, -0.48], eject: [0.04, 0.06, -0.09], sight: [0, 0.162, -0.03], fore: [0, -0.012, -0.32], magAt: [0, 0.041, -0.15], magDir: [-0.4, -1, 0.3], actK: 'cyl', actLen: 0.06, cylAt: [0, 0.041, -0.15], hideMag: true },
+    nodes: { grip_R: { p: [0, 0, 0], rx: -0.44, w: 0.027, d: 0.038, h: 0.11, angle: 0.44 }, grip_L: { p: [0, -0.012, -0.3203], kind: 'vgrip', w: 0.027, d: 0.027 },
+      mag: { p: [0, 0.041, -0.15], dir: [-0.4, -1, 0.3] }, sight: { optic: 'red' }, stock: { p: [0, 0.042, 0.27] } },
+    fx: { flash: 0.5, kind: 'launcher', casing: null, smoke: 0.6 } },
+  rpg: { name: 'ROCKET LAUNCHER', hold: 'shoulder', wear: 0.5, build: (k) => rocketLauncher(k),
+    pts: { muzzle: [0, 0.08, -0.82], eject: [0.02, 0.06, 0.1], sight: [0, 0.154, -0.01], fore: [0, -0.008, -0.26], magAt: [0, 0.08, -0.72], magDir: [0.3, 1, 0], actK: 'none', actLen: 0, shell: true },
+    nodes: { grip_R: { p: [0, 0, 0], rx: -0.44, w: 0.027, d: 0.038, h: 0.11, angle: 0.44 }, grip_L: { p: [0, -0.008, -0.2603], kind: 'vgrip', w: 0.027, d: 0.027 },
+      mag: { p: [0, 0.08, -0.72], dir: [0.3, 1, 0] }, sight: { optic: 'scope' } },
+    fx: { flash: 0.6, kind: 'rocket', casing: null, smoke: 1, back: [0, 0.08, 0.332] } },
   baguette: { name: 'BATTLE RIFLE', hold: 'rifle', wear: 0.6,
     build: (k) => rifle(k, { s: 'aluTan', sp: 'polyTan', zf: -0.5, zm: -0.58, brake: true, straight: true, prism: true, magS: 'steelDk', zb: 0.31 }),
     pts: { muzzle: [0, 0.07, -0.64], eject: [0.017, 0.074, -0.083], sight: [0, 0.13, -0.03], fore: [0, 0.03, -0.32], magAt: [0, -0.04, -0.122], magDir: [0, -1, -0.03], actK: 'charge', actLen: 0.05, actAt: [-0.03, 0.09, 0.092] },

@@ -21,6 +21,9 @@ export default async function () {
         // (the spot other players' right hands reach for, sndguns.js othersGuns: on the grip's own axis, within its length)
         { const ax = new T.Vector3(0, 1, 0).applyQuaternion(N.grip_R.quaternion), d = new T.Vector3(0, -0.03, 0.02).sub(N.grip_R.position), al = d.dot(ax); o.grip = Math.sqrt(Math.max(0, d.lengthSq() - al * al)); o.gripAl = Math.abs(al) / ((N.grip_R.userData.h || 0.1) / 2); } o.muzzle = N.muzzle.position.toArray(); o.sight = N.sight.position.toArray();
         o.fields = ['muzzle', 'eject', 'sight', 'fore', 'magAt', 'magDir'].filter(k => U.model[k] && U.model[k].isVector3).length;
+        // (a launcher's rocket, a crossbow's bolt sit on the gun: gone once it's fired, back as the next goes in: anim.js)
+        if (U.model.shell && U.parts.mag) { const AN = await import('/js/weapons/anim.js'), G = K.GUNS.find(x => x.id === id), st = (mag) => ({ rl: null, cyc: null, lastShot: -9, mag, spinK: 0 });
+          AN.poseGun(g, G, st(0), 0); const gone = !U.parts.mag.visible; AN.poseGun(g, G, st(1), 0); o.spent = [gone, U.parts.mag.visible]; }
         // (the level of detail: a camera close, then far, then close again)
         const cam = new T.PerspectiveCamera(60, 390 / 844, 0.01, 100), sc = new T.Scene(); sc.add(g); const lod = [];
         for (const d of [0.5, 30, 0.5]) { cam.position.set(0, 0, d); cam.lookAt(0, 0, 0); cam.updateMatrixWorld(); RS.renderer.render(sc, cam); lod.push(U.lod); }
@@ -54,6 +57,7 @@ export default async function () {
       C.ok(o.byName, `${id}: a node isn't findable by its name`);
       C.ok(o.parts.length === (o.shell ? 2 : 3) && o.rest, `${id}: the parts aren't part_body/part_mag/part_act (no magazine: a tube-fed gun) with their rest spots (${o.parts})`);
       C.ok(o.fields === 6, `${id}: gunModel lost some of its old fields (${o.fields} of 6)`);
+      if (o.spent) C.ok(o.spent[0] && o.spent[1], `${id}: its round (on the gun) isn't gone once fired, or isn't back when loaded (gone ${o.spent[0]}, back ${o.spent[1]})`);
       C.ok(o.grip < 0.012 && o.gripAl < 1, `${id}: where other players' right hands reach (0,-30,20 mm) is ${(o.grip * 1000).toFixed(0)}mm off grip_R's axis (or past its end): sndguns.js othersGuns`);
       C.ok(o.muzzle[2] < -0.1 && Math.abs(o.muzzle[0]) < 0.005, `${id}: the muzzle isn't out in front on the bore (${o.muzzle})`);
       C.ok(o.sight[1] > o.muzzle[1], `${id}: the sight isn't above the bore`);

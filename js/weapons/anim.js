@@ -12,7 +12,8 @@ const bump = (f, a, b) => f <= a || f >= b ? 0 : Math.sin((f - a) / (b - a) * Ma
 
 export function poseGun(gun, G, st, t) {
   const U = gun.userData, M = U.model, P = U.parts, out = { tilt: 0, roll: 0, lift: 0, hand: null, shell: false, magOff: 0, on: 'grip' };
-  if (P.mag) { P.mag.position.copy(U.rest.mag); P.mag.rotation.set(0, 0, 0); P.mag.visible = !M.hideMag; }
+  // (a launcher's rocket, a crossbow's bolt: the round itself sits on the gun, so it's gone once it's fired, back as the next goes in)
+  if (P.mag) { P.mag.position.copy(U.rest.mag); P.mag.rotation.set(0, 0, 0); P.mag.visible = !M.hideMag && !(M.shell && st.mag === 0); }
   if (P.act) { P.act.position.copy(U.rest.act); P.act.rotation.set(0, 0, 0); }
   const rl = st.rl, f = rl ? clamp((t - rl.t0) / rl.T, 0, 1) : 0, mo = M.magDir;
   if (rl && rl.k === 'shell') {      // one at a time: tipped over, a shell from below into the loading port each time, then the pump
