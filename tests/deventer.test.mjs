@@ -50,14 +50,19 @@ async function enterDev(C, p, map, what) {
   }, map).catch((e) => ({ err: String(e).slice(0, 120) }));
   await sleep(800);
   const mid = await navs(p);
-  C.ok(!t.err && mid.loads === before.loads && !mid.bu && !mid.ph, `${what}: picking the map loaded the page again (loads ${before.loads} -> ${mid.loads}, beforeunload ${mid.bu}, pagehide ${mid.ph}${t.err ? ', ' + t.err : ''}; as it went: ${mid.why})`);
+  C.ok(!t.err && mid.loads === before.loads && !mid.bu && !mid.ph, `${what}: picking the map loaded the page again (loads ${before.loads} -> ${mid.loads}, before that: ${before.why}, beforeunload ${mid.bu}, pagehide ${mid.ph}${t.err ? ', ' + t.err : ''}; as it went: ${mid.why})`);
   if (t.err || mid.loads !== before.loads) return null;
   C.ok(t.onNow && t.tap < TAP_MS, `${what}: the tap took ${t.tap}ms (limit ${TAP_MS}) and the loading screen ${t.onNow ? 'was' : "wasn't"} up straight after it`);
   const ltTap = await p.evaluate(() => Math.max(0, ...window.__lt.filter(([s]) => s >= window.__t0 - 5 && s < window.__t0 + 400).map(([, d]) => d)));
   await p.waitForFunction(() => window.RS && document.body.classList.contains('ready'), null, { timeout: 240000 });
   await p.waitForFunction(() => !document.querySelector('#loadscreen.on'), null, { timeout: 120000 }).catch(() => {});
   const loadPk = await p.evaluate(() => window.__heapPk);
-  const tp = await p.evaluate(() => { window.__t1 = performance.now(); const b = document.getElementById('play-flat'); if (b) b.click(); return window.__t1; });
+  // (PLAY, and the game's first frame: the >_ DEV button must be on it, 2.31.351 ("sometimes the dev button doesn't show up
+  // right away": it came 400ms after PLAY, once devmode.js was fetched). The frame after the tap is the game's first)
+  const first = await p.evaluate(() => new Promise((res) => { window.__t1 = performance.now(); const b = document.getElementById('play-flat'); if (b) b.click();
+    requestAnimationFrame(() => { const e = document.getElementById('dev-btn'), r = e && e.getBoundingClientRect(), c = e && getComputedStyle(e);
+      res({ flat: document.body.classList.contains('flat'), btn: !!e, shown: !!(e && r.width > 10 && r.height > 10 && r.bottom <= innerHeight && r.top >= 0 && c.display !== 'none' && c.visibility !== 'hidden' && +c.opacity > 0.5) }); }); }));
+  C.ok(first.flat && first.btn && first.shown, `${what}: the >_ DEV button wasn't on the game's first frame: ${JSON.stringify(first)}`);
   const on = await p.waitForFunction(() => window.__devMode && document.getElementById('dev-btn'), null, { timeout: 30000 }).then(() => true, () => false);
   await sleep(2500);
   const r = await p.evaluate(() => ({ lt: Math.max(0, ...window.__lt.filter(([s]) => s >= window.__t1).map(([, d]) => d)), place: RS.room && RS.room.placeId, mode: RS.director.mode,
@@ -122,7 +127,7 @@ export default async function () {
         await pickGame(p, 'pub', 'roam');
         await tapIn(p).catch(() => {}); await sleep(1500);
         await leave(p, { leaveRoom: true });
-        await enterDev(C, p, 'garden', 'from a room');
+        await enterDev(C, p, 'grid', 'from a room');
         const n2 = await navs(p);
         C.ok(n2.loads === 1, `the page loaded ${n2.loads} times in all`);
       }

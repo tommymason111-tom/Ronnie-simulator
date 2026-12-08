@@ -124,7 +124,7 @@ window.__memNet = (room, place) => {
     let again = false; try { again = sessionStorage.getItem('rs_buildfail') === SEL.place + '/' + SEL.mode; sessionStorage.setItem('rs_buildfail', SEL.place + '/' + SEL.mode); } catch (er) {}
     // (in a room, back into the room and its game, not on your own: the owner's iPhone, in a room of two, was put out of it
     // just as its loading finished, 2026-12-07: menu.js __startAgain)
-    if (!again && !(window.__startAgain && window.__startAgain(SEL.place, SEL.mode, 'the game broke while it was built'))) { window.__noNavCount = (window.__noNavCount || 0) + 1; location.replace(location.pathname + '?go=1&place=' + encodeURIComponent(SEL.place) + '&mode=' + encodeURIComponent(SEL.mode)); }
+    if (!again && !(window.__startAgain && window.__startAgain(SEL.place, SEL.mode, 'the game broke while it was built'))) { window.__noNavCount = (window.__noNavCount || 0) + 1; location.replace(window.__gameUrl ? window.__gameUrl(SEL.place, SEL.mode) : location.pathname + '?go=1&place=' + encodeURIComponent(SEL.place) + '&mode=' + encodeURIComponent(SEL.mode)); }
     return; }
   try { sessionStorage.removeItem('rs_buildfail'); } catch (e) {}
   await left; GAME.exit = null;
@@ -1697,6 +1697,9 @@ function frame(simDt) {
   juice.update(rawDt);
   try { selfBodyUpdate(dt); } catch (e) { if (!selfBodyErrs++) { window.__crash && window.__crash('frame', e, { where: 'self body' }); console.warn('self body', e); } }      // (with the real frame time: a fixed 1/60 made your own body's emotes run slow and its physics bodies run away)
   time += dt;
+  // (the game that's on, told to the menu when it changes, for the page's address or the room's mark: a page Safari loads
+  // again comes back into this place and game, menu.js __gameNow. The warm-up counts as the game that's coming)
+  { const m = (warm && warm.mode) || director.fullMode || director.mode; if (m && m !== G.notedMode && director.running !== false) { G.notedMode = m; try { window.__gameNow && window.__gameNow(room.placeId, m); } catch (e) {} } }
   for (const f of (window.RS && window.RS.onFrame) || []) try { f(dt); } catch (e) { console.warn('onFrame', e); }      // (developer mode's test bench)
   const xr = renderer.xr.isPresenting;
   if (loadShown && !G.lsFirst) { G.lsFirst = true; const pa = window.__lsPlaceAt; if (pa) try { localStorage.setItem('rs_lsbuild', Math.min(30, (performance.now() - pa) / 1000).toFixed(1)); } catch (e) {} window.LoadArt && window.LoadArt.bar.step(0.9, 0.97, 0.6); }      // (the level's built and drawing: the pint's nearly full; how long the build took, for next time's pint)
@@ -2694,8 +2697,16 @@ window.RS.hint = (t) => touch.hint(t);      // (the game's hint along the middle
 // developer mode (Settings cog -> DEVELOPER MODE): the test bench comes up once you press PLAY. (Only for this visit:
 // starting the page again goes back to normal)
 { let dev = false; try { dev = sessionStorage.getItem('rs_dev') === '1'; } catch (e) {}      /* (kept: an update reloading this page mid-game used to drop you into a normal free roam; the title screen clears it) */ window.__devPending = dev;
-  if (dev) { let on = false; const go = () => { if (on) return; on = true; import('./devmode.js').then(m => m.startDev(window.RS)).catch(e => console.warn('dev', e)); };
-    for (const id of ['play-flat', 'enter-vr']) { const b = document.getElementById(id); if (b) b.addEventListener('click', () => setTimeout(go, 400)); } } }
+  // (2.31.351, the owner: "sometimes the dev button doesn't show up right away". It came 400ms after PLAY, and only once
+  // devmode.js had been fetched then: a frame or more of the game, often many on a phone, with no >_ DEV. Now the file's
+  // fetched while the level loads, and the bench is set up in PLAY's own tap, after the game's own PLAY (added before this),
+  // so it's there on the game's first frame. In the rare case the file's still on its way, the moment it lands)
+  // (a dev game that came back in a mode of its own (the page started again, in Boss Fight say): it stays in that mode)
+  if (dev && !/^roam/.test(SEL.mode || 'roam')) window.__devKeep = SEL.mode;
+  if (dev) { let on = false, M = null, want = false; const P = import('./devmode.js').then(m => { M = m; if (want) go(); }).catch(e => console.warn('dev', e));
+    const go = () => { want = true; if (on || !M) return; on = true; try { M.startDev(window.RS); } catch (e) { console.warn('dev', e); } };
+    window.__devReady = P;      // (tests)
+    for (const id of ['play-flat', 'enter-vr']) { const b = document.getElementById(id); if (b) b.addEventListener('click', go); } } }
 
 // ---------------- LEAVING THE GAME (2.31.261, the owner: "it stays on the game the whole time, like an app") ----------------
 // MAIN MENU, back to the room's lobby, QUIT, CHANGE on the PLAY panel: this game is taken down here and the menus come
@@ -2784,7 +2795,7 @@ renderer.domElement.addEventListener('webglcontextrestored', () => { window.__gl
   try { const n = window.ronnieMP && window.ronnieMP.net, sel = window.__crashSel || {}, R = window.RS || {};
     if (n && n.connected && n.code) { location.href = location.pathname + '?lobby=' + encodeURIComponent(n.code) + '&u=' + Date.now(); return; }
     const pl = (R.room && R.room.placeId) || sel.place, md = (R.director && R.director.fullMode) || sel.mode;
-    if (pl && md) { location.href = location.pathname + '?go=1&place=' + encodeURIComponent(pl) + '&mode=' + encodeURIComponent(md) + '&u=' + Date.now(); return; } } catch (e) {}
+    if (pl && md) { location.href = (window.__gameUrl ? window.__gameUrl(pl, md) : location.pathname + '?go=1&place=' + encodeURIComponent(pl) + '&mode=' + encodeURIComponent(md)) + '&u=' + Date.now(); return; } } catch (e) {}      // (developer mode too: menu.js gameUrl)
   location.reload(); }, false);
 return renderer;
 }

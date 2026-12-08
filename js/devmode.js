@@ -76,7 +76,8 @@ export function startDev(RS) {
   // ---- the random attacks stay off while you test
   // ---- nobody attacks you unless you ask: always free roam (the squad wandering about, no attack countdown), and Tommy
   // never starts anything himself (he's only "on" while he's doing the attack you set off, then he's off again)
-  if (D && D.fullMode !== 'roam' && D.fullMode !== 'roam0') { try { RS.newGame('roam'); } catch (e) { console.warn('dev', e); } }
+  // (__devKeep: main.js, a dev game brought back in the mode it was in: it stays in it)
+  if (D && !window.__devKeep && D.fullMode !== 'roam' && D.fullMode !== 'roam0') { try { RS.newGame('roam'); } catch (e) { console.warn('dev', e); } }
   // (only ever switched once: it used to try every second if the game wasn't plain free roam, which could restart
   // the game over and over until a phone ran out of memory)
   const quiet = () => { if (D) D.nextAttackT = Math.max(D.nextAttackT || 0, 600);
