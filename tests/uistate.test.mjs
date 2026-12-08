@@ -8,10 +8,16 @@
 //   - the input (the brief's section 7): under the pause menu the game's buttons and keys do nothing (its own keys do);
 //     a tap straight after RESUME presses nothing under where it was; the chat box opened while walking stops you and a key
 //     let go in it is let go; the emote wheel's own button still works over it; a tap outside the room's list only closes it
-// UISTATE=title,game,input (parts)
+//   - the notifications (section 8): at most two at once on an upright phone, the most important first, the rest queued
+//     and shown as the first go; the same one twice is one with a count; a nudge that can't show at once is dropped; under
+//     the pause menu only what its buttons say back shows (above or under its box), the rest wait and come back; a
+//     connection warning stays until it's cleared; none of them on any other box of the HUD, and up top, not in the middle
+// UISTATE=title,game,input,notes (parts)  SHOTS=dir (the notes' pictures)
+import fs from 'fs';
 import { launch, newPage, startGame, sleep, checker } from './lib/game.mjs';
 
-const PARTS = (process.env.UISTATE || 'title,game,input').split(',');
+const PARTS = (process.env.UISTATE || 'title,game,input,notes').split(','), SHOTS = process.env.SHOTS || '';
+const CHECK = fs.readFileSync(new URL('./lib/hudoverlap.js', import.meta.url), 'utf8');
 const frame = (p) => p.evaluate(() => new Promise(r => requestAnimationFrame(() => requestAnimationFrame(r))));
 const hintUp = (p) => p.evaluate(() => { const t = document.getElementById('feed-hint'); return !!(t && t.classList.contains('on') && t.checkVisibility({ opacityProperty: false, visibilityProperty: true })); });
 const tapEl = async (p, sel) => { const c = await p.evaluate((s) => { const e = document.querySelector(s); if (!e) return null; const r = e.getBoundingClientRect(); return [r.left + r.width / 2, r.top + r.height / 2]; }, sel); if (!c) return false; await p.touchscreen.tap(c[0], c[1]); return true; };
@@ -154,6 +160,60 @@ export default async function () {
           C.ok(await ev(() => !document.getElementById('roster-pop').classList.contains('on')), `${n}: a tap outside the room's list didn't close it`);
           await sleep(100); C.ok(await ev(() => window.__press('#btn-eat')) === true, `${n}: (control) EAT didn't press once the list was shut`);
         }
+        C.ok(!p.errors.length, `${n}: page errors: ${[...new Set(p.errors)].slice(0, 3).join(' | ')}`);
+      } finally { await p.context().close(); }
+    }
+    if (PARTS.includes('notes')) {
+      const n = 'notes', p = await newPage(b, { width: 390, height: 844, mobile: true });
+      try {
+        await startGame(p, { place: 'pub', mode: 'roam' }); await p.evaluate(CHECK); await sleep(600);
+        const ev = (f, a) => p.evaluate(f, a);
+        const up = () => ev(() => [...document.querySelectorAll('#rs-notes .rs-note:not(.out)')].filter(e => e.checkVisibility({ opacityProperty: false, visibilityProperty: true }) && e.classList.contains('in')).map(e => ({ cls: e.dataset.cls, key: e.dataset.key || '', text: e.textContent, r: (({ left, top, right, bottom }) => ({ left, top, right, bottom }))(e.getBoundingClientRect()) })).sort((a, b) => a.r.top - b.r.top));      // (top to bottom)
+        const clash = () => ev(() => window.__hudOverlap().filter(o => /rs-notes/.test(o.a + o.b)).map(o => o.a + ' on ' + o.b));
+        // three at once: two show, the most important first; the third waits and comes up as they go (long times and
+        // explicit clears: a busy test machine can take seconds between two steps)
+        const L = { ttl: 120000, stale: 120000 };
+        await ev((L) => { RSUI.notify('Info: the pub is open', { cls: 'info', key: 'i1', ...L }); RSUI.notify('ROUND 2', { cls: 'round', key: 'r1', ...L }); RSUI.notify('Find the keys', { cls: 'objective', key: 'o1', sub: 'behind the bar', ...L }); }, L);
+        await frame(p); await sleep(700);
+        let u = await up();
+        C.ok(u.length === 2 && u[0].key === 'r1' && u[1].key === 'o1', `${n}: three at once on an upright phone: ${JSON.stringify(u.map(x => x.key))} up (want r1, o1: the two most important, in order)`);
+        C.ok(await ev(() => RSUI.notes().some(x => x.key === 'i1' && x.queued)), `${n}: the third (info) isn't waiting in the queue`);
+        if (u.length === 2) C.ok(u[1].r.top >= u[0].r.bottom + 3 && u[1].r.top - u[0].r.bottom < 12, `${n}: the two aren't stacked one under the other with one gap (${Math.round(u[0].r.bottom)} -> ${Math.round(u[1].r.top)})`);
+        C.ok(u.every(x => x.r.top < 844 * 0.4), `${n}: the notes aren't up top on an upright phone: ${u.map(x => Math.round(x.r.top)).join(', ')}`);
+        const c1 = await clash(); C.ok(!c1.length, `${n}: a note sits on the HUD: ${c1.slice(0, 3).join(' | ')}`);
+        if (SHOTS) await p.screenshot({ path: SHOTS + '/notes_play_390.png' });
+        // the same again: one note with a count, not a second note
+        await ev((L) => RSUI.notify('Find the keys', { cls: 'objective', key: 'o1', sub: 'behind the bar', ...L }), L); await frame(p);
+        u = await up(); C.ok(u.filter(x => x.key === 'o1').length === 1 && /×2/.test((u.find(x => x.key === 'o1') || {}).text || ''), `${n}: the same note twice isn't one note with ×2: ${JSON.stringify(u.map(x => x.text))}`);
+        // a nudge that can't come up at once (two more important are up) is dropped, never shown late
+        await ev(() => RSUI.notify('Tap the pint', { cls: 'contextual', key: 'c1' })); await sleep(1500);
+        C.ok(!(await ev(() => RSUI.notes().some(x => x.key === 'c1'))), `${n}: a stale nudge was kept (or shown late)`);
+        // the first goes: the one waiting comes up
+        await ev(() => RSUI.clear('r1')); await sleep(800);
+        u = await up(); C.ok(u.some(x => x.key === 'i1') && !u.some(x => x.key === 'r1'), `${n}: the queued info note didn't come up once one had gone: ${JSON.stringify(u.map(x => x.key))}`);
+        // a critical error over a full region: the least important makes way (back to the queue)
+        await ev(() => RSUI.notify('Something broke', { cls: 'critical', key: 'x1', ttl: 120000 })); await sleep(700);
+        u = await up(); C.ok(u.length === 2 && u[0].key === 'x1' && u[1].key === 'o1' && await ev(() => RSUI.notes().some(x => x.key === 'i1' && x.queued)), `${n}: a critical error didn't take the place of the least important note: ${JSON.stringify(u.map(x => x.key))}`);
+        await ev(() => { for (const k of ['x1', 'o1', 'i1']) RSUI.clear(k); }); await sleep(600);
+        // the pause menu: what's up and isn't allowed under it waits out of sight; what its own buttons say back shows, off its box
+        await ev(() => { RSUI.notify('Someone joined', { cls: 'player', key: 'p1', ttl: 120000 }); }); await frame(p); await sleep(300);
+        C.ok((await up()).some(x => x.key === 'p1'), `${n}: (control) a player note didn't come up while playing`);
+        await tapEl(p, '#menu-btn'); await frame(p); await sleep(300);
+        C.ok(!(await up()).some(x => x.key === 'p1'), `${n}: a player note stayed up under the pause menu`);
+        await ev(() => RSUI.notify('Quality: HIGH', { cls: 'system', key: 'q1', ttl: 120000 })); await frame(p); await sleep(400);
+        u = await up(); const qb = u.find(x => x.key === 'q1'), pb = await ev(() => { const r = (document.querySelector('#pause .box') || document.querySelector('#pause > div')).getBoundingClientRect(); return { top: r.top, bottom: r.bottom }; });
+        C.ok(!!qb, `${n}: what a pause menu button says back (system) didn't show over the pause menu`);
+        if (qb) C.ok(qb.r.bottom <= pb.top + 1 || qb.r.top >= pb.bottom - 1 || (qb.r.top < 70), `${n}: the note sits on the pause menu's box (${Math.round(qb.r.top)}-${Math.round(qb.r.bottom)} vs box ${Math.round(pb.top)}-${Math.round(pb.bottom)})`);
+        if (SHOTS) await p.screenshot({ path: SHOTS + '/notes_pause_390.png' });
+        await tapEl(p, '#pause-resume'); await frame(p); await sleep(500);
+        C.ok((await up()).some(x => x.key === 'p1'), `${n}: the player note (still in its time) didn't come back after RESUME`);
+        // a connection warning stays until it's cleared
+        await ev(() => { RSUI.clear('p1'); RSUI.clear('q1'); RSUI.status('net', 'RECONNECTING…', { sub: 'hang on' }); }); await sleep(9800);
+        C.ok((await up()).some(x => x.key === 'net'), `${n}: the connection warning went by itself`);
+        await ev(() => RSUI.status('net', null)); await sleep(500);
+        C.ok(!(await up()).some(x => x.key === 'net'), `${n}: the connection warning didn't go when cleared`);
+        // (they come and go with a fade and a short slide, no jump)
+        C.ok(await ev(() => { const d = document.createElement('div'); d.className = 'rs-note card'; document.getElementById('rs-notes').appendChild(d); const t = getComputedStyle(d).transitionDuration; d.remove(); return /0\.\d+s/.test(t); }), `${n}: the notes don't fade in and out`);
         C.ok(!p.errors.length, `${n}: page errors: ${[...new Set(p.errors)].slice(0, 3).join(' | ')}`);
       } finally { await p.context().close(); }
     }

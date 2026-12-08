@@ -140,7 +140,7 @@ export default async function () {
       for (const x of (await p.evaluate(() => window.__textCheck(document.querySelector('#pause-setbox'))))) c.ok(false, 'pause settings text: ' + JSON.stringify(x).slice(0, 160));
       await p.screenshot({ path: (process.env.QDIR || '/tmp') + '/settings-pause-390x844.png' }).catch(() => {});
       const r2 = await p.evaluate(() => { window.__quality.setChoice('auto'); const b = document.getElementById('pause-quality'); b.click(); b.click(); b.click();      // AUTO -> ULTRA -> HIGH -> MEDIUM
-        return { t: b.textContent, st: window.__quality.state, ls: localStorage.getItem('rs_quality'), pr: RS.renderer.getPixelRatio(), toast: (document.getElementById('q-toast') || {}).textContent }; });
+        return { t: b.textContent, st: window.__quality.state, ls: localStorage.getItem('rs_quality'), pr: RS.renderer.getPixelRatio(), toast: ((window.RSUI && RSUI.notes().find(n => n.key === 'quality')) || {}).text || (document.getElementById('q-toast') || {}).textContent }; });      // (a notification since 2.31.347: js/uistate.js)
       c.ok(/QUALITY/.test(r1) && /MEDIUM/.test(r2.t) && r2.st.tier === 'medium' && r2.ls === 'medium', `pause QUALITY applies and saves (${r1} -> ${r2.t}, ${r2.st.tier}, ${r2.ls})`);
       c.ok(r2.pr <= 1.25 + 1e-6 && /MEDIUM/.test(r2.toast || ''), `MEDIUM's resolution at once and a toast (${r2.pr}, ${r2.toast})`);
       const w = await p.evaluate(() => {

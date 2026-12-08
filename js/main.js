@@ -1318,6 +1318,7 @@ body.flat.mpon #chat-log { display: flex; }
           const h = Math.round(Math.max(120, bot - top)), b = Math.round(innerHeight - bot) + 'px';
           if (dp.style.bottom !== b) dp.style.bottom = b; if (dp.style.maxHeight !== h + 'px') dp.style.maxHeight = h + 'px';
           dp.classList.toggle('short', h < 330); } } }      // (short (a phone on its side): its tabs in two tight rows, so the list under them has room)
+    if (window.RSUI && window.RSUI.room) window.RSUI.room(placed, mid);      // (the notifications go in the room this leaves: js/uistate.js)
   };
   window.__layoutHud = layout;
   setInterval(() => { try { if (player.flatMode && !document.hidden && document.body.classList.contains('flat')) layout(); } catch (e) {} }, 300);      // (as well as from the game loop: some modes' loops don't come by here every frame)
@@ -2007,7 +2008,8 @@ net.char = net.char || (window.ronnieMP && window.ronnieMP.char().id) || 'ronnie
     const ph = innerWidth < 760 || innerHeight < 500, el = $('mp-chip');
     el.textContent = re ? `\uE060 RECONNECTING…` : ph ? `\uE009 ${n}` : `\uE009 ROOM ${net.code} · ${n} PLAYER${n > 1 ? 'S' : ''}${net.host ? ' · HOST' : ''}`;
     if (!re && ph) { const cc = document.createElement('span'); cc.className = 'cc'; cc.textContent = ` · ${net.code}${net.host ? ' \uE066' : ''}`; el.appendChild(cc); }      // (.cc: hidden when the chip's just its head count, #mp-chip.mini)
-    $('mp-chip').classList.toggle('on', net.connected || re); $('mp-chip').classList.toggle('re', re); };
+    $('mp-chip').classList.toggle('on', net.connected || re); $('mp-chip').classList.toggle('re', re);
+    if (window.RSUI && window.RSUI.status) window.RSUI.status('net', re ? 'RECONNECTING…' : null, { cls: 'connection', sub: 'Hang on: the room carries on without you for a moment' }); };      // (a connection warning: not only the chip's words)
   // the host tells anyone who joins late which place and game to load
   // (and the room's options, and whether it's locked or full: only the lobby did that, so anyone could walk into a locked
   // room's game, and a late arrival played by the normal rules, not the room's)
@@ -2112,7 +2114,10 @@ body.mpon #vc-list.any.many { display: grid; grid-template-columns: repeat(2, au
     list.innerHTML = rows.map(r => `<div data-v="${String(r.id).replace(/"/g, '')}" class="${r.m ? 'mute' : ''}"><img src="./assets/portraits/${r.char === 'ronnie' || !r.char ? 'ronnie' : r.char}.webp" alt="">${r.m ? '\uE06D ' : '\uE06C '}${pcolDot(net, r.id)}<span></span></div>`).join('');
     [...list.children].forEach((d, i) => { d.querySelector('span').textContent = rows[i].name; d.querySelector('img').onerror = function () { this.style.visibility = 'hidden'; }; });
     list.classList.toggle('any', rows.length > 0); list.classList.toggle('many', rows.length > 10);
-    if (voice.err) { err.textContent = '\uE06C ' + voice.err; err.style.display = 'block'; clearTimeout(err._t); err._t = setTimeout(() => { err.style.display = 'none'; voice.err = ''; }, 4500); } };
+    // (a notification (js/uistate.js): it used to sit over the middle of the screen, and under the pause menu (where VOICE is
+    // switched on from) it was hidden, so the reason the mic didn't start never showed)
+    if (voice.err && window.RSUI && window.RSUI.notify) { window.RSUI.notify('\uE06C ' + voice.err, { cls: 'system', key: 'vc' }); voice.err = ''; }
+    else if (voice.err) { err.textContent = '\uE06C ' + voice.err; err.style.display = 'block'; clearTimeout(err._t); err._t = setTimeout(() => { err.style.display = 'none'; voice.err = ''; }, 4500); } };
   const pv = document.getElementById('pause-voice');
   if (pv) pv.addEventListener('click', () => btn.click());      // (the pause menu has it too: that's the way in from VR)
   voice.onChange = () => { draw(); if (pv) pv.textContent = voice.on ? (voice.muted ? 'VOICE CHAT: MUTED' : 'VOICE CHAT: ON') : 'VOICE CHAT: OFF'; };      // (short, on one line with its icon: 2.31.119)
@@ -2567,6 +2572,8 @@ function wristBox() { const r = meshBox(player.wrist), u = player.wristUsed; if 
 const noteHit = (a, b, m = 4) => a.x0 < b.x1 + m && a.x1 > b.x0 - m && a.y0 < b.y1 + m && a.y1 > b.y0 - m;
 const CARD_AVOID = ['menu-btn', 'chat-btn', 'mm-mini', 'btn-sprint', 'btn-emote', 'btn-eat', 'btn-throw', 'knob', 'vc-bar', 'net-stats', 'pause-voice'];
 const NOTE_DOM = ['bagbox', 'tl-hud', 'eo-hud', 'nextAttack', 'hint', 'imp-alert', 'ph-top', 'ph-pop', 'pu', 'pu-hud', 'warm-bar', 'boss-hud', 'rp-jobpop', 'rp-note', 'rp-orders', 'rp-events', 'imp-tasks', 'ph-feed', 'mp-chip', 'chat-log', 'sd-top', 'sd-left', 'sd-feed', 'sd-ammo', 'ron-cap'];      // (Search & Destroy's score bar, notes, kill feed and ammo box too: its SEARCH & DESTROY banner, up as the shop shut, sat on its notes, feed and map, 2026-12-06)
+// (the notifications (js/uistate.js): the cards and banners keep off them, and they keep off every box here too)
+NOTE_DOM.push('rs-notes'); if (window.RSUI && window.RSUI.avoid) window.RSUI.avoid([...CARD_AVOID, ...NOTE_DOM]);
 // (what a floating word keeps off: every HUD panel and button, the minimap too. Speech bubbles keep off nothing since
 // 2.31.262 (the owner's call): the HUD's drawn over them)
 const WORD_AVOID = [...new Set([...NOTE_DOM, ...CARD_AVOID, 'stick'])];

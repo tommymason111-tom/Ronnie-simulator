@@ -638,6 +638,8 @@ if (typeof document !== 'undefined') { if (document.readyState === 'loading') do
 let toastT = 0;
 function toast(msg) {
   if (typeof document === 'undefined') return;
+  // (a notification (js/uistate.js): it sat along the bottom, over the touch buttons)
+  if (window.RSUI && window.RSUI.notify) { window.RSUI.notify('\uE061 ' + msg, { cls: 'system', key: 'quality' }); S.lastToast = msg; return; }
   let el = document.getElementById('q-toast');
   if (!el) { el = document.createElement('div'); el.id = 'q-toast'; el.setAttribute('role', 'status');
     el.style.cssText = 'position:fixed;left:50%;bottom:calc(18px + env(safe-area-inset-bottom));transform:translateX(-50%);z-index:90;max-width:calc(100vw - 32px);box-sizing:border-box;padding:8px 14px;border-radius:12px;background:rgba(17,20,40,0.92);border:2px solid #ffd400;color:#fff;font:700 13px Arial,sans-serif;text-align:center;pointer-events:none;transition:opacity .3s;opacity:0';

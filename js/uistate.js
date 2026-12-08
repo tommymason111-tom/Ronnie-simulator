@@ -30,7 +30,7 @@
   //            pressed) | 'typing' (the keyboard goes to the text box, you stop moving) | 'pick' (taps go to the picker, you
   //            stop moving) | 'none'
   //   hud:     'full' | 'corner' (only PAUSE / CHAT / VOICE: the corner's buttons stay) | 'none'
-  //   notes:   the notification classes that may come up (NOTE_CLASSES); the rest wait in the queue
+  //   notes:   the notification classes that may come up (NOTE, below); the rest wait in the queue
   const ALL_NOTES = ['contextual', 'info', 'objective', 'player', 'round', 'system', 'connection', 'critical'];
   const URGENT = ['connection', 'critical'];
   const R = (game, input, hud, prompts, notes, chat, mic) => ({ game, input, hud, prompts, notes, chat, mic });
@@ -43,21 +43,21 @@
     'map-select':       R('none', 'menu', 'none', false, ['system', ...URGENT], true, true),
     'mode-select':      R('none', 'menu', 'none', false, ['system', ...URGENT], true, true),
     lobby:              R('none', 'menu', 'none', false, ['player', 'system', ...URGENT], true, true),
-    settings:           R('none', 'menu', 'none', false, URGENT, false, false),
-    leaderboards:       R('none', 'menu', 'none', false, URGENT, false, false),
-    friends:            R('none', 'menu', 'none', false, URGENT, false, false),
+    settings:           R('none', 'menu', 'none', false, ['system', ...URGENT], false, false),
+    leaderboards:       R('none', 'menu', 'none', false, ['system', ...URGENT], false, false),
+    friends:            R('none', 'menu', 'none', false, ['system', ...URGENT], false, false),
     notifications:      R('none', 'menu', 'none', false, URGENT, false, false),
     username:           R('none', 'menu', 'none', false, URGENT, false, false),
     poster:             R('none', 'menu', 'corner', false, ['player', 'system', ...URGENT], true, true),
     play:               R('runs', 'game', 'full', true, ALL_NOTES, true, true),
     spectating:         R('runs', 'game', 'full', false, ['info', 'objective', 'player', 'round', 'system', ...URGENT], true, true),
-    reconnecting:       R('runs', 'game', 'full', true, ['objective', 'round', ...URGENT], true, true),
-    paused:             R('held', 'menu', 'none', false, URGENT, false, true),
-    chat:               R('runs', 'typing', 'full', false, ['objective', 'player', 'round', ...URGENT], true, true),
+    reconnecting:       R('runs', 'game', 'full', true, ['objective', 'round', 'system', ...URGENT], true, true),
+    paused:             R('held', 'menu', 'none', false, ['system', ...URGENT], false, true),      // (system: what the menu's own buttons say back)
+    chat:               R('runs', 'typing', 'full', false, ['objective', 'player', 'round', 'system', ...URGENT], true, true),
     'emote-select':     R('runs', 'pick', 'full', false, ['objective', 'round', ...URGENT], true, true),
-    'weapon-select':    R('runs', 'menu', 'corner', false, ['round', ...URGENT], true, true),
-    'mode-ui':          R('runs', 'menu', 'corner', false, ['round', ...URGENT], true, true),
-    'ready-card':       R('runs', 'game', 'full', false, ['player', ...URGENT], true, true),      // (the game carries on behind the card: you can walk about)
+    'weapon-select':    R('runs', 'menu', 'corner', false, ['round', 'system', ...URGENT], true, true),
+    'mode-ui':          R('runs', 'menu', 'corner', false, ['round', 'system', ...URGENT], true, true),
+    'ready-card':       R('runs', 'game', 'full', false, ['player', 'system', ...URGENT], true, true),      // (the game carries on behind the card: you can walk about)
     'round-transition': R('runs', 'none', 'corner', false, ['round', ...URGENT], true, true),
     'end-of-game':      R('none', 'menu', 'corner', false, ['player', 'system', ...URGENT], true, true),
   };
@@ -115,7 +115,7 @@
   const reconnecting = () => { const n = window.ronnieMP && window.ronnieMP.net; return !!(n && n.status === 'reconnecting'); };
 
   let cur = { state: 'boot', layer: 'boot', screen: 'title', layers: ['boot'] }, rafOn = false, lifeWas = false, closedAt = -1e9;
-  const stats = { blocked: 0, dismissed: 0, clicks: 0, keys: 0, released: 0 };
+  const stats = { blocked: 0, dismissed: 0, clicks: 0, keys: 0, released: 0, notes: 0, shown: 0, merged: 0, dropped: 0, bumped: 0 };
   // (who's listening: a game's own listeners go when the game does (js/lifetime.js ends it: no reloads, one page runs game
   // after game), the menus' stay)
   const subs = new Map();
@@ -136,7 +136,7 @@
     if (h.dataset.uiLayer !== (now.layer || '')) h.dataset.uiLayer = now.layer || '';
     if (h.dataset.uiScreen !== now.screen) h.dataset.uiScreen = now.screen;
     const life = !!(window.__life && window.__life.active);
-    if (lifeWas && !life) for (const [f, game] of subs) if (game) subs.delete(f);
+    if (lifeWas && !life) { for (const [f, game] of subs) if (game) subs.delete(f); endGame(); }
     lifeWas = life;
     if (now.state === was.state && now.layer === was.layer && now.screen === was.screen && now.layers.join() === was.layers.join()) return cur;
     cur = now;
@@ -147,9 +147,10 @@
     const fresh = now.layers.filter(id => !was.layers.includes(id));
     if (now.screen === 'play' && (flag(fresh, 'block') || flag(fresh, 'keys'))) { stats.released++; try { dispatchEvent(new Event('rs-release')); } catch (e) {} }
     for (const f of [...subs.keys()]) { try { f(now, was); } catch (e) { console.warn('ui state', e); } }
+    if (notes.length || queue.length) pump();      // (the notifications the new state allows, and where they go now)
     return cur;
   }
-  const tick = () => { try { sync(); } catch (e) {} requestAnimationFrame(tick); };
+  const tick = () => { try { sync(); if (!host && document.body) hostEl(); } catch (e) {} requestAnimationFrame(tick); };
 
   // THE CONTEXTUAL PROMPTS: things that ask you to do something where you are (FEED RONNIE on the title; the game's hints,
   // Run the Pub's big action button, TAP TO HEAR THE MUSIC). They only show in a state with prompts (the title page with
@@ -202,6 +203,174 @@ html:not([data-ui="title"]):not([data-ui="notifications"]) #fr-bell { display: n
     e.stopImmediatePropagation(); stats.keys++;
   }, true);
 
+  // THE NOTIFICATIONS (the brief's section 8). RSUI.notify(text, { cls, key, sub, ttl, stale }) -> its id. Each class (NOTE) has
+  // its own look, time on the screen and importance:
+  //   contextual  a nudge about where you are (a small pill)          info        something in the game
+  //   objective   what to do now                                     player      someone joined, left, did something
+  //   round       a round starting or ending (bigger)                system      what a setting or button did, voice chat
+  //   connection  the line to the room (amber, a pulsing dot)        critical    something's gone wrong (red)
+  // The rules:
+  //   - only the classes the state allows come up (RULES notes: under the pause menu only what its own buttons say back,
+  //     the connection and errors); the rest wait in the queue, and one that's waited longer than its class's `stale` is
+  //     dropped (a nudge from before the pause menu never comes back);
+  //   - at most cap() at once (2 on an upright phone, 3 on anything bigger, fewer if their region is short), the most
+  //     important first, the rest queue;
+  //   - the same note again (its key, or the same words) while it's up or queued: one note with a count (×2), its time
+  //     starting again;
+  //   - they stack down their region with one gap, fading and sliding a few pixels in and out: nothing else moves for them;
+  //   - THE REGION is found round what's there: in a game, round everything main.js layout() has placed (handed over each
+  //     time it runs: RSUI.room) and the rest of the HUD (RSUI.avoid), the first free band down from the top; in a menu,
+  //     above or under the box that's up. In a game with no free band a note waits (only a connection warning or an
+  //     error goes over something). main.js's 3D notes (the attack card, the banners) keep off them (NOTE_DOM 'rs-notes').
+  // RSUI.status(key, text | null, o): a note that stays while something's true (RECONNECTING…), taken down with null.
+  // RSUI.clear(key) takes one down; RSUI.notes() lists what's up and waiting (tests).
+  const NOTE = {
+    contextual: { pri: 2, ttl: 2200, stale: 500, look: 'pill' },
+    info:       { pri: 3, ttl: 2600, stale: 4000, look: 'card' },
+    player:     { pri: 4, ttl: 3200, stale: 6000, look: 'card' },
+    system:     { pri: 4, ttl: 3200, stale: 3000, look: 'card' },
+    objective:  { pri: 5, ttl: 3400, stale: 5000, look: 'card' },
+    round:      { pri: 6, ttl: 2800, stale: 2500, look: 'big' },
+    connection: { pri: 8, ttl: 9000, stale: 0, look: 'warn', over: true },
+    critical:   { pri: 9, ttl: 7000, stale: 0, look: 'error', over: true },
+  };
+  const GAP = 6, NH = 48, notes = [], queue = []; let seq = 0, host = null, lay = null, space = null, avoidIds = [];
+  const cap = () => (innerHeight > innerWidth && innerWidth < 760 ? 2 : 3);
+  const noteCss = document.createElement('style'); noteCss.id = 'rsui-notes-css';
+  noteCss.textContent = `/* THE NOTIFICATIONS (js/uistate.js RSUI.notify), in the menus' look */
+#rs-notes { position: fixed; z-index: 97; pointer-events: none; left: 0; top: 0; width: 0; height: 0; }
+#rs-notes .rs-note { position: absolute; left: 0; top: 0; box-sizing: border-box; max-width: 100%; display: flex; align-items: center; gap: 8px; padding: 8px 13px; border-radius: 14px;
+  background: linear-gradient(180deg, #1a2870, #070c2a); border: 2px solid var(--m-brass, #f0b440); color: var(--m-cream, #f6e7c8); box-shadow: 0 6px 16px rgba(0,0,0,0.35);
+  font: 800 13px/1.25 Arial, sans-serif; letter-spacing: .2px; text-align: left; overflow-wrap: anywhere; opacity: 0; transform: translate3d(var(--x, 0px), calc(var(--y, 0px) - 6px), 0) scale(.98);
+  transition: opacity .18s ease, transform .24s cubic-bezier(.2,.8,.2,1); will-change: transform, opacity; }
+#rs-notes .rs-note.in { opacity: 1; transform: translate3d(var(--x, 0px), var(--y, 0px), 0); }
+#rs-notes .rs-note.out { opacity: 0; transform: translate3d(var(--x, 0px), var(--y, 0px), 0) scale(.98); transition-duration: .16s; }
+#rs-notes .rs-note b { font: inherit; } #rs-notes .rs-note small { display: block; margin-top: 1px; font: 600 11px/1.2 Arial, sans-serif; color: var(--m-cream2, #c9d3ff); }
+#rs-notes .rs-note em { font: normal 900 11px Arial, sans-serif; color: var(--m-ink, #0b1238); background: var(--m-brass, #f0b440); border-radius: 9px; padding: 1px 6px; margin-left: 6px; }
+#rs-notes .rs-note.pill { padding: 6px 12px; border-radius: 12px; border-width: 1.5px; font-size: 12px; font-weight: 700; background: rgba(6,10,34,0.88); border-color: rgba(246,231,200,0.45); }
+#rs-notes .rs-note.big { padding: 10px 16px; font: 900 16px/1.2 "Arial Black", Arial, sans-serif; border-width: 3px; }
+#rs-notes .rs-note.warn { border-color: var(--m-brass, #f0b440); background: linear-gradient(180deg, rgba(92,58,8,0.96), rgba(40,24,4,0.96)); }
+#rs-notes .rs-note.warn::before { content: ''; flex: none; width: 9px; height: 9px; border-radius: 50%; background: var(--m-brass, #f0b440); animation: rsnPulse 1s ease-in-out infinite; }
+#rs-notes .rs-note.error { border-color: #ff6b5e; background: linear-gradient(180deg, rgba(120,24,24,0.97), rgba(54,8,8,0.97)); color: #fff; }
+@keyframes rsnPulse { 50% { opacity: .35; } }
+@media (prefers-reduced-motion: reduce) { #rs-notes .rs-note { transition: opacity .15s linear; transform: translate3d(var(--x, 0px), var(--y, 0px), 0) !important; } }`;
+  (document.head || document.documentElement).appendChild(noteCss);
+  const hostEl = () => { if (host && host.isConnected) return host; if (!document.body) return null; host = document.createElement('div'); host.id = 'rs-notes'; host.setAttribute('role', 'status'); host.setAttribute('aria-live', 'polite'); document.body.appendChild(host); return host; };
+  const same = (a, o) => (o.key ? a.key === o.key : !a.key && a.cls === o.cls && a.text === o.text);
+  function notify(text, o = {}) {
+    const cls = NOTE[o.cls] ? o.cls : 'info', K = NOTE[cls], now = performance.now();
+    const n = { id: ++seq, cls, key: o.key ? String(o.key) : '', text: String(text == null ? '' : text), sub: o.sub ? String(o.sub) : '', ttl: o.ttl || K.ttl, stale: o.stale != null ? o.stale : K.stale, pri: K.pri + (o.pri || 0), t: now, count: 1, el: null, stay: !!o.stay,
+      game: !!(window.__life && window.__life.active && window.__life.gameCalls()) };      // (a game's notes go when it ends)
+    stats.notes++;
+    // (the same again: one note with a count, its time starting again; a status's update doesn't count)
+    const up = notes.find(a => !a.leaving && same(a, n));
+    if (up) { if (!o.quiet) { up.count++; stats.merged++; } up.until = now + n.ttl; up.stay = n.stay; up.text = n.text; up.sub = n.sub; draw(up); stack(); return up.id; }
+    const wait = queue.find(a => same(a, n));
+    if (wait) { if (!o.quiet) { wait.count++; stats.merged++; } wait.text = n.text; wait.sub = n.sub; wait.t = now; wait.stay = n.stay; return wait.id; }
+    queue.push(n); later(); return n.id;
+  }
+  function clear(key) { key = String(key); for (let i = queue.length - 1; i >= 0; i--) if (queue[i].key === key) queue.splice(i, 1); for (const a of notes) if (a.key === key) leave(a); }
+  const status = (key, text, o = {}) => (text == null || text === '' ? clear(key) : notify(text, { cls: 'connection', ...o, key, stay: true, quiet: true }));
+  function draw(a) {
+    const el = a.el; if (!el) return; const on = el.classList.contains('in');
+    el.className = 'rs-note ' + a.cls + ' ' + NOTE[a.cls].look + (on ? ' in' : ''); el.textContent = '';
+    const t = document.createElement('div'), b = document.createElement('b'); b.textContent = a.text; t.appendChild(b);
+    if (a.count > 1) { const c = document.createElement('em'); c.textContent = '×' + a.count; t.appendChild(c); }
+    if (a.sub) { const s = document.createElement('small'); s.textContent = a.sub; t.appendChild(s); }
+    el.appendChild(t);
+  }
+  function leave(a) {
+    if (a.leaving) return; a.leaving = true; a.left = performance.now(); const el = a.el;
+    const gone = () => { if (el) el.remove(); const i = notes.indexOf(a); if (i >= 0) notes.splice(i, 1); stack(); if (queue.length) pump(); };
+    if (el && !a.hidden) { el.classList.remove('in'); el.classList.add('out'); setTimeout(gone, 190); } else gone();
+  }
+  // (several in one go (the same tick) are sorted together before any shows: the most important first, not the first called)
+  let pumpQ = false; const later = () => { if (!pumpQ) { pumpQ = true; queueMicrotask(pump); } };
+  // what shows now: the most important of what's up and what's waiting, as many as the region holds; stale ones go
+  function pump() {
+    pumpQ = false; const now = performance.now(), r = RULES[cur.state] || RULES.menu;
+    for (let i = queue.length - 1; i >= 0; i--) { const a = queue[i], st = a.stale; if (st && !a.stay && now - a.t > st) { queue.splice(i, 1); stats.dropped++; } }
+    // (up but no longer allowed (the pause menu's opened over it): a nudge goes; anything else waits out of sight, its time running)
+    for (const a of notes) if (!a.leaving && !a.hidden && !r.notes.includes(a.cls)) { if (NOTE[a.cls].stale && NOTE[a.cls].stale < 1000) leave(a); else { a.hidden = true; if (a.el) a.el.classList.remove('in'); } }
+    for (const a of notes) if (a.hidden && !a.leaving && r.notes.includes(a.cls)) { a.hidden = false; if (a.el) a.el.classList.add('in'); }
+    const up = notes.filter(a => !a.leaving && !a.hidden);
+    if (queue.length || up.length > 1) {
+      const R = where(), room = Math.max(1, Math.min(cap(), Math.floor((R.maxH + GAP) / (NH + GAP))));
+      const wait = queue.filter(a => r.notes.includes(a.cls) && (R.ok || NOTE[a.cls].over));
+      // (among equals, what's up already stays: nothing flickers)
+      const want = new Set([...up, ...wait].sort((a, b) => b.pri - a.pri || (b.el ? 1 : 0) - (a.el ? 1 : 0) || a.t - b.t).slice(0, room));
+      // a more important one has come while the region's full: the least important up makes way (back to the queue, its time kept)
+      for (const a of up) if (!want.has(a)) { if (a.el) a.el.remove(); a.el = null; notes.splice(notes.indexOf(a), 1); queue.push(a); stats.bumped++; }
+      const h = hostEl();
+      if (h) for (const a of wait) if (want.has(a)) {
+        queue.splice(queue.indexOf(a), 1);
+        a.el = document.createElement('div'); a.el.dataset.cls = a.cls; if (a.key) a.el.dataset.key = a.key; draw(a); h.appendChild(a.el); a.until = now + a.ttl; notes.push(a); stats.shown++;
+        requestAnimationFrame(() => { if (a.el && !a.leaving && !a.hidden) a.el.classList.add('in'); });
+      }
+    }
+    stack();
+  }
+  // the stack: the most important at the top, one gap between, each sliding to its place
+  function stack() {
+    const h = host && host.isConnected ? host : null; if (!h) return;
+    const vis = notes.filter(a => !a.leaving && !a.hidden).sort((a, b) => b.pri - a.pri || a.id - b.id);
+    if (!vis.length) { if (h.style.height !== '0px') h.style.height = '0px'; return; }
+    const R = where(); h.style.left = Math.round(R.x) + 'px'; h.style.top = Math.round(R.y) + 'px'; h.style.width = Math.round(R.w) + 'px';
+    let y = 0;
+    for (const a of vis) { const el = a.el; if (!el) continue; el.style.maxWidth = Math.round(R.w) + 'px'; const w = el.offsetWidth, hh = el.offsetHeight;
+      el.style.setProperty('--x', Math.round((R.w - w) / 2) + 'px'); el.style.setProperty('--y', Math.round(y) + 'px'); y += hh + GAP; }
+    h.style.height = Math.max(0, Math.round(y - GAP)) + 'px';      // (the height of what's showing: the 3D notes keep off just that)
+  }
+  // WHERE THEY GO: { x, y, w, maxH, ok } (ok false: no free room, so only a connection warning or an error goes over something)
+  const box = (e) => { if (!e || !e.isConnected) return null; const cs = getComputedStyle(e); if (cs.display === 'none' || cs.visibility === 'hidden' || +cs.opacity < 0.2) return null; const r = e.getBoundingClientRect(); return r.width > 2 && r.height > 2 ? r : null; };
+  const hit = (a, b) => a.left < b.right && a.right > b.left && a.top < b.bottom && a.bottom > b.top;
+  let topC = null; const safeTop = () => { if (topC != null) return topC; if (!document.body) return 0; const d = document.createElement('div'); d.style.cssText = 'position:fixed;visibility:hidden;padding-top:env(safe-area-inset-top)'; document.body.appendChild(d); topC = parseFloat(getComputedStyle(d).paddingTop) || 0; d.remove(); return topC; };
+  addEventListener('resize', () => { topC = null; space = null; stack(); });
+  // (the first band from `from` down that's clear of `obs`, as wide as fits; narrower if the wide one only fits lower)
+  function band(obs, from, lim) {
+    const W = innerWidth, H = innerHeight; let best = null;
+    for (const w0 of [380, 300, 240]) {
+      const w = Math.min(w0, W - 16), x = (W - w) / 2; let y = from, ok = true;
+      for (let i = 0; i < 16; i++) { const b = { left: x, right: x + w, top: y, bottom: y + NH }, hs = obs.filter(p => hit(b, p)); if (!hs.length) break; y = Math.max(...hs.map(p => p.bottom)) + GAP; if (y + NH > H - 8) { ok = false; break; } }
+      const below = obs.filter(p => p.top >= y && p.left < x + w && p.right > x).map(p => p.top), floor = Math.min(below.length ? Math.min(...below) - GAP : H - 8, lim);
+      const c = { x, y, w, maxH: Math.max(0, floor - y), ok: ok && floor - y >= NH - 4 };
+      if (!best || (c.ok && (!best.ok || c.y < best.y))) best = c;
+      if (c.ok && y + NH <= lim) break;
+    }
+    return best;
+  }
+  // in a game: round what layout() placed and the HUD's other boxes (worked out at most every 120ms, and only while a note's about)
+  function gameSpace() {
+    const now = performance.now(); if (space && space.at >= lay.at && now - space.at < 1000) return space; if (space && now - space.at < 120) return space;
+    const obs = [...lay.placed];
+    for (const id of ['menu-btn', 'chat-btn', 'vc-bar', 'mp-chip', 'stick', 'btn-eat', 'btn-throw', 'btn-sprint', 'btn-emote', 'btn-zoom', 'btn-crouch', ...avoidIds]) { if (id === 'rs-notes') continue; const r = box($(id)); if (r) obs.push(r); }
+    const H = innerHeight, W = innerWidth;
+    space = band(obs, Math.max(lay.mid, Math.max(10, safeTop()) + 4), H > W && W < 760 ? H * 0.7 : H * 0.6); space.at = now; space.in = 'game';
+    return space;
+  }
+  // in a menu: above the box that's up if there's room, else under it, else along the top edge (over the box's own top:
+  // a note there is what its own buttons say back, and short)
+  const BOXES = { pause: '#pause .box, #pause > div', settings: '#settings .setbox', leaderboards: '#lb-modal > div', friends: '#fr-modal > div', 'room-sheet': '.rsheet.open', end: '#over > div, #over' };
+  function where() {
+    const W = innerWidth, H = innerHeight, top = Math.max(10, safeTop() + 6), w = Math.min(380, W - 16), x = (W - w) / 2;
+    if (cur.screen === 'play' && lay && !BOXES[cur.layer] && performance.now() - lay.at < 3000) return gameSpace();
+    let b = null; const sel = BOXES[cur.layer];
+    if (sel) for (const e of document.querySelectorAll(sel)) { const q = box(e); if (q && q.width > 40 && q.height > 40) { b = q; break; } }
+    if (b) { if (b.top - top >= NH + 6) return { x, y: top, w, maxH: b.top - 6 - top, ok: true, in: 'above' };
+      if (H - b.bottom - 14 >= NH + 6) return { x, y: b.bottom + 8, w, maxH: H - b.bottom - 16, ok: true, in: 'under' };
+      return { x, y: top, w, maxH: NH * 2 + GAP, ok: true, in: 'over' }; }
+    const r = band([...document.querySelectorAll('#start > .screen.on > *, #cog, #fr-bell, #fr-open, #lb-open, #menu-btn, #chat-btn, #vc-bar')].map(box).filter(Boolean), top, H * 0.7);
+    return r.ok ? { ...r, in: 'menu' } : { x, y: top, w, maxH: NH * 2 + GAP, ok: true, in: 'top' };
+  }
+  // (main.js layout(), in a game: everything it's placed, and where the middle lane ends; avoid(): the rest of the HUD's boxes)
+  function room(placed, mid) { lay = { placed: placed || [], mid: mid || 0, at: performance.now() }; if (notes.length) stack(); }
+  const avoid = (ids) => { avoidIds = [...new Set(ids || [])]; space = null; };
+  setInterval(() => { if (!notes.length && !queue.length) return; const now = performance.now();
+    for (const a of [...notes]) { if (!a.leaving && !a.stay && now > a.until) leave(a); else if (a.leaving && now - a.left > 600) { if (a.el) a.el.remove(); notes.splice(notes.indexOf(a), 1); } }      // (a leave whose timer a game's end took away)
+    pump(); }, 200);
+  // (a game's own notes, when it ends: RECONNECTING… from a room that's gone, a hint for a place that's gone)
+  const endGame = () => { for (let i = queue.length - 1; i >= 0; i--) if (queue[i].game) queue.splice(i, 1); for (const a of notes) if (a.game) leave(a); };
+
   const RSUI = window.RSUI = {
     STATES: Object.keys(RULES), RULES, LAYERS, PROMPTS,
     get state() { return sync().state; },
@@ -222,6 +391,9 @@ html:not([data-ui="title"]):not([data-ui="notifications"]) #fr-bell { display: n
     on(fn) { subs.set(fn, !!(window.__life && window.__life.active && window.__life.gameCalls())); return () => subs.delete(fn); },
     flag(name, on) { if (on) flags.add(name); else flags.delete(name); return sync(); },
     sync,
+    NOTE, notify, clear, status, room, avoid,
+    notes() { return [...notes.filter(a => !a.leaving).map(a => ({ id: a.id, cls: a.cls, key: a.key, text: a.text, sub: a.sub, count: a.count, up: !a.hidden })), ...queue.map(a => ({ id: a.id, cls: a.cls, key: a.key, text: a.text, sub: a.sub, count: a.count, up: false, queued: true }))]; },
+    get noteSpace() { return where(); },
     dump() { const s = sync(); return { ...s, rules: RULES[s.state] || null, flags: [...flags], listeners: subs.size, gameListeners: [...subs.values()].filter(Boolean).length, input: { ...stats } }; },
   };
   // (worked out every frame, and at once whenever anything asks: a box that opens in a tap's handler is known before the

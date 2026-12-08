@@ -41,7 +41,7 @@ window.__hudOverlap = function (opt = {}) {
 // (a banner, a pop-up that comes and goes) or the box that's up (opt.modal)
 window.__hudMiddle = function (opt = {}) {
   const W = innerWidth, H = innerHeight, bx = [W * 0.3, H * 0.3, W * 0.7, H * 0.7], { boxes, name } = window.__hudBoxes(opt), modal = opt.modal && document.querySelector(opt.modal);
-  const ok = /^(banner|attack card|countdown|receipt)/, okEl = '#atk-arrow, #nextAttack, #pu, #ph-pop, #rp-jobpop, #rp-note, #imp-alert, #vc-err, #hint, .rs-toast, #toast, #dn .dn-title, #dn .dn-ready, #dn .dn-res';      // (Date Night's film title cards: its opening banner)
+  const ok = /^(banner|attack card|countdown|receipt)/, okEl = '#atk-arrow, #nextAttack, #pu, #ph-pop, #rp-jobpop, #rp-note, #imp-alert, #vc-err, #hint, .rs-toast, #toast, #rs-notes, #dn .dn-title, #dn .dn-ready, #dn .dn-res';      // (Date Night's film title cards: its opening banner)
   const out = new Set();
   for (const o of boxes) { if (!(o.x0 < bx[2] && o.x1 > bx[0] && o.y0 < bx[3] && o.y1 > bx[1])) continue;
     if (!o.rt ? ok.test(o.k) : (o.el.closest(okEl) || (modal && modal.contains(o.rt)))) continue;
