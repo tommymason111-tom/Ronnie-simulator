@@ -59,6 +59,8 @@ const FAM = {
   pinch: { site: 'pinch', pf: [1, 2], pre: [35, 35, 15], face: '-y', into: '-x', depth: 0.012, dig: ['pinch', 'pinch', 'pinch', 'loose', 'loose'], spread: [-3, 0, 5, 10], curl: 0.35 },
 };
 const H = (fam, o = {}) => ({ fam, ...FAM[fam], ...o });
+// (a hold of your own, by the kind of grasp and what's different about it: js/emotekit/common.js defineGrip; an existing name is replaced)
+export function defineGrip(name, fam, o = {}) { if (!FAM[fam]) throw new Error('grips: no grasp ' + fam); return (GRIPS[name] = H(fam, o)); }
 const P4 = [1, 2, 3, 4], P3 = [1, 2, 3], P2 = [1, 2], P1 = [1];
 export const GRIPS = {
   // ---- DRINKS: upright while held (the glass's axis along the hand's width, thumb up), tipped to the lips to drink

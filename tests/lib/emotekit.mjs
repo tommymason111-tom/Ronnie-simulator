@@ -1,0 +1,97 @@
+// A character's emotes (js/emotekit/<char>.js), played on a phone held upright (390x844) with the clock stepped by hand,
+// each four ways: to its end; stopped part way (a cancel: the same stop() as a map change, a kill or a player leaving);
+// swapped for another emote part way (a start); and knocked down part way. Each time, after it:
+//   - nothing of it left on the body or in the scene (none of its props; nothing new showing on him; nothing more there than after the first go)
+//   - the character back as he was: his body shown, his face and hands let go, his stretch undone, his props all gone
+// and while it plays, per emote (spec):
+//   hand:  [{ prop, side: 'L'|'R', from, to, max }]  the prop stays where it was in that hand (no drift), to `max` metres
+//   mouth: [{ prop, at: [x,y,z] (on the prop), from, to, max }]  that point of the prop within `max` m of his lips
+//   near:  [{ prop, part, max }]  the prop stays within `max` m of that part of him (the whole time it's showing)
+//   worn:  [prop, ...]  a garment on his body (bound to it, with its shape) from 1s in
+// and the first go builds nothing on the spot (all of it made beforehand, in spare moments: emotes.js warmEmotes).
+// Used by tests/emotekit_<char>.test.mjs: export default kitTest('<char>', { <emote id>: spec, ... }).
+import { launch, newPage, sleep, checker } from './game.mjs';
+import { startRoomHost } from './roomhost.mjs';
+
+export function kitTest(char, specs, o = {}) {
+  return async function () {
+    const C = checker('emotekit_' + char), host = await startRoomHost(), b = await launch();
+    try {
+      const H = await newPage(b, { width: 390, height: 844, mobile: true });
+      const ev = (f, a) => H.evaluate(f, a), cl = (s) => ev((s) => document.querySelector(s).click(), s);
+      await H.goto('http://game.local/index.html?x=1&relay=' + encodeURIComponent(host.url), { timeout: 120000, waitUntil: 'domcontentloaded' }); await sleep(2000);
+      await cl('.playbtn'); await sleep(300); await cl('#pick-multi'); await sleep(300);
+      await ev((ch) => { localStorage.setItem('rs_uname', 'KIT'); document.querySelector(`#char-grid .mate[data-id="${ch}"]`).click(); }, char); await cl('#char-next'); await sleep(300);
+      console.log('  .. lobby'); await cl('#mp-host2'); await H.waitForFunction(() => window.ronnieMP && ronnieMP.net && ronnieMP.net.status === 'on', null, { timeout: 30000 });
+      await cl('#room-go'); await sleep(400); await ev(() => document.querySelector('.scene[data-id="garden"]').click()); await sleep(300);
+      await ev(() => document.querySelector('.screen[data-s="place"] .bigbtn').click()); await sleep(500);
+      await ev(() => { const f = document.querySelector('.flip[data-id="roam"]'); f && f.click(); const solo = document.querySelector('#mode-grid .mp-step [data-v="roam0"]'); solo && solo.click(); document.querySelector('.screen[data-s="mode"] .bigbtn').click(); }); await sleep(500); await cl('#go');
+      console.log('  .. loading'); await H.waitForFunction(() => window.RS && document.body.classList.contains('ready'), null, { timeout: 180000 });
+      await ev(() => document.getElementById('play-flat').click()); await sleep(2000);
+      await H.waitForFunction(() => !!RS.selfBody(), null, { timeout: 20000 }).catch(() => {});
+      await ev(() => RS.renderer.setAnimationLoop(null));
+      const ids = (process.env.EMOTES || '').split(',').filter(Boolean), list = Object.keys(specs).filter(id => !ids.length || ids.includes(id));
+      for (const id of list) {
+        const r = await ev(PLAY, { id, spec: specs[id], other: o.other || 'griddy' });
+        console.log(`  ${id}: ` + JSON.stringify(r.info));
+        for (const f of r.fails) C.ok(false, `${char} ${id}: ${f}`);
+      }
+      C.ok(!H.errors.length, 'page errors: ' + [...new Set(H.errors)].slice(0, 3).join(' | '));
+    } finally { await b.close(); await host.close(); }
+    return C.fails;
+  };
+}
+
+// (in the page) one emote, four ways
+async function PLAY({ id, spec, other }) {
+  const T = RS.THREE, sb = RS.selfBody(), em = sb.emote, r = sb.c.rag, fails = [], info = {}, dt = 1 / 30;
+  const seen = new Set(), step = (n = 1) => { for (let i = 0; i < n; i++) { RS.sim(dt, dt); for (const k in em.props) em.props[k].traverse(o => seen.add(o)); } };      // (seen: everything its props were made of)
+  const K = await import('./js/emotekit/common.js');
+  // (everything made beforehand, as it would be a few seconds into a game)
+  let n = 0; while (!RS.emoteStats.ready && n++ < 30 * 90) step(); info.warmFrames = n; step(10);
+  const vis = (o) => { for (; o; o = o.parent) if (!o.visible) return false; return true; };
+  const ids = () => { const s = new Set(); r.group.traverse(o => s.add(o.uuid)); return s; };
+  const base = ids(); let after1 = 0;
+  const check = (how) => {
+    step(4);      // (a hand lets go of what it held two frames after it's last held)
+    const now = ids(), extra = []; r.group.traverse(o => { if (!base.has(o.uuid) && vis(o) && (o.isMesh || o.isLine || o.isPoints || o.isSprite)) extra.push(o.name || o.type); });
+    if (extra.length) fails.push(`${how}: left on his body: ${[...new Set(extra)].slice(0, 6).join(', ')}`);
+    if (!after1) after1 = now.size; else if (now.size > after1) fails.push(`${how}: his body has ${now.size - after1} more things on it than after the first go`);
+    const sx = []; RS.scene.traverse(o => { if (seen.has(o)) sx.push(o.name || o.type); });
+    if (sx.length) fails.push(`${how}: left in the scene: ${[...new Set(sx)].slice(0, 6).join(', ')}`);
+    if (Object.keys(em.props).length) fails.push(`${how}: props still held: ${Object.keys(em.props)}`);
+    if (r.emoteFace) fails.push(`${how}: his face is still set by it`);
+    if (!r.mesh.visible || !r.group.visible) fails.push(`${how}: his body is hidden`);
+    if (r.stretchS) fails.push(`${how}: his stretch wasn't undone`);
+    if (r.holds) for (const s in r.holds) if (r.holds[s] && r.holds[s].bake && !r.holds[s].out) fails.push(`${how}: his ${s.slice(-1)} hand still holds something`);
+  };
+  const handM = (S) => { const hb = r.handBone && r.handBone['lArm' + S], bone = hb >= 0 ? r.bones[hb] : null; if (!bone) return null; r.group.updateWorldMatrix(true, false); return new T.Matrix4().compose(bone.position, bone.quaternion, new T.Vector3(1, 1, 1)).premultiply(r.group.matrixWorld); };
+  const mouth = () => { const q = r.partQuat('head', new T.Quaternion()), hp = r.parts.head.body.position; return new T.Vector3(0, -0.06 * em.kH, 0.1 * em.kH).applyQuaternion(q).add(new T.Vector3(hp.x, hp.y, hp.z)); };
+  const wp = (p, at) => { p.updateWorldMatrix(true, false); return p.localToWorld(new T.Vector3(...(at || [0, 0, 0]))); };
+  // ---- to its end, watching its props
+  const built0 = RS.emoteStats.built, forced0 = K.kitStats.forced, drift = {}, lips = {}, near = {}, worn = {}, l0 = {};
+  RS.mp.emoteCool = 0; RS.mp.emote(id); let t = 0;
+  if (em.id !== id) { fails.push('it didn\'t start'); return { fails, info }; }
+  while (em.active && t < 30) { step(); t += dt;
+    for (const [i, h] of (spec.hand || []).entries()) { const p = em.props[h.prop]; if (!p || t < h.from || t > h.to) continue; const M = handM(h.side); if (!M) continue; const w = wp(p);
+      if (!l0[i]) l0[i] = w.clone().applyMatrix4(M.clone().invert()); else drift[i] = Math.max(drift[i] || 0, l0[i].clone().applyMatrix4(M).distanceTo(w)); }
+    for (const [i, m] of (spec.mouth || []).entries()) { const p = em.props[m.prop]; if (!p || t < m.from || t > m.to) continue; lips[i] = Math.max(lips[i] || 0, wp(p, m.at).distanceTo(mouth())); }
+    for (const [i, m] of (spec.near || []).entries()) { const p = em.props[m.prop]; if (!p || !vis(p)) continue; const b = r.parts[m.part].body.position; near[i] = Math.max(near[i] || 0, wp(p).distanceTo(new T.Vector3(b.x, b.y, b.z))); }
+    if (Math.abs(t - 1.2) < dt / 2) for (const k of (spec.worn || [])) { const g = em.props[k]; worn[k] = !!(g && g.parent === r.group && g.visible && g.skeleton === r.mesh.skeleton && g.geometry.attributes.position && g.geometry.attributes.position.count > 24); info['worn_' + k] = g ? [g.parent === r.group, g.visible, g.skeleton === r.mesh.skeleton, g.geometry.attributes.position && g.geometry.attributes.position.count] : 'none'; }
+  }
+  info.len = +t.toFixed(2); info.built = RS.emoteStats.built - built0; info.forced = K.kitStats.forced - forced0;
+  if (info.built || info.forced) fails.push(`its first go made ${info.built} props and ${info.forced} clothes on the spot (a freeze): they should be made beforehand`);
+  (spec.hand || []).forEach((h, i) => { info['drift_' + h.prop] = +(drift[i] ?? -1).toFixed(3); if (drift[i] == null) fails.push(`the ${h.prop} was never in his ${h.side} hand`); else if (drift[i] > (h.max || 0.012)) fails.push(`the ${h.prop} drifted ${drift[i].toFixed(3)} m in his ${h.side} hand`); });
+  (spec.mouth || []).forEach((m, i) => { info['lips_' + m.prop] = +(lips[i] ?? -1).toFixed(3); if (lips[i] == null || lips[i] > m.max) fails.push(`the ${m.prop} was ${lips[i] == null ? 'never' : lips[i].toFixed(3) + ' m'} from his lips (want within ${m.max})`); });
+  (spec.near || []).forEach((m, i) => { info['near_' + m.prop] = +(near[i] ?? -1).toFixed(3); if (near[i] == null || near[i] > m.max) fails.push(`the ${m.prop} was ${near[i] == null ? 'never shown' : near[i].toFixed(3) + ' m'} from his ${m.part} (want within ${m.max})`); });
+  for (const k of (spec.worn || [])) if (!worn[k]) fails.push(`the ${k} wasn't on him 1.2s in`);
+  check('at its end');
+  // ---- stopped part way; swapped for another; knocked down
+  const mid = spec.mid || 2.5;
+  const part = (f) => { RS.mp.emoteCool = 0; RS.mp.emote(id); for (let s = 0; s < mid; s += dt) step(); if (em.id !== id) { fails.push('it ended before ' + mid + 's'); return false; } f(); return true; };
+  if (part(() => em.stop())) check('stopped');
+  if (part(() => { RS.mp.emoteCool = 0; RS.mp.emote(other); })) { if (em.id !== other) fails.push(`${other} didn't take over`); for (let i = 0; i < 30 * 30 && em.active; i++) step(); check('swapped for ' + other); }
+  if (part(() => sb.knock(new T.Vector3(1, 0, 0), 5))) { step(2); const left = Object.keys(em.props).length; if (left || em.active) fails.push(`knocked down: still on (${left} props)`);
+    for (let i = 0; i < 30 * 6 && sb.down > 0; i++) step(); step(15); check('knocked down'); }
+  return { fails, info };
+}

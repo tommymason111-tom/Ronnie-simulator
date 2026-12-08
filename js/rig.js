@@ -591,9 +591,9 @@ function syncSkin(rag, cheap) {
   const F = k.face, cl = rag.clips; let jawT = 0;
   if (cl && cl.cur === 'eat') { const f = cl.curT / cl.curDur; jawT = smooth((f - 0.08) / 0.2) * 0.85; if (f > 0.5) { F.chew = 1.6; jawT = 0.35 + 0.3 * Math.sin(cl.curT * 13.8); } }
   else if (F.chew > 0) { F.chew -= dt; jawT = Math.max(0, 0.3 + 0.3 * Math.sin(F.chew * 13.8)) * Math.min(1, F.chew / 0.4); }
-  const EF = rag.emoteFace; if (EF) jawT = Math.max(jawT, EF.jaw || 0);      // (an emote's own face: shouting, singing, a wince (emotes.js, emotekit/))
+  const EF = rag.emoteFace; if (EF) jawT = Math.max(jawT, Math.min(2.2, EF.jaw || 0));      // (an emote's own face: shouting, singing, a wince (emotes.js, emotekit/): jaw 1 a bite, 2 wide)
   if (rag.mode === 'ragdoll') jawT = 0.5;      // (out cold: the mouth falls open)
-  F.jaw += (jawT - F.jaw) * Math.min(1, dt * 16); F.brow = F.jaw * 0.4 + (EF && EF.brow || 0);
+  F.jaw += (jawT - F.jaw) * Math.min(1, dt * (EF ? 24 : 16)); F.brow = EF ? THREE.MathUtils.clamp(F.jaw * 0.4 + (EF.brow || 0), -1, 1.5) : F.jaw * 0.4;      // (quicker for an emote's talking or singing)
   F.nextBlink -= dt; if (F.nextBlink <= 0) { F.bt = 0; F.nextBlink = 2.5 + Math.random() * 3.5; }
   if (F.bt >= 0) { F.bt += dt; F.blink = F.bt < 0.07 ? smooth(F.bt / 0.07) : smooth(1 - (F.bt - 0.07) / 0.11); if (F.bt > 0.18) { F.bt = -1; F.blink = 0; } }
   if (rag.mode === 'ragdoll') F.blink = 1;

@@ -20,6 +20,8 @@ import { SONG } from './dylansong.js';
 import * as AIDAN from './emotekit/aidan.js';      // (group B's characters' emotes: Aidan O)
 import * as BEN from './emotekit/ben.js';      // (Ben)
 import * as ETHAN from './emotekit/ethan.js';
+import { warmKit, kitBusy } from './emotekit/common.js';
+import * as OLIVER from './emotekit/oliver.js';
 
 export const EMOTES = [
   { id: 'finger', name: 'MIDDLE FINGER', icon: '\uE07B', dur: 3.4 },
@@ -146,7 +148,7 @@ function* harvest(ep, id) {
   const e = emoteInfo(id); if (!e || typeof ep[id] !== 'function') return;
   const sp = ep.spare || (ep.spare = new Map()), scene = new THREE.Group();
   const d = Object.create(EmotePlayer.prototype);
-  Object.assign(d, { c: readOnly(ep.c), scene, props: {}, marks: new Proxy({}, { get: () => true, set: () => true }), id, dur: e.dur, t: 0, w: 1, lastBeat: -1, holding: null, glasses: null, undo: null,
+  Object.assign(d, { warm: true, c: readOnly(ep.c), scene, props: {}, marks: new Proxy({}, { get: () => true, set: () => true }), id, dur: e.dur, t: 0, w: 1, lastBeat: -1, holding: null, glasses: null, undo: null,
     onWord: null, onSong: null, onLyric: NOOP, at: NOOP, say: NOOP, onStop: NOOP, inHand: NOOP, placeInHand: NOOP, holdGlass: NOOP, stop: NOOP, hide: NOOP, clearProps: NOOP, unstretch: NOOP });
   d.prop = (key, make) => { let p = d.props[key]; if (!p) { const sk = id + ':' + key; p = sp.get(sk);
       if (!p) { try { p = make(); } catch (err) { p = null; } if (p && p.isObject3D && !_isRo.has(p) && !p.parent) sp.set(sk, p); else p = p || new THREE.Group(); }
@@ -154,7 +156,9 @@ function* harvest(ep, id) {
   for (let t = 0; t < e.dur; t += 0.25) { d.t = t; try { ep[id].call(d, t, false); } catch (err) { /* (a stand-in can't do everything: what it got to is kept) */ } yield; }
 }
 export function warmEmotes(ms = 1) {
-  emoteStats.ready = false; if (!warmQ.size) return !(emoteStats.ready = true); const t0 = performance.now();
+  emoteStats.ready = false; const t0 = performance.now();
+  if (kitBusy()) { warmKit(ms); emoteStats.warmMs += performance.now() - t0; return true; }      // (an emote's clothes being made: js/emotekit/common.js)
+  if (!warmQ.size) return !(emoteStats.ready = true);
   for (const ep of warmQ) {
     const r = ep.c && ep.c.rag; if (!r || !r.mesh || !r.pose) continue;
     if (!ep.mh && r.handPose) { ep.makeHands(); if (performance.now() - t0 > ms) { emoteStats.warmMs += performance.now() - t0; return true; } }
@@ -766,22 +770,8 @@ export class EmotePlayer {
     const lp = line.geometry.attributes.position; lp.setXYZ(0, tip.x, tip.y, tip.z); const e = out > 0 ? boot.position : far; lp.setXYZ(1, e.x, Math.max(e.y, 0), e.z); lp.needsUpdate = true;
     this.at(t, 0.3, 'a', () => this.say('IT\'S A BIG ONE! IT\'S A BIG ONE!!')); this.at(t, 2.7, 'b', () => this.say('', null, 'whoosh')); this.at(t, 3.6, 'c', () => this.say('...A BOOT. AGAIN. CANVEY LAKE.', null, 'land'));
     return { hand: { L: 'grip', R: 'grip' } }; }
-  // ---- OLIVER: Lidl security: hi-vis on, walkie-talkie, deadly serious
-  security(t) { const r = this.c.rag, P = r.pose, kH = this.kH, talk = Math.abs(Math.sin(t * 9)) * 0.1;
-    this.standArms('R', -1, DRINK_U, DRINK_L); this.standArms('L', 1, [0.35, -0.3, 0.85], [-0.05, 0.05, 1]); this.legsStand(0.16); P.head.setFromAxisAngle(Y, Math.sin(t * 1.3) * 0.5).multiply(_q.setFromAxisAngle(X, -talk));
-    const w = this.prop('walkie', () => { const g = new THREE.Group(); g.add(new THREE.Mesh(new THREE.BoxGeometry(0.05, 0.12, 0.03), lam(0x1a1a1a))); const a = new THREE.Mesh(new THREE.CylinderGeometry(0.004, 0.004, 0.08, 6), lam(0x1a1a1a)); a.position.set(0.015, 0.1, 0); g.add(a); const led = new THREE.Mesh(new THREE.SphereGeometry(0.005), new THREE.MeshBasicMaterial({ color: 0xff2222 })); led.position.set(-0.01, 0.055, 0.016); g.add(led); return g; });
-    this.inHand(w, 'R', [0, 0.04, 0], [0, 0, 0]);
-    // the hi-vis: his own top painted fluorescent yellow (so it fits him exactly), the SECURITY lettering on the back,
-    // a badge on the front, sitting right on the surface of his chest
-    kitRag(this, 0xe6ff00, 0.52, 0.83);
-    const cd = ((r.parts.chest.def.half && r.parts.chest.def.half[2]) || 0.13) / kH;
-    const back = this.prop('vb', () => signMesh(0.24, 0.07, cvTex(256, 76, (c, w2, h) => { c.fillStyle = '#c0c0c0'; c.fillRect(0, 0, w2, 8); c.fillRect(0, h - 8, w2, 8); cvTxt(c, 'SECURITY', w2 / 2, h / 2 + 2, 44, '#111'); })));
-    this.onChest(back, 0, 0.1, -(cd + 0.012), Math.PI);
-    const badge = this.prop('vf', () => signMesh(0.07, 0.04, cvTex(128, 72, (c, w2, h) => { c.fillStyle = '#0050aa'; c.fillRect(0, 0, w2, h); c.fillStyle = '#ffe000'; c.fillRect(8, 8, w2 - 16, h - 16); cvTxt(c, 'LIDL', w2 / 2, h / 2 + 2, 30, '#d00'); })));
-    this.onChest(badge, -0.06, 0.12, cd + 0.012, 0);
-    const L = ['\uE008 CODE RED. AISLE FOUR.', 'A MAN EATING CRISPS. OPEN. NOT PAID.', 'I\'M GOING IN. OVER.', '...HE\'S BIGGER THAN ME. OVER.'];
-    for (let i = 0; i < 4; i++) this.at(t, 0.3 + i * 1.05, 's' + i, () => this.say(L[i], null, 'psst'));
-    return { hand: { L: 'point', R: 'grip' } }; }
+  // ---- OLIVER: Lidl security: a real hi-vis, his licence on his arm, the radio and its mic (js/emotekit/oliver.js)
+  security(t) { return OLIVER.security(this, t); }
   // ---- OLIVER: the unboxing video: crouch, rip it open, the FAKE shock face... it's a spatula
   unbox(t) { const r = this.c.rag, P = r.pose, kH = this.kH, crouch = ramp(t, 0.2, 0.6) * (1 - ramp(t, 2.4, 2.8)), open = ramp(t, 1.0, 1.5), shock = ramp(t, 2.6, 2.9);
     r.aim('uLegL', 0.15, -1, 0.95 * crouch); r.aim('lLegL', 0.12, -1, -1.2 * crouch); r.aim('uLegR', -0.15, -1, 0.95 * crouch); r.aim('lLegR', -0.12, -1, -1.2 * crouch);

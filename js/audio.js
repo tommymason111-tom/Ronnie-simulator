@@ -287,6 +287,10 @@ const SOUNDS = {
     noise(d, t + 0.006, 0.4, 'highpass', 3800, 0.7, 0.55, 0.004);
     for (let i = 0; i < 22; i++) noise(d, t + 0.05 + R() * 0.7, 0.004 + R() * 0.006, 'bandpass', 4000 + R() * 5000, 2 + R() * 3, 0.06 + R() * 0.1, 0.0005);
   },
+  radio(d, t) {      // a two-way radio (Oliver's security): the talk button's click, the squelch hissing open, the roger beep
+    click(d, t, 2400, 0.55); noise(d, t + 0.012, 0.15, 'bandpass', 2300, 0.7, 0.42, 0.004); noise(d, t + 0.02, 0.12, 'highpass', 5200, 0.7, 0.18, 0.003);
+    tone(d, t + 0.18, 'square', 1240, 1240, 0.065, 0.08, 0.002); tone(d, t + 0.255, 'square', 930, 930, 0.06, 0.07, 0.002);
+  },
   bwoomp(d, t) {     // stage-up inflation
     const o = tone(d, t, 'sine', 55, 240, 0.7, 1.0, 0.05);
     const lfo = ctx.createOscillator(); lfo.frequency.value = 14;
