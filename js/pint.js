@@ -136,7 +136,7 @@ export const pintStats = () => ({ hi: pintGeo().attributes.position.count, low: 
 
 // ---- a pint that drinks: the glass (see-through), the stout whose level drops, the head riding on top
 // (the see-through glass is a plain transparent two-sided Lambert, a kind the shader warm-up already makes: 'Ldt')
-let GLASS_MAT = null, _deco = null, _shell = null;
+let GLASS_MAT = null, _deco = null, _shell = null, _hb = null, _hd = null, _rest = null, _restCol = null;
 function decoGeo() {             // everything that stays put: base, rim, highlights, harp, word, beads
   if (_deco) return _deco;
   const p = [glassBase(), rimBand(), bulgeLine(), shine(-0.066, 0.066, 0.75, 0.1, C.shine2), shine(-0.06, 0.06, -2.3, 0.07, C.shine)];
@@ -151,10 +151,11 @@ function shellGeo() {
 export function pintModel() {
   if (!GLASS_MAT) { GLASS_MAT = new THREE.MeshLambertMaterial({ color: 0xe4f2f5, transparent: true, opacity: 0.2, side: THREE.DoubleSide, depthWrite: false }); GLASS_MAT.userData.keep = true; }
   const g = new THREE.Group(); g.name = 'pint';
-  const stoutGeo = stoutBody(HEAD0, SEG); const P = stoutGeo.attributes.position, rest = new Float32Array(P.array);
+  const stoutGeo = stoutBody(HEAD0, SEG); const P = stoutGeo.attributes.position, rest = _rest || (_rest = new Float32Array(P.array));      // (every pint's stout starts the same: one copy of it at rest)
   const stout = new THREE.Mesh(stoutGeo, vcLambert); stout.name = 'stout'; stout.userData.rest = rest; g.add(stout);
   const head = new THREE.Group(); head.name = 'head'; g.add(head);
-  const hb = new THREE.Mesh(headBand(SEG), vcLambert), hd = new THREE.Mesh(headDome(SEG), vcLambert), hin = new THREE.Group(); hin.position.y = -HEAD0; hin.add(hb, hd); head.add(hin);      // (its pivot: the bottom of the head)
+  if (!_hb) { _hb = headBand(SEG); _hd = headDome(SEG); _hb.userData.shared = _hd.userData.shared = true; }      // (the head's shape never changes, only its place and size: one for every pint)
+  const hb = new THREE.Mesh(_hb, vcLambert), hd = new THREE.Mesh(_hd, vcLambert), hin = new THREE.Group(); hin.position.y = -HEAD0; hin.add(hb, hd); head.add(hin);      // (its pivot: the bottom of the head)
   const deco = new THREE.Mesh(decoGeo(), brandCutout()); deco.name = 'deco'; g.add(deco);
   const shell = new THREE.Mesh(shellGeo(), GLASS_MAT); shell.name = 'glass'; shell.renderOrder = 1; g.add(shell);
   g.userData.level = 1; setPintLevel(g, 1);
@@ -216,7 +217,7 @@ export function pintInHand({ skin = 0xf3cdb4, sleeve = 0x7ec8e3, cuff = 0x7a1f3d
 const SURGE = new THREE.Color(0x8a6446), SURGE2 = new THREE.Color(0xa88462);
 export function setPintSurge(g, k) {
   const stout = g.getObjectByName('stout'); if (!stout) return; const col = stout.geometry.attributes.color, pos = stout.geometry.attributes.position;
-  const rest = stout.userData.restCol || (stout.userData.restCol = new Float32Array(col.array)), c = new THREE.Color(), r = new THREE.Color();
+  const rest = stout.userData.restCol || (stout.userData.restCol = _restCol || (_restCol = new Float32Array(col.array))), c = new THREE.Color(), r = new THREE.Color();
   const line = FLOOR + (HEAD0 - FLOOR) * Math.min(1, Math.max(0, k)) * 1.05;      // (the settled stout rises up the glass)
   for (let i = 0; i < pos.count; i++) { const y = pos.getY(i); r.setRGB(rest[i * 3], rest[i * 3 + 1], rest[i * 3 + 2]);
     const a = Math.min(1, Math.max(0, (y - line) / 0.012)), n = 0.5 + 0.5 * Math.sin(i * 12.9898 + k * 9);      // (above the line: the surge, mottled)

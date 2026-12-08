@@ -17,6 +17,7 @@ import { FINGERS, BENDS } from './hands.js';
 import { pintModel, setPintLevel, pintRadius, PINT } from './pint.js';
 import { loadSfx } from './audio.js';
 import { SONG } from './dylansong.js';
+import * as AIDAN from './emotekit/aidan.js';      // (group B's characters' emotes: Aidan O)
 
 export const EMOTES = [
   { id: 'finger', name: 'MIDDLE FINGER', icon: '\uE07B', dur: 3.4 },
@@ -32,7 +33,7 @@ export const CHAR_EMOTES = {
   lewis: [{ id: 'siu', name: 'SIUUU', icon: '\uE091', dur: 3.6 }, { id: 'tall', name: 'TOO TALL', icon: '\uE091', dur: 5.0 }, { id: 'legday', name: 'LEG DAY', icon: '\uE07A', dur: 5.0 }, { id: 'palace', name: 'GLAD ALL OVER', icon: '\uE020', dur: 5.6 , cam: 1.3 }],
   chloe: [{ id: 'ears', name: 'UCL EARS', icon: '\uE002', dur: 5.0 }, { id: 'wagamama', name: 'WAGAMAMA SPECIAL', icon: '\uE047', dur: 5.4 }, { id: 'calories', name: 'COUNTING CALORIES', icon: '\uE077', dur: 4.8 }, { id: 'chester', name: 'CHESTER!', icon: '\uE090', dur: 5.0 , cam: 1.1 }],
   aidanw: [{ id: 'knee', name: 'THE KNEE', icon: '\uE01F', dur: 6.0 }, { id: 'beard', name: 'BEARD GROWTH', icon: '\uE079', dur: 6.4 }, { id: 'spurs', name: 'TROPHY CABINET', icon: '\uE002', dur: 5.0 }, { id: 'year', name: 'OUR YEAR', icon: '\uE067', dur: 5.0 }],
-  aidan: [{ id: 'guinness', name: 'GUINNESS DREAM', icon: '\uE017', dur: 6.8 }, { id: 'splitg', name: 'SPLIT THE G', icon: '\uE06A', dur: 5.6 }, { id: 'drunk', name: 'JUST THE ONE', icon: '\uE0A3', dur: 5.2 }, { id: 'kebab', name: '3AM KEBAB', icon: '\uE03E', dur: 4.8 }],
+  aidan: [{ id: 'guinness', name: 'GUINNESS DREAM', icon: '\uE017', dur: 6.8 }, { id: 'splitg', name: 'SPLIT THE G', icon: '\uE06A', dur: 5.6 }, { id: 'drunk', name: 'JUST THE ONE', icon: '\uE0A3', dur: 5.2 }, { id: 'kebab', name: '3AM KEBAB', icon: '\uE03E', dur: 5.4 }],
   dylan: [{ id: 'acl', name: 'ACL EXPLOSION', icon: '\uE064', dur: 5.4 }, { id: 'airguitar', name: 'DON\'T LOOK BACK', icon: '\uE06C', dur: 13.1 }, { id: 'oompa', name: 'OOMPA LOOMPA', icon: '\uE044', dur: 5.4 }, { id: 'bubbles', name: 'BLOWING BUBBLES', icon: '\uE09E', dur: 5.6 }],
   ian: [{ id: 'abuse', name: 'SHOUTING ABUSE', icon: '\uE0A2', dur: 4.6 }, { id: 'cast', name: 'GONE FISHING', icon: '\uE09F', dur: 4.8 }, { id: 'flip', name: 'BURGER FLIP', icon: '\uE000', dur: 4.6 }, { id: 'boot', name: 'THE BIG CATCH', icon: '\uE01F', dur: 4.8 }],
   oliver: [{ id: 'honest', name: 'MY HONEST REACTION', icon: '\uE0A3', dur: 4.6 }, { id: 'live', name: 'GOING LIVE', icon: '\uE06F', dur: 4.4 }, { id: 'security', name: 'LIDL SECURITY', icon: '\uE008', dur: 4.8 }, { id: 'unbox', name: 'UNBOXING', icon: '\uE076', dur: 4.8 }],
@@ -170,7 +171,7 @@ export class EmotePlayer {
   }
   get active() { return !!this.id; }
   start(id) { const e = emoteInfo(id); if (!e) return; if (this.id) this.stop(); this.id = this.lastId = id; loadSfx('em_' + id, ...Object.keys(EM_SHARED).filter(k => k.startsWith(id + '_')).map(k => EM_SHARED[k])); this.dur = e.dur; this.t = 0; this.lastBeat = -1; this.marks = {}; this.tblAt = null; }
-  stop() { this.id = null; this.hide(); this.clearProps(); this.unstretch(); if (this.undo) { for (const f of this.undo) try { f(); } catch (e) {} this.undo = null; } }
+  stop() { this.id = null; this.glasses = this.post = null; this.hide(); this.clearProps(); this.unstretch(); if (this.undo) { for (const f of this.undo) try { f(); } catch (e) {} this.undo = null; } }
   onStop(f) { (this.undo || (this.undo = [])).push(f); }
   hide() { this.hideHands(); const r = this.c.rag; if (r.handHide) r.handHide.lArmL = r.handHide.lArmR = false; if (r.handPose) for (const k in r.handPose) { r.handPose[k].curl = 0; r.handPose[k].mid = 0; r.handPose[k].q.identity(); } }
   dispose() { this.stop(); warmQ.delete(this); if (this.spare) { for (const p of this.spare.values()) dropProp(p); this.spare = null; } if (this.mh) { this.mh.L.dispose(); this.mh.R.dispose(); this.mh = null; } }
@@ -230,7 +231,7 @@ export class EmotePlayer {
     const r = this.c.rag, base = {};
     for (const k in r.pose) base[k] = r.pose[k].clone();
     const bob0 = r.bob || 0;
-    this.glasses = null;
+    this.glasses = null; this.post = null;      // (post: this frame's after-the-body-moves jobs, e.g. a prop held in the jointed hand: emotekit/kitb.js late())
     const out = this[this.id](t, vr) || {};      // sets r.pose.* (and returns the hand shapes, hip bob, whole-body turns)
     for (const k in r.pose) { if (vr && !out.full && /Arm/.test(k)) { r.pose[k].copy(base[k]); continue; } r.pose[k].copy(base[k].slerp(r.pose[k], w)); }
     if (out.spin) { _q.setFromAxisAngle(Y, out.spin * w); for (const k in r.pose) r.pose[k].premultiply(_q); }      // the whole body turns round
@@ -244,7 +245,7 @@ export class EmotePlayer {
   // after the body has moved this frame: the hands (the model's own fingers), and any props
   place() { if (this.id && this.c.prop && this.c.prop.visible) { const pr = this.c.prop; pr.visible = false; this.onStop(() => { pr.visible = true; }); }      // (their usual pint / phone / rod is put away for the emote)
     if (this.id && this.c.reelLine) this.c.reelLine.visible = false;
-    if (this.id && this.out) { this.gestures(this.out, this.w); if (this.holding) for (const [p, [S, off, rot]] of this.holding) if (p.visible && p.parent) this.placeInHand(p, S, off, rot); this.placeGlasses(); this.drawProps(); } }
+    if (this.id && this.out) { this.gestures(this.out, this.w); if (this.holding) for (const [p, [S, off, rot]] of this.holding) if (p.visible && p.parent) this.placeInHand(p, S, off, rot); this.placeGlasses(); if (this.post) for (const f of this.post) f(); this.drawProps(); } }
   // a body drawn bigger (a player's stage, a stretch): the props move out with it and grow to match (undone next frame)
   drawProps() { const r = this.c.rag, g = r.group; if (!g || (g.scale.x === 1 && g.scale.y === 1)) return; const k = (g.scale.x + g.scale.y) / 2;
     for (const key in this.props) { const p = this.props[key], u = p.userData; u.rawP = p.position.clone(); u.rawS = p.scale.clone(); r.drawn(p.position); p.scale.multiplyScalar(k); } }      // (held things follow the hand after it's moved: no lagging behind)
@@ -264,7 +265,7 @@ export class EmotePlayer {
       const fq = r.partQuat(name, new THREE.Quaternion());
       const want = out.back && out.back[S], back = gl ? gl.palm.clone().negate() : want ? new THREE.Vector3(...want).applyAxisAngle(Y, r.yaw) : ax.palm.clone().negate().applyQuaternion(fq);
       const g = r.group, gk = g ? (g.scale.x + g.scale.y) / 2 : 1; r.drawn(wr);
-      mh.pose(CURLS[kind] || CURLS.open); mh.place(wr, dir, back, this.kH * 1.02 * gk);
+      mh.pose(typeof kind === 'object' ? kind : CURLS[kind] || CURLS.open); mh.place(wr, dir, back, this.kH * 1.02 * gk);      // (a shape by name, or a prop's own curls: emotekit/)
     }
   }
   makeHands() { const col = skinColour(this.c.rag); this.mh = { L: new ModelHand('left', col, this.scene), R: new ModelHand('right', col, this.scene) }; }
@@ -631,28 +632,8 @@ export class EmotePlayer {
     this.at(t, 3.3, 'd', () => this.say('...THE WHOLE YEAR', null, 'grow')); this.at(t, 4.6, 'e', () => this.say('\uE079 BEHOLD. THE BEARD.', null, 'cheer'));
     return { hand: { L: proud > 0.5 ? 'fist' : 'open', R: proud > 0.5 ? 'fist' : 'open' } };
   }
-  // ---- AIDAN O: let it settle: pint held up to the light, watching it, then a slow proper sip
-  splitg(t) {
-    // SPLIT THE G: a fresh pint, one long pull... the line stops dead in the middle of the G. Then the pint comes up
-    // huge in front of him, glowing, the line right through the G for everyone to see
-    const r = this.c.rag, P = r.pose, kH = this.kH, sip = ramp(t, 0.8, 1.2) * (1 - ramp(t, 3.0, 3.3)), look = ramp(t, 3.3, 3.7), big = ramp(t, 3.4, 4.0);
-    this.standArms('R', -1, mixv(mixv([0.25, -0.75, 0.55], DRINK_U, sip), [0.3, 0.2, 0.95], look), mixv(mixv([-0.2, -0.2, 0.95], DRINK_L, sip), [-0.15, 0.75, 0.65], look));
-    this.standArms('L', 1, mixv([0.25, -1, 0.05], [0.5, 0.75, 0.3], big), mixv([0.2, -1, 0.1], [0.3, 0.95, 0.1], big)); this.legsStand(0.1);
-    P.head.setFromAxisAngle(X, -0.5 * sip - 0.25 * big);
-    // (the line between the stout and the head comes down to the middle of the G of GUINNESS on the glass)
-    const LVL_G = (PINT.gY - PINT.floor) / (PINT.head0 - PINT.floor);
-    const pint = this.prop('pintg', pintModel), lvl = 1 - (1 - LVL_G) * ss(clamp01((t - 1.2) / 1.7));
-    this.holdGlass(pint, 'R', { tilt: 1.2 * sip, drink: sip, lvl, visible: big < 0.5 });
-    const bp = this.prop('bigpint', () => { const g = pintModel(); const ring = new THREE.Mesh(new THREE.TorusGeometry(pintRadius(PINT.gY) + 0.002, 0.0016, 6, 32), new THREE.MeshBasicMaterial({ color: 0xffd400 })); ring.rotation.x = Math.PI / 2; ring.name = 'ring'; g.add(ring);
-      const glow = new THREE.Sprite(new THREE.SpriteMaterial({ map: cvTex(128, 128, (c) => { const gr = c.createRadialGradient(64, 64, 0, 64, 64, 64); gr.addColorStop(0, 'rgba(255,220,90,0.8)'); gr.addColorStop(1, 'rgba(255,220,90,0)'); c.fillStyle = gr; c.fillRect(0, 0, 128, 128); }), transparent: true, depthWrite: false })); glow.scale.setScalar(0.3); glow.position.z = -0.03; g.add(glow);
-      const tag = new THREE.Sprite(new THREE.SpriteMaterial({ map: cvTex(256, 72, (c, w, h) => { c.fillStyle = '#111'; c.fillRect(0, 0, w, h); c.strokeStyle = '#d4af37'; c.lineWidth = 6; c.strokeRect(3, 3, w - 6, h - 6); cvTxt(c, 'SPLIT \uE04A', w / 2, h / 2 + 2, 40, '#ffd400'); }), transparent: true })); tag.scale.set(0.14, 0.04, 1); tag.position.y = 0.14; g.add(tag); return g; });
-    bp.visible = big > 0; setPintLevel(bp, LVL_G); bp.getObjectByName('ring').position.y = PINT.gY; bp.position.copy(this.L(0, 1.25 + big * 0.35 + Math.sin(t * 2) * 0.03, 0.75)); bp.rotation.set(0, r.yaw + Math.sin(t * 1.5) * 0.25, 0); bp.scale.setScalar(kH * (0.5 + 3.6 * big));
-    for (let i = 0; i < 10; i++) { const s = this.prop('spark' + i, () => new THREE.Mesh(new THREE.OctahedronGeometry(0.02), new THREE.MeshBasicMaterial({ color: i % 2 ? 0xffd400 : 0xffffff })));
-      s.visible = big > 0.5; const a = t * 2.5 + i * 0.63; s.position.copy(bp.position).add({ x: Math.cos(a) * 0.38 * kH, y: Math.sin(a * 1.7) * 0.25 * kH, z: Math.sin(a) * 0.38 * kH }); s.rotation.y = t * 4; }
-    this.at(t, 0.3, 'a', () => this.say('RIGHT. WATCH THIS.')); this.at(t, 1.2, 'b', () => this.say('', null, 'gulp')); this.at(t, 3.4, 'c', () => this.say('\uE06A SPLIT THE G!', null, 'fanfare'));
-    this.at(t, 4.5, 'd', () => this.say('LOOK AT IT. DEAD CENTRE. FRAME IT.'));
-    return { hand: { L: big > 0.5 ? 'point' : 'open', R: 'grip' } };
-  }
+  // ---- AIDAN O: SPLIT THE G (emotekit/aidan.js)
+  splitg(t) { return AIDAN.splitg(this, t); }
   // ---- IAN: flipping burgers on the barbecue with his spatula
   flip(t) {
     // at his barbecue: the grill in front of him, coals glowing, a burger sizzling; the spatula slides under it and
@@ -896,26 +877,10 @@ export class EmotePlayer {
     this.at(t, 0.3, 'a', () => this.say('\uE002 THIS IS OUR YEAR! \uE002', null, 'cheer')); this.at(t, 1.5, 'b', () => this.say('WE\'RE GONNA WIN THE LEAGUE...', null, 'stomp')); this.at(t, 2.8, 'c', () => this.say('...IT\'S THE HOPE THAT KILLS YOU.', null, 'sadviolin'));
     return { hand: { L: 'grip', R: 'grip' }, bob: -0.04 * kH * bounce };
   }
-  // ---- AIDAN O: "just the one": swaying, hiccupping, pint sloshing, telling everyone he loves them
-  drunk(t) { const r = this.c.rag, P = r.pose, kH = this.kH, sway = Math.sin(t * 1.7), hic = Math.max(0, Math.sin(t * 2.3 + 1)) ** 12;
-    this.walkLegs(t, 0.7, 0.18); this.standArms('R', -1, [0.35, -0.3 + hic * 0.2, 0.8], [0.1 + sway * 0.2, 0.2, 0.95]); this.standArms('L', 1, [0.75, -0.2 + sway * 0.3, 0.2], [0.8, 0.1, 0.3]);
-    P.chest.setFromAxisAngle(Z, sway * 0.25).multiply(_q.setFromAxisAngle(X, 0.1 + hic * 0.2)); P.head.setFromAxisAngle(Z, sway * 0.4).multiply(_q.setFromAxisAngle(X, Math.sin(t * 3.1) * 0.15));
-    const pint = this.prop('pint', pintModel); this.holdGlass(pint, 'R', { tilt: -sway * 0.3 + hic * 0.5, drink: hic * 0.4, lvl: 0.55 });      // (sloshing about)
-    const L = ['JUST THE ONE, LADS... *HIC*', 'I LOVE YOU LADS. I MEAN IT.', 'WHO MOVED THE FLOOR?', 'ANOTHER ROUND! *HIC*'];
-    for (let i = 0; i < 4; i++) this.at(t, 0.3 + i * 1.2, 'd' + i, () => this.say(L[i], null, i % 2 ? 'boing' : 'gulp'));
-    return { hand: { L: 'open', R: 'grip' }, spin: sway * 0.5, bob: -Math.abs(sway) * 0.04 * kH }; }
-  // ---- AIDAN O: the 3am kebab: doner in a pitta, chilli sauce everywhere, chips falling out
-  kebab(t) { const r = this.c.rag, P = r.pose, cyc = (t * 0.85) % 1, bite = Math.sin(cyc * Math.PI);
-    this.standArms('R', -1, mixv([0.3, -0.7, 0.5], DRINK_U, bite), mixv([-0.2, -0.2, 0.9], DRINK_L, bite)); this.standArms('L', 1, [0.25, -0.7, 0.5], [-0.3, -0.2, 0.9]); this.legsStand(0.12);
-    P.head.setFromAxisAngle(X, 0.2 - bite * 0.3).multiply(_q.setFromAxisAngle(Z, Math.sin(t * 1.4) * 0.15));
-    const kb = this.prop('kebab', () => { const g = new THREE.Group(); const pitta = new THREE.Mesh(new THREE.SphereGeometry(0.07, 14, 10, 0, Math.PI), lam(0xe8c98a, { side: THREE.DoubleSide })); pitta.scale.set(1, 1.5, 0.55); g.add(pitta);
-      const meat = new THREE.Mesh(new THREE.CylinderGeometry(0.05, 0.04, 0.1, 10), lam(0x8a5030)); meat.position.y = 0.04; g.add(meat);
-      for (let i = 0; i < 6; i++) { const l = new THREE.Mesh(new THREE.BoxGeometry(0.03, 0.006, 0.02), lam(i % 2 ? 0x7cbf3a : 0xd32f2f)); l.position.set(Math.cos(i) * 0.03, 0.1, Math.sin(i) * 0.02); l.rotation.y = i; g.add(l); }
-      const sauce = new THREE.Mesh(new THREE.TorusGeometry(0.035, 0.006, 4, 12), lam(0xc62828)); sauce.rotation.x = Math.PI / 2; sauce.position.y = 0.105; g.add(sauce); return g; });
-    this.inHand(kb, 'R', [0, 0.04, 0], [Math.PI / 2, 0, 0]);
-    for (let i = 0; i < 4; i++) { const c = this.prop('chip' + i, () => new THREE.Mesh(new THREE.BoxGeometry(0.008, 0.008, 0.05), lam(0xf2c14e))); const k = ((t * 0.7 + i * 0.25) % 1); c.position.copy(kb.position).add({ x: Math.sin(i * 3) * 0.05, y: -k * 1.1, z: Math.cos(i * 3) * 0.05 }); c.rotation.set(k * 6, i, k * 4); c.visible = c.position.y > 0.02; }
-    this.at(t, 0.3, 'a', () => this.say('\uE03E 3AM KEBAB')); this.at(t, 1.6, 'b', () => this.say('', null, 'chomp')); this.at(t, 2.6, 'c', () => this.say('BEST MEAL OF THE DAY. EVERY DAY.'));
-    return { hand: { L: 'open', R: 'grip' } }; }
+  // ---- AIDAN O: JUST THE ONE (emotekit/aidan.js)
+  drunk(t) { return AIDAN.drunk(this, t); }
+  // ---- AIDAN O: 3AM KEBAB (emotekit/aidan.js)
+  kebab(t) { return AIDAN.kebab(this, t); }
   // ---- DYLAN: West Ham: forever blowing bubbles... and the score: they all pop at once
   bubbles(t) { const r = this.c.rag, P = r.pose, kH = this.kH, pop = t > 3.3;
     this.standArms('R', -1, DRINK_U, DRINK_L); this.standArms('L', 1, [0.5, 0.2 + Math.sin(t * 2) * 0.2, 0.5], [0.4, 0.6, 0.6]); this.legsStand(0.1); P.head.setFromAxisAngle(X, -0.2).multiply(_q.setFromAxisAngle(Z, Math.sin(t * 2) * 0.15));
@@ -1227,22 +1192,8 @@ export class EmotePlayer {
     const lie = this.lieBack(fall);
     return { hand: { L: 'grip', R: 'grip' }, bob: (fall < 0.5 ? hob * 0.05 * kH : 0) + lie.bob, flip: lie.flip + rock, full: true };
   }
-  // ---- AIDAN O: Guinness dream: three pints, one after another, then straight down flat on his back
-  guinness(t) {
-    // the Guinness dream: SIX of them, quick, one in each hand turn about, gone in seconds each... then flat on his
-    // back, stars round his head
-    const r = this.c.rag, P = r.pose, kH = this.kH, DUR = 0.62, N = 6, n = Math.min(N - 1, Math.floor(t / DUR)), ph = (t % DUR) / DUR, drinking = t < N * DUR;
-    const fall = ramp(t, N * DUR + 0.3, N * DUR + 0.8), side = n % 2 ? 'L' : 'R', k = drinking ? Math.sin(ph * Math.PI) : 0;
-    for (const [S, sx] of [['L', 1], ['R', -1]]) { const on = S === side ? k : 0; this.standArms(S, sx, mixv(mixv([0.35, -0.5, 0.6], DRINK_U, on), [1, 0.1, 0.1], fall), mixv(mixv([-0.2, -0.1, 0.95], DRINK_L, on), [1, 0.1, 0.1], fall)); }
-    this.legsStand(0.12 + fall * 0.1); P.head.setFromAxisAngle(X, -0.6 * k + Math.sin(t * 6) * 0.05 * ramp(t, 2, 4)); P.chest.setFromAxisAngle(X, -0.15 * k);
-    for (const S of ['L', 'R']) { const pint = this.prop('pint' + S, pintModel), on = S === side ? k : 0;
-      const lvl = S === side && drinking ? 1 - clamp01((ph - 0.25) / 0.6) : 1; this.holdGlass(pint, S, { tilt: 1.35 * on, drink: on, lvl, visible: fall < 0.3 }); }
-    for (let i = 0; i < N; i++) this.at(t, i * DUR + 0.3, 'g' + i, () => this.say(['ONE!', 'TWO!', 'THREE!', 'FOUR!', 'FIVE!', 'SIX!!'][i], null, 'gulp'));
-    for (let i = 0; i < 5; i++) { const s = this.prop('dz' + i, () => new THREE.Mesh(new THREE.OctahedronGeometry(0.03), new THREE.MeshBasicMaterial({ color: i % 2 ? 0xffd400 : 0xffffff }))); const hp = this.c.headPos(new THREE.Vector3()), a = t * 4 + i * 1.256; s.visible = fall > 0.8; s.position.set(hp.x + Math.cos(a) * 0.22, hp.y + 0.18, hp.z + Math.sin(a) * 0.22); s.rotation.y += 0.2; }
-    this.at(t, N * DUR + 0.5, 'f', () => this.say('*HIC*... THE ROOM\'S SPINNING, LADS', null, 'burp'));
-    const lie = this.lieBack(fall);
-    return { hand: { L: fall > 0.3 ? 'open' : 'grip', R: fall > 0.3 ? 'open' : 'grip' }, bob: lie.bob, flip: lie.flip + (fall > 0.9 ? Math.sin(t * 3) * 0.05 : 0), full: true };
-  }
+  // ---- AIDAN O: GUINNESS DREAM (emotekit/aidan.js)
+  guinness(t) { return AIDAN.guinness(this, t); }
   // ---- DYLAN: the ACL goes, cartoon style: a wobble, the knee swells up like a balloon, BANG, the bottom half of the
   // leg pings off (spinning, bouncing across the floor, a sock and trainer still on it), a stump with a little red cap
   // and a few red cartoon splats, stars round his head, and he topples over clutching what's left

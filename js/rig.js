@@ -384,7 +384,7 @@ function bindSkin(rag, rig, geo) {
   // the drivers' moves this frame: as dual quaternions (8 numbers) and as matrices (for the scaled ones)
   k.dq = new Float32Array(ND * 8); k.dm = new Float32Array(ND * 16); k.scaled = new Uint8Array(ND);
   k.local = new Float32Array(K * 12);       // each skin bone's move (3x3 + where its head goes), the body's own space
-  k.face = { jaw: 0, blink: 0, nextBlink: 2 + Math.random() * 3, bt: -1, chew: 0, brow: 0 };
+  k.face = { jaw: 0, blink: 0, lids: 0, nextBlink: 2 + Math.random() * 3, bt: -1, chew: 0, brow: 0 };
   k.breath0 = { ph: Math.random() * 6, e: 0, last: null };
   rag.rig.skin = k;
 }
@@ -591,11 +591,13 @@ function syncSkin(rag, cheap) {
   const F = k.face, cl = rag.clips; let jawT = 0;
   if (cl && cl.cur === 'eat') { const f = cl.curT / cl.curDur; jawT = smooth((f - 0.08) / 0.2) * 0.85; if (f > 0.5) { F.chew = 1.6; jawT = 0.35 + 0.3 * Math.sin(cl.curT * 13.8); } }
   else if (F.chew > 0) { F.chew -= dt; jawT = Math.max(0, 0.3 + 0.3 * Math.sin(F.chew * 13.8)) * Math.min(1, F.chew / 0.4); }
+  const EF = rag.emoteFace; if (EF) jawT = Math.max(jawT, EF.jaw || 0);      // (an emote's own face: shouting, singing, a wince (emotes.js, emotekit/))
   if (rag.mode === 'ragdoll') jawT = 0.5;      // (out cold: the mouth falls open)
-  F.jaw += (jawT - F.jaw) * Math.min(1, dt * 16); F.brow = F.jaw * 0.4;
+  F.jaw += (jawT - F.jaw) * Math.min(1, dt * 16); F.brow = F.jaw * 0.4 + (EF && EF.brow || 0);
   F.nextBlink -= dt; if (F.nextBlink <= 0) { F.bt = 0; F.nextBlink = 2.5 + Math.random() * 3.5; }
   if (F.bt >= 0) { F.bt += dt; F.blink = F.bt < 0.07 ? smooth(F.bt / 0.07) : smooth(1 - (F.bt - 0.07) / 0.11); if (F.bt > 0.18) { F.bt = -1; F.blink = 0; } }
   if (rag.mode === 'ragdoll') F.blink = 1;
+  F.lids = Math.max(F.blink, EF && EF.shut || 0);      // (eyes screwed shut / half shut for an emote, never kept after it)
   k.jawA = F.jaw * 0.09;
   // ---- breathing: about 14 a minute standing, quicker and deeper after running (how hard he's been going, eased)
   const Bz = k.breath0, pb = rag.bones[0].position; let sp = 0;
@@ -674,7 +676,7 @@ function syncSkin(rag, cheap) {
     if (f && jawA) { const a = jawA * f, c = Math.cos(a), sn = Math.sin(a), dy = hy - hy0, dz = hz - hz0; py = hy0 + dy * c - dz * sn; pz = hz0 + dy * sn + dz * c;
       // (its turn: A x the jaw's, about x)
       for (let r = 0; r < 3; r++) { const b1 = L[o + 3 + r], b2 = L[o + 6 + r]; L[o + 3 + r] = b1 * c + b2 * sn; L[o + 6 + r] = -b1 * sn + b2 * c; } }
-    py += -0.0026 * k.blink[j] * F.blink + 0.003 * k.brow[j] * F.brow;
+    py += -0.0026 * k.blink[j] * F.lids + 0.003 * k.brow[j] * F.brow;
     if (f && jawA) {      // (A has turned: the head's place from the bind pose's A, which is the turned one times the jaw's inverse)
       const a = jawA * f, c = Math.cos(a), sn = Math.sin(a), y2 = py * c + pz * sn, z2 = -py * sn + pz * c;
       L[o + 9] = L[o] * hx + L[o + 3] * y2 + L[o + 6] * z2 + T3[h3]; L[o + 10] = L[o + 1] * hx + L[o + 4] * y2 + L[o + 7] * z2 + T3[h3 + 1]; L[o + 11] = L[o + 2] * hx + L[o + 5] * y2 + L[o + 8] * z2 + T3[h3 + 2];
