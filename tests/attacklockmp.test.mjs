@@ -42,10 +42,16 @@ export default async function () {
     // the guest's game, every 30ms: Oliver's distance, held or not, where they are
     await ev(G, () => { const P = RS.player; window.__rec = []; window.__recT = setInterval(() => { const c = RS.cast.find(x => x.id === 'oliver'); if (!c) return;
       __rec.push({ t: Date.now(), d: Math.hypot(c.pos.x - P.head.x, c.pos.z - P.head.z), L: P.locked, x: P.head.x, z: P.head.z }); }, 30); });
-    await ev(H, (gid) => { const d = RS.director, o = d.mp.targets; d.mp.targets = function () { return o.call(this).filter(t => t.id === gid); };
-      window.__end = 0; const c = d.cast.find(x => x.id === 'oliver'); d.launch({ c, attack: { key: 'flash' } });
-      window.__endT = setInterval(() => { if (!c.busyAttacking && !__end) __end = Date.now(); }, 30); }, gid);
-    await G.waitForFunction(() => RS.player.locked, null, { timeout: 10000, polling: 50 }).catch(() => {});
+    // (both lines up first: on a starved machine a game that hears nothing for 7s reconnects (net.js), and an attack launched
+    // in that moment goes for the host itself, as it should with nobody else in the room: the test's, not the game's, problem)
+    await G.waitForFunction(() => RS.net.status === 'on' && RS.net.connected, null, { timeout: 120000, polling: 100 }).catch(() => {});
+    await H.waitForFunction((gid) => RS.director.mp.on && RS.director.mp.host && RS.net.status === 'on' && !!RS.net.players.get(gid), gid, { timeout: 120000, polling: 50 }).catch(() => {});
+    const pre = await ev(H, (gid) => { const d = RS.director, o = d.mp.targets; d.mp.targets = function () { return o.call(this).filter(t => t.id === gid); };
+      window.__end = 0; const c = d.cast.find(x => x.id === 'oliver'), on = d.mp.on && d.mp.host, drops = RS.net.drops || 0;
+      d.launch({ c, attack: { key: 'flash' } });
+      window.__endT = setInterval(() => { if (!c.busyAttacking && !__end) __end = Date.now(); }, 30); return { on, drops, aimed: c.mpTarget && c.mpTarget.id === gid }; }, gid);
+    C.ok(pre.on && pre.aimed, `the host's attack wasn't aimed at the guest (room line up ${pre.on}, the host's drops ${pre.drops})`);
+    await G.waitForFunction(() => RS.player.locked, null, { timeout: 60000, polling: 50 }).catch(() => {});
     // the stick held forward for 1.5s: nowhere
     const h0 = await ev(G, () => { const P = RS.player; window.__push = setInterval(() => { P.flatMove = { x: 0, z: -1 }; }, 16); return [P.head.x, P.head.z]; });
     await sleep(700);
@@ -83,27 +89,28 @@ export default async function () {
     await ev(H, (gid) => { window.__grey = []; window.__greyT = setInterval(() => { const pl = RS.net.players.get(gid), pt = pl && pl.avatar && pl.avatar.c.rag.paint; __grey.push({ t: Date.now(), g: pt && pt.uGrey ? pt.uGrey.value : -1, gd: pl && pl.pose ? pl.pose.gd || 0 : 0 }); }, 25); }, gid);
     await ev(G, () => { window.__gmax = 0; window.__gT = setInterval(() => { __gmax = Math.max(__gmax, RS.player.guardT || 0); }, 10); });
     await punch(H);
-    await G.waitForFunction(() => !!RS.player.knock, null, { timeout: 5000, polling: 30 }).catch(() => {});
+    await G.waitForFunction(() => !!RS.player.knock, null, { timeout: 30000, polling: 30 }).catch(() => {});
     const down1 = await ev(G, () => ({ knock: !!RS.player.knock, wait: !!RS.player.guardWait }));
-    await G.waitForFunction(() => RS.player.guardT > 0, null, { timeout: 60000, polling: 30 }).catch(() => {});
+    const up = await G.waitForFunction(() => RS.player.guardT > 0, null, { timeout: 300000, polling: 30 }).then(() => true, () => false);
     await sleep(300);
     if (SHOTS) await H.screenshot({ path: `${SHOTS}/mp-grace-grey.png` });
     await punch(H); await sleep(400);
-    const second = await ev(G, () => ({ knock: !!RS.player.knock, guardT: RS.player.guardT }));
-    await G.waitForFunction(() => !RS.player.guarded, null, { timeout: 60000, polling: 30 }).catch(() => {});
+    const second = await ev(G, (up) => ({ up, knock: !!RS.player.knock, guardT: RS.player.guardT }), up);
+    await G.waitForFunction(() => !RS.player.guarded, null, { timeout: 300000, polling: 30 }).catch(() => {});
     const gmax = await ev(G, () => { clearInterval(__gT); return __gmax; });
     await H.waitForFunction((gid) => { const pl = RS.net.players.get(gid); return pl && pl.pose && !pl.pose.gd; }, gid, { timeout: 30000, polling: 30 }).catch(() => {});
     await sleep(3000);
     const grey = await ev(H, () => { clearInterval(__greyT); return __grey; });
     await punch(H);
-    await G.waitForFunction(() => !!RS.player.knock, null, { timeout: 4000, polling: 30 }).catch(() => {});
+    await G.waitForFunction(() => !!RS.player.knock, null, { timeout: 30000, polling: 30 }).catch(() => {});
     const third = await ev(G, () => !!RS.player.knock);
     // (the grey on the host's game: only while the guest's pose says they're in their window, and blinking in it)
     const last1 = grey.map(s => s.gd).lastIndexOf(1), inWin = grey.filter(s => s.gd === 1), before = grey.slice(0, Math.max(0, grey.findIndex(s => s.gd === 1) - 2)), after = last1 >= 0 ? grey.slice(last1 + 3) : [];
     const winMax = Math.max(0, ...inWin.map(s => s.g)), winMin = Math.min(1, ...inWin.map(s => s.g)), afterMax = Math.max(0, ...after.map(s => s.g)), beforeMax = Math.max(0, ...before.map(s => s.g));
     console.log(`  grace: first ${JSON.stringify(down1)} second ${JSON.stringify(second)} after-window ${third} longest window ${gmax.toFixed(2)}s grey in it ${winMin.toFixed(2)}..${winMax.toFixed(2)} (${inWin.length}) before ${beforeMax} after ${afterMax.toFixed(2)} (${after.length})`);
     C.ok(down1.knock && down1.wait, `the first punch didn't land on the guest: ${JSON.stringify(down1)}`);
-    C.ok(!second.knock && second.guardT > 0, `a second punch inside the grace landed: ${JSON.stringify(second)}`);
+    C.ok(second.up, `the guest never got up from the first punch (in 300s)`);
+    C.ok(!second.up || !second.knock && second.guardT > 0, `a second punch inside the grace landed: ${JSON.stringify(second)}`);
     C.ok(third, 'a punch after the grace didn\'t land');
     C.ok(gmax > 1.7 && gmax <= 2.01, `the grace after getting up was ${gmax}s (want 2s)`);
     C.ok(winMax > 0.3 && winMin < winMax - 0.2, `the guest didn't blink grey on the host's game in their grace (${winMin}..${winMax})`);
