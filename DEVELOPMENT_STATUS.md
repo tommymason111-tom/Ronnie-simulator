@@ -5,14 +5,13 @@ The master task list. Kept by the chief-of-staff session; agents report to it an
 - Code map: `docs/WHERE.md` (grep it).
 - Live branch: `claude/ronnie-webxr-quest-x7q4x5`.
 
-**Last updated:** 2026-12-08. **Live:** 2.31.356.
+**Last updated:** 2026-12-08. **Live:** 2.31.358.
 
 ## In progress (one agent per area; briefs are condensed in the session scratchpad: brief_*.md)
 | Area | Scope | Shared dependency |
 |---|---|---|
 | **Weapon & item assets** | (The owner 2026-12-08: the shop's old rifle "looks terrible, bits floating", so primaries come next.) Remodel every gun, throwable and item with real materials. One config-driven asset system with named nodes (grip_R/L, muzzle, mag, eject, sight). Reference sheets and exploded views in `docs/weapons/`. Part animations, effects, LOD, a 20-player test. | Its nodes feed the first-person grips, the third-person holds and the shop preview. |
 | **Hands & skin tone** | Part 1 is out (.353–.355): js/anatomy.js holds the per-character hand config; the stand-in WebXR hands are gone and emotes pose each character's own fingers; skin tone is matched in the material (arms and hands to the face); Harry's SWIPE RIGHT is remade; CHARACTER_ANIMATION_STANDARDS.md exists; there's a dev ANIMATION VIEWER; tests/anatomy and tests/animviewer. BEING FIXED NOW: curled scanned fingers look jagged and shard-like close up (Tommy's finger). Still to do: legs' tone, sleeve stretch, the per-emote reference audit, Oliver's grips. Each character's OWN hands in every emote and interaction (no separate gesture hands; Tommy's middle finger), skin tone matching from face to hand (Harry's hands too dark), one hand/anatomy config per character (the first-person arms read it), and Harry's SWIPE RIGHT remade so it reads. RULE: animations change the pose, never the anatomy. | The first-person agent reads its config. |
-| **Weapon shop** | Redesign the S&D buy screen: the weapon is the centrepiece with studio lighting independent of the map, drag and pinch to inspect, stats from the config, EQUIP, safe areas, stops rendering when closed. | Weapon asset config; the UI manager. |
 | **First person** | Per-character first-person arms built from each character's own model. Hands at least as good as Whole Squad's. Fix the long arms at the root. A real grip per weapon, kept above the buttons. Bob, sway and transitions, in every mode. | Weapon nodes. |
 | **Third person** | Part 1 is out (.348, .350): js/tphold.js, so other players' guns sit on the chest pose with both hands on the grips (it reads the weapon nodes); guests play other bodies from buffered snapshots as one (the saw-tooth speed is gone). Rules on who drives which bone: scratchpad/fpmove/BONES.md. Still to do: Prop Hunt guns, blends out of emotes and knockdowns, food a guest sees ~80 ms ahead of the hand, strafe/back/crouch/jump checks. No "jelly": body, arms and held items move as one. Walk, run and sprint cycles; upper-body holds; blends out of emotes and knockdowns; remote bodies stay coherent; 20 players. | Weapon nodes; the rig. |
 | **UI / HUD / menus** | 1) Feed Ronnie over Settings (root cause). 2) Audit every element. 3) A central UI state manager, screen regions and input rules (built on main.js `layout()`). 4) The notification system. 5) The Settings redesign. 6) An overlap test across every state. | The shop registers with it. |
@@ -35,6 +34,8 @@ The master task list. Kept by the chief-of-staff session; agents report to it an
 
 | **No seeing inside players** | (.356) js/bodyspace.js pushes you out of every standing body every frame and again before drawing (walls win, it's off for ghosts, held, thrown or lying players and Date Night); any camera inside a body leaves that body out of the frame's drawing. tests/bodyspace. |
 
+| **Weapon shop** | (.358) A full-screen shop: a big gun in studio light (the same on every map), drag/pinch/RESET/INSPECT, stats from the gun config, tabs and cards, CLOSE/EQUIP, safe areas, the world isn't drawn while it's open, guns are prewarmed at mode start; tests/sndshop covers §27. Not done: §22 (Prop Hunt's PICK A PROP panel, shared with VR). |
+
 ## Known issues
 - **Not done:**
   - Real-phone performance with 20 players has not been tested; everything is SIMULATED in headless Chromium.
@@ -49,6 +50,9 @@ The master task list. Kept by the chief-of-staff session; agents report to it an
 - **impmeeting:** a guest never enters Imposter; it fails on the old code too. Not reproduced yet (the host page was OOM-killed under load). Lead: the test starts Imposter with the local `RS.newGame` only; a real host also sends `{t:'restart'}` (main.js startForAll), so it might be a stale test. A test-only patch is sitting uncommitted in worktree agent-acba2accd7faea4b4. Re-run it on a quiet machine. voice.test and modemenus timed out under load and were not re-checked.
 - **noreload flow fails:** "last game still held in memory" (a possible leak between games). It fails on the live branch without the .351 changes too. Look at it on a quiet machine.
 - **attacklockmp fails on the live branch:** it passed at .339 and broke in a later release. Sent back to the attack agent to bisect.
+- **S&D THE BANG:** the bomb explosion builds 1–4 new shaders at the moment it goes off (a possible hitch); it was already like this before the shop.
+- **Solo S&D texture count creeps up** about 1 every 2 rounds (a slow leak?).
+- **Round-start frame** 37–188 ms vs 19–118 before the shop (SIMULATED, overloaded machine; the limit is 250); the shop's opening costs about 20–40 ms of it.
 - **Test runs:** the full suite takes 7 h or more while agents test in parallel. Run it only when the machine is quiet.
 
 ## Next
