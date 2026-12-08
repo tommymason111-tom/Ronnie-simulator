@@ -47,9 +47,11 @@ export default async function () {
         const gf = new T.Vector3(0, 0, -1).transformDirection(gm.matrixWorld).setY(0).normalize(), deg = Math.acos(Math.max(-1, Math.min(1, cf.dot(gf)))) * 57.3;
         if (tt >= 1.5 && tt < 2.4) out.turn = Math.max(out.turn, deg); if (tt > 3.2) out.sprint = Math.max(out.sprint, deg);
       }
+      // put away (planting: the gun hidden): the arms let go at once, not a fifth of a second later on a gun nobody sees
+      f.acting = true; let held = 0; for (let i = 0; i < 4; i++) { RS.sim(1 / 60, 1 / 60); if (i >= 1 && av.holdIK) held++; } f.acting = false;      // (holdIK: main.js, the arms on the held gun this frame)
       s.puppetsUpdate = orig;
       const q = (a, k) => { if (!a.length) return -1; const v = a.slice().sort((x, y) => x - y); return +v[Math.min(v.length - 1, Math.floor(v.length * k))].toFixed(1); };
-      return { char: av.p.char, frames: out.frames, walkP90: q(out.walk, 0.9), walkMax: q(out.walk, 1), leftMed: q(out.left, 0.5), rightMax: q(out.right, 1), turn: +out.turn.toFixed(1), sprint: +out.sprint.toFixed(1) };
+      return { char: av.p.char, frames: out.frames, walkP90: q(out.walk, 0.9), walkMax: q(out.walk, 1), leftMed: q(out.left, 0.5), rightMax: q(out.right, 1), turn: +out.turn.toFixed(1), sprint: +out.sprint.toFixed(1), held };
     });
     console.log(`  ${r.char}: gun vs chest walking p90 ${r.walkP90}mm (max ${r.walkMax}), left palm off its place median ${r.leftMed}mm, right palm worst ${r.rightMax}mm, gun vs chest turning worst ${r.turn} deg, sprinting ${r.sprint} deg`);
     C.ok(r.frames > 200, `the gun was shown for only ${r.frames} frames`);
@@ -57,6 +59,7 @@ export default async function () {
     C.ok(r.leftMed >= 0 && r.leftMed <= LEFT_MED_MM, `the left hand was ${r.leftMed}mm off the gun's front (median; at most ${LEFT_MED_MM})`);
     C.ok(r.rightMax >= 0 && r.rightMax <= RIGHT_MAX_MM, `the right hand was up to ${r.rightMax}mm off the grip (at most ${RIGHT_MAX_MM})`);
     C.ok(r.turn <= TURN_MAX_DEG, `turning, the gun pointed ${r.turn} degrees off the chest's way (at most ${TURN_MAX_DEG}: tphold.js holdAim turns the chest with the aim)`);
+    C.ok(r.held === 0, `put away, the hands stayed on the hidden gun for ${r.held} more frames (tphold.js holdPlace)`);
     C.ok(!errs.length, 'page errors: ' + errs.slice(0, 3).join(' | '));
   } finally { await b.close(); }
   return C.fails;

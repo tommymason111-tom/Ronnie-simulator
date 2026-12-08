@@ -34,7 +34,10 @@ function crit(x, v, to, w, dt) { const e = x - to, a = v + w * e, k = Math.exp(-
 // a named point of a gun in its own frame (grip_R, grip_L, muzzle...: the remodelled guns name them), as it's posed now
 // (a pump's grip moves with the pump), or null if it has none
 export function gunNode(gm, name, out) {
-  const n = gm.getObjectByName(name); if (!n) return null;
+  // (looked up once per gun: its nodes list (weapon assets), else by name; a gun with none is remembered as such)
+  const U = gm.userData, c = U.__tpN || (U.__tpN = {}); let n = c[name];
+  if (n === undefined) n = c[name] = (U.nodes && U.nodes[name]) || gm.getObjectByName(name) || null;
+  if (!n) return null;
   _m.identity(); for (let o = n; o && o !== gm; o = o.parent) { o.updateMatrix(); _m.premultiply(o.matrix); }
   return out.setFromMatrixPosition(_m);
 }
@@ -96,6 +99,7 @@ export function holdAim(av, dt) {
 // Returns { R, L, wR, wL, oR, oL } (points in the world, how much each arm's on it, which way its elbow goes) or null
 export function holdPlace(av, fk, dt) {
   const H = av.tpHold; if (!H || H.w <= 0.001 || !H.gm) return null;
+  if (H.gm.visible === false) { av.gunHold = null; return null; }      // (put away: the arms let go at once, only the chest eases back)
   const r = av.c.rag, gm = H.gm, kH = r.height / 1.68, run = smooth(H.run), list = r.list;
   const C = fk[list.indexOf(r.parts.chest)], cd = r.parts.chest.def;
   // the shoulders as posed this frame (where the arms hang from)
