@@ -13,6 +13,7 @@ export class VoiceChat {
   constructor(net) {
     this.net = net; this.on = false; this.muted = false; this.peers = new Map(); this.remoteOn = new Map(); this.level = new Map(); this.myLevel = 0;
     this.onChange = () => {}; this.err = '';
+    this.gate = null;      // (a game's say on who hears who: { hear(id), send(id) } (Imposter: nobody talks during play, ghosts only to ghosts, 2.31.345))
     this._buf = new Float32Array(1024);
     this.tick = setInterval(() => this.measure(), 60);
   }
@@ -62,9 +63,10 @@ export class VoiceChat {
   // ---- one connection per other talker ("perfect negotiation": either end can start it, clashes sort themselves out)
   connect(id) {
     if (this.peers.has(id) || !this.stream) return this.peers.get(id);
-    const pc = new RTCPeerConnection({ iceServers: ICE, bundlePolicy: 'max-bundle' }), P = { born: performance.now(), pc, polite: String(this.net.id) > String(id), makingOffer: false, ignoreOffer: false, audio: null, an: null, level: 0 };
+    const pc = new RTCPeerConnection({ iceServers: ICE, bundlePolicy: 'max-bundle' }), P = { id, born: performance.now(), pc, polite: String(this.net.id) > String(id), makingOffer: false, ignoreOffer: false, audio: null, an: null, level: 0 };
     this.peers.set(id, P);
     for (const t of this.stream.getAudioTracks()) pc.addTrack(t, this.stream);
+    this.gateSend(P);
     pc.onnegotiationneeded = async () => { try { P.makingOffer = true; await pc.setLocalDescription(); this.net.send({ t: 'rtc', to: id, s: this.sid, r: this.rsid(id), desc: pc.localDescription && pc.localDescription.toJSON() }); } catch (e) {} finally { P.makingOffer = false; } };
     pc.onicecandidate = (e) => { if (e.candidate && this.peers.get(id) === P) this.net.send({ t: 'rtc', to: id, s: this.sid, r: this.rsid(id), cand: e.candidate.toJSON() }); };
     pc.oniceconnectionstatechange = () => { if (pc.iceConnectionState === 'failed') try { pc.restartIce(); } catch (e) {} };
@@ -96,7 +98,13 @@ export class VoiceChat {
     try { const ctx = audioCtx(); if (ctx) { P.src && P.src.disconnect(); P.src = ctx.createMediaStreamSource(stream); P.an = ctx.createAnalyser(); P.an.fftSize = 1024; P.src.connect(P.an); } } catch (er) {}
     this.onChange();
   }
-  volume(P) { const m = getMix(); if (P.audio) P.audio.volume = Math.max(0, Math.min(1, (m.chat ?? 1) * (m.master ?? 1))); }
+  volume(P) { const m = getMix(); if (P.audio) P.audio.volume = this.canHear(P.id) ? Math.max(0, Math.min(1, (m.chat ?? 1) * (m.master ?? 1))) : 0; }
+  canHear(id) { try { return !this.gate || !!this.gate.hear(id); } catch (e) { return true; } }
+  canSend(id) { try { return !this.gate || !!this.gate.send(id); } catch (e) { return true; } }
+  // (my voice to one talker, on or off as the game says: the track's swapped for nothing, so not a sound of it leaves this
+  // phone for them, whatever their end does. No new connection: it's back the moment it's allowed)
+  gateSend(P) { const want = this.canSend(P.id); if (P.sendOn === want) return; P.sendOn = want; const tr = this.stream && this.stream.getAudioTracks()[0];
+    try { for (const s of P.pc.getSenders()) { if (s.track && s.track.kind !== 'audio') continue; const r = s.replaceTrack(want ? tr || null : null); r && r.catch && r.catch(() => {}); } } catch (e) {} }
   drop(id) { const P = this.peers.get(id); if (!P) return; this.peers.delete(id); this.level.delete(id);
     try { P.pc.close(); } catch (e) {} try { P.src && P.src.disconnect(); } catch (e) {} if (P.audio) { P.audio.srcObject = null; P.audio.remove(); } }
   // ---- how loud everyone is right now (the talking lights)
@@ -108,7 +116,7 @@ export class VoiceChat {
       if (st !== 'connected' && now - P.born > 6000 && (P.tries || 0) < 8) { const tries = (P.tries || 0) + 1; this.drop(id); this.net.send({ t: 'vc', to: id, on: 1, re: 1, m: this.muted ? 1 : 0, s: this.sid }); const Q = this.connect(id); if (Q) { Q.tries = tries; Q.born = now + tries * 500; } } }
     const sm = (old, v) => v > old ? v : old * 0.8 + v * 0.2;
     this.myLevel = this.on && !this.muted ? sm(this.myLevel, this.rms(this.myAn)) : 0;
-    for (const [id, P] of this.peers) { this.volume(P); const v = this.remoteOn.get(id) && this.remoteOn.get(id).muted ? 0 : this.rms(P.an); this.level.set(id, sm(this.level.get(id) || 0, v)); }
+    for (const [id, P] of this.peers) { this.volume(P); this.gateSend(P); const v = !this.canHear(id) || (this.remoteOn.get(id) && this.remoteOn.get(id).muted) ? 0 : this.rms(P.an); this.level.set(id, sm(this.level.get(id) || 0, v)); }
     if (this.onLevels) this.onLevels(this.levels());
   }
   // id -> 0..1 how much they're talking (0 = not), plus 'me'

@@ -1449,13 +1449,11 @@ const PAUSE_MODES = {
   runpub3: ['\uE062', 'RUN THE PUB · CUP FINAL', 'Hard: rammed, impatient, kicking off. Big tips though'],
   imposter: ['\uE019', 'IMPOSTER · 1 IMPOSTER', 'Multiplayer: do your jobs, find the imposter, vote them out'],
   imposter2: ['\uE019', 'IMPOSTER · 2 IMPOSTERS', 'Multiplayer: two imposters among you (7+ players)'],
-  imposter3: ['\uE019', 'IMPOSTER · 3 IMPOSTERS', 'Multiplayer: three imposters among you (10+ players)'],
-  imposter4: ['\uE019', 'IMPOSTER · 4 IMPOSTERS', 'Multiplayer: four imposters among you (13+ players)'],
   boss: ['\uE022', 'BOSS FIGHT', 'A giant mate: eat to power up, throw food to bring them down'],      // (BOSS FIGHT)
   prophunt: ['\uE01C', 'PROP HUNT', 'Multiplayer: hide as a keg, a bin, a gnome... seekers find them'],      // (PROP HUNT)
   snd: ['\uE026', 'SEARCH & DESTROY', 'Multiplayer: two teams, one bomb: buy a gun, plant or defuse the bomb'],      // (SEARCH AND DESTROY)
 };
-const PLACE_GAMES = { pub: ['everyone', 'runpub1', 'runpub', 'runpub3', 'imposter', 'imposter2', 'imposter3', 'imposter4', 'boss', 'prophunt', 'snd', 'bulkoff', 'bulkoff2', 'bulkoffr', 'roam', 'roam0'], bedroom: ['everyone', 'bulkoff', 'bulkoff2', 'bulkoffr', 'roam', 'roam0'], shop: ['sweep', 'prophunt', 'snd', 'roam', 'roam0'], garden: ['bbq', 'boss', 'prophunt', 'snd', 'roam', 'roam0'], restaurant: ['date', 'roam', 'roam0'] };
+const PLACE_GAMES = { pub: ['everyone', 'runpub1', 'runpub', 'runpub3', 'imposter', 'imposter2', 'boss', 'prophunt', 'snd', 'bulkoff', 'bulkoff2', 'bulkoffr', 'roam', 'roam0'], bedroom: ['everyone', 'bulkoff', 'bulkoff2', 'bulkoffr', 'roam', 'roam0'], shop: ['sweep', 'prophunt', 'snd', 'roam', 'roam0'], garden: ['bbq', 'boss', 'prophunt', 'snd', 'roam', 'roam0'], restaurant: ['date', 'roam', 'roam0'] };
 const modeTitle = () => { const m = director.fullMode; return (PAUSE_MODES[m] && PAUSE_MODES[m][1]) || (m === 'classic' ? 'CLASSIC' : m === 'intervention' ? 'THE SQUAD' : (m || '').toUpperCase()); };
 // GAME MODE (pause menu): the title menu's game picker (menu.js makePicker): the same 4:3 game cards, its choices
 // (the night, the players, the bots) and START in the panel under it. A guest's START asks the host for it instead

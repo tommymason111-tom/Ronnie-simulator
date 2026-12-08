@@ -23,7 +23,7 @@ const COOL = { bite: 14, combo: 12, bigcombo: 20, idle: 26, 'date.sweet': 16, 'd
 const CHAT = new Set(['bite', 'combo', 'idle', 'date.sweet', 'date.away', 'date.back', 'sweep.grab', 'sweep.idle', 'runpub.serve', 'runpub.idle', 'imposter.job']);
 // what the others in a room hear too
 const SENT = /^(hit|knocked|stage|rip|power|start|win|lose|boss\.(start|phase|win|lose)|snd\.(plant|defuse|kill|die)|runpub\.(fight|walkout)|sweep\.caught|bbq\.(forced|ko|fought)|eatoff\.(start|end)|date\.(caught|win|lose))/;
-const QUIET_MODES = new Set(['imposter', 'imposter2', 'imposter3', 'imposter4', 'prophunt']);
+const QUIET_MODES = new Set(['imposter', 'imposter2', 'prophunt']);
 const BY_HASH = new Map(ALL_RONNIE_LINES.map(l => [lineHash(cleanLine(l)), l]));
 
 let RS = null, cap = null, vr = null;

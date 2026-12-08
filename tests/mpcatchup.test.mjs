@@ -65,7 +65,8 @@ export default async function () {
         const gid = await ev(G, () => ronnieMP.net.id);
         const did = await cutWhile(C, host, G, () => ev(H, (gid) => { const s = RS.director.imposter, all = [...s.players.values()], imp = all.find(p => p.realImp);
           const v = all.find(p => !p.realImp && p.id !== s.me && p.id !== gid), by = all.find(p => p.alive && p.id !== v.id && !p.realImp);      // (a light player killed, reported by someone faithful)
-          s.send('imDead', { v: v.id, k: imp.id, p: [1, 1] }); s.hostIn('imM', { body: v.id }, by.id); return { v: v.id, by: by.id }; }, gid));
+          const q = s.posOf(by.id); s.send('imDead', { v: v.id, k: imp.id, p: q ? [q.x, q.z] : [1, 1] });      // (at the reporter's feet: a report's from close by, 2.31.345)
+          s.hostIn('imM', { body: v.id }, by.id); return { v: v.id, by: by.id }; }, gid));
         const look = (p) => ev(p, () => { const s = RS.director.imposter; return { ph: s.phase, keep: !!(s.mine() && s.mine().__keep), dead: [...s.players.values()].filter(p => !p.alive).map(p => p.id).sort(), bodies: s.bodies.filter(b => !b.cleared).map(b => b.id), meet: s.meeting ? s.meeting.body : null }; });
         const h = await look(H), g = await look(G);
         C.ok(g.dead.includes(did.v), `Imposter: back after its line dropped mid-game, the guest's game still has ${did.v} alive: ${JSON.stringify(g)}`);

@@ -14,13 +14,14 @@
 // startFakePlayers(code, n) -> { bots, set(n), stop() }. Nothing here is loaded unless developer mode asks for it.
 import { RELAY } from './net.js';
 import { SQUAD } from './squad.js';
-import { TASKS, IMP } from './imposter.js';
+import { TASKS, IMP, VENTS, FUSE } from './imposter.js';
+import { newKeys, keyWith, fp, seal, open, openAny } from './impseal.js';      // (Imposter: its own key, its role sealed for it alone, 2.31.345)
 import { MAPS as SD_MAPS, GUNS as SD_GUNS } from './sndkit.js';
 
 const NAMES = ['LEWIS', 'CHLOE', 'ETHAN', 'HARRY', 'AIDAN O', 'NOAH', 'OLIVER', 'DYLAN', 'CONNOR', 'ALFIE', 'BEN', 'IAN'];
 const rnd = (a, b) => a + Math.random() * (b - a), pick = (l) => l[Math.floor(Math.random() * l.length)];
 const r3 = (v) => Math.round(v * 1000) / 1000, r2 = (v) => Math.round(v * 100) / 100;
-const HEARD = new Set(['welcome', 'host', 'join', 'leave', 'setup', 'restart', 'rcheck', 'phRound', 'phGo', 'phFound', 'phHit', 'phEnd', 'phOver', 'imStart', 'imDead', 'imMeet', 'imRes', 'imRound', 'imWin',
+const HEARD = new Set(['welcome', 'host', 'join', 'leave', 'setup', 'restart', 'rcheck', 'phRound', 'phGo', 'phFound', 'phHit', 'phEnd', 'phOver', 'imStart', 'imDead', 'imMeet', 'imRes', 'imRound', 'imWin', 'imLobby', 'imRef', 'imWho', 'imNo', 'imSabOn', 'imSabOff', 'imGone', 'imJoin',
   'sdRound', 'sdLoad', 'sdGo', 'sdKill', 'sdBomb', 'sdBots', 'sdEnd', 'sdOver', 'bossS']);      // (what a fake acts on: FakePlayer.on, and wants() below)
 
 class FakePlayer {
@@ -35,6 +36,7 @@ class FakePlayer {
     const ch = pick || chars.find(c => c.toUpperCase().startsWith(NAMES[i % NAMES.length].slice(0, 4))) || chars[i % chars.length] || 'ethan';
     this.i = i; this.char = ch; this.name = `BOT ${NAMES[i % NAMES.length]}${i >= NAMES.length ? ' ' + (Math.floor(i / NAMES.length) + 1) : ''}`; this.id = null; this.hostId = null; this.poses = new Map(); this.alive = true;
     this.pos = null; this.yaw = Math.random() * 6.28; this.path = []; this.waitT = rnd(0.5, 2); this.eatT = 0; this.t0 = performance.now();
+    this.keys = newKeys(); this.hk = null;      // (Imposter: its key; the host's)
     this.mode = null; this.ph = null; this.im = null; this.boss = null; this.sentAt = 0; this.last = ''; this.heard = new Map();
     this.pid = pid0 || Array.from({ length: 10 }, () => 'abcdefghjkmnpqrstuvwxyz23456789'[Math.floor(Math.random() * 31)]).join('');      // (the same id again after a page reload: the room knows it's the same player back)
     this.code = code; this.relay = relay; this.open();
@@ -62,13 +64,21 @@ class FakePlayer {
   // room was stuck (nobody new could get in, no round could start); it hands it straight back once you're there (2.31.224)
   giveBack() { if (!this.id || this.hostId !== this.id) return; const n = (window.RS && window.RS.net) || (window.ronnieMP && window.ronnieMP.net);
     if (n && n.id && n.id !== this.id && n.connected) this.send({ t: 'giveHost', to: n.id }); }
+  // IMPOSTER: its key to the room; a request sealed for the host (nobody else can tell what it asked for); its role
+  sendKey(force) { const t = performance.now(); if (!force && t - (this.keyAt || -9e3) < 1500) return; this.keyAt = t; this.send({ t: 'imKey', pk: this.keys.pk }); }
+  hkey() { return this.hk ? keyWith(this.keys, this.hk) : null; }
+  ask(k, m) { const key = this.hkey(); if (!key) { this.sendKey(); return; } this.send({ t: 'imQ', x: seal(key, { ...m, k }, k === 'imMe' ? 900 : 160) }); }
+  takeRole(r) { const im = this.im; im.role = r; im.imp = !!r.imp; im.imps = new Set((Array.isArray(r.imps) ? r.imps : []).map(String)); if (Number.isFinite(r.cd)) im.killCD = r.cd; }
+  vote() { const im = this.im; if (!im || im.phase !== 'meeting' || !this.alive) return; const live = [...this.poses.keys(), this.hostId].filter(id => id && !im.dead.has(String(id)) && String(id) !== String(this.id) && !(im.imp && im.imps.has(String(id))));
+    this.ask('imV', { v: Math.random() < 0.3 || !live.length ? 'skip' : pick(live) }); }
   later(ms, f) { setTimeout(() => { if (this.ws && this.ws.readyState === 1) f(); }, ms); }
   stop() { this.stopped = true; clearInterval(this.pingT); clearTimeout(this.backT); try { this.ws.close(); } catch (e) {} this.ws = null; }
 
   // ---------------------------------------------------------------- what the room says
   on(m) {
     const t = m.t;
-    if (t === 'welcome') { this.id = m.id; this.hostId = m.hostId || null; return; }
+    if (m.to && this.id && String(m.to) !== String(this.id)) return;      // (said to someone else)
+    if (t === 'welcome') { this.id = m.id; this.hostId = m.hostId || null; this.sendKey(); return; }
     if (t === 'host') { this.hostId = m.id; this.giveBack(); return; }
     if (t === 'join') { this.send({ t: 'hi', to: m.id, name: this.name, char: this.char, v: window.GAME_BUILD }); this.send({ t: 'ready', r: 1, to: m.id }); this.giveBack(); return; }
     if (t === 'leave') { this.poses.delete(m.id); return; }
@@ -85,13 +95,29 @@ class FakePlayer {
     if (t === 'phHit' && this.ph && String(m.v) === String(this.id)) { this.ph.locked = false; this.send({ t: 'phLock', on: 0 }); this.path = []; this.waitT = 0; this.run = 3; return; }      // (shot: unlock and leg it)
     if ((t === 'phEnd' || t === 'phOver') && this.ph) { this.ph.phase = 'end'; return; }
     // IMPOSTER
-    if (t === 'imStart' && Array.isArray(m.imps)) { const me = String(this.id); this.ph = null; this.boss = null; this.alive = true; this.run = 0;      // (a new game: whatever it was doing in the last one's over)
-      this.im = { imp: m.imps.map(String).includes(me), tasks: ((m.tasks && m.tasks[this.id]) || []).slice(), dead: new Set(), imps: new Set(m.imps.map(String)), phase: 'play', killCD: IMP.START_CD + 6, doing: null };
+    if (t === 'imStart' && Array.isArray(m.list)) { const me = String(this.id); if (typeof m.hk === 'string') this.hk = m.hk;
+      const role = m.r && m.r[me] ? open(keyWith(this.keys, m.hk), m.r[me]) : null;
+      if (this.im && this.im.gid === m.gid && m.gid) { if (!this.im.role && role) this.takeRole(role); return; }      // (the same deal again: just our role, now the host has our key)
+      if (!m.list.some(p => p && String(p.id) === me)) return;
+      this.ph = null; this.boss = null; this.alive = true; this.run = 0;      // (a new game: whatever it was doing in the last one's over)
+      this.im = { gid: m.gid, role: null, imp: false, tasks: ((m.tasks && m.tasks[this.id]) || []).slice(), dead: new Set(), imps: new Set(), bodies: new Map(), phase: 'play', killCD: IMP.START_CD + 6, sabCD: rnd(16, 30), sab: null, doing: null, vent: null };
+      if (role) this.takeRole(role); else this.sendKey(true);
       this.path = []; this.waitT = rnd(1, 3); return; }
-    if (t === 'imDead' && this.im) { this.im.dead.add(String(m.v)); if (String(m.v) === String(this.id)) this.alive = false; return; }
-    if (t === 'imMeet' && this.im) { this.im.phase = 'meeting'; this.path = []; const dur = Math.max(6, Math.min(30, (Number(m.dur) || 30) * 0.4));
-      if (this.alive) this.later(rnd(700, 1300), () =>      /* (a vote straight away: the meeting's over as soon as you've voted too) */ { if (!this.im || this.im.phase !== 'meeting') return; const live = [...this.poses.keys(), this.hostId].filter(id => id && !this.im.dead.has(String(id)) && String(id) !== String(this.id) && !(this.im.imp && this.im.imps.has(String(id))));
-        this.send({ t: 'imV', v: Math.random() < 0.3 || !live.length ? 'skip' : pick(live) }); }); return; }
+    if (t === 'imLobby' || t === 'imRef' || t === 'imWho') { if (typeof m.hk === 'string') { if (t === 'imWho') this.hk = null; this.hk = m.hk; }
+      if (t === 'imWho' || (m.ks && typeof m.ks === 'object' && m.ks[this.id] !== fp(this.keys.pk))) this.sendKey(true);
+      if (t === 'imWho' && this.im && this.im.role) this.ask('imMe', { imp: this.im.imp ? 1 : 0, imps: this.im.imp ? [...this.im.imps] : undefined, cd: this.im.imp ? Math.max(0, this.im.killCD) : undefined, done: [] });
+      if (t === 'imRef' && !this.im && /^imposter/.test(this.mode || 'imposter') && performance.now() - (this.helloAt || 0) > 3000) { this.helloAt = performance.now(); this.send({ t: 'imHello' }); }      // (a game on that we're not in: in we go, 2.31.345)
+      return; }
+    if (t === 'imNo' && this.im) { if (m.key) this.sendKey(true); const n = Array.isArray(m.s) ? openAny(this.hkey(), m.s) : null; if (n && n.undo === 'vote' && this.im.phase === 'meeting') this.later(1200, () => this.vote()); return; }
+    if (t === 'imDead' && this.im) { this.im.dead.add(String(m.v)); if (String(m.v) === String(this.id)) this.alive = false;
+      const n = this.im.imp && Array.isArray(m.s) ? openAny(this.hkey(), m.s) : null, mine = !!(n && String(n.k) === String(this.id));
+      if (mine) { this.im.killCD = IMP.KILL_CD; this.im.ventT = rnd(0.5, 1.5); } else { if (this.im.imp) this.im.killCD = Math.max(this.im.killCD, IMP.KILL_GAP); if (Array.isArray(m.p)) this.im.bodies.set(String(m.v), { x: m.p[0], z: m.p[1] }); }
+      return; }
+    if (t === 'imGone' && this.im) { this.im.dead.add(String(m.id)); return; }
+    if (t === 'imSabOn' && this.im) { this.im.sab = m.k; this.im.fixT = rnd(0.5, 2); return; }
+    if (t === 'imSabOff' && this.im) { this.im.sab = null; this.im.sabCD = IMP.SAB_CD + rnd(0, 10); return; }
+    if (t === 'imMeet' && this.im) { this.im.phase = 'meeting'; this.path = []; this.im.bodies.clear(); this.im.sab = null; this.im.vent = null;
+      if (this.alive) this.later((Number(m.talk) || 0) * 1000 + rnd(700, 1300), () => this.vote()); return; }      // (once the vote opens: the meeting's over as soon as everyone's voted)
     if ((t === 'imRes' || t === 'imRound') && this.im) { this.im.phase = 'play'; this.im.killCD = Math.max(this.im.killCD, IMP.KILL_CD); return; }
     if (t === 'imWin' && this.im) { this.im.phase = 'over'; return; }
     // SEARCH AND DESTROY
@@ -132,6 +158,7 @@ class FakePlayer {
       if (ph.phase === 'seek') { this.wander(nav, dt, null, 14); if ((ph.shotT -= dt) <= 0) { ph.shotT = rnd(1.6, 3.5); this.shoot(); } }
     } else if (im && im.phase === 'play') {
       if (!this.alive) this.wander(nav, dt, null, 12);
+      else if (this.imExtras(nav, dt)) { /* reporting, fixing, venting */ }
       else if (im.imp) this.stalk(nav, dt);
       else this.doJobs(nav, dt);
     } else if (im && im.phase === 'meeting') { /* sat at the table */ }
@@ -187,9 +214,23 @@ class FakePlayer {
       this.send({ t: 'phShot', a, b, h: 1 }); this.send({ t: 'phChk', v: 'h:' + id, p: b }); this.yaw = Math.atan2(-(b[0] - me.x), -(b[2] - me.z)); return; }
     const ang = this.yaw + rnd(-0.6, 0.6), d = rnd(3, 9); this.send({ t: 'phShot', a, b: [r2(me.x - Math.sin(ang) * d), 0.6, r2(me.z - Math.cos(ang) * d)], h: 0 });
   }
+  // the rest of Imposter (2.31.345): a body it walks past gets reported; the crew go and fix the lights; an imposter turns
+  // them off now and then, and drops down a trapdoor after a kill and comes up at the next one
+  imExtras(nav, dt) {
+    const im = this.im, near = (x, z, r) => Math.hypot(x - this.pos.x, z - this.pos.z) < r;
+    for (const [id, b] of im.bodies) if (near(b.x, b.z, IMP.REPORT_R - 0.4) && String(id) !== String(this.id)) { if ((im.repT = (im.repT ?? rnd(0.4, 1.2)) - dt) <= 0) { im.repT = 2; this.ask('imM', { body: id }); } return true; }
+    if (im.vent) { if ((im.vent.t -= dt) <= 0) { const v = VENTS[(VENTS.indexOf(im.vent.v) + 1) % VENTS.length]; this.pos = { x: v.at[0], z: v.at[1] }; this.send({ t: 'imVent', in: 0 }); im.vent = null; this.path = []; this.waitT = rnd(1, 2); } return true; }
+    if (im.imp && im.ventT > 0 && (im.ventT -= dt) <= 0) { const v = VENTS.slice().sort((a, b) => Math.hypot(a.at[0] - this.pos.x, a.at[1] - this.pos.z) - Math.hypot(b.at[0] - this.pos.x, b.at[1] - this.pos.z))[0];
+      if (v && near(v.at[0], v.at[1], 12)) { im.ventGo = v; this.goto(nav, v.at[0], v.at[1]); } }
+    if (im.ventGo) { const v = im.ventGo; if (near(v.at[0], v.at[1], 0.9)) { im.ventGo = null; this.path = []; this.send({ t: 'imVent', in: 1 }); im.vent = { v, t: rnd(1.5, 3) }; return true; } if (!this.walk(nav, dt, 2)) { if (!this.path.length) im.ventGo = null; } return true; }
+    if (im.imp && !im.sab && (im.sabCD -= dt) <= 0) { im.sabCD = IMP.SAB_CD + rnd(5, 20); this.ask('imS', { k: 'lights' }); }
+    if (!im.imp && im.sab === 'lights' && (im.fixT -= dt) <= 0) { const [x, z] = FUSE.at; if (near(x, z, 1.3)) { if ((im.fixAt || 0) < performance.now() - 2500) { im.fixAt = performance.now(); this.ask('imF', { k: 'lights' }); } return true; }
+      if (!this.path.length || (this.reT = (this.reT || 0) - dt) <= 0) { this.reT = 1.5; this.goto(nav, x, z); } this.walk(nav, dt, 2); return true; }
+    return false;
+  }
   doJobs(nav, dt) {
     const im = this.im; if (this.walk(nav, dt, 1.8)) return;
-    if (im.doing) { if ((im.doT -= dt) <= 0) { this.send({ t: 'imT', task: im.doing }); im.tasks = im.tasks.filter(x => x !== im.doing); im.doing = null; this.waitT = rnd(0.5, 2); } else this.eatT = 0.4; return; }
+    if (im.doing) { if ((im.doT -= dt) <= 0) { this.ask('imT', { task: im.doing }); im.tasks = im.tasks.filter(x => x !== im.doing); im.doing = null; this.waitT = rnd(0.5, 2); } else this.eatT = 0.4; return; }
     if ((this.waitT -= dt) > 0) return;
     const id = im.tasks[0]; if (!id) { this.wander(nav, dt, null, 10); return; }
     const T = TASKS.find(x => x.id === id); if (!T || !T.at) { im.tasks.shift(); return; }
@@ -202,7 +243,7 @@ class FakePlayer {
       .sort((a, b) => Math.hypot(a.x - this.pos.x, a.z - this.pos.z) - Math.hypot(b.x - this.pos.x, b.z - this.pos.z))[0];
     if (!prey || im.killCD > 4) { this.wander(nav, dt, null, 12); return; }
     const d = Math.hypot(prey.x - this.pos.x, prey.z - this.pos.z);
-    if (d < IMP.KILL_R && im.killCD <= 0) { this.send({ t: 'imK', v: prey.id }); im.killCD = IMP.KILL_CD; this.path = []; this.waitT = rnd(1, 2); return; }
+    if (d < IMP.KILL_R && im.killCD <= 0) { this.ask('imK', { v: prey.id }); im.killCD = IMP.KILL_CD; this.path = []; this.waitT = rnd(1, 2); return; }
     if (!this.path.length || (this.reT = (this.reT || 0) - dt) <= 0) { this.reT = 1; this.goto(nav, prey.x, prey.z); }
     this.walk(nav, dt, 1.6);
   }

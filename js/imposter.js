@@ -28,14 +28,20 @@ import { svg } from './menuart.js';
 import { pcolOf } from './pcolors.js';      // (each player's own colour on the scoreboards: a room can be twelve Aidans)
 import { faceHTML } from './tlhud.js';      // (the crew roster's faces)
 import { EjectFilm, FILM_T } from './impeject.js';
+import { myKeys, keyWith, fp, seal, open, openAny } from './impseal.js';      // (each player's role sealed for them alone, 2.31.345)
+import { sightClear } from './bubblesight.js';
 
 // (the host's room options set some of these at the start of each game: roomopts.js)
 export function impOpts() { IMP.KILL_CD = roomNum('kcd'); IMP.TASKS_EACH = roomNum('jobs'); IMP.MEET_T = roomNum('meet'); IMP.EMERGS = roomNum('emerg'); IMP.EJECTS = !!roomNum('ejects'); }
-export const IMP = { EMERGS: 1, EJECTS: true, KILL_CD: 30, START_CD: 15, KILL_R: 1.8, REPORT_R: 2.6, USE_R: 1.55, MEET_T: 90, EMERG_CD: 15, TASKS_EACH: 5, SAB_CD: 30, CRIT_T: 45, MIN_PLAYERS: 3 };
-// how many imposters a game of n players gets when the host asked for `want` (1-4, 2.31.338): one for every three players
-// (at least one), so the imposters always start well short of the faithful (2 needs 7, 3 needs 10, 4 needs 13: Among Us's own)
-export const IMP_MAX = 4;
+export const IMP = { EMERGS: 1, EJECTS: true, KILL_CD: 30, START_CD: 15, KILL_R: 1.8, REPORT_R: 2.6, USE_R: 1.55, MEET_T: 90, EMERG_CD: 15, TASKS_EACH: 5, SAB_CD: 30, CRIT_T: 45, MIN_PLAYERS: 3,
+  KILL_GAP: 7, STAGGER: 6, TALK_T: 20 };      // (2.31.345: nobody kills for 7s after any kill; the 2nd imposter's first kill 6s after the 1st's; 20s of talk before the vote opens)
+// how many imposters a game of n players gets when the host asked for `want` (1 or 2, 2.31.345): one for every three
+// players (at least one), so 2 needs 7 players. Never more than IMP_MAX (the owner's cap)
+export const IMP_MAX = 2;
 export function impsFor(n, want) { return Math.max(1, Math.min(IMP_MAX, want | 0 || 1, Math.floor((n - 1) / 3))); }
+// every player's key (impseal.js): their public half, as they sent it (imKey)
+const PKS = new Map();
+const REQS = ['imK', 'imT', 'imM', 'imV', 'imS', 'imF'];      // (what a player asks the host for)
 const V = (x, z) => new THREE.Vector3(x, 0, z);
 const hesc = (t) => String(t).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));      // (a username in the page's HTML)
 const CENTRE = V(0.9, -0.2);
@@ -74,14 +80,18 @@ export const TASKS = [
   { id: 'stream', name: 'Fish the litter out of the stream', room: 'BEER GARDEN', at: [3.8, 19.9], kit: [4.6, 0, 19.95, 0], kind: 'net', o: { title: 'FISH OUT THE LITTER', need: 8 } },
 ];
 const TASK = Object.fromEntries(TASKS.map(t => [t.id, t]));
+// the jobs a game deals from: the pub grows with the room (2.31.345). Up to 6 players: the pub's inside rooms; 7-12: the
+// restaurant, the conservatory and the gambling room too; 13+: the beer garden and the car park as well
+const INNER = new Set(['THE BAR', 'CELLAR HATCH', 'DJ BOOTH', 'PUB FLOOR', 'MEN\'S TOILETS', 'WOMEN\'S TOILETS', 'RECEPTION', 'KITCHEN', 'RAISED BOOTHS', 'KEG ROOM', 'STAFF ROOM']), MID = new Set(['RESTAURANT', 'CONSERVATORY', 'GAMBLING ROOM']);
+export function taskPool(n) { const ok = (t) => INNER.has(t.room) || (n > 6 && MID.has(t.room)) || n > 12, ids = TASKS.filter(ok).map(t => t.id); return ids.length >= IMP.TASKS_EACH ? ids : TASKS.map(t => t.id); }
 const TASK_SIGN = { guinness: '\uE017 POUR A GUINNESS', barrel: '\uE049 CHANGE THE BARREL', till: '\uE018 CARD MACHINE', jukebox: '\uE06C DJ DECKS', fruit: '\uE043 FRUIT MACHINE', toilet: '\uE083 BLOCKED TOILET', looroll: '\uE083 LOO ROLL',
   bookings: '\uE007 BOOKINGS', fryer: '\uE014 THE FRYER', empties: '\uE017 EMPTIES', tables: '\uE09F WIPE TABLES', slots: '\uE095 SLOT MACHINE', keg: '\uE00B KEG PRESSURE', rota: '\uE00B CLOCK IN',
   dishes: '\uE042 WASH THE POTS', cutlery: '\uE001 LAY THE TABLES', candles: '\uE02A CANDLES', parasol: '\uE0AE PARASOLS', gglasses: '\uE013 GARDEN GLASSES', carglass: '\uE08D SWEEP THE GLASS', barrier: '\uE05A THE BARRIER',
   wine: '\uE013 OPEN THE WINE', napkins: '\uE083 FOLD NAPKINS', bulbs: '\uE09B CHANDELIER BULBS', bbq: '\uE000 THE BBQ', baskets: '\uE08B HANGING BASKETS', stream: '\uE03F LITTER IN THE STREAM' };
 // trapdoors (the imposter's vents): hop between them unseen
-const VENTS = [{ name: 'CELLAR HATCH', at: [5.08, -7.81] }, { name: 'KITCHEN', at: [-12.6, -0.4] }, { name: 'GAMBLING ROOM', at: [6.5, 12.5] }, { name: 'MEN\'S TOILETS', at: [-6.53, -13.1] }];
-const FUSE = { name: 'FUSE BOX · STAFF ROOM', at: [9.0, -0.7], kit: [9.0, 0, -0.07, Math.PI] };      // (on the staff room's right-hand wall as you come in)
-const VALVES = [{ name: 'KEG ROOM VALVE', at: [8.1, 4.5] }, { name: 'KITCHEN VALVE', at: [-11.6, -2.0] }];
+export const VENTS = [{ name: 'CELLAR HATCH', at: [5.08, -7.81] }, { name: 'KITCHEN', at: [-12.6, -0.4] }, { name: 'GAMBLING ROOM', at: [6.5, 12.5] }, { name: 'MEN\'S TOILETS', at: [-6.53, -13.1] }];
+export const FUSE = { name: 'FUSE BOX · STAFF ROOM', at: [9.0, -0.7], kit: [9.0, 0, -0.07, Math.PI] };      // (on the staff room's right-hand wall as you come in)
+export const VALVES = [{ name: 'KEG ROOM VALVE', at: [8.1, 4.5] }, { name: 'KITCHEN VALVE', at: [-11.6, -2.0] }];
 // SECURITY (like the cameras in Among Us): a desk in the staff room with a bank of monitors. Sit at it and you watch four
 // live feeds, each a camera on a wall covering PART of an area (never the whole pub). You can't move while you watch,
 // and while anyone's watching, every camera's red light blinks for everyone (so they know they might be seen).
@@ -209,11 +219,20 @@ export class Imposter {
     const mp = g.mp; mp.noPunch = true;
     mp.chatGate = () => { const me = this.mine(); if (!me || !me.alive) return { ok: true, ghost: true }; if (this.phase === 'meeting' || this.phase === 'waiting' || this.phase === 'over') return { ok: true }; return { ok: false, why: 'SHH! YOU CAN ONLY TALK IN MEETINGS' }; };
     mp.chatRecvGate = (m) => { const me = this.mine(); return !m.g || !me || !me.alive || this.phase === 'over'; };
+    // voice chat the same (2.31.345): during play nobody's heard but ghosts, by ghosts; in a meeting everyone hears the
+    // living, and ghosts are only heard by ghosts. Both ends: what you're not allowed to hear is never sent to you
+    this.voiceGate = { hear: (id) => this.voiceOk(id, true), send: (id) => this.voiceOk(id, false) }; if (window.__voice) window.__voice.gate = this.voiceGate;
     // the host's referee messages, and everyone's moves
     this.handlers = {};
     const on = (k, f) => { this.handlers[k] = f; this.net.on[k] = (m, p) => { try { f(m, p); } catch (e) { console.error('imposter', k, e); } }; };
-    for (const k of ['imK', 'imT', 'imM', 'imV', 'imS', 'imF']) on(k, (m, p) => { if (this.host && p) this.hostIn(k, m, p.id); });
-    for (const k of ['imStart', 'imDead', 'imBar', 'imMeet', 'imVoted', 'imRes', 'imRound', 'imSabOn', 'imSabOff', 'imFixed', 'imWin', 'imLobby', 'imSync', 'imNo']) on(k, (m) => { if (!this.host && (!m.to || m.to === this.me)) this.apply(k, m); });
+    for (const k of REQS) on(k, (m, p) => { if (this.host && p) this.hostIn(k, m, p.id); });
+    for (const k of ['imStart', 'imDead', 'imBar', 'imMeet', 'imVoted', 'imRes', 'imRound', 'imSabOn', 'imSabOff', 'imFixed', 'imWin', 'imLobby', 'imSync', 'imNo', 'imJoin', 'imGone', 'imRef', 'imWho']) on(k, (m) => { if (!this.host && (!m.to || m.to === this.me)) this.apply(k, m); });
+    // (everyone's key; a request sealed for the host: only the host can read what it is, 2.31.345)
+    on('imKey', (m, p) => { if (!p || typeof m.pk !== 'string' || !/^[0-9a-f]{16,600}$/.test(m.pk)) return; PKS.set(p.id, m.pk);
+      if (this.host && this.dealMsg && this.phase !== 'waiting' && this.phase !== 'over' && this.dealMsg.list.some(q => q.id === p.id)) { const t = now(), w = (this.keyResent || (this.keyResent = new Map())); if (t - (w.get(p.id) || -9) > 1) { w.set(p.id, t); this.net.send({ t: 'imStart', to: p.id, ...this.dealMsg, r: this.dealRoles(p.id) }); } } });
+    on('imQ', (m, p) => { if (!this.host || !p || typeof m.x !== 'string') return; const o = PKS.has(p.id) ? open(keyWith(myKeys(), PKS.get(p.id)), m.x) : null;
+      if (!o || typeof o.k !== 'string') { this.net.send({ t: 'imNo', to: p.id, why: 'SAY THAT AGAIN?', key: 1 }); return; }
+      if (o.k === 'imMe') this.hostMe(o, p.id); else if (REQS.includes(o.k)) this.hostIn(o.k, o, p.id); });
     // a game that starts after the deal (pressed PLAY late): ask the host for where things are
     on('imHello', (m, p) => { if (this.host && p) { this.hostBack(p.id); this.hostHello(p.id); } });
     on('imVent', (m, p) => { const pl = p && this.players.get(p.id); if (pl) { pl.vent = !!m.in; } });
@@ -222,12 +241,17 @@ export class Imposter {
     this.respawnRing();
     // the lobby: everyone wanders round the pub until the host rings the bell (3 or more players)
     this.needSpawn = 2; this.lobbyT = 0; g.player.noGrab = true; g.player.flatDrop && g.player.flatDrop(); for (const h of g.player.hands || []) if (h.held) { h.held.heldBy = null; h.held = null; }
-    if (!this.host) this.net.send({ t: 'imHello' });
+    this.sendKey(true); if (!this.host) this.net.send({ t: 'imHello' });
   }
   // ------------------------------------------------------------------ who's who
   mine() { return this.players.get(this.me); }
   amImp() { const m = this.mine(); return !!(m && m.imp); }
   alive(id) { const p = this.players.get(id); return !!(p && p.alive); }
+  // may I hear (hear) / talk to (!hear) player id, by voice?
+  voiceOk(id, hear) { const me = this.mine(), ph = this.phase; if (!me || ph === 'waiting' || ph === 'over') return true;
+    const P = this.players.get(id), meUp = me.alive && !me.left, them = !P || (P.alive && !P.left);
+    if (ph === 'meeting' || ph === 'eject') return hear ? (them || !meUp) && !!P : (meUp || !them) && !!P;
+    return !meUp && !them && !!P; }
   nameOf(id) { const p = this.players.get(id); return p ? p.name : 'Someone'; }
   posOf(id) {
     if (id === this.me) return this.g.player.head;
@@ -237,152 +261,267 @@ export class Imposter {
   roster() { const list = [{ id: this.net.id, name: this.net.name || 'You', char: this.net.char }]; for (const p of this.net.players.values()) list.push({ id: p.id, name: p.name || 'Player', char: p.char }); return list.sort((a, b) => String(a.id).localeCompare(String(b.id))); }
   hd(a, b) { return Math.hypot(a.x - b.x, a.z - b.z); }
 
+  // ------------------------------------------------------------------ sealed notes (impseal.js, 2.31.345)
+  // Every phone sends its key's public half (imKey); the host seals each player's own note: your role (and, for an
+  // imposter, who the others are), who killed you, a refusal. Requests to the host go sealed too (imQ), so nobody's
+  // phone sees who asked for a kill. The host's own key is in imLobby / imStart / imWho (hk).
+  sendKey(force) { const t = now(); if (!force && t - (this.keyAt || -9) < 1.5) return; this.keyAt = t; this.net.send({ t: 'imKey', pk: myKeys().pk }); }
+  keyOf(id) { return id === this.me ? null : keyWith(myKeys(), PKS.get(id)); }
+  hostKey() { return this.hk ? keyWith(myKeys(), this.hk) : null; }
+  sealTo(id, o, pad) { if (id === this.me) return null; const k = this.keyOf(id); return k ? seal(k, o, pad) : null; }
+  // host -> everyone, one note in it for each of `ids` (the rest dummies: always `n` notes, unlabelled, shuffled)
+  notes(ids, o, n = ids.length, pad = 80) { const out = ids.map(id => this.sealTo(id, o, pad) || seal(null, o, pad)); while (out.length < n) out.push(seal(null, o, pad)); return shuffle(out); }
+  mineOf(list) { return openAny(this.hostKey(), list); }
+  setHk(hk) { if (typeof hk !== 'string' || !hk || hk === this.hk) return; this.hk = hk; const q = this.q || []; this.q = []; for (const [k, m] of q) this.ask(k, m); }
   // ------------------------------------------------------------------ the host: dealing, refereeing
-  send(k, m) { m.t = k; this.net.send(m); this.apply(k, m); }        // (host: tell everyone, and do it here too)
-  ask(k, m) { if (this.host) this.hostIn(k, m, this.me); else { m.t = k; this.net.send(m); } }   // (anyone: ask the referee)
-  hostDeal() {
+  send(k, m, local) { m.t = k; this.net.send(m); this.apply(k, local ? { ...m, ...local } : m); }        // (host: tell everyone, and do it here too; `local`: what only the host's own game hears)
+  ask(k, m) { if (this.host) { if (k === 'imMe') return; return this.hostIn(k, m, this.me); }      // (anyone: ask the referee, sealed)
+    const key = this.hostKey(); if (!key) { (this.q || (this.q = [])).push([k, m]); if (this.q.length > 12) this.q.shift(); this.sendKey(); return; }
+    this.net.send({ t: 'imQ', x: seal(key, { ...m, k }, k === 'imMe' ? 900 : 160) }); }
+  // `force` (tests, the dev room): { imps: [ids] } to deal those as the imposters
+  hostDeal(force) {
     impOpts(); const list = this.roster();
-    if (list.length < IMP.MIN_PLAYERS) { this.send('imLobby', { n: list.length }); this.toast(`NEED ${IMP.MIN_PLAYERS}+ PLAYERS (${list.length} HERE)`); return; }
+    if (list.length < IMP.MIN_PLAYERS) { this.send('imLobby', this.lobbyMsgOut()); this.toast(`NEED ${IMP.MIN_PLAYERS}+ PLAYERS (${list.length} HERE)`); return; }
     const n = impsFor(list.length, this.nImp);      // (the host's pick, capped by the room: impsFor)
-    const imps = shuffle(list.map(p => p.id)).slice(0, n), pool = TASKS.map(t => t.id), tasks = {};
+    const imps = force && Array.isArray(force.imps) ? force.imps.filter(id => list.some(p => p.id === id)).slice(0, n) : shuffle(list.map(p => p.id)).slice(0, n), pool = taskPool(list.length), tasks = {};
     for (const p of list) tasks[p.id] = shuffle(pool).slice(0, IMP.TASKS_EACH);
-    this.H = { killCD: new Map(imps.map(id => [id, IMP.START_CD + 4])), emerg: new Map(list.map(p => [p.id, IMP.EMERGS])), emergCD: IMP.EMERG_CD - 1, sabCD: 14, votes: null };
-    this.dealMsg = { list, imps, tasks, n }; this.send('imStart', { ...this.dealMsg });
+    // (the imposters' first kills a few seconds apart: never two straight off, 2.31.345)
+    this.roles = { imps }; const small = list.length < 4;
+    this.H = { killCD: new Map(imps.map((id, i) => [id, IMP.START_CD + i * IMP.STAGGER])), emerg: new Map(list.map(p => [p.id, IMP.EMERGS])), emergCD: IMP.EMERG_CD - 1, sabCD: 14, votes: null, gap: 0, small, ready: true, refT: 0 };
+    const tot = list.filter(p => !imps.includes(p.id)).reduce((a, p) => a + tasks[p.id].length, 0);
+    this.dealMsg = { list, tasks, n, tot, small: small ? 1 : 0, gid: Math.random().toString(36).slice(2, 10), hk: myKeys().pk };
+    this.send('imStart', { ...this.dealMsg, r: this.dealRoles() });
   }
-  // someone's game started late: the deal again (just for them), then everything that's happened since
+  // each player's role, sealed for them alone (same size, imposter or not)
+  roleOf(id) { const imps = this.roles ? this.roles.imps : []; return imps.includes(id) ? { imp: 1, imps, cd: Math.max(0, Math.ceil((this.H && this.H.killCD.get(id)) || 0)) } : { imp: 0 }; }
+  dealRoles(only) { const r = {}; if (!this.dealMsg) return r; for (const p of this.dealMsg.list) { if (only && p.id !== only) continue; const s = this.sealTo(p.id, this.roleOf(p.id), 240); if (s) r[p.id] = s; } return r; }
+  lobbyMsgOut() { const ks = {}; for (const p of this.roster()) if (PKS.has(p.id)) ks[p.id] = fp(PKS.get(p.id)); return { n: this.roster().length, hk: myKeys().pk, ks }; }
+  // someone's game started late (or came back, or joined the room mid-game): the deal again (just their role in it),
+  // then everything that's happened since. Someone who wasn't dealt in joins the faithful with jobs of their own
   hostHello(id) {
-    if (!this.dealMsg) { this.net.send({ t: 'imLobby', n: this.roster().length }); return; }
-    this.net.send({ t: 'imStart', to: id, ...this.dealMsg });
-    const dead = [...this.players.values()].filter(p => !p.alive).map(p => p.id), done = {}, kb = {}; for (const p of this.players.values()) { done[p.id] = [...p.done]; if (!p.alive && p.killedBy) kb[p.id] = p.killedBy; }
+    if (!this.dealMsg) { this.net.send({ t: 'imLobby', ...this.lobbyMsgOut() }); return; }
+    if (!this.dealMsg.list.some(p => p.id === id)) { if (this.phase === 'over' || this.phase === 'waiting') return; this.hostJoin(id); }
+    this.net.send({ t: 'imStart', to: id, ...this.dealMsg, r: this.dealRoles(id) });
+    const P = this.players.get(id), imp = !!(P && P.realImp), dead = [...this.players.values()].filter(p => !p.alive && !p.left).map(p => p.id), gone = [...this.players.values()].filter(p => p.left).map(p => p.id), kb = {};
+    for (const p of this.players.values()) if (!p.alive && p.killedBy && (imp || p.id === id)) kb[p.id] = p.killedBy;      // (your own killer; an imposter knows them all)
     // (and for a game that's back after its line dropped: the bodies still lying about, a meeting and its votes, the result)
-    const bodies = this.bodies.filter(b => !b.cleared).map(b => [b.id, Math.round(b.at.x * 100) / 100, Math.round(b.at.z * 100) / 100, b.by || null, b.found ? 1 : 0]), M = this.meeting;
-    const meet = M && (this.phase === 'meeting' || this.phase === 'eject') ? { by: M.by, body: M.body || null, left: Math.max(0, M.end - now()), seats: M.seats || null, voted: [...M.voted], res: M.res || null } : null;
-    this.net.send({ t: 'imSync', to: id, dead, kb, done, bar: this.taskCount(), phase: this.phase === 'intro' ? 'intro' : 'play', ph: this.phase, bodies, meet, win: this.phase === 'over' ? this.winMsg || null : null,
-      sab: this.sab ? { k: this.sab.k, left: this.sab.until ? this.sab.until - now() : 0, fixed: Object.keys(this.sab.fixed || {}) } : null });
+    const bodies = this.bodies.filter(b => !b.cleared).map(b => [b.id, Math.round(b.at.x * 100) / 100, Math.round(b.at.z * 100) / 100, null, b.found ? 1 : 0]), M = this.meeting;
+    const meet = M && (this.phase === 'meeting' || this.phase === 'eject') ? { by: M.by, body: M.body || null, left: Math.max(0, M.end - now()), talk: Math.max(0, (M.open || 0) - now()), seats: M.seats || null, voted: [...M.voted], res: M.res ? this.pubRes(M.res) : null } : null;
+    this.net.send({ t: 'imSync', to: id, dead, gone, bar: this.taskCount(), phase: this.phase === 'intro' ? 'intro' : 'play', ph: this.phase, bodies, meet, win: this.phase === 'over' ? this.winMsg || null : null,
+      x: this.sealTo(id, { kb, done: P ? [...P.done] : [] }, 400) || undefined, sab: this.sab ? { k: this.sab.k, left: this.sab.until ? this.sab.until - now() : 0, fixed: Object.keys(this.sab.fixed || {}) } : null });
+  }
+  // a player who wasn't dealt in (joined the room mid-game): one of the faithful, with jobs, round the bell (2.31.345)
+  hostJoin(id) {
+    const np = this.net.players.get(id); if (!np || !this.H) return; const p = { id, name: np.name || 'Player', char: np.char }, tasks = shuffle(taskPool(this.dealMsg.list.length + 1)).slice(0, IMP.TASKS_EACH);
+    this.dealMsg = { ...this.dealMsg, list: [...this.dealMsg.list, p], tasks: { ...this.dealMsg.tasks, [id]: tasks }, tot: this.dealMsg.tot + tasks.length };
+    this.H.emerg.set(id, IMP.EMERGS); this.send('imJoin', { p, tasks, tot: this.dealMsg.tot });
   }
   hostIn(k, m, from) {
     const H = this.H; if (!H || this.phase === 'over') return;
     const P = this.players.get(from); if (!P) return;
+    // a request turned down: said to whoever asked (sealed: nobody else can tell what was asked for), and undone on their screen
+    const no = (why, undo) => { if (from === this.me) { this.lastNo = why; this.toast(why); if (undo === 'vote' && this.meeting) this.meeting.myVote = null; }
+      else if (this.keyOf(from)) this.net.send({ t: 'imNo', s: this.notes([from], { why, undo: undo || null }, 1, 120) }); else this.net.send({ t: 'imNo', to: from, why, undo: undo || null, key: 1 }); };
     if (k === 'imK') {          // a kill
-      const v = this.players.get(m.v); if (this.phase !== 'play' || !P.realImp || !P.alive || !v || !v.alive || v.realImp || (H.killCD.get(from) || 0) > 0) return;
-      const a = this.posOf(from), b = this.posOf(m.v); if (!a || !b || this.hd(a, b) > IMP.KILL_R + 0.6) return;
-      H.killCD.set(from, IMP.KILL_CD); this.send('imDead', { v: m.v, k: from, p: [b.x, b.z] }); this.hostCheck();
+      const v = this.players.get(m.v);
+      if (!P.realImp || !P.alive) return no(!H.ready ? 'THE NEW HOST IS CATCHING UP' : 'YOU CAN\'T KILL');
+      if (this.phase !== 'play') return no('NOT NOW');
+      if (!v || !v.alive || v.left || v.realImp) return no('THEY\'RE NOT THERE TO KILL');
+      if ((H.killCD.get(from) || 0) > 0) return no(`KILL READY IN ${Math.ceil(H.killCD.get(from))}s`);
+      if (H.gap > 0) return no(`TOO SOON AFTER THE LAST KILL (${Math.ceil(H.gap)}s)`);
+      const a = this.posOf(from), b = this.posOf(m.v); if (!a || !b || this.hd(a, b) > IMP.KILL_R + 0.6) return no('NOBODY CLOSE ENOUGH');
+      if (!this.canSee(a, b)) return no('THEY\'RE ON THE OTHER SIDE OF A WALL');
+      H.killCD.set(from, IMP.KILL_CD); H.gap = IMP.KILL_GAP;
+      const imps = this.roles.imps.filter(id => id !== from && this.alive(id));
+      this.send('imDead', { v: m.v, p: [Math.round(b.x * 100) / 100, Math.round(b.z * 100) / 100], s: this.notes([m.v, ...imps], { k: from }, 1 + IMP_MAX, 60) }, { k: from }); this.hostCheck();
     } else if (k === 'imT') {   // a job done
-      if (!TASK[m.task] || !P.tasks.includes(m.task) || P.done.has(m.task) || P.realImp) return;
-      P.done.add(m.task); this.send('imBar', { who: from, task: m.task, done: this.taskCount() }); this.hostCheck();
+      if (!TASK[m.task] || !P.tasks.includes(m.task) || P.realImp) return no('THAT\'S NOT YOUR JOB');
+      if (P.done.has(m.task)) return;
+      P.done.add(m.task); this.send('imBar', { done: this.taskCount(), s: this.notes([from], { task: m.task }, 1, 60) }, { who: from, task: m.task }); this.hostCheck();
     } else if (k === 'imM') {   // a meeting: a body reported, or the bell rung
-      if (this.phase !== 'play' || !P.alive) return;
+      if (this.phase !== 'play') return no('NOT NOW'); if (!P.alive) return no('GHOSTS CAN\'T CALL MEETINGS');
       if (!m.body) { const why = (H.emerg.get(from) || 0) <= 0 ? 'YOU\'VE USED YOUR EMERGENCY MEETING' : H.emergCD > 0.5 ? `THE BELL'S READY IN ${Math.ceil(H.emergCD)}s` : (this.sab && SAB[this.sab.k].crit) ? 'NOT DURING AN EMERGENCY!' : null;
-        if (why) { if (from === this.me) this.toast(why); else this.net.send({ t: 'imNo', to: from, why }); return; } H.emerg.set(from, H.emerg.get(from) - 1); }
-      else { const b = this.bodies.find(b => b.id === m.body && !b.found); if (!b) return; }
-      H.votes = new Map(); H.meetEnd = now() + IMP.MEET_T;
+        if (why) return no(why); H.emerg.set(from, H.emerg.get(from) - 1); }
+      else { const b = this.bodies.find(b => b.id === m.body && !b.found && !b.cleared); if (!b) return no('NOBODY TO REPORT'); const a = this.posOf(from); if (a && (this.hd(a, b.at) > IMP.REPORT_R + 0.8 || !this.canSee(a, V(b.at.x, b.at.z).setY(0.9)))) return no('GET CLOSER TO THE BODY'); }
+      // (talk first, then vote: TALK_T seconds before the vote opens, 2.31.345; a little longer for a big room)
+      const alive = [...this.players.values()].filter(p => p.alive && !p.left).length, talk = Math.min(IMP.TALK_T, Math.round(IMP.MEET_T / 3)), dur = IMP.MEET_T + 2 * Math.max(0, alive - 8);
+      H.votes = new Map(); H.meetEnd = now() + dur; H.voteOpen = now() + talk;
       const seats = {}; this.roster().forEach((p, i) => { seats[p.id] = i; });
-      this.send('imMeet', { by: from, body: m.body || null, dur: IMP.MEET_T, seats, emerg: m.body ? null : H.emerg.get(from) });
+      this.send('imMeet', { by: from, body: m.body || null, dur, talk, seats, emerg: m.body ? null : H.emerg.get(from) });
     } else if (k === 'imV') {   // a vote
-      if (this.phase !== 'meeting' || !P.alive || !H.votes || H.votes.has(from)) return;
-      const tgt = m.v === 'skip' ? 'skip' : this.players.get(m.v) && this.players.get(m.v).alive ? m.v : null; if (!tgt) return;
+      if (this.phase !== 'meeting' || !H.votes) return no('THE VOTE\'S CLOSED', 'vote'); if (!P.alive) return no('GHOSTS CAN\'T VOTE', 'vote'); if (H.votes.has(from)) return;
+      if (H.voteOpen && now() < H.voteOpen - 0.3) return no(`VOTING OPENS IN ${Math.ceil(H.voteOpen - now())}s`, 'vote');
+      const tgt = m.v === 'skip' ? 'skip' : this.players.get(m.v) && this.players.get(m.v).alive && !this.players.get(m.v).left ? m.v : null; if (!tgt) return no('THEY\'RE OUT OF THE GAME: VOTE AGAIN', 'vote');
       H.votes.set(from, tgt); this.send('imVoted', { who: from });
       if ([...this.players.values()].filter(p => p.alive && !p.left).every(p => H.votes.has(p.id))) this.hostEndMeeting();
     } else if (k === 'imS') {   // sabotage
-      if (this.phase !== 'play' || !P.realImp || this.sab || H.sabCD > 0 || !SAB[m.k]) return;
+      if (!P.realImp) return no('YOU CAN\'T SABOTAGE'); if (this.phase !== 'play') return no('NOT NOW'); if (this.sab) return no('ALREADY SABOTAGED');
+      if (H.sabCD > 0) return no(`SABOTAGE READY IN ${Math.ceil(H.sabCD)}s`); if (!SAB[m.k]) return;
       H.sabCD = IMP.SAB_CD; this.send('imSabOn', { k: m.k, dur: SAB[m.k].crit ? IMP.CRIT_T : 0 });
-    } else if (k === 'imF') {   // fixing it
-      if (!this.sab || this.sab.k !== m.k) return;
+    } else if (k === 'imF') {   // fixing it: the living, at the fuse box or the valve (ghosts can't, 2.31.345)
+      if (!this.sab || this.sab.k !== m.k) return; if (!P.alive) return no('GHOSTS CAN\'T FIX THINGS');
+      const at = m.k === 'lights' ? FUSE.at : VALVES[m.part] && VALVES[m.part].at, a = this.posOf(from); if (!at) return;
+      if (a && this.hd(a, V(...at)) > IMP.USE_R + 1.2) return no('GET TO THE ' + (m.k === 'lights' ? 'FUSE BOX' : 'VALVE'));
       if (m.k === 'lights') this.send('imSabOff', { k: m.k, by: from });
       else { this.sab.fixed[m.part] = true; this.send('imFixed', { k: m.k, part: m.part }); if (VALVES.every((_, i) => this.sab.fixed[i])) this.send('imSabOff', { k: m.k, by: from }); }
     }
   }
-  taskCount() { let n = 0; for (const p of this.players.values()) if (!p.realImp && !p.left) n += p.done.size; return n; }
+  // can a see b (eyes to head or chest)? the level's walls in the way: no (kills and reports never go through a wall, 2.31.345)
+  canSee(a, b) { const room = this.g.room, e = new THREE.Vector3(a.x, a.y > 0.5 ? a.y : 1.6, a.z), h = new THREE.Vector3(b.x, b.y > 0.3 ? b.y : 0.9, b.z);
+    return sightClear(room, e, h) || sightClear(room, e, h.clone().setY(Math.max(0.6, h.y - 0.6))); }
+  taskCount() { let n = 0; for (const p of this.players.values()) if (!p.realImp && !p.left) n += p.done.size; return Math.max(n, this.host ? 0 : this.bar.done); }
   taskTotal() { let n = 0; for (const p of this.players.values()) if (!p.realImp && !p.left) n += p.tasks.length; return Math.max(1, n); }
+  pubRes(r) { return IMP.EJECTS ? r : { ...r, wasImp: undefined, impsLeft: undefined }; }      // (the role of who went: only said when the room says so)
   hostEndMeeting() {
     const H = this.H; if (!H.votes || this.phase !== 'meeting') return;
     const tally = new Map(); for (const v of H.votes.values()) tally.set(v, (tally.get(v) || 0) + 1);
     let top = null, best = 0, tie = false; for (const [id, n] of tally) { if (id === 'skip') continue; if (n > best) { best = n; top = id; tie = false; } else if (n === best) tie = true; }
     const skip = tally.get('skip') || 0, ej = top && !tie && best > skip ? top : null, wasImp = !!(ej && this.players.get(ej).realImp);
     const impsLeft = [...this.players.values()].filter(p => p.realImp && p.alive && p.id !== ej && !p.left).length;
-    this.send('imRes', { votes: [...H.votes.entries()], ej, wasImp, tie: !ej && (tie || (best > 0 && best === skip)), impsLeft });
+    const res = { votes: [...H.votes.entries()], ej, wasImp, tie: !ej && (tie || (best > 0 && best === skip)), impsLeft };
+    this.send('imRes', this.pubRes(res), res);
     H.votes = null; H.resumeT = 2.6 + FILM_T + 0.5;      // (the result, then the film: impeject.js)
   }
-  hostCheck() {
-    if (this.phase === 'over' || !this.H) return;
+  // who's won? (why: the reason, when it's not the usual one). Just three of you (small): the imposter has to get you both
+  hostCheck(why) {
+    if (this.phase === 'over' || !this.H || !this.H.ready) return;
     const live = [...this.players.values()].filter(p => p.alive && !p.left), imps = live.filter(p => p.realImp).length, faith = live.length - imps;
-    if (imps === 0) return this.send('imWin', { side: 'faithful', why: 'EVERY IMPOSTER HAS BEEN THROWN OUT' });
-    if (this.taskCount() >= this.taskTotal()) return this.send('imWin', { side: 'faithful', why: 'EVERY JOB IN THE PUB IS DONE' });
-    if (imps >= faith) return this.send('imWin', { side: 'imposter', why: 'THE IMPOSTERS OUTNUMBER THE FAITHFUL' });
+    if (imps === 0) return this.hostWin('faithful', why || 'EVERY IMPOSTER HAS BEEN THROWN OUT');
+    if (this.taskCount() >= this.taskTotal()) return this.hostWin('faithful', 'EVERY JOB IN THE PUB IS DONE');
+    if (this.H.small ? faith === 0 : imps >= faith) return this.hostWin('imposter', this.H.small ? 'NOBODY LEFT TO STOP THEM' : 'THE IMPOSTERS OUTNUMBER THE FAITHFUL');
   }
+  // the end: now everyone may know who was who, and who killed who
+  hostWin(side, why) { const kb = {}, jobs = {}; for (const p of this.players.values()) { if (p.killedBy) kb[p.id] = p.killedBy; jobs[p.id] = p.done.size; }
+    this.send('imWin', { side, why, imps: [...this.roles.imps], kb, jobs }); }
   // someone's dropped out: they get 30 seconds to come back (a phone that lost signal, a reload) and carry on exactly
   // where they were (their role, their jobs, alive or dead). After that they've left: out of the game
   hostLeft(id) { const p = this.players.get(id); if (!p || p.left) return; clearTimeout(p.awayT); p.away = true;
     p.awayT = setTimeout(() => { if (p.away && this.host) this.hostGone(id); }, 30000); }
   hostBack(id) { const p = this.players.get(id); if (p && p.away) { p.away = false; clearTimeout(p.awayT); } }
-  // we're the host now (the last one left): rebuild the referee's notebook from what we know, and carry on
-  becomeHost() { if (this.host) return; this.host = true; const list = [...this.players.values()], imps = this.impList || list.filter(p => p.realImp).map(p => p.id);
-    this.H = { killCD: new Map(imps.map(id => [id, IMP.KILL_CD / 2])), emerg: new Map(list.map(p => [p.id, 1])), emergCD: 5, sabCD: 15, votes: this.phase === 'meeting' ? new Map() : null, meetEnd: now() + 30, resumeT: this.phase === 'eject' ? 3 : 0 };
-    if (list.length) this.dealMsg = { list: list.map(p => ({ id: p.id, name: p.name, char: p.char })), imps, tasks: Object.fromEntries(list.map(p => [p.id, p.tasks])), n: this.nImpsNow || imps.length };
+  // we're the host now (hosting moved on: the old host's phone locked, or it dropped out). The referee's notebook comes
+  // with it: the old host's own (it answers imWho with it), else the last imRef everyone heard (emergency meetings, the
+  // bell, sabotage) and each player's own answer (their role, their kill cooldown, their vote), sealed (2.31.345)
+  becomeHost() { if (this.host) return; this.host = true; const list = [...this.players.values()], R = this.ref || {}, M = this.meeting, mine = this.mine();
+    this.roles = { imps: [...(this.impList || [])] };
+    this.H = { killCD: new Map(), emerg: new Map(list.map(p => [p.id, R.e && Number.isFinite(R.e[p.id]) ? R.e[p.id] : IMP.EMERGS])), emergCD: Number.isFinite(R.ec) ? R.ec : 5, sabCD: Number.isFinite(R.sc) ? R.sc : 15, gap: Number.isFinite(R.gap) ? R.gap : 0,
+      votes: this.phase === 'meeting' ? new Map() : null, meetEnd: M ? M.end : now() + 30, voteOpen: M ? M.open || 0 : 0, resumeT: this.phase === 'eject' ? 3 : 0, ready: this.phase === 'waiting' || this.phase === 'over', small: !!(this.deal && this.deal.small), refT: 0, heard: new Set([this.me]) };
+    if (mine && mine.imp) this.H.killCD.set(this.me, Math.max(0, this.killCD)); if (this.H.votes && M && M.myVote) this.H.votes.set(this.me, M.myVote);
+    if (this.deal) this.dealMsg = { ...this.deal, hk: myKeys().pk };
+    this.hk = myKeys().pk; this.send('imWho', { hk: this.hk });
+    clearTimeout(this.readyT); this.readyT = setTimeout(() => { if (this.H && !this.H.ready) { this.H.ready = true; this.hostCheck(); } }, 5000);
     for (const p of list) if (p.id !== this.me && !this.net.players.has(p.id) && !p.left) this.hostLeft(p.id);      // (the old host, and anyone else not here: the usual 30 seconds)
     this.lobbyT = 0; }
-  becomeGuest() { this.host = false; this.H = null; }
-  hostGone(id) { const p = this.players.get(id); if (!p) return; p.left = true; p.alive = false; if (this.phase === 'meeting' && this.H.votes) { this.H.votes.delete(id); } this.hostCheck(); }
+  // a player's answer to imWho (sealed): the old host's whole notebook, or their own part of it
+  hostMe(o, from) {
+    const H = this.H; if (!H || !this.host) return; const P = this.players.get(from), mark = (ids) => { for (const id of Array.isArray(ids) ? ids : []) { const q = this.players.get(id); if (q && !this.roles.imps.includes(id)) { this.roles.imps.push(id); q.realImp = true; } } };
+    const F = o.full && typeof o.full === 'object' ? o.full : null;
+    if (F) { mark(F.imps); for (const [id, t] of Array.isArray(F.kcd) ? F.kcd : []) if (Number.isFinite(t)) H.killCD.set(id, t);
+      for (const [id, n] of Array.isArray(F.emerg) ? F.emerg : []) if (Number.isFinite(n)) H.emerg.set(id, n);
+      if (H.votes && Array.isArray(F.votes)) for (const [id, v] of F.votes) if (this.alive(id) && !H.votes.has(id)) H.votes.set(id, v);
+      for (const k of ['emergCD', 'sabCD', 'gap']) if (Number.isFinite(F[k])) H[k] = F[k]; }
+    if (P && o.imp) { mark([from]); mark(o.imps); if (!H.killCD.has(from)) H.killCD.set(from, Math.max(0, Math.min(IMP.KILL_CD, Number(o.cd) || 0))); }
+    if (P && H.votes && typeof o.vote === 'string' && !H.votes.has(from) && P.alive) H.votes.set(from, o.vote);
+    if (P && Array.isArray(o.done)) for (const t of o.done) if (P.tasks.includes(t)) P.done.add(t);
+    H.heard && H.heard.add(from);
+    if (!H.ready && [...this.players.values()].every(p => p.left || !this.net.players.has(p.id) && p.id !== this.me || H.heard.has(p.id))) { H.ready = true; this.hostCheck(); }
+  }
+  becomeGuest() { if (this.host && this.H) { const H = this.H;      // (hosting handed on: keep the notebook to pass to the new host when it asks)
+      this.oldH = { imps: [...((this.roles && this.roles.imps) || [])], kcd: [...H.killCD], emerg: [...H.emerg], votes: H.votes ? [...H.votes] : null, emergCD: H.emergCD, sabCD: H.sabCD, gap: H.gap }; }
+    this.host = false; this.H = null; }
+  hostGone(id) { const p = this.players.get(id); if (!p || p.left) return; if (this.phase === 'meeting' && this.H && this.H.votes) { this.H.votes.delete(id); }
+    this.send('imGone', { id }); this.hostCheck(p.realImp ? 'THE IMPOSTER LEFT THE PUB' : null); }      // (everyone told, 2.31.345: before, only the host knew)
   hostUpdate(dt) {
-    if (this.phase === 'waiting') { if ((this.lobbyT -= dt) <= 0) { this.lobbyT = 2; this.send('imLobby', { n: this.roster().length }); } return; }
+    if (this.phase === 'waiting') { if ((this.lobbyT -= dt) <= 0) { this.lobbyT = 2; this.send('imLobby', this.lobbyMsgOut()); } return; }
     const H = this.H; if (!H || this.phase === 'over') return;
-    if (this.phase === 'play') { for (const [id, t] of H.killCD) H.killCD.set(id, t - dt); H.emergCD -= dt; if (!this.sab) H.sabCD -= dt;
-      if (this.sab && this.sab.until && now() > this.sab.until) this.send('imWin', { side: 'imposter', why: 'THE KEG BLEW UP. THE CELLAR\'S GONE.' }); }
+    if (this.phase === 'play') { for (const [id, t] of H.killCD) H.killCD.set(id, t - dt); H.emergCD -= dt; if (!this.sab) H.sabCD -= dt; if (H.gap > 0) H.gap -= dt;
+      if (this.sab && this.sab.until && now() > this.sab.until) this.hostWin('imposter', 'THE KEG BLEW UP. THE CELLAR\'S GONE.'); }
+    // (the notebook's public part, every 2 seconds: whoever's host next carries on from it)
+    if ((H.refT -= dt) <= 0) { H.refT = 2; this.send('imRef', { e: Object.fromEntries(H.emerg), ec: Math.round(H.emergCD * 10) / 10, sc: Math.round(H.sabCD * 10) / 10, gap: Math.round(Math.max(0, H.gap) * 10) / 10, hk: myKeys().pk }); }
     if (this.phase === 'meeting' && H.votes && now() > H.meetEnd) this.hostEndMeeting();
-    if (H.resumeT > 0) { H.resumeT -= dt; if (H.resumeT <= 0) { this.hostCheck(); if (this.phase !== 'over') { for (const id of H.killCD.keys()) H.killCD.set(id, IMP.KILL_CD); H.emergCD = IMP.EMERG_CD; H.sabCD = Math.max(H.sabCD, 10); this.send('imRound', {}); } } }
+    if (H.resumeT > 0) { H.resumeT -= dt; if (H.resumeT <= 0) { this.hostCheck(); if (this.phase !== 'over') { for (const id of H.killCD.keys()) H.killCD.set(id, IMP.KILL_CD); H.emergCD = IMP.EMERG_CD; H.sabCD = Math.max(H.sabCD, 10); H.gap = 0; this.send('imRound', {}); } } }
   }
 
   // ------------------------------------------------------------------ everyone: what the referee says happened
+  // my role from a deal: the host knows; everyone else opens their own sealed note
+  roleIn(m) { if (this.host && this.roles) return this.roleOf(this.me); const r = m.r && m.r[this.me]; return r ? open(keyWith(myKeys(), m.hk), r) : null; }
+  takeRole(role) {
+    const me = this.mine(); if (!me || !role) return false; this.roleOk = true;
+    if (role.imp) { const ids = Array.isArray(role.imps) ? role.imps : [this.me]; for (const id of ids) { const q = this.players.get(id); if (q) { q.imp = true; q.realImp = true; } } me.imp = true; me.realImp = true;
+      this.impList = ids.slice(); if (Number.isFinite(role.cd)) this.killCD = role.cd; this.bar.total = this.deal ? this.deal.tot : this.bar.total; }
+    this.showRole(); this.syncPuppets(); return true;
+  }
   apply(k, m) {
     const g = this.g;
-    if (k === 'imLobby') { const ok = m.n >= IMP.MIN_PLAYERS; this.lobbyN = m.n; const k = impsFor(m.n, this.nImp), cut = k < this.nImp ? ` (${this.nImp} NEED ${3 * this.nImp + 1}+)` : '';
-      this.lobbyMsg = ok ? `${m.n} IN THE PUB · ${k} IMPOSTER${k > 1 ? 'S' : ''}${cut}. ${this.host ? 'YOU\'RE THE HOST: RING THE LAST ORDERS BELL IN THE MIDDLE TO START!' : 'WAITING FOR THE HOST TO RING THE BELL...'}` : `WAITING FOR PLAYERS: ${m.n} HERE (${IMP.MIN_PLAYERS}+ NEEDED). HAVE A WANDER ROUND.`; return; }
+    if (k === 'imLobby') { const ok = m.n >= IMP.MIN_PLAYERS; this.lobbyN = m.n; this.setHk(m.hk); if (!this.host && m.ks && typeof m.ks === 'object' && m.ks[this.me] !== fp(myKeys().pk)) this.sendKey();
+      const k = impsFor(m.n, this.nImp), cut = k < this.nImp ? ` (${this.nImp} NEED ${3 * this.nImp + 1}+)` : '';
+      this.lobbyMsg = ok ? `${m.n} IN THE PUB · ${k} IMPOSTER${k > 1 ? 'S' : ''}${cut}${m.n < 4 ? ' · JUST THREE: THE IMPOSTER HAS TO GET YOU BOTH' : ''}. ${this.host ? 'YOU\'RE THE HOST: RING THE LAST ORDERS BELL IN THE MIDDLE TO START!' : 'WAITING FOR THE HOST TO RING THE BELL...'}` : `WAITING FOR PLAYERS: ${m.n} HERE (${IMP.MIN_PLAYERS}+ NEEDED). HAVE A WANDER ROUND.`; return; }
     if (k === 'imStart') {
+      if (!Array.isArray(m.list) || !m.tasks || typeof m.tasks !== 'object') return;
       // (the deal we're already playing: back after the line dropped, it's the host's imSync that brings us up to date, not
-      // a fresh deal: no role card again, not sent back round the bell, nothing we've done forgotten)
-      const key = JSON.stringify([Array.isArray(m.list) ? m.list.map(p => p && p.id) : 0, m.imps, m.tasks]);
-      if (key === this.dealKey && this.phase !== 'waiting' && this.phase !== 'over') return; this.dealKey = key; this.winMsg = null;
-      impOpts(); (this.replay || (this.replay = new ImpReplay(this))).reset(); this.replayDone = false; this.players.clear(); this.bodies.forEach(b => this.dropBody(b)); this.bodies = []; this.lobbyMsg = null;
-      const iAmImp = m.imps.includes(this.me);
-      for (const p of m.list) this.players.set(p.id, { id: p.id, name: p.name, char: p.char, alive: true, imp: m.imps.includes(p.id) && (iAmImp || p.id === this.me), realImp: m.imps.includes(p.id), tasks: m.tasks[p.id] || [], done: new Set(), left: false });
-      this.impList = m.imps; this.nImpsNow = m.n; this.bar = { done: 0, total: 0 }; for (const p of m.list) if (!m.imps.includes(p.id)) this.bar.total += (m.tasks[p.id] || []).length;
+      // a fresh deal: no role card again, not sent back round the bell, nothing we've done forgotten. A role we didn't
+      // have yet (our key reached the host after the deal) is taken now)
+      const key = m.gid ? 'g' + m.gid : JSON.stringify([m.list.map(p => p && p.id), m.tasks]);      // (a game's own id: someone who joined mid-game is in the list now, it's still the same game) this.setHk(m.hk);
+      if (key === this.dealKey && this.phase !== 'waiting' && this.phase !== 'over') { if (!this.roleOk) this.takeRole(this.roleIn(m)); return; }
+      this.dealKey = key; this.winMsg = null; this.deal = { list: m.list, tasks: m.tasks, n: m.n, tot: m.tot, small: m.small, gid: m.gid };
+      impOpts(); (this.replay || (this.replay = new ImpReplay(this))).reset(); this.replayDone = false; this.players.clear(); this.bodies.forEach(b => this.dropBody(b)); this.bodies = []; this.lobbyMsg = null; this.jobsAt = null; this.ref = null;
+      for (const p of m.list) this.players.set(p.id, { id: p.id, name: p.name, char: p.char, alive: true, imp: false, realImp: false, tasks: m.tasks[p.id] || [], done: new Set(), left: false });
+      if (this.host && this.roles) for (const id of this.roles.imps) { const q = this.players.get(id); if (q) q.realImp = true; }
+      this.impList = []; this.nImpsNow = m.n; this.bar = { done: 0, total: Number.isFinite(m.tot) ? m.tot : 0 }; this.roleOk = false;
       this.killCD = IMP.START_CD; this.sabCD = 14; this.emergCD = IMP.EMERG_CD; this.emergLeft = IMP.EMERGS; this.sab = null; this.spect = null; this.setVent(null);
-      this.phase = 'intro'; this.introT = 5; this.respawnRing(); this.showRole(); this.syncPuppets();
+      this.phase = 'intro'; this.introT = 5; this.respawnRing();
+      if (!this.takeRole(this.roleIn(m))) { this.sendKey(true); this.syncPuppets(); }      // (no role for us in it: our key hadn't reached the host. It sends it again once it has)
       return;
     }
+    if (k === 'imJoin') { const p = m.p; if (!p || typeof p.id !== 'string' || this.players.has(p.id) || !Array.isArray(m.tasks)) return;
+      this.players.set(p.id, { id: p.id, name: String(p.name || 'Player'), char: p.char, alive: true, imp: false, realImp: false, tasks: m.tasks, done: new Set(), left: false });
+      if (this.deal) this.deal = { ...this.deal, list: [...this.deal.list, p], tasks: { ...this.deal.tasks, [p.id]: m.tasks }, tot: m.tot };
+      if (Number.isFinite(m.tot)) this.bar.total = m.tot; if (p.id !== this.me) this.toast(`${String(p.name || 'SOMEONE').toUpperCase()} JOINED THE FAITHFUL`); this.syncPuppets(); return; }
     if (k === 'imDead') {
-      const v = this.players.get(m.v); if (!v) return; v.alive = false; v.killedBy = m.k; this.replay && this.replay.event('kill', { v: m.v, k: m.k, p: m.p });
-      const body = { id: m.v, at: V(m.p[0], m.p[1]), char: v.char, found: false, by: m.k }; this.bodies.push(body); this.makeBody(body);
-      if (m.k === this.me) { this.killCD = IMP.KILL_CD; this.teleport(m.p[0], m.p[1]); }
-      if (m.v === this.me) this.iDied(m.k, 'killed');
+      const v = this.players.get(m.v); if (!v || !Array.isArray(m.p)) return; const kk = m.k || (this.mineOf(m.s) || {}).k || null;      // (who did it: only the victim and the imposters can open that)
+      v.alive = false; v.killedBy = kk; this.replay && this.replay.event('kill', { v: m.v, k: kk, p: m.p });
+      const body = { id: m.v, at: V(m.p[0], m.p[1]), char: v.char, found: false, by: kk }; this.bodies.push(body); this.makeBody(body);
+      if (kk === this.me) { this.killCD = IMP.KILL_CD; this.teleport(m.p[0], m.p[1]); } else if (this.amImp()) this.killCD = Math.max(this.killCD, IMP.KILL_GAP);      // (a kill: nobody kills again for a few seconds)
+      if (m.v === this.me) this.iDied(kk, 'killed');
       this.syncPuppets(); return;
     }
     if (k === 'imSync') { this.sync(m); return; }
-    if (k === 'imBar') { this.bar.done = m.done; const p = this.players.get(m.who); if (p) p.done.add(m.task); if (m.who === this.me && TASK[m.task]) this.burst(V(...TASK[m.task].at).setY(1.3), [0xffd400, 0x39ff14, 0xffffff], 26); return; }
+    if (k === 'imBar') { this.bar.done = m.done; const n = m.who ? { task: m.task, who: m.who } : this.mineOf(m.s), who = n && (n.who || this.me), p = who && this.players.get(who);
+      if (p && n.task) p.done.add(n.task); if (who === this.me && n && TASK[n.task]) this.burst(V(...TASK[n.task].at).setY(1.3), [0xffd400, 0x39ff14, 0xffffff], 26); return; }
     if (k === 'imMeet') { this.replay && this.replay.event(m.body ? 'report' : 'meeting', { by: m.by }); this.startMeeting(m); return; }
     if (k === 'imVoted') { if (this.meeting) this.meeting.voted.add(m.who); sfx('vote', null, 0.6); return; }
-    if (k === 'imRes') { if (this.voteLog && this.voteLog.game !== this.impList) this.voteLog = null; (this.voteLog || (this.voteLog = { game: this.impList, list: [] })).list.push(...(Array.isArray(m.votes) ? m.votes : [])); this.showResult(m); return; }
+    if (k === 'imRes') { if (this.voteLog && this.voteLog.game !== this.dealKey) this.voteLog = null; (this.voteLog || (this.voteLog = { game: this.dealKey, list: [] })).list.push(...(Array.isArray(m.votes) ? m.votes : [])); this.showResult(m); return; }
     if (k === 'imRound') { this.endMeeting(); return; }
     if (k === 'imSabOn') { this.replay && this.replay.event('sab', { k: m.k }); this.sab = { k: m.k, until: m.dur ? now() + m.dur : 0, fixed: {} }; this.sabCD = IMP.SAB_CD; this.sabAlert(true); return; }
     if (k === 'imFixed') { if (this.sab) this.sab.fixed[m.part] = true; sfx('fixed', null, 0.7); return; }
     if (k === 'imSabOff') { if (this.sab) { this.sab = null; this.sabAlert(false); } if (this.panel.open && this.panel.cur && this.panel.cur.sabFix) this.panel.close(true); return; }
-    if (k === 'imWin') { this.winMsg = m; this.win(m); return; }
-    if (k === 'imNo') { this.toast(m.why); return; }
+    if (k === 'imWin') { this.reveal(m); this.winMsg = m; this.win(m); return; }
+    if (k === 'imNo') { if (m.key) this.sendKey(true); const n = m.why ? m : this.mineOf(m.s); if (!n || typeof n.why !== 'string') return; this.lastNo = n.why; this.toast(n.why); if (n.undo === 'vote' && this.meeting && !this.meeting.res) this.meeting.myVote = null; return; }
+    if (k === 'imGone') { const p = this.players.get(m.id); if (!p || p.left) return; p.left = true; p.alive = false; if (this.meeting && this.meeting.pick === m.id) this.meeting.pick = null; this.toast(`${String(p.name).toUpperCase()} LEFT THE PUB`); this.syncPuppets(); return; }
+    if (k === 'imRef') { this.ref = m; this.setHk(m.hk); if (m.e && Number.isFinite(m.e[this.me])) this.emergLeft = m.e[this.me]; return; }
+    if (k === 'imWho') { this.hk = null; this.setHk(m.hk); if (this.host) return; this.sendKey(true); const me = this.mine(), M = this.meeting;      // (a new host: tell it what's ours, sealed)
+      this.ask('imMe', { imp: me && me.imp ? 1 : 0, imps: me && me.imp ? this.impList : undefined, cd: me && me.imp ? Math.max(0, this.killCD) : undefined, vote: M && !M.res && M.myVote ? M.myVote : undefined, done: me ? [...me.done] : [], full: this.oldH || undefined }); this.oldH = null; return; }
   }
+  // the end of the game: who was who, and who killed who, for everyone (the case file, the replay)
+  reveal(m) { if (!Array.isArray(m.imps)) return; this.impList = m.imps.slice(); for (const p of this.players.values()) p.realImp = m.imps.includes(p.id);
+    const kb = m.kb && typeof m.kb === 'object' ? m.kb : {}; for (const id in kb) { const p = this.players.get(id); if (p && typeof kb[id] === 'string') p.killedBy = kb[id]; }
+    if (this.replay && this.replay.events) for (const e of this.replay.events) if (e.kind === 'kill' && !e.k && kb[e.v]) e.k = kb[e.v];
+    for (const b of this.bodies) if (!b.by && kb[b.id]) b.by = kb[b.id];
+    this.jobsAt = m.jobs && typeof m.jobs === 'object' ? m.jobs : null; }
 
   // where things are, from the host: for a game that started late, and for one back after its line dropped mid-game (kills,
   // jobs, bodies, a meeting, the votes, a sabotage, the result said while it was away were never heard: the dead walked
   // about alive on that phone, it missed the meeting, and its jobs bar was wrong until the next game)
   sync(m) {
-    const obj = (o) => o && typeof o === 'object' && !Array.isArray(o) ? o : {}, kb = obj(m.kb), ej = m.ph === 'eject' && m.meet && m.meet.res ? m.meet.res.ej : null;
+    const obj = (o) => o && typeof o === 'object' && !Array.isArray(o) ? o : {}, mine = obj(m.x ? open(this.hostKey(), m.x) : null), kb = obj(mine.kb), ej = m.ph === 'eject' && m.meet && m.meet.res ? m.meet.res.ej : null;
     if (Array.isArray(m.dead)) for (const id of m.dead) { const p = this.players.get(id); if (!p || !p.alive || (id === ej && this.phase !== 'eject')) continue;      // (one thrown out at the meeting we're about to see: the result does it)
       p.alive = false; if (kb[id]) p.killedBy = kb[id];
       if (id === this.me && this.phase !== 'waiting') this.iDied(kb[id] || null, kb[id] ? 'killed' : 'ejected'); }
-    const done = obj(m.done); for (const id in done) { const p = this.players.get(id); if (p && Array.isArray(done[id])) for (const t of done[id]) p.done.add(t); } if (typeof m.bar === 'number') this.bar.done = m.bar;
+    if (Array.isArray(m.gone)) for (const id of m.gone) { const p = this.players.get(id); if (p) { p.left = true; p.alive = false; } }
+    const me = this.mine(); if (me && Array.isArray(mine.done)) for (const t of mine.done) me.done.add(t); if (typeof m.bar === 'number') this.bar.done = m.bar;
     if (Array.isArray(m.bodies)) { const on = new Set(m.bodies.map(b => Array.isArray(b) && b[0]));
       for (const b of this.bodies) if (!b.cleared && !on.has(b.id)) { b.cleared = true; this.dropBody(b); }      // (cleared away at a meeting we missed)
       for (const e of m.bodies.slice(0, 30)) { if (!Array.isArray(e) || !this.players.get(e[0]) || !isFinite(e[1]) || !isFinite(e[2])) continue; const had = this.bodies.find(b => b.id === e[0] && !b.cleared);
-        if (had) { had.found = had.found || !!e[4]; continue; } const v = this.players.get(e[0]), body = { id: e[0], at: V(e[1], e[2]), char: v.char, found: !!e[4], by: e[3] }; this.bodies.push(body); this.makeBody(body); } }
+        if (had) { had.found = had.found || !!e[4]; continue; } const v = this.players.get(e[0]), body = { id: e[0], at: V(e[1], e[2]), char: v.char, found: !!e[4], by: kb[e[0]] || null }; this.bodies.push(body); this.makeBody(body); } }
     const ph = typeof m.ph === 'string' ? m.ph : m.phase;
     if (ph === 'play' || ph === 'intro') { if (this.phase === 'meeting' || this.phase === 'eject') this.endMeeting(); if (ph === 'play' && this.phase === 'intro') { this.phase = 'play'; this.introT = 0; } }
     const sab = m.sab && typeof m.sab === 'object' && typeof m.sab.k === 'string' ? m.sab : null;
@@ -391,11 +530,11 @@ export class Imposter {
     else if (!sab && this.sab) { this.sab = null; this.sabAlert(false); }
     const M = m.meet && typeof m.meet === 'object' ? m.meet : null;
     if (M && (ph === 'meeting' || ph === 'eject')) {
-      if (this.phase !== 'meeting' && this.phase !== 'eject') this.startMeeting({ by: M.by, body: M.body || null, dur: Number(M.left) || 0, seats: obj(M.seats), emerg: null });
-      const mt = this.meeting; if (mt) { mt.end = now() + (Number(M.left) || 0); if (Array.isArray(M.voted)) for (const id of M.voted) mt.voted.add(id); }
+      if (this.phase !== 'meeting' && this.phase !== 'eject') this.startMeeting({ by: M.by, body: M.body || null, dur: Number(M.left) || 0, talk: Number(M.talk) || 0, seats: obj(M.seats), emerg: null });
+      const mt = this.meeting; if (mt) { mt.end = now() + (Number(M.left) || 0); mt.open = now() + (Number(M.talk) || 0); if (Array.isArray(M.voted)) for (const id of M.voted) mt.voted.add(id); }
       if (ph === 'eject' && M.res && typeof M.res === 'object' && this.phase === 'meeting') { this.apply('imRes', M.res); }
     }
-    if (ph === 'over' && m.win && typeof m.win === 'object' && this.phase !== 'over') { this.winMsg = m.win; this.win(m.win); }
+    if (ph === 'over' && m.win && typeof m.win === 'object' && this.phase !== 'over') { this.reveal(m.win); this.winMsg = m.win; this.win(m.win); }
     this.setFog(); this.syncPuppets();
   }
   // ------------------------------------------------------------------ the pub: the bell, the markers, the trapdoors
@@ -681,8 +820,8 @@ body.imposter.flat #imp-tasks { display: block; } #imp-tasks.imp { border-color:
     if (!out.use) for (const id of me.tasks) { if (me.done.has(id)) continue; if (this.hd(h, V(...TASK[id].at)) < IMP.USE_R) { out.use = { kind: 'task', id }; break; } }
     if (!out.use && me.alive && this.hd(h, V(...SECURITY.at)) < IMP.USE_R) out.use = { kind: 'cams' };
     if (!out.use && me.alive && this.hd(h, CENTRE) < 1.6) out.use = { kind: 'bell' };
-    if (me.alive) for (const b of this.bodies) if (!b.found && !b.cleared && this.hd(h, b.at) < IMP.REPORT_R) { out.body = b; break; }
-    if (me.imp && me.alive) { let best = null, bd = IMP.KILL_R; for (const p of this.players.values()) { if (p.id === this.me || !p.alive || p.realImp || p.vent) continue; const q = this.posOf(p.id); if (!q) continue; const d = this.hd(h, q); if (d < bd) { bd = d; best = p; } } out.victim = best;
+    if (me.alive) for (const b of this.bodies) if (!b.found && !b.cleared && this.hd(h, b.at) < IMP.REPORT_R && this.canSee(h, V(b.at.x, b.at.z).setY(0.9))) { out.body = b; break; }      // (never through a wall, 2.31.345)
+    if (me.imp && me.alive) { let best = null, bd = IMP.KILL_R; for (const p of this.players.values()) { if (p.id === this.me || !p.alive || p.realImp || p.vent) continue; const q = this.posOf(p.id); if (!q) continue; const d = this.hd(h, q); if (d < bd && this.canSee(h, q)) { bd = d; best = p; } } out.victim = best;
       for (const v of VENTS) if (this.hd(h, V(...v.at)) < 1.0) { out.vent = v; break; } }
     return out;
   }
@@ -739,9 +878,9 @@ body.imposter.flat #imp-tasks { display: block; } #imp-tasks.imp { border-color:
   // ------------------------------------------------------------------ the big moments
   showRole() {
     const me = this.mine(), imps = [...this.players.values()].filter(p => p.imp && p.realImp);
-    const sp = this.splash, n = this.nImpsNow;
-    if (me && me.imp) { sp.style.color = '#b3121a'; sp.style.setProperty('--sp-ac', sp.style.color); sp.innerHTML = `<i class="mt-tape a" aria-hidden="true"><span>${'CRIME SCENE · DO NOT CROSS · '.repeat(12)}</span></i><div class="card"><div class="tab">CASE FILE · TOP SECRET</div><p class="k">SHHHHH! YOU ARE ${imps.length > 1 ? 'AN' : 'THE'}</p><h1>${svg('knife')}IMPOSTER</h1><p>${imps.length > 1 ? `One of ${imps.length}. ` : ''}Kill the faithful without getting caught. Look busy.</p><div class="imgs${imps.length > 2 ? ' many' : ''}">${imps.map(p => `<img src="./assets/portraits/${p.char || 'ronnie'}.webp" title="${hesc(p.name)}">`).join('')}</div>${imps.length > 1 ? `<p>Your fellow imposter${imps.length > 2 ? 's' : ''}: <b>` + imps.filter(p => p.id !== this.me).map(p => hesc(p.name)).join(', ') + '</b></p>' : ''}</div><i class="mt-tape b" aria-hidden="true"><span>${'POLICE LINE · DO NOT CROSS · '.repeat(12)}</span></i>`; sfx('sinister', null, 0.8); }
-    else { sp.style.color = '#1e4ea8'; sp.style.setProperty('--sp-ac', sp.style.color); sp.innerHTML = `<i class="mt-tape a" aria-hidden="true"><span>${'CRIME SCENE · DO NOT CROSS · '.repeat(12)}</span></i><div class="card"><div class="tab">CASE FILE · WITNESS</div><p class="k">YOU ARE</p><h1>THE FAITHFUL</h1><p>There ${n > 1 ? 'are' : 'is'} <b>${n} IMPOSTER${n > 1 ? 'S' : ''}</b> among us</p><p>Do your jobs round the pub. Report bodies. Vote them out.</p></div><i class="mt-tape b" aria-hidden="true"><span>${'POLICE LINE · DO NOT CROSS · '.repeat(12)}</span></i>`; sfx('crewmate', null, 0.8); }
+    const sp = this.splash, n = this.nImpsNow, small = !!(this.deal && this.deal.small);      // (a game of three: the imposter has to get both, 2.31.345)
+    if (me && me.imp) { sp.style.color = '#b3121a'; sp.style.setProperty('--sp-ac', sp.style.color); sp.innerHTML = `<i class="mt-tape a" aria-hidden="true"><span>${'CRIME SCENE · DO NOT CROSS · '.repeat(12)}</span></i><div class="card"><div class="tab">CASE FILE · TOP SECRET</div><p class="k">SHHHHH! YOU ARE ${imps.length > 1 ? 'AN' : 'THE'}</p><h1>${svg('knife')}IMPOSTER</h1><p>${imps.length > 1 ? `One of ${imps.length}. ` : ''}Kill the faithful without getting caught. Look busy.${small ? ' Just three of you: get them both before their jobs are done.' : ''}</p><div class="imgs${imps.length > 2 ? ' many' : ''}">${imps.map(p => `<img src="./assets/portraits/${p.char || 'ronnie'}.webp" title="${hesc(p.name)}">`).join('')}</div>${imps.length > 1 ? `<p>Your fellow imposter${imps.length > 2 ? 's' : ''}: <b>` + imps.filter(p => p.id !== this.me).map(p => hesc(p.name)).join(', ') + '</b></p>' : ''}</div><i class="mt-tape b" aria-hidden="true"><span>${'POLICE LINE · DO NOT CROSS · '.repeat(12)}</span></i>`; sfx('sinister', null, 0.8); }
+    else { sp.style.color = '#1e4ea8'; sp.style.setProperty('--sp-ac', sp.style.color); sp.innerHTML = `<i class="mt-tape a" aria-hidden="true"><span>${'CRIME SCENE · DO NOT CROSS · '.repeat(12)}</span></i><div class="card"><div class="tab">CASE FILE · WITNESS</div><p class="k">YOU ARE</p><h1>THE FAITHFUL</h1><p>There ${n > 1 ? 'are' : 'is'} <b>${n} IMPOSTER${n > 1 ? 'S' : ''}</b> among us</p><p>Do your jobs round the pub. Report bodies. Vote them out.</p>${small ? '<p>Just three of you: get every job done before they get you both.</p>' : ''}</div><i class="mt-tape b" aria-hidden="true"><span>${'POLICE LINE · DO NOT CROSS · '.repeat(12)}</span></i>`; sfx('crewmate', null, 0.8); }
     sp.classList.add('on'); clearTimeout(this.splashT); this.splashT = setTimeout(() => sp.classList.remove('on'), 4800);
     if (this.g.renderer.xr.isPresenting) this.g.showBanner(me && me.imp ? 'SHHH! YOU ARE' : 'YOU ARE', me && me.imp ? 'THE IMPOSTER' : 'THE FAITHFUL');
   }
@@ -759,7 +898,7 @@ body.imposter.flat #imp-tasks { display: block; } #imp-tasks.imp { border-color:
     this.phase = 'meeting'; document.body.classList.add('imp-meeting'); this.panel.close(true); this.setVent(null); this.sabEl.classList.remove('on'); this.toggleMap(false); this.spect = null;
     if (this.sab) { this.sab = null; this.sabAlert(false); }
     const body = m.body ? this.bodies.find(b => b.id === m.body) : null; if (body) body.found = true;
-    this.meeting = { by: m.by, body: m.body, end: now() + m.dur, voted: new Set(), myVote: null, pick: null, res: null, seats: m.seats || null };
+    this.meeting = { by: m.by, body: m.body, end: now() + m.dur, open: now() + (Number(m.talk) || 0), voted: new Set(), myVote: null, pick: null, res: null, seats: m.seats || null };
     if (m.by === this.me && !m.body) this.emergLeft = m.emerg ?? 0;
     // everyone round the bell
     const s = this.seat((m.seats && m.seats[this.me]) ?? 0); this.teleport(s[0], s[1], Math.atan2(CENTRE.x - s[0], CENTRE.z - s[1]) + Math.PI);
@@ -779,13 +918,14 @@ body.imposter.flat #imp-tasks { display: block; } #imp-tasks.imp { border-color:
     return {
       draw: (g) => {
         const tally = new Map(); if (M.res) for (const [, v] of M.res.votes) tally.set(v, (tally.get(v) || 0) + 1);
-        lineUp(g, { res: M.res, left: Math.max(0, Math.ceil(M.end - now())), sub: M.body ? `${this.nameOf(M.by).toUpperCase()} FOUND ${this.nameOf(M.body).toUpperCase()}'S BODY` : `${this.nameOf(M.by).toUpperCase()} RANG THE LAST ORDERS BELL`,
+        lineUp(g, { res: M.res, left: Math.max(0, Math.ceil(M.end - now())), talk: M.res ? 0 : Math.max(0, Math.ceil((M.open || 0) - now())), sub: M.body ? `${this.nameOf(M.by).toUpperCase()} FOUND ${this.nameOf(M.body).toUpperCase()}'S BODY` : `${this.nameOf(M.by).toUpperCase()} RANG THE LAST ORDERS BELL`,
           list: list.map(p => ({ id: p.id, name: p.name.toUpperCase(), img: portrait(p.char), alive: p.alive, me: p.id === this.me, sel: M.pick === p.id, mine: M.myVote === p.id, voted: M.voted.has(p.id), votes: tally.get(p.id) || 0, team: this.amImp() && p.realImp && p.imp })),
           skipped: tally.get('skip') || 0, ghost: !me || !me.alive, myVote: M.myVote, myName: M.myVote && M.myVote !== 'skip' ? this.nameOf(M.myVote).toUpperCase() : '', pick: M.pick, pickName: M.pick ? this.nameOf(M.pick).toUpperCase() : '', skipB, okB, card }, now());
       },
       down: (x, y) => {
         if (M.res || !me || !me.alive || M.myVote) return; const In = (b) => x > b.x && x < b.x + b.w && y > b.y && y < b.y + b.h;
         list.forEach((p, i) => { const b = card(i); if (In(b) && p.alive) { M.pick = M.pick === p.id ? null : p.id; sfx('tap', null, 0.4); } });
+        if ((M.open || 0) > now()) return;      // (the vote's not open yet: talk first)
         if (In(skipB)) { M.myVote = 'skip'; this.ask('imV', { v: 'skip' }); sfx('vote', null, 0.6); }
         if (In(okB) && M.pick) { M.myVote = M.pick; this.ask('imV', { v: M.pick }); sfx('vote', null, 0.6); }
       },
@@ -797,7 +937,7 @@ body.imposter.flat #imp-tasks { display: block; } #imp-tasks.imp { border-color:
     // thrown out of the pub: a film everyone watches together (impeject.js), its cast made now while the votes show
     if (this.film) this.film.stop(); let film = null; try { film = this.film = new EjectFilm(this, m, { reveal: IMP.EJECTS }); } catch (e) { console.warn('eject film', e); }
     setTimeout(() => { if (this.phase !== 'eject' || this.film !== film || !film) return; try { film.start(); } catch (e) { console.warn('eject film', e); film.stop(); } }, 2600);
-    if (m.ej) { const p = this.players.get(m.ej); if (p) { p.alive = false; p.realImp = m.wasImp; if (m.ej === this.me) { if (film) film.onEnd = () => this.iDied(null, 'ejected'); else setTimeout(() => this.iDied(null, 'ejected'), (2.6 + FILM_T) * 1000); } } }      // (you're a ghost once you've seen yourself thrown out)
+    if (m.ej) { const p = this.players.get(m.ej); if (p) { p.alive = false; if (m.wasImp !== undefined) p.realImp = !!m.wasImp; if (m.ej === this.me) { if (film) film.onEnd = () => this.iDied(null, 'ejected'); else setTimeout(() => this.iDied(null, 'ejected'), (2.6 + FILM_T) * 1000); } } }      // (you're a ghost once you've seen yourself thrown out)
   }
   endMeeting() {
     if (this.film) this.film.stop();
@@ -830,7 +970,7 @@ body.imposter.flat #imp-tasks { display: block; } #imp-tasks.imp { border-color:
     sfx(mine ? 'victory' : 'sadviolin', null, 1);
     const playB = { x: 40, y: 430, w: 200, h: 56 }, lobbyB = { x: 272, y: 430, w: 200, h: 56 };
     // the case file: every suspect's role, what happened to them, what they did (kills, jobs, the votes that threw them out), the MVP
-    const all = [...this.players.values()], votes = new Map(); for (const [, v] of (this.voteLog && this.voteLog.game === this.impList ? this.voteLog.list : [])) votes.set(v, (votes.get(v) || 0) + 1);
+    const all = [...this.players.values()], votes = new Map(); for (const [, v] of (this.voteLog && this.voteLog.game === this.dealKey ? this.voteLog.list : [])) votes.set(v, (votes.get(v) || 0) + 1);
     const rows = all.map(p => ({ id: p.id, name: p.name.toUpperCase(), img: portrait(p.char), col: pcolOf(this.net, p.id === this.me ? 'me' : p.id), imp: (this.impList || []).includes(p.id), alive: p.alive && !p.left, left: p.left, killedBy: p.killedBy ? this.nameOf(p.killedBy).toUpperCase() : '',
       kills: all.filter(q => q.killedBy === p.id).length, jobs: p.done ? p.done.size : 0, votes: votes.get(p.id) || 0, me: p.id === this.me })).sort((a, b) => (b.imp - a.imp) || (b.alive - a.alive));
     const win = rows.filter(r => r.imp === (m.side === 'imposter')), best = win.sort((a, b) => (m.side === 'imposter' ? b.kills - a.kills : b.jobs - a.jobs) || (b.alive - a.alive))[0];
@@ -1145,6 +1285,7 @@ body.imposter.flat #imp-tasks { display: block; } #imp-tasks.imp { border-color:
     } catch (e) { console.warn('ghost warm-up', e); }
   }
   dispose() {
+    clearTimeout(this.readyT); if (window.__voice && window.__voice.gate === this.voiceGate) window.__voice.gate = null;
     if (this.film) this.film.stop();
     if (this.replay && this.replay.playing) { this.replay.playing.onDone = null; this.replay.stop(); }      // (a new game while the kill replay played: its stand-ins went, and everyone it hid came back. Left, they stayed hidden, 2.31.295)
     document.body.classList.remove('imp-meeting');

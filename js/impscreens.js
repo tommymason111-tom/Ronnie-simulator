@@ -121,6 +121,7 @@ export function lineUp(g, d, t) {
   if (d.res) { say(g, 'SKIPPED', 200, 476, { size: 20, col: '#e8dcc0', align: 'right', maxW: 140 }); if (d.skipped) tally(g, d.skipped, 214, 464, 24, '#e8dcc0', 7); else say(g, 'NONE', 214, 476, { size: 18, col: '#e8dcc0', align: 'left', maxW: 80 }); return; }
   if (d.ghost) { icon(g, 'ghost', 112, 476, 26, '#cfe0ff'); say(g, 'GHOSTS CAN\'T VOTE', 132, 476, { size: 20, col: '#cfe0ff', align: 'left', maxW: 300 }); return; }
   if (d.myVote) { icon(g, 'check', 40, 476, 24, '#9cff9c'); say(g, d.myVote === 'skip' ? 'YOU SKIPPED · WAITING FOR THE OTHERS' : `YOU VOTED ${d.myName} · WAITING`, 58, 476, { size: 17, col: '#9cff9c', align: 'left', maxW: 430 }); return; }
+  if (d.talk > 0) { icon(g, 'clock', 40, 476, 24, '#ffab40'); say(g, `TALK IT THROUGH · VOTING OPENS IN ${d.talk}s`, 58, 476, { size: 17, col: '#ffab40', align: 'left', maxW: 430 }); return; }      // (talk first, 2.31.345)
   button(g, d.skipB, 'SKIP VOTE', { ic: 'cross', bg: '#5b5246', ink: '#f3e3b8', size: 18 });
   button(g, d.okB, d.pick ? `VOTE ${d.pickName}` : 'PICK SOMEONE', { ic: 'ballot', bg: d.pick ? '#b3121a' : '#3e3832', ink: d.pick ? '#fff' : '#a89c86', size: 17 });
 }
