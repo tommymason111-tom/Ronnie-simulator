@@ -10,16 +10,14 @@ The master task list. Kept by the chief-of-staff session; agents report to it an
 ## In progress (one agent per area; briefs are condensed in the session scratchpad: brief_*.md)
 | Area | Scope | Shared dependency |
 |---|---|---|
-| **Weapon & item assets** | Remodel every gun, throwable and item with real materials. One config-driven asset system with named nodes (grip_R/L, muzzle, mag, eject, sight). Reference sheets and exploded views in `docs/weapons/`. Part animations, effects, LOD, a 20-player test. | Its nodes feed the first-person grips, the third-person holds and the shop preview. |
+| **Weapon & item assets** | (The owner 2026-12-08: the shop's old rifle "looks terrible, bits floating", so primaries come next.) Remodel every gun, throwable and item with real materials. One config-driven asset system with named nodes (grip_R/L, muzzle, mag, eject, sight). Reference sheets and exploded views in `docs/weapons/`. Part animations, effects, LOD, a 20-player test. | Its nodes feed the first-person grips, the third-person holds and the shop preview. |
 | **Weapon shop** | Redesign the S&D buy screen: the weapon is the centrepiece with studio lighting independent of the map, drag and pinch to inspect, stats from the config, EQUIP, safe areas, stops rendering when closed. | Weapon asset config; the UI manager. |
 | **First person** | Per-character first-person arms built from each character's own model. Hands at least as good as Whole Squad's. Fix the long arms at the root. A real grip per weapon, kept above the buttons. Bob, sway and transitions, in every mode. | Weapon nodes. |
 | **Third person** | No "jelly": body, arms and held items move as one. Walk, run and sprint cycles; upper-body holds; blends out of emotes and knockdowns; remote bodies stay coherent; 20 players. | Weapon nodes; the rig. |
 | **UI / HUD / menus** | 1) Feed Ronnie over Settings (root cause). 2) Audit every element. 3) A central UI state manager, screen regions and input rules (built on main.js `layout()`). 4) The notification system. 5) The Settings redesign. 6) An overlap test across every state. | The shop registers with it. |
 
 ## Awaiting the owner
-- **The Connor skin test:** shown, never released without their OK.
-- **Lewis's shirt slit, Ian's BBQ intro title position, which modes to lock:** still undecided.
-- **Server deploys:** always ask first. None are pending.
+- Nothing. (Dropped by the owner 2026-12-08: the Connor skin test, Lewis's shirt slit, Ian's BBQ title, mode locks.) Server deploys always need the owner's OK.
 
 ## Done (2026-12-08)
 | Area | What |

@@ -228,3 +228,4 @@
 - 2026-12-08: CHARACTER MODELS: the owner REJECTED all the model proposals (options A/B/C, every character): keep the original models. Nothing from them was ever in the game; don't propose model rework again unless the owner asks.
 - 2026-12-08: Imposter: MAX 2 IMPOSTERS (the owner, after trying the 4-imposter version); fix every flaw in the audit. Attack card for someone else's attack: no tagline (GONE VIRAL! etc.), no 'A → B' name chip, the target's name in red and clearer, crisper and a bit smaller.
 - 2026-12-08: the owner's master efficiency instruction: one master task list in DEVELOPMENT_STATUS.md (repo root), updated by the chief-of-staff session at each milestone (agents report, they don't edit it); consolidate briefs by shared system; implement, don't narrate; never cut quality or skip approval gates.
+- 2026-12-08: the owner DROPPED: the Connor skin test, Lewis's shirt slit, Ian's BBQ intro title position, and locking modes. Don't raise them again.
