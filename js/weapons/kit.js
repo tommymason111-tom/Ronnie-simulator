@@ -115,7 +115,7 @@ function unfold(lp, mi, b) {
     if (!moved) return;
   }
 }
-const gunsLine = () => ((new Error().stack.split('\n').find(l => /guns\.js:\d+/.test(l)) || '').match(/guns\.js:(\d+)/) || [])[1];
+const gunsLine = () => ((new Error().stack.split('\n').find(l => /(?:guns|items)\.js:\d+/.test(l)) || '').match(/(?:guns|items)\.js:(\d+)/) || [])[1];
 
 // ---- LATHE: a profile [[r, z, fillet?], ...] turned round the z axis (the barrel axis), along the outside either way
 // (front to back or back to front: it's turned round to face out, below). Open (a tube's end left open) unless it starts
@@ -181,7 +181,7 @@ export class Kit {
     if (o.aoY) aoGrad(g, o.aoY);      // (a little darker towards a buried end: [axis, from, to, ao at from])
     this.cur.push(g); this.tris += (g.index ? g.index.count : n) / 3; this.used.add(o.s || 'polymer');
     if (o.mir) { const m = g.clone(); mirrorX(m); this.cur.push(m); this.tris += (m.index ? m.index.count : n) / 3; }
-    if (Kit.debug) { const at = (new Error().stack.split('\n').find(l => /guns\.js:\d+/.test(l)) || '').match(/guns\.js:(\d+)/); for (const q of o.mir ? [g, this.cur[this.cur.length - 1]] : [g]) { q.computeBoundingBox(); (this.pieces || (this.pieces = [])).push({ box: q.boundingBox.clone(), part: this.curName || 'body', line: at ? +at[1] : 0, s: o.s || 'polymer' }); } }
+    if (Kit.debug) { const at = (new Error().stack.split('\n').find(l => /(?:guns|items)\.js:\d+/.test(l)) || '').match(/(?:guns|items)\.js:(\d+)/); for (const q of o.mir ? [g, this.cur[this.cur.length - 1]] : [g]) { q.computeBoundingBox(); (this.pieces || (this.pieces = [])).push({ box: q.boundingBox.clone(), part: this.curName || 'body', line: at ? +at[1] : 0, s: o.s || 'polymer' }); } }
     return g;
   }
   // the pieces (each returns the kit)

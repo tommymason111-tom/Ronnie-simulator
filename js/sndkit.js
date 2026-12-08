@@ -12,6 +12,7 @@ import { REAL, REAL_BUILD, grenadeParts } from './sndreal.js';
 import { lumpy, paint, noise } from './foodmodels.js';
 import { hasWpn, wpnModel, wpnGeos, addNodes, lodWatch, legacyNodes, HOLD, weaponPreview } from './weapons/asset.js';
 import { wpnMaterial } from './weapons/mat.js';
+import { itemGeo, BOMB_PTS } from './weapons/items.js';      // (THE BOMB and the laptop: made like the guns)
 
 // ------------------------------------------------------------------ the guns
 // everyone's health: 150 (a fight's several hits: a rifle takes six to the body, or three to the head; a sniper two
@@ -523,23 +524,14 @@ export function plinthGeo() {
   return merge(p);
 }
 
-// ---- THE BOMB: a proper cartoon bomb. A round black ball with a shine on it, the metal neck on top with a curly fuse
-// coming out (a glowing spark on its end), a strap round its middle holding a timer box on the front with its screen
-// (the seconds left: a little picture of its own), two lights that blink (their own bright bit)
-export const BOMB_FACE = [0, 0.11, 0.137];
-export function bombGeo() {
-  const p = [], BK = 0x1b1c20, B2 = 0x2c2e34, GY = 0x5a5e66, SH = 0x8a8f99, FZ = 0xc8a46a, OR = 0xff8f00;
-  S(p, 0.11, BK, 0, 0.11, 0); S(p, 0.026, SH, -0.045, 0.165, 0.06, [1, 0.7, 0.5], [0, 0, 0.6]);      // the ball, its shine
-  C(p, 0.032, 0.036, 0.04, GY, 0, 0.222, 0, null, 12); C(p, 0.036, 0.036, 0.008, B2, 0, 0.243, 0, null, 12);      // the neck
-  T(p, 0.035, 0.0055, FZ, 0.035, 0.248, 0, [0, 0, 0], Math.PI * 0.75);      // the curly fuse
-  C(p, 0.0055, 0.0055, 0.03, FZ, 0.03, 0.29, 0, [0, 0, -0.5], 6);
-  T(p, 0.112, 0.008, B2, 0, 0.11, 0, [Math.PI / 2, 0, 0]);      // the strap round its middle
-  // the timer box strapped on the front, its screen frame and the strip under it
-  B(p, 0.16, 0.08, 0.04, BK, 0, 0.11, 0.115); B(p, 0.13, 0.05, 0.004, GY, 0, 0.11, 0.136); B(p, 0.07, 0.012, 0.004, OR, 0, 0.074, 0.136);
-  return merge(p);
-}
-// the box's two lights (drawn bright: their own little basic-material bits)
-export function bombLightGeo() { const p = []; S(p, 0.011, 0xff2020, 0.06, 0.155, 0.12); S(p, 0.011, 0xff2020, -0.06, 0.155, 0.12); S(p, 0.014, 0xffc400, 0.045, 0.312, 0); return merge(p); }
+// ---- THE BOMB (THE VINDALOO): a proper cartoon bomb, made like the guns (js/weapons/items.js: a cast-iron ball, the
+// steel neck and its braided fuse, the strap and buckle, the timer box with its screen, keypad, lights, chilli label and
+// wires; the weapon material, so in snd.js and sndguns.js it's itemMesh('bomb')). Its screen (the seconds left: a
+// little picture of its own) and its blinking lights (their own bright bits) go where it says
+export const BOMB_FACE = BOMB_PTS.face;
+export function bombGeo() { return itemGeo('bomb'); }
+// the box's two lights and the fuse's spark (drawn bright: their own little basic-material bits, over its own)
+export function bombLightGeo() { const p = []; for (const L of BOMB_PTS.leds) S(p, 0.0058, 0xff2020, ...L); S(p, 0.0075, 0xffc400, ...BOMB_PTS.spark); return merge(p); }
 // the timer's screen: the seconds left (redrawn each second), ARMED above it
 export function bombFace() {
   const cv = document.createElement('canvas'); cv.width = 128; cv.height = 64; const t = new THREE.CanvasTexture(cv); t.colorSpace = THREE.SRGBColorSpace; t.userData.live = true;
@@ -555,16 +547,11 @@ export function pliersGeo() {
   C(p, 0.01, 0.01, 0.018, 0x333333, 0, -0.01, 0, X, 10); return merge(p);
 }
 
-// a laptop for defusing (the defuser lies on the floor typing on it): the base, its keys and trackpad, the lid open past
-// upright, hinged at the back. The user's at +z. Its screen is its own little picture (laptop() in snd.js)
-export const LAPTOP_LID = 0.3;
-export function laptopGeo() {
-  const p = [], BK = 0x2a2d33, GY = 0x4a4f58, KY = 0x15171a, a = LAPTOP_LID;
-  B(p, 0.34, 0.018, 0.24, BK, 0, 0.009, 0); B(p, 0.3, 0.004, 0.11, KY, 0, 0.019, -0.035); B(p, 0.09, 0.002, 0.055, GY, 0, 0.019, 0.07);
-  for (let r = 0; r < 4; r++) for (let c = 0; c < 12; c++) B(p, 0.019, 0.004, 0.019, GY, -0.13 + c * 0.0236, 0.021, -0.075 + r * 0.025);
-  B(p, 0.34, 0.22, 0.012, BK, 0, 0.018 + 0.11 * Math.cos(a), -0.12 - 0.11 * Math.sin(a), [-a, 0, 0]);
-  return merge(p);
-}
+// a laptop for defusing (the defuser lies on the floor typing on it): made like the guns (js/weapons/items.js: the
+// rugged base, its keys and trackpad, the hinge, the lid open past upright with its bezel; in snd.js it's
+// itemMesh('laptop')). The user's at +z. Its screen is its own little picture (laptop() in snd.js)
+export { LAPTOP_LID } from './weapons/items.js';
+export function laptopGeo() { return itemGeo('laptop'); }
 export function laptopScreen() {
   const cv = document.createElement('canvas'); cv.width = 256; cv.height = 160; const g = cv.getContext('2d');
   g.fillStyle = '#04120a'; g.fillRect(0, 0, 256, 160); g.font = '700 13px monospace'; g.textBaseline = 'top';

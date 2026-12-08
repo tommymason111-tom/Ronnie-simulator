@@ -9,6 +9,8 @@ import { GUN, newGun, gunModel, flashGeo, flashTexture, casingGeo, handGeos } fr
 import { setWeaponEnv } from '../../js/weapons/mat.js';
 import { poseGun } from '../../js/weapons/anim.js';
 import { WPN, wpnGeos } from '../../js/weapons/asset.js';
+import { ITEM, itemGeo, addItemNodes } from '../../js/weapons/items.js';
+import { wpnMaterial } from '../../js/weapons/mat.js';
 
 const W = 1800, H = 1500, H0 = 1200;      // (H: the views sheet with its row of in-game shots; the others are H0 tall)
 const renderer = new THREE.WebGLRenderer({ antialias: true, alpha: true, preserveDrawingBuffer: true });
@@ -148,8 +150,35 @@ function turnSheet(id) {
   label('perspective, studio light: every part should meet its neighbour from every side (no gaps, nothing floating)', 14, 48, { s: 13 });
   return compose();
 }
+// ---- an item's sheet (js/weapons/items.js: THE VINDALOO, the laptop): every view, its nodes named, close-ups at them,
+// its levels of detail, and the game's own shots of it (sheet.mjs takes them there)
+function itemSheet(id, im) {
+  const I = ITEM[id], mk = (q) => { const g = new THREE.Group(); g.add(new THREE.Mesh(itemGeo(id, q), wpnMaterial())); addItemNodes(g, id); return g; };
+  const it = mk(0), box = new THREE.Box3().setFromObject(it), size = box.getSize(new THREE.Vector3()), geos = [0, 1, 2].map(q => itemGeo(id, q));
+  renderer.setScissorTest(false); renderer.clear(); bg();
+  const T = (obj, dir, up, x, y, w, h, t, o = {}) => { const cam = camFor(obj, dir, up, w, h, { box: new THREE.Box3().setFromObject(obj), ...o }); shot(obj, cam, x, y, w, h); frame(x, y, w, h, t); return cam; };
+  T(it, [0, 0, 1], null, 0, 60, 300, 300, 'FRONT'); T(it, [0, 0, -1], null, 300, 60, 300, 300, 'BACK'); T(it, [-1, 0, 0], null, 600, 60, 300, 300, 'LEFT'); T(it, [1, 0, 0], null, 900, 60, 300, 300, 'RIGHT');
+  T(it, [0, 1, 0], [0, 0, -1], 1200, 60, 300, 300, 'TOP'); T(it, [0, -1, 0], [0, 0, 1], 1500, 60, 300, 300, 'BOTTOM');
+  const cam = T(it, [0.75, 0.6, 1], null, 0, 360, 600, 480, '3/4 FRONT RIGHT · ITS NODES', { fov: 30 }); T(it, [-0.9, 0.55, -0.8], null, 600, 360, 600, 480, '3/4 REAR LEFT', { fov: 30 });
+  // the nodes: a dot and the name
+  it.updateMatrixWorld(true); const said = [], cols = ['#ff6b6b', '#4fc3ff', '#ffd54f', '#a8d08d', '#ff9ff3', '#ffa94d', '#c3cad6', '#7fd4ff'];
+  Object.entries(it.userData.nodes).forEach(([nm, o], i) => { const [sx, sy] = toTile(o.getWorldPosition(new THREE.Vector3()), cam, 0, 360, 600, 480); let ly = sy - 8; for (const q of said) if (Math.abs(q[0] - sx) < 80 && Math.abs(q[1] - ly) < 14) ly -= 15; said.push([sx, ly]);
+    gl2.fillStyle = cols[i % cols.length]; gl2.beginPath(); gl2.arc(sx, sy, 4, 0, 7); gl2.fill(); gl2.font = 'bold 12px Arial'; gl2.fillText(nm, sx + 6, ly); });
+  // close-ups at two of its nodes, and the far levels of detail
+  const N = it.userData.nodes, near = (node, dir, x, y, t, r) => { if (!node) return; const c = node.getWorldPosition(new THREE.Vector3()); T(it, dir, null, x, y, 300, 240, t, { box: new THREE.Box3(c.clone().subScalar(r), c.clone().addScalar(r)), center: c, fov: 30 }); };
+  (I.close || []).slice(0, 2).forEach(([nm, dir, r], i) => near(N[nm], dir, 1200 + i * 300, 360, 'CLOSE: ' + nm.toUpperCase(), r));
+  T(mk(1), [0.75, 0.6, 1], null, 1200, 600, 300, 240, `LOD 1 (${geos[1].userData.tris} tris)`, { fov: 30 }); T(mk(2), [0.75, 0.6, 1], null, 1500, 600, 300, 240, `LOD 2 (${geos[2].userData.tris} tris)`, { fov: 30 });
+  // in the game (sheet.mjs): its own shots, each with its title
+  if (im) (I.shots || []).forEach(([k, t], i) => imgTile(im[k], i * 450, 840, 450, 420, t));
+  gl2.fillStyle = 'rgba(0,0,0,0.5)'; gl2.fillRect(0, 0, W, 58); label(`${I.name}  (${id})`, 14, 26, { s: 22, b: true, c: '#f0b440' });
+  label(`size ${mm(size.x)} x ${mm(size.y)} x ${mm(size.z)} mm (W x H x D)   triangles LOD0 ${geos[0].userData.tris} / LOD1 ${geos[1].userData.tris} / LOD2 ${geos[2].userData.tris}   one draw   nodes: ${Object.keys(N).join(', ')}`, 14, 48, { s: 13 });
+  label(`materials: ${geos[0].userData.mats.join(', ')}`, W - 14, 26, { s: 12, a: 'right', c: '#c3cad6' });
+  label('Ronnie Simulator · item reference (rendered from the game\'s own model, js/weapons/items.js)', W - 14, 48, { s: 11, a: 'right', c: '#8a93a3' });
+  return compose(im ? 1260 : 840);
+}
 const setLodNow = (g, q) => { const P = g.userData.parts, gs = wpnGeos(g.userData.gun, q); if (!gs) return; for (const k of ['body', 'mag', 'act', 'spin']) if (P[k] && gs[k]) P[k].geometry = gs[k]; };
 window.sheet = async (id, which = 'views,parts', shots = null) => { let im = null;
   if (shots) { im = {}; for (const [k, u] of Object.entries(shots)) { if (!u) continue; const i = new Image(); i.src = u; await i.decode(); im[k] = i; } }
-  const r = {}; for (const w of which.split(',')) { gl2.clearRect(0, 0, W, H); g2.clearRect(0, 0, W, H); r[w] = w === 'views' ? viewsSheet(id, im) : w === 'parts' ? partsSheet(id) : turnSheet(id); } return r; };
+  const r = {}; for (const w of ITEM[id] ? ['views'] : which.split(',')) {      // (an item has the one sheet)
+ gl2.clearRect(0, 0, W, H); g2.clearRect(0, 0, W, H); r[w] = ITEM[id] ? itemSheet(id, im) : w === 'views' ? viewsSheet(id, im) : w === 'parts' ? partsSheet(id) : turnSheet(id); } return r; };
 window.studioReady = true;

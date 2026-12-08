@@ -315,6 +315,17 @@ async function guns(b, C) {
       T.step(2); out.after = [s.trM.count, vis(), s.puffM.count]; return out; });
     C.ok(te.tr[0] === 1 && te.tr[1] && te.tr[2] === 0 && te.trail === 1 && te.hit[0] === 1 && te.hit[1] === 0 && te.hit[2] >= 1 && Math.abs(te.deck - 0.008) < 0.002 && te.smoke >= 1 && te.bowSmoke === 0
       && te.food[0] === 0 && te.food[1] === 1 && te.after.every(v => v === 0), `guns: tracers, bullet holes, dust and smoke (real guns; food guns' splats; gone after): ${JSON.stringify(te)}`);
+    // THE VINDALOO (js/weapons/items.js): the bomb on the floor and in your hands is the remodelled one, in the weapon
+    // material; planting it, its screen and keypad face you (it was turned away) and the screen counts your typing (it
+    // only changed when it was on the floor); its blinking lights sit on its two lights and the fuse's end
+    const bm = await ev(p, async () => { const s = T.s(), Th = RS.THREE, I = await import('./js/weapons/items.js'), M = await import('./js/weapons/mat.js'), out = {};
+      const w = s.bombMesh.children.find(o => o.name === 'item bomb'); out.world = !!w && w.material === M.wpnMaterial();
+      const lb = new Th.Box3().setFromBufferAttribute(s.bombLight.geometry.attributes.position); out.lights = [...I.BOMB_PTS.leds, I.BOMB_PTS.spark].every(q => lb.containsPoint(new Th.Vector3(...q)));
+      const b0 = { ...s.bomb }, endAct = s.endAct; s.endAct = () => {}; s.bomb.st = 'carried'; s.bomb.id = s.me; s.my.act = { k: 'plant', s: 'A', t0: s.clock, T: 3, x: RS.player.head.x, z: RS.player.head.z }; T.step(0.8);
+      const fb = s.vm.userData.bomb, cam = RS.player.camera; out.fp = fb.name === 'item bomb' && fb.visible && fb.children.some(o => o.isMesh && o.material.map === s.face.tex);
+      fb.updateMatrixWorld(true); cam.updateMatrixWorld(true); const n = new Th.Vector3(0, 0, 1).transformDirection(fb.matrixWorld), to = cam.getWorldPosition(new Th.Vector3()).sub(fb.getWorldPosition(new Th.Vector3())).normalize();
+      out.facing = +n.dot(to).toFixed(2); out.face = s.faceWas; s.my.act = null; s.endAct = endAct; Object.assign(s.bomb, b0); T.step(0.3); return out; });
+    C.ok(bm.world && bm.lights && bm.fp && bm.facing > 0.5 && /^\*+$/.test(bm.face || ''), `guns: THE VINDALOO (the new model on the floor and in your hands, its screen to you counting your typing, its lights on it): ${JSON.stringify(bm)}`);
     // damage: tails off with range, heads more, legs less; walls only the right guns get through
     const dm = await ev(p, () => { const s = T.s(), Th = RS.THREE, out = {}, G = (id) => ({ ...s.curG.call({ my: { gun: id } }) });
       const fo = (id, d) => +s.dmgAt(id, d).toFixed(2); out.fall = [fo('monstor', 5), fo('monstor', 40), fo('monstor', 90), fo('beans', 3), fo('beans', 20)];

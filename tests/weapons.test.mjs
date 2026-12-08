@@ -38,6 +38,10 @@ export default async function () {
         out.rounds = {}; for (const id of Object.keys(A.WPN)) { if (!GN.WPN[id].round) continue; KT.Kit.faults = []; const k = new KT.Kit(0, 0.5); GN.WPN[id].round(k);
           for (const g of KT.floating(k.pieces)) out.float.push(`${id} round: ${g.map(p => `${p.part} (guns.js:${p.line}, ${p.s})`).join(', ')}`); for (const f of KT.Kit.faults) out.faces.push(`${id} round: ${f}`);
           const rg = A.wpnRound(id); out.rounds[id] = rg ? [rg.index ? rg.index.count / 3 : 0, +rg.boundingBox.min.z.toFixed(4), +rg.userData.len.toFixed(3)] : null; }
+        // (the S&D items made the same way, js/weapons/items.js: THE VINDALOO and the laptop, at every level of detail)
+        const IT = await import('/js/weapons/items.js'); out.items = {};
+        for (const id of Object.keys(IT.ITEM)) { out.items[id] = []; for (const q of [0, 1, 2]) { KT.Kit.faults = []; const k = new KT.Kit(q, 0.5); IT.ITEM[id].build(k); out.items[id].push(Math.round(k.tris));
+          for (const g of KT.floating(k.pieces)) out.float.push(`${id} LOD${q}: ${g.map(p => `${p.part} (items.js:${p.line}, ${p.s})`).join(', ')}`); for (const f of KT.Kit.faults) out.faces.push(`${id} LOD${q}: ${f}`); } }
         KT.Kit.debug = false; }
       // (every lathe faces out whichever way its profile runs: drawn back to front, one came out inside out, lit from the
       // wrong side with its near side culled: the shotgun's pump, its magazine tube, the rifles' buffer tubes. 2.31.347)
@@ -68,6 +72,7 @@ export default async function () {
       C.ok(o.lod[0] === 0 && o.lod[1] === 2 && o.lod[2] === 0, `${id}: the level of detail by distance went ${o.lod.join('>')} (want 0>2>0)`);
     }
     for (const f of r.float) C.ok(false, `a piece floats, touching nothing else: ${f}`);
+    C.ok(r.items.bomb && r.items.bomb[0] < 14000 && r.items.bomb[1] < 6000 && r.items.bomb[2] < 3000 && r.items.laptop[0] < 5000 && r.items.laptop[2] < 1000, `the S&D items' triangles over budget (LOD 0/1/2): ${JSON.stringify(r.items)}`);
     for (const id of ['rpg', 'scotch', 'xbow']) { const o = r.rounds[id]; C.ok(o && o[0] > 50 && o[0] < 4000 && o[1] === 0 && o[2] > 0.04, `${id}: what it fires isn't its own round, nose at the origin (tris, nose z, length: ${JSON.stringify(o)})`); }
     C.ok(r.faces.length === 0, `${r.faces.length} flat face(s) whose triangles don't fill their outline: ${r.faces.slice(0, 4).join(' | ')}`);
     for (const [name, n, bad] of r.lathe) C.ok(n > 0 && bad === 0, `a lathe drawn ${name} doesn't face out (${bad} of ${n} side normals point in)`);

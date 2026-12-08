@@ -36,6 +36,7 @@ import { pushPose } from './net.js';      // (the bots' bodies on a guest: playe
 import { FX } from './sndfx.js';
 import { WORLD } from './sndworld.js';
 import { fpArms } from './fparms.js';      // (your own arms holding your guns)
+import { itemMesh } from './weapons/items.js';      // (THE BOMB and the laptop, made like the guns)
 
 export const SD = {
   HP, AR_MAX: 100, AR_ABS: 0.6, BUY_T: 12, ROUND_T: 115, BOMB_T: 40, PLANT_T: 3.2, DEFUSE_T: 6.5, END_T: 7, OVER_T: 3,
@@ -169,11 +170,11 @@ export class SearchDestroy {
     for (const k of PICK_KINDS) { const m = pickModel(k); this.pkMesh[k] = { s: m.s, lift: m.lift, meshes: m.parts.map(([geo, mat]) => { const im = new THREE.InstancedMesh(geo, mat, 8); im.count = 0; im.castShadow = shadows; im.frustumCulled = false; im.name = 'sd pick ' + k; this.grp.add(im); return im; }) }; }
     this.plinthMesh = new THREE.InstancedMesh(plinthGeo(), vcLambert, 48); this.plinthMesh.count = 0; this.plinthMesh.frustumCulled = false; this.plinthMesh.receiveShadow = shadows; this.plinthMesh.name = 'sd pick plinths'; this.grp.add(this.plinthMesh);
     // THE BOMB: the ball and fuse, the blinking lights, the clock's face (a laptop by it for each defuser: bombTick)
-    this.bombMesh = new THREE.Group(); this.bombMesh.add(new THREE.Mesh(bombGeo(), vcLambert));
+    this.bombMesh = new THREE.Group(); this.bombMesh.add(itemMesh('bomb'));
     this.bombLight = new THREE.Mesh(bombLightGeo(), new THREE.MeshBasicMaterial({ color: 0xff2020 })); this.bombMesh.add(this.bombLight);
     this.face = bombFace(); const fm = new THREE.Mesh(new THREE.PlaneGeometry(0.12, 0.045), new THREE.MeshBasicMaterial({ map: this.face.tex })); fm.position.set(BOMB_FACE[0], BOMB_FACE[1], BOMB_FACE[2] + 0.002); fm.rotation.x = -Math.PI / 2 * 0; this.bombMesh.add(fm);
     // (a laptop for each defuser, lying on the floor at it: made as they're needed, sharing one model and screen)
-    this.lapGeo = laptopGeo(); this.lapScr = new THREE.MeshBasicMaterial({ map: laptopScreen() }); this.laptops = [];
+    this.lapScr = new THREE.MeshBasicMaterial({ map: laptopScreen() }); this.laptops = [];
     this.bombMesh.visible = false; this.bombMesh.name = 'sd bomb'; this.grp.add(this.bombMesh);
     this.bombBeam = new THREE.Mesh(new THREE.CylinderGeometry(0.22, 0.22, 5, 16, 1, true).translate(0, 2.5, 0), new THREE.MeshBasicMaterial({ map: this.beamTex(), transparent: true, depthWrite: false, side: THREE.DoubleSide, color: 0xff3b3b })); this.bombBeam.visible = false; this.bombBeam.renderOrder = 3; this.grp.add(this.bombBeam);
     // VR: the aiming laser
@@ -948,7 +949,8 @@ export class SearchDestroy {
     if (this.bombBeam.visible) { this.bombBeam.position.set(m.position.x, m.position.y, m.position.z); this.bombBeam.material.color.setHex(B.st === 'dropped' ? 0xff9f1c : 0xff3b3b); this.bombBeam.material.opacity = B.st === 'planted' ? 0.6 + 0.4 * Math.sin(t * 8) : 1; }
     // its clock: the seconds left when it's planted (red), dashes otherwise
     const left = B.st === 'planted' ? Math.max(0, this.bombAt - t) : -1, face = B.st === 'planted' ? `00:${String(Math.ceil(left)).padStart(2, '0')}` : B.st === 'defused' ? 'OFF' : planting ? '*'.repeat(1 + Math.floor((t * 4) % 4)) : '--:--';
-    if (face !== this.faceWas && m.visible) { this.faceWas = face; this.face.draw(face); }
+    if (face !== this.faceWas && (m.visible || planting)) {      // (in your own hands too, planting it)
+      this.faceWas = face; this.face.draw(face); }
     if (B.st === 'planted') { const gap = this.beepGap(left);
       if ((this.beepT = (this.beepT || 0) - dt) <= 0) { this.beepT = gap; sfx('sd_beep', m.position, left < 5 ? 1 : 0.75); this.bombLight.visible = true; this.blinkT = 0.07; }
       if ((this.blinkT = (this.blinkT || 0) - dt) <= 0) this.bombLight.visible = false; }
@@ -966,7 +968,7 @@ export class SearchDestroy {
         if ([0, 0.6, 1.2, 1.7].every(e => { const k = nav.idx(B.p[0] + ux * (hd + e), B.p[1] + uz * (hd + e)); return k >= 0 && nav.free[k]; })) { dx = ux; dz = uz; break; } }
       const hx = B.p[0] + dx * hd, hz = B.p[1] + dz * hd, yaw = Math.atan2(-dx, -dz), back = mine ? 0.9 : 0.68;      // (your own body a little further back: your eyes are where you were stood)
       if (av) av.prone = { x: hx + dx * back, z: hz + dz * back, yaw };
-      let L = this.laptops[n]; if (!L) { L = new THREE.Group(); L.add(new THREE.Mesh(this.lapGeo, vcLambert)); const sc = new THREE.Mesh(new THREE.PlaneGeometry(0.31, 0.19), this.lapScr), a = LAPTOP_LID;
+      let L = this.laptops[n]; if (!L) { L = new THREE.Group(); L.add(itemMesh('laptop')); const sc = new THREE.Mesh(new THREE.PlaneGeometry(0.31, 0.19), this.lapScr), a = LAPTOP_LID;
         sc.position.set(0, 0.018 + 0.11 * Math.cos(a) + 0.007 * Math.sin(a), -0.12 - 0.11 * Math.sin(a) + 0.007 * Math.cos(a)); sc.rotation.x = -a; L.add(sc); L.name = 'sd laptop'; this.grp.add(L); this.laptops[n] = L; }
       n++; L.visible = true; L.position.set(hx - dx * 0.28, this.floor(hx, hz) + 0.005, hz - dz * 0.28); L.rotation.set(0, yaw + Math.PI, 0); }
     for (let i = n; i < this.laptops.length; i++) this.laptops[i].visible = false;

@@ -20,6 +20,7 @@ import { flashSize, wpnRound } from './weapons/asset.js';
 const fpFlash = (G) => flashSize(G.id, 0.75, 0.3) ?? (G.pellets > 1 || G.dmg > 45 ? 0.16 : 0.1);
 import { setHold, heldPlaced } from './tphold.js';      // (other people's guns: held by their bodies, js/tphold.js)
 import { wpnMaterial } from './weapons/mat.js';
+import { itemMesh, BOMB_PTS } from './weapons/items.js';      // (THE BOMB in your hands, made like the guns)
 import { fpArms, fpify, fpLens, fpApparent, makeGrip, FP_OFF } from './fparms.js';
 import { defineGrip } from './grips.js';
 
@@ -406,8 +407,9 @@ export const GUNSYS = {
     const shell = new THREE.Mesh(beanShellGeo(), vcPhong); shell.visible = false; shell.position.set(0.0, 0.0, -0.03); lHold.add(shell);
     const fl = this.mkFlash(); g.add(fl);
     // (planting and defusing: the bomb, or the pliers, in your hands instead)
-    if (!bombG) bombG = bombGeo(); if (!pliers) pliers = pliersGeo();
-    const actG = new THREE.Group(), bomb = new THREE.Mesh(bombG, vcLambert), pl = new THREE.Mesh(pliers, vcPhong), aH = new THREE.Mesh(hg.r, vcLambert); aH.userData.fpSkip = true; actG.add(bomb); actG.add(pl); actG.add(aH); actG.visible = false;
+    if (!pliers) pliers = pliersGeo();
+    const actG = new THREE.Group(), bomb = itemMesh('bomb', 0), pl = new THREE.Mesh(pliers, vcPhong), aH = new THREE.Mesh(hg.r, vcLambert); aH.userData.fpSkip = true; actG.add(bomb); actG.add(pl); actG.add(aH); actG.visible = false;
+    { const wf = this.bombMesh && this.bombMesh.children.find(o => o.isMesh && this.face && o.material.map === this.face.tex); if (wf) { const fm = new THREE.Mesh(wf.geometry, wf.material); fm.position.set(BOMB_PTS.face[0], BOMB_PTS.face[1], BOMB_PTS.face[2] + 0.002); bomb.add(fm); } }      // (its screen: the seconds' picture, the same as the world's)
     vm.add(g); vm.add(actG); vm.traverse(o => { o.frustumCulled = false; o.renderOrder = 5; });
     // (your own character's arms and hands hold it instead: fparms.js. The gun's drawn through their lens, at its real size)
     // (once they're built: the old hands until then)
@@ -422,7 +424,9 @@ export const GUNSYS = {
   fpPrefit() { if (FP_OFF) return; const ids = [...new Set([this.my.gun, ...GUNS.map(g => g.id)])]; fpArms.prefit(ids.flatMap(id => { const q = fpGrips(id); return [{ S: 'R', grip: q.R }, q.L && { S: 'L', grip: q.L }]; }));
     // (and every gun's shaders through the arms' lens, the real guns' as well as the food ones: switching is never a stutter)
     for (const id of ids) fpArms.warmFor(newGun(id)); const bx = new THREE.BoxGeometry(0.01, 0.01, 0.01); bx.setAttribute('color', new THREE.Float32BufferAttribute(new Array(bx.attributes.position.count * 3).fill(1), 3)); fpArms.warmFor(new THREE.Mesh(bx, wpnMaterial()));
-    if (this.vm) fpArms.warmFor(this.vm); },
+    if (this.vm) fpArms.warmFor(this.vm);
+    // (and THE BOMB's screen, as it's drawn in your hands planting it: its seconds' picture through the arms' lens)
+    const wf = this.bombMesh && this.face && this.bombMesh.children.find(o => o.isMesh && o.material.map === this.face.tex); if (wf) fpArms.warmFor(wf); },
   // your own arms take over the view model once they're built (fparms.js): the gun's drawn through their lens
   fpSwitch() {
     const U = this.vm && this.vm.userData; if (!U || !U.fpWant || U.fpOn || !fpArms.ok || !this.fpReady()) return;
@@ -496,7 +500,7 @@ export const GUNSYS = {
     // planting (the bomb in your hands, going down, a finger on the keypad); defusing, you're lying at the laptop (snd.js bombTick)
     const A = U.actG; A.visible = this.vmPut > 0.05 && (my.act || this.lastAct || {}).k !== 'defuse'; if (A.visible) { const a = my.act || this.lastAct || { k: 'plant', t0: t, T: 1 }; if (my.act) this.lastAct = my.act; const pk = clamp((t - a.t0) / a.T, 0, 1), up = (1 - this.vmPut);
       A.position.set(0, -0.26 - up * 0.3, -0.42); A.rotation.set(0.5, 0, 0); A.scale.setScalar(0.9);
-      U.bomb.visible = true; U.bomb.position.set(0, a.k === 'plant' ? -0.04 - pk * 0.12 : -0.16, 0); U.bomb.rotation.set(0.15, Math.PI, 0);
+      U.bomb.visible = true; U.bomb.position.set(0, a.k === 'plant' ? -0.04 - pk * 0.12 : -0.16, 0); U.bomb.rotation.set(-0.4, 0, 0);      // (its screen and keypad towards you)
       U.pl.visible = a.k === 'defuse'; U.pl.position.set(0.06, 0.02, 0.18); U.pl.rotation.set(-0.9, 0, Math.sin(t * 14) * 0.25);
       U.aH.visible = !fpOn; if (a.k === 'plant') U.aH.position.set(0.02 + Math.sin(t * 7) * 0.02, 0.07 + Math.abs(Math.sin(t * 9)) * 0.03 - pk * 0.12, 0.16); else U.aH.position.set(0.07, 0.03, 0.3); U.aH.rotation.set(-1.1, 0.2, 0); }
     if (fpOn) this.fpHands(U, g, gq, A, k, pp);
