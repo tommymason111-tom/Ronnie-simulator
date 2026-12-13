@@ -9,7 +9,8 @@
 //     his own hand into the wrist and pinched the wrist thin), the gesture made on his own fingers (the middle one up,
 //     the rest folded), every bone's transform finite;
 //   - and the skin of his hands smooth through it (js/handmesh.js; 2.31.360): with the middle finger up and the rest
-//     folded, under 6% of the fingers' and thumb's skin (by area) turned inside out and under 6% of their edges folded
+//     folded, under 6% of the fingers' and thumb's skin (by area) turned inside out and under 3.5% of their edges folded
+//     (every hand's fingers remade round since 2.31.393 but Oliver's: 3.4-7% on the scans' own before)
 //     75 degrees sharper than at rest, on each hand (the shards and spikes round the knuckles of 2.31.353: 7-17% and
 //     6-13% then; the hands made fine and the joined fingers parted, 1-5%);
 //   - and after it: his hands let go (no curls, no wrist turn, no thumb target of the emote's), nothing left behind.
@@ -140,7 +141,7 @@ export default async function () {
           if (tg) { info.thumb = tg; for (const S in tg) if (!(tg[S] < 50)) bad.push(`finger: ${S} thumb left out of the fist (${tg[S]}mm from the first finger's middle bone)`); }
           if (tp) { info.tips = tp; for (const S in tp) if (!tp[S].every(x => x < 25)) bad.push(`finger: ${S} hand's curled fingers left off the palm (${tp[S].join('/')}mm, first, ring, little)`); }
           if (fn) { info.fan = fn; for (const S in fn) if (!(fn[S] < 1)) bad.push(`finger: ${S} hand's curled fingers fanned out, not closed in (${fn[S]} of their knuckles' spread)`); }
-          if (sk) { info.skin = sk; for (const S of ['L', 'R']) if (!(sk[S][0] < 6 && sk[S][1] < 6)) bad.push(`finger: ${S} hand's skin in shards (${sk[S][0]}% inside out, ${sk[S][1]}% of its edges folded sharp)`); }
+          if (sk) { info.skin = sk; for (const S of ['L', 'R']) if (!(sk[S][0] < 6 && sk[S][1] < 3.5)) bad.push(`finger: ${S} hand's skin in shards (${sk[S][0]}% inside out, ${sk[S][1]}% of its edges folded sharp)`); }
           if (id === 'finger' && !(shape && shape.length === 5 && shape[2] < 0.05 && shape[1] > 0.5 && shape[3] > 0.5 && shape[4] > 0.5)) bad.push('finger: not made on his own fingers: ' + JSON.stringify(shape));
           step(10);
           ['L', 'R'].forEach((S, k) => { const hp = rag.handPose['lArm' + S], dq = hp.q.angleTo(q0[k]); if (hp.fc || hp.thumbAt || dq > 0.02) bad.push(`${id}: ${S} hand not let go after it (${JSON.stringify({ fc: !!hp.fc, thumb: !!hp.thumbAt, dq })})`); });
