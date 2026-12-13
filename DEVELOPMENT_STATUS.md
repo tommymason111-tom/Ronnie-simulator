@@ -5,7 +5,7 @@ The master task list. Kept by the chief-of-staff session; agents report to it an
 - Code map: `docs/WHERE.md` (grep it).
 - Live branch: `claude/ronnie-webxr-quest-x7q4x5`.
 
-**Last updated:** 2026-12-08. **Live:** 2.31.388.
+**Last updated:** 2026-12-08. **Live:** 2.31.390.
 
 ## In progress (one agent per area; briefs are condensed in the session scratchpad: brief_*.md)
 | Area | Scope | Shared dependency |
@@ -23,9 +23,9 @@ The master task list. Kept by the chief-of-staff session; agents report to it an
 
 - **Weapons & items (paused, 2.31.370/.372/.374):** tracers, bullet holes, dust, muzzle smoke; THE VINDALOO and laptop rebuilt; soda gun, shake, dart detailed up close. Left: carried bomb has no hand on it (grip nodes ready), ping-pong bat, glasses and wine still opaque white; 20-player stress not run.
 
-- **FP arms (paused, 2.31.375):** straight left arm on every two-handed gun; minigun hands; RPG/crossbow reload hold their own round; no hand jumps. Left: Whole Squad food hand, Prop Hunt seeker gun, Run the Pub plate, smaller long guns on PC, read anatomy hands directly, right forearm twist. fparms.test not re-run after the last rebase.
+- **FP arms (2.31.375-.390):** straight left arm; own hand for Whole Squad food, Prop Hunt gun, Run the Pub plate; smaller long guns on PC; reads anatomy hands; less forearm roll. Running: Chloe's long-gun forearm/wrist, keypad finger, then root-causing the flaky tests (shaderburst, snd hit reactions, sndshop EQUIP, RPG splash, gravy/RPG aim ray, carrier never planted, Prop Hunt CARL/HOSTY).
 
-- **Hands (running, 2026-12-13):** owner says fingers still wrong: open/close fist video of all 15, then rig pivots/curl axes, knuckle skinning, curl-until-contact, real-hand poses, hand-tuned per character.
+- **Hands (2.31.389 right fists close in; running):** owner says fingers still wrong: open/close fist video of all 15, then rig pivots/curl axes, knuckle skinning, curl-until-contact, real-hand poses, hand-tuned per character.
 - **UI look (2.31.388):** shared style tokens from the Settings card applied to pause, leaderboards, friends, chat, corner buttons, notes, READY. Running now: per-username stats leaderboard (server change needs the owner's OK before deploy), pause toggles as switches.
 - **Queued (max 3 agents):** a leaderboard of stats per username (server change needs the owner's OK before deploy).
 
