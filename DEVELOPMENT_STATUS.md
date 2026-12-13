@@ -5,7 +5,7 @@ The master task list. Kept by the chief-of-staff session; agents report to it an
 - Code map: `docs/WHERE.md` (grep it).
 - Live branch: `claude/ronnie-webxr-quest-x7q4x5`.
 
-**Last updated:** 2026-12-08. **Live:** 2.31.377.
+**Last updated:** 2026-12-08. **Live:** 2.31.381.
 
 ## In progress (one agent per area; briefs are condensed in the session scratchpad: brief_*.md)
 | Area | Scope | Shared dependency |
@@ -17,7 +17,7 @@ The master task list. Kept by the chief-of-staff session; agents report to it an
 
 - **S&D (paused, 2.31.376/.377):** shop EQUIP tap, bots fall from the shot, shader warm-up, texture creep fixed; pick-ups cut to ammo box, health kit, bomb (armour gone too). NEXT: the explosion revamp, an untested draft at docs/drafts/sndblast.draft.js (kill radius, falloff, fireball/smoke/debris, walls block); watch snd.test "the carrier never planted" (failed 2 of 4 runs after the pick-ups change).
 
-- **Hands (paused for usage):** scan hands kept (the made-to-fit hand looked worse). Unfinished fist fix (fistFit in js/rig.js, thumbIK in js/anatomy.js, a thumb test) is uncommitted in worktree agent-a12e27f6604f6191e: Harry still loose, Tommy has a crease hole, Lewis's thumb overshoots. Grips, leg tone and sleeve stretch not started.
+- **Hands (2.31.379 fists, .381 leg tone; queued to continue):** fists closer to real on each own palm, Harry's flipped left hand fixed. Left: Tommy's index-knuckle crease tear (skin weights), grips (26 wrong holds: Oliver 8, Noah 6, Aidan O 4, Harry 3, Chloe 2, Connor 2, Lewis 1; 26 slow fits), sleeve stretch.
 
 - **Third person (paused for usage, 2.31.373):** get-up slide, stall lunge, leg flick fixed. Open: tphold bot walk-then-plant within 0.5 s throws an arm (test now waits 1.5 s, cause not found); snd guns test unconfirmed.
 
