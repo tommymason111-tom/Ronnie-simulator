@@ -70,8 +70,9 @@ export default async function () {
     await sleep(700); await look(p, `${what} chat`, v, { modal: '#chat-box', state: 'chat' });
     await p.evaluate(() => { const x = document.getElementById('chat-x'); if (x) x.click(); }); await sleep(500); };
   const fakeRoom = async (p, what, v) => {
-    await p.evaluate(() => { const s = RS.director.snd; if (s && RS.director.mode === 'snd') { s.my.picked = true; s.introDue = true; s.closePicker(); }
-      const st = document.createElement('style'); st.id = '__room'; st.textContent = 'body.flat #chat-btn { display: block !important; } body.flat #vc-bar { display: flex !important; }'; document.head.append(st);
+    await p.evaluate(() => { const s = RS.director.snd, sd = !!(s && RS.director.mode === 'snd'); if (sd) { s.my.picked = true; s.introDue = true; s.closePicker(); }
+      // (in a room EMOTE's up by the stick (main.js setEmoteAvailable), so in Search & Destroy's buy time it's beside SHOP)
+      const st = document.createElement('style'); st.id = '__room'; st.textContent = 'body.flat #chat-btn { display: block !important; } body.flat #vc-bar { display: flex !important; }' + (sd ? ' body.flat #btn-emote { display: flex !important; }' : ''); document.head.append(st);
       const c = document.getElementById('mp-chip'); if (c) { c.dataset.was = c.textContent; c.classList.add('on'); c.innerHTML = '\uE009 5<span class="cc"> \u00b7 ABCD</span>'; } window.__layoutHud && window.__layoutHud(); });
     await sleep(1500); const there = await p.evaluate(() => ['chat-btn', 'vc-bar', 'mp-chip'].filter(id => { const e = document.getElementById(id); return e && e.checkVisibility(); }).join(','));
     C.ok(there === (/boss/.test(what) && (v.W < 760 || v.H < 500) ? 'chat-btn,vc-bar' : 'chat-btn,vc-bar,mp-chip'), `${v.tag} ${what} room: only ${there} up`); await look(p, `${what} room`, v);      // (the Boss Fight on a phone has no room chip)
@@ -91,8 +92,11 @@ export default async function () {
   const states = async (p, cdp, what, room) => {
     // (Search & Destroy: the round in play, its shop shut, at every size: the shop is its own state (weapon-select, looked
     // at as it opens), and the buy time running out partway through made these a different state from one run to the next)
-    const sdPlay = () => sdShut(p);
-    for (const v of VIEWS) { await view(p, cdp, v); await sdPlay();
+    // (and its buy time held, SHOP up: the bottom of the screen at its busiest, the same every run; and on the narrowest
+    // phone too, the 320-wide iPhone SE, where SHOP has to make room for EMOTE (the owner, 2026-12-13))
+    const sdPlay = async () => { await sdShut(p); await p.evaluate(() => { const s = RS.director.snd; if (s && RS.director.mode === 'snd' && s.H && s.phase === 'buy') s.H.ends = Math.max(s.H.ends, s.clock + 300); }); };
+    const views = /snd/.test(what) && !process.env.VIEWS && !VIEWS.some(v => v.W === 320) ? [...VIEWS, { W: 320, H: 568, notch: false, tag: '320x568' }] : VIEWS;
+    for (const v of views) { await view(p, cdp, v); await sdPlay();
       if (STATES.includes('quiet')) await look(p, `${what} quiet`, v);
       if (STATES.includes('room') && !room && !ROOMLESS.has(what)) await fakeRoom(p, what, v);
       if (STATES.includes('card') && !/boss|snd|prophunt|imposter/.test(what)) {

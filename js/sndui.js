@@ -47,7 +47,12 @@ body.sd-touch #sd-ui button i { display: none; }
 #sd-ui .aim { right: calc(var(--F) / 2 - var(--S) / 2); bottom: calc(var(--F) / 2 + var(--R) - var(--S) / 2); }
 #sd-ui .act { right: calc(var(--F) / 2 + var(--R) * 1.414 - var(--S) / 2); bottom: calc(var(--F) / 2 + var(--R) * 1.414 - var(--S) / 2); }
 #sd-ui .guns { right: calc(var(--F) / 2 + var(--R) * 2 - var(--S) / 2); bottom: calc(var(--F) / 2 - var(--S) / 2); }
-@media (max-width: 440px) { body.snd:has(#sd-ui .guns:not([hidden])) #btn-emote { display: none !important; } }      /* (an upright phone: SHOP, while you can buy, has the EMOTE button's spot by the stick: EMOTE's back when the buying's over; 2.31.369) */
+/* SHOP on an upright phone: its place in the bottom row is EMOTE's, by the stick (on a 320-wide phone, the stick's own),
+   so it goes up the left edge, just over SPRINT (index.html: bottom +104px, 40px tall; +100px on a short phone): never
+   into the middle of the screen, on nothing, and EMOTE stays (the owner, 2026-12-13: it's never hidden for SHOP; up the
+   right edge over the ammo, a short phone's banner is there). 2.31.383 */
+@media (max-width: 440px) and (max-aspect-ratio: 1/1) { #sd-ui .guns { position: fixed; right: auto; left: max(24px, env(safe-area-inset-left)); bottom: calc(max(28px, env(safe-area-inset-bottom)) + 152px); } }
+@media (max-width: 440px) and (max-height: 576px) and (max-aspect-ratio: 1/1) { #sd-ui .guns { bottom: calc(max(28px, env(safe-area-inset-bottom)) + 148px); } }
 #sd-ui .swap { display: none !important; }
 #sd-ui .reload { background: #2a6df4; } #sd-ui .reload.need { animation: sdpulse .6s infinite alternate; background: #ff9f1c; }
 #sd-ui .act { background: #7b2ff7; } #sd-ui .act.defuse { background: #00a86b; } #sd-ui .act.grab { background: #c77700; } #sd-ui .act.on { animation: sdpulse .35s infinite alternate; }
@@ -206,6 +211,7 @@ body.sd-pick-on #chat-box { z-index: 63; } body.paused #sd-pick, body.rc-on #sd-
 #sd-teams h1 { margin: 0; font-size: clamp(26px, 8vw, 42px); color: #f0b440; } #sd-teams .vs { display: flex; gap: 12px; align-items: center; font-size: 15px; } #sd-teams .R { color: #ff5a3d; } #sd-teams .B { color: #3da5ff; } #sd-teams i { font-style: normal; color: #c3cad6; font-size: 12px; } #sd-teams p { margin: 0; font-size: 12px; color: #c3cad6; }
 @keyframes sdteams { to { transform: scale(1.12) rotate(-8deg); } }
 @media (max-width: 375px) and (max-aspect-ratio: 1/1) { #sd-ui { --F: 78px; --S: 52px; --R: 76px; } }      /* (a narrow upright phone, 360 wide: the SHOP button sat on the stick) */
+@media (max-width: 340px) and (max-aspect-ratio: 1/1) { #sd-ui { --F: 72px; --S: 48px; --R: 70px; } #sd-top .tm { padding: 0 6px; min-width: 40px; } #sd-top .mid small .bs { display: none; } }      /* (the 320-wide iPhone SE: RELOAD clear of EMOTE; the score bar's blue score was cut off, so no "· SHOP" (the button's showing)) */
 @media (max-height: 520px) and (min-aspect-ratio: 1/1) { #sd-ui { --F: 74px; --S: 50px; --R: 70px; } #sd-top .tm { font-size: 14px; } }
 #sd-board { position: fixed; left: 50%; top: 50%; transform: translate(-50%, -50%); z-index: 58; display: none; width: min(640px, calc(100vw - 16px)); max-height: calc(100vh - 16px); max-height: calc(100dvh - 16px); overflow: hidden; box-sizing: border-box; padding: 8px 10px 10px; border-radius: 18px; background: rgba(8,10,22,0.93); border: 3px solid #fff; color: #fff; font-family: "Arial Black", Arial, sans-serif; pointer-events: none; box-shadow: 0 10px 40px rgba(0,0,0,0.6); }
 #sd-board.on { display: block; animation: sdbin .15s ease-out; } @keyframes sdbin { from { opacity: 0; transform: translate(-50%, -50%) scale(1.04); } } #sd-board .hd { display: flex; align-items: center; justify-content: center; gap: 10px; font-size: 22px; } #sd-board .hd .R { color: #ff8a70; } #sd-board .hd .B { color: #7cc4ff; } #sd-board .hd small { font-size: 10px; color: #c3cad6; display: block; text-align: center; }
@@ -649,7 +655,7 @@ export const UI = {
     if ((this.hudT = (this.hudT || 0) - 1) > 0) return; this.hudT = 5;
     let h = '', nh = '';
     if (this.phase === 'wait') h = `<div class="bar"><div class="mid"><small>SEARCH &amp; DESTROY</small><b style="font-size:14px">${this.host ? 'PICKING TEAMS...' : 'WAITING FOR THE HOST'}</b></div></div>`;
-    else { const planted = this.bomb.st === 'planted', left = planted ? this.bombAt - t : this.endsAt - t, mid = `<div class="mid${planted ? ' bomb' : this.phase === 'live' && left < 20 ? ' hurry' : ''}"><small>R${this.round} · FIRST TO ${this.win}${this.phase === 'buy' ? ' · SHOP' : ''}</small><b>${planted ? '\uE026 ' : ''}${this.phase === 'over' ? 'FT' : fmt(left)}</b></div>`;
+    else { const planted = this.bomb.st === 'planted', left = planted ? this.bombAt - t : this.endsAt - t, mid = `<div class="mid${planted ? ' bomb' : this.phase === 'live' && left < 20 ? ' hurry' : ''}"><small>R${this.round} · FIRST TO ${this.win}${this.phase === 'buy' ? '<span class="bs"> · SHOP</span>' : ''}</small><b>${planted ? '\uE026 ' : ''}${this.phase === 'over' ? 'FT' : fmt(left)}</b></div>`;
       const ld = this.sc.R > this.sc.B ? 'R' : this.sc.B > this.sc.R ? 'B' : '';      // (the team that's ahead has its block ringed)
       h = `<div class="bar"><span class="tm R${ld === 'R' ? ' lead' : ''}">${TEAMS.R.ico} ${this.sc.R}</span>${mid}<span class="tm B${ld === 'B' ? ' lead' : ''}">${this.sc.B} ${TEAMS.B.ico}</span></div>`;
       const pips = (tm) => [...this.F.values()].filter(f => f.team === tm).map(f => `<i class="${f.alive ? '' : 'x'}" title="${esc(f.name)}"></i>`).join('');

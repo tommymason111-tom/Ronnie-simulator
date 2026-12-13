@@ -1291,7 +1291,9 @@ body.flat.mpon #chat-log { display: flex; }
     else for (const el of [rpO, rpE]) if (el && el.dataset.tight) { el.dataset.tight = ''; el.style.width = ''; el.style.maxHeight = ''; el.style.overflow = ''; if (el === rpO) { el.style.width = 'min(230px,52vw)'; unput(el); el.style.right = 'max(10px,env(safe-area-inset-right))'; el.style.top = '62px'; } }
     for (const id of ['ph-top', 'imp-tasks', 'ph-feed', 'rp-events']) { const el = $(id); if (!el) continue; if (id === 'rp-events' && (tight || R($('rp-orders')))) continue;      /* (Run the Pub's TO DO: placed by layout on an upright phone (beside ORDERS), otherwise by pubjobs.js (under ORDERS). Both moving it, it jumped between the two: the flicker) */ if (!narrow || side) { unput(el); const r0 = R(el) && drop(el); if (r0) placed.push(r0); continue; } /* (on its side, a phone's left edge is the joystick's: these keep their own place) */ if (!R(el)) continue; put(el, x, y); const r = drop(el); if (r) { y = r.bottom + gap; placed.push(r); } }
     // (a mode's small map, minimap.js: under the box; on a phone on its side there's no room above SPRINT there, so it goes beside the box, the box's height)
-    { const el = $('mm-mini'), upr = true; if (el && R(el) && upr) { el.style.width = el.style.height = '96px'; put(el, Math.round(innerWidth - Math.max(10, safeR()) - 96), Math.round(rightBottom + 2)); const r2 = drop(el); if (r2) { placed.push(r2); rightBottom = r2.bottom + gap; }
+    // (an upright phone narrower than ~360, the 320-wide iPhone SE: a little smaller, so it stays right of the middle of the screen)
+    { const el = $('mm-mini'), upr = true, mz = upright ? Math.max(64, Math.min(96, Math.floor(innerWidth * 0.3 - Math.max(10, safeR()) - 1))) : 96;
+      if (el && R(el) && upr) { el.style.width = el.style.height = mz + 'px'; put(el, Math.round(innerWidth - Math.max(10, safeR()) - mz), Math.round(rightBottom + 2)); const r2 = drop(el); if (r2) { placed.push(r2); rightBottom = r2.bottom + gap; }
         { const fd = $('sd-feed'); if (fd && R(fd)) { fd.style.top = Math.round(rightBottom) + 'px'; fd.style.right = Math.max(12, safeR() + 4) + 'px'; fd.style.left = 'auto';
           // (an upright phone: never down into the middle of the screen (the round's banner's there): the newest kills are on top, the oldest cut off below, 2.31.283)
           if (innerHeight > innerWidth) { fd.style.maxHeight = Math.max(30, Math.round(innerHeight * 0.3 - rightBottom - 2)) + 'px'; fd.style.overflow = 'hidden'; } else { fd.style.maxHeight = ''; fd.style.overflow = ''; }
@@ -1303,7 +1305,7 @@ body.flat.mpon #chat-log { display: flex; }
       // (never down into the touch controls: on a landscape phone there's little room, so the oldest lines go first)
       // (the touch buttons it would run into: a phone on its side has SPRINT up beside it, so the lines go below any it'd
       // start on, never on top of one; then only as many lines as fit above the next; none fit and it waits out of sight)
-      const ctls = ['btn-sprint', 'btn-emote', 'knob'].map(id => R($(id))).filter(r => r && r.width);
+      const ctls = [...['btn-sprint', 'btn-emote', 'knob'].map(id => R($(id))), R(document.querySelector('#sd-ui .guns'))].filter(r => r && r.width);      // (S&D's SHOP: over SPRINT on an upright phone, sndui.js)
       if (lr) for (let k = 0; k < 3; k++) { const on = ctls.find(r => r.left < lr.right && r.right > lr.left && r.top <= lr.top + 4 && r.bottom > lr.top); if (!on) break; log.style.top = (on.bottom + gap) + 'px'; lr = R(log); }
       let ctl = innerHeight; for (const r of ctls) if (lr && r.left < lr.right && r.right > lr.left && r.top > lr.top) ctl = Math.min(ctl, r.top);
       if (lr && upright && lr.left < innerWidth * 0.7 && lr.right > innerWidth * 0.3) ctl = Math.min(ctl, Math.floor(innerHeight * 0.3));      // (and out of the middle of an upright phone: the owner's rule)
