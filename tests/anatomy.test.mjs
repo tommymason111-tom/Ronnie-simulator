@@ -13,6 +13,7 @@
 //     (every hand's fingers remade round since 2.31.393 but Oliver's: 3.4-7% on the scans' own before)
 //     75 degrees sharper than at rest, on each hand (the shards and spikes round the knuckles of 2.31.353: 7-17% and
 //     6-13% then; the hands made fine and the joined fingers parted, 1-5%);
+//   - his hands put together from the model's hands file, made beforehand (tools/hands/build.mjs, js/handdata.js; 2.31.394);
 //   - and after it: his hands let go (no curls, no wrist turn, no thumb target of the emote's), nothing left behind.
 import { launch, newPage, startGame, checker } from './lib/game.mjs';
 
@@ -34,6 +35,7 @@ export default async function () {
         step(20);
         const rag = pup.c.rag, kH = rag.height / 1.68, bad = [], an = A.anatomy(rag);
         if (!an) return { bad: ['no anatomy config'] };
+        if (!(rag.mesh.geometry.userData || {}).handsPre && sessionStorage.getItem('rs_handmesh') !== '0') bad.push('hands made at load, not from its hands file (tools/hands/build.mjs)');
         for (const S of ['L', 'R']) { const H = an.hands[S], side = 'lArm' + S, D = rag.digits && rag.digits[side];
           if (!H || !H.own) { bad.push(S + ': no own hand in the config'); continue; }
           if (!H.digits) bad.push(S + ': no finger joints of its own');

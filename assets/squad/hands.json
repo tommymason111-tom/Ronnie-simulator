@@ -1,0 +1,141 @@
+{
+ "files": {
+  "assets/squad/tommy_rig.hands": {
+   "print": 3592585656,
+   "kb": 314,
+   "ms": 454,
+   "tris": [
+    42856,
+    63507
+   ]
+  },
+  "assets/squad/harry_rig.hands": {
+   "print": 3310830325,
+   "kb": 408,
+   "ms": 259,
+   "tris": [
+    31585,
+    57283
+   ]
+  },
+  "assets/squad/oliver_rig.hands": {
+   "print": 1602107766,
+   "kb": 236,
+   "ms": 111,
+   "tris": [
+    30048,
+    39603
+   ]
+  },
+  "assets/squad/dylan_rig.hands": {
+   "print": 429859070,
+   "kb": 443,
+   "ms": 277,
+   "tris": [
+    29174,
+    56804
+   ]
+  },
+  "assets/squad/lewis_rig.hands": {
+   "print": 638221136,
+   "kb": 512,
+   "ms": 504,
+   "tris": [
+    28272,
+    62907
+   ]
+  },
+  "assets/squad/ian_rig.hands": {
+   "print": 908210367,
+   "kb": 436,
+   "ms": 350,
+   "tris": [
+    24705,
+    51439
+   ]
+  },
+  "assets/squad/ethan_rig.hands": {
+   "print": 1078516927,
+   "kb": 402,
+   "ms": 199,
+   "tris": [
+    24652,
+    51059
+   ]
+  },
+  "assets/squad/connor_rig.hands": {
+   "print": 177487286,
+   "kb": 349,
+   "ms": 282,
+   "tris": [
+    24730,
+    48285
+   ]
+  },
+  "assets/squad/aidan_rig.hands": {
+   "print": 627057904,
+   "kb": 434,
+   "ms": 330,
+   "tris": [
+    35086,
+    63603
+   ]
+  },
+  "assets/squad/alfie_rig.hands": {
+   "print": 1622142480,
+   "kb": 374,
+   "ms": 203,
+   "tris": [
+    24778,
+    49635
+   ]
+  },
+  "assets/squad/aidanw_rig.hands": {
+   "print": 3203416083,
+   "kb": 423,
+   "ms": 330,
+   "tris": [
+    24773,
+    50237
+   ]
+  },
+  "assets/squad/chloe_rig.hands": {
+   "print": 228191042,
+   "kb": 515,
+   "ms": 260,
+   "tris": [
+    24598,
+    52888
+   ]
+  },
+  "assets/squad/ben_rig.hands": {
+   "print": 508613999,
+   "kb": 350,
+   "ms": 396,
+   "tris": [
+    24790,
+    49312
+   ]
+  },
+  "assets/squad/noah_rig.hands": {
+   "print": 2814122504,
+   "kb": 440,
+   "ms": 248,
+   "tris": [
+    28207,
+    54410
+   ]
+  },
+  "assets/squad/ronnie_rig.hands": {
+   "print": 187774639,
+   "kb": 843,
+   "ms": 535,
+   "tris": [
+    70637,
+    115839
+   ]
+  }
+ },
+ "src": "406588fe5a25",
+ "note": "tools/hands/build.mjs: each model's finished hands (js/handdata.js). Run it again when js/handmesh.js, handrig.js, handdata.js or a model changes"
+}

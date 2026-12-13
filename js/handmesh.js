@@ -11,6 +11,7 @@
 //      round), and each digit's skin shared over its three bones by where it lies along it, each joint's bend spread.
 // New points go after the old ones: every point keeps its number (js/anatomy.js measures on the scan's own,
 // userData.handN0). tests/anatomy.test.mjs measures the posed skin (inside-out faces, sharp new folds).
+import { unpackHands, handsPrint, packHands, readHands } from './handdata.js';      // (the finished hands made beforehand: tools/hands/build.mjs)
 import * as THREE from 'three';
 
 
@@ -397,6 +398,15 @@ export function handMesh(rag, rig, geo, o = {}) {
   // (a hand whose fingers are made again: straight, so posed from straight (rig.js digitPose), not from the scan's curl)
   if (o.rebuild) for (const k of Object.keys(rag.digits)) if (o.rebuild === true || (o.rebuild[k.slice(-1)] || []).length) rag.digits[k].remade = true;
   let c = MADE.get(rig); if (c && c.n === geo.attributes.position.count && !o.fresh) { handModels(rag.digits, c.geo, c.n); return c.geo.clone(); }
+  const t0 = performance.now();
+  for (const D of Object.values(rag.digits)) if (D.h.skin0) { D.h.skin = D.h.skin0; D.h.model = D.h.model0; D.h.modelMeshed = false; }      // (made again from the scan's)
+  // (made beforehand: tools/hands/build.mjs, js/handdata.js. Only if it was made from this very skin and these digits)
+  const B = globalThis.__HANDS_BUILD, print = (o.pre || B) && handsPrint(geo, rag.digits, o.rebuild), geo0 = B && geo.clone();      // (B: tools/hands/build.mjs is making the files)
+  if (o.pre && !o.fresh && !B) { const g = unpackHands(THREE, geo, o.pre, print);
+    if (g) { g.userData = { ...geo.userData, handN0: geo.attributes.position.count, handsPre: true }; const stats = { ...(o.pre.head.stats || {}), pre: true, ms: Math.round(performance.now() - t0) };
+      handModels(rag.digits, g, geo.attributes.position.count); MADE.set(rig, { n: geo.attributes.position.count, geo: g, stats }); handMesh.last = stats; (handMesh.all || (handMesh.all = [])).push(stats);
+      return g; }
+    console.warn('handmesh: the hands file is not for this model (tools/hands/build.mjs); made here'); }
   for (const D of Object.values(rag.digits)) if (D.h.skin0) { D.h.skin = D.h.skin0; D.h.model = D.h.model0; D.h.modelMeshed = false; }      // (made again from the scan's)
   const iso = o.iso === false ? null : isoSplit(geo, rag.digits), g0 = iso ? iso.geo : geo;
   const sep = o.sep === false ? null : separateFingers(g0, rag.digits, { ...o, hOf: iso && iso.hOf });
@@ -406,11 +416,33 @@ export function handMesh(rag, rig, geo, o = {}) {
   // wrist's own turn stretches, keeps its long triangles (split, one small one was pulled 2.8 times its length as he walked))
   const fm = rb.mask ? rb.mask.slice() : null; if (fm) { const P = rb.geo.attributes.position;
     for (const D of Object.values(rag.digits)) { const F = D.h.frame, W = F.wrist, a = F.along; for (const v of D.h.skin) if (((P.getX(v) - W[0]) * a[0] + (P.getY(v) - W[1]) * a[1] + (P.getZ(v) - W[2]) * a[2]) < 0.3 * F.HL) fm[v] = 0; } }
-  const g = refineBound(rb.geo, rag.digits, { ...o, mask: fm });
-  g.userData = { ...geo.userData, handN0: geo.attributes.position.count }; const stats = { iso: iso && iso.split, ...(sep && sep.stats), rebuilt: rb.made || 0, tris: [geo.index.count / 3, g.index.count / 3] };
+  const g = weldNew(refineBound(rb.geo, rag.digits, { ...o, mask: fm }), geo.attributes.position.count);
+  g.userData = { ...geo.userData, handN0: geo.attributes.position.count }; const stats = { iso: iso && iso.split, ...(sep && sep.stats), rebuilt: rb.made || 0, tris: [geo.index.count / 3, g.index.count / 3], ms: Math.round(performance.now() - t0) };
   handModels(rag.digits, g, geo.attributes.position.count);
-  MADE.set(rig, { n: geo.attributes.position.count, geo: g, stats }); handMesh.last = stats;
+  if (B && o.url) { const bytes = packHands(geo0, g, print, { stats, who: rag.modelKey || '' }), back = unpackHands(THREE, geo0, readHands(bytes), print);      // (read back at once: the same skin, bit for bit)
+    let same = !!back && back.index.count === g.index.count; if (same) for (const k in g.attributes) { const a = g.attributes[k].array, b = back.attributes[k] && back.attributes[k].array; if (!b || a.length !== b.length || a.some((x, i) => x !== b[i])) { same = false; break; } }
+    B.push({ url: o.url, print, stats, same, bytes }); }
+  MADE.set(rig, { n: geo.attributes.position.count, geo: g, stats }); handMesh.last = stats; (handMesh.all || (handMesh.all = [])).push(stats);
   return g;
+}
+
+// (the new points that are one and the same point (every attribute equal: the remade fingers' tubes were built a corner
+// of a triangle at a time, so most points came three to six times over: Noah's hands added 38,142 points for 14,158),
+// made one: the same skin, a third of the points to skin each frame, 2.31.394. The scan's own points keep their numbers)
+function weldNew(g, n0) {
+  const n = g.attributes.position.count, names = Object.keys(g.attributes).sort(), A = names.map(k => g.attributes[k]);
+  const to = new Int32Array(n), seen = new Map(); let m = n0;
+  for (let v = 0; v < n0; v++) to[v] = v;
+  for (let v = n0; v < n; v++) { let key = ''; for (const a of A) { const s = a.itemSize; for (let c = 0; c < s; c++) key += a.array[v * s + c] + ','; }
+    const j = seen.get(key); if (j != null) to[v] = j; else { seen.set(key, m); to[v] = m++; } }
+  if (m === n) return g;
+  const out = new THREE.BufferGeometry();
+  names.forEach((k, i) => { const a = A[i], s = a.itemSize, arr = new a.array.constructor(m * s); arr.set(a.array.subarray(0, n0 * s));
+    for (let v = n0; v < n; v++) if (to[v] >= n0) for (let c = 0; c < s; c++) arr[to[v] * s + c] = a.array[v * s + c];
+    out.setAttribute(k, new THREE.BufferAttribute(arr, s, a.normalized)); });
+  const I = g.index.array, J = m > 65535 ? new Uint32Array(I.length) : new Uint16Array(I.length); for (let i = 0; i < I.length; i++) J[i] = to[I[i]];
+  out.setIndex(new THREE.BufferAttribute(J, 1)); out.userData = g.userData;
+  return out;
 }
 
 function splitOnce(geo, inH, curve, minEdge = 0) {
