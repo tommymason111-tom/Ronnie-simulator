@@ -21,7 +21,7 @@ const setup = async (p) => {
     // (into a round that's being played, and a long one: every gun's measured in it. Ending the buy time with the round
     // already on ended the round, and 6s later the next one's shop covered the screen, your arms rightly put away)
     for (let i = 0; i < 600 && s.phase !== 'live'; i++) { if (s.phase === 'buy') { if (s.closePicker) s.closePicker(); if (s.H) s.H.ends = s.clock; } RS.sim(1 / 30); }
-    if (s.H) s.H.ends = s.clock + 900; for (let i = 0; i < 30; i++) RS.sim(1 / 30); });
+    if (s.H) s.H.ends = s.clock + 900; s.botsFrozen = true; for (let i = 0; i < 30; i++) RS.sim(1 / 30); });      // (the bots held still: one shooting you mid-reload ends it)
 };
 // (in the page) this frame's measures: each hand against where its grip puts it, the joints, the gun on the screen
 const MEASURE = () => {
@@ -105,7 +105,7 @@ export default async function () {
     // and the shotgun's tin, in the left hand all the way in (never left in the air where the hand can't reach: the
     // launcher's brought back for it), and the hand never jumping from one spot to the next (fpHands' eased jumps)
     for (const gun of ['rpg', 'xbow', 'beans']) {
-      const r = await p.evaluate(async (gun) => { const s = RS.director.snd, T = RS.THREE, cam = RS.player.camera; s.giveGun(gun, undefined, undefined, true); s.my.drawEnd = 0; RS.sim(0.4, 1 / 30);
+      const r = await p.evaluate(async (gun) => { const s = RS.director.snd, T = RS.THREE, cam = RS.player.camera, me = s.mine(); if (me) { me.alive = true; me.hp = 150; } s.giveGun(gun, undefined, undefined, true); s.my.drawEnd = 0; RS.sim(0.4, 1 / 30);
         for (let i = 0; i < 400 && RS.fpArms.pending; i++) { await new Promise(r => setTimeout(r, 50)); RS.sim(1 / 30); }      // (its grips fitted first: one landing mid-reload moves the hand)
         s.my.mag = 0; s.my.reserve = Math.max(s.my.reserve || 0, 60); s.doReload(true); let tin = 0, held = 0, far = 0, jump = 0, last = null, f = 0;
         for (; f < 480 && s.my.rl; f++) { RS.sim(1 / 60, 1 / 60); const U = s.vm.userData, it = U.heldMag && U.heldMag.visible ? U.heldMag : U.shell.visible ? U.shell : null, pa = RS.fpArms.palm('L');

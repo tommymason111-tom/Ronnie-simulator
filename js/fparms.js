@@ -28,6 +28,9 @@ export const FP_OFF = ss('rs_fparms') === '0';      // (sessionStorage rs_fparms
 // puts its depth in the nearest 1% (in front of anything in the world; nothing in the world is that close: the near
 // plane is 5cm). Light, shadows and fog still work from the real place (the view-space position is the camera's).
 export const fpProj = { value: new THREE.Matrix4() };
+// (1 while the picture's drawn from your own eyes; 0 in any other picture of the world (a wall camera's feed in
+// Imposter): there anything first person is drawn plainly, where it really is, not through the lens on top of it all)
+const fpOn = { value: 1 };
 const LENS = { fov: 0, aspect: 0, near: 0.01 };
 // the lens for a camera: upright phones ~90 degrees top to bottom (their world is 100), wide screens the world's own (60)
 // at most. (window.__fpfov: tuning)
@@ -47,14 +50,14 @@ export function fpApparent(cam, local, out = new THREE.Vector3()) {
   const k = fpLens(cam).k; out.set(local.x * k, local.y * k, local.z); return cam.localToWorld(out);
 }
 const MATS = new WeakMap();
-const FP_VERT = '#include <project_vertex>\n  gl_Position = rsFpProj * mvPosition; gl_Position.z = 0.01 * gl_Position.z - 0.99 * gl_Position.w;';
+const FP_VERT = '#include <project_vertex>\n  if (rsFpOn > 0.5) { gl_Position = rsFpProj * mvPosition; gl_Position.z = 0.01 * gl_Position.z - 0.99 * gl_Position.w; }';
 // a material's first-person twin (made once, kept): the same in every way but drawn through the view model's lens
 export function fpMat(m) {
   if (!m || (m.userData && m.userData.fpOf)) return m;
   let f = MATS.get(m); if (f) return f;
   f = m.clone(); f.userData = { fpOf: true }; const prev = m.onBeforeCompile, key = m.customProgramCacheKey();
-  f.onBeforeCompile = function (sh, r) { prev.call(this, sh, r); sh.uniforms.rsFpProj = fpProj;
-    sh.vertexShader = sh.vertexShader.replace('#include <common>', '#include <common>\nuniform mat4 rsFpProj;').replace('#include <project_vertex>', FP_VERT); };
+  f.onBeforeCompile = function (sh, r) { prev.call(this, sh, r); sh.uniforms.rsFpProj = fpProj; sh.uniforms.rsFpOn = fpOn;
+    sh.vertexShader = sh.vertexShader.replace('#include <common>', '#include <common>\nuniform mat4 rsFpProj;\nuniform float rsFpOn;').replace('#include <project_vertex>', FP_VERT); };
   f.customProgramCacheKey = () => 'rsfp|' + key;
   MATS.set(m, f); return f;
 }
@@ -107,7 +110,15 @@ class Body {
     // only the arms and hands are drawn (the body still moves under them: the skin at the shoulders blends with it)
     const R = rag.rig, base = (rag.qlod && rag.qlod.base) || rag.mesh.geometry, ix = base.index.array;
     const tp = Uint8Array.from(atob(R.tpart), c => c.charCodeAt(0)), keep = new Set(ARM_PARTS.map(n => R.parts.indexOf(n)).filter(i => i >= 0));
-    const out = []; for (let t = 0; t < tp.length && t * 3 + 2 < ix.length; t++) if (keep.has(tp[t])) out.push(ix[t * 3], ix[t * 3 + 1], ix[t * 3 + 2]);
+    const out = [], nt = ix.length / 3;
+    if (tp.length === nt) { for (let t = 0; t < nt; t++) if (keep.has(tp[t])) out.push(ix[t * 3], ix[t * 3 + 1], ix[t * 3 + 2]); }
+    else {      // (the hands made finer since the parts were marked (handmesh.js: every triangle after the first hand one moved
+      // on, so the marks picked the wrong ones: shreds of hand, 2.31.384): each arm found by its bones instead, a point
+      // its arm's if at least half its weight is on that arm's bones, a triangle if all three are)
+      const SI = base.attributes.skinIndex, SW = base.attributes.skinWeight, np = base.attributes.position.count, side = new Uint8Array(np);
+      const arm = R.names.map(n => { const m = /^(upperarm|elbow|forearm|hand|fingers|middle|thumb|index|ring|little|pinky|palm|wrist)/.test(n) && /(?:^|_)([lr])(?:_|$)/.exec(n); return m ? (m[1] === 'l' ? 1 : 2) : 0; });
+      for (let v = 0; v < np; v++) { let l = 0, r = 0; for (let c = 0; c < 4; c++) { const a = arm[SI.getComponent(v, c)], w = SW.getComponent(v, c); if (a === 1) l += w; else if (a === 2) r += w; } side[v] = l >= 0.5 ? 1 : r >= 0.5 ? 2 : 0; }
+      for (let t = 0; t < nt; t++) { const a = side[ix[t * 3]]; if (a && a === side[ix[t * 3 + 1]] && a === side[ix[t * 3 + 2]]) out.push(ix[t * 3], ix[t * 3 + 1], ix[t * 3 + 2]); } }
     const g = new THREE.BufferGeometry(); for (const k in base.attributes) g.setAttribute(k, base.attributes[k]);
     if (base.morphAttributes.position) { g.morphAttributes.position = base.morphAttributes.position; }
     g.setIndex(out); g.boundingSphere = new THREE.Sphere(new THREE.Vector3(), 3);
@@ -143,7 +154,7 @@ class Body {
 // (localStorage), so a gun you've held before is never fitted again. A kept fit's key has the hand's and the thing's
 // own shapes in it (a new model of either: fitted afresh). The ones you're likely to need are fitted in the background
 // while nothing's happening (prefit: every gun, once your arms are built)
-const FITS = new Map(), STORE_KEY = 'rs_fpfits1', STORE_MAX = 260;
+const FITS = new Map(), STORE_KEY = 'rs_fpfits1', STORE_MAX = 600;
 let STORE = null, saveT = 0;
 const store = () => { if (!STORE) { try { STORE = JSON.parse(localStorage.getItem(STORE_KEY) || '{}') || {}; } catch (e) { STORE = {}; } } return STORE; };
 const saveSoon = () => { if (saveT) return; saveT = setTimeout(() => { saveT = 0; try { const k = Object.keys(STORE); for (const x of k.slice(0, Math.max(0, k.length - STORE_MAX))) delete STORE[x]; localStorage.setItem(STORE_KEY, JSON.stringify(STORE)); } catch (e) {} }, 1500); };
@@ -182,9 +193,12 @@ export class FPArms {
     if (this.root && this.root.parent === camera) return; this.camera = camera;
     if (!this.root) { this.root = new THREE.Group(); this.root.name = 'fp arms'; this.root.userData.fp = true; this.frame0 = new THREE.Group(); this.root.add(this.frame0); }
     camera.add(this.root); this.root.visible = false;
+    if (scene && !scene.userData.fpOnHook) { scene.userData.fpOnHook = true; const before = scene.onBeforeRender, me = this;
+      scene.onBeforeRender = function (r, sc, cam, ...a) { fpOn.value = cam === me.camera ? 1 : 0; if (cam === me.camera) me.show(); if (before) before.call(this, r, sc, cam, ...a); };
+      const after = scene.onAfterRender; scene.onAfterRender = function (r, sc, cam, ...a) { if (after) after.call(this, r, sc, cam, ...a); if (cam === me.camera) me.putBack(); }; }
   }
   // (hidden until this frame's frame() shows them: anything drawn before it (the menu's camera, a cut scene) never has them)
-  hide() { if (this.root) this.root.visible = false; }
+  hide() { this.putBack(); if (this.root) this.root.visible = false; }      // (and what was carried back where the game has it, if it wasn't drawn)
   // whose arms (a squad id, 'tommy', 'ronnie'): built in the background the first time (and their shaders with them,
   // so the first frame they're in isn't a stutter)
   use(ch) {
@@ -237,10 +251,18 @@ export class FPArms {
   // (this frame: something in a hand as it's loaded (a shell, a rocket, a bolt): it goes where the hand GETS, held as it
   // would be by a hand at `w` ({ pos, along, palm }, camera space) with the thing at `at` (camera space). So it's never
   // left in the air when a hand falls short; k (0..1) takes it from the hand to `at` itself, as the hand lets it go)
-  carry(S, obj, w, at, k = 0) { (this.want.carry || (this.want.carry = [])).push({ S, obj, w, at, k }); }
+  // (back: a thing in the world (food in your hand): only moved there for the picture from your eyes, and put back where
+  // the game has it once that's drawn, so nothing else ever sees it moved (a throw starts from where it really is; a
+  // test stepping the game without drawing it sees it where the game put it). show() / putBack(), from the scene's
+  // render hooks (attach))
+  carry(S, obj, w, at, k = 0, back = false) { (this.want.carry || (this.want.carry = [])).push({ S, obj, w, at, k, back }); }
+  show() { const L = this.shows; if (!L || !L.length) return; const B = this.backs || (this.backs = []);
+    for (const [o, W] of L) { if (!o.parent) continue; B.push([o, o.position.clone(), o.quaternion.clone(), o.scale.clone()]); o.parent.updateWorldMatrix(true, false); _m.copy(o.parent.matrixWorld).invert().multiply(W).decompose(o.position, o.quaternion, o.scale); o.updateMatrixWorld(true); } }
+  putBack() { const L = this.backs; if (!L || !L.length) return; for (const [o, p, q, s] of L) { o.position.copy(p); o.quaternion.copy(q); o.scale.copy(s); o.updateMatrixWorld(true); } L.length = 0; }
   // the arms posed and drawn this frame (or hidden): once everything they hold is in place, before the picture's drawn
   frame(dt, show) {
     const b = this.bodies.get(this.ch), W = this.want; this.want = { L: null, R: null, stance: null, off: null };
+    this.putBack(); if (this.shows) this.shows.length = 0;      // (last frame's, gone: main.js's hide() has put anything back already)
     const on = !!(show && b && b.ready && this.root && (W.L || W.R));
     if (this.root) this.root.visible = on; if (!on) return false;
     const t0 = performance.now(), cam = this.camera; fpLens(cam);
@@ -337,6 +359,8 @@ export class FPArms {
     // (a hand put somewhere: the palm's middle at pos, the fingers along `along` and the palm facing `palm`, camera space)
     if (w.pos) { const A = b.arm[S], D = b.rag.digits && b.rag.digits[A.side], al0 = D ? D.along : A.ax.along, pa0 = D ? D.palm : A.ax.palm, cw = this.camera.matrixWorld;
       _v.copy(w.pos).applyMatrix4(cw).applyMatrix4(gInv); _v2.copy(w.along).transformDirection(cw).transformDirection(gInv); _v3.copy(w.palm).transformDirection(cw).transformDirection(gInv);
+      // (w.grip: the fingers as that grip, fitted, has them on its thing (gw of the way), once it's fitted: never fitted here)
+      if (w.grip && (w.gw ?? 1) > 0) { const f = FITS.get(this.ch + '|' + S + '|' + w.grip.key); if (f) w.fit = f; }
       const R = frameTurn(al0, pa0, _v2, _v3, _q); _v4.copy(A.hc).applyQuaternion(R); return new THREE.Matrix4().compose(_v.sub(_v4), R, _s.set(1, 1, 1)); }
     if (!w.obj || !w.grip) return null;
     const fit = w.fit = fitFor(b, S, w.grip); if (!fit) return null;
@@ -358,6 +382,12 @@ export class FPArms {
   // places it to keep the wrist, not just the palm, in the arm's reach (a raked grip puts the wrist well back of it)
   wristOn(S, grip, out = new THREE.Vector3()) { const b = this.bodies.get(this.ch); if (!b || !b.ready || !grip) return null; const f = FITS.get(this.ch + '|' + S + '|' + grip.key); if (!f) return null;
     out.copy(b.arm[S].wr).applyMatrix4(f.Ti); if (grip.frame) out.applyMatrix4(grip.frame); return out; }
+  // where a hand's palm is, held by this grip ({ pos: its middle, along: the fingers' way, palm: its facing }, in the held
+  // thing's own frame, its own size; null until it's fitted): a hand put there (hold { pos, along, palm, grip }) holds it
+  palmOn(S, grip, out = { pos: new THREE.Vector3(), along: new THREE.Vector3(), palm: new THREE.Vector3() }) {
+    const b = this.bodies.get(this.ch); if (!b || !b.ready || !grip) return null; const f = FITS.get(this.ch + '|' + S + '|' + grip.key); if (!f) return null;
+    const A = b.arm[S], D = b.rag.digits && b.rag.digits[A.side], M = grip.frame ? _m3.multiplyMatrices(grip.frame, f.Ti) : f.Ti;
+    out.pos.copy(A.hc).applyMatrix4(M); out.along.copy(D ? D.along : A.ax.along).transformDirection(M); out.palm.copy(D ? D.palm : A.ax.palm).transformDirection(M); return out; }
   armLen(S) { const b = this.bodies.get(this.ch); if (!b || !b.ready) return 0; const A = b.arm[S]; return A.Lu + A.Lf; }
   // how far a hand reaches from its shoulder (to the palm's middle, the arm straight)
   reach(S) { const b = this.bodies.get(this.ch); if (!b || !b.ready) return 0; const A = b.arm[S]; return A.Lu + A.Lf + A.wr.distanceTo(A.hc); }
@@ -380,6 +410,7 @@ export class FPArms {
     const Fw = frameOf(_v.copy(c.w.pos).applyMatrix4(cw), _v2.copy(c.w.along).transformDirection(cw), _v3.copy(c.w.palm).transformDirection(cw), _fn).invert();
     const atW = _m3.multiplyMatrices(cw, c.at), W = Fa.multiply(Fw).multiply(atW);
     if (c.k > 0) { W.decompose(_v, _q, _s); atW.decompose(_v2, _q2, _v3); _v.lerp(_v2, Math.min(1, c.k)); _q.slerp(_q2, Math.min(1, c.k)); W.compose(_v, _q, _v3); }
+    if (c.back) { (this.shows || (this.shows = [])).push([o, W.clone()]); return; }
     o.parent.updateWorldMatrix(true, false); W.premultiply(_m2.copy(o.parent.matrixWorld).invert()); W.decompose(o.position, o.quaternion, o.scale);
   }
   dispose() { for (const b of this.bodies.values()) b.dispose(); this.bodies.clear(); this.body = null; if (this.root) this.root.removeFromParent(); }
