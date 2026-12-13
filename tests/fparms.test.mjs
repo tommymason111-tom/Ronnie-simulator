@@ -25,7 +25,7 @@ const setup = async (p) => {
 };
 // (in the page) this frame's measures: each hand against where its grip puts it, the joints, the gun on the screen
 const MEASURE = () => {
-  const s = RS.director.snd, F = RS.fpArms, B = F.body, T = RS.THREE, cam = RS.player.camera, out = { fpOn: !!(s.vm && s.vm.userData.fpOn), vis: F.root.visible, ch: F.ch, bodyCh: B && B.ch };
+  const s = RS.director.snd, F = RS.fpArms, B = F.body, T = RS.THREE, cam = RS.player.camera, out = { fpOn: !!(s.vm && s.vm.userData.fpOn), vis: F.root.visible, ch: F.ch, bodyCh: B && B.ch, d: s.vm && s.vm.userData.hip ? s.vm.userData.hip.d : 0 };
   if (!B) return out; const rag = B.rag, g = s.vm.userData.g; cam.updateMatrixWorld(); rag.group.updateMatrixWorld(true);
   const P = (part, pt) => { const i = rag.list.indexOf(rag.parts[part]), bone = rag.bones[i]; bone.updateMatrixWorld(true); return pt.clone().sub(rag.parts[part].def.center).applyMatrix4(bone.matrixWorld); };
   for (const S of ['L', 'R']) { const A = B.arm[S], U = rag.parts['uArm' + S].def, Fd = rag.parts['lArm' + S].def;
@@ -124,11 +124,22 @@ export default async function () {
     const q = await newPage(b, { width: 1280, height: 720 });
     await q.addInitScript(() => { try { localStorage.setItem('rs_mp_char', 'chloe'); } catch (e) {} });
     await startGame(q, { place: 'pub', mode: 'snd' }); await setup(q);
-    const r = await q.evaluate((M) => { const s = RS.director.snd; s.giveGun('cheese', undefined, undefined, true); s.my.drawEnd = 0; RS.sim(0.5, 1 / 30); return (0, eval)('(' + M + ')')(); }, MEASURE.toString());
-    console.log(`  chloe, 1280x720: arms ${r.bodyCh}, reach L ${r.L && r.L.reach.toFixed(2)} R ${r.R && r.R.reach.toFixed(2)}, gun on screen ${r.box}`);
-    C.ok(r.fpOn && r.bodyCh === 'chloe', `as Chloe, the arms are ${r.bodyCh}'s (fpOn ${r.fpOn})`);
-    C.ok(r.L && r.L.miss < 0.002 && r.R.miss < 0.002, `as Chloe on a wide screen, a hand can't reach its grip: ${JSON.stringify(r.L)} ${JSON.stringify(r.R)}`);
-    C.ok(r.mid === 0 && r.box[0] > 0.5, `on a wide screen the gun's not in the bottom right, off the crosshair: ${r.box} (${r.mid} in the middle)`);
+    // (a long gun there held as far out as on a phone, so it's no bigger on the screen: your body's as far forward as the
+    // wide screen's shorter lens keeps your shoulders out of the picture (sndguns.js fpStance). Till 2.31.387 your arms
+    // pulled it in to 30-40cm, where it filled the bottom right and its back end and your right hand were off the screen)
+    for (const gun of ['cheese', 'monstor', 'beans']) {
+      const r = await q.evaluate(([gun, M]) => { const s = RS.director.snd; s.giveGun(gun, undefined, undefined, true); s.my.drawEnd = 0; s.my.adsK = 0; s.my.ads = false; RS.sim(0.5, 1 / 30); return (0, eval)('(' + M + ')')(); }, [gun, MEASURE.toString()]);
+      console.log(`  chloe, 1280x720, ${gun}: arms ${r.bodyCh}, reach L ${r.L && r.L.reach.toFixed(2)} R ${r.R && r.R.reach.toFixed(2)}, held ${(r.d * 100).toFixed(0)}cm out, gun on screen ${r.box}`);
+      C.ok(r.fpOn && r.bodyCh === 'chloe', `as Chloe, the arms are ${r.bodyCh}'s (fpOn ${r.fpOn})`);
+      C.ok(r.L && r.L.miss < 0.002 && r.R.miss < 0.002, `as Chloe on a wide screen, a hand can't reach its grip (${gun}): ${JSON.stringify(r.L)} ${JSON.stringify(r.R)}`);
+      C.ok(r.mid === 0 && r.box[0] > 0.5, `on a wide screen the ${gun}'s not in the bottom right, off the crosshair: ${r.box} (${r.mid} in the middle)`);
+      C.ok(r.d >= 0.41, `on a wide screen the ${gun}'s held only ${(r.d * 100).toFixed(0)}cm out: too big on the screen (sndguns.js fpStance, fpReach)`);
+    }
+    { const r = await q.evaluate(([M]) => { const s = RS.director.snd, m = (0, eval)('(' + M + ')'); s.giveGun('cheese', undefined, undefined, true); s.my.drawEnd = 0; RS.sim(0.4, 1 / 30);
+        s.my.mag = 0; s.my.reserve = Math.max(s.my.reserve || 0, 60); s.doReload(true); let miss = 0, n = 0, on = 0;
+        for (let f = 0; f < 60; f++) { RS.sim(1 / 30); if (s.my.rl) on++; const o = m(); if (o.L) { miss = Math.max(miss, o.L.miss); n++; } }
+        return { miss, n, on }; }, [MEASURE.toString()]);
+      C.ok(r.on >= 20 && r.n >= 50 && r.miss < 0.002, `cheese on a wide screen: reloading, the left hand left its arm (${(r.miss * 1000).toFixed(0)}mm; ${r.on} frames reloading)`); }
     C.ok(!q.errors.length, 'page errors (Chloe): ' + [...new Set(q.errors)].slice(0, 3).join(' | '));
     await q.close();
   } catch (e) { C.ok(false, e.message.slice(0, 400)); }

@@ -465,7 +465,7 @@ export const GUNSYS = {
     const gq = fpOn ? fpGrips(my.gun) : null, tv = fpOn ? Math.tan(THREE.MathUtils.degToRad(L.fov) / 2) : 0, th = tv * asp;
     // (in your own hands a pistol or a machine pistol is turned in further and canted, so you see its side, not just the
     // back of its slide; a long gun's barrel points at the middle, tipped down off the crosshair: fpHip)
-    const pis = fpOn && M.muzzle.z > -0.25, hu = V.hu ?? (por ? (pis ? 0.7 : 0.66) : 0.72), hv = V.hv ?? (por ? (pis ? 0.64 : 0.68) : 0.72);
+    const pis = fpOn && M.muzzle.z > -0.25, hu = V.hu ?? (por ? (pis ? 0.7 : 0.66) : pis || !fpOn ? 0.72 : 0.68), hv = V.hv ?? (por ? (pis ? 0.64 : 0.68) : 0.72);
     const hry = V.ry ?? (fpOn ? (pis ? (por ? 0.45 : 0.25) : por ? 0.12 : 0.05) : 0.1), hrz = V.rz ?? (pis ? (por ? -0.15 : -0.1) : -0.06);
     // (as far out as that, or as far as your arms reach: a long gun's front further out than your other hand reaches is
     // brought in along the same line, so it's where it was on the screen, a little bigger)
@@ -536,7 +536,11 @@ export const GUNSYS = {
   },
   fpStance(gq, k = 0) {
     const s = (window.__fpst && window.__fpst[gq.long ? 1 : 0]) || (gq.long ? { blade: 0.65, lean: 0.12 } : { blade: 0.1, lean: 0.06 });
-    const o = window.__fpsh || [0, -0.05, -0.28], a = [0, -0.02, -0.12]; return { st: s, off: _fpOff.set(o[0] + (a[0] - o[0]) * k, o[1] + (a[1] - o[1]) * k, o[2] + (a[2] - o[2]) * k) };
+    // (your body's as far forward as the lens keeps your shoulders out of the picture: an upright phone's tall lens
+    // (90 degrees) would show them past 28cm, a wide screen's shorter one (58) not till ~46cm; there it comes 42cm
+    // forward, so your arms hold a long gun further out, and it's smaller on the screen, as it is on a phone)
+    const tv = Math.tan(THREE.MathUtils.degToRad(fpLens(this.g.camera).fov) / 2), z0 = -0.28 - 0.14 * THREE.MathUtils.clamp((1 - tv) / 0.446, 0, 1);
+    const o = window.__fpsh || [0, -0.05, z0], a = [0, -0.02, -0.12]; return { st: s, off: _fpOff.set(o[0] + (a[0] - o[0]) * k, o[1] + (a[1] - o[1]) * k, o[2] + (a[2] - o[2]) * k) };
   },
   // the hip spot's distance out (along the line through the sight's spot on the screen: u, v), in both hands' reach;
   // and the gun tipped down just enough that none of it is over the crosshair (a long barrel heads for the middle of
