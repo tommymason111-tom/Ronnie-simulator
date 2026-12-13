@@ -334,7 +334,7 @@ function fistFit(h, geo) {
   const palm = [], pn = []; for (let q = 0; q < M.n; q++) { if (dom(q) !== 0) continue; N.fromBufferAttribute(nA, h.skin[q]); if (N.dot(n) > 0.3) { palm.push(new THREE.Vector3(M.P[q * 3], M.P[q * 3 + 1], M.P[q * 3 + 2])); pn.push(N.clone()); } }
   if (palm.length < 20) return null;
   const st = Math.max(1, Math.floor(palm.length / 800)), pal = palm.filter((x, i) => i % st === 0), pnl = pn.filter((x, i) => i % st === 0);
-  const out = [null], alg0 = v3(fr.along), rest = (d) => Math.atan2(d.dot(n), d.dot(alg0)) * 180 / Math.PI;
+  let ix = null; const out = [null], alg0 = v3(fr.along), rest = (d) => Math.atan2(d.dot(n), d.dot(alg0)) * 180 / Math.PI;
   ['index', 'middle', 'ring', 'little'].forEach((fn, k) => { const f = h.fingers[fn], d = k + 1, mcp = v3(f.mcp), e1 = v3(f.d).normalize(), e2 = new THREE.Vector3().crossVectors(v3(f.fx), e1).normalize();
     const l1 = mcp.distanceTo(v3(f.pip)), l2 = v3(f.pip).distanceTo(v3(f.dip)), l3 = v3(f.dip).distanceTo(v3(f.tip)), ac0 = mcp.clone().sub(wr).dot(acr);
     // (the finger's thickness: its skin's distance from its line)
@@ -360,12 +360,14 @@ function fistFit(h, geo) {
     const ok = !!best; out.push(ok ? best : null);
     // (the thumb's place in this fist: over the first finger's middle bone, on its outside: a real fist's thumb lies
     // across it and shuts the curl from the side)
-    if (k === 0) { const [a1, a2] = ok ? best : CURL_DEG.index, u = (t) => e1.clone().multiplyScalar(Math.cos(t * R)).addScaledVector(e2, Math.sin(t * R));
-      const J2 = mcp.clone().addScaledVector(u(a1), l1), mid = J2.addScaledVector(u(a1 + a2), l2 * 0.55); out.thumbAt = mid.addScaledVector(e2, r + 0.05 * HL); } });
+    if (k === 0) ix = { mcp, e1, e2, l1, l2, r, fx: v3(f.fx) }; });
   // (neighbours closed alike, as a real fist's are: each finger's bends a half its own and a quarter each neighbour's)
   const sm = out.map((b, d) => { if (!b || !d) return b; const nb = [out[d - 1], out[d + 1]].filter(x => x && x !== out[0]);
     return b.map((a, j) => nb.length ? a * 0.5 + nb.reduce((t, x) => t + x[j], 0) * 0.5 / nb.length : a); });
   for (let d = 1; d < sm.length; d++) out[d] = sm[d];
+  // (worked out with the first finger as it's closed in the end (after its neighbours'), turned about its own bending axis)
+  if (ix) { const R = Math.PI / 180, [a1, a2] = out[1] || CURL_DEG.index, u = (t) => ix.e1.clone().applyAxisAngle(ix.fx, t * R);
+    out.thumbAt = ix.mcp.clone().addScaledVector(u(a1), ix.l1).addScaledVector(u(a1 + a2), ix.l2 * 0.55).addScaledVector(ix.e2, ix.r + 0.05 * HL); }
   return out.some(x => x) ? out : null;
 }
 // A hand's fifteen joint turns (bind space, x y z w each; thumb CMC MCP IP, then each finger's MCP PIP DIP) as posed:

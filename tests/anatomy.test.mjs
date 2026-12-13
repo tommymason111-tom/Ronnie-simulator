@@ -87,7 +87,8 @@ export default async function () {
             res[S ? 'R' : 'L'] = [+(100 * flip / (area || 1)).toFixed(1), +(100 * crease / Math.max(1, ce)).toFixed(1)]; }
           return res; };
         // (a fist's thumb: across the first finger's middle bone, not sticking out (the tip's middle to that bone's, mm; a
-        // thumb against it 17-43 (a short one held back from swinging its web into a sheet), one left out 30-120 before 2.31.379))
+        // thumb against it 17-48 (a short one held back from swinging its web into a sheet: Ben's right 48 once his first finger
+        // curled the right way in 2.31.389), one left out 30-120 before 2.31.379))
         const thumbGap = () => { const mesh = rag.mesh; RS.scene.updateMatrixWorld(true); mesh.skeleton.update(); const BM = mesh.skeleton.boneMatrices, M4 = new T.Matrix4(), o = {};
           const at = (b, a) => new T.Vector3(a[0], a[1], a[2]).applyMatrix4(mesh.bindMatrix).applyMatrix4(M4.fromArray(BM, b * 16));
           for (const S of ['L', 'R']) { const D = rag.digits && rag.digits['lArm' + S]; if (!D) continue; const h = D.h, f = h.fingers.index, mid = [0, 1, 2].map(k => (f.pip[k] + f.dip[k]) / 2);
@@ -101,6 +102,13 @@ export default async function () {
             for (let q = 0; q < M.n; q++) { let bp = 0, bw = -1; for (let c = 0; c < 4; c++) if (M.pw[q * 4 + c] > bw) { bw = M.pw[q * 4 + c]; bp = M.pi[q * 4 + c]; } if (bp === 0) palm.push(at(h.hand, [M.P[q * 3], M.P[q * 3 + 1], M.P[q * 3 + 2]])); }
             o[S] = ['index', 'ring', 'little'].map(fn => { const tp = at(h.roles[fn + '2'], h.fingers[fn].tip); let m = Infinity; for (const p of palm) m = Math.min(m, p.distanceTo(tp)); return Math.round(m * 1000); }); }
           return o; };
+        // (and closed in towards each other, as a real fist's are (the cascade): the first and little fingers' tips over the
+        // distance between their knuckles; the right hand's curl turned the left hand's way fanned them out (0.95-1.4; 0.45-0.97 now) before 2.31.389)
+        const fan = () => { const mesh = rag.mesh; RS.scene.updateMatrixWorld(true); mesh.skeleton.update(); const BM = mesh.skeleton.boneMatrices, M4 = new T.Matrix4(), o = {};
+          const at = (b, a) => new T.Vector3(a[0], a[1], a[2]).applyMatrix4(mesh.bindMatrix).applyMatrix4(M4.fromArray(BM, b * 16));
+          for (const S of ['L', 'R']) { const D = rag.digits && rag.digits['lArm' + S]; if (!D) continue; const h = D.h, fi = h.fingers, v = (a) => new T.Vector3(a[0], a[1], a[2]);
+            o[S] = +(at(h.roles.index2, fi.index.tip).distanceTo(at(h.roles.little2, fi.little.tip)) / v(fi.index.mcp).distanceTo(v(fi.little.mcp))).toFixed(2); }
+          return o; };
         const finite = () => rag.bones.every(bn => [bn.position.x, bn.position.y, bn.position.z, bn.quaternion.w].every(Number.isFinite));
         const info = { HL: +an.hands.R.HL.toFixed(3), wristR: +an.hands.R.wristR.toFixed(4), forearmR: +an.hands.R.forearmR.toFixed(4) }; info.tone = toneInfo;
         // (ANATOMY_EMOTES=all: every emote the character has, the shared ones and their own: the full matrix)
@@ -112,16 +120,17 @@ export default async function () {
         info.stretch = {};
         for (const id of emotes) {
           const q0 = ['L', 'R'].map(S => rag.handPose['lArm' + S].q.clone());      // (the rest of the game's own wrist turn (the idle's): what it goes back to)
-          const L0 = lens(); pup.doEmote(id); let worstScale = 0, hid = false, fin = true, shape = null, extra = 0, worstLen = 0, sk = null, tg = null, tp = null;
+          const L0 = lens(); pup.doEmote(id); let worstScale = 0, hid = false, fin = true, shape = null, extra = 0, worstLen = 0, sk = null, tg = null, tp = null, fn = null;
           for (let i = 0; i < Math.round(((E.emoteInfo(id) || {}).dur || 4) * 30) + 5; i++) { step(1); worstScale = Math.max(worstScale, scales(rag)); lens().forEach((l, k) => { worstLen = Math.max(worstLen, Math.abs(l - L0[k])); }); hid = hid || rag.handHide.lArmL || rag.handHide.lArmR; fin = fin && finite(); extra = Math.max(extra, handMeshes() - n0);
-            if (id === 'finger' && i === 45) { shape = Array.from(rag.handPose.lArmR.fc || []); sk = skin(); tg = thumbGap(); tp = tipGap(); } }
+            if (id === 'finger' && i === 45) { shape = Array.from(rag.handPose.lArmR.fc || []); sk = skin(); tg = thumbGap(); tp = tipGap(); fn = fan(); } }
           if (hid) bad.push(id + ': a hand was hidden (swapped for another)');
           if (worstScale > 1e-3) bad.push(`${id}: a hand bone scaled by ${worstScale.toFixed(3)}`);
           info.stretch[id] = +(worstLen * 100).toFixed(1); if (worstLen > 0.015) bad.push(`${id}: an elbow pulled ${(worstLen * 100).toFixed(1)}cm apart`);
           if (extra) bad.push(`${id}: ${extra} hand meshes added to the scene`);
           if (!fin) bad.push(id + ': a bone went NaN');
-          if (tg) { info.thumb = tg; for (const S in tg) if (!(tg[S] < 45)) bad.push(`finger: ${S} thumb left out of the fist (${tg[S]}mm from the first finger's middle bone)`); }
+          if (tg) { info.thumb = tg; for (const S in tg) if (!(tg[S] < 50)) bad.push(`finger: ${S} thumb left out of the fist (${tg[S]}mm from the first finger's middle bone)`); }
           if (tp) { info.tips = tp; for (const S in tp) if (!tp[S].every(x => x < 25)) bad.push(`finger: ${S} hand's curled fingers left off the palm (${tp[S].join('/')}mm, first, ring, little)`); }
+          if (fn) { info.fan = fn; for (const S in fn) if (!(fn[S] < 1)) bad.push(`finger: ${S} hand's curled fingers fanned out, not closed in (${fn[S]} of their knuckles' spread)`); }
           if (sk) { info.skin = sk; for (const S of ['L', 'R']) if (!(sk[S][0] < 6 && sk[S][1] < 6)) bad.push(`finger: ${S} hand's skin in shards (${sk[S][0]}% inside out, ${sk[S][1]}% of its edges folded sharp)`); }
           if (id === 'finger' && !(shape && shape.length === 5 && shape[2] < 0.05 && shape[1] > 0.5 && shape[3] > 0.5 && shape[4] > 0.5)) bad.push('finger: not made on his own fingers: ' + JSON.stringify(shape));
           step(10);

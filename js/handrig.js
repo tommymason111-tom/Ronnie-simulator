@@ -202,7 +202,8 @@ export function analyseHand(M, S, over = {}) {
     const ring = mem.filter(v => Math.abs(C[v][0] - kline(C[v][1])) < 0.05); const kc = ring.length ? mean(ring.map(v => wp[v])) : add(ax.c, mul(d, -0.25 * HL));
     const mcpT = dot(sub(kc, ax.c), d), mcp = add(ax.c, mul(d, mcpT)), L = Math.max(0.2 * HL, tipT - mcpT), A = FINGER[name];
     // its bending axis: square to the finger and the palm's facing, turned a little (the cascade); +angle bends it into the palm
-    let fx = nrm(cross(d, n)); { const c = Math.cos(A.tilt), sn = Math.sin(A.tilt); fx = nrm(add(mul(fx, c), mul(cross(n, fx), sn))); }
+    // (turned the same way on both hands as seen from the palm: the right hand's turned the left's way fanned its fist out)
+    let fx = nrm(cross(d, n)); { const tl = A.tilt * (dot(cross(a, w), n) > 0 ? 1 : -1), c = Math.cos(tl), sn = Math.sin(tl); fx = nrm(add(mul(fx, c), mul(cross(n, fx), sn))); }
     if (dot(cross(fx, d), n) < 0) fx = mul(fx, -1);
     // (spreading the fingers: about the palm's facing, at the knuckle)
     fingers[name] = { k, d, L, mcp, pip: add(mcp, mul(d, A.pip * L)), dip: add(mcp, mul(d, A.dip * L)), fx, tip: add(mcp, mul(d, L)), n: far.length };
