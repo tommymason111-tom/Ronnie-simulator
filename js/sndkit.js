@@ -92,13 +92,14 @@ export const maxHit = (G) => G.dmg * G.pellets * Math.max(G.hs, 1) + 1;
 // WHAT GOES OFF (js/sndblast.js does the rest): THE BOMB, a rocket, a grenade (and anything thrown that goes off: a gun's
 // proj.blast names its kind). kill: inside this many metres of it, it's a kill, whatever your health. r: nothing past
 // this. dmg: what it does just outside the kill radius, tailing off (pow) to nothing at r. s: how big it looks; fire,
-// smoke, debris, sparks, marks: how many of each; shake: the screen's shake right by it; near: how far off you feel it
-// (the shake, the light, your ears); light: how bright it flares; snd, vol: its bang. thru: inside this, no wall saves
-// you either (THE BOMB's: as it always was)
+// smoke, dust, debris, sparks, embers, marks: how many of each; shake: the screen's shake right by it; near: how far off
+// you feel it (the shake, the light, your ears); light: how bright the level's light flares; lum: how bright its own
+// light on the walls round it is; snd, vol: its bang. thru: inside this, no wall saves you either (THE BOMB's: as it
+// always was)
 export const BLAST = Object.assign(Object.create(null), {
-  nade:   { kill: 1.8, r: 5.5, dmg: 110, pow: 1.4, s: 1,    fire: 8,  smoke: 10, debris: 14, sparks: 40,  marks: 3,  shake: 0.9, near: 16, light: 0.8, snd: 'sd_eggboom', vol: 1.3 },
-  rocket: { kill: 2.6, r: 7.5, dmg: 130, pow: 1.3, s: 1.35, fire: 10, smoke: 12, debris: 20, sparks: 55,  marks: 4,  shake: 1.2, near: 20, light: 1.1, snd: 'sd_rpgboom', vol: 1.4 },
-  bomb:   { kill: 10,  r: 22,  dmg: 140, pow: 1.2, thru: 8, s: 4.2,  fire: 20, smoke: 28, debris: 40, sparks: 110, marks: 10, shake: 2.2, near: 45, light: 1.8, snd: 'sd_boom',    vol: 1.6 },
+  nade:   { kill: 1.8, r: 5.5, dmg: 110, pow: 1.4, s: 1,    fire: 12, smoke: 12, dust: 10, debris: 16, sparks: 45,  embers: 10, marks: 3,  shake: 0.9, near: 16, light: 0.8, lum: 45,  snd: 'sd_eggboom', vol: 1.3 },
+  rocket: { kill: 2.6, r: 7.5, dmg: 130, pow: 1.3, s: 1.7,  fire: 16, smoke: 16, dust: 14, debris: 22, sparks: 60,  embers: 14, marks: 4,  shake: 1.2, near: 20, light: 1.1, lum: 70,  snd: 'sd_rpgboom', vol: 1.4 },
+  bomb:   { kill: 10,  r: 22,  dmg: 140, pow: 1.2, thru: 8, s: 4.2,  fire: 38, smoke: 40, dust: 30, debris: 46, sparks: 130, embers: 40, marks: 10, shake: 2.2, near: 45, light: 1.8, lum: 420, snd: 'sd_boom',    vol: 1.6 },
 });
 // what goes off when a gun's round lands (null: nothing does: the crossbow's bolt sticks in things)
 export const blastKind = (G) => { const P = G && G.proj; return !P || P.bolt ? null : P.blast && BLAST[P.blast] ? P.blast : P.rocket ? 'rocket' : 'nade'; };

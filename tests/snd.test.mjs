@@ -513,15 +513,18 @@ async function teamPick(b, C) {
     await sleep(200); await shot('spectate1'); await ev(p, () => window.__orb()); await sleep(200); await shot('spectate2');
     // ---- THE BANG: no new shaders, everything back as it was after
     await ev(p, () => { const s = T.s(), A = s.sites.A, R = RS.renderer, X = s.boom; s.spect = null; Object.assign(s.F.get(s.me), { alive: true, hp: 150 }); s.phase = 'live'; T.stand(A.x, A.z + 14); T.aim(A.x, s.floor(A.x, A.z) + 2, A.z); T.clearPops(); RS.sim(1 / 30); const cam = window.__shotCam; cam.fov = 60; cam.near = 0.05; cam.updateProjectionMatrix(); window.__view(11, 2.2); cam.lookAt(A.x, s.floor(A.x, A.z) + 2, A.z); cam.updateMatrixWorld(); R.render(RS.scene, cam);
-      window.__bang = { pr0: R.info.programs.length, li0: s.blastLight && s.blastLight.intensity, frames: [], wm0: RS.emoteStats.warmMs, busy: !RS.emoteStats.ready }; s.bomb = { st: 'planted', p: [A.x, A.z] }; s.boomFx = 0; s.explode(); });
+      window.__bang = { pr0: R.info.programs.length, li0: s.blastLight && s.blastLight.intensity, frames: [], wm0: RS.emoteStats.warmMs, busy: !RS.emoteStats.ready }; s.bomb = { st: 'planted', p: [A.x, A.z] }; s.boomFx = 0; s.explode();
+      window.__bang.first = { fire: s.vol.geo.instanceCount, shown: s.vol.mesh.visible };      // (in the picture the frame it goes off, not the one after)
+    });
     for (const [i, tt] of [0.05, 0.35, 1.0].entries()) { await ev(p, (tt) => { const s = T.s(), X = s.boom, L = s.blastLight; while (X.t >= 0 && X.t < tt) RS.sim(1 / 30); RS.renderer.render(RS.scene, window.__shotCam);
-      window.__bang.frames.push({ t: +X.t.toFixed(2), vis: ['flash', 'shock', 'core', 'ring'].filter(k => X[k].visible), fire: X.fire.filter(m => m.visible).length, smoke: X.smoke.filter(m => m.visible).length, li: L && +(L.intensity / window.__bang.li0).toFixed(2) }); }, tt); await sleep(200); await shot('boom' + (i + 1)); }
+      window.__bang.frames.push({ t: +X.t.toFixed(2), vis: ['flash', 'shock', 'ring'].filter(k => X[k].visible), fire: s.blastStats().fire, smoke: s.blastStats().smoke, li: L && +(L.intensity / window.__bang.li0).toFixed(2) }); }, tt); await sleep(200); await shot('boom' + (i + 1)); }
     const boom = await ev(p, () => { const s = T.s(), X = s.boom, L = s.blastLight, R = RS.renderer, B = window.__bang; for (let i = 0; i < 400 && (X.t >= 0 || s.lightSet); i++) RS.sim(1 / 30); R.render(RS.scene, window.__shotCam);
-      return { frames: B.frames, done: X.t < 0, back: !L || (Math.abs(L.intensity - B.li0) < 1e-6 && !s.lightSet), newProgs: R.info.programs.length - B.pr0, light: !!L, warm: +(RS.emoteStats.warmMs - B.wm0).toFixed(3), busy: B.busy }; });
+      return { first: B.first, frames: B.frames, done: X.t < 0, back: !L || (Math.abs(L.intensity - B.li0) < 1e-6 && !s.lightSet), newProgs: R.info.programs.length - B.pr0, light: !!L, warm: +(RS.emoteStats.warmMs - B.wm0).toFixed(3), busy: B.busy }; });
     C.ok(boom.newProgs === 0, `THE BANG built ${boom.newProgs} new shader(s)`);
     // (they were the background warm-up's (emotes.js: everyone's emote clothes, each one's shaders built as it's finished),
     // landing in the bang now and then: it waits while the bomb goes off (snd.js warmHeld))
     C.ok(boom.warm === 0, `THE BANG: the background warm-up ran through it (${boom.warm}ms${boom.busy ? ', with clothes still to make' : ''}): what it builds lands in the bang`);
+    C.ok(boom.first.fire > 4 && boom.first.shown, `THE BANG: no fireball in the frame it went off (only from the next one): ${JSON.stringify(boom.first)}`);
     C.ok(boom.frames[0].vis.length >= 3 && boom.frames[0].fire > 4 && boom.frames[1].smoke > 4 && boom.done && boom.back && (!boom.light || boom.frames[0].li > 1.2), `THE BANG (flash, fireball, ring, smoke, the light) didn't run and settle: ${JSON.stringify(boom)}`);
     C.ok(!p.errors.length, 'phone (teams, shop, spectate, site, bang): page errors: ' + [...new Set(p.errors)].slice(0, 3).join(' | '));
   } catch (e) { C.ok(false, `phone (teams, shop, spectate, site, bang): ${e.message.slice(0, 300)}`); }

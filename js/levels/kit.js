@@ -399,12 +399,17 @@ export class Kit {
         if ((t -= dt) <= 0) { t = 0.2;
           want = lights.map(L => ({ L, d: Math.max(0, L.l.position.distanceTo(cam) - L.l.distance * 0.75) })).sort((a, b) => a.d - b.d).slice(0, N).map(o => o.L); }
         for (const p of pool) if (p.userData.src && !want.includes(p.userData.src)) p.userData.leaving = true;
-        for (const L of want) if (!pool.some(p => p.userData.src === L)) { const free = pool.find(p => !p.userData.src) || pool.find(p => p.userData.leaving && p.userData.w < 0.05); if (free) { free.userData.src = L; free.userData.leaving = false; free.userData.w = 0; } }
-        for (const p of pool) { const L = p.userData.src; if (!L) { p.intensity = 0; continue; }
+        for (const L of want) if (!pool.some(p => p.userData.src === L)) { const free = pool.find(p => !p.userData.src && !p.userData.lent) || pool.find(p => p.userData.leaving && p.userData.w < 0.05 && !p.userData.lent); if (free) { free.userData.src = L; free.userData.leaving = false; free.userData.w = 0; } }
+        for (const p of pool) { if (p.userData.lent) continue; const L = p.userData.src; if (!L) { p.intensity = 0; continue; }
           p.userData.w = THREE.MathUtils.clamp(p.userData.w + (p.userData.leaving ? -dt : dt) * 3, 0, 1);
           if (p.userData.leaving && p.userData.w <= 0) { p.userData.src = null; p.intensity = 0; continue; }
           p.position.copy(L.l.position); p.color.copy(L.l.color); p.distance = L.l.distance; p.intensity = L.l.intensity * p.userData.w; }
       };
+      // (one lent for a moment, a light that's always there: a bang's light on the walls in Search & Destroy (sndblast.js),
+      // no new shaders. The one doing least; its lamp goes to another of them if one's free, and fades back in after)
+      room.lendLight = () => { const p = pool.filter(q => !q.userData.lent).sort((a, b) => (a.userData.src ? a.userData.w : -1) - (b.userData.src ? b.userData.w : -1))[0]; if (!p) return null;
+        Object.assign(p.userData, { lent: true, src: null, w: 0, leaving: false }); return p; };
+      room.returnLight = (p) => { if (p && p.userData.lent) { p.userData.lent = false; p.intensity = 0; } };
     }
     room.foliage = this.foliage || [];      // (every hedge / bush / tree crown footprint [x0, z0, x1, z1]: tests/foliagewalls)
     room.npools = this.npools;
