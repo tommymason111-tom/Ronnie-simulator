@@ -240,15 +240,15 @@ html:not([data-ui="title"]):not([data-ui="notifications"]) #fr-bell { display: n
   const noteCss = document.createElement('style'); noteCss.id = 'rsui-notes-css';
   noteCss.textContent = `/* THE NOTIFICATIONS (js/uistate.js RSUI.notify), in the menus' look */
 #rs-notes { position: fixed; z-index: 97; pointer-events: none; left: 0; top: 0; width: 0; height: 0; }
-#rs-notes .rs-note { position: absolute; left: 0; top: 0; box-sizing: border-box; max-width: 100%; display: flex; align-items: center; gap: 8px; padding: 8px 13px; border-radius: 14px;
+#rs-notes .rs-note { position: absolute; left: 0; top: 0; box-sizing: border-box; max-width: 100%; display: flex; align-items: center; gap: 8px; padding: 8px 13px; border-radius: var(--m-r-btn, 14px);
   background: linear-gradient(180deg, #1a2870, #070c2a); border: 2px solid var(--m-brass, #f0b440); color: var(--m-cream, #f6e7c8); box-shadow: 0 6px 16px rgba(0,0,0,0.35);
-  font: 800 13px/1.25 Arial, sans-serif; letter-spacing: .2px; text-align: left; overflow-wrap: anywhere; opacity: 0; transform: translate3d(var(--x, 0px), calc(var(--y, 0px) - 6px), 0) scale(.98);
-  transition: opacity .18s ease, transform .24s cubic-bezier(.2,.8,.2,1); will-change: transform, opacity; }
+  font: var(--m-w-row, 800) var(--m-fs-body, 13px)/1.25 var(--m-font, Arial, sans-serif); letter-spacing: .2px; text-align: left; overflow-wrap: anywhere; opacity: 0; transform: translate3d(var(--x, 0px), calc(var(--y, 0px) - 6px), 0) scale(.98);
+  transition: opacity var(--m-t-state, .18s) ease, transform var(--m-t-in, .24s) var(--pop-ease, cubic-bezier(.2,.8,.2,1)); will-change: transform, opacity; }      /* (index.html's tokens) */
 #rs-notes .rs-note.in { opacity: 1; transform: translate3d(var(--x, 0px), var(--y, 0px), 0); }
-#rs-notes .rs-note.out { opacity: 0; transform: translate3d(var(--x, 0px), var(--y, 0px), 0) scale(.98); transition-duration: .16s; }
+#rs-notes .rs-note.out { opacity: 0; transform: translate3d(var(--x, 0px), var(--y, 0px), 0) scale(.98); transition-duration: var(--m-t-out, .16s); }
 #rs-notes .rs-note b { font: inherit; } #rs-notes .rs-note small { display: block; margin-top: 1px; font: 600 11px/1.2 Arial, sans-serif; color: var(--m-cream2, #c9d3ff); }
 #rs-notes .rs-note em { font: normal 900 11px Arial, sans-serif; color: var(--m-ink, #0b1238); background: var(--m-brass, #f0b440); border-radius: 9px; padding: 1px 6px; margin-left: 6px; }
-#rs-notes .rs-note.pill { padding: 6px 12px; border-radius: 12px; border-width: 1.5px; font-size: 12px; font-weight: 700; background: rgba(6,10,34,0.88); border-color: rgba(246,231,200,0.45); }
+#rs-notes .rs-note.pill { padding: 6px 12px; border-radius: var(--m-r-chip, 12px); border-width: 1.5px; font-size: 12px; font-weight: 700; background: rgba(6,10,34,0.88); border-color: rgba(246,231,200,0.45); }
 #rs-notes .rs-note.big { padding: 10px 16px; font: 900 16px/1.2 "Arial Black", Arial, sans-serif; border-width: 3px; }
 #rs-notes .rs-note.warn { border-color: var(--m-brass, #f0b440); background: linear-gradient(180deg, rgba(92,58,8,0.96), rgba(40,24,4,0.96)); }
 #rs-notes .rs-note.warn::before { content: ''; flex: none; width: 9px; height: 9px; border-radius: 50%; background: var(--m-brass, #f0b440); animation: rsnPulse 1s ease-in-out infinite; }
@@ -319,7 +319,8 @@ html:not([data-ui="title"]):not([data-ui="notifications"]) #fr-bell { display: n
     const h = host && host.isConnected ? host : null; if (!h) return;
     const vis = notes.filter(a => !a.leaving && !a.hidden).sort((a, b) => b.pri - a.pri || a.id - b.id);
     if (!vis.length) { makeWay([]); if (h.style.height !== '0px') h.style.height = '0px'; return; }
-    const R = where(); makeWay(R.way || []); h.style.left = Math.round(R.x) + 'px'; h.style.top = Math.round(R.y) + 'px'; h.style.width = Math.round(R.w) + 'px';
+    const need = vis.reduce((s, a) => s + (a.el ? a.el.offsetHeight : NH) + GAP, -GAP);      // (a one-line note fits a heading's row a two-line one wouldn't: SOUND & FEEL's)
+    const R = where(need); makeWay(R.way || []); h.style.left = Math.round(R.x) + 'px'; h.style.top = Math.round(R.y) + 'px'; h.style.width = Math.round(R.w) + 'px';
     let y = 0;
     for (const a of vis) { const el = a.el; if (!el) continue; el.style.maxWidth = Math.round(R.w) + 'px'; const w = el.offsetWidth, hh = el.offsetHeight;
       el.style.setProperty('--x', Math.round((R.w - w) / 2) + 'px'); el.style.setProperty('--y', Math.round(y) + 'px'); y += hh + GAP; }
@@ -361,7 +362,7 @@ html:not([data-ui="title"]):not([data-ui="notifications"]) #fr-bell { display: n
   // in a menu: above the box that's up if there's room, else under it, else beside it, else over its own top with its
   // heading making way (a phone on its side: 2.31.369; a note there is what its own buttons say back, and short)
   const BOXES = { pause: '#pause .box, #pause > div', settings: '#settings .setbox', leaderboards: '#lb-modal > div', friends: '#fr-modal > div', 'room-sheet': '.rsheet.open', end: '#over > div, #over' };
-  function where() {
+  function where(need) {      // (need: the height of the notes up, measured (stack); not given, room for one of two lines)
     const W = innerWidth, H = innerHeight, top = Math.max(10, safeTop() + 6), w = Math.min(380, W - 16), x = (W - w) / 2;
     // (Search & Destroy's shop: the top of its showcase, under its hint line (DRAG TO TURN), so clear of the round's bar, the
     // gun's panel and every button: sndui.js)
@@ -381,13 +382,13 @@ html:not([data-ui="title"]):not([data-ui="notifications"]) #fr-bell { display: n
       // (else over its own top, where its heading and the line under it make way while a note's there: nothing sits on
       // anything; as far down as its first button)
       const raw = (e) => { const r = e.getBoundingClientRect(); return r.width > 2 && r.height > 2 && getComputedStyle(e).display !== 'none' ? r : null; };
-      const way = be ? [...be.querySelectorAll(':scope > :is(h1, h2, h3, .where, .sub), :scope > .set-head > h3')].filter(e => raw(e) && !e.querySelector('button, input, select')) : [];
+      const way = be ? [...be.querySelectorAll(':scope > :is(h1, h2, h3, .where, .sub), :scope > :is(.set-head, .phead) > h3')].filter(e => raw(e) && !e.querySelector('button, input, select')) : [];
       if (way.length) { const low = Math.max(...way.map(e => raw(e).top)), next = [...be.children].filter(e => !way.includes(e) && !e.contains(way[0]) && raw(e) && raw(e).top >= low).map(e => raw(e).top);
         const floor = (next.length ? Math.min(...next) : b.bottom) - 6, y = Math.max(top, Math.min(...way.map(e => raw(e).top)) - 2);
         // (narrower, still in the middle, if a button shares that row: the settings' X)
         let x0 = 8, x1 = W - 8; for (const c of [...be.querySelectorAll('button, input, select')].map(raw)) if (c && c.top < floor && c.bottom > y) { if (c.right <= W / 2) x0 = Math.max(x0, c.right + 8); else if (c.left >= W / 2) x1 = Math.min(x1, c.left - 8); else x1 = x0; }
         const hw = Math.min(w / 2, W / 2 - x0, x1 - W / 2);
-        if (floor - y >= NH - 4 && hw >= 80) return { x: W / 2 - hw, y, w: hw * 2, maxH: floor - y, ok: true, in: 'over', way }; }
+        if (floor - y >= Math.min(NH - 4, need || NH) && hw >= 80) return { x: W / 2 - hw, y, w: hw * 2, maxH: floor - y, ok: true, in: 'over', way }; }
       return { x, y: top, w, maxH: NH * 2 + GAP, ok: true, in: 'over' }; }
     const r = band([...document.querySelectorAll('#start > .screen.on > *, #cog, #fr-bell, #fr-open, #lb-open, #menu-btn, #chat-btn, #vc-bar')].map(box).filter(Boolean), top, H * 0.7);
     return r.ok ? { ...r, in: 'menu' } : { x, y: top, w, maxH: NH * 2 + GAP, ok: true, in: 'top' };

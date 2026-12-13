@@ -131,7 +131,14 @@ export default async function () {
         await look(p, `${what} pause`, v, { modal: '#pause', state: 'paused' }); await buttons(p, `${what} pause`, v, '#pause');
         if (STATES.includes('notes')) {      // a system note under the pause menu: above or under its box, never on it
           await p.evaluate(() => RSUI.notify('Voice chat needs the microphone', { cls: 'system', key: 'ovp', ttl: 120000, stale: 120000 })); await sleep(800);
-          await look(p, `${what} pause + note`, v, { modal: '#pause', state: 'paused' }); await p.evaluate(() => RSUI.clear('ovp')); await sleep(500); }
+          await look(p, `${what} pause + note`, v, { modal: '#pause', state: 'paused' });
+          // (2.31.388) and on the pause menu's pages, which fill an upright phone: the note sits over the page's heading, which
+          // makes way (it sat on SOUND & FEEL's: the heading's row was too short for it)
+          for (const [open, shut] of [[['#pause-settings', '#pause-mix'], ['#pause-mix-back', '#pause-set-back']], [['#pause-settings', '#pause-controls'], ['#pause-ctrls-back', '#pause-set-back']]]) {
+            let ok = true; for (const q of open) { ok = ok && await p.evaluate((q) => { const e = document.querySelector(q); if (!e || !e.offsetParent) return false; e.click(); return true; }, q); await sleep(800); }
+            if (ok) await look(p, `${what} pause ${open.at(-1).slice(7)} + note`, v, { modal: '#pause', state: 'paused' });
+            for (const q of shut) { await p.evaluate((q) => { const e = document.querySelector(q); if (e && e.offsetParent) e.click(); }, q); await sleep(500); } }
+          await p.evaluate(() => RSUI.clear('ovp')); await sleep(500); }
         for (const [btn, page, back] of [['#pause-wx', '#pause-wxbox', '#pause-wxbox .wx-back, #pause-wxbox [id$="-back"]'], ['#pause-mode', '#pause-modes', '#pause-modes-back']]) {
           const opened = await p.evaluate((q) => { const e = document.querySelector(q); if (!e || !e.offsetParent) return false; e.click(); return true; }, btn); if (!opened) continue; await sleep(700);
           const bk = await p.evaluate((q) => { const e = document.querySelector(q); if (!e) return 'no BACK'; e.scrollIntoView({ block: 'nearest' }); const r = e.getBoundingClientRect(), u = document.elementFromPoint(r.left + r.width / 2, r.top + r.height / 2);
