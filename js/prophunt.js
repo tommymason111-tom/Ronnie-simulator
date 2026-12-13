@@ -33,6 +33,7 @@ import { gallery, roundCard, finalCard } from './phscreens.js';      // (the rou
 import { svg, ribbon } from './menuart.js';
 import { pcolOf } from './pcolors.js';      // (each player's own colour on the scoreboards)
 import { setHold, heldPlaced } from './tphold.js';      // (the seekers' guns, held by their bodies)
+import { fpGun } from './fphand.js';      // (yours, held by your own arms on a phone or a computer)
 // (the toy blaster's grips, in its own frame: the pistol grip at middle-finger height, the vertical front grip)
 const PH_GRIP = new THREE.Vector3(0, -0.05, 0.012), PH_FORE = new THREE.Vector3(0, -0.035, -0.27);
 
@@ -909,7 +910,8 @@ export class PropHunt {
     const flatOn = mineOn && !xr && P.flatMode && !!P.camera;
     if (flatOn && !this.vGun) { this.vGun = this.newGun(); this.vGun.userData.fp = true; this.vGun.scale.setScalar(0.85); P.camera.add(this.vGun); }
     if (this.vGun) { this.vGun.visible = flatOn; if (flatOn) { const k = this.gunKick[this.me] || 0, bob = Math.sin(t * 7) * 0.004 * Math.min(1, (P.flatMove ? Math.hypot(P.flatMove.x, P.flatMove.z) : 0));
-      this.vGun.position.set(0.16, -0.16 + bob + k * 0.012, -0.34 + k * 0.05); this.vGun.rotation.set(k * 0.35, 0.06, 0); } }
+      this.vGun.position.set(0.16, -0.16 + bob + k * 0.012, -0.34 + k * 0.05); this.vGun.rotation.set(k * 0.35, 0.06, 0); this.vGun.updateMatrix();
+      try { fpGun(P, this.net.char || 'ronnie', this.vGun, PH_GRIP, PH_FORE); } catch (e) { if (!this.fpErr) { this.fpErr = 1; window.__crash && window.__crash('frame', e, { where: 'ph fp gun' }); } } } }
     const grip = P.flatGrip; if (grip) { if (flatOn && grip.visible) { grip.visible = false; this.gunHidGrip = true; } else if (!flatOn && this.gunHidGrip) { grip.visible = true; this.gunHidGrip = false; } }
     // VR: on the right controller, along the pointer
     const h = xr ? (P.hands || []).find(h => h.source && h.handedness === 'right' && h.ctrl) : null, vrOn = mineOn && !!h;

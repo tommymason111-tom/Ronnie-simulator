@@ -9,6 +9,7 @@
 // A blue arrow points at where the job needs you next.
 import * as THREE from 'three';
 import { sfx } from './audio.js';
+import { fpCarry } from './fphand.js';      // (the plate in your own left hand on a phone or a computer)
 
 const R = (a) => a[Math.floor(Math.random() * a.length)];
 const COL = { job: '#29b6ff', event: '#ff9a1f', fume: '#ff3b3b' };
@@ -123,6 +124,7 @@ export class PubJobs {
   }
   update(dt) {
     const P = this.g.player, here = new THREE.Vector3(P.head.x, 0, P.head.z); this.actReady = null;
+    if (this.plate && this.plate.parent === P.camera) try { fpCarry(P, (this.g.net && this.g.net.char) || 'ronnie', this.plate, 'plate'); } catch (e) { if (!this.fpErr) { this.fpErr = 1; window.__crash && window.__crash('frame', e, { where: 'fp plate' }); } }
     if (!this.job) { if ((this.nextT -= dt) <= 0) { this.nextT = 30 + Math.random() * 25; this.start(); } }
     const j = this.job;
     if (j) {

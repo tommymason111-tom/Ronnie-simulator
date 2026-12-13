@@ -7,6 +7,8 @@
 //   - a burger and a can picked up: drawn through the arms' lens, in your hand (the palm by it, every frame of a bite
 //     too), seen where the stand-in had it (the same spot on the screen), the hand never jumping as it takes it;
 //   - let go, it goes on from where it was seen (no jump on the screen); between pictures it's where the game has it;
+//   - Prop Hunt's seeker gun: your own arms on it, both hands on its grips, where it was on the screen; Run the Pub's
+//     plate on the flat of your left hand;
 //   - as Chloe on a wide screen, the same.
 import { launch, newPage, startGame, checker } from './lib/game.mjs';
 
@@ -85,6 +87,42 @@ export default async function () {
     C.ok(e.tris > 0 && e.arm >= e.tris * 0.99, `the arms are drawn with ${e.tris - e.arm} of their ${e.tris} triangles off the arms (fparms.js: the parts' marks are stale once handmesh.js has made the hands finer)`);
     C.ok(e.hB > 0 && e.hA >= e.hB * 0.99, `the right hand's drawn with ${e.hA} of its ${e.hB} triangles (shreds of hand)`);
     for (const kind of ['burger', 'can']) check(await p.evaluate(HOLD, [kind, TOOLS.toString()]), 'Ronnie');
+    // ---- Prop Hunt's seeker gun (prophunt.js guns, yours as the seeker): your own arms on it, the right hand on its grip
+    // and the left under its front, where it was on the screen (it used to float there on its own, no hands)
+    const g = await p.evaluate(async (TOOLS) => {
+      const { P, F, T, px } = (0, eval)('(' + TOOLS + ')')(), { PropHunt } = await import('./js/prophunt.js'), PH = PropHunt.prototype, cam = P.camera;
+      const GR = new T.Vector3(0, -0.05, 0.012), GF = new T.Vector3(0, -0.035, -0.27);      // (prophunt.js PH_GRIP, PH_FORE)
+      const fake = { g: { player: P }, inRound: PH.inRound, phase: 'seek', gunKick: {}, blindOn: false, me: 'me', newGun: PH.newGun, gunGeo: PH.gunGeo, net: { char: 'ronnie', players: new Map() }, players: new Map(), rGuns: new Map(), grp: new T.Group() };
+      const fr = F.frame; F.frame = function (...a) { PH.guns.call(fake, 1 / 30, { out: 0 }, true, false); return fr.apply(this, a); };
+      try {
+        if (P.flatHolder.held) P.flatDrop(); RS.sim(0.2); for (let i = 0; i < 300 && F.pending; i++) { await new Promise(r => setTimeout(r, 50)); RS.sim(1 / 30); } RS.sim(0.3);
+        const gun = fake.vGun, A = F.body.arm, at = (v) => cam.worldToLocal(gun.localToWorld(v.clone()));
+        const leak = gun.position.distanceTo(new T.Vector3(0.16, -0.16, -0.34));      // (between pictures: where prophunt.js has it)
+        F.show(); gun.updateMatrixWorld(true); const pR = F.palm('R'), pL = F.palm('L'), dR = pR ? pR.distanceTo(at(GR)) : 9, dL = pL ? pL.distanceTo(at(GF)) : 9, seen = px(gun, gun.getWorldPosition(new T.Vector3()));
+        let lensed = false; gun.traverse(m => { if (m.material && m.material.userData && m.material.userData.fpOf) lensed = true; }); F.putBack(); gun.updateMatrixWorld(true);
+        const c = cam.worldToLocal(gun.getWorldPosition(new T.Vector3())), v = new T.Vector4(c.x, c.y, c.z, 1).applyMatrix4(cam.projectionMatrix), real = [(v.x / v.w + 1) * innerWidth / 2, (1 - v.y / v.w) * innerHeight / 2];
+        return { shown: !!F.root.visible, standIn: !!(P.flatGrip.visible && P.flatHandModel.root.visible), dR, dL, missR: A.R.miss, missL: A.L.miss, lensed, off: Math.hypot(seen[0] - real[0], seen[1] - real[1]), leak };
+      } finally { F.frame = fr; if (fake.vGun) fake.vGun.removeFromParent(); P.flatGrip.visible = true; }
+    }, TOOLS.toString());
+    console.log(`  Prop Hunt's gun: the right palm ${(g.dR * 1000).toFixed(0)}mm from its grip, the left ${(g.dL * 1000).toFixed(0)}mm from its front grip; seen ${g.off.toFixed(0)}px from where it was`);
+    C.ok(g.shown && !g.standIn, `Prop Hunt's gun: your own arms aren't holding it (arms ${g.shown}, the stand-in ${g.standIn})`);
+    C.ok(g.dR < 0.06 && g.dL < 0.06 && g.missR < 0.002 && g.missL < 0.002, `Prop Hunt's gun: a hand's off it (right ${(g.dR * 1000).toFixed(0)}mm, left ${(g.dL * 1000).toFixed(0)}mm from its grips; arms short by ${(g.missR * 1000).toFixed(0)}/${(g.missL * 1000).toFixed(0)}mm)`);
+    C.ok(g.lensed && g.off < 12 && g.leak < 0.01, `Prop Hunt's gun: not drawn through the arms' lens where it was on the screen (lensed ${g.lensed}, ${g.off.toFixed(0)}px off), or moved for good (${(g.leak * 1000).toFixed(0)}mm)`);
+    // ---- Run the Pub's plate (pubjobs.js showPlate: carried to a table), on the flat of your own left hand, the hand
+    // the right way round under it (a right hand's grip, turned: the wrist bent double, the plate turned with it)
+    const pl = await p.evaluate(async (TOOLS) => {
+      const { P, F, T, px } = (0, eval)('(' + TOOLS + ')')(), cam = P.camera; RS.newGame('runpub'); RS.sim(1, 1 / 30);
+      const J = RS.director.runpub && RS.director.runpub.jobs; if (!J) return { none: true };
+      J.job = null; J.nextT = 1e9; J.showPlate(true); RS.sim(0.2); for (let i = 0; i < 300 && F.pending; i++) { await new Promise(r => setTimeout(r, 50)); RS.sim(1 / 30); } RS.sim(0.3);
+      const plate = J.plate, A = F.body.arm, at = () => plate.getWorldPosition(new T.Vector3()); F.show(); plate.updateMatrixWorld(true);
+      const pL = F.palm('L'), d = pL ? pL.distanceTo(cam.worldToLocal(at())) : 9, seen = px(plate, at()); let lensed = false; plate.traverse(m => { if (m.material && m.material.userData && m.material.userData.fpOf) lensed = true; });
+      F.putBack(); plate.updateMatrixWorld(true); const c = cam.worldToLocal(at()), v = new T.Vector4(c.x, c.y, c.z, 1).applyMatrix4(cam.projectionMatrix), real = [(v.x / v.w + 1) * innerWidth / 2, (1 - v.y / v.w) * innerHeight / 2];
+      return { shown: !!F.root.visible, d, miss: A.L.miss, wa: A.L.wa, lensed, off: Math.hypot(seen[0] - real[0], seen[1] - real[1]) }; }, TOOLS.toString());
+    if (pl.none) C.ok(false, 'no Run the Pub jobs to carry a plate in');
+    else { console.log(`  Run the Pub's plate: the left palm ${(pl.d * 1000).toFixed(0)}mm from its middle, the wrist bent ${(pl.wa * 57.3).toFixed(0)} degrees; seen ${pl.off.toFixed(0)}px from where it was`);
+      C.ok(pl.shown && pl.d < 0.06 && pl.miss < 0.002, `Run the Pub's plate: not on your own left hand (${(pl.d * 1000).toFixed(0)}mm off, the arm ${(pl.miss * 1000).toFixed(0)}mm short; arms ${pl.shown})`);
+      C.ok(pl.wa <= 1.31, `Run the Pub's plate: the left wrist's bent ${(pl.wa * 57.3).toFixed(0)} degrees under it (75 at most: a right hand's grip, not turned for the left)`);
+      C.ok(pl.lensed && pl.off < 12, `Run the Pub's plate: not drawn through the arms' lens where it was on the screen (lensed ${pl.lensed}, ${pl.off.toFixed(0)}px off)`); }
     C.ok(!p.errors.length, 'page errors: ' + [...new Set(p.errors)].slice(0, 3).join(' | '));
     await p.close();
     // ---- someone else (Chloe), on a wide screen

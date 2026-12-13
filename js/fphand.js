@@ -14,7 +14,7 @@
 import * as THREE from 'three';
 import { fpArms, fpMat, fpLens, makeGrip, FP_OFF } from './fparms.js';
 import { holdTransform } from './hold.js';
-import { gripOf } from './grips.js';
+import { gripOf, defineGrip } from './grips.js';
 
 // the stand-in's palm in the flat grip's own frame (player.js flatGrip; measured from the ControllerHand as it's
 // mounted): its middle, the fingers' way and the palm's facing
@@ -147,3 +147,76 @@ export function flatHand(P, ch, off, dt = 1 / 60, items = null) {
   return true;
 }
 flatHand.state = H;      // (for tests: what it's holding, how far its grip's closed, the hand it asked for, how much smaller it's shown)
+
+// A GUN IN YOUR HANDS outside Search & Destroy (Prop Hunt's seeker gun): where the game has it (a camera child: its
+// shots start at its muzzle), shown through the arms' lens the same size in the same spot (nearer and smaller if your
+// arms can't reach it there), your right hand round its grip and your left under its front (grips.js: fitted to its own
+// mesh, as S&D's guns are), the chest bladed as for a long gun. gripAt / foreAt: the two grips' middles (its own frame,
+// unscaled). False till your arms are ready (the gun then as it was, on its own)
+const GUN_R = defineGrip('fp_gun_R', 'trigger', { abs: [0, 0, 0], m1: ['+y', 'w'], m2: ['+x', '-n'], spread: [0, 0, 1, 2] });
+const GUN_L = defineGrip('fp_gun_L', 'wrap', { abs: [0, 0, 0], m1: ['+y', 'w'], m2: ['-x', '-n'], spread: [0, 0, 1, 2], dig: ['top', 'close', 'close', 'close', 'close'], tilt: 20 });
+const LONG = { blade: 0.65, lean: 0.12 }, GUN_SHIFT = new THREE.Vector3(0, -0.05, -0.28), GG = new Map(), GS = new Map();
+// (a grip on the gun at size sc: the gun as seen from the grip's spot, what it's fitted against)
+function gunGrip(gun, side, at, sc) {
+  const key = 'gun:' + gun.uuid + ':' + side + '@' + sc; let g = GG.get(key); if (g) return g;
+  const F = new THREE.Matrix4().makeTranslation(at.x * sc, at.y * sc, at.z * sc);
+  g = makeGrip(key, side === 'R' ? GUN_R : GUN_L, () => { const w = new THREE.Group(), c = new THREE.Mesh(gun.geometry, gun.material); c.scale.setScalar(sc); c.position.set(-at.x * sc, -at.y * sc, -at.z * sc); w.add(c); w.updateMatrixWorld(true); return w; }, F);
+  GG.set(key, g); return g;
+}
+export function fpGun(P, ch, gun, gripAt, foreAt) {
+  const cam = P.camera; if (FP_OFF || !ch || !cam || !gun.parent || !fpArms.use(ch) || !fpArms.ok) { fpGun.lensOf(gun, false); return false; }
+  const kL = fpLens(cam).k, sc0 = gun.scale.x || 1, q0 = gun.quaternion, p0 = gun.position;
+  fpArms.stance(LONG); fpArms.shift(GUN_SHIFT.x, GUN_SHIFT.y, GUN_SHIFT.z);
+  // (how much nearer and smaller it's shown: the largest, in 5% steps, with both wrists in reach (the palm's middle on
+  // each grip till they're fitted). Worked out once per gun and screen)
+  const sk = gun.uuid + '|' + fpArms.ch + '|' + kL.toFixed(3); let s = GS.get(sk);
+  if (s == null) { const sR = fpArms.shoulder('R', LONG, GUN_SHIFT), sL = fpArms.shoulder('L', LONG, GUN_SHIFT), dR = fpArms.reach('R') - fpArms.armLen('R'), dL = fpArms.reach('L') - fpArms.armLen('L');
+    const ok = (k) => { const at = (v) => _c.copy(v).multiplyScalar(sc0 * k).applyQuaternion(q0).add(_a.set(p0.x * k, p0.y * k, p0.z * kL * k));
+      return at(gripAt).distanceTo(sR) <= fpArms.armLen('R') * 0.9 + dR * 0.5 && at(foreAt).distanceTo(sL) <= fpArms.armLen('L') * 0.9 + dL * 0.5; };
+    s = 1; if (sR && sL && !ok(1)) { let lo = 0.4, hi = 1; for (let i = 0; i < 8; i++) { const m = (lo + hi) / 2; if (ok(m)) lo = m; else hi = m; } s = Math.floor(lo * 20 + 1e-6) / 20; }
+    if (sR && sL) GS.set(sk, s); }
+  const sc = Math.round(sc0 * s * 20) / 20 || sc0, gR = gunGrip(gun, 'R', gripAt, sc), gL = gunGrip(gun, 'L', foreAt, sc);
+  if (!fpArms.fitted('R', gR) || !fpArms.fitted('L', gL)) fpArms.prefit([{ S: 'R', grip: gR }, { S: 'L', grip: gL }], true);
+  const P1 = new THREE.Vector3(p0.x * s, p0.y * s, p0.z * kL * s), at = new THREE.Matrix4().compose(P1, q0, _s.setScalar(sc));
+  // (each hand on its grip once it's fitted; till then where its grip's middle is, curled)
+  const hand = (S, g, mid) => { const pf = fpArms.palmOn(S, g); if (pf) return { pos: pf.pos.applyQuaternion(q0).add(P1), along: pf.along.applyQuaternion(q0), palm: pf.palm.applyQuaternion(q0), grip: g, gw: 1 };
+    const c = mid.clone().multiplyScalar(sc).applyQuaternion(q0).add(P1); return { pos: c, along: new THREE.Vector3(0, 0, -1).applyQuaternion(q0), palm: new THREE.Vector3(S === 'R' ? -1 : 1, 0, 0).applyQuaternion(q0), curl: 0.6 }; };
+  const wR = hand('R', gR, gripAt), wL = hand('L', gL, foreAt);
+  const lensOK = fpArms.warmFor(gun); lensAll(gun, lensOK);
+  fpArms.hold('R', wR); fpArms.hold('L', wL);
+  if (lensOK) fpArms.carry('R', gun, wR, at, 0, true);
+  return true;
+}
+// (a thing's own materials while your arms don't have it; the lens's while they do)
+function lensAll(obj, on) {
+  obj.traverse(o => { if (!o.material || o.isInstancedMesh) return; const u = o.userData;
+    if (on && !u.fpOwn) { u.fpOwn = [o.material, o.castShadow, o.frustumCulled]; o.material = Array.isArray(o.material) ? o.material.map(fpMat) : fpMat(o.material); o.castShadow = false; o.frustumCulled = false; }
+    else if (!on && u.fpOwn) { [o.material, o.castShadow, o.frustumCulled] = u.fpOwn; u.fpOwn = null; } });
+}
+
+// SOMETHING ELSE IN YOUR LEFT HAND outside S&D (Run the Pub's plate, carried to a table): where the game has it (a
+// camera child), shown through the arms' lens the same size in the same spot (nearer and smaller if your arm can't
+// reach it there), held by its own grip (grips.js `type`: a plate on the flat of the hand). False till your arms are
+// ready (it's then as it was, on its own)
+const OG = new Map(), OS = new Map();
+export function fpCarry(P, ch, obj, type, S = 'L') {
+  const cam = P.camera, spec = gripOf(type); if (FP_OFF || !ch || !cam || !spec || !obj.parent || !fpArms.use(ch) || !fpArms.ok) { lensAll(obj, false); return false; }
+  const kL = fpLens(cam).k, sc0 = obj.scale.x || 1, q0 = obj.quaternion, p0 = obj.position, sk = obj.uuid + '|' + fpArms.ch + '|' + kL.toFixed(3);
+  // (how much nearer and smaller: the largest, in 5% steps, with the wrist in reach of its middle)
+  let s = OS.get(sk); if (s == null) { const sh = fpArms.shoulder(S, null, SHIFT[0]); if (!sh) return false; const lim = fpArms.armLen(S) * 0.85;
+    const ok = (k) => _a.set(p0.x * k, p0.y * k, p0.z * kL * k).distanceTo(sh) <= lim; s = 1;
+    if (!ok(1)) { let lo = 0.4, hi = 1; for (let i = 0; i < 8; i++) { const m = (lo + hi) / 2; if (ok(m)) lo = m; else hi = m; } s = Math.floor(lo * 20 + 1e-6) / 20; } OS.set(sk, s); }
+  const sc = Math.round(sc0 * s * 20) / 20 || sc0, key = 'own:' + type + ':' + obj.uuid + '@' + sc;
+  // (its grip's a right hand's: for the left it's turned round, the fingers away from you, not back at you)
+  const F = S === 'L' ? new THREE.Matrix4().makeRotationY(Math.PI) : null;
+  let g = OG.get(key); if (!g) OG.set(key, g = makeGrip(key, spec, () => { const w = new THREE.Group(), c = obj.clone(); c.position.set(0, 0, 0); c.quaternion.identity(); c.scale.setScalar(sc); if (F) c.applyMatrix4(F.clone().invert()); w.add(c); w.updateMatrixWorld(true); return w; }, F));
+  if (!fpArms.fitted(S, g)) fpArms.prefit([{ S, grip: g }], true);
+  const P1 = new THREE.Vector3(p0.x * s, p0.y * s, p0.z * kL * s), at = new THREE.Matrix4().compose(P1, q0, _s.setScalar(sc));
+  // (on its grip once that's fitted; till then under its middle, the palm up)
+  const pf = fpArms.palmOn(S, g), w = pf ? { pos: pf.pos.applyQuaternion(q0).add(P1), along: pf.along.applyQuaternion(q0), palm: pf.palm.applyQuaternion(q0), grip: g, gw: 1 }
+    : { pos: new THREE.Vector3(0, -0.02, 0).applyQuaternion(q0).add(P1), along: new THREE.Vector3(0, 0, -1).applyQuaternion(q0), palm: new THREE.Vector3(0, 1, 0).applyQuaternion(q0), curl: 0.2 };
+  const lensOK = fpArms.warmFor(obj); lensAll(obj, lensOK);
+  fpArms.hold(S, w); if (lensOK) fpArms.carry(S, obj, w, at, 0, true);
+  return true;
+}
+
