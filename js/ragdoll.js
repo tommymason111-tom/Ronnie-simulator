@@ -408,7 +408,7 @@ export class Ragdoll {
     // emote paint: dye the hair (dark texels on the top of the head), turn the skin orange, put a navy coat on (clothes
     // between the knees and the neck), all from the model's own texture. Heights are bind-pose fractions of the model.
     geo.computeBoundingBox(); const bb = geo.boundingBox, hgt = bb.max.y - bb.min.y;
-    const paint = this.paint = { uToneGain: { value: new THREE.Vector3(1, 1, 1) }, uGrey: { value: 0 }, uOrange: { value: 0 }, uHair: { value: 0 }, uHairCol: { value: new THREE.Color(0x39ff14) }, uCoat: { value: 0 }, uCoatCol: { value: new THREE.Color(0x14213d) },
+    const paint = this.paint = { uToneGain: { value: new THREE.Vector3(1, 1, 1) }, uToneGainL: { value: new THREE.Vector3(1, 1, 1) }, uGrey: { value: 0 }, uOrange: { value: 0 }, uHair: { value: 0 }, uHairCol: { value: new THREE.Color(0x39ff14) }, uCoat: { value: 0 }, uCoatCol: { value: new THREE.Color(0x14213d) },
       uHairY: { value: bb.max.y - hgt * 0.065 }, uCoatY: { value: new THREE.Vector2(bb.min.y + hgt * 0.3, bb.min.y + hgt * 0.84) } };
     this.paintBB = { min: bb.min.y, h: hgt };
     // (eyeballs baked into the model, e.g. Tommy's (tools/tommy_eyes.py): their picture is the corner of his texture below
@@ -417,12 +417,13 @@ export class Ragdoll {
     mat.onBeforeCompile = (sh) => {
       Object.assign(sh.uniforms, paint);
       sh.vertexShader = sh.vertexShader.replace('#include <common>', '#include <common>\nvarying float vBindY; attribute float aTone; varying float vTone;').replace('#include <begin_vertex>', '#include <begin_vertex>\nvBindY = position.y; vTone = aTone;');
-      sh.fragmentShader = sh.fragmentShader.replace('#include <common>', '#include <common>\nvarying float vBindY; varying float vTone; uniform vec3 uToneGain; float rsToneK = 0.0; uniform float uOrange, uHair, uHairY, uCoat, uGrey; uniform vec3 uHairCol, uCoatCol; uniform vec2 uCoatY;')
+      sh.fragmentShader = sh.fragmentShader.replace('#include <common>', '#include <common>\nvarying float vBindY; varying float vTone; uniform vec3 uToneGain, uToneGainL; float rsToneK = 0.0; vec3 rsToneG = vec3(1.0); uniform float uOrange, uHair, uHairY, uCoat, uGrey; uniform vec3 uHairCol, uCoatCol; uniform vec2 uCoatY;')
         .replace('#include <map_fragment>', `#include <map_fragment>
         // (one skin head to toe: the arms' skin brought to the face's, js/anatomy.js skinTone; skin-coloured texels only)
-        if (vTone > 0.002) { vec3 c0 = diffuseColor.rgb; float l0 = dot(c0, vec3(0.299, 0.587, 0.114));
-          rsToneK = vTone * smoothstep(0.015, 0.05, c0.r - c0.b) * step(c0.g, c0.r) * smoothstep(0.015, 0.04, l0);
-          diffuseColor.rgb *= mix(vec3(1.0), uToneGain, rsToneK); }
+        // (the legs' skin too: their weight is negative)
+        if (abs(vTone) > 0.002) { vec3 c0 = diffuseColor.rgb; float l0 = dot(c0, vec3(0.299, 0.587, 0.114)); rsToneG = vTone > 0.0 ? uToneGain : uToneGainL;
+          rsToneK = abs(vTone) * smoothstep(0.015, 0.05, c0.r - c0.b) * step(c0.g, c0.r) * smoothstep(0.015, 0.04, l0);
+          diffuseColor.rgb *= mix(vec3(1.0), rsToneG, rsToneK); }
         #ifdef RS_EYEV
         if (uOrange + uHair + uCoat > 0.0 && (vMapUv.y < RS_EYEV || vMapUv.x > RS_EYEU)) {
         #else
@@ -438,13 +439,13 @@ export class Ragdoll {
           diffuseColor.rgb = c; }
         // (just hit by another player in a room: a grey blink while they can't be hit again. mpsync.js guardFlash)
         if (uGrey > 0.0) { float gl = dot(diffuseColor.rgb, vec3(0.299, 0.587, 0.114)); diffuseColor.rgb = mix(diffuseColor.rgb, vec3(0.42 + gl * 0.5), uGrey); }`)
-        .replace('#include <emissivemap_fragment>', '#include <emissivemap_fragment>\n        totalEmissiveRadiance *= mix(vec3(1.0), uToneGain, rsToneK);\n        totalEmissiveRadiance = mix(totalEmissiveRadiance, diffuseColor.rgb * 0.3, clamp(uOrange + uHair + uCoat, 0.0, 1.0));\n        totalEmissiveRadiance = mix(totalEmissiveRadiance, vec3(0.32), uGrey * 0.7);');
+        .replace('#include <emissivemap_fragment>', '#include <emissivemap_fragment>\n        totalEmissiveRadiance *= mix(vec3(1.0), rsToneG, rsToneK);\n        totalEmissiveRadiance = mix(totalEmissiveRadiance, diffuseColor.rgb * 0.3, clamp(uOrange + uHair + uCoat, 0.0, 1.0));\n        totalEmissiveRadiance = mix(totalEmissiveRadiance, vec3(0.32), uGrey * 0.7);');
     };
 
     charMat(mat);      // (ULTRA's skin and cloth detail: quality.js)
     // a model with its own skeleton (tools/rig: smooth weights, twist bones): no cutting into pieces, its bones ride on
     // the parts (rig.js)
-    const rig = rigOf(src); if (rig) { bindRig(this, rig, geo); this.rigged = true; let geoH = geo; if (!HANDMESH_OFF()) try { geoH = handMesh(this, rig, geo, { rebuild: this.remakeFingers }); } catch (e) { console.warn('handmesh', e); } this.finishModel(geoH, mat, false); { const T = skinTone(this); if (T) paint.uToneGain.value.fromArray(T.gain); } return; }
+    const rig = rigOf(src); if (rig) { bindRig(this, rig, geo); this.rigged = true; let geoH = geo; if (!HANDMESH_OFF()) try { geoH = handMesh(this, rig, geo, { rebuild: this.remakeFingers }); } catch (e) { console.warn('handmesh', e); } this.finishModel(geoH, mat, false); { const T = skinTone(this); if (T) { paint.uToneGain.value.fromArray(T.gain); if (T.gainL) paint.uToneGainL.value.fromArray(T.gainL); } } return; }
 
     // ---- automatic skinning: weight each vertex by closeness to each bone segment ----
     const pos = geo.attributes.position, n = pos.count;

@@ -130,17 +130,21 @@ export function skinTone(rag) {
       // (the arm's bones: by name in a rig (its twist bones too), the ragdoll's arm parts in a plain body)
       const isArm = (j) => { const c = coarse(j); let k = arm.get(c); if (k === undefined) { const b = bones[c], n = b && b.name || '', pn = rag.list[c] && rag.list[c].def.name;
         k = /^(upperarm|forearm|lowerarm|hand|fingers|middle|thumb|index|ring|pinky|elbow|wrist)/i.test(n) || /^[ul]Arm[LR]$/.test(pn || ''); arm.set(c, k); } return k; };
+      // (and the legs' (not the feet: shoes): bare legs under shorts are the same person's skin as the face too)
+      const leg = new Map(), isLeg = (j) => { const c = coarse(j); let k = leg.get(c); if (k === undefined) { const b = bones[c], n = b && b.name || '', pn = rag.list[c] && rag.list[c].def.name;
+        k = /^(thigh|shin|calf|knee|leg)/i.test(n) || /^[ul]Leg[LR]$/.test(pn || ''); leg.set(c, k); } return k; };
       // (the face: the front of the head from the chin to the brows (hair, brows, eyes and a cap's peak aren't skin-coloured
       // and are left out by the colour test; stubble and shadows by taking the lighter middle of what's left))
       const hd = rag.parts.head.def, hy0 = hd.a.y, hh = (hd.b ? hd.b.y : hy0 + 0.25) - hy0, fy0 = hy0 + 0.08 * hh, fy1 = hy0 + 0.6 * hh, fz = hd.a.z;
-      const face = [], hand = [], w = new Float32Array(pos.count), v = new THREE.Vector3(), u = new THREE.Vector3(), HN = [];
+      const face = [], hand = [], legs = [], lw = new Float32Array(pos.count), w = new Float32Array(pos.count), v = new THREE.Vector3(), u = new THREE.Vector3(), HN = [];
       for (const S of ['L', 'R']) { const side = 'lArm' + S, D = rag.digits && rag.digits[side], ax = rag.handAxes && rag.handAxes[side]; if (D || ax) HN.push({ wr: (D ? D.wrist : ax.wrist), al: (D ? D.along : ax.along).clone().normalize(), pa: (D ? D.palm : ax.palm).clone().normalize(), HL: D ? D.HL : 0.18 }); }
       const n = new THREE.Vector3();
-      const reg = new Uint8Array(pos.count);      // (1 the face, 2 the back of a hand)
+      const reg = new Uint8Array(pos.count);      // (1 the face, 2 the back of a hand, 3 a leg)
       for (let i = 0; i < pos.count; i++) {
         // (the arm's share of this point of skin: its skin weights on the arm's bones, so the change eases in over the
         // shoulder and never stops at a line)
-        let a = 0; for (let k = 0; k < 4; k++) { const wk = sw.getComponent(i, k); if (wk > 0 && isArm(si.getComponent(i, k))) a += wk; } w[i] = a;
+        let a = 0, l = 0; for (let k = 0; k < 4; k++) { const wk = sw.getComponent(i, k); if (!(wk > 0)) continue; const j = si.getComponent(i, k); if (isArm(j)) a += wk; else if (isLeg(j)) l += wk; } w[i] = a; lw[i] = l;
+        if (l > 0.9) { reg[i] = 3; continue; }
         if (coarse(si.getX(i)) === head && sw.getX(i) > 0.8 && nrm.getZ(i) > 0.3) { const y = pos.getY(i); if (y > fy0 && y < fy1 && pos.getZ(i) > fz) reg[i] = 1; continue; }
         if (a > 0.9) { v.fromBufferAttribute(pos, i); for (const H of HN) { const t = u.copy(v).sub(H.wr).dot(H.al); if (t > 0.01 && t < H.HL && v.distanceTo(H.wr) < H.HL && n.fromBufferAttribute(nrm, i).dot(H.pa) < -0.3) { reg[i] = 2; break; } } }      // (the back of the hand: palms are lighter)
       }
@@ -149,7 +153,7 @@ export function skinTone(rag) {
       for (let t = 0; t < nt; t++) {
         const a0 = ix ? ix.getX(t * 3) : t * 3, a1 = ix ? ix.getX(t * 3 + 1) : t * 3 + 1, a2 = ix ? ix.getX(t * 3 + 2) : t * 3 + 2, R = reg[a0] || reg[a1]; if (!R || (reg[a0] === R) + (reg[a1] === R) + (reg[a2] === R) < 2) continue;
         for (const [b1, b2] of BC) { const b0 = 1 - b1 - b2, uu = uv.getX(a0) * b0 + uv.getX(a1) * b1 + uv.getX(a2) * b2, vv = uv.getY(a0) * b0 + uv.getY(a1) * b1 + uv.getY(a2) * b2;
-          const c0 = texAt(uu, vv); if (skinLike(c0[0], c0[1], c0[2])) (R === 1 ? face : hand).push(c0); }
+          const c0 = texAt(uu, vv); if (skinLike(c0[0], c0[1], c0[2])) (R === 1 ? face : R === 2 ? hand : legs).push(c0); }
       }
       const F = skinStat(face), Hd = skinStat(hand);
       if (F && Hd) {
@@ -157,7 +161,14 @@ export function skinTone(rag) {
         // little (baked-in light and shade differ from part to part of a scan, and a face is lit from above))
         const lum = (c) => 0.2126 * c[0] + 0.7152 * c[1] + 0.0722 * c[2], lr = lum(F) / Math.max(1e-4, lum(Hd)), lk = Math.min(1.15, Math.max(0.87, lr));
         const gain = F.map((x, k) => Math.min(1.25, Math.max(0.8, x / Math.max(1e-4, Hd[k]) / lr)) * lk);
-        T = { face: F, hand: Hd, gain, n: [face.length, hand.length] };
+        // (the legs the same way, when enough bare leg shows (shorts): their points carry their share as a negative weight)
+        // (only texels of the face's own hue: trousers can be skin-coloured enough (Ian's olive ones), and are left alone
+        // unless most of what's on the legs is skin)
+        const sr = F.map(x => Math.pow(x, 1 / 2.2)), near = legs.filter(c => Math.abs(c[1] / c[0] - sr[1] / sr[0]) < 0.08 && Math.abs(c[2] / c[0] - sr[2] / sr[0]) < 0.1);
+        const Lg = near.length >= 150 && near.length >= 0.5 * legs.length ? skinStat(near) : null, lrL = Lg ? lum(F) / Math.max(1e-4, lum(Lg)) : 1, lkL = Math.min(1.15, Math.max(0.87, lrL));
+        const gainL = Lg ? F.map((x, k) => Math.min(1.25, Math.max(0.8, x / Math.max(1e-4, Lg[k]) / lrL)) * lkL) : null;
+        if (gainL) for (let i = 0; i < w.length; i++) if (lw[i] > 0 && !(w[i] > 0)) w[i] = -lw[i];
+        T = { face: F, hand: Hd, leg: Lg, gain, gainL, n: [face.length, hand.length, legs.length] };
         geo.setAttribute('aTone', new THREE.BufferAttribute(w, 1));
       }
     }
