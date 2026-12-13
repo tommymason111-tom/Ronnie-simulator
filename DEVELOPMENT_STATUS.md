@@ -5,7 +5,7 @@ The master task list. Kept by the chief-of-staff session; agents report to it an
 - Code map: `docs/WHERE.md` (grep it).
 - Live branch: `claude/ronnie-webxr-quest-x7q4x5`.
 
-**Last updated:** 2026-12-08. **Live:** 2.31.386.
+**Last updated:** 2026-12-08. **Live:** 2.31.388.
 
 ## In progress (one agent per area; briefs are condensed in the session scratchpad: brief_*.md)
 | Area | Scope | Shared dependency |
@@ -26,6 +26,7 @@ The master task list. Kept by the chief-of-staff session; agents report to it an
 - **FP arms (paused, 2.31.375):** straight left arm on every two-handed gun; minigun hands; RPG/crossbow reload hold their own round; no hand jumps. Left: Whole Squad food hand, Prop Hunt seeker gun, Run the Pub plate, smaller long guns on PC, read anatomy hands directly, right forearm twist. fparms.test not re-run after the last rebase.
 
 - **Hands (running, 2026-12-13):** owner says fingers still wrong: open/close fist video of all 15, then rig pivots/curl axes, knuckle skinning, curl-until-contact, real-hand poses, hand-tuned per character.
+- **UI look (2.31.388):** shared style tokens from the Settings card applied to pause, leaderboards, friends, chat, corner buttons, notes, READY. Running now: per-username stats leaderboard (server change needs the owner's OK before deploy), pause toggles as switches.
 - **Queued (max 3 agents):** a leaderboard of stats per username (server change needs the owner's OK before deploy).
 
 ## Awaiting the owner
