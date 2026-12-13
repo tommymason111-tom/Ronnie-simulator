@@ -12,7 +12,7 @@
 //   - the BELL (#fr-bell): friend requests, invites and "accepted" go in its list (ACCEPT / DECLINE / JOIN there), with
 //     an unread count; never a pop-up. Top left on the menus; in a game it finds a free spot by the pause button (or under
 //     the eat meter), so it sits on nothing. In a headset: a banner and a JOIN tile in the pause menu
-// window.RSFriends: { code(), state, open(view), hb(), join(room), add(u), askName(mode), hiInfo(), fromHi(p, m), placeBell() }
+// window.RSFriends: { code(), state, open(view), hb(), join(room), add(u), askName(mode), hiInfo(), fromHi(p, m), placeBell(), api(body), picSrc(pic, id, c) }
 // Tests skip the username prompt with sessionStorage rs_nouname (lib/game.mjs newPage({ uname: false }), the default).
 import { RELAY, devicePid } from './net.js';
 
@@ -52,7 +52,7 @@ function picSrc(pic, id, c) {
   return `./assets/portraits/ink/${FACES.includes(c) ? c : 'ronnie'}.webp`;
 }
 async function fetchPics() { const ids = [...picWant].slice(0, 12); picWant = new Set([...picWant].slice(12)); if (!ids.length) return;
-  const j = await call({ a: 'pics', ids }); if (j && j.pics) { let any = false; for (const [id, p] of Object.entries(j.pics)) if (p && typeof p.img === 'string' && /^data:image\/(webp|jpeg);base64,/.test(p.img)) { picCache.set(id, p); any = true; } if (any) draw(true); }
+  const j = await call({ a: 'pics', ids }); if (j && j.pics) { let any = false; for (const [id, p] of Object.entries(j.pics)) if (p && typeof p.img === 'string' && /^data:image\/(webp|jpeg);base64,/.test(p.img)) { picCache.set(id, p); any = true; } if (any) { draw(true); try { window.dispatchEvent(new Event('rs-pics')); } catch (e) {} } }
   if (picWant.size) picT = setTimeout(fetchPics, 200); }
 const avatar = (p, cls = '') => `<img class="av ${cls}" src="${esc(picSrc(p.pic, p.id, p.c))}" alt="">`;
 
@@ -439,7 +439,8 @@ function settingsBtn() {
   b.addEventListener('click', () => { const x = document.getElementById('set-close'); if (x) x.click(); open('profile'); }); if (slot) slot.append(b); else after.after(b);
 }
 
-window.RSFriends = { code: () => S.id || '', state: S, open, close, hb, join, add, askName, hiInfo, fromHi, placeBell, notes, unread, shrinkPhoto };
+window.RSFriends = { code: () => S.id || '', state: S, open, close, hb, join, add, askName, hiInfo, fromHi, placeBell, notes, unread, shrinkPhoto,
+  api: (body) => call(body), picSrc };      // (api, picSrc: the leaderboards' PLAYER STATS, leaderboard.js)
 drawBtn(); settingsBtn();
 { const box = document.getElementById('room-players'); if (box) new MutationObserver(() => decorateLobby()).observe(box, { childList: true }); }
 setTimeout(hb, 300);

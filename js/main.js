@@ -1421,7 +1421,7 @@ const statsEl = document.createElement('div'); statsEl.id = 'net-stats';
 statsEl.style.cssText = 'position:fixed;left:50%;transform:translateX(-50%);bottom:max(6px,env(safe-area-inset-bottom));z-index:60;pointer-events:auto;cursor:pointer;background:rgba(0,0,0,0.72);color:#fff;font:700 12px/1.2 ui-monospace,Menlo,monospace;padding:4px 10px;border-radius:10px;border:1px solid rgba(255,255,255,0.35);display:none;white-space:nowrap';
 document.body.appendChild(statsEl);
 let showStats = false; try { showStats = localStorage.getItem('rs_stats2') === '1'; } catch (e) {}
-const statsBtn = () => { const b = document.getElementById('pause-stats'); if (b) b.textContent = showStats ? 'FPS / PING: ON' : 'FPS / PING: OFF'; statsEl.style.display = showStats ? 'block' : 'none'; };
+const statsBtn = () => { const b = document.getElementById('pause-stats'); if (b) b.setAttribute('aria-checked', showStats ? 'true' : 'false'); statsEl.style.display = showStats ? 'block' : 'none'; };      // (a switch, as on the Settings card)
 document.getElementById('pause-stats')?.addEventListener('click', () => { showStats = !showStats; try { localStorage.setItem('rs_stats2', showStats ? '1' : '0'); } catch (e) {} statsBtn(); });
 statsBtn();
 statsEl.addEventListener('click', () => { showStats = false; try { localStorage.setItem('rs_stats2', '0'); } catch (e) {} statsBtn(); });   // (tap the readout to hide it; it's off for everyone until the pause menu's FPS / PING button turns it on)
@@ -1439,7 +1439,7 @@ document.getElementById('pause-mix-back').addEventListener('click', () => { paus
 // the buzz: VR controllers' rumble while in the headset, and where your head is (only your own sounds buzz)
 haptics.hookShake((k) => player.shake(k));
 haptics.hook((strength, ms) => { if (!renderer.xr.isPresenting) return false; for (const h of player.hands) if (h.source && h.pulse) h.pulse(strength, Math.max(20, ms)); return true; }, () => player.head);
-document.getElementById('pause-sound').addEventListener('click', (e) => { soundOff = !soundOff; e.currentTarget.textContent = soundOff ? 'SOUND: OFF' : 'SOUND: ON'; e.currentTarget.dataset.ic = soundOff ? 'mute' : 'sound'; });
+document.getElementById('pause-sound').addEventListener('click', (e) => { soundOff = !soundOff; e.currentTarget.setAttribute('aria-checked', soundOff ? 'false' : 'true'); e.currentTarget.querySelector('.set-lab').dataset.ic = soundOff ? 'mute' : 'sound'; });      // (a switch: on is sound on)
 document.getElementById('pause-quit').addEventListener('click', () => {
   if (net.connected && !renderer.xr.isPresenting && !window.confirm('Leave the game? You\'ll drop out of the room.')) return;     // (multiplayer: no leaving by accident)
   exitGame('title', { leaveRoom: true }); });
@@ -2058,7 +2058,7 @@ net.char = net.char || (window.ronnieMP && window.ronnieMP.char().id) || 'ronnie
   // (the game being played, for someone joining or coming back: while it's still loading the director's on its own
   // 'classic', no game a guest can load (a guest whose page started again behind its loading screen comes back then))
   const hostMode = () => { const d = director.fullMode || director.mode; return (warm && warm.mode) || (d && d !== 'classic' ? d : SEL.mode); };
-  net.on.join = (m) => { chip(); mp.sentDefs.clear(); if (m.quiet) { net.send({ t: 'hi', to: m.id, name: net.name, char: net.char }); return; } if (!roomDoor(m)) return; if (net.host && !G.over) net.send({ t: 'setup', to: m.id, warm: warm ? 1 : 0, place: room.placeId, mode: hostMode() }); window.__rc && window.__rc.joined(m.id); words.show((m.name || 'A mate') + ' JOINED!', player.head.clone().addScaledVector(player.fwd, 1.2), '#f0b440', 0.12, 1.6); };
+  net.on.join = (m) => { chip(); mp.sentDefs.clear(); if (m.quiet) { net.send({ t: 'hi', to: m.id, name: net.name, char: net.char, ...(window.RSFriends ? window.RSFriends.hiInfo() : {}) }); return; } if (!roomDoor(m)) return; if (net.host && !G.over) net.send({ t: 'setup', to: m.id, warm: warm ? 1 : 0, place: room.placeId, mode: hostMode() }); window.__rc && window.__rc.joined(m.id); words.show((m.name || 'A mate') + ' JOINED!', player.head.clone().addScaledVector(player.fwd, 1.2), '#f0b440', 0.12, 1.6); };
   // someone waiting in the room asking what's on (they missed the start, or came back to the lobby): the host tells them
   // (not once the game's over: they'd load into a finished game on their own. They keep asking, and come in to the next one)
   net.on.whatgame = (m, p) => { if (net.host && p && p.id && !G.over) net.send({ t: 'setup', to: p.id, place: room.placeId, mode: hostMode(), warm: warm ? 1 : 0 }); };

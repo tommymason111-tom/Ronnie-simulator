@@ -1,0 +1,252 @@
+// PLAYER STATS (2.31.392, the owner: a leaderboard that tracks stats per username), against the real server code run locally.
+//   server: a room takes a game's stats only from its host, only about players in the room now (two people at least), cut
+//     to what one game can hold, never passed on to the others; the friends room counts a player only if their own device
+//     (their friends heartbeat's pid) was the one in the room and they have a username; a game every 45s and 60 a day each;
+//     the boards (top 20, your place, ties share it), anyone's page (by username or id, yours), a rename keeps them;
+//     nothing from outside reaches /stats-in; nonsense changes nothing
+//   ui (390x844): the leaderboards' PLAYER STATS: a board, the games' chips, tap a name for their page, YOUR STATS, "not
+//     switched on yet", all on the screen and nothing over anything; reportGame's rules (developer mode, fake players, a
+//     server without stats, a guest); each mode's own end sends what it should (S&D, Imposter, Prop Hunt, the boss fight,
+//     a game played)
+//   game: two real games in a room play a RANKED EAT-OFF to the end: both usernames get the game, the winner the win
+// STATS_ONLY=server,ui,game narrows it; SHOT_DIR keeps the screenshots.
+import path from 'path';
+import { pathToFileURL } from 'url';
+import { launch, newPage, sleep, checker, ROOT } from './lib/game.mjs';
+import { installGlobals, makeEnv } from './lib/durable.mjs';
+import { startRoomHost } from './lib/roomhost.mjs';
+const ONLY = (process.env.STATS_ONLY || 'server,ui,game').split(','), SHOTS = process.env.SHOT_DIR || '/tmp';
+
+async function serverPart(C) {
+  installGlobals();
+  const mod = await import(pathToFileURL(path.join(ROOT, 'server/worker.js')).href + '?t=' + Date.now()), worker = mod.default;
+  const { env, roomFor } = makeEnv(mod.Room);
+  const real = Date.now; let T = Date.UTC(2026, 11, 13, 9, 0, 0); Date.now = () => T;      // (a fixed morning: the day's cap and the gaps, on a clock the test moves)
+  try {
+    let ipN = 0;
+    const fr = async (body) => { const r = await worker.fetch(new Request('https://x/fr', { method: 'POST', body: JSON.stringify(body), headers: { 'cf-connecting-ip': '10.7.0.' + (ipN++ % 250) } }), env, {}); let j = null; try { j = await r.json(); } catch (e) {} return { st: r.status, j }; };
+    const K = (n) => ('statkey' + n + 'x'.repeat(30)).slice(0, 24);
+    const acct = async (n, u, pid) => { const k = K(n), j = (await fr({ a: 'hb', k, c: 'chloe', pid })).j; if (u) await fr({ a: 'name', k, u }); return { k, id: j && j.id, pid, u }; };
+    const A = await acct(1, 'Ally_A', 'pida0001'), B = await acct(2, 'Bob_B', 'pidb0001'), Cc = await acct(3, 'Cat_C', 'pidc0001'), D = await acct(4, '', 'pidd0001'), E = await acct(5, 'Eve_E', 'pide0001'), F = await acct(6, 'Fay_F', 'pidf0001'), G = await acct(7, 'Gus_G', 'pidg0001');
+    C.ok([A, B, Cc, D, E, F, G].every(x => /^[A-HJ-NP-Z2-9]{6}$/.test(x.id || '')), 'the accounts weren\'t made');
+    const inRoom = async (xs, room) => { for (const x of xs) await fr({ a: 'hb', k: x.k, pid: x.pid, s: 'game', room }); };      // (each one's own game, signed in, saying where it is: every 15s in the game)
+    const joinTo = async (code, name, pid) => { const res = await worker.fetch(new Request(`https://x/room/${code}?name=${name}&pid=${pid}`, { headers: { Upgrade: 'websocket' } }), env, {}); return res.webSocket && res.webSocket.peer; };
+    const sA = await joinTo('STAT', 'A', A.pid), sB = await joinTo('STAT', 'B', B.pid), sC = await joinTo('STAT', 'C', Cc.pid), sD = await joinTo('STAT', 'D', D.pid), sE = await joinTo('STAT', 'E', 'pidx0009'), sG = await joinTo('STAT', 'G', G.pid);      // (E: not the device E's heartbeat came from; G: G's device id, borrowed, while G's own game is on the menus)
+    const R = roomFor('STAT'), FS = roomFor('__friends__').state.storage;
+    await inRoom([A, B, Cc, D, E, F], 'STAT'); await inRoom([G], '');      // (F says it's in the room but isn't)
+    const tick = async (ms, hb = true) => { T += ms; for (const s of [sA, sB, sC, sD, sE, sG]) await R.room.webSocketMessage(s, '{"t":"ping","c":1}'); if (hb) { await inRoom([A, B, Cc, D, E, F], 'STAT'); await inRoom([G], ''); } };      // (time goes by, and everyone's line stays alive: a minute's silence and the room lets them go)
+    C.ok(JSON.parse(sA.got[0]).stats === 1 && JSON.parse(sA.got[0]).host === true, 'the welcome should say the room takes stats (and A hosts)');
+    const say = async (s, m) => { await R.room.webSocketMessage(s, typeof m === 'string' ? m : JSON.stringify(m)); await sleep(30); };
+    const st = async (a) => ((await FS.get('s:' + a.id)) || { m: {} }).m;
+    const before = sB.got.length;
+    await say(sA, { t: 'stats', m: 'STAT-1', mode: 'snd', rows: [
+      { id: A.pid, fc: A.id, w: 1, k: 9999, hs: 3, pl: 1 }, { id: B.pid, fc: B.id, w: 1, k: 5, d: 2 }, { id: Cc.pid, fc: Cc.id, k: 2, d: -4, hs: 'x' },
+      { id: D.pid, fc: D.id, k: 7 }, { id: 'pidx0009', fc: E.id, k: 7 }, { id: F.pid, fc: F.id, k: 7 }, { id: G.pid, fc: G.id, k: 7 }, { id: B.pid, fc: B.id, k: 50 }, { id: 'bot1', fc: 'ZZZZZZ', k: 9 }] });
+    let a = await st(A), b = await st(B), c = await st(Cc);
+    C.ok(a.snd && a.snd.g === 1 && a.snd.w === 1 && a.snd.k === 80 && a.snd.hs === 3 && a.snd.pl === 1, `the host's own game, cut to a game's most: ${JSON.stringify(a)}`);
+    C.ok(b.snd && b.snd.g === 1 && b.snd.w === 1 && b.snd.k === 5 && b.snd.d === 2, `B's game: ${JSON.stringify(b)}`);
+    C.ok(c.snd && c.snd.g === 1 && !c.snd.w && c.snd.k === 2 && !c.snd.d && !c.snd.hs, `C's game (nonsense numbers left out): ${JSON.stringify(c)}`);
+    C.ok(!(await st(D)).snd && !(await st(E)).snd && !(await st(F)).snd && !(await st(G)).snd, 'no username / not their device / not in the room / a borrowed device id: counted anyway');
+    C.ok(!sB.got.slice(before).some(m => m.includes('"stats"')), 'a game\'s stats were passed on to the room');
+    // only the host; not straight away again; not about someone else's device; not a room of one
+    await say(sB, { t: 'stats', m: 'STAT-2', mode: 'snd', rows: [{ id: B.pid, fc: B.id, k: 40 }] });
+    await say(sA, { t: 'stats', m: 'STAT-3', mode: 'snd', rows: [{ id: B.pid, fc: B.id, k: 40 }] });
+    C.ok((await st(B)).snd.k === 5, 'a guest\'s report, or a second one straight after, counted');
+    await tick(46000);
+    await say(sA, { t: 'stats', m: 'STAT-4', mode: 'snd', rows: [{ id: Cc.pid, fc: A.id, k: 40 }] });
+    C.ok((await st(A)).snd.g === 1, 'the host put someone else\'s game on their own name');
+    await tick(46000, false);      // (nobody's game has said where it is for 46s: gone quiet, a dead phone, a closed tab)
+    await say(sA, { t: 'stats', m: 'STAT-4b', mode: 'snd', rows: [{ id: B.pid, fc: B.id, k: 1 }] });
+    C.ok((await st(B)).snd.g === 1, 'a player whose own game hasn\'t said it\'s in the room for 46s counted');
+    await tick(46000);
+    const sSolo = await joinTo('SOLO', 'A', A.pid), RS = roomFor('SOLO');
+    await RS.room.webSocketMessage(sSolo, JSON.stringify({ t: 'stats', m: 'SOLO-1', mode: 'snd', rows: [{ id: A.pid, fc: A.id, k: 40 }] })); await sleep(30);
+    C.ok((await st(A)).snd.g === 1, 'a room of one counted');
+    // nonsense from the host changes nothing (and nothing breaks)
+    for (const m of ['{"t":"stats"', '{"t":"stats","m":"X","mode":"snd","rows":[]}', JSON.stringify({ t: 'stats', m: 'STAT-5', mode: 'nope', rows: [{ id: B.pid, fc: B.id, k: 1 }] }), JSON.stringify({ t: 'stats', m: '../../x', mode: 'snd', rows: [{ id: B.pid, fc: B.id, k: 1 }] }),
+      JSON.stringify({ t: 'stats', m: 'STAT-6', mode: '__proto__', rows: [{ id: B.pid, fc: B.id, k: 1 }] }), JSON.stringify({ t: 'stats', m: 'STAT-7', mode: 'snd', rows: { id: B.pid } }), JSON.stringify({ t: 'stats', m: 'STAT-8', mode: 'snd', rows: [null, 1, 'x', [], { id: 5, fc: 7 }] })]) {
+      try { await say(sA, m); } catch (e) { C.ok(false, 'a nonsense report threw: ' + e.message); } }
+    C.ok((await st(B)).snd.g === 1, 'a nonsense report counted');
+    // Imposter: who was who
+    await tick(46000);
+    await say(sA, { t: 'stats', m: 'STAT-9', mode: 'imposter', rows: [{ id: A.pid, fc: A.id, imp: 1, w: 1, ik: 3 }, { id: B.pid, fc: B.id, w: 0, jobs: 6 }, { id: Cc.pid, fc: Cc.id, w: 1, jobs: 2 }] });
+    a = await st(A); b = await st(B); c = await st(Cc);
+    C.ok(a.imposter && a.imposter.g === 1 && a.imposter.ig === 1 && a.imposter.iw === 1 && !a.imposter.cw && a.imposter.ik === 3, `the imposter's win: ${JSON.stringify(a.imposter)}`);
+    C.ok(b.imposter && b.imposter.g === 1 && !b.imposter.cw && b.imposter.jobs === 6 && c.imposter.cw === 1, `the faithful: ${JSON.stringify([b.imposter, c.imposter])}`);
+    // a ranked eat-off: games, wins, the best score
+    await tick(46000);
+    await say(sA, { t: 'stats', m: 'STAT-10', mode: 'eatoff', rows: [{ id: A.pid, fc: A.id, w: 1, e: 2400 }, { id: B.pid, fc: B.id, e: 99999 }] });
+    a = await st(A); b = await st(B);
+    C.ok(a.eatoff.g === 1 && a.eatoff.w === 1 && a.eatoff.b === 2400 && a.eatoff.e === 2400 && b.eatoff.b === 6000, `the eat-off: ${JSON.stringify([a.eatoff, b.eatoff])}`);
+    // the boards and the pages
+    const bd = (await fr({ a: 'board', k: B.k, b: 'sd_k' })).j;
+    C.ok(bd && bd.ok && bd.top.map(r => r.u + ':' + r.v).join() === 'Ally_A:80,Bob_B:5,Cat_C:2' && bd.me && bd.me.rank === 2 && bd.n === 3 && bd.top[1].me === 1, `the kills board: ${JSON.stringify(bd)}`);
+    C.ok(!JSON.stringify(bd).includes(A.pid) && !JSON.stringify(bd).includes('"kh"'), 'the board gives away a device id or a key');
+    const ties = (await fr({ a: 'board', k: D.k, b: 'sd_w' })).j;
+    C.ok(ties && ties.top.length === 2 && ties.top.every(r => r.rank === 1) && ties.me === null, `a tie should share first place (and someone not on it has no place): ${JSON.stringify(ties)}`);
+    const pg = (await fr({ a: 'stats', k: Cc.k, u: 'bob_b' })).j, pg2 = (await fr({ a: 'stats', k: Cc.k, id: B.id })).j;
+    C.ok(pg && pg.ok && pg.p.u === 'Bob_B' && pg.m.snd.k === 5 && pg.ranks.sd_k === 2 && pg.ranks.wins >= 1 && pg2 && pg2.p.u === 'Bob_B', `B's page: ${JSON.stringify(pg)}`);
+    const mine = (await fr({ a: 'stats', k: D.k })).j;
+    C.ok(mine && mine.ok && mine.mine === 1 && mine.p.u === '' && JSON.stringify(mine.m) === '{}', `someone with no username's own page: ${JSON.stringify(mine)}`);
+    C.ok((await fr({ a: 'stats', k: D.k, u: 'nobody_here' })).st === 404 && (await fr({ a: 'board', k: B.k, b: 'nope' })).st === 400 && (await fr({ a: 'board', k: K(99), b: 'wins' })).st === 403, 'a missing name, a made-up board or an unknown key wasn\'t turned away');
+    let slowed = false; for (let i = 0; i < 46 && !slowed; i++) if ((await fr({ a: 'board', k: Cc.k, b: 'wins' })).st === 429) slowed = true;
+    C.ok(slowed, 'asking for boards was never slowed down');
+    // from outside: /stats-in is the friends room's own, not on the open internet
+    const out = await worker.fetch(new Request('https://x/stats-in', { method: 'POST', body: JSON.stringify({ mode: 'snd', rows: [{ id: B.pid, fc: B.id, k: 80 }] }) }), env, {});
+    C.ok(out.status === 200 && !String(await out.text()).includes('"ok"') && (await st(B)).snd.k === 5, 'a request from outside reached /stats-in');
+    // the day's cap: 60 games a day each, then nothing till tomorrow
+    for (let i = 0; i < 64; i++) { await tick(46000); if (new Date(T).getUTCDate() !== 13) break; await say(sA, { t: 'stats', m: 'CAP-' + i, mode: 'squad', rows: [{ id: A.pid, fc: A.id }] }); }
+    C.ok(R.room.live().length === 6, 'the room lost someone on the way: ' + R.room.live().length);
+    a = await st(A); const games = Object.values(a).reduce((s, x) => s + x.g, 0);
+    C.ok(games === 60, `the day's cap: ${games} games counted in a day`);
+    // a rename keeps them (the next day)
+    T += 24 * 3600 * 1000; await fr({ a: 'hb', k: B.k, pid: B.pid }); const rn = await fr({ a: 'name', k: B.k, u: 'Bobby_B' });
+    const bd2 = (await fr({ a: 'board', k: E.k, b: 'sd_k' })).j;
+    C.ok(rn.j && rn.j.u === 'Bobby_B' && bd2 && bd2.top[1] && bd2.top[1].u === 'Bobby_B' && bd2.top[1].v === 5, `a renamed player's stats: ${JSON.stringify(bd2 && bd2.top)}`);
+    console.log('  server: host only, room-checked, device-checked, capped, boards, pages, the day\'s cap');
+  } finally { Date.now = real; }
+}
+
+// the layout on a phone: every part of the box on the screen and inside it, nothing over anything, no words cut off
+function layout() {
+  const el = document.querySelector('#lb-modal .box'); if (!el) return ['no box'];
+  const W = innerWidth, H = innerHeight, bad = [], R = (e) => e.getBoundingClientRect(), shown = (e) => e && e.offsetParent && getComputedStyle(e).visibility !== 'hidden';
+  const parts = [...el.children].filter(e => e.tagName !== 'STYLE' && shown(e) && R(e).height > 1);
+  for (const e of parts) { const r = R(e); if (r.left < -0.5 || r.top < -0.5 || r.right > W + 0.5 || r.bottom > H + 0.5) bad.push(`${e.className || e.tagName} off the screen`); }
+  for (let i = 0; i < parts.length; i++) for (let j = i + 1; j < parts.length; j++) { const p = R(parts[i]), q = R(parts[j]); if (Math.min(p.right, q.right) - Math.max(p.left, q.left) > 1 && Math.min(p.bottom, q.bottom) - Math.max(p.top, q.top) > 1) bad.push(`${parts[i].className || parts[i].tagName} over ${parts[j].className || parts[j].tagName}`); }
+  for (const e of el.querySelectorAll('button, .nm, .sp-grid small, .sp-who b, .you span')) { if (!shown(e)) continue; if (e.scrollWidth > e.clientWidth + 1 && getComputedStyle(e).textOverflow !== 'ellipsis') bad.push(`"${e.textContent.trim().slice(0, 24)}" cut off`);
+    const r = R(e), l = R(el.querySelector('.list')); if (e.closest('.list') && (r.right > l.right + 0.5 || r.left < l.left - 0.5)) bad.push(`"${e.textContent.trim().slice(0, 24)}" sticks out of the list`); }
+  return bad;
+}
+
+async function uiPart(C, b) {
+  const host = await startRoomHost(), http = host.url.replace(/^ws/, 'http');
+  const frH = async (body) => { const r = await fetch(http + '/fr', { method: 'POST', body: JSON.stringify(body) }); return { st: r.status, j: await r.json().catch(() => null) }; };
+  try {
+    const KEY = 'statsuikey' + 'x'.repeat(20), me = (await frH({ a: 'hb', k: KEY, c: 'ronnie', pid: 'pidme0001' })).j; await frH({ a: 'name', k: KEY, u: 'Big_Ron' });
+    // 24 more players, straight into the friends room (more than a board shows)
+    const FR = host.rooms.get('__friends__'), S = FR.state.storage, chars = ['tommy', 'lewis', 'chloe', 'aidan', 'harry', 'ian', 'ben', 'dylan'];
+    const names = ['Tommy_T', 'Lewis_L', 'Chloe_C', 'Aidan_A', 'Harry_H', 'Ian_I', 'Ben_B', 'Dylan_D', 'Noah_N', 'Ollie_O', 'Ethan_E', 'Connor_C', 'Alfie_A', 'Kebab_King', 'Pint_Pot', 'Big_Dave', 'Greggs_Fan', 'Chippy_Tea', 'Sausage_Roll', 'Gravy_Boat', 'Pie_Guy', 'Lidl_Larry', 'Bin_Man', 'Last_Orders'];
+    const ids = [];
+    for (const [i, u] of names.entries()) { const id = 'SZ' + 'ABCDEFGH'[i % 8] + 'X' + '2345'[i >> 3] + 'Y'; ids.push(id);
+      await S.put('u:' + id, { kh: 'seed' + i, u, uAt: 0, c: chars[i % chars.length], pic: '', pid: 'pidz' + i, fr: [], inq: [], out: [], bl: [], nt: [], at: 0, seen: 0 }); await S.put('n:' + u.toLowerCase(), id);
+      await S.put('s:' + id, { at: 0, day: '', dn: 0, m: { snd: { g: 30 - i, w: 20 - (i % 20), k: 300 - i * 11, d: 100 + i, hs: 40 - i, pl: 9, df: 4, as: 20, mvp: 6 }, imposter: { g: 5, cw: 3, iw: i % 3, ig: 1, ik: 2, jobs: 30 }, eatoff: { g: 4, w: i % 4, e: 9000, b: 2400 } } }); }
+    await S.put('s:' + me.id, { at: 0, day: '', dn: 0, m: { snd: { g: 12, w: 7, k: 120, d: 60, hs: 20, as: 15, pl: 5, df: 3, mvp: 4 }, imposter: { g: 6, cw: 2, iw: 1, ig: 2, ik: 3, jobs: 41 }, prophunt: { g: 6, w: 2, f: 14, sv: 5 },
+      boss: { g: 3, w: 2, dmg: 5400 }, eatoff: { g: 5, w: 3, e: 9000, b: 2600 }, squad: { g: 9 }, runpub: { g: 4 }, bbq: { g: 2 } } });
+    FR.room.fr = null;      // (the friends room reads them in again)
+    const p = await newPage(b, { width: 390, height: 844, mobile: true });
+    await p.addInitScript((k) => { try { localStorage.setItem('rs_fk', k); localStorage.setItem('rs_pid', 'pidme0001'); } catch (e) {} }, KEY);
+    await p.goto('http://game.local/index.html?relay=' + encodeURIComponent(host.url), { timeout: 120000, waitUntil: 'domcontentloaded' });
+    await p.waitForFunction(() => window.RSFriends && window.RSFriends.state.me.u === 'Big_Ron' && document.getElementById('lb-open'), null, { timeout: 90000 }); await sleep(1500);
+    const shot = (n) => p.screenshot({ path: `${SHOTS}/stats_${n}.png` }).catch(() => {});
+    const wait = (f) => p.waitForFunction(f, null, { timeout: 20000 }).then(() => true).catch(() => false);
+    await p.evaluate(() => document.getElementById('lb-open').click()); await wait(() => document.querySelector('#lb-modal .seg'));
+    await p.evaluate(() => document.querySelector('#lb-modal .seg [data-v="stats"]').click());
+    C.ok(await wait(() => document.querySelectorAll('#lb-modal .list button.row').length >= 20), 'PLAYER STATS showed no board');
+    await sleep(600); await shot('board_wins');
+    // S&D's KILLS: the top 20 and you (#18 of 25)
+    await p.evaluate(() => document.querySelector('#lb-modal .tabs.grp [data-g="snd"]').click()); await wait(() => document.querySelector('#lb-modal .tabs.sub [data-s="sd_k"]'));
+    await p.evaluate(() => document.querySelector('#lb-modal .tabs.sub [data-s="sd_k"]').click()); await wait(() => /KILLS|kills/.test((document.querySelector('#lb-modal .list .sc') || {}).textContent || '') && /#18 of 25/.test(document.querySelector('#lb-modal .you').textContent));
+    const kb = await p.evaluate(() => ({ rows: [...document.querySelectorAll('#lb-modal .list button.row')].map(r => r.querySelector('.nm').textContent + ':' + r.querySelector('.sc').textContent), me: document.querySelector('#lb-modal .row.me .nm')?.textContent, you: document.querySelector('#lb-modal .you').textContent }));
+    C.ok(kb.rows.length === 20 && kb.rows[0] === 'Tommy_T:300 kills' && kb.me === 'Big_Ron' && /YOU: #18 of 25 · 120 kills/.test(kb.you), `the kills board: ${JSON.stringify(kb).slice(0, 300)}`);
+    await sleep(700); await shot('board_kills'); let bad = await p.evaluate(layout); C.ok(!bad.length, 'the kills board on a phone: ' + bad.join('; '));
+    // tap a name: their page
+    await p.evaluate(() => document.querySelector('#lb-modal .list button.row').click()); C.ok(await wait(() => /Tommy_T/.test((document.querySelector('#lb-modal .sp-who b') || {}).textContent || '')), 'a name didn\'t open their page');
+    const tp = await p.evaluate(() => ({ cards: [...document.querySelectorAll('#lb-modal .sp-card h4')].map(h => h.textContent), kills: [...document.querySelectorAll('#lb-modal .sp-grid > div')].map(d => d.textContent).find(t => /KILLS/.test(t)), seg: !!document.querySelector('#lb-modal .seg').offsetParent }));
+    C.ok(tp.cards.join() === 'SEARCH & DESTROY,IMPOSTER,RANKED EAT-OFF' && tp.kills === '300KILLS#1' && !tp.seg, `their page: ${JSON.stringify(tp)}`);
+    await sleep(500); await shot('page_them'); bad = await p.evaluate(layout); C.ok(!bad.length, 'a player\'s page on a phone: ' + bad.join('; '));
+    // BACK, then YOUR STATS: every game's card
+    await p.evaluate(() => document.querySelector('#lb-modal .sp-back').click()); C.ok(await wait(() => document.querySelectorAll('#lb-modal .list button.row').length === 20 && document.querySelector('#lb-modal .seg').offsetParent), 'BACK didn\'t go back to the board');
+    await p.evaluate(() => document.querySelector('#lb-modal .you .mine').click()); C.ok(await wait(() => /Big_Ron/.test((document.querySelector('#lb-modal .sp-who b') || {}).textContent || '')), 'YOUR STATS didn\'t open your page');
+    const mp = await p.evaluate(() => [...document.querySelectorAll('#lb-modal .sp-card h4')].map(h => h.textContent).join());
+    C.ok(mp === 'SEARCH & DESTROY,IMPOSTER,PROP HUNT,BOSS FIGHT,RANKED EAT-OFF,EVERYTHING ELSE · GAMES PLAYED', 'your page\'s games: ' + mp);
+    await sleep(500); await shot('page_mine'); bad = await p.evaluate(layout); C.ok(!bad.length, 'your page on a phone: ' + bad.join('; '));
+    // with no stats on the server (the live one, till it's deployed): "not switched on yet"
+    await p.route('**/fr', (r) => r.fulfill({ status: 404, contentType: 'application/json', body: '{"error":"bad"}' }));
+    await p.evaluate(() => document.querySelector('#lb-modal .sp-back').click());
+    C.ok(await wait(() => /switched on yet/.test(document.querySelector('#lb-modal .list').textContent)), 'with no stats on the server the board didn\'t say so');
+    await p.unroute('**/fr');
+    // reportGame's rules, and each mode's own end (their real code, on stand-ins for the game around them)
+    const rg = await p.evaluate(async () => {
+      const { reportGame } = await import('./js/stats.js'), out = {}, realF = window.RSFriends;
+      window.RSFriends = { code: () => 'HOSTAA', state: { me: { u: 'Big_Ron' } } };      // (the host's own friends id, the same every run)
+      try {
+      const net = (o) => ({ status: 'on', host: true, statsOk: true, id: 'pidhost1', code: 'ROOM', players: new Map([['pidg1', { fc: 'GUESTA' }], ['pidg2', {}]]), sent: [], send(m) { this.sent.push(m); }, ...(o || {}) });
+      const n1 = net(); out.ok = reportGame(n1, 'snd', [{ id: 'pidhost1', w: 1, k: 3 }, { id: 'pidg1', k: 2, d: -1 }, { id: 'pidg2', k: 9 }, { id: 'bot1', k: 4 }]); out.sent = n1.sent[0];
+      out.guest = reportGame(net({ host: false }), 'snd', [{ id: 'pidg1', k: 1 }]); out.old = reportGame(net({ statsOk: false }), 'snd', [{ id: 'pidg1', k: 1 }]); out.solo = reportGame(null, 'snd', [{ id: 'x' }]); out.roam = reportGame(net(), 'roam', [{ id: 'pidg1' }]);
+      sessionStorage.setItem('rs_dev', '1'); out.dev = reportGame(net(), 'snd', [{ id: 'pidg1', k: 1 }]); sessionStorage.removeItem('rs_dev');
+      window.__fakes = {}; out.fakes = reportGame(net(), 'snd', [{ id: 'pidg1', k: 1 }]); delete window.__fakes;
+      window.RSFriends.state.me.u = ''; const n2 = net(); reportGame(n2, 'snd', [{ id: 'pidhost1', k: 3 }, { id: 'pidg1', k: 2 }]); out.noname = n2.sent[0]; window.RSFriends.state.me.u = 'Big_Ron';
+      // the modes' own ends
+      const cap = () => { const n = net(); n.players.set('pidg2', { fc: 'GUESTB' }); return n; };
+      const { SearchDestroy } = await import('./js/snd.js'), { Imposter } = await import('./js/imposter.js'), { PropHunt } = await import('./js/prophunt.js'), { Director } = await import('./js/modes.js');
+      const sd = { net: cap(), win: 2, H: { sc: { R: 2, B: 1 }, stats: { pidhost1: { k: 4, d: 1, as: 1, hs: 2, dmg: 300, pl: 1, df: 0, pk: 0, w: 0, mvp: 1 }, pidg1: { k: 1, d: 3, as: 0, hs: 0, dmg: 90, pl: 0, df: 1, pk: 0, w: 0, mvp: 0 }, bot1: { k: 2, d: 1, as: 0, hs: 0, dmg: 50, pl: 0, df: 0, pk: 0, w: 0, mvp: 0 } } },
+        F: new Map([['pidhost1', { team: 'R' }], ['pidg1', { team: 'B' }], ['bot1', { team: 'B' }]]), send() {}, stat: SearchDestroy.prototype.stat };
+      SearchDestroy.prototype.hostOver.call(sd); out.snd = sd.net.sent[0];
+      const im = { net: cap(), roles: { imps: ['pidg1'] }, players: new Map([['pidhost1', { id: 'pidhost1', done: new Set([1, 2]) }], ['pidg1', { id: 'pidg1', done: new Set() }], ['pidg2', { id: 'pidg2', done: new Set([1]), killedBy: 'pidg1' }]]), send() {} };
+      Imposter.prototype.hostWin.call(im, 'imposter', 'test'); out.imp = im.net.sent[0];
+      const ph = { net: cap(), H: { tot: { pidhost1: 40, pidg1: 90, pidg2: 10 }, stats: { pidhost1: { finds: 2, wrong: 0, taunts: 0, hidden: 0, survived: 1 }, pidg1: { finds: 5, wrong: 1, taunts: 2, hidden: 30, survived: 2 } } }, roster: () => [{ id: 'pidhost1' }, { id: 'pidg1' }, { id: 'pidg2' }], send() {}, stat: PropHunt.prototype.stat };
+      PropHunt.prototype.hostOver.call(ph); out.ph = ph.net.sent[0];
+      const dir = (mode, boss) => { const n = cap(); return { mp: { on: true, host: true, net: n }, mode, fullMode: mode, boss }; };
+      const bo = dir('boss', { result: { won: true }, stats: { dmg: 800 }, players: new Map([['pidg1', { dmg: 300 }], ['pidg2', { dmg: 0 }]]) }); Director.prototype.statsEnd.call(bo); out.boss = bo.mp.net.sent[0];
+      const rp = dir('runpub3'); Director.prototype.statsEnd.call(rp); out.runpub = rp.mp.net.sent[0];
+      const sn = dir('snd'); Director.prototype.statsEnd.call(sn); out.sndTwice = sn.mp.net.sent.length;
+      } finally { window.RSFriends = realF; }
+      return JSON.parse(JSON.stringify(out));
+    });
+    const rows = (m) => (m && m.rows ? m.rows.map(r => Object.entries(r).map(([k, v]) => k + v).join('')).join('|') : String(m));
+    C.ok(rg.ok && rg.sent && rg.sent.t === 'stats' && rg.sent.mode === 'snd' && /^ROOM-/.test(rg.sent.m) && rows(rg.sent) === 'idpidhost1fcHOSTAAw1k3|idpidg1fcGUESTAk2', `reportGame (only players with a username, the numbers kept): ${JSON.stringify(rg.sent)}`);
+    C.ok(!rg.guest && !rg.old && !rg.solo && !rg.roam && !rg.dev && !rg.fakes && rows(rg.noname) === 'idpidg1fcGUESTAk2', `reportGame sent from a guest / an old server / no room / free roam / developer mode / fake players, or a host with no username: ${JSON.stringify(rg)}`);
+    C.ok(rows(rg.snd) === 'idpidhost1fcHOSTAAw1k4d1hs2as1pl1mvp1|idpidg1fcGUESTAk1d3df1', `S&D's end (the bot has no username): ${rows(rg.snd)}`);
+    C.ok(rows(rg.imp) === 'idpidhost1fcHOSTAAjobs2|idpidg1fcGUESTAimp1w1ik1|idpidg2fcGUESTBjobs1', `Imposter's end: ${rows(rg.imp)}`);
+    C.ok(rows(rg.ph) === 'idpidhost1fcHOSTAAf2sv1|idpidg1fcGUESTAw1f5sv2|idpidg2fcGUESTB', `Prop Hunt's end: ${rows(rg.ph)}`);
+    C.ok(rows(rg.boss) === 'idpidhost1fcHOSTAAw1dmg800|idpidg1fcGUESTAw1dmg300|idpidg2fcGUESTBw1' && rg.boss.mode === 'boss', `the boss fight's end: ${rows(rg.boss)}`);
+    C.ok(rg.runpub && rg.runpub.mode === 'runpub' && rows(rg.runpub) === 'idpidhost1fcHOSTAA|idpidg1fcGUESTA|idpidg2fcGUESTB' && rg.sndTwice === 0, `a game played / S&D counted twice: ${JSON.stringify([rg.runpub, rg.sndTwice])}`);
+    C.ok(!p.errors.length, 'page errors: ' + p.errors.slice(0, 3).join(' | '));
+    console.log('  ui: board, kills, a page, your page, not switched on, reportGame, the modes\' ends');
+    await p.context().close();
+  } finally { await host.close(); }
+}
+
+async function gamePart(C, b) {
+  const host = await startRoomHost(), http = host.url.replace(/^ws/, 'http');
+  const frH = async (body) => { const r = await fetch(http + '/fr', { method: 'POST', body: JSON.stringify(body) }); return { st: r.status, j: await r.json().catch(() => null) }; };
+  try {
+    const who = [['statsgamekeyh' + 'x'.repeat(14), 'pidhst0001', 'Host_Hal'], ['statsgamekeyg' + 'x'.repeat(14), 'pidgst0001', 'Guest_Gus']], acc = [];
+    for (const [k, pid, u] of who) { const j = (await frH({ a: 'hb', k, c: 'chloe', pid })).j; await frH({ a: 'name', k, u }); acc.push(j.id); }
+    const H = await newPage(b, { width: 900, height: 600 }), G = await newPage(b, { width: 390, height: 844, mobile: true });
+    for (const [q, [k, pid]] of [[H, who[0]], [G, who[1]]]) { await q.addInitScript(([k2, p2]) => { try { localStorage.setItem('rs_fk', k2); localStorage.setItem('rs_pid', p2); } catch (e) {} }, [k, pid]);
+      await q.goto('http://game.local/index.html?relay=' + encodeURIComponent(host.url), { timeout: 120000, waitUntil: 'domcontentloaded' }); }
+    for (const q of [H, G]) await q.waitForFunction(() => window.RSFriends && window.RSFriends.code() && window.RSFriends.state.me.u, null, { timeout: 90000 });
+    const ev = (q, f, a) => q.evaluate(f, a), cl = (q, s) => ev(q, (s) => document.querySelector(s).click(), s);
+    const join = async (q, ch, code) => { await cl(q, '.playbtn'); await sleep(400); await cl(q, '#pick-multi'); await sleep(400);
+      await ev(q, (c) => document.querySelector(`#char-grid .mate[data-id="${c}"]`).click(), ch); await cl(q, '#char-next'); await sleep(400);
+      if (!code) { await cl(q, '#mp-host2'); await q.waitForFunction(() => window.ronnieMP && ronnieMP.net && ronnieMP.net.status === 'on', null, { timeout: 30000 }); return ev(q, () => ronnieMP.net.code); }
+      await ev(q, (c) => { document.querySelector('#mp-code2').value = c; document.querySelector('#mp-join2').click(); }, code); await q.waitForFunction(() => window.ronnieMP && ronnieMP.net && ronnieMP.net.status === 'on', null, { timeout: 30000 }); };
+    const code = await join(H, 'lewis'); await join(G, 'chloe', code);
+    C.ok(await H.waitForFunction((g) => { const p = ronnieMP.net.players.get(g); return p && p.fc; }, who[1][1], { timeout: 20000 }).then(() => true).catch(() => false), 'the host never learnt the guest\'s friends id');
+    await cl(H, '#room-go'); await sleep(400); await ev(H, () => document.querySelector('.scene[data-id="pub"]').click()); await sleep(300);
+    await ev(H, () => document.querySelector('.screen[data-s="place"] .bigbtn').click()); await sleep(500);
+    await ev(H, () => { document.querySelector('.flip[data-id="eatoff"]').click(); document.querySelector('#mode-grid .mp-step [data-v="bulkoffr"]').click(); }); await sleep(300);
+    await ev(H, () => document.querySelector('.screen[data-s="mode"] .bigbtn').click()); await sleep(500);
+    await ev(G, () => { const m = window.ronnieMP; if (m && m.net && m.role === 'join' && !m.ready) document.querySelector('#room-ready').click(); }); await sleep(1500); await cl(H, '#go');
+    for (const q of [H, G]) { await q.waitForFunction(() => window.RS && document.body.classList.contains('ready'), null, { timeout: 240000 }); await ev(q, () => document.getElementById('play-flat').click()); }
+    for (const q of [H, G]) await q.waitForFunction(() => RS.director.mode === 'bulkoffr' && RS.director.running && RS.director.timeLeft > 5, null, { timeout: 120000 }).catch(() => {});      // (both eat-offs going: a slow game starting late would wipe its score)
+    await sleep(1500);
+    await ev(G, () => { RS.director.stats.bulk = 180; }); await ev(H, () => { RS.director.stats.bulk = 140; RS.director.timeLeft = 0.1; });
+    const FS = () => host.rooms.get('__friends__').state.storage;
+    let got = null; for (let i = 0; i < 60 && !got; i++) { await sleep(1000); const a = await FS().get('s:' + acc[0]), g = await FS().get('s:' + acc[1]); if (a && g) got = [a.m, g.m]; }
+    C.ok(got && got[0].eatoff && got[0].eatoff.g === 1 && !got[0].eatoff.w && got[1].eatoff && got[1].eatoff.g === 1 && got[1].eatoff.w === 1 && got[1].eatoff.b === 180, `the ranked eat-off's stats: ${JSON.stringify(got)}`);
+    const bd = (await frH({ a: 'board', k: who[0][0], b: 'eo_w' })).j;
+    C.ok(bd && bd.top && bd.top[0] && bd.top[0].u === 'Guest_Gus' && bd.me === null, `the eat-off wins board after a real game: ${JSON.stringify(bd)}`);
+    C.ok(!H.errors.length && !G.errors.length, 'page errors: ' + [...H.errors, ...G.errors].slice(0, 3).join(' | '));
+    console.log('  game: a real ranked eat-off in a room counted for both usernames');
+  } finally { await host.close(); }
+}
+
+export default async function () {
+  const C = checker('stats');
+  if (ONLY.includes('server')) await serverPart(C);
+  if (ONLY.includes('ui') || ONLY.includes('game')) { const b = await launch(); try { if (ONLY.includes('ui')) await uiPart(C, b); if (ONLY.includes('game')) await gamePart(C, b); } finally { await b.close(); } }
+  return C.fails;
+}

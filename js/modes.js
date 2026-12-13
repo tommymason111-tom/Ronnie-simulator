@@ -28,6 +28,7 @@ import { resetAwards, pickAwards, track, drawReceipt } from './awards.js';
 import { roomNum } from './roomopts.js';
 import { submitScore, postRanked } from './leaderboard.js';
 import { devicePid } from './net.js';
+import { reportGame, statMode } from './stats.js';      // (PLAYER STATS: a room's game, at its end)
 import { DateNight } from './datenight.js';      // (DATE NIGHT: the films and their games)
 import { ronnie } from './ronnie.js';      // (Ronnie's own lines)
 import { narrator } from './narrator.js';      // (the narrator reads the attack cards out)
@@ -380,6 +381,7 @@ export class Director {
     this.showReceipt(lines);
     if (!this.player2) { this.receiptT = 1e9; this.g.onGameOver && this.g.onGameOver(lines); }
     else this.receiptT = 60;      // (an eat-off's PLAYER 1 receipt: a minute to read it and pass the phone, and LAST RECEIPT in the pause menu after)      // (the final scoreboard: stays up till you leave; not between the two players' goes of an eat-off)
+    this.statsEnd();
     if (this.mp && this.mp.on && this.mp.host) { this.mp.net.send({ t: 'end', lines }); this.mp.net.send({ t: 'endGame' }); }      // (the game's over: the room forgets everyone's progress)
     g.tommy.say({
       intervention: 'Another intervention, another failure. I\'ll tell your mum you were good. I\'ll lie.',
@@ -1145,7 +1147,18 @@ export class Director {
       const res = rows.length >= 2 ? await postRanked(rows, `${net.code}-${Math.round(performance.timeOrigin + performance.now())}`) : null;
       const out = res && res.rows ? res.rows : rows.sort((a, b) => b.s - a.s).map((r, i) => ({ ...r, place: i + 1 }));
       net.send({ t: 'rkres', rows: out }); this.showRanked(out);
+      reportGame(net, 'bulkoffr', out.map(r => ({ id: r.pid, w: r.place === 1 ? 1 : 0, e: r.s })));      // (PLAYER STATS: the host's game only, stats.js)
     }, 3500);
+  }
+  // PLAYER STATS for a room's game that ends here (stats.js; S&D, Imposter, Prop Hunt and the ranked eat-off send their own,
+  // with more in): the boss fight's damage and result, everything else a game played
+  statsEnd() {
+    const mp = this.mp, net = mp && mp.on && mp.host && mp.net, sm = statMode(this.fullMode || this.mode);
+    if (!net || !sm || ['snd', 'imposter', 'prophunt', 'eatoff'].includes(sm)) return;
+    const ids = [net.id, ...(net.players ? net.players.keys() : [])];
+    if (sm === 'boss') { const B = this.boss; if (!B) return; const won = !!(B.result && B.result.won);
+      reportGame(net, 'boss', ids.map(id => ({ id, w: won ? 1 : 0, dmg: id === net.id ? (B.stats && B.stats.dmg) || 0 : ((B.players && B.players.get(id)) || {}).dmg || 0 }))); return; }
+    reportGame(net, this.fullMode || this.mode, ids.map(id => ({ id })));
   }
   showRanked(rows) {
     const me = devicePid(), lines = (this.lastLines || []).filter(l => !l[2]), mine = rows.find(r => r.pid === me);

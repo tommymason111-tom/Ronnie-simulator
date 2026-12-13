@@ -20,6 +20,7 @@
 import * as THREE from 'three';
 import { heightOf } from './config.js';
 import { sfx, deafen, loadSfx } from './audio.js';
+import { reportGame } from './stats.js';      // (PLAYER STATS, at the end of a game)
 import { Panel, rr, txt } from './impgames.js';
 import { part, merge, vcLambert, box, cyl, sph } from './geo.js';
 import { itemParts } from './foods.js';
@@ -412,6 +413,9 @@ export class PropHunt {
     const a = (ico, name, r, unit) => { if (r) aw.push([ico, name, r[0], r[1] + unit]); };
     a('\uE011', 'EAGLE EYE', top(s => s.finds), ' FOUND'); a('\uE0A3', 'MASTER OF DISGUISE', top(s => s.hidden, 10), 's HIDDEN'); a('\uE01E', 'GOBBY', top(s => s.taunts), ' TAUNTS'); a('\uE0A5', 'SHOT A BIN', top(s => s.wrong), ' WRONG');
     this.overMsg = { tot: H.tot, aw, stats: H.stats }; this.send('phOver', { ...this.overMsg });
+    // (PLAYER STATS: the most points wins; finds, rounds survived as a prop, stats.js)
+    const best = Math.max(0, ...list.map(id => Number((H.tot || {})[id]) || 0));
+    reportGame(this.net, 'prophunt', list.map(id => { const s = this.stat(id); return { id, w: best > 0 && (Number((H.tot || {})[id]) || 0) === best ? 1 : 0, f: s.finds, sv: s.survived }; }));
   }
   // someone's dropped out: 20 seconds to come back, then they're out of the round
   hostLeft(id) { const p = this.players.get(id); if (!p || p.gone) return; clearTimeout(p.awayT); p.awayT = setTimeout(() => { if (!this.net.players.has(id) && this.host) { p.gone = true; this.hostCheckEnd(); } }, 20000); }

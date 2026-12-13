@@ -32,6 +32,7 @@ import { HP, GUNS, GUN, PRIMARIES, SIDEARMS, effRange, FREE_GUN, PICKS, PICK_KIN
 import { UI } from './sndui.js';
 import { GUNSYS } from './sndguns.js';
 import { pushPose } from './net.js';      // (the bots' bodies on a guest: played back like a player's)
+import { reportGame } from './stats.js';      // (PLAYER STATS, at the end of a match)
 import { FX } from './sndfx.js';
 import { WORLD } from './sndworld.js';
 import { BLASTS } from './sndblast.js';      // (what goes off: THE BOMB, rockets, grenades)
@@ -424,6 +425,8 @@ export class SearchDestroy {
     a('\uE065', 'TOP FRAGGER', top(s => s.k), ' KILLS'); a('\uE06A', 'HEADHUNTER', top(s => s.hs), ' HEADSHOTS'); a('\uE07B', 'TEAM PLAYER', top(s => s.as, 2), ' ASSISTS'); a('\uE02D', 'MOST VALUABLE', top(s => s.mvp, 2), ' MVPS'); a('\uE026', foodGuns() ? 'CURRY CHEF' : 'DEMOLITION EXPERT', top(s => s.pl), ' PLANTS'); a('\uE01A', 'BOMB SQUAD', top(s => s.df), ' DEFUSES'); a(foodGuns() ? '\uE000' : '\uE076', foodGuns() ? 'SNACK RAIDER' : 'SCAVENGER', top(s => s.pk, 3), ' PICK-UPS');
     const st = {}; for (const id of ids) { const s = this.stat(id); st[id] = [s.k, s.d, s.hs, Math.round(s.dmg), s.pl, s.df, s.pk, s.as, s.mvp]; }
     const win = H.sc.R >= this.win ? 'R' : 'B'; this.overMsg = { win, sc: { ...H.sc }, st, aw }; this.send('sdOver', { ...this.overMsg });
+    // (PLAYER STATS: what each player did, for their username; the bots have none, stats.js)
+    reportGame(this.net, 'snd', ids.map(id => { const s = this.stat(id), f = this.F.get(id); return { id, w: f && f.team === win ? 1 : 0, k: s.k, d: s.d, hs: s.hs, as: s.as, pl: s.pl, df: s.df, mvp: s.mvp }; }));
   }
   becomeHost() {
     if (this.host) return; this.host = true;

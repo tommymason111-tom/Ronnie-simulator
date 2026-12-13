@@ -36,7 +36,7 @@ const toOf = (msg) => { const k = msg.indexOf('"to":"'); return k > 0 && k < 40 
 
 export class Room {
   constructor(state, env) {
-    this.state = state; this.owners = new Map();       // (who owns what: in memory; a room that's in use never hibernates)
+    this.state = state; this.env = env; this.owners = new Map();       // (who owns what: in memory; a room that's in use never hibernates)
     this.att = new Map(); this.seen = new Map(); this.rl = new Map(); this.peers = null; this.sweptAt = 0;
     this.state.blockConcurrencyWhile(async () => { this.meta = (await this.state.storage.get('meta')) || { seq: 0, host: null, orig: null, saves: {} }; });
   }
@@ -62,6 +62,7 @@ export class Room {
     if (/^\/(lb|rank)$/.test(new URL(req.url).pathname)) return leaderboard(this, req);      // (and another keeps the leaderboards)
     if (new URL(req.url).pathname === '/fr') return friendsApi(this, req);      // (and another keeps everyone's friends)
     if (new URL(req.url).pathname === '/locks') return locksApi(this, req);      // (and another the games locked for everyone)
+    if (new URL(req.url).pathname === '/stats-in') return statsIn(this, req);      // (a room's game, for the friends room's PLAYER STATS: only ever from a room, below)
     if (req.headers.get('Upgrade') !== 'websocket') return new Response('expected a websocket', { status: 426, headers: cors });
     const url = new URL(req.url), name = clean(url.searchParams.get('name'), 16) || 'Ronnie';
     const pid = (url.searchParams.get('pid') || '').toLowerCase().replace(/[^a-z0-9]/g, '').slice(0, 12) || crypto.randomUUID().replace(/-/g, '').slice(0, 10);
@@ -75,6 +76,7 @@ export class Room {
     peers = this.live();
     if (peers.length >= MAX_PLAYERS) return this.refuse('full');
     const M = this.meta, back = M.saves[pid];
+    { const rm = url.pathname.match(/^\/room\/([A-Z0-9]{4,8})$/i); if (rm) M.code = rm[1].toUpperCase(); }      // (its own code, for PLAYER STATS: saved with the rest)
     // the host: the first one in, if nobody holds it (or whoever held it has gone)
     // (the host coming straight back on a new line, after a blip, stays the host)
     if (M.host !== pid && (!M.host || !peers.some(([, a]) => a.id === M.host))) { if (!peers.length) { M.host = pid; if (!M.orig) M.orig = pid; } else if (!peers.some(([, a]) => a.id === M.host)) M.host = this.successor(peers, null); }
@@ -87,7 +89,7 @@ export class Room {
     this.state.acceptWebSocket(server);
     this.setAtt(server, { id: pid, name, joined }); this.seen.set(server, Date.now());
     const hostName = (M.saves[M.host] || {}).name || '';
-    this.send(server, { t: 'welcome', id: pid, host: M.host === pid, hostId: M.host, hostName, orig: M.orig, back: !!back, saved: back ? back.d || null : null, max: MAX_PLAYERS,
+    this.send(server, { t: 'welcome', id: pid, host: M.host === pid, hostId: M.host, hostName, orig: M.orig, back: !!back, saved: back ? back.d || null : null, max: MAX_PLAYERS, stats: 1,
       players: peers.map(([, a]) => ({ id: a.id, name: a.name, host: a.id === M.host, char: (M.saves[a.id] || {}).char || null })) });
     for (const [w] of peers) this.send(w, { t: 'join', id: pid, name, back: !!back });
     return new Response(null, { status: 101, webSocket: client });
@@ -146,7 +148,28 @@ export class Room {
         M.host = m.to; await this.save(); this.all({ t: 'host', id: m.to, name: to2[1].name, why: 'given', from: me.id }); return; }
       if (m.t === 'endGame') { if (M.host !== me.id) return; for (const k in M.saves) delete M.saves[k].d; await this.save(); this.relay(ws, me, msg, to); return; }
     }
+    if (msg.startsWith('{"t":"stats"')) { this.stats(me, msg).catch(() => {}); return; }      // (for the server only: never passed on)
     this.relay(ws, me, msg, to);
+  }
+  // a game's over: what everyone did, from the host's game (js/stats.js), for PLAYER STATS. Only the host may say it, once a
+  // game (STAT_ROOM_MS apart); only about players in the room right now (two people at least); each number cut to what one
+  // game can hold (STAT_CAP). The friends room then checks each player's own signed-in game says it's here (statsIn)
+  async stats(me, msg) {
+    const M = this.meta, now = Date.now(), env = this.env; if (M.host !== me.id || !M.code || !env || !env.ROOMS) return;
+    let m; try { m = JSON.parse(msg); } catch (e) { return; }
+    const cap = m && typeof m.mode === 'string' && Object.prototype.hasOwnProperty.call(STAT_CAP, m.mode) ? STAT_CAP[m.mode] : null;
+    if (!cap || typeof m.m !== 'string' || !/^[\w-]{4,40}$/.test(m.m) || !Array.isArray(m.rows) || now - (this.statsAt || 0) < STAT_ROOM_MS) return;
+    const live = new Set(this.live().map(([, a]) => a.id)); if (live.size < 2) return;
+    const ids = new Set(), fcs = new Set(), rows = [];
+    for (const r of m.rows.slice(0, MAX_PLAYERS)) {
+      if (!r || typeof r !== 'object' || typeof r.id !== 'string' || !live.has(r.id) || ids.has(r.id) || typeof r.fc !== 'string' || !FR_RE.test(r.fc) || fcs.has(r.fc)) continue;
+      ids.add(r.id); fcs.add(r.fc); const o = { id: r.id, fc: r.fc, w: r.w ? 1 : 0 };
+      for (const k of Object.keys(cap)) { const v = Number(r[k]); if (Number.isFinite(v) && v > 0) o[k] = Math.min(Math.round(v), cap[k]); }
+      rows.push(o);
+    }
+    if (!rows.length) return;
+    this.statsAt = now;
+    await env.ROOMS.get(env.ROOMS.idFromName('__friends__')).fetch(new Request('https://stats/stats-in', { method: 'POST', body: JSON.stringify({ mode: m.mode, room: M.code, rows }) }));
   }
   relay(ws, me, msg, to) {
     if (SERVER_ONLY.test(msg)) { me.dropped = (me.dropped || 0) + 1; return; }      // (a player passing itself off as the room: "you're the host now", "X left")
@@ -421,6 +444,24 @@ async function friendsApi(room, req) {
     const pics = {}; for (const c of ids) { const r = await get(c); if (r && (r.pic || '').startsWith('up:') && !(r.bl || []).includes(code)) { const img = await st.get('p:' + c); if (img) pics[c] = { v: r.pic, img }; } }
     return ok({ pics });
   }
+  // PLAYER STATS (below): a board, top 20 and where you are on it; or anyone's page (by id or username; yours if neither)
+  if (b.a === 'board' || b.a === 'stats') {
+    if (!frLimit(F, 'st:' + code, 40, 60000)) return json({ error: 'slow down' }, 429);
+    const all = await statAll(room);
+    if (b.a === 'board') {
+      const bk = str(b.b); if (!Object.prototype.hasOwnProperty.call(STAT_BOARDS, bk)) return json({ error: 'bad' }, 400);
+      const list = statBoard(room, all, bk), top = [], i = list.findIndex(x => x[0] === code);
+      for (const [c, v] of list) { if (top.length >= 20) break; const r = await get(c); if (r && r.u) top.push({ rank: statRank(list, v), ...pub(c, r), v, me: c === code ? 1 : undefined }); }
+      return ok({ b: bk, top, me: i >= 0 ? { rank: statRank(list, list[i][1]), v: list[i][1] } : null, n: list.length });
+    }
+    let id = typeof b.id === 'string' ? b.id.toUpperCase() : '';
+    if (!id && typeof b.u === 'string' && UN_RE.test(b.u)) { id = (await st.get('n:' + b.u.toLowerCase())) || ''; if (!id) return json({ error: 'nobody has that username' }, 404); }
+    if (!id) id = code;
+    const r = id === code ? me : await get(id); if (!r || (!r.u && id !== code)) return json({ error: 'nobody has that username' }, 404);
+    const S = all.get(id), ranks = {};
+    if (S) for (const bk of Object.keys(STAT_BOARDS)) { const v = STAT_BOARDS[bk](S.m || {}); if (v > 0) ranks[bk] = statRank(statBoard(room, all, bk), v); }
+    return ok({ p: pub(id, r), m: S ? S.m : {}, ranks, mine: id === code ? 1 : undefined });
+  }
   // everything else is about someone else: you need a username first
   if (!me.u) return json({ error: 'pick a username first' }, 403);
   let id = typeof b.id === 'string' ? b.id.toUpperCase() : '';
@@ -467,6 +508,52 @@ async function friendsApi(room, req) {
     while (box.length > FR_MAX.inv) box.shift(); F.inv.set(id, box); return ok({ sent: 1 });
   }
   return json({ error: 'bad' }, 400);
+}
+
+// ---- PLAYER STATS (js/leaderboard.js's PLAYER STATS and each player's page; js/stats.js sends them): what each USERNAME has
+// done in real games in a room, added up for good, kept with the friends ('s:<id>' each). Only a room's host can tell it, over
+// the room's own connection (Room.stats checks the host, that everyone named is in the room now, two people at least, and
+// cuts every number to what a game can hold); here a player counts only if their own game, signed in with their key, says
+// (its friends heartbeat: the room and its device's pid) it's the one in that room now, and they have a username; a game
+// every 45 seconds and 60 a day at most each.
+// Nothing else: no streaks, no rewards (the owner)
+// (what one game can add to each number, at most; imp: they were the imposter; e: a ranked eat-off's score)
+const STAT_CAP = { snd: { k: 80, d: 30, hs: 80, as: 80, pl: 20, df: 20, mvp: 20 }, imposter: { imp: 1, ik: 19, jobs: 40 }, prophunt: { f: 60, sv: 12 }, boss: { dmg: 12000 },
+  eatoff: { e: 6000 }, squad: {}, runpub: {}, bbq: {}, sweep: {}, date: {} };
+const STAT_ROOM_MS = 45000, STAT_GAP_MS = 45000, STAT_DAY = 60;
+const sOf = (m, mode, k) => (m && m[mode] && m[mode][k]) || 0;
+// the boards: each a number worked out from someone's stats
+const STAT_BOARDS = { wins: (m) => Object.values(m || {}).reduce((s, x) => s + ((x && x.w) || 0), 0),
+  sd_w: (m) => sOf(m, 'snd', 'w'), sd_k: (m) => sOf(m, 'snd', 'k'), sd_hs: (m) => sOf(m, 'snd', 'hs'), sd_pl: (m) => sOf(m, 'snd', 'pl'), sd_df: (m) => sOf(m, 'snd', 'df'),
+  im_cw: (m) => sOf(m, 'imposter', 'cw'), im_iw: (m) => sOf(m, 'imposter', 'iw'), ph_w: (m) => sOf(m, 'prophunt', 'w'), ph_f: (m) => sOf(m, 'prophunt', 'f'),
+  boss_w: (m) => sOf(m, 'boss', 'w'), boss_dmg: (m) => sOf(m, 'boss', 'dmg'), eo_w: (m) => sOf(m, 'eatoff', 'w') };
+// everyone's stats, read once and kept while the room's awake; each board sorted once until the next game counts
+async function statAll(room) { const F = room.fr || (room.fr = { cache: new Map(), pres: new Map(), inv: new Map(), rl: new Map() });
+  if (!F.st) { const all = new Map(); for (const [k, v] of await room.state.storage.list({ prefix: 's:' })) all.set(k.slice(2), v); F.st = F.st || all; } return F.st; }
+function statBoard(room, all, bk) { const F = room.fr; if (!F.stB) F.stB = new Map(); let l = F.stB.get(bk);
+  if (!l) { l = []; for (const [c, S] of all) { const v = STAT_BOARDS[bk](S.m || {}); if (v > 0) l.push([c, v]); } l.sort((a, b) => b[1] - a[1] || (a[0] < b[0] ? -1 : 1)); F.stB.set(bk, l); } return l; }
+const statRank = (list, v) => { let lo = 0, hi = list.length; while (lo < hi) { const mid = (lo + hi) >> 1; if (list[mid][1] > v) lo = mid + 1; else hi = mid; } return lo + 1; };      // (1 + how many are ahead: a tie shares a place)
+// a room's game, counted (only from Room.stats: its own path, which no request from outside reaches)
+async function statsIn(room, req) {
+  const st = room.state.storage, now = Date.now(); let b = null; try { b = JSON.parse(await req.text()); } catch (e) {}
+  const cap = b && typeof b.mode === 'string' && Object.prototype.hasOwnProperty.call(STAT_CAP, b.mode) ? STAT_CAP[b.mode] : null; if (!cap || !Array.isArray(b.rows)) return json({ error: 'bad' }, 400);
+  const all = await statAll(room), F = room.fr, day = new Date(now).toISOString().slice(0, 10), done = new Set(), rc = typeof b.room === 'string' ? b.room : ''; let n = 0;
+  for (const r of b.rows.slice(0, MAX_PLAYERS)) {
+    if (!r || typeof r.fc !== 'string' || !FR_RE.test(r.fc) || typeof r.id !== 'string' || done.has(r.fc)) continue; done.add(r.fc);
+    const here = F.pres.get(r.fc); if (!rc || !here || now - here.at > FR_ON_MS || here.room !== rc) continue;      // (their own game, signed in with their key, says it's in this room now: a device id alone can be borrowed)
+    let acct = F.cache.get(r.fc); if (!acct) { acct = (await st.get('u:' + r.fc)) || null; if (acct) F.cache.set(r.fc, acct); }
+    if (!acct || !acct.u || acct.pid !== r.id) continue;
+    const S = all.get(r.fc) || { at: 0, day: '', dn: 0, m: {} };
+    if (now - (S.at || 0) < STAT_GAP_MS) continue; if (S.day !== day) { S.day = day; S.dn = 0; } if (S.dn >= STAT_DAY) continue;
+    const x = S.m[b.mode] || (S.m[b.mode] = {}); x.g = (x.g || 0) + 1; if (r.w) x.w = (x.w || 0) + 1;
+    const num = (k) => { const v = Number(r[k]); return Number.isFinite(v) && v > 0 ? Math.min(Math.round(v), cap[k]) : 0; };
+    for (const k of Object.keys(cap)) if (k !== 'imp' && k !== 'e') { const v = num(k); if (v) x[k] = (x[k] || 0) + v; }
+    if (b.mode === 'imposter') { if (r.imp) { x.ig = (x.ig || 0) + 1; if (r.w) x.iw = (x.iw || 0) + 1; } else if (r.w) x.cw = (x.cw || 0) + 1; }
+    if (b.mode === 'eatoff') { const e = num('e'); x.e = (x.e || 0) + e; if (e > (x.b || 0)) x.b = e; }
+    S.at = now; S.dn++; all.set(r.fc, S); await st.put('s:' + r.fc, S); n++;
+  }
+  if (n && F.stB) F.stB.clear();
+  return json({ ok: 1, n });
 }
 
 // ---- MODE LOCKS: one special room keeps the list of games locked for everyone (ids like "imposter", at most 40)

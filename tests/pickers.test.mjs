@@ -76,7 +76,7 @@ export default async function () {
     const moved = ids.filter((id, i) => b1[i] !== b2[i]);
     C.ok(moved.join() === 'runpub', `only the picked game's picture should move: ${moved}`);
     const pan = await p.evaluate(() => { const s = document.querySelector('.screen[data-s="mode"] .mp-step'); return { open: !s.hidden, head: s.querySelector('.mp-info b').textContent, who: s.querySelector('.mp-who').textContent, q: (s.querySelector('.mp-q') || {}).textContent, opts: [...s.querySelectorAll('[data-v]')].map(b => b.dataset.v) }; });
-    C.ok(pan.open && /^RUN THE PUB · FRIDAY NIGHT at THE OYSTERFLEET$/.test(pan.head) && /1–12 players/.test(pan.who) && pan.q === 'HOW BUSY IS IT?' && pan.opts.join() === 'runpub1,runpub,runpub3', `the picked game's panel: ${JSON.stringify(pan)}`);
+    C.ok(pan.open && /^RUN THE PUB · FRIDAY NIGHT at THE OYSTERFLEET$/.test(pan.head) && /1–20 players/.test(pan.who) && pan.q === 'HOW BUSY IS IT?' && pan.opts.join() === 'runpub1,runpub,runpub3', `the picked game's panel: ${JSON.stringify(pan)}`);
     const emo = await p.evaluate(() => [...document.querySelectorAll('#mode-grid .flip b, #mode-grid .flip small, #mode-grid .mp-step, #place-info')].map(e => e.textContent).filter(t => /\p{Extended_Pictographic}/u.test(t)));
     C.ok(!emo.length, `emoji left in the pickers' words: ${emo.slice(0, 3)}`);
     // ---- nothing overlaps (phone upright, on its side, a computer), with the biggest panels

@@ -15,6 +15,7 @@
 // The HOST's game is the referee (roles, kills, meetings, votes, who's won); everyone's game shows it.
 import * as THREE from 'three';
 import { sfx } from './audio.js';
+import { reportGame } from './stats.js';      // (PLAYER STATS, at the end of a game)
 import { pintGeo, pintMat } from './pint.js';
 import { vcLambert } from './geo.js';
 import { Panel, makeGame, rr, txt } from './impgames.js';
@@ -392,7 +393,9 @@ export class Imposter {
   }
   // the end: now everyone may know who was who, and who killed who
   hostWin(side, why) { const kb = {}, jobs = {}; for (const p of this.players.values()) { if (p.killedBy) kb[p.id] = p.killedBy; jobs[p.id] = p.done.size; }
-    this.send('imWin', { side, why, imps: [...this.roles.imps], kb, jobs }); }
+    this.send('imWin', { side, why, imps: [...this.roles.imps], kb, jobs });
+    // (PLAYER STATS: who was who, who won, their kills and jobs, stats.js)
+    reportGame(this.net, 'imposter', [...this.players.values()].map(p => { const imp = this.roles.imps.includes(p.id); return { id: p.id, imp: imp ? 1 : 0, w: (side === 'imposter') === imp ? 1 : 0, ik: Object.values(kb).filter(k => k === p.id).length, jobs: jobs[p.id] || 0 }; })); }
   // someone's dropped out: they get 30 seconds to come back (a phone that lost signal, a reload) and carry on exactly
   // where they were (their role, their jobs, alive or dead). After that they've left: out of the game
   hostLeft(id) { const p = this.players.get(id); if (!p || p.left) return; clearTimeout(p.awayT); p.away = true;

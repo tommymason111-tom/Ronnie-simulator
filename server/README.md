@@ -63,6 +63,30 @@ back to `modelocks.json` in the repo while this isn't deployed). `POST /locks` w
 (developer mode's MODE LOCKS page). Needs a Worker secret `DEV_LOCK_KEY` (set as for `ELEVENLABS_KEY` above); with no secret
 set nobody can change the list. Kept in one Durable Object (`__locks__`); no new bindings.
 
+## Player stats (`/fr` actions `board` and `stats`; written 2026-12-13, NOT deployed: waiting for the owner's OK)
+
+Lifetime stats per USERNAME (the friends account, so a rename keeps them; usernames are unique), from real games in a room
+only. The host's game sends `{"t":"stats", m, mode, rows}` over the room's own connection at a game's end (`js/stats.js`);
+`Room.stats` takes it only from the host, only about players in the room right now (two at least), cuts every number to
+what one game can hold (`STAT_CAP`), once a game (45 s) per room, and never passes it on. It hands it to the friends room on
+an internal path (`/stats-in`, which no outside request reaches), where `statsIn` counts a player only if their own game,
+signed in with their key, says it's in that room now (the friends heartbeat's room code, under 45 s old, and its device pid
+is the one in the room) and they have a username; 45 s apart and 60 games a day at most each. Kept as `s:<id>` in `__friends__`. `board` gives the top 20 of a board (`STAT_BOARDS`) and your place
+(ties share it); `stats` gives anyone's page (by `id` or `u`, yours with neither); 40 a minute per player. No streaks, no
+rewards (the owner). The game only sends when the room's welcome has `stats: 1`, so nothing is sent before this is live,
+and the PLAYER STATS page says "not switched on yet". Tested locally: `tests/stats.test.mjs` (and the room-server tests).
+
+**To deploy (the owner's go first):** the same `worker.js`, no new bindings, secrets or migration. From `server/`:
+
+    printf '%s' '{"main_module":"worker.js","compatibility_date":"2025-09-01","bindings":[{"type":"durable_object_namespace","name":"ROOMS","class_name":"Room"}],"keep_bindings":["secret_text"]}' > /tmp/meta-deploy.json
+    curl -X PUT "https://api.cloudflare.com/client/v4/accounts/<ACCOUNT_ID>/workers/scripts/ronnie-mp12" \
+      -H "Authorization: Bearer <TOKEN>" \
+      -F "metadata=@/tmp/meta-deploy.json;type=application/json" \
+      -F "worker.js=@worker.js;type=application/javascript+module"
+
+Rollback: upload the code deployed on 2026-12-07 the same way (`git show 74a54e92:server/worker.js > worker.js`); the
+stats already counted stay in storage, unused.
+
 ## Deployed 2026-12-07 (owner's go)
 
 The hardening (branch `claude/mpqa-server`) plus: **20 players a room**, silent connections dropped after **60 s** (not 30, so a slow phone's level build is never mistaken for a dead connection), rooms placed in Western Europe (`locationHint: 'weur'`, every player is in the UK), the ranked leaderboard takes up to 20 rows, and `GET/POST /locks` (Worker secret `DEV_LOCK_KEY`, set). Deployed with `meta.json` minus its `migrations` block plus `"keep_bindings":["secret_text"]`, so the CRASH_KEY and ELEVENLABS_KEY secrets stay. Rollback: the previous deployed code is in git at `git show 2f1dcb88:server/worker.js` (the live branch before this deploy) — upload it the same way.
