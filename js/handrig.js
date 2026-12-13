@@ -104,6 +104,13 @@ export function analyseHand(M, S, over = {}) {
   { const rs = new Set(order.map(find)); for (const r of rs) tips.push({ tip: r, pers: Infinity, sad: -1 }); }
   // (which branch each point came in on: its label is the tip of the branch it joined first)
   const branchOf = (v) => label[v];
+  // (the thumb's side checked on the skin itself: the thumb is the branch that leaves the hand nearest the wrist. A rig
+  // whose thumb and palm bones sit the other way round from its skin (Harry's left hand: its thumb bones on the little
+  // finger's side) gave a hand turned over, its fingers bent sideways and backwards; the frame is turned over to match)
+  { const br = tips.filter(T => T.pers >= 0.09 && T.sad >= 0 && isFinite(T.pers)).sort((x, y) => C[x.sad][0] - C[y.sad][0]); if (br.length) {
+    const ac = (T) => C[T.tip][1], lo = br[0], lft = br.reduce((m, T) => (ac(T) < ac(m) ? T : m), lo), rgt = br.reduce((m, T) => (ac(T) > ac(m) ? T : m), lo);
+    if (br.length >= 4 && lo === lft && ac(lo) < -0.1 && C[rgt.sad][0] - C[lo.sad][0] > 0.04 && !over.thumbAt && !over.flipW) {
+      n = mul(n, -1); w = mul(w, -1); for (const c of C) { c[1] = -c[1]; c[2] = -c[2]; } } } }
   // ---- THE THUMB: the branch off on the thumb side, short of the fingertips
   let thumbTip = -1, thumbSad = -1;
   if (over.thumbAt) { let bd = Infinity; for (const v of order) { const d = Math.hypot(C[v][0] - over.thumbAt[0], C[v][1] - over.thumbAt[1]); if (d < bd) { bd = d; thumbTip = v; } } }
