@@ -81,7 +81,7 @@ export const GRIPS = {
   bottle2l: H('wrap', { pt: [0.5, 0.42, 0.5], up: '+y', drink: 60 }),      // (Ethan's Pepsi Max)
   // ---- FOOD in a fist (power wraps): round the middle, or one end with the other end bitten
   kebab: H('wrap', { pt: [0.5, 0.28, 0.5], up: '+y', bite: [0.5, 1, 0.5], spread: [-3, 0, 3, 6] }),      // (round the paper, bitten from the top)
-  icecream: H('wrap', { pt: [0.5, 0.3, 0.5], up: '+y', lean: 10, bite: [0.5, 1, 0.5], spread: [0, 0, 2, 3] }),      // (round the cone, its side flat in the palm)
+  icecream: H('wrap', { pt: [0.5, 0.3, 0.5], up: '+y', lean: 6, bite: [0.5, 1, 0.5], spread: [0, 0, 2, 3] }),      // (round the cone, its side flat in the palm)
   fries: H('wrap', { pt: [0.5, 0.25, 0.5], m2: ['+z', '-n'], up: '+y', bite: [0.5, 1, 0.5] }),      // (round the carton)
   churros: H('wrap', { abs: [0, -0.055, 0], m2: ['-x', '-n'], up: '+y', bite: [0.5, 1, 0.5] }),      // (round the cup, the dip pot on its far side)
   burrito: H('wrap', { pt: [0.22, 0.5, 0.5], m1: ['+x', 'w'], m2: ['+y', '-n'], bite: [1, 0.5, 0.5] }),      // (one end in the hand, the other eaten)
@@ -110,7 +110,7 @@ export const GRIPS = {
   cookie: H('pinch', { pf: P2, pt: [1, 0.5, 0.5], up: '+y', bite: [0, 0.5, 0.5] }),
   waffle: H('pinch', { pf: P3, pre: [25, 25, 10], pt: [1, 0.5, 0.85], depth: 0.018, up: '+y', bite: [0, 0.5, 0.2] }),      // (by a corner)
   swirl: H('pinch', { pf: P3, pt: [1, 0.5, 0.5], depth: 0.015, up: '+y', bite: [0, 0.5, 0.5] }),
-  croissant: H('pinch', { pf: P2, pt: [1, 0.5, 0.35], depth: 0.016, up: '+y', bite: [0, 0.5, 0.35] }),      // (by one horn)
+  croissant: H('pinch', { pf: P2, pt: [1, 0.5, 0.35], depth: 0.016, pre: [34, 34, 15], up: '+y', bite: [0, 0.5, 0.35] }),      // (by one horn)
   pizza: H('pinch', { pf: P3, pre: [14, 16, 8], pt: [0.5, 0.5, 1], into: '-z', depth: 0.022, up: '+y', bite: [0.5, 0.5, 0], spread: [-3, 0, 3, 6] }),      // (by the crust, the point to the mouth)
   magazine: H('pinch', { pf: P4, pre: [18, 20, 8], pt: [1, 0.5, 0.5], depth: 0.035, spread: [0, 0, 2, 4] }),      // (thumb on the cover, fingers behind)
   beermat: H('pinch', { pf: P1, lat: true, pre: [55, 70, 35], pt: [1, 0.5, 0.5], depth: 0.012, dig: ['lateral', 'pinch', 'tuck', 'tuck', 'tuck'] }),      // (a key pinch: thumb on it, the side of the first finger under)

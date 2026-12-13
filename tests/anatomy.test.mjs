@@ -60,7 +60,16 @@ export default async function () {
               const hi = rag.list.indexOf(rag.parts.head), si = rag.mesh.geometry.attributes.skinIndex; let legs = 0, wrong = 0;
               for (let i = 0; i < at.count; i++) { const v = at.getX(i); if (v < -0.9) legs++; if (v < -0.01 && rag.coarseOf(si.getX(i)) === hi) wrong++; }
               if (wrong) bad.push(`${wrong} points of the head's skin re-toned as a leg`); if (legs < 200) bad.push(`only ${legs} points of leg skin`); }
-            toneInfo = T.gain.map(g => +g.toFixed(2)); if (T.gainL) toneInfo.push('legs', ...T.gainL.map(g => +g.toFixed(2)), T.n[2]); } }
+            // (a palm baked darker than the rest of its hand brought to it, 2.31.391 (Ronnie's brown under pale fingers): in the
+            // material, on palm points only (1 + their share), and never on a finger's own skin)
+            if (ch === 'ronnie' && !T.gainP) bad.push("Ronnie's dark palm not brought to his hand's tone");
+            if (T.gainP) { const uP = rag.paint && rag.paint.uToneGainP; if (!uP || T.gainP.some((g, k) => Math.abs(uP.value.getComponent(k) - g) > 1e-6)) bad.push('the material has no palm skin-tone gain');
+              if (!T.gainP.every(g => g >= 0.8 && g <= 1.8)) bad.push(`palm skin tone gain ${T.gainP.map(g => g.toFixed(2))}`);
+              let palm = 0; for (let i = 0; i < at.count; i++) if (at.getX(i) > 1.5) palm++; if (palm < 100) bad.push(`only ${palm} points of palm skin re-toned`); }
+            toneInfo = T.gain.map(g => +g.toFixed(2)); if (T.gainL) toneInfo.push('legs', ...T.gainL.map(g => +g.toFixed(2)), T.n[2]); if (T.gainP) toneInfo.push('palm', ...T.gainP.map(g => +g.toFixed(2))); } }
+        // (the wrist anatomy turns a hand point about is the joint the skin turns about (js/ragdoll.js, handAxes): 15-41mm
+        // apart on Ethan, Ben, Ian, Alfie and Connor before 2.31.391)
+        for (const S of ['L', 'R']) { const H = an.hands[S], ax = rag.handAxes['lArm' + S]; if (H && ax && H.wrist.distanceTo(ax.wrist) > 0.001) bad.push(`${S} wrist ${Math.round(H.wrist.distanceTo(ax.wrist) * 1000)}mm off the joint the hand turns about`); }
         const handMeshes = () => { let n = 0; RS.scene.traverse(o => { if (o.isMesh && /handMeshNode|^hand_?model/i.test(o.name || '')) n++; }); return n; };
         const n0 = handMeshes(), scales = (rag) => { let worst = 0; for (const S of ['L', 'R']) { const bn = rag.bones[rag.handBone['lArm' + S]]; if (bn) worst = Math.max(worst, Math.abs(bn.scale.x - 1), Math.abs(bn.scale.y - 1), Math.abs(bn.scale.z - 1)); } return worst; };
         // (the skin of each hand as posed now, skinned here as the GPU does: the share of its digits' skin turned inside out

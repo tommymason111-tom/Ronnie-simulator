@@ -14,7 +14,7 @@
 // Trial: Ronnie only, behind sessionStorage rs_rig = '1' (a squad.js def with `rig`).
 import * as THREE from 'three';
 import { analyseHands, DIGITS } from './handrig.js';
-import { thumbIK } from './anatomy.js';      // (each character's own hands: js/anatomy.js)
+import { thumbIK, FIST_POSE } from './anatomy.js';      // (each character's own hands: js/anatomy.js)
 
 const ss = (k) => { try { return sessionStorage.getItem(k); } catch (e) { return null; } };
 // the trial switch: rs_rig = '1' on, '0' off; otherwise a character's def says (def.rig.on)
@@ -321,20 +321,20 @@ function bindDigits(rag, rig, geo, k) {
     // (and this hand's own fist: each finger's three bends found so its tip comes down on its own palm, a finger's
     // thickness off the skin, nothing of it through the palm. The same fixed angles for every hand left long fingers in a
     // ring round air and ones bent at the knuckle in the scan (Harry, Aidan O, Noah) in hooks past the palm)
-    const fist = fistFit(h, geo);
-    rag.digits[side] = { h, piv, ax, palm: V3(h.frame.palm), along: V3(h.frame.along), across: V3(h.frame.across), wrist: V3(h.frame.wrist), HL: h.frame.HL, q: new Float32Array(60), thumbFist, restF, fist };
+    const fist = fistFit(h, geo, FIST_POSE[rig.who] && FIST_POSE[rig.who][S]);
+    rag.digits[side] = { h, piv, ax, palm: V3(h.frame.palm), along: V3(h.frame.along), across: V3(h.frame.across), wrist: V3(h.frame.wrist), HL: h.frame.HL, q: new Float32Array(60), thumbFist, restF, fist, pack: fist && fist.pack };
   }
   if (!Object.keys(rag.digits).length) rag.digits = null;
 }
 // A fist fitted to one hand (bind space; see above): per finger [knuckle, middle, end joint] degrees, or null (no palm found)
-function fistFit(h, geo) {
+function fistFit(h, geo, tune) {
   const M = h.model, nA = geo.attributes.normal, fr = h.frame, HL = fr.HL; if (!M || !nA) return null;
   const v3 = (a) => new THREE.Vector3(a[0], a[1], a[2]), n = v3(fr.palm), wr = v3(fr.wrist), acr = v3(fr.across), P = new THREE.Vector3(), N = new THREE.Vector3();
   const dom = (q) => { let bp = 0, bw = -1; for (let c = 0; c < 4; c++) if (M.pw[q * 4 + c] > bw) { bw = M.pw[q * 4 + c]; bp = M.pi[q * 4 + c]; } return bp; };
   const palm = [], pn = []; for (let q = 0; q < M.n; q++) { if (dom(q) !== 0) continue; N.fromBufferAttribute(nA, h.skin[q]); if (N.dot(n) > 0.3) { palm.push(new THREE.Vector3(M.P[q * 3], M.P[q * 3 + 1], M.P[q * 3 + 2])); pn.push(N.clone()); } }
   if (palm.length < 20) return null;
   const st = Math.max(1, Math.floor(palm.length / 800)), pal = palm.filter((x, i) => i % st === 0), pnl = pn.filter((x, i) => i % st === 0);
-  let ix = null; const out = [null], alg0 = v3(fr.along), rest = (d) => Math.atan2(d.dot(n), d.dot(alg0)) * 180 / Math.PI;
+  let ix = null; const geo4 = [], out = [null], alg0 = v3(fr.along), rest = (d) => Math.atan2(d.dot(n), d.dot(alg0)) * 180 / Math.PI;
   ['index', 'middle', 'ring', 'little'].forEach((fn, k) => { const f = h.fingers[fn], d = k + 1, mcp = v3(f.mcp), e1 = v3(f.d).normalize(), e2 = new THREE.Vector3().crossVectors(v3(f.fx), e1).normalize();
     const l1 = mcp.distanceTo(v3(f.pip)), l2 = v3(f.pip).distanceTo(v3(f.dip)), l3 = v3(f.dip).distanceTo(v3(f.tip)), ac0 = mcp.clone().sub(wr).dot(acr);
     // (the finger's thickness: its skin's distance from its line)
@@ -357,17 +357,32 @@ function fistFit(h, geo) {
       if (c < bc) { bc = c; best = [a1, a2, a3]; } }
     // (no good fit (a palm too odd under this finger to come down on): that real fist's shape as it is)
     if (!best || bc > 0.35 * r + 0.006) best = pr;
+    // (a hand set by eye where this still came out wrong (js/anatomy.js FIST_POSE): its knuckle bend from the hand's line)
+    if (tune && tune[k]) best = [tune[k][0] - rest(e1), tune[k][1], tune[k][2]];
     const ok = !!best; out.push(ok ? best : null);
     // (the thumb's place in this fist: over the first finger's middle bone, on its outside: a real fist's thumb lies
     // across it and shuts the curl from the side)
-    if (k === 0) ix = { mcp, e1, e2, l1, l2, r, fx: v3(f.fx) }; });
+    geo4[d] = { mcp, e1, e2, l1, l2, r, fx: v3(f.fx) }; if (k === 0) ix = geo4[d]; });
   // (neighbours closed alike, as a real fist's are: each finger's bends a half its own and a quarter each neighbour's)
   const sm = out.map((b, d) => { if (!b || !d) return b; const nb = [out[d - 1], out[d + 1]].filter(x => x && x !== out[0]);
     return b.map((a, j) => nb.length ? a * 0.5 + nb.reduce((t, x) => t + x[j], 0) * 0.5 / nb.length : a); });
   for (let d = 1; d < sm.length; d++) out[d] = sm[d];
-  // (worked out with the first finger as it's closed in the end (after its neighbours'), turned about its own bending axis)
-  if (ix) { const R = Math.PI / 180, [a1, a2] = out[1] || CURL_DEG.index, u = (t) => ix.e1.clone().applyAxisAngle(ix.fx, t * R);
-    out.thumbAt = ix.mcp.clone().addScaledVector(u(a1), ix.l1).addScaledVector(u(a1 + a2), ix.l2 * 0.55).addScaledVector(ix.e2, ix.r + 0.05 * HL); }
+  // (and pressed together side by side, as a real fist's fingers are: each finger turned in across the palm (before it
+  // curls, so it stays turned all the way round) until it lies against the next one, out from the middle finger (the
+  // first finger left where it is: the thumb comes down on it, and turned in it went from under the thumb). The
+  // scans' fingers are parted at the web, and curled as they were they sat apart in a row of separate sausages)
+  out.pack = [0, 0, 0, 0, 0];
+  if (out[2] && geo4[2]) { const R = Math.PI / 180, nrm = v3(fr.palm), W = new THREE.Vector3();
+    const lat = (d) => { const g = geo4[d], [a1, a2] = out[d], t = g.l1 + 0.25 * g.l2, u = (a) => g.e1.clone().applyAxisAngle(g.fx, a * R);
+      const P = g.mcp.clone().addScaledVector(u(a1), g.l1).addScaledVector(u(a1 + a2), 0.25 * g.l2); return { s: P.dot(acr), t, gd: W.crossVectors(nrm, g.e1).dot(acr) }; };
+    const L = [1, 2, 3, 4].map(d => out[d] && geo4[d] ? lat(d) : null); L.unshift(null);
+    // (only ever closed up: fingers already lying against each other (or over) are left where they are)
+    const put = (d, target, ref) => { const x = L[d]; if (!x || Math.abs(x.gd) < 0.3 || Math.abs(target - ref) >= Math.abs(x.s - ref)) return; out.pack[d] = Math.max(-0.3, Math.min(0.3, (target - x.s) / (x.t * x.gd))); };
+    const side = (d) => Math.sign(L[d].s - L[2].s) || 1;
+    if (L[3]) { const sg = side(3), t3 = L[2].s + sg * (geo4[2].r + geo4[3].r); put(3, t3, L[2].s); const r3 = out.pack[3] ? t3 : L[3].s; if (L[4]) put(4, r3 + sg * (geo4[3].r + geo4[4].r), r3); } }
+  // (worked out with the first finger as it's closed in the end (after its neighbours', and turned in against the next), turned about its own bending axis)
+  if (ix) { const R = Math.PI / 180, [a1, a2] = out[1] || CURL_DEG.index, pk = (out.pack && out.pack[1]) || 0, pn = v3(fr.palm), u = (t) => ix.e1.clone().applyAxisAngle(pn, pk).applyAxisAngle(ix.fx, t * R);
+    out.thumbAt = ix.mcp.clone().addScaledVector(u(a1), ix.l1).addScaledVector(u(a1 + a2), ix.l2 * 0.55).addScaledVector(ix.e2.clone().applyAxisAngle(pn, pk), ix.r + 0.05 * HL); }
   return out.some(x => x) ? out : null;
 }
 // A hand's fifteen joint turns (bind space, x y z w each; thumb CMC MCP IP, then each finger's MCP PIP DIP) as posed:
@@ -391,6 +406,8 @@ export function digitPose(rag, side, out) {
       // (and a finger a little straighter than its share of a fist while it's only half closed (a hand at rest bent a
       // sixth less), a fist the same: the scans' coarse fingers bent further fold their palm side's skin inside out)
       else _dq.setFromAxisAngle(D.ax[d * 3 + sg], (c > 0 ? c * (0.75 + 0.25 * Math.min(1, c)) : c) * deg[sg] * Math.PI / 180 - (sg === 0 && D.restF && !own && c > 0 ? Math.max(0, Math.min(0.26, D.restF[d])) * Math.min(1, c) : 0));
+      // (and turned in against the next finger as it closes (D.pack, above): a fist, not a row of fingers apart)
+      if (sg === 0 && d > 0 && D.pack && D.pack[d] && c > 0) _dq.multiply(_dq3.setFromAxisAngle(D.palm, D.pack[d] * smooth(Math.min(1, c))));
       // (opened, taking hold of something (js/grips.js): the fingers straight and a little back, the thumb already
       // swung round to where it'll hold)
       if (op > 0) { if (d === 0 && sg === 0) { if (g) _dq3.set(g[o], g[o + 1], g[o + 2], g[o + 3]); else _dq3.identity().slerp(D.thumbFist, -0.3); }

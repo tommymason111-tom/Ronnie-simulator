@@ -52,6 +52,14 @@ const DIG = ['thumb', 'index', 'middle', 'ring', 'pinky'];
 // the most a wrist bends (flexion/extension, radial/ulnar together) before the forearm has to roll instead (degrees)
 const WRIST_MAX = 75 * Math.PI / 180;
 
+// HANDS SET BY EYE (the owner, 2026-12-13: "fingers are still wrong"), where a fist fitted to the hand (js/rig.js fistFit)
+// still came out wrong, against a real fist: each finger's [knuckle, middle, end joint] degrees (the knuckle's from the
+// hand's own line), first finger to little, per hand. Harry: his long fingers fitted to his palm curled out past it in
+// loops; a real fist's knuckles bend less and its middle and end joints more (tucked in under the palm)
+export const FIST_POSE = {
+  harry: { L: [[80, 120, 75], [80, 120, 75], [80, 120, 75], [80, 120, 75]], R: [[80, 120, 75], [80, 120, 75], [80, 120, 75], [80, 120, 75]] },
+};
+
 // what isn't on the model: whether the forearms are bare (short sleeves) or covered to the wrist (the hands and wrist
 // joins are checked against it: tests/anatomy.test.mjs)
 export const STATIC = {
@@ -80,7 +88,10 @@ export function anatomy(rag) {
     const coarse = (i) => (rag.coarseOf ? rag.coarseOf(si.getX(i)) : si.getX(i));
     for (const S of ['L', 'R']) {
       const side = 'lArm' + S, ax = rag.handAxes[side], D = rag.digits && rag.digits[side], part = rag.parts[side], up = rag.parts['uArm' + S]; if (!ax || !part) continue;
-      const wrist = (D ? D.wrist : ax.wrist).clone(), along = (D ? D.along : ax.along).clone().normalize(), palm = (D ? D.palm : ax.palm).clone();
+      // (the wrist: the joint the hand turns about (js/ragdoll.js turns the hand's skin round handAxes' wrist), not where the
+      // hand's own analysis (js/handrig.js) starts it: 15-41mm apart on Ethan, Ben, Ian, Alfie and Connor, which put a point
+      // on a bent hand (handPoint) up to 5cm out)
+      const wrist = ax.wrist.clone(), along = (D ? D.along : ax.along).clone().normalize(), palm = (D ? D.palm : ax.palm).clone();
       palm.addScaledVector(along, -palm.dot(along)).normalize(); const across = new THREE.Vector3().crossVectors(palm, along).normalize();
       const el = part.def.a.clone(), fore = wrist.clone().sub(el), fl = fore.length(); fore.normalize();
       const li = rag.list.indexOf(part), hb = rag.handBone[side];
@@ -136,24 +147,27 @@ export function skinTone(rag) {
       // (the face: the front of the head from the chin to the brows (hair, brows, eyes and a cap's peak aren't skin-coloured
       // and are left out by the colour test; stubble and shadows by taking the lighter middle of what's left))
       const hd = rag.parts.head.def, hy0 = hd.a.y, hh = (hd.b ? hd.b.y : hy0 + 0.25) - hy0, fy0 = hy0 + 0.08 * hh, fy1 = hy0 + 0.6 * hh, fz = hd.a.z;
-      const face = [], hand = [], legs = [], lw = new Float32Array(pos.count), w = new Float32Array(pos.count), v = new THREE.Vector3(), u = new THREE.Vector3(), HN = [];
+      const face = [], hand = [], legs = [], palm = [], fing = [], pw = new Float32Array(pos.count), lw = new Float32Array(pos.count), w = new Float32Array(pos.count), v = new THREE.Vector3(), u = new THREE.Vector3(), HN = [];
       for (const S of ['L', 'R']) { const side = 'lArm' + S, D = rag.digits && rag.digits[side], ax = rag.handAxes && rag.handAxes[side]; if (D || ax) HN.push({ wr: (D ? D.wrist : ax.wrist), al: (D ? D.along : ax.along).clone().normalize(), pa: (D ? D.palm : ax.palm).clone().normalize(), HL: D ? D.HL : 0.18 }); }
+      // (the fingers' bones: a palm's tone is its own, the fingers' skin is left as it is)
+      const DG = new Set(); for (const S of ['L', 'R']) { const D = rag.digits && rag.digits['lArm' + S]; if (D) for (const k in D.h.roles) DG.add(D.h.roles[k]); }
       const n = new THREE.Vector3();
-      const reg = new Uint8Array(pos.count);      // (1 the face, 2 the back of a hand, 3 a leg)
+      const reg = new Uint8Array(pos.count);      // (1 the face, 2 the back of a hand, 3 a leg, 4 a palm, 5 a finger's underside)
       for (let i = 0; i < pos.count; i++) {
         // (the arm's share of this point of skin: its skin weights on the arm's bones, so the change eases in over the
         // shoulder and never stops at a line)
         let a = 0, l = 0; for (let k = 0; k < 4; k++) { const wk = sw.getComponent(i, k); if (!(wk > 0)) continue; const j = si.getComponent(i, k); if (isArm(j)) a += wk; else if (isLeg(j)) l += wk; } w[i] = a; lw[i] = l;
         if (l > 0.9) { reg[i] = 3; continue; }
         if (coarse(si.getX(i)) === head && sw.getX(i) > 0.8 && nrm.getZ(i) > 0.3) { const y = pos.getY(i); if (y > fy0 && y < fy1 && pos.getZ(i) > fz) reg[i] = 1; continue; }
-        if (a > 0.9) { v.fromBufferAttribute(pos, i); for (const H of HN) { const t = u.copy(v).sub(H.wr).dot(H.al); if (t > 0.01 && t < H.HL && v.distanceTo(H.wr) < H.HL && n.fromBufferAttribute(nrm, i).dot(H.pa) < -0.3) { reg[i] = 2; break; } } }      // (the back of the hand: palms are lighter)
+        if (a > 0.9) { v.fromBufferAttribute(pos, i); for (const H of HN) { const t = u.copy(v).sub(H.wr).dot(H.al); if (t > 0.01 && t < H.HL && v.distanceTo(H.wr) < H.HL && (n.fromBufferAttribute(nrm, i).dot(H.pa) < -0.3 || n.dot(H.pa) > 0.3)) { let fs = 0; for (let k = 0; k < 4; k++) if (DG.has(si.getComponent(i, k))) fs += sw.getComponent(i, k);
+          reg[i] = n.dot(H.pa) < 0 ? 2 : fs > 0.7 ? 5 : 4; if (reg[i] === 4) pw[i] = Math.min(1, (n.dot(H.pa) - 0.1) / 0.4) * Math.max(0, 1 - 1.5 * fs); break; } } }      // (the back of the hand: palms are lighter)
       }
       // (the texture over each triangle of those, not only at its corners: a face has few corners and many texels)
       const ix = geo.index, nt = ix ? ix.count / 3 : pos.count / 3, BC = [[1 / 3, 1 / 3], [0.6, 0.2], [0.2, 0.6], [0.2, 0.2], [0.45, 0.45], [0.1, 0.45], [0.45, 0.1]];
       for (let t = 0; t < nt; t++) {
         const a0 = ix ? ix.getX(t * 3) : t * 3, a1 = ix ? ix.getX(t * 3 + 1) : t * 3 + 1, a2 = ix ? ix.getX(t * 3 + 2) : t * 3 + 2, R = reg[a0] || reg[a1]; if (!R || (reg[a0] === R) + (reg[a1] === R) + (reg[a2] === R) < 2) continue;
         for (const [b1, b2] of BC) { const b0 = 1 - b1 - b2, uu = uv.getX(a0) * b0 + uv.getX(a1) * b1 + uv.getX(a2) * b2, vv = uv.getY(a0) * b0 + uv.getY(a1) * b1 + uv.getY(a2) * b2;
-          const c0 = texAt(uu, vv); if (skinLike(c0[0], c0[1], c0[2])) (R === 1 ? face : R === 2 ? hand : legs).push(c0); }
+          const c0 = texAt(uu, vv); if (skinLike(c0[0], c0[1], c0[2])) (R === 1 ? face : R === 2 ? hand : R === 4 ? palm : R === 5 ? fing : legs).push(c0); }
       }
       const F = skinStat(face), Hd = skinStat(hand);
       if (F && Hd) {
@@ -168,7 +182,11 @@ export function skinTone(rag) {
         const Lg = near.length >= 150 && near.length >= 0.5 * legs.length ? skinStat(near) : null, lrL = Lg ? lum(F) / Math.max(1e-4, lum(Lg)) : 1, lkL = Math.min(1.15, Math.max(0.87, lrL));
         const gainL = Lg ? F.map((x, k) => Math.min(1.25, Math.max(0.8, x / Math.max(1e-4, Lg[k]) / lrL)) * lkL) : null;
         if (gainL) for (let i = 0; i < w.length; i++) if (lw[i] > 0 && !(w[i] > 0)) w[i] = -lw[i];
-        T = { face: F, hand: Hd, leg: Lg, gain, gainL, n: [face.length, hand.length, legs.length] };
+        // (and a palm baked darker than the rest of its hand (Ronnie's: brown under pale fingers), brought to it, its points
+        // carrying 1 + their palm's share (the palm's facing, eased in round the side of the hand and up into the fingers))
+        const Pm = skinStat(palm), Fg = skinStat(fing), Tg = Fg && lum(Fg) > lum(Hd) ? Fg : Hd, lrP = Pm ? lum(Tg) / Math.max(1e-4, lum(Pm)) : 1, gainP = lrP > 1.12 ? Tg.map((x, k) => Math.min(1.8, Math.max(0.8, x / Math.max(1e-4, Pm[k])))) : null;
+        if (gainP) for (let i = 0; i < w.length; i++) if (pw[i] > 0 && w[i] > 0.9) w[i] = 1 + pw[i];
+        T = { face: F, hand: Hd, leg: Lg, palm: Pm, fingers: Fg, gain, gainL, gainP, n: [face.length, hand.length, legs.length, palm.length, fing.length] };
         geo.setAttribute('aTone', new THREE.BufferAttribute(w, 1));
       }
     }
