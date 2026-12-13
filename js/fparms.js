@@ -19,6 +19,7 @@ import { modelFor } from './rig.js';
 import { SQUAD } from './squad.js';
 import { TOMMY_DEF } from './tommy.js';
 import { fitGrip, surfaceOf } from './grips.js';
+import { anatomy, poseHand } from './anatomy.js';
 
 const ss = (k) => { try { return sessionStorage.getItem(k); } catch (e) { return null; } };
 export const FP_OFF = ss('rs_fparms') === '0';      // (sessionStorage rs_fparms = '0': the old view models, for comparing)
@@ -132,14 +133,18 @@ class Body {
     const hd = rag.parts.head.def, kH = rag.height / 1.68;
     this.eye = new THREE.Vector3(0, hd.b.y - 0.12 * kH, hd.a.z + 0.085 * kH);
     // each arm: the shoulder, elbow and wrist in the bind, their lengths and the elbow's hinge
-    this.arm = {};
+    // (the hands' own measures from js/anatomy.js, as every other system reads them: the fingers' way and the palm. The
+    // wrist is the rig's own joint (handAxes), the point ragdoll.js turns the hand about, so the arm ends where the hand
+    // turns: anatomy's hands[S].wrist is the scan's (js/handrig.js), 15-41mm across the wrist from it on Ethan, Ben, Ian,
+    // Alfie and Connor)
+    this.arm = {}; const an = anatomy(rag);
     for (const S of ['L', 'R']) {
       const U = rag.parts['uArm' + S].def, F = rag.parts['lArm' + S].def, ax = rag.handAxes['lArm' + S];
       const sh = U.a.clone(), el = F.a.clone(), wr = ax.wrist.clone(), u0 = el.clone().sub(sh).normalize(), f0 = wr.clone().sub(el).normalize();
       let h0 = new THREE.Vector3().crossVectors(u0, f0);
       if (u0.angleTo(f0) < 0.45 || h0.lengthSq() < 1e-6) { const fw = new THREE.Vector3(0, 0, 1); fw.addScaledVector(u0, -fw.dot(u0)).normalize(); h0.crossVectors(u0, fw); }
       h0.normalize();
-      this.arm[S] = { sh, el, wr, u0, f0, h0, Lu: sh.distanceTo(el), Lf: el.distanceTo(wr), U, F, ax, side: 'lArm' + S, hc: rag.handC['lArm' + S].clone(), reach: 0, miss: 0 };
+      this.arm[S] = { sh, el, wr, u0, f0, h0, Lu: sh.distanceTo(el), Lf: el.distanceTo(wr), U, F, ax, H: an && an.hands[S], side: 'lArm' + S, hc: rag.handC['lArm' + S].clone(), reach: 0, miss: 0 };
     }
     // (the hands' own shape, in a few numbers: a kept fit is only for these hands)
     const D = rag.digits || {}; this.sig = hashStr([mf.url, ...['L', 'R'].flatMap(S => { const A = this.arm[S], d = D[SIDE[S]]; return [A.Lu, A.Lf, ...A.wr.toArray(), ...A.hc.toArray(), d ? d.HL || 0 : 0]; })].map(v => typeof v === 'number' ? r4(v) : v).join(','));
@@ -243,7 +248,7 @@ export class FPArms {
   fitted(S, grip) { return FITS.has(this.ch + '|' + S + '|' + grip.key); }
   // this frame, the hand on this side holds:
   //   { obj, grip }: a thing (its matrix this frame) and its grip (makeGrip below), or
-  //   { at: Matrix4 } the hand's own move (bind -> camera space), with { curl } or { fc: [5 curls] }
+  //   { at: Matrix4 } the hand's own move (bind -> camera space), with { curl }, { fc: [5 curls] } or { shape: 'point' }
   hold(S, w) { this.want[S] = w; }
   stance(st) { this.want.stance = st; }      // (this frame: { blade, lean } radians: the chest turned and leant)
   // (this frame: the body moved this far from where your eyes put it, camera space: forward is -z)
@@ -313,14 +318,17 @@ export class FPArms {
     // ends, on the far side from your eye (down, under what the hand holds): seen from your eye the upper arm and the
     // forearm then make one straight line, never a kink, however bent the elbow is. Unless the wrist would bend too far
     // for it: then as far round as keeps the wrist in its range (the hand's turn is the hold's; how the arm brings it
-    // there is what makes it look natural). Followed at most 4 radians a second, so it moves on smoothly, never jumps)
+    // there is what makes it look natural). Followed at most 4 radians a second, so it moves on smoothly, never jumps.
+    // A forearm rolled past 80 degrees costs as much as a wrist bent past 43 (a real arm turns at the shoulder instead:
+    // the elbow swung down): a gun's right forearm was wrung round 110-150 degrees, flattened, its elbow stuck out to the
+    // side, till 2.31.390. The wrist's kept clear of its limit (69 degrees at most), so a sway or a kick never takes it over)
     const sd = _sS.crossVectors(dn, perp), at = (th, out) => out.copy(sh).addScaledVector(dn, a).addScaledVector(perp, hh * Math.cos(th)).addScaledVector(sd, hh * Math.sin(th));
     let tE = 0; if (b.eyeB) { const ey = _sh.copy(sh).addScaledVector(dn, a).sub(b.eyeB); ey.addScaledVector(dn, -ey.dot(dn)); if (ey.lengthSq() > 1e-6) tE = THREE.MathUtils.clamp(Math.atan2(ey.dot(sd), ey.dot(perp)), -1.2, 1.2); }
     A.tE = tE;
     const bend = (th) => { at(th, _sE); _su.subVectors(_sE, sh).normalize(); _sf.subVectors(Wc, _sE).normalize(); _sh.crossVectors(_su, _sf); if (_sh.lengthSq() < 1e-5) _sh.crossVectors(perp, _su); _sh.normalize();
       const q0 = frameTurn(A.f0, A.h0, _sf, _sh, _sq).invert().multiply(Rh), dd = q0.x * A.f0.x + q0.y * A.f0.y + q0.z * A.f0.z, tw = _sq2.set(A.f0.x * dd, A.f0.y * dd, A.f0.z * dd, q0.w).normalize();
       let g = 2 * Math.atan2(Math.hypot(tw.x, tw.y, tw.z), tw.w); if (dd < 0) g = -g; while (g > Math.PI) g -= 2 * Math.PI; while (g < -Math.PI) g += 2 * Math.PI;
-      const wq = _sq2.setFromAxisAngle(A.f0, THREE.MathUtils.clamp(g, -2.4, 2.4)).invert().multiply(q0); return 0.6 * Math.abs(th - tE) + 4 * Math.max(0, 2 * Math.acos(Math.min(1, Math.abs(wq.w))) - 0.75); };
+      const wq = _sq2.setFromAxisAngle(A.f0, THREE.MathUtils.clamp(g, -2.4, 2.4)).invert().multiply(q0); const wb = 2 * Math.acos(Math.min(1, Math.abs(wq.w))); return 0.6 * Math.abs(th - tE) + 4 * Math.max(0, wb - 0.75) + 20 * Math.max(0, wb - 1.2) + 4 * Math.max(0, Math.abs(g) - 1.4); };
     let th = A.swv ?? tE;
     if (hh > 0.005) { const t0 = th; let lo = Math.max(-1.2, t0 - 0.3), hi = Math.min(1.2, t0 + 0.3);
       for (let i = 0; i < 6; i++) { const m1 = lo + (hi - lo) * 0.382, m2 = lo + (hi - lo) * 0.618; if (bend(m1) < bend(m2)) hi = m2; else lo = m1; }
@@ -344,20 +352,23 @@ export class FPArms {
     const gw = w.gw ?? 1;
     if (w.fit && gw > 0) { hp.grip = w.fit.q; hp.gw = hp.gw && hp.gw.length === 5 ? hp.gw.fill(gw) : new Float32Array(5).fill(gw); hp.open = 0; }
     else { hp.grip = null; hp.gw = null; hp.open = 0; }
-    if (w.fc) hp.fc = w.fc; else { hp.fc = null; hp.curl = w.curl ?? 0.35; hp.mid = hp.curl; }
+    // (w.shape: one of the hand shapes every character makes (js/anatomy.js HAND_SHAPES: 'point', 'grip'...), through
+    // anatomy's poseHand, so a shape's fixed once for everyone, first person too; its wrist turn is the arm's, above)
+    if (w.shape) { hp.fc = hp.fpFc || (hp.fpFc = new Float32Array(5)); poseHand(rag, A.side, w.shape, w.sw ?? 1); hp.q.copy(wq); }
+    else if (w.fc) hp.fc = w.fc; else { hp.fc = null; hp.curl = w.curl ?? 0.35; hp.mid = hp.curl; }
   }
   // where the hand goes (its move: bind -> the body's frame, as the rig's hand bone moves), from what it holds
   handMove(b, S, w, gInv) {
     if (w.at) return _m2.multiplyMatrices(gInv, w.at);
     // (part way between two holds: a fitted grip and a hand put somewhere, say, as a reload's hand leaves the gun's front)
     if (w.mix) { const k = THREE.MathUtils.clamp(w.mix.k, 0, 1), A = this.handMove(b, S, w.mix.a, gInv), Am = A && A.clone(), B = this.handMove(b, S, w.mix.b, gInv); if (!Am) return B; if (!B) return Am;
-      w.fit = w.mix.a.fit || w.mix.b.fit; w.gw = w.fit ? (w.mix.a.fit ? 1 - k : k) : 0; w.curl = (w.mix.a.curl ?? 0.4) * (1 - k) + (w.mix.b.curl ?? 0.4) * k; if (k < 0.5 && w.mix.a.fc) w.fc = w.mix.a.fc; else if (k >= 0.5 && w.mix.b.fc) w.fc = w.mix.b.fc;
+      w.fit = w.mix.a.fit || w.mix.b.fit; w.gw = w.fit ? (w.mix.a.fit ? 1 - k : k) : 0; w.curl = (w.mix.a.curl ?? 0.4) * (1 - k) + (w.mix.b.curl ?? 0.4) * k; if (k < 0.5 && w.mix.a.fc) w.fc = w.mix.a.fc; else if (k >= 0.5 && w.mix.b.fc) w.fc = w.mix.b.fc; const sm = k < 0.5 ? w.mix.a.shape : w.mix.b.shape; if (sm) w.shape = sm;
       // (the palm's middle goes straight from one to the other as the hand turns: not the moves' own origins, far off in
       // the bind pose, which swung the palm round a wide arc, 35cm off for a frame or two, 2.31.375)
       const hc = b.arm[S].hc; _v.copy(hc).applyMatrix4(Am).lerp(_v2.copy(hc).applyMatrix4(B), k); Am.decompose(_v3, _q, _s); B.decompose(_v3, _q2, _s); _q.slerp(_q2, k);
       return Am.compose(_v.sub(_v3.copy(hc).applyQuaternion(_q)), _q, _s.set(1, 1, 1)); }
     // (a hand put somewhere: the palm's middle at pos, the fingers along `along` and the palm facing `palm`, camera space)
-    if (w.pos) { const A = b.arm[S], D = b.rag.digits && b.rag.digits[A.side], al0 = D ? D.along : A.ax.along, pa0 = D ? D.palm : A.ax.palm, cw = this.camera.matrixWorld;
+    if (w.pos) { const A = b.arm[S], D = b.rag.digits && b.rag.digits[A.side], al0 = A.H ? A.H.along : D ? D.along : A.ax.along, pa0 = A.H ? A.H.palm : D ? D.palm : A.ax.palm, cw = this.camera.matrixWorld;
       _v.copy(w.pos).applyMatrix4(cw).applyMatrix4(gInv); _v2.copy(w.along).transformDirection(cw).transformDirection(gInv); _v3.copy(w.palm).transformDirection(cw).transformDirection(gInv);
       // (w.grip: the fingers as that grip, fitted, has them on its thing (gw of the way), once it's fitted: never fitted here)
       if (w.grip && (w.gw ?? 1) > 0) { const f = FITS.get(this.ch + '|' + S + '|' + w.grip.key); if (f) w.fit = f; }

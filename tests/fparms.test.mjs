@@ -12,7 +12,7 @@
 import { launch, newPage, startGame, checker } from './lib/game.mjs';
 
 const GUNS = (process.env.FP_GUNS || 'ketchup,brown,mustard,cheese,beans,monstor,baguette,sausage,gravy,scotch,rpg,flamer,xbow').split(',');      // (every gun)
-const HOLD_MM = 6, STILL_MM = 3, JOINT_MM = 2, WRIST = 1.31, KINK = 45, PISTOLS = ['ketchup', 'brown', 'mustard'];      // (radians: 75 degrees, the most a wrist bends)
+const HOLD_MM = 6, STILL_MM = 3, JOINT_MM = 2, WRIST = 1.31, ROLL_OK = 1.42, WRIST_FULL = 1.15, KINK = 45, PISTOLS = ['ketchup', 'brown', 'mustard'];      // (radians: 75 degrees, the most a wrist bends)
 
 // (in the page) wait for the arms and their grips, put the round live and hand over a gun
 const setup = async (p) => {
@@ -63,7 +63,7 @@ export default async function () {
       const r = await p.evaluate(([gun, M]) => { const s = RS.director.snd; s.giveGun(gun, undefined, undefined, true); s.my.drawEnd = 0; s.my.adsK = 0; s.my.ads = false; RS.sim(0.5, 1 / 30);
         return (0, eval)('(' + M + ')')(); }, [gun, MEASURE.toString()]);
       if (!r.R) { C.ok(false, `${gun}: no first-person arms (${JSON.stringify(r)})`); continue; }
-      console.log(`  ${gun}: reach L ${r.L.reach.toFixed(2)} R ${r.R.reach.toFixed(2)}, left arm roll ${(r.L.roll * 57.3).toFixed(0)} kink ${r.L.kink.toFixed(0)} deg${r.L.elbowOn ? '' : ' (elbow off the screen)'}, elbow gaps ${r.L.elbowGap.toFixed(1)}/${r.R.elbowGap.toFixed(1)}mm, wrist gaps ${r.L.wristGap.toFixed(1)}/${r.R.wristGap.toFixed(1)}mm, gun on screen ${r.box}, buttons from ${r.btnTop}`);
+      console.log(`  ${gun}: reach L ${r.L.reach.toFixed(2)} R ${r.R.reach.toFixed(2)}, left arm roll ${(r.L.roll * 57.3).toFixed(0)} kink ${r.L.kink.toFixed(0)} deg${r.L.elbowOn ? '' : ' (elbow off the screen)'}, right arm roll ${(r.R.roll * 57.3).toFixed(0)} wrist ${(r.R.wrist * 57.3).toFixed(0)} deg, elbow gaps ${r.L.elbowGap.toFixed(1)}/${r.R.elbowGap.toFixed(1)}mm, wrist gaps ${r.L.wristGap.toFixed(1)}/${r.R.wristGap.toFixed(1)}mm, gun on screen ${r.box}, buttons from ${r.btnTop}`);
       C.ok(r.fpOn && r.vis, `${gun}: the gun isn't in your own arms (fpOn ${r.fpOn}, shown ${r.vis})`);
       for (const S of ['L', 'R']) {
         C.ok(r[S].miss < 0.002, `${gun}: your ${S === 'L' ? 'left' : 'right'} hand can't reach its grip (${(r[S].miss * 1000).toFixed(0)}mm short: sndguns.js fpHip, fpReach)`);
@@ -73,6 +73,10 @@ export default async function () {
       // (the other arm comes in long and straight, like a pistol's, its skin never wrung: the owner, 2.31.363's long guns'
       // left forearms came in flat from the side, rolled 145 degrees, kinked at the elbow on the screen)
       if (!PISTOLS.includes(gun)) C.ok(Math.abs(r.L.roll) <= 1.2 && (!r.L.elbowOn || r.L.kink <= KINK), `${gun}: the left arm's rolled ${(r.L.roll * 57.3).toFixed(0)} degrees, bent ${r.L.kink.toFixed(0)} degrees on the screen (sndguns.js fpGrips, fparms.js arm)`);
+      // (the right forearm not wrung round: the elbow swung down instead, as a real arm turns at the shoulder, till it's
+      // rolled no more than 80 degrees or the wrist's bent as far as it's let (66+): fparms.js arm. Till 2.31.390 the elbow
+      // stuck out sideways and the forearm was wrung 110-130 degrees with the wrist at 45-55)
+      C.ok(Math.abs(r.R.roll) <= ROLL_OK || r.R.wrist >= WRIST_FULL, `${gun}: the right forearm's rolled ${(r.R.roll * 57.3).toFixed(0)} degrees with the wrist only bent ${(r.R.wrist * 57.3).toFixed(0)} (wrung: fparms.js arm, the elbow's swing)`);
       C.ok(r.box[1] < r.btnTop - 0.03, `${gun}: the gun's not above the buttons (its top at ${r.box[1]} of the screen, the buttons from ${r.btnTop})`);
       C.ok(r.mid === 0, `${gun}: the gun covers the crosshair (${r.mid} of its points in the middle of the screen)`);
     }
@@ -118,6 +122,18 @@ export default async function () {
       C.ok(r.held >= 5 && r.far <= 0.06, `${gun}: reloading, the round was ${(r.far * 1000).toFixed(0)}mm off the hand loading it (${r.held} frames: fparms.js carry, sndguns.js fpLoadPull)`);
       C.ok(r.jump <= 0.1, `${gun}: reloading, the left hand jumped ${(r.jump * 1000).toFixed(0)}mm in a frame at 60fps (sndguns.js fpHands: jumps eased; fparms.js handMove: a mix by the palm)`);
     }
+    // ---- planting: a finger on the keypad, the character's own pointing hand (js/anatomy.js HAND_SHAPES.point, through
+    // poseHand, as everyone's emotes point), and the hands measured as anatomy measures them (fparms.js reads anatomy(rag))
+    { const r = await p.evaluate(async () => { const s = RS.director.snd, P = RS.player, F = RS.fpArms, A = await import('./js/anatomy.js'); s.giveGun('ketchup', undefined, undefined, true);
+        s.endAct = () => {}; s.actWhat = () => ({ k: 'plant', s: 0 }); s.actHeld = true; s.my.act = { k: 'plant', s: 0, t0: s.clock, T: 1000, x: P.head.x, z: P.head.z };
+        for (let i = 0; i < 40; i++) { if (s.my.act) s.my.act.t0 = s.clock - 0.5; RS.sim(1 / 30); }
+        const B = F.body, hp = B.rag.handPose.lArmR, an = A.anatomy(B.rag), pt = A.HAND_SHAPES.point, want = [pt.thumb, pt.index, pt.middle, pt.ring, pt.pinky];
+        const out = { put: s.vmPut || 0, fc: hp.fc ? Array.from(hp.fc) : null, want, missR: B.arm.R.miss, missL: B.arm.L.miss, wa: B.arm.R.wa || 0, anat: !!an && B.arm.R.H === an.hands.R && B.arm.L.H === an.hands.L };
+        delete s.endAct; delete s.actWhat; s.my.act = null; for (let i = 0; i < 20; i++) RS.sim(1 / 30); return out; });
+      console.log(`  planting: right hand's curls ${r.fc && r.fc.map(v => v.toFixed(2))} (anatomy's point ${r.want}), misses R ${(r.missR * 1000).toFixed(0)} L ${(r.missL * 1000).toFixed(0)}mm, wrist ${(r.wa * 57.3).toFixed(0)} degrees`);
+      C.ok(r.put > 0.9 && r.fc && r.fc.every((v, i) => Math.abs(v - r.want[i]) < 1e-3), `planting: the keypad finger isn't the character's own pointing hand (anatomy.js HAND_SHAPES.point): ${r.fc}`);
+      C.ok(r.anat, 'first person: the hands not measured as js/anatomy.js measures them (fparms.js: anatomy(rag).hands)');
+      C.ok(r.missR < 0.002 && r.missL < HOLD_MM / 1000 && r.wa <= WRIST, `planting: a hand off the bomb (R ${(r.missR * 1000).toFixed(0)}mm, L ${(r.missL * 1000).toFixed(0)}mm) or the wrist bent ${(r.wa * 57.3).toFixed(0)} degrees`); }
     C.ok(!p.errors.length, 'page errors: ' + [...new Set(p.errors)].slice(0, 3).join(' | '));
     await p.close();
     // ---- someone else (Chloe), on a wide screen
@@ -127,13 +143,15 @@ export default async function () {
     // (a long gun there held as far out as on a phone, so it's no bigger on the screen: your body's as far forward as the
     // wide screen's shorter lens keeps your shoulders out of the picture (sndguns.js fpStance). Till 2.31.387 your arms
     // pulled it in to 30-40cm, where it filled the bottom right and its back end and your right hand were off the screen)
-    for (const gun of ['cheese', 'monstor', 'beans']) {
+    for (const gun of ['cheese', 'monstor', 'beans', 'ketchup']) {
       const r = await q.evaluate(([gun, M]) => { const s = RS.director.snd; s.giveGun(gun, undefined, undefined, true); s.my.drawEnd = 0; s.my.adsK = 0; s.my.ads = false; RS.sim(0.5, 1 / 30); return (0, eval)('(' + M + ')')(); }, [gun, MEASURE.toString()]);
-      console.log(`  chloe, 1280x720, ${gun}: arms ${r.bodyCh}, reach L ${r.L && r.L.reach.toFixed(2)} R ${r.R && r.R.reach.toFixed(2)}, held ${(r.d * 100).toFixed(0)}cm out, gun on screen ${r.box}`);
+      console.log(`  chloe, 1280x720, ${gun}: arms ${r.bodyCh}, reach L ${r.L && r.L.reach.toFixed(2)} R ${r.R && r.R.reach.toFixed(2)}, held ${(r.d * 100).toFixed(0)}cm out, gun on screen ${r.box}, right forearm rolled ${r.R && (r.R.roll * 57.3).toFixed(0)} degrees, wrist ${r.R && (r.R.wrist * 57.3).toFixed(0)}`);
       C.ok(r.fpOn && r.bodyCh === 'chloe', `as Chloe, the arms are ${r.bodyCh}'s (fpOn ${r.fpOn})`);
       C.ok(r.L && r.L.miss < 0.002 && r.R.miss < 0.002, `as Chloe on a wide screen, a hand can't reach its grip (${gun}): ${JSON.stringify(r.L)} ${JSON.stringify(r.R)}`);
       C.ok(r.mid === 0 && r.box[0] > 0.5, `on a wide screen the ${gun}'s not in the bottom right, off the crosshair: ${r.box} (${r.mid} in the middle)`);
-      C.ok(r.d >= 0.41, `on a wide screen the ${gun}'s held only ${(r.d * 100).toFixed(0)}cm out: too big on the screen (sndguns.js fpStance, fpReach)`);
+      if (!PISTOLS.includes(gun)) C.ok(r.d >= 0.41, `on a wide screen the ${gun}'s held only ${(r.d * 100).toFixed(0)}cm out: too big on the screen (sndguns.js fpStance, fpReach)`);
+      // (the right forearm not wrung round past what a forearm turns: the elbow swung down instead, fparms.js arm)
+      C.ok(r.R && (Math.abs(r.R.roll) <= ROLL_OK || r.R.wrist >= WRIST_FULL) && r.R.wrist <= 1.25, `on a wide screen the ${gun}'s right forearm is rolled ${r.R && (r.R.roll * 57.3).toFixed(0)} degrees, the wrist bent ${r.R && (r.R.wrist * 57.3).toFixed(0)} (fparms.js arm: the elbow's swing)`);
     }
     { const r = await q.evaluate(([M]) => { const s = RS.director.snd, m = (0, eval)('(' + M + ')'); s.giveGun('cheese', undefined, undefined, true); s.my.drawEnd = 0; RS.sim(0.4, 1 / 30);
         s.my.mag = 0; s.my.reserve = Math.max(s.my.reserve || 0, 60); s.doReload(true); let miss = 0, n = 0, on = 0;

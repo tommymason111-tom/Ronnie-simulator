@@ -571,7 +571,7 @@ export const GUNSYS = {
     if (A.visible && this.vmPut > 0.5) {      // (planting: a finger on the keypad, the other hand holding the bomb's side)
       A.updateMatrix(); const am = new THREE.Matrix4().multiplyMatrices(vm.matrix, A.matrix), aq = new THREE.Quaternion().setFromRotationMatrix(am);
       const k = U.aH.position.clone().applyMatrix4(am), b = U.bomb.position.clone().add(new THREE.Vector3(-0.13, 0.02, 0.02)).applyMatrix4(am);
-      fpArms.hold('R', { pos: k.add(new THREE.Vector3(0, 0.02, 0.05).applyQuaternion(aq)), along: new THREE.Vector3(0, -0.35, -1).applyQuaternion(aq).normalize(), palm: new THREE.Vector3(0, -1, 0.2).applyQuaternion(aq).normalize(), fc: [0.5, 0.05, 0.75, 0.85, 0.9], on: true });
+      fpArms.hold('R', { pos: k.add(new THREE.Vector3(0, 0.02, 0.05).applyQuaternion(aq)), along: new THREE.Vector3(0, -0.35, -1).applyQuaternion(aq).normalize(), palm: new THREE.Vector3(0, -1, 0.2).applyQuaternion(aq).normalize(), shape: 'point', on: true });
       fpArms.hold('L', { pos: b, along: new THREE.Vector3(0.2, 0, -1).applyQuaternion(aq).normalize(), palm: new THREE.Vector3(1, 0, 0).applyQuaternion(aq).normalize(), curl: 0.45, on: true });
       return;
     }
