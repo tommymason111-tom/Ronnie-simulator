@@ -134,7 +134,7 @@ export const RONNIE_LINES = {
   'prophunt.hit': ['Ow! Furniture has feelings!', 'Who shoots a barrel? Rude.'],
   'prophunt.found': ['Found me? It was the belly, wasn\'t it?'],
   // ---- SEARCH & DESTROY
-  'snd.buy': ['I\'ll take the big gun. And a sausage roll.', 'Shopping! Best bit. Can I buy pies?', 'Armour? Got plenty. It\'s called belly.'],
+  'snd.buy': ['I\'ll take the big gun. And a sausage roll.', 'Shopping! Best bit. Can I buy pies?'],
   'snd.plant': ['The bomb is down! Run!', 'Bomb\'s planted. Nobody breathe.'],
   'snd.defuse': ['Bomb defused! Pass the biscuits.'],
   'snd.kill': ['Got him! Pass the ketchup!', 'Should\'ve had a bigger breakfast, mate.', 'One down! I\'m on fire. Like a kebab spit.'],
