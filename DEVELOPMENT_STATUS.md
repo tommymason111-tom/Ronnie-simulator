@@ -25,8 +25,10 @@ The master task list. Kept by the chief-of-staff session; agents report to it an
 
 - **FP arms (paused, 2.31.375):** straight left arm on every two-handed gun; minigun hands; RPG/crossbow reload hold their own round; no hand jumps. Left: Whole Squad food hand, Prop Hunt seeker gun, Run the Pub plate, smaller long guns on PC, read anatomy hands directly, right forearm twist. fparms.test not re-run after the last rebase.
 
+- **Queued (2026-12-13, max 3 agents):** 1) a clip of the first-step jolt for the owner + the walk-then-plant arm flick (third person); 2) UI §9 consistent visual style (the rest of the brief is lost); 3) a leaderboard of stats per username (server change needs the owner's OK before deploy).
+
 ## Awaiting the owner
-- First-step jolt on other players: keep (less lag) or ease the body's start (smoother, a touch more lag)?
+- First-step jolt: the owner wants to see it first (queued clip).
 - Nothing. (Dropped by the owner 2026-12-08: the Connor skin test, Lewis's shirt slit, Ian's BBQ title, mode locks.) Server deploys always need the owner's OK.
 
 ## Done (2026-12-08)
