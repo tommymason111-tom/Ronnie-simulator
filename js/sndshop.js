@@ -9,7 +9,7 @@
 // again makes nothing new. Drag to turn it (the turning stops while you do and comes back gently after), pinch or the
 // mouse wheel to zoom, RESET to put it back.
 import * as THREE from 'three';
-import { gunPreview, foodGuns, falloff, GUNS } from './sndkit.js';
+import { gunPreview, foodGuns, falloff, GUNS, HP, BLAST, blastKind } from './sndkit.js';
 import { envMaps } from './quality.js';
 
 // THE ONE PREVIEW HOOK: the model the shop shows for a gun: the weapons' own asset system's preview (sndkit.js gunPreview:
@@ -238,7 +238,7 @@ export const SHOP = {
 export function gunRange(G) {
   if (G.proj) return G.range; let r = 0; for (let d = 0; d <= G.range; d += 0.5) { if (falloff(G, d) >= 0.5) r = d; else break; } return Math.round(r);
 }
-const dmgOf = (G) => G.proj && G.proj.sdmg ? G.proj.sdmg : G.dmg * G.pellets;
+const dmgOf = (G) => blastKind(G) ? HP : G.dmg * G.pellets;      // (a rocket or a grenade on you: a kill, sndkit BLAST)
 let TOP = null;
 const tops = () => TOP || (TOP = { dmg: Math.max(...GUNS.map(dmgOf)), rpm: Math.max(...GUNS.map(G => 60 / G.rate)), rng: Math.max(...GUNS.map(gunRange)), mag: Math.max(...GUNS.map(G => G.mag)), mv0: Math.min(...GUNS.map(G => G.move)), mv1: Math.max(...GUNS.map(G => G.move)) });
 export function gunSheet(G) {
@@ -258,7 +258,7 @@ export function gunTraits(G) {
   const t = [];
   if (G.kind && G.kind !== G.type) t.push(G.kind);
   if (G.modes && G.modes.length) t.push(G.modes.map(m => m.toUpperCase()).join(' / '));
-  if (G.proj && G.proj.sdmg) t.push(`BLAST ${G.proj.splash} m`); if (G.proj && G.proj.bolt) t.push('BOLT ON AN ARC');
+  const B = BLAST[blastKind(G)]; if (B) t.push(`KILLS WITHIN ${B.kill} m`, `BLAST ${B.r} m`); if (G.proj && G.proj.bolt) t.push('BOLT ON AN ARC');
   if (G.flame) t.push('FLAME SPRAY'); if (G.scope) t.push('SCOPE');
   t.push(`RELOAD ${G.reload}s${G.rtype === 'shell' && G.mag > 1 ? ' EACH' : ''}`);
   return t;

@@ -28,18 +28,19 @@ import { roomNum, inRoom, optNum } from './roomopts.js';
 import { SQUAD } from './squad.js';
 import { vcLambert } from './geo.js';
 import { orbitEye } from './imposter.js';
-import { HP, GUNS, GUN, PRIMARIES, SIDEARMS, effRange, FREE_GUN, PICKS, PICK_KINDS, MAPS, pickModel, plinthGeo, bombGeo, bombLightGeo, bombFace, BOMB_FACE, siteTexture, newGun, falloff, maxHit, money, TEAMS, SDW, foodGuns, laptopGeo, laptopScreen, LAPTOP_LID } from './sndkit.js';
+import { HP, GUNS, GUN, PRIMARIES, SIDEARMS, effRange, FREE_GUN, PICKS, PICK_KINDS, MAPS, pickModel, plinthGeo, bombGeo, bombLightGeo, bombFace, BOMB_FACE, siteTexture, newGun, falloff, maxHit, money, TEAMS, SDW, foodGuns, laptopGeo, laptopScreen, LAPTOP_LID, blastKind } from './sndkit.js';
 import { UI } from './sndui.js';
 import { GUNSYS } from './sndguns.js';
 import { pushPose } from './net.js';      // (the bots' bodies on a guest: played back like a player's)
 import { FX } from './sndfx.js';
 import { WORLD } from './sndworld.js';
+import { BLASTS } from './sndblast.js';      // (what goes off: THE BOMB, rockets, grenades)
 import { fpArms } from './fparms.js';      // (your own arms holding your guns)
 import { itemMesh } from './weapons/items.js';      // (THE BOMB and the laptop, made like the guns)
 
 export const SD = {
   HP, BUY_T: 12, ROUND_T: 115, BOMB_T: 40, PLANT_T: 3.2, DEFUSE_T: 6.5, END_T: 7, OVER_T: 3,
-  PICK_R: 1.25, BOMB_R: 1.5, BOOM_R: 8, GRAB_R: 1.4, TEAM_MAX: 10, MAX: 20, SPOT_R: 32, BOT_SPEED: 2.35, ASSIST_D: 30,
+  PICK_R: 1.25, BOMB_R: 1.5, GRAB_R: 1.4, TEAM_MAX: 10, MAX: 20, SPOT_R: 32, BOT_SPEED: 2.35, ASSIST_D: 30,
   CASH0: 2000, CASH_MAX: 9000, WIN_CASH: 2500, LOSE_CASH: 1400, LOSE_STEP: 500, OBJ_CASH: 300, DROPS: 14,
 };
 const _tg = new THREE.Vector3(), _lap = new THREE.Vector3();
@@ -110,6 +111,7 @@ export class SearchDestroy {
     on('sdGun', (m, p) => { if (p) this.setGun(String(p.id), m.g); });
     on('sdShot', (m, p) => { if (!p) return; this.remoteShot(this.botOr(m, p), m); });
     on('sdProj', (m, p) => { if (!p || !v3ok(m.a) || !v3ok(m.v)) return; this.remoteProj(this.botOr(m, p), m); });
+    on('sdBlast', (m, p) => { if (this.host && p) this.hostBlastAsk(String(p.id), m); });      // (a guest's rocket or grenade went off: sndblast.js)
     on('sdHit', (m, p) => { if (this.host && p) this.hostHit(String(p.id), m); });
     on('sdTake', (m, p) => { if (this.host && p) this.hostTake(String(p.id), m.i); });
     on('sdPlant', (m, p) => { if (this.host && p) this.hostPlant(String(p.id), m); });
@@ -226,7 +228,7 @@ export class SearchDestroy {
 
   // ------------------------------------------------------------------ the host: teams, rounds, money, the referee
   send(k, m) { m.t = k; this.net.send(m); this.apply(k, m); }
-  ask(k, m) { if (this.host) { const f = { sdHit: () => this.hostHit(this.me, m), sdTake: () => this.hostTake(this.me, m.i), sdPlant: () => this.hostPlant(this.me, m), sdDefuse: () => this.hostDefuse(this.me), sdBuy: () => this.hostBuy(this.me, m.g), sdGrab: () => this.hostGrab(this.me, m.d), sdGlass: () => this.hostSmash(this.me, m.i) }[k]; f && f(); } else { const h = this.net.hostId; this.net.send(h ? { t: k === 'sdGlass' ? 'sdSmash' : k, to: h, ...m } : { ...m, t: k === 'sdGlass' ? 'sdSmash' : k }); } }      // (to the host alone: only the host's game reads them. Sent to everyone, a room of 20 shooting carried every hit 19 times)
+  ask(k, m) { if (this.host) { const f = { sdHit: () => this.hostHit(this.me, m), sdTake: () => this.hostTake(this.me, m.i), sdPlant: () => this.hostPlant(this.me, m), sdDefuse: () => this.hostDefuse(this.me), sdBuy: () => this.hostBuy(this.me, m.g), sdGrab: () => this.hostGrab(this.me, m.d), sdGlass: () => this.hostSmash(this.me, m.i), sdBlast: () => this.hostBlastAsk(this.me, m) }[k]; f && f(); } else { const h = this.net.hostId; this.net.send(h ? { t: k === 'sdGlass' ? 'sdSmash' : k, to: h, ...m } : { ...m, t: k === 'sdGlass' ? 'sdSmash' : k }); } }      // (to the host alone: only the host's game reads them. Sent to everyone, a room of 20 shooting carried every hit 19 times)
   // a window shot (someone's word): it breaks for everyone
   hostSmash(from, i) { const w = this.windows && this.windows[i], P = this.F.get(from); if (!w || w.broken || !P || !P.alive || !this.inRound()) return; const q = this.posOf(from, new THREE.Vector3()); if (!q || this.hd(q, w.c) > 140) return; this.send('sdGlass', { i }); }
   hostStart() {
@@ -264,7 +266,7 @@ export class SearchDestroy {
     const attackers = list.filter(e => e[3] === H.att), car = attackers.length ? attackers[Math.floor(Math.random() * attackers.length)][0] : null;
     this.as = this.M.att2 && Math.random() < 0.5 ? 'att2' : 'att';      // (where the attackers come from: either of their spots, at random)
     const sp = {}; for (const e of list) sp[e[0]] = this.spawnFor(e[0], list, H.att);
-    H.picks = this.hostLayPicks(); H.roundStart = this.clock; H.bought = {}; H.dmgBy = {}; H.rs = {}; H.drops = new Map();
+    H.picks = this.hostLayPicks(); H.roundStart = this.clock; H.bought = {}; H.dmgBy = {}; H.rs = {}; H.drops = new Map(); H.pj = new Map();
     // the bots shop too (survivors keep what they had)
     for (const b of H.bots) this.botBuy(b.id);
     const ld = {}, cash = {}; for (const e of list) { ld[e[0]] = this.loadMsg(e[0]); cash[e[0]] = Math.round(H.cash[e[0]] ?? SD.CASH0); }
@@ -348,22 +350,24 @@ export class SearchDestroy {
     const q = H.hits[from] || (H.hits[from] = []), t = this.clock; while (q.length && t - q[0] > 1) q.shift(); if (q.length > Math.ceil(1 / G.rate) + 3) return; q.push(t);
     this.hostDamage(v, from, d, z, a, G);
   }
-  hostDamage(v, by, d, z, from, G) {
+  // (blast: { at, why } when something went off: sndblast.js hostBlastAt)
+  hostDamage(v, by, d, z, from, G, blast) {
     const V = this.F.get(v); if (!V || !V.alive) return; if (typeof z === 'boolean') z = z ? 1 : 0;
     const lost = Math.min(V.hp, d); V.hp = Math.max(0, V.hp - d); const st = this.stat(by); st.dmg += lost;
     const db = this.H.dmgBy[v] || (this.H.dmgBy[v] = {}); db[by] = (db[by] || 0) + lost; const rs = this.H.rs[by] || (this.H.rs[by] = { k: 0, dmg: 0, ob: 0 }); rs.dmg += lost;
-    if (!G) { const S = this.F.get(by); G = GUN[S && S.gun] || GUN[FREE_GUN]; }
-    this.send('sdDmg', { v, by, hp: Math.ceil(V.hp), d: Math.round(d), hs: z === 1 ? 1 : 0, z, g: G.i, p: from ? [r2(from.x), r2(from.y), r2(from.z)] : undefined });
-    if (V.hp <= 0) this.hostKill(v, by, z === 1, '', G, z);
+    if (!G && !blast) { const S = this.F.get(by); G = GUN[S && S.gun] || GUN[FREE_GUN]; }
+    const bp = blast && blast.at ? [r2(blast.at.x), r2(blast.at.y), r2(blast.at.z)] : undefined;
+    this.send('sdDmg', { v, by, hp: Math.ceil(V.hp), d: Math.round(d), hs: z === 1 ? 1 : 0, z, g: G ? G.i : -1, p: from ? [r2(from.x), r2(from.y), r2(from.z)] : undefined, bl: bp });
+    if (V.hp <= 0) this.hostKill(v, by, z === 1, blast ? blast.why : '', G, z, bp);
   }
-  hostKill(v, by, hs, why, G, z) {
+  hostKill(v, by, hs, why, G, z, bp) {
     const H = this.H, V = this.F.get(v); if (!V || !V.alive) return; V.alive = false; V.hp = 0;
     this.stat(v).d++; const K = by ? this.F.get(by) : null, enemy = K && by !== v && K.team !== V.team;
     if (!G) G = K ? GUN[K.gun] || GUN[FREE_GUN] : null;
     const as = []; if (enemy) { this.stat(by).k++; if (hs) this.stat(by).hs++; (H.rs[by] || (H.rs[by] = { k: 0, dmg: 0, ob: 0 })).k++; H.cash[by] = Math.min(SD.CASH_MAX, (H.cash[by] ?? SD.CASH0) + (G ? G.kill : 300));
       for (const [a, dd] of Object.entries(H.dmgBy[v] || {})) if (a !== by && dd >= SD.ASSIST_D && this.F.get(a) && this.F.get(a).team === K.team) { as.push(a); this.stat(a).as++; } }
     const pa = this.posOf(v, new THREE.Vector3()), pb = by ? this.posOf(by, new THREE.Vector3()) : null, ds = pa && pb ? Math.round(this.hd(pa, pb)) : 0;
-    this.send('sdKill', { v, by: by || '', g: G ? G.i : -1, hs: hs ? 1 : 0, w: why || '', as: as.slice(0, 4), z: z === 1 || z === 2 ? z : 0, ds });
+    this.send('sdKill', { v, by: by || '', g: G ? G.i : -1, hs: hs ? 1 : 0, w: why || '', as: as.slice(0, 4), z: z === 1 || z === 2 ? z : 0, ds, bp });
     if (enemy) this.send('sdCash', { c: this.cashMsg() });
     // (what they were carrying is left where they fell: their best gun, for anyone)
     const L = this.load(v), drop = L.P || (L.S !== FREE_GUN ? L.S : null); if (drop && pa && why !== 'left') this.hostDrop(drop, pa.x, pa.z); H.load[v] = { P: null, S: FREE_GUN };
@@ -450,7 +454,8 @@ export class SearchDestroy {
   }
   hostBoom() {
     const at = Array.isArray(this.bomb.p) ? new THREE.Vector3(this.bomb.p[0], 0, this.bomb.p[1]) : null, by = this.bomb.id || ''; this.hostBomb({ st: 'boom', p: this.bomb.p, s: this.bomb.s });
-    this.noCheck = true; try { if (at) for (const [id, f] of this.F) { if (!f.alive) continue; const q = this.posOf(id, new THREE.Vector3()); if (q && this.hd(q, at) < SD.BOOM_R) this.hostKill(id, by, false, 'boom'); } } finally { this.noCheck = false; }
+    if (at) at.y = this.floor(at.x, at.z) + 0.4;      // (where it sits: sndkit BLAST.bomb, a kill near it, hurt further off, a wall between saves you)
+    this.noCheck = true; try { if (at) this.hostBlastAt(by, at, null, 'bomb'); } finally { this.noCheck = false; }
     this.hostEnd(this.att, 'boom');
   }
 
@@ -561,7 +566,7 @@ export class SearchDestroy {
   // (main.js) the background warm-up (emotes.js warmEmotes: everyone's emote props and clothes, a millisecond a frame, each
   // one's shaders built as it's finished) waits while the bomb goes off, through the round's end and for a second into the
   // next: a shader built then is a stutter in the moment everyone's watching (THE BANG built 1 to 4 of them: snd.test.mjs)
-  warmHeld() { const X = this.boom; return !this.disposed && (!!(X && X.t >= 0) || this.phase === 'post' || this.clock < (this.warmHold || 0)); }
+  warmHeld() { return !this.disposed && (this.blasting() || this.phase === 'post' || this.clock < (this.warmHold || 0)); }
   goLive() {
     this.closePicker(); const me = this.mine(), att = me && me.team === this.att;
     sfx('sd_go', null, 1); this.splash(att ? '#ff9f1c' : '#4fc3ff', att ? `<p>${this.bomb.id === this.me ? '\uE026 YOU\'VE GOT ' + SDW.bomb : 'ATTACK'}</p><h1>GO GO GO!</h1><p>${this.bomb.id === this.me ? 'Get it to site A or B and hold PLANT' : `Get ${SDW.bomb} planted at A or B`}</p>` : '<p>DEFEND</p><h1>HOLD THEM OFF!</h1><p>Guard A and B. If it\'s planted: DEFUSE it</p>', 1800);
@@ -575,7 +580,7 @@ export class SearchDestroy {
     if (by === this.me || v === this.me) { this.dmgLog.push({ by, v, d, z, g: G.id, t: this.clock }); if (this.dmgLog.length > 60) this.dmgLog.shift(); }
     if (at) { const p = at.clone().add({ x: 0, y: hs ? 0 : z === 2 ? -1.1 : -0.5, z: 0 }); this.burst(p, hs ? [0xff2020, 0xffd400, 0xffffff] : [G.splat || 0xc62828, G.tr || 0xff5252], hs ? 14 : 8, 1.4); this.splatFloor(at, G, false);
       if (v !== this.me) this.g.words && this.g.words.show((hs ? '\uE06A ' : '') + Math.round(d), at.clone().add({ x: 0, y: 0.35, z: 0 }), hs ? '#f0b440' : z === 2 ? '#c3cad6' : '#fff', 0.14, 0.8); }
-    { const hp = Array.isArray(m.p) && m.p.length === 3 && finite(...m.p) ? new THREE.Vector3(...m.p) : null, sh = this.headOf(by, new THREE.Vector3()); this.hitReact(v, sh || hp, z, hp); }      // (pushed away from the shooter, reacting where it landed)
+    { const hp = Array.isArray(m.p) && m.p.length === 3 && finite(...m.p) ? new THREE.Vector3(...m.p) : null, bl = v3ok(m.bl) ? new THREE.Vector3(...m.bl) : null, sh = this.headOf(by, new THREE.Vector3()); this.hitReact(v, bl || sh || hp, z, hp); }      // (pushed away from the shooter, or the blast, reacting where it landed)
     if (v === this.me) this.hurt(d, m.p, hs, by);
     if (by === this.me && v !== this.me) { this.hitMarker(false, hs); sfx(hs ? 'sd_headshot' : 'sd_hitmark', null, 0.55); track('sdDmg', d); }      // (the marker and its tick: sndui hitMarker; the thwack of it landing under them)
   }
@@ -586,7 +591,7 @@ export class SearchDestroy {
     const g = GUNS[Number(m.g)], why = m.w === 'boom' ? '\uE064\uE047' : m.w === 'left' ? '\uE081' : g ? g.icon : '\uE065';
     this.feedKill(K && by !== v ? K : null, V, why, hs, as.map(a => this.F.get(a)));
     const at = this.headOf(v, new THREE.Vector3()); if (at) { this.burst(at.clone().add({ x: 0, y: -0.6, z: 0 }), [0xff3b3b, 0xffd400, 0x8d5a32, 0xffffff], 22, 2.2); this.splatFloor(at, g, true); sfx('sd_down', at, 1); }
-    this.fall(v, this.headOf(by, new THREE.Vector3()), Number(m.z) || (hs ? 1 : 0));
+    { const bp = v3ok(m.bp) ? new THREE.Vector3(...m.bp) : null; this.fall(v, bp || this.headOf(by, new THREE.Vector3()), Number(m.z) || (hs ? 1 : 0), !!bp); }      // (a blast: thrown away from it)
     if (K && K.bot && KILL_LINES[K.char] && Math.random() < 0.55) { const h = this.headOf(by, new THREE.Vector3()); if (h) this.g.words && this.g.words.show(KILL_LINES[K.char], h.add({ x: 0, y: 0.6, z: 0 }), TEAMS[K.team].col, 0.16, 1.6); }
     if (v === this.me) this.died(K, g, hs, m.w, Number(m.ds) || 0);
     if (by === this.me && v !== this.me) { this.hitMarker(true, hs); sfx('sd_kill', null, 0.9); track('sdKills'); if (hs) track('sdHs'); this.pop(`\uE065 ${hs ? 'HEADSHOT! ' : ''}${V.name.replace(/^\uE027 /, '')}`, '#ff5252'); this.multiKill(K.rk); }
@@ -761,18 +766,22 @@ export class SearchDestroy {
   botFire(b, f, G, q, dist) {
     const t = this.clock, auto = G.modes[0] === 'auto' || G.modes[0] === 'burst'; b.mag--; b.nextShot = t + G.rate * (auto ? 1.15 : 1.6 + Math.random() * 0.6) + (G.cycle || 0) * 0.4; b.shotAt = t;
     const T = this.F.get(b.target), moving = T && T.id === this.me ? (this.g.player.flatMove && Math.hypot(this.g.player.flatMove.x, this.g.player.flatMove.z) > 0.2) : true;
-    let dmg = 0, z = -1; const pHit = clamp((0.82 - (dist / Math.min(G.range, effRange(G) * 1.2)) * 0.5 - G.spread * 3 * this.botLvl().spread - (moving ? 0.12 : 0)) * b.skill * this.botLvl().aim, 0.05, 0.85);
+    // (a rocket or a grenade: what it does is where it lands (sndblast.js), so no hit's counted here; it's aimed at them, or
+    // lands a few metres off. Slow enough to see coming, and it kills: a bot lands fewer)
+    const bk = blastKind(G);
+    let dmg = 0, z = -1; const pHit = clamp((0.82 - (dist / Math.min(G.range, effRange(G) * 1.2)) * 0.5 - G.spread * 3 * this.botLvl().spread - (moving ? 0.12 : 0)) * b.skill * this.botLvl().aim * (bk ? 0.65 : 1), 0.05, 0.85);
     for (let n = 0; n < G.pellets; n++) if (Math.random() < pHit) { const r = Math.random(), zz = r < 0.12 ? 1 : r < 0.32 ? 2 : 0; dmg += G.dmg * Math.max(0.25, falloff(G, dist)) * (zz === 1 ? G.hs : zz === 2 ? G.limb : 1); if (z < 0 || zz === 1) z = zz; }
     const from = new THREE.Vector3(b.x - Math.sin(b.yaw) * 0.45 + Math.cos(b.yaw) * 0.18, this.floor(b.x, b.z) + 1.35, b.z - Math.cos(b.yaw) * 0.45 - Math.sin(b.yaw) * 0.18);
-    const aim = q.clone().add({ x: 0, y: z === 1 ? 0 : z === 2 ? -1.1 : -0.35, z: 0 }); if (!dmg) aim.add({ x: (Math.random() - 0.5) * 1.6, y: (Math.random() - 0.3) * 1.2, z: (Math.random() - 0.5) * 1.6 });
+    const aim = q.clone().add({ x: 0, y: z === 1 ? 0 : z === 2 ? -1.1 : -0.35, z: 0 }); if (!dmg && bk) { const a = Math.random() * Math.PI * 2, r = 2.8 + Math.random() * 2.6; aim.set(q.x + Math.cos(a) * r, 0, q.z + Math.sin(a) * r); aim.y = this.floor(aim.x, aim.z) + 0.1; }
+    else if (!dmg) aim.add({ x: (Math.random() - 0.5) * 1.6, y: (Math.random() - 0.3) * 1.2, z: (Math.random() - 0.5) * 1.6 });
     if (dmg && !this.canSee(from, aim)) dmg = 0;      // (a wall in the way: it stops the shot)
     { const dd = aim.clone().sub(from), L = dd.length(), gi = this.glassOn(from, dd.divideScalar(L), L); if (gi >= 0) { dmg = 0; this.send('sdGlass', { i: gi }); } }      // (a window in the way: the glass takes it, and breaks)
-    const end = dmg ? aim : from.clone().add(aim.sub(from).normalize().multiplyScalar(this.wallT(new THREE.Ray(from, aim.clone().normalize()), G.range)));
+    const end = dmg || (bk && this.canSee(from, aim)) ? aim : from.clone().add(aim.sub(from).normalize().multiplyScalar(this.wallT(new THREE.Ray(from, aim.clone().normalize()), G.range)));
     if (G.proj) { const v = end.clone().sub(from), L = Math.max(0.1, v.length()), tt = L / G.proj.speed; v.divideScalar(tt); v.y += 0.5 * G.proj.grav * tt;      // (aimed so it arrives where it was going)
       this.net.send({ t: 'sdProj', id: b.id, a: [r2(from.x), r2(from.y), r2(from.z)], v: [r2(v.x), r2(v.y), r2(v.z)], g: G.i }); this.remoteProj(b.id, { a: [from.x, from.y, from.z], v: [v.x, v.y, v.z], g: G.i }); }
     else { this.net.send({ t: 'sdShot', id: b.id, a: [r2(from.x), r2(from.y), r2(from.z)], b: [r2(end.x), r2(end.y), r2(end.z)], g: G.i, n: Math.min(5, G.pellets) });
       this.remoteShot(b.id, { a: [from.x, from.y, from.z], b: [end.x, end.y, end.z], g: G.i, n: Math.min(5, G.pellets) }); }
-    if (dmg > 0) { const T2 = this.bots.get(b.target); if (T2) T2.lastHurt = b.id; this.hostDamage(b.target, b.id, Math.round(dmg), z, from, G, false); }
+    if (dmg > 0 && !bk) { const T2 = this.bots.get(b.target); if (T2) T2.lastHurt = b.id; this.hostDamage(b.target, b.id, Math.round(dmg), z, from, G, false); }
   }
   // where a bot's going when it isn't fighting
   botMove(b, f, G, dt, nav) {
@@ -871,7 +880,8 @@ export class SearchDestroy {
     if (this.deathCam && this.clock - this.deathCam.t0 >= 2.8) { this.deathCam = null; if (!this.spect) this.doWatch(true); }      // (the look at who got you's over: watching your team)
     if (me && !me.alive && this.inRound() && !this.spect && !this.deathCam && (this.watchT = (this.watchT || 0) - dt) <= 0) { this.watchT = 1; this.doWatch(true); }
     // near death the world goes muffled, your ears ringing
-    { const mk = alive && me.hp < 30 ? 0.25 + 0.6 * (30 - me.hp) / 30 : 0; if (Math.abs(mk - (this.muffK || 0)) > 0.04) { this.muffK = mk; setMuffle(mk); } }
+    { const mk = alive ? Math.max(me.hp < 30 ? 0.25 + 0.6 * (30 - me.hp) / 30 : 0, this.deafNow()) : 0;      // (nearly dead, or deafened by a bang: sndblast.js)
+      if (Math.abs(mk - (this.muffK || 0)) > 0.04) { this.muffK = mk; setMuffle(mk); } }
     // the low health warning: a heartbeat
     if (alive && me.hp < 50 && (this.lowSnd = (this.lowSnd || 0) - dt) <= 0) { this.lowSnd = 1.1; sfx('sd_heartbeat', null, 0.6); }
   }
@@ -926,7 +936,7 @@ export class SearchDestroy {
     try { av.c.flinch(dir, z === 1 ? 1.0 : z === 2 ? 0.45 : 0.6, hitKick(z, side)); } catch (e) {}
   }
   // down for good this round: a ragdoll falling the way the shot pushed them (it stays down till the next round)
-  fall(v, from, z) {
+  fall(v, from, z, blast) {
     const av = this.avatar(v); if (!av || !av.c || !av.c.knockOut || !av.c.rag || !av.c.rag.parts || v === this.me) return false;
     try { const r = av.c.rag, cp = r.parts.chest && r.parts.chest.body.position, at = cp ? new THREE.Vector3(cp.x, cp.y, cp.z) : this.headOf(v, new THREE.Vector3()) || new THREE.Vector3();
       const dir = from ? at.clone().sub(from) : new THREE.Vector3(0, 0, 1); dir.y = 0; if (dir.lengthSq() < 1e-6) dir.set(0, 0, 1); dir.normalize();      // (from the shooter to the body as it's drawn)
@@ -935,9 +945,10 @@ export class SearchDestroy {
       // whoever shot them, or more than a stride's worth sideways (a bot still catching up with where it is, its feet planted
       // and its body sliding on, or one running at you, fell on you), and the shot knocks every part back a step: the feet
       // catch and over they go, backwards (the chest's push alone didn't tip a body leaning into its aim). Up and down's left)
-      for (const q of r.list || []) { const w = q.body.velocity, a = w.x * dir.x + w.z * dir.z, sx = w.x - a * dir.x, sz = w.z - a * dir.z, sh = Math.hypot(sx, sz), sk = sh > 1.2 ? 1.2 / sh : 1, ka = Math.min(Math.max(a, 1.2), 3);
-        w.x = ka * dir.x + sx * sk; w.z = ka * dir.z + sz * sk; }
-      const part = r.parts[z === 1 ? 'head' : z === 2 ? 'uLegR' : 'chest'] || r.parts.chest, imp = dir.multiplyScalar(z === 1 ? 6 : 5); imp.y = 1.2; const p = part.body.position; r.hit(part, new THREE.Vector3(p.x, p.y, p.z), imp); return true; } catch (e) { return false; }
+      // (a blast: thrown, off their feet and up a bit, whichever way they were going)
+      for (const q of r.list || []) { const w = q.body.velocity, a = w.x * dir.x + w.z * dir.z, sx = w.x - a * dir.x, sz = w.z - a * dir.z, sh = Math.hypot(sx, sz), sk = sh > 1.2 ? 1.2 / sh : 1, ka = blast ? Math.min(Math.max(a, 3.2), 5) : Math.min(Math.max(a, 1.2), 3);
+        w.x = ka * dir.x + sx * sk; w.z = ka * dir.z + sz * sk; if (blast) w.y = Math.max(w.y, 1.6); }
+      const part = r.parts[z === 1 ? 'head' : z === 2 ? 'uLegR' : 'chest'] || r.parts.chest, imp = dir.multiplyScalar(blast ? 8 : z === 1 ? 6 : 5); imp.y = blast ? 3.5 : 1.2; const p = part.body.position; r.hit(part, new THREE.Vector3(p.x, p.y, p.z), imp); return true; } catch (e) { return false; }
   }
   // the bomb: on the carrier's back, going down in front of them as they plant, on the floor where it was dropped,
   // planted and blinking with the seconds on its clock, a laptop by it while it's defused, gone
@@ -1053,4 +1064,4 @@ export class SearchDestroy {
     if (g.player.flatGrip && this.gripHid) g.player.flatGrip.visible = true; if (this.fov0 != null && g.camera) { g.camera.fov = this.fov0; g.camera.updateProjectionMatrix(); }
   }
 }
-Object.assign(SearchDestroy.prototype, GUNSYS, FX, UI, WORLD);
+Object.assign(SearchDestroy.prototype, GUNSYS, FX, UI, WORLD, BLASTS);

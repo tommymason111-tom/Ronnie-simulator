@@ -12,7 +12,7 @@ import * as THREE from 'three';
 import { sfx } from './audio.js';
 import { track } from './awards.js';
 import { SQUAD } from './squad.js';
-import { GUN, GUNS, FREE_GUN, falloff, newGun, gunModel, foodGuns, handGeos, beanShellGeo, pliersGeo, bombGeo, flashGeo, flashTexture, projGeo } from './sndkit.js';
+import { GUN, GUNS, FREE_GUN, falloff, newGun, gunModel, foodGuns, handGeos, beanShellGeo, pliersGeo, bombGeo, flashGeo, flashTexture, projGeo, blastKind } from './sndkit.js';
 import { vcLambert, vcPhong } from './geo.js';
 import { poseGun } from './weapons/anim.js';
 import { flashSize, wpnRound } from './weapons/asset.js';
@@ -219,17 +219,17 @@ export const GUNSYS = {
   addProj(G, at, v, owner) {
     const kind = G.proj.bolt ? 'bolt' : G.proj.rocket ? 'rocket' : 'egg', m = projMesh(G, kind); m.position.copy(at); m.frustumCulled = false; this.grp.add(m);
     (this.projs || (this.projs = [])).push({ G, p: at.clone(), v: v.clone(), owner, m, t: 0, kind, along: kind !== 'egg' || m.userData.round });
+    this.noteProj(owner, G, at, v);      // (the host: to check a guest's word on where it went off against, sndblast.js)
   },
   projTick(dt) {
     if (!this.projs || !this.projs.length) { this.stuckTick(dt); return; }
     const keep = [];
     for (const pr of this.projs) { pr.t += dt; const G = pr.G, old = pr.p.clone(); pr.v.y -= G.proj.grav * dt; pr.p.addScaledVector(pr.v, dt);
       const seg = pr.p.clone().sub(old), L = seg.length(); let done = pr.t > 6;
-      if (L > 1e-4 && !done) { const d = seg.divideScalar(L), mine = pr.owner === this.me, tr = mine ? this.trace(old, d, L, G) : { hit: null, holes: this.hitsAlong(old, d, L, true).slice(0, 1).map(h => [old.clone().addScaledVector(d, h[0]), h[2], h[3]]), glass: -1 };
+      if (L > 1e-4 && !done) { const d = seg.divideScalar(L), mine = pr.owner === this.me, tr = this.trace(old, d, L, G, pr.owner);      // (anyone's stops at the first wall, window or person in its way)
         let at = null, n = null; if (tr.hit) at = tr.hit.point; else if (tr.glass >= 0) { at = old.clone().addScaledVector(d, Math.max(0, L * 0.5)); } else if (tr.holes.length) { at = tr.holes[0][0]; n = tr.holes[0][1]; }
-        if (!mine && tr.holes.length && tr.holes[0][2] >= 0) at = tr.holes[0][0];
         const fl = this.floor(pr.p.x, pr.p.z); if (!at && pr.p.y < fl + 0.03) { at = new THREE.Vector3(pr.p.x, fl + 0.03, pr.p.z); n = new THREE.Vector3(0, 1, 0); }
-        if (at) { done = true; if (mine && tr.glass >= 0) this.ask('sdGlass', { i: tr.glass }); this.projHit(pr, at, n, mine ? tr.hit : null); } }
+        if (at) { done = true; if (mine && tr.glass >= 0) this.ask('sdGlass', { i: tr.glass }); this.projHit(pr, at, n, tr.hit); } }
       if (done) { this.grp.remove(pr.m); continue; }
       if (pr.kind === 'rocket') { const RL = pr.m.geometry.userData.len || 0, sp = Math.max(1, pr.v.length()); pr.sm = (pr.sm || 0) + L;      // (its smoke trail, a puff every half metre it flies, and sparks, out of its nozzle)
         while (pr.sm > 0.5) { pr.sm -= 0.5; this.puff(_v.copy(pr.p).addScaledVector(pr.v, -(RL + pr.sm) / sp), { c: 0xdad6cf, a: 0.42, s0: 0.09, s1: 0.55 + Math.random() * 0.2, life: 1 + Math.random() * 0.35, v: new THREE.Vector3(Math.random() - 0.5, Math.random() - 0.5, Math.random() - 0.5).multiplyScalar(0.35), up: 0.12, drag: 1.4 }); }
@@ -237,21 +237,20 @@ export const GUNSYS = {
       pr.m.position.copy(pr.p); if (pr.along) pr.m.lookAt(_v.copy(pr.p).sub(pr.v)); else pr.m.rotation.set(pr.t * 9, pr.t * 5, 0); keep.push(pr); }
     this.projs = keep; this.stuckTick(dt);
   },
-  // where it ends up: an egg goes off (everyone near it, if nothing solid's between, is hurt: the nearer, the more); a
-  // chip sticks where it lands, or in whoever it hit
+  // where it ends up: a grenade or a rocket goes off (everyone near it, if nothing solid's between, is hurt: the nearer,
+  // the more; right by it, a kill); a bolt sticks where it lands, or in whoever it hit
   projHit(pr, at, n, hit) {
     const G = pr.G, mine = pr.owner === this.me;
     if (pr.kind === 'bolt') { if (mine && hit && !hit.mate) this.ask('sdHit', { v: hit.id, d: Math.round(G.dmg * (hit.z === 1 ? G.hs : hit.z === 2 ? G.limb : 1)), hs: hit.z === 1 ? 1 : 0, z: hit.z, g: G.id, p: [r2(at.x), r2(at.y), r2(at.z)] });
       if (mine && hit && hit.mate && this.clock > (this.mateT || 0)) { this.mateT = this.clock + 1.2; this.pop('\uE05B THAT\'S YOUR TEAM-MATE!', '#4fc3ff'); }
       sfx('sd_thunk', at, 0.7); if (!hit) { const m = projMesh(G, 'bolt'); m.position.copy(at); if (m.userData.round) m.position.addScaledVector(_v.copy(pr.v).normalize(), 0.05); m.lookAt(_v.copy(m.position).sub(pr.v)); this.grp.add(m); (this.stuck || (this.stuck = [])).push({ m, t: 0 }); if (this.stuck.length > 12) this.grp.remove(this.stuck.shift().m); } return; }      // (the real bolt 5 cm in, nose first)
-    // the egg: a bang of breadcrumbs and sausage meat, a scorch on the floor
-    this.burst(at, [0xff8a1a, 0xffd400, 0x9a5a2a, 0xc8823a, 0xffffff], G.proj.rocket ? 60 : 34, G.proj.rocket ? 6 : 4); this.mark(new THREE.Vector3(at.x, this.floor(at.x, at.z) + 0.006, at.z), new THREE.Vector3(0, 1, 0), 0x5a3a1a, G.proj.splash * 0.6);
-    sfx(G.proj.rocket ? 'sd_rpgboom' : 'sd_eggboom', at, 1.2); const P = this.g.player, dd = Math.hypot(P.head.x - at.x, P.head.z - at.z); if (dd < 10 && P.flatMode) this.shake = Math.max(this.shake || 0, 0.5 * (1 - dd / 10));
-    if (!mine) return; const me = this.mine(), h = new THREE.Vector3(), up = at.clone().add({ x: 0, y: 0.25, z: 0 });
-    for (const [id, f] of this.F) { if (!f.alive || (me && f.team === me.team)) continue; if (!this.headOf(id, h)) continue; h.y -= 0.6; const d = h.distanceTo(at); if (d > G.proj.splash) continue;
-      if (!this.canSee(up, h)) continue;      // (round a corner, behind a wall: nothing)
-      const direct = hit && hit.id === id ? G.dmg : 0, dmg = direct + G.proj.sdmg * Math.pow(1 - d / G.proj.splash, 0.7);
-      this.ask('sdHit', { v: id, d: Math.round(dmg), hs: 0, z: 0, g: G.id, p: [r2(h.x), r2(h.y), r2(h.z)] }); }
+    // a grenade or a rocket goes off (sndblast.js): everyone's game shows it where theirs landed (on someone: right on
+    // them; a wall or the floor: just off it); what it does is the host's word (its own and its bots': worked out right
+    // here; a guest's own: theirs says where it went off, sdBlast, and the host checks it)
+    const kind = blastKind(G); if (!kind) return; const o = hit ? hit.point.clone() : at.clone();
+    if (!hit) { if (n) o.addScaledVector(n, 0.15); else if (pr.v && pr.v.lengthSq() > 1e-6) o.addScaledVector(_v.copy(pr.v).normalize(), -0.15); }
+    this.blastFx(o, kind, hit ? null : n);
+    const O = this.F.get(pr.owner); if (this.host && (mine || (O && O.bot))) this.hostBlastAt(pr.owner, o, G, kind); else if (mine) this.ask('sdBlast', { a: [r2(o.x), r2(o.y), r2(o.z)], g: G.i });
   },
   stuckTick(dt) { if (!this.stuck) return; this.stuck = this.stuck.filter(s2 => { s2.t += dt; if (s2.t > 6) { this.grp.remove(s2.m); return false; } return true; }); },
   // someone else's egg or chip (or a bot's): just to see (their own game does the damage)
@@ -264,13 +263,13 @@ export const GUNSYS = {
   },
   // a shot down a line: the walls it meets (a thin one it can go through), and the first enemy before the wall that
   // stops it. { hit: { id, t, point, z (0 body, 1 head, 2 legs), mate }, end, holes, glass (a window it hit) }
-  trace(o, d, range, G) {
+  trace(o, d, range, G, by = this.me) {
     const W = this.hitsAlong(o, d, range, true);
     if (d.y < -0.02) { const tf = (o.y - this.floor(o.x, o.z)) / -d.y; if (tf > 0 && tf < range) { W.push([tf, 1e9, new THREE.Vector3(0, 1, 0), -1]); W.sort((a, b) => a[0] - b[0]); } }
     const first = W[0], lim = first ? first[0] : range;
     // (team-mates are in the way too: a shot stops at them and does nothing)
-    const me = this.mine(); let best = null; const tmp = {}, a = new THREE.Vector3(), b = new THREE.Vector3(), h = new THREE.Vector3();
-    if (me) for (const [id, f] of this.F) { if (id === this.me || !f.alive) continue; if (!this.headOf(id, h)) continue; const mate = f.team === me.team;
+    const me = this.F.get(by); let best = null; const tmp = {}, a = new THREE.Vector3(), b = new THREE.Vector3(), h = new THREE.Vector3();
+    if (me) for (const [id, f] of this.F) { if (id === by || !f.alive) continue; if (!this.headOf(id, h)) continue; const mate = f.team === me.team;
       const fl = this.floor(h.x, h.z); h.y = Math.max(h.y, fl + 1.2); const hipY = fl + 0.95;
       const test = (t, z) => { if (t >= lim || (best && t >= best.t - (z === 1 ? 0.05 : 0))) return; best = { id, t, z, mate }; };
       a.set(h.x, h.y - 0.05, h.z); raySeg(o, d, a, a, tmp); if (tmp.d2 < 0.17 * 0.17) test(tmp.t, 1);

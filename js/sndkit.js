@@ -62,12 +62,12 @@ export const GUNS = [
   // flamer (a short spray that keeps hurting), a chip fork crossbow (a slow chip on an arc that sticks in things)
   { id: 'scotch', type: 'HEAVY', name: 'SCOTCH EGG LAUNCHER', icon: '\uE042', kind: 'LAUNCHER', slot: 'P', cost: 3800, kill: 300, col: '#c87a2a', tr: 0xffb060, splat: 0x8a5a2e,
     dmg: 60, pellets: 1, fall: [60, 61, 1], rate: 0.85, modes: ['semi'], mag: 4, reserve: 8, reload: 3.0, rtype: 'cyl',
-    proj: { speed: 20, grav: 9.8, splash: 3.8, sdmg: 95, size: 0.055 },
+    proj: { speed: 20, grav: 9.8, blast: 'nade', size: 0.055 },
     spread: 0.03, ads: 0.01, bloom: 0, bloomMax: 0, kick: 0.07, kickY: 0.01, range: 60, hs: 1, limb: 1, pen: 0, move: 0.82, adsMove: 0.6, zoom: 0.8, draw: 0.8, sfx: 'sd_egg', line: 'Lobs a scotch egg. It goes off where it lands.' },
-  // the RPG: one rocket in the tube, two spare. Nearly flat, fast, a big splash that thins out with distance, walls stop it
+  // the RPG: one rocket in the tube, two spare. Nearly flat, fast; where it lands it goes off (BLAST.rocket, below)
   { id: 'rpg', type: 'HEAVY', name: 'ROCKET PROPELLED GRAVY', icon: '\uE042', kind: 'LAUNCHER', slot: 'P', cost: 5200, kill: 300, col: '#8a8f3a', tr: 0xffa040, splat: 0x6d3b1f,
     dmg: 50, pellets: 1, fall: [60, 61, 1], rate: 1.6, modes: ['semi'], mag: 1, reserve: 2, reload: 4.2, rtype: 'shell',
-    proj: { speed: 32, grav: 2.5, splash: 5.5, sdmg: 140, size: 0.06, rocket: true },
+    proj: { speed: 32, grav: 2.5, blast: 'rocket', size: 0.06, rocket: true },
     spread: 0.015, ads: 0.004, bloom: 0, bloomMax: 0, kick: 0.12, kickY: 0.03, range: 80, hs: 1, limb: 1, pen: 0, move: 0.72, adsMove: 0.5, zoom: 0.7, draw: 1.0, sfx: 'sd_rpg', line: 'One rocket of pure gravy. Big boom, slow reload.' },
   { id: 'flamer', type: 'CLOSE RANGE', name: 'HOT SAUCE FLAMER', icon: '\uE03D', kind: 'FLAMER', slot: 'P', cost: 2800, kill: 300, col: '#e53935', tr: 0xff6a1a, splat: 0xb71c1c,
     dmg: 8, pellets: 1, fall: [3, 9, 0.4], rate: 0.08, modes: ['auto'], mag: 60, reserve: 120, reload: 2.8, rtype: 'mag', flame: true,
@@ -87,8 +87,23 @@ export const FREE_GUN = 'ketchup';
 export const EFF_RANGE = { PISTOL: 25, SMG: 30, 'CLOSE RANGE': 12, RIFLE: 45, HEAVY: 35, SNIPER: Infinity };
 export const effRange = (G) => EFF_RANGE[G.type] ?? 40;
 export const falloff = (G, d) => { const [a, b, k] = G.fall || [G.range * 0.5, G.range, 0.5], base = d <= a ? 1 : d >= b ? k : 1 - (1 - k) * (d - a) / (b - a), R = effRange(G); return d <= R ? base : base * Math.max(0.04, 1 - (d - R) / (R * 0.5)); };
-// the most a hit can do (the host's sanity check): every pellet in the head
-export const maxHit = (G) => Math.max(G.dmg * G.pellets * Math.max(G.hs, 1), G.proj && G.proj.sdmg ? G.dmg + G.proj.sdmg : 0) + 1;
+// the most a hit can do (the host's sanity check): every pellet in the head (what goes off isn't a hit: sndblast.js)
+export const maxHit = (G) => G.dmg * G.pellets * Math.max(G.hs, 1) + 1;
+// WHAT GOES OFF (js/sndblast.js does the rest): THE BOMB, a rocket, a grenade (and anything thrown that goes off: a gun's
+// proj.blast names its kind). kill: inside this many metres of it, it's a kill, whatever your health. r: nothing past
+// this. dmg: what it does just outside the kill radius, tailing off (pow) to nothing at r. s: how big it looks; fire,
+// smoke, debris, sparks, marks: how many of each; shake: the screen's shake right by it; near: how far off you feel it
+// (the shake, the light, your ears); light: how bright it flares; snd, vol: its bang. thru: inside this, no wall saves
+// you either (THE BOMB's: as it always was)
+export const BLAST = Object.assign(Object.create(null), {
+  nade:   { kill: 1.8, r: 5.5, dmg: 110, pow: 1.4, s: 1,    fire: 8,  smoke: 10, debris: 14, sparks: 40,  marks: 3,  shake: 0.9, near: 16, light: 0.8, snd: 'sd_eggboom', vol: 1.3 },
+  rocket: { kill: 2.6, r: 7.5, dmg: 130, pow: 1.3, s: 1.35, fire: 10, smoke: 12, debris: 20, sparks: 55,  marks: 4,  shake: 1.2, near: 20, light: 1.1, snd: 'sd_rpgboom', vol: 1.4 },
+  bomb:   { kill: 10,  r: 22,  dmg: 140, pow: 1.2, thru: 8, s: 4.2,  fire: 20, smoke: 28, debris: 40, sparks: 110, marks: 10, shake: 2.2, near: 45, light: 1.8, snd: 'sd_boom',    vol: 1.6 },
+});
+// what goes off when a gun's round lands (null: nothing does: the crossbow's bolt sticks in things)
+export const blastKind = (G) => { const P = G && G.proj; return !P || P.bolt ? null : P.blast && BLAST[P.blast] ? P.blast : P.rocket ? 'rocket' : 'nade'; };
+// what a blast does to someone d metres from it (Infinity: a kill)
+export const blastDmg = (B, d) => d <= B.kill ? Infinity : d >= B.r ? 0 : Math.max(1, Math.round(B.dmg * Math.pow(1 - (d - B.kill) / (B.r - B.kill), B.pow)));
 export const money = (n) => '£' + Math.round(n).toLocaleString('en-GB');
 // how a gun rates in the shop (0..1 bars)
 export function gunBars(g) {
@@ -382,9 +397,10 @@ export function newGun(id) {
 // from GUNS (the stats with their units, and a 0..1 bar for each against the best gun at it) and its model (the real
 // gun's name, how it's held, its size and triangles). Nothing here changes a gun
 export const gunPreview = (id) => weaponPreview(id, newGun);
+const hitDmg = (G) => blastKind(G) ? HP : G.dmg * (G.pellets || 1);      // (a rocket or a grenade on you: a kill)
 const SPEC = [      // [key, label, unit, from a gun, bigger is better]
-  ['dmg', 'DAMAGE', 'HP a hit', G => G.dmg * (G.pellets || 1), 1], ['rpm', 'FIRE RATE', 'rounds/min', G => Math.round(60 / G.rate), 1],
-  ['dps', 'DAMAGE PER SECOND', 'HP/s', G => Math.round(G.dmg * (G.pellets || 1) / G.rate), 1], ['range', 'RANGE', 'm', G => G.range, 1],
+  ['dmg', 'DAMAGE', 'HP a hit', G => hitDmg(G), 1], ['rpm', 'FIRE RATE', 'rounds/min', G => Math.round(60 / G.rate), 1],
+  ['dps', 'DAMAGE PER SECOND', 'HP/s', G => Math.round(hitDmg(G) / G.rate), 1], ['range', 'RANGE', 'm', G => G.range, 1],
   ['acc', 'ACCURACY (AIMED)', 'mrad wobble', G => +(G.ads * 1000).toFixed(1), 0], ['hip', 'ACCURACY (HIP)', 'mrad wobble', G => +(G.spread * 1000).toFixed(1), 0],
   ['kick', 'RECOIL', 'deg a shot', G => +(G.kick * 180 / Math.PI).toFixed(2), 0], ['mag', 'MAGAZINE', 'rounds', G => G.mag, 1],
   ['reload', 'RELOAD', 's', G => G.reload, 0], ['move', 'MOBILITY', 'x walking speed', G => G.move, 1], ['draw', 'DRAW', 's', G => G.draw, 0]];

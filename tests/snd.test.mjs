@@ -49,7 +49,9 @@ const HELP = () => {
     // a free spot n metres away that I can see (no wall between): the way I'm looking if it's clear, otherwise round about
     clear: (n) => { const s = RS.director.snd, P = RS.player, nav = RS.room.nav, Th = RS.THREE, yaw0 = Math.atan2(-P.fwd.x, -P.fwd.z);
       for (let k = 0; k < 24; k++) { const a = yaw0 + (k % 2 ? 1 : -1) * Math.ceil(k / 2) * 0.26, x = P.head.x - Math.sin(a) * n, z = P.head.z - Math.cos(a) * n, q = nav.nearestFree(x, z); if (q < 0) continue; const c = nav.center(q);
-        if (Math.hypot(c.x - P.head.x, c.y - P.head.z) < n * 0.7) continue; const A = new Th.Vector3(P.head.x, P.head.y, P.head.z), Bv = new Th.Vector3(c.x, s.floor(c.x, c.y) + 1.1, c.y); if (s.canSee(A, Bv) && s.glassOn(A, Bv.clone().sub(A).normalize(), A.distanceTo(Bv)) < 0) return [c.x, c.y]; } return T.ahead(n); },
+        if (Math.hypot(c.x - P.head.x, c.y - P.head.z) < n * 0.7) continue; const A = new Th.Vector3(P.head.x, P.head.y, P.head.z), Bv = new Th.Vector3(c.x, s.floor(c.x, c.y) + 1.1, c.y);
+          const lo = (q) => new Th.Vector3(q.x, s.floor(q.x, q.z) + 0.35, q.z); if (!s.canSee(A, lo(Bv)) || !s.canSee(lo(A), lo(Bv))) continue;      // (all of them in sight: not behind a low wall or a hedge)
+          if (s.canSee(A, Bv) && s.glassOn(A, Bv.clone().sub(A).normalize(), A.distanceTo(Bv)) < 0) return [c.x, c.y]; } return T.ahead(n); },
     ahead: (n) => { const P = RS.player, nav = RS.room.nav, f = P.fwd; const x = P.head.x + f.x / Math.hypot(f.x, f.z) * n, z = P.head.z + f.z / Math.hypot(f.x, f.z) * n; const k = nav.nearestFree(x, z), c = nav.center(k); return [c.x, c.y]; },
     enemies: () => { const s = RS.director.snd, me = s.mine(); return [...s.F.values()].filter(f => f.team !== me.team && f.alive); },
     mates: () => { const s = RS.director.snd, me = s.mine(); return [...s.F.values()].filter(f => f.team === me.team && f.alive && f.id !== s.me); },
@@ -241,7 +243,6 @@ async function guns(b, C) {
         const mag0 = s.my.mag, hp0 = e.hp; if (G.spin || G.flame) { s.my.firing = true; s.fire(); T.step(0.6); s.my.firing = false; } else { s.my.nextShot = 0; s.fire(); out.magNow = s.my.mag; T.step(G.proj ? 1.2 : 0.45); }
         out.fired = mag0 - (out.magNow ?? s.my.mag); out.hit = hp0 - e.hp; out.marks = s.markM.count; s.toggleAds(false); T.step(0.3);
         // reloaded (its own way)
-        out.perks = Object.keys(s.my.perks).filter(k => s.perk(k)).join(',') || undefined; s.my.perks = {};      // (no perks: a reload perk picked up on the way halves the time, two shells a step)
         s.my.mag = G.mag > 1 ? 1 : 0; s.my.cyc = null; s.doReload(); out.rlType = s.my.rl && s.my.rl.k; out.len = +s.my.reloadLen.toFixed(2);
         if (G.rtype === 'shell') { T.step(0.35 + G.reload * 0.8); out.shell1 = s.my.mag; T.step(G.reload); out.shell2 = s.my.mag; if (G.mag === 1) { out.shell1 = 2; out.shell2 = 3; } }
         else { T.step(s.my.reloadLen * 0.48); const P = s.vGun && s.vGun.userData.parts; out.magOut = !!P && !!P.mag && (!P.mag.visible || P.mag.position.length() > 0.05 || P.mag.position.distanceTo(P.mag.userData.rest || new RS.THREE.Vector3()) > 0.05); }
@@ -250,6 +251,7 @@ async function guns(b, C) {
         if (G.slot === 'P') { s.swapGun(); T.step(0.1); out.swap1 = s.my.gun; s.swapGun(); T.step(1); out.swap2 = s.my.gun; } else { out.swap1 = 'sidearm'; out.swap2 = g; }
         // the bot carrying this gun goes down: it's left on the floor; I take it (my own one of that slot left in its place)
         if (g !== 'ketchup') { s.F.get(e.id).alive = true; s.bots.get(e.id).alive = true; e.hp = 100; const L = s.load(e.id); L[G.slot] = g; if (G.slot === 'S') L.P = null; const mine = G.slot === 'P' ? (g === 'cheese' ? 'beans' : 'cheese') : (g === 'mustard' ? 'ketchup' : 'mustard'); s.load(s.me)[G.slot] = mine; s.loadGun(mine);
+          for (const d of [...s.H.drops.keys()]) { s.H.drops.delete(d); s.send('sdDrop', { d, on: 0 }); }      // (none left from the guns before: a bot put on the same spot dropped theirs there too)
           const n0 = s.drops.size; s.hostKill(e.id, s.me, false); out.dropped = [...s.drops.values()].some(d => d.g === g) && s.drops.size > n0; const D = [...s.drops.values()].reverse().find(d => d.g === g);
           if (s.bomb.st === 'carried' && s.bomb.id === s.me) s.bomb = { st: 'none', id: null };      // (carrying the bomb, standing on a site, the button's PLANT: who carries it is random)
           if (D) { T.stand(D.x, D.z); T.step(0.2); const w = s.actWhat(); out.offer = w && w.k; T.press('#sd-ui .act'); T.step(0.3); out.took = s.my.slots[G.slot] && s.my.slots[G.slot].g; out.gunIn = s.my.gun; out.left = [...s.drops.values()].some(d => d.g === mine); }
@@ -413,6 +415,26 @@ async function guns(b, C) {
       out.near = hit(1.5); out.far = hit(4.5); out.out = hit(8); const at = new Th.Vector3(h.x + dir.x * 1.5, fl + 0.3, h.z + dir.z * 1.5), mid = at.clone().lerp(new Th.Vector3(h.x, at.y, h.z), 0.5);
       s.extraWalls = [new Th.Box3(new Th.Vector3(mid.x - 0.6, mid.y - 1.5, mid.z - 0.6), new Th.Vector3(mid.x + 0.6, mid.y + 3, mid.z + 0.6))]; s.grid = null; out.walled = hit(1.5); s.extraWalls = []; s.grid = null; return out; });
     C.ok(rpg.mag === 1 && rpg.res === 2 && rpg.type === 'HEAVY' && rpg.flew && rpg.magAfter === 0 && rpg.near > 60 && rpg.near > rpg.far && rpg.far > 0 && rpg.out === 0 && rpg.walled === 0, `guns: the RPG (1+2 rockets, flies, splash falls off with distance, stopped by a wall): ${JSON.stringify(rpg)}`);
+    // WHAT GOES OFF (sndblast.js): stood right by a rocket going off you're dead, whatever your health; a wall between, not a
+    // scratch; further off, hurt, less the further; past its edge, nothing. THE BOMB's far bigger (and gets everyone). Its
+    // look (the fireball, the smoke, the bits, the light) builds no shader
+    const bl = await ev(p, async () => { const s = T.s(), Th = RS.THREE, R = RS.renderer, K = await import('./js/sndkit.js'); s.mine().alive = true; s.loadGun('rpg'); const G = s.curG(), e = T.target(6); if (!e) return { err: 'no bot' };
+      const h = s.headOf(e.id, new Th.Vector3()), P = RS.player.head, dir = new Th.Vector3(P.x - h.x, 0, P.z - h.z).normalize(), fl = s.floor(h.x, h.z), at = (d) => new Th.Vector3(h.x + dir.x * d, fl + 0.5, h.z + dir.z * d);
+      const wall = (d) => { const a = at(d), m = a.clone().lerp(new Th.Vector3(h.x, a.y, h.z), 0.5); s.extraWalls = [new Th.Box3(new Th.Vector3(m.x - 0.25, fl - 0.5, m.z - 0.25), new Th.Vector3(m.x + 0.25, fl + 4, m.z + 0.25))]; s.grid = null; };
+      const go = (d, hp, walled) => { const f = s.F.get(e.id); f.hp = hp; f.alive = true; if (walled) wall(d); s.hostBlastAt(s.me, at(d), G); s.extraWalls = []; s.grid = null; T.step(0.1); return f.alive ? Math.round(f.hp) : 'dead'; };
+      const pr0 = R.info.programs.length, out = { next: go(1, 150), tough: go(2.2, 1e6), walled: go(1.2, 150, true), mid: go(4.5, 150), far: go(5.5, 150) };
+      const B = K.BLAST; out.edge = [K.blastDmg(B.rocket, B.rocket.r - 0.1), K.blastDmg(B.rocket, B.rocket.r + 0.1), K.blastDmg(B.rocket, B.rocket.kill + 0.01)];
+      const bh = (walled) => { if (walled) wall(4); const r = s.blastHits(e.id === s.me ? '' : s.me, at(4), 'bomb').find(x => x.id === e.id); s.extraWalls = []; s.grid = null; return r ? r.dmg : 0; };
+      const thru = B.bomb.thru; out.bomb = { at4: bh(false), walled: bh(true), mid: K.blastDmg(B.bomb, 15), out: K.blastDmg(B.bomb, B.bomb.r + 0.5), kill: B.bomb.kill / B.rocket.kill, r: B.bomb.r / B.rocket.r, thru };
+      B.bomb.thru = 0; out.bomb.pastThru = bh(true); B.bomb.thru = thru;
+      s.blastFx(at(3), 'rocket'); s.blastFx(at(3), 'nade'); T.step(0.15); R.render(RS.scene, RS.player.camera); s.boomFx = 0; s.blastFx(at(3), 'bomb'); T.step(0.15); R.render(RS.scene, RS.player.camera); for (let i = 0; i < 400 && s.blasting(); i++) RS.sim(1 / 30); R.render(RS.scene, RS.player.camera);
+      out.newProgs = R.info.programs.length - pr0; out.debris = s.debM ? s.debM.count : -1; out.idle = !s.blasting(); return out; });
+    C.ok(bl.next === 'dead' && bl.tough === 'dead' && bl.walled === 150 && typeof bl.mid === 'number' && typeof bl.far === 'number' && bl.mid < 150 && bl.far < 150 && bl.mid < bl.far && bl.edge[0] > 0 && bl.edge[1] === 0 && bl.edge[2] > 100,
+      `guns: a rocket going off (stood by it: dead, however tough; a wall: untouched; further off: hurt less; past its edge: nothing): ${JSON.stringify(bl)}`);
+    const kill = (x) => x === Infinity || x === null;      // (a kill: Infinity, null once it's been through JSON)
+    C.ok(kill(bl.bomb.at4) && kill(bl.bomb.walled) && bl.bomb.thru >= 4 && bl.bomb.pastThru === 0 && bl.bomb.mid > 0 && bl.bomb.out === 0 && bl.bomb.kill >= 3 && bl.bomb.r >= 2.5,
+      `guns: THE BOMB (a kill 4m off, a wall or not, as it always was; further off a wall saves you; hurt at 15m, nothing past its edge, far bigger than a rocket): ${JSON.stringify(bl.bomb)}`);
+    C.ok(bl.newProgs === 0 && bl.idle, `guns: a rocket, a grenade and THE BOMB going off built ${bl.newProgs} new shader(s) (or never finished: ${bl.idle})`);
     // heavy guns slow you down; everyone else's gun held in their hands (no arm stretched off to it)
     const wt = await ev(p, () => { const s = T.s(), P = RS.player, sp = (g) => { s.loadGun(g); s.my.drawEnd = 0; s.updateSpeed(); return P.speedMul; };
       const out = { pistol: sp('ketchup'), rifle: sp('monstor'), heavy: sp('gravy') }; s.loadGun('ketchup'); s.updateSpeed();
@@ -491,16 +513,16 @@ async function teamPick(b, C) {
     await sleep(200); await shot('spectate1'); await ev(p, () => window.__orb()); await sleep(200); await shot('spectate2');
     // ---- THE BANG: no new shaders, everything back as it was after
     await ev(p, () => { const s = T.s(), A = s.sites.A, R = RS.renderer, X = s.boom; s.spect = null; Object.assign(s.F.get(s.me), { alive: true, hp: 150 }); s.phase = 'live'; T.stand(A.x, A.z + 14); T.aim(A.x, s.floor(A.x, A.z) + 2, A.z); T.clearPops(); RS.sim(1 / 30); const cam = window.__shotCam; cam.fov = 60; cam.near = 0.05; cam.updateProjectionMatrix(); window.__view(11, 2.2); cam.lookAt(A.x, s.floor(A.x, A.z) + 2, A.z); cam.updateMatrixWorld(); R.render(RS.scene, cam);
-      window.__bang = { pr0: R.info.programs.length, li0: X.light && X.light.intensity, frames: [], wm0: RS.emoteStats.warmMs, busy: !RS.emoteStats.ready }; s.bomb = { st: 'planted', p: [A.x, A.z] }; s.boomFx = 0; s.explode(); });
-    for (const [i, tt] of [0.05, 0.35, 1.0].entries()) { await ev(p, (tt) => { const s = T.s(), X = s.boom, L = X.light; while (X.t >= 0 && X.t < tt) RS.sim(1 / 30); RS.renderer.render(RS.scene, window.__shotCam);
-      window.__bang.frames.push({ t: +X.t.toFixed(2), vis: ['flash', 'core', 'ball', 'ring'].filter(k => X[k].visible), smoke: X.smoke.filter(m => m.visible).length, li: L && +(L.intensity / window.__bang.li0).toFixed(2) }); }, tt); await sleep(200); await shot('boom' + (i + 1)); }
-    const boom = await ev(p, () => { const s = T.s(), X = s.boom, L = X.light, R = RS.renderer, B = window.__bang; for (let i = 0; i < 200 && X.t >= 0; i++) RS.sim(1 / 30); R.render(RS.scene, window.__shotCam);
-      return { frames: B.frames, done: X.t < 0, back: !L || Math.abs(L.intensity - B.li0) < 1e-6, newProgs: R.info.programs.length - B.pr0, light: !!L, warm: +(RS.emoteStats.warmMs - B.wm0).toFixed(3), busy: B.busy }; });
+      window.__bang = { pr0: R.info.programs.length, li0: s.blastLight && s.blastLight.intensity, frames: [], wm0: RS.emoteStats.warmMs, busy: !RS.emoteStats.ready }; s.bomb = { st: 'planted', p: [A.x, A.z] }; s.boomFx = 0; s.explode(); });
+    for (const [i, tt] of [0.05, 0.35, 1.0].entries()) { await ev(p, (tt) => { const s = T.s(), X = s.boom, L = s.blastLight; while (X.t >= 0 && X.t < tt) RS.sim(1 / 30); RS.renderer.render(RS.scene, window.__shotCam);
+      window.__bang.frames.push({ t: +X.t.toFixed(2), vis: ['flash', 'shock', 'core', 'ring'].filter(k => X[k].visible), fire: X.fire.filter(m => m.visible).length, smoke: X.smoke.filter(m => m.visible).length, li: L && +(L.intensity / window.__bang.li0).toFixed(2) }); }, tt); await sleep(200); await shot('boom' + (i + 1)); }
+    const boom = await ev(p, () => { const s = T.s(), X = s.boom, L = s.blastLight, R = RS.renderer, B = window.__bang; for (let i = 0; i < 400 && (X.t >= 0 || s.lightSet); i++) RS.sim(1 / 30); R.render(RS.scene, window.__shotCam);
+      return { frames: B.frames, done: X.t < 0, back: !L || (Math.abs(L.intensity - B.li0) < 1e-6 && !s.lightSet), newProgs: R.info.programs.length - B.pr0, light: !!L, warm: +(RS.emoteStats.warmMs - B.wm0).toFixed(3), busy: B.busy }; });
     C.ok(boom.newProgs === 0, `THE BANG built ${boom.newProgs} new shader(s)`);
     // (they were the background warm-up's (emotes.js: everyone's emote clothes, each one's shaders built as it's finished),
     // landing in the bang now and then: it waits while the bomb goes off (snd.js warmHeld))
     C.ok(boom.warm === 0, `THE BANG: the background warm-up ran through it (${boom.warm}ms${boom.busy ? ', with clothes still to make' : ''}): what it builds lands in the bang`);
-    C.ok(boom.frames[0].vis.length >= 3 && boom.frames[1].smoke > 4 && boom.done && boom.back && (!boom.light || boom.frames[0].li > 1.2), `THE BANG (flash, fireball, ring, smoke, the light) didn't run and settle: ${JSON.stringify(boom)}`);
+    C.ok(boom.frames[0].vis.length >= 3 && boom.frames[0].fire > 4 && boom.frames[1].smoke > 4 && boom.done && boom.back && (!boom.light || boom.frames[0].li > 1.2), `THE BANG (flash, fireball, ring, smoke, the light) didn't run and settle: ${JSON.stringify(boom)}`);
     C.ok(!p.errors.length, 'phone (teams, shop, spectate, site, bang): page errors: ' + [...new Set(p.errors)].slice(0, 3).join(' | '));
   } catch (e) { C.ok(false, `phone (teams, shop, spectate, site, bang): ${e.message.slice(0, 300)}`); }
   await p.context().close();
@@ -970,6 +992,21 @@ async function mp(C) {
     const htr = hit && hitH ? '' : await ev(H, ([gid, bid]) => { const s = T.s(), Th = RS.THREE, a = s.headOf(gid, new Th.Vector3()), b = s.posOf(bid, new Th.Vector3()), L = s.load(gid); return JSON.stringify({ a: a && a.toArray().map(v => +v.toFixed(2)), b: b && b.toArray().map(v => +v.toFixed(2)), see: a && b && s.canSee(a, b.clone().add({ x: 0, y: 1.1, z: 0 })), load: L, ph: s.phase, gAlive: s.F.get(gid).alive, teams: [s.F.get(gid).team, s.F.get(bid).team] }); }, [ids.guest, target.id]);
     C.ok(hit && hitH && hpH === hpG, `mp: the guest's shots on the bot: host sees ${hpH}, guest sees ${hpG} ${gtr} host: ${htr}`);
     C.ok((await ev(H, () => T.s()._shots)) >= 1, 'mp: the host never saw the guest\'s shots: ' + await ev(G, () => { const s = T.s(); return JSON.stringify({ alive: s.mine().alive, ph: s.phase, mag: s.my.mag, sprint: RS.player.sprint, pick: s.pickOpen }); }));
+    // ---- a guest's rocket (sndblast.js): their own game says where it went off (sdBlast), the host checks it's one they
+    // fired and works out who it got: an enemy stood by it is dead on both games, and both saw it go off
+    const e2 = await ev(H, ([gid, t]) => { const s = T.s(), Th = RS.THREE, gt = s.F.get(gid).team, e = [...s.F.values()].find(f => f.bot && f.team !== gt && f.alive && f.id !== t.id), q = s.posOf(gid, new Th.Vector3()), nav = RS.room.nav; if (!e) return null;
+      const hp = s.posOf(s.me, new Th.Vector3()); let c = null, best = -1;      // (in sight of the guest, 4m off; as far from the host as can be, so it's only the bot it gets)
+      for (let a = 0; a < 6.3; a += 0.2) { const k = nav.nearestFree(q.x + Math.cos(a) * 4, q.z + Math.sin(a) * 4); if (k < 0) continue; const cc = nav.center(k), fh = hp ? Math.hypot(cc.x - hp.x, cc.y - hp.z) : 99;
+        if (Math.hypot(cc.x - q.x, cc.y - q.z) > 2.6 && fh > best && s.canSee(new Th.Vector3(q.x, 1.5, q.z), new Th.Vector3(cc.x, s.floor(cc.x, cc.y) + 1.1, cc.y)) && s.canSee(new Th.Vector3(q.x, s.floor(q.x, q.z) + 0.4, q.z), new Th.Vector3(cc.x, s.floor(cc.x, cc.y) + 0.4, cc.y))) { c = cc; best = fh; } }
+      if (!c) return null; const b = s.bots.get(e.id); b.x = c.x; b.z = c.y; const tb = s.bots.get(t.id); if (tb && Math.abs(tb.x) < 100) tb.x += 200;      /* (the first one out of the way) */ s.load(gid).P = 'rpg'; const bf = s.blastFx.bind(s); s._bl = 0; s.blastFx = (...x) => { s._bl++; return bf(...x); }; return { id: e.id, x: c.x, z: c.y }; }, [ids.guest, target]);
+    if (e2) {
+      await G.waitForFunction((t) => { const bp = T.s().botPose.get(t.id); return bp && Math.hypot(bp.x - t.x, bp.z - t.z) < 0.3; }, e2, { timeout: 30000 }).catch(() => {});
+      await ev(G, (t) => { const s = T.s(), bf = s.blastFx.bind(s); s._bl = 0; s.blastFx = (...x) => { s._bl++; return bf(...x); }; s.loadGun('rpg'); s.my.drawEnd = 0; s.my.nextShot = 0; const h = s.headOf(t.id, new RS.THREE.Vector3()); T.aim(h.x, h.y - 0.6, h.z); s.fire(); }, e2);
+      const deadH = await H.waitForFunction((id) => !T.s().F.get(id).alive, e2.id, { timeout: 20000 }).then(() => true, () => false);
+      const deadG = await G.waitForFunction((id) => !T.s().F.get(id).alive, e2.id, { timeout: 20000 }).then(() => true, () => false);
+      const bl = { H: await ev(H, () => T.s()._bl), G: await ev(G, () => T.s()._bl), tgt: await ev(H, (id) => Math.ceil(T.s().F.get(id).hp), target.id) };
+      C.ok(deadH && deadG && bl.H >= 1 && bl.G >= 1, `mp: a guest's rocket at an enemy stood by it (dead on the host ${deadH}, on the guest ${deadG}; went off on the host's game ${bl.H}x, the guest's ${bl.G}x)`);
+    } else C.ok(false, 'mp: no clear spot for the guest\'s rocket check');
     // ---- coming back mid-match: the host's state (everyone, their health, their kills) reaches the guest whole (sdState: its
     // fighters field mustn't be called "f", the relay's own sender field)
     const st0 = await ev(H, (id) => { const s = T.s(); return { n: s.F.size, hp: Math.ceil(s.F.get(id).hp) }; }, target.id);

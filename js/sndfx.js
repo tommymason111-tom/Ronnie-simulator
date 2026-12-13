@@ -3,8 +3,8 @@
 // and smoke (each gun's own: js/weapons/guns.js fx), where shots land (real guns: a bullet hole, grit and sparks off
 // it, a puff of dust; FOOD WEAPONS: a splat in each gun's own sauce, through both sides of a wall a shot went through),
 // the empties spat out of your gun and tinkling on the floor, a splat on the floor under whoever's hit, a rocket's
-// smoke trail, everyone else's footsteps where they are, and THE BOMB going off. All pooled: a few instanced meshes and
-// a handful of reused ones, made once, so nothing's built mid-round.
+// smoke trail, everyone else's footsteps where they are, and THE BOMB going off (what goes off: js/sndblast.js). All
+// pooled: a few instanced meshes and a handful of reused ones, made once, so nothing's built mid-round.
 import * as THREE from 'three';
 import { sfx } from './audio.js';
 import { casingGeo, splatTexture, flashGeo, flashTexture, foodGuns, GUN, GUNS, SDW } from './sndkit.js';
@@ -15,10 +15,8 @@ import { envTex } from './quality.js';
 const N_BITS = 220, N_MARKS = 120, N_CASES = 48, N_TR = 32, N_FL = 8, N_TRAIL = 6, N_HOLES = 96, N_PUFF = 96;
 const _eu = new THREE.Euler(), _m = new THREE.Matrix4(), _q = new THREE.Quaternion(), _q2 = new THREE.Quaternion(), _v = new THREE.Vector3(), _v2 = new THREE.Vector3(), _v3 = new THREE.Vector3(), _eye = new THREE.Vector3(), _s = new THREE.Vector3(), _z = new THREE.Vector3(0, 0, 1), _c = new THREE.Color();
 const CASE_COL = Object.assign(Object.create(null), { beans: 0xff7a1a, gravy: 0x9a6a3a, cheese: 0xffb300, mustard: 0xffc400 });
-const N_SMOKE = 14;
-// THE BANG's pictures: a soft white ring for the shockwave, a puff of smoke (made once)
+// a puff of smoke (made once)
 function softTex(draw) { const cv = document.createElement('canvas'); cv.width = cv.height = 128; draw(cv.getContext('2d'), 64); const t = new THREE.CanvasTexture(cv); t.colorSpace = THREE.SRGBColorSpace; return t; }
-const ringTex = () => softTex((g, c) => { const rg = g.createRadialGradient(c, c, 30, c, c, 62); rg.addColorStop(0, 'rgba(255,255,255,0)'); rg.addColorStop(0.7, 'rgba(255,240,200,0.9)'); rg.addColorStop(0.82, 'rgba(255,200,120,0.5)'); rg.addColorStop(1, 'rgba(255,160,60,0)'); g.fillStyle = rg; g.fillRect(0, 0, 128, 128); });
 const smokeTex = () => softTex((g, c) => { for (let i = 0; i < 7; i++) { const x = c + Math.cos(i * 2.4) * 18 * (i ? 1 : 0), y = c + Math.sin(i * 2.4) * 16 * (i ? 1 : 0), rg = g.createRadialGradient(x, y, 2, x, y, 40); rg.addColorStop(0, 'rgba(255,255,255,0.55)'); rg.addColorStop(1, 'rgba(255,255,255,0)'); g.fillStyle = rg; g.fillRect(0, 0, 128, 128); } });
 // THE SHOTS' pictures (made once): a tracer's glow (a hot thin core in a soft glow, brightest at its head and fading back
 // along it), a vapour trail (soft, the same all along), a bullet hole (the hole, the surface chipped back round it, a
@@ -74,16 +72,8 @@ export const FX = {
     // muzzle flashes, reused
     const fg = flashGeo(); this.flPool = []; for (let i = 0; i < N_FL; i++) { const m = new THREE.Mesh(fg, new THREE.MeshBasicMaterial({ map: flashTexture(), transparent: true, depthWrite: false, side: THREE.DoubleSide, blending: THREE.AdditiveBlending })); m.visible = false; m.frustumCulled = false; m.name = 'sd flash'; m.userData.life = 0; grp.add(m); this.flPool.push(m); }
     this.trI = 0; this.flI = 0; this.stepAt = new Map();
-    // THE BANG: made now and kept (one at a time), every material a kind the game already draws, the pictures sent to the
-    // graphics card now: going off is just moving and fading these
-    const bm = (o) => new THREE.MeshBasicMaterial({ transparent: true, depthWrite: false, ...o }), sg = new THREE.SphereGeometry(1, 20, 14), add = (o) => { o.visible = false; o.frustumCulled = false; grp.add(o); return o; };
-    const rt = ringTex(), st = smokeTex(); this.boom = {
-      flash: add(new THREE.Sprite(new THREE.SpriteMaterial({ map: flashTexture(), transparent: true, depthWrite: false, blending: THREE.AdditiveBlending }))),
-      core: add(new THREE.Mesh(sg, bm({ color: 0xfff3b0 }))), ball: add(new THREE.Mesh(sg, bm({ color: 0xff6d00 }))),
-      ring: add(new THREE.Mesh(new THREE.PlaneGeometry(1, 1).rotateX(-Math.PI / 2), bm({ map: rt, blending: THREE.AdditiveBlending }))),
-      smoke: Array.from({ length: N_SMOKE }, () => add(new THREE.Sprite(new THREE.SpriteMaterial({ map: st, transparent: true, depthWrite: false, color: 0x2a2622 })))), puffs: [], t: -1, at: new THREE.Vector3(), light: null };
-    this.boom.flash.renderOrder = this.boom.ring.renderOrder = 5; for (const tx of [rt, st, flashTexture()]) try { this.g.renderer.initTexture(tx); } catch (e) {}
-    this.g.scene.traverse(o => { if (!this.boom.light && (o.isHemisphereLight || o.isAmbientLight)) this.boom.light = o; });      // (the light that flashes up: one already in the level, so no new shaders)
+    // what goes off (THE BOMB, rockets, grenades: js/sndblast.js), made now and kept
+    this.initBlasts();
   },
   // a tracer from a to b: a glowing streak flying along it, thinner for your own (the sniper's and the battle rifle's
   // leave a vapour trail hanging in the air too)
@@ -161,32 +151,13 @@ export const FX = {
     const v = G.rtype === 'cyl' ? up.clone().multiplyScalar(-0.6).addScaledVector(back, 0.3).add({ x: (Math.random() - 0.5) * 0.4, y: 0, z: (Math.random() - 0.5) * 0.4 }) : right.multiplyScalar(1.3 + Math.random() * 0.6).addScaledVector(up, 1.3 + Math.random() * 0.5).addScaledVector(back, 0.3);
     if (this.cases.length >= N_CASES) this.cases.shift(); this.cases.push({ p, v, r: new THREE.Euler(Math.random() * 3, Math.random() * 3, 0), w: new THREE.Vector3(Math.random() * 20 - 10, Math.random() * 20 - 10, 0), t: 0, life: 4, c: CASE_COL[G.id] || 0xd4a74a, s: G.pellets > 1 ? 1.6 : G.dmg > 45 ? 1.3 : 1, cs: caseSize(G.id), bounced: 0, i });
   },
-  // THE BOMB GOES OFF: a white flash, a fireball rolling up out of a white-hot core, a shockwave ring along the floor,
-  // smoke rising and spreading, bits flying, scorch marks, the light of it on everything, the screen shaking, the bang
+  // THE BOMB GOES OFF (sndblast.js blastFx: the fireball, the shockwave, the smoke, the bits, the light, the shake, the
+  // bang), BOOM! over it, the feed
   explode() {
     const B = this.bomb, at = B.p ? new THREE.Vector3(B.p[0], this.floor(B.p[0], B.p[1]) + 0.4, B.p[1]) : null; if (!at || this.boomFx) return; this.boomFx = 1;
-    sfx('sd_boom', at, 1.6); this.burst(at, [0xff6d00, 0xffd400, 0xc1440e, 0x8a3a22, 0x3a3a3a, 0xffffff], 110, 7.5);
-    for (let i = 0; i < 10; i++) { const a = i / 10 * Math.PI * 2, r = 1 + Math.random() * 3; this.mark(new THREE.Vector3(at.x + Math.cos(a) * r, this.floor(at.x, at.z) + 0.006, at.z + Math.sin(a) * r), new THREE.Vector3(0, 1, 0), i % 2 ? 0xc1440e : 0x2a2018, 0.8 + Math.random() * 1.2); }
-    const X = this.boom; if (X) { X.t = 0; X.at.copy(at); X.puffs = X.smoke.map((m, i) => { const a = i / N_SMOKE * Math.PI * 2 + Math.random(), sp = 0.6 + Math.random() * 1.6; m.position.copy(at); return { m, v: new THREE.Vector3(Math.cos(a) * sp, 0.8 + Math.random() * 1.4, Math.sin(a) * sp), d: Math.random() * 0.25, life: 2.8 + Math.random() * 1.4, s: 0.8 + Math.random() * 0.6 }; });
-      for (const k of ['flash', 'core', 'ball', 'ring']) { X[k].visible = true; X[k].position.copy(at); } X.ring.position.y = this.floor(at.x, at.z) + 0.05; X.lit = null; this.boomTick(0); }
-    this.g.words && this.g.words.show(SDW.boomFx, at.clone().add({ x: 0, y: 2.2, z: 0 }), '#ff9f1c', 0.5, 2.2);
-    const P = this.g.player, d = Math.hypot(P.head.x - at.x, P.head.z - at.z); if (d < 30) { const k = 1 - d / 30; for (const h of P.hands || []) h.pulse && h.pulse(k, 450); if (P.flatMode) this.shake = Math.max(this.shake || 0, 0.6 + k * 1.4);
-      if (this.flashEl && d < 22) { this.flashEl.className = ''; void this.flashEl.offsetWidth; this.flashEl.className = 'boom'; } }
+    this.blastFx(at, 'bomb');
+    this.g.words && this.g.words.show(SDW.boomFx, at.clone().add({ x: 0, y: 4.5, z: 0 }), '#ff9f1c', 0.9, 2.2);
     this.feed(`\uE064 ${SDW.bomb} WENT OFF`);
-  },
-  boomTick(dt) {
-    const X = this.boom; if (!X || X.t < 0) return; const t = (X.t += dt), ease = (k) => 1 - (1 - k) * (1 - k);
-    const f = Math.min(1, t / 0.28); X.flash.visible = f < 1; X.flash.scale.setScalar(6 + 6 * f); X.flash.material.opacity = 1 - f;
-    const c = Math.min(1, t / 0.5); X.core.visible = c < 1; X.core.scale.setScalar(0.4 + ease(c) * 2.4); X.core.material.opacity = 1 - c;
-    const b = Math.min(1, t / 1.3); X.ball.visible = b < 1; X.ball.scale.setScalar(0.6 + Math.sqrt(b) * 4.6); X.ball.position.y = X.at.y + b * 1.6; X.ball.material.opacity = 0.9 * Math.pow(1 - b, 1.4); X.ball.material.color.setHex(0xff6d00).lerp(_c.setHex(0x5a1a08), b);
-    const r = Math.min(1, t / 0.9); X.ring.visible = r < 1; X.ring.scale.setScalar(1 + ease(r) * 22); X.ring.material.opacity = 1 - r;
-    let any = false; for (const p of X.puffs) { const k = (t - p.d) / p.life; if (k < 0 || k >= 1) { p.m.visible = false; any = any || k < 0; continue; } any = true; p.m.visible = true; p.v.multiplyScalar(1 - Math.min(1, dt * 0.9)); p.v.y += dt * 0.25; p.m.position.addScaledVector(p.v, dt);
-      p.m.scale.setScalar(p.s * (1 + 2.4 * Math.sqrt(k))); p.m.material.opacity = 0.7 * Math.min(1, k * 6) * (1 - k); p.m.material.rotation = k * 1.2; }
-    // the light of it: the level's own fill light turned up, then back to whatever it's meant to be (weather can change it meanwhile)
-    const L = X.light; if (L) { const k = t < 0.08 ? t / 0.08 : Math.max(0, 1 - (t - 0.08) / 0.9), near = Math.max(0, 1 - this.hd(this.g.player.head, X.at) / 40);
-      if (X.lit && Math.abs(L.intensity - X.lit.set) > 1e-6) X.lit.base = L.intensity; if (!X.lit) X.lit = { base: L.intensity, set: L.intensity };
-      X.lit.set = X.lit.base * (1 + 1.6 * k * near); L.intensity = X.lit.set; }
-    if (t > 1.3 && !any) { X.t = -1; if (L && X.lit && Math.abs(L.intensity - X.lit.set) < 1e-6) L.intensity = X.lit.base; X.lit = null; for (const k of ['flash', 'core', 'ball', 'ring']) X[k].visible = false; }
   },
   animFx(dt) {
     const t = this.clock;
@@ -218,8 +189,8 @@ export const FX = {
       for (const q of this.puffs) { const k = q.t / q.life; q.v.multiplyScalar(Math.max(0, 1 - dt * q.drag)); q.v.y += q.up * dt; q.p.addScaledVector(q.v, dt);
         _q.setFromAxisAngle(_z, q.r + k * q.vr); _m.compose(q.p, _q, _s.setScalar(q.s0 + (q.s1 - q.s0) * Math.sqrt(k))); this.puffM.setMatrixAt(n, _m); this.puffM.setColorAt(n, _c.setHex(q.c)); const f = Math.max(0, (k - 0.25) / 0.75); A[n] = q.a * Math.min(1, k * 10) * (1 - f * f * (3 - 2 * f)); n++; }      // (in quickly, held, then thinning away)
       this.puffM.count = n; if (n) { this.puffM.instanceMatrix.needsUpdate = true; this.puffM.instanceColor.needsUpdate = true; this.puffA.needsUpdate = true; } }
-    // the bang
-    this.boomTick(dt);
+    // what's going off (sndblast.js)
+    this.blastTick(dt);
     // the screen shaking (a phone or computer, near the bang)
     if (this.shake > 0) { const P = this.g.player; if (P.flatMode) { P.flatPitch += (Math.random() - 0.5) * 0.05 * this.shake; P.flatYaw += (Math.random() - 0.5) * 0.05 * this.shake; } this.shake = Math.max(0, this.shake - dt * 2.5); }
   },
@@ -232,6 +203,6 @@ export const FX = {
       if (was.acc > (run ? 1.8 : 1.45)) { was.acc = 0; const far = Math.hypot(h.x - P.x, h.z - P.z); if (far < (run ? 30 : 22)) { const R = this.g.room, ind = R.indoors && R.indoors(h.x, h.z);      // (what's underfoot: the pub's boards, Lidl's vinyl, the car parks, the grass out the back)
         sfx('sd_step', h.set(h.x, this.floor(h.x, h.z) + 0.05, h.z), (run ? 0.95 : 0.55) * (1 - far / (run ? 34 : 26)), ind ? (this.place === 'shop' ? 'step_tile' : 'step_wood') : this.place === 'shop' || (this.place === 'pub' && h.z < 14) ? 'step_tarmac' : 'step_grass'); } } }
   },
-  disposeFx() { const X = this.boom; if (X && X.light && X.lit && Math.abs(X.light.intensity - X.lit.set) < 1e-6) X.light.intensity = X.lit.base; },
+  disposeFx() { this.disposeBlasts(); },
 };
 export { GUN };
