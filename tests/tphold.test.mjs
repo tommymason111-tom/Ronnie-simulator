@@ -71,7 +71,7 @@ export default async function () {
       for (let i = 0; i < 600 && (av.down > 0 || rag.mode !== 'anim'); i++) { step(); slid(); }
       delete rag.getUp;
       for (let i = 0, shown = 0; i < 40; i++) { const o = step(); slid(); if (o.vis) shown++; if (shown && shown < 30) J.up = Math.max(J.up, o.d); }
-      J.backS = 0; for (let i = 0; i < 300 && av.upHold != null; i++) { RS.sim(1 / 60, 1 / 60); J.backS += 1 / 60; } for (let i = 0; i < 90; i++) RS.sim(1 / 60, 1 / 60);
+      J.backS = 0; for (let i = 0; i < 300 && av.upHold != null; i++) { RS.sim(1 / 60, 1 / 60); J.backS += 1 / 60; } for (let i = 0; i < 30; i++) RS.sim(1 / 60, 1 / 60);      // (and straight on to plant)
       // down to plant (the gun put away) and up again to it: no part of the body thrown about in a frame (a part's move
       // changing by more than PLANT_POP mm a frame, a frame), the feet where they are. The head nodded 35 degrees down in a
       // frame and the arm jumped onto the gun after it (26cm a frame, a frame), the hips set off 4cm in the first frame
@@ -81,7 +81,13 @@ export default async function () {
       let b1 = bps(), b2 = null, fp = fb.map(x => x.position.clone()); J.plant = 0; J.plantFeet = 0; let plantAt = '';
       const pstep = () => { RS.sim(1 / 60, 1 / 60); const b0 = bps(); if (b2) b0.forEach((v, i) => { const a = v.clone().sub(b1[i]).sub(b1[i].clone().sub(b2[i])).length() * 1000; if (a > J.plant) { J.plant = a; plantAt = names[i]; } }); b2 = b1; b1 = b0;
         fb.forEach((x, i) => { J.plantFeet = Math.max(J.plantFeet, Math.hypot(x.position.x - fp[i].x, x.position.z - fp[i].z) * 1000); fp[i] = x.position.clone(); }); };
-      f.acting = 'plant'; for (let i = 0; i < 70; i++) pstep(); f.acting = null; for (let i = 0; i < 60; i++) pstep();
+      // (up again, the gun drawn: the left hand goes on it a frame after the right. Its arm took on the way round it had the
+      // last time it reached, before the plant, because the right had reached last frame: as often as not the long way, and the
+      // forearm swung round through it as the hand went on, thrown 10-17cm a frame (main.js reachArm, 2.31.382). Left set the
+      // long way here, as those runs found it, so it's tested every time)
+      f.acting = 'plant'; for (let i = 0; i < 70; i++) pstep(); f.acting = null;
+      if (av.ik) for (const n of ['uArmL', 'lArmL']) { const q = rag.pose[n]; av.ik['r' + n] = q.clone(); av.ik['t' + n] = new T.Quaternion(-q.x, -q.y, -q.z, -q.w); }
+      for (let i = 0; i < 60; i++) pstep();
       for (const k in J) J[k] = +J[k].toFixed(1); J.plantAt = plantAt;
       s.puppetsUpdate = orig;
       const q = (a, k) => { if (!a.length) return -1; const v = a.slice().sort((x, y) => x - y); return +v[Math.min(v.length - 1, Math.floor(v.length * k))].toFixed(1); };
@@ -98,7 +104,7 @@ export default async function () {
     C.ok(J.emIn < 100 && J.emInDeg < 8, `an emote starting threw the hand ${J.emIn}mm and the chest ${J.emInDeg} degrees in a frame (at most 100mm, 8: tphold.js holdLetGo)`);
     C.ok(J.emOut < 30 && J.emOutDeg < 8, `back to the gun after an emote, the hand jumped ${J.emOut}mm and the chest ${J.emOutDeg} degrees in a frame (at most 30mm, 8: tphold.js holdAim, the draw)`);
     C.ok(J.up < 30, `up off the floor to the gun, the hand jumped ${J.up}mm in a frame (at most 30: tphold.js holdPlace's draw)`);
-    C.ok(J.landedCm > 20 && J.slidCm < 5 && J.backS < 6, `knocked ${J.landedCm}cm from the bot, getting up the body slid ${J.slidCm}cm across the floor (it gets up where it landed, then walks back, in ${J.backS}s: main.js SquadPuppet upHold)`);
+    C.ok(J.landedCm >= 800 || (J.landedCm > 20 && J.slidCm < 5 && J.backS < 6), `knocked ${J.landedCm}cm from the bot, getting up the body slid ${J.slidCm}cm across the floor (it gets up where it landed, then walks back, in ${J.backS}s: main.js SquadPuppet upHold)`);
     console.log(`  plant: a part's move changed ${J.plant}mm in a frame at most (${J.plantAt}), the feet moved ${J.plantFeet}mm in a frame at most`);
     C.ok(J.plant < PLANT_POP, `down to plant and up again to the gun, the ${J.plantAt} was thrown ${J.plant}mm a frame, a frame (at most ${PLANT_POP}: snd.js, sndguns.js, main.js reachArm, gait.js)`);
     C.ok(J.plantFeet < PLANT_FEET_MM, `down to plant and up again, a foot moved ${J.plantFeet}mm in a frame (at most ${PLANT_FEET_MM}: gait.js, the hips back)`);

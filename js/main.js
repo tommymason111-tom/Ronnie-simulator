@@ -2386,11 +2386,11 @@ class SquadPuppet {
     if (this.down > 0) { if (this.down > 1e5) this.wasDead = true; this.down -= dt; r.sync(); const pl = r.parts.pelvis.body.position; c.fx.position.set(pl.x, 0, pl.z);
       if (this.down <= 0) { c.state = 'idle'; c.setIdlePose(c.t); r.pose.head.identity(); r.getUp(0.9);
         // (up where they landed, then walking over to where they really are: the body was carried across the floor to its
-        // spot as it got up, a knocked bot to wherever it had got to meanwhile, 2.31.373. Shot dead last round (up at the
-        // new round's spawn) or somewhere else altogether: up there at once, not slid across the map)
+        // spot as it got up, a knocked bot to wherever it had got to meanwhile, 2.31.373. Shot dead last round: up at the new
+        // round's spawn at once, not slid across the map. Thrown further than a walk back: carried there getting up, as before)
         const dead = this.wasDead; this.wasDead = false;
         if (this.p.self) {} else if (!dead && Math.hypot(r.root.x - (tH.x - off.x), r.root.z - (tH.z - off.z)) < 8) { this.upHold = 0.9; this.upV = 0; this.upAt = { x: r.root.x, z: r.root.z }; this.pos.x = r.root.x; this.pos.z = r.root.z; }
-        else { r.setMode('anim'); this.first = true; this.upHold = null; } }
+        else if (dead) { r.setMode('anim'); this.first = true; this.upHold = null; } }
       this.placeTag(dt); return; }
     // (which way they face, from their head's turn alone: worked out from the look direction, it went wild whenever they
     // looked down at food or up at the ceiling, and their own emote camera ended up round the side or behind them)
@@ -2518,8 +2518,9 @@ class SquadPuppet {
     const ik = this.ik || (this.ik = {}); let prev = ik[side];
     // (reaching again after a while (a gun drawn after an emote, a plant, getting up): eased from where the arm is now, not
     // from where the elbow was the last time it reached, a second or more ago: the elbow swung across in a frame or two)
-    { const nowS = performance.now(), at = ik['at' + side]; ik['at' + side] = nowS;
-      if (prev && (at == null || nowS - at > 100)) { const u0 = U.def.dir.clone().applyQuaternion(r.pose['uArm' + side]).normalize(), l0 = L.def.dir.clone().applyQuaternion(r.pose['lArm' + side]).normalize();
+    // (counted in this arm's own frames: by the clock, a slow frame (a phone's hiccup) started a reach afresh part way through)
+    const fr = r.frameNo || 0, at = ik['fr' + side], cont = at != null && fr - at <= 1; ik['fr' + side] = fr;
+    { if (prev && (at == null || fr - at > 6)) { const u0 = U.def.dir.clone().applyQuaternion(r.pose['uArm' + side]).normalize(), l0 = L.def.dir.clone().applyQuaternion(r.pose['lArm' + side]).normalize();
         const dB = dir.clone().applyAxisAngle(Yax, -this.yaw), p0 = u0.clone().addScaledVector(dB, -u0.dot(dB));
         prev = ik[side] = { u: u0, l: l0, p: p0.lengthSq() > 1e-6 ? p0.normalize() : null }; } }
     const ke = prev ? 1 - Math.exp(-(this.ikDt || 1 / 72) * 30) : 1, pb = perp.clone().applyAxisAngle(Yax, -this.yaw);
@@ -2532,8 +2533,11 @@ class SquadPuppet {
     ik[side] = { u: du.clone(), l: dl.clone(), p: pb };
     // (part way from the animation's arm to the reach: along the same way round as last frame. Taken the short way each
     // frame, an arm whose animation and reach are half a turn apart (Lewis's, raised to eat) flipped to the other way
-    // round for a frame now and then: his forearm jumped 30cm and back, 2.31.282)
-    const now = performance.now(), fresh = ik.at != null && now - ik.at < 100; ik.at = now;
+    // round for a frame now and then: his forearm jumped 30cm and back, 2.31.282). Only if this arm reached last frame: asked
+    // of either arm, the left going on a gun as it's drawn, a frame after the right, took the way round it had the last time it
+    // reached, a second or more ago: as often as not the long way, and swung round through it, the forearm thrown 10-17cm a
+    // frame (a bot standing up from a plant, 2.31.382)
+    const fresh = cont;
     for (const [n, d] of [['uArm' + side, du], ['lArm' + side, dl]]) { const rest = r.pose[n].clone(); r.aim(n, d.x, d.y, d.z); const tg = r.pose[n];
       const pr = ik['r' + n], pt = ik['t' + n];
       if (fresh && pr && pr.dot(rest) < 0) rest.set(-rest.x, -rest.y, -rest.z, -rest.w);
