@@ -1,5 +1,5 @@
-# CI DIAGNOSTICS (scratch branch claude/ci-diag-a775, not the live game): netfuzz in Chromium and the pub in WebKit,
-# with the machine's memory sampled every 5s and the kernel's log afterwards
+# CI DIAGNOSTICS round 3 (scratch branch claude/ci-diag-a775, not the live game): netfuzz's host and guest configs with
+# every big WebGL allocation, the programs linked and any GL call that blocked, Chromium's own output and the kernel log
 name: tests
 on:
   push:
@@ -8,7 +8,7 @@ concurrency:
   group: tests-${{ github.ref }}
   cancel-in-progress: true
 jobs:
-  browsers:
+  test:
     runs-on: ubuntu-latest
     timeout-minutes: 40
     defaults:
@@ -22,34 +22,13 @@ jobs:
           cache: npm
           cache-dependency-path: tests/package-lock.json
       - run: npm ci
-      - run: npx playwright install --with-deps webkit
-      - name: Core dumps on, and gdb
+      - run: npx playwright install --with-deps chromium
+      - name: netfuzz probe as CI runs it (cutscene and lint before it)
         run: |
-          sudo apt-get install -y -q gdb > /dev/null 2>&1 || echo "no gdb"
-          sudo mkdir -p /tmp/cores && sudo chmod 777 /tmp/cores && sudo sysctl -w kernel.core_pattern=/tmp/cores/core.%e.%p
-      - name: A. the bedroom first, in a fresh WebKit
-        continue-on-error: true
-        run: |
-          ulimit -c unlimited
-          sh memwatch.sh 10 &
-          xvfb-run -a node run.mjs places
+          sh memwatch.sh 5 &
+          node run.mjs cutscene lint nfprobe 2>&1 | grep -v -E "^\S+ pw:browser \[pid=[0-9]+\]\[err\] *$"
         env:
-          BROWSER: webkit
-          PLACES: bedroom
-      - name: B. then the pub, in another fresh WebKit
-        continue-on-error: true
-        run: |
-          ulimit -c unlimited
-          xvfb-run -a node run.mjs places
-        env:
-          BROWSER: webkit
-          PLACES: pub
-      - name: Where it crashed
+          DEBUG: pw:browser
+      - name: Kernel log
         if: always()
-        run: |
-          sudo dmesg -T | grep -i -E 'segfault|killed process|oom' | tail -10 || true
-          ls -la /tmp/cores || true
-          L=$(find ~/.cache/ms-playwright -name 'libWPEWebKit-2.0.so*' -type f | head -1); echo "lib: $L"; readelf -S "$L" | grep -E 'symtab|debug' || echo "no symtab"
-          python3 crashsym.py "$L" 609263a || true
-          E=$(find ~/.cache/ms-playwright -name WPEWebProcess -type f | head -1); echo "exe: $E"
-          for c in /tmp/cores/core.*; do [ -f "$c" ] || continue; echo "== $c"; sudo gdb -batch -ex "set pagination off" -ex bt -ex "info registers rip" "$E" "$c" 2>&1 | grep -v "^\[New LWP\|^warning" | head -40; done
+        run: sudo dmesg -T | tail -30; free -m
